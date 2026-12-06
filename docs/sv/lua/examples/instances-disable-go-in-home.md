@@ -1,11 +1,11 @@
 ---
-title: "Inaktivera ett GameObject i hemvärlden"
-description: "Inaktivera ett GameObject när den aktuella instansen är spelarens hemvärldsinstans."
+title: "Inaktivering av ett GameObject i hemvärldsinstansen"
+description: "Ett Lua-skript som inaktiverar ett GameObject när spelaren befinner sig i sin hemvärldsinstans."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Det här skriptet inaktiverar ett GameObject när du är i din hemvärldsinstans. Bind objektet som `TargetGameObject` under Bound Objects på komponenten. När skriptet startar inaktiverar det objektet om `InstancesAPI.IsHomeInstance` är sant.
+Skriptet inaktiverar ett GameObject när spelaren befinner sig i sin hemvärldsinstans. Objektet kopplas till `TargetGameObject` under Bound Objects i skriptkomponenten. När skriptet startar kontrollerar det `InstancesAPI.IsHomeInstance` och inaktiverar objektet om värdet är sant.
 
 ```lua
 

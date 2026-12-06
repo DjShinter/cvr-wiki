@@ -1,38 +1,38 @@
 ---
 title: "CVR Render Controller"
-description: "每帧按固定顺序运行一组 CVR Blitter 和 CVR Material Data Provider 组件，也可以给渲染器分配单独的网格副本。"
+description: "每帧按固定顺序执行列表中的 CVR Blitter 和 CVR Material Data Provider，也可为渲染器创建独立的网格副本。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 sourceHash: "892853bd7e4a"
 ---
 
-`CVRRenderController` 集中调度渲染组件（`CVRBlitter` 和 `CVRMaterialDataProvider`），每帧按你列出的顺序各运行一次。如果角色或道具要串联多次纹理拷贝，或要给着色器提供缓冲区，可以用它来控制执行顺序。
+`CVRRenderController` 统一调度渲染组件（`CVRBlitter` 和 `CVRMaterialDataProvider`），每帧按列表顺序各执行一次。avatar 或道具需要串联多次纹理拷贝，或向着色器提供缓冲区时，可以用此组件固定执行顺序。
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="已列入白名单（avatar、道具）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |---|---|---|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | 要运行的渲染组件，按列表顺序执行。接受 `CVRBlitter` 和 `CVRMaterialDataProvider`。 |
-| `renderersToInstantiate` | `List<Renderer>` | 要在启动时将共享网格换成独立副本的 Mesh Renderer 和 Skinned Mesh Renderer。 |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | 按执行顺序列出要运行的组件，可填入 `CVRBlitter` 和 `CVRMaterialDataProvider`。 |
+| `renderersToInstantiate` | `List<Renderer>` | 指定要使用独立网格副本的 Mesh Renderer 和 Skinned Mesh Renderer，控制器会在启动时替换它们的共享网格。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-启动时以及每次启用时，控制器都会为 `renderersToInstantiate` 中的渲染器复制共享网格。这样，缓冲区的改动就不会影响仍在使用同一网格资源的其他对象。原先共用一个网格的渲染器也会共用同一份副本。控制器销毁时会一并销毁这些副本。
+控制器在启动和每次启用时，都会为 `renderersToInstantiate` 中的渲染器复制共享网格，以免缓冲区的改动影响仍在使用同一网格资源的其他对象。列表中原先共用网格的渲染器会共用同一份副本，这些副本会随控制器一同销毁。
 
-在初始化过程中，列表中的每个 `CVRBlitter` 都会切换为外部控制，停用自己的摄像机预渲染回调，只在控制器调用时运行。在游戏里，控制器还会在这一阶段验证列表中的每个 `CVRMaterialDataProvider`，并从 `cvrRenderComponents` 中移除空条目。
+同一初始化阶段，控制器会接管列表中的所有 `CVRBlitter`，使其停止通过自身的摄像机预渲染回调执行，只在收到控制器调用时运行。游戏还会在此阶段验证列表中的所有 `CVRMaterialDataProvider`，并移除 `cvrRenderComponents` 中的空引用。
 
-游戏每帧更新所有已启用且处于激活状态的控制器。每个控制器会按顺序对列表中的组件调用 `Execute`，随后清除随机写入目标（UAV），并释放组件交还的临时图形缓冲区。禁用控制器会停止每帧更新，重新启用会再次初始化。
+游戏每帧都会更新所有已启用且处于激活状态的控制器，各控制器按列表顺序调用组件的 `Execute`，然后清除随机写入目标（UAV），并释放组件交还的临时图形缓冲区。控制器禁用期间暂停逐帧更新，重新启用时会再次初始化。
 
-## UAV 槽位检查
+## UAV 槽位检查 [#uav-slot-check]
 
-Inspector 还会检查一种绑定冲突。如果处于多目标模式的 `CVRBlitter` 写入的渲染目标数量超过了可读写的 `CVRMaterialDataProvider` 所用的最低 UAV 槽位，Inspector 就会报错，因为最低 UAV 绑定索引必须大于渲染目标数量。要解决这个问题，可以在数据提供组件上选择更高的 UAV Register，或减少目标纹理的数量。
+在多目标模式下，如果 `CVRBlitter` 写入的渲染目标数量超过可读写的 `CVRMaterialDataProvider` 所用的最低 UAV 槽位索引，Inspector 就会报错，因为最低 UAV 绑定索引必须大于渲染目标数量。可在 CVR Material Data Provider 中选择编号更高的 UAV Register，或减少目标纹理的数量，以解除绑定冲突。
 
-## 相关组件
+## 相关组件 [#related]
 
-该控制器可与 [CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller) 和 [CVR Material Data Provider](cvr-material-data-provider) 配合使用。
+可配合此控制器使用的组件包括 [CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller) 和 [CVR Material Data Provider](cvr-material-data-provider)。
 
-## 源代码
+## 源代码 [#source]
 
-运行时类型 `ABI.CCK.Components.CVRRenderController` 和 `ABI.CCK.Components.CVRRenderComponent` 位于 `Assembly-CSharp.dll`。Inspector 对应的 `ABI.CCK.Components.CCK_CVRRenderController` 位于 `Assembly-CSharp-Editor.dll`。
+运行时实现包括 `ABI.CCK.Components.CVRRenderController` 和 `ABI.CCK.Components.CVRRenderComponent`，均位于 `Assembly-CSharp.dll`。Inspector 的实现 `ABI.CCK.Components.CCK_CVRRenderController` 位于 `Assembly-CSharp-Editor.dll`。

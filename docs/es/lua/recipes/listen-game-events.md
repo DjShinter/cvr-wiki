@@ -1,15 +1,15 @@
 ---
-title: "Escuchar eventos del juego"
-description: "Un script que registra eventos de instancias, jugadores y avatares con una comprobación para las copias de avatares y objetos generables."
+title: "Escucha de eventos del juego"
+description: "Un script que registra eventos de instancias, jugadores y avatares y comprueba a qué cliente corresponde cada copia de avatar o prop."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Para escuchar un evento del juego, define una función global con el mismo nombre. Este script registra eventos de instancias, jugadores y avatares. En [Eventos](../api/events) puedes consultar la lista completa.
+Los eventos del juego se escuchan mediante funciones globales que llevan el mismo nombre que el evento correspondiente. El ejemplo registra los eventos de instancias, jugadores y avatares, y la página [Eventos](../api/events) recoge la lista completa.
 
-Puedes añadir el script a un mundo, un objeto generable o un avatar. Los scripts de avatares y objetos generables se ejecutan en cada cliente que los carga. Por eso cada función empieza con un `if` que termina la llamada de inmediato si tu cliente ejecuta una copia de un avatar que lleva otro jugador o de un objeto que generó otra persona.
+El script se puede añadir a un mundo, un prop o un avatar. Como los scripts de avatares y props se ejecutan en todos los clientes que los cargan, cada función comienza con un `if` que la interrumpe de inmediato salvo en el cliente de quien lleva el avatar o de quien generó el prop, según el caso.
 
-Los comentarios `--#region` y `--#endregion` son opcionales. Algunos editores de código los reconocen como marcas de bloques que puedes plegar y desplegar.
+Los comentarios `--#region` y `--#endregion` son opcionales. Algunos editores de código los interpretan como delimitadores de un bloque que se puede plegar y desplegar.
 
 ```lua
 

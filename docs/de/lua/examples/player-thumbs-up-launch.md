@@ -1,11 +1,11 @@
 ---
-title: "Mit beiden Daumen hoch abheben"
-description: "Schleudere den lokalen Spieler nach oben, wenn er mit beiden Händen die Daumen-hoch-Geste macht."
+title: "Aufwärtsschub per Daumen-hoch-Geste"
+description: "Ein Lua-Skript beschleunigt den lokalen Spieler nach oben, wenn beide Hände die Daumen-hoch-Geste zeigen."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Dieses Skript schleudert den lokalen Spieler nach oben, wenn er beide Daumen hebt (Geste `2`). Als Weltskript funktioniert es immer. Auf einem Avatar oder Prop wirkt `AddForce` nur, wenn die Welt das Fliegen erlaubt und die Bewegungseinstellungen des Spielers es zulassen. Einzelheiten findest du unter [PlayerAPI](../api/player-api#who-can-call-what).
+Sobald der lokale Spieler mit beiden Händen die Daumen-hoch-Geste (`2`) ausführt, beschleunigt ihn das Skript nach oben. In einem Weltskript ist das ohne weitere Voraussetzungen möglich. Auf einem Avatar oder Prop wirkt `AddForce` nur, wenn sowohl die Welt als auch die Bewegungseinstellungen des Spielers das Fliegen zulassen. Die Voraussetzungen sind unter [PlayerAPI](../api/player-api#who-can-call-what) beschrieben.
 
 ```lua
 

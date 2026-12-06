@@ -1,23 +1,23 @@
 ---
-title: Hurtigstart
-description: 'Skriv, bygg og kjør ditt første CVR WASM-skript, som skriver "Hello, world!" i loggen.'
+title: Hurtigstart med WASM
+description: 'Skriv og bygg ditt første WASM-skript for ChilloutVR, og se «Hello, world!» i loggen når skriptet kjører.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
-Her lager du et CVR WASM-skript fra bunnen av. Installer CCK Wasm-pakken, legg til en `CCKWasmProjectDescriptor` på innholdsroten, skriv en `WasmBehaviour` som logger "Hello, world!", og bygg og last opp innholdet. Hvis du har skrevet et Unity-skript før, tar det under fem minutter.
+Denne veiledningen tar deg fra installasjon av CCK Wasm-pakken til opplasting av innhold med et kjørbart WASM-skript. Du legger til en `CCKWasmProjectDescriptor` på innholdets rotobjekt og skriver en `WasmBehaviour` som logger «Hello, world!», før du bygger og laster opp innholdet. Har du skrevet et Unity-skript før, tar det under fem minutter.
 
-## Dette trenger du
+## Forutsetninger [#what-you-need]
 
-Bruk Unity-versjonen som passer til CVR CCK, og importer pakken `CVR.CCK.Wasm` i prosjektet ditt. Første gang du bygger, trenger du også nettforbindelse. Byggeprosessen laster ned forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og CCKs WASM-modul 0.0.86 til `ChilloutVR/CVRBuildTools/` i den lokale mappen for programdata.
+Bruk Unity-versjonen som passer til CVR CCK, og importer `CVR.CCK.Wasm` i prosjektet. Den første builden krever også nettforbindelse, fordi byggeprosessen laster ned forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og versjon 0.0.86 av CCKs WASM-modul til `ChilloutVR/CVRBuildTools/` under mappen for lokale programdata.
 
-## Status
+## Status for spill og CCK [#status]
 
-Spillet kan allerede kjøre WASM-skript på grenen public-scripting, men CCK-versjonen med WASM-støtte som du trenger for å bygge dem, er fortsatt under lukket testing med invitasjon. På sikt er planen at WASM skal erstatte Lua-skripting i CVR.
+Spillet kjører allerede WASM-skript både på public-scripting, som følger den stabile utgivelsen, og på public-nightly. CCK-versjonen som trengs for å bygge skriptene, er fortsatt under lukket testing og er bare tilgjengelig på invitasjon. På sikt er planen at WASM skal erstatte Lua-skripting i CVR.
 
-## Trinn 1. Opprett skriptet
+## Trinn 1. Oppretting av skriptet [#step-1-create-the-script]
 
-Velg `Assets > Create > CVR Wasm Behavior (C#)` i Unity og gi fila navnet `HelloWorld.cs`. Da får du denne malen.
+Velg `Assets > Create > CVR Wasm Behavior (C#)` i Unity og gi filen navnet `HelloWorld.cs`. Det nye skriptet ser slik ut.
 
 ```csharp
 using UnityEngine;
@@ -30,17 +30,17 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Tre deler av malen er viktige.
+Tre deler av malen er sentrale for WASM-skriptet.
 
-| Del | Hvorfor den trengs |
+| Del av malen | Funksjon |
 | --- | --- |
-| `using WasmScripting;` | Navnerommet inneholder `WasmBehaviour` og serialiseringsattributtene. |
-| `: WasmBehaviour` | Alle skript du skriver for WASM, arver fra denne klassen. Du arver dermed indirekte fra `MonoBehaviour`. |
-| `partial` | Påkrevd. Kildekodegeneratoren for serialisering lager en tilhørende del av klassen under byggingen. |
+| `using WasmScripting;` | Importerer navnerommet med `WasmBehaviour` og serialiseringsattributtene. |
+| `: WasmBehaviour` | Alle WASM-skript arver fra denne klassen og dermed indirekte fra `MonoBehaviour`. |
+| `partial` | Påkrevd fordi kildekodegeneratoren oppretter en egen del av klassen for serialisering under bygging. |
 
-## Trinn 2. Skriv en hilsen
+## Trinn 2. Loggmelding ved oppstart [#step-2-say-hello]
 
-Legg inn et loggkall i `Start()`.
+Legg loggkallet i `Start()`.
 
 ```csharp
 using UnityEngine;
@@ -57,44 +57,44 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-`Debug.Log(string)` er bundet til loggsystemet i CVR. Strengen vises derfor i konsollen i Unity i Play Mode og i CVR-loggen når du kjører skriptet i spillet.
+`Debug.Log(string)` er koblet til loggsystemet i CVR og skriver strengen til Console i Unity under Play Mode og til spilloggen når skriptet kjører i spillet.
 
-## Trinn 3. Legg skriptet på et GameObject
+## Trinn 3. Skriptkomponenten på et GameObject [#step-3-attach-to-a-gameobject]
 
-1. Legg en enkel form i scenen med `GameObject > 3D Object > Cube`.
-2. Velg kuben.
-3. Klikk på Add Component i Inspector, søk etter `HelloWorld` og legg til komponenten.
+1. Legg til en av Unitys grunnformer i scenen ved å velge `GameObject > 3D Object > Cube`.
+2. Marker kuben.
+3. Klikk på Add Component i Inspector, finn `HelloWorld` i søket og legg til komponenten.
 
-## Trinn 4. Sett opp prosjektbeskrivelsen
+## Trinn 4. Prosjektbeskrivelse på rotobjektet [#step-4-wire-a-content-descriptor]
 
-Rotobjektet for avataren, rekvisitten eller verdenen trenger en `CCKWasmProjectDescriptor`. Bruk en rekvisitt eller en verden til den første testen. I den nåværende klienten kaster avatarskript unntak ved alle kall som gjør en tilgangskontroll. Det gjelder nesten alle Unity-kall (se [Tillatelser](permissions.md#layer-2-the-script-context)). `Debug.Log` har ingen tilgangskontroll, så akkurat dette eksemplet kan også kjøres på en avatar. Det neste du prøver, vil sannsynligvis kaste et unntak.
+En `CCKWasmProjectDescriptor` må ligge på GameObject-et som er rotobjekt for avataren, proppen eller verdenen. Bruk en prop eller en verden til den første testen. I gjeldende klient kaster avatarskript et unntak ved alle kall som kontrollerer tilgangen, noe nesten alle Unity-kall gjør (se [Tillatelser](permissions.md#layer-2-the-script-context)). Dette eksemplet fungerer også på en avatar fordi `Debug.Log` ikke kontrollerer tilgangen, men det neste du prøver, vil sannsynligvis kaste et unntak.
 
-1. Velg innholdsroten.
-2. Velg Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Behold standardverdiene. Byggeprosessoren finner `WasmBehaviour`-komponentene automatisk.
+1. Marker innholdets rotobjekt.
+2. Åpne Add Component og velg ChilloutVR Editor > CCK Wasm Project Descriptor.
+3. La alle feltene stå med standardverdiene, så finner byggeprosessoren `WasmBehaviour`-komponentene automatisk.
 
-Hvis `HelloWorld` ligger på et GameObject som ennå ikke er et underobjekt av innholdsroten, flytter du objektet dit i hierarkiet.
+Hvis GameObject-et med `HelloWorld` ligger et annet sted i hierarkiet, flytter du det inn under innholdets rotobjekt.
 
-## Trinn 5. Bygg
+## Trinn 5. Bygging og opplasting [#step-5-build]
 
-Følg den vanlige byggeprosessen i CCK. For en rekvisitt velger du `CVRSpawnable` og klikker på Upload. For en avatar eller verden bruker du den tilsvarende opplastingsknappen. Første gang du bygger, viser konsollen i Unity fremdriftsindikatorene `Installing .NET SDK` og `Installing WASI SDK`. Dette oppsettet tar noen minutter og skjer bare én gang. Etterpå ligger verktøyene i bufferen, og byggingen tar noen sekunder.
+Følg den vanlige arbeidsflyten i CCK. For en prop velger du `CVRSpawnable` og klikker på Upload, mens du bruker den tilsvarende opplastingsknappen for en avatar eller en verden. Under den første builden viser Console i Unity framdriftsindikatorene `Installing .NET SDK` og `Installing WASI SDK`. Installasjonen tar noen minutter og skjer bare én gang. Deretter gjenbruker byggeprosessen filene fra mellomlageret, slik at en build tar noen sekunder.
 
-Modulen lagres i `Assets/WasmModule.wasm`. CCK legger til en `WasmVMAnchor` på innholdsroten som peker til modulen.
+CCK lagrer modulen i `Assets/WasmModule.wasm` og legger en `WasmVMAnchor` med en referanse til modulen på innholdets rotobjekt.
 
-## Trinn 6. Se i loggen
+## Trinn 6. Kontroll av loggmeldingen [#step-6-see-the-log]
 
-Når du går inn i en instans med innholdet du bygde, laster CVR inn WASM-modulen og sender hendelsen `Start`. Du skal se denne linja i klientloggen, eller i konsollen i Unity hvis du tester i Play Mode.
+Når du går inn i en instans med det ferdigbygde innholdet, laster CVR inn WASM-modulen og sender hendelsen `Start`. Meldingen skal da vises i klientloggen, eller i Console i Unity hvis du tester i Play Mode.
 
 ```text
 Hello, world!
 ```
 
-## Videre lesing
+## Videre lesing [#what-to-read-next]
 
-[Skriptskriving](authoring.md) går gjennom hele arbeidsflyten, serialiseringsattributtene og feltene i prosjektbeskrivelsen. [Hendelser](events.md) viser hva mer du kan håndtere, som `Update`, `OnPlayerJoined` og triggerhendelser. [Tillatelser](permissions.md) forklarer hvorfor noen kall kaster unntak og hvordan du kan strukturere koden etter reglene i sandkassen.
+[WASM-skript fra bunnen av](authoring.md) beskriver hele arbeidsflyten, serialiseringsattributtene og feltene i prosjektbeskrivelsen. [Hendelser](events.md) viser hvilke andre hendelser skriptet kan håndtere, blant annet `Update`, `OnPlayerJoined` og triggerhendelser. I [Tillatelser](permissions.md) står det hvorfor noen kall kaster unntak, og hvordan du kan tilpasse koden til reglene i sandkassen.
 
-[Eksempler](/wasm/examples/) tar deg trinn for trinn fram til et komplett racingsystem. [Ytelse](performance.md) viser hvordan du holder skriptet raskt etter hvert som det vokser.
+[Eksempler](/wasm/examples/) bygger trinnvis opp et komplett system for billøp, mens [Ytelse](performance.md) viser hvordan du holder skriptet raskt etter hvert som det vokser.
 
-## Hvis noe gikk galt
+## Feilsøking [#if-something-went-wrong]
 
-[Feilsøking](troubleshooting.md) dekker vanlige problemer når du skal i gang. Nedlastingen ved første bygg kan stoppe opp, en type som ser ut til å være importert kan gi `error CS0103`, et kall kan kaste `WasmAccessDeniedException`, eller skriptet kan kompilere uten at det skjer noe når du kjører det.
+[Feilsøking](troubleshooting.md) dekker de vanlige problemene ved første oppsett. Nedlastingen kan stoppe opp under den første builden, og en type som ser ut til å være importert, kan gi `error CS0103`. Veiledningen tar også for seg `WasmAccessDeniedException` og skript som kompilerer uten å gi noen synlig virkning når de kjøres.

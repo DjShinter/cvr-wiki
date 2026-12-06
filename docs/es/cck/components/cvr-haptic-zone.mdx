@@ -1,58 +1,58 @@
 ---
 title: "CVR Haptic Zone"
-description: "Volumen de activación cuyos eventos de entrada, permanencia y salida controlan un CVR Haptic Area Chest."
+description: "Controla un CVR Haptic Area Chest mediante los eventos de entrada, permanencia y salida de un volumen de activación."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone crea un volumen de activación en forma de caja o esfera en tu mundo. Cuando el [CVR Haptic Area Chest](cvr-haptic-area-chest) de un jugador entra, permanece dentro o sale de la zona, el chaleco vibra.
+CVR Haptic Zone define un volumen de activación con forma de caja o esfera en el mundo. La zona hace vibrar el chaleco del jugador cuando su [CVR Haptic Area Chest](cvr-haptic-area-chest) entra, permanece dentro o sale de ella.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
-### Forma
+### Forma [#shape]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box` (1) o `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Centro del activador en el espacio local. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Tamaño de la caja. En una esfera, `bounds.x` es el radio. |
+| `center` | `Vector3` | `(0, 0, 0)` | Posición del centro del activador en el espacio local. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Dimensiones de la caja. Si la zona es esférica, `bounds.x` indica el radio. |
 
-### Eventos
+### Eventos [#events]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `enableOnEnter` | `bool` | `false` | Dispara el evento cuando el torso entra en la zona. |
-| `onEnterIntensity` | `float` | `0.2` | Valor que reciben los 40 puntos del torso al entrar. |
-| `enableOnStay` | `bool` | `false` | Dispara el evento mientras el torso permanece en la zona. |
-| `onStayIntensity` | `float` | `0.2` | Valor que reciben los puntos del torso que están dentro de la zona. |
+| `enableOnEnter` | `bool` | `false` | Activa el evento cuando la caja del torso entra en la zona. |
+| `onEnterIntensity` | `float` | `0.2` | Intensidad que se aplica a los 40 puntos hápticos al entrar en la zona. |
+| `enableOnStay` | `bool` | `false` | Activa el evento mientras la caja del torso permanece en la zona. |
+| `onStayIntensity` | `float` | `0.2` | Intensidad que se aplica a los puntos hápticos que quedan dentro de la zona. |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) o `random` (3). |
-| `onStayChance` | `float` | `0.1` | En modo `random`, probabilidad de que se aplique el evento de permanencia en cada paso de física (de 0 a 1). |
-| `enableOnExit` | `bool` | `false` | Dispara el evento cuando el torso sale de la zona. |
-| `onExitIntensity` | `float` | `0.2` | Valor que reciben los 40 puntos del torso al salir. |
+| `onStayChance` | `float` | `0.1` | Probabilidad (de 0 a 1) de que se aplique el evento de permanencia en cada paso de física con el modo `random`. |
+| `enableOnExit` | `bool` | `false` | Activa el evento cuando la caja del torso sale de la zona. |
+| `onExitIntensity` | `float` | `0.2` | Intensidad que se aplica a los 40 puntos hápticos al salir de la zona. |
 
-### TriggerTiming
+### TriggerTiming [#triggertiming]
 
 | Valor | Comportamiento |
 |-------|----------------|
-| `once` | Aplica la intensidad de permanencia a todos los puntos una sola vez, cuando el torso entra en la zona. |
-| `continuous` | Aplica la intensidad de permanencia en cada paso de física mientras el torso está dentro. |
-| `random` | Solo aplica la intensidad en los pasos en que el valor obtenido al azar es menor que `onStayChance`. |
+| `once` | La intensidad de permanencia se aplica una sola vez a todos los puntos, cuando la caja del torso entra en la zona. |
+| `continuous` | Mientras la caja del torso permanece en la zona, la intensidad de permanencia se aplica en cada paso de física. |
+| `random` | La intensidad de permanencia se aplica únicamente en los pasos de física en los que el valor aleatorio queda por debajo de `onStayChance`. |
 
-Por defecto, la simulación física avanza 50 pasos por segundo y el valor de cada punto del torso disminuye en `0.05` por paso. Una zona continua mantiene una vibración constante. Si el evento solo se dispara una vez, la vibración se desvanece.
+Con los ajustes predeterminados, la simulación física avanza 50 pasos por segundo y el valor de cada punto háptico disminuye en `0.05` por paso. Por eso, una zona en modo continuo mantiene la vibración constante, mientras que la vibración de un evento que se activa una sola vez se desvanece.
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En `Start`, si el GameObject todavía no tiene colisionador, el juego añade un `BoxCollider` o `SphereCollider` como activador a partir de `center` y `bounds`. Guarda el resultado en `collider`, un campo que solo se usa durante la ejecución. El componente del torso usa ese colisionador para comprobar qué puntos permanecen en la zona. Deja que la zona cree su propio colisionador.
+En `Start`, si el GameObject aún no tiene colisionador, el juego crea un `BoxCollider` o un `SphereCollider` con `center` y `bounds`, lo configura como activador y lo guarda en `collider`, un campo que solo se usa durante la ejecución. Para que CVR Haptic Area Chest pueda comprobar qué puntos permanecen en la zona con ese colisionador, hay que dejar que CVR Haptic Zone lo cree.
 
-En el editor, la zona dibuja un gizmo amarillo con el contorno de la caja o la esfera.
+El gizmo de la zona muestra en amarillo el contorno de la caja o la esfera en el editor.
 
-## Véase también
+## Documentación relacionada [#related]
 
-Consulta [CVR Haptic Area Chest](cvr-haptic-area-chest) y [CVR Pointer](cvr-pointer).
+[CVR Haptic Area Chest](cvr-haptic-area-chest) y [CVR Pointer](cvr-pointer).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRHapticZone` en `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRHapticZone` se define en `Assembly-CSharp.dll`.

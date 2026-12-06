@@ -1,80 +1,80 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Mit CVR.LocalPlayer.CharacterController kannst du in WASM-Skripten Bewegung, Sprünge, Schwerkraft und Position des lokalen Spielers abfragen und ändern."
+description: "CVR.LocalPlayer.CharacterController ermöglicht es WASM-Skripten, Bewegung, Sprungverhalten, Schwerkraft und Position des lokalen Spielers abzufragen und anzupassen."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Mit `CVR.LocalPlayer.CharacterController` steuerst du die Bewegung des lokalen Spielers, etwa für Zonen mit geringer Schwerkraft, Sprungflächen, Teleports oder einen Temposchub. Die statische Klasse bietet 138 Hostfunktionen für die Form des Colliders und den Bodenkontakt. Damit passt du auch Gehen, Fallen, Fliegen und Schwimmen an, steuerst Sprünge, wendest Kräfte an, teleportierst den Spieler oder überschreibst die Schwerkraft.
+Mit `CVR.LocalPlayer.CharacterController` lässt sich die Bewegung des lokalen Spielers anpassen, etwa für Zonen mit geringer Schwerkraft, Sprungplattformen, Teleports oder eine höhere Bewegungsgeschwindigkeit. Die statische Klasse umfasst 138 Hostfunktionen für Colliderform und Bodenkontakt, die Abstimmung von Geh-, Fall-, Flug- und Schwimmverhalten sowie für Sprünge, Kräfte, Teleportation und das Überschreiben der Schwerkraft.
 
-Die Klasse ist für Welt- und Prop-Skripte gebunden. Getter kommen ohne Zugriffsprüfung aus. Funktionen, die einen Wert ändern, prüfen beim Besitzer nur auf `Any`. In diesem Spielbuild kann deshalb jedes Prop-Skript die Bewegung des lokalen Spielers verändern. Beim Entladen der Welt setzt das Spiel alle Änderungen zurück.
+Die Klasse ist für Welt- und Prop-Skripte gebunden. Die Getter führen keine Zugriffsprüfung durch, und für Änderungen genügt bei der Besitzerprüfung die Maske `Any`. Damit kann in diesem Spiel-Build jedes Prop-Skript die Bewegung des lokalen Spielers beeinflussen. Beim Entladen der Welt setzt das Spiel sämtliche Änderungen zurück.
 
-## C#-API und Bindungen
+## C#-API und Bindungen [#where-it-lives]
 
-| Ebene | Typ |
+| Schnittstelle | Typ |
 | --- | --- |
-| C#-API, gegen die du kompilierst | `CVR.LocalPlayer` |
+| C#-API für die Skriptkompilierung | `CVR.LocalPlayer` |
 | Hostbindungen im CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Hostbindungen im Spiel | `LocalPlayerCharacterControllerBindings` |
-| Wrapper im Spiel, den die Bindungen aufrufen | `CVRCharacterController` |
+| Von den Bindungen aufgerufener Wrapper im Spiel | `CVRCharacterController` |
 
-Die Importe liegen im Modul `CVR` und folgen dem Schema `CharacterController_fn_<Method>_<n>`. Die beiden Überladungen von `TeleportTo` heißen `CharacterController_fn_TeleportTo_1` und `CharacterController_fn_TeleportTo_2`.
+Die Importe im Modul `CVR` folgen dem Namensschema `CharacterController_fn_<Method>_<n>`, sodass die beiden Überladungen von `TeleportTo` unter `CharacterController_fn_TeleportTo_1` und `CharacterController_fn_TeleportTo_2` zu finden sind.
 
-## Zugriff
+## Zugriff [#access]
 
-| Art | Besitzer | Geltungsbereich | Wirkung |
+| Funktionsgruppe | Besitzer | Geltungsbereich | Verfügbarkeit |
 | --- | --- | --- | --- |
-| Getter (`Get*`, `Is*`, `Was*`, `Has*`) und `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | keine Prüfung | keine Prüfung | Funktionieren in jedem Skript |
-| Alle übrigen Funktionen (Setter, Kräfte, Teleports, `Reset`) | Any | Any | Funktionieren in Weltskripten und in Prop-Skripten auf jedem Client. Dieser Spielbuild verweigert den Zugriff für Avatarskripte |
+| Getter (`Get*`, `Is*`, `Was*`, `Has*`) und `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | keine Prüfung | keine Prüfung | In allen Skripten aufrufbar |
+| Übrige Funktionen (Setter, Kräfte, Teleports, `Reset`) | Any | Any | In Weltskripten und in Prop-Skripten auf jedem Client aufrufbar. Für Avatarskripte verweigert dieser Spiel-Build den Zugriff |
 
-Beide Linker binden die gesamte Klasse (`BindingManager.BindManualShared`). Ändernde Aufrufe sind in diesem Spielbuild auch außerhalb von Weltskripten und auf anderen Clients als dem des Spielers zulässig, der das Prop gespawnt hat. Ruft ein Prop-Skript `SetMaxWalkSpeed` auf, läuft es auf jedem Client, auf dem das Prop geladen ist, und ändert den Spielercontroller des jeweiligen Clients. Soll die Änderung nur für den Spieler gelten, der das Prop gespawnt hat, prüfe das vor dem Aufruf, etwa mit `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Beide Linker binden über `BindingManager.BindManualShared` die gesamte Klasse. In diesem Spiel-Build sind Änderungen auch außerhalb von Weltskripten möglich. Bei Props ist der Zugriff nicht auf den Client des Spielers beschränkt, der das Prop gespawnt hat. Ruft etwa ein Prop-Skript `SetMaxWalkSpeed` auf, läuft es auf jedem Client, auf dem das Prop geladen ist, und ändert dort den lokalen Spielercontroller. Soll die Änderung nur den Spieler betreffen, der das Prop gespawnt hat, muss das Skript den Aufruf anhand des Besitzerkontexts einschränken, etwa mit `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Beim Entladen der Welt ruft `WorldManager.OnWorldUnloaded` die Methode `CVRCharacterController.Reset()` auf und stellt auch anderen globalen Zustand wieder her. Deine Einstellungen gelten so nur bis zum Weltwechsel. Du kannst `Reset()` auch im Skript aufrufen.
+Damit die Änderungen beim Weltwechsel nicht in die nächste Welt übernommen werden, ruft `WorldManager.OnWorldUnloaded` beim Entladen der Welt `CVRCharacterController.Reset()` auf und stellt auch den übrigen globalen Zustand wieder her. `Reset()` lässt sich auch direkt aus einem Skript aufrufen.
 
-## Collider und Bodenkontakt
+## Collider und Bodenkontakt [#collider-and-grounding]
 
-| Member | Hinweise |
+| Methoden | Hinweise |
 | --- | --- |
-| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Schreibgeschützt |
+| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Nur lesender Zugriff |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` setzt die Steigungsgrenze wieder auf 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` stellt den Wert 0,3681 wieder her |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` stellt die Werte 0,5 und 0,4 wieder her |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | Steigungsgrenze nach `Reset` wieder bei 70 |
+| `GetStepOffset()` / `SetStepOffset(float)` | Wert nach `Reset` wieder bei 0,3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | Werte nach `Reset` wieder bei 0,5 und 0,4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Setze die Bodenbindung aus, bevor du den Spieler nach oben schleuderst |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` bezieht sich auf den vorherigen Simulationsschritt |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Beschränkt die Bewegung auf eine Ebene |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Vor einem Aufwärtsimpuls für den Spieler wird die Bodenbindung vorübergehend ausgesetzt |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` liefert den Zustand aus dem vorigen Simulationsschritt |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Begrenzung der Bewegung auf eine Ebene |
 
-## Plattformen und Physikinteraktion
+## Plattformen und Interaktion mit Physikobjekten [#platforms-and-physics-interaction]
 
-| Member |
+| Methoden |
 | --- |
 | `Get/SetImpartPlatformMovement(bool)`, `Get/SetImpartPlatformRotation(bool)`, `Get/SetImpartPlatformVelocity(bool)` |
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Geschwindigkeiten und Reibung
+## Geschwindigkeiten und Reibung [#speeds-and-friction]
 
-| Modus | Member |
+| Modus | Methoden |
 | --- | --- |
 | Gehen | `Get/SetMaxWalkSpeed`, `Get/SetMinAnalogWalkSpeed`, `Get/SetMaxAcceleration`, `Get/SetBrakingDecelerationWalking`, `Get/SetGroundFriction` |
 | Fallen | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
 | Fliegen | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
 | Schwimmen | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Abweichende Bremswerte | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
-| Abwärtskraft beim Stehen | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Geschwindigkeit abfragen | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| Separate Werte für das Bremsen | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
+| Abwärts wirkende Kraft im Stand | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
+| Geschwindigkeitsabfrage | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Springen
+## Sprungverhalten [#jumping]
 
-| Member |
+| Methoden |
 | --- |
 | `Get/SetCanEverJump(bool)`, `Get/SetJumpMaxCount(int)`, `Get/SetJumpImpulse(float)` |
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Kräfte und Geschwindigkeitsvektor
+## Kräfte und Geschwindigkeitsvektor [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Übergib für `forceMode` den Ganzzahlwert von `UnityEngine.ForceMode`.
+Für `forceMode` wird der entsprechende Ganzzahlwert aus `UnityEngine.ForceMode` übergeben.
 
-## Position, Rotation und Teleportation
+## Position, Rotation und Teleportation [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` erhöht den Versionszähler für die Bewegungskontinuität des lokalen Spielers. So überspringen andere Systeme die Interpolation, wenn du die Position direkt versetzt. `TeleportTo` nutzt die Teleportfunktion des Controllers.
+`SignalDiscontinuity()` erhöht den Versionszähler, an dem andere Systeme einen direkten Positionssprung des lokalen Spielers erkennen. Dadurch unterbleibt die Interpolation über den Sprung hinweg. `TeleportTo` verwendet die Teleportfunktion des Controllers.
 
-## Schwerkraft und Bewegungssperre
+## Schwerkraft und Bewegungssperre [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` ist der Ganzzahlwert des spielinternen Enums `GravitySystem.PlayerAlignmentMode`. Die Werte sind `0` für Auto, `1` für Disabled, `2` für Instantly und `3` für Custom (mit `customAlignmentSpeed`).
+`alignmentMode` entspricht einem Ganzzahlwert aus dem spielinternen Enum `GravitySystem.PlayerAlignmentMode`. Mögliche Werte sind `0` für Auto, `1` für Disabled, `2` für Instantly und `3` für Custom, wobei Custom die Geschwindigkeit aus `customAlignmentSpeed` verwendet.
 
-`SetImmobilized` setzt eine benannte Sperre im Controller. Sperren anderer Systeme, die den Spieler ebenfalls festsetzen, bleiben dabei wirksam.
+`SetImmobilized` legt im Controller eine benannte Bewegungssperre an, sodass Sperren anderer Systeme für denselben Spieler unabhängig davon wirksam bleiben.
 
-`Reset()` stellt die Standardwerte für Steigung, Stufen, Stand auf Kanten, Geschwindigkeit, Reibung und Sprünge wieder her. Außerdem setzt es die Schwerkraft auf den Standardwert zurück und hebt die Bewegungssperre auf.
+`Reset()` stellt die Standardwerte für die Steigungsgrenze, die Stufenhöhe, den Stand auf Kanten, die Geschwindigkeit, die Reibung und das Sprungverhalten wieder her. Dabei werden auch die Vorgabe für eine abweichende Schwerkraft und die Bewegungssperre aufgehoben.
 
-## Beispiel
+## Beispiel [#example]
 
-Diese Zone ändert Sprungverhalten und Schwerkraft für jeden Spieler, der sie betritt. Die Änderung greift jeweils nur auf dem eigenen Client und wird beim Verlassen zurückgesetzt.
+Beim Betreten dieser Zone mit verringerter Schwerkraft ändern sich Sprungverhalten und Schwerkraft ausschließlich auf dem Client des jeweiligen Spielers. Beim Verlassen der Zone werden die Änderungen zurückgesetzt.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Die übrigen Funktionen des Moduls `CVR` findest du unter [CVR-Hostfunktionen](cvr-bindings.md). Mit [CVR-Eingabe](cvr-input.md) steuerst du die Bewegung über Eingaben statt über den Controller. Siehe auch [Berechtigungen](../permissions.md).
+Die übrigen Funktionen des Moduls `CVR` sind unter [CVR-Hostfunktionen](cvr-bindings.md) beschrieben. Als Alternative zum Controller eignet sich die Bewegungssteuerung über Eingaben (siehe [CVR-Eingabe](cvr-input.md)). Die allgemeinen Zugriffsregeln stehen unter [Berechtigungen](../permissions.md).

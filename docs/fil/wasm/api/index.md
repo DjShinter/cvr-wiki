@@ -1,114 +1,114 @@
 ---
 title: Reperensiya ng API
-description: Mga puwedeng tawagin ng CVR WASM script, ang mga pangalan ng import nito, at ang mga binding na available sa mga world, prop at avatar script.
+description: Saklaw ng mga tawag mula sa CVR WASM script, mga pangalan ng import, at mga pagkakaiba sa binding ng mga script sa world, prop at avatar.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "a2f8c283798a"
 ---
 
-Puwedeng tumawag ang C# script mo sa mga type ng Unity at sa ilang type ng CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Nagiging WASM import ang bawat tawag kapag nag-compile ka. Hinahanap ng laro ang import sa world linker para sa mga world script at sa prop linker para sa mga prop at avatar script. Nasa world linker ang lahat ng nasa prop linker, pati ang paggawa ng object, global na state ng rendering at physics, compute, `Input`, at ang mga API na World, WorldSettings, WorldPermissions at FileStorage.
+Maaaring tumawag ang C# script sa mga type ng Unity at sa ilang type ng CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Nagiging WASM import ang bawat tawag kapag kino-compile ang script, at hinahanap ng laro ang katumbas na binding sa world linker para sa world script o sa prop linker para sa prop at avatar script. Bukod sa lahat ng binding ng prop linker, nasa world linker din ang mga binding para sa paggawa ng object, global na state ng rendering at physics, compute, `Input`, at mga API na World, WorldSettings, WorldPermissions at FileStorage.
 
-Saklaw ng seksiyong ito ang CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) na ginagamit sa public-scripting na build ng laro noong 2026-11-28 (build 27001621).
+Saklaw ng reperensiyang ito ang CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) sa public-scripting build ng laro na may petsang 2026-11-28 (build 27001621).
 
-## Mga page sa seksiyong ito
+## Mga pahina ng reperensiya [#pages-in-this-section]
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Saklaw ng mga Binding](bindings-surface.mdx) | Lahat ng type ng Unity na may binding ayon sa namespace, kasama kung saan available ang bawat isa sa world at prop |
-| [Mga Host Function ng CVR](cvr-bindings.md) | Lahat ng import sa module na `CVR`, nakaayos ayon sa API, kasama ang mga pagsusuri ng access |
-| [LocalPlayer.CharacterController](character-controller.md) | Galaw, gravity, pagtalon at teleport ng lokal na manlalaro |
-| [Saklaw ng UnityEngine](unity-surface.md) | Gabay sa mga type ng Unity na karaniwan mong gagamitin |
-| [Mga API na Hindi Available](not-exposed.md) | Mga API na wala sa sandbox at ang mga puwede mong gamitin bilang kapalit |
-| [Mga Available na Attribute](available-attributes.md) | Mga attribute na kinikilala ng WASM toolchain |
-| [BufferReader at BufferWriter](buffer-reader-writer.md) | Mga helper para i-pack ang binary data sa mga mensahe sa network at file blob |
-| [CVR Input](cvr-input.md) | Pagbasa at pag-override sa input ng lokal na manlalaro gamit ang `CVR.CVRInput` |
-| [Mga Camera ng CVR](cvr-camera.md) | Mga stub ng `CVR.CVRCamera` at ang status ng mga ito sa build na ito |
-| [Mga Setting ng World](world-settings.md) | Lokal na visibility ng mga prop at manlalaro sa `CVR.WorldSettings` |
+| [Saklaw ng mga Binding](bindings-surface.mdx) | Lahat ng type ng Unity na may binding, nakaayos ayon sa namespace at may pagtukoy kung magagamit sa world at sa prop |
+| [Mga Host Function ng CVR](cvr-bindings.md) | Lahat ng import sa module na `CVR` at ang kaukulang pagsusuri ng access, nakaayos ayon sa API |
+| [LocalPlayer.CharacterController](character-controller.md) | Paggalaw, gravity, pagtalon at pag-teleport ng lokal na manlalaro |
+| [Saklaw ng mga Binding ng UnityEngine](unity-surface.md) | Praktikal na gabay sa mga karaniwang gamiting type ng Unity |
+| [Mga API na Hindi Available](not-exposed.md) | Mga API na hindi magagamit sa sandbox at mga posibleng kapalit |
+| [Mga Attribute na Magagamit sa WASM](available-attributes.md) | Mga attribute na kinikilala ng WASM toolchain |
+| [BufferReader at BufferWriter](buffer-reader-writer.md) | Mga helper para mag-pack ng data sa binary na format para sa mga mensahe sa network at mga blob ng file |
+| [CVR Input](cvr-input.md) | Pagbasa at pag-override ng input ng lokal na manlalaro gamit ang `CVR.CVRInput` |
+| [Mga Camera ng CVR](cvr-camera.md) | Mga stub ng `CVR.CVRCamera` at kung gumagana ang mga ito sa kasalukuyang build |
+| [Mga Setting ng World](world-settings.md) | Pamamahala sa lokal na visibility ng mga prop at manlalaro gamit ang `CVR.WorldSettings` |
 
-## Paano nakakarating sa laro ang isang tawag
+## Daloy ng tawag mula sa script hanggang sa laro [#how-a-call-reaches-the-game]
 
 ```mermaid
 flowchart LR
   script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
 
-Kapag nag-compile ka, ginagamit ang mga shim sa CCK WASM module. Ginagawa nilang WASM import ang bawat miyembro ng Unity o CVR, gaya ng import sa module na `UnityEngine` na may pangalang `Transform_set_position_1`. Sa laro, sinasagot ng host delegate sa world o prop linker ang import. Pinapatakbo muna nito ang `WasmAccessManager.CheckAccess` para suriin ang may-ari, saklaw at saklaw ng target bago tumawag sa Unity o CVR.
+Sa pag-compile ng script, ginagamit ang mga shim sa CCK WASM module upang gawing WASM import ang bawat tinatawag na member ng Unity o CVR. Halimbawa, nasa module na `UnityEngine` ang import na `Transform_set_position_1`. Sa laro, pinoproseso ng host delegate sa world o prop linker ang import at pinapatakbo nito ang `WasmAccessManager.CheckAccess` upang suriin ang mask ng may-ari, ang mask ng saklaw at ang saklaw ng target bago gawin ang mismong tawag sa Unity o CVR.
 
-Kasama ang mga shim ng guest sa CCK WASM module na dina-download ng CCK sa build time. Sa host, may mga class na `WasmScripting.Bindings.<Namespace>.<Type>Links` na binubuo para sa bawat type (halimbawa, `WasmScripting.Bindings.UnityEngine.TransformLinks`) sa `Assembly-CSharp.dll`. Parehong may kopya ang CCK at ang laro. May ilang binding ng Unity na manu-manong isinulat sa `WasmScripting.Bindings.Manual`. Nasa mga binder class gaya ng `WasmScripting.PlayerBindings` ang mga API ng CVR.
+Kasama ang mga shim para sa guest sa CCK WASM module na dina-download ng CCK sa oras ng pag-build. Sa panig ng host, bumubuo ng mga class na `WasmScripting.Bindings.<Namespace>.<Type>Links` para sa bawat type, gaya ng `WasmScripting.Bindings.UnityEngine.TransformLinks`. Nasa `Assembly-CSharp.dll` ang mga class na ito, at parehong may kopya ang CCK at ang laro. Isinulat nang mano-mano ang ilang binding ng Unity sa `WasmScripting.Bindings.Manual`, habang nasa mga binder class gaya ng `WasmScripting.PlayerBindings` ang mga API ng CVR.
 
-## Pagpapangalan sa mga import
+## Mga pangalan ng import [#import-naming]
 
-Nasa WASM module ang bawat import. Galing ang pangalan ng module sa C# namespace ng type na may binding, gaya ng `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro`, at `CVR` para sa mga API ng CVR. Iisa ang sinusunod na pattern ng mga pangalan ng import.
+Nasa WASM module ang bawat import, at kapangalan ng module ang C# namespace ng type na may binding. Kabilang sa mga pangalan ng module ang `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation` at `TMPro`. Para naman sa mga API ng CVR, `CVR` ang pangalan ng module. Iisa ang batayang format ng mga pangalan ng import, na makikita sa talahanayan.
 
-| Pattern | Halimbawa | Kahulugan |
+| Format | Halimbawa | Kahulugan |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Method. Numero ng overload ang `<n>` |
+| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Method na may bilang na `<n>` para sa overload |
 | `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Getter ng property |
 | `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Setter ng property |
 | `<Type>_ctor_<n>` | `GameObject_ctor_1` | Constructor |
 
-Gumagamit ng underscore ang mga nested type (`ParticleSystem_MainModule`). Ang mga shim ang nagsusulat ng mga pangalang ito para sa iyo, kaya makikita mo lang ang mga ito kapag nagbabasa ka ng build log, trap message o [data ng mga binding](bindings-surface.mdx).
+Sa pangalan ng nested type, underscore ang naghihiwalay sa mga bahagi, gaya ng `ParticleSystem_MainModule`. Ang mga shim na ang nagsusulat ng mga pangalang ito, kaya makikita lamang ang mga ito sa build log, sa mensahe ng trap o sa [data ng mga binding](bindings-surface.mdx).
 
-## Mga pagkakaiba ng world linker at prop linker
+## Mga pagkakaiba ng world linker at prop linker [#world-linker-versus-prop-linker]
 
-Sa startup, gumagawa ang `WasmManager` ng dalawang `Linker` object na gumagamit ng iisang `Engine`. Pinupunan ng `BindingManager.BindWorld` ang world linker at ng `BindingManager.BindProp` ang prop linker. Kapag nag-load ang content, gumagawa ang `WasmScriptingBridge` ng instance ng module ng world gamit ang `WasmManager.WorldLinker`, at ng bawat module ng avatar o prop gamit ang `WasmManager.PropLinker`.
+Sa pagsisimula, gumagawa ang `WasmManager` ng dalawang `Linker` object sa iisang `Engine`. Inirerehistro ng `BindingManager.BindWorld` ang mga binding para sa world linker, at ng `BindingManager.BindProp` ang para sa prop linker. Kapag nag-load ang content, ginagamit ng `WasmScriptingBridge` ang `WasmManager.WorldLinker` para gumawa ng instance ng module ng world at ang `WasmManager.PropLinker` para sa bawat module ng avatar o prop.
 
-| Grupo ng mga binding | Mga world script | Mga prop script | Mga avatar script |
+| Pangkat ng mga binding | Mga script sa world | Mga script sa prop | Mga script sa avatar |
 | --- | --- | --- | --- |
-| Mga awtomatikong binuong binding ng Unity (karamihan ng mga type) | Oo | Oo, kung pumasa sa pagsusuri ng access | Nagti-throw ng exception (tingnan ang paliwanag sa ibaba) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, mga constructor ng `RenderParams`, at lahat ng tawag sa `Graphics` | Oo | Hindi (stub) | Hindi (stub) |
-| Mga miyembro ng shared type na para lang sa world (mga constructor ng object, global setter at direktang pag-render) | Oo | Hindi (stub) | Hindi (stub) |
-| `Object.Instantiate`, `GameObject.AddComponent` (manu-mano) | Oo | Hindi (stub) | Hindi (stub) |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (manu-mano, walang pagsusuri ng access) | Oo | Oo | Oo |
-| `Object.Destroy`, `GameObject.GetComponent*` (manu-mano) | Oo | Oo, kung pumasa sa pagsusuri ng access | Nagti-throw ng exception |
-| `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Oo | Oo | Oo (tingnan ang paliwanag sa ibaba) |
-| `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Oo (ang bawat miyembro ng `World` ay nagti-throw ng `NotImplementedException`) | Hindi (stub) | Hindi (stub) |
+| Awtomatikong binuong mga binding ng Unity (karamihan sa mga type) | Oo | Oo, kung papasa sa pagsusuri ng access | Naglalabas ng exception (tingnan ang paliwanag sa ibaba) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, mga constructor ng `RenderParams` at bawat tawag sa `Graphics` | Oo | Stub lamang | Stub lamang |
+| Mga member ng shared na type na para lamang sa world (mga constructor ng object, mga setter ng global na state at direktang pag-render) | Oo | Stub lamang | Stub lamang |
+| `Object.Instantiate`, `GameObject.AddComponent` (mga binding na isinulat nang mano-mano) | Oo | Stub lamang | Stub lamang |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (mga binding na isinulat nang mano-mano at walang pagsusuri ng access) | Oo | Oo | Oo |
+| `Object.Destroy`, `GameObject.GetComponent*` (mga binding na isinulat nang mano-mano) | Oo | Oo, kung papasa sa pagsusuri ng access | Naglalabas ng exception |
+| Mga API ng `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Oo | Oo | Oo (tingnan ang paliwanag sa ibaba) |
+| Mga API ng `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Oo (bawat member ng `World` ay naglalabas ng `NotImplementedException`) | Stub lamang | Stub lamang |
 
-Ang mga miyembro ng shared type na para lang sa world ay mga miyembro ng Unity na gumagawa ng object o nagbabago ng global na state. Halimbawa rito ang `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, lahat ng setter ng `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setter ng shadow sa `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` at mga method ng command buffer. Nakalista ang mga ito ayon sa type sa [Saklaw ng mga Binding](bindings-surface.mdx).
+Sa mga shared na type, para lamang sa world ang mga member ng Unity na gumagawa ng object o nagbabago ng global na state. Kabilang dito ang `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, lahat ng setter ng `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, mga setter para sa shadow sa `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` at mga method ng command buffer. Nakaayos ayon sa type ang listahan ng mga ito sa [Saklaw ng mga Binding](bindings-surface.mdx).
 
-Naglo-load pa rin ang module ng prop o avatar na nag-i-import ng function na para lang sa world. Bago gumawa ng instance, pinapalitan ng `WasmVM.FillNonLinkedWithEmptyStubs` ng stub ang bawat import na walang katumbas sa linker. Walang ginagawa ang tawag at nagbabalik ito ng `0`, `false`, struct na puro zero, o walang lamang string, nang walang exception. Kapag object ang dapat ibalik, handle na `0` ang makukuha mo. Ibinabalot ito ng module bilang object na hindi null (`-1` lang ang null), kaya papasa ang null check kahit wala kang nakuhang katumbas ng object na hiniling mo.
+Naglo-load pa rin ang module ng prop o avatar kahit nag-i-import ito ng function na para lamang sa world. Bago gumawa ng instance ng module, nagbibigay ang `WasmVM.FillNonLinkedWithEmptyStubs` ng stub na walang ginagawa para sa bawat import na walang katumbas sa linker. Kaya `0`, `false`, struct na puro zero o string na walang laman ang ibinabalik ng tawag at walang inilalabas na exception. Kung object ang dapat ibalik, handle na `0` ang resulta at binabalot ito ng module bilang object. Dahil `-1` lamang ang kumakatawan sa null, papasa pa rin ang resulta sa null check kahit hindi naibalik ang hiniling na object.
 
-Sa build na ito ng laro, kinikilala lang ng `CVRScriptContext` ang mga root na `CVRSpawnable` (Prop) at `CVRWorld` (World). Kaya `None` ang context ng object at ng may-ari kapag avatar ang root. Kailangang mag-overlap ang mask ng may-ari at ang context ng may-ari ng script para pumasa sa `CheckAccess`. Walang ka-overlap ang `None`. Dahil dito, nagti-throw ng `WasmAccessDeniedException` sa avatar script ang bawat binding na may pagsusuri ng access, pati ang mga pagsusuring tumatanggap ng kahit anong target. Kasama rito ang lahat ng miyembro ng Unity maliban sa `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` at `Object.ToString`, pati ang bawat mutator ng CVR. Gumagana pa rin ang mga miyembrong walang pagsusuri ng access. Kabilang dito ang mga getter ng `Player`, `Avatar`, `AvatarPoint`, `Prop` at `Portal`, mga getter ng `LocalPlayer.CharacterController`, `Networking.SendMessage` at iba pang tawag sa `Networking`, at `WasmUtils.GetOwnerContext`. Mga 137 miyembrong may binding ang gumagana sa avatar. Minarkahan ang bawat isa sa [Reperensiya ng mga Type](types/). Tumatakbo sa loob mismo ng module ang code na walang tawag sa host, gaya ng arithmetic gamit ang `Vector3`, `Quaternion` at `Mathf`, kaya gumagana ito sa lahat ng uri ng content.
+Sa build na ito ng laro, dalawang uri lamang ng root ang kinikilala ng `CVRScriptContext`, ang `CVRSpawnable` (Prop) at ang `CVRWorld` (World). Kaya `None` ang context ng object at ng may-ari kapag avatar ang root. Para pumasa sa `CheckAccess`, kailangang may magkatugmang flag sa mask ng may-ari at sa context ng may-ari ng script, at walang flag na tumutugma sa `None`. Dahil dito, naglalabas ng `WasmAccessDeniedException` sa avatar script ang bawat binding na nagsusuri ng access, kahit pinapayagan ng pagsusuri ang anumang target. Saklaw nito ang bawat mutator ng CVR at lahat ng member ng Unity maliban sa `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` at `Object.ToString`. Gumagana pa rin ang mga member na walang pagsusuri ng access, kabilang ang mga getter ng `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` at `LocalPlayer.CharacterController`, pati ang `Networking.SendMessage`, iba pang tawag sa `Networking` at `WasmUtils.GetOwnerContext`. Humigit-kumulang 137 member na may binding ang gumagana sa avatar, at may marka ang bawat isa sa [Reperensiya ng mga Type](types/). Sa loob mismo ng module tumatakbo ang code na walang tawag sa host, gaya ng mga kalkulasyon gamit ang `Vector3`, `Quaternion` at `Mathf`, kaya gumagana ang ganitong code sa lahat ng uri ng content.
 
-## Mga pagsusuri ng access
+## Mga pagsusuri ng access [#access-checks]
 
-Tatlong argument ang tinatanggap ng `CheckAccess`. Ito ang kinakailangang mask ng may-ari, ang kinakailangang mask ng saklaw, at ang saklaw ng target na object. Ang pagpili ng linker sa itaas ang sumasaklaw sa context ng object kaya wala itong sariling axis dito.
+Tumatanggap ang `CheckAccess` ng tatlong argument, ang kinakailangang mask ng may-ari, ang kinakailangang mask ng saklaw at ang saklaw ng target na object. Saklaw na ng pagpili ng linker ang context ng object, kaya hindi na ito hiwalay na sinusuri rito.
 
-| Axis | Mga value | Saan galing ang value |
+| Batayan ng pagsusuri | Mga value | Pinagmumulan ng value |
 | --- | --- | --- |
-| May-ari | `Self`, `Other`, `Any` | Sa prop, `Self` sa client ng nag-spawn at `Other` sa iba. Sa world, `Any`. Sa avatar, `None` |
-| Saklaw | `Self`, `ExternalContent`, `GameInternal`, `Any` | Ayon sa handle. `Self` sa sarili mong content, `ExternalContent` sa ibang content, at `None` sa prefab asset |
+| May-ari | `Self`, `Other`, `Any` | Para sa prop, `Self` sa client ng nag-spawn nito at `Other` sa ibang client. Para sa world, `Any`, at para sa avatar, `None`. |
+| Saklaw | `Self`, `ExternalContent`, `GameInternal`, `Any` | Batay sa handle, `Self` para sa object na nasa content kung saan tumatakbo ang script, `ExternalContent` para sa object na nasa ibang content at `None` para sa prefab asset. |
 
-Karaniwang kailangan ng Unity getter ang saklaw na `Self | ExternalContent` at ng setter ang `Self`. Kaya puwede kang magbasa mula sa ibang content at sa sarili mo, pero sarili mong content lang ang puwede mong baguhin. Karaniwang walang target na object ang mga static na miyembro at ang mga miyembro ng value type. Context lang ng may-ari ang sinusuri, kaya pumapasa ang mga ito sa lahat ng world at prop script at nagti-throw pa rin ng exception sa avatar. Makikita mo ang mga ito sa mga page ng type na may label na "any target". Tingnan ang [Mga Pahintulot](../permissions.md).
+Karaniwang `Self | ExternalContent` ang hinihinging saklaw ng mga getter ng Unity at `Self` naman ang sa mga setter. Kaya mababasa ng script ang data sa content kung saan ito tumatakbo at sa ibang content, ngunit sa una lamang ito maaaring gumawa ng pagbabago. Karaniwang walang target na object ang mga static na member at ang mga member ng value type, kaya context lamang ng may-ari ang sinusuri. Pumapasa ang mga tawag na ito sa lahat ng world at prop script at naglalabas pa rin ng exception sa mga avatar script. May label na "any target" ang mga member na ito sa mga pahina ng bawat type. Tingnan ang [Mga Pahintulot at Pagkontrol ng Access](../permissions.md).
 
-## Pagbasa sa mga table
+## Gabay sa mga talahanayan [#reading-the-tables]
 
-| Column | Kahulugan |
+| Kolum | Kahulugan |
 | --- | --- |
-| Import | Pangalan sa module na `CVR` na walang prefix ng module. |
-| May-ari / Saklaw | Mga mask na ipinapasa sa `CheckAccess`. Kapag `none`, walang anumang tawag sa `CheckAccess` ang binding. |
+| Import | Pangalan ng import sa module na `CVR`, walang kasamang prefix ng module. |
+| May-ari / Saklaw | Mga mask na ipinapasa sa `CheckAccess`. Kapag `none` ang nakalagay, hindi kailanman tinatawag ng binding ang `CheckAccess`. |
 
-Sa mga signature, type ng WASM ang gamit. Ang `i32` ay 32-bit na value na ginagamit din para sa mga pointer sa guest memory at mga haba. Ang `i64` ay 64-bit na value para sa mga handle ng object. Ang `f32` / `f64` ay mga float.
+Mga type ng WASM ang nasa mga signature. Ang `i32` ay 32-bit na value na ginagamit din para sa mga pointer sa guest memory at sa haba ng data. Ang `i64` naman ay 64-bit na value para sa mga handle ng object, habang mga float ang `f32` / `f64`.
 
-## Mga handle at memory
+## Mga handle at memory [#handles-and-memory]
 
-Ipinapasa sa guest ang mga object ng host bilang mga 64-bit na handle. Nasa mababang 32 bit ng handle ang index ng slot, at nasa mataas na 32 bit ang bersiyon. Nasa `WasmAccessManager` ang table na nagmamapa sa mga handle.
+64-bit na handle ang ipinapasa sa guest para sa bawat object ng host. Nasa mababang 32 bit ng handle ang index ng slot at nasa mataas na 32 bit ang bersiyon. Nasa `WasmAccessManager` ang talahanayang nagtutugma sa mga handle at sa mga object.
 
-Identifier ang handle at iba ang gamit nito sa pointer. Iwasang mag-arithmetic sa handle o i-save ito para gamitin sa ibang pagkakataon. Nagbabago ang bersiyon kapag nabakante ang slot. Kung gagamitin mo ang lumang handle, magti-throw ito ng `WasmInvalidHandleException` ("Handle ... is stale"). Ang `-1` ang null handle.
+Identifier ang handle at hindi ito pointer, kaya huwag itong gamitin sa kalkulasyon o i-save para magamit sa ibang pagkakataon. Nagbabago ang bersiyon kapag nabakante ang slot, kaya ang paggamit sa lumang handle ay naglalabas ng `WasmInvalidHandleException` ("Handle ... is stale"). Kinakatawan ng `-1` ang null handle.
 
-Para sa mga resultang iba-iba ang haba, gaya ng string at array, tinatawag ng host ang guest export na `scripting_alloc(size)`. Nagsusulat ito sa ibinalik na buffer at nagpapasa pabalik ng pointer at haba. Ipinapasa sa guest ang mga exception ng host sa pamamagitan ng `scripting_raise_exception`, kaya puwede mong gamitin ang `try`/`catch` sa C#.
+Kung nag-iiba ang haba ng resulta, gaya ng sa string at array, tinatawag ng host ang guest export na `scripting_alloc(size)`, isinusulat ang resulta sa ibinalik na buffer at ipinapasa pabalik ang pointer at haba. Inilalabas sa guest ang mga exception mula sa host sa pamamagitan ng `scripting_raise_exception`, kaya maaaring saluhin ang mga ito gamit ang `try`/`catch` sa C#.
 
-## Source
+## Pinagmulan [#source]
 
-| Type | Mga kaugnay na miyembro |
+| Uri | Mga kaugnay na member |
 | --- | --- |
 | `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
 | `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Aling linker ang gamit ng bawat uri ng content. |
-| `CVRScriptContext` | Pagtukoy sa context ng object at ng may-ari. |
-| `WasmAccessManager` | Mga handle, pagtukoy sa saklaw, `CheckAccess`. |
+| `WasmScriptingBridge` | Pagpili ng linker para sa bawat uri ng content. |
+| `CVRScriptContext` | Pagtukoy sa mga context ng object at may-ari. |
+| `WasmAccessManager` | Pamamahala sa mga handle, pagtukoy sa saklaw at `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` at `RegisterProp`. |
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [Arkitektura](../architecture.md), [Mga Pahintulot](../permissions.md) at [Mga Limitasyon](../limits.md).
+Para sa karagdagang detalye, sumangguni sa [Arkitektura ng WASM](../architecture.md), [Mga Pahintulot at Pagkontrol ng Access](../permissions.md) at [Mga Limitasyon](../limits.md).

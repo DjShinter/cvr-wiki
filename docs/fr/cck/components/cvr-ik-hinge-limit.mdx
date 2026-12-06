@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Contrainte de charnière pour un os piloté par IK qui limite sa rotation à un seul axe."
+description: "Limite la rotation d’un os piloté par cinématique inverse à un seul axe, comme une charnière."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit permet à un os de tourner autour d’un seul axe. Vous pouvez aussi limiter la rotation entre un angle minimal et un angle maximal. En jeu, le composant configure un `RotationLimitHinge` de Final IK sur le même GameObject.
+Le composant CVR IK Hinge Limit impose un seul axe de rotation à un os et permet aussi de fixer un angle minimal et un angle maximal. En jeu, il applique cette contrainte à l’aide d’un `RotationLimitHinge` de Final IK sur le même GameObject.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Autorisé pour les props" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -20,16 +20,16 @@ CVR IK Hinge Limit permet à un os de tourner autour d’un seul axe. Vous pouve
 | `maxAngle` | `float` | `45` | Borne supérieure en degrés. |
 | `displayRotation` | `float` | `0` | Fait pivoter le gizmo dans l’éditeur. Ce réglage concerne uniquement l’affichage dans le CCK. |
 
-## Comportement
+## Fonctionnement [#behaviour]
 
-Dans `Awake`, le jeu ajoute un `RotationLimitHinge` de Final IK sur le même GameObject et y copie `axis`, `useLimits`, `minAngle` et `maxAngle`. Vous pouvez animer ces valeurs, car le jeu les recopie à chaque `LateUpdate`.
+Dans `Awake`, le jeu ajoute un `RotationLimitHinge` de Final IK sur le même GameObject et lui transmet les valeurs de `axis`, `useLimits`, `minAngle` et `maxAngle`. Ces valeurs peuvent être animées, car le jeu les recopie à chaque `LateUpdate`.
 
-Lorsque vous sélectionnez l’objet, l’éditeur trace l’axe, un secteur cyan qui indique la plage autorisée et une ligne blanche qui représente `displayRotation`.
+Lorsque l’objet est sélectionné, l’éditeur affiche l’axe, matérialise la plage de rotation autorisée par un secteur cyan et représente `displayRotation` par une ligne blanche.
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR Leg](cvr-leg).
+Consultez les fiches des composants [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR Leg](cvr-leg).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRIKHingeLimit` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRIKHingeLimit` est défini dans `Assembly-CSharp.dll`.

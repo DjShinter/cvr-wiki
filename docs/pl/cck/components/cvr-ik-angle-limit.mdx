@@ -1,33 +1,33 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Ogranicza kąt wychylenia i skrętu kości w układzie IK."
+description: "Wyznacza dopuszczalne kąty wychylenia i skrętu kości w układzie IK."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-CVR IK Angle Limit ogranicza wychylenie kości do stożka wokół osi. Możesz też ustawić granicę skrętu. W grze komponent konfiguruje `RotationLimitAngle` z Final IK na tym samym obiekcie GameObject.
+CVR IK Angle Limit pozwala kości wychylać się w obrębie stożka i opcjonalnie ogranicza jej skręt wokół osi stożka. W grze konfiguruje komponent `RotationLimitAngle` z Final IK na tym samym obiekcie GameObject.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Dozwolone w propach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Domyślnie | Zakres | Opis |
 |-------|-----|-----------|--------|------|
-| `axis` | `Vector3` | `Vector3.down` | | Lokalna oś, wokół której rozchodzi się stożek. |
-| `limit` | `float` | `45` | od 0 do 180 | Maksymalne wychylenie kości od `axis` w stopniach. |
-| `twistLimit` | `float` | `180` | od 0 do 180 | Granica skrętu wokół `axis` w stopniach. Wartość `180` pozwala na swobodny skręt. |
+| `axis` | `Vector3` | `Vector3.down` | | Oś stożka w lokalnym układzie współrzędnych. |
+| `limit` | `float` | `45` | od 0 do 180 | Maksymalny kąt wychylenia kości względem osi `axis`, wyrażony w stopniach. |
+| `twistLimit` | `float` | `180` | od 0 do 180 | Maksymalny kąt skrętu wokół osi `axis` w stopniach. Przy wartości `180` kość może się swobodnie skręcać. |
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Awake` gra dodaje `RotationLimitAngle` z Final IK do tego samego obiektu GameObject i kopiuje do niego wszystkie trzy wartości. Kopiuje je ponownie w każdym `LateUpdate`, więc możesz je animować.
+W `Awake` gra dodaje komponent `RotationLimitAngle` z Final IK do tego samego obiektu GameObject i przekazuje mu wszystkie trzy wartości. Ponawia kopiowanie przy każdym `LateUpdate`, dzięki czemu pola można animować.
 
-Po zaznaczeniu obiektu edytor rysuje oś i jasnoniebieski stożek pokazujący granicę wychylenia.
+Gdy obiekt jest zaznaczony, edytor rysuje oś i cyjanowy stożek wyznaczający granicę wychylenia.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR IK Hinge Limit](cvr-ik-hinge-limit) i [CVR Leg](cvr-leg).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRIKAngleLimit` znajduje się w `Assembly-CSharp.dll`.

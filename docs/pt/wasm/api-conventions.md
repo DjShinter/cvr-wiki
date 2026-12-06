@@ -1,17 +1,17 @@
 ---
 title: Convenções da API
-description: Por que os tipos do CVR usam métodos Get e Set, por que os tipos do Unity mantêm as propriedades e quais partes da API WASM mudaram.
+description: Motivos para o uso de métodos Get e Set nos tipos do CVR e de propriedades nos tipos do Unity, além das mudanças na API WASM.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-As APIs do CVR usam métodos explícitos `Get*()` e `Set*()` para indicar que cada chamada tem um custo de conversão de dados entre ambientes. As APIs do UnityEngine e das bibliotecas mantêm o acesso habitual por propriedades. A API exposta ainda muda durante os testes fechados e, de vez em quando, essas mudanças quebram a compatibilidade. Se uma propriedade que você usava passou a ser um método, consulte esta página.
+As APIs do CVR usam métodos explícitos `Get*()` e `Set*()` para sinalizar o custo de cada chamada, que precisa converter dados entre o host e o módulo. Já as APIs do UnityEngine e das bibliotecas continuam a usar propriedades como de costume. Durante os testes fechados, a API disponível ainda muda e algumas alterações quebram a compatibilidade. Consulte esta página se um membro antes disponível como propriedade passar a ser um método.
 
-## API disponível para criadores no CCK 4.0.3-Preview.2-WASM
+## API disponível para criadores no CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### Métodos nos tipos do CVR
+### Métodos de acesso nos tipos do CVR [#methods-not-properties-on-cvr-types]
 
-O CVR usa métodos para retornar objetos expostos pelo host ou executar operações que atravessam o limite da máquina virtual.
+Nos tipos do CVR, toda operação que atravessa o limite da máquina virtual ou retorna um objeto encapsulado do host é exposta como método.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Cada chamada converte dados na passagem entre o host e o módulo. Uma chamada de método deixa esse trabalho mais evidente do que a leitura de uma propriedade. Assim, você tem menos chance de ler algo como `player.Username` em um loop apertado sem perceber que cada leitura faz uma ida e volta ao host.
+Cada chamada exige a conversão de dados entre o host e o módulo. A sintaxe de método torna esse custo mais visível que a sintaxe de acesso a propriedades. Isso ajuda a evitar, por exemplo, leituras repetidas de `player.Username` em um loop intensivo sem levar em conta que cada leitura exige uma ida e volta ao host.
 
-### Propriedades legadas que ainda existem
+### Propriedades legadas [#legacy-properties-that-remain]
 
-A migração dos tipos do CVR ainda está em andamento. `CVR.Portal` mantém algumas propriedades.
+Como a migração dos tipos do CVR ainda está em andamento, `CVR.Portal` continua a expor algumas propriedades.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` também mantém `Name` e `ContentId` como propriedades, que podem virar métodos `Get*()` em uma versão de prévia futura. Na build public-scripting do jogo de 2026-11-28 (build 27001621), as três funções do host de `World` lançam `NotImplementedException`.
+Entre as propriedades que `CVR.World` ainda expõe estão `Name` e `ContentId`, que podem se tornar métodos `Get*()` em uma futura versão de prévia. Na build public-scripting do jogo de 2026-11-28 (build 27001621), porém, as três funções do host de `World` lançam `NotImplementedException`.
 
-### Propriedades do UnityEngine e do TMPro
+### Propriedades do UnityEngine e do TMPro [#unityengine--tmpro-unchanged]
 
-O código do Unity usa propriedades, e os bindings as mantêm como são.
+Os bindings preservam o acesso por propriedades usado no código do Unity.
 
 ```csharp
 transform.position        // property
@@ -76,11 +76,11 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-A classe que registra os bindings restringe a escrita nas propriedades do Unity que dependem de escopo. Em geral, gravar um valor exige `CVRScriptScopeContext.Self`. As [regras práticas em Permissões](permissions.md#rules-of-thumb) explicam os detalhes.
+A classe que registra os bindings restringe a escrita em propriedades do Unity sujeitas a verificações de escopo. Na maioria dos casos, a operação exige `CVRScriptScopeContext.Self`. Os detalhes estão nas [orientações sobre permissões](permissions.md#rules-of-thumb).
 
-## Tipos estáticos em `WasmScripting`
+## Tipos estáticos em `WasmScripting` [#static-types-in-wasmscripting]
 
-Os subsistemas auxiliares são classes estáticas no namespace `WasmScripting`. São implementações vazias do CCK e são compiladas em `Assembly-CSharp.dll`.
+O CCK fornece os subsistemas auxiliares como classes estáticas com implementações vazias no namespace `WasmScripting` e as compila em `Assembly-CSharp.dll`.
 
 | Tipo | Membros |
 | --- | --- |
@@ -90,7 +90,7 @@ Os subsistemas auxiliares são classes estáticas no namespace `WasmScripting`. 
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (o próprio módulo responde, sem importação do host), `GetScopeContext(UnityEngine.Object)` e `GetOwnerContext()` (ambos fazem chamadas ao host). |
 | `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Empacotamento binário para mensagens de rede. Veja [BufferReader e BufferWriter](api/buffer-reader-writer.md). |
 
-O namespace `CVR` tem seus próprios tipos estáticos.
+Há também tipos estáticos no namespace `CVR`.
 
 | Tipo | Membros |
 | --- | --- |
@@ -99,24 +99,24 @@ O namespace `CVR` tem seus próprios tipos estáticos.
 | `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Exclusivo de mundos. |
 | `CVR.CVRInput` | Valores de entrada e suas substituições. Veja [CVRInput](api/cvr-input.md). |
 
-## Listas e arrays são cópias
+## Cópias de listas e arrays [#lists-and-arrays-are-copies]
 
-Uma propriedade ou um método com binding que retorna uma lista ou um array, como `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, entrega uma cópia nova ao seu script a cada chamada. Alterar essa cópia (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) não muda nada no jogo. Isso costuma pegar de surpresa quem vem do código comum do Unity. Leia o valor em uma variável, altere a cópia e atribua o valor de volta (`renderer.materials = mats;`), ou use o método do próprio tipo para fazer a alteração (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Já os objetos dentro da lista podem continuar vinculados ao original. Um item `Dropdown.OptionData` é um identificador interno que aponta para o objeto ativo. Por isso, você pode editar o objeto diretamente.
+Sempre que uma propriedade ou um método com binding retorna uma lista ou um array, como em `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, o script recebe uma nova cópia. Alterar a cópia (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) não tem efeito no jogo, uma diferença que costuma surpreender quem está habituado ao código do Unity. Guarde o valor em uma variável, altere a cópia e atribua o resultado de volta à propriedade (`renderer.materials = mats;`). Outra opção é fazer a alteração pelo método do próprio tipo (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). A cópia da lista ainda pode conter referências aos objetos originais. Um item `Dropdown.OptionData`, por exemplo, é representado por um identificador interno que aponta para o objeto original, por isso é possível editá-lo diretamente.
 
-## APIs removidas ou movidas
+## APIs removidas ou movidas [#known-removed-surface]
 
-`BufferReaderWriter` foi removido. Use `BufferWriter` para escrever e `BufferReader` para ler. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` e outras chamadas de movimento foram movidas para `LocalPlayer.CharacterController`.
+Após a remoção de `BufferReaderWriter`, use `BufferWriter` para escrever e `BufferReader` para ler. Os métodos `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` e outras chamadas de movimento passaram para `LocalPlayer.CharacterController`.
 
-O nome de usuário está disponível sem `AccessUserIdentity`. Apenas `GetUserId()` exige essa permissão do mundo.
+A leitura do nome de usuário dispensa `AccessUserIdentity`, permissão do mundo exigida apenas por `GetUserId()`.
 
-## Como descobrir se uma API mudou de lugar
+## Identificação de mudanças na API [#how-to-tell-if-a-surface-has-moved]
 
-Se uma chamada que antes compilava passar a falhar com `error CS1061: 'Player' does not contain a definition for 'Username'`, siga estes passos na ordem.
+Se uma chamada que compilava começar a gerar a mensagem `error CS1061: 'Player' does not contain a definition for 'Username'`, siga os passos na ordem indicada.
 
-1. Consulte esta página para encontrar o novo nome (`GetUsername()`).
-2. Consulte as implementações vazias do CCK (`CVR.Player`, `WasmScripting.Networking` e as outras classes em `Assembly-CSharp.dll`). Elas definem a API que o módulo enxerga.
-3. Se ainda houver dúvida, procure a importação do host nas classes que registram os bindings do CVR no jogo (`PlayerBindings`, `PropBindings`, ...). Os nomes das importações seguem a API do módulo, então `player.GetUsername()` corresponde a `Player_fn_GetUsername_1`.
+1. Procure nesta página o nome adotado após a migração (`GetUsername()`).
+2. Consulte as implementações vazias do CCK (`CVR.Player`, `WasmScripting.Networking` e as demais classes com implementações vazias em `Assembly-CSharp.dll`), pois elas definem a API disponível para o módulo.
+3. Se a dúvida persistir, localize a importação do host nas classes que registram bindings do CVR no jogo (`PlayerBindings`, `PropBindings`, ...). A nomenclatura das importações segue a API do módulo, de modo que `player.GetUsername()` corresponde a `Player_fn_GetUsername_1`.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Funções do host do CVR](api/cvr-bindings.md) lista os nomes exatos dos bindings que o módulo WASM importa, [Criação de um script WASM](authoring.md) mostra o fluxo de trabalho e [Permissões](permissions.md) explica por que ler uma propriedade pode lançar uma exceção.
+Os nomes usados nas importações do módulo WASM estão em [Funções do host do CVR](api/cvr-bindings.md). O fluxo geral de trabalho está em [Criação de um script WASM](authoring.md), e os motivos pelos quais a leitura de uma propriedade pode lançar uma exceção estão em [Permissões](permissions.md).

@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Utfaset komponent som skrev spillerposisjoner til et materiale. Spillet gjør nå posisjonene tilgjengelige i globale shadertabeller."
+description: "Utfaset komponent som overførte spillerposisjoner til et materiale. Spillet legger nå posisjonene i globale shadertabeller."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser er utfaset og har ingen virkning i spillet. Klassen i CCK har fortsatt felt for målmaterialet og egenskapsnavnene. Spillets `PlayerMaterialParser` er en tom klasse, og shadere får nå spillerposisjonene gjennom globale shaderegenskaper.
+Player Material Parser er faset ut og har ingen virkning i spillet. CCK-klassen har fortsatt felt for materialet som skal motta posisjonene, og for egenskapsnavnene, mens spillets `PlayerMaterialParser` er en tom klasse. Shadere leser nå spillerposisjonene fra globale shaderegenskaper.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Felt (CCK)
+## Felt i CCK [#fields-cck]
 
 | Navn | Type | Standardverdi |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Player Material Parser er utfaset og har ingen virkning i spillet. Klassen i CCK
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-CCK merker klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den fra menyen med `[AddComponentMenu("/")]`. Klassen i spillet har verken felt eller logikk. Den står fortsatt på tillatelseslisten for at eldre innhold skal kunne lastes inn.
+CCK merker klassen som utfaset med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler komponenten i Add Component med `[AddComponentMenu("/")]`. Klassen i spillet har verken felt eller logikk, men står fortsatt på tillatelseslisten slik at eldre innhold kan lastes inn.
 
-## Erstatning
+## Globale shadertabeller [#replacement]
 
-Spillet setter nå globale tabeller av typen `Vector4` med 255 oppføringer hver. Alle shadere kan lese dem.
+Spillet skriver nå posisjonene til globale `Vector4`-tabeller med 255 oppføringer i hver, slik at alle shadere kan lese dem.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Når du tilpasser en eldre shader, må du huske prefikset `_CVR_`. De gamle standardnavnene på egenskapene hadde ikke dette prefikset.
+Når du tilpasser en eldre shader, må du legge til prefikset `_CVR_`, som mangler i de gamle standardnavnene på egenskapene.
 
-:::note[Coming in public-nightly]
-Fra og med bygg 27075534 (2026-12-02) mottar du ikke lenger de faktiske posisjonene til beinene hos andre spillere. Oppføringene for bryst, hender og føtter har null i XYZ, mens håndoppføringene beholder verdien for håndbevegelsen i `w`. For en synlig avatar som tilhører en annen spiller, beregnes hodeposisjonen ved å flytte rotposisjonen opp langs rotens egen akse med øyehøyden fra nettverket. Hofteposisjonen hentes fra posituren som er mottatt over nettverket, uavhengig av hoftebeinets posisjon i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder den bare rotoppføringen og får null for hode og hofte. En shader som leser posisjoner for armer og bein hos andre spillere, får dermed origo.
+:::note[Kommer i public-nightly]
+Fra og med build 27075534 (2026-12-02) får spillet ikke lenger de faktiske beinposisjonene fra andre spillere. Oppføringene for bryst, hender og føtter har derfor null i alle tre posisjonskoordinatene (XYZ), men for hendene ligger verdien for håndbevegelsen fortsatt i `w`. Når spillet viser en annen spillers avatar, beregner det hodeposisjonen ved å forskyve rotposisjonen opp langs rotens egen akse. Avstanden tilsvarer øyehøyden spillet har mottatt over nettverket. Spillet bruker hofteposisjonen fra den mottatte posituren, uavhengig av hvor hoftebeinet ligger i den gjengitte avataren. Hvis spillet har deaktivert avataren, beholder det bare rotoppføringen og nullstiller oppføringene for hode og hofte. En shader som leser posisjonene til andre spilleres armer og bein, får dermed origo.
 :::
 
-## Kilde
+## Kilde [#source]
 
-Koden ligger i `ABI.CCK.Components.PlayerMaterialParser` og `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` i `Assembly-CSharp.dll`.
+Typene `ABI.CCK.Components.PlayerMaterialParser` og `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` ligger i `Assembly-CSharp.dll`.

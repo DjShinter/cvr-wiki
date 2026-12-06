@@ -1,11 +1,11 @@
 ---
-title: "Teleporttaus vedestä"
-description: "Teleporttaa paikallinen pelaaja määrättyyn paikkaan, kun hän on kokonaan veden alla."
+title: "Pelaajan teleporttaus vedestä"
+description: "Skripti teleporttaa paikallisen pelaajan ennalta määrättyyn paikkaan, kun pelaaja on kokonaan veden alla."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Tämä skripti teleporttaa paikallisen pelaajan ennalta määrättyyn paikkaan, kun hän on kokonaan veden alla eli kun `ImmersionDepth` saavuttaa arvon `1`. Käytä sitä maailmaskriptinä. Avatarin tai esineen skripti voi siirtää pelaajaa vain, jos maailma sallii lentämisen ja pelaajan liikkumisasetukset sallivat siirron. Katso [PlayerAPI](../api/player-api#who-can-call-what).
+Kun paikallinen pelaaja on kokonaan veden alla eli `ImmersionDepth` saavuttaa arvon `1`, skripti teleporttaa pelaajan ennalta määrättyyn paikkaan. Käytä esimerkkiä maailmaskriptinä, sillä avatarin tai propin skripti voi siirtää pelaajaa vain, jos maailma sallii lentämisen ja pelaajan liikkumisasetukset sallivat siirron. Siirron ehdot kuvataan tarkemmin sivulla [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

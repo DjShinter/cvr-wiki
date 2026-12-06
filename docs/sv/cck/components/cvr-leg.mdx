@@ -1,80 +1,80 @@
 ---
 title: "CVR Leg"
-description: "Ben med procedurstyrda steg som använder Final IK och stråltest för att ta steg, rikta foten efter marken och ge stödkraft åt en kopplad Rigidbody."
+description: "Procedurstyrt ben som använder Final IK och stråltest för att placera stegen, anpassa fotens vinkel efter marken och ge stöd åt en kopplad Rigidbody."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-CVR Leg ger varelser och gångmaskiner ben som tar steg automatiskt. Komponenten löser en kedja av skelettben med Final IK, hittar fotens placering med ett stråltest och tar ett steg när kroppen rör sig för långt från foten. Den kan också bära upp en Rigidbody via en [CVR Movement Driver](cvr-movement-driver).
+Komponenten CVR Leg styr stegen hos varelser och gångmaskiner. Den använder Final IK för att beräkna läget för en kedja av skelettben och ett stråltest för att hitta fotens nästa läge när kroppen har rört sig så långt från foten att benet behöver ta ett steg. Benet kan också bära upp en Rigidbody via komponenten [CVR Movement Driver](cvr-movement-driver).
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Grundinställningar
-
-| Namn | Typ | Standardvärde | Beskrivning |
-|------|-----|---------------|-------------|
-| `Segments` | `List<Transform>` | tom | IK-kedjan från höft till fot, i ordning. Läggs till i en `CCDIK`-lösare vid `Awake`. |
-| `HasFoot` | `bool` | `false` | Behandlar sista segmentet som en fot och riktar det efter marken efter IK-beräkningen. |
-| `FootThickness` | `float` | `0` | Lyfter IK-målet från träffpunkten längs fotens uppåtaxel. |
-| `layerMask` | `LayerMask` | inget | Lager som strålarna för steg och stöd kan träffa. Colliders som fungerar som utlösare ignoreras. |
-| `LinkedRigidBody` | `Rigidbody` | ingen | Kroppen vars hastighet används för att placera nästa steg längre fram. |
-
-## Fält för steg
+## Grundinställningar [#setup-fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `LegForce` | `float` | `10000` | Största uppåtriktade kraft på den drivna Rigidbody-komponenten medan benet har markkontakt och står still mellan steg. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokal förskjutning från benets rot till fotens viloläge. Vektorn anger också strålens riktning och dess längd avgör kroppens höjd över marken. |
-| `StepAreaRadius` | `float` | `0.5` | Hur långt foten får hamna från viloläget innan ett nytt steg börjar. |
-| `StepSpeed` | `float` | `5` | Hur stor del av steget som avverkas per sekund. Ett högre värde ger snabbare steg. |
-| `StepHeight` | `float` | `0.25` | Stegets högsta punkt i meter. |
-| `YOffset` | `AnimationCurve` | se nedan | Stegets båge. Vid `Awake` ersätts kurvan med `(0,0) (0.5,1) (1,0)`, så den serialiserade kurvan har ingen effekt. |
-| `minDelay` | `float` | `0.2` | Minsta tid i sekunder mellan två steg med samma ben. |
-| `footRotationSpeed` | `float` | `10` | Hur snabbt foten vrids mot markens normal. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Faktor som hastigheten för `LinkedRigidBody` multipliceras med när nästa steg planeras. |
-| `BipedalMode` | `bool` | `false` | Tar också ett steg när avståndet mellan foten och den nya markpunkten överstiger 25 % av `StepAreaRadius`. Det ger en tätare tvåbent gång. |
+| `Segments` | `List<Transform>` | tom | IK-kedjans segment i ordning från höft till fot. Hela kedjan läggs till i en `CCDIK`-lösare vid `Awake`. |
+| `HasFoot` | `bool` | `false` | Gör att det sista segmentet fungerar som fot och vinklas efter marken när IK-beräkningen är klar. |
+| `FootThickness` | `float` | `0` | Avstånd som IK-målet lyfts från träffpunkten längs fotens uppåtriktade axel. |
+| `layerMask` | `LayerMask` | inget | Lager som ingår i stråltesten för fotplacering och stödkraft. Testen hoppar över colliders som fungerar som utlösare. |
+| `LinkedRigidBody` | `Rigidbody` | ingen | Fysikkropp vars hastighet används för att sikta nästa steg framför kroppen. |
 
-## Fält för samordning
+## Steginställningar [#stepping-fields]
+
+| Namn | Typ | Standardvärde | Beskrivning |
+|------|-----|---------------|-------------|
+| `LegForce` | `float` | `10000` | Högsta uppåtriktade kraft som benet lägger på den Rigidbody som drivs, när foten har markkontakt och inget steg pågår. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Förskjutning i lokala koordinater från benets rot till fotens viloläge. Vektorn anger även strålens riktning, och längden bestämmer kroppens höjd över marken. |
+| `StepAreaRadius` | `float` | `0.5` | Största tillåtna avstånd från fotens viloläge innan benet tar ett nytt steg. |
+| `StepSpeed` | `float` | `5` | Andel av steget som benet avverkar per sekund. Ju högre värde, desto snabbare steg. |
+| `StepHeight` | `float` | `0.25` | Stegets maximala höjd i meter. |
+| `YOffset` | `AnimationCurve` | se nedan | Kurva för stegets båge. Vid `Awake` ersätter komponenten den serialiserade kurvan med `(0,0) (0.5,1) (1,0)`, så att den sparade kurvan aldrig påverkar steget. |
+| `minDelay` | `float` | `0.2` | Kortaste tillåtna tid mellan två steg med benet, i sekunder. |
+| `footRotationSpeed` | `float` | `10` | Hur snabbt foten anpassar sin vinkel efter markytans normal. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Skalfaktor för hastigheten hos `LinkedRigidBody` när benet siktar in nästa steg. |
+| `BipedalMode` | `bool` | `false` | Ger tätare steg vid tvåbent gång genom att också utlösa ett steg när foten är längre från den nya markpunkten än 25 % av `StepAreaRadius`. |
+
+## Samordning mellan ben [#coordination-fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `OppositSide` | `CVRLeg` | Det här benet väntar med att ta ett steg medan det motsatta benet tar sitt steg. |
-| `NeighbourA` | `CVRLeg` | Samma funktion för ett intilliggande ben. |
-| `NeighbourB` | `CVRLeg` | Samma funktion för ytterligare ett intilliggande ben. |
+| `OppositSide` | `CVRLeg` | Benet på motsatt sida. Så länge det tar ett steg väntar det här benet. |
+| `NeighbourA` | `CVRLeg` | Ett angränsande ben som måste avsluta sitt steg innan det här benet kan börja sitt. |
+| `NeighbourB` | `CVRLeg` | Ytterligare ett angränsande ben med samma villkor. |
 
-## Fält för externa mål
+## Fält för externa mål [#external-target-fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `useTargetLocation` | `bool` | Stänger av automatiska steg och följer `inputTargetLocation`. |
-| `inputTargetLocation` | `Transform` | IK-mål när `useTargetLocation` är på. Du kan till exempel ange en animerad transformkomponent. |
-| `outputTargetLocation` | `Transform` | Flyttas till det aktuella IK-målet vid varje fysiksteg i automatiskt läge så att du kan fästa effekter vid foten. |
+| `useTargetLocation` | `bool` | Får benet att följa `inputTargetLocation` i stället för att ta automatiska steg. |
+| `inputTargetLocation` | `Transform` | IK-målet när `useTargetLocation` är aktiverat, exempelvis en animerad transformkomponent. |
+| `outputTargetLocation` | `Transform` | I automatiskt läge flyttas transformkomponenten till det aktuella IK-målet vid varje fysiksteg, så att effekter kan fästas vid foten. |
 
-## Beteende
+## Steg, fotplacering och stödkraft [#behaviour]
 
-Vid varje `FixedUpdate` skickar benet en stråle från roten i den riktning som ges av `StepAreaOffset` plus den skalade hastigheten. Strålen når upp till fyra gånger förskjutningens längd. När fotens aktuella mål ligger längre från det tänkta läget än `StepAreaRadius` börjar benet ta ett steg mot träffpunkten. Det väntar om ett steg redan pågår, om det gått mindre än `minDelay` sedan senaste steget eller om ett kopplat ben är mitt i ett steg.
+Vid varje `FixedUpdate` gör benet ett stråltest från roten i riktningen som fås genom att lägga den skalade hastigheten till `StepAreaOffset`. Strålen når högst fyra gånger förskjutningens längd. Om fotens aktuella mål avviker mer än `StepAreaRadius` från det tänkta läget börjar benet ta ett steg mot träffpunkten, förutsatt att varken benet självt eller ett kopplat ben redan tar ett steg och att minst `minDelay` har gått sedan det senaste steget.
 
-Under steget interpoleras målet linjärt från den gamla punkten till den nya. Produkten av `YOffset` och `StepHeight` läggs till för att skapa bågen. När `HasFoot` är på vrids foten sedan mot en utjämnad marknormal efter IK-beräkningen.
+Under steget interpoleras målets position linjärt från den gamla punkten till den nya, med `YOffset` multiplicerad med `StepHeight` som tillägg för stegets båge. När `HasFoot` är aktiverat vrids foten efter IK-beräkningen mot markytans utjämnade normal.
 
-En [CVR Movement Driver](cvr-movement-driver) anropar `ApplyForce` på vart och ett av sina ben. Mellan stegen trycker ett ben med markkontakt kroppen uppåt med en kraft på högst `LegForce`. En PID-regulator försöker hålla avståndet till strålens träffpunkt lika stort som längden på `StepAreaOffset`.
+Komponenten [CVR Movement Driver](cvr-movement-driver) anropar `ApplyForce` på vart och ett av sina ben. När benet har markkontakt och inget steg pågår trycker det kroppen uppåt med en kraft på högst `LegForce`. Hur stor kraften blir styrs av en PID-regulator som försöker hålla avståndet till träffpunkten lika stort som längden på `StepAreaOffset`.
 
-En [CVR Parameter Stream](cvr-parameter-stream) kan läsa `LegIsOnGround` från ett ben bland sina överordnade objekt.
+Komponenten [CVR Parameter Stream](cvr-parameter-stream) kan läsa `LegIsOnGround` från ett ben på ett objekt högre upp i hierarkin.
 
-## Metoder
+## Metoder [#methods]
 
 | Medlem | Beskrivning |
 |--------|-------------|
-| `isStepping` | Har värdet sant under ett pågående steg. |
-| `IsFootOnGround()` | Returnerar sant när steget är klart och foten står på marken. |
-| `SetUseTargetLocation(bool)` | Slår på eller av `useTargetLocation`, till exempel från en UnityEvent. |
-| `ApplyForce(Rigidbody)` | Lägger på stödkraft. Anropas av CVR Movement Driver. |
-| `UpdateIK(Vector3)` | Hanterar stegen. Anropas vid varje `FixedUpdate`. |
+| `isStepping` | Är sant så länge benet tar ett steg. |
+| `IsFootOnGround()` | Returnerar sant när steget är avslutat och foten står på marken. |
+| `SetUseTargetLocation(bool)` | Aktiverar eller inaktiverar `useTargetLocation` och kan exempelvis anropas från en Unity-händelse. |
+| `ApplyForce(Rigidbody)` | Lägger på stödkraft när CVR Movement Driver anropar metoden. |
+| `UpdateIK(Vector3)` | Hanterar stegen vid varje `FixedUpdate`. |
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) och [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+[CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) och [CVR IK Hinge Limit](cvr-ik-hinge-limit)
 
-## Källa
+## Källa [#source]
 
-`ABI.CCK.Components.CVRLeg` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRLeg` finns i `Assembly-CSharp.dll`.

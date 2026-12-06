@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Wycofany komponent zapisywał pozycje graczy w materiale. Gra udostępnia je teraz w globalnych tablicach shaderów."
+description: "Przestarzały komponent służył do zapisywania pozycji graczy w materiale. Gra udostępnia teraz te pozycje shaderom w globalnych tablicach."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser to wycofany komponent, który nie działa już w grze. Klasa w CCK nadal przechowuje materiał docelowy i nazwy właściwości, ale klasa `PlayerMaterialParser` w grze jest pusta. Pozycje graczy trafiają teraz do shaderów przez globalne właściwości shaderów.
+Komponent Player Material Parser jest przestarzały i nie wykonuje w grze żadnych operacji. Klasa w CCK nadal przechowuje materiał docelowy i nazwy właściwości, a klasa `PlayerMaterialParser` w grze jest pusta. Gra udostępnia teraz pozycje graczy w globalnych właściwościach shaderów.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
-## Pola (CCK)
+## Pola w CCK [#fields-cck]
 
 | Nazwa                      | Typ        | Wartość domyślna              |
 |----------------------------|------------|-------------------------------|
@@ -18,19 +18,19 @@ Player Material Parser to wycofany komponent, który nie działa już w grze. Kl
 | `playerRootPositions`      | `string`   | `_PlayerRootPositions`        |
 | `playerHipPositions`       | `string`   | `_PlayerHipPositions`         |
 | `playerHeadPositions`      | `string`   | `_PlayerHeadPositions`        |
-| `playerLeftHandPositions`  | `string`   | `_PlayerLeftHandPositions`    |
+| `playerLeftHandPositions`  | `string`   | `_PlayerLeftHandPositions`     |
 | `playerRightHandPositions` | `string`   | `_PlayerRightHandPositions`   |
 | `playerChestPositions`     | `string`   | `_PlayerChestPositions`       |
 | `playerLeftFootPositions`  | `string`   | `_PlayerLeftFootPositions`    |
 | `playerRightFootPositions` | `string`   | `_PlayerRightFootPositions`   |
 
-## Działanie
+## Działanie [#behaviour]
 
-CCK oznacza klasę atrybutem `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa ją w menu za pomocą `[AddComponentMenu("/")]`. W grze klasa nie ma żadnych pól ani logiki. Pozostaje na liście dozwolonych tylko po to, żeby starsza zawartość nadal się wczytywała.
+W CCK atrybut `[CVRComponent(ComponentStatus.Deprecated)]` oznacza klasę jako przestarzałą, a `[AddComponentMenu("/")]` ukrywa ją w menu Add Component. W grze klasa nie ma żadnych pól ani logiki, a na liście dozwolonych komponentów pozostaje wyłącznie po to, by starsza zawartość nadal się wczytywała.
 
-## Zamiennik
+## Globalne tablice pozycji graczy [#replacement]
 
-Gra ustawia teraz globalne tablice `Vector4` dostępne dla każdego shadera. Każda tablica zawiera 255 wpisów.
+Zadanie komponentu przejęła gra, która ustawia globalne tablice typu `Vector4` po 255 elementów każda. Tablice może odczytać dowolny shader.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Jeśli przenosisz stary shader, zwróć uwagę na prefiks `_CVR_`. Poprzednie domyślne nazwy właściwości go nie miały.
+Przy przenoszeniu starszego shadera uwzględnij prefiks `_CVR_`, którego nie było w dawnych domyślnych nazwach właściwości.
 
-:::note[Coming in public-nightly]
-Od kompilacji 27075534 (2026-12-02) gra nie udostępnia rzeczywistych pozycji kości innych graczy. Wpisy klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ, a dłonie zachowują wartość gestu w `w`. Dla wyświetlanego zdalnego awatara gra wyznacza pozycję głowy, przesuwając pozycję głównego obiektu w górę wzdłuż jego własnej osi o wysokość oczu przesłaną przez sieć. Pozycję bioder bierze z pozy przesłanej przez sieć zamiast z kości bioder wyświetlanego modelu. Gdy gra wyłączy zdalny awatar, zachowuje tylko wpis głównego obiektu, a pozycje głowy i bioder zeruje. Shader odczytujący pozycje kończyn innych graczy dostaje więc początek układu współrzędnych.
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27075534 (2026-12-02) gra nie udostępnia rzeczywistych pozycji kości innych graczy. Wpisy dla klatki piersiowej, dłoni i stóp mają zerowe współrzędne XYZ, ale wpisy dla dłoni zachowują wartość gestu w składowej `w`. Dla wyświetlanego avatara innego gracza gra wyznacza pozycję głowy, dodając do pozycji obiektu głównego wysokość oczu przesłaną przez sieć, mierzoną wzdłuż lokalnej osi pionowej tego obiektu. Pozycję bioder odczytuje z pozy przesłanej przez sieć zamiast z kości bioder renderowanego modelu. Jeśli gra wyłączy zdalną kopię avatara, zachowuje tylko wpis obiektu głównego, a pozycje głowy i bioder zeruje. Shader odczytujący pozycje kończyn avatara innego gracza otrzymuje więc współrzędne początku układu.
 :::
 
-## Źródło
+## Źródło [#source]
 
-Kod znajduje się w `ABI.CCK.Components.PlayerMaterialParser` i `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` w `Assembly-CSharp.dll`.
+Implementacja znajduje się w klasach `ABI.CCK.Components.PlayerMaterialParser` i `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` w bibliotece `Assembly-CSharp.dll`.

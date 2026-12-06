@@ -1,16 +1,16 @@
 ---
 title: Hendelser
-description: Unity-, fysikk-, gjengivelses- og spillhendelser som WasmBehaviour kan håndtere, hvilke hendelser som aldri utløses, og hva som bestemmer kjørerekkefølgen.
+description: Hendelser en WasmBehaviour kan håndtere fra Unity, fysikken, gjengivelsen og ChilloutVR, med oversikt over hendelser som aldri utløses og reglene for kjørerekkefølge.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-En WasmBehaviour mottar en hendelse når den har en instansmetode med samme navn som en verdi i enumen `UnityEvents` eller `GameEvents`. Under byggingen finner CCK metodene ved refleksjon. Skriptet mottar bare hendelsene du har definert en metode for. Seks Unity-hendelser er stubber og utløses aldri. CVR legger til hendelsene `PostUpdate`, `PostLateUpdate` og `PostFixedUpdate`, som kjøres etter at alle Unity- og CVR-skript er ferdige med den tilsvarende fasen.
+En WasmBehaviour mottar en hendelse hvis den har en instansmetode med samme navn som en verdi i enumen `UnityEvents` eller `GameEvents`. CCK finner metodene ved refleksjon under byggingen, og spillet sender bare hendelser skriptet har en metode for. Seks Unity-hendelser finnes bare som stubber og utløses aldri. ChilloutVR har også egne hendelser, `PostUpdate`, `PostLateUpdate` og `PostFixedUpdate`, som utløses først når alle Unity- og CVR-skript har fullført den tilsvarende fasen.
 
-## Slik finner CCK hendelsesmetodene
+## Oppslag av hendelsesmetoder under bygging [#how-detection-works]
 
-Når CCK bygger, går `WasmBuildProcessor.ScanForUnityEvents` og `ScanForGameEvents` gjennom enumene `UnityEvents` og `GameEvents` og ser etter en metode med hvert av navnene.
+Under byggingen bruker CCK `WasmBuildProcessor.ScanForUnityEvents` og `ScanForGameEvents` til å lete etter en metode for hvert navn i enumene `UnityEvents` og `GameEvents`.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,46 +20,46 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Koden er fra `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). CCK ser bare på metodenavnet. Dette er merket som TODO i kildekoden. Både offentlige og private metoder blir funnet. CCK sjekker ikke parametertypene, så en metode med riktig navn og feil parametere kan få argumenter av feil type når den kjøres. Bruk signaturene nedenfor nøyaktig som de står.
+Utdraget er fra `WasmBuildProcessor` (`ScanForUnityEvents` og `ScanForGameEvents`). Oppslaget bruker bare metodenavnet, noe kildekoden har en TODO-merknad om. CCK finner både offentlige og private metoder, men sjekker ikke parametertypene. En metode med riktig navn og feil signatur kan derfor få argumenter av feil type under kjøring. Bruk signaturene nedenfor nøyaktig som de står.
 
-Bitmasken for hendelsene som ble funnet, lagres i `WasmBehaviourInfo.definedEvents` for hver skriptkomponent. `definedGameEvents` fra alle skriptkomponentene på innholdsroten samles i `WasmVMAnchor.definedGameEvents`. Når VM-en settes opp, abonnerer `WasmVM.InitializeEvents` bare på `WasmGameEvents`-delegatene i den samlede mengden. `WasmRuntimeBehaviour` legger bare til `BaseEventForwarder`-komponenter (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) for Unity-hendelsene skriptkomponenten implementerer. Hendelser du ikke bruker, koster ingenting mens skriptet kjører.
+CCK lagrer bitmasken for hendelsene den fant, i `WasmBehaviourInfo.definedEvents` for hver skriptkomponent og samler `definedGameEvents` fra alle skriptkomponentene på innholdets rotobjekt i `WasmVMAnchor.definedGameEvents`. Når VM-en settes opp, abonnerer `WasmVM.InitializeEvents` bare på `WasmGameEvents`-delegatene i den samlede mengden. Tilsvarende legger `WasmRuntimeBehaviour` bare til `BaseEventForwarder`-komponenter, som `OnAnimatorIKForwarder` og `OnRenderImageForwarder`, for Unity-hendelser skriptkomponenten har en metode for. Hendelser uten metode gir dermed ingen ekstra kostnad under kjøring.
 
-## Livssyklushendelser i Unity
+## Livssyklushendelser i Unity [#unity-lifecycle-events]
 
 | Hendelse | Signatur | Merknader |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | Før `Start`. |
-| `Start` | `void Start()` | Etter at den serialiserte tilstanden er gjenopprettet. |
-| `Update` | `void Update()` | Hvert bilde. |
-| `LateUpdate` | `void LateUpdate()` | Etter animasjonene. |
-| `FixedUpdate` | `void FixedUpdate()` | Fysikksteg. I CVR skaleres `Time.fixedDeltaTime` med skjermens oppdateringsfrekvens (30 til 144 Hz). Frekvensen kan dermed variere, mens tidssteget er fast ved en gitt frekvens. |
-| `OnEnable` | `void OnEnable()` | Skriptkomponenten aktiveres. |
-| `OnDisable` | `void OnDisable()` | Skriptkomponenten deaktiveres. |
-| `OnDestroy` | `void OnDestroy()` | Før skriptkomponenten fjernes. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Før det tas et øyeblikksbilde av tilstanden. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Etter at tilstanden er gjenopprettet. |
+| `Awake` | `void Awake()` | Kjøres før `Start`. |
+| `Start` | `void Start()` | Kjøres når den serialiserte tilstanden er gjenopprettet. |
+| `Update` | `void Update()` | Kjøres for hvert bilde. |
+| `LateUpdate` | `void LateUpdate()` | Kjøres etter at animasjonene er oppdatert. |
+| `FixedUpdate` | `void FixedUpdate()` | Kjøres for hvert fysikksteg. ChilloutVR tilpasser `Time.fixedDeltaTime` til skjermens oppdateringsfrekvens (30 til 144 Hz), slik at fysikkfrekvensen kan variere, mens tidssteget er fast ved en gitt frekvens. |
+| `OnEnable` | `void OnEnable()` | Ved aktivering av skriptkomponenten. |
+| `OnDisable` | `void OnDisable()` | Ved deaktivering av skriptkomponenten. |
+| `OnDestroy` | `void OnDestroy()` | Før opprydding. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Før systemet tar et øyeblikksbilde av tilstanden. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Når tilstanden er gjenopprettet. |
 
-### Hendelser etter hver fase
+### Hendelser etter fullført fase [#post-phase-events]
 
 | Hendelse | Signatur | Beskrivelse |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Kjøres etter at alle `Update`-kall i Unity og scenen er ferdige. |
-| `PostLateUpdate` | `void PostLateUpdate()` | Kjøres etter alle `LateUpdate`-kall, inkludert lokal Avatar IK og Network IK. Her bør du lese spillerens endelige positur. |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | Kjøres etter alle `FixedUpdate`-kall. |
+| `PostUpdate` | `void PostUpdate()` | Kjøres når Unity og alle skriptene i scenen er ferdige med sine `Update`-kall. |
+| `PostLateUpdate` | `void PostLateUpdate()` | Kjøres når alle `LateUpdate`-kall er ferdige, inkludert lokal Avatar IK og Network IK. Dette er det beste tidspunktet for å lese spillerens endelige positur. |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | Kjøres når alle `FixedUpdate`-kall er ferdige. |
 
-Dette er egne CVR-hendelser som lar et WASM-skript kjøre etter at resten av fasen er ferdig. Se [Kjørerekkefølge](#execution-order) for hvordan dette fungerer når flere scener er lastet inn samtidig.
+Disse hendelsene er spesifikke for ChilloutVR og lar et WASM-skript kjøre når alt annet arbeid i fasen er gjort. Ved additiv scenelasting gjelder en begrensning som er beskrevet under [Kjørerekkefølge](#execution-order).
 
-## Fysikkhendelser
+## Fysikkhendelser [#physics-events]
 
 | Hendelse | Signatur | Merknader |
 | --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D-trigger. `other` er kollidereren som kommer inn. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Hvert bilde så lenge kollidereren er innenfor. |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Triggerhendelse i 3D, der `other` er collideren som kommer inn i triggervolumet. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | For hvert bilde så lenge collideren er inne i triggervolumet. |
 | `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
 | `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 2D-variant. |
 | `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
 | `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Fysisk kontakt i 3D. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Fysisk kontakt mellom collidere i 3D. |
 | `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
 | `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
 | `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 2D-variant. |
@@ -67,11 +67,11 @@ Dette er egne CVR-hendelser som lar et WASM-skript kjøre etter at resten av fas
 | `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
 | `OnParticleTrigger` | `void OnParticleTrigger()` | |
 | `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character Controller. |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Treff fra en Character Controller-komponent. |
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## Gjengivelseshendelser
+## Gjengivelseshendelser [#rendering-events]
 
 | Hendelse | Signatur |
 | --- | --- |
@@ -84,7 +84,7 @@ Dette er egne CVR-hendelser som lar et WASM-skript kjøre etter at resten av fas
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## Musehendelser
+## Musehendelser [#mouse-events]
 
 | Hendelse | Signatur |
 | --- | --- |
@@ -96,9 +96,9 @@ Dette er egne CVR-hendelser som lar et WASM-skript kjøre etter at resten av fas
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-CCK kjenner igjen navnene, men gjeldende spillbygg sender ingen av disse hendelsene i noen innholdstype, verken i skrivebordsmodus eller i VR. Unity leverer bare `OnMouse*`-meldinger til komponenter som implementerer dem. Spillets `WasmScripting.WasmRuntimeBehaviour` (i `Assembly-CSharp.dll`) implementerer ingen av dem og har heller ingen komponent som videresender dem. For å håndtere klikk kan du lese `CVRInput.InteractRight` og `CVRInput.GripRight` og kaste en stråle fra synspunktet (se [skripting for rekvisitter](prop-scripting.md#raycasting-from-a-prop)). Du kan også bruke en `CVRInteractable` eller en `Button` i brukergrensesnittet som kaller en metode merket med `[ExternallyVisible]` (se [omkobling av Unity-hendelser](unity-events-rewiring.md)).
+CCK kjenner igjen navnene, men i gjeldende spillbuild får ingen innholdstyper disse hendelsene, verken i skrivebordsmodus eller i VR. Unity sender bare `OnMouse*`-meldinger til komponenter som selv implementerer dem. Spillets `WasmScripting.WasmRuntimeBehaviour` i `Assembly-CSharp.dll` implementerer ingen av dem og har ingen videresender for dem. For å håndtere klikk kan du lese `CVRInput.InteractRight` og `CVRInput.GripRight` og gjøre en raycast fra synspunktet, som vist i [Veiledning i propskripting](prop-scripting.md#raycasting-from-a-prop). Du kan også bruke en `CVRInteractable` eller en `Button` i brukergrensesnittet til å kalle en metode merket med `[ExternallyVisible]`, som beskrevet under [Omkobling av Unity-hendelser](unity-events-rewiring.md).
 
-## Animasjons-, lyd- og Transform-hendelser
+## Animasjons-, lyd- og Transform-hendelser [#animation-audio-and-transform-events]
 
 | Hendelse | Signatur |
 | --- | --- |
@@ -108,9 +108,9 @@ CCK kjenner igjen navnene, men gjeldende spillbygg sender ingen av disse hendels
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## Spillerhendelser
+## Spillerhendelser [#player-events]
 
-Hendelsene utløses for alle spillere som passerer gjennom triggervolumer eller kolliderer med objekter under skriptets innholdsrot. De tar bare ett argument, så hendelsen forteller deg ikke hvilket triggervolum eller hvilken kolliderer det gjaldt. Hvis du trenger å vite det, bruker du Unitys `OnTriggerEnter(Collider)` på det aktuelle triggerobjektet og filtrerer på spillerens kolliderer der.
+Spillet utløser disse hendelsene for enhver spiller som passerer gjennom et triggervolum eller kolliderer med et objekt i hierarkiet under rotobjektet til skriptets innhold. Hendelsen har bare spilleren som argument og oppgir derfor ikke hvilket triggervolum eller hvilken collider det gjelder. Hvis du trenger den opplysningen, bruker du Unitys `OnTriggerEnter(Collider)` på GameObject-et med den aktuelle triggeren og filtrerer på spillerens collider der.
 
 | Hendelse | Signatur |
 | --- | --- |
@@ -124,9 +124,9 @@ Hendelsene utløses for alle spillere som passerer gjennom triggervolumer eller 
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## Rekvisitthendelser
+## Hendelser for propper [#prop-events]
 
-Rekvisitthendelser sender både `Prop`-håndtaket og Unitys `Collider` eller `Collision`. Dermed kan du skille mellom de ulike triggervolumene en rekvisitt kan komme inn i.
+Skriptet får både `Prop`-håndtaket og Unitys `Collider` eller `Collision`, slik at det kan skille mellom triggervolumene en prop kommer inn i.
 
 | Hendelse | Signatur |
 | --- | --- |
@@ -139,22 +139,22 @@ Rekvisitthendelser sender både `Prop`-håndtaket og Unitys `Collider` eller `Co
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## Portalhendelser
+## Portalhendelser [#portal-events]
 
 | Hendelse | Signatur |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## Nettverkshendelser
+## Nettverkshendelser [#networking-events]
 
 | Hendelse | Signatur | Merknader |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Utløses når en oppdatering fra spillserveren melder om et eierskifte (`GSInfoHandler.OnGSInfoUpdate`). Sendes via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Den utløses bare ved eierskifte, og i gjeldende spillbygg gir `Networking.GetInstanceOwner()` ingen faktisk spiller. Skriptet kan dermed ikke vite hvem eieren er før det første eierskiftet. Unngå å bruke hendelsen til å velge eller overføre myndighet. [Nettverk](networking.md#authority-patterns) viser hvordan du bruker den laveste nettverks-ID-en. |
-| `OnInputReady` | `void OnInputReady()` | Utløses for hvert inndatabilde. Sendes via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Før kallet kopierer verten gjeldende `CVRInputStruct` til gjesteminnet. Overstyringer som settes med `CVRInput.Set*` i hendelsen, leses bare tilbake i spillet for verdens VM. Se [Inndata i CVR](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Utløses bare i verdens-VM-er (`gameObject.scene.buildIndex == -1`). Sendes via `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` med ett argument. De andre hendelsene bruker en liste over skriptkomponenter. Gjesten videresender hendelsen til alle skriptkomponenter som har definert metoden. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Når en statusoppdatering fra spillserveren melder om et eierskifte (`GSInfoHandler.OnGSInfoUpdate`), sender spillet hendelsen via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Siden hendelsen bare utløses ved eierskifte og `Networking.GetInstanceOwner()` ikke returnerer en faktisk spiller i gjeldende spillbuild, kan skriptet først finne ut hvem som eier instansen ved det første eierskiftet. Unngå å bruke hendelsen til å tildele eller overføre styringsrett. [Nettverk](networking.md#authority-patterns) viser en løsning som bruker den laveste nettverks-ID-en. |
+| `OnInputReady` | `void OnInputReady()` | For hvert inndatabilde sender verten hendelsen via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`, etter først å ha kopiert gjeldende `CVRInputStruct` til gjesteminnet. Overstyringer som skriptet setter med `CVRInput.Set*` i denne hendelsen, leser spillet bare tilbake fra verdenens VM. Se [Inndata i CVR](api/cvr-input.md). |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Gjelder bare VM-er for verdener (`gameObject.scene.buildIndex == -1`). Kallet til `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` tar ett argument og bruker dermed en annen signatur enn de øvrige hendelsene, som får en liste over skriptkomponenter. Gjesten sender hendelsen videre til alle skriptkomponentene som har definert metoden. |
 
-CCK finner ingen hendelsesmetode for `OnReceiveMessage` ut fra navnet. Du må abonnere på hendelsen selv.
+For å motta `OnReceiveMessage` må du abonnere på hendelsen selv, siden den ikke inngår i CCKs oppslag etter metodenavn.
 
 ```csharp
 void Start()
@@ -173,35 +173,35 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-Verten sender innkommende meldingsdata til gjesteeksporten `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), og mellomlaget gjør det om til et kall til delegaten ovenfor. Se [Nettverk](networking.md) for resten av mekanismen.
+Verten leverer innholdet i innkommende meldinger til gjesteeksporten `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` via `WasmVM.CallOnReceiveMessage`, og mellomlaget kaller deretter delegaten i eksemplet. Resten av meldingsflyten er beskrevet under [Nettverk](networking.md).
 
-## Hendelser som er sperret
+## Sperrede hendelser [#explicitly-disallowed-events]
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` og `OnApplicationPause(bool)` er tomme stubber i `WasmScripting.WasmBehaviour`, innenfor `#if !CVR_SCRIPTING_ENVIRONMENT`. De kompilerer i Unity, men sendes aldri mens skriptet kjører. Bruk `OnEnable`, `OnDisable` og `OnDestroy` for å reagere på endringer i livssyklusen.
+`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` og `OnApplicationPause(bool)` er tomme stubber i `WasmScripting.WasmBehaviour` under `#if !CVR_SCRIPTING_ENVIRONMENT`. Unity kompilerer dem, men spillet sender aldri hendelsene under kjøring, så det har ingen virkning å definere dem. Bruk `OnEnable`, `OnDisable` og `OnDestroy` til å håndtere endringer i skriptkomponentens livssyklus.
 
-## Kjørerekkefølge
+## Kjørerekkefølge [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-Attributtet påvirker aldri når skriptene dine kjøres i forhold til Unity eller andre CVR-systemer. Verten sender hver oppdateringsfase og hver spillhendelse som gjelder hele VM-en, i ett kall med håndtakene til alle aktive skriptkomponenter. Håndtakene hentes fra en uordnet mengde. Gjestens kjøremiljø avgjør dermed rekkefølgen mellom skriptkomponentene i samme VM, og dette er ikke en del av referansekildene. Hvis én skriptkomponent må kjøre før en annen, lar du den første kalle den andre.
+Attributtet kan aldri endre når et skript kjøres i forhold til Unity eller andre systemer i ChilloutVR. For hver oppdateringsfase og hver spillhendelse som gjelder hele VM-en, gjør verten ett kall med håndtakene til alle aktive skriptkomponenter, hentet fra en uordnet mengde. Det er dermed gjestens kjøremiljø som avgjør rekkefølgen i samme VM, og dette kjøremiljøet inngår ikke i kildekoden som ligger til grunn for referansen. Hvis én skriptkomponent må kjøre før en annen, lar du den første kalle den andre direkte.
 
-### Hendelser etter hver fase ved additiv scenelasting
+### Hendelser etter fullført fase ved additiv scenelasting [#post-phase-events-and-additive-scenes]
 
-Unity håndterer kjørerekkefølgen per scene. Når du laster scener additivt, gjør hver scene ferdig hele fasen før neste scene begynner på den.
+Unity håndterer kjørerekkefølgen separat for hver scene, så når scener lastes additivt, fullføres hele fasen i én scene før neste scene begynner på den.
 
 | Rekkefølge | Scene | Hva kjøres |
 | --- | --- | --- |
-| 1 | Verdensscenen (aktiv) | `FixedUpdate`, deretter `Update`, så `LateUpdate` |
-| 2 | Scenen for andre spilleres avatarer, rekvisitter og portaler (additiv) | `FixedUpdate`, deretter `Update`, så `LateUpdate` |
-| 3 | Lokal avatar og `CVRFrameDriver` | `FixedUpdate` utløser `PostFixedUpdate` for hver abonnent i abonnementsrekkefølge, `Update` utløser `PostUpdate`, og `LateUpdate` utløser `PostLateUpdate` |
+| 1 | Verdensscenen (aktiv) | `FixedUpdate` etterfulgt av `Update` og til slutt `LateUpdate` |
+| 2 | Scenen for andre spilleres avatarer, propper og portaler (additivt lastet) | `FixedUpdate` etterfulgt av `Update` og til slutt `LateUpdate` |
+| 3 | Lokal avatar og `CVRFrameDriver` | `FixedUpdate` utløser `PostFixedUpdate` hos alle abonnentene i den rekkefølgen de abonnerte. `Update` utløser `PostUpdate`, mens `LateUpdate` utløser `PostLateUpdate`. |
 
-Dette er viktig når du skal lese en spillers endelige positur, fordi `PostLateUpdate` er det eneste stedet der både lokal Avatar IK og Network IK er ferdige. Hendelsene etter hver fase egner seg også når du skriver til en delt tilstand som en av de andre scenene leser i neste bilde.
+Hvis du skal lese en spillers endelige positur, er `PostLateUpdate` det eneste tidspunktet der både lokal Avatar IK og Network IK har virket inn på posituren. Bruk også hendelsene etter fullført fase hvis du skal oppdatere delt tilstand som en annen scene leser i neste bilde.
 
-De fleste skript trenger ikke å ta hensyn til dette. Hvis ditt skript gjør det, kan du lese [Unitys dokumentasjon om kjørerekkefølge](https://docs.unity3d.com/Manual/ExecutionOrder.html) sammen med denne delen.
+For de fleste skript spiller denne rekkefølgen ingen rolle. Hvis skriptet ditt avhenger av den, kan du lese dette avsnittet sammen med [Unitys dokumentasjon om kjørerekkefølge](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Skriptdefinerte hendelser du kan koble til med UnityEvent
+## Skriptdefinerte hendelser med UnityEvent-koblinger [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Enhver offentlig metode i en `WasmBehaviour` kan være målet for et vedvarende kall fra en `UnityEvent` i Unity, for eksempel `Button.onClick` eller `Slider.onValueChanged`. Under byggingen skrives det vedvarende kallet om til `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, som kaller en `scripting_call_trigger_script_event*`-eksport (se [omkobling av Unity-hendelser](unity-events-rewiring.md)). Tabellen viser hvilke argumenttyper som støttes.
+I Unity kan du bruke en hvilken som helst offentlig metode i en `WasmBehaviour` som mål for et vedvarende kall fra en `UnityEvent`, som `Button.onClick` eller `Slider.onValueChanged`. Under byggingen erstatter CCK det vedvarende kallet med `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, som igjen kaller en `scripting_call_trigger_script_event*`-eksport. Fremgangsmåten er beskrevet under [Omkobling av Unity-hendelser](unity-events-rewiring.md). Tabellen viser de støttede argumenttypene.
 
 | Type | Setter | Utløser |
 | --- | --- | --- |
@@ -211,20 +211,20 @@ Enhver offentlig metode i en `WasmBehaviour` kan være målet for et vedvarende 
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Et vedvarende kall uten argument blir til `TriggerScriptEvent("Method")`.
+Hvis det vedvarende kallet ikke har noe argument, bruker CCK `TriggerScriptEvent("Method")`.
 
-## Kilder
+## Kilder [#source]
 
 | Kilde | Innhold |
 | --- | --- |
-| `UnityEvents` | Enum av typen long med 47 `[Flags]`-flagg, én bit per Unity-hendelse. |
-| `GameEvents` | Enum av typen long med 22 `[Flags]`-flagg, én bit per CVR-spillhendelse. |
-| `ScriptEvent` | Enum av typen `int` uten flagg, med verdiene som sendes til `scripting_call_event`. Unity-hendelser bruker ID-ene 0 til 49 og spillhendelser 200 til 221. |
-| `WasmRuntimeBehaviour` | Tilbakekall fra Unitys `MonoBehaviour` som videresendes til VM-en. |
-| `WasmVM` | `InitializeEvents`, `Call*`-metoder for hver hendelse, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
+| `UnityEvents` | Enum med long som underliggende type og `[Flags]`, med 47 flagg og én bit for hver Unity-hendelse. |
+| `GameEvents` | Enum med long som underliggende type og `[Flags]`, med 22 flagg og én bit for hver spillhendelse i ChilloutVR. |
+| `ScriptEvent` | Enum med `int` som underliggende type, uten flagg. Verdiene sendes til `scripting_call_event`, der ID-ene 0 til 49 gjelder Unity-hendelser og 200 til 221 gjelder spillhendelser. |
+| `WasmRuntimeBehaviour` | Callbacker fra Unitys `MonoBehaviour` som formidler hendelser til VM-en. |
+| `WasmVM` | `InitializeEvents`, egne `Call*`-metoder for hver hendelse og metodene `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage` og `CallOnWorldPermissionsChanged`. |
 
-`*Forwarder`-klassene i `WasmScripting.Proxies` videresender ni Unity-hendelser fra spillmotoren (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` legger dem til etter behov.
+`*Forwarder`-klassene i `WasmScripting.Proxies` videresender ni hendelser fra Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay` og `OnWillRenderObject`). `WasmRuntimeBehaviour` legger til videresenderne etter behov.
 
-## Se også
+## Se også [#related]
 
-[Livsløp ved kjøring](runtime-lifecycle.md) viser hvor VM-en slår opp eksporten for hver hendelse. [Tillatelser](permissions.md) forklarer hvorfor et bindingskall i en hendelsesmetode kan gi `WasmAccessDeniedException`. Se [omkobling av Unity-hendelser](unity-events-rewiring.md) for hvordan du kobler elementer i brukergrensesnittet til skriptmetoder, og [ytelse](performance.md) for hva kall i hendelsesmetoder koster.
+[Livssyklusen til et WASM-skript](runtime-lifecycle.md) viser hvor VM-en slår opp eksporten for hver hendelse, og [Tillatelser](permissions.md) forklarer hvorfor et bindingskall i en hendelsesmetode kan kaste `WasmAccessDeniedException`. Fremgangsmåten for å koble elementer i brukergrensesnittet til skriptmetoder står under [Omkobling av Unity-hendelser](unity-events-rewiring.md), mens [Ytelse](performance.md) beskriver hva kall fra hendelsesmetodene koster.

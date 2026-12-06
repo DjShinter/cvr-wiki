@@ -1,16 +1,16 @@
 ---
 title: Permissões de mundo
-description: Os acessos adicionais que um script de mundo pode solicitar ao usuário, como identidade, armazenamento de arquivos, cota de armazenamento e domínios HTTP.
+description: Permissões adicionais que um script de mundo do ChilloutVR pode solicitar ao usuário, como acesso à identidade, armazenamento de arquivos, cota de armazenamento e domínios HTTP.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Um script de mundo precisa da autorização do usuário para usar alguns recursos. Com `WorldPermissions.Request(...)`, o script pode pedir acesso ao ID real do usuário, ao armazenamento de arquivos com uma cota, à leitura de arquivos brutos ou a uma lista de domínios HTTPS. O usuário revisa o pedido na página de permissões. O jogo salva as decisões de cada mundo em `ChilloutVR/WorldData/{worldId}/WasmPermissions.json`, na pasta local de dados de aplicativos. A API só existe no linker de mundos, então scripts de props e avatares ficam sem acesso a ela.
+Um script de mundo só pode usar determinados recursos com autorização do usuário. O pedido feito com `WorldPermissions.Request(...)` pode incluir acesso ao ID real do usuário, armazenamento de arquivos com a cota correspondente, leitura de arquivos brutos ou uma lista de domínios HTTPS. O usuário analisa o pedido na página de permissões, e o jogo guarda as decisões de cada mundo em `ChilloutVR/WorldData/{worldId}/WasmPermissions.json`, na pasta local de dados de aplicativos. Como a API só existe no linker de mundos, props e avatares não podem usá-la.
 
-## Conjunto de permissões
+## Conjunto de permissões [#the-permission-set]
 
-No módulo, o conjunto é `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`). No host, é `WasmWorldPermissions`.
+O script consulta as permissões em `WasmScripting.WorldPermissions` e monta o pedido com uma instância de `WasmScripting.WorldPermissions`. No host, `WasmWorldPermissions` representa o conjunto de permissões.
 
 | Campo | Valor padrão no módulo | Efeito |
 | --- | --- | --- |
@@ -21,22 +21,22 @@ No módulo, o conjunto é `WasmScripting.WorldPermissions` (`WasmScripting.World
 | `HttpApiAllowed` | `false` | O jogo salva e distribui esse valor. Esta build ainda não tem um binding HTTP no host. |
 | `HttpAllowedDomains` | nenhum | Cada entrada precisa começar com `https://`. Caso contrário, o pedido lança uma exceção com a mensagem "only https protocol is allowed in http api". |
 
-Se o mundo ainda não tiver um arquivo salvo, o host começa com um novo `WasmWorldPermissions`. Todos os sinalizadores ficam desativados e a cota fica em 0 até que o usuário aplique um pedido de permissões.
+Os valores padrão da tabela se aplicam ao módulo. Se o mundo ainda não tiver um arquivo de permissões salvo, o host parte de um novo `WasmWorldPermissions`, com todos os sinalizadores desativados e cota zero até que o usuário aplique o pedido.
 
-## Fluxo do pedido
+## Fluxo da solicitação de permissões [#request-flow]
 
-1. No carregamento de um mundo criado por um usuário, o evento `CVRGameEventSystem.World.OnWorldLoad` faz o `WorldPermissionsManager` carregar `WasmPermissions.json` (ou o conjunto padrão vazio), disparar `OnPermissionsChanged` e zerar o sinalizador que limita a exibição do pedido a uma vez por sessão. As máquinas virtuais do mundo que definem `OnWorldPermissionsChanged` recebem o estado atual.
-2. O script chama `WorldPermissions.Request(permissions)`, que corresponde à função do host `WorldPermissions_fn_Request_1(structPtr)` no módulo `CVR`, com binding apenas no linker de mundos. A função lê uma estrutura `WorldPermissionsMarshalStruct` da memória do módulo e a converte.
-3. `RequestNewPermissions` só abre a página se nenhum pedido tiver sido exibido na sessão e se o pedido for diferente do conjunto atual (`IsContentsSame`). Assim, um mundo pode exibir no máximo um pedido por carregamento.
-4. `WasmPermissionsPage` mostra um controle para ativar ou desativar cada sinalizador, um controle deslizante para a cota, os domínios solicitados como texto de somente leitura, um botão para abrir a pasta de armazenamento e o botão Apply.
-5. Ao clicar em Apply, `AcceptPermissions` grava `WasmPermissions.json`. Se o arquivo for do mundo atual, o método dispara `OnPermissionsChanged` e substitui `CurrentPermissions`.
-6. A máquina virtual chama a função exportada pelo módulo `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. O módulo encaminha o evento a todos os comportamentos que definem `OnWorldPermissionsChanged`. Só as máquinas virtuais de mundos se inscrevem nesse evento.
+1. Quando `CVRGameEventSystem.World.OnWorldLoad` sinaliza o carregamento de um mundo criado por um usuário, `WorldPermissionsManager` carrega `WasmPermissions.json` ou usa o conjunto padrão vazio, dispara `OnPermissionsChanged` e redefine o sinalizador que indica se um pedido já foi exibido na sessão. As máquinas virtuais do mundo que definem `OnWorldPermissionsChanged` recebem o estado atual.
+2. A chamada do script a `WorldPermissions.Request(permissions)` aciona a função do host `WorldPermissions_fn_Request_1(structPtr)`, no módulo `CVR`. Com binding exclusivo do linker de mundos, a função lê da memória do módulo uma estrutura `WorldPermissionsMarshalStruct` e a converte.
+3. `RequestNewPermissions` só abre a página de permissões se o jogo ainda não tiver exibido um pedido na sessão e se as permissões solicitadas diferirem do conjunto atual, conforme a comparação de `IsContentsSame`. Assim, a página pode aparecer no máximo uma vez a cada carregamento do mundo.
+4. A página `WasmPermissionsPage` exibe um controle para ativar ou desativar cada sinalizador, um controle deslizante para ajustar a cota de armazenamento, a lista de domínios solicitados em texto de somente leitura, um botão para abrir a pasta de armazenamento e o botão Apply.
+5. Quando o usuário seleciona Apply, `AcceptPermissions` grava `WasmPermissions.json`. Se as permissões gravadas forem do mundo atual, o método dispara `OnPermissionsChanged` e substitui `CurrentPermissions`.
+6. A máquina virtual chama a função `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, exportada pelo módulo, e o módulo encaminha o evento a todos os comportamentos que definem `OnWorldPermissionsChanged`. A inscrição no evento é exclusiva das máquinas virtuais de mundos.
 
-## Controle deslizante de armazenamento
+## Controle deslizante da cota de armazenamento [#storage-slider]
 
-O controle deslizante de `WasmPermissionsPage` tem 46 posições fixas, de 1 KB a 16 GB (`17179869184` bytes).
+Em `WasmPermissionsPage`, o controle deslizante oferece 46 valores predefinidos, de 1 KB a 16 GB (`17179869184` bytes).
 
-## Arquivos no disco
+## Arquivos no disco [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +44,15 @@ O controle deslizante de `WasmPermissionsPage` tem 46 posições fixas, de 1 KB 
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` é o ID do mundo publicado. Veja como os arquivos ficam organizados em [Armazenamento de arquivos](file-storage.md).
+No caminho, `{worldId}` corresponde ao ID do mundo publicado. A página [Armazenamento de arquivos](file-storage.md) explica como o jogo organiza esses arquivos.
 
-## Relação com as verificações de acesso
+## Relação com as verificações de acesso [#relation-to-access-checks]
 
-As permissões de mundo se somam à divisão entre linkers e às verificações de proprietário e de escopo descritas em [Permissões e controle de acesso](permissions.md). Elas não liberam armazenamento de arquivos para props ou avatares, pois o linker de props não tem funções de `FileStorage`.
+As permissões de mundo complementam a separação entre linkers e as verificações de proprietário e de escopo descritas em [Permissões e controle de acesso](permissions.md). Como o linker de props não oferece nenhuma função de `FileStorage`, essas permissões não podem conceder a props ou avatares acesso ao armazenamento de arquivos.
 
-## Como ler o estado atual
+## Consulta das permissões atuais [#reading-the-current-state]
 
-A API do módulo expõe o conjunto atual em `WorldPermissions.CurrentPermissions`. Em geral, você faz o pedido uma vez e trata a mudança em `OnWorldPermissionsChanged`. Esse evento também dispara uma vez durante o carregamento, com o estado salvo.
+A API do módulo disponibiliza o conjunto atual em `WorldPermissions.CurrentPermissions`. Em geral, o script solicita as permissões uma única vez e trata as alterações em `OnWorldPermissionsChanged`, evento que também é disparado uma vez no carregamento, com o estado salvo.
 
 ```csharp
 using WasmScripting;
@@ -77,7 +77,7 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Código de referência
+## Código de referência [#source]
 
 | Tipo | Função |
 |------|------|
@@ -88,6 +88,6 @@ public partial class SaveSystem : WasmBehaviour
 | `WasmPermissionsPage` | Interface e valores do controle deslizante. |
 | `WasmScripting.WorldPermissions` | API do módulo. |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Permissões e controle de acesso](permissions.md) explica as verificações que sempre se aplicam. [Armazenamento de arquivos](file-storage.md) descreve a API que essas permissões liberam. A comunicação em [rede](networking.md) dentro da instância dispensa permissões de mundo.
+A página [Permissões e controle de acesso](permissions.md) descreve as verificações que se aplicam em todos os casos, e [Armazenamento de arquivos](file-storage.md) apresenta a API à qual essas permissões dão acesso. A comunicação em [rede](networking.md) dentro da instância dispensa permissões de mundo.

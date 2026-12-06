@@ -1,16 +1,16 @@
 ---
 title: "Force Applicator"
-description: "ローカルベクトルの方向に一定の力を加えます。Fluid Volume に入っているときだけ対象の Rigidbody に力を加えるようにも設定できます。"
+description: "対象の Rigidbody に、ローカル座標系で指定した方向へ一定の力を加えます。Fluid Volume の内側にある間だけ動作するようにも設定できます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-Force Applicator は、物理ティックごとに、ローカル座標系で指定した方向へ Rigidbody を押すコンポーネントです。スラスターやジェット、プロペラに使えます。Only While Submerged をオンにすると、[Fluid Volume](fluid-volume) の内側にある間だけ力を加えます。
+スラスターやジェット、プロペラには、Rigidbody に物理ステップごとに力を加える Force Applicator を使います。力を加える方向はローカル座標系で指定し、Only While Submerged をオンにすると、[Fluid Volume](fluid-volume) の内側にある間だけ力が働きます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -19,18 +19,18 @@ Force Applicator は、物理ティックごとに、ローカル座標系で指
 | `strength` | `float` | `forceVector` に掛ける倍率です。負の値を指定すると逆向きに押します。 |
 | `onlyWhenSubmerged` | `bool` | この GameObject が Fluid Volume の内側にある間だけ力を加えます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`FixedUpdate` のたびに、`target` が指定されていることを確認します。そのうえで、流体領域内にいるか、`onlyWhenSubmerged` がオフであれば、`target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` を呼び出します。力が加わるのは対象の重心ではなく、この GameObject の位置です。中心線から外して配置すると対象が回転するため、まっすぐ押すだけなら中心線上に配置してください。
+`FixedUpdate` のたびに力を加えるには、`target` が指定されていることが前提です。このコンポーネントを付けたゲームオブジェクトが流体領域内にある場合、または `onlyWhenSubmerged` がオフの場合に、`target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` を呼び出します。力はこのゲームオブジェクトの位置に加わるので、作用線が対象の重心から外れると対象が回転します。まっすぐ押すだけなら、作用線が重心を通る位置に配置します。
 
-流体領域内にいるかを確認するため、トリガーへの進入時と退出時のイベントで、オブジェクトが入っている Fluid Volume を追跡します。判定に使うのは各領域のメイントリガーだけです（`FluidVolume.IsMainTrigger`）。破棄済みの領域は物理ティックごとに追跡対象から外します。`onlyWhenSubmerged` がオンで GameObject に Collider がない場合、`Start` で半径 `0.0125` のトリガー用 `SphereCollider` を追加し、トリガーイベントが発火するようにします。
+トリガーの進入時と退出時のイベントを使って、オブジェクトがどの Fluid Volume の内側にあるかを追跡します。判定に使うのは各領域のメイントリガーに限られ（`FluidVolume.IsMainTrigger`）、破棄済みの領域は物理ステップごとに追跡対象から除外します。`onlyWhenSubmerged` がオンで、ゲームオブジェクトにコライダーが付いていなければ、トリガーイベントを受け取れるように、`Start` で半径 `0.0125` のトリガー用 `SphereCollider` を追加します。
 
-Force Applicator が加えるのは推力だけです。浮力で浮かせるには [Physics Influencer](physics-influencer) を使ってください。
+Force Applicator が加える力は推力のみです。浮力を持たせる場合は [Physics Influencer](physics-influencer) を使います。
 
-## ギズモ
+## ギズモ [#gizmos]
 
-エディターでは、`forceVector` に `max(strength * 0.001, 0.25)` を掛けたベクトルを黄色い線で表示します。ゲーム内ではランタイムのギズモに黄色い矢印が表示され、力がかかる方向を示します。`strength` が負の場合は矢印が反転します。
+Unity エディターでは、`forceVector` を `max(strength * 0.001, 0.25)` 倍したベクトルを黄色の線で表示します。ゲーム内では実行時のギズモが黄色の矢印で力の向きを示し、`strength` が負の場合は矢印の向きが反転します。
 
-## 関連項目
+## 関連ページ [#related]
 
-領域内のすべての対象にかかる重力を変更するには、[Gravity Zone](gravity-zone) を参照してください。コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.ForceApplicator` です。
+領域内にあるすべての対象の重力を変える場合は、[Gravity Zone](gravity-zone) を使います。Force Applicator の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.ForceApplicator` にあります。

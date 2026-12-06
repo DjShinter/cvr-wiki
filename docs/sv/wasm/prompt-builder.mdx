@@ -1,20 +1,20 @@
 ---
 title: "Promptbyggaren"
-description: "Skapa en prompt för varje uppgift där en AI-assistent ska skriva WASM-kod för CVR. Välj mål, krav på skriptets beteende och verktyg och kopiera sedan prompten."
+description: "Formuläret tar fram en prompt att kopiera för varje uppgift där en AI-assistent ska skriva WASM-kod för CVR. Prompten utgår från målet, kraven på skriptets beteende och det valda AI-verktyget."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Fyll i formuläret nedan och klistra in prompten du får i Claude, Gemini, ChatGPT eller din lokala modell. Prompten innehåller alltid dokumentationens URL, så att AI:n vet var den ska hämta aktuell information om API:t.
+Fyll i formuläret nedan och klistra sedan in den färdiga prompten i Claude, Gemini, ChatGPT eller en lokal modell. Prompten innehåller alltid webbadressen till dokumentationen, så att AI:n kan hämta aktuella uppgifter om API:t därifrån.
 
 <Aside type="tip">
-Systemprompten finns på sidan [Skriv WASM-skript med AI-stöd](/wasm/ai-assisted-authoring/). Lägg in den en gång per projekt, per Gem eller i dina anpassade instruktioner. Här tar du fram användarmeddelandet som du skickar för varje uppgift när systemprompten är på plats.
+Systemprompten finns på sidan [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/) och behöver bara läggas in en gång per projekt, per Gem eller i verktygets anpassade instruktioner. När den är på plats skapar formuläret det användarmeddelande som skickas till AI:n för varje uppgift.
 </Aside>
 
 <PromptBuilder />
 
-## Så använder du prompten med resten av dokumentationen
+## Systemprompt, användarmeddelanden och bindningsreferens [#how-this-fits-with-the-rest-of-the-docs]
 
-Lägg in systemprompten en gång i ditt verktyg enligt [Skriv WASM-skript med AI-stöd](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Använd projektinstruktioner, anpassade instruktioner eller `SYSTEM` i en Modelfile. Sedan använder du formuläret ovan för att skapa användarmeddelandet för varje skript.
+Systemprompten läggs in en gång enligt [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line), antingen som projektinstruktioner, som anpassade instruktioner eller som `SYSTEM` i en Modelfile. Formuläret ovan skapar därefter ett användarmeddelande för varje skript.
 
-När AI:n är osäker på en medlem hämtar den bindningsreferensen från [Bindningsöversikten](/wasm/api/bindings-surface/). Referensen är versionsbunden och motsvarar för närvarande CCK 4.0.3-Preview.2-WASM. För sådant som ligger utanför Unitys standard-API använder AI:n avsnittet [Ögonblicksbild av CVR:s bindningar](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på samma sida som systemprompten.
+När AI:n är osäker på en API-medlem hämtar den bindningsreferensen från [Bindningsöversikten](/wasm/api/bindings-surface/), som är versionsbunden och för närvarande motsvarar CCK 4.0.3-Preview.2-WASM. För API-medlemmar utanför Unitys standard-API använder AI:n avsnittet [Ögonblicksbild av CVR:s bindningar](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på sidan med systemprompten.

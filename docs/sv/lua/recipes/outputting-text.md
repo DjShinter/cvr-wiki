@@ -1,13 +1,13 @@
 ---
-title: "Visa text i gränssnittet"
-description: "Ange text i komponenterna TextMeshPro, TextMeshProUGUI eller den äldre UI Text från Lua."
+title: "Textvisning i gränssnittet"
+description: "Text från Lua via TextMeshPro, TextMeshProUGUI eller den äldre komponenten Text (Legacy)."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Om du vill visa text från ett skript binder du spelobjektet med texten som `textGameObject`, hämtar dess komponent `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text` med hjälp av typnamnet och tilldelar ett värde till `text`. Textobjektet måste ligga i ditt eget innehåll eftersom skriptet saknar behörighet att ändra objekt utanför det.
+Bind textens GameObject under namnet `textGameObject` för att kunna visa text från skriptet. Hämta sedan textkomponenten med dess fullständiga typnamn, `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` eller `UnityEngine.UI.Text`, och sätt värdet för `text`. Textobjektet måste ingå i skriptets eget innehåll, eftersom skrivningar till objekt utanför det innehållet nekas.
 
-## TextMeshPro (utan Canvas)
+## TextMeshPro (utan Canvas) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (med Canvas)
+## TextMeshPro (med Canvas) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Äldre Unity UI Text (avråds)
+## Text (Legacy) i Unity UI (avråds) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

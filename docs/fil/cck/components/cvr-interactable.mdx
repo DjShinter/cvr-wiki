@@ -1,185 +1,185 @@
 ---
 title: "CVR Interactable"
-description: "Component na may mga trigger at action para sa paghawak, collision, pag-hover, input, timer, cron, UI pointer, state machine, APF at variable buffer."
+description: "Component na nagpapatakbo ng mga action batay sa mga trigger gaya ng paghawak, collision, pag-hover, input, timer, cron, UI pointer, state machine, APF at variable buffer."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 sourceHash: "18ca522b30ff"
 ---
 
-Gamitin ang CVR Interactable para magpatakbo ng mga action sa prop o world kahit walang script. May listahan ito ng mga trigger na may isa o higit pang action bawat isa. Tumatakbo ang mga action kapag may event na nagpaandar sa trigger, gaya ng pag-click, paghawak, collision, timer, input o pagbabago ng variable. Puwede mong gamitin ang mga action para mag-toggle ng mga object, mag-set ng mga parameter ng Animator, mag-teleport o magpaupo ng manlalaro, tumawag ng mga method, o magbago ng mga variable buffer.
+Sa CVR Interactable, maaaring magtakda ng mangyayari sa isang prop o world kahit walang script. May isa o higit pang action ang bawat trigger sa listahan, at tumatakbo ang mga ito kapag nangyari ang katumbas na event, gaya ng pag-click, paghawak, collision, pag-abot sa takdang oras ng timer, input o pagbabago ng variable. Kabilang sa mga action ang pag-toggle ng mga object, pagtatakda ng mga parameter ng Animator, pag-teleport o pagpapaupo sa manlalaro, pagtawag sa mga method at pagbabago ng mga variable buffer.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Ini-implement ng component ang `IStateMachineCallbackReceiver`, kaya puwede rin itong i-trigger ng mga state ng Animator gamit ang behaviour na `StateMachineCallbackSender`.
+Dahil ipinapatupad ng component ang `IStateMachineCallbackReceiver`, maaari din itong i-trigger mula sa state ng Animator gamit ang behaviour na `StateMachineCallbackSender`.
 
-## Mga pangunahing field
+## Mga pangunahing field [#top-level-fields]
 
-| Pangalan      | Type                          | Paglalarawan |
+| Pangalan      | Uri                           | Paglalarawan |
 |---------------|-------------------------------|-------------|
-| `tooltip`     | `string`                      | Text na lumalabas kapag nag-hover ang manlalaro sa interactable. |
-| `version`     | `int`                         | Bersiyon ng data. Nagsisimula ang mga bagong component sa `LATEST_VERSION` (`1`). |
-| `actions`     | `List<CVRInteractableAction>` | Mga trigger. Bawat entry ay binubuo ng isang trigger at ng mga action nito. |
-| `onEnterSeat` | `UnityEvent`                  | Tumatakbo kapag umupo ang manlalaro gamit ang action na **Sit At Position**. |
-| `onExitSeat`  | `UnityEvent`                  | Tumatakbo kapag umalis ang manlalaro sa upuang iyon. |
+| `tooltip`     | `string`                      | Tekstong ipinapakita kapag nag-hover ang manlalaro sa interactable. |
+| `version`     | `int`                         | Bersiyon ng data, na nakatakda sa `LATEST_VERSION` (`1`) sa mga bagong component. |
+| `actions`     | `List<CVRInteractableAction>` | Listahan na may isang trigger at mga katumbas nitong action sa bawat entry. |
+| `onEnterSeat` | `UnityEvent`                  | Event na nangyayari kapag naupo ang manlalaro sa pamamagitan ng **Sit At Position**. |
+| `onExitSeat`  | `UnityEvent`                  | Event na nangyayari kapag umalis ang manlalaro sa upuang iyon. |
 
-### Pag-upgrade ng bersiyon
+### Pag-upgrade ng bersiyon [#version-upgrade]
 
-Ina-upgrade sa pag-load ang mga interactable na bersiyong `0` na nasa isang UI element (may `RectTransform` at walang `Collider`). Nagiging On Unity UI Pointer Down/Up ang On Interact Down/Up, at nagiging On Unity UI Pointer Enter/Exit ang On Pointer Enter/Exit. May warning sa Inspector na lumang UI ito, kasama ang button na **Auto Fix**.
+Sa pag-load, ina-upgrade ang mga interactable na nasa bersiyong `0` kung nakakabit ang mga ito sa UI element (may `RectTransform` at walang `Collider`). Pinapalitan ang On Interact Down/Up ng On Unity UI Pointer Down/Up at ang On Pointer Enter/Exit ng On Unity UI Pointer Enter/Exit. Nagpapakita ang Inspector ng warning tungkol sa lumang UI, kasama ang button na **Auto Fix**.
 
-## Mga method
+## Mga method [#methods]
 
 | Method | Paglalarawan |
 |--------|-------------|
-| `CustomTrigger()` | Tina-trigger ang bawat entry na **On Custom Trigger**. |
-| `CustomTriggerAtIndex(int)` | Tina-trigger ang isang entry ayon sa index nito sa `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Kinakansela ang mga nakabinbing action na may delay. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Method na tinatawag ng animation event para patakbuhin ang `CustomTrigger`. |
+| `CustomTrigger()` | Pinatatakbo ang lahat ng entry na **On Custom Trigger**. |
+| `CustomTriggerAtIndex(int)` | Pinatatakbo ang entry na nasa ibinigay na index sa `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Kinakansela ang mga nakabinbing pagpapatakbo na may delay. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Tinatanggap ang animation event at ipinapasa ang tawag sa `CustomTrigger`. |
 
-Sa runtime, mababasa mo ang `IsLookedAt`, `IsHeld`, `IsAttached` at `IsSitting`. Itinuturing na interactable ang object at nagpapakita ito ng prompt para makipag-interact kapag On Interact Down/Up o On Input Down/Up ang alinman sa mga trigger nito.
+Maaaring basahin sa runtime ang `IsLookedAt`, `IsHeld`, `IsAttached` at `IsSitting`. Itinuturing ng laro na interactable ang object at ipinapakita ang prompt para sa interaksiyon kung may trigger itong On Interact Down/Up o On Input Down/Up.
 
-## Mga setting ng trigger
+## Mga setting ng trigger [#trigger-settings]
 
-May mga setting sa ibaba ang bawat trigger. Key ang ginagamit ng mga APF trigger kapalit ng mga setting na ito.
+Nalalapat ang mga setting sa ibaba sa bawat trigger, maliban sa mga APF trigger na Key ang tinatanggap.
 
 | Setting | Field | Paglalarawan |
 |---------|-------|-------------|
-| Trigger Type | `actionType` | Event na magti-trigger ng mga action. **On Interact Down** ang default. |
-| Broadcast Type | `execType` | Kung paano ipinapasa sa network ang pagpapatakbo ng mga action (para sa mga world lang). **Local Not Networked** ang default. |
-| Network ID | `guid` | Lumalabas para sa mga broadcast type na gumagamit ng network. Ito ang pagkakakilanlan ng trigger sa network. |
-| Delay (Seconds) | `delay` | Tagal ng paghihintay bago tumakbo ang mga action. |
+| Trigger Type | `actionType` | Event na magpapatakbo sa trigger. **On Interact Down** ang default. |
+| Broadcast Type | `execType` | Nagtatakda kung paano ipapasa sa network ang pagpapatakbo ng mga action. Para lamang ito sa mga world at **Local Not Networked** ang default. |
+| Network ID | `guid` | Pagkakakilanlan ng trigger sa network. Lumilitaw ito para sa mga broadcast type na gumagamit ng networking. |
+| Delay (Seconds) | `delay` | Haba ng paghihintay bago patakbuhin ang mga action. |
 
-### Mga broadcast type
+### Mga broadcast type [#broadcast-types]
 
-| Type | Value | Paano ito gumagana |
+| Uri | Value | Pag-andar |
 |------|-------|-----------|
-| `LocalNotNetworked` | 1 | Tumatakbo lang para sa manlalarong nag-trigger nito. |
-| `GlobalNetworked` | 2 | Tumatakbo para sa lahat ng nasa instance. |
-| `GlobalInstanceOwnerOnly` | 3 | Gaya ng Global Networked, pero ang may-ari lang ng instance ang makakapag-trigger nito. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Gaya ng Global Networked, pero mga moderator lang ng instance ang makakapag-trigger nito. |
-| `GlobalNetworkedBuffered` | 4 | Buffered na bersiyon ng `GlobalNetworked`. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | Buffered na bersiyon ng `GlobalInstanceOwnerOnly`. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Buffered na bersiyon ng type para sa mga moderator. |
+| `LocalNotNetworked` | 1 | Para lamang sa manlalarong nag-trigger nito tumatakbo ang mga action. |
+| `GlobalNetworked` | 2 | Para sa lahat ng nasa instance tumatakbo ang mga action. |
+| `GlobalInstanceOwnerOnly` | 3 | Kapareho ng Global Networked, ngunit ang may-ari lamang ng instance ang maaaring mag-trigger. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Kapareho ng Global Networked, ngunit ang mga moderator lamang ng instance ang maaaring mag-trigger. |
+| `GlobalNetworkedBuffered` | 4 | Bersiyon ng `GlobalNetworked` na gumagamit ng buffer. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Bersiyon ng `GlobalInstanceOwnerOnly` na gumagamit ng buffer. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Bersiyon na gumagamit ng buffer at para lamang sa mga moderator ang pag-trigger. |
 
-Nagsi-sync ang mga buffered type sa mga manlalarong nahuling sumali. Itinatala ng server kung ilang beses nang tumakbo ang mga action.
+Sa mga broadcast type na gumagamit ng buffer, itinatala ng server kung ilang beses nang tumakbo ang mga action, at nagsi-sync ang mga ito sa mga manlalarong sumali kalaunan.
 
-Ang sinusubaybayan ng game server na may-ari ng instance ang ginagamit ng mga type na para lang sa may-ari. Sa kasalukuyang build ng laro, walang paraan para mabasa ito ng WASM script dahil walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()`. Kung kailangang magtalaga ng sariling authority ang script na ginagamit ng interactable, sundin ang pattern na gumagamit ng pinakamababang network ID sa [Networking](/wasm/networking#authority-patterns).
+Sa mga type na para lamang sa may-ari, ang tinutukoy ay ang may-ari ng instance na sinusubaybayan ng server ng laro. Hindi ito matutukoy ng WASM script sa kasalukuyang build ng laro dahil walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()`. Kung kailangan ng script na kaugnay ng interactable ng sarili nitong awtoridad, sundin ang pattern na nakabatay sa pinakamababang network ID sa [Networking](/wasm/networking#authority-patterns).
 
-## Mga trigger
+## Mga trigger [#triggers]
 
-| Trigger | Kailan tumatakbo | Dagdag na mga setting |
+| Trigger | Kondisyon | Karagdagang setting |
 |---------|------------|----------------|
-| On Interact Down / Up | Itinutok ng manlalaro ang pointer sa object at pinindot o binitiwan ang interact button. | Distance |
-| On Hover Enter / Exit | Nagsimula o tumigil sa pag-hover ang manlalaro sa object. Dating On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Hinawakan o binitawan ang object na puwedeng pulutin. | |
-| On Pickup Use Down / Up | Pinindot o binitiwan ang use button habang hawak ang pickup. | |
-| On Trigger Enter / Exit | Pumasok o lumabas ang isang trigger collider sa collider na ito. | Layer Mask |
-| On Collider Enter / Exit | Pumasok o lumabas ang collider na hindi trigger sa collider na ito. | Layer Mask |
-| On Player Trigger Enter / Exit | Pumasok o lumabas ang manlalaro sa trigger collider na ito. | Local Player, Remote Player (kahit isa) |
-| On Player Collider Enter / Exit | Nagsimula o tumigil sa pagdikit ang manlalaro sa collider na ito. | Local Player, Remote Player |
+| On Interact Down / Up | Itinutok ng manlalaro ang pointer sa object at pinindot o binitiwan ang button para sa interaksiyon. | Distance |
+| On Hover Enter / Exit | Nagsimula o huminto ang pag-hover ng manlalaro sa object. Dating On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | May humawak o bumitaw sa object na pickup. | |
+| On Pickup Use Down / Up | Napindot o nabitiwan ang use button habang may hawak sa pickup. | |
+| On Trigger Enter / Exit | May trigger collider na pumasok o lumabas sa collider na ito. | Layer Mask |
+| On Collider Enter / Exit | Pumasok o lumabas sa collider na ito ang isang collider na hindi naka-set bilang trigger. | Layer Mask |
+| On Player Trigger Enter / Exit | May manlalarong pumasok o lumabas sa trigger collider na ito. | Local Player, Remote Player (kailangan ang kahit isa) |
+| On Player Collider Enter / Exit | Nagsimula o natapos ang pagdikit ng manlalaro sa collider na ito. | Local Player, Remote Player |
 | On Enable / On Disable | Na-enable o na-disable ang GameObject. | |
-| On Timer | Naubos ang oras sa timer. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Tumama ang particle sa collider na ito. Sa particle system, i-enable ang Collision at i-set ito sa World. | Specific Particle Systems (payagan ang lahat kapag blangko) |
-| On Variable Buffer Update | Nagbago ang isang [CVR Variable Buffer](cvr-variable-buffer). | Value (ang buffer) |
-| On Variable Buffer Comparison | Nagbago ang isang buffer at true ang resulta ng comparison. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Tumugma ang oras sa cron schedule. Tingnan ang [syntax ng cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Pumasok o lumabas ang [CVR Pointer](cvr-pointer) sa trigger. Gumagana ito sa mga pointer na ikaw ang naglagay at sa mga awtomatikong ginagawa para sa avatar. | Allowed Pointers, Allowed Types |
-| On World Trigger | Wala pang implementation. May warning tungkol dito sa Inspector. | Trigger Index |
-| On Custom Trigger | May tumawag sa `CustomTrigger` mula sa UnityEvent, animation event o script. | |
-| On Input Down / Up | Pinindot o binitiwan ang naka-configure na key o input. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | May **Update APF** action sa ibang lugar na nagpadala ng parehong key. | Key |
-| On Became Visible / Invisible | Naging visible o invisible sa alinmang camera ang Renderer ng GameObject na ito. Kailangan ng Renderer. | |
-| On State Machine Enter / Exit | Nag-report ng pagpasok o paglabas ang `StateMachineCallbackSender` sa isang state ng Animator na nasa itaas ng object na ito sa hierarchy. | State Tag (tutugma sa kahit anong state kapag blangko) |
-| On Unity UI Pointer Down / Up / Enter / Exit | May Unity UI pointer event sa UI element na ito. | |
+| On Timer | Umabot ang timer sa itinakdang oras. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | Tumama ang particle sa collider na ito. Kailangang naka-enable ang Collision ng particle system at nakatakda ito sa World. | Specific Particle Systems (anumang particle system kung walang laman) |
+| On Variable Buffer Update | Nagbago ang value ng isang [CVR Variable Buffer](cvr-variable-buffer). | Value (ang buffer) |
+| On Variable Buffer Comparison | Nagbago ang buffer at true ang resulta ng paghahambing. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Tumugma ang kasalukuyang oras sa itinakdang iskedyul. Para sa ekspresyon ng iskedyul, tingnan ang [syntax ng cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | May [CVR Pointer](cvr-pointer) na pumasok o lumabas sa trigger. Gumagana ito sa mga pointer na manu-manong idinagdag at sa mga awtomatikong binubuo para sa avatar. | Allowed Pointers, Allowed Types |
+| On World Trigger | Wala pang implementation ang trigger na ito, kaya may warning sa Inspector. | Trigger Index |
+| On Custom Trigger | Tinawag ang `CustomTrigger` mula sa isang UnityEvent, animation event o script. | |
+| On Input Down / Up | Napindot o nabitiwan ang key o input na itinakda. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | May **Update APF** na action sa ibang lugar na nagpadala ng kaparehong key. | Key |
+| On Became Visible / Invisible | Nakita ng alinmang camera ang Renderer ng GameObject na ito o nawala ito sa view ng camera. Kailangang may Renderer ang GameObject. | |
+| On State Machine Enter / Exit | Nag-ulat ng pagpasok o paglabas ang `StateMachineCallbackSender` sa isang state ng Animator na nasa itaas ng object sa hierarchy. | State Tag (tumutugma sa anumang state kung walang laman) |
+| On Unity UI Pointer Down / Up / Enter / Exit | May naganap na Unity UI pointer event sa UI element na ito. | |
 
-### Paghahambing ng mga value sa variable buffer
+### Paghahambing ng mga value sa variable buffer [#variable-buffer-comparison]
 
-Sa Type, piliin ang `Buffer -> Static` kung float ang Value 2, o `Buffer -> Buffer` kung isa pang buffer ang Value 2. Sa Comparator, puwede mong piliin ang `==`, `>=`, `>`, `<`, `<=` o `!=`. Inuulit ang paghahambing tuwing nagbabago ang Value 1.
+Sa Type, `Buffer -> Static` ang opsyon kung float ang Value 2 at `Buffer -> Buffer` kung isa pang buffer ang Value 2. Ang mga opsyon sa Comparator ay `==`, `>=`, `>`, `<`, `<=` at `!=`, at sinusuri ang resulta ng paghahambing sa tuwing nagbabago ang Value 1.
 
-### Mga input trigger
+### Mga input trigger [#input-triggers]
 
 | Setting | Mga value |
 |---------|--------|
-| Interaction Filter | `Global` (palagi), `Hovering` (habang naka-hover sa object, `Looking` sa enum ng laro), `Attached`, `Held`, `Sitting` (nakaupo sa interactable na ito). |
-| Interaction Input | Mga key na `A` hanggang `Z`, `Alpha0` hanggang `Alpha9` (default ang `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space`, at ang mga abstract input na `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` at `InputRightClick`. |
-| Interaction Input Modifier | Mga flag na `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` at `RightAlt`. |
+| Interaction Filter | `Global` (sa lahat ng pagkakataon), `Hovering` (habang naka-hover lamang sa object, na `Looking` ang tawag sa enum ng laro), `Attached`, `Held` at `Sitting` (habang nakaupo sa interactable na ito). |
+| Interaction Input | Mga key mula `A` hanggang `Z`, mula `Alpha0` hanggang `Alpha9` (`Alpha0` ang default), `LeftShift`, `RightShift`, `LeftControl`, `RightControl` at `Space`. Kasama rin ang mga abstract na input na `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` at `InputRightClick`. |
+| Interaction Input Modifier | Maaaring gumamit ng mga flag na `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` at `RightAlt`. |
 
-## Mga action
+## Mga action [#actions]
 
-Nagpapatakbo ang bawat trigger ng listahan ng mga action. Karamihan sa mga action ay ginagamit sa mga GameObject na nakalista sa Targets.
+Pinatatakbo ng bawat trigger ang mga action sa listahan nito. Karamihan sa mga action ay inilalapat sa mga GameObject sa listahang Targets.
 
-### Mga object at component
-
-| Action | Mga setting | Epekto |
-|--------|----------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Itinatakda kung aktibo ang mga target. |
-| Set Component Active | Component Type, Set Component State | Ine-enable, dini-disable o tina-toggle ang napiling type ng component sa mga target. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Gumagawa ng mga instance ng scene object o prefab bilang mga child ng parent. Kung blangko ang parent, sa origin ng scene inilalagay ang mga ito. Para lang sa mga world. |
-| Teleport Object | Target Location | Inililipat ang mga target sa posisyon at rotation ng napiling lokasyon. |
-| Delete Game Object | Target, To Destroy (Target o Children) | Binubura ang target o ang mga child nito. |
-
-### Manlalaro
+### Mga object at component [#objects-and-components]
 
 | Action | Mga setting | Epekto |
 |--------|----------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Tine-teleport ang manlalaro sa posisyon at rotation ng napiling lokasyon. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Pinapaupo ang manlalaro. Ang Sitting Location ang origin ng animation at ang Exit Location ang pupuntahan ng manlalaro pag-alis sa upuan. Kapag naka-on ang Lock Controls, ipinapasa ang driving input niya sa [CVR Movement Driver](cvr-movement-driver) o wheel hub controller na nasa itaas ng upuan sa hierarchy. |
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Ginagawang aktibo o di-aktibo ang mga target ayon sa napiling state. |
+| Set Component Active | Component Type, Set Component State | Ine-enable, dini-disable o tina-toggle sa mga target ang mga component na kabilang sa napiling type. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Sa mga world lamang. Gumagawa ng mga instance ng mga object mula sa scene o ng mga prefab bilang mga child ng nakatalagang parent. Kung walang parent, sa origin ng scene inilalagay ang mga instance. |
+| Teleport Object | Target Location | Inililipat ang mga target ayon sa posisyon at rotation ng lokasyong itinakda. |
+| Delete Game Object | Target, To Destroy (Target o Children) | Inaalis ang target mismo o ang mga child nito. |
 
-:::note[Coming in public-nightly]
-Simula sa build 27075534 (2026-12-02), sariling upuan na ang ginagamit ng bawat Sit At Position action. Dati, kapag iisa ang Sitting Location ng ilang action, sa unang upuan sa object na iyon pinapaupo ang manlalaro. Kaya iisang Exit Location at sit animation ang nagagamit ng lahat ng action. Kapag nasa magkakaibang interactable ang mga action, sa unang upuan din nanggagaling ang mga seat event nila.
+### Mga action sa manlalaro [#player]
+
+| Action | Mga setting | Epekto |
+|--------|----------|--------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Inililipat ang manlalaro sa posisyon at rotation na itinakda para sa teleport. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Pinauupo ang manlalaro, gamit ang Sitting Location bilang origin ng animation at ang Exit Location bilang pupuntahan sa pagtayo. Kapag naka-enable ang Lock Controls, ipinapasa ang input ng manlalaro sa pagmamaneho sa [CVR Movement Driver](cvr-movement-driver) o sa wheel hub controller na nasa itaas ng upuan sa hierarchy. |
+
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27075534 (2026-12-02), ginagamit ng bawat Sit At Position na action ang sarili nitong ginawang upuan. Dati, kapag iisa ang Sitting Location ng ilang action, sa unang upuan sa object na iyon pinauupo ng lahat ng action ang manlalaro. Dahil dito, ang Exit Location at animation sa pag-upo ng unang upuan ang ginagamit sa lahat, pati ang mga event ng unang upuan kung nasa magkakaibang interactable ang mga action.
 :::
 
-:::note[Coming in public-nightly]
-Simula sa build 27075534 (2026-12-02), nakikita na ng ibang manlalaro ang Overwrite Sit Animation mo. Inilalapat ng client nila ang clip ng upuan sa `LocSitting` slot ng avatar mo. Inuulit nito iyon kapag nag-load o nagbago ang avatar mo habang nakaupo ka. Kung nakaupo ka at nagpe-play ng emote pero walang mahanap na aktibong upuan para sa iyo ang client nila (wala, invalid o naka-disable), susundan ng avatar mo ang pose na ipinapadala mo para hindi ito manatili sa state na animation lang ang ginagamit.
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27075534 (2026-12-02), nakikita na ng ibang manlalaro ang Overwrite Sit Animation ng nakaupong manlalaro. Inilalapat ng client ng bawat isa ang clip ng upuan sa slot na `LocSitting` ng avatar ng nakaupong manlalaro at inuulit ito kapag nag-load o nagbago ang avatar habang nakaupo pa ang manlalaro. Kung nagpe-play ng emote ang nakaupong manlalaro ngunit walang makitang aktibong upuan ang mga client na iyon (wala ang upuan, invalid ito o naka-disable), sinusundan ng avatar ang pose na ipinapadala ng nakaupong manlalaro, kaya hindi ito nananatili sa state na animation lamang ang ginagamit.
 :::
 
-### Animator
+### Animator [#animator]
 
-Para sa bawat action dito, ginagamit ang unang Animator sa bawat target at ang Parameter Name.
-
-| Action | Mga setting | Epekto |
-|--------|----------|--------|
-| Set Animator Float / Bool / Int Value | Value | Itinatakda ang value ng parameter. |
-| Set Animator Trigger | | Sine-set ang trigger parameter. Gamitin ang Set Animator Bool Value para i-clear ito. |
-| Toggle Animator Bool Value | | Binabaligtad ang value ng bool. |
-| Set Animator Float / Int Random | Min Value, Max Value | Pumipili ng random na value sa range. |
-| Set Animator Bool Random | True Chance (0.0 hanggang 1.0) | Pumipili ng random na bool. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Kinokopya ang value ng isang variable buffer. |
-| Set Animator Bool / Int / Float By APF | | Itinatakda ang parameter gamit ang APF value na nagpaandar sa trigger. |
-
-### Mga variable, APF at property
+Ginagamit ng bawat action para sa Animator ang unang Animator sa bawat target, kasama ang Parameter Name.
 
 | Action | Mga setting | Epekto |
 |--------|----------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 o Min/Max, Result | Kinukuwenta ang `Value 1 op Value 2` at inilalagay ang sagot sa buffer na nasa Result. Puwedeng gamitin ang `+`, `-`, `*`, `÷`, `mod`, `pow` at `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Inilalagay ang natanggap na APF value sa buffer. |
-| Update APF Trigger | Key | Pinapatakbo ang bawat On APF Trigger na nakikinig sa key. |
-| Update APF Bool / Int / Float | Key, Set via (Static o Variable Buffer), Value | Nagpapadala ng value sa mga katugmang On APF ... Change trigger. |
-| Update APF String | Key, Set via (Static o Property), Value o Target + Component + Property | Nagpapadala ng string na naka-set na o binasa mula sa property ng isang component. |
-| Set Property By APF | Target, Component, Property | Isinusulat ang natanggap na APF value sa property ng component. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Isinusulat ang value ng buffer sa public na property o field ng component. Hindi nakalista ang mga field na nakatago para sa action na ito, gaya ng mga field ng [CVR Global Material Property Updater](cvr-global-material-property-updater) na puwedeng i-animate. |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Binabago ang naka-sync na value sa parent na [CVR Spawnable](cvr-spawnable). |
+| Set Animator Float / Bool / Int Value | Value | Itinatakda ang parameter sa ibinigay na value. |
+| Set Animator Trigger | | Itinatakda ang trigger parameter. Upang i-clear ito, gamitin ang Set Animator Bool Value. |
+| Toggle Animator Bool Value | | Ginagawang false ang bool kung true ito, at true kung false. |
+| Set Animator Float / Int Random | Min Value, Max Value | Itinatakda ang parameter sa random na value sa napiling range. |
+| Set Animator Bool Random | True Chance (0.0 hanggang 1.0) | Itinatakda ang parameter sa random na bool. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Itinatakda ang parameter sa value na kinopya mula sa variable buffer. |
+| Set Animator Bool / Int / Float By APF | | Itinatakda ang parameter sa value ng APF na nagpatakbo sa trigger. |
 
-### Audio, pagtawag ng function at mga page
+### Mga variable, APF at property [#variables-apf-and-properties]
 
 | Action | Mga setting | Epekto |
 |--------|----------|--------|
-| Play Audio / Stop Audio | Audio Source | Pine-play o pinapahinto ang Audio Source. |
-| Method Call | Custom Event | Tumatawag ng UnityEvent. Fini-filter ang mga tawag, kaya tatakbo lang ito sa mga target na nasa allowlist ng event at wala sa loob ng prefab. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Tumatawag ng global na function sa script ng [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Binubuksan ang page ng detalye para sa ID na iyon. May iisang global na cooldown na 3 segundo para sa mga action na ito. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 o Min/Max, Result | Kinakalkula ang `Value 1 op Value 2` at isinusulat ang resulta sa buffer na nakatakda sa Result. Ang mga operator ay `+`, `-`, `*`, `÷`, `mod`, `pow` at `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Isinusulat sa variable buffer ang value na natanggap mula sa APF. |
+| Update APF Trigger | Key | Pinatatakbo ang lahat ng On APF Trigger na nakatakdang tumugon sa key. |
+| Update APF Bool / Int / Float | Key, Set via (Static o Variable Buffer), Value | Nagpapadala ng value sa mga On APF ... Change na trigger na tumutugma sa key. |
+| Update APF String | Key, Set via (Static o Property), Value o Target + Component + Property | Nagpapadala ng string na maaaring nakatakda nang direkta o binabasa mula sa property ng component. |
+| Set Property By APF | Target, Component, Property | Isinusulat sa property ng component ang value na natanggap mula sa APF. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Isinusulat ang value ng buffer sa public na property o field ng component. Hindi kasama sa listahan ang mga field na minarkahang nakatago para sa action na ito, gaya ng mga field ng [CVR Global Material Property Updater](cvr-global-material-property-updater) na puwedeng i-animate. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Binabago ang isang naka-sync na value ng [CVR Spawnable](cvr-spawnable) na parent. |
 
-Nasa laro pa rin ang Display Instance Detail Page, pero wala na ito sa mga pagpipilian sa CCK.
+### Audio, mga tawag sa event at function, at mga pahina [#audio-calls-and-pages]
 
-## Mga trigger at action sa prop at world
+| Action | Mga setting | Epekto |
+|--------|----------|--------|
+| Play Audio / Stop Audio | Audio Source | Sinisimulan o itinitigil ang playback ng audio source. |
+| Method Call | Custom Event | Tumatawag ng UnityEvent. Tatakbo lamang ang tawag kung nasa allowlist ng event ang target at wala ito sa loob ng prefab. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Tumatawag sa isang global na function mula sa script ng [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Binubuksan ang pahina ng mga detalye para sa ibinigay na ID. Iisang global na cooldown na 3 segundo ang gamit ng mga action na ito. |
 
-Minamarkahan ng CCK ang bawat trigger at action ayon sa kung puwede ito sa world, sa prop o sa pareho. May warning sa Inspector kapag pumili ka ng hindi puwede. Nagfi-filter din ang laro kapag nag-load ang prop.
+May Display Instance Detail Page pa rin sa laro, bagaman inalis na ito sa mga opsyon sa CCK.
 
-Sa prop, ang natitira lang na mga trigger ay On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, ang limang APF trigger at On State Machine Enter/Exit. Inaalis ang iba pa, kasama ang mga collision, timer, hover, pointer at Unity UI pointer event. Itinatakda rin sa Local Not Networked ang broadcast type ng bawat trigger at inaalis ang mga Spawn Object action.
+## Mga trigger at action sa prop at world [#props-versus-worlds]
 
-## Mga kaugnay na component
+Minamarkahan ng CCK kung pinapayagan ang bawat trigger at action sa world, sa prop o sa pareho, at naglalabas ng warning ang Inspector para sa mga pagpiling hindi angkop. Sinusuri at sinasala rin ng laro ang mga trigger at action sa pag-load ng prop.
 
-Tingnan ang [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) at [CVR Pickup Object](cvr-pickup-object).
+Sa mga prop, pinananatili lamang ng laro ang On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, ang limang APF trigger at On State Machine Enter/Exit. Inaalis ang lahat ng ibang trigger, kabilang ang para sa collision, timer, hover, pointer at Unity UI pointer event. Itinatakda rin ang broadcast type ng bawat trigger sa Local Not Networked at inaalis ang mga action na Spawn Object.
 
-## Source
+## Mga kaugnay na pahina [#related]
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` at `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` sa `Assembly-CSharp.dll`, kasama ang Inspector na `ABI.CCK.Components.CCK_CVRInteractableEditor` sa `Assembly-CSharp-Editor.dll`.
+Tingnan din ang [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) at [CVR Pickup Object](cvr-pickup-object).
+
+## Pinagmulan [#source]
+
+`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` at `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` sa `Assembly-CSharp.dll`. Para sa Inspector, ginagamit ang `ABI.CCK.Components.CCK_CVRInteractableEditor` sa `Assembly-CSharp-Editor.dll`.

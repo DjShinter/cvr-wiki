@@ -1,93 +1,93 @@
 ---
 title: "CVR Spawnable"
-description: "Root component ng prop na nagtatakda ng taas sa pag-spawn, privacy, mga sync value at mga naka-sync na child transform."
+description: "Component sa root ng prop na nagtatakda ng taas sa pag-spawn at kung sino ang puwedeng makipag-interact sa prop, at naglalaman ng mga value at child transform na isi-sync."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
 sourceHash: "60014696e11b"
 ---
 
-May CVR Spawnable sa root ng bawat prop. Dito mo itinatakda kung gaano kataas mag-spawn ang prop at kung sino ang puwedeng gumamit nito. Dito rin nakalagay ang mga float value at child transform na sini-sync sa network.
+May CVR Spawnable sa root ng bawat prop. Ito ang nagtatakda kung gaano kataas ilalagay ang prop sa pag-spawn at kung sino ang puwedeng makipag-interact sa prop. Nasa component din ang mga float value at child transform na sini-sync sa network.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-Baka magtaka ka sa badge sa itaas dahil component ito ng prop. Sa root ng prop, nagsisilbing content descriptor ang component at lagi itong pinapanatili. Saklaw lang ng rule ng content filter ang mga dagdag na `CVRSpawnable` component. Pinapayagan ang mga iyon sa mga world (world spawnable) at inaalis sa iba pang content. Kapag idinagdag mo ang component, nagdaragdag din ito ng [CVR Asset Info](cvr-asset-info) na may type na `Spawnable` kung wala pa nito.
+May kinalaman sa content filter ang badge, kaya maaaring nakalilito itong makita sa isang component ng prop. Kapag nasa root ng prop ang component, ito ang nagsisilbing content descriptor at palagi itong pinananatili. Ang saklaw lamang ng patakaran ng content filter ay ang mga karagdagang component na `CVRSpawnable`, na pinapayagan sa mga world bilang mga world spawnable at inaalis sa ibang content. Kasabay ng pagdagdag ng component, idinadagdag din ang [CVR Asset Info](cvr-asset-info) na may type na `Spawnable` kung wala pa nito.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `spawnHeight` | `float` | `0` | Taas mula sa sahig kung saan inilalagay ang prop. Kapag pinili mo ang prop, may linya ang gizmo pababa sa bilog sa sahig. |
-| `useAdditionalValues` | `bool` | `false` | Ine-enable ang seksyon para sa mga sync value at sub-sync sa Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | walang laman | Mga naka-sync na float value. Tingnan ang paliwanag sa ibaba. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) o `owner` (`2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | walang laman | Mga child transform na sini-sync ang posisyon at rotation. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Nakatago. `StandaloneSpawnable` (`0`) o `WorldSpawnable` (`1`) para sa prop na naka-bake sa world. |
-| `preGeneratedInstanceId` | `string` | walang laman | Nakatago. Nakapirming instance ID na ginagamit ng mga world spawnable. |
+| `spawnHeight` | `float` | `0` | Taas mula sa sahig kung saan inilalagay ang prop sa pag-spawn. Kapag napili ang prop, gumuguhit ang gizmo ng linyang pababa hanggang sa bilog sa sahig. |
+| `useAdditionalValues` | `bool` | `false` | Nagpapagana sa seksiyon ng Inspector para sa mga sync value at sub-sync. |
+| `syncValues` | `List<CVRSpawnableValue>` | walang laman | Listahan ng mga float value na isi-sync. Nasa ibaba ang mga field ng bawat entry. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | Puwedeng `everyone` (`1`) o `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | walang laman | Mga child transform na isi-sync ang posisyon at rotation. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Nakatagong field na may dalawang value, `StandaloneSpawnable` (`0`) at `WorldSpawnable` (`1`). Ang pangalawa ay para sa prop na naka-bake sa world. |
+| `preGeneratedInstanceId` | `string` | walang laman | Nakatagong field para sa nakapirming instance ID ng world spawnable. |
 
-## Budget sa pag-sync
+## Budget sa pag-sync [#sync-budget]
 
-Hanggang 40 ang kabuuang budget para sa mga naka-sync na value sa Inspector ng CCK (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Kumakain ng 1 sa budget ang bawat sync value. Para sa bawat naka-sync na axis ng sub-sync, ang kinakain ay `precision / 4`. Katumbas ito ng 1 para sa `Full`, 0.5 para sa `Half` at 0.25 para sa `Quarter`. Nire-round up ang kabuuan ng sub-sync, at nawawala ang mga button sa pagdagdag kapag lumampas sa 39 ang kabuuang nagamit. Makakapagkasya ka ng mas maraming axis sa parehong budget kung bababaan mo ang precision ng sub-sync.
+May kabuuang budget na 40 sa Inspector ng CCK (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Bawat sync value ay katumbas ng 1 sa budget, samantalang ang bawat axis na isi-sync sa isang sub-sync ay katumbas ng `precision / 4`. Ibig sabihin, 1 para sa `Full`, 0.5 para sa `Half` at 0.25 para sa `Quarter`. Nire-round up ang suma para sa lahat ng sub-sync, at nawawala ang mga button sa pagdagdag kapag lumampas sa 39 ang kabuuang nagamit. Kapag binabaan ang precision ng sub-sync, mas maraming axis ang magkakasya sa parehong budget.
 
-Hanggang 160 sync value at 160 sub-sync ang tinatanggap ng laro. Kapag lumampas sa limitasyon ang alinmang listahan, inaalis ang lahat ng entry sa listahang iyon, pati ang mga pasok sana sa limitasyon. Hindi sini-sync ang mga sub-sync na may invalid na precision.
+Sa laro, hanggang 160 sync value at 160 sub-sync ang puwedeng tanggapin. Kapag lumampas ang isang listahan sa limitasyon nito, inaalis ang lahat ng entry sa listahang iyon, kasama ang mga pasok sana sa limitasyon. Nilalaktawan sa pag-sync ang mga sub-sync na may invalid na precision.
 
-## Mga sync value
+## Mga sync value [#sync-values]
 
-Bawat entry sa `syncValues` ay isang `CVRSpawnableValue`.
+Ang bawat entry sa `syncValues` ay may type na `CVRSpawnableValue` at naglalaman ng mga sumusunod na field.
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `name` | `string` | | Label. Ginagamit din ng [CVR Parameter Stream](cvr-parameter-stream) at ng iba pang component para hanapin ang value. |
-| `startValue` | `float` | `0` | Value sa pag-spawn. |
-| `updatedBy` | `UpdatedBy` | `None` | Opsyonal na source para sa awtomatikong pag-update. Tingnan ang mga pagpipilian sa ibaba. |
-| `updateMethod` | `UpdateMethod` | `Override` | Paraan ng paggamit sa source (`Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`), `DefaultDividedByCurrent` (`7`)). |
-| `animator` | `Animator` | | Animator kung saan isusulat ang value. |
-| `animatorParameterName` | `string` | | Parameter na susulatan. Kung walang laman o `-none-` ang value nito, walang isusulat. Tinutukoy ng laro ang type ng parameter (Float, Int, Bool o Trigger) sa `Start`. |
+| `name` | `string` | | Label na ginagamit din ng [CVR Parameter Stream](cvr-parameter-stream) at ng iba pang component sa paghahanap ng value. |
+| `startValue` | `float` | `0` | Panimulang value kapag nag-spawn ang prop. |
+| `updatedBy` | `UpdatedBy` | `None` | Opsyonal na source ng awtomatikong pag-update. Nakalista sa ibaba ang mga mapagpipilian. |
+| `updateMethod` | `UpdateMethod` | `Override` | Tinutukoy kung paano ilalapat ang value mula sa source. Mga opsyon ang `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) at `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator na pagsusulatan ng value. |
+| `animatorParameterName` | `string` | | Pangalan ng parameter na pagsusulatan ng value. Kapag walang laman ang field o nakatakda ito sa `-none-`, walang isinusulat. Sa `Start` tinutukoy ng laro kung Float, Int, Bool o Trigger ang parameter. |
 
-Puwede kang pumili ng isa sa mga source na ito para sa `updatedBy`.
+Sa `updatedBy` itinatakda kung alin sa mga sumusunod na source ang gagamitin.
 
 | Grupo | Mga value |
 |---|---|
 | Oras | `SystemTime` (1), `WorldTime` (2) |
-| Posisyon ng nag-spawn | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Mga direksyon ng nag-spawn | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
-| Input ng nag-spawn | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
-| Input ng may hawak | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+| Posisyon ng manlalarong nag-spawn | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Mga direksiyon ng manlalarong nag-spawn | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Input ng manlalarong nag-spawn | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Input ng manlalarong may hawak | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Sa client lang ng manlalarong nag-spawn ng prop sinusuri ang mga source para sa oras at ang mga source na `Spawner*`. Kailangan ng mga source na `Owner*` ng [CVR Pickup Object](cvr-pickup-object) sa root ng prop. Sinusuri sila sa client mo hangga't walang ibang may hawak sa prop. Kapag binitawan mo ang prop, nire-reset sa `0` ang mga value na `OwnerCurrentGrip` na gumagamit ng `Override`.
+Sa client lamang ng manlalarong nag-spawn ng prop kinukuwenta ang mga value mula sa oras at sa mga source na `Spawner*`. Para naman sa mga source na `Owner*`, kailangang may [CVR Pickup Object](cvr-pickup-object) sa root ng prop, at sa lokal na client lamang kinukuwenta ang mga value habang walang ibang manlalarong may hawak sa prop. Sa pagbitaw ng lokal na manlalaro, ibinabalik sa `0` ang mga value mula sa `OwnerCurrentGrip` na gumagamit ng `Override`.
 
-## Mga sub-sync
+## Mga sub-sync [#sub-syncs]
 
-Bawat entry sa `subSyncs` ay isang `CVRSpawnableSubSync`.
+Ang bawat entry sa `subSyncs` ay may type na `CVRSpawnableSubSync` at naglalaman ng mga sumusunod na field.
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `transform` | `Transform` | | Child transform na isi-sync. |
-| `syncedValues` | `SyncFlags` | lahat ng anim na axis | Mga flag na `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 byte) o `Full` (4 byte) kada axis. |
-| `syncBoundary` | `float` | `0.5` | Sa `Half` at `Quarter`, hanggang sa positibo o negatibong katumbas ng value na ito ang lokal na posisyon. |
+| `transform` | `Transform` | | Child transform na kasama sa sub-sync. |
+| `syncedValues` | `SyncFlags` | lahat ng anim na axis | Mga flag para sa mga axis na isi-sync. `TransformX` (2), `TransformY` (4) at `TransformZ` (8) para sa posisyon, at `RotationX` (16), `RotationY` (32) at `RotationZ` (64) para sa rotation. |
+| `precision` | `SyncPrecision` | `Full` | Bilang ng byte sa bawat axis. `Quarter` (1 byte), `Half` (2 byte) o `Full` (4 byte). |
+| `syncBoundary` | `float` | `0.5` | Sa `Half` at `Quarter`, nililimitahan ang lokal na posisyon mula sa negatibong katumbas ng value na ito hanggang sa positibong katumbas nito. |
 
-Kapag pinili mo ang prop, makikita mo sa gizmo ang hangganan ng bawat sub-sync na may binawasang precision bilang cube sa paligid ng parent. Asul ito habang nasa loob ang transform, at nagiging pula kapag nasa labas na ito.
+Kapag napili ang prop, iginuguhit ng gizmo ang hangganan ng bawat sub-sync na may mas mababang precision bilang cube na nakapalibot sa parent. Asul ang cube habang nasa loob nito ang transform at nagiging pula kapag nasa labas na ang transform.
 
-## Paano ito gumagana sa runtime
+## Pag-andar sa runtime [#runtime-behaviour]
 
-Sa `Start`, nagdadagdag ang laro ng [CVR Shared Physics Controller](cvr-shared-physics-controller) kung wala pa nito at nirerehistro ang prop. Pagkatapos, nire-reset nito sa `startValue` ang bawat sync value, naghahanap ng pickup sa root at mga attachment sa mga child, at inilalapat ang panimulang state mula sa network.
+Sa `Start`, nagdaragdag ang laro ng [CVR Shared Physics Controller](cvr-shared-physics-controller) kung wala pa nito, saka nirerehistro ang prop. Pagkatapos, ibinabalik nito sa `startValue` ang bawat sync value, hinahanap ang pickup sa root at ang mga attachment sa mga child, at inilalapat ang panimulang state na naka-sync sa network.
 
-Sa runtime, puwede mo ring gamitin ang `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` at `ContentType` (laging `Spawnable`), pati ang mga method na ito.
+Sa runtime, magagamit din mula sa component ang `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` at `ContentType` (na laging `Spawnable`), pati ang mga sumusunod na method.
 
 | Method | Paglalarawan |
 |---|---|
-| `SetValue(int index, float value)` | Nagtatakda ng sync value sa lokal na client. |
-| `GetValue(int index)` | Ibinabalik ang kasalukuyang value, o `0` kung invalid ang index. |
-| `UpdateValueIfNecessary(string name, float value)` | Itinatakda ang bawat sync value na may katugmang `animatorParameterName`. Gumagana lang para sa nag-spawn ng prop. |
-| `IsMine()` | True kung ikaw ang nag-spawn ng prop. |
-| `IsSyncedByMe()` | True kung hawak mo ang pickup nito o kung kailangang mag-sync mula sa client mo ang isa sa mga attachment nito. |
-| `CheckTransformInSync(Transform t)` | True kung sub-sync transform ang `t`. |
-| `Delete()` | Humihiling na alisin ang prop. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Mga animation event na nagde-delete ng prop. |
+| `SetValue(int index, float value)` | Itinatakda ang sync value sa lokal na client. |
+| `GetValue(int index)` | Ibinabalik ang kasalukuyang value. Kapag invalid ang index, nagbabalik ito ng `0`. |
+| `UpdateValueIfNecessary(string name, float value)` | Itinatakda ang lahat ng sync value na tumutugma ang `animatorParameterName` sa ibinigay na pangalan. Gumagana lamang ito para sa manlalarong nag-spawn ng prop. |
+| `IsMine()` | True kung ang lokal na manlalaro ang nag-spawn ng prop. |
+| `IsSyncedByMe()` | True kung hawak ng lokal na manlalaro ang pickup ng prop o kung sa lokal na client dapat manggaling ang pag-sync ng isa sa mga attachment nito. |
+| `CheckTransformInSync(Transform t)` | True kung kabilang ang `t` sa mga transform na ginagamit sa sub-sync. |
+| `Delete()` | Humihiling sa laro na alisin ang prop. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Mga animation event na nag-aalis sa prop. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) at [Spawnable Pickup Marker](spawnable-pickup-marker).
+Kaugnay ng component na ito ang [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) at [Spawnable Pickup Marker](spawnable-pickup-marker).
 
-## Source
+## Pinagmulan [#source]
 
-Ang code ay `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` at `ABI.CCK.Components.CVRSpawnableSubSync` sa `Assembly-CSharp.dll`. Ang code ng Inspector ay `ABI.CCK.Components.CCK_CVRSpawnableEditor` sa `Assembly-CSharp-Editor.dll`.
+Makikita ang `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` at `ABI.CCK.Components.CVRSpawnableSubSync` sa `Assembly-CSharp.dll`, at ang Inspector na `ABI.CCK.Components.CCK_CVRSpawnableEditor` sa `Assembly-CSharp-Editor.dll`.

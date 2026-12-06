@@ -1,16 +1,16 @@
 ---
 title: "Damage"
-description: "コライダーやパーティクルシステムに Combat System 用のダメージを設定します。ダメージ倍率、距離減衰、継続ダメージを調整できます。"
+description: "Combat System で、コライダーやパーティクルシステムが与えるダメージを設定します。倍率や距離減衰、継続ダメージも指定できます。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-`Damage` は、接触した相手に与えるダメージを設定するコンポーネントです。トリガーコライダーや衝突を有効にしたパーティクルシステムに付けるか、[CVR Damage Raycaster](cvr-damage-raycaster) と一緒に付けてください。CVR Damage Raycaster にはこのコンポーネントが必須です。[Combat System](combat-system) に参加しているプレイヤーや、[Object Health](object-health) が付いたオブジェクトなど、体力を持つ対象が接触するとダメージを受けます。
+トリガーコライダーや衝突を有効にしたパーティクルシステムに `Damage` を追加すると、接触した相手がダメージを受けるようになります。[CVR Damage Raycaster](cvr-damage-raycaster) を使う場合にも、このコンポーネントが必要です。ダメージを受けるのは、[Combat System](combat-system) に参加しているプレイヤーや [Object Health](object-health) が付いたオブジェクトなど、体力を持つ対象です。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ sourceHash: "635423b43261"
 | `falloffCurve` | `AnimationCurve` | 1 から 0 への直線 | `distance / falloffDistance` の位置でカーブを評価し、ダメージの倍率を求めます。 |
 | `falloffEffectDamageOverTime` | `bool` | `false` | 継続ダメージにも距離減衰を適用します。 |
 
-### ダメージの種類
+### ダメージの種類 [#damage-types]
 
 | 値 | 効果 |
 | --- | --- |
@@ -36,9 +36,9 @@ sourceHash: "635423b43261"
 | `Armor`（2） | アーマーだけに適用します。 |
 | `Health`（3） | 体力だけに適用します。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Damage` は、受け手側の `Health` コンポーネント（Combat System または Object Health）が参照する設定です。受け手は、接触した相手のコライダーやパーティクルシステムから `Damage` を `GetComponentInParent` で探し、その設定に従ってダメージを適用します。
+`Damage` はダメージの内容を定義するもので、実際の適用は受け手側の `Health` コンポーネント（Combat System または Object Health）が担います。受け手側のコンポーネントは、接触した相手のコライダーやパーティクルシステムから `Damage` を `GetComponentInParent` で探し、その設定に従って処理します。
 
 | イベント | 効果 |
 | --- | --- |
@@ -46,10 +46,10 @@ sourceHash: "635423b43261"
 | トリガー滞在時 | `damageOverTimeContact` がオンなら、毎フレーム `damageOverTimeAmount * deltaTime` のダメージを与えます。 |
 | パーティクル衝突時 | 受け手に当たったパーティクルが、衝突地点でダメージを与えます。 |
 
-距離減衰では、ダメージ源から受け手までの距離を測り、`falloffDistance` を上限とします。受け手が Combat System の場合は、ローカルプレイヤーの位置を使います。
+距離減衰の計算では、ダメージ源から受け手までの距離を測り、その距離を `falloffDistance` 以下に制限します。受け手が Combat System の場合は、ローカルプレイヤーの位置までの距離を測ります。
 
-ダウン中の対象はダメージを受けません。Combat System では、フレンドリーファイアがオフの場合、同じチームのプレイヤーからのダメージは無視されます。
+ダウン中の対象はダメージを受けません。Combat System で同じチームのプレイヤーからダメージを受けるのは、フレンドリーファイアが有効な場合に限られます。
 
-## 関連項目
+## 関連ページ [#related]
 
-このコンポーネントを付けた弾を発射するには、通常 [Gun Controller](gun-controller) を使います。関連する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.Damage` と `ABI.CCK.Scripts.Health` です。
+このコンポーネントを付けた弾の発射には、通常 [Gun Controller](gun-controller) を使います。実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.Damage` と `ABI.CCK.Scripts.Health` にあります。

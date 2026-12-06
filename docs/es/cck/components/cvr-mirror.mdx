@@ -1,59 +1,59 @@
 ---
 title: "CVR Mirror"
-description: "Espejo con ajustes de resolución, capas reflejadas, intervalo entre fotogramas y descarte por oclusión y de luces por píxel."
+description: "Espejo con ajustes de resolución, capas reflejadas, frecuencia de renderizado, descarte por oclusión y desactivación de luces por píxel."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-CVR Mirror renderiza un reflejo plano sobre la malla del objeto al que lo añades. Usa uno de los prefabs de espejo del CCK o el botón **Setup Mirror** del Inspector y elige qué capas se reflejan.
+CVR Mirror renderiza un reflejo plano sobre la malla del objeto que contiene el componente. Una vez configurado el espejo con un prefab del CCK o con el botón **Setup Mirror** del Inspector, se pueden seleccionar las capas que se reflejarán.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-## Configuración
+## Configuración [#setup]
 
-El espejo necesita un `MeshRenderer` y un `MeshFilter` en el mismo GameObject. Si faltan, el Inspector desactiva el componente y ofrece dos botones.
+El espejo necesita un `MeshRenderer` y un `MeshFilter` en el mismo GameObject. Si falta alguno de ellos, el Inspector desactiva el componente y muestra dos botones para configurarlo.
 
 | Botón | Resultado |
 |-------|-----------|
-| **Setup Mirror** | Añade un cuadrilátero con el material `Mirror`, escala un objeto de tamaño unitario a 3 por 2 y refleja tanto a los jugadores como al mundo (máscara de capas `3841`). Usa el skybox como fondo. |
-| **Setup Cutout Mirror** | Hace lo mismo con el material `Mirror_Cutout`, pero solo refleja a los jugadores (`3840`). Usa un fondo transparente para que solo se vean los jugadores. |
+| **Setup Mirror** | Añade un cuadrilátero con el material `Mirror` y, si el objeto es de tamaño unitario, lo escala a 3 por 2. El espejo refleja a los jugadores y al mundo (máscara de capas `3841`) y usa el skybox como fondo. |
+| **Setup Cutout Mirror** | Aplica la misma configuración con el material `Mirror_Cutout`, una máscara que solo refleja a los jugadores (`3840`) y un fondo transparente para que solo se vean sus reflejos. |
 
-La cara blanca del cuadrilátero es la que refleja. En el editor, los materiales que usan el shader `FX/MirrorReflection` o `Alpha Blend Interactive/MirrorReflection` pasan a usar el shader de espejo integrado.
+El reflejo se ve en la cara blanca del cuadrilátero. En el editor, cualquier material con el shader `FX/MirrorReflection` o `Alpha Blend Interactive/MirrorReflection` pasa a usar el shader de espejo integrado.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `m_DisablePixelLights` | `bool` | `true` | Desactiva las luces en tiempo real que se calculan por píxel mientras se renderiza el reflejo. |
-| `m_TextureSize` | `int` | `4096` | Tamaño máximo de la textura del reflejo. También lo limitan el tamaño de pantalla de quien mira el espejo y su ajuste **max mirror resolution**. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Capas que renderiza la cámara del reflejo. **Reflect Players** selecciona `PlayerLocal`, `PlayerClone`, `PlayerNetwork` y `MirrorReflection`. **Reflect Players & World** añade `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Aplica el descarte por oclusión de Unity a la cámara del reflejo. En los espejos antiguos siempre está desactivado. |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) o `Color` (2). |
-| `m_CustomSkybox` | `Material` | ninguno | Skybox que se usa en el modo `Skybox`. Si dejas el campo vacío, se desactiva el componente de skybox de la cámara del reflejo. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Fondo en el modo `Color`. Usa un color totalmente transparente para que solo se reflejen los jugadores. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Separa de la superficie el plano de recorte del reflejo. |
-| `m_framesNeededToUpdate` | `int` | `0` | Intervalo entre renderizados, en fotogramas. Con `0` o `1` se renderiza en cada fotograma, con `2` cada dos fotogramas y así sucesivamente. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` en componentes nuevos | Si lo desactivas, el espejo se trata como antiguo (consulta la sección siguiente). En los espejos recién añadidos está activo. |
+| `m_DisablePixelLights` | `bool` | `true` | Desactiva las luces en tiempo real calculadas por píxel durante el renderizado del reflejo. |
+| `m_TextureSize` | `int` | `4096` | Tamaño máximo de la textura del reflejo, limitado también por la resolución de pantalla y el ajuste **max mirror resolution** de quien ve el espejo. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Capas que renderiza la cámara del reflejo. **Reflect Players** incluye `PlayerLocal`, `PlayerClone`, `PlayerNetwork` y `MirrorReflection`, mientras que **Reflect Players & World** añade `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Activa el descarte por oclusión de Unity en la cámara del reflejo. En los espejos antiguos, el juego lo mantiene desactivado. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | Modo de fondo del reflejo, `Skybox` (1) o `Color` (2). |
+| `m_CustomSkybox` | `Material` | ninguno | Material que sirve de fondo en el modo `Skybox`. Si el campo queda vacío, se desactiva el componente Skybox de la cámara del reflejo. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Color de fondo en el modo `Color`. Para un espejo con recorte, se usa un color totalmente transparente. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Desplazamiento del plano de recorte del reflejo con respecto a la superficie del espejo. |
+| `m_framesNeededToUpdate` | `int` | `0` | Intervalo de actualización del reflejo, medido en fotogramas. Con `0` o `1` se renderiza en todos los fotogramas, con `2` en uno de cada dos y así sucesivamente. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` en componentes nuevos | Está activo al añadir un espejo. Si se desactiva, el juego aplica el comportamiento descrito en el apartado de espejos antiguos. |
 
-## Espejos antiguos
+## Espejos antiguos [#legacy-mirrors]
 
-Los espejos de contenido antiguo tienen `m_ignoreLegacyBehaviour` desactivado. En `Start`, el juego desactiva el descarte por oclusión, restablece el desplazamiento del plano de recorte a `0.001`, quita de la máscara las capas `UI` (5) y `CVRReserved3` (15) e incluye siempre `PlayerLocal` (8), `PlayerClone` (9) y `PlayerNetwork` (10).
+En los espejos de contenido antiguo, `m_ignoreLegacyBehaviour` está desactivado. En `Start`, el juego desactiva el descarte por oclusión y devuelve el desplazamiento del plano de recorte a `0.001`. También modifica la máscara de capas para excluir `UI` (5) y `CVRReserved3` (15) e incluir siempre `PlayerLocal` (8), `PlayerClone` (9) y `PlayerNetwork` (10).
 
-Para estos espejos, el Inspector muestra un aviso **Legacy** con el botón **Upgrade**. Al actualizar, se aplican esos mismos cambios de capas una sola vez y se activa `m_ignoreLegacyBehaviour`. A partir de ahí puedes editar las capas libremente.
+El Inspector muestra un aviso **Legacy** con el botón **Upgrade**. Al usarlo se aplican esos mismos cambios a las capas una sola vez y se activa `m_ignoreLegacyBehaviour`, de modo que las capas se pueden editar libremente a partir de entonces.
 
-## Comportamiento durante la ejecución
+## Comportamiento durante la ejecución [#runtime-behaviour]
 
-El juego mueve los espejos del mundo a la capa `14` (`CVRReserved2`) y quita esa capa de su máscara para que no se reflejen entre sí. El espejo que aparece al calibrar el seguimiento de cuerpo completo usa la capa `15`. Un espejo solo se renderiza para las cámaras que ven su capa y mientras su renderizador y su material estén activos.
+Para evitar que los espejos del mundo se reflejen entre sí, el juego los pasa a la capa `14` (`CVRReserved2`) y excluye esa capa de su máscara de reflejo. En cambio, el espejo que aparece durante la calibración del seguimiento de cuerpo completo usa la capa `15`. El espejo solo se renderiza si la cámara puede ver su capa y tanto el renderizador como el material están activos.
 
-El reflejo se renderiza en una textura temporal `ARGBHalf` por ojo. Las texturas se asignan a `_ReflectionTexLeft` y `_ReflectionTexRight`. Sin renderizado estereoscópico se omite el ojo derecho. El MSAA depende del ajuste **mirror MSAA** de quien mira el espejo. Con `0`, se usa el valor de la textura de destino de la cámara o de los ajustes de calidad del proyecto. Si cambia el ajuste de resolución o el de MSAA, se vuelven a asignar las texturas.
+El juego renderiza el reflejo en texturas temporales `ARGBHalf`, una por ojo, y las vincula a `_ReflectionTexLeft` y `_ReflectionTexRight`. Si el renderizado no es estereoscópico, se omite el ojo derecho. El ajuste **mirror MSAA** de quien ve el espejo determina el MSAA. Si está en `0`, se aplica el valor de la textura de destino de la cámara o el de los ajustes de calidad del proyecto. Si cambia el ajuste de resolución o el de MSAA, se vuelven a asignar las texturas.
 
-El espejo también se registra en el sistema de movimiento ocular, de modo que los avatares pueden mirar a los jugadores que ven reflejados. El Inspector del CCK te avisa si un espejo con el comportamiento actual refleja la capa `Camera Only` (12).
+El espejo se registra además en el sistema de movimiento ocular para que los avatares puedan mirar a los jugadores que ven reflejados. El Inspector del CCK muestra una advertencia si un espejo con el comportamiento actual refleja la capa `Camera Only` (12).
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Camera Helper](cvr-camera-helper) y [CVR Skybox Manipulator](cvr-skybox-manipulator).
+[CVR Camera Helper](cvr-camera-helper) y [CVR Skybox Manipulator](cvr-skybox-manipulator).
 
-## Código fuente
+## Código fuente [#source]
 
 `CVRMirror` en `Assembly-CSharp.dll` y `ABI.CCK.Components.CCK_CVRMirrorEditor` en `Assembly-CSharp-Editor.dll`.

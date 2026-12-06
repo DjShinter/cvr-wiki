@@ -1,17 +1,17 @@
 ---
 title: "CVR Asset Info"
-description: "مكوّن تعريف يربط معرّف GUID بالشخصيات الافتراضية والعوالم والعناصر القابلة للاستدعاء لتحدّد الخدمة السجل الذي يحدّثه الرفع."
+description: "مكوّن يربط الأفاتار أو العالم أو العنصر القابل للاستدعاء بمعرّف GUID، لتستدلّ به الخدمة على السجلّ المطلوب تحديثه عند الرفع."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
 sourceHash: "eca4433a7cc7"
 ---
 
-يخزّن CVR Asset Info معرّف الرفع GUID (`objectId`) لشخصية افتراضية أو عالم أو عنصر قابل للاستدعاء، مع إصدارَي Unity وCCK المستخدمَين في بنائه. يضيف CCK هذا المكوّن تلقائيًا. ولا تحتاج إلى التعامل معه إلا لربط معرّف GUID أو فصله أو نسخه.
+يحفظ مكوّن CVR Asset Info معرّف الرفع (`objectId`) للأفاتار أو العالم أو العنصر القابل للاستدعاء بصيغة GUID، إلى جانب إصدارَي Unity وCCK اللذين استُخدما في بناء المحتوى. ويضيف CCK المكوّن تلقائيًا، لذلك لا يلزم التعامل معه إلا لربط المعرّف أو فصله أو نسخه.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" /> <Badge text="مهمل" variant="caution" />
 
-على الرغم من أن CCK يَسِم الصنف بـ`[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، فإنه ما زال مستخدمًا. تضيفه `CVRAvatar` و`CVRWorld` و`CVRSpawnable` إلى كائن GameObject الخاص بها وتضبط `type`. يمكنك إضافة مكوّن واحد منه فقط إلى كل GameObject (`[DisallowMultipleComponent]`). ولا تذكر الشيفرة بديلًا له.
+مع أن CCK يصنّف الصنف على أنه مهمل بالسمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، لا تزال مكوّنات `CVRAvatar` و`CVRWorld` و`CVRSpawnable` تضيفه إلى GameObject الذي يحملها وتضبط قيمة `type`. ولا يُضاف إلى أي GameObject أكثر من مثيل واحد منه (`[DisallowMultipleComponent]`)، ولا تذكر الشيفرة بديلًا له.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |---|---|---|
@@ -22,26 +22,26 @@ sourceHash: "eca4433a7cc7"
 | `randomNum` | `string` | مخفي. خاص بـCCK. |
 | `localEditorIdentifier` | `string` | خاص بالمحرر. معرّف يُولّد محليًا وتستخدمه لوحة البناء للتعرّف على المحتوى عبر عمليات تحميل المشهد. |
 
-في اللعبة، تحلّل `GetVersion()` قيمة `cckVersion` لتحوّلها إلى `CCKVersion`. وتعيد `GetUnityVersion()` قيمة `unityVersion`، أو تلجأ إلى `2019.4` أو `2021.3` إذا كانت القيمة فارغة. ويمكن لنصوص Lua البرمجية قراءة `type` و`objectId` و`unityVersion` و`cckVersion`.
+في اللعبة، تحوّل الدالة `GetVersion()` قيمة `cckVersion` إلى `CCKVersion`، وتعيد الدالة `GetUnityVersion()` قيمة `unityVersion` إذا كانت موجودة، وإلا فإنها تستخدم `2019.4` أو `2021.3`. وتستطيع النصوص البرمجية بلغة Lua قراءة الحقول `type` و`objectId` و`unityVersion` و`cckVersion`.
 
-## Inspector
+## لوحة Inspector [#inspector]
 
-عندما يكون المكوّن بلا معرّف مرتبط، اكتب المعرّف أو ألصقه في الحقل ثم اربطه. يظهر تحذير يوضّح أثر الربط، ولا يقبل الحقل إلا قيمة بصيغة GUID.
+إذا لم يكن المكوّن مرتبطًا بمعرّف، يُدخَل المعرّف في الحقل بالكتابة أو اللصق ثم يُربط بالمكوّن. وتوضّح رسالة تحذير أثر الربط، ولا تقبل اللوحة إلا معرّفًا صالحًا بصيغة GUID.
 
-بعد الربط، يعرض Inspector معرّف GUID الحالي مع زر **Detach** الذي يطلب تأكيدًا، وزر **Copy**. يمسح الفصل قيمة `objectId` ويترك القيمة القديمة في الحقل النصي لتتمكّن من تعديلها. وينسخ **Copy** المعرّف إلى الحافظة إذا أردت رفع الأصل نفسه مجددًا من مشروع آخر.
+بعد الربط تعرض لوحة Inspector المعرّف الحالي إلى جانب زر **Detach**، الذي يطلب تأكيد الفصل، وزر **Copy**. يمسح الفصل الحقل `objectId` ويُبقي القيمة القديمة في حقل النص حتى يتسنّى تعديلها. وينسخ زر **Copy** المعرّف إلى الحافظة، ما يسهّل رفع الأصل نفسه مرة أخرى من مشروع آخر.
 
-## عندما ترفض لوحة البناء معرّف GUID
+## لماذا ترفض لوحة البناء معرّف GUID؟ [#when-the-build-panel-refuses-the-guid]
 
-إذا أفادت واجهة برمجة المحتوى بأن المعرّف المرتبط غير صالح للاستخدام، تعرض لوحة البناء خطأ وزرًا لفصل المعرّف مكان تفاصيل المحتوى. منذ CCK 4.0.3-Preview.2-WASM، توضّح الرسالة سبب الرفض. إذا حُذف المحتوى المرتبط بالمعرّف، تخبرك الرسالة بأن المعرّف حُذف وبأن عليك فصله لرفع الأصل كمحتوى جديد. وفي الحالة الأخرى، تخبرك بأن المعرّف لا يخصّ الحساب الذي سجّلت الدخول به، وبأن عليك التبديل إلى حساب المالك أو فصل المعرّف.
+إذا أفادت الواجهة البرمجية للمحتوى بأن المعرّف المرتبط غير قابل للاستخدام، تستبدل لوحة البناء تفاصيل المحتوى برسالة خطأ وزر لفصل المعرّف. ومنذ CCK 4.0.3-Preview.2-WASM، تميّز الرسالة بين حالتين. فإذا حُذف المحتوى المرتبط، تفيد الرسالة بأن المعرّف حُذف وتطلب فصله حتى يُرفع الأصل كمحتوى جديد. وفي الحالة الأخرى، تفيد بأن المعرّف لا يخصّ حساب تسجيل الدخول الحالي، وتطلب التبديل إلى حساب المالك أو فصل المعرّف.
 
-## العثور على معرّف GUID لأصلك
+## معرّفات GUID للأصول المرفوعة [#finding-your-assets-guid]
 
-افتح **My Content** في Hub، ثم انتقل إلى إدارة نوع الأصل المطلوب لترى معرّفات GUID لكل ما رفعته من ذلك النوع.
+تظهر معرّفات GUID لجميع الأصول المرفوعة من النوع المطلوب عند فتح **My Content** في Hub والانتقال إلى قسم إدارة ذلك النوع.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Avatar](cvr-avatar) و[CVR World](cvr-world) و[CVR Spawnable](cvr-spawnable).
+من المكوّنات ذات الصلة [CVR Avatar](cvr-avatar) و[CVR World](cvr-world) و[CVR Spawnable](cvr-spawnable).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAssetInfo` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` في `Assembly-CSharp-Editor.dll`.
+يرد النوع `ABI.CCK.Components.CVRAssetInfo` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` في `Assembly-CSharp-Editor.dll`.

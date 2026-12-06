@@ -1,32 +1,32 @@
 ---
 title: "WorldAPI"
-description: "المتغيّر العمومي WorldAPI وكائن World للوصول إلى معرّف العالم الحالي وصورته."
+description: "يتيح المتغيّر العمومي WorldAPI وكائن World قراءة معرّف العالم الحالي وطلب صورته."
 tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 sourceHash: "f84111cdef54"
 ---
 
-يمثّل `WorldAPI.CurrentWorld` العالم الذي توجد فيه. تتيح لك هذه الواجهة قراءة معرّف العالم وطلب صورته فقط.
+يشير `WorldAPI.CurrentWorld` إلى العالم الذي تجري فيه الجلسة الحالية، وتقتصر هذه الواجهة على قراءة معرّف ذلك العالم وطلب صورته.
 
-## خصائص على مستوى النوع
+## الخصائص على مستوى النوع [#static-properties]
 
 | الاسم | الوصف |
 | --- | --- |
 | `CurrentWorld : World` | كائن [World](#world) الحالي. |
 
-## World
+## World [#world]
 
-### الخصائص
+### الخصائص [#properties]
 
 | الخاصية | الوصف |
 | --- | --- |
 | `WorldID : string` | معرّف أصل العالم. |
 
-### صورة العالم
+### صورة العالم [#world-picture]
 
 | الدالة | الوصف |
 | --- | --- |
 | `RequestImage(function callback, bool castToTexture = false) : void` | تطلب صورة العالم. مرّر `true` لتلقّي `Texture` بدلًا من `Texture2D`. |
 | `callback(texture, worldId)` | تتلقّى دالتك النسيج، أو `nil` عند فشل التنزيل، ومعرّف العالم. |
 
-تتبع العملية الخطوات الواردة في [مثال الملف الشخصي للاعب وصورة شخصيته الافتراضية](../examples/player-profile-picture).
+تُطلب صورة العالم بالطريقة المبيّنة في [مثال صورة الملف الشخصي للاعب وصورة الأفاتار](../examples/player-profile-picture).

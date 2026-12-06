@@ -1,17 +1,17 @@
 ---
 title: "CVR Blitter"
-description: "ينفّذ Graphics.Blit باستخدام خامة في كل إطار، مع خيار لمسح الخرج ووضع يكتب في عدة أنسجة تصيير دفعةً واحدة."
+description: "ينقل بيانات الأنسجة في كل إطار باستخدام Graphics.Blit وخامة، مع خيار لمسح الخرج أولًا ووضع للكتابة في عدة أنسجة تصيير دفعة واحدة."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-ينقل CVR Blitter بيانات `originTexture` باستخدام الخامة `blitMaterial` مرة واحدة في كل إطار، قبيل بدء تصيير الكاميرا الرئيسية. يمكنك مسح الخرج أولًا أو الرسم في عدة أنسجة تصيير في تمريرة واحدة.
+قبل أن تبدأ الكاميرا الرئيسية التصيير في كل إطار، ينقل مكوّن CVR Blitter بيانات `originTexture` مرة واحدة باستخدام الخامة `blitMaterial`. ويمكنه مسح الخرج قبل النقل أو الرسم في عدة أنسجة تصيير بتمريرة واحدة.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يرث `CVRBlitter` من `CVRRenderComponent`، لذا يمكنك تشغيله عبر [CVR Blitter Controller](cvr-blitter-controller) أو [CVR Render Controller](cvr-render-controller).
+بما أن `CVRBlitter` مشتقّ من `CVRRenderComponent`، يمكن تشغيله بواسطة [CVR Blitter Controller](cvr-blitter-controller) أو [CVR Render Controller](cvr-render-controller).
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |---|---|---|
@@ -22,28 +22,28 @@ sourceHash: "e3191202d1f8"
 | `destinationTextures` | `RenderTexture[]` | مخارج وضع الأهداف المتعدّدة. تُزال الإدخالات الفارغة في `Start`. |
 | `_MultiTargetBlitMode` | `bool` | يبدّل إلى تمريرة GL متعدّدة الأهداف. |
 
-## السلوك
+## السلوك [#behaviour]
 
-تتخطّى `Execute` التنفيذ إذا كان المكوّن معطّلًا أو كان كائن GameObject غير نشط أو كان أحد الحقلين `originTexture` أو `blitMaterial` غير معيّن.
+لا تنفّذ الدالة `Execute` أيّ عملية إذا كان المكوّن معطّلًا، أو كان GameObject غير نشط، أو لم يُعيّن أحد الحقلَين `originTexture` أو `blitMaterial`.
 
-### وضع الهدف الواحد (الافتراضي)
+### وضع الهدف الواحد (الافتراضي) [#single-target-mode-default]
 
-إذا لم تعيّن `destinationTexture`، يستدعي المكوّن `Graphics.Blit(originTexture, blitMaterial)` للكتابة إلى هدف التصيير الحالي. وإذا عيّنته، ينقل بيانات `originTexture` إلى `destinationTexture` باستخدام `blitMaterial`. إذا كان المصدر والوجهة يشيران إلى نسيج التصيير نفسه، يكتب المكوّن الخرج في نسيج مؤقت أولًا ثم ينسخ النتيجة إلى النسيج الأصلي.
+إذا لم يُعيّن `destinationTexture`، كتب المكوّن إلى هدف التصيير الحالي باستدعاء `Graphics.Blit(originTexture, blitMaterial)`. أمّا إذا عُيّن الحقل، فينقل المكوّن بيانات `originTexture` إلى `destinationTexture` باستخدام `blitMaterial`. وإذا كان نسيج المصدر هو نسيج الوجهة نفسه، يكتب المكوّن النتيجة في نسيج مؤقّت أولًا ثم ينسخها إلى النسيج الأصلي.
 
-### وضع الأهداف المتعدّدة
+### وضع الأهداف المتعدّدة [#multi-target-mode]
 
-عند تفعيل `_MultiTargetBlitMode`، يربط المكوّن مخازن الألوان لكل الأنسجة في `destinationTextures` دفعةً واحدة، ويستخدم مخزن العمق من `destinationTextures[0]`، ثم يرسم سطحًا رباعيًّا يغطي الشاشة بالتمريرة 0 من `blitMaterial`. أثناء التمريرة، يشير `_MainTex` في الخامة إلى `originTexture`، ثم يستعيد قيمته السابقة.
+عند تفعيل `_MultiTargetBlitMode`، يربط المكوّن مخازن الألوان لجميع الأنسجة في `destinationTextures` دفعة واحدة ويأخذ مخزن العمق من `destinationTextures[0]`، ثم يرسم سطحًا رباعيّ الأضلاع يغطي الشاشة باستخدام التمريرة 0 من `blitMaterial`. وخلال تلك التمريرة وحدها، يشير `_MainTex` في الخامة إلى `originTexture` ثم يعود إلى قيمته السابقة فور انتهائها.
 
-## ترتيب التنفيذ
+## ترتيب التنفيذ [#execution-order]
 
-عند تشغيل CVR Blitter بمفرده، يعمل ضمن `Camera.onPreRender` للكاميرا `Camera.main`. وعندما تدرجه في قائمة [CVR Blitter Controller](cvr-blitter-controller)، تستدعي وحدة التحكّم `SetupBlitterForExternalControl()`، فيتوقّف المكوّن عن العمل بمفرده وتتولّى الوحدة تشغيله وفق ترتيب القائمة.
+يعمل مكوّن CVR Blitter المستقل عند وقوع الحدث `Camera.onPreRender` للكاميرا `Camera.main`. وعند إدراجه في قائمة [CVR Blitter Controller](cvr-blitter-controller)، يستدعي مكوّن التحكّم `SetupBlitterForExternalControl()`، فيتوقّف CVR Blitter عن تشغيل نفسه ويتولّى مكوّن التحكّم تشغيله بحسب موضعه في القائمة.
 
-يزيل مرشّح المحتوى هذا المكوّن (القاعدة `Removable.Cameras`) عندما يحظر المرشّح لدى المشاهد الكاميرات في ذلك المحتوى.
+إذا كان مرشّح المحتوى لدى المشاهد يحظر الكاميرات في المحتوى المعنيّ، يزيل المرشّح هذا المكوّن بموجب القاعدة `Removable.Cameras`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Blitter Controller](cvr-blitter-controller) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) و[CVR Global Shader Updater](cvr-global-shader-updater).
+تشمل المكوّنات ذات الصلة [CVR Blitter Controller](cvr-blitter-controller) و[CVR Render Controller](cvr-render-controller) و[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) و[CVR Global Shader Updater](cvr-global-shader-updater).
 
-## المصدر
+## المصدر [#source]
 
-النوعان `CVRBlitter` و`ABI.CCK.Components.CVRRenderComponent` في `Assembly-CSharp.dll`.
+تعريف النوعين `CVRBlitter` و`ABI.CCK.Components.CVRRenderComponent` في تجميعة `Assembly-CSharp.dll`.

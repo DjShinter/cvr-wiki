@@ -1,157 +1,157 @@
 ---
 title: "컴포넌트 레퍼런스"
-description: "CCK 4.0.3의 모든 CVR 컴포넌트를 용도별로 정리했습니다. 각 컴포넌트를 쓸 수 있는 콘텐츠 유형과 사용 중단 여부를 확인하세요."
+description: "CCK 4.0.3의 모든 CVR 컴포넌트를 용도별로 정리하고, 사용할 수 있는 콘텐츠 유형과 사용 비권장 여부를 안내합니다."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-아래 표에는 Content Creation Kit(CCK 4.0.3)의 모든 컴포넌트를 용도별로 정리했습니다. 각 컴포넌트 이름을 누르면 자세한 설명을 볼 수 있습니다. 사용 가능 범위는 게임의 콘텐츠 필터를 기준으로 합니다. 특정 콘텐츠 유형에서 허용하지 않는 컴포넌트는 게임이 해당 콘텐츠를 불러올 때 제거하므로 에디터에서 작동하더라도 게임에서는 효과가 없습니다.
+아래 표는 Content Creation Kit(CCK 4.0.3)의 모든 컴포넌트를 용도별로 정리한 것으로, 각 이름에서 상세 문서로 이동할 수 있습니다. ‘사용 가능 범위’ 열은 게임의 콘텐츠 필터를 기준으로 합니다. 게임은 콘텐츠를 불러올 때 해당 유형에서 허용하지 않는 컴포넌트를 제거하므로, 에디터에서 동작하는 컴포넌트도 게임에서는 아무 효과가 없을 수 있습니다.
 
-<Aside type="tip" title="처음 콘텐츠를 만들 때">
-아바타, 월드, 프롭을 처음 설정한다면 각 유형의 핵심 컴포넌트인 `CVRAvatar`, `CVRWorld`, `CVRSpawnable` 중 해당하는 것부터 추가하세요. 각 유형에 반드시 필요한 컴포넌트이며, 나머지 필수 요소도 함께 갖춰 줍니다.
+<Aside type="tip" title="콘텐츠 유형별 초기 설정">
+아바타, 월드, 프롭을 처음 설정할 때는 콘텐츠 유형에 맞춰 `CVRAvatar`, `CVRWorld`, `CVRSpawnable` 중 하나부터 추가합니다. 각 유형에 필수로 들어가는 핵심 컴포넌트이며, 추가할 때 나머지 필수 요소도 함께 갖춰집니다.
 </Aside>
 
-사용 가능 범위는 아바타, 로컬 아바타(자신이 착용한 아바타만), 프롭, 월드로 나뉩니다. 표에 사용 불가로 표시한 컴포넌트는 게임이 콘텐츠를 불러올 때 제거합니다. 에디터 전용 컴포넌트는 CCK가 빌드 중에 제거합니다.
+‘사용 가능 범위’에는 아바타, 로컬 아바타(로컬 플레이어가 착용 중인 아바타에 한함), 프롭, 월드가 표시됩니다. ‘사용 불가’는 게임이 콘텐츠를 불러올 때 제거한다는 뜻이며, ‘에디터 전용’ 컴포넌트는 CCK가 빌드 중에 제거합니다.
 
-## 핵심 컴포넌트
-
-| 컴포넌트 | 사용 가능 범위 | 용도 |
-|-----------|------------|---------|
-| [CVR Avatar](cvr-avatar) | 아바타 루트 | 아바타의 루트 컴포넌트입니다. 시점과 음성 위치, 비짐, 눈 깜박임, 고급 아바타 설정을 관리합니다. |
-| [CVR World](cvr-world) | 월드 | 월드의 루트 컴포넌트입니다. 소환 지점, 재소환 높이, 기준 카메라, 월드 규칙을 설정합니다. |
-| [CVR Spawnable](cvr-spawnable) | 프롭 루트, 월드 | 프롭의 루트 컴포넌트입니다. 동기화 값, 하위 동기화에 쓸 Transform, 네트워크 동작을 설정합니다. |
-| [CVR Asset Info](cvr-asset-info) | 아바타, 프롭, 월드 | 업로드한 콘텐츠를 해당 레코드와 연결하는 GUID입니다. CCK에서 사용 중단으로 표시되지만 여전히 필요합니다. |
-| [CVR Data Store](data-store) | 아바타, 프롭, 월드 | Inspector에서 타입이 지정된 키와 값의 쌍을 설정하고 런타임에 읽습니다. |
-| [CVR Builder Spawnable](cvr-builder-spawnable) | 사용 불가 | 사용이 중단된 빌더 모드용 소환 가능 오브젝트입니다. |
-| [CVR World Modifiers](cvr-world-modifiers) | 사용 불가 | 숨겨진 레거시 컴포넌트입니다. 게임에서 불러오지 않습니다. |
-
-## 상호작용
+## 핵심 컴포넌트 [#core]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CVR Pointer](cvr-pointer) | 아바타, 프롭, 월드 | 트리거, 상호작용 오브젝트, 접촉 기능에 쓰는 포인터입니다. |
-| [CVR Interactable](cvr-interactable) | 프롭, 월드 | 집기, 충돌, 호버, 입력, 타이머 등을 트리거로 사용해 액션을 실행합니다. |
-| [CVR Pickup Object](cvr-pickup-object) | 프롭, 월드 | 오브젝트를 집을 수 있게 합니다. 그립 유형, 다른 플레이어가 빼앗지 못하게 하는 설정, 스냅을 지원합니다. |
-| [CVR Attachment](cvr-attachment) | 프롭, 월드 | 오브젝트를 본, 트래커 또는 스냅 지점에 부착합니다. |
-| [CVR Snapping Point](cvr-snapping-point) | 로컬 아바타, 프롭, 월드 | 픽업이나 부착 오브젝트가 맞춰 붙는 지점입니다. |
-| [CVR Content Placard](cvr-content-placard) | 월드 | 월드에서 아바타, 프롭, 월드, 그룹 또는 프로필을 보여 주는 콘텐츠 카드입니다. 4.0.2에서 추가되었습니다. |
-| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | 월드 | 사용이 중단되었습니다. CVR Content Placard를 사용하세요. |
-| [Spawnable Pickup Marker](spawnable-pickup-marker) | 월드 | 사용이 중단되었습니다. CVR Content Placard를 사용하세요. |
-| [CVR Portal Marker](cvr-portal-marker) | 월드 | GUID로 지정한 다른 월드로 가는 포털을 소환합니다. |
-| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | 프롭, 월드 | 입력 필드를 사용할 때 CVR 키보드를 열지 설정합니다. |
-| [CVR Canvas Wrapper](cvr-canvas-wrapper) | 프롭, 월드 | 월드 좌표계 UI 캔버스의 상호작용 거리와 콜라이더를 설정합니다. |
+| [CVR Avatar](cvr-avatar) | 아바타 루트 | 아바타 루트에서 시점과 음성 송출 위치, 비짐, 눈 깜박임, 고급 아바타 설정(AAS)을 관리합니다. |
+| [CVR World](cvr-world) | 월드 | 월드 루트에서 소환 지점과 재소환 높이, 기준 카메라, 월드 규칙을 설정합니다. |
+| [CVR Spawnable](cvr-spawnable) | 프롭 루트, 월드 | 프롭 루트에서 동기화할 값과 하위 동기화에 사용할 Transform, 네트워킹 동작을 설정합니다. |
+| [CVR Asset Info](cvr-asset-info) | 아바타, 프롭, 월드 | 업로드한 콘텐츠를 해당 레코드와 연결할 GUID를 보관합니다. CCK에서 사용 비권장으로 표시되지만 여전히 필요합니다. |
+| [CVR Data Store](data-store) | 아바타, 프롭, 월드 | Inspector에서 타입이 정해진 키와 값의 쌍을 설정해 런타임에 읽을 수 있게 합니다. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | 사용 불가 | 빌더 모드에서 쓰던 사용 비권장 프롭 |
+| [CVR World Modifiers](cvr-world-modifiers) | 사용 불가 | 숨겨져 있으며 게임에서 불러오지 않는 레거시 컴포넌트 |
 
-## 애니메이션과 상태
+## 상호작용 [#interaction]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CVR Animator Driver](cvr-animator-driver) | 아바타, 프롭, 월드 | 애니메이션으로 구동되는 슬롯의 값을 최대 16개의 Animator 파라미터에 기록합니다. |
-| [CVR Parameter Stream](cvr-parameter-stream) | 로컬 아바타, 프롭, 월드 | 게임 상태를 Animator 파라미터, 사용자 지정 부동 소수점 값 또는 변수 버퍼에 전달합니다. |
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 로컬 아바타 | 포인터가 들어오거나 머무르거나 나갈 때 아바타 파라미터를 변경합니다. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 프롭, 월드 | 트리거 이벤트에 따라 프롭의 동기화 값을 바꿉니다. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 로컬 아바타 | 포인터가 들어오면 아바타의 토글 상태를 바꿉니다. |
-| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | 아바타, 프롭, 월드 | 숨겨진 CVR Pointer의 레거시 하위 클래스입니다. |
-| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | 아바타, 프롭, 월드 | 숨겨진 CVR Pointer의 레거시 하위 클래스입니다. |
-| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | 사용 불가 | 사용이 중단된 빈 보조 컴포넌트입니다. |
-| [CVR Action](cvr-action) | 사용 불가 | 사용이 중단되었습니다. 기능은 구현된 적이 없습니다. |
-| [CVR Translatable](cvr-translatable) | 사용 불가 | 언어에 따라 텍스트, 오디오 또는 오브젝트를 바꿉니다. 게임에서 이 컴포넌트를 제거합니다. |
-| [CVR Timeline Sync](cvr-timeline-sync) | 사용 불가 | 동작이 없는 레거시 컴포넌트입니다. |
+| [CVR Pointer](cvr-pointer) | 아바타, 프롭, 월드 | 트리거와 상호작용 오브젝트, 접촉 기능에 쓰는 포인터 |
+| [CVR Interactable](cvr-interactable) | 프롭, 월드 | 집기나 충돌, 호버, 입력, 타이머 등을 트리거로 삼아 지정한 동작을 실행합니다. |
+| [CVR Pickup Object](cvr-pickup-object) | 프롭, 월드 | 오브젝트를 집을 수 있도록 하며, 그립 유형과 다른 플레이어의 가로채기 방지, 스냅을 설정할 수 있습니다. |
+| [CVR Attachment](cvr-attachment) | 프롭, 월드 | 본이나 트래커, 스냅 지점에 오브젝트를 부착합니다. |
+| [CVR Snapping Point](cvr-snapping-point) | 로컬 아바타, 프롭, 월드 | 픽업이나 부착 오브젝트가 위치를 맞춰 붙는 지점 |
+| [CVR Content Placard](cvr-content-placard) | 월드 | 월드에서 아바타, 프롭, 월드, 그룹, 프로필을 보여 주는 콘텐츠 카드로, 4.0.2에 추가되었습니다. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | 월드 | 사용 비권장 컴포넌트이며, 같은 용도로 CVR Content Placard를 사용합니다. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | 월드 | 사용 비권장 컴포넌트이며, 같은 용도로 CVR Content Placard를 사용합니다. |
+| [CVR Portal Marker](cvr-portal-marker) | 월드 | GUID로 지정한 다른 월드로 이동하는 포털을 생성합니다. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | 프롭, 월드 | 입력 필드에서 CVR 키보드가 열릴지 제어합니다. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | 프롭, 월드 | 월드 좌표계에 배치한 UI 캔버스의 상호작용 거리와 콜라이더를 설정합니다. |
 
-## 스크립팅
-
-| 컴포넌트 | 사용 가능 범위 | 용도 |
-|-----------|------------|---------|
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | 아바타, 프롭, 월드 | 클라이언트에서 Lua 스크립트를 실행합니다. |
-| [CVR Variable Buffer](cvr-variable-buffer) | 월드 | 상호작용 오브젝트, 파라미터 스트림과 스크립트가 부동 소수점 값 하나를 공유할 수 있게 합니다. |
-
-## 오디오
+## 애니메이션과 상태 [#animation-and-state]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CVR Audio Driver](cvr-audio-driver) | 아바타, 프롭, 월드 | AudioSource 하나에서 재생할 오디오 클립을 바꿉니다. |
-| [CVR Audio Material Parser](cvr-audio-material-parser) | 월드 | 오디오 스펙트럼이나 출력 데이터를 셰이더 파라미터에 기록합니다. |
-| [CVR Particle Sound](cvr-particle-sound) | 아바타, 프롭, 월드 | 파티클이 생기거나 사라질 때 오디오 클립을 재생합니다. |
+| [CVR Animator Driver](cvr-animator-driver) | 아바타, 프롭, 월드 | 애니메이션으로 바뀌는 슬롯 값을 최대 16개의 Animator 파라미터에 전달합니다. |
+| [CVR Parameter Stream](cvr-parameter-stream) | 로컬 아바타, 프롭, 월드 | Animator 파라미터나 사용자 지정 부동 소수점 값, 변수 버퍼에 게임 상태를 전달합니다. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | 로컬 아바타 | 포인터가 들어오거나 머무르거나 나갈 때 아바타 파라미터 값을 바꿉니다. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | 프롭, 월드 | 트리거 이벤트가 발생하면 프롭의 동기화 값을 바꿉니다. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | 로컬 아바타 | 포인터가 들어올 때 아바타의 토글 상태를 전환합니다. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | 아바타, 프롭, 월드 | CVR Pointer를 상속하는 숨겨진 레거시 클래스 |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | 아바타, 프롭, 월드 | CVR Pointer를 상속하는 숨겨진 레거시 클래스 |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | 사용 불가 | 구현이 비어 있는 사용 비권장 헬퍼 |
+| [CVR Action](cvr-action) | 사용 불가 | 기능이 구현된 적이 없는 사용 비권장 컴포넌트 |
+| [CVR Translatable](cvr-translatable) | 사용 불가 | 언어에 맞춰 텍스트, 오디오, 오브젝트를 교체하는 컴포넌트지만 게임에서 제거됩니다. |
+| [CVR Timeline Sync](cvr-timeline-sync) | 사용 불가 | 구현이 비어 있는 레거시 컴포넌트 |
 
-## 렌더링과 머티리얼
-
-| 컴포넌트 | 사용 가능 범위 | 용도 |
-|-----------|------------|---------|
-| [CVR Render Controller](cvr-render-controller) | 아바타, 프롭 | 매 프레임 블릿 컴포넌트와 머티리얼 데이터 공급 컴포넌트를 순서대로 실행합니다. |
-| [CVR Material Data Provider](cvr-material-data-provider) | 아바타, 프롭 | 셰이더에 행렬, 메시 버퍼 또는 렌더 텍스처를 전달합니다. |
-| [CVR Blitter](cvr-blitter) | 아바타, 프롭, 월드 | 매 프레임 머티리얼을 거쳐 블릿합니다. 여러 렌더 대상을 쓰는 모드도 지원합니다. |
-| [CVR Blitter Controller](cvr-blitter-controller) | 아바타, 프롭, 월드 | 여러 블릿 컴포넌트를 정해진 순서로 실행합니다. |
-| [CVR Material Driver](cvr-material-driver) | 아바타, 프롭, 월드 | 애니메이션으로 제어할 수 있는 슬롯의 값으로 머티리얼 속성을 설정합니다. |
-| [CVR Material Updater](cvr-material-updater) | 아바타, 프롭, 월드 | 렌더러의 머티리얼에 속도와 각속도를 기록합니다. |
-| [CVR Global Material Property Updater](cvr-global-material-property-updater) | 프롭, 월드 | 공유 머티리얼 에셋의 속성을 설정합니다. |
-| [CVR Global Shader Updater](cvr-global-shader-updater) | 월드 | 셰이더 전역 벡터와 렌더 텍스처를 설정합니다. |
-| [CVR Texture Property Parser](cvr-texture-property-parser) | 아바타, 프롭, 월드 | 픽셀의 채널 값을 읽어 컴포넌트 속성에 기록합니다. |
-| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | 아바타, 프롭, 월드 | 매 프레임 CustomRenderTexture를 갱신합니다. |
-| [CVR GI Material Updater](cvr-gi-material-updater) | 월드 | 발광 렌더러의 실시간 전역 조명(GI)을 갱신합니다. |
-| [CVR Skybox Manipulator](cvr-skybox-manipulator) | 아바타, 프롭, 월드 | 카메라에 사용자 지정 스카이박스 머티리얼, 메시, 원점을 지정합니다. |
-| [CVR Mirror](cvr-mirror) | 월드 | 해상도, 레이어, 컬링을 설정할 수 있는 거울입니다. |
-| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | 월드 | 월드에서 LTCGI를 쓸 수 있게 연결합니다. |
-| [CVR Line Renderer Helper](cvr-line-renderer-helper) | 아바타, 프롭, 월드 | Transform의 위치로 LineRenderer의 점을 제어합니다. |
-| [CVR Distance LOD](cvr-distance-lod) | 월드 | 로컬 플레이어와의 거리에 따라 오브젝트를 켜거나 끕니다. |
-| [CVR Camera Helper](cvr-camera-helper) | 아바타, 프롭, 월드 | 대체 셰이더를 써서 카메라로 스크린샷을 찍습니다. |
-| [Player Material Parser](player-material-parser) | 아바타, 프롭, 월드 | 사용이 중단되었습니다. 현재 플레이어 위치는 전역 셰이더 배열로 제공됩니다. |
-
-## 물리와 영역
+## 스크립팅 [#scripting]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [Physics Influencer](physics-influencer) | 프롭, 월드 | Rigidbody에 중력 영역과 유체 영역의 효과를 적용합니다. |
-| [Gravity Zone](gravity-zone) | 프롭, 월드 | 플레이어와 물리 오브젝트에 적용할 중력장의 모양을 지정할 수 있습니다. |
-| [Fluid Volume](fluid-volume) | 프롭, 월드 | 부력과 수영에 쓰는 유체의 밀도와 흐름을 설정합니다. |
-| [Force Applicator](force-applicator) | 프롭, 월드 | Rigidbody에 일정한 힘을 가합니다. 유체에 잠겼을 때만 적용하도록 설정할 수 있습니다. |
-| [CVR Shared Physics Controller](cvr-shared-physics-controller) | 프롭, 월드 | 집거나 부착했거나 동기화 중인 오브젝트의 Rigidbody 상태를 조정합니다. |
-| [CVR Distance Constrain](cvr-distance-constrain) | 아바타, 프롭, 월드 | 오브젝트가 대상과 일정한 거리 범위를 유지하도록 제한합니다. |
-| [CVR Haptic Zone](cvr-haptic-zone) | 월드 | 가슴 햅틱을 작동시키는 트리거 영역입니다. |
-| [CVR Haptic Area Chest](cvr-haptic-area-chest) | 로컬 아바타, 월드 | bHaptics TactSuit X40의 40개 햅틱 지점을 쓰는 가슴 햅틱 영역입니다. |
-| [FPR Exclusion](fpr-exclusion) | 로컬 아바타 | 1인칭 시점에서 본 체인을 보이거나 숨깁니다. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | 아바타, 프롭, 월드 | Lua 스크립트를 클라이언트에서 실행합니다. |
+| [CVR Variable Buffer](cvr-variable-buffer) | 월드 | 상호작용 오브젝트와 파라미터 스트림, 스크립트가 공유하는 부동 소수점 값 하나를 보관합니다. |
 
-## IK, 이동, 탈것
+## 오디오 [#audio]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CVR IK Angle Limit](cvr-ik-angle-limit) | 프롭 | IK 본의 스윙과 비틀림을 제한합니다. |
-| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | 프롭 | IK 본의 움직임을 한 축으로 제한합니다. |
-| [CVR Leg](cvr-leg) | 아바타, 프롭, 월드 | 레이캐스트로 발 디딜 곳을 찾아 절차적으로 걷는 다리입니다. |
-| [CVR Movement Driver](cvr-movement-driver) | 프롭 | Rigidbody를 다리가 달린 생물이나 탈것처럼 움직입니다. |
-| [CVR Movement Parent](cvr-movement-parent) | 아바타, 프롭, 월드 | 플레이어가 올라서면 함께 움직이는 발판입니다. |
-| [CVR Nav Controller](cvr-nav-controller) | 프롭, 월드 | NavMeshAgent가 목표 지점이나 순찰 경로를 따라 이동하게 합니다. |
-| [CVR Wheel Controller](cvr-wheel-controller) | 프롭, 월드 | WheelCollider 하나와 그에 대응하는 바퀴의 외형을 제어합니다. |
-| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | 프롭, 월드 | 탈것의 조작 입력에 따라 바퀴의 토크, 제동, 조향을 제어합니다. |
+| [CVR Audio Driver](cvr-audio-driver) | 아바타, 프롭, 월드 | 하나의 AudioSource에서 재생하는 오디오 클립을 전환합니다. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | 월드 | 오디오의 스펙트럼 또는 출력 데이터를 셰이더 파라미터에 전달합니다. |
+| [CVR Particle Sound](cvr-particle-sound) | 아바타, 프롭, 월드 | 파티클이 생성되거나 소멸할 때 오디오 클립을 재생합니다. |
 
-## 네트워크와 미디어
+## 렌더링과 머티리얼 [#rendering-and-materials]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CVR Object Sync](cvr-object-sync) | 월드 | 월드 오브젝트의 Transform과 누가 집거나 착용하고 있는지를 동기화합니다. |
-| [CVR Video Player](cvr-video-player) | 프롭, 월드 | 재생 목록과 이벤트를 지원하는 네트워크 동기화 동영상 플레이어입니다. |
-| [CVR Face Tracking](cvr-face-tracking) | 아바타, 프롭, 월드 | 얼굴 추적 장치의 입력으로 블렌드셰이프를 제어합니다. |
+| [CVR Render Controller](cvr-render-controller) | 아바타, 프롭 | 블릿 컴포넌트와 머티리얼 데이터 공급 컴포넌트를 프레임마다 정해진 순서로 실행합니다. |
+| [CVR Material Data Provider](cvr-material-data-provider) | 아바타, 프롭 | 행렬이나 메시 버퍼, 렌더 텍스처를 셰이더에 넘깁니다. |
+| [CVR Blitter](cvr-blitter) | 아바타, 프롭, 월드 | 머티리얼을 사용해 매 프레임 블릿하며, 여러 렌더 대상으로 블릿하는 모드도 제공합니다. |
+| [CVR Blitter Controller](cvr-blitter-controller) | 아바타, 프롭, 월드 | 여러 블릿 컴포넌트의 실행 순서를 고정합니다. |
+| [CVR Material Driver](cvr-material-driver) | 아바타, 프롭, 월드 | 애니메이션으로 값을 바꿀 수 있는 슬롯에 따라 머티리얼 속성을 설정합니다. |
+| [CVR Material Updater](cvr-material-updater) | 아바타, 프롭, 월드 | 렌더러에서 사용하는 머티리얼에 속도와 각속도를 전달합니다. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | 프롭, 월드 | 여러 곳에서 공유하는 머티리얼 에셋에 속성 값을 씁니다. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | 월드 | 셰이더에서 전역으로 쓰는 벡터 값과 렌더 텍스처를 설정합니다. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | 아바타, 프롭, 월드 | 픽셀에서 특정 채널의 값을 읽어 컴포넌트의 속성에 씁니다. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | 아바타, 프롭, 월드 | CustomRenderTexture를 프레임마다 갱신합니다. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | 월드 | 빛을 내는 렌더러의 실시간 전역 조명(GI)을 갱신합니다. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | 아바타, 프롭, 월드 | 카메라에서 사용할 스카이박스의 머티리얼과 메시, 원점을 따로 설정합니다. |
+| [CVR Mirror](cvr-mirror) | 월드 | 해상도와 레이어, 컬링을 조정할 수 있는 거울 |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | 월드 | 월드에 LTCGI를 연동합니다. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | 아바타, 프롭, 월드 | 여러 트랜스폼을 기준으로 LineRenderer의 점을 제어합니다. |
+| [CVR Distance LOD](cvr-distance-lod) | 월드 | 로컬 플레이어와의 거리를 기준으로 오브젝트를 활성화하거나 비활성화합니다. |
+| [CVR Camera Helper](cvr-camera-helper) | 아바타, 프롭, 월드 | 대체 셰이더를 적용해 카메라 스크린샷을 찍습니다. |
+| [Player Material Parser](player-material-parser) | 아바타, 프롭, 월드 | 플레이어 위치를 전달하던 사용 비권장 컴포넌트로, 현재는 전역 셰이더 배열에서 해당 위치를 읽을 수 있습니다. |
 
-## 게임플레이
+## 물리와 영역 설정 [#physics-and-zones]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [Game Instance Controller](game-instance-controller) | 월드 | 준비 타이머, 라운드, 종료 조건이 있는 팀 게임 모드를 설정합니다. |
-| [Score Board Controller](score-board-controller) | 월드 | 게임 진행 상태를 UI 텍스트 레이블에 표시합니다. |
-| [Combat System](combat-system) | 월드 | 플레이어의 체력, 방어력, 실드, 재소환, 피해 수치 표시를 관리합니다. |
-| [Object Health](object-health) | 프롭, 월드 | 오브젝트에 체력, 방어력, 실드를 부여합니다. |
-| [Damage](damage) | 프롭, 월드 | 콜라이더나 파티클로 피해를 줍니다. |
-| [CVR Damage Raycaster](cvr-damage-raycaster) | 프롭, 월드 | 파티클이 소환될 때마다 피해를 주는 레이를 하나씩 쏩니다. |
-| [Gun Controller](gun-controller) | 월드 | 탄창과 발사 모드를 갖춘 원거리 무기를 설정합니다. |
-| [Control Point](control-point) | 월드 | 점령 지점을 설정합니다. 아직 게임 로직에서 사용하지 않습니다. |
+| [Physics Influencer](physics-influencer) | 프롭, 월드 | 리지드바디가 중력 영역과 유체 영역의 영향을 받게 합니다. |
+| [Gravity Zone](gravity-zone) | 프롭, 월드 | 플레이어와 물리 오브젝트에 중력이 작용하는 영역의 모양을 설정합니다. |
+| [Fluid Volume](fluid-volume) | 프롭, 월드 | 밀도와 흐름을 지정할 수 있는 유체 영역으로, 부력과 수영에 사용합니다. |
+| [Force Applicator](force-applicator) | 프롭, 월드 | 리지드바디에 일정한 힘을 가하며, 유체에 잠긴 동안에만 힘이 작용하도록 설정할 수도 있습니다. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | 프롭, 월드 | 오브젝트가 집히거나 부착되거나 동기화될 때 리지드바디의 상태를 조정합니다. |
+| [CVR Distance Constrain](cvr-distance-constrain) | 아바타, 프롭, 월드 | 대상과 오브젝트 사이의 거리가 정해진 범위를 벗어나지 않게 합니다. |
+| [CVR Haptic Zone](cvr-haptic-zone) | 월드 | 가슴 부위의 햅틱 피드백을 작동시키는 트리거 영역 |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | 로컬 아바타, 월드 | bHaptics TactSuit X40의 가슴 부위에 있는 40개 지점에 대응하는 햅틱 영역 |
+| [FPR Exclusion](fpr-exclusion) | 로컬 아바타 | 1인칭 시점에 표시할 본 체인과 숨길 본 체인을 지정합니다. |
 
-## 레거시 및 에디터 전용
+## IK, 이동, 탈것 [#ik-locomotion-and-vehicles]
 
 | 컴포넌트 | 사용 가능 범위 | 용도 |
 |-----------|------------|---------|
-| [CCK Build Action](build-action) | 에디터 전용 | 빌드 중 대상 플랫폼에 따라 씬을 수정합니다. |
-| [CVR Description](cvr-description) | 에디터 전용 | Inspector에 아이콘과 링크가 있는 메모를 표시합니다. |
-| [CVR Object Library](cvr-object-library) | 사용 불가 | 숨겨진 레거시 오브젝트 목록입니다. |
-| [CVR Warp Point](cvr-warp-point) | 사용 불가 | 숨겨진 레거시 워프 지점입니다. |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | 프롭 | IK 본의 스윙과 비틀림 범위를 제어합니다. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | 프롭 | IK 본의 움직임이 한 축에서만 일어나도록 제한합니다. |
+| [CVR Leg](cvr-leg) | 아바타, 프롭, 월드 | 레이캐스트로 발을 디딜 위치를 구하고 걷는 동작을 절차적으로 생성하는 다리 |
+| [CVR Movement Driver](cvr-movement-driver) | 프롭 | 리지드바디가 다리 달린 생물이나 탈것처럼 움직이게 합니다. |
+| [CVR Movement Parent](cvr-movement-parent) | 아바타, 프롭, 월드 | 올라선 플레이어를 함께 이동시키는 움직이는 발판 |
+| [CVR Nav Controller](cvr-nav-controller) | 프롭, 월드 | NavMeshAgent를 움직여 목표 지점을 따라가거나 지정한 경로를 순찰하게 합니다. |
+| [CVR Wheel Controller](cvr-wheel-controller) | 프롭, 월드 | WheelCollider 하나와 해당 바퀴의 시각 요소를 함께 제어합니다. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | 프롭, 월드 | 탈것의 조작 입력을 바퀴의 토크, 제동, 조향으로 변환합니다. |
 
-## 소스
+## 네트워킹과 미디어 [#networking-and-media]
 
-허용 목록은 `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`를 기준으로 합니다. 이 타입은 `Assembly-CSharp.dll`에 있습니다. 사용 중단 여부는 `CVRComponent` 특성을 기준으로 하며, 특성을 정의하는 `ABI.CCK.Components.CVRComponentAttribute`도 `Assembly-CSharp.dll`에 있습니다.
+| 컴포넌트 | 사용 가능 범위 | 용도 |
+|-----------|------------|---------|
+| [CVR Object Sync](cvr-object-sync) | 월드 | 월드 오브젝트의 트랜스폼과 누가 집거나 착용하고 있는지를 동기화합니다. |
+| [CVR Video Player](cvr-video-player) | 프롭, 월드 | 재생 목록과 이벤트를 지원하며 네트워크로 재생을 동기화하는 동영상 플레이어 |
+| [CVR Face Tracking](cvr-face-tracking) | 아바타, 프롭, 월드 | 얼굴 추적 장치에서 받은 값으로 블렌드셰이프를 움직입니다. |
+
+## 게임플레이 [#gameplay]
+
+| 컴포넌트 | 사용 가능 범위 | 용도 |
+|-----------|------------|---------|
+| [Game Instance Controller](game-instance-controller) | 월드 | 준비 타이머와 라운드, 종료 조건을 갖춘 팀 게임 모드를 구성합니다. |
+| [Score Board Controller](score-board-controller) | 월드 | UI 텍스트 레이블에 게임 상태를 보여 줍니다. |
+| [Combat System](combat-system) | 월드 | 플레이어의 체력과 방어력, 실드, 재소환, 피해 수치 표시를 처리합니다. |
+| [Object Health](object-health) | 프롭, 월드 | 오브젝트가 피해를 받을 수 있도록 체력과 방어력, 실드를 부여합니다. |
+| [Damage](damage) | 프롭, 월드 | 콜라이더나 파티클에서 피해가 발생하도록 합니다. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | 프롭, 월드 | 생성된 파티클 하나당 피해 판정용 레이를 하나씩 쏩니다. |
+| [Gun Controller](gun-controller) | 월드 | 탄창이 있고 발사 모드를 지정할 수 있는 원거리 무기를 구성합니다. |
+| [Control Point](control-point) | 월드 | 점령 지점을 설정하는 데 쓰이며, 아직 이 설정을 사용하는 게임 로직은 없습니다. |
+
+## 레거시 및 에디터 전용 컴포넌트 [#legacy-and-editor-only]
+
+| 컴포넌트 | 사용 가능 범위 | 용도 |
+|-----------|------------|---------|
+| [CCK Build Action](build-action) | 에디터 전용 | 빌드 중에 플랫폼별로 씬을 수정합니다. |
+| [CVR Description](cvr-description) | 에디터 전용 | Inspector에 아이콘과 링크를 포함한 메모를 표시합니다. |
+| [CVR Object Library](cvr-object-library) | 사용 불가 | 숨김 처리된 레거시 오브젝트 목록 |
+| [CVR Warp Point](cvr-warp-point) | 사용 불가 | 숨김 처리된 레거시 워프 지점 |
+
+## 소스 [#source]
+
+허용 목록의 기준은 `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`이며, 이 타입은 `Assembly-CSharp.dll`에 있습니다. 사용 비권장 여부는 `CVRComponent` 특성의 값에서 가져오며, 이 특성을 정의하는 `ABI.CCK.Components.CVRComponentAttribute` 또한 `Assembly-CSharp.dll`에 있습니다.

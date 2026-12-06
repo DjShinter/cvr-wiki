@@ -1,17 +1,17 @@
 ---
-title: "런타임 메시 생성 (흔들리는 큐브)"
-description: "코드로 큐브 메시를 만들어 Mesh Filter와 Mesh Collider에 할당하고 버텍스를 흔드는 월드 스크립트입니다."
+title: "런타임 메시 생성 예제 (흔들리는 큐브)"
+description: "큐브 메시를 코드로 생성해 Mesh Filter와 Mesh Collider에 할당한 뒤 버텍스를 움직이는 월드 스크립트입니다."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-이 월드 스크립트는 코드만으로 큐브 메시를 만들어 연결된 `MeshFilter`와 `MeshCollider`에 할당하고, 프레임마다 버텍스를 흔듭니다. 메시 생성자는 월드에서만 동작하므로 월드 스크립트로 사용해야 합니다.
+이 스크립트는 코드만으로 큐브 메시를 만들어 연결해 둔 `MeshFilter`와 `MeshCollider`에 할당한 뒤, 프레임마다 버텍스의 위치를 바꿔 큐브를 흔듭니다. 메시 생성자를 호출할 수 있는 곳은 월드뿐이므로 반드시 월드 스크립트로 사용합니다.
 
-버텍스를 흔드는 동작은 시연용입니다. 매 프레임 메시를 갱신하면 비용이 크므로 실제로 쓰는 월드에서는 메시를 한 번만 생성한 뒤 그대로 두세요.
+큐브를 흔드는 동작은 시연용입니다. 업데이트 루프에서 메시를 갱신하면 처리 비용이 크므로 실제 월드에서는 메시를 한 번 생성한 뒤 그대로 둡니다.
 
-충돌 형태를 갱신하려면 메시가 바뀔 때마다 Mesh Collider 컴포넌트를 껐다가 다시 켜야 합니다. 이 스크립트는 그 방법으로 변경된 충돌 형태를 반영합니다.
+메시만 바꾸면 새 충돌 형상이 반영되지 않으므로, 스크립트는 메시를 갱신할 때마다 Mesh Collider를 비활성화했다가 다시 활성화해 새 형상을 적용합니다.
 
-Bound Objects에 MeshFilter를 `meshFilter`로, MeshCollider를 `meshCollider`로 등록하세요. GameObject 대신 컴포넌트 자체를 연결하세요. GameObject를 연결하려면 각각에 `GetComponent`를 호출하도록 코드를 수정하세요.
+Bound Objects에는 게임 오브젝트 대신 컴포넌트 자체를 등록합니다. Mesh Filter는 `meshFilter`로, Mesh Collider는 `meshCollider`로 등록하며, 게임 오브젝트를 등록하는 경우에는 각 오브젝트에서 `GetComponent`를 호출하도록 코드를 수정합니다.
 
 ```lua
 

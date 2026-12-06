@@ -1,25 +1,25 @@
 ---
 title: cvr.wiki
-description: En uoffisiell håndbok for deg som lager innhold til ChilloutVR, fra CCK-komponenter og avatarer til skripting i WASM og Lua.
+description: En uoffisiell referanse for innholdsskapere i ChilloutVR som arbeider med CCK-komponenter, avatarer eller skripting i WASM og Lua.
 tags: [cvr, overview]
 sourceHash: "a633c58d0920"
 ---
 
-cvr.wiki er en uoffisiell håndbok for deg som lager innhold til ChilloutVR, enten det er en avatar, en rekvisitt, en verden eller et skript. Sidene er sjekket mot gjeldende CCK (4.0.3) og gjeldende spillbygg. Velg emnet som passer til det du lager.
+cvr.wiki er en uoffisiell referanse for deg som lager avatarer, propper, verdener eller skript til ChilloutVR. Vi har kontrollert innholdet mot gjeldende CCK (4.0.3) og gjeldende spillbuild. Velg emnet som passer til det du arbeider med.
 
-## Emner
+## Emner [#sections]
 
 | Emne | Innhold |
 |---------|--------|
-| [ChilloutVR på Linux](/linux/) | Løsninger for deg som spiller eller bygger under Proton. Dekker videospillere, videoer som slutter å virke etter en yt-dlp-oppdatering, VR og CCK. |
-| [Spillogger](/logs/) | Hvor spillet skriver `Player.log`, hvordan du åpner den og hva du bør se etter, samt hvor du finner Unitys editorlogg for CCK-bygg. |
-| [Avatarer](/avatars/) | Animator-parametere, håndbevegelser, plasser for overstyringer, ansiktssporing med OSC, parameterstrømmer og synkronisering av Advanced Avatar Settings. |
-| [CCK-komponenter](/cck/) | Alle CCK-komponentene, egenskapene deres, hvordan de fungerer i spillet og hva som skjer i særtilfeller. |
-| [Skripting i Lua](/lua/) | Lua-kjøremiljøet MoonSharp med globale variabler, hendelser, bindinger, tillatelser, eksempler og en endringslogg. |
-| [Skripting i WASM](/wasm/) | WASM-kjøremiljøet i sandkasse, med API-referanse, eksempler, porteringer fra UdonSharp og validatoren. |
+| [ChilloutVR på Linux](/linux/) | Løsninger på problemer med spilling og bygging under Proton, fra videospillere og videoer som slutter å virke etter en yt-dlp-oppdatering, til VR og CCK. |
+| [Spillogger](/logs/) | Hvor `Player.log` ligger, hvordan du åpner den, og hvilke meldinger du bør se etter. Siden viser også hvor du finner Unitys editorlogg for bygging med CCK. |
+| [Avatarer](/avatars/) | Animator-parametere, håndbevegelser, overstyringsplasser, OSC-ansiktssporing, parameterstrømmer og synkronisering i Advanced Avatar Settings. |
+| [CCK-komponenter](/cck/) | Egenskapene til alle CCK-komponentene og hvordan de virker under kjøring, også i særtilfeller. |
+| [Skripting i Lua](/lua/) | Globale verdier, hendelser, bindinger og tillatelser i Lua-kjøremiljøet MoonSharp, med eksempler og endringslogg. |
+| [Skripting i WASM](/wasm/) | WASM-kjøremiljøet, som kjører i en sandkasse. Her finner du API-referansen, eksempler, porteringer fra UdonSharp og validatoren. |
 
-## Kilder
+## Kilder [#sources]
 
-Sidene er sjekket mot de utgitte pakkene for CCK og WASM CCK og mot gjeldende spillbygg. Der det er nyttig, står klassen som siden beskriver i feltet `source:`, for eksempel `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`. Da kan du slå den opp selv.
+Vi kontrollerer sidene mot de utgitte CCK- og WASM CCK-pakkene og mot gjeldende spillbuild. Når det er nyttig å kunne slå opp klassen en side beskriver, oppgir vi den i feltet `source:`, for eksempel `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`.
 
-Nettstedet har ingen tilknytning til Alpha Blend Interactive.
+cvr.wiki har ingen tilknytning til Alpha Blend Interactive.

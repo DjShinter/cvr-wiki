@@ -1,30 +1,30 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Äldre pekare för utlösare som växlar läge, numera en dold underklass till CVR Pointer."
+description: "Äldre pekare för utlösare som aktiverar växlingslägen. Komponenten är numera en dold underklass till CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
 sourceHash: "3b84291b4de9"
 ---
 
-CVR Toggle State Pointer är en äldre pekartyp som fungerar precis som [CVR Pointer](cvr-pointer). Den är numera dold i menyn Add Component, så använd CVR Pointer när du lägger till nya pekare.
+Den äldre pekarkomponenten CVR Toggle State Pointer fungerar på samma sätt som [CVR Pointer](cvr-pointer). Eftersom den äldre komponenten numera är dold i menyn Add Component används CVR Pointer när nya pekare läggs till.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
-Komponenten saknar egna fält och ärver `type` och `value` från [CVR Pointer](cvr-pointer).
+De enda fälten är `type` och `value`, som komponenten ärver från [CVR Pointer](cvr-pointer).
 
 ```csharp
 public class CVRToggleStatePointer : CVRPointer
 ```
 
-## Status
+## Status [#status]
 
-CCK registrerar komponenten med `[AddComponentMenu("")]` så att den inte visas i menyn. Befintliga instanser fungerar fortfarande och spelets innehållsfilter släpper igenom dem. Vid körtid kommer allt beteende från `CVRPointer`. Den enda synliga skillnaden finns i redigeraren, där den ritas som ett litet grönt klot medan CVR Pointer visas som ett blått.
+CCK döljer komponenten i menyn genom att registrera den med `[AddComponentMenu("")]`. Befintliga instanser fungerar fortfarande eftersom spelets innehållsfilter tillåter dem, och vid körning kommer hela beteendet från `CVRPointer`. Den enda synliga skillnaden finns i Unity-redigeraren, där CVR Toggle State Pointer visas som ett litet grönt klot och CVR Pointer som ett blått.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Pointer](cvr-pointer) och [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Närliggande komponenter är [CVR Pointer](cvr-pointer) och [CVR Toggle State Trigger](cvr-toggle-state-trigger).
 
-## Källa
+## Källa [#source]
 
-Komponenten är `ABI.CCK.Components.CVRToggleStatePointer` i `Assembly-CSharp.dll`.
+Komponentens typ är `ABI.CCK.Components.CVRToggleStatePointer` i `Assembly-CSharp.dll`.

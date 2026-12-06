@@ -1,26 +1,26 @@
 ---
 title: "05: مفكّرة تستخدم تخزين الملفات"
-description: "مفكّرة في العالم تحفظ النص على القرص باستخدام FileStorage، وتطلب أذونات العالم، وتتلقّى المدخلات عبر أحداث الواجهة."
+description: "مفكّرة للعوالم تحفظ النص على القرص باستخدام FileStorage، وتطلب أذونات العالم، وتتلقّى النص عبر أحداث الواجهة."
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "789074d8c654"
 ---
 
-تعمل هذه المفكّرة في العوالم فقط، وتحفظ النص على القرص بين الجلسات. يمرّر `TMP_InputField` النص من `onValueChanged(string)` إلى `OnTextChanged(string)` عبر إعادة توصيل الاستدعاءات الدائمة. تتولّى أزرار الحفظ والتحميل والمسح حفظ النص في ملف عبر `FileStorage`، وتحميله إلى حقل الإدخال، ومسحه. عند أول تشغيل، يطلب النص البرمجي الإذن `FileStorageApiAllowed` بحصّة تخزين قدرها 64 كيلوبايت. وإذا رفض المستخدم، تستمرّ المفكّرة في العمل وتعرض رسالة في سطر الحالة.
+تختصّ هذه المفكّرة بالعوالم، وتحفظ النص على القرص بين الجلسات. وبإعادة توصيل الاستدعاء الدائم لمكوّن `TMP_InputField`، يمرّ النص من الحدث `onValueChanged(string)` إلى الدالة `OnTextChanged(string)`. وتتيح أزرار الحفظ والتحميل والمسح تخزين النص في ملف عبر `FileStorage`، وتحميله من الملف إلى حقل الإدخال، ومسحه. عند التشغيل لأول مرة، يطلب النص البرمجي الإذن `FileStorageApiAllowed` بحصّة تخزين قدرها 64 كيلوبايت. وإذا رفض المستخدم الطلب، تظلّ المفكّرة عاملة وتعرض رسالة في سطر الحالة.
 
-## إعداد المشهد (سياق العالم)
+## إعداد المشهد (سياق العالم) [#scene-setup-world-context]
 
-1. أنشئ `Canvas` بإحداثيات العالم.
-2. أضف `TMP_InputField` فرعيًا لإدخال النص. يمكنك السماح بإدخال عدّة أسطر.
-3. أضف `TextMeshProUGUI` فرعيًا لعرض النص المُحمّل. يمكنك تجاوز هذه الخطوة.
-4. أضف `TextMeshProUGUI` فرعيًا لرسائل الحالة.
-5. أضف ثلاثة أزرار فرعية من نوع `Button` بأسماء `SaveBtn` و`LoadBtn` و`ClearBtn`.
-6. أنشئ كائن GameObject يحمل النص البرمجي `Notepad`. اربط `Input Field` بالمكوّن `TMP_InputField`، و`Display Label` بمكوّن TMP الذي يعرض النص (أو اتركه فارغًا)، و`Status Label` بمكوّن TMP الذي يعرض الحالة. القيمة الافتراضية للحقل `File Name` هي `"notepad.txt"`.
-7. لإعداد ربط `TMP_InputField`، أضف في قائمة `On Value Changed (String)` استدعاءً يستهدف `Notepad`، واختر الإدخال الديناميكي `OnTextChanged` لتمرير النص الحالي عند كل ضغطة مفتاح.
-8. اربط الأزرار بحيث يستدعي كل `Button.OnClick ()` الدالة المناسبة من `OnSaveClicked` و`OnLoadClicked` و`OnClearClicked`.
-9. ضع مكوّن `CCKWasmProjectDescriptor` على جذر العالم.
+1. أنشئ مكوّن `Canvas` يُصيَّر بإحداثيات العالم.
+2. أضف مكوّن `TMP_InputField` على كائن فرعي لإدخال النص، مع إمكانية السماح بإدخال أكثر من سطر.
+3. أضف مكوّن `TextMeshProUGUI` على كائن فرعي لعرض نسخة من النص المحمّل. هذه الخطوة اختيارية.
+4. أضف مكوّن `TextMeshProUGUI` على كائن فرعي لعرض رسائل الحالة.
+5. أضف ثلاثة أزرار فرعية من نوع `Button` وسمّها `SaveBtn` و`LoadBtn` و`ClearBtn`.
+6. أنشئ GameObject يحمل النص البرمجي `Notepad`. اربط حقل `Input Field` بمكوّن `TMP_InputField`، وحقل `Display Label` بمكوّن TMP المخصّص لعرض النص المحمّل أو اتركه فارغًا، وحقل `Status Label` بمكوّن TMP المخصّص لرسائل الحالة. القيمة الافتراضية لحقل `File Name` هي `"notepad.txt"`.
+7. اربط مكوّن `TMP_InputField` بالنص البرمجي بإضافة استدعاء يستهدف `Notepad` إلى قائمة `On Value Changed (String)`، واختر المدخل الديناميكي `OnTextChanged` كي يُمرَّر النص الحالي مع كل ضغطة مفتاح.
+8. اربط الأزرار بالحفظ والتحميل والمسح عبر `Button.OnClick ()`، بحيث تستدعي الأزرار، على الترتيب، الدوال `OnSaveClicked` و`OnLoadClicked` و`OnClearClicked`.
+9. أضف مكوّن `CCKWasmProjectDescriptor` إلى جذر العالم.
 
-## الشيفرة
+## الشيفرة [#code]
 
 ```csharp
 using System;
@@ -168,19 +168,19 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-الملف المصدري هو `examples/05_Notepad.cs`.
+ترد الشيفرة في الملف المصدري `examples/05_Notepad.cs`.
 
-يتوفّر `TMP_InputField` ضمن واجهات TMPro المربوطة، بما فيه `text` و`SetTextWithoutNotify`. يستخدم النص البرمجي `SetTextWithoutNotify` عند التحميل أو المسح حتى لا تؤدّي الكتابة في الحقل إلى إطلاق `onValueChanged` واستدعاء `OnTextChanged` من جديد. وفي الحالتين، تتطلّب الكتابة أن يكون حقل الإدخال داخل محتواك (النطاق `Self`).
+تتضمّن واجهات TMPro المربوطة النوع `TMP_InputField`، بما في ذلك الخاصية `text` والدالة `SetTextWithoutNotify`. ويستخدم النص البرمجي `SetTextWithoutNotify` عند التحميل أو المسح كي لا يؤدّي تحديث الحقل إلى إطلاق الحدث `onValueChanged` واستدعاء `OnTextChanged` مرة أخرى. وفي الحالتين، يلزم أن يكون حقل الإدخال داخل المحتوى الذي ينتمي إليه النص البرمجي (النطاق `Self`).
 
-## تسلسل طلب الأذونات
+## تسلسل طلب الأذونات [#permission-flow]
 
-1. عند أول تشغيل، تستدعي `Start` الدالة `WorldPermissions.Request(...)`. تُفتح صفحة الأذونات، فيمكن للمستخدم الموافقة أو تعديل حصّة التخزين أو الرفض. يشمل الطلب الإذن `FileStorageReadRawFiles` لأن أول عملية حفظ لملف جديد ترمي استثناءً بدونه في البنية الحالية للعبة (انظر [تخزين الملفات](../file-storage.md#differences-in-the-current-game-build)). وتعرض كتلة `try`/`catch` المحيطة بعملية الحفظ هذه الحالة في سطر الحالة.
-2. يطلق المضيف حدث اللعبة `OnWorldPermissionsChanged`. تُكتشف الدالة باسمها، لذا لا تحتاج إلى سمة. يعيد النص البرمجي قراءة `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` ويحدّث سطر الحالة.
-3. في الجلسات اللاحقة، تُحمّل الأذونات المحفوظة من `WasmPermissions.json` قبل تشغيل النص البرمجي، فتكون قيمة `FileStorageApiAllowed` صحيحة بالفعل. يقتصر دور `permissionsRequested` على منع ظهور الطلب مرة ثانية في الجلسة نفسها.
+1. عند التشغيل لأول مرة، تستدعي الدالة `Start` الدالة `WorldPermissions.Request(...)`، فتُفتح صفحة الأذونات ويستطيع المستخدم الموافقة أو تعديل حصّة التخزين أو الرفض. ويشمل الطلب الإذن `FileStorageReadRawFiles` لأن أول محاولة لحفظ ملف جديد تطرح استثناءً في النسخة الحالية من اللعبة عند غياب هذا الإذن، كما توضّح صفحة [تخزين الملفات](../file-storage.md#differences-in-the-current-game-build). وتعالج كتلة `try`/`catch` المحيطة بعملية الحفظ هذه الحالة بعرض رسالة في سطر الحالة.
+2. يُطلق المضيف حدث اللعبة `OnWorldPermissionsChanged`، ويكفي اسم الدالة لاكتشافها من دون سمة. عندئذ يعيد النص البرمجي قراءة `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` ويحدّث سطر الحالة.
+3. تُحمّل الأذونات المحفوظة من `WasmPermissions.json` قبل بدء النص البرمجي في الجلسات اللاحقة، فيكون الإذن `FileStorageApiAllowed` مفعّلًا بالفعل. أمّا `permissionsRequested` فيمنع تكرار عرض الطلب في الجلسة نفسها فحسب.
 
-يمكن للمستخدم تغيير الأذونات من واجهة CVR في أي وقت، وعندئذ يتلقّى النص البرمجي `OnWorldPermissionsChanged` مرة أخرى. توضّح صفحة [أذونات العالم](../world-permissions.md) ما يراه المستخدم عند ظهور الطلب.
+يمكن للمستخدم تعديل الأذونات من واجهة CVR في أي وقت، وعند تغييرها يتلقّى النص البرمجي الحدث `OnWorldPermissionsChanged` من جديد. وتوضّح صفحة [أذونات العالم](../world-permissions.md) ما يظهر للمستخدم عند طلب الإذن.
 
-## تخطيط الملفات على القرص
+## بنية الملفات على القرص [#file-layout-on-disk]
 
 ```text
 %LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
@@ -190,17 +190,17 @@ public partial class Notepad : WasmBehaviour
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-يبدأ كل ملف بيانات بـ `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`، ثم يأتي المحتوى المشفّر بعملية XOR. تُكتب البيانات أولًا إلى ملف بامتداد `.part.wasmdata` يحلّ محلّ الملف القديم بعد اكتمال الكتابة. تجد تفاصيل الواجهة البرمجية وصيغة التخزين في صفحة [تخزين الملفات](../file-storage.md).
+يبدأ كلّ ملف بيانات بترويسة على الصيغة `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`، يليها المحتوى المشفّر بعملية XOR. وتُكتب البيانات أولًا في ملف بامتداد `.part.wasmdata`، ثم يحلّ هذا الملف محلّ الملف القديم بعد اكتمال الكتابة. وترد تفاصيل الواجهة البرمجية وصيغة الملف في صفحة [تخزين الملفات](../file-storage.md).
 
-## نموذج الأذونات
+## نموذج الأذونات [#permission-model]
 
-يقتصر ربط `FileStorage.*` و`WorldPermissions.Request` و`WorldSettings.*` على رابط العوالم. في وحدة لعنصر قابل للاستدعاء أو لشخصية افتراضية، يملأ المضيف هذه الاستيرادات بتنفيذات صورية فارغة، فتُرجع الاستدعاءات القيم الافتراضية دون أثر آخر. وفي العالم، يتحقّق كل استدعاء عبر `FileStorage` أيضًا من الإذن `FileStorageApiAllowed` وحصّة التخزين. وتُنفّذ معالجة النصوص و`Encoding.UTF8.GetBytes` و`GetString` بشيفرة C# في البيئة الضيفة دون استخدام الربط.
+تقتصر إتاحة `FileStorage.*` و`WorldPermissions.Request` و`WorldSettings.*` على أداة ربط العوالم. وفي وحدة لعنصر قابل للاستدعاء أو لأفاتار، يوفّر المضيف تنفيذات صورية فارغة لهذه الاستيرادات، فتُعيد الاستدعاءات القيم الافتراضية من دون تنفيذ أي إجراء. أمّا في العوالم، فيتحقّق كل استدعاء عبر `FileStorage` أيضًا من الإذن `FileStorageApiAllowed` وحصّة التخزين. وتجري معالجة النص، بما فيها استخدام `Encoding.UTF8.GetBytes` و`GetString`، بشيفرة C# في البيئة الضيفة من دون ربط.
 
-## عند رفض الإذن
+## سلوك المفكّرة عند رفض الإذن [#when-permission-is-denied]
 
-يعيد كل معالج التحقّق من `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` قبل استخدام واجهة الملفات، ويضع الاستدعاء داخل `try`/`catch`. إذا رفض المستخدم الإذن أو ألغاه لاحقًا، تستمرّ الواجهة في العمل وتبيّن عمليات الحفظ والتحميل والمسح سبب تعذّرها في سطر الحالة.
+قبل استخدام واجهة الملفات، يعيد كل معالج التحقّق من `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`، ويجري الاستدعاء داخل كتلة `try`/`catch`. وعند رفض الإذن أو إلغائه لاحقًا، تظلّ الواجهة عاملة، وتعرض عمليات الحفظ والتحميل والمسح سبب تعذّرها في سطر الحالة.
 
-## توسيع المثال
+## توسيع المثال [#extending-it]
 
 | الإضافة | طريقة التنفيذ |
 | --- | --- |
@@ -209,4 +209,4 @@ public partial class Notepad : WasmBehaviour
 | عرض حصّة التخزين | اقرأ `FileStorage.GetTotalSize()` و`FileStorage.GetTotalCapacity()` كل بضع ثوانٍ، واعرض رسالة مثل `"Used: 12.3 KB of 64.0 KB"`. |
 | الصيغ الثنائية | جهّز بيانات الحفظ باستخدام `WasmScripting.BufferWriter` ومرّر `writer.Span` إلى `FileStorage.WriteFile`. ثم اقرأ البيانات مجددًا باستخدام `new BufferReader(file.Bytes)`. يطبّق مثال [لعبة الخمول](world/idle.md) هذه الطريقة. |
 
-لمعرفة كيف تصل السلسلة النصية من حقل الإدخال إلى `OnTextChanged`، راجع [إعادة توصيل أحداث Unity](../unity-events-rewiring.md).
+توضّح صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) كيف تصل السلسلة النصية من حقل الإدخال إلى الدالة `OnTextChanged`.

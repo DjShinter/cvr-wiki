@@ -1,143 +1,143 @@
 ---
-title: Problemen oplossen
-description: Zo herken en verhelp je de meest voorkomende problemen bij het bouwen en uitvoeren van CVR WASM-scripts.
+title: Problemen en oplossingen
+description: De meest voorkomende build- en uitvoeringsproblemen met CVR WASM-scripts, met symptomen, oorzaken en oplossingen.
 tags: [wasm, troubleshooting]
 sourceHash: "9e8248ab9852"
 ---
 
-Loop je vast met een CVR WASM-script? Hier lees je hoe je veelvoorkomende problemen herkent, wat de oorzaak is en wat je kunt aanpassen. Sommige problemen zie je al tijdens de build in Unity of bij het publiceren via de CCK. Andere duiken pas op in ChilloutVR of zitten in je logica voor rechten, serialisatie, netwerkcommunicatie of opslag.
+Bij het schrijven van CVR WASM-scripts kunnen problemen ontstaan tijdens de build in Unity of bij het publiceren via de CCK, maar ook tijdens het uitvoeren in ChilloutVR. Per fase staan hier de meest voorkomende symptomen, oorzaken en oplossingen, ook voor fouten in de logica rond rechten, serialisatie, netwerkcommunicatie en opslag.
 
-In [Compileerfouten en debuggen](errors-and-debugging.md) vind je alle validator-ID's, de oorzaken van C#-compileerfouten in ChilloutVR. Je leest er ook waar het logbestand van het spel staat en op welke logregels je kunt zoeken.
+[Compileerfouten en foutopsporing](errors-and-debugging.md) bevat alle validator-ID's en de C#-compileerfouten met hun oorzaken in ChilloutVR. Daar staat ook waar het logbestand van het spel te vinden is en welke logregels bij het zoeken van belang zijn.
 
-## Tijdens de build
+## Buildproblemen [#build-time]
 
-### De eerste CCK-build blijft hangen op "Installing..."
+### Waarom blijft de eerste CCK-build op "Installing..." staan? [#first-cck-build-hangs-at-installing]
 
-Bij je eerste build blijft de voortgangsbalk langer dan een paar minuten op "Installing .NET SDK" of "Installing WASI SDK" staan. De CCK downloadt dan de .NET SDK, de WASI SDK en de CCK WASM-module naar `ChilloutVR/CVRBuildTools/` in je lokale map voor toepassingsgegevens. Even wachten is dus normaal. Laat de download één keer afronden. Volgende builds gebruiken de bestanden uit de cache. Zit de download echt vast, verwijder dan de onvolledige mappen `local-dotnet/` / `wasi-sdk/` en probeer het opnieuw. `WasmBuildUtility.EnsureDotnetInstalled` downloadt ze dan opnieuw.
+Als de voortgangsbalk bij de eerste build langer dan een paar minuten op "Installing .NET SDK" of "Installing WASI SDK" blijft staan, hoeft dat geen probleem te zijn. De CCK downloadt bij die build de .NET SDK, de WASI SDK en de CCK WASM-module naar `ChilloutVR/CVRBuildTools/` in de lokale map voor toepassingsgegevens. Laat de download afronden, zodat volgende builds de bestanden uit de cache kunnen gebruiken. Loopt de download daadwerkelijk vast, verwijder dan de onvolledige mappen `local-dotnet/` en `wasi-sdk/` en bouw opnieuw. `WasmBuildUtility.EnsureDotnetInstalled` downloadt de bestanden dan opnieuw.
 
-### `error CS0103` in een subklasse van WasmBehaviour
+### Waarom verschijnt `error CS0103` in een subklasse van WasmBehaviour? [#error-cs0103-inside-a-wasmbehaviour-subclass]
 
-De Console in Unity toont `The name 'Foo' does not exist in the current context` voor een type dat je wel hebt geïmporteerd. Bij het publiceren gebruikt de WASM-build `Microsoft.NET.Sdk` met alleen de shim-assemblies van de CCK WASM-module. Unity heeft de volledige `UnityEngine`-DLL. Typen buiten de shim, zoals `UnityEngine.Application`, zijn daardoor niet beschikbaar bij dotnet publish, ook als de code in de Unity-editor wel compileert. Haal het type uit je script of gebruik een alternatief met een binding. In [Niet beschikbaar](api/not-exposed.md) zie je wat er ontbreekt.
+In de Console van Unity verschijnt `The name 'Foo' does not exist in the current context`, terwijl het type wel is geïmporteerd. Bij het publiceren gebruikt de WASM-build `Microsoft.NET.Sdk` met de shimassemblies van de CCK WASM-module, terwijl de editor over de volledige `UnityEngine`-DLL beschikt. Daardoor kan dotnet publish een type afwijzen dat de editor wel accepteert, zoals `UnityEngine.Application`. Verwijder het gebruik van dat type of kies een alternatief waarvoor een binding bestaat. [Niet beschikbaar](api/not-exposed.md) vermeldt welke bindings ontbreken.
 
-### `error NETSDK1005` bij een ontbrekend doelframework
+### Waarom meldt `error NETSDK1005` dat er geen passend doelframework is? [#error-netsdk1005-no-matching-frameworks]
 
-Als dotnet publish klaagt over het doelframework, komt de geïnstalleerde dotnet-versie niet overeen met de versie die in `WasmBuildUtility.DotnetVersion` is vastgelegd (`10.0.100-preview.5.25277.114` in de huidige CCK). Verwijder de map `local-dotnet` in `CVRBuildTools` en laat de build de juiste versie opnieuw installeren.
+Als dotnet publish een fout over het doelframework meldt, wijkt de geïnstalleerde .NET-versie af van de versie die `WasmBuildUtility.DotnetVersion` voorschrijft (`10.0.100-preview.5.25277.114` in de huidige CCK). Verwijder de map `local-dotnet` uit `CVRBuildTools`, zodat de build precies die versie opnieuw installeert.
 
-### `WasmCompilationException: Failed To Compile Wasm`
+### Waarom stopt de build met `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
 
-De CCK-build stopt met deze uitzondering. Vlak erboven staan een of meer regels met `error`, meestal `error CS*`. De uitzonderingsmelding bevat ook de afsluitcode van `dotnet publish` en herhaalt alle uitvoerregels behalve waarschuwingen. Je script geeft een compileerfout aan de WASM-kant. Scrol daarom omhoog in de Console van Unity en los de gemelde fouten op. Vaak gaat het om een API zonder binding (zie hierboven), een generieke methode die onder `IlcDisableReflection=true` niet kan worden gevonden omdat ze reflectie nodig heeft, of `async void`-methoden die een `Task` buiten het bereik van `Update` of een gebeurtenisfunctie laten terugkeren.
+Direct boven deze uitzondering staan een of meer regels met `error`, meestal `error CS*`. De melding bevat ook de afsluitcode van `dotnet publish` en herhaalt alle uitvoerregels met uitzondering van de waarschuwingen. Zoek hoger in de Console van Unity naar de foutregels en los de compileerfouten van het WASM-script op. Veelvoorkomende oorzaken zijn een API zonder binding (zie hierboven), een generieke methode die vanwege `IlcDisableReflection=true` niet kan worden opgelost omdat ze reflectie vereist, of `async void`-methoden die een `Task` teruggeven buiten het bereik van `Update` of een afhandelingsfunctie.
 
-### ILC meldt problemen met reflectie
+### Waarom meldt ILC fouten over reflectie? [#ilc-complains-about-reflection]
 
-Je krijgt `IL2026` / `IL3050` / `IL3002` als fouten over "Using dynamic code", omdat de compiler deze waarschuwingen als fouten behandelt. Een deel van je code heeft tijdens het uitvoeren reflectie nodig, terwijl in het standaard csproj-bestand `<IlcDisableReflection>true</IlcDisableReflection>` staat. Haal de reflectie bij voorkeur uit je code. De beschikbare Unity-bindings hebben die vrijwel nooit nodig. Je kunt ook `CCKWasmProjectDescriptor.enableReflection = true` instellen, maar de module wordt dan aanzienlijk groter.
+Als ILC de waarschuwingen `IL2026`, `IL3050` of `IL3002` over "Using dynamic code" als fouten behandelt, gebruikt de code reflectie tijdens het uitvoeren terwijl het standaard csproj-bestand `<IlcDisableReflection>true</IlcDisableReflection>` bevat. Verwijder bij voorkeur de reflectie uit de code, omdat die voor de beschikbare Unity-bindings vrijwel nooit nodig is. Met `CCKWasmProjectDescriptor.enableReflection = true` is reflectie alsnog mogelijk, maar die instelling maakt de module aanzienlijk groter.
 
-## Fouten in het CVR-logbestand tijdens het uitvoeren
+## Uitvoeringsfouten in het CVR-logbestand [#runtime-errors-visible-in-the-cvr-log]
 
-De host logt elke uitzondering die een binding aan je script doorgeeft als `<import> threw <Type>, dispatching to the wasm module to handle.`. In het CVR-logbestand zie je dus de naam van de import, bijvoorbeeld `Transform_set_position_1`.
+Wanneer een binding een uitzondering aan het script doorgeeft, schrijft de host ook een regel naar het CVR-logbestand met de tekst `<import> threw <Type>, dispatching to the wasm module to handle.`. Die regel vermeldt de naam van de import, bijvoorbeeld `Transform_set_position_1`.
 
-### `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`
+### Waarom verschijnt `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
 
-Je hebt naar een object buiten het hoofdobject van je eigen content geschreven, bijvoorbeeld naar de avatar van een andere speler of vanuit een prop naar een wereldobject. Je kunt externe objecten lezen. Om te schrijven heb je een referentie nodig naar een onderliggend object van je eigen hoofdobject. Als het doelobject scope `None` heeft, is het onderdeel van een prefabasset en heb je een instantie in de scène nodig.
+Het script probeert een waarde te schrijven naar een object buiten het hoofdobject van de eigen content, bijvoorbeeld naar de avatar van een andere speler of vanuit een prop naar een wereldobject. Een script kan externe objecten uitlezen, maar heeft voor schrijfbewerkingen een referentie nodig naar een object onder het eigen hoofdobject. Heeft het doelobject scope `None`, dan maakt het deel uit van een prefabasset en is een instantie in de scène vereist.
 
-### `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`
+### Waarom verschijnt `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
 
-De aanroep werkt alleen op de client die eigenaar van de content is. Bij een prop is dat de speler die de prop heeft gespawnd. Een voorbeeld is `Prop.Destroy`. Controleer `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` voordat je de aanroep doet, of stuur een netwerkbericht naar de eigenaar en laat die de aanroep doen.
+Een aanroep zoals `Prop.Destroy` werkt alleen op de client die eigenaar is van de content. Bij een prop is dat de client van de speler die de prop heeft gespawnd. Controleer vóór de aanroep of `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` waar is, of stuur een netwerkbericht naar de eigenaar en laat diens client de aanroep uitvoeren.
 
-### Elke Unity-aanroep in een avatarscript geeft een uitzondering
+### Waarom geeft elke Unity-aanroep in een avatarscript een uitzondering? [#every-unity-call-throws-in-an-avatar-script]
 
-Een avatarscript geeft `WasmAccessDeniedException` met "this script runs as None", zelfs bij getters zoals `transform.position`. Datzelfde script werkt wel in de testmodus van de CCK en in props. De client kent aan hoofdobjecten van avatars de objectcontext en eigenaarscontext `None` toe. Geen enkel toegangsmasker accepteert `None` (zie [Rechten](permissions.md#layer-2-the-script-context)). In deze build kun je dat vanuit je script niet oplossen. Beperk je avatarlogica tot aanroepen zonder toegangscontrole of verplaats die naar een prop of wereld.
+Een avatarscript geeft `WasmAccessDeniedException` met de tekst "this script runs as None", zelfs bij getters zoals `transform.position`, terwijl hetzelfde script in de CCK-testmodus en in props wel werkt. De client kent aan hoofdobjecten van avatars zowel de objectcontext als de eigenaarscontext `None` toe, terwijl geen enkel toegangsmasker `None` toestaat (zie [Rechten](permissions.md#layer-2-the-script-context)). In deze build is dat vanuit een script niet op te lossen. Beperk de avatarlogica tot aanroepen zonder toegangscontrole of verplaats die naar een prop of wereld.
 
-### Het script doet niets en geeft geen melding
+### Waarom heeft een aanroep geen effect en verschijnt er geen melding? [#the-script-silently-does-nothing]
 
-Een aanroep heeft geen effect en er verschijnt niets in het logbestand. Dit zijn de gebruikelijke oorzaken.
+Als een aanroep geen effect heeft en het logbestand niets vermeldt, komen de volgende oorzaken het vaakst voor.
 
-| Oorzaak | Wat je controleert |
+| Oorzaak | Controle |
 | --- | --- |
-| De functie werkt alleen in werelden en je script draait in een prop of avatar. De proplinker heeft de functie niet, dus de import verwijst naar een lege stub. | Zie [Beschikbare bindings](api/bindings-surface.mdx) en [Architectuur](architecture.md#what-only-the-world-linker-has). |
-| De functie heeft helemaal geen binding in deze client. | Zoek de bindingklasse van het type in het spel, bijvoorbeeld `WasmScripting.Bindings.UnityEngine.TransformLinks`, of kijk bij de CVR-bindingklassen, waaronder `PlayerBindings`. |
-| Alleen bepaalde overloads hebben een binding voor props en avatars en je hebt een andere overload aangeroepen. In de huidige build van het spel is er geen lid met zo'n verschil. Dit kan spelen als een latere build er een introduceert. | Op de pagina van het lid in het [typenoverzicht](api/types/) staat op het label welke overload werkt. |
-| De CCK-module declareert de API, maar het spel levert er geen binding voor (`CVR.CVRClone`). | Zie [Niet beschikbaar](api/not-exposed.md#in-the-module-but-not-callable). |
-| Een aanroep via een stub gaf een object terug. De stub geeft handle `0` terug. Die is niet null, dus je nullcontrole slaagt en de volgende aanroep mislukt of werkt op een ander object. | Controleer vóór de aanroep of het contenttype de functie ondersteunt. |
-| De naam van een gebeurtenisfunctie komt niet exact overeen met een waarde uit `UnityEvents` of `GameEvents`. | Gebruik `OnWorldPermissionsChanged` in plaats van `OnPermissionsResult`. |
-| Een opgeslagen aanroep van een UnityEvent is niet omgeleid. | Controleer of het doel een subklasse van `WasmBehaviour` is en bouw opnieuw. |
-| Een beveiligingscontrole heeft de waarde begrensd. Zo laat `Light.cullingMask` de lagen 13 tot en met 15 weg en wordt de schaduwafstand begrensd. | Zie [Limieten](limits.md#guards). |
+| Het script draait in een prop of avatar, maar de functie is alleen beschikbaar in werelden. Omdat de proplinker die functie niet bevat, verwijst de import naar een lege stub. | Raadpleeg [Beschikbare bindings](api/bindings-surface.mdx) en [Architectuur](architecture.md#what-only-the-world-linker-has). |
+| De client biedt voor deze functie helemaal geen binding. | Zoek in het spel naar de bindingklasse van het type, bijvoorbeeld `WasmScripting.Bindings.UnityEngine.TransformLinks`, of raadpleeg de CVR-bindingklassen, waaronder `PlayerBindings`. |
+| Slechts een deel van de overloads heeft een binding voor props en avatars, terwijl het script een andere overload aanroept. In de huidige build komt dit bij geen enkel API-element voor. Het speelt alleen als een toekomstige build zo'n onderscheid introduceert. | De badge bij het API-element in het [typenoverzicht](api/types/) vermeldt welke overload werkt. |
+| De CCK-module declareert de API, maar het spel biedt er geen binding voor (`CVR.CVRClone`). | Zie [Niet beschikbaar](api/not-exposed.md#in-the-module-but-not-callable). |
+| Een aanroep via een stub heeft een object opgeleverd. Doordat de stub handle `0` teruggeeft en die niet null is, slaagt de nullcontrole. De volgende aanroep mislukt dan of werkt op een ander object. | Controleer vóór de aanroep of de functie beschikbaar is voor het contenttype. Een controle van de retourwaarde achteraf volstaat niet. |
+| De naam van de gebeurtenisfunctie komt niet exact overeen met een waarde in `UnityEvents` of `GameEvents`. | Gebruik `OnWorldPermissionsChanged` in plaats van `OnPermissionsResult`. |
+| Een opgeslagen UnityEvent-aanroep is niet omgeleid. | Controleer of het doel een subklasse van `WasmBehaviour` is en bouw opnieuw. |
+| Een beveiligingscontrole heeft de waarde begrensd. Zo verwijdert `Light.cullingMask` de lagen 13 tot en met 15 uit het masker en geldt er een grens voor de schaduwafstand. | Zie [Limieten](limits.md#guards). |
 
-Vergelijk de namen van je gebeurtenisfuncties met de enums `WasmScripting.Enums.UnityEvents` en `GameEvents`. Controleer in de bindingsoverzichten of je aanroepen beschikbaar zijn en zet code die alleen in werelden werkt achter `#if CVR_SCRIPTING_CONTEXT_WORLD`.
+Vergelijk de namen van de gebeurtenisfuncties met de enums `WasmScripting.Enums.UnityEvents` en `GameEvents` en controleer de aanroepen aan de hand van de lijsten met bindings. Scherm code die alleen in werelden werkt af met `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-### `TrapException` in het logbestand
+### Waarom verschijnt `TrapException` in het logbestand? [#trapexception-in-the-log]
 
-De aanroep heeft het rekenbudget overschreden of er is een WASM-trap opgetreden in de gastmodule. Dat kan komen door een geheugentoegang buiten het toegestane bereik, een unreachable-instructie of een niet-afgevangen uitzondering in de gastmodule. Bij een trap tijdens het laden of aanmaken van een behaviour wordt de VM als gecrasht gemarkeerd en worden er geen gebeurtenissen meer uitgevoerd. Bij een trap tijdens een latere gebeurtenis komt er een melding in het logbestand en draait de VM door. Een overschrijding in `Update` kan zich dus elk frame herhalen.
+De aanroep heeft het rekenbudget overschreden of in de gastmodule is een WASM-trap opgetreden, bijvoorbeeld door geheugentoegang buiten het toegestane bereik, een unreachable-instructie of een niet-afgevangen uitzondering. Als de trap optreedt bij het laden of bij het aanmaken van een scriptinstantie, markeert de host de VM als gecrasht en worden er geen gebeurtenissen meer uitgevoerd. Treedt de trap op tijdens een latere gebeurtenis, dan verschijnt er een melding in het logbestand en draait de VM door. Een overschrijding in `Update` herhaalt zich daardoor elk frame.
 
-Verdeel zwaar werk over meerdere frames, vermijd lange lussen over spelers of scèneobjecten en vang verwachte uitzonderingen af in je afhandelingsfuncties. Props en avatars krijgen maximaal 50 ms rekentijd per aanroep en 50 ms per seconde. Voor werelden is dat 200 ms per aanroep en 200 ms per seconde (zie [Limieten](limits.md#compute-budget)).
+Verdeel rekenintensief werk over meerdere frames, vermijd lange lussen die spelers of scèneobjecten doorlopen en vang verwachte uitzonderingen af in de afhandelingsfuncties. Voor props en avatars geldt een rekenbudget van maximaal 50 ms per aanroep en in totaal 50 ms per seconde. Voor werelden bedragen beide limieten 200 ms (zie [Limieten](limits.md#compute-budget)).
 
-### `InvalidOperationException` bij een aanroep voor texturen, shaders of fysica
+### Waarom geeft een aanroep voor texturen, shaders of fysica een `InvalidOperationException`? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
 
-Een beveiligingscontrole heeft de argumenten geweigerd. De controles weigeren texturen groter dan 16384 pixels of 1 GiB, niet-geïnitialiseerde texturen, globale shadereigenschappen zonder het voorvoegsel `_CCK`, `_AudioTexture` of `_Udon`, zwaartekracht boven 1000 en waarden die niet eindig zijn. Houd je aan de waarden in [Limieten](limits.md#guards).
+Een beveiligingscontrole heeft de argumenten geweigerd. De controles blokkeren texturen groter dan 16384 pixels of 1 GiB, niet-geïnitialiseerde texturen, globale shadereigenschappen zonder het voorvoegsel `_CCK`, `_AudioTexture` of `_Udon`, zwaartekrachtwaarden boven 1000 en niet-eindige waarden. Houd de waarden binnen de grenzen in [Limieten](limits.md#guards).
 
-### `OnWorldPermissionsChanged` wordt nooit aangeroepen
+### Waarom wordt `OnWorldPermissionsChanged` nooit aangeroepen? [#onworldpermissionschanged-never-fires]
 
-De gebruiker zet een recht aan of uit in de CVR-interface en je script reageert niet. De methodenaam komt niet exact overeen met de enum, de methode is statisch of de methode heeft parameters. Een privémethode is prima, omdat de scanner `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` gebruikt. Deze gebeurtenis verwacht geen parameters. Controleer of de signatuur exact `void OnWorldPermissionsChanged()` is.
+Als het script niet reageert wanneer de gebruiker in de CVR-interface een recht aan- of uitzet, wijkt de methodenaam af van de naam in de enum, is de methode statisch of heeft die parameters. Een privémethode mag wel, omdat de scanner `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` gebruikt. Voor deze gebeurtenis mag de methode geen parameters hebben. Controleer of de signatuur exact `void OnWorldPermissionsChanged()` luidt.
 
-## Gedrag verandert zonder melding na een nieuwe build
+## Onverwacht scriptgedrag na een nieuwe build [#runtime-silent-behaviour-changes-after-rebuild]
 
-### Een openbaar veld krijgt na een nieuwe build zijn standaardwaarde terug
+### Waarom krijgt een openbaar veld na een nieuwe build zijn standaardwaarde terug? [#public-field-reset-after-rebuild]
 
-Een waarde die je in de Inspector van Unity hebt ingesteld, springt na een CCK-build terug naar de standaardwaarde. Het veld is `public`, maar heeft een niet-ondersteund type, of de klasse waarin het staat mist `[WasmSerialized]`. Kies een ondersteund type (zie [Serialisatie](serialization.md)) of voeg bij een eigen type `[WasmSerialized]` toe aan de klasse.
+Als een waarde die in de Inspector van Unity is ingesteld na een CCK-build terugvalt op de standaardwaarde, heeft het `public`-veld een type dat de serialisatie niet ondersteunt of ontbreekt `[WasmSerialized]` op de klasse die het veld bevat. Kies een ondersteund type (zie [Serialisatie](serialization.md)) of voeg bij een eigen type `[WasmSerialized]` toe aan de klasse.
 
-### Een privéveld krijgt bij elke laadbeurt zijn standaardwaarde terug
+### Waarom wordt een privéveld bij elke laadbeurt opnieuw ingesteld? [#private-field-resets-on-every-load]
 
-Een privételler of cache die tussen herlaadbeurten van het script bewaard zou moeten blijven, begint weer op 0. Privévelden worden standaard niet geserialiseerd. Voeg `[WasmSerialized]` toe aan het veld.
+Een privételler of cache die bij het herladen van het script zijn waarde zou moeten behouden, begint weer op 0 doordat privévelden standaard buiten de serialisatie vallen. Voeg `[WasmSerialized]` toe aan het veld.
 
-### Een openbaar veld behoudt onverwacht zijn waarde
+### Waarom behoudt een openbaar veld onverwacht zijn waarde? [#public-field-unexpectedly-persists]
 
-Een teller voor de interface of voor het debuggen springt niet terug naar de beginwaarde. Openbare velden worden standaard geserialiseerd. Voeg `[NonWasmSerialized]` toe aan het veld.
+Een teller voor de interface of voor foutopsporing kan zijn waarde behouden terwijl die juist naar de beginwaarde zou moeten terugkeren. Dat gebeurt doordat openbare velden standaard worden geserialiseerd. Voeg `[NonWasmSerialized]` toe aan het veld.
 
-## Netwerkcommunicatie
+## Netwerkcommunicatie [#networking]
 
-### `Networking.SendMessage` mislukt zonder melding
+### Waarom mislukt `Networking.SendMessage` zonder melding? [#networkingsendmessage-silently-fails]
 
-Je roept `Networking.SendMessage(...)` aan, maar geen enkele andere client ontvangt het bericht. De payload kan groter zijn dan 8113 bytes of de wachtrij groter dan 256 KB. In beide gevallen geeft `Networking.WillMessageBeDropped(size)` true terug. Het burstbudget kan ook op zijn. Dat zie je met `Networking.NetworkCloggedPercentage()`. Verstuur tijdelijk minder als het percentage hoog is. Het kan ook zijn dat alle ID's in `playerIds` bij vertrokken spelers horen of alleen naar jezelf verwijzen. Wil je je eigen broadcast ontvangen, dan heb je `loopback: true` nodig.
+Als geen enkele andere client het bericht van `Networking.SendMessage(...)` ontvangt, kan de payload groter zijn dan 8113 bytes of de wachtrij groter dan 256 KB. In beide gevallen geeft `Networking.WillMessageBeDropped(size)` true terug. Controleer met `Networking.NetworkCloggedPercentage()` of het burstbudget is opgebruikt en verstuur tijdelijk minder berichten zolang het percentage hoog is. Het kan ook zijn dat alle ID's in `playerIds` bij vertrokken spelers horen of alleen naar de lokale speler verwijzen. Om de eigen broadcast te ontvangen is `loopback: true` vereist.
 
-Verdeel de payload in kleinere stukken, verstuur minder vaak of werk de spelerslijst bij, afhankelijk van de oorzaak. In [Netwerkcommunicatie](networking.md) lees je precies wanneer berichten wegvallen.
+Verdeel de payload in kleinere stukken, verstuur minder vaak of werk de spelerslijst bij, afhankelijk van de oorzaak. [Netwerkcommunicatie](networking.md) beschrijft alle gevallen waarin het spel berichten verwerpt.
 
-### Afhandelingsfuncties draaien op de verkeerde client
+### Waarom draaien afhandelingsfuncties op de verkeerde client? [#handlers-fire-on-the-wrong-client]
 
-Logica die op één client moet draaien, draait op elke client of op geen enkele. Elke client draait hetzelfde script. Je code bepaalt welke speler de toestand beheert. Als je dat controleert met `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, draait de logica nergens. In de huidige build van het spel is `GetInstanceOwner()` een tijdelijke implementatie die geen echte speler teruggeeft. De vergelijking is op elke client dus onwaar.
+Logica die voor één client is bedoeld, draait soms op alle clients of helemaal nergens. Elke client voert hetzelfde script uit, dus de code bepaalt welke speler de toestand beheert. Met `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` als voorwaarde draait de logica op geen enkele client, omdat `GetInstanceOwner()` in de huidige build van het spel alleen een tijdelijke implementatie is die geen echte speler teruggeeft. Op elke client geeft de vergelijking dus onwaar als resultaat.
 
-Kies zelf een beheerder. Laat elke client uit `Player.GetAllPlayers()` de speler met het laagste netwerk-ID kiezen. Dat levert op elke client dezelfde speler op. Laat de functie meteen terugkeren als die speler niet `LocalPlayer.PlayerObject` is. Accepteer alleen toestandsupdates van die speler. In [Netwerkcommunicatie](networking.md#authority-patterns) vind je de hulpfunctie en zie je hoe je omgaat met spelers die aansluiten of vertrekken. Gebruik in een prop `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` als voorwaarde, zodat de speler die de prop heeft gespawnd de toestand beheert.
+Laat elke client met `Player.GetAllPlayers()` de speler met het laagste netwerk-ID kiezen. Zo komen alle clients bij dezelfde speler uit. Keer meteen terug uit de afhandelingsfunctie als die speler niet `LocalPlayer.PlayerObject` is en accepteer bij ontvangst alleen toestandsupdates van de gekozen speler. [Netwerkcommunicatie](networking.md#authority-patterns) bevat de hulpfunctie en beschrijft hoe die omgaat met spelers die aansluiten of vertrekken. Gebruik in een propscript `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` als voorwaarde, zodat de speler die de prop heeft gespawnd de toestand beheert.
 
-## Bestandsopslag
+## Bestandsopslag [#file-storage]
 
-### Aanroepen van `FileStorage` geven een uitzondering of doen niets
+### Waarom geven aanroepen van `FileStorage` een uitzondering of hebben ze geen effect? [#filestorage-calls-throw-or-do-nothing]
 
-In een prop of avatar zijn de functies alleen beschikbaar als lege stubs. De aanroepen hebben daar geen effect en geven geen uitzondering. In een wereld geven ze de melding "File Storage API is currently not permitted." totdat de gebruiker `FileStorageApiAllowed` toestaat.
+Voor props en avatars zijn de functies alleen beschikbaar als lege stubs, zodat een aanroep geen effect heeft en geen uitzondering geeft. In een wereld geven de functies een uitzondering met de tekst "File Storage API is currently not permitted." zolang de gebruiker `FileStorageApiAllowed` niet heeft toegestaan.
 
-Verplaats bestandsopslag vanuit een avatar- of propscript naar een wereldscript en laat dat script bepalen welke client opslaat. Roep in een wereldscript `WorldPermissions.Request(...)` één keer aan in `Start` en roep `FileStorage` alleen aan als `CurrentPermissions.FileStorageApiAllowed` is toegestaan.
+Verplaats de bestandsopslag van een avatar- of propscript naar een wereldscript en laat dat bepalen welke client opslaat. Roep in het wereldscript `WorldPermissions.Request(...)` één keer aan in `Start` en gebruik `FileStorage` alleen als `CurrentPermissions.FileStorageApiAllowed` waar is.
 
-### De eerste opslagpoging geeft `ArgumentNullException`
+### Waarom geeft de eerste schrijfactie een `ArgumentNullException`? [#the-first-save-throws-argumentnullexception]
 
-De gebruiker heeft bestandsopslag toegestaan, maar schrijven naar een bestand dat nog niet bestaat geeft `ArgumentNullException`. Die uitzondering krijg je ook als je `ReadFile`, `GetFileSize` of `DeleteFile` aanroept met de naam van een ontbrekend bestand. In de huidige build van het spel levert het zoeken op zo'n naam niets op, tenzij `FileStorageReadRawFiles` ook is toegestaan. Vraag `FileStorageReadRawFiles = true` samen met `FileStorageApiAllowed` aan en controleer met `FileExists` of het bestand bestaat voordat je het leest. In de CCK-testmodus in de editor zie je dit probleem niet. CCK 4.0.3-Preview.2-WASM bevat nieuwere opslagcode dan de huidige build van het spel. In [Bestandsopslag](file-storage.md#differences-in-the-current-game-build) staan alle verschillen.
+Ook als de gebruiker bestandsopslag heeft toegestaan, leidt schrijven naar een bestand dat nog niet bestaat tot `ArgumentNullException`. Hetzelfde geldt voor `ReadFile`, `GetFileSize` en `DeleteFile` als de opgegeven bestandsnaam niet bestaat. In de huidige build van het spel levert een zoekactie op zo'n naam niets op, tenzij ook `FileStorageReadRawFiles` is toegestaan. Vraag `FileStorageReadRawFiles = true` samen met `FileStorageApiAllowed` aan en controleer met `FileExists` of het bestand bestaat voordat het script het leest. In de CCK-testmodus in de editor treedt dit probleem niet op, omdat CCK 4.0.3-Preview.2-WASM nieuwere opslagcode bevat dan de huidige build van het spel. [Bestandsopslag](file-storage.md#differences-in-the-current-game-build) beschrijft alle verschillen.
 
-### Opslagquotum overschreden
+### Waarom mislukken schrijfacties als de wereld het opslagquotum nadert? [#quota-exceeded]
 
-Schrijfacties mislukken zodra de wereld tegen het opslagquotum aanloopt. De schrijfactie zou het totale aantal bytes in de map `LocalStorage` van de wereld boven `FileStorageStorageLimit` brengen, of de wereld heeft al 1000 bestanden. Verwijder bestanden voordat je schrijft of vraag meer opslagruimte aan door `WorldPermissions.Request` opnieuw aan te roepen met een hogere `FileStorageStorageLimit`.
+Een schrijfactie mislukt als het totale aantal bytes in de map `LocalStorage` van de wereld daardoor boven `FileStorageStorageLimit` uitkomt, of als de wereld al 1000 bestanden heeft. Verwijder bestanden voordat het script schrijft of vraag een hoger quotum aan door `WorldPermissions.Request` opnieuw aan te roepen met een hogere waarde voor `FileStorageStorageLimit`.
 
-## UnityEvent-aanroepen omleiden
+## Omleiding van UnityEvent-aanroepen [#unityevent-rewiring]
 
-### Een opgeslagen aanroep bereikt het script niet
+### Waarom bereikt een opgeslagen aanroep het script niet? [#persistent-call-doesnt-reach-the-script]
 
-De knop in Unity activeert de gebeurtenis, maar de methode draait niet in WASM. Meestal komt dat door een van deze oorzaken.
+De knop in Unity activeert de gebeurtenis, maar de methode wordt in WASM niet uitgevoerd. Dit zijn de meest voorkomende oorzaken.
 
 | Oorzaak | Oplossing |
 | --- | --- |
-| Het doel van de opgeslagen aanroep is nog van het type `WasmBehaviour`. Controleer na de build in de Inspector of bij het doel `WasmRuntimeBehaviour` staat. | Bouw opnieuw via de CCK, zodat de aanroep opnieuw wordt omgeleid. |
-| De methode in het script is niet `public`. De code die de aanroep omleidt, gaat uit van openbare methoden. | Maak de methode openbaar. |
-| De methode heeft meerdere parameters. Alleen methoden met één argument (of zonder argumenten) kunnen worden omgeleid. | Bundel de argumenten in een struct en geef die mee als één tekenreeks of bytebuffer. |
+| De opgeslagen aanroep verwijst nog naar het type `WasmBehaviour`. Controleer na de build in de Inspector of bij het doel `WasmRuntimeBehaviour` staat. | Bouw opnieuw via de CCK, zodat die de aanroep opnieuw omleidt. |
+| De methode is in het script niet `public`, terwijl de omleiding uitgaat van openbare methoden. | Maak de methode openbaar. |
+| De methode heeft meerdere parameters, terwijl de CCK alleen aanroepen met hoogstens één argument kan omleiden. | Bundel de argumenten in een struct en geef die mee via één argument in de vorm van een tekenreeks of bytebuffer. |
 
-## Hulp vragen
+## Hulp bij een probleem [#asking-for-help]
 
-Vermeld bij een probleem de versies van de CCK en Unity, de schakelaars die je hebt ingesteld in `CCKWasmProjectDescriptor` en de exacte foutregel. Haal die bij buildproblemen uit de Console van Unity en bij problemen tijdens het uitvoeren uit `Player.log`. In [Compileerfouten en debuggen](errors-and-debugging.md#where-the-log-is) staat waar je dat bestand vindt. Een zo klein mogelijk script dat het probleem reproduceert helpt. Laat als het kan zien wat je hebt gewijzigd ten opzichte van een van de [voorbeelden](/wasm/examples/).
+Vermeld bij een probleemmelding de CCK- en Unity-versies, de gebruikte instellingen van `CCKWasmProjectDescriptor` en de exacte foutregel. Neem die regel bij een buildprobleem over uit de Console van Unity en bij een uitvoeringsprobleem uit `Player.log`. [Compileerfouten en foutopsporing](errors-and-debugging.md#where-the-log-is) vermeldt waar dat logbestand staat. Voeg een zo klein mogelijk script toe dat het probleem reproduceert en toon zo mogelijk het verschil met een van de [voorbeelden](/wasm/examples/).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Rechten](permissions.md) beschrijft de twee linkers en de toegangscontroles. In [Wereldrechten](world-permissions.md) lees je hoe je rechten aanvraagt en hoe de gebruiker ze toestaat. [Unity-gebeurtenissen omleiden](unity-events-rewiring.md) legt uit hoe opgeslagen aanroepen worden omgeleid.
+[Rechten](permissions.md) beschrijft de taakverdeling tussen de twee linkers en de toegangscontroles. [Wereldrechten](world-permissions.md) legt uit hoe een script rechten aanvraagt en hoe de gebruiker die toestaat. [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md) beschrijft hoe de CCK opgeslagen aanroepen omleidt.

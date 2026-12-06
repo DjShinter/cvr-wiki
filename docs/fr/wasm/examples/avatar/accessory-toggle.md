@@ -1,44 +1,44 @@
 ---
-title: "Avatar : afficher ou masquer les accessoires"
-description: "Deux façons de gérer les accessoires d’un avatar dans la version actuelle du jeu, avec une bascule Advanced Settings sans script ou un prop équipé d’un script qui synchronise l’accessoire affiché."
+title: "Bascule des accessoires de l’avatar"
+description: "Deux façons d’afficher ou de masquer les accessoires d’un avatar dans la version actuelle du jeu, avec une bascule sans script dans Advanced Settings ou un script sur un prop à porter qui fait défiler les accessoires et synchronise la sélection sur tous les clients."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
 sourceHash: "50a9e356ae9d"
 ---
 
-Dans la version actuelle du jeu, un script placé sur un avatar ne peut afficher ni masquer ses objets. Cet exemple présente deux solutions qui fonctionnent. Sans script, une bascule dans les Advanced Settings du composant `CVR Avatar` change l’état de l’accessoire et le jeu le synchronise. Avec un script, vous placez les accessoires dans un prop qui se fixe à l’avatar. Le joueur qui a fait apparaître le prop fait défiler les accessoires avec le bouton de sprint, le choix est envoyé en mode `Reliable` et chaque client qui charge le prop plus tard lui demande l’état actuel.
+Dans la version actuelle du jeu, un script placé sur l’avatar ne peut agir sur la visibilité de ses objets. Cet exemple présente deux façons de gérer l’affichage des accessoires. Sans script, une bascule dans la section Advanced Settings du composant `CVR Avatar` commande l’affichage de l’accessoire et le jeu en synchronise l’état. Avec un script, les accessoires font partie d’un prop fixé à l’avatar. Le joueur qui a fait apparaître le prop fait défiler les accessoires avec le bouton de sprint et diffuse sa sélection en mode `Reliable`. Si un autre client charge le prop plus tard, il lui demande la sélection en cours.
 
-## Pourquoi le script est placé sur un prop
+## Limites des scripts placés sur l’avatar [#why-the-script-is-not-on-the-avatar]
 
-Dans la version actuelle du jeu, trois limites empêchent un script d’avatar d’afficher ou de masquer les accessoires. Chacune suffit à bloquer le changement.
+Dans la version actuelle du jeu, chacune des trois limites suivantes suffit à empêcher un script d’avatar de modifier la visibilité des accessoires.
 
-Une racine d’avatar ne reçoit aucun contexte de propriétaire. Chaque membre qui effectue un contrôle d’accès lève donc une `WasmAccessDeniedException`. `GameObject.SetActive`, `Renderer.enabled` et `transform` font tous ce contrôle, ce qui empêche le script de modifier ses propres enfants.
+La racine de l’avatar ne reçoit aucun contexte de propriétaire. Tout membre soumis à un contrôle d’accès lève donc une `WasmAccessDeniedException`. Ce contrôle s’applique à `GameObject.SetActive`, `Renderer.enabled` et `transform`, de sorte que le script ne peut modifier aucun objet enfant de l’avatar.
 
-Ensuite, `WasmUtils.GetOwnerContext()` renvoie `None` sur tous les clients. Le script ne peut donc pas s’en servir pour reconnaître le joueur qui porte l’avatar. Il peut en revanche comparer `Avatar.GetCurrentAvatar().GetWearer()` à `LocalPlayer.PlayerObject`, puisque ces deux appels ne font aucun contrôle d’accès.
+Comme `WasmUtils.GetOwnerContext()` renvoie `None` sur tous les clients, le contexte de propriétaire ne permet pas de distinguer le joueur qui porte l’avatar des autres. La comparaison de `Avatar.GetCurrentAvatar().GetWearer()` avec `LocalPlayer.PlayerObject` le permet, puisque ni l’un ni l’autre ne fait l’objet d’un contrôle d’accès.
 
-Enfin, les messages du joueur qui porte l’avatar n’atteignent jamais les autres copies de l’avatar. Chaque VM reçoit un identifiant réseau qui dépend du nom de son objet racine. Pour les autres clients, votre avatar se trouve sous un objet joueur qui porte votre identifiant utilisateur. Sur votre client, l’objet s’appelle `_PLAYERLOCAL`. Votre copie obtient donc un identifiant réseau différent de celui des autres copies. Les lots de messages émis par votre client portent cet identifiant. Les autres clients les ignorent ou les transmettent au script de leur propre avatar, s’il en a un. Les copies distantes de votre avatar peuvent tout de même communiquer entre elles, car elles partagent un identifiant.
+Les messages du joueur qui porte l’avatar ne parviennent jamais aux autres copies de l’avatar. Chaque VM reçoit un identifiant réseau calculé à partir du nom de son objet racine. Sur les clients distants, l’avatar est rattaché à un objet joueur nommé d’après l’identifiant utilisateur du joueur qui le porte. Sur le client de ce joueur, l’objet s’appelle `_PLAYERLOCAL`, ce qui donne à sa copie un identifiant réseau différent. Les clients distants écartent les lots de messages qui portent cet identifiant ou les transmettent au script de leur propre avatar, si celui-ci en contient un. Les copies distantes peuvent toutefois communiquer entre elles puisqu’elles ont le même identifiant réseau.
 
-La page [Exemples dans le contexte d’un avatar](index.md#current-state-on-402-preview3-wasm44) répertorie les appels disponibles dans un avatar.
+La page [Exemples dans le contexte d’un avatar](index.md#current-state-on-402-preview3-wasm44) recense les appels qui fonctionnent dans un script d’avatar.
 
-## Sans script, avec une bascule Advanced Settings
+## Bascule sans script dans Advanced Settings [#without-a-script-advanced-settings-toggle]
 
-Si vous voulez simplement afficher ou masquer des objets, utilisez cette méthode. Elle fonctionne quel que soit le nombre d’accessoires et ne demande aucun code.
+Cette méthode suffit pour afficher ou masquer des objets sans écrire de code, quel que soit le nombre d’accessoires.
 
-Sélectionnez la racine de l’avatar et ouvrez le composant `CVR Avatar`. Dépliez **Advanced Settings** et ajoutez une entrée de type **Toggle**. Donnez-lui un nom, par exemple `Hat`, et laissez **Default Value** désactivé si le chapeau doit être masqué au départ. Sous **Autogeneration Options**, ajoutez le chapeau à **GameObject Targets**. Répétez l’opération pour chaque accessoire, puis cliquez sur **Create Controller** pour que le CCK crée les couches et les paramètres de l’Animator.
+Sélectionnez le GameObject racine de l’avatar, puis ouvrez le composant `CVR Avatar`. Dépliez la section **Advanced Settings** et ajoutez une entrée de type **Toggle**. Nommez-la, par exemple `Hat`, et laissez l’option **Default Value** désactivée si le chapeau doit être masqué au départ. Dans **Autogeneration Options**, ajoutez le chapeau à **GameObject Targets**. Répétez l’opération pour chaque accessoire, puis cliquez sur **Create Controller** pour que le CCK génère les couches et les paramètres de l’Animator.
 
-En jeu, la bascule apparaît dans les Advanced Settings de l’avatar, dans le Quick Menu. Le jeu synchronise le paramètre pour que tous les joueurs voient le même état, y compris ceux qui arrivent plus tard. Si vous souhaitez afficher un seul accessoire à la fois, utilisez une entrée **Dropdown** avec une option par accessoire.
+En jeu, la bascule figure dans la section Advanced Settings de l’avatar, accessible depuis le Quick Menu. Comme le jeu synchronise le paramètre, tous les joueurs voient le même état, y compris ceux qui rejoignent l’instance plus tard. Pour afficher un seul accessoire à la fois, choisissez le type **Dropdown** et prévoyez une option par accessoire.
 
-## Avec un script sur un prop à porter
+## Bascule par script sur un prop à porter [#with-a-script-a-wearable-accessory-prop]
 
-Utilisez un script si vous voulez faire défiler les accessoires avec un bouton ou à intervalles réguliers, ou réagir à d’autres joueurs. Le prop reçoit le contexte de propriétaire `Self` sur le client du joueur qui l’a fait apparaître et `Other` ailleurs. `SetActive` fonctionne sur les enfants du prop sur chaque client, et toutes les copies du prop partagent le même identifiant réseau.
+Utilisez un script pour faire défiler les accessoires à l’aide d’un bouton ou d’un minuteur, ou pour réagir aux actions d’autres joueurs. Le contexte de propriétaire du prop vaut `Self` sur le client du joueur qui l’a fait apparaître et `Other` sur les autres clients. Sur chacun d’eux, `SetActive` peut agir sur les GameObjects enfants du prop, et toutes les copies partagent le même identifiant réseau.
 
-### Configuration de la scène (hiérarchie du prop)
+### Configuration de la hiérarchie du prop [#scene-setup-prop-hierarchy]
 
-Créez une racine vide avec un composant `CVR Spawnable`, puis placez les accessoires (chapeaux, lunettes ou queue) sous cette racine. Laissez-les inactifs à l’envoi du contenu. Le script active l’accessoire correspondant à l’indice sélectionné. Ajoutez un `CVR Attachment` à la racine et réglez **Attachment Type** sur Bone et **Bone Type** sur Head (ou sur l’os qui convient). Ajoutez un collider et un `CVR Pickup Object` pour pouvoir saisir le prop et le déposer sur cet os. Ajoutez ensuite le composant `AccessoryToggle` à la racine et renseignez `accessories[]`.
+Créez un GameObject racine vide muni d’un composant `CVR Spawnable` et placez-y les accessoires (chapeaux, lunettes, queue) comme enfants. Laissez-les inactifs au moment de l’envoi du contenu, puisque le script active celui qui correspond à l’indice sélectionné. Ajoutez le composant `CVR Attachment` à la racine, choisissez Bone dans le champ **Attachment Type** et Head dans **Bone Type**, ou sélectionnez l’os auquel correspondent les accessoires. Ajoutez un collider et un composant `CVR Pickup Object` afin que le joueur puisse saisir le prop et le déposer sur cet os. Ajoutez enfin le composant `AccessoryToggle` à la racine et renseignez `accessories[]`.
 
-Une fois le prop apparu, saisissez-le et maintenez-le au niveau de l’os pour le fixer. Il suit ensuite votre avatar sur tous les clients.
+Après avoir fait apparaître le prop, saisissez-le et maintenez-le au niveau de l’os pour le fixer. Le prop suit alors l’avatar sur tous les clients.
 
-### Extraits du code
+### Extrait du script [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,37 +68,37 @@ private void HandleMessage(Player sender, Span<byte> message)
 }
 ```
 
-### Pourquoi détecter l’appui dans le script
+### Détection de l’appui dans le script [#why-the-press-is-detected-by-hand]
 
-Dans le module CCK actuel, `WasPressedThisFrame` et `WasReleasedThisFrame` renvoient tous deux vrai à chaque changement d’état du bouton, à l’appui puis au relâchement. Un seul appui ferait donc avancer la sélection de deux crans. Le script conserve l’état de l’image précédente dans `_wasDown` et agit seulement à l’image où vous appuyez. La section sur les [limites des commandes de CVR](/wasm/api/cvr-input/#caveats-in-module-0086) donne plus de détails.
+Dans le module actuel du CCK, `WasPressedThisFrame` et `WasReleasedThisFrame` renvoient tous deux vrai dès que l’état du bouton change, aussi bien à l’appui qu’au relâchement. La sélection avancerait donc deux fois pour un seul appui. Le script mémorise l’état du bouton à l’image précédente dans `_wasDown` et ne change la sélection qu’au moment où le bouton passe à l’état enfoncé. La section sur les [limites de la lecture des commandes](/wasm/api/cvr-input/#caveats-in-module-0086) détaille ce comportement.
 
-### Pourquoi seul le joueur qui a fait apparaître le prop lit les commandes
+### Lecture des commandes sur le client à l’origine du prop [#why-only-the-spawner-reads-input]
 
-Dans chaque VM, `CVRInput` contient les commandes de l’utilisateur local. Sur un client distant, un appui sur le bouton de sprint correspond donc au joueur de ce client. `Update` se termine aussitôt si le contexte de propriétaire diffère de `Self`. Seul le joueur qui a fait apparaître le prop peut ainsi changer les accessoires avec ses commandes.
+Dans chaque VM, `CVRInput` représente les commandes du joueur local. Sur un client distant, un appui sur le bouton de sprint provient donc du joueur de ce client. `Update` s’arrête aussitôt si le contexte de propriétaire ne vaut pas `Self`, ce qui réserve le contrôle des accessoires au joueur qui a fait apparaître le prop.
 
-### Pourquoi vérifier l’expéditeur
+### Vérification de l’expéditeur [#why-verify-the-sender]
 
-N’importe quel client peut envoyer `MSG_SET_INDEX`. Chaque copie accepte ce message uniquement de `Prop.GetCurrentProp().GetSpawner()`, ce qui empêche les autres joueurs de changer vos accessoires.
+Tous les clients peuvent envoyer `MSG_SET_INDEX`, mais une copie du prop ne l’accepte que si l’expéditeur correspond au joueur renvoyé par `Prop.GetCurrentProp().GetSpawner()`. Les autres joueurs ne peuvent donc pas modifier la sélection.
 
-### Pourquoi les autres clients demandent l’état
+### Synchronisation à la demande des copies distantes [#why-viewers-ask-for-the-state]
 
-Si un autre joueur charge le prop après votre dernier envoi, son client ne reçoit pas cette mise à jour. Sa copie envoie `MSG_REQUEST` au joueur qui a fait apparaître le prop dès que `Start` s’exécute. Ce dernier répond uniquement au joueur qui en a fait la demande. La requête part de la VM du demandeur, donc celle-ci est déjà prête à recevoir la réponse.
+La copie d’un joueur qui rejoint l’instance après la dernière diffusion a manqué la mise à jour. Elle lance donc elle-même la synchronisation en envoyant `MSG_REQUEST` depuis `Start` au joueur qui a fait apparaître le prop, lequel répond uniquement au demandeur. Comme la requête part de la VM du demandeur, elle ne peut arriver qu’une fois cette VM en mesure de recevoir la réponse.
 
-## Conseils et erreurs courantes
+## Conseils et erreurs courantes [#tips-and-common-mistakes]
 
-Lisez le contexte de propriétaire une seule fois dans `Start` et utilisez-le pour filtrer les commandes. Envoyez les mises à jour en mode `Reliable`. Une mise à jour d’apparence manquée se remarque facilement et sa retransmission coûte peu. Vérifiez l’expéditeur de chaque `MSG_SET_INDEX` et bornez l’indice avant de l’utiliser. L’attribut `[WasmSerialized]` sur `activeIndex` conserve en jeu le choix de l’accessoire initial dans l’Inspector. Comme `Cycle` est marqué `[ExternallyVisible]`, un `CVR Interactable` ou un bouton d’interface sur le prop peut l’appeler. L’appel n’a d’effet que sur le client du joueur qui a fait apparaître le prop.
+Lisez le contexte de propriétaire une seule fois, dans `Start`, et servez-vous-en pour déterminer si le script doit traiter les commandes du joueur. Choisissez le mode `Reliable`, car une mise à jour d’apparence manquée se remarque et coûte peu à retransmettre. À chaque `MSG_SET_INDEX`, vérifiez l’expéditeur et ramenez l’indice dans les limites permises avant de l’utiliser. L’attribut `[WasmSerialized]` de `activeIndex` permet au script de retrouver en jeu l’accessoire de départ choisi dans l’Inspector. Le marquage de `Cycle` par `[ExternallyVisible]` permet aussi à un composant `CVR Interactable` ou à un bouton d’interface du prop d’appeler la méthode. L’appel ne prend effet que sur le client du joueur qui a fait apparaître le prop.
 
-Dans la version actuelle du jeu, laissez ce script sur le prop. Sur la racine d’un avatar, `SetActive` lève une exception, le contrôle du propriétaire échoue systématiquement et les messages émis par le joueur qui porte l’avatar sont ignorés. Le contrôle de portée empêche aussi d’activer ou de désactiver des objets en dehors du prop. Espacez les envois. Le script envoie des messages depuis `Cycle` ou en réponse à une demande et n’envoie rien à chaque `Update`. Évitez `Debug.Log` dans le code exécuté fréquemment, car chaque message du journal est un appel à l’hôte.
+Dans la version actuelle du jeu, gardez ce script sur le prop, car sur la racine d’un avatar, `SetActive` lève une exception, la vérification du contexte de propriétaire échoue systématiquement et les messages du joueur qui porte l’avatar sont écartés. Le contrôle de portée interdit également d’activer ou de désactiver des objets extérieurs au prop. Limitez les envois aux appels de `Cycle` et aux réponses à une demande, sans envoi systématique à chaque `Update`, et évitez `Debug.Log` dans les parties du script qui s’exécutent fréquemment, puisque chaque message du journal entraîne un appel à l’hôte.
 
-## Validateur
+## Vérification dans le validateur [#validator]
 
-Collez le script dans le [validateur](../../validator.mdx) et sélectionnez le contexte **Prop**. Le script ne fait aucun appel réservé aux mondes. Si vous passez au contexte **Avatar**, le validateur signale que `GameObject.SetActive` lève une exception. C’est pour cette raison que le script se trouve sur un prop.
+Collez le script dans le [validateur](../../validator.mdx) et sélectionnez le contexte **Prop**, puisque le script n’utilise aucun appel réservé aux mondes. Dans le contexte **Avatar**, le validateur signale que `GameObject.SetActive` lève une exception, ce qui explique le choix d’un prop.
 
-## Aller plus loin
+## Variantes de la bascule [#extending-it]
 
-Pour gérer des tenues nommées, remplacez `int activeIndex` par un numéro de tenue qui désigne un groupe d’objets enfants. Pour changer d’accessoire par geste, lisez `CVRInput.GripLeft` et `CVRInput.GripRight` et appelez `Cycle` sur la combinaison de votre choix. Pour associer un son à chaque accessoire, déclenchez un son ponctuel sur un enfant doté d’un `AudioSource` dans `Apply`.
+Pour gérer des tenues nommées, remplacez `int activeIndex` par un numéro de tenue associé à un groupe de GameObjects enfants. Pour changer d’accessoire d’un geste, lisez `CVRInput.GripLeft` et `CVRInput.GripRight`, puis appelez `Cycle` lorsque les commandes correspondent à la combinaison choisie. Pour associer un son à chaque accessoire, utilisez le composant `AudioSource` d’un GameObject enfant pour jouer un son ponctuel lors de l’appel d’`Apply`.
 
-## Code source complet
+## Code source complet [#full-source]
 
 ```csharp
 using System;
@@ -211,6 +211,6 @@ public partial class AccessoryToggle : WasmBehaviour
 }
 ```
 
-## Voir aussi
+## Documentation connexe [#related]
 
-La page [Exemples dans le contexte d’un avatar](/wasm/examples/avatar/) répertorie les appels disponibles dans la version actuelle du jeu. Le [guide des scripts de props](/wasm/prop-scripting/) explique les commandes et la propriété des props. L’exemple [Lancer de dés](/wasm/examples/prop/dice-roller/) utilise le même mécanisme de synchronisation à la demande. Pour les règles de lecture et d’écriture des commandes, consultez [Commandes de CVR](../../api/cvr-input.md). Pour le modèle d’accès, consultez [Autorisations](../../permissions.md).
+La page [Exemples dans le contexte d’un avatar](/wasm/examples/avatar/) répertorie les appels possibles depuis un avatar dans la version actuelle du jeu, tandis que le [guide des scripts de props](/wasm/prop-scripting/) décrit les commandes et la gestion de la propriété des props. L’exemple [Lancer de dés](/wasm/examples/prop/dice-roller/) reprend le même mécanisme de synchronisation à la demande. Les règles de lecture et d’écriture des commandes figurent dans [Commandes de CVR](../../api/cvr-input.md), et le modèle d’accès est décrit dans [Autorisations](../../permissions.md).

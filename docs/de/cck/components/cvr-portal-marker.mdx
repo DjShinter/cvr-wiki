@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Platziert beim Laden deiner Welt ein dauerhaftes Portal zu einer anderen Welt, die du per GUID angibst."
+description: "Öffnet beim Laden der Welt ein dauerhaftes Portal zu einer per GUID festgelegten Zielwelt."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Setz einen CVR Portal Marker in deine Welt und gib die GUID der Zielwelt an. Sobald deine Welt geladen wird, öffnet das Spiel am Marker ein dauerhaftes Portal dorthin.
+Ein CVR Portal Marker legt fest, wo das Spiel beim Laden einer Welt ein dauerhaftes Portal öffnet. Die im Marker hinterlegte GUID bestimmt, in welche andere Welt das Portal führt.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `worldGUID` | `string` | GUID der Zielwelt. Du findest die GUID einer Welt in der Komponente [CVR Asset Info](cvr-asset-info). |
+| `worldGUID` | `string` | GUID der Zielwelt, die in deren [CVR Asset Info](cvr-asset-info) hinterlegt ist. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-In `Start` ruft das Spiel `CVRPortalManager.CreateWorldPortal` mit dem Transform des Markers und `worldGUID` auf. Es verwendet den Standardtyp und die Standardversion für Portale. Das Portal übernimmt Position und Drehung des Markers.
+In `Start` erstellt das Spiel über `CVRPortalManager.CreateWorldPortal` ein Portal aus dem Transform des Markers und `worldGUID`. Das Portal übernimmt Position und Drehung des Markers und verwendet den Standardtyp und die Standardversion.
 
-Als Platzierungshilfe zeichnet der Editor am Fuß des Markers einen magentafarbenen Drahtgitterwürfel und einen Meter darüber eine Drahtgitterkugel. Der Transform skaliert beide mit.
+Als Platzierungshilfe stellt der Editor einen magentafarbenen Würfel am Fuß des Markers und eine Kugel einen Meter darüber dar. Beide erscheinen als Drahtgitter und werden mit dem Transform skaliert.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Die Komponente ist `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`. Siehe auch [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) und [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den älteren Marker für Avatar-Podeste.
+Die Komponente entspricht dem Typ `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`. Verwandte Komponenten sind die [CVR Asset Info](cvr-asset-info), die [CVR World](cvr-world) und der [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), der ältere Marker für Avatar-Podeste.

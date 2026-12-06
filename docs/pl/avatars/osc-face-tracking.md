@@ -1,16 +1,16 @@
 ---
 title: "Śledzenie twarzy przez OSC"
-description: "Jak wartości OSC trafiają jednocześnie do komponentu Animator i bufora śledzenia twarzy oraz które parametry Unified Expressions (oczy, brwi, usta, żuchwa i język) rozpoznają moduły OSC w ChilloutVR."
+description: "Zapis wartości OSC w komponencie Animator i buforze śledzenia twarzy oraz pełny wykaz parametrów Unified Expressions rozpoznawanych przez moduły OSC w ChilloutVR (oczy, brwi, usta, żuchwa i język)."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Każda wartość zmiennoprzecinkowa wysłana przez OSC na adres `/avatar/parameters/<Name>` trafia do dwóch kolejek. Jedna obsługuje parametry komponentu Animator awatara, a druga parametry śledzenia twarzy. Jeśli aktywnym modułem śledzenia twarzy jest moduł OSC do śledzenia oczu lub ust, nazwy z tej strony sterują mimiką niezależnie od tego, czy deklarujesz je w komponencie Animator. Wartości OSC typu `int` i `bool` aktualizują tylko parametr komponentu Animator. Moduły śledzenia oczu i ust przestają udostępniać dane po 5 s bez rozpoznanego parametru.
+Każda wartość zmiennoprzecinkowa wysłana przez OSC na adres `/avatar/parameters/<Name>` trafia zarówno do kolejki parametrów komponentu Animator avatara, jak i do kolejki parametrów śledzenia twarzy. Gdy za śledzenie oczu lub ust odpowiada moduł OSC, parametry wymienione na tej stronie sterują mimiką nawet wtedy, gdy kontroler animacji ich nie deklaruje. Wartości OSC typu `int` i `bool` zmieniają wyłącznie parametr komponentu Animator. Każdy z modułów OSC przestaje zgłaszać dostępność danych, jeśli przez 5 s nie otrzyma żadnego rozpoznawanego parametru.
 
-## Jak działa zapis do dwóch kolejek
+## Zapis do dwóch kolejek [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` odczytuje adres i rozpoznaje typ wartości.
+Metoda `OSCAvatarModule.HandleIncoming` odczytuje adres wiadomości i ustala typ przesłanej wartości.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,37 +28,37 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-Skrót parametru śledzenia twarzy powstaje z ostatniego członu ścieżki, której separatorem jest `/`.
+Skrót parametru śledzenia twarzy moduł oblicza z ostatniego segmentu ścieżki, w której separatorem jest `/`.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Adresy `/avatar/parameters/EyeLidRight` i `/avatar/parameters/v2/EyeLidRight` dają więc ten sam skrót na potrzeby śledzenia twarzy. W kolejce komponentu Animator awatara nazwą parametru jest cały człon (`v2/EyeLidRight`). Nazwy z prefiksem w stylu VRC nie kolidują więc z parametrami bez prefiksu. Żeby taka wiadomość zmieniła parametr komponentu Animator, awatar musi deklarować go wraz z prefiksem, na przykład pod nazwą `v2/Foo`.
+Adresy `/avatar/parameters/EyeLidRight` i `/avatar/parameters/v2/EyeLidRight` dają więc ten sam skrót na potrzeby śledzenia twarzy. W kolejce komponentu Animator obowiązuje pełna nazwa parametru (`v2/EyeLidRight`), więc prefiks w stylu VRC pozwala uniknąć kolizji z parametrami bez prefiksu. Wiadomość z takim prefiksem zmienia parametr komponentu Animator tylko wtedy, gdy avatar deklaruje go pod identyczną nazwą, na przykład `v2/Foo`.
 
-Po stronie komponentu Animator zapis zawsze przechodzi przez `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. Więcej informacji znajdziesz na stronie [Mechanizmy zapisu parametrów](/avatars/parameter-setters/).
+Do zapisu w komponencie Animator gra zawsze używa metody `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, opisanej na stronie [Mechanizmy zapisu parametrów](/avatars/parameter-setters/).
 
-## Parametry oczu i brwi
+## Parametry oczu i brwi [#eye-and-brow-parameters]
 
-Moduł śledzenia oczu przez OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) rozpoznaje poniższe nazwy.
+W tabeli zebrano nazwy rozpoznawane przez moduł śledzenia oczu przez OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`).
 
-| Parametr | Efekt |
+| Parametr | Działanie |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Kierunek patrzenia każdego oka, od `-1` do `1`. Moduł łączy te wartości w punkt skupienia wzroku i według znaku rozdziela je na ruch oczu w lewo, w prawo, w górę i w dół. |
-| `EyeLidRight`, `EyeLidLeft` | Stopień przymknięcia oka przy mruganiu to `InverseLerp(0.75, 0, value)` (oko jest całkowicie zamknięte przy `0`). Stopień szerokiego otwarcia oka to `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | Mrużenie oka. Moduł zapisuje wartość bez zmian. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Rozmiar źrenicy każdego oka. Moduł zapamiętuje najmniejszą i największą wartość, jaką odebrał. Wartości powyżej środka zakresu rozszerzają źrenicę, a wartości poniżej go zwężają. |
-| `BrowPinchRight`, `BrowPinchLeft` | Ściągnięcie brwi do środka. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Kierunek spojrzenia każdego oka w zakresie od `-1` do `1`. Moduł wyznacza z tych wartości punkt, na którym skupia się wzrok, a na podstawie ich znaku wyznacza też ekspresje spojrzenia w lewo, w prawo, w górę i w dół. |
+| `EyeLidRight`, `EyeLidLeft` | Przy mruganiu stopień przymknięcia oka wyznacza `InverseLerp(0.75, 0, value)` (przy `0` oko jest całkowicie zamknięte), a intensywność szerokiego otwarcia oka wynika z `InverseLerp(0.75, 1, value)`. |
+| `EyeSquintRight`, `EyeSquintLeft` | Wartość mrużenia oka, zapisywana bez zmian. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Średnica źrenicy każdego oka. Moduł zapamiętuje skrajne odebrane wartości. Powyżej środka tak ustalonego zakresu źrenica się rozszerza, a poniżej zwęża. |
+| `BrowPinchRight`, `BrowPinchLeft` | Zsunięcie brwi ku środkowi twarzy. |
 | `BrowLowererRight`, `BrowLowererLeft` | Opuszczenie brwi. |
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Uniesienie wewnętrznej części brwi. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Uniesienie zewnętrznej części brwi. |
 
-`PupilDiameterRight` i `PupilDiameterLeft` zastępują pojedynczy parametr `PupilDilation` z wcześniejszych kompilacji gry. Moduł ustala zakres podczas działania, więc pierwsze wartości po uruchomieniu mogą się przekładać na nierównomierne zmiany rozmiaru źrenicy.
+Para `PupilDiameterRight` i `PupilDiameterLeft` zastępuje pojedynczy parametr `PupilDilation` ze starszych buildów gry. Ponieważ moduł ustala zakres na podstawie otrzymywanych wartości, tuż po uruchomieniu może przeliczać je nierównomiernie na zmiany średnicy źrenicy.
 
-## Usta, żuchwa i język (Unified Expressions)
+## Usta, żuchwa i język (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-Moduł śledzenia ust przez OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) przypisuje każdą nazwę Unified Expressions v2 do jednego ruchu w obrębie ust. Rozpoznaje poniższe nazwy.
+Moduł śledzenia ust przez OSC (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) wiąże każdą z poniższych nazw Unified Expressions v2 z jedną ekspresją w obrębie ust.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +91,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` i `NeckFlexLeft` pojawiły się w bieżącej kompilacji gry.
+Parametry `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` i `NeckFlexLeft` dodano w bieżącym buildzie gry.
 
-### Parametry ust o wartościach dodatnich i ujemnych
+### Parametry ust o wartościach dodatnich i ujemnych [#bipolar-mouth-parameters]
 
-Niektóre parametry przyjmują jedną wartość zmiennoprzecinkową ze znakiem. Moduł na podstawie znaku wybiera jeden z dwóch slotów Unified Expressions.
+Niektóre parametry przekazują jedną wartość zmiennoprzecinkową ze znakiem, który rozstrzyga, do którego z dwóch slotów Unified Expressions moduł zapisze wynik.
 
 | Parametr | Zapis dla wartości dodatniej | Zapis dla wartości ujemnej |
 |-----------|-----------------------|-----------------------|
@@ -110,12 +110,16 @@ Niektóre parametry przyjmują jedną wartość zmiennoprzecinkową ze znakiem. 
 | `TongueArchY` | wygięcie języka w górę | wygięcie języka w dół |
 | `TongueShape` | dodatni wariant kształtu | ujemny wariant kształtu |
 
-Parametr komponentu Animator dostaje surową wartość zmiennoprzecinkową ze znakiem. Rozdzielenie na dwa sloty zachodzi tylko po stronie śledzenia twarzy.
+Podział według znaku dotyczy wyłącznie śledzenia twarzy. Do parametru komponentu Animator trafia pierwotna wartość zmiennoprzecinkowa wraz ze znakiem.
 
-## Limit czasu
+## Limit czasu oczekiwania na dane [#timeout]
 
-Oba moduły zapamiętują, kiedy ostatnio rozpoznały parametr. Po 5 s bez rozpoznanej wartości `IsDataAvailable()` zwraca `false` aż do nadejścia nowych danych. Metoda zwraca `false` również wtedy, gdy serwer OSC nie działa.
+Każdy moduł zapamiętuje czas otrzymania ostatniego rozpoznanego parametru. Jeśli od tego momentu minie 5 s, `IsDataAvailable()` zwraca `false` do chwili odebrania nowych danych. Wynik to również `false`, gdy serwer OSC nie działa.
 
-## Parametry udostępniane przez OSCQuery
+## Parametry udostępniane przez OSCQuery [#oscquery-surface]
 
-Gdy serwer OSC nasłuchuje, `OSCAvatarModule.SetupOSCQuery` udostępnia wszystkie parametry awatara pod `/avatar/parameters/...`. Jeśli śledzenie oczu obsługuje moduł OSC, metoda dodaje również właściwe mu nazwy z prefiksem `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` i pozostałe), nawet jeśli Animator awatara ich nie deklaruje. Tak samo działa to dla modułu śledzenia ust. Zdalny klient OSCQuery może wtedy przesyłać dane śledzenia twarzy przez standardowy kanał `/avatar/parameters/` bez deklarowania przez twórcę awatara każdego kształtu mimiki.
+Po powiązaniu serwera OSC z adresem nasłuchu metoda `OSCAvatarModule.SetupOSCQuery` udostępnia wszystkie parametry avatara pod ścieżką `/avatar/parameters/...`. Jeśli aktywny jest moduł śledzenia oczu przez OSC, metoda dodaje też nazwy parametrów oczu z prefiksem `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` i pozostałe), nawet gdy kontroler animacji avatara ich nie deklaruje. Ta sama zasada dotyczy parametrów aktywnego modułu śledzenia ust przez OSC. Zdalny klient OSCQuery może dzięki temu przesyłać dane śledzenia twarzy standardowym kanałem `/avatar/parameters/`, bez konieczności deklarowania każdej ekspresji z osobna przez twórcę avatara.
+
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27002562 (2026-11-29) gra przyjmuje też dane śledzenia twarzy w jednej wiadomości OSC pod adresem `/tracking/face/v1`. Jej jedynym argumentem jest blok danych binarnych o długości dokładnie 102 bajtów, po jednym bajcie na ekspresję Unified Expressions. Gra przelicza wartości z zakresu od 0 do 255 na wartości od 0 do 1. Moduł śledzenia oczu przez OSC odczytuje pierwsze 26 bajtów, a moduł śledzenia ust pozostałe 76. Gra ignoruje bloki o innej długości. OSCQuery udostępnia też `/avatar/name`, czyli nazwę bieżącego avatara jako ciąg znaków tylko do odczytu, oraz `/avatar/avatarfullfacetracking`, czyli flagę logiczną tylko do odczytu. Flaga jest ustawiona, gdy avatar obsługuje śledzenie twarzy, nie ma synchronizowanego parametru o nazwie z prefiksem `v2/` i działa moduł śledzenia oczu lub ust przez OSC. Aplikacja może odczytać tę flagę, aby zdecydować, czy wysłać blok danych, czy skorzystać z kanału `/avatar/parameters/`.
+:::

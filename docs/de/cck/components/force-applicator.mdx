@@ -1,36 +1,36 @@
 ---
 title: "Force Applicator"
-description: "Übt entlang eines lokalen Vektors eine konstante Kraft auf einen Rigidbody aus. Auf Wunsch wirkt sie nur innerhalb eines Fluid Volume."
+description: "Übt auf einen Rigidbody in einer lokal definierten Richtung eine konstante Kraft aus, die sich auf das Innere eines Fluid Volume beschränken lässt."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-Ein Force Applicator schiebt in jedem Physik-Tick einen Rigidbody in eine Richtung im lokalen Koordinatensystem. Damit baust du Triebwerke, Schubdüsen und Propeller. Aktiviere Only While Submerged, wenn der Schub nur wirken soll, solange die Komponente in einem [Fluid Volume](fluid-volume) liegt.
+Ein Force Applicator übt in jedem Physik-Tick eine Kraft in einer lokal definierten Richtung auf einen Rigidbody aus und eignet sich damit für Triebwerke, Schubdüsen und Propeller. Ist Only While Submerged aktiviert, wirkt der Schub nur, solange sich der Force Applicator in einem [Fluid Volume](fluid-volume) befindet.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `target` | `Rigidbody` | Rigidbody, auf den die Kraft wirkt. |
-| `forceVector` | `Vector3` | Richtung der Kraft im lokalen Koordinatensystem dieses Spielobjekts. |
-| `strength` | `float` | Multiplikator für `forceVector`. Ein negativer Wert kehrt die Kraftrichtung um. |
-| `onlyWhenSubmerged` | `bool` | Die Kraft wirkt nur, solange dieses Spielobjekt innerhalb eines Fluid Volume liegt. |
+| `target` | `Rigidbody` | Rigidbody, auf den der Force Applicator die Kraft ausübt. |
+| `forceVector` | `Vector3` | Kraftrichtung im lokalen Koordinatensystem des GameObjects mit dem Force Applicator. |
+| `strength` | `float` | Faktor für `forceVector`. Negative Werte kehren die Kraftrichtung um. |
+| `onlyWhenSubmerged` | `bool` | Beschränkt den Schub auf die Zeit, in der sich das GameObject in einem Fluid Volume befindet. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei jedem `FixedUpdate` prüft die Komponente, ob `target` gesetzt ist. Bei aktivem `onlyWhenSubmerged` muss das Spielobjekt zusätzlich als eingetaucht gelten. Sind die Bedingungen erfüllt, ruft die Komponente `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` auf. Die Kraft greift an der Position dieses Spielobjekts an. Verläuft ihre Wirkungslinie am Schwerpunkt des Ziels vorbei, dreht sich das Ziel zusätzlich. Richte die Komponente so aus, dass die Schubrichtung durch den Schwerpunkt verläuft, wenn du nur geradlinigen Schub willst.
+Bei jedem `FixedUpdate` muss zunächst `target` gesetzt sein. Ist `onlyWhenSubmerged` aktiv, muss sich das GameObject außerdem in einem Flüssigkeitsbereich befinden. Sind diese Bedingungen erfüllt, ruft die Komponente `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` auf. Weil die Kraft an der Position des eigenen GameObjects angreift, versetzt sie den Ziel-Rigidbody zusätzlich in Drehung, wenn ihre Wirkungslinie am Schwerpunkt vorbeiführt. Für rein geradlinigen Schub wird der Force Applicator so platziert und ausgerichtet, dass die Wirkungslinie durch den Schwerpunkt verläuft.
 
-Trigger-Ereignisse beim Betreten und Verlassen erfassen, in welchen Flüssigkeitsbereichen sich das Objekt befindet. Dabei zählt nur der Haupttrigger eines Bereichs (`FluidVolume.IsMainTrigger`). Zerstörte Bereiche fallen bei jedem Physik-Tick aus der Liste. Wenn `onlyWhenSubmerged` aktiv ist und das Spielobjekt keinen Collider hat, fügt `Start` einen `SphereCollider` mit dem Radius `0.0125` als Trigger hinzu, damit die Ereignisse ausgelöst werden können.
+Über die Trigger-Ereignisse beim Eintritt und Austritt ermittelt die Komponente, in welchen Flüssigkeitsbereichen sich das GameObject befindet. Dafür berücksichtigt sie ausschließlich den Haupttrigger des jeweiligen Bereichs (`FluidVolume.IsMainTrigger`) und entfernt zerstörte Bereiche bei jedem Physik-Tick aus der Liste. Ist `onlyWhenSubmerged` aktiv und hat das GameObject keinen Collider, fügt `Start` einen `SphereCollider` mit dem Radius `0.0125` als Trigger hinzu, damit die Ereignisse ausgelöst werden können.
 
-Die Komponente liefert Schub. Für Auftrieb verwendest du [Physics Influencer](physics-influencer).
+Der Force Applicator erzeugt ausschließlich Schub. Damit ein Körper Auftrieb erhält, kommt ein [Physics Influencer](physics-influencer) zum Einsatz.
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Im Editor zeigt eine gelbe Linie `forceVector`, skaliert mit `max(strength * 0.001, 0.25)`. Im Spiel zeigt ein gelber Gizmo-Pfeil die Kraftrichtung an. Bei negativem `strength` kehrt sich der Pfeil um.
+Im Editor stellt eine gelbe Linie den Vektor `forceVector` dar, skaliert mit `max(strength * 0.001, 0.25)`. Im Spiel dient ein gelber Pfeil als Laufzeit-Gizmo für die Kraftrichtung. Bei negativem `strength` zeigt er in die Gegenrichtung.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Wenn du die Schwerkraft für alles in einem Bereich ändern willst, verwende [Gravity Zone](gravity-zone). Der Code steht in `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.
+Für eine Änderung der Schwerkraft im gesamten Bereich eignet sich die [Gravity Zone](gravity-zone). Der Force Applicator ist als `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll` implementiert.

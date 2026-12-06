@@ -1,17 +1,17 @@
 ---
 title: Builds finais da versão 4.0.0
-description: Builds WASM do CCK da 4.0.0 Release-WASM.28 à Release-WASM.34.
+description: Builds do CCK 4.0.0 com suporte a WASM, da Release-WASM.28 à Release-WASM.34.
 tags: [wasm, changelog, history]
 sourceHash: "e03ccdc838fc"
 ---
 
-Estas são as builds `Release-WASM.N` do CCK 4.0.0. A principal mudança desse conjunto veio na Release-WASM.32, que reformulou o serializador.
+Entre as builds `Release-WASM.N` do CCK 4.0.0, a principal mudança foi a reformulação do serializador na Release-WASM.32.
 
-## 4.0.0-Release-WASM.28
+## 4.0.0-Release-WASM.28 [#400-release-wasm28]
 
-Primeira build distribuída como `CCK_4.0.0_Release-WASM.28.unitypackage` (sem o prefixo `Preview.N`). O comunicado não informou a branch nem o ID da build.
+Esta foi a primeira build distribuída como `CCK_4.0.0_Release-WASM.28.unitypackage`, sem o prefixo `Preview.N`. O comunicado não informou a branch nem o ID da build.
 
-**Comunicado da equipe.** As exceções devem ficar mais fáceis de entender. Agora todas são encapsuladas em uma `ScriptException` que fornece um `ToString` mais informativo. A saída inclui o caminho do arquivo-fonte, o número da linha, a linha que causou a exceção e a pilha de chamadas com detalhes de cada quadro.
+**Comunicado da equipe.** As mensagens de exceção devem ficar mais claras, pois agora toda exceção é encapsulada em uma `ScriptException` com um `ToString` mais informativo. A saída mostra o caminho do arquivo-fonte, o número da linha, a linha de código que causou a exceção e os detalhes de cada chamada na pilha.
 
 ```text
 KeyNotFoundException: Given key was not present in the dictionary
@@ -21,62 +21,62 @@ KeyNotFoundException: Given key was not present in the dictionary
     'DoUpdate();'
 ```
 
-**[verificado]** Na comparação entre `CCK_4.0.0_Preview.27-WASM.27.unitypackage` e `CCK_4.0.0_Release-WASM.28.unitypackage`, a única mudança relevante no código-fonte do CCK está em `WasmBuildUtility`.
+**[verificado]** Ao comparar `CCK_4.0.0_Preview.27-WASM.27.unitypackage` com `CCK_4.0.0_Release-WASM.28.unitypackage`, a única alteração relevante no código-fonte do CCK aparece em `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.65";
 + private const string CCKWasmModuleVersion = "0.0.66";
 ```
 
-O CCK só fixa a nova versão do módulo de execução. A lógica que encapsula as exceções fica no módulo WASM baixado automaticamente (`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`). Por isso, o código-fonte do pacote não contém `ScriptException`.
+O CCK apenas fixa a nova versão do módulo de execução. Como o próprio módulo WASM, baixado automaticamente em `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, encapsula as exceções, o código-fonte do pacote do CCK não inclui `ScriptException`.
 
-As outras diferenças nos hashes de conteúdo (cerca de 194 arquivos `*Links`, além de `RegisterLinks.TMPro`) vêm da regeneração dos bindings. Ao comparar linha por linha, o conteúdo é idêntico ao da WASM.27. Só os metadados dos arquivos mudaram. As duas versões têm as mesmas 1135 entradas, sem arquivos adicionados ou removidos.
+As demais diferenças nos hashes de conteúdo (cerca de 194 arquivos `*Links`, além de `RegisterLinks.TMPro`) resultam da regeneração dos bindings. Só os metadados dos arquivos mudaram, pois o código continua idêntico ao da WASM.27 linha por linha. As duas versões têm 1135 entradas, sem adições nem remoções de arquivos.
 
-**[não anunciado]** O nome do pacote mudou de `CCK_4.0.0_Preview.27-WASM.27.unitypackage` para `CCK_4.0.0_Release-WASM.28.unitypackage`. O comunicado da equipe não mencionou a mudança, mas esta é a primeira build do arquivo de versões sem o prefixo `Preview.N`.
+**[não anunciado]** O pacote passou de `CCK_4.0.0_Preview.27-WASM.27.unitypackage` para `CCK_4.0.0_Release-WASM.28.unitypackage`. Embora o comunicado da equipe não mencione a mudança de nome, esta é a primeira build do arquivo de versões sem o prefixo `Preview.N`.
 
-## 4.0.0-Release-WASM.29
+## 4.0.0-Release-WASM.29 [#400-release-wasm29]
 
-Publicada por Exterrata em 2026-05-12. A branch e o ID da build não foram informados.
+Exterrata publicou a build em 2026-05-12, sem informar a branch nem o ID da build.
 
-**Comunicado da equipe.** Foi corrigida uma falha no tratamento de exceções em projetos com muito código.
+**Comunicado da equipe.** O tratamento de exceções voltou a funcionar em projetos com muito código.
 
-A correção dá continuidade ao trabalho com `ScriptException` da WASM.28. Módulos grandes faziam o novo mecanismo de encapsulamento de exceções falhar.
+A correção dá continuidade à adoção de `ScriptException` na WASM.28, pois o novo mecanismo de encapsulamento de exceções falhava com módulos grandes.
 
-**[verificado]** Na comparação entre `CCK_4.0.0_Release-WASM.28.unitypackage` e `CCK_4.0.0_Release-WASM.29.unitypackage`, o único arquivo alterado é `WasmBuildUtility`.
+**[verificado]** Entre `CCK_4.0.0_Release-WASM.28.unitypackage` e `CCK_4.0.0_Release-WASM.29.unitypackage`, o único arquivo que mudou foi `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.66";
 + private const string CCKWasmModuleVersion = "0.0.67";
 ```
 
-Desta vez, **nenhum** arquivo `*Links` foi regenerado. Os bindings disponíveis são idênticos aos da WASM.28 byte por byte (por exemplo, o hash de `AnimatorLinks` continua igual). São 1135 entradas em cada versão, com 0 arquivos adicionados e 0 removidos. A correção está toda na versão `0.0.67` do módulo de execução, que o CCK passa a fixar.
+Os bindings disponíveis são idênticos aos da WASM.28 byte por byte, pois a build **não** regenerou nenhum arquivo `*Links`. O hash de `AnimatorLinks`, por exemplo, continua igual. Ambos os pacotes têm 1135 entradas, sem adições nem remoções de arquivos. A correção está toda na versão `0.0.67` do módulo de execução, que o CCK passa a fixar.
 
-## 4.0.0-Release-WASM.30
+## 4.0.0-Release-WASM.30 [#400-release-wasm30]
 
-Publicada por Exterrata em 2026-05-12 (cerca de três horas depois da WASM.29). A branch e o ID da build não foram informados.
+Exterrata publicou a build em 2026-05-12, cerca de três horas depois da WASM.29, sem informar a branch nem o ID da build.
 
-**Comunicado da equipe.** Foram corrigidos vários problemas com os tipos matemáticos do Unity.
+**Comunicado da equipe.** A build corrige várias falhas no uso de tipos matemáticos do Unity.
 
-A correção afeta os tipos de `Unity.Mathematics` (`float3`, `quaternion` e outros) adicionados ao módulo na Preview.16-WASM.19. Uma regressão havia afetado a conversão desses tipos entre o módulo e o host.
+A correção trata de uma regressão na conversão de dados entre o host e o módulo que afetava os tipos de `Unity.Mathematics` (`float3`, `quaternion` e outros) incluídos no módulo desde a Preview.16-WASM.19.
 
-**[verificado]** A comparação entre `CCK_4.0.0_Release-WASM.29.unitypackage` e `CCK_4.0.0_Release-WASM.30.unitypackage` segue o mesmo padrão da atualização da .28 para a .29. Só `WasmBuildUtility` muda.
+**[verificado]** A comparação de `CCK_4.0.0_Release-WASM.29.unitypackage` com `CCK_4.0.0_Release-WASM.30.unitypackage` mostra o mesmo padrão da atualização da .28 para a .29, com alterações apenas em `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.67";
 + private const string CCKWasmModuleVersion = "0.0.68";
 ```
 
-Nenhum binding foi regenerado, 0 arquivos foram adicionados ou removidos e o total continua em 1135 entradas. A correção está no módulo de execução `0.0.68`.
+O pacote continua com as mesmas 1135 entradas, sem regeneração de bindings, adição ou remoção de arquivos. A versão `0.0.68` do módulo de execução contém a correção.
 
-**[observado]** As builds WASM.28, .29 e .30 só atualizam a versão do módulo de execução (`0.0.66` → `0.0.67` → `0.0.68`). O código-fonte do pacote do CCK funciona da mesma forma nas três, com apenas uma linha alterada para fixar a versão. O registro de [Bindings disponíveis](/wasm/api/bindings-surface/) da WASM.28 continua valendo para a .29 e a .30. A WASM.31, descrita abaixo, é a primeira build desde a .28 que altera os bindings disponíveis.
+**[observado]** Entre a WASM.28 e a .30, as builds só atualizam a versão fixada do módulo de execução (`0.0.66` → `0.0.67` → `0.0.68`). Como essa é a única linha do código-fonte do pacote do CCK que muda, o registro de [Bindings disponíveis](/wasm/api/bindings-surface/) da WASM.28 também vale para a .29 e a .30. A WASM.31, descrita a seguir, é a primeira build desde a .28 que altera os bindings disponíveis.
 
-## 4.0.0-Release-WASM.31
+## 4.0.0-Release-WASM.31 [#400-release-wasm31]
 
-Branch `feature_wasm`, ID da build **23402374**. Publicada por NotAKid.
+NotAKid publicou a build na branch `feature_wasm`, com ID de build **23402374**.
 
-**Comunicado da equipe.** Foram adicionados os bindings dos tipos `UnityEngine.JointSpring`, `UnityEngine.WheelFrictionCurve` e `UnityEngine.WheelCollider` e o suporte ao atributo `UnityEngine.RequireComponent`. O redirecionamento de eventos do Unity foi refeito para lidar com casos em que a propriedade de destino está no próprio `Behaviour` de destino. Na prática, isso importava principalmente para `enabled`. Vários eventos sem suporte agora ficam sem efeito em vez de serem redirecionados para um destino inválido.
+**Comunicado da equipe.** A build acrescenta bindings para os tipos `UnityEngine.JointSpring`, `UnityEngine.WheelFrictionCurve` e `UnityEngine.WheelCollider`, além de suporte ao atributo `UnityEngine.RequireComponent`. O redirecionamento de eventos do Unity foi refeito para funcionar quando a propriedade de destino pertence ao próprio `Behaviour` que recebe o evento, caso relevante, na prática, para `enabled`. Vários eventos sem suporte agora ficam sem efeito em vez de serem redirecionados de forma incorreta.
 
-**[verificado]** A comparação entre `CCK_4.0.0_Release-WASM.30.unitypackage` e `CCK_4.0.0_Release-WASM.31.unitypackage` mostra **3 arquivos adicionados**.
+**[verificado]** A comparação entre `CCK_4.0.0_Release-WASM.30.unitypackage` e `CCK_4.0.0_Release-WASM.31.unitypackage` mostra a **adição de três arquivos**.
 
 | Arquivo | Observações |
 | --- | --- |
@@ -84,21 +84,21 @@ Branch `feature_wasm`, ID da build **23402374**. Publicada por NotAKid.
 | `WheelColliderLinksManual` | Escrito à mão. Também reúne os bindings de `WheelFrictionCurve`, por isso não há um arquivo separado para `WheelFrictionCurve`. |
 | `WheelHitLinksManual` | Escrito à mão. Contém os bindings da estrutura que `WheelCollider.GetGroundHit` retorna. O comunicado da equipe **não** mencionou essa estrutura, mas ela saiu na mesma build. |
 
-Os bindings disponíveis ganharam **4** tipos (`JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit`), embora o comunicado tenha citado só 3. O total passou de 285 para 289 tipos. Veja [Bindings disponíveis](/wasm/api/bindings-surface/).
+Os bindings disponíveis ganharam **4** tipos (`JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit`), embora o comunicado cite apenas três. O catálogo de [Bindings disponíveis](/wasm/api/bindings-surface/) passou de 285 para 289 tipos.
 
-Além dos arquivos regenerados, **mudaram** `WasmBuildProcessor` (redirecionamento de eventos), `BindingManager`, `TypeMap` e `WasmAccessManager` (registro e acesso para os novos tipos e o atributo `RequireComponent`), além de `RegisterLinks.UnityEngine` e `RegisterLinks.CVR`. O CCK também ganhou o componente `ABI.CCK.Components.CVRWheelController` em `Assembly-CSharp.dll`, que usa `WheelFrictionCurve`.
+Além da regeneração, as **alterações relevantes no código-fonte** incluem a reformulação do redirecionamento de eventos em `WasmBuildProcessor` e as mudanças em `BindingManager`, `TypeMap` e `WasmAccessManager` para registrar os novos tipos e o atributo `RequireComponent` e controlar o acesso a eles. Também houve mudanças em `RegisterLinks.UnityEngine` e `RegisterLinks.CVR`, e o CCK ganhou o componente `ABI.CCK.Components.CVRWheelController`, em `Assembly-CSharp.dll`, que usa `WheelFrictionCurve`.
 
-Foram regenerados 126 arquivos `*Links`. O gerador recria os bindings quando a inclusão de tipos altera seus IDs. Nenhum arquivo foi removido, e o total subiu de 1135 para 1138 entradas. A versão fixada do módulo de execução passou de `0.0.68` para **`0.0.71`**, pulando as versões internas `0.0.69` e `0.0.70`.
+O gerador recriou 126 arquivos `*Links`, pois a inclusão de tipos muda os IDs dos tipos existentes. Nenhum arquivo foi removido, e o total passou de 1135 para 1138 entradas. O CCK mudou a versão fixada do módulo de execução de `0.0.68` para **`0.0.71`**, pulando as iterações internas `0.0.69` e `0.0.70`.
 
-**[observado]** Os bindings de `WheelCollider` e `WheelHit` usam adaptadores **escritos à mão** (`*LinksManual`), assim como `Debug`, `GameObject`, `GraphicsBuffer` e `Object`. O gerador de código-fonte não consegue gerar esses bindings automaticamente. WheelCollider tem métodos com sobrecargas e parâmetros `out`, como `GetGroundHit(out WheelHit)`. `RequireComponent` é um atributo. Ele fica fora da lista de tipos que você pode usar via bindings, mas a build agora o reconhece ao validar os requisitos de componentes.
+**[observado]** Os bindings de `WheelCollider` e `WheelHit` usam **adaptadores escritos à mão** (`*LinksManual`), assim como os de `Debug`, `GameObject`, `GraphicsBuffer` e `Object`. O gerador de código-fonte não consegue produzir esses bindings automaticamente. WheelCollider, por exemplo, tem métodos com sobrecargas e parâmetros `out`, como `GetGroundHit(out WheelHit)`. Por ser um atributo que não expõe chamadas, `RequireComponent` fica fora da lista de tipos, mas o processador de build passou a reconhecê-lo na validação dos requisitos de componentes.
 
-## 4.0.0-Release-WASM.32
+## 4.0.0-Release-WASM.32 [#400-release-wasm32]
 
-O comunicado não informou o `Build ID`. Como o texto exato do comunicado da equipe não foi preservado, esta seção foi reconstituída comparando o pacote com o da WASM.31.
+O comunicado não informou o `Build ID`. Como o texto exato do anúncio não foi preservado, esta seção se baseia na comparação do pacote com o da WASM.31.
 
-**Alterações observadas** (lista completa obtida comparando `CCK_4.0.0_Release-WASM.31.unitypackage` com `CCK_4.0.0_Release-WASM.32.unitypackage`).
+**Alterações observadas** na comparação completa entre `CCK_4.0.0_Release-WASM.31.unitypackage` e `CCK_4.0.0_Release-WASM.32.unitypackage`.
 
-**A versão base do CCK passou de `4.0.0` para `4.0.1`.** A mudança está em `CVRCommon`.
+**Atualização da versão base do CCK de `4.0.0` para `4.0.1`** em `CVRCommon`.
 
 ```diff
 - public const string BaseVersion = "4.0.0";
@@ -108,9 +108,9 @@ O comunicado não informou o `Build ID`. Como o texto exato do comunicado da equ
 + public const int PreviewNumber = 1;
 ```
 
-O método `GetUnityPackageName(bool isWasm = false)` substituiu a propriedade estática `CCK_UNITYPACKAGE_NAME`. O método acrescenta o sufixo `_WASM` quando as ferramentas WASM o chamam e `.<PreviewNumber>` quando o tipo de versão é `Preview`. Assim, a **próxima build de prévia** poderia sair como `CCK_WASM_4.0.1_Preview.1.unitypackage`, seguindo o novo padrão em vez do histórico `CCK_4.0.0_Preview.N-WASM.M.unitypackage`. As builds atuais de `Release` mantêm o nome de arquivo `CCK_4.0.0_Release-WASM.<n>.unitypackage`, porque a condição `ReleaseType == Release` usa o fluxo que dispensa o número da prévia.
+O método `GetUnityPackageName(bool isWasm = false)` substituiu a propriedade estática `CCK_UNITYPACKAGE_NAME` e acrescenta o sufixo `_WASM` quando chamado pelas ferramentas de WASM, além de `.<PreviewNumber>` nas versões do tipo `Preview`. Assim, a **próxima build de prévia** poderia sair como `CCK_WASM_4.0.1_Preview.1.unitypackage`, em vez de seguir o padrão anterior, `CCK_4.0.0_Preview.N-WASM.M.unitypackage`. As builds atuais de tipo `Release` mantêm o padrão `CCK_4.0.0_Release-WASM.<n>.unitypackage`, pois a condição `ReleaseType == Release` leva ao trecho que omite o número da prévia.
 
-**`WasmSerializer` foi reescrito** para seguir as regras de comparação com valores nulos do Unity. Campos do tipo objeto agora passam por este trecho.
+**Reformulação de `WasmSerializer`.** O serializador passa a seguir as regras do Unity para comparar referências com valores nulos. O trecho a seguir mostra como ele trata campos do tipo objeto.
 
 ```csharp
 bool isNull = obj is UnityEngine.Object unityObj ? unityObj == null : obj == null;
@@ -118,11 +118,11 @@ data.AddRange(BitConverter.GetBytes(isNull));
 if (isNull) return;
 ```
 
-(Repare no `return`. A WASM.33, abaixo, troca esse comando por `continue`.) A implementação anterior convertia o objeto diretamente para `UnityEngine.Object` e usava `obj == null`, o que deixava passar pela serialização, sem aviso, o valor sentinela que o Unity usa para objetos destruídos que ainda têm uma referência não nula.
+Observe que este trecho usa `return`, que a WASM.33 substitui por `continue`. Ao converter o objeto diretamente para `UnityEngine.Object` e verificar `obj == null`, a implementação anterior deixava passar pela serialização, sem aviso, o valor sentinela do Unity que representa um objeto destruído cuja referência ainda existe.
 
-**`WasmSerializedObject` foi reestruturado** (cerca de 40 linhas alteradas). Agora as referências ficam encapsuladas, como mostra a mudança do processador de build abaixo.
+**Reestruturação de `WasmSerializedObject`.** Agora as referências ficam encapsuladas, como mostra a mudança no processador de build mais adiante. A comparação do arquivo aponta cerca de 40 linhas alteradas.
 
-**Redirecionamento de referências em `WasmBuildProcessor`.** O array `serializedObject.references[i]` agora expõe entradas encapsuladas com a propriedade `.Value`. O código de redirecionamento mudou assim.
+**Remapeamento de referências em `WasmBuildProcessor`.** O array `serializedObject.references[i]` agora fornece entradas encapsuladas que expõem a propriedade `.Value`, usada no código de remapeamento abaixo.
 
 ```diff
 - Object reference = serializedObject.references[i];
@@ -133,7 +133,7 @@ if (isNull) return;
 +     serializedObject.references[i].Value = runtimeBehaviour.Item2;
 ```
 
-O tipo usado na conversão passa a ser `object`, o ID da instância é lido do `WasmBehaviour b` obtido e a atribuição passa por `.Value`. Quem lê o campo mais adiante, como o ambiente de execução que carrega o objeto serializado, também precisa passar por `.Value`.
+A conversão passa a usar o tipo mais geral `object`, e o código lê o ID da instância a partir do `WasmBehaviour b` encontrado antes de atribuir o novo valor por meio de `.Value`. A leitura posterior desse campo, por exemplo pelo ambiente de execução que carrega o objeto serializado, também precisa passar por `.Value`.
 
 **Correção do rótulo de menu de `CVRLineRendererHelper`.**
 
@@ -142,23 +142,23 @@ O tipo usado na conversão passa a ser `object`, o ID da instância é lido do `
 + [AddComponentMenu("ChilloutVR/CVR Line Renderer Helper")]
 ```
 
-A mudança corrige um erro de uma versão anterior, quando o rótulo foi copiado de `CVRLeg`.
+O rótulo incorreto vinha de uma cópia do rótulo de `CVRLeg` feita em uma versão anterior.
 
-**`WasmSourceGenerator.dll`** foi atualizado. Como o arquivo é binário, não dá para compará-lo linha por linha. A mudança provavelmente acompanha o novo wrapper de `.Value` e as alterações no serializador.
+**Atualização de `WasmSourceGenerator.dll`.** Como o arquivo é binário, a comparação linha por linha não se aplica. A atualização provavelmente acompanha o novo wrapper com a propriedade `.Value` e as mudanças no serializador.
 
-Os hashes destes arquivos mudaram durante a regeneração, mas o código continua idêntico linha por linha (`RegisterLinks.UnityEngine`, `RegisterLinks.CVR`, `TypeMap`, `WheelColliderLinksManual`, `WheelHitLinksManual`, `CVRParameterStream` e `CCK_CVRParameterStreamEditorEntries`).
+A regeneração alterou os hashes dos arquivos `RegisterLinks.UnityEngine`, `RegisterLinks.CVR`, `TypeMap`, `WheelColliderLinksManual`, `WheelHitLinksManual`, `CVRParameterStream` e `CCK_CVRParameterStreamEditorEntries`, embora o código permaneça idêntico linha por linha.
 
-A versão fixada do módulo de execução passou de `0.0.71` para **`0.0.72`**, desta vez sem pular versões. Foram regenerados 127 arquivos `*Links`. O total ficou em 1138 entradas, com 0 arquivos adicionados e 0 removidos.
+O CCK mudou a versão fixada do módulo de execução de `0.0.71` para **`0.0.72`**, desta vez sem pular versões. A build regenerou 127 arquivos `*Links` e manteve as 1138 entradas, sem adicionar nem remover arquivos.
 
-**[observado]** Os bindings disponíveis continuam iguais aos da WASM.31, sem adições ou remoções de arquivos `*Links`. A página [Bindings disponíveis](/wasm/api/bindings-surface/) da WASM.31 (289 tipos) continua atualizada.
+**[observado]** Como a build não adicionou nem removeu arquivos `*Links`, os bindings disponíveis continuam iguais aos da WASM.31. A página de [Bindings disponíveis](/wasm/api/bindings-surface/) dessa versão, com 289 tipos, ainda corresponde ao pacote.
 
-## 4.0.0-Release-WASM.33
+## 4.0.0-Release-WASM.33 [#400-release-wasm33]
 
-Correção pontual da WASM.32. O `Build ID` não foi publicado, e o texto exato do comunicado da equipe não foi preservado.
+Esta build traz uma correção pontual para a WASM.32. O anúncio não informou o `Build ID`, e o texto exato do comunicado da equipe não foi preservado.
 
-**Alterações observadas** (comparação linha por linha de 2 arquivos).
+**Alterações observadas** na comparação linha por linha de dois arquivos.
 
-**`WasmSerializer` troca `return` por `continue`.** Para lidar com valores nulos, a WASM.32 usava `return` dentro dos laços que percorriam os elementos de arrays e listas durante a serialização.
+**Correção em `WasmSerializer` com a troca de `return` por `continue`.** Ao serializar arrays e listas, a WASM.32 usava `return` dentro dos laços que percorriam os elementos para tratar valores nulos.
 
 ```diff
 - if (isNull) return;
@@ -167,16 +167,16 @@ Correção pontual da WASM.32. O `Build ID` não foi publicado, e o texto exato 
 + if (element == null) continue;
 ```
 
-Com `return`, o primeiro elemento nulo na lista interrompia *toda* a serialização. Os elementos seguintes ficavam de fora, sem aviso. Se um array nos dados salvos contivesse um valor nulo, os dados seriam cortados naquele ponto. `continue` pula apenas aquele elemento. **Esta é a mudança mais perceptível para quem usa as builds .32 e .33.** Se seus dados salvos pareciam perder entradas depois da atualização para a .32, a causa era esse bug.
+Com `return`, o primeiro elemento nulo da lista interrompia *toda* a serialização, de modo que o serializador deixava de gravar os elementos seguintes sem emitir aviso. Se houvesse um valor nulo em um array dos dados salvos, os dados eram truncados naquele ponto. Com `continue`, o serializador ignora só o elemento nulo. **Essa é a mudança mais perceptível das builds .32 e .33**, pois resolve a perda aparente de entradas nos dados salvos após a atualização para a .32.
 
-**`WasmBuildProcessor` serializa todos os comportamentos uma vez e depois consulta os resultados.** Antes, este trecho rodava para cada destino.
+**Serialização antecipada dos comportamentos em `WasmBuildProcessor`.** Antes da mudança, o processador executava este trecho diretamente para cada destino.
 
 ```csharp
 // Pass eventContext to serializer
 dst.serializationData = WasmSerializer.SerializeBehaviour(src as IWasmSerialized, eventContext);
 ```
 
-Agora ficou assim.
+Agora, o processador serializa todos os comportamentos antes de consultar o resultado para cada destino.
 
 ```csharp
 Dictionary<int, WasmSerializedObject> serializedData = new();
@@ -186,20 +186,20 @@ foreach (WasmBehaviour behaviour in GetAllComponents<WasmBehaviour>())
 dst.serializationData = serializedData[src.GetInstanceID()];
 ```
 
-Cada comportamento é serializado uma única vez, e o resultado é reutilizado. Isso elimina trabalho repetido e evita divergências entre destinos caso o estado do serializador varie de forma não determinística.
+O processador serializa cada comportamento uma única vez e reutiliza o resultado, o que elimina trabalho repetido e evita divergências entre destinos caso o estado do serializador varie de maneira não determinística.
 
-**[verificado]** A versão fixada do módulo de execução **continua em `0.0.72`**. O código de `WasmBuildUtility` permanece igual. A WASM.33 corrige apenas o editor do CCK, então as correções funcionam com a mesma build do ambiente de execução.
+**[verificado]** O CCK **mantém a versão `0.0.72`** do módulo de execução, pois `WasmBuildUtility` não mudou. As correções da WASM.33 afetam apenas o editor do CCK e dispensam uma nova build do ambiente de execução.
 
-**[observado]** Os bindings disponíveis continuam iguais aos da WASM.31 e da WASM.32. O registro da página Bindings disponíveis continua válido.
+**[observado]** A lista de bindings da WASM.31 e da WASM.32 continua válida para esta build, assim como o registro na página Bindings disponíveis.
 
-## 4.0.0-Release-WASM.34
+## 4.0.0-Release-WASM.34 [#400-release-wasm34]
 
-Publicada por Exterrata em 2026-06-13, sem ID da build.
+Exterrata publicou a build em 2026-06-13, sem informar o ID.
 
-**Comunicado da equipe.** Desta vez, a serialização de `UnityEngine.AnimationCurve` foi corrigida. É uma alteração incompatível. Você precisa gerar uma nova build de todo o conteúdo WASM.
+**Comunicado da equipe.** A build finalmente corrige a serialização de `UnityEngine.AnimationCurve`. Como a alteração é incompatível, gere uma nova build de todo o conteúdo WASM.
 
-Dois arquivos mudaram.
+A build alterou dois arquivos.
 
-**[verificado]** **As referências a `AnimationCurve` e `Gradient` agora são serializadas corretamente.** `WasmSerializedObject.ReferenceEntry` ganhou slots `[SerializeField]` dedicados a `AnimationCurve` e `Gradient` e dois novos valores de `ReferenceKind`. Antes, esses valores iam para o slot `[SerializeReference]` de objetos gerenciados, que o Unity não grava para esses tipos. O comentário no código chama isso de "yet more unity edge cases". Se os campos de curva ou gradiente do seu `WasmBehaviour` apareciam vazios em tempo de execução, esta build corrige o problema.
+**[verificado]** **Serialização correta de referências a `AnimationCurve` e `Gradient`.** A estrutura `WasmSerializedObject.ReferenceEntry` ganha campos `[SerializeField]` reservados para `AnimationCurve` e `Gradient`, além de dois novos valores de `ReferenceKind`. Antes, esses valores iam para o campo `[SerializeReference]` destinado a objetos gerenciados, mas o Unity não grava referências a esses tipos nesse campo. Um comentário no código descreve o comportamento como “mais casos especiais do Unity”. Com a correção, os campos de curva ou gradiente de um `WasmBehaviour` deixam de chegar vazios em tempo de execução.
 
-A versão fixada do módulo de execução passou de `0.0.72` para **`0.0.73`**.
+O CCK mudou a versão fixada do módulo de execução de `0.0.72` para **`0.0.73`**.

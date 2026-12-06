@@ -1,16 +1,18 @@
 ---
 title: BufferReader et BufferWriter
-description: "WasmScripting.BufferWriter et BufferReader convertissent des valeurs en octets et les relisent pour les messages réseau et les données stockées dans des fichiers."
+description: "WasmScripting.BufferWriter et BufferReader servent à écrire et à relire les données binaires échangées par message réseau ou stockées dans des fichiers."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Pour envoyer un message réseau ou écrire un fichier de sauvegarde, vous devez convertir vos données en octets. `WasmScripting.BufferWriter` écrit des valeurs non managées, des tableaux et des chaînes dans un tampon d’octets extensible. La classe emprunte son tableau à une réserve de tableaux réutilisables. `WasmScripting.BufferReader` est une `ref struct` qui relit les valeurs dans le même ordre. Les deux s’exécutent entièrement dans votre module, sans appel à l’hôte, et une surcharge de `Networking.SendMessage` accepte directement un `BufferWriter`. L’ancien type `BufferReaderWriter` qui réunissait les deux a été supprimé.
+Les données d’un message réseau ou d’un fichier de sauvegarde doivent d’abord être converties en octets. Pour écrire les valeurs non managées, les tableaux et les chaînes dans un tampon d’octets extensible, la classe `WasmScripting.BufferWriter` emprunte des tableaux à une réserve. Le type `WasmScripting.BufferReader` est une `ref struct` qui relit les valeurs dans leur ordre d’écriture.
 
-## Membres publics
+La lecture et l’écriture s’effectuent entièrement dans le module invité, sans appel à l’hôte, et une surcharge de `Networking.SendMessage` accepte directement un `BufferWriter`. L’ancien type `BufferReaderWriter`, qui réunissait les deux opérations, a été supprimé.
 
-Voici les membres publics de `WasmScripting.BufferWriter` et `WasmScripting.BufferReader`.
+## Membres publics [#shape]
+
+Les signatures ci-dessous sont celles des membres publics de `WasmScripting.BufferWriter` et de `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,11 +55,11 @@ public ref struct BufferReader
 }
 ```
 
-Pour transmettre les octets, utilisez `writer.Span`. `writer.Buffer` et `writer.Length` correspondent au tableau emprunté et à sa capacité. Le tableau `Buffer` est généralement plus grand que les données écrites.
+Pour transmettre les seuls octets écrits, utilisez `writer.Span`. La propriété `writer.Buffer` expose le tableau emprunté, dont `writer.Length` indique la capacité. Le tableau `Buffer` est généralement plus grand que nécessaire pour contenir les octets écrits.
 
-## Format binaire
+## Format binaire [#wire-format]
 
-Pour relire les données, utilisez exactement les mêmes types dans le même ordre qu’à l’écriture. Chaque type a le format suivant.
+Le format binaire dépend du type de la valeur écrite. Le code qui reçoit les données doit donc les relire avec exactement les mêmes types et dans le même ordre que le code qui les envoie.
 
 | Valeur écrite | Octets |
 | --- | --- |
@@ -69,11 +71,11 @@ Pour relire les données, utilisez exactement les mêmes types dans le même ord
 | `string[]?` | Indicateur de présence `bool`, nombre d’éléments `int`, puis chaque chaîne |
 | `WriteRaw` | Les octets seuls, sans préfixe |
 
-Un tableau comporte un indicateur de présence, absent du format des spans. Si vous écrivez un `ReadOnlySpan<T>`, relisez-le comme un `ReadOnlySpan<T>`. Une lecture en `T[]` attendrait cet indicateur.
+Le format d’un tableau comporte un indicateur de présence que celui d’un span omet. Relisez donc un `ReadOnlySpan<T>` sous la forme d’un `ReadOnlySpan<T>`, car une lecture en `T[]` s’attendrait à trouver cet indicateur.
 
-Toute lecture au-delà de la fin du tampon lève une exception `IndexOutOfRangeException` qui indique la position et le nombre d’octets restants.
+Si une lecture dépasse la fin du tampon, elle lève une exception `IndexOutOfRangeException` qui précise la position de lecture et le nombre d’octets restants.
 
-## Écrire et envoyer
+## Écriture et envoi [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +95,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` transmet `writer.Span`. L’hôte copie les octets depuis la mémoire du module invité pendant l’appel, vous pouvez donc libérer l’objet d’écriture aussitôt après. `Dispose` rend le tableau à `ArrayPool<byte>.Shared`. Cessez d’utiliser l’objet d’écriture après cet appel.
+`SendMessage(BufferWriter, ...)` transmet `writer.Span`. Comme l’hôte copie les octets depuis la mémoire du module invité pendant l’appel, l’objet d’écriture peut être libéré dès le retour de la fonction. `Dispose` rend le tableau à `ArrayPool<byte>.Shared`, ce qui interdit toute utilisation ultérieure de l’objet d’écriture.
 
-## Lire
+## Lecture [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +116,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Comme `BufferReader` est une `ref struct`, vous ne pouvez ni le stocker dans un champ, ni le boxer, ni le conserver au-delà d’un `await` ou d’un `yield`. Créez-le dans le gestionnaire et terminez la lecture sur place. Pour réutiliser les données plus tard, copiez-les dans des champs ordinaires.
+Comme `BufferReader` est une `ref struct`, le langage interdit de stocker le lecteur dans un champ, de le convertir en objet par boxing ou de le conserver au-delà d’un `await` ou d’un `yield`. Créez le lecteur dans le gestionnaire et terminez la lecture avant d’en sortir. Si les données doivent servir plus tard, copiez-les dans des champs ordinaires.
 
-## Agrandissement et capacité
+## Capacité et redimensionnement du tampon [#growth-and-capacity]
 
-L’objet d’écriture commence par emprunter un tableau d’une capacité de `initialSize` octets. Lorsqu’une écriture atteindrait la fin du tampon, il emprunte un tableau deux fois plus grand que la taille nécessaire, y copie le contenu et rend l’ancien tableau. Donnez à `initialSize` la taille habituelle de vos messages pour éviter ces copies.
+À sa création, l’objet d’écriture emprunte un tableau dont la capacité est de `initialSize` octets. Si une écriture doit atteindre la fin du tampon, l’objet emprunte un nouveau tableau d’une capacité égale au double de la taille nécessaire, y copie le contenu, puis rend l’ancien tableau. Indiquez dans `initialSize` la taille d’un message type pour éviter ces copies.
 
-Limitez la taille de vos messages réseau. L’hôte rejette les messages de plus de 8 113 octets et limite la file d’attente de chaque machine virtuelle à 262 144 octets. Consultez la page [Réseau](../networking.md).
+Limitez la taille des messages réseau, car l’hôte rejette tout message de plus de 8 113 octets et plafonne la file d’attente de chaque machine virtuelle à 262 144 octets. La page [Réseau](../networking.md) détaille ces limites.
 
-## Stockage de fichiers
+## Stockage de fichiers [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` accepte le même span. Vous pouvez donc aussi utiliser le même objet d’écriture pour écrire un fichier de sauvegarde.
+Comme `FileStorage.WriteFile(string, Span<byte>)` accepte le même span, l’objet d’écriture convient aussi aux fichiers de sauvegarde.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +135,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Consultez la page [Stockage de fichiers](../file-storage.md) pour les autorisations et les quotas.
+La page [Stockage de fichiers](../file-storage.md) détaille les autorisations et les quotas.
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez les pages [Réseau](../networking.md) et [Stockage de fichiers](../file-storage.md). La page [Sérialisation](../serialization.md) traite d’un autre système, celui qui sérialise les champs de l’Inspector.
+Les pages [Réseau](../networking.md) et [Stockage de fichiers](../file-storage.md) complètent cette référence. La page [Sérialisation](../serialization.md) décrit le système distinct qui prend en charge les champs de l’Inspector.

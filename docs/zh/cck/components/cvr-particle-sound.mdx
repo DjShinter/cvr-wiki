@@ -1,42 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "粒子生成或消失时，在粒子所在的位置随机播放一段音频。"
+description: "每当粒子生成或消失，就在该粒子的位置播放随机选取的音频片段。"
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 sourceHash: "616a68c44156"
 ---
 
-CVR Particle Sound 监听 Particle System。每当有粒子生成或消失，它就会在该粒子的位置随机播放一段[音频片段](https://docs.unity3d.com/ScriptReference/AudioClip.html)。如果你想让火花或撞击产生的粒子各自在所在位置发声，就可以用这个组件。
+CVR Particle Sound 监听 Particle System，每当有粒子生成或消失，便在该粒子的位置播放随机选取的[音频片段](https://docs.unity3d.com/ScriptReference/AudioClip.html)。制作火花或撞击效果时，可用此组件将发声位置从发射粒子的对象移到粒子本身。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-组件属于可移除的 `Audio` 类别。如果其他玩家的内容过滤设置会移除音频，他们就听不到这些声音。
+该组件归入可移除的 `Audio` 类别，因此观看者如果在内容过滤设置中移除了音频，就听不到该组件播放的任何声音。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | 要监听的 Particle System，必填。 |
-| `spawnSound` | `AudioClip[]` | | 每生成一个粒子，就从中随机选取一段音频。留空时，粒子生成不发声。 |
-| `spawnPlaybackVolume` | `float` | `1` | 粒子生成时的音量。 |
-| `spawnAudioSourceReference` | `AudioSource` | | 可选的 AudioSource。生成音效沿用它的距离衰减、Spatial Blend 和 3D 音频设置。 |
-| `minSpawnAudioPitch` | `float` | `1` | 生成音效随机音高的下限。 |
-| `maxSpawnAudioPitch` | `float` | `1` | 生成音效随机音高的上限。 |
-| `dieSound` | `AudioClip[]` | | 每消失一个粒子，就从中随机选取一段音频。留空时，粒子消失不发声。 |
-| `diePlaybackVolume` | `float` | `1` | 粒子消失时的音量。 |
-| `dieAudioSourceReference` | `AudioSource` | | 为消失音效提供设置的 AudioSource，可留空。 |
-| `minDieAudioPitch` | `float` | `1` | 消失音效随机音高的下限。 |
-| `maxDieAudioPitch` | `float` | `1` | 消失音效随机音高的上限。 |
+| `particleSystem` | `ParticleSystem` | | 指定要监听的 Particle System。此项必填。 |
+| `spawnSound` | `AudioClip[]` | | 每当粒子生成，组件会从列表中随机选取一个音频片段。留空时不播放生成音效。 |
+| `spawnPlaybackVolume` | `float` | `1` | 生成音效的播放音量。 |
+| `spawnAudioSourceReference` | `AudioSource` | | 可指定一个 Audio Source，让生成音效沿用其距离衰减、Spatial Blend 和 3D 音频设置。 |
+| `minSpawnAudioPitch` | `float` | `1` | 随机选取生成音效音高时的下限。 |
+| `maxSpawnAudioPitch` | `float` | `1` | 随机选取生成音效音高时的上限。 |
+| `dieSound` | `AudioClip[]` | | 每当粒子消失，组件会从列表中随机选取一个音频片段。留空时不播放消失音效。 |
+| `diePlaybackVolume` | `float` | `1` | 消失音效的播放音量。 |
+| `dieAudioSourceReference` | `AudioSource` | | 可指定一个 Audio Source，为消失音效提供播放设置。 |
+| `minDieAudioPitch` | `float` | `1` | 随机选取消失音效音高时的下限。 |
+| `maxDieAudioPitch` | `float` | `1` | 随机选取消失音效音高时的上限。 |
 
-游戏端的类还有一个按距离延迟播放的布尔字段 `simulateSpeedOfSound`。CCK 不会序列化该字段，因此上传后它始终为 `false`。
+游戏端的布尔字段 `simulateSpeedOfSound` 可按距离延迟播放。由于 CCK 不会序列化此字段，它在上传的内容中始终为 `false`。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-游戏在 `Start` 时选择音频路由。组件位于 [CVR Avatar](cvr-avatar) 下时使用 `Avatar`，位于 [CVR Spawnable](cvr-spawnable) 下时使用 `Spawnable`；两者都存在时以道具为准，其余情况使用 `World`。音频路由决定声音使用哪一类音量和音频过滤设置。随后，如果未设置 `particleSystem`，或者 Particle System 的模拟空间是 `Custom` 却未指定对应的 Transform，组件就会销毁自身。
+游戏在 `Start` 时选择音频路由，以确定适用的音量类别和音频过滤设置。组件位于 [CVR Avatar](cvr-avatar) 下时采用 `Avatar`，位于 [CVR Spawnable](cvr-spawnable) 下时采用 `Spawnable`（两者同时存在时优先采用道具的路由），其余情况采用 `World`。如果未设置 `particleSystem`，或 Particle System 采用 `Custom` 模拟空间但未指定对应的 Transform，组件随后会销毁自身。
 
-每次 `Update` 时，组件按随机种子对比当前帧和上一帧的粒子。新增粒子播放生成音效，消失的粒子播放消失音效。两种音效都通过游戏的单次音效管理器播放，音高在各自的上下限之间随机选取。Particle System 在 `Local` 或 `Custom` 空间模拟时，音源会挂到对应的 Transform 下，随粒子一起移动。在 `World` 空间模拟时，音效在固定的世界坐标播放。
+每次执行 `Update` 时，组件都会根据随机种子比对当前帧和上一帧的粒子，为新增和消失的粒子分别播放生成音效和消失音效。两种音效都由游戏的单次音效管理器播放，音高在各自的上下限之间随机选取。在 `Local` 或 `Custom` 空间模拟时，音源会挂在对应的 Transform 下，随粒子移动。在 `World` 空间模拟时，音源则固定在播放时的世界坐标。
 
-CCK 在编辑器端的 `Update` 中调用 `AudioSource.PlayClipAtPoint`，所以你可以在 Play Mode 下试听。音高和参考 AudioSource 的设置只在游戏里生效，上传后的实际听感会与预览有所不同。
+在 Play Mode 下可以试听音效，因为 CCK 在编辑器端的 `Update` 中会调用 `AudioSource.PlayClipAtPoint`。音高和参考音源的设置只在游戏中生效，因此试听效果与上传后的实际效果会有差异。
 
-## 相关组件
+## 相关组件 [#related]
 
-该组件对应 `ABI.CCK.Components.CVRParticleSound`，位于 `Assembly-CSharp.dll`。要了解内容驱动音频的其他方式，参见 [CVR Audio Driver](cvr-audio-driver) 和 [CVR Audio Material Parser](cvr-audio-material-parser)。
+组件类型为 `ABI.CCK.Components.CVRParticleSound`，位于 `Assembly-CSharp.dll`。内容还可通过 [CVR Audio Driver](cvr-audio-driver) 和 [CVR Audio Material Parser](cvr-audio-material-parser) 驱动音频。

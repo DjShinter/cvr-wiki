@@ -1,17 +1,17 @@
 ---
-title: أعراف الواجهة البرمجية
-description: لماذا تستخدم أنواع CVR دوال Get وSet بينما تحتفظ أنواع Unity بخصائصها، وأي أجزاء من واجهة WASM البرمجية تغيّر موضعها.
+title: أعراف واجهة WASM البرمجية
+description: أسباب استخدام دوال Get وSet في أنواع CVR والإبقاء على الخصائص في أنواع Unity، ومواضع الواجهات التي تغيّرت في WASM.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-تستخدم الواجهات البرمجية التي يوفّرها CVR دوال صريحة من قبيل `Get*()` و`Set*()` لتذكّرك بأن كل استدعاء يتطلّب تهيئة البيانات لنقلها بين البيئتين. وتحتفظ UnityEngine وواجهات المكتبات بالطريقة المعتادة للوصول إلى الخصائص. لا تزال الواجهات تتغيّر خلال الاختبار المغلق، وتطرأ من حين إلى آخر تغييرات تؤثّر في التوافق. إذا تحوّلت خاصية كنت تستخدمها إلى دالة، فراجع هذه الصفحة.
+تستخدم واجهات CVR دوال صريحة مثل `Get*()` و`Set*()` لإبراز كلفة تهيئة البيانات ونقلها في كل استدعاء، بينما يظلّ الوصول إلى الخصائص في UnityEngine وواجهات المكتبات بالصورة المعتادة. وما دامت واجهة WASM في مرحلة الاختبار المغلق، فهي عرضة للتغيير، وقد تؤدّي بعض التغييرات إلى تعطّل الشيفرة التي تعتمد على الواجهة السابقة. يُرجع إلى هذه الصفحة مثلًا عند تحوّل خاصية مستخدمة في نص برمجي إلى دالة.
 
-## الواجهات المتاحة لك في CCK 4.0.3-Preview.2-WASM
+## الواجهات المتاحة لكتابة النصوص البرمجية في CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### الدوال في أنواع CVR
+### استخدام الدوال في أنواع CVR [#methods-not-properties-on-cvr-types]
 
-تستخدم دالةً كلّما طلبت كائنًا مغلّفًا من المضيف أو أجريت عملية تعبر حدود الآلة الافتراضية.
+تُتاح على هيئة دالة كل عملية تُرجع كائنًا مغلّفًا من المضيف أو تعبر حدود الآلة الافتراضية.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-تحتاج البيانات في كل استدعاء إلى تهيئة قبل تمريرها بين المضيف والضيف. تُظهر صيغة استدعاء الدالة أن ثمّة كلفة للعملية. فمن السهل أن تقرأ `player.Username` في حلقة سريعة التكرار دون أن تنتبه إلى أن كل قراءة ترسل طلبًا إلى المضيف وتنتظر ردّه.
+يتطلّب كل استدعاء تهيئة البيانات لتمريرها بين المضيف والضيف، وتُبرز صيغة استدعاء الدالة هذه الكلفة التي قد تخفيها صيغة قراءة الخاصية. فقراءة `player.Username` داخل حلقة سريعة التكرار قد تبدو عملية بسيطة، مع أن كل قراءة تتضمّن إرسال طلب إلى المضيف وتلقّي الردّ منه.
 
-### الخصائص القديمة التي ما زالت متاحة
+### الخصائص القديمة المتبقّية [#legacy-properties-that-remain]
 
-لم تنتقل جميع أنواع CVR إلى الدوال بعد، ولا يزال `CVR.Portal` يتيح بعض الخصائص.
+لم يكتمل بعد الانتقال إلى الدوال في أنواع CVR، فبعض خصائص `CVR.Portal` ما زال متاحًا.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-لا يزال `CVR.World` يوفّر `Name` و`ContentId` كخاصيتين، وقد تتحوّلان إلى دوال `Get*()` في إصدار تجريبي لاحق. في بنية اللعبة public-scripting بتاريخ 2026-11-28 (البنية 27001621)، تطرح دوال المضيف الثلاث لـ `World` الاستثناء `NotImplementedException`.
+ويحتفظ `CVR.World` أيضًا بخاصيتَي `Name` و`ContentId`، وقد تحلّ محلّهما دوال `Get*()` في نسخة تجريبية لاحقة. وفي نسخة اللعبة من فرع public-scripting بتاريخ 2026-11-28 (معرّف النسخة 27001621)، تطرح دوال المضيف الثلاث في `World` الاستثناء `NotImplementedException`.
 
-### الخصائص في UnityEngine وTMPro
+### الخصائص في UnityEngine وTMPro [#unityengine--tmpro-unchanged]
 
-تستخدم شيفرة Unity الخصائص، ويُبقي الربط عليها كما هي.
+يتيح الربط الوصول إلى الخصائص بالصيغة المعتادة في شيفرة Unity.
 
 ```csharp
 transform.position        // property
@@ -76,11 +76,11 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-يفحص صنف الربط النطاق قبل السماح بدوال ضبط خصائص Unity الخاضعة لقيود النطاق. وتتطلّب الكتابة عادةً `CVRScriptScopeContext.Self`. راجع [القواعد العامة في صفحة الأذونات](permissions.md#rules-of-thumb).
+يتحقّق صنف الربط من النطاق عند استدعاء دالة لضبط خاصية من خصائص Unity المقيّدة بالنطاق، وتتطلّب الكتابة عادةً `CVRScriptScopeContext.Self`. وترد التفاصيل في [القواعد العامة في صفحة الأذونات](permissions.md#rules-of-thumb).
 
-## الأصناف ذات الأعضاء على مستوى النوع في `WasmScripting`
+## الأصناف الساكنة في `WasmScripting` [#static-types-in-wasmscripting]
 
-الأنظمة المساعدة أصناف أعضاؤها على مستوى النوع في نطاق الأسماء `WasmScripting`. وهي أصناف ذات تنفيذ صوري في CCK تُصرّف إلى `Assembly-CSharp.dll`.
+تُعرَّف الأنظمة المساعدة في نطاق الأسماء `WasmScripting` على هيئة أصناف ساكنة. ويوفّر CCK لهذه الأصناف تنفيذات صورية تُصرّف ضمن `Assembly-CSharp.dll`.
 
 | النوع | الأعضاء |
 | --- | --- |
@@ -90,7 +90,7 @@ display.text              // property on TextMeshProUGUI
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (تُرجع الوحدة الضيفة النتيجة دون استيراد دالة من المضيف)، و`GetScopeContext(UnityEngine.Object)` و`GetOwnerContext()` (كلتاهما تستدعي المضيف). |
 | `WasmScripting.BufferWriter`، `WasmScripting.BufferReader` | حزم البيانات بصيغة ثنائية لرسائل الشبكة. راجع [BufferReader وBufferWriter](api/buffer-reader-writer.md). |
 
-ولنطاق الأسماء `CVR` أصناف أخرى تُستخدم أعضاؤها على مستوى النوع.
+ويضمّ نطاق الأسماء `CVR` أنواعًا ساكنة خاصة به.
 
 | النوع | الأعضاء |
 | --- | --- |
@@ -99,24 +99,24 @@ display.text              // property on TextMeshProUGUI
 | `CVR.WorldSettings` | `SetPropVisibility(bool)` و`SetPlayerVisibility(bool)`. للعوالم فقط. |
 | `CVR.CVRInput` | قيم المدخلات وإمكان استبدالها. راجع [CVRInput](api/cvr-input.md). |
 
-## القوائم والمصفوفات نسخ
+## نسخ القوائم والمصفوفات [#lists-and-arrays-are-copies]
 
-عندما تقرأ خاصية مربوطة أو تستدعي دالة مربوطة تُرجع قائمة أو مصفوفة، مثل `Dropdown.options` أو `Mesh.vertices` أو `Renderer.materials`، يحصل نصّك البرمجي على نسخة جديدة في كل مرة. لا يغيّر تعديل النسخة (`dropdown.options.Add(...)` أو `mesh.vertices[0] = ...`) شيئًا في اللعبة، وهو سلوك قد يفاجئك إذا اعتدت كتابة الشيفرة في Unity مباشرةً. اقرأ القيمة في متغيّر وعدّلها ثم أسندها إلى الخاصية من جديد (`renderer.materials = mats;`)، أو استخدم دالة النوع لإجراء التعديل (`dropdown.AddOptions(...)` أو `mesh.SetVertices(...)`). أما الكائنات داخل القائمة فتبقى مراجع إلى الكائنات الأصلية، فتعديل كائن `Dropdown.OptionData` مباشرةً يسري في اللعبة.
+إذا أعادت خاصية أو دالة مرتبطة بالمضيف قائمة أو مصفوفة، كما في `Dropdown.options` أو `Mesh.vertices` أو `Renderer.materials`، يتلقّى النص البرمجي نسخة جديدة في كل قراءة أو استدعاء. ولهذا يقتصر أثر التعديل على النسخة (`dropdown.options.Add(...)` أو `mesh.vertices[0] = ...`) من دون أن يظهر في اللعبة، وهو اختلاف يسهل إغفاله عند الاعتياد على شيفرة Unity العادية. ولكي يسري التعديل، يمكن حفظ القيمة في متغيّر وتعديلها، ثم إسنادها مجدّدًا إلى الخاصية (`renderer.materials = mats;`)، أو إجراء التعديل بدالة يوفّرها النوع نفسه (`dropdown.AddOptions(...)` أو `mesh.SetVertices(...)`). وتبقى عناصر القائمة التي تمثّل كائنات مراجع صالحة إلى الكائنات الفعلية، لذا يسري تعديل كائن `Dropdown.OptionData` مباشرةً في اللعبة.
 
-## الواجهات التي أُزيلت
+## الواجهات التي أُزيلت أو نُقلت [#known-removed-surface]
 
-أُزيل `BufferReaderWriter`. استخدم `BufferWriter` للكتابة و`BufferReader` للقراءة. وانتقلت `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` ودوال الحركة المماثلة إلى `LocalPlayer.CharacterController`.
+بعد إزالة `BufferReaderWriter`، تُستخدم `BufferWriter` للكتابة و`BufferReader` للقراءة. وأصبح موضع `LocalPlayer.SetPosition` و`SetVelocity` و`SetRotation` وسائر دوال الحركة المماثلة في `LocalPlayer.CharacterController`.
 
-يمكنك قراءة اسم المستخدم دون إذن `AccessUserIdentity`. وحدها `GetUserId()` تتطلّب إذن العالم هذا.
+تتاح قراءة اسم المستخدم دون إذن `AccessUserIdentity`، إذ يقتصر اشتراط إذن العالم هذا على `GetUserId()`.
 
-## كيف تعرف ما إذا تغيّر موضع واجهة برمجية
+## التحقّق من تغيّر موضع واجهة برمجية [#how-to-tell-if-a-surface-has-moved]
 
-إذا كان الاستدعاء يُصرّف سابقًا وأصبح يفشل بالخطأ `error CS1061: 'Player' does not contain a definition for 'Username'`، فاتّبع الخطوات بالترتيب.
+إذا كان استدعاء ما يُصرّف سابقًا ثم بدأ المصرّف يُظهر الخطأ `error CS1061: 'Player' does not contain a definition for 'Username'`، يكون التحقّق بالترتيب الآتي.
 
-1. ابحث في هذه الصفحة عن الاسم الجديد (`GetUsername()`).
-2. افحص أصناف التنفيذ الصوري في CCK، ومنها `CVR.Player` و`WasmScripting.Networking` وغيرها في `Assembly-CSharp.dll`. فهي المرجع لما يتاح للوحدة الضيفة.
-3. إذا بقي الأمر غير واضح، فابحث عن الاستيراد من المضيف في أصناف الربط الخاصة بـ CVR في اللعبة (`PlayerBindings` و`PropBindings` وغيرها). تتبع أسماء الاستيرادات أسماء واجهة الضيف، لذا يقابل `player.GetUsername()` الاسم `Player_fn_GetUsername_1`.
+1. تحقّق في هذه الصفحة من الاسم المعتمد بعد النقل (`GetUsername()`).
+2. راجع التنفيذات الصورية في CCK، ومنها `CVR.Player` و`WasmScripting.Networking` وسائر أصناف التنفيذ الصوري في `Assembly-CSharp.dll`، فهي المرجع لتحديد ما يظهر للوحدة الضيفة.
+3. ابحث عن الاستيراد من المضيف في أصناف ربط CVR في اللعبة (`PlayerBindings` و`PropBindings` وغيرها) إذا بقي موضع الدالة غير واضح. تُشتق أسماء الاستيرادات من واجهة الوحدة الضيفة، ولذلك يقابل الاستدعاء `player.GetUsername()` اسم الاستيراد `Player_fn_GetUsername_1`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تجد في [دوال مضيف CVR](api/cvr-bindings.md) أسماء الربط كما تستوردها وحدة WASM. وتشرح صفحة [كتابة النصوص البرمجية](authoring.md) خطوات العمل، وتبيّن صفحة [الأذونات](permissions.md) متى قد تطرح قراءة خاصية استثناءً.
+تسرد صفحة [دوال مضيف CVR](api/cvr-bindings.md) أسماء الربط بصيغتها التي تستوردها وحدة WASM، فيما تعرض صفحة [كتابة النصوص البرمجية](authoring.md) خطوات العمل العامة، وتوضّح صفحة [الأذونات](permissions.md) أسباب طرح استثناء عند قراءة خاصية.

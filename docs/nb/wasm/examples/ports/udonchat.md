@@ -1,29 +1,29 @@
 ---
-title: Portering av UdonChat
-description: En portering av hovedkontrolleren og hendelsesbehandleren i UdonChat til CVR WASM, med direkte metodekall og eksplisitte nettverksmeldinger i stedet for navneoppslag med EventReceiver.
+title: UdonChat i CVR WASM
+description: Hovedkontrolleren og hendelsesbehandleren i UdonChat er portert til CVR WASM med direkte metodekall og eksplisitte nettverksmeldinger, som tar over for navneoppslagene i EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-Grunnfunksjonene i UdonChat kan du overføre direkte til CVR WASM. Skriptet leser et `InputField`, sender en chatmelding til alle og viser den i en logg. WASM-skript kan kalle hverandres metoder direkte, så en referanse og et metodekall erstatter pakkens UdonStringEvent-hendelsesbuss (`EventReceiver.SendEvent(name, payload)`). CVR har innebygd tekstinndata, så du slipper å portere de 13 skriptene som håndterer tastaturet i verdenen.
+Grunnfunksjonen i UdonChat lar seg overføre direkte til CVR WASM. Skriptet leser teksten fra et `InputField`, sender chatmeldingen til alle og viser den i loggen. Siden WASM-skript kan kalle hverandres metoder direkte, erstatter porteringen pakkens UdonStringEvent-hendelsesbuss (`EventReceiver.SendEvent(name, payload)`) med en referanse og et metodekall. CVR har innebygd støtte for tekstinndata, så porteringen utelater tastaturet i verdenen og de 13 skriptene som holder oversikt over tastene.
 
-## Hva kan porteres?
+## Skript i porteringen [#what-ports-and-what-doesnt]
 
-| Skript fra UdonChat | Status |
+| Skript fra UdonChat | Status i CVR WASM |
 | --- | --- |
-| `ChatController` | Portert (`ChatController.cs`) |
-| `ChatEventHandler` | Portert (`ChatEventHandler.cs`), med direkte kall uten hendelsesbuss |
-| `UdonLogger` + `LoggerButtons` | Portert som `UdonChatLog.cs`, med en enklere ringbuffer |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Fjernet. Direkte kall erstatter hendelsesbussen |
-| `InWorldKeyboardManager` + 12 tastaturskript | Utelatt. Bruk det innebygde tastaturet |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Utelatt. De brukes bare til oppkobling av tastaturets brukergrensesnitt |
+| `ChatController` | Portert som `ChatController.cs` |
+| `ChatEventHandler` | Portert som `ChatEventHandler.cs`. Skriptet kalles direkte uten hendelsesbuss. |
+| `UdonLogger` og `LoggerButtons` | Samlet i `UdonChatLog.cs`, som bruker en enklere ringbuffer |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Fjernet fordi direkte metodekall overtar for hendelsesbussen |
+| `InWorldKeyboardManager` og 12 tastaturskript | Utelatt. CVR har et innebygd tastatur. |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Utelatt fordi de bare brukes til å koble opp tastaturets brukergrensesnitt |
 
-## Slik fungerer porteringen
+## Metodekall, nettverk og filtrering [#port-strategy]
 
-### Fra navneoppslag i EventReceiver til direkte kall
+### Direkte metodekall som erstatning for navneoppslag i EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-UdonSharp har ingen generell støtte for funksjonspekere eller delegater mellom skriptkomponenter. UdonChat bruker derfor navn som tekststrenger for å velge hva som skal kalles.
+UdonSharp mangler generell støtte for funksjonspekere og delegater til kall mellom skriptkomponenter, så UdonChat velger metode ut fra et navn sendt som en tekststreng.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-I WASM beholder du en referanse og kaller metoden direkte.
+I WASM holder skriptet en referanse til den andre komponenten og bruker den til å kalle metoden direkte.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,22 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Nettverk
+### Nettverksmeldinger [#networking]
 
-Skriptet sender meldingen til alle med et eksplisitt kall til `Networking.SendMessage` med `loopback: true`. Dermed mottar også avsenderen sin egen melding og viser den i loggen. Meldingen inneholder `[byte tag, string text]`. `BufferWriter.Write(string)` legger til et flagg for nullverdi og lengden før selve teksten, og `BufferReader.Read(out string)` leser dem tilbake. Avsendernavnet hentes fra argumentet `sender` i tilbakekallet ved mottak. Navnet kommer dermed fra nettverkslaget, så ingen kan sende en melding i en annens navn. Mottakeren avkorter også teksten til `maxMessageLength`.
+Skriptet sender meldingen til alle med et eksplisitt kall til `Networking.SendMessage` og setter `loopback: true`, slik at avsenderens klient også mottar meldingen og viser den i loggen. Meldingsinnholdet er `[byte tag, string text]`. `BufferWriter.Write(string)` legger inn et flagg som angir om strengen er null, og et lengdefelt foran teksten. `BufferReader.Read(out string)` leser begge verdiene. Mottakeren henter avsendernavnet fra `sender`-argumentet i callbacken, uavhengig av meldingsinnholdet. Dermed kan ingen sende en melding i en annens navn. Mottakeren avkorter også teksten til `maxMessageLength`.
 
-### Ordfilter
+### Filter for sperrede ord [#bad-word-filter]
 
-Filteret er beholdt. Det normaliserer vanlige tegnbytter i leetspeak (`1→i`, `3→e` og lignende), gjør om teksten til små bokstaver og søker etter hvert blokkerte ord med `IndexOf(..., OrdinalIgnoreCase)`. Alt skjer lokalt hos avsenderen før meldingen sendes til alle.
+Porteringen beholder ordfilteret, som kjører lokalt hos avsenderen før meldingen sendes til alle. Filteret erstatter vanlige leet-tegn med tilsvarende bokstaver (`1→i`, `3→e` og lignende), gjør teksten om til små bokstaver og søker etter hvert sperrede ord med `IndexOf(..., OrdinalIgnoreCase)`.
 
-## Slik kobler du opp skriptet
+## Oppsett og koblinger [#wiring]
 
-1. Lag et Canvas i verdenskoordinater med et `InputField` for å skrive, et `Text` for loggen og en `Button` for å sende.
-2. Legg til `ChatController` ved siden av `InputField`. Koble `input` til `InputField`, `receiver` til `ChatEventHandler` (se nedenfor) og fyll ut tabellen `badWords` i Inspector.
-3. Koble sendeknappens OnClick til `ChatController.OnSendClicked`.
-4. Legg `ChatEventHandler` på et GameObject på samme nivå i hierarkiet og koble feltet `logger` til en `UdonChatLog`.
-5. På `UdonChatLog` kobler du `output` til loggens `Text`.
+1. Opprett et GameObject med en Canvas-komponent, og legg til et `InputField` i verdenskoordinater for tekstinndata, et `Text`-felt for loggen og en `Button`-komponent som sendeknapp.
+2. Legg til `ChatController` ved siden av `InputField`. Koble `input` til `InputField` og `receiver` til `ChatEventHandler` fra trinn 4, og fyll ut tabellen `badWords` i Inspector.
+3. Koble sendeknappens OnClick-hendelse til `ChatController.OnSendClicked`.
+4. Legg `ChatEventHandler` på et annet GameObject med samme forelder, og koble feltet `logger` til en `UdonChatLog`-komponent.
+5. Koble `UdonChatLog` til loggen ved å sette `output` til loggens `Text`-felt.
 
-## Kildekode
+## Kildekode [#source]
 
-Porteringen består av [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) og [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+De tre skriptene i porteringen er [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) og [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

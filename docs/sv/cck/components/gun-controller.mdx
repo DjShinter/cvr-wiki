@@ -1,79 +1,79 @@
 ---
 title: "Gun Controller"
-description: "Bygg ett distansvapen med magasin, eldlägen, träffar via partiklar eller stråltest, ljud och Animator-parametrar."
+description: "Snabb konfiguration av distansvapen med magasin, eldlägen, träffdetektering via partiklar eller stråltest, ljud och Animator-parametrar."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Med Gun Controller gör du ett partikelsystem till ett nätverkssynkroniserat vapen för [Combat System](combat-system). Komponenten håller reda på patronerna i magasinet och reserven, hanterar eldläget, spelar upp skott- och omladdningsljud och skriver Animator-parametrar som du kan använda till vapnets animationer. Själva skadan kommer från en [Damage](damage)-komponent på partikelsystemet.
+Komponenten Gun Controller gör ett partikelsystem till ett nätverkssynkroniserat vapen för [Combat System](combat-system). Den håller reda på ammunitionen i magasinet och reserven, hanterar eldläget och spelar upp ljud för skott och omladdning. Den skriver också värden till Animator-parametrar som kan styra vapnets animationer, medan en [Damage](damage)-komponent på partikelsystemet står för själva skadan.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `referenceID` | `string` | Nytt GUID | Skapas i `Reset()`. Identifierar vapnet när skott skickas över nätverket. Låt värdet vara. |
-| `particleSystem` | `ParticleSystem` | Inget | Partikelsystemet för projektilerna. Vapnet behöver det för att fungera. |
-| `shootSounds` | `List<AudioClip>` | Tom lista | Ett ljud väljs slumpmässigt för varje skott. |
-| `reloadSounds` | `List<AudioClip>` | Tom lista | Ett ljud väljs slumpmässigt när omladdningen börjar. |
-| `emptyShootSounds` | `List<AudioClip>` | Tom lista | Ett ljud väljs slumpmässigt när du försöker skjuta med tomt magasin. |
-| `magazineSize` | `int` | `1` | Patroner per magasin. |
-| `ammoCapacity` | `int` | `10` | Antal patroner i reserv. |
-| `firingMode` | `FiringMode` | `HalfAuto` | Se eldlägena nedan. |
-| `firingRate` | `float` | `1` | Skott per sekund. Det kortaste intervallet mellan skotten är `1 / firingRate`. |
-| `reloadTime` | `float` | `1` | Omladdningstid i sekunder. |
-| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) eller `Raycast` (1). Se träffdetekteringen nedan. |
-| `hitMask` | `LayerMask` | Lager 0 och 8 | Lager som stråltestet kan träffa. |
+| `referenceID` | `string` | Nytt GUID | Skapas i `Reset()` och identifierar vapnet när skott sänds över nätverket. Värdet ska lämnas oförändrat. |
+| `particleSystem` | `ParticleSystem` | Inget | Vapnet fungerar bara om ett partikelsystem för projektilerna har angetts. |
+| `shootSounds` | `List<AudioClip>` | Tom lista | Vid varje skott väljs ett ljud slumpmässigt ur listan. |
+| `reloadSounds` | `List<AudioClip>` | Tom lista | När en omladdning börjar väljs ett ljud slumpmässigt ur listan. |
+| `emptyShootSounds` | `List<AudioClip>` | Tom lista | Vid försök att avfyra vapnet med tomt magasin väljs ett ljud slumpmässigt ur listan. |
+| `magazineSize` | `int` | `1` | Antal patroner som ryms i magasinet. |
+| `ammoCapacity` | `int` | `10` | Antal patroner som ryms i reserven. |
+| `firingMode` | `FiringMode` | `HalfAuto` | Vapnets eldläge. Alternativen beskrivs under Eldlägen. |
+| `firingRate` | `float` | `1` | Antal skott per sekund, med minst `1 / firingRate` sekunder mellan skotten. |
+| `reloadTime` | `float` | `1` | Tid i sekunder för en omladdning. |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) eller `Raycast` (1), som beskrivs under Träffdetektering. |
+| `hitMask` | `LayerMask` | Lager 0 och 8 | Lager där stråltestet kan registrera träffar. |
 
-### Eldlägen
+### Eldlägen [#firing-modes]
 
 | Värde | Beteende vid `ShootDown()` |
 |-------|----------------------------|
-| `Single` (0) | Avfyrar ett skott om skottintervallet har löpt ut och börjar sedan ladda om direkt. |
-| `HalfAuto` (1) | Avfyrar ett skott om skottintervallet har löpt ut. Anropa `ShootDown()` igen för nästa skott. |
-| `FullAuto` (2) | Avfyrar ett skott var `1 / firingRate` sekund tills du anropar `ShootUp()` eller magasinet är tomt. |
+| `Single` (0) | Avfyrar ett skott om det minsta skottintervallet har passerat och påbörjar genast en omladdning. |
+| `HalfAuto` (1) | Avfyrar ett skott om det minsta skottintervallet har passerat. Nästa skott kräver ett nytt anrop till `ShootDown()`. |
+| `FullAuto` (2) | Avfyrar ett skott var `1 / firingRate` sekund tills `ShootUp()` anropas eller magasinet tar slut. |
 
-### Träffdetektering
+### Träffdetektering [#hit-detection]
 
-Med `Particle` aktiverar spelet kollisioner och kollisionsmeddelanden på partikelsystemet och lägger till lager 8 bland dess kollisionslager. Partiklar som träffar en spelare eller ett objekt med [Object Health](object-health) gör skada vid kollisionen.
+Med `Particle` aktiverar spelet både kollisioner och kollisionsmeddelanden i partikelsystemet och lägger till lager 8 i listan över kollisionslager. Skadan uppstår när en partikel kolliderar med en spelare eller ett objekt som har komponenten [Object Health](object-health).
 
-Med `Raycast` gör varje skott ett stråltest framåt från partikelsystemets transformkomponent mot lagren i `hitMask`. Spelet lägger alltid till lager 8 i lagermasken och hoppar över colliders som fungerar som utlösare. När strålen träffar en spelare eller ett objekt med Object Health gör den skada vid träffpunkten. Partiklarna fungerar då som en visuell effekt och kollisionsmeddelandena är avstängda.
+Med `Raycast` skickar varje skott en stråle framåt från partikelsystemets transformkomponent och testar den mot lagren i `hitMask`. Spelet lägger alltid till lager 8 i lagermasken och bortser från colliders som fungerar som utlösare. Om strålen träffar en spelare eller ett objekt med komponenten Object Health uppstår skadan vid träffpunkten. Partikelsystemet fortsätter att avge partiklar enbart som visuell effekt, med kollisionsmeddelandena avstängda.
 
-I båda lägena styr vapnet partikelutsläppet. Spelet stänger av partikelsystemets egna utsläpp per tidsenhet, per avstånd och i skurar. Partiklar släpps bara ut när vapnet avfyras.
+Vapnet tar över partikelemissionen i båda lägena, så att partiklar bara avges när vapnet avfyras. Partikelsystemets egen emission per tidsenhet och per avstånd stängs av, liksom partikelsalvorna.
 
-## Metoder
+## Metoder [#methods]
 
-Anropa metoderna från en [CVR Interactable](cvr-interactable), från ett gripbart objekts inmatningshändelser eller från valfritt UnityEvent.
+Metoderna kan anropas från komponenten [CVR Interactable](cvr-interactable), från händelser som utlöses av insignaler till ett gripbart objekt eller från valfri Unity-händelse.
 
 | Metod | Beskrivning |
 |-------|-------------|
-| `Shoot()` | Avfyrar ett skott direkt oavsett eldläge och skottintervall. Skottet förbrukar fortfarande ammunition. |
-| `ShootDown()` | Anropas när du trycker in avtryckaren. Börjar skjuta enligt `firingMode`. I VR startar metoden också en omladdning om magasinet är tomt. |
-| `ShootUp()` | Anropas när du släpper avtryckaren. Stoppar helautomatisk eld. |
-| `Reload()` | Börjar ladda om. Flyttar upp till `magazineSize - current` patroner från reserven efter `reloadTime`. Ett skott avbryter en pågående omladdning. |
-| `GrantMagazineAmmo(int)` | Fyller på magasinet med patroner upp till `magazineSize`. |
-| `GrantReserveAmmo(int)` | Fyller på reserven med patroner upp till `ammoCapacity`. |
+| `Shoot()` | Avfyrar ett skott direkt oavsett eldläge och skottintervall och förbrukar ammunition även vid det anropet. |
+| `ShootDown()` | När avtryckaren trycks in börjar vapnet skjuta enligt `firingMode`. I VR startar metoden också en omladdning om magasinet är tomt. |
+| `ShootUp()` | Avbryter helautomatisk eld när avtryckaren släpps. |
+| `Reload()` | Påbörjar en omladdning som för över högst `magazineSize - current` patroner från reserven till magasinet efter `reloadTime`. Omladdningen avbryts om ett skott avfyras. |
+| `GrantMagazineAmmo(int)` | Lägger till patroner i magasinet så att det innehåller högst `magazineSize` patroner. |
+| `GrantReserveAmmo(int)` | Lägger till patroner i reserven så att den innehåller högst `ammoCapacity` patroner. |
 
-Om du försöker skjuta med tomt magasin utan att en omladdning pågår spelas ett av ljuden för tomt magasin upp och `dryFire` sätts. Spelet sänder skott, avfyrningar med tomt magasin och omladdningar över nätverket så att andra spelare också ser och hör dem.
+Vid försök att avfyra vapnet med tomt magasin spelas ett av ljuden för tomt magasin upp och `dryFire` sätts, förutsatt att ingen omladdning pågår. Spelet sänder såväl skott som avfyrningsförsök med tomt magasin och omladdningar över nätverket så att även andra spelare ser och hör dem.
 
-## Animator-parametrar
+## Animator-parametrar [#animator-parameters]
 
-Om det GameObject som har Gun Controller har en `Animator` med en Animator-kontroller skriver spelet följande parametrar till den. Parameternamnen är skiftlägeskänsliga.
+Spelet skriver värden till parametrarna nedan om Gun Controller sitter på ett GameObject där en `Animator` är kopplad till en Animator Controller. Parameternamnen är skiftlägeskänsliga.
 
 | Parameter | Typ | Värde |
 |-----------|-----|-------|
-| `clipAmmoMax` | `int` | Magasinstorlek, sätts en gång vid start. |
-| `clipAmmo` | `int` | Antal patroner i magasinet. |
-| `reserveAmmoMax` | `int` | Reservens kapacitet, sätts en gång vid start. |
-| `reserveAmmo` | `int` | Antal patroner i reserven. |
-| `reloading` | `bool` | `true` medan vapnet laddas om. |
-| `fire` | `bool` | Sätts till `true` vid varje skott. |
-| `dryFire` | `bool` | Sätts till `true` när du försöker skjuta utan ammunition. |
+| `clipAmmoMax` | `int` | Magasinets kapacitet, som anges en gång vid start. |
+| `clipAmmo` | `int` | Aktuellt antal patroner i magasinet. |
+| `reserveAmmoMax` | `int` | Reservens kapacitet, som anges en gång vid start. |
+| `reserveAmmo` | `int` | Aktuellt antal patroner i reserven. |
+| `reloading` | `bool` | `true` under pågående omladdning. |
+| `fire` | `bool` | Får värdet `true` varje gång ett skott avfyras. |
+| `dryFire` | `bool` | Får värdet `true` vid försök att avfyra vapnet utan ammunition. |
 
-Spelet sätter `fire` och `dryFire` till `true` och lämnar värdena där tills något återställer dem till `false`. Använd parametrar av typen Trigger eller återställ dem själv i Animator så att de inte ligger kvar på `true` efter första skottet.
+Spelet sätter `fire` och `dryFire` till `true` utan att återställa dem till `false`. Parametrarna förblir därför `true` efter första skottet om de inte har typen Trigger eller återställs i Animator.
 
-## Se även
+## Vidare läsning [#related]
 
-Använd [CVR Damage Raycaster](cvr-damage-raycaster) om du bara behöver en skadestråle per partikel och vill slippa ammunitions- och avfyrningslogiken. Komponenten är `ABI.CCK.Components.GunController` i `Assembly-CSharp.dll`.
+[CVR Damage Raycaster](cvr-damage-raycaster) är ett enklare alternativ när det räcker med en skadestråle per partikel och ingen logik för ammunition eller avfyrning behövs. Gun Controller har typen `ABI.CCK.Components.GunController` i `Assembly-CSharp.dll`.

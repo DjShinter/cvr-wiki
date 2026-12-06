@@ -1,11 +1,11 @@
 ---
 title: "Wyłączanie obiektu GameObject w instancji domowej"
-description: "Wyłącz obiekt GameObject, gdy bieżąca instancja jest instancją domową gracza."
+description: "Wyłączanie obiektu GameObject, gdy gracz przebywa w swojej instancji domowej."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Ten skrypt wyłącza obiekt GameObject, gdy jesteś w swojej instancji domowej. Przypisz obiekt jako `TargetGameObject` na liście Bound Objects komponentu. Przy uruchomieniu skrypt wyłączy ten obiekt, jeśli `InstancesAPI.IsHomeInstance` ma wartość prawda.
+Skrypt wyłącza obiekt GameObject, gdy bieżąca instancja jest instancją domową gracza. Na liście Bound Objects komponentu przypisz obiekt pod nazwą `TargetGameObject`. Przy uruchomieniu skrypt wyłączy przypisany obiekt, jeśli `InstancesAPI.IsHomeInstance` ma wartość prawdziwą.
 
 ```lua
 

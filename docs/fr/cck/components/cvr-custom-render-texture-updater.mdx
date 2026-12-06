@@ -1,35 +1,35 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Appelle Update() une fois par image sur la CustomRenderTexture assignée."
+description: "Actualise la Custom Render Texture associée en appelant Update() à chaque image."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
 sourceHash: "361ed4560a79"
 ---
 
-Ce composant appelle [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) une fois par image sur la [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) que vous lui assignez.
+À chaque image, le composant CVR Custom Render Texture Updater appelle [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) sur la [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) qui lui est assignée.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom                   | Type                  | Description |
 |-----------------------|-----------------------|-------------|
 | `customRenderTexture` | `CustomRenderTexture` | Texture à mettre à jour à chaque image. Le jeu saute la mise à jour tant que vous n’avez pas assigné de texture. |
 | `updatePeriod`        | `float`               | (À venir dans public-nightly) Intervalle en secondes entre les mises à jour. La valeur par défaut est `0`. À `0` ou en dessous, la texture continue de se mettre à jour à chaque image. |
 
-:::note[Coming in public-nightly]
-Depuis le build 27128313 (2026-12-03), le composant dispose du champ `updatePeriod`. Avec une valeur positive, il met à jour la texture au plus une fois par intervalle, mesuré en temps de jeu (`Time.time`). Les scripts Lua hors scripts d’événement peuvent lire `updatePeriod` sur n’importe quel composant de ce type et le modifier sur un composant de leur propre contenu.
+:::note[À venir dans public-nightly]
+Depuis le build 27128313 (2026-12-03), le champ `updatePeriod` permet d’espacer les mises à jour. Si sa valeur est positive, le composant actualise la texture au plus une fois par intervalle, en temps de jeu (`Time.time`). À l’exception des scripts d’événement, les scripts Lua peuvent lire `updatePeriod` sur n’importe quel composant de ce type et changer sa valeur sur les composants de leur propre contenu.
 :::
 
-Si le filtre de contenu du joueur qui voit ce contenu en bloque les caméras, le jeu retire ce composant (règle `Removable.Cameras`).
+Le jeu retire ce composant si les réglages du joueur qui affiche le contenu en bloquent les caméras (règle `Removable.Cameras` du filtre de contenu).
 
-:::note[Coming in public-nightly]
-Depuis le build 27128313 (2026-12-03), quand un avatar ou un prop est chargé et que le jeu lui attribue sa propre copie d’une Custom Render Texture, le jeu copie aussi les matériaux de mise à jour et d’initialisation s’ils référencent une texture de rendu. Ces matériaux pointent alors vers les copies des textures de rendu de ce contenu, sans utiliser les textures d’origine partagées. Si la texture d’origine est réglée sur Realtime, le jeu passe la copie en OnDemand et la met à jour depuis l’objet racine du contenu à l’intervalle `updatePeriod` de la texture. Les mises à jour s’interrompent tant que cet objet racine est inactif. Si un script modifie ensuite `updateMode` ou `updatePeriod` sur la copie, les mises à jour se poursuivent au même rythme.
+:::note[À venir dans public-nightly]
+Depuis le build 27128313 (2026-12-03), lorsque le jeu charge un avatar ou un prop et lui attribue une copie de la Custom Render Texture, il duplique aussi les matériaux de mise à jour et d’initialisation s’ils font référence à une texture de rendu. Dans ces matériaux dupliqués, les références aux textures de rendu partagées désignent alors les copies propres à ce contenu. Si la ressource d’origine est réglée sur Realtime, le jeu règle la copie sur OnDemand et l’actualise depuis le GameObject racine du contenu, à l’intervalle `updatePeriod` de la texture. Les mises à jour sont donc suspendues tant que ce GameObject est inactif. Modifier ensuite `updateMode` ou `updatePeriod` sur la copie par script ne permet ni d’interrompre ces mises à jour ni d’en changer la cadence.
 :::
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Blitter](cvr-blitter) et [CVR Global Shader Updater](cvr-global-shader-updater).
+Consultez aussi [CVR Blitter](cvr-blitter) et [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRCustomRenderTextureUpdater` dans `Assembly-CSharp.dll`.

@@ -1,19 +1,19 @@
 ---
 title: "Control Point"
-description: "Настройки точки захвата для начисления очков через Game Instance Controller. В текущей сборке игры эти настройки не используются."
+description: "Настройки точки захвата для передачи очков в Game Instance Controller. В текущей сборке игры эти настройки не используются."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Control Point хранит настройки точки захвата, привязанной к [Game Instance Controller](game-instance-controller). В текущей сборке игра только хранит эти значения. Механика захвата пока не реализована.
+В текущей сборке компонент Control Point только хранит настройки точки захвата, связанной с [Game Instance Controller](game-instance-controller). Игра не считывает эти значения для захвата точки.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Разрешено только для миров" variant="success" />
 
 :::caution
-В CCK и в игре класс содержит только поля настроек и метод `Reset()`, который создаёт `referenceID`. В остальных файлах игры этот класс встречается только в списке разрешённых компонентов фильтра контента и в списке типов Lua. Захват и начисление очков в текущей сборке не работают.
+И в CCK, и в игре у класса есть только поля настроек и метод `Reset()`, который создаёт `referenceID`. В остальном коде игры класс упоминается только в списке разрешённых компонентов фильтра контента и в списке типов Lua, поэтому в текущей сборке точку нельзя захватить или получить за неё очки.
 :::
 
-## Поля
+## Поля [#fields]
 
 | Имя | Тип | По умолчанию | Описание |
 |-----|-----|--------------|----------|
@@ -24,10 +24,10 @@ Control Point хранит настройки точки захвата, при�
 | `recaptureDelay` | `float` | `30` | Сколько секунд должно пройти после захвата, прежде чем точку можно будет захватить снова. |
 | `scorePerSecond` | `int` | `1` | Сколько очков за секунду получает команда, удерживающая точку. |
 
-## См. также
+## См. также [#related]
 
-См. [Game Instance Controller](game-instance-controller), [Combat System](combat-system) и [Score Board Controller](score-board-controller).
+[Game Instance Controller](game-instance-controller), [Combat System](combat-system) и [Score Board Controller](score-board-controller)
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.ControlPoint` в `Assembly-CSharp.dll`.
+Тип `ABI.CCK.Components.ControlPoint` находится в `Assembly-CSharp.dll`.

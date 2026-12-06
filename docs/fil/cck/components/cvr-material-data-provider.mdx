@@ -1,67 +1,67 @@
 ---
 title: "CVR Material Data Provider"
-description: "Nagpapasa ng mga transform matrix, mesh buffer, skinned vertex buffer o render texture sa mga material property o UAV slot sa bawat frame."
+description: "Sa bawat frame, nagpapasa ng mga transform matrix, mesh buffer, skinned vertex buffer o render texture sa mga material property o UAV slot."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-Ipinapasa ng `CVRMaterialDataProvider` sa shader ang data na karaniwang hindi nito mabasa, gaya ng mga transform matrix, raw vertex o index buffer, o render texture. Dumadaan ang data sa isang material property o random-write (UAV) slot. Idagdag ang provider sa listahan ng isang [CVR Render Controller](cvr-render-controller) para patakbuhin ito sa bawat frame.
+Ipinapasa ng `CVRMaterialDataProvider` sa shader ang data na karaniwang hindi nito naa-access, gaya ng mga transform matrix, raw na vertex buffer o index buffer, at render texture. Dumaraan ang data sa material property o random-write (UAV) slot. Dapat ilista ang provider sa isang [CVR Render Controller](cvr-render-controller), na siyang nagpapatakbo rito sa bawat frame.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="Pinapayagan sa mga avatar at prop" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan             | Type                   | Default        | Paglalarawan |
+| Pangalan             | Uri                    | Default        | Paglalarawan |
 |----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
-| `dataMode`           | `DataMode`             | `TransformWorldToLocal` | Data na ipapasa. Ang label sa Inspector ay Data Source Type. |
-| `dataType`           | `DataType`             | `ReadOnly`     | Read-only na material binding o read-write na UAV binding. Ang label sa Inspector ay Type of Access. |
-| `uavSlot`            | `UAVslot`              | `U2`           | UAV register na gagamitin kapag nakatakda ang `dataType` sa `ReadWrite`. Ang label sa Inspector ay UAV Register. |
-| `shaderPropertyName` | `string`               | `_ShaderData`  | Material property na tatanggap ng data. |
-| `materials`          | `Material[]`           | walang laman   | Mga material na lalagyan ng data. Inaalis ang mga null na entry. |
-| `transforms`         | `Transform[]`          | walang laman   | Mga transform para sa mga matrix mode. |
-| `Renderer`           | `Renderer`             | wala           | Source ng mesh para sa mga mesh buffer mode (`MeshRenderer` na may `MeshFilter`, o `SkinnedMeshRenderer`). |
-| `smr`                | `SkinnedMeshRenderer`  | wala           | Source para sa mga skinned vertex buffer mode. |
-| `rt`                 | `RenderTexture`        | wala           | Source para sa `RenderTextureData`. |
-| `BufferSize`, `StrideSize` | `int`            | `0`            | Impormasyon para lang sa pag-debug. |
+| `dataMode`           | `DataMode`             | `TransformWorldToLocal` | Data Source Type sa Inspector. Tinutukoy nito kung anong data ang ipapasa. |
+| `dataType`           | `DataType`             | `ReadOnly`     | Type of Access sa Inspector. Pagpipilian ang read-only na material binding at read-write na UAV binding. |
+| `uavSlot`            | `UAVslot`              | `U2`           | UAV Register sa Inspector. Ginagamit ang register na ito kapag nakatakda ang `dataType` sa `ReadWrite`. |
+| `shaderPropertyName` | `string`               | `_ShaderData`  | Material property na pagsusulatan ng data. |
+| `materials`          | `Material[]`           | walang laman   | Mga material na tatanggap ng data. Inaalis sa listahan ang mga null na entry. |
+| `transforms`         | `Transform[]`          | walang laman   | Mga transform na pinagkukunan ng matrix sa mga mode na gumagamit nito. |
+| `Renderer`           | `Renderer`             | wala           | Renderer na pinagmumulan ng mesh sa mga mode para sa mesh buffer (`MeshRenderer` na may `MeshFilter`, o `SkinnedMeshRenderer`). |
+| `smr`                | `SkinnedMeshRenderer`  | wala           | Renderer na pinagkukunan ng buffer sa mga mode para sa skinned vertex buffer. |
+| `rt`                 | `RenderTexture`        | wala           | Render texture na pinagkukunan ng data sa `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int`            | `0`            | Impormasyong ginagamit lamang sa pag-debug. |
 
-Hindi puwedeng lagyan ng keyframe ang `dataMode`, `dataType` at `uavSlot`, kaya hindi mo mai-animate ang mga ito.
+Minarkahan ang `dataMode`, `dataType` at `uavSlot` bilang mga field na hindi puwedeng lagyan ng keyframe, kaya hindi maaaring i-animate ang mga ito.
 
-### DataMode
+### DataMode [#datamode]
 
-| Value                                     | Int | Ipinapasa |
+| Value                                     | Int | Ipinapasang data |
 |-------------------------------------------|-----|-----------------------------------------------------------------------------|
-| `TransformWorldToLocal`                   | 0   | `worldToLocalMatrix` ng bawat transform, bilang matrix array. |
-| `TransformLocalToWorld`                   | 1   | `localToWorldMatrix` ng bawat transform, bilang matrix array. |
-| `MeshVertexBuffer`                        | 2   | Unang vertex buffer ng mesh, bilang raw buffer. |
-| `MeshIndexBuffer`                         | 3   | Index buffer ng mesh, bilang raw buffer. |
-| `SkinnedMeshRendererVertexBuffer`         | 4   | Skinned (deformed) vertex buffer ng `smr`, na ina-update sa bawat frame. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5   | Skinned vertex buffer ng `smr` mula sa nakaraang frame. |
-| `RenderTextureData`                       | 6   | `rt` bilang texture (read-only) o random write target (read-write). |
-| `LastFrameTransformWorldToLocal`          | 7   | Gaya ng mode 0, pero mula sa nakaraang frame ang mga matrix. |
-| `LastFrameTransformLocalToWorld`          | 8   | Gaya ng mode 1, pero mula sa nakaraang frame ang mga matrix. |
+| `TransformWorldToLocal`                   | 0   | Array ng `worldToLocalMatrix` mula sa bawat transform. |
+| `TransformLocalToWorld`                   | 1   | Array ng `localToWorldMatrix` mula sa bawat transform. |
+| `MeshVertexBuffer`                        | 2   | Unang vertex buffer ng mesh, na ipinapasa bilang raw buffer. |
+| `MeshIndexBuffer`                         | 3   | Index buffer ng mesh, na ipinapasa bilang raw buffer. |
+| `SkinnedMeshRendererVertexBuffer`         | 4   | Skinned vertex buffer ng `smr`, na naglalaman ng mga vertex matapos ma-deform ang mesh at ina-update kada frame. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5   | Kopya ng skinned vertex buffer ng `smr` sa nakaraang frame. |
+| `RenderTextureData`                       | 6   | `rt` bilang texture para sa read-only na access o bilang random write target para sa read-write na access. |
+| `LastFrameTransformWorldToLocal`          | 7   | Mga matrix ng mode 0 mula sa nakaraang frame. |
+| `LastFrameTransformLocalToWorld`          | 8   | Mga matrix ng mode 1 mula sa nakaraang frame. |
 
-### DataType
+### DataType [#datatype]
 
 | Value       | Epekto |
 |-------------|---------------------------------------------------------------------------------------|
-| `ReadOnly`  | Ikinakabit ang buffer o texture sa `shaderPropertyName` ng bawat material. |
-| `ReadWrite` | Ikinakabit ang buffer o texture bilang random write target sa `uavSlot` (`U2` hanggang `U7`). |
+| `ReadOnly`  | Bina-bind ang buffer o texture sa property na tinutukoy ng `shaderPropertyName` sa bawat material. |
+| `ReadWrite` | Bina-bind ang buffer o texture sa `uavSlot` (`U2` hanggang `U7`) bilang random write target. |
 
-Binabalewala ng mga matrix mode at ng `SkinnedMeshRendererPreviousVertexBuffer` ang `dataType` at laging sumusulat sa material property.
+Sa mga mode na gumagamit ng matrix at sa `SkinnedMeshRendererPreviousVertexBuffer`, laging isinusulat ang data sa material property anuman ang nakatakda sa `dataType`.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa laro, ang `CVRRenderController` na may provider sa listahan nito ang tanging nagse-set up at nagpapatakbo rito. Wala itong sariling update loop. Sa setup, sinusuri ng provider ang source para sa napiling mode. Kung kulang ang source (walang renderer o mesh, walang `smr` o walang `rt`), inaalis ang component.
+Walang sariling update loop ang provider sa laro, kaya ang `CVRRenderController` na may provider sa listahan nito ang tanging naghahanda at nagpapatakbo rito. Habang inihahanda ang provider, sinusuri nito kung naroon ang source na kailangan ng napiling mode. Inaalis ang component kung walang renderer o mesh, walang `smr` o walang `rt` na kailangan ng mode.
 
-Nagdadagdag ang mga mesh at skinned mode ng flag para sa raw buffer sa mesh o renderer para magamit ang buffer sa binding. Kung ayaw mong mabago ang shared na mesh asset, idagdag ang renderer sa `renderersToInstantiate` ng controller. Ino-on ng `RenderTextureData` ang random write sa `rt` kung naka-off ito. Ginagawa ulit ang texture sa prosesong ito.
+Sa mga mode para sa mesh at skinned mesh, idinaragdag sa mesh o renderer ang flag para sa raw buffer upang ma-bind ang buffer. Upang maiwasang mabago ang shared na mesh asset, idagdag ang renderer sa `renderersToInstantiate` ng controller. Kapag naka-disable ang random write, ine-enable ito ng `RenderTextureData` sa `rt`, kaya muling binubuo ang texture.
 
-Kapag suot ng lokal na manlalaro ang avatar, sine-set ng mga skinned mode ang `updateWhenOffscreen` sa `smr` para tuloy ang pag-update ng buffer kahit wala sa view ang mesh. Sa skinned mode para sa nakaraang frame, salitan ang dalawang buffer na pinagkokopyahan ng vertex buffer sa bawat frame.
+Kapag ginagamit ng lokal na manlalaro ang avatar, itinatakda ng mga skinned mode ang `updateWhenOffscreen` sa `smr` upang patuloy na ma-update ang buffer kahit wala sa view ang mesh. Sa skinned mode na gumagamit ng data mula sa nakaraang frame, kinokopya ang vertex buffer kada frame sa isa sa dalawang buffer, nang salitan.
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) at [CVR Material Driver](cvr-material-driver).
+Tingnan din ang [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) at [CVR Material Driver](cvr-material-driver).
 
-## Source
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRMaterialDataProvider` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` sa `Assembly-CSharp-Editor.dll`.

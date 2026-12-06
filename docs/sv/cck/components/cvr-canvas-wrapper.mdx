@@ -1,50 +1,50 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Anger interaktionsavståndet och ställer in en collider som utlösare för Canvas-gränssnitt i världskoordinater."
+description: "Styr interaktionsavståndet för Canvas-gränssnitt i världskoordinater och ger dem en collider som fungerar som utlösare."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
 sourceHash: "23ddb9073ac2"
 ---
 
-Lägg CVR Canvas Wrapper på samma GameObject som en `Canvas` för att styra hur långt bort spelare kan interagera med den och få en collider som täcker ytan och fungerar som utlösare. Om komponenten saknas lägger spelet till en med standardinställningar.
+En CVR Canvas Wrapper på samma GameObject som en `Canvas` styr gränssnittets interaktionsavstånd och ger det en collider som fungerar som utlösare och följer gränssnittets mått. När en Canvas saknar komponenten lägger spelet till den med standardinställningar.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn                   | Typ     | Standardvärde | Beskrivning |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100`   | Största interaktionsavståndet, mätt från träffpunkten till strålens startpunkt. CCK begränsar värdet till intervallet `0` till `100`. |
+| `interactionDistance` | `float` | `100`   | Största avstånd som tillåts mellan träffpunkten och strålens startpunkt vid interaktion. CCK begränsar värdet till intervallet från `0` till `100`. |
 
-Spelversionen har dessutom fältet `doNotTouchCollider`. När fältet är aktiverat lämnar `Start` collidern som den är. CCK serialiserar inte fältet, så du kan inte ställa in det där.
+Spelversionen har dessutom fältet `doNotTouchCollider`, som gör att `Start` lämnar collidern orörd när fältet är aktiverat. Eftersom CCK inte serialiserar fältet går det inte att ställa in där.
 
-## Egenskaper och metoder
+## Egenskaper och metoder [#properties-and-methods]
 
 | Namn                                         | Beskrivning |
 |----------------------------------------------|-------------|
-| `IsCanvasEnabled`                            | `true` om Canvas finns och `isActiveAndEnabled` är sant. |
-| `UpdateColliderForRenderMode()`              | Aktiverar `BoxCollider` enbart i `RenderMode.WorldSpace` och anpassar dess storlek till `RectTransform`. Anropa metoden efter byte av renderingsläge under körtid. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Statisk metod. Lägger till komponenten på en Canvas som saknar den och markerar den som en äldre variant, så att den även får en `GraphicRaycaster`. |
+| `IsCanvasEnabled`                            | `true` när komponenten Canvas finns och dess `isActiveAndEnabled` är sant. |
+| `UpdateColliderForRenderMode()`              | Aktiverar `BoxCollider` enbart i `RenderMode.WorldSpace` och anpassar colliderns storlek till `RectTransform`. Metoden ska anropas efter byte av renderingsläge vid körning. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Statisk metod som lägger till en CVR Canvas Wrapper där den saknas och markerar komponenten som en äldre variant, så att den även får en `GraphicRaycaster`. |
 
-## Beteende
+## Beteende [#behaviour]
 
-Komponenten behöver en `Canvas` på samma GameObject. Om den saknas loggar komponenten ett fel och tar bort sig själv.
+Om en `Canvas` saknas på samma GameObject loggar komponenten ett fel och tar bort sig själv.
 
-I `Start` lägger komponenten till en `BoxCollider` om det behövs. Bara den äldre varianten som spelet lägger till automatiskt lägger också till en `GraphicRaycaster`. Lägg själv till en sådan i en ny uppsättning. Komponenten gör collidern till en utlösare med bredd och höjd från rektangelns `sizeDelta`, djupet `0.0125 / lossyScale.z` och en mittpunkt som förskjuts efter pivotpunkten. Om storleken är NaN eller oändlig används `0.0125`.
+I `Start` läggs en `BoxCollider` till om en sådan saknas. Spelet lägger bara till en `GraphicRaycaster` för den äldre variant som skapas automatiskt, så i en ny konfiguration behöver den läggas till separat. Komponenten gör collidern till en utlösare och anger bredd och höjd enligt rektangelns `sizeDelta`, djupet till `0.0125 / lossyScale.z` och förskjutningen av mittpunkten utifrån pivotpunkten. Om storleken är NaN eller oändlig används `0.0125` som reservvärde.
 
-Canvas-komponentens `worldCamera` sätts till spelarens aktiva kamera i `Start` och varje gång spelaren växlar mellan skrivbordsläge och VR.
+Canvas-komponentens `worldCamera` sätts till spelarens aktiva kamera i `Start` och uppdateras varje gång spelaren växlar mellan skrivbordsläge och VR.
 
-:::tip[Out-of-bounds UI elements]
-Collidern som skapas täcker bara ytan som Canvas upptar. Interaktiva element utanför bredden och höjden för `Canvas` behöver därför egna colliders.
+:::tip[Gränssnittselement utanför Canvas-ytan]
+Collidern som skapas täcker bara gränssnittets rektangel. Interaktiva element utanför den yta som anges av bredden och höjden på `Canvas` behöver därför egna colliders.
 :::
 
-:::tip[Disable interaction]
-Vill du hindra spelare från att interagera med en Canvas i världskoordinater lägger du till den här komponenten och stänger av den.
+:::tip[Avstängning av interaktion]
+Interaktion med en Canvas i världskoordinater stängs av genom att lägga till CVR Canvas Wrapper och inaktivera komponenten.
 :::
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) och [CVR Interactable](cvr-interactable).
+Se även [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) och [CVR Interactable](cvr-interactable).
 
-## Källa
+## Källa [#source]
 
 `ABI.CCK.Components.CVRCanvasWrapper` i `Assembly-CSharp.dll`.

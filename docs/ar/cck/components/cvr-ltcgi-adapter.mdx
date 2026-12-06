@@ -1,40 +1,40 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "يضيف LTCGI، وهي إضاءة شاملة تعتمد على دوال جيب التمام المحوّلة خطيًا، إلى عالم ChilloutVR ويتيح التحكّم فيها في وقت التشغيل."
+description: "يدعم مكوّن CVR LTCGI Adapter الإضاءة الشاملة بدوال جيب التمام المحوّلة خطيًا (LTCGI) في عوالم ChilloutVR، ويتيح التحكّم في الإضاءة أثناء التشغيل."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
 sourceHash: "8c671df73324"
 ---
 
-أضف CVR LTCGI Adapter إلى عالمك إذا أردت استخدام [LTCGI](https://ltcgi.dev/) لإضاءة المشهد من أسطح الشاشات ومشغّلات الفيديو. ينسخ CCK بيانات LTCGI Controller إلى المكوّن عند البناء، وتعيد اللعبة إنشاء مكوّن تشغيل LTCGI من تلك النسخة.
+يتيح مكوّن CVR LTCGI Adapter استخدام الشاشات ومشغّلات الفيديو مصادرَ إضاءة سطحية في العالم بتقنية [LTCGI](https://ltcgi.dev/). وعند بناء العالم، ينسخ CCK بيانات وحدة التحكّم LTCGI Controller إلى المكوّن، ثم تستخدم اللعبة هذه البيانات لإعادة إنشاء بيئة تشغيل LTCGI.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-:::caution[استخدم النسخة المتفرّعة المتوافقة من LTCGI]
-يشير محرّر CCK إلى نسخة متفرّعة من LTCGI (`https://github.com/kafeijao/ltcgi/`)، وتستخدم أزرار التثبيت في لوحة Inspector تلك النسخة. تجد إصداراتها في [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
+:::caution[النسخة المتفرّعة المتوافقة من LTCGI]
+تثبّت أزرار لوحة Inspector في محرّر CCK النسخة المتفرّعة من حزمة LTCGI التي يشير إليها المحرّر (`https://github.com/kafeijao/ltcgi/`). وتتوفر إصداراتها في [صفحة إصدارات النسخة المتفرّعة](https://github.com/kafeijao/ltcgi/releases/latest).
 :::
 
-## الإعداد
+## الإعداد [#setup]
 
-ترشدك لوحة Inspector في كل خطوة.
+تبيّن لوحة Inspector الإجراء المطلوب في كل خطوة من خطوات الإعداد.
 
-1. أضف **ChilloutVR/CVR LTCGI Adapter** إلى أي كائن GameObject. إذا لم يكن LTCGI في المشروع بعد، يظهر قسم **Missing LTCGI** في لوحة Inspector مع رسالة خطأ تفيد بتعذّر العثور عليه.
-2. انقر **Import LTCGI via UPM** لتثبيت الحزمة (`at.pimaker.ltcgi`) إذا لم تكن مثبتة. إذا تعذّر التثبيت، بسبب غياب git مثلًا، فاستخدم **Download Unity 2021 LTCGI UnityPackage** واستورد الحزمة يدويًا. يفتح **Open LTCGI Repo** مستودع النسخة المتفرّعة.
-3. بعد تثبيت LTCGI، تنبّهك لوحة Inspector إلى غياب LTCGI Controller عن المشهد.
-4. انقر **Create LTCGI Controller** لإضافة وحدة التحكّم إلى كائن GameObject نفسه من `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`.
-5. اضبط LTCGI Controller كالمعتاد، مثل تعيين نسيج مشغّل الفيديو.
+1. أضف **ChilloutVR/CVR LTCGI Adapter** إلى أي GameObject. إذا لم تكن حزمة LTCGI مثبّتة في المشروع، تعرض لوحة Inspector قسم **Missing LTCGI** وفيه رسالة خطأ تفيد بتعذّر العثور عليها.
+2. انقر **Import LTCGI via UPM** لتثبيت حزمة `at.pimaker.ltcgi` إذا لم تكن مثبّتة بالفعل. وإذا تعذّر التثبيت، لغياب Git مثلًا، فانقر **Download Unity 2021 LTCGI UnityPackage** واستورد الحزمة يدويًا. يفتح زر **Open LTCGI Repo** مستودع النسخة المتفرّعة.
+3. بعد تثبيت الحزمة، تعرض لوحة Inspector تحذيرًا يفيد بأن المشهد لا يحتوي على وحدة التحكّم LTCGI Controller.
+4. انقر **Create LTCGI Controller** لإضافة وحدة التحكّم إلى GameObject نفسه من أصل Prefab الموجود في `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`.
+5. اضبط وحدة التحكّم LTCGI Controller بالطريقة المعتادة، كتعيين نسيج مشغّل الفيديو مثلًا.
 
-استخدم مكوّن CVR LTCGI Adapter واحدًا في كل مشهد. إذا أضفت مكوّنًا ثانيًا، يعرض مربع حوار حذف المكوّن الجديد وإبراز الموجود في المحرّر. وتصدر خطوة البناء أيضًا تحذيرًا إذا عثرت على أكثر من مكوّن.
+يكفي مكوّن CVR LTCGI Adapter واحد لكل مشهد. فعند إضافة مكوّن ثانٍ، يعرض المحرّر مربع حوار يتيح حذف المكوّن الجديد وإبراز المكوّن الموجود، وتصدر خطوة البناء أيضًا تحذيرًا إذا وجدت أكثر من مكوّن.
 
-## خطوة البناء
+## خطوة البناء [#build-step]
 
-بدءًا من CCK 4.0.3-Preview.2-WASM، يملأ معالج بناء العوالم `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` بيانات المكوّن عند كل بناء للعالم، باستثناء بنية الاختبار في Play Mode. كانت الخطوة موجودة في شيفرة المحرّر للمكوّن في CCK 4.0.2 Preview.3-Wasm.44 من دون أن يستدعيها شيء. إذا رفعت عالمًا باستخدام ذلك الإصدار ولم يعمل LTCGI فيه، فحدّث CCK وأعد بناء العالم.
+اعتبارًا من CCK 4.0.3-Preview.2-WASM، يملأ معالج بناء العوالم `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` بيانات المكوّن كلما بُني العالم، عدا البناء المخصّص للاختبار في Play Mode. وكانت هذه الخطوة موجودةً في شيفرة محرّر المكوّن في CCK 4.0.2 Preview.3-Wasm.44، لكنها لم تكن تُستدعى. فإذا رُفع عالم باستخدام ذلك الإصدار ولم تعمل فيه إضاءة LTCGI، يلزم تحديث CCK وإعادة بناء العالم.
 
-تعمل هذه الخطوة عند وجود رمز الترجمة الشرطية `LTCGI_INCLUDED` ووحدة LTCGI Controller في المشهد. عندئذ تحدّث خامات LTCGI وتبني مصفوفات أنسجة مستويات التفاصيل (LOD) إذا كانت خاصية `PrecomputeOnBuild` مفعّلة في وحدة التحكّم. يجب أن يكون `LTCGI_UdonAdapter` على كائن GameObject نفسه الذي يحمل وحدة التحكّم. إذا غاب، تسجّل الخطوة تحذيرًا بأن LTCGI لن يعمل ثم تتوقّف. إذا كان موجودًا، تستخدم أول مكوّن CVR LTCGI Adapter في المشهد أو تضيف واحدًا بجوار `LTCGI_UdonAdapter` إذا لم تجده. ثم تضبط `version` على `V1` وتنسخ البيانات إلى `serializedDataV1` وتسجّل إصدار الحزمة.
+لا تنفَّذ خطوة البناء إلا إذا كان رمز التصريف الشرطي `LTCGI_INCLUDED` معرّفًا وكانت وحدة التحكّم LTCGI Controller موجودةً في المشهد. عندئذ يحدّث المعالج خامات LTCGI، ويبني مصفوفات أنسجة مستويات التفاصيل (LOD) إذا كان الخيار `PrecomputeOnBuild` مفعّلًا في وحدة التحكّم. ويتطلّب إكمال الخطوة وجود `LTCGI_UdonAdapter` على GameObject نفسه الذي يحمل وحدة التحكّم، وإلا سجّل المعالج تحذيرًا يفيد بأن LTCGI لن يعمل وتوقّف. وإذا استُوفي الشرط، يستخدم المعالج أول مكوّن CVR LTCGI Adapter في المشهد. فإن خلا المشهد من هذا المكوّن، أضافه المعالج إلى GameObject الذي يحمل `LTCGI_UdonAdapter`. ثم يضبط `version` على `V1`، وينسخ البيانات إلى `serializedDataV1`، ويسجّل إصدار الحزمة.
 
-## الحقول
+## الحقول [#fields]
 
-تملأ خطوة البناء هذه الحقول تلقائيًا.
+تُملأ هذه الحقول تلقائيًا أثناء البناء، ولا تحتاج إلى تعديل يدوي.
 
 | الاسم | النوع | الوصف |
 |-------|-------|-------|
@@ -42,52 +42,52 @@ sourceHash: "8c671df73324"
 | `ltgciVersion` | `string` | إصدار حزمة `at.pimaker.ltcgi` المثبّتة، ويسجَّل أثناء البناء. |
 | `serializedDataV1` | `DataV1` | نسخة من مدخلات وحدة تحكّم LTCGI اللازمة في وقت التشغيل. |
 
-يحفظ `DataV1` كل ما يحتاج إليه LTCGI في وقت التشغيل. يشمل ذلك مكوّنات التصيير التي فعّلت LTCGI عليها، وخرائط الإضاءة الافتراضية والخاصة بكل مكوّن تصيير مع متّجهات ST لكل منها، وأقنعة الشخصيات الافتراضية ومكوّنات التصيير، ومعامل ضرب خرائط الإضاءة. ويشمل كذلك كائنات GameObject للشاشات ومكوّنات Transform لها، وأعداد الشاشات (الإجمالي، والخاضعة للأقنعة، والخاضعة لأقنعة الشخصيات الافتراضية، والديناميكية)، ونسيجَي جداول البحث (LUT)، وأنسجة LOD وأربع مصفوفات ثابتة لأنسجة LOD، وأربع مصفوفات لرؤوس الشاشات، وبيانات إضافية، ونسيج معاملات المظلّل الثابتة، ومدخل التمويه `CustomRenderTexture`.
+يجمع `DataV1` البيانات التي يحتاج إليها LTCGI في وقت التشغيل، ومنها مكوّنات التصيير التي فُعّل فيها LTCGI، وخرائط الإضاءة الافتراضية والخرائط الخاصة بكل مكوّن تصيير مع متّجهات ST المقابلة، وأقنعة الأفاتارات ومكوّنات التصيير، ومعامل ضرب خرائط الإضاءة. ويتضمّن أيضًا عناصر GameObject ومكوّنات Transform الخاصة بالشاشات، وأعداد الشاشات بحسب الفئة (الإجمالي، والخاضعة للأقنعة، والخاضعة لأقنعة الأفاتارات، والديناميكية). وتضمّ بقية البيانات نسيجَي جداول البحث (LUT)، وأنسجة LOD وأربع مصفوفات ثابتة لأنسجة LOD، وأربع مصفوفات لرؤوس الشاشات، وبيانات إضافية، ونسيج معاملات المظلّل الثابتة، ومدخل التمويه `CustomRenderTexture`.
 
-## وقت التشغيل
+## وقت التشغيل [#runtime]
 
-تتحقّق اللعبة من `version` عند تحميل العالم. إذا كان الإصدار `V1`، تضيف مكوّن تشغيل LTCGI إلى كائن GameObject نفسه وتملؤه من `serializedDataV1`. لأي إصدار آخر، تسجّل تحذيرًا وتزيل CVR LTCGI Adapter.
+تقرأ اللعبة قيمة `version` عند تحميل العالم. فإن كانت `V1`، أضافت مكوّن تشغيل LTCGI إلى GameObject نفسه وهيّأته بالبيانات المحفوظة في `serializedDataV1`، وإن كانت أيّ قيمة أخرى سجّلت تحذيرًا وأزالت مكوّن CVR LTCGI Adapter.
 
-يمكنك استدعاء دالتين عامّتين من أحداث UnityEvent، مثل حدث زر في الواجهة أو إجراء من [CVR Interactable](cvr-interactable). يعمل LTCGI سواء استخدمتهما أم تركتهما.
+يتيح المكوّن دالتين عامّتين يمكن استدعاؤهما عبر UnityEvent، مثل حدث زر في الواجهة أو إجراء في مكوّن [CVR Interactable](cvr-interactable). واستخدام الدالتين اختياري، إذ تعمل إضاءة LTCGI من دون استدعائهما.
 
 | الدالة | الوصف |
 |--------|-------|
 | `SetGlobalState(bool state)` | يشغّل LTCGI أو يوقفه على مستوى العالم. لتحسين الأداء عند إيقافه، بدّل أيضًا إلى خامات عُطّل فيها LTCGI. |
 | `SetVideoTexture(Texture texture)` | يغيّر نسيج الفيديو الآني الذي يستخدمه LTCGI. لهذا الاستدعاء تكلفة ملحوظة، فاستدعِ الدالة عند تغيّر المصدر فقط. |
 
-عند تثبيت LTCGI في المحرّر، تمرّر كلتا الدالتين الاستدعاء إلى وحدة تحكّم LTCGI في المشهد، لتتمكّن من تجربتهما في وضع التشغيل.
+عند تثبيت حزمة LTCGI في المشروع، تمرّر الدالتان الاستدعاءات في المحرّر إلى وحدة التحكّم LTCGI Controller في المشهد، مما يتيح تجربتهما أثناء Play Mode.
 
-## LTCGI على الشخصيات الافتراضية
+## إضاءة LTCGI على الأفاتارات [#ltcgi-on-avatars]
 
-تدعم بعض المظلّلات LTCGI، مثل Poiyomi، ولا تعرض خياره إلا بعد تثبيت حزمة LTCGI في المشروع. يؤثّر LTCGI في الأداء بشكل ملحوظ، لذا أضف خيار تبديل ليتمكّن اللاعبون من إيقافه على شخصيتك الافتراضية.
+تدعم بعض المظلّلات، ومنها Poiyomi، إضاءة LTCGI ولا يظهر خيار تفعيلها فيها إلا بعد تثبيت الحزمة في المشروع. ولأن لهذه الإضاءة أثرًا ملحوظًا في الأداء، يُفضّل توفير خيار على الأفاتار يمكّن اللاعبين من إيقافها.
 
-## إزالة حزمة LTCGI
+## إزالة حزمة LTCGI [#removing-the-ltcgi-package]
 
 1. افتح **Window > Package Manager**، وحدّد حزمة LTCGI ثم انقر **Remove**.
-2. إذا ظهرت أخطاء تصريف بعد ذلك، فافتح **Edit > Project Settings > Player**، وابحث عن **Scripting Define Symbols** واحذف `LTCGI_INCLUDED`.
+2. افتح **Edit > Project Settings > Player** إذا ظهرت أخطاء تصريف بعد الإزالة، ثم ابحث عن **Scripting Define Symbols** واحذف `LTCGI_INCLUDED`.
 
-## استكشاف الأخطاء وإصلاحها
+## استكشاف الأخطاء وإصلاحها [#troubleshooting]
 
-### حزمة LTCGI غير متوافقة
+### لماذا يظهر الخطأ CS0117 عند تصريف حزمة LTCGI؟ [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-يعني هذا أن إصدار LTCGI الذي ثبّتّه لا يتوافق مع CCK. أزله من Package Manager وثبّت الإصدار المتوافق من النسخة المتفرّعة.
+يشير الخطأ إلى أن إصدار LTCGI المثبّت لا يتوافق مع CCK. ويُعالج بإزالة الحزمة من نافذة Package Manager وتثبيت الإصدار المتوافق من النسخة المتفرّعة.
 
-### تثبيت تالف أو غير مكتمل
+### لماذا يتعذّر العثور على النوع LTCGI_UdonAdapter؟ [#broken-or-incomplete-installation]
 
 ```text
 CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-يظهر هذا الخطأ عندما يكون رمز الترجمة الشرطية `LTCGI_INCLUDED` معرّفًا والحزمة غير موجودة. ثبّت LTCGI أو أزل آثاره بالكامل كما هو موضّح أعلاه.
+يظهر الخطأ إذا ظلّ رمز التصريف الشرطي `LTCGI_INCLUDED` معرّفًا في غياب الحزمة، ويُعالج بتثبيت LTCGI أو بإكمال خطوات إزالته الموضّحة أعلاه.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Mirror](cvr-mirror) و[CVR Global Shader Updater](cvr-global-shader-updater) و[CVR Video Player](cvr-video-player).
+[CVR Mirror](cvr-mirror)، و[CVR Global Shader Updater](cvr-global-shader-updater)، و[CVR Video Player](cvr-video-player).
 
-## المصدر
+## المصدر [#source]
 
-النوعان `ABI.CCK.Components.CVRLTCGIAdapter` و`ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` في `Assembly-CSharp.dll`، إلى جانب شيفرة المحرّر في نطاق الأسماء `ABI.CCK.Components` والنوع `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` في `Assembly-CSharp-Editor.dll`.
+يُعرَّف النوعان `ABI.CCK.Components.CVRLTCGIAdapter` و`ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` في `Assembly-CSharp.dll`. وترد شيفرة المحرّر ضمن نطاق الأسماء `ABI.CCK.Components`، إلى جانب النوع `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`، في `Assembly-CSharp-Editor.dll`.

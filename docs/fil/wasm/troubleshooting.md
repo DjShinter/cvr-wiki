@@ -1,143 +1,143 @@
 ---
 title: Pag-aayos ng problema
-description: Mga problemang madalas maranasan ng mga nagsusulat ng CVR WASM script habang nagbi-build o nagpapatakbo nito, at kung paano mo makikilala at maaayos ang mga ito.
+description: Mga karaniwang problema sa pag-build at pagpapatakbo ng mga CVR WASM script, kasama ang mga sintomas, sanhi at solusyon.
 tags: [wasm, troubleshooting]
 sourceHash: "9e8248ab9852"
 ---
 
-Narito ang mga problemang karaniwang lumalabas kapag nagsusulat ka ng CVR WASM script. Makikita mo kung ano ang sintomas, bakit ito nangyayari, at ano ang dapat mong baguhin. Kasama rito ang mga problemang lumalabas habang nagbi-build (sa Unity at sa publish step ng CCK), habang tumatakbo sa CVR, at sa logic para sa mga pahintulot, serialization, networking at storage.
+Saklaw ng pahinang ito ang mga karaniwang problemang nararanasan sa pagsulat ng mga CVR WASM script. Sa bawat kaso, inilalarawan ang sintomas, sanhi at kailangang baguhin. Nakaayos ang mga problema ayon sa kung kailan o saan lumilitaw ang mga ito. Kabilang dito ang pag-build sa Unity at pag-publish sa CCK, pagpapatakbo sa CVR, at mga problema sa logic ng script na may kinalaman sa mga pahintulot, serialization, networking at storage.
 
-Tingnan ang [Mga Error sa Pag-compile at Pag-debug](errors-and-debugging.md) para sa lahat ng ID ng validator, mga error ng C# compiler at mga sanhi ng mga ito sa ChilloutVR, pati kung saan ang log ng laro at aling mga linya ang hahanapin mo.
+Nasa [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md) ang kumpletong listahan ng mga ID ng validator at paliwanag sa mga error ng C# compiler at mga sanhi ng mga ito sa ChilloutVR. Nakasaad din doon kung nasaan ang log ng laro at aling mga linya ang dapat hanapin.
 
-## Habang nagbi-build
+## Mga problema sa pag-build [#build-time]
 
-### Natitigil ang unang CCK build sa "Installing..."
+### Bakit natitigil sa "Installing..." ang unang CCK build? [#first-cck-build-hangs-at-installing]
 
-Sa una mong build, ilang minuto na ang lumipas pero nasa "Installing .NET SDK" o "Installing WASI SDK" pa rin ang progress bar. Dina-download sa unang build ang .NET SDK, WASI SDK at CCK WASM module sa `ChilloutVR/CVRBuildTools/` na nasa lokal mong application data folder, kaya normal lang na maghintay. Hayaan mo itong matapos sa unang beses para magamit ng mga susunod na build ang cache. Kung talagang hindi na umuusad ang download, burahin ang mga folder na `local-dotnet/` / `wasi-sdk/` na hindi pa kumpleto at subukan ulit. Ida-download ulit ng `WasmBuildUtility.EnsureDotnetInstalled` ang mga iyon.
+Makalipas ang ilang minuto ng unang build, maaari pa ring nasa "Installing .NET SDK" o "Installing WASI SDK" ang progress bar. Karaniwan ito dahil dina-download pa ang .NET SDK, ang WASI SDK at ang CCK WASM module sa `ChilloutVR/CVRBuildTools/` sa loob ng lokal na folder para sa application data. Hayaang matapos ang unang build upang magamit ang na-cache na mga file sa mga susunod na build. Kung talagang tumigil na ang download, burahin ang mga folder na `local-dotnet/` / `wasi-sdk/` na hindi pa kumpleto at subukang muli. Ida-download muli ng `WasmBuildUtility.EnsureDotnetInstalled` ang mga kailangan.
 
-### `error CS0103` sa isang subclass ng WasmBehaviour
+### Bakit lumalabas ang `error CS0103` sa isang subclass ng WasmBehaviour? [#error-cs0103-inside-a-wasmbehaviour-subclass]
 
-Lumalabas sa Console ng Unity ang `The name 'Foo' does not exist in the current context` para sa isang type na na-import mo na. Sa pag-publish ng WASM, ginagamit ng `Microsoft.NET.Sdk` ang mga shim assembly ng CCK WASM module. Kaya pumapalya sa dotnet publish step ang mga type na nasa buong `UnityEngine` DLL pero wala sa shim (halimbawa, `UnityEngine.Application`), kahit pumasa sila sa pag-compile sa Unity editor. Alisin ang paggamit sa type o palitan ito ng alternatibong may binding. Nakalista ang mga kulang sa [Mga API na Hindi Available](api/not-exposed.md).
+Ipinapakita ng Unity Console ang `The name 'Foo' does not exist in the current context` kahit na-import na ang type. Sa pag-publish ng WASM, ang mga shim assembly ng CCK WASM module ang ginagamit ng `Microsoft.NET.Sdk` kapalit ng buong `UnityEngine` DLL. Kaya kahit pumasa sa pag-compile sa loob ng Unity Editor, nabibigo ang dotnet publish kapag may type na wala sa shim, gaya ng `UnityEngine.Application`. Alisin ang paggamit sa type o palitan ito ng may binding. Nakalista sa [Mga API na Hindi Available](api/not-exposed.md) ang mga API na walang binding.
 
-### `error NETSDK1005`: No matching frameworks
+### Bakit lumalabas ang `error NETSDK1005` na may mensaheng "No matching frameworks"? [#error-netsdk1005-no-matching-frameworks]
 
-Kapag nagreklamo ang dotnet publish tungkol sa target framework, iba ang naka-install na bersiyon ng dotnet sa nakatakda sa `WasmBuildUtility.DotnetVersion` (`10.0.100-preview.5.25277.114` sa kasalukuyang CCK). Burahin ang folder na `local-dotnet` sa loob ng `CVRBuildTools` at hayaang i-install ng build ang eksaktong bersiyon.
+Kapag nag-ulat ang dotnet publish ng error sa target framework, hindi tugma ang naka-install na bersiyon ng dotnet sa eksaktong bersiyong nakatakda sa `WasmBuildUtility.DotnetVersion` (`10.0.100-preview.5.25277.114` sa kasalukuyang CCK). Burahin ang folder na `local-dotnet` sa loob ng `CVRBuildTools` upang muling ma-install ng build ang eksaktong bersiyon.
 
-### `WasmCompilationException: Failed To Compile Wasm`
+### Bakit lumalabas ang `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
 
-Pumapalya ang CCK build at lumalabas ang exception na ito. May isa o higit pang linyang may `error` sa itaas nito, karaniwang `error CS*`. Nasa mismong text ng exception ang exit code ng `dotnet publish` at inuulit din nito ang lahat ng linya ng output maliban sa mga warning. May error sa pag-compile ng script mo sa WASM, kaya mag-scroll pataas sa Console ng Unity at ayusin ang mga error doon. Karaniwang sanhi nito ang API na walang binding (tingnan sa itaas), generic method na nangangailangan ng reflection para ma-resolve kahit naka-set ang `IlcDisableReflection=true`, o mga method na `async void` na nagbabalik ng `Task` sa labas ng saklaw ng `Update` / event handler.
+Kapag nabigo ang CCK build at lumabas ang exception na ito, may isa o higit pang linyang may `error` sa itaas mismo nito, karaniwang may `error CS*`. Nasa mensahe ng exception ang exit code ng `dotnet publish`, kasama ang kopya ng bawat linya ng output maliban sa mga warning. May error sa pag-compile ng script para sa WASM, kaya balikan ang mga linya ng error sa itaas sa Unity Console at itama ang tinutukoy ng mga ito. Karaniwang sanhi ang API na walang binding (tingnan sa itaas), generic method na hindi ma-resolve dahil kailangan nito ng reflection habang nakatakda ang `IlcDisableReflection=true`, o mga method na `async void` na nagbabalik ng `Task` sa labas ng saklaw ng `Update` / event handler.
 
-### Nagrereklamo ang ILC tungkol sa reflection
+### Bakit naglalabas ang ILC ng mga error tungkol sa reflection? [#ilc-complains-about-reflection]
 
-Lumalabas ang mga warning na `IL2026` / `IL3050` / `IL3002` tungkol sa "Using dynamic code" at tinatrato silang mga error. May bahagi ng code mo na nangangailangan ng reflection sa runtime, at may `<IlcDisableReflection>true</IlcDisableReflection>` sa default na csproj. Mas mabuting alisin ang reflection dahil bihira itong kailanganin sa mga binding ng Unity. Puwede mo ring i-set ang `CCKWasmProjectDescriptor.enableReflection = true`, pero lalaki nang husto ang module.
+Itinuturing na error ang mga warning na `IL2026` / `IL3050` / `IL3002` tungkol sa "Using dynamic code" kapag may code na nangangailangan ng reflection sa runtime at nakatakda ang `<IlcDisableReflection>true</IlcDisableReflection>` sa default na csproj. Mas mainam na alisin ang reflection dahil halos hindi ito kailangan ng mga binding ng Unity. Puwede ring itakda ang `CCKWasmProjectDescriptor.enableReflection = true`, ngunit lalaki nang husto ang module.
 
-## Runtime at mga error sa log ng CVR
+## Mga error sa runtime na nakikita sa log ng CVR [#runtime-errors-visible-in-the-cvr-log]
 
-Nila-log din ng host ang bawat exception na ipinapasa ng binding sa script mo bilang `<import> threw <Type>, dispatching to the wasm module to handle.` Makikita mo sa log ng CVR ang pangalan ng import, gaya ng `Transform_set_position_1`.
+Sa tuwing nagpapasa ang binding ng exception sa script, itinatala rin iyon ng host bilang `<import> threw <Type>, dispatching to the wasm module to handle.` Kasama sa tala sa log ng CVR ang pangalan ng import, gaya ng `Transform_set_position_1`.
 
-### `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`
+### Bakit lumalabas ang `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
 
-Sinubukan mong magsulat sa object na nasa labas ng root ng content mo, gaya ng avatar ng ibang manlalaro o object sa world na ina-access mula sa prop. Puwede kang magbasa sa mga external na object, pero para magsulat, kailangan mo ng reference sa isang child ng sarili mong root. Kung `None` ang saklaw ng target, bahagi ng prefab asset ang object. Gumamit ng instance nito sa scene.
+Lumalabas ang error kapag sumubok ang script na magsulat sa object na nasa labas ng root ng content nito, gaya ng avatar ng ibang manlalaro o ng object sa world na ina-access mula sa prop. Puwedeng magbasa mula sa mga external na object, ngunit kailangan ng reference sa child ng root ng mismong content upang makapagsulat. Kung `None` ang saklaw ng target, bahagi ng prefab asset ang object, kaya gumamit ng instance nito sa scene.
 
-### `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`
+### Bakit lumalabas ang `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
 
-Gumagana lang ang tawag sa client na may-ari ng content. Sa prop, iyon ang client ng nag-spawn. Isang halimbawa ang `Prop.Destroy`. Suriin muna ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, o magpadala ng mensahe sa network para ang may-ari ang gumawa ng tawag.
+Sa client lamang ng may-ari ng content puwedeng gawin ang ganitong tawag, gaya ng `Prop.Destroy`. Para sa prop, iyon ang client ng manlalarong nag-spawn nito. Suriin ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` bago tumawag, o magpadala ng mensahe sa network upang ang client ng may-ari ang tumawag.
 
-### Nagti-throw ng exception ang bawat tawag sa Unity sa avatar script
+### Bakit naglalabas ng exception ang bawat tawag sa Unity mula sa avatar script? [#every-unity-call-throws-in-an-avatar-script]
 
-Nagti-throw ang avatar script ng `WasmAccessDeniedException` na may "this script runs as None", kahit sa mga getter gaya ng `transform.position`. Gumagana naman ang parehong script sa test mode ng CCK at sa mga prop. Itinatakda ng client sa `None` ang context ng object at ng may-ari para sa mga root ng avatar, at walang access mask na tumatanggap ng `None` (tingnan ang [Mga Pahintulot](permissions.md#layer-2-the-script-context)). Walang magagawa ang script para ayusin ito sa build na ito. Gamitin lang sa avatar ang mga tawag na walang pagsusuri ng access, o ilipat ang logic sa prop o world.
+Kahit gumagana ang parehong script sa test mode ng CCK at sa mga prop, naglalabas ang avatar script ng `WasmAccessDeniedException` na may mensaheng "this script runs as None", pati sa mga getter gaya ng `transform.position`. Itinatakda kasi ng client sa `None` ang context ng object at ng may-ari para sa mga root ng avatar, at walang access mask na tumatanggap ng `None` (tingnan ang [Mga Pahintulot at Pagkontrol sa Access](permissions.md#layer-2-the-script-context)). Sa build na ito, hindi maaayos ng script mismo ang problema. Sa logic ng avatar, gumamit lamang ng mga tawag na walang pagsusuri ng access, o ilipat ang logic sa prop o world.
 
-### Walang ginagawa ang script at walang error
+### Bakit walang epekto ang tawag ng script at walang lumalabas sa log? [#the-script-silently-does-nothing]
 
-Walang epekto ang tawag at walang lumalabas sa log. Ito ang karaniwang mga sanhi at kung paano mo masusuri ang mga ito.
+Kapag walang epekto ang tawag at wala ring tala sa log, suriin ang mga karaniwang sanhi sa talahanayan.
 
-| Sanhi | Suriin |
+| Sanhi | Dapat suriin |
 | --- | --- |
-| Para lang sa world ang function, pero prop o avatar ang gamit mo. Wala ito sa prop linker, kaya walang laman na stub ang inilagay sa import. | [Saklaw ng mga Binding](api/bindings-surface.mdx) at [Arkitektura ng WASM](architecture.md#what-only-the-world-linker-has). |
-| Walang binding para sa function sa client na ito. | Hanapin ang binder ng type sa laro (halimbawa, `WasmScripting.Bindings.UnityEngine.TransformLinks`) o ang mga binder class ng CVR (`PlayerBindings` at mga katulad nito). |
-| Ilang overload lang ang may binding para sa mga prop at avatar, at ibang overload ang tinawag mo (wala pang miyembrong ganito sa kasalukuyang build ng laro, kaya magiging mahalaga lang ito kung magkaroon sa susunod na build). | Makikita sa badge ng miyembro sa page nito sa [Reperensiya ng mga Type](api/types/) kung aling overload ang gumagana. |
-| Dinedeklara ng CCK module ang API pero walang binding para rito sa laro (`CVR.CVRClone`). | [Mga API na Hindi Available](api/not-exposed.md#in-the-module-but-not-callable). |
-| Nagbalik ng object ang tawag na dumaan sa stub. Handle na `0` ang ibinabalik ng stub, kaya pumapasa ito sa null check mo at ang susunod na tawag dito ay pumapalya o may ibang object na naaapektuhan. | Suriin ang uri ng content bago gawin ang tawag. |
-| Hindi eksaktong tugma ang pangalan ng event method sa `UnityEvents` o `GameEvents`. | Gamitin ang `OnWorldPermissionsChanged` kapalit ng `OnPermissionsResult`. |
-| Hindi na-redirect ang isang persistent call ng UnityEvent. | Siguraduhing subclass ng `WasmBehaviour` ang target at mag-build ulit. |
-| Nilimitahan ng guard ang value sa isang range. Halimbawa, inaalis ng `Light.cullingMask` ang mga layer na 13 hanggang 15 at nililimitahan din ang shadow distance. | [Mga Limitasyon](limits.md#guards). |
+| Para lamang sa world ang function, ngunit nasa prop o avatar ang script. Wala ang function sa prop linker, kaya stub na walang ginagawa ang pumalit sa import. | [Saklaw ng mga Binding](api/bindings-surface.mdx) at [Arkitektura ng WASM](architecture.md#what-only-the-world-linker-has). |
+| Walang binding ang function sa client na ito. | Hanapin sa laro ang binder ng type (halimbawa, `WasmScripting.Bindings.UnityEngine.TransformLinks`) o ang mga binder class ng CVR (gaya ng `PlayerBindings`). |
+| Walang binding ang tinawag na overload dahil piling overload lamang ang may binding para sa mga prop at avatar. Wala pang member na ganito sa kasalukuyang build ng laro, kaya magiging mahalaga lamang ito kung may idagdag na ganoong member sa susunod na build. | Nakasaad sa badge ng member sa [Reperensiya ng mga type](api/types/) kung aling overload ang gumagana. |
+| Idinedeklara ng CCK WASM module ang API, ngunit walang binding para rito sa laro (`CVR.CVRClone`). | [Mga API na Hindi Available](api/not-exposed.md#in-the-module-but-not-callable). |
+| Nagbalik ng object ang tawag na dumaan sa stub. Handle na `0` ang ibinabalik ng stub at hindi ito null, kaya lumalampas ang object sa pagsusuri para sa null. Maaaring mabigo ang susunod na tawag sa object o may ibang object itong maapektuhan. | Suriin muna ang uri ng content bago tumawag. Sa ganitong kaso, hindi sapat na suriin ang resulta pagkatapos tumawag. |
+| Hindi eksaktong tugma ang pangalan ng method ng event sa `UnityEvents` o `GameEvents`. | Gamitin ang `OnWorldPermissionsChanged` kapalit ng `OnPermissionsResult`. |
+| Hindi na-redirect ang persistent call ng isang UnityEvent. | Tiyaking subclass ng `WasmBehaviour` ang target at saka mag-build ulit. |
+| Nilimitahan ng guard ang value. Halimbawa, inaalis ng `Light.cullingMask` ang mga layer 13 hanggang 15, at nililimitahan din ang shadow distance. | [Mga limitasyon](limits.md#guards). |
 
-Itugma ang mga pangalan ng event mo sa mga enum na `WasmScripting.Enums.UnityEvents` at `GameEvents`. Ihambing ang mga tawag mo sa mga listahan ng binding at ilagay sa loob ng `#if CVR_SCRIPTING_CONTEXT_WORLD` ang code na para lang sa world.
+Itugma ang mga pangalan ng event sa mga enum na `WasmScripting.Enums.UnityEvents` at `GameEvents`, suriin ang mga tawag ayon sa mga listahan ng binding, at ilagay sa loob ng `#if CVR_SCRIPTING_CONTEXT_WORLD` ang code na para lamang sa world.
 
-### `TrapException` sa log
+### Bakit may `TrapException` sa log? [#trapexception-in-the-log]
 
-Lumampas ang tawag sa compute budget nito o nagkaroon ng trap sa guest (access sa labas ng memory bounds, unreachable na code, o guest exception na hindi nahawakan). Depende sa kung kailan naganap ang trap ang kasunod na mangyayari. Kung habang naglo-load o gumagawa ng behaviour, mamarkahang nag-crash ang VM at wala nang tatakbong event. Kung sa isang event pagkatapos nito, lalabas ang trap sa log at patuloy na tatakbo ang VM. Kaya kung lumalampas sa budget ang `Update`, mauulit ito sa bawat frame.
+Lumampas sa compute budget ang tawag o nagkaroon ng trap sa guest, gaya ng pag-access sa labas ng saklaw ng memory, pag-abot sa code na dapat ay hindi mararating, o exception na hindi nahawakan sa guest. Kung nangyari ang trap habang naglo-load o habang gumagawa ng behaviour, mamarkahang nag-crash ang VM at wala nang tatakbong event. Kung sa isa sa mga susunod na event ito nangyari, itatala ang trap sa log at patuloy na tatakbo ang VM, kaya mauulit sa bawat frame ang paglampas sa budget sa `Update`.
 
-Hatiin sa ilang frame ang mabigat na trabaho, iwasan ang mahahabang loop sa mga manlalaro o object sa scene, at i-catch sa loob ng mga handler ang mga exception na inaasahan mo. Hanggang 50 ms ng compute bawat tawag at 50 ms bawat segundo ang para sa mga prop at avatar. Para sa mga world, 200 ms bawat tawag at 200 ms bawat segundo (tingnan ang [Mga Limitasyon](limits.md#compute-budget)).
+Ikalat sa ilang frame ang mabigat na trabaho, iwasan ang mahahabang loop sa mga manlalaro o object sa scene, at saluhin sa loob ng mga handler ang mga inaasahang exception. Hanggang 50 ms bawat tawag at 50 ms bawat segundo ang compute budget para sa mga prop at avatar, samantalang 200 ms bawat tawag at 200 ms bawat segundo ang para sa mga world (tingnan ang [Mga limitasyon](limits.md#compute-budget)).
 
-### `InvalidOperationException` mula sa tawag sa texture, shader o physics
+### Bakit naglalabas ng `InvalidOperationException` ang tawag na may kinalaman sa texture, shader o physics? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
 
-Tinanggihan ng guard ang mga argument. Tinatanggihan ng mga guard ang mga texture na lampas sa 16384 pixel o 1 GiB, mga texture na hindi pa na-initialize, mga global na shader property na walang prefix na `_CCK`, `_AudioTexture` o `_Udon`, gravity na lampas sa 1000, at mga value na hindi finite. Sundin ang mga limitasyong nasa [Mga Limitasyon](limits.md#guards).
+Nangangahulugan ang exception na tinanggihan ng guard ang mga argument. Kabilang sa tinatanggihan ang mga texture na lampas sa 16384 pixel o 1 GiB, mga texture na hindi pa na-initialize, mga global na shader property na walang prefix na `_CCK`, `_AudioTexture` o `_Udon`, gravity na higit sa 1000, at mga value na hindi finite. Sundin ang mga numerong nakasaad sa [Mga limitasyon](limits.md#guards).
 
-### Hindi tumatakbo ang `OnWorldPermissionsChanged`
+### Bakit hindi tinatawag ang `OnWorldPermissionsChanged`? [#onworldpermissionschanged-never-fires]
 
-Nag-toggle ang user ng pahintulot sa UI ng CVR pero walang reaksyon ang script mo. Posibleng hindi eksaktong tugma sa enum ang pangalan ng method, static ang method, o may mga parameter ito. Puwedeng private ang method dahil `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` ang gamit sa pag-scan, pero walang parameter ang inaasahan ng event na ito. Tiyaking eksaktong `void OnWorldPermissionsChanged()` ang signature.
+Kapag binago ng user ang isang pahintulot sa UI ng CVR ngunit walang tugon ang script, maaaring hindi eksaktong tugma sa enum ang pangalan ng method, static ang method, o mayroon itong mga parameter. Puwedeng private ang method dahil `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` ang ginagamit sa paghahanap, ngunit kailangang wala itong parameter. Tiyaking eksaktong `void OnWorldPermissionsChanged()` ang signature.
 
-## Mga pagbabago sa runtime pagkatapos mag-build ulit
+## Mga pagbabago sa runtime na walang abiso matapos mag-build ulit [#runtime-silent-behaviour-changes-after-rebuild]
 
-### Nag-reset ang public na field pagkatapos mag-build ulit
+### Bakit bumabalik sa default ang public na field matapos mag-build ulit? [#public-field-reset-after-rebuild]
 
-Bumabalik sa default ang value na nilagay mo sa Inspector ng Unity pagkatapos ng CCK build. `public` ang field pero hindi suportado ang type nito, o walang `[WasmSerialized]` ang class na naglalaman nito. Gumamit ng suportadong type (tingnan ang [Serialization](serialization.md)), o idagdag ang `[WasmSerialized]` sa class kung custom type ito.
+Bumabalik sa default ang value na itinakda sa Inspector ng Unity pagkatapos ng CCK build kapag `public` ang field ngunit hindi suportado ang type nito, o kapag walang `[WasmSerialized]` ang class na naglalaman nito. Gumamit ng suportadong type (tingnan ang [Serialization](serialization.md)), o idagdag ang `[WasmSerialized]` sa class kung custom type ito.
 
-### Nagre-reset ang private na field sa tuwing naglo-load
+### Bakit bumabalik sa 0 ang private na field sa tuwing naglo-load? [#private-field-resets-on-every-load]
 
-Bumabalik sa 0 ang private na counter o cache na dapat sana ay nananatili kahit mag-reload ang script. Bilang default, hindi isinasama sa serialization ang mga private na field. Idagdag ang `[WasmSerialized]` sa field.
+Kung bumabalik sa 0 ang isang private na counter o cache na dapat manatili sa pagitan ng mga pag-reload ng script, hindi ito naisama sa serialization. Bilang default, hindi isinasama ang mga private na field. Idagdag ang `[WasmSerialized]` sa field.
 
-### Nananatili ang value ng public na field kahit dapat mag-reset ito
+### Bakit nananatili ang value ng public na field kahit dapat itong mag-reset? [#public-field-unexpectedly-persists]
 
-Hindi nagre-reset ang state ng UI o ang counter para sa pag-debug dahil kasama sa serialization ang mga public na field bilang default. Idagdag ang `[NonWasmSerialized]` sa field.
+Sa kabaligtarang kaso, nananatili ang state ng UI o ang value ng counter para sa pag-debug dahil awtomatikong isinasama sa serialization ang mga public na field. Idagdag ang `[NonWasmSerialized]` sa field.
 
-## Networking
+## Networking [#networking]
 
-### Walang epekto ang `Networking.SendMessage` at walang error
+### Bakit hindi nakararating ang mensaheng ipinadala ng `Networking.SendMessage` kahit walang error? [#networkingsendmessage-silently-fails]
 
-Tinawag mo ang `Networking.SendMessage(...)` pero walang remote na client na nakatanggap. Posibleng lampas 8113 byte ang payload o lampas 256 KB ang queue. Sa parehong kaso, true ang ibinabalik ng `Networking.WillMessageBeDropped(size)`. Puwede ring ubos na ang burst budget. Makikita mo ito sa `Networking.NetworkCloggedPercentage()`. Bawasan ang pagpapadala habang mataas ito. Posible ring mga ID ng umalis na manlalaro o sarili mong ID lang ang nasa `playerIds`. Kung inaasahan mong matanggap ang sarili mong broadcast, kailangan mo ng `loopback: true`.
+Kapag walang remote na client na nakatanggap ng mensahe mula sa `Networking.SendMessage(...)`, suriin kung lampas 8113 byte ang payload o lampas 256 KB ang queue. Sa parehong kaso, true ang ibinabalik ng `Networking.WillMessageBeDropped(size)`. Posible ring ubos na ang burst budget. Suriin ang `Networking.NetworkCloggedPercentage()` at bawasan ang dalas ng pagpapadala habang mataas ang ibinabalik na porsiyento. Posible ring puro ID ng mga manlalarong umalis na ang laman ng `playerIds`, o ID lamang ng mismong nagpadala. Kailangan ang `loopback: true` para matanggap ng client ang sarili nitong broadcast.
 
-Depende sa sanhi, hatiin ang payload, dalangan ang pagpapadala, o i-refresh ang listahan ng mga manlalaro. Nasa [Networking](networking.md) ang lahat ng tuntunin kung kailan dini-drop ang mensahe.
+Depende sa sanhi, hatiin ang payload sa mas maliliit na bahagi, bawasan ang dalas ng pagpapadala, o i-refresh ang listahan ng mga manlalaro. Nasa [Networking](networking.md) ang kumpletong mga tuntunin kung kailan itinatapon ang mensahe.
 
-### Sa maling client tumatakbo ang mga handler
+### Bakit sa maling client tumatakbo ang mga handler? [#handlers-fire-on-the-wrong-client]
 
-Ang logic na para sana sa iisang client ay tumatakbo sa lahat ng client o wala ni isang nagpapatakbo nito. Parehong script ang tumatakbo sa bawat client at code mo ang nagpapasya kung sino ang may awtoridad. Kung `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` ang kondisyon mo, walang client na magpapatakbo ng logic. Sa kasalukuyang build ng laro, placeholder ang `GetInstanceOwner()` at wala itong ibinabalik na totoong manlalaro, kaya false ang paghahambing sa bawat client.
+Ang logic na para sana sa iisang client lamang ay maaaring tumakbo sa lahat ng client o hindi tumakbo sa alinman. Parehong script ang tumatakbo sa bawat client, kaya sa script mismo itinatakda kung sino ang may awtoridad. Kung `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` ang kondisyon, walang client na magpapatakbo ng logic dahil placeholder ang `GetInstanceOwner()` sa kasalukuyang build ng laro. Wala itong ibinabalik na aktuwal na manlalaro, kaya false ang paghahambing sa bawat client.
 
-Ikaw ang magtakda kung paano pipiliin ang may awtoridad. Sa bawat client, kunin ang manlalarong may pinakamababang network ID mula sa `Player.GetAllPlayers()`. Pareho ang mapipili ng lahat ng client. Mag-return agad kung hindi `LocalPlayer.PlayerObject` ang napili. Kapag tumatanggap ng mensahe, tanggapin lang ang state mula sa manlalarong iyon. Nasa [Networking](networking.md#authority-patterns) ang helper at ang paraan ng paghawak sa pagsali at pag-alis ng mga manlalaro. Sa prop, gamitin ang kondisyong `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` para ang nag-spawn ang may awtoridad.
+Itakda sa script kung paano pipiliin ang may awtoridad. Sa bawat client, piliin ang manlalarong may pinakamababang network ID mula sa `Player.GetAllPlayers()` upang iisang manlalaro ang mapili sa lahat ng client, at mag-return agad kung hindi `LocalPlayer.PlayerObject` ang napili. Sa pagtanggap ng mensahe, tanggapin lamang ang state mula sa manlalarong iyon. Nasa [Networking](networking.md#authority-patterns) ang helper at ang paraan ng paghawak sa pagsali at pag-alis ng mga manlalaro. Para sa prop, gamitin ang kondisyong `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` upang ang nag-spawn ang magkaroon ng awtoridad.
 
-## Storage ng file
+## Storage ng file [#file-storage]
 
-### Nagti-throw ng exception o walang epekto ang mga tawag sa `FileStorage`
+### Bakit naglalabas ng exception o walang epekto ang mga tawag sa `FileStorage`? [#filestorage-calls-throw-or-do-nothing]
 
-Sa prop o avatar, walang laman ang mga stub na pumapalit sa mga function na ito, kaya wala silang epekto at walang exception. Sa world, nagti-throw ang mga ito ng exception na may mensaheng "File Storage API is currently not permitted." hanggang aprubahan ng user ang `FileStorageApiAllowed`.
+Sa prop o avatar, walang ganitong mga function, kaya stub na walang ginagawa ang tinatawag at walang lumalabas na exception. Sa world, naglalabas ang mga tawag ng exception na may mensaheng "File Storage API is currently not permitted." hangga't hindi inaaprubahan ng user ang `FileStorageApiAllowed`.
 
-Kung nasa avatar o prop script ang code para sa storage ng file, ilipat ito sa world script at doon piliin kung aling client ang magse-save. Sa world script, tawagin nang isang beses ang `WorldPermissions.Request(...)` sa `Start` at gamitin lang ang `FileStorage` kapag pinapayagan ng `CurrentPermissions.FileStorageApiAllowed`.
+Kung nasa avatar o prop script ang code para sa storage ng file, ilipat ito sa world script upang doon mapili kung aling client ang magse-save. Sa world script, tawagin nang isang beses ang `WorldPermissions.Request(...)` sa `Start` at tumawag lamang sa `FileStorage` kung pinapayagan ng `CurrentPermissions.FileStorageApiAllowed`.
 
-### Nagti-throw ng `ArgumentNullException` sa unang pag-save
+### Bakit lumalabas ang `ArgumentNullException` sa unang pag-save? [#the-first-save-throws-argumentnullexception]
 
-Nagbigay na ng pahintulot ang user para sa storage ng file, pero nagti-throw ng `ArgumentNullException` kapag nagsusulat ka ng file na wala pa. Ganito rin ang `ReadFile`, `GetFileSize` at `DeleteFile` kapag walang file na may ganoong pangalan. Sa kasalukuyang build ng laro, walang ibinabalik ang paghahanap sa pangalang walang katumbas na file maliban kung pinayagan din ang `FileStorageReadRawFiles`. Hilingin ang `FileStorageReadRawFiles = true` kasama ng `FileStorageApiAllowed`, at suriin ang `FileExists` bago magbasa. Hindi lumalabas ang problemang ito sa test mode ng CCK sa editor dahil mas bago ang code para sa storage sa CCK 4.0.3-Preview.2-WASM kaysa sa build ng laro. Nasa [Storage ng File](file-storage.md#differences-in-the-current-game-build) ang lahat ng pagkakaiba.
+Kahit aprubado na ng user ang paggamit ng storage ng file, lumalabas ang `ArgumentNullException` kapag sumusulat ng file na wala pa. Ganito rin ang resulta ng `ReadFile`, `GetFileSize` at `DeleteFile` kapag walang file na may ganoong pangalan. Sa kasalukuyang build ng laro, walang resulta ang paghahanap ayon sa pangalan kung wala pa ang file, maliban kung pinayagan din ang `FileStorageReadRawFiles`. Hilingin ang `FileStorageReadRawFiles = true` kasabay ng `FileStorageApiAllowed` at suriin ang `FileExists` bago magbasa. Sa test mode ng CCK sa editor, hindi lumilitaw ang problema dahil mas bago ang code para sa storage na kasama sa CCK 4.0.3-Preview.2-WASM kaysa sa code na nasa build ng laro. Nakalista ang lahat ng pagkakaiba sa [Storage ng file](file-storage.md#differences-in-the-current-game-build).
 
-### Lumampas sa quota
+### Bakit nabibigo ang pagsusulat kapag malapit nang maubos ang quota? [#quota-exceeded]
 
-Nagsisimulang pumalya ang pagsusulat kapag malapit nang maubos ang quota ng world. Kapag isinulat mo ang file, lalampas ang kabuuang byte sa folder na `LocalStorage` ng world sa `FileStorageStorageLimit`, o may 1000 file na ang world. Magbura ng mga file bago magsulat, o humiling ng mas mataas na quota sa pamamagitan ng pagtawag ulit sa `WorldPermissions.Request` na may mas malaking `FileStorageStorageLimit`.
+Nagsisimulang mabigo ang pagsusulat kapag halos sagad na ang quota ng world. Sa folder na `LocalStorage` ng world, maaaring lumampas sa `FileStorageStorageLimit` ang kabuuang bilang ng byte kapag isinulat ang file. Maaari ring may 1000 file na ang world. Magbura ng mga file bago magsulat, o humiling ng mas mataas na quota sa panibagong tawag sa `WorldPermissions.Request` na may mas malaking `FileStorageStorageLimit`.
 
-## Pag-redirect ng mga event ng Unity
+## Pag-redirect ng mga UnityEvent [#unityevent-rewiring]
 
-### Hindi nakakarating sa script ang persistent call
+### Bakit hindi nakararating sa script ang persistent call? [#persistent-call-doesnt-reach-the-script]
 
-Nati-trigger ang Unity button, pero hindi tumatakbo ang method sa loob ng WASM. Karaniwang isa rito ang dahilan.
+Nati-trigger ang event ng button sa Unity ngunit hindi tumatakbo ang method sa WASM. Karaniwang isa sa mga sumusunod ang sanhi.
 
-| Sanhi | Ayusin |
+| Sanhi | Solusyon |
 | --- | --- |
-| Ang target ng persistent call ay `WasmBehaviour` pa rin. Tingnan ang Inspector pagkatapos mag-build. Dapat `WasmRuntimeBehaviour` na ang target sa runtime. | Mag-build ulit sa CCK para maulit ang pag-redirect. |
-| Hindi `public` ang method sa script. Sa pag-redirect, ipinapalagay ng code na public ang mga method. | Gawing public ang method. |
-| Mahigit isa ang parameter ng method. Mga method lang na may iisang argument (o void) ang puwedeng i-redirect. | Ilagay sa struct ang mga argument at ipasa ito gamit ang iisang string o bytes na argument. |
+| `WasmBehaviour` pa rin ang target ng persistent call kahit napalitan na dapat ang type para sa runtime. Suriin sa Inspector pagkatapos mag-build kung `WasmRuntimeBehaviour` na ang nakalagay na target. | Mag-build ulit sa CCK upang maulit ang pag-redirect. |
+| Hindi `public` ang method sa script, ngunit ipinapalagay ng code sa pag-redirect na public ang mga method. | Gawing public ang method. |
+| Mahigit isa ang parameter ng method. Mga method lamang na may iisang argument (o void) ang puwedeng i-redirect. | Ilagay sa isang struct ang mga argument at ipasa ang struct gamit ang iisang argument na string o bytes. |
 
-## Paghingi ng tulong
+## Paghingi ng tulong [#asking-for-help]
 
-Kapag nag-report ka ng problema, isama ang mga bersiyon ng CCK at Unity, ang mga toggle na ginamit mo sa `CCKWasmProjectDescriptor`, at ang eksaktong linya ng error mula sa Console ng Unity para sa problema sa build o mula sa `Player.log` para sa problema sa runtime. Nasa [Mga Error sa Pag-compile at Pag-debug](errors-and-debugging.md#where-the-log-is) kung saan mo makikita ang log. Malaking tulong ang maliit na script na nagpapakita ng problema. Kung kaya, ipakita ang diff nito mula sa isa sa [Mga Halimbawa](/wasm/examples/).
+Sa pag-uulat ng problema, isama ang mga bersiyon ng CCK at Unity, ang mga toggle na ginamit sa `CCKWasmProjectDescriptor`, at ang eksaktong linya ng error. Kunin ang linya sa Unity Console kung sa build lumitaw ang problema, o sa `Player.log` kung sa runtime ito lumitaw. Nasa [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md#where-the-log-is) ang lokasyon ng log. Malaking tulong ang pinakamaikling script na nagpapakita pa rin ng problema, lalo na kung may diff na nagpapakita ng kaibahan nito sa isa sa [Mga halimbawa ng WASM](/wasm/examples/).
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tinalakay sa [Mga Pahintulot](permissions.md) ang pagkakaiba ng mga linker at ang pagsusuri ng access. Nasa [Mga Pahintulot sa World](world-permissions.md) ang proseso ng paghiling at pag-apruba, at nasa [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md) kung paano nire-redirect ang mga persistent call.
+Tinatalakay sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) ang pagkakahati ng mga linker at ang mga pagsusuri ng access. Nasa [Mga Pahintulot ng World](world-permissions.md) ang proseso ng paghiling at pag-apruba ng pahintulot, at nasa [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md) ang paliwanag kung paano nire-redirect ang mga persistent call.

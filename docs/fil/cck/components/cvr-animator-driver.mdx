@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Nagsusulat sa hanggang 16 na parameter ng Animator mula sa mga float slot na ina-animate, para makontrol ng pangunahing Animator mo ang isa o higit pang ibang Animator."
+description: "Nagsusulat ng mga value mula sa mga float slot na ina-animate sa hanggang 16 na parameter ng Animator, upang makontrol ng pangunahing Animator ang isa o higit pang ibang Animator."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-Kinokopya ng Animator Driver ang mga value mula sa 16 na float slot papunta sa mga parameter ng ibang [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). I-animate mo ang mga slot gamit ang pangunahing Animator mo, at ipapasa ng component ang mga value. Karaniwang ganito kinokontrol ang mga sub-animator.
+Kinokopya ng CVR Animator Driver ang mga value mula sa 16 na float slot tungo sa mga parameter ng ibang [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Sa pangunahing Animator ina-animate ang mga slot, at ang component ang nagpapasa ng mga value sa mga target. Ito ang karaniwang paraan ng pagkontrol sa mga sub-animator.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Paglalarawan |
 |-------------------------|------------------|-------------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Mga slot na ina-animate, tig-isa sa bawat entry sa `animators`. |
-| `animators` | `List<Animator>` | Target na Animator ng bawat slot. Nililimitahan ng CCK sa 16 ang listahan sa `OnValidate`. |
-| `animatorParameters` | `List<string>` | Pangalan ng parameter sa bawat slot. Lalaktawan ang slot kung `-none-` ang value o wala itong laman. Pinananatiling magkasinghaba ito at ang `animators`. |
-| `animatorParameterType` | `List<int>` | Uri ng parameter sa bawat slot, na kinukuha ng editor mula sa target na controller. `0` para sa Float, `1` para sa Int (nira-round gamit ang `Mathf.RoundToInt`), `2` para sa Bool (`value > 0.5`), at `3` para sa Trigger (tini-trigger kapag `value > 0.5`). Ang `-1` ay marka ng invalid na slot. |
+| `animatorParameter01` ... `animatorParameter16` | `float` | Mga slot na ina-animate, na may tig-isang slot para sa bawat entry sa `animators`. |
+| `animators` | `List<Animator>` | Animator na target ng bawat slot. Sa `OnValidate`, nililimitahan ng CCK sa 16 ang bilang ng mga entry sa listahan. |
+| `animatorParameters` | `List<string>` | Pangalan ng parameter para sa bawat slot. Nilalaktawan ang slot kung `-none-` ang pangalan o kung blangko ito. Laging magkapareho ang bilang ng mga entry rito at sa `animators`. |
+| `animatorParameterType` | `List<int>` | Uri ng parameter sa bawat slot, na itinatakda ng editor batay sa target na controller. Ang `0` ay Float, `1` ay Int (nira-round gamit ang `Mathf.RoundToInt`), `2` ay Bool (`value > 0.5`), at `3` ay Trigger (nati-trigger kapag `value > 0.5`). Tinutukoy ng `-1` na hindi valid ang slot. |
 
-## Paano ito gumagana
+## Pagsulat sa mga parameter [#behaviour]
 
-Sinusuri ng laro ang bawat slot sa `Update` at sa `OnDidApplyAnimationProperties`. Nagsusulat lang ito kapag iba ang value sa huling inilapat sa slot na iyon. Nilalaktawan ang slot kung nawawala o naka-disable ang Animator, kung wala itong controller, o kung blangko o `-none-` ang pangalan ng parameter.
+Sinusuri ng laro ang bawat slot sa `Update` at `OnDidApplyAnimationProperties`, ngunit isinusulat lamang ang value kapag naiiba ito sa huling inilapat sa slot. Nilalaktawan ang slot kapag walang Animator, kapag naka-disable ito o walang controller, o kapag blangko o `-none-` ang pangalan ng parameter.
 
-Kung Animator ng avatar ng lokal na manlalaro ang target, dumadaan ang value sa `PlayerSetup.Instance.AnimatorManager.SetParameter` at pinoproseso gaya ng ibang parameter ng avatar. Sa iba pang Animator, direktang sinusulat ang value gamit ang `SetFloat`, `SetInteger`, `SetBool` o `SetTrigger`. Sa mga Animator na iyon, nilalaktawan ang pagsulat ng Float at Int kapag kontrolado ng animation curve ang parameter (`IsParameterControlledByCurve`).
+Kung Animator ng avatar ng lokal na manlalaro ang target, ipinapasa ang value sa `PlayerSetup.Instance.AnimatorManager.SetParameter`, kaya pareho ang pagproseso rito at sa ibang parameter ng avatar. Sa ibang Animator, direktang isinusulat ang value gamit ang `SetFloat`, `SetInteger`, `SetBool` o `SetTrigger`. Kapag animation curve ang kumokontrol sa parameter ng ganoong Animator (`IsParameterControlledByCurve`), nilalaktawan ang pagsulat ng mga Float at Int na value.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Parameter Stream](cvr-parameter-stream) at [CVR Texture Property Parser](cvr-texture-property-parser).
+Tingnan din ang [CVR Parameter Stream](cvr-parameter-stream) at [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRAnimatorDriver` sa `Assembly-CSharp.dll`.

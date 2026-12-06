@@ -1,15 +1,15 @@
 ---
 title: "CVR Avatar"
-description: "Composant racine d’un avatar qui définit les positions de la vue et de la voix, les visèmes, le clignement des yeux et les paramètres avancés de l’avatar."
+description: "Descripteur principal d’un avatar, qui définit son point de vue, son point vocal, ses visèmes, le clignement de ses yeux et ses paramètres avancés."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-Chaque avatar a besoin de `CVRAvatar` sur son GameObject racine. C’est là que vous réglez les positions de la vue et de la voix, le mouvement et le clignement des yeux, les visèmes, le marquage avancé et les paramètres avancés de l’avatar.
+Le descripteur `CVRAvatar` est indispensable à tout avatar et se place sur son GameObject racine. Il définit la position du point de vue et du point vocal, le mouvement et le clignement des yeux, les visèmes, le marquage avancé et les paramètres avancés de l’avatar.
 
-Le composant exige un [CVR Asset Info](cvr-asset-info) sur le même GameObject (`[RequireComponent]`). Le CCK l’ajoute automatiquement. Comme il s’agit du descripteur racine de l’avatar, `CVRAvatar` n’a pas d’entrée propre dans les règles de filtrage par composant.
+Le même GameObject doit porter un composant [CVR Asset Info](cvr-asset-info) (`[RequireComponent]`), que le CCK ajoute automatiquement. Comme `CVRAvatar` est le descripteur racine de l’avatar, le filtre de contenu ne lui attribue pas d’entrée dans ses règles par composant.
 
-## General Avatar Settings
+## General Avatar Settings [#general-avatar-settings]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -24,15 +24,15 @@ Le composant exige un [CVR Asset Info](cvr-asset-info) sur le même GameObject (
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatar Customization
+## Avatar Customization [#avatar-customization]
 
-Overrides (Animation Overrides) est un `AnimatorOverrideController` sérialisé qui permet de remplacer les animations par défaut une à une. Consultez la page sur les [emplacements de remplacement et les couches d’Animator](/avatars/override-slots-and-layers).
+Le champ Overrides contient un `AnimatorOverrideController` sérialisé qui permet de remplacer les animations par défaut une à une. Consultez la page sur les [emplacements de remplacement et les couches de l’Animator](/avatars/override-slots-and-layers).
 
-## Eye Movement
+## Eye Movement [#eye-movement]
 
-Use Eye Movement fait automatiquement porter le regard de l’avatar sur les joueurs proches. Le réglage est activé par défaut (`true`). Eye Movement Interval est un `Vector2` qui définit les durées minimale et maximale, en secondes, entre deux changements de cible du regard. Sa valeur par défaut est `(5, 10)` et ses bornes sont fixées par `EyeMovementMinIntervalLimit` (1 s) et `EyeMovementMaxIntervalLimit` (30 s).
+Activée par défaut (`true`), l’option Use Eye Movement oriente automatiquement le regard de l’avatar vers les joueurs proches. Le champ Eye Movement Interval contient un `Vector2` qui fixe, en secondes, les durées minimale et maximale entre deux changements de cible. Sa valeur par défaut est `(5, 10)` et le jeu applique les limites `EyeMovementMinIntervalLimit` (1 s) et `EyeMovementMaxIntervalLimit` (30 s).
 
-Eye Movement Info est une structure sérialisée qui définit comment les yeux bougent.
+La structure sérialisée Eye Movement Info définit la manière dont le jeu pilote le mouvement des yeux.
 
 | Champ | Description |
 |-------|-------------|
@@ -47,11 +47,11 @@ Eye Movement Info est une structure sérialisée qui définit comment les yeux b
 | `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Limites du regard en degrés pour chaque direction. Les valeurs par défaut sont `-10`, `15`, `-20` et `20`. La valeur par défaut commune est `25`. |
 | `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Noms des blendshapes utilisés lorsque `type` vaut `Blendshape`. |
 
-:::tip[Toggle during runtime]
-Vous pouvez désactiver le mouvement des yeux en jeu à l’aide d’une animation.
+:::tip[Désactivation en jeu]
+Une animation peut désactiver le mouvement des yeux en jeu.
 :::
 
-## Clignement des yeux
+## Clignement des yeux [#blinking]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -67,10 +67,10 @@ Vous pouvez désactiver le mouvement des yeux en jeu à l’aide d’une animati
 | `Separate` | Les blendshapes des yeux gauche et droit bougent indépendamment. |
 
 :::caution
-Le clignement cesse de fonctionner si vous animez les blendshapes qui lui sont attribués. Réservez-lui des blendshapes distincts de ceux utilisés par vos animations.
+Si une animation modifie un blendshape de clignement, l’avatar cesse de cligner des yeux. Réservez donc au clignement des blendshapes que les animations n’utilisent pas.
 :::
 
-## Visèmes
+## Visèmes [#visemes]
 
 | Réglage | Type | Valeur par défaut | Description |
 |---------|------|---------|-------------|
@@ -87,18 +87,18 @@ Le clignement cesse de fonctionner si vous animez les blendshapes qui lui sont a
 | `JawBone` | Anime l’os de la mâchoire sans faire appel aux blendshapes. |
 
 :::caution
-Les visèmes cessent de fonctionner si vous animez les blendshapes qui leur sont attribués. Réservez-leur des blendshapes distincts de ceux utilisés par vos animations.
+Le jeu ne peut plus animer les visèmes si une animation modifie les blendshapes qui leur sont attribués. Réservez donc aux visèmes des blendshapes que les animations n’utilisent pas.
 :::
 
-## Advanced Tagging
+## Advanced Tagging [#advanced-tagging]
 
-Le marquage avancé attribue des étiquettes de contenu à des GameObjects précis pour que le jeu puisse les filtrer indépendamment des étiquettes de l’avatar. Enable Advanced Tagging active le filtrage à partir de `advancedTaggingList`.
+Le marquage avancé associe des étiquettes de contenu à des GameObjects précis pour que le jeu puisse les filtrer séparément de l’avatar dans son ensemble. L’option Enable Advanced Tagging active le filtrage selon les entrées de `advancedTaggingList`.
 
 :::caution
-Vous devez toujours attribuer des étiquettes à l’avatar lui-même. Inscrivez aussi chaque GameObject concerné dans la liste Advanced Tagging.
+Attribuez toujours des étiquettes à l’avatar dans son ensemble et ajoutez chaque GameObject concerné par le marquage avancé à la liste Advanced Tagging List.
 :::
 
-Advanced Tagging List est une `List<CVRAvatarAdvancedTaggingEntry>`. Chaque entrée contient les champs suivants.
+Le champ Advanced Tagging List contient une `List<CVRAvatarAdvancedTaggingEntry>` dont chaque entrée comporte les champs suivants.
 
 | Champ | Description |
 |-------|-------------|
@@ -106,13 +106,13 @@ Advanced Tagging List est une `List<CVRAvatarAdvancedTaggingEntry>`. Chaque entr
 | `gameObject` | GameObject auquel attribuer les étiquettes. |
 | `fallbackGameObject` | Objet facultatif que le jeu active lorsqu’une règle filtre `gameObject`. |
 
-## Advanced Avatar Settings
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
-Avatar Uses Advanced Settings active les paramètres avancés de l’avatar (AAS). Avatar Settings référence la ressource `CVRAdvancedAvatarSettings` qui définit les commandes à afficher.
+L’option Avatar Uses Advanced Settings active la fonctionnalité Advanced Avatar Settings (AAS) pour cet avatar. Le champ Avatar Settings pointe vers la ressource `CVRAdvancedAvatarSettings` qui définit les commandes disponibles.
 
-### Types de commandes
+### Types de commandes [#input-types]
 
-Les valeurs de `SettingsType` sont `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` et `InputVector3`. Les classes correspondantes sont les types `CVRAdvancesAvatarSetting*` dans `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` dans `Assembly-CSharp.dll`.
+L’énumération `SettingsType` propose les valeurs `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` et `InputVector3`. Elles correspondent aux classes `CVRAdvancesAvatarSetting*` définies dans `ABI.CCK.Scripts.CVRAdvancedAvatarSettings`, dans `Assembly-CSharp.dll`.
 
 | Commande | Fonction |
 |-------|--------------|
@@ -124,17 +124,17 @@ Les valeurs de `SettingsType` sont `Toggle`, `Dropdown`, `Color`, `Slider`, `Joy
 | Joystick 3D | Surface en deux dimensions et curseur vertical pour choisir une position en trois dimensions. |
 | Input Single / Input Vector 2 / Input Vector 3 | Champs de saisie numérique pour 1, 2 ou 3 flottants. |
 
-## Paramètres de rendu à la première personne (obsolètes)
+## Paramètres de rendu à la première personne (obsolètes) [#first-person-render-settings-deprecated]
 
-Le CCK contient encore `enableCustomFPR` et `fprSettingsList` (`List<CVRAvatarFPREntry>`, chaque entrée contenant `visibility` et `transform`). Le CCK les indique comme obsolètes et les compile uniquement pour l’éditeur. Ils sont donc absents des avatars compilés. Utilisez [FPR Exclusion](fpr-exclusion).
+Le CCK conserve `enableCustomFPR` et `fprSettingsList` (une `List<CVRAvatarFPREntry>` dont chaque entrée comporte `visibility` et `transform`). Déclarés obsolètes par le CCK, ces champs sont compilés uniquement pour l’éditeur et ne figurent jamais dans un build. Utilisez le composant [FPR Exclusion](fpr-exclusion).
 
-## Mode de mise à jour de l’Animator
+## Mode de mise à jour de l’Animator [#animator-update-mode]
 
-Depuis le CCK 4.0.3-Preview.2-WASM, la compilation vérifie l’`Animator` à la racine de l’avatar et s’arrête avec une erreur si Update Mode diffère de Normal. Le message du CCK indique que les autres modes ne sont pas pris en charge et perturbent certains systèmes du jeu. La correction automatique rétablit Normal et vous pouvez l’annuler avec Undo. Les anciennes versions du CCK compilaient ces avatars sans avertissement.
+Depuis le CCK 4.0.3-Preview.2-WASM, la compilation vérifie le composant `Animator` à la racine de l’avatar et échoue si son réglage Update Mode diffère de Normal. Le message d’erreur précise que les autres modes ne sont pas pris en charge et perturbent le fonctionnement de certains systèmes du jeu. La correction automatique rétablit le mode Normal et peut être annulée avec la commande Undo. Les versions précédentes du CCK compilaient ces avatars sans avertissement.
 
-## Données renseignées en jeu
+## Données renseignées en jeu [#runtime-only-data]
 
-Le jeu renseigne ces données en cours d’exécution. Ne les définissez pas dans l’éditeur.
+Les valeurs ci-dessous sont renseignées par le jeu et doivent rester telles quelles dans l’éditeur.
 
 | Membre | Description |
 |--------|-------------|
@@ -144,12 +144,12 @@ Le jeu renseigne ces données en cours d’exécution. Ne les définissez pas da
 | `boneIndex` / `boneIndexRev` | Tables de correspondance des os du corps humain. |
 | `restMeasurements` | Mesures masquées de la pose au repos (hauteur des yeux et de la voix, positions de la vue et de la voix au repos). |
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()` et `GetVoiceWorldPosition()` consultent d’abord le rig du joueur qui porte l’avatar. En l’absence de rig, ils utilisent `viewPosition` et `voicePosition`.
+`GetViewWorldPosition()`, `GetViewRelativePosition()` et `GetVoiceWorldPosition()` consultent en priorité le rig du joueur qui porte l’avatar. Ils ne s’appuient sur `viewPosition` et `voicePosition` qu’en l’absence de rig.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Face Tracking](cvr-face-tracking).
+Consultez aussi [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) et [CVR Face Tracking](cvr-face-tracking).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` et `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` dans `Assembly-CSharp.dll`.

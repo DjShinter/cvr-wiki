@@ -1,13 +1,13 @@
 ---
 title: "Imagens do perfil e do avatar"
-description: "Solicite as imagens do perfil e do avatar do jogador local e mostre cada uma em um plano."
+description: "O script solicita a imagem do perfil do jogador local e a do avatar em uso para exibir cada uma em um plano."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Este script solicita a imagem do perfil do jogador local e a do avatar que ele está usando. Depois, exibe cada imagem em um plano na cena.
+O script solicita a imagem do perfil do jogador local e a do avatar em uso, depois exibe cada uma em um plano da cena.
 
-Crie dois planos, um para a imagem do perfil e outro para a do avatar. Em Bound Objects, vincule os componentes Mesh Renderer dos planos como `playerMeshRenderer` e `avatarMeshRenderer`. Vincule cada componente diretamente. Se o vínculo estiver correto, a entrada no Inspector vai mostrar o ícone de Mesh Renderer. Se você vincular os GameObjects, chame `GetComponent` em cada um para obter o Mesh Renderer.
+Crie dois planos, um para a imagem do perfil e outro para a do avatar. Em Bound Objects, vincule diretamente os componentes Mesh Renderer dos planos como `playerMeshRenderer` e `avatarMeshRenderer`. A entrada no Inspector mostra o ícone do Mesh Renderer quando o vínculo é com o componente e o ícone de GameObject quando é com o objeto. Se optar por vincular os GameObjects, chame `GetComponent` em cada um para obter o Mesh Renderer correspondente.
 
 ```lua
 UnityEngine = require "UnityEngine"

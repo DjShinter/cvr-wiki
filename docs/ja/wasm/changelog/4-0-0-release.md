@@ -1,17 +1,17 @@
 ---
 title: 4.0.0 リリースビルド
-description: 4.0.0 Release-WASM.28 から Release-WASM.34 までの WASM 対応 CCK ビルドです。
+description: WASM を搭載した CCK 4.0.0 の Release-WASM.28 から Release-WASM.34 までの変更履歴です。
 tags: [wasm, changelog, history]
 sourceHash: "e03ccdc838fc"
 ---
 
-CCK 4.0.0 の `Release-WASM.N` ビルドの変更履歴です。この期間で最も大きな変更は、Release-WASM.32 でシリアライザーが全面的に改修されたことです。
+CCK 4.0.0 の `Release-WASM.N` ビルドの変更履歴です。この範囲で最も大きな変更は、Release-WASM.32 でのシリアライザーの全面改修です。
 
-## 4.0.0-Release-WASM.28
+## 4.0.0-Release-WASM.28 [#400-release-wasm28]
 
-`CCK_4.0.0_Release-WASM.28.unitypackage` としてリリースされた最初のビルドです（`Preview.N` の接頭辞はありません）。告知にはブランチもビルド ID も記載されていませんでした。
+`CCK_4.0.0_Release-WASM.28.unitypackage` という名前で配布された最初のビルドで、`Preview.N` の接頭辞が外れています。告知にはブランチ名とビルド ID の記載はありません。
 
-**開発者の投稿** 例外の原因を追いやすくなりました。すべての例外が `ScriptException` でラップされ、`ToString` から詳しい情報を取得できます。出力にはソースファイルのパス、行番号、原因となったコード行、フレームごとのコールスタックが含まれます。
+**開発者の投稿** 例外の原因を追いやすくするため、すべての例外を `ScriptException` でラップし、`ToString` の出力を詳しくしました。コールスタックのフレームごとに、ソースファイルのパス、行番号、該当するソースコードの行が表示されます。
 
 ```text
 KeyNotFoundException: Given key was not present in the dictionary
@@ -21,62 +21,62 @@ KeyNotFoundException: Given key was not present in the dictionary
     'DoUpdate();'
 ```
 
-**［確認済み］** `CCK_4.0.0_Preview.27-WASM.27.unitypackage` と `CCK_4.0.0_Release-WASM.28.unitypackage` を比較すると、CCK のソースコードで動作に関わる変更は `WasmBuildUtility` の次の箇所だけです。
+**［確認済み］** `CCK_4.0.0_Preview.27-WASM.27.unitypackage` と `CCK_4.0.0_Release-WASM.28.unitypackage` を比べると、CCK の動作に関わるソースコードの変更は `WasmBuildUtility` の次の 1 行だけです。
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.65";
 + private const string CCKWasmModuleVersion = "0.0.66";
 ```
 
-CCK 側では利用するランタイムモジュールの固定バージョンを更新しています。例外をラップする処理は、自動ダウンロードされる WASM モジュール（`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`）にあります。そのため、CCK パッケージのソースコードに `ScriptException` はありません。
+CCK 側の変更は、ランタイムモジュールの固定バージョンの更新だけです。例外をラップする処理は `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` に自動でダウンロードされる WASM モジュールに含まれるため、CCK パッケージのソースコードには `ScriptException` の実装がありません。
 
-ほかに内容ハッシュが変わったのは、バインダーの再生成に伴う約194件の `*Links` ファイルと `RegisterLinks.TMPro` です。コードは WASM.27 と行単位で一致し、ファイルのメタデータだけが変わっています。WASM.27 と WASM.28 の間で追加や削除はなく、どちらも1135件です。
+ほかに内容のハッシュが変わったのは、バインダーが再生成した約 194 個の `*Links` ファイルと `RegisterLinks.TMPro` です。WASM.27 と行単位では一致しており、変わったのはファイルのメタデータだけです。WASM.27 から WASM.28 への更新で追加・削除されたファイルはなく、ファイル数はどちらも 1135 件です。
 
-**［告知に記載なし］** パッケージ名が `CCK_4.0.0_Preview.27-WASM.27.unitypackage` から `CCK_4.0.0_Release-WASM.28.unitypackage` に変わりました。開発者の告知では触れられませんでしたが、アーカイブでは `Preview.N` の接頭辞がない最初のビルドです。
+**［告知に記載なし］** 命名が変わり、`CCK_4.0.0_Preview.27-WASM.27.unitypackage` に続くパッケージは `CCK_4.0.0_Release-WASM.28.unitypackage` となりました。開発者の告知では触れられていませんが、アーカイブ上、`Preview.N` の接頭辞が外れた最初のビルドです。
 
-## 4.0.0-Release-WASM.29
+## 4.0.0-Release-WASM.29 [#400-release-wasm29]
 
-2026年5月12日に Exterrata が投稿しました。ブランチとビルド ID は記載されていませんでした。
+Exterrata が 2026 年 5 月 12 日に投稿しました。ブランチ名とビルド ID の記載はありません。
 
-**開発者の投稿** プロジェクト内のコード量が多い場合に例外処理が壊れる問題が修正されました。
+**開発者の投稿** プロジェクトのコード量が多いと、例外処理が正しく動作しなくなる問題を修正しました。
 
-WASM.28 で導入された `ScriptException` の修正です。ゲストモジュールが大きいと、新しい例外ラッパーが正しく動作しませんでした。
+WASM.28 で導入された `ScriptException` では、ゲストモジュールの規模が大きいと新しい例外ラッパーが正常に動作しなかったため、今回のビルドで対処しました。
 
-**［確認済み］** `CCK_4.0.0_Release-WASM.28.unitypackage` と `CCK_4.0.0_Release-WASM.29.unitypackage` を比較すると、変更されたのは `WasmBuildUtility` だけです。
+**［確認済み］** `CCK_4.0.0_Release-WASM.28.unitypackage` と `CCK_4.0.0_Release-WASM.29.unitypackage` の差分は `WasmBuildUtility` に限られます。
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.66";
 + private const string CCKWasmModuleVersion = "0.0.67";
 ```
 
-今回は `*Links` の再生成が**一件もありません**。バインダーが公開する API は WASM.28 とバイト単位で同一です（例えば `AnimatorLinks` のハッシュは変わっていません）。追加も削除も0件で、どちらも1135件です。修正はすべてランタイムモジュール `0.0.67` にあり、CCK はこのバージョンを指定しています。
+今回は `*Links` が **1 件も再生成されていません**。バインディングの公開範囲は WASM.28 とバイト単位で一致し、たとえば `AnimatorLinks` のハッシュも同じです。ファイルの追加・削除はともに 0 件で、合計はどちらも 1135 件です。修正はすべてランタイムモジュールに含まれ、CCK はそのバージョンを `0.0.67` に固定しています。
 
-## 4.0.0-Release-WASM.30
+## 4.0.0-Release-WASM.30 [#400-release-wasm30]
 
-2026年5月12日に Exterrata が投稿しました（WASM.29 の約3時間後です）。ブランチとビルド ID は記載されていませんでした。
+Exterrata が 2026 年 5 月 12 日、WASM.29 の約 3 時間後に投稿しました。ブランチ名とビルド ID の記載はありません。
 
-**開発者の投稿** Unity の数学型が正しく動作しない問題が複数修正されました。
+**開発者の投稿** Unity の数学型が正しく動作しない問題を多数修正しました。
 
-Preview.16-WASM.19 でモジュールに追加された `Unity.Mathematics` の型（`float3`、`quaternion` など）が対象です。これらの型をゲストとホストの間でマーシャリングする処理に不具合が発生していました。
+対象は Preview.16-WASM.19 で WASM モジュールに加わった `Unity.Mathematics` の型（`float3`、`quaternion` など）です。ゲストとホストの間でこれらの型をマーシャリングする処理が、以前の変更で正常に動作しなくなっていました。
 
-**［確認済み］** `CCK_4.0.0_Release-WASM.29.unitypackage` と `CCK_4.0.0_Release-WASM.30.unitypackage` を比較すると、.28 から .29 への更新と同様に `WasmBuildUtility` だけが変わっています。
+**［確認済み］** `CCK_4.0.0_Release-WASM.29.unitypackage` と `CCK_4.0.0_Release-WASM.30.unitypackage` を比べると、WASM.28 から .29 への更新時と同様、変更は `WasmBuildUtility` に限られます。
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.67";
 + private const string CCKWasmModuleVersion = "0.0.68";
 ```
 
-バインダーの再生成はなく、ファイルの追加も削除も0件で、1135件のままです。修正はランタイムモジュール `0.0.68` にあります。
+バインダーの再生成はなく、ファイルの追加・削除もともに 0 件で、合計は 1135 件のままです。修正はランタイムモジュール `0.0.68` に含まれます。
 
-**［差分で確認］** WASM.28、.29、.30 で変わったのはランタイムモジュールのバージョンだけです（`0.0.66` から `0.0.67`、さらに `0.0.68`）。この3ビルドの CCK パッケージでは、固定バージョンを指定する1行以外に動作に関わる変更はありません。そのため、WASM.28 時点の[バインディング一覧](/wasm/api/bindings-surface/)は .29 と .30 にも当てはまります。WASM.28 以降で公開 API が初めて変わったのは、次の WASM.31 です。
+**［差分で確認］** WASM.28、.29、.30 で更新されたのはランタイムモジュールのバージョンだけで、`0.0.66`、`0.0.67`、`0.0.68` の順に変わりました。CCK パッケージで動作に関わるソースコードの差分は、固定バージョンを指定する 1 行に限られるため、WASM.28 時点の[バインディング一覧](/wasm/api/bindings-surface/)は .29 と .30 にも当てはまります。WASM.28 以降でバインディングの公開範囲が初めて変わるのは、次の WASM.31 です。
 
-## 4.0.0-Release-WASM.31
+## 4.0.0-Release-WASM.31 [#400-release-wasm31]
 
-ブランチは `feature_wasm`、ビルド ID は **23402374** です。NotAKid が投稿しました。
+NotAKid が投稿しました。ブランチは `feature_wasm`、ビルド ID は **23402374** です。
 
-**開発者の投稿** `UnityEngine.JointSpring`、`UnityEngine.WheelFrictionCurve`、`UnityEngine.WheelCollider` の各型と、`UnityEngine.RequireComponent` 属性がバインドされました。UnityEvent の参照先を付け替える処理が見直され、対象のプロパティが `Behaviour` 自体にある場合も正しく処理できるようになりました。実際に影響するのは主に `enabled` が対象の場合です。未対応のイベントの一部は、参照先を付け替えて壊れる代わりに、そのまま何も行いません。
+**開発者の投稿** `UnityEngine.JointSpring`、`UnityEngine.WheelFrictionCurve`、`UnityEngine.WheelCollider` の各型と、`UnityEngine.RequireComponent` 属性をバインドしました。UnityEvent の参照先を付け替える処理も見直し、操作対象のプロパティが参照先の `Behaviour` そのものにある場合も正しく処理できるようにしました。実際に影響するのは、ほぼ `enabled` を操作する場合に限られます。また、未対応のイベントの一部は、参照を誤って付け替えることがないよう、何も処理しなくなりました。
 
-**［確認済み］** `CCK_4.0.0_Release-WASM.30.unitypackage` と `CCK_4.0.0_Release-WASM.31.unitypackage` の差分には、**追加された3ファイル**があります。
+**［確認済み］** `CCK_4.0.0_Release-WASM.30.unitypackage` と `CCK_4.0.0_Release-WASM.31.unitypackage` の差分では、次の **3 ファイルが追加**されています。
 
 | ファイル | 補足 |
 | --- | --- |
@@ -84,21 +84,21 @@ Preview.16-WASM.19 でモジュールに追加された `Unity.Mathematics` の�
 | `WheelColliderLinksManual` | 手書きです。`WheelFrictionCurve` もここでバインドされるため、独立した `WheelFrictionCurve` のファイルはありません。 |
 | `WheelHitLinksManual` | 手書きです。対象は `WheelCollider.GetGroundHit` が返す構造体で、開発者の投稿には**記載がありません**が、同じビルドに含まれています。 |
 
-公開 API に加わった型は **4つ**です（`JointSpring`、`WheelCollider`、`WheelFrictionCurve`、`WheelHit`）。[バインディング一覧](/wasm/api/bindings-surface/)の型の数は 285 から 289 になりました。
+追加されたファイルは 3 つですが、公開 API には **4 つの型**（`JointSpring`、`WheelCollider`、`WheelFrictionCurve`、`WheelHit`）が加わりました。[バインディング一覧](/wasm/api/bindings-surface/)に掲載する型は 285 から 289 に増えています。
 
-自動再生成以外で**ソースコードに実質的な変更が入った**のは、`WasmBuildProcessor`（イベントの参照先を付け替える処理）、`BindingManager`、`TypeMap`、`WasmAccessManager`（新しい型と `RequireComponent` 属性の登録とアクセス）、`RegisterLinks.UnityEngine` と `RegisterLinks.CVR` です。`Assembly-CSharp.dll` に、`WheelFrictionCurve` を使う新しい CCK コンポーネント `ABI.CCK.Components.CVRWheelController` も追加されました。
+**再生成以外の主なソースコードの変更**として、`WasmBuildProcessor` ではイベントの参照先の付け替え処理が見直され、`BindingManager`、`TypeMap`、`WasmAccessManager` では新しい型と `RequireComponent` 属性の登録やアクセスに対応しました。`RegisterLinks.UnityEngine` と `RegisterLinks.CVR` にも変更があり、`Assembly-CSharp.dll` には `WheelFrictionCurve` を使う CCK コンポーネント `ABI.CCK.Components.CVRWheelController` が追加されました。
 
-`*Links` ファイルは126件が再生成されました。新しい型を途中に追加すると型 ID がずれるため、バインダーがコードを出力し直します。削除は0件で、ファイル数は 1135 から 1138 になりました。ランタイムモジュールの固定バージョンは `0.0.68` から **`0.0.71`** になりました（内部向けの `0.0.69` と `0.0.70` は飛ばしています）。
+型の並びの途中に新しい型を追加すると型 ID がずれるため、バインダーは `*Links` ファイルを 126 件再生成しました。削除されたファイルは 0 件で、合計は 1135 件から 1138 件に増えました。ランタイムモジュールの固定バージョンは `0.0.68` から **`0.0.71`** に更新され、内部向けの `0.0.69` と `0.0.70` は飛ばしています。
 
-**［差分で確認］** `WheelCollider` と `WheelHit` は、`Debug`、`GameObject`、`GraphicsBuffer`、`Object` と同様、**手書きのシム**（`*LinksManual`）でバインドされています。ソースジェネレーターではこれらを自動でバインドできません。WheelCollider には、オーバーロードや `out` パラメーターを持つメソッドがあり、`GetGroundHit(out WheelHit)` はその一例です。`RequireComponent` は属性なので、呼び出し可能な型の一覧には載りませんが、ビルド時の必須コンポーネントの検証で認識されます。
+**［差分で確認］** `WheelCollider` と `WheelHit` は、`Debug`、`GameObject`、`GraphicsBuffer`、`Object` と同じく **手書きのシム**（`*LinksManual`）でバインドしています。WheelCollider には、`out` パラメーターを取る `GetGroundHit(out WheelHit)` のようなメソッドやオーバーロードがあり、ソースジェネレーターではこれらの型を自動でバインドできません。`RequireComponent` は属性なので呼び出し可能な型の一覧には載りませんが、ビルド時の必須コンポーネントの検証で認識されるようになりました。
 
-## 4.0.0-Release-WASM.32
+## 4.0.0-Release-WASM.32 [#400-release-wasm32]
 
-告知に `Build ID` の記載はありませんでした。開発者の投稿の原文は残っていないため、この節は WASM.31 とのパッケージ差分に基づいています。
+告知に `Build ID` の記載はなく、開発者の投稿も原文が残っていないため、この節は WASM.31 とのパッケージ差分を基にまとめています。
 
-**差分で確認した変更**（`CCK_4.0.0_Release-WASM.31.unitypackage` と `CCK_4.0.0_Release-WASM.32.unitypackage` を比較した全変更）です。
+`CCK_4.0.0_Release-WASM.31.unitypackage` と `CCK_4.0.0_Release-WASM.32.unitypackage` の比較で確認した変更を、以下にすべて示します。
 
-**CCK のベースバージョンが `4.0.0` から `4.0.1` に変わりました。** `CVRCommon` の差分は次のとおりです。
+**CCK のベースバージョンを `4.0.0` から `4.0.1` に更新。** `CVRCommon` には次の差分があります。
 
 ```diff
 - public const string BaseVersion = "4.0.0";
@@ -108,9 +108,9 @@ Preview.16-WASM.19 でモジュールに追加された `Unity.Mathematics` の�
 + public const int PreviewNumber = 1;
 ```
 
-従来の静的プロパティ `CCK_UNITYPACKAGE_NAME` は、`GetUnityPackageName(bool isWasm = false)` メソッドに置き換えられました。WASM 用ツールから呼び出すと接尾辞 `_WASM` が付き、リリース種別が `Preview` の場合は接尾辞 `.<PreviewNumber>` が付きます。そのため、**次のプレビュービルド**は、従来の `CCK_4.0.0_Preview.N-WASM.M.unitypackage` 形式から `CCK_WASM_4.0.1_Preview.1.unitypackage` に変わる可能性があります。現在の `Release` ビルドでは、`ReleaseType == Release` の場合にプレビュー番号を付けない処理に進むため、ファイル名は `CCK_4.0.0_Release-WASM.<n>.unitypackage` のままです。
+従来の静的プロパティ `CCK_UNITYPACKAGE_NAME` は `GetUnityPackageName(bool isWasm = false)` メソッドに変わりました。WASM のツールから呼び出すと `_WASM` が付き、リリース種別が `Preview` なら、さらに `.<PreviewNumber>` が付きます。このため、**次のプレビュービルド**は、従来の `CCK_4.0.0_Preview.N-WASM.M.unitypackage` 形式に代わって `CCK_WASM_4.0.1_Preview.1.unitypackage` という名前で配布される可能性があります。一方、現行の `Release` ビルドでは `ReleaseType == Release` の分岐でプレビュー番号を付けないため、ファイル名は `CCK_4.0.0_Release-WASM.<n>.unitypackage` のままです。
 
-**`WasmSerializer` が書き直され、** Unity の null 比較の仕様に対応しました。オブジェクト型のフィールドは次のように処理されます。
+**`WasmSerializer` の改修。** Unity 固有の null 判定に対応するため、オブジェクト型のフィールドを次のように処理します。
 
 ```csharp
 bool isNull = obj is UnityEngine.Object unityObj ? unityObj == null : obj == null;
@@ -118,11 +118,11 @@ data.AddRange(BitConverter.GetBytes(isNull));
 if (isNull) return;
 ```
 
-ここでの `return` は、後述の WASM.33 で `continue` に変わります。以前の実装では `UnityEngine.Object` に直接キャストしてから `obj == null` で判定していたため、Unity で破棄済みでも参照が残っているオブジェクトが、そのままシリアライズ処理を通っていました。
+ここにある `return` は、後述の WASM.33 で `continue` に変わります。以前は `UnityEngine.Object` に直接キャストして `obj == null` で判定していましたが、その実装では、Unity 上で破棄済みでも null ではない参照を検出できず、シリアライズ対象に残っていました。
 
-**`WasmSerializedObject` の構造が見直されました**（約40行の差分）。参照をラッパーに格納するようになりました。具体的な変更は次のビルドプロセッサーの差分に表れています。
+**`WasmSerializedObject` の構造変更。** 約 40 行の差分があり、参照をラッパーに格納するようになりました。参照の扱いがどう変わったかは、続くビルドプロセッサーの差分で確認できます。
 
-**`WasmBuildProcessor` で参照を付け替える処理が変わりました。** `serializedObject.references[i]` で取得する要素はラッパーになり、`.Value` プロパティを持ちます。書き換え処理は次のとおりです。
+**`WasmBuildProcessor` の参照先の付け替え。** `serializedObject.references[i]` の各要素がラッパーになり、参照を `.Value` プロパティ経由で扱うように変わりました。書き換え処理の差分は次のとおりです。
 
 ```diff
 - Object reference = serializedObject.references[i];
@@ -133,32 +133,32 @@ if (isNull) return;
 +     serializedObject.references[i].Value = runtimeBehaviour.Item2;
 ```
 
-キャスト先が `object` に広がり、解決済みの `WasmBehaviour b` からインスタンス ID を読み取ります。代入は `.Value` を通じて行います。このフィールドを読み取る側（シリアライズ済みオブジェクトをロードするランタイム）も、同様に `.Value` を経由する必要があります。
+参照を受け取る型の範囲が `object` に広がり、型が確認できた `WasmBehaviour b` からインスタンス ID を取得し、置き換え先を `.Value` に代入します。シリアライズ済みオブジェクトを読み込むランタイムも、このフィールドを読む際には `.Value` を経由する必要があります。
 
-**`CVRLineRendererHelper` のメニュー表示名が修正されました。**
+**`CVRLineRendererHelper` のメニュー表示名を修正しました。**
 
 ```diff
 - [AddComponentMenu("ChilloutVR/CVR Leg")]
 + [AddComponentMenu("ChilloutVR/CVR Line Renderer Helper")]
 ```
 
-以前のリリースで `CVRLeg` からコピーした際に残った表記が修正されました。
+以前のリリースで `CVRLeg` からコードをコピーした際に残っていた表示名を修正しています。
 
-**`WasmSourceGenerator.dll`** が更新されました（バイナリのため、テキストの差分は取れません）。新しい `.Value` ラッパーとシリアライザーの変更に合わせた更新と見られます。
+**`WasmSourceGenerator.dll` の更新。** バイナリのためテキストとしては比較できませんが、`.Value` を備えた新しいラッパーと、シリアライザーの変更に合わせた更新と見られます。
 
-次のファイルはハッシュが異なりますが、行単位では一致します。再生成に伴う差分で、コードの変更はありません。`RegisterLinks.UnityEngine`、`RegisterLinks.CVR`、`TypeMap`、`WheelColliderLinksManual`、`WheelHitLinksManual`、`CVRParameterStream`、`CCK_CVRParameterStreamEditorEntries` が該当します。
+`RegisterLinks.UnityEngine`、`RegisterLinks.CVR`、`TypeMap`、`WheelColliderLinksManual`、`WheelHitLinksManual`、`CVRParameterStream`、`CCK_CVRParameterStreamEditorEntries` は、再生成によってハッシュが変わったものの、行単位では一致しており、コードに変更はありません。
 
-ランタイムモジュールの固定バージョンは `0.0.71` から **`0.0.72`** になりました（今回は連番です）。`*Links` ファイルは127件が再生成されました。追加も削除も0件で、ファイル数は1138件のままです。
+ランタイムモジュールの固定バージョンは 1 つ進み、`0.0.71` から **`0.0.72`** になりました。`*Links` ファイルは 127 件が再生成されましたが、ファイルの追加・削除はいずれも 0 件で、合計は 1138 件のままです。
 
-**［差分で確認］** 公開 API は WASM.31 から変わっていません。`*Links` ファイルの追加や削除もなく、WASM.31 時点の[バインディング一覧](/wasm/api/bindings-surface/)（289型）が引き続き当てはまります。
+**［差分で確認］** WASM.31 から `*Links` ファイルの追加や削除はなく、バインディングの公開範囲は変わっていません。WASM.31 時点の[バインディング一覧](/wasm/api/bindings-surface/)（289 型）が引き続き当てはまります。
 
-## 4.0.0-Release-WASM.33
+## 4.0.0-Release-WASM.33 [#400-release-wasm33]
 
-WASM.32 に対するホットフィックスです。`Build ID` は公表されておらず、開発者の投稿の原文も残っていません。
+WASM.32 のホットフィックスです。`Build ID` の公表はなく、開発者の投稿も原文は残っていません。
 
-**差分で確認した変更**（行単位で比較したところ、変更は2ファイルです）。
+行単位の比較で確認した差分は、次の 2 ファイルです。
 
-**`WasmSerializer` で `return` を `continue` に変更し、バグを修正しました。** WASM.32 では、配列やリストをシリアライズするとき、要素ごとのループ内で null を処理するために `return` を使っていました。
+**`WasmSerializer` の null 処理を `return` から `continue` に変更。** WASM.32 では、配列やリストをシリアライズするループ内で、null の要素に対して `return` を実行していました。
 
 ```diff
 - if (isNull) return;
@@ -167,16 +167,16 @@ WASM.32 に対するホットフィックスです。`Build ID` は公表され�
 + if (element == null) continue;
 ```
 
-`return` では、リストに最初の null 要素が現れた時点でシリアライズ*全体*が打ち切られ、以降の要素は何も通知されないまま書き込まれませんでした。配列に null を含むセーブデータは、その位置で途切れていました。`continue` なら飛ばすのはその要素だけです。.32 と .33 の変更の中で**ユーザーへの影響が特に大きい修正**です。.32 に更新してからセーブデータの項目が消えていた場合は、このバグによるものです。
+`return` を使うと、リスト内で最初に null が現れた時点でシリアライズ全体が終了し、後続の要素は通知なしで書き込みから漏れていました。配列に null を含むセーブデータも、その位置で途切れていました。`continue` に変わったことで、飛ばすのは null の要素だけになります。.32 と .33 の変更の中で、**ユーザーへの影響が最も大きい修正**です。.32 への更新後にセーブデータの項目が欠けていた場合は、この不具合が原因です。
 
-**`WasmBuildProcessor` では、すべてのビヘイビアーを先に一度だけシリアライズし、結果を参照するようになりました。** 以前は各対象の処理箇所で直接シリアライズしていました。
+**`WasmBuildProcessor` でビヘイビアーを事前にシリアライズ。** 以前は、置き換え先を処理するたびに、その箇所でシリアライズしていました。
 
 ```csharp
 // Pass eventContext to serializer
 dst.serializationData = WasmSerializer.SerializeBehaviour(src as IWasmSerialized, eventContext);
 ```
 
-現在は次のように処理します。
+変更後は、事前にシリアライズした結果を次のように参照します。
 
 ```csharp
 Dictionary<int, WasmSerializedObject> serializedData = new();
@@ -186,20 +186,20 @@ foreach (WasmBehaviour behaviour in GetAllComponents<WasmBehaviour>())
 dst.serializationData = serializedData[src.GetInstanceID()];
 ```
 
-各ビヘイビアーのシリアライズは一度だけ行い、その結果を使い回します。重複した処理を省き、シリアライザーの状態次第で対象ごとに結果が食い違う可能性もなくなりました。
+ビヘイビアーごとに一度だけシリアライズし、その結果を再利用します。これにより重複した処理がなくなり、シリアライザーの状態によって結果が変わる場合でも、置き換え先によって結果が食い違うことはありません。
 
-**［確認済み］** ランタイムモジュールの固定バージョンは **`0.0.72` のまま**です。`WasmBuildUtility` に変更はありません。WASM.33 の修正は CCK のエディター側に限られるため、修正を利用するのに新しいランタイムビルドは不要です。
+**［確認済み］** ランタイムモジュールの固定バージョンは **`0.0.72` のまま**で、`WasmBuildUtility` に差分はありません。WASM.33 の修正は CCK のエディター側だけで完結するため、修正を反映するための新しいランタイムビルドは不要です。
 
-**［差分で確認］** 公開 API は WASM.31 および .32 と同じです。バインディング一覧も引き続き当てはまります。
+**［差分で確認］** バインディングの公開範囲は WASM.31 および .32 と同じで、バインディング一覧の内容も引き続き当てはまります。
 
-## 4.0.0-Release-WASM.34
+## 4.0.0-Release-WASM.34 [#400-release-wasm34]
 
-2026年6月13日に Exterrata が投稿しました。ビルド ID は記載されていませんでした。
+Exterrata が 2026 年 6 月 13 日に投稿しました。ビルド ID の記載はありません。
 
-**開発者の投稿** 今回の修正で `UnityEngine.AnimationCurve` のシリアライズが正しく動作するようになりました。これは破壊的変更です。すべての WASM コンテンツをビルドし直してください。
+**開発者の投稿** 今回の修正で、`UnityEngine.AnimationCurve` を正しくシリアライズできるようになりました。破壊的変更のため、すべての WASM コンテンツをビルドし直す必要があります。
 
-変更は2ファイルです。
+差分があるのは 2 ファイルです。
 
-**［確認済み］** **`AnimationCurve` と `Gradient` の参照が正しくシリアライズされるようになりました。** `WasmSerializedObject.ReferenceEntry` に `AnimationCurve` と `Gradient` 専用の `[SerializeField]` の格納先と、新しい `ReferenceKind` の値が2つ追加されました。以前はこれらの値が `[SerializeReference]` を使うマネージドオブジェクト用の格納先に入り、Unity はそこにこれらの型を保存しませんでした（ソースコードのコメントでは「yet more unity edge cases」と説明されています）。実行時に `WasmBehaviour` のカーブやグラデーションのフィールドが空になっていた場合は、この変更で修正されます。
+**［確認済み］** **`AnimationCurve` と `Gradient` の参照のシリアライズを修正。** `WasmSerializedObject.ReferenceEntry` に、`AnimationCurve` と `Gradient` を格納する専用の `[SerializeField]` フィールドと、2 つの `ReferenceKind` の値が加わりました。以前は `[SerializeReference]` を使うマネージドオブジェクト用のフィールドにこれらの値が入っていましたが、Unity はこの方法では両方の型を保存できません（ソースコードのコメントでは「またしても Unity の特殊ケース」と説明されています）。実行時に `WasmBehaviour` のカーブやグラデーションのフィールドが空になっていた場合は、この変更で解消されます。
 
-ランタイムモジュールの固定バージョンは `0.0.72` から **`0.0.73`** になりました。
+ランタイムモジュールの固定バージョンは `0.0.72` から **`0.0.73`** に更新されました。

@@ -1,15 +1,15 @@
 ---
 title: "CVR Nav Controller"
-description: "Conduz um NavMeshAgent do Unity até um alvo escolhido ou ao longo de uma rota de patrulha."
+description: "Controla o destino de um NavMeshAgent do Unity para que o agente siga até um alvo ou percorra uma rota de patrulha."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-O CVR Nav Controller define o destino de um [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) a cada quadro. Você pode enviar o agente a um alvo específico ou fazê-lo percorrer uma sequência de pontos de patrulha em loop.
+A cada quadro, o CVR Nav Controller define o destino de um [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) para que o agente siga até o alvo selecionado ou percorra repetidamente uma sequência de pontos de patrulha.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido em props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
@@ -21,18 +21,18 @@ O CVR Nav Controller define o destino de um [NavMeshAgent](https://docs.unity3d.
 | `patrolPointCheckDistance` | `float` | `0.5` | Distância máxima em metros para o ponto de patrulha contar como alcançado. |
 | `patrolEnabled` | `bool` | `false` | Ativa o modo de patrulha. Nesse modo, o componente ignora `navTargetList`. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Com Patrol Enabled ativado, cada `Update` define o destino como `patrolPoints[patrolPointIndex]`. Quando o próprio transform do CVR Nav Controller fica a uma distância de até `patrolPointCheckDistance` desse ponto, o índice avança. Depois do último ponto, volta a `0`. Como a distância é medida a partir do transform do controlador, coloque o componente no GameObject do agente.
+Com a opção Patrol Enabled ativa, o CVR Nav Controller define o destino a cada `Update` como `patrolPoints[patrolPointIndex]`. Assim que a distância do transform do controlador até o ponto de patrulha for igual ou inferior a `patrolPointCheckDistance`, o índice avança e, após o último ponto, volta a `0`. Como o controlador mede a distância a partir do próprio transform, adicione o componente ao GameObject do agente.
 
-Com a patrulha desativada, o destino é `navTargetList[navTargetIndex]`. Esse índice só muda quando você o altera por meio de uma animação, de um [CVR Interactable](cvr-interactable) ou de um script.
+Com a patrulha desativada, o componente usa `navTargetList[navTargetIndex]` como destino. Como o índice não avança automaticamente, altere-o por meio de uma animação, de um [CVR Interactable](cvr-interactable) ou de um script.
 
-Se o índice atual estiver fora dos limites da lista ou apontar para uma entrada vazia, o destino fica como está naquele quadro. No modo de patrulha, o índice também para de avançar. Preencha todos os slots das duas listas.
+Se o índice estiver fora dos limites da lista ou apontar para uma entrada vazia, o componente mantém o destino anterior naquele quadro e, no modo de patrulha, para de avançar o índice. Mantenha as duas listas sem entradas vazias.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Movement Driver](cvr-movement-driver) e [CVR Parameter Stream](cvr-parameter-stream).
+Consulte também [CVR Movement Driver](cvr-movement-driver) e [CVR Parameter Stream](cvr-parameter-stream).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRNavController` em `Assembly-CSharp.dll`.

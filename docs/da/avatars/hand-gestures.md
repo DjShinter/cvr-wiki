@@ -1,33 +1,33 @@
 ---
 title: "Håndgestusser"
-description: "De værdier, spillet skriver til GestureLeft og GestureRight, hvordan hver type VR-controller danner dem, og hvordan blokerede avatarer bruger dem."
+description: "Gestusværdierne for GestureLeft og GestureRight, de knapper og fingerbevægelser, der udløser dem på forskellige VR-controllere, og deres betydning for blokerede avatarer."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 sourceHash: "da6f53ec3c80"
 ---
 
-Spillet skriver hver hånds gestus til `GestureLeft` og `GestureRight` som en float-værdi fra `-1` til `6`. `-1` er en åben hånd, `0` er neutral, og værdier fra `0` til `1` angiver, hvor meget hånden er knyttet. Værdierne fra `2` til `6` står for tommelfinger op, fingerpistol, pegefinger, V-tegn og rocktegn. Hvilke knapper du skal trykke på, eller hvordan du skal bøje fingrene, afhænger af din controllertype.
+Spillet skriver hver hånds gestusværdi til henholdsvis `GestureLeft` og `GestureRight` som en float-værdi fra `-1` til `6`. Værdien `-1` står for en åben hånd, `0` for en neutral håndstilling og intervallet fra `0` til `1` for, hvor meget hånden knyttes. Værdierne fra `2` til `6` står i rækkefølge for tommelfinger op, fingerpistol, udstrakt pegefinger, V-tegn og rocktegn. Hvilke tryk eller fingerbevægelser der giver de enkelte værdier, afhænger af controllertypen.
 
-## Gestusværdier
+## Gestusværdier [#gesture-values]
 
-I CCK finder du navnene i `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+CCK definerer navnene på håndgestusserne i `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
 
 | Værdi | Gestus |
 | --- | --- |
 | `-1` | Åben hånd |
-| `0` | Neutral |
-| `0` til `1` | Analog knytnæve (`1` er en helt knyttet hånd) |
+| `0` | Neutral håndstilling |
+| `0` til `1` | Knyttet hånd, analog værdi (`1` er en helt knyttet hånd) |
 | `2` | Tommelfinger op |
 | `3` | Fingerpistol |
-| `4` | Peg med pegefingeren |
+| `4` | Udstrakt pegefinger |
 | `5` | V-tegn (fredstegn) |
 | `6` | Rocktegn |
 
-`GestureLeftIdx` og `GestureRightIdx` indeholder samme værdi afrundet til et heltal (se [Animator-parametre](/avatars/animator-parameters/)). I Lua kan du læse værdierne via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
+Spillet gemmer de to gestusværdier afrundet til heltal i henholdsvis `GestureLeftIdx` og `GestureRightIdx` (se [Animator-parametre](/avatars/animator-parameters/)), så Lua kan læse dem via `Player.Core` (se [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Sådan virker de enkelte controllertyper
+## Gestusregistrering efter controllertype [#per-device-behaviour]
 
-`CVRXRModule.Update_Gestures()` vælger en af tre metoder alt efter controllertypen:
+Alt efter controllertypen vælger `CVRXRModule.Update_Gestures()` en af tre metoder til at beregne gestusværdien.
 
 ```csharp
 case eXRControllerType.Index:
@@ -43,27 +43,27 @@ default:
     break;
 ```
 
-### Standard (controllere af Touch-typen)
+### Standardmetode for Touch-lignende controllere [#default-touch-style-controllers]
 
-Spillet bruger standardmetoden til controllere, der hverken er af typen Index, Vive eller Mixed Reality, og som ikke bruger håndsporing. Den ser efter, om tommelfingeren rører en af de registrerede flader (`Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), om aftrækkeren er aktiv (`TriggerTouch` eller `Trigger > 0`), og om grebet er aktivt (`GripTouch` eller `Grip > 0`).
+Standardmetoden gælder for controllere uden for kategorierne Index, håndsporing, Vive og Mixed Reality. Spillet registrerer, om tommelfingeren rører en af controllerens berøringsfølsomme flader (`Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), om aftrækkeren er aktiv (`TriggerTouch` eller `Trigger > 0`), og om grebet er aktivt (`GripTouch` eller `Grip > 0`).
 
-| Berøring med tommelfingeren | Aftrækker | Greb | Gestus |
+| Tommelfinger i kontakt | Aftrækker | Greb | Gestus |
 | --- | --- | --- | --- |
 | nej | nej | nej | `-1` åben hånd |
-| ja | ja | ja | analog knytnæve ud fra grebets værdi |
+| ja | ja | ja | knyttet hånd, analog værdi fra grebet |
 | nej | ja | `> 0.5` | `2` tommelfinger op |
 | nej | nej | `> 0.5` | `3` fingerpistol |
-| ja | nej | `> 0.5` | `4` peg med pegefingeren |
+| ja | nej | `> 0.5` | `4` udstrakt pegefinger |
 | ja | nej | nej | `5` V-tegn |
 | ja | `> 0.5` | nej | `6` rocktegn |
 
-Alle andre kombinationer giver `0`. Den analoge knytnæve kræver, at alle tre input er aktive. Det er grebets akse, der afgør, hvor meget hånden knytter sig.
+Ved alle andre kombinationer bliver værdien `0`. Den analoge værdi for en knyttet hånd kræver, at alle tre input er aktive, og det er grebets akse, der afgør, hvor meget hånden knyttes.
 
-### Vive og Windows Mixed Reality
+### Vive og Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
-Spillet aflæser touchpadens input som en vinkel (`Primary2DAxis` eller værdien fra en aktiv emote-override, mens du holder den nede). Din gestus afhænger af, hvilket felt tommelfingeren ligger i. Inden for `VrViveGestureDeadZone` følger den analoge knytnæve aftrækkerens værdi. Klemmer du grebet forbi `0.5` uden at klikke på touchpaden, får du `-1`.
+Spillet aflæser `Primary2DAxis` som en vinkel, så gestusværdien afhænger af, hvilken sektor på touchpaden tommelfingeren befinder sig i. Når spilleren holder en emote-knap nede, bruger spillet i stedet den værdi, som knappens input angiver. Inden for `VrViveGestureDeadZone` bestemmer aftrækkerens værdi, hvor meget hånden knyttes, mens et tryk på grebet over `0.5` uden klik på touchpaden giver `-1`.
 
-| Felt på touchpaden | Venstre hånd | Højre hånd |
+| Sektor på touchpaden | Venstre hånd | Højre hånd |
 | --- | --- | --- |
 | `(252°, 324°]` | `2` | `5` |
 | `(180°, 252°]` | `3` | `6` |
@@ -73,33 +73,33 @@ Spillet aflæser touchpadens input som en vinkel (`Primary2DAxis` eller værdien
 | inden for dødzonen, uden klik | aftrækkerens værdi | aftrækkerens værdi |
 | greb `> 0.5`, uden klik | `-1` | `-1` |
 
-### Index og XR-håndsporing
+### Index og XR-håndsporing [#index-and-xr-hand-tracking]
 
-`Update_Gestures_Index` sammenligner de fem normaliserede værdier for fingrenes bøjning med to tærskler. En finger under `VrIndexLowerBound` tæller som lav. En finger på eller over `VrIndexUpperBound` tæller som høj.
+`Update_Gestures_Index` sammenligner de fem normaliserede værdier for fingrenes bøjning med to tærskler. En værdi regnes som lav under `VrIndexLowerBound` og som høj fra og med `VrIndexUpperBound`.
 
 | Tommelfinger | Pegefinger | Langfinger | Ringfinger | Lillefinger | Gestus |
 | --- | --- | --- | --- | --- | --- |
 | lav | lav | lav | lav | lav | `-1` åben hånd |
-| mindst én finger høj | | | | | aftrækkerens værdi (analog knytnæve), medmindre en af rækkerne nedenfor passer |
+| mindst én høj værdi | | | | | aftrækkerens værdi for en knyttet hånd, medmindre en af de følgende rækker passer |
 | lav | høj | høj | høj | høj | `2` tommelfinger op |
 | lav | lav | høj | høj | høj | `3` fingerpistol |
-| høj | lav | høj | høj | høj | `4` peg med pegefingeren |
+| høj | lav | høj | høj | høj | `4` udstrakt pegefinger |
 | høj | lav | lav | høj | høj | `5` V-tegn |
 | høj | høj | lav | høj | høj | `6` |
 | høj | under øvre tærskel | mindst nedre tærskel | høj | under øvre tærskel | `6` rocktegn |
 
-Spillet gemmer resultatet som `GestureRaw`. På Index-controllere følger gestussen den værdi, når skeletsporing er slået til, eller når spillet er sat til at udlede gestussen af fingersporingen. Med XR-håndsporing følger gestussen `GestureRaw`, når skeletsporing er slået til, og hånden ikke betjener en knap.
+Spillet gemmer resultatet som `GestureRaw`. Med en Index-controller følger gestussen den gemte værdi, hvis skeletsporing er slået til, eller hvis spillet er sat til at udlede gestusser af fingersporingen. Ved XR-håndsporing følger gestussen `GestureRaw`, hvis skeletsporing er slået til, og hånden ikke betjener en knap.
 
-## Blokerede avatarer
+## Blokerede avatarer [#blocked-avatars]
 
-Når en avatar er blokeret, viser `CVRBlockedAvatarController` et håndmesh med syv blendshapes og styrer det med `GestureLeft` og `GestureRight`. Hver gestusværdi omsættes til et blendshape-indeks.
+For en blokeret avatar viser `CVRBlockedAvatarController` et mesh til hånden med syv blendshapes. Komponenten omsætter værdierne fra `GestureLeft` og `GestureRight` til blendshape-indeks, som den bruger til at styre meshet.
 
 | Gestus | Blendshape-indeks |
 | --- | --- |
 | `-1` åben hånd | `0` |
-| `4` peg med pegefingeren | `1` |
+| `4` udstrakt pegefinger | `1` |
 | `3` fingerpistol | `2` |
 | `5` V-tegn | `3` |
-| alle andre værdier end nul (f.eks. den analoge knytnæve) | `4` |
+| enhver anden værdi end nul (f.eks. den analoge værdi for en knyttet hånd) | `4` |
 | `2` tommelfinger op | `5` |
 | `6` rocktegn | `6` |

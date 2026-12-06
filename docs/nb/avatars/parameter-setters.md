@@ -1,30 +1,30 @@
 ---
 title: "Parametersettere"
-description: "Hvordan OSC, AAS-menyen, profiler, parameterstrømmer, Animator-drivere, kontakter, sensorer, Lua og WASM skriver til avatarens Animator-parametere i spillet, og hvilke endringer som synkroniseres."
+description: "Skriving til avatarens Animator-parametere under kjøring via OSC, AAS-menyen, profiler, parameterstrømmer, Animator-drivere, kontakter, sensorer, Lua og WASM, med vilkår for synkronisering."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 sourceHash: "5d923478d984"
 ---
 
-Flere funksjoner kan skrive til avatarparametere. Om en endring synkroniseres, avhenger av hvordan verdien skrives. De fleste kall ender i `AvatarAnimatorManager.SetParameter`, som hopper over kjerneparametere og parametere styrt av animasjonskurver. På klienten til spilleren som bruker avataren, oppdaterer kallet også AAS-pakken. For den lokale avataren kaller `PlayerSetup.ChangeAnimatorParam` denne metoden og oppdaterer menyene. Kontakter, sensorer og WASM kaller Unitys `Animator` direkte og endrer bare den lokale Animator-instansen.
+Flere funksjoner kan endre avatarparametere, og måten de skriver verdien på, avgjør om endringen synkroniseres. De fleste bruker `AvatarAnimatorManager.SetParameter`, som hopper over kjerneparametere og parametere styrt av animasjonskurver. På klienten til spilleren som bruker avataren, oppdaterer metoden også AAS-pakken. For den lokale avataren går skrivingen via `PlayerSetup.ChangeAnimatorParam`, som kaller metoden og oppdaterer menyene. Kontakter, sensorer og WASM kaller Unitys `Animator` direkte og endrer dermed bare Animator-instansen på den aktuelle klienten.
 
-## Hvordan verdiene skrives
+## Mekanismer for skriving til Animator-parametere [#mechanisms]
 
-| Mekanisme | Spillkode | Skrivevei | Synkroniseres? |
+| Mekanisme | Spillkode | Skriving av verdier | Synkronisering |
 | --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`. Tar heltall, flyttall og boolske verdier. En melding uten argument skriver `1.0`. Flyttall går også til ansiktssporingen. Se [OSC-ansiktssporing](/avatars/osc-face-tracking/). | ja |
+| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | OSC tar imot heltall, flyttall og boolske verdier og skriver dem via `ChangeAnimatorParam(..., OSC)`. Hvis meldingen mangler et argument, skriver spillet `1.0`. Flyttall går også til [OSC-ansiktssporing](/avatars/osc-face-tracking/). | ja |
 | AAS-menyen | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` eller `ChangeAnimatorParam(..., MainMenu)`. | ja |
-| Profiler | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` kaller `SetParameter` for hver lagrede verdi. | ja |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Målet `AvatarAnimator` kaller `ChangeAnimatorParam` bare på den lokale spillerens egen avatar. Andre mål skriver til en `Animator` i Unity, en `CVRVariableBuffer` eller en verdi på et objekt som kan settes ut. Se [Parameterstrømmer](/avatars/parameter-streams/). | bare for målet `AvatarAnimator` |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | På den lokale avatarens Animator kaller den `AvatarAnimatorManager.SetParameter`. På andre Animator-instanser kaller den `Animator.SetFloat`, `SetInteger` eller `SetBool` direkte. | på den lokale avataren |
-| Kontakter (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Skriver kontaktverdien med `Animator.SetFloat`, `SetInteger` eller `SetBool`. | nei |
-| Sensorer (`Sensor`) | `Koneko.Sensors.Sensor` | Skriver `Distance`, `BoxDistance`, avstand med fortegn, rotasjonskomponenter og verdier per mål med `Animator.Set*`. | nei |
-| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` bruker `ChangeAnimatorParam` på den lokale avataren og `AvatarAnimatorManager.SetParameter` på kopier av andre spilleres avatarer (bare lokalt). Se [AvatarAPI](/lua/api/avatar-api#animator-parameters). | på den lokale avataren |
-| WASM | navnerommet `WasmScripting.Bindings.UnityEngine` | Skript kaller Unitys `Animator.SetBool`, `SetFloat`, `SetInteger` eller `SetTrigger` på Animator-instanser de har tilgang til. | nei |
+| Profiler | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Når spillet tar i bruk en profil, kaller `ApplyAdvancedSettingsFileProfile` metoden `SetParameter` én gang for hver lagrede verdi. | ja |
+| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Med `AvatarAnimator` som mål kaller komponenten `ChangeAnimatorParam` bare på den lokale spillerens avatar. De andre målene skriver til en `Animator` i Unity, til en `CVRVariableBuffer` eller til en verdi på en prop. Se [Parameterstrømmer](/avatars/parameter-streams/). | bare for målet `AvatarAnimator` |
+| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Driveren bruker `AvatarAnimatorManager.SetParameter` for Animator på den lokale avataren. For alle andre Animator-instanser kaller den `Animator.SetFloat`, `SetInteger` eller `SetBool` direkte. | på den lokale avataren |
+| Kontakter (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Setter parameteren til kontaktverdien via `Animator.SetFloat`, `SetInteger` eller `SetBool`. | nei |
+| Sensorer (`Sensor`) | `Koneko.Sensors.Sensor` | Skriver `Distance`, `BoxDistance`, avstand med fortegn, rotasjonskomponenter og verdier for hvert mål via `Animator.Set*`. | nei |
+| Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` kaller `ChangeAnimatorParam` for den lokale avataren og `AvatarAnimatorManager.SetParameter` for andre spilleres avatarkopier, der endringen bare gjelder på klienten der skriptet kjører. Se [AvatarAPI](/lua/api/avatar-api#animator-parameters). | på den lokale avataren |
+| WASM | navnerommet `WasmScripting.Bindings.UnityEngine` | For Animator-instansene skriptet har tilgang til, kan det bruke Unity-metodene `Animator.SetBool`, `SetFloat`, `SetInteger` og `SetTrigger`. | nei |
 
-«Nei» betyr at verdien ikke går gjennom AAS-pakken. For kontakter og sensorer går det som regel fint, siden de vanligvis kjører på alle klientene og hver klient beregner sin egen verdi.
+«Nei» betyr at spillet ikke sender verdien i AAS-pakken. For kontakter og sensorer er det som regel tilstrekkelig at hver klient beregner sin egen verdi, siden disse komponentene vanligvis kjører på alle klientene.
 
-## Den felles metoden for parameterendringer
+## Felles metode for parameterendringer [#the-central-dispatcher]
 
 ```csharp
 public void ChangeAnimatorParam(string parameterName, float value,
@@ -41,11 +41,11 @@ public void ChangeAnimatorParam(string parameterName, float value,
 }
 ```
 
-`ParameterChangeSource` har verdiene `Default`, `QuickMenu`, `MainMenu` og `OSC`. Verdien avgjør bare hvilke menyer som får beskjed om endringen, slik at en meny slipper å få sin egen endring tilbake. Selve verdien skrives alltid via `AvatarAnimatorManager.SetParameter`.
+Verdien av `ParameterChangeSource` (`Default`, `QuickMenu`, `MainMenu` eller `OSC`) avgjør bare hvilke menyer som varsles om endringen, slik at menyen som gjorde endringen, slipper å få den tilbake. Metoden bruker alltid `AvatarAnimatorManager.SetParameter` til å skrive verdien.
 
-## Skrivebeskyttelse
+## Skrivebeskyttelse [#read-only-protection]
 
-`SetParameter(name, value)` skriver verdien bare hvis parameteren finnes, er gyldig og kan skrives til.
+Animator-håndteringen bruker `SetParameter(name, value)` til å skrive verdien, men bare hvis parameteren finnes, er gyldig og ikke er skrivebeskyttet.
 
 ```csharp
 if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
@@ -55,19 +55,19 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 }
 ```
 
-En parameter er skrivebeskyttet hvis den styres av en animasjonskurve eller er en av de 25 [kjerneparameterne](/avatars/animator-parameters/). Dette omfatter nå `Swimming`, `AFK` og `IsAnimatorEnabled`, som du kunne skrive til i tidligere spillbygg. Spillet skriver til kjerneparametere via egenskaper med fast type på `AvatarAnimatorManager` (for eksempel `MovementX = 1f`). Disse egenskapene hopper over sjekken.
+Skrivebeskyttelsen gjelder parametere som styres av en animasjonskurve, og alle de 25 [kjerneparameterne](/avatars/animator-parameters/), nå også `Swimming`, `AFK` og `IsAnimatorEnabled`, som kunne endres i tidligere spillbuilds. Når spillet selv skriver til kjerneparameterne, bruker det typede egenskaper på `AvatarAnimatorManager` (for eksempel `MovementX = 1f`), som skriver verdiene uten denne kontrollen.
 
-## Hva som skjer ved synkronisering
+## Varsling og AAS-synkronisering [#sync-side-effects]
 
-`AvatarAnimatorManager` overstyrer metodene for å skrive flyttall, heltall og boolske verdier. Etter å ha skrevet verdien til Animator utløser den `OnParameterChangedFloat`, `Int` eller `Bool`, som OSC bruker for å sende ut verdier. På klienten til spilleren som bruker avataren, oppdateres også parameterens plass i AAS-pakken, og oppføringen merkes som endret. Dette trinnet hoppes over for parametere som mangler en synkroniseringsplass. Det gjelder lokale navn med `#`, triggere, parametere som ikke får plass i bitbudsjettet, og alle parametere på en avatar uten Advanced Avatar Settings. Triggere endrer aldri AAS-pakken. Se [Synkronisering og profiler i AAS](/avatars/aas-bookkeeping/) for selve oppsettet.
+`AvatarAnimatorManager` overstyrer skrivemetodene for flyttall, heltall og boolske verdier. Etter at klassen har skrevet verdien til Animator, utløser den `OnParameterChangedFloat`, `Int` eller `Bool`, slik at OSC kan sende verdien videre. På klienten til spilleren som bruker avataren, oppdaterer klassen også parameterens plass i AAS-pakken og markerer oppføringen som endret. Klassen hopper over dette trinnet for parametere uten plass i pakken, det vil si lokale parameternavn med `#`, triggere, parametere som faller utenfor bitbudsjettet, og alle parametere på avatarer uten Advanced Avatar Settings. Triggere påvirker aldri AAS-pakken. Se [Synkronisering og profiler i AAS](/avatars/aas-bookkeeping/) for oppsettet av pakken.
 
-:::note[Coming in public-nightly]
-Fra og med bygg 27075534 (2026-12-02) husker spillet den siste verdien det skrev til hver parameter av typen flyttall, heltall eller boolsk verdi. Det hopper over nye forsøk på å skrive samme verdi uten å sjekke hva Animator faktisk inneholder. Dette gjelder frem til spillet selv nullstiller Animator, for eksempel etter å ha overstyrt et klipp. Hvis en kontakt, en sensor eller en `Animator`-setter i Lua endrer verdien i mellomtiden, skjer det ingenting når du prøver å skrive den tidligere verdien via `SetParameter`, `ChangeAnimatorParam` eller en Animator-driver. Triggere er unntatt og utløses hver gang de skrives.
+:::note[Kommer i public-nightly]
+Fra og med build 27075534 (2026-12-02) husker spillet den sist skrevne verdien for hver parameter av typen flyttall, heltall eller boolsk verdi. Frem til spillet selv nullstiller Animator, for eksempel etter en overstyring av et animasjonsklipp, hopper det over forsøk på å skrive samme verdi på nytt uten å sjekke hva som står i Animator. Hvis en kontakt, en sensor eller en `Animator`-setter i Lua endrer verdien i mellomtiden, har det derfor ingen virkning å skrive den forrige verdien på nytt via `SetParameter`, `ChangeAnimatorParam` eller en Animator-driver. Spillet gjør unntak for triggere, som utløses ved hvert kall som setter dem.
 :::
 
-## Behandling av OSC-meldinger
+## Behandling av OSC-meldinger [#osc-dispatch]
 
-`OSCAvatarModule` registrerer én kø per verditype. Hver kø slår opp parameteren med hashen av navnet og kaller `ChangeAnimatorParam` med `ParameterChangeSource.OSC`.
+`OSCAvatarModule` registrerer én kø for hver verditype. Når en verdi behandles i køen, slår modulen opp parameteren ved hjelp av navnets hashverdi og kaller `ChangeAnimatorParam` med `ParameterChangeSource.OSC`.
 
 ```csharp
 _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
@@ -77,4 +77,4 @@ _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
 });
 ```
 
-Boolske verdier sendes som `1` eller `0`. Hvis du lager en mod som skal følge med på innkommende verdier fra OSC, kan du bruke de statiske tilbakekallene `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` og `OnIncomingAvatarNullOSCParameter`.
+OSC sender boolske verdier som `1` eller `0`. For å følge med på verdier som kommer inn via OSC, kan en mod bruke de statiske callbackene `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` og `OnIncomingAvatarNullOSCParameter`.

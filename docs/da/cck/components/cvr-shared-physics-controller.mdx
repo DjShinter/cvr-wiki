@@ -1,62 +1,62 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "Koordinerer tilstanden for Rigidbody på CCK-objekter, der gribes, fastgøres, synkroniseres over netværket eller påvirkes af fysikzoner."
+description: "Samordner Rigidbody-indstillingerne for CCK-objekter, som spillere griber eller fastgør, eller som påvirkes af netværkssynkronisering eller fysikzoner."
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
 sourceHash: "0025472c5cf1"
 ---
 
-Når du griber eller fastgør et objekt, kan det midlertidigt ændre tyngdekraft, kinematik og spillerkollision for objektets Rigidbody. Netværkssynkronisering og Physics Influencer kan også ændre indstillingerne. CVR Shared Physics Controller holder styr på standardværdierne, så de midlertidige ændringer fungerer sammen. Spillet tilføjer den automatisk, så du behøver sjældent selv at tilføje den.
+Greb, fastgørelse, netværkssynkronisering og Physics Influencer kan alle midlertidigt ændre et objekts Rigidbody-indstillinger for tyngdekraft, kinematik og spillerkollision og derefter gendanne dem. CVR Shared Physics Controller holder styr på de oprindelige standardværdier, så ændringerne ikke kommer i konflikt. Spillet tilføjer normalt komponenten automatisk, så det er sjældent nødvendigt at tilføje den selv.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tilladt på props og i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
-Komponenten har ingen felter i CCK. Den findes der, så du kan føje den til et GameObject én gang og henvise til den. Dens Inspector viser de understøttede komponenter, den fandt på samme GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`), og viser en advarsel, hvis der ingen er.
+Komponenten har ingen felter i CCK, hvor den kun er tilgængelig, så du kan tilføje den én gang pr. GameObject og oprette en reference til den. I Inspector viser CCK, hvilke af de understøttede komponenter der sidder på samme GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`), og advarer, hvis ingen af dem er til stede.
 
-:::tip[Change defaults here, not on the Rigidbody]
-Som der står i CCK's Inspector, skal du bruge denne komponent til at ændre tyngdekraften og den kinematiske tilstand. Controlleren gendanner sine gemte standardværdier efter hver midlertidig ændring. Det overskriver ændringer, du laver direkte på Rigidbody.
+:::tip[Ændring af standardværdier via controlleren]
+Brug denne komponent til at ændre indstillingerne for tyngdekraft og kinematik, som angivet i Inspector. Controlleren gendanner sine gemte standardværdier efter hver midlertidig ændring og overskriver dermed de ændringer, du laver direkte på Rigidbody-komponenten.
 :::
 
-I de mest almindelige tilfælde tilføjer [CVR Pickup Object](cvr-pickup-object) eller [CVR Object Sync](cvr-object-sync) controlleren under kørsel, hvis den mangler.
+I de mest almindelige tilfælde er det ikke nødvendigt at tilføje controlleren manuelt, da både [CVR Pickup Object](cvr-pickup-object) og [CVR Object Sync](cvr-object-sync) tilføjer den under kørsel, hvis den mangler.
 
-## Sådan virker komponenten
+## Virkemåde [#behaviour]
 
-Ved `Awake` gemmer controlleren værdierne for `useGravity`, `isKinematic` og `interpolation` fra Rigidbody som standardværdier og registrerer sig i spillets system for synkroniserede objekter. Når et system derefter melder om en ændring, beregner controlleren tilstanden igen ud fra den første række, der passer.
+Ved `Awake` gemmer controlleren Rigidbody-komponentens værdier for `useGravity`, `isKinematic` og `interpolation` som standarder og registrerer sig i spillets system for synkroniserede objekter. Derefter beregner den tilstanden på ny, hver gang et system melder om en ændring, og følger den første række i tabellen, der passer.
 
 | Tilstand | Tyngdekraft | Kinematisk | Spillerkollision |
 |---|---|---|---|
-| Fastgjort ([CVR Attachment](cvr-attachment)) | fra | til | slået fra, medmindre tilstanden er `DontDisable` |
-| Holdes af en spiller | fra | standard | slået fra, medmindre tilstanden er `DontDisable` |
-| Synkronisering fra en anden spiller, mens spilleren holder objektet, eller mens intet lokalt skubber til det | fra | til (interpolation fra) | standard |
-| Tyngdekraft påført af en [Physics Influencer](physics-influencer) | fra | standard | standard |
-| Ingen af de ovenstående | standard | standard | standard |
+| Fastgjort med [CVR Attachment](cvr-attachment) | fra | til | fra, undtagen ved `DontDisable` |
+| I en spillers greb | fra | standard | fra, undtagen ved `DontDisable` |
+| Synkroniseres af en anden spiller, mens spilleren holder objektet, eller mens objektet ikke skubbes lokalt | fra | til (interpolation fra) | standard |
+| En [Physics Influencer](physics-influencer) påvirker objektet med tyngdekraft | fra | standard | standard |
+| Øvrige tilstande | standard | standard | standard |
 
-Objekter, som andre spillere synkroniserer, har én undtagelse. De forbliver ikkekinematiske, mens din spillerfigur eller et objekt, du styrer, skubber til dem, med 0,3 sekunds efterløb. Det samme gælder i 0,5 sekund, hvis en af dine partikler rammer dem. Så reagerer de stadig hurtigt på lokale kollisioner. Når kinematik slås fra, nulstilles både den lineære hastighed og vinkelhastigheden.
+Der er én undtagelse for objekter, som en anden spiller synkroniserer. De forbliver ikkekinematiske, mens din spillerfigur eller et objekt, du styrer, skubber til dem, og i yderligere 0,3 sekunder. Bliver de ramt af en af dine partikler, forbliver de ikkekinematiske i 0,5 sekunder efter træfferen. På den måde reagerer de stadig hurtigt på lokale kollisioner. Hver gang den kinematiske tilstand slås fra, nulstiller controlleren den lineære hastighed og vinkelhastigheden.
 
-Hvordan spillerkollision gendannes, afhænger af tilstanden i `CollisionWithPlayer`.
+Tilstanden i `CollisionWithPlayer` afgør, hvordan controlleren gendanner spillerkollision.
 
 | Tilstand | Virkemåde |
 |---|---|
-| `DisableWhileHeld` | Gendanner kollision med det samme. |
-| `DontDisable` | Kollision er slået til hele tiden. |
-| `DisableWhileHeldAndColliding` | Venter, indtil collideren ikke længere overlapper spilleren, en trigger eller et lag, der ignorerer spillerlaget. Efter 0,5 sekunds overlap skubber controlleren spilleren ud. |
+| `DisableWhileHeld` | Controlleren gendanner straks spillerkollision. |
+| `DontDisable` | Controlleren slår aldrig spillerkollision fra. |
+| `DisableWhileHeldAndColliding` | Controlleren venter, til collideren ikke længere overlapper spilleren, en trigger eller et objekt på et lag, der ignorerer spillerens lag. Hvis overlappet varer i 0,5 sekunder, skubber controlleren spilleren ud. |
 
-Hvis et gribart objekt og en fastgørelse begge er aktive, gælder den mest restriktive af de to kollisionstilstande.
+Når både det gribbare objekt og fastgørelsen er aktive, bruger controlleren den strengeste af de to indstillinger for spillerkollision.
 
-## API under kørsel
+## API under kørsel [#runtime-api]
 
 | Medlem | Beskrivelse |
 |---|---|
-| `CurrentUseGravity` | Om tyngdekraft er aktiv, inklusive en Physics Influencer, der påfører sine egne kræfter. |
-| `DefaultUseGravity` | Standardindstilling for tyngdekraft. Kan sættes. Hvis der er en Physics Influencer på samme GameObject, ændrer du dens `enableInfluence` i stedet. |
-| `CurrentIsKinematic` | Den aktuelle kinematiske tilstand. |
-| `DefaultIsKinematic` | Den kinematiske standardtilstand. Kan sættes. |
-| `DefaultPlayerCollisionMode` | Standardtilstand for `CollisionWithPlayer`. Kan sættes. Spillet starter med `DisableWhileHeld`. |
-| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Om noget lokalt for nylig har skubbet til eller ramt objektet. |
-| `ResetToInitialState()` | Rydder flagene for fastgørelse, greb, påvirkning og synkronisering, slår Physics Influencer til igen og gendanner standardværdierne. |
+| `CurrentUseGravity` | Angiver, om objektet aktuelt er påvirket af tyngdekraft, også når en Physics Influencer selv påfører kræfterne. |
+| `DefaultUseGravity` | Standardindstilling for tyngdekraft, som kan ændres. Hvis en Physics Influencer sidder på samme GameObject, ændrer en tildeling i stedet dens `enableInfluence`. |
+| `CurrentIsKinematic` | Angiver, om legemet aktuelt er kinematisk. |
+| `DefaultIsKinematic` | Angiver, om legemet som standard er kinematisk. Værdien kan ændres. |
+| `DefaultPlayerCollisionMode` | Standardtilstand for `CollisionWithPlayer`, som kan ændres. Spillet bruger som udgangspunkt `DisableWhileHeld`. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Angiver, om noget lokalt for nylig har skubbet til eller ramt objektet. |
+| `ResetToInitialState()` | Nulstiller flagene for fastgørelse, greb, påvirkning og synkronisering, slår Physics Influencer til igen og anvender standardværdierne på ny. |
 
-Stubben i CCK og klassen i spillet har også `SetDefaultUseGravity`, `SetDefaultIsKinematic` og `SetDefaultPlayerCollisionMode`. Spillet markerer dem og de øvrige `Get*`- og `Is*`-metoder med `[Obsolete("Fix When Wasm")]`, så brug egenskaberne.
+Både CCK-stubben og spillets klasse har metoderne `SetDefaultUseGravity`, `SetDefaultIsKinematic` og `SetDefaultPlayerCollisionMode`. Brug egenskaberne, da spillet markerer disse metoder og de øvrige `Get*`- og `Is*`-metoder med `[Obsolete("Fix When Wasm")]`.
 
-## Se også
+## Relaterede sider [#related]
 
-Koden er `ABI.CCK.Components.CVRSharedPhysicsController` og `ABI.CCK.Components.CollisionWithPlayer` i `Assembly-CSharp.dll`. Se også [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) og [Physics Influencer](physics-influencer).
+Funktionen ligger i `ABI.CCK.Components.CVRSharedPhysicsController` og `ABI.CCK.Components.CollisionWithPlayer` i `Assembly-CSharp.dll`. Relaterede komponenter er [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) og [Physics Influencer](physics-influencer).

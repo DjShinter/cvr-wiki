@@ -1,55 +1,55 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Tilpasser skyboxens materiale, mesh, udgangspunkt og lokale transform for et bestemt kamera."
+description: "Tilpasser materiale, mesh, udgangspunkt og lokal transform for et enkelt kameras skybox."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
 sourceHash: "2674d0865092"
 ---
 
-CVR Skybox Manipulator tegner skyboxen igen for ét kamera via en kommandobuffer. Du kan vælge et særskilt materiale eller mesh, ændre udgangspunktet for parallakse og angive lokal position, rotation og skala. Brug komponenten, når flere kameraer tegner oven på hinanden, og skyboxen skal tegnes igen, mens dybdebufferen bevares. Komponenten kører også i Edit Mode, så du kan se resultatet i editoren.
+CVR Skybox Manipulator bruger en kommandobuffer til at tegne skyboxen på ny for ét kamera. Du kan angive et særskilt materiale eller mesh, et udgangspunkt for parallakse samt lokal position, rotation og skalering. Brug komponenten, når flere kameraer tegner oven på hinanden, og skyboxen skal tegnes på ny, uden at dybdebufferen ryddes. Du kan se resultatet direkte i editoren, fordi komponenten også kører i Edit Mode.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
 :::note
-Komponenten påvirker hverken scenens belysning eller den globale belysning (GI). Brug Unitys [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html), hvis du bare vil skifte skyboxens materiale.
+Scenens belysning og den globale belysning (GI) påvirkes ikke af komponenten. Hvis du kun vil skifte skyboxens materiale, kan du bruge Unitys [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
 :::
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Camera på samme GameObject, når komponenten tilføjes | Kameraet, hvis skybox ændres. Vælg referencekameraet på [CVR World](cvr-world), hvis indstillingen skal gælde spillerens kamera. Feltet er påkrævet. Uden et kamera slår komponenten sig selv fra. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Bruger `skyboxMaterial` i stedet for kameraets nuværende skyboxmateriale. |
-| `skyboxMaterial` | `Material` | | Dit eget skyboxmateriale. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Bruger `skyboxMesh` i stedet for det indbyggede kugle- eller terningmesh. |
-| `skyboxMesh` | `Mesh` | | Dit eget skyboxmesh. |
-| `centerOnEye` | `float` | `1` | `0` centrerer skyboxen om udgangspunktet, og `1` centrerer den om kameraets øjeposition. Mellemliggende værdier placerer centrum mellem de to punkter. Intervallet går fra `0` til `1`. |
-| `originTransform` | `Transform` | | Udgangspunkt for parallakseeffekten. Bruger verdens nulpunkt, hvis feltet står tomt. |
-| `alignToWorldSpace` | `bool` | `true` | Retter skyboxen ind efter verdensrummet i stedet for kameraets rotation. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Positionsforskydning i forhold til kameraet og udgangspunktet. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotation angivet i Euler-vinkler i forhold til kameraet og udgangspunktet. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skyboxens skala. |
+| `targetCamera` | `Camera` | Camera-komponenten på samme GameObject ved tilføjelse | Påkrævet reference til det kamera, skyboxen skal ændres for. Vælg referencekameraet på [CVR World](cvr-world), hvis skyboxen skal ændres for spillerens kamera. Komponenten slår sig selv fra, hvis der ikke er angivet et kamera. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Får komponenten til at bruge `skyboxMaterial` frem for kameraets aktuelle skyboxmateriale. |
+| `skyboxMaterial` | `Material` | | Materiale til en tilpasset skybox. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Får komponenten til at bruge `skyboxMesh` frem for det indbyggede kugle- eller terningmesh. |
+| `skyboxMesh` | `Mesh` | | Mesh til en tilpasset skybox. |
+| `centerOnEye` | `float` | `1` | Ved `0` ligger skyboxens centrum i udgangspunktet, ved `1` i kameraets øjeposition. Værdier mellem `0` og `1` flytter centrum mellem de to punkter. |
+| `originTransform` | `Transform` | | Udgangspunkt for parallakseeffekten. Hvis feltet står tomt, bruger komponenten verdensrummets nulpunkt. |
+| `alignToWorldSpace` | `bool` | `true` | Får skyboxen til at følge verdensrummets akser frem for kameraets rotation. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Skyboxens forskydning i forhold til kameraet og udgangspunktet. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Skyboxens rotation i forhold til kameraet og udgangspunktet, angivet i Eulervinkler. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skalering af skyboxen. |
 
-## Rendertilstande
+## Rendertilstande [#render-modes]
 
-Felterne afgør, hvilket mesh komponenten tegner, og hvordan den tegner det.
+Komponenten bruger feltværdierne til at vælge mesh og renderpass.
 
-| Tilstand | Hvornår | Sådan tegnes det |
+| Tilstand | Betingelse | Rendering |
 |---|---|---|
-| Seks sider med eget mesh | Eget mesh er slået til og har præcis seks delmesh. | Hvert delmesh `i` tegnes med renderpass `i`, så langt materialets renderpass rækker. |
-| Eget mesh | Eget mesh er slået til og har et andet antal delmesh. | Første delmesh tegnes med første renderpass. |
-| Seks sider med terning | Eget mesh er slået fra, og materialet har mindst seks renderpass og bruger en shader, hvis navn indeholder `6 Sided` eller `6Sided`. | Det indbyggede terningmesh tegnes med ét renderpass pr. side. |
-| Kugle | I alle andre tilfælde. | Den indbyggede skyboxkugle tegnes med første renderpass. |
+| Seks sider med tilpasset mesh | Det tilpassede mesh er slået til og har præcis seks delmesh. | Komponenten tegner delmesh `i` med renderpass `i`, så længe materialet har et renderpass med det indeks. |
+| Tilpasset mesh | Det tilpassede mesh er slået til og har et andet antal delmesh. | Komponenten tegner det første delmesh med det første renderpass. |
+| Seks sider med terning | Det tilpassede mesh er slået fra, og materialets shader har mindst seks renderpass og et navn, der indeholder `6 Sided` eller `6Sided`. | Komponenten tegner det indbyggede terningmesh med ét renderpass pr. side. |
+| Kugle | De øvrige betingelser er ikke opfyldt. | Komponenten tegner den indbyggede skyboxkugle med det første renderpass. |
 
-## Sådan virker komponenten
+## Virkemåde [#behaviour]
 
-Hvis `targetCamera` er referencekameraet på [CVR World](cvr-world), bruger spillet i stedet spillerens aktive kamera, når komponenten slås til.
+Når `targetCamera` peger på referencekameraet på [CVR World](cvr-world), erstatter spillet det med spillerens aktive kamera, så snart komponenten slås til.
 
-Kommandobufferen tegner skyboxen ved `CameraEvent.BeforeForwardOpaque`. Mens komponenten er slået til, sætter den kameraets `clearFlags` til `Nothing`. Når den slås fra, gendanner den den oprindelige værdi. I VR med Single Pass Instanced tegnes skyboxen én gang pr. øje med det pågældende øjes forskydning. Så ser den stadig ud til at være uendeligt langt væk.
+Komponenten tegner skyboxen via en kommandobuffer ved `CameraEvent.BeforeForwardOpaque`. Den sætter målkameraets `clearFlags` til `Nothing`, mens den er slået til, og gendanner den oprindelige værdi, når den slås fra. I VR med Single Pass Instanced tegner komponenten skyboxen én gang pr. øje med øjets forskydning, så skyboxen stadig ser ud til at være uendeligt langt væk.
 
-## Egenskaber til scripting
+## Egenskaber til scripts [#scripting-properties]
 
-Egenskaberne `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrænset til intervallet fra `0` til `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` og `LocalScale` giver adgang til felterne ovenfor. Når du sætter en af egenskaberne, markeres kommandobufferen til genopbygning. Når du sætter en materiale- eller meshegenskab, ryddes dens gemte værdi også. Kald `ForceUpdate()`, hvis du vil genopbygge bufferen uden at ændre felterne. Det rydder begge gemte værdier og genopbygger bufferen ved næste rendering.
+De ovenstående felter er tilgængelige via egenskaberne `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrænset til intervallet fra `0` til `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` og `LocalScale`. Når et script sætter en egenskab, markerer komponenten kommandobufferen til genopbygning. For materiale- og meshegenskaberne rydder den samtidig den tilsvarende værdi i cachen. Kald `ForceUpdate()` for at genopbygge bufferen uden at ændre felterne. Metoden rydder begge caches, så bufferen bygges op igen ved næste rendering.
 
-## Se også
+## Relaterede sider [#related]
 
-Komponenten er `ABI.CCK.Components.CVRSkyboxManipulator` i `Assembly-CSharp.dll`. Se også [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) og [CVR World](cvr-world).
+Komponentens type er `ABI.CCK.Components.CVRSkyboxManipulator` i `Assembly-CSharp.dll`. Relaterede komponenter er [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) og [CVR World](cvr-world).

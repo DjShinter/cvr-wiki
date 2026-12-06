@@ -1,64 +1,64 @@
 ---
 title: "CVR Content Placard"
-description: "Komponent til verdener, der spawner et indholdskort i spillet for en avatar, prop, verden, gruppe eller profil ud fra en GUID."
+description: "Viser en avatar, prop, verden, gruppe eller profil på et indholdskort i verdenen ud fra indholdets GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-Med CVR Content Placard kan du vise et indholdskort i din verden for en avatar, prop, verden, gruppe eller profil, som spillerne kan interagere med. Placér en `CVRContentPlacard`, vælg indholdstypen, og indsæt en GUID. Under kørsel spawner spillet sit eget indholdskort som et underordnet objekt til det spilobjekt.
+CVR Content Placard gør det muligt at vise en avatar, prop, verden, gruppe eller profil på et indholdskort, som spillerne kan interagere med. Tilføj en `CVRContentPlacard`, vælg indholdstypen, og indsæt indholdets GUID. Under kørsel spawner spillet kortet som underobjekt til det GameObject, hvor komponenten sidder.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
-Komponenten kom i CCK 4.0.2 og erstatter de udfasede [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) og [Spawnable Pickup Marker](spawnable-pickup-marker). Begge markører har nu en knap i Inspector, der konverterer dem til et indholdskort. Selve kortet er en prefab fra spillet. Dit spilobjekt bestemmer kun, hvor kortet sidder, og hvad det viser. Gizmoen i scenen viser, hvor meget plads kortet optager, med en magentafarvet ramme på 1 × 1,5 enheder og pivotpunktet midt på den nederste kant.
+Komponenten kom i CCK 4.0.2 som afløser for de udfasede markører [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) og [Spawnable Pickup Marker](spawnable-pickup-marker). I Inspector har begge markører en knap til at konvertere dem til et indholdskort. Spillet leverer prefabben til kortet, så det GameObject, hvor komponenten sidder, kun bestemmer kortets placering og indhold. En magentafarvet gizmo viser, hvor meget plads kortet optager i scenen, med en ramme på 1 × 1,5 enheder og pivotpunktet midt på den nederste kant.
 
-## Felter
+## Felter [#fields]
 
 | Navn          | Type                  | Standardværdi  | Beskrivelse                                                          |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | Typen af indhold, som `guid` henviser til. Feltet hedder Content Type i Inspector. |
-| `guid`        | `string`              | tom     | GUID for det indhold, der skal vises. Inspector viser en fejl, hvis værdien er ugyldig. |
+| `contentType` | `PlacardContentType`  | `Avatar` | Angiver, hvilken type indhold `guid` henviser til. I Inspector hedder feltet Content Type. |
+| `guid`        | `string`              | tom    | Identificerer det indhold, som kortet skal vise. Inspector viser en fejl, hvis værdien ikke er et gyldigt GUID. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Værdi     | Betydning            |
 |-----------|----------------------|
 | `Avatar`  | En avatar            |
-| `Prop`    | En prop (spawnable)  |
+| `Prop`    | En prop, der kan spawnes |
 | `World`   | En verden            |
 | `Group`   | En gruppe            |
 | `Profile` | En brugerprofil      |
 
-## Offentlige metoder
+## Offentlige metoder [#public-methods]
 
-Alle disse metoder er offentlige på komponenten, så du kan kalde dem fra UnityEvents og scripts.
+Komponentens metoder nedenfor er offentlige, så Unity-hændelser og scripts kan kalde dem.
 
 | Metode                                                | Beskrivelse                                                               |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Viser en avatar.                                                          |
-| `SetProp(string guid)`                                | Viser en prop.                                                            |
-| `SetWorld(string guid)`                               | Viser en verden.                                                          |
-| `SetGroup(string guid)`                               | Viser en gruppe.                                                          |
-| `SetProfile(string guid)`                             | Viser en brugerprofil.                                                    |
-| `TrySetContent(PlacardContentType type, string guid)` | Angiver typen og GUID'en samtidig. Returnerer `false`, hvis ændringen ikke kan gennemføres. |
-| `Clear()`                                             | Fjerner GUID'en og tømmer kortet.                                          |
-| `PrimaryAction()`                                     | Udfører kortets primære handling, som hvis spilleren havde trykket på kortets hovedknap. |
-| `OpenDetails()`                                       | Åbner detaljevisningen for det viste indhold.                             |
+| `SetAvatar(string guid)`                              | Sætter kortet til at vise en avatar.                                       |
+| `SetProp(string guid)`                                | Sætter kortet til at vise en prop.                                         |
+| `SetWorld(string guid)`                               | Sætter kortet til at vise en verden.                                       |
+| `SetGroup(string guid)`                               | Sætter kortet til at vise en gruppe.                                       |
+| `SetProfile(string guid)`                             | Sætter kortet til at vise en brugerprofil.                                  |
+| `TrySetContent(PlacardContentType type, string guid)` | Opdaterer både indholdstype og GUID og returnerer `false`, hvis ændringen ikke kan gennemføres. |
+| `Clear()`                                             | Nulstiller GUID'et og tømmer kortet.                                        |
+| `PrimaryAction()`                                     | Udfører samme handling, som når spilleren trykker på kortets primære knap.  |
+| `OpenDetails()`                                       | Åbner detaljerne for det indhold, kortet viser.                            |
 
-## Sådan virker komponenten
+## Oprettelse og opdatering af kortet [#behaviour]
 
-I `Start` opretter spillet en instans af sin prefab til indholdskortet som et underordnet objekt til dit spilobjekt og anvender derefter `contentType` og `guid`.
+I `Start` bruger spillet sin prefab til at oprette indholdskortet som underobjekt til det GameObject, hvor komponenten sidder, og indstiller derefter kortet efter `contentType` og `guid`.
 
-Så længe kortet stadig henter det forrige indhold, returnerer `TrySetContent` værdien `false` og logger en advarsel. Giv derfor kortet tid mellem skift. Når en GUID kan læses, gemmes den i standardformatet med bindestreger og små bogstaver.
+Vent med at skifte igen, til kortet har hentet det aktuelle indhold. Så længe hentningen er i gang, returnerer `TrySetContent` værdien `false` og skriver en advarsel i loggen. Når metoden kan læse et GUID, gemmer den det i standardformatet med små bogstaver og bindestreger.
 
-Hvis spilobjektet er slået fra i cirka 67 sekunder, tømmes kortet for at frigive dets data. Når du slår objektet til igen, genindlæses kortet ud fra den gemte type og GUID.
+Hvis kortets overordnede GameObject er inaktivt i omkring 67 sekunder, tømmer spillet kortet for at frigive dataene. Ved næste aktivering udfylder spillet kortet igen ud fra den gemte indholdstype og det gemte GUID.
 
-I CCK er metoderne stubs til editoren. Metoderne virker først i spillet.
+I CCK indeholder klassen kun stubbe til editoren, så metoderne har først virkning i spillet.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
+Se også [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRContentPlacard` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRContentPlacardEditor` i `Assembly-CSharp-Editor.dll`.

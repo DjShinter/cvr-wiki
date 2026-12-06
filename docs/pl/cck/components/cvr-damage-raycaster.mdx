@@ -1,42 +1,42 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Źródło obrażeń dla Combat System, które sprawdza trafienie jednym promieniem na każdą utworzoną cząstkę."
+description: "Źródło obrażeń w Combat System, które wykrywa trafienia, rzutując po jednym promieniu na każdą nową cząstkę."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 sourceHash: "d9bf2b45fd04"
 ---
 
-CVR Damage Raycaster wysyła po jednym promieniu dla każdej nowej cząstki z sąsiedniego systemu cząstek. Trafionemu obiektowi zadaje obrażenia z dołączonego komponentu [Damage](damage). W ten sposób dowolny system cząstek może symulować natychmiastowe trafienie, rozrzut w stożku lub salwę.
+CVR Damage Raycaster rzutuje po jednym promieniu na każdą nową cząstkę z systemu cząstek i stosuje do trafionego celu obrażenia określone w komponencie [Damage](damage). W ten sposób każdy system cząstek może służyć jako broń z natychmiastowym wykrywaniem trafień lub zadawać obrażenia w stożku albo salwą.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Dozwolone w propach i światach" variant="success" />
 
-Komponent wymaga [Damage](damage) i [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) na tym samym obiekcie GameObject (`[RequireComponent]`).
+Na tym samym obiekcie GameObject muszą znajdować się komponenty [Damage](damage) i [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html), zgodnie z atrybutem `[RequireComponent]`.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | Po włączeniu promień sięga tylko do odległości, w której znajduje się cząstka. Przy wyłączonej opcji zasięg jest nieograniczony. Włącz ją dla emisji w stożku, jeśli promienie mają kończyć się na zasięgu cząstek. |
 
-## Działanie
+## Działanie [#behaviour]
 
-W każdym `Update` komponent wykonuje poniższe kroki.
+Poniższe kroki opisują algorytm wykonywany w każdym wywołaniu `Update`.
 
-1. Odczytuje cząstki i na podstawie `randomSeed` rozpoznaje te dodane od poprzedniej klatki.
-2. Dla każdej nowej cząstki kieruje promień zgodnie ze znormalizowanym wektorem `totalVelocity`. Jeśli cząstka się nie porusza, używa przedniej osi emitera.
-3. Ustala początek promienia na podstawie ustawień modułu Shape. Przy kształtach Sphere, Hemisphere i Circle promień zaczyna się w pozycji emitera. Przy pozostałych kształtach zaczyna się w punkcie przecięcia prostej wyznaczonej przez pozycję i prędkość cząstki z przednią płaszczyzną emitera. Jeśli nie ma przecięcia, zaczyna się w pozycji emitera.
-4. Wywołuje `Physics.Raycast` z maską kolizji systemu cząstek (`collision.collidesWith`), pomijając collidery typu trigger.
-5. Jeśli promień trafi lokalnego gracza, przekazuje obrażenia do [Combat System](combat-system). Jeśli trafi collider zarejestrowany przez [Object Health](object-health), przekazuje obrażenia do tego komponentu.
+1. Odczytaj cząstki i rozpoznaj po `randomSeed` te, które pojawiły się od poprzedniej klatki.
+2. Wyznacz kierunek promienia dla każdej nowej cząstki ze znormalizowanego wektora `totalVelocity`. Jeśli cząstka jest nieruchoma, skieruj promień do przodu wzdłuż osi emitera.
+3. Wyznacz początek promienia na podstawie kształtu ustawionego w module Shape. Dla kształtów Sphere, Hemisphere i Circle przyjmij pozycję emitera. Przy pozostałych kształtach użyj punktu przecięcia płaszczyzny czołowej emitera z prostą biegnącą przez pozycję cząstki w kierunku jej prędkości. Jeśli prosta nie przecina tej płaszczyzny, przyjmij pozycję emitera.
+4. Wywołaj `Physics.Raycast` z maską kolizji systemu cząstek (`collision.collidesWith`) i pomiń kolidery w trybie Is Trigger.
+5. Jeśli promień trafi lokalnego gracza, przekaż obrażenia do [Combat System](combat-system), a jeśli trafi kolider zarejestrowany przez komponent [Object Health](object-health), przekaż je do tego komponentu.
 
-Jeśli włączysz gizma dla tego typu komponentu podczas działania gry, zobaczysz wysyłane promienie i łatwiej sprawdzisz, gdzie trafiają.
+Po włączeniu gizma dla tego typu komponentu w trakcie gry można sprawdzić przebieg promieni, ponieważ gra rysuje je podczas rzutowania.
 
-### Ograniczenie liczby promieni
+### Ograniczenie liczby promieni [#rate-limiting]
 
-Wewnętrzny licznik `raycastBuffer` rośnie o 1 za każdy wysłany promień i maleje o `20 * deltaTime` w każdej klatce. Dopóki ma wartość co najmniej 20, komponent pomija nowe cząstki. Ogranicza to liczbę promieni w klatkach, w których powstaje wiele cząstek naraz.
+Każde rzutowanie promienia zwiększa wewnętrzny licznik `raycastBuffer` o 1, a w każdej klatce jego wartość maleje o `20 * deltaTime`. Gdy licznik ma wartość co najmniej 20, komponent pomija nowe cząstki, co ogranicza liczbę rzutowań w klatkach, w których wiele cząstek powstaje jednocześnie.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) i [Object Health](object-health).
+[Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) i [Object Health](object-health)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRDamageRaycaster` w `Assembly-CSharp.dll`.

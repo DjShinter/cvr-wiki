@@ -1,15 +1,15 @@
 ---
 title: Suorituskyky
-description: "Pidä CVR:n WASM-skriptit nopeina vähentämällä virtuaalikoneen rajan ylittäviä kutsuja, käyttämällä luettuja arvoja uudelleen ja välttämällä muistivarauksia joka ruudulla."
+description: "CVR:n WASM-skriptien suorituskyky paranee, kun isäntäkutsuja yhdistetään, haetut arvot otetaan talteen ja ruutukohtaisia muistivarauksia vältetään."
 tags: [wasm, performance]
 sourceHash: "bca39a300405"
 ---
 
-CVR:n WASM-skripteissä eniten aikaa kuluu yleensä vierasmoduulin ja isännän välisiin kutsuihin. Jokaisen Unity- tai CVR-kutsun tiedot pitää muuntaa rajapinnan yli sidontaluokissa. Vierasmoduulin oma laskenta (`Mathf`, `Vector3` ja LINQ moduulin omille kokoelmille) vie siihen verrattuna vähän aikaa. Säilytä kerran haetut arvot, käsittele useita arvoja yhdellä rajapintakutsulla aina kun voit ja vältä muistivarauksia joka ruudulla ajettavassa koodissa.
+CVR:n WASM-skripteissä eniten aikaa vievät yleensä vierasmoduulin ja isännän väliset kutsut, sillä sidontakerros muuntaa jokaisen Unity- tai CVR-kutsun tiedot rajapinnan yli siirrettävään muotoon. Vierasmoduulin sisäinen laskenta (`Mathf`, `Vector3` ja LINQ-kyselyt moduulin omiin kokoelmiin) on siihen verrattuna nopeaa. Ota haetut arvot talteen, käsittele useita arvoja samalla kutsulla, kun rajapinta sen sallii, ja vältä muistivarauksia jokaisella ruudulla suoritettavassa koodissa.
 
-## Rajapintakutsun kustannus
+## Vierasmoduulin ja isännän välisen kutsun kustannus [#the-interop-cost-model]
 
-Jokainen Unity- tai CVR-rajapintakutsu etenee suunnilleen näin.
+Kun skripti kutsuu Unityn tai CVR:n rajapintaa, kutsu ja sen tulos kulkevat yleensä seuraavien vaiheiden kautta.
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -23,13 +23,13 @@ Jokainen Unity- tai CVR-rajapintakutsu etenee suunnilleen näin.
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Jokainen edestakainen kutsu käy nämä vaiheet läpi, ja koko siihen kulunut aika lasketaan virtuaalikoneen laskentabudjettiin. Esineillä ja avatareilla käytettävissä on enintään 50 ms kutsua kohti ja täydentymisnopeus on 50 ms sekunnissa. Maailmoissa vastaavat luvut ovat 200 ms kutsua kohti ja 200 ms sekunnissa. Jos skripti käyttää aikaa nopeammin kuin aikavaranto täydentyy, varanto tyhjenee ja kutsulle jää aikaa vain alarajan verran (2 ms tai 10 ms). Tarkemmat tiedot ovat sivulla [Rajoitukset](limits.md#compute-budget).
+Kutsuun ja tuloksen palauttamiseen kuluva aika vähennetään kokonaisuudessaan virtuaalikoneen laskentabudjetista. Propeissa ja avatareissa yksi kutsu saa kestää enintään 50 ms, ja aikavaranto täydentyy 50 ms sekunnissa. Maailmoissa vastaavat rajat ovat 200 ms kutsua kohti ja 200 ms sekunnissa. Jos skripti kuluttaa aikaa nopeammin kuin sitä kertyy, aikavaranto tyhjenee ja kutsua kohti jää käytettäväksi vain vähimmäisaika (2 ms tai 10 ms). Laskentabudjetti kuvataan tarkemmin sivulla [Rajoitukset](limits.md#compute-budget).
 
-## Käytä haettuja arvoja uudelleen
+## Haettujen arvojen uudelleenkäyttö [#cache-what-you-fetched]
 
-Aina kun luet ominaisuuden isännältä, kutsu kulkee virtuaalikoneen rajan yli kumpaankin suuntaan. Lue arvo kerran paikalliseen muuttujaan ja käytä sitä uudelleen.
+Ominaisuuden lukeminen isännältä ylittää virtuaalikoneen rajan kahdesti, sillä sekä kutsu että tulos kulkevat rajan yli. Lue arvo kerran paikalliseen muuttujaan ja käytä samaa arvoa uudelleen.
 
-### Toistuvat haut
+### Transform-viitteen toistuva haku [#bad]
 
 ```csharp
 void Update()
@@ -40,7 +40,7 @@ void Update()
 }
 ```
 
-### Yhteinen viite ja yksi kirjoituskutsu
+### Sama Transform-viite ja yksi kirjoituskutsu [#good]
 
 ```csharp
 void Update()
@@ -50,7 +50,7 @@ void Update()
 }
 ```
 
-Säilytä viite tai arvo niin pitkään kuin siitä on hyötyä ja se pysyy käyttökelpoisena.
+Säilytä haettu viite tai arvo niin pitkään kuin se pysyy käyttökelpoisena ja siitä on hyötyä.
 
 | Milloin | Mitä kannattaa säilyttää |
 |-------|---------------|
@@ -58,9 +58,9 @@ Säilytä viite tai arvo niin pitkään kuin siitä on hyötyä ja se pysyy käy
 | Kerran tapahtumaa kohti | Vain kyseisessä tapahtumankäsittelijässä tarvittavat viitteet, kuten törmäyttimen `gameObject` ja pelaajan avatarin kahva. |
 | Vältä hakuja Update-metodissa | Siirrä `GameObject.Find`-tyyppiset haut pois ruutukohtaisesta päivityksestä. |
 
-## Käsittele useita arvoja samalla rajapintakutsulla
+## Usean arvon käsittely yhdellä rajapintakutsulla [#use-batched-apis]
 
-Yksi kaikki tarvittavat tiedot välittävä kutsu vie vähemmän aikaa kuin monta kutsua, jotka kukin vievät yhden arvon virtuaalikoneen rajan yli.
+Kun kaikki arvot välitetään yhdellä kutsulla, aikaa kuluu vähemmän, koska virtuaalikoneen rajaa ei tarvitse ylittää erikseen kutakin arvoa varten.
 
 | Erilliset kutsut | Yhteinen kutsu |
 | --- | --- |
@@ -69,11 +69,11 @@ Yksi kaikki tarvittavat tiedot välittävä kutsu vie vähemmän aikaa kuin mont
 | Suuren taulukon alkioiden lukeminen tai kirjoittaminen yksitellen | Yksi `ReadBlock`- tai `WriteBlock`-kutsu ja `Span<T>`-näkymä |
 | `a.position.x`, `a.position.y`, `a.position.z` | Lue `a.position` kerran paikalliseen `Vector3`-muuttujaan. |
 
-Ennen kuin haet arvot yksitellen, tarkista [rajapintaviitteestä](/wasm/api/), saatko ne samalla kutsulla.
+Tarkista [rajapintaviitteestä](/wasm/api/), voiko useita arvoja käsitellä yhdellä kutsulla, ennen kuin käytät yksittäisiä ominaisuuksia.
 
-## Tee laskenta vierasmoduulissa
+## Laskenta vierasmoduulissa [#push-computation-into-the-guest]
 
-Laskenta, merkkijonojen käsittely, lajittelu, jäsentäminen ja LINQ-kyselyt vierasmoduulin omille kokoelmille tehdään pelkällä C#-koodilla WASM-moduulin sisällä. Isäntäkutsuja ei tarvita, ja suoritusnopeus vastaa AOT-käännetyn .NET-koodin nopeutta. Lue tarvitsemasi arvot kerran, käsittele ne vierasmoduulissa ja kirjoita tulos takaisin yhdellä kutsulla.
+Pelkkä C#-koodi toimii kokonaan WASM-moduulissa ilman isäntäkutsuja ja yhtä nopeasti kuin AOT-käännetty .NET-koodi. Tämä koskee esimerkiksi laskentaa, merkkijonojen käsittelyä, lajittelua ja jäsentämistä sekä vierasmoduulin omiin kokoelmiin kohdistuvia LINQ-kyselyjä. Lue tarvittavat arvot kerran, käsittele ne vierasmoduulissa ja kirjoita tulos kerralla takaisin isännälle.
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -85,7 +85,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-Seuraavassa versiossa jokaisen komponentin lukeminen vaatii oman isäntäkutsunsa.
+Vertaa tätä seuraavaan versioon, jossa kukin vektorin komponentti haetaan erillisellä isäntäkutsulla.
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -95,11 +95,11 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Vältä ruutukohtaisia muistivarauksia
+## Ruutukohtaiset muistivaraukset [#watch-per-frame-allocations]
 
-Jokainen `new T[]`, `string`-interpolointi tai LINQ-kutsu `.ToArray()` varaa muistia. Roskienkeruu ajetaan vierasmoduulin ainoassa säikeessä. Pitkä keruukierros voi kuluttaa kutsun ajan loppuun ja johtaa epookkikeskeytykseen.
+Taulukon luonti lausekkeella `new T[]`, `string`-merkkijonon interpolointi ja LINQ-kutsu `.ToArray()` varaavat kukin muistia. Koska roskienkeruu toimii vierasmoduulin ainoassa säikeessä, pitkä keruukierros voi viedä kutsun määräaikaan asti ja aiheuttaa epookkikeskeytyksen.
 
-### Muistia varaavat operaatiot, joita kannattaa välttää metodeissa `Update` ja `FixedUpdate`
+### Vältettävät muistivaraukset metodeissa `Update` ja `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
 
 | Koodi | Kustannus |
 |------|------|
@@ -108,7 +108,7 @@ Jokainen `new T[]`, `string`-interpolointi tai LINQ-kutsu `.ToArray()` varaa mui
 | Viitetyypin `new` | Varaa muistia. Suosi arvotyyppisiä tietuerakenteita. |
 | Paikallisia muuttujia kaappaava sulkeuma (`() => localVar`) | Varaa muistia sulkeumainstanssille. |
 
-Jos tarvitset tilapäistä työtilaa joka ruudulla, varaa puskuri kerran ja säilytä se käyttäytymiskomponentissa.
+Jos jokaisella ruudulla tarvitaan tilapäistä työmuistia, varaa sille puskuri kerran ja säilytä puskuri käyttäytymiskomponentissa.
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -120,11 +120,11 @@ void Update()
 }
 ```
 
-## Tilaa vain tarvitsemasi tapahtumat
+## Tapahtumatilausten kustannus [#dont-subscribe-what-you-dont-need]
 
-Koontivaiheen tarkistin asettaa lipun jokaista löytämäänsä tapahtumametodin nimeä kohti. Jokainen asetettu lippu saa isännän välittämään kyseisen tapahtuman virtuaalikoneellesi. Jos määrittelet metodin `OnPlayerTriggerEnter(Player)` käyttäytymiskomponentissa, joka ei tarvitse laukaisimia, tapahtuman välitys vie silti aikaa aina, kun pelaaja saapuu johonkin sisältöjuuresi laukaisualueeseen. Poista tyhjät ja tarpeettomat tapahtumametodit, sillä pelkällä tapahtuman välitykselläkin on ajonaikainen kustannus.
+Koontivaiheen tarkistin asettaa bittilipun kullekin löytämälleen tapahtumametodin nimelle, ja isäntä välittää virtuaalikoneelle kaikki tapahtumat, joiden lippu on asetettu. Jos käyttäytymiskomponentti määrittelee metodin `OnPlayerTriggerEnter(Player)`, isäntä välittää tapahtuman aina, kun kuka tahansa pelaaja saapuu mille tahansa sisällön juuriobjektin alla olevalle laukaisualueelle, vaikka komponentti ei käyttäisi laukaisimia lainkaan. Poista tyhjät ja tarpeettomiksi jääneet tapahtumametodit, sillä pelkkä tapahtuman välittäminenkin vie suoritusaikaa.
 
-## Lue arvot oikeassa vaiheessa
+## Päivitysvaiheen valinta [#sample-at-the-right-phase]
 
 | Vaihe | Käyttö |
 |-------|---------|
@@ -132,15 +132,15 @@ Koontivaiheen tarkistin asettaa lipun jokaista löytämäänsä tapahtumametodin
 | `FixedUpdate` | Fysiikkaan sidottu työ. CVR:ssä `Time.fixedDeltaTime` seuraa näytön virkistystaajuutta (30 Hz:stä 144 Hz:iin), joten älä oleta taajuudeksi 50 Hz. |
 | `Update` | Ulkoasun päivitys, syötteiden käsittely ja reagointi muutoksiin, jotka eivät riipu fysiikasta. |
 
-Jos 20 yksinkertaista käyttäytymiskomponenttia tekee kukin kaksi isäntäkutsua `Update`-vaiheessa 60 hertsin taajuudella, tuloksena on 2400 isäntäkutsua sekunnissa. Se sujuu helposti. Jos 200 komponenttia tekee kukin 20 kutsua `Update`-vaiheessa samalla taajuudella, tuloksena on 240 000 isäntäkutsua sekunnissa. Tämä määrä näkyy jo mittauksissa.
+Kun 20 yksinkertaista käyttäytymiskomponenttia tekee kukin kaksi isäntäkutsua `Update`-vaiheessa 60 hertsin taajuudella, kutsuja kertyy sekunnissa 2 400. Tämä määrä ei vielä kuormita järjestelmää merkittävästi. Jos samalla taajuudella toimii 200 komponenttia, joista kukin tekee 20 isäntäkutsua `Update`-vaiheessa, kutsuja kertyy sekunnissa 240 000, mikä näkyy jo mittauksissa.
 
-## Profilointi
+## Profilointi [#profiling]
 
-Vierasmoduulille ei vielä ole omaa profiloijaa, joten mittaa suoritusaika kellon avulla. Kun luet `Time.realtimeSinceStartup`-arvon mitattavan koodilohkon alussa ja lopussa, kumpikin lukukerta maksaa yhden isäntäkutsun. Sen osuus mitatusta ajasta on yleensä hyvin pieni. Myös `System.Diagnostics.Stopwatch` toimii vierasmoduulissa saman kutsun sisäiseen ajanottoon, sillä se lukee WASI-kelloa (`clock_time_get`, määritelty luokassa `WasmStubs`). Käytä `Debug.Log`-kutsuja säästeliäästi profiloinnin aikana, sillä myös lokiin kirjoittaminen on isäntäkutsu.
+Vierasmoduulille ei vielä ole omaa profilointityökalua, joten suoritusaika mitataan kellon avulla. Lue `Time.realtimeSinceStartup` mitattavan koodilohkon alussa ja lopussa. Kumpikin lukukerta edellyttää yhtä isäntäkutsua, jonka osuus mitattavasta ajasta on käytännössä mitätön. Vierasmoduulissa yksittäisen kutsun sisäiseen ajanottoon sopii myös `System.Diagnostics.Stopwatch`, koska se lukee WASI-kelloa funktiolla `clock_time_get`, joka on määritetty luokassa `WasmStubs`. Käytä profiloinnin aikana `Debug.Log`-kutsuja säästeliäästi, sillä myös lokiin kirjoittaminen edellyttää isäntäkutsua.
 
-## Esimerkki CVR-tiimin käyttämästä mallista
+## CVR-tiimin esimerkki [#worked-example-official-pattern]
 
-Tämä esimerkki on CVR-tiimin omista ohjeista.
+CVR-tiimin omissa ohjeissa kamerasta luetut sijainti ja kierto asetetaan kohteelle seuraavasti.
 
 ```csharp
 private void OnWillRenderObject()
@@ -157,8 +157,8 @@ private void OnWillRenderObject()
 }
 ```
 
-Tässä tarvitaan neljä isäntäkutsua. Jos haet kameran Transform-komponentin erikseen sijainnille ja kierrolle sekä kirjoitat arvot erikseen, kutsuja kertyy vähintään kuusi. Koodi on samalla helpompi lukea.
+Kun kameran Transform-viite haetaan kerran ja sijainti ja kierto asetetaan yhdessä, isäntäkutsuja kertyy neljä. Erikseen tehtävistä hauista ja kirjoituksista kertyisi vähintään kuusi kutsua, ja koodi olisi vaikeampi lukea.
 
-## Aiheeseen liittyvää
+## Aiheeseen liittyvät sivut [#related]
 
-[Rajoitukset](limits.md) kuvaa laskentabudjetin ja sen ylittämisen seuraukset. [Ajonaikainen elinkaari](runtime-lifecycle.md) näyttää, missä vaiheessa tapahtumat välitetään. [Tapahtumat](events.md) käsittelee jälkivaiheen tapahtumia ja suoritusjärjestystä.
+Laskentabudjetti ja sen ylittämiseen johtavat tilanteet kuvataan sivulla [Rajoitukset](limits.md). Tapahtumien välitysvaiheet käydään läpi sivulla [Ajonaikainen elinkaari](runtime-lifecycle.md), ja jälkivaiheen tapahtumat ja suoritusjärjestys esitellään sivulla [Tapahtumat](events.md).

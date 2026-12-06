@@ -1,15 +1,15 @@
 ---
 title: "CVR Nav Controller"
-description: "Ohjaa Unityn NavMeshAgent-komponentin valittuun kohteeseen tai kiertämään partioreittiä."
+description: "Asettaa Unityn NavMeshAgent-komponentin määränpääksi valitun kohteen tai pisteen toistuvasti kierrettävältä partioreitiltä."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-CVR Nav Controller asettaa [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)-komponentin määränpään joka ruudulla. Voit ohjata agentin valitsemaasi kohteeseen tai antaa sen kiertää partiopisteitä.
+CVR Nav Controller päivittää [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html)-komponentin määränpään joka ruudulla. Agentti joko kulkee valittuun kohteeseen tai kiertää partiopisteet järjestyksessä yhä uudelleen.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -21,18 +21,18 @@ CVR Nav Controller asettaa [NavMeshAgent](https://docs.unity3d.com/ScriptReferen
 | `patrolPointCheckDistance` | `float` | `0.5` | Etäisyys metreinä, jolla partiopiste katsotaan saavutetuksi. |
 | `patrolEnabled` | `bool` | `false` | Ottaa partioinnin käyttöön. Kun se on päällä, `navTargetList` ohitetaan. |
 
-## Toiminta
+## Määränpään päivitys [#behaviour]
 
-Kun **Patrol Enabled** on päällä, jokainen `Update`-kutsu asettaa määränpääksi `patrolPoints[patrolPointIndex]`. Kun CVR Nav Controllerin oman Transform-komponentin etäisyys pisteeseen on enintään `patrolPointCheckDistance`, indeksi etenee ja palaa viimeisen pisteen jälkeen arvoon `0`. Etäisyys mitataan ohjaimen Transform-komponentista, joten lisää ohjain agentin GameObjectiin.
+Kun **Patrol Enabled** on käytössä, ohjain asettaa jokaisessa `Update`-kutsussa määränpääksi pisteen `patrolPoints[patrolPointIndex]`. Kun etäisyys partiopisteeseen on enintään `patrolPointCheckDistance`, ohjain siirtyy seuraavaan indeksiin ja palaa viimeisen pisteen jälkeen indeksiin `0`. Lisää ohjain agentin GameObjectiin, sillä ohjain mittaa etäisyyden oman Transform-komponenttinsa sijainnista.
 
-Kun partiointi on pois päältä, määränpää on `navTargetList[navTargetIndex]`. Tämä indeksi ei etene itsestään, joten ohjaa sitä animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+Kun partiointi ei ole käytössä, ohjain käyttää määränpäänä kohdetta `navTargetList[navTargetIndex]`. Muuta indeksiä animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä, sillä indeksi ei tässä tilassa etene itsestään.
 
-Jos nykyinen indeksi on listan ulkopuolella tai osoittaa tyhjään kohtaan, määränpää ei päivity kyseisellä ruudulla. Partiointitilassa myös indeksin eteneminen pysähtyy. Pidä molemmat listat vapaina tyhjistä kohdista.
+Jos indeksi on listan rajojen ulkopuolella tai osoittaa tyhjään alkioon, määränpää ei päivity kyseisellä ruudulla ja partiointitilassa myös indeksin eteneminen pysähtyy. Varmista, ettei kummassakaan listassa ole tyhjiä alkioita.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR Movement Driver](cvr-movement-driver) ja [CVR Parameter Stream](cvr-parameter-stream).
+Katso myös sivut [CVR Movement Driver](cvr-movement-driver) ja [CVR Parameter Stream](cvr-parameter-stream).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRNavController` on kirjastossa `Assembly-CSharp.dll`.
+Tyyppi `ABI.CCK.Components.CVRNavController` on määritelty kirjastossa `Assembly-CSharp.dll`.

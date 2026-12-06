@@ -1,11 +1,11 @@
 ---
-title: "I-disable ang GameObject sa Home Instance"
-description: "I-disable ang GameObject kapag nasa home instance ang manlalaro."
+title: "Pag-disable ng GameObject sa Home Instance"
+description: "Halimbawang script na nagdi-disable ng isang GameObject kapag home instance ng manlalaro ang kasalukuyang instance."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Dini-disable ng script na ito ang isang GameObject kapag nasa home instance ka. I-bind ang object bilang `TargetGameObject` sa Bound Objects ng component. Idi-disable ito ng script sa pagsisimula kapag true ang `InstancesAPI.IsHomeInstance`.
+Dini-disable ng script na ito ang isang GameObject kapag nasa home instance ang lokal na manlalaro. Sa Bound Objects ng component, i-bind ang GameObject bilang `TargetGameObject` upang ma-disable ito sa pagsisimula ng script kung true ang `InstancesAPI.IsHomeInstance`.
 
 ```lua
 

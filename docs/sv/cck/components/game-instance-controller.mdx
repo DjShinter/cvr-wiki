@@ -1,95 +1,95 @@
 ---
 title: "Game Instance Controller"
-description: "Styr lagbaserade spellägen med nedräkning när spelarna är redo, rundor, slutvillkor och laghändelser."
+description: "Styr lagbaserade spellägen med startnedräkning efter klarmarkering, rundor, slutvillkor och laghändelser."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
 sourceHash: "68f4211e4bd2"
 ---
 
-Game Instance Controller styr en lagmatch vars tillstånd servern håller reda på. Du lägger komponenten på ett objekt i världen och definierar lagen. Komponenten hanterar sedan klarmarkeringen före start, rundorna och slutvillkoret. Den utlöser UnityEvents när matcher och rundor börjar och slutar. Använd den tillsammans med en [Score Board Controller](score-board-controller) för att visa matchläget för spelarna. För elimineringslägen fungerar den ihop med [Combat System](combat-system).
+Komponenten Game Instance Controller styr lagmatcher där servern håller reda på matchläget. När komponenten har lagts till på ett objekt i världen och lagen har definierats sköter den klarmarkeringen inför start, rundorna och slutvillkoret. Den utlöser också Unity-händelser när matcher och rundor börjar eller slutar. En [Score Board Controller](score-board-controller) visar matchläget för spelarna, och för elimineringslägen kan Game Instance Controller kombineras med [Combat System](combat-system).
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Globala fält
+## Globala fält [#global-fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `referenceID` | `string` | nytt GUID | Skapas i `Reset()`. Servern använder ID:t för att hålla reda på kontrollern. Låt det genererade värdet stå kvar. |
-| `teams` | `List<Team>` | tom | Lagen, se nedan. |
-| `balanceTeamJoin` | `bool` | `false` | Nya spelare går med i laget med minst antal spelare. |
-| `autoBalanceTeams` | `bool` | `false` | Spelare kan flyttas till ett annat lag när nya spelare går med. |
-| `readyPercentage` | `float` | `0.5` | Andel av spelarna som måste markera sig som redo för att nedräkningen ska börja. |
-| `readyTimer` | `int` | `60` | Antal sekunder från att tillräckligt många spelare är redo tills matchen börjar. |
+| `referenceID` | `string` | nytt GUID | ID som genereras i `Reset()` och som servern använder för att identifiera komponenten. Värdet ska lämnas som det är. |
+| `teams` | `List<Team>` | tom | Matchens lag, med de fält som beskrivs nedan. |
+| `balanceTeamJoin` | `bool` | `false` | Placerar nya spelare i laget med färst spelare. |
+| `autoBalanceTeams` | `bool` | `false` | Tillåter att spelare flyttas mellan lagen när nya spelare ansluter. |
+| `readyPercentage` | `float` | `0.5` | Andel spelare som måste klarmarkera sig innan startnedräkningen börjar. |
+| `readyTimer` | `int` | `60` | Tid i sekunder från det att tillräckligt många spelare har klarmarkerat sig till matchstart. |
 | `gameControllerType` | `GameControllerType` | `Default` | `Default` (0) för poängbaserade matcher, `CombatSystemController` (128) för matcher med [Combat System](combat-system). |
-| `gameType` | `GameType` | `Single` | Med `Single` (0) spelas en runda per match. Med `Rounds` (1) spelas rundor tills ett lag har vunnit `roundsToWin` rundor. |
-| `roundsToWin` | `int` | `1` | Antal rundor ett lag måste vinna för att vinna matchen. |
-| `endCondition` | `EndCondition` | `Score` | Se nedan. |
-| `endScore` | `int` | `0` | Poängen som krävs för att rundan ska ta slut. |
-| `endTime` | `int` | `0` | Antal sekunder innan rundan tar slut. |
+| `gameType` | `GameType` | `Single` | Med `Single` (0) består matchen av en enda runda. Med `Rounds` (1) fortsätter matchen tills ett lag har vunnit `roundsToWin` rundor. |
+| `roundsToWin` | `int` | `1` | Antal rundsegrar som krävs för att vinna matchen. |
+| `endCondition` | `EndCondition` | `Score` | Villkor för när rundan avslutas, enligt tabellen nedan. |
+| `endScore` | `int` | `0` | Poänggräns för att avsluta rundan. |
+| `endTime` | `int` | `0` | Tidsgräns för rundan, i sekunder. |
 
-### Slutvillkor
+### Slutvillkor [#end-conditions]
 
 | Värde | Betydelse |
 |-------|-----------|
-| `Score` (0) | Rundan tar slut när ett lag når `endScore`. |
-| `Time` (1) | Rundan tar slut efter `endTime` sekunder. |
-| `TimeOrScore` (2) | Rundan tar slut när tiden går ut eller ett lag når poänggränsen, beroende på vilket som händer först. |
-| `Elimination` (3) | Bara med Combat System. Rundan tar slut när ett lag återstår. |
-| `TimeOrElimination` (4) | Bara med Combat System. Rundan tar slut när tiden går ut eller ett lag återstår, beroende på vilket som händer först. |
+| `Score` (0) | Rundan avslutas så snart ett lag når `endScore`. |
+| `Time` (1) | Rundan avslutas när `endTime` sekunder har gått. |
+| `TimeOrScore` (2) | Rundan avslutas när tiden går ut eller ett lag når poänggränsen, beroende på vad som händer först. |
+| `Elimination` (3) | Rundan avslutas när bara ett lag återstår. Läget kräver Combat System. |
+| `TimeOrElimination` (4) | Rundan avslutas så snart tiden går ut eller bara ett lag återstår. Läget kräver Combat System. |
 
-## Lagfält
+## Fält för varje lag [#team-fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `index` | `int` | Lagets ID som skickas till servern. |
-| `name` | `string` | Visningsnamn. |
+| `index` | `int` | Det lag-ID som skickas till servern. |
+| `name` | `string` | Lagets visningsnamn. |
 | `color` | `Color` | Lagets färg. |
-| `playerLimit` | `int` | Högsta antal spelare i laget. |
-| `startingScore` | `int` | Poäng som laget börjar med. |
-| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | En spelare gick med i eller lämnade laget. |
-| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Utlöses för det vinnande laget när en runda eller match tar slut. |
+| `playerLimit` | `int` | Maximalt antal spelare som får ingå i laget. |
+| `startingScore` | `int` | Lagets poäng vid start. |
+| `teamJoinedEvent`, `teamLeaveEvent` | `UnityEvent` | Utlöses när en spelare går med i respektive lämnar laget. |
+| `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Utlöses för det lag som vinner rundan respektive matchen när den avslutas. |
 
 :::note
-Klassen `Team` i CCK serialiserar också `teamMemberReadyEvent` och `teamMemberUnReadyEvent`. Spelets `Team` saknar de fälten, så händelserna utlöses aldrig.
+I CCK serialiserar `Team` också `teamMemberReadyEvent` och `teamMemberUnReadyEvent`, men händelserna utlöses aldrig eftersom fälten saknas i spelets `Team`.
 :::
 
-## Globala händelser
+## Globala händelser [#global-events]
 
 | Namn | När |
 |------|-----|
-| `gameStarted` | Servern startar matchen. |
-| `roundStarted` | En runda börjar. Först återställs alla lagens poäng till `0`. Combat System låter spelarna spawna igen vid behov. |
-| `roundEnded` | En runda tar slut. Därefter utlöses det vinnande lagets `teamWinRoundEvent`. |
-| `gameEnded` | Matchen tar slut. Därefter utlöses det vinnande lagets `teamWinGameEvent`. |
+| `gameStarted` | När servern startar matchen. |
+| `roundStarted` | När en runda börjar. Först återställs varje lags poäng till `0`, och Combat System låter spelarna spawna igen vid behov. |
+| `roundEnded` | När en runda avslutas, före det vinnande lagets `teamWinRoundEvent`. |
+| `gameEnded` | När matchen avslutas, före det vinnande lagets `teamWinGameEvent`. |
 
-De serialiserade händelserna går igenom samma innehållsfilter som övriga UnityEvents i spelet.
+Spelet tillämpar samma innehållsfilter på de här serialiserade händelserna som på övriga Unity-händelser.
 
-## Metoder
+## Metoder [#methods]
 
-Metoderna är publika, så du kan koppla dem till en anpassad händelse i en [CVR Interactable](cvr-interactable) eller till ett UnityEvent. Du kan till exempel skapa en knapp för att gå med i varje lag.
+De publika metoderna kan kopplas till en anpassad händelse i en [CVR Interactable](cvr-interactable) eller till en Unity-händelse, till exempel för att ordna en anslutningsknapp för varje lag.
 
 | Metod | Beskrivning |
 |-------|-------------|
-| `TryJoinTeam(int)` | Går med i laget på den angivna platsen i listan, om det finns. |
-| `JoinTeamAutoBalance()` | Låter servern välja lag. |
-| `LeaveTeam()` | Lämnar det nuvarande laget. |
-| `StartGame()` | Ber servern starta matchen direkt, oavsett vilka spelare som har markerat sig som redo. |
-| `ToggleReady()` | Växlar mellan redo och inte redo för den lokala spelaren. Tangenten F4 anropar också metoden. |
-| `OwnScore(int)` | Lägger till värdet till poängen för den lokala spelarens lag. |
-| `EnemyScore(int)` | Lägger till värdet till poängen för varje lag som den lokala spelaren inte är med i. |
+| `TryJoinTeam(int)` | Ansluter spelaren till laget på den angivna listpositionen om det finns ett lag där. |
+| `JoinTeamAutoBalance()` | Överlåter valet av lag åt servern. |
+| `LeaveTeam()` | Tar ut spelaren ur det lag som spelaren är med i. |
+| `StartGame()` | Begär att servern ska starta matchen utan att invänta spelarnas klarmarkering. |
+| `ToggleReady()` | Sätter eller tar bort den lokala spelarens klarmarkering. F4 anropar också metoden. |
+| `OwnScore(int)` | Adderar det angivna värdet till poängen för den lokala spelarens lag. |
+| `EnemyScore(int)` | Adderar det angivna värdet till poängen för alla lag där den lokala spelaren inte är medlem. |
 
-Poängändringar skickas till spelservern som justeringar av poängen. De fungerar bara när du är ansluten till en instans, så testa poängräkningen där.
+Klienten skickar poängändringar till spelservern som justeringar av de befintliga poängen. Poängräkningen behöver därför provas i en instans, eftersom justeringarna bara fungerar när klienten är ansluten till en instans.
 
-## Integration med Animator
+## Integration med Animator [#animator-integration]
 
-Om samma spelobjekt har en `Animator` med en tilldelad Animator-kontroller skriver spelet följande parametrar till den. Då kan du styra poängvisningen eller en nedräkning med animationer utan att skriva skript.
+Om samma GameObject har en `Animator` med en tilldelad Animator Controller skriver spelet följande parametervärden till Animator. På så sätt kan animationer styra en poängvisning eller en nedräkning utan skript.
 
 | Parameter | Värde |
 |-----------|-------|
-| `teamScore0`, `teamScore1`, ... | Varje lags aktuella poäng, i samma ordning som i `teams`. |
-| `status` | Aktuellt matchläge. `0` betyder att matchen väntar på spelare, `5` att spelarna ska markera sig som redo, `7` att en runda startar och `10` att matchen pågår. |
-| `timer` | Rundans timer i sekunder. |
+| `teamScore0`, `teamScore1`, ... | Lagens aktuella poäng, ordnade efter respektive lags position i `teams`. |
+| `status` | Matchläge där `0` står för väntan på spelare, `5` för klarmarkering, `7` för rundstart och `10` för pågående match. |
+| `timer` | Rundtid i sekunder. |
 
-## Relaterat
+## Vidare läsning [#related]
 
-En [Control Point](control-point) lagrar inställningarna för en erövringspunkt som hör till kontrollern. Koden finns i `ABI.CCK.Components.GameInstanceController` och `ABI.CCK.Components.Team` i `Assembly-CSharp.dll`.
+Inställningarna för en erövringspunkt som hör till Game Instance Controller lagras i en [Control Point](control-point). Koden ligger i typerna `ABI.CCK.Components.GameInstanceController` och `ABI.CCK.Components.Team` i `Assembly-CSharp.dll`.

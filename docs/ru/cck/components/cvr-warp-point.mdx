@@ -1,30 +1,30 @@
 ---
 title: "CVR Warp Point"
-description: "Устаревшая метка точки телепортации, оставленная в CCK для старых сцен. Она скрыта из меню Add Component, и игра её не загружает."
+description: "Устаревшая метка точки телепортации, сохранённая в CCK для совместимости со старыми сценами. Компонент скрыт из меню Add Component и не загружается игрой."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
 sourceHash: "84cae5c57609"
 ---
 
-CVR Warp Point задавал именованную точку телепортации в мире. Этот класс остался в CCK, чтобы старые сцены по-прежнему десериализовались. Компонент скрыт из меню Add Component, а в игре соответствующего класса нет. Если вы встретите этот компонент на старом префабе, его можно удалить.
+CVR Warp Point служил меткой, которая задавала имя точки телепортации в мире. CCK по-прежнему содержит этот класс, чтобы Unity могла десериализовать старые сцены. Компонент скрыт из меню Add Component, а соответствующего класса в игре нет, поэтому со старых префабов его можно удалить.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Не входит в список разрешённых компонентов" variant="caution" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |------|-----|----------|
 | `warpPointName` | `string` | Отображаемое имя точки телепортации. |
 | `warpPointDescription` | `string` | Описание, которое показывается рядом с именем. |
 
-В Inspector отображается заголовок «Will teleport you to the position of this object on ui interaction.»
+В окне Inspector над полями стоит заголовок «Will teleport you to the position of this object on ui interaction.»
 
-## Поведение
+## Работа компонента [#behaviour]
 
-Из-за атрибута `[AddComponentMenu("")]` в текущих версиях CCK компонент нельзя добавить через меню. В `CVRWorld` по-прежнему есть скрытый массив `warpPoints` (`CVRWarpPoint[]`), который нужен только для сериализации.
+Атрибут `[AddComponentMenu("")]` скрывает компонент из меню Add Component в текущих версиях CCK. В `CVRWorld` сохранился скрытый массив `warpPoints` (`CVRWarpPoint[]`), который нужен только для сериализации.
 
-В файлах игры нет `CVRWarpPoint`, и правила для него в фильтре контента тоже нет, поэтому в игре компонент не работает. Используйте точки появления в [CVR World](cvr-world) или [CVR Portal Marker](cvr-portal-marker).
+В игре этот компонент не действует, поскольку в её файлах нет класса `CVRWarpPoint`, а в фильтре контента для него нет правила. Для телепортации используйте точки появления, заданные в [CVR World](cvr-world), или компонент [CVR Portal Marker](cvr-portal-marker).
 
-## Исходный код
+## Исходный код [#source]
 
-`CVRWarpPoint` в `Assembly-CSharp.dll`.
+Компонент представлен классом `CVRWarpPoint` в сборке `Assembly-CSharp.dll`.

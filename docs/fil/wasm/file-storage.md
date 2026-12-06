@@ -1,24 +1,24 @@
 ---
-title: Storage ng File
-description: Paano nagse-save ang mga world script ng CVR ng mga file na magagamit pa sa susunod na session, paano iniimbak ang mga ito sa disk, paano gumagana ang quota na inaprubahan ng user, at saan pumapalya ang kasalukuyang build ng laro.
+title: Storage ng file
+description: Pag-save ng mga file mula sa mga script ng world sa CVR para magamit sa mga susunod na session, kasama ang format sa disk, ang quota na inaaprubahan ng user at ang mga problema sa kasalukuyang build ng laro.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
 sourceHash: "1c1571744847"
 ---
 
-Puwedeng mag-save ang mga world script ng data na magagamit pa sa susunod na session. Para lang sa world ang storage na ito. May sariling folder ang bawat world, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, sa ilalim ng lokal na folder ng application data. Naka-mask sa XOR ang bawat file gamit ang random na 128-byte na key. Pangalan ang ginagamit mo para tukuyin ang file, at hash ng pangalan ang gamit sa disk, kaya parang key-value store ito. Nasa mga pahintulot ng world ang quota. 4 MB ito maliban kung humiling ka ng mas malaki.
+Sa mga script ng world lamang maaaring mag-save ng data na magagamit pa sa mga susunod na session. Walang ganitong kakayahan ang mga script ng prop at avatar. Sa lokal na folder ng application data, may sariling folder ang bawat world na `ChilloutVR/WorldData/{worldId}/LocalStorage/`, kung saan naka-mask sa XOR ang data ng bawat file gamit ang random na key na 128 byte. Gumagana itong parang key-value store dahil pangalan ng file ang ipinapasa sa API at hash ng pangalang iyon ang ginagamit sa disk. Nakatakda sa mga pahintulot sa world ang quota na 4 MB, maliban kung mas malaki ang hinihiling.
 
-## Mga kailangan
+## Mga kinakailangan [#prerequisites]
 
-Gumamit ng world script. Nasa world linker lang ang mga function ng `FileStorage`. Sa prop o avatar, stub lang ang bawat tawag at default na value ang ibinabalik nito.
+Kailangang world script ang tumawag sa API dahil sa world linker lamang naroon ang mga function ng `FileStorage`. Sa prop o avatar, stub na walang ginagawa ang bawat function at default na value ang ibinabalik sa bawat tawag.
 
-Kailangan ding aprubahan ng user ang pahintulot ng world na `FileStorageApiAllowed`. Hangga't wala pa ito, magto-throw ang bawat tawag ng `WasmAccessDeniedException` na may mensaheng "File Storage API is currently not permitted." (Tingnan ang [Mga Pahintulot ng World](world-permissions.md).) Kailangang pasok sa inaprubahang `FileStorageStorageLimit` ang lahat ng isusulat mo.
+Hangga't hindi pa inaaprubahan ng user ang pahintulot na `FileStorageApiAllowed` para sa world, naglalabas ang bawat tawag ng `WasmAccessDeniedException` na may mensaheng "File Storage API is currently not permitted." Tingnan ang [Mga pahintulot sa world](world-permissions.md). Kailangang magkasya ang lahat ng isusulat sa inaprubahang `FileStorageStorageLimit`.
 
-Sa kasalukuyang build ng laro, kailangan mo rin ng `FileStorageReadRawFiles` para gumawa ng file. Kapag wala ito, walang resulta ang paghahanap sa pangalang wala pang katumbas na file, at magto-throw ng `ArgumentNullException` ang unang `WriteFile` para sa pangalang iyon. Nasa [Mga pagkakaiba sa kasalukuyang build ng laro](#differences-in-the-current-game-build) ang mga detalye.
+Kailangan din ang `FileStorageReadRawFiles` upang makagawa ng file sa kasalukuyang build ng laro. Kung walang ganitong pahintulot, walang ibinabalik ang paghahanap kapag wala pang file sa ibinigay na pangalan, kaya naglalabas ng `ArgumentNullException` ang unang tawag sa `WriteFile` para sa pangalang iyon. Nasa [Mga pagkakaiba sa kasalukuyang build ng laro](#differences-in-the-current-game-build) ang mga detalye.
 
-## Paghingi ng pahintulot
+## Paghingi ng pahintulot [#permission-request]
 
-Sa kasalukuyang CCK stub, simpleng wrapper ang `WasmScripting.FileStorage` na direktang nagpapasa ng bawat tawag sa `FileStorageManager`. Wala itong mga helper na `CanUseFileStorage` o `RequestUseFileStorage`, kaya ikaw mismo ang tatawag sa `WorldPermissions.Request`. Humingi rin ng pahintulot na magbasa ng raw file para makagawa ka ng mga bagong file sa kasalukuyang build ng laro.
+Sa kasalukuyang stub ng CCK, direktang ipinapasa ng wrapper na `WasmScripting.FileStorage` ang bawat tawag sa `FileStorageManager`. Kailangang direktang tawagin ng script ang `WorldPermissions.Request` dahil walang helper na `CanUseFileStorage` o `RequestUseFileStorage`. Isama sa kahilingan ang pahintulot na magbasa ng mga raw file upang makagawa rin ng mga bagong file sa kasalukuyang build ng laro.
 
 ```csharp
 var granted = WorldPermissions.CurrentPermissions;
@@ -38,7 +38,7 @@ byte[] save = FileStorage.FileExists("save.dat")
     : null; // no save yet, start from the initial state
 ```
 
-Pagkatapos, i-handle ang `OnWorldPermissionsChanged` para maituloy mo ang operasyon kapag pumayag na ang user. Puwedeng payagan ng user ang storage pero tanggihan ang pagbasa ng raw file, kaya suriin ang dalawang flag.
+Maglagay ng handler para sa `OnWorldPermissionsChanged` upang maipagpatuloy ng script ang operasyon kapag pumayag na ang user. Suriin ang parehong flag dahil puwedeng payagan ng user ang storage habang tinatanggihan ang pagbasa ng mga raw file.
 
 ```csharp
 void OnWorldPermissionsChanged()
@@ -48,27 +48,27 @@ void OnWorldPermissionsChanged()
 }
 ```
 
-## Saklaw ng API
+## Saklaw ng API [#api-surface]
 
-May labing-isang host function na dinefine ang `FileStorageBindings` (ang kopya sa CCK ay `WasmScripting.FileStorageBindings`) sa import module na `CVR`. Sa world linker lang nakabind ang mga ito. Sinusuri ng bawat isa ang access gamit ang `(Any, Any, Any)`, saka nito tinatawag ang `FileStorageManager.CheckAPIAccess`.
+Tinutukoy ng `FileStorageBindings` (`WasmScripting.FileStorageBindings` sa CCK) ang labing-isang host function sa import module na `CVR`. Sa world linker lamang naka-bind ang mga function na ito, at bawat isa ay nagsusuri muna ng access gamit ang `(Any, Any, Any)` bago tawagin ang `FileStorageManager.CheckAPIAccess`.
 
-| Guest API (`WasmScripting.FileStorage`) | Host import | Mga tala |
+| API ng guest (`WasmScripting.FileStorage`) | Import mula sa host | Mga tala |
 | --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Buong file. Naglalaan ang host ng espasyo para sa resulta sa guest memory. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Isang range. Walang laman ang resulta kung lampas ito sa dulo ng file. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Pinapalitan ang file at sinusunod ang quota. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Para sana ito sa pagsulat sa isang offset. Sa kasalukuyang build ng laro, nagdadagdag ito sa dulo (tingnan sa ibaba). |
+| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Binabasa ang buong file, at naglalaan ang host ng espasyo para sa resulta sa guest memory. |
+| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Binabasa ang tinukoy na range at walang laman ang resulta kung lumampas ang range sa dulo ng file. |
+| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Pinapalitan ang file kung pasok sa quota ang pagsulat. |
+| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Para sa pagsulat sa tinukoy na offset, bagaman sa dulo ito nagdaragdag ng data sa kasalukuyang build ng laro (tingnan sa ibaba). |
 | `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Sa loob lang ng parehong world. Nagto-throw ng `IOException` kung may file na sa bagong pangalan. |
+| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Nagpapalit ng pangalan sa loob ng iisang world at naglalabas ng `IOException` kung may file na sa bagong pangalan. |
 | `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Lahat ng pangalan. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Bilang ng byte sa disk sa kasalukuyang build ng laro, kasama ang header. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Bilang ng byte na ginagamit ng world na ito. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Kasalukuyang quota. |
+| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Mga pangalan ng lahat ng file. |
+| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Laki ng file sa disk sa bilang ng byte, kasama ang header sa kasalukuyang build ng laro. |
+| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Kabuuang bilang ng byte na nagagamit ng world. |
+| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Quota na kasalukuyang nakatakda. |
 
-UTF-8 ang encoding ng mga pangalang ipinapasa sa pagitan ng host at guest (`WasmBindingUtils.ReadString`).
+Ipinapasa ang mga pangalan sa pagitan ng guest at host sa encoding na UTF-8 (`WasmBindingUtils.ReadString`).
 
-## Ayos ng mga file sa disk
+## Estruktura ng mga file sa disk [#on-disk-layout]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -78,7 +78,7 @@ UTF-8 ang encoding ng mga pangalang ipinapasa sa pagitan ng host at guest (`Wasm
     {hash}.wasmdata          one committed file per entry
 ```
 
-Ganito isinusulat ng `FileStorageManager` ang bawat `.wasmdata` file.
+Ito ang format na sinusunod ng `FileStorageManager` sa pagsulat ng bawat `.wasmdata` file.
 
 ```text
 [ 1 byte      ] filename length (N), limit 100 chars
@@ -87,77 +87,77 @@ Ganito isinusulat ng `FileStorageManager` ang bawat `.wasmdata` file.
 [ remaining   ] data XOR-masked with the 128-byte key (repeating)
 ```
 
-Sa `{hash}.part.wasmdata` muna isinusulat ang data. Pagkatapos magsulat, binubura ng laro ang lumang `{hash}.wasmdata` at inililipat sa puwesto nito ang pansamantalang file. Ginagawa pa rin ito kahit may exception habang nagsusulat, kaya puwedeng maputol ang maiwang file kapag pumalya ang pagsulat.
+Sa `{hash}.part.wasmdata` muna napupunta ang data. Kapag tapos na ang pagsulat, binubura ng laro ang lumang `{hash}.wasmdata` at inilalagay ang pansamantalang file sa puwesto nito. Pinapalitan pa rin ng laro ang file kapag nagkaroon ng exception sa kalagitnaan ng pagsulat, kaya maaaring mas maikli ang file na maiwan.
 
-Kasama ang `index.wasmdata` sa quota at sa limitasyong 1000 file, gaya ng ibang `.wasmdata` file. Sa kasalukuyang build ng laro, walang nahahanap na file sa index. Kapag nakakita ng katugmang record, humihinto ang paghahanap nang hindi nakukuha ang file, kaya ini-scan ng laro ang folder. Kapag nahanap ang file sa pag-scan, nagsusulat ang laro ng isa pang record na may sukat na (32 + haba ng pangalan) × 2 + 2 byte sa posisyon kung saan tumigil ang pagbasa sa index. Kapag maliit ang index, nasa dulo ng file ang posisyong iyon, kaya lumalaki ang index. Kapag mas malaki na ang index kaysa sa read buffer o maagang nakakita ng katugmang record, puwedeng mapatungan ng bagong record ang mga dati nang byte. Sa parehong kaso, hindi maaasahan ang index bilang talaan ng mga file mo at kasama sa quota ang buong laki nito.
+Kasama sa quota at sa limitasyong 1000 file ang `index.wasmdata`, gaya ng iba pang `.wasmdata` file. Sa kasalukuyang build ng laro, walang file na nahahanap sa index. Kahit may makitang katugmang record, humihinto ang paghahanap nang hindi natutukoy ang file, kaya sa folder mismo naghahanap ang laro. Kapag nahanap na roon ang file, sumusulat ang laro ng panibagong record na may sukat na (32 + haba ng pangalan) × 2 + 2 byte kung saan huminto ang pagbasa sa index. Kung maliit ang index, nasa dulo ng file ang posisyong iyon kaya lumalaki ang index. Kung mas malaki na ito kaysa sa read buffer o huminto nang maaga ang paghahanap dahil may nakitang katugmang record, maaaring mapatungan ng bagong record ang mga byte na naroon na. Alinman ang mangyari, hindi maaasahan ang index bilang talaan ng mga file at kasama pa rin sa quota ang buong laki nito.
 
-## Pagtukoy sa file ayon sa pangalan
+## Pagtukoy sa file ayon sa pangalan [#addressing]
 
-Magpasa ng mga pangalang gaya ng `"player_stats.bin"` o `"session/last-run.json"`. Gawing bahagi ng pangalan ang anumang pagpapangkat. Iisang namespace lang ito dahil hash ng buong pangalan ang gamit sa disk, kaya walang nagagawang subfolder kapag may slash sa pangalan.
+Magpasa ng lohikal na pangalan gaya ng `"player_stats.bin"` o `"session/last-run.json"`. Dahil hina-hash ang buong pangalan, walang nagagawang subfolder kahit may slash at iisang hash lang ang pangalan ng file sa disk. Nasa iisang namespace na walang hierarchy ang mga file, kaya sa pangalan mismo ilagay ang anumang pagpapangkat.
 
-## Quota
+## Quota [#quota]
 
-4 MB ang default na hinihiling (`FileStorageStorageLimit = 4194304` sa `WorldPermissions` at sa CCK stub). 0 ang limitasyon ng world kung wala pang naipatupad na kahilingan. Puwedeng baguhin ng user ang limitasyon sa unang prompt ng pahintulot o sa CVR UI pagkatapos. May 46 na pagpipilian mula 1 KB hanggang 16 GB.
+Bagaman 4 MB ang default sa kahilingan (`FileStorageStorageLimit = 4194304` sa `WorldPermissions` at sa stub ng CCK), 0 ang limitasyon ng world hangga't wala pang nailalapat na kahilingan. Maaaring baguhin ng user ang limitasyon sa unang prompt para sa pahintulot o sa CVR UI pagkatapos. May 46 na antas na mapagpipilian, mula 1 KB hanggang 16 GB.
 
-Kapag lalampas sa quota ang pagsulat (`sum(file sizes) + bufferSize` ay higit sa `_maxSizeLimit`), sinusuri ng `FileStorageManager.CheckCanWrite` ang laman ng folder, hinaharang ang pagsulat at nagto-throw ng exception. May exception din kapag gumawa ka ng bagong `.wasmdata` habang may 1000 na (`MaxFileLimit = 1000` ang limitasyon). Ibinabalik ng `GetTotalCapacity()` ang kasalukuyang limitasyon. Ibinabalik naman ng `GetTotalSize()` ang kasalukuyang gamit, kasama ang mga header at ang index.
+Sinusuri ng `FileStorageManager.CheckCanWrite` ang laman ng folder. Kung mas mataas ang `sum(file sizes) + bufferSize` kaysa sa `_maxSizeLimit`, hinaharang nito ang pagsulat at naglalabas ng exception. May exception din kapag may 1000 file na at may pagtatangkang gumawa ng panibagong `.wasmdata` (`MaxFileLimit = 1000` ang limitasyon). Ibinabalik ng `GetTotalCapacity()` ang kasalukuyang quota, habang ibinabalik ng `GetTotalSize()` ang nagagamit na espasyo, kasama ang mga header at ang index.
 
-## Mga raw file
+## Mga raw file [#raw-files]
 
-Kapag pinayagan ang pangalawang flag na `FileStorageReadRawFiles`, mababasa ng world ang mga raw file na inilagay mismo ng user (mga file na hindi isinulat ng script) at hindi kasama sa quota ang mga ito. Para ito sa malalaking read-only na content pack na sadyang inilalagay ng user sa folder. Sakop pa rin ng quota ang pagsulat.
+Pinapayagan ng ikalawang flag na `FileStorageReadRawFiles` ang world na magbasa ng mga raw file na inilagay mismo ng user at hindi isinulat ng script. Hindi kasama sa quota ang mga file na ito. Para ang flag sa malalaking read-only na content pack na sadyang inilalagay ng user sa folder, at sakop pa rin ng quota ang pagsulat.
 
-Sa kasalukuyang build ng laro, inililista ng `GetFiles` ang lahat ng file sa `LocalStorage/` na walang extension na `.wasmdata`, nakabigay man o hindi ang pahintulot para sa flag. Kailangan mo pa rin ng flag para mabasa ang isang raw file ayon sa pangalan. Itinuturing ang mga ito na `IsUserFile` at walang XOR o quota. Kapag ginamit mo ang `DeleteFile` o `RenameFile` sa isa sa mga ito, mabubura o malilipat ang mismong file ng user.
+Sa kasalukuyang build ng laro, inililista ng `GetFiles` ang lahat ng file sa `LocalStorage/` na hindi nagtatapos sa `.wasmdata`, may pahintulot man o wala. Kailangan pa rin ang flag upang mabasa ang raw file gamit ang pangalan nito. Itinuturing na `IsUserFile` ang mga file na ito, kaya walang XOR at hindi kasama sa quota. Kapag tinawag ang `DeleteFile` o `RenameFile` sa isa sa mga ito, ang mismong file ng user ang binubura o inililipat.
 
-## Mga pagkakaiba sa kasalukuyang build ng laro
+## Mga pagkakaiba sa kasalukuyang build ng laro [#differences-in-the-current-game-build]
 
-Mas luma ang `FileStorageManager` sa build ng laro (public-scripting, build 27001621) kaysa sa nasa CCK 4.0.3-Preview.2-WASM. Kopya ng CCK ang pinapatakbo ng test mode sa editor, kaya puwedeng mag-save nang maayos ang script sa Play Mode pero pumalya sa laro. Sundin ang column para sa build ng laro kapag nagsusulat ka ng script.
+Mas luma ang bersiyon ng `FileStorageManager` sa laro (public-scripting, build 27001621) kaysa sa CCK 4.0.3-Preview.2-WASM. Bersiyon ng CCK ang gamit sa test mode ng editor, kaya maaaring mag-save nang maayos ang script sa Play Mode at pumalya sa mismong laro. Iayon ang script sa kolum para sa kasalukuyang build ng laro.
 
 | Tawag | Kasalukuyang build ng laro | CCK 4.0.3-Preview.2-WASM sa editor |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` o `RenameFile` gamit ang pangalang wala pang file | Nagto-throw ng `ArgumentNullException` kung walang pahintulot na `FileStorageReadRawFiles` | Gumagawa ng file |
-| `WriteFile(name, bytes, offset)` gamit ang pangalang wala pang file | Nagto-throw may pahintulot man o wala para sa raw file (`ArgumentNullException` o `FileNotFoundException`) | Gumagawa ng file |
-| `ReadFile(name)` o `GetFileSize(name)` para sa pangalang walang file | Nagto-throw (`ArgumentNullException` kung walang pahintulot para sa raw file, `FileNotFoundException` kung mayroon) | Nagbabalik ng file na walang laman o `0` |
-| `DeleteFile(name)` para sa pangalang walang file | Nagto-throw ng `ArgumentNullException` kung walang pahintulot para sa raw file | Walang ginagawa |
-| `WriteFile(name, bytes, offset)` na may `offset` na higit sa 0 | Pinapanatili ang buong lumang laman at idinadagdag ang `bytes` sa dulo anuman ang offset | Kinokopya ang unang `offset` na byte (dinadagdagan ng mga zero kung lampas sa dulo), isinusulat ang `bytes`, saka pinapanatili ang natitirang lumang laman |
-| `ReadFile(name, offset, 0)` na may `offset` na higit sa 0 | Nagbabalik ng file na walang laman | Nagbabasa mula sa `offset` hanggang sa dulo |
-| `GetFileSize(name)` | Laki sa disk, kasama ang 129-byte na header at ang pangalan | Haba lang ng data |
-| `GetFiles()` | Inililista rin ang lahat ng file na walang extension na `.wasmdata`, may pahintulot man o wala para sa raw file | Inililista lang ang mga file ng user kung may pahintulot para sa raw file |
-| `GetTotalSize()` bago makagawa ang ibang tawag ng `LocalStorage/` | Nagto-throw ng `DirectoryNotFoundException` | Nagbabalik ng `0` |
-| `DeleteFile` o `RenameFile` sa raw file ng user | Binubura o inililipat ang file | Nagto-throw ng `UnauthorizedAccessException` |
-| Negatibong `offset` o `length` | Hindi sinusuri | Nagto-throw ng `ArgumentOutOfRangeException` |
-| Mga pangalang may character na wala sa ASCII | Nase-save pero hindi na nahahanap ulit. Bilang ng character ang nasa header, pero bilang ng byte sa UTF-8 ang ipinangkukumpara sa paghahanap. | Gumagana |
-| `index.wasmdata` | Hindi ginagamit para hanapin ang file, pero sinusulatan ito ng mga tawag na nakahanap ng umiiral na file, kaya puwede itong lumaki o mapatungan ang mga record nito | Hindi ginagamit |
+| `WriteFile(name, bytes)` o `RenameFile` para sa pangalang wala pang katumbas na file | Naglalabas ng `ArgumentNullException` kung walang pahintulot na `FileStorageReadRawFiles` | Nililikha ang file |
+| `WriteFile(name, bytes, offset)` para sa pangalang wala pang katumbas na file | Naglalabas ng exception may pahintulot man o wala para sa mga raw file (`ArgumentNullException` o `FileNotFoundException`) | Nililikha ang file |
+| `ReadFile(name)` o `GetFileSize(name)` para sa pangalang walang katumbas na file | Naglalabas ng exception (`ArgumentNullException` kung walang pahintulot para sa mga raw file, `FileNotFoundException` kung mayroon) | Ibinabalik ang file na walang laman o `0` |
+| `DeleteFile(name)` para sa pangalang walang katumbas na file | Naglalabas ng `ArgumentNullException` kung walang pahintulot para sa mga raw file | Walang ginagawa |
+| `WriteFile(name, bytes, offset)` kung higit sa 0 ang `offset` | Buo pa rin ang dating laman ng file at sa dulo nito idinaragdag ang `bytes`, anuman ang offset | Kinokopya ang unang `offset` na byte (pinupunan ng mga zero ang bahaging lampas sa dulo), isinusulat ang `bytes`, saka iniiwan ang natitira sa dating laman |
+| `ReadFile(name, offset, 0)` kung higit sa 0 ang `offset` | Ibinabalik ang file na walang laman | Binabasa ang file mula sa `offset` hanggang sa dulo |
+| `GetFileSize(name)` | Laki ng file sa disk, kasama ang header na 129 byte at ang pangalan | Haba lamang ng data |
+| `GetFiles()` | Kasama sa listahan ang lahat ng file na hindi nagtatapos sa `.wasmdata`, may pahintulot man o wala para sa mga raw file | Kasama lamang ang mga file ng user kapag may pahintulot para sa mga raw file |
+| `GetTotalSize()` bago malikha ng ibang tawag ang `LocalStorage/` | Naglalabas ng `DirectoryNotFoundException` | Ibinabalik ang `0` |
+| `DeleteFile` o `RenameFile` sa raw file ng user | Binubura o inililipat ang mismong file | Naglalabas ng `UnauthorizedAccessException` |
+| `offset` o `length` na mas mababa sa 0 | Walang pagsusuri sa value | Naglalabas ng `ArgumentOutOfRangeException` |
+| Mga pangalang may character na hindi sakop ng ASCII | Nase-save ang file ngunit hindi na ito nahahanap dahil bilang ng character ang nasa header, at sa paghahanap, inihahambing iyon sa bilang ng byte sa UTF-8. | Gumagana ang mga pangalan |
+| `index.wasmdata` | Walang file na nahahanap gamit ang index, ngunit sinusulatan ito ng mga tawag na nakahanap ng umiiral na file. Kaya maaaring lumaki ang index o mapatungan ang mga record nito. | Hindi ginagamit |
 
-Habang wala pa sa build ng laro ang mas bagong code, hilingin ang `FileStorageReadRawFiles` kasama ng `FileStorageApiAllowed`. ASCII lang ang gamitin mo sa mga pangalan ng file at tawagin ang `FileExists` bago ang `ReadFile`, `GetFileSize` o `DeleteFile`. Isang tawag lang sa `FileExists` ang kailangan para magawa rin ang folder na kailangan ng `GetTotalSize`. Suriin ang parehong flag bago gumawa ng file at isulat ulit ang buong file gamit ang `WriteFile(name, bytes)` kapag may babaguhin ka sa isang offset. Kung magdadagdag ka ng data sa dulo, gawin muna ang file gamit ang `WriteFile(name, bytes)` at gamitin lang ang `WriteFile(name, bytes, GetFileSize(name))` kapag may file na. Gumagana ito sa build ng laro dahil sa dulo isinusulat ang data kapag higit sa 0 ang offset.
+Habang wala pa sa build ng laro ang mas bagong code, isama ang `FileStorageReadRawFiles` sa paghiling ng `FileStorageApiAllowed`. Limitahan sa ASCII ang mga pangalan ng file at tawagin ang `FileExists` bago ang `ReadFile`, `GetFileSize` o `DeleteFile`. Sapat din ang isang tawag sa `FileExists` para malikha ang folder na kailangan ng `GetTotalSize`. Suriin ang parehong flag bago gumawa ng file. Kung may bahaging babaguhin sa isang offset, gamitin ang `WriteFile(name, bytes)` upang muling isulat ang buong file. Para magdagdag ng data sa dulo, likhain muna ang file gamit ang `WriteFile(name, bytes)` at saka lamang gamitin ang `WriteFile(name, bytes, GetFileSize(name))`. Gumagana ito sa build ng laro dahil sa dulo idinaragdag ang data sa anumang offset na higit sa 0.
 
-## Atomicity
+## Atomicity ng pagsulat [#atomicity]
 
-Dumadaan sa pansamantalang file ang pagsulat ng buong file. Sa kasalukuyang build ng laro, binubura muna ang lumang file bago ilipat sa puwesto nito ang pansamantalang file. Natutuloy ang paglipat kahit pumalya ang pagsulat. Kung mahalagang mapanatili ang save mo, magtabi ng isa pang kopya o maglagay ng version byte sa data. Hindi rin atomic ang bahagyang pagsulat.
+Kapag buong file ang isinusulat, sa pansamantalang file muna napupunta ang data. Sa kasalukuyang build ng laro, binubura ang lumang file bago ilipat ang pansamantalang file sa puwesto nito, at natutuloy ang paglipat kahit nabigo ang pagsulat. Kung mahalagang mapanatili ang naka-save na data, magtabi ng ikalawang kopya o maglagay sa data ng byte na tumutukoy sa bersiyon. Hindi rin atomic ang pagsulat ng bahagi lamang ng file.
 
-## Seguridad
+## Seguridad [#security]
 
-Walang cryptographic na proteksiyon ang storage. Binabago lang ng XOR ang anyo ng data, at nasa takdang posisyon sa file ang key. Mababasa ang data ng sinumang may access sa filesystem. Gamitin ito para sa ordinaryong saved state at ilayo rito ang mga credential, token at iba pang secret.
+Walang cryptographic na proteksiyon ang storage. Itinatago lamang ng XOR ang tunay na anyo ng data gamit ang key na nasa tiyak na puwesto sa mismong file, kaya mababasa pa rin ang data ng sinumang may access sa filesystem. Gamitin ang storage para sa karaniwang naka-save na state at huwag maglagay rito ng mga credential, token o iba pang lihim na data.
 
-Nasa folder na `{worldId}` ang laman, kaya may sariling quota at namespace ang bawat world.
+Hiwalay ang quota at namespace ng bawat world dahil nakatali ang nilalaman sa folder na `{worldId}`.
 
-## Paggamit ng binary data
+## Paggamit ng binary data [#working-with-binary-data]
 
-Walang nakatakdang type ang mga byte na laman ng file, kaya ikaw ang pipili ng format ng serialization.
+Sunod-sunod na byte na walang nakatakdang type ang laman ng file, kaya maaaring pumili ng format para sa serialization.
 
 | Data | Format |
 |------|--------|
-| Maliit na structured na state | JSON (available sa .NET sa pamamagitan ng `System.Text.Json`). |
-| Binary na may nakatakdang layout | `BinaryWriter` / `BinaryReader` o `MemoryMarshal.AsBytes`. |
-| Mga array ng primitive na type | `MemoryMarshal.AsBytes` lang para mabilis magamit ulit. |
+| Maliit na state na may estruktura | JSON (magagamit sa .NET sa tulong ng `System.Text.Json`). |
+| Binary na may takdang ayos | `BinaryWriter` / `BinaryReader` o `MemoryMarshal.AsBytes`. |
+| Mga array ng mga primitive na type | Sapat na ang `MemoryMarshal.AsBytes` para mabilis magamit muli ang data. |
 
-## Source
+## Pinagmulan [#source]
 
-| Type | Gamit |
+| Uri | Gampanin |
 |------|------|
-| `FileStorageManager` | Format ng XOR sa disk, pagpapatupad ng quota, limitasyong 1000 file at 100 character sa pangalan ng file. |
-| `FileStorageBindings` | Mga host binding (11 function). |
-| `CVRFile` | Wrapper ng resultang ibinabalik sa guest (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Shim na ginagamit ng guest. |
+| `FileStorageManager` | Format na gumagamit ng XOR sa disk, pagpapatupad ng quota at mga limitasyong 1000 file at 100 character bawat pangalan ng file. |
+| `FileStorageBindings` | Mga binding sa host (11 function). |
+| `CVRFile` | Wrapper para sa resultang ibinabalik sa guest (`byte[] Bytes`, `int Length`). |
+| `WasmScripting.FileStorage` | Shim na tinatawag ng guest. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Pahintulot ng World](world-permissions.md) ang paliwanag sa flag ng pahintulot at sa slider ng quota. Nasa [Mga Pahintulot](permissions.md) naman kung bakit sa world lang available ang API. Makikita mo kung paano gamitin ang lahat ng ito sa [halimbawa ng Notepad na may Storage ng File](examples/05-file-storage-notepad.md).
+Tinalakay sa [Mga pahintulot sa world](world-permissions.md) ang flag para sa pahintulot at ang slider ng quota, habang ipinapaliwanag sa [Mga Pahintulot at Pagkontrol ng Access](permissions.md) kung bakit sa world lamang magagamit ang API. Pinagsasama ang lahat ng ito sa [halimbawa ng Notepad na may storage ng file](examples/05-file-storage-notepad.md).

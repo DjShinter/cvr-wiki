@@ -1,22 +1,22 @@
 ---
-title: "04: Sistema de corrida com voltas"
-description: "Um sistema de corrida para mundos com checkpoints em ordem, contador de voltas, registro da melhor volta, HUD e opção de reiniciar."
+title: "04: Corrida com contagem de voltas"
+description: "Uma corrida para mundos com sequência de checkpoints, contagem de voltas, registro do melhor tempo de volta, HUD e opção de reiniciar."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "fa615f53d727"
 ---
 
-Este exemplo monta uma corrida de voltas em um mundo com dois comportamentos. Um `Checkpoint` fica no volume de gatilho de cada checkpoint e usa o evento de jogo `OnPlayerTriggerEnter` para avisar um único `RaceController` quando o jogador local passa por ali. O controlador confere a ordem, acompanha a volta atual e o melhor tempo de volta e atualiza um HUD feito com TextMeshPro.
+Neste exemplo, dois comportamentos controlam uma corrida por voltas em um mundo. No volume de gatilho de cada checkpoint, o componente `Checkpoint` usa o evento de jogo `OnPlayerTriggerEnter` para informar a um único `RaceController` que o jogador local passou por aquele ponto da pista. O controlador verifica a ordem das passagens, acompanha a volta atual, registra o melhor tempo de volta e atualiza o HUD feito com TextMeshPro.
 
-## Configuração da cena (contexto de mundo)
+## Configuração da cena (contexto de mundo) [#scene-setup-world-context]
 
-1. Monte a hierarquia da pista. Crie um GameObject raiz chamado `Race` no mundo e adicione `RaceController` a ele. Crie os GameObjects filhos `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ... um para cada checkpoint da pista. Em cada GameObject de checkpoint, adicione um `BoxCollider` (ou outro collider primitivo) com `Is Trigger = true` e ajuste o tamanho para que o jogador passe por dentro dele. Adicione também o componente `Checkpoint`. Em cada um, aponte `Race Controller` para a raiz. Defina `Index` como `0` para a linha de largada e chegada e use `1`, `2`, ... na ordem em que os jogadores passam pelos checkpoints durante uma volta.
+1. Para montar a hierarquia da pista, crie um GameObject raiz chamado `Race` no mundo, adicione o componente `RaceController` e crie um GameObject filho para cada checkpoint da pista, com os nomes `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2` e assim por diante. Em cada GameObject de checkpoint, adicione um collider do tipo `BoxCollider` ou de outra forma primitiva, com `Is Trigger = true`, e ajuste o volume para que o jogador passe por dentro dele. Adicione o componente `Checkpoint` e associe o campo `Race Controller` ao controlador na raiz da pista. Defina `Index` como `0` para a linha de largada e chegada, depois atribua `1`, `2` e os índices seguintes na ordem em que os jogadores cruzam os checkpoints durante uma volta.
 
-2. Adicione o HUD. Coloque um `Canvas` em modo World Space na raiz da pista ou em um painel perto dela. Crie filhos `TextMeshProUGUI` para mostrar a volta, o tempo e a melhor volta, além de uma linha opcional de status. Vincule-os a `lapLabel`, `timeLabel`, `bestLabel` e `statusLabel` no `RaceController`. Preencha `orderedCheckpoints` arrastando os componentes na ordem da corrida, com a linha de largada e chegada na primeira posição. Defina `totalLaps` (o padrão é `3`).
+2. Para montar o HUD, adicione um `Canvas` no modo World Space à raiz da pista ou a um painel próximo. Crie objetos filhos com o componente `TextMeshProUGUI` para exibir a volta atual, o tempo, a melhor volta e, opcionalmente, uma linha de status. Vincule os componentes aos campos `lapLabel`, `timeLabel`, `bestLabel` e `statusLabel` no `RaceController`. Para preencher `orderedCheckpoints`, arraste os componentes dos checkpoints na ordem da corrida, começando pela linha de largada e chegada. Defina o número de voltas em `totalLaps`, cujo valor padrão é `3`.
 
-3. Adicione um `CCKWasmProjectDescriptor` à raiz do mundo.
+3. Na raiz do mundo, adicione um `CCKWasmProjectDescriptor`.
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 ```csharp
 using UnityEngine;
@@ -40,9 +40,9 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Em um comportamento WASM, colliders de jogadores nunca chegam ao `OnTriggerEnter(Collider)` do Unity. Quando um collider com a tag `LocalPlayer` ou `NetworkPlayer` entra no gatilho, `WasmRuntimeBehaviour` pula o evento do Unity e dispara `OnPlayerTriggerEnter(Player)` naquele comportamento específico (veja a assinatura em [Eventos](../events.md)). Como cada comportamento recebe o evento separadamente, `this.index` basta para informar ao `RaceController` qual checkpoint foi cruzado. O script só considera as passagens do jogador local.
+Em comportamentos WASM, o Unity não entrega colliders de jogadores ao método `OnTriggerEnter(Collider)`. Quando um collider com a tag `LocalPlayer` ou `NetworkPlayer` entra no gatilho, `WasmRuntimeBehaviour` ignora o evento do Unity e dispara o evento de jogo `OnPlayerTriggerEnter(Player)` diretamente no comportamento associado ao gatilho. A assinatura consta em [Eventos](../events.md). Como cada checkpoint recebe o evento no próprio comportamento, basta passar `this.index` ao `RaceController` para identificar o ponto da pista que foi cruzado. O script descarta passagens de outros jogadores.
 
-## RaceController
+## RaceController [#racecontroller]
 
 ```csharp
 using UnityEngine;
@@ -211,9 +211,9 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` só reescreve o rótulo de tempo quando os centésimos exibidos mudam. Isso reduz as escritas de texto no TextMeshPro.
+Para reduzir o número de alterações de texto no TextMeshPro, `Update` só atualiza o rótulo do cronômetro quando muda o tempo exibido em centésimos de segundo.
 
-## Máquina de estados
+## Máquina de estados [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -233,19 +233,19 @@ stateDiagram-v2
 | Volta concluída | `currentLap` é menor que `totalLaps` | Em corrida | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Volta concluída | `currentLap` é igual a `totalLaps` | Corrida encerrada | `raceFinished = true`, `raceActive = false` |
 
-Passar por um checkpoint fora de ordem mostra a mensagem de status `"Missed checkpoint N -- go back!"` e mantém a volta em andamento. Se você quiser regras mais rígidas, altere `ReportCheckpoint` para reiniciar a volta ou invalidar o tempo.
+Quando o jogador cruza um checkpoint fora da sequência, o script exibe a mensagem de status `"Missed checkpoint N -- go back!"` e mantém a volta em andamento. Para aplicar uma regra mais rígida, altere `ReportCheckpoint` para reiniciar a volta ou invalidar o tempo daquela volta.
 
-## Modelo de permissões
+## Modelo de permissões [#permission-model]
 
-O host dispara `OnPlayerTriggerEnter` diretamente no comportamento do gatilho, sem verificação de acesso. `LocalPlayer.PlayerObject` também dispensa essa verificação. Para alterar o texto do TextMeshPro, o rótulo precisa estar no seu próprio conteúdo (escopo `Self`). Os rótulos do próprio mundo atendem a esse requisito.
+O host dispara `OnPlayerTriggerEnter` diretamente no comportamento associado ao gatilho, sem verificação de acesso, e `LocalPlayer.PlayerObject` também dispensa essa verificação. Para alterar o texto do TextMeshPro, o rótulo precisa pertencer ao mesmo conteúdo que o script (escopo `Self`), como ocorre com os rótulos no próprio mundo.
 
-## Por que a corrida roda localmente em cada cliente
+## Execução local da corrida [#why-this-is-client-local]
 
-`ReportCheckpoint` só é chamado para o jogador local, e cada cliente mantém seu próprio cronômetro, sem sincronização. É uma escolha do exemplo. O próprio cliente do jogador decide se ele passou pelo checkpoint, então você não precisa resolver problemas de ordem ou de autoridade entre clientes.
+Neste exemplo, `ReportCheckpoint` só é chamado para o jogador local, e cada cliente mantém o cronômetro da corrida sem sincronização. Essa escolha deixa a identificação de cada passagem sob a autoridade do cliente do jogador que cruzou o checkpoint, o que dispensa a coordenação da ordem das passagens ou da autoridade entre clientes.
 
-Se você quiser um placar para vários jogadores, envie uma mensagem `Reliable` avisando que o jogador terminou a corrida. Use `WasmScripting.Networking.SendMessage` na última volta, reúna as mensagens em cada cliente e mostre os resultados em outro rótulo. Veja como enviar e receber mensagens em [Rede](../networking.md).
+Para montar um placar com vários jogadores, envie uma mensagem `Reliable` com `WasmScripting.Networking.SendMessage` ao fim da última volta para sinalizar que o jogador concluiu a corrida. Reúna as mensagens em cada cliente e exiba os resultados em outro rótulo. A página [Rede](../networking.md) explica como enviar e receber mensagens.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
 | Recurso | Como implementar |
 | --- | --- |
@@ -254,4 +254,4 @@ Se você quiser um placar para vários jogadores, envie uma mensagem `Reliable` 
 | Tempos por setor | Registre `Time.time - lapStartTime` em cada checkpoint e mostre a diferença em relação à melhor volta com `+/-`. |
 | Botão para reiniciar | Use um botão da interface em espaço do mundo cujo `OnClick ()` chame `RaceController.ResetRace()`. |
 
-Para configurar o botão de reiniciar, veja o que acontece com a entrada `OnClick ()` durante a build em [Como vincular um UnityEvent a um método de script](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Para configurar o botão de reinício, consulte o que o CCK faz com a entrada `OnClick ()` durante a build na seção [Eventos de script acionados por UnityEvent na interface](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).

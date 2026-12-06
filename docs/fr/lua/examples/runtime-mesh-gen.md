@@ -1,17 +1,17 @@
 ---
-title: "Génération d’un maillage en jeu (cube oscillant)"
-description: "Ce script de monde crée le maillage d’un cube, l’assigne à un MeshFilter et à un MeshCollider, puis fait osciller ses sommets."
+title: "Génération en jeu du maillage d’un cube oscillant"
+description: "Un script de monde qui crée par le code le maillage d’un cube, l’affecte aux composants Mesh Filter et Mesh Collider, puis fait osciller ses sommets."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Ce script génère tout le maillage d’un cube par le code, l’assigne aux composants `MeshFilter` et `MeshCollider` liés au script, puis fait osciller ses sommets à chaque image. Placez-le dans un monde, car les constructeurs de maillages sont réservés aux scripts de monde.
+Le script construit intégralement le maillage d’un cube par le code, l’affecte aux composants `MeshFilter` et `MeshCollider` qui lui sont liés, puis fait osciller les sommets à chaque image. Les constructeurs de maillages étant réservés aux scripts de monde, cet exemple ne fonctionne que dans ce contexte.
 
-L’oscillation sert de démonstration. La mise à jour d’un maillage à chaque image coûte cher. En pratique, générez vos maillages une seule fois et laissez-les statiques.
+L’oscillation sert uniquement à la démonstration, car mettre à jour un maillage à chaque passage dans la boucle est coûteux. Dans un monde destiné à être utilisé en jeu, générez les maillages une seule fois, puis laissez-les statiques.
 
-Après chaque modification, le script désactive puis réactive le composant MeshCollider pour que la nouvelle forme de collision soit prise en compte.
+Après chaque modification du maillage, le script désactive puis réactive le composant Mesh Collider pour forcer la prise en compte de la nouvelle forme de collision.
 
-Dans Bound Objects, ajoutez le composant MeshFilter sous le nom `meshFilter` et le composant MeshCollider sous le nom `meshCollider`. Liez directement les composants. Si vous liez les GameObjects, adaptez le script pour appeler `GetComponent` sur chacun.
+Dans le champ Bound Objects, liez directement le composant Mesh Filter sous le nom `meshFilter` et le composant Mesh Collider sous le nom `meshCollider`. Si les liaisons portent sur les GameObjects, adaptez le script de façon à appeler `GetComponent` sur chacun d’eux.
 
 ```lua
 

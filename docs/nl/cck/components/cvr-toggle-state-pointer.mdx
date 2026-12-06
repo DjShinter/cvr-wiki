@@ -1,30 +1,30 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Verouderde pointer voor triggers die een schakelstand wijzigen, nu een verborgen subklasse van CVR Pointer."
+description: "Verouderde pointer voor triggers die een schakelstand wijzigen. De component blijft beschikbaar als verborgen subklasse van CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
 sourceHash: "3b84291b4de9"
 ---
 
-CVR Toggle State Pointer is een ouder type pointer dat precies zo werkt als een [CVR Pointer](cvr-pointer). De component is verborgen in het menu Add Component. Gebruik CVR Pointer voor nieuwe toepassingen.
+De CVR Toggle State Pointer werkt precies zoals de [CVR Pointer](cvr-pointer), maar is als ouder type inmiddels verborgen in het menu Add Component. Gebruik voor nieuwe toepassingen CVR Pointer.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
-De component heeft geen eigen velden en erft `type` en `value` van [CVR Pointer](cvr-pointer).
+De component erft `type` en `value` van [CVR Pointer](cvr-pointer) en voegt zelf geen velden toe.
 
 ```csharp
 public class CVRToggleStatePointer : CVRPointer
 ```
 
-## Status
+## Status [#status]
 
-De CCK registreert de component met `[AddComponentMenu("")]` en houdt hem daarmee uit het menu. Bestaande instanties blijven werken en het contentfilter van het spel laat ze toe. Tijdens het uitvoeren komt al het gedrag van `CVRPointer`. Het enige zichtbare verschil zit in de editor. Daar zie je een kleine groene bol. Bij CVR Pointer is die bol blauw.
+Door de registratie met `[AddComponentMenu("")]` houdt de CCK de component buiten het menu, terwijl bestaande instanties blijven werken en het contentfilter ze nog steeds toelaat. Tijdens het uitvoeren erft de component al zijn gedrag van `CVRPointer`. Alleen in de editor is er een zichtbaar verschil, want die tekent deze pointer als een kleine groene bol en een CVR Pointer als een blauwe bol.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Pointer](cvr-pointer) en [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Verwante componenten zijn [CVR Pointer](cvr-pointer) en [CVR Toggle State Trigger](cvr-toggle-state-trigger).
 
-## Bron
+## Bron [#source]
 
-De component is `ABI.CCK.Components.CVRToggleStatePointer` in `Assembly-CSharp.dll`.
+De component is geïmplementeerd als `ABI.CCK.Components.CVRToggleStatePointer` in `Assembly-CSharp.dll`.

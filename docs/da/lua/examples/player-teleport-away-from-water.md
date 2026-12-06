@@ -1,11 +1,11 @@
 ---
-title: "Teleportering væk fra vand"
-description: "Teleportér den lokale spiller til en bestemt position, når spilleren er helt nedsænket i vand."
+title: "Teleportering fra vand"
+description: "Et script, der teleporterer den lokale spiller til en fast position, så snart spilleren er helt under vand."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Scriptet teleporterer den lokale spiller til en fast position, så snart spilleren er helt under vand, og `ImmersionDepth` når `1`. Brug det som verdensscript. Scripts på avatarer og props kan kun flytte spilleren, hvis verdenen tillader flyvning, og spillerens bevægelsesindstillinger tillader det. Se [PlayerAPI](../api/player-api#who-can-call-what).
+Scriptet teleporterer den lokale spiller til en fast position, så snart `ImmersionDepth` når `1` og dermed angiver, at spilleren er helt under vand. Brug eksemplet som verdensscript, da avatarscripts og propscripts kun kan flytte spilleren, hvis både verdenen og spillerens bevægelsesindstillinger tillader flyvning. Betingelserne er beskrevet under [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

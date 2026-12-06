@@ -1,49 +1,49 @@
 ---
 title: Límites
-description: Cuánto tiempo, memoria, almacenamiento y ancho de banda tiene un script de WASM en CVR, qué llamadas de Unity tienen límites y qué funciones de WASM están desactivadas.
+description: Límites de tiempo, memoria, almacenamiento y ancho de banda de los scripts de WASM en CVR, restricciones de las llamadas a Unity y funciones de WASM desactivadas.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "f2b068243c8b"
 ---
 
-Cada llamada al script tiene un presupuesto en milisegundos que sale de la reserva de tiempo de cómputo de su máquina virtual (VM). Un mundo recibe de 10 a 200 ms por llamada de una reserva de 10 s. Los objetos generables y los avatares reciben de 2 a 50 ms de una reserva de 0,5 s. Si una llamada supera su presupuesto, se interrumpe con un fallo de WASM (trap). Las clases de protección limitan las llamadas de Unity de mayor riesgo, el almacenamiento de archivos es de 4 MB por mundo de forma predeterminada y el tráfico de red tiene un límite de 8 KB/s por VM.
+Cada llamada a un script dispone de un presupuesto en milisegundos que se asigna a partir de la reserva de tiempo de cómputo de su máquina virtual (VM). En un mundo se asignan de 10 a 200 ms por llamada a partir de una reserva de 10 s, mientras que en un prop o un avatar se asignan de 2 a 50 ms a partir de una reserva de 0,5 s. Si una llamada supera el presupuesto, se interrumpe con un fallo de WASM (trap). Las clases de protección restringen las llamadas a Unity que implican más riesgo, la cuota predeterminada de almacenamiento es de 4 MB por mundo y el tráfico de red se limita a 8 KB/s por VM.
 
-## Presupuesto de cómputo
+## Presupuesto de cómputo [#compute-budget]
 
-La lógica está en `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`). La copia de la clase del CCK usa las variables locales de la tabla.
+El control del presupuesto está en `WasmScripting.WasmVM` (`StartEpochTimer` y `StopEpochTimer`). Los nombres de la tabla corresponden a variables locales de la copia de la clase que incluye el CCK.
 
-Cada `WasmVM` lleva una reserva de tiempo de cómputo en milisegundos. Antes de una llamada, repone parte de la reserva según el tiempo real que haya transcurrido desde la última llamada, hasta alcanzar su capacidad. La llamada recibe el tiempo disponible en la reserva, ajustado a un mínimo y un máximo. Cuando termina, se descuenta el tiempo que consumió.
+Cada `WasmVM` mantiene una reserva de tiempo de cómputo que se mide en milisegundos. Antes de cada llamada, la VM repone la reserva de acuerdo con el tiempo real transcurrido desde la llamada anterior, sin superar su capacidad. El presupuesto de la llamada se calcula a partir del saldo disponible, ajustado a un mínimo y un máximo. Al regresar de la llamada, la VM descuenta el tiempo que esta haya consumido.
 
-| Ajuste | VM de un mundo | VM de un objeto generable o avatar |
+| Ajuste | VM de un mundo | VM de un prop o avatar |
 | --- | --- | --- |
 | `maxBucketCapacity` | 10000 ms | 500 ms |
 | `bucketFillRate` | 200 ms por segundo | 50 ms por segundo |
 | `minEpochTime` (mínimo por llamada) | 10 ms | 2 ms |
 | `maxEpochTime` (máximo por llamada) | 200 ms | 50 ms |
 
-En la práctica, un script de mundo puede usar en promedio 200 ms de cómputo por segundo de tiempo real (20 %) y un script de objeto generable o avatar, 50 ms por segundo (5 %). Si consumes más, agotas la reserva y las llamadas siguientes solo reciben el mínimo. Pasado el primer fotograma, cada llamada recibe como mucho el máximo y como poco el mínimo, incluso si la reserva está vacía.
+En promedio, un script de mundo puede usar 200 ms de cómputo por cada segundo de tiempo real (20 %), mientras que uno de prop o avatar dispone de 50 ms por segundo (5 %). Cuando el consumo supera ese ritmo, la reserva acaba por agotarse y las llamadas siguientes reciben solo el mínimo. Después del primer fotograma, el presupuesto de una llamada siempre queda entre el mínimo y el máximo, incluso si la reserva está vacía.
 
-El primer fotograma es la excepción. Hasta que termina el primer despacho de `PostFixedUpdate`, se puede usar toda la reserva, sin aplicar el mínimo ni el máximo. Como la VM empieza con la reserva llena, la preparación (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) y los eventos del primer fotograma pueden usar hasta 10 s en un mundo o 0,5 s en un objeto generable o avatar. El presupuesto mide el tiempo real desde que la llamada entra en el módulo hasta que regresa, así que el tiempo que pasa en los enlaces del anfitrión también cuenta.
+Hasta que termina el primer despacho de `PostFixedUpdate`, cada llamada dispone de toda la reserva y queda exenta del mínimo y el máximo habituales. Como la VM parte con la reserva llena, la preparación (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) y el despacho de eventos del primer fotograma pueden consumir hasta 10 s en un mundo o 0,5 s en un prop o un avatar. El presupuesto se mide en tiempo real desde que la llamada entra en el módulo hasta que devuelve el control, por lo que el tiempo de ejecución de los enlaces del anfitrión también cuenta.
 
-El hilo `WasmEpochTimer` de `WasmManager` espera el tiempo asignado y después llama a `Engine.IncrementEpoch()`. El almacén tiene un límite de una época, así que el módulo se interrumpe con un fallo de WASM en su siguiente comprobación de época.
+El hilo `WasmEpochTimer` de `WasmManager` hace cumplir el presupuesto. Cuando se agota el tiempo asignado, el hilo llama a `Engine.IncrementEpoch()`. Como el almacén de Wasmtime tiene un plazo de una época, la ejecución del módulo se interrumpe con un fallo de WASM en la siguiente comprobación de época.
 
-### Qué ocurre cuando hay un fallo de WASM
+### Efectos de un fallo de WASM [#what-a-trap-does]
 
-Depende del momento en que se produzca. Durante la preparación (`CreateInstance` o `DeserializeInstance`), la VM captura `TrapException`, la registra y establece `IsCrashed = true`. A partir de ahí, esa VM deja de recibir eventos.
+El efecto depende del momento en que se produzca el fallo. Si ocurre durante la preparación (`CreateInstance` o `DeserializeInstance`), la VM captura y registra la excepción `TrapException` y establece `IsCrashed = true`, tras lo cual deja de recibir eventos.
 
-Durante el despacho de eventos (`Update`, eventos de física, del juego o del script), `WasmVM` deja pasar la excepción en esta versión del juego. La excepción aparece en el registro de Unity y la VM sigue recibiendo eventos. Si un script se pasa de tiempo en cada fotograma, se producirá un fallo de WASM en cada fotograma.
+Durante el despacho de eventos (`Update`, eventos de física, del juego o del script), `WasmVM` deja que la excepción se propague en esta versión del juego. El fallo queda registrado en Unity y la VM sigue recibiendo eventos, por lo que, si un script excede el presupuesto en cada fotograma, también se produce un fallo de WASM en cada uno.
 
-Si quieres detener una VM a propósito, `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) la marca como fallida.
+Para detener deliberadamente una VM, el script puede llamar a `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`), que marca la máquina virtual como fallida.
 
-### Frecuencia variable de FixedUpdate
+### Frecuencia variable de FixedUpdate [#variable-fixedupdate-rate]
 
-En CVR, `Time.fixedDeltaTime` sigue la frecuencia de actualización de la pantalla del usuario, así que puede variar entre clientes. Lee `Time.fixedDeltaTime` para obtener el valor real, ya que el valor predeterminado de Unity es `0.02`.
+En ChilloutVR, `Time.fixedDeltaTime` se ajusta a la frecuencia de actualización de la pantalla del usuario y, por tanto, puede variar de un cliente a otro. Para obtener el intervalo efectivo, el script debe leer `Time.fixedDeltaTime`, pues el valor predeterminado de Unity (`0.02`) no siempre coincide con el del cliente.
 
-## Indicadores de funciones de WASM
+## Configuración de funciones de WASM [#wasm-feature-flags]
 
-`WasmManager.Awake()` configura estas funciones.
+La configuración de estas funciones se establece en `WasmManager.Awake()`.
 
-| Función | Estado |
+| Función | Activación |
 | --- | --- |
 | Interrupción por épocas | Activada |
 | Tipos de referencia | Activados |
@@ -51,73 +51,73 @@ En CVR, `Time.fixedDeltaTime` sigue la frecuencia de actualización de la pantal
 | Operaciones de memoria en bloque | Activadas |
 | Información de depuración | Activada |
 | SIMD | Activado |
-| Excepciones de WASM | Activadas (`WithWasmExceptions(true)` en la configuración de `CVR.Wasmtime`) |
-| Hilos | Desactivados |
+| Excepciones de WASM | Activadas mediante `WithWasmExceptions(true)` en la configuración de `CVR.Wasmtime` |
+| Hilos | Sin activar |
 
-## Memoria
+## Memoria [#memory]
 
-El juego no configura un límite de memoria ni un limitador para el almacén, así que se aplican los valores predeterminados de Wasmtime. Si `memory.grow` hace crecer la memoria sin control, solo la frenan los límites de Wasmtime y los del proceso anfitrión.
+Como el juego no fija un límite de memoria ni configura un limitador para el almacén de Wasmtime, se aplican los valores predeterminados de Wasmtime. Si `memory.grow` aumenta la memoria sin control, el crecimiento queda sujeto únicamente a los límites de Wasmtime y del proceso anfitrión.
 
-## Protecciones
+## Protecciones [#guards]
 
-Los enlaces generados hacen que varios miembros de Unity pasen por clases de protección del espacio de nombres `WasmScripting`. El CCK incluye copias de esas clases. Si una llamada incumple una restricción, lanza `InvalidOperationException`, que tu script recibe como cualquier otra excepción.
+Los enlaces generados canalizan el acceso a varios miembros de Unity a través de clases de protección del espacio de nombres `WasmScripting`, de las que el CCK incluye copias. Si se infringe una restricción, la protección lanza `InvalidOperationException`, que el script recibe como una excepción ordinaria.
 
-| Protección | Qué restringe |
+| Clase de protección | Restricciones y comportamiento |
 | --- | --- |
-| `WasmTextureGuards` | El límite es de 16384 por eje y de 1 GiB por textura, incluidas las texturas de renderizado. La protección impide crear texturas sin inicializar (`createUninitialized: true`). Registra las texturas que devuelve `RenderTexture.GetTemporary` y las libera al descargar el mundo. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` solo acepta los ID de propiedad que devuelve `Shader.PropertyToID` para nombres que comienzan con `_CCK`, `_AudioTexture` o `_Udon`. Los valores globales que se modificaron se restablecen al descargar el mundo. |
-| `WasmGlobalStateGuards` | La magnitud de `Physics.gravity` y `Physics2D.gravity` tiene un máximo de 1000. La distancia de las sombras se ajusta al intervalo de 0 a 10000, y los puntos de división de las cascadas al de 0 a 1. Los valores deben ser finitos. La protección registra los datos de la malla de navegación, los enlaces y los ajustes de agentes que crean los scripts. |
-| `WasmEngineGuards` | `Light.cullingMask` siempre quita las capas 13 a 15 (máscara `57344`). `AudioClip.Create` requiere de 1 a 8 canales, una frecuencia de 1000 a 192000 Hz y un máximo de 48 000 000 para el producto de las muestras por los canales. `AddComponent<AudioSource>` dirige la fuente al grupo SFX del mezclador del mundo. `Destroy` quita el objeto de la lista de limpieza del contenido. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` y otros métodos de entrada devuelven valores predeterminados mientras `WasmInputGate.BlockInput` esté activo. |
+| `WasmTextureGuards` | Admite hasta 16384 por eje y 1 GiB por textura, incluidas las texturas de renderizado. Impide la creación de texturas sin inicializar (`createUninitialized: true`) y registra las texturas que devuelve `RenderTexture.GetTemporary` para liberarlas cuando se descarga el mundo. |
+| `WasmShaderGuards` | `Shader.SetGlobal*` solo admite los ID que devuelve `Shader.PropertyToID` para nombres de propiedad que empiezan por `_CCK`, `_AudioTexture` o `_Udon`. Al descargar el mundo, se restablecen las propiedades globales en las que se ha escrito. |
+| `WasmGlobalStateGuards` | Limita a 1000 la magnitud de `Physics.gravity` y `Physics2D.gravity`, ajusta la distancia de las sombras al intervalo de 0 a 10000 y los puntos de división de las cascadas al de 0 a 1. Los valores deben ser finitos. La clase registra los datos de mallas de navegación, los enlaces y los ajustes de agentes que crean los scripts. |
+| `WasmEngineGuards` | `Light.cullingMask` excluye siempre las capas 13 a 15 (máscara `57344`). `AudioClip.Create` admite de 1 a 8 canales y de 1000 a 192000 Hz, y el producto del número de muestras por el de canales no puede superar 48 000 000. `AddComponent<AudioSource>` envía la fuente de audio al grupo SFX del mezclador del mundo, y `Destroy` retira el objeto de la lista de limpieza del contenido. |
+| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` y otros métodos de entrada devuelven sus valores predeterminados mientras `WasmInputGate.BlockInput` esté activo. |
 
-Al descargar un mundo, `WorldManager` llama a `WasmGlobalStateGuards.RestoreAll()`. La llamada restablece `Time.timeScale` a 1 y la gravedad a `(0, -9.81, 0)`, restaura las máscaras de colisión de capas 2D y los ajustes de sombras, y quita los datos de la malla de navegación, los enlaces y los ajustes de agentes que creó el script.
+Al descargarse un mundo, `WorldManager` llama a `WasmGlobalStateGuards.RestoreAll()` para restablecer `Time.timeScale` a 1 y la gravedad a `(0, -9.81, 0)`. La llamada también restaura las máscaras de colisión de las capas 2D y los ajustes de sombras, y elimina los datos de mallas de navegación, los enlaces y los ajustes de agentes que creó el script.
 
-La mayoría de los miembros con protecciones son exclusivos de mundos. Puedes verlos en [Arquitectura](architecture.md#what-only-the-world-linker-has).
+La mayoría de los miembros sujetos a estas protecciones son exclusivos de mundos y figuran como tales en [Arquitectura](architecture.md#what-only-the-world-linker-has).
 
-## Almacenamiento de archivos
+## Almacenamiento de archivos [#file-storage]
 
-Consulta la API completa en [Almacenamiento de archivos](file-storage.md). La tabla recoge sus límites.
+La API completa se describe en [Almacenamiento de archivos](file-storage.md). Sus límites se resumen en la tabla.
 
 | Límite | Valor |
 | --- | --- |
-| Cuota predeterminada | `4194304` bytes (4 MB) por mundo (`WorldPermissions.FileStorageStorageLimit`). El usuario puede cambiar la cuota en la página de permisos del mundo. |
-| Permiso | La API requiere el permiso de mundo `FileStorageApiAllowed` y solo existe en el enlazador de mundos. En la versión actual del juego, crear archivos también requiere `FileStorageReadRawFiles`. |
-| Nombres y cantidad de archivos | `MaxFileNameCharacterLimit` fija un máximo de 100 caracteres y `MaxFileLimit`, de 1000 archivos (`FileStorageManager`). Los caracteres que devuelve `Path.GetInvalidFileNameChars()` se quitan antes de comprobar la longitud. |
+| Cuota predeterminada | Cada mundo dispone de `4194304` bytes (4 MB) según `WorldPermissions.FileStorageStorageLimit`. El usuario puede modificar la cuota en la página de permisos del mundo. |
+| Permiso | La API necesita el permiso del mundo `FileStorageApiAllowed` y solo está disponible en el enlazador de mundos. En la versión actual del juego, la creación de archivos también requiere `FileStorageReadRawFiles`. |
+| Longitud de los nombres y número de archivos | `MaxFileNameCharacterLimit` limita el nombre a 100 caracteres y `MaxFileLimit` limita el total a 1000 archivos (`FileStorageManager`). Antes de comprobar la longitud, se eliminan los caracteres que devuelve `Path.GetInvalidFileNameChars()`. |
 
-## Red
+## Red [#networking]
 
-Estas constantes son de `WasmNetworkManager`. Consulta [Red](networking.md) para ver cómo se aplican a la cola y a los lotes de mensajes.
+Las constantes de la tabla se definen en `WasmNetworkManager`. La página de [Red](networking.md) explica cómo intervienen en la cola de envío y en la agrupación de mensajes en lotes.
 
-| Constante | Valor | Significado |
+| Constante | Valor | Efecto |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Tasa de envío sostenida por VM. El contador de bytes enviados disminuye a este ritmo. |
-| `MaxBytesSendSpike` | 32768 | El lote se retiene mientras enviarlo haga que el contador supere este valor. |
-| `MaxBytesQueued` | 262144 | Se descartan los mensajes que harían que la cola de la VM supere este valor. |
-| `MaxBatchBytes` | 8128 | Tamaño máximo de un lote. Un mensaje y sus 15 bytes de cabecera deben caber en él. Se descartan los mensajes que llevan más de 8113 bytes de datos. |
+| `MaxBytesPerSecond` | 8192 | Tasa de envío sostenida de cada VM. El contador de bytes enviados baja a ese ritmo. |
+| `MaxBytesSendSpike` | 32768 | El lote queda en espera mientras su envío suponga rebasar este valor en el contador. |
+| `MaxBytesQueued` | 262144 | Se descarta cualquier mensaje que haga que la cola de la VM supere este valor. |
+| `MaxBatchBytes` | 8128 | Tamaño máximo de un lote. Como el mensaje y sus 15 bytes de cabecera deben caber en el mismo lote, se descartan los mensajes con más de 8113 bytes de datos. |
 
-## Costo de inicio
+## Costo de la primera compilación y carga [#startup-cost]
 
-En la primera compilación de un equipo, el CCK descarga el SDK de .NET, WASI SDK y el módulo WASM del CCK en la carpeta de herramientas de compilación de CVR. Las compilaciones siguientes los reutilizan. El cliente hace algo parecido. La primera vez que carga un módulo, lo compila y guarda una copia serializada en la caché. Después deserializa esa copia, lo cual es mucho más rápido.
+Durante la primera compilación en un equipo, el CCK descarga el SDK de .NET, WASI SDK y el módulo WASM del CCK en la carpeta de herramientas de compilación de CVR. Las compilaciones posteriores reutilizan esos recursos. En el cliente, la primera carga compila el módulo y guarda una copia serializada en la caché, por lo que en las cargas posteriores basta con deserializar esa copia, una operación mucho más rápida.
 
-## Qué evitar
+## Prácticas que conviene evitar [#things-to-avoid]
 
-| Evita | Motivo y alternativa |
+| Práctica | Motivo y alternativa |
 | --- | --- |
-| Bucles largos en un solo evento | En objetos generables y avatares, una llamada tiene un límite estricto de 50 ms. Si agotas la reserva, solo tienes 2 ms. |
-| Reservar memoria para arreglos grandes en cada fotograma | La memoria del módulo crece y nunca se reduce. |
-| Hacer muchas llamadas al anfitrión por comportamiento en cada fotograma | Cada llamada cruza del módulo al anfitrión. Guarda los valores en caché y agrupa el trabajo en lotes. |
-| Consultar a todos los jugadores en cada fotograma | Mantén tu propia lista con `OnPlayerJoined` y `OnPlayerLeft`. |
+| Bucles largos en un solo evento | En props y avatares, el máximo por llamada es de 50 ms y, si se agota la reserva, el presupuesto baja a 2 ms. |
+| Asignación de memoria para arreglos grandes en cada fotograma | La memoria del módulo puede crecer, pero nunca disminuye. |
+| Demasiadas llamadas al anfitrión por comportamiento en cada fotograma | Cada llamada pasa del módulo al anfitrión. Conviene guardar los valores para reutilizarlos y agrupar el trabajo en lotes. |
+| Consulta de todos los jugadores en cada fotograma | El script puede mantener una lista de jugadores a partir de `OnPlayerJoined` y `OnPlayerLeft`. |
 
-## Código de referencia
+## Código de referencia [#source]
 
-| Tipo | Qué abarca |
+| Tipo | Responsabilidad |
 | --- | --- |
-| `WasmVM` | Reserva de tiempo de cómputo y manejo de fallos de WASM. |
-| `WasmManager` | Indicadores de funciones y el hilo del temporizador de épocas. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Protecciones. |
+| `WasmVM` | Gestión de la reserva de tiempo de cómputo y de los fallos de WASM. |
+| `WasmManager` | Configuración de funciones de WASM y gestión del hilo del temporizador de épocas. |
+| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Restricciones y protecciones de las API. |
 | `WasmNetworkManager` | Constantes de red. |
-| `FileStorageManager` | Límites de cantidad de archivos y de longitud de los nombres. |
+| `FileStorageManager` | Límites del número de archivos y de la longitud de sus nombres. |
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
-[Arquitectura](architecture.md) muestra dónde están el temporizador y los enlazadores. [Ciclo de vida durante la ejecución](runtime-lifecycle.md) enumera las llamadas que consumen tiempo de la reserva y [Rendimiento](performance.md) explica cómo mantenerte dentro del presupuesto.
+[Arquitectura](architecture.md) sitúa el temporizador y los enlazadores, y [Ciclo de vida durante la ejecución](runtime-lifecycle.md) enumera las llamadas cuyo tiempo se descuenta de la reserva. [Rendimiento](performance.md) explica cómo ajustar el trabajo al presupuesto disponible.

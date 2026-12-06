@@ -1,20 +1,20 @@
 ---
 title: "Instruksjonsbygger"
-description: "Lag en instruks til en KI-assistent som skriver WASM-kode for CVR. Velg oppgave, krav til skriptet og verktøy, og kopier teksten."
+description: "Velg mål, krav til skriptet og KI-verktøy. Kopier deretter instruksen til assistenten som skal skrive WASM-kode for CVR."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Fyll ut skjemaet nedenfor, og lim inn instruksen det lager, i Claude, Gemini, ChatGPT eller den lokale modellen din. Instruksen inneholder alltid adressen til dokumentasjonen, slik at assistenten kan hente oppdatert informasjon om API-et.
+Fyll ut skjemaet nedenfor og lim instruksen det lager, inn i Claude, Gemini, ChatGPT eller en lokal modell. Instruksen inneholder alltid nettadressen til dokumentasjonen, slik at assistenten kan hente oppdaterte API-opplysninger.
 
 <Aside type="tip">
-Du finner systeminstruksen på siden [Skriptskriving med KI](/wasm/ai-assisted-authoring/). Sett den opp én gang per prosjekt, per Gem eller under egendefinerte instruksjoner. Bruk deretter skjemaet på denne siden til å lage brukermeldingen for hver oppgave.
+Legg inn systeminstruksen fra [Skriptskriving med KI](/wasm/ai-assisted-authoring/) én gang per prosjekt eller Gem, eller under egendefinerte instruksjoner. Når det er gjort, bruker du skjemaet her til å lage brukermeldingen for hver oppgave.
 </Aside>
 
 <PromptBuilder />
 
-## Slik henger skjemaet sammen med resten av dokumentasjonen
+## Systeminstruks og API-referanser [#how-this-fits-with-the-rest-of-the-docs]
 
-Legg inn systeminstruksen én gang i verktøyet ditt, som prosjektinstruksjoner, egendefinerte instruksjoner eller som `SYSTEM` i en Modelfile. Følg [Skriptskriving med KI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Deretter lager skjemaet ovenfor brukermeldingen du sender for hvert skript.
+Følg [Skriptskriving med KI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line) for å legge inn systeminstruksen én gang i verktøyet du bruker. Det kan være som prosjektinstruksjoner, egendefinerte instruksjoner eller `SYSTEM` i en Modelfile. Deretter lager skjemaet en egen brukermelding som du sender for hvert skript.
 
-Når assistenten er usikker på et medlem, slår den det opp i den versjonerte [bindingsoversikten](/wasm/api/bindings-surface/). Den følger for tiden CCK 4.0.3-Preview.2-WASM. For funksjoner som ligger utenfor standard-API-et til Unity, bruker assistenten [oversikten over CVR-spesifikke bindinger](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på siden om skriptskriving.
+Når assistenten er usikker på et API-medlem, slår den det opp i [bindingsoversikten](/wasm/api/bindings-surface/), som er versjonert og for tiden følger CCK 4.0.3-Preview.2-WASM. For API-er utenfor standard-API-et i Unity bruker assistenten avsnittet om [CVR-spesifikke bindinger](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på siden om skriptskriving.

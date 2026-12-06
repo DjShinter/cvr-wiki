@@ -1,28 +1,28 @@
 ---
 title: "CVR Movement Parent"
-description: "Faz o jogador acompanhar uma plataforma móvel e herdar sua velocidade e, opcionalmente, sua rotação."
+description: "Faz o jogador acompanhar uma plataforma móvel e herdar a velocidade dela, com a opção de herdar também a rotação."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 sourceHash: "affb63474c36"
 ---
 
-Coloque um CVR Movement Parent no collider de uma plataforma móvel para que os jogadores em cima dela se movam junto com ela. Eles herdam a velocidade da plataforma e também podem acompanhar sua rotação.
+Adicione um CVR Movement Parent ao collider de uma plataforma móvel para que os jogadores apoiados nela acompanhem o deslocamento. Com o componente, eles herdam a velocidade da plataforma e, conforme a configuração, também acompanham a rotação.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-Em avatares e props, o filtro de conteúdo de quem os vê pode remover esse componente, pois ele pertence à categoria removível `MovementParent`.
+Como o componente faz parte da categoria removível `MovementParent`, o filtro de conteúdo de quem visualiza a cena pode removê-lo de avatares e props.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
 | `orientationMode` | `OrientationMode` | `RotateWithParent` | Define se o jogador gira junto com a plataforma móvel. |
 | `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Define como o jogador herda a velocidade da plataforma móvel. |
 
-O componente do CCK serializa apenas esses dois campos. A classe do jogo também tem o campo booleano `applyForcesFromPlayers`, que define se os jogadores aplicam força contra o Rigidbody não cinemático da plataforma ao se moverem e ao pressioná-lo para baixo. Como o CCK deixa o campo oculto, ele mantém o valor padrão `false` no conteúdo enviado.
+O componente do CCK só serializa os dois campos da tabela. A classe do jogo também tem o campo booleano `applyForcesFromPlayers`, que determina se os jogadores aplicam força ao Rigidbody não cinemático da plataforma, tanto na direção em que se movem contra ele quanto para baixo. Como o CCK não expõe esse campo, o conteúdo enviado mantém o valor padrão `false`.
 
-## Enumerações
+## Enumerações [#enums]
 
-### VelocityInheritanceMode
+### VelocityInheritanceMode [#velocityinheritancemode]
 
 | Nome | Valor | Descrição |
 |---|---|---|
@@ -30,43 +30,43 @@ O componente do CCK serializa apenas esses dois campos. A classe do jogo também
 | `Parent` | `1` | A velocidade é calculada a partir da posição do transform da plataforma em `FixedUpdate`. |
 | `Reference` | `2` | O jogador herda a velocidade no ponto da plataforma em que está apoiado. |
 
-### OrientationMode
+### OrientationMode [#orientationmode]
 
 | Nome | Valor | Descrição |
 |---|---|---|
 | `Disabled` | `0` | O jogador mantém sua orientação quando a plataforma gira. |
 | `RotateWithParent` | `1` | O jogador herda a rotação da plataforma. |
 
-:::tip[When to move platforms]
-Se você mover a plataforma por script, faça isso em `FixedUpdate` ou configure o Animator para atualizar junto com a física. O controlador do jogador local roda durante o passo da física. Mover a plataforma fora desse passo provoca tremores na imagem.
+:::tip[Movimento da plataforma no passo da física]
+Para mover a plataforma por script, aplique o movimento em `FixedUpdate` ou configure o Animator para atualizar junto com a física. Como o controlador do jogador local executa a simulação durante o passo da física, mover a plataforma fora desse passo provoca tremores na imagem.
 :::
 
-:::tip[Player-relative sync]
-Enquanto um jogador está sobre uma plataforma, os outros clientes o veem na posição relativa à plataforma. Assim, ele não parece ficar para trás quando ela se move rápido. Você também pode aproveitar esse comportamento para deixar as posições dos jogadores fora de sincronia entre os clientes.
+:::tip[Sincronização da posição do jogador em relação à plataforma]
+Enquanto o jogador está sobre a plataforma, os clientes remotos o veem na posição relativa a ela, o que evita que ele pareça ficar para trás quando a plataforma se move depressa. Também é possível usar esse comportamento para provocar deliberadamente diferenças nas posições dos jogadores entre os clientes.
 :::
 
-## Propriedades públicas
+## Propriedades públicas [#public-properties]
 
 | Nome | Tipo | Descrição |
 |---|---|---|
 | `fixedVelocity` | `Vector3` | De somente leitura. Velocidade da plataforma medida no último `FixedUpdate`. Só é atualizada enquanto a plataforma é a referência de movimento do jogador e `velocityInheritance` está em `Parent`. Nos demais casos, vale zero. Disponível para scripts Lua do cliente. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-A classe do jogo deriva de `RelativeSyncedBehaviour`, que cuida da sincronização da posição relativa. Em `Start`, ela define `ApplyRelativeRotation` a partir de `orientationMode`, de modo que o jogador só acompanhe a rotação com `RotateWithParent`. Ela também ativa `OnlyApplyRelativeHeading` se o GameObject estiver sem uma [Gravity Zone](gravity-zone). Sem a zona de gravidade, o jogador herda apenas a rotação em torno do eixo vertical (yaw). Com a zona, herda a rotação completa.
+A classe do jogo herda de `RelativeSyncedBehaviour`, que sincroniza a posição relativa. Em `Start`, a classe define `ApplyRelativeRotation` de acordo com `orientationMode`, de modo que o jogador só acompanhe a rotação no modo `RotateWithParent`. Se o GameObject não tiver um [Gravity Zone](gravity-zone), a classe ativa `OnlyApplyRelativeHeading` e o jogador herda apenas a rotação em torno do eixo vertical (yaw). Com o Gravity Zone, a rotação é herdada por completo.
 
-:::note[Coming in public-nightly]
-Desde a build 27075534 (2026-12-02), quando um GameObject tem mais de um marcador de sincronização relativa, como componentes CVR Movement Parent ou assentos criados por ações Sit At Position, o jogo acrescenta ao caminho do objeto o índice de cada marcador entre esses componentes para gerar seu ID. A ordem dos componentes no objeto passa a determinar o ID de cada marcador. Antes, todos usavam o mesmo caminho no cálculo do hash e os seguintes recebiam IDs com um deslocamento.
+:::note[Prévia na public-nightly]
+Desde a build 27075534 (2026-12-02), quando há mais de um marcador de sincronização relativa no mesmo GameObject, o jogo gera o ID de cada marcador a partir do caminho do objeto e do índice do marcador entre esses componentes. A regra vale para componentes CVR Movement Parent e para assentos criados por ações Sit At Position. A ordem dos componentes passa, assim, a determinar o ID de cada marcador. Antes, o jogo calculava o hash do mesmo caminho para todos e recorria a IDs com deslocamento para os marcadores seguintes.
 :::
 
-Por fim, o componente se destrói se estiver abaixo do `PlayerSetup` local, por isso fica inativo no avatar que você está usando. As cópias nos avatares dos jogadores remotos continuam funcionando.
+Por fim, se estiver abaixo do `PlayerSetup` local na hierarquia, o componente se destrói e, por isso, nunca funciona no avatar em uso pelo jogador local. As cópias nos avatares remotos continuam funcionando.
 
-Quando a plataforma passa a ser a referência de movimento do jogador, o componente só começa a medir a velocidade no modo `Parent`. No modo `Reference`, o controlador do jogador calcula a velocidade no ponto de contato. A visualização de gizmos do jogo em tempo de execução desenha em verde os colliders da plataforma.
+Quando a plataforma passa a ser a referência de movimento do jogador, o componente só começa a medir a velocidade no modo `Parent`. No modo `Reference`, cabe ao controlador do jogador determinar a velocidade no ponto de contato. Em tempo de execução, a visualização de gizmos do jogo exibe os colliders da plataforma em verde.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) e [Gravity Zone](gravity-zone).
+Consulte também [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) e [Gravity Zone](gravity-zone).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRMovementParent` em `Assembly-CSharp.dll`.

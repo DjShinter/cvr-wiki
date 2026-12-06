@@ -1,35 +1,35 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Restricción de bisagra que limita la rotación de un hueso de cinemática inversa a un solo eje."
+description: "Limita a un solo eje el giro de un hueso de cinemática inversa mediante una restricción de bisagra."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit permite que un hueso gire alrededor de un solo eje. Si quieres, también puedes acotar el giro entre un ángulo mínimo y uno máximo. En el juego, el componente configura un `RotationLimitHinge` de Final IK en el mismo GameObject.
+CVR IK Hinge Limit restringe el giro de un hueso a un solo eje y permite acotarlo entre un ángulo mínimo y uno máximo. En el juego, la restricción se aplica mediante un `RotationLimitHinge` de Final IK en el mismo GameObject.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Permitido en props" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `axis` | `Vector3` | `Vector3.forward` | Eje local de la bisagra. |
-| `useLimits` | `bool` | `true` | Limita el giro de la bisagra a los ángulos entre `minAngle` y `maxAngle`. Si lo desactivas, solo se aplica la restricción de un solo eje. |
-| `minAngle` | `float` | `-45` | Límite inferior en grados. |
-| `maxAngle` | `float` | `45` | Límite superior en grados. |
-| `displayRotation` | `float` | `0` | Solo se usa en el CCK. Gira el gizmo del editor sin afectar la restricción. |
+| `axis` | `Vector3` | `Vector3.forward` | Eje de la bisagra en el espacio local. |
+| `useLimits` | `bool` | `true` | Acota el giro de la bisagra entre `minAngle` y `maxAngle`. Con el campo desactivado, el giro sigue limitado a un solo eje, pero sin límites angulares. |
+| `minAngle` | `float` | `-45` | Ángulo mínimo de giro, en grados. |
+| `maxAngle` | `float` | `45` | Ángulo máximo de giro, en grados. |
+| `displayRotation` | `float` | `0` | Ajuste exclusivo del CCK que gira el gizmo del editor sin modificar la restricción. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En `Awake`, el juego añade un `RotationLimitHinge` de Final IK al mismo GameObject y le copia `axis`, `useLimits`, `minAngle` y `maxAngle`. Puedes animarlos porque el juego vuelve a copiarlos en cada `LateUpdate`.
+En `Awake`, el juego añade un `RotationLimitHinge` de Final IK al mismo GameObject y copia en él los valores de `axis`, `useLimits`, `minAngle` y `maxAngle`. Como el juego los vuelve a copiar en cada `LateUpdate`, los cuatro se pueden animar.
 
-Al seleccionar el objeto, el editor dibuja el eje, un sector circular cian que abarca el intervalo permitido y una línea blanca que indica `displayRotation`.
+Con el objeto seleccionado, el editor dibuja el eje y representa el intervalo de giro permitido con un sector circular cian. Una línea blanca indica `displayRotation`.
 
-## Véase también
+## Documentación relacionada [#related]
 
-Consulta [CVR IK Angle Limit](cvr-ik-angle-limit) y [CVR Leg](cvr-leg).
+[CVR IK Angle Limit](cvr-ik-angle-limit) y [CVR Leg](cvr-leg).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRIKHingeLimit` en `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRIKHingeLimit` se define en `Assembly-CSharp.dll`.

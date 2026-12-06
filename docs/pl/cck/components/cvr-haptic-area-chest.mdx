@@ -1,45 +1,45 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Wyznacza obszar 40 punktów haptycznych na klatce piersiowej. Kontakt z obiektami i strefami haptycznymi uruchamia wibracje w bHaptics TactSuit X40."
+description: "Wyznacza na klatce piersiowej obszar z 40 punktami haptycznymi, które sterują wibracjami kamizelki bHaptics TactSuit X40 przy kontakcie z koliderami lub strefami haptycznymi."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-CVR Haptic Area Chest wyznacza na klatce piersiowej twojego awatara prostopadłościan z 40 punktami haptycznymi, po 20 z przodu i z tyłu. Ich rozmieszczenie odpowiada układowi silniczków w bHaptics TactSuit X40. Gdy obszaru dotkną kolidery lub strefy [CVR Haptic Zones](cvr-haptic-zone), odpowiednie silniczki zaczynają wibrować.
+CVR Haptic Area Chest wyznacza na klatce piersiowej avatara prostopadłościan z 40 punktami haptycznymi, rozmieszczonymi po 20 z przodu i z tyłu zgodnie z układem silników w kamizelce bHaptics TactSuit X40. Gdy z tym obszarem zetknie się kolider lub strefa [CVR Haptic Zone](cvr-haptic-zone), wibrują silniki odpowiadające punktom objętym kontaktem.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Dozwolone na lokalnym avatarze i w światach" variant="success" />
 
-Każdy z 40 punktów odpowiada jednemu z 40 silniczków kamizelki [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Wibracje działają tylko wtedy, gdy gracz włączy bHaptics w ustawieniach. Tryby VR i desktop mają osobne przełączniki. Na początek ustaw intensywność na około 20% w oprogramowaniu bHaptics.
+Każdemu z 40 punktów odpowiada jeden z 40 silników kamizelki [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Wibracje działają tylko przy włączonej obsłudze bHaptics, którą gracz ustawia osobno dla trybu VR i trybu desktopowego. Na początek ustaw intensywność na około 20% w oprogramowaniu bHaptics.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Rozmiar prostopadłościanu na klatce piersiowej w jednostkach lokalnych. Jeśli wymiar na dowolnej osi wynosi `0` lub mniej, komponent nie działa w grze. |
-| `HapticPoints40` | `Vector3[]` | stały układ | Pole ukryte. Znormalizowane położenia 40 punktów tworzą siatkę 4 na 5 na przedniej (`z = 1`) i na tylnej (`z = -1`) ścianie. Komponent skaluje położenia przez połowę `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Pole ukryte. Informacja o zaznaczeniu używana tylko w edytorze. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Wymiary prostopadłościanu na klatce piersiowej w lokalnych jednostkach. Komponent działa w grze tylko wtedy, gdy wymiar wzdłuż każdej osi jest większy od `0`. |
+| `HapticPoints40` | `Vector3[]` | stały układ | Ukryte pole ze znormalizowanymi pozycjami 40 punktów, ułożonych w siatkę 4 × 5 na każdej z dwóch ścian, przedniej (`z = 1`) i tylnej (`z = -1`). Komponent mnoży współrzędne punktów przez połowę odpowiedniego wymiaru z `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Ukryte pole przechowujące zaznaczenie wyłącznie na potrzeby edytora. |
 
-:::note[Component location]
-Umieść ten komponent na osobnym obiekcie GameObject pod kością klatki piersiowej. Wtedy możesz przesuwać, obracać i skalować prostopadłościan, żeby dopasować go do tułowia.
+:::note[Umiejscowienie komponentu]
+Umieść komponent na osobnym obiekcie GameObject podrzędnym względem kości klatki piersiowej, aby można było dopasować prostopadłościan do tułowia przez zmianę pozycji, obrotu i skali.
 :::
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Start`, jeśli rozmiar jest prawidłowy, komponent dodaje `BoxCollider` jako trigger o wymiarach 110% na 110% na 120% wartości `chestAreaSize`. Dodaje też kinematyczny `Rigidbody` bez grawitacji, żeby odbierać zdarzenia triggera.
+Jeśli wymiary są prawidłowe, w `Start` komponent dodaje `BoxCollider` w trybie Is Trigger, którego wymiary wynoszą 110%, 110% i 120% odpowiednich wartości `chestAreaSize`. Dodaje też `Rigidbody` w trybie kinematycznym, z wyłączoną grawitacją, aby odbierać zdarzenia wyzwalacza.
 
-Dopóki kolider jest wewnątrz prostopadłościanu (`OnTriggerStay`), komponent pomija kolidery na warstwach `PlayerLocal` (8) i `PlayerClone` (9), kolidery o innych kształtach niż prostopadłościan, kula, kapsuła lub siatka wypukła oraz obiekty z komponentem `PuppetMaster`, [CVR Interactable](cvr-interactable) lub [CVR Pointer](cvr-pointer) typu `mouth`.
+Przy sprawdzaniu koliderów pozostających w prostopadłościanie (`OnTriggerStay`) komponent pomija warstwy `PlayerLocal` (8) i `PlayerClone` (9), a także obiekty z komponentem `PuppetMaster`, [CVR Interactable](cvr-interactable) lub [CVR Pointer](cvr-pointer) typu `mouth`. Uwzględnia przy tym tylko kolidery w kształcie prostopadłościanu, kuli, kapsuły lub wypukłej siatki.
 
-W przypadku zwykłego kolidera komponent porównuje położenie najbliższego punktu na koliderze z położeniem każdego punktu haptycznego. Punkty w pobliżu miejsca kontaktu dostają wartość ważoną odległością i przemnożoną przez lokalną intensywność `0.2`. Gdy [CVR Haptic Zone](cvr-haptic-zone) ma włączone zdarzenie przebywania w strefie, każdy punkt haptyczny wewnątrz jej kolidera dostaje intensywność ustawioną dla tego zdarzenia. Dzieje się to stale albo, w trybie losowym, z określonym prawdopodobieństwem w każdym kroku fizyki.
+W przypadku zwykłego kolidera komponent porównuje pozycję najbliższego punktu na koliderze z pozycją każdego punktu haptycznego. Dla punktów blisko miejsca kontaktu oblicza wartość zależną od odległości i mnoży ją przez lokalną intensywność `0.2`. Jeśli [CVR Haptic Zone](cvr-haptic-zone) ma włączone zdarzenie przebywania w strefie, punkty wewnątrz jej kolidera przyjmują intensywność ustawioną dla tego zdarzenia, w sposób ciągły lub, w trybie losowym, z określonym prawdopodobieństwem w każdym kroku fizyki.
 
-Jeśli strefa haptyczna ma włączone zdarzenie wejścia lub wyjścia, przy przekroczeniu jej granicy wszystkie 40 punktów dostaje intensywność ustawioną dla danego zdarzenia. Zdarzenie przebywania w strefie w trybie `once` też uruchamia się przy wejściu.
+Przy wejściu do strefy haptycznej lub wyjściu z niej strefa ustawia we wszystkich 40 punktach intensywność odpowiedniego zdarzenia, jeśli jest ono włączone. Przy wejściu wywołuje też zdarzenie przebywania w strefie ustawione na tryb `once`.
 
-W każdym `FixedUpdate` wartość każdego punktu spada o `0.05`, aż osiągnie zero. Co 50 ms korutyna wysyła bieżące wartości do SDK bHaptics w dwóch wzorcach wibracji, osobno dla przodu i tyłu kamizelki.
+Przy każdym `FixedUpdate` komponent zmniejsza wartość każdego punktu o `0.05`, aż spadnie ona do zera. Korutyna co 50 ms przekazuje bieżące wartości do SDK bHaptics w postaci dwóch wzorców wibracji, po jednym dla przodu i tyłu kamizelki.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Haptic Zone](cvr-haptic-zone) i [CVR Avatar](cvr-avatar).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRHapticAreaChest` znajduje się w `Assembly-CSharp.dll`.

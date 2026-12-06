@@ -1,28 +1,28 @@
 ---
-title: "Je eerste Lua-script"
-description: "Schrijf je eerste Lua-script voor ChilloutVR, laat een prop \"Hello, world!\" afdrukken en leer intussen de basisbegrippen."
+title: "Eerste Lua-script"
+description: "De basisbegrippen van Lua aan de hand van een eerste ChilloutVR-script waarmee een prop \"Hello, world!\" afdrukt."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Voor je eerste script maak je een kubus die "Hello, world!" afdrukt zodra die spawnt. Voeg een `CVRLuaClientBehaviour` toe aan de kubus en koppel er een nieuw CVR Lua Script aan dat `print("Hello, world!")` aanroept in `Start()`. Daarna upload je de kubus als prop. Onderweg leer je de Lua-begrippen die je hiervoor nodig hebt.
+In dit eerste voorbeeld drukt een kubus bij het spawnen "Hello, world!" af. Voeg daarvoor een `CVRLuaClientBehaviour` toe aan de kubus en koppel een nieuw CVR Lua Script met de aanroep `print("Hello, world!")` in `Start()`. Upload de kubus vervolgens als prop. Bij de stappen komen de Lua-begrippen aan bod die voor dit voorbeeld nodig zijn.
 
-## De component
+## De component [#the-component]
 
-De component `CVRLuaClientBehaviour` bevat de verwijzing naar het script en voert het uit.
+De component `CVRLuaClientBehaviour` houdt een verwijzing naar het gekoppelde script bij en voert dat script uit.
 
-1. Maak in de Unity-editor een kubus via *GameObject* > *3D Object* > *Cube*.
-2. Selecteer de kubus.
-3. Klik onderaan de Inspector op *Add Component*, zoek naar `cvrlua` en kies *CVR Lua Client Behaviour*.
+1. Kies in de Unity-editor *GameObject* > *3D Object* > *Cube* om een kubus aan te maken.
+2. Selecteer de aangemaakte kubus.
+3. Klik onder in de Inspector op *Add Component*, zoek op `cvrlua` en selecteer *CVR Lua Client Behaviour*.
 
-## Het script
+## Het script [#the-script]
 
-1. Maak desgewenst een map voor je scripts, bijvoorbeeld `Lua/Hello World`. Zo houd je je project overzichtelijk.
-2. Klik met de rechtermuisknop op de map en kies *Create* > *CVR Lua Script*.
-3. Noem het bestand `helloworld.lua` en koppel het aan het scriptveld van de component.
-4. Open je projectmap (de map boven `Assets`) in VSCode en open vervolgens `helloworld.lua`. Zie [Aan de slag met Lua](/lua/getting-started/) als je VSCode nog moet instellen.
+1. Maak eventueel een aparte map voor scripts, bijvoorbeeld `Lua/Hello World`, om het project overzichtelijk te houden.
+2. Open met de rechtermuisknop het contextmenu van de map en kies *Create* > *CVR Lua Script*.
+3. Geef het bestand de naam `helloworld.lua` en wijs het toe aan het scriptveld van de component.
+4. Open in VSCode eerst de projectmap (de map boven `Assets`) en daarna `helloworld.lua`. Raadpleeg [Projectconfiguratie voor Lua](/lua/getting-started/) als VSCode nog moet worden ingesteld.
 
-## Wat er in het sjabloon staat
+## Inhoud van het sjabloon [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-Het sjabloon gebruikt al functies en commentaar uit Lua.
+In het sjabloon komen al twee elementen van Lua voor, functies en commentaar.
 
-Een *functie* begint met het sleutelwoord `function` en een naam. Die naam bevat geen spaties en mag niet met een cijfer beginnen. Na de naam volgen nul of meer *argumenten* tussen haakjes, daarna de uit te voeren *instructies* en tot slot `end`. Functies kunnen argumenten van allerlei typen aannemen, zoals *getallen*, *tekenreeksen* (tekst) en *tabellen* (lijsten of structuren met sleutel-waardeparen). Ze kunnen ook een waarde *teruggeven*.
+Een *functie* begint met het sleutelwoord `function`, gevolgd door een naam zonder spaties die niet met een cijfer mag beginnen. Na de naam staan tussen haakjes nul of meer *argumenten*, gevolgd door de *instructies* die de functie uitvoert en het afsluitende `end`. Een functie kan verschillende typen argumenten aannemen, waaronder *getallen*, *tekenreeksen* (tekst) en *tabellen* (lijsten of structuren met sleutel-waardeparen), en kan een waarde *teruggeven*.
 
-Twee koppeltekens (`--`) beginnen een *commentaarregel*. De interpreter slaat commentaar over. Het is bedoeld voor wie de code leest.
+Twee koppeltekens (`--`) geven het begin van *commentaar* aan. De interpreter slaat die tekst over, zodat die alleen van belang is voor wie de code leest.
 
-Net als bij een `MonoBehaviour` in Unity start de Lua-scriptcomponent zodra CVR je avatar, prop of wereldobject aanmaakt. De component blijft bestaan totdat CVR dat object vernietigt. CVR roept `Start()` één keer aan zodra het script begint. Daarna roept het elk frame `Update()` aan zolang de component actief is. In [Gebeurtenissen](/lua/api/events/) staan alle functies die CVR kan aanroepen.
+Net als een `MonoBehaviour` in Unity gaat een Lua-scriptinstantie van start zodra CVR het bijbehorende avatar-, prop- of wereldobject aanmaakt en blijft die bestaan tot CVR het object vernietigt. CVR roept bij het starten één keer `Start()` aan en daarna elk frame `Update()`, zolang de component actief is. [Gebeurtenissen](/lua/api/events/) geeft een overzicht van alle functies die CVR kan aanroepen.
 
-## Druk het bericht af
+## Tekstuitvoer [#print-the-message]
 
-Voeg een aanroep van `print` toe binnen `Start()`.
+Roep `print` aan in `Start()`.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` is een ingebouwde functie. In CVR schrijft die het bericht naar het logbestand van het spel en naar de scriptconsole in het spel.
+In CVR schrijft de ingebouwde functie `print` het bericht naar het logbestand van het spel en naar de scriptconsole in het spel.
 
-Als het enige argument een tekenreeks is die je letterlijk in de code schrijft, mag je in Lua de haakjes weglaten. `print "Hello, world!"` doet dus hetzelfde. Zo'n verkorte schrijfwijze heet *syntax sugar*.
+Als het enige argument een tekenreeks is die letterlijk in de code staat, mogen de haakjes weg. In Lua is `print "Hello, world!"` dus dezelfde aanroep. Zo’n verkorte schrijfwijze heet *syntax sugar*.
 
-Argumenten zijn *positioneel*. De eerste waarde die je doorgeeft, wordt de eerste parameter van de functie, de tweede waarde wordt de tweede parameter, enzovoort.
+Lua koppelt de argumenten op volgorde aan de parameters van de functie. De eerste doorgegeven waarde hoort bij de eerste parameter, de tweede bij de tweede, enzovoort.
 
-## Uploaden
+## Upload van de prop [#upload]
 
-Voeg een `CVRSpawnable` toe aan de kubus en upload hem als prop. Zodra je de prop in het spel spawnt, verschijnt "Hello, world!" in het logbestand van het spel en in de scriptconsole.
+Voeg een `CVRSpawnable` toe aan de kubus en upload de kubus als prop. Bij het spawnen van de prop verschijnt "Hello, world!" in het logbestand van het spel en in de scriptconsole.

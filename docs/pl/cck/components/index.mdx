@@ -1,157 +1,157 @@
 ---
 title: "Katalog komponentów"
-description: "Wszystkie komponenty CVR z CCK 4.0.3 według zastosowania, z informacją, gdzie gra je dopuszcza i które są wycofane."
+description: "Komponenty CVR w CCK 4.0.3 według zastosowania, z informacją o tym, w jakich typach zawartości są dozwolone i które z nich są przestarzałe."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-W tabelach znajdziesz wszystkie komponenty Content Creation Kit (CCK 4.0.3) według zastosowania. Nazwa każdego komponentu prowadzi do jego pełnego opisu. Kolumna „Gdzie działa” odzwierciedla zasady filtra zawartości. Jeśli gra nie dopuszcza komponentu w danym typie zawartości, usuwa go przy wczytywaniu. Dlatego komponent może działać w edytorze, a w grze nie dawać żadnego efektu.
+Katalog obejmuje wszystkie komponenty pakietu Content Creation Kit (CCK 4.0.3), pogrupowane według zastosowania. Nazwa każdego komponentu prowadzi do jego pełnego opisu, a kolumna „Dostępność” podaje typy zawartości, w których dopuszcza go filtr zawartości gry. Jeśli filtr nie dopuszcza komponentu w danym typie zawartości, gra usuwa go podczas wczytywania. Dlatego komponent może działać w edytorze i nie wywoływać żadnego efektu w grze.
 
-<Aside type="tip" title="Od czego zacząć?">
-Jeśli konfigurujesz swój pierwszy awatar, świat lub rekwizyt, zacznij od jego podstawowego komponentu. Użyj odpowiednio `CVRAvatar`, `CVRWorld` lub `CVRSpawnable`. Każdy z nich jest wymagany dla danego typu zawartości i zapewnia wszystko, czego potrzebujesz na początek.
+<Aside type="tip" title="Podstawowe komponenty">
+Przy pierwszej konfiguracji avatara, świata lub propa zacznij od odpowiedniego komponentu podstawowego, czyli `CVRAvatar`, `CVRWorld` lub `CVRSpawnable`. Każdy z nich jest wymagany dla danego typu zawartości i zapewnia pozostałe elementy potrzebne do konfiguracji.
 </Aside>
 
-Kolumna „Gdzie działa” wskazuje awatary, lokalny awatar (tylko ten, którego używasz), rekwizyty i światy. „Niedozwolony” oznacza, że gra usuwa komponent przy wczytywaniu. „Tylko w edytorze” oznacza, że CCK usuwa go podczas kompilacji.
+Kolumna „Dostępność” rozróżnia avatary, lokalnego avatara (czyli tego, z którego korzysta lokalny gracz), propy i światy. Oznaczenie „Niedozwolony” wskazuje, że gra usuwa komponent podczas wczytywania, a „Tylko w edytorze”, że usuwa go CCK podczas budowania zawartości.
 
-## Podstawowe komponenty
+## Podstawowe komponenty [#core]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Avatar](cvr-avatar) | Główny obiekt awatara | Podstawowy komponent awatara. Określa położenie widoku i źródła głosu, wizemy, mruganie i zaawansowane ustawienia awatara. |
-| [CVR World](cvr-world) | Światy | Podstawowy komponent świata. Określa punkty pojawiania się graczy, wysokość odradzania, kamerę referencyjną i reguły świata. |
-| [CVR Spawnable](cvr-spawnable) | Główny obiekt rekwizytu, światy | Podstawowy komponent rekwizytu. Obsługuje synchronizowane wartości, synchronizację transformacji obiektów podrzędnych i komunikację sieciową. |
-| [CVR Asset Info](cvr-asset-info) | Awatary, rekwizyty, światy | GUID, który łączy przesłaną zawartość z jej wpisem. CCK oznacza komponent jako wycofany, ale nadal go wymaga. |
-| [CVR Data Store](data-store) | Awatary, rekwizyty, światy | Dane w parach klucz i wartość o określonych typach. Ustawiasz je w panelu Inspector, a odczytujesz podczas działania. |
-| [CVR Builder Spawnable](cvr-builder-spawnable) | Niedozwolony | Wycofany rekwizyt do trybu budowania. |
-| [CVR World Modifiers](cvr-world-modifiers) | Niedozwolony | Ukryty komponent starszego typu. Gra go nie wczytuje. |
+| [CVR Avatar](cvr-avatar) | Obiekt główny avatara | Główny komponent avatara. Określa punkt widoku, punkt emisji głosu, wizemy, mruganie i Advanced Avatar Settings (AAS). |
+| [CVR World](cvr-world) | Światy | Główny komponent świata. Określa punkty pojawiania się graczy, wysokość odradzania, kamerę referencyjną i reguły świata. |
+| [CVR Spawnable](cvr-spawnable) | Obiekt główny propa, światy | Główny komponent propa, który obsługuje synchronizowane wartości, synchronizację transformacji obiektów podrzędnych i komunikację sieciową. |
+| [CVR Asset Info](cvr-asset-info) | Avatary, propy, światy | Przechowuje identyfikator GUID wiążący przesłaną zawartość z odpowiadającym jej wpisem. CCK oznacza ten komponent jako przestarzały, ale nadal go wymaga. |
+| [CVR Data Store](data-store) | Avatary, propy, światy | Przechowuje dane o określonych typach jako pary klucz-wartość. Dane ustawia się w panelu Inspector, a odczytuje podczas działania gry. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Niedozwolony | Przestarzały prop przeznaczony do trybu budowania. |
+| [CVR World Modifiers](cvr-world-modifiers) | Niedozwolony | Ukryty komponent starszego typu, którego gra nie wczytuje. |
 
-## Interakcje
+## Interakcje [#interaction]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Pointer](cvr-pointer) | Awatary, rekwizyty, światy | Wskaźnik interakcji z wyzwalaczami, obiektami interaktywnymi i kontaktami. |
-| [CVR Interactable](cvr-interactable) | Rekwizyty, światy | Łączy wyzwalacze z akcjami, na przykład przy chwytaniu, kolizji, wskazywaniu obiektu, sygnale sterowania lub upływie czasu. |
-| [CVR Pickup Object](cvr-pickup-object) | Rekwizyty, światy | Pozwala chwycić obiekt. Obsługuje typy chwytu, ochronę przed kradzieżą i mocowanie. |
-| [CVR Attachment](cvr-attachment) | Rekwizyty, światy | Mocuje obiekt do kości, trackera lub punktu mocowania. |
-| [CVR Snapping Point](cvr-snapping-point) | Lokalny awatar, rekwizyty, światy | Punkt, do którego trafiają chwytane obiekty i mocowania. |
-| [CVR Content Placard](cvr-content-placard) | Światy | Karta awatara, rekwizytu, świata, grupy lub profilu umieszczona w świecie. Dostępna od wersji 4.0.2. |
-| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Światy | Wycofany. Użyj CVR Content Placard. |
-| [Spawnable Pickup Marker](spawnable-pickup-marker) | Światy | Wycofany. Użyj CVR Content Placard. |
-| [CVR Portal Marker](cvr-portal-marker) | Światy | Tworzy portal do świata wskazanego przez GUID. |
-| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Rekwizyty, światy | Określa, czy dla danego pola tekstowego otwiera się klawiatura CVR. |
-| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Rekwizyty, światy | Określa zasięg interakcji i collider dla komponentów Canvas w układzie współrzędnych świata. |
+| [CVR Pointer](cvr-pointer) | Avatary, propy, światy | Wskaźnik obsługujący interakcje z wyzwalaczami, obiektami interaktywnymi i kontaktami. |
+| [CVR Interactable](cvr-interactable) | Propy, światy | Powiązuje akcje z wyzwalaczami, między innymi z chwyceniem, kolizją, wskazaniem obiektu, sygnałem sterowania lub upływem określonego czasu. |
+| [CVR Pickup Object](cvr-pickup-object) | Propy, światy | Umożliwia chwytanie obiektu, pozwala wybrać typ chwytu i obsługuje zarówno ochronę przed kradzieżą, jak i dopasowanie do punktu mocowania. |
+| [CVR Attachment](cvr-attachment) | Propy, światy | Mocuje obiekt do wybranej kości, trackera lub punktu mocowania. |
+| [CVR Snapping Point](cvr-snapping-point) | Lokalny avatar, propy, światy | Wyznacza punkt, do którego dopasowują się obiekty do chwytania i mocowania. |
+| [CVR Content Placard](cvr-content-placard) | Światy | Umieszcza w świecie kartę avatara, propa, świata, grupy lub profilu. Komponent jest dostępny od wersji 4.0.2. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Światy | Komponent przestarzały. Użyj komponentu CVR Content Placard. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Światy | Komponent przestarzały. Użyj komponentu CVR Content Placard. |
+| [CVR Portal Marker](cvr-portal-marker) | Światy | Tworzy portal do innego świata na podstawie jego identyfikatora GUID. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Propy, światy | Decyduje, czy klawiatura CVR otworzy się dla danego pola tekstowego. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Propy, światy | Określa kolider i zasięg interakcji dla interfejsu opartego na komponencie Canvas w układzie współrzędnych świata. |
 
-## Animacja i stan
+## Animacja i stan [#animation-and-state]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Animator Driver](cvr-animator-driver) | Awatary, rekwizyty, światy | Zapisuje do 16 parametrów komponentu Animator na podstawie animowanych slotów. |
-| [CVR Parameter Stream](cvr-parameter-stream) | Lokalny awatar, rekwizyty, światy | Przekazuje stan gry do parametrów komponentu Animator, własnych wartości zmiennoprzecinkowych lub buforów zmiennych. |
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokalny awatar | Zmienia parametry awatara, gdy wskaźnik wchodzi w strefę, pozostaje w niej lub z niej wychodzi. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Rekwizyty, światy | Zmienia synchronizowaną wartość rekwizytu po zdarzeniu wyzwalacza. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokalny awatar | Zmienia stan przełącznika awatara, gdy wskaźnik wchodzi w strefę. |
-| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Awatary, rekwizyty, światy | Ukryta klasa pochodna CVR Pointer starszego typu. |
-| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Awatary, rekwizyty, światy | Ukryta klasa pochodna CVR Pointer starszego typu. |
-| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Niedozwolony | Wycofany komponent pomocniczy bez implementacji. |
-| [CVR Action](cvr-action) | Niedozwolony | Wycofany komponent, którego nigdy nie zaimplementowano. |
-| [CVR Translatable](cvr-translatable) | Niedozwolony | Podmienia tekst, dźwięk lub obiekty w zależności od języka. Gra usuwa go przy wczytywaniu. |
-| [CVR Timeline Sync](cvr-timeline-sync) | Niedozwolony | Pusty komponent starszego typu. |
+| [CVR Animator Driver](cvr-animator-driver) | Avatary, propy, światy | Na podstawie wartości animowanych slotów ustawia do 16 parametrów komponentu Animator. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Lokalny avatar, propy, światy | Przekazuje dane o stanie gry do parametrów komponentu Animator, niestandardowych wartości zmiennoprzecinkowych lub buforów zmiennych. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokalny avatar | Zmienia parametry avatara przy wejściu wskaźnika do strefy, podczas jego pobytu w strefie lub przy wyjściu z niej. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Propy, światy | Zmienia synchronizowaną wartość propa w reakcji na zdarzenie wyzwalacza. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokalny avatar | Zmienia stan przełącznika avatara z chwilą, gdy wskaźnik wejdzie do strefy. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatary, propy, światy | Ukryty komponent starszego typu, który dziedziczy po CVR Pointer. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatary, propy, światy | Ukryty komponent starszego typu, który dziedziczy po CVR Pointer. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Niedozwolony | Przestarzały komponent pomocniczy o pustej implementacji. |
+| [CVR Action](cvr-action) | Niedozwolony | Przestarzały komponent, który nigdy nie doczekał się implementacji. |
+| [CVR Translatable](cvr-translatable) | Niedozwolony | Podmienia tekst, dźwięk lub obiekty zależnie od języka, lecz gra usuwa ten komponent podczas wczytywania. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Niedozwolony | Komponent starszego typu o pustej implementacji. |
 
-## Pisanie skryptów
+## Pisanie skryptów [#scripting]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Awatary, rekwizyty, światy | Uruchamia skrypt Lua po stronie klienta. |
-| [CVR Variable Buffer](cvr-variable-buffer) | Światy | Jedna wartość zmiennoprzecinkowa współdzielona przez komponenty interakcji, strumienie parametrów i skrypty. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatary, propy, światy | Wykonuje skrypt Lua po stronie klienta. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Światy | Udostępnia jedną wartość zmiennoprzecinkową komponentom interakcji, strumieniom parametrów i skryptom. |
 
-## Dźwięk
+## Dźwięk [#audio]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Audio Driver](cvr-audio-driver) | Awatary, rekwizyty, światy | Przełącza klipy dźwiękowe w jednym komponencie AudioSource. |
-| [CVR Audio Material Parser](cvr-audio-material-parser) | Światy | Zapisuje widmo dźwięku lub dane wyjściowe dźwięku w parametrach shadera. |
-| [CVR Particle Sound](cvr-particle-sound) | Awatary, rekwizyty, światy | Odtwarza klipy dźwiękowe przy powstaniu lub zniknięciu cząstki. |
+| [CVR Audio Driver](cvr-audio-driver) | Avatary, propy, światy | Przełącza klipy dźwiękowe w jednym komponencie AudioSource. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Światy | Przekazuje widmo dźwięku lub dane z wyjścia audio do parametrów shadera. |
+| [CVR Particle Sound](cvr-particle-sound) | Avatary, propy, światy | Odtwarza klipy dźwiękowe, gdy cząstka powstaje lub znika. |
 
-## Renderowanie i materiały
+## Renderowanie i materiały [#rendering-and-materials]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Render Controller](cvr-render-controller) | Awatary, rekwizyty | W każdej klatce uruchamia w ustalonej kolejności komponenty CVR Blitter i CVR Material Data Provider. |
-| [CVR Material Data Provider](cvr-material-data-provider) | Awatary, rekwizyty | Przekazuje shaderom macierze, bufory siatek lub tekstury renderowania. |
-| [CVR Blitter](cvr-blitter) | Awatary, rekwizyty, światy | W każdej klatce kopiuje teksturę za pomocą materiału. Obsługuje tryb z wieloma celami. |
-| [CVR Blitter Controller](cvr-blitter-controller) | Awatary, rekwizyty, światy | Ustala kolejność wykonywania zestawu komponentów CVR Blitter. |
-| [CVR Material Driver](cvr-material-driver) | Awatary, rekwizyty, światy | Ustawia właściwości materiału na podstawie slotów, które można animować. |
-| [CVR Material Updater](cvr-material-updater) | Awatary, rekwizyty, światy | Zapisuje prędkość liniową i kątową w materiale komponentu Renderer. |
-| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Rekwizyty, światy | Zapisuje właściwość we współdzielonym zasobie materiału. |
-| [CVR Global Shader Updater](cvr-global-shader-updater) | Światy | Ustawia globalne wektory shadera i teksturę renderowania. |
-| [CVR Texture Property Parser](cvr-texture-property-parser) | Awatary, rekwizyty, światy | Odczytuje kanał piksela i zapisuje go we właściwości komponentu. |
-| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Awatary, rekwizyty, światy | Aktualizuje CustomRenderTexture w każdej klatce. |
-| [CVR GI Material Updater](cvr-gi-material-updater) | Światy | Aktualizuje oświetlenie globalne w czasie rzeczywistym dla obiektów z materiałami emisyjnymi. |
-| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Awatary, rekwizyty, światy | Ustawia własny materiał, siatkę i punkt odniesienia skyboxa dla kamery. |
-| [CVR Mirror](cvr-mirror) | Światy | Lustro z ustawieniami rozdzielczości, warstw i odrzucania obiektów. |
-| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Światy | Integruje LTCGI ze światem. |
-| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Awatary, rekwizyty, światy | Ustawia punkty komponentu LineRenderer na podstawie transformacji. |
-| [CVR Distance LOD](cvr-distance-lod) | Światy | Włącza i wyłącza obiekty zależnie od odległości od lokalnego gracza. |
-| [CVR Camera Helper](cvr-camera-helper) | Awatary, rekwizyty, światy | Wykonuje zrzuty z kamery z użyciem shaderów zastępczych. |
-| [Player Material Parser](player-material-parser) | Awatary, rekwizyty, światy | Wycofany. Gra udostępnia teraz pozycje graczy w globalnych tablicach shaderów. |
+| [CVR Render Controller](cvr-render-controller) | Avatary, propy | Wykonuje operacje komponentów CVR Blitter i CVR Material Data Provider w ustalonej kolejności w każdej klatce. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Avatary, propy | Dostarcza shaderom macierze, bufory siatek lub tekstury renderowania. |
+| [CVR Blitter](cvr-blitter) | Avatary, propy, światy | Kopiuje teksturę w każdej klatce z użyciem materiału. Może też zapisywać do wielu celów renderowania. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Avatary, propy, światy | Zapewnia stałą kolejność wykonywania operacji zestawu komponentów CVR Blitter. |
+| [CVR Material Driver](cvr-material-driver) | Avatary, propy, światy | Przypisuje właściwościom materiału wartości ze slotów, które można animować. |
+| [CVR Material Updater](cvr-material-updater) | Avatary, propy, światy | Zapisuje prędkość liniową i kątową w materiale używanym przez renderer. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Propy, światy | Ustawia wartość właściwości we współdzielonym zasobie materiału. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Światy | Udostępnia shaderom globalne wektory i teksturę renderowania. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatary, propy, światy | Zapisuje wartość odczytaną z kanału piksela we właściwości komponentu. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatary, propy, światy | Odświeża teksturę typu CustomRenderTexture w każdej klatce. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Światy | Aktualizuje oświetlenie globalne w czasie rzeczywistym dla rendererów z materiałami emisyjnymi. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatary, propy, światy | Pozwala określić dla kamery własny materiał, siatkę i punkt odniesienia skyboxa. |
+| [CVR Mirror](cvr-mirror) | Światy | Lustro z regulowaną rozdzielczością oraz ustawieniami warstw i odrzucania obiektów. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Światy | Umożliwia korzystanie z LTCGI w świecie. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatary, propy, światy | Wyznacza punkty komponentu LineRenderer na podstawie transformacji. |
+| [CVR Distance LOD](cvr-distance-lod) | Światy | Przełącza aktywność obiektów zależnie od ich odległości od lokalnego gracza. |
+| [CVR Camera Helper](cvr-camera-helper) | Avatary, propy, światy | Przechwytuje obraz z kamery z użyciem shaderów zastępczych. |
+| [Player Material Parser](player-material-parser) | Avatary, propy, światy | Komponent przestarzały. Gra udostępnia teraz pozycje graczy shaderom w globalnych tablicach. |
 
-## Fizyka i strefy
+## Fizyka i strefy [#physics-and-zones]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [Physics Influencer](physics-influencer) | Rekwizyty, światy | Pozwala obiektowi z komponentem Rigidbody reagować na strefy grawitacji i obszary cieczy. |
-| [Gravity Zone](gravity-zone) | Rekwizyty, światy | Pola grawitacyjne o określonym kształcie, działające na graczy i obiekty objęte fizyką. |
-| [Fluid Volume](fluid-volume) | Rekwizyty, światy | Obszar cieczy z określoną gęstością i nurtem. Zapewnia siłę wyporu i pozwala pływać. |
-| [Force Applicator](force-applicator) | Rekwizyty, światy | Przykłada stałą siłę do obiektu z komponentem Rigidbody, opcjonalnie tylko po zanurzeniu. |
-| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Rekwizyty, światy | Koordynuje stan komponentu Rigidbody w chwytanych, mocowanych lub synchronizowanych obiektach. |
-| [CVR Distance Constrain](cvr-distance-constrain) | Awatary, rekwizyty, światy | Utrzymuje odległość obiektu od celu w zadanym zakresie. |
-| [CVR Haptic Zone](cvr-haptic-zone) | Światy | Strefa wyzwalacza sterująca haptyką na klatce piersiowej. |
-| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokalny awatar, światy | Obszar haptyczny na klatce piersiowej z 40 punktami dla bHaptics TactSuit X40. |
-| [FPR Exclusion](fpr-exclusion) | Lokalny awatar | Pokazuje lub ukrywa łańcuchy kości w twoim widoku pierwszoosobowym. |
+| [Physics Influencer](physics-influencer) | Propy, światy | Sprawia, że na obiekt z komponentem Rigidbody mogą działać strefy grawitacji i obszary cieczy. |
+| [Gravity Zone](gravity-zone) | Propy, światy | Wyznacza pole grawitacji o określonym kształcie, które działa na graczy i obiekty podlegające symulacji fizyki. |
+| [Fluid Volume](fluid-volume) | Propy, światy | Wyznacza obszar cieczy o określonej gęstości i nurcie, w którym działa siła wyporu i można pływać. |
+| [Force Applicator](force-applicator) | Propy, światy | Działa stałą siłą na obiekt z komponentem Rigidbody. Może ją przykładać wyłącznie w zanurzeniu. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Propy, światy | Koordynuje stan komponentu Rigidbody w obiektach trzymanych, mocowanych lub synchronizowanych. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Avatary, propy, światy | Pilnuje, aby odległość obiektu od celu pozostawała w ustalonym zakresie. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Światy | Strefa wyzwalacza, która steruje efektami haptycznymi na klatce piersiowej. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokalny avatar, światy | Obszar na klatce piersiowej wyznaczający 40 punktów haptycznych dla bHaptics TactSuit X40. |
+| [FPR Exclusion](fpr-exclusion) | Lokalny avatar | Decyduje o widoczności łańcuchów kości w widoku pierwszoosobowym lokalnego gracza. |
 
-## IK, poruszanie się i pojazdy
+## IK, ruch i pojazdy [#ik-locomotion-and-vehicles]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR IK Angle Limit](cvr-ik-angle-limit) | Rekwizyty | Ogranicza wychylenie i skręt kości w układzie IK. |
-| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Rekwizyty | Ogranicza ruch kości w układzie IK do jednej osi. |
-| [CVR Leg](cvr-leg) | Awatary, rekwizyty, światy | Proceduralnie animowana noga, która wyznacza kroki przez rzutowanie promieni. |
-| [CVR Movement Driver](cvr-movement-driver) | Rekwizyty | Steruje obiektem z komponentem Rigidbody jak chodzącym stworzeniem lub pojazdem. |
-| [CVR Movement Parent](cvr-movement-parent) | Awatary, rekwizyty, światy | Ruchoma platforma, z którą przemieszcza się gracz. |
-| [CVR Nav Controller](cvr-nav-controller) | Rekwizyty, światy | Prowadzi NavMeshAgent przez kolejne cele lub po trasie patrolu. |
-| [CVR Wheel Controller](cvr-wheel-controller) | Rekwizyty, światy | Steruje jednym komponentem WheelCollider i wyglądem koła. |
-| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Rekwizyty, światy | Przekłada sygnały sterowania pojazdem na moment obrotowy, hamowanie i skręt kół. |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Propy | Ustala granice wychylenia i skrętu kości w układzie IK. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Propy | Dopuszcza ruch kości w układzie IK tylko wokół jednej osi. |
+| [CVR Leg](cvr-leg) | Avatary, propy, światy | Animuje nogę proceduralnie, wyznaczając kroki przez rzutowanie promieni. |
+| [CVR Movement Driver](cvr-movement-driver) | Propy | Umożliwia sterowanie obiektem z komponentem Rigidbody jak chodzącą postacią lub pojazdem. |
+| [CVR Movement Parent](cvr-movement-parent) | Avatary, propy, światy | Pozwala graczowi przemieszczać się wraz z ruchomą platformą. |
+| [CVR Nav Controller](cvr-nav-controller) | Propy, światy | Kieruje obiekt z komponentem NavMeshAgent do kolejnych celów lub prowadzi go po trasie patrolu. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Propy, światy | Steruje pojedynczym komponentem WheelCollider oraz wyglądem odpowiadającego mu koła. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Propy, światy | Na podstawie sygnałów sterowania pojazdem wyznacza moment napędowy, siłę hamowania i skręt kół. |
 
-## Sieć i multimedia
+## Sieć i multimedia [#networking-and-media]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CVR Object Sync](cvr-object-sync) | Światy | Synchronizuje transformację obiektu w świecie i informację o tym, czy ktoś go trzyma. |
-| [CVR Video Player](cvr-video-player) | Rekwizyty, światy | Synchronizowany przez sieć odtwarzacz wideo z playlistami i zdarzeniami. |
-| [CVR Face Tracking](cvr-face-tracking) | Awatary, rekwizyty, światy | Steruje blendshape'ami na podstawie danych ze sprzętu do śledzenia twarzy. |
+| [CVR Object Sync](cvr-object-sync) | Światy | Synchronizuje transformację obiektu w świecie oraz informację o tym, czy gracz trzyma obiekt. |
+| [CVR Video Player](cvr-video-player) | Propy, światy | Synchronizuje odtwarzanie wideo przez sieć i obsługuje playlisty oraz zdarzenia. |
+| [CVR Face Tracking](cvr-face-tracking) | Avatary, propy, światy | Zmienia wartości blendshape’ów na podstawie danych z urządzeń do śledzenia twarzy. |
 
-## Rozgrywka
+## Rozgrywka [#gameplay]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [Game Instance Controller](game-instance-controller) | Światy | Drużynowe tryby gry z odliczaniem do startu, rundami i warunkami zakończenia. |
-| [Score Board Controller](score-board-controller) | Światy | Pokazuje stan rozgrywki w etykietach tekstowych interfejsu. |
-| [Combat System](combat-system) | Światy | Zdrowie gracza, pancerz, tarcza, odradzanie i liczby obrażeń. |
-| [Object Health](object-health) | Rekwizyty, światy | Zdrowie, pancerz i tarcza obiektów. |
-| [Damage](damage) | Rekwizyty, światy | Zadaje obrażenia za pomocą colliderów lub cząstek. |
-| [CVR Damage Raycaster](cvr-damage-raycaster) | Rekwizyty, światy | Jeden promień zadający obrażenia na każdą utworzoną cząstkę. |
-| [Gun Controller](gun-controller) | Światy | Broń dystansowa z magazynkiem i trybami strzelania. |
-| [Control Point](control-point) | Światy | Ustawienia punktu przejęcia. Logika gry jeszcze ich nie używa. |
+| [Game Instance Controller](game-instance-controller) | Światy | Obsługuje drużynowe tryby gry z odliczaniem do startu, rundami i warunkami zakończenia. |
+| [Score Board Controller](score-board-controller) | Światy | Wyświetla stan rozgrywki w etykietach tekstowych interfejsu. |
+| [Combat System](combat-system) | Światy | Obsługuje zdrowie graczy, pancerz, tarczę i odradzanie oraz wyświetla liczby obrażeń. |
+| [Object Health](object-health) | Propy, światy | Nadaje obiektom punkty zdrowia, pancerz i tarczę. |
+| [Damage](damage) | Propy, światy | Zadaje obrażenia za pośrednictwem koliderów lub cząstek. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Propy, światy | Rzutuje jeden promień zadający obrażenia na każdą wyemitowaną cząstkę. |
+| [Gun Controller](gun-controller) | Światy | Obsługuje broń dystansową z magazynkiem i trybami strzelania. |
+| [Control Point](control-point) | Światy | Przechowuje ustawienia punktu przejęcia, z których logika gry jeszcze nie korzysta. |
 
-## Starsze komponenty i komponenty tylko do edytora
+## Komponenty starszego typu i komponenty edytora [#legacy-and-editor-only]
 
-| Komponent | Gdzie działa | Zastosowanie |
+| Komponent | Dostępność | Zastosowanie |
 |-----------|--------------|--------------|
-| [CCK Build Action](build-action) | Tylko w edytorze | Modyfikuje scenę podczas kompilacji zależnie od platformy. |
-| [CVR Description](cvr-description) | Tylko w edytorze | Notatka z ikoną i linkiem w panelu Inspector. |
+| [CCK Build Action](build-action) | Tylko w edytorze | Modyfikuje scenę podczas budowania zawartości, zależnie od platformy docelowej projektu Unity. |
+| [CVR Description](cvr-description) | Tylko w edytorze | Wyświetla w panelu Inspector notatkę z ikoną i linkiem. |
 | [CVR Object Library](cvr-object-library) | Niedozwolony | Ukryty katalog obiektów starszego typu. |
-| [CVR Warp Point](cvr-warp-point) | Niedozwolony | Ukryty punkt teleportacji starszego typu. |
+| [CVR Warp Point](cvr-warp-point) | Niedozwolony | Ukryty komponent starszego typu wyznaczający punkt teleportacji. |
 
-## Źródło
+## Źródło [#source]
 
-Lista dozwolonych komponentów pochodzi z `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` w `Assembly-CSharp.dll`. Informacja o wycofaniu pochodzi z atrybutu `CVRComponent` w `ABI.CCK.Components.CVRComponentAttribute` w `Assembly-CSharp.dll`.
+Lista dozwolonych komponentów pochodzi z `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` w bibliotece `Assembly-CSharp.dll`. Oznaczenia przestarzałych komponentów wynikają z atrybutu `CVRComponent` w `ABI.CCK.Components.CVRComponentAttribute` w bibliotece `Assembly-CSharp.dll`.

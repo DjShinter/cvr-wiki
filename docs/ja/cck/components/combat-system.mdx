@@ -1,17 +1,17 @@
 ---
 title: "Combat System"
-description: "PvP や PvE 用にローカルプレイヤーへ体力、アーマー、シールドを持たせ、自動回復、リスポーン、ダメージ数値、戦闘イベントを扱うワールド用コンポーネントです。"
+description: "PvP や PvE のワールドで、ローカルプレイヤーの体力、アーマー、シールドを管理し、自動回復やリスポーン、ダメージ数値の表示、戦闘イベントを処理するコンポーネントです。"
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-プレイヤーに体力、アーマー、シールドを持たせるには、ワールドに Combat System を 1 つ配置してください。自動回復、リスポーン、ダメージ数値、戦闘イベントを処理し、[Damage](damage) や [Game Instance Controller](game-instance-controller) と連携します。
+プレイヤーの体力、アーマー、シールドを扱うワールドには、Combat System を 1 つ配置します。Combat System は [Damage](damage) や [Game Instance Controller](game-instance-controller) と連携し、自動回復、リスポーン、ダメージ数値の表示、戦闘イベントを処理します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## 体力、アーマー、シールド
+## 体力、アーマー、シールド [#health-armor-and-shield]
 
-`CombatSystem` は、[Object Health](object-health) と同じ基底クラスの `Health`（`Assembly-CSharp.dll` の `ABI.CCK.Scripts.Health`）を継承しています。この表のフィールドはすべて、その基底クラスのものです。
+`CombatSystem` の基底クラスは、[Object Health](object-health) と同じ `Health`（`Assembly-CSharp.dll` の `ABI.CCK.Scripts.Health`）です。以下のフィールドはすべて基底クラスから引き継ぎます。
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
@@ -23,11 +23,11 @@ sourceHash: "272184f40bf7"
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | 初期シールド値と最大シールド値です。 |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | シールドの自動回復設定です。各値の意味は体力と同じです。 |
 
-最後にダメージを受けてから `delay` 秒が経過すると、自動回復が始まります。回復するのは、プレイヤーがダウンしておらず、回復速度がゼロでない間だけです。
+自動回復は、最後にダメージを受けてから `delay` 秒後に始まり、プレイヤーがダウンしておらず、回復速度がゼロでない間に限って進みます。
 
-## ダメージ数値
+## ダメージ数値 [#damage-numbers]
 
-これらのフィールドは、CCK 4.0.2 で `Health` に追加された `UI` 見出しの下にあります。
+CCK 4.0.2 で `Health` に追加された `UI` の見出しに、ダメージ数値の表示を設定するフィールドがまとまっています。
 
 | フィールド | 型 | 既定値 | 説明 |
 |-------|------|---------|-------------|
@@ -37,9 +37,9 @@ sourceHash: "272184f40bf7"
 | `damageColor` | `Color` | 赤 | `_DamageColor` として渡します。 |
 | `healingColor` | `Color` | 緑 | `_HealingColor` として渡します。 |
 
-数字シートと 2 種類の色は、`customDamageNumbers` がオンの場合にのみ使われます。
+数字シートと 2 種類の色が表示に反映されるのは、`customDamageNumbers` をオンにした場合だけです。
 
-## 一般設定とリスポーン
+## 一般設定とリスポーン [#general-and-respawn]
 
 | フィールド | 型 | 既定値 | 説明 |
 |-------|------|---------|-------------|
@@ -48,7 +48,7 @@ sourceHash: "272184f40bf7"
 | `respawnPoint` | `Transform` | なし | `RespawnOnPoint` で移動先に使います。 |
 | `respawnTime` | `float` | `10` | ダウンしてからリスポーンするまでの秒数です。負の値を指定すると、自動リスポーンが無効になります。 |
 
-`RespawnBehavior` には 4 つの値があります。
+ダウン後の動作を指定する `RespawnBehavior` には、次の 4 つの値があります。
 
 | 値 | 動作 |
 |-------|-----------|
@@ -57,9 +57,9 @@ sourceHash: "272184f40bf7"
 | `RespawnInPlace`（2） | プレイヤーがダウンした場所で復帰します。 |
 | `None`（3） | 自動ではリスポーンしません。`RespawnIfNecessary()` を明示的に呼び出してください。 |
 
-ダウンしたプレイヤーは手に持っているものを落とし、リスポーンするまで移動もインタラクション可能なオブジェクトの操作もできません。
+プレイヤーはダウンすると、手にしていたものを落とし、リスポーンするまでは移動やインタラクション可能なオブジェクトの操作ができなくなります。
 
-## イベント
+## イベント [#events]
 
 | イベント | 発火条件 |
 |-------|-----------|
@@ -72,11 +72,11 @@ sourceHash: "272184f40bf7"
 | `playerGotHitEvent`（PVP） | ローカルプレイヤーが、リモートプレイヤーの Damage コンポーネントによる攻撃を受けたときです。 |
 | `hitAnotherPlayerEvent`（PVP） | ローカルプレイヤーが Damage コンポーネントでリモートプレイヤーに攻撃を当てたときです。 |
 
-基底クラスには `damageReceivedEvent` もあります。Inspector には表示されませんが、ゲームのイベントフィルターの対象です。ほかのシリアライズ済み UnityEvent と同様に、これらはすべてワールドの読み込み時にゲームのイベントフィルターを通ります。
+基底クラスには、Inspector に表示されない `damageReceivedEvent` もあります。このイベントも含め、ここで挙げたイベントはすべて、ほかのシリアライズされた UnityEvent と同じように、ワールドの読み込み時にゲームのイベントフィルターを通ります。
 
-## シェーダーのグローバル変数
+## シェーダーのグローバル変数 [#shader-globals]
 
-ゲームは毎フレーム、次の値を設定します。
+以下のシェーダーのグローバル変数は、ゲームが毎フレーム更新します。
 
 | グローバル変数 | 値 |
 |--------|-------|
@@ -84,18 +84,18 @@ sourceHash: "272184f40bf7"
 | `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## 補足
+## 補足 [#notes]
 
-ゲームは `Start` で静的な `CombatSystem.Instance` を設定するため、同時に動作する Combat System は 1 つだけです。
+ゲームが `Start` で静的な `CombatSystem.Instance` を設定するため、同時に有効になる Combat System は 1 つに限られます。
 
-ゲーム側の `Health` には `controlMode` フィールド（`Local` または `Server`）もあり、自動回復と継続ダメージは `Local` モードでのみ進行します。CCK はこのフィールドをシリアライズしません。
+ゲーム側の `Health` には `controlMode` フィールド（`Local` または `Server`）があり、自動回復と継続ダメージが進むのは `Local` モードのときだけです。CCK ではこのフィールドはシリアライズの対象外です。
 
-`RespawnIfNecessary()` は公開メソッドです。プレイヤーがダウンしている間に呼び出せば、強制的にリスポーンさせられます。
+ダウン中のプレイヤーを強制的にリスポーンさせるには、公開メソッドの `RespawnIfNecessary()` を呼び出します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[Damage](damage)、[Object Health](object-health)、[Game Instance Controller](game-instance-controller) を参照してください。
+関連するコンポーネントの詳細は [Damage](damage)、[Object Health](object-health)、[Game Instance Controller](game-instance-controller) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`ABI.CCK.Components.CombatSystem` と `ABI.CCK.Scripts.Health` は、どちらも `Assembly-CSharp.dll` にあります。
+コンポーネントの実装は `ABI.CCK.Components.CombatSystem`、基底クラスは `ABI.CCK.Scripts.Health` です。どちらも `Assembly-CSharp.dll` にあります。

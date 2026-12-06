@@ -1,17 +1,17 @@
 ---
-title: "Ajonaikainen verkon luonti (hyllyvä kuutio)"
-description: "Maailmaskripti luo kuution verkon, asettaa sen MeshFilter- ja MeshCollider-komponentteihin ja heiluttaa sen kärkipisteitä."
+title: "Ajonaikainen meshin luonti (aaltoileva kuutio)"
+description: "Maailmaskripti luo kuution meshin koodissa, asettaa sen MeshFilter- ja MeshCollider-komponentteihin ja liikuttaa sen kärkipisteitä."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Tämä maailmaskripti luo kuution verkon kokonaan koodissa, asettaa sen sidottuihin `MeshFilter`- ja `MeshCollider`-komponentteihin ja heiluttaa verkon kärkipisteitä joka ruudulla. Verkon konstruktorit toimivat vain maailmaskripteissä.
+Skripti luo kuution meshin kokonaan koodissa, asettaa sen sidottuihin `MeshFilter`- ja `MeshCollider`-komponentteihin ja liikuttaa meshin kärkipisteitä joka ruudulla. Esimerkki on toteutettava maailmaskriptinä, sillä meshin konstruktorit toimivat vain maailmoissa.
 
-Hyllyminen on tässä vain esittelyä varten. Verkon päivittäminen joka ruudulla kuormittaa peliä. Luo verkot varsinaisessa maailmassa kerran ja jätä ne sitten ennalleen.
+Kärkipisteiden liike on mukana vain esimerkin vuoksi. Meshin muokkaaminen päivityssilmukassa kuormittaa peliä, joten luo meshit varsinaisessa maailmassa kerran ja jätä ne sen jälkeen muuttumattomiksi.
 
-Jotta törmäytin ottaa uuden muodon käyttöön, skripti poistaa MeshCollider-komponentin jokaisen muutoksen jälkeen hetkeksi käytöstä ja ottaa sen sitten takaisin käyttöön.
+Jotta törmäytin päivittyy uuteen muotoon, skripti kytkee MeshCollider-komponentin jokaisen muutoksen jälkeen ensin pois käytöstä ja sitten takaisin käyttöön.
 
-Sido MeshFilter nimellä `meshFilter` ja MeshCollider nimellä `meshCollider` Bound Objects -kentässä. Sido itse komponentit GameObjectien sijaan. Jos sidot GameObjectit, muuta koodia niin, että se hakee niistä komponentit kutsulla `GetComponent`.
+Lisää Bound Objects -kenttään MeshFilter nimellä `meshFilter` ja MeshCollider nimellä `meshCollider`. Valitse sidontaan itse komponentit. Jos sidonnat viittaavat GameObjecteihin, muuta koodia niin, että se hakee komponentit niistä metodilla `GetComponent`.
 
 ```lua
 

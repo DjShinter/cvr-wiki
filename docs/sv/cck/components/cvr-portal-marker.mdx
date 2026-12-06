@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Placerar en permanent portal till en värld som du väljer med dess GUID när din värld läses in."
+description: "När världen med markören läses in öppnas en permanent portal till en annan värld som anges med GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Placera en CVR Portal Marker i din värld och ange GUID för en annan värld. När din värld läses in öppnar spelet en permanent portal till den andra världen där du placerade markören.
+När en värld läses in öppnar spelet en permanent portal där komponenten CVR Portal Marker är placerad. Markören anger vilken värld portalen leder till med hjälp av målvärldens GUID.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |-----|-----|-------------|
-| `worldGUID` | `string` | Målvärldens GUID. Du hittar värdet på världens [CVR Asset Info](cvr-asset-info). |
+| `worldGUID` | `string` | Målvärldens GUID, som finns i världens [CVR Asset Info](cvr-asset-info). |
 
-## Beteende
+## Beteende [#behaviour]
 
-Vid `Start` anropar spelet `CVRPortalManager.CreateWorldPortal` med markörens transformkomponent och `worldGUID`. Portalen får markörens position och rotation samt standardvärdena för portaltyp och version.
+Vid `Start` anropar spelet `CVRPortalManager.CreateWorldPortal` med markörens Transform och `worldGUID`. Portalen placeras då på markörens position, får dess rotation och använder standardvärdena för portaltyp och version.
 
-Som placeringshjälp visar redigeraren en magentafärgad trådkub vid markörens bas och ett trådklot en meter ovanför. Båda skalas med transformkomponenten.
+För att underlätta placeringen visar redigeraren en magentafärgad kub i trådmodell vid markörens bas och en sfär i trådmodell en meter ovanför basen. Markörens Transform styr skalan på båda.
 
-## Relaterat
+## Vidare läsning [#related]
 
-Komponenten är `ABI.CCK.Components.CVRPortalMarker` i `Assembly-CSharp.dll`. Se även [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) och [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den äldre markören för avatarpodier.
+Komponentens typ är `ABI.CCK.Components.CVRPortalMarker` i `Assembly-CSharp.dll`. Sidorna [CVR Asset Info](cvr-asset-info) och [CVR World](cvr-world) beskriver närliggande komponenter. [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) är den äldre markören för avatarpodier.

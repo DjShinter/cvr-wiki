@@ -1,109 +1,109 @@
 ---
 title: "CVR Video Player"
-description: "Gesynchroniseerde videospeler voor werelden en props, met afspeellijsten, een ingebouwde interface, verschillende audiomodi en afspeelgebeurtenissen."
+description: "Videospeler voor werelden en props met netwerksynchronisatie, afspeellijsten, een ingebouwde interface, meerdere audiomodi en gebeurtenissen rond het afspelen."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-CVR Video Player is de gesynchroniseerde videospeler voor werelden en props. Hij geeft het beeld weer op een RenderTexture en kan de ingebouwde bibliotheekinterface tonen. Geluid speel je rechtstreeks af, via een Audio Source of in de modus RoomScale. De component activeert UnityEvents wanneer de weergave start, eindigt of pauzeert en wanneer de URL verandert.
+De CVR Video Player speelt video gesynchroniseerd af in werelden en op props. De videospeler rendert het beeld naar een RenderTexture, kan de ingebouwde interface voor de videobibliotheek tonen en speelt geluid rechtstreeks af, via een Audio Source of in de modus RoomScale. De videospeler activeert UnityEvents bij het starten, beëindigen of pauzeren van het afspelen en bij een wijziging van de URL.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-Een prop mag maximaal één videospeler bevatten. Het spel verwijdert eventuele extra videospelers bij het laden. Spelers kunnen videospelers op props ook via hun contentfilter voor props laten verwijderen.
+Het spel laat per prop maximaal één videospeler toe en verwijdert eventuele extra videospelers bij het laden. Met het contentfilter voor props kunnen spelers zulke videospelers ook helemaal laten verwijderen.
 
-## Algemeen
-
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `playerId` | `string` | nieuwe GUID | Verborgen veld. `Reset()` maakt de ID aan om de videospeler bij synchronisatie te identificeren. |
-| `syncEnabled` | `bool` | `true` | Heet Network Sync in de Inspector. Synchroniseert de URL, de afspeelstatus en de afspeelpositie met de instantie. |
-| `autoplay` | `bool` | `false` | Heet Play On Awake in de Inspector. Speelt bij het opstarten `playOnAwakeObject` af als er nog niets speelt. Is dat veld niet ingesteld, dan speelt de eerste video uit de eerste afspeellijst af. |
-| `interactiveUI` | `bool` | `true` | Toont de ingebouwde bibliotheekinterface. Hiervoor moet je `videoPlayerUIPosition` instellen. |
-| `videoPlayerUIPosition` | `Transform` | geen | Bovenliggend object van de interface. Verplaats of schaal het om de interface te plaatsen. Een leeg GameObject volstaat. De editor tekent hier de omtrek van de interface. |
-| `localPlaybackSpeed` | `float` | `1` | Afspeelsnelheid van 0,5 tot 2. Bij `2` speelt per seconde twee seconden aan video af. |
-| `ProjectionTexture` | `RenderTexture` | geen | Uitvoertextuur. Met de knop Create Sample Render Texture in de Inspector maak je er een aan. De video behoudt zijn beeldverhouding en krijgt zo nodig zwarte balken om op de textuur te passen. |
-| `subtitleTextComponents` | `List<Text>` | leeg | CCK-veld voor ondertitellabels. De huidige build heeft geen overeenkomstig veld en toont ondertitels in zijn eigen interface. |
-
-:::note[Coming in public-nightly]
-Sinds build 27128313 (2026-12-03) werkt `localPlaybackSpeed` ook voor spelers die de VLC-decoder gebruiken. Voorheen accepteerde VLC alleen een snelheid die al overeenkwam met de huidige snelheid, waardoor de video op normale snelheid bleef spelen. Beide decoders slaan een snelheidswijziging nu over als het verschil tussen de gewenste en de huidige snelheid hooguit 0,005 is. Bij het springen naar een andere afspeelpositie gebruikt VLC nu nauwkeurige sprongen in plaats van snelle sprongen.
-:::
-
-:::note[Coming in public-nightly]
-Sinds build 27128313 (2026-12-03) speelt een videospeler met Network Sync aan de eerder bekende URL niet meteen af wanneer iemand begint te kijken. De videospeler wacht op het antwoord van de spelserver op het synchronisatieverzoek. Als de server het verzoek weigert, speelt de videospeler die URL lokaal af. Als je een gewone video pauzeert, stuurt de videospeler de afspeelpositie meteen naar de instantie. Bij een livestream gebeurt dat niet. Ook als de videospeler op pauze staat en door synchronisatie naar een andere positie springt, stuurt hij de afspeelpositie direct door. Na een sprong om een verschil in afspeelpositie te corrigeren, wacht de videospeler vijf seconden voordat hij opnieuw zo'n correctie uitvoert.
-:::
-
-## Audio
+## Algemene instellingen [#general]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `playbackVolume` | `float` | `1` | Beginvolume van 0 tot 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Zie de volgende tabel. Je kunt de modus tijdens het uitvoeren wijzigen met `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | geen | Sjabloon voor de modus `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | leeg | Luidsprekers voor `RoomScale`. Elk item heeft een `type` (kanaal) en een `audioSource`. |
+| `playerId` | `string` | nieuwe GUID | Verborgen identificatieveld voor de synchronisatie van de videospeler. De videospeler genereert de ID in `Reset()`. |
+| `syncEnabled` | `bool` | `true` | Met Network Sync in de Inspector synchroniseert de videospeler de URL, afspeelstatus en afspeelpositie met de instantie. |
+| `autoplay` | `bool` | `false` | In de Inspector heet deze instelling Play On Awake. Als er bij het opstarten nog niets wordt afgespeeld, speelt de videospeler `playOnAwakeObject` af of, als dat veld leeg is, de eerste video uit de eerste afspeellijst. |
+| `interactiveUI` | `bool` | `true` | Maakt de ingebouwde interface voor de videobibliotheek zichtbaar. Daarvoor moet `videoPlayerUIPosition` zijn ingesteld. |
+| `videoPlayerUIPosition` | `Transform` | geen | Transform van het bovenliggende object van de interface. Verplaats of schaal dat object om de interface te plaatsen. Een leeg GameObject volstaat. De editor geeft de interface daar met een omtreklijn aan. |
+| `localPlaybackSpeed` | `float` | `1` | Afspeelsnelheid van 0,5 tot 2. Een waarde van `2` komt overeen met twee seconden video per seconde. |
+| `ProjectionTexture` | `RenderTexture` | geen | Uitvoertextuur die kan worden aangemaakt met de knop Create Sample Render Texture in de Inspector. De videospeler past het beeld met behoud van de beeldverhouding in de textuur en vult de resterende ruimte zo nodig met zwarte balken. |
+| `subtitleTextComponents` | `List<Text>` | leeg | CCK-veld voor tekstlabels waarin ondertitels verschijnen. In de huidige build toont het spel ondertitels in de eigen interface en heeft het geen overeenkomstig veld. |
+
+:::note[Vooruitblik op public-nightly]
+Vanaf build 27128313 (2026-12-03) past ook de VLC-decoder `localPlaybackSpeed` toe. Eerder accepteerde VLC alleen de snelheid die al was ingesteld, waardoor de video op normale snelheid bleef afspelen. Beide decoders laten de snelheid nu ongemoeid als de gevraagde snelheid hooguit 0,005 van de huidige afwijkt. Bij het springen naar een andere afspeelpositie geeft VLC nu voorrang aan nauwkeurigheid boven snelheid.
+:::
+
+:::note[Vooruitblik op public-nightly]
+Vanaf build 27128313 (2026-12-03) stuurt de videospeler bij ingeschakelde Network Sync een synchronisatieverzoek zodra iemand begint te kijken. De videospeler wacht op antwoord van de spelserver en speelt de al bekende URL dus niet meteen af. Weigert de server het verzoek, dan speelt de videospeler die URL lokaal af. Bij het pauzeren van een video stuurt de videospeler de afspeelpositie direct naar de instantie, behalve bij een livestream. Dat gebeurt ook als synchronisatie de afspeelpositie wijzigt terwijl de video gepauzeerd is. Na een sprong om een verschil in afspeelpositie te corrigeren, wacht de videospeler vijf seconden voordat een volgende correctie mogelijk is.
+:::
+
+## Audio [#audio]
+
+| Naam | Type | Standaard | Beschrijving |
+|------|------|-----------|--------------|
+| `playbackVolume` | `float` | `1` | Volume bij de start, op een schaal van 0 tot 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Audiomodus uit de volgende tabel, tijdens het uitvoeren te wijzigen met `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | geen | Audio Source die als sjabloon dient in de modus `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | leeg | Luidsprekers voor `RoomScale`, met per luidspreker een `type` (kanaal) en een `audioSource`. |
 
 | `AudioMode` | Gedrag |
 |-------------|--------|
-| `Direct` (2) | Gewoon 2D-geluid zonder verdere instellingen. (Waarde 1 hoorde bij de oude modus Direct2D.) |
-| `AudioSource` (3) | Het spel maakt tijdens het uitvoeren een onderliggende Audio Source aan en kopieert de instellingen van `customAudioSource`, zoals demping en bereik. Het sjabloon zelf kan dus uitgeschakeld blijven. |
-| `RoomScale` (4) | Experimenteel. Eén luidspreker per kanaal voor 5.1- of 7.1-geluid. Stereo klinkt in deze modus minder goed. Gebruik het voorbeeld `VideoPlayerRoomScaleAudioPrefab` in `Assets/CVR.CCK/Samples/VideoPlayer/` als uitgangspunt. |
+| `Direct` (2) | 2D-geluid waarvoor geen configuratie nodig is. De oude modus Direct2D had de waarde 1. |
+| `AudioSource` (3) | Het spel maakt tijdens het uitvoeren een onderliggende Audio Source aan en neemt onder meer de demping en het bereik over uit `customAudioSource`, zodat het sjabloon zelf uitgeschakeld kan blijven. |
+| `RoomScale` (4) | Experimentele modus met één luidspreker per kanaal voor 5.1- of 7.1-geluid. Stereogeluid klinkt in deze modus minder goed. Gebruik de voorbeeldprefab `VideoPlayerRoomScaleAudioPrefab` in `Assets/CVR.CCK/Samples/VideoPlayer/` als uitgangspunt. |
 
-De luidsprekers in RoomScale gebruiken deze kanaaltypen (`AudioChannelMaskFlags`), namelijk `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` en `SideRight`.
+RoomScale gebruikt voor de luidsprekers de kanaaltypen uit `AudioChannelMaskFlags`, namelijk `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` en `SideRight`.
 
-## Afspeellijsten
+## Afspeellijsten [#playlists]
 
-`entities` is een `List<CVRVideoPlayerPlaylist>`. Elke afspeellijst heeft een `playlistTitle`, een `playlistThumbnailUrl` en een lijst met video's in `playlistVideos`. Elke video (`CVRVideoPlayerPlaylistEntity`) heeft de volgende velden.
+Het veld `entities` bevat de afspeellijsten als een `List<CVRVideoPlayerPlaylist>`. Per lijst staan de titel en de URL van de miniatuur in `playlistTitle` en `playlistThumbnailUrl`, terwijl `playlistVideos` de video's bevat. De volgende tabel geeft de velden per video (`CVRVideoPlayerPlaylistEntity`).
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `videoTitle` | `string` | Titel die de interface toont. |
-| `videoUrl` | `string` | URL van de video. |
-| `thumbnailUrl` | `string` | URL van de miniatuur. |
-| `introEndInSeconds` | `int` | Tijdstip waarop de intro eindigt. |
-| `creditsStartInSeconds` | `int` | Tijdstip waarop de aftiteling begint. |
+| `videoTitle` | `string` | Videotitel zoals die in de interface verschijnt. |
+| `videoUrl` | `string` | URL waarop de video beschikbaar is. |
+| `thumbnailUrl` | `string` | URL van de miniatuur bij de video. |
+| `introEndInSeconds` | `int` | Afspeelpositie aan het einde van de intro. |
+| `creditsStartInSeconds` | `int` | Afspeelpositie aan het begin van de aftiteling. |
 
-Kies Set as Play On Awake Object bij een video om die bij het opstarten af te spelen. De instelling bewaart de video in `playOnAwakeObject`. Met Remove Play On Awake Object maak je het veld weer leeg.
+Kies bij een video Set as Play On Awake Object om die als opstartvideo op te slaan in `playOnAwakeObject`. Maak het veld weer leeg met Remove Play On Awake Object.
 
-## Gebeurtenissen
+## Gebeurtenissen [#events]
 
-| Naam | Wanneer |
+| Naam | Activeringsmoment |
 |------|---------|
-| `startedPlayback` | De weergave begint. |
-| `finishedPlayback` | Een video eindigt. |
-| `pausedPlayback` | De weergave pauzeert. |
-| `setUrl` | Er wordt een nieuwe URL ingesteld. |
+| `startedPlayback` | Bij de start van het afspelen. |
+| `finishedPlayback` | Aan het einde van een video. |
+| `pausedPlayback` | Zodra het afspelen wordt gepauzeerd. |
+| `setUrl` | Zodra de videospeler een nieuwe URL krijgt. |
 
-:::note[Coming in public-nightly]
-Sinds build 27128313 (2026-12-03) blijft een video gepauzeerd als het laden klaar is terwijl de videospeler op pauze staat. De speler activeert dan `pausedPlayback` in plaats van `startedPlayback`. Met de VLC-decoder blijft het geluid ook uit totdat je de video afspeelt.
+:::note[Vooruitblik op public-nightly]
+Vanaf build 27128313 (2026-12-03) blijft een video gepauzeerd als het laden is voltooid terwijl de videospeler op pauze staat. In dat geval activeert de videospeler `pausedPlayback` in plaats van `startedPlayback`. Met de VLC-decoder blijft ook het geluid uit tot de video wordt afgespeeld.
 :::
 
-De build heeft ook de gebeurtenis `subtitleChange`, die afgaat wanneer de ondertitelregel verandert. De CCK-component stelt die nog niet beschikbaar. Het contentfilter controleert alle gebeurtenissen volgens de regels voor UnityEvents.
+Het spel activeert ook `subtitleChange` wanneer de ondertitelregel verandert, al is die gebeurtenis nog niet beschikbaar in de CCK-component. Op alle gebeurtenissen zijn de UnityEvent-controles van het contentfilter van toepassing.
 
-## Methoden
+## Methoden [#methods]
 
-Vanuit UnityEvents kun je de CCK-methoden `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` en `SetAudioMode(int)` aanroepen. De build biedt onder meer de volgende extra leden.
+De CCK biedt de methoden `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` en `SetAudioMode(int)` voor aanroepen vanuit UnityEvents. De onderstaande API-elementen zijn enkele van de uitbreidingen in het spel.
 
-| Lid | Beschrijving |
+| API-element | Beschrijving |
 |-----|--------------|
-| `SetVolume(float)` | Wijzigt het volume. |
-| `SetTime(double)` | Springt naar een andere afspeelpositie. |
-| `SetVideo(playlist, video)` | Selecteert een video uit een afspeellijst. |
-| `SetMaxResolution(int)` | Stelt de maximale streamresolutie in (van 144 tot 1440 en hoger, standaard 720p). |
-| `SetYTAudioOnly(bool)` | Speelt alleen het geluid van streams af. |
-| `SetBuiltinWhitelistUrl(string)` | Stelt een URL in als die op de ingebouwde toelatingslijst voor URL's staat. |
-| `SetControlPermission(permission)` | Wijzigt wie de videospeler mag bedienen (`ControlPermission`). |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Lezen de afspeelstatus uit. De meeste geven `null` terug totdat de videospeler is geïnitialiseerd. |
+| `SetVolume(float)` | Stelt het afspeelvolume in. |
+| `SetTime(double)` | Verplaatst de afspeelpositie naar het opgegeven tijdstip. |
+| `SetVideo(playlist, video)` | Kiest een video binnen de opgegeven afspeellijst. |
+| `SetMaxResolution(int)` | Stelt een bovengrens in voor de resolutie van de stream, van 144 tot 1440 en hoger, met 720p als standaard. |
+| `SetYTAudioOnly(bool)` | Schakelt streams met alleen geluid in of uit. |
+| `SetBuiltinWhitelistUrl(string)` | Stelt een URL in als die op de ingebouwde toelatingslijst voor URL's staat. In alle andere gevallen mislukt de aanroep. |
+| `SetControlPermission(permission)` | Wijzigt de bedieningsrechten (`ControlPermission`) en bepaalt zo wie de videospeler mag bedienen. |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Geven de toestand van de videospeler terug. De meeste geven `null` terug zolang de videospeler nog niet is geïnitialiseerd. |
 
-Je kunt lokaal maximaal 10 keer per 20 seconden een URL instellen. Als het URL-beleid een URL niet vertrouwt, vraagt de videospeler de gebruiker om bevestiging voordat die URL wordt afgespeeld.
+De videospeler staat per 20 seconden maximaal 10 lokale aanroepen toe om een URL in te stellen. Bij een URL die volgens het URL-beleid niet wordt vertrouwd, vraagt de videospeler de speler om bevestiging voordat het afspelen begint.
 
-## Ondersteunde media
+## Ondersteunde media [#supported-media]
 
-De videospeler gebruikt AVPro Video voor het afspelen. De [lijst met ondersteunde media van AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) geeft aan welke indelingen en codecs werken.
+Omdat de videospeler AVPro Video gebruikt, staan de ondersteunde indelingen en codecs in de [lijst met ondersteunde media van AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) en [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+Verwante componenten zijn [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) en [CVR LTCGI Adapter](cvr-ltcgi-adapter).
 
-## Bron
+## Bron [#source]
 
-De code bij deze pagina staat in `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` en `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.
+Deze pagina beschrijft `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` en `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` uit `Assembly-CSharp.dll`.

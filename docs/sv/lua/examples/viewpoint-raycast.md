@@ -1,13 +1,13 @@
 ---
-title: "Stråltest från blickpunkten"
-description: "Ett avatarskript som gör ett stråltest från spelarens blickpunkt mot lagren för vatten och fjärrspelare."
+title: "Stråltest från vypunkten"
+description: "Ett avatarskript som testar en stråle från bärarens vypunkt mot lagren för vatten och andra spelare."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Det här avatarskriptet skickar en stråle från spelarens blickpunkt och skriver ut vad strålen träffar. Skriptet körs bara på en avatar och bara för den som bär den. I andra fall förstör skriptet sig självt.
+Avatarskriptet skickar en stråle från bärarens vypunkt och skriver ut vad den träffar. Det körs bara på en avatar och bara hos spelaren som bär den. I alla andra fall förstör skriptet sig självt.
 
-Strålen kan bara träffa fjärrspelarnas colliders och vattenlagret. Den skickas bara när kärnparametern `Toggle` har värdet `1`, vilket du kan ställa in i Big Menu.
+Stråltestet omfattar bara andra spelares colliders och vattenlagret. Testet körs endast när kärnparametern `Toggle` har värdet `1`, vilket kan ställas in i Big Menu.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Förväntad utskrift
+## Förväntad utskrift [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

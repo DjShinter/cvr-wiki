@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "Eldre komponent for objektkataloger som er skjult i Add Component, og som spillet fjerner ved innlasting."
+description: "Eldre komponent for objektkataloger som ikke vises i Add Component, og som spillet fjerner ved innlasting."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library er en eldre komponent som lagrer kategorier og oppføringer i en objektkatalog. La den være ute av nytt innhold. Den er skjult i menyen, og spillet fjerner den når innholdet lastes inn.
+CVR Object Library lagrer kategorier og oppføringer for objektkataloger i eldre innhold. Utelat komponenten når du lager nytt innhold, siden den ikke kan legges til fra Add Component og spillet fjerner den ved innlasting.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tillatelseslisten" variant="caution" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Hver kategori har `id` (`string`), `name` (`string`) og `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Hver oppføring har `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Katalogkategorier med feltene `id` (`string`), `name` (`string`) og `image` (`Texture2D`) i hver kategori. |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Katalogoppføringer med feltene `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) og `guid` (`string`) i hver oppføring. |
 
-Du kan fortsatt redigere begge listene i Inspector i CCK. Nye kategorier får en ID på formen `b~<guid>`. Du må ha minst én kategori før du kan legge til oppføringer.
+Du kan fortsatt redigere begge listene i Inspector i CCK. Nye kategorier får en ID på formen `b~<guid>`, og listen må inneholde minst én kategori før du kan legge til en oppføring.
 
-## Status
+## Status [#status]
 
-Klassen er registrert med `[AddComponentMenu("")]`, som skjuler den i Add Component. CCK merker den ikke som `Deprecated`, men spillets innholdsfilter har ingen regel for den. Spillet fjerner derfor komponenten ved innlasting av alle typer innhold.
+Attributtet `[AddComponentMenu("")]` holder komponenten utenfor menyen Add Component. CCK merker ikke komponenten som `Deprecated`, men fordi innholdsfilteret mangler en regel for den, fjerner spillet den når det laster inn innhold, uansett innholdstype.
 
-## Kilde
+## Kilde [#source]
 
 | Type | DLL |
 |---|---|

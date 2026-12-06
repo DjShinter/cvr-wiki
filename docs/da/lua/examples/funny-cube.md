@@ -1,11 +1,11 @@
 ---
-title: "En terning på afveje"
-description: "Et propscript, der drejer sit GameObject om en tilfældig akse og flytter det til et tilfældigt sted i nærheden hvert tiende sekund."
+title: "Terning med tilfældig bevægelse"
+description: "Et propscript, der drejer sit GameObject om en tilfældig akse og hvert tiende sekund flytter det til et tilfældigt sted i nærheden."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Dette propscript drejer sit GameObject om en tilfældig akse. Hvert tiende sekund flytter scriptet objektet til et tilfældigt sted tæt på startpositionen og vælger en ny akse. Scriptet tvinger også proppen til at synkronisere for hvert billede. Sæt det på en `CVRLuaClientBehaviour` i en prop.
+Scriptet drejer det GameObject, det sidder på, om en tilfældig akse. Hvert tiende sekund flytter scriptet objektet til et tilfældigt sted nær udgangspunktet og vælger en ny akse. Scriptet gennemtvinger også synkronisering af proppen pr. billede. Sæt scriptet på en `CVRLuaClientBehaviour` i en prop.
 
 ```lua
 -- From scripting team meeting notes:

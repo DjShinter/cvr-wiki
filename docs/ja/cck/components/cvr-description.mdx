@@ -1,16 +1,16 @@
 ---
 title: "CVR Description"
-description: "リッチテキストの説明、アイコン、任意のリンクを Inspector に表示するエディター専用コンポーネントです。"
+description: "Inspector にリッチテキストの説明とアイコンを表示し、必要に応じてリンクを添えられるエディター専用コンポーネントです。"
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-`CVRDescription` は、自分やプレハブを使う人向けのメモをゲームオブジェクトに残すためのコンポーネントです。エディター専用で、ビルド時に取り除かれるため、アップロードには含まれません。
+`CVRDescription` を使うと、作業用の覚え書きやプレハブの利用者への案内を、ゲームオブジェクトにメモとして残せます。メモはエディター専用で、アップロードするデータからはビルド時に取り除かれます。
 
-<Badge text="Editor only" variant="note" />
+<Badge text="エディター専用" variant="note" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前          | 型     | 説明 |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,17 +19,17 @@ sourceHash: "cdc9b67631e6"
 | `type`        | `int`    | メモの横に表示するアイコンです。`0` は None、`1` は Info、`2` は Warning、`3` は Error です。Inspector では Icon Type と表示されます。 |
 | `locked`      | `bool`   | `true` の場合、Inspector は編集欄の代わりに完成したメモを表示します。 |
 
-## 動作
+## 動作 [#behaviour]
 
-ロックされていないときは、Inspector に本文の入力欄、URL 欄、アイコンの選択メニュー、**Lock info** ボタンが表示されます。ロックすると、選んだアイコンと本文がヘルプボックスに表示されます。`url` が設定されていれば、リンクを開く **Read more about this topic** ボタンも表示されます。ロック解除ボタンはないので、`locked` を編集し直すには Inspector を Debug モードに切り替えてください。
+ロック前の Inspector には、本文の入力欄、Documentation Url、アイコンの選択メニュー、**Lock info** ボタンが表示されます。ロックすると、入力した本文が選択したアイコンとともにヘルプボックスに表示され、`url` が設定されている場合は、リンク先を開く **Read more about this topic** ボタンが付きます。ロック解除用のボタンはないため、再度 `locked` を編集するには、Inspector を Debug モードに切り替えます。
 
-このコンポーネントは、CCK のエディター専用マーカーインターフェース（`ICCKEditorOnly`）を実装しています。そのため検証の対象から外れ、アップロード前のビルドで取り除かれます。ゲームには読み込まれません。
+CCK のエディター専用マーカーインターフェース（`ICCKEditorOnly`）を実装しているため、このコンポーネントは検証の対象外となり、アップロード前のビルドで除去されます。ゲームに渡るデータには含まれません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CCK Build Action](build-action) を参照してください。
+CCK のビルドに関わる機能として、[CCK Build Action](build-action) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
 | 型 | アセンブリ |
 |------|----------|

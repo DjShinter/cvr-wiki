@@ -1,15 +1,15 @@
 ---
-title: "Criação de scripts com ajuda de IA"
-description: "Oriente Claude, Gemini, ChatGPT ou modelos locais a usar a API Lua do ChilloutVR com um prompt de sistema, páginas de referência e uma lista de verificação antes da publicação."
+title: "Criação de scripts com auxílio de IA"
+description: "Prompt de sistema, documentação de referência e verificações antes da publicação para que Claude, Gemini, ChatGPT ou modelos locais usem apenas a API Lua disponível no ChilloutVR."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Modelos de linguagem costumam escrever Lua padrão. Quando desconhecem a API do CVR, inventam chamadas e recorrem a recursos como `io.open`, `socket.http` ou `os.execute`. Para manter o modelo dentro da API, cole o bloco de restrições abaixo no prompt de sistema e indique as páginas de referência. Antes de publicar o script, confira cada chamada no [Catálogo de bindings](/lua/api/bindings/).
+Sem orientação, modelos de linguagem escrevem código em Lua padrão. Quando desconhecem a API do CVR, inventam chamadas e recorrem a recursos como `io.open`, `socket.http` ou `os.execute`. Para orientar o modelo, cole o bloco de restrições abaixo no prompt de sistema, indique as páginas de referência e, antes de publicar o script, confira cada chamada no [Catálogo de bindings](/lua/api/bindings/).
 
-## Prompt de sistema
+## Prompt de sistema [#system-prompt]
 
-Cole o bloco abaixo nas instruções de um projeto do Claude, em um Gem do Gemini, nas instruções personalizadas do ChatGPT ou na linha `SYSTEM` de um Modelfile do Ollama. Esse contexto mínimo evita que o modelo invente a maioria dos recursos.
+Inclua o bloco abaixo no espaço que a ferramenta usa para o prompt de sistema. Pode ser nas instruções de um projeto do Claude, em um Gem do Gemini, nas instruções personalizadas do ChatGPT ou na linha `SYSTEM` de um Modelfile do Ollama. Esse contexto mínimo basta para evitar a maioria das sugestões de recursos inexistentes.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Páginas para fornecer ao modelo
+## Páginas de referência para o modelo [#pages-to-give-the-model]
 
-Peça ao modelo que abra estas páginas ou cole o conteúdo delas na conversa.
+Solicite ao modelo que consulte as páginas abaixo ou cole o conteúdo na conversa.
 
-| Página | O que o modelo encontra |
+| Página | Conteúdo de referência |
 | --- | --- |
-| `/lua/api/bindings/` e as páginas de módulos vinculadas | Todos os tipos que Lua pode acessar, organizados pelo módulo que você carrega com `require()`. |
-| `/lua/api/context-and-permissions/` | As regras de acesso. Sem elas, o modelo escreve chamadas que lançam exceções em tempo de execução. |
-| `/lua/api/globals/` | Os nomes das variáveis globais disponíveis. |
-| `/lua/api/events/` | Os nomes e os argumentos das funções de evento. |
-| `/lua/api/storage/` | Como usar a persistência de dados para evitar que o modelo recorra a `io.open`. |
-| `/lua/security/` | Vale a pena colar esta página quando o modelo tenta criptografar uma senha escrita diretamente no código. |
-| `/lua/examples/` e `/lua/recipes/` | Exemplos de como resolver tarefas comuns. |
+| `/lua/api/bindings/` e as páginas dos módulos indicadas no catálogo | Todos os tipos acessíveis em Lua, agrupados pelo módulo que os disponibiliza via `require()`. |
+| `/lua/api/context-and-permissions/` | Regras de acesso que o modelo precisa conhecer para evitar chamadas que lançam exceções em tempo de execução. |
+| `/lua/api/globals/` | Nomes das variáveis globais que a API disponibiliza. |
+| `/lua/api/events/` | Funções de evento, com os respectivos nomes e argumentos. |
+| `/lua/api/storage/` | Recursos de persistência de dados para que o modelo dispense `io.open`. |
+| `/lua/security/` | Cole o conteúdo desta página na conversa se o modelo tentar «criptografar» uma senha gravada no código. |
+| `/lua/examples/` e `/lua/recipes/` | Soluções demonstradas em exemplos práticos. |
 
-Se a sua ferramenta tiver acesso à web, como o Claude com busca na web, o Gemini com consulta a fontes ou o ChatGPT com navegação, peça ao modelo que abra esses endereços. Assim ele pode consultar a documentação diretamente.
+Se a ferramenta permitir consultar a web, como no Claude com acesso a páginas, no Gemini com consulta a fontes ou no ChatGPT com navegação, peça ao modelo que abra esses endereços para embasar a resposta na documentação, sem depender do que aprendeu durante o treinamento.
 
-## Configuração por ferramenta
+## Configuração por ferramenta [#tool-notes]
 
-| Ferramenta | Como usar |
+| Ferramenta | Orientações |
 | --- | --- |
-| Claude | Cole o bloco nas instruções de um projeto. Peça ao modelo que abra as páginas de referência antes de escrever e só comente o código quando o motivo de uma decisão precisar de explicação. |
-| Gemini | Cole o bloco em um Gem. O Gemini tende a voltar ao Lua padrão mais rápido, então repita as restrições em conversas longas. |
-| ChatGPT | Use as instruções personalizadas ou um projeto. Com modelos de raciocínio, peça primeiro a lista de bindings que pretendem usar. |
-| Modelos locais | Escreva instruções curtas e diretas no Modelfile. Modelos pequenos tendem a inventar APIs. Divida o pedido em duas etapas, uma para planejar e outra para escrever o script. |
+| Claude | Insira o bloco nas instruções de um projeto e peça ao modelo que consulte as páginas de referência antes de escrever o script. Oriente o modelo a comentar o código apenas quando o motivo de uma decisão não for evidente. |
+| Gemini | Use um Gem para guardar o bloco e reafirme as restrições em conversas longas, pois o Gemini tende a voltar mais depressa ao Lua padrão. |
+| ChatGPT | Coloque o bloco nas instruções personalizadas ou em um projeto. Os modelos de raciocínio costumam responder bem a um pedido inicial para listar os bindings que pretendem usar. |
+| Modelos locais | Mantenha o bloco no Modelfile breve e declarativo. Como modelos pequenos tendem a inventar APIs, ajuda dividir o pedido em duas etapas, com o planejamento antes da escrita do script. |
 
-## Modelo de solicitação
+## Modelo de solicitação [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Peça ao modelo que liste os módulos e eventos e espere sua confirmação. Assim você consegue identificar a maioria das APIs inventadas antes que apareçam no código.
+Peça ao modelo que primeiro liste os módulos e eventos e aguarde a confirmação. A lista ajuda a identificar a maioria das APIs inventadas antes que apareçam no código.
 
-## Erros comuns
+## Erros comuns [#common-mistakes]
 
-| Erro | Comportamento |
+| Erro | Comportamento da API |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Nenhum desses módulos carrega, pois o Lua do ChilloutVR não oferece acesso à rede. |
-| `io.open`, `os.execute` | Esses recursos estão indisponíveis. Use `Storage` para persistir dados e `UnityEngine.Time` ou `os.time()` para consultar o tempo. |
-| `pcall` / `error` | A biblioteca de tratamento de erros fica desativada. Confira os valores antes de fazer a chamada, por exemplo com `IsValid`. |
-| `debug.*`, `load`, `loadstring` | Esses recursos estão indisponíveis. |
-| Variáveis globais com nomes só em minúsculas ou inventados (`players`, `boundObjects`, `PublicBin`) | Confira os nomes disponíveis em [Variáveis globais](/lua/api/globals/). |
-| Corrotinas longas para controlar o tempo | Como o script reage a eventos, prefira temporizadores em `Update()`. |
-| Alterar tipos expostos pelos bindings em tempo de execução (monkey patching) | Os wrappers de objetos do Unity e do CVR são userdata. Uma chamada a `setmetatable` nesses objetos falha. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Nenhum desses módulos pode ser carregado, pois Lua não tem acesso à rede no ChilloutVR. |
+| `io.open`, `os.execute` | Nenhum dos dois está disponível. Para persistir dados, use `Storage`. Para consultar valores de tempo, use `UnityEngine.Time` ou `os.time()`. |
+| `pcall` / `error` | Como a biblioteca de tratamento de erros não é carregada, verifique os valores antes de fazer a chamada, por exemplo com `IsValid`, em vez de tentar capturar a falha. |
+| `debug.*`, `load`, `loadstring` | Recursos indisponíveis. |
+| Nomes de variáveis globais em minúsculas ou inventados (`players`, `boundObjects`, `PublicBin`) | A página [Variáveis globais](/lua/api/globals/) reúne os nomes disponíveis. |
+| Corrotinas longas para controlar o tempo | Prefira temporizadores em `Update()`, pois a execução do script é orientada a eventos. |
+| Alteração de tipos expostos em tempo de execução | Os objetos expostos pelos wrappers do Unity e do CVR são userdata, por isso a chamada a `setmetatable` falha para esses objetos. |
 
-## Lista de verificação antes de publicar
+## Lista de verificação antes da publicação [#checklist-before-you-ship]
 
-1. Confira se cada `require(...)` usa um dos oito módulos disponíveis.
-2. Confira se todas as chamadas de método aparecem na referência de bindings. Cole o script de volta na conversa junto com a página de bindings e peça ao modelo que indique as chamadas que não encontrar.
-3. No nível superior do script, deixe apenas declarações e funções de evento.
-4. Mantenha senhas e outros segredos fora do código (veja [Segurança](/lua/security/)).
-5. Proteja com `IsWornByMe` ou `IsSpawnedByMe` as chamadas que só o proprietário pode fazer.
-6. Confira se o script grava apenas nas chaves de armazenamento previstas, pois os dados do compartimento privado persistem entre sessões.
+1. Verifique se cada chamada a `require(...)` carrega um dos oito módulos disponíveis.
+2. Verifique se cada chamada de método consta na referência de bindings. Para isso, cole o script novamente na conversa, junto com a página de bindings, e peça ao modelo que aponte as chamadas que não conseguir localizar.
+3. Mantenha no nível superior do script apenas as declarações e as funções de evento.
+4. Verifique se o código não traz segredos gravados diretamente nele (consulte as [orientações de segurança](/lua/security/)).
+5. Use `IsWornByMe` ou `IsSpawnedByMe` para verificar a permissão antes de fazer chamadas reservadas ao proprietário.
+6. Confirme que o script só grava nas chaves de armazenamento previstas, pois os dados do compartimento privado são mantidos entre sessões.
 
-## Quando o modelo não consegue avançar
+## Como proceder quando o modelo não consegue avançar? [#when-the-model-is-stuck]
 
-Informe o nome da classe do wrapper. As páginas de bindings listam classes como `_LUAINSTANCE_ScriptedCamera`. Com o nome exato, o modelo encontra a classe com mais facilidade.
+Informe o nome da classe do wrapper. As páginas de bindings listam classes como `_LUAINSTANCE_ScriptedCamera`, e o nome exato ajuda mais o modelo a identificar a classe do que uma descrição.
 
-Antes de o modelo escrever o script, pergunte como você pode testar o comportamento no jogo. Se isso ainda não ajudar, experimente outro modelo, pois cada um costuma ter dificuldades diferentes.
+Antes de o modelo escrever o script, peça que explique como verificar o funcionamento no jogo. Se a dificuldade persistir, tente outro modelo, pois cada um tem limitações diferentes.
 
-## Veja também
+## Tópicos relacionados [#see-also]
 
 [Primeiros passos](/lua/getting-started/), [Referência da API](/lua/api/), [Contexto e permissões](/lua/api/context-and-permissions/) e [Orientações de segurança](/lua/security/).

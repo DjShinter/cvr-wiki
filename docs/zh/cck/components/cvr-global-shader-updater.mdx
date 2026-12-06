@@ -1,56 +1,56 @@
 ---
-title: "CVR Global Shader Updater（全局着色器属性更新器）"
-description: "设置世界中任意着色器都能读取的全局属性，包括四个向量和一张渲染纹理。"
+title: "CVR Global Shader Updater"
+description: "将四个向量和一张渲染纹理设为全局着色器属性，供世界中的任意着色器读取。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 sourceHash: "47c12b68a13a"
 ---
 
-CVR Global Shader Updater 提供四个可由动画驱动的全局 `Vector4`（`CVR_CCK_Global_1` 到 `_4`）。你还可以指定一个名称，绑定一张全局渲染纹理。这些属性可供任意着色器读取。
+CVR Global Shader Updater 提供四个可由动画驱动的全局 `Vector4` 向量（`CVR_CCK_Global_1` 到 `_4`），也可用自定义名称绑定一张全局渲染纹理。这些全局属性可供任意着色器读取。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |--------------------|-----------------|----------------|-------------|
-| `updateValues` | `bool` | `true` | 开启后，每次动画更新组件时，发生变化的向量值原本应写入全局属性。当前游戏构建版本会拒绝这些写入，见[允许的全局属性名](#allowed-global-names)。 |
+| `updateValues` | `bool` | `true` | 开启后，每当动画更新组件，组件就会尝试把变化的向量值写入全局属性。当前游戏版本会拒绝这类写入，详见[允许的全局属性名](#allowed-global-names)。 |
 | `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | 全局向量 `CVR_CCK_Global_1`。 |
 | `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | 全局向量 `CVR_CCK_Global_2`。 |
 | `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | 全局向量 `CVR_CCK_Global_3`。 |
 | `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | 全局向量 `CVR_CCK_Global_4`。 |
-| `updateTexture` | `bool` | `false` | 开启后，每帧将 `renderTexture` 绑定为全局纹理。 |
-| `renderTexture` | `RenderTexture` | 无 | 要绑定的纹理。 |
-| `propertyName` | `string` | 空 | 着色器采样时使用的全局纹理名。留空则跳过纹理绑定。 |
+| `updateTexture` | `bool` | `false` | 开启时，游戏每帧都将 `renderTexture` 绑定为全局纹理。 |
+| `renderTexture` | `RenderTexture` | 无 | 要绑定到全局属性的渲染纹理。 |
+| `propertyName` | `string` | 空 | 着色器用来采样该纹理的全局属性名。留空时不绑定纹理。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-组件只在 `OnDidApplyAnimationProperties` 中尝试写入向量，因此请用动画或会触发动画更新的脚本驱动这些值。每个向量只有在值与上次写入不同时才会再次写入。
+组件只在 `OnDidApplyAnimationProperties` 中尝试写入向量，因此需要通过动画或能触发动画更新的脚本驱动这些值。组件会逐个比较向量，只有与上次写入的值不同时才会再次尝试写入。
 
-纹理由游戏的纹理属性解析管理器处理。组件在 `Start` 时注册，销毁时注销。管理器每帧将各活动组件的 `renderTexture` 绑定到对应的全局属性，前提是组件开启了 `updateTexture` 且名称有效。如果多个组件使用相同名称，每帧只采用第一个。组件销毁时，游戏已不再清除全局纹理，因此最后绑定的纹理会一直保留，直到被其他操作覆盖。
+游戏的纹理属性解析管理器负责绑定纹理，组件在 `Start` 时向它注册，销毁时注销。管理器每帧处理符合条件的组件，将其 `renderTexture` 绑定到对应的全局属性。组件必须处于活动状态、开启 `updateTexture`，并使用有效的属性名。如果多个组件使用同一名称，每帧只采用第一个。现在即使组件销毁，游戏也不会清除全局纹理，最后一次绑定的纹理会保留到下一次覆盖为止。
 
 ## 允许的全局属性名 [#allowed-global-names]
 
-写入全局着色器属性时，游戏只允许使用已登记的名称。各分支对名称的要求不同。公开分支接受所有非空名称，因此你可以在 `propertyName` 中使用任意非空名称。public-scripting 和 public-nightly 分支要求名称以以下前缀之一开头。其他名称的写入会被丢弃，日志中会出现 `[ShaderGlobals] Rejected set` 警告。
+游戏在写入全局着色器属性前会校验名称，只有事先登记的名称才允许写入。各分支的登记条件不同。公开分支接受任意非空名称，因此只要 `propertyName` 不为空，纹理就能以该名称绑定。public-scripting 和 public-nightly 分支则要求名称以以下前缀之一开头，否则游戏会拒绝写入，并在日志中记录 `[ShaderGlobals] Rejected set` 警告。
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-请使用类似 `_CVR_CCK_MyTexture` 的纹理名，这种命名在所有分支上都有效。
+使用 `_CVR_CCK_MyTexture` 这类名称，纹理即可在所有分支上绑定。
 
-:::caution[全局向量无法写入]
-组件直接通过 Unity 查找名为 `CVR_CCK_Global_1` 到 `_4` 的四个全局向量，跳过了名称登记。因此无论名称是什么，当前所有分支都会拒绝写入。如果你的着色器读取了这些向量，它们的值在游戏中始终不会改变。全局纹理会正常登记，因此仍可使用。
+:::caution[全局向量的写入限制]
+组件直接通过 Unity 查找 `CVR_CCK_Global_1` 到 `_4` 这四个全局向量，没有登记名称，因此无论采用什么名称，当前各分支都会拒绝对这些向量的写入。着色器在游戏中读到的向量值始终不变，原因就在这里。全局纹理会正常登记，不受此限制影响。
 :::
 
-## Lua
+## Lua [#lua]
 
-Lua 通过脚本包装类型（`ScriptedCVRGlobalShaderUpdater`）访问向量和字段。脚本只能写入自身所属的内容。
+Lua 脚本可通过包装类 `ScriptedCVRGlobalShaderUpdater` 访问这些向量和字段，但只能写入脚本所属的内容。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Texture Property Parser](cvr-texture-property-parser) 和 [CVR Material Driver](cvr-material-driver)。
+另见 [CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Texture Property Parser](cvr-texture-property-parser) 和 [CVR Material Driver](cvr-material-driver)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRGlobalShaderUpdater`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` 和 `ABI_RC.Core.CVRShaderGlobals` 均位于 `Assembly-CSharp.dll`。
+`ABI.CCK.Components.CVRGlobalShaderUpdater`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` 和 `ABI_RC.Core.CVRShaderGlobals` 均定义在 `Assembly-CSharp.dll` 中。

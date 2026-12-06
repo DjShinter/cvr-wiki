@@ -1,77 +1,77 @@
 ---
 title: "Gravity Zone"
-description: "为指定形状的区域添加重力场，可叠加、覆盖或反转重力，并让区域内的玩家和物理对象适应新的重力方向。"
+description: "在指定形状的区域内为玩家和物理对象设置可叠加、覆盖或反向的重力，并可让玩家随重力方向转动。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Gravity Zone 为指定区域设置独立的重力，支持十一种形状，可沿某个轴向或朝区域中心施加重力。区域重叠时，重力可按优先级覆盖，也可叠加。每个区域都可以单独设置影响玩家、物体或两者，并让区域内的玩家转到双脚朝向新的「下方」。
+Gravity Zone 支持 11 种区域形状，可让区域内的重力沿某一坐标轴或指向区域中心。多个区域重叠时，重力可按优先级覆盖，也可相互叠加。每个区域都可指定重力作用于玩家、物体或两者，并可让区域内的玩家随重力方向转动，使双脚朝向新的下方。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-用于道具时，玩家可以通过道具的内容过滤设置移除 Gravity Zone。
+道具上的 Gravity Zone 可由玩家通过道具的内容过滤设置移除。
 
-物理对象只有在带有 [Physics Influencer](physics-influencer) 且启用了局部重力时，才会受 Gravity Zone 影响。刚体对重力区域没有反应时，通常是这个原因。
+物理对象必须带有 [Physics Influencer](physics-influencer) 并在该组件上启用局部重力，才会受到 Gravity Zone 的影响。刚体对重力区域没有反应，通常是因为缺少该组件或尚未启用局部重力。
 
-## 区域配置
+## 区域配置 [#zone-configuration]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `zoneShape` | `ZoneShape` | `Box` | 区域形状，见下文。 |
-| `center` | `Vector3` | 零向量 | 形状在局部空间中的偏移。`Custom` 模式下不显示。 |
-| `size` | `Vector3` | `(1, 1, 1)` | 盒形使用 X、Y、Z 轴上的完整尺寸。球形用 `x` 表示半径。胶囊体和圆柱体用 `x` 表示半径，用 `y` 表示高度。Inspector 会按形状显示 Radius 和 Height 字段。 |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | 仅用于盒形。可选 `DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）或 `TowardsCenter`（4）。 |
-| `customZoneShapeMesh` | `Mesh` | 无 | 仅用于 `Custom`，指定区域使用的网格。 |
+| `zoneShape` | `ZoneShape` | `Box` | 可选的区域形状见下表。 |
+| `center` | `Vector3` | 零向量 | 区域形状在局部空间中的偏移，选用 `Custom` 时隐藏此字段。 |
+| `size` | `Vector3` | `(1, 1, 1)` | 对盒形区域，三项分别为沿 X、Y、Z 轴的完整尺寸。对球形区域，`x` 为半径。对胶囊体和圆柱体，`x` 为半径，`y` 为高度。Inspector 会按形状显示对应的 Radius 和 Height 字段。 |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | 盒形区域的重力方向，可选 `DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）或 `TowardsCenter`（4）。 |
+| `customZoneShapeMesh` | `Mesh` | 无 | 选用 `Custom` 时，指定用于定义区域形状的网格。 |
 
-### 形状
+### 形状 [#shapes]
 
 | `ZoneShape` | 生成的触发器碰撞体 |
 | --- | --- |
-| `Box`（1） | 大小为 `size` 的 `BoxCollider`。 |
-| `Sphere`（2） | `SphereCollider`，半径为 `size.x`。 |
-| `Capsule`（3） | `CapsuleCollider`，半径为 `size.x`，从一端顶点到另一端顶点的高度为 `size.y`。 |
-| `Cylinder`（4） | 生成高度为 `size.y + 2 * size.x` 的 `CapsuleCollider`，再用一个 `BoxCollider` 裁去两端的圆头，因此 `size.y` 表示两个端面之间的高度。 |
-| `HalfSphere`（5）、`QuarterSphere`（6） | 使用球体和一个 `BoxCollider`，只保留球体上部的一半或四分之一。 |
-| `HalfCapsule`（7）、`QuarterCapsule`（8） | 使用胶囊体和一个负责裁切的 `BoxCollider`。 |
-| `HalfCylinder`（9）、`QuarterCylinder`（10） | 使用胶囊体和一个负责裁切的 `BoxCollider`。 |
-| `Custom`（11） | 基于 `customZoneShapeMesh` 生成凸形的触发器 `MeshCollider`。 |
+| `Box`（1） | 尺寸为 `size` 的 `BoxCollider`。 |
+| `Sphere`（2） | `SphereCollider`，以 `size.x` 为半径。 |
+| `Capsule`（3） | `CapsuleCollider`，以 `size.x` 为半径，`size.y` 为两端顶点之间的总高度。 |
+| `Cylinder`（4） | 先生成总高为 `size.y + 2 * size.x` 的 `CapsuleCollider`，再以 `BoxCollider` 截去两端的圆顶，使两端面相距 `size.y`。 |
+| `HalfSphere`（5）、`QuarterSphere`（6） | 用 `BoxCollider` 截取球体上方的一半或四分之一。 |
+| `HalfCapsule`（7）、`QuarterCapsule`（8） | 用 `BoxCollider` 截取胶囊体的一半或四分之一。 |
+| `HalfCylinder`（9）、`QuarterCylinder`（10） | 用 `BoxCollider` 裁切胶囊体以得到二分之一或四分之一圆柱。 |
+| `Custom`（11） | 根据 `customZoneShapeMesh` 生成凸形 `MeshCollider`，并将其设为触发器。 |
 
-碰撞体都放在自动生成的子对象 `trigger` 上，位于第 2 层。对象必须同时接触该区域的所有碰撞体，才算进入区域。用于裁切的盒形碰撞体就是利用这一规则，只保留形状的一半或四分之一。
+这些碰撞体都位于自动生成的子对象 `trigger` 上，该子对象位于第 2 层。只有同时接触区域内所有碰撞体的对象，才会被判定为在区域内，因此可用盒形碰撞体截取原形状的一半或四分之一。
 
-如果 `Custom` 未指定网格，Inspector 会显示错误“Custom Mesh cannot be null!”。在游戏中，该区域会记录一条警告并销毁自身。
+选用 `Custom` 却未指定网格时，Inspector 会显示错误“Custom Mesh cannot be null!”，而进入游戏后，该区域会记录一条警告并销毁自身。
 
-## 常规配置
+## 常规配置 [#general-configuration]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `gravityMix` | `GravityMix` | `Override` | `Override`（1）覆盖优先级更低的区域。`Additive`（2）将本区域的重力叠加到其余生效区域的计算结果上。 |
-| `priority` | `int` | `0` | 多个覆盖模式的区域重叠时，优先级高的生效。覆盖模式还会排除优先级相同或更低的叠加区域。 |
-| `useStrictMode` | `bool` | `false` | Inspector 中的名称为 Strict Collision。启用后，用较小的形状检测玩家。适合地板与墙面间的四分之一圆柱等狭窄的表面过渡区域。其他情况下保持关闭。 |
-| `gravityType` | `GravityType` | `Absolute` | `Absolute`（1）将 `strength` 直接用作加速度，单位为 m/s²。`Relative`（2）将 `strength` 用作世界重力的倍率。 |
-| `strength` | `float` | `9.81` | 加速度。负值会反转重力方向。取值限制在 -10000 至 10000。 |
-| `gravityEffect` | `GravityEffect` 标志位 | Objects、Players | Inspector 中的名称为 Effected Objects。可选 `Objects`（1）、`Players`（2）、两者或均不选。 |
-| `gravityFalloff` | `AnimationCurve` | 恒为 1 | 该字段会序列化，但在 Inspector 中隐藏，游戏目前也未使用。 |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | 玩家如何转向以对齐重力方向，见下文。 |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | 仅用于 `Custom` 模式。Inspector 中的名称为 Rotation Speed (Degrees/Second)。取值限制在 0 至 3600。 |
+| `gravityMix` | `GravityMix` | `Override` | `Override`（1）以本区域的重力覆盖优先级较低区域的重力。`Additive`（2）则将本区域的重力加到未被其覆盖的其他区域的重力结果上。 |
+| `priority` | `int` | `0` | 处于覆盖模式的区域重叠时，优先级较高的区域生效，并排除优先级与其相同或更低的叠加区域。 |
+| `useStrictMode` | `bool` | `false` | 对应 Inspector 中的 Strict Collision，启用后会用较小的检测形状判断玩家是否在区域内。此设置适用于狭窄的表面过渡处，例如地板与墙面之间的四分之一圆柱，其余情况应保持关闭。 |
+| `gravityType` | `GravityType` | `Absolute` | `Absolute`（1）下，`strength` 表示加速度，单位为 m/s²。`Relative`（2）下，`strength` 表示世界重力的倍率。 |
+| `strength` | `float` | `9.81` | 重力加速度，取值限制在 -10000 至 10000，负值会反转重力方向。 |
+| `gravityEffect` | `GravityEffect` 标志位 | Objects、Players | 对应 Inspector 中的 Effected Objects。可单选 `Objects`（1）或 `Players`（2），也可同时选择或均不选。 |
+| `gravityFalloff` | `AnimationCurve` | 值恒为 1 的曲线 | 该字段会序列化，在 Inspector 中隐藏，游戏目前尚未使用。 |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | 控制玩家如何转动以对齐重力方向，可选模式见下表。 |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | 仅在 `Custom` 模式下使用，对应 Inspector 中的 Rotation Speed (Degrees/Second)，取值限制在 0 至 3600。 |
 
-在 `Relative` 模式下，倍率作用于世界的基础重力。对玩家使用玩家重力，对物体使用物体重力（默认 9.81）。其他区域计算出的结果不参与这次相乘。
+在 `Relative` 模式下，本区域的重力由世界的基础重力乘以倍率得出。对玩家取世界设定的玩家重力，对物体取世界设定的物体重力（默认为 9.81），其他区域的计算结果不计入基准值。
 
-### 玩家重力对齐模式
+### 玩家重力对齐模式 [#player-alignment-modes]
 
 | 值 | 行为 |
 | --- | --- |
-| `Auto`（0） | 对齐速度取决于重力强度。玩家可以在自己的设置中调整速度，以减轻不适。推荐使用此模式。 |
-| `Disabled`（1） | 不对齐，玩家保留零重力下的控制方式。 |
-| `Instantly`（2） | 立即转到与重力对齐的方向。 |
-| `Custom`（3） | 以每秒 `playerGravityCustomAlignmentValue` 度的速度旋转。 |
+| `Auto`（0） | 根据重力强度确定对齐速度，玩家可在个人设置中调整速度以减轻不适。推荐使用此模式。 |
+| `Disabled`（1） | 关闭重力对齐，玩家继续使用零重力下的控制方式。 |
+| `Instantly`（2） | 立即转动玩家，使其与重力方向对齐。 |
+| `Custom`（3） | 玩家以每秒 `playerGravityCustomAlignmentValue` 度的速度转动。 |
 
-只有 `Auto` 会遵循玩家自己的设置。选择其他模式时，Inspector 会提示强制对齐可能引起晕动不适。
+只有 `Auto` 会采用玩家设置的对齐速度。选用其他模式时，Inspector 会发出警告，因为强制对齐可能引发晕动不适。
 
-## 编辑器辅助标记
+## 编辑器辅助标记 [#editor-gizmos]
 
-展开 Editor Gizmos 可找到只在编辑器中生效的选项，它们会同时应用到所有重力区域。Draw Gizmos 控制是否显示辅助标记，Gravity Visual Animation 控制流动动画（关闭后边框依然可见），Opacity 则控制不透明度，范围为 0 至 1。
+Editor Gizmos 折叠栏中的选项仅在编辑器中生效，并统一应用于所有重力区域。Draw Gizmos 控制辅助标记的显示，Gravity Visual Animation 控制流动动画，关闭动画后仍会显示边框。Opacity 用于设置标记的不透明度，范围为 0 至 1。
 
-## 相关内容
+## 相关内容 [#related]
 
-制作水体和浮力时，参见 [Fluid Volume](fluid-volume)。要推动单个刚体，参见 [Force Applicator](force-applicator)。世界的基础重力在 [CVR World](cvr-world) 中设置。`ABI.CCK.Components.GravityZone` 和 `ABI_RC.Systems.Gravity.GravitySystem` 位于 `Assembly-CSharp.dll` 中，`ABI.CCK.Components.CCK_GravityZoneEditor` 位于 `Assembly-CSharp-Editor.dll` 中。
+水体和浮力的设置见 [Fluid Volume](fluid-volume)，对单个刚体施力的方法见 [Force Applicator](force-applicator)。世界的基础重力由 [CVR World](cvr-world) 设置。`ABI.CCK.Components.GravityZone` 和 `ABI_RC.Systems.Gravity.GravitySystem` 定义于 `Assembly-CSharp.dll`，`ABI.CCK.Components.CCK_GravityZoneEditor` 定义于 `Assembly-CSharp-Editor.dll`。

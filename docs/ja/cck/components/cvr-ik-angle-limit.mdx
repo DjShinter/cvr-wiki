@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Angle Limit"
-description: "IK のボーンが傾く角度や、軸の周りでねじれる角度を制限します。"
+description: "IK のボーンの傾きと、軸回りのねじれ角に上限を設けます。"
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-CVR IK Angle Limit は、ボーンが傾ける範囲を、指定した軸を中心とする円すいの内側に制限します。必要に応じて、軸の周りのねじれ角にも上限を設けられます。ゲーム内では、同じゲームオブジェクトに Final IK の `RotationLimitAngle` を設定します。
+CVR IK Angle Limit は、ボーンの傾きを指定軸を中心とする円すいの内側に収め、必要に応じて軸回りのねじれ角にも上限を設けます。ゲームは、同じゲームオブジェクトに Final IK の `RotationLimitAngle` を設定してこの制約を適用します。
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="許可対象：プロップ" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 範囲 | 説明 |
 |--------------|-----------|------------------|----------|-------------|
@@ -18,16 +18,16 @@ CVR IK Angle Limit は、ボーンが傾ける範囲を、指定した軸を中�
 | `limit` | `float` | `45` | 0 から 180 | 傾きの上限です。ボーンが `axis` に対して最大で何度傾けるかを指定します。 |
 | `twistLimit` | `float` | `180` | 0 から 180 | `axis` の周りのねじれ角の上限を度で指定します。`180` にすると、ねじれは制限されません。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Awake` で、ゲームは同じゲームオブジェクトに Final IK の `RotationLimitAngle` を追加し、3 つの値をコピーします。`LateUpdate` のたびに値がコピーされるので、アニメーションで変更できます。
+ゲームは `Awake` で同じゲームオブジェクトに Final IK の `RotationLimitAngle` を追加し、3 つの設定値を渡します。これらの値は `LateUpdate` のたびに反映されるため、アニメーションで変更できます。
 
-オブジェクトを選択すると、エディターに軸と、傾きの上限を示すシアンの円すいが表示されます。
+オブジェクトを選択すると、Unity エディターに基準となる軸と、ボーンが傾ける範囲を示すシアンの円すいが表示されます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR IK Hinge Limit](cvr-ik-hinge-limit) と [CVR Leg](cvr-leg) を参照してください。
+関連するコンポーネントには [CVR IK Hinge Limit](cvr-ik-hinge-limit) と [CVR Leg](cvr-leg) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRIKAngleLimit` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRIKAngleLimit` です。

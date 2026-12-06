@@ -1,17 +1,17 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "نظير CVR Advanced Avatar Settings Trigger للعناصر القابلة للاستدعاء. يغيّر قيم المزامنة عند دخول مؤشّر حيّزه أو بقائه فيه أو خروجه منه."
+description: "نظير CVR Advanced Avatar Settings Trigger للعناصر القابلة للاستدعاء، يغيّر قيم المزامنة عند دخول المؤشّر حيّزه أو بقائه فيه أو خروجه منه."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
 sourceHash: "5f4c63654b60"
 ---
 
-يحدّد CVR Spawnable Trigger حيّز تشغيل يغيّر قيمة مزامنة في [CVR Spawnable](cvr-spawnable) عندما يدخل [CVR Pointer](cvr-pointer) الحيّز أو يبقى فيه أو يغادره. إذا سبق لك إعداد مشغّلات للشخصيات الافتراضية، فستجد أنه يعمل بطريقة تشبه [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)، لكن للعناصر القابلة للاستدعاء.
+يحدّد مكوّن CVR Spawnable Trigger حيّز تشغيل، ويغيّر قيمة مزامنة في مكوّن [CVR Spawnable](cvr-spawnable) عندما يدخله مؤشّر من نوع [CVR Pointer](cvr-pointer) أو يبقى فيه أو يغادره. وهو نظير مكوّن [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) الخاص بالأفاتارات، ويعمل بطريقة مشابهة مع العناصر القابلة للاستدعاء.
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يحتاج المشغّل إلى CVR Spawnable على GameObject نفسه أو على كائن أصل. يختار قيم المزامنة بحسب فهارسها في قائمة `syncValues` لذلك العنصر القابل للاستدعاء.
+يتطلّب المشغّل وجود مكوّن CVR Spawnable على GameObject نفسه أو على أحد أصوله، ويحدّد قيم المزامنة المطلوب تغييرها بفهرس كلّ قيمة في قائمة `syncValues` للعنصر القابل للاستدعاء.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -27,7 +27,7 @@ sourceHash: "5f4c63654b60"
 | `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | فارغ | المهام التي تُنفّذ في كل إطار ما دام مؤشّر داخل الحيّز في الوضع المتقدّم. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | اتجاه المحور الذي تستخدمه مهام البقاء من نوع `SetFromPosition`. القيم الممكنة هي `XPositive` و`XNegative` و`YPositive` و`YNegative` و`ZPositive` و`ZNegative`. |
 
-### مهام الدخول والخروج
+### مهام دخول المؤشّر وخروجه [#enter-and-exit-tasks]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -37,7 +37,7 @@ sourceHash: "5f4c63654b60"
 | `holdTime` | `float` | `0` | مدة بقاء المؤشّر داخل الحيّز بالثواني قبل تنفيذ المهمة. |
 | `updateMethod` | `UpdateMethod` | `Override` | يضبط `Override` (1) القيمة، ويغيّرها `Add` (2) و`Subtract` (3) بمقدار `settingValue`. يبدّل `Toggle` (4) بين `0` و`settingValue`، وينسخ `SetFromPointer` (5) قيمة `value` من المؤشّر. |
 
-### مهام البقاء
+### مهام بقاء المؤشّر في الحيّز [#stay-tasks]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -46,16 +46,16 @@ sourceHash: "5f4c63654b60"
 | `maxValue` | `float` | `1` | الحد الأقصى في `SetFromPosition`. |
 | `updateMethod` | `UpdateMethod` | `SetFromPosition` | يستوفي `SetFromPosition` (1) القيمة خطيًا بين الحدّين الأدنى والأقصى بحسب موضع المؤشّر على امتداد `sampleDirection`. يغيّر `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية، ويستخدم `SetFromDistance` (4) مدى قرب المؤشّر، وينسخ `SetFromPointer` (5) قيمة `value` من المؤشّر. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Start` تعطّل اللعبة المكوّن وتستبدل به مستقبِل تلامس (`TriggerToContact.Create`). إذا كان على GameObject مكوّن Collider، يتّخذ المستقبِل شكله ويُعطّل Collider ما لم يكن هناك مكوّن آخر قد يحتاج إليه. عند غيابه يُستخدم الصندوق المحدّد بـ`areaOffset` و`areaSize`. يشترك صنف اللعبة في حقوله مع `CVRTrigger`.
+تعطّل اللعبة المشغّل عند `Start` وتستبدله بمستقبِل تلامس (`TriggerToContact.Create`). فإذا كان على GameObject مكوّن Collider، اتّخذ المستقبِل شكله وعطّلت اللعبة مكوّن Collider ما لم يحتمل أن يحتاج إليه مكوّن آخر. وفي غيابه يستخدم المستقبِل الصندوق الذي يحدّده `areaOffset` و`areaSize`. ولصنف المشغّل في اللعبة الحقول نفسها التي يتضمّنها `CVRTrigger`.
 
-في الوضع البسيط (عند تعطيل `useAdvancedTrigger`)، يقتصر تأثير دخول المؤشّر إلى الحيّز على ضبط قيمة المزامنة عند الفهرس `settingIndex` على `settingValue`. في الوضع المتقدّم تُنفّذ قوائم مهام الدخول والخروج والبقاء كما تبيّن الجداول أعلاه، ويحدّد `allowedTypes` المؤشّرات المقبولة.
+عند تعطيل `useAdvancedTrigger` يعمل المشغّل في الوضع البسيط، فيقتصر أثر دخول المؤشّر الحيّز على استبدال قيمة المزامنة عند الفهرس `settingIndex` بالقيمة `settingValue`. وفي الوضع المتقدّم ينفّذ المشغّل قوائم مهام الدخول والخروج والبقاء على النحو المبيّن في الجداول، ويحدّد `allowedTypes` أنواع المؤشّرات التي يستجيب لها.
 
-تتغيّر القيمة فقط عندما ترجّح اللعبة أن لعميلك سلطة التحكّم في العنصر القابل للاستدعاء. يحدث ذلك إذا كنت تمسك بالعنصر الذي يتبعه المؤشّر أو تزامنه، أو إذا كان المؤشّر على شخصيتك الافتراضية، أو إذا لامس مؤشّر من العالم عنصرًا تزامنه أنت. إذا لم تلاحظ أثرًا للمشغّل عند اختباره، فتحقّق من هذا الشرط أولًا.
+لا يغيّر العميل القيمة إلا إذا رجّحت اللعبة أن له سلطة التحكّم في العنصر القابل للاستدعاء. وينطبق ذلك إذا كان اللاعب المحلي يمسك بالعنصر الذي يتبعه المؤشّر أو كان عميله يزامن ذلك العنصر، أو إذا كان المؤشّر على أفاتار اللاعب المحلي، أو إذا لامس مؤشّر من العالم عنصرًا يزامنه العميل المحلي. وهذا أوّل شرط يُتحقَّق منه إذا بدا أن المشغّل بلا أثر أثناء الاختبار.
 
-في المحرر، يُرسم صندوق المشغّل المحدّد بلون سماوي، أو تُرسم كرة إذا اقتصرت مهام البقاء على `SetFromDistance`. تبيّن الأسهم اتجاه أخذ العيّنة.
+عند تحديد المشغّل، يرسم المحرّر صندوقه باللون السماوي، ويعرضه على شكل كرة إذا كانت مهام البقاء من نوع `SetFromDistance` وحده، وتشير الأسهم إلى اتجاه أخذ العيّنة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-الأنواع المعنيّة هي `ABI.CCK.Components.CVRSpawnableTrigger` و`ABI.CCK.Components.CVRTrigger` و`NAK.Contacts.TriggerToContact` في `Assembly-CSharp.dll`. راجع أيضًا [CVR Spawnable](cvr-spawnable) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).
+يستند سلوك المشغّل إلى الأنواع `ABI.CCK.Components.CVRSpawnableTrigger` و`ABI.CCK.Components.CVRTrigger` و`NAK.Contacts.TriggerToContact` في `Assembly-CSharp.dll`. ومن المكوّنات ذات الصلة [CVR Spawnable](cvr-spawnable) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) و[CVR Pointer](cvr-pointer).

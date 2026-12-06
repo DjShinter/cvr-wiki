@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Älterer Pointer für Trigger der Advanced Avatar Settings (AAS). Die leere Unterklasse von CVR Pointer ist im Menü Add Component ausgeblendet."
+description: "Älterer Pointer für Trigger der Advanced Avatar Settings. Die leere Unterklasse von CVR Pointer ist im Menü Add Component ausgeblendet."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-Diese frühere Variante des Pointers ist eine leere Unterklasse von [CVR Pointer](cvr-pointer). Bereits eingerichtete Pointer funktionieren weiter. Die Komponente ist im Menü Add Component ausgeblendet. Verwende für neue Inhalte direkt CVR Pointer.
+Der Pointer ist eine ältere Variante des [CVR Pointer](cvr-pointer) und als leere Unterklasse umgesetzt. Bestehende Pointer funktionieren weiterhin, obwohl das Menü Add Component diese Variante ausblendet. Für neue Inhalte empfiehlt sich direkt der CVR Pointer.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Im CCK und im Spiel erbt die Klasse lediglich von `CVRPointer`:
+Sowohl im CCK als auch im Spiel beschränkt sich die Klasse darauf, von `CVRPointer` zu erben:
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-Alle Felder und das gesamte Laufzeitverhalten stammen daher von [CVR Pointer](cvr-pointer). Die CCK-Version ergänzt lediglich ein Gizmo im Editor, das an der Position des Pointers eine kleine cyanfarbene Kugel mit dem Radius `0.015` anzeigt.
+Der [CVR Pointer](cvr-pointer) bestimmt daher sämtliche Felder und das Verhalten zur Laufzeit. Die CCK-Version ergänzt im Editor lediglich ein Gizmo, das den Pointer durch eine kleine cyanfarbene Kugel mit dem Radius `0.015` markiert.
 
-:::note[Legacy]
-Das CCK blendet die Komponente im Menü Add Component aus (`[AddComponentMenu("/")]`) und lässt sie für bestehende Pointer weiter verfügbar. Sie ist nicht als veraltet markiert. Verwende für neue Inhalte [CVR Pointer](cvr-pointer).
+:::note[Kompatibilität mit älteren Inhalten]
+Das CCK blendet die Komponente mit `[AddComponentMenu("/")]` im Menü Add Component aus, ohne sie als veraltet zu kennzeichnen. Vorhandene Pointer funktionieren weiterhin. Für neue Inhalte ist der [CVR Pointer](cvr-pointer) vorgesehen.
 :::
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Pointer](cvr-pointer) und [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+[CVR Pointer](cvr-pointer) und [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.
+Die Klasse `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` liegt in `Assembly-CSharp.dll`.

@@ -1,59 +1,59 @@
 ---
 title: "CCK Build Action"
-description: "Komponent til Unity-editoren, som slår objekter til eller fra, ændrer dem, fjerner dem eller opretter instanser, mens CCK bygger dit indhold. Hver målplatform kan have sin egen opsætning."
+description: "Med denne editorkomponent kan CCK slå objekter til og fra, ændre eller fjerne dem eller oprette instanser under build. Hver målplatform kan have sin egen opsætning."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction` udfører en række ændringer i din scene eller prefab, mens CCK bygger den. Brug komponenten, hvis du vil udgive forskellige opsætninger til Windows og Android fra samme projekt. CCK fjerner selve komponenten før upload.
+Med `CCKBuildAction` kan det samme projekt udgives med forskellige opsætninger til Windows og Android, fordi komponenten udfører de angivne ændringer i scenen eller prefabben under build. CCK fjerner komponenten fra buildet før upload.
 
 <Badge text="Kun i editoren" variant="note" />
 
-Tilføj den via **Add Component > ChilloutVR Editor > CCK Build Action**. CCK ændrer kun den kopi, der bruges til buildet, så den scene, du arbejder i, forbliver uændret.
+Tilføj komponenten via **Add Component > ChilloutVR Editor > CCK Build Action**. Ændringerne sker på den kopi, CCK bygger fra, så de påvirker ikke den scene, du arbejder i.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Flag for de målplatforme, hvor handlingerne køres. |
-| `buildActions` | `BuildAction[]` | tom | Handlinger i den rækkefølge, de køres. |
+| `platformType` | `PlatformType` | `Windows, Android` | Flag, der angiver, hvilke målplatforme handlingerne gælder for. |
+| `buildActions` | `BuildAction[]` | tom | Listen over handlinger i kørselsrækkefølge. |
 
-### PlatformType (flag)
+### PlatformType (flag) [#platformtype-flags]
 
 | Værdi | Målplatform |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-Hver post har en `actionType` og et `targetObject`. De øvrige felter afhænger af handlingstypen. Inspector viser kun de felter, der passer til den type, du har valgt.
+Hver post angiver handlingen i `actionType` og dens mål i `targetObject`. Blandt de øvrige felter viser Inspector kun dem, der hører til den valgte handlingstype.
 
-| Handlingstype | Mål | Bruger | Effekt |
+| Handlingstype | Mål | Anvendte felter | Virkning |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` eller `Behaviour` | `boolValue` (Enabled) | Kalder `SetActive` på et GameObject eller sætter `enabled` på en Behaviour. |
-| `SetPropertyValue` | vilkårligt objekt | `propertyName` og ét værdifelt | Sætter en offentlig skrivbar egenskab eller et offentligt felt ud fra navnet. |
-| `DestroyObject` | `GameObject` eller `Component` i scenen | ingen | Fjerner målet. CCK afviser assets uden for scenen. |
-| `InstantiateObject` | prefab af typen `GameObject` | ingen | Opretter en instans af prefaben og kører derefter handlingerne på den nye instans’ rodobjekt. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Sætter laget. Hvis Include Children er slået til, sætter den også laget på de direkte underobjekter. |
+| `SetGameObjectOrBehaviourState` | `GameObject` eller `Behaviour` | `boolValue` (Enabled) | Kalder `SetActive`, hvis målet er et GameObject, eller sætter `enabled`, hvis målet er en Behaviour. |
+| `SetPropertyValue` | et vilkårligt objekt | `propertyName` og ét værdifelt | Slår en offentlig, skrivbar egenskab eller et offentligt felt op efter navn og sætter værdien. |
+| `DestroyObject` | `GameObject` eller `Component` i scenen | ingen | Fjerner det angivne objekt eller den angivne komponent. CCK afviser assets uden for scenen. |
+| `InstantiateObject` | prefab af typen `GameObject` | ingen | Opretter en instans af prefabben og kører handlingerne på instansens rodobjekt. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Sætter objektets lag og gør det samme for dets direkte underobjekter, hvis Include Children er slået til. |
 
-`SetPropertyValue` læser værdien fra det felt, der passer til egenskabens type. Det kan være `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` eller `colorValue`. Hvis egenskaben har en anden type, viser Inspector, at typen ikke understøttes.
+Egenskabens type afgør, hvilket felt `SetPropertyValue` henter værdien fra. Felterne er `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` eller `colorValue`. Ved andre typer viser Inspector, at typen ikke understøttes.
 
-## Sådan virker komponenten
+## Kørselsforløb [#behaviour]
 
-Når CCK forbehandler avatarer, spawnables og verdener, gennemgår det alle `CCKBuildAction`-komponenter i indholdet. Handlingerne kører kun, hvis den aktive målplatform passer til `platformType`. Hvis du slår komponenten fra i Inspector, springer CCK den over. Felterne vises med gråt, så længe komponenten er slået fra.
+Under forbehandlingen af avatarer, props og verdener kører CCK hver `CCKBuildAction` i indholdet, hvis den aktive målplatform er angivet i `platformType`. Slår du komponenten fra i Inspector, springer CCK den over, og dens felter vises med gråt.
 
-Du kan kæde flere `InstantiateObject`-handlinger sammen. Kæden stopper med en fejl ved en dybde på 10. På den nye instans kører kun handlingerne på rodobjektet. Handlinger på underobjekterne springes over.
+Handlinger af typen `InstantiateObject` kan danne en kæde, som CCK afbryder med en fejl ved en dybde på 10. For hver ny instans kører CCK kun handlingerne på rodobjektet, så handlinger på underobjekterne springes over.
 
-Hvis en handling udløser en undtagelse, skriver CCK den i loggen og afbryder resten af listen for den pågældende komponent.
+Ved en undtagelse skriver CCK fejlen i loggen og springer de resterende handlinger på den pågældende komponent over.
 
-Komponenten implementerer CCK's markørinterface `ICCKEditorOnly`, så CCK fjerner den før upload.
+CCK udelader komponenten fra det build, der uploades, fordi den implementerer markørinterfacet `ICCKEditorOnly` for komponenter, der kun bruges i editoren.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Description](cvr-description).
+Se også [CVR Description](cvr-description).
 
-## Kilde
+## Kilde [#source]
 
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` i `Assembly-CSharp.dll` og `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` i `Assembly-CSharp-Editor.dll`.
+Komponenten er `CCK.CE.Runtime.BuildActions.CCKBuildAction` i `Assembly-CSharp.dll`, og buildprocessoren er `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` i `Assembly-CSharp-Editor.dll`.

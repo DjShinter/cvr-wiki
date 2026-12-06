@@ -1,109 +1,109 @@
 ---
 title: "CVR Video Player"
-description: "Video player na naka-sync sa network para sa mga world at prop, na may mga playlist, built-in na UI, ilang audio mode at mga playback event."
+description: "Video player na naka-sync sa network para sa mga world at prop, na may mga playlist, built-in na UI, iba't ibang mode ng audio at mga event sa playback."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-Gamitin ang CVR Video Player para mag-play ng naka-sync na video sa mga world at prop. Nagre-render ito sa isang RenderTexture, puwedeng magpakita ng built-in na library UI, at nagpe-play ng audio sa Direct, Audio Source o RoomScale mode. Nagti-trigger ito ng UnityEvents kapag nagsimula, natapos o na-pause ang playback at kapag nagbago ang URL.
+Nagsi-sync ng playback sa mga world at prop ang CVR Video Player. Nagre-render ito ng video sa isang RenderTexture at puwedeng magpakita ng built-in na UI para sa library. Puwedeng i-play ang audio sa mode na Direct, Audio Source o RoomScale, at nagti-trigger ang component ng mga UnityEvent sa pagsisimula, pagtatapos o pag-pause ng playback at sa pagbabago ng URL.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Hanggang isang video player lang ang puwedeng ilagay sa bawat prop. Inaalis ang mga sobra kapag nag-load ang prop. Puwede ring alisin ng mga manlalaro ang mga video player sa mga prop gamit ang sarili nilang content filter para sa prop.
+Hanggang isang video player lamang ang pinapayagan sa bawat prop, kaya inaalis ang anumang sobra sa pag-load. Puwede ring gamitin ng bawat manlalaro ang content filter para sa mga prop upang alisin ang mga video player na nasa mga ito.
 
-## Pangkalahatan
+## Mga pangkalahatang setting [#general]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `playerId` | `string` | bagong GUID | Nakatago. Ginagawa sa `Reset()`. Ito ang ID ng video player para sa pag-sync. |
-| `syncEnabled` | `bool` | `true` | Network Sync ang label sa Inspector. Sini-sync nito ang URL, playback state at oras ng video sa instance. |
-| `autoplay` | `bool` | `false` | Play On Awake ang label sa Inspector. Kung walang ibang nagpe-play, ipe-play ang `playOnAwakeObject` sa pagsisimula. Kung wala itong nakatakdang value, unang video ng unang playlist ang ipe-play. |
-| `interactiveUI` | `bool` | `true` | Ipakita ang built-in na library UI. Kailangan ang `videoPlayerUIPosition`. |
-| `videoPlayerUIPosition` | `Transform` | wala | Parent ng UI. Ilipat o i-scale ito para ipuwesto ang UI. Puwede kang gumamit ng GameObject na walang laman. Gumuguhit ang editor ng wireframe na outline ng UI rito. |
-| `localPlaybackSpeed` | `float` | `1` | Bilis ng playback, mula 0.5 hanggang 2. Sa `2`, dalawang segundo ng video ang nagpe-play kada segundo. |
-| `ProjectionTexture` | `RenderTexture` | wala | Output na texture. Pindutin ang Create Sample Render Texture sa Inspector para gumawa nito. Naglalagay ng mga itim na bar kung kailangan para magkasya ang video sa aspect ratio ng texture. |
-| `subtitleTextComponents` | `List<Text>` | walang laman | Field ng CCK para sa mga subtitle label. Walang katumbas na field sa kasalukuyang build ng laro dahil ipinapakita nito ang mga subtitle sa sarili nitong UI. |
+| `playerId` | `string` | bagong GUID | Nakatagong ID na binubuo sa `Reset()` para matukoy ang video player sa pag-sync. |
+| `syncEnabled` | `bool` | `true` | May label na Network Sync sa Inspector. Sini-sync sa instance ang URL, state ng playback at kasalukuyang oras sa video. |
+| `autoplay` | `bool` | `false` | May label na Play On Awake sa Inspector. Kung walang ibang nagpe-play sa pagsisimula, ipe-play ang `playOnAwakeObject` o, kung walang nakatakda rito, ang unang video ng unang playlist. |
+| `interactiveUI` | `bool` | `true` | Ipinapakita ang built-in na UI ng library. Kailangan nito ang `videoPlayerUIPosition`. |
+| `videoPlayerUIPosition` | `Transform` | wala | Parent ng UI. Para ipuwesto ang UI, ilipat o i-scale ang parent. Puwedeng gumamit ng GameObject na walang laman. Sa Unity Editor, iginuguhit dito ang balangkas ng UI bilang wireframe. |
+| `localPlaybackSpeed` | `float` | `1` | Bilis ng playback na mula 0.5 hanggang 2. Sa bilis na `2`, dalawang segundo ng video ang napapanood sa bawat segundo. |
+| `ProjectionTexture` | `RenderTexture` | wala | Texture na pinagrere-renderan ng video. Gumagawa nito ang button na Create Sample Render Texture sa Inspector. Nilalagyan ng mga itim na bar ang video kung kailangan para magkasya sa aspect ratio ng texture. |
+| `subtitleTextComponents` | `List<Text>` | walang laman | Field ng CCK para sa mga label ng subtitle. Walang katumbas na field sa kasalukuyang build ng laro, na nagpapakita ng mga subtitle sa sarili nitong UI. |
 
-:::note[Coming in public-nightly]
-Mula sa build 27128313 (2026-12-03), gumagana na ang `localPlaybackSpeed` para sa mga manlalarong gumagamit ng VLC decoder. Dati, bilis na katumbas na ng kasalukuyang bilis lang ang tinatanggap ng VLC, kaya normal na bilis pa rin ang playback. Parehong nilalaktawan na ng dalawang decoder ang pagbabago ng bilis kung 0.005 o mas maliit ang diperensiya sa kasalukuyang bilis. Gumagamit na rin ang VLC ng precise seek kapalit ng fast seek.
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27128313 (2026-12-03), gumagana na ang `localPlaybackSpeed` para sa mga manlalarong gumagamit ng VLC decoder. Dati, tinatanggap lamang ng VLC ang bilis na kapareho ng kasalukuyang bilis, kaya nananatili sa normal na bilis ang playback. Nilalaktawan na ng dalawang decoder ang pagbabago kung 0.005 o mas maliit ang diperensiya ng hiniling na bilis sa kasalukuyan. Sa VLC, pinalitan na ng tumpak na paglipat sa ibang punto sa video ang dating mabilis na paglipat.
 :::
 
-:::note[Coming in public-nightly]
-Mula sa build 27128313 (2026-12-03), kapag naka-on ang Network Sync at nagsimula kang manood, hinihintay muna ng video player ang sagot ng game server sa request nitong mag-sync bago nito i-play ang URL na hawak na nito. Kung tanggihan ng server ang request, lokal nitong ipe-play ang URL na iyon. Agad na ipinapadala sa instance ang oras sa video kapag nag-pause ka ng video na hindi livestream o kapag nag-seek ang video player para mag-sync habang naka-pause. Pagkatapos nitong lumundag sa ibang oras para itama ang diperensiya sa playback, maghihintay ito ng limang segundo bago muling gumawa ng ganoong correction.
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27128313 (2026-12-03), kapag naka-enable ang Network Sync at nagsimulang manood ang isang manlalaro, hinihintay muna ng video player ang sagot ng server ng laro sa kahilingan nitong mag-sync, kaya hindi nito agad pini-play ang URL na nakatakda na. Kung tanggihan ng server ang kahilingan, lokal na ipe-play ang URL na iyon. Agad na ipinapadala ng video player sa instance ang kasalukuyang oras sa video kapag na-pause ang video na hindi livestream o kapag lumipat ang player sa ibang punto sa video para mag-sync habang naka-pause. Kapag lumipat ang video player sa ibang punto sa video para itama ang diperensiya sa playback, naghihintay ito ng limang segundo bago muling gumawa ng ganoong pagwawasto.
 :::
 
-## Audio
+## Mga setting ng audio [#audio]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Panimulang volume, mula 0 hanggang 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Tingnan ang susunod na table. Puwede itong baguhin sa runtime gamit ang `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | wala | Template para sa mode na `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | walang laman | Mga speaker para sa `RoomScale`. May `type` (channel) at `audioSource` ang bawat entry. |
+| `playbackVolume` | `float` | `1` | Volume sa pagsisimula, mula 0 hanggang 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Mode ng audio na inilalarawan sa kasunod na talahanayan. Puwedeng palitan sa runtime gamit ang `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | wala | AudioSource na magsisilbing template sa mode na `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | walang laman | Mga speaker na ginagamit sa `RoomScale`, na may `type` (channel) at `audioSource` sa bawat entry. |
 
-| `AudioMode` | Paano ito gumagana |
+| `AudioMode` | Pag-andar |
 | --- | --- |
-| `Direct` (2) | Karaniwang 2D audio na wala nang kailangang i-set up. (Value na 1 ang dating Direct2D mode.) |
-| `AudioSource` (3) | Gumagawa ang laro ng child na audio source sa runtime at kinokopya ang settings ng `customAudioSource` (falloff, range at iba pa), kaya puwedeng manatiling naka-disable ang template. |
-| `RoomScale` (4) | Experimental. May isang speaker kada channel para sa 5.1 o 7.1 audio. Mas pangit ang tunog ng stereo sa mode na ito. Magsimula sa sample na `VideoPlayerRoomScaleAudioPrefab` sa `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| `Direct` (2) | Simpleng 2D audio na walang kailangang i-set up. (Ang 1 ay value ng dating mode na Direct2D.) |
+| `AudioSource` (3) | Sa runtime, gumagawa ang laro ng child na audio source at kinokopya rito ang mga setting ng `customAudioSource` (falloff, range at iba pa), kaya puwedeng manatiling naka-disable ang template. |
+| `RoomScale` (4) | Eksperimental na mode na gumagamit ng tig-isang speaker sa bawat channel para sa 5.1 o 7.1 audio. Mas mababa ang kalidad ng tunog kapag stereo ang audio sa mode na ito. Gamitin bilang panimula ang sample na `VideoPlayerRoomScaleAudioPrefab` sa `Assets/CVR.CCK/Samples/VideoPlayer/`. |
 
-Ito ang mga type ng channel na ginagamit ng mga RoomScale speaker (`AudioChannelMaskFlags`). `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` at `SideRight`.
+Ginagamit ng mga speaker sa room scale mode ang mga type ng channel (`AudioChannelMaskFlags`) na `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` at `SideRight`.
 
-## Mga playlist
+## Mga playlist [#playlists]
 
-Ang `entities` ay isang `List<CVRVideoPlayerPlaylist>`. Bawat playlist ay may `playlistTitle`, `playlistThumbnailUrl` at `playlistVideos`. Nasa table ang mga field ng bawat video sa playlist (`CVRVideoPlayerPlaylistEntity`).
+Ang `entities` ang listahan ng mga playlist (`List<CVRVideoPlayerPlaylist>`). May `playlistTitle`, `playlistThumbnailUrl` at `playlistVideos` ang bawat playlist. Nakalista sa talahanayan ang mga field ng bawat video (`CVRVideoPlayerPlaylistEntity`).
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `videoTitle` | `string` | Pamagat na ipinapakita sa UI. |
+| `videoTitle` | `string` | Pamagat ng video sa UI. |
 | `videoUrl` | `string` | URL ng video. |
 | `thumbnailUrl` | `string` | URL ng thumbnail. |
-| `introEndInSeconds` | `int` | Oras kung kailan nagtatapos ang intro. |
-| `creditsStartInSeconds` | `int` | Oras kung kailan nagsisimula ang credits. |
+| `introEndInSeconds` | `int` | Punto sa video kung saan nagtatapos ang intro. |
+| `creditsStartInSeconds` | `int` | Punto sa video kung saan nagsisimula ang credits. |
 
-Para pumili ng video na awtomatikong magpe-play sa pagsisimula, gamitin ang Set as Play On Awake Object sa video. Sine-save nito ang napili mo sa `playOnAwakeObject`. Para alisin ang napili, gamitin ang Remove Play On Awake Object.
+Para magtakda ng video na magpe-play sa pagsisimula, piliin ang Set as Play On Awake Object sa video upang mai-save ito sa `playOnAwakeObject`. Inaalis ng Remove Play On Awake Object ang nakatakdang video.
 
-## Mga event
+## Mga event [#events]
 
-| Pangalan | Kailan nangyayari |
+| Pangalan | Kundisyon |
 | --- | --- |
-| `startedPlayback` | Nagsisimula ang playback. |
-| `finishedPlayback` | Natatapos ang video. |
-| `pausedPlayback` | Naka-pause na ang playback. |
-| `setUrl` | Nagtatakda ng bagong URL. |
+| `startedPlayback` | Sa pagsisimula ng playback. |
+| `finishedPlayback` | Sa pagtatapos ng video. |
+| `pausedPlayback` | Kapag na-pause ang playback. |
+| `setUrl` | Kapag may itinakdang bagong URL. |
 
-:::note[Coming in public-nightly]
-Mula sa build 27128313 (2026-12-03), kapag natapos mag-load ang video habang naka-pause ang video player, mananatili itong naka-pause at magti-trigger ng `pausedPlayback` sa halip na `startedPlayback`. Sa VLC decoder, mananatili rin itong tahimik hanggang sa i-play mo ito.
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27128313 (2026-12-03), kung matapos mag-load ang video habang naka-pause ang video player, mananatiling naka-pause ang video at `pausedPlayback` ang mati-trigger sa halip na `startedPlayback`. Kung VLC ang decoder, wala ring audio hanggang sa i-play ang video.
 :::
 
-May event din ang build ng laro na `subtitleChange` na nagti-trigger kapag nagbago ang linya ng subtitle. Wala pa ito sa CCK component. Dumadaan ang lahat ng event sa mga UnityEvent check ng content filter.
+Nagti-trigger din ang build ng laro ng event na `subtitleChange` kapag nagbago ang linya ng subtitle, bagaman wala pa ito sa component ng CCK. Sinusuri ng content filter ang lahat ng event ayon sa mga patakaran nito para sa UnityEvent.
 
-## Mga method
+## Mga method [#methods]
 
-Puwede mong tawagin mula sa UnityEvents ang mga CCK method na `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` at `SetAudioMode(int)`. May iba pang method at property sa build ng laro, kasama ang mga nasa table.
+Mula sa mga UnityEvent, puwedeng tawagin ang mga method ng CCK na `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` at `SetAudioMode(int)`. May karagdagang mga member sa build ng laro, kabilang ang mga nasa talahanayan.
 
-| Miyembro | Paglalarawan |
+| Member | Paglalarawan |
 | --- | --- |
-| `SetVolume(float)` | Baguhin ang volume. |
-| `SetTime(double)` | Lumipat sa ibang oras sa video. |
-| `SetVideo(playlist, video)` | Pumili ng entry sa playlist. |
-| `SetMaxResolution(int)` | Limitahan ang resolution ng stream (144 hanggang 1440 pataas, 720p ang default). |
-| `SetYTAudioOnly(bool)` | Gamitin ang mga stream na audio lang. |
-| `SetBuiltinWhitelistUrl(string)` | Magtakda ng URL. Pumapalya ito kung wala ang URL sa built-in na allowlist ng mga URL. |
-| `SetControlPermission(permission)` | Baguhin kung sino ang puwedeng kumontrol sa video player (`ControlPermission`). |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Mga getter ng state. Karamihan ay nagbabalik ng `null` hanggang sa ma-initialize ang video player. |
+| `SetVolume(float)` | Itinatakda ang volume. |
+| `SetTime(double)` | Lumilipat sa ibang punto sa video. |
+| `SetVideo(playlist, video)` | Pumipili ng entry sa playlist. |
+| `SetMaxResolution(int)` | Nagtatakda ng limitasyon sa resolution ng stream, mula 144 hanggang 1440 at mas mataas pa. Ang default ay 720p. |
+| `SetYTAudioOnly(bool)` | Nagtatakda kung audio lamang ang i-stream. |
+| `SetBuiltinWhitelistUrl(string)` | Nagtatakda ng URL kung nasa built-in na allowlist ito. Nabibigo ang tawag kung wala roon ang URL. |
+| `SetControlPermission(permission)` | Nagtatakda kung sino ang may pahintulot na gumamit ng mga kontrol ng video player (`ControlPermission`). |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Mga getter para sa state ng video player. Karamihan ay nagbabalik ng `null` hanggang sa ma-initialize ang video player. |
 
-Hanggang 10 beses kada 20 segundo ka lang puwedeng magtakda ng URL nang lokal. Kung hindi pinagkakatiwalaan ng URL policy ang URL, hihingi muna ng kumpirmasyon sa manlalaro bago ito i-play.
+Hanggang 10 tawag kada 20 segundo lamang ang pinapayagan sa lokal na pagtatakda ng URL. Hihingi muna ang laro ng kumpirmasyon sa manlalaro bago mag-play mula sa isang URL na hindi pinagkakatiwalaan ng patakaran para sa mga URL.
 
-## Mga sinusuportahang media
+## Mga sinusuportahang media [#supported-media]
 
-Gumagamit ang playback ng AVPro Video. Tingnan ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) para sa mga format at codec.
+AVPro Video ang ginagamit sa playback, kaya ang [listahan ng mga media na sinusuportahan ng AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) ang reperensiya para sa mga format at codec.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) at [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+Tingnan din ang [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) at [CVR LTCGI Adapter](cvr-ltcgi-adapter).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang code na tinutukoy sa page na ito ay `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` at `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` sa `Assembly-CSharp.dll`.
+Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` at `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` sa `Assembly-CSharp.dll`.

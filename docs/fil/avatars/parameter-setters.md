@@ -1,30 +1,30 @@
 ---
 title: "Mga Setter ng Parameter"
-description: "Mga paraan ng pagsulat sa mga parameter ng Animator ng avatar habang tumatakbo ang laro (OSC, AAS menu, mga profile, parameter stream, animator driver, contact, sensor, Lua at WASM) at kung alin ang nagsi-sync."
+description: "Lahat ng paraan ng pagsulat sa mga parameter ng Animator ng avatar sa runtime (OSC, menu ng AAS, mga profile, parameter stream, animator driver, contact, sensor, Lua at WASM), kasama ang mga paraang nagsi-sync ng value."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 sourceHash: "5d923478d984"
 ---
 
-Maraming paraan para magsulat sa mga parameter ng avatar, at depende sa dinaanan ng pagsulat kung magsi-sync ang value. Karamihan ay dumadaan sa `AvatarAnimatorManager.SetParameter`. Nilalaktawan nito ang mga core parameter at mga parameter na kontrolado ng animation curve. Sa client ng gumagamit ng avatar, inilalagay nito ang mga value sa AAS payload. Para sa lokal na avatar, tinatawag ito ng `PlayerSetup.ChangeAnimatorParam` at ina-update din ang mga menu. Lokal na Animator lang ang nababago ng mga direktang tumatawag sa `Animator` ng Unity (contact, sensor at WASM).
+Depende sa paraang ginamit sa pagbabago ng parameter ng avatar kung magsi-sync ang value. Karamihan sa mga pagbabago ay dumadaan sa `AvatarAnimatorManager.SetParameter`, na lumalaktaw sa mga core parameter at sa mga parameter na kontrolado ng animation curve. Sa client ng gumagamit ng avatar, inilalagay rin nito ang mga value sa payload para sa pag-sync ng AAS. Para sa lokal na avatar, tinatawag ng `PlayerSetup.ChangeAnimatorParam` ang naturang method at ina-update rin ang mga menu. Sa mga paraang direktang tumatawag sa `Animator` ng Unity (contact, sensor at WASM), sa lokal na Animator lamang nagbabago ang value.
 
-## Mga paraan ng pagsulat
+## Mga paraan ng pagsulat [#mechanisms]
 
-| Paraan | Code ng laro | Daan ng pagsulat | Nagsi-sync? |
+| Paraan | Code ng laro | Pagsulat ng value | Pag-sync |
 | --- | --- | --- | --- |
-| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | `ChangeAnimatorParam(..., OSC)`. Tumatanggap ng int, float at bool. Kapag walang argument ang message, `1.0` ang isinusulat. Ginagamit din ang mga float sa face tracking. Tingnan ang [OSC Face Tracking](/avatars/osc-face-tracking/). | oo |
-| AAS menu | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | `ChangeAnimatorParam(..., QuickMenu)` o `ChangeAnimatorParam(..., MainMenu)`. | oo |
-| Mga profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Tinatawag ng `ApplyAdvancedSettingsFileProfile` ang `SetParameter` para sa bawat naka-save na value. | oo |
-| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | Tinatawag ng target na `AvatarAnimator` ang `ChangeAnimatorParam` sa sariling avatar lang ng lokal na manlalaro. Nagsusulat ang ibang target sa `Animator` ng Unity, sa `CVRVariableBuffer` o sa value ng spawnable. Tingnan ang [Mga Parameter Stream](/avatars/parameter-streams/). | sa target na `AvatarAnimator` lang |
-| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Tinatawag nito ang `AvatarAnimatorManager.SetParameter` sa Animator ng lokal na avatar. Sa ibang Animator, direkta nitong tinatawag ang `Animator.SetFloat`/`SetInteger`/`SetBool`. | sa lokal na avatar |
-| Mga contact (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Isinusulat ang value ng contact gamit ang `Animator.SetFloat`, `SetInteger` o `SetBool`. | hindi |
-| Mga sensor (`Sensor`) | `Koneko.Sensors.Sensor` | Isinusulat ang `Distance`, `BoxDistance`, signed distance at mga component ng rotation, at mga value para sa bawat target gamit ang `Animator.Set*`. | hindi |
-| Lua | `ABI_RC.API.Avatar` | Gamit ng `Avatar.SetParameter` ang `ChangeAnimatorParam` sa lokal na avatar at `AvatarAnimatorManager.SetParameter` sa mga remote na kopya (lokal lang ang pagbabago sa kopya). Tingnan ang [AvatarAPI](/lua/api/avatar-api#animator-parameters). | sa lokal na avatar |
-| WASM | namespace na `WasmScripting.Bindings.UnityEngine` | Tinatawag ng mga script ang `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` ng Unity sa mga Animator na naa-access nila. | hindi |
+| OSC `/avatar/parameters/<name>` | `ABI_RC.Systems.OSC.Modules.OSCAvatarModule` | Dumadaan sa `ChangeAnimatorParam(..., OSC)` ang mga value na int, float at bool. Kung walang argument ang mensahe, `1.0` ang isinusulat. Ipinapasa rin ang mga float sa face tracking (tingnan ang [Face tracking gamit ang OSC](/avatars/osc-face-tracking/)). | oo |
+| Menu ng AAS | `ABI_RC.Core.InteractionSystem.CVR_MenuManager` (Quick Menu), `ABI_RC.Core.InteractionSystem.ViewManager` (Main Menu) | Dumadaan sa `ChangeAnimatorParam(..., QuickMenu)` o `ChangeAnimatorParam(..., MainMenu)`. | oo |
+| Mga profile | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | Para sa bawat value na naka-save, tinatawag ng `ApplyAdvancedSettingsFileProfile` ang `SetParameter`. | oo |
+| `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | `AvatarAnimator` ang target na tumatawag sa `ChangeAnimatorParam`, at sa sariling avatar lamang ng lokal na manlalaro ito ginagawa. Nagsusulat naman ang iba pang target sa `Animator` ng Unity, sa `CVRVariableBuffer` o sa value ng spawnable (tingnan ang [Mga Parameter Stream](/avatars/parameter-streams/)). | sa target na `AvatarAnimator` lamang |
+| `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | Sa Animator ng lokal na avatar, tinatawag nito ang `AvatarAnimatorManager.SetParameter`. Para sa anumang ibang Animator, direkta nitong tinatawag ang `Animator.SetFloat`/`SetInteger`/`SetBool`. | sa lokal na avatar |
+| Mga contact (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Gumagamit ng `Animator.SetFloat`, `SetInteger` o `SetBool` upang isulat ang value ng contact. | hindi |
+| Mga sensor (`Sensor`) | `Koneko.Sensors.Sensor` | Isinusulat ang `Distance`, `BoxDistance`, distansiyang may positibo o negatibong value, mga component ng rotation at mga value ng bawat target gamit ang `Animator.Set*`. | hindi |
+| Lua | `ABI_RC.API.Avatar` | Sa lokal na avatar, tinatawag ng `Avatar.SetParameter` ang `ChangeAnimatorParam`. Sa remote na kopya, `AvatarAnimatorManager.SetParameter` ang tinatawag at sa lokal na kopya lamang nakikita ang pagbabago (tingnan ang [AvatarAPI](/lua/api/avatar-api#animator-parameters)). | sa lokal na avatar |
+| WASM | namespace na `WasmScripting.Bindings.UnityEngine` | Sa mga Animator na maa-access ng script, tinatawag nito ang `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` ng Unity. | hindi |
 
-Kapag “hindi” ang nakalagay, hindi dumadaan sa AAS payload ang pagsulat. Karaniwan ay ayos lang ito sa mga contact at sensor dahil tumatakbo naman sila sa bawat client at kinakalkula ng bawat isa ang sarili nitong value.
+Ang “hindi” sa kolum ng pag-sync ay nangangahulugang walang isinusulat na value sa payload ng AAS. Karaniwan itong sapat para sa mga contact at sensor, dahil karaniwang tumatakbo ang mga ito sa bawat client at doon na kinakalkula ang sariling value ng bawat client.
 
-## Pagpapadaan ng mga pagbabago
+## Pamamahagi ng mga pagbabago sa parameter [#the-central-dispatcher]
 
 ```csharp
 public void ChangeAnimatorParam(string parameterName, float value,
@@ -41,11 +41,11 @@ public void ChangeAnimatorParam(string parameterName, float value,
 }
 ```
 
-Ang `ParameterChangeSource` ay `Default`, `QuickMenu`, `MainMenu` o `OSC`. Gamit lang ito para malaman kung aling mga menu ang aabisuhan tungkol sa pagbabago, para hindi matanggap ng menu ang sarili nitong pagbabago. Laging dumadaan ang mismong pagsulat sa `AvatarAnimatorManager.SetParameter`.
+Maaaring magkaroon ang `ParameterChangeSource` ng value na `Default`, `QuickMenu`, `MainMenu` o `OSC`. Tinutukoy lamang nito kung aling mga menu ang aabisuhan upang hindi makabalik ang abiso sa menu na gumawa ng pagbabago. Sa `AvatarAnimatorManager.SetParameter` pa rin palaging dumadaan ang pagsulat ng value.
 
-## Proteksiyon sa mga read-only na parameter
+## Proteksiyon sa mga read-only na parameter [#read-only-protection]
 
-Sa animator manager, nagsusulat lang ang `SetParameter(name, value)` kapag umiiral ang parameter, valid ito at puwede itong sulatan.
+Sa animator manager, nagsusulat lamang ang `SetParameter(name, value)` kung umiiral ang parameter, valid ito at maaari itong sulatan.
 
 ```csharp
 if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
@@ -55,19 +55,19 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 }
 ```
 
-Read-only ang parameter kapag kontrolado ito ng animation curve o isa ito sa 25 [core parameter](/avatars/animator-parameters/). Kasama na ngayon dito ang `Swimming`, `AFK` at `IsAnimatorEnabled`, na puwedeng sulatan sa mga naunang build ng laro. Isinusulat ng laro ang mga core parameter gamit ang mga property na may nakatakdang uri sa `AvatarAnimatorManager` (halimbawa, `MovementX = 1f`). Nilalaktawan ng mga property na iyon ang pagsusuring ito.
+Read-only ang parameter kung kontrolado ito ng animation curve o kabilang ito sa 25 [core parameter](/avatars/animator-parameters/). Kasama na rito ang `Swimming`, `AFK` at `IsAnimatorEnabled`, na nasusulatan pa sa mga naunang build ng laro. Nagsusulat ang laro sa mga core parameter gamit ang mga property na may nakatakdang type sa `AvatarAnimatorManager` (halimbawa, `MovementX = 1f`), kaya nalalaktawan ang pagsusuring ito.
 
-## Ano ang nangyayari sa pag-sync
+## Pag-update sa payload ng AAS [#sync-side-effects]
 
-May sariling float, int at bool setter ang `AvatarAnimatorManager` na ginagamit bilang override. Pagkatapos magsulat sa Animator, tine-trigger nito ang `OnParameterChangedFloat`/`Int`/`Bool` (na ginagamit ng OSC para magpadala ng mga value). Sa client ng gumagamit ng avatar, ina-update din nito ang slot ng parameter sa AAS payload at minamarkahan itong nabago. Nilalaktawan ang pag-update sa payload para sa mga parameter na walang sync slot, gaya ng mga lokal na pangalang may `#`, mga trigger, mga parameter na lampas sa budget, at lahat ng parameter ng avatar na walang Advanced Avatar Settings. Hindi kailanman kasama ang mga trigger sa payload. Nasa [Pagsubaybay sa mga Parameter ng AAS](/avatars/aas-bookkeeping/) ang mga detalye ng layout.
+Ino-override ng `AvatarAnimatorManager` ang mga setter para sa float, int at bool. Pagkatapos magsulat sa Animator, nagti-trigger ito ng `OnParameterChangedFloat`/`Int`/`Bool`, na ginagamit ng OSC sa pagpapadala ng mga value. Sa client ng gumagamit ng avatar, ina-update rin nito ang slot ng parameter sa payload ng AAS at minamarkahan ang slot bilang nabago. Nilalaktawan ang pag-update sa payload kapag walang slot para sa pag-sync, gaya ng sa mga lokal na parameter na may prefix na `#`, mga trigger, mga parameter na lampas sa budget at lahat ng parameter ng avatar na walang Advanced Avatar Settings. Hindi kailanman nagsusulat sa payload ang mga trigger. Ipinaliliwanag ang layout sa [Pamamahala ng mga parameter ng AAS](/avatars/aas-bookkeeping/).
 
-:::note[Coming in public-nightly]
-Mula sa build 27075534 (2026-12-02), tinatandaan ng laro ang huling float, int at bool na isinulat nito sa bawat parameter. Nilalaktawan nito ang pagsulat kapag pareho ang value, kahit ano pa ang kasalukuyang laman ng Animator, hanggang i-reset mismo ng laro ang Animator (halimbawa, pagkatapos ng clip override). Kung may contact, sensor o Lua setter ng `Animator` na magbago sa Animator sa pagitan ng dalawang pagsulat, walang mangyayari kapag sinubukan mong isulat ulit ang naunang value gamit ang `SetParameter`, `ChangeAnimatorParam` o animator driver. Hindi kasama ang mga trigger sa pagsusuring ito at nagfi-fire ang mga iyon sa bawat pagsulat.
+:::note[Darating sa public-nightly]
+Simula sa build 27075534 (2026-12-02), tinatandaan ng laro ang huling value na isinulat nito sa bawat float, int at bool na parameter. Kapag iyon din ang muling isinusulat, nilalaktawan ng laro ang pagsulat nang hindi sinusuri ang kasalukuyang value sa Animator, hanggang sa laro mismo ang mag-reset sa Animator (halimbawa, pagkatapos ng clip override). Kung binago ng contact, sensor o Lua setter ng `Animator` ang value sa pagitan ng dalawang pagsulat, walang epekto ang muling pagsulat ng naunang value gamit ang `SetParameter`, `ChangeAnimatorParam` o animator driver. Hindi sakop ng pagsusuring ito ang mga trigger, kaya ina-activate ang mga ito sa bawat pagsulat.
 :::
 
-## Pagproseso sa mga OSC queue
+## Pagproseso sa mga OSC queue [#osc-dispatch]
 
-Nagrerehistro ang `OSCAvatarModule` ng isang queue para sa bawat uri ng value. Hinahanap ng bawat queue ang parameter gamit ang hash ng pangalan at tinatawag ang `ChangeAnimatorParam` gamit ang `ParameterChangeSource.OSC`.
+May isang queue na inirerehistro ang `OSCAvatarModule` para sa bawat type ng value. Sa pagproseso ng bawat queue, hinahanap ang parameter batay sa hash ng pangalan nito at tinatawag ang `ChangeAnimatorParam` na may `ParameterChangeSource.OSC`.
 
 ```csharp
 _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
@@ -77,4 +77,4 @@ _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
 });
 ```
 
-Ipinapadala ang mga bool bilang `1` o `0`. Kung gumagawa ka ng mod na sumusubaybay sa mga papasok na pagsulat mula sa OSC, puwede mong gamitin ang mga static na callback na `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` at `OnIncomingAvatarNullOSCParameter`.
+Ipinapadala bilang `1` o `0` ang mga bool. Maaaring subaybayan ng isang mod ang mga value na isinusulat mula sa OSC gamit ang mga static na callback na `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` at `OnIncomingAvatarNullOSCParameter`.

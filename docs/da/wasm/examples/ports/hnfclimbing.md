@@ -1,40 +1,40 @@
 ---
 title: Portering af HnFClimbing
-description: HeroesNFools' HnFClimbing (VRChat Udon) overført til CVR WASM med klatring styret af grebsakserne i CVRInput og hovedets synspunkt.
+description: Porteringen af HeroesNFools' HnFClimbing (VRChat Udon) til CVR WASM bruger grebsakserne i CVRInput og hovedets synspunkt til at styre klatringen.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "ee74c00ee0ac"
 ---
 
-Med HnFClimbing kan du klatre på vægge i VR ved at gribe fat. Scriptet registrerer grebet på controlleren og lader den hånd, du greb fat med, styre din bevægelse. CVR WASM stiller grebsakserne (`CVRInput.GripLeft`, `CVRInput.GripRight`) til rådighed, men giver ingen adgang til hændernes transformer. Porteringen bruger derfor hovedets synspunkt (`Player.GetViewPoint()`) som erstatning for hånden og flytter spilleren via `LocalPlayer.CharacterController`. Funktionen til at gribe fat i andre spillere er udeladt, fordi den kræver adgang til deres knogler.
+HnFClimbing lader spillere i VR klatre ved at gribe fat i vægge. Scriptet registrerer grebet på controlleren og bruger bevægelsen af den hånd, der greb fat, til at styre spillerens bevægelse. CVR WASM giver adgang til grebsakserne (`CVRInput.GripLeft`, `CVRInput.GripRight`), men fordi scriptet ikke kan læse hændernes transformer, bruger porteringen hovedets synspunkt (`Player.GetViewPoint()`) som erstatning og flytter spilleren via `LocalPlayer.CharacterController`. Muligheden for at gribe fat i andre spillere er udeladt, da den kræver adgang til deres knogler.
 
-## Hvilke funktioner kan overføres?
+## Funktioner i porteringen [#what-ports-and-what-doesnt]
 
-| Funktion | Kan overføres? |
+| Funktion | Understøttelse |
 | --- | --- |
-| Registrering af greb | Ja, med `CVRInput.GripLeft` / `GripRight` |
-| Registrering af væggens trigger | Ja, med `OnPlayerTriggerEnter` / `OnPlayerTriggerExit` |
-| Spillerbevægelse under greb | Delvist. Hovedets synspunkt erstatter hånden, og `LocalPlayer.CharacterController.SetPosition` flytter spilleren. |
-| Udholdenhedsmåler og genopbygning af udholdenhed | Ja, det er ren talbehandling. |
-| HUD fastgjort til hånden | Delvist. HUD'et følger hovedet, da hændernes transformer er utilgængelige. |
-| Synkronisering af spillerens skalering | Delvist. CVR har ingen hændelse for ændring af avatarens skalering. |
-| Greb om andre spilleres knogler | Nej, deres knogler er utilgængelige. |
-| Justering af hoppehøjde | Muligt med `LocalPlayer.CharacterController.SetJumpImpulse`, som porteringen udelader. |
+| Registrering af greb | Understøttet via `CVRInput.GripLeft` / `GripRight`. |
+| Registrering af spillere i væggens triggerzone | Understøttet via `OnPlayerTriggerEnter` / `OnPlayerTriggerExit`. |
+| Spillerens bevægelse, mens grebet holdes | Delvist understøttet. Scriptet bruger hovedets synspunkt i stedet for hånden og flytter spilleren med `LocalPlayer.CharacterController.SetPosition`. |
+| Visning og genopbygning af udholdenhed | Understøttet, da begge dele kun kræver talberegning. |
+| HUD fastgjort til hånden | Delvist understøttet. HUD'et følger hovedet, fordi scriptet ikke kan læse hændernes transformer. |
+| Synkronisering af spillerens skalering | Delvist understøttet, da CVR ikke udløser en hændelse, når avatarens skalering ændres. |
+| Greb om andre spillere via deres knogler | Udeladt, fordi scriptet ikke har adgang til andre spilleres knogler. |
+| Justering af hoppehøjde | Kan laves med `LocalPlayer.CharacterController.SetJumpImpulse`, men er udeladt af porteringen. |
 
-## Sådan er porteringen lavet
+## Bevægelse og udholdenhed i porteringen [#port-strategy]
 
-`OnPlayerTriggerEnter(Player player)` udløses på væggens scriptkomponent, når en spiller træder ind i dens triggerzone. Scriptet reagerer kun på den lokale spiller (`LocalPlayer.PlayerObject`) og gemmer tilstanden i `insideTrigger`. Når `Update` kører, måler scriptet kun, hvis `insideTrigger` er sand, og en grebsakse ligger over tærsklen. Det måler hovedets synspunkt i forhold til `LocalPlayer.CharacterController.GetPosition()`. Spilleren flyttes lige så langt i modsat retning, som den målte forskydning har ændret sig. Målingen er relativ til spilleren, så den bevægelse, scriptet selv skaber, ikke tæller med i forskellen.
+Når en spiller kommer ind i væggens triggerzone, kaldes `OnPlayerTriggerEnter(Player player)` på væggens scriptkomponent. Scriptet reagerer kun på den lokale spiller (`LocalPlayer.PlayerObject`) og gemmer, om spilleren er i zonen, i `insideTrigger`. I `Update` måler scriptet kun forskydningen, når `insideTrigger` er sand, og en grebsakse overstiger tærsklen. Det måler hovedets synspunkt i forhold til spillerens position fra `LocalPlayer.CharacterController.GetPosition()` og flytter spilleren lige så langt, som forskydningen har ændret sig, men i den modsatte retning. Fordi målingen tager udgangspunkt i spillerens position, tæller den bevægelse, scriptet selv skaber, ikke med i forskellen.
 
-For hvert billede, hvor spilleren holder fast, nulstiller scriptet hastigheden, så tyngdekraften ikke trækker spilleren ned. Derefter kalder det `LocalPlayer.CharacterController.SetPosition(..., false)` og `SignalDiscontinuity()`. Udholdenheden falder, mens spilleren holder fast, og genopbygges, når spilleren slipper.
+I hvert billede, hvor spilleren holder fast, nulstiller scriptet først hastigheden, så tyngdekraften ikke trækker spilleren væk fra væggen, og kalder derefter `LocalPlayer.CharacterController.SetPosition(..., false)` og `SignalDiscontinuity()`. Spilleren bruger udholdenhed, mens grebet holdes, og genvinder den, når grebet slippes.
 
-HUD'et (`HnFStaminaBar`) følger hovedet. For hvert `LateUpdate` lægger det `view.GetPointPosition()` sammen med `view.GetPointRotation() * headOffset`. Originalens indstilling `renderOnLeftHand` er udeladt, fordi scriptet ikke kan tilgå håndens transform.
+HUD'et (`HnFStaminaBar`) følger hovedet ved hvert kald til `LateUpdate`. Scriptet beregner placeringen ved at lægge `view.GetPointPosition()` sammen med `view.GetPointRotation() * headOffset`. Indstillingen `renderOnLeftHand` fra originalen er udeladt, da HUD'et ikke har adgang til den transform, det skulle følge på hånden.
 
-## Opsætning
+## Opsætning [#wiring]
 
-1. Sæt en collider med `IsTrigger = true` på den væg, du vil kunne klatre på, og tilføj `HnFClimbing` til væggen.
-2. Opret et separat rodobjekt til HUD'et med `HnFStaminaBar`. Tildel `currentStaminaOutput` og `maxStaminaOutput` (komponenter af typen `Text` i verdensrummet) samt `staminaGraphicAnimator`, hvis du har en Animator til grafikken. Træk derefter rodobjektet over på `HnFClimbing.staminaBar`.
-3. Juster `GripThreshold` (0,75 er en god standardværdi), `MaxStamina` (hvor mange sekunder spilleren kan holde fast uden at slippe) og `StaminaRecoveryRate`.
+1. Tilføj en collider med `IsTrigger = true` og komponenten `HnFClimbing` til den væg, der skal kunne klatres på.
+2. Opret et særskilt rodobjekt til HUD'et, og tilføj `HnFStaminaBar`. Tildel `currentStaminaOutput` og `maxStaminaOutput` hver sin komponent af typen `Text` i verdensrummet, og tildel også `staminaGraphicAnimator`, hvis HUD'et har en Animator. Træk til sidst rodobjektet til feltet `HnFClimbing.staminaBar`.
+3. Justér `GripThreshold` (0,75 er en god standardværdi), `MaxStamina` (hvor mange sekunder spilleren kan holde fast ad gangen) og `StaminaRecoveryRate`.
 
-## Kildekode
+## Kildekode [#source]
 
-Porteringen består af [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) og [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).
+Klatringen styres af [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs), mens [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs) står for HUD'et.

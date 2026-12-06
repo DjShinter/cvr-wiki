@@ -1,57 +1,57 @@
 ---
-title: "Tietoturvaohjeet skriptien tekijöille"
-description: "ChilloutVR:n Lua-skriptien uhkamalli ja suunnittelusäännöt. Pidä muuttujien ja funktioiden näkyvyysalue suppeana ja salaisuudet poissa skripteistä. Oleta, että peliasiakasta voidaan muokata."
+title: "Lua-skriptien tietoturva"
+description: "ChilloutVR:n Lua-skriptien uhkamalli ja suunnittelusäännöt. Älä luota peliasiakkaaseen. Rajaa näkyvyysalue mahdollisimman suppeaksi ja pidä salaisuudet poissa jaeltavista skripteistä."
 tags: [lua, security]
 sourceHash: "597a856c13e2"
 ---
 
-Jokainen peliasiakas saa skriptisi pelkkänä tekstinä ja ajaa sen pelaajan hallitsemalla laitteella. Skripti ei siis voi pitää tietoja salassa eikä luottaa oman tilansa eheyteen. Ajoympäristö estää skriptejä pääsemästä hiekkalaatikon ulkopuolelle. Vastuu siitä, mitä tietoja skriptisi paljastaa, on sinulla.
+Jokainen peliasiakas saa skriptin pelkkänä tekstinä ja suorittaa sen pelaajan hallitsemalla laitteella, joten skripti ei voi pitää tietoja salassa eikä luottaa oman tilansa eheyteen. Ajoympäristö pitää skriptit hiekkalaatikossa. Silti skriptin toteutus voi itsessään paljastaa tietoja.
 
-## Uhkamalli
+## Uhkamalli [#threat-model]
 
-CVR ajaa Luaa peliasiakkaalla [MoonSharp](https://moonsharp.org)-tulkilla. Käyttöoikeus tarkistetaan neljän tekijän perusteella, jotka on kuvattu sivulla [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/). Skriptisi jokainen tavu päätyy jokaiseen peliasiakkaaseen, joka lataa sisältösi. Muuttujat ovat pelaajan hallitsemassa muistissa. Pelaaja voi lukea ja muuttaa niitä tai korvata koko skriptin. Nykyisessä pelin koontiversiossa ei myöskään ole Luan verkkomoduulia, joten eri peliasiakkailla toimivat skriptit eivät voi viestiä keskenään.
+CVR suorittaa Lua-skriptit peliasiakkaalla [MoonSharp](https://moonsharp.org)-tulkilla. Skriptin toimintaa rajaa neljän tekijän käyttöoikeusmalli, joka kuvataan sivulla [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/). Jokainen sisällön lataava peliasiakas saa skriptin kaikki tavut, ja koska muuttujat ovat pelaajan hallitsemassa muistissa, pelaaja voi lukea tai muuttaa niitä tai korvata koko skriptin. Pelin nykyisessä buildissa ei ole Luan verkkomoduulia, joten skripteillä ei ole kanavaa, jonka kautta ne voisivat viestiä peliasiakkaalta toiselle.
 
-Noudata siksi näitä sääntöjä.
+Tästä seuraa kolme suunnittelusääntöä.
 
-1. Älä luota peliasiakkaaseen. Oleta, että kaiken sen ilmoittaman tiedon voi väärentää, myös syötteet, Animator-parametrit ja tallennustilan sisällön. Katso esimerkki kohdasta [Sääntö 0](#rule-0-never-trust-the-client).
-2. Rajaa näkyvyysalue mahdollisimman pieneksi. Muut skriptit voivat lukea globaaleja muuttujiasi ja kutsua globaaleja funktioitasi metodilla `CallGlobalFunction`. Käytä siksi avainsanaa `local`. Katso [sääntö 1](#rule-1-scope).
-3. Valitse tarkistus sen mukaan, mitä toiminto tekee. Pelkkä visuaalinen tehoste toimii ilman tarkistusta. Jos toiminto antaa pelaajalle jotakin arvokasta, tarvitset skriptin ulkopuolisen luotettavan tietolähteen. Sellaista ei ole peliasiakkaan Lua-skripteissä.
+1. Älä koskaan luota peliasiakkaaseen. Oleta, että minkä tahansa peliasiakkaan ilmoittaman tiedon voi väärentää, olipa kyse syötteistä, Animator-parametreista tai tallennustilan sisällöstä. Kohdassa [sääntö 0](#rule-0-never-trust-the-client) on tästä esimerkki.
+2. Rajaa näkyvyysalue mahdollisimman suppeaksi. Koska muut skriptit voivat lukea globaaleja muuttujia ja kutsua globaaleja funktioita metodilla `CallGlobalFunction`, käytä avainsanaa `local`. Tarkemmat ohjeet ovat kohdassa [sääntö 1](#rule-1-scope).
+3. Valitse tarkistus toiminnon mukaan. Pelkkä ulkoasuun vaikuttava tehoste ei edellytä tarkistusta, mutta jos toiminto antaa pelaajalle jotakin arvokasta, tarkistukseen tarvitaan skriptin ulkopuolinen luotettava tietolähde. Peliasiakkaalla toimivalla Lua-skriptillä ei ole käytettävissään tällaista lähdettä.
 
-## Käyttäjän tunnistaminen ja omistajuus
+## Käyttäjätunniste ja omistajuus [#identity-and-ownership]
 
-Käytä sallittujen käyttäjien luetteloissa ja omistajuustarkistuksissa tunnistetta `Player.UserID` arvon `Player.Username` sijaan. Käyttäjänimi voi muuttua ja sekoittuu helpommin toiseen nimeen.
+Käytä sallittujen käyttäjien luetteloissa ja omistajuustarkistuksissa tunnistetta `Player.UserID`, sillä käyttäjänimi `Player.Username` voi muuttua, ja samankaltaiset käyttäjänimet sekoittuvat helpommin toisiinsa.
 
-Kun avatarin tai esineen toiminto kuuluu vain omistajalle, tarkista globaalit arvot `IsWornByMe` ja `IsSpawnedByMe`. Omistajalle rajatut kutsut, kuten `SetFlight`, `Respawn` ja `SwitchAvatar`, sekä tallennustilaan kirjoittaminen aiheuttavat poikkeuksen muille. Jokainen peliasiakas tekee tarkistukset paikallisesti, joten muokattu peliasiakas voi ohittaa ne.
+Tarkista globaalien muuttujien `IsWornByMe` ja `IsSpawnedByMe` arvot, jos toiminto kuuluu avatarissa tai propissa vain omistajalle. Vain omistajalle sallitut toiminnot, kuten `SetFlight`, `Respawn`, `SwitchAvatar` ja tallennustilaan kirjoittaminen, aiheuttavat jo itsessään poikkeuksen, jos niitä yrittää käyttää muu kuin omistaja. Jokainen peliasiakas tarkistaa omistajuuden paikallisesti, joten muokattu peliasiakas voi ohittaa tarkistukset.
 
 ## Pysyvä tallennus [#persistence]
 
-`Storage.Public` on tavallinen JSON-tiedosto, jota käyttäjä voi muokata. `Storage.Private` on salattu ja sijaitsee sekin käyttäjän koneella. Vain sisällön omistava paikallinen pelaaja voi kirjoittaa tallennustiloihin. Katso [Tallennus](/lua/api/storage/). Tallennustilan sisältö ei kelpaa todisteeksi esimerkiksi pelin tilasta, sillä pelaaja voi poistaa, kopioida tai palauttaa omia tiedostojaan.
+`Storage.Public` on tavallinen JSON-tiedosto, jota käyttäjä voi muokata. Myös salattu `Storage.Private` sijaitsee käyttäjän omalla laitteella. Kumpaankin tallennustilaan voi kirjoittaa vain sisällön omistava paikallinen pelaaja. Katso tarkemmat ehdot sivulta [Tallennus](/lua/api/storage/). Älä käytä kummankaan tallennustilan sisältöä todisteena tietojen paikkansapitävyydestä, sillä pelaaja voi poistaa, kopioida tai palauttaa omia tiedostojaan.
 
-## Mitä skriptiin ei saa laittaa
+## Skriptistä pois jätettävät tiedot [#what-never-goes-in-a-script]
 
-Jätä avaimet, tunnukset ja salasanat pois skriptistä. Kuka tahansa sisältöpaketin purkava voi lukea koodiin kirjoitetut salaisuudet. Niiden hämärtäminen ei auta. Katso [sääntö 0](#rule-0-never-trust-the-client).
+Jätä avaimet, käyttöoikeustunnisteet ja salasanat aina pois skriptin koodista, sillä kuka tahansa sisältöpaketin purkava voi lukea sinne kirjoitetut salaisuudet. Myöskään koodin hämärtäminen ei suojaa niitä, kuten kohdassa [sääntö 0](#rule-0-never-trust-the-client) osoitetaan.
 
-Jätä pois myös kaikki, minkä vuotamisesta voisi olla haittaa, kuten virheenkorjauksen liput, piilotetut testitilat tai kommentit muista ihmisistä.
+Jätä skriptistä pois myös tiedot, joiden paljastuminen olisi kiusallista, kuten virheenkorjausliput, piilotetut testitilat tai muita ihmisiä koskevat kommentit.
 
-## Toimivia käytäntöjä
+## Käytännön suojakeinot [#what-does-work]
 
-Kun haluat tarkistaa, syöttikö pelaaja oikean koodin, käytä tiivisteitä. Laske syötteen tiiviste ja vertaa sitä tallennettuun tiivisteeseen. Näin itse koodia ei tarvitse kirjoittaa skriptiin.
+Tarkista pelaajan syöttämä koodi tiivisteiden avulla. Laske syötteestä tiiviste ja vertaa sitä tallennettuun tiivisteeseen, jolloin itse koodia ei tarvitse sisällyttää skriptiin.
 
-Pidä syötteet pieninä ja määrittele niiden rakenne tarkasti. Mitä harvempaa tietomuotoa funktio hyväksyy, sitä helpompi syöte on tarkistaa.
+Pidä syötteet pieninä ja niiden rakenne tarkasti rajattuna. Syöte on sitä helpompi tarkistaa, mitä harvempia rakenteita funktio hyväksyy.
 
-Rajoita myös kutsutiheyttä. Toinen skripti voi kutsua mitä tahansa globaalia funktiota, joten aseta yläraja sille, kuinka usein raskas toiminto voi käynnistyä.
+Rajoita myös kutsutiheyttä, sillä muut skriptit voivat kutsua mitä tahansa globaalia funktiota. Aseta yläraja sille, kuinka usein raskaita toimintoja saa suorittaa.
 
-## Sääntö 0. Älä luota peliasiakkaaseen [#rule-0-never-trust-the-client]
+## Sääntö 0. Peliasiakkaan epäluotettavuus [#rule-0-never-trust-the-client]
 
 :::caution
-Riittävän päättäväinen hyökkääjä voi muokata peliasiakastaan. Oleta aina, että pelaajat voivat lukea ja muokata peliasiakkaalla ajettavia skriptejä.
+Riittävän motivoitunut hyökkääjä pystyy muokkaamaan omaa peliasiakastaan. Oleta aina, että pelaajat voivat sekä lukea että muokata peliasiakkaalla suoritettavia skriptejä.
 :::
 
-Tyypillinen esimerkki on ovi, joka avataan näppäilemällä koodi.
+Tyypillinen esimerkki on ovi, joka avautuu, kun näppäimistöllä syötetään oikea koodi.
 
-### Koodi suoraan skriptissä
+### Ovikoodi vakiona [#the-wrong-way]
 
-Yksinkertaisimmassa toteutuksessa koodi on skriptissä vakiona.
+Seuraavassa toteutuksessa avauskoodi on kirjoitettu suoraan skriptiin vakioksi.
 
 ```lua
 KEYCODE = "1234"
@@ -77,21 +77,21 @@ function Receive(key)
 end
 ```
 
-Kuka tahansa sisällön purkava voi lukea arvon `KEYCODE`.
+Kuka tahansa sisällön purkava voi lukea arvea vakion `KEYCODE` arvon.
 
-### Vakion hämärtäminen
+### Vakion hämärtäminen laskutoimituksilla [#slightly-less-wrong]
 
-Vakion hämärtäminen voi näyttää turvallisemmalta. Voit esimerkiksi laskea arvon `1234` pitkällä laskutoimitusten ketjulla. Skriptiä muokkaavalle pelaajalle riittää kuitenkin yksi lisärivi hämärretyn lausekkeen jälkeen.
+Vakion hämärtäminen saattaa vaikuttaa turvallisemmalta, jos esimerkiksi arvo `1234` muodostetaan pitkällä laskutoimitusten ketjulla. Hämärtäminen ei kuitenkaan suojaa koodia, sillä skriptiä muokkaavan pelaajan tarvitsee lisätä vain yksi rivi hämärretyn lausekkeen perään.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Salaamisessa on sama ongelma, sillä salausavainkin on oltava skriptissä.
+Salaaminenkaan ei ratkaise ongelmaa, koska salausavain täytyy sisällyttää samaan skriptiin.
 
-### Tiivisteiden vertailu
+### Tarkistus tiivisteitä vertaamalla [#better-compare-hashes]
 
-Tallenna koodista kryptografinen tiiviste ja laske syötteen tiiviste ennen vertailua. Koska `require` lataa vain CVR:n moduuleja, kopioi skriptiisi pelkällä Lualla toteutettu tiivistekirjasto, esimerkiksi jokin [plc:n](https://github.com/philanc/plc/tree/master) tiivistemoduuleista.
+Tallenna avauskoodin kryptografinen tiiviste ja laske syötteen tiiviste ennen vertailua. Koska `require` lataa vain CVR:n omat moduulit, kopioi skriptiin kokonaan Lualla toteutettu tiivistekirjasto, esimerkiksi jokin [plc](https://github.com/philanc/plc/tree/master)-kirjaston tiivistemoduuleista.
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +102,11 @@ local function checkCode(input)
 end
 ```
 
-Skriptin lukija ei näe suoraan itse koodia. Muokattu peliasiakas voi silti ohittaa tarkistuksen ja avata oven paikallisesti. Jos toiminto antaa pelaajalle jotakin arvokasta, älä perusta sitä pelkästään peliasiakkaalla tehtävään tarkistukseen.
+Tiiviste kätkee avauskoodin skriptin lukijalta, mutta muokattu peliasiakas voi ohittaa tarkistuksen ja avata oven paikallisesti. Jos toiminto antaa pelaajalle jotakin arvokasta, älä jätä päätöstä pelkästään peliasiakkaan tekemän tarkistuksen varaan.
 
 ## Sääntö 1. Näkyvyysalue [#rule-1-scope]
 
-Muut skriptit voivat kutsua globaaleja funktioitasi ja lukea globaaleja muuttujiasi sivulla [Lua Behaviour](/lua/api/lua-behaviour/) kuvatulla tavalla. Määritä avainsanalla `local` kaikki, minkä haluat pitää skriptin sisällä.
+Muut skriptit voivat kutsua globaaleja funktioita ja lukea globaaleja muuttujia sivulla [Lua Behaviour](/lua/api/lua-behaviour/) kuvatulla tavalla. Merkitse avainsanalla `local` kaikki, minkä on tarkoitus pysyä skriptin sisällä.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +120,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Anna jokaiselle funktiolle ja muuttujalle vain sen tarvitsema näkyvyysalue.
+Rajaa kunkin funktion ja muuttujan näkyvyysalue siihen, missä sitä tarvitaan.

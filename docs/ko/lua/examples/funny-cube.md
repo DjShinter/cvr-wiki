@@ -1,11 +1,11 @@
 ---
-title: "빙글빙글 도는 큐브"
-description: "GameObject를 무작위 축으로 돌리고 10초마다 근처의 임의 위치로 옮기는 프롭 스크립트입니다."
+title: "회전하는 큐브"
+description: "게임 오브젝트를 무작위로 정한 축을 중심으로 회전시키고, 10초마다 근처에서 무작위로 고른 위치로 옮기는 프롭 스크립트입니다."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-이 프롭 스크립트는 GameObject를 무작위 축으로 돌립니다. 10초마다 시작 위치 근처의 임의 지점으로 옮기고 회전축을 다시 고릅니다. 프롭은 매 프레임 강제로 동기화합니다. 프롭의 `CVRLuaClientBehaviour`에 이 스크립트를 넣으세요.
+이 스크립트는 게임 오브젝트를 무작위로 정한 축을 중심으로 회전시키며, 10초마다 시작 위치 근처의 임의 지점으로 옮기고 회전축을 새로 정합니다. 스크립트는 프롭을 매 프레임 강제로 동기화합니다. 사용하려면 프롭 안의 `CVRLuaClientBehaviour`에 넣습니다.
 
 ```lua
 -- From scripting team meeting notes:

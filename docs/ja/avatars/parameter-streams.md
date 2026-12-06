@@ -1,16 +1,16 @@
 ---
 title: "パラメーターストリーム"
-description: "実行時に CVRParameterStream コンポーネントから Animator パラメーター、変数バッファー、カスタム浮動小数点値、アバターの Animator へ渡せる全データソース（CVRParameterStreamEntry.Type）の一覧です。"
+description: "CVRParameterStream が実行時に読み取れるデータソース（CVRParameterStreamEntry.Type）の一覧です。取得した値は、Animator パラメーター、変数バッファー、カスタム浮動小数点値、アバターの Animator パラメーターに書き込めます。"
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 sourceHash: "52b56a6678ba"
 ---
 
-`CVRParameterStream` コンポーネントは、時刻、ヘッドセットの状態、Ping、速度、体力などのゲーム内データをコンテンツに渡します。各エントリーは以下のデータソースから 1 つを読み取り、Animator パラメーター、`CVRVariableBuffer`、スポーン可能なアイテムのカスタム浮動小数点値、アバターの Animator パラメーターのいずれかに結果を書き込みます。各表には `CVRParameterStreamEntry.Type` の列挙値を、対応する数値 ID とともにすべて掲載しています。Unity がこれらの ID をシリアライズするため、番号には欠番があります。
+コンテンツで時刻やヘッドセットの状態、Ping、速度、体力などのゲーム内データを参照するには、`CVRParameterStream` を使います。エントリーごとにデータソースを 1 つ読み取り、その結果を Animator パラメーター、`CVRVariableBuffer`、スポーン可能なアイテムのカスタム浮動小数点値、アバターの Animator パラメーターのいずれかに書き込みます。データソースの各表には `CVRParameterStreamEntry.Type` の全列挙値を掲載しています。数値 ID には Unity がシリアライズする番号をそのまま載せているため、欠番があります。
 
-## ストリームのエントリーの仕組み
+## ストリームエントリーの処理 [#how-a-stream-entry-works]
 
-各エントリーには、次のフィールドがあります。
+エントリーでは、次のフィールドで読み取り元や書き込み先、値の適用方法を指定します。
 
 | フィールド | 用途 |
 |-------|---------|
@@ -20,13 +20,13 @@ sourceHash: "52b56a6678ba"
 | `staticValue`（必要に応じて `staticValue4` まで） | 加算、乗算、比較、範囲制限、範囲変換の各モードで使う値です。 |
 | `parameterName`、`target` | 書き込み先です。 |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` は Unity の更新ごとに実行されます。書き込み先が `VariableBuffer` の場合は、低頻度の更新ごとに実行されます。データソースの値をローカル変数 `value`（シード値の場合は `intValue`）に読み込み、選択した適用モードで処理して、結果を書き込みます。
+Unity の更新ごとに `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` が実行されます。書き込み先が `VariableBuffer` の場合は、低頻度の更新に合わせて実行されます。このメソッドはデータソースからローカル変数 `value`（シード値の場合は `intValue`）に値を読み取り、指定された適用モードに従って処理した結果を書き込みます。
 
-動作は書き込み先によって異なります。`AvatarAnimator` が書き込むのは、ストリームがローカルプレイヤー自身のアバターにある場合だけです。`PlayerSetup.ChangeAnimatorParam` を経由するため、コアパラメーターは無視され、同期対象のパラメーターはほかのプレイヤーにも届きます（[パラメーターの書き込み](/avatars/parameter-setters/)を参照）。`Animator` は Unity の `Animator` に直接書き込み、`CustomFloat` はスポーン可能なアイテムの `syncValues` に値を書き込みます。
+書き込み先が `AvatarAnimator` の場合、ストリームがローカルプレイヤーの使用するアバターに属しているときに限って書き込みます。処理は `PlayerSetup.ChangeAnimatorParam` を経由するため、コアパラメーターへの書き込みは無視され、同期対象のパラメーターの値はほかのプレイヤーにも届きます（[パラメーターの書き込み](/avatars/parameter-setters/)を参照）。書き込み先が `Animator` なら Unity の `Animator` に直接、`CustomFloat` ならスポーン可能なアイテムの `syncValues` に値を書き込みます。
 
-## データソース一覧
+## データソース一覧 [#source-catalogue]
 
-### 時刻
+### 時刻 [#time]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -34,7 +34,7 @@ sourceHash: "52b56a6678ba"
 | `10` | `TimeSecondsUtc` | UTC 時刻を、その日の 0 時からの秒数で表します。 |
 | `11` | `DateTimeSecondsUtc` | 1970-01-01 からの経過秒数です（UTC、Unix 時刻と同じ形式）。 |
 
-### ヘッドセット、フォーカス、ズーム
+### ヘッドセット、フォーカス、ズーム [#headset-focus-zoom]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -47,7 +47,7 @@ sourceHash: "52b56a6678ba"
 | `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` の値です（秒）。 |
 | `132` | `TimeSinceAFK` | AFK 中は `Time.time - TimeAFKStarted`、それ以外は `0` です。 |
 
-### 目とビジーム
+### 目とビジーム [#vision-eye--viseme]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -56,7 +56,7 @@ sourceHash: "52b56a6678ba"
 | `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` と `blinkProgressRight` です。 |
 | `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness` の値です。 |
 
-### アバターの計測値
+### アバターの計測値 [#avatar-metrics]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -64,7 +64,7 @@ sourceHash: "52b56a6678ba"
 | `401` | `AvatarUpright` | アバターの上方向ベクトルとワールド座標系の上方向ベクトルの内積です。 |
 | `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded` の値です。 |
 
-### ローカルプレイヤーの状態
+### ローカルプレイヤーの状態 [#local-player-state]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -80,7 +80,7 @@ sourceHash: "52b56a6678ba"
 | `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | `eXRControllerType` の列挙値です。 |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive` の値です。 |
 
-### トリガー、グリップ、つかんだオブジェクト
+### トリガー、グリップ、つかんだオブジェクト [#trigger-grip-grabbed-object]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -88,9 +88,9 @@ sourceHash: "52b56a6678ba"
 | `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` と `gripRightValue` です（左側の値は VR 専用です）。 |
 | `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | オブジェクトをつかんでいる間は `1` です。 |
 
-### Transform
+### Transform [#transform]
 
-`target` に指定した GameObject の Transform を読み取ります。
+このグループのデータソースは、`target` に設定したゲームオブジェクトの Transform から値を取得します。
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -99,9 +99,9 @@ sourceHash: "52b56a6678ba"
 | `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | ローカル座標での位置です。 |
 | `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | ローカル座標でのオイラー角です。 |
 
-### 流体領域
+### 流体領域 [#fluid-volume]
 
-参照が `Avatar` の場合は `BetterBetterCharacterController` から、`Spawnable` の場合はバインドされている `FluidInfluencer` から読み取ります。
+流体領域に関する値の読み取り元は、参照が `Avatar` なら `BetterBetterCharacterController`、`Spawnable` ならバインド先の `FluidInfluencer` です。
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -110,7 +110,7 @@ sourceHash: "52b56a6678ba"
 | `602` | `FluidVolumeTimeSinceEntered` | 流体に入ったときのイベントからの経過秒数です。 |
 | `603` | `FluidVolumeTimeSinceExit` | 流体から出たときのイベントからの経過秒数です。 |
 
-### 入力
+### 入力 [#input]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -119,7 +119,7 @@ sourceHash: "52b56a6678ba"
 | `1110` / `1111` | `InputLookX` / `InputLookY` | 視点操作の軸の生の入力値です。 |
 | `1120` | `InputJump` | ジャンプ入力を押している間は `1` です。 |
 
-### インスタンス
+### インスタンス [#instance]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -128,9 +128,9 @@ sourceHash: "52b56a6678ba"
 | `1402` | `IsPublicInstance` | 非公開以外のインスタンスでは `1` です。 |
 | `1403` | `IsGroupInstance` | グループインスタンスでは `1` です。 |
 
-### Rigidbody
+### Rigidbody [#rigidbody]
 
-`stream.rigidBody` にバインドされている Rigidbody を読み取ります。
+Rigidbody に関する値は、`stream.rigidBody` のバインド先から取得します。
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -141,7 +141,7 @@ sourceHash: "52b56a6678ba"
 | `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | ワールド座標での加速度の各成分です。 |
 | `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | ローカル座標での加速度です。 |
 
-### ホイールコントローラー
+### ホイールコントローラー [#wheel-controllers]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -151,7 +151,7 @@ sourceHash: "52b56a6678ba"
 | `1720` | `WheelControllerGrounded` | 車輪ごとの接地状態です。 |
 | `1721` | `WheelControllerRPM` | 車輪ごとの毎分回転数です。 |
 
-### 戦闘
+### 戦闘 [#combat]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -159,7 +159,7 @@ sourceHash: "52b56a6678ba"
 | `1801` | `CurrentArmor` | 体力と同じ仕組みで取得する、現在のアーマー値です。 |
 | `1802` | `CurrentShield` | 体力と同じ仕組みで取得する、現在のシールド値です。 |
 
-### NavMesh Agent
+### NavMesh Agent [#navmesh-agent]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -169,7 +169,7 @@ sourceHash: "52b56a6678ba"
 | `1903` | `NavMeshAgentOnOffMeshLink` | Off-Mesh Link 上にいる場合は `1` です。 |
 | `1904` | `NavMeshAgentOffMeshLinkType` | 現在のリンクが有効であれば、その種類を返します。 |
 
-### その他
+### その他 [#misc]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -179,7 +179,7 @@ sourceHash: "52b56a6678ba"
 | `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown` の値です。 |
 | `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive` の値です。 |
 
-### 固定シード値とオーナーの判定
+### 固定シード値とオーナーの判定 [#stable-seeds--ownership]
 
 | ID | データソース | 説明 |
 |----|--------|-------------|
@@ -187,11 +187,11 @@ sourceHash: "52b56a6678ba"
 | `90001` | `SeedInstance` | スポーン可能なアイテムの `instanceId` の CRC32 です。この種類のアイテムだけが対象です。 |
 | `90010` | `IsOwner` | 表示しているプレイヤーがアバターやスポーン可能なアイテムのオーナーなら `1` です。 |
 
-:::note[Coming in public-nightly]
-ビルド 27128313（2026-12-03）以降、オーナーのプレイヤーカラーを `0` から `1` までのチャンネル値として読み取るデータソースが 9 つ追加されています。`OwnerPrimaryColorR`、`G`、`B`（`90100` から `90102`）、`OwnerSecondaryColorR`、`G`、`B`（`90103` から `90105`）、`OwnerEmissionColorR`、`G`、`B`（`90106` から `90108`）です。オーナーは、アバターの `PlayerDescriptor.ownerId`（値がない場合はローカルの `ownerId`）か、スポーン可能なアイテムの `ownerId` で特定します。オーナーがプライマリカラーを発光色に使う設定にしている場合、発光色にはプライマリカラーが使われます。それ以外の場合は、セカンダリカラーが使われます。参照が `World` の場合は `0` のままです。オーナーがインスタンスにいない場合は、ChilloutVR の既定の色が返ります。
+:::note[public-nightly での変更予定]
+ビルド 27128313（2026-12-03）からは、オーナーの 3 種類のプレイヤーカラーを、それぞれ `0` から `1` までのチャンネル値として取得できます。追加された 9 つのデータソースは、`OwnerPrimaryColorR`、`G`、`B`（`90100` から `90102`）、`OwnerSecondaryColorR`、`G`、`B`（`90103` から `90105`）、`OwnerEmissionColorR`、`G`、`B`（`90106` から `90108`）です。オーナーを特定するには、アバターなら `PlayerDescriptor.ownerId`（値がなければローカルの `ownerId`）、スポーン可能なアイテムなら `ownerId` を使います。発光色は、オーナーがプライマリカラーを発光色に使う設定にしていればプライマリカラーに、それ以外であればセカンダリカラーになります。参照が `World` の場合、これらの値は `0` のままです。オーナーがインスタンスにいない場合は ChilloutVR の既定色の値が返ります。
 :::
 
-## 適用モード
+## 適用モード [#application-modes]
 
 | ID | モード | 処理 |
 |----|------|--------|

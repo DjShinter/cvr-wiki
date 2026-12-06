@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "При загрузке вашего мира открывает постоянный портал в другой мир по его GUID."
+description: "При загрузке мира создаёт постоянный портал в другой мир, заданный по GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Добавьте CVR Portal Marker в свой мир и укажите GUID другого мира. При загрузке вашего мира игра откроет в месте маркера постоянный портал в указанный мир.
+Разместите CVR Portal Marker и укажите GUID мира назначения, чтобы при загрузке мира игра создала на месте маркера постоянный портал.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Разрешено только для миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Имя | Тип | Описание |
 |-------------|----------|-------------|
 | `worldGUID` | `string` | GUID мира назначения. Его можно найти в компоненте [CVR Asset Info](cvr-asset-info) этого мира. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-В `Start` игра вызывает `CVRPortalManager.CreateWorldPortal` с Transform маркера и `worldGUID`, используя тип и версию портала по умолчанию. Портал появляется в точке маркера с тем же поворотом.
+В `Start` игра вызывает `CVRPortalManager.CreateWorldPortal` с Transform маркера и `worldGUID`, используя тип и версию портала по умолчанию. Созданный портал в точности повторяет положение и поворот маркера.
 
-Чтобы упростить размещение, редактор рисует пурпурный каркасный куб у основания маркера и каркасную сферу на метр выше. Размеры обеих фигур учитывают масштаб Transform.
+При размещении маркера в редакторе ориентируйтесь на пурпурный каркасный куб у его основания и каркасную сферу в метре над кубом. Размер обеих фигур зависит от масштаба Transform.
 
-## См. также
+## См. также [#related]
 
-Компонент реализован в `ABI.CCK.Components.CVRPortalMarker` из `Assembly-CSharp.dll`. См. также [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) и [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), старый маркер для пьедесталов аватаров.
+Тип компонента `ABI.CCK.Components.CVRPortalMarker` находится в `Assembly-CSharp.dll`. См. также [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) и [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), более ранний маркер для подставок аватаров.

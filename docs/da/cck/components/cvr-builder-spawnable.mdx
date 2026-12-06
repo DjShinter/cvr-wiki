@@ -1,36 +1,36 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Udfaset spawnable fra en byggetilstand, som kun farvelægger sine renderere. Funktionen blev aldrig implementeret i klienten, og komponenten er ikke på tilladelseslisten."
+description: "Udfaset komponent til objekter, der skulle kunne spawnes i en byggetilstand. Den ændrer kun renderernes farve, blev aldrig implementeret i klienten og står ikke på tilladelseslisten."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable er en udfaset rest fra en byggetilstand, der aldrig blev udgivet. Brug [CVR Spawnable](cvr-spawnable) til props.
+CVR Builder Spawnable er en udfaset komponent fra en byggetilstand, der aldrig udkom. Til props bruges [CVR Spawnable](cvr-spawnable).
 
 <Badge text="Ikke på tilladelseslisten" variant="caution" /> <Badge text="Udfaset" variant="caution" />
 
-## Status
+## Status [#status]
 
-CCK markerer klassen med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler den i menuen Add Component med kommentaren "Not implemented". Klassen har ingen serialiserede felter, og dens eneste logik ligger i `Reset()`. Her fjerner komponenten sig selv, hvis spilobjektet allerede har en `CVRSpawnable`. Komponenten mangler på spillets tilladelsesliste for indhold.
+CCK markerer klassen som udfaset med `[CVRComponent(ComponentStatus.Deprecated)]` og skjuler komponenten i Add Component med kommentaren »Not implemented«. Klassen har ingen serialiserede felter, og dens eneste funktion ligger i `Reset()`, hvor komponenten fjerner sig selv, hvis dens GameObject allerede har en `CVRSpawnable`. Spillets indholdsfilter har ikke komponenten på sin tilladelsesliste.
 
-## Felter i spillet
+## Felter i spillet [#game-side-fields]
 
-Klassen i spillet deklarerer stadig felterne nedenfor. CCK-versionen serialiserer dem ikke, så du kan ikke angive dem i CCK.
+Spillets version af klassen deklarerer stadig felterne nedenfor. Da CCK-versionen ikke serialiserer dem, kan de ikke indstilles i CCK.
 
 | Navn                   | Type     | Standardværdi    | Beskrivelse |
 |------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flag til byggetilstanden. Feltet læses ingen steder i klassen. |
-| `PrimaryColour`        | `string` | `#E100FF`  | HTML-farve, der skrives til `_PrimaryColor` og `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | HTML-farve, der skrives til `_SecondaryColor` og `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | Asset-id. Feltet læses ingen steder i klassen. |
-| `instanceId`           | `string` | `""`       | Instans-id. Feltet læses ingen steder i klassen. |
+| `allowGenerateTrigger` | `bool`   | `true`     | Flag til byggetilstanden, som resten af klassen ikke læser. |
+| `PrimaryColour`        | `string` | `#E100FF`  | HTML-farve til shaderparametrene `_PrimaryColor` og `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | HTML-farve til shaderparametrene `_SecondaryColor` og `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | Asset-id, som resten af klassen ikke læser. |
+| `instanceId`           | `string` | `""`       | Instans-id, som resten af klassen ikke læser. |
 
-`SetColours(string primary, string secondary)` læser de to farvestrenge med `ColorUtility.TryParseHtmlString`, kaster en undtagelse, hvis en af dem er ugyldig, og anvender en `MaterialPropertyBlock` på hver renderer på underordnede objekter. `Start()` kalder metoden med de gemte farver. Spilklassen har ikke længere kode til netværk eller synkronisering.
+`SetColours(string primary, string secondary)` fortolker de to strenge som HTML-farver med `ColorUtility.TryParseHtmlString`. Er en af strengene ugyldig, kaster metoden en undtagelse. Ellers anvender den en `MaterialPropertyBlock` på hver renderer på underobjekterne. `Start()` kalder metoden med de gemte farver. Klassen i spillet indeholder ikke længere kode til netværk eller synkronisering.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Spawnable](cvr-spawnable).
+Se også [CVR Spawnable](cvr-spawnable).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` i `Assembly-CSharp.dll`.

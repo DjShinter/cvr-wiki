@@ -1,15 +1,15 @@
 ---
-title: "Como escutar eventos do jogo"
-description: "Um script que registra eventos de instância, jogador e avatar, com uma verificação para cópias de avatares e props."
+title: "Escuta de eventos do jogo"
+description: "O script registra eventos da instância, dos jogadores e dos avatares, com uma verificação nas cópias executadas em avatares e props."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Para escutar um evento do jogo, defina uma função global com o nome do evento. Este script registra eventos de instância, jogador e avatar. A lista completa está na página [Eventos](../api/events).
+Para escutar um evento do jogo, defina uma função global com o mesmo nome do evento. O script registra eventos da instância, dos jogadores e dos avatares, e a página [Eventos](../api/events) lista todos os eventos disponíveis.
 
-Você pode usar o script em um mundo, prop ou avatar. Scripts de avatar e de prop rodam em todo cliente que os carrega. Por isso, cada função começa com um `if` que encerra a execução ali mesmo se você não estiver usando o avatar ou se outra pessoa tiver colocado o prop na cena.
+É possível usar o script em um mundo, prop ou avatar. Como todo cliente que carrega um avatar ou prop executa o script, cada função de evento começa com um `if` que, nesses dois tipos de conteúdo, só permite que a função prossiga no cliente de quem usa o avatar ou de quem colocou o prop na cena.
 
-Os comentários `--#region` e `--#endregion` são opcionais. Alguns editores de código os reconhecem como blocos que você pode recolher e expandir.
+Os comentários `--#region` e `--#endregion` são opcionais e delimitam blocos que alguns editores de código permitem recolher e expandir.
 
 ```lua
 

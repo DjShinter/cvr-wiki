@@ -1,18 +1,18 @@
 ---
 title: "CVR Video Player"
-description: "مشغّل فيديو يتزامن عبر الشبكة في العوالم والعناصر القابلة للاستدعاء، ويدعم قوائم التشغيل وواجهة مدمجة وعدة أوضاع للصوت وأحداث التشغيل."
+description: "مشغّل فيديو متزامن عبر الشبكة للعوالم والعناصر القابلة للاستدعاء، يضمّ قوائم تشغيل وواجهة مدمجة وعدة أوضاع للصوت، ويطلق أحداثًا مرتبطة بالتشغيل."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-استخدم CVR Video Player لتشغيل فيديو متزامن في العوالم والعناصر القابلة للاستدعاء. يصيّر الفيديو في RenderTexture، ويمكنه عرض واجهة المكتبة المدمجة وتشغيل الصوت بالوضع المباشر أو وضع Audio Source أو وضع توزيع الصوت في الغرفة. ويطلق أحداث UnityEvent عند بدء التشغيل أو انتهائه أو إيقافه مؤقتًا، وعند تغيير عنوان URL.
+يتولّى مكوّن CVR Video Player تشغيل الفيديو بالتزامن بين اللاعبين في العوالم والعناصر القابلة للاستدعاء. ويصيّر الصورة في نسيج من نوع RenderTexture، مع إمكانية عرض واجهة المكتبة المدمجة وإخراج الصوت في الوضع المباشر أو عبر Audio Source أو على مكبّرات موزّعة في الغرفة. ويطلق المشغّل أحداث UnityEvent عند بدء التشغيل أو انتهائه أو إيقافه مؤقتًا، وكذلك عند تغيير عنوان URL.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يمكنك وضع مشغّل فيديو واحد على الأكثر في كل عنصر قابل للاستدعاء، إذ تزيل اللعبة المشغّلات الزائدة عند التحميل. ويمكن للاعبين أيضًا إزالة مشغّلات الفيديو من العناصر القابلة للاستدعاء باستخدام مرشّح المحتوى الخاص بها.
+لا تسمح اللعبة بأكثر من مشغّل فيديو واحد في العنصر القابل للاستدعاء، إذ تزيل أي مشغّل زائد عند التحميل. ويمكن للاعبين أيضًا استبعاد مشغّلات الفيديو باستخدام مرشّح محتوى العناصر القابلة للاستدعاء.
 
-## الإعدادات العامة
+## الإعدادات العامة [#general]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 | --- | --- | --- | --- |
@@ -25,15 +25,15 @@ sourceHash: "41ad1fa5f090"
 | `ProjectionTexture` | `RenderTexture` | لا شيء | نسيج إخراج الفيديو. أنشئ نسيجًا باستخدام زر Create Sample Render Texture في لوحة Inspector. يُعرض الفيديو داخل النسيج مع الحفاظ على نسبة أبعاده وإضافة أشرطة عند الحاجة. |
 | `subtitleTextComponents` | `List<Text>` | فارغ | حقل في CCK لتعيين عناصر عرض الترجمة النصية. لا يوجد حقل مقابل له في بنية اللعبة الحالية، إذ تعرض اللعبة الترجمة النصية في واجهتها الخاصة. |
 
-:::note[Coming in public-nightly]
-بدءًا من البنية 27128313 (2026-12-03)، يعمل إعداد `localPlaybackSpeed` لدى اللاعبين الذين يستخدمون برنامج فك الترميز VLC. في البنى السابقة، كان VLC يقبل السرعة المطلوبة فقط إذا طابقت السرعة الحالية، فكان الفيديو يستمر بالسرعة العادية. يتخطّى الآن كلا برنامجي فك الترميز تغيير السرعة إذا كان الفرق بين السرعة المطلوبة والحالية في حدود 0.005، ويستخدم VLC الانتقال الدقيق إلى الموضع الزمني بدلًا من الانتقال السريع.
+:::note[قريبًا في public-nightly]
+بدءًا من النسخة 27128313 (2026-12-03)، يسري إعداد `localPlaybackSpeed` لدى اللاعبين الذين يستخدمون مفكّك الترميز VLC. وكان VLC يقبل في السابق السرعة المطلوبة فقط إذا طابقت السرعة الحالية، فكان الفيديو يظلّ على سرعته العادية. وفي هذه النسخة، يتجاوز كلا مفكّكَي الترميز طلب تغيير السرعة إذا كان الفرق بين السرعتين في حدود 0.005، ويستخدم VLC الانتقال الدقيق إلى الموضع الزمني بدل الانتقال السريع.
 :::
 
-:::note[Coming in public-nightly]
-بدءًا من البنية 27128313 (2026-12-03)، عند تفعيل Network Sync، ينتظر المشغّل عند بدء المشاهدة رد خادم اللعبة على طلب المزامنة. إذا رفض الخادم الطلب، يشغّل المشغّل عنوان URL الذي لديه محليًا. وعند إيقاف فيديو غير مباشر مؤقتًا، يرسل المشغّل موضع التشغيل إلى جلسة العالم فورًا. ويرسله كذلك عند تطبيق انتقال زمني للمزامنة أثناء الإيقاف المؤقت. وبعد القفز إلى موضع آخر لتصحيح فرق التوقيت، ينتظر المشغّل خمس ثوانٍ قبل إجراء تصحيح مماثل.
+:::note[قريبًا في public-nightly]
+بدءًا من النسخة 27128313 (2026-12-03)، إذا كان خيار Network Sync مفعّلًا عند بدء المشاهدة، ينتظر المشغّل ردّ خادم اللعبة على طلب المزامنة قبل بدء التشغيل. فإذا رفض الخادم الطلب، شغّل المشغّل الفيديو محليًا من العنوان الموجود لديه بالفعل. وعند إيقاف فيديو مؤقتًا، يرسل المشغّل موضع التشغيل فورًا إلى جلسة العالم ما لم يكن الفيديو بثًا مباشرًا. ويرسل الموضع فورًا أيضًا إذا انتقل إليه للمزامنة أثناء الإيقاف المؤقت. وبعد الانتقال لتصحيح فرق التوقيت، ينتظر المشغّل خمس ثوانٍ قبل إجراء تصحيح مماثل.
 :::
 
-## الصوت
+## الصوت [#audio]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 | --- | --- | --- | --- |
@@ -48,11 +48,11 @@ sourceHash: "41ad1fa5f090"
 | `AudioSource` (3) | تنشئ اللعبة مصدر صوت فرعيًا وقت التشغيل وتنسخ إليه إعدادات `customAudioSource`، بما فيها خفوت الصوت مع المسافة ومداه. يمكنك إبقاء القالب نفسه معطّلًا. |
 | `RoomScale` (4) | وضع تجريبي. خصّص مكبّرًا لكل قناة لصوت 5.1 أو 7.1. تقل جودة صوت الاستيريو في هذا الوضع. ابدأ من النموذج `VideoPlayerRoomScaleAudioPrefab` في `Assets/CVR.CCK/Samples/VideoPlayer/`. |
 
-تستخدم مكبّرات الصوت الموزّعة في الغرفة قنوات `AudioChannelMaskFlags` من الأنواع `FrontLeft` و`FrontRight` و`FrontCenter` و`LowFrequency` و`BackLeft` و`BackRight` و`SideLeft` و`SideRight`.
+تُحدَّد قنوات مكبّرات الصوت الموزّعة في الغرفة بقيم `AudioChannelMaskFlags`، وهي `FrontLeft` و`FrontRight` و`FrontCenter` و`LowFrequency` و`BackLeft` و`BackRight` و`SideLeft` و`SideRight`.
 
-## قوائم التشغيل
+## قوائم التشغيل [#playlists]
 
-الحقل `entities` من النوع `List<CVRVideoPlayerPlaylist>`. تحتوي كل قائمة تشغيل على `playlistTitle` و`playlistThumbnailUrl` و`playlistVideos`. ولكل فيديو فيها (`CVRVideoPlayerPlaylistEntity`) الحقول التالية.
+يجمع الحقل `entities` قوائم التشغيل في `List<CVRVideoPlayerPlaylist>`. وتضمّ كل قائمة الحقول `playlistTitle` و`playlistThumbnailUrl` و`playlistVideos`، أما كل فيديو فيها فمن النوع `CVRVideoPlayerPlaylistEntity`، وترد حقوله في الجدول.
 
 | الاسم | النوع | الوصف |
 | --- | --- | --- |
@@ -62,9 +62,9 @@ sourceHash: "41ad1fa5f090"
 | `introEndInSeconds` | `int` | موضع انتهاء المقدّمة. |
 | `creditsStartInSeconds` | `int` | موضع بدء عرض أسماء المشاركين. |
 
-لاختيار فيديو يعمل عند بدء التشغيل، استخدم Set as Play On Awake Object على الفيديو، فيُحفظ في `playOnAwakeObject`. استخدم Remove Play On Awake Object لإلغاء الاختيار.
+يُعيَّن الفيديو الذي سيُشغَّل عند بدء التشغيل عبر Set as Play On Awake Object، فيُحفظ في `playOnAwakeObject`. ويمحو الأمر Remove Play On Awake Object هذا التعيين.
 
-## الأحداث
+## الأحداث [#events]
 
 | الاسم | وقت إطلاق الحدث |
 | --- | --- |
@@ -73,15 +73,15 @@ sourceHash: "41ad1fa5f090"
 | `pausedPlayback` | عند إيقاف التشغيل مؤقتًا. |
 | `setUrl` | عند تعيين عنوان URL جديد. |
 
-:::note[Coming in public-nightly]
-بدءًا من البنية 27128313 (2026-12-03)، إذا اكتمل تحميل الفيديو والمشغّل متوقّف مؤقتًا، يظل الفيديو متوقّفًا مؤقتًا ويطلق الحدث `pausedPlayback` بدلًا من `startedPlayback`. وعند استخدام برنامج فك الترميز VLC، يظل الصوت صامتًا حتى تشغّل الفيديو.
+:::note[قريبًا في public-nightly]
+بدءًا من النسخة 27128313 (2026-12-03)، إذا اكتمل تحميل الفيديو والمشغّل في حالة إيقاف مؤقت، يبقى الفيديو في تلك الحالة ويطلق المشغّل الحدث `pausedPlayback` بدل `startedPlayback`. ومع مفكّك الترميز VLC، لا يُسمع الصوت أيضًا حتى يبدأ تشغيل الفيديو.
 :::
 
-تتضمّن بنية اللعبة أيضًا الحدث `subtitleChange` الذي يُطلق عند تغيّر سطر الترجمة النصية، لكن مكوّن CCK لا يتيحه بعد. تخضع جميع الأحداث لفحوص مرشّح المحتوى الخاصة بأحداث UnityEvent.
+تطلق اللعبة أيضًا الحدث `subtitleChange` كلما تغيّر سطر الترجمة النصية، لكن مكوّن CCK لا يتيحه بعد. ويتحقّق مرشّح المحتوى من جميع الأحداث وفق قواعده الخاصة بأحداث UnityEvent.
 
-## الدوال
+## الدوال [#methods]
 
-يمكنك استدعاء دوال CCK من أحداث UnityEvent، وهي `Play()` و`Pause()` و`Previous()` و`Next()` و`SetUrl(string)` و`SetNetworkSync(bool)` و`SetAudioMode(int)`. وتضيف بنية اللعبة دوال أخرى، منها ما يلي.
+تشمل دوال CCK التي يمكن استدعاؤها من أحداث UnityEvent كلًا من `Play()` و`Pause()` و`Previous()` و`Next()` و`SetUrl(string)` و`SetNetworkSync(bool)` و`SetAudioMode(int)`. وتتيح اللعبة دوال إضافية، يرد بعضها في الجدول.
 
 | العضو | الوصف |
 | --- | --- |
@@ -94,16 +94,16 @@ sourceHash: "41ad1fa5f090"
 | `SetControlPermission(permission)` | يغيّر من يمكنه التحكّم في المشغّل (`ControlPermission`). |
 | `IsPlaying`، `PlayerState`، `Time`، `CurrentVideoUrl`، `CurrentPlaylist`، `CurrentPlaylistVideo` | تقرأ حالة المشغّل. يعيد معظمها `null` حتى تكتمل تهيئة المشغّل. |
 
-يمكنك تعيين عنوان URL محليًا بحد أقصى 10 استدعاءات في كل 20 ثانية. وإذا كان العنوان غير موثوق وفق سياسة عناوين URL، يطلب المشغّل من المستخدم تأكيد تشغيله أولًا.
+يخضع تعيين عنوان URL محليًا لحدّ أقصاه 10 استدعاءات في كل 20 ثانية. وإذا لم يكن العنوان موثوقًا وفق سياسة عناوين URL، طلب المشغّل من المستخدم تأكيد تشغيل الفيديو أولًا.
 
-## الوسائط المدعومة
+## الوسائط المدعومة [#supported-media]
 
-يستخدم المشغّل AVPro Video. لمعرفة الصيغ وبرامج الترميز التي يدعمها، راجع [قائمة الوسائط المدعومة في AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+يعتمد المشغّل على AVPro Video للتشغيل، لذا تُحدّد [قائمة الوسائط المدعومة في AVPro](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) الصيغ وبرامج الترميز المتوافقة معه.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR World](cvr-world) و[CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Audio Driver](cvr-audio-driver) و[CVR LTCGI Adapter](cvr-ltcgi-adapter).
+تشمل المكوّنات ذات الصلة [CVR World](cvr-world) و[CVR Audio Material Parser](cvr-audio-material-parser) و[CVR Audio Driver](cvr-audio-driver) و[CVR LTCGI Adapter](cvr-ltcgi-adapter).
 
-## المصدر
+## المصدر [#source]
 
-تستند هذه الصفحة إلى `ABI.CCK.Components.CVRVideoPlayer` و`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` و`ABI_RC.Core.Util.ContentFiltering.ContentPermissions` في `Assembly-CSharp.dll`.
+تستند الصفحة إلى الأنواع `ABI.CCK.Components.CVRVideoPlayer` و`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` و`ABI_RC.Core.Util.ContentFiltering.ContentPermissions` في `Assembly-CSharp.dll`.

@@ -1,10 +1,10 @@
 ---
 title: "Käytännön ohjeet"
-description: "Lyhyitä Lua-koodikatkelmia tavallisiin ChilloutVR:n skriptaustehtäviin."
+description: "Lua-koodikatkelmia ChilloutVR:n skriptien yleisimpiin tehtäviin."
 tags: [lua, recipes]
 sourceHash: "d30f8bbeb680"
 ---
 
-Näistä ohjeista voit kopioida lyhyitä koodikatkelmia omiin skripteihisi. Löydät kokonaisia skriptejä [esimerkeistä](/lua/examples/).
+Käytännön ohjeet sisältävät lyhyitä koodikatkelmia, jotka voi kopioida osaksi omaa skriptiä. Kokonaisia skriptejä on [esimerkeissä](/lua/examples/).
 
-Ohjeissa käsitellään [pelaajien hakemista instanssista](/lua/recipes/getting-users/), [pelitapahtumien kuuntelua](/lua/recipes/listen-game-events/), [komponenttien hakemista](/lua/recipes/getting-components/) ja [tekstin näyttämistä](/lua/recipes/outputting-text/).
+Koodikatkelmat kattavat [instanssin pelaajien haun](/lua/recipes/getting-users/), [pelitapahtumien kuuntelun](/lua/recipes/listen-game-events/), [komponenttien haun](/lua/recipes/getting-components/) ja [tekstin näyttämisen käyttöliittymässä](/lua/recipes/outputting-text/).

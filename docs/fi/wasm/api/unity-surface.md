@@ -1,15 +1,15 @@
 ---
 title: UnityEngine-rajapinta
-description: Miten peli luo ja nimeää Unityn ja TMPro:n sidonnat, mitkä ovat vain maailman skriptien käytössä ja miten tarkistukset rajoittavat niitä.
+description: Unityn ja TMPro:n sidontojen muodostus ja nimet, maailmaskripteille varatut sidonnat sekä niiden käyttöoikeustarkistukset ja suojaukset.
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-Kun skriptisi käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan kautta. Kullakin sidotulla tyypillä on yksi `<Type>Links`-luokka, jonka metodit `BindWorld` ja `BindProp` rekisteröivät sidonnat eri linkittäjiin. Maailman skriptit saavat käyttöönsä noin 6 970 Unity-funktiota ja avatarien ja esineiden skriptit noin 6 640. Vain maailman skriptit voivat luoda objekteja, muuttaa globaalia tilaa, käyttää GPU-laskentaa ja renderöidä suoraan. Jokaiselle kutsulle tehdään käyttöaluetarkistus. Riskialttiimmat kutsut kulkevat myös suojaluokkien kautta, jotka rajaavat tai hylkäävät arvoja.
+Kun WASM-skripti käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan kautta. Kullakin sidotulla tyypillä on oma `<Type>Links`-luokka, jonka metodit `BindWorld` ja `BindProp` rekisteröivät sidonnat eri linkittäjiin. Maailmaskripteillä on käytössään noin 6 970 Unity-funktiota, kun taas avatarien ja propien skripteillä niitä on noin 6 640. Ero syntyy siitä, että objektien luonti, globaalin tilan muuttaminen, GPU-laskenta ja suora renderöinti on varattu maailmaskripteille. Jokaisesta kutsusta tarkistetaan käyttöalue, ja riskialttiimmissa kutsuissa suojaluokka lisäksi rajaa arvoja tai hylkää ne.
 
-[Rajapinnan sidonnat](bindings-surface.mdx) sisältää luettelon kaikista sidotuista tyypeistä. Tällä sivulla kerrotaan, miten sidonnat toimivat.
+Sidontojen toiminta kuvataan tällä sivulla, ja kaikki sidotut tyypit on lueteltu sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
 
-## Sidontaluokkien sijainti
+## Sidontaluokkien sijainti [#where-the-binders-live]
 
 | Sijainti | Nimiavaruus (kaikki DLL:ssä `Assembly-CSharp.dll`) | Sisältö |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ Kun skriptisi käyttää Unityn tyyppiä, kutsu kulkee generoidun sidontaluokan 
 | CCK ja peli | `WasmScripting` | Suojaluokat |
 | Vain pelin public-nightly-haara | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022:n yhteensopivuustuonnit, joita public-scripting-koontiversio ei rekisteröi |
 
-`WasmScripting.Bindings.RegisterBindings` kutsuu jokaista sidontaluokkaa. Luokan alussa on merkintä automaattisesta generoinnista. CCK käyttää omaa kopiotaan skriptien ajamiseen editorin testitilassa. Pelin kopio ajetaan peliasiakkaassa.
+`WasmScripting.Bindings.RegisterBindings` kutsuu kaikkia sidontaluokkia, ja sen alussa oleva merkintä kertoo, että luokka generoidaan automaattisesti. CCK:ssa on oma kopio, jotta skriptejä voi suorittaa editorin testitilassa, ja peliasiakas käyttää pelin kopiota.
 
-## Tuontimoduulit ja nimet
+## Tuontimoduulit ja funktioiden nimet [#import-modules-and-names]
 
-Unity-sidonnat määritellään WASM-tuontimoduuleissa, jotka on nimetty .NET-nimiavaruuden mukaan.
+Kukin Unity-sidonta määritellään siinä WASM-tuontimoduulissa, joka on nimetty tyypin .NET-nimiavaruuden mukaan.
 
 | Tuontimoduuli | Funktioita maailman linkittäjässä |
 | --- | --- |
@@ -36,9 +36,9 @@ Unity-sidonnat määritellään WASM-tuontimoduuleissa, jotka on nimetty .NET-ni
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Luvut kattavat pelin koontiversioon generoidut funktiot. Käsin kirjoitetut sidontaluokat lisäävät muutaman funktion, kuten `Debug_fn_Log_1` ja `Object_fn_Instantiate_1`.
+Taulukon luvut koskevat pelin buildiin generoituja funktioita, joiden lisäksi käsin kirjoitetut sidontaluokat tarjoavat muutamia funktioita, kuten `Debug_fn_Log_1` ja `Object_fn_Instantiate_1`.
 
-Funktioiden nimet noudattavat muotoa `<Type>_<kind>_<Member>_<overload>`.
+Funktion nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan.
 
 | Laji | Esimerkki | Merkitys |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ Funktioiden nimet noudattavat muotoa `<Type>_<kind>_<Member>_<overload>`.
 | `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Metodi, jonka lopussa oleva numero erottaa ylikuormitukset toisistaan |
 | `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Konstruktori |
 
-Sisäkkäisten tyyppien kohdalla tyyppiosassa käytetään alaviivaa (`ParticleSystem_MainModule_get_duration_1`). Sinun ei tarvitse kirjoittaa näitä nimiä itse, sillä CCK:n lataama vieraan ajoympäristö (moduuli 0.0.86) tarjoaa niiden ympärille tavallisen Unity-rajapinnan.
+Jos tyyppi on sisäkkäinen, tyyppiosan nimet erotetaan toisistaan alaviivalla (`ParticleSystem_MainModule_get_duration_1`). Skriptissä käytetään tavallista Unity-rajapintaa, jonka kautta CCK:n lataama vierasmoduulin ajoympäristö (moduuli 0.0.86) välittää kutsut näille funktioille.
 
-## Kaksi linkittäjää
+## Maailman ja propin linkittäjät [#two-linkers]
 
-`BindingManager` luo linkittäjät kerran istuntoa kohti.
+`BindingManager` alustaa molemmat linkittäjät kerran kunkin istunnon aikana.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,17 +65,17 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` kutsuu vain `RegisterBindings.RegisterProp`-metodia ja yhteisiä käsin kirjoitettuja sidontaluokkia. Maailman sisältö linkitetään `WasmManager.WorldLinker`-linkittäjällä ja avatarit ja esineet `WasmManager.PropLinker`-linkittäjällä (`WasmScriptingBridge`). Avatarin skriptillä on käytössään samat sidonnat kuin esineen skriptillä.
+`BindProp` kutsuu ainoastaan `RegisterBindings.RegisterProp`-metodia ja yhteisiä käsin kirjoitettuja sidontaluokkia. Maailman moduuli linkitetään `WasmManager.WorldLinker`-linkittäjällä, kun taas avatarien ja propien moduulit käyttävät kumpikin `WasmManager.PropLinker`-linkittäjää (`WasmScriptingBridge`). Avatareille ei ole omia sidontoja, joten avatarin skripti käyttää samoja sidontoja kuin propin skripti.
 
-Puuttuva funktio ei estä lataamista. Ennen instansointia `WasmVM` korvaa jokaisen tuonnin, jolle ei löydy sidontaa, nollatuloksen palauttavalla tyngällä. Jos esineen skripti kutsuu vain maailmoille tarkoitettua funktiota, se saa tulokseksi `0`, `false`, nollilla täytetyn tietuerakenteen tai tyhjän merkkijonon ilman poikkeusta. Jos paluuarvon pitäisi olla objekti, moduuli saa kahvan `0` ja käärii sen joksikin muuksi objektiksi kuin pyytämäksesi. Vain `-1` tarkoittaa null-arvoa. Jos jaettua koodia saatetaan ajaa esineessä, tarkista sisältötyyppi ennen kuin käytät vain maailmoille tarkoitettua kutsua.
+Funktio voi puuttua linkittäjästä ilman latausvirhettä, sillä ennen instansointia `WasmVM` korvaa jokaisen ilman sidontaa jääneen tuonnin nollatuloksen palauttavalla tyngällä. Jos propin skripti kutsuu vain maailmoille tarkoitettua funktiota, se saa ilman poikkeusta tulokseksi `0`, `false`, nollilla täytetyn tietuerakenteen tai tyhjän merkkijonon. Jos kutsun pitäisi palauttaa objekti, moduuli saa kahvan `0` ja luo sille kääreen, sillä vain `-1` tarkoittaa null-arvoa. Kääre ei viittaa pyydettyyn objektiin. Jos samaa koodia voidaan suorittaa myös propissa, tarkista sisältötyyppi, ennen kuin käytät vain maailmoille tarkoitettua kutsua.
 
-## Vain maailmoissa käytettävät tyypit
+## Vain maailmoissa käytettävät tyypit [#world-only-types]
 
-Seitsemässä sidontaluokassa `BindProp` on tyhjä. Nämä ovat `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Myös käsin kirjoitetut `GraphicsBuffer.SetData` ja `GetData` ovat vain maailmojen käytössä. Vanhemmissa koontiversioissa Unity 2022:n yhteensopivuussidontaluokka toi esineiden käyttöön kaksi jäsentä. Ne olivat 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormitus (jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`) sekä `RenderParams.lightProbeProxyVolume`. Nykyinen pelin koontiversio ei rekisteröi yhteensopivuussidontaluokkaa, joten kummallakaan ei enää ole sidontaa ja kaikki esineistä tehdyt `Graphics`-kutsut osuvat tynkiin.
+Metodi `BindProp` on tyhjä seitsemässä sidontaluokassa, jotka vastaavat tyyppejä `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` ja `AvatarBuilder`. Vain maailmaskriptit voivat käyttää myös käsin kirjoitettuja sidontoja `GraphicsBuffer.SetData` ja `GetData`. Aiemmissa buildeissa Unity 2022:n yhteensopivuussidontaluokka toi propien käyttöön kaksi jäsentä, 12 argumentin `Graphics.DrawMeshInstanced`-ylikuormituksen (jonka viimeiset argumentit ovat `Camera`, `LightProbeUsage` ja `LightProbeProxyVolume`) sekä ominaisuuden `RenderParams.lightProbeProxyVolume`. Pelin nykyinen build ei rekisteröi yhteensopivuussidontaluokkaa, joten kumpaakaan sidontaa ei enää ole ja kaikki propin skriptin `Graphics`-kutsut ohjautuvat tynkiin.
 
-## Vain maailmoissa käytettävät jäsenet
+## Vain maailmoissa käytettävät jäsenet [#world-only-members]
 
-Yhteisissäkin sidontaluokissa on jäseniä, joita esineiden linkittäjä ei tarjoa. Ne liittyvät objektien luomiseen, globaaliin tilaan ja suoraan renderöintiin.
+Yhteisissäkin sidontaluokissa on jäseniä, jotka jäävät propin linkittäjän ulkopuolelle. Ne liittyvät objektien luontiin, globaaliin tilaan tai suoraan renderöintiin.
 
 | Ryhmä | Jäsenet |
 | --- | --- |
@@ -94,11 +94,11 @@ Yhteisissäkin sidontaluokissa on jäseniä, joita esineiden linkittäjä ei tar
 | Suora renderöinti | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Suora renderöinti | `Texture2D.ReadPixels` |
 
-Voit lukea näitä ominaisuuksia kaikista sisältötyypeistä (esimerkiksi `RenderSettings.fogColor` tai `Time.timeScale`). Vain kirjoittaminen on rajattu maailman skripteihin.
+Näitä ominaisuuksia, kuten `RenderSettings.fogColor` ja `Time.timeScale`, voi lukea kaikkien sisältötyyppien skripteistä. Vain maailmaskriptit voivat kirjoittaa niihin.
 
-## Käyttöoikeustarkistukset
+## Käyttöoikeustarkistukset [#access-checks]
 
-Jokainen generoitu funktio selvittää, mihin sen kahvat viittaavat, ja kutsuu `CheckAccess`-metodia ennen Unityn käyttämistä.
+Generoitu funktio selvittää ensin, mihin sen käyttämät kahvat viittaavat, ja tarkistaa sitten käyttöoikeudet `CheckAccess`-metodilla ennen Unityn rajapinnan kutsumista.
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,14 +107,14 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-Tarkistus ei enää ota sisältötyyppiä argumenttina, sillä linkittäjä on jo rajannut skriptin käytettävissä olevat kutsut. Tarkistuksessa huomioidaan kaksi asiaa.
+Koska linkittäjä on jo rajannut skriptin käytettävissä olevat kutsut, tarkistus ei enää tarvitse sisältötyyppiä argumentiksi. Tarkistettavia tietoja ovat kutsussa käytettyjen kahvojen käyttöalueet ja skriptin omistajuus.
 
 | Tarkistettava tieto | Arvot |
 | --- | --- |
 | Jokaisen kutsussa käytetyn kahvan käyttöalue | `Self` (omassa sisällössä), `ExternalContent` (kaikki muu skenessä, myös CVR:n objektit) tai `None` (prefab-resurssit, joihin ei ole pääsyä) |
 | Ajossa olevan skriptin omistaja | Esineille `Self` tai `Other`, maailmoille `Any` |
 
-Generoidut sidontaluokat käyttävät seuraavia maskeja.
+Generoitu sidontaluokka valitsee käyttöaluemaskin jäsenen lajin mukaan.
 
 | Jäsenen laji | Käyttöaluemaski | Vaikutus |
 | --- | --- | --- |
@@ -122,19 +122,19 @@ Generoidut sidontaluokat käyttävät seuraavia maskeja.
 | Kirjoitusmetodit ja muut tilaa muuttavat metodit | `Self` | Voit muuttaa vain oman sisältösi objekteja. Myös argumentteina annetut objektit tarkistetaan. |
 | Staattiset jäsenet | `Self` tai `Self` / `ExternalContent` | Kohteen käyttöalueeksi annetaan `Any`, joten käyttöaluetarkistus menee aina läpi ja vain omistajuustarkistus vaikuttaa. |
 
-Jokainen generoitu sidontaluokka antaa omistajaksi `Any`. Tässä pelin koontiversiossa `CVRScriptContext` tunnistaa vain `CVRSpawnable`-esineet ja `CVRWorld`-maailmat. Avatarin juuriobjekti saa siksi omistajaksi `None`, joka ei läpäise edes `Any`-omistajamaskin tarkistusta. Avatarin skriptiltä evätään siis jokainen Unity-kutsu, jossa ajetaan `CheckAccess`. Katso [Käyttöoikeudet](../permissions.md).
+Kaikki generoidut sidontaluokat käyttävät omistajamaskia `Any`, mutta pelin tässä buildissa `CVRScriptContext` tunnistaa vain `CVRSpawnable`-propit ja `CVRWorld`-maailmat. Avatarin juuriobjektin omistajakonteksti on siksi `None`, jota edes `Any`-omistajamaski ei hyväksy. Avatarin skriptissä hylätään näin jokainen Unity-kutsu, johon sisältyy `CheckAccess`-tarkistus. Omistajuuden ehdot kuvataan sivulla [Käyttöoikeudet](../permissions.md).
 
-Epäonnistunut tarkistus aiheuttaa vierasmoduulissa `WasmAccessDeniedException`-poikkeuksen, jonka viesti voi olla esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Kaikki sidonnat aiheuttavat myös `InvalidOperationException`-poikkeuksen, jos niitä kutsutaan pääsäikeen ulkopuolelta.
+Jos tarkistus hylkää kutsun, vierasmoduulissa syntyy `WasmAccessDeniedException`-poikkeus, jonka viesti voi olla esimerkiksi `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Jos mitä tahansa sidontaa kutsutaan muussa kuin pääsäikeessä, se aiheuttaa `InvalidOperationException`-poikkeuksen.
 
-### Säde- ja päällekkäisyystestien palauttamat objektit
+### Säde- ja päällekkäisyystestien palauttamat objektit [#objects-returned-by-raycasts-and-overlaps]
 
-`Physics.Raycast`, `OverlapSphere` ja muut kyselyt voivat palauttaa törmäyttimiä, jotka kuuluvat pelaajille, avatareille, muille esineille tai pelille itselleen. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` antaa jokaiselle skenessä olevalle tuhoamattomalle objektille käyttöalueen `Self` (omassa sisällössä) tai `ExternalContent` (kaikki muu, myös objektit, joilla on tunniste `ABI_INTERNAL_OBJECT`). Pelin nykyisessä koontiversiossa tällaisen törmäyttimen `transform`-, `gameObject`-, `parent`- tai `position`-ominaisuuden lukeminen läpäisee siis tarkistuksen. Pelin luettelotyyppi määrittelee myös arvon `GameInternal`, mutta sitä ei anneta millekään objektille.
+`Physics.Raycast`, `OverlapSphere` ja muut kyselyt voivat palauttaa pelaajien, avatarien, muiden propien tai pelin omia törmäyttimiä. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` määrittää jokaisen skenessä olevan, tuhoamattoman objektin käyttöalueen. Käyttöalue on `Self` skriptin omalle sisällölle ja `ExternalContent` kaikelle muulle, myös tunnisteella `ABI_INTERNAL_OBJECT` merkityille objekteille. Siksi tällaisen törmäyttimen `transform`-, `gameObject`-, `parent`- tai `position`-ominaisuuden lukeminen läpäisee tarkistuksen pelin nykyisessä buildissa. Pelin luettelotyypissä on myös arvo `GameInternal`, jota peli ei anna millekään objektille.
 
-Kutsu aiheuttaa poikkeuksen kolmessa tapauksessa. Näin käy, jos kahvan käyttöalue on `None` (prefab-resurssi), objekti on tuhottu kahvan saamisen jälkeen (`WasmInvalidHandleException`, vanhentunut kahva) tai kutsut sen kirjoitusmetodia (vaatii käyttöalueen `Self`). Tarkista `WasmUtils.GetScopeContext(obj)` ennen osuman hierarkiassa kulkemista. Se on kevyt tapa välttää nämä kolme tilannetta. Katso [Esineiden skriptausopas](../prop-scripting.md#raycasting-from-a-prop).
+Kutsu aiheuttaa poikkeuksen, jos kahvan käyttöalue on `None` (prefab-resurssi), objekti on tuhottu kahvan saamisen jälkeen (vanhentuneesta kahvasta seuraa `WasmInvalidHandleException`) tai kutsu kohdistuu kirjoitusmetodiin, joka vaatii käyttöalueen `Self`. Tarkista käyttöalue kutsulla `WasmUtils.GetScopeContext(obj)`, ennen kuin etenet osumakohteen objektihierarkiassa. Tarkistus on kevyt tapa varautua kaikkiin kolmeen tilanteeseen. Sen käyttö kuvataan [propien skriptausoppaassa](../prop-scripting.md#raycasting-from-a-prop).
 
-## Suojaukset
+## Suojaukset [#guards]
 
-Osa sidonnoista kulkee suojaluokkien kautta ennen Unity-kutsua. Suojaluokat ovat `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` ja `WasmScripting.WasmInputGate`. CCK:ssa on vastaavat luokat sen omassa `WasmScripting`-nimiavaruudessa (Assembly-CSharp.dll).
+Osassa sidonnoista Unity-kutsu kulkee suojaluokan kautta. Nämä luokat ovat `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` ja `WasmScripting.WasmInputGate`, joista on vastaavat kopiot CCK:n omassa `WasmScripting`-nimiavaruudessa (Assembly-CSharp.dll).
 
 | Suojaluokka | Rajoitukset |
 | --- | --- |
@@ -144,14 +144,14 @@ Osa sidonnoista kulkee suojaluokkien kautta ennen Unity-kutsua. Suojaluokat ovat
 | `WasmEngineGuards` | Kun `Light.cullingMask` kirjoitetaan, tasot 13, 14 ja 15 poistetaan (maski `57344`). `AudioClip.Create` vaatii vähintään yhden ja enintään kahdeksan kanavaa sekä näytteenottotaajuudeksi vähintään 1 000 ja enintään 192 000 Hz. Näytteitä saa olla yhteensä enintään 48 000 000. `AudioSource.PlayClipAtPoint` ja `GameObject.AddComponent<AudioSource>` ohjaavat äänen maailman äänimikseriryhmään. `Destroy` poistaa objektin myös sisällön siivousluettelosta. |
 | `WasmInputGate` | `Input`-luku palauttaa `0`, `false` tai tyhjän merkkijonon, kun CVR estää syötteen esimerkiksi kohdistuksen ollessa valikossa. |
 
-Kun maailma puretaan muistista, `WasmGlobalStateGuards.RestoreAll` palauttaa globaalin tilan. Se asettaa `Time.timeScale = 1` ja palauttaa painovoimaksi `(0, -9.81, 0)`. Se palauttaa myös kaikki 2D-tasojen törmäysmaskit, varjoetäisyyden ja varjokaskadit sekä siivoaa varjostimet, tekstuurit ja NavMeshin yllä kuvatulla tavalla.
+Kun maailma puretaan muistista, `WasmGlobalStateGuards.RestoreAll` palauttaa globaalin tilan. Metodi palauttaa aikakertoimen (`Time.timeScale = 1`), painovoiman (`(0, -9.81, 0)`), kaikki 2D-tasojen törmäysmaskit, varjoetäisyyden ja varjokaskadit. Samalla se hoitaa taulukossa kuvatut varjostimiin, tekstuureihin ja NavMeshiin liittyvät toimet.
 
-## Yhteensopivuustuonnit
+## Yhteensopivuustuonnit [#compatibility-imports]
 
-Pelin aiemmat koontiversiot rekisteröivät `Legacy2022Links.Register`-metodin sekä `RegisterWorld`- että `RegisterProp`-metodin lopussa ja sallivat aiempien sidontojen korvaamisen linkittäjässä. Metodi määritteli noin 130 vanhan Unity 2022 -sidontaluokan tuontinimeä, jotta aiempia sidontoja vasten kootut moduulit linkittyivät edelleen. Mukana olivat `PhysicMaterial_*`-nimet (Unity 6:ssa tyypin nimi on `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, vanhemmat `Physics2D`- ja `Rigidbody2D`-jäsenet sekä useat `TMP_Text`-jäsenet. Sidontaluokka oli mukana vain pelissä.
+Pelin aiemmissa buildeissa `Legacy2022Links.Register` rekisteröitiin sekä `RegisterWorld`- että `RegisterProp`-metodin lopussa, ja aiempien sidontojen korvaaminen linkittäjässä sallittiin. Jotta aiempien sidontojen mukaan kootut moduulit linkittyisivät edelleen, metodi määritteli noin 130 vanhan Unity 2022 -sidontaluokan mukaista tuontinimeä. Niihin kuuluivat `PhysicMaterial_*`-nimet (Unity 6:ssa tyypin nimi on `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, vanhemmat `Physics2D`- ja `Rigidbody2D`-jäsenet sekä useat `TMP_Text`-jäsenet. Sidontaluokka sisältyi aina vain peliin.
 
-Tällä sivustolla seurattu public-scripting-koontiversio ei enää rekisteröi sidontaluokkaa, mutta public-nightly rekisteröi sen edelleen. CCK:n WASM-moduuli tuo edelleen nämä nimet, joten peli korvaa ne tyhjillä tyngillä. Niitä käyttävä skripti kääntyy ja latautuu. Kutsulla ei ole vaikutusta, ja se palauttaa oletusarvon. [Puuttuvat rajapinnat](not-exposed.md#unity-2022-names-the-game-no-longer-binds) luettelee nimet ja niitä korvaavat jäsenet.
+Tällä sivustolla käsitelty public-scripting-haaran build jättää sidontaluokan rekisteröimättä, mutta public-nightly-haarassa se rekisteröidään edelleen. Koska CCK:n WASM-moduuli tuo yhä kyseiset nimet, peli täyttää puuttuvat sidonnat tyhjillä tyngillä. Näitä tuonteja käyttävä skripti kääntyy ja latautuu, mutta kutsu palauttaa oletusarvon ilman muuta vaikutusta. Nimet ja niitä korvaavat jäsenet on lueteltu sivulla [Puuttuvat rajapinnat](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-## Aiheeseen liittyvää
+## Aiheesta lisää [#related]
 
-[Rajapinnan sidonnat](bindings-surface.mdx) luettelee kaikki sidotut tyypit ja merkitsee vain maailmoissa käytettävät tyypit. [Puuttuvat rajapinnat](not-exposed.md) kertoo, mille tyypeille ja jäsenille ei ole sidontaa. [Käyttöoikeudet](../permissions.md) käsittelee käyttöalueen ja omistajuuden säännöt, ja [CVR:n isäntäfunktiot](cvr-bindings.md) dokumentoi `CVR`-tuontimoduulin.
+Kaikki sidotut tyypit ja vain maailmoille varattujen tyyppien merkinnät löytyvät sivulta [Rajapinnan sidonnat](bindings-surface.mdx). Sidontaa vaille jääneet tyypit ja jäsenet on koottu sivulle [Puuttuvat rajapinnat](not-exposed.md). Käyttöalueen ja omistajuuden säännöt kuvataan sivulla [Käyttöoikeudet](../permissions.md) ja `CVR`-tuontimoduuli sivulla [CVR:n isäntäfunktiot](cvr-bindings.md).

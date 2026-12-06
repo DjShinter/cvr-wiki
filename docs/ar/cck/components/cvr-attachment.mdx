@@ -1,17 +1,17 @@
 ---
 title: "CVR Attachment"
-description: "يثبّت كائن GameObject على عظمة في شخصية افتراضية أو على جهاز تتبّع أو نقطة تثبيت ضمن مسافة قصوى."
+description: "مكوّن يثبّت GameObject على عظمة من هيكل الأفاتار أو جهاز تتبّع أو نقطة تثبيت ضمن الحدّ الأقصى لمسافة التثبيت."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-يثبّت CVR Attachment كائن GameObject على عظمة في شخصية افتراضية أو على جهاز تتبّع أو على [CVR Snapping Point](cvr-snapping-point) ضمن مسافة قصوى. استخدمه للقبّعات والنظّارات وأي عنصر قابل للاستدعاء ينبغي أن يظلّ مثبّتًا على جزء معيّن من شخصية افتراضية أو عنصر آخر. استدعِ `Attach()` و`DeAttach()` من الكائنات التفاعلية أو أحداث الحركة أو النصوص البرمجية.
+يثبّت مكوّن CVR Attachment كائنًا من نوع GameObject على عظمة من هيكل الأفاتار أو جهاز تتبّع أو نقطة تثبيت يحدّدها مكوّن [CVR Snapping Point](cvr-snapping-point)، ما دام الهدف ضمن المسافة القصوى. ويُستخدم للقبّعات والنظّارات وغيرها من العناصر القابلة للاستدعاء التي يلزم أن تبقى مثبّتة على جزء معيّن من أفاتار أو عنصر آخر. ويمكن استدعاء `Attach()` و`DeAttach()` من الكائنات التفاعلية أو أحداث الحركة أو النصوص البرمجية.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-يعمل المكوّن بقيمة مرتفعة لترتيب التنفيذ `DefaultExecutionOrder (16000)` كي يُحدّث بعد معظم عمليات IK والحركة.
+يُضبط ترتيب تنفيذ المكوّن على قيمة مرتفعة، `DefaultExecutionOrder (16000)`، كي يجري تحديثه بعد معظم عمليات IK والحركة.
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |---|---|---|
@@ -27,7 +27,7 @@ sourceHash: "2351bf5a1b25"
 | Collision With Player | `CollisionWithPlayer` | القيمة الافتراضية `DisableWhileHeld`. ويقبل القيم نفسها التي يقبلها [CVR Pickup Object](cvr-pickup-object)، وهي `DisableWhileHeldAndColliding` و`DisableWhileHeld` و`DontDisable`. |
 | On Attach / On DeAttach | `UnityEvent` | يُستدعى الحدث المناسب عند التثبيت أو فصله. تُعطَّل الاستدعاءات التي تستهدف المكوّن نفسه في `Start` عن طريق `UnityEventsHelper.DisableCallsToSelf`. |
 
-يقبل `AttachmentType` القيم الآتية.
+يحدّد `AttachmentType` نوع الهدف وفق القيم الآتية.
 
 | القيمة | الهدف المطابق |
 |---|---|
@@ -35,11 +35,11 @@ sourceHash: "2351bf5a1b25"
 | `Tracker` | كاميرا أو وحدة تحكّم أو جهاز تتبّع إضافي. |
 | `SnappingPoint` | مكوّن `CVRSnappingPoint`. |
 
-يبحث المكوّن عند التثبيت عن `SnappingPoint` أولًا، ثم `Tracker`، ثم `Bone`.
+عند محاولة التثبيت، يعطي المكوّن الأولوية لـ `SnappingPoint`، ثم `Tracker`، ثم `Bone`.
 
-العظام الصالحة في `BoneType` هي `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand` و`Root` (مكوّن Transform في جذر الشخصية الافتراضية).
+تشمل قيم `BoneType` المتاحة `Hips` و`Spine` و`Chest` و`UpperChest` و`Neck` و`Head` و`LeftUpperLeg` و`LeftLowerLeg` و`LeftFoot` و`RightUpperLeg` و`RightLowerLeg` و`RightFoot` و`LeftShoulder` و`LeftArm` و`LeftForearm` و`LeftHand` و`RightShoulder` و`RightArm` و`RightForearm` و`RightHand`، إضافةً إلى `Root` الذي يشير إلى مكوّن Transform عند جذر الأفاتار.
 
-## واجهة برمجة وقت التشغيل
+## الواجهة البرمجية وقت التشغيل [#runtime-api]
 
 | العضو | الوصف |
 |---|---|
@@ -50,14 +50,14 @@ sourceHash: "2351bf5a1b25"
 | `ShouldSync(int depth = 0)` | يستخدمها `CVRSpawnable` لتحديد ما إذا كان هذا العميل هو المرجع المعتمد لمزامنة العنصر القابل للاستدعاء الذي يحمل الكائن المثبّت. تتبّع الدالة سلاسل `SnappingPoint` حتى عمق 10. |
 | `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | دالتان تستدعيهما أحداث الحركة، وتتحقّق `InteractionContext.ShouldExecuteAttachment` من السماح بتنفيذهما. |
 
-توجد أيضًا أربع خصائص للقراءة فقط، وهي `AttachedTransform` و`AttachedSnappingPoint` و`AttachedBone` (`HumanBodyBones?`) و`IsOnTracker`.
+يتيح المكوّن أيضًا أربع خصائص للقراءة فقط، هي `AttachedTransform` و`AttachedSnappingPoint` و`AttachedBone` (`HumanBodyBones?`) و`IsOnTracker`.
 
-عند تحميل المحتوى، يمرّ `onAttach` و`onDeattach` أيضًا عبر مرشّح اللعبة للأحداث المحفوظة بالتسلسل.
+تمرّر اللعبة الحدثين `onAttach` و`onDeattach` أيضًا عبر مرشّح الأحداث المتسلسلة عند تحميل المحتوى.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).
+من المكوّنات ذات الصلة [CVR Pickup Object](cvr-pickup-object) و[CVR Avatar](cvr-avatar) و[CVR Snapping Point](cvr-snapping-point).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAttachment` في `Assembly-CSharp.dll`.
+يَرِد النوع `ABI.CCK.Components.CVRAttachment` في `Assembly-CSharp.dll`.

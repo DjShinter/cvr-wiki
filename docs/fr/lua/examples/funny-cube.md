@@ -1,11 +1,11 @@
 ---
 title: "Cube farceur"
-description: "Un script de prop qui fait tourner son GameObject autour d’un axe au hasard et le déplace à un point proche toutes les 10 secondes."
+description: "Un script de prop qui fait tourner son GameObject autour d’un axe aléatoire et le déplace toutes les 10 secondes vers un point choisi au hasard à proximité."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Ce script de prop fait tourner son GameObject autour d’un axe choisi au hasard. Toutes les 10 secondes, il le déplace vers un point aléatoire près de sa position de départ et choisit un nouvel axe. Il force aussi la synchronisation du prop à chaque image. Placez le script sur un composant `CVRLuaClientBehaviour` dans un prop.
+Ce script fait tourner le GameObject du prop autour d’un axe choisi au hasard. Toutes les 10 secondes, il déplace le GameObject vers un point aléatoire près de sa position de départ et lui attribue un nouvel axe de rotation. Le script force aussi la synchronisation du prop à chaque image. Ajoutez-le à un composant `CVRLuaClientBehaviour` du prop.
 
 ```lua
 -- From scripting team meeting notes:

@@ -1,98 +1,98 @@
 ---
 title: Validator ng Script
-description: Interactive na editor na sumusuri sa C# WasmBehaviour script ayon sa mga patakaran ng CVR WASM sandbox at nagpapakita kung gagana ito sa world, prop at avatar.
+description: Editor para sa agarang pagsusuri ng C# WasmBehaviour script ayon sa mga limitasyon ng CVR WASM sandbox, na may hiwalay na resulta para sa world, prop at avatar.
 tags: [wasm, tool, validator]
 full: true
 sourceHash: "0e169378b0bc"
 ---
 
-Mag-paste o mag-load ng C# script dito para masuri ito bago ka mag-build. Hinahanap ng validator ang lahat ng API na ginagamit ng script na may binding. Para sa bawat paggamit, makikita mo kung gagana ito, walang epekto, papalya, o tumutukoy sa component na inaalis ng laro. May hiwalay na resulta para sa world, prop at avatar. Kino-compile din nito ang script gamit ang mismong WASM build module ng CCK, kaya pareho ang mga error sa C# na makikita mo rito at sa Unity. Puwede ring gamitin ng mga AI client ang API o ang MCP server para patakbuhin ang parehong mga pagsusuri.
+Mag-paste o mag-load ng C# script sa editor upang masuri ito bago mag-build. Sinusuri ng validator ang bawat paggamit ng API na may binding at ipinapakita nang magkahiwalay ang mga resulta para sa world, prop at avatar. Sa bawat resulta, makikita kung gagana ang tawag, kung wala itong epekto, kung mabibigo ito o kung tumutukoy ito sa component na inaalis ng laro. Dahil mismong WASM build module ng CCK ang nagko-compile sa script, lalabas dito ang mga error na ipapakita rin ng C# compiler sa Unity. Magagamit din ng mga AI client ang API o ang MCP server para sa parehong mga pagsusuri.
 
-Saklaw ng data ng API ang mga binding ng kasalukuyang build ng laro (Unity 6000.3.26f1) at ang mga stub ng CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Sinuri ang data gamit ang public-scripting na build ng laro noong 2026-11-28 (build 27001621). Sa Unity 2021.3.19f1 hanggang 2022.3.61f1 ka magbi-build dahil iyon ang mga bersiyong suportado ng CCK. Tumatakbo ang laro sa 6000.3.26f1, kaya ang bersiyong iyon ang batayan ng mga available na API at ng mga link sa dokumentasyon.
+Saklaw ng data ng API ang mga binding sa kasalukuyang build ng laro (Unity 6000.3.26f1) at ang mga stub ng CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Ginamit sa pagsusuri ng data ang public-scripting na build ng laro na may petsang 2026-11-28 (build 27001621). Para sa pag-build, sinusuportahan ng CCK ang Unity 2021.3.19f1 hanggang 2022.3.61f1. Sa 6000.3.26f1 naman tumatakbo ang laro, kaya ang bersiyong iyon ang batayan ng mga API na magagamit at ng mga link sa dokumentasyon.
 
 <ScriptValidator />
 
-## Pagbasa ng resulta
+## Mga resulta ng pagsusuri [#reading-the-result]
 
-Makikita mo sa tatlong card sa itaas kung gumagana ang script sa world, prop at avatar. Nakalista sa bawat card ang mga dahilan. Kapag nag-click ka ng dahilan, lilipat ang cursor sa kaukulang linya. Depende sa napiling mode kung alin ang ituturing na error. Sa Auto, makikita mo ang resulta para sa lahat ng tatlong uri ng content, at error lang ang mga problemang pumipigil sa pag-build o pag-load ng script. Kapag alam mo na kung saan ilalagay ang script, piliin ang World, Prop o Avatar para ituring na error ang bawat problema para sa uring iyon.
+Ipinapakita ng tatlong card sa itaas kung gagana ang script sa world, prop at avatar, kasama ang mga dahilan para sa bawat resulta. Kapag nag-click sa isang dahilan, lilipat ang caret sa kaukulang linya. Nakabatay sa napiling mode kung aling mga problema ang ituturing na error. Sa Auto, may resulta para sa tatlong uri ng content at error lamang ang mga problemang pumipigil sa pag-build o pag-load ng script. Kung tiyak na ang paggagamitan ng script, piliin ang World, Prop o Avatar upang mamarkahang error ang bawat problema para sa uring iyon.
 
-| Status | Ibig sabihin |
+| Status | Kahulugan |
 | --- | --- |
-| Works | May binding ang miyembro para sa ganitong uri ng content at puwedeng pumasa sa pagsusuri ng access. |
-| Does nothing | Para lang sa world ang miyembro. Sa prop o avatar, nagko-compile at naglo-load ang tawag pero stub ang ginagamit ng laro. Nagbabalik ito ng zero, false, walang lamang value o non-null na object na may handle na `0`, at walang lumalabas na error. Minamarkahan din ng validator ang mga constructor na para lang sa world, gaya ng `new Material(...)`, kapag ginamit sa prop. |
-| Throws | Nagti-throw ng exception ang tawag. Sa kasalukuyang build ng laro, nangyayari ito sa avatar sa lahat ng miyembrong may pagsusuri ng access dahil walang context ng may-ari ang mga avatar script. Sakop din nito ang ilang miyembrong nagti-throw ng `NotImplementedException` saanman tawagin (`World.Name`, `Player.SetOriginPosition`) at mga type na wala sa CCK module (`PhysicsMaterial`). |
-| Stripped | Wala sa allowlist para sa ganitong uri ng content ang type ng component. Tinatanggal ito ng laro sa na-load na content kaya hindi ito mahahanap ng `GetComponent`. |
-| Limited | Bahagi lang ng miyembro ang gumagana rito. Puwedeng iilan lang sa mga overload nito ang may binding sa prop at avatar (halimbawa, isang overload ng `new Texture2D(...)`), o sa sarili mong avatar lang pinapanatili ang component. |
+| Works | May binding ang member para sa ganitong uri ng content, at maaaring pumasa ang tawag sa pagsusuri ng access. |
+| Does nothing | Para lamang sa world ang member. Sa prop o avatar, nagko-compile at naglo-load ang script na may ganitong tawag, pero stub ang ginagamit ng laro. Nagbabalik ito ng zero, false, value na walang laman o non-null na object na may handle na `0` nang walang inilalabas na error. Minamarkahan din ng validator ang mga constructor na para lamang sa world, gaya ng `new Material(...)`, kapag ginamit sa prop. |
+| Throws | Naglalabas ng exception ang tawag. Sa kasalukuyang build ng laro, sakop nito ang lahat ng member na may pagsusuri ng access kapag tinawag sa avatar, dahil walang context ng may-ari ang mga script ng avatar. Sakop din nito ang ilang member na naglalabas ng `NotImplementedException` saanman tawagin (`World.Name`, `Player.SetOriginPosition`) at ang mga type na wala sa CCK module (`PhysicsMaterial`). |
+| Stripped | Inaalis ng laro ang component sa na-load na content dahil wala ang type nito sa allowlist para sa uring iyon ng content. Dahil dito, walang mahahanap na ganoong component ang `GetComponent`. |
+| Limited | May bahagi lamang ng member na gumagana. Halimbawa, ilan lamang sa mga overload ang may binding para sa prop at avatar, gaya ng isang overload ng `new Texture2D(...)`, o sa avatar lamang ng lokal na manlalaro pinananatili ang component. |
 
-Itapat ang pointer sa isang API sa editor para makita ang uri nito, ang tatlong badge para sa availability, ang paliwanag sa pagsusuri ng access, ang allowlist ng component at ang link sa dokumentasyon ng Unity. Pindutin ang Ctrl+Space o mag-type ng tuldok para makita ang mga mungkahi mula sa mga API na may binding. Makikita mo rin sa talahanayan sa ilalim ng editor ang lahat ng API na ginagamit ng script, kasama ang parehong mga badge.
+Itapat ang pointer sa isang API sa editor upang lumabas ang uri nito, ang tatlong badge na nagsasaad kung saan ito magagamit, ang payak na paliwanag sa pagsusuri ng access, ang allowlist ng component at ang link sa dokumentasyon ng Unity. Pindutin ang Ctrl+Space o mag-type ng tuldok para sa mga mungkahi mula sa mga API na may binding. Nakalista rin sa talahanayan sa ilalim ng editor ang lahat ng API na ginagamit ng script, kasama ang parehong mga badge.
 
-## Mga sinusuri ng validator
+## Mga pagsusuri ng validator [#what-it-checks]
 
-Bawat diagnostic ay may nakatakdang ID. Parehong mga ID ang ginagamit ng ibang tool na nagpapatakbo ng mga pagsusuring ito.
+May nakapirming ID ang bawat diagnostic, at iyon din ang ginagamit ng ibang tool na nagpapatakbo ng parehong pagsusuri.
 
 | ID | Antas ng diagnostic | Sinusuri |
 | --- | --- | --- |
-| `CVR0001` | Error | May `{` `(` `[` na walang kapares, o may string, interpolated string, char literal o block comment na hindi nakasara. |
-| `CVR0002` | Error | May `using` para sa namespace na wala sa sandbox, gaya ng `System.IO` o `System.Net`. |
-| `CVR0003` | Error | May type na wala sa sandbox, gaya ng `UnityEngine.Application` o `System.IO.File`. |
-| `CVR0004` | Error | `[DllImport]`. Hindi makapaglo-load ng native library ang module. |
-| `CVR0005` | Warning | Reflection (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`). Naka-disable ito sa default na build. |
-| `CVR0006` | Error | May class ng script na nagmamana sa `MonoBehaviour` sa halip na sa `WasmBehaviour`. |
-| `CVR0007` | Warning | Walang class na nagmamana sa `WasmBehaviour`. |
-| `CVR0008` | Warning | May class na `WasmBehaviour` o type na may `[WasmSerialized]` na kulang ng `partial`. |
-| `CVR0009` | Warning | May event ng Unity na hindi dini-dispatch ng WASM (`OnGUI`, `OnApplicationQuit` at iba pa). |
-| `CVR0010`, `CVR0011` | Info | Mga event ng Unity at ng laro na ipinapatupad ng script. |
-| `CVR0012` | Error | Tawag sa miyembro ng CVR API na wala sa mga stub ng CCK. Ipinapakita rin ang pinakamalapit na tugma. |
-| `CVR0013` | Warning | Miyembrong walang binding sa isang type ng Unity na may binding. Ipinapakita rin ang pinakamalapit na tugma. |
-| `CVR0014`, `CVR0015` | Warning | Variable o field na ang type ay walang binding at wala sa CCK o sa mga deklarasyon ng script. |
-| `CVR0016` | Info | Private na field na walang `[WasmSerialized]`, kaya hindi ito napapanatili sa serialization. |
-| `CVR0017` | Warning | UI type na walang sariling binder, gaya ng `UnityEngine.UI.Button`. |
-| `CVR0018` hanggang `CVR0021` | Info, Warning | Mga kaso para sa `[ExternallyVisible]`. Sakop nito ang public na handler na baka kailangan ng attribute, attribute na nasa method na hindi public o tumatanggap ng higit sa isang argument, at method na tinatawag gamit ang pangalan pero walang attribute. |
-| `CVR0101` | Warning o Error | API na para lang sa world na ginamit kung saan wala itong epekto. |
-| `CVR0102` | Warning o Error | Component na inaalis sa isang uri ng content. |
-| `CVR0103` | Info o Error | API na pumapalya sa isang uri ng content. |
-| `CVR0104` | Warning | Component na sa sarili mong avatar lang pinapanatili. |
-| `CVR0105` | Info o Warning | Miyembrong iilan lang sa mga overload ang may binding sa prop at avatar. Walang miyembrong may ganitong pagkakaiba sa kasalukuyang build ng laro. |
+| `CVR0001` | Error | Hindi magkapareha ang mga pambukas at pansarang tanda para sa `{` `(` `[`, o hindi nakasara ang string, interpolated string, char literal o block comment. |
+| `CVR0002` | Error | Gumagamit ang script ng `using` para sa namespace na wala sa sandbox, gaya ng `System.IO` o `System.Net`. |
+| `CVR0003` | Error | Gumagamit ang script ng type na wala sa sandbox, gaya ng `UnityEngine.Application` o `System.IO.File`. |
+| `CVR0004` | Error | Gumagamit ang script ng `[DllImport]`, pero hindi kayang mag-load ng module ng mga native library. |
+| `CVR0005` | Warning | Gumagamit ang script ng reflection (`Activator.CreateInstance`, `Type.GetType`, `GetMethod`, `Reflection.Emit`, `dynamic`), na naka-disable sa default na build. |
+| `CVR0006` | Error | Nagmamana ang class ng script sa `MonoBehaviour` sa halip na sa `WasmBehaviour`. |
+| `CVR0007` | Warning | Walang class sa script na may `WasmBehaviour` bilang base class. |
+| `CVR0008` | Warning | Hindi idineklara ang `WasmBehaviour` class o ang type na may `[WasmSerialized]` bilang `partial`. |
+| `CVR0009` | Warning | Tinukoy sa script ang event ng Unity na hindi kailanman dini-dispatch ng WASM, gaya ng `OnGUI` o `OnApplicationQuit`. |
+| `CVR0010`, `CVR0011` | Info | Mga event ng Unity at mga event sa laro na may implementasyon sa script. |
+| `CVR0012` | Error | May tawag sa member ng CVR API na wala sa mga stub ng CCK. Kasama sa resulta ang pinakamalapit na tugma. |
+| `CVR0013` | Warning | May binding ang type ng Unity, pero walang binding ang mismong member. Kasama sa resulta ang pinakamalapit na tugma. |
+| `CVR0014`, `CVR0015` | Warning | May variable o field na ang type ay walang binding, wala sa CCK at wala ring deklarasyon sa script. |
+| `CVR0016` | Info | Hindi napapanatili sa serialization ang private na field dahil wala itong `[WasmSerialized]`. |
+| `CVR0017` | Warning | Gumagamit ang script ng UI type na walang sariling binder, gaya ng `UnityEngine.UI.Button`. |
+| `CVR0018` hanggang `CVR0021` | Info, Warning | Mga pagsusuri sa `[ExternallyVisible]` para sa public na handler na maaaring mangailangan nito, sa attribute na inilagay sa method na hindi public o may higit sa isang argument, at sa method na tinatawag ayon sa pangalan kahit wala ang attribute. |
+| `CVR0101` | Warning o Error | Ginamit ang API na para lamang sa world sa uri ng content kung saan wala itong epekto. |
+| `CVR0102` | Warning o Error | May component na inaalis ng laro sa isang uri ng content. |
+| `CVR0103` | Info o Error | Nabibigo ang tawag sa API sa isang uri ng content. |
+| `CVR0104` | Warning | Sa avatar lamang ng lokal na manlalaro pinananatili ang component. |
+| `CVR0105` | Info o Warning | Ilan lamang sa mga overload ng member ang may binding para sa prop at avatar. Sa kasalukuyang build ng laro, walang member na ganito ang mga binding. |
 
-Nasa [Mga Error sa Pag-compile at Pag-debug](errors-and-debugging.md) ang paliwanag at ayos para sa bawat ID, ang mga error sa C# na madalas makita ng mga creator, at ang paraan ng pag-debug ng script na nagko-compile pero pumapalya sa laro.
+Sa [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md), may paliwanag at solusyon para sa bawat ID, pati sa mga error ng C# compiler na karaniwang nakikita ng mga creator. Nasa pahina rin ang paraan ng pag-debug kapag nagko-compile ang script pero hindi ito gumagana sa laro.
 
-Para matukoy ang mga API, hinahanap ng validator ang type ng mga variable mula sa mga deklarasyon, parameter, field, property, `foreach` loop, `var x = new T()`, `GetComponent<T>()` at mga return type ng mga method ng CVR. Sinusundan nito ang mga chain gaya ng `hit.collider.attachedRigidbody` at hinahanap ang mga miyembro sa mga base type na may binding. Halimbawa, tinutukoy nito ang `camera.transform` bilang `Component.transform`. Magkahiwalay ang pagsusuri sa pagbasa at pagsulat sa isang property dahil madalas na iba ang pagsusuri ng access sa dalawang iyon.
+Para makilala ang mga API, inaalam ng validator ang type ng mga variable batay sa mga deklarasyon, parameter, field, property, `foreach` loop, `var x = new T()`, `GetComponent<T>()` at sa mga type na ibinabalik ng mga method ng CVR. Sinusundan din nito ang magkakasunod na reference, gaya ng `hit.collider.attachedRigidbody`, at hinahanap ang mga member sa mga base type na may binding. Sa ganitong paraan, nakikilala nito ang `camera.transform` bilang `Component.transform`. Magkahiwalay nitong tinutukoy ang pagbasa at pagsulat sa property dahil madalas na magkaiba ang pagsusuri ng access sa dalawang operasyon.
 
-## Mga limitasyon
+## Mga limitasyon [#limitations]
 
-Galing sa aktuwal na pag-compile gamit ang CCK WASM module ang mga error sa C# compiler (mga ID na nagsisimula sa `CS`, kasama ang mga `WASM` ID mula sa source generator ng CCK). Doon sinusuri ang mga overload, type ng argument at generic constraint. Isang script lang bawat pagsusuri ang tinitingnan ng mga check ng ChilloutVR (mga ID na nagsisimula sa `CVR`), kaya lumalabas na unknown sa editor ang type mula sa iba mo pang script. Puwede kang magpasa ng maraming file nang sabay sa API. Kapag hindi matukoy ng validator ang type ng expression, gaya ng mga LINQ chain o karamihan sa mga resultang ibinabalik ng mga method sa mga type ng Unity, tumitigil ito sa pagsunod sa chain nang walang diagnostic.
+Sa aktuwal na pag-compile gamit ang WASM module ng CCK nagmumula ang mga error ng C# compiler (mga ID na nagsisimula sa `CS`, pati ang mga `WASM` ID mula sa source generator ng CCK). Doon sinusuri ang mga overload, type ng argument at generic constraint. Sa mga pagsusuri ng ChilloutVR (mga ID na nagsisimula sa `CVR`), isang script lamang ang sinusuri sa bawat pagkakataon, kaya lumalabas na unknown sa editor ang type na nasa ibang script. Sa API, puwedeng magsumite ng maraming file sa iisang kahilingan. Kapag hindi matukoy ng validator ang type ng isang expression, gaya ng LINQ chain o karamihan sa mga value na ibinabalik ng mga method ng mga type ng Unity, humihinto ito sa pagsunod sa chain nang walang abiso at walang hinuhulaang type.
 
-Kinokopya sa linear memory ang mga value type ng Unity gaya ng `Vector3`, `Quaternion` at `Color`, at nasa guest ang implementasyon. Kaya wala sila sa listahan at hindi sila sinusuri. Dumadaan bilang integer ang mga enum sa pagitan ng host at guest, kaya hindi rin sila sinusuri.
+Kinokopya sa linear memory ang mga value type ng Unity, gaya ng `Vector3`, `Quaternion` at `Color`. Nasa guest ang implementasyon ng mga ito, kaya hindi kasama ang mga ito sa listahan o sa pagsusuri. Hindi rin sinusuri ang mga enum dahil ipinapasa ang mga ito bilang integer sa pagitan ng host at guest.
 
-Sinusuri ang mga constructor gaya ng ibang miyembro, kaya lalabas na walang epekto sa prop ang `new Material(...)` o `new GameObject()` kapag nasa prop script. Walang tawag sa laro ang `new` na walang parameter para sa value type gaya ng `Vector3`, kaya wala itong diagnostic.
+Kapareho ng ibang member ang pagsusuri sa mga constructor, kaya minamarkahang walang epekto ang `new Material(...)` o `new GameObject()` kapag ginamit sa script ng prop. Walang diagnostic para sa `new` na walang parameter sa value type na gaya ng `Vector3` dahil wala itong tinatawag sa laro.
 
-## Pagbabahagi ng script
+## Pagbabahagi ng script [#sharing-a-script]
 
-Kapag may binago ka sa editor, inilalagay nito ang script sa address ng page. Gamitin ang address para mabuksan ulit ang eksaktong nakikita mo. Pindutin ang Copy link para makopya ang address sa clipboard. Kino-compress ang script sa bahagi ng address pagkatapos ng `#`.
+Kapag may pagbabago sa editor, inilalagay nito ang script sa address ng pahina upang maibalik ang eksaktong laman ng editor sa pagbukas ng address na iyon. Pindutin ang Copy link upang kopyahin ang address sa clipboard. Nasa bahagi pagkatapos ng `#` ang naka-compress na script.
 
-Para direktang buksan ang isang halimbawa, gamitin ang `?example=<key>`. Ang mga key ay `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` at `bad`. Awtomatikong pinipili ang katugmang uri ng content sa mga halimbawa para sa avatar at prop. Halimbawa, binubuksan ng `/wasm/validator?example=rpg` ang panimulang script para sa single-player RPG.
+Gamitin ang `?example=<key>` upang direktang buksan ang isang halimbawa. Kasama sa mga pagpipilian ang `hello`, `counter`, `animator`, `notepad`, `netcounter`, `clicker`, `idle`, `visual-novel`, `turn-based`, `rpg`, `networked-rpg`, `avatar-toggle`, `prop-dice` at `bad`. Kapag halimbawa para sa avatar o prop ang binuksan, awtomatikong pumipili ang editor ng katugmang uri ng content. Halimbawa, sa `/wasm/validator?example=rpg` bubukas ang panimulang script para sa single-player RPG.
 
-## Pansamantala lang ang mga script mo sa server
+## Pansamantalang pagproseso ng mga script [#your-scripts-are-not-stored]
 
-Ipinapadala sa server ng cvr.wiki ang bawat script na sinusuri mo rito para ma-compile. Sa memory lang ito kino-compile at itinatapon kasama ng response. Walang script o resultang sine-save o nila-log.
+Ipinapadala sa server ng cvr.wiki ang bawat script na sinusuri rito upang ma-compile ito sa memory. Itinatapon ang script kasabay ng response. Walang script o resulta na sine-save o isinusulat sa log.
 
-## API para sa mga AI client
+## API para sa mga AI client [#api-for-ai-clients]
 
-Puwedeng patakbuhin ng mga AI assistant at coding agent ang parehong mga pagsusuri kung naa-access nila ang cvr.wiki. Maraming AI sandbox ang may nakatakdang listahan ng mga site na puwedeng ma-access. Kung limitado ang access, dapat ibigay sa iyo ng assistant ang script para mai-paste mo ito sa validator sa itaas. Puwede mo ring payagan ang `cvr.wiki` sa settings ng assistant o idagdag ang MCP server bilang connector.
+Magagawa rin ng mga AI assistant at coding agent ang parehong mga pagsusuri kung may access ang mga ito sa cvr.wiki. Maraming AI sandbox ang nagbibigay ng access sa mga site na nasa takdang listahan lamang. Kung wala sa listahan ang site, dapat ibigay ng assistant ang script at sabihing i-paste ito sa validator sa itaas. Puwede ring payagan ang `cvr.wiki` sa mga setting ng assistant o idagdag ang MCP server bilang connector.
 
-Kasama ng mga tool para sa dokumentasyon ang tool na `validate_script` sa MCP server na `https://cvr.wiki/api/mcp`. Idagdag ito sa client mo bilang streamable HTTP MCP server.
+Kabilang ang `validate_script` sa mga tool na iniaalok ng MCP server na `https://cvr.wiki/api/mcp`, kasama ng mga tool para sa dokumentasyon. Idagdag ang server sa client bilang streamable HTTP MCP server.
 
-Ang HTTP endpoint ay `POST https://cvr.wiki/api/validate` na may JSON body. Nagbibigay ang `GET` sa parehong address ng maikling paliwanag kung paano ito gamitin.
+Sa HTTP endpoint na `POST https://cvr.wiki/api/validate`, JSON ang body ng kahilingan. Nagbabalik ang `GET` sa parehong address ng maikling paliwanag sa paggamit ng endpoint.
 
-| Field | Ibig sabihin |
+| Field | Kahulugan |
 | --- | --- |
-| `code` | C# source ng isang script. |
-| `files` | `[{ "name": "Foo.cs", "code": "..." }]` para sa mga script na tumutukoy sa isa't isa. Sabay silang kino-compile. |
-| `target` | `auto` (default), `world`, `prop` o `avatar`. Iniuulat ng Auto ang resulta para sa lahat ng tatlong uri ng content at kino-compile ang script bilang world script. |
+| `code` | Source code sa C# para sa isang script. |
+| `files` | `[{ "name": "Foo.cs", "code": "..." }]` para sa mga script na may reference sa isa't isa upang sabay-sabay na ma-compile ang mga ito. |
+| `target` | `auto` (default), `world`, `prop` o `avatar`. Sa Auto, nagbabalik ang API ng resulta para sa tatlong uri ng content habang kino-compile nito ang script bilang script ng world. |
 
-Nasa response ang `success`, `summary` para sa World, Prop at Avatar, at `diagnostics`. Bawat diagnostic ay may `id`, `source` (`roslyn` para sa C# compiler at `cvr` para sa mga pagsusuri ng ChilloutVR), `severity`, `message`, `file`, `line`, `column`, `endLine` at `endColumn`.
+Kasama sa response ang `success`, ang `summary` para sa World, Prop at Avatar, at ang `diagnostics`. Nasa bawat diagnostic ang `id`, `source` (`roslyn` para sa C# compiler at `cvr` para sa mga pagsusuri ng ChilloutVR), `severity`, `message`, `file`, `line`, `column`, `endLine` at `endColumn`.
 
-Para sa mga AI client ang API. Dapat tukuyin ng request ang pangalan ng AI client sa `User-Agent` (halimbawa, Claude, ChatGPT, Gemini o Copilot) o dumaan sa MCP server. Puwedeng magpatakbo ang bawat caller ng hanggang 60 pagsusuri kada minuto at 2,000 kada araw. Hanggang 20 file at 200,000 character ang kasya sa isang request.
+Para sa mga AI client ang API, kaya kailangang tukuyin ng bawat kahilingan ang pangalan ng AI client sa `User-Agent` (halimbawa, Claude, ChatGPT, Gemini o Copilot) o dumaan sa MCP server. Hanggang 60 pagsusuri kada minuto at 2,000 kada araw ang maaaring patakbuhin ng bawat tumatawag sa API, at limitado sa 20 file at 200,000 character ang bawat kahilingan.
 
 ```bash title="Example request"
 curl -s https://cvr.wiki/api/validate \
@@ -101,6 +101,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nakalista sa explorer ng [Saklaw ng mga Binding](api/bindings-surface.mdx) ang lahat ng type at miyembrong may binding, kasama ang parehong mga badge. Makakatulong ang [Mga Error sa Pag-compile at Pag-debug](errors-and-debugging.md) at [Pag-aayos ng Problema](troubleshooting.md) sa mga problemang kailangan pang siyasatin pagkatapos mag-validate. Nasa [Mga API na Hindi Available](api/not-exposed.md), [Mga Event](events.md), [Mga Pahintulot](permissions.md) at [Mga Convention ng API](api-conventions.md) ang reperensiya para sa mga pagsusuri ng validator.
+Nakalista sa tool sa paghahanap na [Saklaw ng mga Binding](api/bindings-surface.mdx) ang lahat ng type at member na may binding, kasama ang parehong mga badge. Para sa mga problemang kailangan pang siyasatin matapos ang pagsusuri, tingnan ang [Mga error ng compiler at pag-debug ng mga script](errors-and-debugging.md) at [Pag-aayos ng problema](troubleshooting.md). Ang [Mga API na Hindi Available](api/not-exposed.md), [Mga Event](events.md), [Mga Pahintulot at Pagkontrol sa Access](permissions.md) at [Mga Convention ng API](api-conventions.md) ang mga reperensiya para sa mga pagsusuri ng validator.

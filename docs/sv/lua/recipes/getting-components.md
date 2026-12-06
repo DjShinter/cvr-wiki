@@ -1,15 +1,15 @@
 ---
-title: "Hämta komponenter"
-description: "Hitta komponenter efter fullständigt typnamn på ett GameObject, dess barnobjekt eller dess föräldraobjekt från Lua."
+title: "Komponentsökning"
+description: "Fullständiga typnamn används i Lua för att söka efter komponenter på ett GameObject eller på dess barn- och föräldraobjekt."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Alla omslag för GameObject och komponenter har metoderna `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` och `TryGetComponent`. Alla tar det fullständiga typnamnet som en sträng. Skriptet nedan provar metoderna på det aktuella spelobjektet och på dess barnobjekt och föräldraobjekt.
+Omslagen för GameObject och komponenter har alla stöd för `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` och `TryGetComponent`. Varje metod tar emot komponentens fullständiga typnamn som en sträng. Exemplet provar samtliga metoder på det aktuella objektet samt på dess barn- och föräldraobjekt.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` och `GetComponentsInParent` har en valfri andra parameter som styr om inaktiverade komponenter tas med. Om du utelämnar parametern hoppas de inaktiverade komponenterna över.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` och `GetComponentsInParent` har en andra parameter som kan anges för att ta med inaktiverade komponenter. Utan parametern omfattar sökningen bara aktiva komponenter.
 
-Sådana sökningar kan vara resurskrävande. Sök bara när du behöver det och spara resultatet när du kan återanvända det.
+Eftersom sökningarna kan vara resurskrävande bör de bara göras vid behov. Spara resultatet när det går att återanvända.
 
 ```lua
 UnityEngine = require "UnityEngine"

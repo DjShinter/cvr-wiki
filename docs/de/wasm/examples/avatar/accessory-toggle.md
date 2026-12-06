@@ -1,44 +1,44 @@
 ---
-title: "Avatar: Zubehör umschalten"
-description: "Im aktuellen Spielbuild kannst du Avatar-Zubehör auf zwei Arten umschalten. Verwende einen Toggle in den Advanced Settings oder ein tragbares Prop mit einem Skript, das durch das Zubehör schaltet und die Auswahl für alle synchronisiert."
+title: Umschalten von Avatar-Zubehör
+description: "Im aktuellen Spiel-Build lässt sich Avatar-Zubehör über einen Toggle in Advanced Settings oder über ein tragbares Prop umschalten, dessen Skript die Zubehörteile der Reihe nach aktiviert und die Auswahl für alle Spieler synchronisiert."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
 sourceHash: "50a9e356ae9d"
 ---
 
-Ein Skript auf dem Avatar selbst kann im aktuellen Spielbuild keine Objekte ein- oder ausblenden. Dieses Beispiel zeigt zwei Wege, die funktionieren. Ohne Code schaltet ein Toggle in den Advanced Settings der Komponente `CVR Avatar` das Zubehör um, und das Spiel synchronisiert den Zustand. Mit Code steckt das Zubehör in einem Prop, das du am Avatar befestigst. Wer das Prop gespawnt hat, schaltet mit der Sprinttaste durch das Zubehör. Die Auswahl wird per `Reliable` übertragen. Lädt ein anderer Client das Prop später, fragt er den aktuellen Zustand beim Spieler ab, der das Prop gespawnt hat.
+Im aktuellen Spiel-Build lässt sich Zubehör durch ein Skript direkt auf dem Avatar weder ein- noch ausblenden. Dieses Beispiel nutzt daher zwei andere Wege. Unter **Advanced Settings** der Komponente `CVR Avatar` lässt sich ein Toggle einrichten, der das Zubehör ohne Skript umschaltet. Das Spiel synchronisiert den Zustand. Die Skriptvariante bringt das Zubehör in einem Prop unter, das am Avatar befestigt wird. Der Spieler, der das Prop gespawnt hat, schaltet mit der Sprinttaste durch die Zubehörteile. Das Skript überträgt die Auswahl per `Reliable`, und Clients, auf denen die Kopie später geladen wird, fragen den aktuellen Zustand beim Client dieses Spielers ab.
 
-## Warum das Skript auf einem Prop sitzt
+## Einschränkungen für Skripte auf Avataren [#why-the-script-is-not-on-the-avatar]
 
-Im aktuellen Spielbuild gibt es drei Einschränkungen, die ein Skript direkt auf dem Avatar am Umschalten hindern. Jede davon würde für sich allein ausreichen.
+Im aktuellen Spiel-Build scheitert das Umschalten von Zubehör per Avatarskript an drei voneinander unabhängigen Einschränkungen.
 
-Erstens erhält das Wurzelobjekt des Avatars keinen Besitzerkontext. Deshalb löst jeder Member mit Zugriffsprüfung eine `WasmAccessDeniedException` aus. Die Prüfung gilt für `GameObject.SetActive`, `Renderer.enabled` und `transform`. Das Skript kann daher die eigenen Kindobjekte nicht ändern.
+Weil dem Wurzelobjekt eines Avatars kein Besitzerkontext zugeordnet ist, lösen alle API-Elemente mit Zugriffsprüfung eine `WasmAccessDeniedException` aus. Das gilt für `GameObject.SetActive`, `Renderer.enabled` und `transform`, sodass das Skript die untergeordneten GameObjects des Avatars nicht ändern kann.
 
-Zweitens liefert `WasmUtils.GetOwnerContext()` auf jedem Client `None`. Das Skript kann darüber also nicht erkennen, wer den Avatar trägt und wer ihn nur sieht. Du kannst aber `Avatar.GetCurrentAvatar().GetWearer()` mit `LocalPlayer.PlayerObject` vergleichen, da beide Aufrufe ohne Zugriffsprüfung auskommen.
+Da `WasmUtils.GetOwnerContext()` auf jedem Client `None` zurückgibt, lässt sich daran nicht erkennen, ob der lokale Spieler den Avatar trägt oder ihn nur sieht. Über den Vergleich von `Avatar.GetCurrentAvatar().GetWearer()` mit `LocalPlayer.PlayerObject` lässt sich der Avatarträger dagegen erkennen, weil beide Aufrufe ohne Zugriffsprüfung auskommen.
 
-Drittens erreichen die Nachrichten des Trägers die anderen Kopien des Avatars nicht. Jede VM erhält eine Netzwerk-ID aus dem Namen ihres Wurzelobjekts. Auf den anderen Clients liegt dein Avatar unter einem Spielerobjekt, das nach deiner Benutzer-ID benannt ist. Auf deinem Client liegt er unter `_PLAYERLOCAL`. Dadurch hat deine Kopie eine andere ID als die Kopien der anderen Spieler. Die vom Träger gesendeten Nachrichtenpakete tragen diese ID. Andere Clients verwerfen sie, oder sie landen beim Skript auf dem eigenen Avatar des Empfängers, falls dieser eines hat. Clients, die den Avatar nur sehen, können sich gegenseitig erreichen, da ihre Kopien dieselbe ID haben.
+Nachrichten des Avatarträgers erreichen die übrigen Kopien des Avatars nicht, weil sich die Netzwerk-ID jeder VM vom Namen ihres Wurzelobjekts ableitet. Auf den anderen Clients ist der Avatar einem Spielerobjekt untergeordnet, das nach der Benutzer-ID des Avatarträgers benannt ist. Auf dessen eigenem Client liegt er unter `_PLAYERLOCAL`, weshalb die lokale Kopie eine andere ID erhält als die übrigen Kopien. Die vom Avatarträger gesendeten Nachrichtenbündel tragen diese abweichende ID und werden auf den anderen Clients entweder verworfen oder an ein Skript auf dem eigenen Avatar des Empfängers zugestellt, sofern dort eines vorhanden ist. Die anderen Clients können einander weiterhin Nachrichten zu diesem Avatar senden, da ihre Kopien dieselbe ID haben.
 
-Unter [Beispiele im Avatarkontext](index.md#current-state-on-402-preview3-wasm44) findest du alle Aufrufe, die auf einem Avatar funktionieren.
+Die [Beispiele im Avatarkontext](index.md#current-state-on-402-preview3-wasm44) führen alle Aufrufe auf, die derzeit in einem Avatar ausgeführt werden können.
 
-## Ohne Skript mit einem Toggle in den Advanced Settings
+## Toggle in Advanced Settings [#without-a-script-advanced-settings-toggle]
 
-Wenn du Objekte einfach ein- und ausblenden willst, reicht ein Toggle. Das funktioniert für beliebig viele Zubehörteile und braucht keinen Code.
+Wenn es allein darum geht, Zubehör ein- und auszublenden, genügt ein Toggle. Auf diesem Weg lässt sich beliebig viel Zubehör ohne Code einrichten.
 
-Wähle das Wurzelobjekt des Avatars aus und öffne die Komponente `CVR Avatar`. Klappe **Advanced Settings** auf und füge einen Eintrag hinzu. Wähle **Toggle** als Typ und gib dem Eintrag einen Namen wie `Hat`. Lass **Default Value** ausgeschaltet, wenn der Hut anfangs ausgeblendet sein soll. Füge den Hut unter **Autogeneration Options** zu **GameObject Targets** hinzu. Wiederhole das für jedes Zubehörteil und klicke dann auf **Create Controller**, damit das CCK die Animator-Layer und Animator-Parameter erstellt.
+Zunächst wird am Wurzelobjekt des Avatars die Komponente `CVR Avatar` geöffnet. Nach dem Aufklappen von **Advanced Settings** wird ein Eintrag vom Typ **Toggle** mit einem Namen wie `Hat` angelegt. Soll der Hut zunächst ausgeblendet sein, bleibt **Default Value** deaktiviert. Unter **Autogeneration Options** wird der Hut in **GameObject Targets** aufgenommen. Nach der Einrichtung aller Zubehörteile werden die Animator-Layer und Animator-Parameter über **Create Controller** vom CCK erzeugt.
 
-Im Spiel findest du den Toggle im Quick Menu unter den Advanced Settings des Avatars. Das Spiel synchronisiert den Parameter, sodass alle denselben Zustand sehen, auch Spieler, die später beitreten. Soll immer nur ein Zubehörteil sichtbar sein, verwende einen **Dropdown**-Eintrag mit einer Option pro Teil.
+Im Spiel erscheint der Toggle unter Advanced Settings des Avatars im Quick Menu. Weil das Spiel den Parameter synchronisiert, sehen auch später beitretende Spieler denselben Zustand. Soll jeweils nur ein Zubehörteil sichtbar sein, eignet sich stattdessen ein **Dropdown**-Eintrag mit einer Option pro Teil.
 
-## Mit Skript auf einem tragbaren Prop
+## Tragbares Prop mit Skript [#with-a-script-a-wearable-accessory-prop]
 
-Ein Skript bietet sich an, wenn du das Zubehör per Taste oder Timer durchschalten oder auf andere Spieler reagieren willst. Ein Prop erhält auf dem Client des Spielers, der es gespawnt hat, den Besitzerkontext `Self` und auf den übrigen Clients `Other`. `SetActive` funktioniert auf jedem Client für die eigenen Kindobjekte des Props, und alle Kopien teilen sich dieselbe Netzwerk-ID.
+Ein Skript bietet sich an, wenn das Zubehör per Taste oder Timer durchgeschaltet werden oder auf andere Spieler reagieren soll. Beim Prop lautet der Besitzerkontext auf dem Client des Spielers, der es gespawnt hat, `Self` und auf allen übrigen Clients `Other`. Zudem lässt sich `SetActive` auf jedem Client für die untergeordneten GameObjects des Props aufrufen, und alle Kopien des Props haben dieselbe Netzwerk-ID.
 
-### Szene einrichten (Prop-Hierarchie)
+### Szeneneinrichtung und Prop-Hierarchie [#scene-setup-prop-hierarchy]
 
-Erstelle ein leeres Wurzelobjekt mit einer Komponente `CVR Spawnable` und hänge das Zubehör als Kindobjekte darunter, etwa Hüte, Brillen oder einen Schwanz. Lass sie beim Upload inaktiv. Das Skript aktiviert das Objekt am ausgewählten Index. Füge dem Wurzelobjekt ein `CVR Attachment` hinzu. Setze **Attachment Type** auf Bone und **Bone Type** auf Head oder auf den Knochen, an den das Zubehör gehört. Gib dem Wurzelobjekt einen Collider und ein `CVR Pickup Object`, damit du es greifen und am Knochen ablegen kannst. Füge dem Wurzelobjekt dann die Komponente `AccessoryToggle` hinzu und fülle `accessories[]`.
+Die Einrichtung beginnt mit einem leeren Wurzelobjekt mit der Komponente `CVR Spawnable`. Zubehör wie Hüte, Brillen oder ein Schwanz wird als untergeordnetes GameObject angelegt und bleibt beim Upload inaktiv, da das Skript das Objekt mit dem jeweils ausgewählten Index aktiviert. Dem Wurzelobjekt wird eine `CVR Attachment` hinzugefügt, deren **Attachment Type** auf Bone und deren **Bone Type** auf Head oder den für das Zubehör vorgesehenen Knochen gesetzt wird. Mit einem Collider und einem `CVR Pickup Object` am Wurzelobjekt lässt sich das Prop greifen und am betreffenden Knochen ablegen. Zum Schluss wird die Komponente `AccessoryToggle` am Wurzelobjekt ergänzt und `accessories[]` befüllt.
 
-Sobald du das Prop gespawnt hast, greif es und halte es an den Knochen, um es zu befestigen. Danach folgt es deinem Avatar auf allen Clients.
+Nach dem Spawnen lässt sich das Prop greifen und befestigen, indem es an den vorgesehenen Knochen gehalten wird. Anschließend folgt es dem Avatar auf allen Clients.
 
-### Ausschnitt aus dem Code
+### Codeausschnitt [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,37 +68,37 @@ private void HandleMessage(Player sender, Span<byte> message)
 }
 ```
 
-### Warum das Skript den Tastendruck selbst erkennt
+### Erkennung des Tastendrucks im Skript [#why-the-press-is-detected-by-hand]
 
-Im aktuellen CCK-Modul liefern `WasPressedThisFrame` und `WasReleasedThisFrame` bei jedem Wechsel des Tastenzustands beide den Wert true, also beim Drücken und noch einmal beim Loslassen. Ein kurzer Tastendruck würde deshalb zweimal weiterschalten. Das Skript speichert den Zustand aus dem letzten Frame in `_wasDown` und reagiert nur im Frame, in dem du die Taste drückst. Mehr dazu findest du unter [Einschränkungen der CVR-Eingabe](/wasm/api/cvr-input/#caveats-in-module-0086).
+Im aktuellen CCK-Modul geben `WasPressedThisFrame` und `WasReleasedThisFrame` bei jedem Wechsel des Tastenzustands true zurück. Ein kurzer Tastendruck würde daher beim Drücken und beim Loslassen jeweils zum nächsten Zubehörteil wechseln. Das Skript speichert den Zustand des vorigen Frames in `_wasDown` und reagiert nur in dem Frame, in dem die Taste gedrückt wird. Die [Besonderheiten von CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086) beschreiben dieses Verhalten im Detail.
 
-### Warum nur der Spieler, der das Prop gespawnt hat, es steuert
+### Eingabeverarbeitung auf dem Client des Besitzers [#why-only-the-spawner-reads-input]
 
-In jeder VM liefert `CVRInput` die Eingaben des lokalen Spielers. Drückt ein anderer Spieler auf seinem Client die Sprinttaste, sieht seine VM also dessen Tastendruck. `Update` bricht ab, wenn der Besitzerkontext von `Self` abweicht. Nur der Client des Spielers, der das Prop gespawnt hat, hat diesen Kontext. So behältst du die Kontrolle über dein Zubehör.
+`CVRInput` enthält in jeder VM die Eingaben des jeweiligen lokalen Spielers. Auf einem anderen Client erfasst die VM daher den Druck auf die Sprinttaste durch den dortigen Spieler. `Update` beendet die Verarbeitung vorzeitig, wenn der Besitzerkontext von `Self` abweicht. Da dieser Kontext nur auf dem Client des Spielers gilt, der das Prop gespawnt hat, kann nur dieser Spieler das Zubehör umschalten.
 
-### Warum das Skript den Absender prüft
+### Absenderprüfung [#why-verify-the-sender]
 
-Jeder Client kann `MSG_SET_INDEX` senden. Jede Kopie akzeptiert die Nachricht nur von `Prop.GetCurrentProp().GetSpawner()`. So können andere Spieler dein Zubehör nicht umschalten.
+Zwar kann jeder Client `MSG_SET_INDEX` senden, doch jede Kopie akzeptiert die Nachricht nur von `Prop.GetCurrentProp().GetSpawner()`. Damit können andere Spieler das Zubehör nicht umschalten.
 
-### Warum andere Clients den Zustand abfragen
+### Zustandsabfrage durch später beitretende Clients [#why-viewers-ask-for-the-state]
 
-Wer später beitritt, lädt das Prop erst nach deiner letzten Nachricht und hat sie verpasst. Die Kopie auf diesem Client sendet deshalb `MSG_REQUEST` an den Spieler, der das Prop gespawnt hat. Sie schickt die Anfrage direkt aus `Start`. Dessen Client antwortet nur dem anfragenden Spieler. Wenn die Anfrage beim Empfänger ankommt, läuft die VM des anfragenden Spielers bereits und kann die Antwort verarbeiten.
+Wenn ein Spieler später beitritt, lädt sein Client das Prop erst, nachdem der aktuelle Zustand zuletzt an alle Clients gesendet wurde. Die Kopie sendet daher `MSG_REQUEST` aus `Start` an den Client des Spielers, der das Prop gespawnt hat. Dieser antwortet nur dem anfragenden Client. Da die eigene VM des anfragenden Clients die Anfrage sendet, kann sie erst beim Empfänger eintreffen, wenn diese VM auch die Antwort empfangen kann.
 
-## Tipps und häufige Fehler
+## Hinweise zur Umsetzung und häufige Fehler [#tips-and-common-mistakes]
 
-Lies den Besitzerkontext einmal in `Start` und verarbeite Eingaben nur im passenden Kontext. Sende per `Reliable`, denn eine verpasste Änderung am Zubehör fällt schnell auf, und sie erneut zu senden kostet wenig. Prüfe bei jeder Nachricht vom Typ `MSG_SET_INDEX` den Absender und begrenze den Index vor der Verwendung auf den gültigen Bereich. `[WasmSerialized]` auf `activeIndex` übernimmt die Startauswahl aus dem Inspector in die Laufzeit. `Cycle` ist mit `[ExternallyVisible]` markiert. Ein `CVR Interactable` oder ein UI-Button am Prop kann die Methode daher ebenfalls aufrufen. Wirksam ist nur der Aufruf auf dem Client des Spielers, der das Prop gespawnt hat.
+Der Besitzerkontext wird einmal in `Start` abgefragt und bestimmt, ob Eingaben verarbeitet werden. Für Nachrichten empfiehlt sich `Reliable`, da eine verlorene Änderung am Zubehör schnell auffällt und sich mit geringem Aufwand erneut senden lässt. Bei jedem Empfang von `MSG_SET_INDEX` wird der Absender geprüft und der Index vor der Verwendung auf den gültigen Bereich begrenzt. Das Attribut `[WasmSerialized]` an `activeIndex` sorgt dafür, dass die im Inspector ausgewählte Startkonfiguration zur Laufzeit übernommen wird. Da `Cycle` mit `[ExternallyVisible]` markiert ist, lässt sich die Methode auch über ein `CVR Interactable` oder eine Schaltfläche am Prop aufrufen. Wirksam ist der Aufruf nur auf dem Client des Spielers, der das Prop gespawnt hat.
 
-Lass das Skript im aktuellen Spielbuild auf dem Prop. Auf dem Avatar-Wurzelobjekt löst `SetActive` eine Ausnahme aus, die Prüfung des Besitzerkontexts schlägt fehl und die Nachrichten des Trägers werden verworfen. Die Prüfung des Geltungsbereichs blockiert auch das Umschalten von Objekten außerhalb des Props. Sende sparsam. Das Skript sendet nur aus `Cycle` und als Antwort auf eine Anfrage, nie bei jedem `Update`. Vermeide `Debug.Log` in häufig ausgeführtem Code, weil jede Logausgabe einen Hostaufruf auslöst.
+Im aktuellen Spiel-Build muss das Skript auf dem Prop bleiben. Am Wurzelobjekt eines Avatars würde `SetActive` eine Ausnahme auslösen, die Prüfung des Besitzerkontexts würde stets fehlschlagen und die Nachrichten des Avatarträgers würden verworfen. Auch Objekte außerhalb des Props lassen sich wegen der Prüfung des Geltungsbereichs nicht umschalten. Um den Nachrichtenverkehr gering zu halten, sendet das Skript nur aus `Cycle` und als Antwort auf Anfragen, nie bei jedem Aufruf von `Update`. In häufig ausgeführtem Code sollte `Debug.Log` vermieden werden, da jeder Logeintrag einen Hostaufruf verursacht.
 
-## Validator
+## Prüfung im Skriptvalidator [#validator]
 
-Füge das Skript in den [Validator](../../validator.mdx) ein und wähle den Kontext **Prop**. Das Skript braucht keine Aufrufe, die Welten vorbehalten sind. Wechselst du zu **Avatar**, meldet der Validator, dass `GameObject.SetActive` eine Ausnahme auslöst. Deshalb läuft das Skript auf einem Prop.
+Das Skript lässt sich im [Skriptvalidator](../../validator.mdx) mit dem Kontext **Prop** prüfen, da es keine Aufrufe verwendet, die Welten vorbehalten sind. Im Kontext **Avatar** meldet der Validator, dass `GameObject.SetActive` eine Ausnahme auslöst. Deshalb ist das Skript auf dem Prop untergebracht.
 
-## Das Beispiel erweitern
+## Erweiterungen des Beispiels [#extending-it]
 
-Für Outfits mit eigenen Namen kannst du `int activeIndex` durch eine Outfit-Nummer ersetzen, die jeweils eine Gruppe von Kindobjekten auswählt. Wenn du per Handgeste umschalten willst, lies `CVRInput.GripLeft` und `CVRInput.GripRight` und ruf `Cycle` bei einer Kombination deiner Wahl auf. Soll jedes Zubehörteil einen eigenen Ton haben, verwende ein Kindobjekt mit `AudioSource` und spiele den Ton in `Apply` einmalig ab.
+Für benannte Outfits lässt sich `int activeIndex` durch eine Outfit-Nummer ersetzen, die jeweils einer Gruppe untergeordneter GameObjects zugeordnet ist. Zum Umschalten per Handgeste lassen sich `CVRInput.GripLeft` und `CVRInput.GripRight` abfragen, damit `Cycle` bei einer frei wählbaren Kombination aufgerufen wird. Für einen eigenen Ton je Zubehörteil lässt sich eine `AudioSource` auf einem untergeordneten GameObject einrichten, über die das Skript den Ton in `Apply` einmal abspielt.
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 ```csharp
 using System;
@@ -211,6 +211,6 @@ public partial class AccessoryToggle : WasmBehaviour
 }
 ```
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Beispiele im Avatarkontext](/wasm/examples/avatar/) steht, was Avatarskripte derzeit aufrufen können. Im [Leitfaden zum Prop-Skripting](/wasm/prop-scripting/) findest du die Regeln für Eingaben und Besitz. Das [Würfelbeispiel](/wasm/examples/prop/dice-roller/) synchronisiert den Zustand ebenfalls auf Anfrage. Unter [CVR-Eingabe](../../api/cvr-input.md) stehen die Regeln zum Lesen und Schreiben von Eingaben. Unter [Berechtigungen](../../permissions.md) findest du das Zugriffsmodell.
+Die [Beispiele im Avatarkontext](/wasm/examples/avatar/) führen die derzeit für Avatarskripte verfügbaren Aufrufe auf. Der [Leitfaden zum Prop-Skripting](/wasm/prop-scripting/) behandelt die Eingaben und den Besitz von Props. Das [Würfelbeispiel](/wasm/examples/prop/dice-roller/) nutzt dieselbe Synchronisierung auf Anfrage. [CVR Input](../../api/cvr-input.md) beschreibt die Regeln für Lese- und Schreibzugriffe auf Eingaben, während [Berechtigungen](../../permissions.md) das Zugriffsmodell erläutert.

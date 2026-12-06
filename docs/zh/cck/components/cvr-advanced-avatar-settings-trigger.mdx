@@ -1,70 +1,70 @@
 ---
-title: "CVR Advanced Avatar Settings Trigger（高级角色设置触发器）"
-description: "本地角色上的触发区域。当 CVR Pointer 进入、停留在区域内或离开时，可修改高级角色设置的参数。"
+title: "CVR Advanced Avatar Settings Trigger"
+description: "在本地 avatar 上定义触发区域，CVR Pointer 进入、离开或停留在区域内时，可更改 Advanced Avatar Settings（AAS）参数。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-如果你想在 [CVR Pointer](cvr-pointer) 接触某个区域时更改自己的 Advanced Avatar Settings（AAS，高级角色设置）参数，就把这个组件加到你的角色上。你可以直接覆盖一次参数值，也可以为进入、离开和在区域内停留分别配置任务列表。
+将此组件添加到 avatar 上，即可在 [CVR Pointer](cvr-pointer) 接触指定区域时更改该 avatar 的 Advanced Avatar Settings（AAS）参数。可以只覆盖一次参数值，也可以分别为指针进入、离开和停留在区域内配置任务列表。
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="已列入白名单（本地 avatar）" variant="success" />
 
-在 Add Component 菜单中，这个组件叫 CVR Advanced Avatar Trigger。每个 GameObject 只能添加一个（`[DisallowMultipleComponent]`）。
+在 Add Component 菜单中选择 CVR Advanced Avatar Trigger 即可添加此组件。每个 GameObject 最多只能添加一个（`[DisallowMultipleComponent]`）。
 
-## 游戏如何运行触发器
+## 游戏中的触发机制 [#how-the-game-runs-it]
 
-游戏中的类继承自 `CVRTrigger`。它在 `Start` 中调用 `TriggerToContact.Create`，禁用触发器组件，并在同一 GameObject 上添加一个 `ContactReceiver`。该接收器只在本地运行，辅助标记为青色。
+游戏端的类继承自 `CVRTrigger`，并在 `Start` 中调用 `TriggerToContact.Create` 禁用原触发器组件，同时在同一 GameObject 上添加 `ContactReceiver`。这个接触接收器仅在本地运行，使用青色辅助标记。
 
-如果 GameObject 上有碰撞体，接收器会复制它的形状。随后游戏会禁用该碰撞体，除非检测到可能有其他组件在使用它。没有碰撞体时，接收器会用 `areaOffset` 和 `areaSize` 定义一个盒形区域。无论采用哪种方式，区域都会随作为其父级的骨骼或 GameObject 移动。
+如果 GameObject 带有碰撞体，接收器会沿用其形状，随后游戏会禁用该碰撞体，除非有迹象表明其他组件正在使用它。如果没有碰撞体，接收器会根据 `areaOffset` 和 `areaSize` 创建盒形区域。无论形状从何而来，区域都会随其父级骨骼或 GameObject 一起移动。
 
-`isLocalInteractable` 和 `isNetworkInteractable` 分别对应接收器的 `allowSelf` 和 `allowOthers`，`allowedTypes` 则用作接收器的碰撞标签。
+接收器以 `isLocalInteractable` 和 `isNetworkInteractable` 的值分别设置 `allowSelf` 和 `allowOthers`，并将 `allowedTypes` 用作碰撞标签。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------|------|---------|-------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 没有碰撞体时使用的盒形区域尺寸。 |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | 盒形区域相对于 GameObject 的偏移。 |
-| `settingName` | `string` | | 简单模式下要修改的参数。 |
-| `settingValue` | `float` | `0` | 简单模式下要设定的值。 |
-| `useAdvancedTrigger` | `bool` | `false` | 关闭时，只运行一个进入任务，用 `settingValue` 覆盖 `settingName` 对应的参数。开启时，运行下列任务列表。 |
-| `isLocalInteractable` | `bool` | `true` | 允许你自己的指针触发。 |
-| `isNetworkInteractable` | `bool` | `true` | 允许其他玩家的指针触发。 |
-| `allowParticleInteraction` | `bool` | `false` | 允许带有 `CVRPointer` 的粒子系统触发。 |
-| `allowedPointer` | `List<CVRPointer>` | 空 | 允许触发的具体指针。 |
-| `allowedTypes` | `string[]` | 空 | 允许的 `CVRPointer.type` 字符串。 |
-| `enterTasks`／`exitTasks` | 任务列表 | 空 | 在高级模式下，分别于指针进入或离开时运行。 |
-| `stayTasks` | 停留任务列表 | 空 | 在高级模式下，只要指针还在区域内，就每帧运行。 |
-| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` 使用的采样方向，可选 `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative`。 |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 无碰撞体时，指定盒形区域的尺寸。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 指定盒形区域相对所在 GameObject 的偏移。 |
+| `settingName` | `string` | | 简单模式要修改的参数名称。 |
+| `settingValue` | `float` | `0` | 简单模式写入参数的值。 |
+| `useAdvancedTrigger` | `bool` | `false` | 关闭时只执行一项进入任务，把 `settingValue` 写入 `settingName` 指定的参数。开启后，按下列任务列表执行。 |
+| `isLocalInteractable` | `bool` | `true` | 是否接受本地玩家的指针触发。 |
+| `isNetworkInteractable` | `bool` | `true` | 是否接受其他玩家的指针触发。 |
+| `allowParticleInteraction` | `bool` | `false` | 是否接受带有 `CVRPointer` 的粒子系统触发。 |
+| `allowedPointer` | `List<CVRPointer>` | 空 | 指定哪些指针可以触发此区域。 |
+| `allowedTypes` | `string[]` | 空 | 列出可触发此区域的 `CVRPointer.type` 字符串。 |
+| `enterTasks`／`exitTasks` | 任务列表 | 空 | 高级模式下，指针进入和离开区域时分别执行的任务。 |
+| `stayTasks` | 停留任务列表 | 空 | 高级模式下，指针在区域内停留期间每帧执行的任务。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` 沿指定轴向采样，取值可为 `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive` 或 `ZNegative`。 |
 
-游戏端的 `CVRTrigger` 和任务类还包含 `settingIndex`。游戏在运行时确定这个索引，CCK 不会序列化它。
+游戏端的 `CVRTrigger` 和任务类还包含 `settingIndex`，由游戏在运行时确定该索引，CCK 不会将其序列化。
 
-## 进入和离开任务
-
-| 字段 | 默认值 | 说明 |
-|-------|---------|-------------|
-| `settingName` | | 目标参数。 |
-| `settingValue` | `0` | `updateMethod` 使用的值。 |
-| `delay` | `0` | 任务运行前等待的秒数。 |
-| `holdTime` | `0` | 任务运行前，指针必须在区域内停留的秒数。 |
-| `updateMethod` | `Override` | `Override`（1）直接设置参数值。`Add`（2）和 `Subtract`（3）分别加上和减去 `settingValue`。`Toggle`（4）在参数为 `0` 时设置为 `settingValue`，否则设置为 `0`。`SetFromPointer`（5）使用指针的值。 |
-
-## 停留任务
+## 进入和离开任务 [#enter-and-exit-tasks]
 
 | 字段 | 默认值 | 说明 |
 |-------|---------|-------------|
-| `settingName` | | 目标参数。 |
-| `minValue`／`maxValue` | `0`／`1` | `SetFromPosition` 的输出范围。 |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）将指针沿 `sampleDirection` 的位置映射到 `minValue` 至 `maxValue` 的范围内。`Add`（2）和 `Subtract`（3）分别每秒加上和减去 `minValue`。`SetFromDistance`（4）根据指针与接收器的接近程度取值。`SetFromPointer`（5）使用指针的值。 |
+| `settingName` | | 任务要修改的参数。 |
+| `settingValue` | `0` | 传给 `updateMethod` 的值。 |
+| `delay` | `0` | 执行任务前的等待时间，单位为秒。 |
+| `holdTime` | `0` | 指针必须在区域内停留满指定秒数，任务才会执行。 |
+| `updateMethod` | `Override` | `Override`（1）直接设置参数值，`Add`（2）和 `Subtract`（3）分别在当前值上加或减 `settingValue`。`Toggle`（4）将 `0` 切换为 `settingValue`，将其他值切换为 `0`。`SetFromPointer`（5）取指针的值。 |
+
+## 停留任务 [#stay-tasks]
+
+| 字段 | 默认值 | 说明 |
+|-------|---------|-------------|
+| `settingName` | | 任务要修改的参数。 |
+| `minValue`／`maxValue` | `0`／`1` | 分别为 `SetFromPosition` 输出范围的下限和上限。 |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）沿 `sampleDirection` 采样指针位置，并将其映射到 `minValue` 至 `maxValue` 的范围内。`Add`（2）和 `Subtract`（3）分别以每秒 `minValue` 的幅度增减参数值。`SetFromDistance`（4）按指针与接收器的距离远近取值，`SetFromPointer`（5）则直接取指针的值。 |
 
 :::note
-对于 `Add` 和 `Subtract` 停留任务，游戏用 `Time.deltaTime` 乘以 `minValue` 来计算每帧的变化量。`maxValue` 不参与计算，因此请将每秒的变化量填入 `minValue`。
+执行 `Add` 或 `Subtract` 停留任务时，游戏用 `Time.deltaTime` 乘以 `minValue` 得出每帧的变化量，`maxValue` 不参与计算。因此，将每秒的变化量填入 `minValue`。
 :::
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger) 和 [CVR Spawnable Trigger](cvr-spawnable-trigger)。
+另见 [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger) 和 [CVR Spawnable Trigger](cvr-spawnable-trigger)。
 
-## 源码
+## 类型与程序集 [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay` 和 `NAK.Contacts.TriggerToContact` 均位于 `Assembly-CSharp.dll`。
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay` 和 `NAK.Contacts.TriggerToContact` 均定义在 `Assembly-CSharp.dll`。

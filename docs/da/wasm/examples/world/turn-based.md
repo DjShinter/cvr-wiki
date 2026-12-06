@@ -1,20 +1,20 @@
 ---
 title: Turbaseret spil
-description: Kryds og bolle for to spillere i en verden, hvor spilleren med det laveste netværks-id godkender hvert træk og sender brættet til alle.
+description: Et spil kryds og bolle for to spillere i en verden, hvor spilleren med det laveste netværks-id kontrollerer hvert træk og sender brættets tilstand til alle.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "40b644388889"
 ---
 
-Her får du et 3×3-bræt til kryds og bolle. De to spillere med de laveste netværks-id'er får henholdsvis X og O. Spilleren med det laveste netværks-id godkender hvert træk. Det er X, så længe X er i instansen. Når en spiller klikker på et felt, sender klienten `MSG_MOVE` til den styrende spiller. Hvis trækket er lovligt, udfører den styrende spiller det og sender den nye tilstand til alle. Det er et lille, komplet eksempel på et turbaseret spil med én styrende spiller. Scriptet bruger kun kald, der også findes for props, men et fælles spillebræt hører til i verdenen.
+Eksemplet viser et lille, komplet turbaseret spil med et 3×3-bræt til kryds og bolle, hvor én spiller har styringen. De to spillere med de laveste netværks-id'er får henholdsvis X og O. Spilleren med det laveste id kontrollerer alle træk. Det er spilleren med X, så længe vedkommende er i instansen. Når en anden spiller klikker på et felt, sender klienten `MSG_MOVE` til den styrende spiller, som udfører trækket, hvis det er lovligt, og derefter sender den nye tilstand til alle. Alle scriptets kald er også tilgængelige for props. Det fælles bræt hører til i verdenen.
 
-## Opsætning af scenen
+## Sceneopsætning [#scene-setup]
 
-Opret et Canvas i verdenen med et 3×3-gitter af knapper. Knyt hver knaps `onClick` til `OnCellClicked(int)` på komponenten `TurnBasedGame`, og angiv et fast heltal som argument. Brug `0` til feltet øverst til venstre og fortsæt til `8` nederst til højre. Under build lægges kaldet om til `TriggerScriptEventInt`.
+Opret et Canvas i verdenen med knapper i et 3×3-gitter. Tilknyt hver knaps `onClick` til `OnCellClicked(int)` på komponenten `TurnBasedGame` med et fast heltal som argument. Nummerér felterne fra `0` øverst til venstre til `8` nederst til højre. Under build omlægges kaldet til `TriggerScriptEventInt`.
 
-Giv hvert felt et underobjekt med `TextMeshProUGUI`, og udfyld arrayet `cellLabels[]` i rækkefølge fra 0 til 8. Tilføj `statusLabel` (TMP) til at vise, hvis tur det er, og hvem der vinder. Tilføj en Reset-knap, og knyt den til `OnResetClicked`. De to metoder, knapperne kalder, er begge `public` og `[ExternallyVisible]`.
+Tilføj et underobjekt med `TextMeshProUGUI` til hvert felt, og indsæt referencerne i `cellLabels[]` i rækkefølge fra 0 til 8. Tilføj TMP-tekstfeltet `statusLabel` til beskeder om, hvem der har tur, og hvem der har vundet. Tilføj knappen Reset, og tilknyt `OnResetClicked`. Begge metoder, som knapperne kalder, er erklæret `public` og har attributten `[ExternallyVisible]`.
 
-## Beskedprotokol
+## Beskedprotokol [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -22,9 +22,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Alle beskeder bruger `SendType.Reliable`. Træk og nulstillinger fra de andre spillere sendes kun til den styrende spiller (`new short[] { owner.GetNetworkId() }`, hvor `owner` er resultatet af `GetAuthority()`). Den styrende spiller sender øjebliksbilleder til alle (`playerIds: null`). Hver besked skrives med `BufferWriter` og læses med `BufferReader`.
+Scriptet sender alle beskeder med `SendType.Reliable`. Træk og nulstillinger fra de øvrige spillere går kun til den styrende spiller (`new short[] { owner.GetNetworkId() }`, hvor `owner` kommer fra `GetAuthority()`), mens øjebliksbilleder fra den styrende spiller sendes til alle (`playerIds: null`). Scriptet skriver beskederne med `BufferWriter` og læser dem med `BufferReader`.
 
-## Sådan behandles et træk
+## Behandling af træk [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -37,35 +37,35 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Når en spiller klikker på et felt, bliver trækket først vist, efter at den styrende spiller har godkendt det. Brættet ændres kun af den styrende spiller eller ved modtagelse af `MSG_STATE` fra den styrende spiller. Det holder spillet konsistent, selv når en anden spillers visning er et billede bagud.
+Spillernes klik ændrer kun brættet via den styrende spiller. De øvrige klienter opdaterer først deres bræt, når de modtager `MSG_STATE` fra den styrende spiller. Det holder spiltilstanden konsistent, selv om en anden spillers visning er et billede bagud.
 
-## Overvejelser om designet
+## Designvalg [#design-notes]
 
-Kun den styrende spiller skriver til den fælles tilstand. `Networking.GetInstanceOwner()` kan ikke bruges til at finde den styrende spiller, fordi metoden i det aktuelle klientbuild er en pladsholder, der ikke returnerer en rigtig spiller. Hver klient kører derfor `GetAuthority()`, som finder spilleren med det laveste netværks-id blandt dem, `Player.GetAllPlayers()` returnerer. Serveren tildeler netværks-id'erne, og de er ens på alle klienter, så alle vælger samme spiller. Metoderne, der ændrer brættet (`ApplyMove`, `ResetLocal`), kaldes kun fra en gren med `IsAuthority()` eller fra en beskedhåndtering hos den styrende spiller. `OnCellClicked` ændrer kun `board[]` direkte ved klik fra den styrende spiller. Sørg for, at den vej fortsat kun er åben for den styrende spillers egne klik.
+Kun den styrende spiller må skrive til den fælles tilstand. I det aktuelle klientbuild er `Networking.GetInstanceOwner()` en pladsholder uden en reel spiller som returværdi, så metoden kan ikke afgøre, hvem der skal styre spillet. Hver klient bruger derfor `GetAuthority()` til at finde spilleren med det laveste netværks-id blandt dem, `Player.GetAllPlayers()` returnerer. Alle klienter vælger den samme spiller, fordi serveren tildeler id'erne, og de er ens på tværs af klienterne. Scriptet kalder kun de metoder, der ændrer brættet (`ApplyMove`, `ResetLocal`), hvis kontrollen med `IsAuthority()` er bestået, eller mens det behandler en besked, som den styrende spiller har modtaget. Sørg for, at `OnCellClicked` kun skriver direkte til `board[]` ved den styrende spillers egne klik.
 
-Kontrollér afsenderen på hver indgående besked. Afvis en `MSG_STATE`, hvis afsenderen ikke er den spiller, som `GetAuthority()` returnerer. Ellers kan en anden klient forfalske en besked og overskrive brættet. Ved `MSG_MOVE` bestemmer du symbolet (X eller O) ud fra afsenderens spilleridentitet. Se bort fra, hvilket symbol klienten selv angiver.
+Kontrollér afsenderen af hver indgående besked. Acceptér kun `MSG_STATE` fra den spiller, som `GetAuthority()` returnerer, så en anden klient ikke kan overskrive brættet med en forfalsket besked. Brug ved `MSG_MOVE` alene afsenderens spilleridentitet til at afgøre, om trækket er X eller O, uanset hvilket symbol klienten oplyser.
 
-`MSG_STATE` sendes én gang pr. lovligt træk frem for én gang pr. billede. Med to spillere, der klikker i almindeligt tempo, giver det en håndfuld beskeder i minuttet. Den styrende spiller sender også tilstanden til alle fra `OnPlayerJoined`, så nye spillere straks får den aktuelle stilling. Når en spiller forlader instansen, sender `OnPlayerLeft` vedkommende med i kaldet til `IsAuthority(player)`, så spilleren udelades fra valget, selv hvis vedkommende stadig står på listen, mens hændelsen behandles. Hvis den styrende spiller er gået, overtager spilleren med det næstlaveste netværks-id og sender straks brættet til alle igen. Træk sendes med `SendType.Reliable` frem for `SendType.Unreliable`. Hvis en besked går tabt, mister spilleren sit træk.
+Scriptet begrænser opdateringerne til én `MSG_STATE` pr. lovligt træk. Ved to spillere i almindeligt spilletempo giver det en håndfuld beskeder i minuttet uden opdateringer for hvert billede. Den styrende spiller sender også tilstanden til alle via `OnPlayerJoined`, så spillere, der kommer senere, straks ser brættets aktuelle tilstand. Når en spiller forlader instansen, kalder `OnPlayerLeft` metoden `IsAuthority(player)` med den pågældende spiller som argument. Dermed udelades spilleren fra valget, selv om vedkommende stadig kan stå på listen, mens hændelsen behandles. Hvis den styrende spiller forlader instansen, overtager spilleren med det næstlaveste netværks-id og sender straks brættets tilstand til alle igen. Brug `SendType.Reliable` til træk. Med `SendType.Unreliable` kan en besked gå tabt, hvilket koster spilleren turen og kan gøre spillet frustrerende.
 
-Undgå at sortere samtidige træk efter tidsstempel. Den styrende spiller behandler trækkene i sin egen lokale rækkefølge. Et forsinket træk vurderes ud fra brættet, som det ser ud ved modtagelsen. `Player.GetAllPlayers()` returnerer spillerne i forskellig rækkefølge på hver klient, så brug aldrig deres plads på listen til at fordele rollerne. `BindPlayers()` sorterer efter netværks-id og køres igen ved `OnPlayerJoined` og `OnPlayerLeft`.
+Lad den styrende spillers lokale rækkefølge afgøre, hvordan samtidige træk behandles, og undlad at ordne dem efter tidsstempel. Den styrende spiller vurderer et forsinket træk ud fra brættets tilstand, når trækket modtages. Rækkefølgen fra `Player.GetAllPlayers()` varierer mellem klienterne og kan derfor ikke bruges til at fordele spillerrollerne. `BindPlayers()` sorterer efter netværks-id og kører igen ved `OnPlayerJoined` og `OnPlayerLeft`.
 
-Med `[WasmSerialized]` på brættets array følger den testtilstand, du udfylder i Inspector, med, når scriptet kører.
+Attributten `[WasmSerialized]` på brættets array gør, at scriptet under kørsel bruger den testtilstand, der er angivet i Inspector.
 
-## Validator
+## Validator [#validator]
 
-Indsæt `TurnBasedGame.cs` i [validatoren](../../validator.mdx), og vælg konteksten **World**. Scriptet definerer spilhændelserne `OnPlayerJoined` og `OnPlayerLeft`.
+Indsæt `TurnBasedGame.cs` i [validatoren](../../validator.mdx) med **World** som kontekst. Scriptet har metoder til spilhændelserne `OnPlayerJoined` og `OnPlayerLeft`.
 
-## Sådan kan du udvide eksemplet
+## Mulige udvidelser [#extending-it]
 
 | Udvidelse | Idé |
 | --- | --- |
-| Mere end to spillere | Lav en kø i lobbyen med `Queue<Player>`. Lad tilskuerne overtage X eller O, efterhånden som pladserne bliver ledige. |
-| Spil igen | Vis en knap, der spørger, om spillerne vil spille igen, når nogen vinder. Lad knappen sende `MSG_RESET`. |
-| Tilskuervisning | Tilskuere har skrivebeskyttet adgang til brættet. `MyMarker` returnerer 0 for dem, og deres klik gør ingenting. |
-| Når en spiller mister forbindelsen | Hvis X forlader spillet undervejs, overtager den næste spiller i køen. Send derefter tilstanden til alle. |
-| Tidsgrænse pr. træk | Lad den styrende spiller håndhæve en tidsgrænse på 30 sekunder pr. træk. Spilleren, der har tur, taber, hvis tiden løber ud. |
+| Flere end to spillere | Brug `Queue<Player>` til en kø i lobbyen, hvorfra tilskuere kan overtage X eller O, efterhånden som pladserne bliver ledige. |
+| Omkamp | Vis efter en sejr en knap med teksten »Spil igen?«, som sender `MSG_RESET`. |
+| Tilskuervisning | Giv tilskuere skrivebeskyttet adgang til brættet, så `MyMarker` returnerer 0 for dem, og deres klik er uden virkning. |
+| Afbrudt forbindelse | Hvis X forlader spillet undervejs, så lad den næste spiller i køen overtage pladsen, og send den nye tilstand til alle. |
+| Tidsgrænse pr. træk | Lad den styrende spiller sætte en frist på 30 sekunder pr. tur. Spilleren med turen taber, hvis der ikke kommer et træk inden fristen. |
 
-## Hele kildekoden
+## Hele kildekoden [#full-source]
 
 ```csharp
 using System;
@@ -312,6 +312,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-[Netværk](../../networking.md) gennemgår, hvordan du lader spilleren med det laveste netværks-id stå for styringen. Afsnittet om [netværkshændelser](../../events.md#networking-events) beskriver `OnPlayerJoined` og `OnPlayerLeft`. Se [Eksempel 06: Netværkssynkroniseret tæller](../06-networked-counter.md) for et enklere netværkseksempel med én værdi.
+[Netværk](../../networking.md) beskriver, hvordan det laveste netværks-id kan bruges til at vælge den styrende spiller. Afsnittet om [netværkshændelser](../../events.md#networking-events) gennemgår `OnPlayerJoined` og `OnPlayerLeft`. [Eksempel 06: Netværkssynkroniseret tæller](../06-networked-counter.md) viser et enklere netværkseksempel, hvor kun én værdi synkroniseres.

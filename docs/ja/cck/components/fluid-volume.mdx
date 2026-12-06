@@ -1,18 +1,18 @@
 ---
 title: "Fluid Volume"
-description: "密度と流れを設定できる箱形または球形の流体領域です。Physics Influencer による浮力や、プレイヤーが泳げる水域に使います。"
+description: "箱形または球形の流体領域に密度を指定し、必要に応じて流れを加えます。Physics Influencer が付いた物体を浮かべたり、プレイヤーが泳げる水域を作ったりできます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-Fluid Volume は、箱形または球形の領域を、水や任意の密度の流体で満たすコンポーネントです。[Physics Influencer](physics-influencer) が付いた Rigidbody は領域内で浮力を受け、流れに乗って移動します。領域に入ったプレイヤーは泳げます。
+Fluid Volume は、箱形や球形の領域に水などの流体を設定するコンポーネントで、密度は任意に指定できます。[Physics Influencer](physics-influencer) が付いた Rigidbody は流体に浮かび、流れに沿って移動します。プレイヤーが領域に入ると泳げるようになります。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-プロップに使う場合は、プレイヤーがプロップのコンテンツフィルターで Fluid Volume を取り除ける点に注意してください。
+プロップに追加する場合は、プレイヤーがプロップ用のコンテンツフィルターで Fluid Volume を除去できる点に注意が必要です。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -26,19 +26,19 @@ Fluid Volume は、箱形または球形の領域を、水や任意の密度の�
 | `streamStrength` | `float` | `0` | 流れが加える力です。Physics Influencer に対しては、水没している部分の体積を掛けます。負の値を指定すると流れが反転します。 |
 | `splashParticleSystem` | `ParticleSystem` | なし | オブジェクトが領域に入った位置にパーティクルを 1 個放出します。`startSize` はオブジェクトの境界に合わせて設定されます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-コライダーを手動で追加する必要はありません。`Start` で、領域はレイヤー 4（Water）に `FluidTrigger` という子の GameObject を作成し、トリガーコライダーを付けます。箱形には大きさが `(extend.x, depth, extend.y)` の `BoxCollider` が付きます。`placeFromCenter` に応じて中心に置くか、深さの半分だけ下にずらします。球形には半径 `depth` の `SphereCollider` が付きます。球が真球のままになるよう、親のスケールのうち最も大きい軸の値を子の全軸に適用します。
+トリガーコライダーは `Start` で自動生成されます。コンポーネントがレイヤー 4（Water）に `FluidTrigger` という名前の子オブジェクトを作り、箱形なら大きさが `(extend.x, depth, extend.y)` の `BoxCollider` を追加します。`placeFromCenter` の設定に応じて、コライダーを中心に置くか、中心から深さの半分だけ下にずらします。球形なら半径が `depth` の `SphereCollider` を追加し、球形を保つために、親のスケールのうち最も大きい軸の値を子オブジェクトの全軸に適用します。
 
-流体領域のトリガーとして扱われるのは自動生成されたコライダーだけです（`IsMainTrigger`）。GameObject 上のほかのコライダーは無視されます。レイヤーやコライダーの設定で領域との衝突を無視するオブジェクトには、流体の効果が一切適用されません。
+流体領域のトリガーとして使われるのは、自動生成したコライダーに限られます（`IsMainTrigger`）。同じゲームオブジェクトにほかのコライダーが付いていても、流体領域の判定には使われません。レイヤーやコライダーの設定で領域との衝突を無視するようにしたオブジェクトは、流体の影響を一切受けません。
 
-`IsInside(point)` は、指定した点が領域内にあるかを判定します。箱形で `placeFromCenter` がオフの場合、上面より下にあり、X と Z が範囲内なら、どれだけ下に離れていても領域内と判定されます。`GetStreamForce(position)` は、一定方向の流れでは流れの方向に `streamStrength` を掛けた値を返します。外向きの流れでは、領域の位置から指定位置までの変位を正規化し、`streamStrength` を掛けた値を返します。
+`IsInside(point)` は、領域の形状をもとに指定した点が内側にあるかを調べます。箱形で `placeFromCenter` がオフの場合は、点が上面より下にあり、X と Z が領域の範囲内に収まっていれば、深さにかかわらず内側と判定します。`GetStreamForce(position)` が返すのは、流れが一定方向なら、その方向ベクトルに `streamStrength` を掛けた値です。外向きの流れなら、領域の位置から指定位置へ向かうベクトルを正規化し、`streamStrength` を掛けた値を返します。
 
-領域を無効にすると、プレイヤーは領域から出たものとして扱われます。水中でだけ動くスラスターやプロペラを作る場合は、[Force Applicator](force-applicator) が Fluid Volume の内側でだけ力を加えるように設定できます。
+Fluid Volume を無効にすると、領域内のプレイヤーは退出したものとして扱われます。スラスターやプロペラを水中でだけ動作させるには、[Force Applicator](force-applicator) の適用範囲を Fluid Volume の内側に限定します。
 
-## シェーダープロパティ
+## シェーダープロパティ [#shader-properties]
 
-GameObject に Renderer がある場合、ゲームは毎フレーム `MaterialPropertyBlock` を通して以下のプロパティを設定します。水のシェーダーを流れに合わせてアニメーションさせるのに使えます。
+ゲームオブジェクトにレンダラーが付いている場合、ゲームは `MaterialPropertyBlock` を通じて、次のプロパティを毎フレーム書き込みます。これらの値をシェーダーで使うと、水を流れに合わせてアニメーションさせることができます。
 
 | プロパティ | 型 | 値 |
 | --- | --- | --- |
@@ -46,8 +46,8 @@ GameObject に Renderer がある場合、ゲームは毎フレーム `MaterialP
 | `_StreamStrength` | `Float` | `streamStrength` の値です。 |
 | `_StreamTime` | `Float` | テクスチャをスクロールさせるために、`streamStrength * deltaTime` を積算します。 |
 
-エディターでは、ギズモの描画時に同じ値が Renderer の共有マテリアルに書き込まれるため、再生モードに入らなくても流れを確認できます。ギズモは領域を半透明の箱または球で示し、`streamStrength` が 0 以外なら、流れの方向を矢印で示します。
+Unity エディターではギズモを描画する際に同じ値がレンダラーの共有マテリアルに書き込まれるため、Play Mode に入らなくても流れをプレビューできます。ギズモでは領域を半透明の箱または球で表し、`streamStrength` が 0 以外の場合は、流れの向きも矢印で示します。
 
-## 関連項目
+## 関連ページ [#related]
 
-領域内の重力を変更するには、[Gravity Zone](gravity-zone) を参照してください。コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.FluidVolume` です。
+領域内に適用する重力は、[Gravity Zone](gravity-zone) で設定できます。Fluid Volume の実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.FluidVolume` にあります。

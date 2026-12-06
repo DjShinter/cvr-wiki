@@ -1,39 +1,39 @@
 ---
 title: CVR:s insignaler
-description: "Med CVR.CVRInput kan du läsa av den lokala spelarens rörelser, blick och knappläge i alla skript. Världsskript kan också åsidosätta värdena."
+description: "Med CVR.CVRInput kan alla skript läsa av den lokala spelarens insignaler för rörelse och blick samt knappläget. Världsskript kan också åsidosätta värdena."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "ad6a08bdee09"
 ---
 
-Med `CVR.CVRInput` kan du läsa av hur den lokala spelaren styr rörelse, blick, interaktion och grepp. Du kan också läsa av knappläget samt värdena från föregående bildruta och skillnaden mellan bildrutorna. Avläsningen fungerar i världar, props och avatarer. Ett världsskript kan även åsidosätta insignalerna med metoderna `Set*`. Spelet tar bara emot de ändrade värdena från världens VM, och bara om världen definierar `OnInputReady`.
+Med `CVR.CVRInput` kan skript i världar, props och avatarer läsa av den lokala spelarens insignaler för rörelse, blick, interaktion och grepp samt knappläget. Skriptet kan också läsa värdena från föregående bildruta och skillnaden mellan bildrutorna. Ett världsskript kan åsidosätta insignalerna med metoderna `Set*`, men ändringarna når bara spelet från världens virtuella maskin (VM) och bara om världen definierar `OnInputReady`.
 
-Vid varje uppdatering av insignalerna kopierar värden en `CVRInputStruct` till modulens minne. Därför kan du läsa av värdena direkt utan att anropa någon värdfunktion.
+Värden kopierar en `CVRInputStruct` till modulens minne varje gång insignalerna uppdateras, så skriptet kan läsa värdena direkt utan värdanrop.
 
-## Så fungerar det
+## Insignalernas väg genom spelet [#how-it-works]
 
-Spelets `CVRInputModuleWasm` hämtar värden från inmatningshanteraren och bygger en `CVRInputStruct` i `Update_Interaction` varje bildruta. Sedan utlöser den `OnInputReady`. Varje `WasmVM` hanterar händelsen i `CallOnInputReady`.
+Varje bildruta sammanställer spelets `CVRInputModuleWasm` en `CVRInputStruct` av värdena från inmatningshanteraren i `Update_Interaction` och utlöser sedan `OnInputReady`. Varje `WasmVM` hanterar händelsen i `CallOnInputReady`. När den virtuella maskinen har utfört steg 1 sköter värden resten vid varje uppdatering av insignalerna.
 
-1. När den virtuella maskinen startar anropar den modulens exporterade funktion `CVR_Input_GetInputPointer()` en gång för att hitta platsen där modulen lagrar sina insignaler.
-2. Varje gång insignalerna uppdateras flyttar värden föregående struktur till platsen direkt efter den aktuella och skriver sedan den nya strukturen. Det sker om den virtuella maskinen har aktiva skriptkomponenter och inte har kraschat.
-3. Om skriptkomponenterna i den virtuella maskinen definierar `OnInputReady` anropar värden `CVR_WasmBehaviour_OnInputReady` för alla aktiva skriptkomponenter.
-4. Efter anropet läser värden tillbaka strukturen enbart för världens VM (`ScriptContext.RunningInWorld`) och tilldelar den till `CVRInputModuleWasm.Instance.Input`. Modulen skriver sedan värdena till inmatningshanteraren så att de värden du anger styr spelaren.
+1. Anropa den exporterade funktionen `CVR_Input_GetInputPointer()` en gång när den virtuella maskinen initieras för att hitta platsen i modulens minne där insignalernas tillstånd lagras.
+2. Flytta den gamla strukturen till platsen direkt efter den aktuella och skriv sedan den nya strukturen. Detta sker bara om den virtuella maskinen har aktiva skriptkomponenter och inte har kraschat.
+3. Kontrollera om den virtuella maskinens skriptkomponenter definierar `OnInputReady` och anropa i så fall `CVR_WasmBehaviour_OnInputReady` för alla aktiva skriptkomponenter.
+4. Läs efter anropet tillbaka strukturen enbart från världens virtuella maskin (`ScriptContext.RunningInWorld`) och tilldela den till `CVRInputModuleWasm.Instance.Input`. Modulen för sedan över värdena till inmatningshanteraren så att de åsidosatta värdena styr spelarfiguren.
 
-För props och avatarer körs bara steg 1 till 3. Det som skripten skriver stannar därför i den egna virtuella maskinens minne. De kan fortfarande läsa av värdena. Ett propskript läser av klick på det här sättet eftersom `UnityEngine.Input` saknar bindning för props och alltid ger `0` eller `false` där.
+För props och avatarer utförs bara steg 1 till 3, så alla värden som skripten skriver stannar i den egna virtuella maskinens minne och når aldrig spelet. Skripten kan fortfarande läsa av insignalerna. Det är så propskript läser av klick, eftersom `UnityEngine.Input` helt saknar bindning för props och alltid returnerar `0` eller `false` där.
 
-## Vilken knapp motsvarar vilket fält?
+## Knappbindningar i skrivbordsläge och VR [#which-button-is-which]
 
-| Fält och knappbit | Skrivbordsläge (standardbindningar) | VR |
+| Fält och motsvarande bit i knappmasken | Skrivbordsläge (standardbindningar) | VR |
 | --- | --- | --- |
 | `InteractRight`, `CVRButton.InteractRight` | Vänster musknapp (åtgärden Interact) | Avtryckaren på höger handkontroll |
 | `GripRight`, `CVRButton.GripRight` | Höger musknapp (åtgärden Grab) | Greppknappen på höger handkontroll |
-| `InteractLeft`, `GripLeft` | Styrs inte med musen | Avtryckaren och greppknappen på vänster handkontroll |
+| `InteractLeft`, `GripLeft` | Ingen musbindning | Avtryckaren och greppknappen på vänster handkontroll |
 
-I skrivbordsläget sköts knappmappningen av `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`. Den fyller i inmatningshanterarens fält för interaktion och grepp med värden från åtgärderna `Interact` och `Grab` i `DesktopControls`, som är bundna till `<Mouse>/leftButton` och `<Mouse>/rightButton`. Allt detta finns i `Assembly-CSharp.dll`. I skrivbordsläget är värdena `0` eller `1`. I VR är de analoga.
+I skrivbordsläget hämtar `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` värdena för inmatningshanterarens interaktions- och greppfält från åtgärderna `Interact` och `Grab` i `DesktopControls`. Åtgärderna är bundna till `<Mouse>/leftButton` respektive `<Mouse>/rightButton`. Koden för hela kopplingen finns i `Assembly-CSharp.dll`. I skrivbordsläget är värdena `0` eller `1`, medan de i VR är analoga.
 
-`CVRInput` anger inte om en meny är öppen eller om spelaren skriver. Det är oklart om spelet redan nollställer värdena för interaktion och grepp när en meny har fokus. Om en prop behöver ignorera klick som är avsedda för en meny, se [Guiden till propskript](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
+`CVRInput` har inga värden som visar om en meny är öppen eller om spelaren skriver. Det är ännu inte bekräftat om spelet nollställer värdena för interaktion och grepp när en meny har fokus. [Guiden till propskript](../prop-scripting.md#read-clicks-on-desktop-and-in-vr) beskriver hur ett propskript kan bortse från klick som är avsedda för en meny.
 
-## Läsa av insignaler
+## Avläsning av insignaler [#reading]
 
 ```csharp
 // Buttons
@@ -53,28 +53,28 @@ Vector3 lastMove  = CVRInput.LastMovement;
 Vector3 moveDelta = CVRInput.MovementDelta;
 ```
 
-| Aktuell bildruta | Föregående bildruta | Skillnad |
+| Aktuell bildruta | Föregående bildruta | Skillnad mellan bildrutorna |
 | --- | --- | --- |
 | `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
 | `Look` (`Vector2`) | `LastLook` | `LookDelta` |
 | `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
 | `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
 
-Värdena kommer från den senaste uppdateringen av insignalerna och är därför aktuella i `Update` och senare händelser.
+I `Update` och i händelser som följer därefter är värdena redan aktuella eftersom de kommer från den senaste uppdateringen av insignalerna.
 
-## Avvikelser i modul 0.0.86
+## Avvikelser i WASM-modul 0.0.86 [#caveats-in-module-0086]
 
-I WASM-modulen 0.0.86 för CCK beter sig hjälpmetoderna annorlunda än namnen antyder. Tabellen visar vad de faktiskt returnerar.
+Namnen på hjälpmetoderna i CCK:s WASM-modul 0.0.86 ger en missvisande bild av vilka värden metoderna returnerar.
 
 | Medlem | Returvärde |
 | --- | --- |
-| `GetButtonDown(b)` | `true` under alla bildrutor då knappen hålls nedtryckt |
-| `WasButtonDown(b)` | `true` om knappen hölls nedtryckt vid föregående uppdatering av insignalerna |
-| `WasPressedThisFrame(b)` | `true` när knappen ändrar läge i den aktuella bildrutan, både när den trycks ned och när den släpps |
-| `WasReleasedThisFrame(b)` | samma värde som `WasPressedThisFrame(b)` |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` och övriga skillnadsvärden | värdet från föregående bildruta minus värdet från den aktuella, vilket ger motsatt tecken mot den vanliga beräkningen |
+| `GetButtonDown(b)` | `true` i varje bildruta där knappen är nedtryckt, även när den redan hölls nere i föregående bildruta |
+| `WasButtonDown(b)` | `true` om knappen var nedtryckt föregående gång insignalerna uppdaterades |
+| `WasPressedThisFrame(b)` | `true` vid varje ändring av knappläget i den aktuella bildrutan, både vid nedtryckning och vid släpp |
+| `WasReleasedThisFrame(b)` | Samma returvärde som för `WasPressedThisFrame(b)` |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` och övriga skillnadsvärden | Värdet i föregående bildruta minus det aktuella värdet, med omvänt tecken jämfört med den vanliga differensen |
 
-Jämför knappläget i de två bildrutorna för att se när spelaren trycker ned eller släpper en knapp.
+För att avgöra om en knapp just har tryckts ned eller släppts jämför skriptet knappläget i de två bildrutorna.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +82,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Knappar
+## Knappar [#buttons]
 
 ```csharp
 [Flags]
@@ -97,9 +97,9 @@ public enum CVRButton : ulong
 }
 ```
 
-Spelets egen `CVRButton` har samma värden.
+Samma värden används i spelets egen uppräkningstyp `CVRButton`.
 
-## Åsidosätta insignaler (världsskript)
+## Åsidosättning av insignaler i världsskript [#overriding-world-scripts]
 
 ```csharp
 CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
@@ -110,9 +110,9 @@ CVRInput.SetButton(CVRButton.Jump, true);
 CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
 ```
 
-Sättmetoderna skriver till strukturen i modulens minne. För att spelet ska använda värdena måste skriptet köras i världens VM, och minst en av världens skriptkomponenter måste definiera `OnInputReady`. Värden läser tillbaka strukturen först efter händelseanropet.
+Skrivmetoderna uppdaterar strukturen i modulens minne. Värden läser tillbaka strukturen först efter händelseanropet, så för att ändringarna ska få effekt måste skriptet köras i världens virtuella maskin och minst en av världens skriptkomponenter definiera `OnInputReady`.
 
-Sätt även värdena i `OnInputReady`. Värden skriver över strukturen med nya insignaler före varje anrop, så det du sätter i `Update` försvinner nästa gång insignalerna uppdateras.
+Skriptet behöver också sätta värdena i `OnInputReady`, eftersom värden skriver över strukturen med nya insignaler före varje händelseanrop. Värden som sätts i `Update` försvinner därför vid nästa uppdatering av insignalerna.
 
 ```csharp
 using CVR;
@@ -132,13 +132,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-Inmatningsmodulen registrerar när interaktions- och greppknapparna växlar läge. Om du tvingar en knapp att vara nedtryckt i en bildruta och släppt i nästa får du först en knapptryckning och sedan ett knappsläpp.
+Inmatningsmodulen avgör när interaktions- och greppknapparna trycks ned eller släpps utifrån övergångarna mellan knapplägena. Om skriptet sätter en knapp till nedtryckt i en bildruta och släppt i nästa registrerar modulen först en knapptryckning och sedan ett knappsläpp.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
-`void OnInputReady()` körs vid varje uppdatering av insignalerna på alla skriptkomponenter som definierar metoden, i alla virtuella maskiner. Du kan därför inte använda händelsen för initiering som bara ska ske en gång. Håll metoden kort. Den körs under uppdateringen av insignalerna och har samma beräkningsbudget per anrop som andra händelser (se [Gränser](../limits.md)).
+Vid varje uppdatering av insignalerna körs `void OnInputReady()` en gång för varje skriptkomponent som definierar metoden, oavsett virtuell maskin. Händelsen återkommer alltså under körningen, även om namnet kan låta som en engångshändelse vid initiering. Metoden bör hållas kort eftersom den körs mitt i uppdateringen av insignalerna och har samma beräkningsbudget per anrop som andra händelser (se [Gränser](../limits.md)).
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +153,8 @@ public struct CVRInputStruct
 }
 ```
 
-Värden kopierar strukturen med den här layouten till modulens minne. Kopian från föregående bildruta ligger direkt efter den aktuella. Normalt läser du av värdena via egenskaperna på `CVRInput`.
+Värden kopierar strukturen med den här layouten till modulens minne och placerar kopian från föregående bildruta direkt efter den aktuella. Skript läser normalt värdena via egenskaperna i `CVRInput` i stället för direkt ur strukturen.
 
-## Relaterat
+## Vidare läsning [#related]
 
-[Händelser](../events.md) beskriver `OnInputReady` och hur händelsen anropas. Om du vill ändra rörelsefysiken kan du använda [LocalPlayer.CharacterController](character-controller.md). [Bindningsöversikten](bindings-surface.mdx) visar att `UnityEngine.Input` bara är bunden för världsskript.
+På sidan [Händelser](../events.md) beskrivs `OnInputReady` och hur händelsen anropas. [LocalPlayer.CharacterController](character-controller.md) används för att ändra själva rörelsefysiken i stället för insignalerna. Enligt [Bindningsöversikten](bindings-surface.mdx) finns bindningen för `UnityEngine.Input` bara för världsskript.

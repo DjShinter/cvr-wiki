@@ -1,27 +1,27 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Wycofany znacznik awatara, który gra obsługuje za pomocą CVR Content Placard. W nowych światach użyj CVR Content Placard."
+description: "Przestarzały znacznik avatara obsługiwany przez grę za pomocą komponentu CVR Content Placard, zalecanego w nowych światach."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker wyznacza w świecie miejsce, w którym gracze mogą obejrzeć awatar i się na niego przełączyć. Od CCK 4.0.2 zastępuje go [CVR Content Placard](cvr-content-placard). Gra używa tego komponentu również do obsługi starych znaczników.
+CVR Avatar Pickup Marker wyznacza w świecie miejsce, w którym gracze mogą zobaczyć podgląd avatara i zacząć go używać. Od wersji 4.0.2 CCK oznacza znacznik jako przestarzały i zaleca [CVR Content Placard](cvr-content-placard), z którego gra korzysta również przy obsłudze istniejących znaczników.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Dozwolone w światach" variant="success" /> <Badge text="Przestarzały" variant="caution" />
 
-## Status
+## Status [#status]
 
-CCK 4.0.2 ukrywa komponent w menu Add Component z komentarzem „Deprecated, use CVRContentPlacard instead”. Panel Inspector pokazuje to samo ostrzeżenie obok przycisku **Convert to CVRContentPlacard**. Przycisk dodaje `CVRContentPlacard` lub wykorzystuje istniejący komponent, ustawia `contentType = Avatar` oraz ten sam GUID, po czym usuwa znacznik. Konwersję możesz cofnąć i wykonać na kilku obiektach naraz.
+CCK 4.0.2 ukrywa znacznik w menu Add Component z komentarzem „Deprecated, use CVRContentPlacard instead”. To samo ostrzeżenie widnieje w panelu Inspector obok przycisku **Convert to CVRContentPlacard**. Po jego naciśnięciu edytor dodaje `CVRContentPlacard` lub korzysta z już obecnego komponentu, ustawia `contentType = Avatar` i zachowuje dotychczasowy GUID, a następnie usuwa znacznik. Konwersja obsługuje cofanie zmian i edycję wielu obiektów naraz.
 
-Wcześniej rozmieszczone znaczniki nadal działają. W `Start` gra dodaje `CVRContentPlacard` do tego samego obiektu GameObject, ustawia typ `PlacardContentType.Avatar` i identyfikator z `avatarGuid`, a potem przekazuje do niego każde wywołanie metody.
+Znaczniki umieszczone wcześniej nadal działają, ponieważ w `Start` gra dodaje `CVRContentPlacard` do tego samego obiektu GameObject, ustawia typ `PlacardContentType.Avatar` i pobiera GUID z `avatarGuid`. Od tej chwili przekazuje karcie wszystkie wywołania metod znacznika.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID wyświetlanego awatara. |
 
-## Metody
+## Metody [#methods]
 
 | Nazwa | Opis |
 |------|-------------|
@@ -30,14 +30,14 @@ Wcześniej rozmieszczone znaczniki nadal działają. W `Start` gra dodaje `CVRCo
 | `TrySetGuid(string)` | Ustawia na powiązanej karcie inny awatar. Zwraca wynik `TrySetContent`. Metoda istnieje tylko w klasie gry. |
 | `SetGuid(string)` | Starsza metoda, która wywołuje `TrySetGuid` i pomija jego wynik. |
 
-:::tip[Details page rate limit]
-Stronę szczegółów można otworzyć najwyżej raz na trzy sekundy. Limit jest globalny, więc wszystkie karty i znaczniki korzystają ze wspólnego licznika.
+:::tip[Limit otwierania stron szczegółów]
+Karta może otworzyć stronę szczegółów najwyżej raz na trzy sekundy, przy czym limit jest wspólny dla wszystkich kart i znaczników.
 :::
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker).
+[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRAvatarPickupMarker` w `Assembly-CSharp.dll` i `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` w `Assembly-CSharp-Editor.dll`.

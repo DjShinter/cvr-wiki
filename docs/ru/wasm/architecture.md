@@ -1,14 +1,14 @@
 ---
-title: Архитектура
-description: Как CVR встраивает Wasmtime, распределяет привязки хоста между компоновщиками для миров и предметов и создаёт отдельный Store для каждого корня контента.
+title: Архитектура WASM
+description: Как CVR встраивает Wasmtime, распределяет привязки хоста между компоновщиками для миров и предметов и создаёт отдельный Store для каждого корневого объекта контента.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-В каждом сеансе CVR создаёт общий `Engine` Wasmtime и два объекта `Linker`. При создании экземпляра модуля мира используется компоновщик для миров. Для модулей предметов и аватаров используется компоновщик для предметов, из которого исключены импорты, доступные только в мирах. Каждый корень контента со скомпилированным модулем получает собственные `Store` и `Instance`. Если вызов превышает отведённый лимит времени в миллисекундах, Wasmtime прерывает его с помощью механизма эпох. По этой схеме можно разобраться, почему вызов в предмете ведёт себя иначе, чем в мире, и что хранится в дескрипторе объекта.
+В начале сеанса CVR создаёт общий `Engine` Wasmtime и два объекта `Linker`. При создании экземпляров модулей миров игра использует компоновщик для миров, а для предметов и аватаров выбирает второй компоновщик с тем же набором привязок за исключением импортов, доступных только в мирах. Каждый корневой объект контента со скомпилированным модулем получает собственные `Store` и `Instance`, а если вызов превышает лимит вычислительного времени в миллисекундах, Wasmtime прерывает выполнение по эпохам. Ниже описано, почему одна и та же функция может вести себя по-разному в предмете и в мире и что представляет собой дескриптор объекта.
 
-## Уровни
+## Уровни архитектуры [#layers]
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,9 @@ flowchart LR
 | Компоновщики для миров и предметов | Заполняются методами `BindingManager.BindWorld` и `BindingManager.BindProp`. Первый используется для миров, второй для предметов и аватаров. |
 | `WasmManager` | Общие `Config` и `Engine`, доступные через обёртку `CVR.Wasmtime`. |
 
-## Общие объекты WasmManager
+## Общие объекты в WasmManager [#shared-objects-wasmmanager]
 
-`WasmManager` хранит объекты Wasmtime, общие для всего процесса.
+`WasmManager` хранит объекты Wasmtime, которыми пользуется весь процесс.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +38,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-Метод `Awake()` создаёт `Config`, включая прерывание по эпохам, ссылочные типы, возврат нескольких значений, операции над блоками памяти, отладочную информацию, SIMD и исключения WASM. Поддержка потоков всегда выключена. Затем метод создаёт `Engine` и оба компоновщика, регистрирует таблицу исключений (`BindingManager.Initialize`), добавляет привязки в каждый компоновщик и запускает фоновый поток `WasmEpochTimer`. В Windows он также повышает разрешение системного таймера до 1 мс, чтобы точнее отсчитывать лимит времени.
+В методе `Awake()` создаётся `Config`, в котором включены прерывание по эпохам, ссылочные типы, возврат нескольких значений, операции над блоками памяти, отладочная информация, SIMD и исключения WASM. Поддержка потоков всегда отключена. Затем метод создаёт `Engine` и оба компоновщика, регистрирует таблицу исключений (`BindingManager.Initialize`), добавляет привязки в каждый компоновщик и запускает фоновый поток `WasmEpochTimer`. В Windows метод также задаёт разрешение системного таймера в 1 мс, чтобы точнее отсчитывать отведённое на выполнение время.
 
-Обёртка Wasmtime входит в собственную сборку CVR `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`). Нативные библиотеки для `win-x64` и `android-aarch64` лежат в `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. В старых версиях CCK использовался пакет `Wasmtime.Dotnet` 34.0.2.
+Для работы с Wasmtime CVR использует собственную сборку-обёртку `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), а нативные библиотеки среды выполнения для `win-x64` и `android-aarch64` хранятся в `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. В ранних версиях CCK эту роль выполнял пакет `Wasmtime.Dotnet` 34.0.2.
 
-## Компоновщики для миров и предметов
+## Компоновщики для миров и предметов [#two-linkers-world-and-prop]
 
-Класс `WasmScripting.BindingManager` заполняет компоновщики. Этот же класс входит в CCK.
+Привязки в компоновщиках регистрирует класс `WasmScripting.BindingManager`, который также входит в CCK.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,9 +61,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-Метод `BindProp` регистрирует те же заглушки и вызывает только `RegisterBindings.RegisterProp` и `BindManualShared`. Через `BindManualShared` оба компоновщика получают `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` и общие API CVR. К ним относятся Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop и вспомогательные функции WasmUtils.
+Метод `BindProp` регистрирует те же заглушки, после чего вызывает только `RegisterBindings.RegisterProp` и `BindManualShared`. Через `BindManualShared` в оба компоновщика попадают привязки для `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` и общих API CVR. К этим API относятся Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop и вспомогательные функции WasmUtils.
 
-`WasmScriptingBridge` выбирает компоновщик для виртуальной машины.
+Компоновщик для виртуальной машины выбирает `WasmScriptingBridge`.
 
 | Контент | Как загружается | Компоновщик |
 | --- | --- | --- |
@@ -71,9 +71,9 @@ public static void BindWorld(Linker linker) {
 | Предмет | `SetupWasmOnGameObject` (задача загрузчика контента) | `WasmManager.PropLinker` |
 | Аватар | `SetupWasmOnGameObject` (задача загрузчика контента) | `WasmManager.PropLinker` |
 
-В режиме тестирования в редакторе CCK использует ту же схему выбора по `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+В тестовом режиме редактора CCK выбирает компоновщик по той же схеме, опираясь на значение `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
-### Что есть только в компоновщике для миров
+### Привязки, доступные только в компоновщике для миров [#what-only-the-world-linker-has]
 
 | Группа | Члены типов |
 | --- | --- |
@@ -83,41 +83,41 @@ public static void BindWorld(Linker linker) {
 | Прямой рендеринг | `Camera.Render*`, командные буферы камеры, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` и `GetData`. |
 | API CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-Списки по типам приведены в [каталоге привязок](api/bindings-surface.mdx) и в разделе [доступного API UnityEngine](api/unity-surface.md).
+Полный перечень по типам приведён в [каталоге привязок](api/bindings-surface.mdx) и на странице [«Доступный API UnityEngine»](api/unity-surface.md).
 
-Модуль предмета или аватара с импортом функции, доступной только в мирах, всё равно проходит компоновку. `WasmVM.FillNonLinkedWithEmptyStubs` заменяет каждый неразрешённый импорт функции заглушкой, которая обнуляет результат. Такой вызов ничего не делает и возвращает `0`, `false` или `default`. Если функция возвращает объект, модуль получает дескриптор `0` и создаёт для него обёртку, поскольку нулевой ссылке соответствует только дескриптор `-1`. Поэтому при вызове из предмета вы можете получить объект, с которым ошибка возникнет только при дальнейшем обращении.
+Модуль предмета или аватара можно скомпоновать, даже если он импортирует функцию, доступную только в мирах. `WasmVM.FillNonLinkedWithEmptyStubs` подставляет для каждого неразрешённого импорта функции заглушку, которая обнуляет результат. Вызов такой функции не даёт эффекта и возвращает `0`, `false` или `default`. Если функция должна вернуть объект, заглушка выдаёт дескриптор `0` и модуль создаёт для него обёртку, поскольку нулевой ссылке соответствует только `-1`. Поэтому скрипт предмета может получить объект, обращение к которому лишь позднее приведёт к ошибке.
 
-## Сгенерированные и написанные вручную привязки
+## Сгенерированные и написанные вручную привязки [#generated-and-hand-written-bindings]
 
-Для каждого типа Unity генерируется класс привязок в `WasmScripting.Bindings.<Namespace>`. Эти классы входят в `Assembly-CSharp.dll` и в игре, и в CCK. Например, `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` и `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. В каждом есть методы `BindWorld` и `BindProp`. Для каждого типа `WasmScripting.Bindings.RegisterBindings` вызывает один из этих методов.
+Для каждого типа Unity генерируется один класс привязок в `WasmScripting.Bindings.<Namespace>`. Игра и CCK содержат эти классы в своих сборках `Assembly-CSharp.dll`. Среди них `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` и `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. У каждого есть методы `BindWorld` и `BindProp`, один из которых `WasmScripting.Bindings.RegisterBindings` вызывает для каждого типа в зависимости от компоновщика.
 
-Для вызовов, которым нужны особый маршалинг или дополнительные проверки, привязки пишут вручную в классах `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Все привязки CVR тоже написаны вручную (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` и другие). В CCK есть их копии.
+Когда вызову нужен особый маршалинг или дополнительное ограничение доступа, его привязку пишут вручную в одном из классов пространства имён `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Все привязки CVR также написаны вручную (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` и другие), и в CCK есть их копии.
 
-Классы проверок (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) проверяют аргументы вызовов Unity, которые требуют дополнительных ограничений, и приводят значения к допустимому диапазону. Они перечислены в разделе [проверок и ограничений](limits.md#guards).
+Вызовы Unity, для которых нужны дополнительные ограничения, проходят через классы проверок (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). Эти классы проверяют аргументы и приводят значения к допустимому диапазону. Подробнее см. [дополнительные проверки](limits.md#guards).
 
-В ранних сборках в обоих компоновщиках регистрировался ещё и класс привязок `Legacy2022Links` для совместимости с Unity 2022. В текущей сборке его убрали из регистрации, и старым именам импортов теперь соответствуют пустые заглушки. Список имён приведён в разделе [недоступного API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Ранние сборки регистрировали в обоих компоновщиках класс привязок `Legacy2022Links` для совместимости с Unity 2022. В текущей сборке игры его больше не регистрируют, поэтому прежним именам импортов соответствуют пустые заглушки. Эти имена перечислены в разделе [об импортах Unity 2022 без привязок](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-Имена импортов строятся по шаблону `<Type>_<kind>_<Member>_<overload>`. Например, `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` и `GameObject_ctor_2`. API CVR используют модуль импорта `CVR` (`Player_fn_GetUserId_1`). API Unity используют модуль с именем соответствующего пространства имён (`UnityEngine`, `TMPro` и другие).
+Имена импортов образуются по шаблону `<Type>_<kind>_<Member>_<overload>`, например `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` и `GameObject_ctor_2`. Для API CVR используется модуль импорта `CVR` (`Player_fn_GetUserId_1`), а модуль импорта API Unity называется по соответствующему пространству имён (`UnityEngine`, `TMPro` и другие).
 
-## Среда выполнения для каждого корня (WasmVM)
+## Среда выполнения корневого объекта (WasmVM) [#per-root-runtime-wasmvm]
 
-На каждый корень с `WasmVMAnchor` приходится один компонент `WasmVM` (`WasmVM`). Виртуальная машина хранит `Module`, который загружается из кэша на диске при совпадении хеша байтов модуля, и `Store`, созданный на общем `Engine`. Она также хранит `Instance`, полученный вызовом `linker.Instantiate(store, module)`, и `VMData`, где находятся `WasmAccessManager`, память модуля `memory`, его экспортированные функции `scripting_alloc` и `scripting_raise_exception` и обратная ссылка на виртуальную машину.
+Для каждого корневого объекта с `WasmVMAnchor` создаётся один компонент `WasmVM`. В `WasmVM` хранятся `Module`, который при совпадении хеша содержимого модуля загружается из кеша на диске, и хранилище `Store`, созданное на общем `Engine`. Виртуальная машина также хранит `Instance`, полученный вызовом `linker.Instantiate(store, module)`, и `VMData` со ссылками на `WasmAccessManager`, память модуля `memory` и его экспортированные функции `scripting_alloc` и `scripting_raise_exception`. В этих же данных есть обратная ссылка на виртуальную машину.
 
-`VMData.Current` хранится отдельно для каждого потока. Его читают все привязки, а виртуальная машина задаёт его перед каждым вызовом модуля WASM. Если привязка запущена вне главного потока, она выбрасывает `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
+Перед каждым обращением к модулю WASM виртуальная машина задаёт `VMData.Current`. Все привязки читают это значение, которое хранится отдельно для каждого потока. При вызове вне главного потока привязка выбрасывает `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
 
-## Прерывание выполнения
+## Прерывание выполнения [#preemption]
 
-`WasmVM.StartEpochTimer` рассчитывает лимит в миллисекундах исходя из запаса вычислительного времени этой виртуальной машины и вызывает `WasmManager.StartEpochTimer(store, budgetMs)`. Этот метод задаёт для хранилища порог эпохи 1 и пробуждает поток таймера. Если к моменту исчерпания лимита модуль ещё выполняет вызов, поток вызывает `Engine.IncrementEpoch()` и выполнение модуля аварийно прерывается. Запас времени у миров больше, чем у предметов и аватаров. Числа приведены в разделе [лимита вычислительного времени](limits.md#compute-budget).
+`WasmVM.StartEpochTimer` рассчитывает лимит в миллисекундах по запасу вычислительного времени виртуальной машины, а затем вызывает `WasmManager.StartEpochTimer(store, budgetMs)`, который задаёт для хранилища порог прерывания в одну эпоху и пробуждает поток таймера. Если к моменту истечения лимита модуль всё ещё выполняет вызов, поток вызывает `Engine.IncrementEpoch()` и выполнение завершается ловушкой WASM. Запас вычислительного времени у миров больше, чем у предметов и аватаров. Значения приведены в разделе [о лимите вычислительного времени](limits.md#compute-budget).
 
-## Дескрипторы объектов
+## Дескрипторы объектов [#object-handles]
 
-Объекты хоста передаются через ABI как 64-битные дескрипторы, которые формирует `WasmAccessManager`. В младших 32 битах хранится индекс ячейки, в старших 32 битах версия, а `-1` обозначает нулевую ссылку. В ячейке также записана область доступа объекта (`Self`, `ExternalContent` и другие) на момент создания обёртки. При использовании дескриптора уничтоженного или заменённого объекта возникает `WasmInvalidHandleException` («Handle ... is stale»).
+Объекты хоста передаются через ABI в виде 64-битных дескрипторов, сформированных `WasmAccessManager`. Младшие 32 бита содержат индекс ячейки, старшие 32 бита содержат версию, а значение `-1` обозначает нулевую ссылку. В ячейке хранится и область доступа объекта (`Self`, `ExternalContent` и другие), определённая на момент создания обёртки. Если объект уже уничтожен или заменён, обращение по дескриптору приводит к исключению `WasmInvalidHandleException` («Handle ... is stale»).
 
-## Что происходит при сборке
+## Сборка модуля [#build-time-summary]
 
-При сборке через CCK `WasmBuildProcessor` собирает все `WasmBehaviour` и скрипты, перечисленные в `CCKWasmProjectDescriptor`, создаёт `WasmModule.csproj`, запускает `dotnet publish` и сохраняет `Assets/WasmModule.wasm` в `WasmVMAnchor` корневого объекта. Все шаги описаны на странице [процесса сборки](build-pipeline.md).
+Когда CCK запускает сборку, `WasmBuildProcessor` собирает все компоненты `WasmBehaviour` и скрипты из списка `CCKWasmProjectDescriptor`, генерирует `WasmModule.csproj`, запускает `dotnet publish` и сохраняет `Assets/WasmModule.wasm` в `WasmVMAnchor` корневого объекта. Каждый шаг описан на странице [«Процесс сборки»](build-pipeline.md).
 
-## Исходный код
+## Исходный код [#source]
 
 | Тип | За что отвечает |
 | --- | --- |
@@ -128,6 +128,6 @@ public static void BindWorld(Linker linker) {
 | `WasmAccessManager` | Таблица дескрипторов и определение области доступа. |
 | `WasmScriptingBridge` | Выбор компоновщика по типу контента. |
 
-## См. также
+## См. также [#related]
 
-На странице о [жизненном цикле модуля](runtime-lifecycle.md) описан путь от загрузки до выгрузки. В разделе [разрешений](permissions.md) разобраны проверки владельца и области доступа внутри привязок, а в разделе [ограничений](limits.md) приведены лимит вычислительного времени, проверки и квоты.
+На странице [«Жизненный цикл среды выполнения»](runtime-lifecycle.md) описано, что происходит с модулем от загрузки до освобождения ресурсов. Правила проверки владельца и области доступа в привязках приведены на странице [«Разрешения и контроль доступа»](permissions.md), а лимит вычислительного времени, дополнительные проверки и квоты описаны на странице [«Ограничения»](limits.md).

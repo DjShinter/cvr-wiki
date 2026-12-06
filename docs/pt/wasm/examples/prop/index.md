@@ -1,44 +1,44 @@
 ---
-title: Exemplos no contexto de prop
-description: "O que um script WASM em um prop consegue fazer, quais são os limites e como trabalhar com eles."
+title: Exemplos de scripts para props
+description: "Recursos e limites dos scripts WASM em props, com padrões para trabalhar nesse contexto."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Um script de prop roda em todos os clientes que carregam o prop. Alterações na hierarquia do próprio prop passam na verificação de escopo. Alterações no mundo, em avatares ou em outros props falham nessa verificação. O cliente de quem colocou o prop na cena roda com o contexto de proprietário `Self` e pode destruí-lo. Todo o estado do script é descartado quando o prop sai da cena.
+O script de um prop é executado em todos os clientes que o carregam. A verificação de escopo permite alterações na hierarquia do próprio prop e impede alterações no mundo, em avatares e em outros props. No cliente de quem colocou o prop na cena, o script é executado no contexto de proprietário `Self`, que permite destruir o prop. Quando o prop sai da cena, o script perde todo o estado acumulado.
 
-## O que os scripts de prop podem fazer
+## Recursos disponíveis em scripts de prop [#what-prop-scripts-can-do]
 
-Um script de prop pode ler e alterar sua própria hierarquia. Ele recebe eventos do ciclo de vida e da física do Unity, eventos do jogo como `OnPlayerJoined`, `OnPropSpawned` e `OnPropDespawned`, além de `OnPlayerTriggerEnter(Player)` e dos demais eventos de gatilho e colisão com jogadores nos próprios colliders.
+O script pode ler e alterar a hierarquia do prop. Também recebe eventos de ciclo de vida e de física do Unity e eventos do jogo, como `OnPlayerJoined`, `OnPropSpawned` e `OnPropDespawned`. As interações de jogadores com os colliders do próprio prop disparam `OnPlayerTriggerEnter(Player)` e os demais eventos de gatilho e colisão com jogadores.
 
-Para saber quem colocou o prop na cena, chame `Prop.GetCurrentProp().GetSpawner()`. Para verificar se foi o cliente local, use `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. No cliente que colocou o prop na cena, o script pode chamar `Prop.Destroy()` no próprio prop.
+Para identificar quem colocou o prop na cena, chame `Prop.GetCurrentProp().GetSpawner()` ou, se bastar saber se foi o jogador local, verifique `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. No cliente desse jogador, o script pode chamar `Prop.Destroy()` para destruir o próprio prop.
 
-`LocalPlayer` e `LocalPlayer.CharacterController` fazem parte do conjunto de bindings compartilhados por props e mundos. Assim, um prop como uma plataforma de salto pode lançar o jogador local. Um prop também pode enviar e receber mensagens de rede com `WasmScripting.Networking` e ler `CVR.CVRInput`, cujos valores vêm da entrada do usuário no cliente local. O [Guia de scripts para props](../../prop-scripting.md) lista todos os membros disponíveis e mostra como mirar, detectar cliques e lançar raios.
+Como `LocalPlayer` e `LocalPlayer.CharacterController` estão no conjunto de bindings compartilhado entre props e mundos, um prop como uma plataforma de salto pode lançar o jogador local. O script também pode enviar e receber mensagens pela rede com `WasmScripting.Networking` e consultar os valores de `CVR.CVRInput`, que representam as entradas do jogador no cliente local. O [Guia de scripts para props](../../prop-scripting.md) detalha os recursos disponíveis por membro da API e mostra como mirar, detectar cliques e lançar raios.
 
-## O que os scripts de prop não podem fazer
+## Limites dos scripts de prop [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` e `World` só têm bindings para mundos. Em um módulo de prop, essas chamadas têm implementações vazias. Os tipos do Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) também ficam indisponíveis. O mesmo vale para a criação de objetos. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` e todos os construtores de textura têm implementações vazias em props.
+Como `FileStorage`, `WorldPermissions`, `WorldSettings` e `World` só têm bindings para mundos, as chamadas correspondentes em módulos de prop chegam a implementações vazias e não produzem efeito. Os tipos do Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) também ficam indisponíveis, assim como a criação de objetos. Em um prop, `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` e todos os construtores de textura têm implementações vazias.
 
-O binding de `Prop.Destroy()` exige o contexto de proprietário `Self`. Só a máquina virtual de quem colocou o prop na cena e os scripts de mundo podem fazer essa chamada. Um script de prop também não pode alterar transforms fora da raiz do próprio prop nem escrever valores de entrada, pois `CVRInput.Set*` só surte efeito nas máquinas virtuais de mundos.
+O binding de `Prop.Destroy()` exige o contexto de proprietário `Self`, por isso a chamada só está disponível para a máquina virtual de quem colocou o prop na cena e para scripts de mundo. As alterações de transforms ficam restritas à hierarquia sob a raiz do prop, e a escrita de valores de entrada com `CVRInput.Set*` só surte efeito em máquinas virtuais de mundo.
 
-## Como trabalhar com esses limites
+## Padrões para scripts de prop [#patterns-that-work]
 
-`WasmUtils.GetOwnerContext()` retorna `Self` no cliente de quem colocou o prop na cena e `Other` nos demais. Use `[WasmSerialized]` nos campos de estado de cada prop que você quer configurar no Inspector e usar em tempo de execução. `prop.GetRootTransform()` e `prop.GetRootObject()` são chamadas ao host. Guarde seus resultados em `Start`.
+O retorno de `WasmUtils.GetOwnerContext()` indica se o jogador local colocou o prop na cena. O valor é `Self` no cliente desse jogador e `Other` nos demais. Use `[WasmSerialized]` nos campos de estado específicos do prop que precisam conservar em tempo de execução os valores definidos no Inspector. Como `prop.GetRootTransform()` e `prop.GetRootObject()` são chamadas ao host, guarde os resultados em `Start` para reutilizá-los.
 
-Para estado em rede, dê autoridade a quem colocou o prop na cena e faça os demais clientes aplicarem as mensagens recebidas só depois de verificar o remetente. A cópia do prop em outro cliente pode carregar bem depois da primeira. Faça essa cópia pedir o estado atual a quem colocou o prop na cena em `Start`.
+Para manter o estado em rede, atribua autoridade a quem colocou o prop na cena e faça com que os outros clientes verifiquem o remetente antes de aplicar as mensagens recebidas. Como outro cliente pode carregar a cópia do prop bem depois do cliente com autoridade, faça a cópia solicitar o estado atual a quem colocou o prop na cena em `Start`.
 
-## Erros comuns
+## Erros comuns [#common-mistakes]
 
-O estado do prop se perde quando ele sai da cena. Se você colocar o prop na cena de novo, ele ganha uma nova máquina virtual. Props não têm API de armazenamento.
+O estado do prop se perde quando ele sai da cena. Quando o prop é colocado novamente, o jogo cria outra máquina virtual, e props não têm API de armazenamento.
 
-`OnPropSpawned` é disparado para todo prop que entra na cena desse cliente. Use `Start` para rodar código quando o próprio prop carregar.
+O evento `OnPropSpawned` pode se referir a outro prop, pois é disparado para cada prop colocado na cena do cliente. Para executar código quando o próprio prop for carregado, use `Start`.
 
-Em um prop, as chamadas exclusivas de mundos retornam valores padrão sem lançar exceções, o que pode esconder bugs. Consulte a lista do [Contexto de mundo](../world/index.md) antes de adaptar um script de mundo. `[DefaultExecutionOrder]` só define a ordem entre comportamentos WASM na mesma máquina virtual, sem afetar a ordem em relação ao Unity.
+Como as chamadas exclusivas de mundos retornam valores padrão sem lançar exceções em props, uma chamada incompatível pode passar despercebida. Antes de adaptar código de mundo, consulte a lista de recursos em [Exemplos de scripts para mundos](../world/index.md). O atributo `[DefaultExecutionOrder]` só ordena comportamentos WASM dentro da mesma máquina virtual e, portanto, não altera a ordem em relação ao Unity.
 
-## Exemplos desta seção
+## Exemplo desta seção [#included-in-this-book]
 
-No [Prop de dado](/wasm/examples/prop/dice-roller/), quem colocou o prop na cena lança o dado e todos veem o mesmo resultado. Quem carrega o prop mais tarde solicita a face atual.
+No exemplo do [Dado interativo](/wasm/examples/prop/dice-roller/), quem colocou o prop na cena faz o lançamento, todos veem o mesmo resultado e quem carrega o prop mais tarde solicita a face atual.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Permissões](/wasm/permissions/) explica o modelo de acesso, [Eventos](/wasm/events/#prop-events) lista as assinaturas dos eventos de prop e [Rede](/wasm/networking/) mostra padrões que dão autoridade ao proprietário. Em [Funções do host do CVR](/wasm/api/cvr-bindings/#prop), você encontra os nomes exatos dos bindings.
+O modelo de acesso está em [Permissões](/wasm/permissions/) e as assinaturas dos eventos de prop estão em [Eventos](/wasm/events/#prop-events). Para padrões que atribuem autoridade ao proprietário, consulte [Rede](/wasm/networking/). Os nomes exatos dos bindings constam em [Funções do host do CVR](/wasm/api/cvr-bindings/#prop).

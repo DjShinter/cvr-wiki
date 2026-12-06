@@ -1,26 +1,26 @@
 ---
 title: "05: Kladblok met bestandsopslag"
-description: Een kladblok voor werelden dat tekst opslaat met FileStorage, wereldrechten aanvraagt en invoer via UI-gebeurtenissen ontvangt.
+description: Een kladblok voor werelden dat tekstinvoer via UI-gebeurtenissen verwerkt, wereldrechten aanvraagt en tekst met FileStorage op schijf bewaart.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "789074d8c654"
 ---
 
-Dit kladblok werkt in werelden en bewaart tekst tussen sessies op schijf. De opgeslagen aanroep van `onValueChanged(string)` op het `TMP_InputField` wordt omgeleid naar `OnTextChanged(string)`. Met de knoppen Save, Load en Clear sla je tekst op in een `FileStorage`-bestand, laad je die terug in het invoerveld of wis je de tekst. De eerste keer vraagt het script `FileStorageApiAllowed` aan met een quota van 64 KB. Als de gebruiker weigert, blijft de UI werken en verschijnt er een statusmelding.
+Dit kladblok werkt alleen in werelden en bewaart tekst tussen sessies op schijf. Via een omgeleide opgeslagen aanroep geeft `onValueChanged(string)` van het `TMP_InputField` de tekst door aan `OnTextChanged(string)`. De knoppen Opslaan, Laden en Wissen dienen om de tekst in een `FileStorage`-bestand op te slaan, vanuit dat bestand terug in het invoerveld te laden of te wissen. De eerste keer dat het script draait, vraagt het `FileStorageApiAllowed` aan met een opslagquotum van 64 KB. Weigert de gebruiker de aanvraag, dan blijft het kladblok werken en verschijnt er een statusmelding.
 
-## Scène instellen (wereldcontext)
+## Scèneconfiguratie (wereldcontext) [#scene-setup-world-context]
 
-1. Maak een `Canvas` in de wereldruimte.
-2. Voeg een onderliggend `TMP_InputField` toe voor tekstinvoer. Je kunt meerdere regels toestaan.
-3. Voeg eventueel een onderliggend `TextMeshProUGUI`-object toe om de geladen tekst te tonen.
-4. Voeg een onderliggend `TextMeshProUGUI`-object toe voor statusmeldingen.
-5. Voeg drie onderliggende `Button`-objecten toe met de namen `SaveBtn`, `LoadBtn` en `ClearBtn`.
-6. Maak een GameObject met het script `Notepad`. Koppel `Input Field` aan het `TMP_InputField`, `Display Label` aan het label voor de geladen tekst (of laat het leeg) en `Status Label` aan het statuslabel. De standaardwaarde van `File Name` is `"notepad.txt"`.
-7. Voeg in de lijst `On Value Changed (String)` van `TMP_InputField` een aanroep naar `Notepad` toe en kies de dynamische optie `OnTextChanged`. Zo krijgt de methode bij elke toetsaanslag de huidige tekst.
-8. Koppel de knoppen. Laat de bijbehorende `Button.OnClick ()` de methode `OnSaveClicked`, `OnLoadClicked` of `OnClearClicked` aanroepen.
-9. Zet een `CCKWasmProjectDescriptor` op het hoofdobject van de wereld.
+1. Maak een `Canvas` dat in het wereldcoördinatenstelsel wordt gerenderd.
+2. Plaats voor de tekstinvoer een `TMP_InputField` onder het Canvas en sta desgewenst meerdere tekstregels toe.
+3. Plaats desgewenst een `TextMeshProUGUI` onder het Canvas om de geladen tekst ook daar weer te geven.
+4. Gebruik een onderliggend `TextMeshProUGUI`-object voor de statusmeldingen.
+5. Maak onder het Canvas drie `Button`-objecten aan en noem ze `SaveBtn`, `LoadBtn` en `ClearBtn`.
+6. Voeg het script `Notepad` toe aan een GameObject. Koppel `Input Field` aan het `TMP_InputField`, `Display Label` aan het label voor de geladen tekst, indien aanwezig, en `Status Label` aan het statuslabel. De standaardwaarde voor `File Name` is `"notepad.txt"`.
+7. Voeg in de lijst `On Value Changed (String)` van het `TMP_InputField` een aanroep met `Notepad` als doel toe. Kies daar de dynamische versie van `OnTextChanged`, zodat de methode bij elke toetsaanslag de actuele tekst ontvangt.
+8. Stel `Button.OnClick ()` per knop in om respectievelijk `OnSaveClicked`, `OnLoadClicked` en `OnClearClicked` aan te roepen.
+9. Voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de wereld.
 
-## Code
+## Code [#code]
 
 ```csharp
 using System;
@@ -168,19 +168,19 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Het bronbestand is `examples/05_Notepad.cs`.
+Bronbestand `examples/05_Notepad.cs`.
 
-De beschikbare TMPro-API bevat een binding voor `TMP_InputField`, inclusief `text` en `SetTextWithoutNotify`. Bij laden of wissen schrijft het script via `SetTextWithoutNotify` naar het veld. Zo leidt de wijziging niet via `onValueChanged` tot een nieuwe aanroep van `OnTextChanged`. Voor beide schrijfbewerkingen moet het veld in je eigen content staan (scope `Self`).
+De beschikbare TMPro-API bevat een binding voor `TMP_InputField`, waaronder `text` en `SetTextWithoutNotify`. Bij het laden of wissen past het script de tekst aan via `SetTextWithoutNotify`, zodat het veld via `onValueChanged` geen nieuwe aanroep van `OnTextChanged` veroorzaakt. Voor beide schrijfbewerkingen moet het invoerveld tot dezelfde content behoren als het script (scope `Self`).
 
-## Hoe het script rechten aanvraagt
+## Aanvraag en verwerking van wereldrechten [#permission-flow]
 
-1. Wanneer het script voor het eerst draait, roept `Start` de methode `WorldPermissions.Request(...)` aan. De pagina met rechten gaat open en de gebruiker kan de aanvraag goedkeuren, het quota aanpassen of de aanvraag weigeren. De aanvraag bevat ook `FileStorageReadRawFiles`, omdat de eerste schrijfbewerking naar een nieuw bestand in de huidige build zonder dat recht een uitzondering oplevert (zie [Bestandsopslag](../file-storage.md#differences-in-the-current-game-build)). De `try`/`catch` rond het opslaan meldt dat in de statusregel.
-2. De host activeert de spelgebeurtenis `OnWorldPermissionsChanged`. De methode wordt op naam gevonden en heeft dus geen attribuut nodig. Het script leest `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` opnieuw uit en werkt de statusregel bij.
-3. In latere sessies worden de opgeslagen rechten uit `WasmPermissions.json` geladen voordat het script draait, zodat `FileStorageApiAllowed` al op waar staat. `permissionsRequested` voorkomt alleen dat de aanvraag binnen dezelfde sessie nog een keer verschijnt.
+1. Bij de eerste uitvoering roept `Start` de methode `WorldPermissions.Request(...)` aan, waardoor de pagina met wereldrechten opent. Daar kan de gebruiker toestemming geven, het opslagquotum aanpassen of de aanvraag weigeren. Het script vraagt ook `FileStorageReadRawFiles` aan, omdat de huidige build bij de eerste opslag van een nieuw bestand zonder dat recht een uitzondering geeft. Zie [Bestandsopslag](../file-storage.md#differences-in-the-current-game-build) voor die beperking. De `try`/`catch` rond de opslagbewerking vangt de uitzondering op en toont de melding in de statusregel.
+2. Zodra de host de spelgebeurtenis `OnWorldPermissionsChanged` activeert, leest het script `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` opnieuw uit en werkt het de statusregel bij. De methode heeft geen attribuut nodig, omdat de CCK haar op naam vindt.
+3. In latere sessies laadt het spel de opgeslagen rechten uit `WasmPermissions.json` voordat het script draait, zodat `FileStorageApiAllowed` al op waar staat. `permissionsRequested` voorkomt alleen dat de aanvraag binnen dezelfde sessie opnieuw verschijnt.
 
-De gebruiker kan de rechten op elk moment aanpassen in de CVR-interface. Het script krijgt dan opnieuw `OnWorldPermissionsChanged`. Bij [Wereldrechten](../world-permissions.md) zie je wat de gebruiker tijdens de aanvraag te zien krijgt.
+De gebruiker kan de rechten op elk moment in de CVR-interface aanpassen. Bij zo’n wijziging ontvangt het script opnieuw `OnWorldPermissionsChanged`. [Wereldrechten](../world-permissions.md) laat zien wat de gebruiker bij de aanvraag te zien krijgt.
 
-## Bestandsindeling op schijf
+## Bestandsindeling op schijf [#file-layout-on-disk]
 
 ```text
 %LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
@@ -190,23 +190,23 @@ De gebruiker kan de rechten op elk moment aanpassen in de CVR-interface. Het scr
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-Elk gegevensbestand begint met `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, gevolgd door de met XOR versleutelde inhoud. Schrijfbewerkingen gaan eerst naar een `.part.wasmdata`-bestand. Zodra het schrijven klaar is, vervangt dat het oude bestand. Bij [Bestandsopslag](../file-storage.md) vind je de volledige API en bestandsindeling.
+Na de bestandsheader `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]` volgt in elk gegevensbestand de met XOR versleutelde inhoud. Het spel schrijft eerst naar een `.part.wasmdata`-bestand en vervangt het oude bestand pas zodra het nieuwe volledig is geschreven. [Bestandsopslag](../file-storage.md) beschrijft de volledige API en bestandsindeling.
 
-## Rechtenmodel
+## Rechtenmodel [#permission-model]
 
-`FileStorage.*`, `WorldPermissions.Request` en `WorldSettings.*` hebben alleen bindings op de wereldlinker. In een prop- of avatarmodule vult de host die imports met lege stubs. De aanroepen voeren daardoor niets uit en geven standaardwaarden terug. In een wereld controleert elke `FileStorage`-aanroep bovendien `FileStorageApiAllowed` en het quota. Tekstverwerking en `Encoding.UTF8.GetBytes` / `GetString` draaien als gewone C#-code in de gastmodule, zonder binding.
+`FileStorage.*`, `WorldPermissions.Request` en `WorldSettings.*` hebben alleen bindings in de wereldlinker. Bij modules voor props of avatars koppelt de host die imports aan lege stubs, waardoor de aanroepen niets uitvoeren en standaardwaarden teruggeven. In een wereld controleert elke aanroep van `FileStorage` bovendien `FileStorageApiAllowed` en het opslagquotum. De tekstverwerking, waaronder `Encoding.UTF8.GetBytes` en `GetString`, gebeurt met gewone C#-code in de gastmodule en gebruikt geen binding.
 
-## Als de gebruiker het recht weigert
+## Gevolgen van geweigerde of ingetrokken toestemming [#when-permission-is-denied]
 
-Elke afhandelaar controleert `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` opnieuw voordat die de bestands-API gebruikt en vangt uitzonderingen van de aanroep op met `try`/`catch`. Weigert de gebruiker het recht of trekt die het later in, dan blijft de UI werken. Wanneer de gebruiker opslaat, laadt of wist, meldt de statusregel wat er misging.
+Vóór een aanroep van de bestands-API controleert elke afhandelingsfunctie opnieuw `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`. De functie vangt uitzonderingen bij de aanroep op met `try`/`catch`. Als de gebruiker toestemming weigert of later intrekt, blijft de UI werken en geeft de statusregel aan waarom opslaan, laden of wissen is mislukt.
 
-## Mogelijke uitbreidingen
+## Mogelijke uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Meerdere notities | Voeg een `public` methode `void SetFileName(string)` met `[ExternallyVisible]` toe en roep die aan vanuit een `TMP_Dropdown`. |
-| Automatisch opslaan | Gebruik in `OnTextChanged` een vlag om wijzigingen bij te houden en sla vanuit `Update` op zodra er een seconde lang niets is getypt. |
-| Quota tonen | Lees om de paar seconden `FileStorage.GetTotalSize()` en `FileStorage.GetTotalCapacity()` uit en toon `"Used: 12.3 KB of 64.0 KB"`. |
-| Binaire indelingen | Bouw de op te slaan gegevens op met `WasmScripting.BufferWriter` en geef `writer.Span` door aan `FileStorage.WriteFile`. Lees ze terug met `new BufferReader(file.Bytes)`. Het [idle-spel](world/idle.md) gebruikt deze aanpak. |
+| Meerdere notities | Voeg een `public` methode `void SetFileName(string)` met `[ExternallyVisible]` toe en laat een `TMP_Dropdown` de methode aanroepen. |
+| Automatische opslag | Markeer in `OnTextChanged` dat de tekst is gewijzigd en sla die vanuit `Update` op zodra de gebruiker een seconde niet meer heeft getypt. |
+| Weergave van het opslagquotum | Vraag om de paar seconden met `FileStorage.GetTotalSize()` en `FileStorage.GetTotalCapacity()` het opslaggebruik en het totale quotum op en geef beide weer als `"Used: 12.3 KB of 64.0 KB"`. |
+| Binaire indelingen | Stel de gegevens voor het opslagbestand samen met `WasmScripting.BufferWriter` en geef `writer.Span` door aan `FileStorage.WriteFile`. Gebruik `new BufferReader(file.Bytes)` om de gegevens terug te lezen, zoals in het [idle-spel](world/idle.md). |
 
-Bij [Unity-gebeurtenissen omleiden](../unity-events-rewiring.md) lees je hoe de tekenreeks uit het invoerveld bij `OnTextChanged` terechtkomt.
+[Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) beschrijft hoe de tekenreeks uit het invoerveld `OnTextChanged` bereikt.

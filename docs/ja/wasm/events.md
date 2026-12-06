@@ -1,16 +1,16 @@
 ---
 title: イベント
-description: WasmBehaviour で扱える Unity、物理、レンダリング、CVR のゲームイベントと、発火しないイベント、実行順序を説明します。
+description: WasmBehaviour が受け取る Unity、物理演算、レンダリング、CVR のゲームイベントを、発火しないイベントや実行順序とあわせて説明します。
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-WasmBehaviour に、列挙型 `UnityEvents` または `GameEvents` の値と同じ名前のインスタンスメソッドを定義すると、対応するイベントを受け取れます。ビルド時にリフレクションでメソッドを検出し、定義のないイベントはスクリプトに配信しません。Unity イベントのうち６つはスタブになっており、発火しません。CVR 独自のフェーズ後イベント（`PostUpdate`、`PostLateUpdate`、`PostFixedUpdate`）は、Unity と CVR のすべてのスクリプトが対応するフェーズの処理を終えたあとに実行されます。
+WasmBehaviour でイベントを受け取るには、列挙型 `UnityEvents` または `GameEvents` の値と同じ名前のインスタンスメソッドを定義します。ビルド時にリフレクションで対応するメソッドが検出され、ゲームはメソッドが見つかったイベントだけをスクリプトに配信します。ただし、スタブとして用意されている 6 つの Unity イベントは発火しません。CVR 独自のフェーズ後イベント（`PostUpdate`、`PostLateUpdate`、`PostFixedUpdate`）は、対応するフェーズで Unity と CVR の全スクリプトの処理が終わってから発火します。
 
-## イベントの検出方法
+## イベントの検出方法 [#how-detection-works]
 
-CCK のビルド時に、`WasmBuildProcessor.ScanForUnityEvents` と `ScanForGameEvents` が列挙型 `UnityEvents` と `GameEvents` を調べ、それぞれの値と同じ名前のメソッドを探します。
+CCK のビルドでは、`WasmBuildProcessor.ScanForUnityEvents` と `ScanForGameEvents` がそれぞれ列挙型 `UnityEvents` と `GameEvents` の値を順に確認し、同名のメソッドを探します。
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,11 +20,11 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-このコードは `WasmBuildProcessor`（`ScanForUnityEvents`、`ScanForGameEvents`）のものです。名前だけで照合しており、ソースにも既知の TODO として記載されています。パブリックメソッドとプライベートメソッドのどちらも検出されますが、パラメーターの型は確認されません。名前が合っていてもパラメーターが異なると、実行時に型の合わない引数を渡されることがあります。以下に示すシグネチャをそのまま使ってください。
+上のコードは `WasmBuildProcessor`（`ScanForUnityEvents`、`ScanForGameEvents`）の実装からの抜粋です。メソッドの照合は名前だけで行われ、この制約はソースにも TODO として記載されています。公開メソッドと非公開メソッドのどちらも検出しますが、パラメーターの型までは照合しないため、名前が合っていてもパラメーターの定義が異なると、実行時に型の合わない引数が渡ることがあります。メソッドを定義するときは、以下に示すシグネチャに正確に合わせます。
 
-検出されたイベントのビットマスクは、各 `WasmBehaviourInfo.definedEvents` に保存されます。コンテンツのルートにある全ビヘイビアーの `definedGameEvents` をまとめたものは、`WasmVMAnchor.definedGameEvents` に保存されます。VM の初期化時に、`WasmVM.InitializeEvents` はその集合に含まれる `WasmGameEvents` のデリゲートだけを購読します。`WasmRuntimeBehaviour` が `BaseEventForwarder` コンポーネント（`OnAnimatorIKForwarder`、`OnRenderImageForwarder` など）を追加するのも、そのビヘイビアーが実装している Unity イベントに限られます。使わないイベントには実行時のコストがかかりません。
+ビルド時に検出したイベントは、ビヘイビアーごとに `WasmBehaviourInfo.definedEvents` にビットマスクとして保存されます。ゲームイベントについては、コンテンツのルートに属する全ビヘイビアーの `definedGameEvents` の和集合も `WasmVMAnchor.definedGameEvents` に保存されます。VM の初期化時には、`WasmVM.InitializeEvents` がその和集合に含まれる `WasmGameEvents` のデリゲートだけを購読します。Unity イベントについても、`WasmRuntimeBehaviour` が `BaseEventForwarder` コンポーネント（`OnAnimatorIKForwarder`、`OnRenderImageForwarder` など）を追加するのは、そのビヘイビアーが実装しているイベントに限られます。このため、使わないイベントの処理に実行時のコストはかかりません。
 
-## Unity のライフサイクルイベント
+## Unity のライフサイクルイベント [#unity-lifecycle-events]
 
 | イベント | シグネチャ | 補足 |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnBeforeSerialize` | `void OnBeforeSerialize()` | 状態を記録する前に実行されます。 |
 | `OnAfterDeserialize` | `void OnAfterDeserialize()` | 状態を復元したあとに実行されます。 |
 
-### フェーズ後イベント
+### フェーズ後イベント [#post-phase-events]
 
 | イベント | シグネチャ | 説明 |
 | --- | --- | --- |
@@ -47,9 +47,9 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `PostLateUpdate` | `void PostLateUpdate()` | ローカルアバターの IK とネットワーク IK を含め、すべての `LateUpdate` 呼び出しが終わったあとに実行されます。プレイヤーの最終ポーズを取得するのに適しています。 |
 | `PostFixedUpdate` | `void PostFixedUpdate()` | すべての `FixedUpdate` 呼び出しが終わったあとに実行されます。 |
 
-これらは CVR 独自のイベントです。各フェーズでほかの処理が終わってから WASM スクリプトを動かしたいときに使います。シーンを追加読み込みする場合の注意点は、[実行順序](#execution-order)を参照してください。
+CVR 独自のフェーズ後イベントを使うと、各フェーズのほかの処理がすべて終わった時点で WASM スクリプトを実行できます。シーンの追加読み込みが関わる場合の注意点は、[実行順序](#execution-order)で説明しています。
 
-## 物理イベント
+## 物理演算のイベント [#physics-events]
 
 | イベント | シグネチャ | 補足 |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## レンダリングイベント
+## レンダリングイベント [#rendering-events]
 
 | イベント | シグネチャ |
 | --- | --- |
@@ -84,7 +84,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## マウスイベント
+## マウスイベント [#mouse-events]
 
 | イベント | シグネチャ |
 | --- | --- |
@@ -96,9 +96,9 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-CCK はこれらの名前を認識しますが、現在のゲームビルドでは、デスクトップでも VR でも、コンテンツ種別を問わず配信されません。Unity が `OnMouse*` メッセージを送るのは、対応するメソッドを実装しているコンポーネントだけです。ゲームの `WasmScripting.WasmRuntimeBehaviour`（`Assembly-CSharp.dll`）は、いずれのメソッドも実装しておらず、対応するイベントフォワーダーもありません。クリックを処理するには、`CVRInput.InteractRight` と `CVRInput.GripRight` を読み取り、視点からレイを飛ばしてください（手順は[プロップのスクリプティングガイド](prop-scripting.md#raycasting-from-a-prop)を参照）。`CVRInteractable` や UI の `Button` から `[ExternallyVisible]` メソッドを呼ぶ方法もあります（[Unity イベントの参照先の付け替え](unity-events-rewiring.md)を参照）。
+CCK はこれらのイベント名を認識しますが、現在のゲームビルドでは、デスクトップと VR のどちらでも、コンテンツ種別にかかわらず配信されません。Unity が `OnMouse*` メッセージを送るのは対応するメソッドを実装したコンポーネントに限られ、ゲーム側の `WasmScripting.WasmRuntimeBehaviour`（`Assembly-CSharp.dll`）には、該当するメソッドもイベントフォワーダーもありません。クリックを処理する方法の一つは、`CVRInput.InteractRight` と `CVRInput.GripRight` を読み取り、視点からレイキャストすることです。手順は[プロップのスクリプティングガイド](prop-scripting.md#raycasting-from-a-prop)で確認できます。もう一つは、`CVRInteractable` や UI の `Button` から `[ExternallyVisible]` を付けたメソッドを呼び出す方法です。この設定は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)で説明しています。
 
-## アニメーション、オーディオ、Transform のイベント
+## アニメーション・オーディオ・Transform のイベント [#animation-audio-and-transform-events]
 
 | イベント | シグネチャ |
 | --- | --- |
@@ -108,9 +108,9 @@ CCK はこれらの名前を認識しますが、現在のゲームビルドで�
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## プレイヤーイベント
+## プレイヤーイベント [#player-events]
 
-このスクリプトのコンテンツのルート内で、いずれかのプレイヤーがトリガーを通過したり、オブジェクトに衝突したりすると発火します。引数は１つだけなので、どのトリガーやコライダーが関わったかはイベントからは分かりません。判別が必要なときは、対象のトリガーのゲームオブジェクトで Unity の `OnTriggerEnter(Collider)` を使い、プレイヤーのコライダーだけを拾うようにしてください。
+トリガーや衝突のイベントは、スクリプトが属するコンテンツのルート内で、プレイヤーがトリガーを通過するかオブジェクトに衝突すると発火します。引数として渡されるのはプレイヤーだけなので、イベントからは該当するトリガーやコライダーを特定できません。特定する必要がある場合は、対象のトリガーを持つゲームオブジェクトで Unity の `OnTriggerEnter(Collider)` を使い、プレイヤーのコライダーだけを処理します。
 
 | イベント | シグネチャ |
 | --- | --- |
@@ -124,9 +124,9 @@ CCK はこれらの名前を認識しますが、現在のゲームビルドで�
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## プロップイベント
+## プロップイベント [#prop-events]
 
-プロップイベントでは、`Prop` のハンドルに加えて、Unity の `Collider` または `Collision` が渡されます。１つのプロップがコンテンツ内の複数のトリガーに入る場合でも、どのトリガーに入ったかを判別できます。
+プロップのトリガーや衝突のイベントでは、`Prop` のハンドルに加えて Unity の `Collider` または `Collision` が渡されるため、同じプロップがコンテンツ内の複数のトリガーに入っても、どのトリガーに入ったときのイベントかを判別できます。
 
 | イベント | シグネチャ |
 | --- | --- |
@@ -139,14 +139,14 @@ CCK はこれらの名前を認識しますが、現在のゲームビルドで�
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## ポータルイベント
+## ポータルイベント [#portal-events]
 
 | イベント | シグネチャ |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## ネットワーク通信のイベント
+## ネットワーク通信のイベント [#networking-events]
 
 | イベント | シグネチャ | 補足 |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ CCK はこれらの名前を認識しますが、現在のゲームビルドで�
 | `OnInputReady` | `void OnInputReady()` | 入力フレームごとに発火します。`CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` を経由して配信されます。配信前に、ホストが現在の `CVRInputStruct` をゲストメモリにコピーします。このイベント内で `CVRInput.Set*` を使って上書きした値がゲーム側に読み戻されるのは、ワールドの VM だけです。[CVR の入力](api/cvr-input.md)を参照してください。 |
 | `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | ワールドの VM（`gameObject.scene.buildIndex == -1`）だけで発火します。`CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` を経由して配信されます。ほかのイベントがビヘイビアーのリストを受け取るのに対し、この呼び出しの引数は１つです。ゲスト側のディスパッチャーが、対応するメソッドを定義したすべてのビヘイビアーに配信します。 |
 
-`OnReceiveMessage` は名前から検出されないため、スクリプトで明示的に購読してください。
+`OnReceiveMessage` を受け取るには、同名のメソッドを定義するだけでは検出されないため、スクリプトで明示的に購読します。
 
 ```csharp
 void Start()
@@ -173,21 +173,21 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-ホストは受信したペイロードをゲストのエクスポート `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` に渡します（`WasmVM.CallOnReceiveMessage`）。シムは受け取った呼び出しを上のデリゲートに中継します。詳しくは[ネットワーク通信](networking.md)を参照してください。
+ホストは受信したペイロードをゲストのエクスポート `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` に渡し（`WasmVM.CallOnReceiveMessage`）、シムが上の例で使ったデリゲートを呼び出します。メッセージの送受信全体の流れは[ネットワーク通信](networking.md)で確認できます。
 
-## 明示的に無効化されているイベント
+## 配信対象外のイベント [#explicitly-disallowed-events]
 
-`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)`、`OnApplicationPause(bool)` は、`WasmScripting.WasmBehaviour` の `#if !CVR_SCRIPTING_ENVIRONMENT` 内にある空のスタブです。Unity ではコンパイルできますが、実行時に配信されないため、定義しても何も起こりません。ライフサイクルに合わせて処理を実行するには、`OnEnable`、`OnDisable`、`OnDestroy` を使ってください。
+`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)`、`OnApplicationPause(bool)` は、`WasmScripting.WasmBehaviour` の `#if !CVR_SCRIPTING_ENVIRONMENT` 内に空のスタブとして定義されています。これらのメソッドを定義しても Unity でのコンパイルは通りますが、ゲームは実行時に対応するイベントを配信しないため、処理は呼び出されません。ライフサイクルに合わせて処理するには、`OnEnable`、`OnDisable`、`OnDestroy` を使います。
 
-## 実行順序
+## 実行順序 [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-この属性を付けても、Unity やほかの CVR システムに対するスクリプトの実行順序は変わりません。ホストは更新の各フェーズと VM 全体に配信する各ゲームイベントを、それぞれ１回の呼び出しで送ります。呼び出しには、順序を持たない集合から取得した、アクティブな全ビヘイビアーのハンドルが含まれます。同じ VM 内でのビヘイビアー間の実行順序は、参照ソースに含まれていないゲストランタイムに委ねられます。処理に順序が必要なら、先に動くべきビヘイビアーから次のビヘイビアーを呼び出してください。
+この属性では、Unity やほかの CVR システムに対して WASM スクリプトがいつ実行されるかは変わりません。ホストは更新フェーズごと、また VM 全体に配信するゲームイベントごとに、アクティブな全ビヘイビアーのハンドルを順序のない集合から取り出し、1 回の呼び出しにまとめて渡します。同じ VM 内でどのビヘイビアーが先に動くかは、参照ソースに含まれていないゲストランタイムが決めます。処理に順序が必要な場合は、この実行順序に依存せず、先に処理するビヘイビアーから次のビヘイビアーを呼び出します。
 
-### フェーズ後イベントと追加読み込みしたシーン
+### フェーズ後イベントとシーンの追加読み込み [#post-phase-events-and-additive-scenes]
 
-Unity はシーンごとに実行順序を処理します。シーンを追加読み込みすると、あるシーンのフェーズがすべて終わってから次のシーンの処理が始まります。
+Unity は実行順序をシーン単位で管理するため、シーンを追加読み込みした場合は、先のシーンのフェーズを一通り処理してから次のシーンに進みます。
 
 | 順序 | シーン | 実行される処理 |
 | --- | --- | --- |
@@ -195,13 +195,13 @@ Unity はシーンごとに実行順序を処理します。シーンを追加�
 | 2 | リモートアバター、プロップ、ポータルのシーン（追加読み込み） | `FixedUpdate`、`Update`、`LateUpdate` の順です。 |
 | 3 | ローカルアバターと `CVRFrameDriver` | `FixedUpdate` は、購読順にすべての購読先へ `PostFixedUpdate` を配信します。`Update` では `PostUpdate`、`LateUpdate` では `PostLateUpdate` が発火します。 |
 
-ローカルアバターの IK とネットワーク IK の両方が適用されたあとのプレイヤーのポーズを取得できるのは、`PostLateUpdate` だけです。ほかのシーンが次のフレームで読む共有状態に書き込む場合も、フェーズ後イベントを使ってください。
+ローカルアバターの IK とネットワーク IK が両方とも適用されたプレイヤーの最終ポーズを取得できるのは、`PostLateUpdate` だけです。ほかのシーンが次のフレームで読み取る共有状態に書き込む場合も、フェーズ後イベントが適しています。
 
-ほとんどのスクリプトでは、この順序を意識する必要はありません。順序が処理に影響する場合は、この節とあわせて [Unity の実行順序のドキュメント](https://docs.unity3d.com/Manual/ExecutionOrder.html)を参照してください。
+この順序を考慮する必要があるスクリプトは限られますが、処理結果が順序に左右される場合は、この節とあわせて [Unity マニュアルの実行順序](https://docs.unity3d.com/Manual/ExecutionOrder.html)も確認します。
 
-## UI の UnityEvent から呼べるスクリプト定義イベント
+## UI の UnityEvent から呼び出せるスクリプト定義イベント [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-`WasmBehaviour` のパブリックメソッドは、`Button.onClick` や `Slider.onValueChanged` など、Unity の `UnityEvent` の永続呼び出しの対象にできます。ビルド時に永続呼び出しの参照先が `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` に付け替えられ、そこからエクスポートされた `scripting_call_trigger_script_event*` が呼ばれます（詳しくは [Unity イベントの参照先の付け替え](unity-events-rewiring.md)を参照）。対応する引数の型は以下のとおりです。
+`WasmBehaviour` の公開メソッドは、`Button.onClick` や `Slider.onValueChanged` などの `UnityEvent` に、永続呼び出しの対象として登録できます。ビルド時にその参照先が `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` に付け替えられ、実行時はそこからゲストのエクスポート `scripting_call_trigger_script_event*` が呼ばれます。処理の詳細は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)で説明しています。呼び出し時に渡せる引数の型は次のとおりです。
 
 | 型 | セッター | トリガー |
 | --- | --- | --- |
@@ -211,9 +211,9 @@ Unity はシーンごとに実行順序を処理します。シーンを追加�
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-引数のない永続呼び出しは `TriggerScriptEvent("Method")` に置き換わります。
+永続呼び出しで引数を渡さない場合、ビルド後の呼び出しは `TriggerScriptEvent("Method")` になります。
 
-## 参照元
+## 実装の参照先 [#source]
 
 | 参照元 | 内容 |
 | --- | --- |
@@ -223,8 +223,8 @@ Unity はシーンごとに実行順序を処理します。シーンを追加�
 | `WasmRuntimeBehaviour` | VM に処理を中継する Unity の `MonoBehaviour` コールバックです。 |
 | `WasmVM` | `InitializeEvents`、イベントごとの `Call*` メソッド、`CallGlobalOnPlayerEvent`、`CallOnReceiveMessage`、`CallOnWorldPermissionsChanged` があります。 |
 
-`WasmScripting.Proxies` の `*Forwarder` クラスは、９つの Unity イベント（`OnAnimatorIK`、`OnAnimatorMove`、`OnAudioFilterRead`、`OnCollisionStay`、`OnParticleCollision`、`OnRenderImage`、`OnRenderObject`、`OnTriggerStay`、`OnWillRenderObject`）をエンジン側で中継します。`WasmRuntimeBehaviour` は必要なものだけを追加します。
+`WasmScripting.Proxies` にある `*Forwarder` クラスは、9 つの Unity イベント（`OnAnimatorIK`、`OnAnimatorMove`、`OnAudioFilterRead`、`OnCollisionStay`、`OnParticleCollision`、`OnRenderImage`、`OnRenderObject`、`OnTriggerStay`、`OnWillRenderObject`）をエンジン側で中継するためのもので、`WasmRuntimeBehaviour` が必要に応じて追加します。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ランタイムのライフサイクル](runtime-lifecycle.md)では、VM が各イベントのエクスポートをどこで探すかを説明しています。[権限](permissions.md)では、どのイベントの処理中でも、バインディングの呼び出しによって `WasmAccessDeniedException` が発生し得る理由を説明しています。UI からスクリプトのメソッドを呼び出す方法は [Unity イベントの参照先の付け替え](unity-events-rewiring.md)、イベント内での呼び出しにかかるコストは[パフォーマンス](performance.md)を参照してください。
+VM がイベントごとのエクスポートをどこで探すかは、[ランタイムのライフサイクル](runtime-lifecycle.md)で確認できます。イベントの種類を問わず、ハンドラー内でバインディングを呼び出すと `WasmAccessDeniedException` が発生することがあります。その理由は[権限とアクセス制御](permissions.md)で説明しています。UI からメソッドを呼び出す設定は [UnityEvent の参照先の付け替え](unity-events-rewiring.md)、イベント処理中の呼び出しにかかるコストは[パフォーマンス](performance.md)で確認できます。

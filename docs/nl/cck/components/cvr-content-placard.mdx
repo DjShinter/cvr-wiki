@@ -1,25 +1,25 @@
 ---
 title: "CVR Content Placard"
-description: "Plaatst in een wereld een kaart die via een GUID een avatar, prop, wereld, groep of profiel toont."
+description: "Maakt in een wereld een kaart aan die op basis van een GUID een avatar, prop, wereld, groep of gebruikersprofiel toont."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-Met een Content Placard plaats je in je wereld een interactieve kaart voor een avatar, prop, wereld, groep of profiel. Plaats een `CVRContentPlacard`, kies een contenttype en plak een GUID. Tijdens het spelen spawnt het spel de kaart als onderliggend object van dat GameObject.
+De component CVR Content Placard plaatst een interactieve kaart in een wereld. Op die kaart kunnen spelers een avatar, prop, wereld, groep of gebruikersprofiel bekijken en een bijbehorende actie uitvoeren. Voeg een `CVRContentPlacard` toe, kies het contenttype en plak de GUID. Tijdens het spelen spawnt het spel de kaart als onderliggend object van dat GameObject.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-De component is sinds CCK 4.0.2 de opvolger van de inmiddels verouderde [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) en [Spawnable Pickup Marker](spawnable-pickup-marker). Beide markers hebben in de Inspector een knop om ze om te zetten naar een Content Placard. De kaart zelf is een prefab van het spel. Je GameObject bepaalt alleen waar de kaart staat en wat die toont. De gizmo in de scène geeft de ruimte aan die de kaart inneemt, met een magenta kader van 1 bij 1,5 eenheid en het draaipunt midden onderaan.
+Sinds CCK 4.0.2 vervangt deze component de verouderde [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) en [Spawnable Pickup Marker](spawnable-pickup-marker). Voor beide markers bevat de Inspector een knop voor omzetting naar CVR Content Placard. De kaart zelf is een prefab van het spel. Het GameObject bepaalt alleen waar de kaart komt en welke content die toont. De gizmo in de scène geeft aan hoeveel ruimte de kaart inneemt met een magenta kader van 1 bij 1,5 eenheid, met het draaipunt midden onderaan.
 
-## Velden
+## Velden [#fields]
 
 | Naam          | Type                  | Standaard | Beschrijving |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | Contenttype waarnaar `guid` verwijst. In de Inspector heet dit veld Content Type. |
-| `guid`        | `string`              | leeg     | GUID van de content die je wilt tonen. De Inspector toont een foutmelding als de waarde geen geldige GUID is. |
+| `contentType` | `PlacardContentType`  | `Avatar` | Type content waarnaar `guid` verwijst. Het veld heet Content Type in de Inspector. |
+| `guid`        | `string`              | leeg     | GUID van de content op de kaart. Bij een ongeldige GUID toont de Inspector een foutmelding. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Waarde    | Betekenis            |
 |-----------|----------------------|
@@ -29,36 +29,36 @@ De component is sinds CCK 4.0.2 de opvolger van de inmiddels verouderde [CVR Ava
 | `Group`   | Een groep            |
 | `Profile` | Een gebruikersprofiel |
 
-## Openbare methoden
+## Openbare methoden [#public-methods]
 
-Deze methoden zijn openbaar op de component, zodat UnityEvents en scripts ze kunnen aanroepen.
+UnityEvents en scripts kunnen de volgende methoden aanroepen omdat ze openbaar zijn.
 
 | Methode                                               | Beschrijving |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Toont een avatar. |
-| `SetProp(string guid)`                                | Toont een prop. |
-| `SetWorld(string guid)`                               | Toont een wereld. |
-| `SetGroup(string guid)`                               | Toont een groep. |
-| `SetProfile(string guid)`                             | Toont een gebruikersprofiel. |
-| `TrySetContent(PlacardContentType type, string guid)` | Stelt het type en de GUID tegelijk in. Geeft `false` terug als de wijziging niet lukt. |
-| `Clear()`                                             | Wist de GUID en maakt de kaart leeg. |
-| `PrimaryAction()`                                     | Voert de hoofdactie van de kaart uit, alsof de speler op de hoofdknop heeft gedrukt. |
-| `OpenDetails()`                                       | Opent de detailweergave voor de getoonde content. |
+| `SetAvatar(string guid)`                              | Toont de opgegeven avatar op de kaart. |
+| `SetProp(string guid)`                                | Toont de opgegeven prop op de kaart. |
+| `SetWorld(string guid)`                               | Toont de opgegeven wereld op de kaart. |
+| `SetGroup(string guid)`                               | Toont de opgegeven groep op de kaart. |
+| `SetProfile(string guid)`                             | Toont het opgegeven gebruikersprofiel op de kaart. |
+| `TrySetContent(PlacardContentType type, string guid)` | Wijzigt het contenttype en de GUID in één aanroep. Als de wijziging niet kan worden toegepast, geeft de methode `false` terug. |
+| `Clear()`                                             | Wist de GUID en leegt de kaart. |
+| `PrimaryAction()`                                     | Voert dezelfde actie uit als de hoofdknop op de kaart. |
+| `OpenDetails()`                                       | Opent de detailweergave van de content op de kaart. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-In `Start` maakt het spel een instantie van zijn kaartprefab als onderliggend object van je GameObject. Daarna past het `contentType` en `guid` toe.
+In `Start` maakt het spel een instantie van de kaartprefab als onderliggend object van het GameObject en stelt de kaart vervolgens in met `contentType` en `guid`.
 
-Zolang de kaart de vorige content nog ophaalt, geeft `TrySetContent` `false` terug en schrijft de methode een waarschuwing naar het logbestand. Laat daarom genoeg tijd tussen wijzigingen. Een geldige GUID wordt voor het opslaan omgezet naar de vorm met koppeltekens en kleine letters.
+Laat voldoende tijd tussen wijzigingen, want zolang de kaart de vorige content nog ophaalt, geeft `TrySetContent` `false` terug en schrijft de methode een waarschuwing naar het logbestand. Het spel zet een geldige GUID vóór het opslaan om naar de notatie met koppeltekens en kleine letters.
 
-Als het GameObject ongeveer 67 seconden uitgeschakeld blijft, maakt het spel de kaart leeg om de gegevens vrij te geven. Zodra je het GameObject weer inschakelt, vult het spel de kaart opnieuw met het opgeslagen type en de GUID.
+Blijft het GameObject ongeveer 67 seconden uitgeschakeld, dan maakt het spel de kaart leeg om de gegevens vrij te geven. Zodra het GameObject weer actief wordt, vult het spel de kaart opnieuw op basis van het opgeslagen type en de GUID.
 
-In de CCK zijn deze methoden stubs voor de editor. Ze doen alleen in het spel iets.
+In de CCK zijn dit stubs voor de editor. De methoden hebben alleen in het spel effect.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) en [CVR Portal Marker](cvr-portal-marker).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRContentPlacard` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRContentPlacardEditor` in `Assembly-CSharp-Editor.dll`.

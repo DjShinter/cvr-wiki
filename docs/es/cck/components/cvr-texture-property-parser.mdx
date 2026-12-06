@@ -1,69 +1,69 @@
 ---
 title: "CVR Texture Property Parser"
-description: "Lee un canal de color de un píxel de una textura de renderizado, ajusta el valor a un intervalo y lo escribe en una propiedad de otro componente."
+description: "Lee un canal de color de un píxel de una textura de renderizado, convierte el valor a otro intervalo y lo escribe en una propiedad de otro componente."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
 sourceHash: "b05cec57e3b2"
 ---
 
-CVR Texture Property Parser permite controlar los valores de otros componentes a partir de una textura de renderizado. Lee un canal de color de un píxel, convierte el valor del intervalo de `0` a `1` al intervalo que hayas definido y escribe el resultado en un campo o una propiedad pública de cualquier componente. Cada tarea de la lista corresponde a un píxel y un destino.
+CVR Texture Property Parser permite controlar los valores de otros componentes a partir de una textura de renderizado. Para ello, lee un canal de color de un píxel, convierte su valor del intervalo de `0` a `1` a otro delimitado por un mínimo y un máximo, y escribe el resultado en un campo público o una propiedad pública de cualquier componente. Cada tarea de la lista tiene un solo píxel de origen y un solo destino.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-En el menú Add Component, lo encontrarás como ChilloutVR/Texture Property Parser. En avatares y objetos generables pertenece a la categoría de componentes eliminables `Cameras`, por lo que el filtro de contenido de otros jugadores puede eliminarlo junto con las cámaras.
+El componente figura en el menú Add Component con la ruta ChilloutVR/Texture Property Parser. En avatares y props pertenece a la categoría `Cameras`, por lo que el filtro de contenido de quien los ve puede retirarlo junto con las cámaras.
 
-## Campos
-
-| Nombre | Tipo | Valor predeterminado | Descripción |
-|--------|------|----------------------|-------------|
-| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) lee `texture`. `GlobalTexture` (`1`) lee la textura global con el nombre indicado en `globalTextureName`. |
-| `texture` | `RenderTexture` | | Textura que se lee con `LocalTexture`. |
-| `globalTextureName` | `string` | vacío | Nombre de una textura global, por ejemplo, una asignada por [CVR Global Shader Updater](cvr-global-shader-updater). Debe corresponder a una textura de renderizado. |
-| `tasks` | `List<CVRTexturePropertyParserTask>` | vacío | Operaciones de lectura y escritura que se van a realizar. |
-
-### Campos de cada tarea
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
-| `x`, `y` | `int` | `0` | Coordenadas del píxel. `(0, 0)` es el píxel de la esquina inferior izquierda. |
-| `channel` | `Channel` | `r` | `r`, `g`, `b` o `a`. |
-| `minValue` | `float` | `0` | Valor que se escribe cuando el canal vale `0`. |
-| `maxValue` | `float` | `1` | Valor que se escribe cuando el canal vale `1`. |
-| `target` | `GameObject` | | GameObject que contiene el componente. |
-| `component` | `Component` | | Componente en el que se escribe. El Inspector muestra todos los componentes de `target`. |
-| `propertyName` | `string` | vacío | Campo público o propiedad pública con escritura que se va a modificar. |
-| `typeIndex` | `int` | `0` | Tipo de la propiedad. El juego lo detecta en `Start`. |
-| `targetIndex` | `int` | `0` | Componente del vector o del color que se va a modificar. |
+| `textureType` | `TextureType` | `LocalTexture` | `LocalTexture` (`0`) lee `texture`, mientras que `GlobalTexture` (`1`) lee la textura global cuyo nombre figura en `globalTextureName`. |
+| `texture` | `RenderTexture` | | Textura de origen en el modo `LocalTexture`. |
+| `globalTextureName` | `string` | vacío | Nombre de una textura global, como la que asigna [CVR Global Shader Updater](cvr-global-shader-updater). Debe identificar una textura de renderizado. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | vacío | Lista de tareas de lectura y escritura. |
 
-## Tipos de propiedades compatibles
+### Campos de cada tarea [#task-fields]
 
-Antes de escribir, el componente limita el valor del canal al intervalo de `0` a `1` y lo convierte a un valor entre `minValue` y `maxValue`. Si quieres invertir el resultado, puedes poner un `minValue` mayor que `maxValue`, ya que la conversión admite los límites en ese orden.
+| Nombre | Tipo | Valor predeterminado | Descripción |
+|--------|------|----------------------|-------------|
+| `x`, `y` | `int` | `0` | Coordenadas del píxel, con el origen `(0, 0)` en la esquina inferior izquierda. |
+| `channel` | `Channel` | `r` | Canal de color que se lee (`r`, `g`, `b` o `a`). |
+| `minValue` | `float` | `0` | Valor de salida para un canal con valor `0`. |
+| `maxValue` | `float` | `1` | Valor de salida para un canal con valor `1`. |
+| `target` | `GameObject` | | GameObject que contiene el componente de destino. |
+| `component` | `Component` | | Componente de destino. El Inspector ofrece todos los componentes de `target`. |
+| `propertyName` | `string` | vacío | Campo público o propiedad pública que admite escritura y recibe el resultado. |
+| `typeIndex` | `int` | `0` | Tipo de la propiedad, que el juego detecta en `Start`. |
+| `targetIndex` | `int` | `0` | Índice del componente del vector o del color que recibe el valor. |
 
-| Tipo | `targetIndex` | Qué se escribe |
+## Tipos de propiedades compatibles [#supported-property-types]
+
+Antes de escribir el resultado, el componente limita el valor del canal al intervalo de `0` a `1` y lo convierte a la escala que delimitan `minValue` y `maxValue`. El resultado de la conversión no se vuelve a limitar y la escala se puede invertir con un `minValue` mayor que `maxValue`.
+
+| Tipo | `targetIndex` | Resultado de la escritura |
 |------|---------------|----------------|
-| `float` | | El valor. |
-| `int` | | El valor convertido a `int`. |
-| `bool` | | `true` si el valor es igual o superior a `0.5`. |
-| `Vector2` | De `0` a `1` | X o Y. Los demás componentes conservan su valor. |
-| `Vector3` | De `0` a `2` | X, Y o Z. |
-| `Vector4` | De `0` a `3` | X, Y, Z o W. |
-| `Color` | De `0` a `3` | R, G, B o A. |
+| `float` | | El valor resultante. |
+| `int` | | El valor resultante convertido a `int`. |
+| `bool` | | `true` cuando el valor alcanza o supera `0.5`. |
+| `Vector2` | de `0` a `1` | X o Y, sin modificar el resto del vector. |
+| `Vector3` | de `0` a `2` | X, Y o Z, según el índice. |
+| `Vector4` | de `0` a `3` | X, Y, Z o W, según el índice. |
+| `Color` | de `0` a `3` | R, G, B o A, según el índice. |
 
-:::tip[Animator parameters]
-Para controlar parámetros del Animator, usa como destino de una tarea un parámetro de [CVR Animator Driver](cvr-animator-driver).
+:::tip[Parámetros del Animator]
+Para controlar un parámetro del Animator, se puede asignar a una tarea un parámetro de [CVR Animator Driver](cvr-animator-driver) como destino.
 :::
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En `Start`, cada tarea busca `propertyName` en su componente. Primero busca entre los campos públicos de instancia y luego entre las propiedades públicas con escritura. La tarea no hace nada si falta el componente o si el destino o el componente pertenece a un prefab sin instanciar.
+En `Start`, cada tarea busca `propertyName` en su componente de destino, primero entre los campos públicos de instancia y después entre las propiedades públicas que admiten escritura. La tarea queda sin efecto si falta el componente o si el objeto de destino o el propio componente pertenece a un prefab sin instanciar.
 
-El gestor de lectura de texturas del juego recupera los datos de la GPU de forma asíncrona (`AsyncGPUReadback`). Todos los lectores que usan la misma textura comparten una sola lectura. Por eso, los valores llegan uno o más fotogramas después de que cambie la textura. En sistemas que no admiten la lectura asíncrona, el gestor usa una copia síncrona con `ReadPixels`.
+El gestor de texturas del juego lee los datos de forma asíncrona desde la GPU (`AsyncGPUReadback`) y comparte una única lectura entre todos los componentes que usan la misma textura. Por eso, los valores llegan uno o más fotogramas después de cada cambio en la textura. Si el sistema no admite la lectura asíncrona, el gestor hace una copia síncrona con `ReadPixels`.
 
-En el modo `GlobalTexture`, el gestor vuelve a buscar la textura global cada vez que cambia. Para cambiar de textura durante la ejecución, llama a `SwapTexture(RenderTexture)`.
+En el modo `GlobalTexture`, el gestor vuelve a buscar la textura global cada vez que cambia. Durante la ejecución, se puede sustituir la textura con `SwapTexture(RenderTexture)`.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
-CVR Texture Property Parser se suele usar con [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Consulta también [CVR Global Material Property Updater](cvr-global-material-property-updater).
+Este componente suele combinarse con [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Otro componente relacionado es [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
-## Código fuente
+## Código fuente [#source]
 
-El código de esta página corresponde a `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` y `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` en `Assembly-CSharp.dll`.
+La implementación se encuentra en los tipos `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` y `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` de `Assembly-CSharp.dll`.

@@ -1,55 +1,55 @@
 ---
 title: Voorbeelden voor werelden
-description: "Wat een WASM-script in een wereld meer kan dan op een prop, welke beperkingen er blijven en welke spelvoorbeelden er zijn."
+description: "De extra mogelijkheden en de beperkingen van WASM-scripts in werelden, met een overzicht van alle spelvoorbeelden."
 tags: [wasm, examples, world]
 sourceHash: "a955ba124477"
 ---
 
-Wereldscripts krijgen alle bindings van props, plus `FileStorage` (met toestemming), `WorldPermissions`, `WorldSettings`, `World` en Unity-typen die alleen in werelden beschikbaar zijn. De scopecontrole staat wijzigingen aan objecten toe als die deel uitmaken van de geladen wereldscène. De meeste spellen horen thuis in een wereld, want die hebben permanente opslag en een beheerder voor de gedeelde toestand nodig.
+Wereldscripts beschikken over alle bindings van propscripts, aangevuld met `FileStorage` (met toestemming), `WorldPermissions`, `WorldSettings`, `World` en de Unity-typen die alleen in werelden beschikbaar zijn. De scopecontrole staat wijzigingen toe zolang het doelobject deel uitmaakt van de geladen wereldscène. Voor de meeste spellen is een wereld de aangewezen plek, omdat ze permanente opslag nodig hebben en één speler de gedeelde toestand moet bepalen.
 
-## Wat wereldscripts kunnen
+## Mogelijkheden van wereldscripts [#what-world-scripts-can-do]
 
-Een wereldscript kan alles wat een propscript kan. Via `LocalPlayer.CharacterController` kun je ook de lokale speler verplaatsen en de beweging instellen, met onder meer `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` en `IgnoreCollision`. Met `LocalPlayer.Respawn()` laat je de speler respawnen.
+Een wereldscript kan alles wat een propscript kan. Het kan bovendien de lokale speler verplaatsen en diens beweging instellen via `LocalPlayer.CharacterController`, onder meer met `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` en `IgnoreCollision`. Met `LocalPlayer.Respawn()` laat het script de lokale speler respawnen.
 
-Gebruik `FileStorage` voor opslaggegevens per wereld. Daarvoor is `FileStorageApiAllowed` nodig, en om in de huidige build bestanden te maken ook `FileStorageReadRawFiles`. Met `WorldPermissions.Request(...)` vraag je toegang tot de identiteit van de gebruiker, HTTP of bestandsopslag. `WorldSettings.SetPropVisibility` en `WorldSettings.SetPlayerVisibility` werken. De overige `WorldSettings`-methoden in de CCK-stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) hebben nog geen hostbinding en doen niets. Een wereldscript kan ook `World.GetCurrentWorld().Name` en `ContentId` uitlezen.
+Een wereldscript kan gegevens per wereld bewaren met `FileStorage`. Daarvoor is `FileStorageApiAllowed` nodig en voor het aanmaken van bestanden in de huidige build ook `FileStorageReadRawFiles`. Met `WorldPermissions.Request(...)` vraagt het script de gebruiker om toestemming voor toegang tot identiteitsgegevens, HTTP of bestandsopslag. De methoden `WorldSettings.SetPropVisibility` en `WorldSettings.SetPlayerVisibility` werken. De overige methoden van `WorldSettings` in de CCK-stubs (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) hebben nog geen hostbinding en hebben dus geen effect. Het script kan ook `World.GetCurrentWorld().Name` en `ContentId` uitlezen.
 
-Je kunt transforms in de wereldscène (scope `Self`) uitlezen en wijzigen, portalen verplaatsen met `Portal.SetPosition` / `SetRotation` en `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` en `RenderParams` gebruiken.
+Het wereldscript kan Transforms in de wereldscène uitlezen en wijzigen (scope `Self`), de positie en rotatie van portalen aanpassen met `Portal.SetPosition` en `SetRotation`, en gebruikmaken van `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` en `RenderParams`.
 
-Invoer schrijven met `CVRInput.Set*` werkt binnen een methode `OnInputReady()`. Wereld-VM's kopiëren de waarden direct na die gebeurtenis terug naar het spel. Zonder die methode worden de waarden niet gekopieerd.
+Stel de invoer in met `CVRInput.Set*` binnen de methode `OnInputReady()`. De VM van het wereldscript geeft de waarden direct na die gebeurtenis door aan het spel. Ontbreekt de methode, dan geeft de VM geen waarden door.
 
-## Wat wereldscripts niet kunnen
+## Beperkingen van wereldscripts [#what-world-scripts-still-cannot-do]
 
-De scopecontrole weigert wijzigingen aan de hiërarchie van de avatar van een andere speler, want die avatar is externe content. Elke client kan alleen zijn eigen lokale speler verplaatsen. Wil je een andere speler verplaatsen, stuur dan een bericht en laat de client van die speler de verplaatsing uitvoeren.
+De avatar van een andere speler is externe content, waardoor de scopecontrole wijzigingen aan de hiërarchie van die avatar weigert. Een client kan bovendien alleen de eigen lokale speler verplaatsen. Stuur voor de verplaatsing van een andere speler een bericht naar diens client en laat die client de verplaatsing uitvoeren.
 
-Een wereldscript kan geen portalen maken of props spawnen. Toegang tot het bestandssysteem en het netwerk verloopt via `FileStorage`, `Networking` en het HTTP-recht. Met `[DefaultExecutionOrder]` regel je alleen de volgorde van behaviours binnen één VM. Het heeft geen invloed op de volgorde ten opzichte van Unity- of CVR-systemen.
+Een wereldscript kan geen portalen aanmaken of props spawnen. Toegang tot het bestandssysteem en het netwerk is beperkt tot wat `FileStorage`, `Networking` en het HTTP-recht beschikbaar stellen. `[DefaultExecutionOrder]` bepaalt alleen de volgorde van scriptinstanties binnen één VM. Het attribuut bepaalt dus niet op welk moment scripts worden uitgevoerd ten opzichte van Unity- of CVR-systemen.
 
-## Aanpak die werkt
+## Beproefde werkwijzen [#patterns-that-work]
 
-Vraag rechten één keer aan in `Start` en controleer ze opnieuw in `OnWorldPermissionsChanged`.
+Vraag de rechten in `Start` één keer aan en controleer in `OnWorldPermissionsChanged` opnieuw welke rechten zijn verleend.
 
-Laat één speler de gedeelde toestand beheren, zoals de score, wie aan de beurt is of de spelfase. `Networking.GetInstanceOwner()` geeft in de huidige build geen echte speler terug. Laat elke client daarom via `Player.GetAllPlayers()` de speler met het laagste netwerk-ID kiezen. Zo komen alle clients bij dezelfde speler uit (zie de hulpfunctie in [Netwerkcommunicatie](/wasm/networking#authority-patterns)). Controleer bij elk inkomend bericht of de afzender de verwachte beheerder is (de gekozen speler of een specifiek aangewezen speler). Bouw berichten op met `BufferWriter` en lees ze uit met `BufferReader`. Een tag van één byte en een paar primitieve waarden zijn compacter dan JSON en leveren een voorspelbare byte-indeling op.
+Laat één speler de gedeelde toestand bepalen, zoals de score, de beurt en de spelfase. `Networking.GetInstanceOwner()` geeft in de huidige build geen echte speler terug. Laat elke client daarom uit `Player.GetAllPlayers()` de speler met het laagste netwerk-ID kiezen, zodat alle clients dezelfde speler aanwijzen. De hulpfunctie staat in [Netwerkcommunicatie](/wasm/networking#authority-patterns). Controleer bij elk inkomend bericht of het van die speler komt of van een andere speler die specifiek voor die rol is aangewezen. Stel de berichten samen met `BufferWriter` en lees ze uit met `BufferReader`. Een tag van één byte en enkele primitieve waarden leveren een compacter bericht op dan JSON, met een vaste, voorspelbare byte-indeling.
 
-`FileStorage.WriteFile` herschrijft het hele bestand. Sla alleen op bij relevante gebeurtenissen of nadat de wijzigingen een korte tijd zijn uitgebleven. Werk ook de TMP-tekst op de HUD alleen bij als de toestand verandert. Zet je wijzigingen aan de speler na afloop van het spel terug met `LocalPlayer.CharacterController.Reset()` of `ResetOverrideGravity()`.
+Omdat `FileStorage.WriteFile` het volledige bestand herschrijft, volstaat opslaan bij relevante gebeurtenissen of zodra een timer afloopt die bij elke wijziging opnieuw begint. Sla nooit bij elk frame op en werk ook de TMP-tekst op de HUD alleen bij wanneer de toestand verandert. Herstel na afloop van het spel de instellingen van de speler met `LocalPlayer.CharacterController.Reset()` of `ResetOverrideGravity()`.
 
-## Veelgemaakte fouten
+## Veelgemaakte fouten [#common-mistakes]
 
-Vermijd werk dat per frame kan blijven oplopen, zoals spelerslijsten doorzoeken of tijdelijke objecten maken. Elke aanroep van de host naar de gastmodule heeft een epochbudget (50 ms voor wereld-VM's in de huidige build). Als dat budget op is, geeft de VM een WASM-trap. In [Prestaties](/wasm/performance/) lees je hoe je binnen het budget blijft.
+Vermijd bewerkingen die per frame onbeperkt kunnen oplopen, zoals spelerslijsten doorzoeken of tijdelijke objecten aanmaken. Voor elke aanroep vanuit de host naar de gastmodule geldt een epochbudget, in de huidige build 50 ms voor VM's van wereldscripts. Zodra het budget op is, volgt een WASM-trap. De pagina [Prestaties](/wasm/performance/) beschrijft hoe scripts binnen dat budget blijven.
 
-`OnApplicationQuit` en andere niet-toegestane gebeurtenissen worden nooit doorgegeven. Unity voert je code met `[RuntimeInitializeOnLoadMethod]` ook niet uit. Gebruik `Start` of `[WasmRuntimeInitializeOnLoadMethod]` uit de CCK.
+Het spel geeft `OnApplicationQuit` en andere niet-toegestane gebeurtenissen nooit door. Ook met het Unity-attribuut `[RuntimeInitializeOnLoadMethod]` wordt de code niet uitgevoerd. Gebruik `Start` of het CCK-attribuut `[WasmRuntimeInitializeOnLoadMethod]`.
 
-`Time.time` begint bij een nieuwe scène opnieuw. Gebruik `DateTimeOffset.UtcNow` om tijd te meten over meerdere sessies.
+Doordat `Time.time` bij het laden van een scène opnieuw begint, is de waarde ongeschikt om de werkelijke tijd te meten. Gebruik `DateTimeOffset.UtcNow` om verstreken tijd over meerdere sessies te bepalen.
 
-## De voorbeelden
+## Spelvoorbeelden [#included-in-this-book]
 
-| Voorbeeld | Wat je leert |
+| Voorbeeld | Kenmerken |
 |---------|---------------|
-| [Klikspel](/wasm/examples/world/clicker/) | Met één knop een teller verhogen en bij drempelwaarden objecten vrijspelen. |
-| [Idle-spel](/wasm/examples/world/idle/) | Grondstoffen genereren op basis van verstreken tijd, ook als je offline bent. |
-| [Visual novel](/wasm/examples/world/visual-novel/) | Vertakkende dialogen bouwen waarvan de tekst geleidelijk verschijnt. |
-| [Beurtspel](/wasm/examples/world/turn-based/) | Een spel op een raster voor twee spelers, met één beheerder die elke zet controleert. |
-| [RPG](/wasm/examples/world/rpg/) | Statistieken, niveaus, opslaan en laden in een spel voor één speler. |
-| [RPG met netwerksynchronisatie](/wasm/examples/world/networked-rpg/) | Een versie voor meerdere spelers waarin één beheerder de groep aanstuurt. |
+| [Klikspel](/wasm/examples/world/clicker/) | Een oplopende teller met één knop en drempelwaarden waarbij objecten vrijkomen. |
+| [Idle-spel](/wasm/examples/world/idle/) | Een voorraad grondstoffen die met de tijd groeit, ook tijdens afwezigheid van de speler. |
+| [Visual novel](/wasm/examples/world/visual-novel/) | Een vertakkende dialoogstructuur waarvan de tekst geleidelijk in beeld verschijnt. |
+| [Beurtspel](/wasm/examples/world/turn-based/) | Een rasterspel voor twee spelers waarin één speler elke zet valideert. |
+| [RPG voor één speler](/wasm/examples/world/rpg/) | Spelerstatistieken, stijgen in niveau, voortgang opslaan en laden. |
+| [RPG met netwerksynchronisatie](/wasm/examples/world/networked-rpg/) | Een versie voor meerdere spelers waarin één speler de toestand van de groep bepaalt. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Rechten](/wasm/permissions/) behandelt het toegangsmodel en [Wereldrechten](/wasm/world-permissions/) legt uit waarvoor de gebruiker toestemming geeft. In [Bestandsopslag](/wasm/file-storage/) lees je hoe je voortgang bewaart en in [Netwerkcommunicatie](/wasm/networking/) hoe je berichten tussen clients verstuurt.
+[Rechten](/wasm/permissions/) beschrijft het toegangsmodel, terwijl [Wereldrechten](/wasm/world-permissions/) uitlegt waarvoor gebruikers toestemming kunnen verlenen. [Bestandsopslag](/wasm/file-storage/) gaat over het bewaren van voortgang en [Netwerkcommunicatie](/wasm/networking/) over berichten tussen clients.

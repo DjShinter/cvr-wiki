@@ -1,28 +1,28 @@
 ---
-title: "Lua로 Hello World 출력하기"
-description: "프롭에서 \"Hello, world!\"를 출력하는 첫 ChilloutVR Lua 스크립트를 작성하면서 기본 용어를 익힙니다."
+title: "첫 Lua 스크립트"
+description: "ChilloutVR 프롭에서 \"Hello, world!\"를 출력하는 스크립트를 만들며 Lua의 기본 용어를 익힙니다."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-첫 스크립트에서는 큐브를 소환할 때 "Hello, world!"를 출력합니다. 큐브에 `CVRLuaClientBehaviour`를 추가하고 새 CVR Lua Script를 연결해 `print("Hello, world!")`를 `Start()`에서 호출한 뒤, 큐브를 프롭으로 업로드합니다. 이 과정에서 필요한 Lua 기본 용어도 함께 살펴봅니다.
+이 예제에서는 큐브를 소환할 때 "Hello, world!"를 출력하는 Lua 스크립트를 작성합니다. 큐브에 `CVRLuaClientBehaviour`를 추가한 뒤, `print("Hello, world!")`를 `Start()`에서 호출하는 새 CVR Lua Script를 연결하고 큐브를 프롭으로 업로드합니다. 스크립트를 작성하는 데 필요한 Lua 용어도 이 과정에서 함께 설명합니다.
 
-## 컴포넌트 추가
+## 컴포넌트 추가 [#the-component]
 
-`CVRLuaClientBehaviour`는 연결된 스크립트를 실행하는 컴포넌트입니다.
+`CVRLuaClientBehaviour`는 Lua 스크립트를 연결하고 실행하는 컴포넌트입니다.
 
-1. Unity 에디터에서 *GameObject* > *3D Object* > *Cube*를 선택해 큐브를 만드세요.
-2. 큐브를 선택하세요.
-3. Inspector 하단의 *Add Component*를 누르고 `cvrlua`를 검색한 뒤 *CVR Lua Client Behaviour*를 선택하세요.
+1. Unity 에디터에서 *GameObject* > *3D Object* > *Cube*를 선택해 큐브를 생성합니다.
+2. 생성한 큐브를 선택합니다.
+3. Inspector 하단에서 *Add Component*를 클릭한 뒤 `cvrlua`로 검색해 *CVR Lua Client Behaviour*를 추가합니다.
 
-## 스크립트 만들기
+## 스크립트 생성과 연결 [#the-script]
 
-1. 스크립트를 모아 둘 폴더를 만드세요. 예를 들어 `Lua/Hello World`를 사용할 수 있습니다. 폴더는 선택 사항이지만 파일을 정리하기 쉽습니다.
-2. 폴더를 마우스 오른쪽 버튼으로 클릭하고 *Create* > *CVR Lua Script*를 선택하세요.
-3. 파일 이름을 `helloworld.lua`로 지정하고 컴포넌트의 스크립트 필드에 할당하세요.
-4. VSCode에서 `Assets`의 상위 폴더인 프로젝트 폴더를 연 다음 `helloworld.lua`를 여세요. VSCode를 아직 설정하지 않았다면 [Lua 시작하기](/lua/getting-started/)를 참고하세요.
+1. 스크립트를 정리할 폴더를 만듭니다. 별도 폴더가 필수는 아니며, 이름은 예를 들어 `Lua/Hello World`로 지정할 수 있습니다.
+2. 폴더를 마우스 오른쪽 버튼으로 클릭한 뒤 *Create* > *CVR Lua Script*를 선택합니다.
+3. 파일 이름을 `helloworld.lua`로 정하고 컴포넌트에서 스크립트를 지정하는 필드에 할당합니다.
+4. VSCode에서 `Assets`를 담고 있는 프로젝트 폴더를 연 뒤 `helloworld.lua`를 엽니다. VSCode 설정이 필요한 경우 [Lua 개발 환경 설정](/lua/getting-started/)의 절차를 먼저 진행합니다.
 
-## 템플릿의 구성
+## 템플릿 구성 [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-템플릿에는 Lua의 두 가지 기능인 함수와 주석이 이미 들어 있습니다.
+Lua에서 함수와 주석을 어떻게 쓰는지 템플릿에서 바로 확인할 수 있습니다.
 
-*함수*는 키워드 `function`과 함수 이름으로 시작합니다. 이름에는 공백을 넣을 수 없고 숫자로 시작할 수도 없습니다. 이름 뒤의 괄호에는 *인수*를 넣으며, 인수가 없다면 괄호를 비워 둡니다. 그 뒤에는 실행할 *문장*을 쓰고 마지막에 `end`를 붙입니다. 함수는 *숫자*, *문자열*(텍스트), *테이블*(목록 또는 키와 값의 구조) 등 여러 타입의 인수를 받을 수 있고, 값을 *반환*할 수도 있습니다.
+*함수*를 정의할 때는 키워드 `function` 다음에 이름을 씁니다. 이름에는 공백을 넣을 수 없으며 첫 글자에 숫자를 쓸 수 없습니다. 이름 뒤의 괄호에는 *매개변수*를 필요한 만큼 적고, 함수가 인수를 받지 않으면 괄호를 비워 둡니다. 이어서 실행할 *문장*을 적고 `end`로 정의를 마칩니다. 함수는 *숫자*, *문자열*(텍스트), *테이블*(목록이나 키와 값으로 이루어진 구조) 등 여러 타입의 인수를 받을 수 있으며, 값을 *반환*할 수도 있습니다.
 
-하이픈 두 개(`--`)로 *주석*을 시작합니다. 인터프리터는 주석을 무시하므로 코드를 읽는 사람을 위한 설명을 넣을 수 있습니다.
+하이픈 두 개(`--`)로 시작하는 부분은 *주석*입니다. 인터프리터가 주석을 무시하므로 코드를 읽는 사람에게만 필요한 설명을 여기에 적습니다.
 
-Unity의 `MonoBehaviour`처럼 Lua Behaviour는 CVR이 아바타, 프롭 또는 월드 오브젝트를 인스턴스화할 때 시작되고 해당 오브젝트가 파괴될 때까지 유지됩니다. CVR은 스크립트가 시작될 때 `Start()`를 한 번 호출하고, 컴포넌트가 활성 상태인 동안 매 프레임 `Update()`를 호출합니다. CVR이 호출할 수 있는 모든 함수는 [이벤트](/lua/api/events/)에 정리되어 있습니다.
+Unity의 `MonoBehaviour`와 마찬가지로 Lua 스크립트 컴포넌트는 CVR이 아바타, 프롭 또는 월드 오브젝트의 인스턴스를 생성할 때 시작되며 그 오브젝트가 파괴될 때까지 유지됩니다. CVR은 스크립트 시작 시 `Start()`를 한 번 호출한 뒤 컴포넌트가 활성 상태인 동안 프레임마다 `Update()`를 호출합니다. CVR이 호출할 수 있는 함수의 전체 목록은 [이벤트](/lua/api/events/)에 나와 있습니다.
 
-## 메시지 출력하기
+## 메시지 출력 [#print-the-message]
 
-`print` 호출을 아래와 같이 `Start()` 안에 추가하세요.
+아래 예제와 같이 `print`를 `Start()` 안에서 호출합니다.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print`는 내장 함수입니다. CVR에서는 메시지를 게임 로그와 게임 내 스크립트 콘솔에 기록합니다.
+Lua 내장 함수인 `print`를 호출하면 CVR이 메시지를 게임 로그와 게임 내 스크립트 콘솔에 출력합니다.
 
-인수가 문자열 리터럴 하나뿐이면 Lua에서는 괄호를 생략할 수 있으므로 `print "Hello, world!"`도 같은 호출입니다. 이렇게 같은 동작을 더 간단히 표현하는 문법을 *문법 설탕*이라고 부릅니다.
+Lua에서 인수가 문자열 리터럴 하나뿐이라면 괄호를 생략한 `print "Hello, world!"`도 같은 함수 호출입니다. 같은 동작을 더 간단하게 표현하는 이런 문법을 *문법 설탕*이라고 합니다.
 
-Lua는 인수를 *위치*로 구분합니다. 첫 번째로 넘긴 값은 함수의 첫 번째 파라미터에, 두 번째 값은 두 번째 파라미터에 들어갑니다.
+Lua에서는 인수의 *위치*에 따라 값을 받을 매개변수가 정해집니다. 첫 번째 값은 첫 번째 매개변수에, 두 번째 값은 두 번째 매개변수에 들어가며 나머지도 같은 방식으로 순서대로 전달됩니다.
 
-## 업로드하기
+## 프롭 업로드 [#upload]
 
-큐브에 `CVRSpawnable`을 추가하고 프롭으로 업로드하세요. 게임에서 이 프롭을 소환하면 게임 로그와 스크립트 콘솔에 "Hello, world!"가 표시됩니다.
+큐브에 `CVRSpawnable`을 추가한 뒤 프롭으로 업로드합니다. 게임에서 프롭을 소환하면 "Hello, world!"가 게임 로그와 스크립트 콘솔에 표시됩니다.

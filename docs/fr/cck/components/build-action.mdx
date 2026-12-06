@@ -1,34 +1,34 @@
 ---
 title: "CCK Build Action"
-description: "Composant réservé à l’éditeur qui active, désactive, modifie, détruit ou instancie des objets pendant la compilation par le CCK, avec une configuration par plateforme cible."
+description: "Composant réservé à l’éditeur qui permet au CCK d’activer, de désactiver, de modifier, de détruire ou d’instancier des objets à la compilation, avec des réglages propres à chaque plateforme cible."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction` applique une série de modifications à votre scène ou à votre prefab pendant la compilation par le CCK. Utilisez-le pour publier des configurations différentes pour Windows et Android à partir du même projet. Le CCK retire le composant avant l’envoi.
+Pendant la compilation d’une scène ou d’un prefab, le CCK applique la série de modifications définie par le composant `CCKBuildAction`. Le même projet peut ainsi servir à publier des configurations distinctes pour Windows et Android. Le CCK retire le composant avant que le contenu soit envoyé.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Réservé à l’éditeur" variant="note" />
 
-Ajoutez-le depuis **Add Component > ChilloutVR Editor > CCK Build Action**. Toutes les modifications s’appliquent à la copie utilisée pour la compilation, ce qui préserve votre scène de travail.
+Pour ajouter le composant, choisissez **Add Component > ChilloutVR Editor > CCK Build Action**. Comme le CCK applique les modifications uniquement à la copie qu’il compile, la scène de travail reste intacte.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
 | `platformType` | `PlatformType` | `Windows, Android` | Indicateurs des plateformes cibles pour lesquelles les actions s’exécutent. |
 | `buildActions` | `BuildAction[]` | vide | Actions à exécuter dans l’ordre. |
 
-### PlatformType (indicateurs)
+### PlatformType (indicateurs) [#platformtype-flags]
 
 | Valeur | Plateforme cible |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-Chaque entrée possède un `actionType` et un `targetObject`. Le reste dépend du type d’action choisi. L’Inspector affiche uniquement les champs qui s’appliquent à ce type.
+Chaque entrée indique le type d’action dans `actionType` et la cible dans `targetObject`. Selon le type sélectionné, l’Inspector n’affiche que les champs supplémentaires utiles à l’action.
 
 | Type d’action | Cible | Champs utilisés | Effet |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
@@ -38,22 +38,22 @@ Chaque entrée possède un `actionType` et un `targetObject`. Le reste dépend d
 | `InstantiateObject` | `GameObject` d’un prefab | aucun | Instancie le prefab, puis exécute les actions de compilation sur la racine de la nouvelle copie. |
 | `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Définit la couche. Si Include Children est activé, l’applique aussi aux enfants directs. |
 
-`SetPropertyValue` lit le champ qui correspond au type de la propriété parmi `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` et `colorValue`. L’Inspector vous signale les autres types, que cette action ne prend pas en charge.
+Pour déterminer la valeur à écrire, `SetPropertyValue` utilise le champ qui correspond au type de la propriété, parmi `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` et `colorValue`. L’Inspector signale les types de propriétés que l’action ne prend pas en charge.
 
-## Comportement
+## Comportement [#behaviour]
 
-Lors du prétraitement des avatars, des objets que vous pouvez faire apparaître et des mondes, le CCK exécute chaque `CCKBuildAction` du contenu. Les actions s’exécutent uniquement si la plateforme cible active correspond à `platformType`. Si vous décochez le composant dans l’Inspector, le CCK l’ignore et ses champs restent grisés tant qu’il est désactivé.
+Au prétraitement d’un avatar, d’un prop ou d’un monde, le CCK passe en revue tous les composants `CCKBuildAction` et exécute leurs actions si la plateforme cible active correspond à `platformType`. Si un composant est désactivé dans l’Inspector, le CCK l’ignore et ses champs restent grisés.
 
-Vous pouvez imbriquer des actions `InstantiateObject` jusqu’à une profondeur de 10, où la compilation les arrête avec une erreur. Seules les actions sur la racine instanciée s’exécutent.
+Les actions `InstantiateObject` peuvent s’imbriquer, mais le CCK interrompt la chaîne avec une erreur dès qu’elle atteint une profondeur de 10. Les seules actions exécutées sur la nouvelle copie sont celles de son GameObject racine.
 
-Si une exception survient, le CCK la consigne dans le journal et interrompt la liste d’actions de ce composant.
+Si une action lève une exception, le CCK l’inscrit dans le journal et abandonne les actions restantes de ce composant.
 
-Comme le composant implémente l’interface de marquage `ICCKEditorOnly` du CCK, réservée à l’éditeur, la compilation le retire avant l’envoi.
+Le composant implémente `ICCKEditorOnly`, l’interface de marquage du CCK pour les composants réservés à l’éditeur, ce qui entraîne son retrait à la compilation avant l’envoi.
 
-## Voir aussi
+## Composant associé [#related]
 
-Voir [CVR Description](cvr-description).
+Consultez la documentation du composant [CVR Description](cvr-description).
 
-## Source
+## Source [#source]
 
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` dans `Assembly-CSharp.dll` et `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` dans `Assembly-CSharp-Editor.dll`.
+Le type `CCK.CE.Runtime.BuildActions.CCKBuildAction` est défini dans `Assembly-CSharp.dll`, et le processeur `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` dans `Assembly-CSharp-Editor.dll`.

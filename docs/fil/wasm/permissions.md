@@ -1,37 +1,37 @@
 ---
-title: Mga Pahintulot at Pagkontrol ng Access
-description: Paano nililimitahan ng CVR ang naa-access ng WASM script gamit ang world o prop linker, context ng may-ari, context ng saklaw at pagsusuri ng access sa bawat binding.
+title: Mga Pahintulot at Pagkontrol sa Access
+description: Mga limitasyon ng CVR sa access ng WASM script ayon sa world o prop linker, context ng may-ari, context ng saklaw at pagsusuri ng access sa bawat binding.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 sourceHash: "92bc3c43b6a5"
 ---
 
-Dalawang layer ang nagtatakda kung ano ang maa-access ng WASM script mo. Una, nakadepende sa uri ng content ang gagamiting linker, kaya walang API na para lang sa world sa mga prop at avatar. Pagkatapos, sa bawat binding, inihahambing ng `WasmAccessManager.CheckAccess` ang context ng may-ari ng script at ang saklaw ng target na object sa mga mask na nakatakda mismo sa code ng binding. Nagti-throw ito ng `WasmAccessDeniedException` kapag hindi tugma ang mga ito.
+Sa dalawang antas nililimitahan ng CVR ang access ng isang WASM script. Una, ang uri ng content ang nagtatakda kung aling linker ang gagamitin, kaya hindi kasama sa mga API ng prop at avatar ang para lamang sa world. Sa ikalawang antas, sinusuri ng `WasmAccessManager.CheckAccess` sa bawat binding kung tugma ang context ng may-ari ng script at ang saklaw ng target na object sa mga mask na nakatakda mismo sa code ng binding. Naglalabas ito ng `WasmAccessDeniedException` kapag may hindi tugma.
 
-## Layer 1. Ang linker
+## Antas 1. Linker [#layer-1-the-linker]
 
-Mula noong CCK 4.0.2 Preview.3, wala nang pagsusuri sa context ng object sa runtime. Ginagamit ang world linker para gumawa ng mga instance ng world at ang prop linker para sa mga prop at avatar (tingnan ang [Arkitektura](architecture.md#two-linkers-world-and-prop)). Sa world linker lang naka-define ang mga function na para lang sa world, gaya ng `Object.Instantiate`, `FileStorage.WriteFile` o `RenderSettings.fog = ...`. Kapag nag-load ang script, pinupunan ng stub na walang laman ang import nito sa prop linker. Kaya kapag tinawag mo ito sa prop o avatar, default na value lang ang makukuha mo at walang exception, na puwedeng makalito sa unang pagkakataon.
+Mula CCK 4.0.2 Preview.3, hindi na sinusuri ang context ng object sa runtime. Sa paggawa ng mga instance, ginagamit ang world linker para sa mga world at ang prop linker para sa mga prop at avatar (tingnan ang [Arkitektura ng WASM](architecture.md#two-linkers-world-and-prop)). Wala sa prop linker ang mga function na para lamang sa world, gaya ng `Object.Instantiate`, `FileStorage.WriteFile` o `RenderSettings.fog = ...`. Sa pag-load, stub na walang ginagawa ang pumupuno sa import ng ganitong function. Dahil dito, default na value lamang ang ibinabalik kapag tinawag ang function mula sa prop o avatar at walang inilalabas na exception, kaya maaaring makalito ang resulta sa unang paggamit.
 
-| Content | Linker | May mga API na para lang sa world |
+| Uri ng content | Linker | Access sa mga API na para lamang sa world |
 | --- | --- | --- |
-| World | World linker | Oo |
-| Prop | Prop linker | Hindi |
-| Avatar | Prop linker | Hindi |
+| World | World linker | Mayroon |
+| Prop | Prop linker | Wala |
+| Avatar | Prop linker | Wala |
 
-Para pumili ng code na iko-compile ayon sa uri ng content, gamitin ang mga define na `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` at `CVR_SCRIPTING_CONTEXT_AVATAR` (tingnan ang [Paggawa ng Script](authoring.md#compile-defines)).
+Gamitin ang mga define na `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` at `CVR_SCRIPTING_CONTEXT_AVATAR` upang matukoy sa pag-compile kung aling code ang isasama para sa bawat uri ng content (tingnan ang [Pagsulat ng WASM Script](authoring.md#compile-defines)).
 
-## Layer 2. Ang context ng script
+## Antas 2. Context ng script [#layer-2-the-script-context]
 
-Inuuri ng `CVRScriptContext` ang VM ayon sa component na `ICleanableContent` ng root.
+Inuuri ng `CVRScriptContext` ang VM batay sa `ICleanableContent` na component ng root.
 
 | Component ng root | `ObjectContext` | `OwnerContext` |
 | --- | --- | --- |
 | `CVRWorld` | `World` | `Any` |
 | `CVRSpawnable` na na-spawn ng lokal na manlalaro | `Prop` | `Self` |
-| `CVRSpawnable` na na-spawn ng iba | `Prop` | `Other` |
-| Iba pang component, kabilang ang `CVRAvatar` | `None` | `None` |
+| `CVRSpawnable` na na-spawn ng ibang manlalaro | `Prop` | `Other` |
+| Lahat ng iba pa, kabilang ang `CVRAvatar` | `None` | `None` |
 
-Ang mga enum ay `CVRScriptObjectContext` at ang mga kaugnay nitong enum. Nasa `WasmScripting.CVRScriptObjectContext` ang mga kopya sa CCK.
+Ginagamit sa pag-uuring ito ang `CVRScriptObjectContext` at ang mga kaugnay nitong enum, na may mga kopya sa CCK sa `WasmScripting.CVRScriptObjectContext`.
 
 ```csharp
 [Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
@@ -40,29 +40,29 @@ Ang mga enum ay `CVRScriptObjectContext` at ang mga kaugnay nitong enum. Nasa `W
                                                     Any = Self | ExternalContent | GameInternal }
 ```
 
-Inalis na ang `Avatar` sa mga value ng `CVRScriptObjectContext`. Sa context pa rin ng object nakadepende ang compute budget (tingnan ang [Mga Limitasyon](limits.md#compute-budget)).
+Wala na ang `Avatar` sa mga value ng `CVRScriptObjectContext`, at ang context ng object pa rin ang batayan ng compute budget (tingnan ang [Mga limitasyon](limits.md#compute-budget)).
 
-:::caution[Mga avatar script sa build na ito]
-`None` ang context ng may-ari kapag avatar ang root, at walang mask ng may-ari na tugma sa `None`, kahit ang `Any`. Kaya sa build ng laro na public-scripting 2026-11-28 (build 27001621), pumapalya sa mga avatar script ang bawat binding na tumatawag sa `CheckAccess`. Puwede pa ring gamitin ng mga avatar script ang mga binding na lumalaktaw sa pagsusuri. Kabilang dito ang karamihan sa mga getter ng CVR, gaya ng `Player.GetAllPlayers` at `Avatar.GetWearer`, pati ang mga tawag sa networking. Kahit ang mga simpleng getter gaya ng `Transform.position` ay nagti-throw ng `WasmAccessDeniedException` sa mga awtomatikong nabuong Unity binding. Laging `Self` / `Any` ang gamit sa test mode ng CCK editor, kaya makikita mo lang ito kapag nag-test ka sa client.
+:::caution[Mga script ng avatar sa build na ito]
+Kapag avatar ang root, `None` ang context ng may-ari, at walang mask ng may-ari na tumutugma sa `None`, kahit ang `Any`. Kaya sa public-scripting build ng laro noong 2026-11-28 (build 27001621), hindi gumagana sa mga script ng avatar ang anumang binding na tumatawag sa `CheckAccess`. Magagamit pa rin ng mga script na ito ang mga binding na lumalaktaw sa pagsusuri, kabilang ang mga tawag sa networking at karamihan sa mga getter ng CVR, gaya ng `Player.GetAllPlayers` at `Avatar.GetWearer`. Sa mga awtomatikong binuong Unity binding, kahit ang mga simpleng getter gaya ng `Transform.position` ay naglalabas ng `WasmAccessDeniedException`. Palaging `Self` / `Any` ang ginagamit sa test mode ng CCK editor, kaya sa pagsubok lamang sa client makikita ang problemang ito.
 :::
 
-## Saklaw ng target na object
+## Saklaw ng target na object [#scope-of-a-target-object]
 
-Kapag binalot ng host ang isang object sa isang handle, itinatala ng `WasmAccessManager.GetWrappedObjectScope` ang saklaw nito ayon sa unang tuntuning tumutugma.
+Kapag gumawa ang host ng handle para sa isang object, itinatala ng `WasmAccessManager.GetWrappedObjectScope` ang saklaw ng object batay sa unang kondisyong natutugunan sa pagkakasunod na ito.
 
-1. Bahagi ng prefab asset. `None` ang saklaw at walang tumatanggap nito.
-2. Internal na object ng CVR (`ContentTools.IsInternalObject`). `ExternalContent` ang saklaw.
-3. Prop VM at child ng root ng prop ang object. `Self` ang saklaw.
-4. World VM at nasa scene ng world ang object (wala sa `DontDestroyOnLoad`). `Self` ang saklaw.
-5. Lahat ng iba pa, gaya ng ibang mga manlalaro, avatar at prop. `ExternalContent` ang saklaw.
+1. Kung bahagi ng prefab asset ang object, `None` ang saklaw at walang pagsusuring tatanggap dito.
+2. Kung internal na object ng CVR (`ContentTools.IsInternalObject`), `ExternalContent` ang saklaw.
+3. Kung VM ng prop ang ginagamit at child ng root ng prop ang object, `Self` ang saklaw.
+4. Kung VM ng world ang ginagamit at nasa scene ng world ang object (wala sa `DontDestroyOnLoad`), `Self` ang saklaw.
+5. Para sa lahat ng iba pa, gaya ng ibang manlalaro, avatar at prop, `ExternalContent` ang saklaw.
 
-Palaging `Self` ang saklaw ng mga behaviour handle na ipinapasa sa script mo. Makikita ang `GameInternal` sa enum at sa mga error message, pero walang code sa build na ito na nag-a-assign nito.
+Palaging `Self` ang saklaw na itinatakda sa mga handle ng behaviour na ipinapasa sa script. Kasama ang `GameInternal` sa enum at lumilitaw ito sa mga mensahe ng error, ngunit walang code sa build na ito na nagtatalaga ng saklaw na iyon.
 
-Sa script, gamitin ang `WasmUtils.GetScopeContext(obj)` para malaman ang saklaw ng object at ang `WasmUtils.GetOwnerContext()` para malaman ang context ng may-ari ng script.
+Mula sa script, makukuha ang saklaw ng isang object sa `WasmUtils.GetScopeContext(obj)` at ang context ng may-ari ng mismong script sa `WasmUtils.GetOwnerContext()`.
 
-## CheckAccess
+## CheckAccess [#checkaccess]
 
-Nasa `WasmScripting.WasmAccessManager` ang pagsusuri.
+Ganito ang deklarasyon ng pagsusuri sa `WasmScripting.WasmAccessManager`.
 
 ```csharp
 public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
@@ -71,15 +71,15 @@ public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
                         string member = null)
 ```
 
-Saklaw muna ang sinusuri. Nagti-throw ito kapag zero ang `scopeContextMask & targetScopeContext`. Pagkatapos, sinusuri nito ang may-ari at nagti-throw kapag zero ang `ownerContextMask & OwnerContext`. Kapag bumagsak ang pagsusuri ng saklaw, may mensaheng gaya ng `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Kapag sa may-ari bumagsak, may mensaheng gaya ng `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
+Saklaw muna ang sinusuri ng method, at naglalabas ito ng exception kung zero ang `scopeContextMask & targetScopeContext`. Pagkatapos, sinusuri nito ang context ng may-ari at naglalabas ng exception kung zero ang `ownerContextMask & OwnerContext`. Kung sa pagsusuri ng saklaw nabigo ang tawag, lalabas ang mensaheng gaya ng `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Kung sa pagsusuri ng may-ari nabigo ang tawag, halimbawa ng mensahe ang `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
 
-Tinatawag ito ng mga binding sa pamamagitan ng `WasmBindingUtils.CheckAccess`. Sinasalo ng binding ang exception at ipinapasa ito sa guest gamit ang `WasmBindingUtils.RaiseException`, kaya puwede mo itong saluhin gamit ang `try`/`catch`. Nila-log din ng host bilang error ang bawat exception na ipinapasa nito.
+Sa `WasmBindingUtils.CheckAccess` dumaraan ang pagsusuri sa bawat binding na tumatawag dito. Kapag sumalo ng exception ang binding, ipinapasa nito ang exception sa guest gamit ang `WasmBindingUtils.RaiseException`, kaya maaari itong saluhin ng script sa `try`/`catch`. Itinatala rin ng host sa log bilang error ang bawat exception na ipinapasa sa guest.
 
-## Mga halimbawa
+## Mga halimbawa ng pagsusuri ng access [#worked-examples]
 
-### Transform.position
+### Transform.position [#transformposition]
 
-Sa `TransformLinks`, magkaiba ang mask ng saklaw na ginagamit ng getter at setter.
+Magkaiba ang mga mask ng saklaw na ginagamit ng getter at setter sa `TransformLinks`.
 
 ```csharp
 // Transform_get_position_1
@@ -93,47 +93,47 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
     current.AccessManager.GetScope(selfId), "Transform_set_position_1");
 ```
 
-Puwede mong basahin ang posisyon ng anumang transform na makukuhanan mo ng handle (maliban sa mga prefab asset). Sa sarili mong content, puwede mo ring galawin ang mga transform.
+Maaaring basahin ng script ang posisyon ng anumang transform na makukuhanan nito ng handle, maliban sa mga prefab asset. Ang mga transform lamang na nasa loob ng sariling content ng script ang maaaring galawin.
 
-### Prop.Destroy
+### Prop.Destroy [#propdestroy]
 
-Sa `PropBindings`, kailangan ang `Self` na context ng may-ari at puwede ang anumang saklaw. Magagamit ito ng mga world script (may-aring `Any`) at ng prop na tumatakbo sa client ng nag-spawn sa kanya. Sa client lang na iyon ito magagamit ng prop.
+Sa `PropBindings`, kailangan ang `Self` na context ng may-ari, at pinapayagan ang anumang saklaw. Maaaring tumawag sa function ang mga script ng world (na may `Any` na context ng may-ari). Para sa mga script ng prop, sa client lamang ng manlalarong nag-spawn ng prop maaaring tumawag sa function.
 
-### LocalPlayer.Respawn
+### LocalPlayer.Respawn [#localplayerrespawn]
 
-Sinusuri ng `LocalPlayerBindings` ang `(Any, Any, Any)` at nasa parehong linker ang function, kaya parehong makakapag-respawn ng lokal na manlalaro ang mga world at prop script.
+Gumagamit ang `LocalPlayerBindings` ng `(Any, Any, Any)` sa pagsusuri. Dahil nasa dalawang linker ang function, maaaring i-respawn ang lokal na manlalaro mula sa mga script ng world at prop.
 
-## Mga karaniwang patakaran
+## Mga karaniwang tuntunin sa access [#rules-of-thumb]
 
-Ganito ang karamihan sa mga nabuong binding, bagaman puwedeng iba ang patakaran ng ilang binding.
+Naaangkop ang mga tuntunin sa talahanayan sa karamihan ng mga awtomatikong binuong binding, bagaman maaaring iba ang mga kondisyon sa ilang binding.
 
-| Uri ng tawag | May-ari | Saklaw |
+| Uri ng tawag | Context ng may-ari | Saklaw |
 | --- | --- | --- |
 | Mga getter ng instance | `Any` | `Self` o `ExternalContent` |
-| Mga setter ng instance at mga method na nagbabago rito | `Any` | `Self` |
-| Mga parameter na object na binalot sa handle | `Any` | Karaniwang sinusuri gamit ang parehong mask ng target |
-| Mga static helper sa mga value type (`Vector3`, `Mathf`, `Quaternion`) | Wala | Wala, tumatakbo sila sa loob ng guest |
-| Mga getter ng CVR (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Karaniwang walang pagsusuri | Karaniwang walang pagsusuri |
-| Mga mutator ng CVR (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, `Self` para sa `Prop.Destroy` | `Any` o ang saklaw ng target |
+| Mga setter at iba pang method na nagbabago sa instance | `Any` | `Self` |
+| Mga parameter na object na nasa handle | `Any` | Kadalasang ang mask ng target din ang gamit sa pagsusuri |
+| Mga static helper ng mga value type (`Vector3`, `Mathf`, `Quaternion`) | Wala | Wala dahil sa loob ng guest tumatakbo ang mga ito |
+| Mga getter ng CVR (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Kadalasang walang pagsusuri | Kadalasang walang pagsusuri |
+| Mga mutator ng CVR (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, at `Self` para sa `Prop.Destroy` | `Any` o ang saklaw ng target |
 
-Malaya kang magbasa at sa sarili mong content ka lang puwedeng magsulat. Kapag pumalya ang tawag, makikita mo sa resulta kung aling pagsusuri ang humarang dito.
+Sa pangkalahatan, malayang makapagbabasa ang script at makapagsusulat lamang sa loob ng sariling content. Kapag nabigo ang isang tawag, ipinahihiwatig ng sintomas kung aling pagsusuri ang humarang dito.
 
 | Sintomas | Sanhi at solusyon |
 | --- | --- |
-| "requires Self scope" | Nag-access ka ng object na nasa labas ng root ng content mo. Gumamit ng reference sa child ng sarili mong root. |
-| "requires Self owner context" | Sa client lang na may-ari ng content gumagana ang tawag. Suriin muna ang `WasmUtils.GetOwnerContext()`. |
-| Walang exception pero walang nangyayari | Para lang sa world ang function at nasa prop o avatar ang script mo. |
+| "requires Self scope" | Nag-access ang script ng object na nasa labas ng root ng content nito. Gumamit ng reference sa isang child ng root ng content ng script. |
+| "requires Self owner context" | Gumagana lamang ang tawag sa client na may-ari ng content. Suriin muna ang `WasmUtils.GetOwnerContext()`. |
+| Walang exception at walang epekto | Para lamang sa world ang function, samantalang nasa prop o avatar ang script. |
 
-## Source
+## Pinagmulan [#source]
 
-| Type | Gamit |
+| Uri | Gamit |
 | --- | --- |
-| `CVRScriptContext` | Context ng object at may-ari mula sa component ng root. |
-| `WasmAccessManager` | Talaan ng mga handle, `GetWrappedObjectScope`, at `CheckAccess`. |
-| `WasmBindingUtils` | Wrapper ng `CheckAccess`, `RaiseException`, at mga pangalan ng saklaw at may-ari. |
-| `WasmAccessDeniedException` | Type ng exception. |
-| `WasmScripting.CVRScriptContext` | Kopya sa CCK, kasama ang fallback na `Self` / `Any` na para lang sa editor. |
+| `CVRScriptContext` | Mga context ng object at may-ari batay sa component ng root. |
+| `WasmAccessManager` | Talaan ng mga handle, `GetWrappedObjectScope` at `CheckAccess`. |
+| `WasmBindingUtils` | Wrapper ng `CheckAccess`, `RaiseException` at mga pangalan ng saklaw at may-ari. |
+| `WasmAccessDeniedException` | Type ng inilalabas na exception. |
+| `WasmScripting.CVRScriptContext` | Kopya sa CCK, kasama ang fallback na `Self` / `Any` na ginagamit lamang sa editor. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Pahintulot ng World](world-permissions.md) ang mga kakayahang nangangailangan ng pahintulot ng user bukod sa mga pagsusuring ito. Ipinapaliwanag sa [Arkitektura](architecture.md) kung paano hinahati ang mga API sa dalawang linker. Nakalista sa [Mga Host Function ng CVR](api/cvr-bindings.md) ang mga mask ng bawat function.
+Tinatalakay sa [Mga Pahintulot ng World](world-permissions.md) ang mga kakayahang nangangailangan din ng pahintulot ng user bukod sa mga pagsusuring ito. Ipinapaliwanag sa [Arkitektura ng WASM](architecture.md) ang paghahati ng mga API sa dalawang linker, at nakalista sa [Mga Host Function ng CVR](api/cvr-bindings.md) ang mga mask ng bawat function.

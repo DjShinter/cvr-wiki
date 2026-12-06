@@ -1,13 +1,13 @@
 ---
-title: "Finn spillere i en instans"
-description: "Hent spillerantallet, alle spillere, andre spillere, den lokale spilleren eller den nærmeste spilleren med PlayerAPI."
+title: "Spillere i en instans"
+description: "Bruk PlayerAPI til å telle spillerne, hente alle eller bare dem på andre klienter, og slå opp den lokale eller nærmeste spilleren."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Den globale verdien `PlayerAPI` gir deg det du trenger for å finne spillere. Kodebitene dekker de vanligste tilfellene. Den fullstendige lista over medlemmer finner du på [PlayerAPI](../api/player-api).
+Bruk den globale verdien `PlayerAPI` til å finne spillere. Eksemplene nedenfor dekker de vanligste oppslagene, og den fullstendige oversikten over medlemmer står i [PlayerAPI](../api/player-api).
 
-## Antall spillere
+## Spillerantall [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Alle spillere
+## Alle spillere [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Andre spillere
+## Spillere på andre klienter [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Den lokale spilleren
+## Lokal spiller [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Nærmeste spiller
+## Nærmeste spiller [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

@@ -1,20 +1,20 @@
 ---
 title: 点击游戏
-description: 一个在世界中运行的单人点击游戏，计数达到指定阈值时会解锁场景中的对象。
+description: 适用于世界的单人点击游戏。玩家点击按钮累积计数，达到设定的阈值即可解锁场景对象。
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-点击按钮会增加计数，每当计数达到你设定的阈值，对应的 `GameObject` 就会显示出来，例如底座、装饰或门。状态全部保存在本地，不经过网络同步，所以每个玩家都有自己的计数。解锁档位在 Inspector 中配置，状态放在带 `[WasmSerialized]` 的字段中，HUD 只在状态变化时更新。
+玩家每点击一次按钮，计数就会增加，达到预设阈值时便会显示对应的 `GameObject`，例如底座、装饰物或门。游戏状态只在本地维护，无需网络通信，因此每名玩家的计数都独立累积。解锁档位在 Inspector 中配置，游戏状态保存在带 `[WasmSerialized]` 特性的字段中，HUD 则只在状态变化时更新。
 
-## 场景配置
+## 场景配置 [#scene-setup]
 
-在世界场景中创建一个 Canvas，添加「点击」按钮（将 `onClick` 接到 `OnClicked`）和「重置」按钮（将 `onClick` 接到 `OnResetClicked`），再添加两个 `TextMeshProUGUI`，分别命名为 `countLabel` 和 `hintLabel`。
+在世界场景中创建 Canvas，添加「点击」和「重置」两个按钮，将前者的 `onClick` 绑定到 `OnClicked`，后者的 `onClick` 绑定到 `OnResetClicked`。再添加两个 `TextMeshProUGUI`，分别命名为 `countLabel` 和 `hintLabel`。
 
-把 `Clicker` 组件挂到世界根对象上，在 Inspector 中为两个 TMP 字段赋值，再填写 `tiers[]` 数组。每个档位都引用一个要切换激活状态的 `GameObject`，并设有解锁阈值和给玩家看的标签。先把各档位的 GameObject 设为未激活，计数达到相应阈值时，脚本就会激活它们。
+将 `Clicker` 组件添加到世界根对象，在 Inspector 中绑定两个 TMP 文本组件并填写 `tiers[]` 数组。每个档位都要指定一个用于切换激活状态的 `GameObject`、解锁阈值和显示给玩家的标签。将各档位对应的对象预先设为未激活状态，脚本会在计数达到相应阈值时将其激活。
 
-## 代码
+## 核心代码 [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-源文件是 `examples/world/Clicker.cs`。
+示例代码取自 `examples/world/Clicker.cs`。
 
-`Tier` 是标注了 `[Serializable]` 的结构体，包含一个 `GameObject` 和一个 `string`，CCK 的源代码生成器会为它生成序列化代码。把这类嵌套类型声明为 `partial`，生成的代码才能成为同一类型的一部分。
+`Tier` 是带有 `[Serializable]` 特性的结构体，其中包含一个 `GameObject` 和一个 `string`，由 CCK 的源代码生成器为其生成序列化代码。此类嵌套类型须声明为 `partial`，生成的代码才能与原有定义合并。
 
-## 实用技巧与常见错误
+## 实现要点与常见错误 [#tips-and-common-mistakes]
 
-保留 `count` 上的 `[WasmSerialized]`，这样在 Inspector 中设置的初始值就能带入运行时。直接在 Inspector 里配置档位，拖放对象即可完成赋值，无需在运行时用代码创建这些条目。
+为 `count` 保留 `[WasmSerialized]` 特性，使运行时能采用 Inspector 中配置的初始值。档位表的用途就是在 Inspector 中拖放对象来配置档位，无需在运行时用代码创建各条目。
 
-只在档位变化时修改场景。每次点击时遍历档位数组的开销很小，这段代码完全在模块里运行。调用 `SetActive` 前会比较 `newUnlocked` 和 `unlockedIndex`，只有两者不同时才执行一轮 `SetActive(...)`。也无需每次点击都创建 `StringBuilder`。每个事件做一次字符串插值就够了，即使每秒点击数千次，开销也在预算内。
+场景只需在档位切换时更新。每次点击后遍历档位数组的代码都在模块内运行，开销很小，而 `SetActive` 只在 `newUnlocked` 与 `unlockedIndex` 不同时调用，因此每次档位切换只会执行一轮 `SetActive(...)`，不必在每次点击时都更新对象。每次点击也无需新建 `StringBuilder`，每个事件做一次字符串插值即可，即使每秒点击数千次，开销也在预算内。
 
-如果你要保存进度，可以参考[放置游戏](idle.md)，在重置、解锁或短暂无操作时把 `count` 写入 `FileStorage`，避免每次点击都写入。只有做多人模式时才需要考虑通过网络同步计数。点击游戏通常只记录个人进度，而网络同步还需要处理所有权。
+如需持久化保存进度，可参考[放置游戏](idle.md)，只在重置、解锁或短暂空闲后将 `count` 写入 `FileStorage`，无需每次点击都写。点击游戏通常只记录个人进度，因此应仅在多人模式下同步计数，网络同步还会带来所有权处理问题。
 
-## 验证器
+## 脚本验证 [#validator]
 
-将 `Clicker.cs` 粘贴到[验证器](../../validator.mdx)中，选择 **World** 上下文。脚本没有用到世界专用接口，所以也可以在道具中运行。
+将 `Clicker.cs` 粘贴到[脚本验证器](../../validator.mdx)中，并选择 **World** 上下文。脚本未调用仅限世界的接口，因此也能在道具中运行。
 
-## 扩展玩法
+## 玩法扩展 [#extending-it]
 
-如果你想让计数随时间自动增加，可以接着看[放置游戏](idle.md)。要给升级增加花费，可在解锁时从 `count` 中扣除相应数值，在重置时返还。要添加声音反馈，可以创建一个带 `AudioSource` 的子对象，在 `OnClicked` 中播放音频片段（`AudioSource.Play()` 已绑定）。
+加入随时间自动增加计数的功能，就可在此基础上做成[放置游戏](idle.md)。如果升级需要消耗计数，可以在解锁时从 `count` 中扣除费用，并在重置时返还。要添加音效反馈，可创建带 `AudioSource` 的子对象，再在 `OnClicked` 中播放音频片段（`AudioSource.Play()` 已提供绑定）。
 
-## 完整源码
+## 完整源码 [#full-source]
 
 ```csharp
 using TMPro;

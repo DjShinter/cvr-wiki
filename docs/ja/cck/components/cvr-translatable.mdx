@@ -1,25 +1,25 @@
 ---
 title: "CVR Translatable"
-description: "プレイヤーの言語に合わせてテキスト、TextMeshPro のテキスト、オーディオクリップ、GameObject を切り替えます。現在のゲームではコンテンツフィルターによって除去されます。"
+description: "プレイヤーが選んだ言語に応じてテキストや TextMeshPro の表示、オーディオクリップ、ゲームオブジェクトを切り替えるコンポーネントで、現在のゲームではコンテンツフィルターによって除去されます。"
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-CVR Translatable は、テキスト、TextMeshPro のテキスト、オーディオクリップ、GameObject を言語ごとに用意し、プレイヤーがゲームで選んだ言語に合うものに切り替えるコンポーネントです。現在のゲームではコンテンツフィルターに対応するルールがなく、コンテンツの読み込み時に除去されるため使えません。
+CVR Translatable に通常のテキストや TextMeshPro に表示する文言、オーディオクリップ、ゲームオブジェクトを言語別に登録しておくと、プレイヤーがゲームで選んだ言語に合わせて切り替わります。現在のゲームでは、コンテンツフィルターに対応するルールがなく、読み込み時に除去されるため、この機能は使えません。
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="許可リスト未登録" variant="caution" />
 
-:::caution[Removed on load]
-`CVRTranslatable` はゲームのコンテンツフィルターのルールに含まれていません。ルールのないコンポーネントは、アバター、プロップ、ワールドの読み込み時に破棄されます。CCK のメニューには残っており、`Deprecated` の指定もありませんが、現在のゲームビルドでは機能しません。
+:::caution[読み込み時の除去]
+ゲームは、アバター、プロップ、ワールドを読み込む際に、`CVRTranslatable` のようにコンテンツフィルターにルールが登録されていないコンポーネントを破棄します。CCK のメニューからは引き続き追加でき、`Deprecated` の指定もありませんが、現在のゲームビルドでは機能しません。
 :::
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
 | `Translatables` | `List<ObjectTranslatable_t>` | 翻訳対象ごとに 1 つのエントリーを設定します。 |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -30,9 +30,9 @@ CVR Translatable は、テキスト、TextMeshPro のテキスト、オーディ
 | `Source` | `AudioSource` | | `AudioClip` の割り当て先となる AudioSource です。 |
 | `FallbackLanguage` | `string` | `en` | 該当する翻訳がない場合に使う言語です。 |
 
-CCK では、`CCK_ADDIN_TRANSLATABLE_TMP` が定義されている場合に限り、`TextMeshPro` 型と `TmpText` フィールドが存在します。
+CCK で `TextMeshPro` 型と `TmpText` フィールドが用意されるのは、`CCK_ADDIN_TRANSLATABLE_TMP` が定義されている場合に限られます。
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -41,9 +41,9 @@ CCK では、`CCK_ADDIN_TRANSLATABLE_TMP` が定義されている場合に限�
 | `Clip` | `AudioClip` | | `AudioClip` に使うオーディオクリップです。 |
 | `Object` | `GameObject` | | `GameObject` に使うオブジェクトです。 |
 
-## ゲーム側の動作
+## ゲーム側の動作 [#game-side-behaviour]
 
-言語を切り替える処理は、ゲーム側のクラスに残っています。エントリーごとにプレイヤーの言語を探し、該当する翻訳がなければ `FallbackLanguage` を使います。選んだ翻訳は、エントリーの型に応じて次のように適用されます。
+ゲーム側のクラスに残っている言語切り替えの処理では、エントリーごとに、プレイヤーの言語設定に一致する翻訳を探します。一致する翻訳がなければ `FallbackLanguage` の翻訳を選び、いずれの場合もエントリーの型に応じて次のように適用します。
 
 | `Type` | 処理 |
 | --- | --- |
@@ -51,6 +51,6 @@ CCK では、`CCK_ADDIN_TRANSLATABLE_TMP` が定義されている場合に限�
 | `AudioClip` | 該当するオーディオクリップを `Source` に割り当てます。再生はしません。 |
 | `GameObject` | 該当する翻訳のオブジェクトをアクティブにし、それ以外を非アクティブにします。 |
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRTranslatable` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` が該当します。
+コンポーネントの `ABI.CCK.Components.CVRTranslatable` は `Assembly-CSharp.dll` にあり、エディター側の `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` は `Assembly-CSharp-Editor.dll` にあります。

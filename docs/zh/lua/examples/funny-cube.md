@@ -1,11 +1,11 @@
 ---
 title: "趣味立方体"
-description: "让道具上的 GameObject 绕随机轴旋转，并每隔 10 秒移动到附近的随机位置。"
+description: "使道具中的 GameObject 绕随机选定的轴旋转，每隔 10 秒将它移到附近的随机位置。"
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-这个道具脚本让 GameObject 绕随机轴旋转。每隔 10 秒，脚本会把它移到初始位置附近的随机位置，并重新选一条旋转轴。脚本还会强制道具每帧同步。把它放进道具上的 `CVRLuaClientBehaviour` 组件。
+将此脚本放入道具中的 `CVRLuaClientBehaviour` 组件后，脚本会让所在的 GameObject 绕随机选定的轴旋转。每隔 10 秒，脚本都会将对象移到初始位置附近的随机位置，并重新选择旋转轴。脚本还会强制道具每帧同步。
 
 ```lua
 -- From scripting team meeting notes:

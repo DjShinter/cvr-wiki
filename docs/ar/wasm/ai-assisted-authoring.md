@@ -1,21 +1,21 @@
 ---
-title: "كتابة النصوص البرمجية بمساعدة الذكاء الاصطناعي"
-description: "كيف تستعين بـ Claude أو Gemini أو ChatGPT أو نموذج Ollama محلي لكتابة نصوص WASM تُصرّف وتعمل في CVR، مع قواعد البيئة المعزولة وتعليمات نظام جاهزة للصق وقائمة للتحقق من النتيجة."
+title: "كتابة نصوص WASM بمساعدة الذكاء الاصطناعي"
+description: "قواعد البيئة المعزولة وتعليمات نظام جاهزة للصق وقائمة تحقّق تساعد Claude وGemini وChatGPT ونماذج Ollama المحلية على إنتاج نصوص WASM تُصرَّف وتعمل في CVR."
 tags: [wasm, ai, authoring]
 sourceHash: "f7555d36c612"
 ---
 
-يمكن لمساعد الذكاء الاصطناعي كتابة نصوص WASM لـ CVR إذا وضّحت له ما تسمح به البيئة المعزولة قبل أن يبدأ. أعطه تعليمات النظام أدناه وقائمة الواجهات الخاصة بـ CVR، ثم راجع ما يكتبه وفق قائمة التحقق قرب نهاية الصفحة. ترجع معظم مشكلات هذه النصوص إلى أسباب متكرّرة، منها إغفال `[ExternallyVisible]`، أو استخدام أساليب مألوفة من VRChat، أو استدعاء واجهات مخصّصة للعوالم داخل عنصر قابل للاستدعاء أو شخصية افتراضية.
+يمكن لمساعد الذكاء الاصطناعي كتابة نصوص WASM لـ CVR إذا تلقّى قبل البدء وصفًا لما تسمح به البيئة المعزولة. ويُزوَّد المساعد بتعليمات النظام أدناه ومرجع الواجهات الخاصة بـ CVR، ثم تُراجَع الشيفرة الناتجة وفق قائمة التحقّق قرب نهاية الصفحة. وترجع معظم الأعطال في هذه النصوص إلى إغفال `[ExternallyVisible]`، أو تطبيق أساليب متّبعة في VRChat، أو استخدام استدعاءات تقتصر على العوالم في نصوص العناصر القابلة للاستدعاء أو الأفاتارات.
 
-يصرّف NativeAOT شيفرة C# الخاصة بنصوص WASM في CVR إلى وحدة `.wasm` تعمل داخل [Wasmtime](https://wasmtime.dev) في عميل CVR. الواجهات التي يتيحها المضيف محدودة ومعروفة. وقد يفترض مساعد الذكاء الاصطناعي أن مكتبة .NET الأساسية (BCL) متاحة بكاملها، فيكتب شيفرة تُصرّف في مشروع C# عادي لكن ترفضها أداة التحقق عند البناء في CCK، أو لا تنفّذ شيئًا وقت التشغيل من دون إظهار خطأ.
+يصرّف NativeAOT شيفرة C# لنصوص WASM في CVR إلى وحدة `.wasm` ينفّذها [Wasmtime](https://wasmtime.dev) داخل عميل CVR. والواجهات التي يتيحها المضيف محدودة ومعروفة، لكن مساعد الذكاء الاصطناعي قد يفترض أن مكتبة الأصناف الأساسية في .NET متاحة بكاملها، فينتج شيفرة تُصرَّف في مشروع C# عادي ثم ترفضها أداة التحقّق أثناء البناء باستخدام CCK، أو تُنفَّذ وقت التشغيل بلا أثر ظاهر أو رسالة خطأ.
 
-## أعطِ المساعد الصفحات بصيغتها الأصلية
+## مراجع Markdown للمساعد [#give-the-assistant-the-raw-pages]
 
-غالبًا ما تجلب أدوات الويب ملخّصًا للصفحة المعروضة وتحذف كتل الشيفرة، لذا وجّه المساعد إلى نسخ Markdown. أضف `.md` إلى عنوان أي صفحة (مثل https://cvr.wiki/wasm/api/cvr-input.md)، أو أعطه https://cvr.wiki/wasm/llms-full.txt وhttps://cvr.wiki/wasm/api/llms-full.txt لقراءة الأقسام كاملة، وhttps://cvr.wiki/llms.txt لفهرس الصفحات. إذا كنت تكتب نصًا لعنصر قابل للاستدعاء، فإن [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) هو أقصر مرجع يغطّي ما تحتاج إليه. يبيّن توفّر كل عضو في Physics وCamera وInput وواجهات CVR، ويقدّم مثالًا يعمل لفحص الإصابة بشعاع.
+غالبًا ما تعيد أدوات جلب صفحات الويب ملخّصًا للصفحة كما تظهر في المتصفّح وتحذف منه كتل الشيفرة، لذا يُفضَّل تزويد المساعد بنسخ Markdown. ويمكن الحصول على نسخة أي صفحة بإضافة `.md` إلى عنوانها (مثل https://cvr.wiki/wasm/api/cvr-input.md)، أو الرجوع إلى https://cvr.wiki/wasm/llms-full.txt وhttps://cvr.wiki/wasm/api/llms-full.txt لأقسام كاملة، وإلى https://cvr.wiki/llms.txt لفهرس الصفحات. ولإعداد نص برمجي لعنصر قابل للاستدعاء، يقدّم [دليل برمجة العناصر القابلة للاستدعاء](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md) أقصر مرجع يبيّن بدقّة ما هو متاح من أعضاء Physics وCamera وInput وواجهات CVR، ويورد طريقة مجرّبة لفحص الإصابة بشعاع.
 
-## ما ينبغي أن يعرفه المساعد قبل أن يكتب الشيفرة
+## تعليمات النظام قبل كتابة الشيفرة [#what-the-ai-must-understand-before-it-writes-a-line]
 
-الصق النص التالي في تعليمات النظام. استخدم تعليمات المشروع في Claude أو سياق Gem في Gemini أو Custom Instructions في ChatGPT أو `SYSTEM` في ملف Modelfile الخاص بـ Ollama.
+يُلصق النص أدناه في موضع تعليمات النظام، أي في تعليمات المشروع في Claude، أو سياق Gem في Gemini، أو إعداد Custom Instructions في ChatGPT، أو سطر `SYSTEM` في ملف Modelfile في Ollama.
 
 ```text
 You are helping write a CVR WASM script — a partial C# class that extends
@@ -114,44 +114,44 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## الواجهات المربوطة الخاصة بـ CVR (لقطة مرجعية)
+## الواجهات المربوطة الخاصة بـ CVR في هذه النسخة [#cvr-specific-binding-surface-snapshot]
 
-> تخصّ هذه اللقطة CCK 4.0.3-Preview.2-WASM (وحدة WASM 0.0.86)، فراجعها عند صدور كل إصدار جديد من CCK. تجد واجهات Unity في صفحة [الأنواع والأعضاء المربوطة](/wasm/api/bindings-surface/)، التي تبيّن أيضًا الأنواع المخصّصة للعوالم.
+> يستند هذا المرجع إلى CCK 4.0.3-Preview.2-WASM (وحدة WASM 0.0.86)، لذا ينبغي التحقّق منه عند صدور كل إصدار جديد من CCK. وتعرض صفحة [الأنواع والأعضاء المربوطة](/wasm/api/bindings-surface/) واجهات Unity، مع تمييز الأنواع التي تقتصر على العوالم.
 
-معظم الواجهات المتاحة من Unity. تعمل Camera وMesh وAnimator وNavMeshAgent وRectTransform وAudioSource وMaterial وTexture2D وغيرها كما يصفها توثيق Unity، مع مراعاة أن الأعضاء المخصّصة للعوالم لا تنفّذ شيئًا في العناصر القابلة للاستدعاء والشخصيات الافتراضية. الأصناف أدناه من إضافات CVR، لذلك لا تجدها في توثيق Unity. وجّه المساعد إلى توثيق Unity لبقية الواجهات.
+تأتي معظم الواجهات المتاحة من Unity، وتعمل أنواع مثل Camera وMesh وAnimator وNavMeshAgent وRectTransform وAudioSource وMaterial وTexture2D وفق توثيق Unity، مع مراعاة أن الأعضاء المخصّصة للعوالم لا تُحدث أثرًا في العناصر القابلة للاستدعاء أو الأفاتارات. أمّا الأصناف الواردة أدناه فقد أضافتها لعبة CVR، ولذلك لا ترد في توثيق Unity، الذي يظلّ مرجع المساعد لسائر الواجهات.
 
-يبيّن كل جدول الأعضاء المتاحة وما تستقبله وما تعيده. ولكل واجهة صفحة تشرحها بالتفصيل، فأعطِ المساعد روابطها قبل أن تطلب منه كتابة نص معقّد.
+تبيّن الجداول الأعضاء المتاحة والوسائط التي تقبلها والقيم التي تُرجعها. وقبل تكليف المساعد بكتابة نص برمجي معقّد، يُزوَّد بروابط الصفحات المخصّصة لكل واجهة، ففيها التفاصيل التي لا تتّسع لها الجداول.
 
-### نطاق الأسماء `WasmScripting` ومكوّن التشغيل الأساسي وخدمات بيئة التشغيل
+### الصنف الأساسي لمكوّنات التشغيل وخدمات بيئة التشغيل في نطاق الأسماء `WasmScripting` [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
-`WasmBehaviour` هو الصنف الأساسي الذي ترث منه نصوصك البرمجية.
+ترث أصناف النصوص البرمجية من الصنف الأساسي `WasmBehaviour`.
 
 | العضو | التوقيع | ملاحظات |
 |---|---|---|
-| `[ExternallyVisible]` (سمة للدوال) | لا يوجد | مطلوبة لكل دالة عامة تستهدفها أحداث Unity الدائمة أو `TriggerScriptEvent`. في غيابها، لا ينفّذ الاستدعاء شيئًا. |
-| `[WasmSerialized]` (سمة للحقول) | لا يوجد | تحفظ قيمة الحقل لاستعادتها عند التحميل. استخدم الحقول العادية لحالة وقت التشغيل بين الاستدعاءات الراجعة. |
+| `[ExternallyVisible]` (سمة للدوال) | بلا توقيع | تلزم على كل دالة عامة يستهدفها استدعاء دائم من حدث Unity أو يستهدفها `TriggerScriptEvent`. وإذا غابت السمة، فلن يكون للاستدعاء أثر. |
+| `[WasmSerialized]` (سمة للحقول) | بلا توقيع | تحتفظ بقيمة الحقل عند الحفظ كي تُستعاد عند التحميل، ولا تُستخدم لحالة وقت التشغيل بين الاستدعاءات الراجعة. |
 
-تنقل `Networking` الرسائل بين العملاء الذين يشغّلون المحتوى نفسه. تتوفّر في العوالم والعناصر القابلة للاستدعاء والشخصيات الافتراضية. وبما أن استدعاءاتها لا تتحقّق من صلاحية الوصول، فهي تعمل أيضًا في النصوص البرمجية للشخصيات الافتراضية.
+تتولّى `Networking` نقل الرسائل بين العملاء الذين يشغّلون المحتوى نفسه، وهي متاحة في العوالم والعناصر القابلة للاستدعاء والأفاتارات. ولأن استدعاءاتها لا تخضع للتحقّق من صلاحية الوصول، فهي تعمل أيضًا في نصوص الأفاتارات.
 
 | العضو | التوقيع |
 |---|---|
-| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (حدث يقبل الإسناد) |
+| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (حدث يمكن إسناد مفوّض إليه) |
 | `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
 | `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
 | `WillMessageBeDropped` | `(int messageSize) → bool` |
 | `NetworkCloggedPercentage` | `() → float` |
-| `GetInstanceOwner` | `() → Player` (تنفيذ صوري في بنية اللعبة الحالية لا يعيد لاعبًا فعليًا. استخدم [اختيار صاحب أدنى معرّف شبكة](/wasm/networking/#authority-patterns)) |
+| `GetInstanceOwner` | `() → Player` (تنفيذ صوري لا يُرجع لاعبًا فعليًا في النسخة الحالية من اللعبة، لذا يُعتمد [أسلوب الاختيار بأدنى معرّف شبكة](/wasm/networking/#authority-patterns)) |
 | `Ping` | خاصية من نوع `int` |
-| `GetServerStartTime` | `() → long` (بالمللي ثانية وفق توقيت Unix) |
-| `GetServerUptime` | `() → long` (بالمللي ثانية) |
-| `SendType` | تعداد بقيم `Unreliable` و`UnreliableSequenced` و`Reliable` (يستخدم الخياران الأولان إرسالًا غير موثوق) |
+| `GetServerStartTime` | `() → long` (طابع زمني بتوقيت Unix، بالملّي ثانية) |
+| `GetServerUptime` | `() → long` (المدّة بالملّي ثانية) |
+| `SendType` | تعداد يضمّ `Unreliable` و`UnreliableSequenced` و`Reliable`، ويستخدم الخياران الأولان إرسالًا غير موثوق. |
 
-يعبّئ `BufferWriter` (صنف يطبّق `IDisposable`) بايتات الرسائل ويفكّ `BufferReader` (بنية من نوع `ref struct`) تعبئتها. راجع [BufferReader وBufferWriter](/wasm/api/buffer-reader-writer/) للمرجع الكامل.
+يعبّئ `BufferWriter` (صنف يطبّق `IDisposable`) بيانات الرسائل في بايتات، ويستخرج `BufferReader` (بنية من نوع `ref struct`) البيانات منها. وترد طريقة استخدامهما كاملةً في مرجع [BufferReader وBufferWriter](/wasm/api/buffer-reader-writer/).
 
 | العضو | التوقيع |
 |---|---|
 | مُنشئ `BufferWriter` | `(int initialSize = 64)` |
-| `BufferWriter.Write<T>` | `(T value)`، `(T? value)`، `(ReadOnlySpan<T> value)`، `(T[] value)` بشرط `T : unmanaged` |
+| `BufferWriter.Write<T>` | `(T value)`، `(T? value)`، `(ReadOnlySpan<T> value)`، `(T[] value)`، وكلّها تخضع للقيد `T : unmanaged` |
 | `BufferWriter.Write` | `(string value, Encoding encoding = null)`، `(string[] value, Encoding encoding = null)` |
 | `BufferWriter.WriteRaw` / `Advance` | `(ReadOnlySpan<byte>)` / `(int byteCount)` |
 | `BufferWriter.Buffer` / `Span` / `Length` / `Position` | `byte[]` / `Span<byte>` / `int` / `int` |
@@ -160,7 +160,7 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 | `BufferReader.Read` | `(out string value, Encoding encoding = null)`، `(out string[] value, Encoding encoding = null)` |
 | `BufferReader.Length` / `Position` / `Remaining` / `EndOfMessage` | `int` / `int` / `int` / `bool` |
 
-تقتصر واجهة `FileStorage` على العوالم، وتعمل مثل مخزن مفاتيح وقيم تقريبًا، وتخضع لإذن `WorldPermissions.FileStorageApiAllowed`. تجد الملفات في `ChilloutVR/WorldData/<worldId>/LocalStorage/` داخل مجلد بيانات التطبيقات المحلية. في بنية اللعبة الحالية، يتطلّب إنشاء ملف إذن `FileStorageReadRawFiles` أيضًا، وتطرح `ReadFile` استثناءً إذا مرّرت إليها اسم ملف غير موجود، وتكتب `WriteFile` في نهاية الملف كاملًا إذا تجاوزت الإزاحة 0. راجع [تخزين الملفات](/wasm/file-storage/) للتفاصيل.
+تعمل واجهة `FileStorage` عمل مخزن مفاتيح وقيم تقريبًا، ويقتصر استخدامها على العوالم بإذن `WorldPermissions.FileStorageApiAllowed`. وتُحفَظ الملفات في `ChilloutVR/WorldData/<worldId>/LocalStorage/` داخل مجلد بيانات التطبيقات المحلية. وفي النسخة الحالية من اللعبة، يتطلّب إنشاء ملف إذن `FileStorageReadRawFiles` أيضًا، وتطرح `ReadFile` استثناءً إذا كان الاسم يشير إلى ملف غير موجود، بينما تُلحق `WriteFile` البيانات بنهاية الملف إذا كانت الإزاحة أكبر من صفر. وتبيّن صفحة [تخزين الملفات](/wasm/file-storage/) التفاصيل.
 
 | العضو | التوقيع |
 |---|---|
@@ -173,83 +173,83 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 | `GetFileSize` | `(string fileName) → int` |
 | `GetTotalSize` / `GetTotalCapacity` | `() → long` / `() → long` |
 
-تطلب `WorldPermissions` من المستخدم منح الأذونات وقت التشغيل.
+يطلب `WorldPermissions` من المستخدم منح الأذونات اللازمة للميزات وقت التشغيل.
 
 | العضو | التوقيع |
 |---|---|
-| `CurrentPermissions` | `WorldPermissions` على مستوى النوع (الأذونات الممنوحة حاليًا) |
-| `Request` | `static (WorldPermissions permissions) → void` (مرة واحدة في كل جلسة) |
-| الحقول: `AccessUserIdentity` `bool` · `FileStorageApiAllowed` `bool` · `FileStorageReadRawFiles` `bool` · `FileStorageStorageLimit` `long` (القيمة الافتراضية 4 MB) · `HttpApiAllowed` `bool` · `HttpAllowedDomains` `string[]` |
+| `CurrentPermissions` | `WorldPermissions` على مستوى النوع، ويمثّل الأذونات الممنوحة حاليًا |
+| `Request` | `static (WorldPermissions permissions) → void`، مرة واحدة في الجلسة |
+| الحقول `AccessUserIdentity` `bool` · `FileStorageApiAllowed` `bool` · `FileStorageReadRawFiles` `bool` · `FileStorageStorageLimit` `long` (القيمة الافتراضية 4 ميغابايت) · `HttpApiAllowed` `bool` · `HttpAllowedDomains` `string[]` |
 
-تعرّف `WasmUtils` النص البرمجي بالسياق الذي يعمل فيه. تجد شرح كل سياق في `/wasm/permissions/`.
+تتيح `WasmUtils` للنص البرمجي معرفة السياق الذي يعمل فيه، وتشرح صفحة `/wasm/permissions/` دلالة كل سياق.
 
 | العضو | التوقيع |
 |---|---|
-| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar، يحدّده تعريف `CVR_SCRIPTING_CONTEXT_*` وقت البناء من دون استدعاء المضيف) |
+| `GetObjectContext` | `() → CVRScriptObjectContext` (World أو Prop أو Avatar، ويحدّده رمز التصريف `CVR_SCRIPTING_CONTEXT_*` عند البناء من دون استدعاء المضيف) |
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / GameInternal / None) |
-| `GetOwnerContext` | `() → CVRScriptOwnerContext` (في العوالم `Any`، وفي العناصر القابلة للاستدعاء `Self` لدى اللاعب الذي استدعى العنصر و`Other` لدى غيره، وفي الشخصيات الافتراضية `None` في بنية اللعبة الحالية) |
+| `GetOwnerContext` | `() → CVRScriptOwnerContext` (في العوالم `Any`، وفي العناصر القابلة للاستدعاء `Self` لدى اللاعب الذي استدعى العنصر و`Other` لدى سائر العملاء، وفي الأفاتارات `None` في النسخة الحالية من اللعبة) |
 
-### نطاق الأسماء `CVR` والواجهات التي تتيحها اللعبة
+### واجهات اللعبة في نطاق الأسماء `CVR` [#cvr-namespace-game-side-surface]
 
-يمثّل `LocalPlayer` (على مستوى النوع) اللاعب الذي يشغّل هذا العميل. يتوفّر في العوالم والعناصر القابلة للاستدعاء. وفي الشخصيات الافتراضية، لا تعمل إلا الأعضاء التي لا تتحقّق من صلاحية الوصول، وهي `PlayerObject` و`GetPlaySpaceScale` و`GetPlaySpaceOffset` ودوال القراءة في `CharacterController`.
+يمثّل `LocalPlayer` (على مستوى النوع) اللاعب الذي يشغّل العميل الحالي، ويتاح في العوالم والعناصر القابلة للاستدعاء. أمّا في الأفاتارات فلا تعمل إلا الأعضاء التي لا تخضع للتحقّق من صلاحية الوصول، وهي `PlayerObject` و`GetPlaySpaceScale` و`GetPlaySpaceOffset` ودوال القراءة في `CharacterController`.
 
 | العضو | التوقيع |
 |---|---|
 | `PlayerObject` | `static Player` |
 | `GetPlaySpaceScale` | `() → float` |
 | `GetPlaySpaceOffset` | `() → Vector3` |
-| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (يجب أن تكون الكاميرا داخل محتواك) |
+| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (يجب أن تكون الكاميرا ضمن المحتوى الذي ينتمي إليه النص البرمجي) |
 | `Respawn` | `() → void` |
 
-يتولّى `LocalPlayer.CharacterController` (على مستوى النوع) حركة اللاعب المحلي وفيزياءها. يضم نحو 140 عضوًا تجدها كلها في [LocalPlayer.CharacterController](/wasm/api/character-controller/).
+يدير `LocalPlayer.CharacterController` (على مستوى النوع) حركة اللاعب المحلي والفيزياء المتعلّقة بها، ويضمّ نحو 140 عضوًا ترد جميعها في صفحة [LocalPlayer.CharacterController](/wasm/api/character-controller/).
 
 | العضو | التوقيع |
 |---|---|
 | `GetPosition` / `SetPosition` | `() → Vector3` / `(Vector3 position, bool updateGround) → void` |
 | `GetRotation` / `SetRotation` | `() → Quaternion` / `(Quaternion) → void` |
 | `SetPositionAndRotation` | `(Vector3 position, Quaternion rotation, bool updateGround) → void` |
-| `TeleportTo` | `(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity)` وصيغة تحميل زائد بلا دوران |
+| `TeleportTo` | `(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity)`، إلى جانب صيغة تحميل زائد بلا وسيط للدوران |
 | `GetVelocity` / `SetVelocity` | `() → Vector3` / `(Vector3) → void` |
-| `AddForce` / `AddExplosionForce` / `LaunchCharacter` | راجع الصفحة |
+| `AddForce` / `AddExplosionForce` / `LaunchCharacter` | التوقيعات في الصفحة المرجعية |
 | `OffsetBy` / `MoveTo` | `(Vector3) → void` |
 | `SetImmobilized` | `(bool) → void` |
 | `IgnoreCollision` | `(Collider collider, bool ignore) → void` |
 | `SignalDiscontinuity` / `Reset` | `() → void` |
-| قراءة إعدادات المشي والطيران والسباحة والقفز والجاذبية والأرض وضبطها | `GetMaxWalkSpeed()`، `SetJumpImpulse(float)`، `SetOverrideGravity(...)`، وغيرها |
+| دوال قراءة إعدادات المشي والطيران والسباحة والقفز والجاذبية والأرض وضبطها | `GetMaxWalkSpeed()` و`SetJumpImpulse(float)` و`SetOverrideGravity(...)` وغيرها |
 
-`Player` مرجع إلى لاعب بعيد أو إلى اللاعب المحلي.
+يشير المرجع `Player` إلى اللاعب المحلي أو إلى لاعب على عميل آخر.
 
 | العضو | التوقيع |
 |---|---|
 | `GetAllPlayers` / `GetRemotePlayers` | `static () → Player[]` |
-| `GetUserId` | `() → string` (يتطلّب `AccessUserIdentity`) |
-| `GetUsername` | `() → string` (لا يتطلّب إذنًا) |
+| `GetUserId` | `() → string` (مشروطة بإذن `AccessUserIdentity`) |
+| `GetUsername` | `() → string` (متاحة من دون التحقّق من صلاحية الوصول) |
 | `GetNetworkId` | `() → short` |
 | `GetGameObject` | `() → GameObject` |
 | `GetViewPoint` / `GetVoicePoint` | `() → AvatarPoint` |
 | `GetInitialHeight` / `GetCurrentHeight` | `() → float` |
 | `GetGravity` | `() → Vector3` |
-| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (تطرح كلتاهما `NotImplementedException` في هذه البنية) |
+| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (تطرح كلّ منهما `NotImplementedException` في هذه النسخة من اللعبة) |
 | `GetWornAvatar` | `() → Avatar` |
 | `GetSpawnedProps` | `() → Prop[]` |
 
-الأنواع `Avatar` و`Prop` و`Portal` مراجع إلى محتوى المستخدم، وتتبع أسماء دوالها صيغة `Get*()`.
+تمثّل الأنواع `Avatar` و`Prop` و`Portal` مراجع إلى محتوى المستخدم، وتتّبع أسماء دوال القراءة فيها نمط `Get*()`.
 
 | العضو | Avatar | Prop | Portal |
 |---|---|---|---|
 | `GetAllAvatars` / `GetAllProps` (على مستوى النوع) | `() → Avatar[]` | `() → Prop[]` | غير متاح |
 | `GetCurrentAvatar` / `GetCurrentProp` (على مستوى النوع) | `() → Avatar` | `() → Prop` | غير متاح |
 | `GetWearer` / `GetSpawner` | `() → Player` | `() → Player` | الخاصية `Spawner → Player` |
-| `GetName` / `GetContentId` | كلتاهما `() → string` | كلتاهما `() → string` | غير متاح |
-| `GetRootObject` / `GetRootTransform` | `() → GameObject` / `() → Transform` | التوقيع نفسه | الخاصيتان `RootObject` / `RootTransform` |
+| `GetName` / `GetContentId` | `() → string` لكلتا الدالتين | `() → string` لكلتا الدالتين | غير متاح |
+| `GetRootObject` / `GetRootTransform` | `() → GameObject` / `() → Transform` | نفس التوقيعين | الخاصيتان `RootObject` و`RootTransform` |
 | `GetPosition` / `SetPosition` | غير متاح | غير متاح | `() → Vector3` / `(Vector3) → void` |
 | `GetRotation` / `SetRotation` | غير متاح | غير متاح | `() → Quaternion` / `(Quaternion) → void` |
 | `IsAnchored` | غير متاح | غير متاح | `() → bool` |
 | `Destroy` | غير متاح | `() → void` | غير متاح |
 | `SetCollisionExcludeLayers` | `(LayerMask) → void` | `(LayerMask) → void` | غير متاح |
-| `GetCollisionExcludeLayers` / `ResetCollisionExcludeLayers` | كلتاهما | كلتاهما | غير متاح |
+| `GetCollisionExcludeLayers` / `ResetCollisionExcludeLayers` | الدالتان متاحتان | الدالتان متاحتان | غير متاح |
 
-يشير `AvatarPoint` إلى نقطة رؤية اللاعب أو نقطة صدور صوته. تتبع نقطة الرؤية عظم رأس الشخصية الافتراضية، لذا يحاذي اتجاهها الأمامي اتجاه العظم وقد يختلف عن اتجاه الكاميرا. استخدم `Camera.main` للتصويب وفق علامة التصويب. راجع [قسم AvatarPoint في دوال مضيف CVR](api/cvr-bindings.md#avatarpoint) للتفاصيل.
+يمثّل `AvatarPoint` نقطة رؤية اللاعب أو نقطة صدور صوته. وترتبط نقطة الرؤية بعظمة الرأس في الأفاتار بصفتها كائنًا فرعيًا لها، لذلك يتبع اتجاهها الأمامي اتجاه العظمة وقد لا يطابق اتجاه الكاميرا تمامًا. وللتصويب بحسب علامة التصويب، يُستخدم `Camera.main`. وترد التفاصيل في [قسم AvatarPoint من صفحة دوال مضيف CVR](api/cvr-bindings.md#avatarpoint).
 
 | العضو | التوقيع |
 |---|---|
@@ -258,91 +258,91 @@ and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 | `GetPointRotation` / `GetLocalPointRotation` / `GetRelativePointRotation` | `() → Quaternion` |
 | `GetPointForward` / `GetPointRight` / `GetPointUp` | `() → Vector3` |
 
-`World` مرجع إلى العالم الحالي، ولا يتوفّر إلا في العوالم. يطرح كل عضو فيه `NotImplementedException` في بنية اللعبة الحالية. التقط الاستثناء إذا استدعيت أحد أعضائه، أو تجنّب الاستدعاء.
+لا يتاح مرجع العالم الحالي `World` إلا في العوالم، ويطرح كل عضو فيه `NotImplementedException` في النسخة الحالية من اللعبة، لذا يلزم التقاط الاستثناء عند استدعاء أحد الأعضاء أو تجنّب الاستدعاء.
 
 | العضو | التوقيع |
 |---|---|
 | `GetCurrentWorld` | `static () → World` |
-| `Name` / `ContentId` | خاصية من نوع `string` |
+| `Name` / `ContentId` | كلتاهما خاصية من نوع `string` |
 
-تعمل `WorldSettings` على مستوى النوع، وتقتصر على العوالم.
+تقتصر `WorldSettings` على العوالم، وتتاح على مستوى النوع.
 
 | العضو | التوقيع |
 |---|---|
 | `SetPropVisibility` | `(bool visible) → void` |
 | `SetPlayerVisibility` | `(bool visible) → void` |
 
-توفّر `CVRInput` (على مستوى النوع) مدخلات اللاعب لكل أنواع المحتوى. لا تصل تغييرات `Set*` إلى اللعبة إلا إذا استدعيتها من آلة العالم الافتراضية داخل `OnInputReady`. راجع [CVRInput](/wasm/api/cvr-input/).
+تتيح `CVRInput` (على مستوى النوع) مدخلات اللاعب لجميع أنواع المحتوى، لكن اللعبة لا تطبّق القيم البديلة التي تضبطها دوال `Set*` إلا من الآلة الافتراضية للعالم أثناء معالجة `OnInputReady`. وترد التفاصيل في صفحة [CVRInput](/wasm/api/cvr-input/).
 
 | العضو | التوقيع |
 |---|---|
 | `GetButtonDown` / `WasButtonDown` / `WasPressedThisFrame` / `WasReleasedThisFrame` | `(CVRButton) → bool` |
 | `Movement` / `LastMovement` / `MovementDelta` | `static Vector3` |
 | `Look` / `LastLook` / `LookDelta` | `static Vector2` |
-| `InteractRight` / `InteractLeft` / `GripRight` / `GripLeft` (وصيغ `Last*` / `*Delta`) | `static float` |
+| `InteractRight` / `InteractLeft` / `GripRight` / `GripLeft` (والصيغتان `Last*` و`*Delta` لكلّ منها) | `static float` |
 | `SetButton` | `(CVRButton, bool state) → void` |
 | `SetAllButtons` | `(CVRButton buttons) → void` |
 | `SetMovement` / `SetLook` | `(Vector3) → void` / `(Vector2) → void` |
-| `SetInteractRight/Left` / `SetGripRight/Left` | `(float) → void` لكل منها |
-| تعداد `CVRButton` (أعلام، `ulong`) | `Jump`، `Sprint`، `InteractRight`، `InteractLeft`، `GripRight`، `GripLeft` |
+| `SetInteractRight/Left` / `SetGripRight/Left` | التوقيع `(float) → void` لكل دالة |
+| تعداد `CVRButton` (بتّات حالة من نوع `ulong`) | `Jump` و`Sprint` و`InteractRight` و`InteractLeft` و`GripRight` و`GripLeft` |
 
-ما زالت `CVRCamera` و`CVRPlayerCamera` و`CVRPortableCamera` موجودة في CCK كأصناف ذات تنفيذ صوري، لكن لا يربط CCK ولا بنية اللعبة الحالية أيًا من أعضائها. تجنّب استخدامها (راجع [CVRCamera](/wasm/api/cvr-camera/) للتفاصيل).
+لا تزال الأصناف `CVRCamera` و`CVRPlayerCamera` و`CVRPortableCamera` موجودة في CCK بتعريفات صورية، لكن إصدار CCK ونسخة اللعبة الحاليين لا يربطان أيًّا من أعضائها، لذا يُتجنَّب استخدامها. وترد التفاصيل في صفحة [CVRCamera](/wasm/api/cvr-camera/).
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | العضو | التوقيع |
 |---|---|
-| `IsDestroyed` (دالة امتداد لـ `object`) | `() → bool` (تعيد true عندما يشير كائن وسيط لـ `UnityEngine.Object` إلى أصل أُتلف) |
+| `IsDestroyed` (دالة امتداد على `object`) | `() → bool` (تُرجع قيمة صواب إذا أشار الكائن الوسيط لـ `UnityEngine.Object` إلى أصل أُتلف) |
 
-هذه جميع الواجهات الخاصة بـ CVR. إذا اقترح المساعد استدعاءً غير مدرج هنا، فتحقّق من وجوده ضمن واجهات UnityEngine أو `WasmScripting` القياسية المذكورة أعلاه، واطلب منه الامتناع عن استخدام واجهات يختلقها.
+يغطّي هذا المرجع جميع الواجهات الخاصة بـ CVR، فأيّ استدعاء آخر يقترحه المساعد إمّا أن يكون من واجهات UnityEngine القياسية أو من واجهات `WasmScripting` القياسية المذكورة أعلاه، وإمّا أن يكون مختلقًا، وفي هذه الحالة ينبغي للمساعد الامتناع عن كتابته.
 
-## عناوين الصفحات التي تعطيها للمساعد أو تطلب منه جلبها
+## المراجع المخصّصة للمساعد [#urls-to-feed-the-ai-or-have-it-fetch]
 
-تستحق الصفحات التالية تخصيص جزء من نافذة السياق لها.
+يُستحسن تخصيص حيّز لهذه الصفحات في نافذة السياق لما توفّره من تفاصيل يحتاج إليها المساعد.
 
-| الصفحة | ما تقدّمه للمساعد |
+| الصفحة | المعلومات التي توفّرها للمساعد |
 |------|----------------------|
-| `/wasm/api/cvr-bindings/` | كل دوال المضيف في وحدة الاستيراد `CVR`، مرتّبة حسب الفئة. |
-| `/wasm/api/unity-surface/` | الجزء المتاح فعليًا من واجهة Unity، ويضم نحو 280 ربطًا. |
-| `/wasm/api/not-exposed/` | ما تحجبه البيئة المعزولة. تجنّبك الصفحة تكرار أسئلة مثل «لماذا لا تعمل `File.WriteAllText`؟». |
-| `/wasm/api/available-attributes/` | سمات مثل `[WasmSerialized]` و`[ExternallyVisible]`. |
-| `/wasm/events/` | أسماء الأحداث وتوقيعاتها الدقيقة من التعداد `ScriptEvent`. |
-| `/wasm/permissions/` | الفرق بين رابط العوالم ورابط العناصر القابلة للاستدعاء، وفحوص المالك والنطاق. |
-| `/wasm/world-permissions/` | أذونات مثل `FileStorageApiAllowed` و`AccessUserIdentity`. |
-| `/wasm/unity-events-rewiring/` | شرح كامل لـ `[ExternallyVisible]` وما يحدث عند غيابها. |
-| `/wasm/serialization/` | كيف تعمل `[WasmSerialized]`، وكيف تميّز حالة وقت التشغيل من الحالة التي تُحفظ. |
-| `/wasm/networking/` | صيغ التحميل الزائد لـ `Networking.SendMessage`، وأمثلة استخدام `BufferWriter` و`BufferReader`، وأنواع الإرسال. |
-| `/wasm/api/buffer-reader-writer/` | صيغة تعبئة البيانات وفكّها بدقّة، إذ كثيرًا ما تختلق أدوات الذكاء الاصطناعي صيغ تحميل زائد. |
-| `/wasm/errors-and-debugging/` | كل معرّفات أداة التحقق وكيفية معالجة أخطائها، وطريقة قراءة سجل اللعبة عندما يُصرّف النص البرمجي ويخفق في العمل. |
-| `/wasm/examples/` و`/wasm/examples/ports/` | أمثلة تطبيقية، منها تحويل نصوص UdonSharp إلى WASM. |
+| `/wasm/api/cvr-bindings/` | جميع دوال المضيف في وحدة الاستيراد `CVR`، مرتّبة بحسب الفئة. |
+| `/wasm/api/unity-surface/` | الأنواع والأعضاء المتاحة فعليًا من واجهة Unity، وتشمل نحو 280 ربطًا. |
+| `/wasm/api/not-exposed/` | الواجهات التي تحجبها البيئة المعزولة، ما يغني عن تكرار أسئلة مثل «لماذا لا تعمل `File.WriteAllText`؟». |
+| `/wasm/api/available-attributes/` | السمات المتاحة، ومنها `[WasmSerialized]` و`[ExternallyVisible]`. |
+| `/wasm/events/` | الأسماء والتوقيعات الدقيقة لأحداث التعداد `ScriptEvent`. |
+| `/wasm/permissions/` | تقسيم الربط بين أداتَي ربط العوالم والعناصر القابلة للاستدعاء، والتحقّق من المالك والنطاق. |
+| `/wasm/world-permissions/` | الأذونات الخاصة بالعالم، ومنها `FileStorageApiAllowed` و`AccessUserIdentity`. |
+| `/wasm/unity-events-rewiring/` | آلية عمل `[ExternallyVisible]` بالتفصيل وأثر غيابها. |
+| `/wasm/serialization/` | آلية عمل `[WasmSerialized]` والفرق بين حالة وقت التشغيل والحالة التي تُحفَظ بين الجلسات. |
+| `/wasm/networking/` | صيغ التحميل الزائد للدالة `Networking.SendMessage`، وطرق استخدام `BufferWriter` و`BufferReader`، وأنواع الإرسال. |
+| `/wasm/api/buffer-reader-writer/` | الصيغة الدقيقة لتعبئة البيانات واستخراجها، إذ كثيرًا ما تختلق أدوات الذكاء الاصطناعي صيغ تحميل زائد. |
+| `/wasm/errors-and-debugging/` | معرّفات جميع رسائل التشخيص التي تصدرها أداة التحقّق وطريقة معالجة كلّ منها، وكيفية قراءة سجل اللعبة عندما يُصرَّف النص البرمجي ويتعطّل عند تشغيله. |
+| `/wasm/examples/` و`/wasm/examples/ports/` | أمثلة مكتملة لأساليب قابلة للتطبيق، منها نقل نصوص UdonSharp إلى WASM. |
 
-إذا كانت أداتك تستطيع تصفّح الويب (Claude عبر WebFetch أو Gemini عبر الاستناد إلى مصادر الويب أو ChatGPT عبر التصفّح)، فاطلب منها جلب هذه العناوين مباشرةً عوض الاعتماد على بيانات التدريب.
+عندما تدعم الأداة تصفّح الويب، كما في Claude عبر WebFetch أو Gemini عند إسناد الإجابات إلى المراجع أو ChatGPT عبر التصفّح، يُطلب منها جلب الصفحات من هذه العناوين مباشرةً عوضًا عن الاعتماد على بيانات التدريب.
 
-## ملاحظات حسب الأداة
+## إعداد التعليمات بحسب الأداة [#tool-specific-notes]
 
-### Claude
+### Claude [#claude]
 
-ضع القيود في تعليمات المشروع، وأضف العناوين في قسم «المراجع» ضمن التعليمات نفسها. فعّل WebFetch واطلب من Claude قراءة صفحة الواجهات المربوطة قبل الإجابة عن أسئلة واجهة البرمجة.
+يمكن وضع القيود في تعليمات المشروع وإدراج عناوين الصفحات في قسم «المراجع» ضمن التعليمات نفسها. وبعد تفعيل WebFetch، يُطلب من Claude قراءة صفحة الأنواع والأعضاء المربوطة قبل الإجابة عن أسئلة الواجهة البرمجية.
 
-يميل Claude إلى إضافة تعليقات توثيق XML تمتد عدة فقرات. اطلب منه أن يكتفي بتعليق من سطر واحد، ويتجنّب السلاسل النصية للتوثيق وكتل `<summary>`. يكفي عادةً أن يرى مثالًا واحدًا على `BufferWriter` و`BufferReader` ليستخدمهما جيدًا.
+يميل Claude إلى كتابة تعليقات توثيق XML تمتدّ عدّة فقرات، لذا يُطلب منه الاقتصار على تعليقات من سطر واحد وتجنّب السلاسل النصية للتوثيق وكتل `<summary>`. ويكفي عرضه على مثال واحد يجمع بين `BufferWriter` و`BufferReader` ليحسن استخدامهما.
 
-### Gemini
+### Gemini [#gemini]
 
-يمكنك وضع القيود في Gem. يميل Gemini إلى العودة إلى حلول من قبيل «سأستخدم `System.Net.Http`» أسرع من Claude، فذكّره بالمراجع كل بضع رسائل. أعطه عنوان التوثيق العام ليستند إليه.
+يمكن حفظ القيود في Gem، لكن Gemini أسرع من Claude في العودة إلى حلول من قبيل «سأستخدم `System.Net.Http`»، لذا يُعاد تذكيره كل بضع رسائل بإسناد إجاباته إلى المراجع. ويصلح عنوان التوثيق العام مرجعًا موثوقًا لهذا الغرض.
 
-يخلط Gemini أحيانًا بين صنف `Player` في CVR و`VRCPlayerApi` في VRChat ويخلط بين دوالهما. راجع هذا مبكرًا.
+قد يخلط Gemini بين صنف `Player` في CVR والصنف `VRCPlayerApi` في VRChat، فينسب دوالّ أحدهما إلى الآخر. ويُستحسن كشف هذا الالتباس مبكرًا.
 
-### ChatGPT (GPT-4o / o1 / o3 / 4.5)
+### ChatGPT (GPT-4o / o1 / o3 / 4.5) [#chatgpt-gpt-4o--o1--o3--45]
 
-ضع القيود في Custom Instructions أو في Project. تجيد نماذج الاستدلال (o1 وo3) تخطيط جدول وسوم الرسائل، فاطلب منها وصف صيغة البيانات المرسلة قبل كتابة الشيفرة. يناسب 4o النصوص البرمجية التي تتألف من ملف واحد. إذا كان التصميم أطول ويضم عدة مكوّنات تشغيل، ابدأ بالتخطيط قبل كتابة الشيفرة.
+تُدرج القيود في Custom Instructions أو في Project. وتجيد نماذج الاستدلال (o1 وo3) تخطيط جدول وسوم الرسائل، لذا يُطلب منها تحديد صيغة النقل قبل كتابة الشيفرة. ويناسب 4o النصوص البرمجية المكوّنة من ملف واحد، فيما تستفيد التصاميم الأطول التي تضمّ عدّة مكوّنات تشغيل من مرحلة تخطيط تسبق الكتابة.
 
-### Ollama والنماذج المحلية
+### Ollama والنماذج المحلية [#ollama--local-models]
 
-ضع القيود في `SYSTEM` داخل Modelfile وأوجزها، فالنماذج المحلية تفقد تفاصيل السياق أسرع. إذا تجاوز النص البرمجي أبسط الحالات، فتجنّب النماذج التي يقلّ حجمها عن نحو 8B من المعاملات.
+تُكتب القيود بإيجاز في سطر `SYSTEM` من ملف Modelfile، لأن النماذج المحلية تفقد تفاصيل السياق أسرع. وإذا تجاوز النص البرمجي أبسط الحالات، فيُستحسن تجنّب النماذج التي يقلّ عدد معاملاتها عن نحو 8 مليارات.
 
-قسّم العمل الأكبر إلى مراحل. حدّد واجهات البرمجة أولًا، ثم اكتب الشيفرة، ثم راجعها. تحتاج كل مرحلة إلى نافذة سياق أصغر من النافذة اللازمة لتنفيذ المراحل الثلاث دفعة واحدة.
+في الأعمال الأكبر، يُقسَّم العمل إلى ثلاث مراحل مستقلّة، تبدأ بتحديد الأنواع والأعضاء المطلوبة، ثم تأتي كتابة الشيفرة وتليها مراجعتها. وبهذا تحتاج كل مرحلة إلى نافذة سياق أصغر ممّا لو أُسنِدت المراحل الثلاث إلى النموذج دفعة واحدة.
 
-## قالب لرسالة المستخدم
+## قالب رسالة المستخدم [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -365,42 +365,42 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 (from /wasm/events/) you'll use, and ask me to confirm.
 ```
 
-اطلب من النموذج سرد الواجهات المربوطة وانتظار تأكيدك قبل كتابة الشيفرة. بهذه الخطوة تكتشف معظم الاستدعاءات المختلقة مسبقًا.
+يساعد طلب قائمة الأنواع والأعضاء المربوطة وانتظار الموافقة عليها قبل الكتابة على كشف معظم الواجهات المختلقة قبل أن تدخل في الشيفرة.
 
-## أخطاء شائعة لدى مساعدي الذكاء الاصطناعي
+## الأخطاء الشائعة في مخرجات المساعد [#common-pitfalls-ai-assistants-fall-into]
 
-أشيع عطل صامت هو غياب `[ExternallyVisible]` عن دالة يستهدفها Button. تبدو الشيفرة سليمة وتُصرّف وتُرفع، ثم تضغط الزر فلا يحدث شيء. ابحث في الشيفرة التي كتبها المساعد عن كل دالة يستهدفها `Button.onClick`، وتأكّد من وجود السمة عليها.
+أكثر الأعطال الصامتة شيوعًا غياب `[ExternallyVisible]` عن دالة يستهدفها مكوّن Button، إذ تبدو الشيفرة سليمة وتُصرَّف وتُرفَع، لكن النقر على الزر لا يُحدث أثرًا. ويُكشَف هذا الخطأ بمراجعة كل دالة يستهدفها `Button.onClick` في الشيفرة الناتجة للتأكّد من وجود السمة عليها.
 
-تقتصر `UnityEngine.Input.GetKey(...)` على النصوص البرمجية للعوالم. في العناصر القابلة للاستدعاء والشخصيات الافتراضية، استخدم `CVR.CVRInput.GetButtonDown(CVRButton.X)` أو اقرأ محوري `CVRInput.Movement` و`Look`.
+لا يتاح استدعاء `UnityEngine.Input.GetKey(...)` إلا في نصوص العوالم. أمّا في العناصر القابلة للاستدعاء والأفاتارات فيُستخدم `CVR.CVRInput.GetButtonDown(CVRButton.X)`، أو تُقرأ قيم المحورين `CVRInput.Movement` و`Look`.
 
-لا تتوفّر `System.IO.File` ولا `StreamReader` ولا `Path.Combine`. استخدم `WasmScripting.FileStorage` لحفظ البيانات بين الجلسات. تختلق بعض الأدوات دالة مساعدة باسم `FileStorage.WriteAllText`، بينما المتاح هو `WriteFile(name, Span<byte>)` وصيغة تحميل زائد بمعامل `offset`. كذلك لا يشمل الربط `HttpClient` أو `UnityWebRequest`. يتيح CVR استخدام HTTP بإذن خاص بالعالم، كما توضّح صفحة `/wasm/world-permissions/`.
+لا تتاح `System.IO.File` ولا `StreamReader` ولا `Path.Combine`، إذ يجري حفظ البيانات بين الجلسات عبر `WasmScripting.FileStorage`. وقد يختلق المساعد دالة باسم `FileStorage.WriteAllText`، بينما لا تتاح للكتابة إلا `WriteFile(name, Span<byte>)` وصيغة تحميل زائد تتلقّى الوسيط `offset`. ولا يشمل الربط `HttpClient` أو `UnityWebRequest`، إذ تتيح CVR طلبات HTTP بإذن خاص بالعالم، كما توضح صفحة `/wasm/world-permissions/`.
 
-تعمل البيئة الضيفة بخيط تنفيذ واحد، لذا لن يفيدك استخدام `async Task` في كل مكان. يمكنك استخدام `async/await`، لكنه لا يتيح التنفيذ المتوازي، ولا تتوفّر خيوط عمل. يمكنك أيضًا استدعاء `UnityEngine.Object.Find` و`GameObject.Find` وقت التشغيل، لكنهما بطيئتان. أسند المراجع في Inspector لتحصل على أداء أفضل.
+لا يفيد تعميم `async Task` على الشيفرة، لأن البيئة الضيفة تعمل بخيط تنفيذ واحد. وتعمل `async/await` من دون إتاحة تنفيذ متوازٍ، ولا تتوفّر خيوط عمل. ومع أن استدعاء `UnityEngine.Object.Find` و`GameObject.Find` متاح وقت التشغيل، فهاتان الدالتان بطيئتان ويُستحسن تجنّبهما، إذ يؤدّي إسناد المراجع في لوحة Inspector إلى أداء أفضل.
 
-قد تقترح الأدوات المدرّبة على UdonSharp الخاص بـ VRChat استدعاءات وسمات مثل `Networking.LocalPlayer.IsUserInVR()` و`[UdonSynced]` و`RequestSerialization()` و`SendCustomNetworkEvent`، وكلها غير متاحة هنا. راجع [مقابلات UdonSharp](/wasm/udonsharp-mapping/) عند تحويل النصوص البرمجية. وينطبق الأمر كذلك على حدث التفاعل `override void Interact()` الذي يخصّ VRChat. في WASM، وصّل `CVRInteractable` بالدالة عبر UnityEvent وأضف إليها `[ExternallyVisible]`.
+قد تقترح الأدوات المدرّبة على UdonSharp في VRChat استدعاءات وسمات مثل `Networking.LocalPlayer.IsUserInVR()` و`[UdonSynced]` و`RequestSerialization()` و`SendCustomNetworkEvent`، وهي غير متاحة هنا. وترد البدائل اللازمة لنقل النصوص البرمجية في [مقابلات UdonSharp](/wasm/udonsharp-mapping/). وينطبق القيد على حدث التفاعل `override void Interact()` في VRChat أيضًا، إذ لا مقابل مباشر له في WASM. وللتعامل مع التفاعل، يُربط `CVRInteractable` بالدالة عبر UnityEvent وتُضاف إليها السمة `[ExternallyVisible]`.
 
-قد يفترض المساعد أيضًا أن `[WasmSerialized]` تحفظ حالة وقت التشغيل بين استدعاءات الدوال. هذه السمة للحفظ والتحميل فقط. ضع حالة وقت التشغيل في الحقول العادية.
+قد يتوقّع المساعد أيضًا أن تحفظ `[WasmSerialized]` حالة وقت التشغيل بين استدعاءات الدوال. وتقتصر وظيفة السمة على الحفظ والتحميل، فيما تُخزَّن حالة وقت التشغيل في حقول عادية.
 
-## قائمة التحقق قبل النشر
+## قائمة التحقّق قبل النشر [#verification-checklist-before-you-ship]
 
-1. تأكّد من أن تعريف الصنف يتضمّن `public partial` وأنه يرث من `WasmScripting.WasmBehaviour`.
-2. تأكّد من أن كل دالة يستهدفها مستمع دائم لـ UnityEvent معرّفة بـ `public` وتحمل `[ExternallyVisible]`، وأن التوصيلات في Inspector تطابق الأسماء في النص البرمجي تمامًا.
-3. تحقّق من خلو الشيفرة من استيراد `System.IO` أو `System.Net` أو `System.Reflection.Emit`، ومن أنماط الاستخدام المعقّدة لـ `System.Threading.Tasks`.
-4. تحقّق من أن لكل استدعاء لواجهة Unity أو CVR مدخلًا مطابقًا في `/wasm/api/cvr-bindings/` أو `/wasm/api/unity-surface/`. للمراجعة السريعة، أعطِ المساعد النص البرمجي وصفحات الواجهات المربوطة، واطلب منه تحديد أي استدعاء لا يجد له مرجعًا.
-5. تحقّق من أن شيفرة الشبكة تستخدم `BufferWriter` و`BufferReader` وتقارن `sender` بالمصدر المتوقّع عند الاستلام، كصاحب أدنى معرّف شبكة إذا كانت له سلطة التحكّم، أو اللاعب الذي استدعى العنصر، أو معرّف الهدف.
-6. احصر `[WasmSerialized]` في الحقول التي تحتاج فعلًا إلى الاحتفاظ بقيمها بعد الحفظ وإعادة التحميل، واستبعد العدّادات ومصفوفات selected[].
-7. تحقّق من خلو الشيفرة من أي أسرار مكتوبة فيها مباشرةً. نموذج التهديد هو نفسه في Lua، إذ يصل كل بايت من النص البرمجي إلى كل عميل.
+1. تحقّق من أن تعريف الصنف يحمل `public partial` وأن الصنف يرث من `WasmScripting.WasmBehaviour`.
+2. تأكّد من أن كل دالة يستهدفها مستمع دائم لـ UnityEvent معلنة بصفتها `public` وتحمل السمة `[ExternallyVisible]`، وطابِق الأسماء المضبوطة في لوحة Inspector مع الأسماء الواردة في النص البرمجي حرفيًا.
+3. تأكّد من خلوّ الشيفرة من استيراد `System.IO` أو `System.Net` أو `System.Reflection.Emit`، ومن أنماط الاستخدام المكثّف لـ `System.Threading.Tasks`.
+4. طابِق كل استدعاء لواجهة Unity أو CVR مع مدخل في `/wasm/api/cvr-bindings/` أو `/wasm/api/unity-surface/`. ولإجراء مراجعة سريعة، زوّد المساعد بالنص البرمجي وصفحات المرجع في السياق نفسه، واطلب منه الإشارة إلى أيّ استدعاء لا يجد له مدخلًا.
+5. تحقّق من أن شيفرة الاتصال عبر الشبكة تستخدم `BufferWriter` و`BufferReader`، وأنها تطابق `sender` مع المصدر المتوقّع عند الاستلام، سواء أكان صاحب سلطة التحكّم المحدَّد بأدنى معرّف شبكة، أم اللاعب الذي استدعى العنصر، أم معرّف الهدف، أم مصدرًا آخر.
+6. اقتصر في استخدام `[WasmSerialized]` على الحقول التي يلزم الاحتفاظ بقيمها عند الحفظ والتحميل، واستبعد العدّادات ومصفوفات selected[].
+7. تأكّد من خلوّ الشيفرة من الأسرار المكتوبة فيها مباشرةً، فنموذج التهديد هو نفسه في Lua، ويصل كل بايت من النص البرمجي إلى كل عميل.
 
-## ماذا تفعل إذا تعثّر المساعد
+## معالجة تعثّر المساعد [#what-to-do-when-the-ai-is-stuck]
 
-أرِ المساعد أصناف التنفيذ الصوري في CCK التي تشير إليها صفحات الربط (مثل `CVR.Player`)، ففيها التوقيعات الفعلية للدوال. إذا ظلّت المشكلة، اطلب منه كتابة برنامج اختبار صغير يستخدم واجهتين أو ثلاثًا من الواجهات التي تشكّ فيها، ثم ارفع البرنامج. كلما صغر النص البرمجي، سهل تحديد سبب المشكلة.
+يفيد تزويد المساعد بتعريفات CCK الصورية التي تشير إليها صفحات الربط، مثل `CVR.Player`، إذ ترد فيها التوقيعات الفعلية للدوال. وإذا لم يكفِ ذلك، يمكن طلب برنامج اختبار صغير لا يستخدم سوى العضوين أو الأعضاء الثلاثة محلّ الشكّ، ثم رفعه إلى اللعبة. وكلّما صغر النص البرمجي، أمكن تحديد المشكلة بسرعة أكبر.
 
-إذا تعثّر تنفيذ الاستدعاءات، الصق سطور `[RewireUnityEvents]` من سجل البناء ليقرأها المساعد. إذا أضاء الزر عند تمرير المؤشّر فوقه وظلّ بلا استجابة عند الضغط، فغالبًا ما تجد أثر المشكلة في تلك السطور.
+عند حدوث مشكلة في توجيه الاستدعاءات، يمكن لصق أسطر `[RewireUnityEvents]` من سجل البناء ليطّلع عليها المساعد. فإذا تميّز الزر بصريًا عند مرور المؤشّر فوقه من دون أن يطلق الحدث عند النقر، فعادةً ما يظهر أثر المشكلة في تلك الأسطر.
 
-إذا صُرّف النص البرمجي لكن سلوكه داخل اللعبة خالف ما تتوقّعه، فأعطِ المساعد سجل اللعبة `Player.log`. يشرح [قسم مساعدي الذكاء الاصطناعي في صفحة أخطاء التصريف وتنقيح الأخطاء](/wasm/errors-and-debugging/#for-ai-assistants) الخطوات ومكان السجل والسطور التي ينبغي البحث عنها.
+إذا صُرِّف النص البرمجي لكن سلوكه داخل اللعبة جاء على غير المتوقّع، يُزوَّد المساعد بسجل اللعبة `Player.log`. ويشرح [قسم مساعدي الذكاء الاصطناعي في صفحة أخطاء التصريف وتنقيح الأخطاء](/wasm/errors-and-debugging/#for-ai-assistants) خطوات العمل ومكان السجل والأسطر التي ينبغي البحث عنها.
 
-إذا تعثّرت أداة، جرّب أخرى. تختلف مواطن الضعف بين Claude وGemini وChatGPT، وقد تكشف مراجعة ثانية ما فات الأداة الأولى.
+إذا استمرّ تعثّر الأداة، فقد تدفع مراجعة ثانية من أداة أخرى بالعمل إلى الأمام، إذ تختلف المسائل التي تغفل عنها Claude وGemini وChatGPT.
 
-## راجع أيضًا
+## مراجع ذات صلة [#see-also]
 
-يشرح [دليل البدء السريع](/wasm/quickstart/) كتابة نص برمجي يدويًا، وتشرح صفحة [كتابة النصوص البرمجية](/wasm/authoring/) دورة العمل كاملة. وتفصّل صفحة [إعادة توصيل أحداث Unity](/wasm/unity-events-rewiring/) عمل `[ExternallyVisible]`، وتبيّن صفحة [الأذونات](/wasm/permissions/) الفرق بين الرابطين وكيفية التحقق من المالك والنطاق. وتفيد صفحة [مقابلات UdonSharp](/wasm/udonsharp-mapping/) الأدوات ومنشئي المحتوى المعتادين على VRChat، وفي صفحة [الأمثلة](/wasm/examples/) أنماط برمجية يمكن للمساعد التعلّم منها.
+يشرح [دليل البدء السريع](/wasm/quickstart/) كتابة نص برمجي يدويًا، وتغطّي صفحة [كتابة النصوص البرمجية](/wasm/authoring/) دورة الحياة كاملةً. وتفصّل صفحة [إعادة توصيل أحداث Unity](/wasm/unity-events-rewiring/) آلية `[ExternallyVisible]`، فيما تشرح صفحة [الأذونات](/wasm/permissions/) تقسيم الربط بين أداتَي الربط وكيفية التحقّق من المالك والنطاق. وتخدم صفحة [مقابلات UdonSharp](/wasm/udonsharp-mapping/) المساعدين ومنشئي المحتوى المعتادين على VRChat، وتعرض صفحة [الأمثلة](/wasm/examples/) أساليب برمجية يمكن للمساعد التعلّم منها.

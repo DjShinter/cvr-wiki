@@ -1,107 +1,107 @@
 ---
 title: "ChilloutVR sa Linux"
-description: "Mga solusyon sa karaniwang problema ng mga manlalaro at creator na gumagamit ng ChilloutVR gamit ang Proton sa Linux, gaya ng mga video player, mga video na ayaw gumana pagkatapos ng yt-dlp update, VR at pag-build gamit ang CCK."
+description: "Mga solusyon para sa mga manlalaro at creator na nagpapatakbo ng ChilloutVR sa Proton sa Linux, kabilang ang mga problema sa video player, mga video na hindi na nagpe-play matapos i-update ang yt-dlp, VR at pag-build gamit ang CCK."
 tags: [linux, proton, troubleshooting]
 source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
 sourceHash: "b2c6b3f2ea00"
 ---
 
-Walang Linux build ang ChilloutVR, pero maayos na tumatakbo ang Windows build sa Proton. Nakikilala rin ng laro ang Wine at inaangkop nito ang ilang setting. Walang opisyal na suporta ang ChilloutVR Team para sa Linux, kaya karaniwang sa komunidad nanggagaling ang solusyon kapag may pumalya. Nandito ang mga solusyon sa mga problemang madalas lumabas.
+Bagaman walang build ng ChilloutVR para sa Linux, maayos na tumatakbo sa Proton ang build para sa Windows. Natutukoy rin ng laro kung tumatakbo ito sa Wine at inaangkop nito ang ilang bahagi ng pagpapatakbo. Walang opisyal na suporta ang ChilloutVR Team para sa Linux, kaya karaniwang sa komunidad nagmumula ang solusyon kapag may problema. Tinatalakay sa gabay na ito kung paano ayusin ang mga problemang madalas lumitaw.
 
-Kung hindi makatulong ang mga hakbang dito, tingnan muna ang log ng laro. Nasa [Mga log ng laro](/logs/) kung saan ito makikita sa Proton.
+Kung hindi malutas ang problema sa mga hakbang dito, suriin muna ang log ng laro. Itinuturo sa [Mga log ng laro](/logs/) kung saan ito makikita sa Proton.
 
-## Pagsisimula
+## Pagsisimula [#getting-started]
 
-I-install ang ChilloutVR gamit ang Steam. Sa Properties ng laro, pumunta sa Compatibility at pumili ng bersyon ng Proton. Parehong gumagana ang Proton Experimental at ang mga bagong build ng GE-Proton. Kung nagka-crash ang laro sa isang bersyon ng Proton kapag pumapasok ka sa world, subukan muna ang isa pa. Madalas sapat na ang pagpapalit ng bersyon.
+I-install ang ChilloutVR sa Steam, pagkatapos ay buksan ang Compatibility sa Properties ng laro upang pumili ng bersiyon ng Proton. Parehong gumagana ang Proton Experimental at ang mga bagong build ng GE-Proton. Kung nagka-crash ang laro sa pagpasok sa isang world, subukan muna ang isa pang opsyon sa Proton, dahil sa maraming naiulat na kaso, sapat na ang pagpapalit ng bersiyon.
 
-Ilagay ang mga launch option sa General sa Properties ng laro. Ang `%command%` ang kumakatawan sa mismong command na nagpapatakbo sa laro. Ito ang mga launch option na mahalaga sa Linux.
+Sa General sa loob ng Properties ng laro inilalagay ang mga launch option. Ang `%command%` ang kumakatawan sa command na nagpapatakbo mismo sa laro. Para sa Linux, mahalaga ang mga sumusunod na launch option.
 
-| Launch option | Ginagawa nito |
+| Launch option | Epekto |
 | --- | --- |
-| `--force-libvlc` | Laging ginagamit ang VLC na video backend anuman ang setting sa laro. |
-| `--force-avpro` | Laging ginagamit ang AVPro na video backend. |
-| `--disable-videoplayers` | Pinapatay ang lahat ng video player. Gamitin ito kung wala nang ibang solusyon at nagka-crash ang laro dahil sa mga video. |
-| `--disable-vphd` | Pinapatay ang hardware video decoding. |
-| `--xrloader=openxr` | Sinisimulan ang laro sa VR gamit ang OpenXR kapalit ng OpenVR ng SteamVR. |
-| `-vr` | Sinisimulan ang laro sa VR. |
+| `--force-libvlc` | Palaging ginagamit ang VLC bilang video backend, anuman ang napiling setting sa laro. |
+| `--force-avpro` | Palaging ginagamit ang AVPro bilang video backend. |
+| `--disable-videoplayers` | Dini-disable ang lahat ng video player. Huling opsyon ito kung nagka-crash ang laro dahil sa mga video. |
+| `--disable-vphd` | Dini-disable ang hardware decoding ng video. |
+| `--xrloader=openxr` | Binubuksan ang laro sa VR gamit ang OpenXR sa halip na OpenVR ng SteamVR. |
+| `-vr` | Binubuksan ang laro sa VR. |
 
-## Ayaw mag-play ng mga video, sobrang lakas ng tunog o ayaw gumana ng mga control
+## Bakit hindi nagpe-play ang mga video, masyadong malakas ang tunog, o walang epekto ang mga kontrol? [#videos-dont-play-are-too-loud-or-ignore-the-controls]
 
-Ilipat sa VLC ang mga video player. Sa Proton, karaniwang nagkakaproblema ang AVPro, ang default na video backend. Puwedeng itim lang ang screen, todo ang volume kahit galawin mo ang slider sa laro, o walang nangyayari kapag nag-play, nag-pause o lumipat ka sa ibang bahagi ng video. Sa settings ng laro, hanapin ang decoder ng video player at piliin ang VLC. Puwede mo ring idagdag ang `--force-libvlc` sa mga launch option para manatili sa VLC. Sa Proton, kusang pinapatay ng laro ang hardware decoding para sa VLC, kaya wala ka nang kailangang baguhin doon.
+Ilipat sa VLC ang mga video player dahil nagkakaproblema sa Proton ang default na video backend na AVPro. Maaaring itim ang screen, nasa pinakamataas ang volume kahit galawin ang slider sa laro, o walang epekto ang pag-play, pag-pause at paglipat sa ibang punto sa video. Hanapin sa mga setting ng laro ang opsyon para sa decoder ng video player at piliin ang VLC, o idagdag ang `--force-libvlc` sa mga launch option para manatili sa VLC. Awtomatikong dini-disable ng laro ang hardware decoding para sa VLC sa Proton, kaya hindi na kailangang baguhin ang setting na iyon.
 
-May mga livestream pa ring pumapalya kahit VLC ang gamit mo. Kapag ayaw mag-play ng stream, karaniwang gumagana ito sa GE-Proton build na may RTSP support (ang mga `-rtsp` build). Kung na-stuck ang video player pagkatapos ng stream, lumabas at pumasok ulit sa world para ma-reset ito.
+May mga livestream na hindi pa rin nagpe-play kahit VLC ang gamit. Kapag nangyari ito, karaniwang napapagana ang stream gamit ang GE-Proton build na may suporta sa RTSP (ang mga `-rtsp` build). Kung tumigil sa pagtugon ang video player pagkatapos ng stream, lumabas at pumasok muli sa world para ma-reset ang player.
 
-Kung nagka-crash pa rin ang laro dahil sa mga video, idagdag ang `--disable-videoplayers` habang wala pang fix. Naka-off ang mga video player pero gagana pa rin ang ibang bahagi ng laro.
+Kung nagka-crash pa rin ang laro dahil sa mga video, idagdag ang `--disable-videoplayers` habang wala pang solusyon. Madi-disable ang mga video player pero gagana pa rin ang iba pang bahagi ng laro.
 
-## Ayaw nang gumana ng mga video pagkatapos ng yt-dlp update
+## Bakit hindi na nagpe-play ang mga video pagkatapos i-update ang yt-dlp? [#videos-stopped-working-after-a-yt-dlp-update]
 
-Gumagamit ang ChilloutVR ng yt-dlp para kunin ang mapagpe-play na video mula sa bawat link. Naka-save ito bilang `youtube-dl.exe` sa folder na `ChilloutVR_Data` ng laro at pinapalitan ng pinakabagong build tuwing binubuksan mo ang laro. May mga release ng yt-dlp na talagang ayaw tumakbo sa Wine, kaya sabay-sabay na tumitigil sa paggana ang mga video sa laro. Isa rito ang release noong Nobyembre 2026. Kusang nagsasara agad ang Windows build nito sa Wine at makikita mo sa log ang `[PYI-252:ERROR] Security validation failure`.
+Ginagamit ng ChilloutVR ang yt-dlp upang matukoy mula sa link kung saan kukunin ang video. Naka-save ang yt-dlp bilang `youtube-dl.exe` sa folder na `ChilloutVR_Data` ng laro, at sa bawat pagsisimula, ipinapalit ng laro ang pinakabagong build. Paminsan-minsan, may release ng yt-dlp na hindi talaga tumatakbo sa Wine. Kapag nangyari ito, hindi na matukoy ng laro kung saan kukunin ang video mula sa alinmang link. Halimbawa, agad na nagsasara sa Wine ang Windows build ng release noong Nobyembre 2026 at lumalabas sa log ang error na `[PYI-252:ERROR] Security validation failure`.
 
-Gumamit muna ng mas lumang release na gumagana at pigilan ang laro na palitan ito.
+Para maibalik ang pag-play ng mga video, gumamit ng mas lumang release na gumagana at pigilan ang laro sa pagpapalit nito.
 
-1. I-download ang `yt-dlp.exe` mula sa pinakahuling release na gumana, gaya ng [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26). Buksan ang Assets sa page ng release at piliin ang file na eksaktong `yt-dlp.exe` ang pangalan. Ito ang Windows build na mga 22.5 MB ang laki. Windows build ang kailangan dahil sa Proton tumatakbo ang laro. Lampasan ang `yt-dlp_linux`.
+1. I-download ang `yt-dlp.exe` mula sa pinakahuling release na gumana, gaya ng [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26). Sa pahina ng release, buksan ang Assets at piliin ang file na eksaktong `yt-dlp.exe` ang pangalan. Ito ang Windows build na humigit-kumulang 22.5 MB ang laki. Dahil tumatakbo ang laro sa Proton, kailangan ang Windows build, kaya huwag piliin ang `yt-dlp_linux`.
 
-   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step1-light.webp" alt="Ang listahan ng Assets ng yt-dlp 2026.10.26 sa GitHub. Naka-highlight at pinalaki ang row ng yt-dlp.exe. Mga 22.5 MB ang laki ng file." width="1200" height="619" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step1-dark.webp" alt="Ang listahan ng Assets ng yt-dlp 2026.10.26 sa GitHub. Naka-highlight at pinalaki ang row ng yt-dlp.exe. Mga 22.5 MB ang laki ng file." width="1200" height="619" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step1-light.webp" alt="Naka-highlight at pinalaki sa listahan ng Assets ng yt-dlp 2026.10.26 sa GitHub ang hanay ng yt-dlp.exe. Humigit-kumulang 22.5 MB ang laki ng file." width="1200" height="619" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step1-dark.webp" alt="Naka-highlight at pinalaki sa listahan ng Assets ng yt-dlp 2026.10.26 sa GitHub ang hanay ng yt-dlp.exe. Humigit-kumulang 22.5 MB ang laki ng file." width="1200" height="619" loading="lazy" />
 
-2. Buksan ang folder ng laro. Sa Steam library mo, i-right-click ang ChilloutVR, piliin ang Manage at saka ang Browse local files.
+2. Para buksan ang folder ng laro, i-right-click ang ChilloutVR sa Steam library, piliin ang Manage, at saka ang Browse local files.
 
-   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step2-light.webp" alt="Naka-right-click ang ChilloutVR sa Library ng Steam. Bukas ang menu na Pamahalaan at makikita ang Tingnan ang mga lokal na file." width="1200" height="662" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step2-dark.webp" alt="Naka-right-click ang ChilloutVR sa Library ng Steam. Bukas ang menu na Pamahalaan at makikita ang Tingnan ang mga lokal na file." width="1200" height="662" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step2-light.webp" alt="Bukas ang menu ng ChilloutVR matapos itong i-right-click sa library ng Steam. Naka-highlight ang Pamahalaan at Tingnan ang mga lokal na file sa magkasunod na menu." width="1200" height="662" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step2-dark.webp" alt="Bukas ang menu ng ChilloutVR matapos itong i-right-click sa library ng Steam. Naka-highlight ang Pamahalaan at Tingnan ang mga lokal na file sa magkasunod na menu." width="1200" height="662" loading="lazy" />
 
-3. Palitan ng `youtube-dl.exe` ang pangalan ng na-download mong file. Ilipat ito sa folder na `ChilloutVR_Data` at ipalit sa file na nandoon.
+3. Pangalanang `youtube-dl.exe` ang na-download na file, saka ilipat ito sa folder na `ChilloutVR_Data` upang ipalit sa file na naroon.
 
-   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step3-light.webp" alt="Bukas ang ChilloutVR_Data sa file manager, at naka-highlight ang youtube-dl.exe sa listahan ng mga file." width="1200" height="675" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step3-dark.webp" alt="Bukas ang ChilloutVR_Data sa file manager, at naka-highlight ang youtube-dl.exe sa listahan ng mga file." width="1200" height="675" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step3-light.webp" alt="Sa listahan ng mga file sa loob ng ChilloutVR_Data, naka-highlight ang youtube-dl.exe sa file manager." width="1200" height="675" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step3-dark.webp" alt="Sa listahan ng mga file sa loob ng ChilloutVR_Data, naka-highlight ang youtube-dl.exe sa file manager." width="1200" height="675" loading="lazy" />
 
-4. Gawing read-only ang file gamit ang `chmod a-w youtube-dl.exe` sa terminal, o buksan ang Properties ng file, pumunta sa Permissions at itakda ang Owner sa Can View Content. Sinasabi ng Wine sa laro na read-only ang file, kaya nilalaktawan ng laro ang pag-update sa read-only na `youtube-dl.exe`.
+4. Para gawing read-only ang file, patakbuhin ang `chmod a-w youtube-dl.exe` sa terminal o buksan ang tab na Permissions sa Properties ng file at itakda ang Owner sa Can View Content. Kapag iniulat ng Wine sa laro na read-only ang file, lalaktawan ng laro ang pag-update sa `youtube-dl.exe`.
 
-   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step4-light.webp" alt="Pinapatakbo sa terminal ang chmod a-w youtube-dl.exe. Sa window na Mga Property, nakatakda ang May-ari sa Puwedeng Tingnan ang Content." width="1200" height="498" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step4-dark.webp" alt="Pinapatakbo sa terminal ang chmod a-w youtube-dl.exe. Sa window na Mga Property, nakatakda ang May-ari sa Puwedeng Tingnan ang Content." width="1200" height="498" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/fil/ytdlp-step4-light.webp" alt="Tumatakbo sa terminal ang chmod a-w youtube-dl.exe. Sa tab na Mga Pahintulot ng window na Mga Property, nakatakda ang May-ari sa Puwedeng Tingnan ang Content." width="1200" height="498" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/fil/ytdlp-step4-dark.webp" alt="Tumatakbo sa terminal ang chmod a-w youtube-dl.exe. Sa tab na Mga Pahintulot ng window na Mga Property, nakatakda ang May-ari sa Puwedeng Tingnan ang Content." width="1200" height="498" loading="lazy" />
 
-Kapag may bago nang yt-dlp release na gumagana, ibalik ang pahintulot na magsulat sa file (`chmod u+w youtube-dl.exe`, o ibalik ang Owner sa Can View & Modify Content). Darating din kasi sa puntong hindi na makakakuha ng video mula sa mga YouTube link ang lumang bersyong pinili mo. Ganito rin ang ginagawa ng laro sa JavaScript runtime bundle na `js-runtime.zip` sa parehong folder. Kapag read-only ito, hindi rin ito pinapalitan.
+Kapag may gumagana nang bagong release ng yt-dlp, ibalik ang pahintulot na magsulat sa file (`chmod u+w youtube-dl.exe`, o itakda muli ang Owner sa Can View & Modify Content), dahil kalaunan ay hindi na rin matutukoy ng lumang bersiyon kung saan kukunin ang video mula sa mga link ng YouTube. Sa parehong folder naroon ang bundle ng JavaScript runtime na `js-runtime.zip`, na hindi rin pinapalitan ng laro kapag read-only.
 
-## VR gamit ang SteamVR, WiVRn o Monado
+## VR gamit ang SteamVR, WiVRn o Monado [#vr-with-steamvr-wivrn-or-monado]
 
-Sa SteamVR, gumagana ang VR gaya sa Windows. Buksan muna ang SteamVR, tapos simulan ang laro sa VR mode.
+Sa SteamVR, gumagana ang VR sa Linux gaya ng sa Windows. Buksan muna ang SteamVR bago simulan ang laro sa VR mode.
 
-Kung OpenXR runtime gaya ng WiVRn o Monado ang gamit mo, kailangang gamitin ng laro ang OpenXR at kailangang makita ng Steam container ang runtime. Ilagay ito sa mga launch option.
+Kung WiVRn, Monado o ibang OpenXR runtime ang ginagamit, kailangang itakda ang laro na gumamit ng OpenXR at bigyan ng access sa runtime ang container ng Steam. Itakda ang mga launch option sa sumusunod.
 
 ```text
 PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
 ```
 
-Buksan muna ang runtime, tapos ang laro. Sa kasalukuyang build ng laro, laging dumadaan sa SteamVR ang paglipat mula desktop mode papuntang VR habang nasa laro ka. Kung WiVRn o Monado ang gamit mo, simulan agad ang laro sa VR. Sa ibang runtime bukod sa SteamVR, puwedeng i-set up ng laro ang input para sa mga SteamVR controller. Kapag nangyari ito, gumagana ang headset pero walang reaksyon ang mga controller. I-restart ang laro at diretso itong buksan sa VR. Kung paulit-ulit ang problema, maaasahang solusyon ang community mod na nagtatakda ng tamang input mode.
+Patakbuhin muna ang runtime bago buksan ang laro. Sa kasalukuyang build ng laro, laging dumadaan sa SteamVR ang paglipat mula desktop mode patungong VR habang tumatakbo na ang laro, kaya kung WiVRn o Monado ang gamit, buksan agad ang laro sa VR mode. Sa ibang runtime bukod sa SteamVR, maaaring i-configure ng laro ang input para sa mga controller ng SteamVR, kaya maaaring hindi tumugon ang mga controller kahit gumagana ang headset. Kapag nangyari ito, i-restart ang laro nang direkta sa VR mode. Kung paulit-ulit ang problema, maaasahang solusyon ang mod mula sa komunidad na nagtatakda ng tamang input mode.
 
-## Umaabot sa ilang gigabyte ang download para sa shader pre-caching
+## Bakit umaabot sa ilang gigabyte ang download para sa shader pre-caching? [#shader-pre-caching-downloads-gigabytes]
 
-Puwedeng ilang ulit na mas malaki sa mismong laro ang shader pre-cache ng Steam para sa ChilloutVR. Isinasama kasi ng Steam ang mga video file na na-download ng laro ng ibang mga manlalaro. Para tumigil ang download, i-off ang Shader Pre-Caching sa settings ng Steam, sa seksyong Downloads. Maayos pa ring tatakbo ang laro. Puwede lang itong mag-stutter nang bahagya sa unang pagpasok mo sa isang bagong world habang kino-compile ang mga shader.
+Maaaring ilang ulit na mas malaki kaysa sa mismong laro ang shader pre-cache ng Steam para sa ChilloutVR dahil isinasama ng Steam ang mga video file na na-download ng laro sa mga device ng ibang manlalaro. Para ihinto ang download, i-disable ang Shader Pre-Caching sa seksyong Downloads ng mga setting ng Steam. Maayos pa ring tatakbo ang laro, bagaman bahagyang mas kapansin-pansin ang pag-stutter sa unang pagpasok sa mga bagong world habang kino-compile ang mga shader.
 
-## Ayaw ma-upload ang mga image gamit ang drag and drop
+## Bakit hindi naa-upload ang mga larawan gamit ang drag and drop? [#images-wont-upload-by-drag-and-drop]
 
-Kung walang nangyayari kapag dina-drag mo ang image papunta sa group icon o profile picture, palitan ang extension ng file mula `.jpeg` ng `.jpg` at subukan ulit. Ang `.jpg` lang ang tinatanggap ng laro, pati sa Windows.
+Kung walang nangyayari kapag nagda-drag ng larawan papunta sa icon ng grupo o larawan sa profile, palitan ang extension ng file mula `.jpeg` tungong `.jpg` at subukang muli. `.jpg` lamang ang tinatanggap na extension ng laro, pati sa Windows.
 
-## Steam Deck
+## Steam Deck [#steam-deck]
 
-Hindi kusang lumalabas ang keyboard ng Steam Deck kapag pumili ka ng text field. Pindutin nang sabay ang Steam at X para palabasin ito. Gaya sa ibang Linux setup, ilipat sa VLC ang mga video player gamit ang mga hakbang sa itaas.
+Hindi awtomatikong lumalabas ang keyboard ng Steam Deck kapag may napiling text field. Para lumabas ito, sabay na pindutin ang Steam at X. Pareho ang takbo ng mga video player sa Steam Deck at sa iba pang setup ng Linux, kaya ilipat ang mga ito sa VLC ayon sa mga hakbang sa itaas.
 
-## Nawawala ang text-to-speech
+## Bakit walang text-to-speech? [#text-to-speech-is-missing]
 
-Pinapatay ng laro ang text-to-speech kapag nakilala nito ang Wine dahil umaasa ito sa mga speech voice ng Windows. Wala pang solusyon dito sa Proton.
+Dini-disable ng laro ang text-to-speech kapag natukoy nitong tumatakbo ito sa Wine, dahil kailangan nito ang mga boses ng Windows para sa feature na iyon. Wala pang solusyon para rito sa Proton.
 
-## Pag-build ng content gamit ang CCK sa Linux
+## Pag-build ng content gamit ang CCK sa Linux [#building-content-with-the-cck-on-linux]
 
-Gumagana ang CCK sa Unity editor na pang-Linux mismo. Gamitin ang bersyon ng Unity na hinihingi ng CCK (Unity 2022.3.58f1 para sa CCK 4), i-import ang CCK at mag-log in gaya ng dati.
+Gumagana ang CCK sa bersiyon ng Unity Editor na para mismo sa Linux. Gamitin ang bersiyon ng Unity na kailangan ng CCK (Unity 2022.3.58f1 para sa CCK 4), saka i-import ang CCK at mag-log in gaya ng dati.
 
-Ang build target ang madalas makaligtaan kapag naka-Linux ka. Sa Windows tumatakbo ang ChilloutVR, pati kapag pinapatakbo mo ito sa Proton, kaya kailangang i-build mo ang mga avatar, prop at world mo para sa Windows. Sa Unity project sa Linux, Linux ang default na build target. Para lang sa Windows o Android ang build ng CCK, kaya hindi ito makakapag-build habang Linux ang target ng project. Sundin ang mga hakbang na ito.
+Sa Linux, ang build target ang madalas makaligtaan. Linux ang default na target ng Unity project doon, pero Windows build ng ChilloutVR ang tumatakbo kahit sa Proton, kaya para sa Windows kailangang i-build ang mga avatar, prop at world. Para lamang sa Windows o Android makagagawa ng build ang CCK, kaya mabibigo ang pag-build habang Linux pa ang target ng project. Sundin ang mga hakbang sa ibaba para ilipat ang target.
 
-1. Sa Unity Hub, buksan ang Installs, piliin ang gear sa tabi ng Unity 2022.3.58f1, piliin ang Add modules at i-install ang Windows Build Support (Mono). Kailangan ng Unity ang module na ito para makalipat sa Windows.
-2. Balik sa project mo, ilipat sa Windows ang build target. Pinakamabilis ito mula sa menu na ChilloutVR CCK. Piliin ang Utilities, tapos Switch Target Platform at PC Windows. Puwede mo ring piliin ang Windows sa build target button sa builder ng CCK control panel. Sa Unity mismo, nasa File ang window na Build Settings.
+1. Sa Unity Hub, buksan ang Installs, piliin ang icon na gear sa tabi ng Unity 2022.3.58f1 at piliin ang Add modules. I-install ang Windows Build Support (Mono), na kailangan ng Unity para mailipat sa Windows ang target.
+2. Bumalik sa project at ilipat sa Windows ang build target. Pinakamabilis itong gawin mula sa menu na ChilloutVR CCK. Piliin ang Utilities, saka ang Switch Target Platform at pagkatapos ay ang PC Windows. Puwede ring piliin ang Windows gamit ang button para sa build target sa builder ng control panel ng CCK, o sa Unity mismo, buksan ang Build Settings mula sa File menu.
 
-Muling ii-import ng Unity ang project nang isang beses kapag nagpalit ka ng target. Puwede itong matagalan kung malaki ang project. Pagkatapos nito, pareho na ang paraan ng pag-upload sa Linux at sa Windows.
+Kapag inilipat ang target, muling ii-import ng Unity ang project nang isang beses. Maaaring magtagal ang pag-import kung malaki ang project. Pagkatapos nito, pareho na ang paraan ng pag-upload mula sa Linux at sa Windows.
 
-Gumagana ang pag-upload mula sa Linux simula sa CCK 3.11 Preview 146. Inayos sa bersyong iyon ang problema sa pagkonekta sa API sa Linux. Kung mas luma ang CCK mo at walang nangyayari o lumalabas na error kapag nag-a-upload ka, i-update ang CCK. Kung may problema sa pag-build, basahin ang log ng Unity editor na tinatalakay sa [Mga log ng laro](/logs/#the-unity-editor-log-cck-builds).
+Sa CCK 3.11 Preview 146 naayos ang problema sa pagkonekta sa API sa Linux, kaya gumagana na ang pag-upload mula sa Linux simula sa bersiyong iyon. Kung mas lumang bersiyon ng CCK ang ginagamit at walang nangyayari ni lumalabas na error sa pag-upload, i-update ang CCK. Kung may problema sa pag-build, basahin ang log ng Unity Editor na tinatalakay sa [Mga log ng laro](/logs/#the-unity-editor-log-cck-builds).
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Sa [Mga log ng laro](/logs/) makikita mo kung saan sine-save ng Proton ang log ng laro at kung ano ang dapat hanapin doon.
+Nasa [Mga log ng laro](/logs/) ang lokasyon ng log ng laro sa Proton at ang impormasyong dapat hanapin doon.

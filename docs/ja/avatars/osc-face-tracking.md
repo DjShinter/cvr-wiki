@@ -1,16 +1,16 @@
 ---
 title: "OSC フェイストラッキング"
-description: "OSC の値が Animator とフェイストラッキング用バッファーの両方に書き込まれる仕組みと、ChilloutVR の OSC モジュールが認識する Unified Expressions の全パラメーター（目、眉、口、顎、舌）を紹介します。"
+description: "OSC の値を Animator とフェイストラッキング用バッファーの両方に書き込む仕組みと、ChilloutVR の OSC モジュールが認識する Unified Expressions の全パラメーター（目、眉、口、顎、舌）を解説します。"
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-`/avatar/parameters/<Name>` に送信した OSC の浮動小数点値は、アバターの Animator 用とフェイストラッキング用の 2 つのパラメーターキューに入ります。目や口のトラッキングに OSC モジュールを使っていれば、Animator に宣言していなくても、このページにある名前でフェイストラッキングを動かせます。OSC の `int` と `bool` は Animator パラメーターだけを更新します。目と口の OSC モジュールは、認識できるパラメーターが 5 秒間届かないと、データを報告しなくなります。
+`/avatar/parameters/<Name>` に届いた OSC の浮動小数点値は、アバターの Animator 用とフェイストラッキング用の両方のキューに入ります。目または口のトラッキングに該当する OSC モジュールが使われていれば、このページに挙げる名前を Animator に宣言していなくても、その名前で表情を動かせます。OSC の `int` と `bool` で更新できるのは Animator パラメーターだけです。目と口の OSC モジュールはそれぞれ、認識できるパラメーターが 5 秒間届かなければデータを返さなくなります。
 
-## 2 つのキューに書き込む仕組み
+## Animator とフェイストラッキングへの書き込み [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` は、アドレスと値の型を判別します。
+`OSCAvatarModule.HandleIncoming` は受信したアドレスからパラメーター名を取り出し、値の型に応じてキューに振り分けます。
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,20 +28,20 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-フェイストラッキング用ペイロードのハッシュは、パスを `/` で区切った最後の部分から計算します。
+フェイストラッキング用ペイロードのハッシュを求めるときは、パスを `/` で区切って最後の要素だけを使います。
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-そのため、`/avatar/parameters/EyeLidRight` と `/avatar/parameters/v2/EyeLidRight` は、フェイストラッキングでは同じハッシュになります。Animator 用のキューでは、パラメーター名に接頭辞を含む `v2/EyeLidRight` 全体を使います。したがって、接頭辞付きの VRC 形式の名前は、接頭辞のない Animator パラメーターとは衝突しません。アバターで `v2/Foo` のように接頭辞込みの名前を宣言した場合は、その名前に一致します。
+このため、フェイストラッキングでは `/avatar/parameters/EyeLidRight` と `/avatar/parameters/v2/EyeLidRight` から同じハッシュが得られます。一方、Animator 用のキューは、接頭辞を含む `v2/EyeLidRight` 全体をパラメーター名として扱います。接頭辞付きの VRC 形式の名前は Animator の接頭辞なしのパラメーターと区別されます。たとえば `v2/Foo` が Animator のパラメーターに一致するのは、アバター側で接頭辞を含めて同じ名前を宣言している場合に限ります。
 
-Animator への書き込みは、常に `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)` を通ります。詳しくは[パラメーターの書き込み](/avatars/parameter-setters/)を参照してください。
+Animator 側では、どの値も `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)` を介して書き込みます。この経路の詳細は[パラメーターの書き込み](/avatars/parameter-setters/)で確認できます。
 
-## 目と眉のパラメーター
+## 目と眉のパラメーター [#eye-and-brow-parameters]
 
-目の OSC モジュール（`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`）は、次の名前を認識します。
+アイトラッキング用の OSC モジュール `ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule` が認識するパラメーターは、次のとおりです。
 
 | パラメーター | 効果 |
 | --- | --- |
@@ -54,11 +54,11 @@ Animator への書き込みは、常に `PlayerSetup.ChangeAnimatorParam(name, v
 | `BrowInnerUpRight`、`BrowInnerUpLeft` | 眉の内側を上げます。 |
 | `BrowOuterUpRight`、`BrowOuterUpLeft` | 眉の外側を上げます。 |
 
-`PupilDiameterRight` と `PupilDiameterLeft` は、以前のゲームビルドで使っていた単一の `PupilDilation` パラメーターを置き換えます。値の範囲は実行時に決まるので、モジュールの起動直後は入力値に対する反応にばらつきが出ることがあります。
+瞳孔径を左右別々に指定する `PupilDiameterRight` と `PupilDiameterLeft` は、以前のゲームビルドで使っていた単一のパラメーター `PupilDilation` に代わるものです。モジュールは実行時に受け取った値から範囲を求めるため、起動直後は入力値に対する反応にばらつきが出ることがあります。
 
-## 口、顎、舌（Unified Expressions）
+## 口、顎、舌（Unified Expressions） [#mouth-jaw-tongue-unified-expressions]
 
-口の OSC モジュール（`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`）は、Unified Expressions v2 の各パラメーター名を口まわりの表情 1 つに対応させます。次の名前を認識します。
+口のトラッキング用の OSC モジュール `ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule` では、以下の Unified Expressions v2 の名前をそれぞれ口まわりの表情一つに対応付けます。
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +91,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight`、`NeckFlexLeft` は、現在のゲームビルドで追加されたパラメーターです。
+このうち、`SoftPalateClose`、`ThroatSwallow`、`NeckFlexRight`、`NeckFlexLeft` は現行のゲームビルドから使えます。
 
-### 正負で振り分ける口まわりのパラメーター
+### 口まわりの符号付きパラメーター [#bipolar-mouth-parameters]
 
-一部のパラメーターは符号付きの浮動小数点値を 1 つ受け取り、モジュールが符号に応じて Unified Expressions の 2 つのスロットに振り分けます。
+以下のパラメーターでは、符号付きの浮動小数点値を一つ受け取り、その正負に応じて Unified Expressions の二つのスロットのどちらに値を書き込むかを決めます。
 
 | パラメーター | 正の値で動く表情 | 負の値で動く表情 |
 |-----------|-----------------------|-----------------------|
@@ -110,12 +110,16 @@ NeckFlexRight        NeckFlexLeft
 | `TongueArchY` | 舌を上向きに反らせる | 舌を下向きに反らせる |
 | `TongueShape` | 舌の形状を正方向に変える | 舌の形状を負方向に変える |
 
-Animator パラメーターには、元の符号付きの浮動小数点値がそのまま入ります。振り分けるのはフェイストラッキング側だけです。
+符号による振り分けはフェイストラッキング側だけで行うため、Animator パラメーターには受信した符号付きの浮動小数点値がそのまま入ります。
 
-## タイムアウト
+## タイムアウト [#timeout]
 
-両方のモジュールは、認識できるパラメーターを最後に受け取った時刻を記録します。5 秒間届かないと、新しいデータが届くまで `IsDataAvailable()` は `false` を返します。OSC サーバーが動作していない間も `false` を返します。
+目と口のモジュールはそれぞれ、認識できるパラメーターを最後に受信した時刻を記録します。その時刻から 5 秒間、認識できるパラメーターが届かなければ、次のデータが届くまで `IsDataAvailable()` は `false` を返します。OSC サーバーが動作していない間も戻り値は `false` です。
 
-## OSCQuery で公開されるパラメーター
+## OSCQuery でのパラメーター公開 [#oscquery-surface]
 
-OSC サーバーがバインドされると、`OSCAvatarModule.SetupOSCQuery` はアバターの全パラメーターを `/avatar/parameters/...` 以下に公開します。目のトラッキングに OSC モジュールを使っている場合は、`v2/` 付きの目のパラメーター（`v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight` など）も追加します。口にも同じ仕組みがあり、どちらも Animator に該当する名前が宣言されていなくても公開されます。クリエイターがすべての表情を宣言していなくても、別の OSCQuery クライアントから標準の `/avatar/parameters/` 経由でフェイストラッキングのデータを送れます。
+OSC サーバーがバインドされると、`OSCAvatarModule.SetupOSCQuery` がアバターのすべてのパラメーターを `/avatar/parameters/...` 以下に公開します。アイトラッキングに OSC モジュールを使っていれば、`v2/` 付きの目のパラメーター（`v2/EyeLeftX`、`v2/EyeLidRight`、`v2/PupilDiameterRight` など）も公開します。口のトラッキングにも同じ仕組みがあり、いずれも公開にあたって Animator 側での宣言は不要です。クリエイターがすべての表情を宣言していなくても、リモートの OSCQuery クライアントから標準の `/avatar/parameters/` 経由でフェイストラッキングのデータを送信できます。
+
+:::note[public-nightly での変更予定]
+ビルド 27002562（2026-11-29）以降は、フェイストラッキングの値を `/tracking/face/v1` 宛ての OSC メッセージ 1 件にまとめて送信できます。引数にはちょうど 102 バイトのバイナリデータ（OSC の blob 型）を一つだけ指定し、Unified Expressions の各表情に 1 バイトずつ割り当てて、0 から 255 までの値を 0 から 1 に対応付けます。目の OSC モジュールは先頭の 26 バイトを、口の OSC モジュールは残りの 76 バイトを読み取ります。データの長さが 102 バイトと異なる場合、ゲームはそのデータを無視します。OSCQuery には、現在のアバター名を読み取り専用の文字列で返す `/avatar/name` と、読み取り専用のブール値を返す `/avatar/avatarfullfacetracking` も表示されます。後者は、アバターにフェイストラッキングがあり、名前が `v2/` で始まる同期パラメーターがなく、目または口の OSC モジュールが動作している場合に真になります。送信側のアプリはこの値を読み取り、バイナリデータにまとめるか、`/avatar/parameters/` 経由で送るかを判断できます。
+:::

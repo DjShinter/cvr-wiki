@@ -1,14 +1,14 @@
 ---
 title: Världsinställningar
-description: "Med CVR.WorldSettings kan ett världsskript dölja props eller fjärrspelare för den lokala spelaren."
+description: "CVR.WorldSettings låter världsskript dölja props eller andra spelare för den lokala spelaren."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
 sourceHash: "afa8fe9db9c4"
 ---
 
-Med `CVR.WorldSettings` kan du dölja props eller andra spelare för den lokala spelaren, till exempel under ett skriptstyrt moment i en värld. De två metoderna `SetPropVisibility(bool)` och `SetPlayerVisibility(bool)` ändrar vad spelaren kan se och göra. Metoderna är bara bundna för världsskript. Anrop från propskript och avatarskript går till stubbar och får ingen effekt.
+Ett världsskript kan använda `CVR.WorldSettings` för att dölja props eller andra spelare för den lokala spelaren, till exempel under ett skriptstyrt moment. Både `SetPropVisibility(bool)` och `SetPlayerVisibility(bool)` påverkar vad den lokala spelaren kan se och göra. Metoderna har bara bindningar för världsskript, så anrop från prop- och avatarskript går till stubbar och får ingen effekt.
 
-## API-signaturer
+## API-signaturer [#shape]
 
 ```csharp
 namespace CVR
@@ -21,50 +21,50 @@ namespace CVR
 }
 ```
 
-Stubben innehåller även de utkommenterade metoderna `SetPropUsability`, `SetPenVisibility` och `SetPenUsability`. De saknar värdbindningar och går därför inte att anropa.
+I stubben finns även `SetPropUsability`, `SetPenVisibility` och `SetPenUsability`, men metoderna är utkommenterade och saknar värdbindningar. Därför går de inte att anropa.
 
-## Värdbindningar
+## Värdbindningar [#host-bindings]
 
-| Import (modulen `CVR`) | Ägare | Åtkomstomfång | Anrop i spelet |
+| Import i modulen `CVR` | Ägare | Åtkomstomfång | Anrop i spelet |
 | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
 
-`BindingManager.BindWorld` registrerar `WorldSettingsBindings` och `BindProp` hoppar över dem. Bindningarna är därför bara tillgängliga för världsskript. Se [API-referensen](index.md#world-linker-versus-prop-linker).
+`BindingManager.BindWorld` registrerar `WorldSettingsBindings`, vilket `BindProp` inte gör. Därför kommer bara världsskript åt bindningarna. Skillnaden mellan världslänkaren och proplänkaren beskrivs i [API-referensen](index.md#world-linker-versus-prop-linker).
 
-## Synlighet för props
+## Synlighet för props [#prop-visibility]
 
 ```csharp
 WorldSettings.SetPropVisibility(false);   // hide props, block spawning
 WorldSettings.SetPropVisibility(true);    // restore
 ```
 
-Enligt stubbens dokumentation kan den lokala spelaren varken spawna props eller se props som andra har spawnat så länge synligheten är avstängd. Props som redan har spawnats inaktiveras men förblir inlästa. Nedladdning och instansiering av props pausas.
+När props döljs kan den lokala spelaren enligt stubbens dokumentation varken spawna egna props eller se dem som andra har spawnat. Redan spawnade props inaktiveras men finns kvar i minnet, samtidigt som nedladdning och instansiering av props pausas.
 
-Inställningen gäller per klient. Världsskriptet körs på varje klient, så om du anropar metoden utan villkor tillämpas ändringen för alla i instansen, var och en på sin egen dator.
+Varje klient har en egen inställning. Eftersom världsskriptet körs på alla klienter får ändå alla i instansen samma ändring om skriptet anropar metoden utan villkor. Ändringen sker då lokalt på varje spelares dator.
 
-## Synlighet för spelare
+## Synlighet för spelare [#player-visibility]
 
 ```csharp
 WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
 ```
 
-Enligt stubbens dokumentation kan den lokala spelaren varken se andra spelare eller använda röstchatt när synligheten är avstängd. Andra spelare kan fortfarande se den lokala spelaren. Props och pennor påverkas inte.
+När andra spelare döljs kan den lokala spelaren enligt stubbens dokumentation varken se dem eller kommunicera via röstchatt. De andra spelarna ser fortfarande den lokala spelaren, och inställningen påverkar varken props eller pennor.
 
-## Att tänka på
+## Lagring och återställning av värden [#notes]
 
-Båda inställningarna saknar läsmetod och händelse vid ändring. Spara därför själv vilka värden du sätter i skriptets fält.
+Eftersom inställningarna varken har läsmetoder eller utlöser händelser när de ändras behöver skriptet spara de värden det anger i egna fält.
 
-När världen läses ur minnet återställer `WorldLoader` båda inställningarna så att props och spelare syns i nästa värld. I din värld gäller värdena tills du ändrar dem. Sätt därför tillbaka synligheten till `true` när det skriptstyrda momentet är över.
+När världen tas ur minnet återställer `WorldLoader` synligheten för både props och spelare så att inställningarna inte följer med till nästa värld. Så länge världen är inläst gäller värdena tills skriptet ändrar dem, så skriptet behöver återställa synligheten till `true` när det skriptstyrda momentet är över.
 
-## Källa
+## Källa [#source]
 
-| Typ | Roll |
+| Typ | Innehåll |
 | --- | --- |
-| `CVR.WorldSettings` | C#-API:t och de utkommenterade metoderna. |
+| `CVR.WorldSettings` | C#-API med de utkommenterade metoderna. |
 | `WasmScripting.WorldSettingsBindings` | Värdbindningen i CCK. |
 | `WorldSettingsBindings` | Värdbindningen i spelet. |
 
-## Relaterat
+## Vidare läsning [#related]
 
-Se [CVR:s värdfunktioner](cvr-bindings.md) och [Behörigheter](../permissions.md).
+Mer om bindningarna och deras åtkomstregler finns i [CVR:s värdfunktioner](cvr-bindings.md) och [Behörigheter](../permissions.md).

@@ -1,42 +1,44 @@
 ---
 title: Weltberechtigungen
-description: Welche zusätzlichen Berechtigungen ein Weltskript in CVR anfordern kann, etwa für die Benutzer-ID, den Dateispeicher samt Speicherkontingent und HTTP-Domains.
+description: Zusätzliche Berechtigungen, die Weltskripte für den Abruf der Benutzer-ID, den Dateispeicher samt Speicherkontingent und für HTTP-Domains anfordern können.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Ein Weltskript darf bestimmte Funktionen erst nutzen, wenn du als Benutzer zustimmst. Über `WorldPermissions.Request(...)` fordert das Skript Zugriff auf deine tatsächliche Benutzer-ID, auf den Dateispeicher samt Speicherkontingent, auf Rohdateien oder auf eine Liste von HTTPS-Domains an. Die Anfrage prüfst du auf einer Berechtigungsseite. Das Spiel speichert deine Auswahl pro Welt in `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` unter den lokalen Anwendungsdaten. Die API steht nur im Welt-Linker zur Verfügung.
+Für bestimmte Zugriffe benötigt ein Weltskript die Zustimmung des Benutzers. Mit `WorldPermissions.Request(...)` kann es beantragen, die tatsächliche Benutzer-ID abzufragen, den Dateispeicher mit einem festgelegten Speicherkontingent zu nutzen, Rohdateien zu lesen oder auf HTTPS-Domains zuzugreifen, die in der Anfrage als Liste angegeben sind. Die Anfrage lässt sich auf einer Berechtigungsseite prüfen, bevor die Auswahl übernommen wird.
 
-## Verfügbare Berechtigungen
+Das Spiel speichert die Auswahl für jede Welt in `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` unter den lokalen Anwendungsdaten. Die API ist ausschließlich im Welt-Linker gebunden, sodass Props und Avatare darauf nicht zugreifen können.
 
-Auf der Gastseite liegen die Berechtigungen in `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`), auf der Hostseite in `WasmWorldPermissions`.
+## Verfügbare Berechtigungen [#the-permission-set]
+
+Das Weltskript beschreibt den angeforderten Zugriff mit `WasmScripting.WorldPermissions`. Dem Berechtigungssatz `WasmScripting.WorldPermissions` im Gast entspricht `WasmWorldPermissions` auf dem Host.
 
 | Feld | Standardwert im Gast | Auswirkung |
 | --- | --- | --- |
-| `AccessUserIdentity` | `false` | Ohne diese Berechtigung gibt `Player.GetUserId()` den Wert `Guid.Empty` als Zeichenkette zurück. `GetUsername()` funktioniert unabhängig davon. |
-| `FileStorageApiAllowed` | `false` | Ohne diese Berechtigung löst jeder Aufruf von `FileStorage` eine Ausnahme aus. |
-| `FileStorageReadRawFiles` | `false` | Beim Lesen kann das Skript auf Rohdateien zurückgreifen, die du im Ordner `LocalStorage` der Welt abgelegt hast. Im aktuellen Spielbuild ist die Berechtigung auch nötig, um eine neue Datei anzulegen. Siehe [Dateispeicher](file-storage.md#differences-in-the-current-game-build). |
-| `FileStorageStorageLimit` | `4194304` (4 MB) | Speicherkontingent in Byte. |
-| `HttpApiAllowed` | `false` | Das Spiel speichert den Wert und gibt ihn per Broadcast weiter. Eine HTTP-Hostbindung fehlt in diesem Build. |
-| `HttpAllowedDomains` | keine | Jeder Eintrag muss mit `https://` beginnen. Andernfalls löst die Anfrage eine Ausnahme mit der Meldung "only https protocol is allowed in http api" aus. |
+| `AccessUserIdentity` | `false` | Ohne diese Freigabe gibt `Player.GetUserId()` den Wert `Guid.Empty` als Zeichenkette zurück. `GetUsername()` setzt die Berechtigung nicht voraus. |
+| `FileStorageApiAllowed` | `false` | Solange die Berechtigung fehlt, löst jeder Aufruf von `FileStorage` eine Ausnahme aus. |
+| `FileStorageReadRawFiles` | `false` | Mit dieser Berechtigung kann das Skript beim Lesen auf Rohdateien zurückgreifen, die der Benutzer im Ordner `LocalStorage` der Welt abgelegt hat. Im aktuellen Spiel-Build wird die Berechtigung auch zum Anlegen neuer Dateien benötigt. Näheres steht unter [Dateispeicher](file-storage.md#differences-in-the-current-game-build). |
+| `FileStorageStorageLimit` | `4194304` (4 MB) | Legt das Speicherkontingent in Byte fest. |
+| `HttpApiAllowed` | `false` | Das Spiel speichert den Wert und gibt ihn an die abonnierten Welt-VMs weiter. In diesem Build fehlt die HTTP-Hostbindung. |
+| `HttpAllowedDomains` | keine | Beginnt ein Eintrag nicht mit `https://`, löst die Anfrage eine Ausnahme mit der Meldung „only https protocol is allowed in http api“ aus. |
 
-Der Host hat eigene Startwerte. Liegt für eine Welt noch keine gespeicherte Datei vor, verwendet er ein neues `WasmWorldPermissions`. Darin sind alle Flags deaktiviert und das Speicherkontingent beträgt 0, bis du eine Anfrage bestätigst.
+Liegt für eine Welt noch keine Berechtigungsdatei vor, verwendet der Host eine neue Instanz von `WasmWorldPermissions` mit eigenen Standardwerten. Bis der Benutzer eine Anfrage übernimmt, sind darin alle Flags deaktiviert und das Speicherkontingent beträgt 0.
 
-## Ablauf einer Anfrage
+## Ablauf einer Berechtigungsanfrage [#request-flow]
 
-1. Wenn `CVRGameEventSystem.World.OnWorldLoad` für eine von Benutzern erstellte Welt ausgelöst wird, lädt `WorldPermissionsManager` die Datei `WasmPermissions.json` oder verwendet die leeren Standardwerte. Der Manager löst `OnPermissionsChanged` aus und setzt das Flag zurück, das die Anfrage auf einmal pro Sitzung begrenzt. Welt-VMs mit `OnWorldPermissionsChanged` erhalten den aktuellen Stand.
-2. Das Skript ruft `WorldPermissions.Request(permissions)` auf. Dahinter steht die Hostfunktion `WorldPermissions_fn_Request_1(structPtr)` im Modul `CVR`, die nur im Welt-Linker gebunden ist. Die Funktion liest einen `WorldPermissionsMarshalStruct` aus dem Gastspeicher und wandelt ihn um.
-3. `RequestNewPermissions` öffnet die Berechtigungsseite nur, wenn in dieser Sitzung noch keine Anfrage angezeigt wurde und die angeforderten Berechtigungen von den aktuellen abweichen (`IsContentsSame`). Eine Welt kann die Seite daher höchstens einmal pro Ladevorgang öffnen.
-4. Auf der `WasmPermissionsPage` siehst du für jedes Flag einen Schalter, einen Schieberegler für das Speicherkontingent und die angeforderten Domains als schreibgeschützten Text. Ein Button öffnet den Speicherordner. Mit „Apply“ übernimmst du die Auswahl.
-5. Sobald du „Apply“ wählst, schreibt `AcceptPermissions` die Datei `WasmPermissions.json`. Gelten die gespeicherten Einstellungen für die gerade geladene Welt, löst die Methode `OnPermissionsChanged` aus und ersetzt `CurrentPermissions`.
-6. Die VM ruft den Gastexport `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` auf. Der Gast stellt das Ereignis jedem Behaviour zu, das `OnWorldPermissionsChanged` definiert. Nur Welt-VMs abonnieren das Ereignis.
+1. Beim Laden einer von Benutzern erstellten Welt auf `CVRGameEventSystem.World.OnWorldLoad` reagieren und mit `WorldPermissionsManager` die Datei `WasmPermissions.json` laden oder die leeren Standardwerte verwenden. Anschließend `OnPermissionsChanged` auslösen und das Flag zurücksetzen, das die Anzeige auf eine Anfrage pro Sitzung begrenzt. Welt-VMs, die `OnWorldPermissionsChanged` definieren, erhalten so den aktuellen Stand.
+2. Im Skript `WorldPermissions.Request(permissions)` aufrufen. Die zugehörige Hostfunktion `WorldPermissions_fn_Request_1(structPtr)` im Modul `CVR` ist ausschließlich im Welt-Linker gebunden. Sie liest einen `WorldPermissionsMarshalStruct` aus dem Gastspeicher und wandelt ihn um.
+3. Die Berechtigungsseite in `RequestNewPermissions` nur öffnen, wenn in dieser Sitzung noch keine Anfrage angezeigt wurde und die angeforderten Berechtigungen vom aktuellen Stand abweichen (`IsContentsSame`). Damit kann eine Welt die Seite höchstens einmal pro Ladevorgang öffnen.
+4. Die Anfrage auf der `WasmPermissionsPage` prüfen und die Auswahl mit „Apply“ übernehmen. Die Seite enthält einen Schalter für jedes Flag und einen Schieberegler für das Speicherkontingent. Die angeforderten Domains werden als schreibgeschützter Text angezeigt, und eine Schaltfläche öffnet den Speicherordner.
+5. Beim Übernehmen mit „Apply“ über `AcceptPermissions` die Datei `WasmPermissions.json` schreiben. Gehört die Datei zur gerade geladenen Welt, löst die Methode `OnPermissionsChanged` aus und ersetzt `CurrentPermissions`.
+6. Aus der VM den Gastexport `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` aufrufen. Der Gast stellt das Ereignis allen Behaviours zu, die `OnWorldPermissionsChanged` definieren. Das Ereignis wird ausschließlich von Welt-VMs abonniert.
 
-## Schieberegler für das Speicherkontingent
+## Schieberegler für das Speicherkontingent [#storage-slider]
 
-Der Schieberegler in `WasmPermissionsPage` rastet auf einer von 46 Stufen zwischen 1 KB und 16 GB (`17179869184` Byte) ein.
+Der Schieberegler in `WasmPermissionsPage` rastet auf 46 festen Stufen ein, die von 1 KB bis 16 GB (`17179869184` Byte) reichen.
 
-## Dateien auf der Festplatte
+## Speicherorte auf dem Datenträger [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +46,15 @@ Der Schieberegler in `WasmPermissionsPage` rastet auf einer von 46 Stufen zwisch
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` ist die ID der veröffentlichten Welt. Unter [Dateispeicher](file-storage.md) findest du den Aufbau des Speichers.
+`{worldId}` steht für die ID der veröffentlichten Welt. Der Aufbau des Speichers ist unter [Dateispeicher](file-storage.md) beschrieben.
 
-## Zusammenspiel mit Zugriffsprüfungen
+## Zusammenspiel mit Zugriffsprüfungen [#relation-to-access-checks]
 
-Weltberechtigungen gelten zusätzlich zur Trennung der Linker und zu den Prüfungen von Besitzer und Geltungsbereich unter [Berechtigungen](permissions.md). Props und Avatare verwenden den Prop-Linker, dem sämtliche `FileStorage`-Funktionen fehlen. Weltberechtigungen können ihnen daher keinen Dateispeicher freigeben.
+Weltberechtigungen ergänzen die Trennung der Linker und die unter [Berechtigungen](permissions.md) beschriebenen Prüfungen von Besitzer und Geltungsbereich. Da der Prop-Linker für Props und Avatare keine `FileStorage`-Funktionen enthält, lässt sich der Dateispeicher für diese Inhaltstypen auch über Weltberechtigungen nicht freigeben.
 
-## Aktuelle Berechtigungen auslesen
+## Aktueller Berechtigungsstand [#reading-the-current-state]
 
-In der Gast-API liest du die aktuellen Berechtigungen über `WorldPermissions.CurrentPermissions` aus. Fordere sie einmal an und reagiere in `OnWorldPermissionsChanged`. Das Ereignis wird bereits beim Laden einmal mit dem gespeicherten Stand ausgelöst.
+Der aktuelle Berechtigungssatz lässt sich in der Gast-API über `WorldPermissions.CurrentPermissions` abfragen. Üblicherweise fordert das Skript die Berechtigungen einmal an und verarbeitet das Ergebnis in `OnWorldPermissionsChanged`. Das Ereignis wird bereits beim Laden einmal mit dem gespeicherten Stand ausgelöst.
 
 ```csharp
 using WasmScripting;
@@ -77,17 +79,17 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Quelle
+## Beteiligte Typen [#source]
 
 | Typ | Aufgabe |
 |------|------|
-| `WasmWorldPermissions` | Berechtigungen auf der Hostseite. |
+| `WasmWorldPermissions` | Enthält den Berechtigungssatz auf der Hostseite. |
 | `WorldPermissionsManager` | Lädt und speichert Berechtigungen und zeigt höchstens eine Anfrage pro Sitzung an. |
-| `WorldPermissionsBindings` | Stellt `WorldPermissions_fn_Request_1` bereit. |
-| `WorldPermissionsMarshalStruct` | Struct für die Übergabe zwischen Gast und Host, prüft auf `https://`. |
-| `WasmPermissionsPage` | Berechtigungsseite und Stufen des Schiebereglers. |
-| `WasmScripting.WorldPermissions` | Gast-API. |
+| `WorldPermissionsBindings` | Bindet die Hostfunktion `WorldPermissions_fn_Request_1`. |
+| `WorldPermissionsMarshalStruct` | Dient als Struct für die Übergabe zwischen Gast und Host und prüft das Präfix `https://`. |
+| `WasmPermissionsPage` | Stellt die Berechtigungsseite und die Stufen des Schiebereglers bereit. |
+| `WasmScripting.WorldPermissions` | Stellt die Berechtigungen in der Gast-API bereit. |
 
-## Weiterführende Seiten
+## Verwandte Themen [#related]
 
-Unter [Berechtigungen](permissions.md) findest du die Zugriffsprüfungen, die immer gelten. [Dateispeicher](file-storage.md) beschreibt die API, die du mit diesen Berechtigungen freigibst. Für [Netzwerkfunktionen](networking.md) innerhalb der Instanz brauchst du keine Weltberechtigung.
+Unter [Berechtigungen](permissions.md) sind die Zugriffsprüfungen beschrieben, die unabhängig von Weltberechtigungen gelten. [Dateispeicher](file-storage.md) behandelt die API, die sich über diese Berechtigungen freigeben lässt. [Netzwerkfunktionen](networking.md) innerhalb der Instanz setzen keine Weltberechtigung voraus.

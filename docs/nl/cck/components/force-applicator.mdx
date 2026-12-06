@@ -1,36 +1,36 @@
 ---
 title: "Force Applicator"
-description: "Oefent langs een lokale vector een constante kracht uit op een Rigidbody, desgewenst alleen binnen een Fluid Volume."
+description: "Oefent een constante kracht uit op een Rigidbody in een richting die lokaal is vastgelegd, desgewenst alleen binnen een Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-Een Force Applicator duwt een Rigidbody bij elke simulatiestap in een lokaal ingestelde richting. Gebruik de component voor stuwmotoren, straalaandrijving en schroeven. Vink Only While Submerged aan als de component alleen binnen een [Fluid Volume](fluid-volume) kracht moet uitoefenen.
+De component Force Applicator oefent bij elke simulatiestap kracht uit op een Rigidbody in een lokaal ingestelde richting. Daarmee is de component geschikt voor stuwmotoren, straalaandrijving en schroeven. Schakel Only While Submerged in om alleen kracht uit te oefenen zolang de component zich in een [Fluid Volume](fluid-volume) bevindt.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `target` | `Rigidbody` | Rigidbody waarop de kracht werkt. |
-| `forceVector` | `Vector3` | Richting van de kracht in de lokale ruimte van dit GameObject. |
-| `strength` | `float` | Factor waarmee `forceVector` wordt vermenigvuldigd. Een negatieve waarde keert de kracht om. |
-| `onlyWhenSubmerged` | `bool` | Oefent alleen kracht uit zolang dit GameObject binnen een Fluid Volume zit. |
+| `target` | `Rigidbody` | Rigidbody die de kracht ondervindt. |
+| `forceVector` | `Vector3` | Krachtrichting in het lokale coördinatenstelsel van dit GameObject. |
+| `strength` | `float` | Factor voor `forceVector`, waarbij een negatieve waarde de krachtrichting omkeert. |
+| `onlyWhenSubmerged` | `bool` | Beperkt de werking tot de tijd dat dit GameObject zich binnen een Fluid Volume bevindt. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Bij elke `FixedUpdate` roept de component `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` aan als `target` is ingesteld en aan de voorwaarde voor onderdompeling is voldaan. Als `onlyWhenSubmerged` uitstaat, slaat de component die controle over. De kracht grijpt aan op de positie van dit GameObject. Ligt die positie buiten de lijn door het massamiddelpunt in de krachtrichting, dan gaat de Rigidbody ook draaien. Leg het aangrijpingspunt op die lijn als je alleen rechtuit wilt duwen.
+Bij elke `FixedUpdate` roept de component `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)` aan als `target` is ingesteld. Staat `onlyWhenSubmerged` aan, dan moet het GameObject bovendien ondergedompeld zijn. De kracht grijpt aan op de positie van dit GameObject, waardoor de Rigidbody ook draait als de kracht langs het massamiddelpunt heen werkt. Plaats de component zo dat de kracht door het massamiddelpunt werkt als de kracht geen draaiing mag veroorzaken.
 
-Via gebeurtenissen bij het betreden en verlaten van triggers houdt de component bij in welke vloeistofvolumes het object zich bevindt. Alleen de hoofdtrigger van elk volume telt mee (`FluidVolume.IsMainTrigger`). Bij elke simulatiestap verdwijnen vernietigde volumes uit de lijst. Als `onlyWhenSubmerged` aanstaat en het GameObject geen Collider heeft, voegt `Start` een `SphereCollider` toe als trigger, met straal `0.0125`. Daardoor kan het GameObject die triggergebeurtenissen ontvangen.
+Om vast te stellen in welke vloeistofvolumes het GameObject zich bevindt, luistert de component naar gebeurtenissen bij het betreden en verlaten van triggers. Per volume telt alleen de hoofdtrigger mee (`FluidVolume.IsMainTrigger`), en bij elke simulatiestap haalt de component vernietigde volumes uit de lijst. Als `onlyWhenSubmerged` aanstaat en het GameObject geen Collider heeft, voegt `Start` een `SphereCollider` met straal `0.0125` toe als trigger, zodat het GameObject de triggergebeurtenissen kan ontvangen.
 
-De component levert stuwkracht. Gebruik een [Physics Influencer](physics-influencer) om een object te laten drijven.
+De component levert uitsluitend stuwkracht. Gebruik voor drijfkracht een [Physics Influencer](physics-influencer).
 
-## Gizmo's
+## Gizmo's [#gizmos]
 
-In de editor toont een gele lijn `forceVector` vermenigvuldigd met `max(strength * 0.001, 0.25)`. Tijdens het spelen wijst een gele gizmo-pijl in de richting van de kracht. De pijl keert om bij een negatieve `strength`.
+In de editor geeft een gele lijn `forceVector` weer, geschaald met `max(strength * 0.001, 0.25)`. Tijdens het spelen geeft een gele pijl als runtimegizmo de krachtrichting aan. Bij een negatieve `strength` wijst die pijl de andere kant op.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [Gravity Zone](gravity-zone) om de zwaartekracht voor alles binnen een gebied aan te passen. De code staat in `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.
+Gebruik de component [Gravity Zone](gravity-zone) om de zwaartekracht voor alles binnen een gebied te wijzigen. Force Applicator is gedefinieerd als `ABI.CCK.Components.ForceApplicator` in `Assembly-CSharp.dll`.

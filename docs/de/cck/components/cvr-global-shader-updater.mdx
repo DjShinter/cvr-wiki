@@ -1,56 +1,56 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Setzt globale Shader-Eigenschaften, die jeder Shader in deiner Welt lesen kann. Dazu gehören vier Vektoren und eine Render-Textur."
+description: "Stellt vier Vektoren und eine Render-Textur als globale Eigenschaften bereit, auf die alle Shader einer Welt zugreifen können."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 sourceHash: "47c12b68a13a"
 ---
 
-Der Global Shader Updater stellt vier animierbare globale `Vector4`-Werte (`CVR_CCK_Global_1` bis `_4`) bereit. Du kannst auch eine globale Render-Textur unter einem Namen deiner Wahl bereitstellen. Jeder Shader kann auf diese Werte zugreifen.
+Der CVR Global Shader Updater stellt vier animierbare globale `Vector4`-Werte (`CVR_CCK_Global_1` bis `_4`) und bei Bedarf eine globale Render-Textur mit frei wählbarem Namen bereit. Auf diese Eigenschaften kann jeder Shader zugreifen.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Freigegeben für Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name               | Typ             | Standardwert   | Beschreibung |
 |--------------------|-----------------|----------------|--------------|
-| `updateValues`     | `bool`          | `true`         | Wenn aktiviert, soll die Komponente geänderte Vektorwerte global setzen, sobald eine Animation die Komponente aktualisiert. Der aktuelle Spielbuild weist diese Schreibzugriffe ab. Siehe [Zulässige globale Namen](#allowed-global-names). |
-| `CVR_CCK_Global_1` | `Vector4`       | `(0, 0, 0, 0)` | Globaler Vektor `CVR_CCK_Global_1`. |
-| `CVR_CCK_Global_2` | `Vector4`       | `(0, 0, 0, 0)` | Globaler Vektor `CVR_CCK_Global_2`. |
-| `CVR_CCK_Global_3` | `Vector4`       | `(0, 0, 0, 0)` | Globaler Vektor `CVR_CCK_Global_3`. |
-| `CVR_CCK_Global_4` | `Vector4`       | `(0, 0, 0, 0)` | Globaler Vektor `CVR_CCK_Global_4`. |
-| `updateTexture`    | `bool`          | `false`        | Wenn aktiviert, wird `renderTexture` in jedem Frame als globale Textur gebunden. |
-| `renderTexture`    | `RenderTexture` | keine          | Textur, die bereitgestellt werden soll. |
-| `propertyName`     | `string`        | leer           | Globaler Texturname, unter dem Shader die Textur abfragen. Lass das Feld leer, wenn du keine Textur bereitstellen willst. |
+| `updateValues`     | `bool`          | `true`         | Bei aktivierter Option ist vorgesehen, geänderte Vektorwerte global zu setzen, sobald eine Animation die Komponente aktualisiert. Der aktuelle Spiel-Build blockiert diese Zugriffe, wie unter [Zulässige globale Namen](#allowed-global-names) beschrieben. |
+| `CVR_CCK_Global_1` | `Vector4`       | `(0, 0, 0, 0)` | Vektor für die globale Shader-Eigenschaft `CVR_CCK_Global_1`. |
+| `CVR_CCK_Global_2` | `Vector4`       | `(0, 0, 0, 0)` | Vektor für die globale Shader-Eigenschaft `CVR_CCK_Global_2`. |
+| `CVR_CCK_Global_3` | `Vector4`       | `(0, 0, 0, 0)` | Vektor für die globale Shader-Eigenschaft `CVR_CCK_Global_3`. |
+| `CVR_CCK_Global_4` | `Vector4`       | `(0, 0, 0, 0)` | Vektor für die globale Shader-Eigenschaft `CVR_CCK_Global_4`. |
+| `updateTexture`    | `bool`          | `false`        | Bei aktivierter Option bindet das Spiel `renderTexture` in jedem Frame als globale Textur. |
+| `renderTexture`    | `RenderTexture` | keine          | Render-Textur, die global bereitgestellt wird. |
+| `propertyName`     | `string`        | leer           | Name, unter dem Shader die globale Textur abtasten. Ohne Namen wird die Textur übersprungen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Die Komponente übergibt die Vektoren nur aus `OnDidApplyAnimationProperties` heraus. Steuere sie über eine Animation oder mit einem Skript, das eine Animationsaktualisierung auslöst. Jeder Wert wird nur geschrieben, wenn er sich seit dem letzten Schreibzugriff geändert hat.
+Da Vektorwerte ausschließlich bei `OnDidApplyAnimationProperties` geschrieben werden, erfolgt die Steuerung über eine Animation oder ein Skript, das eine Animationsaktualisierung auslöst. Ein Vektor wird nur geschrieben, wenn sich sein Wert seit dem letzten Schreibzugriff geändert hat.
 
-Der Texturparser-Manager des Spiels kümmert sich um die Textur. Die Komponente meldet sich bei `Start` beim Manager an und beim Zerstören wieder ab. In jedem Frame bindet der Manager `renderTexture` für jede aktive Komponente mit aktiviertem `updateTexture` und gültigem Namen als globale Textur. Verwenden mehrere Komponenten denselben Namen, kommt in jedem Frame die erste zum Zug. Das Spiel löscht die globale Textur beim Zerstören der Komponente nicht mehr. Die zuletzt gebundene Textur bleibt deshalb erhalten, bis sie überschrieben wird.
+Für globale Texturen ist der Texturparser-Manager des Spiels zuständig, bei dem sich die Komponente bei `Start` registriert und beim Zerstören wieder abmeldet. Der Manager bindet `renderTexture` in jedem Frame für jede aktive Komponente mit aktiviertem `updateTexture` und gültigem Namen als globale Textur. Verwenden mehrere Komponenten denselben Namen, hat in jedem Frame die erste Vorrang. Beim Zerstören der Komponente bleibt die zuletzt gebundene globale Textur erhalten, bis sie anderweitig überschrieben wird.
 
 ## Zulässige globale Namen [#allowed-global-names]
 
-Bei globalen Schreibzugriffen auf Shader-Eigenschaften lässt das Spiel nur zuvor registrierte Namen zu. Welche Namen zulässig sind, hängt vom Branch ab. Im Branch public akzeptiert das Spiel jeden Namen, der nicht leer ist. Die Textur funktioniert also mit jedem solchen `propertyName`. Die Branches public-scripting und public-nightly lassen nur Namen mit einem der folgenden Präfixe zu. Bei jedem anderen Namen verwirft das Spiel den Schreibzugriff und gibt im Log die Warnung `[ShaderGlobals] Rejected set` aus.
+Das Spiel prüft bei Schreibzugriffen auf globale Shader-Eigenschaften, ob der Name zuvor registriert wurde. Welche Namen sich registrieren lassen, hängt vom Branch ab. Im Branch public ist für die Textur jeder nicht leere `propertyName` gültig. In public-scripting und public-nightly muss der Name dagegen mit einem der folgenden Präfixe beginnen. Bei anderen Namen verwirft das Spiel den Schreibzugriff und schreibt die Warnung `[ShaderGlobals] Rejected set` ins Log.
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Verwende einen Namen wie `_CVR_CCK_MyTexture`. Damit funktioniert die Textur in jedem Branch.
+Ein Name wie `_CVR_CCK_MyTexture` empfiehlt sich, weil die Textur damit in jedem Branch funktioniert.
 
-:::caution[The vector globals are never written]
-Die Komponente fragt die vier globalen Vektoren `CVR_CCK_Global_1` bis `_4` direkt bei Unity ab und registriert die Namen nicht. Deshalb weist das Spiel in allen aktuellen Branches jeden Schreibzugriff auf diese Vektoren ab, unabhängig vom Namen. Liest dein Shader diese Vektoren, bleiben ihre Werte im Spiel gleich. Die globale Textur wird registriert und funktioniert wie beschrieben.
+:::caution[Blockierte Schreibzugriffe auf globale Vektoren]
+Die Komponente fragt die vier globalen Vektoren `CVR_CCK_Global_1` bis `_4` direkt bei Unity ab, ohne ihre Namen für den Schreibzugriff zu registrieren. Deshalb werden Schreibzugriffe auf diese Vektoren in allen aktuellen Branches unabhängig vom Namen blockiert, und Shader lesen im Spiel unveränderte Vektorwerte. Die globale Textur wird ordnungsgemäß registriert und lässt sich wie beschrieben bereitstellen.
 :::
 
-## Lua
+## Lua [#lua]
 
-Lua kann über den Wrapper `ScriptedCVRGlobalShaderUpdater` auf die Vektoren und Felder zugreifen. Ein Skript kann nur in seine eigenen Inhalte schreiben.
+Lua greift über den Skript-Wrapper (`ScriptedCVRGlobalShaderUpdater`) auf Vektoren und Felder zu. Schreibzugriffe sind auf die eigenen Inhalte des Skripts beschränkt.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) und [CVR Material Driver](cvr-material-driver).
+[CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) und [CVR Material Driver](cvr-material-driver)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` und `ABI_RC.Core.CVRShaderGlobals` in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` und `ABI_RC.Core.CVRShaderGlobals` sind in `Assembly-CSharp.dll` definiert.

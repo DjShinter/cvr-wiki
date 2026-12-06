@@ -1,23 +1,23 @@
 ---
-title: Snel aan de slag
-description: 'Schrijf, bouw en draai je eerste CVR WASM-script, dat "Hello, world!" logt.'
+title: Eerste stappen
+description: 'Een eerste CVR WASM-script schrijven, bouwen en uitvoeren om "Hello, world!" te loggen.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
-In deze handleiding laat je een CVR WASM-script draaien. Je installeert het WASM-pakket van de CCK, voegt een `CCKWasmProjectDescriptor` toe aan het hoofdobject van je content, schrijft een `WasmBehaviour` die "Hello, world!" logt en bouwt en uploadt je content. Als je al eens een Unity-script hebt geschreven, ben je binnen vijf minuten klaar.
+Deze handleiding laat zien hoe een eerste CVR WASM-script het bericht "Hello, world!" naar het logbestand schrijft. Installeer het WASM-pakket van de CCK, voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de content en schrijf een `WasmBehaviour`-script dat het bericht logt. Bouw en upload vervolgens de content. Met ervaring in het schrijven van Unity-scripts duurt dit minder dan vijf minuten.
 
-## Wat je nodig hebt
+## Benodigdheden [#what-you-need]
 
-Gebruik de Unity-versie die bij de CVR CCK hoort en importeer het pakket `CVR.CCK.Wasm` in je project. Voor de eerste build heb je ook een internetverbinding nodig. Het buildproces downloadt de previewversie van de .NET 10 SDK, WASI SDK 25 en de CCK WASM-module 0.0.86 naar `ChilloutVR/CVRBuildTools/` in je lokale map voor applicatiegegevens.
+Gebruik de Unity-versie die bij de CVR CCK hoort en importeer het pakket `CVR.CCK.Wasm` in het Unity-project. Voor de eerste build is een internetverbinding nodig, omdat het buildproces de preview van de .NET 10 SDK, WASI SDK 25 en versie 0.0.86 van de WASM-module van de CCK downloadt naar `ChilloutVR/CVRBuildTools/` in de lokale map voor applicatiegegevens.
 
-## Status
+## Status [#status]
 
-WASM-scripts draaien al in het spel op de branch public-scripting. De WASM CCK die je nodig hebt om ze te bouwen, is nog in een besloten testfase waarvoor je een uitnodiging nodig hebt. Op termijn moet WASM het schrijven van Lua-scripts in CVR vervangen.
+Het spel voert al WASM-scripts uit op public-scripting, dat de stabiele release volgt, en op public-nightly. De WASM-versie van de CCK is nodig om de scripts te bouwen en bevindt zich nog in een besloten testfase op uitnodiging. Op termijn moet WASM de ondersteuning voor Lua-scripts in CVR vervangen.
 
-## Stap 1. Maak het script aan
+## Stap 1. Een nieuw script [#step-1-create-the-script]
 
-Kies in Unity `Assets > Create > CVR Wasm Behavior (C#)` en noem het bestand `HelloWorld.cs`. Je krijgt dit sjabloon.
+Kies in Unity `Assets > Create > CVR Wasm Behavior (C#)` en geef het bestand de naam `HelloWorld.cs`. Unity maakt het script aan met het volgende sjabloon.
 
 ```csharp
 using UnityEngine;
@@ -30,17 +30,17 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Drie onderdelen van het sjabloon zijn van belang.
+De volgende drie onderdelen bepalen hoe het script aan WASM en de serialisatie is gekoppeld.
 
-| Onderdeel | Waarom het nodig is |
+| Onderdeel | Functie |
 | --- | --- |
-| `using WasmScripting;` | Deze naamruimte bevat `WasmBehaviour` en de serialisatieattributen. |
-| `: WasmBehaviour` | Elk WASM-script erft van deze klasse. Als je vertrekt van een Unity-script dat rechtstreeks van `MonoBehaviour` erft, wijzig dan de basisklasse. |
-| `partial` | Verplicht. De generator voor serialisatie genereert tijdens de build een aanvullend deel van de klasse. |
+| `using WasmScripting;` | Importeert de naamruimte met `WasmBehaviour` en de serialisatieattributen. |
+| `: WasmBehaviour` | Geeft de basisklasse aan waarvan WASM-scripts erven. Ze erven dus niet rechtstreeks van `MonoBehaviour`. |
+| `partial` | Is verplicht omdat de serialisatiegenerator tijdens de build een tweede deel van de klasse toevoegt. |
 
-## Stap 2. Schrijf een begroeting naar het logbestand
+## Stap 2. Een bericht in het logbestand [#step-2-say-hello]
 
-Voeg in `Start()` een aanroep toe die een bericht logt.
+Voeg in `Start()` de aanroep toe die het bericht logt.
 
 ```csharp
 using UnityEngine;
@@ -57,44 +57,44 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-`Debug.Log(string)` is gekoppeld aan het logsysteem van CVR. De tekenreeks verschijnt in Play Mode in de Unity Console en in het spel in het CVR-logbestand.
+Via `Debug.Log(string)` stuurt het logsysteem van CVR de tekenreeks in Play Mode naar de Unity Console en in het spel naar het CVR-logbestand.
 
-## Stap 3. Voeg het script toe aan een GameObject
+## Stap 3. Het script op een GameObject [#step-3-attach-to-a-gameobject]
 
-1. Plaats een kubus in de scène via `GameObject > 3D Object > Cube`.
-2. Selecteer de kubus.
-3. Klik in de Inspector op Add Component, zoek naar `HelloWorld` en voeg het script toe.
+1. Voeg via `GameObject > 3D Object > Cube` een kubus toe als primitief object in de scène.
+2. Selecteer de nieuwe kubus.
+3. Klik in de Inspector op Add Component, zoek `HelloWorld` en voeg het script toe.
 
-## Stap 4. Voeg een projectdescriptor toe
+## Stap 4. De projectdescriptor op het hoofdobject [#step-4-wire-a-content-descriptor]
 
-Het hoofdobject van je avatar, prop of wereld heeft een `CCKWasmProjectDescriptor` nodig. Gebruik voor je eerste test een prop of een wereld. In de huidige client levert elke aanroep met een toegangscontrole in een avatarscript een uitzondering op. Dat geldt voor bijna alle Unity-aanroepen (zie [Rechten](permissions.md#layer-2-the-script-context)). `Debug.Log` heeft geen toegangscontrole. Dit voorbeeld werkt dus ook op een avatar, maar bij je volgende test loop je waarschijnlijk wel tegen die controle aan.
+Het hoofdobject van de avatar, prop of wereld heeft een `CCKWasmProjectDescriptor` nodig. Gebruik voor de eerste test een prop of wereld. In de huidige client leidt elke aanroep met een toegangscontrole vanuit een avatarscript tot een uitzondering. Dat geldt voor bijna alle Unity-aanroepen (zie [Rechten](permissions.md#layer-2-the-script-context)). Dit voorbeeld werkt ook op een avatar doordat `Debug.Log` geen toegangscontrole uitvoert, maar bij een volgende test met andere aanroepen treedt waarschijnlijk wel een uitzondering op.
 
 1. Selecteer het hoofdobject van de content.
 2. Kies Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Laat de standaardinstellingen staan. De buildprocessor vindt je `WasmBehaviour`-componenten automatisch.
+3. Behoud de standaardinstellingen. Het buildproces vindt de `WasmBehaviour`-componenten automatisch.
 
-Hang je `HelloWorld`-GameObject onder het hoofdobject van de content als het daar nog niet onder hangt.
+Maak het `HelloWorld`-GameObject zo nodig een onderliggend object van het hoofdobject van de content.
 
-## Stap 5. Bouw de content
+## Stap 5. De build [#step-5-build]
 
-Volg de gebruikelijke stappen in de CCK. Selecteer bij een prop de `CVRSpawnable` en klik op Upload. Gebruik bij een avatar of wereld de bijbehorende uploadknop. Tijdens de eerste build zie je in de Unity Console voortgangsbalken met `Installing .NET SDK` en `Installing WASI SDK`. Die eenmalige installatie duurt een paar minuten. Daarna gebruikt het buildproces de cache en is een build binnen een paar seconden klaar.
+Volg de gebruikelijke procedure van de CCK. Selecteer voor een prop de `CVRSpawnable` en klik op Upload. Gebruik voor een avatar of wereld de bijbehorende uploadknop. Tijdens de eerste build verschijnen in de Unity Console voortgangsbalken voor `Installing .NET SDK` en `Installing WASI SDK`. Die eenmalige installatie duurt enkele minuten. Daarna gebruikt het buildproces de bestanden uit de cache en is een build binnen enkele seconden klaar.
 
-De uitvoer staat in `Assets/WasmModule.wasm`. Op het hoofdobject van je content komt een `WasmVMAnchor` die naar dat bestand verwijst.
+Het buildproces schrijft de module naar `Assets/WasmModule.wasm` en voegt aan het hoofdobject van de content een `WasmVMAnchor` toe die naar dat bestand verwijst.
 
-## Stap 6. Lees het logbestand
+## Stap 6. Controle van het logbestand [#step-6-see-the-log]
 
-Wanneer je een instantie met de gebouwde content binnengaat, laadt CVR de WASM-module en roept het `Start` aan. In het logbestand van de client, of in de Unity Console als je in Play Mode test, hoort dit te staan.
+Zodra een speler een instantie met de gebouwde content binnengaat, laadt CVR de WASM-module en roept het `Start` aan. Het volgende bericht hoort in het logbestand van de client te verschijnen of, bij een test in Play Mode, in de Unity Console.
 
 ```text
 Hello, world!
 ```
 
-## Verder lezen
+## Verwante onderwerpen [#what-to-read-next]
 
-[Een WASM-script schrijven](authoring.md) behandelt alle stappen, de serialisatieattributen en de velden van de projectdescriptor. In [Gebeurtenissen](events.md) lees je op welke andere gebeurtenissen je kunt reageren, zoals `Update`, `OnPlayerJoined` en triggergebeurtenissen. [Rechten](permissions.md) legt uit waarom bepaalde aanroepen een uitzondering opleveren en hoe je je code binnen de sandbox laat werken.
+[Ontwikkeling van WASM-scripts](authoring.md) beschrijft het volledige proces, inclusief de serialisatieattributen en de velden van de projectdescriptor. [Gebeurtenissen](events.md) geeft aan welke andere gebeurtenissen het script kan afhandelen, waaronder `Update`, `OnPlayerJoined` en triggergebeurtenissen. [Rechten](permissions.md) legt uit waarom bepaalde aanroepen een uitzondering opleveren en hoe scripts binnen de sandbox kunnen werken.
 
-[Voorbeelden](/wasm/examples/) bouwt stap voor stap toe naar een compleet racesysteem. In [Prestaties](performance.md) lees je hoe je je script snel houdt als het groter wordt.
+De [voorbeelden](/wasm/examples/) werken stapsgewijs toe naar een compleet racesysteem. [Prestaties](performance.md) beschrijft hoe een script efficiënt blijft naarmate het groeit.
 
-## Als er iets misgaat
+## Problemen en oplossingen [#if-something-went-wrong]
 
-[Problemen oplossen](troubleshooting.md) behandelt problemen die je bij je eerste script kunt tegenkomen. De download bij de eerste build blijft hangen, je krijgt `error CS0103` voor een type dat geïmporteerd lijkt, je loopt tegen een `WasmAccessDeniedException` aan of je script compileert maar doet zonder foutmelding niets.
+[Problemen en oplossingen](troubleshooting.md) behandelt veelvoorkomende problemen bij een eerste script. De download tijdens de eerste build blijft hangen, de compiler meldt `error CS0103` voor een type dat geïmporteerd lijkt, een aanroep leidt tot `WasmAccessDeniedException` of het script compileert maar doet zonder foutmelding niets.

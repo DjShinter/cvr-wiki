@@ -1,17 +1,17 @@
 ---
 title: UdonSharp からの移植
-description: VRChat コミュニティの UdonSharp パッケージ５つを CVR WASM に移植し、そのまま使えた部分と変更が必要だった部分を説明します。
+description: VRChat コミュニティの UdonSharp パッケージを CVR WASM に移植した 5 つの例を、元の実装を引き継いだ箇所と変更が必要だった箇所の解説とともに紹介します。
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-VRChat コミュニティの UdonSharp パッケージ５つを CVR WASM に移植したサンプルです。それぞれのソースコードと、そのまま移植できた部分や変更が必要だった部分を紹介します。UdonSharp から移行するなら、先に [UdonSharp と CVR WASM の対応表](/wasm/udonsharp-mapping/)で API の対応を確認し、実際の組み方を各ページで確認してください。
+VRChat コミュニティで公開されている UdonSharp パッケージを CVR WASM に移植した 5 つの例です。各ページにはソースコードを掲載し、元の実装を引き継いだ箇所と、移植にあたって変更が必要だった箇所を説明しています。UdonSharp から移行する場合は、まず [UdonSharp と CVR WASM の対応表](/wasm/udonsharp-mapping/)で API の対応を確認し、続いて各ページで実装例を参照します。
 
-## 短いコード例
+## 短いコード例 [#snippets]
 
-パッケージ全体を移植する前に、短い処理の書き換え方を確認するなら、[UdonSharp のコード例の移植](/wasm/examples/ports/snippets/)を参照してください。立方体の回転、テレポート、プレイヤーの取得、ビヘイビアー間の通信など、VRChat のドキュメントにある６つのコード例と CVR WASM 版を見比べられます。
+短い処理だけを手早く書き換えたい場合は、[UdonSharp のコード例の移植](/wasm/examples/ports/snippets/)が参考になります。立方体の回転、テレポート、プレイヤーの取得、ビヘイビアー間の通信など、VRChat のドキュメントにある 6 つの短いコード例を、対応する CVR WASM 版と並べて確認できます。
 
-## パッケージ一覧
+## パッケージ一覧 [#the-packages]
 
 | パッケージ | 主な機能 | 移植状況 |
 | --- | --- | --- |
@@ -21,9 +21,9 @@ VRChat コミュニティの UdonSharp パッケージ５つを CVR WASM に移�
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | ほかのプレイヤーを持ち上げて移動させる機能 | 通信処理を変更。CVR では明示的にメッセージを送受信 |
 | [UdonChat](/wasm/examples/ports/udonchat/) | キーボード付きのワールド内チャット | コントローラーのみ。キーボード UI は別途実装が必要 |
 
-## パッケージによらず置き換えが必要な機能
+## パッケージ共通の移植上の制約 [#what-doesnt-translate-regardless-of-package]
 
-Udon の機能には、CVR WASM に直接対応するものがない場合があります。こうした機能に依存するパッケージでは、API 名の置き換えにとどまらず、処理の組み方から変える必要があります。
+Udon の機能に CVR WASM で直接対応するものがない場合、その機能に依存するパッケージは、API 名の置き換えだけでは移植できません。該当する処理の組み方から見直す必要があります。
 
 | Udon の機能 | CVR WASM での対応 |
 | --- | --- |
@@ -34,8 +34,8 @@ Udon の機能には、CVR WASM に直接対応するものがない場合があ
 | `OnDeserialization` と `RequestSerialization` | 対応する API はありません。状態が変わったときに再配信してください。 |
 | VRChat のダウンロード用ヘルパー | CVR のワールド権限には、ユーザーの許可を必要とする HTTP フラグ（`HttpApiAllowed` と `HttpAllowedDomains`）があります。文字列や画像をダウンロードするコンポーネントはありません。 |
 
-対応の全体像は、上記の対応表を参照してください。
+API の対応を網羅した一覧は、冒頭の対応表のページで確認できます。
 
-## 移植版の使い方
+## 移植版の導入手順 [#running-the-ports]
 
-移植版のソースコードはすべて `/assets/examples/ports/<package>/` にあります。必要な `.cs` ファイルを CVR WASM 用の Unity プロジェクトの `Assets/` フォルダーに入れ、各パッケージのページに従ってゲームオブジェクトをフィールドに割り当ててください。
+移植版のソースコードは、すべて `/assets/examples/ports/<package>/` にあります。必要な `.cs` ファイルを CVR WASM 用の Unity プロジェクトの `Assets/` フォルダーにコピーし、各パッケージのページに記載されているフィールドにゲームオブジェクトを割り当てます。

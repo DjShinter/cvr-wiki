@@ -1,14 +1,14 @@
 ---
-title: Portage d’UdonChat
-description: Le contrôleur principal et le gestionnaire d’événements d’UdonChat portés vers CVR WASM, avec des appels directs et des messages réseau explicites à la place du routage par nom d’EventReceiver.
+title: UdonChat dans CVR WASM
+description: Le portage du contrôleur principal et du gestionnaire d’événements d’UdonChat vers CVR WASM remplace les appels par nom d’EventReceiver par des appels directs et des messages réseau explicites.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-Le fonctionnement de base d’UdonChat se transpose directement à CVR WASM. Le script lit un `InputField`, diffuse un message de chat et l’affiche dans un journal. Le portage remplace le bus d’événements UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) par une référence et un appel direct, puisque les scripts WASM peuvent appeler leurs méthodes respectives. CVR propose déjà une saisie de texte native, ce qui rend inutiles les 13 scripts du clavier intégré au monde.
+La messagerie d’UdonChat se porte directement vers CVR WASM. Le script récupère le texte saisi dans un `InputField`, diffuse le message et l’ajoute au journal. Comme les scripts WASM peuvent s’appeler directement, une référence vers le destinataire et un appel de méthode suffisent à remplacer le bus d’événements UdonStringEvent (`EventReceiver.SendEvent(name, payload)`). CVR gérant déjà la saisie de texte, le portage se passe du clavier intégré au monde et de ses 13 scripts de gestion des touches.
 
-## Fonctionnalités portées
+## État du portage par script [#what-ports-and-what-doesnt]
 
 | Script d’UdonChat | État du portage |
 | --- | --- |
@@ -19,11 +19,11 @@ Le fonctionnement de base d’UdonChat se transpose directement à CVR WASM. Le 
 | `InWorldKeyboardManager` + 12 scripts de clavier | Absents du portage. Utilisez le clavier natif |
 | `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Absents du portage. Ils servaient à l’interface du clavier |
 
-## Adaptations du portage
+## Mise en œuvre du portage [#port-strategy]
 
-### Appels directs à la place du routage par nom d’EventReceiver
+### Appels directs entre comportements [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-UdonSharp ne fournit pas de mécanisme générique de pointeurs de fonction ou de délégués pour les appels entre comportements. UdonChat choisit donc l’action à partir d’un nom transmis sous forme de chaîne.
+Faute de mécanisme générique de pointeurs de fonction ou de délégués pour les appels entre comportements en UdonSharp, UdonChat transmet le nom de l’événement sous forme de chaîne afin de déterminer quelle action exécuter.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-En WASM, conservez une référence et appelez directement la méthode.
+L’exemple WASM conserve une référence au comportement destinataire pour appeler directement sa méthode.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,22 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Réseau
+### Diffusion des messages [#networking]
 
-Le script diffuse le message en appelant explicitement `Networking.SendMessage` avec `loopback: true`. L’expéditeur reçoit ainsi son propre message et l’affiche dans le journal. Le bloc de données suit le format `[byte tag, string text]`. `BufferWriter.Write(string)` ajoute l’indicateur de valeur nulle et le préfixe de longueur, que `BufferReader.Read(out string)` relit. Le nom de l’auteur provient de l’argument `sender` du rappel de réception, ce qui empêche un joueur de publier sous le nom d’un autre. À la réception, le texte est aussi tronqué à `maxMessageLength`.
+Le script diffuse le message par un appel explicite à `Networking.SendMessage` avec `loopback: true`, de sorte que l’expéditeur reçoit lui aussi le message et l’affiche dans son journal. Le bloc de données contient un marqueur et le texte, au format `[byte tag, string text]`. Lors de l’écriture, `BufferWriter.Write(string)` ajoute l’indicateur de valeur nulle et le préfixe de longueur que `BufferReader.Read(out string)` lit à la réception. Pour empêcher l’usurpation du nom d’un autre joueur, le script obtient le nom de l’auteur à partir de l’argument `sender` de la fonction de rappel de réception, sans le lire dans le bloc de données. Chaque destinataire tronque également le texte à `maxMessageLength`.
 
-### Filtre de mots interdits
+### Filtre de mots interdits [#bad-word-filter]
 
-Le portage conserve le filtre. Il normalise les substitutions courantes du leet (`1→i`, `3→e`, etc.), passe le texte en minuscules et recherche chaque mot interdit avec `IndexOf(..., OrdinalIgnoreCase)`. Toutes ces opérations se font sur le client de l’expéditeur avant l’envoi.
+Le filtre reste actif sur le client de l’expéditeur, avant la diffusion du message. Il rétablit les lettres que l’écriture leet remplace couramment par des chiffres (`1→i`, `3→e`, etc.), convertit le texte en minuscules, puis recherche chaque mot interdit avec `IndexOf(..., OrdinalIgnoreCase)`.
 
-## Configuration
+## Configuration [#wiring]
 
-1. Créez un Canvas avec un `InputField` placé dans le repère du monde pour la saisie, un `Text` pour le journal et un `Button` pour l’envoi.
-2. Ajoutez `ChatController` à côté de l’`InputField`. Reliez `input` à l’`InputField` et `receiver` au `ChatEventHandler` (voir plus bas), puis renseignez le tableau `badWords` dans l’Inspector.
-3. Reliez l’événement OnClick du bouton d’envoi à `ChatController.OnSendClicked`.
-4. Placez `ChatEventHandler` sur un GameObject qui a le même parent et reliez son champ `logger` à un `UdonChatLog`.
-5. Dans `UdonChatLog`, reliez le champ `output` au composant `Text` du journal.
+1. Créez un Canvas en mode **World Space** et ajoutez-y un `InputField` pour saisir le message, un `Text` pour afficher le journal et un `Button` pour envoyer le message.
+2. Ajoutez `ChatController` à côté du composant `InputField`. Affectez à `input` ce même `InputField` et à `receiver` le composant `ChatEventHandler` de l’étape 4, puis renseignez le tableau `badWords` dans l’Inspector.
+3. Configurez l’événement OnClick du bouton d’envoi pour qu’il appelle `ChatController.OnSendClicked`.
+4. Placez `ChatEventHandler` sur un GameObject de même parent, puis renseignez son champ `logger` avec un composant `UdonChatLog`.
+5. Dans le composant `UdonChatLog`, affectez au champ `output` le composant `Text` qui affiche le journal.
 
-## Code source
+## Code source [#source]
 
-Le portage comprend [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) et [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+Le code du portage se répartit entre trois fichiers, [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) et [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

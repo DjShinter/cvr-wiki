@@ -1,17 +1,17 @@
 ---
 title: "CVR Attachment"
-description: "指定した最大距離の範囲内にあるアバターのボーン、トラッカー、またはスナップポイントに GameObject を取り付けます。"
+description: "指定距離内にあるアバターのボーン、トラッカー、またはスナップポイントにゲームオブジェクトを取り付けるコンポーネントです。"
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-CVR Attachment は、指定した最大距離の範囲内にあるアバターのボーン、トラッカー、または [CVR Snapping Point](cvr-snapping-point) に GameObject を取り付けます。帽子や眼鏡など、アバターや別のプロップの特定の箇所に固定したいプロップに使います。インタラクション可能なオブジェクト、アニメーションイベント、またはスクリプトから `Attach()` と `DeAttach()` を呼び出してください。
+CVR Attachment は、設定した距離以内にあるアバターのボーン、トラッカー、または [CVR Snapping Point](cvr-snapping-point) にゲームオブジェクトを取り付けます。帽子や眼鏡のように、アバターや別のプロップの決まった位置に固定するプロップに使います。取り付けと取り外しには、インタラクション可能なオブジェクト、アニメーションイベント、またはスクリプトから、それぞれ `Attach()` と `DeAttach()` を呼び出します。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-このコンポーネントは実行順の値が `DefaultExecutionOrder (16000)` と大きいため、ほとんどの IK やアニメーションの処理が終わってから更新されます。
+ほとんどの IK とアニメーションの処理が済んでから更新されるよう、このコンポーネントの実行順には大きな値（`DefaultExecutionOrder (16000)`）が設定されています。
 
-## フィールド
+## フィールド [#fields]
 
 | フィールド | 型 | 説明 |
 |-------|------|-------------|
@@ -27,7 +27,7 @@ CVR Attachment は、指定した最大距離の範囲内にあるアバター�
 | Collision With Player | `CollisionWithPlayer` | 既定値は `DisableWhileHeld` です。[CVR Pickup Object](cvr-pickup-object) と同じく、`DisableWhileHeldAndColliding`、`DisableWhileHeld`、`DontDisable` から選びます。 |
 | On Attach / On DeAttach | `UnityEvent` | 取り付け時と取り外し時に呼び出されます。コンポーネント自身への呼び出しは、`Start` で `UnityEventsHelper.DisableCallsToSelf` によって無効になります。 |
 
-`AttachmentType` で選べる値は次のとおりです。
+取り付け先の種類は、以下の `AttachmentType` の値から選びます。
 
 | 値 | 取り付け先 |
 |-------|-----------------|
@@ -35,11 +35,11 @@ CVR Attachment は、指定した最大距離の範囲内にあるアバター�
 | `Tracker` | カメラ、コントローラー、または追加トラッカーです。 |
 | `SnappingPoint` | `CVRSnappingPoint` です。 |
 
-内部の取り付け処理では、`SnappingPoint`、`Tracker`、`Bone` の順に優先します。
+取り付け処理では、`SnappingPoint`、`Tracker`、`Bone` の順に優先されます。
 
-`BoneType` で選べるのは、`Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand`、`Root`（アバターのルート Transform）です。
+`BoneType` で取り付け先の候補にできるのは、`Hips`、`Spine`、`Chest`、`UpperChest`、`Neck`、`Head`、`LeftUpperLeg`、`LeftLowerLeg`、`LeftFoot`、`RightUpperLeg`、`RightLowerLeg`、`RightFoot`、`LeftShoulder`、`LeftArm`、`LeftForearm`、`LeftHand`、`RightShoulder`、`RightArm`、`RightForearm`、`RightHand`、`Root`（アバターのルート Transform）です。
 
-## ランタイム API
+## ランタイム API [#runtime-api]
 
 | メンバー | 説明 |
 |--------|-------------|
@@ -50,14 +50,14 @@ CVR Attachment は、指定した最大距離の範囲内にあるアバター�
 | `ShouldSync(int depth = 0)` | 取り付け先のプロップの同期をこのクライアントが担うかどうかを、`CVRSpawnable` が判断するために使います。`SnappingPoint` でつながっている場合は深さ 10 までたどります。 |
 | `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | アニメーションイベントから呼び出すメソッドです。`InteractionContext.ShouldExecuteAttachment` で実行可否を判定します。 |
 
-読み取り専用のプロパティとして、`AttachedTransform`、`AttachedSnappingPoint`、`AttachedBone`（`HumanBodyBones?`）、`IsOnTracker` もあります。
+`AttachedTransform`、`AttachedSnappingPoint`、`AttachedBone`（`HumanBodyBones?`）、`IsOnTracker` の 4 つは、読み取り専用のプロパティです。
 
-コンテンツが読み込まれるとき、`onAttach` と `onDeattach` にもゲームのシリアライズ済みイベントのフィルターが適用されます。
+ゲームがコンテンツを読み込む際は、`onAttach` と `onDeattach` も、シリアライズされたイベントのフィルターを通ります。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar)、[CVR Snapping Point](cvr-snapping-point) を参照してください。
+関連するコンポーネントの詳細は [CVR Pickup Object](cvr-pickup-object)、[CVR Avatar](cvr-avatar)、[CVR Snapping Point](cvr-snapping-point) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAttachment` です。
+コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAttachment` にあります。

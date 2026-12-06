@@ -1,53 +1,53 @@
 ---
 title: "Fluid Volume"
-description: "Definerer en boks eller kule med væske, tetthet og valgfri strøm. Spillere kan svømme i væsken, og Physics Influencer gir objekter oppdrift."
+description: "Definerer et boks- eller kuleformet væskevolum med tetthet og valgfri strøm, slik at spillere kan svømme og objekter med Physics Influencer kan få oppdrift."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-Med Fluid Volume fyller du en boks eller kule med vann eller en annen væske med den tettheten du vil ha. Objekter med Rigidbody og [Physics Influencer](physics-influencer) flyter og følger strømmen. Spillere som kommer inn i volumet, begynner å svømme.
+Med en Fluid Volume-komponent kan du fylle en boks eller kule med vann eller en annen væske du angir tettheten til. Objekter med Rigidbody og [Physics Influencer](physics-influencer) flyter i væsken og føres med strømmen, mens spillere begynner å svømme når de kommer inn i volumet.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillatt i propper og verdener" variant="success" />
 
-På rekvisitter kan spillerne fjerne Fluid Volume-komponenter med innholdsfilteret for rekvisitter.
+Spillere kan filtrere bort Fluid Volume-komponenter fra propper med innholdsfilteret.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `volumeType` | `VolumeType` | `Box` | `Box` (1) eller `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Bare for bokser. Bredde langs lokal X-akse og lengde langs lokal Z-akse. |
-| `depth` | `float` | `5` | For en boks angir feltet høyden langs lokal Y-akse. For en kule angir det radiusen. |
-| `placeFromCenter` | `bool` | `false` | Bare for bokser. Med `false` ligger toppflaten ved posisjonen til GameObject, og væsken strekker seg nedover. Med `true` ligger boksens midtpunkt der. |
-| `density` | `float` | `1` | Væskens tetthet i kg/L (`1` tilsvarer vann). Tettheten ganges med 1000 når oppdriften beregnes. |
-| `streamType` | `StreamType` | `Directional` | Med `Directional` (1) går strømmen i samme retning i hele volumet. Med `Outwards` (2) går den utover fra posisjonen til GameObject. |
-| `streamAngle` | `float` | `0` | Bare for retningsbestemt strøm. Vinkel i grader rundt lokal Y-akse. `0` peker langs lokal +Z. |
-| `streamStrength` | `float` | `0` | Kraften fra strømmen. For objekter med Physics Influencer ganges kraften med volumet av delen som er under overflaten. Negative verdier snur strømmen. |
-| `splashParticleSystem` | `ParticleSystem` | ingen | Sender ut én partikkel ved objektets posisjon når det kommer inn i væsken. Partikkelens `startSize` beregnes ut fra objektets omsluttende boks. |
+| `volumeType` | `VolumeType` | `Box` | Volumets form, enten `Box` (1) eller `Sphere` (2). |
+| `extend` | `Vector2` | `(10, 10)` | Boksens bredde langs den lokale X-aksen og lengde langs den lokale Z-aksen. |
+| `depth` | `float` | `5` | Angir høyden langs den lokale Y-aksen for en boks, eller radiusen for en kule. |
+| `placeFromCenter` | `bool` | `false` | Gjelder bare bokser. Med `false` ligger toppflaten ved objektets posisjon, slik at væsken strekker seg nedover. Med `true` ligger boksens sentrum i den posisjonen. |
+| `density` | `float` | `1` | Væskens tetthet i kg/L, der `1` tilsvarer vann. Ved beregning av oppdrift ganges tettheten med 1000. |
+| `streamType` | `StreamType` | `Directional` | `Directional` (1) gir samme strømretning i hele volumet, mens `Outwards` (2) gir strøm utover fra posisjonen til GameObject-et. |
+| `streamAngle` | `float` | `0` | Vinkel i grader rundt den lokale Y-aksen, der `0` svarer til lokal +Z. Gjelder bare strøm med fast retning. |
+| `streamStrength` | `float` | `0` | Kraften fra strømmen. For objekter med Physics Influencer ganges kraften med volumet av den nedsenkede delen. En negativ verdi snur strømretningen. |
+| `splashParticleSystem` | `ParticleSystem` | ingen | Når et objekt kommer inn i volumet, sender partikkelsystemet ut én partikkel ved objektets posisjon og setter partikkelens `startSize` ut fra objektets avgrensningsboks. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Komponenten oppretter triggerkollidereren selv. Ved `Start` oppretter volumet et underordnet GameObject som heter `FluidTrigger`, på lag 4 (Water). En boks får en `BoxCollider` med størrelsen `(extend.x, depth, extend.y)`. Avhengig av `placeFromCenter` er den enten sentrert eller forskjøvet ned med halve dybden. En kule får en `SphereCollider` med radius `depth`. Underobjektet skaleres etter den største akseverdien i foreldreobjektets skala, slik at kulen holder seg rund.
+Komponenten lager selv triggercollideren. Ved `Start` oppretter den et underordnet GameObject med navnet `FluidTrigger` på lag 4 (Water) og legger collideren der. For en boks bruker den en `BoxCollider` med dimensjonene `(extend.x, depth, extend.y)`. Avhengig av `placeFromCenter` sentrerer den collideren eller flytter den ned med halve dybden. For en kule bruker den en `SphereCollider` med radius `depth` og skalerer det underordnede objektet etter den største skalaverdien langs aksene til det overordnede objektet, slik at kulen beholder formen.
 
-Bare den opprettede kollidereren teller som volumets triggerkolliderer (`IsMainTrigger`). Volumet ser bort fra andre kolliderere på GameObject. Væsken påvirker bare objekter som kan kollidere med volumet. Dette avhenger av objektets lag og kolliderere.
+Bare collideren som komponenten oppretter, fungerer som volumets triggercollider (`IsMainTrigger`). Komponenten ser bort fra andre collidere på GameObject-et og påvirker ikke objekter hvis lag eller collidere er konfigurert til å ignorere kollisjoner med volumet.
 
-`IsInside(point)` sjekker om et punkt er innenfor formen. Hvis volumet er en boks og `placeFromCenter` er av, regnes alle punkter under toppflaten og innenfor grensene langs X og Z som innenfor, uansett dybde. For en retningsbestemt strøm returnerer `GetStreamForce(position)` strømretningen ganget med `streamStrength`. For en utoverrettet strøm returnerer metoden den normaliserte forskyvningen fra volumets posisjon ganget med `streamStrength`.
+`IsInside(point)` avgjør om et punkt ligger innenfor formen. For en boks med `placeFromCenter` avslått regnes alle punkter under toppflaten som innenfor så lenge de ligger innenfor grensene langs X og Z, uansett hvor langt ned de ligger. Ved strøm med fast retning returnerer `GetStreamForce(position)` strømretningen ganget med `streamStrength`. Ved strøm utover bruker metoden i stedet den normaliserte forskyvningen fra volumets posisjon, ganget med `streamStrength`.
 
-Slår du av volumet, regnes det som om spilleren har forlatt det. Bruk [Force Applicator](force-applicator) hvis du vil ha en skyvemotor eller propell som bare virker inne i et Fluid Volume.
+Når volumet deaktiveres, behandler spillet det som om spilleren har forlatt det. Hvis du vil at en skyvemotor eller propell bare skal virke under vann, kan du begrense en [Force Applicator](force-applicator)-komponent til innsiden av væskevolumet.
 
-## Shaderegenskaper
+## Shaderegenskaper [#shader-properties]
 
-Hvis GameObject har en Renderer, skriver spillet disse egenskapene til den for hvert bilde via en `MaterialPropertyBlock`. Dermed kan en vannshader animere overflaten i takt med strømmen.
+Har GameObject-et en Renderer-komponent, skriver spillet egenskapene nedenfor til den for hvert bilde via en `MaterialPropertyBlock`, slik at en vannshader kan animere vannet i takt med strømmen.
 
 | Egenskap | Type | Verdi |
 | --- | --- | --- |
-| `_StreamDirection` | `Vector` | Strømretning i verdenskoordinater for retningsbestemt strøm. |
-| `_StreamStrength` | `Float` | `streamStrength`. |
-| `_StreamTime` | `Float` | Summerer `streamStrength * deltaTime` over tid for å forskyve teksturene. |
+| `_StreamDirection` | `Vector` | Retningen i verdenskoordinater når strømmen har fast retning. |
+| `_StreamStrength` | `Float` | Samme verdi som `streamStrength`. |
+| `_StreamTime` | `Float` | Løpende sum av `streamStrength * deltaTime`, som brukes til å forskyve teksturene. |
 
-Når gizmoen tegnes i editoren, skrives de samme verdiene til Renderer-komponentens delte materiale. Da kan du forhåndsvise strømmen uten å starte Play Mode. Gizmoen viser volumet som en halvgjennomsiktig boks eller kule. Når `streamStrength` er ulik null, viser en pil strømretningen.
+Når editoren tegner gizmoen, skriver den de samme verdiene til det delte materialet på Renderer-komponenten, slik at du kan se strømmen uten å gå inn i Play Mode. Gizmoen viser volumet som en halvgjennomsiktig boks eller kule og viser en pil i strømretningen når `streamStrength` er ulik null.
 
-## Se også
+## Relaterte komponenter [#related]
 
-Se [Gravity Zone](gravity-zone) hvis du vil endre tyngdekraften i et område. Koden ligger i `ABI.CCK.Components.FluidVolume` i `Assembly-CSharp.dll`.
+Bruk [Gravity Zone](gravity-zone) hvis du vil endre tyngdekraften i et område. Typen `ABI.CCK.Components.FluidVolume` ligger i `Assembly-CSharp.dll`.

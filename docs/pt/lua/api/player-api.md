@@ -1,14 +1,14 @@
 ---
 title: "PlayerAPI"
-description: "A variável global PlayerAPI e o objeto Player permitem consultar jogadores, parâmetros principais do Animator e posições, além de controlar o movimento, o teletransporte e a IK do jogador local."
+description: "A variável global PlayerAPI e o objeto Player dão acesso à lista de jogadores, aos parâmetros principais do Animator e às posições, além de permitir mover e teletransportar o jogador local e controlar sua cinemática inversa."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "29735b42b2a8"
 ---
 
-`PlayerAPI` lista os jogadores da instância e retorna objetos [Player](#player). Para cada jogador, você pode consultar a identidade, os valores dos parâmetros principais do Animator e as posições. Para o jogador local, você também pode controlar o movimento, o teletransporte, o voo, a troca de avatar e os pesos da IK. A maioria dessas operações depende de quem é o proprietário do conteúdo e das configurações de movimento do jogador. Para callbacks de entrada e saída, veja [Eventos de jogadores](./events#player-events).
+`PlayerAPI` lista os jogadores da instância e retorna objetos [Player](#player), que dão acesso à identidade, aos valores dos parâmetros principais do Animator e às posições de cada jogador. Para o jogador local, a API também oferece funções de movimento, teletransporte, voo e troca de avatar, além do ajuste dos pesos da cinemática inversa (IK). A maioria dessas operações depende do contexto de proprietário e das configurações de movimento do próprio jogador. Os callbacks de entrada e saída estão em [Eventos de jogadores](./events#player-events).
 
-## Funções estáticas
+## Funções estáticas [#static-functions]
 
 | Nome | Descrição |
 | --- | --- |
@@ -17,7 +17,7 @@ sourceHash: "29735b42b2a8"
 | `GetClosestPlayer(Vector3 position) : Player` | Jogador mais próximo de `position`, seja local ou remoto. |
 | `IsFriendsWith(string userId) : bool` | Indica se o jogador local tem esse usuário na lista de amigos. |
 
-## Propriedades estáticas
+## Propriedades estáticas [#static-properties]
 
 | Nome | Descrição |
 | --- | --- |
@@ -26,11 +26,11 @@ sourceHash: "29735b42b2a8"
 | `RemotePlayers : List<Player>` | Todos os jogadores remotos. |
 | `PlayerCount : int` | Número de jogadores, incluindo o jogador local. |
 
-## Player
+## Player [#player]
 
-Um `Player` pode representar tanto o jogador local quanto um jogador remoto. Os membros desta seção funcionam nos dois casos. Se você guardou uma referência a um jogador, chame `IsValid(player)` antes de usá-la, pois a referência perde a validade quando o jogador sai da instância.
+Os membros desta seção funcionam tanto para um `Player` que representa o jogador local quanto para um que representa um jogador remoto. Antes de usar uma referência guardada pelo script, chame `IsValid(player)`, pois a referência perde a validade quando o jogador sai da instância.
 
-### Propriedades
+### Propriedades [#properties]
 
 | Nome | Descrição |
 | --- | --- |
@@ -43,9 +43,9 @@ Um `Player` pode representar tanto o jogador local quanto um jogador remoto. Os 
 | `Core` | [Parâmetros principais](#core-parameters) do jogador. |
 | `IsNameplateActive : bool` | Indica se a placa de identificação desse jogador aparece, conforme a configuração para placas locais ou remotas. |
 
-### Parâmetros principais
+### Parâmetros principais [#core-parameters]
 
-`Player.Core` dá acesso de somente leitura aos valores dos parâmetros principais do Animator do avatar. O jogo calcula esses valores para animar o avatar, então eles podem diferir da entrada bruta do jogador. [Parâmetros do Animator](/avatars/animator-parameters/) explica como o jogo obtém cada valor.
+`Player.Core` oferece acesso de somente leitura aos valores dos parâmetros principais do Animator do avatar. Como o jogo usa esses valores para animar o avatar, eles podem diferir da entrada bruta do jogador. A página [Parâmetros do Animator](/avatars/animator-parameters/) explica como o jogo produz cada valor.
 
 | Nome | Descrição |
 | --- | --- |
@@ -69,13 +69,13 @@ Um `Player` pode representar tanto o jogador local quanto um jogador remoto. Os 
 | `Core.VisemeLoudness : float` | Intensidade do visema, de `0.0` a `1.0`. |
 | `Core.DistanceTo : float` | Distância até o jogador local, em metros. Para o próprio jogador local, o valor é sempre `0.0`. |
 
-:::note[Coming in public-nightly]
-Desde a build 27075534 (2026-12-02), `Core.GestureLeftIdx` e `Core.GestureRightIdx` acompanham o valor arredondado do gesto mesmo quando o controlador do Animator do avatar não tem um parâmetro com o nome correspondente. Antes, só eram atualizados se esse parâmetro existisse. Para jogadores remotos, `Core.CancelEmote` normalmente fica em `true` apenas enquanto um emote está em execução e o jogador está se movendo, e em `false` nas demais situações. Quando o avatar volta a aparecer ou durante a transição de uma animação de morte em combate, o jogo ainda pode forçar o valor a `true` até a próxima atualização normal.
+:::note[Prévia na public-nightly]
+Desde a build 27075534 (2026-12-02), `Core.GestureLeftIdx` e `Core.GestureRightIdx` acompanham o valor arredondado do gesto mesmo que o controlador do Animator do avatar não tenha um parâmetro com o nome correspondente, condição que antes impedia a atualização. Para jogadores remotos, `Core.CancelEmote` normalmente fica em `true` apenas quando o jogador se move durante a reprodução de um emote e em `false` nas demais situações. O jogo ainda pode forçar o valor a `true` até a próxima atualização regular quando o avatar volta a ser exibido ou pouco antes, durante ou pouco depois de uma animação de morte em combate.
 :::
 
-#### Valores dos gestos
+#### Valores dos gestos [#gesture-values]
 
-Os valores correspondem aos do enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` do CCK em `Assembly-CSharp.dll`.
+Os valores da tabela são os do enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` do CCK, definido em `Assembly-CSharp.dll`.
 
 | Valor | Gesto |
 | --- | --- |
@@ -88,9 +88,9 @@ Os valores correspondem aos do enum `ABI.CCK.Scripts.CVRCommon.GestureIndex` do 
 | `5` | Sinal de vitória (paz) |
 | `6` | Sinal de rock |
 
-Veja como cada dispositivo de entrada produz esses valores em [Gestos da mão](/avatars/hand-gestures/).
+A página [Gestos da mão](/avatars/hand-gestures/) explica como cada dispositivo de entrada produz esses valores.
 
-#### Valores dos visemas
+#### Valores dos visemas [#viseme-values]
 
 | Índice | Visema | Índice | Visema | Índice | Visema |
 | --- | --- | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ Veja como cada dispositivo de entrada produz esses valores em [Gestos da mão](/
 | `3` | TH | `8` | nn | `13` | O |
 | `4` | DD | `9` | RR | `14` | U |
 
-### Posição e orientação
+### Posição e orientação [#position-and-orientation]
 
 | Nome | Descrição |
 |------------------------------|------------------------------------------------|
@@ -108,7 +108,7 @@ Veja como cada dispositivo de entrada produz esses valores em [Gestos da mão](/
 | `GetRotation() : Quaternion` | Rotação atual do jogador no espaço do mundo. |
 | `GetForward(): Vector3` | Vetor que aponta para a frente do jogador. |
 
-### Pontos de vista e de voz
+### Pontos de vista e de voz [#view-and-voice-points]
 
 | Nome | Descrição |
 |----------------------------------------|-------------------------------------------|
@@ -117,41 +117,41 @@ Veja como cada dispositivo de entrada produz esses valores em [Gestos da mão](/
 | `GetVoicePointPosition() : Vector3` | Posição do ponto de voz no espaço do mundo. |
 | `GetVoicePointRotation() : Quaternion` | Rotação do ponto de voz no espaço do mundo. |
 
-### Gravidade
+### Gravidade [#gravity]
 
 | Nome | Descrição |
 |-----------------------------------|------------------------------------------------|
 | `GetGravity() : Vector3` | Vetor da gravidade que atua no jogador no momento. |
 | `GetGravityDirection() : Vector3` | Direção da gravidade que atua no jogador. |
 
-### Imagem do perfil
+### Imagem do perfil [#profile-picture]
 
-O jogo precisa baixar a imagem primeiro. Por isso, `RequestProfileImage` não retorna nenhum valor e chama sua função quando a solicitação termina. O [exemplo de imagens do perfil e do avatar](../examples/player-profile-picture) mostra o fluxo completo.
+Como o jogo precisa baixar a imagem, `RequestProfileImage` não retorna valor e só chama o callback quando a solicitação termina. O [exemplo de imagens do perfil e do avatar](../examples/player-profile-picture) mostra o processo completo.
 
 | Nome | Descrição |
 | --- | --- |
 | `RequestProfileImage(function callback, bool castToTexture = false) : void` | Solicita a imagem do perfil do jogador. Passe `true` como segundo argumento para receber uma `Texture` em vez de uma `Texture2D`, como exige `Material.SetTexture`. |
 | `callback(texture, userId)` | Recebe a textura (ou `nil` se o download falhar) e o ID de usuário do jogador. |
 
-### Placa de identificação
+### Placa de identificação [#nameplate]
 
 | Nome | Descrição |
 | --- | --- |
 | `GetNameplatePosition() : Vector3` | Posição no espaço do mundo, acima do jogador, onde fica a placa de identificação. |
 
-## Jogador local
+## Jogador local [#local-player]
 
-Os membros abaixo só retornam valores para o jogador local. Em um jogador remoto, as funções de leitura retornam `nil` e os métodos não têm efeito.
+Os membros abaixo só retornam valores para o jogador local. Quando a chamada é feita para um jogador remoto, os métodos de consulta retornam `nil` e os demais métodos não têm efeito.
 
-### Permissões de chamada
+### Permissões de chamada [#who-can-call-what]
 
-Além das [regras de contexto](./context-and-permissions), há duas verificações.
+O jogo faz duas verificações além das [regras de contexto](./context-and-permissions).
 
-Os métodos reservados ao proprietário (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) exigem que o proprietário do conteúdo do script seja local. Isso vale para qualquer script de mundo, para scripts de avatar executados no avatar em uso pelo jogador local (`IsWornByMe`) e para scripts de props que o jogador local colocou na cena (`IsSpawnedByMe`). Os demais scripts recebem um erro de acesso.
+Os métodos reservados ao proprietário (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) exigem um contexto de proprietário local. A permissão vale para qualquer script de mundo, para scripts de avatares em uso pelo jogador local (`IsWornByMe`) e para scripts de props que o jogador local colocou na cena (`IsSpawnedByMe`). Nos demais casos, a chamada gera um erro de acesso.
 
-Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), mas o jogo só aplica o movimento quando a configuração do jogador para *movimento sem entrada do usuário* permite chamadas daquela origem. Scripts de mundo e de props que o mundo colocou na cena têm permissão sempre. Para scripts de avatar ou prop, a configuração permite por padrão conteúdo usado ou colocado na cena pelo jogador local ou por um amigo. Além disso, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` e a maioria das sobrecargas de `TeleportPlayerTo` só funcionam em avatares e props quando o mundo permite voo. Se uma chamada de movimento no script do seu avatar parecer não ter efeito, confira primeiro essas duas configurações.
+Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`), mas o jogo só aplica o movimento se a configuração do jogador permitir que um script daquela origem o mova *sem que ele acione os controles*. Scripts de mundo e de props que o próprio mundo coloca na cena sempre têm essa permissão. Para os demais scripts de avatares e props, vale a configuração do jogador, que por padrão permite chamadas de avatares usados e de props colocados na cena pelo jogador local ou por um amigo. Quando a chamada parte de um avatar ou prop, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` e a maioria das sobrecargas de `TeleportPlayerTo` também dependem da permissão de voo no mundo. Se uma chamada de movimento em um script de avatar parecer não ter efeito, confira primeiro essas duas configurações.
 
-### Propriedades
+### Propriedades [#properties-1]
 
 | Nome | Descrição |
 | --- | --- |
@@ -163,7 +163,7 @@ Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotatio
 | `IsFlyingWithNoClip : bool` | Indica se o jogador está voando sem colisão. |
 | `IsFlightAllowed : bool` | Indica se o mundo atual permite voo. |
 
-### Métodos
+### Métodos [#methods]
 
 | Nome | Descrição |
 | --- | --- |
@@ -172,7 +172,7 @@ Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotatio
 | `GetPlaySpaceOffset() : Vector3` | Deslocamento no espaço local do centro da área de jogo até a posição do jogador. |
 | `GetControllerVelocity() : Vector3` | Velocidade atual do controle de movimento do jogador. |
 
-### Movimento
+### Movimento [#movement]
 
 | Nome | Descrição |
 | --- | --- |
@@ -187,7 +187,7 @@ Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotatio
 | `SetPosition(Vector3 worldPosition) : void` | Move o jogador sem interpolar, sem ajustar a posição ao chão e sem preservar a velocidade. Para controlar essas opções, use o [teletransporte](#teleportation). |
 | `SetRotation(Quaternion worldRotation) : void` | Gira o jogador nas mesmas condições. |
 
-### Teletransporte
+### Teletransporte [#teleportation]
 
 | Nome | Descrição |
 | --- | --- |
@@ -196,15 +196,15 @@ Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotatio
 | `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teletransporta para uma posição com a rotação indicada. Esta sobrecarga ignora a verificação da permissão de voo no mundo. |
 | `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teletransporta para a posição e a orientação de um transform. |
 
-### Gerenciamento de avatares
+### Gerenciamento de avatares [#avatar-management]
 
 | Nome | Descrição |
 | --- | --- |
 | `SwitchAvatar(string avatarId) : bool` | Carrega um avatar para o jogador local. Retorna `false` durante o intervalo compartilhado de 3 segundos entre trocas de avatar. Só o proprietário pode chamar. |
 
-### Controle de IK
+### Controle de IK [#ik-control]
 
-#### Propriedades
+#### Propriedades [#properties-2]
 
 | Nome | Descrição |
 | --- | --- |
@@ -213,9 +213,9 @@ Qualquer script pode chamar os métodos de movimento (`SetPosition`, `SetRotatio
 | `IKRightWristToPalmAxis : Vector3` | Eixo correspondente na mão direita. |
 | `IKRightPalmToThumbAxis : Vector3` | Eixo correspondente na mão direita. |
 
-#### Métodos
+#### Métodos [#methods-1]
 
-Todos os pesos vão de `0.0` a `1.0`, e só o proprietário pode chamar esses métodos.
+O intervalo de `0.0` a `1.0` vale para todos os pesos, e os métodos desta seção são reservados ao proprietário.
 
 | Nome | Descrição |
 | --- | --- |

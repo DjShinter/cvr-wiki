@@ -1,59 +1,59 @@
 ---
 title: "CCK Build Action"
-description: "Komponent edytora, który podczas kompilacji zawartości przez CCK włącza, wyłącza, modyfikuje, usuwa lub tworzy obiekty według osobnej konfiguracji dla każdej platformy docelowej."
+description: "Komponent edytora, który podczas budowania zawartości w CCK włącza, wyłącza, modyfikuje, usuwa lub tworzy obiekty według ustawień danej platformy docelowej."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction` wykonuje po kolei zmiany w scenie lub prefabie podczas kompilacji przez CCK. Użyj go, jeśli chcesz przygotować z jednego projektu różne wersje na Windows i Androida. CCK usuwa sam komponent przed przesłaniem zawartości.
+Podczas budowania zawartości w CCK komponent `CCKBuildAction` wykonuje serię zmian w scenie lub prefabie. Pozwala przygotować z jednego projektu osobne konfiguracje dla Windows i Androida, a przed przesłaniem zawartości CCK usuwa sam komponent.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Tylko w edytorze" variant="note" />
 
-Dodaj komponent przez **Add Component > ChilloutVR Editor > CCK Build Action**. Zmiany dotyczą wyłącznie kopii używanej do kompilacji, więc scena, nad którą pracujesz, pozostaje bez zmian.
+Dodaj komponent przez **Add Component > ChilloutVR Editor > CCK Build Action**. CCK wprowadza zmiany wyłącznie w kopii używanej do budowania, więc scena w edytorze pozostaje bez zmian.
 
-## Pola
+## Pola [#fields]
 
-| Nazwa | Typ | Domyślnie | Opis |
+| Nazwa | Typ | Wartość domyślna | Opis |
 |-------|-----|-----------|------|
-| `platformType` | `PlatformType` | `Windows, Android` | Określa, dla których platform docelowych CCK wykonuje akcje. |
-| `buildActions` | `BuildAction[]` | pusta lista | Akcje w kolejności wykonania. |
+| `platformType` | `PlatformType` | `Windows, Android` | Flagi wskazujące platformy docelowe, dla których CCK wykona akcje. |
+| `buildActions` | `BuildAction[]` | pusta lista | Lista akcji w kolejności ich wykonania. |
 
-### PlatformType (flagi)
+### Flagi PlatformType [#platformtype-flags]
 
 | Wartość | Platforma docelowa |
 |---------|--------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-Każdy wpis ma pola `actionType` i `targetObject`. Pozostałe pola zależą od typu akcji. Inspector pokazuje tylko te, które pasują do wybranego typu.
+Każdy wpis zawiera pola `actionType` i `targetObject`. Panel Inspector pokazuje ponadto tylko te pola, które mają zastosowanie do wybranego typu akcji.
 
 | Typ akcji | Obiekt docelowy | Używane pola | Działanie |
 |-----------|-----------------|--------------|-----------|
-| `SetGameObjectOrBehaviourState` | `GameObject` lub `Behaviour` | `boolValue` (Enabled) | Wywołuje `SetActive` na GameObject albo ustawia `enabled` w Behaviour. |
-| `SetPropertyValue` | dowolny obiekt | `propertyName` i jedno pole z wartością | Ustawia podane z nazwy publiczne pole lub publiczną właściwość z obsługą zapisu. |
-| `DestroyObject` | `GameObject` lub `Component` na scenie | brak | Usuwa obiekt docelowy. Zasoby spoza sceny są odrzucane. |
-| `InstantiateObject` | `GameObject` prefabu | brak | Tworzy instancję prefabu, po czym wykonuje akcje kompilacji na obiekcie głównym nowej kopii. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Ustawia warstwę. Gdy włączysz Include Children, ustawia ją też dla bezpośrednich obiektów potomnych. |
+| `SetGameObjectOrBehaviourState` | `GameObject` lub `Behaviour` | `boolValue` (Enabled) | Wywołuje metodę `SetActive` obiektu GameObject albo ustawia właściwość `enabled` komponentu typu Behaviour. |
+| `SetPropertyValue` | dowolny obiekt | `propertyName` i jedno pole z wartością | Ustawia wartość wskazanego z nazwy publicznego pola lub publicznej właściwości dostępnej do zapisu. |
+| `DestroyObject` | `GameObject` lub `Component` na scenie | brak | Usuwa wskazany obiekt lub komponent. Akcja odrzuca zasoby spoza sceny. |
+| `InstantiateObject` | `GameObject` prefabu | brak | Tworzy instancję prefabu, a następnie wykonuje akcje budowania przypisane do obiektu głównego tej instancji. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Ustawia warstwę obiektu, a po włączeniu opcji Include Children także warstwę jego bezpośrednich obiektów podrzędnych. |
 
-`SetPropertyValue` odczytuje wartość z pola pasującego do typu właściwości: `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` lub `colorValue`. Jeśli wybierzesz właściwość innego typu, Inspector wyświetli informację, że ten typ nie jest obsługiwany.
+Akcja `SetPropertyValue` pobiera wartość z pola odpowiadającego typowi właściwości. Dostępne są `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` i `colorValue`. Jeśli właściwość ma inny typ, panel Inspector zgłasza, że ten typ nie jest obsługiwany.
 
-## Działanie
+## Działanie [#behaviour]
 
-Podczas wstępnego przetwarzania awatarów, rekwizytów i światów CCK uruchamia każdy `CCKBuildAction` w zawartości. Akcje wykonują się tylko wtedy, gdy aktywna platforma docelowa pasuje do `platformType`. Jeśli odznaczysz komponent w panelu Inspector, CCK go pominie, a jego pola pozostaną wyszarzone do ponownego włączenia.
+Podczas wstępnego przetwarzania avatarów, propów i światów CCK uruchamia wszystkie komponenty `CCKBuildAction` w danej zawartości. Akcje wykonuje tylko wtedy, gdy aktywna platforma docelowa odpowiada jednej z flag `platformType`. CCK pomija komponent wyłączony w panelu Inspector, a jego pola są wyszarzone, dopóki pozostaje wyłączony.
 
-Akcje `InstantiateObject` mogą się zagnieżdżać. Na głębokości 10 CCK przerywa działanie i zgłasza błąd. Wykonują się tylko akcje na obiekcie głównym nowej instancji, z pominięciem obiektów potomnych.
+Akcje `InstantiateObject` można zagnieżdżać, lecz po osiągnięciu głębokości 10 CCK przerywa ich wykonywanie i zgłasza błąd. W utworzonej instancji CCK wykonuje wyłącznie akcje przypisane do obiektu głównego, pomijając jego obiekty podrzędne.
 
-Jeśli wystąpi wyjątek, CCK zapisuje go w logu i pomija resztę akcji tego komponentu.
+Jeśli wystąpi wyjątek, CCK zapisuje go w logu i przerywa wykonywanie pozostałych akcji z listy tego komponentu.
 
-Komponent implementuje interfejs znacznikowy CCK `ICCKEditorOnly`, dlatego CCK usuwa go podczas kompilacji, przed przesłaniem zawartości.
+Komponent implementuje interfejs znacznikowy CCK `ICCKEditorOnly`, co oznacza, że działa tylko w edytorze. CCK usuwa go podczas budowania, zanim prześle zawartość.
 
-## Zobacz też
+## Powiązane strony [#related]
 
-Zobacz [CVR Description](cvr-description).
+[CVR Description](cvr-description)
 
-## Źródło
+## Źródło [#source]
 
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` w `Assembly-CSharp.dll` oraz `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` w `Assembly-CSharp-Editor.dll`.
+Typ `CCK.CE.Runtime.BuildActions.CCKBuildAction` w `Assembly-CSharp.dll` oraz typ `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` w `Assembly-CSharp-Editor.dll`.

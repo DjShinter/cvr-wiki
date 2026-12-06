@@ -1,21 +1,21 @@
 ---
-title: "Scripts schrijven met AI"
-description: "Laat Claude, Gemini, ChatGPT of een lokaal Ollama-model CVR WASM-scripts schrijven die compileren en draaien. Met de sandboxregels, een systeemprompt die je kunt overnemen en een controlelijst."
+title: "Scriptontwikkeling met AI"
+description: "Sandboxregels, een systeemprompt en een controlelijst om met Claude, Gemini, ChatGPT of een lokaal Ollama-model WASM-scripts te schrijven die compileren en in ChilloutVR werken."
 tags: [wasm, ai, authoring]
 sourceHash: "f7555d36c612"
 ---
 
-AI-assistenten kunnen CVR WASM-scripts schrijven als je vooraf uitlegt wat de sandbox toestaat. Geef de assistent de systeemprompt hieronder en het overzicht van de CVR-specifieke API. Controleer het resultaat daarna met de controlelijst verderop. Problemen komen meestal door een ontbrekend `[ExternallyVisible]`, aannames uit VRChat of aanroepen in propscripts en avatarscripts die alleen in werelden werken.
+AI-assistenten kunnen WASM-scripts voor ChilloutVR schrijven, mits vooraf duidelijk is wat de sandbox toestaat. Geef de assistent daarom de systeemprompt en het overzicht van de CVR-specifieke API hieronder en loop het resultaat daarna na met de controlelijst aan het einde van de pagina. De meeste problemen ontstaan doordat `[ExternallyVisible]` ontbreekt, de assistent uitgaat van VRChat of een prop- of avatarscript aanroepen bevat die alleen in werelden werken.
 
-NativeAOT compileert de C#-code van een CVR WASM-script tot een `.wasm`-module. Die draait in [Wasmtime](https://wasmtime.dev) in de CVR-client. De host stelt een beperkte, duidelijk afgebakende API beschikbaar. AI-assistenten gaan er vaak van uit dat de hele .NET BCL beschikbaar is. Daardoor schrijven ze code die in een gewoon C#-project compileert, maar bij het bouwen door de CCK-validator wordt afgekeurd of tijdens het uitvoeren stilzwijgend niets doet.
+NativeAOT compileert de C#-code van een WASM-script voor ChilloutVR tot een `.wasm`-module die in de CVR-client onder [Wasmtime](https://wasmtime.dev) draait. De host biedt een kleine, duidelijk afgebakende API, maar AI-assistenten gaan er vaak van uit dat de volledige .NET-basisbibliotheek beschikbaar is. Daardoor kunnen ze code schrijven die in een gewoon C#-project compileert, maar die de validator tijdens de CCK-build afkeurt of die bij het uitvoeren zonder foutmelding niets doet.
 
-## Geef de assistent de Markdown-bron
+## Markdown-bronnen voor de assistent [#give-the-assistant-the-raw-pages]
 
-Tools die webpagina's ophalen, geven vaak alleen een samenvatting van de gerenderde pagina en laten de codeblokken weg. Geef de assistent daarom de Markdown-versies. Zet `.md` achter het adres van een pagina (bijvoorbeeld https://cvr.wiki/wasm/api/cvr-input.md), of geef https://cvr.wiki/wasm/llms-full.txt en https://cvr.wiki/wasm/api/llms-full.txt voor hele secties en https://cvr.wiki/llms.txt voor het paginaoverzicht. Voor een propscript volstaat meestal [Scripts voor props](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md). Daar staat per lid wat beschikbaar is voor Physics, Camera, Input en de CVR-API's, met een werkend raycastvoorbeeld.
+Hulpmiddelen die webpagina’s ophalen, geven vaak een samenvatting van de weergegeven pagina en laten daarbij codeblokken weg. Geef de assistent daarom de Markdown-versies. Voeg `.md` toe aan het adres van een pagina (bijvoorbeeld https://cvr.wiki/wasm/api/cvr-input.md) of gebruik https://cvr.wiki/wasm/llms-full.txt en https://cvr.wiki/wasm/api/llms-full.txt voor volledige rubrieken en https://cvr.wiki/llms.txt voor het paginaoverzicht. Geef de assistent voor een propscript de [Handleiding voor propscripts](prop-scripting.md) (https://cvr.wiki/wasm/prop-scripting.md). Die geeft de benodigde informatie het beknoptst, vermeldt per API-element wat beschikbaar is voor Physics, Camera, Input en de CVR-API’s en bevat een werkend raycastvoorbeeld.
 
-## Wat de AI vooraf moet weten
+## Systeemprompt met randvoorwaarden [#what-the-ai-must-understand-before-it-writes-a-line]
 
-Plak dit in de systeemprompt van je assistent. Gebruik de projectinstructies in Claude, de context van je Gem in Gemini, de aangepaste instructies in ChatGPT of `SYSTEM` in een Ollama Modelfile.
+Neem de tekst hieronder op in de systeemprompt. Gebruik daarvoor de projectinstructies in Claude, de context van een Gem in Gemini, de aangepaste instructies in ChatGPT of `SYSTEM` in een Ollama-Modelfile.
 
 ```text
 You are helping write a CVR WASM script — a partial C# class that extends
@@ -114,41 +114,41 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## Overzicht van CVR-specifieke bindings
+## Overzicht van CVR-specifieke bindings [#cvr-specific-binding-surface-snapshot]
 
-> Dit overzicht geldt voor CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Loop het bij elke nieuwe CCK-versie opnieuw na. In [Beschikbare bindings](/wasm/api/bindings-surface/) vind je de Unity-bindings, met een label bij typen die alleen in werelden werken.
+> Dit overzicht hoort bij CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86). Controleer het opnieuw bij elke nieuwe CCK-versie. De pagina [Beschikbare bindings](/wasm/api/bindings-surface/) bevat de bindings voor Unity en markeert de typen die alleen in werelden werken.
 
-Het grootste deel van de API komt uit Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D en de overige typen gedragen zich zoals in de Unity-documentatie staat. Leden die alleen voor werelden beschikbaar zijn, doen in props en avatars niets. De klassen hieronder zijn door CVR toegevoegd en staan daarom buiten de Unity-documentatie. Laat de assistent voor de rest de Unity-documentatie volgen.
+Het grootste deel van de API komt uit Unity. Camera, Mesh, Animator, NavMeshAgent, RectTransform, AudioSource, Material, Texture2D en de overige Unity-typen werken zoals in de Unity-documentatie staat. Aanroepen die alleen in werelden werken, doen in props en avatars echter niets. De onderstaande klassen zijn toevoegingen van CVR en staan daarom niet in de Unity-documentatie. Laat de assistent voor de rest van de API de Unity-documentatie volgen.
 
-De tabellen laten zien welke leden er zijn, welke argumenten ze aannemen en wat ze teruggeven. Geef de assistent voor ingewikkeldere code ook de naslagpagina's van de betreffende API's.
+De tabellen geven per API-element de naam, de argumenten en de retourwaarde. Geef de assistent voor ingewikkeldere code eerst de bijbehorende naslagpagina’s, waar ook de werking van elk API-element wordt toegelicht.
 
-### Naamruimte `WasmScripting` voor de basisklasse en runtimefuncties
+### Basisklasse en runtimefuncties in de naamruimte `WasmScripting` [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
-Je scripts erven van de basisklasse `WasmBehaviour`.
+Elk script erft van de basisklasse `WasmBehaviour`.
 
-| Lid | Signatuur | Opmerkingen |
+| API-element | Signatuur | Toelichting |
 |---|---|---|
-| `[ExternallyVisible]` (attribuut voor methoden) | geen | Vereist voor elke openbare methode die wordt aangeroepen vanuit een persistente Unity-gebeurtenis of via `TriggerScriptEvent`. Zonder dit attribuut doet de aanroep niets. |
-| `[WasmSerialized]` (attribuut voor velden) | geen | Behoudt de waarde van het veld bij opslaan en laden. Bewaar de toestand tussen callbacks in gewone velden. |
+| `[ExternallyVisible]` (attribuut op methoden) | geen | Vereist op elke openbare methode die als doel dient voor een opgeslagen UnityEvent-aanroep of voor `TriggerScriptEvent`. Zonder dit attribuut doet de aanroep niets. |
+| `[WasmSerialized]` (attribuut op velden) | geen | Behoudt de veldwaarde bij opslaan en laden. Het attribuut dient niet om de toestand tussen callbacks te bewaren. |
 
-`Networking` verzorgt het berichtenverkeer tussen clients die dezelfde content uitvoeren. Het is beschikbaar in werelden, props en avatars. De aanroepen voeren geen toegangscontrole uit en werken daardoor ook in avatarscripts.
+`Networking` verzorgt de uitwisseling van berichten tussen clients waarop dezelfde content draait. De API is beschikbaar in werelden, props en avatars. Omdat geen van de aanroepen een toegangscontrole uitvoert, werken ze ook in avatarscripts.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
-| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (gebeurtenis waaraan je een handler kunt toewijzen) |
+| `OnReceiveMessage` | `delegate void(Player sender, Span<byte> message)` (gebeurtenis waaraan een afhandelingsfunctie kan worden toegewezen) |
 | `SendMessage` | `(BufferWriter writer, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
 | `SendMessage` | `(Span<byte> message, short[] playerIds = null, SendType sendType = Unreliable, bool loopback = false) → void` |
 | `WillMessageBeDropped` | `(int messageSize) → bool` |
 | `NetworkCloggedPercentage` | `() → float` |
-| `GetInstanceOwner` | `() → Player` (voorlopige stub in de huidige build van het spel, die geen echte speler teruggeeft. Gebruik de [speler met het laagste netwerk-ID](/wasm/networking/#authority-patterns)) |
+| `GetInstanceOwner` | `() → Player` (in de huidige build een stub die geen echte speler teruggeeft. Laat de [speler met het laagste netwerk-ID](/wasm/networking/#authority-patterns) de toestand bepalen.) |
 | `Ping` | eigenschap `int` |
 | `GetServerStartTime` | `() → long` (Unix-tijd in milliseconden) |
-| `GetServerUptime` | `() → long` (ms) |
-| `SendType` | enum `Unreliable`, `UnreliableSequenced`, `Reliable` (de eerste twee worden allebei onbetrouwbaar verzonden) |
+| `GetServerUptime` | `() → long` (milliseconden) |
+| `SendType` | enum `Unreliable`, `UnreliableSequenced`, `Reliable` (bij de eerste twee is aflevering niet gegarandeerd) |
 
-Met `BufferWriter` (een klasse, `IDisposable`) schrijf je gegevens naar de berichtbuffer. Met `BufferReader` (een `ref struct`) lees je ze weer uit. Zie [BufferReader en BufferWriter](/wasm/api/buffer-reader-writer/) voor alle leden.
+`BufferWriter` (een klasse die `IDisposable` implementeert) zet gegevens om in berichtbytes, terwijl `BufferReader` (een `ref struct`) de gegevens weer uit die bytes leest. De naslagpagina [BufferReader en BufferWriter](/wasm/api/buffer-reader-writer/) behandelt beide typen volledig.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | constructor van `BufferWriter` | `(int initialSize = 64)` |
 | `BufferWriter.Write<T>` | `(T value)`, `(T? value)`, `(ReadOnlySpan<T> value)`, `(T[] value)` waarbij `T : unmanaged` |
@@ -160,9 +160,9 @@ Met `BufferWriter` (een klasse, `IDisposable`) schrijf je gegevens naar de beric
 | `BufferReader.Read` | `(out string value, Encoding encoding = null)`, `(out string[] value, Encoding encoding = null)` |
 | `BufferReader.Length` / `Position` / `Remaining` / `EndOfMessage` | `int` / `int` / `int` / `bool` |
 
-`FileStorage` werkt ongeveer als een opslag voor sleutel-waardeparen. De API werkt alleen in werelden en vereist `WorldPermissions.FileStorageApiAllowed`. Bestanden staan in `ChilloutVR/WorldData/<worldId>/LocalStorage/` onder de lokale map voor toepassingsgegevens. In de huidige build van het spel heb je ook `FileStorageReadRawFiles` nodig om een bestand aan te maken. `ReadFile` gooit een uitzondering als het bestand met die naam ontbreekt. `WriteFile` voegt de bytes bij een offset groter dan 0 toe aan het einde van het hele bestand. Zie [Bestandsopslag](/wasm/file-storage/) voor de details.
+`FileStorage` werkt ongeveer als een opslag voor sleutel-waardeparen en is alleen beschikbaar in werelden met het recht `WorldPermissions.FileStorageApiAllowed`. Het spel bewaart de bestanden in `ChilloutVR/WorldData/<worldId>/LocalStorage/` onder de lokale map voor toepassingsgegevens. In de huidige build is voor het aanmaken van bestanden ook het recht `FileStorageReadRawFiles` nodig. Een aanroep van `ReadFile` leidt tot een uitzondering als de opgegeven bestandsnaam niet bestaat, terwijl `WriteFile` bij een offset groter dan 0 de bytes aan het eind van het bestand toevoegt. De pagina [Bestandsopslag](/wasm/file-storage/) licht dit gedrag verder toe.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `ReadFile` | `(string fileName) → CVRFile` / `(string fileName, int offset, int length) → CVRFile` |
 | `WriteFile` | `(string fileName, Span<byte> bytes) → void` / `(string fileName, Span<byte> bytes, int offset) → void` |
@@ -173,53 +173,53 @@ Met `BufferWriter` (een klasse, `IDisposable`) schrijf je gegevens naar de beric
 | `GetFileSize` | `(string fileName) → int` |
 | `GetTotalSize` / `GetTotalCapacity` | `() → long` / `() → long` |
 
-Via `WorldPermissions` vraag je de gebruiker tijdens het uitvoeren om rechten.
+Met `WorldPermissions` kan een script tijdens het uitvoeren rechten aanvragen bij de gebruiker.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
-| `CurrentPermissions` | statische `WorldPermissions` (op dit moment verleende rechten) |
+| `CurrentPermissions` | statische `WorldPermissions` (de rechten die op dat moment zijn verleend) |
 | `Request` | `static (WorldPermissions permissions) → void` (één keer per sessie) |
 | Velden: `AccessUserIdentity` `bool` · `FileStorageApiAllowed` `bool` · `FileStorageReadRawFiles` `bool` · `FileStorageStorageLimit` `long` (standaard 4 MB) · `HttpApiAllowed` `bool` · `HttpAllowedDomains` `string[]` |
 
-Met `WasmUtils` achterhaal je in welke context je script draait. Op `/wasm/permissions/` staat wat elke context betekent.
+Een script kan met `WasmUtils` opvragen in welke context het draait. De pagina `/wasm/permissions/` licht de verschillende contexten toe.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
-| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, tijdens het bouwen vastgelegd met het definitiesymbool `CVR_SCRIPTING_CONTEXT_*`, zonder aanroep naar de host) |
+| `GetObjectContext` | `() → CVRScriptObjectContext` (World / Prop / Avatar, tijdens de build vastgelegd met het definitiesymbool `CVR_SCRIPTING_CONTEXT_*`, zonder hostaanroep) |
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext` (Self / ExternalContent / GameInternal / None) |
-| `GetOwnerContext` | `() → CVRScriptOwnerContext` (werelden `Any`, props `Self` bij de speler die de prop heeft gespawnd en anders `Other`, avatars `None` in de huidige build van het spel) |
+| `GetOwnerContext` | `() → CVRScriptOwnerContext` (voor werelden `Any`, voor props `Self` bij de speler die de prop heeft gespawnd en `Other` op andere clients, voor avatars in de huidige build `None`) |
 
-### Naamruimte `CVR` voor de API van het spel
+### Spel-API in de naamruimte `CVR` [#cvr-namespace-game-side-surface]
 
-`LocalPlayer` is een statische klasse voor de speler die deze client gebruikt. De klasse is beschikbaar in werelden en props. In avatars werken alleen leden zonder toegangscontrole. Dat zijn `PlayerObject`, `GetPlaySpaceScale`, `GetPlaySpaceOffset` en de getters van `CharacterController`.
+De statische klasse `LocalPlayer` staat voor de speler die deze client gebruikt. In werelden en props is de klasse beschikbaar, terwijl in avatars alleen de API-elementen zonder toegangscontrole werken. Dat zijn `PlayerObject`, `GetPlaySpaceScale`, `GetPlaySpaceOffset` en de getters van `CharacterController`.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `PlayerObject` | `static Player` |
 | `GetPlaySpaceScale` | `() → float` |
 | `GetPlaySpaceOffset` | `() → Vector3` |
-| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (de camera moet deel uitmaken van je eigen content) |
+| `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void` (de camera moet bij de content van het script horen) |
 | `Respawn` | `() → void` |
 
-`LocalPlayer.CharacterController` is een statische klasse voor de beweging en fysica van de lokale speler. De klasse heeft ongeveer 140 leden. Ze staan allemaal op [LocalPlayer.CharacterController](/wasm/api/character-controller/).
+De statische klasse `LocalPlayer.CharacterController` regelt de beweging en fysica van de lokale speler. De naslagpagina [LocalPlayer.CharacterController](/wasm/api/character-controller/) bevat de volledige lijst van circa 140 API-elementen.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `GetPosition` / `SetPosition` | `() → Vector3` / `(Vector3 position, bool updateGround) → void` |
 | `GetRotation` / `SetRotation` | `() → Quaternion` / `(Quaternion) → void` |
 | `SetPositionAndRotation` | `(Vector3 position, Quaternion rotation, bool updateGround) → void` |
-| `TeleportTo` | `(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity)` en een overload zonder rotatie |
+| `TeleportTo` | `(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity)` plus een overload zonder rotatieparameter |
 | `GetVelocity` / `SetVelocity` | `() → Vector3` / `(Vector3) → void` |
 | `AddForce` / `AddExplosionForce` / `LaunchCharacter` | zie de naslagpagina |
 | `OffsetBy` / `MoveTo` | `(Vector3) → void` |
 | `SetImmobilized` | `(bool) → void` |
 | `IgnoreCollision` | `(Collider collider, bool ignore) → void` |
 | `SignalDiscontinuity` / `Reset` | `() → void` |
-| Instellingen voor lopen, vliegen, zwemmen, springen, zwaartekracht en grondcontact lezen en schrijven | `GetMaxWalkSpeed()`, `SetJumpImpulse(float)`, `SetOverrideGravity(...)`, ... |
+| Instellingen voor lopen, vliegen, zwemmen, springen, zwaartekracht en grondcontact uitlezen en wijzigen | `GetMaxWalkSpeed()`, `SetJumpImpulse(float)`, `SetOverrideGravity(...)`, ... |
 
-Met `Player` verwijs je naar de lokale speler of een andere speler.
+Een `Player` verwijst naar de lokale speler of naar een andere speler.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `GetAllPlayers` / `GetRemotePlayers` | `static () → Player[]` |
 | `GetUserId` | `() → string` (vereist `AccessUserIdentity`) |
@@ -229,13 +229,13 @@ Met `Player` verwijs je naar de lokale speler of een andere speler.
 | `GetViewPoint` / `GetVoicePoint` | `() → AvatarPoint` |
 | `GetInitialHeight` / `GetCurrentHeight` | `() → float` |
 | `GetGravity` | `() → Vector3` |
-| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (gooien `NotImplementedException` in deze build) |
+| `SetOriginPosition` / `SetOriginRotation` | `(Vector3) → void` / `(Quaternion) → void` (in deze build leiden beide aanroepen tot `NotImplementedException`) |
 | `GetWornAvatar` | `() → Avatar` |
 | `GetSpawnedProps` | `() → Prop[]` |
 
-`Avatar`, `Prop` en `Portal` verwijzen naar content van gebruikers. Hun methoden volgen de naamconventie `Get*()`.
+`Avatar`, `Prop` en `Portal` zijn referenties naar content van gebruikers. Voor de namen van hun methoden geldt de conventie `Get*()`.
 
-| Lid | Avatar | Prop | Portal |
+| API-element | Avatar | Prop | Portal |
 |---|---|---|---|
 | `GetAllAvatars` / `GetAllProps` (statisch) | `() → Avatar[]` | `() → Prop[]` | n.v.t. |
 | `GetCurrentAvatar` / `GetCurrentProp` (statisch) | `() → Avatar` | `() → Prop` | n.v.t. |
@@ -249,100 +249,100 @@ Met `Player` verwijs je naar de lokale speler of een andere speler.
 | `SetCollisionExcludeLayers` | `(LayerMask) → void` | `(LayerMask) → void` | n.v.t. |
 | `GetCollisionExcludeLayers` / `ResetCollisionExcludeLayers` | beide | beide | n.v.t. |
 
-`AvatarPoint` geeft het kijkpunt of stempunt van een speler aan. Het kijkpunt hangt in de hiërarchie onder de hoofdbone van de avatar. De kijkrichting volgt daardoor die bone en kan afwijken van de camerarichting. Gebruik `Camera.main` om met het vizier te richten. Zie [AvatarPoint bij CVR-hostfuncties](api/cvr-bindings.md#avatarpoint) voor de details.
+`AvatarPoint` vertegenwoordigt het kijkpunt of stempunt van een speler. Het kijkpunt hangt in de hiërarchie onder de hoofdbone van de avatar, waardoor het de richting van die bone volgt en dus niet altijd precies in de richting van de camera wijst. Gebruik `Camera.main` om met het vizier te richten. Zie [AvatarPoint bij CVR-hostfuncties](api/cvr-bindings.md#avatarpoint) voor de precieze werking.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `GetPointTransform` | `() → Transform` |
 | `GetPointPosition` / `GetLocalPointPosition` / `GetRelativePointPosition` | `() → Vector3` |
 | `GetPointRotation` / `GetLocalPointRotation` / `GetRelativePointRotation` | `() → Quaternion` |
 | `GetPointForward` / `GetPointRight` / `GetPointUp` | `() → Vector3` |
 
-`World` verwijst naar de huidige wereld en is alleen beschikbaar in werelden. Elk lid gooit in de huidige build van het spel `NotImplementedException`. Vang die uitzondering af of gebruik de klasse voorlopig niet.
+Alleen wereldscripts kunnen `World` gebruiken als referentie naar de huidige wereld. In de huidige build leidt elke aanroep tot `NotImplementedException`. Vang die uitzondering af of laat de klasse buiten het script.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `GetCurrentWorld` | `static () → World` |
 | `Name` / `ContentId` | eigenschap `string` |
 
-`WorldSettings` is statisch en alleen beschikbaar in werelden.
+De statische klasse `WorldSettings` is uitsluitend beschikbaar voor wereldscripts.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `SetPropVisibility` | `(bool visible) → void` |
 | `SetPlayerVisibility` | `(bool visible) → void` |
 
-Met de statische klasse `CVRInput` lees je spelersinvoer uit voor elk contenttype. Wijzigingen via `Set*` bereiken het spel alleen vanuit de VM van de wereld binnen `OnInputReady`. Zie [CVRInput](/wasm/api/cvr-input/).
+De statische klasse `CVRInput` maakt spelersinvoer beschikbaar voor elk contenttype. Het spel neemt wijzigingen via `Set*` alleen over als de VM van de wereld die doorgeeft tijdens `OnInputReady`. De naslagpagina [CVRInput](/wasm/api/cvr-input/) beschrijft deze API.
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
 | `GetButtonDown` / `WasButtonDown` / `WasPressedThisFrame` / `WasReleasedThisFrame` | `(CVRButton) → bool` |
 | `Movement` / `LastMovement` / `MovementDelta` | `static Vector3` |
 | `Look` / `LastLook` / `LookDelta` | `static Vector2` |
-| `InteractRight` / `InteractLeft` / `GripRight` / `GripLeft` (en de varianten `Last*` / `*Delta`) | `static float` |
+| `InteractRight` / `InteractLeft` / `GripRight` / `GripLeft` (inclusief de varianten `Last*` / `*Delta`) | `static float` |
 | `SetButton` | `(CVRButton, bool state) → void` |
 | `SetAllButtons` | `(CVRButton buttons) → void` |
 | `SetMovement` / `SetLook` | `(Vector3) → void` / `(Vector2) → void` |
 | `SetInteractRight/Left` / `SetGripRight/Left` | elk `(float) → void` |
 | enum `CVRButton` (vlaggen, `ulong`) | `Jump`, `Sprint`, `InteractRight`, `InteractLeft`, `GripRight`, `GripLeft` |
 
-`CVRCamera`, `CVRPlayerCamera` en `CVRPortableCamera` bestaan nog als CCK-stubs. In deze versies van de CCK en het spel zijn geen van hun leden gebonden, dus laat deze klassen buiten je script. Zie [CVRCamera](/wasm/api/cvr-camera/) voor meer informatie.
+`CVRCamera`, `CVRPlayerCamera` en `CVRPortableCamera` staan nog als stubs in de CCK, maar deze versies van de CCK en het spel hebben voor geen van hun API-elementen een binding. Gebruik deze klassen daarom niet in een script. De pagina [CVRCamera](/wasm/api/cvr-camera/) licht dit verder toe.
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
-| Lid | Signatuur |
+| API-element | Signatuur |
 |---|---|
-| `IsDestroyed` (extensiemethode voor `object`) | `() → bool` (geeft true terug als een proxy van `UnityEngine.Object` naar een vernietigde asset verwijst) |
+| `IsDestroyed` (extensiemethode op `object`) | `() → bool` (geeft true terug wanneer de proxy van een `UnityEngine.Object` naar een vernietigde asset verwijst) |
 
-Wil de assistent iets aanroepen dat hier ontbreekt, laat hem dan controleren of de aanroep uit de standaard-API van UnityEngine of uit `WasmScripting` hierboven komt. Laat hem alleen code schrijven voor API's die hij kan terugvinden.
+Dit overzicht bevat alle CVR-specifieke bindings. Een API-aanroep die er niet in staat, moet uit de standaard-API van UnityEngine of de hierboven beschreven standaard-API van `WasmScripting` komen. Laat de assistent weigeren om een aanroep te schrijven die het nergens kan terugvinden.
 
-## Pagina's die de AI kan lezen
+## Bronnen voor de assistent [#urls-to-feed-the-ai-or-have-it-fetch]
 
-Geef de assistent de pagina's die bij je script passen.
+De onderstaande pagina’s zijn de moeite waard om als context aan de assistent mee te geven.
 
-| Pagina | Wat de AI er vindt |
+| Pagina | Informatie voor de assistent |
 |------|----------------------|
-| `/wasm/api/cvr-bindings/` | Alle hostfuncties van de importmodule `CVR`, per categorie. |
-| `/wasm/api/unity-surface/` | De circa 280 bindings van Unity die daadwerkelijk beschikbaar zijn. |
-| `/wasm/api/not-exposed/` | Wat de sandbox blokkeert. Zo voorkom je heen en weer vragen over bijvoorbeeld `File.WriteAllText`. |
-| `/wasm/api/available-attributes/` | `[WasmSerialized]`, `[ExternallyVisible]`, etc. |
-| `/wasm/events/` | De exacte namen en signaturen van de gebeurtenissen uit de enum `ScriptEvent`. |
-| `/wasm/permissions/` | Welke linker elk contenttype gebruikt en hoe de eigenaars- en scopecontroles werken. |
-| `/wasm/world-permissions/` | `FileStorageApiAllowed`, `AccessUserIdentity`, etc. |
-| `/wasm/unity-events-rewiring/` | Hoe `[ExternallyVisible]` werkt en wat er gebeurt als het ontbreekt. |
-| `/wasm/serialization/` | Hoe `[WasmSerialized]` werkt, welke toestand alleen tijdens het uitvoeren bestaat en welke toestand wordt opgeslagen. |
-| `/wasm/networking/` | De overloads van `Networking.SendMessage`, voorbeelden met `BufferWriter` en `BufferReader` en de verzendtypen. |
-| `/wasm/api/buffer-reader-writer/` | De exacte syntaxis voor het schrijven en lezen van berichtbytes. AI-tools verzinnen hier weleens overloads. |
-| `/wasm/errors-and-debugging/` | Elke validator-ID met de bijbehorende oplossing, en hoe je het logbestand van het spel leest als een script wel compileert maar niet werkt. |
-| `/wasm/examples/` en `/wasm/examples/ports/` | Uitgewerkte voorbeelden, waaronder omzettingen van UdonSharp naar WASM. |
+| `/wasm/api/cvr-bindings/` | Overzicht per categorie van alle hostfuncties in de importmodule `CVR`. |
+| `/wasm/api/unity-surface/` | Het deel van de Unity-API waarvoor ongeveer 280 bindings beschikbaar zijn. |
+| `/wasm/api/not-exposed/` | Overzicht van wat de sandbox blokkeert. Dat voorkomt herhaalde vragen over bijvoorbeeld `File.WriteAllText`. |
+| `/wasm/api/available-attributes/` | Beschikbare attributen, waaronder `[WasmSerialized]` en `[ExternallyVisible]`. |
+| `/wasm/events/` | De exacte namen en signaturen van de gebeurtenissen in de enum `ScriptEvent`. |
+| `/wasm/permissions/` | De verdeling tussen wereldlinker en proplinker en de werking van de eigenaars- en scopecontroles. |
+| `/wasm/world-permissions/` | Wereldrechten, waaronder `FileStorageApiAllowed` en `AccessUserIdentity`. |
+| `/wasm/unity-events-rewiring/` | De volledige werking van `[ExternallyVisible]`, inclusief het gedrag bij een ontbrekend attribuut. |
+| `/wasm/serialization/` | De werking van `[WasmSerialized]` en het onderscheid tussen toestand tijdens het uitvoeren en toestand die bewaard blijft. |
+| `/wasm/networking/` | Overloads van `Networking.SendMessage`, manieren om `BufferWriter` en `BufferReader` te gebruiken en de beschikbare verzendtypen. |
+| `/wasm/api/buffer-reader-writer/` | De exacte syntaxis voor het schrijven en uitlezen van berichtbytes, omdat AI-assistenten hiervoor soms overloads verzinnen. |
+| `/wasm/errors-and-debugging/` | Alle validator-ID’s met hun oplossing en uitleg over het lezen van het logbestand van het spel als een script compileert maar niet werkt. |
+| `/wasm/examples/` en `/wasm/examples/ports/` | Uitgewerkte voorbeelden, zoals scripts die van UdonSharp naar WASM zijn omgezet. |
 
-Kan je tool webpagina's lezen, laat hem dan deze URL's ophalen. Dat kan met WebFetch in Claude, grounding in Gemini of de webfunctie van ChatGPT. Zo baseert de assistent zich op de documentatie in plaats van op zijn trainingsgegevens.
+Als de assistent webpagina’s kan ophalen, laat hem dan deze URL’s raadplegen zodat de documentatie als bron dient in plaats van de trainingsgegevens. Gebruik daarvoor bijvoorbeeld WebFetch in Claude, grounding in Gemini of de webfunctie van ChatGPT.
 
-## Instructies per tool
+## Instellingen en werkwijze per assistent [#tool-specific-notes]
 
-### Claude
+### Claude [#claude]
 
-Zet de randvoorwaarden in de projectinstructies en voeg daar een onderdeel ‘Bronnen’ met de URL's aan toe. Zet WebFetch aan en vraag Claude de pagina met bindings te lezen voordat hij vragen over de API beantwoordt.
+Neem de randvoorwaarden op in de projectinstructies en zet de URL’s in een onderdeel ‘Bronnen’ binnen hetzelfde blok. Schakel WebFetch in en laat Claude de pagina met bindings lezen voordat het vragen over de API beantwoordt.
 
-Claude schrijft vaak XML-documentatiecommentaar van meerdere alinea's. Vraag om commentaar van hooguit één regel per keer, zonder docstrings of `<summary>`-blokken. Eén voorbeeld met `BufferWriter` en `BufferReader` is meestal genoeg om Claude die aanpak te laten volgen.
+Omdat Claude vaak XML-documentatiecommentaar van meerdere alinea’s schrijft, helpt een expliciete instructie om commentaar tot één regel te beperken en docstrings en `<summary>`-blokken weg te laten. Eén voorbeeld met `BufferWriter` en `BufferReader` volstaat doorgaans om Claude die manier van schrijven en lezen te laten volgen.
 
-### Gemini
+### Gemini [#gemini]
 
-Neem de randvoorwaarden op in een Gem. Gemini valt sneller dan Claude terug op oplossingen als ‘Ik gebruik wel `System.Net.Http`’. Laat Gemini daarom om de paar gespreksbeurten opnieuw de openbare documentatie raadplegen. Grounding via de URL van de documentatie werkt daarvoor goed.
+Neem de randvoorwaarden op in een Gem. Dat werkt, maar Gemini grijpt eerder dan Claude terug op een aanpak als ‘Ik gebruik wel `System.Net.Http`’. Laat Gemini daarom om de paar gespreksbeurten opnieuw de openbare documentatie raadplegen. De URL van de openbare documentatie werkt goed als bron voor grounding.
 
-Gemini verwart de CVR-klasse `Player` soms met `VRCPlayerApi` uit VRChat en haalt dan hun methoden door elkaar. Controleer dat vroeg.
+Controleer al vroeg of Gemini methoden van `Player` en `VRCPlayerApi` door elkaar haalt. Het model verwart de CVR-klasse soms met die van VRChat.
 
-### ChatGPT (GPT-4o / o1 / o3 / 4.5)
+### ChatGPT (GPT-4o / o1 / o3 / 4.5) [#chatgpt-gpt-4o--o1--o3--45]
 
-Zet de randvoorwaarden in Custom Instructions of in een Project. De redeneermodellen (o1, o3) kunnen de tabel met berichttags goed opzetten. Laat ze precies beschrijven welke bytes er over het netwerk gaan voordat ze code schrijven. 4o werkt prima voor scripts in één bestand. Laat bij grotere ontwerpen met meerdere gedragingen eerst een plan maken.
+Neem de randvoorwaarden op in de aangepaste instructies of in een project. De redeneermodellen o1 en o3 kunnen de tabel met berichttags goed opzetten. Laat het model vóór het schrijven precies beschrijven hoe de berichten als bytes worden opgebouwd. Voor scripts in één bestand volstaat 4o. Bij grotere ontwerpen met meerdere scriptklassen helpt een aparte planningsronde.
 
-### Ollama en lokale modellen
+### Ollama en lokale modellen [#ollama--local-models]
 
-Zet de randvoorwaarden in `SYSTEM` in het Modelfile. Houd de tekst kort, want lokale modellen verliezen eerder de samenhang van de context. Voor meer dan een eenvoudig script kun je modellen met minder dan ongeveer 8 miljard parameters beter vermijden.
+Zet de randvoorwaarden in het Modelfile onder `SYSTEM` en houd ze beknopt, omdat lokale modellen sneller de samenhang uit het oog verliezen. Vermijd voor werk dat verder gaat dan een eenvoudig script modellen met minder dan ongeveer 8 miljard parameters.
 
-Splits groter werk op. Laat het model eerst bepalen welke delen van de API het nodig heeft, dan de code schrijven en daarna de code nalopen. Elke stap past in een kleiner contextvenster dan wanneer je alles tegelijk vraagt.
+Verdeel omvangrijk werk over drie rondes. Laat het model eerst de benodigde API-elementen bepalen, vervolgens het script schrijven en ten slotte de code nalopen. Per ronde volstaat een kleiner contextvenster dan wanneer het model alles tegelijk moet doen.
 
-## Voorbeeldprompt voor je eigen opdracht
+## Voorbeeldprompt voor een scriptopdracht [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -365,42 +365,42 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 (from /wasm/events/) you'll use, and ask me to confirm.
 ```
 
-Laat het model vóór het schrijven opsommen welke bindings het wil gebruiken en op je bevestiging wachten. Daarmee vang je de meeste verzonnen API-aanroepen af.
+Laat het model eerst de beoogde bindings opsommen en pas na bevestiging code schrijven. Zo komen de meeste verzonnen API-aanroepen aan het licht.
 
-## Veelgemaakte fouten van AI-assistenten
+## Veelvoorkomende fouten van AI-assistenten [#common-pitfalls-ai-assistants-fall-into]
 
-De meest voorkomende fout zonder foutmelding is een ontbrekend `[ExternallyVisible]` op de methode die een Button aanroept. De code ziet er goed uit, compileert en kan worden geüpload, maar klikken doet niets. Zoek in de code van de assistent elke methode op die aan `Button.onClick` gekoppeld is en controleer of ze het attribuut heeft.
+De meest voorkomende fout zonder foutmelding ontstaat wanneer `[ExternallyVisible]` ontbreekt op de methode die een Button moet aanroepen. De code oogt correct en kan worden gecompileerd en geüpload, maar klikken op de knop heeft geen effect. Loop in de gegenereerde code alle methoden na die aan `Button.onClick` zijn gekoppeld en controleer of elke methode het attribuut heeft.
 
-`UnityEngine.Input.GetKey(...)` is alleen gebonden voor wereldscripts. Gebruik in props en avatars `CVR.CVRInput.GetButtonDown(CVRButton.X)` of lees de assen `CVRInput.Movement` en `Look` uit.
+Alleen wereldscripts hebben een binding voor `UnityEngine.Input.GetKey(...)`. Gebruik in props en avatars `CVR.CVRInput.GetButtonDown(CVRButton.X)` of lees de assen `CVRInput.Movement` en `Look` uit.
 
-`System.IO.File`, `StreamReader` en `Path.Combine` zijn niet beschikbaar. Gebruik `WasmScripting.FileStorage` om gegevens blijvend op te slaan. Sommige assistenten verzinnen een hulpfunctie `FileStorage.WriteAllText`. Beschikbaar zijn `WriteFile(name, Span<byte>)` en een overload met een `offset`. Ook `HttpClient` en `UnityWebRequest` zijn niet gebonden. Voor HTTP gebruikt CVR een wereldrecht, beschreven op `/wasm/world-permissions/`.
+Omdat `System.IO.File`, `StreamReader` en `Path.Combine` niet beschikbaar zijn, verloopt permanente opslag via `WasmScripting.FileStorage`. Sommige assistenten verzinnen een hulpfunctie `FileStorage.WriteAllText`, terwijl alleen `WriteFile(name, Span<byte>)` en een overload met een `offset` bestaan. Ook voor `HttpClient` en `UnityWebRequest` zijn er geen bindings. CVR stelt HTTP beschikbaar via een wereldrecht, zoals beschreven op `/wasm/world-permissions/`.
 
-Overal `async Task` gebruiken helpt niet, want de WASM-module draait op één thread. `async/await` werkt, maar levert geen parallelle uitvoering op. Workerthreads zijn niet beschikbaar. `UnityEngine.Object.Find` en `GameObject.Find` zijn gebonden, maar zijn traag tijdens het uitvoeren. Koppel de referenties liever in de Inspector.
+Veelvuldig gebruik van `async Task` levert niets op, omdat de gastmodule op één thread draait. `async/await` werkt, maar voert het werk niet parallel uit en workerthreads zijn niet beschikbaar. Voor `UnityEngine.Object.Find` en `GameObject.Find` bestaan wel bindings, maar tijdens het uitvoeren zijn deze zoekopdrachten traag. Koppel de referenties daarom bij voorkeur vooraf in de Inspector.
 
-AI-tools die VRChat en UdonSharp kennen, schrijven soms `Networking.LocalPlayer.IsUserInVR()`, `[UdonSynced]`, `RequestSerialization()` of `SendCustomNetworkEvent`. Die werken hier niet. In [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/) vind je de equivalenten. Ook `override void Interact()`, de interactiegebeurtenis van VRChat, bestaat niet in WASM. Koppel een `CVRInteractable` via een UnityEvent aan de methode en zet er `[ExternallyVisible]` op.
+Assistenten die op VRChat-code met UdonSharp zijn getraind, komen soms met `Networking.LocalPlayer.IsUserInVR()`, `[UdonSynced]`, `RequestSerialization()` of `SendCustomNetworkEvent`, die hier geen van alle van toepassing zijn. [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/) is de naslag voor zulke omzettingen. Ook de VRChat-interactiegebeurtenis `override void Interact()` bestaat niet in WASM. Koppel voor die interactie een `CVRInteractable` via een UnityEvent aan de methode en voorzie de methode van `[ExternallyVisible]`.
 
-Assistenten denken soms dat `[WasmSerialized]` de toestand tussen methodeaanroepen bewaart. Het attribuut is bedoeld voor opslaan en laden. Bewaar de toestand tijdens het uitvoeren in gewone velden.
+Assistenten gaan er ook wel van uit dat `[WasmSerialized]` de toestand tussen methodeaanroepen bewaart. Omdat het attribuut alleen dient voor het opslaan en laden, hoort de toestand tijdens het uitvoeren thuis in gewone velden.
 
-## Controlelijst voor je publiceert
+## Controlelijst voor publicatie [#verification-checklist-before-you-ship]
 
-1. De klasse is `public partial` en erft van `WasmScripting.WasmBehaviour`.
-2. Elke methode die een persistente UnityEvent-listener aanroept, is `public` en heeft `[ExternallyVisible]`. De koppelingen in de Inspector gebruiken precies dezelfde namen als het script.
-3. Het script importeert geen `System.IO`, `System.Net` of `System.Reflection.Emit` en leunt niet zwaar op `System.Threading.Tasks`.
-4. Voor elke aanroep van de Unity- of CVR-API staat een overeenkomstig lid op `/wasm/api/cvr-bindings/` of `/wasm/api/unity-surface/`. Voor een snelle controle geef je de AI het script en de pagina's met bindings. Vraag hem elke aanroep te markeren die hij niet kan terugvinden.
-5. Netwerkcode gebruikt `BufferWriter` en `BufferReader` en controleert bij ontvangst of `sender` overeenkomt met de verwachte afzender, bijvoorbeeld de gezaghebbende speler met het laagste netwerk-ID, de speler die de prop heeft gespawnd of een doel-ID.
-6. `[WasmSerialized]` staat alleen op velden die behouden moeten blijven bij opslaan en laden. Tellers en arrays zoals selected[] hebben het attribuut niet nodig.
-7. Het script bevat geen hardgecodeerde geheimen. Het dreigingsmodel is hetzelfde als bij Lua. Elke client ontvangt elke byte van je script.
+1. Controleer of de klasse is gedeclareerd als `public partial` en erft van `WasmScripting.WasmBehaviour`.
+2. Controleer bij elke opgeslagen UnityEvent-listener of de doelmethode `public` is en `[ExternallyVisible]` heeft, en of de gekoppelde methodenaam in de Inspector exact overeenkomt met de naam in het script.
+3. Controleer of het script geen `System.IO`, `System.Net` of `System.Reflection.Emit` importeert en geen complexe constructies met `System.Threading.Tasks` gebruikt.
+4. Zoek voor elke aanroep van de Unity- of CVR-API het bijbehorende API-element op in `/wasm/api/cvr-bindings/` of `/wasm/api/unity-surface/`. Geef de assistent voor een snelle steekproef het script en de naslagpagina’s en laat elke aanroep markeren die niet in de naslag te vinden is.
+5. Controleer of de netwerkcode `BufferWriter` en `BufferReader` gebruikt en bij ontvangst nagaat of `sender` overeenkomt met de verwachte afzender. Dat kan bijvoorbeeld de speler met het laagste netwerk-ID zijn die de toestand bepaalt, de speler die de prop heeft gespawnd of de speler met een bepaald doel-ID.
+6. Gebruik `[WasmSerialized]` alleen voor velden waarvan de waarde bij opslaan en laden behouden moet blijven. Laat het attribuut weg bij tellers en arrays zoals selected[].
+7. Controleer of de broncode geen geheimen bevat. Voor WASM geldt hetzelfde dreigingsmodel als voor Lua, omdat elke client elke byte van het script ontvangt.
 
-## Als de AI vastloopt
+## Foutopsporing met de assistent [#what-to-do-when-the-ai-is-stuck]
 
-Laat de assistent de CCK-stubs zien die op de pagina van elke binding worden genoemd, zoals `CVR.Player`. Daar staan de werkelijke methodesignaturen. Als dat niet helpt, vraag dan om een klein testprogramma dat alleen de twee of drie bindings gebruikt waarover je twijfelt. Upload dat programma. Hoe kleiner het script, hoe sneller je het probleem vindt.
+Geef de assistent de CCK-stubs die op de pagina’s over de bindings worden aangehaald, bijvoorbeeld `CVR.Player`, omdat daarin de werkelijke methodesignaturen staan. Als dat niet volstaat, vraag dan om een klein testprogramma dat alleen de twee of drie bindings gebruikt waarover twijfel bestaat en upload dat programma. Hoe kleiner het script, hoe sneller de oorzaak doorgaans te vinden is.
 
-Plak bij problemen met het doorgeven van gebeurtenissen de `[RewireUnityEvents]`-logregels van de build en laat de assistent ze lezen. Als een knop oplicht wanneer je hem aanwijst maar bij het klikken niets doet, vind je de oorzaak meestal daar.
+Geef de assistent bij problemen met het doorgeven van gebeurtenissen de `[RewireUnityEvents]`-logregels van de build. Als een knop oplicht zodra de aanwijzer erboven staat maar niets doet bij een klik, is dat meestal in deze regels terug te zien.
 
-Als een script compileert maar in het spel niet goed werkt, geef de AI dan het logbestand `Player.log` van het spel. In [de sectie voor AI-assistenten bij Compileerfouten en debuggen](/wasm/errors-and-debugging/#for-ai-assistants) staat hoe je te werk gaat, waar je het logbestand vindt en welke regels je moet zoeken.
+Geef de assistent het logbestand `Player.log` van het spel als het script wel compileert maar zich in het spel anders gedraagt dan verwacht. Het [onderdeel voor AI-assistenten bij Compileerfouten en foutopsporing](/wasm/errors-and-debugging/#for-ai-assistants) beschrijft de werkwijze, de locatie van het logbestand en de relevante logregels.
 
-Blijft een tool vastlopen, probeer dan een andere. Claude, Gemini en ChatGPT lopen tegen verschillende dingen aan. Een tweede blik helpt vaak om verder te komen.
+Probeer een andere assistent als het probleem onopgelost blijft. Claude, Gemini en ChatGPT zien elk andere details over het hoofd, waardoor een tweede analyse vaak uitkomst biedt.
 
-## Zie ook
+## Verwante onderwerpen [#see-also]
 
-In [Snel aan de slag](/wasm/quickstart/) schrijf je met de hand een script. [Scripts schrijven](/wasm/authoring/) behandelt de hele levenscyclus. [Unity-gebeurtenissen omleiden](/wasm/unity-events-rewiring/) legt uit hoe `[ExternallyVisible]` werkt. [Toegangsrechten](/wasm/permissions/) beschrijft de linkers en de eigenaars- en scopecontroles. [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/) helpt jou en de assistent als je van VRChat komt. In [Voorbeelden](/wasm/examples/) staan uitgewerkte scripts waar de assistent van kan leren.
+[Eerste stappen](/wasm/quickstart/) beschrijft hoe een script handmatig wordt geschreven en [Ontwikkeling van WASM-scripts](/wasm/authoring/) behandelt de hele levenscyclus. [Omleiding van UnityEvent-aanroepen](/wasm/unity-events-rewiring/) licht de volledige werking van `[ExternallyVisible]` toe, terwijl [Rechten](/wasm/permissions/) de verdeling tussen de linkers en de eigenaars- en scopecontroles beschrijft. [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/) helpt makers en assistenten die vertrouwd zijn met VRChat, en [Voorbeelden](/wasm/examples/) bevat uitgewerkte scripts waarvan de assistent kan leren.

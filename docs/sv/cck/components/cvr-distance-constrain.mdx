@@ -1,47 +1,47 @@
 ---
 title: "CVR Distance Constrain"
-description: "Håller ett objekt inom ett minsta och största avstånd från en Transform som du anger som mål."
+description: "Håller ett objekt mellan ett minsta och ett största avstånd från en angiven Transform-komponent."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-CVR Distance Constrain håller ett GameObject inom ett minsta och största avstånd från en Transform som fungerar som mål. Sätt endera gränsen till `0` för att ta bort den.
+CVR Distance Constrain håller ett GameObject inom ett angivet avståndsintervall från den Transform-komponent som används som mål. Den undre och den övre gränsen kan tas bort var för sig genom att sättas till `0`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-I menyn i Inspector heter komponenten **ChilloutVR/CVR Distance Constraint**, medan klassnamnet har kvar den äldre stavningen `Constrain`.
+I komponentmenyn i Inspector finns den under **ChilloutVR/CVR Distance Constraint**. Klassnamnet behåller den äldre stavningen `Constrain`.
 
-## Fält
+## Fält [#fields]
 
 | Namn          | Typ         | Standardvärde | Beskrivning |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target`      | `Transform` | inget   | Transform som avståndet mäts från. |
-| `minDistance` | `float`     | `0`     | Minsta tillåtna avstånd till målet. `0` tar bort den undre gränsen. |
-| `maxDistance` | `float`     | `0`     | Största tillåtna avstånd från målet. `0` tar bort den övre gränsen. |
+| `target`      | `Transform` | inget   | Transform-komponent som utgör referenspunkten för avståndsmätningen. |
+| `minDistance` | `float`     | `0`     | Så nära målet får objektet komma. Värdet `0` inaktiverar den undre gränsen. |
+| `maxDistance` | `float`     | `0`     | Så långt från målet får objektet flyttas. Värdet `0` inaktiverar den övre gränsen. |
 
-CCK-versionen serialiserar även det privata fältet `currentDistance`. I redigeringsläget uppdaterar komponenten fältet varje bildruta så att du kan följa avståndet i Inspector. Fältet används bara i redigeraren.
+CCK-versionen serialiserar även det privata fältet `currentDistance`. I redigeringsläget uppdateras fältet för varje bildruta så att det aktuella avståndet går att följa i Inspector. Spelet använder inte fältet.
 
-## Beteende
+## Beteende [#behaviour]
 
-I spelet registrerar `OnEnable` en avståndsbegränsning mellan objektets Transform och `target` i spelets system för rörelsebegränsningar. `OnDisable` tar bort begränsningen.
+I spelet registrerar `OnEnable` objektet i begränsningssystemet med en avståndsbegränsning mellan objektets Transform-komponent och `target`. Registreringen tas bort av `OnDisable`.
 
-Du kan animera avståndsintervallet. När en animation ändrar `minDistance` eller `maxDistance` skickar `OnDidApplyAnimationProperties` de nya värdena till begränsningen. På en annan spelares avatar inaktiveras begränsningen när spelet sållar bort den spelaren.
+Avståndsintervallet går att animera, och när en animation ändrar `minDistance` eller `maxDistance` för `OnDidApplyAnimationProperties` över de nya värdena till begränsningen. Om komponenten sitter på en annan spelares avatar gallras begränsningen bort tillsammans med spelaren.
 
-Spelet skapar begränsningen när komponenten aktiveras. Tilldela därför `target` innan objektet blir aktivt. Om du ändrar `target` under körtid måste du stänga av och slå på komponenten igen för att ändringen ska börja gälla.
+Eftersom spelet skapar begränsningen när komponenten aktiveras behöver `target` tilldelas innan objektet blir aktivt. Observera att en ändring av `target` vid körning börjar gälla först när komponenten har inaktiverats och aktiverats igen.
 
-:::caution[Usage with physics]
-Begränsningen flyttar objektets Transform direkt och fungerar dåligt med Rigidbody och andra objekt som styrs av fysik. Använd den på objekt som flyttas av en animation eller följer ett överordnat objekt.
+:::caution[Fysikstyrda objekt]
+Begränsningen flyttar objektets Transform-komponent direkt, vilket fungerar dåligt med Rigidbody och andra objekt som styrs av fysik. Komponenten är avsedd för objekt som flyttas av animationer eller följer ett föräldraobjekt.
 :::
 
-## Gizmos
+## Gizmos [#gizmos]
 
-När du markerar objektet ritar komponenten en linje från målet i riktning mot objektet. Linjen är röd fram till `minDistance` och sedan grön över det tillåtna intervallet fram till `maxDistance`. Utan övre gräns fortsätter den som en lång grön stråle. Om `maxDistance` skiljer sig från noll och är mindre än `minDistance` ritas ingen linje.
+När objektet är markerat ritar komponenten en linje från målet i riktning mot objektet. Linjen är röd fram till `minDistance` och grön över det tillåtna intervallet fram till `maxDistance`. Saknas en övre gräns visas det tillåtna området som en lång grön stråle. Om `maxDistance` är skilt från noll och mindre än `minDistance` visas ingen linje.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Distance LOD](cvr-distance-lod) och [CVR Movement Parent](cvr-movement-parent).
+Se även [CVR Distance LOD](cvr-distance-lod) och [CVR Movement Parent](cvr-movement-parent).
 
-## Källa
+## Källa [#source]
 
 `ABI.CCK.Components.CVRDistanceConstrain` i `Assembly-CSharp.dll`.

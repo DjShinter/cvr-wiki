@@ -1,20 +1,20 @@
 ---
 title: Jogo idle
-description: Um jogo idle para mundos que acumula recursos enquanto o jogador está ausente e salva o estado com FileStorage.
+description: Exemplo de jogo idle para mundos em que os recursos se acumulam mesmo na ausência do jogador e o estado é salvo com FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-Neste jogo idle, você acumula recursos à taxa de `perSecond` por segundo, mesmo quando está fora do mundo. Quando você volta, o script calcula o progresso offline a partir do horário salvo em milissegundos desde a época Unix. O script grava e lê o estado em formato binário compacto com `BufferWriter` e `BufferReader` e usa `FileStorage` para guardar o arquivo. Para isso, o mundo precisa da permissão `FileStorageApiAllowed` e, na build atual do jogo, também de `FileStorageReadRawFiles`. O script só roda em mundos, pois `FileStorage` e `WorldPermissions` só têm bindings nesse contexto.
+Neste jogo idle, os recursos se acumulam à taxa de `perSecond` por segundo, mesmo enquanto o jogador está fora do mundo. Quando ele volta, o script calcula o progresso offline a partir do horário salvo em milissegundos desde a época Unix. O estado fica em um arquivo de salvamento binário compacto, que o script monta com `BufferWriter`, lê com `BufferReader` e armazena por meio de `FileStorage`. Para acessar o armazenamento, o mundo precisa da permissão `FileStorageApiAllowed` e, na build atual do jogo, também de `FileStorageReadRawFiles`. O script só pode ser executado em mundos, pois os bindings de `FileStorage` e `WorldPermissions` só estão disponíveis nesse contexto.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
-Você precisa de um Canvas no mundo com `resourceLabel` (TMP), `statusLabel` (TMP) e três botões (Save, Load e Reset) ligados aos métodos com `[ExternallyVisible]` na mesma ordem, `OnSaveClicked`, `OnLoadClicked` e `OnResetClicked`.
+Crie um Canvas no mundo com os rótulos `resourceLabel` e `statusLabel`, ambos em TMP, e os botões “Salvar”, “Carregar” e “Reiniciar”. Vincule os botões aos métodos marcados com `[ExternallyVisible]`, na ordem `OnSaveClicked`, `OnLoadClicked` e `OnResetClicked`.
 
-Adicione um componente `Idle` à raiz do mundo, atribua os campos de TMP, defina a taxa desejada em `perSecond` e use um caminho fixo em `saveFileName` (o padrão é `idle-save.bin`).
+Adicione o componente `Idle` à raiz do mundo e vincule os campos de TMP aos rótulos. Informe em `perSecond` a taxa de geração de recursos e defina um caminho fixo em `saveFileName`, cujo valor padrão é `idle-save.bin`.
 
-## Formato do arquivo de salvamento
+## Formato do arquivo de salvamento [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,34 +22,34 @@ Adicione um componente `Idle` à raiz do mundo, atribua os campos de TMP, defina
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Cada arquivo de salvamento ocupa 17 bytes. O próprio módulo monta os dados, então só há uma chamada ao host para salvar, `FileStorage.WriteFile(saveFileName, w.Span)`, e outra para carregar, `FileStorage.ReadFile`.
+O arquivo de salvamento ocupa 17 bytes. Como o próprio módulo empacota os dados, basta uma chamada ao host ao salvar, `FileStorage.WriteFile(saveFileName, w.Span)`, e uma ao carregar, `FileStorage.ReadFile`.
 
-## Progresso offline
+## Progresso offline [#offline-progress]
 
-Salve o par `(resources, lastTickUnixMs)` para ter tanto a quantidade de recursos quanto o horário em que foi registrada. Ao carregar o arquivo, o script segue estes passos.
+Salve os valores de `(resources, lastTickUnixMs)` juntos para registrar tanto a quantidade de recursos quanto o horário da última atualização. Ao carregar o arquivo, o script segue a sequência abaixo.
 
-1. Leia o par `(resources, lastTickUnixMs)` salvo.
-2. Calcule `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Some os recursos acumulados com `resources += offlineSeconds * perSecond`.
-4. Defina `lastTickUnixMs = now`.
+1. O script lê o par `(resources, lastTickUnixMs)` salvo no arquivo.
+2. Calcula o tempo de ausência em segundos com `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Acrescenta os recursos acumulados nesse período com `resources += offlineSeconds * perSecond`.
+4. Atualiza a referência de tempo com `lastTickUnixMs = now`.
 
-Depois disso, o ciclo de `Update` só precisa cuidar do progresso enquanto você está no mundo. Os recursos voltam a se acumular em tempo real a partir da última atualização.
+Depois de aplicar o progresso offline, o ciclo de `Update` só precisa acumular recursos em tempo real a partir da última atualização, enquanto o jogador está no mundo.
 
-## Dicas e erros comuns
+## Dicas e erros comuns [#tips-and-common-mistakes]
 
-Para medir o tempo real, use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. O módulo lê o relógio pelo WASI, então a hora UTC está disponível dentro da sandbox. `Time.time` zera quando a cena é carregada e não avança quando você está fora do mundo.
+Para medir o tempo decorrido, use `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. O módulo lê o relógio por meio do WASI, o que garante a hora UTC correta na sandbox. Já `Time.time` zera quando a cena é carregada e só avança enquanto o jogador está no mundo.
 
-Salve em eventos pontuais, como apertar um botão, adquirir uma melhoria ou sair do jogo. Evite salvar a cada quadro. `FileStorage.WriteFile` é uma chamada ao host que regrava o arquivo inteiro e está sujeita a uma cota.
+Salve em eventos pontuais, como clicar em um botão, adquirir uma melhoria ou sair do jogo, e nunca a cada quadro. A chamada de `FileStorage.WriteFile` ao host regrava o arquivo inteiro e está sujeita a uma cota.
 
-Coloque um byte de versão no início do arquivo de salvamento. Esse único byte permite migrar arquivos antigos sem intervenção do jogador quando o formato mudar. Prefira o formato binário. Serializadores de JSON que usam reflexão precisam de um recurso que o módulo desativa por padrão, e processar 17 bytes em binário custa bem menos do que interpretar texto. Guarde a quantidade de recursos como `double` ou como um tipo inteiro, pois `float` perde precisão acima de cerca de 16 milhões.
+Reserve o primeiro byte do arquivo de salvamento para a versão do formato. Assim, quando a estrutura dos dados mudar, será possível migrar os arquivos antigos sem intervenção do jogador e sem perda dos dados. Use o formato binário, pois a reflexão de que dependem certos serializadores de JSON vem desativada no módulo, e processar 17 bytes em binário custa bem menos do que interpretar texto. Guarde a quantidade de recursos em um `double` ou em um tipo inteiro, pois `float` perde precisão acima de cerca de 16 milhões.
 
-Antes de qualquer acesso a arquivos, chame `StorageReady()` para verificar `FileStorageApiAllowed` e `FileStorageReadRawFiles`. Assim, o jogo continua funcionando em um mundo recém-criado ou quando o usuário recusa a permissão. Trate também a ausência do arquivo. Quem joga pela primeira vez ainda não tem um arquivo de salvamento, então use `FileExists` para verificar se deve começar do zero. Na build atual do jogo, `ReadFile` lança uma exceção se o arquivo não existe, sem retornar um `CVRFile` vazio. O script solicita a permissão se faltar qualquer um dos dois sinalizadores, pois a build atual exige os dois para criar o arquivo (veja [Armazenamento de arquivos](../../file-storage.md#differences-in-the-current-game-build)).
+Condicione qualquer acesso a arquivos ao resultado de `StorageReady()`, que verifica `FileStorageApiAllowed` e `FileStorageReadRawFiles`, para que o jogo funcione mesmo em um mundo recém-criado ou quando o jogador recusar a permissão. Use também `FileExists` para detectar a ausência de um arquivo de salvamento e iniciar o jogo do zero na primeira sessão. Na build atual do jogo, `ReadFile` lança uma exceção se o arquivo não existir, sem retornar um `CVRFile` vazio. O script solicita permissão se pelo menos um dos sinalizadores estiver ausente, pois a build atual exige ambos para criar o arquivo, conforme explica [Armazenamento de arquivos](../../file-storage.md#differences-in-the-current-game-build).
 
-## Validador
+## Validador [#validator]
 
-Cole `Idle.cs` no [validador](../../validator.mdx) com o contexto **World**. Em **Avatar** ou **Prop**, o validador indica que `FileStorage` e `WorldPermissions` são exclusivos de mundos.
+Para validar `Idle.cs`, cole o código no [validador](../../validator.mdx) e selecione o contexto **World**. Nos contextos **Avatar** e **Prop**, o validador sinaliza que `FileStorage` e `WorldPermissions` são exclusivos de mundos.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Como fazer |
 | --- | --- |
@@ -58,7 +58,7 @@ Cole `Idle.cs` no [validador](../../validator.mdx) com o contexto **World**. Em 
 | Melhorias que multiplicam `perSecond` | Guarde os níveis comprados em um `int[]` e recalcule a taxa ao carregar. |
 | Classificação de jogadores | Envie `resources` a todos de vez em quando com `Networking.SendMessage` e identifique cada entrada com o nome retornado por `GetUsername()` do remetente. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Armazenamento de arquivos](../../file-storage.md) explica a API de salvamento. Consulte [Permissões de mundo](../../world-permissions.md) para entender como a solicitação aparece para o usuário e [Leitura e escrita de buffers](../../api/buffer-reader-writer.md) para ver como empacotar os dados em binário.
+A página [Armazenamento de arquivos](../../file-storage.md) descreve a API usada para salvar o estado, e [Permissões de mundo](../../world-permissions.md) explica como o jogo solicita acesso ao usuário. Para o empacotamento dos dados em formato binário, consulte [Leitura e escrita de buffers](../../api/buffer-reader-writer.md).

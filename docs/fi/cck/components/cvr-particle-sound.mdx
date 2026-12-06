@@ -1,17 +1,17 @@
 ---
 title: "CVR Particle Sound"
-description: "Toistaa satunnaisen äänileikkeen hiukkasen kohdalla, kun hiukkanen syntyy tai katoaa."
+description: "Valitsee äänileikkeen satunnaisesti ja toistaa sen hiukkasen kohdalla, kun hiukkanen syntyy tai katoaa."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 sourceHash: "616a68c44156"
 ---
 
-CVR Particle Sound seuraa Particle System -komponenttia ja toistaa satunnaisen [äänileikkeen](https://docs.unity3d.com/ScriptReference/AudioClip.html) hiukkasen kohdalla aina, kun hiukkanen syntyy tai katoaa. Käytä sitä, kun haluat äänen seuraavan itse hiukkasia, kuten kipinöitä tai osumahiukkasia, niiden lähteen sijaan.
+CVR Particle Sound seuraa Particle System -komponentin hiukkasia. Aina kun hiukkanen syntyy tai katoaa, komponentti toistaa hiukkasen kohdalla satunnaisesti valitun [äänileikkeen](https://docs.unity3d.com/ScriptReference/AudioClip.html). Käytä komponenttia esimerkiksi kipinöihin tai osumatehosteisiin, joissa äänen on tarkoitus kuulua hiukkasista niiden lähettäjän sijaan.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-Komponentti kuuluu poistettavaan `Audio`-luokkaan. Pelaaja, jonka sisältösuodatin poistaa äänet, ei kuule sitä lainkaan.
+Komponentti on merkitty poistettavaan `Audio`-luokkaan, joten pelaaja ei kuule sen ääniä lainkaan, jos sisältösuodatin poistaa äänet.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -27,16 +27,16 @@ Komponentti kuuluu poistettavaan `Audio`-luokkaan. Pelaaja, jonka sisältösuoda
 | `minDieAudioPitch` | `float` | `1` | Katoamisäänen satunnaisen äänenkorkeuden alaraja. |
 | `maxDieAudioPitch` | `float` | `1` | Katoamisäänen satunnaisen äänenkorkeuden yläraja. |
 
-Pelin luokassa on myös totuusarvo `simulateSpeedOfSound`, joka viivästää toistoa etäisyyden mukaan. CCK ei serialisoi sitä, joten sen arvo on lähettämässäsi sisällössä aina `false`.
+Pelin luokassa on totuusarvokenttä `simulateSpeedOfSound`, jolla toistoa voi viivästää etäisyyden mukaan. CCK ei serialisoi kenttää, joten lähetetyssä sisällössä arvoksi jää aina `false`.
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Metodissa `Start` peli valitsee, mihin ääni ohjataan. [CVR Avatar](cvr-avatar) -komponentin alla luokka on `Avatar` ja [CVR Spawnable](cvr-spawnable) -komponentin alla `Spawnable`. Jos molemmat ovat ylempänä hierarkiassa, jälkimmäinen luokka on etusijalla. Muualla luokka on `World`. Valinta määrää äänenvoimakkuusluokan ja käytettävät äänisuodattimet. Tämän jälkeen komponentti poistaa itsensä, jos `particleSystem` on asettamatta tai hiukkasjärjestelmä käyttää `Custom`-simulointitilaa ilman sitä varten määritettyä Transformia.
+Peli valitsee metodissa `Start`, mihin ääni ohjataan. Hierarkiassa [CVR Avatar](cvr-avatar) -komponentin alapuolella reitiksi tulee `Avatar` ja [CVR Spawnable](cvr-spawnable) -komponentin alapuolella `Spawnable`, joka on etusijalla, jos molemmat ehdot täyttyvät. Muulloin reitiksi tulee `World`. Reitti määrää, mitä äänenvoimakkuusluokkaa ja äänisuodattimia käytetään. Reitityksen jälkeen komponentti poistaa itsensä, jos `particleSystem`-kenttää ei ole asetettu tai jos hiukkasjärjestelmän `Custom`-simulointikoordinaatistolle ei ole määritetty Transform-komponenttia.
 
-Jokaisessa `Update`-kutsussa komponentti vertaa nykyisiä hiukkasia edellisen ruudun hiukkasiin niiden siemenlukujen perusteella. Uudesta hiukkasesta kuuluu syntymisääni ja kadonneesta katoamisääni. Pelin kertatoistoja hallitseva järjestelmä toistaa kummankin satunnaisella äänenkorkeudella ala- ja ylärajan väliltä. Jos hiukkasia simuloidaan `Local`- tai `Custom`-koordinaatistossa, ääni kiinnitetään kyseiseen Transformiin ja se seuraa hiukkasia. Tilassa `World` ääni kuuluu kiinteästä kohdasta maailmassa.
+Komponentti vertaa jokaisessa `Update`-kutsussa hiukkasten siemenlukuja edellisen ruudun siemenlukuihin. Näin se tunnistaa uudet hiukkaset, joista kuuluu syntymisääni, ja kadonneet hiukkaset, joista kuuluu katoamisääni. Pelin kertatoistoja hallitseva äänijärjestelmä arpoo kullekin äänelle äänenkorkeuden asetetulta väliltä. Jos hiukkasjärjestelmän simulointikoordinaatisto on `Local` tai `Custom`, toistettava ääni sijoitetaan vastaavan Transform-komponentin alle hierarkiassa, jolloin ääni seuraa hiukkasia. Koordinaatistossa `World` ääni toistetaan kiinteässä kohdassa maailmaa.
 
-Voit esikuunnella ääniä editorin Play-tilassa, sillä CCK:n editoriversion `Update` käyttää metodia `AudioSource.PlayClipAtPoint`. Äänenkorkeus ja viitatut äänilähteet vaikuttavat vasta pelissä, joten esikuuntelu ja lähetetty sisältö voivat kuulostaa erilaisilta.
+Ääniä voi esikuunnella editorin Play Mode -tilassa, jossa CCK:n `Update` toistaa ne metodilla `AudioSource.PlayClipAtPoint`. Äänenkorkeuden asetukset ja äänilähdeviitteet vaikuttavat kuitenkin vasta pelissä, joten lähetetyn sisällön ääni voi poiketa esikuuntelusta.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Komponentti on `ABI.CCK.Components.CVRParticleSound` tiedostossa `Assembly-CSharp.dll`. Muita tapoja ohjata sisältösi ääniä löydät sivuilta [CVR Audio Driver](cvr-audio-driver) ja [CVR Audio Material Parser](cvr-audio-material-parser).
+Komponentin toteuttaa `ABI.CCK.Components.CVRParticleSound` kokoonpanossa `Assembly-CSharp.dll`. Sisällön ääniä voi ohjata myös komponenteilla [CVR Audio Driver](cvr-audio-driver) ja [CVR Audio Material Parser](cvr-audio-material-parser).

@@ -1,22 +1,22 @@
 ---
 title: "02: عدّاد النقرات"
-description: زر في الواجهة يزيد قيمة عدّاد يعرضها نص من نوع TextMeshPro، ويرتبط به عبر إعادة توصيل الأحداث الدائمة في Unity.
+description: زر في الواجهة يزيد عدّادًا يعرض قيمته مكوّن TextMeshPro، وذلك بإعادة توصيل الاستدعاءات الدائمة في Unity.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-يوضّح هذا المثال كيف يستدعي زر في الواجهة دالة في نص WASM برمجي. يستهدف الاستدعاء الدائم `UnityEngine.UI.Button.onClick` دالة `public` تحمل السمة `[ExternallyVisible]` في مكوّن التشغيل `ClickCounter`. عند البناء باستخدام CCK، يُعاد توصيل هذا الاستدعاء ليصل النقر إلى بيئة WASM الضيفة على هيئة `TriggerScriptEvent("OnClicked")`. يظهر العدد في نص من نوع `TextMeshProUGUI`.
+يوضّح المثال كيف يستدعي زر في الواجهة دالة في نص برمجي يعمل في WASM. يستهدف الاستدعاء الدائم `UnityEngine.UI.Button.onClick` دالة عامة (`public`) تحمل السمة `[ExternallyVisible]` في مكوّن التشغيل `ClickCounter`. وعند البناء، يعيد CCK توصيل الاستدعاء كي يصل حدث النقر إلى بيئة WASM الضيفة على هيئة `TriggerScriptEvent("OnClicked")`، ويعرض مكوّن `TextMeshProUGUI` قيمة العدّاد.
 
-## إعداد المشهد (سياق العالم)
+## إعداد المشهد (سياق العالم) [#scene-setup-world-context]
 
-أنشئ `Canvas` يُصيّر بإحداثيات العالم، وأضف إليه كائنين فرعيين، أحدهما زر `Button` (`UnityEngine.UI.Button`) والآخر `TextMeshProUGUI` لعرض العدد. يمكنك إضافة `Button` ثانٍ لإعادة ضبط العدّاد.
+يُضبط مكوّن `Canvas` على التصيير بإحداثيات العالم، ويُضاف إليه كائنان فرعيان: زر من نوع `Button` (`UnityEngine.UI.Button`)، ومكوّن `TextMeshProUGUI` لعرض العدّاد. ويمكن إضافة زر ثانٍ من نوع `Button` لإعادة ضبطه.
 
-أضف كائن GameObject يحمل المكوّن `ClickCounter` واسحب مكوّن عرض النص إلى الحقل `Display`. في قائمة **OnClick ()** للزر، حدّد المكوّن `ClickCounter` هدفًا واختر `OnClicked`. وفي قائمة زر إعادة الضبط، حدّد المكوّن نفسه هدفًا واختر `OnResetClicked`. ضع مكوّن `CCKWasmProjectDescriptor` على جذر المحتوى (جذر العالم).
+يحمل GameObject مكوّن `ClickCounter`، ويُسحب مكوّن عرض النص إلى الحقل `Display`. في قائمة **OnClick ()** لزر العدّ، يكون المكوّن `ClickCounter` هو الهدف وتُختار الدالة `OnClicked`، أمّا في قائمة زر إعادة الضبط فتُختار الدالة `OnResetClicked` على المكوّن نفسه. ويُضاف مكوّن `CCKWasmProjectDescriptor` إلى جذر المحتوى، وهو جذر العالم هنا.
 
-لا يحتفظ النص البرمجي بمرجع إلى الزر. فنوع `UnityEngine.UI.Button` غير متاح ضمن واجهات Unity المربوطة، ولهذا يجري التوصيل بالكامل عبر نظام الاستدعاءات الدائمة.
+لا يحتفظ النص البرمجي بمرجع إلى الزر، إذ لا تتضمّن واجهات Unity المربوطة النوع `UnityEngine.UI.Button`، ولذلك يعتمد الربط بالكامل على الاستدعاءات الدائمة.
 
-## الشيفرة
+## الشيفرة [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-الملف المصدري هو `examples/02_ClickCounter.cs`.
+ترد الشيفرة في الملف المصدري `examples/02_ClickCounter.cs`.
 
-## ما يحدث وقت البناء
+## إعادة توصيل الاستدعاء وقت البناء [#what-happens-at-build-time]
 
-لكل `PersistentCall` في `Button.onClick` يستهدف `WasmBehaviour`، يُعاد توجيه `m_Target` إلى المكوّن البديل `WasmRuntimeBehaviour` على كائن GameObject نفسه. وتُستبدل قيمة `m_MethodName` بـ `TriggerScriptEvent` للاستدعاءات الراجعة التي لا تُرجع قيمة، مثل `OnClicked`، ويُخزّن اسم الدالة الأصلي `"OnClicked"` في `m_StringArgument`.
+لكل استدعاء دائم من نوع `PersistentCall` في `Button.onClick` يستهدف مكوّنًا من نوع `WasmBehaviour`، يُعاد توجيه `m_Target` إلى المكوّن البديل `WasmRuntimeBehaviour` على GameObject نفسه. وفي الاستدعاءات الراجعة التي لا تُعيد قيمة، يُضبط `m_MethodName` على `TriggerScriptEvent`. في هذا المثال، الدالة هي `OnClicked`، ويُحفظ اسمها الأصلي `"OnClicked"` في `m_StringArgument`.
 
-وقت التشغيل، يستدعي النقر `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`، فيصل اسم الدالة إلى دالة التصدير `scripting_call_trigger_script_event` في البيئة الضيفة. ثم يبحث موزّع الاستدعاءات المولّد عن `OnClicked` في مكوّن التشغيل هذا ويستدعيها. لا يتيح الموزّع سوى الدوال التي تحمل السمة `[ExternallyVisible]`، لذا أضفها إلى كل دالة تستهدفها عبر UnityEvent.
+وقت التشغيل، يؤدّي النقر إلى استدعاء `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`، فيُمرَّر اسم الدالة إلى دالة التصدير `scripting_call_trigger_script_event` في البيئة الضيفة. ثم يعثر موزّع الاستدعاءات المولَّد على `OnClicked` في مكوّن التشغيل ويستدعيها. ولا يتيح الموزّع إلا الدوال التي تحمل السمة `[ExternallyVisible]`، لذا يلزم أن تحملها كل دالة يستهدفها UnityEvent.
 
-تشرح صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) الآلية كاملة، بما فيها صيغة الاستدعاء المزدوج للوسائط ذات النوع المحدّد.
+توضّح صفحة [إعادة توصيل أحداث Unity](../unity-events-rewiring.md) تفاصيل الآلية، ومنها صيغة الاستدعاءين المستخدمة لتمرير وسيط من نوع محدّد.
 
-## أمثلة على الوسائط ذات النوع المحدّد
+## أمثلة على تمرير وسائط من أنواع محدّدة [#typed-argument-examples]
 
 | الدالة | إعادة التوصيل |
 | --- | --- |
 | `AddAmount(int)` | اربطها في Inspector بوسيط عدد صحيح ذي قيمة ثابتة. يدرج المعالج الاستدعاءين `set__InternalEventIntArg(42)` و`TriggerScriptEventInt("AddAmount")`. |
 | `SetLabel(string)` | تُطبّق الآلية نفسها باستخدام `set__InternalEventStringArg` و`TriggerScriptEventString`. |
 
-يمكن إعادة توصيل الدوال التي تتلقّى وسيطًا واحدًا فقط. تجد القواعد في صفحة [الأحداث](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+تقتصر إعادة التوصيل في هذه الصيغة على الدوال التي تتلقّى وسيطًا واحدًا، وفق القواعد الواردة في صفحة [الأحداث](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## نموذج الأذونات
+## نموذج الأذونات [#permission-model]
 
-ينتقل الاستدعاء من نظام الإدخال في Unity إلى `Button.onClick`، ثم يمر بالاستدعاء الدائم و`WasmRuntimeBehaviour` ودالة التصدير في البيئة الضيفة قبل الوصول إلى دالتك. تتطلّب الكتابة إلى `TextMeshProUGUI.text` أن يكون مكوّن عرض النص ضمن محتواك (النطاق `Self`). ويتحقّق ذلك إذا كان المكوّن في العالم نفسه.
+يصل إدخال المستخدم في Unity إلى `Button.onClick`، ثم يمرّ الاستدعاء عبر الاستدعاء الدائم و`WasmRuntimeBehaviour` ودالة التصدير في البيئة الضيفة حتى يبلغ الدالة المستهدفة. وتتطلّب الكتابة إلى `TextMeshProUGUI.text` أن يكون مكوّن عرض النص داخل المحتوى الذي ينتمي إليه النص البرمجي (النطاق `Self`)، وهو ما يتحقّق عندما يكون المكوّن في العالم نفسه.
 
-## ما يمكنك تجربته
+## تجارب على العدّاد [#things-to-try]
 
-يمكنك إضافة مكوّن `TextMeshProUGUI` ثانٍ لعرض الوقت المنقضي منذ آخر نقرة، بحساب فروق `Time.time` في `Update`. ويمكنك أيضًا استخدام منزلق وتوجيه `onValueChanged(float)` إلى دالة `public` تحمل السمة `[ExternallyVisible]` ويكون توقيعها `void SetStep(float)`، إذ يمكن إعادة توصيل دالة تتلقّى قيمة عشرية واحدة. وللاحتفاظ بالعدد بين الجلسات، اجمع هذا المثال مع [05: مفكّرة تستخدم تخزين الملفات](05-file-storage-notepad.md).
+يمكن إضافة مكوّن `TextMeshProUGUI` ثانٍ يعرض الزمن منذ آخر نقرة، وذلك بحساب فروق `Time.time` في `Update`. ويمكن أيضًا ربط حدث المنزلق `onValueChanged(float)` بدالة عامة (`public`) تحمل السمة `[ExternallyVisible]` وتوقيعها `void SetStep(float)`، إذ تدعم إعادة التوصيل وسيطًا واحدًا من نوع عدد بفاصلة عائمة. وللاحتفاظ بقيمة العدّاد بين الجلسات، يمكن دمج هذا المثال مع [05: مفكّرة تستخدم تخزين الملفات](05-file-storage-notepad.md).
 
-تسرد صفحة [الأحداث](../events.md) أنواع الوسائط التي يمكن أن تتلقّاها دوال النص البرمجي.
+ترد أنواع الوسائط التي يمكن تمريرها إلى دوال النص البرمجي في صفحة [الأحداث](../events.md).

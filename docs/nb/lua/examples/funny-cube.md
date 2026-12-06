@@ -1,11 +1,11 @@
 ---
-title: "Snurrende kube"
-description: "Et rekvisittskript som roterer et GameObject rundt en tilfeldig akse og flytter det til et tilfeldig sted i nærheten hvert tiende sekund."
+title: "Roterende kube"
+description: "Et propskript som roterer et GameObject rundt en tilfeldig akse og flytter det til et tilfeldig punkt i nærheten hvert tiende sekund."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Dette rekvisittskriptet roterer et GameObject rundt en tilfeldig akse. Hvert tiende sekund flytter skriptet objektet til et tilfeldig sted nær startposisjonen og velger en ny rotasjonsakse. Skriptet tvinger også rekvisitten til å synkronisere for hvert bilde. Legg skriptet på en `CVRLuaClientBehaviour` i rekvisitten.
+Et GameObject med dette propskriptet roterer rundt en tilfeldig valgt akse. Hvert tiende sekund flytter skriptet objektet til et tilfeldig punkt nær startposisjonen og velger en ny akse. Skriptet tvinger også fram synkronisering av proppen for hvert bilde. Knytt skriptet til en `CVRLuaClientBehaviour` i proppen.
 
 ```lua
 -- From scripting team meeting notes:

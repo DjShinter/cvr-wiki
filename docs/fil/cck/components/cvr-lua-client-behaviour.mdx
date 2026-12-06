@@ -1,41 +1,41 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Nagkakabit ng Lua script na tumatakbo sa client para sa prop, avatar o world at tumatanggap ng mga Unity lifecycle, input at CVR API event."
+description: "Nagkakabit ng Lua script sa prop, avatar o world upang tumakbo ito sa client at makatanggap ng mga lifecycle event ng Unity, input event at event ng CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "d3df66cb1742"
 ---
 
-Pinapatakbo ng CVR Lua Client Behaviour ang isang Lua script asset sa client para sa avatar, prop o world. Tinatawag ng laro ang mga Unity at ChilloutVR event function na dinefine mo sa script, gaya ng `Start`, `Update` o `OnPlayerJoined`.
+Pinapatakbo ng CVR Lua Client Behaviour sa client ang Lua script asset para sa isang avatar, prop o world. Kapag may event ng Unity o ChilloutVR, tinatawag ng laro ang katumbas na function kung naka-define ito sa script, gaya ng `Start`, `Update` o `OnPlayerJoined`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Nakalista ito bilang **ChilloutVR/CVR Lua ClientBehaviour** sa menu ng mga component. Subclass ito ng `CVRBaseLuaBehaviour` at ini-implement nito ang `IStateMachineCallbackReceiver`, kaya nakakarating din sa script ang mga callback mula sa state machine ng Animator.
+Sa menu ng mga component, makikita ito bilang **ChilloutVR/CVR Lua ClientBehaviour**. Subclass ito ng `CVRBaseLuaBehaviour` at ipinapatupad nito ang `IStateMachineCallbackReceiver`, kaya natatanggap din ng script ang mga callback mula sa state machine ng Animator.
 
 :::note
-Makikita rito ang mga field ng component at mga event na puwedeng i-implement ng script mo. Para matutong magsulat ng script, tingnan ang [seksyon ng Lua](/lua) at magsimula sa [Hello World](/lua/hello-world).
+Saklaw ng pahinang ito ang mga field ng component at ang mga event na maaaring pangasiwaan ng script. Para sa pagsulat ng script, magsimula sa [seksyon ng Lua](/lua), sa gabay na [Hello World sa Lua](/lua/hello-world).
 :::
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan       | Type            | Default | Paglalarawan |
+| Pangalan       | Uri             | Default | Paglalarawan |
 |----------------|-----------------|---------|-------------|
-| `asset`        | `CVRLuaScript`  | wala    | Script asset na patatakbuhin. Kailangan ito. Ang `CVRLuaScript` ay ScriptableObject na naglalaman ng text ng script (`m_ScriptText`) at ng path ng source nito (`m_ScriptPath`). |
-| `localOnly`    | `bool`          | `true`  | Naka-declare sa base class at hindi puwedeng lagyan ng keyframe. Sa avatar, sa client lang ng may suot nito tumatakbo ang script. Sa prop, sa client lang ng nag-spawn nito. Sa ngayon, walang epekto ang field na ito sa mga world. |
-| `boundObjects` | `BoundObject[]` | walang laman | Naka-declare sa base class. Mga pares ng pangalan at object na ibinibigay sa script sa pagsisimula nito. |
+| `asset`        | `CVRLuaScript`  | wala    | Kinakailangang script asset na patatakbuhin ng component. Ang `CVRLuaScript` ay isang ScriptableObject na naglalaman ng teksto ng script (`m_ScriptText`) at ng path ng source (`m_ScriptPath`). |
+| `localOnly`    | `bool`          | `true`  | Nasa base class ang deklarasyon ng field at hindi ito puwedeng lagyan ng keyframe. Sa avatar, sa client lamang ng gumagamit ng avatar tumatakbo ang script, at sa prop, sa client lamang ng nag-spawn nito. Sa ngayon, walang epekto ang field sa mga world. |
+| `boundObjects` | `BoundObject[]` | walang laman | Mga pares ng pangalan at object na tinatanggap ng script sa pagsisimula nito. Nasa base class ang deklarasyon ng field. |
 
-### BoundObject
+### BoundObject [#boundobject]
 
-| Pangalan     | Type                 | Paglalarawan |
+| Pangalan     | Uri                  | Paglalarawan |
 |--------------|----------------------|-------------|
-| `name`       | `string`             | Key na ginagamit ng script para hanapin ang object. |
-| `boundThing` | `UnityEngine.Object` | Kahit anong Unity object, gaya ng GameObject, component, Animator o Audio Source. |
+| `name`       | `string`             | Key na pinagbabatayan ng script sa paghahanap ng object. |
+| `boundThing` | `UnityEngine.Object` | Anumang object ng Unity, gaya ng GameObject, component, animator o audio source. |
 
-## Mga suportadong event function
+## Mga suportadong function para sa mga event [#supported-event-functions]
 
-Puwede mong i-implement sa script mo ang alinman sa mga Lua function sa ibaba. Karamihan ay sumusunod sa mga pangalan ng Unity message at may ilan ding para mismo sa CVR.
+Maaaring i-implement sa script ang alinman sa mga Lua function sa ibaba. Kabilang dito ang mga function na sumusunod sa mga pangalan ng mensahe ng Unity at ang ilang function na para lamang sa CVR.
 
-| Grupo | Mga function |
+| Pangkat | Mga function |
 |-------|-----------|
 | Lifecycle | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
 | Collision | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
@@ -44,28 +44,28 @@ Puwede mong i-implement sa script mo ang alinman sa mga Lua function sa ibaba. K
 | UI at transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
 | Mouse | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
 | Animator | `OnAnimatorMove`, `OnAnimatorIK` |
-| Rendering | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
+| Pag-render | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
 | Mga particle | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
 | CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
 | VR mode | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
 | Mga event pagkatapos ng update | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | State machine | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Runtime gizmo | `OnDrawRuntimeGizmos`. Kapag dinefine mo ito, nagkakabit ang component ng `RuntimeGizmo` na tumatawag sa function mula sa `LateUpdate` sa loob ng context para sa pagguhit ng gizmo. |
+| Runtime gizmo | `OnDrawRuntimeGizmos`. Kung idineklara ang function, nagkakabit ang component ng `RuntimeGizmo` na tumatawag dito sa `LateUpdate` sa loob ng context para sa pagguhit ng gizmo. |
 
-Para sa mga CVR API at collision event, naka-wrap ang mga Unity type sa mga object na `_LUAINSTANCE_*`, gaya ng `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` at `_LUAINSTANCE_ScriptedRenderTexture`. Tingnan sa dokumentasyon ng Lua API kung ano ang puwede mong gamitin sa bawat object.
+Sa mga event ng CVR API at mga collision event, dumaraan muna sa wrapper ang mga type ng Unity bago ibigay sa script. Mga object na `_LUAINSTANCE_*` ang natatanggap ng script, gaya ng `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` at `_LUAINSTANCE_ScriptedRenderTexture`. Nakasaad sa dokumentasyon ng Lua API kung ano ang magagamit mula sa bawat object.
 
-## Pagpapatakbo ng script
+## Pagpapatakbo ng script [#execution-notes]
 
-Nire-register ang mga listener sa `Start` at inaalis sa `OnDestroy`. Nagdadagdag lang ng listener kung dinefine mo ang katapat na function sa script.
+Sa `Start` nirerehistro ang mga listener at sa `OnDestroy` inaalis ang mga ito. Nagrerehistro lamang ng listener kung may deklarasyon sa script para sa katumbas na function.
 
-May 1000 ms na timeout ang bawat tawag sa event. May 5000 ms naman para sa pag-load at unang pagtakbo ng script. Kapag lumampas ang script sa alinmang timeout, ituturing itong nag-crash.
+May timeout na 1000 ms ang bawat tawag sa event, samantalang 5000 ms ang inilaan sa pag-load at unang pagpapatakbo ng script. Kapag lumampas sa alinmang timeout, minamarkahan ang script bilang nag-crash.
 
-Hindi mo puwedeng direktang tawagin ang isang Unity event function. Halimbawa, kung tatawagin mo ang `Update()` mula sa Lua, lalabas ang error na "Game Event function, and can't be manually called!".
+Hindi pinapayagan ang direktang pagtawag sa function para sa isang event ng Unity. Halimbawa, kapag tinawag ang `Update()` mula sa Lua, lalabas ang error na "Game Event function, and can't be manually called!".
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) at [CVR Avatar](cvr-avatar).
+Tingnan din ang [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) at [CVR Avatar](cvr-avatar).
 
-## Source
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` at `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` sa `Assembly-CSharp.dll`.

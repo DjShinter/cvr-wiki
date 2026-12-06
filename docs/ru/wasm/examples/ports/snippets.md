@@ -1,16 +1,16 @@
 ---
-title: Порты фрагментов кода UdonSharp
-description: "Шесть коротких примеров UdonSharp из документации VRChat и их порты на CVR WASM: от вращения куба до обмена данными между компонентами."
+title: Перенос примеров UdonSharp на CVR WASM
+description: "Шесть коротких примеров из документации VRChat и их порты с UdonSharp на CVR WASM, от вращения куба до обмена данными между компонентами."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cc8a3dd4f421"
 ---
 
-Здесь собраны шесть фрагментов кода UdonSharp, с которых обычно начинают знакомство со скриптами для миров VRChat. Рядом с каждым примером показан порт на CVR WASM и объяснено, что изменилось.
+С этих шести фрагментов кода на UdonSharp обычно начинают знакомство со скриптами для миров VRChat. Каждый оригинал приведён рядом с портом на CVR WASM и пояснением к изменениям.
 
-## 1. Вращающийся куб
+## 1. Вращение куба [#1-spinning-cube]
 
-Куб вращается вокруг оси Y со скоростью 90°/с. Это самый простой порт в подборке: меняется только базовый класс. Исходный вариант на UdonSharp выглядит так.
+Куб вращается вокруг оси Y со скоростью 90°/с. Это самый простой пример для переноса, поскольку достаточно сменить базовый класс. Ниже приведён оригинал на UdonSharp.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-Вариант на CVR WASM выглядит так.
+Тот же пример на CVR WASM.
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-Вместо `UdonSharpBehaviour` используется `WasmBehaviour`. Объявите класс с модификатором `partial`, чтобы к нему присоединилась часть, которую создаёт генератор привязок.
+В исходной версии класс скрипта наследуется от `UdonSharpBehaviour`, а в порте от `WasmBehaviour`. В порте класс нужно объявить с модификатором `partial`, поскольку остальную часть создаёт генератор привязок.
 
-Исходный файл [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+Код порта приведён в файле [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
 
-## 2. Настройки игрока
+## 2. Настройки игрока [#2-player-settings]
 
-Этот пример можно перенести почти без изменений. В скриптах миров VRChat параметры игрока задают методами `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` и `SetGravityStrength` из `VRCPlayerApi`. В CVR локальный контроллер персонажа доступен через `LocalPlayer.CharacterController`. У него есть методы `SetJumpImpulse`, `SetMaxWalkSpeed` и `SetOverrideGravity`, а отдельного метода записи скорости бега нет. Порт также сбрасывает настройки контроллера в `OnDestroy`. Так выглядят вызовы в UdonSharp.
+Теперь этот пример переносится почти без изменений. Скрипты миров VRChat задают параметры движения игрока методами `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` и `SetGravityStrength` из `VRCPlayerApi`. В CVR у контроллера локального игрока, доступного через `LocalPlayer.CharacterController`, есть методы `SetJumpImpulse`, `SetMaxWalkSpeed` и `SetOverrideGravity`, но отдельного метода для задания скорости бега нет. В порте скрипт также сбрасывает настройки контроллера в `OnDestroy`. Для сравнения ниже приведены вызовы в UdonSharp.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-Ближайший аналог в CVR WASM выглядит так.
+Ближайшие аналоги этих вызовов в CVR WASM.
 
 ```csharp
 void Start()
@@ -70,13 +70,13 @@ void Start()
 }
 ```
 
-В `SetOverrideGravity` режим ориентации игрока передаётся как `int`. В игре у `GravitySystem.PlayerAlignmentMode` четыре значения: `Auto` (0), `Disabled` (1), `Instantly` (2) и `Custom` (3).
+Метод `SetOverrideGravity` принимает режим ориентации игрока в виде `int`. В игре режиму `GravitySystem.PlayerAlignmentMode` соответствуют значения `Auto` (0), `Disabled` (1), `Instantly` (2) и `Custom` (3).
 
-Исходный файл [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+Код порта приведён в файле [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
 
-## 3. Взаимодействие с объектом
+## 3. Взаимодействие с объектом [#3-interact]
 
-При нажатии на GameObject он отключается. Пример на UdonSharp выглядит так.
+Скрипт выключает игровой объект при нажатии на него. Ниже приведена реализация на UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-Вариант на CVR WASM выглядит так.
+Обработчик нажатия в версии для CVR WASM.
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-В CVR нет переопределения `Interact()`. Добавьте на объект компонент CCK `CVRInteractable` с действием `OnInteractDown` и операцией `MethodCall`. В её UnityEvent укажите метод `OnInteracted`. Объявите его `public` и добавьте атрибут `[ExternallyVisible]`. Как постоянные вызовы попадают в модуль WASM, описано на странице [Перенастройка событий Unity](../../unity-events-rewiring.md).
+В CVR метод `Interact()` переопределить нельзя. Добавьте на игровой объект компонент CCK `CVRInteractable` с действием `OnInteractDown` и операцией `MethodCall`, а в событии UnityEvent этой операции назначьте вызов `OnInteracted`. Чтобы событие UnityEvent могло вызвать метод, объявите его `public` и пометьте атрибутом `[ExternallyVisible]`. На странице [Перенастройка событий Unity](../../unity-events-rewiring.md) описано, как модуль WASM получает постоянные вызовы.
 
-Исходный файл [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+Код порта приведён в файле [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
 
-## 4. Телепортация игрока
+## 4. Телепортация игрока [#4-teleport-player]
 
-При нажатии локальный игрок телепортируется к заданному Transform. Вариант на UdonSharp выглядит так.
+При нажатии скрипт телепортирует локального игрока в точку, заданную компонентом Transform. Ниже приведена реализация на UdonSharp.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-Вариант на CVR WASM выглядит так.
+Та же телепортация в версии для CVR WASM.
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-Замените `Networking.LocalPlayer.TeleportTo(...)` на `LocalPlayer.CharacterController.TeleportTo(...)`. В CVR у этого метода нет аргумента для ориентации при появлении. Вы можете указать, нужна ли интерполяция, нужно ли заново привязать игрока к опоре и сохранить его текущую скорость. Подключите вызов через `CVRInteractable`, как в примере с взаимодействием.
+При переносе замените `Networking.LocalPlayer.TeleportTo(...)` на `LocalPlayer.CharacterController.TeleportTo(...)`. Отдельного аргумента для ориентации при появлении в CVR нет, зато можно указать, следует ли интерполировать перемещение, заново привязать игрока к опоре и сохранить текущую скорость. Настройте вызов через `CVRInteractable` так же, как в примере с взаимодействием.
 
-Исходный файл [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+Код порта приведён в файле [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
 
-## 5. Получение списка игроков
+## 5. Получение списка игроков [#5-get-players]
 
-Этот пример выводит список всех игроков в экземпляре мира. Вариант на UdonSharp выглядит так.
+Скрипт выводит список всех игроков в экземпляре мира. Ниже приведена реализация на UdonSharp.
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-Вариант на CVR WASM выглядит так.
+Получение списка в версии для CVR WASM.
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,7 +163,7 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-Различия между вариантами приведены в таблице.
+В таблице показано, как меняется работа с массивом и получение имён игроков.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -171,13 +171,13 @@ for (int i = 0; i < players.Length; i++)
 | Свойство `.displayName` | Метод `.GetUsername()` |
 | Пустые элементы нужно пропускать вручную | Пустых элементов нет, но дополнительная проверка почти ничего не стоит |
 
-Чтобы получить всех, кроме себя, используйте `Player.GetRemotePlayers()`.
+Чтобы получить список только удалённых игроков, вызовите `Player.GetRemotePlayers()`.
 
-Исходный файл [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+Код порта приведён в файле [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
 
-## 6. Обмен данными между компонентами
+## 6. Обмен данными между компонентами [#6-cross-behaviour-communication]
 
-В примере Udon показаны четыре приёма: чтение поля другого компонента, вызов его метода, рассылка всем и отправка сообщения владельцу. В CVR роль владельца выполняет игрок, которому скрипт поручает управлять общим состоянием. Первые два приёма в WASM сводятся к обычному C#, а сетевые сообщения по-прежнему нужно отправлять явно.
+Пример Udon показывает, как прочитать поле другого компонента, вызвать его метод, разослать сообщение всем игрокам или отправить его владельцу. В CVR роль владельца выполняет игрок, которому скрипт поручает управлять общим состоянием. Для первых двух операций в WASM достаточно обычного кода C#, а сетевые сообщения по-прежнему нужно отправлять явно.
 
 | Udon | CVR WASM |
 | --- | --- |
@@ -186,8 +186,8 @@ for (int i = 0; i < players.Length; i++)
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + байт тега |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-В порте два компонента (`CommsExample`, `AnotherExample`) находятся в одном файле. Каждый подписывается на `Networking.OnReceiveMessage` и обрабатывает сообщения по первому байту, в котором записан тег. Метод `CommsExample.DoStuff()` рассылает `MSG_NETWORK_EVENT_STUFF`. При получении сообщения `NetworkEventStuff()` меняет `other.publicBoolean`, вызывает `other.RunMethod()` и отправляет `MSG_DO_OWNER_STUFF` игроку, который управляет общим состоянием. В CVR у отдельных объектов нет владельца, а `Networking.GetInstanceOwner()` в текущей сборке игры не возвращает реального игрока. Поэтому `GetAuthority()` выбирает игрока с наименьшим сетевым идентификатором из `Player.GetAllPlayers()`. На всех клиентах это будет один и тот же игрок. Схема описана на странице [Сетевой обмен](/wasm/networking#authority-patterns).
+В порте компоненты `CommsExample` и `AnotherExample` объявлены в одном файле. Оба подписываются на `Networking.OnReceiveMessage` и выбирают обработчик по тегу в первом байте сообщения. Метод `CommsExample.DoStuff()` рассылает `MSG_NETWORK_EVENT_STUFF`, а при получении этого сообщения метод `NetworkEventStuff()` меняет `other.publicBoolean`, вызывает `other.RunMethod()` и отправляет `MSG_DO_OWNER_STUFF` игроку, который управляет общим состоянием. У отдельных объектов в CVR нет владельца, а `Networking.GetInstanceOwner()` в текущей сборке игры не возвращает реального игрока, поэтому `GetAuthority()` выбирает из `Player.GetAllPlayers()` игрока с наименьшим сетевым идентификатором. На всех клиентах результат выбора совпадает. Подробности этой схемы приведены на странице [Сетевой обмен](/wasm/networking#authority-patterns).
 
-Кода здесь больше, чем в варианте на Udon. Рефлексия в модуле по умолчанию отключена, поэтому метод, который обработает сетевое сообщение, выбирает сам скрипт по байту тега. Формируйте сообщения через `BufferWriter` и читайте через `BufferReader`.
+Порту требуется больше кода, чем оригиналу на Udon. Поскольку рефлексия в модуле по умолчанию отключена, поиск метода по имени заменён явным сопоставлением байта тега с методом в коде скрипта. Для записи сообщений используется `BufferWriter`, а для чтения `BufferReader`.
 
-Исходный файл [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+Код порта приведён в файле [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).

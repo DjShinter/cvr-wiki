@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Styrer, om det indbyggede ChilloutVR-tastatur åbner, når en spiller klikker på et Input Field eller TMP Input Field i en verden."
+description: "Bestemmer, om ChilloutVRs skærmtastatur åbner ved klik på et Input Field eller TMP Input Field i en verden."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-Sæt CVR Input Field Keyboard Handler på samme spilobjekt som et `InputField` eller `TMP_InputField` i din verden for at styre, hvad der sker, når spilleren klikker på feltet. Du kan åbne ChilloutVRs skærmtastatur eller lade spilleren skrive direkte i feltet.
+Placér CVR Input Field Keyboard Handler på samme GameObject som et `InputField` eller `TMP_InputField` i verdenen. Indstillingen afgør, om et klik på feltet åbner ChilloutVRs skærmtastatur, eller om spilleren kan skrive direkte i feltet.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tilladt på props og i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Afgør, om det indbyggede tastatur åbner, når spilleren klikker på feltet. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Bestemmer, om et klik på inputfeltet åbner det indbyggede skærmtastatur. |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | Værdi | Virkemåde |
 |-------|-----------|
-| `OpenKeyboard` | Et klik åbner ChilloutVR-tastaturet med den tekst, der står i feltet. Når spilleren bekræfter teksten på tastaturet, skrives den tilbage i feltet. |
-| `Disabled` | Spilleren skriver direkte i feltet uden skærmtastaturet. Markøren låses op, og spillets tastaturinput (bevægelse og genveje) blokeres, så tastetryk går til feltet. Når redigeringen afsluttes (`onEndEdit`), ophæves begge ændringer. |
+| `OpenKeyboard` | Et klik på feltet åbner skærmtastaturet med feltets aktuelle tekst. Når spilleren bekræfter teksten på skærmtastaturet, overfører spillet den til feltet. |
+| `Disabled` | Skærmtastaturet forbliver lukket, og spillet frigør markøren og blokerer tastaturstyring af bevægelse og genveje, så tastetryk går direkte til feltet. Når redigeringen afsluttes (`onEndEdit`), gendanner spillet den normale markør- og tastaturstyring. |
 
-## Sådan virker komponenten
+## Klik og tekstindtastning [#behaviour]
 
-Komponenten reagerer kun på venstreklik, der rammer dens eget spilobjekt.
+Komponenten reagerer kun, hvis spilleren venstreklikker på det GameObject, som komponenten sidder på.
 
-I `Start` ændrer komponenten indstillingen Multi Line Newline til Multi Line Submit, hvis feltet bruger den. Det får Enter til at bekræfte feltets indhold i stedet for at indsætte et linjeskift. Det gælder både TMP-felter og de ældre inputfelter.
+Hvis inputfeltet er indstillet til Multi Line Newline, skifter komponenten i `Start` til Multi Line Submit, så Enter bekræfter teksten i feltet i stedet for at indsætte et linjeskift. Det gælder både TMP-felter og de ældre inputfelter.
 
-I tilstanden `OpenKeyboard` modtager tastaturet feltets tekst, indstillingen for flere linjer og grænsen for antal tegn. Det modtager også pladsholderteksten, hvis pladsholderen bruger den ældre komponent `Text`. Feltet mister fokus, når tastaturet åbner.
+I tilstanden `OpenKeyboard` får skærmtastaturet feltets aktuelle tekst, indstillingen for flere linjer og det maksimale antal tegn. Hvis pladsholderen bruger den ældre komponent `Text`, får skærmtastaturet også pladsholderteksten. Feltet mister fokus, så snart skærmtastaturet åbner.
 
-Hvis spilobjektet har begge typer felter, har `TMP_InputField` forrang. Feltet skal i begge tilfælde være aktivt og slået til.
+Hvis begge felttyper sidder på samme GameObject, har `TMP_InputField` forrang. Uanset typen skal feltet være aktivt og slået til.
 
-## Se også
+## Relaterede sider [#related]
 
 Se [CVR Canvas Wrapper](cvr-canvas-wrapper) og [CVR Interactable](cvr-interactable).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRInputFieldKeyboardHandler` findes i `Assembly-CSharp.dll`.

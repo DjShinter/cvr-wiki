@@ -1,16 +1,16 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController позволяет скрипту WASM получать и менять параметры движения и прыжков, гравитацию и позицию локального игрока."
+description: "Через CVR.LocalPlayer.CharacterController скрипт WASM может читать и менять параметры движения, прыжков и гравитации, а также позицию локального игрока."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Используйте `CVR.LocalPlayer.CharacterController`, чтобы менять движение локального игрока, например в зонах пониженной гравитации, на трамплинах, при телепортации или ускорении. У этого статического класса 138 функций хоста. Они управляют формой коллайдера, контактом с опорой, настройками ходьбы, падения, полёта и плавания, прыжками, силами, телепортацией и переопределением гравитации.
+С помощью `CVR.LocalPlayer.CharacterController` можно менять движение локального игрока, например создавать зоны пониженной гравитации и трамплины, телепортировать и ускорять игрока. В этом статическом классе 138 функций хоста. Одни отвечают за форму коллайдера, контакт с опорой и параметры ходьбы, падения, полёта, плавания и прыжков, другие позволяют прикладывать силы, телепортировать игрока и переопределять гравитацию.
 
-Привязки доступны скриптам миров и предметов. Методы чтения обходятся без проверки доступа, а методы изменения проверяют только владельца с маской `Any`. Поэтому в этой сборке любой скрипт предмета может менять движение локального игрока. При выгрузке мира все настройки сбрасываются.
+Привязки класса доступны скриптам и миров, и предметов. Для методов чтения проверок доступа нет, а методы изменения проверяют только контекст владельца с маской `Any`, поэтому в этой сборке менять движение локального игрока может любой скрипт предмета. Когда игра выгружает мир, все эти настройки сбрасываются.
 
-## Где искать
+## Типы и привязки [#where-it-lives]
 
 | Уровень | Тип |
 | --- | --- |
@@ -19,20 +19,20 @@ sourceHash: "8da854d90f06"
 | Привязки хоста в игре | `LocalPlayerCharacterControllerBindings` |
 | Игровая обёртка, к которой обращаются привязки | `CVRCharacterController` |
 
-Импорты находятся в модуле `CVR` и называются по схеме `CharacterController_fn_<Method>_<n>`. Например, у двух перегрузок `TeleportTo` имена `CharacterController_fn_TeleportTo_1` и `CharacterController_fn_TeleportTo_2`.
+В модуле `CVR` имена импортов строятся по схеме `CharacterController_fn_<Method>_<n>`, поэтому двум перегрузкам `TeleportTo` соответствуют импорты `CharacterController_fn_TeleportTo_1` и `CharacterController_fn_TeleportTo_2`.
 
-## Доступ
+## Условия доступа [#access]
 
 | Методы | Владелец | Область доступа | Где работают |
 | --- | --- | --- | --- |
 | Методы чтения (`Get*`, `Is*`, `Was*`, `Has*`), а также `ConstrainVectorToPlane` и `ConstrainDirectionToPlane` | без проверки | без проверки | В любом скрипте |
 | Остальные методы (запись, силы, телепортация, `Reset`) | Any | Any | В скриптах миров и предметов на всех клиентах. В этой сборке скриптам аватаров вызов запрещён |
 
-Весь класс привязан в обоих компоновщиках (`BindingManager.BindManualShared`). В этой сборке методы изменения доступны как скриптам мира, так и всем копиям скрипта предмета. Например, вызов `SetMaxWalkSpeed` в скрипте предмета выполняется на каждом клиенте, где загружен этот предмет, и меняет контроллер соответствующего игрока. Чтобы вызов действовал только на игрока, разместившего предмет, добавьте свою проверку, например `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Оба компоновщика привязывают класс целиком через `BindingManager.BindManualShared`. В этой сборке методы изменения доступны скрипту мира и скриптам предметов, причём для предметов действие методов не ограничено клиентом игрока, который разместил предмет. Если скрипт предмета вызывает `SetMaxWalkSpeed`, настройки контроллера локального игрока меняются на каждом клиенте, где загружен этот предмет. Чтобы вызов действовал только на игрока, разместившего предмет, добавьте в скрипт проверку, например `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-При выгрузке мира `WorldManager.OnWorldUnloaded` вызывает `CVRCharacterController.Reset()` и восстанавливает остальные глобальные настройки. Благодаря этому ваши значения не переносятся в следующий мир. Скрипты тоже могут вызвать `Reset()`.
+При выгрузке мира `WorldManager.OnWorldUnloaded` вызывает `CVRCharacterController.Reset()` и восстанавливает остальное глобальное состояние, поэтому изменения настроек контроллера не переносятся в следующий мир. Сам скрипт тоже может вызвать `Reset()`.
 
-## Коллайдер и контакт с опорой
+## Коллайдер и контакт с опорой [#collider-and-grounding]
 
 | Члены типа | Примечания |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "8da854d90f06"
 | `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` возвращает состояние на предыдущем шаге симуляции |
 | `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Ограничивают движение плоскостью |
 
-## Платформы и физическое взаимодействие
+## Движущиеся платформы и физическое взаимодействие [#platforms-and-physics-interaction]
 
 | Члены типа |
 | --- |
@@ -54,7 +54,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Скорость и трение
+## Параметры скорости и трения [#speeds-and-friction]
 
 | Режим | Члены типа |
 | --- | --- |
@@ -66,7 +66,7 @@ sourceHash: "8da854d90f06"
 | Сила давления на опору | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
 | Чтение скорости | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Прыжки
+## Прыжки [#jumping]
 
 | Члены типа |
 | --- |
@@ -74,7 +74,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Силы и скорость
+## Силы и скорость [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-В `forceMode` передайте целочисленное значение из `UnityEngine.ForceMode`.
+Передайте в `forceMode` нужное значение из `UnityEngine.ForceMode`, приведённое к целому числу.
 
-## Позиция, поворот и телепортация
+## Позиция, поворот и телепортация [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` увеличивает счётчик версии непрерывного движения локального игрока. Так другие системы пропустят интерполяцию через скачок позиции, который вы задали вручную. `TeleportTo` использует встроенный механизм телепортации контроллера.
+`SignalDiscontinuity()` увеличивает счётчик, по которому другие системы определяют, сохраняется ли непрерывность движения локального игрока. Если позиция изменена вручную, этот вызов позволяет пропустить интерполяцию между прежней и новой позициями. `TeleportTo` перемещает игрока через собственный механизм телепортации контроллера.
 
-## Гравитация и блокировка движения
+## Гравитация и блокировка движения [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-Параметр `alignmentMode` принимает целочисленное значение из игрового перечисления `GravitySystem.PlayerAlignmentMode`. Режимы: `0` Auto, `1` Disabled, `2` Instantly и `3` Custom (использует `customAlignmentSpeed`).
+В `alignmentMode` передаётся целочисленное значение режима из игрового перечисления `GravitySystem.PlayerAlignmentMode`. Для режимов Auto, Disabled, Instantly и Custom используются значения `0`, `1`, `2` и `3` соответственно. В режиме Custom скорость выравнивания задаёт `customAlignmentSpeed`.
 
-`SetImmobilized` устанавливает в контроллере именованную блокировку движения, которая действует независимо от блокировок других систем.
+`SetImmobilized` устанавливает в контроллере именованную блокировку движения, поэтому её можно применять одновременно с блокировками, которые накладывают другие системы игры.
 
-`Reset()` восстанавливает исходные параметры наклона, шага, опоры на краю, скорости, трения и прыжков, сбрасывает переопределение гравитации и снимает блокировку движения.
+`Reset()` возвращает значения по умолчанию для предельного наклона, высоты шага, опоры на краю, скорости, трения и прыжков, а также отменяет переопределение гравитации и снимает блокировку движения.
 
-## Пример
+## Пример зоны пониженной гравитации [#example]
 
-Эта зона пониженной гравитации меняет параметры прыжка и гравитации для вошедшего игрока только на его клиенте. При выходе из зоны настройки сбрасываются.
+Когда игрок входит в зону пониженной гравитации, скрипт меняет параметры прыжка и гравитации только на клиенте этого игрока, а при выходе из зоны сбрасывает их.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Связанные страницы
+## См. также [#related]
 
-На странице [Функции хоста CVR](cvr-bindings.md) описаны остальные члены модуля `CVR`. С помощью [CVR Input](cvr-input.md) вы можете управлять движением через ввод. См. также [Разрешения](../permissions.md).
+Остальные функции модуля `CVR` описаны в разделе [Функции хоста CVR](cvr-bindings.md). API [CVR Input](cvr-input.md) управляет движением через ввод, минуя контроллер персонажа. Правила доступа приведены в разделе [Разрешения](../permissions.md).

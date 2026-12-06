@@ -1,15 +1,15 @@
 ---
 title: "Получение компонентов"
-description: "Найдите из Lua компоненты на GameObject, его дочерних или родительских объектах по полному имени типа."
+description: "Из Lua можно найти компонент по полному имени типа на игровом объекте, а также на его дочерних и родительских объектах."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-У каждой обёртки GameObject и компонента есть методы `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` и `TryGetComponent`. Все они принимают полное имя типа в виде строки. Скрипт ниже использует эти методы для поиска на текущем GameObject, его дочерних и родительских объектах.
+У обёрток игровых объектов и у обёрток компонентов есть методы `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` и `TryGetComponent`. Каждый из них принимает полное имя типа в виде строки. В примере скрипт использует все эти методы для поиска компонентов на текущем игровом объекте, а также на его дочерних и родительских объектах.
 
-Методы `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` и `GetComponentsInParent` принимают необязательный второй параметр. Он определяет, включать ли отключённые компоненты в результаты поиска. По умолчанию они пропускаются.
+У методов `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` и `GetComponentsInParent` есть необязательный второй параметр, который определяет, попадут ли отключённые компоненты в результаты поиска. Если параметр опущен, такие компоненты пропускаются.
 
-Поиск компонентов может занимать заметное время. По возможности сохраняйте результат, чтобы не выполнять поиск повторно.
+Поиск компонентов может требовать значительных ресурсов, поэтому выполняйте его только при необходимости и по возможности сохраняйте результат.
 
 ```lua
 UnityEngine = require "UnityEngine"

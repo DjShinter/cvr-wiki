@@ -1,18 +1,18 @@
 ---
 title: "03: Ruch oscylacyjny"
-description: Skrypt porusza obiektem wzdłuż wybranej osi i udostępnia publiczne metody sterowania ruchem podczas gry.
+description: Ruch oscylacyjny obiektu wzdłuż ustawionej osi z publicznymi metodami sterowania ruchem podczas gry.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Ten skrypt przesuwa `Transform` sinusoidalnie wokół pozycji początkowej. Możesz w ten sposób animować unoszące się obiekty do chwytania, kołyszące się platformy i inne obiekty, które mają poruszać się same. Amplituda, częstotliwość i oś ruchu to pola publiczne. Metody `Play`, `Stop`, `SetAmplitude` i `SetFrequency` mają atrybut `[ExternallyVisible]`, więc możesz podłączyć je do przycisków interfejsu lub wyzwalaczy albo wywołać z innych skryptów. Żeby zmienić pozycję, obiekt docelowy musi należeć do twojej zawartości (zakres `Self`).
+Skrypt zmienia pozycję komponentu `Transform` zgodnie z przebiegiem sinusoidy, dzięki czemu obiekt porusza się tam i z powrotem względem położenia początkowego. Wystarcza to do prostych animacji spoczynkowych, takich jak unoszenie się obiektów do chwytania czy kołysanie platform. Amplitudę, częstotliwość i oś ruchu określają pola publiczne, a metody `Play`, `Stop`, `SetAmplitude` i `SetFrequency` dzięki atrybutowi `[ExternallyVisible]` można przypisać do przycisków interfejsu lub wyzwalaczy albo wywołać z innych skryptów. Skrypt może zmienić pozycję obiektu docelowego tylko w obrębie zawartości, do której należy (zakres `Self`).
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
-Dodaj skrypt `TimedAnimator` do jednego obiektu GameObject, a `CCKWasmProjectDescriptor` do głównego obiektu zawartości. Jeśli zostawisz pole `Target` puste, skrypt będzie poruszał obiektem, na którym jest umieszczony. Możesz też wskazać w tym polu komponent Transform obiektu potomnego w hierarchii zawartości.
+Umieść skrypt `TimedAnimator` na obiekcie GameObject, a komponent `CCKWasmProjectDescriptor` na głównym obiekcie zawartości. Pozostaw pole `Target` puste, aby skrypt poruszał obiektem, na którym się znajduje, albo wskaż w tym polu komponent Transform obiektu podrzędnego względem głównego obiektu zawartości.
 
-## Kod
+## Kod [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,24 +71,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Pole `cachedAxis` pozwala uniknąć obliczania `sqrt` w `axis.normalized` co klatkę. Pole `axis` jest publiczne, więc możesz zmienić jego wartość w panelu Inspector. Zmiana zacznie działać przy następnym wywołaniu `Play()`.
+Dzięki polu `cachedAxis` skrypt nie oblicza w każdej klatce pierwiastka (`sqrt`) używanego przez `axis.normalized`. Publiczne pole `axis` można zmienić w panelu Inspector, ale skrypt uwzględni nową wartość dopiero przy następnym wywołaniu `Play()`.
 
-Plik źródłowy to `examples/03_TimedAnimator.cs`.
+Kod źródłowy znajduje się w pliku `examples/03_TimedAnimator.cs`.
 
-## Model uprawnień
+## Model uprawnień [#permission-model]
 
 | Wywołanie | Właściciel | Zakres |
 | --- | --- | --- |
-| `Transform.localPosition` (odczyt) | Dowolny | `Self` lub zewnętrzna zawartość |
+| `Transform.localPosition` (odczyt) | Dowolny | `Self` lub zawartość zewnętrzna |
 | `Transform.localPosition` (zapis) | Dowolny | Tylko `Self` |
 | `Time.time` | Dowolny | Dowolny |
 
-`Mathf.Sin` i `Vector3.normalized` to zwykły kod C# wykonywany po stronie modułu WASM, bez wywołań hosta. Jeśli do pola `Target` przeciągniesz komponent Transform spoza swojej zawartości (na przykład z innego rekwizytu lub gracza), pierwsze przypisanie zgłosi wyjątek `WasmAccessDeniedException`. Na stronie [Uprawnienia](../permissions.md) znajdziesz wyjaśnienie, dlaczego zapis wymaga zakresu `Self`.
+`Mathf.Sin` i `Vector3.normalized` wykonują się w module WASM jako zwykły kod C#, bez wywołań hosta. Jeśli w polu `Target` znajdzie się komponent Transform spoza zawartości, do której należy skrypt (na przykład z innego propa lub z obiektu gracza), już pierwsza próba zmiany pozycji zgłosi wyjątek `WasmAccessDeniedException`. Wymóg zakresu `Self` przy zapisie wyjaśnia strona [Uprawnienia](../permissions.md).
 
-## Po co zapisywać `originLocalPosition`
+## Pozycja początkowa w polu `originLocalPosition` [#why-store-originlocalposition]
 
-Bez tego pola obiekt poruszałby się wokół `(0,0,0)` w lokalnym układzie współrzędnych. Zapis pozycji przy pierwszym wywołaniu `Start` pozwala zachować położenie ustawione w edytorze. Atrybut `[WasmSerialized]` uwzględnia to prywatne pole w serializowanym stanie. Zasady dla pól prywatnych opisuje [Serializacja](../serialization.md).
+Bez zapamiętanej pozycji początkowej obiekt oscylowałby wokół punktu `(0,0,0)` w lokalnym układzie współrzędnych. Przy pierwszym wywołaniu `Start` skrypt zapisuje więc położenie obiektu ustawione w edytorze, aby wyznaczyć środek ruchu. Atrybut `[WasmSerialized]` pozwala uwzględnić to prywatne pole w serializowanym stanie, zgodnie z zasadami opisanymi na stronie [Serializacja](../serialization.md).
 
-## Co możesz wypróbować
+## Warianty przykładu [#things-to-try]
 
-Ustaw `axis` na `new Vector3(1f, 0f, 1f)`, żeby obiekt poruszał się po przekątnej. Jeśli wolisz obrót, zamień zapis do `target.localPosition` na `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Dodaj `[Range(0.1f, 5f)]` do `frequencyHz`, żeby uzyskać suwak w panelu Inspector. Ten atrybut działa tylko w edytorze. Jeśli podłączysz `SetAmplitude(float)` do suwaka interfejsu, możesz regulować ruch podczas gry.
+Aby obiekt poruszał się po przekątnej, ustaw `axis` na `new Vector3(1f, 0f, 1f)`. Aby uzyskać obrót, zastąp zapis do `target.localPosition` instrukcją `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Dodaj atrybut `[Range(0.1f, 5f)]` do pola `frequencyHz`, aby w panelu Inspector pojawił się suwak. Atrybut działa wyłącznie w edytorze i nie wpływa na działanie skryptu w grze. Ruch podczas gry można regulować suwakiem interfejsu, do którego przypisano `SetAmplitude(float)`.

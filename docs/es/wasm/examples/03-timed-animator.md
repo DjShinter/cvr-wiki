@@ -1,18 +1,18 @@
 ---
 title: "03: Animación oscilante"
-description: Una transformación que oscila a lo largo de un eje configurable, con métodos públicos para controlarla durante la ejecución.
+description: Movimiento oscilante de un Transform a lo largo de un eje configurable, con métodos públicos para controlar la animación durante la ejecución.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Este script mueve un `Transform` con un movimiento sinusoidal alrededor de su posición inicial. Puedes usarlo para hacer flotar objetos agarrables, balancear plataformas o animar un objeto en reposo. La amplitud, la frecuencia y el eje son campos públicos. Puedes vincular los métodos `Play`, `Stop`, `SetAmplitude` y `SetFrequency`, marcados con `[ExternallyVisible]`, a botones de la interfaz o a activadores. También puedes llamarlos desde otros scripts. Para cambiar la posición, el destino debe estar dentro de tu propio contenido (alcance `Self`).
+Este script desplaza un `Transform` con una oscilación sinusoidal en torno a su posición inicial, un movimiento que sirve para hacer flotar objetos agarrables, hacer que una plataforma suba y baje o animar otros objetos en reposo. La amplitud, la frecuencia y el eje se definen en campos públicos, y los métodos `Play`, `Stop`, `SetAmplitude` y `SetFrequency`, marcados con `[ExternallyVisible]`, se pueden vincular a botones de la interfaz o a activadores, además de invocarse desde otros scripts. El script solo puede modificar la posición de un objeto que forme parte del mismo contenido (alcance `Self`).
 
-## Configuración de la escena
+## Configuración de la escena [#scene-setup]
 
-Agrega el script `TimedAnimator` a un GameObject y un `CCKWasmProjectDescriptor` a la raíz de contenido. Deja vacío el campo `Target` para que el script use la transformación de su propio GameObject, o asígnale el Transform de un hijo de la raíz de contenido.
+El script `TimedAnimator` se añade a un GameObject, y el componente `CCKWasmProjectDescriptor`, a la raíz de contenido. Si el campo `Target` queda vacío, el script mueve su propio Transform, aunque también se puede asignar el Transform de un hijo de la raíz de contenido.
 
-## Código
+## Código [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-El campo `cachedAxis` evita calcular la raíz cuadrada (`sqrt`) que usa `axis.normalized` en cada fotograma. `axis` sigue siendo un campo público que puedes ajustar en el Inspector. El cambio se aplica la próxima vez que se llama a `Play()`.
+El campo `cachedAxis` guarda el eje normalizado para evitar que `sqrt`, el cálculo de la raíz cuadrada que forma parte de `axis.normalized`, se repita en cada fotograma. El campo `axis` sigue siendo público y se puede ajustar desde el panel Inspector, pero el cambio solo se aplica la próxima vez que se inicia el movimiento con `Play()`.
 
-El código está en `examples/03_TimedAnimator.cs`.
+El archivo de ejemplo es `examples/03_TimedAnimator.cs`.
 
-## Modelo de permisos
+## Modelo de permisos [#permission-model]
 
 | Llamada | Propietario | Alcance |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ El código está en `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (escritura) | Cualquiera | Solo `Self` |
 | `Time.time` | Cualquiera | Cualquiera |
 
-`Mathf.Sin` y `Vector3.normalized` se ejecutan como código C# dentro del módulo, sin llamar al anfitrión. Si arrastras a `Target` una transformación de otro contenido, como otro objeto generable o un jugador, la primera asignación lanza `WasmAccessDeniedException`. En [Permisos](../permissions.md) se explica por qué las escrituras requieren el alcance `Self`.
+`Mathf.Sin` y `Vector3.normalized` son código C# que se ejecuta íntegramente en el módulo, sin llamar al anfitrión. Si se arrastra a `Target` la transformación de un objeto ajeno al contenido del script, como otro prop o un jugador, el primer intento de escribir su posición lanza `WasmAccessDeniedException`. En [Permisos y control de acceso](../permissions.md) se explica por qué la escritura requiere el alcance `Self`.
 
-## Por qué guardar `originLocalPosition`
+## Posición inicial en `originLocalPosition` [#why-store-originlocalposition]
 
-Sin ese valor, el objeto oscilaría alrededor de `(0,0,0)` en el espacio local, con independencia de dónde lo hayas colocado en el editor. Guardar la posición inicial en la primera llamada a `Start` mantiene la ubicación que elegiste. El atributo `[WasmSerialized]` incluye el campo privado en el estado serializado. Consulta [Serialización](../serialization.md) para saber por qué los campos privados necesitan ese atributo.
+Sin ese valor, el script haría oscilar el objeto alrededor de `(0,0,0)` en el espacio local, independientemente de la posición asignada en el editor. Al guardar la posición en la primera llamada a `Start`, la oscilación conserva el punto de partida definido en la escena. El atributo `[WasmSerialized]` permite que ese campo privado forme parte del estado serializado, según las reglas que se explican en [Serialización](../serialization.md).
 
-## Qué puedes probar
+## Variantes del ejemplo [#things-to-try]
 
-Asigna `new Vector3(1f, 0f, 1f)` a `axis` para mover el objeto en diagonal, o sustituye la escritura en `target.localPosition` por una rotación con `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Añade `[Range(0.1f, 5f)]` a `frequencyHz` para tener un control deslizante en el Inspector. El atributo solo afecta al editor. Vincula `SetAmplitude(float)` a un control deslizante de la interfaz para ajustar el movimiento en tiempo real.
+Para mover el objeto en diagonal, se puede usar `new Vector3(1f, 0f, 1f)` como valor de `axis`. Para que el objeto gire, se puede sustituir la escritura en `target.localPosition` por `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Al añadir `[Range(0.1f, 5f)]` a `frequencyHz`, el panel Inspector muestra un deslizador. El atributo solo afecta al editor y no modifica el comportamiento durante la ejecución. Si se vincula `SetAmplitude(float)` a un deslizador de la interfaz, se puede ajustar el movimiento en tiempo real.

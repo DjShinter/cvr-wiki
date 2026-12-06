@@ -1,21 +1,21 @@
 ---
 title: "CVR Pickup Object"
-description: "Tekee GameObjectista tartuttavan esineen, jonka otetta, toiselta pelaajalta ottamista, tarttumisetäisyyttä, kiinnittymistä ja heittämistä voit säätää."
+description: "Tekee GameObjectista tartuttavan esineen ja määrittää sen otteen, tarttumisetäisyyden, kiinnittymisen ja heiton sekä sen, saako esineen ottaa toiselta pelaajalta."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 sourceHash: "754e36a74568"
 ---
 
-Lisää CVR Pickup Object esineeseen, johon pelaajien on tarkoitus tarttua kädellä tai työpöytätilan osoittimella. Kentillä määrität, saako esineen ottaa toisen kädestä, miten kaukaa siihen voi tarttua, miten se asettuu käteen, mihin se kiinnittyy, miten se liikkuu kädessä ja millä voimalla se lentää heitettäessä.
+Lisää CVR Pickup Object -komponentti esineeseen, johon pelaajan pitää voida tarttua kädellä tai työpöytätilan osoittimella. Komponentin kentät määräävät, kuinka kaukaa esineeseen voi tarttua ja saako sen ottaa toiselta pelaajalta. Kentät määrittävät myös, miten esine asettuu käteen ja liikkuu siinä, mihin se kiinnittyy ja millä voimalla se lentää heitettäessä.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Tarttuminen edellyttää, että samalla GameObjectilla on törmäytin. Pelissä komponentti periytyy luokasta `Pickupable`. Metodissa `Awake` se lisää tarvittaessa kinemaattisen `Rigidbody`-komponentin ilman painovoimaa sekä [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos sekin puuttuu.
+Esineeseen voi tarttua vain, jos samalla GameObjectilla on törmäytin. Pelissä komponentti periytyy luokasta `Pickupable`. Komponentti lisää metodissa `Awake` tarvittaessa kinemaattisen `Rigidbody`-komponentin, johon painovoima ei vaikuta, sekä [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin, jos sekin puuttuu.
 
-## Kentät
+## Kentät [#fields]
 
-Inspector ryhmittelee kentät osioihin Rules, Grip and Snap ja Physics.
+Inspectorissa kentät on jaettu kolmeen ryhmään, **Rules**, **Grip and Snap** ja **Physics**.
 
-### Rules
+### Rules [#rules]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -24,7 +24,7 @@ Inspector ryhmittelee kentät osioihin Rules, Grip and Snap ja Physics.
 | `disableObjectPushPull` | `bool` | `false` | Estää kädessä olevan esineen työntämisen ja vetämisen. Vaikuttaa vain `Free`-otteella. |
 | `maximumGrabDistance` | `float` | `5` | Suurin tarttumisetäisyys metreinä, rajattuna välille `0`-`100`. Arvolla `0` esineeseen voi tarttua vain lähietäisyydeltä. Työpöytätilassa peli lisää arvoon `1.5 * playSpaceScale`. |
 
-### Grip and Snap
+### Grip and Snap [#grip-and-snap]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -33,7 +33,7 @@ Inspector ryhmittelee kentät osioihin Rules, Grip and Snap ja Physics.
 | `snappingReferences` | `List<SnappingReference>` | tyhjä | Esineen kohdat, jotka voivat kiinnittyä [CVR Snapping Point](cvr-snapping-point) -komponenttiin. Kullakin on `referencePoint` (`Transform`) ja `allowedType` (`string`, jota verrataan kiinnityspisteen tyyppiin). |
 | `ikReference` | `Transform` | | Valinnainen IK-kohde, joka määrää käden asennon, kun pidät esinettä. |
 
-### Physics
+### Physics [#physics]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |---|---|---|---|
@@ -44,23 +44,23 @@ Inspector ryhmittelee kentät osioihin Rules, Grip and Snap ja Physics.
 | `updateWithPhysics` | `bool` | `true` | Vanhentunut. Kentän korvaa `moveMode`. Luetaan vain, kun vanhoja tartuttavia esineitä päivitetään. |
 | `version` | `int` | `1` uusissa komponenteissa | Tietojen versio (`LATEST_VERSION = 1`). |
 
-### Vanhojen tartuttavien esineiden päivitys
+### Vanhojen tartuttavien esineiden versiopäivitys [#migration-of-old-pickups]
 
-Sekä CCK (metodissa `OnValidate`) että peli (metodissa `Start`) päivittävät esineen versiosta `0` versioon `1` kentän `version` perusteella. Jos `updateWithPhysics` oli pois käytöstä tai `gripType` on `Origin`, kentän `moveMode` arvoksi tulee `Transform`. Jos `maximumGrabDistance` oli `0` eli vanhassa versiossa rajoittamaton, uudeksi arvoksi tulee `100`.
+CCK päivittää vanhat tartuttavat esineet metodissa `OnValidate` ja peli metodissa `Start`. Päivitys vaihtaa esineen versiosta `0` versioon `1` kentän `version` perusteella. Jos `updateWithPhysics` oli poissa käytöstä tai `gripType` on `Origin`, päivitys asettaa kentän `moveMode` arvoksi `Transform`. Jos `maximumGrabDistance` oli `0`, mikä tarkoitti aiemmin rajoittamatonta tarttumisetäisyyttä, uudeksi arvoksi tulee `100`.
 
-### Vain pelissä käytettävät kentät
+### Vain pelissä käytettävät kentät [#game-only-fields]
 
-Pelin luokassa on myös `disableTelepathicGrab`, jota CCK ei serialisoi. Lähettämäsi esineet sallivat siis aina etätarttumisen. Pelin `SnappingReference` sisältää myös kentät `target` ja `distance` (oletus `9999`) sekä välimuistiin tallennetun `point`-kentän. CCK ei kirjoita niistä mitään.
+CCK ei serialisoi pelin luokan kenttää `disableTelepathicGrab`, joten lähetettyihin tartuttaviin esineisiin voi aina tarttua etäältä. Pelin tyypissä `SnappingReference` on lisäksi kentät `target` ja `distance` (oletusarvo `9999`) sekä välimuistissa säilytettävä `point`. CCK ei kirjoita näistä kentistä mitään.
 
-## Toiminta
+## Toiminta [#behaviour]
 
-`CanPickup` on tosi, kun esineeseen saa tarttua, se on aktiivinen, komponentti ja törmäytin ovat käytössä ja esine täyttää myös mahdollisen varkaudeneston ehdon. Jos `disallowTheft` on käytössä, kukaan muu ei saa pitää esinettä kädessään.
+`CanPickup` on tosi, kun esineeseen saa tarttua, esine on aktiivinen ja sekä komponentti että törmäytin ovat käytössä. Jos `disallowTheft` on käytössä, ehtoihin kuuluu myös, ettei esine ole toisen pelaajan kädessä.
 
-Metodissa `Start` senhetkinen sijainti ja kierto tallennetaan palautusta varten. Palautuskorkeudeksi otetaan maailman palautuskorkeus tai `-100`. Jos esine putoaa sen alle, esine palautetaan.
+Peli tallentaa metodissa `Start` esineen senhetkisen sijainnin ja kierron palautusta varten. Palautuskorkeus on maailman palautuskorkeus tai `-100`, ja sen alapuolelle pudonnut esine palautetaan tallennettuun sijaintiin ja kiertoon.
 
-Pelin ajonaikainen gizmonäkymä näyttää otteen kohdistuspisteen samalla kädenmuotoisella rautalankagizmolla kuin editori.
+Pelin ajonaikaisessa gizmonäkymässä otteen kohdistuspiste näkyy samanlaisena kädenmuotoisena rautalankagizmona kuin editorissa.
 
-## Ajonaikainen rajapinta
+## Ajonaikainen rajapinta [#runtime-api]
 
 | Jäsen | Kuvaus |
 |---|---|
@@ -75,6 +75,6 @@ Pelin ajonaikainen gizmonäkymä näyttää otteen kohdistuspisteen samalla käd
 | `IsTelepathicGrabbed` | Tosi, kun esine on lentämässä käteesi. |
 | `Initialized` | Tosi, kun `Start` on suoritettu. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Sivulla kuvatut tyypit ovat `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` ja `ABI.CCK.Components.SnappingReference` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) ja [CVR Object Sync](cvr-object-sync).
+Komponentti ja siihen liittyvät tyypit `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` ja `ABI.CCK.Components.SnappingReference` ovat kokoonpanossa `Assembly-CSharp.dll`. Muita tartuttaviin esineisiin liittyviä komponentteja ovat [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) ja [CVR Object Sync](cvr-object-sync).

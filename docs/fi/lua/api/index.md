@@ -1,37 +1,37 @@
 ---
 title: "Lua-rajapintaviite"
-description: "ChilloutVR:n Lua-rajapinnan hakemisto. Globaalit muuttujat ja funktiot, tapahtumat, pelin rajapinnat, tallennus, sidonnat ja käyttöoikeusmalli."
+description: "ChilloutVR:n Lua-rajapinnan hakemisto kattaa globaalit muuttujat ja funktiot, tapahtumat, pelin rajapinnat, tallennuksen, sidonnat ja käyttöoikeusmallin."
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-Täältä löydät kaiken, mitä voit kutsua ChilloutVR:n Lua-skriptistä. Jos olet vasta aloittamassa, katso ensin sivulta [Globaalit muuttujat ja funktiot](./globals), mitä jokainen skripti saa käyttöönsä ilman `require`-kutsua. Katso sitten sivulta [Tapahtumat](./events), mitä funktioita CVR kutsuu skriptissäsi. Jos kutsu aiheuttaa poikkeuksen etkä tiedä miksi, löydät syyn yleensä sivulta [Konteksti ja käyttöoikeudet](./context-and-permissions).
+Rajapintaviite kattaa kaiken, mitä ChilloutVR:n Lua-skripti voi kutsua. Aloita sivulta [Globaalit muuttujat ja funktiot](./globals), jossa kerrotaan, mitkä toiminnot ovat jokaisen skriptin käytettävissä ilman `require`-kutsua. Siirry sitten sivulle [Tapahtumat](./events), jossa kuvataan, mitä skriptin funktioita peli kutsuu. Jos kutsu aiheuttaa odottamattoman poikkeuksen, syy selviää yleensä sivulta [Konteksti ja käyttöoikeudet](./context-and-permissions).
 
-## Skriptin perusteet
+## Skriptin perusteet [#script-basics]
 
 | Sivu | Sisältö |
 | --- | --- |
-| [Globaalit muuttujat ja funktiot](./globals) | Valmiiksi rekisteröidyt globaalit muuttujat ja funktiot, moduulit ja apufunktiot. |
+| [Globaalit muuttujat ja funktiot](./globals) | Skriptille valmiiksi rekisteröidyt globaalit muuttujat ja funktiot sekä käytettävissä olevat moduulit ja apufunktiot. |
 | [Tapahtumat](./events) | Unityn ja CVR:n tapahtumafunktiot. |
-| [Lua Behaviour](./lua-behaviour) | Globaali `Script`-muuttuja ja kutsut muihin skripteihin. |
-| [Konteksti ja käyttöoikeudet](./context-and-permissions) | Neliosainen käyttöoikeustarkistus, joka tehdään jokaiselle kääritylle jäsenelle. |
+| [Lua-skriptin komponentti](./lua-behaviour) | Globaali `Script`-muuttuja ja toisten skriptien funktioiden kutsuminen. |
+| [Konteksti ja käyttöoikeudet](./context-and-permissions) | Neljä tekijää, joiden perusteella kääre tarkistaa jäsentensä käyttöoikeudet. |
 
-## Pelin rajapinnat
+## Pelin rajapinnat [#game-apis]
 
 | Sivu | Sisältö |
 | --- | --- |
 | [PlayerAPI](./player-api) | Pelaajat, ydinparametrit, liikkuminen ja IK-ohjaus. |
 | [AvatarAPI](./avatar-api) | Avatarit, luut, Animator-parametrit ja kuvat. |
 | [InstancesAPI](./instances-api) | Nykyinen instanssi. |
-| [SpawnableAPI](./spawnable-api) | Esineet. |
+| [SpawnableAPI](./spawnable-api) | Propit. |
 | [WorldAPI](./world-api) | Nykyinen maailma. |
 | [DebugAPI](./debug-api) | Ajonaikaiset gizmot. |
 | [Tallennus](./storage) | Paikallinen pysyvä tallennus. |
 
-## Sidonnat
+## Sidonnat [#bindings]
 
 | Sivu | Sisältö |
 | --- | --- |
-| [Sidontaluettelo](./bindings) | Kääreiden toiminta, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` ja komponenttien hakumetodit. |
+| [Sidontaluettelo](./bindings) | Kääreiden toiminta, `_CVRSpecial`, `System`, `CVR` ja `TextMeshPro` sekä komponenttien hakumetodit. |
 | [UnityEngine-sidonnat](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` ja `UnityEngine.UI`. |
 | [CCK- ja RCC-sidonnat](./bindings-cck) | `CVR.CCK` ja `RCC`. |

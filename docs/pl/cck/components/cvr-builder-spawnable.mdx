@@ -1,21 +1,21 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Wycofany komponent obiektu z trybu budowania, który tylko zmienia kolor rendererów. Nie został wdrożony w kliencie i nie ma go na liście dozwolonych komponentów."
+description: "Przestarzały komponent obiektu z trybu budowania. Służy wyłącznie do zmiany kolorów rendererów, nigdy nie został wdrożony w kliencie i nie figuruje na liście dozwolonych komponentów."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable to wycofana pozostałość po trybie budowania, który nigdy nie trafił do gry. Do rekwizytów użyj [CVR Spawnable](cvr-spawnable).
+CVR Builder Spawnable to przestarzały komponent trybu budowania, którego nigdy nie udostępniono w grze. Do konfiguracji propów użyj komponentu [CVR Spawnable](cvr-spawnable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Niedozwolone" variant="caution" /> <Badge text="Przestarzały" variant="caution" />
 
-## Status
+## Status [#status]
 
-CCK oznacza klasę jako `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa ją w menu Add Component z komentarzem „Not implemented”. Klasa nie ma serializowanych pól, a jej jedyna logika mieści się w `Reset()`, gdzie komponent usuwa się, jeśli obiekt GameObject ma już `CVRSpawnable`. Nie ma go na liście dozwolonych komponentów filtra zawartości w grze.
+CCK oznacza klasę atrybutem `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa komponent w menu Add Component z komentarzem „Not implemented”. Klasa nie ma serializowanych pól i wykonuje tylko jedną operację: w `Reset()` komponent usuwa się, jeśli na tym samym obiekcie GameObject jest już `CVRSpawnable`. Lista dozwolonych komponentów w filtrze zawartości gry nie obejmuje CVR Builder Spawnable.
 
-## Pola po stronie gry
+## Pola klasy w grze [#game-side-fields]
 
-Klasa w plikach gry nadal deklaruje poniższe pola. Wersja z CCK ich nie serializuje, więc nie ustawisz ich w CCK.
+Klasa w grze nadal deklaruje poniższe pola. W CCK nie można ich ustawić, ponieważ jego wersja klasy ich nie serializuje.
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------------------------|----------|------------|-------------|
@@ -25,12 +25,12 @@ Klasa w plikach gry nadal deklaruje poniższe pola. Wersja z CCK ich nie seriali
 | `guid` | `string` | `""` | Identyfikator zasobu. Żaden inny kod w klasie go nie odczytuje. |
 | `instanceId` | `string` | `""` | Identyfikator instancji. Żaden inny kod w klasie go nie odczytuje. |
 
-`SetColours(string primary, string secondary)` odczytuje kolory z obu ciągów za pomocą `ColorUtility.TryParseHtmlString`, zgłasza wyjątek, jeśli któryś zapis jest nieprawidłowy, i stosuje `MaterialPropertyBlock` do rendererów we wszystkich obiektach potomnych. `Start()` wywołuje tę metodę z zapisanymi kolorami. W klasie gry nie pozostał kod obsługujący sieć ani synchronizację.
+Metoda `SetColours(string primary, string secondary)` odczytuje oba kolory z ciągów znaków za pomocą `ColorUtility.TryParseHtmlString`. Jeśli oba są poprawne, stosuje `MaterialPropertyBlock` do każdego renderera w obiektach podrzędnych, a w razie błędnego zapisu zgłasza wyjątek. Metoda `Start()` przekazuje jej zapisane kolory. Klasa w grze nie zawiera już kodu obsługi sieci ani synchronizacji.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Spawnable](cvr-spawnable).
+[CVR Spawnable](cvr-spawnable)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` w `Assembly-CSharp.dll`.

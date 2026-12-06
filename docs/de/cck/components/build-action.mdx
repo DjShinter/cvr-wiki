@@ -1,59 +1,59 @@
 ---
 title: "CCK Build Action"
-description: "Komponente für den Editor, die beim CCK-Build Objekte aktiviert, bearbeitet, zerstört oder instanziiert. Du kannst für jede Zielplattform eigene Aktionen festlegen."
+description: "Editor-Komponente, die beim CCK-Build je nach Zielplattform Objekte aktiviert, deaktiviert, bearbeitet, zerstört oder instanziiert."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction` führt beim CCK-Build eine Reihe von Änderungen an deiner Szene oder deinem Prefab aus. Damit kannst du aus demselben Projekt unterschiedliche Varianten für Windows und Android veröffentlichen. Die Komponente selbst wird vor dem Upload entfernt.
+Mit `CCKBuildAction` lässt sich eine Szene oder ein Prefab während des Builds gezielt ändern, sodass aus demselben Projekt unterschiedliche Varianten für Windows und Android veröffentlicht werden können. Vor dem Upload entfernt das CCK die Komponente.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Nur im Editor" variant="note" />
 
-Füge die Komponente über **Add Component > ChilloutVR Editor > CCK Build Action** hinzu. Alle Änderungen landen in der Kopie für den Build. Deine Arbeitsversion der Szene bleibt dabei unverändert.
+Die Komponente lässt sich über **Add Component > ChilloutVR Editor > CCK Build Action** hinzufügen. Da das CCK sämtliche Änderungen an der Build-Kopie vornimmt, bleibt die bearbeitete Szene unverändert.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Flags für die Build-Ziele, bei denen die Aktionen ausgeführt werden. |
-| `buildActions` | `BuildAction[]` | leer | Aktionen in der Reihenfolge, in der sie ausgeführt werden. |
+| `platformType` | `PlatformType` | `Windows, Android` | Flags für die Build-Ziele, bei deren Erstellung die Aktionen ausgeführt werden. |
+| `buildActions` | `BuildAction[]` | leer | Auszuführende Aktionen in der vorgesehenen Reihenfolge. |
 
-### PlatformType (Flags)
+### PlatformType (Flags) [#platformtype-flags]
 
 | Wert | Build-Ziel |
 |------|------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-Jeder Eintrag hat ein `actionType` und ein `targetObject`. Welche weiteren Felder du brauchst, hängt vom Aktionstyp ab. Der Inspector zeigt dir nur die Felder für den gewählten Typ.
+Für jeden Eintrag werden `actionType` und `targetObject` festgelegt. Welche weiteren Felder der Inspector anzeigt, richtet sich nach dem gewählten Aktionstyp.
 
 | Aktionstyp | Ziel | Benötigte Felder | Wirkung |
 |------------|------|------------------|---------|
-| `SetGameObjectOrBehaviourState` | `GameObject` oder `Behaviour` | `boolValue` (Enabled) | Ruft bei einem GameObject `SetActive` auf oder setzt bei einem Behaviour `enabled`. |
-| `SetPropertyValue` | beliebiges Objekt | `propertyName` und ein Feld für den Wert | Setzt anhand des Namens eine öffentliche schreibbare Eigenschaft oder ein öffentliches Feld. |
-| `DestroyObject` | `GameObject` oder `Component` in der Szene | keine | Zerstört das Ziel. Assets außerhalb der Szene werden abgelehnt. |
-| `InstantiateObject` | `GameObject` eines Prefabs | keine | Instanziiert das Prefab und führt dann die Build-Aktionen am Wurzelobjekt der neuen Kopie aus. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Setzt den Layer. Wenn Include Children aktiv ist, gilt das auch für direkt untergeordnete Objekte. |
+| `SetGameObjectOrBehaviourState` | `GameObject` oder `Behaviour` | `boolValue` (Enabled) | Ruft am GameObject `SetActive` auf oder setzt am Behaviour `enabled`. |
+| `SetPropertyValue` | beliebiges Objekt | `propertyName` und ein Wertfeld | Setzt den Wert eines öffentlichen Felds oder einer öffentlichen, schreibbaren Eigenschaft anhand des Namens. |
+| `DestroyObject` | `GameObject` oder `Component` in der Szene | keine | Zerstört das Ziel, sofern es zur Szene gehört. Assets außerhalb der Szene werden als Ziel abgelehnt. |
+| `InstantiateObject` | `GameObject` eines Prefabs | keine | Erzeugt eine Instanz des Prefabs und führt anschließend die Build-Aktionen an deren Wurzelobjekt aus. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Setzt den Layer des GameObjects und bei aktivem Include Children auch den seiner direkt untergeordneten GameObjects. |
 
-`SetPropertyValue` liest den Wert aus dem Feld, das zum Typ der Eigenschaft passt. Zur Auswahl stehen `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` und `colorValue`. Bei anderen Eigenschaftstypen zeigt der Inspector an, dass sie nicht unterstützt werden.
+Je nach Typ der Eigenschaft liest `SetPropertyValue` den Wert aus `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` oder `colorValue`. Bei einem anderen Typ weist der Inspector darauf hin, dass die Eigenschaft nicht unterstützt wird.
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei der Vorbereitung von Avataren, Spawnables und Welten führt der Build jede `CCKBuildAction` im Inhalt aus, deren `platformType` zum aktiven Build-Ziel passt. Wenn du die Komponente im Inspector deaktivierst, überspringt der Build sie. Solange sie deaktiviert ist, sind ihre Felder ausgegraut.
+Bei der Build-Vorbereitung von Avataren, Spawnables und Welten berücksichtigt das CCK alle `CCKBuildAction`-Komponenten des Inhalts. Die Aktionen laufen nur, wenn das aktive Build-Ziel zu `platformType` passt. Wird die Komponente im Inspector deaktiviert, überspringt das CCK sie beim Build und ihre Felder bleiben ausgegraut, solange sie deaktiviert ist.
 
-Mit `InstantiateObject` kannst du Aktionen verschachteln. Bei einer Tiefe von 10 bricht der Build die Kette mit einem Fehler ab. Ausgeführt werden nur die Aktionen am instanziierten Wurzelobjekt. Aktionen an untergeordneten Objekten bleiben außen vor.
+Aufrufe von `InstantiateObject` lassen sich verketten. Bei einer Verschachtelungstiefe von 10 bricht das CCK die Kette mit einem Fehler ab. Bei jeder Instanz führt es ausschließlich die Aktionen am Wurzelobjekt aus und überspringt die Aktionen an untergeordneten GameObjects.
 
-Tritt eine Ausnahme auf, landet sie im Log. Die restlichen Aktionen dieser Komponente werden übersprungen.
+Bei einer Ausnahme schreibt das CCK den Fehler ins Log und führt die restlichen Aktionen der betroffenen Komponente nicht mehr aus.
 
-Weil die Komponente die CCK-Markierungsschnittstelle für reine Editor-Komponenten (`ICCKEditorOnly`) implementiert, entfernt der Build sie vor dem Upload.
+Das CCK entfernt die Komponente vor dem Upload, weil sie über die Markerschnittstelle `ICCKEditorOnly` als reine Editor-Komponente gekennzeichnet ist.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Description](cvr-description).
+[CVR Description](cvr-description)
 
-## Quelle
+## Quelle [#source]
 
 `CCK.CE.Runtime.BuildActions.CCKBuildAction` in `Assembly-CSharp.dll` und `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` in `Assembly-CSharp-Editor.dll`.

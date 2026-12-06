@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "يضبط مواضع رؤوس الخط في LineRenderer من قائمة مكوّنات Transform عند كل LateUpdate."
+description: "يحدّث مواضع رؤوس الخط في مكوّن LineRenderer عند كل استدعاء للدالة LateUpdate، اعتمادًا على مواضع مكوّنات Transform في القائمة."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-ينسخ CVR Line Renderer Helper مواضع مكوّنات Transform من قائمة إلى [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) في كل إطار. استخدمه لرسم خط بين عظام أو كائنات متحرّكة من دون كتابة نص برمجي.
+يتيح مكوّن CVR Line Renderer Helper رسم خط يصل بين عظام أو كائنات متحرّكة من دون نص برمجي، إذ ينسخ في كل إطار مواضع مكوّنات Transform المدرجة في القائمة إلى مكوّن [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html).
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |-------|-------|-------|
 | `lineRenderer` | `LineRenderer` | الخط المستهدف. إذا تركت الحقل فارغًا، فلن ينفّذ المكوّن أي عمل. |
 | `points` | `List<Transform>` | مكوّنات Transform التي تصبح مواضعها رؤوس الخط بحسب ترتيبها في القائمة. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Start`، يضبط المكوّن `positionCount` للخط على عدد الإدخالات في `points`. ثم عند كل `LateUpdate`، يكتب موضع كل إدخال غير فارغ في رأس الخط التالي. إذا كان الخط لا يستخدم إحداثيات العالم، يحوّل الموضع أولًا إلى الإحداثيات المحلية لمكوّن LineRenderer.
+يضبط المكوّن عند `Start` عدد رؤوس الخط في `positionCount` على عدد عناصر القائمة `points`. وعند كل استدعاء للدالة `LateUpdate`، يمرّ على الخانات المعبّأة بالترتيب ويعيّن موضع كلٍّ منها للرأس التالي في الخط، بعد تحويله إلى الإحداثيات المحلية لمكوّن LineRenderer إذا كان الخط لا يستخدم إحداثيات العالم.
 
-يتجاوز المكوّن الإدخالات الفارغة عند كتابة المواضع، لكنه يحتسبها ضمن `positionCount`، فتبقى الرؤوس الأخيرة في مواضعها السابقة. املأ الخانات كلها أو احذف الخانات الفارغة من القائمة.
+تبقى الرؤوس الأخيرة في مواضعها السابقة إذا كانت في القائمة خانات فارغة، لأن المكوّن يتخطّاها عند تحديث المواضع مع احتسابها ضمن `positionCount`. ويمكن تفادي ذلك بملء جميع الخانات أو بحذف الخانات الفارغة من القائمة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Material Updater](cvr-material-updater).
+[CVR Material Updater](cvr-material-updater).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRLineRendererHelper` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRLineRendererHelper` في `Assembly-CSharp.dll`.

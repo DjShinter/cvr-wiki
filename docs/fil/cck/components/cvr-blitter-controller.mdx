@@ -1,32 +1,32 @@
 ---
 title: "CVR Blitter Controller"
-description: "Pinapatakbo ang mga CVR Blitter sa pagkakasunod-sunod na itinakda mo."
+description: "Pinapatakbo ang mga CVR Blitter ayon sa pagkakasunod-sunod ng mga ito sa listahan."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 sourceHash: "00862896d278"
 ---
 
-Kapag umaasa sa isa't isa ang mga component na [CVR Blitter](cvr-blitter), gamitin ang Blitter Controller para patakbuhin ang mga ito sa itinakda mong pagkakasunod-sunod bago mag-render ang main camera.
+Kapag nakadepende sa isa’t isa ang mga [CVR Blitter](cvr-blitter), maaaring ipaubaya ang pagpapatakbo sa CVR Blitter Controller. Ito ang magpapatakbo sa mga blitter sa takdang pagkakasunod-sunod bago mag-render ang pangunahing camera, sa halip na hayaang tumakbo nang hiwalay ang bawat isa.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field         | Uri                | Paglalarawan |
 |---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | Mga blitter na patatakbuhin ayon sa pagkakasunod-sunod sa listahan. Nilalaktawan ang mga entry na walang laman. |
+| `cvrBlitters` | `List<CVRBlitter>` | Listahan ng mga blitter ayon sa pagkakasunod-sunod ng pagpapatakbo, na nilalaktawan ang mga entry na walang laman. |
 
-## Paano ito gumagana
+## Pagpapatakbo ng mga blitter [#behaviour]
 
-Sa `Awake`, tinatawag ng controller ang `SetupBlitterForExternalControl()` sa bawat nakalistang blitter. Inaalis naman ng bawat blitter ang sarili nitong handler para sa `Camera.onPreRender`. Habang naka-enable ang controller, ito ang nagrerehistro ng handler sa `Camera.onPreRender`. Kapag `Camera.main` ang camera, tinatawag nito ang `Execute` ng bawat blitter ayon sa pagkakasunod-sunod sa listahan.
+Sa `Awake`, tinatawag ng controller ang `SetupBlitterForExternalControl()` sa bawat nakalistang blitter, kaya inaalis ng bawat isa ang sarili nitong handler para sa `Camera.onPreRender`. Habang naka-enable ang controller, ito naman ang nagrerehistro ng handler para sa `Camera.onPreRender`. Kapag `Camera.main` ang camera, tinatawag ng controller ang `Execute` ng bawat blitter ayon sa puwesto nito sa listahan.
 
-Kung bina-block ng content filter ng tumitingin ang mga camera para sa content na iyon, inaalis din ng laro ang component na ito (rule na `Removable.Cameras`).
+Kapag naka-block sa content filter ng manlalaro ang mga camera para sa isang content, inaalis din ng laro ang component na ito mula sa content na iyon ayon sa patakarang `Removable.Cameras`.
 
-Gamitin ang [CVR Render Controller](cvr-render-controller) kung gusto mong isama sa pagkakasunod-sunod ang mga blitter at ibang render component gaya ng [CVR Material Data Provider](cvr-material-data-provider).
+Gamitin naman ang [CVR Render Controller](cvr-render-controller) para maisama sa iisang pagkakasunod-sunod ang mga blitter at iba pang component sa pag-render, gaya ng [CVR Material Data Provider](cvr-material-data-provider).
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) at [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
+Tingnan din ang [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) at [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRBlitterController` sa `Assembly-CSharp.dll`.

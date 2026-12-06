@@ -1,32 +1,32 @@
 ---
 title: "WorldAPI"
-description: "Ang global na WorldAPI at ang World object para sa ID at larawan ng kasalukuyang world."
+description: "Access sa ID at larawan ng kasalukuyang world gamit ang global na WorldAPI at ang World object."
 tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 sourceHash: "f84111cdef54"
 ---
 
-Ang `WorldAPI.CurrentWorld` ang world na kinaroroonan mo. ID at larawan lang ng world ang makukuha mo sa API na ito.
+Tinutukoy ng `WorldAPI.CurrentWorld` ang world na kinaroroonan ng lokal na manlalaro. ID at larawan lamang ng world ang makukuha sa API na ito.
 
-## Mga static na property
+## Mga static na property [#static-properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `CurrentWorld : World` | Ang kasalukuyang [World](#world). |
+| `CurrentWorld : World` | Kasalukuyang [World](#world). |
 
-## World
+## World [#world]
 
-### Mga property
+### Mga property [#properties]
 
-| Property | Paglalarawan |
+| Pangalan | Paglalarawan |
 | --- | --- |
 | `WorldID : string` | Asset ID ng world. |
 
-### Larawan ng world
+### Larawan ng world [#world-picture]
 
-| Method | Paglalarawan |
+| Pangalan | Paglalarawan |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Humihingi ng larawan ng world. Ipasa ang `true` para makatanggap ng `Texture` sa halip na `Texture2D`. |
-| `callback(texture, worldId)` | Tinatawag kasama ang texture (o `nil` kung pumalya ang pag-download) at ang ID ng world. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan ng world. Ipasa ang `true` upang `Texture` ang matanggap sa halip na `Texture2D`. |
+| `callback(texture, worldId)` | Tumatanggap ang callback ng texture (o `nil` kung nabigo ang pag-download) at ng ID ng world. |
 
-Pareho ang proseso sa [halimbawa ng larawan sa profile at larawan ng avatar ng manlalaro](../examples/player-profile-picture).
+Ipinapakita ang parehong proseso sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).

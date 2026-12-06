@@ -1,17 +1,17 @@
 ---
 title: Conventions de l’API
-description: Pourquoi les types CVR utilisent des méthodes Get et Set, pourquoi les types Unity gardent leurs propriétés et quelles parties de l’API WASM ont changé de place.
+description: Méthodes Get et Set des types CVR, accès aux propriétés Unity et repères pour les API WASM qui ont changé.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-Les API de CVR utilisent des méthodes explicites `Get*()` et `Set*()` pour rappeler que chaque appel a un coût de transfert de données entre le module invité et l’hôte. UnityEngine et les API des bibliothèques conservent leur accès habituel par propriété. L’API disponible évolue encore pendant le test privé, avec parfois des changements incompatibles. Si une propriété que vous utilisiez est devenue une méthode, consultez cette page.
+Les API de CVR emploient des méthodes explicites `Get*()` et `Set*()` pour signaler que chaque appel entraîne un coût de conversion et de transfert des données entre l’hôte et le module invité. UnityEngine et les API des bibliothèques conservent leur accès habituel par propriété. Les API disponibles continuent d’évoluer pendant la phase de test fermée, avec parfois des changements incompatibles. Les conventions et les exemples qui suivent permettent de retrouver les propriétés devenues des méthodes.
 
-## API disponible dans le CCK 4.0.3-Preview.2-WASM
+## API disponible avec le CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### Méthodes des types CVR
+### Méthodes des types CVR [#methods-not-properties-on-cvr-types]
 
-Toute opération qui renvoie un objet hôte dans une enveloppe ou qui franchit la frontière de la machine virtuelle passe par une méthode.
+Les types CVR exposent une méthode pour toute opération qui renvoie un objet hôte dans une enveloppe ou qui nécessite un passage entre l’hôte et le module invité.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Chaque appel doit convertir et transférer des données entre l’hôte et le module invité. Un appel de méthode rend ce coût plus visible qu’une lecture de propriété. Vous risquez ainsi moins de lire `player.Username` en boucle sans vous rendre compte que chaque lecture fait un aller-retour vers l’hôte.
+Chaque appel nécessite une conversion des données pour leur transfert entre l’hôte et le module invité. La syntaxe d’un appel de méthode rend ce coût plus apparent qu’un accès à une propriété. Elle rappelle notamment que, dans une boucle serrée, chaque lecture de `player.Username` entraîne un aller-retour vers l’hôte.
 
-### Propriétés héritées encore disponibles
+### Propriétés héritées [#legacy-properties-that-remain]
 
-La migration des types CVR est encore en cours. `CVR.Portal` expose toujours quelques propriétés.
+La migration des types CVR est toujours en cours. Certains types, comme `CVR.Portal`, exposent encore des propriétés.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` expose encore les propriétés `Name` et `ContentId`. Elles pourraient devenir des méthodes `Get*()` dans une prochaine version de prévisualisation. Sur la branche public-scripting du 2026-11-28 (build 27001621), les trois fonctions hôtes de `World` lèvent de toute façon `NotImplementedException`.
+`CVR.World` conserve également les propriétés `Name` et `ContentId`, qui pourraient devenir des méthodes `Get*()` dans une prochaine préversion. Dans le build du 28 novembre 2026 de la branche public-scripting (build 27001621), les trois fonctions hôtes de `World` lèvent toutes `NotImplementedException`.
 
-### Propriétés de UnityEngine et TMPro
+### Propriétés d’UnityEngine et de TMPro [#unityengine--tmpro-unchanged]
 
-Le code Unity utilise des propriétés que les liaisons conservent telles quelles.
+Les liaisons reprennent telles quelles les propriétés utilisées dans le code Unity.
 
 ```csharp
 transform.position        // property
@@ -76,11 +76,11 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-La liaison contrôle la portée lors de l’écriture de certaines propriétés Unity. Une écriture exige généralement `CVRScriptScopeContext.Self`. Consultez les [règles pratiques de la page Autorisations](permissions.md#rules-of-thumb).
+Pour certaines propriétés Unity, la liaison contrôle la portée avant d’autoriser l’écriture. Cette opération exige généralement `CVRScriptScopeContext.Self`. Les [règles pratiques de la page Autorisations](permissions.md#rules-of-thumb) en détaillent les conditions.
 
-## Types statiques dans `WasmScripting`
+## Types statiques dans `WasmScripting` [#static-types-in-wasmscripting]
 
-Les API utilitaires sont des classes statiques de l’espace de noms `WasmScripting`. Le CCK fournit des implémentations vides qui sont compilées dans `Assembly-CSharp.dll`.
+Les utilitaires de l’espace de noms `WasmScripting` prennent la forme de classes statiques dont le CCK fournit des implémentations vides, compilées dans `Assembly-CSharp.dll`.
 
 | Type | Membres |
 | --- | --- |
@@ -90,7 +90,7 @@ Les API utilitaires sont des classes statiques de l’espace de noms `WasmScript
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (traité dans le module invité sans import hôte), `GetScopeContext(UnityEngine.Object)` et `GetOwnerContext()` (ces deux méthodes font appel à l’hôte). |
 | `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Encodage binaire des messages réseau. Consultez la page [BufferReader et BufferWriter](api/buffer-reader-writer.md). |
 
-L’espace de noms `CVR` possède ses propres types statiques.
+L’espace de noms `CVR` fournit lui aussi des types statiques.
 
 | Type | Membres |
 | --- | --- |
@@ -99,24 +99,24 @@ L’espace de noms `CVR` possède ses propres types statiques.
 | `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Réservé aux mondes. |
 | `CVR.CVRInput` | Lecture et remplacement des valeurs des commandes. Consultez la page [CVRInput](api/cvr-input.md). |
 
-## Les listes et les tableaux sont des copies
+## Copies des listes et des tableaux [#lists-and-arrays-are-copies]
 
-Les propriétés et méthodes exposées qui renvoient une liste ou un tableau, comme `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, fournissent une nouvelle copie à chaque appel. Modifier cette copie (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) ne change rien en jeu. C’est un piège courant quand vous avez l’habitude d’écrire du code Unity. Placez la valeur dans une variable, modifiez-la puis réaffectez-la à la propriété (`renderer.materials = mats;`). Vous pouvez aussi utiliser la méthode prévue par le type (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Les objets de la liste restent accessibles par référence. Un élément `Dropdown.OptionData` désigne par exemple l’objet réel, que vous pouvez modifier directement.
+Une propriété ou une méthode exposée qui renvoie une liste ou un tableau, comme `Dropdown.options`, `Mesh.vertices` ou `Renderer.materials`, fournit au script une nouvelle copie à chaque accès. Pour qui a l’habitude du code Unity, le piège est que modifier cette copie (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) reste sans effet en jeu. Récupérez la valeur dans une variable, modifiez-la, puis réaffectez-la à la propriété (`renderer.materials = mats;`), ou utilisez la méthode de modification prévue par le type (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). La copie conserve toutefois les références aux objets de la liste. Un élément `Dropdown.OptionData` désigne ainsi l’objet lui-même, que le script peut modifier directement.
 
-## API supprimées ou déplacées
+## API supprimées ou déplacées [#known-removed-surface]
 
-`BufferReaderWriter` a été supprimé. Utilisez `BufferWriter` pour écrire et `BufferReader` pour lire. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` et les autres méthodes de déplacement du même genre sont passées dans `LocalPlayer.CharacterController`.
+`BufferReaderWriter` a été supprimé. Utilisez désormais `BufferWriter` pour écrire et `BufferReader` pour lire. Les méthodes de déplacement `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` et les méthodes du même type sont désormais regroupées dans `LocalPlayer.CharacterController`.
 
-Le nom d’utilisateur est accessible sans l’autorisation `AccessUserIdentity`. Seul `GetUserId()` exige cette autorisation du monde.
+La lecture du nom d’utilisateur ne demande pas l’autorisation de monde `AccessUserIdentity`. Parmi ces appels, seul `GetUserId()` l’exige.
 
-## Vérifier si une API a changé de place
+## Repérage des API déplacées [#how-to-tell-if-a-surface-has-moved]
 
-Si un appel qui compilait auparavant échoue maintenant avec `error CS1061: 'Player' does not contain a definition for 'Username'`, suivez ces étapes dans l’ordre.
+Si un appel qui compilait jusque-là échoue avec l’erreur `error CS1061: 'Player' does not contain a definition for 'Username'`, suivez les étapes ci-dessous dans l’ordre.
 
-1. Cherchez le nouveau nom sur cette page (`GetUsername()`).
-2. Consultez les déclarations du CCK (`CVR.Player`, `WasmScripting.Networking` et les autres classes d’implémentation vide dans `Assembly-CSharp.dll`). Elles définissent ce que voit le module invité.
-3. Si vous avez encore un doute, cherchez l’import hôte dans les classes de liaison CVR du jeu (`PlayerBindings`, `PropBindings`, etc.). Le nom de l’import suit celui de l’API du module invité. L’appel `player.GetUsername()` correspond à `Player_fn_GetUsername_1`.
+1. Repérez sur cette page le nom de remplacement (`GetUsername()`).
+2. Consultez les implémentations vides du CCK (`CVR.Player`, `WasmScripting.Networking` et les autres classes du même type dans `Assembly-CSharp.dll`), qui font foi pour l’API accessible au module invité.
+3. Au besoin, recherchez l’import hôte dans les classes de liaison CVR du jeu (`PlayerBindings`, `PropBindings`, etc.). Le nom de l’import reprend celui de l’API du module invité, si bien que `player.GetUsername()` correspond à `Player_fn_GetUsername_1`.
 
-## Voir aussi
+## Pages associées [#related]
 
-La page [Fonctions hôtes de CVR](api/cvr-bindings.md) donne les noms exacts des liaisons importées par le module WASM. La page [Écrire un script WASM](authoring.md) présente les étapes de création d’un script. La page [Autorisations](permissions.md) explique pourquoi une lecture de propriété peut lever une exception.
+La page [Fonctions hôtes de CVR](api/cvr-bindings.md) répertorie les noms des liaisons telles que le module WASM les importe. La page [Écriture d’un script WASM](authoring.md) décrit la démarche de création d’un script, et la page [Autorisations](permissions.md) précise dans quels cas la lecture d’une propriété peut lever une exception.

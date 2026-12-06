@@ -1,15 +1,15 @@
 ---
-title: "Skriv Lua-skript med KI"
-description: "Slik får du Claude, Gemini, ChatGPT eller lokale modeller til å holde seg til Lua-API-et i ChilloutVR, med en systeminstruks, referansesider og en sjekkliste før publisering."
+title: "Lua-skripting med KI"
+description: "Systeminstruks, referansesider og sjekkliste for å holde Claude, Gemini, ChatGPT og lokale modeller til Lua-API-et i ChilloutVR."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Språkmodeller skriver som regel standard Lua. Når de ikke kjenner CVR-API-et, finner de gjerne på et eget eller tyr til funksjoner som `io.open`, `socket.http` og `os.execute`. Lim inn begrensningene nedenfor i systeminstruksen, gi modellen referansesidene og sjekk hvert kall mot [Bindingsoversikten](/lua/api/bindings/) før du publiserer.
+Språkmodeller tar som regel utgangspunkt i standard Lua, og når de ikke kjenner CVR-API-et, kan de finne på et eget og foreslå kall som `io.open`, `socket.http` og `os.execute`. Legg begrensningene nedenfor i systeminstruksen og gi modellen referansesidene, slik at den har det den trenger for å holde seg til API-et. Kontroller hvert kall mot [bindingsoversikten](/lua/api/bindings/) før du publiserer.
 
-## Systeminstruks
+## Systeminstruks [#system-prompt]
 
-Legg inn blokken nedenfor der verktøyet ditt tar imot systeminstrukser. Det kan være i et Claude-prosjekt, en Gemini Gem, de egendefinerte instruksjonene i ChatGPT eller på `SYSTEM`-linjen i en Ollama Modelfile. Denne korte instruksen er nok til å hindre de fleste oppdiktede funksjonene.
+Legg inn tekstblokken der verktøyet tar imot systeminstrukser, for eksempel i et Claude-prosjekt, i en Gemini Gem, i de egendefinerte instruksjonene i ChatGPT eller på `SYSTEM`-linjen i en Modelfile for Ollama. Den gir modellen akkurat nok kontekst til å unngå de fleste oppdiktede funksjonene.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Sider du kan gi modellen
+## Referansesider for modellen [#pages-to-give-the-model]
 
-Be modellen hente disse sidene, eller lim dem inn i samtalen selv.
+La modellen hente sidene, eller lim dem selv inn i samtalen.
 
-| Side | Hva modellen får vite |
+| Side | Innhold |
 | --- | --- |
-| `/lua/api/bindings/` og modulsidene den lenker til | Alle typene Lua har tilgang til, gruppert etter hvilken modul du laster med `require()`. |
-| `/lua/api/context-and-permissions/` | Hvilke tilganger skriptet har. Uten denne oversikten skriver modellen gjerne kall som gir unntak når skriptet kjører. |
-| `/lua/api/globals/` | Navnene på de globale verdiene som faktisk finnes. |
-| `/lua/api/events/` | Navnene på hendelsesfunksjonene og argumentene de tar. |
-| `/lua/api/storage/` | Hvordan du lagrer data mellom økter, så modellen slipper å ty til `io.open`. |
-| `/lua/security/` | Nyttig når modellen prøver å «kryptere» et hardkodet passord. |
-| `/lua/examples/` og `/lua/recipes/` | Eksempler på løsninger du kan bruke i egne skript. |
+| `/lua/api/bindings/` og de tilhørende modulsidene | Alle typene Lua kan bruke, ordnet etter hvilken modul skriptet laster med `require()`. |
+| `/lua/api/context-and-permissions/` | Tilgangsmodellen, som hjelper modellen å unngå kall som kaster unntak under kjøring. |
+| `/lua/api/globals/` | De gyldige navnene på globale verdier. |
+| `/lua/api/events/` | Hendelsesfunksjonene med navn og argumenter. |
+| `/lua/api/storage/` | Varig lagring, slik at modellen bruker API-et for lagring fremfor `io.open`. |
+| `/lua/security/` | Sikkerhetsråd som er relevante når modellen prøver å «kryptere» et hardkodet passord. |
+| `/lua/examples/` og `/lua/recipes/` | Gjennomarbeidede eksempler på løsninger som kan brukes i egne skript. |
 
-Hvis verktøyet ditt kan hente nettsider, be det åpne disse nettadressene. Det gjelder blant annet Claude med netthenting, Gemini med nettkilder og ChatGPT med nettlesing. Da slipper modellen å basere seg bare på det den lærte under treningen.
+Hvis verktøyet kan hente nettsider, for eksempel Claude med netthenting, Gemini med nettkilder eller ChatGPT med nettlesing, ber du modellen åpne nettadressene. Da kan den bruke referansene direkte fremfor å støtte seg på det den lærte under treningen.
 
-## Råd for ulike verktøy
+## Oppsett etter verktøy [#tool-notes]
 
 | Verktøy | Råd |
 | --- | --- |
-| Claude | Legg blokken i prosjektinstruksjonene. Be Claude åpne referansesidene før den skriver, og bare kommentere koden der hensikten ellers er uklar. |
-| Gemini | Legg blokken i en Gem. Gemini faller raskere tilbake til standard Lua, så gjenta begrensningene i lange samtaler. |
-| ChatGPT | Bruk egendefinerte instruksjoner eller et prosjekt. Resonneringsmodeller fungerer godt hvis du først ber dem oppgi hvilke bindinger de vil bruke. |
-| Lokale modeller | Hold blokken i Modelfile kort, og formuler den som klare regler. Små modeller finner gjerne på API-er. Be modellen planlegge først og skrive koden etterpå. |
+| Claude | Legg tekstblokken i prosjektinstruksjonene, og be modellen åpne referansesidene før den skriver kode. Be om kommentarer bare der grunnen til et valg ellers er uklar. |
+| Gemini | Bruk en Gem til systeminstruksen. Siden Gemini raskere faller tilbake på standard Lua, bør du gjenta begrensningene i lange samtaler. |
+| ChatGPT | Legg systeminstruksen i de egendefinerte instruksjonene eller i et prosjekt. Resonneringsmodeller gir gode resultater hvis du først ber dem oppgi hvilke bindinger de vil bruke. |
+| Lokale modeller | Hold tekstblokken i Modelfile kort, og formuler reglene som klare utsagn. Små modeller har lett for å finne på API-er, så det hjelper å be om en plan før de skriver koden. |
 
-## Mal for forespørsler
+## Forespørselsmal [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Hvis du ber modellen oppgi modulene og hendelsene først og vente på bekreftelse, kan du luke ut de fleste oppdiktede API-ene før de havner i koden.
+Be modellen oppgi hvilke moduler den vil laste og hvilke hendelsesfunksjoner den vil definere. Når den venter på bekreftelsen din, kan du fange opp de fleste oppdiktede API-ene før de havner i koden.
 
-## Vanlige feil
+## Vanlige feil [#common-mistakes]
 
-| Feil | Hva som skjer eller hva du kan gjøre |
+| Feil | Konsekvens eller fremgangsmåte |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Ingen av modulene lastes, for Lua har ingen nettverkstilgang. |
-| `io.open`, `os.execute` | Disse finnes ikke. Bruk `Storage` til å lagre data mellom økter og `UnityEngine.Time` eller `os.time()` til tidsmåling. |
-| `pcall` / `error` | Biblioteket for feilhåndtering er ikke lastet. Sjekk verdiene før du kaller funksjonen, for eksempel med `IsValid`, så du unngår feilen. |
-| `debug.*`, `load`, `loadstring` | Disse finnes ikke. |
-| Globale navn med liten forbokstav eller oppdiktede navn (`players`, `boundObjects`, `PublicBin`) | Du finner de faktiske navnene under [Globale verdier](/lua/api/globals/). |
-| Lange korutiner for tidsstyring | Skriptet er hendelsesdrevet, så tidsur i `Update()` passer bedre. |
-| Endring av bundne typer under kjøring | Unity- og CVR-objektene som Lua får tilgang til, er userdata. Kall til `setmetatable` på dem mislykkes. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Lua har ingen nettverkstilgang, så ingen av de tre modulene kan lastes. |
+| `io.open`, `os.execute` | Kjøremiljøet mangler begge funksjonene. Bruk `Storage` til varig lagring og `UnityEngine.Time` eller `os.time()` til tidsmåling. |
+| `pcall` / `error` | Kjøremiljøet laster ikke biblioteket for feilhåndtering. Forebygg feil ved å kontrollere verdiene før funksjonskallet, for eksempel med `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Kjøremiljøet gir ingen tilgang til disse delene av Lua. |
+| Globale navn med liten forbokstav eller navn modellen har funnet på (`players`, `boundObjects`, `PublicBin`) | Bruk navnene som står under [Globale verdier](/lua/api/globals/). |
+| Lange korutiner for tidsstyring | Tidsur i `Update()` passer bedre fordi skriptet er hendelsesdrevet. |
+| Endring av typer med binding under kjøring | Lua behandler innpakkede Unity- og CVR-objekter som userdata, så kall til `setmetatable` på slike objekter mislykkes. |
 
-## Sjekkliste før publisering
+## Sjekkliste før publisering [#checklist-before-you-ship]
 
-1. Hvert kall til `require(...)` bruker én av de åtte modulene som kan lastes.
-2. Hvert metodekall finnes i bindingsreferansen. Lim inn skriptet og bindingssiden i samtalen, og be modellen merke kall den ikke finner igjen.
-3. På toppnivå har du bare deklarasjoner og hendelsesfunksjoner.
-4. Skriptet inneholder ingen hardkodede hemmeligheter (se [Sikkerhet](/lua/security/)).
-5. Kall som krever at du er eier, sjekker først `IsWornByMe` eller `IsSpawnedByMe`.
-6. Skriptet skriver bare til lagringsnøklene du har tenkt å bruke. Data i det private lageret blir liggende mellom økter.
+1. Kontroller at hvert kall til `require(...)` laster én av de åtte tilgjengelige modulene.
+2. Sjekk at alle metodekallene står i bindingsreferansen. Gi modellen skriptet sammen med bindingssiden, og be den merke hvert kall den ikke finner i referansen.
+3. Kontroller at bare deklarasjoner og hendelsesfunksjoner ligger på toppnivå i skriptet.
+4. Kontroller at skriptet er fritt for hardkodede hemmeligheter (se [Sikkerhet](/lua/security/)).
+5. Sjekk at skriptet kontrollerer `IsWornByMe` eller `IsSpawnedByMe` før hvert kall som krever eierskap.
+6. Kontroller at skriptet bare skriver til de tiltenkte lagringsnøklene, siden data i det private lageret blir liggende mellom økter.
 
-## Når modellen står fast
+## Hva kan du gjøre når modellen står fast? [#when-the-model-is-stuck]
 
-Gi modellen navnet på innpakningsklassen. På sidene om bindinger finner du klasser som `_LUAINSTANCE_ScriptedCamera`. Et faktisk klassenavn gir modellen mer å gå etter enn en beskrivelse.
+Gi modellen navnet på innpakningsklassen, for eksempel `_LUAINSTANCE_ScriptedCamera` fra bindingsoversikten. Et konkret klassenavn gir modellen et sikrere holdepunkt enn en beskrivelse av klassen.
 
-Før modellen skriver skriptet, be den forklare hvordan du kan sjekke i spillet at det virker. Hvis det heller ikke hjelper, prøv en annen modell. De har ulike blindsoner.
+Før modellen skriver skriptet, ber du den forklare hvordan du kan kontrollere i spillet at skriptet virker. Hvis det heller ikke hjelper, kan du prøve en annen modell, siden ulike modeller gjerne overser forskjellige ting.
 
-## Se også
+## Relaterte sider [#see-also]
 
 [Kom i gang](/lua/getting-started/), [API-referansen](/lua/api/), [Kontekst og tillatelser](/lua/api/context-and-permissions/) og [Sikkerhetsråd](/lua/security/).

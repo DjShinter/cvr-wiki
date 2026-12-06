@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "매 LateUpdate마다 Transform 목록의 위치를 LineRenderer의 버텍스 위치에 반영합니다."
+description: "LateUpdate가 실행될 때마다 목록에 지정한 Transform의 위치로 LineRenderer의 버텍스를 옮깁니다."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper는 매 프레임 Transform 목록의 위치를 [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html)에 복사합니다. 스크립트 없이 움직이는 본이나 오브젝트 사이에 선을 그릴 때 사용하세요.
+CVR Line Renderer Helper는 매 프레임 지정된 Transform의 위치를 [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html)의 각 버텍스에 복사하므로, 별도의 스크립트 없이 움직이는 본이나 오브젝트를 선으로 이을 수 있습니다.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="아바타, 프롭, 월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |------|------|------|
-| `lineRenderer` | `LineRenderer` | 선을 그릴 대상입니다. 비워 두면 아무 동작도 하지 않습니다. |
-| `points` | `List<Transform>` | 선의 버텍스로 사용할 Transform을 순서대로 지정합니다. |
+| `lineRenderer` | `LineRenderer` | 버텍스 위치를 설정할 대상이며, 이 필드를 비워 두면 컴포넌트는 아무 동작도 하지 않습니다. |
+| `points` | `List<Transform>` | 선이 각 지점을 지나는 순서대로 Transform을 지정합니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-`Start`에서 선의 `positionCount`를 `points`의 항목 수로 설정합니다. 이후 매 `LateUpdate`에서 값이 있는 항목의 위치를 차례대로 버텍스에 기록합니다. 선이 월드 좌표계를 사용하지 않으면 먼저 LineRenderer의 로컬 좌표계로 변환합니다.
+컴포넌트는 `Start`에서 선의 `positionCount`를 `points`의 항목 수로 설정한 뒤, `LateUpdate`가 실행될 때마다 비어 있지 않은 항목의 위치를 순서대로 각 버텍스에 기록합니다. 선을 월드 좌표로 그리지 않는 경우에는 위치를 LineRenderer의 로컬 좌표로 변환한 뒤 기록합니다.
 
-비어 있는 항목은 건너뛰지만 `positionCount`에는 포함되므로 뒤쪽 버텍스가 이전 위치에 남습니다. 목록에 빈 슬롯이 없도록 채우세요.
+빈 슬롯은 건너뛰되 `positionCount`에는 포함하므로, 갱신되지 않은 끝부분의 버텍스는 이전 위치에 남습니다. 모든 슬롯을 채우거나 빈 슬롯을 목록에서 제거합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Material Updater](cvr-material-updater)도 참고하세요.
+머티리얼을 갱신하는 컴포넌트는 [CVR Material Updater](cvr-material-updater)에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
-`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRLineRendererHelper`입니다.
+`Assembly-CSharp.dll`에 컴포넌트 타입 `ABI.CCK.Components.CVRLineRendererHelper`가 있습니다.

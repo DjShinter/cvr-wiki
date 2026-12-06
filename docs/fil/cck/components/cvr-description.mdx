@@ -1,35 +1,35 @@
 ---
 title: "CVR Description"
-description: "Component para sa note na sa editor lang ginagamit at nagpapakita ng rich text na paglalarawan, icon at opsyonal na link sa Inspector."
+description: "Component sa Unity Editor na nagpapakita sa Inspector ng paglalarawang may rich text, icon at opsyonal na link."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-Gamitin ang `CVRDescription` para mag-iwan ng note sa GameObject para sa sarili mo o sa gagamit ng prefab mo. Sa editor lang ito makikita at inaalis ito ng build bago mag-upload.
+Sa `CVRDescription`, maaaring mag-iwan ng tala sa GameObject, bilang sariling paalala o para sa sinumang gagamit ng prefab. Sa Unity Editor lamang umiiral ang component, kaya inaalis ito sa build bago i-upload ang content.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Sa editor lamang" variant="note" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field         | Uri      | Paglalarawan |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Text ng note. Sinusunod ang formatting ng mga rich text tag. |
-| `url`         | `string` | Opsyonal na link. Makikita ito sa Inspector bilang Documentation Url. |
-| `type`        | `int`    | Icon na ipinapakita sa tabi ng note. Ang mga opsyon ay `0` None, `1` Info, `2` Warning at `3` Error. Makikita ito sa Inspector bilang Icon Type. |
-| `locked`      | `bool`   | Kapag `true`, ang tapos na note ang ipinapakita sa Inspector at nakatago ang mga field para sa pag-edit. |
+| `description` | `string` | Teksto ng tala na ipinapakita ayon sa mga rich text tag nito. |
+| `url`         | `string` | Opsyonal na link na may label na Documentation Url sa Inspector. |
+| `type`        | `int`    | Icon sa tabi ng tala, na may mga opsyong `0` None, `1` Info, `2` Warning at `3` Error. Icon Type ang label ng field sa Inspector. |
+| `locked`      | `bool`   | Kapag `true` ang value, ang natapos na tala ang ipinapakita ng Inspector sa halip na ang mga field para sa pag-edit. |
 
-## Paano ito gumagana
+## Pag-edit at pag-lock ng tala [#behaviour]
 
-Habang naka-unlock, ipinapakita sa Inspector ang text area para sa paglalarawan, ang field para sa URL, ang popup para sa icon at ang button na **Lock info**. Kapag ni-lock mo ito, makikita ang paglalarawan sa help box kasama ang pinili mong icon. Kung may value ang `url`, lalabas din ang button na **Read more about this topic** para buksan ang link. Walang button para mag-unlock, kaya ilipat ang Inspector sa Debug mode para ma-edit ulit ang `locked`.
+Habang maaaring i-edit ang tala, ipinapakita ng Inspector ang text area para sa paglalarawan, ang field para sa URL, ang popup para sa icon at ang button na **Lock info**. Kapag naka-lock na ang tala, nasa help box na ang paglalarawan kasama ang napiling icon. Kung may nakatakdang `url`, lalabas din ang button na **Read more about this topic**, na nagbubukas sa link. Walang button para i-unlock ang tala, kaya lumipat sa Debug mode ng Inspector upang muling ma-edit ang `locked`.
 
-Gumagamit ang component ng editor-only marker interface ng CCK na `ICCKEditorOnly`. Dahil dito, inaalis ito ng build bago mag-upload at nilalaktawan ito ng validation. Hindi ito nakakarating sa laro.
+Ginagamit ng component ang marker interface na `ICCKEditorOnly` upang matukoy ng CCK na para lamang ito sa editor. Dahil dito, nilalaktawan ang component sa validation at inaalis ito sa build bago i-upload ang content, kaya hindi ito nakakarating sa laro.
 
-## Kaugnay na page
+## Kaugnay na pahina [#related]
 
-Tingnan ang [CCK Build Action](build-action).
+Tingnan din ang [CCK Build Action](build-action).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 | Uri | Assembly |
 |------|----------|

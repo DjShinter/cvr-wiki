@@ -1,22 +1,22 @@
 ---
-title: "04: Racesysteem met rondes"
-description: "Een racesysteem voor werelden met checkpoints in vaste volgorde, een rondeteller, een snelste rondetijd, een HUD en een reset."
+title: "04: Racesysteem voor meerdere rondes"
+description: "Een racesysteem voor werelden met een vaste checkpointvolgorde, een rondeteller, registratie van de snelste rondetijd, een HUD en een mogelijkheid om opnieuw te beginnen."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "fa615f53d727"
 ---
 
-Dit voorbeeld bouwt met twee samenwerkende behaviours een race met rondes in een wereld. Op het triggergebied van elk checkpoint zit een `Checkpoint`. Via de spelgebeurtenis `OnPlayerTriggerEnter` meldt die aan één `RaceController` wanneer de lokale speler passeert. De controller controleert de volgorde, houdt de huidige ronde en de snelste rondetijd bij en werkt een TMP-HUD bij.
+In dit voorbeeld werken twee scripts samen om in een wereld een race over meerdere rondes te organiseren. Op het GameObject van elk triggergebied luistert een `Checkpoint` naar de spelgebeurtenis `OnPlayerTriggerEnter` en meldt aan de centrale `RaceController` wanneer de lokale speler passeert. De controller controleert of de speler de checkpoints in de juiste volgorde passeert, houdt de huidige ronde en de snelste rondetijd bij en werkt de TMP-HUD bij.
 
-## Scène instellen (wereldcontext)
+## Scèneconfiguratie (wereldcontext) [#scene-setup-world-context]
 
-1. Bouw de hiërarchie van het parcours. Maak ergens in de wereld een hoofdobject `Race` en voeg `RaceController` toe. Maak daaronder de GameObjects `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ... aan, één per checkpoint op het parcours. Voeg aan elk checkpoint een `BoxCollider` (of een andere primitieve collider) toe met `Is Trigger = true`. Maak hem groot genoeg om de speler erdoorheen te laten gaan en voeg de component `Checkpoint` toe. Stel `Race Controller` in op het hoofdobject en `Index` op `0` voor de start- en finishlijn. Geef de rest `1`, `2`, ... in de volgorde waarin spelers ze passeren.
+1. Richt de hiërarchie van het parcours in. Maak ergens in de wereld een hoofdobject `Race` met de component `RaceController` en voeg daaronder voor elk checkpoint op het parcours een GameObject toe (`Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, enzovoort). Geef elk checkpoint een `BoxCollider` (of een andere primitieve collider) met `Is Trigger = true` en kies de afmetingen zo dat de speler erdoorheen gaat. Voeg ook de component `Checkpoint` toe en laat `Race Controller` naar het hoofdobject verwijzen. Geef `Index` de waarde `0` bij de start- en finishlijn en nummer de overige checkpoints vanaf `1`, `2`, enzovoort, in de volgorde waarin spelers ze tijdens een ronde passeren.
 
-2. Voeg de HUD toe. Zet een `Canvas` in de wereldruimte op het hoofdobject van het parcours (of op een bord naast de baan). Voeg daaronder `TextMeshProUGUI`-objecten toe voor het rondenummer, de tijd, de snelste ronde en eventueel een statusregel. Koppel ze aan `lapLabel`, `timeLabel`, `bestLabel` en `statusLabel` op de `RaceController`. Sleep de checkpointcomponenten in wedstrijdvolgorde naar `orderedCheckpoints`, met de start- en finishlijn vooraan, en stel `totalLaps` in (standaard `3`).
+2. Voeg voor de HUD een `Canvas` toe aan het hoofdobject van het parcours of plaats het op een bord naast de baan. Laat het Canvas in het wereldcoördinatenstelsel renderen en voeg onderliggende `TextMeshProUGUI`-objecten toe voor het rondenummer, de tijd, de snelste rondetijd en eventueel een statusregel. Koppel de labels aan `lapLabel`, `timeLabel`, `bestLabel` en `statusLabel` op de `RaceController`. Vul `orderedCheckpoints` door de checkpointcomponenten in de volgorde van de race naar de lijst te slepen, met de start- en finishlijn als eerste. Stel daarna `totalLaps` in (standaard `3`).
 
-3. Zet een `CCKWasmProjectDescriptor` op het hoofdobject van de wereld.
+3. Voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de wereld.
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 ```csharp
 using UnityEngine;
@@ -40,9 +40,9 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-In een WASM-behaviour bereiken spelercolliders Unity's `OnTriggerEnter(Collider)` nooit. Als een collider met de tag `LocalPlayer` of `NetworkPlayer` het triggergebied binnenkomt, slaat `WasmRuntimeBehaviour` de Unity-gebeurtenis over en stuurt die door als spelgebeurtenis `OnPlayerTriggerEnter(Player)` van die specifieke behaviour. De signatuur staat bij [Gebeurtenissen](../events.md). Omdat de gebeurtenis per behaviour binnenkomt, is `this.index` genoeg om `RaceController` te laten weten welk checkpoint de speler is gepasseerd. Het script verwerkt alleen passages van de lokale speler.
+Een WASM-scriptinstantie ontvangt voor colliders van spelers nooit de Unity-gebeurtenis `OnTriggerEnter(Collider)`. Zodra een collider met de tag `LocalPlayer` of `NetworkPlayer` het triggergebied binnenkomt, slaat `WasmRuntimeBehaviour` de Unity-gebeurtenis over en stuurt de spelgebeurtenis `OnPlayerTriggerEnter(Player)` naar de betreffende scriptinstantie. Zie [Gebeurtenissen](../events.md) voor de signatuur. Omdat elke scriptinstantie haar eigen gebeurtenissen ontvangt, volstaat `this.index` om `RaceController` te laten weten welk checkpoint de speler heeft gepasseerd. Het script verwerkt daarbij alleen passages van de lokale speler.
 
-## RaceController
+## RaceController [#racecontroller]
 
 ```csharp
 using UnityEngine;
@@ -211,9 +211,9 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` schrijft pas naar het tijdlabel als de weergegeven honderdsten veranderen. Zo hoeft het script minder vaak tekst naar TMP te schrijven.
+`Update` wijzigt het tijdlabel alleen als de weergegeven honderdsten van een seconde veranderen, zodat het script minder vaak tekst naar TMP hoeft te schrijven.
 
-## De toestandsmachine
+## Toestandsmachine van de race [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -225,33 +225,33 @@ stateDiagram-v2
   LapDone --> Finished: last lap
 ```
 
-| Van | Aanleiding | Naar | Wat er verandert |
+| Begintoestand | Voorwaarde | Volgende toestand | Wijzigingen |
 | --- | --- | --- | --- |
-| Wachten (`raceActive` en `raceFinished` zijn onwaar) | De speler passeert checkpoint 0 | Racen | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
-| Racen | De speler passeert het verwachte checkpoint (1 tot en met N-1) | Racen | `expectedIndex` gaat door naar het volgende checkpoint |
-| Racen | `expectedIndex` is 0 en de speler passeert checkpoint 0 | Ronde voltooid | `bestLapTime` wordt bijgewerkt als deze ronde sneller was |
-| Ronde voltooid | `currentLap` is kleiner dan `totalLaps` | Racen | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
-| Ronde voltooid | `currentLap` is gelijk aan `totalLaps` | Gefinisht | `raceFinished = true`, `raceActive = false` |
+| In afwachting van de start (`raceActive` en `raceFinished` zijn beide onwaar) | De speler passeert checkpoint 0 | Race bezig | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
+| Race bezig | De speler passeert het verwachte checkpoint (1 tot en met N-1) | Race bezig | `expectedIndex` wijst daarna naar het volgende checkpoint |
+| Race bezig | De speler passeert checkpoint 0 terwijl `expectedIndex` op 0 staat | Ronde voltooid | Als de ronde sneller was, krijgt `bestLapTime` de nieuwe snelste rondetijd |
+| Ronde voltooid | `currentLap` ligt onder `totalLaps` | Race bezig | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
+| Ronde voltooid | `currentLap` heeft dezelfde waarde als `totalLaps` | Race voltooid | `raceFinished = true`, `raceActive = false` |
 
-Passeer je een checkpoint in de verkeerde volgorde, dan verschijnt er een statusmelding (`"Missed checkpoint N -- go back!"`) en loopt de ronde door. Wil je strengere regels, pas dan `ReportCheckpoint` aan zodat die de ronde opnieuw start of de rondetijd ongeldig maakt.
+Als de speler een checkpoint in de verkeerde volgorde passeert, verschijnt de statusmelding `"Missed checkpoint N -- go back!"` en loopt de ronde door. Pas voor strengere regels `ReportCheckpoint` zo aan dat de methode de ronde opnieuw start of de rondetijd ongeldig maakt.
 
-## Rechtenmodel
+## Rechtenmodel [#permission-model]
 
-De host stuurt `OnPlayerTriggerEnter` zonder toegangscontrole rechtstreeks naar de behaviour op de trigger. Ook `LocalPlayer.PlayerObject` voert geen toegangscontrole uit. Om TMP-tekst te schrijven, moet het label in je eigen content staan (scope `Self`). De labels in deze wereld voldoen daaraan.
+De host stuurt `OnPlayerTriggerEnter` rechtstreeks naar de scriptinstantie op de trigger, zonder toegangscontrole. Ook `LocalPlayer.PlayerObject` voert geen toegangscontrole uit. Het script kan TMP-tekst wijzigen wanneer het label tot dezelfde content behoort als het script (scope `Self`), zoals bij de labels in deze wereld.
 
-## Waarom elke client de race lokaal bijhoudt
+## Lokale verwerking van de race per client [#why-this-is-client-local]
 
-`ReportCheckpoint` wordt alleen aangeroepen voor de lokale speler. Elke client houdt zijn eigen racetijd bij, zonder netwerksynchronisatie. Dat is bewust zo opgezet. De client van de speler bepaalt zelf of die een checkpoint is gepasseerd. Daardoor hoef je tussen clients geen volgorde af te stemmen of te bepalen welke client beslist.
+`ReportCheckpoint` wordt alleen aangeroepen voor de lokale speler en elke client houdt de eigen racetijd bij zonder gegevens te synchroniseren. Dat is een bewuste keuze, omdat de client van de speler zelf vaststelt of de speler een checkpoint heeft gepasseerd. Daardoor hoeven clients onderling geen volgorde af te stemmen of een beslissende client aan te wijzen.
 
-Voor een klassement met meerdere spelers stuur je bij het voltooien van de laatste ronde met `WasmScripting.Networking.SendMessage` een `Reliable`-bericht waarin je meldt dat je gefinisht bent. Verzamel die berichten op elke client en toon de uitslag in een ander label. [Netwerkcommunicatie](../networking.md) behandelt het versturen en ontvangen.
+Verstuur voor een klassement met meerdere spelers na de laatste ronde via `WasmScripting.Networking.SendMessage` een `Reliable`-bericht dat meldt dat de speler is gefinisht. Verzamel de berichten op elke client en toon de uitslag in een apart label. [Netwerkcommunicatie](../networking.md) beschrijft het verzenden en ontvangen van die berichten.
 
-## Mogelijke uitbreidingen
+## Mogelijke uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Ghostmodus | Sla tijdens een ronde bij elke `FixedUpdate` de uitkomst van `LocalPlayer.CharacterController.GetPosition()` op in een ringbuffer. Speel de snelste ronde bij de volgende poging af met een doorschijnend GameObject als ghost. |
-| Aftellen | Voeg een fase met 3, 2, 1, START toe voordat `raceActive` op waar komt te staan. Gebruik daarvoor verschillen in `Time.time`. `LocalPlayer.CharacterController.SetImmobilized(true)` houdt de speler op zijn startplek tot het startsein. |
-| Sectortijden | Leg bij elk checkpoint `Time.time - lapStartTime` vast en toon het verschil met de beste poging als `+/-`. |
-| Herstartknop | Een UI-knop in de wereldruimte waarvan `OnClick ()` de methode `RaceController.ResetRace()` aanroept. |
+| Ghostmodus | Vraag tijdens een snelste ronde bij elke `FixedUpdate` de positie op met `LocalPlayer.CharacterController.GetPosition()` en bewaar die in een ringbuffer. Speel die ronde bij de volgende poging af met een doorschijnend GameObject als ghost. |
+| Aftelling | Laat het script 3, 2, 1, START aftellen voordat `raceActive` op waar komt te staan. Bereken de verstreken tijd aan de hand van `Time.time` en houd de speler met `LocalPlayer.CharacterController.SetImmobilized(true)` op de startpositie tot het startsein. |
+| Sectortijden | Registreer bij elk checkpoint `Time.time - lapStartTime` en geef met `+/-` aan hoeveel sneller of langzamer de speler daar is dan bij de beste poging. |
+| Herstartknop | Voeg een UI-knop toe in het wereldcoördinatenstelsel en laat `OnClick ()` de methode `RaceController.ResetRace()` aanroepen. |
 
-Bij [Een UnityEvent aan een scriptmethode koppelen](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) lees je wat de build met die `OnClick ()`-koppeling van de herstartknop doet.
+De paragraaf over [UnityEvent-koppelingen met scriptmethoden](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) beschrijft hoe de CCK de `OnClick ()`-koppeling van de herstartknop tijdens de build omleidt.

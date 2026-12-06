@@ -1,21 +1,21 @@
 ---
 title: "CVR Builder Spawnable"
-description: "ビルダーモード用の非推奨コンポーネントで、レンダラーの色を変える機能だけが残っています。クライアントでは未実装で、許可リストにも含まれていません。"
+description: "クライアントで実装されなかったビルダーモード向けの非推奨コンポーネントです。レンダラーの色変更だけが残っており、許可リストには含まれていません。"
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable は、リリースされなかったビルダーモードの名残で、現在は非推奨です。プロップには [CVR Spawnable](cvr-spawnable) を使ってください。
+CVR Builder Spawnable は、未リリースのビルダーモード向けに用意された、現在は非推奨のコンポーネントです。プロップを作成する場合は、[CVR Spawnable](cvr-spawnable) を使います。
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
-## 提供状況
+## 実装状況 [#status]
 
-CCK ではクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付いており、「Not implemented」というコメントとともに Add Component メニューから非表示になっています。シリアライズされるフィールドはありません。処理があるのは `Reset()` だけで、同じゲームオブジェクトに `CVRSpawnable` がすでにあれば、このコンポーネントは自分自身を削除します。ゲームのコンテンツフィルターの許可リストには含まれていません。
+CCK ではクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付き、Add Component メニューから除外する箇所には「Not implemented」とコメントが添えられています。シリアライズ対象のフィールドはなく、`Reset()` で同じゲームオブジェクトに `CVRSpawnable` がある場合に、このコンポーネントを削除する処理だけが入っています。ゲームのコンテンツフィルターの許可リストにも登録されていません。
 
-## ゲーム側のフィールド
+## ゲーム側のフィールド [#game-side-fields]
 
-ゲーム側のクラスには次のフィールドが残っています。CCK 版はこれらをシリアライズしないため、CCK からは設定できません。
+ゲーム側のクラスには次のフィールドが定義されていますが、CCK 版ではシリアライズされないため、CCK から値を設定することはできません。
 
 | 名前                   | 型     | 既定値    | 説明 |
 |------------------------|----------|------------|-------------|
@@ -25,12 +25,12 @@ CCK ではクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付いて
 | `guid`                 | `string` | `""`       | アセット ID です。クラス内で参照される箇所はありません。 |
 | `instanceId`           | `string` | `""`       | インスタンス ID です。クラス内で参照される箇所はありません。 |
 
-`SetColours(string primary, string secondary)` は、`ColorUtility.TryParseHtmlString` で 2 つの文字列を解析し、どちらかが無効なら例外を送出します。両方が有効なら、すべての子レンダラーに `MaterialPropertyBlock` を適用します。`Start()` は保存済みの色を渡してこのメソッドを呼び出します。ゲーム側のクラスにネットワーク通信や同期の処理は残っていません。
+`SetColours(string primary, string secondary)` は `ColorUtility.TryParseHtmlString` で 2 つの文字列を色として解析します。どちらかが無効なら例外をスローし、両方が有効なら、すべての子レンダラーに `MaterialPropertyBlock` を適用します。`Start()` では保存されている色を引数に、このメソッドを呼び出します。ゲーム側のクラスには、ネットワーク通信や同期のコードは残っていません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Spawnable](cvr-spawnable) を参照してください。
+プロップの設定は [CVR Spawnable](cvr-spawnable) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBuilderSpawnable` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBuilderSpawnable` にあります。

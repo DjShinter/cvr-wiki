@@ -1,39 +1,39 @@
 ---
 title: CVR-invoer
-description: "Met CVR.CVRInput lees je in elk script de beweging, kijkrichting en knopstatus van de lokale speler. Een wereldscript kan die invoer ook overschrijven."
+description: "Met CVR.CVRInput kan elk script de bewegingsinvoer, kijkinvoer en knopstatus van de lokale speler uitlezen. Wereldscripts kunnen die invoer ook overschrijven."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "ad6a08bdee09"
 ---
 
-Met `CVR.CVRInput` lees je de invoer van de lokale speler. Je kunt de beweging, kijkrichting, interactie, greepknoppen en knopstatus uitlezen, net als de waarden van het vorige frame en de verschillen tussen beide frames. Dat werkt in werelden, props en avatars. Met de `Set*`-methoden kun je de invoer ook overschrijven. Het spel neemt de gewijzigde waarden alleen over uit de wereld-VM, en alleen als de wereld `OnInputReady` definieert.
+Met `CVR.CVRInput` leest een script de invoer van de lokale speler uit, van bewegen, rondkijken, interactie en grijpen tot de actuele knopstatus. Scripts in werelden, props en avatars hebben toegang tot de huidige waarden, die van het vorige invoerframe en de verschillen daartussen. Een wereldscript kan de invoer ook overschrijven met de `Set*`-methoden. Het spel neemt die wijzigingen alleen over uit de wereld-VM en alleen als de wereld `OnInputReady` definieert.
 
-De host kopieert elk invoerframe een `CVRInputStruct` naar het geheugen van je module. Uitlezen kost daardoor geen hostaanroep.
+De host kopieert per invoerframe een `CVRInputStruct` naar het geheugen van de module, zodat het script de waarden rechtstreeks kan uitlezen zonder hostfunctie aan te roepen.
 
-## Hoe het werkt
+## Invoerverwerking per frame [#how-it-works]
 
-De `CVRInputModuleWasm` van het spel bouwt elk frame een `CVRInputStruct` op met de waarden uit de invoerbeheerder. Dat gebeurt in `Update_Interaction`, waarna de module `OnInputReady` activeert. Elke `WasmVM` handelt die gebeurtenis af in `CallOnInputReady`.
+De invoermodule `CVRInputModuleWasm` stelt elk frame een `CVRInputStruct` samen met de waarden van de invoerbeheerder. Dat gebeurt in `Update_Interaction`, waarna de invoermodule `OnInputReady` activeert en elke `WasmVM` de gebeurtenis via `CallOnInputReady` afhandelt.
 
-1. Bij het opstarten roept de VM de gastexport `CVR_Input_GetInputPointer()` één keer aan om te bepalen waar de gast zijn invoerstatus bewaart.
-2. Elk invoerframe verplaatst de host de vorige struct naar de plek direct achter de huidige struct en schrijft daarna de nieuwe struct. Dit gebeurt als de VM niet is gecrasht en actieve behaviours heeft.
-3. Als de behaviours van de VM `OnInputReady` definiëren, roept de host `CVR_WasmBehaviour_OnInputReady` aan voor alle actieve behaviours.
-4. Na die aanroep leest de host de struct alleen voor de wereld-VM (`ScriptContext.RunningInWorld`) terug en wijst die toe aan `CVRInputModuleWasm.Instance.Input`. De module schrijft de waarden vervolgens naar de invoerbeheerder, zodat je met die waarden de speler bestuurt.
+1. Bij de initialisatie roept de VM eenmaal de gastexport `CVR_Input_GetInputPointer()` aan om het geheugenadres van de invoerstatus in de gastmodule op te vragen.
+2. Als de VM niet is gecrasht en actieve scriptinstanties heeft, verplaatst de host per invoerframe eerst de vorige struct naar de plek direct achter de huidige struct. Daarna schrijft de host de nieuwe struct op de oorspronkelijke plek.
+3. Als de scriptinstanties in de VM `OnInputReady` definiëren, roept de host `CVR_WasmBehaviour_OnInputReady` voor alle actieve scriptinstanties aan.
+4. Na die aanroep leest de host de struct uitsluitend uit de wereld-VM (`ScriptContext.RunningInWorld`) terug en wijst die toe aan `CVRInputModuleWasm.Instance.Input`. De module geeft de waarden vervolgens door aan de invoerbeheerder, zodat de wijzigingen doorwerken in de besturing van de speler.
 
-VM’s van props en avatars doorlopen alleen stap 1 tot en met 3. Alles wat ze schrijven blijft daardoor in hun eigen geheugen. Uitlezen werkt wel. Zo lees je in een propscript muisklikken uit, want `UnityEngine.Input` heeft voor props geen binding en geeft er altijd `0` of `false` terug.
+VM’s voor props en avatars doorlopen alleen stap 1 tot en met 3. Wijzigingen blijven daardoor in het geheugen van de eigen VM, terwijl de invoer wel beschikbaar blijft om uit te lezen. Voor propscripts is dit de manier om muisklikken te registreren, omdat `UnityEngine.Input` voor props geen binding heeft en daar altijd `0` of `false` teruggeeft.
 
-## Welke knop hoort bij welk veld?
+## Knoptoewijzing op desktop en in VR [#which-button-is-which]
 
-| Veld en knopbit | Desktop (standaardbediening) | VR |
+| Veld en knopbit | Desktop (standaardtoewijzing) | VR |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | Linkermuisknop (de actie Interact) | Trekker op de rechtercontroller |
-| `GripRight`, `CVRButton.GripRight` | Rechtermuisknop (de actie Grab) | Greepknop op de rechtercontroller |
-| `InteractLeft`, `GripLeft` | Geen muisbediening | Trekker en greepknop op de linkercontroller |
+| `InteractRight`, `CVRButton.InteractRight` | Linkermuisknop (actie Interact) | Trekker van de rechtercontroller |
+| `GripRight`, `CVRButton.GripRight` | Rechtermuisknop (actie Grab) | Greepknop van de rechtercontroller |
+| `InteractLeft`, `GripLeft` | Geen toewijzing aan muisknoppen | Trekker en greepknop van de linkercontroller |
 
-De desktopbediening komt uit `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`. Die module vult de velden voor interactie en de greepknoppen in de invoerbeheerder met de acties `Interact` en `Grab` uit `DesktopControls`. Die zijn gekoppeld aan `<Mouse>/leftButton` en `<Mouse>/rightButton`. Dit zit allemaal in `Assembly-CSharp.dll`. Op desktop zijn de waarden `0` of `1`. In VR zijn ze analoog.
+Op desktop vult `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` de velden voor interactie en de greepknoppen in de invoerbeheerder op basis van de acties `Interact` en `Grab` uit `DesktopControls`, waaraan respectievelijk `<Mouse>/leftButton` en `<Mouse>/rightButton` zijn toegewezen. Deze onderdelen staan allemaal in `Assembly-CSharp.dll`. Op desktop zijn de waarden `0` of `1`, terwijl ze in VR analoog zijn.
 
-`CVRInput` geeft niet aan of er een menu openstaat of dat de speler aan het typen is. Het is nog niet bevestigd of het spel de waarden voor interactie en de greepknoppen op nul zet zolang een menu focus heeft. Als een prop klikken voor een menu moet negeren, lees dan de [handleiding voor propscripts](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
+`CVRInput` geeft niet door of er een menu openstaat of de speler aan het typen is. Of het spel de waarden voor interactie en de greepknoppen op nul zet zolang een menu de focus heeft, is nog niet bevestigd. Raadpleeg de [handleiding voor propscripts](../prop-scripting.md#read-clicks-on-desktop-and-in-vr) als een prop muisklikken moet negeren die voor een menu bedoeld zijn.
 
-## Invoer uitlezen
+## Invoerwaarden [#reading]
 
 ```csharp
 // Buttons
@@ -60,21 +60,21 @@ Vector3 moveDelta = CVRInput.MovementDelta;
 | `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
 | `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
 
-Je leest de waarden van het meest recente invoerframe. In `Update` en latere gebeurtenissen zijn ze dus al bijgewerkt.
+Tijdens `Update` en latere gebeurtenissen zijn de waarden al bijgewerkt met de invoer uit het meest recente invoerframe.
 
-## Aandachtspunten in module 0.0.86
+## Afwijkende retourwaarden in module 0.0.86 [#caveats-in-module-0086]
 
-De namen van de hulpfuncties in CCK WASM-module 0.0.86 kunnen je op het verkeerde been zetten. Dit zijn hun retourwaarden.
+In versie 0.0.86 van de CCK WASM-module geven de hulpfuncties andere waarden terug dan hun namen suggereren.
 
-| Lid | Retourwaarde |
+| API-element | Werkelijke retourwaarde |
 | --- | --- |
-| `GetButtonDown(b)` | `true` in elk frame waarin je de knop ingedrukt houdt |
-| `WasButtonDown(b)` | `true` als de knop in het vorige invoerframe ingedrukt was |
-| `WasPressedThisFrame(b)` | `true` als de knopstatus in dit frame verandert, dus zowel bij indrukken als bij loslaten |
-| `WasReleasedThisFrame(b)` | Dezelfde waarde als `WasPressedThisFrame(b)` |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` en de andere verschillen | De waarde van het vorige frame min die van het huidige frame. Het teken is dus omgekeerd ten opzichte van een gebruikelijk verschil. |
+| `GetButtonDown(b)` | `true` zolang de knop in het huidige frame ingedrukt is, dus ook in de frames na het indrukken |
+| `WasButtonDown(b)` | `true` als de knop tijdens het vorige invoerframe ingedrukt was |
+| `WasPressedThisFrame(b)` | `true` zodra de knopstatus in dit frame verandert, zowel bij indrukken als bij loslaten |
+| `WasReleasedThisFrame(b)` | Dezelfde retourwaarde als `WasPressedThisFrame(b)` |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` en de overige verschillen | De vorige waarde min de huidige, dus met het omgekeerde teken van de gebruikelijke berekening (huidig min vorig) |
 
-Vergelijk de knopstatus in beide frames om te zien of de speler de knop indrukt of loslaat.
+Vergelijk de knopstatus van het huidige frame met die van het vorige frame om vast te stellen of de speler de knop heeft ingedrukt of losgelaten.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +82,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Knoppen
+## Knopbits [#buttons]
 
 ```csharp
 [Flags]
@@ -97,9 +97,9 @@ public enum CVRButton : ulong
 }
 ```
 
-De `CVRButton` van het spel zelf heeft dezelfde waarden.
+Ook in het spel zelf heeft `CVRButton` deze waarden.
 
-## Invoer overschrijven (wereldscripts)
+## Overschrijven van invoer in wereldscripts [#overriding-world-scripts]
 
 ```csharp
 CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
@@ -110,9 +110,9 @@ CVRInput.SetButton(CVRButton.Jump, true);
 CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
 ```
 
-De setters schrijven naar de struct in het gastgeheugen. Om die waarden in het spel te gebruiken, moet je script in de wereld-VM draaien en moet minstens één behaviour in de wereld `OnInputReady` definiëren. Pas na die aanroep leest de host de struct terug.
+De setters werken de struct in het gastgeheugen bij. Alleen als het script in de wereld-VM draait en minstens één scriptinstantie in de wereld `OnInputReady` definieert, neemt het spel de gewijzigde invoer over. De host leest de struct namelijk pas terug nadat de aanroepen voor die gebeurtenis zijn afgehandeld.
 
-Stel de waarden ook binnen `OnInputReady` in. De host overschrijft de struct vóór elke aanroep met nieuwe invoer. Alles wat je in `Update` instelt, is daardoor bij het volgende invoerframe weg.
+Stel de waarden ook binnen `OnInputReady` in, want de host schrijft vóór elke verwerking van die gebeurtenis de nieuwste invoer naar de struct. Waarden die in `Update` zijn ingesteld, gaan daardoor bij het volgende invoerframe verloren.
 
 ```csharp
 using CVR;
@@ -132,13 +132,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-De invoermodule registreert indrukken en loslaten zodra de status van een interactieknop of greepknop verandert. Zet je een knop één frame aan en het volgende frame weer uit, dan registreert de module eerst het indrukken en daarna het loslaten.
+De invoermodule leidt uit veranderingen in de knopstatus af wanneer een interactie- of greepknop wordt ingedrukt of losgelaten. Als een script de knopstatus één frame op ingedrukt zet en het volgende frame weer op losgelaten, registreert de module eerst het indrukken en daarna het loslaten.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
-`void OnInputReady()` draait elk invoerframe één keer op elke behaviour die de methode definieert, in elke VM. Houd de methode kort. De host roept haar aan tijdens het verwerken van de invoer, met hetzelfde rekenbudget per aanroep als andere gebeurtenissen (zie [Limieten](../limits.md)).
+De naam kan aan een eenmalige initialisatie doen denken. De host roept `void OnInputReady()` in elke VM echter eenmaal per invoerframe aan voor elke scriptinstantie die de methode definieert. Houd de afhandeling kort, want ze vindt plaats tijdens de invoerverwerking en heeft hetzelfde rekenbudget per aanroep als andere gebeurtenissen (zie [Limieten](../limits.md)).
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +153,8 @@ public struct CVRInputStruct
 }
 ```
 
-Dit is de indeling die de host naar het gastgeheugen kopieert, met de kopie van het vorige frame direct erachter. Gebruik doorgaans de eigenschappen van `CVRInput` om die waarden uit te lezen.
+De host kopieert de huidige invoer volgens deze indeling naar het gastgeheugen, met de kopie van het vorige frame direct erachter. Lees de waarden doorgaans uit via de eigenschappen van `CVRInput`.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Gebeurtenissen](../events.md) beschrijft wanneer en hoe de host `OnInputReady` aanroept. Met [LocalPlayer.CharacterController](character-controller.md) pas je de bewegingsfysica zelf aan. In [Beschikbare bindings](bindings-surface.mdx) zie je dat `UnityEngine.Input` alleen voor wereldscripts is gebonden.
+De pagina [Gebeurtenissen](../events.md) beschrijft wanneer en hoe de host `OnInputReady` aanroept. Gebruik [LocalPlayer.CharacterController](character-controller.md) als de bewegingsfysica zelf moet veranderen. De pagina [Beschikbare bindings](bindings-surface.mdx) vermeldt dat alleen wereldscripts een binding voor `UnityEngine.Input` hebben.

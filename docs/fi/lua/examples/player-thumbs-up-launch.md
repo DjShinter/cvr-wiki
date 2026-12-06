@@ -1,11 +1,11 @@
 ---
-title: "Sinkaisu kahdella peukulla"
-description: "Sinkauta paikallinen pelaaja ylöspäin, kun hän näyttää peukkua molemmilla käsillä."
+title: "Pelaajan sinkaisu peukalo ylös -eleellä"
+description: "Skripti sinkauttaa paikallisen pelaajan ylöspäin, kun pelaajan molemmat peukalot osoittavat ylöspäin."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Tämä skripti sinkauttaa paikallisen pelaajan ylöspäin, kun hän näyttää peukkua molemmilla käsillä (käsiele `2`). Maailmaskriptinä se toimii aina. Avatarin tai esineen skriptissä `AddForce` vaikuttaa vain, jos maailma sallii lentämisen ja pelaajan liikkumisasetukset sallivat sen. Katso [PlayerAPI](../api/player-api#who-can-call-what).
+Skripti sinkauttaa paikallisen pelaajan ylöspäin, kun tämä tekee kummallakin kädellä peukalo ylös -eleen (`2`). Maailmaskriptinä esimerkki toimii aina. Avatarin tai propin skriptissä `AddForce` vaikuttaa pelaajaan vain, jos maailma sallii lentämisen ja pelaajan liikkumisasetukset sallivat voiman käytön. Ehdot kuvataan tarkemmin sivulla [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

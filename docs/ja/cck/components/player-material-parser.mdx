@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "プレイヤーの位置をマテリアルに書き込んでいた非推奨のコンポーネントです。現在はゲームがグローバルなシェーダー配列として位置を公開します。"
+description: "かつてプレイヤーの位置をマテリアルに書き込んでいた、非推奨のコンポーネントです。現在はゲームがその位置をグローバルなシェーダー配列で公開します。"
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser は非推奨で、ゲーム内では何も行いません。CCK のクラスには対象のマテリアルとプロパティ名が残っていますが、ゲーム側の `PlayerMaterialParser` は空です。現在、シェーダーはプレイヤーの位置をグローバルなシェーダープロパティから取得します。
+Player Material Parser は非推奨で、ゲーム内では動作しません。CCK 側のクラスには対象のマテリアルとプロパティ名を保持するフィールドがありますが、ゲーム側には `PlayerMaterialParser` のクラス定義だけが残っています。現在、シェーダーがプレイヤーの位置を取得する際は、グローバルなシェーダープロパティを参照します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## フィールド（CCK）
+## フィールド（CCK） [#fields-cck]
 
 | 名前 | 型 | 既定値 |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Player Material Parser は非推奨で、ゲーム内では何も行いません
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## 動作
+## 動作 [#behaviour]
 
-CCK では `[CVRComponent(ComponentStatus.Deprecated)]` でクラスを非推奨にし、`[AddComponentMenu("/")]` でメニューから隠しています。ゲーム側のクラスにはフィールドも処理もありません。古いコンテンツを引き続き読み込めるように、許可リストには残っています。
+CCK では `[CVRComponent(ComponentStatus.Deprecated)]` でクラスを非推奨とし、`[AddComponentMenu("/")]` で Add Component メニューに表示されないようにしています。ゲーム側のクラスにはフィールドも処理もなく、許可リストに残っているのは、古いコンテンツを引き続き読み込めるようにするためです。
 
-## 代替手段
+## グローバルなシェーダープロパティ [#replacement]
 
-現在は、ゲームがそれぞれ 255 エントリーのグローバルな `Vector4` 配列を設定します。どのシェーダーからでも読み取れます。
+現在は、コンポーネントを介さず、ゲームが次のグローバルな `Vector4` 配列を設定します。各配列は 255 要素で、どのシェーダーからでも読み取れます。
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-古いシェーダーを移植するときは、接頭辞の `_CVR_` に注意してください。以前の既定のプロパティ名にはこの接頭辞がありませんでした。
+古いシェーダーを移植する際は、プロパティ名に `_CVR_` が付いているかを確認します。以前の既定名にはこの接頭辞がありませんでした。
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降、リモートプレイヤーの実際のボーン位置は取得できません。胸、手、足のエントリーの XYZ はゼロになります。手のジェスチャー値は `w` に残ります。表示中のリモートアバターでは、ルートの位置からルート自身の上方向へ、ネットワークで受け取った目の高さの分だけずらした位置を頭のエントリーに使います。腰のエントリーには、描画に使う腰のボーンの位置に代わって、ネットワークで受け取ったポーズの位置を使います。ゲームが無効にしたリモートアバターではルートのエントリーだけが残り、頭と腰はゼロになります。このため、シェーダーでリモートアバターの手足の位置を読むと原点が返ります。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降、リモートプレイヤーの実際のボーン位置は配列に書き込まれなくなり、胸、手、足に対応する要素の XYZ はゼロになります。ただし、手のジェスチャー値は `w` に残ります。表示中のリモートアバターでは、ルートの位置からルート自体の上方向に、ネットワークで受け取った目の高さの分だけ移動した位置を頭の要素に書き込みます。腰の要素には、描画に使う腰のボーンの位置に代えて、ネットワークで受け取ったポーズを使います。ゲームが無効にしたリモートアバターでは、ルートの要素だけに位置が残り、頭と腰はゼロになります。シェーダーがリモートアバターの手足の位置を読み取ると、原点が得られます。
 :::
 
-## ソース
+## 実装の参照先 [#source]
 
-該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.PlayerMaterialParser` と `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` です。
+実装の参照先は、`Assembly-CSharp.dll` の `ABI.CCK.Components.PlayerMaterialParser` と `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` です。

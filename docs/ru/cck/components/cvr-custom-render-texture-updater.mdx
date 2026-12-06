@@ -1,35 +1,35 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Вызывает Update() у назначенной CustomRenderTexture один раз за кадр."
+description: "Запрашивает обновление назначенной CustomRenderTexture раз за кадр вызовом Update()."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
 sourceHash: "361ed4560a79"
 ---
 
-Компонент CVR Custom Render Texture Updater один раз за кадр вызывает [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) у назначенной вами [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html).
+CVR Custom Render Texture Updater раз за кадр вызывает метод [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) у [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html), указанной в настройках компонента.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |-----------------------|-----------------------|-------------|
 | `customRenderTexture` | `CustomRenderTexture` | Текстура, которую нужно обновлять каждый кадр. Пока она не назначена, игра пропускает обновления. |
 | `updatePeriod` | `float` | (Появится в public-nightly.) Интервал между обновлениями в секундах, по умолчанию `0`. При `0` или меньшем значении текстура по-прежнему обновляется каждый кадр. |
 
-:::note[Coming in public-nightly]
-Начиная со сборки 27128313 (2026-12-03), у компонента есть поле `updatePeriod`. Если значение положительное, компонент обновляет текстуру не чаще одного раза за этот интервал по игровому времени (`Time.time`). Lua-скрипты, кроме скриптов событий, могут читать `updatePeriod` у любого такого компонента и менять его у компонентов в собственном контенте.
+:::note[Предстоящие изменения в ветке public-nightly]
+В сборке 27128313 (2026-12-03) появилось поле `updatePeriod`. Если задать положительное значение, компонент будет обновлять текстуру не чаще одного раза за указанный интервал, который отсчитывается по игровому времени (`Time.time`). Скрипты Lua, кроме скриптов событий, могут читать `updatePeriod` у любого экземпляра компонента, а менять значение могут только у экземпляров в собственном контенте.
 :::
 
-Если фильтр контента у зрителя блокирует камеры для этого контента, игра удаляет компонент (правило `Removable.Cameras`).
+Если настройки фильтра контента у зрителя запрещают камеры в этом контенте, игра удаляет компонент по правилу `Removable.Cameras`.
 
-:::note[Coming in public-nightly]
-Начиная со сборки 27128313 (2026-12-03), когда игра загружает аватар или предмет и создаёт для него отдельную копию Custom Render Texture, она также копирует материалы обновления и инициализации, если те ссылаются на текстуру рендеринга. В этих материалах игра подставляет копии текстур рендеринга данного контента вместо общих оригиналов. Если у исходного ресурса текстуры выбран режим Realtime, игра переключает копию на OnDemand и обновляет её с корневого объекта контента с интервалом `updatePeriod`. Пока корневой объект неактивен, текстура не обновляется. Если затем изменить у копии `updateMode` или `updatePeriod` из скрипта, обновления продолжатся с прежним интервалом.
+:::note[Предстоящие изменения в ветке public-nightly]
+Начиная со сборки 27128313 (2026-12-03), когда при загрузке аватара или предмета игра создаёт для него копию Custom Render Texture, она копирует и материалы обновления и инициализации, которые ссылаются на текстуры рендеринга. Копии материалов используют текстуры, скопированные для этого контента. Если у исходного ресурса текстуры задан режим Realtime, игра переключает копию в режим OnDemand и обновляет её через корневой объект контента с интервалом, заданным полем `updatePeriod` текстуры. Обновления приостанавливаются, пока корневой объект неактивен. Если впоследствии скрипт поменяет у копии `updateMode` или `updatePeriod`, обновления продолжатся с прежним интервалом.
 :::
 
-## См. также
+## См. также [#related]
 
-См. [CVR Blitter](cvr-blitter) и [CVR Global Shader Updater](cvr-global-shader-updater).
+[CVR Blitter](cvr-blitter) и [CVR Global Shader Updater](cvr-global-shader-updater)
 
-## Исходный код
+## Исходный код [#source]
 
 `ABI.CCK.Components.CVRCustomRenderTextureUpdater` в `Assembly-CSharp.dll`.

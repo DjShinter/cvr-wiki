@@ -1,39 +1,39 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Knytter et Lua-script til en prop, en avatar eller en verden. Scriptet kører på klienten og modtager livscyklus-, input- og CVR API-hændelser."
+description: "Kører et Lua-script på klienten for en prop, en avatar eller en verden og formidler hændelser fra Unitys livscyklus, brugerinput og CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "d3df66cb1742"
 ---
 
-CVR Lua Client Behaviour kører et Lua-scriptasset på klienten for en avatar, en prop eller en verden. Spillet kalder de hændelsesfunktioner fra Unity og ChilloutVR, som du definerer i scriptet, f.eks. `Start`, `Update` eller `OnPlayerJoined`.
+CVR Lua Client Behaviour knytter et Lua-scriptasset til en avatar, en prop eller en verden, så scriptet kan køre på klienten. Når Unity eller ChilloutVR udløser en hændelse, kalder spillet den tilsvarende funktion, hvis scriptet definerer den. Det kan f.eks. være `Start`, `Update` eller `OnPlayerJoined`.
 
-<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-I komponentmenuen hedder den **ChilloutVR/CVR Lua ClientBehaviour**. Den nedarver fra `CVRBaseLuaBehaviour` og implementerer `IStateMachineCallbackReceiver`, så scriptet også modtager tilbagekald fra Animator-tilstandsmaskinen.
+I komponentmenuen står komponenten som **ChilloutVR/CVR Lua ClientBehaviour**. Den arver fra `CVRBaseLuaBehaviour` og implementerer `IStateMachineCallbackReceiver`, så callbacks fra Animatorens tilstandsmaskine også når frem til scriptet.
 
 :::note
-Her finder du komponentens felter og de hændelser, du kan håndtere i et script. Hvis du vil lære at skrive et script, kan du åbne [Lua-afsnittet](/lua) og begynde med [Hello World](/lua/hello-world).
+Her beskrives komponentens felter og de funktioner, som et script kan definere for at reagere på hændelser. Hvis du vil skrive et Lua-script, kan du finde en introduktion i [Lua-afsnittet](/lua). Begynd med [Hello World](/lua/hello-world).
 :::
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `asset` | `CVRLuaScript` | ingen | Scriptasset, der skal køres. Feltet er påkrævet. `CVRLuaScript` er et ScriptableObject, som indeholder scriptets tekst (`m_ScriptText`) og stien til kildefilen (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Feltet er defineret i basisklassen og kan ikke animeres. På avatarer kører scriptet kun på klienten hos den spiller, der bruger avataren. På props kører det kun på klienten hos spilleren, der spawnede proppen. Verdener ignorerer foreløbig feltet. |
-| `boundObjects` | `BoundObject[]` | tom | Feltet er defineret i basisklassen. Scriptet får disse par af navne og objekter, når det starter. |
+| `asset` | `CVRLuaScript` | ingen | Det scriptasset, som komponenten skal køre. Feltet kræver et `CVRLuaScript`, et ScriptableObject med scriptets tekst (`m_ScriptText`) og stien til kildefilen (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | Feltet er defineret i basisklassen og kan ikke animeres. På en avatar kører scriptet kun på klienten hos den spiller, der bruger avataren, og på en prop kun på klienten hos den spiller, der spawnede proppen. Indstillingen har foreløbig ingen virkning i verdener. |
+| `boundObjects` | `BoundObject[]` | tom | Feltet er defineret i basisklassen og angiver de par af navne og objekter, som scriptet får ved start. |
 
-### BoundObject
+### BoundObject [#boundobject]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `name` | `string` | Nøgle, som scriptet bruger til at slå objektet op. |
-| `boundThing` | `UnityEngine.Object` | Et vilkårligt Unity-objekt, f.eks. et GameObject, en komponent, en Animator eller en lydkilde. |
+| `name` | `string` | Den nøgle, scriptet slår objektet op med. |
+| `boundThing` | `UnityEngine.Object` | Et vilkårligt Unity-objekt, f.eks. et GameObject eller en komponent som Animator eller Audio Source. |
 
-## Understøttede hændelsesfunktioner
+## Understøttede hændelsesfunktioner [#supported-event-functions]
 
-Du kan implementere hver af Lua-funktionerne nedenfor i dit script. Navnene følger Unitys meddelelsesnavne, suppleret med nogle funktioner, der er særlige for CVR.
+Et Lua-script kan definere hver af funktionerne i tabellen. Funktionsnavnene følger Unitys navne på meddelelser og omfatter desuden en række hændelser, der er specifikke for ChilloutVR.
 
 | Gruppe | Funktioner |
 | --- | --- |
@@ -48,24 +48,24 @@ Du kan implementere hver af Lua-funktionerne nedenfor i dit script. Navnene føl
 | Partikler | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
 | CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
 | VR-tilstand | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
-| Sene hændelser | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Hændelser efter opdateringsfaser | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Tilstandsmaskine | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizmo under kørsel | `OnDrawRuntimeGizmos`. Hvis du definerer funktionen, tilføjer komponenten en `RuntimeGizmo`, der kalder den fra `LateUpdate`, mens der kan tegnes gizmoer. |
+| Gizmo under kørsel | Hvis scriptet definerer `OnDrawRuntimeGizmos`, tilføjer komponenten en `RuntimeGizmo`, der kalder funktionen fra `LateUpdate` i en kontekst, hvor funktionen kan tegne gizmoer. |
 
-Ved hændelser fra CVR API og kollisioner modtager scriptet Unity-objekter indpakket i `_LUAINSTANCE_*`-objekter som `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` og `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentationen til Lua API beskriver, hvad hvert objekt giver adgang til.
+Ved hændelser fra CVR API og ved kollisioner får scriptet data via Lua-wrappere af typen `_LUAINSTANCE_*`, f.eks. `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` og `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentationen til Lua API beskriver, hvad de enkelte wrappere giver adgang til.
 
-## Afvikling
+## Hændelseskald og tidsgrænser [#execution-notes]
 
-Spillet registrerer hændelseslyttere i `Start` og fjerner dem i `OnDestroy`. Det tilføjer kun en lytter, hvis scriptet definerer den tilsvarende funktion.
+I `Start` registrerer spillet kun hændelseslyttere for funktioner, som scriptet definerer. Spillet fjerner lytterne igen i `OnDestroy`.
 
-Hvert hændelseskald har en tidsgrænse på 1000 ms. Der er afsat 5000 ms til at indlæse og køre scriptet første gang. Overskrider scriptet en af grænserne, registrerer spillet det som crashet.
+Et hændelseskald må tage op til 1000 ms, mens der er 5000 ms til både at indlæse scriptet og køre det første gang. Hvis scriptet overskrider en af tidsgrænserne, registrerer spillet, at scriptet er gået ned.
 
-Kun spillet kan kalde en Unity-hændelsesfunktion. Hvis du f.eks. kalder `Update()` fra Lua, får du fejlen "Game Event function, and can't be manually called!".
+Unity-hændelsesfunktioner kan kun kaldes gennem spillets hændelsessystem. Et manuelt kald til f.eks. `Update()` fra Lua udløser fejlmeddelelsen »Game Event function, and can't be manually called!«.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).
+Se også [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) og [CVR Avatar](cvr-avatar).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` og `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` i `Assembly-CSharp.dll`.
+Typerne `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` og `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` ligger i `Assembly-CSharp.dll`.

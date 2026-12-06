@@ -1,22 +1,22 @@
 ---
 title: "02: Klikkteller"
-description: En knapp som øker en teller i et TextMeshPro-tekstfelt ved hjelp av omkobling av vedvarende kall i Unity.
+description: En knapp i brukergrensesnittet øker telleren i et TextMeshPro-tekstfelt via et vedvarende Unity-kall som CCK kobler om.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-Dette eksemplet viser hvordan en knapp i brukergrensesnittet kaller et WASM-skript. Det vedvarende kallet i `UnityEngine.UI.Button.onClick` peker på en `public` metode merket med `[ExternallyVisible]` i `ClickCounter`-komponenten. Når CCK bygger, skrives kallet om slik at klikket når WASM-gjesten som `TriggerScriptEvent("OnClicked")`. Telleren vises i et `TextMeshProUGUI`-tekstfelt.
+Eksemplet viser hvordan en knapp i brukergrensesnittet kaller en metode i et WASM-skript. I `UnityEngine.UI.Button.onClick` er det vedvarende kallet koblet til en `public` metode med attributtet `[ExternallyVisible]` på komponenten `ClickCounter`. Under bygging kobler CCK om kallet slik at et klikk når WASM-gjesten som `TriggerScriptEvent("OnClicked")`. Tellerverdien vises i et `TextMeshProUGUI`-tekstfelt.
 
-## Sceneoppsett (verdenskontekst)
+## Sceneoppsett (verdenskontekst) [#scene-setup-world-context]
 
-Opprett et `Canvas` som gjengis i verdenskoordinater, med to underobjekter. Bruk en `Button` (`UnityEngine.UI.Button`) for klikk og et `TextMeshProUGUI`-tekstfelt for telleren. Du kan også legge til en ekstra `Button` for å nullstille telleren.
+Opprett et `Canvas` som gjengis i verdenskoordinater, og legg til to underordnede objekter, en `Button` (`UnityEngine.UI.Button`) og et `TextMeshProUGUI`-tekstfelt for tellerverdien. Hvis du vil ha en knapp for nullstilling, legger du til en ekstra `Button`.
 
-Legg til et GameObject med `ClickCounter`-komponenten, og dra tekstfeltet inn i `Display`. I knappens **OnClick ()**-liste velger du `ClickCounter`-komponenten som mål og deretter `OnClicked`. Velg `OnResetClicked` i listen til nullstillingsknappen. Legg en `CCKWasmProjectDescriptor` på innholdsroten, altså verdensroten.
+Legg til et GameObject med komponenten `ClickCounter` og dra tekstfeltet til `Display`. Velg `ClickCounter` som mål i knappens **OnClick ()**-liste, og velg deretter `OnClicked`. Velg `OnResetClicked` i den tilsvarende listen for nullstillingsknappen. Legg en `CCKWasmProjectDescriptor` på innholdets rotobjekt, altså på verdenens rotobjekt.
 
-Skriptet har ingen referanse til knappen. `UnityEngine.UI.Button` har ingen Unity-binding, så hele koblingen ligger i systemet for vedvarende kall.
+Hele koblingen ligger i systemet for vedvarende kall fordi `UnityEngine.UI.Button` mangler en Unity-binding. Skriptet har derfor ingen referanse til knappen.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Kildefilen er `examples/02_ClickCounter.cs`.
+Kildekoden ligger i `examples/02_ClickCounter.cs`.
 
-## Hva skjer under byggingen?
+## Omkobling under bygging [#what-happens-at-build-time]
 
-For hvert `PersistentCall` i `Button.onClick` som peker på en `WasmBehaviour`, endres `m_Target` slik at det peker på erstatningen `WasmRuntimeBehaviour` på samme GameObject. `m_MethodName` erstattes med `TriggerScriptEvent` for tilbakekall uten returverdi, som `OnClicked`. Det opprinnelige metodenavnet `"OnClicked"` lagres som `m_StringArgument`.
+For hvert `PersistentCall` i `Button.onClick` med en `WasmBehaviour` som mål endrer CCK `m_Target` til å peke på `WasmRuntimeBehaviour`, som erstatter skriptkomponenten på samme GameObject. For callbacker uten returverdi setter CCK `m_MethodName` til `TriggerScriptEvent`. Med `OnClicked` som callback lagrer CCK det opprinnelige metodenavnet `"OnClicked"` i `m_StringArgument`.
 
-Når du klikker i spillet, kalles `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`. Metodenavnet sendes videre til gjesteeksporten `scripting_call_trigger_script_event`, og den genererte koden slår opp `OnClicked` på komponenten og kaller metoden. Bare metoder merket med `[ExternallyVisible]` er tilgjengelige her, så bruk attributtet på alle metoder som skal kalles av en UnityEvent.
+Når spilleren klikker på knappen, sender `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` metodenavnet til gjesteeksporten `scripting_call_trigger_script_event`. Den genererte koden slår så opp `OnClicked` på denne skriptkomponenten og kaller metoden. Koden gjør bare metoder med attributtet `[ExternallyVisible]` tilgjengelige, så merk alle metoder som skal kunne kalles fra en UnityEvent.
 
-[Omkobling av Unity-hendelser](../unity-events-rewiring.md) beskriver hele mekanismen, også hvordan argumenter med en bestemt type overføres med to kall.
+Siden om [omkobling av Unity-hendelser](../unity-events-rewiring.md) beskriver hele mekanismen, inkludert hvordan to kall overfører et argument av en bestemt type.
 
-## Eksempler med argumenter av ulike typer
+## Eksempler på argumenter med angitt type [#typed-argument-examples]
 
 | Metode | Omkobling |
 | --- | --- |
-| `AddAmount(int)` | Koble den til med et statisk heltallsargument i Inspector. Byggeprosessoren setter inn `set__InternalEventIntArg(42)` + `TriggerScriptEventInt("AddAmount")`. |
-| `SetLabel(string)` | Det samme med `set__InternalEventStringArg` + `TriggerScriptEventString`. |
+| `AddAmount(int)` | Angi et statisk heltallsargument i Inspector når du kobler til metoden. Under bygging setter CCK inn kallparet `set__InternalEventIntArg(42)` + `TriggerScriptEventInt("AddAmount")`. |
+| `SetLabel(string)` | Samme fremgangsmåte, med kallparet `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 
-Bare metoder med ett argument kan kobles om på denne måten (se reglene under [Hendelser](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings)).
+Denne omkoblingen gjelder bare metoder med ett argument. Reglene står på siden om [hendelser](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## Tillatelsesmodell
+## Tillatelsesmodell [#permission-model]
 
-Kallet går fra inndata i Unity til `Button.onClick`. Derfra går det via det vedvarende kallet, `WasmRuntimeBehaviour` og gjesteeksporten før det når metoden din. For å skrive til `TextMeshProUGUI.text` må tekstfeltet ligge i ditt eget innhold (tilgangsområdet `Self`). Et tekstfelt i samme verden oppfyller kravet.
+Unity sender klikket fra inndatasystemet til `Button.onClick`. Derfra går kallet via det vedvarende kallet, `WasmRuntimeBehaviour` og gjesteeksporten før det når skriptmetoden. Skriving til `TextMeshProUGUI.text` krever at tekstfeltet ligger i samme innhold som skriptet (tilgangsområdet `Self`), slik tekstfeltet i denne verdenen gjør.
 
-## Dette kan du prøve
+## Forslag til utprøving [#things-to-try]
 
-Legg til et ekstra `TextMeshProUGUI`-tekstfelt som viser tiden siden forrige klikk. Beregn differansen med `Time.time` i `Update`. Du kan også koble `onValueChanged(float)` på en glidebryter til en `public` metode merket med `[ExternallyVisible]`, for eksempel `void SetStep(float)`. Omkoblingen støtter et enkelt flyttallsargument. Hvis du vil beholde telleren mellom økter, kan du kombinere eksemplet med [05: Notisblokk med fillagring](05-file-storage-notepad.md).
+Legg til et ekstra `TextMeshProUGUI`-tekstfelt som viser hvor lenge det er siden forrige klikk, og beregn tiden som differansen mellom verdiene fra `Time.time` i `Update`. Du kan også koble en glidebryters `onValueChanged(float)` til en `public` metode med attributtet `[ExternallyVisible]`, for eksempel `void SetStep(float)`, fordi omkoblingen støtter metoder med ett flyttallsargument. Vil du beholde tellerverdien mellom økter, kan du kombinere dette skriptet med [05. Notisblokk med fillagring](05-file-storage-notepad.md).
 
-[Hendelser](../events.md) viser hvilke argumenttyper en skriptmetode kan ta imot.
+Siden om [hendelser](../events.md) lister opp argumenttypene en skriptmetode kan ta imot.

@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Plasserer en permanent portal til verdenen med angitt GUID når verdenen din lastes inn."
+description: "Åpner en permanent portal når verdenen lastes inn. Portalens mål angis med en GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Plasser en CVR Portal Marker i verdenen din og gi den GUID-en til en annen verden. Når verdenen din lastes inn, åpner spillet en permanent portal til den andre verdenen på stedet du har merket.
+Når en verden lastes inn, åpner spillet en permanent portal på stedet du har markert med en CVR Portal Marker-komponent. Angi GUID-en til verdenen portalen skal føre til.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillatt i verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `worldGUID` | `string` | GUID for verdenen portalen fører til. Du finner GUID-en i den verdenens [CVR Asset Info](cvr-asset-info). |
+| `worldGUID` | `string` | GUID-en til verdenen på den andre siden av portalen. Du finner den i målverdenens [CVR Asset Info](cvr-asset-info). |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-I `Start` kaller spillet `CVRPortalManager.CreateWorldPortal` med markørens Transform og `worldGUID`. Spillet bruker standard portaltype og versjon, og portalen får markørens posisjon og rotasjon.
+I `Start` kaller spillet `CVRPortalManager.CreateWorldPortal` med markørens Transform og `worldGUID`, slik at portalen får markørens posisjon og rotasjon. Spillet bruker standardverdiene for portaltype og versjon.
 
-For å gjøre det lettere å plassere markøren tegner editoren en magentafarget kube ved bunnen og en kule én meter over den. Begge tegnes som trådmodeller og følger skaleringen til markørens Transform.
+Som plasseringshjelp tegner Unity-editoren en magentafarget kube ved foten av markøren og en kule én meter over foten. Begge vises som trådmodeller som følger skaleringen til markørens Transform-komponent.
 
-## Relatert
+## Relaterte komponenter [#related]
 
-Komponenten er `ABI.CCK.Components.CVRPortalMarker` i `Assembly-CSharp.dll`. Se også [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) og [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den eldre markøren for avatarplattformer.
+Typen `ABI.CCK.Components.CVRPortalMarker` ligger i `Assembly-CSharp.dll`. Se også [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) og [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), den eldre markøren for avatarplattformer.

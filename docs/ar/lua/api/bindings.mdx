@@ -1,18 +1,18 @@
 ---
 title: "دليل الربط"
-description: "كيف تغلّف ChilloutVR أنواع .NET لاستخدامها من Lua، وما الأنواع المتاحة في وحدات _CVRSpecial وSystem وCVR وTextMeshPro، وكيف تبحث عن المكوّنات بالدوال المشتركة."
+description: "آلية تغليف أنواع .NET في ChilloutVR لاستخدامها من Lua، والأنواع المتاحة في وحدات _CVRSpecial وSystem وCVR وTextMeshPro، والدوال المشتركة للبحث عن المكوّنات."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "11b2091a008b"
 ---
 
-لا تستطيع Lua استخدام نوع من .NET إلا إذا كان له صنف مغلّف مولّد وسجّلته إحدى الوحدات. تسجّل اللعبة `_CVRSpecial` لكل نص برمجي، وتسجّل `System` و`UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` و`CVR` و`CVR.CCK` و`TextMeshPro` و`RCC` عند تحميلها باستدعاء `require()`. إذا لم تجد نوعًا في أي وحدة، فلن تستطيع استخدامه من Lua.
+لا يتاح نوع من .NET لنصوص Lua إلا إذا وُلّد له صنف مغلّف وسجّلته إحدى الوحدات. تسجّل اللعبة `_CVRSpecial` لكل نص برمجي، فيما تسجّل `System` و`UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` و`CVR` و`CVR.CCK` و`TextMeshPro` و`RCC` عند تحميلها باستدعاء `require()`. فإذا غاب النوع عن قوائم الوحدات كلّها، تعذّر استخدامه من Lua.
 
-تتوزّع قوائم الوحدات على ثلاث صفحات. تجد هنا طريقة عمل الأصناف المغلّفة، ووحدات `_CVRSpecial` و`System` و`CVR` و`TextMeshPro`، والدوال المساعدة للمكوّنات، ووحدة `CVR.Network` التي أُزيلت. تجد `UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` في [ربط UnityEngine](./bindings-unityengine)، و`CVR.CCK` و`RCC` في [ربط CCK وRCC](./bindings-cck).
+تتوزّع قوائم الوحدات على ثلاث صفحات. تشرح هذه الصفحة آلية عمل الأصناف المغلّفة، وتغطّي وحدات `_CVRSpecial` و`System` و`CVR` و`TextMeshPro`، إلى جانب الدوال المساعدة للمكوّنات ووحدة `CVR.Network` التي أُزيلت. وترد وحدات `UnityEngine` و`UnityEngine.AI` و`UnityEngine.UI` في صفحة [ربط UnityEngine](./bindings-unityengine)، ووحدتا `CVR.CCK` و`RCC` في صفحة [ربط CCK وRCC](./bindings-cck).
 
-## كيف تعمل الأصناف المغلّفة
+## آلية عمل الأصناف المغلّفة [#how-wrappers-work]
 
-يحتوي صنف كل وحدة، مثل `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` في `Assembly-CSharp.dll`، على مجموعة `RegisteredTypes`. ولكل نوع مسجّل ما يصل إلى ثلاثة أصناف مغلّفة.
+يضمّ صنف كل وحدة، مثل `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` في `Assembly-CSharp.dll`، مجموعة `RegisteredTypes`، ويقابل كل نوع مسجّل فيها ما يصل إلى ثلاثة أصناف مغلّفة.
 
 | الصنف المغلّف | الغرض |
 | --- | --- |
@@ -20,13 +20,13 @@ sourceHash: "11b2091a008b"
 | `_LUASTATIC_Scripted<Name>` | واجهة الأعضاء على مستوى النوع. تصل إليها بصيغة `Module.Name.StaticMember` بعد استدعاء `require`. |
 | `_LUASTRUCT_Scripted<Name>` | أصناف مغلّفة لأنواع القيم في Unity، مثل بنيتَي `Vector3` و`Bounds`. تُمرّر بالقيمة. |
 
-عند قراءة خاصية أو ضبطها أو استدعاء دالة على صنف مغلّف، تستدعي اللعبة `CheckIfCanAccessProperty` أو `CheckIfCanAccessMethod` أولًا. توضّح صفحة [السياق والأذونات](./context-and-permissions) كيف تقيّد هذه الفحوص صلاحية الوصول. إذا أردت معرفة ما إذا كان بإمكانك استدعاء عضو على نوع معيّن من Lua، فارجع إلى الصنف المغلّف. إذا لم يوفّر الصنف العضو، فلن تصل إليه من Lua، حتى لو كان موجودًا في Unity.
+تستدعي اللعبة `CheckIfCanAccessProperty` أو `CheckIfCanAccessMethod` قبل كل قراءة لخاصية أو ضبط لها أو استدعاء لدالة عبر صنف مغلّف، وتوضّح صفحة [السياق والأذونات](./context-and-permissions) كيف تقيّد هذه الفحوص الوصول. والصنف المغلّف هو المرجع لتحديد أعضاء النوع المتاحة من Lua، فما يغيب عنه يتعذّر الوصول إليه من Lua حتى لو كان موجودًا في Unity.
 
-تلخّص القوائم في هذه الصفحات الأعضاء التي تحتاجها معظم النصوص البرمجية. وللاطّلاع على جميع صيغ التحميل الزائد، ارجع إلى الصنف المغلّف.
+تقتصر قوائم الأعضاء في هذه الصفحات على الأعضاء التي تحتاج إليها معظم النصوص البرمجية، ولا تسرد جميع صيغ التحميل الزائد.
 
-## `_CVRSpecial` (تُحمّل دائمًا)
+## وحدة `_CVRSpecial` (محمّلة دائمًا) [#_cvrspecial-always-loaded]
 
-يسجّل `LuaScriptFactory.ForLuaBehaviour` هذه الوحدة لكل نص برمجي ويتيح كائنات الواجهة البرمجية على هيئة [متغيّرات عمومية](./globals)، لذا لا تحتاج إلى استدعاء `require` لتحميلها.
+يسجّل `LuaScriptFactory.ForLuaBehaviour` هذه الوحدة لكل نص برمجي ويتيح كائنات الواجهة البرمجية تحت [أسماء عمومية](./globals)، فتكون متاحة من دون استدعاء `require`.
 
 | النوع المغلّف | الغرض | الصفحة |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ sourceHash: "11b2091a008b"
 | `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | مخزن خاص مشفّر، يقتصر الوصول إليه على المالك. | [Storage](./storage#private-bin) |
 | `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | واجهة للقراءة فقط للمخزن العام التابع لأصل آخر. | [Storage](./storage#read-only-public-bin) |
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -58,7 +58,7 @@ System = require("System")
 | --- | --- |
 | `System.ValueType` | الصنف الأساسي لأنواع القيم في .NET. يتيح تسجيله تمرير بُنى Unity إلى Lua وإعادتها منها. لا يوفّر أعضاء خاصة به. |
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -69,14 +69,14 @@ CVR = require("CVR")
 | `ABI_RC.Core.InteractionSystem.ControllerRay` | شعاع تفاعل من أداة تحكّم أو من وضع سطح المكتب. يتيح بيانات موضعه ودورانه ومقياسه واتجاهه وشعاع اليد الأخرى وأعضاء المكوّن المعتادة. |
 | `ABI_RC.Core.CVRLayers` | فهارس الطبقات على مستوى النوع التي تستخدمها CVR، ومنها `CVR.CVRLayers.PlayerNetwork` و`PlayerLocal` و`MirrorReflection` و`UI` والطبقات من `CVRContent1` إلى `CVRContent16`. ادمجها باستخدام `bit32.lshift` لتكوين أقنعة طبقات. |
 
-تتيح الوحدة أيضًا تعدادين مباشرةً.
+ويمكن الوصول أيضًا إلى التعدادين الآتيين مباشرةً عبر الوحدة.
 
 | التعداد | القيم |
 | --- | --- |
 | `CVR.CVRContentType` | `Avatar` و`World` و`Spawnable`. يستخدمها `Storage.GetPublicStorage`. |
 | `CVR.CVRHand` | اليد التي صدر منها التفاعل. |
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")
@@ -88,11 +88,11 @@ TMP = require("TextMeshPro")
 | `TMPro.TextMeshPro` | مكوّن نص يعمل بإحداثيات العالم. يرث الأعضاء المذكورين أعلاه. |
 | `TextMeshProUGUI` | مكوّن نص في uGUI. يرث الأعضاء المذكورين أعلاه. |
 
-لم تعد `SetText(string)` تقبل العلم `syncTextInputBox`. تتيح لك صيغ التحميل الزائد الأخرى تنسيق ما يصل إلى ثمانية أعداد ضمن النص، أو تمرير `StringBuilder` أو مصفوفة محارف.
+لم تعد صيغة `SetText(string)` تقبل مؤشّر الحالة `syncTextInputBox`، أما صيغ التحميل الزائد الأخرى فتُدرج في النص ما يصل إلى ثمانية أعداد بعد تنسيقها، أو تقبل `StringBuilder` أو مصفوفة محارف.
 
-## الدوال المساعدة للمكوّنات
+## الدوال المساعدة للمكوّنات [#component-helpers]
 
-يحصل كل صنف مغلّف لـ `Component` أو `GameObject` على دوال للبحث عن المكوّنات بحسب أسمائها النصية من `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` في `Assembly-CSharp.dll`. مرّر اسم النوع الكامل، مثل `"UnityEngine.Transform"` أو `"TMPro.TextMeshPro"`.
+لكل صنف مغلّف لـ `Component` أو `GameObject` دوال للبحث عن المكوّنات، يوفّرها `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` في `Assembly-CSharp.dll`. ويُمرَّر إلى هذه الدوال الاسم الكامل للنوع في صورة سلسلة نصية، مثل `"UnityEngine.Transform"` أو `"TMPro.TextMeshPro"`.
 
 | الدالة | القيمة المُرجعة |
 | --- | --- |
@@ -104,12 +104,12 @@ TMP = require("TextMeshPro")
 | `GetComponentsInParent(typeName, includeInactive)` | مصفوفة بالمكوّنات المطابقة على الكائن وكائناته الأصل. |
 | `TryGetComponent(typeName)` | `true` والمكوّن عند العثور عليه، أو `false` و`nil` عند غيابه. |
 
-المعامل `includeInactive` اختياري وقيمته الافتراضية `false`. إذا تعذّر التعرّف على اسم النوع، تسجّل الدالة تحذيرًا في سجل النص البرمجي وتُرجع `nil` أو مصفوفة فارغة. تجد أمثلة في [الوصول إلى المكوّنات](../recipes/getting-components).
+المعامل `includeInactive` اختياري، وتكون قيمته `false` عند إغفاله. وإذا تعذّر العثور على النوع بالاسم الممرّر، تسجّل الدالة المساعدة تحذيرًا في سجل النص البرمجي وتُرجع `nil` أو مصفوفة فارغة. وترد أمثلة على هذه الدوال في وصفة [الوصول إلى المكوّنات](../recipes/getting-components).
 
-## `CVR.Network` (أُزيلت)
+## وحدة `CVR.Network` المُزالة [#cvrnetwork-removed]
 
-كانت البنى السابقة من اللعبة تتضمّن وحدة `CVR.Network` التي توفّر `IncomingScriptNetworkMessage` و`OutgoingScriptNetworkMessage` و`SubscribeToScriptMessages`. في البنية الحالية لا تسجّل الوحدة أي نوع، ويُرجع `require("CVR.Network")` القيمة `nil`، لذا لا تتوفّر أي واجهة للشبكة من Lua.
+تضمّنت نسخ سابقة من اللعبة وحدة `CVR.Network`، وكانت تتيح `IncomingScriptNetworkMessage` و`OutgoingScriptNetworkMessage` و`SubscribeToScriptMessages`. وفي النسخة الحالية، لا تسجّل الوحدة أي نوع، ويُرجع `require("CVR.Network")` القيمة `nil`، فلا تتاح لنصوص Lua أيّ واجهة برمجية للاتصال عبر الشبكة.
 
-## صفحات ذات صلة
+## مراجع ذات صلة [#related]
 
-تسرد صفحة [الأسماء العمومية](./globals) ما يتوفّر دون استدعاء `require`، وتوضّح صفحة [السياق والأذونات](./context-and-permissions) كيف تتحقّق اللعبة من صلاحية الوصول إلى كل عضو، وتسرد صفحة [الأحداث](./events) أحداث Unity وCVR التي تصل إلى نصك البرمجي.
+تبيّن صفحة [الأسماء العمومية](./globals) ما يتاح من دون استدعاء `require`، وتشرح صفحة [السياق والأذونات](./context-and-permissions) كيف تتحقّق اللعبة من صلاحية الوصول إلى كل عضو، فيما تسرد صفحة [الأحداث](./events) أحداث Unity وCVR التي تمرّرها اللعبة إلى النص البرمجي.

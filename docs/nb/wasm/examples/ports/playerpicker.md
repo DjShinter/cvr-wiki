@@ -1,46 +1,46 @@
 ---
-title: Portering av PlayerPicker
-description: En portering av Reimajos PickingAvatarsUp (VRChat Udon) til CVR WASM, der spilleren som holdes, følger den som løfter ved hjelp av nettverksmeldinger.
+title: PlayerPicker i CVR WASM
+description: Reimajos PickingAvatarsUp for VRChat Udon, portert til CVR WASM slik at spilleren som løftes, selv følger etter på grunnlag av nettverksmeldinger.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 sourceHash: "d088020e9d6e"
 ---
 
-Originalen løfter en annen spiller ved å måle avstanden fra hånden til spillerens bein og teleportere spillerens origo for hvert bilde. I CVR WASM kan hver klient bare flytte sin egen lokale spiller, så porteringen snur på opplegget. Spilleren som løfter, sender en melding om at den andre holdes fast. Skriptet på mottakerens klient flytter så den lokale spilleren mot den som løfter. Slik ser det fortsatt ut som om den ene løfter den andre, samtidig som hver klient holder seg innenfor sine egne tillatelser.
+I originalen løfter skriptet en annen spiller ved å måle avstanden fra hånden til beina i spillerens avatar og teleportere spillerens origo for hvert bilde. I CVR WASM kan hver klient bare flytte sin egen spiller. Ved et løft sender skriptet derfor en melding til alle om hvilken spiller som holdes, og skriptet på mottakerens klient flytter sin lokale spiller mot den som løfter. Dermed ser det fortsatt ut som et løft, samtidig som porteringen overholder sikkerhetsgrensen mellom klientene.
 
-## Hva kan porteres?
+## Funksjoner i porteringen [#what-ports-and-what-doesnt]
 
-| Funksjon | Kan porteres? |
+| Funksjon | Støtte i porteringen |
 | --- | --- |
-| Finne nærmeste spiller innenfor en radius | Ja, med `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
-| Flytte spilleren som løftes | Ja, via en melding. Mottakeren flytter seg selv med `LocalPlayer.CharacterController.SetPosition()` |
-| Tillatelsesliste | Ja, en kommadelt liste over bruker-ID-er |
-| Måle avstanden fra hånden til spillerens bein | Nei. Du har ikke tilgang til beina til andre spillere, så bruk synspunktet som tilnærming |
-| Eldre løsning med kunstig bakkekontakt | Nei, den trengs ikke i CVR |
-| Logging og hyppige hendelser | Nei, dette er utelatt |
+| Søk etter nærmeste spiller innenfor en angitt radius | Ja, med `Player.GetRemotePlayers()` og `GetViewPoint().GetPointPosition()` |
+| Forflytning av spilleren som løftes | Ja. Meldingen får mottakerens klient til å flytte sin egen spiller med `LocalPlayer.CharacterController.SetPosition()`. |
+| Tillatelsesliste | Ja, med komma mellom bruker-ID-ene |
+| Avstand fra hånden til bein i avataren | Nei. Skriptet har ikke tilgang til beina i andre spilleres avatarer og bruker derfor synspunktet ved hodet som tilnærming. |
+| Eldre løsning for kunstig bakkekontakt | Utelatt fordi CVR ikke trenger den |
+| Logging og store mengder hendelser | Ikke portert |
 
-## Slik fungerer porteringen
+## Nettverksmeldinger for løft og slipp [#port-strategy]
 
-Porteringen bruker to nettverksmeldinger.
+Skriptet bruker én nettverksmelding for løft og én for slipp.
 
-| Meldingskode | Meldingsinnhold | Retning | Virkning hos mottakeren |
+| Meldingskode | Meldingsinnhold | Fra og til | Virkning hos mottakeren |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | Mottakerens nettverks-ID | Fra spilleren som løfter, til spilleren som løftes | Mottakeren setter `beingHeld = true` og begynner å flytte seg selv |
-| `MSG_RELEASE` | Mottakerens nettverks-ID | Fra spilleren som løfter, til spilleren som holdes | Mottakeren setter `beingHeld = false` og slutter å flytte seg selv |
+| `MSG_HOLD` | Nettverks-ID-en til spilleren som løftes | Fra den som løfter, til den som løftes | Skriptet setter `beingHeld = true` og begynner å flytte den lokale spilleren. |
+| `MSG_RELEASE` | Nettverks-ID-en til spilleren som holdes | Fra den som løfter, til den som holdes | Skriptet setter `beingHeld = false` og slutter å flytte den lokale spilleren. |
 
-På mottakerens klient flytter `LateUpdate` den lokale spilleren til Transform-komponenten til spilleren som løfter, for hvert bilde. Skriptet nullstiller først hastigheten og kaller så `SetPosition` og `SignalDiscontinuity`. Alt skjer på mottakerens klient, som allerede har autoritet over sin egen spiller.
+For hvert bilde flytter `LateUpdate` spilleren som holdes, til posisjonen som er angitt i Transform-komponenten til den som løfter. Skriptet nullstiller først hastigheten og kaller deretter `SetPosition` og `SignalDiscontinuity`. Alt skjer på mottakerens klient, som allerede har styringsrett over sin egen spiller.
 
-## Hvorfor mottakeren flytter seg selv
+## Lokal styring av spillerbevegelse [#why-the-inversion-matters]
 
-I originalen er det spilleren som løfter, som flytter den andre. I CVR flytter `LocalPlayer.CharacterController` bare spilleren på klienten som kjører kallet. Bruk samme løsning hver gang én spiller skal kunne flytte en annen. [Nettverk](../../networking.md) går nærmere inn på hvordan meldingene fungerer.
+I originalen styrer klienten til den som løfter, bevegelsen til den andre spilleren. I CVR kan `LocalPlayer.CharacterController` bare flytte spilleren på klienten som gjør kallet, så samme løsning trengs hver gang én spiller skal kunne flytte en annen. Se [Nettverk](../../networking.md) for en nærmere gjennomgang av meldingsmodellen.
 
-## Slik kobler du opp skriptet
+## Oppsett og koblinger [#wiring]
 
-1. Legg `PlayerPicker` på et triggervolum for grep eller på roten til en håndholdt rekvisitt.
-2. Koble en CCK-knapp eller et triggervolum til `OnGrabClicked()` og `OnReleaseClicked()`.
-3. Verdensskriptet kjører på alle klienter. Mottakerens kopi av `PlayerPicker` tar imot meldingen og flytter sin egen spiller uten ekstra oppsett.
-4. La `whitelist` stå tom for å gi alle tilgang, eller fyll inn bruker-ID-er med komma mellom. Når du bruker tillatelseslista, kalles `GetUserId()`. Det gir en GUID med bare nuller med mindre brukeren har innvilget verdenstillatelsen `AccessUserIdentity`. Be om tillatelsen én gang ved oppstart (se [Verdenstillatelser](../../world-permissions.md)), eller la lista stå tom.
+1. Legg til `PlayerPicker` på triggervolumet som registrerer grep, eller på rotobjektet til en håndholdt prop.
+2. Koble en knapp i CCK eller et triggervolum til `OnGrabClicked()` og `OnReleaseClicked()`.
+3. La mottakersiden bruke samme oppsett. Verdensskriptet kjører på alle klienter, så mottakerens kopi av `PlayerPicker` tar imot meldingen og flytter den lokale spilleren uten ekstra koblinger.
+4. La `whitelist` stå tom hvis alle skal kunne løfte andre spillere, eller angi bruker-ID-ene med komma mellom. Med en tillatelsesliste bruker skriptet `GetUserId()`, som returnerer en GUID med bare nuller hvis brukeren ikke har gitt verdenstillatelsen `AccessUserIdentity`. Be derfor om tillatelsen én gang ved oppstart, eller la listen stå tom. Se [Verdenstillatelser](../../world-permissions.md).
 
-## Kildekode
+## Kildekode [#source]
 
-Hele skriptet ligger i [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+Det fullstendige skriptet ligger i [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

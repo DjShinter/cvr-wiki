@@ -1,47 +1,47 @@
 ---
-title: "CVR Distance Constrain（距离约束）"
-description: "将对象与目标 Transform 之间的距离保持在指定的最小值和最大值之间。"
+title: "CVR Distance Constrain"
+description: "将对象与目标 Transform 的距离限制在指定的最小值和最大值之间。"
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-CVR Distance Constrain 将 GameObject 到目标 Transform 的距离限制在最小值和最大值之间。要取消其中一项限制，将对应的值设为 `0`。
+CVR Distance Constrain 让游戏对象与目标 Transform 保持在指定的距离区间内。将最小值或最大值设为 `0`，即可取消对应的下限或上限。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-此组件在 Inspector 菜单中显示为 **ChilloutVR/CVR Distance Constraint**，类名仍沿用旧拼法 `Constrain`。
+在 Inspector 的菜单中，该组件显示为 **ChilloutVR/CVR Distance Constraint**，类名则沿用旧拼法 `Constrain`。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target`      | `Transform` | 无      | 用作距离测量基准的 Transform。 |
-| `minDistance` | `float`     | `0`     | 对象与目标之间允许的最短距离。`0` 表示取消下限。 |
-| `maxDistance` | `float`     | `0`     | 对象与目标之间允许的最远距离。`0` 表示取消上限。 |
+| `target`      | `Transform` | 无      | 测量距离所用的目标 Transform。 |
+| `minDistance` | `float`     | `0`     | 对象可接近目标的最小距离，设为 `0` 时取消下限。 |
+| `maxDistance` | `float`     | `0`     | 对象可远离目标的最大距离，设为 `0` 时取消上限。 |
 
-CCK 版本还会序列化一个私有字段 `currentDistance`。组件在编辑模式下每帧更新该字段，你可以在 Inspector 中查看实时距离。游戏不会使用此字段。
+CCK 还会序列化私有字段 `currentDistance`，组件在编辑模式下每帧更新该字段，因此可在 Inspector 中实时查看距离。该字段只供编辑器使用。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-在游戏中，`OnEnable` 会在约束系统中注册当前 Transform 与 `target` 之间的距离约束，`OnDisable` 则会移除该约束。
+在游戏中，组件通过 `OnEnable` 向游戏的约束系统注册当前 Transform 与 `target` 之间的距离约束，并在 `OnDisable` 时移除该约束。
 
-你可以用动画改变允许的距离范围。动画改变 `minDistance` 或 `maxDistance` 时，`OnDidApplyAnimationProperties` 会把新值传给约束系统。如果约束位于远端玩家的角色上，它会随该玩家一同被剔除。
+允许的距离区间支持动画控制。动画更改 `minDistance` 或 `maxDistance` 后，组件会通过 `OnDidApplyAnimationProperties` 将新值传给约束系统。远端玩家被剔除时，其 avatar 上的约束也会一同剔除。
 
-约束在组件启用时创建，因此请在对象激活前指定 `target`。如果你在运行时更改了 `target`，要先禁用组件，再重新启用，新目标才会生效。
+由于组件在启用时才建立约束，应在对象进入活动状态前指定 `target`。如果在运行时修改 `target`，须先禁用组件再重新启用，新目标才会生效。
 
-:::caution[与物理系统配合使用]
-此约束直接移动 Transform，与 Rigidbody 或其他由物理系统驱动的对象配合时容易产生问题。请将它用于由动画或父对象带动的对象。
+:::caution[与物理系统的兼容性]
+约束会直接移动 Transform，容易与 Rigidbody 或其他受物理系统驱动的对象产生冲突。将该组件用于由动画或父对象带动的对象。
 :::
 
-## 辅助标记
+## 辅助标记 [#gizmos]
 
-选中对象时，组件会从目标朝该对象画一条线。红色段止于 `minDistance`，绿色段覆盖允许范围，止于 `maxDistance`。没有上限时，绿色段会延伸为一条长射线。如果 `maxDistance` 不为零且小于 `minDistance`，组件就不会绘制辅助线。
+选中对象后，组件会从目标向该对象绘制辅助线，其中红色段延伸至 `minDistance`，绿色段覆盖允许的区间并止于 `maxDistance`。没有上限时，绿色段会延伸为一条长射线。若 `maxDistance` 非零且小于 `minDistance`，组件不绘制辅助线。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Distance LOD](cvr-distance-lod) 和 [CVR Movement Parent](cvr-movement-parent)。
+另见 [CVR Distance LOD](cvr-distance-lod) 和 [CVR Movement Parent](cvr-movement-parent)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRDistanceConstrain`。
+组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRDistanceConstrain` 类型。

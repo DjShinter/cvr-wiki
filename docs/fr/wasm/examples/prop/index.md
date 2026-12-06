@@ -1,44 +1,44 @@
 ---
-title: Exemples dans le contexte d’un prop
-description: "Les possibilités et les limites des scripts WASM sur les props, et les techniques adaptées à ce contexte."
+title: Exemples de scripts WASM pour les props
+description: "Les possibilités et les limites des scripts de prop, avec des exemples et des techniques adaptés à leur périmètre d’action."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Un script de prop s’exécute sur chaque client qui charge le prop. Le contrôle de portée autorise les modifications à l’intérieur de sa propre hiérarchie et les refuse sur le monde, les avatars et les autres props. Le client du joueur qui a fait apparaître le prop s’exécute avec le contexte de propriétaire `Self` et peut détruire le prop. Tout l’état du script est réinitialisé quand le prop disparaît.
+Chaque client qui charge un prop exécute son script, et le contrôle de portée limite les modifications à la hiérarchie du prop. Les objets du monde, les avatars et les autres props sont donc hors de portée. Seul le client du joueur qui a fait apparaître le prop exécute le script avec le contexte de propriétaire `Self`, qui lui permet de détruire le prop. À la disparition du prop, le script perd tout son état.
 
-## Possibilités des scripts de prop
+## Possibilités des scripts de prop [#what-prop-scripts-can-do]
 
-Un script de prop peut lire et modifier sa propre hiérarchie. Il reçoit les événements du cycle de vie et de la physique de Unity, les événements de jeu comme `OnPlayerJoined`, `OnPropSpawned` et `OnPropDespawned`, et `OnPlayerTriggerEnter(Player)` ainsi que les autres événements de déclenchement et de collision avec les joueurs sur ses propres colliders.
+Un script de prop peut lire et modifier les objets de la hiérarchie du prop. Il reçoit les événements du cycle de vie et de la simulation physique de Unity, ainsi que des événements de jeu tels que `OnPlayerJoined`, `OnPropSpawned` et `OnPropDespawned`. Ses colliders lui transmettent `OnPlayerTriggerEnter(Player)` et les autres événements de déclenchement et de collision liés aux joueurs.
 
-Pour identifier le joueur qui a fait apparaître le prop, appelez `Prop.GetCurrentProp().GetSpawner()`. Pour savoir s’il s’agit du joueur local, testez `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Sur le client de ce joueur, le script peut appeler `Prop.Destroy()` sur son propre prop.
+Appelez `Prop.GetCurrentProp().GetSpawner()` pour obtenir le joueur qui a fait apparaître le prop, ou testez `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` pour savoir s’il s’agit du joueur local. Sur le client de ce joueur, le script peut détruire le prop auquel il appartient en appelant `Prop.Destroy()`.
 
-`LocalPlayer` et `LocalPlayer.CharacterController` font partie des liaisons communes aux props et aux mondes. Un prop comme une plateforme de saut peut donc propulser le joueur local. Un prop peut aussi échanger des messages réseau avec `WasmScripting.Networking` et lire les commandes de l’utilisateur local avec `CVR.CVRInput`. Le [guide des scripts de prop](../../prop-scripting.md) répertorie les membres disponibles et montre comment viser, détecter les clics et lancer un rayon.
+Comme les props partagent les liaisons `LocalPlayer` et `LocalPlayer.CharacterController` avec les mondes, une plateforme de saut peut, par exemple, propulser le joueur local. Un script de prop peut aussi envoyer et recevoir des messages réseau avec `WasmScripting.Networking` et lire dans `CVR.CVRInput` les commandes de l’utilisateur sur ce client. Toutes les possibilités sont détaillées membre par membre, avec des exemples pour viser, détecter les clics et lancer un rayon, dans le [guide des scripts de prop](../../prop-scripting.md).
 
-## Limites des scripts de prop
+## Limites des scripts de prop [#what-prop-scripts-cannot-do]
 
-Les liaisons de `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` sont réservées aux mondes. Dans un module de prop, ces appels sont des implémentations vides. Les types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) et la création d’objets sont également indisponibles. Dans un prop, `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` et tous les constructeurs de textures sont des implémentations vides.
+Comme les liaisons de `FileStorage`, `WorldPermissions`, `WorldSettings` et `World` sont réservées aux mondes, les appels correspondants aboutissent à des implémentations vides dans un module de prop. Les types Unity réservés aux mondes (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) y sont également indisponibles. La création d’objets est elle aussi sans effet dans un prop, où `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` et tous les constructeurs de textures ont une implémentation vide.
 
-La liaison de `Prop.Destroy()` exige le contexte de propriétaire `Self`. Seuls la VM du joueur qui a fait apparaître le prop et les scripts de monde peuvent appeler cette méthode. Un script de prop ne peut pas modifier un Transform en dehors de la racine du prop ni écrire les commandes, car `CVRInput.Set*` prend effet uniquement dans les VM de monde.
+La liaison `Prop.Destroy()` exige le contexte de propriétaire `Self`, ce qui réserve l’appel à la VM du joueur qui a fait apparaître le prop ainsi qu’aux scripts de monde. Un script de prop peut modifier uniquement les composants Transform de sa propre hiérarchie. Il ne peut pas non plus écrire les valeurs des commandes, puisque `CVRInput.Set*` prend effet uniquement dans les VM des mondes.
 
-## Techniques adaptées aux props
+## Techniques adaptées aux props [#patterns-that-work]
 
-`WasmUtils.GetOwnerContext()` renvoie `Self` sur le client du joueur qui a fait apparaître le prop et `Other` sur les autres clients. Marquez avec `[WasmSerialized]` les champs d’état propres au prop que vous voulez transmettre de l’Inspector à l’environnement d’exécution. `prop.GetRootTransform()` et `prop.GetRootObject()` sont des appels hôtes. Mettez leurs résultats en cache dans `Start`.
+`WasmUtils.GetOwnerContext()` indique si le joueur local a fait apparaître le prop en renvoyant `Self` sur le client de ce joueur et `Other` sur tous les autres. Appliquez l’attribut `[WasmSerialized]` aux champs d’état propres au prop dont les valeurs définies dans l’Inspector doivent être disponibles à l’exécution. Comme `prop.GetRootTransform()` et `prop.GetRootObject()` font appel à l’hôte, mettez leurs résultats en cache dans `Start`.
 
-Pour synchroniser un état, donnez l’autorité au joueur qui a fait apparaître le prop. Sur les autres clients, vérifiez l’expéditeur avant d’appliquer tout message reçu. La copie du prop d’un autre joueur peut se charger bien plus tard. Dans `Start`, demandez au joueur qui fait autorité de vous envoyer l’état actuel.
+Pour synchroniser l’état sur le réseau, confiez l’autorité au joueur qui a fait apparaître le prop et vérifiez, sur les autres clients, que chaque message reçu provient bien de ce joueur avant d’en appliquer le contenu. Comme les autres clients peuvent charger leur copie du prop beaucoup plus tard, faites en sorte que leur script demande l’état actuel au joueur qui fait autorité dans `Start`.
 
-## Erreurs courantes
+## Erreurs courantes [#common-mistakes]
 
-L’état du prop disparaît avec lui. À sa prochaine apparition, le prop reçoit une nouvelle VM et ne dispose d’aucune API de stockage.
+Le prop perd son état lorsqu’il disparaît. S’il réapparaît, il reçoit une nouvelle VM et ne dispose d’aucune API de stockage pour retrouver l’état précédent.
 
-`OnPropSpawned` se déclenche chaque fois qu’un prop apparaît sur ce client. Pour réagir au chargement de votre propre prop, utilisez `Start`.
+`OnPropSpawned` se déclenche à l’apparition de n’importe quel prop sur le client. Pour réagir à l’apparition du prop auquel appartient le script, utilisez `Start`.
 
-Dans un prop, les appels réservés aux mondes renvoient des valeurs par défaut sans lever d’exception. Cela peut masquer un bogue. Consultez la liste du [contexte d’un monde](../world/index.md) avant de porter un script de monde. De plus, `[DefaultExecutionOrder]` règle uniquement l’ordre des comportements WASM dans une même VM. Il ne change pas leur ordre d’exécution par rapport à Unity.
+Dans un prop, les appels réservés aux mondes peuvent masquer un bogue, car ils renvoient des valeurs par défaut sans lever d’exception. Avant de porter du code de monde, vérifiez la liste des possibilités offertes aux [scripts WASM dans les mondes](../world/index.md). L’attribut `[DefaultExecutionOrder]` règle l’ordre d’exécution des comportements WASM au sein d’une même VM et reste sans effet sur leur ordre d’exécution par rapport à Unity.
 
-## Exemple inclus
+## Exemple de lancer de dé [#included-in-this-book]
 
-Dans l’exemple du [prop pour lancer un dé](/wasm/examples/prop/dice-roller/), le joueur qui a fait apparaître le prop lance le dé, tous les joueurs voient le même résultat et les nouveaux arrivants demandent la face affichée.
+Le joueur qui fait apparaître le prop lance le dé, puis le résultat s’affiche pour tous les joueurs. Les nouveaux arrivants demandent quelle face est affichée au moment où ils chargent le prop. Ce fonctionnement est illustré dans l’exemple du [lancer de dé avec un prop](/wasm/examples/prop/dice-roller/).
 
-## Voir aussi
+## Voir aussi [#related]
 
-La page [Autorisations](/wasm/permissions/) décrit le modèle d’accès, la page [Événements](/wasm/events/#prop-events) donne les signatures des événements des props et la page [Réseau](/wasm/networking/) explique comment donner l’autorité à un propriétaire. Les noms exacts des liaisons figurent dans les [fonctions hôtes de CVR](/wasm/api/cvr-bindings/#prop).
+Le modèle d’accès est décrit dans la page [Autorisations](/wasm/permissions/), et les signatures des événements des props figurent dans la page [Événements](/wasm/events/#prop-events). Les mécanismes qui confient l’autorité au propriétaire sont détaillés dans la page [Réseau](/wasm/networking/). Les noms exacts des liaisons figurent dans la référence des [fonctions hôtes de CVR](/wasm/api/cvr-bindings/#prop).

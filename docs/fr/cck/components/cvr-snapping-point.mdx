@@ -1,15 +1,15 @@
 ---
 title: "CVR Snapping Point"
-description: "Point auquel s’accrochent les objets saisissables tenus en main et les fixations, avec des événements à l’accrochage et au décrochage."
+description: "Point d’accrochage pour les objets saisissables tenus en main et les fixations, avec un événement à l’accrochage et un au décrochage."
 source: "ABI.CCK.Components.CVRSnappingPoint (Assembly-CSharp.dll)"
 sourceHash: "2f9c4cec1284"
 ---
 
-Un [CVR Pickup Object](cvr-pickup-object) tenu en main se cale sur un CVR Snapping Point quand une de ses références d’accrochage du même type s’en approche. Utilisez ce point pour emboîter un objet dans son support, par exemple. Reliez ses événements aux actions à exécuter lorsque l’objet s’accroche ou se décroche.
+Le composant CVR Snapping Point définit un point sur lequel vient se caler un objet tenu en main muni d’un composant [CVR Pickup Object](cvr-pickup-object), dès qu’une référence d’accrochage du même type arrive à portée. Utilisez ce point pour emboîter, par exemple, un objet dans son support, puis associez ses événements aux actions à exécuter lors de l’accrochage ou du décrochage.
 
-<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour l’avatar local, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -18,18 +18,18 @@ Un [CVR Pickup Object](cvr-pickup-object) tenu en main se cale sur un CVR Snappi
 | `onSnapped` | `UnityEvent` | | Appelé lorsqu’un objet saisissable ou une fixation s’accroche à ce point. |
 | `onReleased` | `UnityEvent` | | Appelé lorsque l’objet accroché quitte ce point. |
 
-Lorsque vous sélectionnez le point, l’éditeur dessine une sphère filaire blanche avec des axes pour représenter le rayon d’accrochage. Une sphère sombre de rayon 1,25 fois plus grand indique le seuil de décrochage.
+Lorsque le point est sélectionné, l’éditeur matérialise le rayon d’accrochage par une sphère filaire blanche traversée par des axes. Une sphère sombre dont le rayon vaut 1,25 fois celui de la première indique le seuil de décrochage.
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Dans `Start`, le point s’inscrit auprès de `CVRSnappingPointManager`. Si vous activez ou désactivez le GameObject, le gestionnaire actualise sa liste. La destruction du GameObject retire le point de cette liste.
+Dans `Start`, le point s’inscrit auprès du gestionnaire `CVRSnappingPointManager`, qui actualise sa liste lorsque le GameObject est activé ou désactivé et en retire le point lorsque le GameObject est détruit.
 
-Pendant que vous tenez un objet saisissable, le jeu choisit le point d’accrochage compatible le plus proche qui a une référence d’accrochage à portée de sa `distance`. Il déplace l’objet pour aligner cette référence sur le point. L’objet reste accroché jusqu’à ce que la référence s’éloigne de plus de `1.25 * distance`.
+Lorsqu’un joueur tient un objet saisissable, le jeu repère les points d’accrochage compatibles pour lesquels une référence de l’objet se trouve dans le rayon défini par `distance`. Il déplace alors l’objet pour aligner la référence sur le plus proche de ces points. L’objet reste accroché jusqu’à ce que la référence s’éloigne de plus de `1.25 * distance` du point.
 
-`onSnapped` se déclenche au début de l’accrochage à un nouveau point. `onReleased` se déclenche sur le point précédent quand l’objet s’éloigne ou s’accroche ailleurs. Un [CVR Attachment](cvr-attachment) configuré pour se fixer à un point d’accrochage déclenche les mêmes événements. Il appelle `onSnapped` en se fixant à un GameObject muni de ce composant et `onReleased` en se détachant.
+`onSnapped` se déclenche au début de l’accrochage à un nouveau point, tandis que `onReleased` se déclenche sur le point précédent lorsque l’objet s’en éloigne ou s’accroche ailleurs. Un composant [CVR Attachment](cvr-attachment) configuré pour se fixer à un point d’accrochage déclenche lui aussi `onSnapped` lorsqu’il se fixe au GameObject qui porte ce point, puis `onReleased` lorsqu’il s’en détache.
 
-Comme pour les autres événements du CCK, le jeu filtre `onSnapped` et `onReleased` au chargement du contenu. Il écarte les appels non autorisés et ceux qui ciblent des objets extérieurs au contenu.
+Au chargement du contenu, le jeu filtre `onSnapped` et `onReleased` comme les autres événements du CCK, en écartant les appels non autorisés et ceux qui ciblent des objets extérieurs au contenu.
 
-## Voir aussi
+## Composants associés [#related]
 
-Le code se trouve dans `ABI.CCK.Components.CVRSnappingPoint` et `ABI_RC.Core.InteractionSystem.BasePickupHandler` dans `Assembly-CSharp.dll`. Configurez les références d’accrochage sur [CVR Pickup Object](cvr-pickup-object). Pour les fixations, consultez [CVR Attachment](cvr-attachment).
+Les types `ABI.CCK.Components.CVRSnappingPoint` et `ABI_RC.Core.InteractionSystem.BasePickupHandler` se trouvent dans `Assembly-CSharp.dll`. Configurez les références d’accrochage sur le composant [CVR Pickup Object](cvr-pickup-object) et consultez la page [CVR Attachment](cvr-attachment) pour les fixations.

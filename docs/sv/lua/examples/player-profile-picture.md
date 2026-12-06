@@ -1,13 +1,13 @@
 ---
-title: "Profilbild och avatarbild"
-description: "Hämta den lokala spelarens profilbild och avatarbild och visa dem på två plan."
+title: "Spelarens profilbild och avatarbild"
+description: "Ett skript som hämtar den lokala spelarens profilbild och avatarbild och visar dem på varsitt plan."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Skriptet hämtar den lokala spelarens profilbild och bilden för spelarens aktuella avatar. Det visar sedan bilderna på varsitt plan i scenen.
+Skriptet hämtar den lokala spelarens profilbild och den aktuella avatarens bild för att sedan visa dem på varsitt plan i scenen.
 
-Skapa två plan, ett för profilbilden och ett för avatarbilden. Lägg till deras Mesh Renderer-komponenter under Bound Objects på skriptkomponenten som `playerMeshRenderer` och `avatarMeshRenderer`. Bind själva Mesh Renderer-komponenterna. När bindningen är rätt ser du Mesh Renderer-ikonen på posten i Inspector. Om du binder spelobjekten anropar du `GetComponent` på vart och ett för att hämta dess Mesh Renderer.
+Skapa ett plan för profilbilden och ett för avatarbilden. Bind planens Mesh Renderer-komponenter under Bound Objects på skriptkomponenten med namnen `playerMeshRenderer` respektive `avatarMeshRenderer`. I Inspector visar ikonen vid varje post vad som är bundet. Mesh Renderer-ikonen står för själva komponenten och GameObject-ikonen för objektet som bär den. Om bindningarna pekar på objekten behöver skriptet anropa `GetComponent` på vart och ett för att hämta dess Mesh Renderer.
 
 ```lua
 UnityEngine = require "UnityEngine"

@@ -1,18 +1,18 @@
 ---
 title: "FPR Exclusion"
-description: "Humanoid と Generic のアバターで、一人称視点で表示するボーンチェーンと非表示にするボーンチェーンを指定します。"
+description: "Humanoid や Generic のアバターを装着したプレイヤーの一人称表示を、ボーンチェーン単位で設定します。"
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR は、一人称視点では自分のアバターの頭を非表示にします。FPR Exclusion を使うと、ボーンチェーンごとに表示を切り替えられます。たとえば、ヘルメットや髪は表示したままにしたり、ほかのパーツも非表示にしたりできます。
+ChilloutVR の一人称視点では、装着中のアバターの頭が既定で非表示になります。FPR Exclusion を使うとボーンチェーンごとに表示の有無を指定できるため、たとえばヘルメットや髪を表示したままにしたり、ほかのパーツも隠したりできます。
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="許可対象：ローカルアバター" variant="success" />
 
-効果があるのは、自分が着用しているアバターを自分で見るときだけです。ほかのプレイヤーには、常にアバター全体が表示されます。
+この設定が反映されるのは、アバターを装着しているプレイヤーの一人称視点だけです。ほかのプレイヤーには常にアバター全体が表示されます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -20,26 +20,26 @@ ChilloutVR は、一人称視点では自分のアバターの頭を非表示に
 | `target` | `Transform` | なし | ボーンチェーンのルートです。子孫も対象ですが、別の FPR Exclusion があるところで範囲が区切られます。 |
 | `shrinkToZero` | `bool` | `true` | 非表示にする方法です。Inspector では Shrink（`true`、Transform のスケールをゼロにする）と Cut（`false`、メッシュの頂点を非表示にする）から選べます。 |
 
-1 つの GameObject に付けられる FPR Exclusion は 1 つです（`DisallowMultipleComponent`）。Inspector には対象の Transform が一覧表示され、それらを示すギズモも描画されます。
+FPR Exclusion は、ゲームオブジェクト 1 つにつき 1 つまで追加できます（`DisallowMultipleComponent`）。Inspector には影響を受ける Transform が一覧表示され、それぞれにギズモが描画されます。
 
-## 頭の自動非表示
+## 頭の自動非表示 [#automatic-head-hiding]
 
-頭を既定で非表示にするのも FPR Exclusion です。有効な Humanoid アバターの頭のボーンに FPR Exclusion がない場合、ゲームが読み込み時に追加します。`target` には頭のボーンが指定され、`isShown = false` になります。この既定の動作を変更するには、頭のボーンに自分で FPR Exclusion を追加してください。
+頭を自動で隠す処理にも FPR Exclusion が使われます。有効な Humanoid アバターの頭のボーンに FPR Exclusion が付いていない場合、ゲームはアバターの読み込み時にコンポーネントを追加し、`target` に頭のボーンを指定して `isShown = false` に設定します。既定の表示を変更する場合は、頭のボーンに FPR Exclusion をあらかじめ追加します。
 
-## 動作
+## 動作 [#behaviour]
 
-読み込み時に、ゲームは Shrink や Cut を実際に処理するコンポーネントを追加します。`isShown` が `false` の場合にだけ、初期状態が一度適用されます。
+アバターの読み込み時に、ゲームは Shrink または Cut の処理を担うコンポーネントを追加します。初期状態を適用するのは `isShown` が `false` の場合に限られ、その際の適用は 1 回だけです。
 
-コードを書かずに Animator から表示を切り替えられます。アニメーションで `isShown` が変わると、ゲームは `OnDidApplyAnimationProperties` を通じて変更を検知し、表示状態を更新します。`UpdateExclusions()` は現在の状態を再適用します。
+表示の切り替えには Animator を使えるため、コードを書く必要はありません。アニメーションが `isShown` を変更すると、ゲームが `OnDidApplyAnimationProperties` で変更を検知して表示を更新します。`UpdateExclusions()` を呼び出すと、現在の設定が再適用されます。
 
-## 旧式の名前タグ `[FPR]`
+## 従来の名前タグ `[FPR]` [#legacy-fpr-name-tag]
 
-従来の方法も使えます。名前に `[FPR]` を含む GameObject の Renderer は、一人称視点用のレンダラーを集める際に除外されるため、頭を非表示にする処理の影響を受けません。
+名前に `[FPR]` を含むゲームオブジェクトを使う従来の方法も引き続き利用できます。該当するゲームオブジェクトのレンダラーは、一人称表示の処理対象となるレンダラーの一覧に入らないため、頭を隠す処理の影響を受けません。
 
-## ゲーム内でのデバッグ
+## ゲーム内デバッグ [#debugging-in-game]
 
-Portable Camera の設定にある First Person Render Debug セクションには、Display FPR Exclusions トグルがあります。オンにして自分にカメラを向けると、一人称視点でアバターがどう描画されるかを確認できます。
+Portable Camera の設定で First Person Render Debug にある Display FPR Exclusions をオンにし、装着中のアバターにカメラを向けます。一人称視点でのアバターの表示を、カメラを通じて確認できます。
 
-## 関連項目
+## 関連ページ [#related]
 
-FPR Exclusion は [CVR Avatar](cvr-avatar) の配下にあるボーンに付けます。関連する型は `ABI.CCK.Components.FPRExclusion`、`ABI.CCK.Components.IExclusionBehaviour`、`ABI_RC.Core.Player.AvatarClone` で、いずれも `Assembly-CSharp.dll` にあります。
+FPR Exclusion を追加する場所は、[CVR Avatar](cvr-avatar) 配下のボーンです。実装に関連する型は `ABI.CCK.Components.FPRExclusion`、`ABI.CCK.Components.IExclusionBehaviour`、`ABI_RC.Core.Player.AvatarClone` で、いずれも `Assembly-CSharp.dll` にあります。

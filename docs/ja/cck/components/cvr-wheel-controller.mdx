@@ -1,18 +1,18 @@
 ---
 title: "CVR Wheel Controller"
-description: "1 つの WheelCollider を制御し、車輪モデル、車軸、接地点の Transform をその動きに合わせます。"
+description: "1 つの WheelCollider を制御し、車輪モデル、車軸、接地点の Transform を車輪の動きに追従させます。"
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
 sourceHash: "b8e044bab300"
 ---
 
-CVR Wheel Controller は、同じ GameObject に `WheelCollider` が必要です。モータートルク、ブレーキトルク、操舵角をコライダーに設定し、その動きに合わせて車輪モデル、車軸、接地点を動かします。通常は [CVR Wheel Hub Controller](cvr-wheel-hub-controller) が管理下の車輪すべてに制御値を設定するので、車輪ごとに手動で設定する必要はありません。
+CVR Wheel Controller は、同じゲームオブジェクトに必須の `WheelCollider` を通じて車輪を制御します。コライダーにモータートルク、ブレーキトルク、操舵角を渡し、車輪の動きに合わせて車輪モデル、車軸、接地点を動かします。通常は [CVR Wheel Hub Controller](cvr-wheel-hub-controller) が管理するすべての車輪に制御値を設定するため、車輪ごとに手動で入力する必要はありません。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## 制御
+## 車輪の制御 [#control]
 
-CVR Wheel Hub Controller を割り当てると、次の値はそのコンポーネントが管理します。
+割り当てた CVR Wheel Hub Controller が、以下の値を管理します。
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ CVR Wheel Hub Controller を割り当てると、次の値はそのコンポー�
 | `applyMinimalHoldingTorque` | `bool` | `false` | モータートルクがほぼゼロのとき、ブレーキトルクを最低でも `1` に引き上げて車輪を静止させます。 |
 | `stopTorqueInMidAir` | `bool` | `false` | CCK のエディタープレビュー専用です。車輪が接地していない間はモータートルクをかけません。ゲームビルドにはこのフィールドがなく、ゲーム内では機能しません。 |
 
-## 車輪に連動する Transform
+## 車輪に追従する Transform [#linked-display-transforms]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -31,9 +31,9 @@ CVR Wheel Hub Controller を割り当てると、次の値はそのコンポー�
 | `axle` | `Transform` | 車軸です。車輪の位置だけが反映されます。 |
 | `contactPoint` | `Transform` | 地面との接地点に配置されます。接地していないときは車輪の位置に配置されます。 |
 
-## ホイールハブ用の設定
+## CVR Wheel Hub Controller 用の設定 [#settings-for-the-wheel-hub]
 
-次の値はホイールハブが参照します。設定するだけでは車輪の動きは変わりません。
+次の値は CVR Wheel Hub Controller が参照する設定で、値を変更しただけでは車輪の動きに直接反映されません。
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -45,15 +45,15 @@ CVR Wheel Hub Controller を割り当てると、次の値はそのコンポー�
 | `sidewaysFriction` | `float` | `1` | 通常走行時の横方向の摩擦剛性です。 |
 | `skidSteerSidewaysFriction` | `float` | `0.2` | ホイールハブで指定したスキッドステアリングの低速しきい値を下回るときの、横方向の摩擦剛性です。 |
 
-実行時には、ゲームは `managingHub` に管理元のホイールハブへの参照も保持します。この値はホイールハブが設定します。
+ゲームは実行時に管理元への参照も保持します。CVR Wheel Hub Controller が各車輪の `managingHub` にその参照を設定します。
 
-## 動作
+## 動作 [#behaviour]
 
-物理ステップごとに、制御値を `WheelCollider` にコピーします。車両の物理サブステップ数は物理更新の頻度に応じて決まり、毎秒約 250 回を目安に、1 ステップあたり 1 から 20 回の範囲に収まります。
+各物理ステップで、CVR Wheel Controller は制御値を `WheelCollider` にコピーします。車両の物理サブステップ数は物理更新の頻度に応じて調整され、毎秒約 250 回を目安に、1 ステップあたり 1〜20 回に制限されます。
 
-表示用の Transform は毎フレーム、車輪の位置と向きに追従します。ただし、管理元のホイールハブの Rigidbody がキネマティック状態の間は追従しないため、アニメーションで動かしている車両の表示が上書きされません。実行時のギズモが有効なら、モーター、ブレーキ、角度、RPM、接地状態のラベルも車輪に表示されます。
+表示用の Transform は毎フレーム、車輪の位置と回転に合わせて更新されます。管理元の CVR Wheel Hub Controller が参照する Rigidbody がキネマティック状態の間は更新を止め、アニメーションで動かす車両の表示が上書きされないようにします。実行時のギズモを有効にすると、ゲームが車輪を描画し、モーター、ブレーキ、操舵角、RPM、接地状態のラベルも表示します。
 
-## メソッドとプロパティ
+## メソッドとプロパティ [#methods-and-properties]
 
 | メンバー | 説明 |
 | --- | --- |
@@ -61,10 +61,10 @@ CVR Wheel Hub Controller を割り当てると、次の値はそのコンポー�
 | `GetRPM()` | 車輪の現在の RPM を取得します。 |
 | `sidewaysFrictionStiffness` | WheelCollider の横方向の摩擦剛性を取得、設定するプロパティです。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Wheel Hub Controller](cvr-wheel-hub-controller) と [CVR Parameter Stream](cvr-parameter-stream) を参照してください。
+複数の車輪の制御やパラメーターへの値の受け渡しについては、[CVR Wheel Hub Controller](cvr-wheel-hub-controller) と [CVR Parameter Stream](cvr-parameter-stream) を参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWheelController` が該当します。
+`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRWheelController` があります。

@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "Pusty komponent synchronizacji osi czasu starszego typu. CCK ukrywa go w menu, a gra usuwa przy wczytywaniu zawartości."
+description: "Pusty komponent starszego typu do synchronizacji osi czasu, ukryty w menu CCK i usuwany przez grę podczas wczytywania zawartości."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-CVR Timeline Sync to pusty komponent, który pozostał w CCK, żeby starsze sceny nadal się wczytywały. Nie wykonuje żadnych operacji, a gra usuwa go podczas wczytywania zawartości.
+CCK zachowuje pusty komponent CVR Timeline Sync, aby nadal można było wczytywać starsze sceny. Komponent nie wykonuje żadnych operacji, a gra usuwa go przy wczytywaniu zawartości.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Niedozwolone" variant="caution" />
 
-## Status
+## Dostępność komponentu [#status]
 
-Klasa w CCK nie ma pól. Atrybut `[AddComponentMenu("")]` ukrywa ją w menu Add Component, choć klasa nie jest oznaczona jako `Deprecated`. Po stronie gry klasa zawiera tylko pustą metodę `Start`. Filtr zawartości nie ma dla niej reguły, więc gra usuwa komponent przy wczytywaniu zawartości.
+Klasa w CCK nie zawiera pól, a atrybut `[AddComponentMenu("")]` ukrywa komponent w menu Add Component, choć klasa nie ma oznaczenia `Deprecated`. W grze klasa zawiera tylko pustą metodę `Start`. Ponieważ filtr zawartości nie ma dla niej reguły, gra usuwa komponent przy wczytywaniu zawartości.
 
-Do synchronizacji stanu użyj [CVR Object Sync](cvr-object-sync) lub skryptu.
+Do synchronizacji stanu użyj komponentu [CVR Object Sync](cvr-object-sync) albo skryptu.
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` w `Assembly-CSharp.dll`.
+Klasa `ABI.CCK.Components.CVRTimelineSync` w bibliotece `Assembly-CSharp.dll`.

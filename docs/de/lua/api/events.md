@@ -1,186 +1,186 @@
 ---
 title: "Ereignisse"
-description: "Rückrufe in Lua für Ereignisse von Unity MonoBehaviour und für Spielereignisse von CVR."
+description: "Lua-Callbacks für Ereignisse von Unity MonoBehaviour und für Spielereignisse von ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "e488b9d20509"
 ---
 
-Wenn du auf ein Ereignis reagieren willst, definiere eine globale Funktion mit dem Namen des Ereignisses. Das Spiel ruft sie dann auf. Spielereignisse betreffen Spieler, Avatare, die Verbindung zur Instanz, Props und den Wechsel des VR-Modus. Die Komponente `CVRLuaClientBehaviour` leitet Unity-Ereignisse weiter, solange sie aktiv und aktiviert ist.
+Ist im Lua-Skript eine globale Funktion mit dem Namen eines Ereignisses definiert, ruft das Spiel sie beim Auftreten dieses Ereignisses auf. Die Spielereignisse betreffen Spieler, Avatare, die Verbindung zur Instanz, Props und den Wechsel des VR-Modus. Unity-Ereignisse leitet die Komponente `CVRLuaClientBehaviour` weiter, sofern sie aktiv und aktiviert ist.
 
-Ereignisfunktionen müssen global sein. Andere Skripte können sie über `CallGlobalFunction` nicht aufrufen.
+Ereignisfunktionen müssen global definiert sein und lassen sich aus anderen Skripten über `CallGlobalFunction` nicht aufrufen.
 
-## Spiel
+## Spielereignisse [#game]
 
-### Spielerereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnPlayerJoined(remotePlayer)` <br>(Argumente: [Spieler](player-api#player)) | Wird aufgerufen, wenn ein anderer Spieler der Instanz beitritt. |
-| `OnPlayerLeft(remotePlayer)`  <br>(Argumente: [Spieler](player-api#player)) | Wird aufgerufen, wenn ein anderer Spieler die Instanz verlässt. |
-
-### Avatar-Ereignisse
+### Spielerereignisse [#player-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Wird aufgerufen, wenn der Avatar des lokalen Spielers geladen wird. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Wird aufgerufen, wenn der Avatar des lokalen Spielers entfernt wird. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Wird aufgerufen, wenn der Avatar eines anderen Spielers geladen wird. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Wird aufgerufen, wenn der Avatar eines anderen Spielers entfernt wird. |
+| `OnPlayerJoined(remotePlayer)` <br>(Argumente: [Spieler](player-api#player)) | Beim Beitritt eines anderen Spielers zur Instanz. |
+| `OnPlayerLeft(remotePlayer)`  <br>(Argumente: [Spieler](player-api#player)) | Beim Verlassen der Instanz durch einen anderen Spieler. |
 
-:::note[Coming in public-nightly]
-Seit Build 27128313 (2026-12-03) bleibt ein Avatar eines anderen Spielers inaktiv, wenn das Spiel noch auf die erste Pose und die Avatar-Einstellungen des Trägers wartet. `OnRemotePlayerAvatarLoaded` wird erst ausgelöst, wenn diese Wartephase vorbei ist. Geht währenddessen ein vollständiger Satz synchronisierter Parameter ein, prüft das Spiel vor dem Ereignis, ob er zum Layout des Avatars passt. Es übernimmt die Parameter nur bei Übereinstimmung. Das Ereignis allein sagt dir daher nichts über die Synchronisierung der Parameter.
+### Avatar-Ereignisse [#avatar-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Laden des Avatars des lokalen Spielers. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Entfernen des Avatars des lokalen Spielers. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Laden des Avatars eines anderen Spielers. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumente: [Avatar](avatar-api#avatar), [Spieler](player-api#player)) | Beim Entfernen des Avatars eines anderen Spielers. |
+
+:::note[Vorschau in public-nightly]
+Seit Build 27128313 (2026-12-03) bleibt der Avatar eines anderen Spielers inaktiv, solange das Spiel auf die erste Pose und die Avatar-Einstellungen des Avatarträgers wartet. Erst nach dieser Wartezeit löst das Spiel `OnRemotePlayerAvatarLoaded` aus. Ist währenddessen ein vollständiger Satz synchronisierter Parameter eingegangen, gleicht das Spiel ihn vor dem Ereignis mit dem Synchronisierungslayout des Avatars ab und wendet die Parameter nur bei Übereinstimmung an. Aus dem Ereignis lässt sich daher nicht ableiten, ob die Parameter synchronisiert wurden.
 :::
 
-### Instanzereignisse
+### Instanzereignisse [#instances-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnInstanceConnected()` | Wird aufgerufen, wenn du dich mit einer Online-Instanz verbindest. |
-| `OnInstanceDisconnected()` | Wird aufgerufen, wenn du die Verbindung zu einer Online-Instanz trennst. |
-| `OnInstanceConnectionLost()` | Wird aufgerufen, wenn du die Verbindung zu einer Online-Instanz verlierst. |
-| `OnInstanceConnectionRecovered()` | Wird aufgerufen, wenn die Verbindung zur Instanz wiederhergestellt ist. |
+| `OnInstanceConnected()` | Beim Herstellen einer Verbindung zu einer Online-Instanz. |
+| `OnInstanceDisconnected()` | Beim Trennen der Verbindung zu einer Online-Instanz. |
+| `OnInstanceConnectionLost()` | Bei einem Verbindungsabbruch zu einer Online-Instanz. |
+| `OnInstanceConnectionRecovered()` | Sobald die Verbindung zur Instanz wiederhergestellt ist. |
 
-### Spawnable-Ereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumente: [Spawnable](spawnable-api#spawnable), [Spieler](player-api#player)) | Wird aufgerufen, wenn ein Spawnable gespawnt wird. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumente: [Spawnable](spawnable-api#spawnable), [Spieler](player-api#player)) | Wird aufgerufen, wenn ein Spawnable gelöscht wird. |
-
-### Ereignisse beim Wechsel des VR-Modus
+### Spawnable-Ereignisse [#spawnable-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnPreVRModeSwitch(switchingToXR : bool)` | Wird im Frame vor dem Initialisieren der XR-Loader aufgerufen. Der Wechsel kann noch fehlschlagen. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | Wird im Frame nach dem Initialisieren der XR-Loader aufgerufen und zeigt an, dass der Wechsel erfolgreich war. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | Wird im Frame nach einem fehlgeschlagenen Wechsel aufgerufen. |
+| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumente: [Spawnable](spawnable-api#spawnable), [Spieler](player-api#player)) | Beim Spawnen eines Spawnables. |
+| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumente: [Spawnable](spawnable-api#spawnable), [Spieler](player-api#player)) | Beim Löschen eines Spawnables. |
 
-## Unity
-
-Unity leitet die meisten MonoBehaviour-Ereignisse an dein Lua-Skript weiter. Definiere Funktionen mit den folgenden Namen, um auf sie zu reagieren.
-
-### Allgemeine Ereignisse
+### Ereignisse beim Wechsel des VR-Modus [#vr-mode-switch-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `Awake()` | Wird aufgerufen, wenn eine aktivierte Skriptinstanz geladen wird. |
-| `Start()` | Wird im Frame aufgerufen, in dem das Skript aktiviert wird, noch vor dem ersten Aufruf einer `Update`-Methode. |
-| `Update()` | Wird in jedem Frame aufgerufen, solange das Skript aktiviert ist. |
-| `FixedUpdate()` | Wird für Physikberechnungen aufgerufen. |
-| `LateUpdate()` | Wird in jedem Frame aufgerufen, solange das Skript aktiviert ist. |
-| `OnEnable()` | Wird aufgerufen, sobald das Objekt aktiviert und aktiv ist. |
-| `OnDisable()` | Wird aufgerufen, wenn das Skript deaktiviert wird. |
-| `OnDestroy()` | Wird aufgerufen, wenn das Skript zerstört wird. |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | Im Frame vor der Initialisierung der XR-Loader. Zu diesem Zeitpunkt kann der Wechsel noch fehlschlagen. |
+| `OnPostVRModeSwitch(switchingToXR: bool)` | Im Frame nach der Initialisierung der XR-Loader. Das Ereignis signalisiert einen erfolgreichen Wechsel. |
+| `OnFailedVRModeSwitch(switchingToXR: bool)` | Im Frame nach einem fehlgeschlagenen Wechsel. |
+
+## Unity-Ereignisse [#unity]
+
+Die meisten MonoBehaviour-Ereignisse von Unity werden an das Lua-Skript weitergeleitet. Für die Verarbeitung werden Funktionen mit den folgenden Namen definiert.
+
+### Allgemeine Ereignisse [#general-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `Awake()` | Beim Laden einer aktivierten Skriptinstanz. |
+| `Start()` | Im Frame der Skriptaktivierung, bevor erstmals eine `Update`-Methode aufgerufen wird. |
+| `Update()` | In jedem Frame, solange das Skript aktiviert ist. |
+| `FixedUpdate()` | Bei Physikberechnungen. |
+| `LateUpdate()` | In jedem Frame, solange das Skript aktiviert ist. |
+| `OnEnable()` | Sobald das Objekt sowohl aktiviert als auch aktiv ist. |
+| `OnDisable()` | Bei der Deaktivierung des Skripts. |
+| `OnDestroy()` | Bei der Zerstörung des Skripts. |
 
 :::note
-ChilloutVR setzt `UnityEngine.Time.fixedDeltaTime` anhand der angestrebten Bildwiederholrate. Bei OpenXR ist das die Bildwiederholrate des Headsets, sonst die Ziel-Framerate. Das Spiel begrenzt die Rate auf 30 bis 144 Hz. Wie oft es die Physik aktualisiert, hängt daher von der Konfiguration des Spielers ab.
+ChilloutVR leitet `UnityEngine.Time.fixedDeltaTime` aus der angestrebten Bildrate ab. Unter OpenXR ist dafür die Bildwiederholrate des Headsets maßgeblich, andernfalls die Zielbildrate. Da das Spiel die Rate auf 30 bis 144 Hz begrenzt, hängt die Frequenz der Physikberechnungen innerhalb dieses Bereichs von der Konfiguration des Spielers ab.
 :::
 
-### Ereignisse mit besonderer Ausführungsreihenfolge
+### Ereignisse mit besonderer Ausführungsreihenfolge [#special-execution-order-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnPostFixedUpdate()` | Entspricht `FixedUpdate()`, läuft aber erst nach allen anderen Unity-Ereignissen vom Typ `FixedUpdate()`. |
-| `OnPostUpdate()` | Entspricht `Update()`, läuft aber erst nach allen anderen Unity-Ereignissen vom Typ `Update()`. |
-| `OnPostLateUpdate()` | Entspricht `LateUpdate()`, läuft aber erst nach allen anderen Unity-Ereignissen vom Typ `LateUpdate()`. |
+| `OnPostFixedUpdate()` | Entspricht `FixedUpdate()`, wird in der Ausführungsreihenfolge jedoch erst nach allen anderen Unity-Ereignissen vom Typ `FixedUpdate()` aufgerufen. |
+| `OnPostUpdate()` | Entspricht `Update()`, wird in der Ausführungsreihenfolge jedoch erst nach allen anderen Unity-Ereignissen vom Typ `Update()` aufgerufen. |
+| `OnPostLateUpdate()` | Entspricht `LateUpdate()`, wird in der Ausführungsreihenfolge jedoch erst nach allen anderen Unity-Ereignissen vom Typ `LateUpdate()` aufgerufen. |
 
-### Kollisionsereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnCollisionEnter(collision)` | Wird aufgerufen, wenn dieser Collider oder Rigidbody erstmals einen anderen Rigidbody oder Collider berührt. |
-| `OnCollisionStay(collision)` | Wird einmal pro Frame für jeden Collider oder Rigidbody aufgerufen, der einen anderen Collider oder Rigidbody berührt. |
-| `OnCollisionExit(collision)` | Wird aufgerufen, wenn dieser Collider oder Rigidbody den Kontakt zu einem anderen Rigidbody oder Collider verliert. |
-| `OnCollisionEnter2D(collision)` | Wird aufgerufen, wenn ein anderer Collider den Collider dieses Objekts berührt (nur 2D-Physik). |
-| `OnCollisionStay2D(collision)` | Wird in jedem Frame aufgerufen, in dem ein Collider an einem anderen Objekt den Collider dieses Objekts berührt (nur 2D-Physik). |
-| `OnCollisionExit2D(collision)` | Wird aufgerufen, wenn ein Collider an einem anderen Objekt den Kontakt zum Collider dieses Objekts verliert (nur 2D-Physik). |
-| `OnControllerColliderHit(hit)` | Wird aufgerufen, wenn ein `CharacterController` an diesem Objekt bei der Bewegung auf einen Collider trifft. |
-
-### Trigger-Ereignisse
+### Kollisionsereignisse [#collision-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnTriggerEnter(other)` | Wird aufgerufen, wenn ein GameObject mit einem anderen GameObject kollidiert. |
-| `OnTriggerStay(other)` | Wird pro Physik-Update einmal für jeden anderen Collider aufgerufen, der den Trigger berührt. |
-| `OnTriggerExit(other)` | Wird aufgerufen, wenn der andere Collider den Trigger nicht mehr berührt. |
-| `OnTriggerEnter2D(collision)` | Wird aufgerufen, wenn ein anderes Objekt den Trigger-Collider an diesem Objekt betritt (nur 2D-Physik). |
-| `OnTriggerStay2D(collision)` | Wird in jedem Frame aufgerufen, in dem sich ein anderes Objekt im Trigger-Collider an diesem Objekt befindet (nur 2D-Physik). |
-| `OnTriggerExit2D(collision)` | Wird aufgerufen, wenn ein anderes Objekt den Trigger-Collider an diesem Objekt verlässt (nur 2D-Physik). |
+| `OnCollisionEnter(collision)` | Sobald dieser Collider oder Rigidbody mit einem anderen Rigidbody oder Collider in Kontakt kommt. |
+| `OnCollisionStay(collision)` | Einmal pro Frame für jeden Collider oder Rigidbody, der einen anderen Collider oder Rigidbody berührt. |
+| `OnCollisionExit(collision)` | Sobald der Kontakt dieses Colliders oder Rigidbodys mit einem anderen Rigidbody oder Collider endet. |
+| `OnCollisionEnter2D(collision)` | Sobald ein anderer Collider mit dem Collider dieses Objekts in Kontakt kommt (nur 2D-Physik). |
+| `OnCollisionStay2D(collision)` | In jedem Frame, in dem der Collider eines anderen Objekts den Collider dieses Objekts berührt (nur 2D-Physik). |
+| `OnCollisionExit2D(collision)` | Sobald der Kontakt zwischen dem Collider eines anderen Objekts und dem Collider dieses Objekts endet (nur 2D-Physik). |
+| `OnControllerColliderHit(hit)` | Wenn der `CharacterController` dieses Objekts bei der Bewegung auf einen Collider trifft. |
 
-### Mausereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnMouseDown()` | Wird aufgerufen, wenn du die Maustaste drückst, während der Mauszeiger über dem Collider steht. |
-| `OnMouseDrag()` | Wird aufgerufen, wenn du auf einen Collider geklickt hast und die Maustaste weiterhin gedrückt hältst. |
-| `OnMouseEnter()` | Wird aufgerufen, wenn sich der Mauszeiger auf den Collider bewegt. |
-| `OnMouseExit()` | Wird aufgerufen, wenn der Mauszeiger den Collider verlässt. |
-| `OnMouseOver()` | Wird in jedem Frame aufgerufen, solange sich der Mauszeiger über dem Collider befindet. |
-| `OnMouseUp()` | Wird aufgerufen, wenn du die Maustaste loslässt. |
-| `OnMouseUpAsButton()` | Wird aufgerufen, wenn sich der Mauszeiger beim Loslassen über demselben Collider befindet wie beim Drücken der Maustaste. |
-
-### Anwendungsereignisse
+### Trigger-Ereignisse [#trigger-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnApplicationQuit()` | Wird aufgerufen, bevor sich die Anwendung beendet. |
-| `OnApplicationPause(pause)` | Wird aufgerufen, wenn die Anwendung beim Verlust des Fokus pausiert oder beim erneuten Fokussieren weiterläuft. |
-| `OnApplicationFocus(focus)` | Wird aufgerufen, wenn das Spielfenster den Fokus erhält oder verliert. |
+| `OnTriggerEnter(other)` | Bei einer Kollision zwischen zwei GameObjects. |
+| `OnTriggerStay(other)` | Einmal je Physik-Tick für jeden anderen Collider, der den Trigger berührt. |
+| `OnTriggerExit(other)` | Sobald der Kontakt des anderen Colliders mit dem Trigger endet. |
+| `OnTriggerEnter2D(collision)` | Sobald ein anderes Objekt in den Trigger-Collider dieses Objekts eintritt (nur 2D-Physik). |
+| `OnTriggerStay2D(collision)` | In jedem Frame, in dem sich ein anderes Objekt im Trigger-Collider dieses Objekts befindet (nur 2D-Physik). |
+| `OnTriggerExit2D(collision)` | Sobald ein anderes Objekt den Trigger-Collider dieses Objekts verlässt (nur 2D-Physik). |
 
-### Animator-Ereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnAnimatorMove()` | Wird bei einer Bewegung durch den `Animator` aufgerufen. |
-| `OnAnimatorIK(layerIndex)` | Wird zum Einrichten der inversen Kinematik (IK) für die Animation aufgerufen. |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Wird aufgerufen, wenn der Animator in einen Zustand mit dem CCK-Behaviour `StateMachineCallbackSender` wechselt und der Sender auf dieses Skript verweist. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Wird aufgerufen, wenn der Animator diesen Zustand verlässt. |
-
-`StateMachineCallbackSender` findet das empfangende Skript anhand eines Pfads relativ zum Animator. Bei Avataren anderer Spieler und bei Props, die jemand anderes gespawnt hat, leitet er den Rückruf nur weiter, wenn seine Option `localOnly` deaktiviert ist.
-
-### Partikelereignisse
+### Mausereignisse [#mouse-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnParticleCollision(other)` | Wird aufgerufen, wenn ein Partikel auf einen Collider trifft. |
-| `OnParticleSystemStopped()` | Wird aufgerufen, wenn alle Partikel im System verschwunden sind und keine neuen mehr entstehen. |
-| `OnParticleTrigger()` | Wird aufgerufen, wenn Partikel in einem Particle System die Bedingungen im Trigger-Modul erfüllen. |
-| `OnParticleUpdateJobScheduled()` | Wird aufgerufen, sobald der eingebaute Update-Job der Komponente Particle System eingeplant ist. |
+| `OnMouseDown()` | Beim Drücken der Maustaste über dem Collider. |
+| `OnMouseDrag()` | Solange die Maustaste nach dem Drücken über einem Collider gehalten wird. |
+| `OnMouseEnter()` | Sobald sich der Mauszeiger über den Collider bewegt. |
+| `OnMouseExit()` | Sobald sich der Mauszeiger vom Collider wegbewegt. |
+| `OnMouseOver()` | In jedem Frame, in dem sich der Mauszeiger über dem Collider befindet. |
+| `OnMouseUp()` | Beim Loslassen der Maustaste. |
+| `OnMouseUpAsButton()` | Beim Loslassen der Maustaste, sofern sich der Mauszeiger über demselben Collider befindet wie beim Drücken. |
 
-### Transform-Ereignisse
-
-| Ereignis | Beschreibung |
-| --- | --- |
-| `OnTransformParentChanged()` | Wird aufgerufen, wenn sich ein direktes oder weiter oben liegendes übergeordnetes Objekt des Transforms ändert. |
-| `OnTransformChildrenChanged()` | Wird aufgerufen, wenn sich die Liste der direkt untergeordneten Objekte des Transforms ändert. |
-| `OnBeforeTransformParentChanged()` | Wird aufgerufen, bevor sich das übergeordnete Objekt des Transforms ändert. |
-
-### Rendering-Ereignisse
+### Anwendungsereignisse [#application-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnBecameVisible()` | Wird aufgerufen, sobald der Renderer für mindestens eine Kamera sichtbar wird. |
-| `OnBecameInvisible()` | Wird aufgerufen, sobald der Renderer für keine Kamera mehr sichtbar ist. |
-| `OnWillRenderObject()` | Wird für jede Kamera aufgerufen, für die das Objekt sichtbar ist, sofern es kein UI-Element ist. |
-| `OnRenderObject()` | Wird aufgerufen, nachdem die Kamera die Szene gerendert hat. |
-| `OnPreCull()` | Wird aufgerufen, bevor eine Kamera beim Culling die Objekte für das Rendering auswählt. |
-| `OnPreRender()` | Wird aufgerufen, bevor eine Kamera die Szene rendert. |
-| `OnPostRender()` | Wird aufgerufen, nachdem eine Kamera die Szene fertig gerendert hat. |
-| `OnRenderImage(source, destination)` | Wird aufgerufen, nachdem eine Kamera mit dem Rendering fertig ist. Hier kannst du ihr fertiges Bild ändern. |
-| `OnDrawRuntimeGizmos()` | Wird aufgerufen, wenn das Spiel Laufzeit-Gizmos zeichnet. Zeichenaufrufe von [DebugAPI](./debug-api) funktionieren nur hier. |
+| `OnApplicationQuit()` | Vor dem Beenden der Anwendung. |
+| `OnApplicationPause(pause)` | Wenn die Anwendung nach Verlust des Fokus pausiert oder nach Wiedererlangen des Fokus fortgesetzt wird. |
+| `OnApplicationFocus(focus)` | Wenn die Spielanwendung den Fokus erhält oder verliert. |
 
-### Canvas-Ereignisse
+### Animator-Ereignisse [#animator-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnCanvasGroupChanged()` | Wird aufgerufen, wenn sich die CanvasGroup ändert. |
-| `OnRectTransformRemoved()` | Wird aufgerufen, wenn der RectTransform entfernt wird. |
-| `OnRectTransformDimensionsChange()` | Wird aufgerufen, wenn sich die Abmessungen des RectTransform ändern. |
+| `OnAnimatorMove()` | Bei einer Bewegung durch den `Animator`. |
+| `OnAnimatorIK(layerIndex)` | Beim Einrichten der inversen Kinematik (IK) für die Animation. |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Beim Eintritt in einen Animator-Zustand mit dem CCK-Behaviour `StateMachineCallbackSender`, sofern der Sender auf dieses Skript verweist. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Beim Verlassen dieses Animator-Zustands. |
 
-### Joint-Ereignisse
+`StateMachineCallbackSender` ermittelt das Zielskript über einen Pfad relativ zum Animator. Auf Avataren anderer Spieler und auf Props, die ein anderer Spieler gespawnt hat, wird der Callback nur weitergeleitet, wenn die Option `localOnly` deaktiviert ist.
+
+### Partikelereignisse [#particle-events]
 
 | Ereignis | Beschreibung |
 | --- | --- |
-| `OnJointBreak(breakForce)` | Wird aufgerufen, wenn ein Joint am selben Spielobjekt bricht. |
-| `OnJointBreak2D(joint)` | Wird aufgerufen, wenn ein `Joint2D` am selben Spielobjekt bricht. |
+| `OnParticleCollision(other)` | Beim Auftreffen eines Partikels auf einen Collider. |
+| `OnParticleSystemStopped()` | Sobald im System keine Partikel mehr vorhanden sind und auch keine neuen mehr entstehen. |
+| `OnParticleTrigger()` | Wenn Partikel im Particle System die Bedingungen des Trigger-Moduls erfüllen. |
+| `OnParticleUpdateJobScheduled()` | Sobald der integrierte Update-Job des Particle System eingeplant wurde. |
+
+### Transform-Ereignisse [#transform-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `OnTransformParentChanged()` | Bei einer Änderung an einem direkt oder indirekt übergeordneten Transform. |
+| `OnTransformChildrenChanged()` | Bei einer Änderung der Liste der direkt untergeordneten Transforms. |
+| `OnBeforeTransformParentChanged()` | Bevor sich der direkt übergeordnete Transform ändert. |
+
+### Rendering-Ereignisse [#rendering-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `OnBecameVisible()` | Sobald der Renderer für mindestens eine Kamera sichtbar ist. |
+| `OnBecameInvisible()` | Sobald der Renderer für keine Kamera mehr sichtbar ist. |
+| `OnWillRenderObject()` | Für jede Kamera, die das Objekt sieht, sofern es sich um kein Element der Benutzeroberfläche handelt. |
+| `OnRenderObject()` | Nach dem Rendern der Szene durch die Kamera. |
+| `OnPreCull()` | Bevor eine Kamera per Culling entscheidet, welche Objekte sie rendert. |
+| `OnPreRender()` | Bevor eine Kamera die Szene rendert. |
+| `OnPostRender()` | Sobald die Kamera das Rendern der Szene abgeschlossen hat. |
+| `OnRenderImage(source, destination)` | Nach Abschluss des Renderns durch die Kamera. In diesem Callback lässt sich das fertige Kamerabild ändern. |
+| `OnDrawRuntimeGizmos()` | Beim Zeichnen von Laufzeit-Gizmos durch das Spiel. Die Zeichenmethoden von [DebugAPI](./debug-api) lassen sich nur in diesem Callback aufrufen. |
+
+### Canvas-Ereignisse [#canvas-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `OnCanvasGroupChanged()` | Bei einer Änderung der CanvasGroup. |
+| `OnRectTransformRemoved()` | Beim Entfernen des RectTransform. |
+| `OnRectTransformDimensionsChange()` | Bei einer Änderung der Abmessungen des RectTransform. |
+
+### Gelenkereignisse [#joint-events]
+
+| Ereignis | Beschreibung |
+| --- | --- |
+| `OnJointBreak(breakForce)` | Wenn ein Gelenk am selben GameObject bricht. |
+| `OnJointBreak2D(joint)` | Wenn ein `Joint2D` am selben GameObject bricht. |

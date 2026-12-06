@@ -1,36 +1,36 @@
 ---
 title: "Force Applicator"
-description: "Naglalapat ng pare-parehong puwersa sa target na Rigidbody ayon sa isang lokal na vector. Puwede mong itakda na gumana lang ito habang nakalubog sa Fluid Volume."
+description: "Naglalapat ng pare-parehong puwersa sa target na Rigidbody sa direksiyong itinakda ng isang lokal na vector, na maaaring limitahan sa loob ng Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-Itinutulak ng Force Applicator ang isang Rigidbody sa isang lokal na direksyon kada physics step. Gamitin ito para sa mga thruster, jet at propeller. Kapag ni-check mo ang Only While Submerged, tututulak lang ito habang nasa loob ng [Fluid Volume](fluid-volume).
+Sa bawat physics step, itinutulak ng Force Applicator ang isang Rigidbody sa direksiyong itinakda sa local space. Ginagamit ito sa mga thruster, jet at propeller. Kapag naka-check ang Only While Submerged, naglalapat lamang ito ng puwersa habang nasa loob ng [Fluid Volume](fluid-volume).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `target` | `Rigidbody` | Rigidbody na lalapatan ng puwersa. |
-| `forceVector` | `Vector3` | Direksyon ng puwersa sa lokal na space ng GameObject na ito. |
-| `strength` | `float` | Multiplier ng `forceVector`. Kapag negatibo ang value, sa kabilang direksyon ang tulak. |
-| `onlyWhenSubmerged` | `bool` | Maglapat lang ng puwersa habang nasa loob ng Fluid Volume ang GameObject na ito. |
+| `target` | `Rigidbody` | Rigidbody na tatanggap ng puwersa. |
+| `forceVector` | `Vector3` | Direksiyon ng puwersa sa local space ng GameObject ng component. |
+| `strength` | `float` | Multiplier na inilalapat sa `forceVector`. Kapag negatibo ang value, bumabaligtad ang direksiyon ng tulak. |
+| `onlyWhenSubmerged` | `bool` | Inilalapat lamang ang puwersa habang nasa loob ng Fluid Volume ang GameObject ng component. |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Kada `FixedUpdate`, tinitingnan ng component kung nakatakda ang `target` at kung nakalubog ang object o naka-off ang `onlyWhenSubmerged`. Kapag pasok sa mga kondisyong iyon, tinatawag nito ang `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Sa posisyon ng GameObject na ito inilalapat ang puwersa, kaya paiikutin din nito ang target kung lihis ang tulak sa center of mass. Ilagay ito sa linyang dumaraan sa center of mass kung gusto mo ng diretsong tulak lang.
+Sa bawat `FixedUpdate`, kung may nakatalagang `target` at nakalubog ang GameObject (o naka-off ang `onlyWhenSubmerged`), tinatawag ng component ang `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. Sa mismong posisyon ng GameObject ng component inilalapat ang puwersa, kaya iikot din ang target kung lihis sa center of mass ang linya ng tulak. Para sa tuwid na tulak lamang, ilagay ang Force Applicator sa linyang dumaraan sa center of mass ng target.
 
-Sinusubaybayan ng mga event ng pagpasok at paglabas sa trigger kung nasaang Fluid Volume ang object. Pangunahing trigger lang ng volume ang binibilang (`FluidVolume.IsMainTrigger`). Inaalis sa talaan ang mga na-delete na volume kada physics step. Kung naka-on ang `onlyWhenSubmerged` at walang Collider ang GameObject, nagdaragdag ang `Start` ng trigger na `SphereCollider` na may radius na `0.0125` para gumana ang mga trigger event.
+Tinutukoy ng mga event sa pagpasok at paglabas sa trigger kung aling mga Fluid Volume ang kinaroroonan ng GameObject. Pangunahing trigger lamang ng bawat volume ang kinikilala (`FluidVolume.IsMainTrigger`), at sa bawat physics step, inaalis sa talaan ang mga volume na nabura na. Kung naka-on ang `onlyWhenSubmerged` at walang Collider ang GameObject, nagdaragdag ang `Start` ng trigger na `SphereCollider` na may radius na `0.0125` upang mangyari ang mga event na iyon.
 
-Tulak lang ang ibinibigay ng Force Applicator, kaya wala itong epekto sa buoyancy. Gamitin ang [Physics Influencer](physics-influencer) para lumutang ang object.
+Tulak lamang ang ibinibigay ng Force Applicator at wala itong idinadagdag na buoyancy. Para lumutang ang object, gamitin ang [Physics Influencer](physics-influencer).
 
-## Mga gizmo
+## Mga gizmo [#gizmos]
 
-Sa editor, ipinapakita ng dilaw na linya ang `forceVector` na minultiply sa `max(strength * 0.001, 0.25)`. Sa laro, nakaturo ang dilaw na runtime gizmo na arrow sa direksyon ng puwersa. Bumabaling ito sa kabilang direksyon kapag negatibo ang `strength`.
+Sa editor, ipinapakita ng dilaw na linya ang `forceVector` na naka-scale ayon sa `max(strength * 0.001, 0.25)`. Sa laro, isang dilaw na palaso ang runtime gizmo na nakaturo sa direksiyon ng puwersa at bumabaligtad kapag negatibo ang `strength`.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Para baguhin ang gravity ng lahat ng nasa loob ng isang lugar, tingnan ang [Gravity Zone](gravity-zone). Ang code ay `ABI.CCK.Components.ForceApplicator` sa `Assembly-CSharp.dll`.
+Kung kailangang baguhin ang gravity ng lahat ng nasa loob ng isang lugar, tingnan ang [Gravity Zone](gravity-zone). Ang `ABI.CCK.Components.ForceApplicator` ay nasa `Assembly-CSharp.dll`.

@@ -1,20 +1,20 @@
 ---
 title: Spill med passiv framdrift
-description: Et spill for verdener som samler ressurser mens spilleren er borte, og lagrer tilstanden med FileStorage.
+description: Et spill for verdener der ressursene øker mens spilleren er borte, og der FileStorage lagrer spilltilstanden.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-I dette spillet samler du `perSecond` ressurser per sekund, også når du er ute av verdenen. Når du kommer tilbake, regner skriptet ut hvor mye du har tjent mens du var borte. Det bruker et lagret Unix-tidsstempel i millisekunder. Skriptet bruker `BufferWriter` og `BufferReader` til å skrive og lese en kompakt binær lagringsfil med `FileStorage`. Derfor trenger det verdenstillatelsen `FileStorageApiAllowed`, og i gjeldende spillbygg også `FileStorageReadRawFiles`. Skriptet kjører bare i verdener, siden `FileStorage` og `WorldPermissions` bare har bindinger der.
+I dette spillet øker ressursmengden med `perSecond` per sekund, også når spilleren er ute av verdenen. Når spilleren kommer tilbake, bruker skriptet et lagret Unix-tidsstempel i millisekunder til å regne ut hvor mye som er opptjent i mellomtiden. Skriptet bruker `BufferWriter` og `BufferReader` til å skrive og lese en kompakt binær lagringsfil via `FileStorage`. Det krever verdenstillatelsen `FileStorageApiAllowed` og i gjeldende spillbuild også `FileStorageReadRawFiles`. Skriptet kjører bare i verdener, der både `FileStorage` og `WorldPermissions` har bindinger.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
-Lag et Canvas i verdenen med `resourceLabel` (TMP), `statusLabel` (TMP) og tre knapper (Save, Load og Reset). Koble knappene til metodene merket med `[ExternallyVisible]`: `OnSaveClicked`, `OnLoadClicked` og `OnResetClicked`.
+Opprett et GameObject med en Canvas-komponent i verdenen og legg til TMP-tekstfeltene `resourceLabel` og `statusLabel` samt knappene «Lagre», «Last inn» og «Nullstill». Koble knappene til metodene som er merket med `[ExternallyVisible]`, henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnResetClicked`.
 
-Legg en `Idle`-komponent på verdensroten, koble TMP-feltene og sett `perSecond` til antallet ressurser du vil gi per sekund. Bruk en fast filsti i `saveFileName` (standard er `idle-save.bin`).
+Legg til en `Idle`-komponent på verdenens rotobjekt og koble til TMP-feltene. Angi ønsket ressursøkning per sekund i `perSecond`, og gi `saveFileName` en fast filsti. Standardverdien er `idle-save.bin`.
 
-## Lagringsformat
+## Lagringsformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ Legg en `Idle`-komponent på verdensroten, koble TMP-feltene og sett `perSecond`
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Det blir 17 byte per lagring. Pakkingen skjer i gjestekoden. De eneste vertskallene er ett kall til `FileStorage.WriteFile(saveFileName, w.Span)` når du lagrer, og ett til `FileStorage.ReadFile` når du laster inn.
+En lagringsfil tar 17 byte. Gjestekoden pakker dataene selv, så skriptet trenger bare ett vertskall til `FileStorage.WriteFile(saveFileName, w.Span)` ved lagring og ett til `FileStorage.ReadFile` ved innlasting.
 
-## Framdrift mens spilleren er borte
+## Framdrift utenfor verdenen [#offline-progress]
 
-Lagre `(resources, lastTickUnixMs)` sammen, slik at du vet når den lagrede ressursmengden ble målt. Ved innlasting gjør skriptet følgende.
+Ved å lagre `(resources, lastTickUnixMs)` som et par bevarer skriptet både ressursmengden og tidspunktet den gjelder for. Skriptet regner ut framdriften ved innlasting.
 
-1. Les det lagrede paret `(resources, lastTickUnixMs)`.
-2. Regn ut `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Legg til ressursene med `resources += offlineSeconds * perSecond`.
-4. Sett `lastTickUnixMs = now`.
+1. Les inn det lagrede paret `(resources, lastTickUnixMs)`.
+2. Beregn antall sekunder siden lagring med `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Øk ressursmengden med det som er opptjent i mellomtiden, ved å kjøre `resources += offlineSeconds * perSecond`.
+4. Oppdater tidsstempelet med `lastTickUnixMs = now`.
 
-Deretter regner `Update`-løkka ut hvor mange ressurser som er opptjent siden forrige oppdatering, så lenge spilleren er inne i verdenen.
+Deretter trenger `Update`-løkken bare å regne ut opptjeningen mens spilleren er inne i verdenen. Den legger til ressursene fortløpende ut fra tiden siden forrige oppdatering.
 
-## Tips og vanlige feil
+## Praktiske råd og vanlige feil [#tips-and-common-mistakes]
 
-Bruk `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` for å lese klokka. Modulen leser klokka via WASI, så UTC-tiden er riktig inne i sandkassa. `Time.time` nullstilles når en scene lastes inn, og går ikke videre mens spilleren er borte.
+Bruk `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` for å hente klokketiden. Modulen leser klokken via WASI og får dermed riktig UTC-tid i sandkassen. `Time.time` egner seg ikke til dette, fordi verdien nullstilles når en scene lastes inn og står stille mens spilleren er borte.
 
-Lagre når spilleren trykker på en knapp, kjøper en oppgradering eller avslutter spillet. Du trenger ikke lagre ved hvert bilde. `FileStorage.WriteFile` er et vertskall som skriver hele filen på nytt og er underlagt en kvote.
+Lagre bare ved enkelthendelser, for eksempel ved et knappetrykk eller en oppgradering, eller når spilleren avslutter. Ved lagring for hvert bilde ville vertskallet `FileStorage.WriteFile` hver gang skrevet hele filen på nytt. Kallet er dessuten underlagt en lagringskvote.
 
-Legg en versjonsbyte først i lagringsfilen. Med den ene byten kan du migrere gamle lagringsfiler automatisk når du endrer formatet. Serialiseringskode for JSON som bygger på refleksjon, krever at du slår på refleksjon i modulen. Den binære lagringsfilen på 17 byte er også langt billigere å lese enn tekst. Lagre ressursmengden i en `double` eller en heltallstype, siden en `float` mister presisjon når verdien passerer omtrent 16 millioner.
+Legg én byte med versjonsnummer først i lagringsfilen, slik at du kan konvertere gamle lagringsfiler automatisk når du endrer formatet, uten at spillerne mister dem. Unngå JSON. Serialiseringskode som bruker refleksjon, forutsetter at refleksjon er slått på, og i modulen er det som standard slått av. Det er dessuten langt mindre krevende å lese 17 byte med binærdata enn å tolke tekst. Lagre ressursmengden som `double` eller bruk en heltallstype, fordi `float` mister presisjon når verdien passerer om lag 16 millioner.
 
-Kall `StorageReady()` før hver filoperasjon. Den sjekker både `FileStorageApiAllowed` og `FileStorageReadRawFiles`, så spillet fungerer også i en ny verden eller når brukeren avslår tillatelsen. Håndter også at filen kan mangle. Første gang noen spiller, finnes det ingen lagringsfil. Sjekk derfor `FileExists` og start fra bunnen av. I gjeldende spillbygg kaster `ReadFile` et unntak hvis filen mangler, i stedet for å returnere en tom `CVRFile`. Skriptet ber om tillatelse hvis ett av flaggene mangler, siden gjeldende spillbygg krever begge for å opprette lagringsfilen (se [Fillagring](../../file-storage.md#differences-in-the-current-game-build)).
+Bruk `StorageReady()` før hver filoperasjon og fortsett bare hvis kontrollen lykkes. Metoden sjekker både `FileStorageApiAllowed` og `FileStorageReadRawFiles`, slik at spillet fortsatt fungerer i en ny verden eller hvis brukeren avslår tillatelsen. Første gang en spiller starter, finnes det ingen lagringsfil. Sjekk derfor `FileExists`, slik at spilleren kan starte fra begynnelsen hvis filen mangler. I gjeldende spillbuild kaster `ReadFile` et unntak ved forsøk på å lese en fil som mangler. Kallet returnerer altså ingen tom `CVRFile`. Skriptet ber om tillatelse hvis minst ett av flaggene mangler, siden gjeldende spillbuild krever begge for å opprette filen. Se [Fillagring](../../file-storage.md#differences-in-the-current-game-build).
 
-## Validator
+## Validering [#validator]
 
-Lim inn `Idle.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Med **Avatar** eller **Prop** får du beskjed om at `FileStorage` og `WorldPermissions` er forbeholdt verdener.
+Lim inn `Idle.cs` i [validatoren](../../validator.mdx) og velg konteksten **World**. Hvis du velger **Avatar** eller **Prop**, markerer validatoren at `FileStorage` og `WorldPermissions` bare er tilgjengelige i verdener.
 
-## Bygg videre
+## Mulige utvidelser [#extending-it]
 
-| Utvidelse | Slik gjør du det |
+| Utvidelse | Fremgangsmåte |
 | --- | --- |
-| Flere ressurstyper | Pakk antallet typer i én byte, fulgt av ett `(tag, value)`-par per type. |
-| Ressurser fra klikk | Kombiner med [Klikkespill](clicker.md). `OnClicked` gir en fast mengde ved hvert klikk, og `Update` fortsetter å samle ressurser over tid. |
-| Oppgraderinger som ganger opp `perSecond` | Lagre kjøpte oppgraderingsnivåer i en `int[]` og regn ut raten på nytt ved innlasting. |
-| Resultatliste | Send `resources` til alle med `Networking.SendMessage` med jevne mellomrom. Bruk avsenderens `GetUsername()` som navn på hver oppføring. |
+| Flere ressurstyper | Skriv antallet typer som én byte, etterfulgt av ett `(tag, value)`-par for hver type. |
+| Opptjening med klikk | Kombiner med [Klikkespill](clicker.md), slik at `OnClicked` legger til en fast mengde for hvert klikk mens `Update` fortsetter å øke ressursmengden over tid. |
+| Oppgraderinger som multipliserer `perSecond` | Lagre de kjøpte oppgraderingsnivåene i en tabell av typen `int[]`, og beregn ressursøkningen på nytt ved innlasting. |
+| Resultatliste | Send `resources` til alle fra tid til annen med `Networking.SendMessage`, og merk hver oppføring med avsenderens brukernavn fra `GetUsername()`. |
 
-## Full kildekode
+## Full kildekode [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Relatert
+## Videre lesning [#related]
 
-[Fillagring](../../file-storage.md) forklarer lagrings-API-et, [Verdenstillatelser](../../world-permissions.md) viser hvordan du ber om tillatelse, og [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) viser hvordan du pakker binærdata.
+[Fillagring](../../file-storage.md) beskriver lagrings-API-et, [Verdenstillatelser](../../world-permissions.md) forklarer hvordan skriptet ber om tillatelse, og [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) viser hvordan skript pakker binærdata.

@@ -1,30 +1,30 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "Lumang pointer para sa mga toggle state trigger na nakatago na ngayon bilang subclass ng CVR Pointer."
+description: "Lumang pointer para sa mga toggle state trigger na isa na ngayong nakatagong subclass ng CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
 sourceHash: "3b84291b4de9"
 ---
 
-Lumang type ito ng pointer na pareho ang kilos sa [CVR Pointer](cvr-pointer). Nakatago na ito sa Add Component menu, kaya CVR Pointer na ang gamitin mo sa mga bagong gawa.
+Kapareho ng [CVR Pointer](cvr-pointer) ang pag-andar ng lumang pointer na ito. Nakatago na ang CVR Toggle State Pointer sa Add Component menu, kaya gamitin ang CVR Pointer sa mga bagong gawa.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-Wala itong sariling field. Namamana nito ang `type` at `value` mula sa [CVR Pointer](cvr-pointer).
+Walang sariling field ang component. Minamana nito ang mga field na `type` at `value` mula sa [CVR Pointer](cvr-pointer).
 
 ```csharp
 public class CVRToggleStatePointer : CVRPointer
 ```
 
-## Katayuan
+## Katayuan [#status]
 
-Nirerehistro ito ng CCK gamit ang `[AddComponentMenu("")]` kaya nakatago ito sa menu. Gumagana pa rin ang mga dati nang instance at pinapayagan pa rin sila ng content filter ng laro. Galing lahat sa `CVRPointer` ang kilos nito sa runtime. Sa editor lang makikita ang pagkakaiba. Maliit na berdeng sphere ang makikita mo para rito, samantalang asul ang sphere ng CVR Pointer.
+Nakatago ang component sa menu dahil nirerehistro ito ng CCK gamit ang `[AddComponentMenu("")]`. Gumagana pa rin ang mga dati nang instance at pinapayagan pa rin ang mga ito ng content filter ng laro. Mula sa `CVRPointer` ang lahat ng ginagawa ng component sa runtime. Sa Unity Editor lamang makikita ang pagkakaiba sa anyo. Maliit na berdeng sphere ang iginuguhit para sa CVR Toggle State Pointer, habang asul naman ang sphere ng CVR Pointer.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Pointer](cvr-pointer) at [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Tingnan din ang [CVR Pointer](cvr-pointer) at [CVR Toggle State Trigger](cvr-toggle-state-trigger).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRToggleStatePointer` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRToggleStatePointer` sa `Assembly-CSharp.dll`.

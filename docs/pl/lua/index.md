@@ -1,30 +1,32 @@
 ---
 title: "Skrypty Lua"
-description: "ChilloutVR uruchamia skrypty Lua na awatarach, rekwizytach i w światach przez zmodyfikowany interpreter MoonSharp. Skrypt dodajesz za pomocą komponentu CVRLuaClientBehaviour."
+description: "ChilloutVR uruchamia skrypty Lua przypisane do avatarów, propów i światów za pomocą komponentu CVRLuaClientBehaviour, korzystając ze zmodyfikowanego interpretera MoonSharp."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR uruchamia skrypty [Lua](https://lua.org/about.html) przez zmodyfikowany interpreter [MoonSharp](https://moonsharp.org). Skrypt dodajesz do awatara, rekwizytu lub świata za pomocą komponentu `CVRLuaClientBehaviour`. Uruchamia go każdy klient, który wczyta tę zawartość.
+ChilloutVR wykonuje kod [Lua](https://lua.org/about.html) za pomocą zmodyfikowanego interpretera [MoonSharp](https://moonsharp.org). Skrypt przypisany do avatara, propa lub świata za pomocą komponentu `CVRLuaClientBehaviour` uruchamia się na każdym kliencie, który wczyta tę zawartość.
 
-## Co może robić skrypt
+Skrypty działają wyłącznie w dwóch gałęziach Steam wymagających ręcznego włączenia. Gałąź public-scripting jest aktualizowana zgodnie z wydaniem stabilnym, a drugą obsługiwaną gałęzią jest public-nightly. Domyślna gałąź public nie uruchamia skryptów Lua ani WASM.
 
-Skrypt odbiera zdarzenia w stylu Unity, takie jak `Start`, `Update` i kolizje, oraz zdarzenia gry CVR, na przykład dołączenie gracza, wczytanie awatara czy zmianę stanu połączenia z instancją. Ma też zestaw globalnych API (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), trwały zapis lokalny przez `Storage` i opakowane typy Unity oraz CCK, które wczytujesz za pomocą `require(...)`. Dostęp do każdej składowej udostępnionej przez obiekt opakowujący określa model czterech wymiarów dostępu opisany na stronie [Kontekst i uprawnienia](/lua/api/context-and-permissions/).
+## Możliwości skryptów [#what-a-script-can-do]
 
-Skrypty działają wyłącznie po stronie klienta. Każdy gracz uruchamia własną kopię skryptu, a obecna kompilacja gry nie ma modułu sieciowego dla Lua.
+Skrypt odbiera zdarzenia znane z Unity (`Start`, `Update`, kolizje i inne), a także zdarzenia gry CVR, takie jak dołączenie gracza, wczytanie avatara czy zmiana stanu połączenia z instancją. Skrypt ma do dyspozycji globalne interfejsy API (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) oraz trwały zapis lokalny przez `Storage`, a za pomocą `require(...)` może wczytać typy Unity i CCK udostępniane przez obiekty opakowujące. Dostęp do każdej udostępnionej w ten sposób składowej podlega modelowi uprawnień opartemu na czterech wymiarach dostępu, który opisuje strona [Kontekst i uprawnienia](/lua/api/context-and-permissions/).
 
-Nazwę zapisuj jako *Lua*. To portugalskie słowo oznaczające księżyc, więc nie jest skrótowcem.
+Skrypty działają wyłącznie po stronie klienta, więc u każdego gracza uruchamia się osobna kopia skryptu. W bieżącym buildzie gry brakuje modułu komunikacji sieciowej dla Lua.
 
-## Od czego zacząć
+Nazwa *Lua* pochodzi od portugalskiego słowa oznaczającego księżyc i nie jest skrótowcem.
 
-| Strona | Czego się dowiesz |
+## Pierwsze kroki [#start-here]
+
+| Strona | Zawartość |
 | --- | --- |
-| [Pierwsze kroki z Lua](/lua/getting-started/) | Jak skonfigurować VSCode do pracy z projektem CCK. |
-| [Twój pierwszy skrypt](/lua/hello-world/) | Jak napisać skrypt "Hello, world!" i przesłać rekwizyt, który go uruchamia. |
-| [Dokumentacja API](/lua/api/) | Jak działają elementy globalne, zdarzenia, powiązania i uprawnienia. |
-| [Bezpieczeństwo skryptów](/lua/security/) | Jakie są możliwości i ograniczenia zabezpieczeń po stronie klienta. |
-| [Pisanie skryptów z pomocą AI](/lua/ai-assisted-authoring/) | Jak dopilnować, żeby skrypty pisane przez modele językowe używały dostępnego API. |
+| [Pierwsze kroki z Lua](/lua/getting-started/) | Konfiguracja VSCode do pracy z projektem CCK. |
+| [Pierwszy skrypt Lua](/lua/hello-world/) | Pisanie skryptu „Hello, world!” i przesyłanie propa, który go uruchamia. |
+| [Dokumentacja API](/lua/api/) | Elementy globalne, zdarzenia, powiązania i uprawnienia. |
+| [Bezpieczeństwo skryptów](/lua/security/) | Możliwości i ograniczenia zabezpieczeń w skryptach działających po stronie klienta. |
+| [Pisanie skryptów z pomocą AI](/lua/ai-assisted-authoring/) | Dostosowanie skryptów pisanych przez modele językowe do dostępnego API. |
 
-## Przykłady i przepisy
+## Przykłady i przepisy [#examples-and-recipes]
 
-W dziale [Przykłady](/lua/examples/) znajdziesz kompletne skrypty, od rzutowania promieni i trwałego zapisu danych po generowanie siatek podczas działania gry. Dział [Przepisy](/lua/recipes/) zawiera krótkie fragmenty kodu do typowych zadań. Zmiany w API między wersjami gry znajdziesz w [Historii zmian](/lua/changelog/).
+[Przykłady](/lua/examples/) zawierają kompletne skrypty, od rzutowania promieni i trwałego zapisu danych po generowanie siatek podczas działania gry, a [Przepisy](/lua/recipes/) przedstawiają krótkie fragmenty kodu do typowych zadań. Zmiany API w kolejnych wersjach gry opisuje [Dziennik zmian](/lua/changelog/).

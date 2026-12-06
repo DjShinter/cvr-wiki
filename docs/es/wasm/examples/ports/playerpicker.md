@@ -1,46 +1,46 @@
 ---
 title: Adaptación de PlayerPicker
-description: Adaptación de PickingAvatarsUp de Reimajo (VRChat Udon) a CVR WASM. Mediante mensajes de red, el jugador agarrado se mueve por su cuenta para seguir a quien lo agarra.
+description: Adaptación de PickingAvatarsUp de Reimajo (VRChat Udon) a CVR WASM. Los mensajes de red permiten que el jugador agarrado siga a quien lo sostiene moviéndose desde su propio cliente.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 sourceHash: "d088020e9d6e"
 ---
 
-El original permite levantar a otro jugador. Comprueba la distancia entre la mano y los huesos de ese jugador y teletransporta su punto de origen en cada fotograma. En CVR WASM, cada cliente solo puede mover a su jugador local, así que la adaptación invierte la mecánica. Quien agarra difunde un mensaje para avisar al otro jugador. En el cliente de quien lo recibe, su propio script lo mueve hacia quien lo agarró. Así se respeta el límite de seguridad y se mantiene el efecto de levantar al otro jugador.
+Para levantar a otro jugador, el original comprueba la distancia entre la mano y los huesos de ese jugador y teletransporta su punto de origen en cada fotograma. Como en CVR WASM cada cliente solo puede mover a su jugador local, la adaptación invierte la mecánica. Quien agarra a otro jugador difunde un mensaje que indica el agarre, y el script del jugador agarrado lo mueve hacia quien lo sostiene desde el cliente que recibió el mensaje. Así se conserva el efecto de levantar al otro jugador dentro de los límites de seguridad de CVR WASM.
 
-## Qué se puede adaptar
+## Alcance de la adaptación [#what-ports-and-what-doesnt]
 
-| Función | ¿Se puede adaptar? |
+| Función | Disponibilidad en la adaptación |
 | --- | --- |
-| Buscar al jugador más cercano dentro de un radio | Sí, con `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
-| Mover al jugador agarrado | Sí, mediante un mensaje. Quien lo recibe se mueve con `LocalPlayer.CharacterController.SetPosition()` |
-| Lista de usuarios permitidos | Sí, con una lista de ID de usuario separados por comas |
-| Comprobar la distancia de la mano a los huesos | No. La API no expone los huesos de los jugadores remotos, así que se usa el punto de vista como aproximación |
-| Simular el apoyo en el suelo como en el original | No hace falta en CVR |
-| Registro y envío masivo de eventos | Quedaron fuera de la adaptación |
+| Búsqueda del jugador más cercano dentro de un radio | Sí, con `Player.GetRemotePlayers()` + `GetViewPoint().GetPointPosition()` |
+| Desplazamiento del jugador agarrado | Sí, mediante un mensaje que hace que el cliente receptor mueva a su jugador local con `LocalPlayer.CharacterController.SetPosition()` |
+| Lista de usuarios permitidos | Sí, con los ID de usuario separados por comas |
+| Comprobación de la distancia entre la mano y los huesos | No. Como la API no expone los huesos de los jugadores remotos, se toma el punto de vista como aproximación |
+| Simulación de apoyo en el suelo del original | No es necesaria en CVR |
+| Registro y envío reiterado de eventos | Fuera de la adaptación |
 
-## Estrategia de adaptación
+## Estrategia de adaptación [#port-strategy]
 
-La adaptación usa dos mensajes de red.
+Dos mensajes de red indican cuándo se agarra y cuándo se suelta al jugador.
 
-| Etiqueta | Datos del mensaje | Dirección | Efecto en quien lo recibe |
+| Etiqueta | Datos del mensaje | Dirección | Efecto en el receptor |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | ID de red del jugador agarrado | De quien agarra al jugador agarrado | El jugador establece `beingHeld = true` y su cliente empieza a moverlo |
-| `MSG_RELEASE` | ID de red del jugador agarrado | De quien agarra al jugador agarrado | El jugador establece `beingHeld = false` y su cliente deja de moverlo |
+| `MSG_HOLD` | ID de red del jugador agarrado | De quien agarra al jugador agarrado | El script receptor establece `beingHeld = true` y empieza a mover al jugador local |
+| `MSG_RELEASE` | ID de red del jugador agarrado | De quien agarra al jugador agarrado | El script receptor establece `beingHeld = false` y deja de mover al jugador local |
 
-En el cliente del jugador agarrado, `LateUpdate` mueve al jugador local a la posición de la transformación de quien lo agarra en cada fotograma. Primero pone la velocidad a cero y luego llama a `SetPosition` y `SignalDiscontinuity`. Todo ocurre en el cliente que recibe el mensaje, con la autoridad que ya tiene sobre su propio jugador.
+En el cliente del jugador agarrado, `LateUpdate` lo desplaza en cada fotograma hasta la posición que indica la transformación de quien lo sostiene. Para hacerlo, pone la velocidad a cero y luego llama a `SetPosition` y `SignalDiscontinuity`. Solo el cliente receptor realiza el desplazamiento, sin ejercer autoridad sobre otro cliente.
 
-## Por qué invertir la mecánica
+## Control del movimiento en el cliente receptor [#why-the-inversion-matters]
 
-En el original, el cliente de quien agarra mueve al jugador agarrado. En CVR, `LocalPlayer.CharacterController` solo mueve al jugador del cliente que ejecuta la llamada. Invierte de la misma forma cualquier mecánica en la que un jugador deba mover a otro. En [Red](../../networking.md) se explica cómo funciona el sistema de mensajes.
+En el original, el desplazamiento se controla desde el cliente de quien agarra, mientras que en CVR `LocalPlayer.CharacterController` solo mueve al jugador local del cliente que hace la llamada. Cualquier mecánica en la que un jugador deba mover a otro requiere la misma inversión. En [Red](../../networking.md) se describe en detalle el modelo de mensajes.
 
-## Configuración
+## Configuración [#wiring]
 
-1. Agrega `PlayerPicker` a un volumen de activación para el agarre o a la raíz de un objeto generable que se pueda sostener con la mano.
-2. Conecta un botón del CCK, o el volumen de activación, a `OnGrabClicked()` y `OnReleaseClicked()`.
-3. El script de mundo se ejecuta en todos los clientes. La copia de `PlayerPicker` del jugador agarrado recibe el mensaje y mueve a ese jugador sin configuración adicional.
-4. Deja `whitelist` vacío para permitir a todos los usuarios o introduce los ID de usuario separados por comas. Para comprobar la lista, el script llama a `GetUserId()`. Si el usuario no ha concedido el permiso de mundo `AccessUserIdentity`, la llamada devuelve un GUID compuesto solo por ceros. Solicita el permiso una vez al iniciar el script (consulta [Permisos del mundo](../../world-permissions.md)) o deja la lista vacía.
+1. Añadir `PlayerPicker` a un volumen de activación para el agarre o a la raíz de un prop que se pueda sostener con la mano.
+2. Conectar un botón del CCK, o el volumen de activación, a `OnGrabClicked()` y `OnReleaseClicked()`.
+3. El cliente receptor funciona sin configuración adicional. Como el script de mundo se ejecuta en todos los clientes, la copia de `PlayerPicker` del jugador agarrado recibe el mensaje y mueve a su jugador local.
+4. Dejar `whitelist` vacío para permitir el agarre a todos los usuarios o indicar los ID de los usuarios permitidos, separados por comas. Para comprobar la lista, el script llama a `GetUserId()`, que devuelve un GUID compuesto solo por ceros si el usuario no ha concedido el permiso del mundo `AccessUserIdentity`. Para usar la lista, se solicita ese permiso una vez al inicio, según se explica en [Permisos del mundo](../../world-permissions.md). Si no se solicita, la lista se deja vacía.
 
-## Código fuente
+## Código fuente [#source]
 
-El script completo está en [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+El script completo se encuentra en [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

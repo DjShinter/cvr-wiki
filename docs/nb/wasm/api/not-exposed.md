@@ -1,167 +1,167 @@
 ---
-title: API-er som ikke er tilgjengelige
-description: Hvilke API-er WASM-skript i CVR mangler tilgang til i CCK 4.0.3-Preview.2-WASM, hva som skjer hvis du kaller dem likevel, og hva du kan bruke i stedet.
+title: Utilgjengelige API-er
+description: Oversikt over hvilke API-er WASM-skript i CVR mangler tilgang til med CCK 4.0.3-Preview.2-WASM, hvordan kall til dem oppfører seg, og hva du kan bruke i stedet.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 sourceHash: "e901ebcda76f"
 ---
 
-Et WASM-skript har bare tilgang til Unity-typer med bindingsklasser, vertsfunksjonene i `CVR` og noen få WASI-stubber. Bruker du noe annet, stopper kompileringen mot gjestens kjøremiljø, eller kallet blir koblet til en tom stub som nullstiller resultatet. Her finner du de vanligste begrensningene og hva du kan bruke i stedet.
+WASM-skript har bare tilgang til Unity-typer med bindingsklasser, vertsfunksjonene i `CVR` og noen få WASI-stubber. Kall til andre API-er gir enten en feil når du kompilerer mot gjestens kjøremiljø eller går til en tom stub som nullstiller resultatet. Du finner de vanligste begrensningene og mulige alternativer nedenfor.
 
-## Hva skjer når et API mangler?
+## Kall til API-er uten binding [#how-a-missing-api-behaves]
 
-Bindingene utgjør en tillatelsesliste. Et kall fungerer bare hvis importen er definert i lenkeren som innholdet ditt bruker. Definisjonene ligger i de genererte bindingsklassene for Unity i `WasmScripting.Bindings.*` (se [bindingsoversikten](bindings-surface.mdx)), i vertsfunksjonene i `CVR` (se [vertsfunksjoner i CVR](cvr-bindings.md)) og i stubbene for WASI og kjøremiljøet i `WasmStubs`.
+Bindingene utgjør en tillatelsesliste. For at et kall skal fungere, må lenkeren for skriptets innholdstype definere importen. Definisjonene kommer fra genererte bindingsklasser for Unity i `WasmScripting.Bindings.*` (se [bindingsoversikten](bindings-surface.mdx)), vertsfunksjoner i `CVR` (se [vertsfunksjoner i CVR](cvr-bindings.md)) og stubber for WASI og kjøremiljøet i `WasmStubs`.
 
-Før modulen instansieres, får hver import som modulen trenger og lenkeren mangler, en tom stub (`WasmVM.FillNonLinkedWithEmptyStubs`). Stubben nullstiller resultatet, så kallet returnerer `0`, `false`, en nullstilt struktur eller en tom streng, uten å kaste unntak. For et objektresultat får du håndtaket `0`, som modulen pakker inn som et objekt som ikke er null. Siden bare `-1` betyr null, fanger en nullsjekk ikke opp dette. Det samme skjer når et avatar- eller rekvisittskript kaller en funksjon som bare er tilgjengelig i verdener, siden rekvisittlenkeren mangler definisjonen. Se [de to lenkerne i oversikten over UnityEngine](unity-surface.md#two-linkers).
+Før spillet instansierer modulen, kobler det alle importene som modulen trenger og lenkeren mangler, til tomme stubber med `WasmVM.FillNonLinkedWithEmptyStubs`. Stubben nullstiller resultatet, slik at kallet returnerer `0`, `false`, en nullstilt struktur eller en tom streng uten å kaste unntak. Hvis kallet skal returnere et objekt, pakker modulen håndtaket `0` inn som et objekt som passerer nullsjekken, siden bare `-1` betyr null. Det samme skjer hvis et avatarskript eller propskript kaller en funksjon som bare er tilgjengelig i verdener, fordi proplenkeren ikke definerer importen. Se [avsnittet om de to lenkerne](unity-surface.md#two-linkers) i oversikten over UnityEngine.
 
-## UnityEngine.Application
+## UnityEngine.Application [#unityengineapplication]
 
-Typen mangler bindinger.
+Det finnes ingen WASM-bindinger for denne typen.
 
-| Medlem | Hva du kan bruke |
+| Medlem | Begrensning og alternativ |
 | --- | --- |
-| `Application.platform`, `version`, `productName` | Utilgjengelige. Bruk de betingede kompileringssymbolene `CVR_SCRIPTING_CONTEXT_AVATAR`, `_PROP` og `_WORLD` for å skille mellom innholdstypene når du kompilerer. |
-| `Application.Quit`, `OpenURL` | Utilgjengelige. CVR eier prosessen. |
-| `Application.persistentDataPath`, `streamingAssetsPath` | Utilgjengelige. Bruk [fillagring](../file-storage.md). |
+| `Application.platform`, `version`, `productName` | Medlemmene er utilgjengelige. Bruk symbolene `CVR_SCRIPTING_CONTEXT_AVATAR`, `_PROP` og `_WORLD` til å kompilere ulike deler av koden avhengig av innholdstype. |
+| `Application.Quit`, `OpenURL` | Medlemmene er utilgjengelige. Prosessen tilhører CVR. |
+| `Application.persistentDataPath`, `streamingAssetsPath` | Medlemmene er utilgjengelige. Bruk [fillagring](../file-storage.md) i stedet. |
 
-## UnityEngine.Input i avatarer og rekvisitter
+## UnityEngine.Input i avatarer og propper [#unityengineinput-avatars-and-props]
 
-`Input` er bare bundet for verdener. I verdensskript kan du kalle `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` og de andre tilhørende medlemmene. Når CVR blokkerer inndata, for eksempel når en meny har fokus, returnerer alle `0`, `false` eller en tom streng.
+Bare verdensskript har bindinger for `Input` og kan dermed bruke `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` og de tilhørende medlemmene. Så lenge CVR blokkerer inndata, for eksempel fordi en meny har fokus, returnerer alle disse medlemmene `0`, `false` eller en tom streng.
 
-Avatar- og rekvisittskript mangler bindingen for `Input`. Bruk CVRs API for inndata (se [Inndata i CVR](cvr-input.md)), eller bruk samhandlingskomponenter med UnityEvents der kallene er lagret i Inspector (se [omkobling av Unity-hendelser](../unity-events-rewiring.md)). `Input` gir heller ikke brukbare verdier for knappene på VR-kontrollere, så CVRs API for inndata egner seg bedre i verdener også.
+I avatarskript og propskript, der `Input` mangler binding, kan du bruke [CVRs API for inndata](cvr-input.md) eller samhandlingskomponenter med lagrede UnityEvent-lyttere (se [omkobling av Unity-hendelser](../unity-events-rewiring.md)). Siden `Input` heller ikke gir brukbare verdier for knappene på VR-kontrollere, egner CVRs API for inndata seg bedre også i verdener.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle
+## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
 
-Ingen av disse typene har bindinger.
+Det finnes ingen bindinger for noen av disse typene.
 
 | Type | Merknader |
 | --- | --- |
-| `Screen` | Vinduet tilhører CVR. |
-| `PlayerPrefs` | Bruk [fillagring](../file-storage.md) i verdener. Avatarer og rekvisitter har ingen varig lagring. |
-| `Resources.Load`, `AssetBundle` | Innholdet kan bare laste ressurser som fulgte med i opplastingen. Referer til ressursene via serialiserte felt. |
+| `Screen` | Det er CVR som eier vinduet. |
+| `PlayerPrefs` | I verdener kan du bruke [fillagring](../file-storage.md), mens avatarer og propper mangler varig lagring. |
+| `Resources.Load`, `AssetBundle` | Skriptet kan bare laste inn ressurser som fulgte med da innholdet ble lastet opp. Referer til ressursene gjennom serialiserte felt. |
 
-## UnityEngine.SceneManagement
+## UnityEngine.SceneManagement [#unityenginescenemanagement]
 
-Denne delen av API-et mangler bindinger. Det gjelder også strukturen `Scene`, som var tilgjengelig i tidligere bygg. CVR laster verdensscenene selv.
+API-et mangler bindinger, også for strukturen `Scene`, som var tilgjengelig i tidligere builds. CVR laster selv inn scenene i verdenen.
 
-## Lydmiksere og AudioListener
+## Lydmiksere og AudioListener [#audio-mixers-and-audiolistener]
 
-`AudioMixer`, `AudioMixerSnapshot` og `AudioListener` er ikke lenger bundet. `AudioMixerGroup` finnes bare som verdien til `AudioSource.outputAudioMixerGroup`. For å sette den må både lydkilden og gruppen være i ditt eget innhold. En `AudioSource` som legges til ved kjøretid eller spilles av via `AudioSource.PlayClipAtPoint`, rutes automatisk til verdens miksergruppe.
+Bindingene for `AudioMixer`, `AudioMixerSnapshot` og `AudioListener` er fjernet. `AudioMixerGroup` forekommer bare som verdi for `AudioSource.outputAudioMixerGroup`. For å sette verdien må både lydkilden og miksergruppen ligge i ditt eget innhold. Hvis en `AudioSource` legges til under kjøring eller brukes til avspilling med `AudioSource.PlayClipAtPoint`, sender CVR automatisk lyden til verdenens miksergruppe.
 
-## Korutiner og yield-instruksjoner
+## Korutiner og yield-instruksjoner [#coroutines-and-yield-instructions]
 
-`Coroutine`, `MonoBehaviour.StartCoroutine` og `WaitFor*`-typene mangler bindingsklasser. Bruk egne tidsur i `Update` for arbeid som skal skje på bestemte tidspunkter, eller bruk en liten tilstandsmaskin som du oppdaterer selv.
+Det finnes ingen bindingsklasser for `Coroutine`, `MonoBehaviour.StartCoroutine` eller `WaitFor*`-typene. Bruk derfor egne tidsur i `Update` til å styre når oppgaver skal kjøre, eller bruk en liten tilstandsmaskin som du oppdaterer selv.
 
-## Det meste av UnityEngine.Rendering
+## Begrensninger i UnityEngine.Rendering [#most-of-unityenginerendering]
 
-Bare ni Rendering-typer er bundet. Det er `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` og `SphericalHarmonicsL2`. Sammenlignet med tidligere bygg har blant annet `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` og strålesporingstypene fra `UnityEngine.Experimental.Rendering` falt bort. Du kan bare koble en kommandobuffer til et kamera i et verdensskript.
+Bare ni typer har bindinger i Rendering, nemlig `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` og `SphericalHarmonicsL2`. Sammenlignet med tidligere builds har blant annet `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` og strålesporingstypene fra `UnityEngine.Experimental.Rendering` mistet bindingene sine. Du kan bare knytte en kommandobuffer til et kamera fra et verdensskript.
 
-## API-er som bare er tilgjengelige i verdener
+## API-er som bare er tilgjengelige i verdener [#world-only-apis]
 
-Disse API-ene finnes bare i verdenslenkeren. I avatarer og rekvisitter blir de koblet til tomme stubber.
+Bare verdenslenkeren har disse API-ene, så kall fra avatarskript og propskript går til tomme stubber.
 
 | Gruppe | API-er |
 | --- | --- |
 | Objektoppretting | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, konstruktører for teksturer og renderteksturer, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
-| Settere som endrer global tilstand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skyggeinnstillingene i `QualitySettings`, NavMesh-data og -forbindelser |
-| GPU og direkte gjengivelse | `Graphics.Blit` og alle overlastinger av `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørene for `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| Settere for global tilstand | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, skyggeinnstillingene i `QualitySettings`, NavMesh-data og -forbindelser |
+| GPU og direkte gjengivelse | `Graphics.Blit` og alle overlastede varianter av `Graphics.DrawMeshInstanced`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, konstruktørene for `RenderParams`, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Inndata og avatarer | `Input`, `AvatarBuilder` |
-| CVRs verdens-API-er | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
+| CVR-API-er for verdener | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-Den fullstendige listen står under [medlemmer som bare er tilgjengelige i verdener](unity-surface.md#world-only-members) i oversikten over UnityEngine.
+Oversikten over UnityEngine har en fullstendig liste over [medlemmer som bare er tilgjengelige i verdener](unity-surface.md#world-only-members).
 
-## Finnes i modulen, men kan ikke kalles
+## Avvik mellom WASM-modulen og spillets bindinger [#in-the-module-but-not-callable]
 
-Kode som bruker noen av navnene, kan kompilere selv om kallene ikke virker for noen innholdstype. Det skyldes at definisjonene i CCKs WASM-modul og spillets bindinger ikke samsvarer.
+For noen API-er avviker deklarasjonene i CCKs WASM-modul fra spillbuildens bindinger. Dermed kan koden kompilere selv om kallene feiler eller er uten virkning for alle innholdstyper.
 
-| API | Hva som skjer i gjeldende spillbygg |
+| API | Virkemåte i gjeldende spillbuild |
 | --- | --- |
-| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` og resten) | Modulen deklarerer typen, men ingen av lenkerne definerer noen `CVRClone_*`-importer. Alle kall går til stubber i verdener, rekvisitter og avatarer. `Create` returnerer en klone med håndtaket `0` uten å klone noe. |
-| `UnityEngine.PhysicsMaterial` og `PhysicMaterial` | Spillet binder `PhysicsMaterial`, men modulen har bare Unity 2022-navnet `PhysicMaterial`, så kode som bruker `PhysicsMaterial`, kompilerer ikke. Gjeldende spillbygg binder ikke lenger `PhysicMaterial`, så alle kall til `PhysicMaterial` går til stubber. Sett fysikkmaterialet på kollidereren i editoren. Skript kan verken opprette eller endre fysikkmaterialer. |
-| `Player.SetOriginPosition`, `Player.SetOriginRotation` | Bundet, men kaster alltid `NotImplementedException`. Bruk `LocalPlayer.CharacterController.SetPosition` og `SetRotation`. |
-| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Bundet for verdener, men kaster alltid `NotImplementedException`. I rekvisitter og avatarer går kallene til stubber. |
+| `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` og øvrige medlemmer) | Typen er deklarert i modulen, men begge lenkerne mangler importene med mønsteret `CVRClone_*`. Kallene går derfor til stubber i verdener, propper og avatarer. `Create` returnerer en klone med håndtaket `0` uten å klone noe. |
+| `UnityEngine.PhysicsMaterial` og `PhysicMaterial` | Spillet har bindinger for `PhysicsMaterial`, mens modulen bare kjenner Unity 2022-navnet `PhysicMaterial`. Kode som bruker `PhysicsMaterial`, kompilerer derfor ikke. Siden gjeldende spillbuild ikke lenger binder `PhysicMaterial`, går alle kall til `PhysicMaterial` til stubber. Skript kan verken opprette eller endre fysikkmaterialer, så sett materialet på collideren i Unity-editoren. |
+| `Player.SetOriginPosition`, `Player.SetOriginRotation` | Begge har binding, men kaster alltid `NotImplementedException`. Bruk `LocalPlayer.CharacterController.SetPosition` og `SetRotation` i stedet. |
+| `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | I verdener har medlemmene bindinger som alltid kaster `NotImplementedException`. I propper og avatarer går kallene til stubber. |
 
-## Unity 2022-navn som spillet ikke lenger binder
+## Unity 2022-navn uten binding i spillet [#unity-2022-names-the-game-no-longer-binds]
 
-CCKs WASM-modul ble generert med utgangspunkt i spillets eldre bindinger for Unity 2022 og tilbyr fortsatt de samme navnene. Det gjeldende spillbygget har fjernet disse bindingene, så 125 av vertsfunksjonene mangler i begge lenkerne. Skript som bruker dem, kan fortsatt kompileres og lastes. I verdener, rekvisitter og avatarer går kallet til en tom stub som returnerer `0`, `false`, en nullvektor eller et objekt med håndtaket `0`, uten å melde feil. Unity 6-navnene som erstattet flere av dem (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), mangler også bindinger. I [typereferansen](/wasm/api/types/) står det på siden for hvert medlem at kallet ikke gjør noe, og [validatoren](../validator.mdx) gir beskjed om det.
+CCKs WASM-modul ble generert fra spillets eldre bindinger for Unity 2022 og bruker fortsatt navnene derfra. Gjeldende spillbuild har fjernet dette settet med bindinger, så begge lenkerne mangler 125 av vertsfunksjonene. Skript som bruker dem, kan fortsatt kompileres og lastes, men i verdener, propper og avatarer går kallene til tomme stubber som returnerer `0`, `false`, en nullvektor eller et objekt med håndtaket `0` uten å melde feil. Flere av navnene fikk erstatninger i Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), som heller ikke har bindinger. Siden for hvert medlem i [typereferansen](/wasm/api/types/) viser at kallet er uten virkning, og [validatoren](../validator.mdx) melder fra om det.
 
-| Fjernet | Hva du kan bruke i stedet |
+| Fjernet binding | Alternativ |
 | --- | --- |
-| `Rigidbody.velocity` | Les hastigheten med `rb.GetPointVelocity(rb.worldCenterOfMass)`. Endre den med `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` fungerer fortsatt. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Sett demping og masse i Inspector. Du kan også sette massen med `mass`, som fortsatt er bundet. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Bruk `AddForce` og `bodyType`. Sett dempingen i Inspector. |
-| `ArticulationBody.velocity` | Ingen bundet erstatning. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Sammenlign objektene direkte, bruk `GetHashCode()` eller les `RaycastHit.collider`. |
-| `PhysicMaterial` (alle medlemmer) | Sett materialet på kollidereren i editoren. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Ingen bundet erstatning. |
-| `Physics2D`-metodene `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, og noen overlastinger av `RaycastNonAlloc` og `GetRayIntersectionNonAlloc` | Bruk kastemetoder som allokerer minne, for eksempel `Physics2D.Raycast` og `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter` samt egenskapene på `AreaEffector2D` og `PointEffector2D` som heter `drag` og `angularDrag` | Ingen bundet erstatning. |
-| `Light.shape`, `Light.cookieSize` | Sett verdiene i Inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Ingen bundet erstatning. |
-| `OffMeshLink` (alle medlemmer), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | `NavMeshLink` fra `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Still inn linjebryting og tegnparjustering i Inspector. `SetText(string)` og `text` fungerer fortsatt. |
-| `TMP_Asset`-medlemmene `hashCode`, `instanceID`, `materialHashCode`, samt `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo`-medlemmene `spriteAsset` og `spriteIndex`, `TMP_TextInfo.Clear` og `ClearLineInfo` | Ingen bundet erstatning. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` med en `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Bruk de andre overlastingene av samme medlem. |
+| `Rigidbody.velocity` | Les hastigheten med `rb.GetPointVelocity(rb.worldCenterOfMass)` og endre den med `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` kan fortsatt brukes. |
+| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Angi demping og masse i Inspector. Massen kan du også sette med `mass`, som fortsatt har binding. |
+| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Bruk `AddForce` og `bodyType`, og angi dempingen i Inspector. |
+| `ArticulationBody.velocity` | Ingen erstatning med binding. |
+| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Sammenlign objektene direkte, kall `GetHashCode()` eller hent verdien fra `RaycastHit.collider`. |
+| `PhysicMaterial` (alle medlemmer) | Angi fysikkmaterialet på collideren i Unity-editoren. |
+| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | Ingen erstatning med binding. |
+| `Physics2D`-metodene `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` og `LinecastNonAlloc`, samt enkelte overlastede varianter av `RaycastNonAlloc` og `GetRayIntersectionNonAlloc` | Bruk varianter som tildeler minne, for eksempel `Physics2D.Raycast` og `Physics2D.BoxCast`. |
+| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter` og egenskapene til `AreaEffector2D` og `PointEffector2D` med navnene `drag` og `angularDrag` | Ingen erstatning med binding. |
+| `Light.shape`, `Light.cookieSize` | Angi begge verdiene i Inspector. |
+| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | Ingen erstatning med binding. |
+| `OffMeshLink` (alle medlemmer), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | Bruk `NavMeshLink` fra `Unity.AI.Navigation`. |
+| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Angi linjebryting og tegnparjustering i Inspector. Du kan fortsatt bruke `SetText(string)` og `text`. |
+| Medlemmene i `TMP_Asset` som heter `hashCode`, `instanceID` og `materialHashCode`, i tillegg til `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, medlemmene i `TMP_CharacterInfo` som heter `spriteAsset` og `spriteIndex`, samt `TMP_TextInfo.Clear` og `ClearLineInfo` | Ingen erstatning med binding. |
+| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` med en `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Velg en annen overlastet variant av samme medlem. |
 
-## Bindinger med begrenset tilgang
+## Bindinger med begrenset tilgang [#things-that-exist-but-are-restricted]
 
-Disse medlemmene har bindinger, men kontrollen av tilgangsområdet begrenser hva du kan gjøre med dem.
+For disse bindingene avgjør målobjektets tilgangsområde hva skriptet får lov til å gjøre.
 
-`GameObject.Find` er bundet for alle innholdstyper og kan returnere objekter fra annet innhold. De får tilgangsområdet `ExternalContent`, som gir deg lesetilgang. `Object.Destroy` og `DestroyImmediate` krever at målobjektet ligger i ditt eget innhold.
+Alle innholdstyper har binding for `GameObject.Find`, som også kan returnere objekter fra annet innhold. Slike objekter får tilgangsområdet `ExternalContent`, så skriptet kan lese dem, men ikke endre dem. For `Object.Destroy` og `DestroyImmediate` må målobjektet ligge i skriptets eget innhold.
 
-Prefab-ressurser har tilgangsområdet `None`. Alle kall på et håndtak til en prefab-ressurs avvises, også lesekall. Du kan bare bruke prefab-ressursen via `Instantiate` i et verdensskript.
+Prefab-ressurser får tilgangsområdet `None`, så tilgangskontrollen avviser alle kall som bruker håndtaket til en slik ressurs, også lesekall. Den eneste måten å bruke ressursen på er med `Instantiate`, som bare er tilgjengelig i verdensskript.
 
-## ScriptableObject
+## ScriptableObject [#scriptableobject]
 
-`ScriptableObject` støttes ikke. Typen finnes bare som en referert basistype og har ingen bindingsklasse. Et felt som inneholder en `ScriptableObject`, blir heller ikke med inn i modulen. Legg delte data i `[WasmSerialized]`-klasser på en `WasmBehaviour` eller i vanlige felt på en skriptkomponent for konfigurasjon. Se [serialisering](../serialization.md).
+Skript kan ikke bruke `ScriptableObject`. Modulen refererer bare til typen som basistype og har ingen bindingsklasse for den. Felt som inneholder en `ScriptableObject`, blir heller ikke med i modulen. Legg delte data i `[WasmSerialized]`-klasser på en `WasmBehaviour` eller i vanlige felt på en skriptkomponent som brukes til konfigurasjon. Se [serialisering](../serialization.md).
 
-## System.IO
+## System.IO [#systemio]
 
-Skript har ikke noe filsystem. Tabellen viser hva WASI-stubbene i `WasmStubs` gjør.
+Skript har ikke tilgang til et filsystem, og WASI-importene går til stubbene i `WasmStubs`. Tabellen viser hva stubbene gjør.
 
-| Import | Virkemåte |
+| Import | Resultat |
 | --- | --- |
 | `fd_read`, `fd_write`, `fd_seek`, `fd_close`, `fd_filestat_get`, `fd_fdstat_get`, `fd_prestat_get`, ... | Returnerer `8` (`EBADF`) |
-| `path_open`, `path_filestat_get`, `path_readlink`, `path_unlink_file` | Returnerer `0` uten å levere data |
-| `environ_get`, `environ_sizes_get` | Returnerer `0` med tomt resultat |
-| `clock_time_get` | Leser faktiske klokker |
-| `random_get`, `mono_wasm_browser_entropy` | Fyller bufferen med verdier fra `System.Random` |
+| `path_open`, `path_filestat_get`, `path_readlink`, `path_unlink_file` | Returnerer `0`, men gir ingen data |
+| `environ_get`, `environ_sizes_get` | Returnerer `0` og gir et tomt resultat |
+| `clock_time_get` | Gir verdier fra faktiske klokker |
+| `random_get`, `mono_wasm_browser_entropy` | Bruker `System.Random` til å fylle bufferen |
 | `sched_yield`, `poll_oneoff` | Returnerer `0` |
 
-Bruk [fillagring](../file-storage.md) for å lagre data varig i verdener. `random_get` henter tilfeldige verdier fra `System.Random`, så de er ikke kryptografisk sikre.
+Bruk [fillagring](../file-storage.md) til varig lagring i verdener. Verdiene fra `random_get` er ikke kryptografisk sikre, fordi stubben henter dem fra `System.Random`.
 
-## System.Net og sokler
+## System.Net og sokler [#systemnet-and-sockets]
 
-Skript har ingen direkte tilgang til TCP, UDP eller HTTP. Bruk [nettverk](../networking.md) for å kommunisere med andre spillere i instansen. Verdenstillatelsene `HttpApiAllowed` og `HttpAllowedDomains` finnes, men dette bygget mangler en tilhørende HTTP-vertsfunksjon. Se [verdenstillatelser](../world-permissions.md).
+Skript har ingen direkte tilgang til TCP, UDP eller HTTP, men kan bruke [nettverks-API-et](../networking.md) til å kommunisere med andre spillere i instansen. Verdenstillatelsene `HttpApiAllowed` og `HttpAllowedDomains` finnes, selv om denne spillbuilden mangler en HTTP-vertsfunksjon som bruker dem. Se [verdenstillatelser](../world-permissions.md).
 
-## Prosesser, P/Invoke og Reflection.Emit
+## Prosesser, P/Invoke og Reflection.Emit [#processes-pinvoke-and-reflectionemit]
 
 | API | Status |
 | --- | --- |
-| `System.Diagnostics.Process` | Du kan ikke starte underprosesser. |
-| `[DllImport]` | Modulen kan bare importere funksjoner som CVR-lenkeren definerer. Alt annet blir til tomme stubber. |
-| `System.Reflection.Emit` | Inkompatibelt med NativeAOT-verktøykjeden. Det genererte prosjektet setter også `IlcDisableReflection` med mindre du aktiverer refleksjon på `CCKWasmProjectDescriptor`. Aktiverer du refleksjon, blir modulen mye større. |
+| `System.Diagnostics.Process` | Skript kan ikke starte underprosesser. |
+| `[DllImport]` | Modulen kan bare importere funksjoner som CVR-lenkeren definerer. Andre importer går til tomme stubber. |
+| `System.Reflection.Emit` | NativeAOT-verktøykjeden støtter ikke API-et. Det genererte prosjektet setter dessuten `IlcDisableReflection` med mindre du aktiverer refleksjon på `CCKWasmProjectDescriptor`. Med refleksjon aktivert blir modulen mye større. |
 
-## Tråder og async
+## Tråder og asynkron kjøring [#threads-and-async]
 
-WASM-tråder er deaktivert i Wasmtime-konfigurasjonen, og `System.Threading.Thread` kan ikke starte en egen tråd. `Task` og `async` kompilerer, men alt kjører på den ene VM-tråden under hendelseskallet som startet arbeidet. Alle Unity- og CVR-bindinger kaster dessuten `InvalidOperationException` hvis du kaller dem utenfor hovedtråden.
+Wasmtime er konfigurert uten WASM-tråder, så `System.Threading.Thread` kan ikke starte en egen tråd. Kode med `Task` og `async` kompilerer, men alt arbeidet skjer på den ene VM-tråden mens hendelseskallet som startet det, pågår. Alle Unity- og CVR-bindinger kaster dessuten `InvalidOperationException` ved kall fra andre tråder enn hovedtråden.
 
-## Hendelser som ikke utløses
+## Hendelser som verten ikke utløser [#disallowed-events]
 
-Verten utløser aldri `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` eller `OnConnectedToServer`. Se [hendelser](../events.md).
+Verten sender aldri ut hendelsene `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` eller `OnConnectedToServer`. Se [hendelser](../events.md).
 
-## Oppsummering
+## Tilgjengelige alternativer [#summary]
 
-| Du vil | Bruk |
+| Oppgave | Løsning |
 | --- | --- |
-| Lese eller skrive en fil | [Fillagring](../file-storage.md) (i verdener, krever tillatelse) |
-| Sende data til andre spillere | [Nettverk](../networking.md) |
-| Lese tastatur eller mus | `Input` i verdener, [Inndata i CVR](cvr-input.md) i alle innholdstyper |
-| Sette ut objekter ved kjøretid | `Instantiate` i verdener. Avatarer og rekvisitter kan ikke gjøre dette. |
-| Lese brukerens identitet | `Player.GetUserId()` med verdenstillatelsen `AccessUserIdentity` |
-| Laste en ressurs ved kjøretid | Referer til ressursen ved bygging |
-| Kjøre arbeid på en annen tråd | Ikke mulig |
+| Lese fra eller skrive til en fil | [Fillagring](../file-storage.md) i verdener, med tillatelse |
+| Sende data til andre spillere | [Nettverks-API-et](../networking.md) |
+| Inndata fra tastatur eller mus | `Input` i verdensskript eller [CVRs API for inndata](cvr-input.md) i alle skript |
+| Sette ut objekter under kjøring | `Instantiate` i verdener. Avatarer og propper har ingen slik mulighet. |
+| Hente brukerens identitet | `Player.GetUserId()` med verdenstillatelsen `AccessUserIdentity` |
+| Laste inn en ressurs under kjøring | Legg inn en referanse til ressursen under bygging |
+| Kjøre kode på en annen tråd | Ingen støtte |
 
-## Se også
+## Se også [#related]
 
-[Bindingsoversikten](bindings-surface.mdx) viser alt som er bundet. I [oversikten over UnityEngine](unity-surface.md) finner du medlemmer som bare er tilgjengelige i verdener, og hvilke kontroller de har. På siden om [tillatelser](../permissions.md) kan du lese hvorfor et bundet kall likevel kan kaste unntak.
+[Bindingsoversikten](bindings-surface.mdx) viser alle API-er som har bindinger. [Oversikten over UnityEngine](unity-surface.md) beskriver hvilke medlemmer som bare er tilgjengelige i verdener, og hvilke grensekontroller som gjelder. Siden om [tillatelser](../permissions.md) forklarer hvorfor et kall kan kaste unntak selv om det har en binding.

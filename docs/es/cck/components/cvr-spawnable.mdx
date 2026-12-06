@@ -1,93 +1,93 @@
 ---
 title: "CVR Spawnable"
-description: "Componente raíz de un objeto generable que define su altura al generarse, su privacidad, sus valores sincronizados y las transformaciones hijas que se sincronizan."
+description: "Componente raíz de un prop que determina su altura inicial y quién puede interactuar con él, y define los valores y las transformaciones de objetos hijos que se sincronizan."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
 sourceHash: "60014696e11b"
 ---
 
-Todo objeto generable tiene un CVR Spawnable en su raíz. Define a qué altura se genera el objeto y quién puede interactuar con él. También contiene los valores de coma flotante y las transformaciones hijas que se sincronizan por la red.
+Todo prop lleva un CVR Spawnable en su raíz. El componente define a qué altura se genera el prop y quién puede interactuar con él, además de indicar qué valores de coma flotante y qué transformaciones de los objetos hijos se sincronizan en red.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-En la raíz de un objeto generable, el componente actúa como descriptor de contenido y el juego siempre lo conserva. La regla de la etiqueta solo se aplica a los componentes `CVRSpawnable` adicionales. El filtro de contenido los permite en los mundos, como objetos generables integrados, y los elimina del resto del contenido. Al añadir el componente, también se añade un [CVR Asset Info](cvr-asset-info) de tipo `Spawnable` si aún no hay uno.
+Aunque sea un componente de los props, la etiqueta se refiere únicamente a los componentes `CVRSpawnable` adicionales. En la raíz de un prop, este componente es el descriptor de contenido y el juego siempre lo conserva. El filtro de contenido permite los componentes adicionales en los mundos, donde sirven para integrar props, y los retira en los demás tipos de contenido. Al añadir CVR Spawnable, también se añade un [CVR Asset Info](cvr-asset-info) de tipo `Spawnable` si todavía no hay ninguno.
 
-## Campos
-
-| Campo | Tipo | Valor predeterminado | Descripción |
-|---|---|---|---|
-| `spawnHeight` | `float` | `0` | Altura sobre el suelo a la que se coloca el objeto generable. Al seleccionarlo, el gizmo dibuja una línea descendente hasta un anillo en el suelo. |
-| `useAdditionalValues` | `bool` | `false` | Habilita la sección de valores sincronizados y sincronizaciones secundarias en el Inspector. |
-| `syncValues` | `List<CVRSpawnableValue>` | vacío | Valores de coma flotante que se sincronizan. Se describen más abajo. |
-| `propPrivacy` | `PropPrivacy` | `everyone` | `everyone` (`1`) u `owner` (`2`). |
-| `subSyncs` | `List<CVRSpawnableSubSync>` | vacío | Transformaciones hijas cuya posición y rotación se sincronizan. |
-| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Campo oculto. `StandaloneSpawnable` (`0`) o `WorldSpawnable` (`1`) para un objeto integrado en un mundo. |
-| `preGeneratedInstanceId` | `string` | vacío | Campo oculto. ID de instancia fijo que usan los objetos generables integrados en un mundo. |
-
-## Presupuesto de sincronización
-
-El Inspector del CCK admite un presupuesto total de 40 valores sincronizados (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Cada valor sincronizado cuesta 1 y cada eje sincronizado de una sincronización secundaria cuesta `precision / 4`, es decir, 1 para `Full`, 0,5 para `Half` y 0,25 para `Quarter`. El subtotal de las sincronizaciones secundarias se redondea hacia arriba. Los botones para añadir entradas desaparecen cuando el total supera 39. Si reduces la precisión de una sincronización secundaria, puedes incluir más ejes en el mismo presupuesto.
-
-El juego rechaza las listas de más de 160 valores sincronizados o más de 160 sincronizaciones secundarias. Si una lista supera su límite, el juego descarta todas sus entradas. Las sincronizaciones secundarias con una precisión no válida quedan sin sincronizar.
-
-## Valores sincronizados
-
-Cada entrada de `syncValues` es un `CVRSpawnableValue`.
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `name` | `string` | | Etiqueta. [CVR Parameter Stream](cvr-parameter-stream) y otros componentes también la usan para encontrar el valor. |
-| `startValue` | `float` | `0` | Valor inicial al generarse el objeto. |
-| `updatedBy` | `UpdatedBy` | `None` | Fuente automática opcional. Las opciones se indican más abajo. |
-| `updateMethod` | `UpdateMethod` | `Override` | Modo de aplicación de la fuente. Puede ser `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) o `DefaultDividedByCurrent` (`7`). |
-| `animator` | `Animator` | | Animator en el que se escribe el valor. |
-| `animatorParameterName` | `string` | | Parámetro en el que se escribe. Deja el campo vacío o usa `-none-` para desactivar la escritura. El juego detecta el tipo de parámetro (Float, Int, Bool o Trigger) en `Start`. |
+| `spawnHeight` | `float` | `0` | Altura sobre el suelo a la que se coloca el prop al generarse. Al seleccionarlo, el gizmo dibuja una línea hasta un anillo en el suelo. |
+| `useAdditionalValues` | `bool` | `false` | Activa en el Inspector la sección de valores sincronizados y sincronizaciones secundarias. |
+| `syncValues` | `List<CVRSpawnableValue>` | vacío | Lista de valores de coma flotante que se sincronizan, descritos más adelante. |
+| `propPrivacy` | `PropPrivacy` | `everyone` | Admite `everyone` (`1`) u `owner` (`2`). |
+| `subSyncs` | `List<CVRSpawnableSubSync>` | vacío | Lista de transformaciones de objetos hijos cuya posición y rotación se sincronizan. |
+| `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Campo oculto que admite `StandaloneSpawnable` (`0`) o `WorldSpawnable` (`1`) si el prop está integrado en un mundo. |
+| `preGeneratedInstanceId` | `string` | vacío | Campo oculto con el ID de instancia fijo de los props integrados en un mundo. |
 
-`updatedBy` admite las siguientes fuentes.
+## Presupuesto de sincronización [#sync-budget]
 
-| Grupo | Valores |
+El Inspector del CCK admite un total de 40 valores sincronizados (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Cada valor consume una unidad del presupuesto. Las sincronizaciones secundarias consumen `precision / 4` por eje sincronizado, lo que equivale a 1 con `Full`, 0,5 con `Half` y 0,25 con `Quarter`. El subtotal de las sincronizaciones secundarias se redondea hacia arriba, y los botones para añadir entradas desaparecen cuando el total rebasa 39. Por eso, al reducir la precisión de una sincronización secundaria, se pueden incluir más ejes con el mismo presupuesto.
+
+El juego admite hasta 160 valores sincronizados y 160 sincronizaciones secundarias. Si alguna de las listas supera su límite, se descarta entera. Tampoco se sincronizan las entradas de sincronización secundaria cuya precisión no sea válida.
+
+## Valores sincronizados [#sync-values]
+
+Las entradas de `syncValues` son de tipo `CVRSpawnableValue`.
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|---|---|---|---|
+| `name` | `string` | | Etiqueta con la que [CVR Parameter Stream](cvr-parameter-stream) y otros componentes localizan el valor. |
+| `startValue` | `float` | `0` | Valor que toma la entrada al generarse el prop. |
+| `updatedBy` | `UpdatedBy` | `None` | Fuente opcional para actualizar el valor de forma automática. Las opciones figuran en la tabla siguiente. |
+| `updateMethod` | `UpdateMethod` | `Override` | El valor leído de la fuente se aplica mediante `Override` (`1`), `AddToDefault` (`2`), `AddToCurrent` (`3`), `SubtractFromDefault` (`4`), `SubtractFromCurrent` (`5`), `MultiplyWithDefault` (`6`) o `DefaultDividedByCurrent` (`7`). |
+| `animator` | `Animator` | | Animator que recibe el valor sincronizado. |
+| `animatorParameterName` | `string` | | Nombre del parámetro que recibe el valor. Si el campo está vacío o contiene `-none-`, el juego omite la escritura. En `Start` detecta el tipo de parámetro (Float, Int, Bool o Trigger). |
+
+Las fuentes disponibles para `updatedBy` se agrupan así.
+
+| Grupo | Fuentes |
 |---|---|
 | Tiempo | `SystemTime` (1), `WorldTime` (2) |
-| Posición de quien generó el objeto | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
-| Direcciones de quien generó el objeto | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
-| Entradas de quien generó el objeto | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
-| Entradas de quien sostiene el objeto | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
+| Posición de quien generó el prop | `SpawnerPositionX` (3), `SpawnerPositionY` (4), `SpawnerPositionZ` (5), `SpawnerDistance` (6) |
+| Orientación de quien generó el prop | `SpawnerLookDirectionX/Y/Z` (7-9), `SpawnerLeftHandDirectionX/Y/Z` (10-12), `SpawnerRightHandDirectionX/Y/Z` (13-15) |
+| Entradas de quien generó el prop | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
+| Entradas de quien sostiene el prop | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Las fuentes de tiempo y las fuentes `Spawner*` solo se evalúan en el cliente de quien generó el objeto. Las fuentes `Owner*` requieren un [CVR Pickup Object](cvr-pickup-object) en la raíz del objeto, y tu cliente las evalúa mientras ningún otro jugador lo sostenga. Al soltarlo, los valores `OwnerCurrentGrip` que usan `Override` vuelven a `0`.
+Solo el cliente de quien generó el prop evalúa las fuentes de tiempo y las fuentes `Spawner*`. Las fuentes `Owner*` requieren un [CVR Pickup Object](cvr-pickup-object) en la raíz del prop, y el cliente local las evalúa siempre que otro jugador no lo esté sosteniendo. Cuando el jugador local suelta el prop, los valores `OwnerCurrentGrip` que usan `Override` vuelven a `0`.
 
-## Sincronizaciones secundarias
+## Sincronizaciones secundarias [#sub-syncs]
 
-Cada entrada de `subSyncs` es un `CVRSpawnableSubSync`.
+Las entradas de `subSyncs` son de tipo `CVRSpawnableSubSync`.
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---|---|---|---|
-| `transform` | `Transform` | | Transformación hija que se sincroniza. |
-| `syncedValues` | `SyncFlags` | Los seis ejes | Indicadores disponibles. `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32), `RotationZ` (64). |
-| `precision` | `SyncPrecision` | `Full` | `Quarter` (1 byte), `Half` (2 bytes) o `Full` (4 bytes) por eje. |
-| `syncBoundary` | `float` | `0.5` | Con `Half` y `Quarter`, este valor limita la posición local en ambos sentidos de cada eje sincronizado. |
+| `transform` | `Transform` | | Transformación del objeto hijo que se va a sincronizar. |
+| `syncedValues` | `SyncFlags` | Los seis ejes | Ejes que se sincronizan según los indicadores `TransformX` (2), `TransformY` (4), `TransformZ` (8), `RotationX` (16), `RotationY` (32) y `RotationZ` (64). |
+| `precision` | `SyncPrecision` | `Full` | La precisión determina cuántos bytes se usan por eje con `Quarter` (1 byte), `Half` (2 bytes) o `Full` (4 bytes). |
+| `syncBoundary` | `float` | `0.5` | Con `Half` y `Quarter`, la posición local queda limitada, en cada eje sincronizado, al intervalo entre este valor y su opuesto. |
 
-Al seleccionar el objeto generable, el gizmo dibuja el límite de cada sincronización secundaria de precisión reducida como un cubo alrededor del padre. El cubo se ve azul mientras la transformación está dentro y se vuelve rojo cuando sale.
+Al seleccionar el prop, el gizmo dibuja un cubo alrededor del objeto padre para marcar el límite de cada sincronización secundaria de precisión reducida. El cubo aparece azul mientras la transformación está dentro y pasa a rojo si la transformación rebasa el límite.
 
-## Comportamiento durante la ejecución
+## Comportamiento durante la ejecución [#runtime-behaviour]
 
-En `Start`, el juego añade un [CVR Shared Physics Controller](cvr-shared-physics-controller) si falta y registra el objeto generable. Después restablece cada valor sincronizado a `startValue`, busca un objeto agarrable en la raíz y acoplamientos en los hijos, y aplica el estado inicial de red.
+En `Start`, el juego añade un [CVR Shared Physics Controller](cvr-shared-physics-controller) si hace falta y registra el prop. A continuación, restablece cada valor sincronizado a `startValue`, busca un objeto agarrable en la raíz y acoplamientos en los objetos hijos, y aplica el estado inicial de sincronización en red.
 
-Durante la ejecución, el componente también expone `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` y `ContentType` (siempre `Spawnable`), además de los métodos siguientes.
+Durante la ejecución también están disponibles los miembros `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` y `ContentType` (siempre `Spawnable`), además de los métodos de la tabla.
 
 | Método | Descripción |
 |---|---|
-| `SetValue(int index, float value)` | Asigna un valor sincronizado de forma local. |
-| `GetValue(int index)` | Devuelve el valor actual o `0` si el índice no es válido. |
-| `UpdateValueIfNecessary(string name, float value)` | Asigna el valor a todas las entradas sincronizadas cuyo `animatorParameterName` coincide. Solo funciona para quien generó el objeto. |
-| `IsMine()` | Es verdadero si tú generaste el objeto. |
-| `IsSyncedByMe()` | Es verdadero si sostienes el objeto por su componente de agarre o si uno de sus acoplamientos se debe sincronizar desde tu cliente. |
-| `CheckTransformInSync(Transform t)` | Es verdadero si `t` es una transformación de una sincronización secundaria. |
-| `Delete()` | Solicita que se elimine el objeto generable. |
-| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Eventos de animación que eliminan el objeto generable. |
+| `SetValue(int index, float value)` | Cambia un valor sincronizado en el cliente local. |
+| `GetValue(int index)` | Devuelve el valor actual, o `0` cuando el índice no es válido. |
+| `UpdateValueIfNecessary(string name, float value)` | Asigna el valor a todas las entradas cuyo `animatorParameterName` coincide con el nombre indicado. Solo funciona en el cliente de quien generó el prop. |
+| `IsMine()` | Devuelve verdadero si el jugador local generó el prop. |
+| `IsSyncedByMe()` | Devuelve verdadero si el jugador local sostiene el prop mediante el componente de agarre o si su cliente debe sincronizar alguno de los acoplamientos. |
+| `CheckTransformInSync(Transform t)` | Devuelve verdadero si `t` corresponde a la transformación de una sincronización secundaria. |
+| `Delete()` | Solicita la eliminación del prop. |
+| `AnimEventDestroyProp`, `AnimEventDestroyThis` | Eventos de animación que permiten eliminar el prop. |
 
-## Relacionado
+## Componentes relacionados [#related]
 
-Consulta [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) y [Spawnable Pickup Marker](spawnable-pickup-marker).
+La configuración y las interacciones de los props se describen también en [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) y [Spawnable Pickup Marker](spawnable-pickup-marker).
 
-## Código fuente
+## Código fuente [#source]
 
-El código está en `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` y `ABI.CCK.Components.CVRSpawnableSubSync`, en `Assembly-CSharp.dll`. El Inspector está en `ABI.CCK.Components.CCK_CVRSpawnableEditor`, en `Assembly-CSharp-Editor.dll`.
+Los tipos `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` y `ABI.CCK.Components.CVRSpawnableSubSync` se encuentran en `Assembly-CSharp.dll`. El Inspector corresponde a `ABI.CCK.Components.CCK_CVRSpawnableEditor` en `Assembly-CSharp-Editor.dll`.

@@ -1,15 +1,15 @@
 ---
 title: "Écriture de scripts assistée par IA"
-description: "Comment faire respecter l’API Lua de ChilloutVR à Claude, Gemini, ChatGPT ou un modèle local, avec une instruction système, des pages de référence et des vérifications avant publication."
+description: "Une instruction système, des pages de référence et des vérifications avant publication pour limiter Claude, Gemini, ChatGPT ou un modèle local aux appels pris en charge par l’API Lua de ChilloutVR."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Les modèles de langage écrivent du Lua standard par défaut. Lorsqu’ils connaissent mal l’API de CVR, ils inventent des appels ou se rabattent sur des fonctions comme `io.open`, `socket.http` ou `os.execute`. Collez le bloc de contraintes ci-dessous dans l’instruction système, fournissez les pages de référence au modèle, puis vérifiez chaque appel dans le [catalogue des liaisons](/lua/api/bindings/) avant de publier votre script.
+Les modèles de langage produisent du Lua standard par défaut. Faute de connaître l’API de ChilloutVR, ils en improvisent une et proposent des appels comme `io.open`, `socket.http` ou `os.execute`. Pour limiter ces erreurs, ajoutez le bloc de contraintes ci-dessous à l’instruction système, fournissez au modèle les pages de référence et vérifiez chaque appel dans le [catalogue des liaisons](/lua/api/bindings/) avant de publier le script.
 
-## Instruction système
+## Instruction système [#system-prompt]
 
-Placez ce bloc à l’endroit où votre outil attend ses instructions système, par exemple dans un projet Claude, un Gem de Gemini, les instructions personnalisées de ChatGPT ou la ligne `SYSTEM` d’un Modelfile Ollama. Ce contexte suffit à éviter la plupart des fonctions inventées.
+Insérez le bloc ci-dessous dans l’instruction système de l’outil choisi, que ce soit dans un projet Claude, un Gem de Gemini, les instructions personnalisées de ChatGPT ou la ligne `SYSTEM` d’un Modelfile Ollama. Le bloc se limite au contexte nécessaire pour éviter la plupart des fonctionnalités inventées.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,9 +43,9 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Pages à fournir au modèle
+## Pages à fournir au modèle [#pages-to-give-the-model]
 
-Demandez au modèle de consulter ces pages ou collez leur contenu dans la conversation.
+Demandez au modèle d’ouvrir les pages suivantes ou copiez directement leur contenu dans la conversation.
 
 | Page | Ce que le modèle y trouve |
 | --- | --- |
@@ -57,9 +57,9 @@ Demandez au modèle de consulter ces pages ou collez leur contenu dans la conver
 | `/lua/security/` | Les règles de sécurité à lui rappeler s’il essaie de « chiffrer » un mot de passe codé en dur. |
 | `/lua/examples/` et `/lua/recipes/` | Des exemples de solutions éprouvées. |
 
-Si votre outil peut consulter le Web, par exemple avec la récupération de pages dans Claude, la recherche avec sources dans Gemini ou la navigation dans ChatGPT, demandez-lui d’ouvrir ces URL. Il pourra ainsi s’appuyer sur la documentation à jour.
+Si l’outil peut consulter le Web, par exemple en ouvrant des pages avec Claude, en effectuant une recherche avec sources dans Gemini ou en naviguant avec ChatGPT, demandez au modèle d’ouvrir ces URL et de faire primer leur contenu sur les connaissances acquises à l’entraînement.
 
-## Réglages selon l’outil
+## Consignes selon l’outil [#tool-notes]
 
 | Outil | Conseils |
 | --- | --- |
@@ -68,7 +68,7 @@ Si votre outil peut consulter le Web, par exemple avec la récupération de page
 | ChatGPT | Utilisez les instructions personnalisées ou un projet. Avec un modèle de raisonnement, demandez-lui d’abord de lister les liaisons qu’il compte utiliser. |
 | Modèles locaux | Dans le Modelfile, gardez un bloc court et formulez les règles en phrases simples. Les petits modèles ont tendance à inventer des API. Demandez-leur de proposer un plan, puis d’écrire le script dans un second temps. |
 
-## Modèle de demande
+## Modèle de requête [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,9 +88,9 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-En demandant au modèle de lister les modules et les événements, puis d’attendre votre confirmation, vous repérez la plupart des appels inventés avant qu’ils se retrouvent dans le script.
+Demandez d’abord au modèle d’indiquer les modules et les événements qu’il prévoit d’utiliser, puis d’attendre une confirmation avant d’écrire le script. Cette étape permet de repérer la plupart des éléments d’API inventés avant qu’ils se retrouvent dans le code.
 
-## Erreurs courantes
+## Erreurs courantes [#common-mistakes]
 
 | Erreur | Comportement réel |
 | --- | --- |
@@ -102,21 +102,21 @@ En demandant au modèle de lister les modules et les événements, puis d’atte
 | Coroutines qui attendent longtemps pour gérer les délais | Le script réagit à des événements. Gérez les délais dans `Update()`. |
 | Modification des types exposés à Lua | Les objets Unity et CVR accessibles depuis Lua sont de type userdata. Un appel à `setmetatable` sur ces objets échoue. |
 
-## Vérifications avant publication
+## Vérifications avant publication [#checklist-before-you-ship]
 
-1. Vérifiez que chaque appel à `require(...)` charge l’un des huit modules disponibles.
-2. Vérifiez que chaque méthode appelée figure dans le catalogue des liaisons. Renvoyez le script au modèle avec la page du catalogue et demandez-lui de signaler les appels qu’il ne retrouve pas.
-3. Vérifiez que le niveau global du script contient uniquement des déclarations et des fonctions d’événement.
-4. Retirez les secrets codés en dur (voir [Sécurité](/lua/security/)).
-5. Protégez les appels réservés au propriétaire avec `IsWornByMe` ou `IsSpawnedByMe`.
-6. Vérifiez que le script écrit uniquement dans les clés de stockage prévues. Les données de l’espace de stockage privé sont conservées d’une session à l’autre.
+1. Assurez-vous que chaque appel à `require(...)` porte sur l’un des huit modules disponibles.
+2. Vérifiez que chaque méthode appelée figure dans le catalogue des liaisons. Pour repérer les appels qui n’y figurent pas, soumettez de nouveau le script au modèle avec la page du catalogue et demandez-lui de les signaler.
+3. Vérifiez que le code au niveau global se limite à des déclarations et à des définitions de fonctions d’événement.
+4. Assurez-vous qu’aucun secret ne figure en dur dans le script (voir [Sécurité](/lua/security/)).
+5. Avant tout appel réservé au propriétaire, vérifiez avec `IsWornByMe` ou `IsSpawnedByMe` que le joueur local est bien propriétaire.
+6. Vérifiez que le script écrit uniquement dans les clés de stockage prévues, puisque les données de l’espace de stockage privé persistent d’une session à l’autre.
 
-## Si le modèle bloque
+## Que faire si le modèle ne parvient pas à produire le script ? [#when-the-model-is-stuck]
 
-Donnez-lui le nom de la classe d’enveloppe. Les pages des liaisons répertorient des classes comme `_LUAINSTANCE_ScriptedCamera`. Un nom de classe précis donne au modèle un meilleur point de départ qu’une description.
+Indiquez au modèle le nom exact de la classe d’enveloppe. Les pages de référence des liaisons répertorient des classes comme `_LUAINSTANCE_ScriptedCamera`, dont le nom constitue un repère plus précis qu’une description.
 
-Avant que le modèle n’écrive le script, demandez-lui comment vérifier son fonctionnement en jeu. Si cela ne suffit pas, essayez un autre modèle, qui aura des lacunes différentes.
+Avant que le modèle rédige le script, demandez-lui de proposer une façon d’en vérifier le fonctionnement en jeu. Si cette démarche ne suffit pas, essayez un autre modèle, dont les lacunes peuvent être différentes.
 
-## Voir aussi
+## Références complémentaires [#see-also]
 
-[Premiers pas](/lua/getting-started/), [Référence de l’API](/lua/api/), [Contexte et autorisations](/lua/api/context-and-permissions/) et [Conseils de sécurité](/lua/security/).
+[Premiers pas avec Lua](/lua/getting-started/), [Référence de l’API](/lua/api/), [Contexte et autorisations](/lua/api/context-and-permissions/) et [Recommandations de sécurité](/lua/security/).

@@ -1,13 +1,13 @@
 ---
-title: "Profilbild des Spielers"
-description: "Rufe das Profilbild und das Avatarbild des lokalen Spielers ab und zeige sie auf zwei Flächen an."
+title: "Profilbild und Avatarbild"
+description: "Ein Lua-Skript ruft das Profilbild und das Avatarbild des lokalen Spielers ab und zeigt beide auf separaten Flächen an."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Dieses Skript ruft das Profilbild des lokalen Spielers und das Bild seines aktuellen Avatars ab. Anschließend zeigt es beide Bilder auf je einer Fläche in der Szene an.
+Das Skript ruft das Profilbild des lokalen Spielers und das Bild seines aktuellen Avatars ab und zeigt jedes Bild auf einer eigenen Fläche in der Szene an.
 
-Lege zwei Plane-Objekte an, eines für das Profilbild und eines für das Avatarbild. Füge ihre Mesh Renderer unter Bound Objects als `playerMeshRenderer` und `avatarMeshRenderer` hinzu. Zieh dazu die Komponenten selbst in die Felder. Bei einem korrekt gebundenen Eintrag siehst du im Inspector das Symbol für den Mesh Renderer. Wenn du stattdessen die GameObjects bindest, rufe auf beiden `GetComponent` auf, um an den jeweiligen Mesh Renderer zu kommen.
+In Unity wird für jedes der beiden Bilder ein Plane-Objekt angelegt. Unter Bound Objects werden die jeweiligen Mesh Renderer als `playerMeshRenderer` und `avatarMeshRenderer` gebunden. Dazu werden die Komponenten selbst in die Felder gezogen. Der Inspector zeigt bei korrekter Bindung das Symbol des Mesh Renderer an, bei einer Bindung der GameObjects das GameObject-Symbol. In diesem Fall lässt sich der jeweilige Mesh Renderer mit `GetComponent` abrufen.
 
 ```lua
 UnityEngine = require "UnityEngine"

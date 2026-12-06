@@ -1,15 +1,15 @@
 ---
-title: "Pagtanggap ng mga Event"
-description: "Script na naglo-log ng mga event sa laro para sa instance, manlalaro at avatar, na may guard para sa mga kopya sa mga avatar at prop."
+title: "Pagtanggap ng mga event sa laro"
+description: "Nagtatala ang script ng mga event ng instance, manlalaro at avatar, at sinusuri kung aling kopya ng script sa avatar o prop ang dapat magtala."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Para makatanggap ng event mula sa laro, gumawa ng global na function na kapangalan ng event. Nilo-log ng script na ito ang mga event para sa instance, manlalaro at avatar. Nasa page na [Mga Event](../api/events) ang buong listahan.
+Upang makatanggap ng event sa laro, magdeklara ng global na function gamit ang pangalan ng event. Nagtatala ang script na ito ng mga event ng instance, manlalaro at avatar, at makikita sa [Mga Event](../api/events) ang buong listahan ng mga event.
 
-Puwede mong ilagay ang script sa world, prop o avatar. Tumatakbo ang mga script ng avatar at prop sa bawat client na naglo-load sa mga ito. Kaya nagsisimula ang bawat function sa `if` na guard para bumalik agad ang function kung ibang tao ang may suot ng avatar o nag-spawn ng prop.
+Maaaring ilagay ang script sa world, prop o avatar. Dahil tumatakbo ang mga script ng avatar at prop sa bawat client na naglo-load sa mga ito, nagsisimula ang bawat function sa kondisyong `if` upang matapos agad ang tawag kung ibang manlalaro ang gumagamit ng avatar o nag-spawn ng prop.
 
-Opsyonal ang mga comment na `--#region` at `--#endregion`. Kinikilala ito ng ilang code editor bilang mga block na puwede mong tiklupin at buksan ulit.
+Opsyonal ang mga comment na `--#region` at `--#endregion`, na kinikilala ng ilang code editor bilang hangganan ng mga block na maaaring itiklop at muling buksan.
 
 ```lua
 

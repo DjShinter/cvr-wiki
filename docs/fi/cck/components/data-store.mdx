@@ -1,18 +1,18 @@
 ---
 title: "CVR Data Store"
-description: "Inspectorissa täytettävä avain-arvovarasto, jonka peli lataa ajon aikana tyypitetyksi sanakirjaksi skriptien luettavaksi ja muokattavaksi."
+description: "Inspectorissa täytettävä avain-arvovarasto, josta peli muodostaa tyypitetyn sanakirjan, jota skriptit voivat lukea ja muokata ajon aikana."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-`CVRDataStore` on luettelo nimetyistä ja tyypitetyistä arvoista, jotka asetat Inspectorissa. Voit tallentaa siihen lukuja, merkkijonoja, vektoreita, värejä, objektiviitteitä ja kaikkien näiden taulukoita. Ajon aikana peli muuntaa luettelon komponentin sanakirjaksi, jota skriptit voivat lukea ja muokata. Arvoja ei tallenneta pysyvästi eikä synkronoida.
+`CVRDataStore` on Inspectorissa täytettävä luettelo, jossa jokaisella arvolla on nimi ja tyyppi. Luetteloon voi tallentaa lukuja, merkkijonoja, vektoreita, värejä ja objektiviitteitä sekä taulukoita mistä tahansa näistä tyypeistä. Pelissä luettelosta muodostuu komponentin sanakirja, jonka arvoja skriptit voivat lukea ja muuttaa ajon aikana. Peli ei tallenna arvoja pysyvästi eikä synkronoi niitä.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-Inspectorissa on Data Store Items -luettelo, jonka järjestystä voit muuttaa. Jokaisessa merkinnässä on seuraavat kentät.
+Inspector näyttää arvot Data Store Items -luettelossa, jonka merkintöjen järjestystä voi muuttaa. Taulukossa on yhden merkinnän kentät.
 
 | Kenttä | Kuvaus |
 | --- | --- |
@@ -21,9 +21,9 @@ Inspectorissa on Data Store Items -luettelo, jonka järjestystä voit muuttaa. J
 | `isArray` | Array-valinta. Kun valinta on pois käytöstä, merkinnässä on yksi arvo. Kun se on käytössä, merkinnässä on kyseisen tyypin taulukko. |
 | value | Arvo tai taulukon alkiot. Unity-objekteille valitsin tarjoaa GameObjectin tai jonkin sen komponenteista. |
 
-Muokattava luettelo on olemassa vain editorissa. Kun komponentti tarkistetaan, merkinnät pakataan sen serialisoituihin tietoihin. Kenttään `serializedBytes` tulee pakattu data ja kenttään `serializedUnityObjects` objektiviitteet.
+Luettelo on käytössä vain editorissa. Komponentin tarkistuksen yhteydessä merkinnät pakataan osaksi komponentin serialisoituja tietoja niin, että kenttään `serializedBytes` tallentuu pakattu data ja kenttään `serializedUnityObjects` objektiviitteet.
 
-### Tuetut tyypit
+### Tuetut tyypit [#supported-types]
 
 | Tyyppi | Yksittäinen arvo | Taulukko |
 |---------------|----------------|------------------|
@@ -45,9 +45,9 @@ Muokattava luettelo on olemassa vain editorissa. Kun komponentti tarkistetaan, m
 | `Color`       | `Color`        | `Color[]`        |
 | `LayerMask`   | `LayerMask`    | `LayerMask[]`    |
 
-## Ajonaikainen rajapinta
+## Ajonaikainen rajapinta [#runtime-api]
 
-Kun komponentti purkaa serialisoinnin, pakatuista tiedoista muodostuu tyypitettyjen arvojen sanakirja. Voit käsitellä sitä seuraavilla julkisilla metodeilla.
+Deserialisoinnin yhteydessä komponentti purkaa pakatut tiedot sanakirjaksi, jossa kullakin arvolla on oma tyyppinsä. Sanakirjaa voi käsitellä seuraavilla julkisilla metodeilla.
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -61,7 +61,7 @@ Kun komponentti purkaa serialisoinnin, pakatuista tiedoista muodostuu tyypitetty
 | `string[] GetAllKeys()` | Palauttaa kaikki nykyiset avaimet. |
 | `Type GetValueType(string key)` | Palauttaa avaimen tallennetun tyypin tai arvon `null`, jos avainta ei ole. |
 
-Tyypin on täsmättävä tarkalleen Unity-objekteja lukuun ottamatta. Tallennettu objekti kelpaa mille tahansa `UnityEngine.Object`-tyypille, joten voit lukea sen tarvitsemanasi tarkempana tyyppinä.
+Tyypin on vastattava tallennettua tyyppiä täsmälleen, paitsi Unity-objekteilla. Tallennettu objekti vastaa mitä tahansa `UnityEngine.Object`-tyyppiä, joten sen voi lukea tarvittavalla tarkemmalla tyypillä.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Arvot kuuluvat yhdelle komponentti-instanssille. Muutoksia ei välitetä verkossa, ja ne häviävät, kun sisältö poistetaan muistista.
+Arvot ovat komponentti-instanssikohtaisia. Muutokset jäävät paikallisiksi, koska niitä ei välitetä verkossa, ja häviävät, kun sisältö poistetaan muistista.
 
-Sisällön kuvauskomponenteista pääset suoraan saman GameObjectin tietovarastoon. Komponenteilla [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) ja [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` ja `CVRWorld`) on kullakin `DataStore`-ominaisuus, joka palauttaa saman GameObjectin `CVRDataStore`-komponentin tai arvon `null`, jos komponenttia ei ole.
+Sisällön kuvauskomponenteista [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) ja [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` ja `CVRWorld`) pääsee suoraan saman GameObjectin avain-arvovarastoon. Kunkin `DataStore`-ominaisuus palauttaa kyseisen GameObjectin `CVRDataStore`-komponentin tai arvon `null`, jos komponentti puuttuu.
 
-Pelissä on myös Luaa varten ylikuormitetut versiot metodeista `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` ja `Clear`. Ne muuntavat arvoja Lua-tyyppien ja tallennettujen tyyppien välillä ja palauttavat Lua-taulukot Luan tauluina. Tässä koontiversiossa `CVRDataStore`-komponentin Lua-kääre tarjoaa kuitenkin vain komponentin vakiojäsenet, joten tarkista Lua-sidonnat ennen kuin käytät näitä metodeja.
+Pelissä on myös Luaa varten omat ylikuormitetut versiot metodeista `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` ja `Clear`. Ne muuntavat Lua-arvot tallennettuihin tyyppeihin ja takaisin. Taulukot ne palauttavat Luan tauluina. Tässä buildissa `CVRDataStore`-komponentin Lua-kääreestä ovat kuitenkin käytettävissä vain komponentin vakiojäsenet, joten tarkista Lua-sidonnat ennen näiden metodien käyttöä.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Jos tarvitset yhden liukuluvun, jota vuorovaikutteiset kohteet ja parametrivirrat voivat lukea ja kirjoittaa, katso [CVR Variable Buffer](cvr-variable-buffer). Luokat `ABI.CCK.Components.CVRDataStore` ja `ABI_RC.Core.Base.UGCDescriptor` ovat tiedostossa `Assembly-CSharp.dll` ja `CVRDataStoreEditor` tiedostossa `Assembly-CSharp-Editor.dll`.
+[CVR Variable Buffer](cvr-variable-buffer) -komponenttiin voi tallentaa yhden liukuluvun, jota vuorovaikutteiset kohteet ja parametrivirrat voivat lukea ja kirjoittaa. Luokat `ABI.CCK.Components.CVRDataStore` ja `ABI_RC.Core.Base.UGCDescriptor` ovat kokoonpanossa `Assembly-CSharp.dll` ja `CVRDataStoreEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.

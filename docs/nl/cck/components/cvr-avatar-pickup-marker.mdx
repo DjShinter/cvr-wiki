@@ -1,43 +1,43 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Verouderde markering voor een avatarstandaard die in het spel via CVR Content Placard werkt. Gebruik CVR Content Placard in nieuwe werelden."
+description: "Verouderde markering voor een avatarstandaard. Het spel koppelt de marker aan CVR Content Placard. Gebruik die component in nieuwe werelden."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-Met een Avatar Pickup Marker markeer je een plek in een wereld waar spelers een avatar kunnen bekijken en aantrekken. Sinds CCK 4.0.2 is de marker verouderd en gebruik je daarvoor [CVR Content Placard](cvr-content-placard). Het spel gebruikt die component ook voor bestaande markers.
+De component CVR Avatar Pickup Marker markeert een plek in een wereld waar spelers een avatar kunnen bekijken en naar die avatar kunnen wisselen. Sinds CCK 4.0.2 is de marker verouderd en neemt [CVR Content Placard](cvr-content-placard) zijn rol over. Het spel gebruikt die component ook om bestaande markers te laten werken.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Toegestaan voor werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-## Status
+## Status [#status]
 
-Sinds CCK 4.0.2 staat de component niet meer in het menu Add Component. De opmerking bij de component luidt "Deprecated, use CVRContentPlacard instead". Dezelfde waarschuwing staat in de Inspector naast de knop **Convert to CVRContentPlacard**. Als je daarop klikt, voegt de CCK een `CVRContentPlacard` toe of gebruikt hij de bestaande component. Hij stelt `contentType = Avatar` in, neemt dezelfde GUID over en verwijdert de marker. Je kunt de omzetting ongedaan maken en meerdere objecten tegelijk omzetten.
+CCK 4.0.2 verbergt de component in het menu Add Component, met de opmerking ‘Deprecated, use CVRContentPlacard instead’. Diezelfde waarschuwing staat in de Inspector naast **Convert to CVRContentPlacard**. Met die knop voegt de CCK een `CVRContentPlacard` toe of hergebruikt een bestaande component, stelt `contentType = Avatar` in, neemt de GUID over en verwijdert vervolgens de marker. De omzetting kan voor meerdere objecten tegelijk worden uitgevoerd en kan ongedaan worden gemaakt.
 
-Markers die je al hebt geplaatst, blijven werken. In `Start` voegt het spel een `CVRContentPlacard` toe aan hetzelfde GameObject, stelt het die in op `PlacardContentType.Avatar` met `avatarGuid` en stuurt het alle methodeaanroepen door naar die component.
+Eerder geplaatste markers blijven werken doordat het spel in `Start` een `CVRContentPlacard` aan hetzelfde GameObject toevoegt. Het spel stelt `PlacardContentType.Avatar` in, gebruikt `avatarGuid` als GUID en stuurt alle methodeaanroepen door naar de nieuwe component.
 
-## Velden
+## Velden [#fields]
 
 | Naam         | Type     | Beschrijving |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | GUID van de avatar die je wilt tonen. |
+| `avatarGuid` | `string` | GUID van de avatar die de kaart toont. |
 
-## Methoden
+## Methoden [#methods]
 
 | Naam | Beschrijving |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Opent de detailpagina van de avatar in het hoofdmenu (via `OpenDetails()` op de Content Placard). |
-| `ChangeAvatar()` | Geeft de lokale speler deze avatar (via `PrimaryAction()` op de Content Placard). |
-| `TrySetGuid(string)` | Laat de Content Placard naar een andere avatar verwijzen. Geeft het resultaat van `TrySetContent` terug. Alleen beschikbaar in de klasse van het spel. |
-| `SetGuid(string)` | Verouderde methode die `TrySetGuid` aanroept zonder het resultaat terug te geven. |
+| `ShowAvatarDetailsPage()` | Opent in het hoofdmenu de detailpagina van de avatar via `OpenDetails()` op de component CVR Content Placard. |
+| `ChangeAvatar()` | Wisselt de avatar van de lokale speler via `PrimaryAction()` op de component CVR Content Placard. |
+| `TrySetGuid(string)` | Laat de kaart naar een andere avatar verwijzen en geeft het resultaat van `TrySetContent` terug. Deze methode staat alleen in de klasse van het spel. |
+| `SetGuid(string)` | Verouderde wrapper die `TrySetGuid` aanroept zonder de retourwaarde door te geven. |
 
-:::tip[Details page rate limit]
-Een Content Placard kan hoogstens eens per drie seconden een detailpagina openen. Die limiet geldt voor alle kaarten en markers samen.
+:::tip[Limiet op het openen van detailpagina’s]
+Alle kaarten en markers delen dezelfde limiet. Samen kunnen ze hoogstens één detailpagina per drie seconden openen.
 :::
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) en [CVR Portal Marker](cvr-portal-marker).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAvatarPickupMarker` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.

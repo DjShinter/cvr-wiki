@@ -1,27 +1,27 @@
 ---
-title: 비주얼 노벨 / 스토리보드
-description: 대사를 한 글자씩 표시하고 두 선택지에 따라 이야기가 갈라지는 월드용 비주얼 노벨 엔진입니다.
+title: 비주얼 노벨과 스토리보드
+description: 대사를 한 글자씩 표시하고, 선택지 두 개로 이야기를 분기할 수 있는 월드용 비주얼 노벨 엔진입니다.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-월드에서 비주얼 노벨이나 스토리보드를 만들 때 쓸 수 있는 간단한 분기형 대화 엔진입니다. 이야기는 Inspector에서 편집하는 `DialogNode` 구조체 배열로 구성됩니다. 각 노드에는 화자, 대사, 기본으로 이어질 다음 노드, 그리고 선택지 두 개의 문구와 각 선택지가 가리키는 노드 인덱스가 들어갑니다. 스크립트는 대사를 한 글자씩 보여 준 뒤, 현재 노드에 선택지가 있으면 선택 버튼 두 개가 있는 패널을, 없으면 계속 버튼을 표시합니다. 모든 처리는 씬에서 로컬로 이루어지며 저장 기능이나 네트워킹은 사용하지 않습니다.
+월드에서 비주얼 노벨이나 스토리보드를 만드는 데 쓰는 간단한 분기형 대화 엔진입니다. 이야기는 Inspector에서 `DialogNode` 구조체 배열로 편집합니다. 각 노드에는 화자와 대사, 기본으로 이어지는 노드, 두 선택지의 문구와 각 선택지가 가리키는 노드 인덱스를 설정할 수 있습니다. 스크립트는 대사를 한 글자씩 표시한 뒤 현재 노드에 선택지가 있으면 두 선택지를 담은 패널을 띄우고, 없으면 다음 대사로 넘어가는 버튼을 표시합니다. 대화는 모두 씬에서 로컬로 처리하며 저장 기능이나 네트워킹은 사용하지 않습니다.
 
-## 씬 설정
+## 씬 설정 [#scene-setup]
 
-월드 Canvas에 다음 요소를 배치하세요.
+월드에 배치할 Canvas에는 다음 요소가 필요합니다.
 
 | 요소 | 용도 |
 | --- | --- |
-| `speakerLabel` (TMP) | 현재 말하는 화자를 표시합니다. |
-| `textLabel` (TMP) | 대사를 한 글자씩 표시합니다. |
-| `continuePanel` | `Advance` 버튼을 담습니다(`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | 레이블이 `choiceALabel`, `choiceBLabel`인 버튼 두 개를 담습니다. 버튼은 각각 `OnChoiceAClicked`와 `OnChoiceBClicked`에 연결합니다. |
+| `speakerLabel` (TMP) | 화자 표시 |
+| `textLabel` (TMP) | 대사를 한 글자씩 표시 |
+| `continuePanel` | `Advance` 버튼을 배치합니다(`onClick` → `OnAdvanceClicked`). |
+| `choicePanel` | `choiceALabel`, `choiceBLabel`을 레이블로 쓰는 버튼 두 개를 배치하고 각각 `OnChoiceAClicked`와 `OnChoiceBClicked`에 연결합니다. |
 
-월드 루트에 `VisualNovel` 컴포넌트를 추가하고 `nodes[]` 배열에 이야기를 구성하세요. 각 항목에 `speaker`와 `text`를 채우세요. 이야기가 한 갈래로 이어지면 `nextDefault`를, 갈라지면 `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto`를 지정하세요.
+월드 루트에 `VisualNovel` 컴포넌트를 배치하고 `nodes[]` 배열에 이야기를 구성합니다. 각 노드에 `speaker`와 `text`를 입력한 뒤, 다음 노드가 정해져 있으면 `nextDefault`를, 선택에 따라 갈라지면 `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto`를 지정합니다.
 
-## 데이터 구조
+## 데이터 구조 [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Unity Inspector에서 노드를 채울 때는 다음 예시를 참고하세요.
+다음은 Unity Inspector에 입력할 수 있는 노드 예시입니다.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Unity Inspector에서 노드를 채울 때는 다음 예시를 참고하세요.
 ...
 ```
 
-## 주요 코드
+## 주요 코드 [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,37 +62,37 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked`는 대사가 아직 표시되는 중이면 나머지 글자를 즉시 보여 주고, 이미 전부 표시됐다면 `nextDefault`로 넘어갑니다. `OnChoiceAClicked`와 `OnChoiceBClicked`는 각 선택지에 지정된 인덱스로 이동합니다. 버튼이 UnityEvents를 통해 호출하므로 세 메서드는 모두 `public`이며 `[ExternallyVisible]`이 붙어 있습니다.
+`OnAdvanceClicked`는 대사가 한 글자씩 나타나는 중에 호출하면 나머지를 즉시 표시하고, 대사가 전부 표시된 상태에서 호출하면 `nextDefault`로 이동합니다. `OnChoiceAClicked`와 `OnChoiceBClicked`는 선택한 항목에 지정된 인덱스의 노드로 이동합니다. 버튼에서 UnityEvents를 통해 호출할 수 있도록 세 메서드를 모두 `public`으로 선언하고 `[ExternallyVisible]`을 지정합니다.
 
-`DialogNode`에는 문자열이 들어 있으므로 CCK 소스 생성기가 이 타입의 직렬화 코드를 만듭니다. 생성된 코드를 같은 타입에 합칠 수 있도록 `partial`로 선언하세요.
+`DialogNode`에는 문자열이 들어 있으므로 CCK 소스 생성기가 이 구조체를 직렬화하는 코드를 생성합니다. 생성된 코드가 같은 구조체에 포함되도록 `partial`로 선언합니다.
 
-소스 파일은 `examples/world/VisualNovel.cs`입니다.
+예제의 소스는 `examples/world/VisualNovel.cs`에 있습니다.
 
-## 팁과 자주 하는 실수
+## 팁과 자령과 주의 사항 [#tips-and-common-mistakes]
 
-대화 전체를 Inspector에서 하나의 `DialogNode[]`에 담으세요. 이렇게 하면 런타임에 파싱하거나 노드마다 파일을 읽을 필요가 없습니다. 대화는 정적인 에셋이므로 런타임에 `FileStorage`에서 불러오면 사용자에게 권한을 받아야 하고 읽을 때마다 호스트를 호출하게 됩니다.
+대화 전체를 Inspector에서 하나의 `DialogNode[]`에 담으면 런타임에 데이터를 파싱하거나 노드마다 파일을 읽을 필요가 없습니다. 대화는 정적 에셋이지만 런타임에 `FileStorage`에서 불러오는 방식을 쓰면 사용자 권한이 필요하고 파일을 읽을 때마다 호스트를 호출해야 합니다.
 
-대사 표시에는 `Time.time`을 사용합니다. `Update`에서 이 값과 저장해 둔 `revealStartTime`의 차이를 구합니다. 계산 비용이 낮고, 세션 중 시간 오차가 누적되어도 대사가 표시되는 속도에는 큰 문제가 없습니다. `StartCoroutine`은 바인딩 목록에 없으므로 여기서 Unity 코루틴을 쓸 수 없습니다. 대사를 표시하는 동안 `Substring`이 프레임마다 문자열을 한 번 할당하는 정도는 괜찮습니다. 여기에 문자열 할당을 더하지 마세요.
+대사를 표시할 때는 `Time.time`을 기준으로, `Update`에서 미리 저장한 `revealStartTime`과의 차이를 계산합니다. 이 계산에는 비용이 거의 들지 않으며, 한 세션 동안 시간 오차가 쌓여도 대사가 나타나는 속도에는 지장이 없습니다. `StartCoroutine`은 바인딩 목록에 없으므로 이 스크립트에서는 Unity 코루틴을 사용할 수 없습니다. 대사가 나타나는 동안 `Substring`으로 프레임마다 문자열을 한 번 할당하는 정도는 문제가 없지만, 그 밖의 문자열 할당은 피합니다.
 
-`currentIndex`에 `[WasmSerialized]`를 붙이면 테스트할 때 시작 노드를 Inspector에서 정할 수 있습니다. 유효하지 않은 인덱스는 오류 메시지 없이 무시되므로 이동 전에 `nextDefault`, `choiceAGoto`, `choiceBGoto`를 `nodes.Length`와 비교해 범위를 확인하세요.
+`currentIndex`에 `[WasmSerialized]`를 지정하면 테스트할 때 Inspector에서 시작 노드를 정할 수 있습니다. 인덱스가 유효하지 않으면 아무 메시지도 표시되지 않고 노드도 바뀌지 않으므로, 이동 전에 `nextDefault`, `choiceAGoto`, `choiceBGoto`를 `nodes.Length`와 비교해 범위 안에 있는지 확인합니다.
 
-사용자별로 분기를 다르게 처리할 때는 `Player.GetUsername()`을 쓰지 마세요. 사용자 이름은 바뀔 수 있습니다. 사용자별 진행 상태를 저장하려면 `Player.GetUserId()`로 사용자를 구분하세요(`AccessUserIdentity` 권한 필요). 사용자별로 이미 분리된 `FileStorage`를 그대로 써도 됩니다.
+사용자마다 다른 분기로 보내는 경우, 사용자 이름은 바뀔 수 있으므로 `Player.GetUsername()`을 식별에 사용하지 않습니다. 진행 상태를 사용자별로 저장하려면 `Player.GetUserId()`로 사용자를 구분합니다. 이 메서드에는 `AccessUserIdentity` 권한이 필요합니다. 이미 사용자 단위로 나뉘는 `FileStorage`를 그대로 사용해도 됩니다.
 
-## 검증기
+## 검증기 [#validator]
 
-`VisualNovel.cs`를 [검증기](../../validator.mdx)에 붙여 넣고 **World** 컨텍스트를 선택하세요. 대화는 전부 로컬에서 처리되므로 스크립트는 게임 이벤트를 정의하지 않습니다.
+`VisualNovel.cs`의 내용을 [검증기](../../validator.mdx)에 붙여 넣고 컨텍스트를 **World**로 설정합니다. 대화 전체가 로컬에서 진행되므로 스크립트에 게임 이벤트를 정의하지 않습니다.
 
-## 더 해보기
+## 추가 실습 [#extending-it]
 
 | 추가 기능 | 구현 방법 |
 | --- | --- |
-| 대사별 오디오 | `DialogNode`에 `AudioClip` 필드를 추가하고 `ShowNode`에서 재생하세요. |
-| 인물 초상 | `Sprite` 필드를 추가하고 초상 표시 전용 `UnityEngine.UI.Image`에 넣어 교체하세요. |
-| 진행 상태 저장 | [방치형 게임](idle.md)의 저장 방식을 응용해 세션이 바뀌어도 마지막으로 본 노드를 기억하게 하세요. |
-| 플래그에 따른 분기 | `bool[] flags`로 상태를 관리하고 `TakeChoice`에 플래그에 따라 이동할 노드를 고르는 `goto` 로직을 추가하세요. |
-| 리치 텍스트 | TMP는 인라인 태그를 지원합니다. 노드의 대사에 `<color>` / `<b>`를 넣어 원하는 단어에 스타일을 적용하세요. |
+| 대사별 오디오 | `DialogNode`에 `AudioClip` 필드를 추가하고 클립을 `ShowNode`에서 재생합니다. |
+| 캐릭터 초상화 | `Sprite` 필드를 추가해 초상화 전용 `UnityEngine.UI.Image`에 표시할 이미지를 바꿉니다. |
+| 진행 상태 저장 | [방치형 게임](idle.md)의 저장 방식을 적용해 다음 세션에서도 마지막으로 본 노드를 기억하도록 합니다. |
+| 플래그 기반 분기 | `bool[] flags`로 상태를 관리하고, `TakeChoice`에 플래그 값에 따라 이동할 노드를 고르는 `goto` 로직을 추가합니다. |
+| 리치 텍스트 | TMP에서 인라인 태그를 지원하므로 노드의 대사에 `<color>` / `<b>`를 넣어 원하는 단어에 스타일을 적용할 수 있습니다. |
 
-## 전체 소스
+## 전체 소스 [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +209,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## 관련 문서
+## 관련 문서 [#related]
 
-진행 상태 저장을 추가하려면 [파일 저장소](../../file-storage.md)를 참고하세요. 코루틴 대신 사용할 수 있는 이벤트는 [이벤트](../../events.md)에서 확인할 수 있습니다.
+진행 상태를 저장하는 데 필요한 API는 [파일 저장소](../../file-storage.md)에서 설명하며, 코루틴 대신 사용할 수 있는 이벤트는 [이벤트](../../events.md)에 나와 있습니다.

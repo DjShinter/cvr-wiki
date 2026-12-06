@@ -1,13 +1,13 @@
 ---
 title: "Raycast vanuit het kijkpunt"
-description: "Een avatarscript dat vanuit het kijkpunt een raycast uitvoert op de lagen voor water en andere spelers."
+description: "Een avatarscript met een raycast vanuit het kijkpunt van de speler die de avatar draagt, beperkt tot de lagen voor water en andere spelers."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Dit avatarscript voert een raycast uit vanuit het kijkpunt van de speler die de avatar draagt en schrijft naar het logbestand wat de straal raakt. Het draait alleen op een avatar en alleen bij de speler die hem draagt. In alle andere gevallen beëindigt het script zichzelf.
+Dit avatarscript voert een raycast uit vanuit het kijkpunt van de speler die de avatar draagt en schrijft naar het logbestand wat de straal raakt. Het script draait uitsluitend op een avatar en alleen op de client van de drager. In alle andere gevallen verwijdert het zichzelf.
 
-De straal kan alleen de colliders van andere spelers en de waterlaag raken. Het script voert de raycast alleen uit als je kernparameter `Toggle` op `1` staat. Die stel je in via het Big Menu.
+De straal kan alleen de waterlaag en colliders van andere spelers raken. Het script voert de raycast alleen uit zolang de kernparameter `Toggle` van de lokale speler op `1` staat. Die waarde is instelbaar via het Big Menu.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Verwachte uitvoer
+## Verwachte uitvoer [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

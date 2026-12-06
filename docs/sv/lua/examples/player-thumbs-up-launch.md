@@ -1,11 +1,11 @@
 ---
-title: "Skjut spelaren uppåt med tummarna upp"
-description: "Skjut den lokala spelaren uppåt när båda händerna gör tummen upp."
+title: "Uppåtkraft med handgesten tummen upp"
+description: "Ett skript som skjuter den lokala spelaren uppåt när spelaren gör tummen upp med båda händerna."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Skriptet skjuter den lokala spelaren uppåt när båda händerna gör tummen upp (gest `2`). Det fungerar alltid som världsskript. På en avatar eller prop har `AddForce` bara effekt om både världen och spelarens rörelseinställningar tillåter flygning. Läs mer i [PlayerAPI](../api/player-api#who-can-call-what).
+När den lokala spelaren gör tummen upp med båda händerna (gest `2`) skjuter skriptet spelaren uppåt. Som världsskript fungerar exemplet alltid, medan `AddForce` på en avatar eller prop bara har effekt om både världen och spelarens rörelseinställningar tillåter flygning. Villkoren beskrivs i [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

@@ -1,30 +1,30 @@
 ---
 title: Om cvr.wiki
-description: Hvad siden er, hvem der står bag den, og hvad vi lover holdet bag ChilloutVR.
+description: Formålet med cvr.wiki, hvem der driver siden, og vores løfte til holdet bag ChilloutVR.
 gameContent: false
 sourceHash: "d2becba7ddcd"
 ---
 
-cvr.wiki er en guide til ChilloutVR, skrevet af fans i et enkelt sprog til nye spillere og indholdsskabere. Guiden er uofficiel, og den officielle dokumentation har altid forrang.
+cvr.wiki er en uofficiel guide til ChilloutVR, som fans har skrevet i et letforståeligt sprog for nye spillere og indholdsskabere. Den officielle dokumentation har altid forrang.
 
-## Siden er uofficiel
+## Uafhængighed [#this-site-is-unofficial]
 
-cvr.wiki er lavet og drevet uafhængigt af holdet bag ChilloutVR og spillets udgiver. De har hverken godkendt eller sponsoreret siden, og siden bruger hverken deres logo eller illustrationer. ChilloutVR og relaterede navne tilhører deres ejere og står her kun for at vise, hvad guiden handler om.
+cvr.wiki er oprettet og drives uafhængigt af holdet bag ChilloutVR og spillets udgiver, uden deres godkendelse eller sponsorstøtte. Siden bruger hverken deres logo eller illustrationer. Navnet ChilloutVR og tilknyttede navne tilhører deres respektive ejere og bruges her alene til at gøre det klart, hvad guiden handler om.
 
-Den [officielle dokumentation](https://docs.chilloutvr.net/) er altid den autoritative kilde. Hvis wikien siger noget andet end den officielle dokumentation, skal du følge den officielle dokumentation.
+Den [officielle dokumentation](https://docs.chilloutvr.net/) gælder altid, også hvis oplysningerne her på wikien afviger fra den.
 
-## Vores løfte til holdet bag ChilloutVR
+## Vores løfte til holdet bag ChilloutVR [#our-pledge-to-the-chilloutvr-team]
 
-Hvis holdet bag ChilloutVR beder om det, overdrager vi domænet cvr.wiki og alt det, vi har skrevet her, uden betaling. Vi lukker også gerne siden, hvis holdet foretrækker det, og ændrer det på siden, som holdet beder os om at ændre.
+Hvis holdet bag ChilloutVR beder om det, overdrager vi domænet cvr.wiki og alt, hvad vi har skrevet her, uden beregning eller lukker siden, alt efter hvad holdet foretrækker. Vi foretager også de ændringer på siden, som holdet beder om.
 
-## Hvad guiden dækker
+## Guidens indhold og afgrænsning [#what-we-write-and-what-we-dont]
 
-Vi tager udgangspunkt i den officielle dokumentation, supplerer med det, fællesskabet har fundet frem til, og linker til de officielle sider, hvor de dækker emnet. Hvis noget her er forkert, retter vi det, så snart fællesskabet eller holdet bag ChilloutVR gør os opmærksomme på det. På hver side står der, hvornår den sidst blev tjekket mod spillet.
+Vi bygger videre på den officielle dokumentation med det, fællesskabet har fundet frem til, og linker til de officielle sider, når de dækker emnet. Når fællesskabet eller holdet bag ChilloutVR gør os opmærksomme på en fejl, retter vi den med det samme. Hver side angiver, hvornår vi sidst har sammenholdt dens oplysninger med spillet.
 
-Vi stiller hverken spilfiler eller CCK til download, og vi udgiver ikke materiale, der omgår spillets regler.
+Her på siden kan der hverken hentes spilfiler eller CCK, og vi udgiver ikke materiale, der gør det muligt at omgå spillets regler.
 
-## Bidrag til guiden
+## Bidrag til guiden [#contributing]
 
-Siderne på cvr.wiki ligger i et offentligt projekt, [DjShinter/cvr-wiki på GitHub](https://github.com/DjShinter/cvr-wiki), og du er velkommen til at bidrage. Opret et issue, hvis du finder en fejl eller savner et emne, eller send en pull request med en rettelse eller en ny guide. Projektets CONTRIBUTING.md forklarer sideformatet og skrivereglerne. Engelsk er kildesproget. Ret den engelske side, så følger oversættelserne med.
+Vi tager gerne imod bidrag i det offentlige projekt [DjShinter/cvr-wiki på GitHub](https://github.com/DjShinter/cvr-wiki), hvor wikien ligger. Opret et issue, hvis du har fundet en fejl eller savner et emne, eller send en pull request med en rettelse eller en ny guide. Du finder sideformatet og skrivereglerne i projektets CONTRIBUTING.md. Engelsk er kildesproget, så ret den engelske side, som danner grundlag for opdateringer af oversættelserne.
 
-Hvis du helst vil undgå GitHub, kan du skrive til den ansvarlige for siden på [shin@cvr.wiki](mailto:shin@cvr.wiki). Hvis rettelsen hører til i den officielle dokumentation, kan du bidrage i [projektet for den officielle dokumentation på GitHub](https://github.com/ChilloutVR-Team/docs).
+Hvis du foretrækker at bidrage uden om GitHub, kan du kontakte den ansvarlige for wikien på [shin@cvr.wiki](mailto:shin@cvr.wiki). Hører en rettelse hjemme i den officielle dokumentation, tager [det officielle dokumentationsprojekt på GitHub](https://github.com/ChilloutVR-Team/docs) også imod bidrag.

@@ -1,13 +1,13 @@
 ---
 title: "عرض النص في الواجهة"
-description: "اضبط النص من Lua في مكوّنات TextMeshPro أو TextMeshProUGUI أو UI Text القديم."
+description: "تعيين النص المعروض من Lua عبر مكوّنات TextMeshPro أو TextMeshProUGUI أو UI Text القديم."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-لعرض نص من نص برمجي، اربط كائن GameObject الخاص بالنص بالاسم `textGameObject`، ثم احصل على مكوّنه `TMPro.TextMeshPro` أو `TMPro.TextMeshProUGUI` أو `UnityEngine.UI.Text` بالاسم، واضبط `text`. ضع كائن النص داخل محتواك، فالكتابة إلى أي كائن خارجه مرفوضة.
+لعرض النص برمجيًا، يُربط GameObject الذي يحمل مكوّن النص بالاسم `textGameObject`. يبحث النص البرمجي بعد ذلك عن المكوّن باسم نوعه، سواء أكان `TMPro.TextMeshPro` أم `TMPro.TextMeshProUGUI` أم `UnityEngine.UI.Text`، ثم يعيّن قيمة الخاصية `text`. يجب أن يكون كائن النص داخل المحتوى الذي يرتبط به النص البرمجي، إذ ترفض اللعبة الكتابة إلى أيّ كائن خارج ذلك المحتوى.
 
-## TextMeshPro (الإصدار الذي يعمل دون Canvas)
+## TextMeshPro من دون Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (الإصدار الذي يعمل مع Canvas)
+## TextMeshPro مع Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## مكوّن UI Text القديم في Unity (لا يُنصح به)
+## مكوّن UI Text القديم في Unity (غير موصى به) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

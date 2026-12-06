@@ -1,30 +1,30 @@
 ---
 title: Over cvr.wiki
-description: Wat deze site is, wie de site beheert en wat we het ChilloutVR Team beloven.
+description: Informatie over het doel en beheer van cvr.wiki en de toezegging aan het ChilloutVR Team.
 gameContent: false
 sourceHash: "d2becba7ddcd"
 ---
 
-cvr.wiki is een gids over ChilloutVR, geschreven door fans in gewone taal voor nieuwe spelers en makers. De gids is onofficieel en de officiële documentatie heeft altijd voorrang.
+cvr.wiki is een onofficiële gids waarin fans ChilloutVR in heldere taal uitleggen aan nieuwe spelers en makers. De officiële documentatie heeft altijd voorrang.
 
-## Deze site is onofficieel
+## Onafhankelijke status [#this-site-is-unofficial]
 
-Het ChilloutVR Team en zijn uitgever hebben deze site niet gemaakt, goedgekeurd of gesponsord en beheren de site ook niet. cvr.wiki gebruikt hun logo en beeldmateriaal niet. ChilloutVR en verwante namen zijn eigendom van hun rechthebbenden en staan hier alleen om aan te geven waar de gids over gaat.
+Het ChilloutVR Team en zijn uitgever zijn niet betrokken bij de ontwikkeling of het beheer van cvr.wiki en hebben de site ook niet goedgekeurd of gesponsord. De site gebruikt hun logo en beeldmateriaal evenmin. ChilloutVR en verwante namen zijn eigendom van hun rechthebbenden en dienen hier uitsluitend om het onderwerp van de gids aan te duiden.
 
-De [officiële documentatie](https://docs.chilloutvr.net/) is altijd leidend. Als deze wiki en de officiële documentatie elkaar tegenspreken, volg dan de officiële documentatie.
+De [officiële documentatie](https://docs.chilloutvr.net/) is altijd leidend, ook wanneer deze wiki iets anders vermeldt.
 
-## Onze belofte aan het ChilloutVR Team
+## Toezegging aan het ChilloutVR Team [#our-pledge-to-the-chilloutvr-team]
 
-Als het ChilloutVR Team er ooit om vraagt, dragen we het domein cvr.wiki en alles wat hier geschreven staat kosteloos over, of halen we de site offline. Het team kiest. We passen op verzoek van het team ook alles aan wat hier staat.
+Mocht het ChilloutVR Team daarom vragen, dan dragen we het domein cvr.wiki met alle teksten op de site kosteloos over of halen we de site offline, afhankelijk van de voorkeur van het team. Ook voeren we alle wijzigingen door die het team vraagt.
 
-## Waar we over schrijven en waarover niet
+## Inhoud en afbakening [#what-we-write-and-what-we-dont]
 
-We gaan uit van de officiële documentatie en vullen die aan met wat de community zelf heeft uitgezocht. Als de officiële documentatie een onderwerp behandelt, linken we naar de betreffende pagina’s. Als er iets niet klopt, passen we het aan zodra de community of het ChilloutVR Team ons erop wijst. Op elke pagina staat wanneer de inhoud voor het laatst in het spel is gecontroleerd.
+De officiële documentatie vormt de basis. We vullen die aan met wat de community heeft uitgezocht en verwijzen bij onderwerpen uit de officiële documentatie naar de betreffende pagina’s. Zodra de community of het ChilloutVR Team een fout meldt, verbeteren we die. Elke pagina vermeldt wanneer we de inhoud voor het laatst aan de hand van het spel hebben gecontroleerd.
 
-We hosten geen spelbestanden of downloads van de CCK en publiceren niets waarmee je de spelregels kunt omzeilen.
+Spelbestanden en de CCK-download worden hier niet gehost. We publiceren niets waarmee de regels van het spel kunnen worden omzeild.
 
-## Bijdragen
+## Bijdragen aan cvr.wiki [#contributing]
 
-De pagina’s van cvr.wiki staan in een openbare repository, [DjShinter/cvr-wiki op GitHub](https://github.com/DjShinter/cvr-wiki). Je kunt daar bijdragen. Open een issue als je een fout vindt of een onderwerp mist, of dien een pull request in met een verbetering of een nieuwe handleiding. In CONTRIBUTING.md in de repository lees je hoe je een pagina opmaakt en welke schrijfregels gelden. Engels is de brontaal. Pas de Engelse pagina aan, dan volgen de vertalingen.
+Iedereen kan bijdragen via [DjShinter/cvr-wiki op GitHub](https://github.com/DjShinter/cvr-wiki), de openbare repository met de pagina’s van de wiki. Open een issue om een fout of een ontbrekend onderwerp te melden, of dien een pull request in met een correctie of een nieuwe handleiding. In CONTRIBUTING.md staan het paginaformaat en de schrijfregels. Pas de Engelse pagina aan, want de vertalingen volgen de Engelse brontekst.
 
-Gebruik je liever geen GitHub? Mail de beheerder op [shin@cvr.wiki](mailto:shin@cvr.wiki). Voor verbeteringen aan de officiële documentatie kun je terecht in de [GitHub-repository van de officiële documentatie](https://github.com/ChilloutVR-Team/docs), waar je ook kunt bijdragen.
+Bijdragen buiten GitHub om kunnen per e-mail naar de beheerder via [shin@cvr.wiki](mailto:shin@cvr.wiki). Correcties op de officiële documentatie zijn welkom in de [repository van de officiële documentatie op GitHub](https://github.com/ChilloutVR-Team/docs).

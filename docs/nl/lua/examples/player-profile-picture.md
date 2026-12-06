@@ -1,13 +1,13 @@
 ---
-title: "Profiel- en avatarafbeeldingen"
-description: "Vraag de profielafbeelding en avatarafbeelding van de lokale speler op en toon ze op twee vlakken."
+title: "Profiel- en avatarafbeelding van de lokale speler"
+description: "Een Lua-script dat de profiel- en avatarafbeelding van de lokale speler opvraagt en op afzonderlijke vlakken toont."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Dit script vraagt de profielafbeelding van de lokale speler en de afbeelding van diens huidige avatar op. Het toont elke afbeelding op een eigen vlak in de scène.
+Dit script haalt de profielafbeelding van de lokale speler op, samen met de afbeelding van de avatar die op dat moment actief is. Het toont beide afbeeldingen in de scène, elk op een eigen vlak.
 
-Maak twee vlakken, één voor de profielafbeelding en één voor de avatarafbeelding. Voeg hun Mesh Renderer-componenten in Bound Objects toe als `playerMeshRenderer` en `avatarMeshRenderer`. Koppel de Mesh Renderer-componenten zelf. Bij een juiste koppeling zie je in de Inspector het pictogram van de Mesh Renderer. Zie je het pictogram van een GameObject, roep dan op dat object `GetComponent` aan om de Mesh Renderer op te halen.
+Maak voor elke afbeelding een vlak aan en koppel beide Mesh Renderer-componenten rechtstreeks in Bound Objects van het script. Gebruik `playerMeshRenderer` voor het profielvlak en `avatarMeshRenderer` voor het avatarvlak. Bij een directe koppeling toont de Inspector het pictogram van de Mesh Renderer. Staat bij een koppeling het pictogram van een GameObject, roep dan op dat object `GetComponent` aan om de Mesh Renderer op te halen.
 
 ```lua
 UnityEngine = require "UnityEngine"

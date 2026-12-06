@@ -1,21 +1,21 @@
 ---
 title: "CVR Avatar"
-description: "Component op het hoofdobject van een avatar waarmee je de kijk- en stempositie, visemen, knippergedrag en geavanceerde avatarinstellingen instelt."
+description: "Hoofdcomponent van een avatar met instellingen voor het kijkpunt, de stempositie, visemen, knippergedrag en Advanced Avatar Settings."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-Elke avatar heeft `CVRAvatar` nodig op het hoofdobject. Met deze component stel je de kijk- en stempositie, oogbeweging, knippergedrag, visemen, geavanceerde tagging en geavanceerde avatarinstellingen in.
+`CVRAvatar` is de verplichte descriptor op het hoofdobject van elke avatar. Deze component bevat de instellingen voor het kijkpunt, de stempositie, oogbewegingen, knippergedrag, visemen, Advanced Tagging en Advanced Avatar Settings.
 
-Op hetzelfde GameObject is ook [CVR Asset Info](cvr-asset-info) vereist (`[RequireComponent]`). De CCK voegt die component voor je toe. Omdat `CVRAvatar` de avatar als geheel beschrijft, heeft het geen eigen vermelding in de regels die het contentfilter per component toepast.
+De CCK voegt de vereiste component [CVR Asset Info](cvr-asset-info) automatisch toe aan hetzelfde GameObject (`[RequireComponent]`). Omdat `CVRAvatar` de descriptor van de avatar als geheel is, staat de component zelf niet in de lijst met regels die het contentfilter per component toepast.
 
-## Algemene avatarinstellingen
+## Algemene avatarinstellingen [#general-avatar-settings]
 
 | Instelling | Type | Standaard | Beschrijving |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | Lokale positie van waaruit het spel je beeld rendert. In de editor zie je die als een groene gizmobol. `GetViewWorldPosition` en `GetViewRelativePosition` vallen terug op deze positie als er geen spelerrig beschikbaar is. |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | Lokale positie van waaruit je stem klinkt. In de editor zie je die als een rode gizmobol. |
-| Voice Parent | enum | `Head` | Bone die de stembron volgt. De mogelijke waarden staan hieronder. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | Kijkpunt in het lokale coördinatenstelsel van de avatar. Het spel rendert het beeld vanuit dit punt, dat in de editor met een bolvormige groene gizmo is aangegeven. `GetViewWorldPosition` en `GetViewRelativePosition` gebruiken deze positie als er geen spelerrig beschikbaar is. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Positie in het lokale coördinatenstelsel van waaruit de stem van de speler wordt uitgezonden, in de editor aangegeven met een bolvormige rode gizmo. |
+| Voice Parent | enum | `Head` | Bone waarmee de stembron meebeweegt. De mogelijke waarden staan in de volgende tabel. |
 
 | Waarde voor Voice Parent | Int |
 |-------|-----|
@@ -24,132 +24,132 @@ Op hetzelfde GameObject is ook [CVR Asset Info](cvr-asset-info) vereist (`[Requi
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatar aanpassen
+## Vervanging van standaardanimaties [#avatar-customization]
 
-Overrides (Animation Overrides) is een geserialiseerde `AnimatorOverrideController` waarmee je standaardanimaties afzonderlijk kunt vervangen. Zie [Override-slots en Animator-lagen](/avatars/override-slots-and-layers).
+Met de geserialiseerde `AnimatorOverrideController` onder Animation Overrides zijn afzonderlijke standaardanimaties te vervangen. Zie [Override-slots en Animator-lagen](/avatars/override-slots-and-layers) voor de beschikbare slots en lagen.
 
-## Oogbeweging
+## Oogbeweging [#eye-movement]
 
-Met Use Eye Movement kijken de ogen automatisch naar spelers in de buurt. Dit staat standaard aan (`true`). Eye Movement Interval is een `Vector2` met het minimale en maximale aantal seconden voordat de blik zich opnieuw richt. De standaardwaarde is `(5, 10)`. De grenzen zijn `EyeMovementMinIntervalLimit` (1 seconde) en `EyeMovementMaxIntervalLimit` (30 seconden).
+Als Use Eye Movement aanstaat (standaard `true`), richten de ogen zich automatisch op spelers in de buurt. Eye Movement Interval is een `Vector2` met de kortste en langste tijd tussen twee blikveranderingen, in seconden. De standaardwaarde is `(5, 10)` en het toegestane bereik loopt van `EyeMovementMinIntervalLimit` (1 seconde) tot `EyeMovementMaxIntervalLimit` (30 seconden).
 
-Eye Movement Info is een geserialiseerde struct die bepaalt hoe de ogen worden aangestuurd.
+De aansturing van de ogen ligt vast in Eye Movement Info, een geserialiseerde struct met de volgende velden.
 
 | Veld | Beschrijving |
 |-------|-------------|
-| `type` | Enum `CVRAvatarEyeLookMode` met de waarden `Muscle` (0), `None` (1), `Transform` (2) en `Blendshape` (3). Bepaalt hoe de oogbeweging wordt aangestuurd. |
-| `eyes` | Array met items van het type `EyeMovementInfoEye`. Elk item stelt één oog in met de velden hieronder. |
+| `type` | Enum `CVRAvatarEyeLookMode` die vastlegt hoe de ogen worden aangestuurd, met de waarden `Muscle` (0), `None` (1), `Transform` (2) en `Blendshape` (3). |
+| `eyes` | Array van `EyeMovementInfoEye`-vermeldingen, elk met de instellingen voor één oog. De volgende tabel beschrijft die instellingen. |
 
 | Veld van `EyeMovementInfoEye` | Beschrijving |
 |----------------------------|-------------|
-| `isLeft` | Linker- of rechteroog. |
-| `eyeTransform` | Transform die draait als `type` op `Transform` staat. |
-| `eyeSkinnedMeshRenderer` | Mesh die wordt gebruikt als `type` op `Blendshape` staat. |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Grenzen voor de kijkhoek per as, in graden (standaard `-10`, `15`, `-20`, `20`, met `25` als uniforme standaardwaarde). |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Namen van de blendshapes die worden gebruikt als `type` op `Blendshape` staat. |
+| `isLeft` | Geeft aan of de instellingen voor het linker- of rechteroog gelden. |
+| `eyeTransform` | Transform die de component draait als `type` op `Transform` staat. |
+| `eyeSkinnedMeshRenderer` | Mesh voor oogbeweging als `type` op `Blendshape` staat. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Grenzen voor de kijkhoek per as, uitgedrukt in graden. De standaardwaarden zijn `-10`, `15`, `-20` en `20`, met `25` als uniforme standaardwaarde. |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Namen van de blendshapes voor oogbeweging als `type` op `Blendshape` staat. |
 
-:::tip[Toggle during runtime]
-Je kunt oogbeweging tijdens het spel met een animatie uitschakelen.
+:::tip[Oogbeweging tijdens het spelen]
+De automatische oogbeweging kan tijdens het spelen via een animatie worden uitgeschakeld.
 :::
 
-## Knipperen
+## Knippergedrag [#blinking]
 
 | Instelling | Type | Standaard | Beschrijving |
 |---------|------|---------|-------------|
-| Use Blink Blendshapes | `bool` | | Schakelt knipperen met `blinkBlendshape` in. |
-| Blink Blendshape | `string[4]` | | Namen van de blendshapes voor het knipperen. |
-| Blink Gap | `Vector2` | `(3, 8)` | Minimale en maximale tijd tussen twee keer knipperen, in seconden. Het bereik loopt van 0,1 tot 30 seconden. |
-| Blink Duration | `Vector2` | `(0.25, 0.35)` | Minimale en maximale tijd dat de ogen bij het knipperen dicht blijven. Het bereik loopt van 0,1 tot 3 seconden. |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Bepaalt hoe de vier blendshapes bewegen. De mogelijke waarden staan hieronder. |
+| Use Blink Blendshapes | `bool` | | Laat de ogen knipperen met de blendshapes in `blinkBlendshape`. |
+| Blink Blendshape | `string[4]` | | Namen van de blendshapes die de ogen laten knipperen. |
+| Blink Gap | `Vector2` | `(3, 8)` | Kortste en langste tijd tussen twee keer knipperen, binnen een bereik van 0,1 tot 30 seconden. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Kortste en langste tijd dat de ogen bij het knipperen dicht blijven, binnen een bereik van 0,1 tot 3 seconden. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Bepaalt de onderlinge aansturing van de vier blendshapes. De volgende tabel geeft de mogelijke waarden. |
 
 | Waarde voor Blink Mode | Werking |
 |-------|-----------|
-| `Combined (Legacy)` (`Combined`, standaard) | Alle vier de blendshapes bewegen tegelijk. |
-| `Separate` | De blendshapes van het linker- en rechteroog bewegen onafhankelijk. |
+| `Combined (Legacy)` (`Combined`, standaard) | De component stuurt alle vier de blendshapes tegelijk aan. |
+| `Separate` | De component stuurt de blendshapes van het linker- en rechteroog afzonderlijk aan. |
 
 :::caution
-Knipperen werkt niet meer als je de daarvoor gekozen blendshapes animeert. Reserveer die blendshapes dus voor het knipperen.
+Het knipperen werkt niet meer zodra een animatie dezelfde blendshapes aanstuurt. Gebruik voor het knipperen daarom andere blendshapes dan voor animaties.
 :::
 
-## Visemen
+## Visemen [#visemes]
 
 | Instelling | Type | Standaard | Beschrijving |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | Mesh met de blendshapes voor visemen en knipperen. |
-| Use Viseme Lipsync | `bool` | | Stuurt visemen aan met blendshapes terwijl je stem wordt uitgezonden. |
-| Viseme Mode | `CVRAvatarVisemeMode` | | De mogelijke waarden staan hieronder. |
-| Viseme Smoothing | `int` | `50` | Hoe sterk de overgangen worden afgevlakt, van `1` tot `100`. |
-| Viseme Blendshapes | `string[15]` | | Namen van de blendshapes, één per viseem. |
+| Body Mesh | `SkinnedMeshRenderer` | | Mesh met de blendshapes voor zowel visemen als knipperen. |
+| Use Viseme Lipsync | `bool` | | Stuurt de visemen aan via blendshapes terwijl de speler stemgeluid uitzendt. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Aansturing van de mondbeweging. De volgende tabel geeft de mogelijke waarden. |
+| Viseme Smoothing | `int` | `50` | Mate waarin de overgangen worden afgevlakt, op een schaal van `1` tot `100`. |
+| Viseme Blendshapes | `string[15]` | | Blendshapenamen, één voor elk viseem. |
 
 | Waarde voor Viseme Mode | Werking |
 |-------|-----------|
-| `Visemes` | 15 blendshapeslots, één per foneem. |
-| `SingleBlendshape` | Eén blendshape die reageert op het volume van de stem. |
-| `JawBone` | Beweegt de bone van de kaak zonder blendshapes te gebruiken. |
+| `Visemes` | Vijftien plekken voor blendshapes, één voor elk foneem. |
+| `SingleBlendshape` | Het stemvolume stuurt één blendshape aan. |
+| `JawBone` | De component animeert de bone van de kaak in plaats van blendshapes. |
 
 :::caution
-Visemen werken niet meer als je de daarvoor gekozen blendshapes animeert. Reserveer die blendshapes dus voor de visemen.
+De visemen werken niet meer zodra een animatie dezelfde blendshapes aanstuurt. Gebruik voor visemen daarom andere blendshapes dan voor animaties.
 :::
 
-## Geavanceerde tagging
+## Advanced Tagging [#advanced-tagging]
 
-Met geavanceerde tagging zet je contenttags op specifieke GameObjects, zodat het contentfilter ze onafhankelijk van de avatar als geheel kan filteren. Enable Advanced Tagging schakelt filtering op basis van `advancedTaggingList` in.
+Met Advanced Tagging krijgen afzonderlijke GameObjects eigen contenttags, zodat het contentfilter ze los van de contenttag op de avatar als geheel kan filteren. Enable Advanced Tagging activeert filtering op basis van `advancedTaggingList`.
 
 :::caution
-Met Advanced Tagging moet je ook de avatar zelf blijven taggen. Neem bovendien elk betrokken GameObject op in de lijst.
+Ook met Advanced Tagging zijn tags op de avatar zelf vereist. Neem elk GameObject waarop de filtering moet worden toegepast op in de lijst.
 :::
 
-Advanced Tagging List is een `List<CVRAvatarAdvancedTaggingEntry>`. Elk item heeft de volgende velden.
+Advanced Tagging List heeft het type `List<CVRAvatarAdvancedTaggingEntry>`, met de volgende velden per vermelding.
 
 | Veld | Beschrijving |
 |-------|-------------|
-| `tags` | Vlaggenenum `Tags`. Eén item kan meerdere tags tegelijk hebben. De CCK gebruikt `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) en `Horror`. Tussen haakjes staat de naam in het spel als die afwijkt. De waarden (1 tot en met 512) zijn in de CCK en het spel gelijk. |
-| `gameObject` | Het GameObject dat je wilt taggen. |
-| `fallbackGameObject` | Optioneel object dat actief wordt als een regel `gameObject` wegfiltert. |
+| `tags` | Enum `Tags` waarin meerdere vlaggen per vermelding kunnen worden gecombineerd. De CCK-namen zijn `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) en `Horror`. Waar de naam in het spel afwijkt, staat die tussen haakjes. De waarden (1 tot en met 512) zijn in de CCK en het spel gelijk. |
+| `gameObject` | GameObject waarop de tags van toepassing zijn. |
+| `fallbackGameObject` | Optioneel object dat de component activeert als een filterregel `gameObject` wegfiltert. |
 
-## Geavanceerde avatarinstellingen
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
-Avatar Uses Advanced Settings schakelt AAS in voor deze avatar. Bij Avatar Settings wijs je de asset `CVRAdvancedAvatarSettings` aan waarin je de invoer instelt.
+Avatar Uses Advanced Settings schakelt AAS in voor de avatar, terwijl Avatar Settings verwijst naar de `CVRAdvancedAvatarSettings`-asset die de invoer definieert.
 
-### Invoertypen
+### Invoertypen [#input-types]
 
-De waarden van `SettingsType` zijn `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` en `InputVector3`. Daarachter zitten de typen `CVRAdvancesAvatarSetting*` in `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` in `Assembly-CSharp.dll`.
+`SettingsType` kent de waarden `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` en `InputVector3`. Bij deze waarden horen de typen `CVRAdvancesAvatarSetting*` in `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` in `Assembly-CSharp.dll`.
 
 | Invoer | Werking |
 |-------|--------------|
-| Game Object Toggle | Voegt aan het venster met geavanceerde avatarinstellingen een selectievakje toe waarmee je een of meer GameObjects aan- of uitzet. |
-| Game Object Dropdown | Keuzelijst waarmee je tussen de opgegeven GameObjects wisselt. |
-| Material Color | Drie schuifregelaars die een Vector3-materiaaleigenschap als kleur aansturen. |
-| Slider | Eén schuifregelaar die naar een Animator-parameter, een materiaaleigenschap of beide schrijft. |
-| Joystick 2D | Een vlak waarin je een positie kiest. `Range Min` en `Range Max` bepalen de schaal. |
-| Joystick 3D | Een vlak en een verticale schuifregelaar waarmee je een 3D-coördinaat kiest. |
-| Input Single / Input Vector 2 / Input Vector 3 | Numerieke invoervelden voor 1, 2 of 3 floats. |
+| Game Object Toggle | Plaatst een selectievakje in het venster Advanced Avatar Settings om een of meer GameObjects aan of uit te zetten. |
+| Game Object Dropdown | Keuzemenu om tussen de opgegeven GameObjects te wisselen. |
+| Material Color | Drie schuifregelaars voor een kleur die als Vector3-materiaaleigenschap is vastgelegd. |
+| Slider | Eén schuifregelaar die de waarde van een Animator-parameter, een materiaaleigenschap of beide instelt. |
+| Joystick 2D | Vlak om een positie in twee dimensies te kiezen. `Range Min` en `Range Max` bepalen de schaal. |
+| Joystick 3D | Vlak met een verticale schuifregelaar om een positie in drie dimensies te kiezen. |
+| Input Single / Input Vector 2 / Input Vector 3 | Numerieke invoervelden voor respectievelijk één, twee of drie floats. |
 
-## Renderinstellingen voor het eigen perspectief (verouderd)
+## Renderinstellingen voor het eigen perspectief (verouderd) [#first-person-render-settings-deprecated]
 
-De CCK bevat nog `enableCustomFPR` en `fprSettingsList` (`List<CVRAvatarFPREntry>`, met per item `visibility` en `transform`). De CCK markeert ze als verouderd en compileert ze alleen in de editor, waardoor ze buiten de build blijven. Gebruik [FPR Exclusion](fpr-exclusion).
+De CCK bevat nog `enableCustomFPR` en `fprSettingsList` (`List<CVRAvatarFPREntry>`, met per vermelding `visibility` en `transform`). De CCK markeert deze velden als verouderd en ze worden alleen in de editor gecompileerd, zodat ze buiten de build blijven. Gebruik [FPR Exclusion](fpr-exclusion) voor deze instellingen.
 
-## Update Mode van de Animator
+## Update Mode van de Animator [#animator-update-mode]
 
-Sinds CCK 4.0.3-Preview.2-WASM controleert de CCK bij het bouwen de `Animator` op het hoofdobject van de avatar. De build stopt met een foutmelding zodra Update Mode op een andere stand dan Normal staat. Volgens de foutmelding ondersteunt het spel de andere standen niet en verstoren die enkele systemen. Met de automatische correctie zet je de stand terug op Normal. Je kunt die wijziging ongedaan maken met Undo. Oudere CCK-versies bouwden zulke avatars zonder melding.
+Vanaf CCK 4.0.3-Preview.2-WASM controleert de CCK bij het bouwen de `Animator` op het hoofdobject van de avatar. Staat Update Mode op een andere waarde dan Normal, dan breekt de CCK de build af. De foutmelding vermeldt dat het spel de andere standen niet ondersteunt omdat ze de werking van enkele spelsystemen verstoren. De automatische correctie zet Update Mode terug op Normal. Die wijziging kan met Undo ongedaan worden gemaakt. Oudere CCK-versies bouwden zulke avatars zonder melding.
 
-## Gegevens die het spel invult
+## Gegevens tijdens het spelen [#runtime-only-data]
 
-Het spel vult deze gegevens tijdens het uitvoeren in. Je stelt ze niet in de editor in.
+Het spel vult deze gegevens tijdens het spelen in. Ze zijn niet bedoeld om in de editor in te stellen.
 
-| Lid | Beschrijving |
+| API-element | Beschrijving |
 |--------|-------------|
-| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Wie de avatar draagt. |
-| `faceTrackingComponents` | De [CVR Face Tracking](cvr-face-tracking)-componenten op de avatar (`HasFaceTracking()`). |
-| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Verborgen gegevens voor handcontacten en bevestigingspunten. `SetLeftGrabPointer(bool)` en `SetRightGrabPointer(bool)` zetten de grijptag op de handzenders aan of uit. |
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Gegevens over de speler die de avatar draagt. |
+| `faceTrackingComponents` | De componenten van het type [CVR Face Tracking](cvr-face-tracking) die op de avatar zijn aangetroffen (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Verborgen gegevens voor handcontacten en bevestigingspunten. Met `SetLeftGrabPointer(bool)` en `SetRightGrabPointer(bool)` kan de grijptag op de handzenders worden in- of uitgeschakeld. |
 | `boneIndex` / `boneIndexRev` | Opzoektabellen voor de bones van het menselijk lichaam. |
-| `restMeasurements` | Verborgen metingen van de rustpose, waaronder de oog- en stemhoogte en de kijk- en stempositie in rust. |
+| `restMeasurements` | Verborgen metingen van de rustpose, met de hoogte van de ogen en de stembron en de rustposities van het kijkpunt en de stembron. |
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()` en `GetVoiceWorldPosition()` vragen de positie eerst op bij de spelerrig van de speler die de avatar draagt. Ze vallen alleen terug op `viewPosition` en `voicePosition` als die rig ontbreekt.
+`GetViewWorldPosition()`, `GetViewRelativePosition()` en `GetVoiceWorldPosition()` vragen de posities eerst op bij de rig van de speler die de avatar draagt. Alleen als die rig ontbreekt, gebruiken de methoden `viewPosition` en `voicePosition`.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Face Tracking](cvr-face-tracking).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` en `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` in `Assembly-CSharp.dll`.

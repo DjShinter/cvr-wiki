@@ -1,23 +1,23 @@
 ---
 title: "CVR Material Driver"
-description: "Règle les propriétés de matériau d’un ou de plusieurs Renderer à partir d’emplacements animables, jusqu’à seize matériaux par composant."
+description: "Pilote les propriétés de matériau d’un ou de plusieurs composants Renderer à partir d’emplacements animables, dans la limite de seize matériaux par composant CVR Material Driver."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-CVR Material Driver vous donne 16 emplacements animables de quatre flottants chacun. Associez chaque emplacement à une propriété d’un matériau sur un Renderer. Vous pouvez ainsi animer un seul matériau du maillage, même si plusieurs de ses matériaux utilisent le même shader.
+Le composant CVR Material Driver propose seize emplacements animables qui contiennent chacun quatre flottants. Chaque emplacement peut être associé à une propriété de l’un des matériaux d’un composant Renderer. Une animation peut ainsi piloter ce matériau individuellement, même lorsque plusieurs matériaux du maillage partagent le même shader.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |------|------|-------------|
 | `material01X` ... `material16W` | `float` | 64 valeurs à animer, réparties entre les emplacements `01` à `16` et les canaux `X`, `Y`, `Z` et `W`. |
 | `tasks` | `List<CVRMaterialDriverTask>` | Liaisons à configurer dans l’Inspector (inspecteur) personnalisé. La première tâche lit l’emplacement `01`, la deuxième lit l’emplacement `02`, et ainsi de suite. Au-delà de la seizième tâche, aucune écriture n’a lieu. |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Nom | Type | Valeur par défaut | Description |
 |----------------|------------|---------|-------------|
@@ -28,7 +28,7 @@ CVR Material Driver vous donne 16 emplacements animables de quatre flottants cha
 | `RendererType` | `string` | vide | Réservé au CCK. Nom du type de renderer mis en cache par l’Inspector. |
 | `values` | `Vector4` | | Réservé au CCK. État de l’Inspector. Le jeu garde sa propre copie de la dernière valeur écrite. |
 
-### Types de propriétés
+### Types de propriétés [#property-types]
 
 | Type | Écriture |
 |-----------|-------|
@@ -36,18 +36,22 @@ CVR Material Driver vous donne 16 emplacements animables de quatre flottants cha
 | `Vector4` | Les quatre canaux, via `SetVector`. |
 | `Color` | Les quatre canaux au format RGBA, via `SetColor`. |
 
-## Comportement
+## Comportement [#behaviour]
 
-Dans `Start`, le jeu détermine une seule fois le matériau de chaque tâche en prenant le matériau partagé du renderer à l’index `Index`. Si une tâche n’a pas de renderer, le jeu la retire et place la dernière tâche à sa place. Cette opération modifie l’association des tâches suivantes à leurs emplacements. Assignez un renderer à chaque tâche pour conserver la numérotation des emplacements.
+Dans `Start`, le jeu détermine une seule fois le matériau de chaque tâche en le cherchant à l’indice `Index` dans les matériaux partagés du renderer. Lorsqu’une tâche ne référence aucun renderer, le jeu la retire en la remplaçant par la dernière de la liste, ce qui peut déplacer des tâches vers d’autres emplacements. Assignez un renderer à chaque tâche pour conserver la numérotation des emplacements.
 
-À chaque `Update`, chacune des tâches restantes reçoit les valeurs de son emplacement. Le jeu écrit dans la propriété seulement si une valeur a changé. Pour `Float`, seul un changement du canal X compte.
+À chaque appel de `Update`, le jeu transmet aux tâches restantes les valeurs de leur emplacement respectif et écrit dans la propriété du shader seulement si une valeur a changé. Pour le type `Float`, seule une variation du canal X déclenche une écriture.
 
-Le jeu écrit directement dans le matériau partagé du renderer sans appeler `Renderer.materials`. Il évite ainsi de créer une copie distincte pour chaque renderer piloté. Les autres renderers du même contenu qui utilisent ce matériau reçoivent aussi la modification.
+En écrivant directement dans le matériau partagé du renderer sans passer par `Renderer.materials`, le jeu évite de créer une copie du matériau pour chaque renderer piloté. La modification se répercute donc aussi sur les autres renderers du même contenu qui utilisent ce matériau.
 
-## Voir aussi
+:::note[À venir dans public-nightly]
+Depuis le build 26961388 (2026-11-27), le jeu ne crée plus systématiquement une copie de chaque matériau pour chaque avatar ou prop chargé. Lorsque le paramètre expérimental `ExperimentalContentFilterMinimalInstancing` est activé, comme c’est le cas par défaut, le jeu ne duplique un matériau que s’il utilise une texture de rendu, si le contenu comporte un script Lua ou WASM, ou si le filtre de contenu du joueur qui voit l’avatar ou le prop en remplace les shaders. Dans les autres cas, toutes les copies chargées d’un même avatar ou prop utilisent le matériau partagé du bundle. Comme le composant CVR Material Driver écrit dans ce matériau, les valeurs qu’il applique peuvent apparaître sur toutes les copies de cet avatar ou de ce prop dans l’instance, y compris celles dont l’Animator ne pilote pas ces valeurs.
+:::
 
-Voir [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) et [CVR Global Shader Updater](cvr-global-shader-updater).
+## Composants associés [#related]
 
-## Source
+Consultez également les pages [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) et [CVR Global Shader Updater](cvr-global-shader-updater).
 
-`ABI.CCK.Components.CVRMaterialDriver` et `ABI.CCK.Components.CVRMaterialDriverTask` dans `Assembly-CSharp.dll`.
+## Source [#source]
+
+Les types `ABI.CCK.Components.CVRMaterialDriver` et `ABI.CCK.Components.CVRMaterialDriverTask` se trouvent dans `Assembly-CSharp.dll`.

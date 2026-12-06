@@ -1,17 +1,17 @@
 ---
 title: "CVR Asset Info"
-description: "アバター、ワールド、スポーン可能なアイテムに GUID を付け、アップロード時にバックエンドが更新するレコードを特定できるようにするコンポーネントです。"
+description: "アバター、ワールド、スポーン可能なアイテムに GUID を関連付けるコンポーネントです。バックエンドはこの GUID で、アップロード時に更新するレコードを特定します。"
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
 sourceHash: "eca4433a7cc7"
 ---
 
-CVR Asset Info は、アバター、ワールド、スポーン可能なアイテムのアップロード用 GUID（`objectId`）と、ビルドに使った Unity と CCK のバージョンを保持します。CCK が自動で追加するため、手動で操作するのは GUID の関連付け、解除、コピーを行うときだけです。
+CVR Asset Info には、アバター、ワールド、スポーン可能なアイテムそれぞれのアップロード用 GUID（`objectId`）と、ビルド時の Unity および CCK のバージョンが記録されます。CCK がコンポーネントを自動で追加するため、操作が必要なのは GUID を関連付ける、関連付けを解除する、または GUID をコピーする場合に限られます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-CCK はこのクラスに `[CVRComponent(ComponentStatus.Deprecated)]` を付け、Add Component メニューから隠していますが、現在も使われています。`CVRAvatar`、`CVRWorld`、`CVRSpawnable` が自身の GameObject に追加し、`type` を設定します。1 つの GameObject につき 1 つだけ追加できます（`[DisallowMultipleComponent]`）。ソースコードには後継のコンポーネントは記載されていません。
+CCK は `[CVRComponent(ComponentStatus.Deprecated)]` で非推奨に指定し、Add Component メニューにも表示しませんが、このコンポーネントは現在も使われています。`CVRAvatar`、`CVRWorld`、`CVRSpawnable` は、それぞれが付いているゲームオブジェクトにこのコンポーネントを追加し、`type` を設定します。同じゲームオブジェクトに追加できるのは 1 つだけです（`[DisallowMultipleComponent]`）。ソースコードには、代わりとなるコンポーネントの記載はありません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |------|------|-------------|
@@ -22,26 +22,26 @@ CCK はこのクラスに `[CVRComponent(ComponentStatus.Deprecated)]` を付け
 | `randomNum` | `string` | 非表示です。CCK 専用です。 |
 | `localEditorIdentifier` | `string` | エディター専用です。ローカルで生成される ID で、シーンの読み込みをまたいでビルドパネルが同じコンテンツを識別するために使います。 |
 
-ゲーム内では `GetVersion()` が `cckVersion` を解析して `CCKVersion` に変換します。`GetUnityVersion()` は `unityVersion` を返し、空の場合は `2019.4` または `2021.3` を返します。Lua スクリプトからは `type`、`objectId`、`unityVersion`、`cckVersion` を読み取れます。
+ゲーム内で `GetVersion()` を呼び出すと、`cckVersion` を解析した結果が `CCKVersion` として得られます。`GetUnityVersion()` の戻り値は通常 `unityVersion` で、空の場合は `2019.4` または `2021.3` になります。Lua スクリプトで読み取れるのは `type`、`objectId`、`unityVersion`、`cckVersion` です。
 
-## Inspector
+## Inspector [#inspector]
 
-GUID が関連付けられていない状態では、フィールドに ID を入力または貼り付けて関連付けます。関連付けによる影響は警告に表示されます。GUID として解析できる ID だけが受け付けられます。
+GUID が未設定のときは、欄に ID を入力するか貼り付けてから関連付けます。関連付けによって何が変わるかは警告に表示され、ID は GUID として解析できる場合に限って受け付けられます。
 
-関連付けると、Inspector に現在の GUID と **Detach** ボタン（確認あり）、**Copy** ボタンが表示されます。関連付けを解除すると `objectId` がクリアされますが、テキスト欄には以前の値が残るため、そのまま編集できます。**Copy** で GUID をクリップボードにコピーできます。別のプロジェクトから同じアセットを再アップロードするときに便利です。
+関連付けが済むと、Inspector に現在の GUID が表示され、**Detach** と **Copy** を選択できるようになります。**Detach** を選択すると確認が表示され、解除すると `objectId` が空になります。テキスト欄には以前の値が残るので、そのまま編集できます。別のプロジェクトから同じアセットを再アップロードする場合は、**Copy** で GUID をクリップボードにコピーできます。
 
-## ビルドパネルで GUID のエラーが出る場合
+## ビルドパネルで GUID のエラーが出る場合はどう対処しますか？ [#when-the-build-panel-refuses-the-guid]
 
-コンテンツ API が、関連付けられた GUID は使えないと応答すると、ビルドパネルにはコンテンツの詳細に代わって、エラーと関連付けを解除するボタンが表示されます。CCK 4.0.3-Preview.2-WASM 以降は、理由に応じてメッセージが変わります。GUID に対応するコンテンツが削除されている場合は、GUID が削除済みであることと、新しいコンテンツとしてアップロードするには関連付けを解除する必要があることが表示されます。それ以外の場合は、GUID が現在ログインしているアカウントのものでないことと、オーナーのアカウントに切り替えるか関連付けを解除する必要があることが表示されます。
+コンテンツ API から、関連付け済みの GUID を利用できないという応答が返ると、ビルドパネルのコンテンツ詳細欄にエラーメッセージと関連付けを解除するボタンが表示されます。CCK 4.0.3-Preview.2-WASM 以降では、メッセージから 2 つの原因を区別できます。GUID に対応するコンテンツが削除されている場合は、GUID が削除済みであることが表示され、新規コンテンツとしてアップロードするには関連付けの解除が必要だと案内されます。それ以外の場合は、GUID がログイン中のアカウントに属さないことが表示され、オーナーのアカウントに切り替えるか関連付けを解除するよう案内されます。
 
-## アセットの GUID を確認する
+## アセットの GUID の確認 [#finding-your-assets-guid]
 
-Hub で **My Content** を開き、該当するアセットの種類の管理画面に進むと、アップロード済みの各アセットの GUID を確認できます。
+Hub の **My Content** から対象のアセット種別の管理画面を開くと、その種別でアップロードしたアセットの GUID を確認できます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Avatar](cvr-avatar)、[CVR World](cvr-world)、[CVR Spawnable](cvr-spawnable) を参照してください。
+各コンテンツに使うコンポーネントの詳細は [CVR Avatar](cvr-avatar)、[CVR World](cvr-world)、[CVR Spawnable](cvr-spawnable) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAssetInfo` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` です。
+コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAssetInfo`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` にあります。

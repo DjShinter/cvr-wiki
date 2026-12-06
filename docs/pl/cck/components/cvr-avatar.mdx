@@ -1,15 +1,15 @@
 ---
 title: "CVR Avatar"
-description: "Główny komponent awatara, w którym ustawiasz pozycję widoku i głosu, wizemy, mruganie oraz zaawansowane opcje awatara."
+description: "Główny komponent avatara, który określa punkt widoku i punkt emisji głosu oraz udostępnia ustawienia wizemów, mrugania i menu AAS."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-Każdy awatar potrzebuje głównego komponentu `CVRAvatar`. Dodaj go do głównego obiektu GameObject awatara. To w nim ustawiasz pozycję widoku i głosu, ruch oczu, mruganie, wizemy, zaawansowane oznaczanie tagami i zaawansowane ustawienia awatara.
+Każdy avatar wymaga komponentu `CVRAvatar` na głównym obiekcie GameObject. To w tym komponencie określa się punkt widoku i punkt emisji głosu oraz konfiguruje ruch oczu, mruganie, wizemy, tagi poszczególnych obiektów i zaawansowane ustawienia avatara.
 
-Na tym samym obiekcie GameObject musi być [CVR Asset Info](cvr-asset-info) (`[RequireComponent]`). CCK dodaje go automatycznie. Jako główny komponent awatara `CVRAvatar` nie ma własnego wpisu w regułach filtra zawartości dotyczących poszczególnych komponentów.
+CCK automatycznie dodaje [CVR Asset Info](cvr-asset-info) do tego samego obiektu GameObject, ponieważ jest to komponent wymagany (`[RequireComponent]`). Filtr zawartości nie przewiduje osobnej reguły dla `CVRAvatar`, ponieważ jest to główny komponent avatara.
 
-## General Avatar Settings
+## Ogólne ustawienia avatara [#general-avatar-settings]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -24,15 +24,15 @@ Na tym samym obiekcie GameObject musi być [CVR Asset Info](cvr-asset-info) (`[R
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatar Customization
+## Dostosowanie animacji avatara [#avatar-customization]
 
-Overrides (Animation Overrides) to serializowany `AnimatorOverrideController`, którym możesz podmienić poszczególne animacje domyślne. Zobacz [Sloty i warstwy podmiany klipów](/avatars/override-slots-and-layers).
+Pole Overrides (Animation Overrides) przechowuje serializowany `AnimatorOverrideController`, który pozwala zastępować wybrane animacje domyślne. Zobacz [Sloty podmiany klipów i warstwy](/avatars/override-slots-and-layers).
 
-## Eye Movement
+## Ruch oczu [#eye-movement]
 
-Use Eye Movement włącza automatyczny ruch oczu, dzięki któremu awatar spogląda na pobliskich graczy. Opcja jest domyślnie włączona (`true`). Eye Movement Interval to `Vector2` określający minimalny i maksymalny odstęp w sekundach między zmianami kierunku spojrzenia. Wartość domyślna to `(5, 10)`, a zakres ograniczają `EyeMovementMinIntervalLimit` (1 s) i `EyeMovementMaxIntervalLimit` (30 s).
+Domyślnie włączona opcja Use Eye Movement (`true`) sprawia, że avatar automatycznie kieruje wzrok na pobliskich graczy. Pole Eye Movement Interval ma typ `Vector2` i określa minimalny i maksymalny odstęp między zmianami kierunku spojrzenia w sekundach. Domyślna para to `(5, 10)`, a dopuszczalny zakres wyznaczają `EyeMovementMinIntervalLimit` (1 s) i `EyeMovementMaxIntervalLimit` (30 s).
 
-Eye Movement Info to serializowana struktura określająca sposób sterowania oczami.
+Sposób sterowania oczami określa serializowana struktura Eye Movement Info.
 
 | Pole | Opis |
 |-------|-------------|
@@ -47,11 +47,11 @@ Eye Movement Info to serializowana struktura określająca sposób sterowania oc
 | `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Graniczne kąty spojrzenia w poszczególnych kierunkach, podane w stopniach (wartości domyślne to `-10`, `15`, `-20`, `20`, a wspólna wartość domyślna to `25`). |
 | `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Nazwy blendshape’ów używanych, gdy `type` ma wartość `Blendshape`. |
 
-:::tip[Toggle during runtime]
-Możesz wyłączyć ruch oczu podczas działania gry za pomocą animacji.
+:::tip[Wyłączanie ruchu oczu w grze]
+Animacja może wyłączyć automatyczny ruch oczu w trakcie gry.
 :::
 
-## Mruganie
+## Mruganie [#blinking]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -67,10 +67,10 @@ Możesz wyłączyć ruch oczu podczas działania gry za pomocą animacji.
 | `Separate` | Blendshape’y lewego i prawego oka poruszają się niezależnie. |
 
 :::caution
-Mruganie przestaje działać, jeśli animujesz wybrane do niego blendshape’y. Użyj osobnych blendshape’ów do mrugania i do pozostałych animacji.
+Blendshape’y przypisane do mrugania powinny służyć wyłącznie do tego celu, ponieważ ich użycie w innych animacjach wyłącza mruganie.
 :::
 
-## Wizemy
+## Wizemy [#visemes]
 
 | Ustawienie | Typ | Wartość domyślna | Opis |
 |---------|------|---------|-------------|
@@ -87,18 +87,18 @@ Mruganie przestaje działać, jeśli animujesz wybrane do niego blendshape’y. 
 | `JawBone` | Animuje kość szczęki zamiast blendshape’ów. |
 
 :::caution
-Wizemy przestają działać, jeśli animujesz wybrane do nich blendshape’y. Użyj osobnych blendshape’ów do wizemów i do pozostałych animacji.
+Blendshape’y przypisane do wizemów powinny służyć wyłącznie do tego celu, ponieważ ich użycie w innych animacjach wyłącza wizemy.
 :::
 
-## Advanced Tagging
+## Tagi poszczególnych obiektów [#advanced-tagging]
 
-Zaawansowane oznaczanie pozwala przypisać tagi zawartości do poszczególnych obiektów GameObject, żeby można je było filtrować niezależnie od tagów całego awatara. Enable Advanced Tagging włącza filtrowanie na podstawie `advancedTaggingList`.
+Tagi zawartości przypisane do poszczególnych obiektów GameObject pozwalają filtrować je niezależnie od tagów całego avatara. Opcja Enable Advanced Tagging włącza filtrowanie według wpisów z listy `advancedTaggingList`.
 
 :::caution
-Tagi całego awatara nadal obowiązują. Oznacz także sam awatar i dodaj do listy każdy obiekt GameObject, którego ma dotyczyć filtrowanie.
+Oznacz tagami również całego avatara i dodaj do listy wszystkie obiekty GameObject, które mają podlegać osobnemu filtrowaniu.
 :::
 
-Advanced Tagging List to `List<CVRAvatarAdvancedTaggingEntry>`. Każdy wpis zawiera poniższe pola.
+Pole Advanced Tagging List ma typ `List<CVRAvatarAdvancedTaggingEntry>`, a poniższe pola składają się na pojedynczy wpis.
 
 | Pole | Opis |
 |-------|-------------|
@@ -106,13 +106,13 @@ Advanced Tagging List to `List<CVRAvatarAdvancedTaggingEntry>`. Każdy wpis zawi
 | `gameObject` | Obiekt GameObject, któremu przypisujesz tagi. |
 | `fallbackGameObject` | Opcjonalny obiekt włączany, gdy reguła odfiltruje `gameObject`. |
 
-## Zaawansowane ustawienia awatara
+## Zaawansowane ustawienia avatara [#advanced-avatar-settings]
 
-Avatar Uses Advanced Settings włącza system AAS dla tego awatara, a Avatar Settings wskazuje zasób `CVRAdvancedAvatarSettings`, w którym definiujesz elementy sterujące.
+Opcja Avatar Uses Advanced Settings włącza dla avatara system Advanced Avatar Settings (AAS), a pole Avatar Settings wskazuje zasób `CVRAdvancedAvatarSettings` z definicjami elementów sterujących.
 
-### Typy elementów sterujących
+### Typy elementów sterujących [#input-types]
 
-Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` i `InputVector3`. Odpowiadają im typy `CVRAdvancesAvatarSetting*` w `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` z `Assembly-CSharp.dll`.
+Typ `SettingsType` obejmuje wartości `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` i `InputVector3`, którym odpowiadają typy `CVRAdvancesAvatarSetting*` w `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` z `Assembly-CSharp.dll`.
 
 | Element sterujący | Działanie |
 |-------|--------------|
@@ -124,17 +124,17 @@ Dostępne wartości `SettingsType` to `Toggle`, `Dropdown`, `Color`, `Slider`, `
 | Joystick 3D | Płaszczyzna 2D i pionowy suwak do ustawiania współrzędnych 3D. |
 | Input Single / Input Vector 2 / Input Vector 3 | Pola do wpisania 1, 2 lub 3 liczb zmiennoprzecinkowych. |
 
-## Ustawienia renderowania w pierwszej osobie (wycofane)
+## Przestarzałe ustawienia renderowania w widoku pierwszoosobowym [#first-person-render-settings-deprecated]
 
-CCK nadal zawiera `enableCustomFPR` i `fprSettingsList` (`List<CVRAvatarFPREntry>`, gdzie każdy wpis ma pola `visibility` i `transform`). CCK oznacza je jako wycofane i kompiluje wyłącznie na potrzeby edytora, więc nie trafiają do kompilacji awatara. Użyj [FPR Exclusion](fpr-exclusion).
+CCK nadal zawiera pola `enableCustomFPR` i `fprSettingsList` (`List<CVRAvatarFPREntry>`, w której każdy wpis ma pola `visibility` i `transform`). CCK oznacza je jako przestarzałe i kompiluje tylko w edytorze, więc nie trafiają do buildu. Do konfiguracji renderowania w widoku pierwszoosobowym użyj komponentu [FPR Exclusion](fpr-exclusion).
 
-## Tryb aktualizacji komponentu Animator
+## Tryb aktualizacji komponentu Animator [#animator-update-mode]
 
-Od CCK 4.0.3-Preview.2-WASM kompilacja sprawdza komponent `Animator` na głównym obiekcie awatara. Jeśli Update Mode ma wartość inną niż Normal, kompilacja kończy się błędem. Komunikat CCK informuje, że pozostałe tryby są nieobsługiwane i zakłócają pracę niektórych systemów gry. Automatyczna poprawka przywraca tryb Normal, a zmianę możesz cofnąć przez Undo. Starsze wersje CCK kompilowały takie awatary bez ostrzeżenia.
+Od wersji 4.0.3-Preview.2-WASM CCK podczas budowania sprawdza komponent `Animator` na głównym obiekcie avatara i przerywa budowanie z błędem, gdy w polu Update Mode wybrano tryb inny niż Normal. Komunikat wskazuje, że pozostałe tryby nie są obsługiwane, ponieważ zakłócają działanie niektórych systemów gry. Automatyczna poprawka przywraca tryb Normal i można ją cofnąć poleceniem Undo. Starsze wersje CCK budowały takie avatary bez komunikatu.
 
-## Dane dostępne tylko podczas działania gry
+## Dane uzupełniane w grze [#runtime-only-data]
 
-Gra uzupełnia te dane podczas działania. Nie ustawiaj ich w edytorze.
+Te dane uzupełnia gra podczas działania, więc nie są przeznaczone do ustawiania w edytorze.
 
 | Składowa | Opis |
 |--------|-------------|
@@ -144,12 +144,12 @@ Gra uzupełnia te dane podczas działania. Nie ustawiaj ich w edytorze.
 | `boneIndex` / `boneIndexRev` | Dane do wyszukiwania kości ludzkiego szkieletu. |
 | `restMeasurements` | Ukryte pomiary pozy spoczynkowej (wysokości oczu i źródła głosu oraz spoczynkowe pozycje widoku i głosu). |
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()` i `GetVoiceWorldPosition()` najpierw pobierają dane z rigu gracza używającego awatara. Tylko przy braku rigu korzystają z `viewPosition` i `voicePosition`.
+Metody `GetViewWorldPosition()`, `GetViewRelativePosition()` i `GetVoiceWorldPosition()` w pierwszej kolejności pobierają pozycje z rigu gracza korzystającego z avatara. Gdy rig jest niedostępny, sięgają po wartości `viewPosition` i `voicePosition`.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) i [CVR Face Tracking](cvr-face-tracking).
+[CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) i [CVR Face Tracking](cvr-face-tracking)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` i `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` w `Assembly-CSharp.dll`.

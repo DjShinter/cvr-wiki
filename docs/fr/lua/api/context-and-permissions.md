@@ -1,18 +1,22 @@
 ---
 title: "Contexte et autorisations"
-description: "BaseScriptedWrapper applique un contrôle d’accès selon quatre axes (environnement × objet × propriétaire × portée) à chaque lecture ou écriture de propriété et à chaque appel de méthode."
+description: "BaseScriptedWrapper vérifie l’environnement, le contexte d’objet, le propriétaire et la portée à chaque lecture ou écriture de propriété et à chaque appel de méthode."
 tags: [lua, permissions, security]
 source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
 sourceHash: "b6ec2b0481d4"
 ---
 
-Chaque méthode générée d’une enveloppe Lua appelle `CheckIfCanAccess{Property,Method,Constructor}` avant d’accéder à l’objet enveloppé. Pour chacun des quatre axes, le contrôle effectue un ET bit à bit entre le masque requis par l’appel et la valeur courante dans `CVRLuaContext`. L’environnement indique si la machine virtuelle s’exécute sur le client ou le serveur. Le contexte d’objet indique si le script s’exécute sur un avatar, sur un prop, dans un monde ou dans le cadre d’un événement de la liste d’autorisation. Le propriétaire indique si le joueur local porte l’avatar ou a fait apparaître le prop. La portée indique si l’objet enveloppé appartient au contenu du script, à un contenu externe ou au moteur. Si le résultat vaut zéro pour l’un des axes, l’enveloppe lève une exception `ScriptRuntimeException` dont le message vous indique quel contrôle a échoué.
+Avant d’accéder à l’objet enveloppé, chaque méthode générée d’une enveloppe Lua appelle `CheckIfCanAccess{Property,Method,Constructor}`. Pour chacun des quatre axes, le contrôle effectue un ET bit à bit entre le masque exigé par l’appel et la valeur courante. Le contexte `CVRLuaContext` fournit les valeurs d’environnement, d’objet et de propriétaire, tandis que l’enveloppe porte la valeur de portée.
 
-## Les quatre axes
+L’environnement indique si la machine virtuelle tourne côté client ou côté serveur, tandis que le contexte d’objet distingue les scripts d’avatar, de prop et de monde, ainsi que les appels liés à un événement de la liste d’autorisation. Le contexte de propriétaire indique si le joueur local porte l’avatar ou a fait apparaître le prop. La portée précise, quant à elle, si l’objet enveloppé relève du contenu auquel appartient le script, d’un contenu externe ou du moteur.
 
-Les quatre axes sont des énumérations `[Flags]`. Un même contrôle peut donc accepter plusieurs valeurs à la fois.
+Dès que le résultat vaut zéro sur l’un de ces axes, l’enveloppe lève une exception `ScriptRuntimeException` dont le message nomme l’axe à l’origine du refus.
 
-### Environnement de la machine virtuelle
+## Axes du contrôle d’accès [#the-four-axes]
+
+Les quatre axes sont représentés par des énumérations `[Flags]`, ce qui permet à un même contrôle d’accepter plusieurs valeurs à la fois.
+
+### Environnement de la machine virtuelle [#environment-where-is-the-vm-running]
 
 ```csharp
 [Flags]
@@ -24,7 +28,7 @@ public enum CVRLuaEnvironmentContext {
 }
 ```
 
-Une autre énumération définit les indicateurs d’environnement. Elle détermine les événements auxquels le script *est autorisé* à s’abonner, indépendamment de ce qu’il exécute à cet instant.
+Une seconde énumération contient les indicateurs d’environnement qui déterminent les événements auxquels le script *peut s’abonner*, indépendamment de l’environnement dans lequel il s’exécute à cet instant.
 
 ```csharp
 [Flags]
@@ -35,9 +39,9 @@ public enum CVRLuaEnvironmentFlags {
 }
 ```
 
-Dans la version actuelle du jeu, toutes les règles `CVRLuaContextPolicy` utilisent `allowOnClient: true, allowOnServer: false`. Les scripts s’exécutent donc uniquement côté client. L’axe d’environnement permet d’ajouter plus tard du Lua réservé au serveur sans devoir republier les enveloppes.
+Dans le build actuel, les scripts s’exécutent uniquement côté client, puisque toutes les règles `CVRLuaContextPolicy` définissent `allowOnClient: true, allowOnServer: false`. Le modèle prévoit déjà le cas du serveur pour que des scripts Lua réservés à cet environnement puissent être ajoutés sans republier les enveloppes.
 
-### Type de contenu qui héberge le script
+### Contexte d’objet du script [#object-what-kind-of-content-hosts-the-script]
 
 ```csharp
 [Flags]
@@ -52,7 +56,7 @@ public enum CVRLuaObjectContext {
 }
 ```
 
-Le contexte d’objet est défini une seule fois. `LuaScriptFactory.ForLuaBehaviour` examine le contenu racine lors de la création de `CVRLuaContext`.
+`LuaScriptFactory.ForLuaBehaviour` fixe le contexte d’objet une fois pour toutes en examinant le contenu racine lors de la création de `CVRLuaContext`.
 
 | Contenu racine | `objContext` |
 | --- | --- |
@@ -60,9 +64,9 @@ Le contexte d’objet est défini une seule fois. `LuaScriptFactory.ForLuaBehavi
 | `CVRSpawnable` | `PROP` |
 | Scène du monde | `WORLD` |
 
-Le moteur active `EVENT_WHITELIST` uniquement lors d’un appel par le chemin réservé aux événements. Les méthodes ordinaires des enveloppes appliquent le masque `ALL_BUT_EVENTS`, qui exclut ce contexte.
+Le moteur utilise `EVENT_WHITELIST` uniquement lors d’un appel qui emprunte le chemin d’exécution réservé aux événements. Les méthodes ordinaires des enveloppes excluent ce contexte en appliquant le masque `ALL_BUT_EVENTS`.
 
-### Propriétaire du contenu
+### Propriétaire du contenu [#owner-does-the-local-user-control-the-content]
 
 ```csharp
 [Flags]
@@ -80,7 +84,7 @@ public enum CVRLuaOwnerContext {
 | Prop | `LOCAL` uniquement si le joueur local l’a fait apparaître. Correspond à `IsSpawnedByMe`. |
 | Monde | Toujours `LOCAL` en pratique, car seul le joueur local contrôle l’exécution des scripts du monde sur son client. |
 
-### Portée de l’objet utilisé par l’appel
+### Portée de l’objet ciblé [#scope-what-object-is-the-call-touching]
 
 ```csharp
 [Flags]
@@ -95,7 +99,7 @@ public enum CVRLuaScopeContext {
 }
 ```
 
-L’hôte attribue une portée à l’enveloppe au moment de transmettre l’objet à Lua. Les enveloppes Lua implémentent `IScriptedWrapper`, qui fournit une propriété `ScopeContext`.
+Lorsque l’hôte transmet un objet à Lua, il attribue une portée à son enveloppe. Celle-ci implémente `IScriptedWrapper`, qui expose la propriété `ScopeContext`.
 
 | Portée | Signification |
 | --- | --- |
@@ -105,9 +109,9 @@ L’hôte attribue une portée à l’enveloppe au moment de transmettre l’obj
 | `NONE` | L’objet fait partie d’une ressource de prefab hors de la scène. Seuls les scripts de monde peuvent lier des prefabs. |
 | `NOT_AVAILABLE` | Valeur spéciale pour les enveloppes d’API de type singleton (`PlayerAPI`, `InstancesAPI`, entre autres) qui n’ont pas de portée propre. Lorsque l’enveloppe porte la valeur `NOT_AVAILABLE`, le contrôle de portée est *ignoré*, comme le montre le code ci-dessous. |
 
-## Le contrôle d’accès `CheckIfCanAccess`
+## Contrôle d’accès `CheckIfCanAccess` [#the-checkifcanaccess-gate]
 
-Chaque enveloppe générée appelle l’une des trois méthodes utilitaires de sa classe de base.
+Pour vérifier un accès, chaque enveloppe générée appelle l’une des trois méthodes utilitaires définies dans sa classe de base.
 
 ```csharp
 protected void CheckIfCanAccessMethod(
@@ -129,13 +133,13 @@ protected void CheckIfCanAccessMethod(
 }
 ```
 
-Les deux autres méthodes, `CheckIfCanAccessProperty` et `CheckIfCanAccessConstructor`, fonctionnent de la même façon. Pour les propriétés, l’indicateur `isSet` permet de préciser dans le message d’erreur s’il s’agissait d’une lecture (`get`) ou d’une écriture (`set`).
+Le même contrôle s’applique dans `CheckIfCanAccessProperty` et `CheckIfCanAccessConstructor`. Seul l’accès aux propriétés fait intervenir l’indicateur `isSet`, qui précise dans le message d’erreur si le refus concerne une lecture (`get`) ou une écriture (`set`).
 
-Lorsque `ScopeContext` vaut `NOT_AVAILABLE`, le contrôle de portée s’arrête avant de comparer les masques. Vous pouvez donc appeler les enveloppes d’API de type singleton comme `PlayerAPI` ou `InstancesAPI` quelle que soit la portée.
+Lorsque `ScopeContext` vaut `NOT_AVAILABLE`, le jeu omet le contrôle de portée, ce qui permet d’appeler les membres des API de type singleton comme `PlayerAPI` ou `InstancesAPI` quelle que soit la portée.
 
-## Contexte et règles d’exécution
+## Contexte et règles d’exécution [#context--policy]
 
-`CVRLuaContext` contient l’état propre à chaque machine virtuelle.
+Chaque machine virtuelle conserve son état dans `CVRLuaContext`.
 
 ```csharp
 public class CVRLuaContext {
@@ -154,7 +158,7 @@ public class CVRLuaContext {
 }
 ```
 
-La propriété `Policy` correspond à l’une des règles `CVRLuaContextPolicy.AVATAR`, `...PROP` ou `...WORLD`.
+Selon le type de contenu, la propriété `Policy` renvoie la règle d’exécution `CVRLuaContextPolicy.AVATAR`, `...PROP` ou `...WORLD`.
 
 ```csharp
 public class CVRLuaContextPolicy {
@@ -170,7 +174,7 @@ public class CVRLuaContextPolicy {
 }
 ```
 
-Les trois règles sont actuellement identiques et autorisent l’exécution uniquement côté client. `CVRLuaContextTypeExtensions` associe chaque valeur de l’énumération à sa règle.
+Dans `CVRLuaContextTypeExtensions`, chaque valeur de l’énumération qui désigne un type de contenu est associée à sa règle. Les trois règles ont actuellement les mêmes réglages et réservent l’exécution au client.
 
 ```csharp
 public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
@@ -181,13 +185,13 @@ public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => 
 };
 ```
 
-Le bloc de sélection lève une exception si le contexte vaut `EVENT_WHITELIST`. Les règles s’appliquent uniquement aux trois types de contenu.
+Comme les règles sont définies uniquement pour les trois types de contenu, cette sélection lève une exception si le contexte vaut `EVENT_WHITELIST`.
 
-## Exemples détaillés
+## Exemples détaillés [#worked-examples]
 
-Ces exemples sont tous tirés de l’enveloppe du composant `Camera` dans le jeu (`_LUAINSTANCE_ScriptedCamera`).
+Les exemples qui suivent illustrent les contrôles appliqués par le jeu dans l’enveloppe du composant `Camera` (`_LUAINSTANCE_ScriptedCamera`).
 
-### Lire la propriété `Camera.allowHDR` (get)
+### Lecture de la propriété `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
 
 ```csharp
 public bool allowHDR {
@@ -202,9 +206,9 @@ public bool allowHDR {
 }
 ```
 
-Cet appel est autorisé pour toute machine virtuelle, tout type de contenu (sauf pendant un rappel d’événement de la liste d’autorisation) et tout propriétaire. La portée vaut `ANY` par défaut. Vous pouvez donc lire `allowHDR` même sur une caméra de contenu externe que vous venez de trouver dans la hiérarchie de la scène.
+La lecture est autorisée quels que soient l’environnement de la machine virtuelle, le type de contenu et le propriétaire, sauf pendant l’appel d’une fonction de rappel pour un événement de la liste d’autorisation. La portée par défaut est `ANY`, ce qui permet de lire `allowHDR` même sur une caméra repérée dans la hiérarchie de la scène et qui appartient à un contenu externe.
 
-### Écrire dans la propriété `Camera.allowHDR` (set)
+### Écriture de la propriété `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
 
 ```csharp
 set {
@@ -218,11 +222,11 @@ set {
 }
 ```
 
-Les trois premiers axes gardent les mêmes valeurs. En écriture, la portée doit valoir `SELF`. Vous pouvez lire le réglage HDR de n’importe quelle caméra. Pour le *modifier*, la caméra doit se trouver sous la racine de votre propre contenu.
+Les masques des trois premiers axes restent identiques en écriture, mais la portée doit valoir `SELF`. Le réglage HDR est donc lisible sur n’importe quelle caméra. Pour que le script puisse le *modifier*, la caméra doit se trouver sous la racine du contenu auquel il appartient.
 
-Les lectures sont ouvertes et les écritures sont limitées à la portée `SELF` dans tout le module `UnityEngine`.
+Ce principe, qui permet de lire dans toute la scène et réserve l’écriture à la portée `SELF`, s’applique à tout le module `UnityEngine`.
 
-### Lire une référence RenderTexture avec `Camera.activeTexture`
+### Accès à la texture de rendu par `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
 
 ```csharp
 public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
@@ -238,9 +242,9 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 }
 ```
 
-Certaines lectures sont aussi soumises au contrôle de portée. La lecture de `activeTexture` renvoie une référence à la texture utilisée en jeu. L’enveloppe réserve donc cet accès à la portée `SELF`. La nouvelle enveloppe `_LUAINSTANCE_ScriptedRenderTexture` hérite de sa portée depuis `Context`.
+Certains accesseurs en lecture imposent eux aussi une portée précise. L’enveloppe réserve ainsi la lecture de `activeTexture` à la portée `SELF`, car cet accès renvoie une référence à la texture de rendu utilisée en jeu. La nouvelle enveloppe `_LUAINSTANCE_ScriptedRenderTexture` hérite de la portée de `Context`.
 
-## Limites d’un script selon son contexte
+## Limites d’un script selon son contexte [#how-a-script-is-narrowed-in-each-context]
 
 | Le script est rattaché à… | `objContext` | Valeur habituelle de `ownerContext` | Remarques |
 | --- | --- | --- | --- |
@@ -250,13 +254,13 @@ Certaines lectures sont aussi soumises au contrôle de portée. La lecture de `a
 | Un prop qu’un autre joueur a fait apparaître | `PROP` | `OTHER` | Les lectures sont autorisées. Les écritures dans l’état du prop géré par script échouent au contrôle du propriétaire. |
 | La racine d’un monde | `WORLD` | `LOCAL` | Toujours `LOCAL` pour le joueur local. Parmi ces cinq cas, c’est celui qui donne accès au plus grand nombre de membres. |
 
-L’hôte renseigne toutes ces valeurs dans `CVRLuaContext` à la création de la machine virtuelle. Elles restent fixes. Un changement d’avatar redémarre entièrement la machine virtuelle.
+L’hôte renseigne ces valeurs dans `CVRLuaContext` à la création de la machine virtuelle et les conserve pendant toute sa durée de vie. La machine virtuelle redémarre entièrement à chaque changement d’avatar.
 
-## En cas de refus d’accès
+## Refus d’accès [#failure-mode]
 
-`ScriptRuntimeException` est une exception MoonSharp ordinaire. L’enveloppe C# la lève et Lua la reçoit sous forme d’erreur d’exécution. Les scripts CVR ne disposent pas des fonctions de gestion des erreurs (`pcall`, `xpcall`, `error`) qui permettraient de l’intercepter. Vérifiez d’abord le contexte avec `IsWornByMe`, `IsSpawnedByMe` ou `RunningIn*`. Le journal enregistre l’erreur et la trace de la pile d’appels du script.
+L’enveloppe C# lève `ScriptRuntimeException`, une exception standard de MoonSharp que Lua reçoit sous la forme d’une erreur d’exécution. Les scripts CVR ne peuvent pas l’intercepter, car ils n’ont pas accès aux fonctions de gestion des erreurs (`pcall`, `xpcall`, `error`). Vérifiez donc le contexte avant l’appel avec `IsWornByMe`, `IsSpawnedByMe` ou `RunningIn*`. Le jeu consigne l’erreur dans le journal avec la trace de la pile d’appels du script.
 
-Le message indique quel axe a entraîné le refus, comme dans les exemples ci-dessous.
+Dans chaque exemple ci-dessous, le message d’erreur indique l’axe sur lequel l’accès a été refusé.
 
 ```text
 Access to property allowHDR (set) denied in a AVATAR object context.
@@ -265,11 +269,11 @@ Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope contex
 Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
 ```
 
-Juste avant de lever l’exception, le jeu appelle `Debug.Log(Context)`. Le journal du joueur contient donc aussi les valeurs de tous les axes du contexte.
+Le journal du jeu contient également les valeurs de tous les axes du contexte, car le jeu appelle `Debug.Log(Context)` juste avant de lever l’exception.
 
-## Règles générales
+## Règles d’accès usuelles [#rules-of-thumb]
 
-Ces cas couvrent environ 95 % des liaisons. Certaines enveloppes peuvent appliquer des règles plus strictes.
+Ces règles s’appliquent à environ 95 % des liaisons, même si certaines enveloppes peuvent imposer des restrictions supplémentaires.
 
 | Type d’appel | Masques habituels (environnement × objet × propriétaire × portée) |
 | --- | --- |
@@ -280,9 +284,9 @@ Ces cas couvrent environ 95 % des liaisons. Certaines enveloppes peuvent appliqu
 | Constructeurs réservés aux mondes (par exemple `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. Seul un script de monde peut les appeler. |
 | API de type singleton (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | La portée vaut `NOT_AVAILABLE`. Le contrôle de portée est donc ignoré. La plupart des membres de ces API sont réservés à `CLIENT`. |
 
-Comme dans le bac à sable WASM, vous pouvez lire des données dans toute la scène. Vous pouvez par exemple lancer un rayon dans le monde depuis un avatar, lire la position d’un joueur distant ou parcourir les props de l’instance. Les écritures sont limitées à votre propre contenu.
+Comme dans le bac à sable WASM, la lecture est autorisée dans toute la scène. Un script peut ainsi lancer un rayon dans le monde depuis un avatar, lire la position d’un joueur distant ou parcourir les props de l’instance. Il peut uniquement écrire dans le contenu auquel il appartient.
 
-Si un appel à une enveloppe lève une exception `ScriptRuntimeException`, repérez l’axe indiqué dans le message et consultez le tableau.
+Si un appel à une enveloppe lève une exception `ScriptRuntimeException`, cherchez dans le tableau l’axe nommé dans le message pour connaître la cause du refus et la correction à apporter.
 
 | Axe indiqué dans le message | Cause et correction |
 | --- | --- |
@@ -291,10 +295,10 @@ Si un appel à une enveloppe lève une exception `ScriptRuntimeException`, repé
 | `owner context` | Vous ne contrôlez pas ce contenu. Conditionnez l’appel à un contrôle du propriétaire comme `if IsWornByMe then ...` ou `if IsSpawnedByMe then ...`. |
 | `scope context` | Vous avez accédé à un objet situé hors de la racine de votre contenu. Placez la référence sous votre racine (via `BoundObjects`, un Transform enfant ou l’éditeur du CCK), ou utilisez une API en lecture seule. |
 
-## Source
+## Source [#source]
 
-Le modèle repose sur les types `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` et les énumérations `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` et `CVRLuaScopeContext`. Les contrôles sont définis dans `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
+Dans le jeu, les types `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` et les énumérations `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` et `CVRLuaScopeContext` définissent le modèle. La classe `BaseScriptedWrapper` applique les contrôles dans les méthodes `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`.
 
-## Voir aussi
+## Ressources complémentaires [#related]
 
-Le [Catalogue des liaisons](./bindings) répertorie les types enveloppés par module. La page [Sécurité](../security) donne des conseils généraux pour écrire vos scripts. L’environnement d’exécution WASM utilise une variante à trois axes de ce modèle, sans distinction d’environnement, décrite dans la page [Autorisations](/wasm/permissions) de WASM.
+Le [Catalogue des liaisons](./bindings) recense par module tous les types exposés par une enveloppe, tandis que la page [Sécurité](../security) présente les principes généraux à suivre pour écrire des scripts. La page [Autorisations](/wasm/permissions) décrit le modèle apparenté de l’environnement d’exécution WASM, qui utilise trois axes et ne distingue pas le client du serveur.

@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Cria um portal permanente para um mundo identificado por GUID quando o seu mundo carrega."
+description: "Abre um portal permanente para o mundo indicado pelo GUID assim que o mundo de origem carrega."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Coloque um CVR Portal Marker no seu mundo e informe o GUID de outro mundo. Quando o seu mundo carregar, o jogo abrirá um portal permanente para o destino no local do marcador.
+Adicione um CVR Portal Marker ao mundo e informe o GUID de outro mundo. Ao carregar o mundo de origem, o jogo abre um portal permanente para o destino no local do marcador.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 |---|---|---|
-| `worldGUID` | `string` | GUID do mundo de destino. Você encontra o GUID do mundo no [CVR Asset Info](cvr-asset-info) dele. |
+| `worldGUID` | `string` | GUID do mundo de destino, disponível no [CVR Asset Info](cvr-asset-info) desse mundo. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Start`, o jogo chama `CVRPortalManager.CreateWorldPortal` com o transform do marcador e `worldGUID`, usando o tipo e a versão padrão de portal. O portal aparece na posição e com a rotação do marcador.
+Em `Start`, o jogo chama `CVRPortalManager.CreateWorldPortal` com o transform do marcador e `worldGUID`. O portal é criado com o tipo e a versão padrão e assume a posição e a rotação do marcador.
 
-Para ajudar você a posicionar o marcador, o editor desenha o contorno de um cubo magenta na base e o de uma esfera um metro acima. Os dois acompanham a escala do transform.
+Para facilitar o posicionamento, o editor desenha em wireframe um cubo magenta na base do marcador e uma esfera um metro acima. Os dois acompanham a escala do transform.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-O componente é `ABI.CCK.Components.CVRPortalMarker` em `Assembly-CSharp.dll`. Veja também [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) e [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), o marcador antigo para pedestais de avatar.
+O CVR Portal Marker corresponde ao tipo `ABI.CCK.Components.CVRPortalMarker` em `Assembly-CSharp.dll`. Consulte também [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) e [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), o marcador antigo para pedestais de avatar.

@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "يتحكّم في ظهور لوحة مفاتيح ChilloutVR المدمجة عند النقر على Input Field أو TMP Input Field داخل العالم."
+description: "يحدّد ما إذا كانت لوحة مفاتيح ChilloutVR المدمجة تظهر عند النقر على Input Field أو TMP Input Field داخل العالم."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-ضع هذا المكوّن بجوار `InputField` أو `TMP_InputField` داخل العالم لتضبط ما يحدث عند النقر على الحقل. يمكنك فتح لوحة مفاتيح ChilloutVR على الشاشة أو السماح للاعب بالكتابة مباشرة في الحقل.
+يُضاف مكوّن CVR Input Field Keyboard Handler إلى GameObject الذي يحمل حقل `InputField` أو `TMP_InputField` داخل العالم، ليحدّد طريقة إدخال النص عند النقر على الحقل. فبحسب الإعداد، تظهر لوحة مفاتيح ChilloutVR على الشاشة أو يتمكّن اللاعب من الكتابة في الحقل مباشرةً.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | يحدّد ما إذا كانت لوحة المفاتيح المدمجة تُفتح عند النقر على الحقل. |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | القيمة | السلوك |
 |---|---|
 | `OpenKeyboard` | يفتح النقر على الحقل لوحة مفاتيح ChilloutVR وفيها نص الحقل الحالي. عند تأكيد الإدخال، يُكتب النص الناتج في الحقل. |
 | `Disabled` | لا تظهر لوحة مفاتيح. يُحرّر المؤشّر ويُعلّق إدخال لوحة المفاتيح للعبة، بما فيه الحركة والاختصارات، فتذهب ضغطات المفاتيح إلى الحقل. عند انتهاء التحرير (`onEndEdit`)، تعود حالة قفل المؤشّر وإدخال لوحة المفاتيح إلى ما كانت عليه. |
 
-## السلوك
+## السلوك [#behaviour]
 
-لا يستجيب المكوّن إلا للنقر بزر الفأرة الأيسر على كائن GameObject الذي يحمله.
+يستجيب المكوّن لنقرات زرّ الفأرة الأيسر وحدها، شرط أن تقع على GameObject الذي يحمله.
 
-عند `Start`، يتحوّل الحقل المضبوط على Multi Line Newline إلى Multi Line Submit، فيرسل مفتاح Enter محتوى الحقل بدلًا من إدراج سطر جديد. ينطبق ذلك على حقول TMP وحقول الإدخال القديمة.
+عند `Start`، يغيّر المكوّن إعداد الحقل من Multi Line Newline إلى Multi Line Submit إذا كان مضبوطًا على الخيار الأول، فيُرسل الضغط على Enter محتوى الحقل بدل إدراج سطر جديد. ويسري ذلك على حقول TMP وحقول الإدخال القديمة على السواء.
 
-في وضع `OpenKeyboard`، تتلقّى لوحة المفاتيح نص الحقل وإعداد تعدّد الأسطر والحدّ الأقصى لعدد المحارف، وكذلك النص الإرشادي إذا كان يستخدم المكوّن القديم `Text`. فور فتح اللوحة، يُلغى تحديد الحقل.
+في وضع `OpenKeyboard`، يمرّر المكوّن إلى لوحة المفاتيح نصّ الحقل وإعداد تعدّد الأسطر والحدّ الأقصى لعدد المحارف، ويضيف إليها النصّ الإرشادي إذا كان يُعرض بالمكوّن القديم `Text`. وحالما تُفتح لوحة المفاتيح، يُلغى تحديد الحقل.
 
-إذا كان كائن GameObject يحمل نوعَي الحقول، فالأولوية لـ `TMP_InputField`. وفي الحالتين، يجب أن يكون الحقل نشطًا ومفعّلًا.
+إذا اجتمع نوعا الحقل على GameObject نفسه، أعطى المكوّن الأولوية لحقل `TMP_InputField`. وأيًّا كان نوع الحقل، يجب أن يكون نشطًا ومفعّلًا.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Canvas Wrapper](cvr-canvas-wrapper) و[CVR Interactable](cvr-interactable).
+[CVR Canvas Wrapper](cvr-canvas-wrapper) و[CVR Interactable](cvr-interactable).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRInputFieldKeyboardHandler` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRInputFieldKeyboardHandler` في `Assembly-CSharp.dll`.

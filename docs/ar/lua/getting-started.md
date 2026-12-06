@@ -1,35 +1,35 @@
 ---
 title: "البدء باستخدام Lua"
-description: "اضبط مشروع CCK لتتمكّن من تحرير نصوص Lua البرمجية الخاصة بـ ChilloutVR في VSCode باستخدام إضافة LuaLS."
+description: "إعداد مشروع CCK لتحرير نصوص ChilloutVR المكتوبة بلغة Lua في VSCode باستخدام إضافة LuaLS."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "84d9b465fa2f"
 ---
 
-نصوص Lua البرمجية الخاصة بـ ChilloutVR ملفات نصية عادية. يدعم CCK تحريرها في VSCode باستخدام إضافة `sumneko.lua` (LuaLS). ثبّت البرنامج والإضافة، ثم اختر *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* في Unity مرة واحدة لكل مشروع.
+نصوص Lua في ChilloutVR ملفات نصية عادية، والمحرّر الذي يدعمه CCK لتحريرها هو VSCode مع إضافة `sumneko.lua` (LuaLS). بعد تثبيت البرنامج والإضافة، يُختار *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* في Unity مرة واحدة لكل مشروع.
 
-## ثبّت الأدوات
+## الأدوات المطلوبة [#install-the-tools]
 
-1. جهّز مشروع CCK يعمل في Unity.
-2. ثبّت [Visual Studio Code](https://code.visualstudio.com/) وإضافة [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
+1. مشروع CCK صالح للعمل في Unity.
+2. [Visual Studio Code](https://code.visualstudio.com/) مع إضافة [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
 
-## اضبط المشروع
+## إعداد المشروع [#configure-the-project]
 
-يكفي أن تضبط كل مشروع مرة واحدة.
+يكفي إجراء هذا الإعداد مرة واحدة لكل مشروع.
 
-1. أغلق جميع نوافذ VSCode كي لا يستبدل ملف الإعدادات وهو مفتوح فيه.
-2. في محرّر Unity، اختر *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
+1. أغلق جميع نوافذ VSCode، فقد يستبدل البرنامج ملف الإعدادات ما دام مفتوحًا فيه.
+2. اختر *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* من محرّر Unity.
 
-يضيف هذا الخيار مجلد `LuaStubs/Common` التابع لـ CCK إلى `Lua.workspace.library` في ملف `.vscode/settings.json` الخاص بالمشروع. تظهر علامة صح بجانب الخيار ما دام المشروع مضبوطًا، ويُحذف الإدخال إذا اخترته مرة أخرى. بعد الإعداد، يعرض عليك CCK فتح صفحة الإضافة ووثائق Lua.
+يضيف هذا الخيار مجلد `LuaStubs/Common` من طقم CCK إلى `Lua.workspace.library` في ملف إعدادات المشروع `.vscode/settings.json`. وتظهر بجانبه علامة اختيار ما دام الإعداد مفعّلًا، فإذا اختير مرة أخرى أزال الإدخال من الملف. وبعد الإعداد، يعرض CCK فتح صفحة الإضافة ووثائق Lua.
 
 :::note
-في إصدار CCK 4.0.2 Preview.3، لا يضم مجلد `LuaStubs/Common` سوى ملف `config.json` ومجلد `library` فارغ. وهكذا يصل LuaLS إلى المجلد، لكن قد يجد فيه بعض تعريفات الواجهة البرمجية أو لا يجد أيًّا منها. لمعرفة ما تتيحه الواجهة فعليًا، راجع [مرجع الواجهة البرمجية](/lua/api/) و[دليل الربط](/lua/api/bindings/).
+لا يحتوي مجلد `LuaStubs/Common` في إصدار CCK 4.0.2 Preview.3 إلا على ملف `config.json` ومجلد `library` فارغ، لذا يصل LuaLS إلى المجلد، لكنّه لا يجد فيه إلا قدرًا ضئيلًا من تعريفات الواجهة البرمجية، إن وجد أيًّا منها. وترد تفاصيل ما تتيحه الواجهة فعليًا في [مرجع الواجهة البرمجية](/lua/api/) و[دليل الربط](/lua/api/bindings/).
 :::
 
-## افتح مجلد المشروع
+## فتح مجلد المشروع في VSCode [#open-the-project-not-the-file]
 
-افتح مجلد المشروع (المجلد الذي يحتوي على `Assets`) في VSCode، حتى إذا كنت ستعدّل ملفًا واحدًا من ملفات `*.lua`. يقرأ LuaLS إعدادات مساحة العمل من ذلك المجلد، ويحتاج إليها للإكمال التلقائي وفحص الشيفرة.
+يُفتح مجلد المشروع في VSCode، وهو المجلد الذي يحتوي على `Assets`، حتى عند تحرير ملف واحد من ملفات `*.lua`. فإضافة LuaLS تقرأ إعدادات مساحة العمل من مجلد المشروع، ومن دون هذه الإعدادات لا يعمل الإكمال التلقائي ولا فحص الشيفرة.
 
-## أنشئ نصًا برمجيًا
+## إنشاء نص برمجي [#create-a-script]
 
-انقر بزر الفأرة الأيمن على مجلد في نافذة Project واختر *Create* > *CVR Lua Script*. ينشئ CCK الملف من قالب فيه الدالتان `Start()` و`Update()` فارغتين. تابع مع [نصك البرمجي الأول](/lua/hello-world/).
+يُنشأ الملف بالنقر بزر الفأرة الأيمن على أحد المجلدات في نافذة Project واختيار *Create* > *CVR Lua Script*. ويستند الملف الجديد إلى قالب CCK الذي يحتوي على الدالتين `Start()` و`Update()` من دون تعليمات فيهما. وترد الخطوات التالية في [أول نص برمجي بلغة Lua](/lua/hello-world/).

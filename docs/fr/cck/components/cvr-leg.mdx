@@ -1,16 +1,16 @@
 ---
 title: "CVR Leg"
-description: "Patte à marche procédurale pilotée par Final IK, avec des pas calculés par lancer de rayon, un pied aligné sur le sol et une force de soutien pour un Rigidbody associé."
+description: "Patte animée de façon procédurale avec Final IK, qui place le pied par lancer de rayon, l’aligne sur le sol et peut soutenir un corps rigide associé."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procédurale. Le composant résout une chaîne d’os avec Final IK, cherche où poser le pied par lancer de rayon et avance le pied lorsque le corps s’en éloigne trop. Il peut aussi soutenir un Rigidbody via un [CVR Movement Driver](cvr-movement-driver).
+Le composant CVR Leg anime de façon procédurale une patte de créature ou d’engin marcheur. Il s’appuie sur Final IK pour calculer la pose de la chaîne d’os et sur un lancer de rayon pour déterminer où poser le pied. La patte fait un pas lorsque le corps s’éloigne trop du point d’appui et peut soutenir un corps rigide à l’aide d’un composant [CVR Movement Driver](cvr-movement-driver).
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs de configuration
+## Champs de configuration [#setup-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |-------------------|-------------------|---------|-------------|
@@ -20,7 +20,7 @@ CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procéd
 | `layerMask` | `LayerMask` | aucun | Couches prises en compte par les lancers de rayon pour les pas et le soutien. Les colliders de déclenchement sont ignorés. |
 | `LinkedRigidBody` | `Rigidbody` | aucun | Corps dont la vitesse sert à placer le pied en avant. |
 
-## Champs de placement des pas
+## Paramètres des pas [#stepping-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |---------------------------|------------------|-----------------|-------------|
@@ -35,7 +35,7 @@ CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procéd
 | `SpeedCompensationFactor` | `float` | `0.1` | Facteur appliqué à la vitesse de `LinkedRigidBody` pour placer le pas suivant. |
 | `BipedalMode` | `bool` | `false` | Lance aussi un pas dès que la distance entre le pied et le nouveau point au sol dépasse 25 % de `StepAreaRadius`, ce qui resserre la démarche d’un bipède. |
 
-## Champs de coordination
+## Coordination des pattes [#coordination-fields]
 
 | Nom | Type | Description |
 |---------------|----------|-------------|
@@ -43,7 +43,7 @@ CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procéd
 | `NeighbourA` | `CVRLeg` | Même règle pour une patte voisine. |
 | `NeighbourB` | `CVRLeg` | Même règle pour une deuxième patte voisine. |
 
-## Champs de cible externe
+## Paramètres de la cible externe [#external-target-fields]
 
 | Nom | Type | Description |
 |------------------------|-------------|-------------|
@@ -51,17 +51,17 @@ CVR Leg anime les pattes de vos créatures et engins marcheurs de façon procéd
 | `inputTargetLocation` | `Transform` | Cible IK lorsque `useTargetLocation` est activé, par exemple un Transform animé. |
 | `outputTargetLocation` | `Transform` | En mode automatique, le composant le déplace sur la cible IK actuelle à chaque pas de simulation physique. Vous pouvez y attacher des effets pour qu’ils suivent le pied. |
 
-## Comportement
+## Comportement [#behaviour]
 
-À chaque `FixedUpdate`, la patte lance un rayon depuis sa racine dans la direction donnée par `StepAreaOffset` additionné à la vitesse pondérée. Le rayon peut atteindre quatre fois la longueur du décalage. Lorsque la cible actuelle du pied s’écarte de la position attendue de plus de `StepAreaRadius`, la patte entame un pas vers le point d’impact. Elle attend si elle est déjà en train de faire un pas, si le dernier pas remonte à moins de `minDelay` ou si une patte liée est en train de faire un pas.
+À chaque appel de `FixedUpdate`, le composant lance depuis la racine de la patte un rayon dont la direction résulte de la somme de `StepAreaOffset` et de la vitesse pondérée. La portée du rayon peut atteindre quatre fois la longueur du décalage. Si la distance entre la cible actuelle du pied et sa position attendue dépasse `StepAreaRadius`, la patte entame un pas vers le point d’impact, à condition qu’aucun pas ne soit déjà en cours sur cette patte ou sur une patte liée et que le délai `minDelay` se soit écoulé depuis le dernier pas.
 
-Pendant le pas, le composant interpole linéairement la cible entre l’ancienne et la nouvelle position. Il ajoute le produit de `YOffset` et de `StepHeight` pour former l’arc du pas. Si `HasFoot` est activé, il oriente ensuite le pied selon une normale au sol lissée, après le calcul de l’IK.
+Pendant le pas, le composant interpole linéairement la position de la cible entre l’ancien et le nouveau point d’appui, en y ajoutant le produit de `YOffset` par `StepHeight` pour donner sa courbure à la trajectoire. Si `HasFoot` est activé, le composant oriente le pied vers une normale au sol lissée, après le calcul de la cinématique inverse.
 
-Un [CVR Movement Driver](cvr-movement-driver) appelle `ApplyForce` sur chacune de ses pattes. Lorsque le pied est au sol et qu’aucun pas n’est en cours, la patte pousse le corps vers le haut avec une force qui peut atteindre `LegForce`. Un régulateur PID cherche à maintenir la distance jusqu’au point d’impact à la longueur de `StepAreaOffset`.
+Le composant [CVR Movement Driver](cvr-movement-driver) appelle `ApplyForce` sur chacune de ses pattes. Lorsqu’une patte a le pied au sol et qu’aucun pas n’est en cours, elle exerce sur le corps une force ascendante qui peut atteindre `LegForce`. Un régulateur PID module cette force pour que la distance au point d’impact corresponde à la longueur de `StepAreaOffset`.
 
-Un [CVR Parameter Stream](cvr-parameter-stream) peut lire `LegIsOnGround` sur une patte située parmi ses parents dans la hiérarchie.
+Le composant [CVR Parameter Stream](cvr-parameter-stream) peut lire `LegIsOnGround` sur une patte qui se trouve plus haut dans sa branche de la hiérarchie.
 
-## Méthodes
+## Méthodes [#methods]
 
 | Membre | Description |
 |----------------------------|-------------|
@@ -71,10 +71,10 @@ Un [CVR Parameter Stream](cvr-parameter-stream) peut lire `LegIsOnGround` sur un
 | `ApplyForce(Rigidbody)` | Applique la force de soutien. Appelée par le pilote de déplacement. |
 | `UpdateIK(Vector3)` | Gère les pas. Appelée à chaque `FixedUpdate`. |
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+Consultez également les pages [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) et [CVR IK Hinge Limit](cvr-ik-hinge-limit).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRLeg` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRLeg` se trouve dans `Assembly-CSharp.dll`.

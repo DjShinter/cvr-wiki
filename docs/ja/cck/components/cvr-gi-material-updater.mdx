@@ -1,29 +1,29 @@
 ---
 title: "CVR GI Material Updater"
-description: "同じゲームオブジェクトの Renderer で UpdateGIMaterials を呼び出し、実行時のマテリアルの発光の変化をリアルタイムグローバルイルミネーションに反映します。"
+description: "同じゲームオブジェクトの Renderer に対して UpdateGIMaterials を呼び出し、実行時に変化するマテリアルの発光をリアルタイムグローバルイルミネーションに反映します。"
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
 sourceHash: "be8137ec343f"
 ---
 
-CVR GI Material Updater は、同じゲームオブジェクトにある Renderer のリアルタイムグローバルイルミネーションを毎フレーム更新します。実行時にマテリアルの発光を変えると、Enlighten GI に反映されます。
+CVR GI Material Updater は、同じゲームオブジェクトの Renderer を対象にリアルタイムグローバルイルミネーションを毎フレーム更新し、実行時のマテリアルの発光の変化を Enlighten GI に反映します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-同じゲームオブジェクトに [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) が必要です（`[RequireComponent(typeof(Renderer))]`）。このコンポーネントがなければ、アニメーションや [CVR Material Driver](cvr-material-driver) などで実行時にマテリアルの発光を変えても、Unity のリアルタイム GI には反映されません。
+動作には、同じゲームオブジェクト上の [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) が必要です（`[RequireComponent(typeof(Renderer))]`）。CVR GI Material Updater がない場合、アニメーションや [CVR Material Driver](cvr-material-driver) などで実行時に変えた発光は、Unity のリアルタイム GI に反映されません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------------|--------|---------|-------------|
 | `updateEveryFrame` | `bool` | `false` | オンの場合は、毎回の `Update` で [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) を呼び出します。オフの場合は何もしません。 |
 
-このフィールドは非公開でシリアライズされるため、Inspector で設定します。毎フレームの呼び出しには処理コストがかかるため、発光が変わらない場合はオフのままにしてください。
+非公開のフィールドですが、シリアライズされるため Inspector で設定できます。毎フレーム呼び出すと処理負荷がかかるので、発光が変化しない場合はオフのままにします。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+関連するコンポーネントには [CVR Material Driver](cvr-material-driver) と [CVR Global Shader Updater](cvr-global-shader-updater) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGIMaterialUpdater` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGIMaterialUpdater` です。

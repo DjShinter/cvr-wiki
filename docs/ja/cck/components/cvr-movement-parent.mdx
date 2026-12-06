@@ -1,28 +1,28 @@
 ---
 title: "CVR Movement Parent"
-description: "プレイヤーを動く足場に追従させ、足場の速度を引き継がせます。設定に応じて回転にも追従します。"
+description: "動く足場の上に立つプレイヤーが足場の速度を引き継いで一緒に移動し、設定に応じて回転にも追従するようにします。"
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 sourceHash: "affb63474c36"
 ---
 
-動く足場のコライダーに CVR Movement Parent を追加すると、その上に立ったプレイヤーが足場と一緒に移動します。プレイヤーは足場の速度を引き継ぎ、設定に応じて足場と一緒に回転します。
+動く足場のコライダーに CVR Movement Parent を追加すると、その上に立ったプレイヤーが足場の速度を引き継いで一緒に移動し、設定に応じて回転にも追従します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-このコンポーネントは除去可能なカテゴリの `MovementParent` に属します。アバターやプロップでは、見る側のコンテンツフィルターによって取り除かれることがあります。
+このコンポーネントには除去可能なカテゴリとして `MovementParent` が割り当てられているため、アバターやプロップに含まれる場合は、表示する側のプレイヤーのコンテンツフィルターで除去されることがあります。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
 | `orientationMode` | `OrientationMode` | `RotateWithParent` | プレイヤーが足場と一緒に回転するかを指定します。 |
 | `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | プレイヤーが足場の速度をどう引き継ぐかを指定します。 |
 
-CCK のコンポーネントがシリアライズするのはこの 2 つのフィールドだけです。ゲーム側のクラスには、プレイヤーが非キネマティックな親 Rigidbody に押し込む力と下向きの力を加えるかを決めるブール型のフィールド `applyForcesFromPlayers` もあります。CCK からは設定できないため、アップロードしたコンテンツでは既定値の `false` のままです。
+CCK がシリアライズするのは、表にある 2 つのフィールドだけです。ゲーム側のクラスには、キネマティックでない親の Rigidbody に、プレイヤーが押す方向と下方向の力を加えるかどうかを指定するブール型のフィールド `applyForcesFromPlayers` もあります。このフィールドは CCK から設定できないため、アップロードしたコンテンツでは既定値の `false` が使われます。
 
-## 列挙型
+## 列挙型 [#enums]
 
-### VelocityInheritanceMode
+### VelocityInheritanceMode [#velocityinheritancemode]
 
 | 名前 | 値 | 説明 |
 |------|----|------|
@@ -30,43 +30,43 @@ CCK のコンポーネントがシリアライズするのはこの 2 つのフ�
 | `Parent` | `1` | `FixedUpdate` で足場の Transform の位置から速度を求めます。 |
 | `Reference` | `2` | 足場の上でプレイヤーが立っている地点の速度を使います。 |
 
-### OrientationMode
+### OrientationMode [#orientationmode]
 
 | 名前 | 値 | 説明 |
 |------|----|------|
 | `Disabled` | `0` | プレイヤーは足場の回転に追従しません。 |
 | `RotateWithParent` | `1` | プレイヤーは足場の回転に追従します。 |
 
-:::tip[When to move platforms]
-スクリプトで足場を動かす場合は `FixedUpdate` で動かしてください。Animator で動かす場合は、物理更新に合わせて更新するよう設定してください。ローカルプレイヤーのコントローラーは物理更新時に動作するので、それ以外のタイミングで足場を動かすと、見た目が小刻みに揺れます。
+:::tip[足場を動かすタイミング]
+足場をスクリプトで制御する場合は `FixedUpdate` で動かし、Animator を使う場合は物理更新に合わせて Animator を更新するように設定します。ローカルプレイヤーのコントローラーは物理更新に合わせてプレイヤーの動きを計算するため、それとは別のタイミングで足場を動かすと、表示が小刻みに揺れます。
 :::
 
-:::tip[Player-relative sync]
-足場に乗っているプレイヤーは、リモートプレイヤーから見ると足場を基準にした位置に固定されます。そのため、足場が速く動いてもプレイヤーが後ろに取り残されて見えることはありません。この仕組みを利用して、クライアント間でプレイヤーの位置を意図的にずらすこともできます。
+:::tip[足場を基準にしたプレイヤーの位置同期]
+リモートプレイヤーのクライアントでは、足場に立つプレイヤーの位置が足場を基準に固定されるため、足場が高速で移動しても、プレイヤーが足場の動きに遅れて見えることはありません。この仕組みを使って、クライアント間でプレイヤーの位置を意図的にずらすこともできます。
 :::
 
-## 公開プロパティ
+## 公開プロパティ [#public-properties]
 
 | 名前 | 型 | 説明 |
 |------|----|------|
 | `fixedVelocity` | `Vector3` | 読み取り専用です。直前の `FixedUpdate` で取得した足場の速度です。この足場がプレイヤーの現在の親で、`velocityInheritance` が `Parent` のときだけ更新されます。それ以外ではゼロです。Lua クライアントスクリプトから読み取れます。 |
 
-## 動作
+## 実行時の動作 [#behaviour]
 
-ゲーム側のクラスは、相対位置の同期を処理する `RelativeSyncedBehaviour` を継承しています。`Start` で `orientationMode` に従って `ApplyRelativeRotation` を設定するため、足場の回転に追従するのは `RotateWithParent` の場合だけです。同じゲームオブジェクトに [Gravity Zone](gravity-zone) がなければ、`OnlyApplyRelativeHeading` を有効にします。Gravity Zone がなければ向き（ヨー）だけを引き継ぎ、あればすべての軸の回転を引き継ぎます。
+ゲーム側のクラスは、足場を基準にした位置を同期する `RelativeSyncedBehaviour` を継承しています。`Start` では `orientationMode` に応じて `ApplyRelativeRotation` を設定し、`RotateWithParent` の場合に限ってプレイヤーが足場の回転に追従します。同じゲームオブジェクトに [Gravity Zone](gravity-zone) がなければ `OnlyApplyRelativeHeading` が有効になり、プレイヤーは向き（ヨー）だけを引き継ぎます。Gravity Zone があれば、すべての軸の回転に追従します。
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降、1 つのゲームオブジェクトに相対同期マーカー（CVR Movement Parent や Sit At Position アクションで作られた座席）が複数あると、各マーカーの ID を生成するときに、そのマーカーのインデックスをオブジェクトのパスに加えます。以前はすべてのマーカーが同じパスをハッシュ化し、後続のマーカーにはずらした ID を割り当てていました。現在はオブジェクト上のコンポーネントの順序で、各マーカーの ID が決まります。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降、1 つのゲームオブジェクトに CVR Movement Parent や Sit At Position アクションで作成した座席などの相対同期マーカーが複数ある場合、ゲームはオブジェクトのパスにマーカー同士の並び順を示すインデックスを加えて ID を生成します。従来はどのマーカーでも同じパスをハッシュ化し、後続のマーカーには値をずらした ID を割り当てていましたが、このビルドからはオブジェクト上のコンポーネントの順序に応じて各マーカーの ID が決まります。
 :::
 
-最後に、ローカルの `PlayerSetup` の子階層にあれば自分自身を削除します。このため、自分が着用しているアバターでは動作しません。リモートプレイヤーのアバター上のコンポーネントは引き続き動作します。
+最後に、ローカルプレイヤーの `PlayerSetup` の子階層にある CVR Movement Parent は、自身を破棄します。そのため、ローカルアバター上では動作せず、リモートプレイヤーのアバターのコピー上では引き続き動作します。
 
-足場がプレイヤーの親になると、`Parent` モードでのみ足場の速度を取得し始めます。`Reference` モードでは、プレイヤーコントローラーが接触点の速度を求めます。ゲームの実行時ギズモ表示では、足場のコライダーが緑色で描画されます。
+足場がプレイヤーの親になると、`Parent` モードの場合に限り、コンポーネントが足場の速度を読み取り始めます。`Reference` モードで使う速度は、プレイヤーコントローラーが接触点で求めます。ゲームの実行時のギズモ表示では、足場のコライダーが緑色で描画されます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Movement Driver](cvr-movement-driver)、[CVR Object Sync](cvr-object-sync)、[Gravity Zone](gravity-zone) を参照してください。
+関連するコンポーネントは、[CVR Movement Driver](cvr-movement-driver)、[CVR Object Sync](cvr-object-sync)、[Gravity Zone](gravity-zone) の各ページで確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMovementParent` です。
+`Assembly-CSharp.dll` に実装されている型は `ABI.CCK.Components.CVRMovementParent` です。

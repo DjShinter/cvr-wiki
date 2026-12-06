@@ -1,10 +1,10 @@
 ---
 title: "Recetas"
-description: "Fragmentos de Lua para tareas comunes al escribir scripts de ChilloutVR."
+description: "Fragmentos breves de Lua para tareas habituales al crear scripts de ChilloutVR."
 tags: [lua, recipes]
 sourceHash: "d30f8bbeb680"
 ---
 
-Las recetas son fragmentos de código que puedes copiar en tus propios scripts. Si buscas un script completo, consulta los [Ejemplos](/lua/examples/).
+Cada receta ofrece un fragmento breve de código que se puede incorporar a otros scripts. La sección de [ejemplos](/lua/examples/) reúne scripts completos.
 
-Aquí encontrarás cómo [obtener los jugadores de una instancia](/lua/recipes/getting-users/), [escuchar eventos del juego](/lua/recipes/listen-game-events/), [obtener componentes](/lua/recipes/getting-components/) y [mostrar texto en la interfaz](/lua/recipes/outputting-text/).
+Las recetas disponibles explican cómo [consultar los jugadores de una instancia](/lua/recipes/getting-users/), [escuchar eventos del juego](/lua/recipes/listen-game-events/), [buscar componentes](/lua/recipes/getting-components/) y [mostrar texto en la interfaz](/lua/recipes/outputting-text/).

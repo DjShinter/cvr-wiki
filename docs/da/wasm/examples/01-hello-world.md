@@ -1,18 +1,18 @@
 ---
-title: "01: Hej verden"
-description: "Et minimalt WASM-script, der skriver til loggen ved Start, tæller billeder i Update og skriver til loggen igen ved OnDestroy."
+title: "01. Hej, verden"
+description: "Et enkelt WASM-script, der tæller billeder i Update og skriver til loggen i Start og OnDestroy."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-Byg dette script først for at tjekke, at værktøjskæden virker, inden du skriver dit eget. Scriptet nedarver fra `WasmBehaviour`, skriver til loggen med `Debug.Log`, læser `Time.time` og serialiserer ét privat `int`-felt. Alt det er tilladt for både verdensscripts og prop-scripts.
+Byg dette eksempel for at kontrollere, at værktøjskæden fungerer, inden du skriver dit eget WASM-script. Scriptet arver fra `WasmBehaviour`, skriver til loggen med `Debug.Log`, læser `Time.time` og serialiserer ét privat `int`-felt. Både verdensscripts og propscripts har altid adgang til de funktioner, eksemplet bruger.
 
-## Opsætning af scenen
+## Opsætning af scenen [#scene-setup]
 
-Du skal bruge et GameObject under indholdets rodobjekt og en `CCKWasmProjectDescriptor` på selve rodobjektet. Tilføj scriptet `HelloWorld` til dit GameObject, eller føj det til `includedScripts` i projektbeskrivelsen.
+Scenen skal have et GameObject under indholdets rodobjekt og en `CCKWasmProjectDescriptor` på selve rodobjektet. Knyt scriptet `HelloWorld` til det pågældende GameObject, eller føj det til `includedScripts` i projektbeskrivelsen.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using UnityEngine;
@@ -46,26 +46,26 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Kildefilen er `examples/01_HelloWorld.cs`.
+Eksemplet findes i `examples/01_HelloWorld.cs`.
 
-## Hvad du skal se efter
+## Forventede logbeskeder [#what-to-look-for]
 
-Når indholdet er indlæst, viser konsollen `HelloWorld: script started.`. Derefter kommer en loglinje for hvert `logEveryNFrames` billeder. Standardværdien er 60, så ved 60 billeder i sekundet får du ca. én linje i sekundet. Sæt værdien til `0` eller derunder for at slå de løbende logbeskeder fra. Når instansen frigives, f.eks. når du teleporterer væk, eller når verdenen fjernes fra hukommelsen, får du `HelloWorld: script stopped.`.
+Når indholdet er indlæst, viser konsollen `HelloWorld: script started.` og skriver derefter en loglinje med det interval i billeder, som `logEveryNFrames` angiver. Standardværdien er 60, hvilket svarer til omtrent én linje i sekundet ved 60 billeder i sekundet. Sæt værdien til `0` eller derunder for at slå de periodiske logbeskeder fra. Når scriptinstansen frigives, f.eks. når du teleporterer væk, eller når verdenen fjernes fra hukommelsen, skriver scriptet `HelloWorld: script stopped.` til loggen.
 
-## Gennemgang
+## Gennemgang [#walkthrough]
 
-`public int logEveryNFrames = 60;` er et offentligt felt, så det serialiseres som standard, og du kan redigere det i Unitys Inspector.
+Deklarationen `public int logEveryNFrames = 60;` gør feltet offentligt, så det serialiseres som standard og kan redigeres i Inspector.
 
-`[WasmSerialized] private int frames;` er privat, så det er kun attributten, der får feltet serialiseret. Værdien gemmes i modulet, når du bygger, og feltet starter igen med den værdi, når indholdet genindlæses.
+I deklarationen `[WasmSerialized] private int frames;` er feltet privat og serialiseres derfor kun på grund af attributten. Værdien fra buildet gemmes i modulet og bruges som startværdi igen, hver gang indholdet genindlæses.
 
-`Debug.Log` er en håndskrevet binding i spillet (`DebugLinks`), der skriver til spillets log. `Time.time` er en skrivebeskyttet egenskab med en binding, og værdien er antallet af sekunder, siden scenen blev indlæst.
+`Debug.Log` skriver til spillets log via en håndskrevet binding i spillet (`DebugLinks`). `Time.time` er en skrivebeskyttet egenskab, der via sin binding returnerer antallet af sekunder, siden scenen blev indlæst.
 
-## Tilladelsesmodel
+## Tilladelsesmodel [#permission-model]
 
-`Debug.Log` foretager ingen adgangskontrol. `Time.time` foretager en kontrol, som alle ejere og mål består, så `HelloWorld` virker i både verdener og props. For avatarscripts gælder der i øjeblikket andre vilkår, som du kan læse om under [Avatarkontekst](avatar/index.md).
+Spillet kontrollerer ikke adgangen til `Debug.Log`, og adgangskontrollen for `Time.time` godkender alle ejere og mål. Derfor fungerer `HelloWorld` både i verdener og på props. Siden om [avatarscripts](avatar/index.md) beskriver, hvad der gælder for avatarkonteksten i det aktuelle klientbuild.
 
-## Prøv selv
+## Forsøg med logning og serialisering [#things-to-try]
 
-Når scriptet kører, så skift `logEveryNFrames` i Inspector, byg igen, og tjek, at den nye værdi bliver brugt. Du kan også tilføje `void OnEnable() => Debug.Log("Enabled");` og `void OnDisable() => Debug.Log("Disabled");` for at se, hvornår scriptkomponenten aktiveres og deaktiveres. Hvis du derefter markerer `logEveryNFrames` med `[NonWasmSerialized]`, får scriptet ikke længere værdien fra Inspector under kørsel.
+Når scriptet fungerer, kan du ændre `logEveryNFrames` i Inspector og bygge igen for at kontrollere, at det nye build bruger værdien. Tilføj eventuelt `void OnEnable() => Debug.Log("Enabled");` og `void OnDisable() => Debug.Log("Disabled");` for at følge aktiveringen og deaktiveringen af scriptkomponenten i loggen. Hvis du derefter markerer `logEveryNFrames` med `[NonWasmSerialized]`, slår ændringer i Inspector ikke længere igennem under kørsel.
 
-Under [Hændelser](../events.md) finder du de øvrige Unity-hændelser, du kan tilføje. Se [Serialisering](../serialization.md) for reglerne for attributter.
+Siden om [hændelser](../events.md) viser, hvilke andre Unity-hændelser scriptet kan håndtere, mens siden om [serialisering](../serialization.md) gennemgår reglerne for attributterne.

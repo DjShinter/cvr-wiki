@@ -1,13 +1,13 @@
 ---
 title: "플레이어 프로필 이미지"
-description: "로컬 플레이어의 프로필 이미지와 아바타 이미지를 요청해 두 평면에 하나씩 표시합니다."
+description: "로컬 플레이어의 프로필 이미지와 아바타 이미지를 불러와 서로 다른 두 평면에 표시하는 스크립트입니다."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-이 스크립트는 로컬 플레이어의 프로필 이미지와 현재 착용 중인 아바타의 이미지를 요청한 뒤, 씬에 있는 두 평면에 하나씩 표시합니다.
+이 스크립트는 로컬 플레이어의 프로필 이미지와 현재 착용한 아바타의 이미지를 요청해 씬에 있는 두 평면에 각각 표시합니다.
 
-프로필 이미지용 평면과 아바타 이미지용 평면을 만들고, 각 평면의 Mesh Renderer를 스크립트의 Bound Objects에 각각 `playerMeshRenderer`와 `avatarMeshRenderer`로 등록하세요. GameObject 대신 Mesh Renderer 컴포넌트 자체를 연결하세요. 올바르게 연결하면 Inspector의 해당 항목에 GameObject 아이콘 대신 Mesh Renderer 컴포넌트 아이콘이 표시됩니다. GameObject를 연결했다면 각각에 `GetComponent`를 호출해 Mesh Renderer를 가져오세요.
+프로필 이미지와 아바타 이미지에 쓸 평면을 하나씩 만든 뒤, 스크립트의 Bound Objects에 각 평면의 Mesh Renderer를 순서대로 `playerMeshRenderer`와 `avatarMeshRenderer`로 등록합니다. 게임 오브젝트 대신 Mesh Renderer 컴포넌트 자체를 등록하면 Inspector에 해당 컴포넌트의 아이콘이 표시됩니다. 게임 오브젝트 아이콘이 표시된다면 오브젝트를 등록한 것이므로, 각 오브젝트에서 `GetComponent`를 호출해 Mesh Renderer를 가져옵니다.
 
 ```lua
 UnityEngine = require "UnityEngine"

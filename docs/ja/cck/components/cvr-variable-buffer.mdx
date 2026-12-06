@@ -1,38 +1,38 @@
 ---
 title: "CVR Variable Buffer"
-description: "CVR Interactable、パラメーターストリーム、スクリプトから読み取り、書き込み、比較ができる浮動小数点値を 1 つ保存します。"
+description: "浮動小数点数を 1 つ保持し、CVR Interactable、パラメーターストリーム、スクリプトからその値を読み書きしたり、比較したりできます。"
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 sourceHash: "e3a57097e014"
 ---
 
-CVR Variable Buffer は、ワールド内の GameObject に浮動小数点値を 1 つ保存するコンポーネントです。[CVR Interactable](cvr-interactable) のアクションや操作、[CVR Parameter Stream](cvr-parameter-stream) のエントリー、Lua スクリプトから読み書きできます。値が変わると、このバッファーを参照している CVR Interactable に通知されます。
+CVR Variable Buffer をワールド内のゲームオブジェクトに追加すると、浮動小数点数を 1 つ保持できます。値は [CVR Interactable](cvr-interactable) のアクションや操作、[CVR Parameter Stream](cvr-parameter-stream) のエントリー、Lua スクリプトから読み書きでき、変わるとバッファーを参照している各 CVR Interactable に通知されます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
 | `defaultValue` | `float` | `0` | バッファーの初期値です。 |
 
-CCK がシリアライズするフィールドは `defaultValue` だけです。ゲーム側のクラスには現在値を保持する `value` フィールドがあり、`Start` で `defaultValue` が代入されます。
+CCK でシリアライズされるのは `defaultValue` だけです。ゲーム側には現在の値を保持する `value` フィールドもあり、`Start` で `defaultValue` を代入して初期化します。
 
-## 動作
+## 動作 [#behaviour]
 
-各 `CVRInteractable` は、アクションや操作の変数バッファー用スロットで参照しているすべてのバッファーに自身を登録します（`AddInteracteable`）。バッファーは登録を処理するとき、すでに自分を参照していない CVR Interactable の登録も解除します。
+各 `CVRInteractable` は、アクションや操作の変数バッファー用スロットで参照するすべてのバッファーに、自身を通知先として登録します（`AddInteracteable`）。バッファーは登録を処理する際に、そのバッファーを参照しなくなった CVR Interactable を通知先の一覧から取り除きます。
 
-`SetValue(float)` は新しい値を保存し、登録されているすべての CVR Interactable の `OnVariableBufferChange()` を呼び出します。通知には頻度制限があります。一度通知すると、0.1 秒ごとに実行されるジョブがフラグをリセットするまで、後続の `SetValue` は値の保存だけを行います。この間の書き込みは、リセット後にも通知されません。次のリセットまでの `SetValue` を通知なしで行うには、`SuppressNextUpdate()` を呼び出してください。次にジョブがリセットするまで通知が無効になります。
+`SetValue(float)` は新しい値を保存するとともに、登録されているすべての CVR Interactable の `OnVariableBufferChange()` を呼び出します。通知の頻度を抑えるため、一度通知すると、0.1 秒ごとに動くジョブがフラグをリセットするまで、以降の `SetValue` では値だけが保存されます。その間の書き込みがリセット後に通知されることもありません。次の `SetValue` がリセット前に呼ばれても通知しないようにするには、`SuppressNextUpdate()` を呼び出します。ジョブが次にフラグをリセットするまで、通知は無効になります。
 
-バッファーを書き込み先に指定した [CVR Parameter Stream](cvr-parameter-stream) のエントリーは、ストリームの低頻度の更新タイミングで値を書き込みます。頻度は 1 秒あたり約 2 回です。
+[CVR Parameter Stream](cvr-parameter-stream) のエントリーでバッファーを書き込み先に指定すると、ストリームの低頻度側の更新に合わせて、およそ毎秒 2 回、値が書き込まれます。
 
-## スクリプティング
+## スクリプティング [#scripting]
 
-ワールドで動く Lua クライアントスクリプトからは、`CVR.CCK` にあるクラスを通じて `defaultValue`、`value`、`SetValue` にアクセスできます。
+ワールドの実行コンテキストで動作する Lua クライアントスクリプトでは、`CVR.CCK` に公開されているクラスから `defaultValue`、`value`、`SetValue` を利用できます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Object Sync](cvr-object-sync) を参照してください。
+アクションや値の受け渡し、同期については、[CVR Interactable](cvr-interactable)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR Object Sync](cvr-object-sync) を参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRVariableBuffer` が該当します。
+`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRVariableBuffer` があります。

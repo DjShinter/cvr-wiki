@@ -1,17 +1,17 @@
 ---
 title: "Combat System"
-description: "مكوّن للعالم يمنح اللاعب المحلي نقاط صحة ودرعًا وحاجزًا واقيًا في أوضاع PvP وPvE، ويتيح تجديدها، وإعادة ظهور اللاعب، وعرض أرقام الضرر، وتشغيل أحداث القتال."
+description: "مكوّن للعوالم يوفّر للاعب المحلي نقاط صحة ودرعًا وحاجزًا واقيًا في أوضاع PvP وPvE، ويتولّى التجديد وإعادة الظهور وعرض أرقام الضرر وإطلاق أحداث القتال."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-أضف مكوّن Combat System واحدًا إلى العالم إذا أردت منح اللاعبين نقاط صحة ودرعًا وحاجزًا واقيًا. يتولّى المكوّن تجديد هذه القيم وإعادة ظهور اللاعبين وعرض أرقام الضرر وتشغيل أحداث القتال، ويعمل مع [Damage](damage) و[Game Instance Controller](game-instance-controller).
+يكفي مكوّن Combat System واحد في العالم لمنح اللاعبين نقاط صحة ودرعًا وحاجزًا واقيًا. ويتولّى المكوّن تجديد هذه القيم وإعادة ظهور اللاعبين وعرض أرقام الضرر وإطلاق أحداث القتال، ويعمل إلى جانب [Damage](damage) و[Game Instance Controller](game-instance-controller).
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-## الصحة والدرع والحاجز الواقي
+## الصحة والدرع والحاجز الواقي [#health-armor-and-shield]
 
-يرث `CombatSystem` من `Health` (`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`). هذا هو الصنف الأساسي نفسه الذي يستخدمه [Object Health](object-health)، ومنه تأتي جميع الحقول في هذا الجدول.
+يرث `CombatSystem` جميع الحقول في الجدول من `Health` (`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`)، وهو الصنف الأساسي نفسه الذي يستخدمه [Object Health](object-health).
 
 | الحقل | القيمة الافتراضية | الوصف |
 |---|---|---|
@@ -23,11 +23,11 @@ sourceHash: "272184f40bf7"
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | قيمة الحاجز الواقي في البداية والحد الأقصى لها. |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | مهلة التجديد ومعدّله وسقفه للحاجز الواقي، على غرار الصحة. |
 
-يبدأ التجديد بعد مضي `delay` ثانية منذ آخر ضرر، ويجري فقط ما دام اللاعب غير ساقط في القتال وكان معدّل التجديد غير صفري.
+يبدأ التجديد بعد مرور `delay` ثانية على آخر ضرر تلقّاه اللاعب، ولا يجري إلا ما دام اللاعب خارج حالة السقوط ومعدّل التجديد غير صفري.
 
-## أرقام الضرر
+## أرقام الضرر [#damage-numbers]
 
-تظهر هذه الحقول تحت عنوان `UI` الذي أُضيف إلى `Health` في CCK 4.0.2.
+تندرج هذه الحقول تحت عنوان `UI`، الذي أُضيف إلى `Health` في CCK 4.0.2.
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -37,9 +37,9 @@ sourceHash: "272184f40bf7"
 | `damageColor` | `Color` | أحمر | يُمرّر باسم `_DamageColor`. |
 | `healingColor` | `Color` | أخضر | يُمرّر باسم `_HealingColor`. |
 
-لا تُستخدم الصورة واللونان إلا عند تفعيل `customDamageNumbers`.
+لا تُستخدَم صورة الأرقام ولا لونا الضرر والشفاء إلا عند تفعيل `customDamageNumbers`.
 
-## الإعدادات العامة وإعادة الظهور
+## الإعدادات العامة وإعادة الظهور [#general-and-respawn]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -48,7 +48,7 @@ sourceHash: "272184f40bf7"
 | `respawnPoint` | `Transform` | لا شيء | الوجهة التي يستخدمها `RespawnOnPoint`. |
 | `respawnTime` | `float` | `10` | عدد الثواني بين سقوط اللاعب وإعادة ظهوره. تعطّل القيمة السالبة إعادة الظهور التلقائية. |
 
-يقبل `RespawnBehavior` أربع قيم.
+يحدّد `RespawnBehavior` ما يحدث بعد السقوط في القتال بإحدى القيم الأربع الآتية.
 
 | القيمة | السلوك |
 |---|---|
@@ -57,9 +57,9 @@ sourceHash: "272184f40bf7"
 | `RespawnInPlace` (2) | ينعش اللاعب في المكان الذي سقط فيه. |
 | `None` (3) | يعطّل إعادة الظهور التلقائية. استدعِ `RespawnIfNecessary()` بنفسك. |
 
-يُفلت اللاعب عند سقوطه كل ما يحمله، ويتعذّر عليه التحرّك أو استخدام الكائنات التفاعلية حتى يظهر من جديد.
+عندما يسقط اللاعب في القتال، يُفلت كل ما يمسك به، ولا يستعيد القدرة على الحركة أو استخدام الكائنات التفاعلية حتى يظهر من جديد.
 
-## الأحداث
+## الأحداث [#events]
 
 | الحدث | متى يقع |
 |---|---|
@@ -72,11 +72,11 @@ sourceHash: "272184f40bf7"
 | `playerGotHitEvent` (PVP) | يتلقّى اللاعب المحلي إصابة من مكوّن Damage لدى لاعب بعيد. |
 | `hitAnotherPlayerEvent` (PVP) | يصيب اللاعب المحلي لاعبًا بعيدًا بمكوّن Damage. |
 
-يحتوي الصنف الأساسي أيضًا على `damageReceivedEvent`، وهو مخفي في Inspector ويخضع لمرشّح الأحداث في اللعبة. تمرّ كل هذه الأحداث عبر المرشّح عند تحميل العالم، شأنها شأن أي UnityEvent محفوظ بالتسلسل.
+يضمّ الصنف الأساسي أيضًا الحدث `damageReceivedEvent`. ورغم أن لوحة Inspector لا تعرضه، فإنه يمرّ مع سائر هذه الأحداث عبر مرشّح الأحداث في اللعبة عند تحميل العالم، شأنه شأن أي حدث UnityEvent يخضع للتسلسل.
 
-## المتغيّرات العامة للمظلّل
+## المتغيّرات العمومية للمظلّلات [#shader-globals]
 
-تضبط اللعبة هذه القيم في كل إطار.
+تحدّث اللعبة قيم المتغيّرات الآتية في كل إطار.
 
 | المتغيّر العام | القيمة |
 |---|---|
@@ -84,18 +84,18 @@ sourceHash: "272184f40bf7"
 | `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## ملاحظات
+## ملاحظات [#notes]
 
-ينشط مكوّن Combat System واحد فقط في كل لحظة، لأن اللعبة تضبط `CombatSystem.Instance` على مستوى النوع في `Start`.
+لا ينشط إلا مكوّن Combat System واحد في أي وقت، إذ تضبط اللعبة الحقل `CombatSystem.Instance` على مستوى النوع في `Start`.
 
-يحتوي `Health` في اللعبة أيضًا على الحقل `controlMode` (`Local` أو `Server`). وتُحدّث اللعبة التجديد والضرر المستمر في وضع `Local` فقط. لا يحفظ CCK هذا الحقل بالتسلسل.
+يضمّ صنف `Health` في اللعبة حقلًا إضافيًا هو `controlMode` (`Local` أو `Server`). ولا تحدّث اللعبة قيم التجديد والضرر المتواصل إلا في وضع `Local`، فيما لا يُخضع CCK هذا الحقل للتسلسل.
 
-الدالة `RespawnIfNecessary()` عامة، لذا يمكنك استدعاؤها لفرض إعادة الظهور حين يكون اللاعب ساقطًا.
+يمكن فرض إعادة ظهور اللاعب وهو ساقط في القتال باستدعاء الدالة العامة `RespawnIfNecessary()`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [Damage](damage) و[Object Health](object-health) و[Game Instance Controller](game-instance-controller).
+تشمل مكوّنات القتال ذات الصلة [Damage](damage) و[Object Health](object-health) و[Game Instance Controller](game-instance-controller).
 
-## المصدر
+## المصدر [#source]
 
-النوعان `ABI.CCK.Components.CombatSystem` و`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`.
+يرد كلا النوعين، `ABI.CCK.Components.CombatSystem` و`ABI.CCK.Scripts.Health`، في `Assembly-CSharp.dll`.

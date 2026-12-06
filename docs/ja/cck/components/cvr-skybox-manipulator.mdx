@@ -1,19 +1,19 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "指定したカメラで、スカイボックスのマテリアル、メッシュ、原点、ローカル Transform を変更します。"
+description: "対象カメラに描画するスカイボックスのマテリアル、メッシュ、原点、ローカルでの位置、回転、スケールを調整します。"
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
 sourceHash: "2674d0865092"
 ---
 
-CVR Skybox Manipulator は、コマンドバッファーを使って 1 台のカメラのスカイボックスを描き直します。専用のマテリアルやメッシュ、視差の基準になる原点、ローカルでの位置、回転、スケールを指定できます。カメラを重ねて描画する構成で、深度バッファーをクリアせずにスカイボックスを描き直したいときに使います。編集モードでも動くので、エディターで結果を確認できます。
+CVR Skybox Manipulator は、対象カメラ 1 台のスカイボックスをコマンドバッファーで描き直すコンポーネントです。カメラを重ねて描画する構成で、深度バッファーをクリアせずにスカイボックスを描き直す場合に使います。専用のマテリアルやメッシュ、視差の基準となる原点、ローカルでの位置、回転、スケールを指定でき、編集モードでも動作するので、Unity エディター上で描画結果を確認できます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
 :::note
-このコンポーネントはシーンのライティングや GI に影響しません。スカイボックスのマテリアルの差し替えだけなら、Unity の [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) コンポーネントを使ってください。
+スカイボックスを描き直しても、シーンのライティングや GI には影響しません。マテリアルだけを差し替える場合は、Unity の [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html) コンポーネントを使います。
 :::
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------------------------|-------------|----------------|-------------|
@@ -29,9 +29,9 @@ CVR Skybox Manipulator は、コマンドバッファーを使って 1 台のカ
 | `localRotation` | `Vector3` | `(0, 0, 0)` | カメラと原点を基準にした回転をオイラー角で指定します。 |
 | `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | スカイボックスのスケールです。 |
 
-## 描画モード
+## 描画モード [#render-modes]
 
-描画に使うメッシュと描き方は、フィールドの設定で決まります。
+どのメッシュをどのパスで描画するかは、次の表のようにフィールドの設定に応じて決まります。
 
 | モード | 条件 | 描画方法 |
 |---|---|---|
@@ -40,16 +40,18 @@ CVR Skybox Manipulator は、コマンドバッファーを使って 1 台のカ
 | 6 面（立方体） | カスタムメッシュを使わず、マテリアルのシェーダー名に `6 Sided` または `6Sided` が含まれ、パスが 6 個以上ある場合です。 | 組み込みの立方体メッシュを、面ごとに 1 パスで描画します。 |
 | 球 | いずれの条件にも当てはまらない場合です。 | 組み込みのスカイボックス用の球を最初のパスで描画します。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`targetCamera` が [CVR World](cvr-world) の参照カメラの場合、このコンポーネントが有効になると、ゲームは実際にプレイヤーが使っているカメラに差し替えます。
+`targetCamera` に [CVR World](cvr-world) の参照カメラが設定されていると、コンポーネントが有効になった時点で、ゲームは描画先をプレイヤーが使用中のカメラに切り替えます。
 
-スカイボックスは `CameraEvent.BeforeForwardOpaque` でコマンドバッファーを使って描画されます。コンポーネントが有効な間は対象カメラの `clearFlags` を `Nothing` に設定し、無効になると元の値に戻します。VR の Single Pass Instanced 描画では、左右それぞれの目のオフセットを使って 1 回ずつ描画するため、スカイボックスは無限遠にあるように見えます。
+コンポーネントは `CameraEvent.BeforeForwardOpaque` で、コマンドバッファーを使ってスカイボックスを描画します。有効な間は対象カメラの `clearFlags` を `Nothing` に設定し、無効になった時点で元の値に戻します。VR の Single Pass Instanced 描画では、左右の目それぞれのオフセットに合わせて 1 回ずつ描画することで、スカイボックスが無限遠にあるように見えます。
 
-## スクリプト用のプロパティ
+## スクリプト用プロパティ [#scripting-properties]
 
-`SkyboxMaterial`、`UseCustomSkyboxMaterial`、`SkyboxMesh`、`UseCustomSkyboxMesh`、`CenterOnEye`（`0`～`1` の範囲に収めます）、`OriginTransform`、`AlignToWorldSpace`、`LocalPosition`、`LocalRotation`、`LocalScale` は、上のフィールドに対応するプロパティです。どれかに値を設定すると、コマンドバッファーが再構築の対象になります。マテリアルとメッシュのプロパティでは、設定時にそれぞれのキャッシュもクリアされます。設定を変えずに再構築したい場合は、`ForceUpdate()` を呼んでください。両方のキャッシュがクリアされ、次の描画で再構築されます。
+前述のフィールドは、スクリプトから `SkyboxMaterial`、`UseCustomSkyboxMaterial`、`SkyboxMesh`、`UseCustomSkyboxMesh`、`CenterOnEye`（値は `0` から `1` の範囲に制限）、`OriginTransform`、`AlignToWorldSpace`、`LocalPosition`、`LocalRotation`、`LocalScale` の各プロパティで操作できます。
 
-## 関連項目
+いずれかのプロパティに値を設定すると、コマンドバッファーの再構築が予約されます。マテリアルやメッシュの値を設定した場合は、対応するキャッシュもクリアされます。設定を変えずに再構築する場合は `ForceUpdate()` を呼び出します。マテリアルとメッシュのキャッシュが両方ともクリアされ、次の描画時にコマンドバッファーが再構築されます。
 
-対応するコンポーネントは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSkyboxManipulator` です。[CVR Mirror](cvr-mirror)、[CVR Camera Helper](cvr-camera-helper)、[CVR World](cvr-world) も参照してください。
+## 関連ページ [#related]
+
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSkyboxManipulator` にあります。関連するコンポーネントには、[CVR Mirror](cvr-mirror)、[CVR Camera Helper](cvr-camera-helper)、[CVR World](cvr-world) があります。

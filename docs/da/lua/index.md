@@ -1,30 +1,32 @@
 ---
-title: "Lua-scripting"
-description: "Med komponenten CVRLuaClientBehaviour kan du køre Lua-scripts på avatarer, props og verdener i ChilloutVR gennem en modificeret MoonSharp-fortolker."
+title: "Lua-scriptudvikling"
+description: "ChilloutVR kører Lua-scripts på avatarer, på props og i verdener med en tilpasset MoonSharp-fortolker og komponenten CVR Lua Client Behaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR kører [Lua](https://lua.org/about.html) gennem en modificeret udgave af fortolkeren [MoonSharp](https://moonsharp.org). Med komponenten `CVRLuaClientBehaviour` kan du sætte et script på en avatar, prop eller verden. Scriptet kører på alle klienter, der indlæser indholdet.
+ChilloutVR kører [Lua](https://lua.org/about.html) med en tilpasset udgave af fortolkeren [MoonSharp](https://moonsharp.org). Når et script er knyttet til en avatar, en prop eller en verden via komponenten `CVRLuaClientBehaviour`, kører det på alle klienter, der indlæser indholdet.
 
-## Hvad kan et script gøre?
+Spillet kører kun scripts, hvis spilleren selv har valgt Steam-grenen public-scripting eller public-nightly. Grenen public-scripting følger den stabile udgivelse. Den offentlige standardgren kører hverken Lua- eller WASM-scripts.
 
-Et script modtager Unity-lignende hændelser (`Start`, `Update`, kollisioner m.m.) og spilhændelser fra CVR, f.eks. når en spiller slutter sig til instansen, en avatar indlæses, eller forbindelsen til instansen ændrer sig. Du får også adgang til globale API'er (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), lokal vedvarende lagring via `Storage` og wrappere til Unity- og CCK-typer, som du indlæser med `require(...)`. Adgangen til hvert medlem i en wrapper styres af tilladelsesmodellen med fire akser, som er beskrevet under [Kontekst og tilladelser](/lua/api/context-and-permissions/).
+## Hændelser, API'er og tilladelser [#what-a-script-can-do]
 
-Scripts kører kun på klienten. Hver spiller kører sin egen kopi. Det nuværende build af spillet har intet netværksmodul til Lua.
+Et script modtager både hændelser efter Unitys model (`Start`, `Update`, kollisioner m.m.) og spilhændelser fra CVR, f.eks. når en spiller kommer ind i en instans, en avatar indlæses, eller forbindelsen til instansen ændrer sig. Scriptet har også adgang til globale API'er (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) og til lokal vedvarende lagring via `Storage`. Scriptet indlæser wrappere til Unity- og CCK-typer med `require(...)`, og tilladelsesmodellen med fire akser afgør, hvilke medlemmer af hver wrapper scriptet kan bruge. Modellen er beskrevet under [Kontekst og tilladelser](/lua/api/context-and-permissions/).
 
-Navnet skrives *Lua*. Det kommer af det portugisiske ord for måne og er ikke en forkortelse.
+Scripts kører kun på klienten, og hver spiller har sin egen kopi. Det nuværende klientbuild har intet netværksmodul til Lua.
 
-## Start her
+Navnet skrives *Lua*, det portugisiske ord for måne, og er ikke en forkortelse.
 
-| Side | Hvad du finder på siden |
+## Introduktion og reference [#start-here]
+
+| Side | Indhold |
 | --- | --- |
-| [Kom godt i gang med Lua](/lua/getting-started/) | Sæt VSCode op til et CCK-projekt. |
-| [Dit første Lua-script](/lua/hello-world/) | Skriv scriptet til en prop, der logger "Hello, world!", og upload proppen. |
-| [API-reference](/lua/api/) | Globale værdier, hændelser, bindinger og tilladelser. |
-| [Sikkerhedsråd](/lua/security/) | Hvad et script på klienten kan beskytte, og hvor grænsen går. |
-| [Skriv Lua-scripts med AI](/lua/ai-assisted-authoring/) | Få sprogmodeller til at holde sig til det API, spillet stiller til rådighed. |
+| [Projektopsætning til Lua](/lua/getting-started/) | Opsætning af VSCode til et CCK-projekt. |
+| [Det første Lua-script](/lua/hello-world/) | Et script til en prop, der skriver "Hello, world!", og trin til at uploade proppen. |
+| [API-reference](/lua/api/) | Globale værdier og funktioner samt hændelser, bindinger og tilladelser. |
+| [Sikkerhed for indholdsskabere](/lua/security/) | Muligheder og begrænsninger for beskyttelse i scripts, der kører på klienten. |
+| [Scriptudvikling med AI](/lua/ai-assisted-authoring/) | Metoder til at få sprogmodeller til kun at bruge de API'er, der findes i spillet. |
 
-## Eksempler og opskrifter
+## Eksempler og opskrifter [#examples-and-recipes]
 
-Under [Eksempler](/lua/examples/) finder du komplette scripts til bl.a. raycasts, vedvarende lagring og oprettelse af mesh under kørsel. Under [Opskrifter](/lua/recipes/) finder du korte kodeeksempler til almindelige opgaver. Ændringer i API'et fra den ene spilversion til den næste står i [ændringsloggen](/lua/changelog/).
+Under [Eksempler](/lua/examples/) ligger komplette scripts til blandt andet raycasts, vedvarende lagring og meshgenerering under kørsel, mens [Opskrifter](/lua/recipes/) samler korte kodestykker til almindelige opgaver. [Ændringsloggen](/lua/changelog/) beskriver, hvad der ændrer sig i API'et mellem spilversioner.

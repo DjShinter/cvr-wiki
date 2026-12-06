@@ -1,58 +1,58 @@
 ---
 title: "CVR Haptic Zone"
-description: "Obszar triggera ze zdarzeniami wejścia, przebywania w strefie i wyjścia, które sterują komponentem CVR Haptic Area Chest."
+description: "Strefa wyzwalacza, która steruje komponentem CVR Haptic Area Chest przez zdarzenia wejścia, przebywania w strefie i wyjścia."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone to trigger w twoim świecie w kształcie prostopadłościanu lub kuli. Strefa uruchamia wibracje kamizelki, gdy obszar [CVR Haptic Area Chest](cvr-haptic-area-chest) gracza do niej wchodzi, przebywa w niej lub ją opuszcza.
+CVR Haptic Zone tworzy w świecie strefę wyzwalacza w kształcie prostopadłościanu lub kuli. Strefa może uruchomić wibracje kamizelki, gdy obszar haptyczny gracza wyznaczony przez [CVR Haptic Area Chest](cvr-haptic-area-chest) do niej wejdzie, pozostanie w niej lub ją opuści.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
-### Kształt
+### Kształt [#shape]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box` (1) lub `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Środek triggera we współrzędnych lokalnych. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Rozmiar prostopadłościanu. Dla kuli promieniem jest `bounds.x`. |
+| `center` | `Vector3` | `(0, 0, 0)` | Położenie środka strefy w lokalnym układzie współrzędnych. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Wymiary prostopadłościanu. W przypadku kuli `bounds.x` określa promień. |
 
-### Zdarzenia
+### Zdarzenia [#events]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `enableOnEnter` | `bool` | `false` | Uruchamia zdarzenie, gdy obszar na klatce piersiowej wchodzi do strefy. |
-| `onEnterIntensity` | `float` | `0.2` | Wartość ustawiana we wszystkich 40 punktach haptycznych przy wejściu. |
-| `enableOnStay` | `bool` | `false` | Uruchamia zdarzenie podczas przebywania obszaru na klatce piersiowej w strefie. |
-| `onStayIntensity` | `float` | `0.2` | Wartość ustawiana w punktach haptycznych znajdujących się w strefie. |
+| `enableOnEnter` | `bool` | `false` | Włącza zdarzenie wejścia obszaru haptycznego do strefy. |
+| `onEnterIntensity` | `float` | `0.2` | Intensywność nadawana wszystkim 40 punktom haptycznym przy wejściu do strefy. |
+| `enableOnStay` | `bool` | `false` | Włącza zdarzenie przebywania obszaru haptycznego w strefie. |
+| `onStayIntensity` | `float` | `0.2` | Intensywność nadawana punktom haptycznym wewnątrz strefy. |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) lub `random` (3). |
-| `onStayChance` | `float` | `0.1` | W trybie `random` określa prawdopodobieństwo uruchomienia zdarzenia przebywania w strefie w pojedynczym kroku fizyki (od 0 do 1). |
-| `enableOnExit` | `bool` | `false` | Uruchamia zdarzenie, gdy obszar na klatce piersiowej opuszcza strefę. |
-| `onExitIntensity` | `float` | `0.2` | Wartość ustawiana we wszystkich 40 punktach haptycznych przy wyjściu. |
+| `onStayChance` | `float` | `0.1` | Prawdopodobieństwo (od 0 do 1), że w danym kroku fizyki tryb `random` zastosuje intensywność zdarzenia przebywania w strefie. |
+| `enableOnExit` | `bool` | `false` | Włącza zdarzenie wyjścia obszaru haptycznego ze strefy. |
+| `onExitIntensity` | `float` | `0.2` | Intensywność nadawana wszystkim 40 punktom haptycznym przy wyjściu ze strefy. |
 
-### TriggerTiming
+### TriggerTiming [#triggertiming]
 
 | Wartość | Działanie |
 |---------|-----------|
-| `once` | Ustawia intensywność zdarzenia przebywania w strefie we wszystkich punktach raz, przy wejściu obszaru na klatce piersiowej do strefy. |
-| `continuous` | Ustawia tę intensywność w każdym kroku fizyki podczas przebywania w strefie. |
-| `random` | Ustawia tę intensywność tylko w tych krokach fizyki, w których wylosowana wartość jest mniejsza niż `onStayChance`. |
+| `once` | Przy wejściu obszaru haptycznego do strefy jednorazowo nadaje wszystkim punktom intensywność zdarzenia przebywania w strefie. |
+| `continuous` | Nadaje tę intensywność w każdym kroku fizyki, dopóki obszar haptyczny pozostaje w strefie. |
+| `random` | Nadaje tę intensywność tylko w krokach fizyki, w których wylosowana wartość jest mniejsza od `onStayChance`. |
 
-Domyślnie gra wykonuje 50 kroków fizyki na sekundę, a obszar na klatce piersiowej zmniejsza wartość każdego punktu o `0.05` w każdym kroku. W trybie ciągłym wibracje utrzymują się na stałym poziomie, a po jednorazowym zdarzeniu stopniowo wygasają.
+Gra domyślnie wykonuje 50 kroków fizyki na sekundę, a w każdym z nich komponent CVR Haptic Area Chest zmniejsza wartość każdego punktu o `0.05`. Strefa w trybie ciągłym na bieżąco przywraca intensywność wibracji, dzięki czemu utrzymują się one na stałym poziomie, podczas gdy po pojedynczym zdarzeniu stopniowo wygasają.
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Start`, jeśli obiekt GameObject nie ma jeszcze kolidera, gra dodaje `BoxCollider` lub `SphereCollider` jako trigger na podstawie `center` i `bounds`. Zapisuje go w polu `collider`, które istnieje tylko podczas działania gry. Komponent na klatce piersiowej korzysta z tego pola do sprawdzania, czy przebywa w strefie, więc pozwól strefie utworzyć własny kolider.
+Jeśli obiekt GameObject nie ma jeszcze kolidera, w `Start` gra tworzy `BoxCollider` lub `SphereCollider` w trybie Is Trigger na podstawie `center` i `bounds`, a następnie zapisuje go w polu `collider`, używanym tylko podczas działania gry. CVR Haptic Area Chest ustala na podstawie zapisanego tam kolidera, czy punkty haptyczne pozostają w strefie, więc pozostaw utworzenie kolidera strefie.
 
-W edytorze strefa rysuje żółte gizmo w postaci konturu prostopadłościanu lub sfery.
+W edytorze strefę oznacza żółte gizmo, które pokazuje obrys prostopadłościanu lub kuli.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Haptic Area Chest](cvr-haptic-area-chest) i [CVR Pointer](cvr-pointer).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRHapticZone` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRHapticZone` znajduje się w `Assembly-CSharp.dll`.

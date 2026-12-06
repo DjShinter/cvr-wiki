@@ -1,11 +1,11 @@
 ---
-title: "Teleporter ut av vannet"
-description: "Teleporter den lokale spilleren til en bestemt posisjon når spilleren er helt under vann."
+title: "Teleportering ut av vannet"
+description: "Et verdensskript som teleporterer den lokale spilleren til en fast posisjon når spilleren er helt under vann."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Dette skriptet teleporterer den lokale spilleren til en fast posisjon så snart spilleren er helt under vann, altså når `ImmersionDepth` når `1`. Bruk det som et verdensskript. Skript på avatarer og rekvisitter kan bare flytte spilleren hvis verdenen tillater flyging og spillerens bevegelsesinnstillinger tillater at skriptet flytter spilleren. Se [PlayerAPI](../api/player-api#who-can-call-what).
+Når den lokale spilleren er helt under vann, det vil si ved en `ImmersionDepth` på `1`, teleporterer skriptet spilleren til en fast posisjon. Bruk eksemplet som verdensskript, siden avatar- og propskript bare kan flytte spilleren hvis verdenen tillater flyging og spillerens bevegelsesinnstillinger tillater at skript styrer bevegelsen. Vilkårene er beskrevet i [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

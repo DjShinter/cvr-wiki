@@ -1,16 +1,16 @@
 ---
-title: Byggeprosessen
-description: Slik gjør CCK C#-skriptene dine om til en .wasm-modul med NativeAOT fra forhåndsversjonen av .NET 10, WASI SDK 25 og CCKs WASM-modul 0.0.86.
+title: Byggeprosess for WASM
+description: CCK kompilerer C#-skript til en .wasm-modul med NativeAOT fra forhåndsversjonen av .NET 10, WASI SDK 25 og versjon 0.0.86 av WASM-modulen for CCK.
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
 sourceHash: "89994f09ee9f"
 ---
 
-Hver gang du bygger en avatar, en rekvisitt eller en verden med CCK, samler `WasmBuildProcessor` inn alle `WasmBehaviour`-komponentene og alle skriptene i `CCKWasmProjectDescriptor.includedScripts`. Den genererer `WasmModule.csproj` og kjører `dotnet publish` på prosjektfilen. Den ferdige modulen, `Assets/WasmModule.wasm`, lagres på rotobjektets `WasmVMAnchor`. Første gang verktøyene trengs, lastes forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og CCKs WASM-modul 0.0.86 ned til `ChilloutVR/CVRBuildTools/` i den lokale mappen for programdata.
+Når du bygger en avatar, en prop eller en verden med CCK, samler `WasmBuildProcessor` inn alle `WasmBehaviour`-komponentene og alle skriptene som står i `CCKWasmProjectDescriptor.includedScripts`. Deretter oppretter byggeprosessoren `WasmModule.csproj` og kjører `dotnet publish` med den prosjektfilen. CCK lagrer den ferdige modulen `Assets/WasmModule.wasm` på rotobjektets `WasmVMAnchor`-komponent. Første gang CCK trenger verktøykjeden, laster den ned forhåndsversjonen av .NET 10 SDK, WASI SDK 25 og versjon 0.0.86 av WASM-modulen for CCK til `ChilloutVR/CVRBuildTools/` i den lokale programdatamappen.
 
-## Fastlåste verktøyversjoner
+## Faste verktøyversjoner [#pinned-tool-versions]
 
-Versjonene er angitt som konstanter i `WasmBuildUtility`.
+`WasmBuildUtility` angir versjonene som konstanter.
 
 ```csharp
 private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
@@ -18,15 +18,15 @@ private const string WasiVersion            = "25.0";
 private const string CCKWasmModuleVersion   = "0.0.86";
 ```
 
-| Verktøy | Oppgave |
+| Verktøy | Funksjon |
 |------|------|
-| .NET SDK 10.0.100-preview | NativeAOT-kompilatoren (ILC), med WASI/WASM som mål. |
-| WASI SDK 25.0 | Verktøykjeden med `clang` og `wasm-ld`. |
-| CCKs WASM-modul 0.0.86 (CCK 4.0.3-Preview.2-WASM) | `WasmModule.props` og mellomlagene som skriptene dine kompileres mot. |
+| .NET SDK 10.0.100-preview | NativeAOT-kompilatoren (ILC) med WASI/WASM som målplattform. |
+| WASI SDK 25.0 | Verktøykjeden som består av `clang` og `wasm-ld`. |
+| WASM-modul 0.0.86 for CCK (CCK 4.0.3-Preview.2-WASM) | `WasmModule.props` og mellomlagene som kompilatoren bruker når den bygger skriptene. |
 
-## Hvor verktøyene installeres
+## Installasjonsmappe for verktøyene [#tool-install-location]
 
-Verktøyene installeres i `ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData`, som på Windows er `%LOCALAPPDATA%`.
+CCK installerer verktøyene i `ChilloutVR/CVRBuildTools/` under `Environment.SpecialFolder.LocalApplicationData`. På Windows tilsvarer den overordnede mappen `%LOCALAPPDATA%`.
 
 ```text
 CVRBuildTools
@@ -35,11 +35,11 @@ CVRBuildTools
   CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
 ```
 
-`EnsureDotnetInstalled`, `EnsureWasiInstalled` og `EnsureCCKWasmModuleInstalled` i `WasmBuildUtility` sjekker hver sin installerte versjon og laster ned den fastlåste versjonen hvis den avviker. .NET SDK installeres med det offisielle skriptet `dotnet-install.ps1` eller `dotnet-install.sh` (x64). WASI SDK hentes fra utgivelsene på `github.com/WebAssembly/wasi-sdk`, og CCKs WASM-modul hentes som `release-0.0.86.zip` fra `files.chilloutvr.net/wasm_module/`. Hvis editorinnstillingen `UseDevWasmModule` er aktivert, hopper byggeprosessen over nedlastingen av modulen og importerer `CCKWasmModule-dev` i prosjektfilen.
+Metodene `EnsureDotnetInstalled`, `EnsureWasiInstalled` og `EnsureCCKWasmModuleInstalled` i `WasmBuildUtility` sjekker hver sin installerte versjon og laster ned den fastsatte versjonen hvis den installerte avviker. CCK bruker det offisielle skriptet `dotnet-install.ps1` eller `dotnet-install.sh` (x64) for å installere .NET SDK, henter WASI SDK fra utgivelsene på `github.com/WebAssembly/wasi-sdk` og laster ned WASM-modulen for CCK som `release-0.0.86.zip` fra `files.chilloutvr.net/wasm_module/`. Når editorinnstillingen `UseDevWasmModule` er slått på, hopper CCK over nedlastingen av modulen, og prosjektfilen importerer `CCKWasmModule-dev` i stedet.
 
-## Generert prosjektfil
+## Generert prosjektfil [#generated-csproj]
 
-Når `externalProjectPath` er tom, skriver `WasmBuildUtility.GenerateCsproj` denne prosjektfilen.
+Når `externalProjectPath` står tomt, følger CCK standardprosessen og lar `WasmBuildUtility.GenerateCsproj` opprette denne prosjektfilen.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -60,70 +60,70 @@ Når `externalProjectPath` er tom, skriver `WasmBuildUtility.GenerateCsproj` den
 </Project>
 ```
 
-Det meste av oppsettet kommer fra den importerte filen `WasmModule.props`. Den angir målrammeverket og RID for WASI/WASM, mellomlagene for Unity-typene og CVR-API-et, ILC-innstillingene og utdatastien `{WasmOutputPath}WasmModule.wasm`.
+Det meste av oppsettet ligger i den importerte filen `WasmModule.props`. Det omfatter målrammeverk og RID for WASI/WASM, mellomlagene for Unity-typene og det tilgjengelige CVR-API-et, ILC-innstillingene og stien `{WasmOutputPath}WasmModule.wasm` til den ferdige modulen.
 
-## Slik finner CCK skriptene
+## Innsamling og behandling av skript [#script-discovery]
 
-`WasmBuildProcessor.BuildScripts` kjøres ved `OnPreProcess{Avatar|Spawnable|World}` og går gjennom disse stegene.
+Byggeprosessoren kjører `WasmBuildProcessor.BuildScripts` ved `OnPreProcess{Avatar|Spawnable|World}` og følger trinnene nedenfor.
 
-1. Gå gjennom alle `WasmBehaviour`-komponentene i det gjeldende hierarkiet. Legg filstien til komponentens `MonoScript` til i samlingen av filer som skal kompileres. Sett inn en `WasmRuntimeBehaviour` på samme plass med `CCKCommonTools.AddComponentInPlace`, og kopier `enabled` og de serialiserte feltdataene. Fjern originalen når referanser og Unity-hendelser er koblet om.
-2. Gå gjennom `CCKWasmProjectDescriptor.includedScripts` og legg til filstien til hvert `MonoScript`. Hopp over abstrakte typer og typer som ikke arver fra `WasmBehaviour`.
-3. Undersøk hver av typene ved hjelp av refleksjon. `ScanForUnityEvents` ser etter en metode med samme navn som hvert flagg i enumen `UnityEvents` og setter den tilsvarende biten når metoden finnes. `ScanForGameEvents` gjør det samme for `GameEvents`. Resultatet lagres i `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
-4. Sorter klassene etter `WasmBuildUtility.GetHash` (FNV-1a av klassenavnet) og nummerer dem fra 0. Bruk indeksen som `behaviourId`.
-5. Generer `UnityEventRegister.cs` fra `UnityEventSerializationContext` og legg filen ved siden av prosjektfilen. Den registrerer alle vedvarende hendelseslyttere som ble funnet i scenen.
-6. Kjør `dotnet publish -c Release`, eller `-c Debug` ved feilsøking eller i Play Mode. Legg til `--source https://api.nuget.org/v3/index.json` for det genererte prosjektet. Les standardutdata og standardfeil linje for linje. Bruk `Debug.LogWarning` for linjer som inneholder `: warning `, og `Debug.LogError` for linjer som inneholder `: error `. Når detaljert byggelogging er på, logges øvrige linjer med `Debug.Log`. En feillinje eller en avslutningskode ulik null avbryter byggingen med `WasmCompilationException`.
-7. Importer den ferdige filen `Assets/WasmModule.wasm`. Hvis filen mangler eller importen mislykkes, kaster byggeprosessen `FileNotFoundException`. Legg til en `WasmVMAnchor` på rotobjektet hvis det mangler en. Sett `moduleAsset`, `behaviourInfos`, unionen av alle `definedGameEvents` og `bindingVersion` (`WasmBuildProcessor.CurrentBindingInterfaceVersion`, som for øyeblikket er `1`).
+1. Gå gjennom alle `WasmBehaviour`-komponentene i det gjeldende hierarkiet, og ta med filstien til hver komponents `MonoScript` i kompileringen. Sett inn en `WasmRuntimeBehaviour` på samme plass med `CCKCommonTools.AddComponentInPlace`, og kopier verdien til `enabled` og de serialiserte feltdataene til den nye komponenten. Fjern originalen først når referansene og Unity-hendelsene er koblet om.
+2. Gå gjennom `CCKWasmProjectDescriptor.includedScripts` og ta med filstien for hvert `MonoScript`, bortsett fra dem som tilhører abstrakte typer eller typer som ikke arver fra `WasmBehaviour`.
+3. Undersøk hver av typene med refleksjon. `ScanForUnityEvents` ser etter metoder som har samme navn som flaggene i enumen `UnityEvents`, og setter biten for hvert flagg som har en tilsvarende metode. `ScanForGameEvents` gjør det samme for `GameEvents`. Byggeprosessoren lagrer resultatet i `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
+4. Sorter klassene etter verdien fra `WasmBuildUtility.GetHash`, som beregner en FNV-1a-hash av klassenavnet. Nummerer dem fra 0 og bruk indeksen som `behaviourId`.
+5. Generer `UnityEventRegister.cs` fra `UnityEventSerializationContext` og legg filen ved siden av prosjektfilen. Den genererte filen registrerer alle lagrede UnityEvent-lyttere som byggeprosessoren fant i scenen.
+6. Kjør `dotnet publish -c Release`, eller bruk `-c Debug` ved feilsøking eller i Play Mode. For det genererte prosjektet legges `--source https://api.nuget.org/v3/index.json` til kommandoen. Byggeprosessoren leser standardutdata og standardfeil linje for linje og bruker `Debug.LogWarning` for linjer som inneholder `: warning `, og `Debug.LogError` for linjer som inneholder `: error `. Når detaljert byggelogging er slått på, bruker den `Debug.Log` for øvrige linjer. En feillinje eller en avslutningskode ulik null avbryter byggingen med `WasmCompilationException`.
+7. Importer den ferdige modulen `Assets/WasmModule.wasm`. Byggeprosessoren kaster `FileNotFoundException` hvis filen mangler eller importen mislykkes. Legg til en `WasmVMAnchor` på rotobjektet hvis det mangler en, og sett `moduleAsset`, `behaviourInfos`, unionen av alle `definedGameEvents` og `bindingVersion` (verdien fra `WasmBuildProcessor.CurrentBindingInterfaceVersion`, for tiden `1`).
 
-Hvis ingen skriptstier ble samlet inn, stopper byggeprosessen før kompilering og innholdet leveres uten en modul.
+Hvis byggeprosessoren ikke finner noen skriptstier, stopper den før kompileringen, og innholdet leveres uten WASM-modul.
 
-## Prosjektmappe
+## Prosjektmappe [#project-directory]
 
-Når du bygger uten et eksternt prosjekt, ligger det genererte prosjektet i `Library/CCKWasmBuilds/{localEditorIdentifier}/` i Unity-prosjektet ditt. Prosjektfilen og `UnityEventRegister.cs` skrives bare på nytt når innholdet endres, slik at senere bygg kan gjenbruke det som allerede er kompilert.
+Uten et eksternt prosjekt oppretter CCK prosjektet i `Library/CCKWasmBuilds/{localEditorIdentifier}/` i Unity-prosjektet. CCK skriver bare om prosjektfilen og `UnityEventRegister.cs` hvis innholdet i dem endres. Dermed kan en ny build uten endringer gjenbruke resultatene fra forrige kompilering.
 
-## Moduler for rekvisitter og avatarer
+## Moduler for propper og avatarer [#prop-and-avatar-modules]
 
-Med unntak av det betingede kompileringssymbolet `CVR_SCRIPTING_CONTEXT_*` er byggeprosessen lik for alle innholdstyper. Forskjellen viser seg når modulen lastes inn. Verdensmoduler kobles til verdenslenkeren, mens moduler for rekvisitter og avatarer kobles til rekvisittlenkeren. Du kan bygge og laste inn en modul for en rekvisitt eller en avatar selv om den kaller API-er som bare er tilgjengelige for verdener. Slike kall har ingen virkning. [Avsnittet om de to lenkerne på siden om arkitektur](architecture.md#two-linkers-world-and-prop) forklarer hvorfor.
+Bortsett fra det betingede kompileringssymbolet `CVR_SCRIPTING_CONTEXT_*` er byggeprosessen den samme for alle innholdstyper. Forskjellen ligger i innlastingen, der spillet kobler verdensmoduler til verdenslenkeren og moduler for propper og avatarer til proplenkeren. En modul for en prop eller avatar kan bygges og lastes inn selv om den kaller API-er som bare virker i verdener. I slike moduler har kallene ingen virkning, som forklart i [avsnittet om de to lenkerne](architecture.md#two-linkers-world-and-prop).
 
-## Sti til et eksternt prosjekt
+## Sti til eksternt prosjekt [#external-project-path]
 
-Hvis du angir `CCKWasmProjectDescriptor.externalProjectPath`, hopper byggeprosessen over genereringen av prosjektfilen og kjører `dotnet publish` på prosjektet ditt. Bruk denne løsningen når du trenger NuGet-pakker (du legger selv til `<PackageReference>`-linjene), din egen mappestruktur eller et WASM-modulprosjekt som også kan brukes av verktøy utenfor Unity. CCK publiserer prosjektet ditt uten argumentet `--source`, så NuGet henter pakkene fra kildene i konfigurasjonen din. For det genererte prosjektet hentes pakkene alltid fra nuget.org.
+Når du angir `CCKWasmProjectDescriptor.externalProjectPath`, kjører CCK `dotnet publish` direkte på det eksterne prosjektet uten å generere en prosjektfil. Bruk et eksternt prosjekt hvis du trenger NuGet-pakker (legg til `<PackageReference>`-linjene selv), vil bestemme mappestrukturen eller trenger et WASM-prosjekt som også kan brukes av verktøy utenfor Unity. CCK publiserer det eksterne prosjektet uten `--source`, slik at pakkegjenopprettingen bruker kildene fra NuGet-konfigurasjonen din. For det genererte prosjektet hentes pakkene alltid fra nuget.org.
 
-Før CCK starter `dotnet`, fjerner den en eventuell `MSBuildSDKsPath` fra miljøet prosessen arver fra editoren. Dermed kan en SDK-sti som er angitt et annet sted på maskinen, ikke styre byggeprosessen til en annen SDK.
+Før CCK starter `dotnet`, fjerner den miljøvariabelen `MSBuildSDKsPath` hvis den finnes blant variablene prosessen arver fra Unity-editoren. Det hindrer at en SDK-sti som er satt et annet sted på maskinen, får byggeprosessen til å bruke en annen SDK.
 
-## Debug og Release
+## Konfigurasjonene Debug og Release [#debug-vs-release]
 
-| Konfigurasjon | Når | Kommando | Resultat |
+| Konfigurasjon | Vilkår | Kommando | Resultat |
 |---------------|------|---------|--------|
-| Release | `enableDebugging == false`, utenfor Play Mode | `dotnet publish -c Release` | Mindre og raskere `.wasm` uten feilsøkingsdata. |
-| Debug | `enableDebugging == true` eller Play Mode | `dotnet publish -c Debug` | Større `.wasm` med DWARF-seksjoner. Wasmtime-innstillingen `WithDebugInfo(true)` i oppsettet til `WasmManager` gjør stakksporene brukbare. |
+| Release | `enableDebugging == false`, utenfor Play Mode | `dotnet publish -c Release` | En mindre og raskere `.wasm`-fil uten feilsøkingsinformasjon. |
+| Debug | `enableDebugging == true` eller Play Mode | `dotnet publish -c Debug` | En større `.wasm`-fil med DWARF-seksjoner. Wasmtime bruker `WithDebugInfo(true)` fra konfigurasjonen i `WasmManager`, slik at stakksporene kan brukes til feilsøking. |
 
-`CCKEditorPrefs.WasmVerboseBuild` legger til `-bl` (binærlogg) i publiseringskommandoen og logger alle utdatalinjer med `Debug.Log`.
+Innstillingen `CCKEditorPrefs.WasmVerboseBuild` legger `-bl` til publiseringskommandoen for å få en binærlogg og skriver hver linje fra prosessen til loggen med `Debug.Log`.
 
-## Refleksjon
+## Refleksjon [#reflection]
 
-Som standard setter prosjektfilen `<IlcDisableReflection>true</IlcDisableReflection>`, slik at ILC fjerner metadatatabellene for refleksjon. Modulen blir liten, men kode som bruker refleksjon til å undersøke typer, vil feile. Aktiver `CCKWasmProjectDescriptor.enableReflection` for å fjerne denne egenskapen og publisere en modul med full støtte for refleksjon. Filen blir da betydelig større.
+Som standard bruker prosjektfilen `<IlcDisableReflection>true</IlcDisableReflection>`, slik at ILC fjerner metadatatabellene som refleksjon trenger. Da holder modulen seg liten, men kode som bruker refleksjon over typer, slutter å virke. Slår du på `CCKWasmProjectDescriptor.enableReflection`, utelater CCK egenskapen fra prosjektfilen og publiserer en modul med full støtte for refleksjon. Det gir en betydelig større fil.
 
-## Omkobling av Unity-hendelser
+## Omkobling av Unity-hendelser [#unity-event-rewiring]
 
-Under `BuildScripts` går byggeprosessoren også gjennom alle `SerializedProperty`-oppføringer av typen `PersistentCall`, som er Unitys serialiserte data om hendelsesbehandlere. Oppføringer som peker på en `WasmBehaviour`-instans, skrives om til å peke på den nye `WasmRuntimeBehaviour`-instansen, med metodenavnet som tekststreng. Se [Omkobling av Unity-hendelser](unity-events-rewiring.md) for detaljer.
+Under `BuildScripts` undersøker byggeprosessoren også hver `SerializedProperty` av typen `PersistentCall`, som inneholder Unitys serialiserte data om hendelsesbehandlere. Hvis en oppføring peker på en forekomst av `WasmBehaviour`, skriver byggeprosessoren den om slik at den peker på den nye `WasmRuntimeBehaviour`-komponenten og angir metodenavnet som en tekststreng. Se [Omkobling av Unity-hendelser](unity-events-rewiring.md) for detaljer.
 
-## Byggeresultater
+## Filer og komponenter fra byggeprosessen [#output]
 
-| Resultat | Beskrivelse |
+| Resultat | Funksjon |
 |--------|-------------|
-| `Assets/WasmModule.wasm` | Modulens binærfil. Den genereres på nytt ved hvert bygg, så hold den utenfor versjonskontroll og la byggeprosessen skrive filen. |
-| `WasmVMAnchor` på rotobjektet (GameObject) | Peker på modulen under kjøring og inneholder metadata om skriptkomponentene. |
-| `{projectDirectory}/UnityEventRegister.cs` | Skrives på nytt når innholdet endres. Registrerer vedvarende lyttere for UnityEvent. |
-| `{projectDirectory}/WasmModule.csproj` | Skrives på nytt når innholdet endres. |
+| `Assets/WasmModule.wasm` | Modulens binærfil. CCK genererer filen på nytt ved hver build, så la den ligge utenfor versjonskontrollen og unngå å redigere den for hånd. |
+| `WasmVMAnchor` på rotobjektet | Peker på modulen under kjøring og inneholder metadata om skriptkomponentene. |
+| `{projectDirectory}/UnityEventRegister.cs` | Registrerer lagrede UnityEvent-lyttere. CCK skriver filen på nytt når innholdet endres. |
+| `{projectDirectory}/WasmModule.csproj` | CCK skriver prosjektfilen på nytt når innholdet endres. |
 
-## Vanlige problemer
+## Feilsøking [#common-issues]
 
-Når fremdriften blir stående på 50 %, installeres vanligvis .NET SDK eller WASI SDK for første gang. Se på teksten ved fremdriftsindikatoren. Hvis det står «Installing .NET SDK», pågår nedlastingen fortsatt.
+Når fremdriften blir stående på 50 %, skyldes det som regel at CCK installerer .NET SDK eller WASI SDK for første gang. Se på teksten ved fremdriftsindikatoren. Står det «Installing .NET SDK», pågår nedlastingen fortsatt.
 
-`error CS0103` i `WasmModule`-klasser kan oppstå fordi prosjektfilen bruker `Microsoft.NET.Sdk` til å bygge og henter typer som `UnityEngine.Object` fra mellomlagene i `WasmModule.props`. Hvis navnerommene i koden ikke samsvarer med dem mellomlagene eksponerer, feiler denne kompileringen selv om koden kompileres i Unity-editoren.
+Hvis `error CS0103` oppstår i en av klassene i `WasmModule`, skyldes det at prosjektfilen bygger med `Microsoft.NET.Sdk` i stedet for Unitys kompilator, og at typer som `UnityEngine.Object` kommer fra mellomlagene som `WasmModule.props` gjør tilgjengelige. Kode med navnerom som ikke samsvarer med dem mellomlagene tilbyr, feiler derfor her selv om den kompilerer i Unity-editoren.
 
-Noen bindinger kaster fremdeles `NotImplementedException`, blant annet `Player.SetOriginPosition`. Du finner dem under [Vertsfunksjoner i CVR](api/cvr-bindings.md). Hvis et kall kompilerer uten å ha noen virkning i en rekvisitt eller en avatar, kan du sjekke i [Bindingsoversikten](api/bindings-surface.mdx) om det bare er tilgjengelig i verdener.
+Enkelte bindinger kaster fortsatt `NotImplementedException`, blant annet `Player.SetOriginPosition`. De er oppført under [Vertsfunksjoner i CVR](api/cvr-bindings.md). Hvis et kall kompilerer, men ikke har noen virkning i en prop eller avatar, er kallet bare tilgjengelig i verdener. Det kan du sjekke i [bindingsoversikten](api/bindings-surface.mdx).
 
-## Se også
+## Relatert dokumentasjon [#related]
 
-[Skriv et WASM-skript](authoring.md) forklarer hvordan du skriver skript, [Livsløp ved kjøring](runtime-lifecycle.md) beskriver hva modulen gjør når den er bygget, og [Begrensninger](limits.md) forklarer hva som skjer når et kall tar for lang tid.
+[WASM-skript fra bunnen av](authoring.md) viser hvordan du skriver skriptene. [Livssyklusen til skript](runtime-lifecycle.md) beskriver hva modulen gjør etter at den er bygget, mens [Grenser](limits.md) forklarer hva som skjer når et kall tar for lang tid.

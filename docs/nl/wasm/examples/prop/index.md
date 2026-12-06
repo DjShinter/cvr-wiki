@@ -1,44 +1,44 @@
 ---
 title: Voorbeelden voor props
-description: "Wat een WASM-script op een prop kan doen, welke beperkingen er zijn en welke aanpak goed werkt."
+description: "De mogelijkheden en beperkingen van WASM-scripts op props, met praktische manieren om ze toe te passen."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Een propscript draait op elke client die de prop laadt. De scopecontrole staat schrijfacties binnen de eigen hiërarchie toe en weigert wijzigingen aan de wereld, avatars en andere props. De client van de speler die de prop heeft gespawnd, draait met eigenaarscontext `Self` en kan de prop vernietigen. De toestand van het script wordt gewist zodra de prop verdwijnt.
+Zodra een client een prop laadt, draait daar ook het propscript. De scopecontrole staat wijzigingen binnen de hiërarchie van de prop toe en weigert wijzigingen aan de wereld, avatars en andere props. Op de client van de speler die de prop heeft gespawnd, draait het script met eigenaarscontext `Self` en kan het de prop vernietigen. Zodra de prop verdwijnt, gaat de volledige toestand van het script verloren.
 
-## Wat propscripts kunnen
+## Mogelijkheden van propscripts [#what-prop-scripts-can-do]
 
-Een propscript kan zijn eigen hiërarchie uitlezen en wijzigen. Het ontvangt Unity-gebeurtenissen voor de levenscyclus en de fysica, spelgebeurtenissen zoals `OnPlayerJoined`, `OnPropSpawned` en `OnPropDespawned`, en `OnPlayerTriggerEnter(Player)` en andere trigger- en botsingsgebeurtenissen voor spelers op de eigen colliders.
+Een propscript kan objecten binnen de eigen hiërarchie uitlezen en wijzigen. Het ontvangt zowel Unity-gebeurtenissen voor de levenscyclus en de fysica als spelgebeurtenissen, bijvoorbeeld `OnPlayerJoined`, `OnPropSpawned` en `OnPropDespawned`. Voor de eigen colliders ontvangt het ook `OnPlayerTriggerEnter(Player)` en de overige trigger- en botsingsgebeurtenissen waarbij spelers betrokken zijn.
 
-Met `Prop.GetCurrentProp().GetSpawner()` vraag je op wie de prop heeft gespawnd. Met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` controleer je of dat de lokale speler is. Op de client van die speler kan het script `Prop.Destroy()` op zijn eigen prop aanroepen.
+`Prop.GetCurrentProp().GetSpawner()` geeft terug welke speler de prop heeft gespawnd. Met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` controleert het script of dat de lokale speler is. Op de client van die speler kan het script de eigen prop verwijderen met `Prop.Destroy()`.
 
-`LocalPlayer` en `LocalPlayer.CharacterController` horen bij de bindings voor zowel props als werelden. Zo kan een prop, bijvoorbeeld een springplatform, de lokale speler lanceren. Een prop kan ook netwerkberichten versturen en ontvangen met `WasmScripting.Networking` en via `CVR.CVRInput` de invoer van de lokale speler uitlezen. In de [handleiding voor propscripts](../../prop-scripting.md) lees je per lid wat je kunt doen en zie je hoe je richt, klikken uitleest en raycasts uitvoert.
+Omdat `LocalPlayer` en `LocalPlayer.CharacterController` beschikbaar zijn via de bindings die props en werelden delen, kan een prop zoals een springplatform de lokale speler lanceren. Een propscript kan ook netwerkberichten versturen en ontvangen via `WasmScripting.Networking` en via `CVR.CVRInput` de invoer uitlezen van de gebruiker op die client. De [Handleiding voor propscripts](../../prop-scripting.md) beschrijft de mogelijkheden per API-element en laat zien hoe een prop kan richten, klikken kan uitlezen en raycasts kan uitvoeren.
 
-## Wat propscripts niet kunnen
+## Beperkingen van propscripts [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` en `World` zijn alleen gebonden voor werelden. Aanroepen in een propmodule komen uit bij lege stubs die niets doen. De Unity-typen voor werelden (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) zijn ook onbeschikbaar. Je kunt evenmin objecten aanmaken. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` en alle textuurconstructors zijn stubs op een prop.
+Alleen werelden hebben bindings voor `FileStorage`, `WorldPermissions`, `WorldSettings` en `World`. Een aanroep vanuit een propmodule komt daarom uit bij een lege stub en heeft geen effect. Ook de Unity-typen die alleen in werelden beschikbaar zijn (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) ontbreken. Een propscript kan geen objecten aanmaken, omdat `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` en alle textuurconstructors op een prop stubs zijn.
 
-De binding voor `Prop.Destroy()` vereist eigenaarscontext `Self`. De aanroep is dus voorbehouden aan de VM van de speler die de prop heeft gespawnd en aan wereldscripts. Een propscript kan ook geen transforms buiten het hoofdobject van de prop wijzigen. Invoer schrijven kan evenmin, want `CVRInput.Set*` heeft alleen effect in wereld-VM's.
+De binding voor `Prop.Destroy()` vereist eigenaarscontext `Self`. Daarom mogen alleen de VM van de speler die de prop heeft gespawnd en wereldscripts deze methode aanroepen. Een propscript kan evenmin Transforms buiten de eigen hiërarchie wijzigen of invoer instellen. `CVRInput.Set*` heeft namelijk alleen effect in VM's van wereldscripts.
 
-## Aanpak die werkt
+## Beproefde werkwijzen [#patterns-that-work]
 
-`WasmUtils.GetOwnerContext()` geeft `Self` terug op de client van de speler die de prop heeft gespawnd en `Other` op alle andere clients. Gebruik `[WasmSerialized]` voor toestand die je per prop in de Inspector instelt en tijdens het uitvoeren wilt gebruiken. `prop.GetRootTransform()` en `prop.GetRootObject()` zijn hostaanroepen, dus bewaar hun retourwaarden in `Start`.
+`WasmUtils.GetOwnerContext()` geeft op de client van de speler die de prop heeft gespawnd `Self` terug en op alle andere clients `Other`. Gebruik `[WasmSerialized]` voor gegevens die per prop in de Inspector worden ingesteld en tijdens het uitvoeren beschikbaar moeten zijn. Omdat `prop.GetRootTransform()` en `prop.GetRootObject()` hostaanroepen zijn, kunnen de retourwaarden het best één keer in `Start` worden opgehaald en bewaard.
 
-Laat de speler die de prop heeft gespawnd de gedeelde toestand beheren. Laat andere clients een ontvangen bericht pas toepassen nadat ze de afzender hebben gecontroleerd. Een andere client kan de prop veel later laden. Laat die client daarom in `Start` de actuele toestand opvragen bij de speler die de prop heeft gespawnd.
+Laat bij netwerksynchronisatie de speler die de prop heeft gespawnd de gedeelde toestand bepalen. Laat de andere clients elk bericht pas toepassen nadat ze hebben vastgesteld dat het van die speler komt. Een client kan de prop veel later laden en vraagt daarom in `Start` de actuele toestand op bij de speler die de prop heeft gespawnd.
 
-## Veelgemaakte fouten
+## Veelgemaakte fouten [#common-mistakes]
 
-Zodra de prop verdwijnt, gaat de toestand verloren. Als de prop opnieuw spawnt, krijgt die een nieuwe VM. Props hebben geen opslag-API.
+Als de prop verdwijnt, gaat ook de toestand verloren. Bij een respawn krijgt de prop een nieuwe VM en via een opslag-API is de toestand niet te herstellen, omdat props die API niet hebben.
 
-`OnPropSpawned` wordt aangeroepen voor elke prop die op deze client spawnt. Gebruik `Start` om je eigen prop te initialiseren.
+`OnPropSpawned` treedt op voor elke prop die op de client spawnt, ook als het om een andere prop gaat. Gebruik `Start` voor de initialisatie van de eigen prop.
 
-Aanroepen die alleen in werelden werken, geven op een prop stilzwijgend standaardwaarden terug. Daardoor kun je een fout over het hoofd zien. Bekijk de lijst in [Voorbeelden voor werelden](../world/index.md) voordat je code uit een wereld overzet. `[DefaultExecutionOrder]` bepaalt alleen de volgorde van WASM-behaviours binnen dezelfde VM. De volgorde ten opzichte van Unity ligt daarbuiten.
+Aanroepen die alleen in werelden werken, geven op props zonder foutmelding een standaardwaarde terug. Dat kan een fout verhullen, dus raadpleeg de lijst in [Voorbeelden voor werelden](../world/index.md) voordat code uit een wereld wordt overgezet. Ook `[DefaultExecutionOrder]` verandert de volgorde ten opzichte van Unity niet, omdat dit attribuut alleen de uitvoeringsvolgorde van WASM-scriptinstanties binnen dezelfde VM bepaalt.
 
-## Het voorbeeld
+## Voorbeeld [#included-in-this-book]
 
-Bij de [dobbelsteen](/wasm/examples/prop/dice-roller/) gooit de speler die de prop heeft gespawnd. Iedereen ziet dezelfde uitkomst en spelers die later aansluiten vragen op welke zijde boven ligt.
+In het voorbeeld [Dobbelsteen](/wasm/examples/prop/dice-roller/) gooit de speler die de prop heeft gespawnd, terwijl alle spelers dezelfde uitkomst zien. Spelers die later aansluiten, vragen op welke zijde boven ligt.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Rechten](/wasm/permissions/) behandelt het toegangsmodel en [Gebeurtenissen](/wasm/events/#prop-events) geeft de signaturen van propgebeurtenissen. In [Netwerkcommunicatie](/wasm/networking/) lees je hoe je de eigenaar de toestand laat beheren. [CVR-hostfuncties](/wasm/api/cvr-bindings/#prop) geeft de exacte namen van de bindings.
+[Rechten](/wasm/permissions/) beschrijft het toegangsmodel en [Gebeurtenissen](/wasm/events/#prop-events) bevat de signaturen van propgebeurtenissen. [Netwerkcommunicatie](/wasm/networking/) laat zien hoe de eigenaar via netwerkberichten de toestand bepaalt. De exacte namen van de bindings staan in [CVR-hostfuncties](/wasm/api/cvr-bindings/#prop).

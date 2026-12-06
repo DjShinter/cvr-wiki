@@ -1,15 +1,15 @@
 ---
 title: "Paggawa ng Script sa Tulong ng AI"
-description: "Paano gabayan ang Claude, Gemini, ChatGPT o mga lokal na model na gumamit lang ng totoong ChilloutVR Lua API, mula sa system prompt at mga reperensiya hanggang sa checklist bago i-release ang script."
+description: "System prompt, mga reperensiya at checklist para makasulat ang Claude, Gemini, ChatGPT o mga lokal na model ng mga script na gumagamit lamang ng API ng ChilloutVR para sa Lua."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Standard Lua ang karaniwang sinusulat ng mga language model. Kapag hindi nila alam ang CVR API, nag-iimbento sila ng mga tawag o gumagamit ng gaya ng `io.open`, `socket.http` o `os.execute`. Para manatili sila sa API ng laro, i-paste ang mga limitasyon sa ibaba sa system prompt, ituro sa model ang mga reperensiya, at itapat ang bawat tawag sa [Katalogo ng mga Binding](/lua/api/bindings/) bago mo i-release ang script.
+Karaniwang sumusulat sa standard Lua ang mga language model. Kapag hindi pamilyar ang model sa API ng CVR, nag-iimbento ito ng mga tawag o gumagamit ng mga function gaya ng `io.open`, `socket.http` o `os.execute`. Para API lamang ng laro ang magamit ng model, i-paste sa system prompt ang mga limitasyon sa ibaba, ipabasa rito ang mga reperensiya at tiyaking nasa [Katalogo ng mga Binding](/lua/api/bindings/) ang bawat tawag bago i-release ang script.
 
-## System prompt
+## System prompt [#system-prompt]
 
-Ilagay ang block sa ibaba kung saan nakalagay ang system prompt ng tool mo, gaya ng instructions ng Claude project, Gemini Gem, custom instructions ng ChatGPT o linyang `SYSTEM` sa Ollama Modelfile. Sapat na ang maikling kontekstong ito para maiwasan ang karamihan sa mga iniimbentong feature.
+Ilagay ang block sa ibaba sa bahaging ginagamit ng tool bilang system prompt, gaya ng mga tagubilin ng Claude project, Gemini Gem, custom instructions ng ChatGPT o linyang `SYSTEM` ng Ollama Modelfile. Ito ang pinakamaikling tagubiling sapat para maiwasan ang karamihan sa mga iniimbentong feature.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Mga page na ibibigay sa model
+## Mga reperensiya para sa model [#pages-to-give-the-model]
 
-Ipabukas sa model ang mga page na ito o ikaw na mismo ang mag-paste ng mga ito sa usapan.
+Ipabukas sa model ang mga pahinang ito o i-paste mismo sa usapan ang nilalaman ng mga ito.
 
-| Page | Impormasyong makukuha ng model |
+| Pahina | Laman at gamit |
 | --- | --- |
-| `/lua/api/bindings/` at ang mga naka-link na page ng module | Lahat ng type na magagamit sa Lua, ayon sa module na nilo-load ng `require()`. |
-| `/lua/api/context-and-permissions/` | Mga patakaran sa access. Kung wala ito, makakasulat ang model ng mga tawag na magdudulot ng error sa runtime. |
-| `/lua/api/globals/` | Mga aktuwal na pangalan ng global. |
-| `/lua/api/events/` | Mga pangalan at argument ng mga event function. |
-| `/lua/api/storage/` | Paano magpanatili ng data sa pagitan ng mga session para hindi gumamit ang model ng `io.open`. |
-| `/lua/security/` | I-paste ito kapag sinusubukan ng model na i-encrypt ang password na naka-hardcode sa script. |
-| `/lua/examples/` at `/lua/recipes/` | Mga halimbawang puwede mong sundan. |
+| `/lua/api/bindings/` at ang mga naka-link na pahina ng module | Kumpletong talaan ng mga type na magagamit sa Lua, ayon sa module na nilo-load ng `require()`. |
+| `/lua/api/context-and-permissions/` | Mga patakaran sa access na kailangan ng model para makaiwas sa mga tawag na naglalabas ng exception sa runtime. |
+| `/lua/api/globals/` | Eksaktong mga pangalan ng mga global. |
+| `/lua/api/events/` | Mga pangalan ng mga event function at ang kani-kanilang argument. |
+| `/lua/api/storage/` | Pagpapanatili ng data sa pagitan ng mga session para maiwasang gumamit ang model ng `io.open`. |
+| `/lua/security/` | I-paste ang pahinang ito kung sinusubukan ng model na i-encrypt ang password na direktang nakasulat sa code. |
+| `/lua/examples/` at `/lua/recipes/` | Mga halimbawang nagpapakita kung paano isulat ang code para sa mga karaniwang gawain. |
 
-Kung nakakapagbukas ng web page ang tool mo (Claude na may web fetch, Gemini na may grounding, o ChatGPT na may browsing), ipabukas dito ang mga URL na ito para may direktang reperensiya ito bukod sa natutuhan nito sa training.
+Kung kayang magbukas ng mga pahina sa web ang tool (Claude na may web fetch, Gemini na may grounding o ChatGPT na may browsing), ipabukas dito ang mga URL upang direktang sumangguni sa mga reperensiya sa halip na umasa sa natutuhan sa training.
 
-## Paggamit sa bawat tool
+## Mga tagubilin ayon sa tool [#tool-notes]
 
-| Tool | Mga dapat gawin |
+| Tool | Mga tagubilin |
 | --- | --- |
-| Claude | Ilagay ang block sa instructions ng project. Ipabukas ang mga URL ng reperensiya bago ito magsulat, at ipalagay lang ang mga comment kapag hindi halata ang dahilan ng code. |
-| Gemini | Gumamit ng Gem para sa block. Mas mabilis bumalik ang Gemini sa standard Lua, kaya ulitin ang mga limitasyon kapag humaba ang usapan. |
-| ChatGPT | Gumamit ng custom instructions o project. Kung reasoning model ang gamit mo, ipalista muna rito ang mga binding na balak nitong gamitin. |
-| Mga lokal na model | Panatilihing maikli at direkta ang block sa Modelfile. Madalas mag-imbento ng API ang maliliit na model, kaya nakakatulong na pagplanuhin muna ang model bago ito magsulat. |
+| Claude | Idagdag ang block sa mga tagubilin ng project. Ipabukas sa Claude ang mga URL ng reperensiya bago ito magsulat ng code, at ipalagay lamang ang comment kapag hindi agad malinaw kung bakit kailangan ang code. |
+| Gemini | Ilagay ang block sa isang Gem. Dahil mas mabilis bumalik sa standard Lua ang Gemini, ulitin ang mga limitasyon kapag humahaba ang usapan. |
+| ChatGPT | Ilagay ang block sa custom instructions o sa isang project. Mas maayos ang resulta sa reasoning model kung ipalilista muna rito ang mga binding na balak nitong gamitin. |
+| Mga lokal na model | Sa Modelfile, banggitin nang maikli at tuwiran ang mga limitasyon. Madalas mag-imbento ng API ang maliliit na model, kaya makatutulong ang prompt na naghihiwalay sa dalawang yugto, ang pagpaplano at ang pagsulat. |
 
-## Template ng request
+## Template ng kahilingan [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Ipalista muna sa model ang mga module at event nito at paghintayin ito ng kumpirmasyon mo. Dito mo mahuhuli ang karamihan sa mga inimbentong API bago pa maisama sa code.
+Ipalista muna sa model ang mga module at event na gagamitin nito at sabihing maghintay ng kumpirmasyon bago magsulat. Sa ganitong paraan, matutukoy ang karamihan sa mga inimbentong API bago pa mapasama sa code.
 
-## Mga karaniwang pagkakamali
+## Mga karaniwang pagkakamali [#common-mistakes]
 
-| Pagkakamali | Mangyayari sa laro |
+| Pagkakamali | Epekto o tamang paraan |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Walang malo-load sa mga ito dahil walang networking ang Lua sa laro. |
-| `io.open`, `os.execute` | Wala ang mga ito. Gamitin ang `Storage` para manatili ang data at ang `UnityEngine.Time` o `os.time()` para sa oras. |
-| `pcall` / `error` | Hindi naka-load ang library para sa paghawak ng error. Suriin muna ang mga value, halimbawa gamit ang `IsValid`, bago tumawag. |
-| `debug.*`, `load`, `loadstring` | Wala ang mga ito. |
-| Mga global na puro lowercase o inimbentong pangalan (`players`, `boundObjects`, `PublicBin`) | Nasa [Mga Global](/lua/api/globals/) ang mga aktuwal na pangalan. |
-| Mahahabang coroutine para sa timing | Sa mga event tumatakbo ang script, kaya mas bagay ang timer sa `Update()`. |
-| Pagmo-monkey-patch ng mga type na may binding | Userdata ang mga Unity at CVR object na may wrapper, kaya papalya ang `setmetatable` sa mga ito. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Hindi maglo-load ang alinman sa mga module na ito dahil walang networking sa Lua ng laro. |
+| `io.open`, `os.execute` | Hindi magagamit ang mga function na ito. Para mapanatili ang data sa pagitan ng mga session, gamitin ang `Storage`. Para sa oras, gamitin ang `UnityEngine.Time` o `os.time()`. |
+| `pcall` / `error` | Hindi naka-load ang library para sa paghawak ng mga error, kaya suriin muna ang mga value bago tumawag, halimbawa gamit ang `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Hindi magagamit ang mga ito. |
+| Mga global na puro maliliit ang titik o inimbento ang pangalan (`players`, `boundObjects`, `PublicBin`) | Gamitin ang mga eksaktong pangalan sa [Mga Global](/lua/api/globals/). |
+| Mahahabang coroutine para sa timing | Dahil tumatakbo ang script bilang tugon sa mga event, mas angkop ang mga timer sa `Update()`. |
+| Pag-monkey-patch sa mga type na may binding | Mabibigo ang `setmetatable` sa mga Unity at CVR object na may wrapper dahil userdata ang mga ito. |
 
-## Checklist bago mo i-release ang script
+## Checklist bago ang release [#checklist-before-you-ship]
 
-1. Isa sa walong module na puwedeng i-load ang bawat `require(...)`.
-2. Nasa reperensiya ng mga binding ang bawat tawag sa method. I-paste ulit sa model ang script kasama ang page ng mga binding at ipatukoy ang anumang hindi nito mahanap doon.
-3. Mga declaration at event function lang ang tumatakbo sa top level.
-4. Walang naka-hardcode na secret (tingnan ang [Seguridad](/lua/security/)).
-5. May check gamit ang `IsWornByMe` o `IsSpawnedByMe` ang mga tawag na para lang sa may-ari.
-6. Sa mga storage key na itinakda mo lang nagsusulat ang script, dahil nananatili ang data ng private bin sa pagitan ng mga session.
+1. Tiyaking isa sa walong suportadong module ang nilo-load ng bawat `require(...)`.
+2. Tiyaking nakalista sa reperensiya ng mga binding ang bawat method na tinatawag ng script. I-paste muli sa model ang script kasama ang pahina ng mga binding, at ipatukoy ang anumang tawag na hindi nito mahanapan ng batayan sa reperensiya.
+3. Tiyaking mga declaration at event function lamang ang tumatakbo sa top level.
+4. Tiyaking walang secret na direktang nakasulat sa code (tingnan ang [Seguridad](/lua/security/)).
+5. Lagyan ng pagsusuri gamit ang `IsWornByMe` o `IsSpawnedByMe` ang mga tawag na para lamang sa may-ari.
+6. Tiyaking sa mga itinakdang storage key lamang nagsusulat ang script dahil nananatili ang data sa private bin sa pagitan ng mga session.
 
-## Kapag hindi makausad ang model
+## Ano ang gagawin kapag hindi makausad ang model sa pagsulat ng script? [#when-the-model-is-stuck]
 
-Ibigay ang pangalan ng wrapper class. Nakalista sa mga page ng binding ang mga class na gaya ng `_LUAINSTANCE_ScriptedCamera`. Mas madaling matukoy ng model ang tinutukoy mo kung may eksaktong pangalan ito.
+Ibigay ang eksaktong pangalan ng wrapper class na nakalista sa mga pahina ng binding, gaya ng `_LUAINSTANCE_ScriptedCamera`. Mas madaling matukoy ng model ang tamang class kung may eksaktong pangalan itong pagbabatayan sa halip na paglalarawan lamang.
 
-Bago ito magsulat ng script, itanong kung paano mo masusuri sa laro kung gumagana ang script. Kung kulang pa rin ang sagot, sumubok ng ibang model dahil iba-iba ang mga detalyeng nakakaligtaan ng bawat model.
+Bago ipasulat ang script, itanong muna sa model kung paano malalaman sa loob ng laro kung gumagana ang script. Kung hindi pa rin ito nakatulong, sumubok ng ibang model dahil magkakaiba ang mga detalyeng nakakaligtaan ng bawat isa.
 
-## Tingnan din
+## Mga kaugnay na pahina [#see-also]
 
-[Pagsisimula](/lua/getting-started/), [Reperensiya ng API](/lua/api/), [Konteksto at mga Pahintulot](/lua/api/context-and-permissions/) at [Gabay sa Seguridad](/lua/security/).
+[Pagsisimula sa Lua](/lua/getting-started/), [Reperensiya ng Lua API](/lua/api/), [Context at mga Pahintulot](/lua/api/context-and-permissions/) at [Gabay sa Seguridad para sa mga Creator](/lua/security/).

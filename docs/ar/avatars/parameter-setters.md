@@ -1,14 +1,14 @@
 ---
 title: "طرق ضبط المعاملات"
-description: "كل مسار يكتب إلى معاملات Animator للشخصية الافتراضية وقت التشغيل، بما في ذلك OSC وقائمة AAS وملفات الإعدادات وتدفّقات المعاملات وبرامج تشغيل Animator والتلامس والمستشعرات وLua وWASM، وأيّها يزامن القيم."
+description: "مسارات الكتابة إلى معاملات Animator للأفاتار وقت التشغيل عبر OSC وقائمة AAS وملفات الإعدادات وتدفّقات المعاملات وبرامج تشغيل Animator والتلامس والمستشعرات وLua وWASM، وبيان المسارات التي تزامن القيم."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 sourceHash: "5d923478d984"
 ---
 
-يمكنك الكتابة إلى معاملات الشخصية الافتراضية من مواضع عديدة، ويحدّد المسار الذي تسلكه الكتابة ما إذا كانت القيمة ستتزامن. تنتهي معظم المسارات إلى `AvatarAnimatorManager.SetParameter`، التي تتجاوز المعاملات الأساسية والخاضعة لمنحنيات الحركة وتحدّث حمولة مزامنة AAS على عميل اللاعب الذي يستخدم الشخصية. وللشخصية المحلية، تستدعيها `PlayerSetup.ChangeAnimatorParam` وتحدّث القوائم أيضًا. أما مسارات التلامس والمستشعرات وWASM فتستدعي `Animator` في Unity مباشرة، ولذلك لا يتعدّى التغيير Animator المحلي.
+تتعدّد طرق ضبط معاملات الأفاتار، وتتوقّف مزامنة القيمة على مسار الكتابة. وتستدعي معظم المسارات الدالة `AvatarAnimatorManager.SetParameter`، التي تستبعد المعاملات الأساسية والخاضعة لمنحنيات الحركة وتحدّث حمولة بيانات مزامنة AAS لدى عميل اللاعب الذي يستخدم الأفاتار. وفي الأفاتار المحلي تستدعيها الدالة `PlayerSetup.ChangeAnimatorParam`، التي تتولّى أيضًا تحديث القوائم. أمّا مسارات التلامس والمستشعرات وWASM فتستدعي دوال مكوّن `Animator` في Unity مباشرة، فيقتصر أثر الكتابة على المكوّن لدى العميل المحلي.
 
-## مسارات الكتابة
+## مسارات الكتابة [#mechanisms]
 
 | الآلية | كود اللعبة | المسار | هل تتزامن القيمة؟ |
 | --- | --- | --- | --- |
@@ -22,9 +22,9 @@ sourceHash: "5d923478d984"
 | Lua | `ABI_RC.API.Avatar` | تستدعي `Avatar.SetParameter` الدالة `ChangeAnimatorParam` على الشخصية المحلية، و`AvatarAnimatorManager.SetParameter` على النسخ البعيدة (يبقى التغيير محليًا). انظر [AvatarAPI](/lua/api/avatar-api#animator-parameters). | على الشخصية المحلية |
 | WASM | نطاق الأسماء `WasmScripting.Bindings.UnityEngine` | تستدعي النصوص البرمجية `Animator.SetBool` أو `SetFloat` أو `SetInteger` أو `SetTrigger` من Unity على مكوّنات Animator التي تستطيع الوصول إليها. | لا |
 
-تعني «لا» أن عملية الكتابة لا تمرّ عبر حمولة AAS. وعادةً ما يكفي ذلك للتلامس والمستشعرات، لأنها تعمل عادةً لدى كل عميل، فيحسب كل عميل قيمته محليًا.
+تشير «لا» في الجدول إلى أن كتابة القيمة لا تحدّث حمولة بيانات AAS. ويكفي ذلك عادةً للتلامس والمستشعرات، إذ تجري العادة أن تعمل مكوّناتها لدى جميع العملاء، فيحسب كلّ عميل قيمته محليًا.
 
-## الدالة المركزية لتوجيه التحديثات
+## توجيه تحديثات المعاملات إلى القوائم [#the-central-dispatcher]
 
 ```csharp
 public void ChangeAnimatorParam(string parameterName, float value,
@@ -41,11 +41,11 @@ public void ChangeAnimatorParam(string parameterName, float value,
 }
 ```
 
-تكون قيمة `ParameterChangeSource` واحدة من `Default` أو `QuickMenu` أو `MainMenu` أو `OSC`. ولا تحدّد هذه القيمة إلا القوائم التي تُبلّغ بالتغيير، حتى لا تتلقى القائمة تحديثًا بشأن تغيير أجرته بنفسها. أما الكتابة نفسها فتمرّ دائمًا عبر `AvatarAnimatorManager.SetParameter`.
+تقتصر وظيفة `ParameterChangeSource`، بقيمها `Default` و`QuickMenu` و`MainMenu` و`OSC`، على تحديد القوائم التي يصلها إشعار التغيير كي لا يُرسل التحديث إلى القائمة التي صدر عنها. وتتمّ الكتابة نفسها دائمًا عبر `AvatarAnimatorManager.SetParameter`.
 
-## حماية المعاملات المخصّصة للقراءة فقط
+## حماية المعاملات المقيّدة بالقراءة فقط [#read-only-protection]
 
-في مدير Animator، لا تكتب `SetParameter(name, value)` القيمة إلا إذا كان المعامل موجودًا وصالحًا ومتاحًا للكتابة.
+لا تكتب الدالة `SetParameter(name, value)` في مدير Animator إلا إلى معامل موجود وصالح ومتاح للكتابة.
 
 ```csharp
 if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
@@ -55,19 +55,19 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 }
 ```
 
-يكون المعامل للقراءة فقط إذا كان خاضعًا لمنحنى حركة أو كان واحدًا من [المعاملات الأساسية](/avatars/animator-parameters/) الـ25، التي تشمل الآن `Swimming` و`AFK` و`IsAnimatorEnabled` (كانت البنى السابقة تتيح الكتابة إليها). تكتب اللعبة المعاملات الأساسية عبر خصائص محدّدة النوع في `AvatarAnimatorManager`، مثل `MovementX = 1f`، وتتجاوز تلك الخصائص هذا الفحص.
+يصبح المعامل للقراءة فقط إذا تحكّم فيه منحنى حركة أو كان من بين [المعاملات الأساسية](/avatars/animator-parameters/) الخمسة والعشرين، التي باتت تضمّ `Swimming` و`AFK` و`IsAnimatorEnabled` بعدما كانت النسخ السابقة تتيح الكتابة إليها. وتكتب اللعبة المعاملات الأساسية عبر خصائص محدّدة النوع في `AvatarAnimatorManager`، كما في `MovementX = 1f`، وتتجاوز هذه الخصائص فحص قابلية الكتابة.
 
-## ما يحدث عند المزامنة
+## تحديث حمولة بيانات المزامنة [#sync-side-effects]
 
-يعيد `AvatarAnimatorManager` تعريف دوال كتابة القيم العشرية والصحيحة والمنطقية. بعد الكتابة إلى Animator يطلق الأحداث `OnParameterChangedFloat` و`Int` و`Bool` (يستخدمها OSC لإرسال القيم الصادرة). وعلى عميل اللاعب الذي يستخدم الشخصية، يحدّث أيضًا خانة المعامل في حمولة AAS ويضع عليها علامة تدلّ على تغيّرها. يتخطّى هذه الخطوة للمعاملات التي لا خانات لها في تخطيط المزامنة. ويشمل ذلك المعاملات المحلية ذات البادئة `#` والمشغّلات والمعاملات التي تتجاوز الميزانية، وجميع معاملات أي شخصية لم تُفعّل فيها Advanced Avatar Settings. ولا تدخل المشغّلات في الحمولة مطلقًا. تجد تفاصيل التخطيط في [إدارة المزامنة في AAS](/avatars/aas-bookkeeping/).
+يعيد `AvatarAnimatorManager` تعريف دوال كتابة الأعداد ذات الفاصلة العائمة والأعداد الصحيحة والقيم المنطقية. فبعد أن يكتب القيمة في مكوّن Animator، يطلق الأحداث `OnParameterChangedFloat` و`Int` و`Bool`، التي يستخدمها نظام OSC لإرسال القيم. ويحدّث أيضًا خانة المعامل في حمولة بيانات AAS لدى عميل اللاعب الذي يستخدم الأفاتار ويؤشّر إلى تغيّرها. ويقتصر تحديث الحمولة على المعاملات التي لها خانة في تخطيط المزامنة، فتُستثنى المعاملات المحلية ذات البادئة `#` والمعاملات التي تتجاوز الميزانية وجميع معاملات الأفاتار الذي لا تكون فيه Advanced Avatar Settings مفعّلة. ولا تُكتب معاملات الإطلاق في الحمولة في أيّ حال. وترد تفاصيل التخطيط في [إدارة المزامنة في AAS](/avatars/aas-bookkeeping/).
 
-:::note[Coming in public-nightly]
-منذ البنية 27075534 (2026-12-02)، تتذكّر اللعبة آخر قيمة عشرية أو صحيحة أو منطقية كتبتها لكل معامل، وتتخطّى كتابة القيمة نفسها مرة أخرى دون التحقّق من القيمة الحالية في Animator. ويستمر ذلك حتى تعيد اللعبة نفسها ضبط Animator، مثلما يحدث بعد استبدال مقطع حركة. فإذا غيّر التلامس أو أحد المستشعرات أو دالة ضبط `Animator` من Lua القيمة في هذه الأثناء، فلن يكون لإعادة كتابة القيمة السابقة عبر `SetParameter` أو `ChangeAnimatorParam` أو أحد برامج تشغيل Animator أي أثر. وتُستثنى المشغّلات من هذه القاعدة، فهي تعمل عند كل كتابة.
+:::note[قريبًا في public-nightly]
+بدءًا من النسخة 27075534 (2026-12-02)، تحتفظ اللعبة بآخر قيمة كتبتها لكلّ معامل من نوع Float أو Int أو Bool، وتتجاوز أيّ محاولة لكتابة القيمة نفسها من غير أن تفحص القيمة الموجودة فعليًا في مكوّن Animator. ويستمرّ ذلك إلى أن تعيد اللعبة نفسها ضبط المكوّن، كما يحدث بعد استبدال مقطع حركة. فإذا غيّر أحد مكوّنات التلامس أو المستشعرات أو دالة ضبط `Animator` من Lua القيمة في أثناء ذلك، فلن تؤثّر إعادة كتابة القيمة السابقة عبر `SetParameter` أو `ChangeAnimatorParam` أو أحد برامج تشغيل Animator. وتُستثنى معاملات الإطلاق، إذ تُطلَق عند كلّ كتابة.
 :::
 
-## توجيه رسائل OSC
+## توجيه رسائل OSC [#osc-dispatch]
 
-تسجّل `OSCAvatarModule` طابورًا لكل نوع من القيم. ويبحث كل طابور عن المعامل وفق قيمة تجزئة اسمه، ثم يستدعي `ChangeAnimatorParam` مع `ParameterChangeSource.OSC`.
+تسجّل وحدة `OSCAvatarModule` طابورًا مستقلًا لكلّ نوع من القيم. وعند معالجة قيمة في أيّ من هذه الطوابير، يبحث معالج الطابور عن المعامل المطابق لقيمة تجزئة اسمه، ثم يستدعي `ChangeAnimatorParam` مع `ParameterChangeSource.OSC`.
 
 ```csharp
 _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
@@ -77,4 +77,4 @@ _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
 });
 ```
 
-تُرسل القيم المنطقية على هيئة `1` أو `0`. إذا كنت تكتب تعديلًا للعبة وتريد مراقبة عمليات الكتابة الواردة عبر OSC، فاستخدم دوال ردّ النداء الساكنة `OnIncomingAvatarFloatOSCParameter` و`OnIncomingAvatarIntOSCParameter` و`OnIncomingAvatarBoolOSCParameter` و`OnIncomingAvatarNullOSCParameter`.
+تُرسل القيم المنطقية في صورة `1` أو `0`. وتتيح دوال الاستدعاء الراجع الساكنة `OnIncomingAvatarFloatOSCParameter` و`OnIncomingAvatarIntOSCParameter` و`OnIncomingAvatarBoolOSCParameter` و`OnIncomingAvatarNullOSCParameter` لتعديلات اللعبة مراقبة عمليات الكتابة الواردة عبر OSC.

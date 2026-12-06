@@ -1,16 +1,16 @@
 ---
-title: الحفظ بالتسلسل
-description: "حقول WasmBehaviour التي تنقل قيمها من Inspector إلى النص البرمجي عند تشغيله، وكيف تضمّن الحقول أو تستبعدها باستخدام السمات."
+title: التسلسل
+description: "حقول WasmBehaviour التي تصل قيمها من لوحة Inspector إلى النص البرمجي عند التشغيل، وكيفية تضمين الحقول في التسلسل أو استبعادها منه بالسمات."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 sourceHash: "325d825ffc60"
 ---
 
-تصل القيم التي تضبطها لمكوّن `WasmBehaviour` في Inspector داخل Unity إلى نصك البرمجي عبر الحفظ بالتسلسل. يحفظ البناء الحالة بقيمها الأولية، وتستعيدها بيئة WASM الضيفة عند إنشاء مثيل المكوّن. تُحفظ الحقول العامة ذات الأنواع المدعومة تلقائيًا. أضف `[WasmSerialized]` لتضمين الحقول الخاصة أو الأصناف المخصّصة، و`[NonWasmSerialized]` لاستبعاد حقل عام.
+تصل قيم الحقول المضبوطة لمكوّن `WasmBehaviour` في لوحة Inspector في Unity إلى النص البرمجي عن طريق التسلسل. ففي أثناء البناء تُسلسَل حالة المكوّن لتثبيت قيمها الأولية، ثم تستعيد بيئة WASM الضيفة تلك الحالة عند إنشاء مثيل من المكوّن. يشمل التسلسل افتراضيًا الحقول العامة من الأنواع المدعومة، وتتيح سمة `[WasmSerialized]` تضمين الحقول الخاصة أو الأصناف المخصّصة، بينما تستبعد سمة `[NonWasmSerialized]` حقلًا عامًا.
 
-## السلوك الافتراضي
+## السلوك الافتراضي [#default-behavior]
 
-إذا لم تضع سمة على الحقل، فلا يُحفظ بالتسلسل إلا إذا كان حقل مثيل عامًا في صنف يرث من `WasmBehaviour` (أو في سلسلة أصناف قابلة للحفظ بالتسلسل)، وكان نوعه من الأنواع المدعومة أدناه. ترد هذه القائمة في تعليق توثيق `WasmSerializedAttribute`.
+في غياب السمة، لا يُسلسَل الحقل إلا إذا كان حقل مثيل عامًا في صنف مشتق من `WasmBehaviour` أو ضمن سلسلة من الأصناف القابلة للتسلسل، وكان نوعه في الحالتين من الأنواع المدعومة أدناه. والقائمة مأخوذة من التعليق التوثيقي لسمة `WasmSerializedAttribute`.
 
 | الفئة | الأنواع |
 | --- | --- |
@@ -18,11 +18,11 @@ sourceHash: "325d825ffc60"
 | كائنات Unity | الأصناف التي ترث من `UnityEngine.Object`، ومنها `GameObject` و`Component` و`ScriptableObject` والأصول |
 | حاويات البيانات | `T[]` و`IList<T>` و`IDictionary<K,V>`، بشرط أن تكون الأنواع `T` و`K` و`V` نفسها قابلة للحفظ بالتسلسل |
 
-تُحفظ بنى Unity (مثل `Vector3` و`Quaternion` و`Color` و`Bounds`) عبر الآلية المخصّصة لأنواع Unity، ما دام النوع ضمن الواجهات المربوطة بـ WASM. والبنى القياسية مربوطة بالفعل.
+تُسلسَل بنى Unity، مثل `Vector3` و`Quaternion` و`Color` و`Bounds`، عبر الآلية المخصّصة لأنواع Unity ما دام النوع متاحًا عبر واجهات الربط في WASM، وهو شرط تستوفيه البنى القياسية.
 
-## السمات
+## السمات [#the-attributes]
 
-تجد السمتين في نطاق الأسماء `WasmScripting`، وهما `WasmScripting.WasmSerializedAttribute` و`WasmScripting.NonWasmSerializedAttribute`.
+يضمّ نطاق الأسماء `WasmScripting` السمتين `WasmScripting.WasmSerializedAttribute` و`WasmScripting.NonWasmSerializedAttribute`.
 
 ```csharp
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
@@ -32,9 +32,9 @@ public class WasmSerializedAttribute : Attribute {}   // include
 public class NonWasmSerializedAttribute : Attribute {} // exclude
 ```
 
-### وضع `[WasmSerialized]` على حقل
+### سمة `[WasmSerialized]` على حقل [#wasmserialized-on-a-field]
 
-ضع هذه السمة على حقل غير عام لتضمينه في الحفظ بالتسلسل.
+يشمل التسلسل الحقل غير العام عند إضافة هذه السمة إليه.
 
 ```csharp
 public partial class LapState : WasmBehaviour
@@ -43,9 +43,9 @@ public partial class LapState : WasmBehaviour
 }
 ```
 
-### وضع `[WasmSerialized]` على صنف
+### سمة `[WasmSerialized]` على صنف [#wasmserialized-on-a-class]
 
-ضع السمة على الصنف المخصّص نفسه إذا أردت حفظ حقوله بالتسلسل وكان الصنف من خارج Unity. من دونها، تصل آلية الحفظ بالتسلسل إلى المرجع في الصنف الحاوي وتتجاوز كل ما بداخله.
+يتطلّب تسلسل حقول أيّ صنف مخصّص من خارج Unity إضافة السمة إلى الصنف نفسه. ففي غيابها تصل آلية التسلسل إلى مرجع الكائن في الصنف الحاوي، لكنها تتجاوز جميع محتويات الكائن.
 
 ```csharp
 [WasmSerialized]
@@ -61,9 +61,9 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### وضع `[NonWasmSerialized]` على حقل عام
+### سمة `[NonWasmSerialized]` على حقل عام [#nonwasmserialized-on-a-public-field]
 
-استخدم هذه السمة لاستبعاد الحالة المؤقّتة لواجهة المستخدم أو حالة تنقيح الأخطاء من الحفظ بالتسلسل.
+تتيح هذه السمة استبعاد الحالة المؤقّتة لواجهة المستخدم أو الحالة الخاصة بتنقيح الأخطاء من التسلسل.
 
 ```csharp
 public partial class Hud : WasmBehaviour
@@ -73,14 +73,14 @@ public partial class Hud : WasmBehaviour
 }
 ```
 
-## متى يجري الحفظ بالتسلسل
+## مراحل التسلسل واستعادة البيانات [#when-serialization-happens]
 
-1. أثناء البناء، تستدعي `WasmBuildProcessor.BuildScripts` الدالة `WasmSerializer.SerializeBehaviour(component, eventContext)` لكل مكوّن `WasmBehaviour` في المشهد. تحفظ الدالة حالة Inspector على هيئة `WasmSerializedObject` يضمّ `references[]` وكتلة بيانات ثنائية، وتُخزّن النتيجة في `WasmRuntimeBehaviour.serializationData` على المكوّن البديل.
-2. في وقت التشغيل، تعطي `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` كل مكوّن تشغيل مرجع WASM أثناء إعداد الآلة الافتراضية. ثم تنسخ `MarshalSerializedObject(vmData)` كتلة البيانات المحفوظة بالتسلسل إلى ذاكرة البيئة الضيفة وتعيد مؤشرًا إليها، وتطلب `_deserializeInstance(handle, ptr)` من البيئة الضيفة إعادة بناء حالة الحقول من تلك البيانات.
+1. في مرحلة البناء، تنفّذ `WasmBuildProcessor.BuildScripts` الاستدعاء `WasmSerializer.SerializeBehaviour(component, eventContext)` لكل مكوّن `WasmBehaviour` في المشهد، فيلتقط الاستدعاء الحالة المضبوطة في لوحة Inspector على هيئة كائن `WasmSerializedObject` يضمّ مصفوفة `references[]` وكتلة بيانات ثنائية. وتُخزَّن النتيجة على المكوّن البديل في `WasmRuntimeBehaviour.serializationData`.
+2. في وقت التشغيل، وأثناء إعداد الآلة الافتراضية، تخصّص `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` مرجع WASM لكل مكوّن تشغيل. ثم تنسخ `MarshalSerializedObject(vmData)` كتلة البيانات المتسلسلة إلى ذاكرة البيئة الضيفة وتعيد مؤشّرًا إليها، فتستعيد البيئة الضيفة حالة الحقول من تلك البيانات عند استدعاء `_deserializeInstance(handle, ptr)`.
 
-تحتوي البيانات أيضًا على `references[]`، وهي مصفوفة من مراجع كائنات Unity، لذلك تظل مراجع حقول GameObject وComponent صالحة من مرحلة البناء إلى وقت التشغيل.
+وتحمل كتلة البيانات أيضًا مصفوفة `references[]` التي تضمّ مراجع كائنات Unity، ولذلك تظلّ المراجع في حقول GameObject وComponent صالحة من مرحلة البناء إلى وقت التشغيل.
 
-## ما لا يُحتفظ به عند الحفظ بالتسلسل
+## البيانات التي لا تنتقل بالتسلسل [#what-does-not-survive-serialization]
 
 | البيانات | السبب |
 | --- | --- |
@@ -89,15 +89,15 @@ public partial class Hud : WasmBehaviour
 | الحقول على مستوى النوع | تتبع الحالة العمومية للبيئة الضيفة وتبقى مشتركة بين مكوّنات التشغيل حتى يُعاد تشغيل الآلة الافتراضية. |
 | المفوّضات ومؤشرات الدوال والمؤشرات الأصلية الخام | لا تنتقل إلى بيئة التشغيل. |
 
-## UnityEvents
+## UnityEvents [#unityevents]
 
-تُعاد كتابة الاستدعاءات الدائمة التي تضيفها في Inspector داخل Unity، مثل الاستدعاءات في `Button.onClick`، بحيث تستدعي `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` بعد البناء. يتغيّر هدف الاستدعاء وحده وتبقى حالة `m_Arguments` و`m_Mode` المحفوظة بالتسلسل كما هي. راجع [إعادة توصيل أحداث Unity](unity-events-rewiring.md) للتفاصيل.
+أثناء البناء، يُعاد توجيه الاستدعاءات الدائمة المضافة من لوحة Inspector في Unity، ومنها الاستدعاءات المرتبطة بـ `Button.onClick`، لتتّجه إلى `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. ويقتصر التغيير على هدف الاستدعاء، إذ تبقى الحالة المتسلسلة في `m_Arguments` و`m_Mode` كما هي. وترد تفاصيل الآلية في صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md).
 
-## الواجهة
+## واجهة التسلسل [#interface]
 
-تتعرّف آلية الحفظ بالتسلسل على الأنواع التي تشملها من خلال الواجهة الواصمة `IWasmSerialized` (بصيغتَي الاسم `WasmScripting.IWasmSerialized` و`IWasmSerialized`)، التي ينفّذها `WasmBehaviour` ضمنيًا.
+تحدّد آلية التسلسل الأنواع المشاركة من خلال الواجهة الواصمة `IWasmSerialized`، بصيغتَي الاسم `WasmScripting.IWasmSerialized` و`IWasmSerialized`، وهي واجهة ينفّذها `WasmBehaviour` ضمنيًا.
 
-## إرشادات عملية
+## إرشادات عملية [#practical-guidance]
 
 | البيانات | ما تفعله |
 | --- | --- |
@@ -106,6 +106,6 @@ public partial class Hud : WasmBehaviour
 | البيانات المخزّنة مؤقّتًا أو حالة واجهة المستخدم التي تعيد بناءها في `Start` أو `OnEnable` | ضع `[NonWasmSerialized]` على الحقل العام، أو اترك الحقل خاصًا من دون `[WasmSerialized]`. |
 | أنواع البيانات المخصّصة | ضع `[WasmSerialized]` على الصنف. وتسري على حقوله القواعد المعتادة الخاصة بالحقول العامة والسمات. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تبيّن صفحة [كتابة نص WASM برمجي](authoring.md) موضع هذه السمات في خطوات العمل المعتادة، وتتتبّع صفحة [دورة الحياة في وقت التشغيل](runtime-lifecycle.md) مسار استدعاء `_deserializeInstance`. وإذا احتجت إلى تعديل الحالة عند حفظها أو استعادتها، فراجع نقطتَي الربط `OnBeforeSerialize` و`OnAfterDeserialize` في صفحة [الأحداث](events.md).
+توضّح صفحة [كتابة نصوص WASM البرمجية](authoring.md) موضع هذه السمات في خطوات العمل المعتادة، وتتتبّع صفحة [دورة حياة النص البرمجي](runtime-lifecycle.md) مسار الاستدعاء `_deserializeInstance`. ولتعديل الحالة عند تسلسلها أو استعادتها، تتوفّر نقطتا الربط `OnBeforeSerialize` و`OnAfterDeserialize` الموضّحتان في صفحة [الأحداث](events.md).

@@ -1,39 +1,39 @@
 ---
 title: "CVR World Modifiers"
-description: "Ældre komponent til verdensindstillinger, som CCK beholder til gamle scener. Den er skjult i menuen Add Component, og spillet indlæser den ikke."
+description: "Ældre komponent til at tilsidesætte verdensindstillinger. CCK beholder den til ældre scener, selv om den er skjult i menuen Add Component og ikke indlæses af spillet."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers er en ældre komponent, som gav dig mulighed for at tilsidesætte en verdens indstillinger for stemmerækkevidde, bevægelse og tilladelser. Klassen følger stadig med CCK, så gamle scener kan deserialiseres. Den er skjult i menuen Add Component, og der findes ingen tilsvarende klasse i spillet. Du finder de tilsvarende indstillinger på [CVR World](cvr-world).
+CVR World Modifiers blev tidligere brugt til at tilsidesætte en verdens indstillinger for stemmers rækkevidde, bevægelse og tilladelser. CCK indeholder stadig klassen, så ældre scener kan deserialiseres, men komponenten er skjult i menuen Add Component, og spillet har ingen tilsvarende klasse. Angiv de tilsvarende indstillinger i [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tilladelseslisten" variant="caution" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
-| `voiceCommsMinDistance` | `float` | `1.5` | Afstand, hvor stemmer begynder at blive dæmpet. Fra 1 til 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Afstand, hvor stemmedæmpningen når sit maksimum. Fra 3 til 50. |
-| `baseMovementSpeed` | `float` | `2` | Grundhastighed ved gang. |
-| `jumpHeight` | `float` | `1` | Hoppehøjde. |
-| `disableJumping` | `bool` | `false` | Slår hop fra. |
-| `disableFlight` | `bool` | `false` | Slår flyvning fra. |
-| `disableTeleportRequests` | `bool` | `false` | Slår teleporteringsanmodninger fra. |
-| `disableProps` | `bool` | `false` | Slår props fra. |
-| `newtonEnabled` | `bool` | `false` | Under overskriften "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Under overskriften "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Under overskriften "Newton Runtime". |
+| `voiceCommsMinDistance` | `float` | `1.5` | Afstanden, hvor dæmpningen af stemmelyden begynder (fra 1 til 5). |
+| `voiceCommsMaxDistance` | `float` | `10` | Afstanden, hvor dæmpningen af stemmelyden når sit maksimum (fra 3 til 50). |
+| `baseMovementSpeed` | `float` | `2` | Grundværdien for ganghastigheden. |
+| `jumpHeight` | `float` | `1` | Højden på spillerens hop. |
+| `disableJumping` | `bool` | `false` | Forhindrer spillere i at hoppe. |
+| `disableFlight` | `bool` | `false` | Forhindrer spillere i at flyve. |
+| `disableTeleportRequests` | `bool` | `false` | Deaktiverer teleporteringsanmodninger. |
+| `disableProps` | `bool` | `false` | Deaktiverer props. |
+| `newtonEnabled` | `bool` | `false` | Felt under Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Felt under Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Felt under Newton Runtime. |
 
-## Sådan virker komponenten
+## Kompatibilitet [#behaviour]
 
-Klassen er markeret med `[AddComponentMenu("")]`, så du kan ikke tilføje den fra menuen i nyere versioner af CCK. Spilfilerne indeholder ingen `CVRWorldModifiers`, og indholdsfilteret har ingen regel for den. Felternes værdier har derfor ingen virkning i spillet.
+Attributten `[AddComponentMenu("")]` skjuler komponenten, så den ikke kan tilføjes via menuen i de aktuelle versioner af CCK. Spillet indeholder ingen `CVRWorldModifiers`, og indholdsfilteret har ingen regel for komponenten, så felternes værdier har ingen virkning i spillet.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).
+Læs også om [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).
 
-## Kilde
+## Kilde [#source]
 
-Komponenten er `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.
+Komponenten er defineret som `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.

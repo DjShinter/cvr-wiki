@@ -1,17 +1,17 @@
 ---
-title: "运行时生成网格（摇晃的立方体）"
-description: "用世界脚本生成立方体网格，将其赋给 Mesh Filter 和 Mesh Collider，再让顶点来回摆动。"
+title: "运行时生成网格（摆动的立方体）"
+description: "世界脚本生成立方体网格后，将网格赋给 Mesh Filter 和 Mesh Collider，并让顶点来回摆动。"
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-这个世界脚本完全用代码生成立方体网格，将它赋给已绑定的 `MeshFilter` 和 `MeshCollider`，然后每帧移动网格顶点，让立方体摇晃。网格构造函数只能在世界脚本中调用，因此这个示例需要放在世界里。
+脚本完全通过代码生成立方体网格，将其赋给已绑定的 `MeshFilter` 和 `MeshCollider`，再逐帧调整顶点位置，让立方体来回摆动。网格构造函数只在世界脚本中可用，因此必须将这个脚本挂载到世界上。
 
-每帧摇晃网格只是为了演示。每帧更新网格的开销很大。实际制作世界时，建议只生成一次网格，之后保持不变。
+这里的摆动效果仅用于演示，因为在更新循环中修改网格的开销很大。实际制作世界时，建议只生成一次网格，此后保持网格不变。
 
-为了让新的碰撞形状生效，脚本每次修改网格后都会先禁用 Mesh Collider 组件，再重新启用它。
+修改网格后，新的碰撞形状不会自动生效，因此脚本每次修改后都会将 Mesh Collider 禁用，再重新启用，以此更新碰撞形状。
 
-在 Bound Objects 中添加 MeshFilter 和 MeshCollider，分别命名为 `meshFilter` 和 `meshCollider`。绑定时拖入组件本身。如果你想绑定 GameObject，就修改脚本，在这些对象上调用 `GetComponent` 来获取组件。
+将 Mesh Filter 和 Mesh Collider 组件本身绑定到 Bound Objects，分别命名为 `meshFilter` 和 `meshCollider`。如果改用 GameObject 作为绑定对象，须修改脚本，对这两个对象调用 `GetComponent` 获取对应的组件。
 
 ```lua
 

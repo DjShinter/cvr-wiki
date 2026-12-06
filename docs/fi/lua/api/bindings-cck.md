@@ -1,161 +1,161 @@
 ---
 title: "CCK- ja RCC-sidonnat"
-description: "CCK-komponentit ja Realistic Car Controllerin tyypit, joita voit käyttää ChilloutVR:n Luassa CVR.CCK- ja RCC-moduulien kautta."
+description: "CCK-komponentit ja Realistic Car Controllerin tyypit, jotka ovat ChilloutVR:n Luassa käytettävissä CVR.CCK- ja RCC-moduulien kautta."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 sourceHash: "3e9728a02135"
 ---
 
-Lua käyttää CCK-komponentteja ja ajoneuvoja kahden moduulin kautta. `require("CVR.CCK")` tuo käyttöön 83 CCK-komponenttityyppiä, niiden luettelotyypit ja muutaman konstruktorin. `require("RCC")` tuo käyttöön 20 Realistic Car Controllerin tyyppiä. Jos päivität vanhaa skriptiä, huomaa, että `CVRAvatarPickupMarker`, `SpawnablePickupMarker` ja videosoittimen `ControlPermission` ovat poistuneet nykyisen koontiversion Lua-sidonnoista.
+Lua voi käyttää CCK:n komponentteja ja ajoneuvoja kahden moduulin kautta. `require("CVR.CCK")` tuo käyttöön 83 CCK:n komponenttityyppiä sekä niiden luettelotyypit ja muutaman konstruktorin, kun taas `require("RCC")` lataa 20 Realistic Car Controllerin tyyppiä. Huomioi vanhaa skriptiä sovittaessasi, että `CVRAvatarPickupMarker`, `SpawnablePickupMarker` ja videosoittimen `ControlPermission` eivät ole enää käytettävissä pelin nykyisessä buildissa.
 
-[Sidontaluettelo](./bindings) kuvaa kääreiden toiminnan. [CCK-komponenttien sivuilta](/cck/) näet, mitä kukin komponentti tekee.
+Kääreiden toimintaperiaate kuvataan [sidontaluettelossa](./bindings), ja kunkin komponentin toiminta selostetaan [CCK-komponenttien omilla sivuilla](/cck/).
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
 ```
 
-Moduuli rekisteröi 83 CCK-tyyppiä. Alla tyypit on ryhmitelty käyttötarkoituksen mukaan.
+Moduuli rekisteröi 83 CCK-tyyppiä, jotka on ryhmitelty taulukoissa käyttötarkoituksen mukaan.
 
-### Avatarit ja tartuttavat esineet
+### Avatarit ja tartuttavat esineet [#avatar--pickup]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRAvatar` | Avatarin juurikomponentti. `voicePitch`, `voiceGain`, viseemiasetukset, `CVRAvatarVisemeMode` ja `CVRAvatarVoiceParent`. |
-| `CVRAvatarAdvancedTaggingEntry` | Avatarin tarkennettujen sisältötunnisteiden yksittäinen merkintä (tunnistetyyppi ja tunnistemaski). |
-| `CVRPickupObject` | Tartuttavan esineen komponentti. `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther`, `IsGrabbedByMe`. |
-| `CVRAttachment` | Kiinnittää objektin luuhun tai seurantalaitteeseen. `AttachmentType`, `BoneType`, `TrackerType`. |
-| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Esineisiin tarttuminen ja niiden kiinnittäminen. |
+| `CVRAvatar` | Avatarin juurikomponentti, johon kuuluvat `voicePitch`, `voiceGain`, viseemiasetukset, `CVRAvatarVisemeMode` ja `CVRAvatarVoiceParent`. |
+| `CVRAvatarAdvancedTaggingEntry` | Avatarin tarkennettujen sisältötunnisteiden merkintä, joka sisältää tunnistetyypin ja tunnistemaskin. |
+| `CVRPickupObject` | Tartuttavan esineen komponentti, jonka jäseniä ovat `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther` ja `IsGrabbedByMe`. |
+| `CVRAttachment` | Kiinnittää objektin luuhun tai seurantalaitteeseen (`AttachmentType`, `BoneType`, `TrackerType`). |
+| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Propeihin tarttumisen ja niiden kiinnittämisen tukityypit. |
 
-### Avatarin lisäasetukset
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRAdvancedAvatarSettingsPointer` | Valikon osoittimen instanssi. |
-| `CVRAdvancedAvatarSettingsTrigger` | AAS-laukaisualue ja osoittimen kohde. |
+| `CVRAdvancedAvatarSettingsPointer` | AAS-valikossa käytettävä osoitininstanssi. |
+| `CVRAdvancedAvatarSettingsTrigger` | AAS:n laukaisualue, joka toimii osoittimen kohteena. |
 
-### Maailmaan tuotavat esineet ja verkossa synkronoitava tila
+### Propit ja verkossa synkronoitava tila [#spawnable--networked-state]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRSpawnable` | Esineen juurikomponentti. `props`, `subSyncs`, maailmaan tuonnin metatiedot, `SpawnableType` ja `PropPrivacy`. |
-| `CVRSpawnableValue` | Esineen yksittäinen synkronointiarvo. |
-| `CVRSpawnableMenuValue` | Esineen valikkoon sidottu arvo. Luo se `CCK.NewCVRSpawnableMenuValue()`-kutsulla. |
-| `CVRSpawnableSubSync` | Esineen lapsiobjektin Transformin synkronointi. Luo se `CCK.NewCVRSpawnableSubSync()`-kutsulla. |
-| `CVRSpawnableTrigger` | Maailmaan tuotavan esineen laukaisualue. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | Objektin yleinen verkkosynkronointi ja sitä ohjaava tehtävä (`TaskType`). |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | Parametrivirran parametrit (`ReferenceType`). |
+| `CVRSpawnable` | Propin juurikomponentti, jonka jäseniä ovat `props`, `subSyncs`, maailmaan tuomisen metatiedot sekä `SpawnableType` ja `PropPrivacy`. |
+| `CVRSpawnableValue` | Propin yksittäinen synkronoitava arvo. |
+| `CVRSpawnableMenuValue` | Propin valikkoon sidottu arvo, jonka voi luoda `CCK.NewCVRSpawnableMenuValue()`-kutsulla. |
+| `CVRSpawnableSubSync` | Propin lapsiobjektin Transformin synkronointimääritys, jonka voi luoda `CCK.NewCVRSpawnableSubSync()`-kutsulla. |
+| `CVRSpawnableTrigger` | Propin laukaisualue. |
+| `CVRObjectSync`, `CVRObjectSyncTask` | Yleinen objektien verkkosynkronoinnin komponentti ja sitä ohjaava tehtävä (`TaskType`). |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | Verkon kautta välitettävän parametrivirran parametrit (`ReferenceType`). |
 | `CVRVariableBuffer` | Skriptien yhteinen muuttujapuskuri. |
 
-### Ohjaimet
+### Ohjaimet [#drivers]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Ohjaa Animator-parametreja CCK:n tietolähteistä (`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | Alueet, jotka kytkevät kehon IK:n päälle tai pois (`BodyMask`). |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | Materiaalin ohjaus äänen perusteella (`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Materiaalin ja varjostimen ohjaus ajon aikana (`Type`). |
-| `CVRCustomRenderTextureUpdater` | Päivittää Custom Render Texturen (CRT). |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Ohjaavat Animator-parametreja CCK:sta saatavilla arvoilla (`AnimatorType`). |
+| `BodyControl`, `BodyControlTask` | Alueet, joilla kehon IK voidaan kytkeä käyttöön tai pois käytöstä (`BodyMask`). |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | Materiaalien ohjaus äänidatan perusteella (`AudioDataType`). |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Materiaalien ja varjostimien ajonaikainen ohjaus (`Type`). |
+| `CVRCustomRenderTextureUpdater` | Päivittää Custom Render Texture -resurssin (CRT). |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27128313 (2026-12-03) alkaen `CVRCustomRenderTextureUpdater`-kääreessä on ominaisuus `updatePeriod : float`, joka ilmoittaa päivitysvälin sekunteina (arvolla `0` tekstuuri päivittyy joka ruudulla). Avatarin, esineen ja maailman skriptit voivat lukea ominaisuuden omistajasta riippumatta. Tapahtumaskripteillä ei ole lukuoikeutta. Voit asettaa arvon vain oman sisältösi komponentille (`SELF`-käyttöalue). Katso [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27128313 (2026-12-03) alkaen `CVRCustomRenderTextureUpdater`-kääreen ominaisuus `updatePeriod : float` määrittää päivitysvälin sekunteina. Arvolla `0` tekstuuri päivittyy joka ruudulla. Avatar-, prop- ja maailmaskriptit voivat lukea arvon komponentin omistajasta riippumatta. Tapahtumaskripteiltä luku on estetty, ja arvon voi asettaa vain komponentille, joka kuuluu skriptin omaan sisältöön (`SELF`-käyttöalue). Lisätiedot ovat sivulla [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 :::
 
-### Vuorovaikutus
+### Vuorovaikutus [#interaction]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRInteractable` | Merkitsee objektin vuorovaikutteiseksi. `CustomTrigger()` käynnistää mukautetun laukaisimen toiminnot, ja `CustomTriggerAtIndex(int)` käynnistää yhden toiminnon indeksin perusteella. |
-| `CVRInteractableAction` | Yksi sidottavissa oleva toiminto (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
-| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Toimintoon kuuluvan operaation tyypitetyt tiedot (`ActionType`). |
-| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Vaihtovalinnan tilaan vaikuttavat alueet. |
-| `CVRAction` | Toiminnon merkitsevä komponentti. |
-| `CVRPointer` | Valikon tai vuorovaikutuksen osoitinkomponentti. |
-| `Interactable` | Vuorovaikutusobjektin kantaluokka nimiavaruudessa `ABI_RC.Core.InteractionSystem.Base`. |
+| `CVRInteractable` | Merkitsee objektin vuorovaikutteiseksi. `CustomTrigger()` käynnistää mukautetun laukaisimen toiminnot, ja `CustomTriggerAtIndex(int)` käynnistää yhden niistä annetun indeksin mukaan. |
+| `CVRInteractableAction` | Yksittäinen toiminto, joka voidaan sitoa (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
+| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Toimintoon kuuluvan operaation tiedot, joiden tyyppi määräytyy operaation mukaan (`ActionType`). |
+| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Vaihtovalinnan tilaa ohjaavat alueet. |
+| `CVRAction` | Toiminnon merkintäkomponentti. |
+| `CVRPointer` | Valikossa tai muussa vuorovaikutuksessa käytettävä osoitinkomponentti. |
+| `Interactable` | Vuorovaikutteisten objektien kantaluokka nimiavaruudessa `ABI_RC.Core.InteractionSystem.Base`. |
 
-### Maailma ja instanssi
+### Maailma ja instanssi [#world--instance]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRBuilderSpawnable` | Maailmaan tuotavien esineiden rekisteröinti maailman puolella. |
-| `CVRDataStore` | Maailman tietovarastokomponentti. |
-| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Etäisyyteen perustuvat rajoitteet ja yksityiskohtatasot (LOD). |
-| `CVRMovementParent` | Asettaa Transformin objektiksi, jonka mukana pelaaja liikkuu. |
-| `CVRNavController` | Ohjaa tekoälyn liikkumista navigointiverkossa. |
-| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Maailman objektiluettelot ja -kirjastot. |
+| `CVRBuilderSpawnable` | Propin rekisteröinti maailmassa. |
+| `CVRDataStore` | Komponentti maailman tietojen tallentamiseen. |
+| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Rajoitteet ja yksityiskohtatasot (LOD), jotka määräytyvät etäisyyden mukaan. |
+| `CVRMovementParent` | Määrittää Transformin, jonka mukana pelaaja liikkuu. |
+| `CVRNavController` | Ohjaa tekoälyn liikkumista navigointiverkon avulla. |
+| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Maailman objektien luettelot ja kirjastot. |
 | `CVRMirror` | Peilikomponentti. |
-| `CVRPortalMarker` | Portaalin kohteen merkki. |
-| `CVRSkyboxManipulator` | Ohjaa skyboxia ajon aikana. |
+| `CVRPortalMarker` | Portaalin määränpään merkki. |
+| `CVRSkyboxManipulator` | Skyboxin ajonaikainen ohjaus. |
 | `CVRCameraHelper` | Kameran näkökartion apukomponentti. |
 | `CVRBlitter` | Piirtää tekstuurin RenderTexture-kohteeseen. |
 | `CVRSharedPhysicsController` | Jaetun fysiikkaskenen ohjain. |
-| `FluidVolume` | Nestealue, jossa voi uida. |
-| `GravityZone` | Korvaa painovoiman alueen sisällä. |
+| `FluidVolume` | Nestettä sisältävä alue, jossa voi uida. |
+| `GravityZone` | Määrittää alueella vaikuttavan painovoiman tavallisen painovoiman tilalle. |
 | `GameInstanceController` | Instanssikohtainen ohjain. |
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Tulostaulun käyttöliittymä. |
-| `ControlPoint` | Valtauspiste, joka toimii pelin tavoitteena. |
+| `ControlPoint` | Pelin tavoitteena toimiva valtauspiste. |
 
-### Haptiikka ja kasvonseuranta
+### Haptiikka ja kasvonseuranta [#haptics--face-tracking]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `CVRHapticZone`, `CVRHapticAreaChest` | Haptiikka-alueet. |
-| `CVRFaceTracking` | Antaa pääsyn kasvonseurannan parametreihin. |
-| `CVRParticleSound` | Toistaa äänen, kun hiukkanen törmää. |
+| `CVRFaceTracking` | Tuo kasvonseurannan parametrit skriptin käyttöön. |
+| `CVRParticleSound` | Toistaa äänen hiukkasen törmätessä. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) alkaen `CVRFaceTracking`-kääre sisältää alla olevat jäsenet. Lukuoikeudet ovat samat kuin kääreen muissa ominaisuuksissa. Avatarin, esineen ja maailman skriptit voivat lukea arvot omistajasta riippumatta. Tapahtumaskripteillä ei ole lukuoikeutta. Molemmat `PauseBuiltIn`-ominaisuudet voi asettaa vain oman sisällön komponenteille (`SELF`-käyttöalue). Staattista apumetodia voit kutsua `CCK.CVRFaceTracking`-tyypin kautta. Jäsenten vaikutukset kuvataan sivulla [CVR Face Tracking](/cck/components/cvr-face-tracking).
+:::note[Tulossa public-nightly-haaraan]
+Seuraavat jäsenet ovat `CVRFaceTracking`-kääreessä buildista 27075534 (2026-12-02) alkaen. Kuten kääreen muitakin ominaisuuksia, niitä voivat lukea avatar-, prop- ja maailmaskriptit komponentin omistajasta riippumatta. Tapahtumaskripteiltä luku on estetty. Molemmat `PauseBuiltIn`-ominaisuudet voi asettaa vain komponentille, joka kuuluu skriptin omaan sisältöön (`SELF`-käyttöalue). Staattista apumetodia voi kutsua `CCK.CVRFaceTracking`-tyypin kautta. Jäsenten vaikutukset kuvataan sivulla [CVR Face Tracking](/cck/components/cvr-face-tracking).
 
 | Jäsen | Kuvaus |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | Luettavissa ja kirjoitettavissa. Saako komponentti keskeyttää sisäänrakennetun silmien räpyttelyn, kun se yhdistää suljetun silmän ilmeen kohteeseen. |
-| `PauseBuiltInGaze : bool` | Luettavissa ja kirjoitettavissa. Saako komponentti keskeyttää sisäänrakennetun silmänliikkeen, kun se yhdistää katseen suuntaa kuvaavan ilmeen kohteeseen. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Staattinen metodi. Palauttaa arvon tosi, jos yksikin listan aktiivinen komponentti, jolla kasvonseuranta on käytössä, käsitteli viimeisessä paikallisessa päivityksessään silmien tai suun ilmeet seurantadatan ollessa saatavilla. Silmien käsittely edellyttää, että `FaceMesh` on asetettu ja tilana on Unified Expressions. Suun ilmeitä voi käsitellä kummassakin tilassa. `eyes` ja `mouth` kertovat, kumpi käsittely tehtiin. Muiden pelaajien kopioita ei lasketa mukaan. |
+| `PauseBuiltInBlinking : bool` | Luettavissa ja kirjoitettavissa. Määrittää, saako komponentti keskeyttää pelin oman räpyttelyn, kun se ohjaa kohdetta silmän sulkemista kuvaavan ilmeen perusteella. |
+| `PauseBuiltInGaze : bool` | Luettavissa ja kirjoitettavissa. Määrittää, saako komponentti keskeyttää pelin omat silmänliikkeet, kun se ohjaa kohdetta katseen suuntaa kuvaavan ilmeen perusteella. |
+| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Staattinen metodi palauttaa arvon tosi, jos vähintään yksi luettelon aktiivinen komponentti, jossa kasvonseuranta on käytössä, käsitteli viimeisimmässä paikallisessa päivityksessään silmien tai suun ilmeet vastaavan seurantadatan ollessa saatavilla. Silmien käsittely edellyttää Unified Expressions -tilaa ja sitä, että `FaceMesh` on asetettu. Suun ilmeitä voi käsitellä kummassakin tilassa. `eyes` ja `mouth` ilmaisevat, käsiteltiinkö silmät, suu vai molemmat. Muiden pelaajien kopioita ei lasketa mukaan. |
 
-Koontiversio 27128313 (2026-12-03) poistaa muut koontiversiossa 27075534 lisätyt jäsenet. Poistuvat jäsenet ovat `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sekä staattiset `AnyBlinkingOverride` ja `AnyGazeOverride`. Poista niiden käyttö skriptistä, jos otit ne käyttöön aiemmassa yökoonnissa.
+Build 27128313 (2026-12-03) poistaa muut buildissa 27075534 lisätyt jäsenet, joihin kuuluvat `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sekä staattiset `AnyBlinkingOverride` ja `AnyGazeOverride`. Jos skripti käyttää näitä jäseniä aiemmassa yökoonnissa, poista viittaukset niihin.
 :::
 
-### Taistelu ja vahinko
+### Taistelu ja vahinko [#combat--damage]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `CombatSystem` | Taistelun säännöt (`RespawnBehavior`). |
 | `Damage`, `DamageHit` | Vahinkotapahtumat. |
-| `Health`, `ObjectHealth` | Terveyttä käsittelevät komponentit. |
+| `Health`, `ObjectHealth` | Terveyspisteitä käsittelevät komponentit. |
 | `GunController` | Ampuma-aseen ohjain. |
-| `ForceApplicator` | Työntövoiman tai takaiskun lähde. |
-| `PhysicsInfluencer` | Objektikohtainen fysiikkavaikutus. |
+| `ForceApplicator` | Tuottaa työntövoiman tai takaiskun. |
+| `PhysicsInfluencer` | Vaikuttaa yksittäisen objektin fysiikkaan. |
 
-### Video
+### Video [#video]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRVideoPlayer` | Videosoitin. `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist`, `CurrentPlaylistVideo` (`PlayerState`). |
+| `CVRVideoPlayer` | Videosoittimen jäseniä ovat `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist` ja `CurrentPlaylistVideo` (`PlayerState`). |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Soittolistan toisto. |
 
-### Varjostimet
+### Varjostimet [#shaders]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `PlayerMaterialParser` | Lukee pelaajakohtaiset globaalit varjostinarvot. |
+| `PlayerMaterialParser` | Tulkitsee pelaajakohtaiset globaalit varjostinarvot. |
 
-### Skriptien kytkentä
+### Lua-komponentit ja skriptien resurssit [#scripting-bridge]
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | CVR:n Lua-komponenttien kantaluokka. Katso [Lua-komponentit](./lua-behaviour). |
-| `CVRLuaClientBehaviour` | Esineen tai avatarin Lua-komponentti, jonka skripti ajetaan peliasiakkaassa. |
-| `CVRBaseLuaBehaviour.BoundObject` | Tietuerakenne. Yksi `BoundObjects`-rivi, jossa on nimi ja viite. |
-| `CVRAssetInfo` | Resurssin juuriobjektin tiedot (`AssetType`, GUID-tunniste ja lähetystiedot). |
+| `CVRBaseLuaBehaviour` | Kaikkien CVR:n Lua-komponenttien kantaluokka. Tarkempi kuvaus on sivulla [Lua-komponentit](./lua-behaviour). |
+| `CVRLuaClientBehaviour` | Propin tai avatarin Lua-komponentti, joka suorittaa skriptin peliasiakkaassa. |
+| `CVRBaseLuaBehaviour.BoundObject` | Nimen ja viitteen sisältävä tietuerakenne vastaa yhtä `BoundObjects`-riviä. |
+| `CVRAssetInfo` | Resurssin juuriobjektiin tallennetut tiedot (`AssetType`, GUID-tunniste ja lähetystiedot). |
 
-### CCK-moduulin luettelotyypit ilman kääreen instanssia
+### CCK-moduulin luettelotyypit ilman kääreen instanssia [#cck-module-enums-accessed-without-a-wrapper-instance]
 
-`CVR_CCKLuaModule` rekisteröi nämä tyypit `UserData.CreateStatic`-kutsulla, joten voit kirjoittaa suoraan `CCK.PropPrivacy.Private`. Rekisteröidyt luettelotyypit ovat `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
+`CVR_CCKLuaModule` rekisteröi luettelotyypit `UserData.CreateStatic`-kutsulla, joten niiden arvoja voi käyttää suoraan muodossa `CCK.PropPrivacy.Private`. Moduuli rekisteröi tyypit `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` ja `Type` (`CVRMaterialDriverTask.Type`).
 
-### CCK-moduulin konstruktorit
+### CCK-moduulin konstruktorit [#cck-module-constructors]
 
-Useimmat CCK-tyypit saat skenestä. Seuraavat voit luoda Luasta.
+Useimpien CCK-tyyppien instanssit haetaan skenestä, mutta muutamia voi luoda suoraan Luasta.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -166,22 +166,22 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")
 ```
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
 | `RCC` | RCC:n päärajapinta. |
-| `RCC_CarControllerV3` | Ajoneuvon ohjain. Kaasu, jarru, ohjaus, vaihde, ääniasetukset ja pyörävauriot. |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Fysiikan osa-askelten asetusten tietuerakenne. |
-| `RCC_CarControllerV3.Gear` | Vaihdekohtaisen välityssuhteen tietuerakenne. |
+| `RCC_CarControllerV3` | Ajoneuvon ohjain, jonka tietoihin kuuluvat kaasu, jarru, ohjaus, vaihde, ääniasetukset ja pyörävauriot. |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Tietuerakenne fysiikan osa-askelten asetuksille. |
+| `RCC_CarControllerV3.Gear` | Tietuerakenne yksittäisen vaihteen välityssuhteelle. |
 | `RCC_Camera`, `RCC_CinematicCamera` | Ajoneuvon kamerarigit. |
-| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Ajoneuvon ulkoasuun liittyvät osat. |
-| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | RCC:n globaali tila ja asetukset. |
-| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Maailmaan sijoitettavat ajoneuvojen tukikomponentit. |
-| `RCC_Inputs` | Syötteen tietuerakenne (kaasu, jarru, ohjaus, käsijarru ja kytkin). |
+| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Ajoneuvon ulkoasuun vaikuttavat osat. |
+| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | RCC:n yhteinen tila ja asetukset. |
+| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Maailmaan sijoitettavat komponentit, jotka tukevat ajoneuvojen käyttöä. |
+| `RCC_Inputs` | Kaasun, jarrun, ohjauksen, käsijarrun ja kytkimen syötteet sisältävä tietuerakenne. |
 
-Moduulin luettelotyypit ovat `AudioType`, `IndicatorsOn`, `WheelDamage` ja `WheelType`. Ne kaikki ovat `RCC_CarControllerV3`-tyypin sisäisiä tyyppejä.
+Moduulin luettelotyypit `AudioType`, `IndicatorsOn`, `WheelDamage` ja `WheelType` on kaikki määritelty `RCC_CarControllerV3`-tyypin sisällä.

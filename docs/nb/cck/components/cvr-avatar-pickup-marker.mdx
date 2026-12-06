@@ -1,43 +1,43 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Utfaset markør for avatarsokler som nå bruker CVR Content Placard i spillet. Bruk CVR Content Placard i nye verdener."
+description: "Utfaset markør for avatarsokler som spillet nå håndterer gjennom CVR Content Placard. Bruk CVR Content Placard i nye verdener."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker markerer et sted i en verden der spillere kan forhåndsvise en avatar og bytte til den. Komponenten ble faset ut i CCK 4.0.2 til fordel for [CVR Content Placard](cvr-content-placard), som spillet også bruker til å drive eldre markører.
+En CVR Avatar Pickup Marker-komponent angir et sted i verdenen der spillerne kan forhåndsvise en avatar og ta den i bruk. Fra CCK 4.0.2 er komponenten faset ut til fordel for [CVR Content Placard](cvr-content-placard), som spillet også bruker til å håndtere de eldre markørene.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Tillatt i verdener" variant="success" /> <Badge text="Utfaset" variant="caution" />
 
-## Status
+## Status [#status]
 
-CCK 4.0.2 skjuler komponenten fra menyen Add Component med kommentaren «Deprecated, use CVRContentPlacard instead». Inspector viser samme advarsel ved siden av knappen **Convert to CVRContentPlacard**. Når du trykker på knappen, legger CCK til en `CVRContentPlacard` (eller bruker den som allerede finnes), setter `contentType = Avatar`, overfører GUID-en og fjerner markøren. Du kan angre konverteringen eller konvertere flere valgte objekter samtidig.
+I CCK 4.0.2 er komponenten skjult i menyen Add Component med kommentaren «Deprecated, use CVRContentPlacard instead». Den samme advarselen står i Inspector ved knappen **Convert to CVRContentPlacard**. Når du velger knappen, legger CCK til en `CVRContentPlacard` eller bruker en som allerede finnes. CCK setter deretter `contentType = Avatar`, beholder samme GUID og fjerner markøren. Du kan både angre konverteringen og konvertere flere valgte objekter samtidig.
 
-Markører du allerede har plassert, fungerer fortsatt. I `Start` legger spillet til en `CVRContentPlacard` på samme GameObject, setter typen til `PlacardContentType.Avatar`, bruker `avatarGuid` som GUID og videresender alle metodekall til den nye komponenten.
+Markører som allerede er plassert, virker fortsatt fordi spillet i `Start` legger til en `CVRContentPlacard` på samme GameObject. Spillet setter typen til `PlacardContentType.Avatar`, bruker `avatarGuid` som GUID og videresender alle metodekall til komponenten det la til.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `avatarGuid` | `string` | GUID-en til avataren som skal vises. |
+| `avatarGuid` | `string` | GUID-en som identifiserer avataren på kortet. |
 
-## Metoder
+## Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `ShowAvatarDetailsPage()` | Åpner detaljsiden for avataren i hovedmenyen (kaller `OpenDetails()` på kortet). |
-| `ChangeAvatar()` | Bytter avataren til den lokale spilleren (kaller `PrimaryAction()` på kortet). |
-| `TrySetGuid(string)` | Får innholdskortet til å vise en annen avatar. Returnerer resultatet fra `TrySetContent`. Finnes bare i spillklassen. |
-| `SetGuid(string)` | Eldre metode som kaller `TrySetGuid` uten å returnere resultatet. |
+| `ShowAvatarDetailsPage()` | Kaller `OpenDetails()` på innholdskortet, slik at hovedmenyen åpner detaljsiden for avataren. |
+| `ChangeAvatar()` | Kaller `PrimaryAction()` på innholdskortet, slik at den lokale spilleren tar avataren i bruk. |
+| `TrySetGuid(string)` | Ber innholdskortet vise en annen avatar og returnerer resultatet fra `TrySetContent`. Metoden finnes bare i spillklassen. |
+| `SetGuid(string)` | Eldre metode som videresender kallet til `TrySetGuid` uten å gi resultatet tilbake til den som kaller den. |
 
-:::tip[Begrensning på åpning av detaljsider]
-Et kort kan åpne en detaljside høyst én gang hvert tredje sekund. Grensen gjelder for alle kort og markører samlet.
+:::tip[Ventetid mellom åpninger av detaljsider]
+Et innholdskort kan åpne en detaljside høyst én gang hvert tredje sekund, og alle innholdskort og markører deler den samme grensen.
 :::
 
-## Se også
+## Relaterte emner [#related]
 
-Se [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
+Se også [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) og [CVR Portal Marker](cvr-portal-marker).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRAvatarPickupMarker` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` i `Assembly-CSharp-Editor.dll`.
+Typen `ABI.CCK.Components.CVRAvatarPickupMarker` ligger i `Assembly-CSharp.dll`, og editortypen `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` ligger i `Assembly-CSharp-Editor.dll`.

@@ -1,54 +1,54 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Nagsusulat ng shader property sa shared na material asset para makita ng bawat Renderer na gumagamit nito ang pagbabago."
+description: "Isinusulat ang value ng isang shader property sa shared na material asset upang makuha ng lahat ng Renderer na gumagamit nito ang bagong value."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-Direktang nagsusulat ang component na ito ng isang shader property sa material asset, kaya nakukuha ng bawat Renderer na gumagamit ng parehong material ang bagong value. Puwede mo itong kontrolin gamit ang animation o ang Set Property action ng [CVR Interactable](cvr-interactable).
+Sa mismong material asset isinusulat ng CVR Global Material Property Updater ang bagong value ng isang shader property, kaya nakukuha ng lahat ng Renderer na gumagamit ng iisang asset ang pagbabago. Puwedeng baguhin ang value gamit ang animation o ang Set Property action ng [CVR Interactable](cvr-interactable).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |-----------------|----------------|--------------|-------------|
-| `material` | `Material` | wala | Material na babaguhin. Kapag walang laman sa runtime, inaalis ng component ang sarili nito sa `Start`. Hindi puwedeng lagyan ng keyframe. |
-| `propertyName` | `string` | walang laman | Pangalan ng shader property, gaya ng `_EmissionStrength`. Hindi puwedeng lagyan ng keyframe. |
-| `propertyType` | `PropertyType` | `paramFloat` | Setter na gagamitin. Hindi puwedeng lagyan ng keyframe. |
-| `intValueAnimatable` | `int` | | Value na puwedeng i-animate para sa `paramInt`. |
-| `floatValueAnimatable` | `float` | | Value na puwedeng i-animate para sa `paramFloat`. |
-| `vector4ValueAnimatable` | `Vector4` | | Value na puwedeng i-animate para sa `paramVector4`. |
-| `integerValueAnimatable` | `int` | | Value na puwedeng i-animate para sa `paramInteger`. |
+| `material` | `Material` | wala | Material na babaguhin. Kung walang nakatalagang material sa runtime, sisirain ng component ang sarili nito sa `Start`. Hindi puwedeng lagyan ng keyframe ang field. |
+| `propertyName` | `string` | walang laman | Pangalan ng shader property, halimbawa `_EmissionStrength`. Hindi puwedeng lagyan ng keyframe ang field. |
+| `propertyType` | `PropertyType` | `paramFloat` | Tinutukoy kung aling setter ang gagamitin. Hindi puwedeng lagyan ng keyframe ang field. |
+| `intValueAnimatable` | `int` | | Value para sa `paramInt` na puwedeng baguhin ng animation. |
+| `floatValueAnimatable` | `float` | | Value para sa `paramFloat` na puwedeng baguhin ng animation. |
+| `vector4ValueAnimatable` | `Vector4` | | Value para sa `paramVector4` na puwedeng baguhin ng animation. |
+| `integerValueAnimatable` | `int` | | Value para sa `paramInteger` na puwedeng baguhin ng animation. |
 
-Kapag wala sa animation recording mode, kinokopya ng `OnValidate` ang kasalukuyang value ng property sa katumbas na field na puwedeng i-animate. Kaya ang value na nasa material na ang unang makikita mo sa Inspector.
+Kapag wala sa mode ng pag-record ng animation, kinokopya ng `OnValidate` ang kasalukuyang value ng property mula sa material papunta sa katumbas na field sa editor na puwedeng i-animate, kaya iyon din ang unang lumalabas na value sa Inspector.
 
-:::tip[Finding the property name]
-Buksan ang source ng shader o piliin ang shader asset sa Unity. Sa karamihan ng shader, nasa itaas ang mga declaration ng property, sa block na `Properties`.
+:::tip[Paghahanap ng pangalan ng property]
+Para makita ang pangalan ng property, buksan ang source ng shader o piliin ang shader asset sa Unity. Sa karamihan ng shader, nakasaad ang mga property sa block na `Properties` sa itaas.
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | Value | Setter | Mga tala |
 |----------------|------------------------|-------|
-| `paramInt` | `Material.SetInt` | Legacy. Para ito sa lumang content. Float ang aktuwal na type ng mga `Int` shader property ng Unity, kaya `paramFloat` ang ginagamit ng mas bagong content para sa mga ito. |
-| `paramFloat` | `Material.SetFloat` | Default. |
-| `paramVector4` | `Material.SetVector` | Ginagamit din para sa mga kulay. |
-| `paramInteger` | `Material.SetInteger` | Mga property na talagang integer (`Integer` sa shader). |
+| `paramInt` | `Material.SetInt` | Pinanatili para sa lumang content. Float talaga ang mga shader property na `Int` sa Unity, kaya `paramFloat` ang ginagamit para sa mga ito sa mas bagong content. |
+| `paramFloat` | `Material.SetFloat` | Default na opsyon. |
+| `paramVector4` | `Material.SetVector` | Para rin sa mga value ng kulay. |
+| `paramInteger` | `Material.SetInteger` | Para sa mga property na may integer na uri (`Integer` sa shader). |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa `Start`, kinukuha ang property ID at ipinapasa nang isang beses ang kasalukuyang value ng material. Pagkatapos, tuwing ina-update ng animation ang component (`OnDidApplyAnimationProperties`), isinusulat sa material ang value ng field na puwedeng i-animate na tumutugma sa `propertyType`.
+Sa `Start`, kinukuha ng component ang ID ng property at isang beses na ipinapasa ang kasalukuyang value nito sa material. Pagkatapos, tuwing ina-update ng animation ang component (`OnDidApplyAnimationProperties`), pinipili nito ang field na katumbas ng `propertyType` mula sa mga field na puwedeng i-animate at isinusulat ang value nito sa material.
 
-Dumadaan ang Set Property action ng [CVR Interactable](cvr-interactable) sa mga setter na hindi sine-serialize, ang `intValue`, `floatValue`, `vector4Value` o `integerValue`. Ang setter lang na tugma sa `propertyType` ang may epekto. Nakatago sa action na iyon ang mga field na `*Animatable`.
+Sa Set Property action ng [CVR Interactable](cvr-interactable), dumaraan ang pagbabago sa isa sa mga setter na hindi sine-serialize (`intValue`, `floatValue`, `vector4Value` o `integerValue`). Tanging ang setter na katumbas ng `propertyType` ang may epekto, at hindi lumalabas sa action na ito ang mga field na `*Animatable`.
 
-Nagsusulat lang kapag iba ang value sa huling isinulat. Ginagamit ang `Mathf.Approximately` para ihambing ang mga float. Sa mismong asset na `material` nagsusulat ang component, kaya walang pagbabago sa Renderer na may sariling material instance, halimbawa kung may nag-access sa `Renderer.material`.
+Isinusulat lamang ang value kapag naiiba ito sa huling naisulat, at `Mathf.Approximately` ang ginagamit sa paghahambing ng mga float. Sa mismong asset na `material` napupunta ang pagbabago, kaya hindi ito makikita sa Renderer na may sariling instance ng material, gaya ng kapag may nag-access sa `Renderer.material`.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) at [CVR Texture Property Parser](cvr-texture-property-parser).
+Tingnan din ang [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) at [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` sa `Assembly-CSharp.dll`.
+Ang `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` ay nasa `Assembly-CSharp.dll`.

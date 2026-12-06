@@ -1,11 +1,11 @@
 ---
-title: "Deaktivér et GameObject i hjemmeinstansen"
-description: "Deaktivér et GameObject, når den aktuelle instans er spillerens hjemmeinstans."
+title: "Deaktivering af et GameObject i hjemmeinstansen"
+description: "Et script, der deaktiverer et GameObject, når den aktuelle instans er spillerens hjemmeinstans."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Dette script deaktiverer et GameObject, når du er i din hjemmeinstans. Bind objektet som `TargetGameObject` i komponentens Bound Objects. Så deaktiverer scriptet objektet ved start, hvis `InstancesAPI.IsHomeInstance` er sand.
+Scriptet deaktiverer et GameObject, når spilleren er i sin hjemmeinstans. Bind objektet som `TargetGameObject` i komponentens Bound Objects, så scriptet kan deaktivere det, hvis `InstancesAPI.IsHomeInstance` er sand ved start.
 
 ```lua
 

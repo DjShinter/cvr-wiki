@@ -1,16 +1,16 @@
 ---
-title: Roman visuel / storyboard
-description: Un petit moteur de roman visuel pour les mondes, avec du texte qui s’affiche caractère par caractère et deux options à chaque embranchement.
+title: Roman visuel ou storyboard
+description: Un petit moteur de roman visuel pour les mondes qui affiche le texte caractère par caractère et propose deux choix à chaque embranchement.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-Ce petit moteur gère les dialogues à embranchements pour un roman visuel ou un storyboard dans un monde. Le récit est un tableau de structures `DialogNode` que vous modifiez dans l’Inspector. Chaque nœud contient le nom du personnage qui parle, son texte, le nœud suivant par défaut et le texte de deux choix avec leurs indices de destination. Le script affiche le texte caractère par caractère, puis présente un bouton pour continuer ou un panneau à deux choix, selon ce que définit le nœud en cours. Tout se passe localement dans la scène, sans stockage ni échanges réseau.
+Ce petit moteur prend en charge les dialogues à embranchements d’un roman visuel ou d’un storyboard intégré à un monde. Le récit se définit dans la fenêtre Inspector sous la forme d’un tableau de structures `DialogNode`. Chaque nœud contient le nom du personnage qui parle, sa réplique, le nœud suivant par défaut et les libellés des deux choix avec leurs indices de destination. Le script affiche le texte caractère par caractère, puis présente un panneau à deux choix si le nœud en définit, ou un bouton pour continuer dans le cas contraire. Tout se déroule localement dans la scène, sans stockage ni échanges réseau.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
-Créez un Canvas dans le monde avec les éléments suivants.
+Dans le monde, créez un Canvas comportant les éléments du tableau suivant.
 
 | Élément | Rôle |
 | --- | --- |
@@ -19,9 +19,9 @@ Créez un Canvas dans le monde avec les éléments suivants.
 | `continuePanel` | Un bouton qui porte le libellé `Advance` (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Deux boutons avec les libellés `choiceALabel` et `choiceBLabel`, reliés à `OnChoiceAClicked` et `OnChoiceBClicked`. |
 
-Ajoutez un composant `VisualNovel` à la racine du monde et construisez le récit dans son tableau `nodes[]`. Renseignez `speaker` et `text` pour chaque entrée, puis `nextDefault` pour poursuivre le récit de façon linéaire ou `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` pour proposer un embranchement.
+Placez le composant `VisualNovel` à la racine du monde, puis composez le récit dans son tableau `nodes[]`. Pour chaque nœud, renseignez `speaker` et `text`, puis indiquez soit `nextDefault` pour enchaîner directement sur le nœud suivant, soit `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` pour proposer deux choix qui mènent chacun à un nœud.
 
-## Structure des nœuds
+## Structure des nœuds [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Voici quelques exemples de nœuds tels que vous les renseigneriez dans l’Inspector de Unity.
+Les exemples ci-dessous illustrent la configuration de quelques nœuds dans la fenêtre Inspector de Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Voici quelques exemples de nœuds tels que vous les renseigneriez dans l’Inspe
 ...
 ```
 
-## Fonctionnement du script
+## Fonctionnement du script [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,27 +62,27 @@ void Update()
 }
 ```
 
-Si le texte est encore en cours d’affichage, `OnAdvanceClicked` affiche le reste d’un coup. Sinon, la méthode passe à `nextDefault`. `OnChoiceAClicked` et `OnChoiceBClicked` passent au nœud dont l’indice est associé au choix. Les trois méthodes sont `public` et portent l’attribut `[ExternallyVisible]`, car les boutons les appellent via des UnityEvents.
+Si l’affichage progressif est encore en cours, `OnAdvanceClicked` affiche immédiatement la réplique entière. Une fois la réplique affichée, la même méthode passe au nœud indiqué par `nextDefault`. Les méthodes `OnChoiceAClicked` et `OnChoiceBClicked` accèdent directement au nœud dont l’indice correspond au choix. Toutes trois sont `public` et portent l’attribut `[ExternallyVisible]`, puisque les boutons les appellent via les UnityEvents.
 
-Comme `DialogNode` contient des chaînes de caractères, le générateur de code source du CCK produit le code qui le sérialise. Déclarez le type `partial` pour que le générateur puisse le compléter.
+Comme la structure `DialogNode` contient des chaînes de caractères, le générateur de code source du CCK produit le code nécessaire pour la sérialiser. Déclarez le type `partial` pour que le générateur puisse le compléter.
 
-Fichier source `examples/world/VisualNovel.cs`.
+Le code de cet exemple se trouve dans `examples/world/VisualNovel.cs`.
 
-## Conseils et erreurs courantes
+## Conseils et erreurs courantes [#tips-and-common-mistakes]
 
-Regroupez tout le dialogue dans un seul tableau `DialogNode[]` dans l’Inspector. Vous évitez ainsi d’analyser le texte en jeu et de lire un fichier à chaque nœud. Charger le dialogue via `FileStorage` en jeu exigerait une autorisation de l’utilisateur et un appel hôte à chaque lecture pour une ressource statique.
+Regroupez tout le dialogue dans un seul tableau `DialogNode[]` dans la fenêtre Inspector pour éviter d’analyser le texte en jeu ou de lire un fichier à chaque nœud. Charger cette ressource statique en jeu avec `FileStorage` exigerait une autorisation de l’utilisateur et un appel à l’hôte à chaque lecture.
 
-Pour afficher le texte progressivement, `Update` calcule le temps écoulé entre l’instant de départ enregistré dans `revealStartTime` et `Time.time`. Le calcul coûte peu et la dérive au cours d’une session a peu d’importance pour le rythme du texte. Les coroutines de Unity nécessitent `StartCoroutine`, qui ne fait pas partie de l’API exposée. `Substring` effectue une allocation par image pendant l’affichage progressif. Cela reste acceptable, mais évitez d’allouer d’autres chaînes en plus.
+Pour afficher le texte progressivement, `Update` calcule le temps écoulé en soustrayant l’instant de départ mémorisé dans `revealStartTime` de la valeur de `Time.time`. Ce calcul coûte peu, et une éventuelle dérive au fil de la session importe peu pour le rythme d’affichage. Les coroutines de Unity sont indisponibles ici, puisque `StartCoroutine` ne figure pas dans les liaisons WASM. Pendant l’affichage progressif, `Substring` alloue une chaîne de caractères par image, ce qui reste acceptable. Évitez les allocations de chaînes supplémentaires.
 
-Marquez `currentIndex` avec `[WasmSerialized]` pour pouvoir choisir le nœud de départ dans l’Inspector pendant les tests. Vérifiez que `nextDefault`, `choiceAGoto` et `choiceBGoto` sont compris dans les limites de `nodes.Length` avant de changer de nœud, car un indice invalide reste sans effet et ne déclenche aucun message.
+Pour choisir le nœud de départ dans la fenêtre Inspector pendant les tests, marquez `currentIndex` avec `[WasmSerialized]`. Avant de changer de nœud, vérifiez que les indices `nextDefault`, `choiceAGoto` et `choiceBGoto` sont positifs ou nuls et strictement inférieurs à `nodes.Length`, car un indice hors limites reste sans effet et ne déclenche aucun message.
 
-Si le récit varie selon l’utilisateur, évitez `Player.GetUsername()`, car le nom d’utilisateur peut changer. Pour une sauvegarde par utilisateur, utilisez `Player.GetUserId()` (qui exige l’autorisation `AccessUserIdentity`) ou simplement `FileStorage`, dont les données sont déjà propres à chaque utilisateur.
+Pour des embranchements propres à chaque utilisateur, écartez `Player.GetUsername()`, puisque le nom d’utilisateur peut changer. Pour distinguer les sauvegardes des utilisateurs, servez-vous de `Player.GetUserId()`, qui exige l’autorisation `AccessUserIdentity`, ou utilisez simplement `FileStorage`, dont les données sont déjà propres à chaque utilisateur.
 
-## Validateur
+## Validateur [#validator]
 
-Collez `VisualNovel.cs` dans le [validateur](../../validator.mdx) avec le contexte **World**. Le script ne définit aucun événement de jeu, car tout le dialogue reste local.
+Collez `VisualNovel.cs` dans le [validateur](../../validator.mdx) en sélectionnant le contexte **World**. Comme le dialogue se déroule entièrement en local, le script ne définit aucun événement de jeu.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |
@@ -92,7 +92,7 @@ Collez `VisualNovel.cs` dans le [validateur](../../validator.mdx) avec le contex
 | Embranchements selon des indicateurs | Conservez les indicateurs dans un tableau `bool[] flags` et choisissez la destination avec une logique conditionnelle de `goto` dans `TakeChoice`. |
 | Texte enrichi | TMP accepte les balises intégrées au texte comme `<color>` / `<b>`. Insérez-les dans le texte du nœud pour mettre certains mots en forme. |
 
-## Code source complet
+## Code source complet [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +209,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Voir aussi
+## Ressources connexes [#related]
 
-Consultez [Stockage de fichiers](../../file-storage.md) pour sauvegarder la progression et [Événements](../../events.md) pour connaître les événements que vous pouvez utiliser à la place des coroutines.
+Pour ajouter une sauvegarde de la progression, consultez [Stockage de fichiers](../../file-storage.md). La page [Événements](../../events.md) répertorie les événements utilisables à la place des coroutines.

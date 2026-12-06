@@ -1,18 +1,20 @@
 ---
 title: "Kontekst i uprawnienia"
-description: "BaseScriptedWrapper sprawdza cztery wymiary dostępu (środowisko × obiekt × właściciel × zakres) przy każdym odczycie lub zapisie właściwości i wywołaniu metody."
+description: "BaseScriptedWrapper sprawdza dostęp w czterech wymiarach (środowisko × obiekt × właściciel × zakres) przy odczycie i zapisie każdej właściwości oraz przy każdym wywołaniu metody."
 tags: [lua, permissions, security]
 source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
 sourceHash: "b6ec2b0481d4"
 ---
 
-Każda wygenerowana metoda obiektu opakowującego w Lua wywołuje `CheckIfCanAccess{Property,Method,Constructor}` przed uzyskaniem dostępu do opakowanego obiektu. Przy sprawdzaniu dostępu gra wykonuje bitową operację AND na wymaganej masce wywołania i bieżącej wartości `CVRLuaContext` w każdym z czterech wymiarów. Środowisko określa, czy maszyna wirtualna działa na kliencie, czy na serwerze. Obiekt określa, czy skrypt działa na awatarze, na rekwizycie, w świecie lub w ramach listy dozwolonych zdarzeń. Właściciel określa, czy lokalny gracz używa awatara lub przywołał rekwizyt. Zakres określa, czy opakowany obiekt należy do zawartości skryptu, do zewnętrznej zawartości czy do wewnętrznych obiektów silnika. Jeśli w którymś wymiarze wynik operacji wyniesie zero, obiekt opakowujący zgłasza wyjątek `ScriptRuntimeException`. Komunikat wskazuje wymiar, w którym sprawdzanie dostępu się nie powiodło.
+Każda wygenerowana metoda obiektu opakowującego dla Lua wywołuje `CheckIfCanAccess{Property,Method,Constructor}`, zanim odwoła się do udostępnianego obiektu. W każdym z czterech wymiarów sprawdzanie polega na wykonaniu bitowej operacji AND na masce wymaganej przez wywołanie i bieżącej wartości kontekstu `CVRLuaContext`.
 
-## Cztery wymiary dostępu
+Środowisko określa, czy maszyna wirtualna działa po stronie klienta, czy serwera. Kontekst obiektu wskazuje, czy skrypt działa na avatarze, na propie, w świecie lub w ramach listy dozwolonych zdarzeń, a kontekst właściciela określa, czy lokalny gracz korzysta z avatara lub przywołał propa. Zakres wskazuje pochodzenie udostępnianego obiektu, który może należeć do hierarchii skryptu, zawartości zewnętrznej lub wewnętrznych struktur silnika. Wystarczy, że w jednym z tych wymiarów wynik operacji wyniesie zero, a obiekt opakowujący zgłosi `ScriptRuntimeException` i wskaże w komunikacie wymiar, w którym odmówiono dostępu.
 
-Wszystkie cztery wymiary to typy wyliczeniowe z atrybutem `[Flags]`, więc jedno sprawdzenie może dopuszczać kilka wartości naraz.
+## Cztery wymiary dostępu [#the-four-axes]
 
-### Środowisko, czyli gdzie działa maszyna wirtualna?
+Każdy z czterech wymiarów reprezentuje typ wyliczeniowy z atrybutem `[Flags]`, dzięki czemu jedno sprawdzenie może dopuścić kilka wartości naraz.
+
+### Środowisko wykonania maszyny wirtualnej [#environment-where-is-the-vm-running]
 
 ```csharp
 [Flags]
@@ -24,7 +26,7 @@ public enum CVRLuaEnvironmentContext {
 }
 ```
 
-Z tym typem wyliczeniowym powiązany jest drugi, zawierający flagi środowiska. Określa, na jakie zdarzenia skrypt *może* się zapisać niezależnie od tego, co robi w danej chwili.
+Z tym typem wyliczeniowym związany jest osobny typ z flagami środowiska. Flagi te określają, które zdarzenia skrypt *może* subskrybować, niezależnie od jego bieżącego działania.
 
 ```csharp
 [Flags]
@@ -35,9 +37,9 @@ public enum CVRLuaEnvironmentFlags {
 }
 ```
 
-W bieżącej kompilacji gry każdy `CVRLuaContextPolicy` ma ustawienia `allowOnClient: true, allowOnServer: false`, więc skrypty działają tylko na kliencie. Wymiar środowiska pozwala w przyszłości dodać logikę Lua działającą tylko na serwerze bez ponownego wydawania obiektów opakowujących.
+W bieżącym buildzie gry każda reguła `CVRLuaContextPolicy` ma ustawienia `allowOnClient: true, allowOnServer: false`, więc skrypty działają wyłącznie po stronie klienta. Wymiar środowiska pozwala w przyszłości dodać logikę Lua wykonywaną tylko po stronie serwera bez ponownego wydawania obiektów opakowujących.
 
-### Obiekt, czyli w jakim typie zawartości działa skrypt?
+### Obiekt i typ zawartości skryptu [#object-what-kind-of-content-hosts-the-script]
 
 ```csharp
 [Flags]
@@ -52,17 +54,17 @@ public enum CVRLuaObjectContext {
 }
 ```
 
-Kontekst obiektu ustawiany jest raz, gdy `LuaScriptFactory.ForLuaBehaviour` sprawdza główny obiekt zawartości podczas tworzenia `CVRLuaContext`.
+`LuaScriptFactory.ForLuaBehaviour` ustala kontekst obiektu raz, na podstawie obiektu głównego zawartości, podczas tworzenia `CVRLuaContext`.
 
-| Główny obiekt zawartości | `objContext` |
+| Obiekt główny zawartości | `objContext` |
 | --- | --- |
 | `CVRAvatar` | `AVATAR` |
 | `CVRSpawnable` | `PROP` |
 | Scena świata | `WORLD` |
 
-Silnik ustawia `EVENT_WHITELIST` tylko przy wywołaniu zarezerwowanej ścieżki obsługi zdarzenia. Zwykłe metody obiektów opakowujących używają maski `ALL_BUT_EVENTS`, która wyklucza ten kontekst.
+Silnik ustawia `EVENT_WHITELIST` wyłącznie na czas wywołania za pośrednictwem zarezerwowanego mechanizmu zdarzeń, a zwykłe metody obiektów opakowujących korzystają z maski `ALL_BUT_EVENTS`, która wyklucza ten kontekst.
 
-### Właściciel, czyli czy lokalny gracz kontroluje zawartość?
+### Właściciel i kontrola nad zawartością [#owner-does-the-local-user-control-the-content]
 
 ```csharp
 [Flags]
@@ -76,11 +78,11 @@ public enum CVRLuaOwnerContext {
 
 | Zawartość | Wartość kontekstu właściciela |
 | --- | --- |
-| Awatar | `LOCAL` tylko wtedy, gdy lokalny gracz używa tego awatara. Odpowiada globalnej fladze `IsWornByMe`. |
-| Rekwizyt | `LOCAL` tylko wtedy, gdy lokalny gracz przywołał ten rekwizyt. Odpowiada `IsSpawnedByMe`. |
-| Świat | W praktyce zawsze `LOCAL`, bo o działaniu skryptów świata decyduje wyłącznie lokalny gracz. |
+| Avatar | `LOCAL` wtedy i tylko wtedy, gdy lokalny gracz korzysta z avatara, zgodnie z globalną flagą `IsWornByMe`. |
+| Prop | `LOCAL` wtedy i tylko wtedy, gdy lokalny gracz przywołał propa, zgodnie z flagą `IsSpawnedByMe`. |
+| Świat | W praktyce zawsze `LOCAL`, ponieważ tylko lokalny gracz decyduje o działaniu skryptów świata. |
 
-### Zakres, czyli do jakiego obiektu sięga wywołanie?
+### Zakres dostępu do obiektu [#scope-what-object-is-the-call-touching]
 
 ```csharp
 [Flags]
@@ -95,19 +97,19 @@ public enum CVRLuaScopeContext {
 }
 ```
 
-Środowisko uruchomieniowe przypisuje zakres do obiektu opakowującego w chwili przekazania obiektu do Lua. Obiekty opakowujące w Lua implementują interfejs `IScriptedWrapper`, który udostępnia `ScopeContext`.
+Środowisko uruchomieniowe przypisuje zakres obiektowi opakowującemu, gdy przekazuje obiekt do Lua. Obiekty opakowujące dla Lua implementują interfejs `IScriptedWrapper`, który udostępnia wartość `ScopeContext`.
 
 | Zakres | Znaczenie |
 | --- | --- |
-| `SELF` | Opakowany `GameObject` lub `Component` jest potomkiem głównego obiektu Transform skryptu. To najczęstszy przypadek. `gameObject`, `transform`, obiekty dostępne przez `BoundObjects` i obiekty tworzone przez obiekt opakowujący na potrzeby skryptu zaczynają z zakresem `SELF`. |
-| `EXTERNAL_CONTENT` | Opakowane odwołanie pochodzi spoza hierarchii głównego obiektu skryptu. Może to być na przykład `Avatar` innego gracza, cudzy rekwizyt znaleziony przez `SpawnableAPI.AllSpawnables` albo Transform spoza tej hierarchii zwrócony przez pomocnicze API świata. |
-| `INTERNAL` | Zakres zarezerwowany dla wewnętrznych obiektów opakowujących silnika. Skrypt nie powinien ich używać. |
-| `NONE` | Obiekt jest częścią zasobu typu prefab i znajduje się poza sceną. Tylko skrypty świata mogą wiązać prefaby. |
-| `NOT_AVAILABLE` | Wartość specjalna dla obiektów opakowujących API w postaci singletonów (`PlayerAPI`, `InstancesAPI` i podobnych), którym nie da się przypisać własnego zakresu. Gdy obiekt opakowujący ma wartość `NOT_AVAILABLE`, sprawdzanie zakresu jest *pomijane*, co widać w poniższym kodzie. |
+| `SELF` | Opakowany `GameObject` lub `Component` jest obiektem podrzędnym względem głównego komponentu Transform skryptu. To najczęstszy przypadek, ponieważ zakres `gameObject`, `transform`, obiektów dostępnych przez `BoundObjects` oraz obiektów tworzonych przez obiekt opakowujący na potrzeby skryptu początkowo zawsze wynosi `SELF`. |
+| `EXTERNAL_CONTENT` | Odwołanie dotyczy obiektu spoza hierarchii skryptu, np. obiektu `Avatar` innego gracza, cudzego propa znalezionego przez `SpawnableAPI.AllSpawnables` lub komponentu Transform spoza tej hierarchii, który zwraca pomocnicza funkcja API świata. |
+| `INTERNAL` | Zakres zastrzeżony dla obiektów opakowujących używanych wewnętrznie przez silnik. Skrypty nie powinny w ogóle się do nich odwoływać. |
+| `NONE` | Obiekt jest częścią prefabu jako zasobu projektu i znajduje się poza sceną. Prefaby mogą wiązać wyłącznie skrypty świata. |
+| `NOT_AVAILABLE` | Wartość specjalna dla obiektów opakowujących API w postaci singletonów (`PlayerAPI`, `InstancesAPI` i podobnych), dla których zakres nie ma zastosowania. Gdy obiekt opakowujący ma wartość `NOT_AVAILABLE`, metoda *pomija* sprawdzanie zakresu, jak pokazuje kod poniżej. |
 
-## Sprawdzanie dostępu w `CheckIfCanAccess`
+## Sprawdzanie dostępu w `CheckIfCanAccess` [#the-checkifcanaccess-gate]
 
-Każdy wygenerowany obiekt opakowujący wywołuje jedną z trzech metod pomocniczych swojej klasy bazowej.
+Każdy wygenerowany obiekt opakowujący korzysta z jednej z trzech metod pomocniczych zdefiniowanych w klasie bazowej.
 
 ```csharp
 protected void CheckIfCanAccessMethod(
@@ -129,13 +131,13 @@ protected void CheckIfCanAccessMethod(
 }
 ```
 
-Pozostałe dwie metody, `CheckIfCanAccessProperty` i `CheckIfCanAccessConstructor`, działają tak samo. Wersja dla właściwości ma dodatkową flagę `isSet`, dzięki której komunikat o błędzie może podać `get` lub `set`.
+Tak samo działają `CheckIfCanAccessProperty` i `CheckIfCanAccessConstructor`, z tym że metoda sprawdzająca dostęp do właściwości przyjmuje dodatkową flagę `isSet`, dzięki której komunikat o błędzie rozróżnia `get` i `set`.
 
-Gdy `ScopeContext` ma wartość `NOT_AVAILABLE`, metoda pomija sprawdzanie zakresu. Dlatego z API udostępnianych przez singletony, takich jak `PlayerAPI` i `InstancesAPI`, możesz korzystać niezależnie od zakresu.
+Gdy `ScopeContext` ma wartość `NOT_AVAILABLE`, metoda pomija sprawdzanie zakresu, dzięki czemu wywołania API w postaci singletonów, takich jak `PlayerAPI` czy `InstancesAPI`, działają niezależnie od zakresu.
 
-## Kontekst i reguły dostępu
+## Kontekst i reguły dostępu [#context--policy]
 
-Stan danej maszyny wirtualnej przechowuje `CVRLuaContext`.
+`CVRLuaContext` przechowuje stan konkretnej maszyny wirtualnej.
 
 ```csharp
 public class CVRLuaContext {
@@ -154,7 +156,7 @@ public class CVRLuaContext {
 }
 ```
 
-`Policy` odpowiada jednej z trzech reguł dostępu, `CVRLuaContextPolicy.AVATAR`, `...PROP` lub `...WORLD`.
+`Policy` wskazuje regułę przypisaną do kontekstu obiektu (`CVRLuaContextPolicy.AVATAR`, `...PROP` lub `...WORLD`).
 
 ```csharp
 public class CVRLuaContextPolicy {
@@ -170,7 +172,7 @@ public class CVRLuaContextPolicy {
 }
 ```
 
-Obecnie wszystkie trzy reguły są takie same i zezwalają na wykonywanie skryptów tylko po stronie klienta. Przypisanie reguł do wartości typu wyliczeniowego znajdziesz w `CVRLuaContextTypeExtensions`.
+W bieżącym buildzie wszystkie trzy reguły działają tak samo i dopuszczają wykonywanie skryptów wyłącznie po stronie klienta. `CVRLuaContextTypeExtensions` przypisuje regułę do każdej obsługiwanej wartości typu wyliczeniowego.
 
 ```csharp
 public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
@@ -181,13 +183,13 @@ public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => 
 };
 ```
 
-Kontekst `EVENT_WHITELIST` doprowadziłby do zgłoszenia wyjątku w tym wyrażeniu, bo reguły dostępu są zdefiniowane tylko dla trzech typów zawartości.
+Dla kontekstu `EVENT_WHITELIST` to wyrażenie zgłosiłoby wyjątek, ponieważ reguły dostępu mają zastosowanie wyłącznie do trzech typów zawartości.
 
-## Przykłady
+## Przykłady [#worked-examples]
 
-Wszystkie przykłady pochodzą z obiektu opakowującego `Camera` w grze (`_LUAINSTANCE_ScriptedCamera`).
+Wszystkie przykłady pochodzą z używanego w grze obiektu opakowującego komponent `Camera` (`_LUAINSTANCE_ScriptedCamera`).
 
-### Odczyt właściwości `Camera.allowHDR` (get)
+### Odczyt właściwości `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
 
 ```csharp
 public bool allowHDR {
@@ -202,9 +204,9 @@ public bool allowHDR {
 }
 ```
 
-Odczyt działa w każdej maszynie wirtualnej, dla każdego rodzaju zawartości i właściciela. Wyjątkiem jest wywołanie w ramach listy dozwolonych zdarzeń. Domyślny zakres to `ANY`, więc możesz odczytać `allowHDR` nawet z kamery należącej do zewnętrznej zawartości, którą znajdziesz w hierarchii sceny.
+Odczyt działa w każdej maszynie wirtualnej, niezależnie od właściciela i rodzaju zawartości, z wyjątkiem wywołań w ramach listy dozwolonych zdarzeń. Ponieważ domyślny zakres to `ANY`, skrypt może odczytać `allowHDR` nawet z kamery należącej do zawartości zewnętrznej, znalezionej w hierarchii sceny.
 
-### Zapis właściwości `Camera.allowHDR` (set)
+### Zapis właściwości `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
 
 ```csharp
 set {
@@ -218,11 +220,11 @@ set {
 }
 ```
 
-Pierwsze trzy wymiary są takie same, a zakres musi mieć wartość `SELF`. Ustawienie HDR odczytasz z dowolnej kamery. *Zmienisz* je tylko w kamerze należącej do hierarchii głównego obiektu twojej zawartości.
+Pierwsze trzy wymiary mają te same wartości co przy odczycie, a wymagany zakres to `SELF`. Skrypt może odczytać ustawienie HDR dowolnej kamery, a *zmienić* je tylko w kamerze z hierarchii zawartości, do której należy.
 
-Odczyt w dowolnym zakresie i zapis tylko w `SELF` to schemat, który spotkasz w całym module `UnityEngine`.
+Schemat, w którym odczyt jest możliwy w dowolnym zakresie, a zapis wyłącznie w `SELF`, obowiązuje w całym module `UnityEngine`.
 
-### Odczyt uchwytu do RenderTexture przez `Camera.activeTexture`
+### Odczyt uchwytu do tekstury typu RenderTexture przez `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
 
 ```csharp
 public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
@@ -238,25 +240,25 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 }
 ```
 
-Przy odczycie niektórych właściwości gra też sprawdza zakres. Odczyt `activeTexture` zwraca uchwyt do działającego obiektu, więc obiekt opakowujący ogranicza dostęp do zakresu `SELF`. Nowy `_LUAINSTANCE_ScriptedRenderTexture` dziedziczy zakres z `Context`.
+Sprawdzanie zakresu dotyczy również odczytu niektórych właściwości. Ponieważ `activeTexture` zwraca uchwyt do obiektu używanego w grze, obiekt opakowujący dopuszcza odczyt tylko w zakresie `SELF`. Nowo utworzony `_LUAINSTANCE_ScriptedRenderTexture` dziedziczy zakres z `Context`.
 
-## Ograniczenia skryptu w poszczególnych kontekstach
+## Ograniczenia skryptu w poszczególnych kontekstach [#how-a-script-is-narrowed-in-each-context]
 
-| Gdzie znajduje się skrypt | `objContext` | Typowy `ownerContext` | Uwagi |
+| Miejsce działania skryptu | `objContext` | Typowy `ownerContext` | Uwagi |
 | --- | --- | --- | --- |
-| Awatar, którego używasz | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` wskazuje ciebie. Obiekty opakowujące wizemy i AAS dopuszczają zapis tylko w zakresie `SELF`. |
-| Awatar innego gracza | `AVATAR` | `OTHER` | `IsWornByMe == false`. Przy próbie zmiany stanu twojego gracza przez API gracza (`SetFlight` i podobne metody) sprawdzanie kontekstu właściciela kończy się błędem. |
-| Rekwizyt przywołany przez ciebie | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Możesz modyfikować transformacje i materiały swojego rekwizytu (zakres `SELF`). Przesuwanie rekwizytu innego gracza jest niedozwolone. |
-| Rekwizyt przywołany przez kogoś innego | `PROP` | `OTHER` | Odczyt działa. Przy próbie zmiany stanu rekwizytu obsługiwanego przez skrypt sprawdzanie kontekstu właściciela kończy się błędem. |
-| Główny obiekt świata | `WORLD` | `LOCAL` | Dla lokalnego gracza zawsze ma wartość `LOCAL` i daje największe możliwości z tych pięciu przypadków. |
+| Avatar lokalnego gracza | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` wskazuje lokalnego gracza, a obiekty opakowujące wizemy i ustawienia Advanced Avatar Settings (AAS) dopuszczają zapis tylko w zakresie `SELF`. |
+| Avatar innego gracza | `AVATAR` | `OTHER` | `IsWornByMe == false`. Sprawdzanie kontekstu właściciela blokuje zmiany stanu lokalnego gracza przez API gracza (`SetFlight` i podobne metody). |
+| Prop przywołany przez lokalnego gracza | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Skrypt może zmieniać transformacje i materiały propa, do którego należy (zakres `SELF`), a przesuwanie propa innego gracza jest niedozwolone. |
+| Prop przywołany przez innego gracza | `PROP` | `OTHER` | Odczyt jest możliwy, a sprawdzanie kontekstu właściciela blokuje zapis stanu propa obsługiwanego przez skrypt. |
+| Obiekt główny świata | `WORLD` | `LOCAL` | Kontekst właściciela ma dla lokalnego gracza zawsze wartość `LOCAL`. Skrypt świata ma najszerszy dostęp spośród pięciu przypadków. |
 
-Środowisko uruchomieniowe przekazuje te wartości do `CVRLuaContext` przy tworzeniu maszyny wirtualnej i później ich nie zmienia. Zmiana awatara uruchamia całą maszynę wirtualną od nowa.
+Środowisko uruchomieniowe ustala te wartości w `CVRLuaContext` podczas tworzenia maszyny wirtualnej i później ich nie zmienia. Przy zmianie avatara uruchamia od nowa całą maszynę wirtualną.
 
-## Błędy dostępu
+## Dlaczego wywołanie kończy się błędem dostępu? [#failure-mode]
 
-`ScriptRuntimeException` to zwykły wyjątek MoonSharp. Zgłasza go obiekt opakowujący napisany w C#, a do Lua trafia jako błąd wykonania. Skrypty CVR nie mają funkcji obsługi błędów (`pcall`, `xpcall`, `error`), więc nie możesz go przechwycić. Sprawdź kontekst przed wywołaniem za pomocą `IsWornByMe`, `IsSpawnedByMe` lub `RunningIn*`. Gra zapisuje błąd w logu wraz ze śladem stosu skryptu.
+Obiekt opakowujący w C# zgłasza `ScriptRuntimeException`, zwykły wyjątek MoonSharp, który trafia do Lua jako błąd wykonania. Skrypt CVR nie może go przechwycić, ponieważ środowisko nie udostępnia funkcji obsługi błędów (`pcall`, `xpcall`, `error`). Przed wywołaniem sprawdź kontekst za pomocą `IsWornByMe`, `IsSpawnedByMe` lub `RunningIn*`. Gra zapisuje błąd w logu razem ze śladem stosu skryptu.
 
-Komunikat wskazuje wymiar, w którym sprawdzanie dostępu się nie powiodło.
+W poniższych przykładach komunikat podaje nazwę wymiaru, w którym sprawdzanie dostępu zakończyło się odmową.
 
 ```text
 Access to property allowHDR (set) denied in a AVATAR object context.
@@ -265,36 +267,36 @@ Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope contex
 Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
 ```
 
-Tuż przed zgłoszeniem wyjątku wykonywane jest `Debug.Log(Context)`, więc log gracza zawiera też pełny zestaw wartości kontekstu.
+Bezpośrednio przed zgłoszeniem wyjątku gra wywołuje `Debug.Log(Context)`, dzięki czemu log gry zawiera pełny zestaw wartości kontekstu.
 
-## Typowe reguły dostępu
+## Typowe reguły dostępu [#rules-of-thumb]
 
-Te schematy obejmują około 95% powiązań, choć poszczególne obiekty opakowujące mogą nakładać bardziej rygorystyczne ograniczenia.
+Poniższe schematy dotyczą około 95% powiązań API, przy czym poszczególne obiekty opakowujące mogą stosować surowsze reguły.
 
-| Rodzaj wywołania | Typowe wartości dla środowiska × obiektu × właściciela × zakresu |
+| Rodzaj wywołania | Typowe maski (środowisko × obiekt × właściciel × zakres) |
 | --- | --- |
-| Odczyt właściwości wartości z Unity (na przykład `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)` pozwala czytać dowolne obiekty na scenie. |
-| Zapis właściwości wartości z Unity (na przykład `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` pozwala zmieniać tylko własną zawartość. |
-| Metoda instancji zmieniająca stan (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Statyczne metody pomocnicze (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`, ponieważ nie ma `this`, dla którego można sprawdzić zakres. |
-| Konstruktory dostępne tylko w świecie (na przykład `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)` pozwala na wywołanie tylko ze skryptu świata. |
-| API udostępniane przez singletony (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Zakres ma wartość `NOT_AVAILABLE`, więc gra pomija jego sprawdzanie. Większość składowych jest dostępna tylko w `CLIENT`. |
+| Odczyt właściwości wartości po stronie Unity (np. `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)` pozwala odczytywać dane dowolnego obiektu na scenie. |
+| Zapis właściwości wartości po stronie Unity (np. `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` pozwala zmieniać wyłącznie zawartość, do której należy skrypt. |
+| Metoda instancji, która zmienia stan (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
+| Statyczne metody pomocnicze (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`, ponieważ brak obiektu `this`, którego zakres można sprawdzić. |
+| Konstruktory dostępne tylko w światach (np. `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)` dopuszcza wywołanie wyłącznie ze skryptu świata. |
+| API w postaci singletonów (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Wartość `NOT_AVAILABLE` oznacza, że gra w ogóle nie sprawdza zakresu. Większość składowych jest dostępna wyłącznie w środowisku `CLIENT`. |
 
-Obowiązuje ta sama zasada co w piaskownicy WASM. Możesz odczytywać dane z całej sceny, na przykład rzutować promień z awatara w świat, sprawdzać pozycję innego gracza lub pobrać listę rekwizytów. Zapis jest ograniczony do własnej zawartości.
+Obowiązuje ta sama zasada co w środowisku izolowanym WASM. Skrypt może odczytywać dane z całej sceny, np. rzutować promień z avatara w świat, sprawdzać pozycję innego gracza lub pobierać listę propów. Modyfikacje ograniczają się do zawartości, do której należy skrypt.
 
-Jeśli wywołanie zgłosi wyjątek `ScriptRuntimeException`, odszukaj w komunikacie nazwę wymiaru i sprawdź ją w tabeli.
+Jeśli wywołanie obiektu opakowującego zakończy się wyjątkiem `ScriptRuntimeException`, odczytaj z komunikatu nazwę wymiaru i odszukaj ją w tabeli.
 
 | Wymiar podany w komunikacie | Znaczenie i rozwiązanie |
 | --- | --- |
-| `environment context` | Wywołanie jest w danym środowisku niedozwolone, czy to w `CLIENT`, czy w `SERVER`. To ograniczenie będzie miało znaczenie tylko wtedy, gdy pojawi się środowisko uruchomieniowe po stronie serwera. |
-| `object context` | API jest dostępne tylko dla świata, awatara lub rekwizytu. Przenieś kod do skryptu działającego w odpowiednim typie zawartości. |
-| `owner context` | Nie jesteś właścicielem tej zawartości. Przed wywołaniem sprawdź, czy nią zarządzasz, na przykład przez `if IsWornByMe then ...` lub `if IsSpawnedByMe then ...`. |
-| `scope context` | Wywołanie dotyczy obiektu spoza hierarchii twojej zawartości. Użyj odwołania do obiektu z własnej hierarchii przez `BoundObjects`, Transform obiektu potomnego lub edytor CCK. Możesz też użyć API tylko do odczytu. |
+| `environment context` | Wywołanie jest niedozwolone w bieżącym środowisku, `CLIENT` lub `SERVER`. To ograniczenie będzie miało znaczenie tylko wtedy, gdy ukaże się środowisko uruchomieniowe po stronie serwera. |
+| `object context` | API działa wyłącznie w jednym typie zawartości, czyli w świecie, na avatarze albo na propie. Przenieś kod do skryptu działającego w wymaganym typie zawartości. |
+| `owner context` | Lokalny gracz nie jest właścicielem zawartości. Uzależnij wywołanie od sprawdzenia właściciela, np. przez `if IsWornByMe then ...` lub `if IsSpawnedByMe then ...`. |
+| `scope context` | Wywołanie dotyczy obiektu spoza hierarchii zawartości, do której należy skrypt. Użyj odwołania do obiektu w tej hierarchii za pośrednictwem `BoundObjects`, komponentu Transform obiektu podrzędnego lub edytora CCK. Można też skorzystać z API tylko do odczytu. |
 
-## Źródło
+## Źródło [#source]
 
-Model definiują typy `CVRLuaContext`, `CVRLuaContextPolicy` i `CVRLuaContextTypeExtensions` oraz typy wyliczeniowe `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` i `CVRLuaScopeContext`. Samo sprawdzanie dostępu odbywa się w `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
+Model uprawnień wynika z definicji `CVRLuaContext`, `CVRLuaContextPolicy` i `CVRLuaContextTypeExtensions` oraz typów wyliczeniowych `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` i `CVRLuaScopeContext`. Dostęp sprawdza `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
 
-## Powiązane strony
+## Powiązane strony [#related]
 
-W [katalogu powiązań](./bindings) znajdziesz wszystkie opakowane typy według modułu, a na stronie [Bezpieczeństwo](../security) ogólne wskazówki dla twórców. Środowisko uruchomieniowe WASM używa wersji tego samego modelu z trzema wymiarami, bez podziału na środowiska. Opis znajdziesz na stronie [Uprawnienia](/wasm/permissions).
+[Katalog powiązań](./bindings) grupuje według modułów wszystkie typy udostępniane przez warstwę opakowującą, a strona [Bezpieczeństwo](../security) zawiera ogólne wskazówki dla twórców. Środowisko uruchomieniowe WASM korzysta z tego samego modelu w wersji trójwymiarowej, która pomija wymiar środowiska. Opis tej wersji znajduje się na stronie [Uprawnienia](/wasm/permissions) dla WASM.

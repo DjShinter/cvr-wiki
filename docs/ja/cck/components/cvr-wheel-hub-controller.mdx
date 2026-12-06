@@ -1,23 +1,23 @@
 ---
 title: "CVR Wheel Hub Controller"
-description: "加速、ブレーキ、操舵の入力を、複数の CVR Wheel Controller に渡すモータートルク、ブレーキトルク、操舵角に変換する車両用コントローラーです。"
+description: "加速、ブレーキ、操舵の入力に応じて、複数の CVR Wheel Controller に渡すモータートルク、ブレーキトルク、操舵角を決める車両用コンポーネントです。"
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
 sourceHash: "59521a06318b"
 ---
 
-CVR Wheel Hub Controller は、操作入力に応じて車両の各車輪を制御するコンポーネントです。車両のルートで Rigidbody と同じ GameObject に追加し、管理する車輪の [CVR Wheel Controllers](cvr-wheel-controller) をリストに登録してください。自身のフィールドに設定された値や、プレイヤーが座席に座っているときの標準の車両操作を読み取り、各車輪にモータートルク、ブレーキトルク、操舵角を伝えます。戦車のように旋回させたい場合は、スキッドステアリングも使えます。
+CVR Wheel Hub Controller は、車両の操作入力から各車輪の制御値を決めるコンポーネントです。車両のルートで Rigidbody と同じゲームオブジェクトに追加し、制御する車輪の [CVR Wheel Controller](cvr-wheel-controller) をリストに登録します。コンポーネントの入力フィールドに設定した値か、プレイヤーが着席している間の標準の車両操作を読み取り、各車輪にモータートルク、ブレーキトルク、操舵角を渡します。戦車のような旋回には、スキッドステアリングも利用できます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## セットアップ
+## 初期設定 [#setup]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
 | `rigidBody` | `Rigidbody` | 車体の Rigidbody です。その速度のうち、ホイールハブの前方軸に沿う成分を前進速度として扱います。 |
 | `wheels` | `List<CVRWheelController>` | このホイールハブが制御する車輪です。`Start` で各車輪に管理元として自身を登録します。 |
 
-## 設定
+## 設定 [#config]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -30,13 +30,13 @@ CVR Wheel Hub Controller は、操作入力に応じて車両の各車輪を制�
 | `reverseForward` | `bool` | `false` | 操作と速度計算で、ローカル座標系の -Z 方向（白いギズモの矢印）を前方として扱います。 |
 | `torqueCurve` | `AnimationCurve` | 下記を参照 | 速度係数（0 から 1）に応じたトルクの倍率です。 |
 
-CCK の既定のトルクカーブには、（0、0.25）、（0.75、1）、（1、0）のキーがあります。停止時には最大トルクの 4 分の 1、最高速度の 4 分の 3 に達すると最大トルクがかかり、最高速度ではトルクがゼロになります。カーブの参照に使う速度係数は、`|forwardSpeed|` を進行方向に応じて `maxSpeedForward` または `maxSpeedReverse` で割り、0 から 1 の範囲に収めた値です。
+CCK の既定のトルクカーブには（0, 0.25）、（0.75, 1）、（1, 0）の 3 つのキーがあり、停止時は最大トルクの 4 分の 1、最高速度の 4 分の 3 では最大トルク、最高速度ではトルクがゼロになります。カーブから倍率を求めるときは、`|forwardSpeed|` を進行方向に応じて `maxSpeedForward` または `maxSpeedReverse` で割り、0〜1 の範囲に収めた値を速度係数として使います。
 
-### ギアボックス（CCK のみ）
+### ギアボックス（CCK のみ） [#gearbox-cck-only]
 
-CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWheelHubControllerGear` は `maxSpeed`、`torque`、`shiftUpRatio` = `0.8`、`shiftDownRatio` = `0.2` を持ちます）、`shiftTime`（`0.1`）、`mirrorGearsToReverse`、`automaticShifting`（`true`）、`desiredGear` もシリアライズします。現在のゲームビルドの `CVRWheelHubController` にはギアボックスのフィールドがないため、これらの設定はまだゲーム内に反映されません。
+CCK 4.0.2 では、`enableGearbox`、`gears`（各 `CVRWheelHubControllerGear` には `maxSpeed`、`torque`、`shiftUpRatio` = `0.8`、`shiftDownRatio` = `0.2` があります）、`shiftTime`（`0.1`）、`mirrorGearsToReverse`、`automaticShifting`（`true`）、`desiredGear` もシリアライズの対象です。現在のゲームビルドでは `CVRWheelHubController` に対応するギアボックスのフィールドがなく、これらの設定はまだ反映されません。
 
-## 入力
+## 入力 [#input]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
@@ -45,9 +45,9 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | `inputSteering` | `float` | -1（左）から 1（右）までです。 |
 | `useDefaultCarControls` | `bool` | ローカルプレイヤーが車両の最初の操作席に座っている間、標準の車両操作を読み取ります。加速入力からブレーキ入力を引いた値を `inputAccelerate` に、操舵入力を `inputSteering` に、ハンドブレーキ入力を `inputBrake` に入れます。 |
 
-座席を使わずに、アニメーションや [CVR Interactable](cvr-interactable) から入力を設定することもできます。WASM スクリプトから設定するときは Animator を経由します（[WASM スクリプトから操作する](#from-a-wasm-script)を参照してください）。
+座席を使わない場合は、アニメーションや [CVR Interactable](cvr-interactable) からも入力を設定できます。WASM スクリプトから設定する場合は、[WASM スクリプトからの操作](#from-a-wasm-script) の手順に沿って Animator を経由します。
 
-## スキッドステアリング
+## スキッドステアリング [#skid-steering]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | `lowSkidSteeringSpeed` | `float` | `5` | この速度を下回ると旋回が穏やかになり、各車輪の横方向の摩擦剛性が `skidSteerSidewaysFriction` に近づきます。 |
 | `useBrakeTurning` | `bool` | `false` | 走行中の旋回では、内側の車輪を逆回転させずにブレーキをかけます。 |
 
-ホイールハブは各車輪の `isOnLeftSide` フラグで左右を判別します。ブレーキ入力が少しでも入ると、すべてのモータートルクをゼロにし、すべての車輪に `brakeTorque` の全量をかけます。
+CVR Wheel Hub Controller は各車輪の `isOnLeftSide` フラグに基づいて、車輪を左右に分けます。ブレーキ入力があると、その大きさにかかわらずモータートルクをすべてゼロにし、全車輪に `brakeTorque` で設定した最大のブレーキトルクをかけます。
 
-## 追加設定
+## 追加設定 [#extras]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -66,9 +66,9 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | `passiveBrakingTorque` | `float` | `200` | パッシブブレーキに使うトルクです。 |
 | `debugWASDSteering` | `bool` | `false` | エディターの再生モード専用です。W、A、S、D と Space で運転できます。ゲーム内では機能しません。 |
 
-## 通常の操舵
+## 通常走行時の操舵と駆動 [#normal-steering]
 
-スキッドステアリングを使わない場合、ホイールハブは物理ステップごとに次の値を設定します。
+スキッドステアリングが無効なときは、CVR Wheel Hub Controller が物理ステップごとに各車輪の制御値を次のように設定します。
 
 | 車輪 | 値 |
 | --- | --- |
@@ -76,9 +76,9 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | 駆動輪 | 加速中は `acceleration * torqueCurve(speedFactor) * motorTorque` |
 | ブレーキが有効な車輪 | 制動中は `inputBrake * brakeTorque` |
 
-入力がなければ、パッシブブレーキが作動している場合を除いて、モータートルクとブレーキトルクはゼロです。車輪はこれらの値をすぐにコライダーに渡します。
+操作入力がないときは、パッシブブレーキが作動する場合を除き、モータートルクとブレーキトルクはどちらもゼロになります。各 CVR Wheel Controller は、受け取った値をすぐに対応するコライダーに渡します。
 
-## メソッド
+## メソッド [#methods]
 
 | メンバー | 説明 |
 | --- | --- |
@@ -88,11 +88,11 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | `TrySetControlSeat(seat)` | 操作席として登録するために座席から呼び出します。最初に呼び出した座席が登録されます。 |
 | `RemoveControlSeat(seat)` | 指定した座席が現在の操作席と一致する場合に、登録を解除します。 |
 
-ホイールハブの速度に関する値を Animator パラメーターに渡すには、[CVR Parameter Stream](cvr-parameter-stream) を使ってください。
+CVR Wheel Hub Controller の速度関連の値を Animator パラメーターに反映するには、[CVR Parameter Stream](cvr-parameter-stream) を使います。
 
-## WASM スクリプトから操作する
+## WASM スクリプトからの操作 [#from-a-wasm-script]
 
-ゲームには `CVRWheelHubController` や `CVRWheelController` の WASM バインディングがなく、CCK の WASM モジュールにも対応するクラスがありません。どちらの型もスクリプトで指定するとコンパイルできません。そのため、`inputAccelerate` への書き込みや `GetForwardSpeed()` の呼び出しは直接行えません。同じプロップやワールドのスクリプトからは、現在のゲームビルドで確認済みの次の方法で車両を操作できます。
+ゲームは `CVRWheelHubController` と `CVRWheelController` の関数を WASM に公開しておらず、CCK の WASM モジュールにも対応するクラスがありません。スクリプトからこれらの型を参照するとコンパイルできないため、`inputAccelerate` に直接値を書き込んだり、`GetForwardSpeed()` を直接呼び出したりすることはできません。車両と同じプロップまたはワールドにあるスクリプトからは、次の方法を使えます。いずれも現在のゲームビルドで動作が確認されています。
 
 | 目的 | 方法 |
 | --- | --- |
@@ -101,12 +101,12 @@ CCK 4.0.2 のコンポーネントは、`enableGearbox`、`gears`（各 `CVRWhee
 | ホイールハブを有効または無効にする | `GetComponent<MonoBehaviour>()` または `GetComponents<MonoBehaviour>()` で通常のコンポーネントとして取得し、`enabled` を設定してください。ゲームは、バインドされている中で最も近い基底型である `MonoBehaviour` としてスクリプトに渡します。`ToString()` はオブジェクト名に続けて完全修飾型名を返すので、ほかのスクリプトと見分けられます。 |
 | 車輪を直接制御する | `WheelCollider` は WASM で利用でき、`motorTorque`、`brakeTorque`、`steerAngle`、`rpm`、`isGrounded`、`GetGroundHit`、`GetWorldPose` がバインドされています。ホイールハブが有効な間は、物理ステップごとに各車輪のトルク、ブレーキ、操舵角が上書きされるので、先にホイールハブを無効にしてください。 |
 
-スクリプトから標準の車両操作にはアクセスできません。ホイールハブはゲームの入力マネージャーから操作を読み取りますが、`CVR.CVRInput` は車両の加速、ブレーキ、操舵の値も、それらを書き込む手段も公開していません。ゲームではプロップとワールドでのみホイールハブが許可されるため、アバターでは使えません。
+CVR Wheel Hub Controller は標準の車両操作をゲームの入力マネージャーから読み取ります。`CVR.CVRInput` は加速、ブレーキ、操舵の値も、それらを書き込む手段も公開していないため、スクリプトからは標準の車両操作にアクセスできません。また、ゲームが CVR Wheel Hub Controller を保持するのはプロップとワールドに限られるため、アバターでは使用できません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Wheel Controller](cvr-wheel-controller) と [CVR Parameter Stream](cvr-parameter-stream) を参照してください。
+車輪ごとの設定や値の受け渡しについては、[CVR Wheel Controller](cvr-wheel-controller) と [CVR Parameter Stream](cvr-parameter-stream) を参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRWheelHubController` が該当します。
+`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRWheelHubController` があります。

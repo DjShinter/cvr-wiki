@@ -1,16 +1,16 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController を使うと、WASM スクリプトでローカルプレイヤーの移動、ジャンプ、重力、位置を取得して調整できます。"
+description: "WASM スクリプトから CVR.LocalPlayer.CharacterController を使い、ローカルプレイヤーの移動やジャンプの設定、重力、位置を読み取って調整する方法を説明します。"
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-`CVR.LocalPlayer.CharacterController` は、ローカルプレイヤーの動きを変えるための静的クラスです。低重力エリア、ジャンプ台、テレポート、加速などに使います。138 個のホスト関数があり、コライダーの形状、接地状態、歩行・落下・飛行・遊泳時の挙動、ジャンプ、力の適用、テレポート、重力の上書きを扱えます。
+`CVR.LocalPlayer.CharacterController` は、低重力エリアやジャンプ台、テレポート、一時的な加速など、ローカルプレイヤーの動きを変える仕掛けに使う静的クラスです。138 個のホスト関数を備え、コライダーの形状や接地状態の参照から、歩行、落下、飛行、遊泳、ジャンプの調整、力の適用、テレポート、重力の上書きまで扱えます。
 
-ワールドとプロップの両方のスクリプト向けにバインドされています。ゲッターにはアクセスチェックがなく、状態を変更する関数はオーナーを `Any` でチェックするだけなので、このビルドではどのプロップのスクリプトからでもローカルプレイヤーの動きを変更できます。ワールドがアンロードされると、変更はすべてリセットされます。
+このクラスはワールドとプロップの両方のスクリプトから利用できます。ゲッターはアクセスチェックを行わず、状態を変更する関数もオーナーを `Any` でチェックするだけなので、このビルドではどのプロップスクリプトでもローカルプレイヤーの動きを変えられます。ワールドのアンロード時には、変更した設定がすべて元に戻ります。
 
-## API と実装
+## API と実装 [#where-it-lives]
 
 | 層 | 型 |
 | --- | --- |
@@ -19,20 +19,20 @@ sourceHash: "8da854d90f06"
 | ゲームのホストバインディング | `LocalPlayerCharacterControllerBindings` |
 | バインディングが呼び出すゲーム側のラッパー | `CVRCharacterController` |
 
-インポートは `CVR` モジュールにあり、名前は `CharacterController_fn_<Method>_<n>` の形式です。たとえば、`TeleportTo` の 2 つのオーバーロードは `CharacterController_fn_TeleportTo_1` と `CharacterController_fn_TeleportTo_2` です。
+`CVR` モジュールでは、インポートに `CharacterController_fn_<Method>_<n>` の形式で名前を付けています。たとえば、`TeleportTo` の 2 つのオーバーロードには、それぞれ `CharacterController_fn_TeleportTo_1` と `CharacterController_fn_TeleportTo_2` が対応します。
 
-## アクセス
+## アクセス条件 [#access]
 
 | 種類 | オーナー | スコープ | 利用できるスクリプト |
 | --- | --- | --- | --- |
 | ゲッター（`Get*`、`Is*`、`Was*`、`Has*`）、`ConstrainVectorToPlane` と `ConstrainDirectionToPlane` | なし | なし | すべてのスクリプトで使えます。 |
 | その他（セッター、力の適用、テレポート、`Reset`） | Any | Any | ワールドのスクリプトと、各クライアントで動くプロップのスクリプトで使えます。このビルドではアバターのスクリプトからの呼び出しは拒否されます。 |
 
-どちらのリンカーもクラス全体をバインドします（`BindingManager.BindManualShared`）。このゲームビルドでは、状態を変更する関数の呼び出しは、ワールドのスクリプトやプロップをスポーンした本人のクライアントに限定されません。特にプロップでは、`SetMaxWalkSpeed` を呼び出すスクリプトが、そのプロップを読み込んでいるすべてのクライアントで動き、それぞれのローカルプレイヤーのコントローラーを変更します。プロップをスポーンしたプレイヤーだけに適用する場合は、たとえば `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を条件にして呼び出してください。
+`BindingManager.BindManualShared` は、ワールド用とプロップ用の両方のリンカーでクラス全体をバインドします。このビルドでは、状態を変更する関数の呼び出し元を、ワールドスクリプトやプロップをスポーンしたプレイヤーのクライアントに限定していません。たとえば、プロップスクリプトが `SetMaxWalkSpeed` を呼び出すと、そのプロップを読み込んだすべてのクライアントで、それぞれのローカルプレイヤーのコントローラーに変更が加わります。スポーンしたプレイヤーにだけ適用するには、たとえば `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` が成り立つ場合に限って呼び出します。
 
-ワールドを離れると、`WorldManager.OnWorldUnloaded` が `CVRCharacterController.Reset()` を呼び出し、ほかのグローバルな状態も元に戻すため、調整した値が次のワールドに持ち越されることはありません。スクリプトから `Reset()` を呼び出すこともできます。
+ワールドのアンロード時に `WorldManager.OnWorldUnloaded` が `CVRCharacterController.Reset()` を呼び出し、ほかのグローバル状態も復元するため、コントローラーの設定は次のワールドに持ち越されません。スクリプトからも `Reset()` を呼び出して設定を元に戻せます。
 
-## コライダーと接地
+## コライダーと接地 [#collider-and-grounding]
 
 | メンバー | 備考 |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "8da854d90f06"
 | `IsOnGround()`、`WasOnGround()`、`IsOnWalkableGround()`、`WasOnWalkableGround()`、`IsGrounded()`、`WasGrounded()`、`GetLandedVelocity()` | `Was*` は前回のシミュレーションステップの状態を返します。 |
 | `GetPlaneConstraintNormal()`、`SetPlaneConstraint(Vector3)`、`ResetPlaneConstraint()`、`IsConstrainedToPlane()`、`ConstrainVectorToPlane(Vector3)`、`ConstrainDirectionToPlane(Vector3)` | 移動を平面上に制限します。 |
 
-## 足場と物理オブジェクトとの相互作用
+## 足場への追従と物理オブジェクトとの相互作用 [#platforms-and-physics-interaction]
 
 | メンバー |
 | --- |
@@ -54,7 +54,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## 速度と摩擦
+## 速度と摩擦 [#speeds-and-friction]
 
 | 調整項目 | メンバー |
 | --- | --- |
@@ -66,7 +66,7 @@ sourceHash: "8da854d90f06"
 | 立っているときにかかる下向きの力 | `Get/SetApplyStandingDownwardForce`、`Get/SetStandingDownwardForceScale` |
 | 速度の取得 | `GetSpeed()`、`GetForwardSpeed()`、`GetSidewaysSpeed()` |
 
-## ジャンプ
+## ジャンプ [#jumping]
 
 | メンバー |
 | --- |
@@ -74,7 +74,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## 力と速度
+## 力と速度 [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-`forceMode` には `UnityEngine.ForceMode` の整数値を渡してください。
+`forceMode` に渡す値は、対応する `UnityEngine.ForceMode` の整数値です。
 
-## 位置、回転、テレポート
+## 位置と回転の操作、テレポート [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` はローカルプレイヤーの移動の連続性を管理するバージョン番号を進め、位置を直接変更したときに、ほかのシステムが変更前後の位置を補間しないようにします。`TeleportTo` はコントローラー自身のテレポート処理を使います。
+スクリプトで位置を直接変えたときに `SignalDiscontinuity()` を呼び出すと、ローカルプレイヤーの移動の連続性を表すバージョン番号が進み、ほかのシステムは変更前後の位置を補間しなくなります。`TeleportTo` はコントローラーのテレポート処理を経由します。
 
-## 重力と移動の固定
+## 重力と移動の固定 [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` には、ゲームの `GravitySystem.PlayerAlignmentMode` の整数値を指定します。`0` は Auto、`1` は Disabled、`2` は Instantly、`3` は Custom です。Custom では `customAlignmentSpeed` が使われます。
+`alignmentMode` には、ゲーム側の `GravitySystem.PlayerAlignmentMode` の整数値を指定します。`0` は Auto、`1` は Disabled、`2` は Instantly、`3` は Custom に対応し、Custom を指定すると `customAlignmentSpeed` が使われます。
 
-`SetImmobilized` はコントローラーに名前付きロックをかけます。別のシステムがプレイヤーの移動を固定していても、そのシステムのロックを上書きせずに使えます。
+`SetImmobilized` はコントローラーに名前付きロックをかけるため、ほかのシステムもプレイヤーの移動を固定している場合に、そのロックを上書きせずに併用できます。
 
-`Reset()` は傾斜制限、段差、足場の縁での接地、速度、摩擦、ジャンプの設定を既定値に戻し、重力の上書きと移動を固定するロックを解除します。
+`Reset()` を呼び出すと、傾斜制限、段差、足場の縁での接地、速度、摩擦、ジャンプの各設定が既定値に戻り、重力の上書きと移動を固定するロックも解除されます。
 
-## サンプル
+## 低重力エリアのサンプル [#example]
 
-この低重力エリアでは、中に入ったプレイヤーのジャンプ力と重力を本人のクライアントでだけ変更し、外に出ると元に戻します。
+このサンプルでは、プレイヤーが低重力エリアに入ると、そのプレイヤーのクライアントでだけジャンプ力と重力が変わり、エリアから出ると設定が元に戻ります。
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR のホスト関数](cvr-bindings.md)では、`CVR` モジュールのほかの機能を説明します。[CVR Input](cvr-input.md) を使うと、コントローラーを直接操作せず、入力を通じて移動を制御できます。[権限](../permissions.md)も参照してください。
+`CVR` モジュールのほかの機能は[CVR のホスト関数](cvr-bindings.md)で確認できます。コントローラーを直接操作する代わりに入力で移動を制御する方法は[CVR の入力](cvr-input.md)、アクセス条件の詳細は[権限](../permissions.md)で説明しています。

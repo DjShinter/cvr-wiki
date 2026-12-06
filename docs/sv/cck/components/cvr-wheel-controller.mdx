@@ -1,70 +1,70 @@
 ---
 title: "CVR Wheel Controller"
-description: "Styr en WheelCollider och håller hjulmodellens, axelns och kontaktpunktens transformkomponenter synkroniserade med den."
+description: "Styr en WheelCollider och låter transformkomponenterna för hjulmodellen, axeln och kontaktpunkten följa hjulet."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
 sourceHash: "b8e044bab300"
 ---
 
-Sätt CVR Wheel Controller på samma GameObject som den `WheelCollider` som komponenten kräver. Den skickar motormoment, bromsmoment och styrvinkel till collidern och flyttar sedan hjulmodellen, axeln och kontaktpunkten så att de följer hjulet. Vanligtvis sköter [CVR Wheel Hub Controller](cvr-wheel-hub-controller) styrvärdena åt dig för varje hjul den hanterar.
+CVR Wheel Controller kräver en `WheelCollider` på samma GameObject. Komponenten överför motormoment, bromsmoment och styrvinkel till collidern och uppdaterar sedan hjulmodellen, axeln och kontaktpunkten så att de följer hjulet. Normalt anges de här värdena av [CVR Wheel Hub Controller](cvr-wheel-hub-controller), som sköter dem för varje hjul den styr.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-## Styrning
+## Körvärden [#control]
 
-När en CVR Wheel Hub Controller har kopplats in sköter den de här värdena.
+Om en CVR Wheel Hub Controller är kopplad till hjulet anger den värdena i tabellen.
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `motorTorque` | `float` | `0` | Skrivs till `WheelCollider.motorTorque`. |
-| `brakeTorque` | `float` | `0` | Skrivs till `WheelCollider.brakeTorque`. |
-| `steerAngle` | `float` | `0` | Vinkel i grader som skrivs till `WheelCollider.steerAngle`. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | När motormomentet är nära noll höjs bromsmomentet till minst `1` så att hjulet står still. |
-| `stopTorqueInMidAir` | `bool` | `false` | Stänger av motormomentet när hjulet saknar markkontakt i CCK:s förhandsvisning. Fältet finns bara i redigeraren och har ingen effekt i spelet. |
+| `motorTorque` | `float` | `0` | Motormoment som överförs till `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Bromsmoment som överförs till `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Styrvinkel i grader som överförs till `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Håller hjulet stilla när motormomentet är nära noll genom att höja bromsmomentet till minst `1`. |
+| `stopTorqueInMidAir` | `bool` | `false` | Tar bort motormomentet när hjulet saknar markkontakt i CCK:s förhandsvisning. Fältet saknas i spelbuilden och har därför ingen effekt i spelet. |
 
-## Kopplade transformkomponenter för visning
+## Transformkomponenter för visning [#linked-display-transforms]
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `viewModel` | `Transform` | Hjulmodellen. Får hjulets position och rotation i världskoordinater. |
-| `viewModelRotationOffset` | `Vector3` | Förskjutning i eulervinklar som läggs ovanpå rotationen för att rikta modellen rätt. |
-| `axle` | `Transform` | Får bara hjulets position. |
-| `contactPoint` | `Transform` | Placeras där hjulet träffar marken eller vid hjulets position när det saknar markkontakt. |
+| `viewModel` | `Transform` | Hjulmodell som får hjulets position och rotation i världskoordinater. |
+| `viewModelRotationOffset` | `Vector3` | Förskjutning i eulervinklar som läggs till för att korrigera hjulmodellens orientering. |
+| `axle` | `Transform` | Axel som följer hjulets position men behåller sin rotation. |
+| `contactPoint` | `Transform` | Kontaktpunkt som placeras där hjulet träffar marken. När hjulet är i luften används hjulets position. |
 
-## Inställningar för CVR Wheel Hub Controller
+## Inställningar för CVR Wheel Hub Controller [#settings-for-the-wheel-hub]
 
-CVR Wheel Hub Controller läser de här inställningarna. De påverkar inte hjulet på egen hand.
+CVR Wheel Hub Controller läser inställningarna i tabellen, som i sig inte ändrar hjulets beteende.
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | CVR Wheel Hub Controller får styra hjulet. |
-| `steerMultiplier` | `float` | `1` | Faktor som styrvinkeln multipliceras med. Negativa värden styr åt motsatt håll, till exempel på en bakaxel. |
-| `isMotorized` | `bool` | `false` | CVR Wheel Hub Controller skickar motormoment till hjulet. |
-| `isBraking` | `bool` | `false` | CVR Wheel Hub Controller skickar bromsmoment till hjulet. |
-| `isOnLeftSide` | `bool` | `false` | Anger att hjulet sitter på vänster sida vid differentialstyrning. |
-| `sidewaysFriction` | `float` | `1` | Styvhet för sidofriktionen vid vanlig körning. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Styvhet för sidofriktionen vid differentialstyrning under den inställda fartgränsen. |
+| `isSteerable` | `bool` | `false` | Låter CVR Wheel Hub Controller ändra hjulets styrvinkel. |
+| `steerMultiplier` | `float` | `1` | Faktor som multipliceras med styrvinkeln från CVR Wheel Hub Controller. Ett negativt värde får hjulet att styra åt motsatt håll, till exempel på en bakaxel. |
+| `isMotorized` | `bool` | `false` | Anger att CVR Wheel Hub Controller ska överföra motormoment till hjulet. |
+| `isBraking` | `bool` | `false` | Anger att CVR Wheel Hub Controller ska överföra bromsmoment till hjulet. |
+| `isOnLeftSide` | `bool` | `false` | Räknar hjulet till vänster sida vid differentialstyrning. |
+| `sidewaysFriction` | `float` | `1` | Sidofriktionens styvhet vid vanlig körning. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Sidofriktionens styvhet vid differentialstyrning under fartgränsen som ställts in i CVR Wheel Hub Controller. |
 
-Vid körtid finns också referensen `managingHub`, som fylls i av CVR Wheel Hub Controller.
+Under körning lagrar spelet dessutom referensen `managingHub`, som fylls i av CVR Wheel Hub Controller.
 
-## Beteende
+## Beteende [#behaviour]
 
-Vid varje fysiksteg kopieras styrvärdena till `WheelCollider`. Antalet delsteg för fordonet anpassas till fysikens uppdateringstakt, med ungefär 250 delsteg per sekund och en gräns på 1 till 20 delsteg per fysiksteg.
+Vid varje fysiksteg överför komponenten värdena för drivning, bromsning och styrning till `WheelCollider`. Fysikens uppdateringstakt avgör hur många delsteg fordonet får, med omkring 250 delsteg per sekund och minst 1 och högst 20 delsteg per fysiksteg.
 
-Transformkomponenterna för visning följer hjulets position och rotation varje bildruta, utom när fordonets Rigidbody är kinematisk. Då får fordonets animation styra. Om gizmon är aktiverade vid körtid ritar spelet också ut hjulet med etiketter för motormoment, bromsmoment, styrvinkel, varvtal och markkontakt.
+Varje bildruta uppdateras transformkomponenterna för visning efter hjulets position och rotation. Om den Rigidbody som hör till CVR Wheel Hub Controller är kinematisk uteblir uppdateringen, så att fordonets animation får styra. När gizmos är aktiverade vid körning ritar spelet också ut hjulet och visar motormoment, bromsmoment, styrvinkel, varvtal och om hjulet har markkontakt.
 
-## Metoder och egenskaper
+## Metoder och egenskaper [#methods-and-properties]
 
 | Medlem | Beskrivning |
 | --- | --- |
-| `IsGrounded()` | `true` medan hjulet har kontakt med en yta. |
-| `GetRPM()` | Hjulets aktuella varvtal i varv per minut. |
-| `sidewaysFrictionStiffness` | Egenskap som läser eller ställer in styvheten för WheelColliderns sidofriktion. |
+| `IsGrounded()` | Ger `true` så länge hjulet har kontakt med en yta. |
+| `GetRPM()` | Ger hjulets aktuella varvtal i varv per minut. |
+| `sidewaysFrictionStiffness` | Egenskap för att läsa eller ändra sidofriktionens styvhet på komponenten WheelCollider. |
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Wheel Hub Controller](cvr-wheel-hub-controller) och [CVR Parameter Stream](cvr-parameter-stream).
+Närliggande komponenter är [CVR Wheel Hub Controller](cvr-wheel-hub-controller) och [CVR Parameter Stream](cvr-parameter-stream).
 
-## Källa
+## Källa [#source]
 
-Komponenten är `ABI.CCK.Components.CVRWheelController` i `Assembly-CSharp.dll`.
+Komponentens typ är `ABI.CCK.Components.CVRWheelController` i `Assembly-CSharp.dll`.

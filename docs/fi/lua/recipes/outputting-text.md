@@ -1,13 +1,13 @@
 ---
-title: "Tekstin näyttäminen käyttöliittymässä"
-description: "Aseta TextMeshPro-, TextMeshProUGUI- tai vanhanmallisen UI Text -komponentin teksti Luasta."
+title: "Tekstin näyttäminen käyttöliittymässä Lualla"
+description: "Lua-skripti voi asettaa tekstin TextMeshPro- ja TextMeshProUGUI-komponentteihin sekä vanhanmalliseen UI Text -komponenttiin."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Kun haluat näyttää tekstiä skriptistä, sido tekstin GameObject nimellä `textGameObject`. Hae siitä nimellä komponentti `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` tai `UnityEngine.UI.Text` ja aseta sen ominaisuus `text`. Tekstiobjektin pitää kuulua omaan sisältöösi, sillä skripti saa muuttaa vain oman sisältönsä objekteja.
+Sido tekstiä näyttävä GameObject nimellä `textGameObject` ja hae siitä nimellä `TMPro.TextMeshPro`-, `TMPro.TextMeshProUGUI`- tai `UnityEngine.UI.Text`-komponentti. Aseta sitten komponentin `text`-ominaisuuden arvoksi näytettävä teksti. Tekstiobjektin on kuuluttava skriptin omaan sisältöön, sillä Lua estää kirjoittamisen kyseisen sisällön ulkopuolisiin objekteihin.
 
-## TextMeshPro ilman Canvas-komponenttia
+## TextMeshPro ilman Canvas-komponenttia [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro Canvas-komponentin kanssa
+## TextMeshPro Canvas-komponentin kanssa [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Vanhanmallinen Unity UI Text (käyttöä ei suositella)
+## Vanha Unity UI Text -komponentti (käyttöä ei suositella) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

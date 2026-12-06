@@ -1,30 +1,32 @@
 ---
-title: "Skriptning i Lua"
-description: "ChilloutVR kör Lua-skript på avatarer, props och världar med en modifierad MoonSharp-tolk. Du lägger till skripten med komponenten CVRLuaClientBehaviour."
+title: "Lua-skript i ChilloutVR"
+description: "ChilloutVR kör Lua-skript med en modifierad MoonSharp-tolk. Skripten kopplas till avatarer, props och världar med komponenten CVRLuaClientBehaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR kör [Lua](https://lua.org/about.html) med en modifierad version av tolken [MoonSharp](https://moonsharp.org). Du lägger till ett skript på en avatar, prop eller värld med komponenten `CVRLuaClientBehaviour`. Varje klient som laddar innehållet kör skriptet.
+För att köra [Lua](https://lua.org/about.html) använder ChilloutVR en modifierad version av tolken [MoonSharp](https://moonsharp.org). Ett skript kopplas till en avatar, prop eller värld med komponenten `CVRLuaClientBehaviour` och körs av varje klient som läser in innehållet.
 
-## Vad ett skript kan göra
+För att skripten ska köras behöver spelaren själv välja Steam-grenen public-scripting, som följer den stabila utgåvan, eller public-nightly. Standardgrenen public kör varken Lua- eller WASM-skript.
 
-Ett skript tar emot händelser av samma slag som i Unity (`Start`, `Update`, kollisioner och liknande) och spelhändelser från CVR, till exempel när en spelare ansluter, en avatar laddas eller anslutningen till en instans ändras. Du har också tillgång till globala API:er (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), lokal lagring mellan körningar via `Storage` och omslag för Unity- och CCK-typer som du laddar med `require(...)`. För varje medlem i ett omslag gäller behörighetsmodellen med fyra dimensioner som beskrivs i [Kontext och behörigheter](/lua/api/context-and-permissions/).
+## Skriptens funktioner och åtkomst [#what-a-script-can-do]
 
-Skript körs bara på klienten. Varje spelare kör sitt eget exemplar, och det aktuella spelbygget saknar en nätverksmodul för Lua.
+Ett skript tar emot samma slags händelser som i Unity, däribland `Start`, `Update` och kollisioner. Det tar också emot spelhändelser från CVR när exempelvis en spelare ansluter, en avatar läses in eller anslutningen till en instans ändras. Skriptet har tillgång till globala API:er (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) och lokal lagring mellan körningar via `Storage`. Det kan även läsa in bindningar till Unity- och CCK-typer med `require(...)`. Åtkomsten till varje medlem i en sådan bindning kontrolleras enligt modellen med fyra dimensioner som beskrivs i [Kontext och behörigheter](/lua/api/context-and-permissions/).
 
-Namnet skrivs *Lua* och betyder måne på portugisiska. Det är ingen förkortning.
+Varje spelare kör sin egen kopia av skriptet lokalt på klienten. Den aktuella spelbuilden saknar en nätverksmodul för Lua.
 
-## Börja här
+Språkets namn skrivs *Lua*, som ett ord med stor begynnelsebokstav, och betyder måne på portugisiska.
 
-| Sida | Innehåll |
+## Guider och referenser [#start-here]
+
+| Sida | Ämne |
 | --- | --- |
-| [Kom igång](/lua/getting-started/) | Ställ in VSCode för ett CCK-projekt. |
-| [Ditt första skript](/lua/hello-world/) | Skriv ett skript som skriver ut "Hello, world!" och ladda upp det på en prop. |
+| [Lua-konfiguration](/lua/getting-started/) | Inställningar för VSCode i ett CCK-projekt. |
+| [Det första Lua-skriptet](/lua/hello-world/) | Skriptning och uppladdning av en prop som skriver ut ”Hello, world!”. |
 | [API-referens](/lua/api/) | Globala variabler och funktioner, händelser, bindningar och behörigheter. |
-| [Säkerhetsråd](/lua/security/) | Vad ett skript på klienten kan skydda och var skyddet upphör. |
-| [Skriv Lua-skript med AI-stöd](/lua/ai-assisted-authoring/) | Se till att skript skrivna av språkmodeller håller sig till de API:er som finns. |
+| [Säkerhetsråd för Lua-skript](/lua/security/) | Vilket skydd ett skript på klienten kan ge och vilka gränser skyddet har. |
+| [AI-stöd för Lua-skript](/lua/ai-assisted-authoring/) | Hur skript skrivna av språkmodeller kan hållas inom de API:er som finns. |
 
-## Exempel och recept
+## Exempel och recept [#examples-and-recipes]
 
-I [Exempelskript](/lua/examples/) hittar du kompletta skript för bland annat stråltest, lokal lagring mellan körningar och meshgenerering vid körtid. I [Recept](/lua/recipes/) finns korta kodexempel för vanliga uppgifter. I [Ändringsloggen](/lua/changelog/) ser du hur API:t har ändrats mellan spelversionerna.
+Bland [exempelskripten](/lua/examples/) finns kompletta skript för bland annat stråltest, lokal lagring mellan körningar och meshgenerering vid körning, medan [recepten](/lua/recipes/) innehåller korta kodexempel för vanliga uppgifter. Ändringar i API:t mellan spelversionerna finns samlade i [ändringsloggen](/lua/changelog/).

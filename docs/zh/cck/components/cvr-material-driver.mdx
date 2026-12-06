@@ -1,53 +1,57 @@
 ---
 title: "CVR Material Driver"
-description: "将动画控制的槽位值写入一个或多个 Renderer 的材质属性，每个组件最多可驱动 16 个材质。"
+description: "通过可由动画控制的槽位设置一个或多个 Renderer 的材质属性，每个组件最多可驱动 16 个材质。"
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位有四个浮点值。你可以把每个槽位绑定到某个 Renderer 上一个材质的一个属性。即使网格上的多个材质共用同一个着色器，你也可以用动画单独驱动其中一个材质。
+CVR Material Driver 提供 16 个可由动画控制的槽位，每个槽位包含四个浮点值。将一个槽位绑定到 Renderer 上某个材质的指定属性后，即使同一网格上的多个材质共用一个着色器，也能通过动画单独驱动所绑定的材质。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `material01X` 至 `material16W` | `float` | 共 64 个值，分布在 `01` 至 `16` 号槽位，每个槽位包含 `X`、`Y`、`Z`、`W` 四个通道。用动画控制这些值。 |
-| `tasks` | `List<CVRMaterialDriverTask>` | 绑定列表，通过自定义 Inspector 编辑。第 1 项读取槽位 `01`，第 2 项读取槽位 `02`，以此类推。第 16 项之后的任务不会写入材质。 |
+| `material01X` 至 `material16W` | `float` | 可由动画直接控制的 64 个值，分布在 `01` 至 `16` 号槽位中，每个槽位有 `X`、`Y`、`Z`、`W` 四个通道。 |
+| `tasks` | `List<CVRMaterialDriverTask>` | 在自定义 Inspector 中编辑的绑定列表。第 1 项读取槽位 `01`，第 2 项读取槽位 `02`，其余依序对应。只有前 16 项会写入材质。 |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `Renderer` | `Renderer` | 无 | 目标 Renderer。 |
-| `Index` | `int` | `0` | Renderer 上的材质槽位。 |
-| `PropertyName` | `string` | 空 | 要写入的着色器属性。 |
+| `Renderer` | `Renderer` | 无 | 要驱动其材质的 Renderer。 |
+| `Index` | `int` | `0` | 目标材质在 Renderer 上的槽位索引。 |
+| `PropertyName` | `string` | 空 | 指定要写入的着色器属性名称。 |
 | `PropertyType` | `Type` | `Float` | `Float`（0）、`Vector4`（1）或 `Color`（2）。 |
-| `RendererType` | `string` | 空 | 仅供 CCK 使用。Inspector 缓存的 Renderer 类型名称。 |
-| `values` | `Vector4` | | 仅供 CCK 使用，保存 Inspector 的状态。游戏会另行记录上次写入的值。 |
+| `RendererType` | `string` | 空 | Inspector 缓存的 Renderer 类型名称，仅供 CCK 使用。 |
+| `values` | `Vector4` | | 仅在 CCK 中保存 Inspector 状态，游戏会单独记录上一次写入的值。 |
 
-### 属性类型
+### 属性类型 [#property-types]
 
 | 类型 | 写入方式 |
 | --- | --- |
-| `Float` | 仅通过 `SetFloat` 写入 X 通道。 |
-| `Vector4` | 通过 `SetVector` 写入全部四个通道。 |
-| `Color` | 通过 `SetColor` 将四个通道分别作为 RGBA 写入。 |
+| `Float` | 只取 X 通道的值，并用 `SetFloat` 写入。 |
+| `Vector4` | 用 `SetVector` 写入四个通道的值。 |
+| `Color` | 用 `SetColor` 将四个通道的值依次写入 RGBA。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-游戏在 `Start` 时查找一次各任务的材质，使用 Renderer 在 `Index` 处的共享材质。遇到没有指定 Renderer 的任务时，游戏会用最后一项填补它的位置，再移除列表末尾的条目。这会改变后面任务对应的槽位。要保持槽位编号不变，请给每项任务都指定 Renderer。
+游戏只在 `Start` 时为各任务查找一次材质，选用 Renderer 上索引为 `Index` 的共享材质。若某项任务未指定 Renderer，游戏会将列表末项移到该任务的位置，导致后续任务对应的槽位发生变化。为每项任务指定 Renderer，即可维持原先的槽位编号。
 
-每次 `Update` 时，剩余任务都会读取各自槽位的值。只有值发生变化时，游戏才会写入材质。对于 `Float`，只检查 X 通道是否变化。
+游戏在每次 `Update` 中为剩余任务读取对应槽位的值，并仅在数值变化时写入材质。若属性类型为 `Float`，只有 X 通道的变化会触发写入。
 
-游戏直接写入 Renderer 的共享材质，省去了通过 `Renderer.materials` 为各个受驱动的 Renderer 创建材质副本的步骤。同一内容中使用该材质的其他 Renderer 也会反映这些变化。
+游戏直接修改 Renderer 的共享材质，省去了调用 `Renderer.materials` 为每个受驱动的 Renderer 分别创建材质副本的开销。因此，同一内容中共用该材质的其他 Renderer 也会显示这些变化。
 
-## 相关组件
+:::note[public-nightly 即将提供的功能]
+从构建版本 26961388（2026-11-27）起，游戏不再为每个已加载的 avatar 和道具副本分别复制所有材质。实验性设置 `ExperimentalContentFilterMinimalInstancing` 默认开启。开启时，只有材质使用渲染纹理、内容带有 Lua 或 WASM 脚本，或观看者的内容过滤器替换了着色器，游戏才会复制材质。其余材质直接取自资源包，由同一 avatar 或道具的所有已加载副本共用。由于 CVR Material Driver 会写入共享材质，即使只有一个副本的 Animator 驱动了该组件，写入的值也可能反映在当前实例中该 avatar 或道具的所有副本上。
+:::
 
-另请参阅 [CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
+## 相关组件 [#related]
 
-## 来源
+相关组件包括 [CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
 
-`ABI.CCK.Components.CVRMaterialDriver` 和 `ABI.CCK.Components.CVRMaterialDriverTask` 位于 `Assembly-CSharp.dll`。
+## 来源 [#source]
+
+`ABI.CCK.Components.CVRMaterialDriver` 和 `ABI.CCK.Components.CVRMaterialDriverTask` 均位于 `Assembly-CSharp.dll`。

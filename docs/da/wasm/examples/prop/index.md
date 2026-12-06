@@ -1,44 +1,44 @@
 ---
-title: Eksempler i propkontekst
-description: "Hvad et WASM-script på en prop kan gøre, hvilke begrænsninger der gælder, og hvilke fremgangsmåder der fungerer."
+title: WASM-eksempler i propkontekst
+description: "Muligheder, begrænsninger og anbefalede fremgangsmåder for WASM-scripts på props."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Et prop-script kører på hver klient, der indlæser proppen. Scriptet kan skrive inden for proppens eget hierarki. Adgangskontrollen afviser skrivning til verdenen, avatarer og andre props. Klienten hos spilleren, der spawnede proppen, kører med ejerkonteksten `Self` og kan fjerne proppen. Hele scriptets tilstand nulstilles, når proppen despawner.
+Et propscript kører på alle klienter, der indlæser proppen. Adgangskontrollen lader scriptet skrive inden for proppens eget hierarki og afviser skrivning til verdenen, avatarer og andre props. Klienten hos spilleren, der spawnede proppen, kører scriptet med ejerkonteksten `Self` og kan derfor fjerne proppen. Når proppen despawner, nulstilles hele scriptets tilstand.
 
-## Hvad prop-scripts kan gøre
+## Muligheder for propscripts [#what-prop-scripts-can-do]
 
-Et prop-script kan læse og skrive i sit eget hierarki. Det modtager hændelser fra Unitys livscyklus og fysik samt spilhændelser som `OnPlayerJoined`, `OnPropSpawned` og `OnPropDespawned`. På sine egne collidere modtager det `OnPlayerTriggerEnter(Player)` og de øvrige trigger- og kollisionshændelser for spillere.
+Et propscript kan læse og skrive i proppens eget hierarki. Det modtager både Unitys livscyklus- og fysikhændelser og spilhændelser som `OnPlayerJoined`, `OnPropSpawned` og `OnPropDespawned`. På proppens egne collidere modtager scriptet også `OnPlayerTriggerEnter(Player)` og de øvrige trigger- og kollisionshændelser for spillere.
 
-Find spilleren, der spawnede proppen, med `Prop.GetCurrentProp().GetSpawner()`. Tjek `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` for at se, om det er den lokale spiller. På den spillers klient kan scriptet kalde `Prop.Destroy()` på sin egen prop.
+Brug `Prop.GetCurrentProp().GetSpawner()` til at finde spilleren, der spawnede proppen, eller kontrollér med `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, om det er den lokale spiller. På den spillers klient kan scriptet fjerne sin egen prop med `Prop.Destroy()`.
 
-`LocalPlayer` og `LocalPlayer.CharacterController` findes blandt de fælles bindinger for props og verdener, så en prop som en hoppeplade kan slynge den lokale spiller op i luften. En prop kan også sende og modtage netværksbeskeder med `WasmScripting.Networking` og læse `CVR.CVRInput`, som afspejler brugerens input på den pågældende klient. [Vejledningen til prop-scripting](../../prop-scripting.md) gennemgår de tilgængelige medlemmer og viser, hvordan du sigter, aflæser klik og laver raycasts.
+Da `LocalPlayer` og `LocalPlayer.CharacterController` er fælles bindinger for props og verdener, kan en prop som en hoppeplade sende den lokale spiller op i luften. Propscripts kan også sende og modtage netværksbeskeder med `WasmScripting.Networking` og læse `CVR.CVRInput`, hvis værdier afspejler brugerens input på klienten. [Vejledningen til propscripts](../../prop-scripting.md) gennemgår alle tilgængelige medlemmer og viser, hvordan du sigter, aflæser klik og udfører raycasts.
 
-## Hvad prop-scripts ikke kan gøre
+## Begrænsninger for propscripts [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har kun bindinger i verdener. I et propmodul er kaldene tomme stubber uden virkning. Det samme gælder Unity-typerne, der kun er tilgængelige i verdener (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Du kan heller ikke oprette objekter. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og alle teksturkonstruktører er stubber i en prop.
+`FileStorage`, `WorldPermissions`, `WorldSettings` og `World` har kun bindinger i verdener, så kald til dem i et propmodul ender i tomme stubbe uden virkning. Unity-typerne forbeholdt verdener er også utilgængelige (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Et propscript kan heller ikke oprette objekter, da `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` og alle teksturkonstruktører er stubbe i propkontekst.
 
-En anden spillers klient kan ikke kalde `Prop.Destroy()`, fordi bindingen kræver ejerkonteksten `Self`. Kaldet virker kun i den virtuelle maskine hos spilleren, der spawnede proppen, eller fra et verdensscript. Et prop-script kan heller ikke ændre transformer uden for proppens rodobjekt eller skrive input, da `CVRInput.Set*` kun virker i virtuelle maskiner for verdener.
+Bindingen til `Prop.Destroy()` kræver ejerkonteksten `Self`, så kaldet kun kan foretages af den virtuelle maskine hos spilleren, der spawnede proppen, eller af et verdensscript. Et propscript kan heller ikke ændre transformer uden for rodobjektets hierarki. Skrivning af inputværdier er forbeholdt verdener, hvor `CVRInput.Set*` har virkning.
 
-## Fremgangsmåder, der virker
+## Anbefalede fremgangsmåder [#patterns-that-work]
 
-Brug `WasmUtils.GetOwnerContext()` til at afgøre, om den lokale spiller spawnede proppen. På den spillers klient får du `Self`, og på alle andre får du `Other`. Sæt `[WasmSerialized]` på de tilstandsfelter, du vil overføre fra Inspector til scriptet under kørsel. `prop.GetRootTransform()` og `prop.GetRootObject()` er værtskald, så gem deres returværdier i `Start`.
+`WasmUtils.GetOwnerContext()` returnerer `Self` på klienten hos spilleren, der spawnede proppen, og `Other` på alle andre klienter. Markér felter med `[WasmSerialized]`, hvis de indeholder tilstand for den enkelte prop, som scriptet skal overtage fra Inspector ved kørsel. Da `prop.GetRootTransform()` og `prop.GetRootObject()` er værtskald, kan du gemme deres returværdier i `Start` og genbruge dem senere.
 
-Når tilstanden skal synkroniseres over netværket, skal spilleren, der spawnede proppen, styre den. Lad først de andre klienter anvende en indgående besked, når de har kontrolleret afsenderen. En anden spillers kopi af proppen kan blive indlæst længe efter den første, så lad den anmode om den aktuelle tilstand i `Start`.
+Når tilstanden skal synkroniseres over netværket, skal spilleren, der spawnede proppen, styre den, og de andre klienter skal kontrollere afsenderen, før de anvender en indgående besked. Da en anden spillers kopi af proppen kan blive indlæst længe efter den første, skal den bede spilleren, der spawnede proppen, om den aktuelle tilstand i `Start`.
 
-## Almindelige fejl
+## Typiske fejl [#common-mistakes]
 
-Proppens tilstand går tabt, når den despawner. Den får en ny virtuel maskine, hvis den spawnes igen, og props har ingen lager-API.
+Proppens tilstand går tabt, når den despawner. Hvis proppen spawnes igen, får den en ny virtuel maskine, og der findes ingen lager-API til props.
 
-`OnPropSpawned` udløses for hver prop, der spawner på klienten. Brug `Start` til at køre kode, når scriptets egen prop spawner.
+`OnPropSpawned` udløses for alle props, der spawner på klienten, så brug `Start` til kode, der skal køre, når scriptets egen prop spawner.
 
-Kald, der kun virker i verdener, kaster ingen undtagelse i en prop. De returnerer bare standardværdier, hvilket kan skjule fejl. Tjek derfor oversigten over [verdenskontekst](../world/index.md), før du overfører verdenskode. `[DefaultExecutionOrder]` styrer kun rækkefølgen af WASM-scriptkomponenter i samme virtuelle maskine og påvirker derfor ikke rækkefølgen i forhold til Unity.
+Når et propscript foretager kald, der er forbeholdt verdener, returnerer de standardværdier uden at udløse en undtagelse. Det kan skjule fejl, så gennemgå oversigten over [verdenskontekst](../world/index.md), før du porterer et verdensscript. Da `[DefaultExecutionOrder]` kun ordner WASM-scriptkomponenter i den samme virtuelle maskine, kan attributten ikke ændre kørselsrækkefølgen i forhold til Unity.
 
-## Eksempler i denne vejledning
+## Eksempel med terningekast [#included-in-this-book]
 
-I [Terningekast](/wasm/examples/prop/dice-roller/) kaster spilleren, der spawnede proppen, terningen, og alle ser samme resultat. Spillere, der kommer senere, beder om det aktuelle terningetal.
+I eksemplet [Terningekast](/wasm/examples/prop/dice-roller/) kaster spilleren, der spawnede proppen, terningen, så alle ser det samme resultat, mens spillere, der kommer senere, beder om det aktuelle terningetal.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [tilladelser](/wasm/permissions/) for adgangsmodellen, [hændelser](/wasm/events/#prop-events) for signaturerne på prophændelser, [netværk](/wasm/networking/) for fremgangsmåder, hvor ejeren styrer tilstanden, og [CVR-værtsfunktioner](/wasm/api/cvr-bindings/#prop) for bindingernes nøjagtige navne.
+Siden om [tilladelser](/wasm/permissions/) beskriver adgangsmodellen, og siden om [hændelser](/wasm/events/#prop-events) viser signaturerne for prophændelser. Siden om [netværk](/wasm/networking/) gennemgår, hvordan ejeren kan styre den fælles tilstand, og [CVR's værtsfunktioner](/wasm/api/cvr-bindings/#prop) viser bindingernes præcise navne.

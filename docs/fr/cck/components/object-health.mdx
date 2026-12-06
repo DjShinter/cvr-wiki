@@ -1,18 +1,18 @@
 ---
 title: "Object Health"
-description: "Donne à un GameObject des points de vie, une armure et un bouclier pour qu’il puisse subir les dégâts des composants Damage, avec régénération, réapparition et affichage des dégâts."
+description: "Dote un GameObject de points de vie, d’une armure et d’un bouclier pour qu’il puisse subir les dégâts des composants Damage, et gère sa régénération, sa réapparition et l’affichage des dégâts."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Object Health permet à n’importe quel objet de subir des dégâts, qu’il s’agisse d’une cible, d’une caisse ou d’un prop destructible. L’objet reçoit les dégâts des composants [Damage](damage), peut se régénérer et se retrouve hors combat quand ses points de vie tombent à zéro. Le champ Down Behavior détermine s’il est détruit, réapparaît après un délai ou réapparaît avec la manche.
+Avec le composant Object Health, n’importe quel objet peut subir les dégâts infligés par un composant [Damage](damage), qu’il s’agisse d’une cible de tir, d’une caisse ou d’un prop destructible. L’objet peut se régénérer, mais il est mis hors combat dès que ses points de vie tombent à zéro. Le réglage Down Behavior détermine alors si l’objet est détruit ou s’il réapparaît après un délai ou en fonction de la manche.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-`ObjectHealth` hérite de la classe de base du CCK `Health` (`ABI.CCK.Scripts.Health`), que [Combat System](combat-system) utilise aussi pour les joueurs. Les champs de réserves, de régénération et d’interface ci-dessous proviennent tous de `Health`.
+`ObjectHealth` hérite de `Health` (`ABI.CCK.Scripts.Health`), la classe de base du CCK dont se sert aussi le composant [Combat System](combat-system) pour les joueurs. Les champs relatifs aux réserves, à la régénération et à l’interface décrits ci-dessous sont tous définis dans `Health`.
 
-## Points de vie, armure et bouclier
+## Points de vie, armure et bouclier [#health-armor-and-shield]
 
 | Nom | Valeur par défaut | Description |
 | --- | --- | --- |
@@ -27,11 +27,11 @@ Object Health permet à n’importe quel objet de subir des dégâts, qu’il s�
 | `shieldBaseAmount`, `shieldMaxAmount` | `0` | Valeurs initiale et maximale du bouclier. |
 | `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Régénération du bouclier. |
 
-Toutes ces valeurs sont de type `float`. La régénération fonctionne uniquement tant que l’objet n’est pas hors combat.
+Les valeurs numériques sont toutes de type `float`, et la régénération s’interrompt dès que l’objet est mis hors combat.
 
-## Affichage des dégâts (interface)
+## Affichage des dégâts dans l’interface [#damage-numbers-ui]
 
-Ajouté dans le CCK 4.0.2.
+L’affichage des dégâts est disponible depuis la version 4.0.2 du CCK.
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Ajouté dans le CCK 4.0.2.
 | `damageColor` | `Color` | rouge | Couleur des dégâts. |
 | `healingColor` | `Color` | vert | Couleur des soins (dégâts négatifs). |
 
-## Comportement de l’objet hors combat
+## Comportement après la mise hors combat [#down-behaviour]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -61,30 +61,30 @@ Ajouté dans le CCK 4.0.2.
 | `Manual` (6) | Fait réapparaître l’objet uniquement quand vous appelez `Respawn()`. |
 
 :::note
-Quand l’objet est mis hors combat, le jeu enregistre cet état et déclenche `downEvent`. Le reste se passe dans `Respawn()`. La méthode rétablit les valeurs de base des points de vie, de l’armure et du bouclier. Elle détruit ensuite le GameObject avec `Destroy`, le déplace vers `respawnPoint` pour les options liées au délai, à la manche ou à la partie, ou le laisse sur place avec `Manual`. Enfin, elle déclenche `respawnEvent`.
+Lors de la mise hors combat, le jeu se contente d’enregistrer cet état et de déclencher `downEvent`. C’est la méthode `Respawn()` qui rétablit les valeurs de base des points de vie, de l’armure et du bouclier, puis détruit le GameObject avec `Destroy` ou le déplace vers `respawnPoint` si la réapparition dépend d’un délai, de la manche ou de la partie. En mode `Manual`, la méthode laisse le GameObject intact et sur place. Elle déclenche enfin `respawnEvent`.
 :::
 
-## Événements
+## Événements [#events]
 
 | Nom | Quand |
 | --- | --- |
 | `downEvent` | Les points de vie tombent à zéro. |
 | `respawnEvent` | L’objet a réapparu. |
 
-L’événement `damageReceivedEvent` de `Health` est masqué dans l’Inspector. Le jeu le déclenche chaque fois que l’objet reçoit des dégâts positifs. Les trois événements passent par les contrôles du filtre de contenu applicables aux UnityEvent.
+Le jeu déclenche aussi l’événement `damageReceivedEvent` de `Health`, masqué dans l’Inspector, chaque fois que l’objet subit des dégâts d’une valeur supérieure à zéro. Le filtre de contenu soumet les trois événements aux contrôles applicables aux UnityEvent.
 
-## Méthodes
+## Méthodes [#methods]
 
 | Nom | Description |
 | --- | --- |
 | `Respawn()` | Fait réapparaître l’objet selon le comportement décrit ci-dessus. Appelez cette méthode depuis un [CVR Interactable](cvr-interactable) ou un UnityEvent. |
 
-## Notes
+## Colliders et application des dégâts [#notes]
 
-Équipez l’objet d’un collider pour que `Damage` puisse le toucher par contact avec un collider de déclenchement ou par collision avec une particule. Le jeu répertorie aussi le `Collider` de l’objet pour que les rayons d’un [CVR Damage Raycaster](cvr-damage-raycaster) puissent le détecter.
+Ajoutez un collider à l’objet pour que `Damage` puisse lui infliger des dégâts par contact avec un collider de déclenchement ou par collision avec une particule. Le jeu indexe aussi le `Collider` de l’objet pour qu’un rayon lancé par un composant [CVR Damage Raycaster](cvr-damage-raycaster) puisse le détecter.
 
-Les dégâts sont appliqués localement sur chaque client.
+Chaque client applique les dégâts localement.
 
-## Voir aussi
+## Composants associés [#related]
 
-Les options de réapparition liées aux manches et aux parties nécessitent un [Game Instance Controller](game-instance-controller). Le code se trouve dans `ABI.CCK.Components.ObjectHealth` et `ABI.CCK.Scripts.Health`, dans `Assembly-CSharp.dll`.
+Les options qui font réapparaître l’objet en fonction de la manche ou de la partie nécessitent un composant [Game Instance Controller](game-instance-controller). Les types `ABI.CCK.Components.ObjectHealth` et `ABI.CCK.Scripts.Health` se trouvent dans `Assembly-CSharp.dll`.

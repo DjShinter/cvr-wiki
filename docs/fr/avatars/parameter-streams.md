@@ -1,16 +1,16 @@
 ---
 title: "Flux de paramètres"
-description: "Catalogue des sources de CVRParameterStreamEntry.Type qu’un CVRParameterStream peut lire en jeu et transmettre à un paramètre d’Animator, à un tampon de variables, à une valeur flottante personnalisée ou à l’Animator d’un avatar."
+description: "Catalogue des sources recensées dans CVRParameterStreamEntry.Type. En jeu, le composant CVRParameterStream peut en transmettre les valeurs à un paramètre de l’Animator, à un tampon de variables, à une valeur flottante personnalisée ou à l’Animator d’un avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 sourceHash: "52b56a6678ba"
 ---
 
-Un composant `CVRParameterStream` transmet à votre contenu des données du jeu comme l’heure, l’état du casque, le ping, la vitesse ou les points de vie. Chaque entrée lit l’une des sources ci-dessous et écrit le résultat dans un paramètre d’Animator, un `CVRVariableBuffer`, une valeur flottante personnalisée d’un objet que vous pouvez faire apparaître ou un paramètre d’Animator d’avatar. Les tableaux recensent toutes les valeurs de l’énumération `CVRParameterStreamEntry.Type` et leurs identifiants numériques. Unity sérialise ces identifiants, ce qui explique les sauts dans la numérotation.
+Le composant `CVRParameterStream` permet d’exploiter dans un avatar, un prop ou un monde des données du jeu comme l’heure, l’état du casque, le ping, la vitesse ou les points de vie. Chaque entrée lit une source et écrit le résultat dans un paramètre de l’Animator, dans un `CVRVariableBuffer`, dans une valeur flottante personnalisée d’un prop ou dans un paramètre de l’Animator d’un avatar. Les tableaux donnent toutes les valeurs de l’énumération `CVRParameterStreamEntry.Type` avec leur identifiant numérique. La numérotation reprend les identifiants sérialisés par Unity, d’où les sauts d’une valeur à l’autre.
 
-## Fonctionnement d’une entrée de flux
+## Fonctionnement des entrées [#how-a-stream-entry-works]
 
-Chaque entrée contient les champs suivants.
+Les champs de chaque entrée définissent la source, le traitement à appliquer et la destination.
 
 | Champ | Rôle |
 |-------|---------|
@@ -20,13 +20,13 @@ Chaque entrée contient les champs suivants.
 | `staticValue` (et les champs suivants jusqu’à `staticValue4`) | Opérandes des modes d’addition, de multiplication, de comparaison, de bornage et de conversion de plage. |
 | `parameterName`, `target` | Destination. |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` s’exécute à chaque mise à jour Unity (ou à chaque mise à jour lente pour les cibles `VariableBuffer`). La méthode lit la source dans une variable locale `value` (ou `intValue` pour les graines), applique le mode choisi et écrit le résultat.
+`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` s’exécute à chaque mise à jour de Unity, ou seulement lors des mises à jour lentes si la cible est `VariableBuffer`. La méthode récupère la donnée source dans la variable locale `value` (ou `intValue` s’il s’agit d’une graine), puis applique le mode choisi et écrit le résultat.
 
-Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le flux appartient à l’avatar du joueur local. L’écriture passe par `PlayerSetup.ChangeAnimatorParam`, qui ignore les paramètres de base et transmet les paramètres synchronisés aux autres joueurs (voir [Écriture des paramètres](/avatars/parameter-setters/)). `Animator` écrit directement dans un `Animator` de Unity. `CustomFloat` écrit dans les `syncValues` de l’objet.
+Avec la cible `AvatarAnimator`, l’écriture n’a lieu que si le flux appartient à l’avatar du joueur local. Elle passe par `PlayerSetup.ChangeAnimatorParam`, qui ignore les paramètres de base et transmet aux autres joueurs les valeurs des paramètres synchronisés (voir la page [Écriture des paramètres](/avatars/parameter-setters/)). Avec `Animator`, le flux écrit directement dans un `Animator` de Unity, tandis qu’avec `CustomFloat`, il écrit une valeur dans les `syncValues` du prop.
 
-## Catalogue des sources
+## Catalogue des sources [#source-catalogue]
 
-### Temps
+### Temps [#time]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -34,7 +34,7 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `10` | `TimeSecondsUtc` | Secondes écoulées depuis minuit UTC. |
 | `11` | `DateTimeSecondsUtc` | Secondes écoulées depuis le 1er janvier 1970 à minuit UTC (temps Unix). |
 
-### Casque, fenêtre active et zoom
+### Casque, état de la fenêtre et zoom [#headset-focus-zoom]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -47,7 +47,7 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime`, en secondes. |
 | `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` si le joueur est AFK, sinon `0`. |
 
-### Yeux et visèmes
+### Mouvements des yeux et niveau des visèmes [#vision-eye--viseme]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -56,7 +56,7 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
 | `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
 
-### Mesures de l’avatar
+### Mesures et chargement de l’avatar [#avatar-metrics]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -64,7 +64,7 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `401` | `AvatarUpright` | Produit scalaire entre le vecteur vertical de l’avatar et celui du monde. |
 | `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
 
-### État du joueur local
+### État du joueur local [#local-player-state]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -80,7 +80,7 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Valeur de l’énumération `eXRControllerType`. |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
 
-### Gâchette, préhension et objet saisi
+### Gâchettes, préhension et objets saisis [#trigger-grip-grabbed-object]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -88,9 +88,9 @@ Le comportement dépend de la cible. `AvatarAnimator` écrit uniquement si le fl
 | `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (valeur de gauche réservée à la VR). |
 | `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` si le joueur tient un objet. |
 
-### Transform
+### Transform [#transform]
 
-Ces sources lisent le Transform du GameObject indiqué dans `target`.
+Les valeurs de position et de rotation proviennent du composant Transform du GameObject désigné par `target`.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -99,9 +99,9 @@ Ces sources lisent le Transform du GameObject indiqué dans `target`.
 | `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Position dans le repère local. |
 | `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Angles d’Euler dans le repère local. |
 
-### Volume de fluide
+### Volume de fluide [#fluid-volume]
 
-Avec une référence `Avatar`, ces sources lisent `BetterBetterCharacterController`. Avec une référence `Spawnable`, elles lisent le `FluidInfluencer` associé.
+La référence détermine où lire les données d’immersion. Avec `Avatar`, ces sources consultent `BetterBetterCharacterController` et, avec `Spawnable`, elles consultent le `FluidInfluencer` associé.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -110,7 +110,7 @@ Avec une référence `Avatar`, ces sources lisent `BetterBetterCharacterControll
 | `602` | `FluidVolumeTimeSinceEntered` | Secondes écoulées depuis l’événement d’entrée. |
 | `603` | `FluidVolumeTimeSinceExit` | Secondes écoulées depuis l’événement de sortie. |
 
-### Commandes
+### Commandes [#input]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -119,7 +119,7 @@ Avec une référence `Avatar`, ces sources lisent `BetterBetterCharacterControll
 | `1110` / `1111` | `InputLookX` / `InputLookY` | Valeur brute de l’axe de visée. |
 | `1120` | `InputJump` | `1` tant que la commande de saut est maintenue. |
 
-### Instance
+### Instance [#instance]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -128,9 +128,9 @@ Avec une référence `Avatar`, ces sources lisent `BetterBetterCharacterControll
 | `1402` | `IsPublicInstance` | `1` si l’instance n’est pas privée. |
 | `1403` | `IsGroupInstance` | `1` pour une instance de groupe. |
 
-### Rigidbody
+### Rigidbody [#rigidbody]
 
-Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
+Les valeurs de vitesse et d’accélération proviennent du composant Rigidbody référencé dans `stream.rigidBody`.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -141,7 +141,7 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Composantes de l’accélération dans le repère du monde. |
 | `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Accélération dans le repère local. |
 
-### Contrôleurs de roues
+### Contrôleurs de roues [#wheel-controllers]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -151,7 +151,7 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `1720` | `WheelControllerGrounded` | Indique si la roue touche le sol. |
 | `1721` | `WheelControllerRPM` | Vitesse de rotation de la roue en tours par minute. |
 
-### Combat
+### Combat [#combat]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -159,7 +159,7 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `1801` | `CurrentArmor` | Même principe pour l’armure. |
 | `1802` | `CurrentShield` | Même principe pour le bouclier. |
 
-### Agent NavMesh
+### Agent NavMesh [#navmesh-agent]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -169,7 +169,7 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `1903` | `NavMeshAgentOnOffMeshLink` | `1` si l’agent est sur une liaison hors du NavMesh. |
 | `1904` | `NavMeshAgentOffMeshLinkType` | Type de liaison active, si elle est valide. |
 
-### Divers
+### Autres sources [#misc]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -179,7 +179,7 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
 | `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
 
-### Graines stables et propriétaire
+### Graines stables et identité du propriétaire [#stable-seeds--ownership]
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -187,11 +187,11 @@ Ces sources lisent le Rigidbody associé dans `stream.rigidBody`.
 | `90001` | `SeedInstance` | CRC32 de l’`instanceId` de l’objet. Réservé aux objets que vous pouvez faire apparaître. |
 | `90010` | `IsOwner` | `1` si le joueur qui voit l’avatar ou l’objet en est le propriétaire. |
 
-:::note[Coming in public-nightly]
-Depuis la version 27128313 (2026-12-03), neuf sources supplémentaires lisent les couleurs que le propriétaire a choisies en tant que joueur. Chaque canal a une valeur comprise entre `0` et `1`. La couleur principale utilise `OwnerPrimaryColorR`, `G` et `B` (`90100` à `90102`), la couleur secondaire `OwnerSecondaryColorR`, `G` et `B` (`90103` à `90105`), et la couleur d’émission `OwnerEmissionColorR`, `G` et `B` (`90106` à `90108`). Le propriétaire est identifié par le `PlayerDescriptor.ownerId` de l’avatar (ou par l’`ownerId` local si cette valeur est absente) ou par l’`ownerId` de l’objet. La couleur d’émission reprend la couleur principale si le propriétaire l’a choisie pour l’émission, sinon elle reprend la couleur secondaire. Avec une référence `World`, ces sources restent à `0`. Si le propriétaire est absent de l’instance, elles renvoient les couleurs par défaut de ChilloutVR.
+:::note[À venir dans public-nightly]
+Depuis le build 27128313 du 3 décembre 2026, neuf sources supplémentaires donnent les couleurs du joueur propriétaire, avec une valeur comprise entre `0` et `1` pour chaque canal. Les canaux de la couleur principale correspondent à `OwnerPrimaryColorR`, `G` et `B` (`90100` à `90102`), ceux de la couleur secondaire à `OwnerSecondaryColorR`, `G` et `B` (`90103` à `90105`) et ceux de la couleur d’émission à `OwnerEmissionColorR`, `G` et `B` (`90106` à `90108`). Le jeu identifie le propriétaire par le champ `PlayerDescriptor.ownerId` de l’avatar, par l’identifiant local `ownerId` si ce champ n’est pas renseigné, ou par le champ `ownerId` du prop. La couleur d’émission reprend la couleur principale si le propriétaire a choisi de l’utiliser à cet effet, et la couleur secondaire dans le cas contraire. Avec une référence `World`, les neuf valeurs restent à `0`. Lorsque le propriétaire est absent de l’instance, les sources renvoient les couleurs par défaut de ChilloutVR.
 :::
 
-## Modes d’application
+## Modes d’application [#application-modes]
 
 | ID | Mode | Effet |
 |----|------|--------|

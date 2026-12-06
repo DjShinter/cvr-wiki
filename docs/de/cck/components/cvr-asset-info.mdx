@@ -1,47 +1,47 @@
 ---
 title: "CVR Asset Info"
-description: "Ordnet Avataren, Welten und Spawnables eine GUID zu. Das Backend erkennt daran, welchen Datensatz ein Upload aktualisiert."
+description: "Ordnet Avataren, Welten und Spawnables eine GUID zu, anhand derer das Backend den Datensatz für die Aktualisierung beim Upload bestimmt."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
 sourceHash: "eca4433a7cc7"
 ---
 
-CVR Asset Info speichert die GUID für den Upload (`objectId`) eines Avatars, einer Welt oder eines Spawnables. Die Komponente speichert auch, mit welchen Unity- und CCK-Versionen du den Inhalt gebaut hast. Das CCK fügt sie automatisch hinzu. Du brauchst sie nur, wenn du eine GUID zuweisen, lösen oder kopieren willst.
+Die CVR Asset Info speichert die Upload-GUID (`objectId`) eines Avatars, einer Welt oder eines Spawnables zusammen mit den für den Build verwendeten Unity- und CCK-Versionen. Das CCK fügt die Komponente automatisch hinzu, sodass sie nur zum Zuweisen, Lösen oder Kopieren der GUID bearbeitet werden muss.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Freigegeben für Avatare, Props und Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-Das CCK markiert die Klasse mit `[CVRComponent(ComponentStatus.Deprecated)]` als veraltet und blendet sie im Menü Add Component aus. Sie wird weiterhin verwendet. `CVRAvatar`, `CVRWorld` und `CVRSpawnable` fügen sie ihrem GameObject hinzu und setzen `type`. Pro GameObject ist nur eine Instanz erlaubt (`[DisallowMultipleComponent]`). Im Code ist kein Ersatz genannt.
+Obwohl das CCK die Klasse mit `[CVRComponent(ComponentStatus.Deprecated)]` als veraltet kennzeichnet und im Menü Add Component ausblendet, ist sie weiterhin in Gebrauch. `CVRAvatar`, `CVRWorld` und `CVRSpawnable` fügen sie dem jeweiligen GameObject hinzu und setzen `type`. Die Komponente lässt sich pro GameObject nur einmal hinzufügen (`[DisallowMultipleComponent]`). Der Quellcode nennt keinen Ersatz.
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) oder `Spawnable` (3). Im Editor setzen `Reset` und `OnValidate` den Wert anhand des Descriptors am selben GameObject. |
-| `objectId` | `string` | GUID des Assets. Das Backend erkennt daran, welchen Datensatz der Upload aktualisiert. Für alte Assets behält das Spiel `FormerlySerializedAs("guid")` bei. |
-| `unityVersion` | `string` | Ausgeblendet. Der Editor setzt das Feld auf `Application.unityVersion`. |
-| `cckVersion` | `string` | Ausgeblendet. Der Editor trägt die Asset-Info-Version des CCK ein. |
-| `randomNum` | `string` | Ausgeblendet. Gibt es nur im CCK. |
-| `localEditorIdentifier` | `string` | Nur im Editor. An dieser lokal erzeugten Kennung erkennt das Build-Panel Inhalte auch nach einem erneuten Laden der Szene. |
+| `type` | `AssetType` | `Avatar` (1), `World` (2) oder `Spawnable` (3). Im Editor ermitteln `Reset` und `OnValidate` den Wert anhand des Deskriptors am selben GameObject. |
+| `objectId` | `string` | GUID des Assets, anhand derer das Backend den beim Upload zu aktualisierenden Datensatz bestimmt. Zur Kompatibilität mit älteren Assets verwendet das Spiel weiterhin `FormerlySerializedAs("guid")`. |
+| `unityVersion` | `string` | Verborgenes Feld, das der Editor auf `Application.unityVersion` setzt. |
+| `cckVersion` | `string` | Verborgenes Feld, in das der Editor die Asset-Info-Version des CCK einträgt. |
+| `randomNum` | `string` | Verborgenes Feld, das nur im CCK vorhanden ist. |
+| `localEditorIdentifier` | `string` | Nur im Editor verfügbare, lokal erzeugte Kennung, anhand derer das Build-Panel Inhalte über mehrere Ladevorgänge der Szene hinweg wiedererkennt. |
 
-Im Spiel liest `GetVersion()` aus `cckVersion` eine `CCKVersion`. `GetUnityVersion()` gibt `unityVersion` zurück oder verwendet bei einem leeren Wert `2019.4` oder `2021.3`. Lua-Skripte können `type`, `objectId`, `unityVersion` und `cckVersion` lesen.
+Im Spiel wandelt `GetVersion()` den Eintrag aus `cckVersion` in eine `CCKVersion` um. `GetUnityVersion()` liefert den Wert von `unityVersion` und verwendet bei einem leeren Eintrag ersatzweise `2019.4` oder `2021.3`. Aus Lua-Skripten lassen sich `type`, `objectId`, `unityVersion` und `cckVersion` lesen.
 
-## Inspector
+## Inspector [#inspector]
 
-Solange keine GUID zugewiesen ist, kannst du eine Kennung in das Feld eingeben oder einfügen und sie dann zuweisen. Eine Warnung erklärt, was beim Zuweisen passiert. Akzeptiert werden nur Kennungen im GUID-Format.
+Solange der Komponente keine GUID zugewiesen ist, lässt sich eine Kennung in das Feld eingeben oder einfügen und dann zuweisen. Eine Warnung erläutert die Folgen der Zuweisung. Die Kennung wird nur akzeptiert, wenn sie sich als GUID lesen lässt.
 
-Ist eine GUID zugewiesen, zeigt der Inspector sie neben den Schaltflächen **Detach** und **Copy** an. **Detach** fragt nach einer Bestätigung und leert dann `objectId`. Der alte Wert bleibt im Textfeld stehen, damit du ihn bearbeiten kannst. **Copy** legt die GUID in die Zwischenablage. Das brauchst du zum Beispiel, wenn du dasselbe Asset aus einem anderen Projekt erneut hochladen willst.
+Nach der Zuweisung zeigt der Inspector die aktuelle GUID sowie die Schaltflächen **Detach** und **Copy** an. **Detach** leert nach einer Bestätigung das Feld `objectId`, lässt den bisherigen Wert aber zur weiteren Bearbeitung im Textfeld stehen. **Copy** legt die GUID in die Zwischenablage, damit sich dasselbe Asset auch aus einem anderen Projekt erneut hochladen lässt.
 
-## Wenn das Build-Panel die GUID ablehnt
+## Warum lehnt das Build-Panel die GUID ab? [#when-the-build-panel-refuses-the-guid]
 
-Meldet die Inhalts-API, dass die zugewiesene GUID nicht verwendet werden kann, zeigt das Build-Panel anstelle der Inhaltsdetails eine Fehlermeldung mit einer Schaltfläche zum Lösen der Zuweisung. Seit CCK 4.0.3-Preview.2-WASM unterscheidet die Meldung zwei Fälle. Wurde der Inhalt zu dieser GUID gelöscht, meldet das Panel, dass die GUID gelöscht wurde. Löse dann die Zuweisung, um das Asset als neuen Inhalt hochzuladen. Andernfalls meldet das Panel, dass die GUID nicht zu dem Konto gehört, mit dem du angemeldet bist. Wechsle zum Konto des Besitzers oder löse die Zuweisung.
+Meldet die Inhalts-API, dass die zugewiesene GUID nicht verwendbar ist, ersetzt das Build-Panel die Inhaltsdetails durch eine Fehlermeldung und eine Schaltfläche zum Lösen der Zuweisung. Seit CCK 4.0.3-Preview.2-WASM unterscheidet die Meldung zwei Fälle. Wurde der zugehörige Inhalt gelöscht, meldet das Panel die GUID als gelöscht und fordert dazu auf, die Zuweisung zu lösen, damit das Asset als neuer Inhalt hochgeladen werden kann. Andernfalls weist die Meldung darauf hin, dass die GUID nicht zum angemeldeten Konto gehört. In diesem Fall ist ein Wechsel zum Konto des Besitzers nötig oder die Zuweisung muss gelöst werden.
 
-## So findest du die GUID deines Assets
+## GUID eines Assets im Hub [#finding-your-assets-guid]
 
-Öffne im Hub **My Content** und ruf die Verwaltung für den passenden Asset-Typ auf. Dort siehst du die GUIDs der Inhalte, die du hochgeladen hast.
+Unter **My Content** im Hub zeigt die Verwaltung des jeweiligen Asset-Typs die GUIDs aller hochgeladenen Inhalte dieses Typs an.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Avatar](cvr-avatar), [CVR World](cvr-world) und [CVR Spawnable](cvr-spawnable).
+[CVR Avatar](cvr-avatar), [CVR World](cvr-world) und [CVR Spawnable](cvr-spawnable)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRAssetInfo` in `Assembly-CSharp.dll` und `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` in `Assembly-CSharp-Editor.dll`.
+Die Klasse `ABI.CCK.Components.CVRAssetInfo` liegt in `Assembly-CSharp.dll`, die Editor-Klasse `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` in `Assembly-CSharp-Editor.dll`.

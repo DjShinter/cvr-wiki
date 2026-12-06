@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Controla si aparece el teclado en pantalla de ChilloutVR al hacer clic en un Input Field o TMP Input Field del mundo."
+description: "Determina si el teclado integrado de ChilloutVR se abre al hacer clic en un Input Field o TMP Input Field del mundo."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-Añade CVR Input Field Keyboard Handler al mismo GameObject que un `InputField` o `TMP_InputField` de tu mundo para decidir qué ocurre al hacer clic. Puedes abrir el teclado en pantalla de ChilloutVR o hacer que el jugador escriba directamente en el campo.
+CVR Input Field Keyboard Handler se añade al mismo GameObject que un `InputField` o un `TMP_InputField` del mundo para configurar cómo responde el campo a un clic. Según el modo, se abre el teclado en pantalla de ChilloutVR o el jugador escribe directamente en el campo.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido en props y mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Determina si el teclado en pantalla se abre al hacer clic en el campo. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Modo que determina si un clic en el campo abre el teclado integrado. |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | Valor | Comportamiento |
 |-------|----------------|
-| `OpenKeyboard` | Al hacer clic en el campo, se abre el teclado de ChilloutVR con el texto actual del campo. Al confirmar en el teclado, el resultado se guarda en el campo. |
-| `Disabled` | El jugador escribe directamente en el campo. Se desbloquea el cursor y se bloquean los controles de teclado del juego, como el movimiento y los atajos, para que las pulsaciones lleguen al campo. Al terminar de editar (`onEndEdit`), se restablece el estado del cursor y de los controles. |
+| `OpenKeyboard` | Un clic abre el teclado de ChilloutVR con el texto que contiene el campo. Al confirmar la edición en el teclado, el texto resultante pasa al campo. |
+| `Disabled` | El teclado en pantalla permanece cerrado. El juego desbloquea el cursor y bloquea sus controles de teclado, como el movimiento y los atajos, para que las pulsaciones se introduzcan en el campo. Al terminar la edición (`onEndEdit`), se restablece el estado del cursor y de los controles. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-El componente solo responde a los clics con el botón izquierdo sobre su propio GameObject.
+El componente responde únicamente a los clics que se hacen con el botón izquierdo sobre el mismo GameObject al que está asociado.
 
-En `Start`, el juego cambia la opción Multi Line Newline a Multi Line Submit para que Enter confirme el texto del campo en vez de insertar un salto de línea. Esto se aplica tanto a los campos de entrada de TMP como a los clásicos.
+En `Start`, si el campo de entrada está configurado con Multi Line Newline, el juego cambia el ajuste a Multi Line Submit para que Enter confirme el texto en lugar de insertar un salto de línea. El cambio se aplica tanto a los campos de TMP como a los campos clásicos.
 
-En modo `OpenKeyboard`, el teclado recibe el texto del campo, el indicador de varias líneas y el límite de caracteres. Si el texto de marcador de posición usa un componente `Text` clásico, el teclado también recibe ese texto. Al abrirse el teclado, el campo pierde el foco.
+En el modo `OpenKeyboard`, el teclado recibe el texto del campo, el indicador de si admite varias líneas y el límite de caracteres. También recibe el texto de indicación si se muestra mediante un componente `Text` clásico. Una vez abierto el teclado, el campo pierde el foco.
 
-Si el GameObject tiene los dos tipos de campo, `TMP_InputField` tiene prioridad. En ambos casos, el campo debe estar activo y habilitado.
+Si el GameObject contiene los dos tipos de campo, se da prioridad a `TMP_InputField`. Cualquiera que sea el tipo, el campo debe estar activo y habilitado.
 
-## Véase también
+## Documentación relacionada [#related]
 
-Consulta [CVR Canvas Wrapper](cvr-canvas-wrapper) y [CVR Interactable](cvr-interactable).
+[CVR Canvas Wrapper](cvr-canvas-wrapper) y [CVR Interactable](cvr-interactable).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` en `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` se define en `Assembly-CSharp.dll`.

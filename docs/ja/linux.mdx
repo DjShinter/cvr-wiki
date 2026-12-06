@@ -1,20 +1,20 @@
 ---
 title: "Linux での ChilloutVR"
-description: "Proton で ChilloutVR を使うプレイヤーやクリエイター向けに、動画プレイヤー、yt-dlp の更新後の再生トラブル、VR、CCK でのビルドなどの対処法を紹介します。"
+description: "Proton 上で ChilloutVR をプレイしたり、Linux でコンテンツを制作したりする際によく起きる問題の対処法をまとめています。動画プレイヤー、yt-dlp 更新後の再生不良、VR、CCK でのビルドなどを扱います。"
 tags: [linux, proton, troubleshooting]
 source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
 sourceHash: "b2c6b3f2ea00"
 ---
 
-ChilloutVR に Linux 版はありませんが、Windows 版は Proton 上で動作します。ゲームは Wine を検出すると一部の動作を自動で調整します。ChilloutVR Team は Linux を公式にはサポートしていないため、問題が起きたときはコミュニティで見つかった対処法が頼りになります。このページでは、よくある問題の対処法を紹介します。
+ChilloutVR には Linux 版がありませんが、Windows 版は Proton 上でおおむね問題なく動作します。ゲームは Wine を検出すると、実行環境に合わせて一部の動作を自動で調整します。Linux は ChilloutVR Team の公式サポート対象外なので、不具合への対処法はコミュニティで見つかることが多く、このページではその中からよくある問題への対処法をまとめています。
 
-ここで紹介する方法で解決しない場合は、まずゲームログを確認してください。Proton 環境での保存先は[ゲームログ](/logs/)で確認できます。
+このページの方法で問題が解消しなければ、まずゲームログを確認します。Proton 環境でログが保存される場所は、[ゲームログ](/logs/)に記載しています。
 
-## 最初の設定
+## 初期設定 [#getting-started]
 
-Steam から ChilloutVR をインストールし、ゲームの「プロパティ」の「互換性」で Proton のバージョンを選んでください。Proton Experimental と最近の GE-Proton ビルドはいずれも動作します。ワールドに入るとクラッシュする場合は、まずもう一方を試してください。切り替えるだけで直ることもよくあります。
+Steam で ChilloutVR をインストールしたら、ゲームの「プロパティ」を開き、「互換性」で Proton のバージョンを選択します。Proton Experimental と最近の GE-Proton ビルドはいずれも利用できます。ワールドに入るとクラッシュする場合は、まずもう一方に切り替えます。それだけで解消することも少なくありません。
 
-起動オプションは、ゲームの「プロパティ」の「一般」で指定します。`%command%` はゲームを起動するコマンドに置き換わります。Linux で使う主なオプションは次のとおりです。
+起動オプションはゲームの「プロパティ」の「一般」で指定し、指定欄に記述した `%command%` は実際にゲームを起動するコマンドに置き換わります。Linux で使う主な起動オプションを以下に示します。
 
 | 起動オプション | 動作 |
 | --- | --- |
@@ -25,83 +25,83 @@ Steam から ChilloutVR をインストールし、ゲームの「プロパテ�
 | `--xrloader=openxr` | SteamVR の OpenVR に代わり、OpenXR 経由で VR モードを起動します。 |
 | `-vr` | VR モードで起動します。 |
 
-## 動画が再生できない、音量が大きすぎる、操作が効かない
+## 動画が再生できない、音量が大きすぎる、操作が効かない場合はどうすればよいですか？ [#videos-dont-play-are-too-loud-or-ignore-the-controls]
 
-動画プレイヤーを VLC に切り替えてください。既定の AVPro は Proton 上で、画面が真っ黒になったり、ゲーム内の音量スライダーが効かず最大音量で流れたり、再生、一時停止、シークが効かなくなったりすることがあります。ゲーム内の設定で動画プレイヤーのデコーダーを VLC に変更してください。切り替わらないように固定するには、起動オプションに `--force-libvlc` を追加します。Proton 上ではゲームが VLC のハードウェアデコードを自動で無効にするため、その設定を変える必要はありません。
+Proton 上で既定のバックエンドである AVPro を使うと、映像が真っ黒になったり、ゲーム内の音量スライダーが効かず最大音量で再生されたり、再生・一時停止・シークの操作が効かなくなったりすることがあります。対処するには、ゲーム内の設定で動画プレイヤーのデコーダーに VLC を選択するか、起動オプションに `--force-libvlc` を追加して VLC に固定します。Proton 上ではゲームが VLC のハードウェアデコードを自動で無効にするため、この項目を手動で設定する必要はありません。
 
-VLC でもライブ配信の再生は不安定です。配信を再生できない場合は、RTSP 対応の GE-Proton（`-rtsp` ビルド）で再生できることがよくあります。配信を見たあとに動画プレイヤーが反応しなくなった場合は、ワールドに入り直すとリセットされます。
+VLC でもライブ配信は再生が不安定ですが、RTSP 対応の GE-Proton（`-rtsp` ビルド）に切り替えると、それまで再生できなかった配信を視聴できることがよくあります。配信後に動画プレイヤーが反応しなくなっても、ワールドに入り直せば動画プレイヤーの状態がリセットされます。
 
-それでも動画でゲームがクラッシュする場合は、修正されるまで `--disable-videoplayers` を追加してください。動画プレイヤーは使えなくなりますが、ほかの機能は引き続き使えます。
+それでも動画が原因でゲームがクラッシュする場合は、問題が修正されるまで起動オプションに `--disable-videoplayers` を追加します。動画プレイヤーだけが無効になり、ほかの機能はそのまま使えます。
 
-## yt-dlp の更新後に動画が再生できなくなった
+## yt-dlp の更新後に動画が再生できなくなるのはなぜですか？ [#videos-stopped-working-after-a-yt-dlp-update]
 
-ChilloutVR は動画リンクの解決に yt-dlp を使います。ゲームの `ChilloutVR_Data` フォルダーに `youtube-dl.exe` として保存し、起動するたびに最新ビルドへ差し替えます。Wine でまったく動かないリリースが配布されることがあり、その場合はゲーム内の動画リンクが一斉に解決できなくなります。2026 年 11 月のリリースもその一つです。Windows 版を Wine 上で実行すると、ログに `[PYI-252:ERROR] Security validation failure` が記録され、すぐに終了します。
+ChilloutVR は動画リンクの解決に yt-dlp を使っており、ゲームの `ChilloutVR_Data` フォルダーに実行ファイルを `youtube-dl.exe` として保存し、起動するたびに最新ビルドに置き換えます。Wine 上でまったく動作しないリリースが配布されることがあり、その版に置き換わるとゲーム内ではどの動画リンクからも再生先を取得できなくなります。2026 年 11 月のリリースもこれにあたり、その Windows 版を Wine 上で実行すると、ログに `[PYI-252:ERROR] Security validation failure` が記録され、yt-dlp はすぐに終了します。
 
-動作する旧リリースに固定し、ゲームによる差し替えを防いでください。
+この場合は、動作する旧リリースに戻し、ゲームが最新版に置き換えないようにします。
 
-1. 動作していた直近のリリース（例：[yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26)）から `yt-dlp.exe` をダウンロードします。リリースページの Assets を開き、ファイル名が `yt-dlp.exe` のものを選んでください。約 22.5 MB の Windows 版です。ゲームは Proton 上で動作するため、`yt-dlp_linux` ではなく Windows 版が必要です。
+1. 正常に動作した最後のリリース（例：[yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26)）から `yt-dlp.exe` をダウンロードします。リリースページの「Assets」を開き、ファイル名が `yt-dlp.exe` と一致する約 22.5 MB の Windows 版を選択します。Proton 上で動くゲームには Windows 版が必要です。`yt-dlp_linux` は Linux 版です。
 
-   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step1-light.webp" alt="GitHub の yt-dlp 2026.10.26 リリースの Assets 一覧。約 22.5 MB の yt-dlp.exe の行が強調表示され、拡大されています。" width="1200" height="627" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step1-dark.webp" alt="GitHub の yt-dlp 2026.10.26 リリースの Assets 一覧。約 22.5 MB の yt-dlp.exe の行が強調表示され、拡大されています。" width="1200" height="627" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step1-light.webp" alt="GitHub の yt-dlp 2026.10.26 リリースページの Assets 一覧で、約 22.5 MB の yt-dlp.exe の行を強調して拡大した画面。" width="1200" height="627" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step1-dark.webp" alt="GitHub の yt-dlp 2026.10.26 リリースページの Assets 一覧で、約 22.5 MB の yt-dlp.exe の行を強調して拡大した画面。" width="1200" height="627" loading="lazy" />
 
-2. ゲームフォルダーを開きます。Steam ライブラリで ChilloutVR を右クリックし、「管理」から「ローカルファイルを閲覧」を選んでください。
+2. Steam ライブラリで ChilloutVR を右クリックし、「管理」から「ローカルファイルを閲覧」を選択します。ゲームフォルダーが開きます。
 
-   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step2-light.webp" alt="Steam ライブラリで ChilloutVR を右クリックし、「管理」の「ローカルファイルを閲覧」を表示した状態です。" width="1200" height="670" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step2-dark.webp" alt="Steam ライブラリで ChilloutVR を右クリックし、「管理」の「ローカルファイルを閲覧」を表示した状態です。" width="1200" height="670" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step2-light.webp" alt="Steam ライブラリで ChilloutVR を右クリックし、「管理」のサブメニューに「ローカルファイルを閲覧」が表示された画面。" width="1200" height="670" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step2-dark.webp" alt="Steam ライブラリで ChilloutVR を右クリックし、「管理」のサブメニューに「ローカルファイルを閲覧」が表示された画面。" width="1200" height="670" loading="lazy" />
 
-3. ダウンロードしたファイルの名前を `youtube-dl.exe` に変え、ゲームフォルダー内の `ChilloutVR_Data` に移動し、既存のファイルを置き換えてください。
+3. ダウンロードしたファイルの名前を `youtube-dl.exe` に変更し、ゲームフォルダー内の `ChilloutVR_Data` に移動して既存のファイルを上書きします。
 
-   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step3-light.webp" alt="ファイルマネージャーで ChilloutVR_Data を開き、一覧の youtube-dl.exe が強調表示されています。" width="1200" height="705" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step3-dark.webp" alt="ファイルマネージャーで ChilloutVR_Data を開き、一覧の youtube-dl.exe が強調表示されています。" width="1200" height="705" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step3-light.webp" alt="ファイルマネージャーで開いた ChilloutVR_Data の一覧で、youtube-dl.exe が強調表示された画面。" width="1200" height="705" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step3-dark.webp" alt="ファイルマネージャーで開いた ChilloutVR_Data の一覧で、youtube-dl.exe が強調表示された画面。" width="1200" height="705" loading="lazy" />
 
-4. ファイルを読み取り専用にします。ターミナルで `chmod a-w youtube-dl.exe` を実行するか、ファイルの「プロパティ」の「パーミッション」で「所有者」を「内容の表示のみ可能」に設定してください。Wine がファイルを読み取り専用として扱うため、ゲームは `youtube-dl.exe` の更新をスキップします。
+4. ファイルを読み取り専用にするには、ターミナルで `chmod a-w youtube-dl.exe` を実行するか、ファイルの「プロパティ」を開き、「パーミッション」で「所有者」を「内容の表示のみ可能」に設定します。Wine がファイルを読み取り専用としてゲームに通知するため、ゲームは `youtube-dl.exe` を更新しません。
 
-   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step4-light.webp" alt="chmod a-w youtube-dl.exe を実行したターミナルと、「所有者」を「内容の表示のみ可能」に設定したプロパティ画面です。" width="1200" height="524" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step4-dark.webp" alt="chmod a-w youtube-dl.exe を実行したターミナルと、「所有者」を「内容の表示のみ可能」に設定したプロパティ画面です。" width="1200" height="524" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ja/ytdlp-step4-light.webp" alt="chmod a-w youtube-dl.exe を実行したターミナルと、「所有者」の設定が「内容の表示のみ可能」になっているプロパティ画面。" width="1200" height="524" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ja/ytdlp-step4-dark.webp" alt="chmod a-w youtube-dl.exe を実行したターミナルと、「所有者」の設定が「内容の表示のみ可能」になっているプロパティ画面。" width="1200" height="524" loading="lazy" />
 
-yt-dlp の動作するリリースが出たら、この設定を元に戻してください（`chmod u+w youtube-dl.exe` を実行するか、「所有者」を「内容の変更、表示が可能」に戻します）。古いバージョンに固定したままだと、いずれ YouTube のリンクを解決できなくなります。同じフォルダーにある JavaScript ランタイムの `js-runtime.zip` も同様で、読み取り専用ならゲームによる更新の対象になりません。
+古いリリースに固定したままでは、いずれその版でも YouTube のリンクを解決できなくなります。Wine 上で動作する yt-dlp のリリースが出たら、`chmod u+w youtube-dl.exe` を実行するか、「所有者」を「内容の変更、表示が可能」に戻して、ゲームによる更新を再開できるようにします。同じフォルダーにある JavaScript ランタイム一式の `js-runtime.zip` も、読み取り専用にするとゲームは更新しません。
 
-## SteamVR、WiVRn、Monado で VR を使う
+## SteamVR、WiVRn、Monado での VR 起動 [#vr-with-steamvr-wivrn-or-monado]
 
-SteamVR を使う場合は Windows と同じ手順です。先に SteamVR を起動し、次にゲームを VR モードで起動してください。
+SteamVR を使う場合の手順は Windows と同じで、SteamVR を先に起動してから、ゲームを VR モードで起動します。
 
-WiVRn や Monado などの OpenXR ランタイムを使う場合は、ゲームに OpenXR を指定し、Steam のコンテナーからランタイムが見えるようにする必要があります。起動オプションに次のように指定してください。
+WiVRn や Monado などの OpenXR ランタイムを使うには、ゲームで OpenXR を使用し、Steam のコンテナーからランタイムにアクセスできるようにする必要があります。起動オプションを次のように設定します。
 
 ```text
 PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
 ```
 
-ランタイムを先に起動し、そのあとでゲームを起動してください。現行のゲームビルドでは、ゲーム内でデスクトップモードから VR モードに切り替えると必ず SteamVR を経由します。WiVRn や Monado を使う場合は、最初から VR モードで起動してください。また、SteamVR 以外のランタイムでは、ゲームが SteamVR コントローラー向けの入力設定を使ってしまい、ヘッドセットは動いてもコントローラーが反応しないことがあります。その場合は最初から VR モードで起動し直してください。それでも繰り返し起きる場合は、入力モードを正しく設定するコミュニティ製 MOD を使うと解消できます。
+ランタイムを起動してからゲームを起動します。現行のゲームビルドでは、ゲーム内でデスクトップモードから VR モードに切り替えると必ず SteamVR を経由するため、WiVRn や Monado を使う場合は、最初から VR モードで起動します。また、SteamVR 以外のランタイムでゲームが SteamVR コントローラー用の入力設定を適用し、ヘッドセットが動作していてもコントローラーが反応しないことがあります。その場合はゲームを VR モードで起動し直し、それでも繰り返し発生する場合は、入力モードを正しく設定するコミュニティ製 MOD を使うと確実に解消できます。
 
-## シェーダープリキャッシュで数 GB ダウンロードされる
+## シェーダープリキャッシュで数 GB ダウンロードされるのはなぜですか？ [#shader-pre-caching-downloads-gigabytes]
 
-Steam の ChilloutVR 用シェーダープリキャッシュには、ほかのプレイヤーのゲームがダウンロードした動画ファイルも含まれるため、ゲーム本体の何倍もの容量になることがあります。Steam の「設定」で「ダウンロード」を開き、「シェーダープリキャッシュを有効化」をオフにするとダウンロードが止まります。無効でもゲームは動作しますが、初めて入るワールドではシェーダーのコンパイル中に少しカクつきやすくなります。
+Steam が ChilloutVR 用に配信するシェーダープリキャッシュには、ほかのプレイヤーのゲームクライアントがダウンロードした動画ファイルも含まれるため、ダウンロード容量がゲーム本体の何倍にもなることがあります。Steam の「設定」から「ダウンロード」を開き、「シェーダープリキャッシュを有効化」をオフにすると、このダウンロードが止まります。無効にしてもゲームは問題なく動作しますが、初めて入るワールドではシェーダーのコンパイル中に画面の動きが少しカクつきやすくなります。
 
-## ドラッグ＆ドロップで画像をアップロードできない
+## ドラッグ＆ドロップで画像をアップロードできない場合はどう対処しますか？ [#images-wont-upload-by-drag-and-drop]
 
-グループアイコンやプロフィール画像に画像ファイルをドラッグしても反応しない場合は、拡張子を `.jpeg` から `.jpg` に変更してから試してください。Windows でも同じで、ゲームが受け付ける表記は `.jpg` だけです。
+グループアイコンやプロフィール画像の上にファイルをドラッグしても反応がなければ、拡張子を `.jpeg` から `.jpg` に変更して、もう一度ドラッグ＆ドロップします。Windows でも同様に、ゲームが受け付ける拡張子は `.jpg` に限られます。
 
-## Steam Deck
+## Steam Deck [#steam-deck]
 
-入力欄を選んでも Steam Deck のキーボードは自動で開きません。Steam ボタンと X ボタンを同時に押して表示してください。動画プレイヤーの挙動はほかの Linux 環境と同じです。上の手順で VLC に切り替えてください。
+Steam Deck では、入力欄を選択してもキーボードが自動で開かないため、Steam ボタンと X ボタンを同時に押して表示します。動画プレイヤーの動作はほかの Linux 環境と同様なので、前述の手順で VLC に切り替えます。
 
-## テキスト読み上げが使えない
+## テキスト読み上げが使えないのはなぜですか？ [#text-to-speech-is-missing]
 
-テキスト読み上げは Windows の音声を使うため、ゲームが Wine を検出すると無効になります。Proton で使えるようにする方法はまだありません。
+テキスト読み上げは Windows の読み上げ用音声に依存しているため、ゲームは Wine を検出するとこの機能を無効にします。現時点では、Proton 上で有効にする方法はありません。
 
-## Linux で CCK を使ってコンテンツをビルドする
+## Linux でのコンテンツのビルド（CCK） [#building-content-with-the-cck-on-linux]
 
-CCK は Linux ネイティブ版の Unity エディターで動作します。CCK が指定する Unity のバージョン（CCK 4 なら Unity 2022.3.58f1）を使い、いつもどおり CCK をインポートしてログインしてください。
+CCK は Linux 版の Unity エディターでそのまま動作します。CCK が指定する Unity のバージョン（CCK 4 の場合は Unity 2022.3.58f1）を用意し、通常の手順で CCK をインポートしてログインします。
 
-Linux で見落としやすいのがビルドターゲットです。Proton を使う場合も動くのは ChilloutVR の Windows 版なので、アバター、プロップ、ワールドは Windows 向けにビルドする必要があります。一方、Linux で作成した Unity プロジェクトの初期ターゲットは Linux です。CCK がビルドできるのは Windows または Android 向けで、ターゲットが Linux のままではビルドできません。次の手順で設定してください。
+Linux で制作するときに見落としやすいのが、Unity プロジェクトのビルドターゲットです。Proton 環境でも実行するのは ChilloutVR の Windows 版なので、アバター、プロップ、ワールドは Windows 向けにビルドする必要があります。CCK が対応するビルドターゲットは Windows と Android に限られ、Linux で作成した Unity プロジェクトは、初期設定の Linux を対象としたままではビルドできません。次の手順で Windows に切り替えます。
 
-1. Unity Hub の「Installs」を開き、Unity 2022.3.58f1 の横にある歯車から「Add modules」を選んで、「Windows Build Support (Mono)」をインストールしてください。このモジュールがないと Unity で Windows に切り替えられません。
-2. プロジェクトに戻り、ビルドターゲットを Windows に切り替えてください。手早く切り替えるには、「ChilloutVR CCK」メニューから「Utilities」、「Switch Target Platform」、「PC Windows」の順に選択します。CCK のコントロールパネルのビルダーにあるビルドターゲットのボタンや、Unity の「File」メニューにある「Build Settings」でも Windows を選べます。
+1. Unity Hub で「Installs」を開き、Unity 2022.3.58f1 の横にある歯車から「Add modules」を選択して、「Windows Build Support (Mono)」をインストールします。Unity でビルドターゲットを Windows に切り替えるには、このモジュールが必要です。
+2. Unity プロジェクトに戻り、ビルドターゲットを Windows に切り替えます。最も手早いのは、「ChilloutVR CCK」メニューで「Utilities」、「Switch Target Platform」、「PC Windows」の順に選択する方法です。CCK のコントロールパネルのビルダーにあるビルドターゲットのボタンからも、Unity の「File」メニューにある「Build Settings」ウィンドウからも Windows を選択できます。
 
-切り替えるとプロジェクトが一度再インポートされます。大きなプロジェクトでは時間がかかることがあります。完了すれば、Windows と同じ手順で Linux からアップロードできます。
+ビルドターゲットを切り替えると、Unity がプロジェクトを一度再インポートします。規模の大きいプロジェクトでは時間がかかることがありますが、再インポートが完了すれば、Linux からも Windows と同じ手順でアップロードできます。
 
-Linux からのアップロードは、Linux で API への接続が失敗する問題が修正された CCK 3.11 Preview 146 以降で動作します。それより古い CCK で、アップロードしてもエラーが出ず何も起きない場合は、CCK を更新してください。ビルドに問題がある場合は、[ゲームログ](/logs/#the-unity-editor-log-cck-builds)に記載されている Unity のエディターログを確認してください。
+Linux で API に接続できない問題は CCK 3.11 Preview 146 で修正され、このバージョンから Linux でのアップロードが可能になりました。それより古い CCK でアップロードを実行してもエラーが出ず、何も起きない場合は CCK を更新します。ビルドに問題がある場合は、[ゲームログ](/logs/#the-unity-editor-log-cck-builds)で案内している Unity のエディターログを確認します。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ゲームログ](/logs/)では、Proton 環境でのゲームログの保存先と、確認する箇所を案内しています。
+Proton 環境でゲームログが保存される場所と、ログを調べる際に着目する箇所は、[ゲームログ](/logs/)で確認できます。

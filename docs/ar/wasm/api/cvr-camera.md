@@ -1,18 +1,18 @@
 ---
 title: كاميرات CVR
-description: "التنفيذ الصوري في CCK للكاميرات التي تديرها CVR (CVR.CVRCamera وCVRPlayerCamera وCVRPortableCamera)، وسبب غياب تأثيرها في البنية الحالية والبدائل المتاحة."
+description: "تصريحات CCK الصورية لكاميرات CVR المُدارة (CVR.CVRCamera وCVRPlayerCamera وCVRPortableCamera)، وسبب غياب أثرها في النسخة الحالية والبدائل المتاحة."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-إذا أردت استخدام منظور اللاعب، فاستدعِ `UnityEngine.Camera.main`، فهي مربوطة للعناصر القابلة للاستدعاء والعوالم (راجع [الشرح أدناه](#the-players-view-cameramain)). أمّا الكاميرات داخل محتواك، فاستخدم لها النوع المربوط `UnityEngine.Camera`.
+يتوفّر منظور اللاعب من خلال الخاصية `UnityEngine.Camera.main`، التي يمكن قراءتها من نصوص العناصر القابلة للاستدعاء والعوالم، كما يبيّن قسم [منظور اللاعب](#the-players-view-cameramain). أمّا الكاميرات التي يتضمّنها المحتوى نفسه، فيُتحكَّم فيها عبر النوع المربوط `UnityEngine.Camera`.
 
-يتضمّن CCK حتى الآن `CVR.CVRCamera` مع `PlayerCamera` و`PortableCamera`، لكن CCK 4.0.3-Preview.2-WASM يخلو من عمليات ربط المضيف لهما، ولا تسجّل بنية اللعبة أي ربط لهما أيضًا (public-scripting بتاريخ 2026-11-28، البنية 27001621). تُصرّف النصوص التي تستخدم هذه الأنواع بنجاح، لكن المضيف لا يصلها بالكاميرات الفعلية. أجّل استخدام هذه الأنواع في ميزاتك إلى أن يعود ربطها.
+ما زال CCK يوفّر النوع `CVR.CVRCamera` مع الخاصيتين `PlayerCamera` و`PortableCamera`، إلا أن الربط بالمضيف غائب عن CCK 4.0.3-Preview.2-WASM، ولا تسجّل نسخة اللعبة public-scripting المؤرّخة في 2026-11-28 (معرّف النسخة 27001621) أي ربط لها. ويمكن تصريف النصوص التي تستخدم هذه الأنواع، لكن استخدامها يظلّ بلا أثر لأن المضيف لا يصل الأنواع بالكاميرات الفعلية. لذلك ينبغي تأجيل الاعتماد عليها في بناء الميزات إلى أن يُستعاد الربط.
 
-## تصريحات التنفيذ الصوري
+## تصريحات الأنواع في التنفيذ الصوري [#what-the-stub-declares]
 
-في نطاق الأسماء `CVR`، يوفّر CCK التصريحات التالية للأنواع `CVR.CVRCamera` و`CVR.CVRPlayerCamera` و`CVR.CVRPortableCamera` والتعداد `CVR.CVRCameraRenderingMode`. تجدها في التنفيذ الصوري داخل `Assembly-CSharp.dll` الخاص بـCCK.
+في نطاق الأسماء `CVR`، يضمّ التنفيذ الصوري في CCK التصريحات التالية للأنواع `CVR.CVRCamera` و`CVR.CVRPlayerCamera` و`CVR.CVRPortableCamera` والتعداد `CVR.CVRCameraRenderingMode`، وترد جميعها في `Assembly-CSharp.dll` التابع لطقم CCK.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,30 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-ترد هذه التصريحات كلها داخل `#if !CVR_CLIENT`، لذا فهي مخصّصة للتصريف في المحرّر فقط. تستدعي وحدتك فعليًا الدوال التي توفّرها وحدة WASM في CCK.
+تندرج التصريحات كلّها تحت الشرط `#if !CVR_CLIENT`، لذا يقتصر استخدامها على التصريف في المحرّر، بينما تأتي الدوال التي تستدعيها الوحدة فعليًا من وحدة WASM التابعة لـCCK.
 
-## حالة الربط في هذه البنية
+## حالة الربط في النسخة الحالية [#status-in-this-build]
 
-تخلو أصناف الربط في CCK وفي اللعبة من دوال `CVRCamera`، ولا تضم الوحدة `CVR` أي دوال مضيف للكاميرات. تضمّنت الإصدارات التجريبية السابقة عمليات ربط مكتوبة يدويًا للكاميرات ضمن بنية الربط القديمة، لكنها غابت عند إعادة كتابة الربط في Preview.3.
+تخلو أصناف الربط في CCK واللعبة من دوال `CVRCamera`، كما تخلو الوحدة `CVR` من دوال مضيف للكاميرات. وكانت النسخ التجريبية السابقة تربط الكاميرات بتعريفات كُتبت يدويًا ضمن آلية الربط القديمة، ولم تُنقل هذه التعريفات عند إعادة كتابة الآلية في Preview.3.
 
-لا تزال اللعبة تضم أصنافًا مغلّفة في نطاق الأسماء `CVR.Wrappers`، وهي `CVR.Wrappers.CVRCamera` و`CVR.Wrappers.CVRPlayerCamera` و`CVR.Wrappers.CVRPortableCamera` و`CVR.Wrappers.CVRCameraRenderingMode`. وعند تهيئة اللاعب المحلي، يعيّن `CVRWrappersHelper` الخاصيتين `CVRCamera.PlayerCamera` (لكاميرات سطح المكتب والواقع الافتراضي) و`CVRCamera.PortableCamera`. تستخدم عمليات ربط `LocalPlayer.CharacterController` أصنافًا مغلّفة من نطاق الأسماء نفسه. قد تربط بنية لاحقة الكاميرات باستخدام أصنافها المغلّفة، لكن WASM لا يصل إليها حاليًا.
+تحتفظ اللعبة بالأنواع المغلّفة للكاميرات في نطاق الأسماء `CVR.Wrappers`، وهي `CVR.Wrappers.CVRCamera` و`CVR.Wrappers.CVRPlayerCamera` و`CVR.Wrappers.CVRPortableCamera` و`CVR.Wrappers.CVRCameraRenderingMode`. وعند تهيئة اللاعب المحلي، يضبط `CVRWrappersHelper` قيمة `CVRCamera.PlayerCamera` لكاميرات سطح المكتب والواقع الافتراضي، ويضبط أيضًا قيمة `CVRCamera.PortableCamera`. ويعتمد ربط `LocalPlayer.CharacterController` على أصناف مغلّفة من نطاق الأسماء نفسه. وقد تُربط الكاميرات عبر أنواعها المغلّفة في نسخة لاحقة، علمًا بأنها غير متاحة من WASM حاليًا.
 
-إذا استوردت وحدة دالة كاميرا لا تعرّفها اللعبة، فتعرّفها `WasmVM.FillNonLinkedWithEmptyStubs` كتنفيذ صوري يعيد أصفارًا. عمليًا، تعامل مع `PlayerCamera` و`PortableCamera` على أنهما `null`، ومع دوال الضبط فيهما على أنها بلا أثر.
+إذا استوردت الوحدة دالة كاميرا تغيب عن تعريفات اللعبة، وفّرت لها `WasmVM.FillNonLinkedWithEmptyStubs` تنفيذًا صوريًا يعيد أصفارًا. وعمليًا، تُعامَل قيمتا الخاصيتين `PlayerCamera` و`PortableCamera` على أنهما `null`، وتُستدعى دوال الضبط المرتبطة بهما بلا أثر.
 
-## البدائل المتاحة
+## البدائل المتاحة [#what-to-use-instead]
 
-أضف مكوّن `Camera` داخل محتواك وتحكّم فيه باستخدام أعضاء `UnityEngine.Camera` المربوطة، مثل مستويات القصّ وقناع طبقات التصيير وأعلام المسح و`targetTexture`. تعمل دوال الضبط فقط عندما تكون الكاميرا ضمن نطاقك، وتقتصر `Camera.Render` و`RenderWithShader` ودوال مخزن الأوامر و`RenderToCubemap` على العوالم. راجع [الأنواع والأعضاء المربوطة](bindings-surface.mdx).
+للتحكّم في كاميرا داخل المحتوى نفسه، يُضاف إليه المكوّن `Camera` وتُستخدم أعضاء `UnityEngine.Camera` المربوطة لضبط إعداداته، ومنها مستويات القصّ وخيارا Culling Mask وClear Flags والخاصية `targetTexture`. وتشترط دوال الضبط أن تقع الكاميرا ضمن نطاق المحتوى الذي يشغّل النص البرمجي، فيما تقتصر `Camera.Render` و`RenderWithShader` ودوال مخزن الأوامر و`RenderToCubemap` على العوالم. وترد تفاصيل الربط في صفحة [الأنواع والأعضاء المربوطة](bindings-surface.mdx).
 
-لإخفاء رأس اللاعب المحلي في إحدى كاميراتك، استدعِ `LocalPlayer.SetHeadHiddenCamera(camera, true)` (راجع [دوال مضيف CVR](cvr-bindings.md#localplayer)).
+لإخفاء رأس اللاعب المحلي من منظور كاميرا ضمن المحتوى، تُستدعى الدالة `LocalPlayer.SetHeadHiddenCamera(camera, true)`، كما تبيّن صفحة [دوال مضيف CVR](cvr-bindings.md#localplayer).
 
-## منظور اللاعب عبر Camera.main
+## منظور اللاعب عبر Camera.main [#the-players-view-cameramain]
 
-ترتبط `UnityEngine.Camera.main` بكلا الرابطين، لذا يمكنك استدعاؤها من نصوص العوالم والعناصر القابلة للاستدعاء. تعيد الخاصية كاميرا اللعبة الرئيسية، وهي منظور اللاعب المحلي على سطح المكتب وفي الواقع الافتراضي. وتستخدم اللعبة هذه الكاميرا أيضًا لتوجيه مؤشّرها على سطح المكتب، عبر `ABI_RC.Core.InteractionSystem.ControllerRay` في `Assembly-CSharp.dll`. يتحقّق الربط من قناع المالك `Any` مع هدف على مستوى النوع، فينجح التحقق في العوالم والعناصر القابلة للاستدعاء. يرفض الفحص الاستدعاء من نص الشخصية الافتراضية، شأنه شأن أي استدعاء يخضع لفحص الوصول، بسبب قيد المالك الموضّح في [الأذونات](../permissions.md).
+تتوفّر الخاصية `UnityEngine.Camera.main` عبر أداتَي الربط، لذا يمكن قراءتها من نصوص العوالم والعناصر القابلة للاستدعاء. وهي تعيد كاميرا اللعبة الرئيسية التي يرى اللاعب المحلي المشهد من خلالها على سطح المكتب وفي الواقع الافتراضي، وتتّخذها اللعبة أيضًا مرجعًا لتوجيه مؤشّر سطح المكتب عبر `ABI_RC.Core.InteractionSystem.ControllerRay` في `Assembly-CSharp.dll`. وعند التحقّق من قناع المالك `Any` لهدف على مستوى النوع، يسمح الربط بالاستدعاء في العوالم والعناصر القابلة للاستدعاء. أمّا استدعاؤها من نص أفاتار فيفشل، شأنه شأن كل استدعاء يخضع للتحقّق، بسبب قيد سياق المالك المفصّل في صفحة [الأذونات](../permissions.md).
 
-الكاميرا خارج محتواك، لذا يحمل مرجعها النطاق `ExternalContent`. من عنصر قابل للاستدعاء، يمكنك قراءة `transform.position` و`transform.forward` و`fieldOfView`، أو استدعاء `ScreenPointToRay` و`ViewportPointToRay`. وتطرح كل دالة ضبط للكاميرا الاستثناء `WasmAccessDeniedException` لأنها تتطلّب النطاق `Self`. قد تعيد `Camera.main` القيمة `null` إذا لم توجد كاميرا مفعّلة تحمل وسم الكاميرا الرئيسية، فتحقّق من القيمة قبل استخدامها. ولم يتأكّد بعد ما إذا كان كائن الكاميرا الرئيسية يتبدّل عند انتقال اللاعب بين سطح المكتب والواقع الافتراضي، لذا جدّد المرجع المخزّن كل ثانية أو ثانيتين.
+تقع الكاميرا خارج المحتوى الذي يستعلم عنها، ولذلك يكون نطاق مرجعها `ExternalContent`. ويتيح هذا النطاق لنص العنصر القابل للاستدعاء قراءة `transform.position` و`transform.forward` و`fieldOfView` أو استدعاء `ScreenPointToRay` و`ViewportPointToRay`، في حين تطرح كل دالة ضبط الاستثناء `WasmAccessDeniedException` لاشتراطها النطاق `Self`. وتعيد الخاصية `Camera.main` القيمة `null` عند غياب كاميرا مفعّلة تحمل الوسم MainCamera، لذا يلزم فحص القيمة قبل استخدام المرجع. ولأن استبدال كائن الكاميرا الرئيسية عند انتقال اللاعب بين سطح المكتب والواقع الافتراضي أمر لم يُحسم بعد، يُجدَّد المرجع المُخزَّن كل ثانية أو ثانيتين.
 
-يمكنك أيضًا استدعاء `Player.GetViewPoint()` على `LocalPlayer.PlayerObject`. تتبع نقطة الرؤية عظم رأس الشخصية الافتراضية. عندما تحتاج إلى تصويب يطابق علامة التصويب على سطح المكتب، استخدم `Camera.main` واجعل نقطة الرؤية خيارًا احتياطيًا. راجع [دليل برمجة العناصر القابلة للاستدعاء](../prop-scripting.md#aim-from-the-players-view) و[دوال مضيف CVR](cvr-bindings.md#avatarpoint).
+تتوفّر نقطة الرؤية أيضًا باستدعاء `Player.GetViewPoint()` على `LocalPlayer.PlayerObject`، لكنها تتبع عظمة رأس الأفاتار عوضًا عن الكاميرا. لذلك يُفضّل استخدام `Camera.main` عندما يلزم أن يطابق اتجاه التصويب موضع علامته على سطح المكتب، مع إبقاء نقطة الرؤية خيارًا احتياطيًا. وترد التفاصيل في [دليل برمجة العناصر القابلة للاستدعاء](../prop-scripting.md#aim-from-the-players-view) وصفحة [دوال مضيف CVR](cvr-bindings.md#avatarpoint).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [دوال مضيف CVR](cvr-bindings.md) و[واجهات UnityEngine المربوطة](unity-surface.md) و[الواجهات غير المتاحة](not-exposed.md).
+ترد معلومات إضافية في صفحات [دوال مضيف CVR](cvr-bindings.md) و[الواجهات المربوطة من UnityEngine](unity-surface.md) و[الواجهات غير المتاحة](not-exposed.md).

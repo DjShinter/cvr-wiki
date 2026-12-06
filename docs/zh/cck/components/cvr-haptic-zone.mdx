@@ -1,58 +1,58 @@
 ---
-title: "CVR Haptic Zone（触觉区域）"
-description: "通过进入、停留和离开事件驱动 CVR Haptic Area Chest 的触发区域。"
+title: "CVR Haptic Zone"
+description: "定义触发区域，并通过进入、停留和离开事件驱动 CVR Haptic Area Chest。"
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone 是你可以放在世界中的盒形或球形触发器。玩家的 [CVR Haptic Area Chest](cvr-haptic-area-chest) 进入区域、在区域内停留或离开区域时，都可以触发背心振动。
+CVR Haptic Zone 用于在世界中设置盒形或球形触发器。玩家的 [CVR Haptic Area Chest](cvr-haptic-area-chest) 进入区域、在其中停留或离开时，都可触发背心振动。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
-### 形状
+### 形状 [#shape]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---------------|---------------|-------------|-------------|
 | `triggerForm` | `TriggerForm` | `Box` | `Box`（1）或 `Sphere`（2）。 |
-| `center` | `Vector3` | `(0, 0, 0)` | 触发器在局部空间中的中心。 |
-| `bounds` | `Vector3` | `(1, 1, 1)` | 盒体尺寸。球形触发器使用 `bounds.x` 作为半径。 |
+| `center` | `Vector3` | `(0, 0, 0)` | 触发器中心的局部坐标。 |
+| `bounds` | `Vector3` | `(1, 1, 1)` | 盒形触发器的尺寸。若为球形，半径取 `bounds.x`。 |
 
-### 事件
+### 事件 [#events]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |--------------------|-----------------|--------------|-------------|
-| `enableOnEnter` | `bool` | `false` | 胸部触觉区域进入时触发。 |
-| `onEnterIntensity` | `float` | `0.2` | 进入时应用到全部 40 个胸部触觉点的强度。 |
-| `enableOnStay` | `bool` | `false` | 胸部触觉区域停留在触发器内时触发。 |
-| `onStayIntensity` | `float` | `0.2` | 应用到触发区域内各胸部触觉点的强度。 |
+| `enableOnEnter` | `bool` | `false` | 胸部触觉区域进入时触发进入事件。 |
+| `onEnterIntensity` | `float` | `0.2` | 进入强度，作用于胸部的全部 40 个触觉点。 |
+| `enableOnStay` | `bool` | `false` | 胸部触觉区域留在触发器内时触发停留事件。 |
+| `onStayIntensity` | `float` | `0.2` | 停留强度，作用于触发区域内的胸部触觉点。 |
 | `onStayTiming` | `TriggerTiming` | `continuous` | `once`（1）、`continuous`（2）或 `random`（3）。 |
-| `onStayChance` | `float` | `0.1` | 在 `random` 模式下，每个物理步触发停留事件的概率（0 到 1）。 |
-| `enableOnExit` | `bool` | `false` | 胸部触觉区域离开时触发。 |
-| `onExitIntensity` | `float` | `0.2` | 离开时应用到全部 40 个胸部触觉点的强度。 |
+| `onStayChance` | `float` | `0.1` | `random` 模式下，停留事件在每个物理步生效的概率，取值为 0 到 1。 |
+| `enableOnExit` | `bool` | `false` | 胸部触觉区域离开时触发离开事件。 |
+| `onExitIntensity` | `float` | `0.2` | 离开强度，作用于胸部的全部 40 个触觉点。 |
 
-### TriggerTiming
+### TriggerTiming [#triggertiming]
 
 | 值 | 运行方式 |
 |--------------|-----------|
-| `once` | 胸部触觉区域进入时，对所有触觉点应用一次停留强度。 |
-| `continuous` | 停留在触发区域内时，每个物理步都应用停留强度。 |
-| `random` | 仅在该物理步抽到的随机数小于 `onStayChance` 时应用停留强度。 |
+| `once` | 胸部触觉区域进入时，将所有触觉点的强度设为停留强度，仅设置一次。 |
+| `continuous` | 只要胸部触觉区域还在触发区域内，就在每个物理步应用停留强度。 |
+| `random` | 只有当前物理步生成的随机数小于 `onStayChance` 时，才应用停留强度。 |
 
-默认情况下，物理系统每秒运行 50 个物理步，各触觉点的强度每步减少 `0.05`。因此，持续触发的区域会维持稳定的振动，单次事件引发的振动则会逐渐减弱。
+默认情况下，物理系统每秒运行 50 个物理步，胸部触觉区域每步将各触觉点的强度减去 `0.05`。因此，持续触发可以让振动保持稳定，单次触发的振动则会逐渐减弱。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-在 `Start` 时，如果 GameObject 还没有碰撞体，游戏会添加一个触发器 `BoxCollider` 或 `SphereCollider`。游戏根据 `center` 和 `bounds` 创建碰撞体，并将它存入仅在运行时使用的 `collider` 字段。胸部触觉区域用这个字段中保存的碰撞体判断停留，所以请让组件自行创建碰撞体。
+在 `Start` 时，若游戏对象还没有碰撞体，游戏就会添加 `BoxCollider` 或 `SphereCollider` 作为触发器，并按 `center` 和 `bounds` 设置碰撞体，将其保存在仅供运行时使用的 `collider` 字段中。胸部触觉区域用该字段保存的碰撞体判断停留，因此应由 CVR Haptic Zone 自行创建碰撞体。
 
-在编辑器中，组件会绘制黄色的盒形或球形线框作为辅助标记。
+组件会在编辑器中用黄色盒形或球形线框标出区域，作为辅助标记。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Haptic Area Chest](cvr-haptic-area-chest) 和 [CVR Pointer](cvr-pointer)。
+另见 [CVR Haptic Area Chest](cvr-haptic-area-chest) 和 [CVR Pointer](cvr-pointer)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRHapticZone` 位于 `Assembly-CSharp.dll`。
+组件类型 `ABI.CCK.Components.CVRHapticZone` 定义在 `Assembly-CSharp.dll` 中。

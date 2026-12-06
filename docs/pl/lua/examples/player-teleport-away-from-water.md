@@ -1,11 +1,11 @@
 ---
 title: "Teleportacja z wody"
-description: "Przenieś lokalnego gracza w wybrane miejsce, gdy całkowicie zanurzy się w wodzie."
+description: "Teleportowanie lokalnego gracza do ustalonej pozycji po całkowitym zanurzeniu w wodzie."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Ten skrypt teleportuje lokalnego gracza w ustalone miejsce, gdy gracz znajdzie się całkowicie pod wodą, czyli gdy `ImmersionDepth` osiągnie wartość `1`. Użyj go jako skryptu świata. Skrypty awatarów i rekwizytów mogą przemieszczać gracza tylko wtedy, gdy zarówno świat, jak i ustawienia ruchu gracza pozwalają na lot. Szczegóły znajdziesz na stronie [PlayerAPI](../api/player-api#who-can-call-what).
+Gdy lokalny gracz zanurzy się całkowicie w wodzie, czyli gdy `ImmersionDepth` osiągnie wartość `1`, skrypt teleportuje go do ustalonej pozycji. Dodaj go jako skrypt świata, ponieważ skrypty avatarów i propów mogą przemieszczać gracza tylko wtedy, gdy zarówno świat, jak i ustawienia ruchu gracza zezwalają na lot. Zasady dostępu do tych operacji opisuje [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

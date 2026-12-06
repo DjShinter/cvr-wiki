@@ -1,25 +1,25 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "CVR Pointer が範囲に入ったとき、範囲内にいる間、または範囲から出たときに、ローカルアバターの Advanced Avatar Settings パラメーターを変更するトリガーです。"
+description: "ローカルアバターにトリガー領域を設け、CVR Pointer の進入時・滞在時・退出時に Advanced Avatar Settings のパラメーターを変更するコンポーネントです。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-[CVR Pointer](cvr-pointer) が指定した範囲に触れたときに、Advanced Avatar Settings のパラメーターを変更したい場合は、このコンポーネントをアバターに追加してください。値を 1 つ上書きするだけの設定も、ポインターが範囲に入ったとき、出たとき、範囲内にいる間にそれぞれ別のタスクリストを実行する設定もできます。
+[CVR Pointer](cvr-pointer) がトリガー領域に触れたときに Advanced Avatar Settings のパラメーターが変わるようにするには、アバターにこのコンポーネントを追加します。シンプルモードではパラメーターを 1 つ上書きし、詳細モードではポインターの進入時・退出時・滞在時にそれぞれ別のタスクリストを実行できます。
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="許可対象：ローカルアバター" variant="success" />
 
-Add Component メニューでの表示名は「CVR Advanced Avatar Trigger」です。1 つの GameObject につき 1 つだけ追加できます（`[DisallowMultipleComponent]`）。
+Add Component メニューでは **CVR Advanced Avatar Trigger** を選択します。追加できるのは、ゲームオブジェクトごとに 1 つです（`[DisallowMultipleComponent]`）。
 
-## ゲーム内での動作
+## ゲーム内の処理 [#how-the-game-runs-it]
 
-ゲーム側のクラスは `CVRTrigger` を継承しています。`Start` で `TriggerToContact.Create` を呼び出し、トリガーコンポーネントを無効にして、同じ GameObject に `ContactReceiver`（ローカル専用で、ギズモはシアン色）を追加します。
+ゲーム側のクラスは `CVRTrigger` を継承し、`Start` から `TriggerToContact.Create` を呼び出します。この処理でトリガーコンポーネントが無効になり、同じゲームオブジェクトに、シアンのギズモで示されるローカル専用の `ContactReceiver` が追加されます。
 
-GameObject にコライダーがある場合、レシーバーはその形状をコピーします。ほかのコンポーネントがそのコライダーを使っているとゲームが判断した場合を除き、コピー後にコライダーは無効になります。コライダーがない場合、レシーバーには `areaOffset` と `areaSize` で指定したボックスが使われます。どちらの場合も、範囲は親のボーンや GameObject に追従します。
+ゲームオブジェクトにコライダーがある場合、コンタクト受信側はその形状をコピーします。ゲームはコピー後に元のコライダーを無効にしますが、ほかのコンポーネントが使用しているとみられる場合は有効なままにします。コライダーがない場合の判定領域は、`areaOffset` と `areaSize` で指定したボックスです。いずれの形状でも、判定領域は親のボーンまたはゲームオブジェクトに追従します。
 
-`isLocalInteractable` と `isNetworkInteractable` はそれぞれレシーバーの `allowSelf` と `allowOthers` に引き継がれ、`allowedTypes` は衝突判定用のタグになります。
+コンタクト受信側では、`isLocalInteractable` と `isNetworkInteractable` の値をそれぞれ `allowSelf` と `allowOthers` に設定し、`allowedTypes` を衝突判定用のタグに使います。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -37,9 +37,9 @@ GameObject にコライダーがある場合、レシーバーはその形状を
 | `stayTasks` | 滞在時のタスクリスト | 空 | ポインターが範囲内にいる間、毎フレーム実行します（詳細モード）。 |
 | `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` が位置を読み取る軸と向きです。`XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative` から選びます。 |
 
-ゲーム側の `CVRTrigger` と各タスククラスには `settingIndex` もあります。ゲームが実行時に解決する値で、CCK ではシリアライズされません。
+ゲーム側の `CVRTrigger` と各タスククラスが持つ `settingIndex` は、ゲームが実行時に解決するため、CCK ではシリアライズの対象外です。
 
-## 進入時と退出時のタスク
+## 進入時と退出時のタスク [#enter-and-exit-tasks]
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
@@ -49,7 +49,7 @@ GameObject にコライダーがある場合、レシーバーはその形状を
 | `holdTime` | `0` | タスクが実行されるまでポインターが範囲内にとどまる必要がある秒数です。 |
 | `updateMethod` | `Override` | `Override`（1）は値を設定します。`Add`（2）と `Subtract`（3）は `settingValue` を加算または減算します。`Toggle`（4）で `settingValue` が設定されるのは、現在の値が `0` のときです。それ以外の場合は `0` が設定されます。`SetFromPointer`（5）はポインターの値を使います。 |
 
-## 滞在時のタスク
+## 滞在時のタスク [#stay-tasks]
 
 | フィールド | 既定値 | 説明 |
 |-------|---------|-------------|
@@ -58,13 +58,13 @@ GameObject にコライダーがある場合、レシーバーはその形状を
 | `updateMethod` | `SetFromPosition` | `SetFromPosition`（1）は、`sampleDirection` に沿ったポインターの位置を `minValue` から `maxValue` までの範囲に変換します。`Add`（2）と `Subtract`（3）は、1 秒当たり `minValue` を加算または減算します。`SetFromDistance`（4）はポインターとレシーバーの近さを使います。`SetFromPointer`（5）はポインターの値を使います。 |
 
 :::note
-滞在時のタスクで `Add` または `Subtract` を使う場合、ゲームは `minValue` に `Time.deltaTime` を掛けます。`maxValue` は使わないため、1 秒当たりの変化量は `minValue` に設定してください。
+滞在時のタスクで `Add` または `Subtract` を選ぶと、ゲームは `minValue` に `Time.deltaTime` を掛けて、そのフレームでの変化量を求めます。この計算で `maxValue` は使われないため、1 秒当たりの変化量は `minValue` に設定します。
 :::
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) を参照してください。
+ポインターやほかのトリガーの詳細は [CVR Pointer](cvr-pointer)、[CVR Toggle State Trigger](cvr-toggle-state-trigger)、[CVR Spawnable Trigger](cvr-spawnable-trigger) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay`、`NAK.Contacts.TriggerToContact` は、いずれも `Assembly-CSharp.dll` にあります。
+実装を構成するクラスは `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`、`ABI.CCK.Components.CVRTrigger`、`ABI.CCK.Components.CVRTriggerTask`、`ABI.CCK.Components.CVRTriggerTaskStay`、`NAK.Contacts.TriggerToContact` です。すべて `Assembly-CSharp.dll` に収録されています。

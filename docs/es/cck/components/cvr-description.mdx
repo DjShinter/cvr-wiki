@@ -1,35 +1,35 @@
 ---
 title: "CVR Description"
-description: "Componente exclusivo del editor que muestra una nota con texto enriquecido, un icono y un enlace opcional en el Inspector."
+description: "Muestra en el Inspector una nota con texto enriquecido, un icono y un enlace opcional. Solo está disponible en el editor."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-Con `CVRDescription` puedes dejar una nota en un GameObject para ti o para quien use tu prefab. El componente solo existe en el editor y se elimina al compilar el contenido para subirlo.
+`CVRDescription` permite dejar en un GameObject una nota que puede servir tanto a quien la escribe como a quien utilice el prefab. El componente solo existe en el editor, ya que el CCK lo retira durante la compilación del contenido que se va a subir.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Solo en el editor" variant="note" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Texto de la nota. El Inspector aplica el formato de las etiquetas de texto enriquecido. |
-| `url`         | `string` | Enlace opcional. En el Inspector aparece como Documentation Url. |
-| `type`        | `int`    | Icono que se muestra junto a la nota. Los valores son `0` (None), `1` (Info), `2` (Warning) y `3` (Error). En el Inspector aparece como Icon Type. |
-| `locked`      | `bool`   | Si vale `true`, el Inspector muestra la nota terminada en lugar de los campos de edición. |
+| `description` | `string` | Texto de la nota que el Inspector muestra con el formato indicado por las etiquetas de texto enriquecido. |
+| `url`         | `string` | Enlace opcional, identificado como Documentation Url en el Inspector. |
+| `type`        | `int`    | Selección del icono que acompaña a la nota, con los valores `0` (None), `1` (Info), `2` (Warning) y `3` (Error). La etiqueta en el Inspector es Icon Type. |
+| `locked`      | `bool`   | Con `true`, el Inspector muestra la nota en su formato final y oculta los campos de edición. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-Mientras la nota está desbloqueada, el Inspector muestra un área de texto para la descripción, el campo de URL, un selector de iconos y el botón **Lock info**. Cuando la bloqueas, muestra la descripción en un cuadro de ayuda con el icono que elegiste. Si has definido `url`, también aparece el botón **Read more about this topic**, que abre el enlace. Como no hay botón para desbloquear la nota, cambia el Inspector al modo Debug para volver a editar `locked`.
+Mientras la nota se puede editar, el Inspector muestra un área de texto para la descripción, el campo de URL, el menú de iconos y el botón **Lock info**. Al bloquearla, el texto y el icono seleccionado aparecen en un cuadro de ayuda. Si se ha especificado `url`, el cuadro incluye el botón **Read more about this topic**, que abre el enlace. Como el Inspector no ofrece un botón de desbloqueo, para volver a editar la nota hay que pasar al modo Debug y modificar `locked`.
 
-El componente implementa la interfaz del CCK que lo marca como exclusivo del editor (`ICCKEditorOnly`). Por eso la compilación lo elimina antes de subir el contenido y la validación lo omite. El componente nunca llega al juego.
+Como el componente implementa la interfaz que el CCK reserva para los componentes exclusivos del editor (`ICCKEditorOnly`), el proceso de compilación lo elimina antes de la subida y la validación lo omite. El componente queda fuera del contenido que llega al juego.
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CCK Build Action](build-action).
+[CCK Build Action](build-action).
 
-## Código fuente
+## Código fuente [#source]
 
 | Tipo | Ensamblado |
 |------|----------|

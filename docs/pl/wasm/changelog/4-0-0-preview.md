@@ -1,219 +1,219 @@
 ---
-title: Kompilacje testowe 4.0.0
-description: Kompilacje CCK z obsługą WASM od 4.0.0 Preview.11.WASM.1 do Preview.27-WASM.27.
+title: Buildy testowe CCK 4.0.0
+description: Buildy testowe CCK z obsługą WASM, od 4.0.0 Preview.11.WASM.1 do Preview.27-WASM.27.
 tags: [wasm, changelog, history]
 sourceHash: "b4e4ff841386"
 ---
 
-To kompilacje z zamkniętych testów, od pierwszej wersji z WASM po ostatnią kompilację `Preview.27`. Najnowsze wpisy znajdziesz na dole strony.
+Dziennik obejmuje buildy z zamkniętych testów, od pierwszej wersji z obsługą WASM po ostatni build `Preview.27`. Wpisy są ułożone chronologicznie, od najstarszych.
 
-## 4.0.0-Preview.11.WASM.1
+## 4.0.0-Preview.11.WASM.1 [#400-preview11wasm1]
 
-Pierwsza kompilacja udostępniona zamkniętej grupie testerów WASM.
+Ten build jako pierwszy trafił do zamkniętej grupy testerów WASM.
 
 **Wpis deweloperów**
 
-Dodano komponent `CVRDataStore` (bez powiązań, wyłącznie dla autorów modów). Do `CVRParameterStream` dodano `TimeSinceAFK`, a do `CVRInteractable` dodano `DisplayGroupDetailPage`. W panelu kompilacji pojawił się podgląd panoramy, a przechwytywanie obrazu portalu dostosowano do nowych panoram z głębią. Przy kompilacji światów pomijane jest sprawdzanie zużycia VRAM.
+Dodano komponent `CVRDataStore`, który nie ma powiązań z API i jest przeznaczony wyłącznie dla autorów modów. Do `CVRParameterStream` dodano `TimeSinceAFK`, a do `CVRInteractable` trafiło `DisplayGroupDetailPage`. Panel budowania wyświetla teraz podgląd panoramy, a przechwytywanie obrazu portalu dostosowano do nowych panoram uwzględniających głębię. W przypadku światów CCK pomija sprawdzanie zużycia VRAM.
 
-Naprawiono automatyczne rozwiązywanie konfliktów identyfikatorów sieciowych w `CVRInteractable`. Zmieniono przesyłanie zawartości. Serwer podaje stan przesyłania każdego pliku, a nowy punkt końcowy obsługuje aktualizowanie zmiennych i przesyłanie części zawartości. W trybie testowym zawartość jest teraz przetwarzana przed zdarzeniami cyklu życia. Naprawiono błąd adaptera LTCGI w najnowszej wersji LTCGI.
+Poprawiono automatyczne usuwanie konfliktów identyfikatorów sieciowych w `CVRInteractable`. Po zmianach w przesyłaniu zawartości serwer podaje stan każdego pliku, a nowy punkt końcowy obsługuje aktualizacje zmiennych i przesyłanie części zawartości. W trybie testowym CCK przetwarza teraz zawartość przed zdarzeniami cyklu życia. Usunięto też błąd adaptera występujący z najnowszą wersją LTCGI.
 
 **WASM**
 
-Naprawiono testowanie w Play Mode. `CVRInteractable` może wywoływać metody WASM. Wywołaj `TriggerScriptEvent` na swoim komponencie `WasmBehaviour` i podaj nazwę metody. Metoda musi mieć atrybut `[ExternallyVisible]`. Moduł WASM jest teraz automatycznie pobierany i rozpakowywany do `%APPDATA%` (w późniejszych wersjach do `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`).
+Przywrócono możliwość testowania w trybie Play Mode. Aby wywołać metodę WASM z `CVRInteractable`, wywołaj `TriggerScriptEvent` na komponencie `WasmBehaviour` i przekaż nazwę metody oznaczonej atrybutem `[ExternallyVisible]`. CCK automatycznie pobiera teraz moduł WASM i rozpakowuje go do `%APPDATA%` (w późniejszych wersjach do `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`).
 
-**[zweryfikowano]** Zawiera Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`) oraz biblioteki natywne dla Windows, Linux, macOS-x64 i macOS-arm64.
+**[zweryfikowano]** Build zawiera Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`) wraz z bibliotekami natywnymi dla Windows, Linuksa oraz macOS na x64 i arm64.
 
-## 4.0.0-Preview.11-WASM.2
-
-**Wpis deweloperów**
-
-Naprawiono błąd, przez który wyładowanie oryginalnych scen uniemożliwiało testowanie światów lokalnie lub w Play Mode. **WASM:** polecenie menu dodane przez `MenuItem` tworzy `WasmBehaviour` z podstawowego szablonu.
-
-## 4.0.0-Preview.11-WASM.3
+## 4.0.0-Preview.11-WASM.2 [#400-preview11-wasm2]
 
 **Wpis deweloperów**
 
-**WASM:** zaktualizowano moduł, żeby wywołania z Interactable działały.
+Rozładowywanie pierwotnych scen uniemożliwiało testowanie światów zarówno lokalnie, jak i w trybie Play Mode. Poprawka przywraca oba sposoby testowania. **WASM.** Polecenie dodane do menu przez `MenuItem` tworzy komponent `WasmBehaviour` z podstawowego szablonu.
 
-## 4.0.0-Preview.11-WASM.4
-
-Gałąź WASM, identyfikator kompilacji **20022802**.
+## 4.0.0-Preview.11-WASM.3 [#400-preview11-wasm3]
 
 **Wpis deweloperów**
 
-Opóźniono inicjalizację `EnvConfig`, by zapobiec awarii przy zmianie platformy docelowej podczas uruchamiania edytora. **WASM:** wprowadzono poprawkę, która może rozwiązać problem z inicjalizacją WASM podczas kompilowania światów (w testach lokalnych i przy zwykłym przesyłaniu).
+**WASM.** Po aktualizacji moduł poprawnie obsługuje wywołania z komponentu Interactable.
 
-**[zweryfikowano]** Przywrócono inicjalizację `WasmScriptingBridge`, z której korzysta późniejszy kod obsługi zdarzeń.
+## 4.0.0-Preview.11-WASM.4 [#400-preview11-wasm4]
 
-## 4.0.0-Preview.11-WASM.5
-
-Gałąź WASM, identyfikator kompilacji **20023329**.
+Gałąź WASM, identyfikator buildu **20022802**.
 
 **Wpis deweloperów**
 
-Podłączono zdarzenia `OnBecameVisible` i `OnBecameInvisible`. Dodano `LocalPlayer.GetPosition()` i `GetRotation()`.
+Inicjalizację `EnvConfig` przesunięto na później, aby zmiana platformy docelowej podczas uruchamiania edytora nie powodowała awarii. **WASM.** Poprawka może rozwiązać problem z inicjalizacją WASM podczas budowania światów, zarówno przy testach lokalnych, jak i przy zwykłym przesyłaniu zawartości.
 
-## 4.0.0-Preview.11-WASM.6
+**[zweryfikowano]** Ponownie działa inicjalizacja `WasmScriptingBridge`, z której korzysta kod obsługi zdarzeń dodany w późniejszych buildach.
 
-**Wpis deweloperów**
+## 4.0.0-Preview.11-WASM.5 [#400-preview11-wasm5]
 
-Naprawiono błąd, przez który kompilowanie świata uszkadzało dane map oświetlenia sceny docelowej. **WASM:** dodano komponent deskryptora projektu. Wprowadzono zmiany, które mogą umożliwić działanie w systemie Linux (bez testów).
-
-## 4.0.0-Preview.12-WASM.8
-
-Archiwum pomija kompilację 7, której publicznie nie udostępniono.
+Gałąź WASM, identyfikator buildu **20023329**.
 
 **Wpis deweloperów**
 
-**WASM:** naprawiono `CCKWasmProjectDescriptor`. Dodaj go do głównego obiektu zawartości, aby móc włączać debugowanie, wymuszać uwzględnianie skryptów, ustawiać symbole preprocesora projektu i wskazywać katalog zewnętrznego projektu. Wprowadzono kolejne poprawki obsługi Linuksa. Dodano opcję „Verbose Wasm Build”.
+Podłączono obsługę zdarzeń `OnBecameVisible` i `OnBecameInvisible` oraz dodano metody `LocalPlayer.GetPosition()` i `GetRotation()`.
 
-## 4.0.0-Preview.12-WASM.9
-
-**Wpis deweloperów**
-
-**WASM:** wygenerowano powiązania ponownie za pomocą poprawionego `WasmBinder`. Zaktualizowano wersję modułu.
-
-## 4.0.0-Preview.12-WASM.10
-
-Tymczasowa gałąź NAK, identyfikator kompilacji **20249206**.
+## 4.0.0-Preview.11-WASM.6 [#400-preview11-wasm6]
 
 **Wpis deweloperów**
 
-Dodano `LocalPlayer.Get/SetVelocity` i właściwości `LocalPlayer.Get/Set` (pozycja, obrót, prędkość).
+Budowanie świata nie uszkadza już danych map oświetlenia sceny docelowej. **WASM.** Dodano komponent deskryptora projektu. Moduł może działać w systemie Linux, choć obsługi tego systemu jeszcze nie sprawdzono.
 
-Poprawiono generator kodu źródłowego serializatora. Komponenty `WasmBehaviour` zdefiniowane w przestrzeniach nazw już działają, a serializator poprawnie obsługuje automatyczne właściwości instancji. Naprawiono też błąd kompilacji AssetBundle wywołany przez typy, których nie dało się zserializować w wygenerowanej klasie pomocniczej.
+## 4.0.0-Preview.12-WASM.8 [#400-preview12-wasm8]
 
-**[kontekst]** Kompilację tymczasowo udostępniono na gałęzi `NAK` z powodu regresji w konfiguracji kompilacji gałęzi WASM.
-
-## 4.0.0-Preview.12-WASM.12
-
-Pominięto kompilację 11.
+Archiwum przechodzi od razu do buildu 8, ponieważ buildu 7 nigdy nie udostępniono publicznie.
 
 **Wpis deweloperów**
 
-Dodano zdarzenia `OnPortalCreated(Portal portal)` i `OnPortalDestroyed(Portal portal)`. Dodano powiązania dla `CustomRenderTexture`, `Texture2DArray` i `Texture3D`.
+**WASM.** Poprawiono działanie `CCKWasmProjectDescriptor`. Dodaj ten komponent do obiektu głównego zawartości, aby móc włączyć debugowanie, wymusić dołączenie wybranych skryptów, ustawić symbole preprocesora projektu i wskazać katalog zewnętrznego projektu. Wprowadzono też kolejne poprawki obsługi Linuksa oraz dodano opcję „Verbose Wasm Build”.
 
-Przebudowano inicjalizację, deserializację i wywoływanie metod komponentu WasmBehaviour. Te operacje **działają już bez refleksji** po stronie modułu. W razie potrzeby możesz przywrócić refleksję przełącznikiem `Enable Reflection` w deskryptorze projektu.
-
-## 4.0.0-Preview.12-WASM.13
-
-Gałąź WASM, identyfikator kompilacji **20599241**.
+## 4.0.0-Preview.12-WASM.9 [#400-preview12-wasm9]
 
 **Wpis deweloperów**
 
-Naprawiono serializację `List<Object>` i `List<WasmBehaviour>`.
+**WASM.** Powiązania wygenerowano ponownie przy użyciu poprawionego `WasmBinder` i zaktualizowano wersję modułu.
 
-## 4.0.0-Preview.12-WASM.14
+## 4.0.0-Preview.12-WASM.10 [#400-preview12-wasm10]
 
-Gałąź WASM, identyfikator kompilacji **20599241** (użyty ponownie).
-
-**Wpis deweloperów**
-
-**Wprowadzono system uprawnień.** Część dotychczasowych operacji celowo zablokowano (np. `Instantiate` dla rekwizytów i awatarów). Większość przestała działać przypadkowo, ponieważ domyślne uprawnienia nie pasowały jeszcze do wszystkich powiązań.
-
-Wyjątki z powiązań są przekazywane do modułu WASM i zgłaszane w nim, dzięki czemu maszyna wirtualna działa dalej. Dodano pominiętą wcześniej serializację struktur. Naprawiono działanie atrybutu `[SerializeField]`.
-
-## 4.0.0-Preview.12-WASM.15
+Tymczasowa gałąź NAK, identyfikator buildu **20249206**.
 
 **Wpis deweloperów**
 
-Naprawiono serializację `sbyte`. Atrybuty używane tylko w Unity Editor (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip`, `Header`) trafiają do skompilowanego modułu WASM tylko po ustawieniu symbolu preprocesora `UNITY_EDITOR_ATTRIBUTES`.
+W API pojawiły się `LocalPlayer.Get/SetVelocity` oraz właściwości `LocalPlayer.Get/Set` do obsługi pozycji, obrotu i prędkości.
 
-## 4.0.0-Preview.13-WASM.16
+Po poprawkach w generatorze kodu źródłowego serializatora działają komponenty `WasmBehaviour` zdefiniowane w przestrzeniach nazw, a serializator poprawnie obsługuje automatyczne właściwości instancji. Usunięto także błąd budowania pakietów AssetBundle, który występował, gdy wygenerowana klasa pomocnicza zawierała typy bez obsługi serializacji.
 
-Gałąź WASM, identyfikator kompilacji **20913710**.
+**[kontekst]** Build udostępniono tymczasowo w gałęzi `NAK`, ponieważ konfiguracja budowania w gałęzi WASM przestała działać prawidłowo.
 
-**Wpis deweloperów**
+## 4.0.0-Preview.12-WASM.12 [#400-preview12-wasm12]
 
-Dodano obsługę `WasmBehaviour` w `Instantiate`, `AddComponent` i `GetComponent`. Naprawiono błąd, przez który typ obiektu zwracanego przez `GetComponent` nie odpowiadał rzeczywistemu typowi pobranego komponentu.
-
-**Dodano API `CVRInput`.** WASM ma własny moduł sterowania. Skrypty świata i własnego awatara mogą ustawiać sygnały sterowania. Naprawiono błąd, przez który `FileStorage` nie tworzył katalogów roboczych.
-
-## 4.0.0-Preview.13-WASM.17
-
-Gałąź WASM, identyfikator kompilacji **20940079**.
+W tej numeracji pominięto build 11.
 
 **Wpis deweloperów**
 
-Naprawiono obsługę sygnałów sterowania VR w module sterowania WASM. Naprawiono błąd, przez który `FileStorage` zwracał plik z pustym wskaźnikiem.
+Dodano zdarzenia `OnPortalCreated(Portal portal)` i `OnPortalDestroyed(Portal portal)` oraz powiązania dla typów `CustomRenderTexture`, `Texture2DArray` i `Texture3D`.
 
-## 4.0.0-Preview.13-WASM.18
+Po przebudowie inicjalizacja, deserializacja i wywoływanie metod komponentu WasmBehaviour **nie wymagają już refleksji** po stronie modułu. W razie potrzeby można ją przywrócić przełącznikiem `Enable Reflection` w deskryptorze projektu.
 
-Gałąź WASM, identyfikator kompilacji **21097861**.
+## 4.0.0-Preview.12-WASM.13 [#400-preview12-wasm13]
 
-**Wpis deweloperów**
-
-Naprawiono powiązania `GraphicsBuffer`, potrzebne do shaderów obliczeniowych. Dodano powiązania `GeometryUtility` i `CVRCamera`. Dodano symbole preprocesora dla kontekstów awatara, rekwizytu i świata (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
-
-## 4.0.0-Preview.13-WASM.18.1
+Gałąź WASM, identyfikator buildu **20599241**.
 
 **Wpis deweloperów**
 
-Usunięto konflikt biblioteki `Newtonsoft.Json` dołączonej do CCK z innymi bibliotekami `Newtonsoft.Json`.
+Typy `List<Object>` i `List<WasmBehaviour>` są już poprawnie serializowane.
 
-## 4.0.0-Preview.16-WASM.18.1
+## 4.0.0-Preview.12-WASM.14 [#400-preview12-wasm14]
 
-**Wpis deweloperów**
-
-Naprawiono przesyłanie zawartości w wersjach Unity 2022.
-
-## 4.0.0-Preview.16-WASM.19
+Gałąź WASM, ponownie użyty identyfikator buildu **20599241**.
 
 **Wpis deweloperów**
 
-Dodano `Unity.Mathematics` do modułu WASM. Naprawiono błąd, przez który typy z obsługą serializacji i kilkoma definicjami częściowymi psuły moduł. Kilka operacji podczas działania modułu może już działać bez włączonej refleksji.
+**Nowy system uprawnień.** Część dotychczasowych operacji zablokowano celowo, na przykład `Instantiate` w propach i avatarach. Większość przypadków, w których operacje przestały działać, wynikała z tego, że domyślne uprawnienia nie były jeszcze odpowiednio dobrane do wszystkich powiązań.
 
-## 4.0.0-Preview.16-WASM.20
+Wyjątki z powiązań są teraz przekazywane do modułu WASM i zgłaszane po jego stronie, dzięki czemu nie przerywają pracy maszyny wirtualnej. Dodano też pominiętą wcześniej obsługę serializacji struktur i poprawiono działanie atrybutu `[SerializeField]`.
 
-**Wpis deweloperów**
-
-Naprawiono komponenty skryptowe, które dziedziczą pośrednio po `WasmBehaviour`. Dostosowano też `Object.Instantiate` do działania bez refleksji.
-
-## 4.0.0-Preview.16-WASM.20.1
+## 4.0.0-Preview.12-WASM.15 [#400-preview12-wasm15]
 
 **Wpis deweloperów**
 
-Przywrócono działanie zdarzeń gry.
+Po poprawce serializacja `sbyte` działa prawidłowo. Atrybuty używane wyłącznie w edytorze Unity (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip`, `Header`) domyślnie nie trafiają do modułu WASM. Aby je uwzględnić, ustaw symbol preprocesora `UNITY_EDITOR_ATTRIBUTES`.
 
-## 4.0.0-Preview.16-WASM.20.2
+## 4.0.0-Preview.13-WASM.16 [#400-preview13-wasm16]
 
-**Wpis deweloperów**
-
-Przywrócono działanie wszystkich zdarzeń `WasmBehaviour`.
-
-## 4.0.0-Preview.16-WASM.21
+Gałąź WASM, identyfikator buildu **20913710**.
 
 **Wpis deweloperów**
 
-Przebudowano serializację i dodano zestaw testów wykrywających regresje. Dodano serializację `UnityEvent` w komponentach `WasmBehaviour`. Tych zdarzeń możesz używać **wyłącznie we własnym kodzie**. Są przeznaczone do prefabów, które inni twórcy mogą podłączyć przez przeciąganie, bez znajomości WASM. Dostosowano pozostałe metody `GetComponent` do działania bez refleksji.
+Komponenty `WasmBehaviour` są teraz obsługiwane przez metody `Instantiate`, `AddComponent` i `GetComponent`. Poprawiono też `GetComponent`, które zwraca obiekt o rzeczywistym typie pobranego komponentu.
 
-## 4.0.0-Preview.22-WASM.22
+**Nowe API `CVRInput`.** WASM ma odrębny moduł sterowania, za którego pośrednictwem skrypty świata i własnego avatara gracza mogą ustawiać sygnały sterowania. Poprawiono również `FileStorage`, które nie tworzyło katalogów roboczych.
 
-Gałąź WASM, identyfikator kompilacji **22346714**.
+## 4.0.0-Preview.13-WASM.17 [#400-preview13-wasm17]
 
-**Wpis deweloperów**
-
-Dodano zdarzenia `ISerializableCallbackReceiver` (OnBeforeSerialize / OnAfterDeserialize).
-
-**Dodano API `WorldPermissions`.** Możesz sprawdzić bieżące uprawnienia i raz na sesję poprosić o ich zmianę. Do WasmBehaviour dodano zdarzenie `OnWorldPermissionsChanged`. **Dostęp do `UserId` i `Username` wymaga uprawnienia User Identity.** Przechowywanie plików podlega uprawnieniom File Storage, Read Raw Files i File Storage Limit. Pliki świata są teraz przechowywane w `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. Dodano interfejs World Permissions (w menu World Details wybierz Permissions). Świat może wyświetlić prośbę raz na sesję przez `WorldPermissions.RequestPermissions(...)`.
-
-W obsłudze sieciowej graczy skrót identyfikatora GUID gracza zastąpiono identyfikatorem klienta DarkRift. Przebudowano zarządzanie uchwytami w mechanizmie kontroli dostępu WASM. **Do ograniczania pracy maszyny wirtualnej używane są teraz przerwania epokowe zamiast mechanizmu paliwa Wasmtime**, co poprawia wydajność. Uproszczono serializację i usunięto z niej magiczne liczby.
-
-## 4.0.0-Preview.27-WASM.23
-
-Gałąź `feature_wasm`, identyfikator kompilacji **22724834**.
+Gałąź WASM, identyfikator buildu **20940079**.
 
 **Wpis deweloperów**
 
-Skrypty światów mogą używać trzech nowych metod API **Prop**. Są to `SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` i `ResetCollisionExcludeLayers()`. Przygotowano je także dla awatarów, ale ich powiązania jeszcze nie działały poprawnie.
+Moduł sterowania WASM poprawnie obsługuje już sygnały sterowania z VR, a `FileStorage` nie zwraca już pliku z pustym wskaźnikiem.
 
-## 4.0.0-Preview.27-WASM.24
+## 4.0.0-Preview.13-WASM.18 [#400-preview13-wasm18]
 
-Gałąź `feature_wasm`, identyfikator kompilacji **22727107**.
+Gałąź WASM, identyfikator buildu **21097861**.
 
 **Wpis deweloperów**
 
-**Dodano API `WasmUtils`.**
+Poprawiono powiązania `GraphicsBuffer`, których potrzebują shadery obliczeniowe, i dodano powiązania dla `GeometryUtility` oraz `CVRCamera`. Pojawiły się też symbole preprocesora odpowiadające kontekstom avatara, propa i świata (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
+
+## 4.0.0-Preview.13-WASM.18.1 [#400-preview13-wasm181]
+
+**Wpis deweloperów**
+
+Biblioteka `Newtonsoft.Json` dostarczana z CCK nie wchodzi już w konflikt z innymi bibliotekami `Newtonsoft.Json`.
+
+## 4.0.0-Preview.16-WASM.18.1 [#400-preview16-wasm181]
+
+**Wpis deweloperów**
+
+W wersjach Unity 2022 ponownie działa przesyłanie zawartości.
+
+## 4.0.0-Preview.16-WASM.19 [#400-preview16-wasm19]
+
+**Wpis deweloperów**
+
+Moduł WASM zawiera teraz `Unity.Mathematics`. Usunięto błąd, przez który typy podlegające serializacji i zdefiniowane w kilku częściach uniemożliwiały działanie modułu. Kilka operacji wykonywanych podczas działania modułu nie wymaga już włączonej refleksji.
+
+## 4.0.0-Preview.16-WASM.20 [#400-preview16-wasm20]
+
+**Wpis deweloperów**
+
+Przywrócono działanie komponentów skryptu, które dziedziczą po `WasmBehaviour` pośrednio, a poprawki umożliwiające działanie bez refleksji objęły również `Object.Instantiate`.
+
+## 4.0.0-Preview.16-WASM.20.1 [#400-preview16-wasm201]
+
+**Wpis deweloperów**
+
+Zdarzenia gry znów działają.
+
+## 4.0.0-Preview.16-WASM.20.2 [#400-preview16-wasm202]
+
+**Wpis deweloperów**
+
+Wszystkie zdarzenia komponentu `WasmBehaviour` ponownie działają.
+
+## 4.0.0-Preview.16-WASM.21 [#400-preview16-wasm21]
+
+**Wpis deweloperów**
+
+Przebudowie serializacji towarzyszy zestaw testów wykrywających regresje. Dodano obsługę serializacji zdarzeń `UnityEvent` w komponentach `WasmBehaviour`. Tych zdarzeń można używać **wyłącznie w kodzie własnego skryptu**. Służą do tworzenia prefabów, które można podłączyć przez przeciąganie i upuszczanie bez znajomości WASM. Poprawiono także metody `GetComponent`, których wcześniej nie dostosowano do pracy bez refleksji.
+
+## 4.0.0-Preview.22-WASM.22 [#400-preview22-wasm22]
+
+Gałąź WASM, identyfikator buildu **22346714**.
+
+**Wpis deweloperów**
+
+Dodano obsługę zdarzeń `ISerializableCallbackReceiver` (OnBeforeSerialize i OnAfterDeserialize).
+
+**Nowe API `WorldPermissions`.** Skrypt może odczytać aktualne uprawnienia i raz na sesję poprosić o ich zmianę. Do komponentu WasmBehaviour dodano zdarzenie `OnWorldPermissionsChanged`. **Dostęp do `UserId` i `Username` wymaga uprawnienia User Identity.** Przechowywanie plików podlega uprawnieniom File Storage, Read Raw Files i File Storage Limit, a pliki świata trafiają teraz do `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. Aby otworzyć nowy interfejs World Permissions, wybierz Permissions w menu World Details. Świat może wyświetlić prośbę o uprawnienia raz na sesję za pomocą `WorldPermissions.RequestPermissions(...)`.
+
+W komunikacji sieciowej identyfikator klienta DarkRift zastąpił skrót identyfikatora GUID gracza. Przebudowano też zarządzanie uchwytami w mechanizmie kontroli dostępu WASM. **Pracę maszyny wirtualnej ograniczają teraz przerwania epokowe**, które zastąpiły mechanizm paliwa Wasmtime i poprawiają wydajność. Uproszczenie serializacji pozwoliło usunąć z implementacji magiczne liczby.
+
+## 4.0.0-Preview.27-WASM.23 [#400-preview27-wasm23]
+
+Gałąź `feature_wasm`, identyfikator buildu **22724834**.
+
+**Wpis deweloperów**
+
+API **Prop** udostępnia teraz skryptom światów trzy metody (`SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` i `ResetCollisionExcludeLayers()`). Te same metody przygotowano dla avatarów, ale ich powiązania jeszcze nie działały poprawnie.
+
+## 4.0.0-Preview.27-WASM.24 [#400-preview27-wasm24]
+
+Gałąź `feature_wasm`, identyfikator buildu **22727107**.
+
+**Wpis deweloperów**
+
+Poniższe sygnatury należą do nowego **API `WasmUtils`**.
 
 | Sygnatura |
 | --- |
@@ -221,50 +221,50 @@ Gałąź `feature_wasm`, identyfikator kompilacji **22727107**.
 | `CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` |
 | `CVRScriptOwnerContext GetOwnerContext()` |
 
-Gdy powiązanie zgłasza wyjątek, Unity zapisuje w logu nazwę klasy powiązania. Dzięki temu przy szukaniu źródła wyjątku nie musisz obejmować każdego wywołania w module WASM blokiem try/catch.
+Gdy powiązanie zgłasza wyjątek, Unity zapisuje w logu klasę, z której pochodzi wyjątek. Dzięki temu w kodzie modułu WASM nie trzeba obejmować każdego wywołania blokiem try/catch.
 
-## 4.0.0-Preview.27-WASM.25
+## 4.0.0-Preview.27-WASM.25 [#400-preview27-wasm25]
 
-Gałąź `feature_wasm`, identyfikator kompilacji **22791065**.
+Gałąź `feature_wasm`, identyfikator buildu **22791065**.
 
 **Wpis deweloperów**
 
-Do **LocalPlayer** dodano poniższe metody, dostępne tylko w światach.
+Nowe metody **LocalPlayer** są dostępne wyłącznie w światach.
 
-| Składowa | Uwagi |
+| Metoda | Działanie |
 | --- | --- |
-| `IgnoreCollision(Collider collider, bool ignore)` | Wywołuje `Physics.IgnoreCollision` dla wszystkich koliderów gracza. |
-| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Mechanizm ukrywania głowy chowa głowę lokalnego gracza, gdy wskazana kamera wywoła `OnPreCull`. |
+| `IgnoreCollision(Collider collider, bool ignore)` | Stosuje `Physics.IgnoreCollision` do wszystkich koliderów gracza. |
+| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Mechanizm ukrywa głowę lokalnego gracza, gdy dla przekazanej kamery wystąpi zdarzenie `OnPreCull`. |
 | `Respawn()` | brak |
 
-Nowe API **WorldSettings**, dostępne tylko w światach, udostępnia `SetPropVisibility(bool)` i `SetPlayerVisibility(bool)`. Działają tak samo jak `CVRWorld.SetPlayerPropVisibility` i `SetPlayerRemotePlayerVisibility`. Z `FileStorage` usunięto puste implementacje `CanUseFileStorage` i `RequestUseFileStorage`.
+Dostępne tylko w światach API **WorldSettings** wprowadza metody `SetPropVisibility(bool)` i `SetPlayerVisibility(bool)`, które działają tak samo jak odpowiednio `CVRWorld.SetPlayerPropVisibility` i `SetPlayerRemotePlayerVisibility`. Z `FileStorage` usunięto nieużywane puste implementacje `CanUseFileStorage` oraz `RequestUseFileStorage`.
 
-**[zweryfikowano]** W obecnej warstwie pośredniej CCK dla `FileStorage` nie ma metod pomocniczych `CanUseFileStorage` ani `RequestUseFileStorage`. Wywołaj `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })`, a w `OnWorldPermissionsChanged` sprawdź `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`, zanim skorzystasz z API.
+**[zweryfikowano]** Warstwa pośrednia CCK dla `FileStorage` nie udostępnia już metod pomocniczych `CanUseFileStorage` ani `RequestUseFileStorage`. Aby poprosić o dostęp, wywołaj `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })`, a w `OnWorldPermissionsChanged` uzależnij użycie API od wartości `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`.
 
-## 4.0.0-Preview.27-WASM.26
+## 4.0.0-Preview.27-WASM.26 [#400-preview27-wasm26]
 
-Gałąź `feature_wasm`, identyfikator kompilacji **22792582**.
+Gałąź `feature_wasm`, identyfikator buildu **22792582**.
 
 **Wpis deweloperów**
 
-| API | Składowa | Uwagi |
+| API | Metoda | Działanie |
 | --- | --- | --- |
-| **LocalPlayer** (tylko w światach) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Działa wydajniej i bardziej przewidywalnie niż wywołanie `SetPosition`/`SetRotation` jedno po drugim. Ustaw `updateGround = true`, aby ponownie wyznaczyć powiązanie gracza z podłożem lub platformą. |
-| **LocalPlayer** (tylko w światach) | `SignalDiscontinuity()` | Wywołaj po przeniesieniu gracza. Symulacja fizyki awatara i interpolacja ruchu u innych graczy pominą ruch pośredni, więc zmiana pozycji będzie natychmiastowa zarówno u ciebie, jak i u pozostałych graczy. |
-| **Networking** | `long GetServerStartTime()` | Czas uruchomienia serwera jako znacznik czasu Unix (ms). |
-| **Networking** | `long GetServerUptime()` | Czas pracy serwera (ms). |
+| **LocalPlayer** (tylko w światach) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Jednoczesne ustawienie pozycji i obrotu działa wydajniej i bardziej przewidywalnie niż wywołanie kolejno `SetPosition` i `SetRotation`. Ustaw `updateGround = true`, aby ponownie wyznaczyć powiązanie gracza z podłożem lub platformą. |
+| **LocalPlayer** (tylko w światach) | `SignalDiscontinuity()` | Wywołaj tę metodę po przeniesieniu gracza, aby symulacja fizyki avatara i interpolacja ruchu u innych graczy pominęły ruch pośredni. Dzięki temu zarówno lokalny gracz, jak i pozostali widzą natychmiastową zmianę pozycji. |
+| **Networking** | `long GetServerStartTime()` | Zwraca znacznik czasu Unix (w ms) z chwili uruchomienia serwera. |
+| **Networking** | `long GetServerUptime()` | Zwraca czas pracy serwera w milisekundach. |
 
-## 4.0.0-Preview.27-WASM.27
+## 4.0.0-Preview.27-WASM.27 [#400-preview27-wasm27]
 
-Gałąź `feature_wasm`, identyfikator kompilacji **22810120**.
+Gałąź `feature_wasm`, identyfikator buildu **22810120**.
 
-> *„Ta kompilacja wprowadza sporo zmian niezgodnych wstecznie w istniejących API. Jak już wspominaliśmy, wciąż jesteśmy na wczesnym etapie projektowania i rozwoju. Takie zmiany będą się zdarzały dość często i zwykle będą wymagały dostosowania i ponownej kompilacji skryptów.”*
+> *„Ten build wprowadza szereg niezgodnych wstecznie zmian w istniejących API. Jak już wspominaliśmy, prace projektowe i programistyczne są nadal na wczesnym etapie, dlatego takie zmiany będą dość częste. Zmiana API zwykle będzie wymagała dostosowania i ponownej kompilacji skryptów”.*
 
-**Zmiana niezgodna wstecznie. Właściwości zastąpiono metodami `Get*()`.** Zespół wyjaśnił, że chce w ten sposób uwidocznić koszt przygotowania danych do przekazania. Konwencja dotyczy wyłącznie API dostarczanych przez CVR. UnityEngine i biblioteki zachowują dotychczasowe nazwy. Zespół rozważa też dodanie przyrostka `Api` do nazw wszystkich API CVR (np. `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi`, `CloneApi`), aby uniknąć konfliktów nazw z `UnityEngine.Avatar` i komponentem `CVRAvatar`.
+**Zmiana niezgodna wstecznie. Metody `Get*()` w miejsce właściwości.** Jak wyjaśnił zespół, nowa konwencja ma uwidocznić koszt przygotowania danych do przekazania. Obejmuje wyłącznie API udostępniane przez CVR. Zespół rozważa również dodanie przyrostka `Api` do nazw wszystkich API CVR (na przykład `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi`, `CloneApi`), aby uniknąć konfliktów z nazwą typu `UnityEngine.Avatar` i nazwą komponentu `CVRAvatar`.
 
-**Zmiany w Prop**
+**Zmiany w API Prop**
 
-| Wcześniej | Teraz |
+| Dotychczasowa postać | Nowa postać |
 | --- | --- |
 | właściwość `Spawner` | `GetSpawner()` |
 | właściwość `RootObject` | `GetRootObject()` |
@@ -272,9 +272,9 @@ Gałąź `feature_wasm`, identyfikator kompilacji **22810120**.
 | właściwość `Name` | `GetName()` |
 | właściwość `ContentId` | `GetContentId()` |
 
-**Zmiany w Player**
+**Zmiany w API Player**
 
-| Wcześniej | Teraz |
+| Dotychczasowa postać | Nowa postać |
 | --- | --- |
 | `UserId` | `GetUserId()` |
 | `Username` | `GetUsername()` |
@@ -283,9 +283,9 @@ Gałąź `feature_wasm`, identyfikator kompilacji **22810120**.
 | `VoicePoint` | `GetVoicePoint()` |
 | `ViewPoint` | `GetViewPoint()` |
 
-**Zmiany w Avatar**
+**Zmiany w API Avatar**
 
-| Wcześniej | Teraz |
+| Dotychczasowa postać | Nowa postać |
 | --- | --- |
 | `Wearer` | `GetWearer()` |
 | `RootObject` | `GetRootObject()` |
@@ -293,6 +293,6 @@ Gałąź `feature_wasm`, identyfikator kompilacji **22810120**.
 | `Name` | `GetName()` |
 | `ContentId` | `GetContentId()` |
 
-Do **Avatar** dodano też `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` i `ResetCollisionExcludeLayers()`.
+API **Avatar** udostępnia też metody `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` oraz `ResetCollisionExcludeLayers()`.
 
-Podłączono API `CVR.Avatar` i jego powiązania. Przykład użycia to `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`. Naprawiono sprawdzanie czasu życia obiektów, które nie działało poprawnie od czasu przebudowy obsługi uchwytów w mechanizmie kontroli dostępu. **Dostęp do `Username` w skryptach świata nie wymaga już uprawnienia User Identity.** `GetUsername()` działa bez `AccessUserIdentity`, a `GetUserId()` nadal go wymaga. Powiązania Avatar, Prop i Player objęto mechanizmem przekazywania wyjątków. Log wyjątków z powiązań podaje teraz klasę powiązania.
+Działa już API `CVR.Avatar` wraz z powiązaniami, co pozwala użyć na przykład `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`. Naprawiono sprawdzanie czasu życia obiektów, które działało nieprawidłowo od czasu przebudowy obsługi uchwytów w mechanizmie kontroli dostępu. **Skrypty świata mogą odczytać `Username` bez uprawnienia User Identity.** Metoda `GetUsername()` nie wymaga już `AccessUserIdentity`, którego nadal wymaga `GetUserId()`. Powiązania Avatar, Prop i Player objęto mechanizmem przekazywania wyjątków, a wpisy w logu dotyczące tych wyjątków wskazują teraz klasę powiązania.

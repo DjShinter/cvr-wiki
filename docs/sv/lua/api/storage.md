@@ -1,18 +1,18 @@
 ---
 title: "Storage"
-description: "Den globala variabeln Storage ger varje innehållsresurs ett offentligt lagringsutrymme i JSON och ett krypterat privat lagringsutrymme på den lokala spelarens dator, samt skrivskyddad åtkomst till andra resursers offentliga lagringsutrymmen."
+description: "Den globala variabeln Storage ger tillgång till ett offentligt lagringsutrymme i JSON-format och ett krypterat privat lagringsutrymme per resurs på den lokala spelarens dator samt läsåtkomst till andra resursers offentliga lagringsutrymmen."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-Med `Storage` kan ett skript spara data mellan spelsessioner. `Storage.Public` och `Storage.Private` lagrar nycklar och värden för den aktuella avataren, propen eller världen på den lokala spelarens dator. Bara innehållets ägare får skriva dit. Spelet skriver ändringarna till disk automatiskt, så det finns ingen `Save()`-metod att anropa.
+Med `Storage` kan skript spara data mellan spelsessioner. `Storage.Public` och `Storage.Private` lagrar nyckel-värdepar för den aktuella avataren, propen eller världen på den lokala spelarens dator. Bara innehållets ägare får skriva till lagringsutrymmena. Spelet skriver ändringarna till disk automatiskt, så det finns ingen metod med namnet `Save()`.
 
-## Så fungerar lagringen
+## Lokal lagring och storleksgränser [#how-storage-works]
 
-Varje klient har sina egna filer. Ett lagringsutrymme hör till den lokala användaren och ett visst resurs-ID. Varje spelare har därför sin egen kopia av dina data. Tänk på det när du skriver avatarskript. Ett skript på någon annans avatar läser filen för den avataren på den lokala spelarens dator. Den som bär avataren har sin egen kopia.
+Varje klient sparar sina egna filer. Eftersom ett lagringsutrymme hör till både den lokala användaren och ett visst resurs-ID har varje spelare en egen kopia av innehållets data. När ett skript körs på en avatar som bärs av en annan spelare läser skriptet filen för avataren på den lokala spelarens dator. Spelaren som bär avataren har en separat kopia.
 
-Filerna ligger i spelets mapp för beständiga data under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Det offentliga lagringsutrymmet finns i `public.json` och det privata i `private.dat`.
+I spelets mapp för beständiga data ligger filerna under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`, med det offentliga lagringsutrymmet i `public.json` och det privata i `private.dat`.
 
 | Innehåll | Storleksgräns per lagringsutrymme |
 | --- | --- |
@@ -20,22 +20,22 @@ Filerna ligger i spelets mapp för beständiga data under `Persistence/<your use
 | Prop | 100 KiB (102400 byte) |
 | Värld | 4 MiB (4194304 byte) |
 
-Bara dina data räknas mot gränsen. Filhuvuden och extra utrymme för kryptering räknas bort.
+Gränsen gäller bara skriptets data. Filhuvuden och det extra utrymme som krypteringen kräver ingår inte.
 
-### Spara ändringar
+### Automatisk sparning [#saving]
 
-Ändringarna ligger kvar i minnet tills spelet skriver dem till disk. Spelet kontrollerar var femte sekund om något behöver sparas och skriver ett ändrat lagringsutrymme högst en gång var 30:e sekund. Det sparar också när det sista skriptet som använder lagringsutrymmet försvinner och när spelet avslutas.
+Ändringarna ligger kvar i minnet tills spelet skriver dem till disk. Spelet kontrollerar var femte sekund om det finns ändringar att spara och skriver varje ändrat lagringsutrymme högst en gång per 30 sekunder. Ändringarna sparas också när det sista skriptet som använder lagringsutrymmet försvinner eller när spelet avslutas.
 
-### Vem får göra vad?
+### Åtkomstvillkor [#who-can-do-what]
 
 | Åtgärd | Villkor för åtkomst |
 | --- | --- |
 | `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Alltid tillåtet. |
-| `Set*`, `Clear()` | Skriptets ägare är lokal. Det gäller alla världsskript samt skript på din egen avatar eller prop. |
-| `Storage.Private` | Samma regel som för skrivning, så läsning från någon annans avatar eller prop kastar ett undantag. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Lagringsobjektet hör till innehållet som skriptet körs på. |
+| `Set*`, `Clear()` | Skriptet har lokal ägarkontext. Det gäller alla världsskript samt skript på avatarer som den lokala spelaren bär och props som spelaren har spawnat. |
+| `Storage.Private` | Samma villkor som för skrivning. Spelet kastar därför ett undantag vid läsning från ett skript på en annan spelares avatar eller prop. |
+| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Lagringsobjektet hör till samma innehåll som skriptet. |
 
-## Den globala variabeln Storage
+## Den globala variabeln Storage [#storage-global]
 
 | Medlem | Beskrivning |
 | --- | --- |
@@ -43,52 +43,52 @@ Bara dina data räknas mot gränsen. Filhuvuden och extra utrymme för krypterin
 | `Storage.Private` | Det [privata lagringsutrymmet](#private-bin). |
 | `Storage.GetPublicStorage(contentType, assetGuid)` | Ett [skrivskyddat offentligt lagringsutrymme](#read-only-public-bin) för annat innehåll. |
 
-## Lagringsutrymmets medlemmar
+## Medlemmar i lagringsutrymmena [#bin-members]
 
-Båda lagringsutrymmena har samma medlemmar.
+Följande medlemmar finns i både det offentliga och det privata lagringsutrymmet.
 
-### Egenskaper
+### Egenskaper [#properties]
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `HasData` | `bool` | Om filen hittades och lästes in. |
-| `SizeAllowed` | `int` | Högsta antal byte för det här lagringsutrymmet (se tabellen ovan). |
-| `CurrentSize` | `int` | Antal byte som används just nu. |
-| `Path` | `string` | Den fullständiga sökvägen till filen. |
+| `HasData` | `bool` | Om spelet hittade och läste in filen. |
+| `SizeAllowed` | `int` | Det högsta tillåtna antalet byte för lagringsutrymmet (se tabellen ovan). |
+| `CurrentSize` | `int` | Antal byte som upptas för tillfället. |
+| `Path` | `string` | Filens fullständiga sökväg. |
 | `IsEncrypted` | `bool` | `true` för det privata lagringsutrymmet och `false` för det offentliga. |
 
-### Metoder
+### Metoder [#methods]
 
 | Namn | Beskrivning |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Värdet som ett booleskt värde, eller `nil` om det saknas. |
-| `GetNumber(string key) : number?` | Värdet som ett tal, eller `nil` om det saknas. |
-| `GetString(string key) : string?` | Värdet som en sträng, eller `nil` om det saknas. |
-| `GetTable(string key) : table?` | Värdet som en tabell, eller `nil` om det saknas. |
-| `HasValue(string key) : bool` | Om nyckeln finns. |
-| `SetBoolean(string key, bool? value) : void` | Anger ett booleskt värde eller tar bort nyckeln om du anger `nil`. |
-| `SetNumber(string key, number? value) : void` | Anger ett tal eller tar bort nyckeln om du anger `nil`. |
-| `SetString(string key, string? value) : void` | Anger en sträng eller tar bort nyckeln om du anger `nil`. |
-| `SetTable(string key, table? value) : void` | Anger en tabell eller tar bort nyckeln om du anger `nil`. |
-| `Clear() : void` | Tar bort alla nycklar. |
+| `GetBoolean(string key) : bool?` | Returnerar det booleska värdet, eller `nil` om värdet saknas. |
+| `GetNumber(string key) : number?` | Returnerar talet, eller `nil` om värdet saknas. |
+| `GetString(string key) : string?` | Returnerar strängen, eller `nil` om värdet saknas. |
+| `GetTable(string key) : table?` | Returnerar tabellen, eller `nil` om värdet saknas. |
+| `HasValue(string key) : bool` | Om den angivna nyckeln finns. |
+| `SetBoolean(string key, bool? value) : void` | Sparar ett booleskt värde. Om värdet som anges är `nil` tas nyckeln bort. |
+| `SetNumber(string key, number? value) : void` | Sparar ett tal. Om värdet som anges är `nil` tas nyckeln bort. |
+| `SetString(string key, string? value) : void` | Sparar en sträng. Om värdet som anges är `nil` tas nyckeln bort. |
+| `SetTable(string key, table? value) : void` | Sparar en tabell. Om värdet som anges är `nil` tas nyckeln bort. |
+| `Clear() : void` | Tar bort samtliga nycklar i lagringsutrymmet. |
 
 :::caution
-`SetTable` sparar bara `nil`, tal, booleska värden, strängar och tabeller. Det gäller även i nästlade tabeller. Funktionen hoppar över andra värden utan att varna, till exempel funktioner, korutiner och userdata.
+`SetTable` sparar bara `nil`, tal, booleska värden, strängar och tabeller, även i nästlade tabeller. Andra värden, som funktioner, korutiner och userdata, utelämnas utan någon varning.
 :::
 
 ## Offentligt lagringsutrymme [#public-bin]
 
-`Storage.Public` sparas som JSON i klartext. Lägg inställningar som användaren kan vilja redigera för hand här, liksom data som du vill att annat innehåll ska kunna läsa.
+`Storage.Public` sparas som JSON i klartext och passar därför för inställningar som användaren kan vilja ändra för hand och för data som ska kunna läsas av annat innehåll.
 
 ## Privat lagringsutrymme [#private-bin]
 
-`Storage.Private` sparas i krypterat binärformat. Använd det för tillstånd som du vill göra svårare att redigera för hand, till exempel poäng eller framsteg. Filen ligger fortfarande på användarens dator och går att manipulera (se [Säkerhet](../security#persistence)).
+`Storage.Private` sparas i krypterat binärformat och är avsett för tillstånd som ska vara svårare för användaren att ändra, till exempel poäng eller framsteg. Eftersom filen ligger på användarens dator går den fortfarande att manipulera (se [Säkerhet](../security#persistence)).
 
 ## Skrivskyddat offentligt lagringsutrymme [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` öppnar en annan resurs offentliga lagringsutrymme för läsning. Det returnerade lagringsutrymmet har bara `HasData`, `HasValue` och `Get*`-metoderna. Om filen saknas är `HasData` `false`. En ogiltig GUID-sträng ger ett fel.
+`Storage.GetPublicStorage(contentType, assetGuid)` öppnar en annan resurs offentliga lagringsutrymme för läsning. Skriptet får då bara tillgång till `HasData`, `HasValue` och `Get*`-metoderna. Om filen saknas är `HasData` `false`, medan en ogiltig GUID-sträng ger ett fel.
 
-`contentType` är ett värde av typen `CVR.CVRContentType`. Läs därför in modulen `CVR` först.
+Eftersom `contentType` är ett värde av typen `CVR.CVRContentType` måste modulen `CVR` läsas in först.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Värdena är `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` och `CVR.CVRContentType.World`.
+De möjliga värdena är `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` och `CVR.CVRContentType.World`.
 
-Ett komplett skript finns i [exemplet på lokal lagring mellan körningar](../examples/persistence).
+[Exemplet på lokal lagring mellan körningar](../examples/persistence) innehåller ett komplett skript.

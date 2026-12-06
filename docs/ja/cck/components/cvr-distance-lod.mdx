@@ -1,23 +1,23 @@
 ---
 title: "CVR Distance LOD"
-description: "ローカルプレイヤーからの距離に応じて、ゲームオブジェクトの有効と無効を切り替えます。"
+description: "ローカルプレイヤーとの距離を判定し、設定した範囲の内外でゲームオブジェクトの有効・無効を切り替えます。"
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD は、ローカルプレイヤーが指定の距離範囲にいる間はゲームオブジェクトを有効にし、範囲外では無効にします。ゲームオブジェクトごとにグループを作り、それぞれに最小距離と最大距離を設定します。
+CVR Distance LOD は、ローカルプレイヤーとの距離が設定範囲に収まっている間だけ、対象のゲームオブジェクトを有効にします。切り替えるゲームオブジェクトごとにグループを 1 つ作り、最小距離と最大距離を設定します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | オンにすると、3 次元空間での距離を測ります。オフにすると、両方の位置をローカルプレイヤーの上方向ベクトルに垂直な平面へ投影して距離を測るため、高さの差は無視されます。 |
 | `Groups` | `List<CVRDistanceLodGroup>` | 空 | 距離範囲の一覧です。 |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | 名前 | 型 | 説明 |
 |---------------|--------------|-------------|
@@ -25,20 +25,20 @@ CVR Distance LOD は、ローカルプレイヤーが指定の距離範囲にい
 | `MinDistance` | `float` | 距離範囲の下限です。 |
 | `MaxDistance` | `float` | 距離範囲の上限です。 |
 
-測定した距離が `>= MinDistance` かつ `<= MaxDistance` のとき、グループのゲームオブジェクトが有効になり、それ以外では無効になります。グループは個別に判定されるため、範囲が重なっていても、範囲と範囲の間が空いていてもかまいません。
+各グループのゲームオブジェクトは、計測した距離が `>= MinDistance` かつ `<= MaxDistance` なら有効になり、それ以外では無効になります。グループごとに判定するため、距離範囲が重なったり、範囲の間に隙間が空いたりしてもかまいません。
 
-## 更新間隔
+## 更新間隔 [#update-cadence]
 
-距離は `Start` で一度確認されます。その後はコンポーネントが有効な間、ゲームのスケジューラーが 1 秒ごとに確認します。ローカルプレイヤーがテレポートしたときにも確認します。歩いて範囲の境界を越えた場合、切り替わるまでに最大 1 秒かかります。
+コンポーネントは `Start` で一度距離を確認し、その後は有効な間、ゲームのスケジューラーを通じて 1 秒ごとに確認します。ローカルプレイヤーがテレポートしたときにも確認しますが、歩いて距離範囲の境界を越えた場合は、切り替わるまでに最大 1 秒かかります。
 
-## ギズモ
+## ギズモ [#gizmos]
 
-オブジェクトを選択すると、グループごとに `MaxDistance` を半径とするワイヤーフレームの球が表示されます。最初の 3 グループは順に緑、黄、赤で、4 番目以降は白です。`distance3D` がオフの場合は、球の代わりに円が表示されます。
+オブジェクトを選択すると、グループごとに `MaxDistance` を半径とする球がワイヤーフレームで描かれます。色は最初の 3 グループが順に緑、黄、赤で、4 番目以降は白です。`distance3D` がオフの場合、ギズモは平面上の円になります。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Distance Constrain](cvr-distance-constrain) と [CVR Movement Parent](cvr-movement-parent) を参照してください。
+関連するコンポーネントには [CVR Distance Constrain](cvr-distance-constrain) と [CVR Movement Parent](cvr-movement-parent) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDistanceLod` です。グループの型 `ABI.CCK.Components.CVRDistanceLodGroup` も同じアセンブリにあります。
+`Assembly-CSharp.dll` に、コンポーネントの型 `ABI.CCK.Components.CVRDistanceLod` とグループの型 `ABI.CCK.Components.CVRDistanceLodGroup` が定義されています。

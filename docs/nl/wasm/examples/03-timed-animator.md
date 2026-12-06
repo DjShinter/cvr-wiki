@@ -1,18 +1,18 @@
 ---
-title: "03: Animeren op basis van tijd"
-description: Een transform die op een instelbare as heen en weer beweegt en die je tijdens het uitvoeren via openbare methoden kunt aansturen.
+title: "03: Tijdgestuurde animatie"
+description: Een Transform die langs een instelbare as heen en weer beweegt en tijdens het uitvoeren via openbare methoden aan te sturen is.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Dit script laat een `Transform` volgens een sinus heen en weer bewegen rond de beginpositie. Zo kun je pickupobjecten laten zweven, platforms laten deinen en vergelijkbare bewegingen maken. Amplitude, frequentie en as zijn openbare velden. De methoden `Play`, `Stop`, `SetAmplitude` en `SetFrequency` hebben het attribuut `[ExternallyVisible]`. Je kunt ze aan UI-knoppen of triggers koppelen of vanuit andere scripts aanroepen. Om de positie te schrijven, moet het doelobject in je eigen content staan (scope `Self`).
+Dit script laat een `Transform` volgens een sinus heen en weer bewegen rond de beginpositie, een beweging die past bij zwevende pickupobjecten en deinende platforms. De amplitude, frequentie en bewegingsas zijn instelbaar via openbare velden. De methoden `Play`, `Stop`, `SetAmplitude` en `SetFrequency` hebben het attribuut `[ExternallyVisible]`, zodat UI-knoppen, triggers en andere scripts ze kunnen aanroepen. Het script kan de positie alleen wijzigen als het doelobject tot dezelfde content behoort als het script (scope `Self`).
 
-## Scène instellen
+## Scèneconfiguratie [#scene-setup]
 
-Zet het script `TimedAnimator` op een GameObject en een `CCKWasmProjectDescriptor` op het hoofdobject van de content. Laat het veld `Target` leeg als je de transform van het GameObject met het script wilt gebruiken. Je kunt het veld ook koppelen aan een Transform onder het hoofdobject van je content.
+Koppel het script `TimedAnimator` aan een GameObject en voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de content. Wijs in het veld `Target` een Transform onder dat hoofdobject aan of laat het veld leeg om standaard de Transform van het GameObject met het script te gebruiken.
 
-## Code
+## Code [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Dankzij het veld `cachedAxis` hoeft `axis.normalized` niet elk frame een `sqrt` te berekenen. `axis` blijft een openbaar veld zodat je het in de Inspector kunt aanpassen. De wijziging gaat in bij de volgende aanroep van `Play()`.
+Het veld `cachedAxis` bewaart de genormaliseerde as en bespaart zo de berekening van `sqrt` die `axis.normalized` anders elk frame zou uitvoeren. `axis` blijft openbaar en is daardoor in de Inspector aan te passen, maar een wijziging gaat pas in bij de volgende aanroep van `Play()`.
 
-Het bronbestand is `examples/03_TimedAnimator.cs`.
+Bronbestand `examples/03_TimedAnimator.cs`.
 
-## Rechtenmodel
+## Rechtenmodel [#permission-model]
 
 | Aanroep | Eigenaar | Scope |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ Het bronbestand is `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (schrijven) | Elke eigenaar | Alleen `Self` |
 | `Time.time` | Elke eigenaar | Elke scope |
 
-`Mathf.Sin` en `Vector3.normalized` draaien als gewone C#-code in de gastmodule, zonder hostaanroep. Sleep je een transform van andere content (een andere prop of een speler) naar `Target`, dan levert de eerste toewijzing een `WasmAccessDeniedException` op. Bij [Rechten](../permissions.md) lees je waarom schrijven scope `Self` vereist.
+`Mathf.Sin` en `Vector3.normalized` worden als gewone C#-code in de gastmodule uitgevoerd en roepen de host niet aan. Als `Target` naar een Transform in andere content verwijst, bijvoorbeeld die van een andere prop of een speler, leidt de eerste toewijzing aan de positie tot een `WasmAccessDeniedException`. [Rechten](../permissions.md) legt uit waarom schrijfbewerkingen de scope `Self` vereisen.
 
-## Waarom je `originLocalPosition` bewaart
+## De beginpositie in `originLocalPosition` [#why-store-originlocalposition]
 
-Zonder dit veld zou de animatie in de lokale ruimte rond `(0,0,0)` bewegen. Leg bij de eerste `Start` de beginpositie vast om het object te laten bewegen rond de plek waar je het in de editor hebt neergezet. `[WasmSerialized]` houdt het privéveld in de geserialiseerde toestand. Bij [Serialisatie](../serialization.md) lees je waarom privévelden dat attribuut nodig hebben.
+Zonder dit veld zou het object in het lokale coördinatenstelsel rond `(0,0,0)` bewegen in plaats van rond de positie die het in de editor heeft gekregen. Het script legt de beginpositie bij de eerste aanroep van `Start` vast, zodat die het middelpunt van de beweging blijft. Dankzij `[WasmSerialized]` maakt het privéveld deel uit van de geserialiseerde toestand. [Serialisatie](../serialization.md) legt uit waarom privévelden dit attribuut nodig hebben.
 
-## Zelf proberen
+## Mogelijke varianten [#things-to-try]
 
-Stel `axis` in op `new Vector3(1f, 0f, 1f)` voor een diagonale beweging. Om het object te draaien, kun je de toewijzing aan `target.localPosition` vervangen door `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Voeg `[Range(0.1f, 5f)]` toe aan `frequencyHz` voor een schuifregelaar in de Inspector. Dat editorattribuut heeft tijdens het uitvoeren geen effect. Koppel `SetAmplitude(float)` aan een schuifregelaar in de UI om de beweging tijdens het spelen bij te stellen.
+Stel `axis` in op `new Vector3(1f, 0f, 1f)` voor een diagonale beweging of vervang de toewijzing aan `target.localPosition` door `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` om het object te laten draaien. Voeg `[Range(0.1f, 5f)]` toe aan `frequencyHz` om in de Inspector een schuifregelaar te tonen. Het attribuut heeft alleen effect in de editor. Koppel `SetAmplitude(float)` aan een schuifregelaar in de UI om de beweging tijdens het spelen bij te stellen.

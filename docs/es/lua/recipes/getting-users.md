@@ -1,13 +1,13 @@
 ---
-title: "Obtener los jugadores de una instancia"
-description: "Usa PlayerAPI para contar jugadores y obtener la lista completa, los jugadores remotos, el jugador local o el más cercano."
+title: "Consulta de jugadores de una instancia"
+description: "Consultas de PlayerAPI para obtener el número de jugadores, la lista completa, los jugadores remotos, el jugador local o el más cercano."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Usa la variable global `PlayerAPI` para buscar jugadores. Estos fragmentos cubren los casos más comunes. Puedes consultar todos los miembros en la página de [PlayerAPI](../api/player-api).
+La variable global `PlayerAPI` reúne las funciones de búsqueda de jugadores. Estos fragmentos muestran cómo resolver las consultas más habituales y se complementan con la lista completa de miembros de la página de [PlayerAPI](../api/player-api).
 
-## Número de jugadores
+## Número de jugadores [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Todos los jugadores
+## Todos los jugadores [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Jugadores remotos
+## Jugadores remotos [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Jugador local
+## Jugador local [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Jugador más cercano
+## Jugador más cercano [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

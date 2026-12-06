@@ -1,26 +1,26 @@
 ---
 title: "Привязки UnityEngine"
-description: "Типы Unity, доступные скриптам Lua в ChilloutVR через модули UnityEngine, UnityEngine.AI и UnityEngine.UI."
+description: "Доступ к типам Unity из скриптов Lua в ChilloutVR через модули UnityEngine, UnityEngine.AI и UnityEngine.UI."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "16facd4ab164"
 ---
 
-Через эти три модуля скрипт выполняет большую часть действий в сцене. Вызов `require("UnityEngine")` даёт доступ к основным типам Unity для математики, объектов GameObject, рендеринга, анимации, физики, звука и частиц. Вызов `require("UnityEngine.AI")` загружает типы для навигации, а `require("UnityEngine.UI")` загружает компоненты uGUI. Члены обёрток сохраняют имена Unity. Менять свойства обычно можно только у объектов внутри вашего контента.
+Для большинства операций со сценой скрипты используют три модуля. Вызов `require("UnityEngine")` открывает доступ к основным типам Unity, от математических структур и игровых объектов до типов для рендеринга, анимации, физики, звука и систем частиц. Вызов `require("UnityEngine.AI")` загружает типы для навигации, а `require("UnityEngine.UI")` предоставляет компоненты uGUI. Имена членов в обёртках совпадают с именами в Unity. Менять значения обычно можно только у объектов, которые входят в собственный контент скрипта.
 
-Как устроены обёртки, объясняется в [каталоге привязок](./bindings), а правила доступа описаны на странице [«Контекст и разрешения»](./context-and-permissions). Текущая сборка игры работает на Unity 6, поэтому в обёртках есть новые члены и типы Unity, например `PhysicsMaterial` (вместо `PhysicMaterial`), `transformHandle`, `GetEntityId` и `Time.timeAsRational`.
+Устройство обёрток описано в [каталоге привязок](./bindings), а правила доступа собраны на странице [«Контекст и разрешения»](./context-and-permissions). Поскольку текущая сборка игры работает на Unity 6, обёртки поддерживают и более новые элементы API Unity, в том числе `PhysicsMaterial` (вместо `PhysicMaterial`), `transformHandle`, `GetEntityId` и `Time.timeAsRational`.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
 ```
 
-Это самый большой модуль, поэтому в таблицах указаны основные члены каждой обёртки. Если в строке указан класс-обёртка, по нему можно проверить полный список доступных членов в сборке игры.
+Это самый объёмный модуль, поэтому в таблицах приведены краткие описания обёрток. Если в строке назван класс-обёртка, точный и полный список его членов можно найти в этом классе в сборке игры.
 
-### Основные математические и геометрические структуры
+### Основные математические и геометрические структуры [#core-math--geometry-structs]
 
-Эти структуры доступны через обёртки `_LUASTRUCT_Scripted<Name>` и передаются по значению. У модуля есть конструкторы для этих типов, например `UnityEngine.NewVector3(x, y, z)` и `UnityEngine.NewQuaternion(...)`.
+Структуры доступны под именами вида `_LUASTRUCT_Scripted<Name>` и передаются по значению. Создавать их можно конструкторами модуля, например `UnityEngine.NewVector3(x, y, z)` или `UnityEngine.NewQuaternion(...)`.
 
 | Тип с обёрткой | Члены типа |
 | --- | --- |
@@ -49,9 +49,9 @@ UnityEngine = require("UnityEngine")
 | `WheelHit` | Данные о контакте коллайдера колеса с поверхностью. |
 | `LayerMask` | Вспомогательные методы для битовых масок слоёв. |
 
-### Статические методы и свойства
+### Статические методы и свойства [#static-helpers]
 
-Обращайтесь к ним через единственный экземпляр модуля, например `UnityEngine.Mathf.Sin(x)`.
+К статическим методам и свойствам обращаются через единственный экземпляр модуля, например вызовом `UnityEngine.Mathf.Sin(x)`.
 
 | Тип с обёрткой | Члены типа |
 | --- | --- |
@@ -66,7 +66,7 @@ UnityEngine = require("UnityEngine")
 | `RenderSettings` | Скайбокс, фоновое освещение и туман. |
 | `Compass` | Компас мобильного устройства. Привязка доступна и на компьютере, но там она может не работать. |
 
-### Иерархия GameObject, компоненты и Transform
+### Иерархия игровых объектов, компоненты и Transform [#gameobject-tree-components-transforms]
 
 | Тип с обёрткой | Основные члены типа |
 | --- | --- |
@@ -76,7 +76,7 @@ UnityEngine = require("UnityEngine")
 | `RectTransform` | Добавляет `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` и `GetLocalCorners`. См. `_LUAINSTANCE_ScriptedRectTransform`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Члены базовых классов, в основном `gameObject`, `transform`, `enabled` и сравнение на равенство. |
 
-### Рендеринг и меши
+### Рендеринг и меши [#rendering--mesh]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -93,7 +93,7 @@ UnityEngine = require("UnityEngine")
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Структура параметров отсечения объектов при рендеринге. |
 
-### Анимация
+### Анимация [#animation]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -108,9 +108,9 @@ UnityEngine = require("UnityEngine")
 | `Avatar`, `AvatarMask` | Ресурс гуманоидного аватара и маска аватара. |
 | `Motion` | Базовый тип движения для Blend Tree. |
 
-У структур `AnimatorClipInfo`, `AnimatorStateInfo` и `AnimatorTransitionInfo` тоже есть обёртки. Эти типы значений возвращаются при запросах к Animator.
+Запросы к компоненту Animator возвращают значимые типы `AnimatorClipInfo`, `AnimatorStateInfo` и `AnimatorTransitionInfo`. Для этих структур тоже предусмотрены обёртки.
 
-### Физика
+### Физика [#physics]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -124,7 +124,7 @@ UnityEngine = require("UnityEngine")
 | `PhysicsMaterial2D` | Физический материал для 2D. |
 | `PhysicsUpdateBehaviour2D` | Базовый класс 2D-эффекторов. |
 
-### Физика 2D
+### Двумерная физика [#physics-2d]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -132,7 +132,7 @@ UnityEngine = require("UnityEngine")
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Эффекторы для областей действия в 2D. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Коллайдеры для 2D. Доступны `size`, `radius`, `edgeRadius`, `usedByComposite` и запросы о контактах. |
 
-### Звук
+### Звук [#audio]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -142,11 +142,11 @@ UnityEngine = require("UnityEngine")
 | `AudioReverbZone` | Предустановка реверберации для зоны. |
 | `AudioBehaviour` | Базовый класс. |
 
-### Частицы
+### Системы частиц [#particles]
 
-У обёртки `ParticleSystem` есть вложенные структуры `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Каждая соответствует одноимённому модулю Unity и даёт доступ к его переключателям и кривым анимации. Полный список членов смотрите в `_LUAINSTANCE_ScriptedParticleSystem`.
+В обёртке `ParticleSystem` доступны вложенные структуры `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Через каждую структуру можно обращаться к переключателям и кривым анимации одноимённого модуля Unity. Полный список доступных членов определён в `_LUAINSTANCE_ScriptedParticleSystem`.
 
-### Сцены, ресурсы и другие типы
+### Сцены, ресурсы и прочие типы [#misc--scene--assets]
 
 | Тип с обёрткой | Описание |
 | --- | --- |
@@ -154,7 +154,7 @@ UnityEngine = require("UnityEngine")
 | `TextMesh` | Трёхмерный текст старого формата. Доступны `text`, `font`, `fontSize`, `color`, `alignment`. |
 | `BillboardAsset` | Плоское изображение, заменяющее дерево или другую 3D-модель. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Ресурс запечённого навигационного меша. |
 | `NavMeshHit` | Структура, которую возвращают `SamplePosition` и `Raycast`. В ней есть `position`, `normal`, `distance`, `mask`, `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

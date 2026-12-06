@@ -1,48 +1,48 @@
 ---
 title: "CVR Object Sync"
-description: "Sini-sync sa mga client sa instance ang posisyon at rotation ng isang object sa world at kung sino ang may hawak o suot nito."
+description: "Sini-sync sa mga client ng instance ang posisyon at rotation ng object sa world, pati kung sino ang may hawak sa pickup o may suot na attachment."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 sourceHash: "72949239d5ef"
 ---
 
-Idagdag ang CVR Object Sync sa isang object sa world na hindi [CVR Spawnable](cvr-spawnable) kung gusto mong i-sync ang transform nito sa network. Kung may pickup o attachment din ang object, sini-sync din kung sino ang may hawak o suot nito.
+Para mai-sync sa network ang transform ng object sa world na hindi [CVR Spawnable](cvr-spawnable), idagdag ang CVR Object Sync. Kapag may pickup o attachment din ang object, kasama sa pag-sync kung sino ang may hawak o suot nito.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 |-------------|----------|-------------|
-| `guid` | `string` | Network ID ng object na ginagawa kapag idinagdag ang component (`Reset`). Makikita ito sa Inspector bilang field para sa network ID. Dapat walang kaparehong ID sa world. |
-| `syncOwner` | `string` | Nakatago sa Inspector. Hindi ginagamit ng kasalukuyang class sa laro. |
+| `guid` | `string` | Network ID ng object na binubuo sa pagdagdag ng component (`Reset`). May field para rito sa Inspector at kailangang natatangi ang ID sa loob ng world. |
+| `syncOwner` | `string` | Field na nakatago sa Inspector at hindi ginagamit ng kasalukuyang class sa laro. |
 
-Network ID lang ang ipinapakita ng Inspector, kasama ang paalalang sini-sync ang posisyon at rotation ng object.
+Sa Inspector, network ID lamang ang makikita, kasama ang paalalang sini-sync ang posisyon at rotation ng object.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Dalawang bagay ang ginagawa ng laro sa `Start`.
+Sa `Start`, ganito inihahanda ng laro ang object para sa pag-sync.
 
-1. Nagdadagdag ito ng [CVR Shared Physics Controller](cvr-shared-physics-controller) sa GameObject kung wala pa nito.
-2. Inirerehistro nito ang object sa `SyncedObjectManager` ng laro. Nilalaktawan ang pagrehistro kapag blangko ang `guid`.
+1. Nagdaragdag ang laro ng [CVR Shared Physics Controller](cvr-shared-physics-controller) sa GameObject kung wala pa itong ganoong component.
+2. Inirerehistro ng laro ang object sa `SyncedObjectManager` kung may laman ang `guid`.
 
-Sariling transform lang ng GameObject na may CVR Object Sync ang sakop ng sync layout. Walang kasamang mga child. Kung may [CVR Pickup Object](cvr-pickup-object) o [CVR Attachment](cvr-attachment) sa parehong GameObject, may dagdag na slot para i-sync kung sino ang may hawak o suot nito. Kapag hindi mabuo ang layout, isinusulat ng laro ang `<name> cannot be synced: <reason>` sa log at mananatiling lokal ang object.
+Sa sync layout ng CVR Object Sync, transform lang ng GameObject na kinalalagyan ng component ang sakop, kaya hindi kasama ang mga child nito. Kung may [CVR Pickup Object](cvr-pickup-object) o [CVR Attachment](cvr-attachment) sa GameObject ding iyon, gumagamit ang laro ng karagdagang slot upang i-sync kung sino ang may hawak o suot ng object. Kapag hindi mabuo ang layout, mananatiling lokal ang object at isusulat ng laro ang `<name> cannot be synced: <reason>` sa log.
 
-Kusang inaalis sa rehistro ang object kapag na-destroy ito.
+Kapag na-destroy ang object, kusa itong nawawala sa rehistro.
 
-## Mga miyembro sa runtime
+## Mga member sa runtime [#runtime-members]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 |--------------|----------|-------------|
-| `SyncedByMe` | `bool` | True kapag ang lokal na client ang kasalukuyang kumokontrol sa object. |
-| `SyncedBy` | `string` | ID ng user na kasalukuyang kumokontrol sa object. Blangko kung walang kumokontrol. Laro ang nagtatakda nito. |
-| `tasks` | `List<CVRObjectSyncTask>` | Listahan ng mga dagdag na sync task sa laro. Hindi ito sine-serialize ng CCK component, kaya walang laman ang listahan sa na-upload na content. |
+| `SyncedByMe` | `bool` | May value na true habang ang lokal na client ang kumokontrol sa object. |
+| `SyncedBy` | `string` | ID ng user na kasalukuyang kumokontrol sa object. Ang laro ang nagtatakda ng value, na blangko kapag walang kumokontrol. |
+| `tasks` | `List<CVRObjectSyncTask>` | Listahan ng mga karagdagang task sa pag-sync na ginagamit ng laro. Dahil hindi ito sine-serialize ng component sa CCK, walang laman ang listahan sa na-upload na content. |
 
-Ang mga value ng `CVRObjectSyncTask.TaskType` ay `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) at `VariableBufferValue` (7).
+Ang mga posibleng value ng `CVRObjectSyncTask.TaskType` ay `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) at `VariableBufferValue` (7).
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) at [CVR Movement Parent](cvr-movement-parent).
+Tingnan din ang [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) at [CVR Movement Parent](cvr-movement-parent).
 
-## Source
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` at `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` sa `Assembly-CSharp.dll`.

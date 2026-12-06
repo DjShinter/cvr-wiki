@@ -1,19 +1,19 @@
 ---
 title: "コンポーネントリファレンス"
-description: "CCK 4.0.3 の全 CVR コンポーネントを用途別にまとめ、使用できるコンテンツの種類と非推奨かどうかを示します。"
+description: "CCK 4.0.3 の全 CVR コンポーネントを用途別に掲載し、ゲームで使用が許可されるコンテンツの種類と、非推奨かどうかを示します。"
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にまとめています。名前から各コンポーネントの詳細ページを開けます。「使用可能な範囲」列は、ゲームのコンテンツフィルターに基づいています。その種類のコンテンツで許可されていないコンポーネントは読み込み時に取り除かれるため、エディターでは動いてもゲーム内では動作しません。
+Content Creation Kit（CCK 4.0.3）に含まれる全コンポーネントを用途別に掲載しており、各コンポーネントの名前から詳細ページを開けます。「使用可能な範囲」はゲームのコンテンツフィルターに基づく区分です。読み込むコンテンツの種類に対して許可されていないコンポーネントはゲームが読み込み時に除去するため、Unity エディター上で動いてもゲーム内では動作しません。
 
-<Aside type="tip" title="最初に追加するコンポーネント">
-アバター、ワールド、プロップを初めて設定する場合は、まず対応する基本コンポーネントの `CVRAvatar`、`CVRWorld`、`CVRSpawnable` を追加してください。それぞれのコンテンツに必須で、ほかに必要なものも取り込みます。
+<Aside type="tip" title="初期設定に必要なコンポーネント">
+アバター、ワールド、プロップを初めて設定するときは、コンテンツの種類に応じて `CVRAvatar`、`CVRWorld`、`CVRSpawnable` のいずれかを最初に追加します。どれも対応するコンテンツに欠かせない基本コンポーネントで、ほかに必要な要素も取り込みます。
 </Aside>
 
-「使用可能な範囲」には、アバター、ローカルアバター（自分が着用しているアバターのみ）、プロップ、ワールドが表示されます。「使用不可」のコンポーネントはゲームが読み込み時に取り除き、「エディター専用」のコンポーネントは CCK がビルド時に取り除きます。
+「使用可能な範囲」の区分は、アバター、ローカルアバター（ローカルプレイヤーが装着しているアバターのみ）、プロップ、ワールドです。「使用不可」の場合はゲームが読み込み時に、「エディター専用」の場合は CCK がビルド時に、そのコンポーネントを除去します。
 
-## 基本
+## 基本コンポーネント [#core]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -25,7 +25,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Builder Spawnable](cvr-builder-spawnable) | 使用不可 | ビルダーモード向けの非推奨のスポーン可能なアイテムです。 |
 | [CVR World Modifiers](cvr-world-modifiers) | 使用不可 | 旧式のコンポーネントです。メニューには表示されず、ゲームも読み込みません。 |
 
-## インタラクション
+## インタラクション [#interaction]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -41,7 +41,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | プロップ、ワールド | 入力欄に対して CVR のキーボードを開くかどうかを制御します。 |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | プロップ、ワールド | ワールド空間の UI キャンバスに、操作できる距離とコライダーを設定します。 |
 
-## アニメーションと状態
+## アニメーションと状態 [#animation-and-state]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -57,14 +57,14 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Translatable](cvr-translatable) | 使用不可 | 言語に応じてテキスト、音声、オブジェクトを切り替えるためのコンポーネントです。ゲームでは読み込み時に取り除かれます。 |
 | [CVR Timeline Sync](cvr-timeline-sync) | 使用不可 | 処理を持たない旧式のコンポーネントです。 |
 
-## スクリプティング
+## スクリプティング [#scripting]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
 | [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | アバター、プロップ、ワールド | クライアント上で Lua スクリプトを実行します。 |
 | [CVR Variable Buffer](cvr-variable-buffer) | ワールド | CVR Interactable、パラメーターストリーム、スクリプト間で浮動小数点値を 1 つ共有します。 |
 
-## 音声
+## 音声 [#audio]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -72,7 +72,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Audio Material Parser](cvr-audio-material-parser) | ワールド | 音声のスペクトルや出力データをシェーダーのパラメーターに書き込みます。 |
 | [CVR Particle Sound](cvr-particle-sound) | アバター、プロップ、ワールド | パーティクルの発生時や消滅時にオーディオクリップを再生します。 |
 
-## レンダリングとマテリアル
+## レンダリングとマテリアル [#rendering-and-materials]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -95,7 +95,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Camera Helper](cvr-camera-helper) | アバター、プロップ、ワールド | 置換シェーダーを使ってカメラのスクリーンショットを撮ります。 |
 | [Player Material Parser](player-material-parser) | アバター、プロップ、ワールド | 非推奨です。現在はプレイヤーの位置をグローバルなシェーダー配列から取得できます。 |
 
-## 物理と領域
+## 物理と領域 [#physics-and-zones]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -109,7 +109,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | ローカルアバター、ワールド | bHaptics TactSuit X40 用の、40 点の振動ポイントを持つ胸部ハプティック領域です。 |
 | [FPR Exclusion](fpr-exclusion) | ローカルアバター | 一人称視点でボーンチェーンを表示するかどうかを切り替えます。 |
 
-## IK、移動、車両
+## IK、移動、車両 [#ik-locomotion-and-vehicles]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -122,7 +122,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Wheel Controller](cvr-wheel-controller) | プロップ、ワールド | 1 つの WheelCollider と車輪の見た目を制御します。 |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | プロップ、ワールド | 車両への操作入力を、車輪のトルク、ブレーキ、操舵に変換します。 |
 
-## ネットワークとメディア
+## ネットワークとメディア [#networking-and-media]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -130,7 +130,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Video Player](cvr-video-player) | プロップ、ワールド | プレイリストとイベントに対応した、ネットワークで同期する動画プレイヤーです。 |
 | [CVR Face Tracking](cvr-face-tracking) | アバター、プロップ、ワールド | フェイストラッキング機器の入力でブレンドシェイプを動かします。 |
 
-## ゲームプレイ
+## ゲームプレイ [#gameplay]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -143,7 +143,7 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [Gun Controller](gun-controller) | ワールド | 弾倉と射撃モードを備えた遠距離武器を作れます。 |
 | [Control Point](control-point) | ワールド | 占領地点の設定を持ちます。現在のゲームロジックではまだ使われていません。 |
 
-## 旧式とエディター専用
+## 旧式とエディター専用 [#legacy-and-editor-only]
 
 | コンポーネント | 使用可能な範囲 | 用途 |
 |-----------|------------|---------|
@@ -152,6 +152,6 @@ Content Creation Kit（CCK 4.0.3）の全コンポーネントを用途別にま
 | [CVR Object Library](cvr-object-library) | 使用不可 | 旧式のオブジェクトカタログです。メニューには表示されません。 |
 | [CVR Warp Point](cvr-warp-point) | 使用不可 | 旧式のワープ地点です。メニューには表示されません。 |
 
-## ソース
+## 実装の参照先 [#source]
 
-許可リストは `Assembly-CSharp.dll` の `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` に基づいています。非推奨かどうかは、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRComponentAttribute` にある `CVRComponent` 属性に基づいています。
+許可リストの参照先は、`Assembly-CSharp.dll` の `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` です。非推奨の判定には、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRComponentAttribute` にある `CVRComponent` 属性を使っています。

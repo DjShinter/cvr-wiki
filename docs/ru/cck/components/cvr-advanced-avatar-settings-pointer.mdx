@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Указатель старого формата для триггеров расширенных настроек аватара. Это пустой подкласс CVR Pointer, скрытый из меню Add Component."
+description: "Прежний указатель для триггеров расширенных настроек аватара реализован как пустой подкласс CVR Pointer и скрыт в меню Add Component."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-Этот указатель старого формата представляет собой пустой подкласс [CVR Pointer](cvr-pointer). Уже добавленные указатели продолжают работать, хотя компонент скрыт из меню Add Component. Для нового контента используйте сам CVR Pointer.
+Этот указатель для триггеров расширенных настроек аватара представляет собой пустой подкласс [CVR Pointer](cvr-pointer). Уже добавленные указатели продолжают работать, хотя компонент скрыт в меню Add Component. Для нового контента добавляйте CVR Pointer напрямую.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-## Как работает компонент
+## Работа компонента [#behaviour]
 
-И в CCK, и в игре класс только наследует `CVRPointer`.
+И в CCK, и в игре класс наследует `CVRPointer` без собственной реализации.
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-Все поля и поведение во время выполнения унаследованы от [CVR Pointer](cvr-pointer). Версия CCK также рисует гизмо редактора в позиции указателя в виде маленькой бирюзовой сферы радиусом `0.015`.
+Все поля и поведение в игре определяются компонентом [CVR Pointer](cvr-pointer). Единственное дополнение в CCK, гизмо редактора, отмечает положение указателя маленькой голубой сферой радиусом `0.015`.
 
-:::note[Legacy]
-CCK скрывает этот компонент из меню Add Component (`[AddComponentMenu("/")]`), при этом компонент сохраняет статус действующего, и существующие указатели продолжают работать. Для нового контента используйте [CVR Pointer](cvr-pointer).
+:::note[Совместимость с прежним контентом]
+CCK скрывает компонент в меню Add Component с помощью `[AddComponentMenu("/")]`. Компонент не помечен как устаревший, поэтому уже добавленные указатели продолжают работать. В новом контенте используйте [CVR Pointer](cvr-pointer).
 :::
 
-## См. также
+## См. также [#related]
 
-См. [CVR Pointer](cvr-pointer) и [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+[CVR Pointer](cvr-pointer) и [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` в `Assembly-CSharp.dll`.
+Тип `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` находится в `Assembly-CSharp.dll`.

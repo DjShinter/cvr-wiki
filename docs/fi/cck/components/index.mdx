@@ -1,19 +1,19 @@
 ---
 title: "Komponenttihakemisto"
-description: "Kaikki CCK 4.0.3:n CVR-komponentit käyttötarkoituksen mukaan sekä tieto sallituista sisältötyypeistä ja vanhentuneista komponenteista."
+description: "CCK 4.0.3:n kaikki CVR-komponentit käyttötarkoituksen mukaan. Hakemistosta käy ilmi, missä peli sallii kunkin komponentin ja onko komponentti vanhentunut."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Näissä taulukoissa ovat kaikki Content Creation Kitin (CCK 4.0.3) komponentit käyttötarkoituksen mukaan. Avaa komponentin linkki, kun tarvitset tarkemmat ohjeet. Sallittu-sarakkeen tiedot tulevat pelin sisältösuodattimesta. Kun sisältö latautuu, peli poistaa komponentit, joita kyseisessä sisältötyypissä ei sallita. Siksi komponentti voi toimia editorissa ja jäädä pelissä pois käytöstä.
+Taulukoissa on kaikki Content Creation Kitin (CCK 4.0.3) komponentit käyttötarkoituksen mukaan ryhmiteltyinä, ja jokaisen komponentin nimestä pääsee sen omalle ohjesivulle. Sallittu-sarake perustuu pelin sisältösuodattimeen. Koska peli poistaa latauksen yhteydessä komponentit, joita kyseisessä sisältötyypissä ei sallita, editorissa toimiva komponentti voi jäädä pelissä kokonaan pois käytöstä.
 
-<Aside type="tip" title="Mistä kannattaa aloittaa?">
-Kun teet avatarin, maailman tai esineen ensimmäistä kertaa, aloita sen ydinkomponentista `CVRAvatar`, `CVRWorld` tai `CVRSpawnable`. Kukin niistä on pakollinen omalle sisältötyypilleen ja tuo mukanaan muut tarvittavat osat.
+<Aside type="tip" title="Ydinkomponentin valinta">
+Lisää ensimmäiseen avatariin, maailmaan tai propiin aluksi sen ydinkomponentti (`CVRAvatar`, `CVRWorld` tai `CVRSpawnable`). Kullakin sisältötyypillä on oma pakollinen ydinkomponenttinsa, joka tuo mukanaan muut tarvittavat osat.
 </Aside>
 
-Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä hetkellä käyttämäsi avatar), esineet ja maailmat. Jos sarakkeessa lukee ”Ei sallittu”, peli poistaa komponentin ladatessaan sisällön. Merkintä ”Vain editorissa” tarkoittaa, että CCK poistaa komponentin koonnin aikana.
+Sallittu-sarakkeen merkinnät ”Avatareissa”, ”Paikallisessa avatarissa”, ”Esineissä” ja ”Maailmoissa” kertovat, missä komponenttia voi käyttää. ”Paikallisessa avatarissa” tarkoittaa vain paikallisen pelaajan käytössä olevaa avataria, ja ”Esineissä” viittaa propeihin. Merkintä ”Ei sallittu” tarkoittaa, että peli poistaa komponentin sisällön latautuessa. Merkintä ”Vain editorissa” puolestaan tarkoittaa, että CCK poistaa sen koonnin aikana.
 
-## Ydinkomponentit
+## Ydinkomponentit [#core]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -25,7 +25,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Ei sallittu | Rakennustilaan tarkoitettu vanhentunut maailmaan tuotava esine. |
 | [CVR World Modifiers](cvr-world-modifiers) | Ei sallittu | Vanha piilotettu komponentti, jonka peli jättää lataamatta. |
 
-## Vuorovaikutus
+## Vuorovaikutus [#interaction]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -41,7 +41,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Esineissä, Maailmoissa | Määrittää, avautuuko CVR:n näppäimistö syötekenttää varten. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Esineissä, Maailmoissa | Määrittää maailmakoordinaatistossa olevan Canvas-käyttöliittymän vuorovaikutusetäisyyden ja törmäyttimen. |
 
-## Animaatio ja tila
+## Animaatiot ja tilat [#animation-and-state]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -57,14 +57,14 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Translatable](cvr-translatable) | Ei sallittu | Vaihtaa tekstin, äänen tai objektit kielen mukaan. Peli poistaa komponentin ladatessaan sisällön. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Ei sallittu | Vanha tyhjä komponentti. |
 
-## Skriptaus
+## Skriptaus [#scripting]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
 | [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatareissa, Esineissä, Maailmoissa | Suorittaa Lua-skriptin peliasiakkaassa. |
 | [CVR Variable Buffer](cvr-variable-buffer) | Maailmoissa | Yksi liukuluku, jota vuorovaikutteiset komponentit, parametrivirrat ja skriptit voivat käyttää yhdessä. |
 
-## Ääni
+## Ääni [#audio]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -72,7 +72,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Maailmoissa | Kirjoittaa äänen taajuusspektrin tai ulostulon tiedot varjostimen parametreihin. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatareissa, Esineissä, Maailmoissa | Toistaa äänileikkeitä, kun hiukkasia syntyy tai häviää. |
 
-## Renderöinti ja materiaalit
+## Renderöinti ja materiaalit [#rendering-and-materials]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -95,7 +95,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Camera Helper](cvr-camera-helper) | Avatareissa, Esineissä, Maailmoissa | Ottaa kameralla kuvakaappauksia käyttäen korvaavia varjostimia. |
 | [Player Material Parser](player-material-parser) | Avatareissa, Esineissä, Maailmoissa | Vanhentunut. Pelaajien sijainnit ovat nykyään globaaleja varjostintaulukoita. |
 
-## Fysiikka ja alueet
+## Fysiikka ja alueet [#physics-and-zones]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -109,7 +109,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Paikallisessa avatarissa, Maailmoissa | 40 haptiikkapisteen rintakehäalue bHaptics TactSuit X40 -liiville. |
 | [FPR Exclusion](fpr-exclusion) | Paikallisessa avatarissa | Näyttää tai piilottaa luuketjuja ensimmäisen persoonan näkymässäsi. |
 
-## IK, liikkuminen ja ajoneuvot
+## IK, liikkuminen ja ajoneuvot [#ik-locomotion-and-vehicles]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -122,7 +122,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Wheel Controller](cvr-wheel-controller) | Esineissä, Maailmoissa | Ohjaa yhtä WheelCollider-komponenttia ja pyörän ulkoasua. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Esineissä, Maailmoissa | Muuntaa ajoneuvon syötteen pyörien vääntömomentiksi, jarrutukseksi ja ohjaukseksi. |
 
-## Verkko ja media
+## Verkkoliikenne ja media [#networking-and-media]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -130,7 +130,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Video Player](cvr-video-player) | Esineissä, Maailmoissa | Verkossa synkronoitu videosoitin, jossa on soittolistoja ja tapahtumia. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatareissa, Esineissä, Maailmoissa | Ohjaa blendshapeja kasvonseurantalaitteen tiedoilla. |
 
-## Pelimekaniikka
+## Pelimekaniikka [#gameplay]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -143,7 +143,7 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [Gun Controller](gun-controller) | Maailmoissa | Ampuma-ase, jossa on lipas ja tulitiloja. |
 | [Control Point](control-point) | Maailmoissa | Valtauspisteen asetukset. Pelin logiikka ei vielä käytä niitä. |
 
-## Vanhat ja vain editorissa käytettävät komponentit
+## Vanhat ja vain editorissa käytettävät komponentit [#legacy-and-editor-only]
 
 | Komponentti | Sallittu | Käyttötarkoitus |
 |-----------|------------|---------|
@@ -152,6 +152,6 @@ Sallittuja sisältötyyppejä ovat avatarit, paikallinen avatar (vain sillä het
 | [CVR Object Library](cvr-object-library) | Ei sallittu | Vanha piilotettu objektiluettelo. |
 | [CVR Warp Point](cvr-warp-point) | Ei sallittu | Vanha piilotettu siirtymispiste. |
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-Sallittujen luettelo perustuu tyyppiin `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` tiedostossa `Assembly-CSharp.dll`. Tieto vanhentumisesta tulee attribuutista `CVRComponent`, jonka tyyppi on `ABI.CCK.Components.CVRComponentAttribute` tiedostossa `Assembly-CSharp.dll`.
+Sallittujen komponenttien luettelo perustuu tyyppiin `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` kokoonpanossa `Assembly-CSharp.dll`. Tieto komponentin vanhentumisesta saadaan attribuutista `CVRComponent`, jonka tyyppi on `ABI.CCK.Components.CVRComponentAttribute` kokoonpanossa `Assembly-CSharp.dll`.

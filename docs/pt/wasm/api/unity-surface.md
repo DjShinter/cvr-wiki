@@ -1,15 +1,15 @@
 ---
 title: API exposta do UnityEngine
-description: Como o jogo gera e nomeia os bindings do Unity e do TMPro, quais são exclusivos de scripts de mundo e como as verificações de acesso e as proteções os limitam.
+description: Geração e nomenclatura dos bindings do Unity e do TMPro, recursos exclusivos de mundos e limites impostos pelas verificações de acesso e classes de proteção.
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-Quando seu script usa um tipo do Unity, a chamada passa por uma classe gerada para registrar bindings. Cada tipo com binding tem uma classe `<Type>Links`, com os métodos `BindWorld` e `BindProp` para registrar os bindings em dois linkers distintos. Scripts de mundo têm acesso a cerca de 6.970 funções do Unity. Scripts de avatar e prop têm cerca de 6.640. A criação de objetos, as alterações no estado global, a computação na GPU e a renderização direta são exclusivas de mundos. Toda chamada passa por uma verificação de escopo. As que exigem mais cuidado também passam por classes de proteção que ajustam ou rejeitam valores.
+Quando um script usa um tipo do Unity, a chamada passa por uma classe gerada para registrar bindings. Cada tipo com binding tem uma classe `<Type>Links`, cujos métodos `BindWorld` e `BindProp` registram os bindings em linkers distintos. Os scripts de mundo têm acesso a cerca de 6.970 funções do Unity, enquanto os de avatar e prop têm acesso a cerca de 6.640. A diferença está nos recursos exclusivos de mundos, que incluem a criação de objetos, as operações sobre o estado global, a computação na GPU e a renderização direta. Toda chamada passa por uma verificação de escopo, e as de maior risco passam também por classes de proteção que ajustam os valores aos limites permitidos ou os rejeitam.
 
-Consulte [Bindings disponíveis](bindings-surface.mdx) para ver a lista completa de tipos com binding.
+Esta página explica como funcionam os bindings. A lista completa de tipos com binding está em [Bindings disponíveis](bindings-surface.mdx).
 
-## Onde ficam as classes que registram bindings
+## Localização das classes que registram bindings [#where-the-binders-live]
 
 | Onde | Namespace (todos em `Assembly-CSharp.dll`) | Conteúdo |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ Consulte [Bindings disponíveis](bindings-surface.mdx) para ver a lista completa
 | CCK e jogo | `WasmScripting` | Classes de proteção |
 | Só no jogo, na branch public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importações para compatibilidade com o Unity 2022. A build public-scripting não as registra. |
 
-`WasmScripting.Bindings.RegisterBindings` chama todas as classes que registram bindings, e seu cabeçalho indica que o código é gerado automaticamente. O CCK usa sua própria cópia para executar scripts no modo de teste do editor. O cliente usa a cópia do jogo.
+O cabeçalho de `WasmScripting.Bindings.RegisterBindings` indica que o código é gerado automaticamente, e a rotina chama todas as classes que registram bindings. O CCK inclui uma cópia para executar scripts no modo de teste do editor, enquanto o cliente usa a cópia incluída no jogo.
 
-## Módulos de importação e nomes
+## Módulos de importação e nomes das funções [#import-modules-and-names]
 
-Os bindings do Unity são definidos em módulos de importação WASM com o mesmo nome do namespace .NET.
+Cada módulo de importação WASM que reúne bindings do Unity recebe o nome do namespace .NET correspondente.
 
 | Módulo de importação | Funções (linker de mundos) |
 | --- | --- |
@@ -36,9 +36,9 @@ Os bindings do Unity são definidos em módulos de importação WASM com o mesmo
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Esses números contam as funções geradas na build do jogo. As classes escritas à mão acrescentam algumas funções, como `Debug_fn_Log_1` e `Object_fn_Instantiate_1`.
+A contagem inclui as funções geradas na build do jogo. As classes escritas manualmente acrescentam outras, entre elas `Debug_fn_Log_1` e `Object_fn_Instantiate_1`.
 
-Os nomes das funções seguem o padrão `<Type>_<kind>_<Member>_<overload>`.
+Cada função recebe um nome no formato `<Type>_<kind>_<Member>_<overload>`.
 
 | Categoria | Exemplo | Significado |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ Os nomes das funções seguem o padrão `<Type>_<kind>_<Member>_<overload>`.
 | `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Método cujo sufixo numera as sobrecargas |
 | `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Construtor |
 
-Tipos aninhados usam um sublinhado na parte do nome que corresponde ao tipo (`ParticleSystem_MainModule_get_duration_1`). No seu script, use a API normal do Unity. O ambiente de execução do módulo que o CCK baixa (módulo 0.0.86) faz a ponte entre a API e esses nomes.
+Quando o tipo é aninhado, um sublinhado separa os nomes dos tipos, como em `ParticleSystem_MainModule_get_duration_1`. Os scripts usam a API habitual do Unity sem precisar mencionar esses nomes, pois o ambiente de execução do módulo que o CCK baixa (versão 0.0.86) encapsula as importações.
 
-## Dois linkers
+## Linkers de mundos e de props [#two-linkers]
 
-`BindingManager` monta os linkers uma vez por sessão.
+`BindingManager` prepara os dois linkers uma única vez por sessão.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,17 +65,17 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` chama apenas `RegisterBindings.RegisterProp` e as classes compartilhadas que registram bindings escritos à mão. Conteúdo de mundo usa `WasmManager.WorldLinker`. Avatares e props usam `WasmManager.PropLinker` (`WasmScriptingBridge`), então seus scripts veem a mesma API.
+`BindProp` chama apenas `RegisterBindings.RegisterProp` e as classes compartilhadas que registram bindings escritos manualmente. O conteúdo de mundos usa `WasmManager.WorldLinker`, enquanto avatares e props usam `WasmManager.PropLinker` (`WasmScriptingBridge`). Como avatares e props compartilham o mesmo linker, os scripts dos dois tipos de conteúdo têm acesso aos mesmos bindings.
 
-Uma função ausente no linker não impede o carregamento. Antes de instanciar o módulo, `WasmVM` preenche cada importação sem correspondência com uma implementação vazia que zera o retorno. Assim, se um script de prop chamar uma função exclusiva de mundos, ele recebe `0`, `false`, uma estrutura zerada ou uma string vazia, sem exceção. Se o retorno for um objeto, o identificador interno vem como `0`. O módulo trata esse valor como um objeto não nulo, diferente do que você pediu, pois só `-1` representa um valor nulo. Se o código compartilhado puder rodar em um prop, verifique o tipo de conteúdo antes de depender de uma chamada exclusiva de mundos.
+A ausência de uma função no linker não impede o carregamento. Antes de instanciar o módulo, `WasmVM` associa cada importação sem correspondência a uma implementação vazia que zera o retorno. Assim, quando um script de prop chama uma função exclusiva de mundos, a chamada retorna `0`, `false`, uma estrutura com os campos zerados ou uma string vazia, sem lançar exceção. Se a função retorna um objeto, o identificador interno é `0`. Como apenas `-1` representa um valor nulo, o módulo encapsula o resultado como um objeto não nulo, diferente daquele solicitado pela chamada. Se o código compartilhado puder ser executado em um prop, verifique o tipo de conteúdo antes de depender de uma chamada exclusiva de mundos.
 
-## Tipos exclusivos de mundos
+## Tipos exclusivos de mundos [#world-only-types]
 
-Sete classes têm um `BindProp` vazio: `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` e `AvatarBuilder`. Os bindings escritos à mão de `GraphicsBuffer.SetData` e `GetData` também são exclusivos de mundos. Builds antigas disponibilizavam dois membros para props por meio da classe que registrava os bindings de compatibilidade com o Unity 2022. Eram a sobrecarga de `Graphics.DrawMeshInstanced` com doze argumentos (a que termina em `Camera`, `LightProbeUsage` e `LightProbeProxyVolume`) e `RenderParams.lightProbeProxyVolume`. A build atual do jogo deixou de registrar essa classe, então os dois membros ficaram sem binding e toda chamada de `Graphics` em props cai em uma implementação vazia.
+O método `BindProp` está vazio nas classes que registram os bindings de `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` e `AvatarBuilder`. Os bindings escritos manualmente para `GraphicsBuffer.SetData` e `GetData` também são exclusivos de mundos. Em builds anteriores, a classe de compatibilidade com o Unity 2022 restabelecia, para props, o acesso a dois membros, a sobrecarga de `Graphics.DrawMeshInstanced` com doze argumentos (a que termina em `Camera`, `LightProbeUsage` e `LightProbeProxyVolume`) e `RenderParams.lightProbeProxyVolume`. Como a build atual do jogo deixou de registrar essa classe, os dois membros ficaram sem binding e todas as chamadas de `Graphics` em props passaram a usar implementações vazias.
 
-## Membros exclusivos de mundos
+## Membros exclusivos de mundos [#world-only-members]
 
-Mesmo nas classes compartilhadas, alguns membros ficam de fora do linker de props. Eles abrangem criação de objetos, estado global e renderização direta.
+Mesmo nas classes compartilhadas pelos dois linkers, alguns membros ficam de fora do linker de props. É o caso de membros usados para criar objetos, acessar o estado global ou renderizar diretamente.
 
 | Grupo | Membros |
 | --- | --- |
@@ -94,11 +94,11 @@ Mesmo nas classes compartilhadas, alguns membros ficam de fora do linker de prop
 | Renderização direta | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Renderização direta | `Texture2D.ReadPixels` |
 
-Você ainda pode ler essas propriedades (como `RenderSettings.fogColor` ou `Time.timeScale`) em qualquer tipo de conteúdo. Só a escrita é exclusiva de mundos.
+A leitura dessas propriedades, como `RenderSettings.fogColor` ou `Time.timeScale`, continua disponível para todos os tipos de conteúdo, enquanto a escrita é exclusiva de mundos.
 
-## Verificações de acesso
+## Verificações de acesso [#access-checks]
 
-Cada função gerada resolve seus identificadores internos e chama `CheckAccess` antes de acessar o Unity, como neste exemplo.
+Antes de acessar o Unity, cada função gerada resolve os identificadores internos envolvidos na chamada e executa `CheckAccess`, como mostra o trecho a seguir.
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,14 +107,14 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-O linker já determinou quais funções o script pode chamar, então a verificação não recebe mais o tipo de conteúdo como argumento. Ela compara dois critérios.
+Como o linker já define quais funções o script pode chamar, a verificação deixou de receber o tipo de conteúdo como argumento e avalia apenas os dois critérios a seguir.
 
 | Critério | Valores |
 | --- | --- |
 | Escopo de cada identificador interno que a chamada usa | `Self` (dentro do seu próprio conteúdo), `ExternalContent` (todo o restante na cena, incluindo objetos do CVR) ou `None` (recursos de prefab, sempre inacessíveis) |
 | Proprietário do script em execução | `Self` ou `Other` para props, `Any` para mundos |
 
-As classes geradas que registram bindings usam estas máscaras.
+As classes geradas que registram bindings aplicam a máscara de escopo correspondente à categoria de cada membro.
 
 | Categoria de membro | Máscara de escopo | Efeito |
 | --- | --- | --- |
@@ -122,19 +122,19 @@ As classes geradas que registram bindings usam estas máscaras.
 | Métodos de escrita e métodos que alteram o estado | `Self` | Você só pode alterar objetos dentro do seu próprio conteúdo. Os objetos passados como argumentos também são verificados. |
 | Membros estáticos | `Self` ou `Self` / `ExternalContent` | O escopo do alvo é passado como `Any`. A verificação de escopo sempre passa e só vale a verificação de proprietário. |
 
-As classes geradas passam `Any` como proprietário. Nessa build do jogo, `CVRScriptContext` só reconhece `CVRSpawnable` (prop) e `CVRWorld` (mundo), então a raiz de um avatar recebe o proprietário `None`, que falha até com a máscara de proprietário `Any`. Por isso, scripts de avatar têm o acesso negado em toda chamada do Unity que executa `CheckAccess`. Veja [Permissões](../permissions.md).
+Todas as classes geradas passam `Any` como máscara de proprietário. Nesta build do jogo, `CVRScriptContext` só reconhece `CVRSpawnable` (prop) e `CVRWorld` (mundo), de modo que a raiz de um avatar recebe `None` como contexto de proprietário e a verificação falha mesmo com a máscara `Any`. Por isso, toda chamada de um script de avatar à API do Unity que execute `CheckAccess` tem o acesso negado. As regras estão em [Permissões](../permissions.md).
 
-Quando a verificação falha, ela lança `WasmAccessDeniedException` dentro do módulo, com uma mensagem como `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Todo binding também lança `InvalidOperationException` se a chamada for feita fora da thread principal.
+Se a verificação falhar, a chamada lança `WasmAccessDeniedException` no módulo, com uma mensagem como `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Qualquer binding também lança `InvalidOperationException` quando a chamada ocorre fora da thread principal.
 
-### Objetos retornados por raycasts e consultas de sobreposição
+### Objetos retornados em raycasts e consultas de sobreposição [#objects-returned-by-raycasts-and-overlaps]
 
-`Physics.Raycast`, `OverlapSphere` e as outras consultas podem retornar colliders de jogadores, avatares, outros props ou do próprio jogo. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` atribui a cada objeto existente na cena o escopo `Self` (dentro do seu conteúdo) ou `ExternalContent` (todo o resto, inclusive objetos com a tag `ABI_INTERNAL_OBJECT`). Por isso, na build atual do jogo, ler `transform`, `gameObject`, `parent` ou `position` de um collider assim passa na verificação. O enum do jogo também declara `GameInternal`, mas esse valor nunca é atribuído.
+As consultas `Physics.Raycast`, `OverlapSphere` e afins podem retornar colliders de jogadores, avatares, outros props ou do próprio jogo. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` atribui a cada objeto existente na cena o escopo `Self` quando ele pertence ao conteúdo do próprio script, ou `ExternalContent` nos demais casos, inclusive para objetos com a tag `ABI_INTERNAL_OBJECT`. Por isso, nesta build do jogo, a verificação de acesso permite ler `transform`, `gameObject`, `parent` e `position` nesses colliders. O enum do jogo declara ainda `GameInternal`, mas nenhum objeto recebe esse escopo.
 
-Uma chamada lança uma exceção se o identificador interno tiver escopo `None` (um recurso de prefab), se o objeto tiver sido destruído depois que você obteve o identificador interno (`WasmInvalidHandleException`, identificador obsoleto) ou se você tentar escrever uma propriedade sem o escopo `Self`. Consultar `WasmUtils.GetScopeContext(obj)` antes de percorrer a hierarquia do objeto atingido é uma forma simples de se proteger contra os três casos. Veja o [Guia de criação de scripts para props](../prop-scripting.md#raycasting-from-a-prop).
+A chamada lança uma exceção em três situações. A primeira é quando o identificador interno tem escopo `None`, como ocorre com um asset de prefab. A segunda é quando o objeto foi destruído depois que o script obteve o identificador (`WasmInvalidHandleException`, pois o identificador perdeu a validade). A terceira é quando a chamada tenta escrever uma propriedade de um objeto sem o escopo `Self`. Consulte `WasmUtils.GetScopeContext(obj)` antes de percorrer a hierarquia do objeto atingido para reduzir o risco desses erros. O [Guia de scripts para props](../prop-scripting.md#raycasting-from-a-prop) descreve esse uso.
 
-## Proteções
+## Classes de proteção [#guards]
 
-Alguns bindings passam por classes de proteção antes de chamar o Unity. São elas `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` e `WasmScripting.WasmInputGate`. O CCK contém cópias correspondentes em seu próprio namespace `WasmScripting` (Assembly-CSharp.dll).
+Alguns bindings acessam o Unity por meio das classes de proteção `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` e `WasmScripting.WasmInputGate`. O CCK inclui cópias dessas classes no namespace `WasmScripting` do próprio pacote (Assembly-CSharp.dll).
 
 | Proteção | O que ela verifica ou limita |
 | --- | --- |
@@ -144,14 +144,14 @@ Alguns bindings passam por classes de proteção antes de chamar o Unity. São e
 | `WasmEngineGuards` | Ao escrever em `Light.cullingMask`, a classe descarta as camadas de 13 a 15 (máscara `57344`). `AudioClip.Create` exige de 1 a 8 canais, de 1000 a 192000 Hz e até 48.000.000 de amostras no total. `AudioSource.PlayClipAtPoint` e `GameObject.AddComponent<AudioSource>` encaminham a saída para o grupo do mixer de áudio do mundo. `Destroy` também retira o objeto da lista de limpeza do conteúdo. |
 | `WasmInputGate` | As leituras de `Input` retornam `0`, `false` ou uma string vazia enquanto o CVR bloqueia a entrada, por exemplo, quando um menu está com o foco. |
 
-Ao descarregar o mundo, `WasmGlobalStateGuards.RestoreAll` restaura o estado global. O método define `Time.timeScale = 1`, restaura a gravidade para `(0, -9.81, 0)` e repõe todas as máscaras de colisão de camadas 2D, a distância das sombras e as cascatas. Ele também faz a limpeza de shaders, texturas e NavMesh descrita acima.
+Quando o mundo é descarregado, `WasmGlobalStateGuards.RestoreAll` restaura o estado global. O método define `Time.timeScale = 1`, repõe a gravidade em `(0, -9.81, 0)` e restaura todas as máscaras de colisão entre camadas 2D, a distância das sombras e as cascatas, além de fazer a limpeza de shaders, texturas e NavMesh descrita acima.
 
-## Importações de compatibilidade
+## Importações para compatibilidade com o Unity 2022 [#compatibility-imports]
 
-Builds anteriores do jogo registravam `Legacy2022Links.Register` no final de `RegisterWorld` e `RegisterProp`, permitindo que registros posteriores no linker substituíssem os anteriores. Essa classe definia cerca de 130 nomes de importação dos bindings antigos do Unity 2022 para manter a vinculação de módulos compilados com a API anterior. Entre eles estavam os nomes `PhysicMaterial_*` (no Unity 6, o tipo se chama `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, membros antigos de `Physics2D` e `Rigidbody2D` e vários membros de `TMP_Text`. Essa classe só existiu no jogo.
+Em builds anteriores, o jogo registrava `Legacy2022Links.Register` ao final de `RegisterWorld` e de `RegisterProp`, permitindo que um registro posterior no linker substituísse um anterior. A classe definia cerca de 130 nomes de importação dos bindings antigos do Unity 2022 para que módulos compilados com a API anterior continuassem a encontrar essas funções no linker. Entre eles estavam `PhysicMaterial_*` (o tipo se chama `PhysicsMaterial` no Unity 6), `OffMeshLink_*`, `NavMeshLinkInstance_*`, membros antigos de `Physics2D` e `Rigidbody2D` e vários membros de `TMP_Text`. A classe era exclusiva do jogo e nunca fez parte do CCK.
 
-A build public-scripting que este site acompanha deixou de registrar essa classe. A public-nightly ainda registra. O módulo WASM do CCK continua importando esses nomes, então o jogo os preenche com implementações vazias. Um script que usa um deles compila e carrega, mas a chamada não tem efeito e retorna um valor padrão. [APIs não expostas](not-exposed.md#unity-2022-names-the-game-no-longer-binds) lista esses nomes e seus substitutos.
+A build public-scripting que esta wiki acompanha já não registra a classe, mas a public-nightly ainda a registra. Como o módulo WASM do CCK continua importando esses nomes, o jogo fornece implementações vazias para eles. Assim, um script que usa uma dessas importações compila e carrega, mas a chamada retorna um valor padrão sem produzir efeito. Os nomes e seus substitutos estão em [APIs não expostas](not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Bindings disponíveis](bindings-surface.mdx) lista todos os tipos com binding e indica os exclusivos de mundos. [APIs não expostas](not-exposed.md) reúne as APIs sem binding. [Permissões](../permissions.md) explica todas as regras de escopo e de proprietário, e [Funções do host do CVR](cvr-bindings.md) documenta o módulo de importação `CVR`.
+A página [Bindings disponíveis](bindings-surface.mdx) lista todos os tipos com binding e identifica os exclusivos de mundos, enquanto [APIs não expostas](not-exposed.md) reúne os recursos sem binding. As regras de escopo e de proprietário estão detalhadas em [Permissões](../permissions.md), e o módulo de importação `CVR` está documentado em [Funções do host do CVR](cvr-bindings.md).

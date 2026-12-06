@@ -1,16 +1,16 @@
 ---
 title: "Suivi du visage par OSC"
-description: "Comment les paramètres OSC alimentent à la fois l’Animator et le tampon de suivi du visage, avec la liste des paramètres Unified Expressions reconnus par les modules OSC de ChilloutVR (yeux, sourcils, bouche, mâchoire et langue)."
+description: "Transmission des valeurs OSC à l’Animator et au tampon de suivi du visage, avec la liste complète des paramètres Unified Expressions reconnus par les modules OSC de ChilloutVR pour les yeux, les sourcils, la bouche, la mâchoire et la langue."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Chaque valeur flottante OSC envoyée à `/avatar/parameters/<Name>` alimente deux files d’attente, celle des paramètres d’Animator de l’avatar et celle des paramètres de suivi du visage. Quand le module OSC de suivi des yeux ou de la bouche est actif, les noms de cette page pilotent donc le suivi du visage, même si votre Animator ne les déclare pas. Les valeurs OSC de type `int` et `bool` mettent seulement à jour le paramètre d’Animator. Les modules OSC des yeux et de la bouche cessent de signaler des données après 5 s sans paramètre reconnu.
+Toute valeur flottante envoyée par OSC à `/avatar/parameters/<Name>` entre dans deux files d’attente, l’une pour les paramètres de l’Animator de l’avatar et l’autre pour le suivi du visage. Lorsque le suivi des yeux ou de la bouche est assuré par le module OSC correspondant, les valeurs reçues sous les noms indiqués ici pilotent le suivi du visage, que l’Animator déclare ou non ces paramètres. Les valeurs OSC de type `int` et `bool` alimentent uniquement l’Animator. Les modules OSC de suivi oculaire et de suivi de la bouche cessent de signaler des données s’ils ne reçoivent aucun paramètre reconnu pendant 5 s.
 
-## Fonctionnement de la double écriture
+## Écriture dans l’Animator et le suivi du visage [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` analyse l’adresse et le type de la valeur.
+`OSCAvatarModule.HandleIncoming` examine l’adresse et le type de la valeur reçue.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,20 +28,20 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-L’empreinte du bloc de données de suivi du visage est calculée à partir du dernier segment du chemin, délimité par `/`.
+Pour le bloc de données du suivi du visage, le jeu calcule l’empreinte à partir de la partie du chemin qui suit le dernier `/`.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Les adresses `/avatar/parameters/EyeLidRight` et `/avatar/parameters/v2/EyeLidRight` produisent donc la même empreinte pour le suivi du visage. La file d’attente de l’Animator de l’avatar utilise le segment complet (`v2/EyeLidRight`) comme nom de paramètre. Les noms préfixés au format VRC restent ainsi distincts des paramètres d’Animator sans préfixe, sauf si votre avatar déclare un paramètre qui s’appelle exactement `v2/Foo`.
+Les adresses `/avatar/parameters/EyeLidRight` et `/avatar/parameters/v2/EyeLidRight` produisent ainsi la même empreinte pour le suivi du visage. La file d’attente de l’Animator conserve comme nom de paramètre tout ce qui suit le préfixe de l’adresse (`v2/EyeLidRight` dans le second exemple). Un nom préfixé de type VRC ne peut donc atteindre qu’un paramètre déclaré sous le nom préfixé exact, par exemple `v2/Foo`.
 
-Côté Animator, l’écriture passe toujours par `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, comme expliqué dans [Écriture des paramètres](/avatars/parameter-setters/).
+L’Animator reçoit toujours ces écritures par `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, dont le rôle est décrit dans [Écriture des paramètres](/avatars/parameter-setters/).
 
-## Paramètres des yeux et des sourcils
+## Paramètres des yeux et des sourcils [#eye-and-brow-parameters]
 
-Le module OSC de suivi des yeux (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) reconnaît les noms suivants.
+Le tableau recense les noms reconnus par le module OSC de suivi oculaire (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`).
 
 | Paramètre | Effet |
 | --- | --- |
@@ -54,11 +54,11 @@ Le module OSC de suivi des yeux (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackin
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Haussement de l’extrémité intérieure du sourcil. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Haussement de l’extrémité extérieure du sourcil. |
 
-`PupilDiameterRight` et `PupilDiameterLeft` remplacent le paramètre unique `PupilDilation` des versions précédentes du jeu. Comme le module établit la plage de valeurs en cours d’exécution, les premières valeurs reçues après son démarrage peuvent produire des résultats irréguliers.
+Les paramètres `PupilDiameterRight` et `PupilDiameterLeft` remplacent `PupilDilation`, qui était le seul paramètre de dilatation des pupilles dans les anciens builds. Le module établit la plage de valeurs à mesure qu’il reçoit des données, de sorte que la conversion des premières valeurs peut être irrégulière.
 
-## Bouche, mâchoire et langue (Unified Expressions)
+## Bouche, mâchoire et langue (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-Le module OSC de suivi de la bouche (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) associe chaque nom d’Unified Expressions v2 à une expression de la bouche. Il reconnaît les noms suivants.
+Le module OSC de suivi de la bouche (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) associe chacun des noms Unified Expressions v2 ci-dessous à une expression de la bouche.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +91,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` et `NeckFlexLeft` sont nouveaux dans la version actuelle du jeu.
+Le build actuel introduit `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` et `NeckFlexLeft`.
 
-### Paramètres bipolaires de la bouche
+### Paramètres bipolaires de la bouche [#bipolar-mouth-parameters]
 
-Certains paramètres contiennent un seul nombre flottant signé. Selon le signe, le module écrit dans l’un ou l’autre des deux emplacements d’expression correspondants.
+Certains paramètres fournissent une seule valeur flottante signée. En fonction du signe, le module écrit dans l’une ou l’autre des deux entrées d’expression Unified Expressions associées au paramètre.
 
 | Paramètre | Effet d’une valeur positive | Effet d’une valeur négative |
 |-----------|-----------------------|-----------------------|
@@ -110,12 +110,16 @@ Certains paramètres contiennent un seul nombre flottant signé. Selon le signe,
 | `TongueArchY` | langue courbée vers le haut | langue courbée vers le bas |
 | `TongueShape` | forme positive | forme négative |
 
-Le paramètre d’Animator reçoit toujours la valeur flottante signée brute. Seul le suivi du visage répartit la valeur entre les deux expressions.
+Le paramètre de l’Animator reçoit la valeur flottante brute avec son signe. La répartition entre les expressions intervient uniquement dans le suivi du visage.
 
-## Délai d’expiration
+## Délai de validité des données [#timeout]
 
-Les deux modules mémorisent le moment où ils ont reçu leur dernier paramètre reconnu. Après 5 s sans paramètre reconnu, `IsDataAvailable()` renvoie `false` jusqu’à l’arrivée de nouvelles données. La méthode renvoie aussi `false` tant que le serveur OSC est arrêté.
+Les deux modules gardent en mémoire le moment de la réception du dernier paramètre reconnu. Au bout de 5 s sans nouveau paramètre reconnu, `IsDataAvailable()` renvoie `false` jusqu’à l’arrivée de nouvelles données. La méthode renvoie aussi `false` tant que le serveur OSC est à l’arrêt.
 
-## Paramètres exposés par OSCQuery
+## Paramètres exposés par OSCQuery [#oscquery-surface]
 
-Quand le serveur OSC est lié à une adresse, `OSCAvatarModule.SetupOSCQuery` expose tous les paramètres de l’avatar sous `/avatar/parameters/...`. Si le module OSC de suivi des yeux est actif, il ajoute aussi les noms de suivi des yeux préfixés par `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight`, entre autres), même si l’Animator de l’avatar ne les déclare pas. Il en va de même pour le module de suivi de la bouche. Un client OSCQuery distant peut ainsi envoyer les données de suivi du visage via le canal standard `/avatar/parameters/` sans que vous ayez à déclarer chaque expression sur l’avatar.
+Dès qu’un serveur OSC est lié à une adresse, `OSCAvatarModule.SetupOSCQuery` expose tous les paramètres de l’avatar sous `/avatar/parameters/...`. Si le module actif de suivi oculaire est le module OSC, la méthode ajoute les noms des paramètres oculaires préfixés par `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight`, entre autres), même lorsque l’Animator de l’avatar ne les déclare pas. Le même principe s’applique au module OSC de suivi de la bouche lorsqu’il est actif. Un client OSCQuery distant peut ainsi envoyer les données de suivi du visage par le canal standard `/avatar/parameters/`, sans qu’il soit nécessaire de déclarer chaque expression sur l’avatar.
+
+:::note[À venir dans public-nightly]
+Depuis le build 27002562 (2026-11-29), le jeu accepte aussi les données de suivi du visage dans un seul message OSC à l’adresse `/tracking/face/v1`. Son unique argument est un bloc de données de 102 octets exactement, à raison d’un octet par expression Unified Expressions. La plage de 0 à 255 est ramenée à l’intervalle de 0 à 1. Le module OSC de suivi oculaire lit les 26 premiers octets et celui de suivi de la bouche les 76 suivants. Le jeu ignore tout bloc d’une autre longueur. OSCQuery expose aussi `/avatar/name`, le nom de l’avatar actuel sous forme de chaîne en lecture seule, et `/avatar/avatarfullfacetracking`, un booléen en lecture seule. Celui-ci vaut vrai si l’avatar dispose du suivi du visage, si aucun de ses paramètres synchronisés ne porte un nom préfixé par `v2/` et si un module OSC de suivi oculaire ou de suivi de la bouche est en cours d’exécution. L’application émettrice peut consulter ce booléen pour choisir entre l’envoi du bloc de données et le canal `/avatar/parameters/`.
+:::

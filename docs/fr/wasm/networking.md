@@ -1,18 +1,18 @@
 ---
-title: Réseau
-description: Comment les scripts WASM de CVR envoient des messages sous forme d’octets aux autres joueurs, et comment le jeu les regroupe, limite leur débit et les écarte.
+title: Échanges réseau
+description: Envoi de messages sous forme d’octets aux autres joueurs par les scripts WASM de CVR, regroupement par lots, limites de débit et conditions de rejet.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 sourceHash: "9178d37f6309"
 ---
 
-Avec `Networking.SendMessage`, un script communique avec ses copies sur les autres clients. L’appel met un bloc de données en file d’attente pour tous les autres joueurs ou pour une liste d’identifiants réseau de joueurs. À chaque cycle réseau, CVR regroupe les envois de chaque VM dans des messages réseau de mod. Chaque VM dispose d’un débit soutenu de 8 Ko/s, d’une marge de 32 Ko en pointe et d’une file d’attente de 256 Ko. Un message peut contenir jusqu’à 8 113 octets.
+`Networking.SendMessage` permet à un script de communiquer avec ses copies sur les autres clients. L’appel met un bloc de données en file d’attente pour tous les autres joueurs ou pour les seuls joueurs dont l’identifiant réseau figure dans la liste fournie. À chaque cycle réseau, CVR regroupe les envois en attente de chaque VM dans des messages réseau de mod. Le débit soutenu est de 8 Ko/s par VM, avec un budget d’envoi en pointe de 32 Ko et une file d’attente de 256 Ko. Un message peut contenir jusqu’à 8 113 octets.
 
-L’API est disponible dans les deux éditeurs de liens. Les mondes, les props et les avatars peuvent donc l’appeler. Dans la version actuelle du jeu, les messages émis par la copie de l’avatar sur le client du joueur qui le porte ne parviennent jamais aux autres copies (voir [Regroupement et envoi des lots](#batching-and-flushing)).
+L’API figure dans les deux éditeurs de liens, ce qui la rend accessible aux scripts de monde, de prop et d’avatar. Dans la version actuelle du jeu, les messages que le script d’un avatar envoie depuis le client du joueur qui le porte ne parviennent toutefois jamais aux autres copies de l’avatar (voir [Regroupement et envoi des lots](#batching-and-flushing)).
 
-## API du module invité
+## API du module invité [#guest-api]
 
-Côté invité, l’API est exposée par `WasmScripting.Networking` (`WasmScripting.Networking`).
+Le type `WasmScripting.Networking` expose les opérations réseau du module invité.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -31,11 +31,11 @@ public static long GetServerStartTime();
 public static long GetServerUptime();
 ```
 
-Pour préparer les blocs de données, utilisez généralement [BufferWriter et BufferReader](api/buffer-reader-writer.md).
+Les blocs de données échangés par `WasmScripting.Networking` se préparent et se relisent généralement à l’aide de [BufferReader et BufferWriter](api/buffer-reader-writer.md).
 
-## Imports hôtes
+## Imports hôtes [#host-imports]
 
-Tous ces imports se trouvent dans le module `CVR` et sont fournis par `NetworkingBindings`. Aucun n’appelle `CheckAccess`.
+Dans le module `CVR`, `NetworkingBindings` fournit tous les imports de ce tableau, dont aucun n’appelle `CheckAccess`.
 
 | Import | Signature | Remarques |
 | --- | --- | --- |
@@ -47,41 +47,41 @@ Tous ces imports se trouvent dans le module `CVR` et sont fournis par `Networkin
 | `Networking_fn_GetServerStartTime_1` | `() -> i64` | Renvoie 0 dans cette version. |
 | `Networking_fn_GetServerUptime_1` | `() -> i64` | Horodatage Unix actuel en ms moins l’heure de démarrage. Dans cette version, la valeur correspond donc à l’horodatage actuel. |
 
-Le module invité traite lui-même l’indicateur `loopback`. L’hôte ne le reçoit jamais.
+L’indicateur `loopback` est traité entièrement dans le module invité et ne parvient jamais à l’hôte.
 
-## Modes de livraison
+## Modes de livraison [#delivery-modes]
 
-Les modes sont définis dans l’énumération `SendType`.
+L’énumération `SendType` définit les modes de livraison.
 
 ```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-L’hôte distingue deux modes de livraison. `Reliable` utilise la livraison fiable et les deux autres modes utilisent la livraison non fiable. Utilisez `Reliable` pour les événements ponctuels, par exemple la fin d’un tour ou un appui sur un bouton. Utilisez `Unreliable` pour les mises à jour fréquentes dont seule la dernière valeur compte. Si l’ordre de ces mises à jour compte, ajoutez votre propre numéro de séquence.
+L’hôte ramène ces trois modes à deux. Il assure une livraison fiable avec `Reliable` et une livraison non fiable dans les deux autres cas. Choisissez `Reliable` pour les événements ponctuels, comme la fin d’un tour ou l’appui sur un bouton, et `Unreliable` pour les mises à jour fréquentes dont seule la dernière valeur compte. Si l’ordre de ces mises à jour a de l’importance, numérotez-les dans le script.
 
-## Envoi
+## Envoi [#sending]
 
-`WasmNetworkManager.SendMessage` écarte le message sans signaler d’erreur dans quatre cas. Le client ne peut pas envoyer de message à cet instant (`TempNetworkManager.CanSendMessage()` vaut false), le bloc de données dépasse 8 128 octets avec ses 15 octets d’en-têtes, la file d’attente de la VM dépasserait 262 144 octets ou aucun des identifiants fournis ne correspond à un joueur distant connu.
+`WasmNetworkManager.SendMessage` écarte le message sans signaler d’erreur si le client ne peut pas émettre à ce moment-là (`TempNetworkManager.CanSendMessage()` renvoie faux), si le bloc de données et ses 15 octets d’en-tête dépassent ensemble 8 128 octets, ou si l’ajout du message ferait dépasser 262 144 octets à la file d’attente de la VM. Il écarte également le message lorsqu’une liste de destinataires est fournie et qu’aucun de ses identifiants ne correspond à un joueur distant connu du client.
 
-Votre propre identifiant client est retiré de la liste des destinataires. Si la liste dépasse 28 joueurs, le message est copié et mis en file d’attente pour chaque groupe de destinataires.
+Le client expéditeur retire son propre identifiant de la liste des destinataires. Au-delà de 28 joueurs, il répartit les destinataires en plusieurs groupes et met une copie du message en file d’attente pour chacun.
 
-## Regroupement et envoi des lots
+## Regroupement et envoi des lots [#batching-and-flushing]
 
-`FlushMessages` s’exécute pendant la phase `Initialization` de la boucle d’exécution de Unity et effectue les opérations suivantes pour chaque VM.
+`FlushMessages` traite la file d’attente de chaque VM pendant la phase `Initialization` de la boucle d’exécution de Unity, dans l’ordre suivant.
 
-1. Décrémente le compteur d’octets envoyés à raison de 8 192 octets par seconde.
-2. Attend le prochain envoi de lots, prévu `1 / MetaPort.SystemTickRate` secondes après le précédent.
-3. Vide toute la file d’attente si le client ne peut pas envoyer.
-4. Regroupe les messages consécutifs qui ont le même niveau de fiabilité et les mêmes destinataires dans un lot de 8 128 octets au maximum (11 octets d’en-tête par lot et 4 octets par message).
-5. Reporte l’envoi du lot si le compteur dépasserait 32 768 octets comptabilisés et arrête le traitement pour ce cycle.
+1. Le compteur d’octets envoyés diminue à raison de 8 192 octets par seconde.
+2. Le traitement attend le prochain envoi, prévu `1 / MetaPort.SystemTickRate` secondes après le précédent.
+3. Si le client ne peut pas émettre, tous les messages en attente sont supprimés.
+4. Les messages qui se suivent dans la file et qui partagent le même niveau de fiabilité et les mêmes destinataires forment un lot de 8 128 octets au plus, dont 11 octets d’en-tête pour le lot et 4 par message.
+5. Si l’envoi du lot porte le compteur au-delà de 32 768 octets, le lot reste en attente et le traitement s’arrête pour ce cycle.
 
-Chaque lot contient le `NetworkId` de sa VM. Sur les autres clients, seule la VM qui porte le même identifiant reçoit le lot. Cet identifiant est une empreinte du nom de l’objet racine du contenu (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` dans `Assembly-CSharp.dll`). Le nom de la racine d’un monde ou d’un prop est le même sur tous les clients, ce qui permet de retrouver ses copies.
+Chaque lot contient le `NetworkId` de la VM qui l’a émis, si bien que, sur les autres clients, seule une VM de même identifiant peut le recevoir. Cet identifiant correspond à l’empreinte du nom de l’objet racine du contenu (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` dans `Assembly-CSharp.dll`). Les copies d’un monde ou d’un prop ont donc le même identifiant, puisque leur racine porte le même nom sur tous les clients.
 
-Dans la version actuelle du jeu, l’identifiant de la copie locale d’un avatar diffère de celui de ses copies distantes. La racine d’un avatar est l’objet joueur dont il dépend. Sur les clients distants, cet objet porte l’identifiant utilisateur du joueur qui porte l’avatar. Sur le client de ce joueur, l’objet s’appelle `_PLAYERLOCAL`. Lorsque l’avatar se charge, le tag de l’objet est déjà passé de `Player` à `LocalPlayer`. La branche qui utilise l’identifiant utilisateur ne s’exécute donc jamais et la copie locale se retrouve avec un identifiant différent. Les autres clients ignorent les messages émis par cette copie, à moins qu’ils ne les remettent au script de leur propre avatar, s’il en possède un. Les messages destinés à la copie locale ne lui parviennent jamais. Deux copies distantes ont le même identifiant et peuvent communiquer entre elles. Si vous avez besoin d’une logique réseau pour un avatar, placez-la dans un prop qui lui est attaché, comme dans l’exemple [Afficher ou masquer les accessoires](/wasm/examples/avatar/accessory-toggle/).
+Dans la version actuelle du jeu, la copie locale d’un avatar n’a pas le même identifiant que ses copies distantes. L’avatar a pour racine l’objet joueur auquel il est rattaché. Sur les clients distants, cet objet a pour nom l’identifiant utilisateur du joueur qui porte l’avatar. Sur le client de ce joueur, il s’appelle `_PLAYERLOCAL` et, au chargement de l’avatar, son tag est déjà passé de `Player` à `LocalPlayer`. Le code qui utilise l’identifiant utilisateur ne s’exécute donc pas pour la copie locale. Les autres clients ignorent les messages qu’elle envoie ou les transmettent au script de leur propre avatar si celui-ci en possède un. Dans l’autre sens, les messages destinés à la copie locale n’arrivent jamais. Les copies de l’avatar sur les clients de deux autres joueurs ont, elles, le même identifiant et peuvent communiquer entre elles. Pour les échanges réseau d’un avatar, placez le script qui les gère dans un prop attaché à l’avatar, comme dans l’exemple [Bascule des accessoires de l’avatar](/wasm/examples/avatar/accessory-toggle/).
 
-## Réception
+## Réception [#receiving]
 
-Sur le client qui reçoit le message, le jeu retrouve la VM à partir du `NetworkId`, retrouve le `Player` correspondant à l’expéditeur, puis appelle l’export du module invité `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` une fois par message. Cet export déclenche `Networking.OnReceiveMessage` dans le module invité.
+Sur le client destinataire, le jeu repère la VM d’après le `NetworkId` et identifie le `Player` qui a envoyé le message. Pour chaque message reçu, il appelle ensuite l’export `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`, qui déclenche `Networking.OnReceiveMessage` dans le module invité.
 
 ```csharp
 void Start()
@@ -93,11 +93,11 @@ void Start()
 }
 ```
 
-Le client ignore les messages des joueurs qu’il ne connaît pas encore.
+Un message est ignoré tant que son expéditeur est inconnu du client destinataire.
 
-## Limites en octets
+## Limites en octets [#size-budget]
 
-Voici les constantes de `WasmNetworkManager`.
+`WasmNetworkManager` fixe les limites suivantes.
 
 | Constante | Valeur | Signification |
 | --- | --- | --- |
@@ -106,19 +106,19 @@ Voici les constantes de `WasmNetworkManager`.
 | `MaxBytesQueued` | 262144 | Capacité maximale de la file d’attente par VM |
 | `MaxBatchBytes` | 8128 | Taille maximale d’un lot. Un bloc de données seul peut contenir jusqu’à 8 113 octets. |
 
-`WillMessageBeDropped(size)` renvoie true si la file d’attente déborderait ou si `size + 15 > 8128`. Pour surveiller le compteur d’octets envoyés en pointe, consultez `NetworkCloggedPercentage()` et réduisez la fréquence des envois tant que sa valeur reste élevée. Elle peut dépasser 1.
+`WillMessageBeDropped(size)` renvoie vrai si l’ajout du message ferait déborder la file d’attente ou si `size + 15 > 8128`. Ce contrôle ignore le compteur qui sert à limiter les envois en pointe. Pour suivre ce compteur, consultez `NetworkCloggedPercentage()` et réduisez la fréquence des envois tant que la valeur renvoyée reste élevée. Cette valeur peut dépasser 1.
 
-En pratique, gardez les messages fréquents courts et envoyez-les en mode non fiable. Au-delà d’environ 8 Ko, découpez les données en fragments munis de marqueurs que le destinataire pourra réassembler. Sautez les mises à jour facultatives lorsque `NetworkCloggedPercentage()` augmente.
+Pour les envois fréquents, limitez la taille des messages et choisissez la livraison non fiable. Au-delà d’environ 8 Ko, découpez les données en fragments et ajoutez des marqueurs pour que le destinataire puisse les réassembler. Tant que `NetworkCloggedPercentage()` augmente, suspendez les mises à jour non essentielles.
 
-## Destinataires
+## Destinataires [#addressing]
 
-Utilisez l’identifiant réseau de type `short` renvoyé par `Player.GetNetworkId()` pour désigner un joueur. Vous pouvez obtenir la liste des joueurs avec `Player.GetAllPlayers()` ou `Player.GetRemotePlayers()`. Si la liste d’identifiants est vide ou nulle, le message est diffusé à tous les autres joueurs de l’instance. Pour que l’expéditeur reçoive aussi son propre message, passez `loopback: true`.
+Les destinataires sont désignés par leur identifiant réseau, la valeur de type `short` que renvoie `Player.GetNetworkId()`. Les méthodes `Player.GetAllPlayers()` et `Player.GetRemotePlayers()` permettent d’énumérer les joueurs. Une liste d’identifiants vide ou nulle diffuse le message à tous les autres joueurs de l’instance. Pour que le client expéditeur reçoive lui aussi le message, passez `loopback: true`.
 
-## Choisir qui fait autorité
+## Choix du joueur qui fait autorité [#authority-patterns]
 
-La méthode la plus simple consiste à confier l’écriture de l’état partagé à un seul joueur. Les autres joueurs le consultent en lecture seule. Dans un monde, on pourrait choisir le propriétaire de l’instance, mais `Networking.GetInstanceOwner()` reste à implémenter dans la version actuelle du jeu. La fonction hôte de `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) renvoie la référence brute `0`. Le module invité reçoit donc une enveloppe `Player` qui ne correspond à aucun joueur réel, et `GetInstanceOwner() == LocalPlayer.PlayerObject` n’est jamais vrai, quel que soit le client. `OnInstanceOwnerChange` se déclenche uniquement quand le propriétaire change. Avant ce premier changement, le script n’a aucun moyen de savoir qui possède l’instance.
+La méthode la plus simple consiste à confier l’écriture de l’état partagé à un seul joueur, les autres se contentant de le lire. Le propriétaire de l’instance serait le choix naturel dans un monde, mais `Networking.GetInstanceOwner()` reste une implémentation provisoire dans la version actuelle du jeu. La fonction hôte de `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) renvoie la référence brute `0`, de sorte que le module invité reçoit une enveloppe `Player` qui ne représente aucun joueur réel. La comparaison `GetInstanceOwner() == LocalPlayer.PlayerObject` n’est donc vraie sur aucun client. Comme `OnInstanceOwnerChange` ne se déclenche que lorsque le propriétaire change, l’événement ne permet pas de connaître le propriétaire initial.
 
-Faites en sorte que chaque client choisisse lui-même le même joueur pour faire autorité. `Player.GetAllPlayers()` renvoie les joueurs distants et le joueur local. Le serveur attribue les identifiants réseau, qui sont donc identiques sur tous les clients. Choisissez le joueur dont l’identifiant réseau est le plus bas pour que tous les clients arrivent au même résultat sans échanger de messages.
+Chaque client peut déterminer de son côté quel joueur fait autorité. `Player.GetAllPlayers()` renvoie les joueurs distants ainsi que le joueur local, et comme le serveur attribue les identifiants réseau, un joueur a le même identifiant sur tous les clients. Choisissez le joueur dont l’identifiant réseau est le plus petit afin que tous les clients désignent le même joueur sans échanger de messages.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -143,17 +143,17 @@ public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
 public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
 ```
 
-Vérifiez `IsAuthority()` avant chaque écriture locale. À la réception, n’acceptez l’état que si `sender == GetAuthority()`. Dans `OnPlayerJoined`, le joueur qui fait autorité envoie l’état courant au nouvel arrivant. Dans `OnPlayerLeft`, `GetAllPlayers()` peut encore renvoyer le joueur qui vient de partir. Passez-le dans `ignore`. Si ce joueur faisait autorité, celui qui a l’identifiant suivant prend aussitôt le relais et rediffuse l’état dont il dispose. Tous les clients conservent ainsi le même état. `GetAllPlayers()` peut renvoyer les joueurs dans un ordre différent d’un client à l’autre. Pour attribuer les équipes ou l’ordre des tours, triez ou comparez les identifiants réseau. Les exemples [Compteur synchronisé sur le réseau](examples/06-networked-counter.md), [Jeu au tour par tour](examples/world/turn-based.md) et [Jeu de rôle en réseau](examples/world/networked-rpg.md) montrent la méthode complète.
+Autorisez l’écriture locale uniquement si `IsAuthority()` renvoie vrai et, à la réception, acceptez l’état uniquement si `sender == GetAuthority()`. Dans `OnPlayerJoined`, le client du joueur qui fait autorité transmet l’état courant au nouvel arrivant. Dans `OnPlayerLeft`, comme `GetAllPlayers()` peut encore inclure le joueur qui vient de partir, passez ce joueur dans `ignore`. S’il faisait autorité, le joueur dont l’identifiant est le plus petit parmi ceux qui restent prend aussitôt le relais et rediffuse le dernier état dont il dispose, ce qui maintient les clients synchronisés. Comme `GetAllPlayers()` renvoie les joueurs dans un ordre qui varie d’un client à l’autre, ne vous fiez jamais à leur position dans la liste pour attribuer des rôles, par exemple pour composer les équipes ou fixer l’ordre des tours. Triez ou comparez les joueurs par identifiant réseau. Les exemples [Compteur synchronisé sur le réseau](examples/06-networked-counter.md), [Jeu au tour par tour](examples/world/turn-based.md) et [Jeu de rôle en réseau](examples/world/networked-rpg.md) illustrent la méthode de bout en bout.
 
-Pour un prop, le joueur qui l’a fait apparaître en est le propriétaire. Vérifiez-le avec `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` et, à la réception, comparez l’expéditeur au résultat de `Prop.GetCurrentProp().GetSpawner()`.
+Dans le cas d’un prop, le rôle revient au joueur qui l’a fait apparaître, puisqu’il en est le propriétaire. Avant l’envoi, vérifiez la condition `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` et, à la réception, comparez l’expéditeur au joueur renvoyé par `Prop.GetCurrentProp().GetSpawner()`.
 
-Une deuxième méthode consiste à laisser chaque joueur écrire uniquement son propre état. Elle est peu coûteuse, mais les mises à jour peuvent se croiser. Ajoutez un horodatage ou un numéro de séquence. Une troisième méthode consiste à envoyer des actions ponctuelles en mode fiable et à laisser chaque client les appliquer lui-même.
+Une deuxième méthode consiste à limiter chaque joueur à l’écriture de son propre état. Elle coûte peu, mais comme les mises à jour peuvent se croiser, ajoutez un horodatage ou un numéro de séquence. Une troisième méthode consiste à utiliser la livraison fiable pour transmettre des actions ponctuelles que chaque client applique de son côté.
 
-Les scripts d’un prop ou d’un avatar s’exécutent sur tous les clients qui ont chargé le contenu. Dans un prop, vérifiez `WasmUtils.GetOwnerContext()` si seul le joueur qui l’a fait apparaître doit envoyer des messages. Dans un avatar, cet appel renvoie `None` dans la version actuelle du jeu. Comparez alors le résultat de `Avatar.GetCurrentAvatar().GetWearer()` à `LocalPlayer.PlayerObject`.
+Quelle que soit la méthode retenue, les scripts d’un prop ou d’un avatar s’exécutent sur tous les clients qui ont chargé le contenu. Pour réserver l’envoi de messages au joueur qui a fait apparaître le prop, vérifiez `WasmUtils.GetOwnerContext()`. Comme cet appel renvoie `None` dans un script d’avatar dans la version actuelle du jeu, comparez le résultat de `Avatar.GetCurrentAvatar().GetWearer()` à `LocalPlayer.PlayerObject`.
 
-## Props
+## Props [#props]
 
-Dans la version actuelle du jeu, le réseau fonctionne de la même façon pour les props et pour les mondes. Leurs VM exécutent le même code de `WasmScripting.WasmNetworkManager` et utilisent les mêmes constantes. Comme aucun des imports n’effectue de contrôle d’accès, toutes les copies peuvent envoyer des messages, autant celle du joueur qui a fait apparaître le prop que celles des autres joueurs.
+Dans la version actuelle du jeu, le réseau repose sur le même mécanisme pour les props et les mondes. Leurs VM utilisent le même code, celui de `WasmScripting.WasmNetworkManager`, avec les mêmes constantes. En l’absence de contrôle d’accès dans les imports, chaque copie du prop peut émettre, qu’elle s’exécute sur le client du joueur qui l’a fait apparaître ou sur celui d’un autre joueur.
 
 | Question | Réponse dans la version actuelle du jeu |
 | --- | --- |
@@ -163,9 +163,9 @@ Dans la version actuelle du jeu, le réseau fonctionne de la même façon pour l
 | Déplacement du prop | Le jeu synchronise les props par un système distinct, qui ne passe pas par `WasmNetworkManager` et n’utilise pas ce budget. Il reste à confirmer si ce système prend en compte les déplacements de la racine effectués uniquement par un script. Des créateurs indiquent que la synchronisation fonctionne si le prop exécute aussi un `CVRParameterStream` sur le client du joueur qui l’a fait apparaître. Faites un essai avant de vous y fier. |
 | Messages écartés sans erreur | `SendMessage` se termine sans erreur si le client ne peut pas envoyer, si le message dépasse 8 113 octets, si la file d’attente dépasserait 262 144 octets ou si les identifiants fournis désignent uniquement votre propre client ou des joueurs inconnus. La file d’attente est vidée à la déconnexion. |
 
-Puisque toutes les copies peuvent émettre, vérifiez `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` avant d’envoyer un message qui fait autorité. À la réception, comparez l’expéditeur au résultat de `Prop.GetCurrentProp().GetSpawner()`. L’exemple [Prop pour lancer un dé](examples/prop/dice-roller.md) fait les deux vérifications.
+Puisque toutes les copies peuvent émettre, réservez l’envoi de messages qui font autorité au client pour lequel `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. À la réception, comparez l’expéditeur au joueur renvoyé par `Prop.GetCurrentProp().GetSpawner()`. L’exemple [Lancer de dé avec un prop](examples/prop/dice-roller.md) illustre ces deux vérifications.
 
-## Source
+## Source [#source]
 
 | Source | Contenu |
 | --- | --- |
@@ -174,6 +174,6 @@ Puisque toutes les copies peuvent émettre, vérifiez `WasmUtils.GetOwnerContext
 | `SendType` | Modes de livraison |
 | `WasmScripting.Networking` | API du module invité |
 
-## Voir aussi
+## Pages connexes [#related]
 
-La page [BufferWriter et BufferReader](api/buffer-reader-writer.md) explique comment préparer les blocs de données. La page [Événements](events.md) décrit `OnPlayerJoined` et `OnPlayerLeft`, qui servent au transfert d’autorité. La page [Limites](limits.md) rassemble tous les quotas.
+La page [BufferReader et BufferWriter](api/buffer-reader-writer.md) explique comment préparer les blocs de données, tandis que la page [Événements](events.md) recense les événements qui servent au transfert d’autorité, dont `OnPlayerJoined` et `OnPlayerLeft`. La page [Limites](limits.md) réunit l’ensemble des quotas.

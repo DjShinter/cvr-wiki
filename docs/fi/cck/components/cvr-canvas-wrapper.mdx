@@ -1,50 +1,50 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Määrittää maailmakoordinaatistossa olevan Canvas-käyttöliittymän vuorovaikutusetäisyyden ja laukaisutörmäyttimen."
+description: "Asettaa maailmakoordinaatistossa olevan käyttöliittymän vuorovaikutusetäisyyden ja sovittaa laukaisutörmäyttimen Canvasin kokoon."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
 sourceHash: "23ddb9073ac2"
 ---
 
-Lisää CVR Canvas Wrapper samaan GameObjectiin kuin `Canvas`, kun haluat määrittää, kuinka kaukaa pelaajat voivat käyttää käyttöliittymää. Komponentti luo käyttöliittymän kokoisen laukaisutörmäyttimen. Jos Canvasilla ei ole CVR Canvas Wrapperia, peli lisää sen oletusasetuksilla.
+Lisää CVR Canvas Wrapper samaan GameObjectiin kuin `Canvas`, kun käyttöliittymälle tarvitaan säädettävä vuorovaikutusetäisyys ja sen mittoihin sovitettu laukaisutörmäytin. Jos CVR Canvas Wrapper puuttuu, peli lisää sen oletusasetuksin.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100` | Suurin vuorovaikutusetäisyys osumapisteestä säteen lähtöpisteeseen mitattuna. CCK rajaa arvon välille `0` ja `100`. |
+| `interactionDistance` | `float` | `100` | Suurin sallittu etäisyys säteen osumapisteen ja lähtöpisteen välillä. CCK rajaa arvon välille `0` ja `100`. |
 
-Pelin versiossa on lisäksi kenttä `doNotTouchCollider`. Kun kentän arvo on tosi, `Start` ei säädä törmäytintä. CCK ei serialisoi kenttää, joten et voi asettaa sitä CCK:ssa.
+Pelin versiossa on lisäksi kenttä `doNotTouchCollider`. Jos kentän arvo on tosi, komponentti jättää törmäyttimen ennalleen metodissa `Start`. Kenttää ei voi asettaa CCK:ssa, koska CCK ei serialisoi sitä.
 
-## Ominaisuudet ja metodit
+## Ominaisuudet ja metodit [#properties-and-methods]
 
 | Nimi | Kuvaus |
 |----------------------------------------------|-------------|
-| `IsCanvasEnabled` | `true`, kun Canvas on olemassa ja sen `isActiveAndEnabled` on tosi. |
-| `UpdateColliderForRenderMode()` | Ottaa `BoxCollider`-komponentin käyttöön vain tilassa `RenderMode.WorldSpace` ja sovittaa sen koon vastaamaan `RectTransform`-komponenttia. Kutsu metodia, kun vaihdat renderöintitilaa ajon aikana. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Staattinen metodi. Lisää CVR Canvas Wrapperin Canvasille, jolta se puuttuu, ja merkitsee sen vanhanmalliseksi, jolloin Canvas saa myös `GraphicRaycaster`-komponentin. |
+| `IsCanvasEnabled` | Arvo on `true`, jos Canvas on olemassa ja sen ominaisuus `isActiveAndEnabled` on tosi. |
+| `UpdateColliderForRenderMode()` | Ottaa `BoxCollider`-komponentin käyttöön vain tilassa `RenderMode.WorldSpace` ja sovittaa sen koon `RectTransform`-komponentin mittoihin. Kutsu metodia, kun renderöintitila on vaihdettu ajon aikana. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Staattinen metodi, joka lisää puuttuvan CVR Canvas Wrapper -komponentin ja merkitsee sen aiemman toteutuksen mukaiseksi, jolloin Canvas saa myös `GraphicRaycaster`-komponentin. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Komponentti tarvitsee samalle GameObjectille `Canvas`-komponentin. Jos Canvas puuttuu, komponentti kirjaa virheen lokiin ja poistaa itsensä.
+Jos samassa GameObjectissa ei ole vaadittua `Canvas`-komponenttia, CVR Canvas Wrapper kirjaa virheen lokiin ja poistaa itsensä.
 
-`Start` lisää `BoxCollider`-komponentin, jos sellaista ei vielä ole. Vain pelin automaattisesti lisäämä vanhanmallinen CVR Canvas Wrapper lisää myös `GraphicRaycaster`-komponentin. Kun lisäät CVR Canvas Wrapperin itse, lisää myös GraphicRaycaster. Törmäytin asetetaan laukaisimeksi ja sen koko sovitetaan käyttöliittymän suorakulmion arvoon `sizeDelta`. Syvyys on `0.0125 / lossyScale.z`, ja keskipiste siirretään kiertopisteen (pivot) mukaan. Jos koko on NaN tai ääretön, käytetään arvoa `0.0125`.
+`Start` lisää `BoxCollider`-komponentin, jos se puuttuu. Vain pelin automaattisesti lisäämä, aiemman toteutuksen mukainen CVR Canvas Wrapper lisää myös `GraphicRaycaster`-komponentin. Lisää siis Graphic Raycaster -komponentti itse, kun otat CVR Canvas Wrapperin käyttöön uudessa toteutuksessa. Komponentti asettaa törmäyttimen laukaisimeksi ja mitoittaa sen käyttöliittymän suorakulmion arvon `sizeDelta` mukaan. Törmäyttimen syvyydeksi tulee `0.0125 / lossyScale.z`, ja sen keskipiste siirtyy kiertopisteen mukaan. Jos kokoarvo on NaN tai ääretön, sen tilalla käytetään arvoa `0.0125`.
 
-Canvasin `worldCamera`-asetukseksi tulee pelaajan aktiivinen kamera metodissa `Start` ja aina, kun pelaaja vaihtaa työpöytätilan ja VR:n välillä.
+Peli asettaa Canvasin kenttään `worldCamera` pelaajan aktiivisen kameran metodissa `Start` ja päivittää kentän aina, kun pelaaja vaihtaa työpöytätilan ja VR-tilan välillä.
 
 :::tip[Canvasin rajojen ulkopuoliset käyttöliittymäelementit]
-Luotu törmäytin kattaa vain Canvasin suorakulmion. `Canvas`-komponentin leveyden ja korkeuden ulkopuolella olevat käytettävät elementit tarvitsevat omat törmäyttimensä.
+Komponentin luoma törmäytin kattaa vain käyttöliittymän suorakulmion, joten `Canvas`-komponentin leveyden tai korkeuden ulkopuolella olevat vuorovaikutteiset elementit tarvitsevat omat törmäyttimensä.
 :::
 
-:::tip[Vuorovaikutuksen poistaminen käytöstä]
-Jos haluat estää pelaajia käyttämästä maailmakoordinaatistossa olevaa Canvasia, lisää tämä komponentti ja poista se käytöstä.
+:::tip[Vuorovaikutuksen estäminen]
+Estä maailmakoordinaatistossa olevan käyttöliittymän käyttäminen lisäämällä CVR Canvas Wrapper ja poistamalla se käytöstä.
 :::
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) ja [CVR Interactable](cvr-interactable).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRCanvasWrapper` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRCanvasWrapper` on kokoonpanossa `Assembly-CSharp.dll`.

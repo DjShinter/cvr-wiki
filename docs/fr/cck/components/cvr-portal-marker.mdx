@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Place un portail permanent vers un autre monde, désigné par son GUID, au chargement de votre monde."
+description: "Au chargement du monde, ouvre un portail permanent vers le monde de destination désigné par son GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Placez un CVR Portal Marker dans votre monde et indiquez le GUID du monde de destination. Au chargement de votre monde, le jeu ouvre un portail permanent à l’emplacement du marqueur.
+Placez un composant CVR Portal Marker dans le monde et indiquez le GUID du monde de destination pour qu’à chaque chargement, le jeu ouvre un portail permanent à l’emplacement du marqueur.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
 | `worldGUID` | `string` | GUID du monde de destination. Vous le trouverez dans le [CVR Asset Info](cvr-asset-info) de ce monde. |
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Dans `Start`, le jeu appelle `CVRPortalManager.CreateWorldPortal` avec le Transform du marqueur et `worldGUID`. Il utilise le type et la version de portail par défaut. Le portail reprend la position et la rotation du marqueur.
+Dans `Start`, le jeu transmet à `CVRPortalManager.CreateWorldPortal` le Transform du marqueur et `worldGUID`, de sorte que le portail s’ouvre à la position et dans l’orientation du marqueur, avec le type et la version par défaut.
 
-Pour vous aider à placer le marqueur, l’éditeur dessine un cube filaire magenta à sa base et une sphère filaire un mètre au-dessus. Les deux suivent l’échelle du Transform.
+Pour faciliter le placement du marqueur, l’éditeur affiche un cube filaire magenta à sa base et une sphère filaire un mètre plus haut. Les deux formes suivent l’échelle du Transform.
 
-## Voir aussi
+## Composants associés [#related]
 
-Le composant est `ABI.CCK.Components.CVRPortalMarker` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) et [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), l’ancien marqueur pour les socles d’avatar.
+Le type du composant est `ABI.CCK.Components.CVRPortalMarker` dans `Assembly-CSharp.dll`. Consultez également les pages [CVR Asset Info](cvr-asset-info) et [CVR World](cvr-world), ainsi que la page [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), consacrée à l’ancien marqueur des présentoirs d’avatars.

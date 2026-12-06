@@ -1,14 +1,14 @@
 ---
 title: "オーバーライドスロットとレイヤー"
-description: "Animator のクリップのオーバーライド名（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）、ゲームが参照するレイヤー名の定数、従来のエモートによる手のレイヤーの制御を解説します。"
+description: "Animator のオーバーライドスロット名（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）とレイヤー名の定数、従来のエモート再生中の手のレイヤー制御を解説します。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-ゲームは、エモート、トグル、着席、死亡アニメーションを処理する際に、アバターの `AnimatorOverrideController` で決められた名前のオーバーライドを探します。また、4 つの Animator レイヤーを名前で参照します。従来のエモートの再生中は、手の動きがエモートのアニメーションと競合しないように、`LeftHand` と `RightHand` のレイヤーのウェイトを `0` にします。
+エモートやトグル、着席・死亡アニメーションに使うクリップは、ゲームがアバターの `AnimatorOverrideController` から所定のスロット名で探します。ゲームは Animator の 4 つのレイヤーも名前で参照し、従来のエモートの再生中は、手の動きとエモートが競合しないように `LeftHand` と `RightHand` のウェイトを `0` にします。
 
-## エモートのスロット
+## エモートスロット [#emote-slots]
 
 | スロット名 | 既定のクリップ名 | 用途 |
 |-----------|-------------------|------|
@@ -21,11 +21,11 @@ sourceHash: "3271920252fd"
 | `Emote7` | `Salute` | 既定のエモート 7 |
 | `Emote8` | `Dance` | 既定のエモート 8 |
 
-どちらの列も配列で参照できます。`AvatarAnimatorManager.DefaultEmoteSlotNames` には `AnimatorOverrideController` が検索に使うスロット名が入り、`AvatarAnimatorManager.DefaultEmoteNames` には既定のクリップ名が入ります。
+表のスロット名と既定のクリップ名は、それぞれ配列で参照できます。`AvatarAnimatorManager.DefaultEmoteSlotNames` に入っているのは `AnimatorOverrideController` が検索に使うスロット名で、`AvatarAnimatorManager.DefaultEmoteNames` に入っているのは既定のクリップ名です。
 
-アバターのセットアップ時に、`FindLegacyEmotesAndToggles()` は `_originalOverrides` を調べ、差し替え済みの各スロットについて、差し替え先のクリップ名を `_legacyOverrideEmoteNames` に記録します。メニューは `AvatarAnimatorManager.GetLegacyEmoteNames()` でこの一覧を取得し、エモート名として表示します。クリップに付けた名前がそのままプレイヤーに見えます。
+アバターのセットアップ時に `FindLegacyEmotesAndToggles()` が `_originalOverrides` を調べ、差し替えに使われたクリップの名前をスロットごとに `_legacyOverrideEmoteNames` に記録します。メニューは `AvatarAnimatorManager.GetLegacyEmoteNames()` でその一覧を取得するため、クリップに付けた名前がそのままエモート名としてプレイヤーに表示されます。
 
-## トグルのスロット
+## トグルスロット [#toggle-slots]
 
 | スロット名 | トグル一覧でのインデックス |
 |-----------|----------------------|
@@ -38,27 +38,27 @@ sourceHash: "3271920252fd"
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-トグルのメニューでも、オーバーライド先のクリップ名がラベルになります（`AvatarAnimatorManager.GetLegacyToggleNames()`）。既定のラベルは `Default, State 1..State 7` です。どのスロットを使うかは、整数型の Animator パラメーター `Toggle` で決まります。詳しくは [Animator パラメーター](/avatars/animator-parameters/)を参照してください。
+トグルのメニューでも、`AvatarAnimatorManager.GetLegacyToggleNames()` が取得した差し替え後のクリップ名をラベルに使い、既定のラベルは `Default, State 1..State 7` です。有効になるスロットは、整数型の Animator パラメーター `Toggle` の値で決まります。値の詳細は [Animator パラメーター](/avatars/animator-parameters/)で確認できます。
 
-## 特殊なスロット
+## 特殊用途のスロット [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-座席にカスタムの着席アニメーションが設定されている場合、`CVRSeat` はこのスロットを使います。`PlayerSetup.SetSittingAnimation(AnimationClip clip)` は、次のように呼び出します。
+座席にカスタムの着席アニメーションが設定されていると、`CVRSeat` はこのスロットを使います。`PlayerSetup.SetSittingAnimation(AnimationClip clip)` では、次の呼び出しでクリップを差し替えます。
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-標準コントローラーには、この名前の既定クリップがありません。このスロットは、オーバーライド先としてのみ使われます。
+標準コントローラーにはこの名前の既定クリップがなく、このスロットはオーバーライド先としてのみ使われます。
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降は、座席のカスタム着席アニメーションが全クライアントのアバターの `LocSitting` スロットに設定されるため、ほかのプレイヤーにもそのアニメーションが見えます。座ったままアバターが読み込まれたり切り替わったりした場合も、再度適用されます。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降は、座っているプレイヤーのアバターを表示するすべてのクライアントで、座席のカスタム着席アニメーションをそのアバターの `LocSitting` スロットに設定するため、ほかのプレイヤーにも同じアニメーションが見えます。着席したままアバターが読み込まれたり切り替わったりしたときも、着席アニメーションが再適用されます。
 :::
 
-### `Emote3`（死亡アニメーション）
+### `Emote3`（死亡アニメーション） [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` は、`Emote3` のオーバーライドを一時的に差し替えて再生し、再生後に元に戻します。
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` は、`Emote3` のクリップを一時的に死亡アニメーションへ差し替え、再生が終わると元のオーバーライドに戻します。
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-`Emote3`（「Die」）に自分のクリップを設定している場合は、死亡アニメーションの再生が終わると、そのクリップに戻ります。死亡アニメーションのクリップ自体は、ワールドから戦闘システムを通じて渡されます。
+`Emote3`（「Die」）をカスタムクリップに差し替えている場合は、死亡アニメーションの再生後にそのクリップが復元されます。死亡アニメーション用のクリップの供給元はワールドで、戦闘システムを介してアバターに渡されます。
 
-## Animator レイヤー名の定数
+## Animator レイヤー名の定数 [#animator-layer-name-constants]
 
-`AvatarDefinitions` では、ゲームが参照する 4 つのレイヤー名を定義しています。
+ゲームが名前で参照する 4 つのレイヤーについて、`AvatarDefinitions` には次の定数があります。
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-ゲームは `Toggles` レイヤーのウェイトを変更しません。この定数は、既定のアバターコントローラーとオーバーライドの処理で使うために用意されています。
+ゲームが `Toggles` レイヤーのウェイトを変更することはありません。この定数は、既定のアバターコントローラーとクリップのオーバーライド用に定義されています。
 
-## コントローラーのセットアップ
+## コントローラーのセットアップ [#controller-setup]
 
-アバターの読み込み時に、`AvatarAnimatorManager.SetupManager` は Animator のコントローラーを確認します。`AnimatorOverrideController` であれば、差し替えていないスロットにゲームの既定のアニメーションを設定します（`CVRAnimatorManager.ReplaceDefaultAnimations`）。ほかの種類のコントローラーは、ゲームの既定のアバターコントローラーに置き換わります。
+アバターを読み込むと、`AvatarAnimatorManager.SetupManager` が Animator のコントローラーを確認します。`AnimatorOverrideController` なら `CVRAnimatorManager.ReplaceDefaultAnimations` を呼び出し、差し替えが指定されていないスロットにゲームの既定のアニメーションを設定します。それ以外のコントローラーは、ゲームの既定のアバターコントローラーに置き換えます。
 
-## 従来のエモートによるレイヤーのウェイト制御
+## 従来のエモートによるレイヤーのウェイト制御 [#legacy-emote-layer-weight-gating]
 
-ローカルアバターでは、後段の更新処理のたびに `PlayerBase.LegacyEmoteCheck()` が実行され、`AnimatorManager.IsLegacyEmotePlaying()` の結果を `ApplyEmoteState` に渡します。
+ローカルアバターでは、各フレームの後段の更新処理で `PlayerBase.LegacyEmoteCheck()` が `AnimatorManager.IsLegacyEmotePlaying()` を呼び出し、その結果を `ApplyEmoteState` に渡します。
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` は、`Locomotion/Emotes` レイヤーで現在再生中のクリップを確認します。`true` を返すのは、クリップ名に `Emote` が含まれるか、オーバーライドされたエモートの名前のいずれかと一致するときです。自作クリップも含め、オーバーライド一覧にあるエモートの再生中は、手のレイヤーが無効になります。
+`IsLegacyEmotePlaying()` は `Locomotion/Emotes` レイヤーで再生中のクリップを調べ、従来のエモートに該当すれば `true` を返します。該当するのは、クリップ名に `Emote` が含まれるか、差し替え後のエモート名のいずれかと一致する場合です。このため、カスタムクリップを含め、オーバーライド一覧にあるエモートの再生中は手のレイヤーが無効になります。
 
-リモートアバターでは、このチェックは実行されません。使用者側のクライアントが移動パケットにエモート再生中かどうかを示す IK の状態を載せ、受信側の各クライアントがその状態を渡して `ApplyEmoteState` を呼び出します。これにより、リモート側の手のレイヤーにも使用者側の状態が反映されます。
+リモートアバターで同じ判定を行う代わりに、アバターを使用しているプレイヤーのクライアントが、エモートの再生中かどうかを示す IK の状態を移動パケットで送ります。受信側の各クライアントは、その状態を引数にして `ApplyEmoteState` を呼び出し、リモートアバターの手のレイヤーにも送信元と同じ状態を反映します。
 
-手のレイヤーのウェイトを 0 にせずに `Locomotion/Emotes` レイヤーでエモート以外のクリップを使うには、クリップ名に `Emote` を含めず、オーバーライド名とも重複させないでください。クリップ名を変更したときにこの条件を崩しやすいため、別のレイヤーに置くほうが管理しやすくなります。
+手のレイヤーのウェイトを 0 にせずに `Locomotion/Emotes` レイヤーでエモート以外のクリップを使うには、クリップ名に `Emote` を含めず、オーバーライド一覧のどのクリップ名とも重ならないようにする必要があります。クリップの名前を変えるとこの条件を外れやすいため、別のレイヤーに置くほうが管理しやすくなります。

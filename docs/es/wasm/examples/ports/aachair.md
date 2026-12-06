@@ -1,37 +1,37 @@
 ---
 title: Adaptación de AAChair
-description: Adaptación de AAChair de Kamishiro (VRChat Udon) a CVR WASM. Usa asientos del CCK y ajusta su posición según la altura del avatar.
+description: Adaptación a CVR WASM de AAChair, de Kamishiro (VRChat Udon), que sustituye las estaciones por asientos del CCK y ajusta su posición según la altura del avatar.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "292ecea62430"
 ---
 
-AAChair es una silla de VRChat que ajusta la altura del asiento al avatar a partir de las posiciones de los huesos del pie, de la parte inferior de la pierna y del muslo. CVR WASM carece de una API de estaciones y no da acceso a los huesos de jugadores remotos. La adaptación usa el componente `CVRSeat` del CCK y se conecta a sus UnityEvents. Calcula un desplazamiento lineal a partir de la altura del jugador local, que obtiene con `Player.GetCurrentHeight()`.
+AAChair es una silla de VRChat que ajusta la altura del asiento al avatar a partir de las posiciones de los huesos del pie, la parte inferior de la pierna y el muslo. Como CVR WASM carece de una API de estaciones y no permite consultar los huesos de jugadores remotos, la adaptación usa un `CVRSeat` del CCK conectado mediante sus UnityEvents. El ajuste se calcula como un desplazamiento lineal a partir de la altura que devuelve `Player.GetCurrentHeight()` para el jugador local.
 
-## Qué hace el original
+## Funcionamiento del original [#what-the-original-does]
 
-1. El jugador pulsa la silla y `Interact()` activa `UseAttachedStation()`.
-2. `OnStationEntered` toma la propiedad, difunde la orden de desactivar el colisionador y activa un parámetro booleano del `Animator`.
-3. Mientras el jugador está sentado, en cada `LateUpdate` el script calcula el menor valor de `y` entre cuatro huesos de la parte inferior de la pierna y el menor valor de `z` entre cuatro huesos del pie. Con esos valores calcula el desplazamiento del asiento y ajusta el punto de entrada de la estación.
-4. `[UdonSynced]` envía el desplazamiento a los clientes remotos para que todos vean la misma posición del asiento.
+1. Cuando el jugador hace clic en la silla, `Interact()` llama a `UseAttachedStation()`.
+2. Al sentarse el jugador, `OnStationEntered` toma la propiedad, difunde la orden de desactivar el colisionador y activa un parámetro booleano del `Animator`.
+3. En cada `LateUpdate` mientras el jugador permanece sentado, el script toma el menor valor de `y` entre cuatro huesos de la parte inferior de la pierna y el menor valor de `z` entre cuatro huesos del pie. A partir de ambos mínimos calcula cuánto debe desplazar el asiento y fija el punto de entrada de la estación.
+4. `[UdonSynced]` sincroniza ese desplazamiento con los clientes remotos para que todos vean el asiento en la misma posición.
 
-## Estrategia de adaptación
+## Estrategia de adaptación [#port-strategy]
 
 | Original | Adaptación |
 | --- | --- |
-| `VRCStation` + `UseAttachedStation()` | `CVRSeat` del CCK, `onEnterSeat` / `onExitSeat` → `OnSitClicked()` / `OnStandClicked()` |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (solo un valor escalar) |
-| Ajuste a partir de los huesos | Ajuste lineal con `delta.y = (h − referenceHeight) * verticalGain` |
+| `VRCStation` + `UseAttachedStation()` | `CVRSeat` del CCK, con `onEnterSeat` y `onExitSeat` conectados a `OnSitClicked()` y `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` devuelve un valor escalar |
+| Ajuste según la posición de los huesos | Desplazamiento lineal mediante `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` + `RequestSerialization` | `BufferWriter` / `BufferReader` + `Networking.SendMessage(..., Reliable)` |
-| `OnPlayerJoined` vuelve a sincronizar el estado | El evento tiene el mismo nombre en WASM y se implementa como un método normal |
+| Nueva sincronización en `OnPlayerJoined` | WASM conserva el nombre del evento, que se maneja con un método normal |
 
-## Configuración
+## Configuración [#wiring]
 
-1. Coloca `AutoAdjustSeat` en la raíz de la silla.
-2. Agrega un `CVRSeat` del CCK al mismo GameObject. Conecta el evento **On Enter Seat** a `AutoAdjustSeat.OnSitClicked` y **On Exit Seat** a `OnStandClicked`. `CVRSeat` solo invoca estos eventos en el cliente del jugador que se sienta o se levanta. Ese cliente calcula el desplazamiento y lo difunde.
-3. Asigna el `Animator` y la transformación `enterPoint` (el objeto hijo que sirve de anclaje para el asiento).
-4. Pon en `referenceHeight` la altura de referencia de un avatar sentado. `verticalGain` controla cuánto baja el asiento para avatares más bajos.
+1. Añadir `AutoAdjustSeat` al objeto raíz de la silla.
+2. Añadir un `CVRSeat` del CCK al mismo GameObject y conectar el UnityEvent **On Enter Seat** a `AutoAdjustSeat.OnSitClicked` y **On Exit Seat** a `OnStandClicked`. Como `CVRSeat` solo invoca esos eventos en el cliente del jugador que se sienta o se levanta, es ese cliente el que calcula y difunde el desplazamiento.
+3. Asignar el `Animator` y la transformación `enterPoint` del objeto hijo que sirve de anclaje al asiento.
+4. Fijar `referenceHeight` en la altura considerada ideal para un avatar sentado. El valor de `verticalGain` determina cuánto desciende el asiento con avatares más bajos.
 
-## Código fuente
+## Código fuente [#source]
 
-El script está en [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). En `OnPlayerJoined`, el jugador con autoridad vuelve a difundir el estado actual del asiento para que quienes entren más tarde vean el mismo estado. En la versión actual del juego, `Networking.GetInstanceOwner()` no devuelve ningún jugador real, así que cada cliente elige por su cuenta al jugador con el ID de red más bajo de `Player.GetAllPlayers()`. Todos llegan al mismo resultado.
+En [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs), el cliente con autoridad vuelve a difundir el estado del asiento en `OnPlayerJoined` para que quienes entren más tarde lo vean en la misma posición. Como `Networking.GetInstanceOwner()` no devuelve ningún jugador real en la versión actual del juego, cada cliente determina por su cuenta quién tiene la autoridad. Todos obtienen de `Player.GetAllPlayers()` al mismo jugador, el que tiene el ID de red más bajo.

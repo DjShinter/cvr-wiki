@@ -1,22 +1,22 @@
 ---
-title: Gra RPG dla jednego gracza
-description: Gra RPG dla jednego gracza w świecie, z HP, XP, poziomami, złotem, rosnącymi progami awansu i zapisem przez FileStorage.
+title: RPG dla jednego gracza
+description: RPG dla jednego gracza w świecie, z punktami zdrowia i doświadczenia, poziomami, złotem, rosnącymi progami awansu i zapisem przez FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-To prosty szkielet gry RPG, który możesz rozbudować. Ma trzy przyciski akcji (Attack, Heal, Rest) i cztery etykiety statystyk (HP, Level, XP, Gold). Postać automatycznie awansuje po osiągnięciu progu XP, a postęp jest zapisywany przez `FileStorage`. Pliki są przypisane do świata i przechowywane lokalnie u każdego klienta, więc każdy gracz ma własny zapis. Na bazie stanu, który skrypt już śledzi, możesz dodać walki z przeciwnikami, ekwipunek i zadania. Skrypt działa w świecie głównie dlatego, że potrzebuje `FileStorage`.
+Ten podstawowy szkielet RPG można rozbudować o walki z przeciwnikami, ekwipunek i zadania, korzystając ze stanu, który skrypt już przechowuje. Gra ma trzy przyciski akcji (Attack, Heal, Rest) i cztery etykiety statystyk (HP, Level, XP, Gold). Po przekroczeniu progu XP postać automatycznie awansuje na kolejny poziom, a do zapisu postępu służy `FileStorage`. Magazyn danych jest przypisany do świata, lecz zawartość plików pozostaje po stronie lokalnego klienta, więc każdy gracz ma własny zapis. Skrypt działa w świecie głównie ze względu na dostęp do `FileStorage`.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
-Utwórz w świecie Canvas z czterema etykietami TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) i etykietą `statusLabel` do wyświetlania wyników akcji.
+Utwórz w świecie obiekt z komponentem Canvas i dodaj cztery etykiety TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) oraz etykietę `statusLabel` na komunikaty o wyniku akcji.
 
-Dodaj przyciski Attack, Heal i Rest, po czym podepnij je kolejno do `OnAttackClicked`, `OnHealClicked` i `OnRestClicked`. Dodaj też przycisk Reset i podepnij go do `OnResetClicked`. Wszystkie cztery metody są `public` i mają atrybut `[ExternallyVisible]`.
+Dodaj przyciski Attack, Heal i Rest, a następnie przypisz im odpowiednio metody `OnAttackClicked`, `OnHealClicked` i `OnRestClicked`. Dodaj również przycisk Reset i przypisz mu metodę `OnResetClicked`. Każda z czterech metod jest `public` i ma atrybut `[ExternallyVisible]`.
 
-Dodaj komponent `RpgGame` do głównego obiektu świata, przypisz wszystkie etykiety i ustaw `saveFileName` (domyślnie `rpg-save.bin`).
+Dodaj komponent `RpgGame` do obiektu głównego świata, przypisz do niego wszystkie etykiety i ustaw pole `saveFileName`, którego domyślną wartością jest `rpg-save.bin`.
 
-## Format zapisu
+## Format zapisu [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Dodaj komponent `RpgGame` do głównego obiektu świata, przypisz wszystkie etyk
 [4 bytes ] xpForNext
 ```
 
-Zapis zajmuje 25 bajtów. `BufferWriter` przygotowuje dane, które trafiają jako `w.Span` do `FileStorage.WriteFile`. Do odczytu służy `new BufferReader(file.Bytes)`. Każdy zapis i każdy odczyt wymaga więc jednego wywołania hosta przez `FileStorage`.
+Zapis zajmuje 25 bajtów. Dane przygotowane przez `BufferWriter` trafiają jako `w.Span` do `FileStorage.WriteFile`, a skrypt odczytuje je za pomocą `new BufferReader(file.Bytes)`. Zarówno zapisanie, jak i wczytanie stanu wymaga więc tylko jednego wywołania hosta przez `FileStorage`.
 
-## Progi awansu
+## Progi awansu [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,25 +47,25 @@ private void AddXp(int amount)
 }
 ```
 
-Każdy awans zwiększa maksymalne HP o 10, uzupełnia HP do pełna i podnosi próg XP następnego poziomu o 50. Dostosuj te liczby do swojej gry. Pętla `while` przydaje się, gdy duża nagroda XP wystarcza na kilka awansów naraz. Dzięki niej skrypt w jednym wywołaniu uwzględnia każdy zdobyty poziom.
+Przy każdym awansie maksymalne HP rośnie o 10, zdrowie wraca do pełnej wartości, a próg XP dla następnego poziomu wzrasta o 50. Dostosuj te wartości do założeń gry. Gdy nagroda w XP wystarcza do przekroczenia kilku progów, pętla `while` uwzględni każdy z tych awansów w jednym wywołaniu.
 
-## Wskazówki i częste błędy
+## Wskazówki i częste błędy [#tips-and-common-mistakes]
 
-W tym przykładzie każde naciśnięcie przycisku uruchamia zapis, bo koszt jest znikomy (25 bajtów raz na kliknięcie). Zapisuj tylko po istotnych zmianach stanu i trzymaj odczyt oraz zapis poza `Update`. Zapisywanie co klatkę szybko wyczerpie limit i niczego nie da. Nie wywołuj też `FileStorage.GetTotalSize()` przed każdym zapisem, żeby sprawdzić limit. Próba zapisu ponad limit kończy się niepowodzeniem i zostanie zgłoszona w bloku `catch`.
+W tym przykładzie każde naciśnięcie przycisku wywołuje zapis, ponieważ koszt pojedynczej operacji jest znikomy (25 bajtów na kliknięcie). Zapisuj stan tylko po istotnych zmianach, a operacje odczytu i zapisu wykonuj poza `Update`, bo zapisywanie co klatkę szybko wyczerpie limit miejsca i niczego nie wniesie. Pomiń też sprawdzanie limitu za pomocą `FileStorage.GetTotalSize()` przy każdym zapisie. Zapis, który przekroczyłby limit, zakończy się niepowodzeniem, a blok `catch` zgłosi błąd.
 
-`StorageReady()` sprawdza `FileStorageApiAllowed` i `FileStorageReadRawFiles`. Gdy któregokolwiek z tych uprawnień brakuje, skrypt wysyła prośbę o dostęp. W obecnej kompilacji gry utworzenie pliku zapisu wymaga obu uprawnień (zobacz [przechowywanie plików](../../file-storage.md#differences-in-the-current-game-build)).
+`StorageReady()` sprawdza uprawnienia `FileStorageApiAllowed` i `FileStorageReadRawFiles`. Jeśli brakuje choć jednego, skrypt wysyła prośbę o dostęp, ponieważ obecny build gry wymaga obu do utworzenia pliku zapisu. Szczegóły opisuje strona [Przechowywanie plików](../../file-storage.md#differences-in-the-current-game-build).
 
-Jeśli zapis jest uszkodzony, ma inną wersję lub go brakuje, zacznij od nowa. Gracz straci postęp, ale nadal będzie mógł grać.
+Jeśli plik zapisu jest uszkodzony, ma inną wersję lub nie istnieje, rozpocznij rozgrywkę od nowa. Gracz straci dotychczasowy postęp, ale nadal będzie mógł grać.
 
-Przechowuj stan w typach prostych. Wartości `int` i `byte` zajmują niewiele miejsca po zapisaniu przez `BufferWriter`, więc dodawaj własne klasy z obsługą serializacji tylko wtedy, gdy rzeczywiście ułatwiają pracę nad grą. Przechowuj HP jako liczbę całkowitą zamiast `float`, żeby uniknąć błędów precyzji i oszczędzić miejsce. Zapisuj migawkę bieżącego stanu, aby plik nie rósł bez końca, jak przy dopisywaniu każdej akcji. Historię odtwarzaj ze zdarzeń lub z osobnych logów. Moduł domyślnie wyłącza refleksję, więc serializatory, które na niej polegają, takie jak `Newtonsoft.Json`, odpadają. Zwykle wystarczą `BufferWriter` i `BufferReader`.
+Przechowuj stan w typach prostych, bo `int` i `byte` po zapisaniu przez `BufferWriter` zajmują niewiele miejsca. Własne klasy z obsługą serializacji wprowadzaj tylko wtedy, gdy rzeczywiście ułatwiają przygotowanie zawartości gry. Zapisuj HP jako liczbę całkowitą, aby uniknąć błędów wynikających z ograniczonej precyzji typu `float` i zmniejszyć rozmiar zapisu. Utrwalaj migawkę bieżącego stanu, dzięki czemu plik nie będzie rósł bez ograniczeń jak przy dopisywaniu każdej akcji. Historię odtwarzaj ze zdarzeń lub z osobnych logów. Moduł domyślnie wyłącza refleksję, więc serializatory, które jej wymagają, takie jak `Newtonsoft.Json`, są niedostępne. Do zapisu i odczytu danych zwykle służą `BufferWriter` i `BufferReader`.
 
-Do losowania użyj `UnityEngine.Random.Range(...)` z pełną przestrzenią nazw, bo `using System;` udostępnia także `System.Random`.
+Do losowania użyj `UnityEngine.Random.Range(...)`, podając pełną nazwę metody, ponieważ dyrektywa `using System;` udostępnia też `System.Random`.
 
-## Walidator
+## Walidator [#validator]
 
-Wklej `RpgGame.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. W kontekście **Avatar** lub **Prop** walidator zgłosi, że `FileStorage` i `WorldPermissions` są dostępne tylko w świecie.
+Wklej zawartość pliku `RpgGame.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. W kontekście **Avatar** lub **Prop** walidator wskaże, że `FileStorage` i `WorldPermissions` są dostępne wyłącznie w światach.
 
-## Rozszerzenia
+## Rozszerzenia [#extending-it]
 
 | Rozszerzenie | Jak to zrobić |
 | --- | --- |
@@ -74,7 +74,7 @@ Wklej `RpgGame.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **Wor
 | Zadania | Użyj tablicy `byte[] questFlags` i zmieniaj odpowiednie bity po podniesieniu przedmiotu albo odwiedzeniu miejsca. |
 | Tryb wieloosobowy | [Sieciowe RPG](networked-rpg.md) pokazuje, jak rozbudować ten przykład, by wiele osób mogło grać razem w jednym świecie. |
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +257,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Powiązane strony
+## Powiązane strony [#related]
 
-[Przechowywanie plików](../../file-storage.md) opisuje API zapisu, a [BufferReader i BufferWriter](../../api/buffer-reader-writer.md) wyjaśnia, jak pakować dane w formacie binarnym. [Gra typu idle](idle.md) korzysta z podobnego sposobu zapisywania i odczytywania stanu, opartego na upływie czasu.
+Strona [Przechowywanie plików](../../file-storage.md) opisuje API zapisu, a [BufferReader i BufferWriter](../../api/buffer-reader-writer.md) omawia sposób pakowania danych w formacie binarnym. Przykład [gry typu idle](idle.md) wykorzystuje podobny mechanizm zapisywania i wczytywania stanu, oparty na upływie czasu.

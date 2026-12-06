@@ -1,23 +1,23 @@
 ---
-title: Guia rápido
-description: 'Escreva, compile e execute seu primeiro script WASM no CVR para registrar "Hello, world!" no log.'
+title: Guia rápido de WASM
+description: 'Criação, compilação e execução de um primeiro script WASM no CVR, com a mensagem "Hello, world!" no log.'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
-Neste guia, você começa do zero. Instale o pacote CCK Wasm, adicione um `CCKWasmProjectDescriptor` à raiz do conteúdo e escreva um `WasmBehaviour` que registre "Hello, world!" no log. Depois, gere a build e envie o conteúdo. Se você já escreveu um script no Unity, leva menos de cinco minutos.
+Para executar um primeiro script WASM no CVR, instale o pacote CCK Wasm, adicione um `CCKWasmProjectDescriptor` à raiz do conteúdo e escreva um `WasmBehaviour` que registre "Hello, world!" no log. Em seguida, gere a build e envie o conteúdo. Para quem já escreveu scripts no Unity, o processo leva menos de cinco minutos.
 
-## O que você precisa
+## Requisitos [#what-you-need]
 
-Use a versão do Unity compatível com o CCK do CVR e importe o pacote `CVR.CCK.Wasm` no seu projeto. A primeira build também precisa de uma conexão com a internet, pois o pipeline baixa a prévia do SDK do .NET 10, o WASI SDK 25 e o módulo WASM 0.0.86 do CCK para `ChilloutVR/CVRBuildTools/`, dentro da pasta de dados locais de aplicativos.
+Use a versão do Unity compatível com o CCK do CVR e importe o pacote `CVR.CCK.Wasm` para o projeto. A primeira build exige conexão com a internet porque, nessa etapa, o pipeline baixa a versão prévia do SDK do .NET 10, o WASI SDK 25 e o módulo WASM 0.0.86 do CCK para `ChilloutVR/CVRBuildTools/`, na pasta de dados locais de aplicativos.
 
-## Status
+## Status [#status]
 
-Os scripts WASM já rodam no jogo na branch public-scripting, mas o WASM CCK que você precisa para compilá-los ainda está em testes fechados, com acesso por convite. No longo prazo, o plano é que esse sistema substitua os scripts Lua no CVR.
+O jogo já executa scripts WASM nas branches public-scripting, que acompanha a versão estável, e public-nightly. O CCK para WASM, necessário para compilar esses scripts, ainda está em testes fechados com acesso por convite. O plano a longo prazo é substituir o sistema de scripts em Lua do CVR pelo WASM.
 
-## Passo 1. Crie o script
+## Passo 1. Criação do script [#step-1-create-the-script]
 
-No Unity, use `Assets > Create > CVR Wasm Behavior (C#)` e dê ao arquivo o nome `HelloWorld.cs`. O Unity gera este modelo:
+No Unity, selecione `Assets > Create > CVR Wasm Behavior (C#)` e dê ao arquivo gerado o nome `HelloWorld.cs`. O Unity inclui o código abaixo no arquivo.
 
 ```csharp
 using UnityEngine;
@@ -30,17 +30,17 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-O modelo tem três partes importantes:
+Observe estes três elementos do modelo.
 
-| Parte | Para que serve |
+| Parte | Função |
 | --- | --- |
-| `using WasmScripting;` | Importa o namespace que contém `WasmBehaviour` e os atributos de serialização. |
-| `: WasmBehaviour` | Todo script WASM herda dessa classe, sem herdar diretamente de `MonoBehaviour`. |
-| `partial` | É obrigatório. Durante a build, o gerador de serialização cria outra parte da mesma classe. |
+| `using WasmScripting;` | Dá acesso ao namespace em que ficam `WasmBehaviour` e os atributos de serialização. |
+| `: WasmBehaviour` | É a classe base de todos os scripts WASM, que só herdam de `MonoBehaviour` indiretamente. |
+| `partial` | É obrigatório para que o gerador de serialização produza a outra parte da classe durante a build. |
 
-## Passo 2. Escreva a mensagem
+## Passo 2. Registro da mensagem [#step-2-say-hello]
 
-Adicione uma chamada de log em `Start()`.
+Em `Start()`, acrescente a chamada que registra a mensagem.
 
 ```csharp
 using UnityEngine;
@@ -57,44 +57,44 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-`Debug.Log(string)` tem um binding para o sistema de logs do CVR. A string aparece no Console do Unity durante o Play Mode e no log do CVR quando o script roda no jogo.
+Como `Debug.Log(string)` tem um binding para o sistema de logs do CVR, a mensagem aparece no Console do Unity durante o Play Mode e no log do CVR durante a execução no jogo.
 
-## Passo 3. Adicione o script a um GameObject
+## Passo 3. Associação do script a um GameObject [#step-3-attach-to-a-gameobject]
 
-1. Adicione uma primitiva à cena pelo menu `GameObject > 3D Object > Cube`.
-2. Selecione o cubo.
-3. No Inspector, clique em Add Component, procure por `HelloWorld` e adicione o componente.
+1. Adicione à cena o cubo primitivo pelo menu `GameObject > 3D Object > Cube`.
+2. Selecione o cubo recém-criado.
+3. No Inspector, clique em Add Component, busque `HelloWorld` e adicione o componente.
 
-## Passo 4. Configure o descritor de conteúdo
+## Passo 4. Configuração do descritor de conteúdo [#step-4-wire-a-content-descriptor]
 
-O GameObject raiz do seu conteúdo, seja um avatar, prop ou mundo, precisa de um `CCKWasmProjectDescriptor`. Use um prop ou um mundo para o primeiro teste. No cliente atual, scripts de avatar lançam uma exceção sempre que uma chamada faz uma verificação de acesso, o que inclui quase todas as chamadas do Unity (veja [Permissões](permissions.md#layer-2-the-script-context)). Como `Debug.Log` não faz essa verificação, este exemplo também roda em um avatar, mas o próximo script que você testar pode falhar.
+O GameObject raiz do avatar, prop ou mundo precisa de um `CCKWasmProjectDescriptor`. Para o primeiro teste, use um prop ou um mundo, pois, no cliente atual, qualquer verificação de acesso em um script de avatar lança uma exceção, o que afeta quase todas as chamadas ao Unity (consulte [Permissões](permissions.md#layer-2-the-script-context)). Como `Debug.Log` dispensa essa verificação, o exemplo também funciona em um avatar, embora seja provável que a próxima chamada testada encontre essa restrição.
 
 1. Selecione a raiz do conteúdo.
-2. Escolha Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Mantenha os valores padrão. O processador de build encontra seus componentes `WasmBehaviour` automaticamente.
+2. Selecione Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
+3. Mantenha os valores padrão, pois o processador de build encontra automaticamente os componentes `WasmBehaviour`.
 
-Se o GameObject com `HelloWorld` ainda não for filho do GameObject raiz, coloque-o nessa posição na hierarquia.
+Se o GameObject com `HelloWorld` ainda não for filho da raiz do conteúdo, mova-o para essa posição na hierarquia.
 
-## Passo 5. Gere a build
+## Passo 5. Geração da build [#step-5-build]
 
-Siga o fluxo normal do CCK para gerar a build. Para um prop, selecione `CVRSpawnable` e clique em Upload. Para um avatar ou mundo, use o botão de envio correspondente. Na primeira build, o Console do Unity mostra as barras de progresso `Installing .NET SDK` e `Installing WASI SDK`. Essa configuração inicial leva alguns minutos e só acontece uma vez. Depois, o pipeline usa o cache e a build termina em poucos segundos.
+Gere a build pelo fluxo habitual do CCK. Para um prop, selecione o componente `CVRSpawnable` e clique em Upload. Para um avatar ou mundo, use o botão de envio correspondente. Na primeira build, o Console do Unity exibe as barras de progresso `Installing .NET SDK` e `Installing WASI SDK` enquanto o CCK faz a configuração inicial, que leva alguns minutos e só ocorre uma vez. Nas builds seguintes, o pipeline usa o cache e conclui o processo em poucos segundos.
 
-A build gera `Assets/WasmModule.wasm` e adiciona à raiz do conteúdo um `WasmVMAnchor` que aponta para esse arquivo.
+O arquivo resultante fica em `Assets/WasmModule.wasm`, e a build adiciona à raiz do conteúdo um `WasmVMAnchor` com uma referência a esse arquivo.
 
-## Passo 6. Confira o log
+## Passo 6. Verificação do log [#step-6-see-the-log]
 
-Quando você entra em uma instância com o conteúdo da build, o CVR carrega o módulo WASM e dispara `Start`. O log do cliente, ou o Console do Unity se você testou em Play Mode, deve mostrar a mensagem abaixo.
+Quando um jogador entra em uma instância com o conteúdo da build, o CVR carrega o módulo WASM e dispara `Start`. A mensagem abaixo deve aparecer no log do cliente ou, se o teste tiver sido feito em Play Mode, no Console do Unity.
 
 ```text
 Hello, world!
 ```
 
-## O que ler a seguir
+## Tópicos relacionados [#what-to-read-next]
 
-[Criação de um script WASM](authoring.md) cobre o fluxo completo, os atributos de serialização e os campos do descritor. [Eventos](events.md) mostra quais outros eventos você pode tratar, como `Update`, `OnPlayerJoined` e eventos de gatilho. [Permissões](permissions.md) explica por que certas chamadas lançam exceções e como organizar seu código para rodar na sandbox.
+O fluxo completo, com os atributos de serialização e os campos do descritor, está em [Criação de um script WASM](authoring.md). A lista de [Eventos](events.md) inclui outras opções para os scripts, como `Update`, `OnPlayerJoined` e eventos de gatilho. Para entender por que algumas chamadas lançam exceções e como estruturar o código para execução na sandbox, consulte [Permissões](permissions.md).
 
-[Exemplos](/wasm/examples/) ensina a montar um sistema de corrida completo passo a passo. [Desempenho](performance.md) explica como manter seu script rápido à medida que ele cresce.
+A seção de [Exemplos](/wasm/examples/) apresenta a montagem de um sistema de corrida completo passo a passo, e [Desempenho](performance.md) explica como manter o script rápido à medida que o código cresce.
 
-## Se algo der errado
+## Solução de problemas [#if-something-went-wrong]
 
-[Solução de problemas](troubleshooting.md) cobre os problemas mais comuns no primeiro teste. Entre eles estão o download que trava na primeira build, o `error CS0103` para um tipo que parece já estar importado, a exceção `WasmAccessDeniedException` e o script que compila, mas não faz nada nem registra um erro.
+Para diagnosticar falhas comuns no primeiro teste, consulte [Solução de problemas](troubleshooting.md). A página trata de downloads que travam na primeira build, de `error CS0103` em tipos aparentemente importados, da exceção `WasmAccessDeniedException` e de scripts que compilam sem erro, porém não têm efeito nem registram falhas.

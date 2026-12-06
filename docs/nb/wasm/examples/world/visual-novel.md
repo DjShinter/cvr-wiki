@@ -1,27 +1,27 @@
 ---
-title: Visuell roman / storyboard
-description: En enkel motor for visuelle romaner i verdener, der teksten vises tegn for tegn og hver forgrening har to valg.
+title: Visuell roman og storyboard
+description: En liten dialogmotor for visuelle romaner i verdener. Teksten kommer frem tegn for tegn, og ved hver forgrening får spilleren to valg.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-Dette er en enkel motor for forgrenet dialog som du kan bruke til en visuell roman eller et storyboard i en verden. Historien ligger i en tabell med `DialogNode`-strukturer som du redigerer i Inspector. Hver dialognode har en taler, en tekst, en standardverdi for neste node og to valgtekster med hver sin indeks for hvor historien skal fortsette. Skriptet viser teksten tegn for tegn. Deretter viser det enten en knapp for å fortsette eller et panel med to valg, avhengig av om noden har valg. Alt skjer lokalt i scenen, uten lagring eller nettverk.
+Denne lille dialogmotoren passer til visuelle romaner og storyboards med forgrenet dialog i en verden. Historien består av en tabell med `DialogNode`-strukturer som du redigerer i Inspector. Hver node har felt for hvem som snakker, selve replikken og noden dialogen går videre til som standard. Noden har også plass til to valgtekster, med hver sin indeks for hvor dialogen fortsetter. Skriptet viser teksten tegn for tegn før det viser en knapp for å gå videre eller et panel med to alternativer, avhengig av om noden har valg. Hele dialogen foregår lokalt i scenen, uten lagring eller nettverk.
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
-Du trenger et Canvas i verdenen med disse elementene.
+Scenen trenger et Canvas med følgende elementer.
 
-| Element | Hva det brukes til |
+| Element | Funksjon |
 | --- | --- |
-| `speakerLabel` (TMP) | Viser hvem som snakker. |
-| `textLabel` (TMP) | Viser dialogteksten gradvis. |
-| `continuePanel` | En knapp for `Advance` (`onClick` → `OnAdvanceClicked`). |
-| `choicePanel` | To knapper med tekstfeltene `choiceALabel` og `choiceBLabel`, koblet til `OnChoiceAClicked` og `OnChoiceBClicked`. |
+| `speakerLabel` (TMP) | Navnet på den som snakker. |
+| `textLabel` (TMP) | Dialogtekst som kommer frem tegn for tegn. |
+| `continuePanel` | Knapp med `Advance`, der `onClick` kaller `OnAdvanceClicked`. |
+| `choicePanel` | To knapper med tekstfeltene `choiceALabel` og `choiceBLabel`, koblet til henholdsvis `OnChoiceAClicked` og `OnChoiceBClicked`. |
 
-Legg en `VisualNovel`-komponent på rotobjektet i verdenen og bygg opp historien i tabellen `nodes[]`. Hver oppføring har `speaker` og `text`. Bruk `nextDefault` for å fortsette rett til neste node, eller `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` for å forgrene historien.
+Legg en `VisualNovel`-komponent på verdenens rotobjekt og bygg opp historien i tabellen `nodes[]`. Fyll ut `speaker` og `text` i hver oppføring. Bruk `nextDefault` når dialogen skal fortsette uten et valg, eller `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` når den skal forgrene seg.
 
-## Dialognodens struktur
+## Dialognodens struktur [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Slik kan du fylle ut noen dialognoder i Inspector i Unity.
+Her er noen eksempler på hvordan du kan fylle ut dialognodene i Inspector i Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Slik kan du fylle ut noen dialognoder i Inspector i Unity.
 ...
 ```
 
-## Slik håndteres knappetrykk
+## Kode for dialogknappene [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,37 +62,37 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked` viser hele teksten med én gang hvis den fortsatt vises gradvis. Hvis alt allerede vises, går metoden videre til `nextDefault`. `OnChoiceAClicked` og `OnChoiceBClicked` hopper til indeksen for det valgte alternativet. Alle tre er `public` og merket med `[ExternallyVisible]` fordi knappene kaller dem gjennom UnityEvents.
+Hvis teksten fortsatt kommer frem tegn for tegn, viser `OnAdvanceClicked` resten med én gang. Er hele teksten allerede synlig, går metoden videre til `nextDefault`. Metodene `OnChoiceAClicked` og `OnChoiceBClicked` går til noden med indeksen for alternativet spilleren valgte. Alle tre metodene er `public` og har attributtet `[ExternallyVisible]` fordi knappene kaller dem gjennom UnityEvents.
 
-CCKs kildekodegenerator lager serialiseringskode for `DialogNode` fordi strukturen inneholder strenger. Deklarer derfor strukturen som `partial`, slik at den genererte delen kan utvide den.
+CCKs kildekodegenerator lager serialiseringskode for `DialogNode` fordi strukturen inneholder strenger. Deklarer strukturen som `partial`, slik at den genererte koden kan inngå i samme struktur.
 
-Du finner kildekoden i `examples/world/VisualNovel.cs`.
+Kildekoden ligger i `examples/world/VisualNovel.cs`.
 
-## Tips og vanlige feil
+## Råd og vanlige feil [#tips-and-common-mistakes]
 
-Legg hele dialogen i én `DialogNode[]` i Inspector. Da slipper du å tolke tekst mens skriptet kjører eller å lese fra en fil for hver node. Å laste inn dialogen fra `FileStorage` mens skriptet kjører, ville krevd en brukertillatelse og et vertskall per lesing for en ressurs som er statisk.
+Samle hele dialogen i én `DialogNode[]` i Inspector, slik at skriptet slipper å tolke dialogdata under kjøring eller å lese en fil for hver node. Innlasting fra `FileStorage` under kjøring ville krevd tillatelse fra brukeren og et vertskall for hver lesing, selv om dialogen er en statisk ressurs.
 
-For å vise teksten gradvis beregner skriptet i `Update` differansen mellom `Time.time` og den lagrede verdien `revealStartTime`. Det krever lite arbeid, og tidsavvik i løpet av en økt har lite å si for tempoet på teksten. Du kan ikke bruke korutiner fra Unity her fordi det ikke finnes noen binding for `StartCoroutine`. `Substring` tildeler minne én gang per bilde mens teksten vises gradvis. Det går fint, men unngå å opprette flere strenger enn det.
+I `Update` beregner skriptet hvor mye av teksten som skal vises, ut fra differansen mellom `Time.time` og det lagrede starttidspunktet `revealStartTime`. Beregningen krever lite, og tidsavvik i løpet av en økt har ingen praktisk betydning for tempoet i teksten. Unity-korutiner kan ikke brukes her fordi `StartCoroutine` mangler en binding. Mens teksten kommer frem, reserverer `Substring` minne én gang per bilde. Det går fint, men unngå å opprette flere strenger.
 
-Med `[WasmSerialized]` på `currentIndex` kan du angi startnoden i Inspector under testing. Sjekk `nextDefault`, `choiceAGoto` og `choiceBGoto` mot `nodes.Length` før du hopper, for ugyldige indekser gjør ingenting og gir ingen feilmelding.
+Med `[WasmSerialized]` på `currentIndex` kan du velge startnode i Inspector mens du tester. Kontroller `nextDefault`, `choiceAGoto` og `choiceBGoto` mot `nodes.Length` før skriptet hopper til en annen node, for en ugyldig indeks gir verken et hopp eller en feilmelding.
 
-Hvis historien forgrener seg etter hvem som spiller, bør du unngå `Player.GetUsername()` fordi brukernavnet kan endres. For lagring per bruker kan du bruke `Player.GetUserId()` (krever tillatelsen `AccessUserIdentity`) eller bare `FileStorage`, som allerede lagrer per bruker.
+Hvis historien skal forgrene seg etter hvem som spiller, bør du unngå å bruke `Player.GetUsername()` som identifikator, siden brukernavnet kan endres. Til lagring per bruker kan du bruke `Player.GetUserId()` med tillatelsen `AccessUserIdentity`, eller bruke `FileStorage`, som allerede skiller mellom brukere.
 
-## Validator
+## Validering [#validator]
 
-Lim inn `VisualNovel.cs` i [validatoren](../../validator.mdx) med konteksten **World**. Skriptet definerer ingen spillhendelser, siden hele dialogen kjøres lokalt.
+Lim inn `VisualNovel.cs` i [validatoren](../../validator.mdx) og velg konteksten **World**. Siden hele dialogen foregår lokalt, definerer skriptet ingen spillhendelser.
 
-## Utvidelser
+## Mulige utvidelser [#extending-it]
 
-| Utvidelse | Framgangsmåte |
+| Utvidelse | Oppsett |
 | --- | --- |
-| Lyd per replikk | Legg til et `AudioClip`-felt i `DialogNode` og spill av klippet i `ShowNode`. |
-| Portretter | Legg til et `Sprite`-felt og bruk spriten til å bytte portrett i en egen `UnityEngine.UI.Image`. |
-| Lagre framdrift | Bruk lagringsmønsteret fra [Spill med passiv framdrift](idle.md) til å huske siste viste node på tvers av økter. |
-| Forgrening basert på flagg | Bruk en `bool[] flags` til å holde på tilstanden og legg inn betinget `goto`-logikk i `TakeChoice`. |
-| Formatert tekst | TMP støtter tagger i teksten. Bruk `<color>` / `<b>` i nodeteksten for å formatere enkeltord. |
+| Lyd per replikk | Legg inn et `AudioClip`-felt i `DialogNode`, og spill av klippet i `ShowNode`. |
+| Portretter | Legg inn et `Sprite`-felt, og bruk spriten til å bytte portrett i en egen `UnityEngine.UI.Image`. |
+| Lagring av framdrift | Bruk lagringsoppsettet fra [Spill med passiv framdrift](idle.md) til å huske sist viste node fra én økt til den neste. |
+| Flaggstyrte forgreninger | Lagre tilstanden i en `bool[] flags` og legg til betinget `goto`-logikk i `TakeChoice`. |
+| Formatert tekst | TMP støtter tagger i løpende tekst, så bruk `<color>` / `<b>` i nodeteksten for å formatere enkeltord. |
 
-## Fullstendig kildekode
+## Fullstendig kildekode [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +209,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Relatert
+## Videre lesing [#related]
 
-Se [Fillagring](../../file-storage.md) hvis du vil lagre framdriften. [Hendelser](../../events.md) viser hvilke hendelser du kan bruke i stedet for korutiner.
+[Fillagring](../../file-storage.md) beskriver hvordan du kan lagre framdriften, og [Hendelser](../../events.md) viser hvilke hendelser som kan brukes til å erstatte korutiner.

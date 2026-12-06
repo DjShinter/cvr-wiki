@@ -1,32 +1,32 @@
 ---
-title: "CVR Blitter Controller（纹理拷贝控制器）"
-description: "按你指定的固定顺序运行一组 CVR Blitter 组件。"
+title: "CVR Blitter Controller"
+description: "按指定顺序依次运行一组 CVR Blitter 组件。"
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 sourceHash: "00862896d278"
 ---
 
-多个 [CVR Blitter](cvr-blitter) 组件相互依赖时，你可以用 CVR Blitter Controller 接管它们，在主摄像机渲染前按固定顺序执行。
+多个 [CVR Blitter](cvr-blitter) 组件有先后依赖时，可交由 CVR Blitter Controller 统一调度，让它们在主摄像机开始渲染前按固定顺序执行。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | 按执行顺序列出 CVR Blitter。空条目会被跳过。 |
+| `cvrBlitters` | `List<CVRBlitter>` | CVR Blitter 组件列表，按填写顺序执行，跳过空条目。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-控制器在 `Awake` 中对列表中的每个 CVR Blitter 调用 `SetupBlitterForExternalControl()`，让它们各自移除原来的 `Camera.onPreRender` 处理函数。启用期间，控制器会自行订阅 `Camera.onPreRender`。触发回调的摄像机是 `Camera.main` 时，它会按列表顺序调用每个 CVR Blitter 的 `Execute`。
+控制器在 `Awake` 中对列表中的每个组件调用 `SetupBlitterForExternalControl()`，各组件随即移除自己的 `Camera.onPreRender` 回调。控制器在启用期间统一订阅 `Camera.onPreRender`，当触发回调的摄像机为 `Camera.main` 时，再按列表顺序调用各组件的 `Execute`。
 
-如果观看者的内容过滤设置屏蔽了该内容的摄像机，游戏也会移除此组件（规则 `Removable.Cameras`）。
+观看者的内容过滤设置若屏蔽了这项内容的摄像机，游戏也会按 `Removable.Cameras` 规则移除该控制器。
 
-如果还要把 CVR Blitter 和 [CVR Material Data Provider](cvr-material-data-provider) 等其他渲染组件排在同一个执行序列中，请使用 [CVR Render Controller](cvr-render-controller)。
+要统一安排 CVR Blitter 与 [CVR Material Data Provider](cvr-material-data-provider) 等其他渲染组件的执行顺序，使用 [CVR Render Controller](cvr-render-controller)。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller) 和 [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)。
+另见 [CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller) 和 [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRBlitterController`。
+组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRBlitterController` 类型。

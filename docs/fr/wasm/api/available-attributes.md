@@ -1,16 +1,16 @@
 ---
-title: Attributs disponibles
-description: Les attributs C# qui servent à la sérialisation et aux appels UnityEvent dans les scripts WASM de CVR, et les attributs Unity ignorés en jeu.
+title: Attributs C# disponibles
+description: Rôle des attributs C# dans la sérialisation et les appels UnityEvent des scripts WASM de CVR, et liste des attributs Unity ignorés en jeu.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-CVR ajoute quatre attributs dans l’espace de noms `WasmScripting`. Il s’agit de `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` et de `[WasmRuntimeInitializeOnLoadMethod]`, qui reste à implémenter. Les trois premiers déterminent ce qui est sérialisé dans votre module et quelles méthodes l’hôte peut appeler par leur nom. Les attributs de l’Inspector de Unity continuent de fonctionner dans l’éditeur, mais l’environnement d’exécution de CVR les ignore. Ce comportement reste le même dans le CCK 4.0.3-Preview.2-WASM.
+CVR définit quatre attributs dans l’espace de noms `WasmScripting`. Les trois premiers, `[WasmSerialized]`, `[NonWasmSerialized]` et `[ExternallyVisible]`, déterminent quelles valeurs sont sérialisées dans le module et quelles méthodes l’hôte peut appeler par leur nom. Le quatrième, `[WasmRuntimeInitializeOnLoadMethod]`, reste à implémenter. Les attributs qui configurent la fenêtre Inspector agissent toujours dans l’éditeur Unity, mais l’environnement d’exécution de CVR les ignore. Le CCK 4.0.3-Preview.2-WASM conserve ce fonctionnement.
 
-## Attributs de CVR
+## Attributs de CVR [#cvr-attributes]
 
-Dans le CCK, ces attributs sont définis dans l’espace de noms `WasmScripting` (Assembly-CSharp.dll). Le jeu en reprend les définitions dans son propre espace de noms `WasmScripting`. Il s’agit de `WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` et `WasmScripting.WasmRuntimeInitializeOnLoadMethod`.
+Le CCK définit ces attributs dans l’espace de noms `WasmScripting` de l’assembly Assembly-CSharp.dll. Le jeu reprend les mêmes définitions dans son propre espace de noms `WasmScripting`, sous les noms `WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` et `WasmScripting.WasmRuntimeInitializeOnLoadMethod`.
 
 | Attribut | Cibles | Rôle |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ Dans le CCK, ces attributs sont définis dans l’espace de noms `WasmScripting`
 | `[ExternallyVisible]` | méthode | Permet à l’hôte d’appeler une méthode par son nom (UnityEvents, événements de script). |
 | `[WasmRuntimeInitializeOnLoadMethod]` | sans restriction | Reste à implémenter. Le code contient une mention TODO et aucun système ne lit cet attribut. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-Cet attribut est défini dans `WasmScripting.allow`. D’après son commentaire de documentation, les types de base de C# (`int`, `bool`, `string`, etc.), les objets Unity, les tableaux, `IList` et `IDictionary` sont sérialisés par défaut. Un champ dont le type est une classe personnalisée sans `[WasmSerialized]` est entièrement ignoré. La valeur que vous lui donnez dans l’Inspector n’atteint donc jamais le module.
+Le commentaire qui accompagne la définition de l’attribut dans `WasmScripting.allow` indique que les types de base de C# (`int`, `bool`, `string`, etc.), les objets Unity, les tableaux, `IList` et `IDictionary` sont sérialisés par défaut. Si le type d’un champ est une classe personnalisée qui ne porte pas `[WasmSerialized]`, le sérialiseur ignore entièrement ce champ et le module ne reçoit jamais la valeur renseignée dans l’Inspector.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-Le sérialiseur (`WasmScripting.Serialization.WasmSerializer`) s’exécute à la compilation et écrit les valeurs de chaque comportement dans son `WasmRuntimeBehaviour`. Consultez la page [Sérialisation](../serialization.md).
+À la compilation, le sérialiseur (`WasmScripting.Serialization.WasmSerializer`) inscrit les valeurs de chaque comportement dans le `WasmRuntimeBehaviour` correspondant. La page [Sérialisation](../serialization.md) décrit ce processus.
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Cet attribut est lui aussi défini dans `WasmScripting.allow`. Placez-le sur un champ public qui doit rester hors du module, comme une donnée de débogage ou un état utilisé uniquement dans l’éditeur.
+La définition de cet attribut figure aussi dans `WasmScripting.allow`. Appliquez-le aux champs publics dont la valeur doit rester hors du module, par exemple lorsqu’ils contiennent des données de débogage ou un état propre à l’éditeur.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-La classe `WasmScripting.ExternallyVisibleAttribute` déclare cet attribut avec `[AttributeUsage(AttributeTargets.Method)]`.
+Dans la définition de `WasmScripting.ExternallyVisibleAttribute`, la déclaration `[AttributeUsage(AttributeTargets.Method)]` réserve l’attribut aux méthodes.
 
-Placez-le sur chaque méthode que l’hôte appelle par son nom. Cela concerne les gestionnaires persistants de UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, événements d’animation) et tout événement de script que l’hôte déclenche en utilisant le nom de la méthode. À la compilation, le CCK redirige l’appel même si l’attribut manque. Dans ce cas, le répartiteur du module invité n’a aucune entrée pour le nom de la méthode et l’appel reste sans effet. Le bouton semble correctement configuré dans l’Inspector, mais rien ne se passe quand vous cliquez dessus.
+Ajoutez cet attribut à chaque méthode que l’hôte appelle par son nom. Cela concerne les méthodes qui servent de gestionnaires persistants de UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, événements d’animation) ainsi que celles que l’hôte appelle par leur nom pour déclencher un événement de script. Lorsque l’attribut manque, le processeur de compilation redirige tout de même le gestionnaire, mais le module invité ne trouve aucune méthode enregistrée sous ce nom et l’appel reste sans effet. Dans l’Inspector, le bouton peut ainsi sembler correctement configuré alors qu’un clic ne déclenche rien.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,13 +62,13 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-L’attribut est superflu pour les méthodes de cycle de vie et de simulation physique de Unity (`Start`, `Update`, `OnTriggerEnter`, etc.), les événements de jeu de CVR (`OnPlayerJoined`, `OnPlayerLeft`, etc.), les abonnements à des délégués tels que `Networking.OnReceiveMessage` et les appels directs entre vos propres comportements. Consultez la page [Redirection des événements Unity](../unity-events-rewiring.md).
+Les méthodes liées au cycle de vie et à la simulation physique dans Unity (`Start`, `Update`, `OnTriggerEnter`, etc.) et les événements de jeu de CVR (`OnPlayerJoined`, `OnPlayerLeft`, etc.) se passent de cet attribut. Il en va de même pour les abonnements à des délégués tels que `Networking.OnReceiveMessage` et les appels directs entre les comportements d’un même projet. Le fonctionnement de ces appels est décrit dans la page [Redirection des événements Unity](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-Le code de `WasmScripting.WasmRuntimeInitializeOnLoadMethod` se limite à une déclaration de classe avec une mention TODO. Le CCK et le jeu ignorent cet attribut, qui ne déclenche donc aucun appel.
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` se résume à une déclaration de classe accompagnée d’une mention TODO. Ni le CCK lors de la compilation ni le jeu ne lisent cet attribut, qui ne déclenche donc aucun appel.
 
-## Attributs de Unity
+## Attributs de Unity [#unity-attributes]
 
 | Attribut | Effet dans un script WASM |
 | --- | --- |
@@ -81,6 +81,6 @@ Le code de `WasmScripting.WasmRuntimeInitializeOnLoadMethod` se limite à une d�
 | `[DllImport]` | Inutilisable. Un module peut uniquement importer les éléments définis par l’éditeur de liens de CVR. |
 | `[Preserve]` | Aucun effet sur la suppression du code inutilisé par NativeAOT. |
 
-## Voir aussi
+## Références complémentaires [#related]
 
-La page [Écriture de scripts](../authoring.md) indique quand utiliser ces attributs. [Sérialisation](../serialization.md) détaille les éléments sérialisés et le fonctionnement du processus. [Redirection des événements Unity](../unity-events-rewiring.md) explique pourquoi `[ExternallyVisible]` est obligatoire.
+La page [Écriture de scripts](../authoring.md) situe ces attributs dans les étapes de création d’un script, et la page [Sérialisation](../serialization.md) détaille quelles valeurs sont sérialisées et comment. La page [Redirection des événements Unity](../unity-events-rewiring.md) explique pourquoi l’attribut `[ExternallyVisible]` est indispensable aux appels concernés.

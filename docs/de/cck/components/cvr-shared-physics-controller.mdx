@@ -1,62 +1,62 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "Koordiniert den Rigidbody-Zustand von CCK-Objekten, die du greifst oder befestigst, die übers Netzwerk synchronisiert werden oder auf Physikzonen reagieren."
+description: "Koordiniert den Zustand des Rigidbody, wenn CCK-Objekte gegriffen, befestigt, über das Netzwerk synchronisiert oder von Physikzonen beeinflusst werden."
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
 sourceHash: "0025472c5cf1"
 ---
 
-Pickups, Befestigungen, Netzwerksynchronisierung und Physics Influencer können bei einem Rigidbody vorübergehend Schwerkraft, Kinematik und Spielerkollision ändern. CVR Shared Physics Controller merkt sich die ursprünglichen Standardwerte und koordiniert diese Änderungen. Das Spiel fügt ihn automatisch hinzu, deshalb brauchst du ihn selten selbst hinzuzufügen.
+Pickups, Befestigungen, Netzwerksynchronisierung und Physics Influencer können die Schwerkraft, den kinematischen Zustand und die Spielerkollision eines Rigidbody vorübergehend ändern. Der CVR Shared Physics Controller stimmt diese Änderungen aufeinander ab und speichert die ursprünglichen Standardwerte, damit sie sich anschließend wiederherstellen lassen. Da ihn das Spiel automatisch ergänzt, muss er nur selten manuell hinzugefügt werden.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-## Felder
+## Felder [#fields]
 
-Die CCK-Komponente hat keine Felder. Du kannst sie einmal pro GameObject hinzufügen und als Referenz verwenden. Ihr Inspector listet die unterstützten Komponenten auf, die er auf demselben GameObject findet (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`). Findet er keine davon, zeigt er eine Warnung an.
+Die CCK-Komponente dient nur dazu, den Controller einmal pro GameObject hinzuzufügen und zu referenzieren, und hat deshalb keine Felder. Der Inspector zeigt an, welche der unterstützten Komponenten auf demselben GameObject vorhanden sind (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`), und warnt, falls keine davon gefunden wird.
 
-:::tip[Change defaults here, not on the Rigidbody]
-Wie im CCK-Inspector beschrieben, änderst du Schwerkraft und kinematischen Zustand über diese Komponente. Der Controller stellt nach jeder vorübergehenden Änderung seine gespeicherten Standardwerte wieder her. Dadurch gehen Änderungen direkt am Rigidbody verloren.
+:::tip[Standardwerte des Controllers]
+Wie im CCK-Inspector beschrieben, werden Schwerkraft und kinematischer Zustand über den Controller geändert. Da er nach jeder vorübergehenden Änderung seine gespeicherten Standardwerte wiederherstellt, gehen Änderungen direkt am Rigidbody verloren.
 :::
 
-In den häufigsten Fällen brauchst du den Controller nicht von Hand hinzuzufügen. Sowohl [CVR Pickup Object](cvr-pickup-object) als auch [CVR Object Sync](cvr-object-sync) fügen ihn zur Laufzeit hinzu, falls er fehlt.
+Die manuelle Einrichtung entfällt in den häufigsten Fällen, da sowohl das [CVR Pickup Object](cvr-pickup-object) als auch der [CVR Object Sync](cvr-object-sync) den Controller bei Bedarf zur Laufzeit hinzufügen.
 
-## Verhalten
+## Verhalten [#behaviour]
 
-In `Awake` speichert der Controller `useGravity`, `isKinematic` und `interpolation` des Rigidbody als Standardwerte und meldet sich beim System für synchronisierte Objekte an. Meldet danach ein System eine Änderung, bestimmt der Controller den neuen Zustand nach der ersten zutreffenden Zeile.
+In `Awake` übernimmt der Controller `useGravity`, `isKinematic` und `interpolation` des Rigidbody als Standardwerte und registriert sich beim System für synchronisierte Objekte. Sobald eines der Systeme eine Änderung meldet, ermittelt der Controller den neuen Zustand anhand der ersten zutreffenden Tabellenzeile.
 
 | Zustand | Schwerkraft | Kinematisch | Spielerkollision |
 |---------|-------------|-------------|------------------|
-| Befestigt ([CVR Attachment](cvr-attachment)) | aus | an | aus, außer im Modus `DontDisable` |
-| Gehalten | aus | Standardwert | aus, außer im Modus `DontDisable` |
-| Ein anderer Spieler synchronisiert das Objekt. Entweder hält er es fest oder nichts auf deinem Client schiebt es. | aus | an (Interpolation aus) | Standardwert |
-| Ein [Physics Influencer](physics-influencer) wendet Schwerkraft an | aus | Standardwert | Standardwert |
-| Kein Zustand oben trifft zu | Standardwert | Standardwert | Standardwert |
+| Durch eine [CVR Attachment](cvr-attachment) befestigt | aus | an | deaktiviert, sofern der Modus nicht `DontDisable` ist |
+| Von einem Spieler gehalten | aus | Standardwert | deaktiviert, sofern der Modus nicht `DontDisable` ist |
+| Von einem anderen Spieler synchronisiert, sofern dieser das Objekt hält oder es auf dem lokalen Client nicht geschoben wird | aus | an (ohne Interpolation) | Standardwert |
+| Ein [Physics Influencer](physics-influencer) übt eine Schwerkraft auf das Objekt aus. | aus | Standardwert | Standardwert |
+| In allen übrigen Fällen | Standardwert | Standardwert | Standardwert |
 
-Bei Objekten, die ein anderer Spieler synchronisiert, gibt es eine Ausnahme. Sie bleiben nicht kinematisch, solange du oder ein von dir gesteuertes Objekt sie schiebt, und noch 0,3 Sekunden danach. Trifft eines deiner Partikel das Objekt, bleibt es 0,5 Sekunden lang nicht kinematisch. So reagieren Kollisionen auf deinem Client weiterhin direkt. Beim Ausschalten der Kinematik setzt der Controller die lineare Geschwindigkeit und die Winkelgeschwindigkeit auf null.
+Damit Objekte, die ein anderer Spieler synchronisiert, weiterhin unmittelbar auf lokale Kollisionen reagieren, bleiben sie unter bestimmten Bedingungen nicht kinematisch. Das gilt, solange der lokale Spieler oder ein von ihm gesteuertes Objekt dagegen drückt und für weitere 0,3 Sekunden danach, oder für 0,5 Sekunden nach einem Treffer durch eines seiner Partikel. Beim Deaktivieren des kinematischen Zustands setzt der Controller die lineare Geschwindigkeit und die Winkelgeschwindigkeit jeweils auf null.
 
-Wann die Spielerkollision wieder greift, hängt vom Modus `CollisionWithPlayer` ab.
+Der Modus `CollisionWithPlayer` bestimmt, wie der Controller die Spielerkollision wiederherstellt.
 
 | Modus | Verhalten |
 |-------|-----------|
-| `DisableWhileHeld` | Stellt die Kollision sofort wieder her. |
-| `DontDisable` | Die Kollision bleibt durchgehend aktiv. |
-| `DisableWhileHeldAndColliding` | Wartet, bis sich der Collider weder mit dem Spieler noch mit einem Trigger oder einem Layer überschneidet, der den Layer des Spielers ignoriert. Besteht die Überschneidung 0,5 Sekunden lang, schiebt der Collider den Spieler hinaus. |
+| `DisableWhileHeld` | Die Spielerkollision wird sofort wieder aktiviert. |
+| `DontDisable` | Die Spielerkollision bleibt von Anfang an aktiv. |
+| `DisableWhileHeldAndColliding` | Die Spielerkollision wird erst wieder aktiviert, wenn sich der Collider weder mit dem Spieler noch mit einem Trigger oder einem Objekt auf einem Layer überschneidet, der den Spieler-Layer ignoriert. Dauert die Überschneidung 0,5 Sekunden an, wird der Spieler aus dem Collider geschoben. |
 
-Sind Pickup und Befestigung gleichzeitig aktiv, gilt der strengere der beiden Kollisionsmodi.
+Bei gleichzeitig aktivem Pickup und aktiver Befestigung hat der strengere Kollisionsmodus Vorrang.
 
-## Laufzeit-API
+## Laufzeit-API [#runtime-api]
 
-| Member | Beschreibung |
+| API-Element | Beschreibung |
 |--------|--------------|
-| `CurrentUseGravity` | Gibt an, ob effektiv Schwerkraft wirkt. Berücksichtigt auch einen Physics Influencer, der eigene Kräfte anwendet. |
-| `DefaultUseGravity` | Standardwert für die Schwerkraft. Setzbar. Sitzt ein Physics Influencer auf demselben GameObject, änderst du damit dessen `enableInfluence`. |
-| `CurrentIsKinematic` | Aktueller kinematischer Zustand. |
-| `DefaultIsKinematic` | Standardwert für den kinematischen Zustand. Setzbar. |
-| `DefaultPlayerCollisionMode` | Standardmodus für `CollisionWithPlayer`. Setzbar. Anfangs verwendet das Spiel `DisableWhileHeld`. |
-| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Gibt an, ob das Objekt vor Kurzem auf deinem Client geschoben oder getroffen wurde. |
-| `ResetToInitialState()` | Löscht die Flags für Befestigung, Halten, Einfluss und Synchronisierung, aktiviert den Physics Influencer erneut und stellt die Standardwerte wieder her. |
+| `CurrentUseGravity` | Gibt an, ob tatsächlich Schwerkraft wirkt, und berücksichtigt dabei auch die eigenen Kräfte eines Physics Influencer. |
+| `DefaultUseGravity` | Änderbarer Standardwert für die Schwerkraft. Ist ein Physics Influencer am selben GameObject vorhanden, wird beim Setzen stattdessen dessen `enableInfluence` umgeschaltet. |
+| `CurrentIsKinematic` | Gibt an, ob der Rigidbody derzeit kinematisch ist. |
+| `DefaultIsKinematic` | Änderbarer Standardwert für den kinematischen Zustand des Rigidbody. |
+| `DefaultPlayerCollisionMode` | Änderbarer Standardmodus für `CollisionWithPlayer`, den das Spiel anfangs auf `DisableWhileHeld` setzt. |
+| `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Geben an, ob das Objekt kürzlich auf dem lokalen Client geschoben oder getroffen wurde. |
+| `ResetToInitialState()` | Setzt die Flags für Befestigung, Halten, Einfluss und Synchronisierung zurück. Anschließend aktiviert der Controller den Physics Influencer wieder und wendet die Standardwerte erneut an. |
 
-Der CCK-Stub und die Spielklasse enthalten außerdem `SetDefaultUseGravity`, `SetDefaultIsKinematic` und `SetDefaultPlayerCollisionMode`. Das Spiel markiert diese und die übrigen Methoden `Get*` und `Is*` mit `[Obsolete("Fix When Wasm")]`. Verwende daher nach Möglichkeit die Eigenschaften.
+Der CCK-Stub und die Spielklasse enthalten zusätzlich die Methoden `SetDefaultUseGravity`, `SetDefaultIsKinematic` und `SetDefaultPlayerCollisionMode`. Da das Spiel diese und die übrigen Methoden `Get*` und `Is*` mit `[Obsolete("Fix When Wasm")]` kennzeichnet, sollten nach Möglichkeit die Eigenschaften verwendet werden.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Der Code steckt in `ABI.CCK.Components.CVRSharedPhysicsController` und `ABI.CCK.Components.CollisionWithPlayer` in `Assembly-CSharp.dll`. Siehe auch [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) und [Physics Influencer](physics-influencer).
+Die Implementierung umfasst die Typen `ABI.CCK.Components.CVRSharedPhysicsController` und `ABI.CCK.Components.CollisionWithPlayer` in `Assembly-CSharp.dll`. Verwandte Komponenten sind der [CVR Object Sync](cvr-object-sync), das [CVR Pickup Object](cvr-pickup-object) und der [Physics Influencer](physics-influencer).

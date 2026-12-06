@@ -1,20 +1,20 @@
 ---
 title: Jogo de cliques
-description: Um jogo de cliques para um jogador em que atingir certas contagens libera objetos na cena do mundo.
+description: Jogo de cliques para um jogador em que os objetos da cena são desbloqueados conforme o contador atinge os valores definidos.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-Um botão aumenta a contagem. Cada vez que ela atinge um limite de desbloqueio, o `GameObject` correspondente fica visível. Pode ser um pedestal, uma decoração ou uma porta. O estado é local, sem mensagens de rede, então cada jogador tem sua própria contagem. Você configura os níveis de desbloqueio no Inspector. Os campos `[WasmSerialized]` guardam o estado, e o HUD só é atualizado quando o estado muda.
+Cada clique no botão incrementa o contador. Quando a contagem atinge um dos valores definidos, o `GameObject` correspondente fica visível, como um pedestal, uma decoração ou uma porta. Todo o estado é local, sem comunicação pela rede, de modo que cada jogador tem a própria contagem. A tabela de níveis de desbloqueio é configurada no Inspector, os campos `[WasmSerialized]` guardam o estado e o HUD só é atualizado quando o estado muda.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
-Crie um Canvas no mundo com dois botões, "Click" (`onClick` → `OnClicked`) e "Reset" (`onClick` → `OnResetClicked`), além de dois componentes `TextMeshProUGUI` com os nomes `countLabel` e `hintLabel`.
+No mundo, crie um Canvas com os botões “Clique” (`onClick` → `OnClicked`) e “Reiniciar” (`onClick` → `OnResetClicked`), além de dois componentes `TextMeshProUGUI` chamados `countLabel` e `hintLabel`.
 
-Adicione um componente `Clicker` à raiz do mundo, atribua os dois campos de TMP e preencha o array `tiers[]` no Inspector. Cada nível indica o `GameObject` a ativar, a contagem necessária e o rótulo exibido ao jogador. Deixe os GameObjects dos níveis desativados no início. O script os ativa conforme a contagem atinge cada limite.
+Adicione o componente `Clicker` à raiz do mundo, associe os dois componentes TMP aos campos correspondentes e preencha o array `tiers[]` no Inspector. Cada nível indica qual `GameObject` deve ser ativado, a contagem necessária para desbloqueá-lo e o texto exibido ao jogador. Deixe os GameObjects dos níveis inicialmente inativos para que o script os ative conforme a contagem atingir os respectivos valores.
 
-## Código
+## Código [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-O arquivo do exemplo é `examples/world/Clicker.cs`.
+O código-fonte está em `examples/world/Clicker.cs`.
 
-`Tier` é uma estrutura `[Serializable]` com um `GameObject` e uma `string`. O gerador de código-fonte do CCK cria o código de serialização para ela. Declare tipos aninhados como esse com `partial` para que o gerador possa acrescentar a outra parte.
+O gerador de código-fonte do CCK produz o código de serialização para `Tier`, uma estrutura `[Serializable]` com um `GameObject` e uma `string`. Declare tipos aninhados como esse com `partial` para que o código gerado possa complementar a declaração.
 
-## Dicas e erros comuns
+## Dicas e erros comuns [#tips-and-common-mistakes]
 
-Mantenha `count` com `[WasmSerialized]` para que o valor inicial definido no Inspector seja usado em tempo de execução. Configure os níveis no Inspector para poder arrastar os objetos para os campos da tabela sem precisar montá-la por código em tempo de execução.
+Mantenha o atributo `[WasmSerialized]` em `count` para que o valor inicial definido no Inspector seja usado em tempo de execução. Configure os níveis no Inspector para aproveitar a principal vantagem da tabela, que é poder arrastar e soltar os objetos nos campos sem montar a tabela por código em tempo de execução.
 
-Só altere a cena quando o nível mudar. Percorrer o array de níveis a cada clique tem baixo custo no módulo. As chamadas a `SetActive` só acontecem quando `newUnlocked` difere de `unlockedIndex`. Assim, há uma chamada a `SetActive(...)` por mudança de nível. Você também pode dispensar `StringBuilder` a cada clique. Uma interpolação de string por evento cabe no limite de processamento mesmo com milhares de cliques por segundo.
+Altere a cena apenas quando o nível mudar. Percorrer o array de níveis a cada clique tem baixo custo dentro do módulo, e `SetActive` só é chamado quando `newUnlocked` difere de `unlockedIndex`. Assim, o script faz uma chamada a `SetActive(...)` por mudança de nível, em vez de chamar o método a cada clique. Também não é necessário usar um `StringBuilder` a cada clique, pois uma interpolação de string por evento cabe no limite de processamento mesmo com milhares de cliques por segundo.
 
-Se quiser persistência de dados, evite escrever `count` em `FileStorage` a cada clique. Salve ao reiniciar, ao liberar um objeto ou após um curto período de inatividade, como faz o [Jogo idle](idle.md). Sincronize a contagem pela rede só se houver um modo multijogador. Em jogos de cliques, o progresso costuma ser individual, e a sincronização exige definir quem pode controlá-lo.
+Para manter o progresso entre sessões, evite gravar `count` em `FileStorage` a cada clique. Salve o valor ao reiniciar, ao desbloquear um objeto ou ao fim de um curto período de inatividade, como no [Jogo idle](idle.md). Sincronize a contagem pela rede apenas se houver um modo multijogador. Em jogos de cliques, o progresso costuma ser individual, e a sincronização traz questões de propriedade, como definir quem pode alterar a contagem.
 
-## Validador
+## Validador [#validator]
 
-Cole `Clicker.cs` no [validador](../../validator.mdx) com o contexto **World**. O script dispensa APIs exclusivas de mundos, então também rodaria em um prop.
+Cole `Clicker.cs` no [validador](../../validator.mdx) e selecione o contexto **World**. Como o script não usa APIs exclusivas de mundos, ele também funciona em um prop.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
-Para aumentar a contagem automaticamente com o tempo, veja o [Jogo idle](idle.md). Para cobrar por uma melhoria, desconte o custo de `count` ao desbloqueá-la e devolva o valor ao reiniciar. Para dar retorno sonoro, adicione um filho com `AudioSource` e toque um clipe de áudio em `OnClicked`. `AudioSource.Play()` tem binding.
+Para que a contagem aumente automaticamente com o tempo, veja o [Jogo idle](idle.md). Para atribuir um custo a uma melhoria, desconte o valor de `count` ao desbloqueá-la e devolva-o ao reiniciar. Para dar retorno sonoro, adicione um `AudioSource` a um GameObject filho e reproduza um clipe em `OnClicked` (`AudioSource.Play()` tem binding).
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using TMPro;

@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "Componente antiguo de catálogo de objetos que está oculto en el menú Add Component y que el juego elimina al cargar el contenido."
+description: "Catálogo de objetos de versiones anteriores que no aparece en el menú Add Component y que el juego elimina al cargar el contenido."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library es un componente antiguo que guarda las categorías y las entradas de un catálogo de objetos. El menú Add Component lo oculta y el juego lo elimina al cargar el contenido, así que omítelo al crear contenido nuevo.
+CVR Object Library es un componente de versiones anteriores que guarda las categorías y las entradas de un catálogo de objetos. No se puede añadir desde el menú Add Component y el juego lo elimina al cargar el contenido, por lo que debe quedar fuera del contenido nuevo.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Fuera de la lista de componentes permitidos" variant="caution" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Categorías. Cada una tiene `id` (`string`), `name` (`string`) e `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Entradas. Cada una tiene `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) y `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Lista de categorías. Los campos de cada categoría son `id` (`string`), `name` (`string`) e `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Lista de entradas. Los campos de cada entrada son `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) y `guid` (`string`). |
 
-Desde el Inspector del CCK aún puedes editar las dos listas. Las categorías nuevas reciben un ID con el formato `b~<guid>`. Para añadir entradas, primero tienes que crear al menos una categoría.
+Las dos listas aún se pueden editar en el Inspector del CCK. Cada categoría nueva recibe un ID con el formato `b~<guid>` y solo se pueden añadir entradas cuando ya existe al menos una categoría.
 
-## Estado
+## Estado [#status]
 
-La clase está registrada con `[AddComponentMenu("")]`, que la oculta del menú Add Component. El CCK no la marca como `Deprecated`, pero el filtro de contenido del juego carece de una regla para este componente. Por eso el juego lo elimina al cargar cualquier tipo de contenido.
+La clase se registra con `[AddComponentMenu("")]` para que no aparezca en el menú Add Component. Aunque el CCK no marca el componente como `Deprecated`, el filtro de contenido del juego no tiene una regla para él, por lo que lo elimina al cargar contenido de cualquier tipo.
 
-## Código fuente
+## Código fuente [#source]
 
 | Tipo | Ensamblado |
 |------|------------|

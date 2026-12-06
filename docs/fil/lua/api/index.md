@@ -1,37 +1,37 @@
 ---
 title: "Reperensiya ng Lua API"
-description: "Talaan ng ChilloutVR Lua API na sumasaklaw sa mga global, event, API ng laro, storage, binding at mga patakaran sa pahintulot."
+description: "Talaan ng Lua API ng ChilloutVR, kasama ang mga global, event, API ng laro, storage, binding at modelo ng mga pahintulot."
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-Dito mo makikita ang lahat ng puwedeng tawagin ng Lua script sa ChilloutVR. Kung nagsisimula ka pa lang, basahin muna ang [Mga Global](./globals) para malaman kung ano ang kasama na sa bawat script kahit walang `require`. Pagkatapos, tingnan ang [Mga Event](./events) para sa mga function na tinatawag ng CVR sa script mo. Kung may call na nag-throw ng exception at gusto mong malaman kung bakit, karaniwang nasa [Context at mga Pahintulot](./context-and-permissions) ang sagot.
+Saklaw ng reperensiyang ito ang lahat ng maaaring tawagin mula sa Lua script sa ChilloutVR. Sa pagsisimula, unang sanggunian ang [Mga Global](./globals) para sa mga global na magagamit agad sa bawat script kahit walang `require`. Nasa [Mga Event](./events) naman ang mga function na tinatawag ng CVR sa script. Kung hindi malinaw kung bakit naglabas ng exception ang isang tawag, karaniwang nasa [Context at mga Pahintulot](./context-and-permissions) ang paliwanag.
 
-## Mga batayan ng pag-script
+## Mga batayan ng Lua script [#script-basics]
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Mga Global](./globals) | Mga nakarehistro nang global, mga module at mga helper function. |
-| [Mga Event](./events) | Mga event function ng Unity at CVR. |
-| [Lua Behaviour](./lua-behaviour) | Ang global na `Script` at pagtawag sa ibang script. |
-| [Context at mga Pahintulot](./context-and-permissions) | Pagsusuri ng access ayon sa apat na axis para sa bawat miyembrong may wrapper. |
+| [Mga Global](./globals) | Mga global, module at helper function na nakarehistro na bago tumakbo ang script. |
+| [Mga Event](./events) | Mga function na tinatawag sa mga event ng Unity at CVR. |
+| [Lua Behaviour](./lua-behaviour) | Ang global na `Script` at mga tawag sa ibang script. |
+| [Context at mga Pahintulot](./context-and-permissions) | Pagsusuri sa apat na axis ng access sa bawat member na may wrapper. |
 
-## Mga API ng laro
+## Mga API ng laro [#game-apis]
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [PlayerAPI](./player-api) | Mga manlalaro, core parameter, galaw at kontrol sa IK. |
-| [AvatarAPI](./avatar-api) | Mga avatar, bone, parameter ng Animator at larawan. |
-| [InstancesAPI](./instances-api) | Kasalukuyang instance. |
+| [PlayerAPI](./player-api) | Mga manlalaro, core parameter, paggalaw at pagkontrol sa IK. |
+| [AvatarAPI](./avatar-api) | Mga avatar, bone, parameter ng Animator at mga larawan. |
+| [InstancesAPI](./instances-api) | Ang kasalukuyang instance. |
 | [SpawnableAPI](./spawnable-api) | Mga prop. |
-| [WorldAPI](./world-api) | Kasalukuyang world. |
-| [DebugAPI](./debug-api) | Mga runtime gizmo. |
+| [WorldAPI](./world-api) | Ang kasalukuyang world. |
+| [DebugAPI](./debug-api) | Mga gizmo sa runtime. |
 | [Storage](./storage) | Lokal na pagpapanatili ng data sa pagitan ng mga session. |
 
-## Mga binding
+## Mga binding [#bindings]
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Katalogo ng mga Binding](./bindings) | Paano gumagana ang mga wrapper, kasama ang `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` at mga component helper. |
+| [Katalogo ng mga Binding](./bindings) | Pag-andar ng mga wrapper at reperensiya para sa `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` at mga helper para sa component. |
 | [Mga Binding ng UnityEngine](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` at `UnityEngine.UI`. |
 | [Mga Binding ng CCK at RCC](./bindings-cck) | `CVR.CCK` at `RCC`. |

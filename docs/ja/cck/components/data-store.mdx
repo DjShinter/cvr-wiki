@@ -1,18 +1,18 @@
 ---
 title: "CVR Data Store"
-description: "Inspector でキーと値を設定します。実行時には型付きの辞書として読み込まれ、コードから値を読み書きできます。"
+description: "Inspector で設定するキーバリューストアです。実行時にはゲームが値を型情報とともに辞書へ読み込み、コードから読み書きできるようにします。"
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-`CVRDataStore` には、キーと型を指定して値を登録できます。Inspector で数値、文字列、ベクトル、色、オブジェクト参照と、それぞれの配列を設定できます。実行時にはゲームがリストをコンポーネント上の辞書に変換し、コードから値を読み書きできるようにします。値の保存や同期は行われません。
+`CVRDataStore` では、数値、文字列、ベクトル、色、オブジェクト参照や、それぞれの配列にキーと型を指定して、Inspector のリストに登録します。実行時にゲームがこのリストからコンポーネント内に辞書を作成すると、コードから値を読み書きできるようになります。辞書の内容は保存も同期もされません。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-Inspector には Data Store Items という並べ替え可能なリストが表示されます。各エントリーには以下のフィールドがあります。
+Inspector の Data Store Items は項目の順序を変更できるリストで、各項目に以下のフィールドがあります。
 
 | フィールド | 説明 |
 | --- | --- |
@@ -21,9 +21,9 @@ Inspector には Data Store Items という並べ替え可能なリストが表�
 | `isArray` | Array トグルです。オフの場合は単一の値を、オンの場合はその型の配列を保持します。 |
 | value | 値または配列の要素です。Unity オブジェクトの場合は、GameObject またはそのコンポーネントを選択できます。 |
 
-このリストを編集できるのはエディター内だけです。コンポーネントの検証時に、各エントリーが `serializedBytes` にまとめられます。オブジェクト参照には `serializedUnityObjects` も使われます。
+編集用のリストは Unity エディターでのみ使われ、コンポーネントの検証時に、各項目がシリアライズデータの `serializedBytes` にまとめられます。オブジェクト参照がある場合は、`serializedUnityObjects` にも格納されます。
 
-### 対応する型
+### 対応する型 [#supported-types]
 
 | 型 | 単一の値 | 配列 |
 | --- | --- | --- |
@@ -45,9 +45,9 @@ Inspector には Data Store Items という並べ替え可能なリストが表�
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## ランタイム API
+## ランタイム API [#runtime-api]
 
-コンポーネントのデシリアライズ時に、データが型付きの値を持つ辞書に展開されます。辞書の操作には以下の公開メソッドを使います。
+コンポーネントをデシリアライズすると、格納されたデータが値の型も含めて辞書に展開されます。辞書の値を扱うには、以下の公開メソッドを使います。
 
 | メソッド | 説明 |
 | --- | --- |
@@ -61,7 +61,7 @@ Inspector には Data Store Items という並べ替え可能なリストが表�
 | `string[] GetAllKeys()` | 現在のキーをすべて返します。 |
 | `Type GetValueType(string key)` | キーに対応する値の型を返します。キーが存在しない場合は `null` を返します。 |
 
-Unity オブジェクト以外の値では、型が完全に一致する必要があります。登録した Unity オブジェクトはどの `UnityEngine.Object` 型にも一致するため、必要な具体型を指定して読み出せます。
+Unity オブジェクトを除き、指定する型は格納されている値の型と厳密に一致する必要があります。Unity オブジェクトを格納した場合は、どの `UnityEngine.Object` 型にも一致するものとして扱われるため、用途に合わせて具体的な型を指定して取得できます。
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## 動作
+## 動作 [#behaviour]
 
-値はコンポーネントのインスタンスごとに保持されます。変更はネットワークで同期されず、コンテンツがアンロードされると失われます。
+値はコンポーネントのインスタンスごとに保持され、変更はネットワークで同期されません。コンテンツがアンロードされると、変更した値は失われます。
 
-コンテンツのディスクリプターからは、同じ GameObject 上のストアに直接アクセスできます。[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable`、`CVRWorld`）には、それぞれ `DataStore` プロパティがあります。同じ GameObject に `CVRDataStore` があればそれを返し、なければ `null` を返します。
+コンテンツのディスクリプターからストアを直接取得するには、[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable`、`CVRWorld`）の `DataStore` プロパティを使います。このプロパティは、同じゲームオブジェクトに `CVRDataStore` があればそのコンポーネントを、なければ `null` を返します。
 
-ゲームには、Lua の値と保存される型を相互変換する Lua 向けのオーバーロードもあります。対象は `TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys`、`Clear` で、配列は Lua のテーブルとして返ります。ただし、現在のビルドで `CVRDataStore` の Lua ラッパー型が公開するのは標準のコンポーネントメンバーだけです。使う前に Lua のバインディングを確認してください。
+ゲームには、Lua の値をストアで扱う型に変換したり、ストアの値を Lua の値に変換したりするオーバーロードもあります。`TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys`、`Clear` が対象で、配列を取得すると Lua のテーブルが返ります。ただし、現在のビルドでは `CVRDataStore` の Lua ラッパー型が公開しているのは標準のコンポーネントメンバーに限られるため、これらのメソッドを使う前に Lua のバインディングを確認します。
 
-## 関連項目
+## 関連ページ [#related]
 
-インタラクタブルやパラメーターストリームから 1 つの浮動小数点値を読み書きするには、[CVR Variable Buffer](cvr-variable-buffer) を参照してください。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDataStore` と `ABI_RC.Core.Base.UGCDescriptor`、`Assembly-CSharp-Editor.dll` の `CVRDataStoreEditor` です。
+CVR Interactable やパラメーターストリームから浮動小数点数を 1 つだけ読み書きする場合は、[CVR Variable Buffer](cvr-variable-buffer) を使います。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDataStore` と `ABI_RC.Core.Base.UGCDescriptor`、および `Assembly-CSharp-Editor.dll` の `CVRDataStoreEditor` です。

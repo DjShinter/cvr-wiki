@@ -1,28 +1,28 @@
 ---
 title: Serialisering
-description: "Hvilke WasmBehaviour-felt som tar med seg verdiene fra Inspector inn i skriptet, og hvordan du tar med eller utelater felt ved hjelp av attributter."
+description: "Hvilke WasmBehaviour-felt som beholder verdiene fra Inspector ved kjøring, og hvilke attributter som styrer om et felt tas med."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 sourceHash: "325d825ffc60"
 ---
 
-Verdiene du setter på en `WasmBehaviour` i Inspector i Unity, overføres til skriptet ved serialisering. Under byggingen serialiseres tilstanden, slik at startverdiene lagres. Når skriptkomponenten instansieres, deserialiseres tilstanden i WASM-gjesten. Offentlige felt av støttede typer tas med som standard. Legg til `[WasmSerialized]` for å ta med private felt eller egendefinerte klasser, og bruk `[NonWasmSerialized]` for å utelate et offentlig felt.
+Serialisering sørger for at skriptet får verdiene du angir på en `WasmBehaviour` i Inspector i Unity. Byggeprosessen serialiserer tilstanden for å lagre startverdiene, og WASM-gjesten deserialiserer den når skriptkomponenten instansieres. Som standard inngår offentlige felt av støttede typer. Med `[WasmSerialized]` kan du ta med private felt eller egendefinerte klasser, mens `[NonWasmSerialized]` utelater et offentlig felt.
 
-## Standardregler
+## Standardregler for serialisering [#default-behavior]
 
-Uten attributter må et felt oppfylle to vilkår for å bli serialisert. Det må være et offentlig instansfelt i en underklasse av `WasmBehaviour` eller i en kjede av klasser som selv kan serialiseres, og typen må være blant dem som står i tabellen. Lista kommer fra dokumentasjonskommentaren til `WasmSerializedAttribute`.
+Uten attributter serialiseres bare offentlige instansfelt i en underklasse av `WasmBehaviour` eller i en kjede av klasser som selv kan serialiseres. Feltet må dessuten ha en av typene i tabellen, som er hentet fra dokumentasjonskommentaren til `WasmSerializedAttribute`.
 
 | Kategori | Typer |
 | --- | --- |
 | Primitive C#-typer | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
 | Unity-objekter | Underklasser av `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject`, ressurser) |
-| Samlinger | `T[]`, `IList<T>`, `IDictionary<K,V>` der `T`/`K`/`V` selv kan serialiseres |
+| Samlinger | `T[]`, `IList<T>` og `IDictionary<K,V>`, forutsatt at `T`/`K`/`V` også kan serialiseres |
 
-Unity-strukturer (`Vector3`, `Quaternion`, `Color`, `Bounds` og lignende) håndteres av serialiseringskoden for Unity-typer så lenge typen har en WASM-binding. Standardstrukturene har slike bindinger.
+Serialiseringskoden for Unity-typer håndterer Unity-strukturer som `Vector3`, `Quaternion`, `Color` og `Bounds` forutsatt at typen har en WASM-binding, slik standardstrukturene har.
 
-## Attributtene
+## Serialiseringsattributter [#the-attributes]
 
-Begge ligger i navnerommet `WasmScripting` og heter `WasmScripting.WasmSerializedAttribute` og `WasmScripting.NonWasmSerializedAttribute`.
+Navnerommet `WasmScripting` inneholder de to attributtene `WasmScripting.WasmSerializedAttribute` og `WasmScripting.NonWasmSerializedAttribute`.
 
 ```csharp
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
@@ -32,9 +32,9 @@ public class WasmSerializedAttribute : Attribute {}   // include
 public class NonWasmSerializedAttribute : Attribute {} // exclude
 ```
 
-### `[WasmSerialized]` på et felt
+### `[WasmSerialized]` på et felt [#wasmserialized-on-a-field]
 
-Sett attributtet på et felt som ikke er offentlig, for å ta det med i serialiseringen.
+Sett attributtet på feltet for å ta det med i serialiseringen selv om det ikke er offentlig.
 
 ```csharp
 public partial class LapState : WasmBehaviour
@@ -43,9 +43,9 @@ public partial class LapState : WasmBehaviour
 }
 ```
 
-### `[WasmSerialized]` på en klasse
+### `[WasmSerialized]` på en klasse [#wasmserialized-on-a-class]
 
-Sett attributtet på selve klassen hvis du vil serialisere feltene i en egendefinert klasse som ikke er en Unity-type. Uten attributtet ser serialiseringskoden referansen fra det omsluttende objektet og hopper over feltene i objektet den peker til.
+Hvis en egendefinert klasse som ikke er en Unity-type, skal få feltene sine serialisert, må attributtet stå på selve klassen. Ellers kommer serialiseringskoden frem til referansen, men hopper over feltene i objektet den peker på.
 
 ```csharp
 [WasmSerialized]
@@ -61,9 +61,9 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[NonWasmSerialized]` på et offentlig felt
+### `[NonWasmSerialized]` på et offentlig felt [#nonwasmserialized-on-a-public-field]
 
-Bruk dette attributtet for å utelate midlertidig tilstand i brukergrensesnittet eller verdier du bare bruker til feilsøking.
+Bruk attributtet for å utelate midlertidig tilstand som brukes i brukergrensesnittet eller ved feilsøking.
 
 ```csharp
 public partial class Hud : WasmBehaviour
@@ -73,39 +73,39 @@ public partial class Hud : WasmBehaviour
 }
 ```
 
-## Når serialiseringen skjer
+## Serialisering under bygging og deserialisering under kjøring [#when-serialization-happens]
 
-1. Under byggingen kaller `WasmBuildProcessor.BuildScripts` metoden `WasmSerializer.SerializeBehaviour(component, eventContext)` for hver `WasmBehaviour` i scenen. Metoden samler tilstanden fra Inspector i et `WasmSerializedObject` (`references[]` og en binær datablokk), som lagres i `WasmRuntimeBehaviour.serializationData` på erstatningskomponenten.
-2. Når den virtuelle maskinen settes opp under kjøring, gir `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` hver skriptkomponent et WASM-håndtak. Deretter kopierer `MarshalSerializedObject(vmData)` den serialiserte datablokka til gjesteminnet og returnerer en peker. Kallet `_deserializeInstance(handle, ptr)` ber gjesten om å gjenopprette feltverdiene derfra.
+1. Bygg innholdet. Under byggingen kaller `WasmBuildProcessor.BuildScripts` metoden `WasmSerializer.SerializeBehaviour(component, eventContext)` for hver `WasmBehaviour` i scenen. Metoden leser tilstanden fra Inspector og samler den i et `WasmSerializedObject` med `references[]` og en binær datablokk. Resultatet lagres i `WasmRuntimeBehaviour.serializationData` på komponenten som erstatter den opprinnelige.
+2. Last inn innholdet. Når den virtuelle maskinen settes opp under kjøring, tildeler `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` hver skriptkomponent et WASM-håndtak før `MarshalSerializedObject(vmData)` kopierer den serialiserte datablokken til gjesteminnet og returnerer en peker til den. Med `_deserializeInstance(handle, ptr)` ber verten gjesten gjenopprette feltverdiene fra datablokken.
 
-Datablokka har også med seg `references[]`, en tabell med referanser til Unity-objekter. Dermed peker GameObject- og Component-feltene fortsatt til objektene under kjøring.
+Siden datablokken også har med `references[]`, en tabell med referanser til Unity-objekter, beholder GameObject- og Component-feltene referansene til objektene fra bygging til kjøring.
 
-## Hva som går tapt ved serialisering
+## Data som utelates fra serialiseringen [#what-does-not-survive-serialization]
 
-| Hva | Hvorfor |
+| Data | Virkemåte |
 | --- | --- |
-| Felt med typer som mangler i lista over støttede typer og som ikke har `[WasmSerialized]` | De får alltid nullverdi etter deserialisering. |
-| Lokale variabler i metoder | De finnes bare mens skriptet kjører. |
-| Statiske felt | De tilhører gjestens globale tilstand. Verdiene deles mellom skriptkomponentene og går tapt når den virtuelle maskinen starter på nytt. |
-| Delegater, funksjonspekere og rå pekere til nativt minne | De overføres ikke. |
+| Felt som har en type utenfor oversikten og mangler `[WasmSerialized]` | Feltene har alltid nullverdi etter deserialisering. |
+| Lokale variabler i metoder | Variablene finnes bare under kjøring. |
+| Statiske felt | Feltene tilhører gjestens globale tilstand. Skriptkomponentene deler verdiene, og de går tapt når den virtuelle maskinen starter på nytt. |
+| Delegater, funksjonspekere og rå pekere til nativt minne | Serialiseringen overfører ingen av disse. |
 
-## UnityEvents
+## UnityEvents [#unityevents]
 
-Vedvarende kall som du legger til i Inspector i Unity (for eksempel på `Button.onClick`), skrives om ved bygging slik at de kaller `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. Bare målet for kallet endres. Den opprinnelige serialiserte tilstanden i `m_Arguments`/`m_Mode` beholdes. Se [Omkobling av Unity-hendelser](unity-events-rewiring.md) for detaljer.
+Under bygging kobler CCK om vedvarende kall som er lagt til i Inspector i Unity, for eksempel på `Button.onClick`, slik at de går til `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. CCK endrer bare målet for kallet og beholder den opprinnelige serialiserte tilstanden i `m_Arguments`/`m_Mode`. Se [Omkobling av Unity-hendelser](unity-events-rewiring.md) for en nærmere beskrivelse.
 
-## Grensesnitt
+## Grensesnitt [#interface]
 
-Serialiseringskoden finner typene som skal delta, ved hjelp av markørgrensesnittet `IWasmSerialized` (både `WasmScripting.IWasmSerialized` og `IWasmSerialized`), som `WasmBehaviour` implementerer implisitt.
+Serialiseringskoden kjenner igjen typene den skal behandle, på markørgrensesnittet `IWasmSerialized`, både i formen `WasmScripting.IWasmSerialized` og som `IWasmSerialized`. Klassen `WasmBehaviour` implementerer grensesnittet implisitt.
 
-## Praktiske råd
+## Praktiske råd [#practical-guidance]
 
-| Data | Hva du gjør |
+| Data | Anbefalt oppsett |
 | --- | --- |
-| Verdier du vil vise i Inspector | Bruk et offentlig felt. Da kan du redigere verdien i Inspector, og den bevares ved serialisering. |
-| Private hjelpefelt du trenger å bevare mellom spilløkter | `[WasmSerialized]`. |
-| Buffere eller tilstand i brukergrensesnittet som du bygger opp igjen i `Start` eller `OnEnable` | Bruk `[NonWasmSerialized]` på offentlige felt, eller behold feltene private uten `[WasmSerialized]`. |
-| Egendefinerte datatyper | Merk klassen med `[WasmSerialized]`. For feltene gjelder de vanlige reglene for offentlige felt og attributter. |
+| Verdier som skal vises i Inspector | Bruk et offentlig felt, slik at verdien kan redigeres i Inspector og bevares ved serialisering. |
+| Private hjelpefelt som må bevares mellom spilløkter | Bruk `[WasmSerialized]` på feltet. |
+| Mellomlagre eller tilstand i brukergrensesnittet som bygges opp på nytt i `Start` eller `OnEnable` | Sett `[NonWasmSerialized]` på offentlige felt, eller la feltene være private uten `[WasmSerialized]`. |
+| Egendefinerte datatyper | Sett `[WasmSerialized]` på klassen. For feltene gjelder de vanlige reglene for hva som må være offentlig eller ha et attributt. |
 
-## Relatert
+## Relatert [#related]
 
-[Skriptskriving](authoring.md) viser hvordan du bruker disse attributtene i den vanlige arbeidsflyten, og [Livssyklusen til skript](runtime-lifecycle.md) følger kallet til `_deserializeInstance`. Hvis du trenger å endre tilstanden på vei inn eller ut, finner du tilbakekallene `OnBeforeSerialize` og `OnAfterDeserialize` under [Hendelser](events.md).
+[Skriptskriving](authoring.md) viser hvor i arbeidsflyten attributtene kommer inn, mens [Livssyklusen til skript](runtime-lifecycle.md) beskriver hva som leder frem til kallet til `_deserializeInstance`. Hvis du trenger å bearbeide tilstanden før serialisering eller etter deserialisering, finner du callbackene `OnBeforeSerialize` og `OnAfterDeserialize` under [Hendelser](events.md).

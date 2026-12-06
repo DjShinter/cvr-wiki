@@ -1,16 +1,16 @@
 ---
 title: "CVR World Modifiers"
-description: "Ancien composant de réglages du monde conservé dans le CCK pour les anciennes scènes et masqué dans le menu Add Component. Le jeu ne le charge pas."
+description: "Composant de réglages du monde conservé dans le CCK pour les anciennes scènes, masqué dans le menu Add Component et ignoré par le jeu au chargement."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers servait à remplacer les réglages de portée de la voix, de déplacement et d’autorisation dans un monde. Le CCK fournit encore la classe pour pouvoir désérialiser les anciennes scènes. Le composant est masqué dans le menu Add Component et n’a pas d’équivalent dans le jeu. Réglez les options équivalentes sur [CVR World](cvr-world).
+Le composant CVR World Modifiers servait à redéfinir, pour un monde, la portée de la voix, les paramètres de déplacement et les autorisations. Le CCK fournit encore la classe pour permettre la désérialisation des anciennes scènes, même si le composant ne figure plus dans le menu Add Component et qu’aucune classe ne lui correspond dans le jeu. Pour modifier ces réglages, utilisez les options équivalentes du composant [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Non autorisé" variant="caution" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -26,14 +26,14 @@ CVR World Modifiers servait à remplacer les réglages de portée de la voix, de
 | `autoRegisterFlavors` | `bool` | `false` | Sous l’en-tête « Newton Runtime ». |
 | `useGameObjectRegistry` | `bool` | `false` | Sous l’en-tête « Newton Runtime ». |
 
-## Comportement
+## Comportement [#behaviour]
 
-La classe porte l’attribut `[AddComponentMenu("")]`. Dans les versions actuelles du CCK, vous ne pouvez donc pas ajouter ce composant depuis le menu. Les fichiers du jeu ne contiennent pas de `CVRWorldModifiers` et le filtre de contenu n’a aucune règle pour ce composant. Ces valeurs sont donc sans effet en jeu.
+L’attribut `[AddComponentMenu("")]` empêche d’ajouter le composant depuis le menu dans les versions actuelles du CCK. Les valeurs renseignées restent sans effet en jeu, puisque les fichiers du jeu ne contiennent pas `CVRWorldModifiers` et que le filtre de contenu ne prévoit aucune règle pour ce composant.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR World](cvr-world), [Gravity Zone](gravity-zone) et [Fluid Volume](fluid-volume).
+Consultez également les pages [CVR World](cvr-world), [Gravity Zone](gravity-zone) et [Fluid Volume](fluid-volume).
 
-## Source
+## Source [#source]
 
-Le composant est `ABI.CCK.Components.CVRWorldModifiers` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRWorldModifiers` appartient à l’assembly `Assembly-CSharp.dll`.

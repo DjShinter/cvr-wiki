@@ -1,59 +1,59 @@
 ---
 title: "CVR Mirror"
-description: "Mirror component na may mga setting para sa resolution, mga layer na ire-reflect, paglaktaw ng frame, occlusion culling at pixel light culling."
+description: "Salaming may mga setting para sa resolution, mga layer na makikita sa repleksiyon, paglaktaw ng mga frame, occlusion culling at pixel light culling."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-Nagre-render ang CVR Mirror ng repleksiyon sa patag na surface ng mesh na kinabitan nito. Magsimula sa mga mirror prefab ng CCK o sa button na **Setup Mirror** sa Inspector, tapos piliin kung aling mga layer ang ire-reflect ng mirror.
+Sa mesh na kinalalagyan nito, nagre-render ang CVR Mirror ng repleksiyong gaya ng sa patag na salamin. Gumamit ng prefab ng salamin mula sa CCK o pindutin ang **Setup Mirror** sa Inspector, saka piliin kung aling mga layer ang makikita sa repleksiyon.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Setup
+## Pag-set up ng salamin [#setup]
 
-Kailangan ng mirror ng `MeshRenderer` at `MeshFilter` sa parehong GameObject. Kapag kulang ang mga ito, idi-disable ng Inspector ang component at magpapakita ng dalawang button.
+Kailangang nasa iisang GameObject ang salamin, ang `MeshRenderer` at ang `MeshFilter`. Kung wala ang alinman sa dalawang kinakailangang component, idi-disable ng Inspector ang CVR Mirror at magpapakita ng dalawang button.
 
 | Button | Resulta |
 |-------------------------|--------|
-| **Setup Mirror** | Nagdadagdag ng quad na may material na `Mirror`. Kung tig-iisang unit ang lapad at taas ng object, ginagawa itong 3 unit ang lapad at 2 unit ang taas. Nire-reflect nito ang mga manlalaro at ang world (layer mask na `3841`) at ginagamit ang skybox bilang background. |
-| **Setup Cutout Mirror** | Pareho ang setup pero `Mirror_Cutout` ang material. Mga manlalaro lang ang nire-reflect (`3840`) at transparent ang background para sila lang ang makita. |
+| **Setup Mirror** | Nagdaragdag ng quad na may material na `Mirror` at ginagawang 3 unit ang lapad at 2 unit ang taas ng object na may sukat na tig-iisang unit. Makikita sa repleksiyon ang mga manlalaro at ang world (layer mask na `3841`), na may skybox bilang background. |
+| **Setup Cutout Mirror** | Pareho ang pag-set up, pero `Mirror_Cutout` ang material at mga manlalaro lamang ang kasama sa repleksiyon (`3840`). Transparent ang background kaya sila lamang ang makikita. |
 
-Ang puting side ng quad ang nagre-reflect. Sa editor, pinapalitan ng built-in mirror shader ang `FX/MirrorReflection` o `Alpha Blend Interactive/MirrorReflection` sa anumang material na gumagamit ng isa sa mga shader na iyon.
+Sa puting panig ng quad lumalabas ang repleksiyon. Sa editor, awtomatikong inilalapat ang built-in na shader ng salamin sa anumang material na gumagamit ng shader na `FX/MirrorReflection` o `Alpha Blend Interactive/MirrorReflection`.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |--------------------------|--------------------|-----------------|-------------|
-| `m_DisablePixelLights` | `bool` | `true` | Pansamantalang pinapatay ang mga pixel light (realtime na ilaw kada pixel) habang nire-render ang repleksiyon. |
-| `m_TextureSize` | `int` | `4096` | Pinakamalaking sukat ng reflection texture. Nililimitahan din ito ng laki ng screen ng tumitingin at ng setting niyang **max mirror resolution**. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Mga layer na nire-render ng reflection camera. Itinatakda ng **Reflect Players** ang `PlayerLocal`, `PlayerClone`, `PlayerNetwork` at `MirrorReflection`. Idinadagdag ng **Reflect Players & World** ang `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Gumamit ng occlusion culling ng Unity sa reflection camera. Laging naka-off ito sa mga legacy mirror. |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) o `Color` (2). |
-| `m_CustomSkybox` | `Material` | wala | Skybox na ginagamit sa `Skybox` mode. Kapag blangko, naka-disable ang sariling skybox component ng reflection camera. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Background sa `Color` mode. Gumamit ng kulay na ganap na transparent para sa mga cutout mirror. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Inilalayo ang reflection clip plane mula sa surface. |
-| `m_framesNeededToUpdate` | `int` | `0` | Bilang ng frame mula sa isang pag-render hanggang sa susunod. Sa `0` o `1`, nagre-render kada frame. Sa `2`, kada dalawang frame, at ganoon din sa mas matataas na value. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` sa bagong component | Kapag naka-off, itinuturing na legacy ang mirror (tingnan sa ibaba). Naka-on ito sa mga bagong dagdag na mirror. |
+| `m_DisablePixelLights` | `bool` | `true` | Pansamantalang dini-disable ang mga pixel light (mga ilaw na kinukuwenta kada pixel sa real time) habang nire-render ang repleksiyon. |
+| `m_TextureSize` | `int` | `4096` | Pinakamalaking sukat ng texture ng repleksiyon, na nililimitahan din ng laki ng screen ng manlalarong tumitingin sa salamin at ng setting na **max mirror resolution** para sa manlalarong iyon. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Mga layer na nire-render ng camera para sa repleksiyon. Pinipili ng **Reflect Players** ang `PlayerLocal`, `PlayerClone`, `PlayerNetwork` at `MirrorReflection`, samantalang idinaragdag ng **Reflect Players & World** ang `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Gumagamit ng occlusion culling ng Unity para sa camera na nagre-render ng repleksiyon. Sapilitang naka-off ito sa mga lumang salamin. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | Mode para sa background, na maaaring `Skybox` (1) o `Color` (2). |
+| `m_CustomSkybox` | `Material` | wala | Skybox para sa mode na `Skybox`. Kapag blangko ang field, dini-disable ang sariling skybox component ng camera para sa repleksiyon. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Kulay ng background sa mode na `Color`. Para sa cutout na salamin, gumamit ng kulay na ganap na transparent. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Inilalayo sa surface ng salamin ang clip plane para sa repleksiyon. |
+| `m_framesNeededToUpdate` | `int` | `0` | Agwat sa pagitan ng mga pag-render, sa bilang ng frame. Kada frame ang pag-render sa `0` o `1`, kada dalawang frame sa `2`, at gayon din ang tuntunin sa mas matataas na value. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` sa bagong component | Itinuturing na lumang salamin ang component kapag naka-off ang field na ito (tingnan ang seksiyon sa ibaba). Naka-on ito sa mga bagong salamin. |
 
-## Mga legacy mirror
+## Mga lumang salamin [#legacy-mirrors]
 
-Naka-off ang `m_ignoreLegacyBehaviour` sa mga mirror mula sa lumang content. Sa `Start`, pinapatay ng laro ang occlusion culling, nire-reset ang clip plane offset sa `0.001`, inaalis ang mga layer na `UI` (5) at `CVRReserved3` (15) sa mask, at tinitiyak na kasama ang `PlayerLocal` (8), `PlayerClone` (9) at `PlayerNetwork` (10).
+Naka-off ang `m_ignoreLegacyBehaviour` sa mga salaming mula sa lumang content. Sa `Start`, dini-disable ng laro ang occlusion culling, ibinabalik sa `0.001` ang clip plane offset at binabago ang mask. Inaalis nito ang mga layer na `UI` (5) at `CVRReserved3` (15) at isinasama ang `PlayerLocal` (8), `PlayerClone` (9) at `PlayerNetwork` (10).
 
-Para sa mga mirror na ito, nagpapakita ang Inspector ng warning na **Legacy** at button na **Upgrade**. Kapag nag-upgrade ka, minsang inilalapat ang parehong pagbabago sa mga layer at ino-on ang `m_ignoreLegacyBehaviour`. Pagkatapos, puwede mo nang baguhin ang mga layer ayon sa gusto mo.
+Nagpapakita ang Inspector ng warning na **Legacy** at button na **Upgrade** para sa mga salaming ito. Sa pag-upgrade, isang beses na inilalapat ang parehong mga pagbabago sa layer at ino-on ang `m_ignoreLegacyBehaviour`, kaya malaya nang mapipili ang mga layer pagkatapos nito.
 
-## Paano ito gumagana sa runtime
+## Pag-andar sa runtime [#runtime-behaviour]
 
-Inililipat sa layer `14` (`CVRReserved2`) ang mga mirror sa world. Inaalis din ang layer na iyon sa reflect mask nila para hindi sila mag-reflect sa isa't isa. Layer `15` ang ginagamit ng calibration mirror na lumalabas habang nagka-calibrate ka ng full-body tracking. Nagre-render lang ang mirror para sa mga camera na nakakakita sa layer nito, at kailangan ding naka-enable ang renderer at material nito.
+Inililipat sa layer `14` (`CVRReserved2`) ang mga salamin sa world at inaalis ang layer na iyon sa mask na gamit nila para sa repleksiyon upang hindi lumitaw ang mga salamin sa repleksiyon ng isa't isa. Layer `15` naman ang gamit ng salaming ipinapakita habang nagka-calibrate ng full-body tracking. Para lamang sa mga camera na nakakakita sa layer ng salamin ito nagre-render, at kailangan ding naka-enable ang renderer at material ng salamin.
 
-Nire-render ang repleksiyon sa pansamantalang `ARGBHalf` texture para sa bawat mata, na naka-bind bilang `_ReflectionTexLeft` at `_ReflectionTexRight`. Nilalaktawan ang kanang mata kapag walang stereo. Galing ang MSAA sa setting na **mirror MSAA** ng tumitingin. Kapag `0` ito, sinusunod ang target texture ng camera o ang quality settings ng project. Kapag binago ang alinman sa dalawang setting ng mirror, muling naglalaan ng mga texture.
+Gumagamit ang pag-render ng pansamantalang `ARGBHalf` na texture para sa bawat mata, na naka-bind bilang `_ReflectionTexLeft` at `_ReflectionTexRight`. Kapag walang stereo, nilalaktawan ang texture para sa kanang mata. Sinusunod ng MSAA ang setting na **mirror MSAA** ng manlalarong tumitingin sa salamin. Sa value na `0`, nakabatay ang MSAA sa target texture ng camera o sa mga quality setting ng project. Muling naglalaan ng mga texture kapag binago ang alinman sa dalawang setting ng salamin.
 
-Nagrerehistro rin ang mirror sa system para sa galaw ng mata, kaya puwedeng tumingin ang mga avatar sa mga manlalarong nakikita nila sa mirror. Magbibigay ng warning ang CCK Inspector kapag nagre-reflect ng layer na `Camera Only` (12) ang mirror na wala sa legacy mode.
+Nagrerehistro rin ang salamin sa system na namamahala sa galaw ng mata upang makatitingin ang mga avatar sa mga manlalarong nakikita sa repleksiyon. Nagpapakita ang CCK Inspector ng warning kapag kasama ang layer na `Camera Only` (12) sa repleksiyon ng salaming wala sa legacy mode.
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Camera Helper](cvr-camera-helper) at [CVR Skybox Manipulator](cvr-skybox-manipulator).
+Tingnan din ang [CVR Camera Helper](cvr-camera-helper) at [CVR Skybox Manipulator](cvr-skybox-manipulator).
 
-## Source
+## Pinagmulan [#source]
 
-`CVRMirror` sa `Assembly-CSharp.dll`, at `ABI.CCK.Components.CCK_CVRMirrorEditor` sa `Assembly-CSharp-Editor.dll`.
+`CVRMirror` sa `Assembly-CSharp.dll` at `ABI.CCK.Components.CCK_CVRMirrorEditor` sa `Assembly-CSharp-Editor.dll`.

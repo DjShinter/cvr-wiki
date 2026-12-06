@@ -1,16 +1,16 @@
 ---
 title: Tapahtumat
-description: WasmBehaviour-komponentin tukemat Unityn, fysiikan, renderöinnin ja CVR:n tapahtumat, välittämättä jäävät tapahtumat sekä suoritusjärjestys.
+description: WasmBehaviour-komponentin Unity-, fysiikka-, renderöinti- ja CVR-tapahtumat, niiden suoritusjärjestys sekä pelissä estetyt tapahtumat.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-WasmBehaviour vastaanottaa tapahtuman, kun sillä on instanssimetodi, jonka nimi vastaa `UnityEvents`- tai `GameEvents`-luettelotyypin arvoa. Koonti etsii metodit reflektiolla ja skripti saa vain tapahtumat, joille olet määrittänyt metodin. Kuudelle Unity-tapahtumalle on tyhjät tyngät, joten niitä ei välitetä skriptille. CVR:n jälkivaiheen tapahtumat (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`) suoritetaan, kun kaikki Unityn ja CVR:n skriptit ovat saaneet vastaavan vaiheen valmiiksi.
+WasmBehaviour vastaanottaa tapahtumia instanssimetodeilla, joiden nimet vastaavat `UnityEvents`- tai `GameEvents`-luettelotyypin arvoja. CCK etsii metodit koonnin aikana reflektiolla, ja skriptille välitetään vain tapahtumat, joille löytyy metodi. Kuudelle Unity-tapahtumalle on toteutettu pelkät tyngät, joten ne eivät laukea. CVR:n lisäämät jälkivaiheen tapahtumat (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`) laukeavat, kun kaikki Unityn ja CVR:n skriptit ovat suorittaneet vastaavan vaiheen loppuun.
 
-## Tapahtumien tunnistus
+## Tapahtumametodien tunnistus [#how-detection-works]
 
-Kun CCK kokoaa sisällön, `WasmBuildProcessor.ScanForUnityEvents` ja `ScanForGameEvents` käyvät läpi luettelotyypit `UnityEvents` ja `GameEvents` ja etsivät jokaista nimeä vastaavan metodin.
+Koonnin aikana `WasmBuildProcessor.ScanForUnityEvents` ja `ScanForGameEvents` käyvät läpi luettelotyyppien `UnityEvents` ja `GameEvents` nimet ja etsivät kullekin nimelle vastaavan metodin.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,11 +20,11 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Katkelma on luokasta `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). Tunnistus perustuu pelkkään nimeen, ja lähdekoodissa tämä on merkitty TODO-kohdaksi. Koonti löytää sekä julkiset että yksityiset metodit. Parametrityyppejä ei tarkisteta, joten oikein nimetty metodi voi saada ajon aikana vääräntyyppisiä argumentteja. Käytä alla annettuja allekirjoituksia sellaisinaan.
+Katkelma on `WasmBuildProcessor`-luokan metodeista `ScanForUnityEvents` ja `ScanForGameEvents`. Koonti tunnistaa sekä julkiset että yksityiset metodit pelkän nimen perusteella. Lähdekoodin TODO-merkintä koskee juuri tätä rajoitusta. Koska koonti ei tarkista parametrityyppejä, oikein nimetty metodi voi saada ajon aikana argumentteja, joiden tyypit eivät vastaa sen parametreja. Käytä alla lueteltuja allekirjoituksia sellaisinaan.
 
-Tunnistettujen tapahtumien bittimaski tallennetaan kunkin komponentin kenttään `WasmBehaviourInfo.definedEvents`. Kenttään `WasmVMAnchor.definedGameEvents` kootaan kaikkien sisältöjuuren käyttäytymiskomponenttien `definedGameEvents`-maskien yhdiste. Kun virtuaalikone alustetaan, `WasmVM.InitializeEvents` tilaa vain yhdisteeseen kuuluvat `WasmGameEvents`-delegaatit. `WasmRuntimeBehaviour` lisää `BaseEventForwarder`-komponentit (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) vain niille Unity-tapahtumille, jotka käyttäytymiskomponentti toteuttaa. Käyttämättömät tapahtumat eivät kuormita ajoympäristöä.
+Kunkin käyttäytymiskomponentin tunnistetut tapahtumat tallennetaan bittimaskina kenttään `WasmBehaviourInfo.definedEvents`. Kenttään `WasmVMAnchor.definedGameEvents` kootaan puolestaan kaikkien sisällön juuriobjektin käyttäytymiskomponenttien `definedGameEvents`-maskien yhdiste. Virtuaalikoneen alustuksessa `WasmVM.InitializeEvents` tilaa vain yhdisteen osoittamat `WasmGameEvents`-delegaatit, ja `WasmRuntimeBehaviour` lisää `BaseEventForwarder`-komponentteja, kuten `OnAnimatorIKForwarder` ja `OnRenderImageForwarder`, vain niille Unity-tapahtumille, joiden metodit käyttäytymiskomponentti toteuttaa. Käyttämättömät tapahtumat eivät siten aiheuta työtä ajon aikana.
 
-## Unityn elinkaaritapahtumat
+## Unityn elinkaaritapahtumat [#unity-lifecycle-events]
 
 | Tapahtuma | Allekirjoitus | Huomautukset |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ Tunnistettujen tapahtumien bittimaski tallennetaan kunkin komponentin kenttään
 | `OnBeforeSerialize` | `void OnBeforeSerialize()` | Ennen tilan tallennusta. |
 | `OnAfterDeserialize` | `void OnAfterDeserialize()` | Tilan palauttamisen jälkeen. |
 
-### Jälkivaiheen tapahtumat
+### Jälkivaiheen tapahtumat [#post-phase-events]
 
 | Tapahtuma | Allekirjoitus | Kuvaus |
 | --- | --- | --- |
@@ -47,9 +47,9 @@ Tunnistettujen tapahtumien bittimaski tallennetaan kunkin komponentin kenttään
 | `PostLateUpdate` | `void PostLateUpdate()` | Suoritetaan kaikkien `LateUpdate`-kutsujen, myös paikallisen Avatar IK:n ja Network IK:n, jälkeen. Tässä kannattaa lukea pelaajan lopullinen asento. |
 | `PostFixedUpdate` | `void PostFixedUpdate()` | Suoritetaan kaikkien `FixedUpdate`-kutsujen jälkeen. |
 
-Nämä CVR:n omat tapahtumat antavat WASM-skriptin toimia vaiheen lopuksi. Kun skenejä ladataan rinnalle, huomioi [suoritusjärjestys](#execution-order).
+CVR:n jälkivaiheen tapahtumien avulla WASM-skripti voi toimia vaiheen kaikkien muiden kutsujen jälkeen. Rinnalle ladattuihin skeneihin liittyvä poikkeus kuvataan kohdassa [Suoritusjärjestys](#execution-order).
 
-## Fysiikkatapahtumat
+## Fysiikkatapahtumat [#physics-events]
 
 | Tapahtuma | Allekirjoitus | Huomautukset |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Nämä CVR:n omat tapahtumat antavat WASM-skriptin toimia vaiheen lopuksi. Kun s
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## Renderöintitapahtumat
+## Renderöintitapahtumat [#rendering-events]
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
@@ -84,7 +84,7 @@ Nämä CVR:n omat tapahtumat antavat WASM-skriptin toimia vaiheen lopuksi. Kun s
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## Hiiritapahtumat
+## Hiiritapahtumat [#mouse-events]
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
@@ -96,9 +96,11 @@ Nämä CVR:n omat tapahtumat antavat WASM-skriptin toimia vaiheen lopuksi. Kun s
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-CCK tunnistaa nämä nimet, mutta pelin nykyinen koontiversio ei välitä tapahtumia millekään sisältötyypille työpöytätilassa eikä VR:ssä. Unity lähettää `OnMouse*`-viestit vain ne toteuttavalle komponentille. Pelin `WasmScripting.WasmRuntimeBehaviour` kokoonpanossa `Assembly-CSharp.dll` ei toteuta niitä, eikä niille ole tapahtumien välittäjää. Voit käsitellä napsautukset lukemalla arvot `CVRInput.InteractRight` ja `CVRInput.GripRight` ja tekemällä sädetestin näkymästä ([Esineiden skriptausopas](prop-scripting.md#raycasting-from-a-prop) näyttää miten). Voit myös käyttää `CVRInteractable`-komponenttia tai käyttöliittymän `Button`-komponenttia, joka kutsuu `[ExternallyVisible]`-metodia (katso [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md)).
+CCK tunnistaa hiiritapahtumien nimet, mutta pelin nykyinen build ei välitä niitä millekään sisältötyypille työpöytätilassa eikä VR:ssä. Unity lähettää `OnMouse*`-viestit vain komponentille, joka toteuttaa niitä vastaavat metodit. Pelin `WasmScripting.WasmRuntimeBehaviour`-luokka kokoonpanossa `Assembly-CSharp.dll` ei toteuta yhtäkään niistä, eikä tapahtumille ole välittäjää.
 
-## Animaatio-, ääni- ja Transform-tapahtumat
+Käsittele napsautukset lukemalla arvot `CVRInput.InteractRight` ja `CVRInput.GripRight` ja tekemällä sädetesti pelaajan näkymästä. Sädetestin toteutus kuvataan [Propin skriptausoppaassa](prop-scripting.md#raycasting-from-a-prop). Toinen tapa on käyttää `CVRInteractable`-komponenttia tai käyttöliittymän `Button`-komponenttia, joka kutsuu `[ExternallyVisible]`-metodia. Kytkentä kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
+
+## Animaatio-, ääni- ja Transform-tapahtumat [#animation-audio-and-transform-events]
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
@@ -108,9 +110,9 @@ CCK tunnistaa nämä nimet, mutta pelin nykyinen koontiversio ei välitä tapaht
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## Pelaajatapahtumat
+## Pelaajatapahtumat [#player-events]
 
-Tapahtuma syntyy, kun kuka tahansa pelaaja kulkee laukaisualueen läpi tai törmää objektiin skriptin sisältöjuuren sisällä. Tapahtuma saa vain yhden argumentin, joten siitä ei selviä, mihin laukaisimeen tai törmäyttimeen pelaaja osui. Jos tarvitset tämän tiedon, käytä Unityn `OnTriggerEnter(Collider)`-metodia kyseisen laukaisimen GameObjectissa ja suodata siinä esiin pelaajan törmäytin.
+Skripti saa laukaisu- ja törmäystapahtumat, kun kuka tahansa pelaaja liikkuu skriptin sisällön juuriobjektin alla olevalla laukaisualueella tai törmää siellä olevaan objektiin. Tapahtumametodin ainoa argumentti on pelaaja, joten kutsusta ei selviä, mistä laukaisualueesta tai törmäyttimestä oli kyse. Jos tieto tarvitaan, käytä Unityn `OnTriggerEnter(Collider)`-metodia laukaisualueen GameObjectissa ja rajaa käsittely siinä pelaajan törmäyttimeen.
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
@@ -124,9 +126,9 @@ Tapahtuma syntyy, kun kuka tahansa pelaaja kulkee laukaisualueen läpi tai törm
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## Esinetapahtumat
+## Propien tapahtumat [#prop-events]
 
-Esinetapahtumat välittävät sekä `Prop`-kahvan että Unityn `Collider`- tai `Collision`-argumentin. Näin voit erottaa, mistä laukaisualueesta on kyse, kun esine kulkee usean alueen läpi sisällössäsi.
+Propien tapahtumat välittävät `Prop`-kahvan, ja laukaisu- tai törmäystapahtuma antaa lisäksi Unityn `Collider`- tai `Collision`-argumentin. Näin skripti pystyy erottamaan laukaisualueet toisistaan myös silloin, kun sama prop kulkee usean alueen kautta.
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
@@ -139,14 +141,14 @@ Esinetapahtumat välittävät sekä `Prop`-kahvan että Unityn `Collider`- tai `
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## Portaalitapahtumat
+## Portaalitapahtumat [#portal-events]
 
 | Tapahtuma | Allekirjoitus |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## Verkkotapahtumat
+## Verkkotapahtumat [#networking-events]
 
 | Tapahtuma | Allekirjoitus | Huomautukset |
 | --- | --- | --- |
@@ -154,7 +156,7 @@ Esinetapahtumat välittävät sekä `Prop`-kahvan että Unityn `Collider`- tai `
 | `OnInputReady` | `void OnInputReady()` | Tapahtuma syntyy joka syötepäivityksellä. Välitys tapahtuu kutsulla `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Ennen kutsua isäntä kopioi nykyisen `CVRInputStruct`-rakenteen vierasmoduulin muistiin. Peli lukee tapahtuman aikana `CVRInput.Set*`-kutsuilla asetetut korvaavat arvot takaisin vain maailman virtuaalikoneesta. Katso [CVRInput](api/cvr-input.md). |
 | `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Tapahtuma syntyy vain maailman virtuaalikoneissa (`gameObject.scene.buildIndex == -1`). Välitys tapahtuu kutsulla `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`, joka saa yhden argumentin. Muut kutsut saavat luettelon käyttäytymiskomponenteista. Vierasmoduuli välittää tapahtuman kaikille käyttäytymiskomponenteille, jotka määrittävät metodin. |
 
-Tilaa `OnReceiveMessage` itse, sillä sitä ei tunnisteta nimen perusteella.
+Tilaa `OnReceiveMessage` erikseen, sillä pelkkä samanniminen metodi ei riitä tapahtuman vastaanottamiseen.
 
 ```csharp
 void Start()
@@ -173,21 +175,21 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-Isäntä välittää saapuvan viestidatan vierasmoduulin vientiin `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), ja sovite kutsuu yllä olevaa delegaattia. Katso lisää [Verkkorajapinta](networking.md)-sivulta.
+Isäntä välittää saapuvan viestin sisällön vierasmoduulin vientiin `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), minkä jälkeen sovite kutsuu esimerkissä tilattua delegaattia. Viestien käsittelystä kerrotaan tarkemmin sivulla [Verkkoliikenne](networking.md).
 
-## Erikseen estetyt tapahtumat
+## Erikseen estetyt Unity-tapahtumat [#explicitly-disallowed-events]
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)` ovat tyhjiä tynkiä luokassa `WasmScripting.WasmBehaviour`, ehdon `#if !CVR_SCRIPTING_ENVIRONMENT` sisällä. Ne kääntyvät Unityssä, mutta niitä ei kutsuta ajon aikana. Käytä elinkaaren vaiheiden käsittelyyn metodeja `OnEnable`, `OnDisable` ja `OnDestroy`.
+`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)` ovat `WasmScripting.WasmBehaviour`-luokan tyhjiä tynkiä, jotka on rajattu esikääntäjän ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT`. Metodit kääntyvät Unityssa, mutta peli ei kutsu niitä ajon aikana, joten niiden toteuttamisella ei ole vaikutusta. Käsittele elinkaaren vaiheet metodeilla `OnEnable`, `OnDisable` ja `OnDestroy`.
 
-## Suoritusjärjestys
+## Suoritusjärjestys [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-Attribuutti ei muuta skriptiesi suoritusjärjestystä suhteessa Unityyn tai muihin CVR:n järjestelmiin. Isäntä välittää kunkin päivitysvaiheen ja koko virtuaalikoneen pelitapahtuman yhdellä kutsulla, joka saa kaikkien käytössä olevien käyttäytymiskomponenttien kahvat järjestämättömästä joukosta. Saman virtuaalikoneen komponenttien järjestyksen päättää vierasmoduulin ajoympäristö, joka ei sisälly viitelähteisiin. Jos yhden komponentin pitää toimia ennen toista, anna ensimmäisen kutsua toista suoraan.
+Attribuutti ei vaikuta siihen, missä järjestyksessä skriptit suoritetaan suhteessa Unityyn tai CVR:n muihin järjestelmiin. Isäntä välittää jokaisen päivitysvaiheen ja koko virtuaalikonetta koskevan pelitapahtuman yhdellä kutsulla, johon se poimii kaikkien aktiivisten käyttäytymiskomponenttien kahvat järjestämättömästä joukosta. Saman virtuaalikoneen sisällä suoritusjärjestyksen määrää vierasmoduulin ajoympäristö, joka ei sisälly viitelähteisiin. Jos yhden komponentin toiminnon täytyy edeltää toista, kutsu toista toimintoa suoraan ensimmäisestä komponentista.
 
-### Jälkivaiheen tapahtumat ja rinnakkain ladatut skenet
+### Jälkivaiheen tapahtumat ja rinnalle ladatut skenet [#post-phase-events-and-additive-scenes]
 
-Unity noudattaa suoritusjärjestystä skenekohtaisesti. Kun skenejä ladataan toistensa rinnalle, kukin skene suorittaa koko vaiheen ennen seuraavan aloittamista.
+Unity noudattaa suoritusjärjestystä skenekohtaisesti, joten rinnalle ladatuissa skeneissä kukin vaihe suoritetaan yhdessä skenessä loppuun ennen siirtymistä seuraavaan skeneen.
 
 | Järjestys | Skene | Mitä suoritetaan |
 | --- | --- | --- |
@@ -195,13 +197,13 @@ Unity noudattaa suoritusjärjestystä skenekohtaisesti. Kun skenejä ladataan to
 | 2 | Muiden pelaajien avatarien, esineiden ja portaalien skene (ladattu rinnalle) | Ensin `FixedUpdate`, sitten `Update` ja lopuksi `LateUpdate` |
 | 3 | Paikallinen avatar ja `CVRFrameDriver` | `FixedUpdate` käynnistää `PostFixedUpdate`-tapahtuman kaikille tilaajille tilausjärjestyksessä, `Update` käynnistää `PostUpdate`-tapahtuman ja `LateUpdate` käynnistää `PostLateUpdate`-tapahtuman |
 
-Lue pelaajan lopullinen asento `PostLateUpdate`-tapahtumassa, sillä vasta siinä vaiheessa sekä paikallinen Avatar IK että Network IK on sovellettu. Jälkivaiheen tapahtuma on sopiva paikka myös silloin, kun kirjoitat yhteistä tilaa, jonka toinen skene lukee seuraavalla ruudulla.
+Lue pelaajan lopullinen asento `PostLateUpdate`-tapahtumassa, sillä vain siinä vaiheessa sekä paikallinen Avatar IK että Network IK ovat jo päivittäneet asennon. Käytä jälkivaiheen tapahtumaa myös, jos toisen skenen skriptit lukevat seuraavassa ruudussa jaettua tilaa, jota on tarkoitus päivittää.
 
-Useimmissa skripteissä tätä järjestystä ei tarvitse huomioida. Jos skriptisi riippuu siitä, lue myös [Unityn ohje suoritusjärjestyksestä](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+Useimmissa skripteissä suoritusjärjestyksellä ei ole merkitystä. Jos toiminta riippuu järjestyksestä, lue tämän osion rinnalla [Unityn ohje suoritusjärjestyksestä](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Skriptin omat tapahtumat UnityEvent-kytkennöissä
+## Skriptin omat tapahtumat käyttöliittymän UnityEvent-kytkennöissä [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Mikä tahansa `WasmBehaviour`-luokan julkinen metodi voi olla Unityn `UnityEvent`-tapahtuman pysyvän kutsun kohde, esimerkiksi `Button.onClick` tai `Slider.onValueChanged`. Koonti ohjaa pysyvän kutsun metodiin `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, joka kutsuu `scripting_call_trigger_script_event*`-vientiä. Katso tarkempi kuvaus sivulta [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md). Tuetut argumenttityypit ovat alla.
+Mikä tahansa `WasmBehaviour`-luokan julkinen metodi voi olla Unityn `UnityEvent`-tapahtuman pysyvän kutsun kohde. Tällaisia tapahtumia ovat esimerkiksi `Button.onClick` ja `Slider.onValueChanged`. Koonti vaihtaa pysyvän kutsun kohteeksi metodin `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, joka kutsuu vientiä `scripting_call_trigger_script_event*`. Toiminta kuvataan tarkemmin sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md). Taulukossa luetellaan tuetut argumenttityypit.
 
 | Tyyppi | Kirjoitusmetodi | Laukaisin |
 | --- | --- | --- |
@@ -211,9 +213,9 @@ Mikä tahansa `WasmBehaviour`-luokan julkinen metodi voi olla Unityn `UnityEvent
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Pysyvä kutsu ilman argumenttia muuttuu muotoon `TriggerScriptEvent("Method")`.
+Jos pysyvällä kutsulla ei ole argumenttia, koonti muuttaa sen muotoon `TriggerScriptEvent("Method")`.
 
-## Lähteet
+## Lähteet [#source]
 
 | Lähde | Sisältö |
 | --- | --- |
@@ -223,8 +225,8 @@ Pysyvä kutsu ilman argumenttia muuttuu muotoon `TriggerScriptEvent("Method")`.
 | `WasmRuntimeBehaviour` | Unityn `MonoBehaviour`-takaisinkutsut, jotka välittävät tapahtumat virtuaalikoneelle. |
 | `WasmVM` | `InitializeEvents`, tapahtumakohtaiset `Call*`-metodit sekä `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage` ja `CallOnWorldPermissionsChanged`. |
 
-Nimiavaruuden `WasmScripting.Proxies` luokat `*Forwarder` välittävät pelimoottorista yhdeksän Unity-tapahtumaa (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` lisää välittäjät tarpeen mukaan.
+Nimiavaruuden `WasmScripting.Proxies` luokat `*Forwarder` välittävät pelimoottorista yhdeksän Unity-tapahtumaa (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` liittää kunkin välittäjän vain tarvittaessa.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Ajonaikainen elinkaari](runtime-lifecycle.md) kertoo, mistä virtuaalikone etsii kunkin tapahtuman viennin. [Käyttöoikeudet](permissions.md) selittää, miksi sidontakutsu voi aiheuttaa poikkeuksen `WasmAccessDeniedException` missä tahansa tapahtumametodissa. Ohje käyttöliittymäelementtien kytkemiseen skriptin metodeihin on sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md). Tapahtumametodien kutsujen kustannuksista kertoo [Suorituskyky](performance.md).
+Sivulta [Ajonaikainen elinkaari](runtime-lifecycle.md) käy ilmi, mistä virtuaalikone etsii kunkin tapahtuman viennin. Sivulla [Käyttöoikeudet](permissions.md) selitetään, miksi sidontakutsu voi aiheuttaa `WasmAccessDeniedException`-poikkeuksen missä tahansa tapahtumametodissa. Käyttöliittymäelementtien kytkentää skriptin metodeihin käsitellään sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) ja tapahtumametodien sisäisten kutsujen kustannuksia sivulla [Suorituskyky](performance.md).

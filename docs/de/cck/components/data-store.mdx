@@ -1,29 +1,29 @@
 ---
 title: "CVR Data Store"
-description: "Schlüssel-Wert-Speicher, den du im Inspector befüllst. Zur Laufzeit lädt ihn das Spiel als Dictionary mit typisierten Werten, die du per Code lesen und ändern kannst."
+description: "Schlüssel-Wert-Speicher mit Einträgen aus dem Inspector, die das Spiel zur Laufzeit in ein Dictionary mit typisierten Werten lädt, damit sie sich per Code lesen und ändern lassen."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-In `CVRDataStore` legst du im Inspector benannte Werte mit festem Typ ab. Das können Zahlen, Strings, Vektoren, Farben, Objektreferenzen oder Arrays dieser Typen sein. Zur Laufzeit baut das Spiel aus der Liste ein Dictionary auf der Komponente auf. Darauf kannst du per Code lesend und schreibend zugreifen. Die Laufzeitdaten werden weder dauerhaft gespeichert noch synchronisiert.
+Im Inspector lassen sich in `CVRDataStore` benannte Werte mit festem Typ hinterlegen, etwa Zahlen, Zeichenketten, Vektoren, Farben, Objektreferenzen oder Arrays dieser Typen. Zur Laufzeit erzeugt das Spiel aus der Liste ein Dictionary in der Komponente, dessen Werte sich per Code lesen und ändern lassen. Die Laufzeitdaten werden weder dauerhaft gespeichert noch synchronisiert.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-Im Inspector findest du die Liste Data Store Items. Du kannst die Einträge umsortieren. Jeder Eintrag hat die folgenden Felder.
+Im Inspector lassen sich die Einträge der Liste Data Store Items neu anordnen. Jeder Eintrag enthält die folgenden Felder.
 
 | Feld | Beschreibung |
 |------|--------------|
-| `key` | Name des Werts. Neue Einträge heißen zunächst `NewKey`. |
-| `type` | Einer der unten aufgeführten Typen. |
-| `isArray` | Die Option Array. Ist sie aus, speichert der Eintrag einen einzelnen Wert. Ist sie an, speichert er ein Array dieses Typs. |
-| value | Der Wert oder die Array-Elemente. Bei Unity-Objekten kannst du das Spielobjekt oder eine seiner Komponenten auswählen. |
+| `key` | Name, unter dem der Wert hinterlegt ist. Neue Einträge erhalten den Namen `NewKey`. |
+| `type` | Datentyp des Eintrags, wählbar aus den unten aufgeführten Typen. |
+| `isArray` | Bei aktivierter Option Array speichert der Eintrag ein Array des gewählten Typs, sonst einen Einzelwert. |
+| value | Einzelwert oder Elemente des Arrays. Für Unity-Objekte bietet der Inspector eine Objektauswahl für das GameObject oder eine seiner Komponenten. |
 
-Die Liste, die du bearbeitest, gibt es nur im Editor. Beim Validieren der Komponente werden ihre Einträge in `serializedBytes` gepackt. Objektreferenzen landen zusätzlich in `serializedUnityObjects`.
+Die bearbeitbare Liste existiert nur im Editor. Bei der Validierung der Komponente werden die Einträge in `serializedBytes` serialisiert. Objektreferenzen werden zusätzlich in `serializedUnityObjects` abgelegt.
 
-### Unterstützte Typen
+### Unterstützte Typen [#supported-types]
 
 | Typ | Einzelwert | Array |
 |-----|------------|-------|
@@ -45,23 +45,23 @@ Die Liste, die du bearbeitest, gibt es nur im Editor. Beim Validieren der Kompon
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API zur Laufzeit
+## API zur Laufzeit [#runtime-api]
 
-Beim Deserialisieren entpackt die Komponente die Daten in ein Dictionary mit typisierten Werten. Darauf greifst du über diese öffentlichen Methoden zu.
+Beim Deserialisieren erzeugt die Komponente aus den gespeicherten Daten ein Dictionary mit typisierten Werten, auf das die folgenden öffentlichen Methoden zugreifen.
 
 | Methode | Beschreibung |
 |---------|--------------|
-| `bool SetValue<T>(string key, T value)` | Legt den Schlüssel an oder aktualisiert seinen Wert, wenn der gespeicherte Typ genau `T` ist. Bei einem abweichenden Typ gibt die Methode `false` zurück. |
-| `bool SetValueForce<T>(string key, T value)` | Setzt den Wert zum Schlüssel und ersetzt bei Bedarf den gespeicherten Typ. |
-| `bool TryGetValue<T>(string key, out T value)` | Liest den Wert, wenn der Schlüssel existiert und der Typ passt. |
-| `bool HasKey(string key)` | Prüft, ob der Schlüssel existiert. |
-| `bool HasKey<T>(string key)` | Prüft, ob der Schlüssel mit dem Typ `T` existiert. |
-| `bool RemoveKey(string key)` | Entfernt den Schlüssel. |
-| `void Clear()` | Entfernt alle Schlüssel. |
-| `string[] GetAllKeys()` | Gibt alle vorhandenen Schlüssel zurück. |
-| `Type GetValueType(string key)` | Gibt den gespeicherten Typ zum Schlüssel zurück oder `null`, wenn der Schlüssel fehlt. |
+| `bool SetValue<T>(string key, T value)` | Legt einen neuen Schlüssel an. Ist er bereits vorhanden, wird sein Wert nur aktualisiert, wenn der gespeicherte Typ genau `T` entspricht. Bei einer Typabweichung gibt die Methode `false` zurück. |
+| `bool SetValueForce<T>(string key, T value)` | Setzt den Wert für den Schlüssel und ersetzt dabei einen abweichenden gespeicherten Typ. |
+| `bool TryGetValue<T>(string key, out T value)` | Liest den Wert bei vorhandenem Schlüssel und übereinstimmendem Typ. |
+| `bool HasKey(string key)` | Prüft, ob der angegebene Schlüssel vorhanden ist. |
+| `bool HasKey<T>(string key)` | Prüft, ob für den Schlüssel ein Wert vom Typ `T` hinterlegt ist. |
+| `bool RemoveKey(string key)` | Löscht den angegebenen Schlüssel. |
+| `void Clear()` | Leert das Dictionary, indem alle Schlüssel entfernt werden. |
+| `string[] GetAllKeys()` | Liefert die derzeit im Dictionary enthaltenen Schlüssel. |
+| `Type GetValueType(string key)` | Liefert den zum Schlüssel gespeicherten Typ oder `null`, falls der Schlüssel fehlt. |
 
-Außer bei Unity-Objekten muss der Typ genau übereinstimmen. Ein gespeichertes Objekt passt bei der Typprüfung zu jedem `UnityEngine.Object`-Typ. So kannst du beim Auslesen den konkreten Typ anfordern, den du brauchst.
+Außer bei Unity-Objekten verlangt die Typprüfung eine exakte Übereinstimmung. Ein gespeichertes Objekt gilt bei der Prüfung als mit jedem `UnityEngine.Object`-Typ vereinbar und lässt sich daher mit dem jeweils benötigten konkreten Typ auslesen.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Die Werte gehören jeweils zu einer Instanz der Komponente. Änderungen werden nicht übers Netzwerk übertragen und gehen verloren, sobald das Spiel den Inhalt entlädt.
+Jede Instanz der Komponente verwaltet ihre eigenen Werte. Änderungen bleiben auf den jeweiligen Client beschränkt und gehen verloren, sobald das Spiel den Inhalt entlädt.
 
-Über die Komponenten, die den Inhalt beschreiben, erreichst du den Speicher auf demselben Spielobjekt direkt. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) und [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` und `CVRWorld`) haben jeweils die Eigenschaft `DataStore`. Sie gibt den `CVRDataStore` auf ihrem Spielobjekt zurück oder `null`, wenn dort keiner liegt.
+Die Inhaltsdeskriptoren bieten direkten Zugriff auf den Speicher am selben GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) und [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` und `CVRWorld`) besitzen jeweils die Eigenschaft `DataStore`, die den `CVRDataStore` am selben GameObject zurückgibt oder `null` liefert, falls dort keiner vorhanden ist.
 
-Für Lua hat das Spiel auch Überladungen von `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` und `Clear`. Sie konvertieren zwischen Lua-Werten und den gespeicherten Typen. Arrays kommen in Lua als Tabellen zurück. In diesem Build stellt der Lua-Wrapper-Typ für `CVRDataStore` allerdings nur die Standard-Member der Komponente bereit. Prüfe deshalb die Lua-Bindungen, bevor du dich auf diese Überladungen verlässt.
+Für Lua enthält das Spiel Überladungen von `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` und `Clear`, die zwischen Lua-Werten und den gespeicherten Typen umwandeln und Arrays als Lua-Tabellen zurückgeben. Da der Lua-Wrapper für `CVRDataStore` in diesem Spiel-Build nur die Standard-API der Komponente zugänglich macht, sollten vor dem Einsatz der Überladungen die Lua-Bindungen geprüft werden.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Wenn du einen einzelnen Float-Wert über interaktive Objekte und Parameter-Streams lesen und schreiben willst, verwende [CVR Variable Buffer](cvr-variable-buffer). Der Code steht in `ABI.CCK.Components.CVRDataStore` und `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll` sowie in `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.
+Der [CVR Variable Buffer](cvr-variable-buffer) speichert einen einzelnen Float-Wert, den interaktive Objekte und Parameter-Streams lesen und schreiben können. Die Implementierung verteilt sich auf `ABI.CCK.Components.CVRDataStore` und `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll` sowie auf `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.

@@ -1,54 +1,54 @@
 ---
-title: "Awatary"
-description: "Jak ChilloutVR steruje komponentem Animator awatara: parametry podstawowe, gesty dłoni, sloty podmiany klipów, śledzenie twarzy przez OSC, strumienie parametrów, mechanizmy zapisu i synchronizacja przez Advanced Avatar Settings."
+title: "Avatary"
+description: "Działanie komponentu Animator avatara w ChilloutVR: parametry podstawowe, gesty dłoni, sloty podmiany klipów, śledzenie twarzy przez OSC, strumienie parametrów, mechanizmy zapisu i synchronizacja przez Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
 sourceHash: "343d6b6561af"
 ---
 
-Tutaj sprawdzisz, co dzieje się z awatarem po wczytaniu go w grze. Dowiesz się, które parametry gra zapisuje w twoim komponencie `Animator`, jak ich wartości docierają do innych graczy, co oznaczają wartości gestów, których slotów podmiany klipów i warstw używa gra oraz w jaki sposób można zmienić parametr.
+Dokumentacja opisuje działanie avatara w grze po wczytaniu. Obejmuje parametry zapisywane przez grę w komponencie `Animator` i sposób przekazywania ich wartości innym graczom, a także wartości gestów, sloty podmiany klipów i warstwy używane przez grę oraz wszystkie mechanizmy zmiany parametrów.
 
-Większość poradników wymienia te same podstawowe parametry (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` i kilka innych). Gra steruje także parametrami `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` i innymi, jeśli zadeklarujesz je pod odpowiednią nazwą i z właściwym typem.
+Większość poradników wymienia jedynie kilka tych samych parametrów podstawowych (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` i kilka innych). Gra aktualizuje również `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` oraz inne parametry, o ile w kontrolerze zadeklarowano je pod właściwymi nazwami i z odpowiednimi typami.
 
-## Dokumentacja
+## Dokumentacja [#reference]
 
 <CardGrid>
   <LinkCard
     title="Parametry komponentu Animator"
-    description="25 parametrów podstawowych, ich przekazywanie innym graczom, prefiks # dla parametrów lokalnych i dostęp z Lua."
+    description="25 parametrów podstawowych i źródła ich wartości u innych graczy, prefiks # parametrów lokalnych oraz odczyt w skryptach Lua."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Gesty dłoni"
-    description="Wartości gestów od -1 do 6, ich wyznaczanie dla poszczególnych typów kontrolerów i przypisanie do blendshape'ów zablokowanego awatara."
+    description="Wartości gestów od -1 do 6, sposób ich wyznaczania dla poszczególnych kontrolerów oraz powiązanie z blendshape’ami zablokowanych avatarów."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Sloty podmiany klipów i warstwy"
-    description="Sloty emotek, przełączników oraz animacji siedzenia i śmierci, nazwy warstw i wyłączanie warstw dłoni podczas odtwarzania emotek starszego typu."
+    description="Sloty emotek i przełączników, podmiana animacji siedzenia i śmierci, nazwy warstw oraz sterowanie wagami warstw dłoni podczas odtwarzania emotek starszego typu."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="Śledzenie twarzy przez OSC"
-    description="Jak wartości zmiennoprzecinkowe OSC trafiają do komponentu Animator i modułów śledzenia twarzy oraz jakie nazwy obsługują moduły śledzenia oczu i Unified Expressions."
+    description="Przekazywanie wartości zmiennoprzecinkowych OSC do komponentu Animator i modułów śledzenia twarzy oraz wykaz parametrów oczu i Unified Expressions."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Strumienie parametrów"
-    description="Wszystkie źródła CVRParameterStreamEntry, z których możesz zasilać parametr komponentu Animator."
+    description="Wszystkie źródła wartości, które CVRParameterStreamEntry może przekazywać do parametru komponentu Animator."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Mechanizmy zapisu parametrów"
-    description="Wszystkie sposoby zapisu parametrów awatara (OSC, menu, strumienie, sterowniki, kontakty, czujniki, Lua i WASM) oraz ich obsługa synchronizacji."
+    description="Zapis parametrów avatara przez OSC, menu, strumienie, sterowniki, kontakty, czujniki, Lua i WASM oraz zakres synchronizacji w każdym z tych mechanizmów."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="Synchronizacja AAS i profile"
-    description="Budżet 3200 bitów, układ danych synchronizacji, przyrostki nazw w menu AAS i zasady zapisu profili."
+    description="Budżet synchronizacji wynoszący 3200 bitów, układ danych, przyrostki w nazwach parametrów powiązanych z menu AAS oraz zasady zapisu wartości w profilach."
     href="/avatars/aas-bookkeeping/"
   />
 </CardGrid>
 
 <Aside type="note" title="Źródło">
-Nazwy parametrów pochodzą z `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` w `Assembly-CSharp.dll`. Pole `source:` każdej strony wskazuje opisywaną klasę z kodu gry.
+Nazwy parametrów pochodzą z klasy `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` w `Assembly-CSharp.dll`, a pole `source:` poszczególnych stron wskazuje klasę gry opisaną na danej stronie.
 </Aside>

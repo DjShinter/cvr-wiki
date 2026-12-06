@@ -1,45 +1,45 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Legt 40 Haptikpunkte am Oberkörper fest, die bei Berührungen und in Haptikzonen eine bHaptics TactSuit X40 ansteuern."
+description: "Definiert einen Bereich mit 40 Haptikpunkten am Brustkorb, über den Kontakte und Haptikzonen eine bHaptics TactSuit X40 ansteuern."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-Die Haptic Area Chest ist ein Quader am Oberkörper deines Avatars mit je 20 Haptikpunkten auf der Vorder- und Rückseite. Ihre Anordnung entspricht der bHaptics TactSuit X40. Wenn Collider oder [CVR Haptic Zones](cvr-haptic-zone) den Quader berühren, vibrieren die zugehörigen Motoren.
+Die CVR Haptic Area Chest spannt am Brustkorb eines Avatars einen Quader mit 40 Haptikpunkten auf. Die je 20 Punkte auf der Vorder- und Rückseite sind wie bei der bHaptics TactSuit X40 angeordnet. Berührt ein Collider oder eine [CVR Haptic Zone](cvr-haptic-zone) den Quader, vibrieren die zugehörigen Motoren.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Freigegeben für den lokalen Avatar und für Welten" variant="success" />
 
-Jeder der 40 Punkte entspricht einem der 40 Motoren der [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Die Weste vibriert nur, wenn der Spieler bHaptics in seinen Einstellungen aktiviert hat. Für VR und Desktop gibt es getrennte Schalter. Als Ausgangspunkt kannst du in der bHaptics-Software eine Intensität von etwa 20 % einstellen.
+Jeder Haptikpunkt ist einem der 40 Motoren der [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) zugeordnet. Die Weste reagiert nur, wenn bHaptics in den Einstellungen aktiviert ist. Für den VR- und den Desktop-Modus gibt es getrennte Schalter. In der bHaptics-Software eignet sich für den Einstieg eine Intensität von etwa 20 %.
 
-## Felder
+## Felder [#fields]
 
 | Name             | Typ         | Standardwert         | Beschreibung |
 |------------------|-------------|----------------------|--------------|
-| `chestAreaSize`  | `Vector3`   | `(0.05, 0.05, 0.05)` | Größe des Quaders in lokalen Einheiten. Die Komponente bleibt im Spiel ohne Wirkung, wenn die Größe auf einer Achse `0` oder kleiner ist. |
-| `HapticPoints40` | `Vector3[]` | feste Anordnung     | Ausgeblendet. Normalisierte Positionen der 40 Punkte in je einem Raster aus 4 mal 5 Punkten auf der Vorderseite (`z = 1`) und der Rückseite (`z = -1`). Das Spiel skaliert die Positionen mit der Hälfte von `chestAreaSize`. |
-| `selectedPoint`  | `int`       | `-1`                 | Ausgeblendet. Speichert die Auswahl im Editor. |
+| `chestAreaSize`  | `Vector3`   | `(0.05, 0.05, 0.05)` | Abmessungen des Quaders im lokalen Koordinatensystem. Beträgt der Wert auf einer Achse höchstens `0`, bleibt die Komponente im Spiel ohne Wirkung. |
+| `HapticPoints40` | `Vector3[]` | feste Anordnung     | Ausgeblendetes Feld mit den normalisierten Positionen der 40 Haptikpunkte. Auf der Vorderseite (`z = 1`) und der Rückseite (`z = -1`) bilden die Punkte jeweils ein Raster mit 4 mal 5 Punkten. Die Positionen werden mit der Hälfte von `chestAreaSize` skaliert. |
+| `selectedPoint`  | `int`       | `-1`                 | Ausgeblendetes Feld, das nur im Editor die Auswahl festhält. |
 
-:::note[Component location]
-Setze die Komponente auf ein eigenes Spielobjekt unterhalb des Brustknochens. So kannst du den Quader verschieben, drehen und skalieren, bis er zum Oberkörper passt.
+:::note[Position der Komponente in der Hierarchie]
+Die Komponente wird auf einem eigenen GameObject unterhalb des Brustknochens platziert, damit sich der Quader durch Verschieben, Drehen und Skalieren an den Oberkörper anpassen lässt.
 :::
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei gültiger Größe fügt die Komponente bei `Start` einen `BoxCollider` als Trigger mit 110 % mal 110 % mal 120 % von `chestAreaSize` hinzu. Ein zusätzlicher kinematischer `Rigidbody` ohne Schwerkraft sorgt dafür, dass die Komponente Trigger-Ereignisse empfängt.
+Sind die Abmessungen gültig, fügt die Komponente bei `Start` einen `BoxCollider` als Trigger hinzu. Seine Abmessungen betragen 110 % mal 110 % mal 120 % von `chestAreaSize`. Damit die Komponente Trigger-Ereignisse empfängt, fügt sie außerdem einen kinematischen `Rigidbody` ohne Schwerkraft hinzu.
 
-Solange ein Collider im Quader bleibt (`OnTriggerStay`), ignoriert die Komponente Collider auf den Layern `PlayerLocal` (8) und `PlayerClone` (9) sowie Collider-Formen außer Quader, Kugel, Kapsel und konvexem Mesh. Sie ignoriert auch Objekte mit einem `PuppetMaster`, einem [CVR Interactable](cvr-interactable) oder einem [CVR Pointer](cvr-pointer) vom Typ `mouth`.
+Solange ein Collider im Quader bleibt (`OnTriggerStay`), berücksichtigt die Komponente nur Quader-, Kugel- und Kapsel-Collider sowie konvexe Mesh-Collider. Ausgenommen sind Collider auf den Layern `PlayerLocal` (8) und `PlayerClone` (9) sowie Objekte mit einem `PuppetMaster`, einem [CVR Interactable](cvr-interactable) oder einem [CVR Pointer](cvr-pointer) vom Typ `mouth`.
 
-Bei einem gewöhnlichen Collider vergleicht die Komponente jeden Haptikpunkt mit dem nächstgelegenen Punkt auf dem Collider. Punkte in der Nähe der Berührung erhalten einen nach Abstand gewichteten Wert, skaliert mit der lokalen Intensität `0.2`. Bei einer [CVR Haptic Zone](cvr-haptic-zone) mit aktivem Ereignis während des Aufenthalts erhalten alle Haptikpunkte im Collider der Zone die dafür eingestellte Intensität. Das passiert je nach Einstellung fortlaufend oder zufällig pro Physik-Tick.
+Bei einem gewöhnlichen Collider bestimmt die Komponente für alle Haptikpunkte den Abstand zum nächstgelegenen Punkt auf dem Collider. Haptikpunkte nahe der Kontaktstelle erhalten einen nach ihrem Abstand gewichteten Wert, der mit der lokalen Intensität `0.2` skaliert wird. Ist bei einer [CVR Haptic Zone](cvr-haptic-zone) das Ereignis während des Aufenthalts aktiviert, erhalten alle Haptikpunkte innerhalb ihres Colliders die dafür festgelegte Intensität. Je nach Modus wird sie fortlaufend gesetzt oder nur dann, wenn die Zufallsprüfung im jeweiligen Physik-Tick erfolgreich ist.
 
-Beim Betreten und Verlassen setzt eine Haptikzone mit dem jeweiligen Ereignis alle 40 Punkte auf die dafür eingestellte Intensität. Auch ein Ereignis während des Aufenthalts mit der Einstellung `once` wird beim Betreten ausgelöst.
+Sind die entsprechenden Ereignisse aktiviert, setzt die Haptikzone alle 40 Haptikpunkte beim Betreten oder Verlassen auf die jeweils dafür eingestellte Intensität. Mit der Einstellung `once` wird auch das Ereignis für den Aufenthalt bereits beim Betreten ausgelöst.
 
-Bei jedem `FixedUpdate` sinkt der Wert jedes Punkts um `0.05` in Richtung null. Eine Coroutine sendet die aktuellen Werte alle 50 ms als zwei Muster an das bHaptics-SDK, eines für die Vorderseite der Weste und eines für die Rückseite.
+Bei jedem `FixedUpdate` sinkt der Wert jedes Haptikpunkts um `0.05` in Richtung null. Eine Coroutine sendet die aktuellen Werte alle 50 ms als zwei Vibrationsmuster an das bHaptics-SDK, je eines für die Vorder- und die Rückseite der Weste.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Haptic Zone](cvr-haptic-zone) und [CVR Avatar](cvr-avatar).
+[CVR Haptic Zone](cvr-haptic-zone) und [CVR Avatar](cvr-avatar)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` in `Assembly-CSharp.dll`.
+Der Typ `ABI.CCK.Components.CVRHapticAreaChest` ist in `Assembly-CSharp.dll` definiert.

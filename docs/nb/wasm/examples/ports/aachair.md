@@ -1,37 +1,37 @@
 ---
 title: Portering av AAChair
-description: Kamishiros AAChair (VRChat Udon) portert til CVR WASM med CCK-seter som tilpasses avatarhøyden.
+description: Kamishiros AAChair for VRChat Udon, portert til CVR WASM med CCK-seter som justeres etter avatarhøyde. Originalen bruker stasjoner og beregner setehøyden ut fra beinposisjoner.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "292ecea62430"
 ---
 
-AAChair er en stol for VRChat som tilpasser setehøyden til avataren ved å lese posisjonene til beina i foten, leggen og låret. CVR WASM har verken et stasjons-API eller tilgang til andre spilleres bein. Porteringen bruker derfor CCK-komponenten `CVRSeat` med tilhørende UnityEvents og beregner en lineær forskyvning ut fra den lokale spillerens høyde, som hentes med `Player.GetCurrentHeight()`.
+AAChair er en stol for VRChat som tilpasser setehøyden til avataren ved å lese beinposisjonene i foten, leggen og låret. CVR WASM har verken et stasjons-API eller tilgang til beina i andre spilleres avatarer. Porteringen bruker derfor et CCK-sete (`CVRSeat`) som er koblet opp via sine UnityEvents, og beregner setets forskyvning som en lineær funksjon av den lokale spillerens høyde fra `Player.GetCurrentHeight()`.
 
-## Slik fungerer originalen
+## Hendelsesforløp i originalen [#what-the-original-does]
 
-1. Spilleren klikker på stolen, og `Interact()` utløser `UseAttachedStation()`.
-2. `OnStationEntered` overtar eierskapet, sender en melding om å deaktivere kollidereren og setter en boolsk verdi i `Animator` til sann.
-3. Ved hver `LateUpdate` mens spilleren sitter, finner skriptet den laveste `y`-verdien for fire leggbein og den laveste `z`-verdien for fire fotbein. Så bruker det verdiene til å beregne forskyvningen av setet og sette stasjonens innstigningspunkt.
-4. `[UdonSynced]` sender forskyvningen til de andre klientene, slik at alle ser setet på samme sted.
+1. Når spilleren klikker på stolen, kaller `Interact()` metoden `UseAttachedStation()`.
+2. `OnStationEntered` tar over eierskapet, sender en melding til alle klientene om å deaktivere collideren og setter en boolsk parameter i `Animator` til sann.
+3. Ved hver `LateUpdate` mens spilleren sitter, finner skriptet den laveste `y`-verdien blant fire leggbein og den laveste `z`-verdien blant fire fotbein. Ut fra disse verdiene beregner skriptet setets forskyvning og setter stasjonens innstigningspunkt.
+4. `[UdonSynced]` synkroniserer forskyvningen med de andre klientene, slik at alle ser setet på samme sted.
 
-## Slik er skriptet portert
+## Tilpasninger i CVR WASM [#port-strategy]
 
-| Original | Portering |
+| VRChat Udon | CVR WASM |
 | --- | --- |
-| `VRCStation` og `UseAttachedStation()` | CCK-komponenten `CVRSeat`. Koble `onEnterSeat` / `onExitSeat` til `OnSitClicked()` / `OnStandClicked()`. |
-| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (bare én tallverdi) |
-| Tilpasning etter beinposisjoner | Lineær forskyvning med `delta.y = (h − referenceHeight) * verticalGain` |
+| `VRCStation` og `UseAttachedStation()` | CCK-komponenten `CVRSeat`, med `onEnterSeat` / `onExitSeat` koblet til `OnSitClicked()` / `OnStandClicked()` |
+| `GetBonePosition(HumanBodyBones.*)` | `Player.GetCurrentHeight()` (én tallverdi) |
+| Tilpasning etter de enkelte beinposisjonene | Lineær forskyvning beregnet som `delta.y = (h − referenceHeight) * verticalGain` |
 | `[UdonSynced]` og `RequestSerialization` | `BufferWriter` / `BufferReader` og `Networking.SendMessage(..., Reliable)` |
-| Synkronisering på nytt ved `OnPlayerJoined` | Samme hendelsesnavn i WASM (vanlig metode) |
+| Ny synkronisering ved `OnPlayerJoined` | Samme hendelsesnavn i WASM, med en vanlig metode |
 
-## Oppsett
+## Oppsett av stolen [#wiring]
 
 1. Legg `AutoAdjustSeat` på stolens rotobjekt.
-2. Legg til CCK-komponenten `CVRSeat` på samme GameObject. Koble UnityEvent **On Enter Seat** til `AutoAdjustSeat.OnSitClicked` og **On Exit Seat** til `OnStandClicked`. `CVRSeat` utløser disse hendelsene bare på klienten til spilleren som setter seg eller reiser seg. Det er derfor denne klienten som beregner forskyvningen og sender den til alle.
-3. Tilordne `Animator` og Transform-komponenten for `enterPoint`, som er underobjektet setet bruker som ankerpunkt.
-4. Sett `referenceHeight` til høyden til avataren du vil bruke som referanse i sittende stilling. `verticalGain` styrer hvor mye setet senkes for lave avatarer.
+2. Legg til en `CVRSeat`-komponent fra CCK på samme GameObject, og koble UnityEvent **On Enter Seat** til `AutoAdjustSeat.OnSitClicked` og **On Exit Seat** til `OnStandClicked`. `CVRSeat` utløser hver av hendelsene bare på klienten til spilleren som setter seg eller reiser seg, så den klienten beregner forskyvningen og sender den til alle.
+3. Tilordne `Animator` og Transform-komponenten for `enterPoint`, det underordnede objektet som setet bruker som ankerpunkt.
+4. Sett `referenceHeight` til den ideelle avatarhøyden for setet. `verticalGain` bestemmer hvor mye setet senkes for lavere avatarer.
 
-## Kildekode
+## Kildekode [#source]
 
-Skriptet ligger i [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Spilleren med autoritet sender gjeldende seteposisjon på nytt i `OnPlayerJoined`, slik at spillere som kommer senere, ser samme posisjon. `Networking.GetInstanceOwner()` returnerer ingen faktisk spiller i gjeldende spillbygg. Hver klient velger derfor selv spilleren med lavest nettverks-ID fra `Player.GetAllPlayers()`. Alle klientene kommer fram til samme spiller.
+Skriptet for porteringen er [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Spilleren med styringsrett sender den gjeldende setetilstanden på nytt i `OnPlayerJoined`, slik at også spillere som blir med senere, ser den samme tilstanden. Siden `Networking.GetInstanceOwner()` ikke returnerer noen faktisk spiller i gjeldende spillbuild, velger hver klient selv spilleren med lavest nettverks-ID fra `Player.GetAllPlayers()`. Alle klientene velger dermed samme spiller.

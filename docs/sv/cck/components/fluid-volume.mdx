@@ -1,53 +1,53 @@
 ---
 title: "Fluid Volume"
-description: "Skapar en lådformad eller sfärisk vätskevolym där spelare kan simma och objekt med Physics Influencer får lyftkraft. Du kan ange densitet och lägga till en ström."
+description: "Definierar en lådformad eller sfärisk vätskevolym med angiven densitet och valfri ström, där spelare kan simma och fysikkroppar med Physics Influencer får lyftkraft."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-En Fluid Volume fyller en låda eller en sfär med vatten eller en annan vätska vars densitet du anger. Objekt med Rigidbody och [Physics Influencer](physics-influencer) flyter och följer med strömmen. Spelare simmar när de kommer in i volymen.
+Komponenten Fluid Volume fyller en låda eller en sfär med vatten eller en annan vätska med angiven densitet. Fysikkroppar med [Physics Influencer](physics-influencer) flyter och följer med strömmen, medan spelare börjar simma när de kommer in i volymen.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-Om du använder Fluid Volume på en prop kan spelarna filtrera bort komponenten med sitt innehållsfilter för props.
+När komponenten sitter på en prop kan den tas bort av spelarnas innehållsfilter för props.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) eller `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Bara för lådor. Bredd längs den lokala X-axeln och längd längs den lokala Z-axeln. |
-| `depth` | `float` | `5` | För lådor är det höjden längs den lokala Y-axeln. För sfärer är det radien. |
-| `placeFromCenter` | `bool` | `false` | Bara för lådor. Med `false` ligger lådans ovansida i höjd med spelobjektets position och vätskan sträcker sig nedåt. Med `true` centreras lådan på spelobjektet. |
-| `density` | `float` | `1` | Vätskans densitet i kg/L (`1` motsvarar vatten). Värdet multipliceras med 1000 vid beräkning av lyftkraften. |
-| `streamType` | `StreamType` | `Directional` | Med `Directional` (1) har strömmen en riktning för hela volymen. Med `Outwards` (2) går den utåt från spelobjektets position. |
-| `streamAngle` | `float` | `0` | Bara för Directional. Vinkel i grader runt den lokala Y-axeln. `0` motsvarar lokal +Z. |
-| `streamStrength` | `float` | `0` | Strömmens kraft. För objekt med Physics Influencer multipliceras värdet med volymen hos den del av objektet som är nedsänkt. Negativa värden vänder strömriktningen. |
-| `splashParticleSystem` | `ParticleSystem` | inget | Avger en partikel vid objektets position när det kommer in i volymen. Partikelns `startSize` bestäms utifrån objektets omslutande volym. |
+| `extend` | `Vector2` | `(10, 10)` | Lådans bredd längs den lokala X-axeln och längd längs den lokala Z-axeln. |
+| `depth` | `float` | `5` | Lådans höjd längs den lokala Y-axeln eller sfärens radie. |
+| `placeFromCenter` | `bool` | `false` | Gäller bara lådor. Med `false` ligger ovansidan vid positionen för komponentens GameObject och volymen sträcker sig nedåt. Med `true` ligger lådans mittpunkt vid objektets position. |
+| `density` | `float` | `1` | Vätskans densitet i kg/L, där `1` motsvarar vatten. Vid beräkning av lyftkraften används densiteten multiplicerad med 1 000. |
+| `streamType` | `StreamType` | `Directional` | Med `Directional` (1) går strömmen åt samma håll i hela volymen. Med `Outwards` (2) går den utåt från positionen för komponentens GameObject. |
+| `streamAngle` | `float` | `0` | Strömmens vinkel i grader runt den lokala Y-axeln i läget Directional. Värdet `0` motsvarar den positiva lokala Z-riktningen. |
+| `streamStrength` | `float` | `0` | Strömmens kraft, som för ett objekt med Physics Influencer multipliceras med volymen av den nedsänkta delen. Ett negativt värde vänder strömriktningen. |
+| `splashParticleSystem` | `ParticleSystem` | inget | Partikelsystem som avger en partikel vid objektets position när det kommer in i vätskevolymen, med `startSize` beräknad utifrån objektets omslutande volym. |
 
-## Beteende
+## Beteende [#behaviour]
 
-Du behöver inte lägga till någon collider själv. Vid `Start` skapar vätskevolymen barnobjektet `FluidTrigger` på lager 4 (Water) med en collider som fungerar som utlösare. En låda får en `BoxCollider` i storleken `(extend.x, depth, extend.y)`. Den centreras eller flyttas ner med halva djupet, beroende på `placeFromCenter`. En sfär får en `SphereCollider` med radien `depth`. Barnobjektet skalas efter det största värdet bland föräldraobjektets skalaxlar så att sfären förblir rund.
+Komponenten skapar själv den collider som behövs som utlösare. Vid `Start` läggs den på barnobjektet `FluidTrigger`, som skapas på lager 4 (Water). En låda får en `BoxCollider` med måtten `(extend.x, depth, extend.y)`, som antingen centreras eller flyttas ned med halva djupet beroende på `placeFromCenter`. En sfär får en `SphereCollider` med radien `depth`, och för att sfären ska behålla formen skalas barnobjektet efter det största av föräldraobjektets tre skalvärden.
 
-Bara den collider som skapas räknas som vätskevolymens utlösare (`IsMainTrigger`). Övriga colliders på spelobjektet ignoreras. Vätskevolymen påverkar bara objekt vars lager och colliders tillåter kollision med volymen.
+Vätskevolymen använder endast den collider den själv skapar som utlösare (`IsMainTrigger`) och bortser från övriga colliders på komponentens GameObject. Objekt vars lager eller colliders är inställda på att ignorera kollisioner med volymen påverkas inte alls.
 
-`IsInside(point)` testar om en punkt ligger inom formen. Om formen är en låda och `placeFromCenter` är av räknas varje punkt under ovansidan och inom gränserna i X- och Z-led som innanför, oavsett djup. För en riktad ström returnerar `GetStreamForce(position)` strömriktningen multiplicerad med `streamStrength`. För en utåtgående ström returnerar metoden den normaliserade förskjutningen från volymens position multiplicerad med `streamStrength`.
+`IsInside(point)` avgör om en punkt ligger innanför volymen. För en låda med `placeFromCenter` avstängt räknas en punkt som ligger under ovansidan och inom lådans gränser i X- och Z-led som innanför oavsett djup. Vid riktad ström returnerar `GetStreamForce(position)` strömriktningen multiplicerad med `streamStrength`. Vid utåtgående ström används i stället den normaliserade vektorn från volymens position till den angivna punkten, multiplicerad med `streamStrength`.
 
-När du inaktiverar volymen räknas det som att spelaren lämnar den. Om du vill ha ett munstycke eller en propeller som bara fungerar under vatten kan du begränsa en [Force Applicator](force-applicator) till insidan av en Fluid Volume.
+När volymen inaktiveras räknas det som att spelaren har lämnat den. En [Force Applicator](force-applicator) kan ställas in så att den bara verkar inuti en Fluid Volume, till exempel för en manövermotor eller propeller som bara ska fungera under vatten.
 
-## Shaderegenskaper
+## Shaderegenskaper [#shader-properties]
 
-Om spelobjektet har en Renderer skriver spelet följande egenskaper till den varje bildruta via ett `MaterialPropertyBlock`. På så sätt kan en vattenshader följa strömmens rörelse.
+Om komponentens GameObject har en Renderer skriver spelet följande egenskaper till den vid varje bildruta via ett `MaterialPropertyBlock`, så att animationen i en vattenshader kan följa strömmen.
 
 | Egenskap | Typ | Värde |
 |----------|-----|-------|
-| `_StreamDirection` | `Vector` | Strömriktning i världskoordinater för riktade strömmar. |
+| `_StreamDirection` | `Vector` | För en riktad ström anges riktningen i världskoordinater. |
 | `_StreamStrength` | `Float` | `streamStrength`. |
-| `_StreamTime` | `Float` | Summerar `streamStrength * deltaTime` över tid för att förskjuta texturerna. |
+| `_StreamTime` | `Float` | Ackumulerar `streamStrength * deltaTime` så att texturer kan förskjutas över tid. |
 
-När redigeraren ritar gizmon skrivs samma värden till det delade materialet på Renderer. Du kan därför förhandsvisa flödet utan att starta Play Mode. Gizmon visar volymen som en halvgenomskinlig låda eller sfär. Om `streamStrength` skiljer sig från noll visar en pil strömriktningen.
+När Unity-redigeraren ritar volymens gizmo skriver den samma värden till det delade materialet på Renderer, så att flödet kan förhandsvisas utan Play Mode. Volymen visas som en halvgenomskinlig låda eller sfär, och om `streamStrength` inte är noll visar en pil strömriktningen.
 
-## Relaterat
+## Vidare läsning [#related]
 
-Med [Gravity Zone](gravity-zone) kan du ändra gravitationen inom ett område. Koden finns i `ABI.CCK.Components.FluidVolume` i `Assembly-CSharp.dll`.
+[Gravity Zone](gravity-zone) används för att ändra gravitationen inom ett område. Komponenten finns som `ABI.CCK.Components.FluidVolume` i `Assembly-CSharp.dll`.

@@ -1,22 +1,22 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Привязывает к предмету, аватару или миру скрипт Lua, который выполняется на клиенте и получает события жизненного цикла Unity, ввода и CVR API."
+description: "Подключает к предмету, аватару или миру клиентский скрипт Lua с обработчиками событий жизненного цикла Unity, ввода и API ChilloutVR."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "d3df66cb1742"
 ---
 
-CVR Lua Client Behaviour запускает ресурс со скриптом Lua на клиенте для аватара, предмета или мира. Игра вызывает те обработчики событий Unity и ChilloutVR, которые вы определили в скрипте, например `Start`, `Update` или `OnPlayerJoined`.
+На аватаре, предмете или в мире компонент CVR Lua Client Behaviour запускает на клиенте скрипт Lua из назначенного ресурса. По мере поступления событий Unity и ChilloutVR игра вызывает обработчики, определённые в скрипте, например `Start`, `Update` или `OnPlayerJoined`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-В меню компонентов он называется **ChilloutVR/CVR Lua ClientBehaviour**. Компонент наследуется от `CVRBaseLuaBehaviour` и реализует `IStateMachineCallbackReceiver`, поэтому скрипт также получает события от машины состояний Animator.
+Компонент доступен в меню под именем **ChilloutVR/CVR Lua ClientBehaviour**. Он наследуется от `CVRBaseLuaBehaviour` и реализует интерфейс `IStateMachineCallbackReceiver`, через который скрипт получает события машины состояний Animator.
 
 :::note
-Здесь описаны поля компонента и события, которые может обрабатывать скрипт. Чтобы научиться писать скрипты, откройте [раздел Lua](/lua) и начните со страницы [Hello World](/lua/hello-world).
+На этой странице описаны поля компонента и события, для которых предусмотрены обработчики. Написание скриптов описано в [разделе Lua](/lua). Начните со [страницы «Hello World»](/lua/hello-world).
 :::
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |------|-----|--------------|----------|
@@ -24,16 +24,16 @@ CVR Lua Client Behaviour запускает ресурс со скриптом L
 | `localOnly` | `bool` | `true` | Объявлено в базовом классе. Поле нельзя анимировать ключевыми кадрами. На аватаре скрипт выполняется только на клиенте игрока, который его носит, а на предмете только на клиенте игрока, который разместил предмет. Для миров поле пока игнорируется. |
 | `boundObjects` | `BoundObject[]` | пусто | Объявлено в базовом классе. При запуске скрипт получает пары из имени и объекта. |
 
-### BoundObject
+### BoundObject [#boundobject]
 
 | Поле | Тип | Описание |
 |------|-----|----------|
 | `name` | `string` | Ключ, по которому скрипт находит объект. |
 | `boundThing` | `UnityEngine.Object` | Любой объект Unity, например GameObject, компонент, Animator или источник звука. |
 
-## Поддерживаемые обработчики событий
+## Поддерживаемые обработчики событий [#supported-event-functions]
 
-Ваш скрипт может определять любую из функций Lua ниже. Их имена соответствуют сообщениям Unity или событиям, которые добавляет ChilloutVR.
+В скрипте Lua можно определить любую из приведённых в таблице функций. Имена функций соответствуют сообщениям Unity или собственным событиям ChilloutVR.
 
 | Группа | Функции |
 |--------|---------|
@@ -52,20 +52,20 @@ CVR Lua Client Behaviour запускает ресурс со скриптом L
 | Машина состояний | `OnStateMachineEnter`, `OnStateMachineExit` |
 | Гизмо во время выполнения | `OnDrawRuntimeGizmos`. Если эта функция определена, компонент добавляет `RuntimeGizmo`, который вызывает её из `LateUpdate` в контексте отрисовки гизмо. |
 
-Обработчики событий CVR API и столкновений получают объекты Unity в обёртках `_LUAINSTANCE_*`, например `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` и `_LUAINSTANCE_ScriptedRenderTexture`. Возможности каждой обёртки описаны в документации Lua API.
+В обработчики событий API ChilloutVR и столкновений объекты поступают только через обёртки `_LUAINSTANCE_*`, например `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` и `_LUAINSTANCE_ScriptedRenderTexture`. Что доступно через каждую из этих обёрток, описано в документации API Lua.
 
-## Выполнение скрипта
+## Выполнение скрипта [#execution-notes]
 
-Подписки на события создаются в `Start` и снимаются в `OnDestroy`. Компонент подписывается только на те события, для которых в скрипте есть обработчик.
+В `Start` компонент подписывается только на те события, для которых скрипт определяет обработчики, а в `OnDestroy` снимает эти подписки.
 
-На каждый вызов обработчика даётся 1000 мс, а на загрузку и первый запуск скрипта отводится 5000 мс. Если скрипт превышает любой из этих лимитов, игра помечает его как аварийно завершившийся.
+Игра отводит 1000 мс на каждый вызов обработчика и 5000 мс на загрузку и первый запуск скрипта. При превышении любого из этих лимитов игра помечает скрипт как аварийно завершившийся.
 
-Обработчики событий Unity вызываются игрой. Если вы попробуете вызвать, например, `Update()` из Lua, получите ошибку «Game Event function, and can't be manually called!».
+Обработчики событий Unity вызывает игра, и прямой вызов из Lua, например `Update()`, приводит к ошибке «Game Event function, and can't be manually called!».
 
-## См. также
+## См. также [#related]
 
-См. [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) и [CVR Avatar](cvr-avatar).
+[CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) и [CVR Avatar](cvr-avatar).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` и `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` в `Assembly-CSharp.dll`.
+Типы `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` и `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` входят в сборку `Assembly-CSharp.dll`.

@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "De globale variabele DebugAPI en RuntimeGizmos, waarmee je vanuit de gebeurtenis OnDrawRuntimeGizmos lijnen, pijlen, vormen, colliders, meshes en tekst tekent."
+description: "Lijnen, pijlen, vormen, colliders, meshes en tekst tekenen via RuntimeGizmos in de globale variabele DebugAPI, vanuit de gebeurtenis OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-Met `DebugAPI.RuntimeGizmos` teken je lijnen, bollen, tekst en andere hulpmiddelen in het spel om te zien wat je script doet. Roep de tekenmethoden alleen aan binnen een functie `OnDrawRuntimeGizmos()`. Zet in de experimentele instellingen van het spel zowel de gizmo's als de categorie voor Lua-gizmo's aan om ze te zien.
+`DebugAPI.RuntimeGizmos` tekent onder meer lijnen, bollen en tekst in het spel, zodat zichtbaar wordt wat een script doet. Roep de tekenmethoden alleen aan binnen een functie `OnDrawRuntimeGizmos()` en schakel in de experimentele spelinstellingen zowel de gizmo's als de categorie voor Lua-gizmo's in om de tekeningen te zien.
 
-## Wanneer het spel gizmo's tekent
+## Weergave van gizmo's [#when-gizmos-are-drawn]
 
-Als je script een globale functie `OnDrawRuntimeGizmos()` definieert, registreert de component een runtimegizmo zolang die aanstaat. Het spel roept deze functie telkens aan wanneer het gizmo's tekent. Dat doet het alleen als de speler zowel experimentele gizmo's als de categorie voor Lua-gizmo's heeft aangezet. Laat de werking van het spel dus niet afhangen van gizmo's, want met die instellingen uit ziet een speler ze niet.
+Als een script een globale functie `OnDrawRuntimeGizmos()` definieert, registreert de bijbehorende component een runtimegizmo zolang de component is ingeschakeld. Het spel roept de functie telkens aan wanneer het gizmo's tekent. Het tekent ze alleen als de speler zowel de experimentele gizmo's als de categorie voor Lua-gizmo's heeft ingeschakeld. Laat de gameplay daarom niet afhangen van gizmo's, want spelers die deze instellingen uit laten staan, krijgen ze nooit te zien.
 
-Als je buiten `OnDrawRuntimeGizmos()` een tekenmethode aanroept, krijg je een foutmelding.
+Een aanroep van een tekenmethode buiten `OnDrawRuntimeGizmos()` leidt tot een fout.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Eigenschap | Beschrijving |
 | --- | --- |
-| `RuntimeGizmos` | Het object waarmee je gizmo's tekent, hieronder beschreven. |
+| `RuntimeGizmos` | Het hieronder beschreven object dat de gizmo's tekent. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Eigenschappen
+### Eigenschappen [#properties]
 
 | Naam | Beschrijving |
 | --- | --- |
-| `Color : Color` | Standaardkleur als je bij het tekenen geen kleur meegeeft. |
-| `Opacity : float` | Standaarddekking als je bij het tekenen geen dekking meegeeft. |
+| `Color : Color` | Kleur die geldt als de aanroep geen kleur opgeeft. |
+| `Opacity : float` | Dekking die geldt als de aanroep geen dekking opgeeft. |
 
-### Methoden
+### Methoden [#methods]
 
-Elke methode heeft ook twee overloads. Bij de ene geef je als laatste argument een `Color` mee, bij de andere een `Color` en een `opacity`.
+Elke methode heeft twee extra overloads die argumenten aan het eind toevoegen. De ene voegt een `Color` toe, de andere een `Color` en een `opacity`.
 
 | Methode | Beschrijving |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Een lijn. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Een pijl van `from` naar `to`. |
-| `DrawSphere(Vector3 position, float radius)` | Een bol. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Een balk. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Een cilinder. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Een kegel. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Een mesh. |
-| `DrawCollider(Collider collider)` | De vorm van één collider. |
-| `DrawColliders(Collider[] colliders)` | De vormen van meerdere colliders. |
-| `DrawText(Vector3 position, string text, float size)` | Een tekstlabel. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Tekent een lijn. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Tekent een pijl van `from` naar `to`. |
+| `DrawSphere(Vector3 position, float radius)` | Tekent een bol. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Tekent een balk. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Tekent een cilinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Tekent een kegel. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Tekent een mesh. |
+| `DrawCollider(Collider collider)` | Tekent de vorm van één collider. |
+| `DrawColliders(Collider[] colliders)` | Tekent de vormen van meerdere colliders. |
+| `DrawText(Vector3 position, string text, float size)` | Tekent een tekstlabel. |
 
-## Voorbeeld
+## Voorbeeld [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

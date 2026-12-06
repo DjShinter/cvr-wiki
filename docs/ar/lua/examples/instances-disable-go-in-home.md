@@ -1,11 +1,11 @@
 ---
-title: "تعطيل GameObject في عالمك الرئيسي"
-description: "عطّل كائن GameObject حين تكون الجلسة الحالية جلسة العالم الرئيسي للاعب."
+title: "تعطيل GameObject في جلسة العالم الرئيسي للاعب"
+description: "نص برمجي يعطّل GameObject إذا كانت الجلسة الحالية جلسة العالم الرئيسي للاعب."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-يعطّل هذا النص البرمجي كائن GameObject عندما تكون في جلسة عالمك الرئيسي. اربط الكائن باسم `TargetGameObject` في حقل Bound Objects في المكوّن. يعطّله النص البرمجي عند بدء التشغيل إذا كانت `InstancesAPI.IsHomeInstance` صحيحة.
+يعطّل هذا النص البرمجي GameObject في جلسة العالم الرئيسي للاعب. ويُربط الكائن بالاسم `TargetGameObject` ضمن حقل Bound Objects في المكوّن، ليعطّله النص عند بدء التشغيل متى تحقّق الشرط `InstancesAPI.IsHomeInstance`.
 
 ```lua
 

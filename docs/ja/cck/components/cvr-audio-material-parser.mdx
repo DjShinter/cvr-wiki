@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Material Parser"
-description: "AudioSource のスペクトルデータや出力データをシェーダーパラメーターにコピーし、ワールドの描画を音に連動させます。"
+description: "Audio Source のスペクトルや出力波形をシェーダーに渡し、音に合わせてワールドの見た目を変えられます。"
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-CVR Audio Material Parser は、音楽や動画プレイヤーの音に合わせてワールドの描画を変えたいときに使います。毎フレーム、AudioSource の出力またはスペクトルのサンプルをマテリアル上の浮動小数点配列にコピーします。音量、距離、ピッチ、Doppler Level、Spatial Blend も、それぞれ 1 つの浮動小数点値として渡します。
+音楽や動画プレイヤーの音に合わせてワールドの見た目を変えるときに、CVR Audio Material Parser を使います。Audio Source の出力波形またはスペクトルのサンプルを毎フレーム、マテリアルの浮動小数点配列にコピーし、音量、距離、ピッチ、Doppler Level、Spatial Blend も、それぞれ単一の浮動小数点値として渡します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -27,18 +27,18 @@ CVR Audio Material Parser は、音楽や動画プレイヤーの音に合わせ
 | `dopplerParameterName` | `string` | `_doppler` | AudioSource の Doppler Level です。 |
 | `spatialParameterName` | `string` | `_spatial` | AudioSource の Spatial Blend です。 |
 
-CCK の左チャンネル名の既定値は小文字です（`_leftSamples1`）。ゲーム側のクラスでは `_LeftSamples1` が既定値ですが、実際の読み込みには CCK がシリアライズした値を使います。名前を空欄にしたパラメーターへの書き込みはスキップされます。
+左チャンネルのパラメーター名は、CCK の既定値では左を表す部分が小文字で始まります（`_leftSamples1`）。ゲーム側のクラスでは `_LeftSamples1` が既定値ですが、読み込み時に使うのは CCK がシリアライズした値です。名前が空欄のパラメーターには値を書き込みません。
 
-## 動作
+## 動作 [#behaviour]
 
-ゲームは毎フレーム、チャンネルごとに 4096 個の値をサンプリングし、先頭から順に `fragmentSize` 個ずつ 4 つの浮動小数点配列に分けます（`L1`..`L4`、`R1`..`R4`）。`fragmentSize * 4` が 4096 を超えないようにしてください。既定値の `1024` ならバッファー全体を使います。
+ゲームは毎フレーム、左右の各チャンネルから 4096 個の値を取得し、先頭から `fragmentSize` 個ずつ、4 つの浮動小数点配列（`L1`..`L4`、`R1`..`R4`）に分けます。したがって、`fragmentSize * 4` が 4096 以下になるように設定します。既定値の `1024` では、バッファー全体を使います。
 
-左右に別々の AudioSource を使う場合、配列以外の値には 2 つの AudioSource の平均値を使います。距離は両者の中点までを測ります。必要な AudioSource が未設定の間は更新されません。
+左右に別々の Audio Source を割り当てた場合、配列以外のパラメーターには両方の値の平均を使い、距離は 2 つの Audio Source の中点までを測ります。必要な Audio Source が 1 つでも未設定なら、どの値も更新されません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver)、[CVR Video Player](cvr-video-player) を参照してください。
+関連するコンポーネントとして、[CVR Audio Driver](cvr-audio-driver)、[CVR Material Driver](cvr-material-driver)、[CVR Video Player](cvr-video-player) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioMaterialParser` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioMaterialParser` にあります。

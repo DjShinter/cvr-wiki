@@ -1,23 +1,23 @@
 ---
 title: "CVR Distance LOD"
-description: "Active ou désactive des GameObjects selon leur distance par rapport au joueur local."
+description: "Détermine quels GameObjects sont actifs en fonction de leur distance au joueur local."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD active les GameObjects tant que le joueur local se trouve dans la plage de distances définie et les désactive en dehors de cette plage. Configurez un groupe par GameObject, avec ses propres distances minimale et maximale.
+Le composant CVR Distance LOD active chaque GameObject lorsque la distance qui le sépare du joueur local se trouve dans la plage prévue, et le désactive lorsqu’elle en sort. Créez un groupe par GameObject, puis définissez les distances minimale et maximale propres à chaque groupe.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `distance3D` | `bool` | `false` | Si ce réglage est activé, le composant mesure la distance en 3D. Sinon, il projette les deux positions sur le plan perpendiculaire au vecteur vertical du joueur local et mesure la distance en 2D. La différence de hauteur est alors ignorée. |
 | `Groups` | `List<CVRDistanceLodGroup>` | vide | Plages de distances. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -25,20 +25,20 @@ CVR Distance LOD active les GameObjects tant que le joueur local se trouve dans 
 | `MinDistance` | `float` | Borne inférieure de la plage. |
 | `MaxDistance` | `float` | Borne supérieure de la plage. |
 
-Le GameObject d’un groupe est actif si la distance mesurée est `>= MinDistance` et `<= MaxDistance`. Il est inactif dans les autres cas. Chaque groupe est évalué séparément, de sorte que les plages peuvent se chevaucher ou laisser des intervalles entre elles.
+Le GameObject du groupe est actif uniquement lorsque la distance mesurée est `>= MinDistance` et `<= MaxDistance`. Comme le composant évalue chaque groupe séparément, les plages peuvent se chevaucher ou être séparées par des intervalles.
 
-## Fréquence de mise à jour
+## Fréquence de mise à jour [#update-cadence]
 
-Le composant vérifie la distance dans `Start`, puis le planificateur du jeu relance la vérification une fois par seconde tant que le composant reste activé. La distance est aussi vérifiée chaque fois que le joueur local se téléporte. Si le joueur franchit une borne en marchant, le changement peut donc prendre jusqu’à une seconde.
+Le composant mesure la distance une première fois dans `Start`, puis le planificateur du jeu déclenche une mesure par seconde tant que le composant est activé. Chaque téléportation du joueur local déclenche aussi une mesure. Si le joueur franchit une borne de la plage en marchant, il peut donc s’écouler jusqu’à une seconde avant que le GameObject change d’état.
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Lorsque vous sélectionnez l’objet, le composant trace une sphère filaire de rayon `MaxDistance` pour chaque groupe. Les trois premières sont verte, jaune et rouge, puis toutes les suivantes sont blanches. Si `distance3D` est désactivé, les sphères s’aplatissent en cercles.
+Lorsque l’objet est sélectionné, le composant affiche pour chaque groupe une sphère filaire de rayon `MaxDistance`. Les trois premiers groupes apparaissent respectivement en vert, en jaune et en rouge, et les suivants en blanc. Si `distance3D` est désactivé, le composant affiche des cercles à la place des sphères.
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez [CVR Distance Constrain](cvr-distance-constrain) et [CVR Movement Parent](cvr-movement-parent).
+Consultez les fiches des composants [CVR Distance Constrain](cvr-distance-constrain) et [CVR Movement Parent](cvr-movement-parent).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` dans `Assembly-CSharp.dll`. Le type de groupe `ABI.CCK.Components.CVRDistanceLodGroup` se trouve dans le même assembly.
+Le type `ABI.CCK.Components.CVRDistanceLod` est défini dans `Assembly-CSharp.dll`, qui contient également le type de groupe `ABI.CCK.Components.CVRDistanceLodGroup`.

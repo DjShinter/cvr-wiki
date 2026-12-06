@@ -1,18 +1,18 @@
 ---
-title: Écriture de scripts WASM
-description: Comment ChilloutVR exécute des scripts C# sous forme de modules WebAssembly dans le bac à sable de Wasmtime, avec des liens vers l’architecture, l’écriture de scripts, les autorisations, la référence de l’API et les exemples.
+title: Scripts WASM
+description: Exécution des scripts C# dans le bac à sable Wasmtime de ChilloutVR, guides sur l’architecture, l’écriture de scripts et les autorisations, référence de l’API et exemples.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
-CVR exécute vos scripts C# sous forme de modules WebAssembly dans un environnement Wasmtime intégré. Le CCK les compile avec la chaîne d’outils NativeAOT de la préversion de .NET 10 et le SDK WASI 25. Le client charge un module par racine de contenu, soit un par monde, prop ou avatar. Les mondes ont accès à toute l’API. Les props et les avatars disposent d’une API réduite, sans création d’objets, paramètres globaux ni services propres aux mondes.
+Dans ChilloutVR, les scripts C# s’exécutent sous forme de modules WebAssembly dans le bac à sable de l’environnement d’exécution Wasmtime intégré au jeu. Le CCK les compile avec la chaîne d’outils NativeAOT de la préversion de .NET 10 et le SDK WASI 25, puis le client charge un module par racine de contenu, soit un par monde, par prop ou par avatar. L’API complète est réservée aux mondes. Pour les props et les avatars, elle ne couvre ni la création d’objets, ni les réglages globaux, ni les services propres aux mondes.
 
-Cette section couvre le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) et la version du jeu du 2026-11-28 sur la branche public-scripting (build 27001621).
+La documentation de cette section s’appuie sur le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) et sur la version du jeu du 28 novembre 2026, publiée sur la branche public-scripting sous l’identifiant de build 27001621.
 
-> Le contenu WASM fonctionne déjà sur la branche public-scripting. Le CCK WASM qui sert à le compiler est encore en test privé. WASM est appelé à remplacer Lua pour les scripts dans CVR, et l’API disponible comme la chaîne d’outils évoluent encore d’une version du CCK à l’autre.
+> Le contenu WASM fonctionne déjà sur la branche public-scripting, qui suit la version stable, ainsi que sur public-nightly. Le CCK WASM qui permet de compiler ce contenu reste en phase de test à accès restreint. Il est prévu que les scripts WASM remplacent à terme les scripts Lua dans ChilloutVR. L’API et la chaîne d’outils continuent d’évoluer d’une version du CCK à l’autre.
 
-## Scripts de monde, de prop et d’avatar
+## Scripts de monde, de prop et d’avatar [#world-prop-and-avatar-scripts]
 
 | | Monde | Prop | Avatar |
 | --- | --- | --- | --- |
@@ -26,13 +26,15 @@ Cette section couvre le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86) et la vers
 | Membres Unity avec contrôle d’accès (presque tous, dont `transform.position`) | Oui | Oui, sur les cibles autorisées par le contrôle | Non, ils lèvent une exception |
 | Contexte de propriétaire | `Any` | `Self` pour le joueur qui a fait apparaître le prop, `Other` ailleurs | `None` dans cette version |
 
-Un appel réservé aux mondes se compile et se charge dans un prop ou un avatar, puis reste sans effet. Les restrictions sont plus fortes pour les avatars. Dans la version actuelle du jeu, un script d’avatar lève une exception dès qu’un membre effectue un contrôle d’accès. Cela concerne tous les membres Unity sauf `Debug.Log*`, `Object.ToString` et `Object.GetHashCode`. Environ 137 membres liés fonctionnent dans un avatar. Il s’agit pour la plupart de méthodes de lecture de CVR. Consultez les pages [Architecture](architecture.md) et [Autorisations](permissions.md) pour les détails.
+Dans un script de prop ou d’avatar, un appel réservé aux mondes reste sans effet à l’exécution, même si la compilation et le chargement aboutissent. Les avatars sont soumis à une restriction supplémentaire dans la version actuelle du jeu. Tout appel à un membre qui effectue un contrôle d’accès lève une exception, ce qui concerne tous les membres Unity à l’exception de `Debug.Log*`, `Object.ToString` et `Object.GetHashCode`. Parmi les membres qui disposent d’une liaison, environ 137 sont utilisables dans un script d’avatar, principalement des méthodes de lecture de CVR. Les pages [Architecture](architecture.md) et [Autorisations](permissions.md) détaillent ces restrictions.
 
-Si vous écrivez un script de prop, commencez par le [guide des scripts de props](/wasm/prop-scripting/). Il indique les appels disponibles, comment viser et lancer un rayon depuis le point de vue du joueur, comment lire les clics et quels appels restent sans effet sans signaler d’erreur.
+Pour écrire un script de prop, commencez par le [guide des scripts de props](/wasm/prop-scripting/). Il indique quels appels sont disponibles et lesquels ne produisent ni effet ni erreur. Il explique aussi comment détecter les clics et comment viser et lancer un rayon depuis le point de vue du joueur.
 
-## Avant d’écrire votre script
+## Vérifications avant l’écriture d’un script [#before-you-write-code]
 
-Certains membres Unity n’ont pas de liaison ou sont réservés aux mondes. Un appel à l’un de ces membres compile quand même et renvoie `0`, `false`, un vecteur nul ou une référence différente de `null` mais inutilisable dès le premier accès. Aucun de ces cas ne produit d’erreur dans le journal. Avant d’utiliser un membre, vérifiez sa page dans la [référence des types](/wasm/api/types/) ou dans les [liaisons disponibles](/wasm/api/bindings-surface/). Lisez aussi la page consacrée à votre type de contenu, car le comportement peut différer de celui d’Unity. Le tableau ci-dessous reprend les erreurs les plus fréquentes chez les créateurs et les assistants IA.
+La compilation aboutit même lorsqu’un appel vise un membre Unity dépourvu de liaison ou réservé aux mondes. Selon le membre, l’appel renvoie alors `0`, `false`, un vecteur nul ou une référence non `null` qui provoque un échec dès sa première utilisation. Le journal ne signale aucune erreur dans ces cas.
+
+Avant de faire appel à un membre, vérifiez sa fiche dans la [référence des types](/wasm/api/types/) ou dans les [liaisons disponibles](/wasm/api/bindings-surface/), puis consultez la page consacrée au type de contenu concerné, car le comportement peut différer de celui d’Unity. Le tableau ci-dessous revient sur les points qui prêtent le plus souvent à confusion chez les créateurs et les assistants IA.
 
 | Question | Réponse dans la version actuelle du jeu |
 | --- | --- |
@@ -48,17 +50,19 @@ Certains membres Unity n’ont pas de liaison ou sont réservés aux mondes. Un 
 | Un monde peut-il enregistrer des fichiers ? | Oui, avec `FileStorage` une fois que l’utilisateur a accordé `FileStorageApiAllowed`. Dans la version actuelle du jeu, la création d’un fichier exige aussi `FileStorageReadRawFiles`. Le mode de test de l’éditeur utilise un code de stockage plus récent qui masque ce problème. Voir [Stockage de fichiers](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Les joueurs qui rejoignent l’instance plus tard reçoivent-ils les messages réseau précédents ? | Non. Dans `Start`, demandez l’état actuel au propriétaire. Voir [Réseau](/wasm/networking/). |
 
-## Lire ces pages en texte brut
+## Accès aux pages en texte brut [#reading-these-pages-as-plain-text]
 
-Chaque page a une version Markdown à la même adresse suivie de `.md`, par exemple https://cvr.wiki/wasm/events.md ou https://cvr.wiki/wasm/prop-scripting.md. Une requête à l’adresse normale avec `Accept: text/markdown` renvoie la même version. https://cvr.wiki/llms.txt répertorie toutes les pages. https://cvr.wiki/wasm/llms-full.txt et https://cvr.wiki/wasm/api/llms-full.txt regroupent chacun une section entière dans un seul fichier. Ces versions sont utiles si votre outil résume la page affichée ou omet les blocs de code.
+La version Markdown d’une page est accessible en ajoutant `.md` à son adresse, comme dans https://cvr.wiki/wasm/events.md ou https://cvr.wiki/wasm/prop-scripting.md. Une requête à l’adresse habituelle renvoie le même contenu si elle inclut l’en-tête `Accept: text/markdown`.
 
-## Organisation de cette section
+Le fichier https://cvr.wiki/llms.txt recense toutes les pages, et les fichiers https://cvr.wiki/wasm/llms-full.txt et https://cvr.wiki/wasm/api/llms-full.txt regroupent chacun une section entière. Ces versions en texte brut donnent accès au contenu complet lorsqu’un outil se limite à un résumé de la page affichée ou omet les blocs de code.
 
-### Pour commencer
+## Organisation de la documentation [#how-this-section-is-organized]
 
-Le [guide de démarrage](/wasm/quickstart/) vous montre comment lancer un script "Hello, world!" en cinq minutes. Si vous voulez vous aider d’un outil d’IA, lisez [Écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/) et utilisez le [générateur d’instructions](/wasm/prompt-builder/).
+### Premiers pas [#start-here]
 
-### Concepts
+Le [guide des premiers pas](/wasm/quickstart/) permet d’exécuter un script « Hello, world! » en cinq minutes. Pour travailler avec un outil d’IA, consultez le guide sur l’[écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/) et utilisez le [générateur d’instructions](/wasm/prompt-builder/).
+
+### Concepts [#concepts]
 
 | Page | Contenu |
 | --- | --- |
@@ -73,23 +77,23 @@ Le [guide de démarrage](/wasm/quickstart/) vous montre comment lancer un script
 | [Limites](/wasm/limits/) | Budget de calcul, garde-fous et quotas. |
 | [Redirection des événements Unity](/wasm/unity-events-rewiring/) | Comment `Button.onClick` parvient à votre script. |
 
-En cas de problème, consultez les pages [Dépannage](/wasm/troubleshooting/) et [Erreurs de compilation et débogage](/wasm/errors-and-debugging/), ou utilisez le [validateur de scripts](/wasm/validator/). Si vous venez de VRChat, lisez les [correspondances avec UdonSharp](/wasm/udonsharp-mapping/).
+Pour diagnostiquer un problème, reportez-vous au [guide de dépannage](/wasm/troubleshooting/) ou à la page [Erreurs de compilation et débogage](/wasm/errors-and-debugging/), et utilisez au besoin le [validateur de scripts](/wasm/validator/). Pour passer de VRChat à ChilloutVR, consultez les [correspondances avec UdonSharp](/wasm/udonsharp-mapping/).
 
-### Compilation
+### Compilation [#build]
 
-La page [Chaîne de compilation](/wasm/build-pipeline/) explique la génération de `WasmModule.csproj`, l’étape `dotnet publish` et l’installation des outils à la demande.
+La page [Chaîne de compilation](/wasm/build-pipeline/) décrit la génération de `WasmModule.csproj` et l’étape `dotnet publish`. Elle explique aussi comment les outils sont installés lorsqu’ils deviennent nécessaires.
 
-### Entrées et sorties
+### Entrées et sorties [#io]
 
-La page [Réseau](/wasm/networking/) explique `SendType`, le regroupement par lots, les budgets et les sondes. La page [Stockage de fichiers](/wasm/file-storage/) décrit le stockage clé-valeur propre à chaque monde et les quotas associés.
+La page [Réseau](/wasm/networking/) détaille les modes d’envoi `SendType`, le regroupement des messages par lots, les budgets d’envoi et les sondes. La page [Stockage de fichiers](/wasm/file-storage/) décrit le stockage clé-valeur dont dispose chaque monde et la façon dont le quota s’applique à ses fichiers.
 
-### Performances
+### Performances [#performance]
 
-La page [Performances](/wasm/performance/) explique le coût des échanges entre le module invité et l’hôte, la mise en cache, le regroupement par lots et les moyens de limiter les allocations.
+La page [Performances](/wasm/performance/) détaille le coût des échanges entre le module invité et l’hôte. Elle aborde la mise en cache, le regroupement des opérations par lots et les moyens de limiter les allocations.
 
-### Référence de l’API
+### Référence de l’API [#api-reference]
 
-Commencez par la [référence de l’API](/wasm/api/).
+Commencez par la [vue d’ensemble de l’API](/wasm/api/).
 
 | Page | Contenu |
 | --- | --- |
@@ -99,14 +103,14 @@ Commencez par la [référence de l’API](/wasm/api/).
 | [API UnityEngine disponible](/wasm/api/unity-surface/) | Génération et répartition des liaisons Unity, et garde-fous qui les encadrent. |
 | [API non exposées](/wasm/api/not-exposed/) | Ce à quoi le bac à sable ne donne pas accès et les solutions de remplacement. |
 
-### Exemples
+### Exemples [#examples]
 
-L’[index des exemples](/wasm/examples/) rassemble des jeux d’exemples pour les [avatars](/wasm/examples/avatar/), les [props](/wasm/examples/prop/) et les [mondes](/wasm/examples/world/), ainsi que des [portages UdonSharp](/wasm/examples/ports/). Vous trouverez les scripts d’autres créateurs dans les [exemples de la communauté](/wasm/community-examples/).
+L’[index des exemples](/wasm/examples/) propose des séries consacrées aux [avatars](/wasm/examples/avatar/), aux [props](/wasm/examples/prop/) et aux [mondes](/wasm/examples/world/), ainsi que des [portages UdonSharp](/wasm/examples/ports/). Les [exemples de la communauté](/wasm/community-examples/) rassemblent les scripts d’autres créateurs.
 
-## Sources de référence
+## Sources techniques [#reference-sources]
 
-Côté jeu, l’environnement d’exécution hôte se trouve dans les espaces de noms `WasmScripting` (VM, liaisons et garde-fous) et `ABI_RC.Systems.WasmScripting` (intégration du chargement de contenu et page des autorisations) de `Assembly-CSharp.dll`. Les liaisons Unity générées se trouvent dans `WasmScripting.Bindings.*`.
+Côté jeu, `WasmScripting` regroupe la VM, les liaisons et les garde-fous de l’environnement d’exécution hôte. `ABI_RC.Systems.WasmScripting` assure l’intégration au chargement des contenus et fournit la page des autorisations. Ces deux espaces de noms font partie de `Assembly-CSharp.dll`, et les liaisons Unity générées relèvent de `WasmScripting.Bindings.*`.
 
-Dans le CCK, le code de l’éditeur et de la compilation est compilé dans `Assembly-CSharp-Editor.dll` (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). La copie de l’environnement d’exécution, les attributs, les énumérations, les implémentations vides et les liaisons sont compilés dans `Assembly-CSharp.dll`, principalement dans les espaces de noms `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` et `CVR`.
+Dans le CCK, `Assembly-CSharp-Editor.dll` contient le code de l’éditeur et des outils de compilation (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). La compilation place la copie de l’environnement d’exécution, les attributs, les énumérations, les implémentations vides et les liaisons dans `Assembly-CSharp.dll`, principalement dans les espaces de noms `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` et `CVR`.
 
-Le CCK fournit Wasmtime dans `Assets/CVR.CCK.Wasm/Wasmtime/`, avec `CVR.Wasmtime.dll` et les environnements d’exécution natifs pour `win-x64` et `android-aarch64`.
+Le CCK distribue Wasmtime dans `Assets/CVR.CCK.Wasm/Wasmtime/`, qui contient `CVR.Wasmtime.dll` et les environnements d’exécution natifs pour `win-x64` et `android-aarch64`.

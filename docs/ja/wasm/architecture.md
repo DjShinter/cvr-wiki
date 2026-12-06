@@ -1,14 +1,14 @@
 ---
 title: アーキテクチャ
-description: CVR が Wasmtime を組み込み、ホストバインディングをワールド用リンカーとプロップ用リンカーに分け、コンテンツのルートごとに Store を用意する仕組みを説明します。
+description: CVR に組み込まれた Wasmtime で、ホストバインディングをワールド用とプロップ用のリンカーに分け、コンテンツのルートごとに Store を割り当てる仕組みを説明します。
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-CVR はセッションごとに、共有の Wasmtime `Engine` を 1 つと、ワールド用とプロップ用の 2 つの `Linker` を作ります。ワールドはワールド用リンカーでインスタンス化されます。プロップとアバターには、ワールド専用のインポートを省いたプロップ用リンカーを使います。コンパイル済みモジュールを持つコンテンツには、ルートごとに専用の `Store` と `Instance` が割り当てられます。ミリ秒単位で設定された計算時間の上限を超える呼び出しは、Wasmtime のエポックで中断されます。ここでは、ワールドとプロップで同じ呼び出しの動作が異なる理由や、ハンドルの仕組みを説明します。
+CVR はセッションごとに、共有の Wasmtime `Engine` を 1 つと、ワールド用・プロップ用の `Linker` を 1 つずつ作ります。ワールドのモジュールはワールド用リンカーでインスタンス化し、プロップとアバターには、ワールド専用のインポートを省いたプロップ用リンカーを使います。コンパイル済みモジュールがあるコンテンツでは、ルートごとに専用の `Store` と `Instance` を割り当て、呼び出しがミリ秒単位の計算時間の上限を超えると、Wasmtime のエポックを使って中断します。ここでは、同じ呼び出しでもワールドとプロップで動作が異なる理由と、モジュールからホストオブジェクトを参照するためのハンドルの仕組みを説明します。
 
-## レイヤー
+## レイヤー [#layers]
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,9 @@ flowchart LR
 | ワールド用リンカーとプロップ用リンカー | `BindingManager.BindWorld` と `BindingManager.BindProp` がそれぞれバインディングを登録します。ワールドは前者、プロップとアバターは後者にリンクします。 |
 | `WasmManager` | 共有の `Config` と `Engine` を、`CVR.Wasmtime` ラッパーを通じて持ちます。 |
 
-## WasmManager が管理する共有オブジェクト
+## WasmManager の共有オブジェクト [#shared-objects-wasmmanager]
 
-`WasmManager` はプロセス全体で共有する Wasmtime のオブジェクトを管理します。
+プロセス全体で使う Wasmtime の共有オブジェクトは、`WasmManager` が管理します。
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +38,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-`Awake()` は、エポックによる中断、参照型、複数戻り値、バルクメモリ、デバッグ情報、SIMD、WASM の例外を有効にした `Config` を作ります。WASM のスレッド機能は常に無効です。その後、`Engine` と 2 つのリンカーを作り、例外テーブルを登録し（`BindingManager.Initialize`）、各リンカーにバインディングを登録して、バックグラウンドで `WasmEpochTimer` スレッドを開始します。Windows では、計算時間を正確に計れるようにシステムタイマーの分解能を 1 ms に上げます。
+`Awake()` が作成する `Config` では、エポックによる中断、参照型、複数の戻り値、バルクメモリ、デバッグ情報、SIMD、WASM の例外を有効にし、WASM のスレッド機能は常に無効にします。続いて `Engine` と 2 つのリンカーを作り、例外テーブルを登録したあと（`BindingManager.Initialize`）、各リンカーにバインディングを登録して、バックグラウンドで `WasmEpochTimer` スレッドを起動します。Windows では、割り当てられた計算時間を正確に測れるよう、システムタイマーの分解能も 1 ms に上げます。
 
-Wasmtime のラッパーは CVR 独自の `CVR.Wasmtime` アセンブリ（`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`）です。`win-x64` と `android-aarch64` 向けのネイティブランタイムは `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/` にあります。以前の CCK には `Wasmtime.Dotnet` 34.0.2 パッケージが同梱されていました。
+Wasmtime のラッパーには CVR 独自の `CVR.Wasmtime` アセンブリ（`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`）を使い、`win-x64` と `android-aarch64` 向けのネイティブランタイムは `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/` に置かれています。以前の CCK が同梱していたのは `Wasmtime.Dotnet` 34.0.2 パッケージです。
 
-## ワールド用とプロップ用のリンカー
+## ワールド用とプロップ用のリンカー [#two-linkers-world-and-prop]
 
-`WasmScripting.BindingManager` がリンカーにバインディングを登録します。CCK にも同じクラスが入っています。
+リンカーにバインディングを登録する `WasmScripting.BindingManager` は、ゲームにも CCK にも含まれています。
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,9 +61,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` は、ワールド用と同じスタブの登録、`RegisterBindings.RegisterProp`、`BindManualShared` の処理だけを行います。`BindManualShared` は、`Debug.Log*`、`Object.Destroy*`、`GameObject.GetComponent*` と、両方のリンカーで使える CVR の API を登録します。共通の CVR API は Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop、および WasmUtils の補助機能です。
+`BindProp` で行うのは、ワールド用と同じスタブの登録と、`RegisterBindings.RegisterProp`、`BindManualShared` の呼び出しだけです。`BindManualShared` は両方のリンカーに `Debug.Log*`、`Object.Destroy*`、`GameObject.GetComponent*` と共通の CVR API を登録します。共通の CVR API には Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop、WasmUtils の補助機能が含まれます。
 
-`WasmScriptingBridge` が、VM で使うリンカーを選びます。
+VM が使うリンカーは、コンテンツ種別に応じて `WasmScriptingBridge` が選びます。
 
 | コンテンツ | ロード時の処理 | リンカー |
 | --- | --- | --- |
@@ -71,9 +71,9 @@ public static void BindWorld(Linker linker) {
 | プロップ | `SetupWasmOnGameObject`（コンテンツのロード処理） | `WasmManager.PropLinker` |
 | アバター | `SetupWasmOnGameObject`（コンテンツのロード処理） | `WasmManager.PropLinker` |
 
-CCK のエディター内テストモードでも、`CVRAssetInfo.type` に応じて同じように選びます（`WasmScripting.WasmVM`）。
+CCK のエディター内テストモードでも、`CVRAssetInfo.type` を基に同じ規則でリンカーを選びます（`WasmScripting.WasmVM`）。
 
-### ワールド用リンカー専用の機能
+### ワールド用リンカーの専用機能 [#what-only-the-world-linker-has]
 
 | 分類 | メンバー |
 | --- | --- |
@@ -83,41 +83,41 @@ CCK のエディター内テストモードでも、`CVRAssetInfo.type` に応�
 | 直接レンダリング | `Camera.Render*`、カメラのコマンドバッファー、`ReflectionProbe.RenderProbe`、`Texture2D.ReadPixels`、`GraphicsBuffer.SetData` と `GetData`。 |
 | CVR API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage`。 |
 
-型ごとの一覧は、[バインディング一覧](api/bindings-surface.mdx)と [UnityEngine の公開 API](api/unity-surface.md)を参照してください。
+型ごとの内訳は[バインディング一覧](api/bindings-surface.mdx)と [UnityEngine の公開 API](api/unity-surface.md)に記載しています。
 
-プロップやアバターのモジュールがワールド専用の関数をインポートしても、リンクは成功します。`WasmVM.FillNonLinkedWithEmptyStubs` が、未解決の関数インポートをすべてゼロ値を返すスタブとして定義するためです。呼び出しても何も起きず、`0`、`false`、`default` のいずれかが返ります。戻り値がオブジェクトの場合はハンドル `0` が返ります。null を表すのは `-1` だけなので、モジュールはこれを null ではないオブジェクトとしてラップします。そのため、プロップからワールド専用関数を呼び出すと、受け取った時点では問題が見えず、後からそのオブジェクトを使ったときに失敗することがあります。
+プロップやアバターのモジュールがワールド専用の関数をインポートしても、`WasmVM.FillNonLinkedWithEmptyStubs` が未解決の関数インポートをすべてゼロ値を返すスタブで補うため、リンクは成功します。呼び出しても関数の処理は行われず、戻り値の型に応じて `0`、`false`、`default` のいずれかが返ります。オブジェクトを返す関数ではハンドル `0` が返り、null を表すのは `-1` だけなので、モジュールはそのハンドルを null でないオブジェクトとしてラップします。このため、プロップからワールド専用の関数を呼び出すと、戻り値を受け取れても、そのオブジェクトを後で使う段階で失敗することがあります。
 
-## 自動生成と手書きのバインディング
+## 自動生成と手書きのバインディング [#generated-and-hand-written-bindings]
 
-Unity の自動生成バインディングは、`WasmScripting.Bindings.<Namespace>` に型ごとに 1 つのクラスとして定義され、ゲームと CCK の両方の `Assembly-CSharp.dll` に含まれます。たとえば、`WasmScripting.Bindings.UnityEngine.TransformLinks`、`WasmScripting.Bindings.UnityEngine.UI.ImageLinks`、`WasmScripting.Bindings.TMPro.TMP_TextLinks`、`WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks` です。それぞれに `BindWorld` と `BindProp` があり、`WasmScripting.Bindings.RegisterBindings` が型ごとにどちらかを呼び出します。
+Unity へのバインディングは、型ごとに 1 つのクラスとして `WasmScripting.Bindings.<Namespace>` に自動生成され、ゲームと CCK の両方の `Assembly-CSharp.dll` に含まれます。該当するクラスには、たとえば `WasmScripting.Bindings.UnityEngine.TransformLinks`、`WasmScripting.Bindings.UnityEngine.UI.ImageLinks`、`WasmScripting.Bindings.TMPro.TMP_TextLinks`、`WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks` があります。どのクラスにも `BindWorld` と `BindProp` が用意されており、`WasmScripting.Bindings.RegisterBindings` がリンカーに応じて、各型でどちらか一方を呼び出します。
 
-特別なマーシャリングや制限が必要な呼び出しには、`WasmScripting.Bindings.Manual` のクラス（`DebugLinks`、`ObjectLinks`、`GameObjectLinks`、`GraphicsBufferLinks`）で手書きのバインディングが用意されています。CVR のバインディング（`WasmScripting.PlayerBindings`、`PropBindings`、`WorldBindings` など）はすべて手書きで、CCK にも対応するクラスがあります。
+特別なマーシャリングやアクセス制御が必要な呼び出しには、`WasmScripting.Bindings.Manual` にある `DebugLinks`、`ObjectLinks`、`GameObjectLinks`、`GraphicsBufferLinks` の手書きのバインディングを使います。CVR のバインディングも `WasmScripting.PlayerBindings`、`PropBindings`、`WorldBindings` などすべて手書きで、CCK にも対応するクラスが含まれています。
 
-制限が必要な Unity の呼び出しは、ガード（`WasmEngineGuards`、`WasmGlobalStateGuards`、`WasmShaderGuards`、`WasmTextureGuards`、`WasmInputGate`）を経由します。ガードは引数を検証し、値を許容範囲内に収めます。一覧は[制限のガードの節](limits.md#guards)を参照してください。
+影響が大きい Unity の呼び出しでは、`WasmEngineGuards`、`WasmGlobalStateGuards`、`WasmShaderGuards`、`WasmTextureGuards`、`WasmInputGate` といったガードクラスが引数を検証し、値を許容範囲に収めます。各ガードの制限は[ガードの一覧](limits.md#guards)で確認できます。
 
-以前のビルドでは、Unity 2022 の互換バインダー `Legacy2022Links` も両方のリンカーに登録していました。現在のゲームビルドでは登録されないため、該当する古いインポート名は空のスタブに解決されます。一覧は[公開されていない API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds)を参照してください。
+以前のビルドでは Unity 2022 の互換バインダー `Legacy2022Links` を両方のリンカーに登録していましたが、現在のゲームビルドでは登録されないため、該当する古いインポート名は空のスタブで補われます。対象の名前は[公開されていない API](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds)で確認できます。
 
-インポート名は `<Type>_<kind>_<Member>_<overload>` の形式です。たとえば、`Transform_get_position_1`、`Transform_set_position_1`、`Transform_fn_Find_1`、`GameObject_ctor_2` です。CVR の API はインポートモジュール `CVR` を使います（`Player_fn_GetUserId_1` など）。Unity の API は名前空間と同じ名前のモジュールを使います（`UnityEngine`、`TMPro` など）。
+インポート名は `<Type>_<kind>_<Member>_<overload>` の形式で、`Transform_get_position_1`、`Transform_set_position_1`、`Transform_fn_Find_1`、`GameObject_ctor_2` などがその例です。CVR の API はインポートモジュール `CVR`（関数名の例は `Player_fn_GetUserId_1`）を使い、Unity の API は `UnityEngine` や `TMPro` のように、名前空間と同名のモジュールを使います。
 
-## ルートごとのランタイム WasmVM
+## コンテンツのルートごとの WasmVM [#per-root-runtime-wasmvm]
 
-`WasmVMAnchor` が付いたルートには、`WasmVM` コンポーネントが 1 つ割り当てられます（`WasmVM`）。VM は `Module` を保持し、モジュールのバイト列のハッシュが一致する場合はディスク上のキャッシュからロードします。また、`Store` を共有の `Engine` で作成し、`Instance` を `linker.Instantiate(store, module)` で生成して保持します。VM が保持する `VMData` には、`WasmAccessManager`、ゲストの `memory`、ゲストのエクスポート `scripting_alloc` と `scripting_raise_exception`、VM への逆参照が入ります。
+`WasmVMAnchor` が付いたルートには、`WasmVM` コンポーネントが 1 つ割り当てられます。`WasmVM` が保持する `Module` は、モジュールのバイト列のハッシュが一致すればディスク上のキャッシュからロードします。VM はさらに、`Store` を共有の `Engine` 上に作成し、`Instance` を `linker.Instantiate(store, module)` で生成して保持します。VM が持つ `VMData` には、`WasmAccessManager`、ゲストの `memory` と 2 つのエクスポート（`scripting_alloc` と `scripting_raise_exception`）、VM への逆参照が入ります。
 
-`VMData.Current` はスレッドごとに値を持つ静的フィールドです。VM がゲストを呼び出す前に毎回設定し、すべてのバインディングがこれを読み取ります。メインスレッド以外でバインディングを実行すると、`InvalidOperationException` がスローされます（`WasmBindingUtils.ThrowIfNotMainThread`）。
+`VMData.Current` はスレッドごとに値が分かれる静的フィールドで、VM がゲストを呼び出すたびに直前に設定し、すべてのバインディングがその値を読み取ります。バインディングをメインスレッド以外で実行すると、`InvalidOperationException` が発生します（`WasmBindingUtils.ThrowIfNotMainThread`）。
 
-## 計算時間を超えた処理の中断
+## 計算時間の上限による中断 [#preemption]
 
-`WasmVM.StartEpochTimer` は、VM ごとに残っている計算時間から今回使える時間をミリ秒単位で算出し、`WasmManager.StartEpochTimer(store, budgetMs)` を呼び出します。この呼び出しはストアのエポック期限を 1 に設定し、タイマースレッドを起こします。制限時間を過ぎてもゲストの呼び出しが続いていると、スレッドが `Engine.IncrementEpoch()` を呼び出し、ゲストでトラップが発生します。ワールドに割り当てられる計算時間はプロップやアバターより長く、具体的な値は[制限の計算時間の節](limits.md#compute-budget)に載っています。
+`WasmVM.StartEpochTimer` は、その VM の計算時間バケットから今回の呼び出しに使える時間をミリ秒単位で求め、`WasmManager.StartEpochTimer(store, budgetMs)` を呼び出して、ストアのエポック期限を 1 に設定し、タイマースレッドを起こします。割り当てた時間が過ぎてもゲスト側で処理が続いていれば、タイマースレッドが `Engine.IncrementEpoch()` を呼び出し、ゲストでトラップが発生します。計算時間バケットの容量はワールドのほうがプロップやアバターより大きく、具体的な値は[計算時間の上限](limits.md#compute-budget)で確認できます。
 
-## オブジェクトハンドル
+## オブジェクトハンドル [#object-handles]
 
-ホストオブジェクトは、`WasmAccessManager` が作る 64 ビットのハンドルとして ABI を越えて渡されます。下位 32 ビットはスロットのインデックス、上位 32 ビットはバージョンで、`-1` は null ハンドルです。各スロットには、オブジェクトをラップした時点のスコープ（`Self`、`ExternalContent` など）も記録されます。破棄または置き換えられたオブジェクトのハンドルを使うと、`WasmInvalidHandleException` が発生します（"Handle ... is stale"）。
+ABI を介してホストオブジェクトをやり取りするときは、`WasmAccessManager` が作る 64 ビットのハンドルを渡します。下位 32 ビットでスロットのインデックス、上位 32 ビットでバージョンを表し、`-1` は null ハンドルとして扱います。各スロットには、オブジェクトをラップした時点でのスコープ（`Self`、`ExternalContent` など）も記録します。参照先のオブジェクトが破棄されたり置き換えられたりしたあとにそのハンドルを使うと、`WasmInvalidHandleException` が発生します（「Handle ... is stale」）。
 
-## ビルド時の処理
+## ビルド時の処理 [#build-time-summary]
 
-CCK でビルドすると、`WasmBuildProcessor` がすべての `WasmBehaviour` と `CCKWasmProjectDescriptor` に列挙されたスクリプトを集め、`WasmModule.csproj` を生成します。その後、`dotnet publish` を実行し、`Assets/WasmModule.wasm` をルートの `WasmVMAnchor` に保持します。各段階の詳細は[ビルドパイプライン](build-pipeline.md)を参照してください。
+CCK のビルドでは、`WasmBuildProcessor` がすべての `WasmBehaviour` と `CCKWasmProjectDescriptor` に登録されたスクリプトを収集し、`WasmModule.csproj` を生成します。続いて `dotnet publish` を実行し、生成された `Assets/WasmModule.wasm` をルートの `WasmVMAnchor` に保持します。各工程の詳細は[ビルドパイプライン](build-pipeline.md)に記載しています。
 
-## 参照元
+## 実装の参照先 [#source]
 
 | 型 | 担当する処理 |
 | --- | --- |
@@ -128,6 +128,6 @@ CCK でビルドすると、`WasmBuildProcessor` がすべての `WasmBehaviour`
 | `WasmAccessManager` | ハンドルのテーブル管理とスコープの解決を行います。 |
 | `WasmScriptingBridge` | コンテンツ種別ごとに使うリンカーを選びます。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ランタイムのライフサイクル](runtime-lifecycle.md)ではモジュールのロードから破棄までを、[権限](permissions.md)では各バインディングのオーナーとスコープのチェックを説明します。計算時間の上限、ガード、割り当て上限は[制限](limits.md)を参照してください。
+モジュールのロードから終了処理までの流れは[ランタイムのライフサイクル](runtime-lifecycle.md)、各バインディングでのオーナーとスコープの判定は[権限](permissions.md)で説明しています。計算時間の上限、ガード、割り当て上限は[制限](limits.md)にまとまっています。

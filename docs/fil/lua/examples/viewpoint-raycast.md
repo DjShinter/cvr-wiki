@@ -1,13 +1,13 @@
 ---
-title: "Raycast mula sa Viewpoint"
-description: "Avatar script na nagka-cast ng ray mula sa viewpoint ng nagsusuot papunta sa layer ng tubig at sa layer ng mga remote na manlalaro."
+title: "Raycast mula sa viewpoint"
+description: "Nagka-cast ang avatar script ng ray mula sa viewpoint ng gumagamit ng avatar upang suriin ang mga layer ng tubig at ng mga remote na manlalaro."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Nagka-cast ng ray ang avatar script na ito mula sa viewpoint ng nagsusuot at pini-print kung ano ang tinamaan. Sa avatar lang ito tumatakbo, at para lang sa nagsusuot. Binubura ng script ang sarili nito sa ibang context.
+Nagka-cast ng ray ang script mula sa viewpoint ng gumagamit ng avatar at pini-print kung ano ang tinamaan ng ray. Sa avatar lamang ito tumatakbo at sa client lamang ng gumagamit ng avatar. Sa anumang ibang context, inaalis ng script ang sarili nitong instance.
 
-Mga collider ng remote na manlalaro at ang layer ng tubig lang ang puwedeng tamaan ng ray. Magka-cast lang ito kapag nakatakda ang core parameter mong `Toggle` sa `1`. Maitatakda mo ito sa Big Menu.
+Mga collider lamang ng mga remote na manlalaro at mga collider sa layer ng tubig ang maaaring tamaan ng ray. Nagka-cast lamang ng ray ang script habang ang core parameter na `Toggle` ay may value na `1`. Sa Big Menu maaaring itakda ang value.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Inaasahang output
+## Inaasahang output [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

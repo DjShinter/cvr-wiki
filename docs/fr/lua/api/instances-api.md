@@ -1,14 +1,14 @@
 ---
 title: "InstancesAPI"
-description: "La variable globale InstancesAPI donne accès au ping, à l’état de la connexion, à l’indicateur d’instance d’accueil ainsi qu’à l’identifiant, au nom et à la visibilité de l’instance actuelle."
+description: "Informations accessibles par la variable globale InstancesAPI, dont le ping, l’état de la connexion, le statut d’instance d’accueil, l’identifiant, le nom et la visibilité de l’instance actuelle."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"
 ---
 
-`InstancesAPI` vous renseigne sur l’instance à laquelle vous êtes connecté. Vous pouvez lire le ping, l’état de la connexion, l’identifiant, le nom et la visibilité de l’instance, et vérifier s’il s’agit de votre instance d’accueil. Pour réagir aux changements de connexion, utilisez aussi les [événements d’instance](./events#instances-events).
+La variable globale `InstancesAPI` indique le ping et l’état de la connexion, ainsi que l’identifiant, le nom et la visibilité de l’instance actuelle. Elle précise également s’il s’agit de l’instance d’accueil du joueur local. Pour réagir à un changement de connexion, utilisez-la avec les [événements d’instance](./events#instances-events).
 
-## Propriétés statiques
+## Propriétés statiques [#static-properties]
 
 | Nom | Description |
 | --- | --- |

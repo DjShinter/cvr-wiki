@@ -1,17 +1,17 @@
 ---
-title: "Skapa en mesh vid körtid (en vajande kub)"
-description: "Ett världsskript som bygger en kubmesh i kod, tilldelar den till MeshFilter och MeshCollider och får kubens vertexar att vaja."
+title: "Meshgenerering vid körning (svajande kub)"
+description: "Ett världsskript som skapar en kubmesh från kod, tilldelar meshen till Mesh Filter och Mesh Collider och får kuben att svaja genom att flytta dess vertexar."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Det här världsskriptet bygger en kubmesh helt i kod, tilldelar den till en bunden `MeshFilter` och `MeshCollider` och flyttar sedan dess vertexar varje bildruta så att kuben vajar. Skriptet måste ligga på en värld, eftersom meshkonstruktorerna bara fungerar i världsskript.
+Världsskriptet skapar en kubmesh helt från kod och tilldelar den till de bundna komponenterna `MeshFilter` och `MeshCollider`. Sedan flyttar skriptet meshens vertexar varje bildruta så att kuben svajar. Exemplet måste köras som världsskript eftersom meshkonstruktorerna bara fungerar i världskontext.
 
-Den vajande kuben är ett demonstrationsexempel. Att uppdatera en mesh i uppdateringsloopen är resurskrävande. I en värld du bygger bör du skapa varje mesh en gång och sedan låta den vara oförändrad.
+Kubens rörelse är bara till för att visa hur det fungerar. Eftersom det är resurskrävande att ändra meshar i uppdateringsloopen bör varje mesh i en färdig värld skapas en gång och sedan lämnas oförändrad.
 
-Efter varje ändring stänger skriptet tillfälligt av MeshCollider-komponenten och aktiverar den igen. Då registreras den nya kollisionsformen.
+För att den nya kollisionsformen ska registreras behöver skriptet efter varje ändring först inaktivera Mesh Collider och sedan aktivera komponenten igen.
 
-Lägg till en MeshFilter som `meshFilter` och en MeshCollider som `meshCollider` under Bound Objects. Bind själva komponenterna. Om du vill binda spelobjekten ändrar du koden så att den anropar `GetComponent` på dem.
+Bind själva komponenterna under Bound Objects, med namnet `meshFilter` för Mesh Filter och `meshCollider` för Mesh Collider. Om bindningarna ska peka på komponenternas GameObject behöver koden ändras så att den anropar `GetComponent` på objekten.
 
 ```lua
 

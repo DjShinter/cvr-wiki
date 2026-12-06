@@ -1,18 +1,18 @@
 ---
 title: "Stockage"
-description: "La variable globale Storage fournit à chaque contenu un espace de stockage public en JSON et un espace privé chiffré sur l’ordinateur du joueur local. Elle donne aussi accès en lecture seule aux espaces publics des autres contenus."
+description: "La variable globale Storage donne accès, pour chaque contenu, à un espace de stockage public au format JSON et à un espace privé chiffré sur l’ordinateur du joueur local, ainsi qu’aux espaces publics des autres contenus en lecture seule."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-`Storage` permet à un script de conserver des données d’une session à l’autre. `Storage.Public` et `Storage.Private` associent des clés à des valeurs et les stockent sur l’ordinateur du joueur local pour cet avatar, ce prop ou ce monde. Seul le propriétaire du contenu peut y écrire. Le jeu écrit lui-même les modifications sur le disque. Il n’existe aucune méthode `Save()` à appeler.
+`Storage` permet à un script de retrouver ses données d’une session à l’autre. Les espaces `Storage.Public` et `Storage.Private` conservent les données de l’avatar, du prop ou du monde sous forme de paires clé-valeur sur l’ordinateur du joueur local. L’écriture est réservée au propriétaire du contenu. Comme le jeu enregistre automatiquement les modifications sur le disque, l’API ne fournit pas de méthode `Save()`.
 
-## Fonctionnement du stockage
+## Fonctionnement du stockage [#how-storage-works]
 
-Chaque client conserve ses propres fichiers. Un espace de stockage est associé à l’utilisateur local et à l’identifiant d’une ressource. Chaque joueur possède donc sa propre copie des données. Tenez-en compte pour les avatars. Un script sur l’avatar d’un autre joueur lit le fichier de cet avatar chez le joueur local, même si quelqu’un d’autre le porte.
+Chaque client conserve ses propres fichiers. Comme chaque espace de stockage est associé à l’utilisateur local et à un identifiant de ressource, chaque joueur dispose de sa propre copie des données. Tenez-en compte pour les scripts d’avatar, qui lisent toujours le fichier associé à cet avatar sur l’ordinateur du joueur local, même si c’est un autre joueur qui le porte.
 
-Les fichiers se trouvent dans le dossier des données persistantes du jeu, sous `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. L’espace public utilise `public.json` et l’espace privé utilise `private.dat`.
+Les fichiers se trouvent sous `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/` dans le dossier des données persistantes du jeu. Les données de l’espace public sont enregistrées dans `public.json` et celles de l’espace privé dans `private.dat`.
 
 | Contenu | Taille maximale par espace de stockage |
 | --- | --- |
@@ -20,13 +20,13 @@ Les fichiers se trouvent dans le dossier des données persistantes du jeu, sous 
 | Prop | 100 Kio (102 400 octets) |
 | Monde | 4 Mio (4 194 304 octets) |
 
-La limite porte uniquement sur vos données. Les en-têtes et les octets ajoutés par le chiffrement sont exclus du calcul.
+Seules les données enregistrées dans l’espace comptent dans cette limite, qui exclut les en-têtes et les octets ajoutés par le chiffrement.
 
-### Enregistrement
+### Enregistrement [#saving]
 
-Les modifications restent en mémoire jusqu’à leur écriture sur le disque. Le jeu vérifie toutes les 5 secondes si des écritures sont en attente et enregistre chaque espace modifié au plus une fois toutes les 30 secondes. Il l’enregistre aussi lorsque le dernier script qui l’utilise est retiré et lorsque le jeu se ferme.
+Le jeu garde les modifications en mémoire jusqu’à leur écriture sur le disque. Il vérifie toutes les 5 secondes si des écritures sont en attente et enregistre chaque espace de stockage modifié au plus une fois toutes les 30 secondes. L’enregistrement se fait aussi lorsque plus aucun script n’utilise l’espace, ainsi qu’à la fermeture du jeu.
 
-### Conditions d’accès
+### Conditions d’accès [#who-can-do-what]
 
 | Opération | Condition d’accès |
 | --- | --- |
@@ -35,7 +35,7 @@ Les modifications restent en mémoire jusqu’à leur écriture sur le disque. L
 | `Storage.Private` | Même règle que pour l’écriture. Une lecture de l’espace privé depuis l’avatar ou le prop de quelqu’un d’autre lève une exception. |
 | `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | L’objet de stockage appartient au contenu sur lequel le script s’exécute. |
 
-## Variable globale Storage
+## Variable globale Storage [#storage-global]
 
 | Membre | Description |
 | --- | --- |
@@ -43,11 +43,11 @@ Les modifications restent en mémoire jusqu’à leur écriture sur le disque. L
 | `Storage.Private` | L’[espace de stockage privé](#private-bin). |
 | `Storage.GetPublicStorage(contentType, assetGuid)` | L’[espace de stockage public en lecture seule](#read-only-public-bin) d’un autre contenu. |
 
-## Membres des espaces de stockage
+## Membres des espaces de stockage [#bin-members]
 
-Les deux espaces de stockage possèdent les mêmes membres.
+Les mêmes membres sont disponibles dans les espaces de stockage public et privé.
 
-### Propriétés
+### Propriétés [#properties]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Les deux espaces de stockage possèdent les mêmes membres.
 | `Path` | `string` | Chemin complet du fichier. |
 | `IsEncrypted` | `bool` | `true` pour l’espace privé, `false` pour l’espace public. |
 
-### Méthodes
+### Méthodes [#methods]
 
 | Nom | Description |
 | --- | --- |
@@ -73,22 +73,22 @@ Les deux espaces de stockage possèdent les mêmes membres.
 | `Clear() : void` | Supprime toutes les clés. |
 
 :::caution
-`SetTable` conserve uniquement `nil`, les nombres, les booléens, les chaînes et les tables, y compris dans les tables imbriquées. Les fonctions, les coroutines et les valeurs userdata sont ignorées sans message.
+`SetTable` écarte sans avertissement toute valeur autre que `nil`, un nombre, un booléen, une chaîne ou une table, y compris dans les tables imbriquées. Les fonctions, les coroutines et les valeurs de type userdata ne sont donc pas enregistrées.
 :::
 
-## Espace de stockage public
+## Espace de stockage public [#public-bin]
 
-`Storage.Public` est enregistré en JSON non chiffré. Utilisez cet espace pour les réglages que l’utilisateur peut modifier à la main et les données que vous souhaitez rendre accessibles à d’autres contenus.
+`Storage.Public` est enregistré en clair au format JSON. Cet espace convient aux réglages que l’utilisateur peut souhaiter modifier à la main et aux données destinées à être lues par d’autres contenus.
 
-## Espace de stockage privé
+## Espace de stockage privé [#private-bin]
 
-`Storage.Private` est enregistré dans un fichier binaire chiffré. Utilisez-le pour les données que l’utilisateur ne devrait pas pouvoir modifier facilement, comme les scores ou la progression. Le fichier reste sur son ordinateur, où il peut être altéré. Consultez la page [Sécurité](../security#persistence).
+`Storage.Private` est enregistré dans un fichier binaire chiffré. Cet espace convient aux données que l’utilisateur ne devrait pas pouvoir modifier facilement, comme les scores ou la progression. Comme le fichier reste sur l’ordinateur de l’utilisateur, ne partez pas du principe qu’il est à l’abri des modifications. Pour plus de détails, consultez la page [Sécurité](../security#persistence).
 
-## Espace de stockage public en lecture seule
+## Espace de stockage public en lecture seule [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` ouvre l’espace public d’une autre ressource en lecture seule. L’objet renvoyé expose uniquement `HasData`, `HasValue` et les méthodes `Get*`. Si le fichier n’existe pas, `HasData` vaut `false`. Une chaîne GUID invalide provoque une erreur.
+`Storage.GetPublicStorage(contentType, assetGuid)` ouvre en lecture seule l’espace de stockage public d’une autre ressource. L’objet renvoyé donne uniquement accès à `HasData`, à `HasValue` et aux méthodes `Get*`. En l’absence de fichier, `HasData` vaut `false`, tandis qu’une chaîne qui ne représente pas un GUID valide provoque une erreur.
 
-Comme `contentType` est une valeur de `CVR.CVRContentType`, chargez d’abord le module `CVR` avant de l’utiliser comme ci-dessous.
+L’argument `contentType` est une valeur de type `CVR.CVRContentType`. Pour accéder à ce type, chargez d’abord le module `CVR`, comme dans l’exemple suivant.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Les valeurs possibles sont `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` et `CVR.CVRContentType.World`.
+Les valeurs acceptées sont `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` et `CVR.CVRContentType.World`.
 
-Pour voir le script complet, consultez l’[exemple sur le stockage persistant](../examples/persistence).
+L’exemple [Stockage persistant](../examples/persistence) présente un script complet.

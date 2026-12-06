@@ -1,55 +1,55 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Ustawia materiał, siatkę, punkt początkowy i lokalną transformację skyboxa dla wybranej kamery."
+description: "Konfiguruje materiał, siatkę, punkt odniesienia i lokalną transformację skyboxa dla wskazanej kamery."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
 sourceHash: "2674d0865092"
 ---
 
-CVR Skybox Manipulator ponownie rysuje skybox dla jednej kamery za pomocą bufora poleceń. Możesz przypisać własny materiał lub siatkę, punkt odniesienia paralaksy oraz lokalną pozycję, obrót i skalę. Przydaje się, gdy nakładasz na siebie obraz z kilku kamer i potrzebujesz ponownie narysować skybox bez czyszczenia bufora głębokości. Komponent działa w trybie edycji, więc możesz podejrzeć efekt w edytorze.
+CVR Skybox Manipulator renderuje skybox ponownie dla wybranej kamery za pomocą bufora poleceń. W komponencie można wskazać własny materiał lub siatkę, punkt odniesienia dla paralaksy oraz lokalną pozycję, obrót i skalę. Przy nakładaniu obrazu z kilku kamer pozwala ponownie narysować skybox bez czyszczenia bufora głębokości. Działa także w trybie edycji, więc efekt można sprawdzić bezpośrednio w edytorze.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
 :::note
-Oświetlenie sceny i oświetlenie globalne pozostają bez zmian. Jeśli chcesz tylko podmienić materiał skyboxa, użyj komponentu Unity [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
+Komponent nie wpływa na oświetlenie sceny ani na oświetlenie globalne. Do samej podmiany materiału użyj komponentu Unity [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html).
 :::
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Przy dodaniu komponentu wybierana jest kamera na tym samym obiekcie GameObject | Kamera, której skybox chcesz zmienić. Wskaż kamerę referencyjną z [CVR World](cvr-world), żeby zmienić skybox kamery gracza. Pole jest wymagane. Bez kamery komponent sam się wyłącza. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Używa `skyboxMaterial` zamiast bieżącego materiału skyboxa kamery. |
-| `skyboxMaterial` | `Material` | | Własny materiał skyboxa. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Używa `skyboxMesh` zamiast wbudowanej siatki kuli lub sześcianu. |
-| `skyboxMesh` | `Mesh` | | Własna siatka skyboxa. |
-| `centerOnEye` | `float` | `1` | Przy `0` środek skyboxa leży w punkcie początkowym, przy `1` w punkcie widzenia kamery. Wartości pośrednie przesuwają środek między tymi punktami. Zakres od `0` do `1`. |
-| `originTransform` | `Transform` | | Punkt odniesienia efektu paralaksy. Jeśli pole jest puste, używany jest początek układu współrzędnych świata. |
-| `alignToWorldSpace` | `bool` | `true` | Ustawia orientację skyboxa względem osi świata zamiast względem obrotu kamery. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Przesunięcie względem kamery i punktu początkowego. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Obrót wyrażony kątami Eulera, względem kamery i punktu początkowego. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skala skyboxa. |
+| `targetCamera` | `Camera` | Kamera na tym samym obiekcie GameObject, przypisywana przy dodaniu komponentu | Kamera, dla której komponent renderuje skybox. Aby zmienić skybox widoczny z kamery gracza, przypisz kamerę referencyjną z komponentu [CVR World](cvr-world). Pole jest wymagane, ponieważ bez przypisanej kamery komponent się wyłącza. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Przełącza materiał skyboxa z bieżącego materiału kamery na `skyboxMaterial`. |
+| `skyboxMaterial` | `Material` | | Materiał używany po włączeniu własnego materiału skyboxa. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Zastępuje wbudowaną siatkę kuli lub sześcianu siatką `skyboxMesh`. |
+| `skyboxMesh` | `Mesh` | | Siatka używana po włączeniu własnej siatki skyboxa. |
+| `centerOnEye` | `float` | `1` | Wartość `0` umieszcza środek skyboxa w punkcie odniesienia, a `1` w punkcie widzenia kamery. Wartości pośrednie wyznaczają położenie środka między tymi punktami. Zakres od `0` do `1`. |
+| `originTransform` | `Transform` | | Punkt odniesienia dla paralaksy. Gdy pole jest puste, komponent przyjmuje początek układu współrzędnych świata. |
+| `alignToWorldSpace` | `bool` | `true` | Ustala orientację skyboxa według osi układu współrzędnych świata zamiast obrotu kamery. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Przesunięcie pozycji względem kamery i punktu odniesienia. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Obrót względem kamery i punktu odniesienia, wyrażony kątami Eulera. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skala, z jaką komponent rysuje skybox. |
 
-## Tryby renderowania
+## Tryby renderowania [#render-modes]
 
-Ustawienia pól określają, którą siatkę komponent rysuje i jak to robi.
+Od ustawień pól zależy zarówno wybór siatki, jak i sposób jej renderowania.
 
-| Tryb | Kiedy | Rysowanie |
+| Tryb | Warunek | Sposób renderowania |
 |---|---|---|
-| Sześć ścian (własna siatka) | Własna siatka jest włączona i ma dokładnie sześć podsiatek. | Każdą podsiatkę `i` rysuje przebieg shadera o indeksie `i`, do wyczerpania liczby przebiegów materiału. |
-| Własna siatka | Własna siatka jest włączona i ma inną liczbę podsiatek. | Pierwszy przebieg rysuje pierwszą podsiatkę. |
-| Sześć ścian (sześcian) | Własna siatka jest wyłączona, nazwa shadera materiału zawiera `6 Sided` lub `6Sided`, a shader ma co najmniej sześć przebiegów. | Wbudowana siatka sześcianu, jeden przebieg na ścianę. |
-| Kula | W pozostałych przypadkach. | Pierwszy przebieg rysuje wbudowaną kulę skyboxa. |
+| Sześć ścian (własna siatka) | Włączono własną siatkę z dokładnie sześcioma podsiatkami. | Podsiatkę o indeksie `i` rysuje przebieg shadera o tym samym indeksie `i`, o ile materiał zawiera odpowiednią liczbę przebiegów. |
+| Własna siatka | Włączono własną siatkę o liczbie podsiatek innej niż sześć. | Komponent rysuje pierwszą podsiatkę w pierwszym przebiegu shadera. |
+| Sześć ścian (sześcian) | Wyłączono własną siatkę. Nazwa shadera materiału zawiera `6 Sided` lub `6Sided`, a shader ma co najmniej sześć przebiegów. | Komponent używa wbudowanej siatki sześcianu i rysuje każdą ścianę w osobnym przebiegu. |
+| Kula | Żaden z pozostałych warunków nie jest spełniony. | Komponent rysuje wbudowaną kulę skyboxa w pierwszym przebiegu shadera. |
 
-## Działanie
+## Renderowanie obrazu z kamery [#behaviour]
 
-Jeśli `targetCamera` wskazuje kamerę referencyjną z [CVR World](cvr-world), przy włączeniu komponentu gra podstawia aktywną kamerę gracza.
+Jeśli `targetCamera` wskazuje kamerę referencyjną komponentu [CVR World](cvr-world), podczas włączania komponentu gra zastępuje ją aktywną kamerą gracza.
 
-Bufor poleceń rysuje skybox podczas `CameraEvent.BeforeForwardOpaque`. Gdy komponent jest włączony, ustawia `clearFlags` kamery docelowej na `Nothing`. Po wyłączeniu przywraca pierwotną wartość. W VR przy renderowaniu w trybie Single Pass Instanced skybox jest rysowany po jednym razie dla każdego oka, z właściwym dla niego przesunięciem. Dzięki temu nadal wydaje się nieskończenie daleko.
+Bufor poleceń rysuje skybox na etapie `CameraEvent.BeforeForwardOpaque`. Na czas działania komponent ustawia `clearFlags` kamery docelowej na `Nothing`, a po wyłączeniu przywraca pierwotną wartość. Przy renderowaniu VR w trybie Single Pass Instanced komponent rysuje skybox raz na oko, z przesunięciem właściwym dla danego oka, dzięki czemu skybox nadal wydaje się nieskończenie odległy.
 
-## Właściwości dostępne w skryptach
+## Właściwości dostępne w skryptach [#scripting-properties]
 
-Właściwości `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (ograniczone do zakresu od `0` do `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` i `LocalScale` odpowiadają polom opisanym wyżej. Zapis do dowolnej z nich oznacza bufor poleceń do przebudowy. Zapis materiału lub siatki czyści także zapamiętaną wartość. Jeśli chcesz przebudować bufor bez zmiany ustawień, `ForceUpdate()` czyści obie zapamiętane wartości i przebudowuje bufor przy następnym renderowaniu.
+Właściwości `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (z wartością ograniczaną do przedziału od `0` do `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` i `LocalScale` służą do odczytu i zapisu pól opisanych wyżej. Po ustawieniu dowolnej z tych właściwości komponent oznacza bufor poleceń do przebudowy. Zapis materiału lub siatki usuwa ponadto z pamięci podręcznej odpowiednią wartość. Do przebudowy bez zmiany ustawień służy `ForceUpdate()`, które czyści obie wartości z pamięci podręcznej i przebudowuje bufor przy następnym renderowaniu.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Komponent to `ABI.CCK.Components.CVRSkyboxManipulator` w `Assembly-CSharp.dll`. Zobacz też [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) i [CVR World](cvr-world).
+Komponent odpowiada typowi `ABI.CCK.Components.CVRSkyboxManipulator` z biblioteki `Assembly-CSharp.dll`. Powiązane ustawienia kamer opisują strony [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) i [CVR World](cvr-world).

@@ -1,37 +1,37 @@
 ---
 title: "DebugAPI"
-description: "A variável global DebugAPI e o recurso RuntimeGizmos para desenhar linhas, setas, formas, colliders, malhas e texto no evento OnDrawRuntimeGizmos."
+description: "A variável global DebugAPI oferece RuntimeGizmos para desenhar linhas, setas, formas, colliders, malhas e texto durante o evento OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-`DebugAPI.RuntimeGizmos` desenha linhas, esferas e texto no jogo, entre outros elementos de depuração, para você ver o que seu script está fazendo. Chame os métodos de desenho apenas dentro de uma função `OnDrawRuntimeGizmos()`. Para ver os desenhos, habilite os gizmos experimentais e a categoria de gizmos Lua nas configurações do jogo.
+`DebugAPI.RuntimeGizmos` desenha linhas, esferas, texto e outros elementos de depuração que ajudam a inspecionar o comportamento de um script no jogo. Chame os métodos de desenho apenas dentro de uma função `OnDrawRuntimeGizmos()` e, para ver o resultado, habilite os gizmos experimentais e a categoria de gizmos Lua nas configurações do jogo.
 
-## Quando os gizmos aparecem
+## Exibição dos gizmos em tempo de execução [#when-gizmos-are-drawn]
 
-Se o seu script define uma função global `OnDrawRuntimeGizmos()`, o componente registra um gizmo em tempo de execução enquanto estiver habilitado. O jogo chama essa função sempre que desenha os gizmos, o que só acontece se o jogador habilitar os gizmos experimentais e a categoria de gizmos Lua nas configurações. Como os jogadores podem deixar essas opções desativadas, evite usar gizmos em algo de que a jogabilidade dependa.
+Se o script definir uma função global `OnDrawRuntimeGizmos()`, o componente mantém um gizmo em tempo de execução registrado enquanto estiver habilitado. O jogo chama a função a cada vez que desenha os gizmos, o que só ocorre se o jogador tiver ativado os gizmos experimentais e a categoria de gizmos Lua nas configurações. Como quem deixa essas opções desativadas não vê os gizmos, mantenha a jogabilidade independente deles.
 
-Chamar um método de desenho fora de `OnDrawRuntimeGizmos()` gera um erro.
+Qualquer chamada a um método de desenho fora de `OnDrawRuntimeGizmos()` resulta em erro.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Propriedade | Descrição |
 | --- | --- |
 | `RuntimeGizmos` | Objeto que desenha os gizmos, descrito abaixo. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Propriedades
+### Propriedades [#properties]
 
 | Nome | Descrição |
 | --- | --- |
 | `Color : Color` | Cor padrão quando a chamada de desenho omite a cor. |
 | `Opacity : float` | Opacidade padrão quando a chamada de desenho omite a opacidade. |
 
-### Métodos
+### Métodos [#methods]
 
-Cada método também tem duas sobrecargas. Você pode passar `Color` ou `Color` e `opacity` como argumentos finais.
+Cada método oferece ainda duas sobrecargas, uma com `Color` como argumento final e outra com `Color` e `opacity` como os dois últimos argumentos.
 
 | Método | Descrição |
 | --- | --- |
@@ -46,7 +46,7 @@ Cada método também tem duas sobrecargas. Você pode passar `Color` ou `Color` 
 | `DrawColliders(Collider[] colliders)` | As formas de vários colliders. |
 | `DrawText(Vector3 position, string text, float size)` | Um rótulo de texto. |
 
-## Exemplo
+## Exemplo [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

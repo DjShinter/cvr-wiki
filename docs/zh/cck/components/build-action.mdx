@@ -1,59 +1,59 @@
 ---
-title: "CCK Build Action（构建操作）"
-description: "仅在编辑器中使用的组件。CCK 构建你的内容时，它可以启用、禁用、修改、销毁或实例化对象，并可按目标平台分别配置。"
+title: "CCK Build Action"
+description: "在 CCK 构建内容时启用、禁用、修改、销毁或实例化对象的组件，仅限编辑器使用，可为各目标平台分别配置。"
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-CCK 构建场景或预制件时，`CCKBuildAction` 会依次执行你配置的修改。想用同一个项目分别为 Windows 和 Android 发布不同的配置时，就可以用它。组件本身会在上传前移除。
+同一个项目需要为 Windows 和 Android 发布不同配置时，可用 `CCKBuildAction` 在 CCK 构建场景或预制件的过程中依次执行预设的修改。CCK 会在上传前移除组件本身。
 
-<Badge text="Editor only" variant="note" />
+<Badge text="仅限编辑器" variant="note" />
 
-通过 **Add Component > ChilloutVR Editor > CCK Build Action** 添加组件。所有修改都应用于构建用的副本，因此你正在编辑的场景会保持原样。
+选择 **Add Component > ChilloutVR Editor > CCK Build Action** 添加组件。修改只作用于构建副本，因此不会影响正在编辑的场景。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | 指定在哪些构建目标上执行操作。 |
-| `buildActions` | `BuildAction[]` | 空 | 按顺序执行的操作。 |
+| `platformType` | `PlatformType` | `Windows, Android` | 控制哪些构建目标会执行这些操作的标志位。 |
+| `buildActions` | `BuildAction[]` | 空 | 构建时按列表顺序执行的操作。 |
 
-### PlatformType（标志位）
+### PlatformType（标志位） [#platformtype-flags]
 
 | 值 | 构建目标 |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-每个条目都有 `actionType` 和 `targetObject`。其余字段只对部分操作类型生效，Inspector 会根据你选的类型显示对应的字段。
+每条操作都有 `actionType` 和 `targetObject`，其余字段是否适用取决于操作类型。Inspector 只显示当前类型用到的字段。
 
 | 操作类型 | 目标 | 使用的字段 | 效果 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` 或 `Behaviour` | `boolValue`（Enabled） | 对 GameObject 调用 `SetActive`，或设置 Behaviour 的 `enabled`。 |
-| `SetPropertyValue` | 任意对象 | `propertyName` 和一个值字段 | 按名称设置可写的公开属性或公开字段。 |
-| `DestroyObject` | 场景中的 `GameObject` 或 `Component` | 无 | 销毁目标。场景之外的资源不能作为目标。 |
-| `InstantiateObject` | 预制件的 `GameObject` | 无 | 实例化预制件，然后执行新副本根对象上的构建操作。 |
-| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | 设置 Layer。启用 Include Children 时，也会设置直属子对象的 Layer。 |
+| `SetGameObjectOrBehaviourState` | `GameObject` 或 `Behaviour` | `boolValue`（Enabled） | 目标为 GameObject 时调用 `SetActive`，目标为 Behaviour 时设置其 `enabled`。 |
+| `SetPropertyValue` | 任意对象 | `propertyName` 和一个值字段 | 根据名称找到公开且可写的属性或公开字段，并写入指定值。 |
+| `DestroyObject` | 场景中的 `GameObject` 或 `Component` | 无 | 销毁指定目标，仅接受场景内的对象。 |
+| `InstantiateObject` | 预制件的 `GameObject` | 无 | 将预制件实例化，再执行新实例根对象上的构建操作。 |
+| `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | 设置目标的 Layer。勾选 Include Children 时，直接子对象也会设为同一层。 |
 
-`SetPropertyValue` 根据属性类型从对应字段读取值，可用字段包括 `intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value` 和 `colorValue`。如果属性类型不受支持，Inspector 会显示提示。
+`SetPropertyValue` 会按属性类型从 `intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value` 或 `colorValue` 读取要写入的值。其余属性类型均不受支持，Inspector 会提示这一点。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-预处理角色、可生成道具和世界时，构建流程会处理内容中所有的 `CCKBuildAction`。只有当前构建目标与 `platformType` 匹配时才会执行操作。如果你在 Inspector 取消勾选组件，构建流程就会跳过它，禁用期间它的字段会显示为灰色。
+在预处理 avatar、道具和世界时，构建流程会检查内容中的每个 `CCKBuildAction`，只有当前构建目标与 `platformType` 匹配才会执行其中的操作。在 Inspector 中取消勾选组件后，构建流程会跳过该组件，其字段在禁用期间也会变灰。
 
-`InstantiateObject` 可以层层嵌套，但深度达到 10 时会报错并停止。构建流程只执行实例根对象上的操作，会跳过子对象上的操作。
+`InstantiateObject` 可以嵌套执行，深度达到 10 时会报错并中止。每次实例化后，构建流程只执行新实例根对象上的操作。
 
-如果某项操作抛出异常，构建流程会记录异常，并停止执行该组件列表中余下的操作。
+某条操作抛出异常时，构建流程会将异常写入日志，并跳过该组件列表中剩余的操作。
 
-该组件实现了 CCK 的编辑器专用标记接口（`ICCKEditorOnly`），因此构建流程会在上传前将它移除。
+构建流程会在上传前移除此组件，因为它实现了 CCK 用于标记编辑器专用组件的接口（`ICCKEditorOnly`）。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Description](cvr-description)。
+另见 [CVR Description](cvr-description)。
 
-## 源码
+## 类型与程序集 [#source]
 
-`CCK.CE.Runtime.BuildActions.CCKBuildAction` 位于 `Assembly-CSharp.dll`，`CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` 位于 `Assembly-CSharp-Editor.dll`。
+`CCK.CE.Runtime.BuildActions.CCKBuildAction` 定义在 `Assembly-CSharp.dll`，`CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` 定义在 `Assembly-CSharp-Editor.dll`。

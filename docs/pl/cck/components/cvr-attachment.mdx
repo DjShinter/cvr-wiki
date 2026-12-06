@@ -1,63 +1,63 @@
 ---
 title: "CVR Attachment"
-description: "Mocuje GameObject do kości awatara, trackera lub punktu mocowania w wyznaczonym zasięgu."
+description: "Komponent mocujący obiekt GameObject do kości avatara, trackera lub punktu mocowania w ustalonym zasięgu."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-CVR Attachment mocuje GameObject do kości awatara, trackera lub punktu [CVR Snapping Point](cvr-snapping-point) w określonym zasięgu. Użyj go w nakryciach głowy, okularach lub innych rekwizytach, które mają trzymać się wybranej części awatara albo innego rekwizytu. Wywołuj `Attach()` i `DeAttach()` z obiektów interaktywnych, zdarzeń animacji lub skryptów.
+Komponent CVR Attachment mocuje obiekt GameObject do kości avatara, trackera lub punktu wskazanego przez [CVR Snapping Point](cvr-snapping-point), o ile cel znajduje się w zasięgu mocowania. Przydaje się w przypadku nakryć głowy, okularów i innych propów, które mają trzymać się określonej części avatara lub innego propa. Metody `Attach()` i `DeAttach()` wywołuj z obiektów interaktywnych, zdarzeń animacji lub skryptów.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Dozwolone w propach i światach" variant="success" />
 
-Komponent ma wysoką wartość `DefaultExecutionOrder (16000)`, więc aktualizuje się po większości operacji IK i animacji.
+Wysoka wartość `DefaultExecutionOrder (16000)` sprawia, że komponent aktualizuje się po większości obliczeń IK i aktualizacji animacji.
 
-## Pola
+## Pola [#fields]
 
 | Pole | Typ | Opis |
 |------|-----|------|
-| Attachment Type | flagi `AttachmentType` | Określa, do czego obiekt może się przyczepić. Możesz wybrać dowolną kombinację. Domyślnie nic nie jest zaznaczone. Możliwe wartości znajdziesz niżej. |
-| Bone Type | flagi `BoneType` | Kości brane pod uwagę. Możesz zaznaczyć kilka, a komponent wybierze najbliższą. |
-| Tracker Type | flagi `TrackerType` | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Komponent wybiera najbliższy pasujący Transform. |
-| Snapping Point Types | `List<string>` | Określa, które wartości `CVRSnappingPoint.type` są dozwolone przy mocowaniu. |
-| Max Attachment Distance | `float` | Maksymalna odległość od potencjalnego celu mocowania. Wartość `0` wyłącza ograniczenie odległości. |
-| Normalize Bone Attachment | `bool` | Przy mocowaniu do kości humanoida komponent używa danych `BoneCalibrationData` z systemu IK. Przelicza przesunięcie pozycji i obrotu z panelu Inspector na lokalny układ kości z uwzględnieniem skali przestrzeni gry. Dzięki temu obiekt układa się podobnie na awatarach o różnych proporcjach. |
-| Use Fixed Position Offset | `bool` | Stosuje bezpośrednio `positionOffset`. Po wyłączeniu używa bieżącej pozycji obiektu względem punktu mocowania. |
-| Use Fixed Rotation Offset | `bool` | Ustawia obrót punktu mocowania pomnożony przez `Quaternion.Euler(rotationOffset)`. Po wyłączeniu zachowuje bieżący obrót obiektu. |
-| Position Offset / Rotation Offset | `Vector3` | Przesunięcie pozycji i obrotu względem kości, trackera lub punktu mocowania. |
-| Collision With Player | `CollisionWithPlayer` | Domyślnie `DisableWhileHeld`. Dostępne są te same wartości co w [CVR Pickup Object](cvr-pickup-object): `DisableWhileHeldAndColliding`, `DisableWhileHeld`, `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Zdarzenia wywoływane przy zamocowaniu lub odłączeniu. W `Start` metoda `UnityEventsHelper.DisableCallsToSelf` blokuje wywołania zwrotne do samego komponentu. |
+| Attachment Type | flagi `AttachmentType` | Rodzaje celów, do których można zamocować obiekt. Dostępne flagi opisano poniżej. Można je dowolnie łączyć, a domyślnie żadna flaga nie jest zaznaczona. |
+| Bone Type | flagi `BoneType` | Kości uwzględniane przy mocowaniu. Jeśli zaznaczono kilka, komponent wybiera najbliższą. |
+| Tracker Type | flagi `TrackerType` | `MainCamera`, `RightHand`, `LeftHand` i `AdditionalTracker`. Spośród trackerów wybranych typów komponent wybiera Transform najbliższego z nich. |
+| Snapping Point Types | `List<string>` | Lista wartości `CVRSnappingPoint.type` akceptowanych przy mocowaniu. |
+| Max Attachment Distance | `float` | Największa odległość od pozycji potencjalnego celu, przy której można zamocować obiekt. Wartość `0` wyłącza ograniczenie odległości. |
+| Normalize Bone Attachment | `bool` | Przy mocowaniu do kości humanoida komponent korzysta z danych `BoneCalibrationData` systemu IK, aby przeliczyć przesunięcia pozycji i obrotu z panelu Inspector na lokalny układ współrzędnych kości z uwzględnieniem skali przestrzeni gry. Dzięki temu obiekt układa się spójnie na avatarach o różnych proporcjach. |
+| Use Fixed Position Offset | `bool` | Po włączeniu opcji komponent stosuje bezpośrednio `positionOffset`, a przy wyłączonej opcji odczytuje bieżące przesunięcie obiektu względem punktu mocowania. |
+| Use Fixed Rotation Offset | `bool` | Po włączeniu opcji komponent ustawia obrót punktu mocowania pomnożony przez `Quaternion.Euler(rotationOffset)`, a przy wyłączonej opcji zachowuje bieżący obrót obiektu. |
+| Position Offset / Rotation Offset | `Vector3` | Przesunięcia pozycji i obrotu obiektu względem kości, trackera lub punktu mocowania. |
+| Collision With Player | `CollisionWithPlayer` | Domyślna wartość to `DisableWhileHeld`. Podobnie jak w komponencie [CVR Pickup Object](cvr-pickup-object) dostępne są `DisableWhileHeldAndColliding`, `DisableWhileHeld` i `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Zdarzenia wywoływane odpowiednio przy zamocowaniu i odłączeniu obiektu. W metodzie `Start` komponent za pomocą `UnityEventsHelper.DisableCallsToSelf` uniemożliwia tym zdarzeniom wywoływanie jego własnych metod. |
 
-Wartości `AttachmentType`:
+Flagi `AttachmentType` określają rodzaj punktu mocowania.
 
-| Wartość | Pasuje do |
+| Wartość | Rodzaj celu |
 |---------|-----------|
-| `Bone` | Kości humanoidalnego awatara. |
-| `Tracker` | Kamery, kontrolera lub dodatkowego trackera. |
-| `SnappingPoint` | Komponentu `CVRSnappingPoint`. |
+| `Bone` | Kość ze szkieletu humanoidalnego avatara. |
+| `Tracker` | Kamera, kontroler lub dodatkowy tracker. |
+| `SnappingPoint` | Punkt mocowania z komponentem `CVRSnappingPoint`. |
 
-Przy mocowaniu komponent najpierw sprawdza `SnappingPoint`, potem `Tracker`, a na końcu `Bone`.
+Podczas mocowania komponent rozpatruje cele w kolejności `SnappingPoint`, `Tracker`, `Bone`.
 
-Dostępne kości dla `BoneType` to `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` i `Root` (główny Transform awatara).
+Dostępne flagi `BoneType` to `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` i `Root` (komponent Transform obiektu głównego avatara).
 
-## API dostępne podczas działania
+## API dostępne podczas działania [#runtime-api]
 
 | Składowa | Opis |
 |----------|------|
-| `Attach()` | Zgłasza żądanie zamocowania. Komponent obsługuje je przy następnym wywołaniu późnej aktualizacji. |
-| `Attach(InteractionContext)` | Wariant używany przez akcje interakcji. Zwraca `bool`. |
-| `DeAttach()` | Odłącza obiekt, czyści odwołanie do obiektu Transform, do którego był zamocowany, i wywołuje `onDeattach`. |
-| `IsAttached()` | Zwraca prawdę, gdy obiekt jest zamocowany. Przy mocowaniu do `SnappingPoint` cel musi być aktywny i włączony. |
-| `ShouldSync(int depth = 0)` | `CVRSpawnable` używa tej metody, żeby ustalić, czy ten klient odpowiada za synchronizację rekwizytu, do którego zamocowano obiekt. Metoda sprawdza łańcuchy `SnappingPoint` do głębokości 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Metody wywoływane przez zdarzenia animacji pod warunkiem, że pozwala na to `InteractionContext.ShouldExecuteAttachment`. |
+| `Attach()` | Zgłasza żądanie zamocowania, które komponent rozpatruje przy najbliższej późnej aktualizacji. |
+| `Attach(InteractionContext)` | Wariant metody używany przez akcje interakcji, który zwraca wartość typu `bool`. |
+| `DeAttach()` | Odłącza obiekt, usuwa odwołanie do komponentu Transform, do którego był zamocowany, i wywołuje zdarzenie `onDeattach`. |
+| `IsAttached()` | Zwraca prawdę, gdy obiekt jest zamocowany. W przypadku `SnappingPoint` cel musi też być aktywny i włączony. |
+| `ShouldSync(int depth = 0)` | Komponent `CVRSpawnable` wywołuje tę metodę, aby ustalić, czy dany klient odpowiada za stan propa, do którego zamocowano obiekt. Metoda śledzi łańcuchy połączeń `SnappingPoint` do głębokości 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Metody obsługujące zdarzenia animacji wykonują operację tylko wtedy, gdy zezwala na nią `InteractionContext.ShouldExecuteAttachment`. |
 
-Są też cztery właściwości tylko do odczytu: `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) i `IsOnTracker`.
+Komponent udostępnia także cztery właściwości tylko do odczytu, którymi są `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) i `IsOnTracker`.
 
-Podczas wczytywania zawartości także `onAttach` i `onDeattach` przechodzą przez filtr serializowanych zdarzeń gry.
+Podczas wczytywania zawartości gra filtruje również `onAttach` i `onDeattach` tak jak inne serializowane zdarzenia.
 
-## Zobacz też
+## Powiązane strony [#related]
 
-Zobacz [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) i [CVR Snapping Point](cvr-snapping-point).
+[CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) i [CVR Snapping Point](cvr-snapping-point).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRAttachment` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRAttachment` w `Assembly-CSharp.dll`.

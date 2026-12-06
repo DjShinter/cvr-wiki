@@ -1,39 +1,39 @@
 ---
-title: CVR-Eingabe
-description: "Mit CVR.CVRInput liest du in jedem Skript die Bewegungs-, Blick- und Tasteneingaben des lokalen Spielers. In Weltskripten kannst du sie auch überschreiben."
+title: CVR Input
+description: "Mit CVR.CVRInput lassen sich Bewegungs-, Blick- und Tasteneingaben des lokalen Spielers in allen Skripten abfragen und in Weltskripten überschreiben."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "ad6a08bdee09"
 ---
 
-Mit `CVR.CVRInput` liest dein Skript die Eingaben des lokalen Spielers für Bewegung, Blickrichtung, Interaktion und Greifen sowie den Tastenzustand. Du kannst auch die Werte des vorigen Frames und die Änderungen seitdem abfragen. Das geht in Welten, Props und Avataren. Mit den Methoden `Set*` kann ein Weltskript Eingaben auch überschreiben. Das Spiel übernimmt diese Werte nur aus der Welt-VM und nur, wenn die Welt `OnInputReady` definiert.
+Über `CVR.CVRInput` können Skripte in Welten, Props und Avataren die Bewegungs-, Blick-, Interaktions- und Greifeingaben des lokalen Spielers sowie den Tastenzustand abfragen. Neben den aktuellen Werten stehen die Werte des vorigen Frames und die Differenzen zwischen beiden Frames zur Verfügung. Ein Weltskript kann die Eingaben mit den Methoden `Set*` überschreiben. Das Spiel übernimmt die geänderten Werte nur aus der Welt-VM und nur, wenn die Welt `OnInputReady` definiert.
 
-Beim Lesen fallen keine Hostaufrufe an. Der Host kopiert in jedem Eingabeframe ein `CVRInputStruct` in den Speicher deines Moduls. Dein Skript liest direkt aus diesem Speicher.
+Beim Lesen entstehen keine Kosten für Hostaufrufe, weil der Host in jedem Eingabeframe ein `CVRInputStruct` in den Modulspeicher kopiert und das Skript die Werte direkt dort liest.
 
-## So funktioniert die Eingabe
+## Ablauf der Eingabeverarbeitung [#how-it-works]
 
-Das Spielmodul `CVRInputModuleWasm` befüllt in jedem Frame ein `CVRInputStruct` mit den Werten des Eingabemanagers. Das geschieht in `Update_Interaction`. Danach löst es `OnInputReady` aus. Jede `WasmVM` verarbeitet das Ereignis in `CallOnInputReady`.
+Das Spielmodul `CVRInputModuleWasm` erstellt in jedem Frame aus den Werten des Eingabemanagers ein `CVRInputStruct` und löst noch im selben Aufruf von `Update_Interaction` das Ereignis `OnInputReady` aus. Jede `WasmVM` verarbeitet das Ereignis in `CallOnInputReady` nach demselben Ablauf.
 
-1. Beim Einrichten ruft die VM einmal den Gastexport `CVR_Input_GetInputPointer()` auf, um die Speicheradresse des Eingabezustands zu ermitteln.
-2. In jedem Eingabeframe verschiebt der Host das bisherige Struct an die Speicherstelle für den vorigen Frame direkt hinter dem aktuellen Struct. Danach schreibt er das neue Struct. Das geschieht nur, wenn die VM nicht abgestürzt ist und aktive Behaviours hat.
-3. Wenn die Behaviours der VM `OnInputReady` definieren, ruft der Host `CVR_WasmBehaviour_OnInputReady` für alle aktiven Behaviours auf.
-4. Danach liest der Host das Struct nur für die Welt-VM (`ScriptContext.RunningInWorld`) zurück und weist es `CVRInputModuleWasm.Instance.Input` zu. Das Modul schreibt die Werte in den Eingabemanager. So wirken sich deine Eingaben auf die Steuerung des Spielers aus.
+1. Beim Einrichten den Gastexport `CVR_Input_GetInputPointer()` einmal von der VM aufrufen lassen, um die Speicheradresse des Eingabezustands zu ermitteln.
+2. Solange die VM nicht abgestürzt ist und aktive Behaviours hat, in jedem Eingabeframe das bisherige Struct durch den Host direkt hinter das aktuelle Struct an die Position für den vorigen Frame verschieben und danach das neue Struct schreiben lassen.
+3. Sofern die Behaviours der VM `OnInputReady` definieren, den Host `CVR_WasmBehaviour_OnInputReady` für alle aktiven Behaviours aufrufen lassen.
+4. Anschließend nur für die Welt-VM (`ScriptContext.RunningInWorld`) das Struct durch den Host auslesen und `CVRInputModuleWasm.Instance.Input` zuweisen lassen. Das Modul überträgt die Werte in den Eingabemanager, damit die geänderten Eingaben die Steuerung des Spielers beeinflussen.
 
-Für Prop- und Avatar-VMs führt der Host nur die Schritte 1 bis 3 aus. Was ihre Skripte schreiben, bleibt im eigenen Speicher. Lesen funktioniert weiterhin. So kann ein Prop-Skript Mausklicks erfassen, denn `UnityEngine.Input` ist für Props ungebunden und liefert dort immer `0` oder `false`.
+Bei Prop- und Avatar-VMs führt der Host nur die Schritte 1 bis 3 aus, sodass Schreibzugriffe auf den eigenen Speicher beschränkt bleiben und keine Wirkung im Spiel haben. Das Auslesen der Eingaben bleibt in beiden Inhaltstypen möglich. Prop-Skripte können damit Mausklicks erfassen, da `UnityEngine.Input` für Props keine API-Bindung hat und dort immer `0` oder `false` zurückgibt.
 
-## Welche Taste wofür steht
+## Tastenbelegung [#which-button-is-which]
 
-| Feld und Tastenbit | Desktop (Standardbelegung) | VR |
+| Feld und Tastenbit | Desktop (Standardbelegung) | VR-Controller |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | Linke Maustaste (Aktion Interact) | Trigger am rechten Controller |
-| `GripRight`, `CVRButton.GripRight` | Rechte Maustaste (Aktion Grab) | Grip am rechten Controller |
-| `InteractLeft`, `GripLeft` | Ohne Mausbelegung | Trigger und Grip am linken Controller |
+| `InteractRight`, `CVRButton.InteractRight` | Linke Maustaste (Aktion Interact) | Trigger des rechten Controllers |
+| `GripRight`, `CVRButton.GripRight` | Rechte Maustaste (Aktion Grab) | Grip des rechten Controllers |
+| `InteractLeft`, `GripLeft` | Keiner Maustaste zugeordnet | Trigger und Grip des linken Controllers |
 
-Die Desktop-Belegung stammt aus `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`. Das Modul befüllt die Felder für Interaktion und Greifen im Eingabemanager über die Aktionen `Interact` und `Grab` von `DesktopControls`. Diese sind an `<Mouse>/leftButton` und `<Mouse>/rightButton` gebunden. Der Code liegt in `Assembly-CSharp.dll`. Auf dem Desktop sind die Werte `0` oder `1`. In VR sind sie analog.
+Für die Desktop-Belegung ist `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` zuständig. Das Modul setzt die Felder für Interaktion und Greifen im Eingabemanager anhand der Aktionen `Interact` und `Grab` aus `DesktopControls`, die an `<Mouse>/leftButton` bzw. `<Mouse>/rightButton` gebunden sind. Der gesamte Code dafür liegt in `Assembly-CSharp.dll`. Im Desktop-Modus sind nur die Werte `0` und `1` möglich, während die Werte im VR-Modus analog sind.
 
-`CVRInput` zeigt weder an, ob ein Menü offen ist, noch ob der Spieler gerade tippt. Es ist unklar, ob das Spiel die Werte für Interaktion und Greifen auf null setzt, solange ein Menü den Fokus hat. Wenn dein Prop Klicks auf ein Menü ignorieren soll, sieh im [Leitfaden für Prop-Skripte](../prop-scripting.md#read-clicks-on-desktop-and-in-vr) nach.
+Aus `CVRInput` geht weder hervor, ob ein Menü geöffnet ist, noch ob gerade Text eingegeben wird. Ob das Spiel die Werte für Interaktion und Greifen bereits auf null setzt, solange ein Menü den Fokus hat, ist unbestätigt. Wie sich Klicks auf Menüs in einem Prop ausfiltern lassen, beschreibt der [Leitfaden zum Prop-Skripting](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
 
-## Eingaben lesen
+## Lesezugriff auf Eingaben [#reading]
 
 ```csharp
 // Buttons
@@ -53,28 +53,28 @@ Vector3 lastMove  = CVRInput.LastMovement;
 Vector3 moveDelta = CVRInput.MovementDelta;
 ```
 
-| Aktuell | Voriger Frame | Delta |
+| Aktueller Wert | Wert des vorigen Frames | Differenz |
 | --- | --- | --- |
 | `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
 | `Look` (`Vector2`) | `LastLook` | `LookDelta` |
 | `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
 | `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
 
-Die Werte stammen aus dem letzten Eingabeframe und sind in `Update` und in späteren Ereignissen aktuell.
+Da die Werte aus dem jüngsten Eingabeframe stammen, sind sie in `Update` und in nachfolgenden Ereignissen aktuell.
 
 ## Besonderheiten in Modulversion 0.0.86 [#caveats-in-module-0086]
 
-Die Namen der Hilfsfunktionen im WASM-Modul 0.0.86 des CCK lassen teilweise ein anderes Verhalten erwarten. Die Tabelle zeigt, was du tatsächlich zurückbekommst.
+Die Rückgabewerte der Hilfsfunktionen im WASM-Modul 0.0.86 des CCK weichen teilweise von dem ab, was ihre Namen erwarten lassen.
 
-| Member | Rückgabewert |
+| API-Element | Tatsächlicher Rückgabewert |
 | --- | --- |
-| `GetButtonDown(b)` | `true` in jedem Frame, in dem die Taste gedrückt ist, auch wenn sie schon vorher gedrückt wurde |
-| `WasButtonDown(b)` | `true`, wenn die Taste im vorigen Eingabeframe gedrückt war |
-| `WasPressedThisFrame(b)` | `true` bei jeder Zustandsänderung im aktuellen Frame, also beim Drücken und beim Loslassen |
-| `WasReleasedThisFrame(b)` | derselbe Wert wie bei `WasPressedThisFrame(b)` |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` und die übrigen Deltas | Wert aus dem vorigen Frame minus aktueller Wert, also mit umgekehrtem Vorzeichen gegenüber dem üblichen Delta |
+| `GetButtonDown(b)` | `true` in jedem Frame, in dem die Taste gehalten wird, einschließlich des Frames, in dem sie gedrückt wurde |
+| `WasButtonDown(b)` | `true`, wenn die Taste im vorigen Eingabeframe gehalten wurde |
+| `WasPressedThisFrame(b)` | `true` bei einem Zustandswechsel im aktuellen Frame, sowohl beim Drücken als auch beim Loslassen |
+| `WasReleasedThisFrame(b)` | Derselbe Wert wie bei `WasPressedThisFrame(b)` |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` und die übrigen Differenzen | Wert des vorigen Frames abzüglich des aktuellen Werts, also mit umgekehrtem Vorzeichen gegenüber der üblichen Differenz |
 
-Vergleiche die Tastenzustände beider Frames, um Drücken und Loslassen zu erkennen.
+Ob eine Taste gedrückt oder losgelassen wurde, lässt sich am Vergleich der Tastenzustände beider Frames erkennen.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +82,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Tasten
+## Tasten [#buttons]
 
 ```csharp
 [Flags]
@@ -97,9 +97,9 @@ public enum CVRButton : ulong
 }
 ```
 
-Das spielinterne `CVRButton` verwendet dieselben Werte.
+Das Spiel verwendet für sein eigenes `CVRButton` dieselben Werte.
 
-## Eingaben überschreiben (Weltskripte)
+## Überschreiben von Eingaben in Weltskripten [#overriding-world-scripts]
 
 ```csharp
 CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
@@ -110,9 +110,9 @@ CVRInput.SetButton(CVRButton.Jump, true);
 CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
 ```
 
-Die Setter schreiben in das Struct im Gastspeicher. Damit das Spiel die Werte übernimmt, muss dein Skript in der Welt-VM laufen, und mindestens ein Behaviour der Welt muss `OnInputReady` definieren. Erst nach dem Ereignisaufruf liest der Host das Struct zurück.
+Die Setter ändern das Struct im Gastspeicher. Damit das Spiel diese Änderungen übernimmt, muss das Skript in der Welt-VM laufen und mindestens ein Behaviour der Welt muss `OnInputReady` definieren, da der Host das Struct erst nach dem Ereignisaufruf ausliest.
 
-Setze die Werte in `OnInputReady`. Der Host ersetzt den Inhalt des Structs vor jedem Aufruf durch die neuen Eingaben. Werte, die du in `Update` setzt, gehen deshalb mit dem nächsten Eingabeframe verloren.
+Auch das Setzen der Werte muss in `OnInputReady` erfolgen, denn vor jedem Ereignisaufruf schreibt der Host die aktuellen Eingaben in das Struct. Änderungen aus `Update` werden damit im nächsten Eingabeframe überschrieben.
 
 ```csharp
 using CVR;
@@ -132,13 +132,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-Das Eingabemodul erkennt das Drücken und Loslassen der Interaktions- und Grifftasten am Zustandswechsel. Wenn du eine Taste für einen Frame auf gedrückt und im nächsten auf losgelassen setzt, erzeugt das Modul beide Eingaben nacheinander.
+Das Eingabemodul leitet das Drücken und Loslassen der Tasten für Interaktion und Greifen aus den Zustandswechseln ab. Wird eine Taste für einen Frame auf gedrückt und im nächsten auf losgelassen gesetzt, registriert das Modul beide Eingaben nacheinander.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
-`void OnInputReady()` läuft in jeder VM einmal pro Eingabeframe auf jedem Behaviour, das die Methode definiert. Der Name klingt nach einer einmaligen Initialisierung, doch der Aufruf wiederholt sich in jedem Eingabeframe. Halte den Code kurz. Das Ereignis läuft mitten in der Eingabeverarbeitung und hat pro Aufruf dasselbe Rechenbudget wie andere Ereignisse (siehe [Grenzwerte](../limits.md)).
+`void OnInputReady()` ist trotz des Namens kein einmaliges Initialisierungsereignis, denn in jeder VM wird es für jedes Behaviour, das es definiert, einmal pro Eingabeframe aufgerufen. Der Code sollte kurz bleiben, weil das Ereignis während der Eingabeverarbeitung läuft und pro Aufruf demselben Rechenbudget wie andere Ereignisse unterliegt (siehe [Grenzwerte](../limits.md)).
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +153,8 @@ public struct CVRInputStruct
 }
 ```
 
-Der Host kopiert das Struct in diesem Layout in den Gastspeicher. Die Kopie aus dem vorigen Frame liegt direkt dahinter. In der Regel greifst du über die Eigenschaften von `CVRInput` auf die Daten zu.
+Der Host kopiert das Struct in dieser Anordnung in den Gastspeicher und legt unmittelbar dahinter die Kopie für den vorigen Frame ab. Üblicherweise erfolgt der Zugriff auf die Eingabewerte über die Eigenschaften von `CVRInput`.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Ereignisse](../events.md) steht, wann und wie `OnInputReady` aufgerufen wird. Für Änderungen an der Bewegungsphysik verwendest du [LocalPlayer.CharacterController](character-controller.md). Die [Bindungsübersicht](bindings-surface.mdx) zeigt, dass `UnityEngine.Input` nur für Weltskripte gebunden ist.
+Die Seite [Ereignisse](../events.md) beschreibt `OnInputReady` und dessen Aufruf. Änderungen an der Bewegungsphysik selbst sind über [LocalPlayer.CharacterController](character-controller.md) möglich. Wie die [Übersicht der API-Bindungen](bindings-surface.mdx) zeigt, ist `UnityEngine.Input` nur für Weltskripte gebunden.

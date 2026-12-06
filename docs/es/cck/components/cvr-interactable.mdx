@@ -1,185 +1,185 @@
 ---
 title: "CVR Interactable"
-description: "Componente de activadores y acciones para agarres, colisiones, objetos señalados, entradas, temporizadores, cron, punteros de interfaz, máquinas de estados, APF y búferes de variables."
+description: "Componente de uso general con activadores y acciones para agarres, colisiones, señalamiento, entradas, temporizadores, cron, punteros de interfaz, máquinas de estados, APF y búferes de variables."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 sourceHash: "18ca522b30ff"
 ---
 
-CVR Interactable te permite configurar interacciones en objetos generables y mundos sin escribir scripts. Cada activador tiene una o más acciones que se ejecutan al hacer clic, agarrar un objeto, detectar una colisión o un cambio de variable, recibir una entrada o completar un temporizador, entre otros eventos. Con esas acciones puedes activar o desactivar objetos, ajustar parámetros del Animator, teletransportar o sentar al jugador, llamar a métodos y modificar búferes de variables.
+CVR Interactable permite configurar interacciones en props y mundos sin usar scripts. El componente reúne una lista de activadores, cada uno con una o más acciones. En respuesta a un clic, un agarre, una colisión, un temporizador, una entrada o un cambio de variable, entre otros eventos, el activador correspondiente ejecuta sus acciones. Estas pueden, por ejemplo, activar o desactivar objetos, cambiar parámetros del Animator, teletransportar o sentar al jugador, llamar a métodos y modificar búferes de variables.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido en props y mundos" variant="success" />
 
-Como el componente implementa `IStateMachineCallbackReceiver`, un estado del Animator puede disparar sus activadores mediante un comportamiento `StateMachineCallbackSender`.
+Como el componente implementa `IStateMachineCallbackReceiver`, los estados del Animator también pueden ejecutar las acciones del CVR Interactable mediante un comportamiento `StateMachineCallbackSender`.
 
-## Campos principales
+## Campos principales [#top-level-fields]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `tooltip` | `string` | Texto que aparece cuando un jugador señala el objeto interactivo. |
-| `version` | `int` | Versión de los datos. Los componentes nuevos empiezan en `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Lista de activadores. Cada entrada contiene un activador y sus operaciones (acciones). |
-| `onEnterSeat` | `UnityEvent` | Se dispara cuando un jugador se sienta mediante una acción **Sit At Position**. |
-| `onExitSeat` | `UnityEvent` | Se dispara cuando el jugador se levanta de ese asiento. |
+| `tooltip` | `string` | Texto que aparece mientras un jugador señala el objeto interactivo. |
+| `version` | `int` | Versión de los datos, que en los componentes nuevos se inicializa con `LATEST_VERSION` (`1`). |
+| `actions` | `List<CVRInteractableAction>` | Lista en la que cada entrada reúne un activador y las operaciones (acciones) que tiene asociadas. |
+| `onEnterSeat` | `UnityEvent` | Evento que se emite cuando una acción **Sit At Position** sienta al jugador. |
+| `onExitSeat` | `UnityEvent` | Evento que se emite cuando el jugador deja ese asiento. |
 
-### Actualización de versión
+### Actualización de versión [#version-upgrade]
 
-Los componentes interactivos de la versión `0` que están en un elemento de interfaz (con un `RectTransform` y sin `Collider`) se actualizan al cargarse. On Interact Down/Up pasa a ser On Unity UI Pointer Down/Up, y On Pointer Enter/Exit pasa a ser On Unity UI Pointer Enter/Exit. En estos casos, el Inspector muestra una advertencia sobre la interfaz antigua y un botón **Auto Fix**.
+Al cargar un CVR Interactable de la versión `0` en un elemento de interfaz (con un `RectTransform` y sin `Collider`), el juego sustituye On Interact Down/Up por On Unity UI Pointer Down/Up y On Pointer Enter/Exit por On Unity UI Pointer Enter/Exit. Para esos componentes, el Inspector muestra una advertencia sobre los eventos de interfaz antiguos junto con el botón **Auto Fix**.
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descripción |
 |--------|-------------|
-| `CustomTrigger()` | Dispara todas las entradas **On Custom Trigger**. |
-| `CustomTriggerAtIndex(int)` | Dispara una entrada por su índice en `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancela las ejecuciones pendientes que tienen un retardo. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Recibe un evento de animación y lo pasa a `CustomTrigger`. |
+| `CustomTrigger()` | Activa todas las entradas **On Custom Trigger**. |
+| `CustomTriggerAtIndex(int)` | Activa una entrada a partir de su índice en `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Cancela las ejecuciones diferidas que siguen pendientes. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Punto de entrada para los eventos de animación, que delega la llamada en `CustomTrigger`. |
 
-Durante la ejecución puedes leer `IsLookedAt`, `IsHeld`, `IsAttached` e `IsSitting`. Si alguno de sus activadores es On Interact Down/Up u On Input Down/Up, el objeto se considera interactivo y muestra la indicación para interactuar.
+Durante la ejecución se pueden consultar `IsLookedAt`, `IsHeld`, `IsAttached` e `IsSitting`. Basta con que el objeto tenga un activador On Interact Down/Up u On Input Down/Up para que el juego lo considere interactivo y muestre la indicación correspondiente.
 
-## Ajustes de los activadores
+## Ajustes de los activadores [#trigger-settings]
 
-Estos ajustes se aplican a todos los activadores salvo los de APF, que usan Key en su lugar.
+Los ajustes de la tabla se aplican a todos los activadores salvo los de APF, que en su lugar usan el campo Key.
 
 | Ajuste | Campo | Descripción |
 |--------|-------|-------------|
-| Trigger Type | `actionType` | Evento que dispara el activador. El valor predeterminado es **On Interact Down**. |
-| Broadcast Type | `execType` | Cómo se transmite la ejecución por la red (solo en mundos). El valor predeterminado es **Local Not Networked**. |
-| Network ID | `guid` | Se muestra en los tipos de difusión que usan la red. Identifica el activador en la red. |
-| Delay (Seconds) | `delay` | Tiempo de espera antes de ejecutar las operaciones. |
+| Trigger Type | `actionType` | Evento al que responde el activador. El valor predeterminado es **On Interact Down**. |
+| Broadcast Type | `execType` | Modo de difusión de la ejecución por red, disponible solo en mundos. El valor predeterminado es **Local Not Networked**. |
+| Network ID | `guid` | Identificador del activador en la red. Solo se muestra para los tipos de difusión que usan la red. |
+| Delay (Seconds) | `delay` | Tiempo que transcurre entre la activación y la ejecución de las operaciones. |
 
-### Tipos de difusión
+### Tipos de difusión [#broadcast-types]
 
 | Tipo | Valor | Comportamiento |
 |------|-------|----------------|
-| `LocalNotNetworked` | 1 | Se ejecuta solo para el jugador que lo disparó. |
-| `GlobalNetworked` | 2 | Se ejecuta para todos en la instancia. |
-| `GlobalInstanceOwnerOnly` | 3 | Funciona como Global Networked, con el disparo reservado al propietario de la instancia. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Funciona como Global Networked, con el disparo reservado a los moderadores de la instancia. |
-| `GlobalNetworkedBuffered` | 4 | Variante de `GlobalNetworked` con búfer. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | Variante de `GlobalInstanceOwnerOnly` con búfer. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Variante con búfer del tipo reservado a moderadores. |
+| `LocalNotNetworked` | 1 | Las operaciones se ejecutan solo en el cliente del jugador que activó la entrada. |
+| `GlobalNetworked` | 2 | Las operaciones se ejecutan para todos los jugadores de la instancia. |
+| `GlobalInstanceOwnerOnly` | 3 | Equivale a Global Networked, con la particularidad de que solo el propietario de la instancia puede activar la entrada. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Equivale a Global Networked, con la activación reservada a los moderadores de la instancia. |
+| `GlobalNetworkedBuffered` | 4 | Variante con búfer de `GlobalNetworked`. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Variante con búfer de `GlobalInstanceOwnerOnly`. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Variante con búfer del tipo de difusión reservado a los moderadores. |
 
-Los tipos con búfer se sincronizan con los jugadores que se incorporan más tarde. El servidor lleva la cuenta de las ejecuciones.
+En los tipos con búfer, el servidor registra cuántas veces se ejecutó la entrada y la sincronización también abarca a los jugadores que entran más tarde.
 
-Los tipos reservados al propietario usan el que registra el servidor del juego. En la versión actual, un script de WASM no puede consultarlo porque `Networking.GetInstanceOwner()` no devuelve un jugador real. Si el script asociado al componente necesita determinar quién tiene autoridad, usa el patrón del ID de red más bajo descrito en [Red](/wasm/networking#authority-patterns).
+Los tipos reservados al propietario se rigen por el propietario de la instancia que tiene registrado el servidor del juego. En la versión actual, los scripts de WASM no pueden consultar ese dato porque `Networking.GetInstanceOwner()` no devuelve un jugador real. Si un script asociado al CVR Interactable necesita determinar por su cuenta quién tiene autoridad, se aplica el patrón del ID de red más bajo que se describe en [Red](/wasm/networking#authority-patterns).
 
-## Activadores
+## Activadores [#triggers]
 
-| Activador | Se dispara cuando | Ajustes adicionales |
+| Activador | Condición de activación | Ajustes adicionales |
 |-----------|-------------------|---------------------|
-| On Interact Down / Up | Un jugador señala el objeto y pulsa o suelta el control de interacción. | Distance |
-| On Hover Enter / Exit | Un jugador empieza o deja de señalar el objeto. Antes se llamaba On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Un jugador agarra o suelta el objeto agarrable. | |
-| On Pickup Use Down / Up | Un jugador pulsa o suelta el botón de uso mientras sostiene el objeto agarrable. | |
-| On Trigger Enter / Exit | Un colisionador configurado como activador entra en este colisionador o sale de él. | Layer Mask |
-| On Collider Enter / Exit | Un colisionador normal entra en este colisionador o sale de él. | Layer Mask |
-| On Player Trigger Enter / Exit | Un jugador entra en este volumen de activación o sale de él. | Local Player, Remote Player (al menos uno) |
-| On Player Collider Enter / Exit | Un jugador empieza o deja de tocar este colisionador. | Local Player, Remote Player |
-| On Enable / On Disable | Se activa o se desactiva el GameObject. | |
-| On Timer | Se cumple el tiempo del temporizador. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Una partícula choca con este colisionador. Activa las colisiones en el sistema de partículas y selecciona World. | Specific Particle Systems (déjalo vacío para admitir todos) |
-| On Variable Buffer Update | Cambia un [CVR Variable Buffer](cvr-variable-buffer). | Value (el búfer) |
-| On Variable Buffer Comparison | Cambia un búfer y la comparación resulta verdadera. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Se cumple el horario configurado en cron. Consulta la [sintaxis de cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Un [CVR Pointer](cvr-pointer) entra en el volumen de activación o sale de él. Funciona con punteros manuales y con los que se generan automáticamente para los avatares. | Allowed Pointers, Allowed Types |
-| On World Trigger | Sin implementar. El Inspector muestra una advertencia. | Trigger Index |
-| On Custom Trigger | Se llama a `CustomTrigger` (mediante un UnityEvent, un evento de animación o un script). | |
-| On Input Down / Up | Se pulsa o se suelta la tecla o el control configurado. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On Interact Down / Up | El jugador pulsa o suelta el control de interacción mientras señala el objeto. | Distance |
+| On Hover Enter / Exit | El jugador empieza o deja de señalar el objeto. El activador se llamaba On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | El jugador agarra o suelta el objeto agarrable. | |
+| On Pickup Use Down / Up | Con el objeto agarrable en la mano, el jugador pulsa o suelta el botón de uso. | |
+| On Trigger Enter / Exit | Un colisionador de activación entra en el colisionador del objeto o sale de él. | Layer Mask |
+| On Collider Enter / Exit | Un colisionador convencional entra en el colisionador del objeto o sale de él. | Layer Mask |
+| On Player Trigger Enter / Exit | El jugador entra en el volumen de activación del objeto o sale de él. | Local Player, Remote Player (al menos una opción activa) |
+| On Player Collider Enter / Exit | El jugador entra en contacto con el colisionador del objeto o deja de tocarlo. | Local Player, Remote Player |
+| On Enable / On Disable | El GameObject se activa o se desactiva. | |
+| On Timer | Vence el temporizador. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | Una partícula choca con el colisionador. El sistema de partículas debe tener las colisiones activadas en el modo World. | Specific Particle Systems (si está vacío, se admite cualquier sistema) |
+| On Variable Buffer Update | Cambia el valor de un [CVR Variable Buffer](cvr-variable-buffer). | Value (búfer de variables) |
+| On Variable Buffer Comparison | Cambia el valor de un búfer y el resultado de la comparación es verdadero. | Type, Value 1, Comparator, Value 2 |
+| On Cron | La fecha y hora coinciden con la expresión configurada según la [sintaxis de cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | Un [CVR Pointer](cvr-pointer) entra en el volumen de activación o sale de él. Se admiten tanto los punteros manuales como los que se generan automáticamente para los avatares. | Allowed Pointers, Allowed Types |
+| On World Trigger | El Inspector advierte de que este activador todavía no está implementado. | Trigger Index |
+| On Custom Trigger | Un UnityEvent, un evento de animación o un script llama a `CustomTrigger`. | |
+| On Input Down / Up | El jugador pulsa o suelta la tecla o el control configurado. | Interaction Filter, Interaction Input, Interaction Input Modifier |
 | On APF Trigger / Bool / Int / Float / String Change | Una acción **Update APF** envía la misma clave desde otro lugar. | Key |
-| On Became Visible / Invisible | El Renderer de este GameObject pasa a ser visible o deja de serlo para alguna cámara. Requiere un Renderer. | |
-| On State Machine Enter / Exit | Un `StateMachineCallbackSender` en un estado de un Animator situado por encima del objeto en la jerarquía notifica la entrada o la salida. | State Tag (vacío coincide con cualquier estado) |
-| On Unity UI Pointer Down / Up / Enter / Exit | Unity UI recibe un evento de puntero en este elemento de interfaz. | |
+| On Became Visible / Invisible | El Renderer del GameObject pasa a ser visible para alguna cámara o deja de serlo. El GameObject debe tener un Renderer. | |
+| On State Machine Enter / Exit | Un `StateMachineCallbackSender` notifica que se ha entrado en un estado del Animator o se ha salido de él. El Animator está en un antecesor del objeto en la jerarquía. | State Tag (si está vacío, coincide con cualquier estado) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Unity UI recibe un evento de puntero en el elemento de interfaz. | |
 
-### Comparación de búferes de variables
+### Comparación de búferes de variables [#variable-buffer-comparison]
 
-En Type puedes elegir `Buffer -> Static`, donde Value 2 es un valor de coma flotante, o `Buffer -> Buffer`, donde Value 2 es otro búfer. En Comparator puedes elegir `==`, `>=`, `>`, `<`, `<=` o `!=`. La comparación se evalúa cada vez que cambia Value 1.
+El ajuste Type determina si Value 2 es un valor de coma flotante (`Buffer -> Static`) u otro búfer (`Buffer -> Buffer`). En Comparator se indica el operador, que puede ser `==`, `>=`, `>`, `<`, `<=` o `!=`. La comparación se evalúa cada vez que cambia Value 1.
 
-### Activadores de entrada
+### Activadores de entrada [#input-triggers]
 
 | Ajuste | Valores |
 |--------|---------|
-| Interaction Filter | `Global` (siempre), `Hovering` (solo mientras señalas el objeto, `Looking` en la enumeración del juego), `Attached`, `Held`, `Sitting` (sentado en este objeto interactivo). |
-| Interaction Input | Teclas de `A` a `Z`, de `Alpha0` a `Alpha9` (`Alpha0` de forma predeterminada), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` y las entradas abstractas `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
-| Interaction Input Modifier | Indicadores `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` y `RightAlt`. |
+| Interaction Filter | `Global` (en cualquier situación), `Hovering` (solo mientras el jugador señala el objeto, `Looking` en la enumeración del juego), `Attached`, `Held`, `Sitting` (mientras el jugador está sentado en este objeto interactivo). |
+| Interaction Input | Admite las teclas de `A` a `Z` y de `Alpha0` a `Alpha9` (el valor predeterminado es `Alpha0`), además de `LeftShift`, `RightShift`, `LeftControl`, `RightControl` y `Space`. También admite las entradas abstractas `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` e `InputRightClick`. |
+| Interaction Input Modifier | Indicadores de las teclas modificadoras `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` y `RightAlt`. |
 
-## Acciones
+## Acciones [#actions]
 
-Cada activador ejecuta una lista de operaciones. La mayoría actúa sobre los GameObject de la lista Targets.
+Cada activador ejecuta una lista de operaciones, la mayoría de las cuales se aplican a los GameObject indicados en Targets.
 
-### Objetos y componentes
-
-| Acción | Ajustes | Efecto |
-|--------|---------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Cambia el estado de activación de los destinos. |
-| Set Component Active | Component Type, Set Component State | Activa, desactiva o alterna el estado de un tipo de componente en los destinos. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Crea instancias de objetos de la escena o prefabs como hijos del objeto padre. Si queda vacío, los genera en el origen de la escena. Solo en mundos. |
-| Teleport Object | Target Location | Mueve los destinos a la posición y rotación indicadas. |
-| Delete Game Object | Target, To Destroy (Target o Children) | Destruye el destino o sus hijos. |
-
-### Jugador
+### Objetos y componentes [#objects-and-components]
 
 | Acción | Ajustes | Efecto |
 |--------|---------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teletransporta al jugador a la posición y rotación indicadas. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sienta al jugador. Sitting Location marca el origen de la animación y Exit Location indica adónde va el jugador al levantarse. Lock Controls pasa los controles de conducción a un [CVR Movement Driver](cvr-movement-driver) o a un controlador de buje situado por encima del asiento en la jerarquía. |
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Activa o desactiva los GameObject de destino, o invierte su estado de activación. |
+| Set Component Active | Component Type, Set Component State | En los objetos de destino, activa o desactiva los componentes del tipo indicado, o invierte su estado de activación. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Solo en mundos. Crea instancias de objetos de la escena o de prefabs como hijos de Target Parent Object. Si ese campo está vacío, las crea en el origen de la escena. |
+| Teleport Object | Target Location | Coloca los objetos de destino en la posición indicada y les aplica la rotación de Target Location. |
+| Delete Game Object | Target, To Destroy (Target o Children) | Destruye el objeto de destino o sus hijos, según el valor de To Destroy. |
 
-:::note[Coming in public-nightly]
-Desde la compilación 27075534 (2026-12-02), cada acción Sit At Position usa su propio asiento. Antes, si varias acciones compartían Sitting Location, todas sentaban al jugador en el primer asiento del objeto. Por eso, la Exit Location y la animación de ese asiento se aplicaban a todas las acciones, al igual que sus eventos de asiento si las acciones estaban en componentes interactivos distintos.
+### Acciones sobre el jugador [#player]
+
+| Acción | Ajustes | Efecto |
+|--------|---------|--------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teletransporta al jugador a la posición indicada y le aplica la rotación de Target Location. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sienta al jugador con Sitting Location como origen de la animación y Exit Location como punto al que se desplaza al levantarse. Lock Controls redirige sus entradas de conducción a un [CVR Movement Driver](cvr-movement-driver) o a un CVR Wheel Hub Controller situado por encima del asiento en la jerarquía. |
+
+:::note[Próximamente en public-nightly]
+Desde la compilación 27075534 (2026-12-02), cada acción Sit At Position usa el asiento que ella misma crea. Antes, si varias acciones compartían una misma Sitting Location, todas sentaban al jugador en el primer asiento de ese objeto. Por eso se aplicaban en todos los casos la Exit Location y la animación de ese primer asiento, así como sus eventos de asiento si las acciones pertenecían a distintos componentes CVR Interactable.
 :::
 
-:::note[Coming in public-nightly]
-Desde la compilación 27075534 (2026-12-02), los demás jugadores ven la animación que has elegido en Overwrite Sit Animation. Su cliente aplica el clip del asiento a la ranura `LocSitting` de tu avatar y lo vuelve a aplicar si tu avatar se carga o cambia mientras estás sentado. Si estás sentado y reproduces un emote, pero el cliente de otro jugador no encuentra tu asiento activo porque falta, no es válido o está desactivado, tu avatar sigue la pose que envías en vez de depender solo de la animación.
+:::note[Próximamente en public-nightly]
+Desde la compilación 27075534 (2026-12-02), los demás jugadores ven la animación configurada en Overwrite Sit Animation, ya que su cliente aplica el clip del asiento a la ranura `LocSitting` del avatar del jugador sentado y vuelve a aplicarlo si el avatar se carga o cambia mientras el jugador sigue sentado. Si el jugador reproduce un emote en ese momento y un cliente remoto no encuentra un asiento activo porque falta, no es válido o está desactivado, el avatar sigue la pose que envía el jugador sentado y deja de depender únicamente de la animación.
 :::
 
-### Animator
+### Animator [#animator]
 
-Cada acción de Animator usa el primer Animator de cada destino y el nombre indicado en Parameter Name.
-
-| Acción | Ajustes | Efecto |
-|--------|---------|--------|
-| Set Animator Float / Bool / Int Value | Value | Asigna un valor al parámetro. |
-| Set Animator Trigger | | Activa un parámetro de tipo Trigger. Usa Set Animator Bool Value para restablecerlo. |
-| Toggle Animator Bool Value | | Invierte un valor booleano. |
-| Set Animator Float / Int Random | Min Value, Max Value | Asigna un valor aleatorio dentro del intervalo. |
-| Set Animator Bool Random | True Chance (de 0.0 a 1.0) | Asigna un valor booleano al azar. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Copia el valor de un búfer de variables. |
-| Set Animator Bool / Int / Float By APF | | Asigna al parámetro el valor de APF que disparó el activador. |
-
-### Variables, APF y propiedades
+Las acciones de este grupo usan el primer componente Animator de cada objeto de destino y buscan en él el parámetro indicado en Parameter Name.
 
 | Acción | Ajustes | Efecto |
 |--------|---------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 o Min/Max, Result | Calcula `Value 1 op Value 2` y guarda el resultado en el búfer indicado en Result. Admite los operadores `+`, `-`, `*`, `÷`, `mod`, `pow` y `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Guarda en un búfer el valor recibido por APF. |
-| Update APF Trigger | Key | Dispara todos los On APF Trigger que escuchan esa clave. |
-| Update APF Bool / Int / Float | Key, Set via (Static o Variable Buffer), Value | Envía un valor a los activadores On APF ... Change que coincidan. |
-| Update APF String | Key, Set via (Static o Property), Value o Target + Component + Property | Envía una cadena fija o lee la cadena de una propiedad de un componente. |
-| Set Property By APF | Target, Component, Property | Escribe el valor recibido por APF en una propiedad de un componente. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Escribe el valor de un búfer en un campo o una propiedad pública de un componente. Los campos marcados como ocultos para esta acción, como los campos animables de [CVR Global Material Property Updater](cvr-global-material-property-updater), quedan fuera de la lista. |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Cambia un valor sincronizado del [CVR Spawnable](cvr-spawnable) padre. |
+| Set Animator Float / Bool / Int Value | Value | Escribe el valor especificado en el parámetro. |
+| Set Animator Trigger | | Activa un parámetro de tipo Trigger, que se puede restablecer con Set Animator Bool Value. |
+| Toggle Animator Bool Value | | Cambia el parámetro booleano a su valor opuesto. |
+| Set Animator Float / Int Random | Min Value, Max Value | Genera un valor aleatorio dentro del intervalo y lo asigna al parámetro. |
+| Set Animator Bool Random | True Chance (de 0.0 a 1.0) | Asigna un valor booleano al azar según la probabilidad indicada en True Chance. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Copia al parámetro el valor de un búfer de variables. |
+| Set Animator Bool / Int / Float By APF | | Escribe en el parámetro el valor de APF que dio lugar a la activación. |
 
-### Audio, llamadas y páginas
+### Variables, APF y propiedades [#variables-apf-and-properties]
 
 | Acción | Ajustes | Efecto |
 |--------|---------|--------|
-| Play Audio / Stop Audio | Audio Source | Inicia o detiene la reproducción de la fuente de audio. |
-| Method Call | Custom Event | Invoca un UnityEvent. El filtro de llamadas excluye los destinos que no están en la lista de elementos permitidos del evento o que están dentro de prefabs. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Llama a una función global de un script de [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Abre la página de detalles del ID indicado. Todas estas operaciones comparten una espera de 3 segundos entre usos. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 o Min/Max, Result | Evalúa `Value 1 op Value 2` con uno de los operadores admitidos (`+`, `-`, `*`, `÷`, `mod`, `pow` y `log`) y guarda el resultado en el búfer indicado en Result. |
+| Set Variable Buffer By APF | Variable Buffer | Guarda el valor recibido por APF en el búfer indicado. |
+| Update APF Trigger | Key | Activa todas las entradas On APF Trigger que escuchan esa clave. |
+| Update APF Bool / Int / Float | Key, Set via (Static o Variable Buffer), Value | Envía el valor a los activadores On APF ... Change que coinciden con la clave. |
+| Update APF String | Key, Set via (Static o Property), Value o Target + Component + Property | Envía una cadena fija o una cadena leída de una propiedad de un componente. |
+| Set Property By APF | Target, Component, Property | Asigna a una propiedad del componente el valor recibido por APF. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Copia el valor del búfer a una propiedad pública o a un campo público del componente. La lista omite los campos marcados como ocultos para esta acción, entre ellos los campos animables de [CVR Global Material Property Updater](cvr-global-material-property-updater). |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Modifica un valor sincronizado del [CVR Spawnable](cvr-spawnable) padre. |
 
-El juego todavía incluye la operación Display Instance Detail Page, aunque el CCK ya no la ofrece.
+### Audio, llamadas y páginas de detalles [#audio-calls-and-pages]
 
-## Objetos generables y mundos
+| Acción | Ajustes | Efecto |
+|--------|---------|--------|
+| Play Audio / Stop Audio | Audio Source | Inicia o detiene la reproducción en la fuente de audio indicada. |
+| Method Call | Custom Event | Invoca un UnityEvent. El filtro impide que se ejecuten las llamadas a destinos que están fuera de la lista de elementos permitidos del evento o dentro de prefabs. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Invoca una función global del script de un [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Abre la página de detalles correspondiente al ID. Estas operaciones tienen un tiempo de espera global de 3 segundos entre usos. |
 
-El CCK indica si cada activador y cada acción se permite en mundos, en objetos generables o en ambos. El Inspector advierte si eliges una opción incompatible. El juego también filtra las opciones al cargar un objeto generable.
+La operación Display Instance Detail Page sigue disponible en el juego, aunque el CCK ya no la ofrece.
 
-Un objeto generable solo conserva On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, los cinco activadores de APF y On State Machine Enter/Exit. El juego elimina el resto, como las colisiones, los temporizadores y los eventos que se disparan al señalar el objeto o al usar punteros, incluidos los de Unity UI. También fuerza Local Not Networked en todos los activadores y elimina las acciones Spawn Object.
+## Activadores y acciones en props y mundos [#props-versus-worlds]
 
-## Véase también
+El CCK indica si cada activador y cada acción se admiten en mundos, en props o en ambos, y el Inspector señala las opciones incompatibles. El juego también aplica su filtro al cargar un prop.
 
-Consulta [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) y [CVR Pickup Object](cvr-pickup-object).
+Al cargar un prop, se conservan únicamente On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, los cinco activadores de APF y On State Machine Enter/Exit. El filtro elimina todos los demás, incluidos los activadores de colisión, temporizador y señalamiento y los eventos de puntero y de puntero de Unity UI. Además, impone Local Not Networked como tipo de difusión para todos los activadores y elimina las acciones Spawn Object.
 
-## Código fuente
+## Componentes relacionados [#related]
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` y `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` en `Assembly-CSharp.dll`, y el Inspector `ABI.CCK.Components.CCK_CVRInteractableEditor` en `Assembly-CSharp-Editor.dll`.
+[CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) y [CVR Pickup Object](cvr-pickup-object).
+
+## Código fuente [#source]
+
+En el juego, las clases `ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` y `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` están en `Assembly-CSharp.dll`. El Inspector se implementa en `ABI.CCK.Components.CCK_CVRInteractableEditor`, en `Assembly-CSharp-Editor.dll`.

@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Driver"
-description: "Sélectionne le clip d’une AudioSource parmi plusieurs clips audio et peut lancer sa lecture à chaque changement."
+description: "Associe plusieurs clips audio à un même composant Audio Source et peut lancer la lecture dès que le clip sélectionné change."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
 sourceHash: "f4a45163300c"
 ---
 
-CVR Audio Driver permet à une même [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) de passer d’un clip à l’autre. Utilisez-le pour lire plusieurs clips au même endroit avec les mêmes paramètres audio. Pour choisir un clip, animez son indice ou appelez les méthodes du composant depuis des événements d’animation, des éléments interactifs ou Lua.
+Le composant CVR Audio Driver permet de lire plusieurs clips au même endroit avec les mêmes réglages audio, à partir d’un seul composant [Audio Source](https://docs.unity3d.com/ScriptReference/AudioSource.html). La sélection du clip peut être pilotée par une animation de son indice ou par un appel aux méthodes du composant depuis un événement d’animation, un élément interactif ou un script Lua.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -18,9 +18,9 @@ CVR Audio Driver permet à une même [AudioSource](https://docs.unity3d.com/Scri
 | `selectedAudioClip` | `int` | `0` | Indice du clip sélectionné. Lorsqu’une animation le modifie, le composant détecte le changement dans `OnDidApplyAnimationProperties` (et dans `OnValidate` dans l’éditeur) et change de clip. |
 | `playOnSwitch` | `bool` | `true` | Lance la lecture du nouveau clip dès que la sélection change. |
 
-## Méthodes
+## Méthodes [#methods]
 
-Depuis Lua, vous pouvez appeler `PlaySound`, `PlayNext`, `PlayPrev` et `SelectRandomSound` via le module `CVR.CCK`.
+Les scripts Lua peuvent appeler `PlaySound`, `PlayNext`, `PlayPrev` et `SelectRandomSound` par l’intermédiaire du module `CVR.CCK`.
 
 | Méthode | Description |
 |--------|-------------|
@@ -31,14 +31,14 @@ Depuis Lua, vous pouvez appeler `PlaySound`, `PlayNext`, `PlayPrev` et `SelectRa
 | `SelectRandomSound()` | Sélectionne un clip au hasard. Le lit si `playOnSwitch` est activé. |
 | `SetAudioClip(int index)` | Sélectionne un clip sans le lire. Renvoie `false` si l’indice est hors limites ou si le clip ou la source est manquant. Cette méthode est inaccessible depuis Lua. |
 
-## Événements d’animation
+## Événements d’animation [#animation-events]
 
-Pour les cibles d’[AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html), utilisez `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` et `AnimEventSelectRandomSound`. Le jeu conserve `AnimEventSetAudioClip` pour les anciens contenus. Cette méthode porte l’attribut `[Obsolete]` et le CCK ne l’expose plus.
+Pour déclencher ces actions à partir d’un événement d’animation ([AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html)), utilisez `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` ou `AnimEventSelectRandomSound`. Le jeu conserve `AnimEventSetAudioClip` uniquement pour les anciens contenus. Marquée `[Obsolete]`, cette méthode n’est plus exposée dans le CCK.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Audio Material Parser](cvr-audio-material-parser) et [CVR Particle Sound](cvr-particle-sound).
+Consultez aussi [CVR Audio Material Parser](cvr-audio-material-parser) et [CVR Particle Sound](cvr-particle-sound).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRAudioDriver` dans `Assembly-CSharp.dll`.

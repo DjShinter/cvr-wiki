@@ -1,37 +1,37 @@
 ---
 title: "绑定列表"
-description: "查阅当前游戏版本中已绑定的所有 Unity、TMPro 和 CVR 类型及成员，了解它们在世界、道具和角色中的可用性，以及访问检查和组件白名单。"
+description: "当前游戏版本为 WASM 绑定的全部 Unity、TMPro 和 CVR 类型及成员，附有各项绑定在世界、道具和 avatar 中的可用性、访问检查规则及组件白名单。"
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-当前游戏版本为 WASM 脚本绑定了 333 种类型，共 4,276 个成员。你可以在本页搜索这些绑定，也可以粘贴脚本，查看它调用了哪些已绑定的 API。每种类型和每个成员都会注明它在世界、道具和角色中的可用性、执行的访问检查，以及游戏加载内容时是否会保留相应组件。脚本只能调用本页列出的类型和成员。
+当前游戏版本为 WASM 脚本绑定了 333 种类型，共 4,276 个成员。本页支持搜索所有绑定，也可以粘贴脚本，查出脚本用到了哪些已绑定的 API。各条目都标明类型或成员在世界、道具和 avatar 中是否可用、调用时会执行哪项访问检查，以及游戏加载内容后是否保留相应的组件。脚本只能调用列表中的类型和成员。
 
-数据取自运行 Unity 6000.3.26f1 的当前游戏版本和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），并在游戏的 public-scripting 2026-11-28 版本（构建 ID 27001621）上核对过。构建内容时，你仍需使用 CCK 支持的 Unity 2021.3.19f1 至 2022.3.61f1。文档链接指向 Unity 6000.3 脚本参考、uGUI 和 TextMeshPro 软件包参考，以及 AI Navigation 软件包参考。CVR 类型链接到 [CVR 宿主函数](cvr-bindings.md)。
+数据来自采用 Unity 6000.3.26f1 的当前游戏版本和 CCK 4.0.3-Preview.2-WASM（WASM 模块 0.0.86），已与 public-scripting 分支 2026-11-28 的游戏版本（构建 ID 27001621）核对。构建内容仍需使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。相关链接分别指向 Unity 6000.3 脚本参考、uGUI、TextMeshPro 和 AI Navigation 的包参考文档，以及 CVR 类型对应的 [CVR 宿主函数](cvr-bindings.md)。
 
-下方的绑定浏览器需要 JavaScript。如果无法运行 JavaScript，可以查阅[类型参考](/wasm/api/types/)中各类型的独立页面，例如 [Physics](/wasm/api/types/unityengine/physics/) 页列出了 `Raycast`、`SphereCast` 和 `OverlapSphere` 的所有重载。你也可以查看 `/assets/wasm-api.json` 中的 JSON 数据。如果你只写道具脚本，可以先读较短的[道具脚本指南](../prop-scripting.md)。
+下方的绑定浏览器依赖 JavaScript。无法运行 JavaScript 时，可查阅[类型参考](/wasm/api/types/)中按类型编排的独立页面，例如 [Physics](/wasm/api/types/unityengine/physics/) 页列出了 `Raycast`、`SphereCast` 和 `OverlapSphere` 的全部重载，也可直接查看 `/assets/wasm-api.json` 中的 JSON 数据。如果只关注道具，可查阅篇幅更短的[道具脚本指南](../prop-scripting.md)。
 
-## 如何阅读标记
+## 可用性标记 [#how-to-read-the-badges]
 
-世界脚本使用世界链接器，道具和角色脚本共用道具链接器。道具链接器缺少的绑定只能在世界里使用。当前游戏版本也没有为角色脚本提供所有者上下文，因此在角色中调用任何执行访问检查的成员都会抛出异常。
+世界脚本通过世界链接器解析绑定，道具和 avatar 脚本则共用道具链接器，因此道具链接器未提供的绑定仅限世界使用。当前游戏版本还缺少 avatar 脚本的所有者上下文，所以 avatar 脚本调用任何需要访问检查的成员时都会抛出异常。
 
 | 标记 | 含义 |
 | --- | --- |
-| 可用（Works） | 已针对这种内容类型绑定。目标通过标明的访问检查后，调用即可执行。 |
-| 部分可用（Limited） | 只有部分功能可用。某些重载可能仅限世界脚本，例如道具脚本无法使用 `new Texture2D(...)`。也可能只支持读取或只支持写入，或组件只在你自己的角色上保留。 |
-| 无效果（Does nothing） | 仅限世界脚本。道具或角色中的调用可以通过编译并加载，但游戏只提供占位实现。它会返回零、false、空值，或一个看似非空但实际无效的句柄为 `0` 的对象，并且不会报错。 |
-| 抛出异常（Throws） | 调用会抛出异常。在角色中，所有执行访问检查的成员都会如此。少数成员在所有已绑定的内容类型中都会抛出异常，例如 `World.Name`、`Player.SetOriginPosition`。`UnityEngine.PhysicsMaterial` 也使用此标记，因为 CCK 模块没有这个类，引用它的代码无法编译。 |
-| 已移除（Stripped） | 组件不在此内容类型的白名单中，游戏加载内容时会将其移除，`GetComponent` 因此找不到它。 |
-| 未列入白名单（Not whitelisted） | 这种组件没有任何白名单规则，游戏会从所有内容类型中移除它。 |
-| 基类（Base class） | 抽象组件基类。将它传给 `GetComponent` 时，可以找到白名单内的任意子类组件。 |
+| 可用（Works） | 已为此内容类型绑定，只要目标通过条目标明的访问检查，调用就会生效。 |
+| 部分可用（Limited） | 部分重载可能仅限世界使用（例如道具中不能用 `new Texture2D(...)`），属性可能只支持读取或只支持写入，组件也可能仅在本地 avatar 上保留。 |
+| 无效果（Does nothing） | 仅限世界使用。在道具或 avatar 中，调用代码可以编译并加载，但游戏只会执行占位实现，返回零、false、空值，或句柄为 `0` 的无效非空对象，且不会报错。 |
+| 抛出异常（Throws） | 在 avatar 中，任何需要访问检查的成员都会抛出异常。少数成员（如 `World.Name`、`Player.SetOriginPosition`）在已绑定的所有内容类型中都会抛出异常。`UnityEngine.PhysicsMaterial` 也用此标记，因为 CCK 模块缺少这个类，引用它的代码无法编译。 |
+| 已移除（Stripped） | 组件未列入该内容类型的白名单，游戏会在加载内容时将其移除，因此无法用 `GetComponent` 找到它。 |
+| 未列入白名单（Not whitelisted） | 组件类型没有对应的白名单规则，因此游戏会从所有内容类型中移除这类组件。 |
+| 基类（Base class） | 抽象组件基类。以该基类作为 `GetComponent` 的查找类型，可找到白名单允许的任意子类组件。 |
 
-访问检查用 `Owner|Scope` 表示。所有者部分决定哪些脚本副本可以调用该成员。`Any` 允许任意世界脚本和道具脚本的所有副本调用，`Self` 则允许世界脚本调用，道具脚本只有生成者那一端的副本可以调用。角色脚本不符合这两种条件。作用域部分决定哪些目标能通过检查。`Self` 只允许访问脚本所属内容的对象，访问其他对象会抛出异常。`Self+ExternalContent` 允许访问脚本所属内容和场景中的其他内容。`Any` 允许任意目标，静态成员和值类型通常使用这一条件。角色只能调用完全没有访问检查的成员。同一属性的读写操作经常采用不同的检查条件，因此两者都会列出。
+访问检查以 `Owner|Scope` 表示，其中所有者一项决定哪些脚本副本可以调用该成员。`Any` 允许所有世界脚本及道具脚本的所有副本调用，而在 `Self` 条件下，世界脚本仍可调用，道具脚本则只有在生成者客户端上的副本才能调用。avatar 脚本在两种条件下均无法通过检查。作用域一项决定调用可以针对哪些对象。`Self` 只允许访问脚本所在内容中的对象，访问其他对象时会抛出异常。`Self+ExternalContent` 还允许访问同一场景中的其他内容，`Any` 则允许任意目标，通常用于静态成员和值类型。avatar 脚本只能调用完全无需访问检查的成员。同一属性的读取和写入往往适用不同的条件，因此列表会分别列出两种操作的检查条件。
 
-组件白名单就是游戏的内容白名单，规定各个组件可以在哪些内容类型（角色、道具、世界）上保留。如果组件只在你自己的角色上保留，标记会注明这一点。
+游戏加载内容时，会根据组件白名单决定在哪些内容类型（avatar、道具、世界）上保留该组件。组件如果只在本地 avatar 上保留，标记会注明这一限制。
 
 <BindingsExplorer />
 
-## 各模块的绑定数量
+## 各模块的绑定数量 [#counts-by-module]
 
 | 模块 | 类型 | 成员 | 仅限世界的成员 |
 | --- | --- | --- | --- |
@@ -46,31 +46,31 @@ sourceHash: "cb9e34e6ba30"
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-枚举以整数形式跨过宿主与模块之间的边界，所以已绑定成员用到的枚举都能用，表中省略了这些类型。可直接复制的值类型（如 `Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Color`、`Matrix4x4`、`Rect` 和 `Bounds`）也不在表中。脚本通过线性内存复制这些值，模块运行时负责实现这些类型的数学运算。
+枚举在模块与宿主之间以整数传递，因此已绑定成员所用的枚举都可使用，无需在列表中单列。可直接复制的值类型（如 `Vector2`、`Vector3`、`Vector4`、`Quaternion`、`Color`、`Matrix4x4`、`Rect` 和 `Bounds`）也无需单列，因为脚本通过线性内存复制这些值，由模块运行时实现相关的数学运算。
 
-嵌套类型和 C# 中一样，用点号表示，例如 `Camera.GateFitParameters`、`ParticleSystem.MainModule`。每种已绑定类型都有一个生成的绑定类 `WasmScripting.Bindings.<Namespace>.<Type>Links`，位于 `Assembly-CSharp.dll` 中。绑定类的名称使用下划线表示嵌套类型，例如 `ParticleSystem_MainModule`。
+列表沿用 C# 的写法，用点号表示嵌套类型（如 `Camera.GateFitParameters` 和 `ParticleSystem.MainModule`）。各已绑定类型都有一个自动生成的绑定类，按 `WasmScripting.Bindings.<Namespace>.<Type>Links` 命名，位于 `Assembly-CSharp.dll` 中。绑定类名中的嵌套类型改用下划线表示，例如 `ParticleSystem_MainModule`。
 
-## 仅限世界的类型
+## 仅限世界的类型 [#world-only-types]
 
-这些类型的所有成员都只绑定到世界链接器，在道具和角色中调用都不会生效。
+下列类型的成员全部由世界链接器绑定，因此道具和 avatar 脚本中的调用均无效果。
 
 | 类型 | 用途 |
 | --- | --- |
-| `UnityEngine.Input` | 读取键盘和鼠标输入。CVR 屏蔽输入时，读取结果会被清空。 |
+| `UnityEngine.Input` | 读取键盘和鼠标输入。CVR 屏蔽输入期间会清空读取值。 |
 | `UnityEngine.ComputeBuffer` | GPU 缓冲区。 |
-| `UnityEngine.ComputeShader` | 调度计算着色器。 |
-| `UnityEngine.GraphicsBuffer` | GPU 缓冲区，包括 `SetData` 和 `GetData`。 |
-| `UnityEngine.AvatarBuilder` | 通过 `BuildHumanAvatar` 和 `BuildGenericAvatar` 在运行时创建 `Avatar` 资源。 |
-| `CVR.World` | 提供当前世界的名称和内容 ID。当前游戏版本中，即使在世界里调用，每个成员也都会抛出 `NotImplementedException`。 |
-| `CVR.WorldSettings` | 设置实例中道具和玩家的可见性。 |
-| `CVR.FileStorage` | 为世界提供按用户划分的文件存储。参见[文件存储](../file-storage.md)。 |
+| `UnityEngine.ComputeShader` | 发起计算着色器调度。 |
+| `UnityEngine.GraphicsBuffer` | GPU 缓冲区，支持 `SetData` 和 `GetData`。 |
+| `UnityEngine.AvatarBuilder` | 在运行时调用 `BuildHumanAvatar` 或 `BuildGenericAvatar` 创建 `Avatar` 资源。 |
+| `CVR.World` | 用于获取当前世界的名称和内容 ID。当前游戏版本中，在世界脚本里调用该类型的任何成员都会抛出 `NotImplementedException`。 |
+| `CVR.WorldSettings` | 控制同一世界实例中道具和玩家的可见性。 |
+| `CVR.FileStorage` | 在世界中按用户分别存储文件，详见[文件存储](../file-storage.md)。 |
 
-`WasmScripting.WorldPermissions` 也仅限世界脚本。许多共享类型也有仅限世界的成员，包括对象构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 和 `new Texture2D` 的所有重载）、全局设置操作（如为 `Physics.gravity` 赋值和调用 `RenderSettings` 的 setter）、直接渲染（`Camera.Render`、命令缓冲区方法和 `RenderParams` 的构造函数），以及导航网格烘焙。道具可以使用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等用于创建值的构造函数。要列出所有仅限世界的成员，请在绑定浏览器中选择「World-only members only」。
+`WasmScripting.WorldPermissions` 同样仅限世界使用。许多共享类型也包含仅限世界的成员，例如创建对象的构造函数（`new GameObject`、`new Material`、`new Mesh`、`new RenderTexture` 和 `new Texture2D` 的所有重载）、用于修改全局状态的成员（如对 `Physics.gravity` 的写入操作和 `RenderSettings` 的写入方法）、直接渲染接口（`Camera.Render`、命令缓冲区方法和 `RenderParams` 构造函数），以及导航网格烘焙接口。道具脚本仍可用 `new MaterialPropertyBlock()`、`new Keyframe(...)` 和 `new Gradient()` 等构造函数创建值。在绑定浏览器中选择「World-only members only」，即可列出所有仅限世界的成员。
 
-## CVR 类型
+## CVR 类型 [#cvr-types]
 
-表中的 CVR 条目是 `CVR` 导入模块中的宿主函数。脚本通过 CCK 存根类访问它们，例如 `CVR.Player`、`CVR.LocalPlayer`、`CVR.Avatar`、`CVR.Prop`、`CVR.Portal`、`CVR.World`、`CVR.WorldSettings`、`WasmScripting.Networking` 和 `WasmScripting.FileStorage`。这些类都位于 `Assembly-CSharp.dll` 中。部分 CCK 辅助功能基于这些调用实现，因此没有单独列在这里。完整的 CVR 接口见 [CVR 宿主函数](cvr-bindings.md)。
+表中的 CVR 条目对应 `CVR` 导入模块的宿主函数。脚本通过 CCK 存根类调用这些函数，例如 `CVR.Player`、`CVR.LocalPlayer`、`CVR.Avatar`、`CVR.Prop`、`CVR.Portal`、`CVR.World`、`CVR.WorldSettings`、`WasmScripting.Networking` 和 `WasmScripting.FileStorage`。这些存根类均位于 `Assembly-CSharp.dll`。部分 CCK 辅助功能是基于这些宿主调用实现的，因此本页未另行列出。完整的 CVR 绑定范围见 [CVR 宿主函数](cvr-bindings.md)。
 
-## 相关页面
+## 相关页面 [#related]
 
-[UnityEngine 绑定范围](unity-surface.md)介绍绑定类的生成方式、可用范围和访问检查。[未开放的 API](not-exposed.md)列出了无法调用的功能和可用的替代方案。[脚本验证器](../validator.mdx)可以按这份绑定列表检查整个脚本。
+[UnityEngine 绑定范围](unity-surface.md)说明绑定类如何生成、如何限制可用范围，以及调用时如何执行访问检查。[未开放的 API](not-exposed.md)列出未开放的功能及其替代方案。[脚本验证器](../validator.mdx)可根据这里的绑定范围检查整个脚本。

@@ -1,33 +1,33 @@
 ---
 title: "Gesty dłoni"
-description: "Wartości, które gra zapisuje do GestureLeft i GestureRight, sposób ich wyznaczania dla poszczególnych typów kontrolerów VR i ich zastosowanie w zablokowanych awatarach."
+description: "Wartości parametrów GestureLeft i GestureRight, zasady rozpoznawania gestów na poszczególnych kontrolerach VR i zastosowanie tych wartości w zablokowanych avatarach."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 sourceHash: "da6f53ec3c80"
 ---
 
-Gra zapisuje gest każdej dłoni w `GestureLeft` i `GestureRight` jako wartość zmiennoprzecinkową od `-1` do `6`. Wartość `-1` oznacza otwartą dłoń, `0` to pozycja neutralna, a zakres od `0` do `1` odpowiada stopniowi zaciśnięcia pięści. Wartości od `2` do `6` oznaczają kolejno kciuk w górę, pistolet, wskazanie palcem, znak zwycięstwa i rock and roll. To, które przyciski lub ułożenia palców dają określoną wartość, zależy od typu kontrolera.
+Każdej dłoni odpowiada osobny parametr, `GestureLeft` lub `GestureRight`, w którym gra zapisuje gest jako wartość zmiennoprzecinkową od `-1` do `6`. Wartość `-1` oznacza otwartą dłoń, `0` oznacza pozycję neutralną, a zakres od `0` do `1` określa stopień zaciśnięcia pięści. Wartości od `2` do `6` odpowiadają kolejno gestom kciuka w górę, pistoletu, wskazania palcem, znaku zwycięstwa i rock and rolla. To, jakie przyciski lub stopnie zgięcia palców dają poszczególne wartości, zależy od typu kontrolera.
 
-## Wartości gestów
+## Wartości gestów [#gesture-values]
 
-CCK definiuje nazwy gestów w `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+Nazwy gestów w CCK określa `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
 
 | Wartość | Gest |
 | --- | --- |
 | `-1` | Otwarta dłoń |
 | `0` | Pozycja neutralna |
-| Od `0` do `1` | Pięść o zmiennym stopniu zaciśnięcia (`1` to w pełni zaciśnięta pięść) |
+| Od `0` do `1` | Pięść o zmiennym stopniu zaciśnięcia (`1` oznacza pełne zaciśnięcie) |
 | `2` | Kciuk w górę |
 | `3` | Pistolet |
 | `4` | Wskazanie palcem |
 | `5` | Znak zwycięstwa (znak pokoju) |
 | `6` | Rock and roll |
 
-`GestureLeftIdx` i `GestureRightIdx` przechowują te same wartości zaokrąglone do liczby całkowitej (zobacz [Parametry komponentu Animator](/avatars/animator-parameters/)). W Lua odczytasz je przez `Player.Core` (zobacz [PlayerAPI](/lua/api/player-api#gesture-values)).
+Parametry `GestureLeftIdx` i `GestureRightIdx` zawierają wartości gestów zaokrąglone do liczb całkowitych (zob. [Parametry komponentu Animator](/avatars/animator-parameters/)). Skrypty Lua odczytują je przez `Player.Core` (zob. [PlayerAPI](/lua/api/player-api#gesture-values)).
 
-## Rozpoznawanie gestów według urządzenia
+## Rozpoznawanie gestów na poszczególnych urządzeniach [#per-device-behaviour]
 
-`CVRXRModule.Update_Gestures()` wybiera jeden z trzech schematów zależnie od typu kontrolera.
+W zależności od typu kontrolera metoda `CVRXRModule.Update_Gestures()` wybiera jeden z trzech sposobów rozpoznawania gestów.
 
 ```csharp
 case eXRControllerType.Index:
@@ -43,25 +43,25 @@ default:
     break;
 ```
 
-### Schemat domyślny (kontrolery typu Touch)
+### Schemat domyślny (kontrolery typu Touch) [#default-touch-style-controllers]
 
-Gra stosuje domyślny schemat dla urządzeń, które nie należą do grup Index, śledzenia dłoni, Vive ani Mixed Reality. Sprawdza dotyk kciuka (dowolny z sygnałów `Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), aktywność spustu (`TriggerTouch` lub `Trigger > 0`) oraz aktywność chwytu (`GripTouch` lub `Grip > 0`).
+Gra stosuje schemat domyślny, jeśli nie rozpozna kontrolera Index, Vive lub Mixed Reality ani trybu śledzenia dłoni. Sprawdza wtedy, czy kontroler wykrywa dotyk kciuka (wystarczy jeden z sygnałów `Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), oraz czy aktywny jest spust (`TriggerTouch` lub `Trigger > 0`) i chwyt (`GripTouch` lub `Grip > 0`).
 
 | Dotyk kciuka | Spust | Chwyt | Gest |
 | --- | --- | --- | --- |
 | nie | nie | nie | `-1` otwarta dłoń |
-| tak | tak | tak | pięść, stopień zaciśnięcia według wartości chwytu |
+| tak | tak | tak | pięść o stopniu zaciśnięcia zależnym od wartości chwytu |
 | nie | tak | `> 0.5` | `2` kciuk w górę |
 | nie | nie | `> 0.5` | `3` pistolet |
 | tak | nie | `> 0.5` | `4` wskazanie palcem |
 | tak | nie | nie | `5` znak zwycięstwa |
 | tak | `> 0.5` | nie | `6` rock and roll |
 
-Każda inna kombinacja daje `0`. Żeby uzyskać gest pięści o zmiennym stopniu zaciśnięcia, uaktywnij wszystkie trzy sygnały. Stopień zaciśnięcia wyznacza oś chwytu.
+Przy każdej innej kombinacji gra zwraca `0`. Gest pięści o zmiennym stopniu zaciśnięcia wymaga dotyku kciuka oraz aktywnego spustu i chwytu, przy czym o stopniu zaciśnięcia decyduje wyłącznie oś chwytu.
 
-### Vive i Windows Mixed Reality
+### Vive i Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
-Gra wyznacza kąt z położenia kciuka na panelu dotykowym (`Primary2DAxis` lub wartość zastępcza, gdy przytrzymujesz emotkę) i wybiera gest według sektora. W obrębie martwej strefy `VrViveGestureDeadZone` spust reguluje stopień zaciśnięcia pięści. Ściśnięcie chwytu powyżej `0.5` bez kliknięcia panelu dotykowego daje `-1`.
+Gra przelicza położenie kciuka na panelu dotykowym na kąt i wybiera gest na podstawie sektora, w którym znajduje się kciuk. Do obliczeń używa `Primary2DAxis` albo wartości zastępczej obowiązującej podczas przytrzymywania emotki. W obrębie martwej strefy `VrViveGestureDeadZone` stopień zaciśnięcia pięści zależy od spustu. Jeśli wartość chwytu przekracza `0.5`, a panel dotykowy nie został kliknięty, gra zwraca `-1`.
 
 | Sektor panelu dotykowego | Lewa dłoń | Prawa dłoń |
 | --- | --- | --- |
@@ -73,14 +73,14 @@ Gra wyznacza kąt z położenia kciuka na panelu dotykowym (`Primary2DAxis` lub 
 | w martwej strefie, bez kliknięcia | wartość spustu | wartość spustu |
 | chwyt `> 0.5`, bez kliknięcia | `-1` | `-1` |
 
-### Index i śledzenie dłoni XR
+### Kontrolery Index i śledzenie dłoni XR [#index-and-xr-hand-tracking]
 
-`Update_Gestures_Index` porównuje znormalizowany stopień zgięcia każdego z pięciu palców z dwoma progami. Wartość poniżej `VrIndexLowerBound` liczy się jako niska, a wartość równa `VrIndexUpperBound` lub wyższa jako wysoka.
+Metoda `Update_Gestures_Index` porównuje znormalizowany stopień zgięcia każdego z pięciu palców z dwoma progami. Za niskie uznaje wartości poniżej `VrIndexLowerBound`, a za wysokie wartości równe `VrIndexUpperBound` lub większe.
 
 | Kciuk | Wskazujący | Środkowy | Serdeczny | Mały | Gest |
 | --- | --- | --- | --- | --- | --- |
 | niska | niska | niska | niska | niska | `-1` otwarta dłoń |
-| dowolny palec z wysoką wartością | | | | | wartość spustu (stopień zaciśnięcia pięści), o ile nie pasuje żaden z poniższych wierszy |
+| co najmniej jeden palec o wysokim stopniu zgięcia | | | | | wartość spustu określająca stopień zaciśnięcia pięści, jeśli układ palców nie odpowiada żadnemu z poniższych wierszy |
 | niska | wysoka | wysoka | wysoka | wysoka | `2` kciuk w górę |
 | niska | niska | wysoka | wysoka | wysoka | `3` pistolet |
 | wysoka | niska | wysoka | wysoka | wysoka | `4` wskazanie palcem |
@@ -88,18 +88,18 @@ Gra wyznacza kąt z położenia kciuka na panelu dotykowym (`Primary2DAxis` lub 
 | wysoka | wysoka | niska | wysoka | wysoka | `6` |
 | wysoka | poniżej górnego progu | co najmniej dolny próg | wysoka | poniżej górnego progu | `6` rock and roll |
 
-Gra zapisuje wynik w `GestureRaw`. Na kontrolerach Index gest przyjmuje tę wartość, gdy jest włączone śledzenie szkieletu dłoni lub rozpoznawanie gestów na podstawie śledzenia palców. W trybie śledzenia dłoni XR gest przyjmuje wartość `GestureRaw`, gdy śledzenie szkieletu dłoni jest włączone, a dłoń nie obsługuje przycisku.
+Gra zapisuje wynik w `GestureRaw` i na kontrolerach Index przyjmuje go jako wartość gestu, jeśli działa śledzenie szkieletu dłoni lub rozpoznawanie gestów na podstawie śledzenia palców. Przy śledzeniu dłoni XR gra korzysta z `GestureRaw`, gdy śledzenie szkieletu dłoni jest włączone, a gracz nie używa tej dłoni do obsługi przycisku.
 
-## Zablokowane awatary
+## Gesty zablokowanych avatarów [#blocked-avatars]
 
-Gdy awatar jest zablokowany, `CVRBlockedAvatarController` pokazuje siatkę dłoni z siedmioma blendshape'ami i steruje nią za pomocą `GestureLeft` i `GestureRight`. Gra przypisuje każdej wartości gestu indeks blendshape'u według tabeli.
+Dla zablokowanego avatara `CVRBlockedAvatarController` wyświetla siatkę dłoni z siedmioma blendshape’ami i steruje nią na podstawie `GestureLeft` i `GestureRight`. Gra przelicza wartości gestów na indeksy blendshape’ów zgodnie z tabelą.
 
-| Gest | Indeks blendshape'u |
+| Gest | Indeks blendshape’u |
 | --- | --- |
 | `-1` otwarta dłoń | `0` |
 | `4` wskazanie palcem | `1` |
 | `3` pistolet | `2` |
 | `5` znak zwycięstwa | `3` |
-| dowolna inna wartość różna od zera (na przykład stopień zaciśnięcia pięści) | `4` |
+| pozostałe wartości niezerowe (na przykład stopień zaciśnięcia pięści) | `4` |
 | `2` kciuk w górę | `5` |
 | `6` rock and roll | `6` |

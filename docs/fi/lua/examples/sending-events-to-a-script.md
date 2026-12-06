@@ -1,15 +1,15 @@
 ---
-title: "Omien tapahtumien lähettäminen skriptille"
-description: "Kutsu toisen Lua-skriptin globaalia funktiota CallGlobalFunction-metodilla."
+title: "Omien tapahtumien välitys skriptille"
+description: "Lua-skripti voi kutsua toisen skriptin globaalia funktiota CallGlobalFunction-metodilla."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Kun haluat kutsua toisen skriptin funktiota, sido sen `CVRLuaClientBehaviour`-komponentti `BoundObjects`-tauluun ja kutsu komponentin metodia `CallGlobalFunction("Name", ...)`. Riittää, että vastaanottavassa skriptissä on samanniminen globaali funktio.
+Lua-skripti voi kutsua toisen skriptin funktiota. Sido vastaanottavan skriptin `CVRLuaClientBehaviour`-komponentti `BoundObjects`-tauluun ja kutsu komponentin metodia `CallGlobalFunction("Name", ...)`. Vastaanottavaan skriptiin tarvitaan vain globaali funktio, jonka nimi vastaa kutsussa annettua nimeä.
 
-## Lähettävä skripti
+## Lähettävä skripti [#sending-script]
 
-Sido vastaanottavan skriptin komponentti lähettäjän Bound Objects -kentässä nimellä `OtherScript`.
+Lisää vastaanottavan skriptin komponentti lähettävän skriptin Bound Objects -kenttään nimellä `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Vastaanottava skripti
+## Vastaanottava skripti [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Huomioitavaa
+## Kutsujen rajaukset [#notes]
 
-Näin voit kutsua vain globaaleja funktioita. Määritä avainsanalla `local` funktiot, jotka haluat pitää skriptin sisäisinä. Tapahtumafunktioiden nimet, kuten `Update` ja `OnTriggerEnter`, aiheuttavat virheen.
+Näin voi kutsua vain globaaleja funktioita, joten merkitse skriptin sisäiseen käyttöön tarkoitetut funktiot avainsanalla `local`. Tapahtumafunktion nimellä, esimerkiksi nimellä `Update` tai `OnTriggerEnter`, tehty kutsu hylätään.
 
-Molemmat skriptit toimivat samalla peliasiakkaalla, joten muille pelaajille ei lähetetä mitään. Sivulta [Lua Behaviour](../api/lua-behaviour) löydät komponenttiviitteen muut käytettävissä olevat jäsenet.
+Koska kumpikin skripti suoritetaan samalla peliasiakkaalla, kutsusta ei välity mitään muille pelaajille. Komponenttiviitteen muut käytettävissä olevat jäsenet on lueteltu sivulla [Lua Behaviour](../api/lua-behaviour).

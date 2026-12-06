@@ -1,11 +1,11 @@
 ---
 title: "Exemplos de scripts Lua"
-description: "Exemplos completos de scripts em Lua para o ChilloutVR."
+description: "Scripts completos em Lua para uso no ChilloutVR."
 tags: [lua, example]
 sourceHash: "b6f1a29fc7b7"
 ---
 
-Cada exemplo é um script completo que você pode adicionar a um `CVRLuaClientBehaviour`. Cada script foi escrito para um tipo específico de conteúdo (prop, avatar ou mundo). Confira as orientações da página antes de reaproveitar um script em outro contexto.
+Cada exemplo traz um script completo, pronto para ser adicionado a um componente `CVRLuaClientBehaviour`. Como cada script foi escrito para um tipo específico de conteúdo (prop, avatar ou mundo), confira as orientações da página antes de reutilizá-lo em outro contexto.
 
 | Exemplo | O que faz |
 |---------|--------------|

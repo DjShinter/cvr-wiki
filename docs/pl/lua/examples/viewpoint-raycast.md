@@ -1,13 +1,13 @@
 ---
-title: "Rzutowanie promienia z punktu widzenia gracza"
-description: "Skrypt awatara, który rzutuje promień z punktu widzenia gracza używającego awatara i sprawdza trafienia w warstwy wody i innych graczy."
+title: "Rzutowanie promienia z punktu widoku gracza"
+description: "Skrypt avatara rzutuje promień z punktu widoku lokalnego gracza, uwzględniając warstwy wody i innych graczy."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Ten skrypt awatara rzutuje promień z punktu widzenia gracza, który używa awatara, i wypisuje informację o trafieniu. Działa wyłącznie na awatarze i tylko u gracza, który go używa. W każdym innym przypadku sam się usuwa.
+Skrypt rzutuje promień z punktu widoku lokalnego gracza i wypisuje informację o trafieniu. Działa tylko w avatarze i tylko na kliencie gracza, który z niego korzysta. W pozostałych przypadkach sam się usuwa.
 
-Promień trafia wyłącznie w kolidery innych graczy i warstwę wody. Skrypt rzutuje go tylko wtedy, gdy twój parametr podstawowy `Toggle` ma wartość `1`. Ustawisz ją w Big Menu.
+Promień może trafić tylko w kolidery innych graczy lub w obiekty z warstwy wody. Skrypt rzutuje go wyłącznie wtedy, gdy parametr podstawowy `Toggle` lokalnego gracza ma wartość `1`, którą można ustawić w menu Big Menu.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Oczekiwany wynik
+## Przykładowy wynik [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

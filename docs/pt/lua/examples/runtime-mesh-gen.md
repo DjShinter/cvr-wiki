@@ -1,17 +1,17 @@
 ---
-title: "Geração de malha em tempo de execução (cubo que balança)"
-description: "Um script de mundo que gera a malha de um cubo por código, a atribui a um MeshFilter e a um MeshCollider e faz os vértices oscilarem."
+title: "Geração de malha em tempo de execução (cubo oscilante)"
+description: "Um script de mundo cria por código a malha de um cubo, atribui o resultado ao Mesh Filter e ao Mesh Collider e faz os vértices oscilarem."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Este script de mundo gera a malha de um cubo inteiramente por código, atribui a malha a um `MeshFilter` e a um `MeshCollider` vinculados e faz os vértices oscilarem a cada quadro. Os construtores de malha só funcionam em scripts de mundo.
+O script cria a malha do cubo inteiramente por código e a atribui ao `MeshFilter` e ao `MeshCollider` vinculados para então fazer os vértices oscilarem a cada quadro. O exemplo precisa ser executado como script de mundo, pois os construtores de malha só funcionam nesse contexto.
 
-A oscilação serve para demonstrar o efeito. Atualizar uma malha a cada quadro tem um custo alto. Em um mundo que você pretende usar, gere as malhas uma vez e mantenha-as estáticas.
+Use a oscilação apenas como demonstração. Como atualizar uma malha a cada quadro tem um custo alto, gere as malhas uma única vez e mantenha-as estáticas no conteúdo final do mundo.
 
-Depois de cada alteração, o script desativa e reativa o componente MeshCollider para que o Unity reconheça a nova forma de colisão.
+Como solução de contorno, o script desativa e reativa o Mesh Collider após cada alteração na malha para que a nova forma de colisão passe a valer.
 
-Em Bound Objects, vincule o componente MeshFilter como `meshFilter` e o componente MeshCollider como `meshCollider`. Vincule os componentes diretamente. Se você preferir vincular os GameObjects, altere o código para chamar `GetComponent` em cada um deles.
+Em Bound Objects, vincule diretamente o Mesh Filter como `meshFilter` e o Mesh Collider como `meshCollider`. Se optar por vincular os GameObjects, altere o código para chamar `GetComponent` em cada um deles.
 
 ```lua
 

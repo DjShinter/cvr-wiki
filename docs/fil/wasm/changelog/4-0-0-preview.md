@@ -1,270 +1,270 @@
 ---
-title: Mga preview build ng 4.0.0
-description: Mga build ng WASM CCK mula 4.0.0 Preview.11.WASM.1 hanggang Preview.27-WASM.27.
+title: Mga preview build ng CCK 4.0.0
+description: Hanay ng mga preview build ng WASM CCK 4.0.0 mula Preview.11.WASM.1 hanggang Preview.27-WASM.27.
 tags: [wasm, changelog, history]
 sourceHash: "b4e4ff841386"
 ---
 
-Ito ang mga preview build para sa closed testing, mula sa unang labas ng WASM hanggang sa huling build ng `Preview.27`. Nasa ibaba ang mga pinakabagong entry.
+Saklaw ng talaang ito ang mga preview build para sa saradong testing, mula sa unang labas ng WASM hanggang sa huling build ng `Preview.27`. Nasa ibaba ang pinakabagong mga entry.
 
-## 4.0.0-Preview.11.WASM.1
+## 4.0.0-Preview.11.WASM.1 [#400-preview11wasm1]
 
-Unang build na ibinigay sa grupo para sa closed testing ng WASM.
+Ito ang unang build na ipinamahagi sa grupong nagsasagawa ng saradong testing ng WASM.
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang component na `CVRDataStore`. Wala itong binding at para lang ito sa mga modder. Idinagdag ang `TimeSinceAFK` sa `CVRParameterStream` at ang `DisplayGroupDetailPage` sa `CVRInteractable`. Nagkaroon ng preview ng panorama sa build panel at binago ang pag-capture ng portal para sa mga bagong panorama ng portal na may depth. Nilalaktawan ang validation ng paggamit ng VRAM para sa mga world.
+Idinagdag ang component na `CVRDataStore` para lamang sa mga modder, at wala itong anumang binding. Idinagdag din ang `TimeSinceAFK` sa `CVRParameterStream` at ang `DisplayGroupDetailPage` sa `CVRInteractable`. May preview na ng panorama sa build panel, at inangkop ang pag-capture ng portal sa mga bagong panorama ng portal na may depth. Nilalaktawan ang pagsusuri sa paggamit ng VRAM kapag world ang bina-build.
 
-Inayos ang autofix ng `CVRInteractable` para sa mga network ID na nagkakasalungat. Inayos ang proseso ng pag-upload. May status na sa server para sa bawat file at may bagong upload endpoint na tumatanggap ng mga update sa variable at partial upload. Binago ang test mode para mauna ang pagproseso ng content bago ang mga lifetime event. Inayos ang error ng LTCGI adapter kapag gamit ang pinakabagong LTCGI.
+Inayos ang awtomatikong pagwawasto ng `CVRInteractable` sa magkakasalungat na network ID. Sa pag-upload, may status na sa server para sa bawat file at may bagong endpoint na sumusuporta sa pag-update ng mga variable at sa bahagyang pag-upload. Binago ang test mode upang maproseso muna ang content bago mangyari ang mga lifetime event. Inayos din ang error sa LTCGI adapter kapag ginagamit ang pinakabagong bersiyon ng LTCGI.
 
 **WASM**
 
-Inayos ang pag-test sa Play Mode. Puwede nang tumawag ang `CVRInteractable` ng method sa WASM. Tawagin ang `TriggerScriptEvent` sa `WasmBehaviour` mo at ipasa ang pangalan ng method. Dapat may `[ExternallyVisible]` ang method. Awtomatikong dina-download at ine-extract ang WASM module sa `%APPDATA%` (sa `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` sa mga sumunod na bersiyon).
+Inayos ang pag-test sa Play Mode. Makakatawag na ang `CVRInteractable` sa isang method sa WASM sa pamamagitan ng `TriggerScriptEvent` sa `WasmBehaviour`. Ipasa ang pangalan ng method sa tawag at tiyaking may attribute na `[ExternallyVisible]` ang method. Awtomatikong dina-download at ine-extract ang WASM module sa `%APPDATA%` (`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` sa mga sumunod na bersiyon).
 
-**[nakumpirma]** Kasama ang Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`). May mga native library para sa Windows, Linux, macOS-x64 at macOS-arm64.
+**[nakumpirma]** Kasama sa build ang Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`), pati ang mga native library para sa Windows, Linux, macOS-x64 at macOS-arm64.
 
-## 4.0.0-Preview.11-WASM.2
+## 4.0.0-Preview.11-WASM.2 [#400-preview11-wasm2]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang pag-test ng mga world nang lokal o sa Play Mode. Dati, hindi ito gumagana dahil ina-unload ang mga orihinal na scene. **WASM.** Gumagawa ang isang `MenuItem` ng `WasmBehaviour` gamit ang simpleng template.
+Naayos ang pag-test ng mga world nang lokal at sa Play Mode, na dating nabibigo dahil ina-unload ang mga orihinal na scene. **WASM.** May `MenuItem` na bumubuo ng `WasmBehaviour` mula sa isang payak na template.
 
-## 4.0.0-Preview.11-WASM.3
+## 4.0.0-Preview.11-WASM.3 [#400-preview11-wasm3]
 
-**Post ng dev**
+**Tala ng developer**
 
-**WASM.** In-update ang module para gumana ang Interactable.
+**WASM.** Gumagana na ang Interactable matapos i-update ang module.
 
-## 4.0.0-Preview.11-WASM.4
+## 4.0.0-Preview.11-WASM.4 [#400-preview11-wasm4]
 
-WASM ang branch. **20022802** ang Build ID.
+Branch na WASM, Build ID na **20022802**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Inantala ang `EnvConfig` para maiwasan ang crash kapag nagpapalit ng build target habang nagbubukas ang editor. **WASM.** Posibleng naayos na ang maling pag-initialize ng WASM sa mga world build, sa lokal na testing at sa karaniwang pag-upload.
+Ipinagpaliban ang pag-initialize ng `EnvConfig` upang maiwasan ang crash kapag nagpapalit ng build target habang nagbubukas ang editor. **WASM.** Posibleng naayos na ang problema sa pag-initialize ng WASM kapag nagbi-build ng world para sa lokal na testing o karaniwang pag-upload.
 
-**[nakumpirma]** Ibinalik ang pag-initialize ng `WasmScriptingBridge` na ginagamit ng code ng mga event sa mga sumunod na build.
+**[nakumpirma]** Muling gumagana ang pag-initialize ng `WasmScriptingBridge`, na tinutukoy ng code para sa mga event sa mga sumunod na build.
 
-## 4.0.0-Preview.11-WASM.5
+## 4.0.0-Preview.11-WASM.5 [#400-preview11-wasm5]
 
-WASM ang branch. **20023329** ang Build ID.
+Branch na WASM, Build ID na **20023329**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Gumagana na ang `OnBecameVisible` at `OnBecameInvisible`. Idinagdag ang `LocalPlayer.GetPosition()` at `GetRotation()`.
+Ikinonekta ang `OnBecameVisible` at `OnBecameInvisible`, at idinagdag ang `LocalPlayer.GetPosition()` at `GetRotation()`.
 
-## 4.0.0-Preview.11-WASM.6
+## 4.0.0-Preview.11-WASM.6 [#400-preview11-wasm6]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang world build na nakakasira ng data ng lightmapping ng target na scene. **WASM.** Idinagdag ang project descriptor component. Posibleng gumana sa Linux, pero wala pang test.
+Inayos ang problema sa pag-build ng world na sumisira sa lightmapping data ng target na scene. **WASM.** Idinagdag ang project descriptor component. Posibleng suportado na ang Linux, bagaman hindi pa ito nasubukan.
 
-## 4.0.0-Preview.12-WASM.8
+## 4.0.0-Preview.12-WASM.8 [#400-preview12-wasm8]
 
-Nilaktawan ang 7. Ayon sa archive, walang inilabas na pampublikong build.
+Nilaktawan ang build 7 dahil, ayon sa archive, hindi ito inilabas sa publiko.
 
-**Post ng dev**
+**Tala ng developer**
 
-**WASM.** Inayos ang `CCKWasmProjectDescriptor`. Idagdag ito sa root ng content para magamit mo ang toggle ng debugging, sapilitang pagsama ng mga script, mga define ng project at pag-override ng external project directory. May mga karagdagang pag-aayos para sa Linux. Idinagdag ang option na "Verbose Wasm Build".
+**WASM.** Inayos ang `CCKWasmProjectDescriptor`. Idagdag ito sa root ng content upang magamit ang toggle para sa debugging, matiyak na kasama ang mga tinukoy na script, magtakda ng mga define ng project o mag-override gamit ang folder ng external na project. May mga karagdagang pag-aayos para sa suporta sa Linux at idinagdag ang opsyong “Verbose Wasm Build”.
 
-## 4.0.0-Preview.12-WASM.9
+## 4.0.0-Preview.12-WASM.9 [#400-preview12-wasm9]
 
-**Post ng dev**
+**Tala ng developer**
 
-**WASM.** Ginawa ulit ang mga link gamit ang inayos na `WasmBinder`. In-update ang bersiyon ng module.
+**WASM.** Muling binuo ang mga link gamit ang itinamang `WasmBinder` at in-update ang bersiyon ng module.
 
-## 4.0.0-Preview.12-WASM.10
+## 4.0.0-Preview.12-WASM.10 [#400-preview12-wasm10]
 
-NAK ang pansamantalang branch. **20249206** ang Build ID.
+Pansamantalang branch na NAK, Build ID na **20249206**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang `LocalPlayer.Get/SetVelocity` at ang mga property na `LocalPlayer.Get/Set` para sa posisyon, rotation at velocity.
+Idinagdag ang `LocalPlayer.Get/SetVelocity`, pati ang mga property na `LocalPlayer.Get/Set` para sa posisyon, rotation at velocity.
 
-Inayos ang source generator ng serializer. Gumagana na ang mga `WasmBehaviour` na nasa namespace at tama na ang paghawak ng serializer sa mga auto-property ng instance. Naayos din ang pagpalya ng AssetBundle build dahil sa "unserializable types" sa nabuong shadow class.
+Sa pag-aayos ng source generator ng serializer, gumana na ang mga `WasmBehaviour` na nakapaloob sa namespace at tama na ang pagproseso sa mga auto-property ng instance. Naayos din ang problema sa pag-build ng AssetBundle na dulot ng mga type na hindi ma-serialize sa nabuong shadow class.
 
-**[konteksto]** Pansamantalang inilabas ito sa branch na `NAK` dahil nagkaproblema ulit ang build configuration ng WASM branch.
+**[konteksto]** Sa branch na `NAK` pansamantalang inilabas ang build na ito dahil muling nagkaproblema sa configuration ng build sa branch na WASM.
 
-## 4.0.0-Preview.12-WASM.12
+## 4.0.0-Preview.12-WASM.12 [#400-preview12-wasm12]
 
-Nilaktawan ang 11.
+Nilaktawan sa talaan ang build 11.
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang mga event na `OnPortalCreated(Portal portal)` at `OnPortalDestroyed(Portal portal)`. Nilagyan ng mga binding ang `CustomRenderTexture`, `Texture2DArray` at `Texture3D`.
+Kasama sa mga idinagdag ang mga event na `OnPortalCreated(Portal portal)` at `OnPortalDestroyed(Portal portal)`, pati ang mga binding para sa `CustomRenderTexture`, `Texture2DArray` at `Texture3D`.
 
-Binago ang pag-initialize at pag-deserialize ng WasmBehaviour at ang pagtawag sa mga method nito. **Hindi na kailangan ng reflection** sa panig ng module. Idinagdag ang toggle na `Enable Reflection` sa project descriptor kung kailangan mo pa rin ito.
+Matapos baguhin ang pag-initialize at pag-deserialize ng WasmBehaviour at ang pagtawag sa mga method nito, **hindi na kailangan ng reflection** sa module. Idinagdag ang toggle na `Enable Reflection` sa project descriptor para sa mga kasong kailangan pa rin ito.
 
-## 4.0.0-Preview.12-WASM.13
+## 4.0.0-Preview.12-WASM.13 [#400-preview12-wasm13]
 
-WASM ang branch. **20599241** ang Build ID.
+Branch na WASM, Build ID na **20599241**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang pag-serialize ng `List<Object>` at `List<WasmBehaviour>`.
+Naayos ang pag-serialize ng `List<Object>` at `List<WasmBehaviour>`.
 
-## 4.0.0-Preview.12-WASM.14
+## 4.0.0-Preview.12-WASM.14 [#400-preview12-wasm14]
 
-WASM ang branch. Ginamit ulit ang Build ID na **20599241**.
+Branch na WASM, muling ginamit ang Build ID na **20599241**.
 
-**Post ng dev**
+**Tala ng developer**
 
-**Idinagdag ang sistema ng mga pahintulot.** May ilang dating gumagana na sadyang pinatigil, gaya ng `Instantiate` sa mga prop at avatar. Karamihan sa mga pumalya ay di-sinasadya dahil may mga binding pa na hindi tugma sa default na pahintulot.
+**Bagong sistema ng mga pahintulot.** Sadyang pinatigil ang ilang dating gumagana, gaya ng `Instantiate` sa mga prop at avatar. Karamihan sa mga nasira ay hindi sinasadya dahil hindi pa angkop ang mga default na pahintulot sa lahat ng binding.
 
-Hindi na pinapatigil ang VM kapag nagta-throw ng exception ang isang binding. Ipinapasa ang exception sa guest at doon ito tina-throw. Idinagdag ang serialization ng struct na nakaligtaan dati. Inayos ang maling paggana ng attribute na `[SerializeField]`.
+Kapag naglalabas ng exception ang isang binding, patuloy na tumatakbo ang VM dahil ipinapasa ang exception sa guest at doon ito inilalabas. Idinagdag ang suporta sa pag-serialize ng struct, na nakaligtaan dati, at inayos ang problema sa attribute na `[SerializeField]`.
 
-## 4.0.0-Preview.12-WASM.15
+## 4.0.0-Preview.12-WASM.15 [#400-preview12-wasm15]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang pagpalya ng serialization ng `sbyte`. Awtomatikong inaalis sa WASM module build ang mga attribute na para lang sa Unity Editor (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip`, `Header`). Gamitin ang define na `UNITY_EDITOR_ATTRIBUTES` kung gusto mong isama ang mga ito.
+Naayos ang pag-serialize ng `sbyte`. Hindi na kasama sa nabuong WASM module ang mga attribute na para lamang sa Unity Editor (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip`, `Header`) maliban kung naka-enable ang define na `UNITY_EDITOR_ATTRIBUTES`.
 
-## 4.0.0-Preview.13-WASM.16
+## 4.0.0-Preview.13-WASM.16 [#400-preview13-wasm16]
 
-WASM ang branch. **20913710** ang Build ID.
+Branch na WASM, Build ID na **20913710**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang paghawak sa `WasmBehaviour` gamit ang `Instantiate`, `AddComponent` at `GetComponent`. Nagbabalik na ang `GetComponent` ng object na ang aktuwal na type ay katumbas ng type ng nakuhang component.
+Inayos ang paghawak sa `WasmBehaviour` sa `Instantiate`, `AddComponent` at `GetComponent`. Nagbabalik na rin ang `GetComponent` ng object na ang aktuwal na type ay tugma sa type ng nakuhang component.
 
-**Idinagdag ang API na `CVRInput`.** May sarili nang input module ang WASM. Puwedeng mag-set ng input ang mga script ng world at ng sarili mong avatar. Inayos din ang `FileStorage` para makagawa ito ng mga directory na ginagamit nito.
+**Bagong API na `CVRInput`.** May sarili nang input module ang WASM, kaya makapagtatakda ng input ang mga script ng world at ng sariling avatar ng lokal na manlalaro. Inayos din ang `FileStorage` upang magawa nito ang mga folder na kailangan nito.
 
-## 4.0.0-Preview.13-WASM.17
+## 4.0.0-Preview.13-WASM.17 [#400-preview13-wasm17]
 
-WASM ang branch. **20940079** ang Build ID.
+Branch na WASM, Build ID na **20940079**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang mga VR input na hindi gumagana sa WASM input module. Inayos ang `FileStorage` na nagbabalik ng file na may null na pointer.
+Gumagana na ang mga VR input sa input module ng WASM, at inayos din ang problemang nagbabalik ang `FileStorage` ng file na may null na pointer.
 
-## 4.0.0-Preview.13-WASM.18
+## 4.0.0-Preview.13-WASM.18 [#400-preview13-wasm18]
 
-WASM ang branch. **21097861** ang Build ID.
+Branch na WASM, Build ID na **21097861**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang mga binding ng `GraphicsBuffer` na kailangan ng mga compute shader. Idinagdag ang mga binding ng `GeometryUtility` at `CVRCamera`. Idinagdag ang mga define para tumakbo sa mga context na Avatar, Prop at World (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
+Naayos ang mga binding ng `GraphicsBuffer` na kailangan para sa mga compute shader. Idinagdag din ang mga binding para sa `GeometryUtility` at `CVRCamera`, pati ang mga define para sa pagpapatakbo sa mga context ng avatar, prop at world (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
 
-## 4.0.0-Preview.13-WASM.18.1
+## 4.0.0-Preview.13-WASM.18.1 [#400-preview13-wasm181]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang conflict ng `Newtonsoft.Json` assembly na kasama sa CCK sa ibang mga `Newtonsoft.Json` assembly.
+Naayos ang pagsasalungatan ng `Newtonsoft.Json` assembly na kasama sa CCK at ng ibang `Newtonsoft.Json` assembly.
 
-## 4.0.0-Preview.16-WASM.18.1
+## 4.0.0-Preview.16-WASM.18.1 [#400-preview16-wasm181]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang pag-upload sa mga bersiyon ng Unity 2022.
+Gumagana na ang pag-upload sa mga bersiyon ng Unity 2022.
 
-## 4.0.0-Preview.16-WASM.19
+## 4.0.0-Preview.16-WASM.19 [#400-preview16-wasm19]
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang `Unity.Mathematics` sa WASM module. Inayos ang pagkasira ng module kapag may mga type na puwedeng i-serialize na may higit sa isang partial definition. Inalis ang requirement na "reflection must be enabled" sa ilang bahagi ng runtime.
+Isinama ang `Unity.Mathematics` sa WASM module at inayos ang problemang nasisira ang module kapag may mga type na puwedeng i-serialize at may higit sa isang partial definition. Hindi na rin kailangang i-enable ang reflection sa ilang bahagi ng code na tumatakbo sa runtime.
 
-## 4.0.0-Preview.16-WASM.20
+## 4.0.0-Preview.16-WASM.20 [#400-preview16-wasm20]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang mga behaviour na hindi gumagana kapag hindi direktang nagmamana sa `WasmBehaviour`. Inilapat din sa `Object.Instantiate` ang mga pag-aayos para gumana ito nang walang reflection.
+Gumagana na ang mga behaviour na di-tuwirang nagmamana sa `WasmBehaviour`, at inilapat din sa `Object.Instantiate` ang mga pag-aayos para gumana ito kahit naka-disable ang reflection.
 
-## 4.0.0-Preview.16-WASM.20.1
+## 4.0.0-Preview.16-WASM.20.1 [#400-preview16-wasm201]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang mga event sa laro na hindi gumagana.
+Naibalik ang paggana ng mga event sa laro.
 
-## 4.0.0-Preview.16-WASM.20.2
+## 4.0.0-Preview.16-WASM.20.2 [#400-preview16-wasm202]
 
-**Post ng dev**
+**Tala ng developer**
 
-Inayos ang problema kaya gumagana na ulit ang mga event ng `WasmBehaviour`.
+Gumagana na muli ang lahat ng event ng `WasmBehaviour`.
 
-## 4.0.0-Preview.16-WASM.21
+## 4.0.0-Preview.16-WASM.21 [#400-preview16-wasm21]
 
-**Post ng dev**
+**Tala ng developer**
 
-Binago ang serialization at naglagay ng test framework para mahuli ang mga problemang bumabalik dahil sa pagbabago ng code. Idinagdag ang serialization ng `UnityEvent` sa mga `WasmBehaviour`. **Sa loob lang ng sarili mong code** ito magagamit. Para ito sa mga drag-and-drop na prefab na puwedeng ikonekta ng mga user na hindi gumagamit ng WASM. Inayos ang mga method ng `GetComponent` na hindi pa gumagana kapag naka-disable ang reflection.
+Binago ang serialization at nagdagdag ng test framework upang matukoy kung may nasirang dating gumagana. Maaari nang i-serialize ang `UnityEvent` sa mga `WasmBehaviour`, **sa sariling code lamang**. Para ito sa mga prefab na naidaragdag gamit ang drag and drop at maaaring ikonekta ng mga user na hindi gumagamit ng WASM. Inayos din ang mga method ng `GetComponent` na hindi pa gumagana kapag naka-disable ang reflection.
 
-## 4.0.0-Preview.22-WASM.22
+## 4.0.0-Preview.22-WASM.22 [#400-preview22-wasm22]
 
-WASM ang branch. **22346714** ang Build ID.
+Branch na WASM, Build ID na **22346714**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang mga event ng `ISerializableCallbackReceiver` (OnBeforeSerialize / OnAfterDeserialize).
+Kasama na ang mga event ng `ISerializableCallbackReceiver` (OnBeforeSerialize at OnAfterDeserialize).
 
-**Idinagdag ang API na `WorldPermissions`.** Puwede mong tingnan ang kasalukuyang mga pahintulot at humiling ng pagbabago nang isang beses kada session. Idinagdag sa WasmBehaviour ang event na `OnWorldPermissionsChanged`. **Kailangan na ang pahintulot na User Identity para sa `UserId` at `Username`.** Kontrolado ang File Storage ng mga pahintulot na File Storage, Read Raw Files at File Storage Limit. Inilipat ang path ng storage ng file ng world sa `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. Idinagdag ang UI ng World Permissions. Buksan ang World Details menu, tapos ang Permissions. Puwedeng humiling ang isang world nang isang beses kada session gamit ang `WorldPermissions.RequestPermissions(...)`.
+**Bagong API na `WorldPermissions`.** Maaaring tingnan ang kasalukuyang mga pahintulot at humiling ng pagbabago nang isang beses bawat session. Idinagdag din ang event na `OnWorldPermissionsChanged` sa WasmBehaviour. **Kailangan ang pahintulot na User Identity para magamit ang `UserId` at `Username`.** Nakasalalay naman ang paggamit ng File Storage sa mga pahintulot na File Storage, Read Raw Files at File Storage Limit. Inilipat ang path ng storage ng file ng world sa `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. May bago ring interface para sa mga pahintulot sa world sa ilalim ng Permissions sa World Details. Maaaring magpakita ang isang world ng prompt para sa pahintulot nang isang beses bawat session gamit ang `WorldPermissions.RequestPermissions(...)`.
 
-DarkRift client ID na ang ginagamit para makilala ang mga manlalaro sa network. Dati, hash ng GUID ng manlalaro ang gamit. Binago ang pamamahala sa mga handle ng WASM access manager. **Gumagamit na ng epoch interruption ang VM para magpatupad ng limitasyon**, na mas mabilis kaysa Wasmtime fuel. Pinasimple ang code ng serialization at inalis ang mga magic number.
+DarkRift client ID na ang gamit upang tukuyin ang mga manlalaro sa network, na dati ay tinutukoy gamit ang hash ng GUID ng manlalaro. Muling binuo ang pamamahala ng mga handle sa WASM access manager. **Epoch interruption na ang ginagamit sa pagpapatupad ng mga limitasyon ng VM** dahil mas mahusay ang performance nito kaysa Wasmtime fuel. Pinasimple rin ang code ng serialization at inalis ang mga magic number.
 
-## 4.0.0-Preview.27-WASM.23
+## 4.0.0-Preview.27-WASM.23 [#400-preview27-wasm23]
 
-`feature_wasm` ang branch. **22724834** ang Build ID.
+Branch na `feature_wasm`, Build ID na **22724834**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Magagamit na ng mga world ang tatlong bagong API sa **Prop** na `SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` at `ResetCollisionExcludeLayers()`. Ginawa rin ang mga ito para sa mga avatar, pero hindi pa maayos ang mga binding.
+Magagamit na ng mga world ang tatlong bagong API ng **Prop** na `SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` at `ResetCollisionExcludeLayers()`. Binuo rin ang mga ito para sa mga avatar, ngunit hindi pa maayos ang pagkaka-bind.
 
-## 4.0.0-Preview.27-WASM.24
+## 4.0.0-Preview.27-WASM.24 [#400-preview27-wasm24]
 
-`feature_wasm` ang branch. **22727107** ang Build ID.
+Branch na `feature_wasm`, Build ID na **22727107**.
 
-**Post ng dev**
+**Tala ng developer**
 
-Idinagdag ang **API na `WasmUtils`**.
+Idinagdag ang **API na `WasmUtils`** na may sumusunod na mga method.
 
-| Signature |
+| Signature ng method |
 | --- |
 | `CVRScriptObjectContext GetObjectContext()` |
 | `CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` |
 | `CVRScriptOwnerContext GetOwnerContext()` |
 
-Kapag nag-throw ng exception ang isang binding, kasama na ang pangalan ng binding class sa log ng Unity. Hindi mo na kailangang lagyan ng try/catch ang bawat tawag mula sa guest.
+Kapag naglabas ng exception ang isang binding, itinatala na sa log ng Unity kung aling binding class ang pinagmulan. Dahil dito, hindi na kailangang balutin ng try/catch ang bawat tawag mula sa guest.
 
-## 4.0.0-Preview.27-WASM.25
+## 4.0.0-Preview.27-WASM.25 [#400-preview27-wasm25]
 
-`feature_wasm` ang branch. **22791065** ang Build ID.
+Branch na `feature_wasm`, Build ID na **22791065**.
 
-**Post ng dev**
+**Tala ng developer**
 
-May mga idinagdag sa **LocalPlayer** na para lang sa world.
+Idinagdag sa **LocalPlayer** ang sumusunod na mga member na para lamang sa world.
 
-| Miyembro | Mga tala |
+| Member | Paglalarawan |
 | --- | --- |
-| `IgnoreCollision(Collider collider, bool ignore)` | Gumagamit ng `Physics.IgnoreCollision` para sa lahat ng collider ng manlalaro. |
-| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Itinatago ng head-hiding system ang ulo ng lokal na manlalaro kapag tumakbo ang `OnPreCull` ng camera na ipinasa mo. |
+| `IgnoreCollision(Collider collider, bool ignore)` | Tinatawag ang `Physics.IgnoreCollision` para sa lahat ng collider ng manlalaro. |
+| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Kapag tinawag ang `OnPreCull` ng camera na ipinasa sa method, itinatago ng system ang ulo ng lokal na manlalaro. |
 | `Respawn()` | Wala |
 
-Idinagdag ang mga method na `SetPropVisibility(bool)` at `SetPlayerVisibility(bool)` sa bagong **WorldSettings** API na para lang sa world. Pareho ang epekto ng mga ito sa `CVRWorld.SetPlayerPropVisibility` at `SetPlayerRemotePlayerVisibility`. Inalis ang mga stub na `CanUseFileStorage` at `RequestUseFileStorage` na wala nang gamit sa `FileStorage`.
+Kasama sa bagong API na **WorldSettings**, na para lamang sa world, ang `SetPropVisibility(bool)` at `SetPlayerVisibility(bool)`. Katumbas ng mga ito ang epekto ng `CVRWorld.SetPlayerPropVisibility` at `SetPlayerRemotePlayerVisibility`, ayon sa pagkakasunod. Ang mga stub na `CanUseFileStorage` at `RequestUseFileStorage` ay inalis sa `FileStorage` dahil wala nang gamit ang mga ito.
 
-**[nakumpirma]** Wala na sa kasalukuyang `FileStorage` shim ng CCK ang mga helper na `CanUseFileStorage` at `RequestUseFileStorage`. Tawagin ang `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` at tingnan ang `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` sa `OnWorldPermissionsChanged` bago gumamit ng storage ng file.
+**[nakumpirma]** Sa kasalukuyang shim ng CCK para sa `FileStorage`, wala na ang mga helper na `CanUseFileStorage` at `RequestUseFileStorage`. Humiling ng pahintulot sa pamamagitan ng `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` at suriin ang `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` sa `OnWorldPermissionsChanged` upang magamit lamang ang storage ng file kapag pinapayagan ito.
 
-## 4.0.0-Preview.27-WASM.26
+## 4.0.0-Preview.27-WASM.26 [#400-preview27-wasm26]
 
-`feature_wasm` ang branch. **22792582** ang Build ID.
+Branch na `feature_wasm`, Build ID na **22792582**.
 
-**Post ng dev**
+**Tala ng developer**
 
-| API | Miyembro | Mga tala |
+| API | Member | Paglalarawan |
 | --- | --- | --- |
-| **LocalPlayer** (para lang sa world) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Mas mahusay at mas tiyak ang resulta kaysa sa magkasunod na tawag sa `SetPosition` at `SetRotation`. I-set ang `updateGround = true` para kalkulahin ulit ang pagkakakabit sa lupa o platform. |
-| **LocalPlayer** (para lang sa world) | `SignalDiscontinuity()` | Tawagin ito pagkatapos mong ilipat ang manlalaro. Lalaktawan ng dynamics ng avatar at interpolation ng remote na manlalaro ang galaw sa pagitan ng dalawang posisyon. Diretso itong mag-snap sa bagong puwesto sa paningin ng mga lokal at remote na manlalaro. |
-| **Networking** | `long GetServerStartTime()` | Unix timestamp (ms) ng pagsisimula ng server. |
-| **Networking** | `long GetServerUptime()` | Tagal ng pagtakbo ng server (ms). |
+| **LocalPlayer** (para lamang sa world) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Mas episyente at mas madaling matukoy ang magiging resulta kaysa kapag magkasunod na tinatawag ang `SetPosition` at `SetRotation`. Itakda ang `updateGround = true` upang kalkulahin muli kung paano nakakabit ang manlalaro sa lupa o platform. |
+| **LocalPlayer** (para lamang sa world) | `SignalDiscontinuity()` | Tawagin matapos ilipat ang manlalaro. Lalaktawan ng dynamics ng avatar at ng interpolation para sa remote na manlalaro ang galaw sa pagitan ng dalawang posisyon, kaya diretsong lilipat sa bagong posisyon ang avatar sa paningin ng lokal at remote na mga manlalaro. |
+| **Networking** | `long GetServerStartTime()` | Unix timestamp ng pagsisimula ng server, sa ms. |
+| **Networking** | `long GetServerUptime()` | Tagal nang tumatakbo ang server, sa ms. |
 
-## 4.0.0-Preview.27-WASM.27
+## 4.0.0-Preview.27-WASM.27 [#400-preview27-wasm27]
 
-`feature_wasm` ang branch. **22810120** ang Build ID.
+Branch na `feature_wasm`, Build ID na **22810120**.
 
-> *"Maraming breaking change sa mga kasalukuyang API sa build na ito. Gaya ng nabanggit namin dati, nasa unang yugto pa tayo ng pagdisenyo at development. Madalas ang ganitong mga pagbabago, at karaniwan ay kailangan mong mag-compile ulit at ayusin ang code mo kapag nagbago ang mga API."*
+> *"Maraming breaking change sa mga kasalukuyang API sa build na ito. Gaya ng nabanggit na, nasa unang yugto pa ang pagdidisenyo at pagbuo, kaya madalas mangyayari ang ganitong mga pagbabago. Kapag nagbago ang mga API, karaniwang kailangang i-compile muli at bahagyang ayusin ang code."*
 
-**Breaking change. Naging mga method na `Get*()` ang mga property.** Ayon sa team, ginawa ito para mas halata ang gastos ng marshalling. Sa mga API lang na galing sa CVR ito ipinapatupad. Pinag-uusapan pa ang isa pang refactor. Posibleng lagyan ng suffix na `Api` ang lahat ng CVR API (gaya ng `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi`, `CloneApi`) para maiwasan ang mga conflict sa pangalan ng `UnityEngine.Avatar` at ng `CVRAvatar` component.
+**Breaking change sa mga property na pinalitan ng mga method na `Get*()`.** Ayon sa team, mas madaling makita sa ganitong anyo ang kailangan pang pagproseso para sa marshalling. Sa mga API na ibinibigay ng CVR lamang ito ipinapatupad, kaya hindi saklaw ang mga API ng UnityEngine at ng mga library. Pinag-uusapan din ang isa pang pagbabago sa pagkakaayos ng code. Maaaring lagyan ng suffix na `Api` ang lahat ng CVR API (gaya ng `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi` at `CloneApi`) upang maiwasan ang salungatan ng pangalan sa `UnityEngine.Avatar` at sa component na `CVRAvatar`.
 
-**Refactor ng Prop**
+**Mga pagbabago sa Prop**
 
-| Dati | Ngayon |
+| Dating anyo | Bagong anyo |
 | --- | --- |
 | Property na `Spawner` | `GetSpawner()` |
 | Property na `RootObject` | `GetRootObject()` |
@@ -272,9 +272,9 @@ Idinagdag ang mga method na `SetPropVisibility(bool)` at `SetPlayerVisibility(bo
 | Property na `Name` | `GetName()` |
 | Property na `ContentId` | `GetContentId()` |
 
-**Refactor ng Player**
+**Mga pagbabago sa Player**
 
-| Dati | Ngayon |
+| Dating anyo | Bagong anyo |
 | --- | --- |
 | `UserId` | `GetUserId()` |
 | `Username` | `GetUsername()` |
@@ -283,9 +283,9 @@ Idinagdag ang mga method na `SetPropVisibility(bool)` at `SetPlayerVisibility(bo
 | `VoicePoint` | `GetVoicePoint()` |
 | `ViewPoint` | `GetViewPoint()` |
 
-**Refactor ng Avatar**
+**Mga pagbabago sa Avatar**
 
-| Dati | Ngayon |
+| Dating anyo | Bagong anyo |
 | --- | --- |
 | `Wearer` | `GetWearer()` |
 | `RootObject` | `GetRootObject()` |
@@ -293,6 +293,6 @@ Idinagdag ang mga method na `SetPropVisibility(bool)` at `SetPlayerVisibility(bo
 | `Name` | `GetName()` |
 | `ContentId` | `GetContentId()` |
 
-Idinagdag din sa **Avatar** ang `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` at `ResetCollisionExcludeLayers()`.
+Kasama rin sa mga idinagdag sa **Avatar** ang `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` at `ResetCollisionExcludeLayers()`.
 
-Gumagana na ang API na `CVR.Avatar` at mga binding nito (halimbawa, `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`). Inayos ang mga lifetime check na pumapalya mula nang baguhin ang paghawak sa mga handle ng access manager. **Inalis ang `Username` sa mga sakop ng pahintulot na User Identity sa world.** Hindi na kailangan ng `GetUsername()` ang `AccessUserIdentity`, pero kailangan pa rin ito ng `GetUserId()`. Idinaan sa exception interop ang mga binding ng Avatar, Prop at Player. Kasama na rin ang pangalan ng binding class sa log kapag may exception mula sa binding.
+Naiugnay na ang API na `CVR.Avatar` at ang mga binding nito, kaya gumagana na ang mga tawag gaya ng `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`. Inayos ang mga pagsusuri sa lifetime na hindi gumagana nang tama mula nang baguhin ang pamamahala ng mga handle sa access manager. **Inalis ang `Username` sa saklaw ng pahintulot na User Identity sa world**, kaya hindi na kailangan ng `GetUsername()` ang `AccessUserIdentity`, bagaman kailangan pa rin ito ng `GetUserId()`. Binalot na sa exception interop ang mga binding ng Avatar, Prop at Player, at kapag may exception mula sa binding, kasama na sa log kung aling binding class ang pinagmulan.

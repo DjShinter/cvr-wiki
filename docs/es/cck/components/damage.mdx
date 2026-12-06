@@ -1,55 +1,55 @@
 ---
 title: "Damage"
-description: "Añade daño a un colisionador o sistema de partículas para Combat System, con multiplicadores, atenuación y daño periódico."
+description: "Define el daño que puede infligir un colisionador o un sistema de partículas en el Combat System, con multiplicadores, atenuación y daño periódico."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-`Damage` permite infligir daño por contacto. Colócalo en un colisionador configurado como activador, en un sistema de partículas con colisiones o junto a un [CVR Damage Raycaster](cvr-damage-raycaster), que requiere este componente. Puede dañar tanto a jugadores con [Combat System](combat-system) como a objetos con [Object Health](object-health).
+`Damage` define el daño que se inflige por contacto. Se coloca en un colisionador de activación, en un sistema de partículas con colisiones o junto a un [CVR Damage Raycaster](cvr-damage-raycaster), que requiere el componente. El daño alcanza a cualquier entidad con salud que entre en contacto con la fuente, ya sea un jugador del [Combat System](combat-system) o un objeto con [Object Health](object-health).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido en props y mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
-| `damageType` | `DamageType` | `Stack` | Reserva que recibe el daño. Consulta los tipos de daño más abajo. |
-| `damageAmount` | `float` | `10` | Daño que se inflige una sola vez al entrar en contacto. Un valor negativo cura. |
+| `damageType` | `DamageType` | `Stack` | Determina qué reserva recibe el daño según los tipos de la tabla siguiente. |
+| `damageAmount` | `float` | `10` | Daño que se aplica una vez al iniciarse el contacto. Si el valor es negativo, el efecto es curativo. |
 | `damageOverTimeAmount` | `float` | `0` | Daño por segundo. |
-| `damageOverTimeDuration` | `float` | `0` | Segundos durante los que se sigue infligiendo daño periódico tras el contacto. |
-| `damageOverTimeContact` | `bool` | `false` | También aplica daño periódico en cada fotograma mientras dure el contacto con el activador. |
-| `healthMultiplier` | `float` | `1` | Multiplicador del daño a la salud. |
-| `armorMultiplier` | `float` | `1` | Multiplicador del daño a la armadura. |
-| `shieldMultiplier` | `float` | `1` | Multiplicador del daño al escudo. |
-| `enableFalloff` | `bool` | `false` | Reduce el daño con la distancia. |
-| `falloffDistance` | `float` | `5` | Distancia a la que la curva de atenuación llega a su extremo. |
-| `falloffCurve` | `AnimationCurve` | lineal de 1 a 0 | Multiplicador que se obtiene al evaluar la curva en `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | También aplica la atenuación al daño periódico. |
+| `damageOverTimeDuration` | `float` | `0` | Duración, en segundos, del daño periódico a partir del contacto. |
+| `damageOverTimeContact` | `bool` | `false` | Hace que el daño periódico se aplique también en cada fotograma mientras se mantenga el contacto con el activador. |
+| `healthMultiplier` | `float` | `1` | Factor por el que se multiplica el daño que recibe la salud. |
+| `armorMultiplier` | `float` | `1` | Factor por el que se multiplica el daño que recibe la armadura. |
+| `shieldMultiplier` | `float` | `1` | Factor por el que se multiplica el daño que recibe el escudo. |
+| `enableFalloff` | `bool` | `false` | Activa la reducción del daño en función de la distancia. |
+| `falloffDistance` | `float` | `5` | Distancia en la que termina la curva de atenuación. |
+| `falloffCurve` | `AnimationCurve` | lineal de 1 a 0 | Curva que se evalúa en `distance / falloffDistance` para obtener el multiplicador. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Extiende la atenuación al daño periódico. |
 
-### Tipos de daño
+### Tipos de daño [#damage-types]
 
 | Valor | Efecto |
 |-------|--------|
-| `Stack` (0) | Afecta primero al escudo, después a la armadura y al final a la salud. Cada reserva tiene su propio multiplicador. |
-| `Shield` (1) | Solo afecta al escudo. |
-| `Armor` (2) | Solo afecta a la armadura. |
-| `Health` (3) | Solo afecta a la salud. |
+| `Stack` (0) | Aplica el daño primero al escudo, luego a la armadura y por último a la salud, con el multiplicador correspondiente a cada reserva. |
+| `Shield` (1) | El escudo recibe todo el daño. |
+| `Armor` (2) | La armadura recibe todo el daño. |
+| `Health` (3) | La salud recibe todo el daño. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-El componente `Damage` describe el daño. El componente receptor `Health` (Combat System u Object Health) busca `Damage` en el otro colisionador o sistema de partículas mediante `GetComponentInParent` y aplica el daño.
+El componente `Damage` contiene los ajustes, y la aplicación del daño corre a cargo del componente receptor `Health`, ya sea el Combat System o el Object Health. Al detectar el contacto, el receptor busca `Damage` a partir del colisionador o del sistema de partículas de la fuente mediante `GetComponentInParent` y aplica el daño que corresponda.
 
 | Evento | Efecto |
 |--------|--------|
-| Entrada en el activador | Inflige `damageAmount` una vez y aplica daño periódico durante `damageOverTimeDuration` segundos si `damageOverTimeAmount` es distinto de cero. |
-| Permanencia en el activador | Si `damageOverTimeContact` está activado, inflige `damageOverTimeAmount * deltaTime` en cada fotograma. |
-| Colisión de partículas | Las partículas que chocan con el receptor infligen daño en el punto de colisión. |
+| Entrada en el activador | Aplica `damageAmount` una vez e inicia el daño periódico durante `damageOverTimeDuration` segundos si `damageOverTimeAmount` es distinto de cero. |
+| Permanencia en el activador | Con `damageOverTimeContact` activado, se aplican `damageOverTimeAmount * deltaTime` puntos de daño en cada fotograma. |
+| Colisión de partículas | Cada partícula que choca con el receptor inflige daño en el punto de colisión. |
 
-Para calcular la atenuación, el juego mide la distancia entre el origen del daño y el receptor y la limita a `falloffDistance`. Si el receptor es Combat System, usa la posición del jugador local.
+Para calcular la atenuación, se mide la distancia entre la fuente de daño y el receptor, con un máximo de `falloffDistance`. Si el receptor es el Combat System, la distancia se mide hasta la posición del jugador local.
 
-Un receptor derribado deja de recibir daño. En Combat System, los jugadores de tu equipo solo pueden hacerte daño si está activado el fuego amigo.
+Mientras está derribado, el receptor no recibe daño. El Combat System ignora el daño entre jugadores del mismo equipo salvo que esté activado el fuego amigo.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
-[Gun Controller](gun-controller) es el componente que se usa normalmente para lanzar proyectiles con Damage. El código está en `ABI.CCK.Components.Damage` y `ABI.CCK.Scripts.Health`, en `Assembly-CSharp.dll`.
+Lo habitual es usar un [Gun Controller](gun-controller) para disparar proyectiles con el componente Damage. Los tipos `ABI.CCK.Components.Damage` y `ABI.CCK.Scripts.Health` se encuentran en `Assembly-CSharp.dll`.

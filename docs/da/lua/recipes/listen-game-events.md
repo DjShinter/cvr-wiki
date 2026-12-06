@@ -1,15 +1,15 @@
 ---
-title: "Lyt til spilhændelser"
-description: "Et script, der logger spilhændelser for instanser, spillere og avatarer og tjekker, hvem der bruger avataren eller har spawnet proppen."
+title: "Lytning efter spilhændelser"
+description: "Et script, der skriver spilhændelser for instanser, spillere og avatarer til loggen, med en kontrol for scripts på avatarer og props."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Du lytter til en spilhændelse ved at definere en global funktion med hændelsens navn. Scriptet her logger hændelser for instanser, spillere og avatarer. Du finder den fulde liste under [Hændelser](../api/events).
+En global funktion med samme navn som en spilhændelse bliver kaldt, når hændelsen udløses. Eksemplet skriver hændelser for instanser, spillere og avatarer til loggen. Den fulde liste står under [Hændelser](../api/events).
 
-Du kan sætte scriptet på en verden, prop eller avatar. Scripts på avatarer og props kører på alle klienter, der indlæser dem. Derfor begynder hver funktion med et `if`-tjek, som afslutter funktionen med det samme, hvis du hverken bruger avataren eller har spawnet proppen.
+Scriptet kan knyttes til en verden, en prop eller en avatar. Da avatarscripts og propscripts kører på alle klienter, der indlæser dem, begynder hver hændelsesfunktion med en `if`-betingelse. Den afslutter funktionen med det samme på en avatar, hvis den lokale spiller ikke bruger avataren, eller på en prop, hvis den lokale spiller ikke selv har spawnet proppen.
 
-Kommentarerne `--#region` og `--#endregion` er valgfrie. Nogle kodeeditorer genkender dem som afgrænsninger for blokke, du kan folde sammen og ud igen.
+Kommentarerne `--#region` og `--#endregion` er valgfrie markeringer, som nogle kodeeditorer bruger til at afgrænse kodeblokke, du kan folde sammen og ud.
 
 ```lua
 

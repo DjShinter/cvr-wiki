@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "Den globale værdi DebugAPI og dens RuntimeGizmos tegner linjer, pile, former, collidere, meshes og tekst fra hændelsen OnDrawRuntimeGizmos."
+description: "Med RuntimeGizmos i den globale værdi DebugAPI kan Lua-scripts tegne linjer, pile, figurer, collidere, mesh og tekst, når spillet kalder OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-Med `DebugAPI.RuntimeGizmos` kan du tegne figurer som linjer og kugler samt tekst i spillet, så du kan se, hvad dit script gør. Kald kun tegnemetoderne i en `OnDrawRuntimeGizmos()`-funktion. Slå eksperimentelle gizmoer og gizmoer af typen Lua til i spillets indstillinger for at se dem.
+`DebugAPI.RuntimeGizmos` tegner blandt andet linjer, kugler og tekst direkte i spillet, så du kan se, hvad scriptet gør under kørsel. Kald kun tegnemetoderne fra funktionen `OnDrawRuntimeGizmos()`, og slå både eksperimentelle gizmoer og gizmoer af typen Lua til i spillets indstillinger for at se resultatet.
 
-## Hvornår tegnes gizmoer?
+## Visning af gizmoer [#when-gizmos-are-drawn]
 
-Hvis dit script definerer en global `OnDrawRuntimeGizmos()`-funktion, registrerer komponenten en gizmo, mens den er slået til. Spillet kalder funktionen, hver gang det tegner gizmoer. Spilleren skal slå både eksperimentelle gizmoer og Lua-kategorien til i sine indstillinger for at se dem. Sørg derfor for, at spilmekanikken også virker uden gizmoerne.
+Hvis scriptet definerer en global funktion med navnet `OnDrawRuntimeGizmos()`, registrerer Lua-komponenten en gizmo under kørsel, så længe komponenten er slået til. Spillet kalder funktionen, hver gang det tegner gizmoer, hvilket kun sker hos spillere, der har slået både eksperimentelle gizmoer og Lua-kategorien til. Lad derfor spilmekanikken fungere uafhængigt af gizmoerne.
 
-Hvis du kalder en tegnemetode uden for `OnDrawRuntimeGizmos()`, får du en fejl.
+Kald til tegnemetoder uden for `OnDrawRuntimeGizmos()` giver en fejl.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Egenskab | Beskrivelse |
 | --- | --- |
-| `RuntimeGizmos` | Objektet til at tegne gizmoer, som er beskrevet nedenfor. |
+| `RuntimeGizmos` | Objekt med de tegnemetoder og egenskaber, der er beskrevet nedenfor. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Egenskaber
+### Egenskaber [#properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `Color : Color` | Standardfarve for tegnekald, hvor du udelader farven. |
-| `Opacity : float` | Standardopacitet for tegnekald, hvor du udelader opaciteten. |
+| `Color : Color` | Den farve, tegnemetoden bruger, hvis kaldet ikke angiver en farve. |
+| `Opacity : float` | Den opacitet, tegnemetoden bruger, hvis kaldet ikke angiver en opacitet. |
 
-### Metoder
+### Metoder [#methods]
 
-Hver metode har også to overbelastninger. De tager enten `Color` eller både `Color` og `opacity` som de sidste argumenter.
+Hver metode har desuden to overbelastninger, der udvider argumentlisten med enten `Color` alene eller både `Color` og `opacity` til sidst.
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | En linje. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | En pil fra `from` til `to`. |
-| `DrawSphere(Vector3 position, float radius)` | En kugle. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | En kasse. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | En cylinder. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | En kegle. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Et mesh. |
-| `DrawCollider(Collider collider)` | Formen på én collider. |
-| `DrawColliders(Collider[] colliders)` | Formen på hver af flere collidere. |
-| `DrawText(Vector3 position, string text, float size)` | En tekstetiket. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Tegner en linje. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Tegner en pil fra `from` til `to`. |
+| `DrawSphere(Vector3 position, float radius)` | Tegner en kugle. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Tegner en kasse. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Tegner en cylinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Tegner en kegle. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Tegner et mesh. |
+| `DrawCollider(Collider collider)` | Tegner formen på én collider. |
+| `DrawColliders(Collider[] colliders)` | Tegner formen på hver af de angivne collidere. |
+| `DrawText(Vector3 position, string text, float size)` | Viser en tekstetiket. |
 
-## Eksempel
+## Eksempel [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

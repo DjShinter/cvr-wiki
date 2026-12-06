@@ -1,13 +1,13 @@
 ---
-title: "Text in der Benutzeroberfläche ausgeben"
-description: "Setze aus Lua den Text einer Komponente vom Typ TextMeshPro, TextMeshProUGUI oder Unity UI Text (Legacy)."
+title: "Textausgabe in der Benutzeroberfläche"
+description: "Ein Lua-Skript kann den angezeigten Text in TextMeshPro, TextMeshProUGUI und der älteren Komponente Unity UI Text setzen."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Um aus einem Skript Text anzuzeigen, binde das GameObject mit dem Text als `textGameObject`. Suche darauf anhand des Typnamens nach der Komponente `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` oder `UnityEngine.UI.Text` und setze `text`. Das Textobjekt muss zu deinen eigenen Inhalten gehören, denn Schreibzugriffe auf fremde Inhalte sind gesperrt.
+Für die Textausgabe wird das GameObject mit der Textkomponente als `textGameObject` gebunden. Das Skript ruft die Komponente anhand ihres Typnamens `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` oder `UnityEngine.UI.Text` ab und setzt anschließend die Eigenschaft `text`. Das Textobjekt muss zu demselben Inhalt gehören wie das Skript, da Schreibzugriffe außerhalb dieses Inhalts abgewiesen werden.
 
-## TextMeshPro (Variante ohne Canvas)
+## TextMeshPro ohne Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (Variante mit Canvas)
+## TextMeshPro mit Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Unity UI Text (Legacy, nicht empfohlen)
+## Unity UI Text aus älteren Versionen (nicht empfohlen) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

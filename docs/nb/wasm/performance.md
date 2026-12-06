@@ -1,15 +1,15 @@
 ---
 title: Ytelse
-description: "Hold WASM-skriptene i CVR raske. Gjør færre kall over VM-grensa, ta vare på verdier du har lest, og unngå å tildele minne for hvert bilde."
+description: "Hold WASM-skript i CVR raske med færre kall mellom gjest og vert. Gjenbruk verdier fra verten og unngå minnetildeling for hvert bilde."
 tags: [wasm, performance]
 sourceHash: "bca39a300405"
 ---
 
-Det som koster mest i et WASM-skript i CVR, er kall over grensa mellom gjest og vert. Alle Unity- og CVR-kall må gå gjennom bindingskoden, som pakker om argumentene. Beregninger inne i gjesten (`Mathf`, `Vector3`, LINQ over samlinger i gjesten) koster lite i forhold. Ta vare på verdier du har hentet, bruk API-er som samler flere operasjoner i ett kall, og unngå minnetildeling i kode som kjører for hvert bilde.
+Når WASM-skript i CVR går tregt, skyldes det som regel kall mellom gjest og vert, fordi bindingskoden må klargjøre data for overføring ved hvert Unity- eller CVR-kall. Arbeid i gjesten (`Mathf`, `Vector3` og LINQ over samlinger i gjesten) koster lite til sammenligning. Ta derfor vare på verdier du har hentet, bruk API-er som samler flere operasjoner i ett kall der de finnes, og unngå minnetildeling i kode som kjører for hvert bilde.
 
-## Hva vertskall koster
+## Kostnaden ved vertskall [#the-interop-cost-model]
 
-Et kall fra skriptet ditt til et Unity- eller CVR-API går omtrent slik.
+Et kall fra skriptet til et Unity- eller CVR-API følger i grove trekk denne rekkefølgen.
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -23,13 +23,13 @@ Et kall fra skriptet ditt til et Unity- eller CVR-API går omtrent slik.
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Hver tur til verten og tilbake trekker fra VM-ens beregningsbudsjett. Rekvisitter og avatarer får opptil 50 ms per kall og 50 ms per sekund. Verdener får opptil 200 ms per kall og 200 ms per sekund. Hvis skriptet bruker tid raskere enn beregningspotten fylles opp, tømmes potten, og hvert kall får bare minstebudsjettet på 2 ms eller 10 ms. Se [Grenser](limits.md#compute-budget) for detaljene.
+Tiden det tar å gjøre et kall til verten og få svaret tilbake, trekkes i sin helhet fra VM-ens beregningsbudsjett. For propper og avatarer er grensen 50 ms per kall og 50 ms per sekund, mens verdener får opptil 200 ms per kall og 200 ms per sekund. Hvis skriptet bruker budsjettet raskere enn det fylles opp, tømmes potten, og hvert kall begrenses til minstebudsjettet på 2 ms eller 10 ms. Se [Grenser](limits.md#compute-budget) for detaljene.
 
-## Ta vare på verdier du har hentet
+## Gjenbruk av verdier fra verten [#cache-what-you-fetched]
 
-Hvis du leser en egenskap fra verten hver gang du bruker den, betaler du for hele vertskallet hver gang. Les egenskapen én gang, og bruk den lokale variabelen om igjen.
+Å lese en egenskap på nytt hver gang verdien trengs, koster et helt vertskall per avlesning. Les heller verdien én gang, og ta vare på den i en lokal variabel som du kan bruke flere ganger.
 
-### Unødvendige kall
+### Unødvendige kall [#bad]
 
 ```csharp
 void Update()
@@ -40,7 +40,7 @@ void Update()
 }
 ```
 
-### Færre kall
+### Gjenbruk av referansen [#good]
 
 ```csharp
 void Update()
@@ -50,30 +50,30 @@ void Update()
 }
 ```
 
-Behold verdiene så lenge det gir mening.
+Behold hver verdi så lenge den kan brukes om igjen.
 
-| Når | Hva du bør ta vare på |
+| Tidspunkt | Verdier som kan gjenbrukes |
 |-------|---------------|
-| Én gang i Start | Referanser til komponenter skriptet eier (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` på eget rotobjekt og startposisjonen. |
-| Én gang per hendelse | Midlertidige referanser som bare trengs i den ene hendelsesbehandleren (kollidererens `gameObject` eller håndtaket til en spillers avatar). |
-| Unngå i Update | Oppslag som `GameObject.Find` for hvert bilde. |
+| Én gang i Start | Referanser til komponenter som skriptet eier (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` på skriptets eget rotobjekt og startposisjonen. |
+| Én gang per hendelse | Midlertidige referanser som bare trengs i den aktuelle hendelsesbehandleren, for eksempel colliderens `gameObject` eller håndtaket til en spillers avatar. |
+| Utenfor Update | Unngå å gjenta oppslag som `GameObject.Find` for hvert bilde. |
 
-## Samle flere operasjoner i ett kall
+## Flere operasjoner i ett kall [#use-batched-apis]
 
-Ett kall med alle verdiene koster mindre enn flere kall som hver må krysse grensa for å hente eller skrive én verdi.
+Det koster mindre å overføre alle dataene i ett kall enn å gjøre et eget kall mellom gjest og vert for hver enkelt verdi.
 
 | I stedet for | Bruk |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| Gjentatte kall til `Material.SetFloat` / `SetColor` / `SetVector` | Bygg en `MaterialPropertyBlock` én gang, og bruk den i ett kall til `Renderer.SetPropertyBlock` |
-| Ett kall per element ved lesing eller skriving av en stor tabell | Ett kall til `ReadBlock` / `WriteBlock` med en `Span<T>` |
-| `a.position.x`, `a.position.y`, `a.position.z` | Les `a.position` én gang inn i en lokal `Vector3` |
+| Flere kall til `Material.SetFloat` / `SetColor` / `SetVector` | Opprett én `MaterialPropertyBlock` og ta den i bruk med ett kall til `Renderer.SetPropertyBlock` |
+| Lesing eller skriving av ett element om gangen i en stor tabell | Ett samlet kall til `ReadBlock` / `WriteBlock` med en `Span<T>` |
+| `a.position.x`, `a.position.y`, `a.position.z` | Les `a.position` én gang og lagre verdien i en lokal variabel av typen `Vector3` |
 
-Slå opp i [API-referansen](/wasm/api/) for å se om du kan hente eller skrive alle verdiene i ett kall.
+Slå opp i [API-referansen](/wasm/api/) om det finnes et kall som kan lese eller skrive flere verdier samlet, før du bruker egenskaper som bare gir tilgang til én verdi om gangen.
 
-## Gjør beregningene i gjesten
+## Beregninger i gjesten [#push-computation-into-the-guest]
 
-Ren C#-kode for matematikk, strengbehandling, sortering, parsing og LINQ over samlinger i gjesten kjører helt inne i WASM-modulen, uten vertskall. Den kjører like fort som AOT-kompilert .NET. Les verdiene du trenger én gang, gjør jobben i gjesten, og skriv resultatet tilbake én gang.
+Ren C#-kode for beregninger, strengbehandling, sortering, parsing og LINQ over samlinger i gjesten kjører i sin helhet i WASM-modulen. Den gjør ingen vertskall og kjører like raskt som AOT-kompilert .NET-kode. Les inn verdiene du trenger én gang, bearbeid dem i gjesten og skriv resultatet tilbake i ett kall.
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -85,7 +85,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-I denne varianten må du innom verten for hver koordinat.
+Varianten nedenfor gjør derimot et eget vertskall for hver koordinat.
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -95,20 +95,20 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Pass på minnetildeling for hvert bilde
+## Minnetildeling for hvert bilde [#watch-per-frame-allocations]
 
-Du tildeler minne hver gang du bruker `new T[]`, interpolerer en `string` eller kaller `.ToArray()` med LINQ. Gjesten har bare én tråd, og minneoppryddingen kjører på den samme tråden. En stor opprydding kan få et kall til å nå epokefristen.
+Skriptet tildeler minne hver gang det bruker `new T[]`, interpolerer en `string` eller kaller LINQ-metoden `.ToArray()`. Siden minneoppryddingen kjører på gjestens eneste tråd, kan en omfattende opprydding føre til at epokefristen utløper før kallet er ferdig.
 
-### Minnetildelinger du bør unngå i `Update` / `FixedUpdate`
+### Unødvendige minnetildelinger i `Update` / `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
 
 | Kode | Kostnad |
 |------|------|
-| `$"{a} / {b}"` | Strenginterpolering tildeler minne. Begrens HUD-oppdateringer til omtrent 10 Hz (se [04: Rundeløp med tidtaking](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Tildeler minne. |
-| `new` med en referansetype | Tildeler minne. Bruk helst strukturer som er verdityper. |
-| Funksjoner som fanger lokale variabler (`() => localVar`) | Tildeler minne til en lukning. |
+| `$"{a} / {b}"` | Hver strenginterpolering krever en minnetildeling. Begrens derfor oppdateringen av HUD til rundt 10 Hz. Se [04: Rundeløp med tidtaking](examples/04-racing-system.md). |
+| `list.ToArray()` / `list.ToList()` | Hvert kall tildeler minne. |
+| `new` på en referansetype | Tildeler minne når objektet opprettes. Bruk helst strukturer, som er verdityper. |
+| Funksjoner som fanger opp lokale variabler (`() => localVar`) | Tildeler minne når lukningen opprettes. |
 
-Hvis du trenger en arbeidsbuffer for hvert bilde, tildeler du den én gang og beholder den på skriptkomponenten.
+Hvis koden trenger en arbeidsbuffer for hvert bilde, oppretter du bufferen én gang og lar skriptkomponenten beholde den mellom kallene.
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -120,27 +120,27 @@ void Update()
 }
 ```
 
-## Bruk bare hendelsene du trenger
+## Kostnaden ved hendelsesabonnement [#dont-subscribe-what-you-dont-need]
 
-Under bygging settes et bitflagg for hvert hendelsesmetodenavn som blir funnet. For hvert flagg som er satt, sender verten den tilsvarende hendelsen til VM-en din. Definerer du `OnPlayerTriggerEnter(Player)` på en skriptkomponent som ikke trenger triggere, sender verten likevel en hendelse til VM-en hver gang en spiller går inn i en trigger under innholdsrota. Fjern tomme hendelsesmetoder og metoder du ikke lenger bruker. De koster tid hver gang verten sender hendelsen.
+Byggeverktøyet skanner skriptet og setter et bitflagg for hvert navn på en hendelsesmetode som det finner. Verten sender den tilsvarende hendelsen til VM-en for hvert flagg som er satt. Hvis du definerer `OnPlayerTriggerEnter(Player)` på en skriptkomponent som ikke bruker triggere, sender verten likevel en hendelse hver gang en spiller går inn i et triggervolum under innholdets rotobjekt. Selv en tom hendelsesmetode eller en som er blitt til overs, koster tid når verten sender hendelsen. Fjern derfor hendelsesmetoder du ikke bruker.
 
-## Les verdier i riktig fase
+## Avlesning i riktig oppdateringsfase [#sample-at-the-right-phase]
 
 | Fase | Brukes til |
 |-------|---------|
-| `PostLateUpdate` | Les spillerens endelige positur etter Avatar IK og Network IK. I `Update` og `LateUpdate` er posituren ennå ikke ferdig. |
-| `FixedUpdate` | Arbeid som følger fysikken. I CVR følger `Time.fixedDeltaTime` skjermens oppdateringsfrekvens (30 Hz til 144 Hz), så du kan ikke ta 50 Hz for gitt. |
-| `Update` | Visuelle oppdateringer, inndata og reaksjoner som ikke styres av fysikken. |
+| `PostLateUpdate` | Les spillerens endelige positur etter at Avatar IK og Network IK har kjørt. I `Update` og `LateUpdate` er posituren ennå ikke ferdig beregnet. |
+| `FixedUpdate` | Oppgaver som styres av fysikken. I CVR varierer `Time.fixedDeltaTime` med skjermens oppdateringsfrekvens (fra 30 Hz til 144 Hz), så 50 Hz er ingen fast verdi for hvor ofte fasen kjører. |
+| `Update` | Visuelle oppdateringer, behandling av inndata og reaksjoner som er uavhengige av fysikken. |
 
-20 enkle skriptkomponenter som kjører `Update` ved 60 Hz med to vertskall hver, gir 2400 vertskall per sekund. Det går fint. Med 200 komponenter og 20 vertskall i hver `Update` får du 240 000 vertskall per sekund. Da kan du måle forskjellen.
+Med 20 enkle skriptkomponenter som gjør to vertskall hver i `Update` ved 60 Hz, blir det 2400 vertskall per sekund, en uproblematisk belastning. Med 200 komponenter og 20 vertskall i hver `Update` ved samme frekvens stiger tallet til 240 000 kall per sekund, noe som gir et målbart utslag.
 
-## Ytelsesmåling
+## Ytelsesmåling [#profiling]
 
-Foreløpig finnes det ikke noe profileringsverktøy i gjesten, så du må måle kjøretiden indirekte. Les `Time.realtimeSinceStartup` før og etter kodeblokka. Hver avlesning koster ett vertskall, som tar lite tid sammenlignet med det du måler. `System.Diagnostics.Stopwatch` fungerer også i gjesten når du måler tidsforskjeller innenfor ett kall. Den leser WASI-klokka (`clock_time_get`, definert i `WasmStubs`). Bruk `Debug.Log` sparsomt mens du måler, siden logging også er et vertskall.
+Siden gjesten foreløpig ikke har et eget verktøy for ytelsesmåling, må du måle kjøretiden indirekte. Les `Time.realtimeSinceStartup` før og etter kodeblokken. Hver avlesning krever ett vertskall, som tar ubetydelig tid sammenlignet med det du måler. Du kan også måle tidsforskjeller innenfor ett kall med `System.Diagnostics.Stopwatch`, som fungerer i gjesten fordi den leser WASI-klokken (`clock_time_get`, definert i `WasmStubs`). Bruk `Debug.Log` sparsomt under målingen, siden også logging krever et vertskall.
 
-## Eksempel fra CVR-teamet
+## Eksempel fra CVR-teamet [#worked-example-official-pattern]
 
-CVR-teamet anbefaler dette mønsteret.
+Dette mønsteret er hentet fra CVR-teamets egen veiledning.
 
 ```csharp
 private void OnWillRenderObject()
@@ -157,8 +157,8 @@ private void OnWillRenderObject()
 }
 ```
 
-Her er det fire vertskall. Med separate oppslag og skrivinger ville det blitt minst seks. Koden blir også lettere å lese.
+Når koden slår opp Transform-komponenten én gang og skriver posisjon og rotasjon samlet, trengs det fire vertskall. Med separate oppslag og skrivinger ville koden gjort minst seks kall og vært tyngre å lese.
 
-## Se også
+## Se også [#related]
 
-[Grenser](limits.md) beskriver beregningsbudsjettet og hva som skjer når du overskrider det. [Livssyklusen til skript](runtime-lifecycle.md) viser hvor hendelsene sendes, og [Hendelser](events.md) dekker hendelser etter en fase og kjørerekkefølgen.
+[Grenser](limits.md) beskriver beregningsbudsjettet og hva som får et skript til å nå grensen. [Livssyklusen til skript](runtime-lifecycle.md) viser hvor i livssyklusen verten sender hendelser. I [Hendelser](events.md) finner du hendelser som utløses etter en fase, og rekkefølgen de kjøres i.

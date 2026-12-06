@@ -1,45 +1,45 @@
 ---
 title: "FPR Exclusion"
-description: "Bepaalt welke boneketens je in je eigen eerstepersoonsweergave ziet op Humanoid- en Generic-avatars."
+description: "Bepaalt welke boneketens van een Humanoid- of Generic-avatar zichtbaar zijn in de eigen eerstepersoonsweergave van de speler."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR verbergt het hoofd van je avatar als je door de ogen van je avatar kijkt. Met een FPR Exclusion bepaal je per boneketen zelf wat je ziet, bijvoorbeeld om een helm of haar zichtbaar te houden of extra onderdelen te verbergen.
+ChilloutVR verbergt in de eerstepersoonsweergave standaard het hoofd van de avatar. De component FPR Exclusion regelt de zichtbaarheid per boneketen, zodat bijvoorbeeld een helm of haar zichtbaar kan blijven of extra onderdelen verborgen kunnen worden.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Toegestaan voor de lokale avatar" variant="success" />
 
-De component heeft alleen invloed op je eigen weergave van de avatar die je draagt. Andere spelers zien altijd je volledige avatar.
+De instelling geldt uitsluitend voor de eigen weergave van de lokale avatar. Voor andere spelers blijft de volledige avatar altijd zichtbaar.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `isShown` | `bool` | `true` | Toont (`true`) of verbergt (`false`) de keten in de eerstepersoonsweergave. Animeerbaar. |
-| `target` | `Transform` | geen | Beginpunt van de boneketen. Alle onderliggende objecten tellen mee tot aan de volgende FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Bepaalt hoe de keten wordt verborgen. In de Inspector heet dit Shrink (`true`, schaalt de Transforms naar nul) of Cut (`false`, verbergt de hoekpunten van de mesh). |
+| `isShown` | `bool` | `true` | Animeerbare instelling die de keten in de eerstepersoonsweergave zichtbaar maakt bij `true` en verbergt bij `false`. |
+| `target` | `Transform` | geen | Begin van de boneketen, met alle onderliggende objecten tot aan de volgende component FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | De Inspector biedt twee manieren om de keten te verbergen. Shrink (`true`) schaalt de Transforms naar nul en Cut (`false`) verbergt de hoekpunten van de mesh. |
 
-Per GameObject kun je één FPR Exclusion toevoegen (`DisallowMultipleComponent`). De Inspector toont de Transforms waarop de component invloed heeft en tekent er gizmo's voor.
+Per GameObject is één FPR Exclusion toegestaan (`DisallowMultipleComponent`). De Inspector geeft aan op welke Transforms de component werkt en toont voor die Transforms gizmo's.
 
-## Het hoofd automatisch verbergen
+## Automatische uitsluiting van het hoofd [#automatic-head-hiding]
 
-Het spel verbergt het hoofd standaard met een FPR Exclusion. Heeft de hoofdbone van een geldige Humanoid-avatar er nog geen, dan voegt het spel er bij het laden een toe met `target` ingesteld op het hoofd en `isShown = false`. Voeg zelf een FPR Exclusion aan de hoofdbone toe om dit standaardgedrag aan te passen.
+Ook voor het standaardgedrag gebruikt het spel een FPR Exclusion. Bij het laden van een geldige Humanoid-avatar waarvan de bone voor het hoofd nog geen FPR Exclusion heeft, voegt het spel die toe met `target` op het hoofd en `isShown = false`. Voeg zelf een FPR Exclusion toe aan de bone voor het hoofd om dit standaardgedrag aan te passen.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Bij het laden koppelt het spel een component die de Transforms schaalt of de hoekpunten verbergt. Het past de begintoestand één keer toe, alleen als `isShown` op `false` staat.
+Bij het laden koppelt het spel een component die de Transforms schaalt of de hoekpunten verbergt. Als `isShown` op `false` staat, past het spel de begintoestand eenmaal toe.
 
-Je kunt de zichtbaarheid vanuit je Animator aan- of uitzetten zonder code. Verandert een animatie `isShown`, dan merkt het spel dat via `OnDidApplyAnimationProperties` en werkt het de uitsluiting bij. `UpdateExclusions()` past de huidige toestand opnieuw toe.
+De Animator kan de zichtbaarheid regelen zonder code. Als een animatie `isShown` wijzigt, verwerkt het spel die wijziging via `OnDidApplyAnimationProperties` en werkt het de zichtbaarheid bij. De methode `UpdateExclusions()` past de huidige toestand opnieuw toe.
 
-## Oud naamlabel `[FPR]`
+## Ondersteuning voor het naamlabel `[FPR]` [#legacy-fpr-name-tag]
 
-De oude methode werkt ook nog. Als de naam van een GameObject `[FPR]` bevat, slaat het spel de Renderer op dat object over bij het verzamelen van de Renderers voor de eerstepersoonsweergave. Daardoor blijft die Renderer zichtbaar als het spel het hoofd verbergt.
+Het spel ondersteunt ook de oudere methode waarbij de naam van een GameObject `[FPR]` bevat. Bij het verzamelen van de Renderers voor de eerstepersoonsweergave slaat het spel de Renderer op dat object helemaal over, zodat die zichtbaar blijft wanneer het spel het hoofd verbergt.
 
-## Debuggen in het spel
+## FPR-debugweergave in het spel [#debugging-in-game]
 
-In de instellingen van Portable Camera staat onder First Person Render Debug de schakelaar Display FPR Exclusions. Zet die aan en richt de camera op jezelf om je avatar te zien zoals die er in je eigen eerstepersoonsweergave uitziet.
+De instellingen van Portable Camera bevatten de rubriek First Person Render Debug met de schakelaar Display FPR Exclusions. Schakel die optie in en richt de camera op de lokale avatar om te zien hoe het spel die in de eerstepersoonsweergave rendert.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Plaats een FPR Exclusion op bones onder een [CVR Avatar](cvr-avatar). De code staat in `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` en `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.
+Een FPR Exclusion hoort op een bone onder een [CVR Avatar](cvr-avatar). De implementatie staat in `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` en `ABI_RC.Core.Player.AvatarClone` in `Assembly-CSharp.dll`.

@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "مكوّن قديم لفهرسة الكائنات، مخفي من قائمة Add Component وتزيله اللعبة عند التحميل."
+description: "مكوّن قديم لفهرس الكائنات لا يظهر في قائمة Add Component وتزيله اللعبة عند تحميل المحتوى."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-يخزّن المكوّن القديم CVR Object Library فئات فهرس الكائنات وإدخالاته. لا يمكنك إضافته من القائمة، وتزيله اللعبة عند تحميل المحتوى، لذا استبعده من أي محتوى جديد.
+يحتفظ مكوّن CVR Object Library القديم بفئات فهرس الكائنات وإدخالاته. ويُستبعد من المحتوى الجديد، إذ لا يمكن إضافته من القائمة وتزيله اللعبة عند تحميل المحتوى.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="غير مسموح به" variant="caution" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |---------------------------|----------------------------------|-------------|
 | `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | الفئات، ولكل فئة `id` (`string`) و`name` (`string`) و`image` (`Texture2D`). |
 | `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | الإدخالات، ولكل إدخال `name` (`string`) و`prefab` (`GameObject`) و`preview` (`Texture2D`) و`categoryId` (`string`) و`guid` (`string`). |
 
-لا يزال بإمكانك تعديل القائمتين من لوحة Inspector في CCK. تحصل كل فئة جديدة على معرّف بالصيغة `b~<guid>`، ولا يمكنك إضافة إدخالات حتى تنشئ فئة واحدة على الأقل.
+يظلّ تعديل القائمتين ممكنًا من لوحة Inspector في CCK، حيث تحصل كل فئة جديدة على معرّف بالصيغة `b~<guid>`، ولا تتاح إضافة إدخالات إلى الفهرس إلا بعد إنشاء فئة واحدة على الأقل.
 
-## الحالة
+## الحالة [#status]
 
-يسجَّل الصنف باستخدام `[AddComponentMenu("")]` لإخفائه من قائمة Add Component. لا يضع CCK عليه وسم `Deprecated`، لكن مرشّح المحتوى في اللعبة لا يتضمّن قاعدة له، فتزيله اللعبة عند تحميل أي نوع من المحتوى.
+يُسجَّل الصنف بالسمة `[AddComponentMenu("")]`، ولذلك لا يظهر في قائمة Add Component. لا يضع CCK عليه وسم `Deprecated`، إلا أن مرشّح المحتوى في اللعبة لا يتضمّن قاعدة تخصّه، فتزيله اللعبة عند تحميل المحتوى أيًّا كان نوعه.
 
-## المصدر
+## المصدر [#source]
 
 | النوع | التجميعة |
 |------|----------|

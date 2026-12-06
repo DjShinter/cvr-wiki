@@ -1,90 +1,90 @@
 ---
 title: "Physics Influencer"
-description: "Faz um corpo rígido reagir a Gravity Zone e Fluid Volume, com controles de centro de massa, empuxo, arrasto e alinhamento à vertical."
+description: "Permite que um corpo rígido reaja a zonas de gravidade e volumes de fluido, com ajustes de centro de massa, empuxo, arrasto e alinhamento à vertical."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
 sourceHash: "ff6ae9345260"
 ---
 
-Adicione um Physics Influencer a um corpo rígido de um mundo ou prop para que ele reaja à gravidade de um [Gravity Zone](gravity-zone) e receba empuxo na água de um [Fluid Volume](fluid-volume). O componente também pode deslocar o centro de massa e manter o objeto na vertical, o que ajuda, por exemplo, na configuração de um barco.
+Um corpo rígido em um mundo ou prop só responde à gravidade de um [Gravity Zone](gravity-zone) e recebe empuxo na água de um [Fluid Volume](fluid-volume) quando tem um Physics Influencer. O componente também permite deslocar o centro de massa e manter o objeto na vertical, como no caso de um barco.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido em props e mundos" variant="success" />
 
-O componente exige um `Rigidbody` e um `Collider` (`RequireComponent`), então o Unity adiciona um Rigidbody se ele estiver faltando. No Inspector, use a caixa de seleção no cabeçalho de cada seção para ativá-la ou desativá-la.
+Como o Physics Influencer exige um `Rigidbody` e um `Collider` (`RequireComponent`), o Unity adiciona um Rigidbody se o objeto ainda não tiver um. No Inspector, a caixa de seleção no cabeçalho de cada seção permite ativá-la ou desativá-la.
 
-## Alteração do centro de massa
+## Alteração do centro de massa [#change-center-of-mass]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
 | `changeCenterOfMass` | `bool` | Ativa ou desativa a seção. |
-| `centerOfMass` | `Transform` | Transform de um objeto filho. Em `Start`, o centro de massa do Rigidbody passa para essa posição. Isso muda a estabilidade, o centro de rotação e, indiretamente, o centro de empuxo. |
-| `updateContinuously` | `bool` | Atualiza o centro de massa a cada passo da física para acompanhar o transform. |
+| `centerOfMass` | `Transform` | Transform filho que indica a nova posição do centro de massa do Rigidbody. O componente aplica a mudança em `Start`, o que afeta a estabilidade, o centro de rotação e, indiretamente, o centro de empuxo. |
+| `updateContinuously` | `bool` | Faz o centro de massa acompanhar o transform, atualizando a posição a cada passo da física. |
 
-Quando você define `centerOfMass`, a gravidade passa a atuar nessa posição em vez do centro do Rigidbody.
+Quando `centerOfMass` está definido, o componente transfere o ponto de aplicação da gravidade do centro do Rigidbody para a posição indicada pelo campo.
 
-## Empuxo
+## Empuxo [#buoyancy]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
 | `enableBuoyancy` | `bool` | `false` | Ativa ou desativa a seção. |
-| `density` | `float` | | O Inspector mostra a densidade do objeto em kg/L (`mass / 1000 / volume`). O campo é informativo. |
-| `volume` | `float` | | Volume de todos os colliders em m³, usado para calcular o empuxo. |
-| `airDrag` | `float` | `0` | Arrasto linear fora do fluido. |
-| `airAngularDrag` | `float` | `0.05` | Arrasto angular fora do fluido. |
-| `fluidDrag` | `float` | `3` | Arrasto linear enquanto o objeto está submerso. |
-| `fluidAngularDrag` | `float` | `1` | Arrasto angular enquanto o objeto está submerso. |
+| `density` | `float` | | Densidade do objeto em kg/L (`mass / 1000 / volume`), exibida no Inspector apenas para consulta. |
+| `volume` | `float` | | Volume total dos colliders, em m³, usado no cálculo do empuxo. |
+| `airDrag` | `float` | `0` | Arrasto linear do objeto fora do fluido. |
+| `airAngularDrag` | `float` | `0.05` | Arrasto angular do objeto fora do fluido. |
+| `fluidDrag` | `float` | `3` | Arrasto linear do objeto submerso. |
+| `fluidAngularDrag` | `float` | `1` | Arrasto angular do objeto submerso. |
 
-O botão Recalculate Density and Volume no Inspector faz o mesmo cálculo executado em `Reset`. Para medir o volume, o componente define a densidade do Rigidbody como 1 e depois restaura a massa. Use o botão sempre que alterar os colliders ou a massa. Um Fluid Volume com densidade `1` equivale à água. Um objeto com densidade abaixo de `1` flutua nesse fluido.
+O botão Recalculate Density and Volume, no Inspector, executa o mesmo cálculo que ocorre em `Reset`: para medir o volume, o componente ajusta temporariamente a densidade do Rigidbody para 1 e depois restaura a massa original. Use o botão sempre que os colliders ou a massa mudarem. Um Fluid Volume com densidade `1` corresponde à água, na qual flutuam objetos com densidade inferior a `1`.
 
-## Gravidade local
+## Gravidade local [#local-gravity]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 | --- | --- | --- | --- |
-| `enableLocalGravity` | `bool` | `false` | Ativa ou desativa a seção. Habilita a gravidade de Gravity Zone e o uso de `gravityFactor`. |
-| `gravityFactor` | `float` | `1` | Multiplicador da gravidade que atua sobre o objeto. |
-| `forceAlignUpright` | `bool` | `false` | Alinha imediatamente o objeto à vertical, no sentido oposto à gravidade, a cada passo da física. |
-| `gentleAlignUpright` | `bool` | `false` | Aplica torque para girar o objeto até a vertical. |
-| `gentleAlignSpeed` | `float` | `2` | Intensidade do torque de alinhamento, aplicada como o quadrado da velocidade. |
-| `gentleAlignStability` | `float` | `0.3` | Amortecimento. É dividido por `gentleAlignSpeed` (mínimo de 0,01) para prever e compensar a rotação atual. |
-| `gentleAlignAxis` | `Vector3` | zero | Eixo local ao qual o torque fica restrito. Zero permite todos os eixos. |
+| `enableLocalGravity` | `bool` | `false` | Ativa ou desativa a seção. Quando ativa, a seção habilita a gravidade do Gravity Zone e o uso de `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Fator pelo qual se multiplica a gravidade que atua sobre o objeto. |
+| `forceAlignUpright` | `bool` | `false` | A cada passo da física, ajusta de imediato a rotação do objeto para que fique na vertical, no sentido oposto à gravidade. |
+| `gentleAlignUpright` | `bool` | `false` | Usa torque para alinhar o objeto à vertical. |
+| `gentleAlignSpeed` | `float` | `2` | Velocidade cujo quadrado determina a intensidade do torque de alinhamento. |
+| `gentleAlignStability` | `float` | `0.3` | Valor de amortecimento que o componente divide por `gentleAlignSpeed` (mínimo de 0,01) para prever e compensar a rotação atual. |
+| `gentleAlignAxis` | `Vector3` | zero | Eixo local ao qual se restringe o torque. Com o vetor zero, o torque pode atuar em qualquer eixo. |
 
-## Plataforma móvel
+## Plataforma móvel [#movement-parent]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `enableMovementParent` | `bool` | Previsto para permitir que o objeto funcione como superfície de [CVR Movement Parent](cvr-movement-parent). |
-| `ignoreForcesWhileParented` | `bool` | Previsto para suspender as forças do componente enquanto houver um vínculo com a plataforma. |
+| `enableMovementParent` | `bool` | Campo destinado a permitir que o objeto funcione como superfície de [CVR Movement Parent](cvr-movement-parent). |
+| `ignoreForcesWhileParented` | `bool` | Campo destinado a suspender a aplicação de forças pelo componente enquanto o vínculo com a plataforma estiver ativo. |
 
 :::note
-O jogo serializa os dois campos, mas a build atual ainda não os lê. Por isso, eles ainda não têm efeito.
+Os dois campos são serializados, mas ainda não têm efeito porque a build atual do jogo não lê nenhum deles.
 :::
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Start`, o Physics Influencer adiciona um [CVR Shared Physics Controller](cvr-shared-physics-controller) se ainda não houver um e o marca como influenciado. A partir daí, o Physics Influencer aplica a gravidade a cada passo da física. Com a gravidade local ativada e o objeto dentro de uma zona, ele usa a gravidade resultante de Gravity Zone multiplicada por `gravityFactor`. Fora dessa situação, ele usa a gravidade do mundo para objetos e só aplica `gravityFactor` se a gravidade local estiver ativada.
+Em `Start`, o Physics Influencer adiciona um [CVR Shared Physics Controller](cvr-shared-physics-controller) se o objeto ainda não tiver um e marca o controlador como influenciado. A partir daí, o próprio Physics Influencer aplica a gravidade a cada passo da física. Se a gravidade local estiver ativa e o objeto estiver dentro de uma zona, o componente usa o valor calculado pelo Gravity Zone e o multiplica por `gravityFactor`. Nos demais casos, usa a gravidade que o mundo aplica aos objetos e só a multiplica por `gravityFactor` se a gravidade local estiver ativa.
 
-Para calcular o empuxo, o componente distribui uma grade de pontos de referência pelos limites dos colliders (5 por eixo, com densidade um pouco maior em objetos grandes) e ajusta os pontos aos colliders. Enquanto o objeto toca um Fluid Volume, o componente faz o seguinte, em ordem, a cada passo da física.
+Para calcular o empuxo, o componente distribui uma grade de pontos de referência pela região delimitada pelos colliders (5 pontos por eixo, com uma grade um pouco mais densa em objetos grandes) e, em seguida, posiciona esses pontos sobre os colliders. Enquanto o objeto estiver em contato com um Fluid Volume, o cálculo segue a sequência abaixo a cada passo da física.
 
-1. Calcula `Depth` como a fração de pontos de referência dentro de um volume em contato. A média da posição desses pontos é o centro de empuxo.
-2. Calcula a massa submersa como `volume * Depth * fluidDensity * 1000` e soma a força da corrente do primeiro volume em contato, multiplicada pelo volume submerso.
-3. Interpola o arrasto do ar até o do fluido pelo fator `Depth + 0.5`, chegando ao arrasto total do fluido quando metade do objeto está submersa.
-4. Se a massa submersa diferir da massa do Rigidbody em mais de 2,5%, aplica a gravidade no centro de massa e o empuxo no centro de empuxo. Dentro da margem de 2,5%, o componente deixa de aplicar as duas forças e o objeto fica suspenso.
+1. O componente calcula `Depth` pela proporção de pontos de referência dentro de um volume em contato com o objeto. O centro de empuxo é a média das posições desses pontos.
+2. O componente calcula a massa submersa pela expressão `volume * Depth * fluidDensity * 1000` e acrescenta a força da corrente do primeiro volume em contato com o objeto, multiplicada pelo volume submerso.
+3. O componente interpola entre os valores de arrasto no ar e no fluido com o fator `Depth + 0.5`, de modo que o arrasto do fluido tenha efeito integral quando metade do objeto estiver submersa.
+4. Se a diferença entre a massa submersa e a massa do Rigidbody superar 2,5%, o componente aplica a gravidade no centro de massa e o empuxo no centro de empuxo. Dentro dessa margem de 2,5%, o objeto fica suspenso porque o componente não aplica nenhuma das duas forças.
 
-Ao entrar em um volume, o objeto gera a partícula de respingo desse volume, com tamanho determinado pelos limites do objeto. Quando a sincronização pela rede passa a simulação física para outro proprietário (`applyForces` fica desativado), o componente deixa de aplicar forças. No jogo, os gizmos mostram o centro de massa, a seta da gravidade com sua intensidade e os pontos de referência. Os pontos submersos ficam verdes e os demais ficam vermelhos.
+Quando o objeto entra em um volume, o componente emite a partícula de respingo do volume em um tamanho calculado a partir dos limites do objeto. Enquanto a sincronização pela rede deixa a simulação física a cargo de outro proprietário (`applyForces` desativado), o componente não aplica forças. No jogo, os gizmos em tempo de execução mostram o centro de massa, uma seta que indica a direção e a intensidade da gravidade e os pontos de referência, em verde quando submersos e em vermelho nos demais casos.
 
-## Propriedades de somente leitura
+## Propriedades de somente leitura [#read-only-properties]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `Depth` | `float` | Fração submersa, de 0 a 1. |
-| `Submerged` | `bool` | `true` enquanto toca pelo menos um Fluid Volume. |
-| `AppliedGravity` | `Vector3` | Gravidade aplicada no momento. |
-| `AppliedGravityDirection` | `Vector3` | `AppliedGravity` normalizado. |
-| `TimeSinceEnter` | `float` | Segundos desde que o objeto entrou no fluido. |
-| `TimeSinceExit` | `float` | Segundos desde que o objeto saiu de todos os volumes de fluido. |
+| `Depth` | `float` | Fração do objeto que está submersa, entre 0 e 1. |
+| `Submerged` | `bool` | Valor `true` enquanto o objeto estiver em contato com pelo menos um Fluid Volume. |
+| `AppliedGravity` | `Vector3` | Gravidade que atua sobre o objeto no momento. |
+| `AppliedGravityDirection` | `Vector3` | Vetor `AppliedGravity` normalizado. |
+| `TimeSinceEnter` | `float` | Tempo decorrido, em segundos, desde a entrada do objeto no fluido. |
+| `TimeSinceExit` | `float` | Tempo decorrido, em segundos, desde a saída do objeto de todos os volumes de fluido. |
 
-Os métodos `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` e `GetTimeSinceExit()` retornam os mesmos valores.
+Também é possível obter esses valores pelos métodos `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` e `GetTimeSinceExit()`.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Para impulsionar o objeto com um motor ou uma hélice, adicione um [Force Applicator](force-applicator). O componente é `ABI.CCK.Components.PhysicsInfluencer` em `Assembly-CSharp.dll`.
+Adicione um [Force Applicator](force-applicator) para impulsionar o objeto com um motor ou uma hélice. O Physics Influencer corresponde a `ABI.CCK.Components.PhysicsInfluencer` em `Assembly-CSharp.dll`.

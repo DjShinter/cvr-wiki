@@ -1,42 +1,42 @@
 ---
 title: Världsbehörigheter
-description: Vilka extra behörigheter ett världsskript i CVR kan be användaren om, till exempel åtkomst till användarens identitet, fillagring, lagringskvot och HTTP-domäner.
+description: Extra behörigheter som ett världsskript i CVR kan begära av användaren, till exempel åtkomst till användarens identitet, fillagring med lagringskvot och åtkomst till HTTP-domäner.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Vissa funktioner i världsskript kräver att användaren först ger sitt godkännande. Med `WorldPermissions.Request(...)` kan skriptet be om åtkomst till användarens faktiska ID, fillagring med en viss lagringskvot, läsning av råfiler eller åtkomst till en lista över HTTPS-domäner. Användaren granskar begäran på en behörighetssida. Valen sparas per värld i `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under mappen för lokala programdata. API:t finns bara i världslänkaren, så det kan inte användas av props eller avatarer.
+Ett världsskript behöver användarens godkännande för vissa funktioner. Med `WorldPermissions.Request(...)` begär skriptet åtkomst till användarens faktiska ID, fillagring med en angiven lagringskvot, läsning av råfiler eller åtkomst till de HTTPS-domäner som anges i begäran. Användaren granskar begäran på en behörighetssida, och valen sparas för respektive värld i `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under mappen för lokala programdata. Eftersom API:t bara finns i världslänkaren kan det inte användas från props eller avatarer.
 
-## Behörigheterna
+## Behörigheter och standardvärden [#the-permission-set]
 
-I modulen heter typen `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`). På värdsidan heter den `WasmWorldPermissions`.
+Tabellen visar vilka behörigheter som ingår i modulens typ `WasmScripting.WorldPermissions` och vilka standardvärden de har. På värdsidan motsvaras `WasmScripting.WorldPermissions` av typen `WasmWorldPermissions`.
 
 | Fält | Standardvärde i modulen | Effekt |
 | --- | --- | --- |
-| `AccessUserIdentity` | `false` | Utan behörigheten returnerar `Player.GetUserId()` värdet `Guid.Empty` som en sträng. `GetUsername()` kan alltid anropas utan den här behörigheten. |
-| `FileStorageApiAllowed` | `false` | Utan behörigheten kastar varje anrop till `FileStorage` ett undantag. |
-| `FileStorageReadRawFiles` | `false` | Gör att en läsning även kan hitta vanliga filer som användaren lagt i världens mapp `LocalStorage`. I det aktuella spelbygget krävs behörigheten även för att skapa en ny fil. Se [Fillagring](file-storage.md#differences-in-the-current-game-build). |
-| `FileStorageStorageLimit` | `4194304` (4 MB) | Lagringskvot i byte. |
-| `HttpApiAllowed` | `false` | Sparas och skickas ut. Det här bygget saknar värdbindning för HTTP. |
-| `HttpAllowedDomains` | inga | Varje post måste börja med `https://`. Annars kastar begäran ett undantag med meddelandet "only https protocol is allowed in http api". |
+| `AccessUserIdentity` | `false` | Om behörigheten saknas returnerar `Player.GetUserId()` värdet `Guid.Empty` i strängform. Anrop till `GetUsername()` kräver aldrig den här behörigheten. |
+| `FileStorageApiAllowed` | `false` | Varje anrop till `FileStorage` kastar ett undantag om behörigheten saknas. |
+| `FileStorageReadRawFiles` | `false` | Om en läsning inte hittar den lagrade filen får den söka vidare bland vanliga filer som användaren har lagt i världens mapp `LocalStorage`. I den aktuella spelbuilden krävs behörigheten också för att skapa en ny fil. Se [Fillagring](file-storage.md#differences-in-the-current-game-build). |
+| `FileStorageStorageLimit` | `4194304` (4 MB) | Anger lagringskvoten i byte. |
+| `HttpApiAllowed` | `false` | Värdet sparas och sänds ut, men den aktuella spelbuilden saknar värdbindning för HTTP. |
+| `HttpAllowedDomains` | inga | Om någon post inte börjar med `https://` kastar begäran ett undantag med meddelandet "only https protocol is allowed in http api". |
 
-Värden har andra startvärden än modulen. När en värld saknar en sparad fil börjar värden med en ny `WasmWorldPermissions`. Där är alla flaggor av och lagringskvoten är 0 tills användaren tillämpar sina val.
+För en värld som saknar en sparad behörighetsfil börjar värden med en ny `WasmWorldPermissions`, vars startvärden skiljer sig från modulens. Alla flaggor är avstängda och lagringskvoten är 0 tills användaren bekräftar en begäran med Apply.
 
-## Så behandlas en begäran
+## Behandling av en begäran [#request-flow]
 
-1. När en användarskapad värld laddas utlöses `CVRGameEventSystem.World.OnWorldLoad`. Då läser `WorldPermissionsManager` in `WasmPermissions.json` eller använder tomma standardinställningar, utlöser `OnPermissionsChanged` och återställer flaggan som begränsar antalet förfrågningar per session. Världens VM:er som definierar `OnWorldPermissionsChanged` får det aktuella tillståndet.
-2. Skriptet begär behörigheter med `WorldPermissions.Request(permissions)`. Det är värdfunktionen `WorldPermissions_fn_Request_1(structPtr)` i modulen `CVR`, som bara är bunden i världslänkaren. Funktionen läser en `WorldPermissionsMarshalStruct` från modulens minne och konverterar den.
-3. `RequestNewPermissions` jämför begäran med de aktuella behörigheterna (`IsContentsSame`). Sidan öppnas bara om de skiljer sig åt och ingen förfrågan redan har visats under sessionen. Världen kan därför visa högst en förfrågan varje gång den laddas.
-4. Granska begäran i `WasmPermissionsPage`. Där finns ett reglage för lagringskvoten, en av/på-knapp för varje flagga, en skrivskyddad lista över de begärda domänerna, en knapp som öppnar lagringsmappen och knappen Apply.
-5. När du väljer Apply skriver `AcceptPermissions` filen `WasmPermissions.json`. Om behörigheterna gäller världen du befinner dig i utlöser den också `OnPermissionsChanged` och ersätter `CurrentPermissions`.
-6. VM:n skickar ut ändringen genom att anropa modulens export `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Modulen vidarebefordrar den till varje skriptkomponent som definierar `OnWorldPermissionsChanged`. Bara världars VM:er prenumererar på händelsen.
+1. När en användarskapad värld läses in utlöses `CVRGameEventSystem.World.OnWorldLoad`. Då läser `WorldPermissionsManager` in `WasmPermissions.json` eller använder tomma standardvärden om filen saknas. Därefter utlöser den `OnPermissionsChanged` och återställer flaggan som begränsar visningen till en begäran per session. De av världens virtuella maskiner (VM:er) som definierar `OnWorldPermissionsChanged` får de aktuella behörigheterna.
+2. Anropa `WorldPermissions.Request(permissions)` från skriptet. Anropet går till värdfunktionen `WorldPermissions_fn_Request_1(structPtr)` i modulen `CVR`, som bara har en bindning i världslänkaren. Funktionen läser en `WorldPermissionsMarshalStruct` ur modulens minne och konverterar strukturen.
+3. `RequestNewPermissions` öppnar sidan bara om ingen begäran redan har visats under sessionen och de begärda behörigheterna skiljer sig från de aktuella enligt jämförelsen med `IsContentsSame`. Varje gång en värld läses in kan den alltså visa högst en begäran.
+4. Granska begäran i `WasmPermissionsPage`. Sidan visar en av/på-knapp för varje flagga, ett reglage för lagringskvoten och de begärda domänerna som skrivskyddad text. Där finns också en knapp för att öppna lagringsmappen och knappen Apply.
+5. Välj Apply för att låta `AcceptPermissions` skriva filen `WasmPermissions.json`. Om de sparade behörigheterna gäller den aktuella världen utlöser funktionen även `OnPermissionsChanged` och ersätter `CurrentPermissions`.
+6. Den virtuella maskinen sänder ut ändringen genom att anropa modulens export `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Modulen förmedlar då ändringen till alla skriptkomponenter som definierar `OnWorldPermissionsChanged`. Bara världarnas VM:er prenumererar på händelsen.
 
-## Reglaget för lagringskvoten
+## Reglaget för lagringskvoten [#storage-slider]
 
-Reglaget i `WasmPermissionsPage` har 46 fasta lägen mellan 1 KB och 16 GB (`17179869184` byte).
+I `WasmPermissionsPage` kan lagringskvoten ställas in på något av 46 fasta värden, från 1 KB till 16 GB (`17179869184` byte).
 
-## Filer på disk
+## Filer på disk [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +44,15 @@ Reglaget i `WasmPermissionsPage` har 46 fasta lägen mellan 1 KB och 16 GB (`171
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` är den publicerade världens ID. I [Fillagring](file-storage.md) beskrivs hur filerna är ordnade.
+I sökvägen står `{worldId}` för den publicerade världens ID. Hur lagringen är ordnad beskrivs i [Fillagring](file-storage.md).
 
-## Förhållandet till åtkomstkontrollerna
+## Världsbehörigheter och åtkomstkontroller [#relation-to-access-checks]
 
-Världsbehörigheter gäller utöver uppdelningen mellan länkarna och kontrollerna av ägarkontext och åtkomstomfång som beskrivs i [Behörigheter](permissions.md). De kan inte ge en prop eller avatar tillgång till fillagring, eftersom prop-länkaren saknar alla `FileStorage`-funktioner.
+Världsbehörigheterna gäller utöver uppdelningen mellan världslänkaren och proplänkaren samt de kontroller av ägarkontext och åtkomstomfång som beskrivs i [Behörigheter](permissions.md). Eftersom proplänkaren helt saknar funktioner för `FileStorage` kan en världsbehörighet inte ge props eller avatarer åtkomst till fillagring.
 
-## Läs av aktuella behörigheter
+## Avläsning av aktuella behörigheter [#reading-the-current-state]
 
-Modulens API ger dig de aktuella behörigheterna via `WorldPermissions.CurrentPermissions`. Begär behörigheter en gång och hantera ändringar i `OnWorldPermissionsChanged`. Händelsen körs också när världen laddas och ger dig de sparade behörigheterna.
+Skriptet läser av de aktuella behörigheterna via `WorldPermissions.CurrentPermissions` i modulens API. Vanligen räcker det att begära behörigheter en gång och hantera ändringar i `OnWorldPermissionsChanged`, som också utlöses en gång med de sparade behörigheterna när världen läses in.
 
 ```csharp
 using WasmScripting;
@@ -77,17 +77,17 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Källa
+## Källa [#source]
 
 | Typ | Roll |
 |------|------|
-| `WasmWorldPermissions` | Värdens uppsättning behörigheter. |
-| `WorldPermissionsManager` | Läser och sparar behörigheterna och visar högst en förfrågan per session. |
-| `WorldPermissionsBindings` | `WorldPermissions_fn_Request_1`. |
-| `WorldPermissionsMarshalStruct` | Struktur för överföring mellan modulen och värden, med kontroll av `https://`. |
-| `WasmPermissionsPage` | Gränssnittet och reglagets fasta lägen. |
-| `WasmScripting.WorldPermissions` | Modulens API. |
+| `WasmWorldPermissions` | Typen som värden använder för behörigheterna. |
+| `WorldPermissionsManager` | Läser in och sparar behörigheterna samt ser till att högst en begäran visas per session. |
+| `WorldPermissionsBindings` | Bindning för `WorldPermissions_fn_Request_1`. |
+| `WorldPermissionsMarshalStruct` | Struktur som överför behörigheterna mellan modulen och värden och kontrollerar prefixet `https://`. |
+| `WasmPermissionsPage` | Behörighetssidans gränssnitt, inklusive de fasta värdena för lagringsreglaget. |
+| `WasmScripting.WorldPermissions` | API:t för behörigheter i WASM-modulen. |
 
-## Relaterat
+## Vidare läsning [#related]
 
-I [Behörigheter](permissions.md) finns kontrollerna som alltid gäller. [Fillagring](file-storage.md) beskriver API:t som de här behörigheterna ger åtkomst till. [Nätverk](networking.md) inom samma instans kräver ingen världsbehörighet.
+[Behörigheter](permissions.md) beskriver de kontroller som alltid gäller, och [Fillagring](file-storage.md) beskriver API:t som världsbehörigheterna ger tillgång till. [Nätverksanrop](networking.md) inom samma instans kräver ingen världsbehörighet.

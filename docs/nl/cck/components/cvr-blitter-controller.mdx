@@ -1,32 +1,32 @@
 ---
 title: "CVR Blitter Controller"
-description: "Voert een reeks CVR Blitter-componenten uit in een vaste volgorde die je zelf kiest."
+description: "Voert de opgegeven CVR Blitter-componenten uit in de ingestelde volgorde."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 sourceHash: "00862896d278"
 ---
 
-Als meerdere [CVR Blitter](cvr-blitter)-componenten van elkaar afhangen, laat je ze met een Blitter Controller in een vaste volgorde uitvoeren voordat de hoofdcamera rendert. De controller neemt de uitvoering van de afzonderlijke blitters over.
+Als meerdere componenten van het type [CVR Blitter](cvr-blitter) van elkaar afhangen, voert de component CVR Blitter Controller ze in de ingestelde volgorde uit voordat de hoofdcamera rendert. Zo draait elke blitter onder aansturing van de controller.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam          | Type               | Beschrijving |
 |---------------|--------------------|-------------|
-| `cvrBlitters` | `List<CVRBlitter>` | Blitters in uitvoeringsvolgorde. Lege items worden overgeslagen. |
+| `cvrBlitters` | `List<CVRBlitter>` | Lijst die bepaalt welke blitters worden uitgevoerd en in welke volgorde. De controller slaat lege vermeldingen over. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-In `Awake` roept de controller `SetupBlitterForExternalControl()` aan op elke blitter in de lijst. Elke blitter meldt dan zijn eigen handler voor `Camera.onPreRender` af. Zolang de controller ingeschakeld is, luistert hij zelf naar `Camera.onPreRender`. Voor `Camera.main` roept hij `Execute` aan op elke blitter in de volgorde van de lijst.
+In `Awake` roept de controller `SetupBlitterForExternalControl()` aan op alle blitters in de lijst, zodat elke blitter zijn eigen afhandelingsfunctie voor `Camera.onPreRender` afmeldt. Zolang de controller is ingeschakeld, registreert die zelf een afhandelingsfunctie voor `Camera.onPreRender`. Als de camera `Camera.main` is, roept de controller `Execute` aan op elke blitter, in de volgorde van de lijst.
 
-Als het contentfilter van de kijker camera's voor die content blokkeert, verwijdert het spel ook deze component (regel `Removable.Cameras`).
+Blokkeert het contentfilter van de kijker camera’s voor de betreffende content, dan verwijdert het spel ook deze component op grond van de regel `Removable.Cameras`.
 
-Gebruik [CVR Render Controller](cvr-render-controller) om de gezamenlijke uitvoeringsvolgorde van blitters en andere rendercomponenten zoals [CVR Material Data Provider](cvr-material-data-provider) te bepalen.
+Gebruik [CVR Render Controller](cvr-render-controller) als blitters en andere rendercomponenten, zoals [CVR Material Data Provider](cvr-material-data-provider), samen in een vaste volgorde moeten worden uitgevoerd.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) en [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRBlitterController` in `Assembly-CSharp.dll`.

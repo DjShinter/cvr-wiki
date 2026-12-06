@@ -1,36 +1,38 @@
 ---
 title: Vertsfunksjoner i CVR
-description: Alle importene i WASM-modulen CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage), med tilgjengelighet per lenker og tilgangskontroller.
+description: "Alle importene i WASM-modulen CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) med oversikt over hvilke lenkere som har bindingene, og hvilke tilgangskrav som gjelder."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 sourceHash: "0faae41ce16c"
 ---
 
-Alle CVR-spesifikke kall fra skript går gjennom importmodulen `CVR`, enten du jobber med spillere, rekvisitter, nettverk eller fillagring. Modulen inneholder 226 håndskrevne vertsfunksjoner med navn som `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions og FileStorage har bindinger bare for verdensskript. Resten har bindinger for verdener, rekvisitter og avatarer. De fleste lesemetoder hopper over `CheckAccess`. Metoder som endrer tilstanden, sjekker eier og tilgangsområde.
+Alle funksjoner som er spesifikke for CVR, fra håndtering av spillere og propper til nettverk og fillagring, går gjennom importmodulen `CVR`. Modulen inneholder 226 håndskrevne vertsfunksjoner med navn som `Player_fn_GetUserId_1`. Bare verdensskript har bindinger for World, WorldSettings, WorldPermissions og FileStorage, mens de øvrige funksjonene har bindinger for både verdener, propper og avatarer. De fleste lesemetodene kjører uten `CheckAccess`, mens metodene som endrer tilstanden, kontrollerer både eier og tilgangsområde.
 
-Tabellene nedenfor gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) i kombinasjon med spillbygget public-scripting 2026-11-28 (bygg 27001621). CCK-modulen importerer alle de 226 spillfunksjonene med samme navn som i spillet. Den deklarerer også 12 `CVRClone_*`-importer som spillet mangler. Kode som bruker `CVR.CVRClone`, kompilerer, men typen fungerer bare som en stub. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable).
+Tabellene gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) sammen med spillbuilden public-scripting 2026-11-28 (build 27001621). CCK-modulen importerer alle de 226 funksjonene under de samme navnene som i spillet. Den deklarerer i tillegg 12 `CVRClone_*`-importer som spillet mangler. Kode som bruker `CVR.CVRClone`, kan dermed kompileres, men får bare en stub uansett skripttype. Se [API-er som ikke er tilgjengelige](not-exposed.md#in-the-module-but-not-callable).
 
-## Konvensjoner
+## Importnavn og tabellforklaring [#conventions]
 
-Alle importene ligger i modulen `CVR` og følger navnemønstrene `<Type>_fn_<Method>_<n>` og `<Type>_get_<Property>_<n>`. Se [API-referansen](index.md#import-naming).
+Importene i modulen `CVR` følger navnemønstrene `<Type>_fn_<Method>_<n>` og `<Type>_get_<Property>_<n>`, som er beskrevet i [API-referansen](index.md#import-naming).
 
-Kolonnen C#-API viser medlemmet du bruker i koden. Medlemmene kommer fra CCK-stubbene i navnerommene `CVR` og `WasmScripting` (`Assembly-CSharp.dll`). Kolonnene Eier og Tilgangsområde viser maskene som sendes til `CheckAccess(owner, scope, targetScope)`. Verdien `none` (ingen) betyr at funksjonen hopper over `CheckAccess`. Når masken for tilgangsområde sjekkes mot et håndtak du sender inn, står argumentet i cellen, for eksempel `Self (target)`. Under hver overskrift står det hvilke lenkere som har bindingen. «Lenkere for alle innholdstyper» betyr både verdenslenkeren og rekvisittlenkeren (rekvisitter og avatarer). «Verdenslenkeren» betyr at bindingen bare er tilgjengelig for verdensskript. Når du bruker en import som bare er for verdener i et rekvisittskript eller avatarskript, returnerer en stub standardverdien.
+Kolonnen C#-API viser medlemmet du bruker i koden, slik CCK-stubbene deklarerer det i navnerommene `CVR` og `WasmScripting` i `Assembly-CSharp.dll`. Kolonnene Eier og Tilgangsområde viser maskene som funksjonen sender til `CheckAccess(owner, scope, targetScope)`. Verdien `none` står som «ingen» i tabellene og betyr at funksjonen kjører uten å kalle `CheckAccess`. Når funksjonen kontrollerer tilgangsområdet mot et håndtak den får som argument, står argumentet i cellen, for eksempel `Self (target)`.
 
-Alle funksjonene kaster også `InvalidOperationException` hvis du kaller dem utenfor hovedtråden i Unity.
+For hver type står det hvilke lenkere som har bindingene. «Begge lenkerne» viser til verdenslenkeren og proplenkeren, der proplenkeren dekker både propper og avatarer. «Bare verdenslenkeren» betyr at bindingene bare gjelder verdensskript. Kaller et propskript eller avatarskript en import som bare verdenslenkeren har, returnerer en stub standardverdien.
 
-Husk begrensningen for avatarskript fra [API-referansen](index.md#world-linker-versus-prop-linker). I dette spillbygget er eierkonteksten for avatarskript `None`. Alle kall med en eiermaske kaster derfor `WasmAccessDeniedException` fra et avatarskript, også når eiermasken er `Any`. Bare radene merket `none` (ingen) fungerer i avatarskript.
+Alle funksjonene kaster dessuten `InvalidOperationException` ved kall utenfor hovedtråden i Unity.
 
-## Player
+I denne spillbuilden har avatarskript en egen begrensning som er beskrevet i [API-referansen](index.md#world-linker-versus-prop-linker). Eierkonteksten deres er `None`, så alle kall med eiermaske kaster `WasmAccessDeniedException` når de kommer fra et avatarskript, også med masken `Any`. For avatarskript fungerer bare radene merket `none` (ingen).
 
-Lenkere for alle innholdstyper. C#-typen er `CVR.Player`.
+## Player [#player]
+
+Begge lenkerne har bindinger for C#-typen `CVR.Player`.
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
-| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | ingen | ingen | Tar med den lokale spilleren |
+| `Player_fn_GetAllPlayers_1` | `Player.GetAllPlayers()` | ingen | ingen | Resultatet omfatter også den lokale spilleren |
 | `Player_fn_GetRemotePlayers_1` | `Player.GetRemotePlayers()` | ingen | ingen | |
-| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | Returnerer `Guid.Empty` hvis verdenen mangler `AccessUserIdentity` |
-| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | Krever ingen verdenstillatelse |
-| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | ingen | ingen | ID av typen `short` som brukes til å adressere nettverksmeldinger |
+| `Player_fn_GetUserId_1` | `GetUserId()` | Any | Any | Returnerer `Guid.Empty` med mindre verdenen har fått tillatelsen `AccessUserIdentity` |
+| `Player_fn_GetUsername_1` | `GetUsername()` | Any | Any | Uavhengig av verdenstillatelser |
+| `Player_fn_GetNetworkId_1` | `GetNetworkId()` | ingen | ingen | Nettverks-ID av typen `short` som angir mottakeren av nettverksmeldinger |
 | `Player_fn_GetGameObject_1` | `GetGameObject()` | ingen | ingen | |
 | `Player_fn_GetViewPoint_1` | `GetViewPoint()` | ingen | ingen | Returnerer et `AvatarPoint` |
 | `Player_fn_GetVoicePoint_1` | `GetVoicePoint()` | ingen | ingen | Returnerer et `AvatarPoint` |
@@ -42,42 +44,42 @@ Lenkere for alle innholdstyper. C#-typen er `CVR.Player`.
 | `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | ingen | ingen | Returnerer en `CVR.Avatar` |
 | `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | ingen | ingen | Returnerer `CVR.Prop[]` |
 
-Bruk [LocalPlayer.CharacterController](character-controller.md) til å flytte den lokale spilleren, for eksempel med `TeleportTo` eller `SetPosition`. Kall til `SetOrigin*` ovenfor kaster et unntak.
+Når du skal flytte den lokale spilleren, bruker du en metode fra [LocalPlayer.CharacterController](character-controller.md), som `TeleportTo` eller `SetPosition`, siden funksjonene med navn på formen `SetOrigin*` kaster et unntak.
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
-Lenkere for alle innholdstyper. C#-typen er `CVR.LocalPlayer`. Den nøstede klassen `LocalPlayer.CharacterController` styrer den lokale spillerens bevegelse og fysikk. Se [LocalPlayer.CharacterController](character-controller.md).
+Begge lenkerne har bindinger for C#-typen `CVR.LocalPlayer`. API-et for den lokale spillerens bevegelse og fysikk ligger i den nøstede klassen `LocalPlayer.CharacterController`, som er beskrevet på siden om [LocalPlayer.CharacterController](character-controller.md).
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
-| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | ingen | ingen | `Player`-håndtak for din egen spiller |
+| `LocalPlayer_get_PlayerObject_1` | `LocalPlayer.PlayerObject` | ingen | ingen | `Player`-håndtaket til den lokale spilleren |
 | `LocalPlayer_fn_GetPlaySpaceScale_1` | `GetPlaySpaceScale()` | ingen | ingen | |
 | `LocalPlayer_fn_GetPlaySpaceOffset_1` | `GetPlaySpaceOffset()` | ingen | ingen | |
-| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (kamera) | Skjuler hodet på den lokale avataren for det kameraet. Kameraet må ligge i ditt eget innhold |
+| `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (kamera) | Skjuler hodet på den lokale avataren i bildet fra det angitte kameraet. Kameraet må ligge i skriptets eget innhold |
 | `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
 
-Hvis du tilpasser et eldre skript, er funksjoner som `LocalPlayer.SetPosition` / `SetVelocity` / `SetRotation` / `SetImmobilized` / `IgnoreCollision` fjernet fra `LocalPlayer`. Du finner erstatningene i `LocalPlayer.CharacterController`.
+Når du oppdaterer et eldre skript, må du erstatte kall som `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` og `IgnoreCollision`. De gamle funksjonene er fjernet fra `LocalPlayer`, og erstatningene ligger i `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
-Lenkere for alle innholdstyper. C#-typen er `CVR.Avatar`.
+Begge lenkerne har bindinger for C#-typen `CVR.Avatar`.
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
 | `Avatar_fn_GetAllAvatars_1` | `Avatar.GetAllAvatars()` | ingen | ingen | |
-| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | ingen | ingen | Avataren skriptet kjører på. Returnerer `null` utenfor en avatar |
+| `Avatar_fn_GetCurrentAvatar_1` | `Avatar.GetCurrentAvatar()` | ingen | ingen | Returnerer avataren som skriptet er knyttet til, eller `null` hvis skriptet kjører utenfor en avatar |
 | `Avatar_fn_GetWearer_1` | `GetWearer()` | ingen | ingen | |
 | `Avatar_fn_GetName_1` | `GetName()` | ingen | ingen | |
 | `Avatar_fn_GetContentId_1` | `GetContentId()` | ingen | ingen | |
 | `Avatar_fn_GetRootObject_1` | `GetRootObject()` | ingen | ingen | |
 | `Avatar_fn_GetRootTransform_1` | `GetRootTransform()` | ingen | ingen | |
-| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | Et verdensskript eller rekvisittskript kan sette verdien på en hvilken som helst avatar |
+| `Avatar_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any | Verdensskript og propskript kan sette verdien på en hvilken som helst avatar, uavhengig av tilgangsområde |
 | `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | ingen | ingen | |
 | `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
-Lenkere for alle innholdstyper. C#-typen `CVR.AvatarPoint` returneres av `Player.GetViewPoint()` og `GetVoicePoint()`. Disse funksjonene hopper over `CheckAccess`.
+Begge lenkerne har bindinger for C#-typen `CVR.AvatarPoint`, som `Player.GetViewPoint()` og `GetVoicePoint()` returnerer. Ingen av funksjonene nedenfor kaller `CheckAccess`.
 
 | Import | C#-API |
 | --- | --- |
@@ -92,120 +94,120 @@ Lenkere for alle innholdstyper. C#-typen `CVR.AvatarPoint` returneres av `Player
 | `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
 | `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
 
-Slik deklarerer CCK-modulen signaturene.
+Tabellen viser signaturene fra CCK-modulen og returverdiene fra spillet.
 
-| C# API | Returverdi | Hva spillet returnerer |
+| C#-API | Returverdi | Merknader |
 | --- | --- | --- |
-| `Transform GetPointTransform()` | `Transform` | Referansetransformen, eller `null` hvis avataren mangler en (se nedenfor) |
-| `Vector3 GetPointPosition()` | posisjon i verdenskoordinater | Posisjonen til referansetransformen, eller reservepunktet hvis den mangler |
-| `Vector3 GetLocalPointPosition()` | posisjon i lokale koordinater | Relativt til hodebeinet for synspunktet eller forelderbeinet for stemmepunktet |
-| `Vector3 GetRelativePointPosition()` | `Vector3` | Punktets posisjon minus posisjonen til avatarens rotobjekt |
+| `Transform GetPointTransform()` | `Transform` | Avatarens referansetransform hvis den finnes, ellers `null` (se nedenfor) |
+| `Vector3 GetPointPosition()` | posisjon i verdenskoordinater | Posisjonen til referansetransformen hvis den finnes, ellers posisjonen til reservepunktet |
+| `Vector3 GetLocalPointPosition()` | posisjon i lokale koordinater | Synspunktet i forhold til hodebeinet, eller stemmepunktet i forhold til beinet valgt i Voice Parent |
+| `Vector3 GetRelativePointPosition()` | `Vector3` | Punktets posisjon med posisjonen til avatarens rotobjekt trukket fra |
 | `Quaternion GetPointRotation()` | rotasjon i verdenskoordinater | |
 | `Quaternion GetLocalPointRotation()` | rotasjon i lokale koordinater | |
-| `Quaternion GetRelativePointRotation()` | `Quaternion` | Punktets rotasjon relativt til rotasjonen til avatarens rotobjekt |
-| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | retninger i verdenskoordinater | Aksene til referansetransformen, eller til reservepunktet hvis den mangler |
+| `Quaternion GetRelativePointRotation()` | `Quaternion` | Punktets rotasjon i forhold til rotasjonen til avatarens rotobjekt |
+| `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | retninger i verdenskoordinater | Aksene til referansetransformen hvis den finnes, ellers aksene til reservepunktet |
 
-`ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` og `AvatarHeadPoint` i `Assembly-CSharp.dll` oppretter punktene. Når en avatar lastes inn, oppretter spillet en referansetransform for synspunktet som et barn av avatarens hodebein. Til stemmepunktet bruker spillet beinet som er valgt i avatarens innstilling for stemmepunktets forelder. Referansetransformen plasseres ved avatarens synspunkt eller stemmepunkt og roteres slik at den peker i samme retning som avataren i hvilepositur. Synspunktet følger dermed hodebeinets bevegelser og rotasjon, også når beinet vipper opp eller ned. Bruk `Camera.main` hvis sikteretningen må samsvare nøyaktig med trådkorset. Se [CVR-kameraer](cvr-camera.md#the-players-view-cameramain).
+`ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` og `AvatarHeadPoint` i `Assembly-CSharp.dll` oppretter punktene når spillet laster inn avataren. I hierarkiet ligger referansetransformen for synspunktet rett under hodebeinet, mens den for stemmepunktet ligger rett under beinet som er valgt i avatarens Voice Parent-felt. Spillet plasserer de to referansetransformene ved hvert sitt punkt og roterer dem slik at de peker samme vei som avataren i hvilepositur. Synspunktet følger derfor både hodebeinets bevegelser og rotasjon, også når beinet vipper opp eller ned. Kameraet er uavhengig av synspunktet, så bruk `Camera.main` når sikteretningen må samsvare nøyaktig med trådkorset. Se [CVR-kameraer](cvr-camera.md#the-players-view-cameramain).
 
-Hvis avataren ikke er humanoid eller punktet er merket som skjult, bruker alle lesemetodene et reservepunkt 1,6 m over spillerobjektet. Det arver spillerobjektets rotasjon, så vektoren framover har ingen helning. Ingenting i dette spillbygget setter flagget for skjult punkt. Referansetransformene og reservetransformene er spillobjekter merket med `ABI_INTERNAL_OBJECT`. Håndtakene deres får tilgangsområdet `ExternalContent`, så du kan lese dem, mens flytting krever et annet tilgangsområde.
+Hvis avataren ikke er humanoid eller punktet er merket som skjult, bruker alle lesemetodene et reservepunkt 1,6 m over spillerobjektet. Reservepunktet har samme rotasjon som spillerobjektet, så framovervektoren peker vannrett. Ingenting i denne spillbuilden setter flagget som skjuler punktet. Både referansetransformene og reservetransformene er spillobjekter med taggen `ABI_INTERNAL_OBJECT`. Håndtakene får tilgangsområdet `ExternalContent`, som gir lesetilgang uten rett til å flytte objektene.
 
-## Prop
+## Prop [#prop]
 
-Lenkere for alle innholdstyper. C#-typen `CVR.Prop` pakker inn en `CVRSpawnable`.
+Begge lenkerne har bindinger for C#-typen `CVR.Prop`, som er en innpakning rundt en `CVRSpawnable`.
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
 | `Prop_fn_GetAllProps_1` | `Prop.GetAllProps()` | ingen | ingen | |
-| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | ingen | ingen | Rekvisitten skriptet kjører på. Returnerer `null` utenfor en rekvisitt |
+| `Prop_fn_GetCurrentProp_1` | `Prop.GetCurrentProp()` | ingen | ingen | Returnerer proppen som skriptet er knyttet til, eller `null` hvis skriptet kjører utenfor en prop |
 | `Prop_fn_GetSpawner_1` | `GetSpawner()` | ingen | ingen | |
 | `Prop_fn_GetName_1` | `GetName()` | ingen | ingen | |
 | `Prop_fn_GetContentId_1` | `GetContentId()` | ingen | ingen | |
 | `Prop_fn_GetRootObject_1` | `GetRootObject()` | ingen | ingen | |
 | `Prop_fn_GetRootTransform_1` | `GetRootTransform()` | ingen | ingen | |
-| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (mål) | Kaller `CVRSpawnable.Delete()`. Fungerer fra verdener og fra rekvisittskript på klienten til spilleren som satte ut rekvisitten |
+| `Prop_fn_Destroy_1` | `Destroy()` | Self | Any (mål) | Kaller `CVRSpawnable.Delete()` og kan brukes fra verdensskript eller fra propskript på klienten til spilleren som satte ut proppen |
 | `Prop_fn_SetCollisionExcludeLayers_1` | `SetCollisionExcludeLayers(LayerMask)` | Any | Any (mål) | |
 | `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | ingen | ingen | |
 | `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (mål) | |
 
-«Any (mål)» avviser likevel håndtak med tilgangsområdet `None` (en prefab-ressurs).
+Selv med «Any (mål)» avviser tilgangskontrollen håndtak med tilgangsområdet `None`, som gjelder prefabressurser.
 
-## Portal
+## Portal [#portal]
 
-Lenkere for alle innholdstyper. C#-typen er `CVR.Portal`.
+Begge lenkerne har bindinger for C#-typen `CVR.Portal`.
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
 | `Portal_fn_GetPosition_1` | `GetPosition()` | ingen | ingen | |
 | `Portal_fn_GetRotation_1` | `GetRotation()` | ingen | ingen | |
-| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (mål) | Kallet ignoreres hvis portalen ikke lenger er gyldig |
+| `Portal_fn_SetPosition_1` | `SetPosition(Vector3)` | Any | Any (mål) | Spillet ignorerer kallet hvis portalen ikke lenger er gyldig |
 | `Portal_fn_SetRotation_1` | `SetRotation(Quaternion)` | Any | Any (mål) | |
 | `Portal_fn_IsAnchored_1` | `IsAnchored()` | ingen | ingen | |
 | `Portal_get_Spawner_1` | `Spawner` | ingen | ingen | |
 | `Portal_get_RootObject_1` | `RootObject` | ingen | ingen | |
 | `Portal_get_RootTransform_1` | `RootTransform` | ingen | ingen | |
 
-## Networking
+## Networking [#networking]
 
-Lenkere for alle innholdstyper. C#-typen er `WasmScripting.Networking`. Disse funksjonene hopper over `CheckAccess`. Se [Nettverk](../networking.md) for hvordan meldinger sendes, og hvilke grenser som gjelder.
+Begge lenkerne har bindinger for C#-typen `WasmScripting.Networking`, og ingen av funksjonene kaller `CheckAccess`. Meldingsflyten og grensene for sending er beskrevet under [Nettverk](../networking.md).
 
 | Import | C#-API | Merknader |
 | --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` eller `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | Verten mottar `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Gjesten selv leverer meldingen lokalt ved loopback. Verten legger aldri en melding til den lokale klienten i køen |
-| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | Sann hvis køen ville overstige 262144 byte, eller hvis meldingen alene ville overskride grensen på 8128 byte per meldingsgruppe når de 15 bytene med meldingshoder er medregnet |
-| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Antall byte brukt av burstbudsjettet, delt på 32768. Verdien avgrenses ikke |
-| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | Plassholder i dette spillbygget. Funksjonen returnerer det rå håndtaket `0` uten å slå opp eieren. Gjesten får dermed en `Player`-innpakning uten en reell spiller, og `GetInstanceOwner() == LocalPlayer.PlayerObject` blir aldri sann. Bruk mønsteret med laveste nettverks-ID under [Nettverk](../networking.md#authority-patterns) |
-| `Networking_get_Ping_1` | `Ping` | Millisekunder |
-| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Returnerer `0` i dette spillbygget |
-| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Gjeldende Unix-tid i millisekunder minus starttiden. I dette bygget tilsvarer det gjeldende Unix-tid |
+| `Networking_fn_SendMessage_1` | `SendMessage(Span<byte>` eller `BufferWriter, short[] playerIds = null, SendType = Unreliable, bool loopback = false)` | Verten mottar `(msgPtr, msgLen, idsPtr, idsLen, sendType)`. Hvis avsenderen skal få sin egen melding tilbake, håndterer gjesten det selv, siden verten aldri legger meldinger til den lokale klienten i kø |
+| `Networking_fn_WillMessageBeDropped_1` | `WillMessageBeDropped(int)` | Returnerer sann hvis køen ville passere 262144 byte, eller hvis meldingen alene ville overstige grensen på 8128 byte per pulje når de 15 bytene til meldingshodene regnes med |
+| `Networking_fn_NetworkCloggedPercentage_1` | `NetworkCloggedPercentage()` | Antall byte som for øyeblikket belaster budsjettet for sendetopper, delt på 32768. Resultatet avgrenses ikke |
+| `Networking_fn_GetInstanceOwner_1` | `GetInstanceOwner()` | Bare en plassholder i denne spillbuilden. Metoden returnerer det rå håndtaket `0` uten å slå opp eieren. Dermed får gjesten en `Player`-innpakning som ikke viser til noen spiller, og `GetInstanceOwner() == LocalPlayer.PlayerObject` gir alltid usann. Bruk mønsteret med laveste nettverks-ID som er beskrevet under [Nettverk](../networking.md#authority-patterns) |
+| `Networking_get_Ping_1` | `Ping` | Målt i millisekunder |
+| `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Gir alltid `0` i denne spillbuilden |
+| `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Gjeldende Unix-tid i millisekunder minus starttiden. Siden starttiden er null i denne spillbuilden, får du i praksis bare gjeldende Unix-tid |
 
-Innkommende meldinger går gjennom gjesteeksporten `CVR_Networking_OnReceiveMessage`. I skriptet bruker du delegaten `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
+Meldinger kommer inn via gjesteeksporten `CVR_Networking_OnReceiveMessage`, som er tilgjengelig i skriptet som delegaten `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
-Lenkere for alle innholdstyper. C#-typen er `WasmScripting.WasmUtils`. `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` og `WasmUtils_fn_CrashVM_1` mangler offentlige CCK-stubber i `CVR.CCK.Wasm`. Disse funksjonene kalles bare internt av WASM-modulen i CCK. På vertssiden er de fordelt mellom `WasmScripting.UtilBindings` og `WasmScripting.WasmUtilsBindings`.
+Begge lenkerne har bindinger for C#-typen `WasmScripting.WasmUtils`. Funksjonene `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` og `WasmUtils_fn_CrashVM_1` har ingen offentlige CCK-stubber i `CVR.CCK.Wasm`, og bare WASM-modulen i CCK kaller dem internt. På vertssiden ligger funksjonene fordelt mellom `WasmScripting.UtilBindings` og `WasmScripting.WasmUtilsBindings`.
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
-| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | ingen | ingen | Håndtakets tilgangsområde slik verten ser det |
-| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | ingen | ingen | Eierkonteksten til denne virtuelle maskinen |
-| `WasmUtils_fn_IsDestroyed_1` | kjøremiljø | ingen | ingen | Sann hvis det innpakkede objektet er borte. I editoren gjør `ProxyExtensions.IsDestroyed()` den samme sjekken i C# |
-| `WasmUtils_fn_AddWasmBehaviour_1` | kjøremiljø | Any | Self (GameObject) | Legger til en `WasmRuntimeBehaviour` og kaller `LateInitialize` med ID-en til skriptkomponenten |
-| `WasmUtils_fn_CrashVM_1` | kjøremiljø | ingen | ingen | Merker den virtuelle maskinen som krasjet og kaster et unntak |
+| `WasmUtils_fn_GetScopeContext_1` | `WasmUtils.GetScopeContext(Object)` | ingen | ingen | Tilgangsområdet håndtaket har hos verten |
+| `WasmUtils_fn_GetOwnerContext_1` | `WasmUtils.GetOwnerContext()` | ingen | ingen | Eierkonteksten til den virtuelle maskinen som kjører skriptet |
+| `WasmUtils_fn_IsDestroyed_1` | kjøremiljø | ingen | ingen | Returnerer sann hvis det innpakkede objektet ikke lenger finnes. I Unity-editoren gjør `ProxyExtensions.IsDestroyed()` den samme kontrollen i C# |
+| `WasmUtils_fn_AddWasmBehaviour_1` | kjøremiljø | Any | Self (GameObject) | Legger til en `WasmRuntimeBehaviour` og sender ID-en til skriptkomponenten i kallet til `LateInitialize` |
+| `WasmUtils_fn_CrashVM_1` | kjøremiljø | ingen | ingen | Registrerer at den virtuelle maskinen har krasjet, og kaster et unntak |
 
-`WasmUtils.GetObjectContext()` trenger ingen import fra verten, siden gjesten svarer selv.
+Gjesten håndterer `WasmUtils.GetObjectContext()` selv, så metoden trenger ingen vertsimport.
 
-## World
+## World [#world]
 
-Verdenslenkeren. C#-typen er `CVR.World`.
+Bare verdenslenkeren har bindinger for C#-typen `CVR.World`.
 
 | Import | C#-API | Merknader |
 | --- | --- | --- |
-| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | Kaster `NotImplementedException` i dette spillbygget |
+| `World_fn_GetCurrentWorld_1` | `World.GetCurrentWorld()` | Kaster `NotImplementedException` i denne spillbuilden |
 | `World_get_Name_1` | `Name` | Kaster `NotImplementedException` |
 | `World_get_ContentId_1` | `ContentId` | Kaster `NotImplementedException` |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
-Verdenslenkeren. C#-typen er `CVR.WorldSettings`. Se [Verdensinnstillinger](world-settings.md).
+Bare verdenslenkeren har bindinger for C#-typen `CVR.WorldSettings`, som er beskrevet under [Verdensinnstillinger](world-settings.md).
 
 | Import | C#-API | Eier | Tilgangsområde | Kaller |
 | --- | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
-Verdenslenkeren. C#-typen er `WasmScripting.WorldPermissions`. Vertsbindingen er `WasmScripting.WorldPermissionsBindings` i både CCK og spillet. Se [Verdenstillatelser](../world-permissions.md).
+Bare verdenslenkeren har bindinger for C#-typen `WasmScripting.WorldPermissions`. Både CCK og spillet bruker `WasmScripting.WorldPermissionsBindings` som vertsbinding. Tillatelsene er beskrevet under [Verdenstillatelser](../world-permissions.md).
 
 | Import | C#-API | Eier | Tilgangsområde | Merknader |
 | --- | --- | --- | --- | --- |
-| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Leser de forespurte tillatelsene fra gjesteminnet og kan åpne dialogen for tillatelser |
+| `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Leser fra gjesteminnet hvilke tillatelser skriptet ber om, og kan åpne en dialog for å be om dem |
 
-De innvilgede tillatelsene kommer tilbake gjennom gjesteeksporten `CVR_WorldPermissions_OnWorldPermissionsChanged`. Les dem fra `WorldPermissions.CurrentPermissions`.
+Tillatelsene som gis, kommer tilbake via gjesteeksporten `CVR_WorldPermissions_OnWorldPermissionsChanged`. Skriptet leser dem fra `WorldPermissions.CurrentPermissions`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
-Verdenslenkeren. C#-typen er `WasmScripting.FileStorage`. Alle funksjonene sjekker `(Any, Any)`. Deretter kaster `FileStorageManager` et unntak hvis verdenen mangler `FileStorageApiAllowed`. Se [Fillagring](../file-storage.md).
+Bare verdenslenkeren har bindinger for C#-typen `WasmScripting.FileStorage`. Alle funksjonene kontrollerer tilgangen med `(Any, Any)`, og deretter kaster `FileStorageManager` et unntak hvis verdenen mangler tillatelsen `FileStorageApiAllowed`. Se [Fillagring](../file-storage.md) for detaljer.
 
 | Import | C#-API |
 | --- | --- |
@@ -221,20 +223,22 @@ Verdenslenkeren. C#-typen er `WasmScripting.FileStorage`. Alle funksjonene sjekk
 | `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
 | `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
 
-## API-er utenfor CVR-modulen
+## API-er utenfor CVR-modulen [#not-in-the-cvr-module]
 
-Noen CVR-relaterte API-er ligger utenfor denne modulen. `CVR.CVRInput` trenger ingen vertsfunksjoner fordi typen leser en struktur som verten skriver til gjesteminnet. Se [CVR-inndata](cvr-input.md). `CVR.CVRCamera` har stubber i CCK, men mangler vertsfunksjoner i dette bygget. Se [CVR-kameraer](cvr-camera.md). `Debug.Log*`, `Object.Destroy`, `Object.Instantiate` og `GameObject.GetComponent*` / `AddComponent` har håndskrevne bindinger i importmodulen `UnityEngine`. Bindingene er implementert i navnerommet `WasmScripting.Bindings.Manual` i `Assembly-CSharp.dll`. Se [Bindingsoversikt](bindings-surface.mdx).
+Enkelte API-er for CVR ligger utenfor modulen. `CVR.CVRInput` leser en struktur som verten skriver til gjesteminnet, og trenger derfor ingen vertsfunksjoner. Du finner detaljene under [CVR-inndata](cvr-input.md). For `CVR.CVRCamera` leverer CCK stubber, men spillbuilden mangler vertsfunksjonene, som beskrevet under [CVR-kameraer](cvr-camera.md).
 
-## Kilde
+`Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` og `AddComponent` har håndskrevne bindinger i importmodulen `UnityEngine`. Koden for bindingene ligger i navnerommet `WasmScripting.Bindings.Manual` i `Assembly-CSharp.dll`. Du finner dem i [bindingsoversikten](bindings-surface.mdx).
 
-| Code | Rolle |
+## Kilde [#source]
+
+| Kode | Rolle |
 | --- | --- |
-| `WasmScripting` namespace in `Assembly-CSharp.dll` | CCKs kopier av vertsbindingene. |
-| The CCK stubs in the `CVR` and `WasmScripting` namespaces (`Assembly-CSharp.dll`) | C#-API-et du kompilerer mot. |
-| `PlayerBindings`, `WasmScripting.LocalPlayerBindings`, `WasmScripting.AvatarBindings`, `WasmScripting.PropBindings`, `WasmScripting.PortalBindings`, `WasmScripting.NetworkingBindings`, `WasmScripting.UtilBindings`, `WasmScripting.WasmUtilsBindings`, `WasmScripting.WorldBindings`, `WasmScripting.WorldSettingsBindings`, `WasmScripting.WorldPermissionsBindings`, `WasmScripting.FileStorageBindings` | Spillets kopier av vertsbindingene. |
-| `BindingManager` | Hvilke grupper hver lenker får. |
-| `WasmNetworkManager` | Nettverkskøen og grensene for den. |
+| Navnerommet `WasmScripting` i `Assembly-CSharp.dll` | CCKs kopier av vertsbindingene |
+| CCK-stubbene i navnerommene `CVR` og `WasmScripting` (`Assembly-CSharp.dll`) | C#-API for kompilering av skript |
+| `PlayerBindings`, `WasmScripting.LocalPlayerBindings`, `WasmScripting.AvatarBindings`, `WasmScripting.PropBindings`, `WasmScripting.PortalBindings`, `WasmScripting.NetworkingBindings`, `WasmScripting.UtilBindings`, `WasmScripting.WasmUtilsBindings`, `WasmScripting.WorldBindings`, `WasmScripting.WorldSettingsBindings`, `WasmScripting.WorldPermissionsBindings`, `WasmScripting.FileStorageBindings` | Vertsbindingene slik de ligger i spillet |
+| `BindingManager` | Fordeler gruppene med bindinger mellom lenkerne |
+| `WasmNetworkManager` | Håndterer nettverkskøen og grensene for den |
 
-## Se også
+## Relaterte sider [#related]
 
-[API-referansen](index.md) beskriver hvordan bindingene er fordelt på lenkerne, og hvordan tilgangskontrollen fungerer. Se også [LocalPlayer.CharacterController](character-controller.md) og [Tillatelser](../permissions.md).
+I [API-referansen](index.md) finner du en beskrivelse av hvordan lenkerne fordeler bindingene og hvordan tilgangskontrollen fungerer. Se også [LocalPlayer.CharacterController](character-controller.md) og [Tillatelser](../permissions.md).

@@ -1,25 +1,25 @@
 ---
 title: "Eventos"
-description: "Callbacks Lua que recebem eventos do MonoBehaviour do Unity e eventos do jogo no CVR."
+description: "Callbacks em Lua para eventos de MonoBehaviour do Unity e para eventos do ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "e488b9d20509"
 ---
 
-Para tratar um evento, defina uma função global com o nome dele. O jogo chama essa função quando o evento ocorre. Os eventos do jogo envolvem jogadores, avatares, conexão com a instância, props e mudanças de modo VR. Já os eventos do Unity chegam pelo componente `CVRLuaClientBehaviour` e só disparam enquanto ele estiver ativo e habilitado.
+Defina uma função global com o nome do evento para que o jogo a chame quando o evento for disparado. A API reúne dois grupos de eventos. Os do jogo abrangem jogadores, avatares, a conexão com a instância, props e mudanças de modo VR. Os do Unity chegam ao script pelo componente `CVRLuaClientBehaviour` apenas enquanto ele estiver ativo e habilitado.
 
-As funções de evento precisam ser globais. Outro script não pode chamá-las por `CallGlobalFunction`.
+Uma função de evento precisa ser global, e outros scripts não podem chamá-la com `CallGlobalFunction`.
 
-## Jogo
+## Eventos do jogo [#game]
 
-### Eventos de jogadores
+### Eventos de jogadores [#player-events]
 
 | Evento | Descrição |
 | --- | --- |
 | `OnPlayerJoined(remotePlayer)` <br>(Argumentos: [Player](player-api#player)) | Chamado quando um jogador remoto entra na instância. |
 | `OnPlayerLeft(remotePlayer)` <br>(Argumentos: [Player](player-api#player)) | Chamado quando um jogador remoto sai da instância. |
 
-### Eventos de avatares
+### Eventos de avatares [#avatar-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -28,11 +28,11 @@ As funções de evento precisam ser globais. Outro script não pode chamá-las p
 | `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Chamado quando o avatar de um jogador remoto é carregado. |
 | `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentos: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Chamado quando o avatar de um jogador remoto é removido. |
 
-:::note[Coming in public-nightly]
-Desde a build 27128313 (2026-12-03), um avatar remoto fica inativo enquanto o jogo aguarda a primeira pose e as configurações de avatar de quem o usa. O evento `OnRemotePlayerAvatarLoaded` só dispara quando essa espera termina. Se um conjunto completo de parâmetros sincronizados chegar durante a espera, o jogo verifica se ele corresponde ao layout do avatar antes de disparar o evento. O jogo só aplica os parâmetros se o layout for compatível, então o evento por si só não confirma que eles foram sincronizados.
+:::note[Prévia na public-nightly]
+Desde a build 27128313 (2026-12-03), o jogo mantém inativo qualquer avatar remoto que aguarde a primeira pose e as configurações de avatar de quem o usa. O evento `OnRemotePlayerAvatarLoaded` só é disparado quando termina essa espera. Se receber um conjunto completo de parâmetros sincronizados nesse intervalo, o jogo verifica se o conjunto corresponde ao layout do avatar antes de disparar o evento e só aplica os parâmetros se houver correspondência. O disparo do evento, portanto, não confirma que os parâmetros foram sincronizados.
 :::
 
-### Eventos de instância
+### Eventos de instância [#instances-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -41,14 +41,14 @@ Desde a build 27128313 (2026-12-03), um avatar remoto fica inativo enquanto o jo
 | `OnInstanceConnectionLost()` | Chamado quando você perde a conexão com uma instância online. |
 | `OnInstanceConnectionRecovered()` | Chamado quando a conexão com a instância é restabelecida. |
 
-### Eventos de objetos colocados na cena
+### Eventos de objetos colocados na cena [#spawnable-events]
 
 | Evento | Descrição |
 | --- | --- |
 | `OnSpawnableCreated(spawnable, spawner)` <br>(Argumentos: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Chamado quando um objeto é colocado na cena. |
 | `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumentos: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Chamado quando esse objeto é excluído. |
 
-### Eventos de mudança de modo VR
+### Eventos de mudança de modo VR [#vr-mode-switch-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -56,11 +56,11 @@ Desde a build 27128313 (2026-12-03), um avatar remoto fica inativo enquanto o jo
 | `OnPostVRModeSwitch(switchingToXR: bool)` | Chamado no quadro seguinte à inicialização dos carregadores de XR, quando a mudança ocorre com sucesso. |
 | `OnFailedVRModeSwitch(switchingToXR: bool)` | Chamado no quadro seguinte à falha na mudança. |
 
-## Unity
+## Eventos do Unity [#unity]
 
-O componente encaminha a maior parte dos eventos de MonoBehaviour do Unity para o seu script Lua. Para tratá-los, defina funções com os nomes abaixo.
+O componente encaminha ao script Lua a maioria dos eventos de MonoBehaviour do Unity. Para tratar esses eventos, defina funções com os nomes correspondentes, conforme a referência a seguir.
 
-### Eventos gerais
+### Eventos gerais [#general-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -74,10 +74,10 @@ O componente encaminha a maior parte dos eventos de MonoBehaviour do Unity para 
 | `OnDestroy()` | Chamado quando o script é destruído. |
 
 :::note
-O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atualização alvo. No OpenXR, usa a taxa de atualização do headset. Nos demais casos, usa a taxa de quadros alvo. A taxa usada no cálculo fica entre 30 Hz e 144 Hz, então a frequência das atualizações da física depende da configuração do jogador.
+Para definir `UnityEngine.Time.fixedDeltaTime`, o ChilloutVR usa a taxa de atualização do headset no OpenXR ou a taxa de quadros alvo nos demais casos, com limite de 30 Hz a 144 Hz. A frequência das atualizações da física, portanto, depende da configuração do jogador.
 :::
 
-### Eventos com ordem de execução especial
+### Eventos com ordem de execução especial [#special-execution-order-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -85,7 +85,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnPostUpdate()` | Funciona como `Update()` e roda depois de todos os outros eventos `Update()` do Unity na ordem de execução. |
 | `OnPostLateUpdate()` | Funciona como `LateUpdate()` e roda depois de todos os outros eventos `LateUpdate()` do Unity na ordem de execução. |
 
-### Eventos de colisão
+### Eventos de colisão [#collision-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -97,7 +97,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnCollisionExit2D(collision)` | Chamado quando o collider de outro objeto deixa de tocar o collider deste objeto (apenas na física 2D). |
 | `OnControllerColliderHit(hit)` | Chamado quando um `CharacterController` neste objeto atinge um collider enquanto se move. |
 
-### Eventos de gatilho
+### Eventos de gatilho [#trigger-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -108,7 +108,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnTriggerStay2D(collision)` | Chamado a cada quadro em que outro objeto está dentro de um collider deste objeto configurado como gatilho (apenas na física 2D). |
 | `OnTriggerExit2D(collision)` | Chamado quando outro objeto sai de um collider deste objeto configurado como gatilho (apenas na física 2D). |
 
-### Eventos do mouse
+### Eventos do mouse [#mouse-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -120,7 +120,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnMouseUp()` | Chamado quando você solta o botão do mouse. |
 | `OnMouseUpAsButton()` | Chamado quando você solta o botão do mouse sobre o mesmo Collider em que pressionou o botão. |
 
-### Eventos do aplicativo
+### Eventos do aplicativo [#application-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -128,7 +128,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnApplicationPause(pause)` | Chamado quando o aplicativo pausa ao perder o foco ou retoma a execução ao recuperá-lo. |
 | `OnApplicationFocus(focus)` | Chamado quando o player do Unity ganha ou perde o foco. |
 
-### Eventos do Animator
+### Eventos do Animator [#animator-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -137,9 +137,9 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Chamado ao entrar em um estado do Animator que contém um comportamento `StateMachineCallbackSender` do CCK, quando ele aponta para este script. |
 | `OnStateMachineExit(animator, stateInfo, layerIndex)` | Chamado ao sair desse estado. |
 
-`StateMachineCallbackSender` encontra o script de destino por um caminho relativo ao Animator. Em avatares remotos e em props que outra pessoa colocou na cena, ele só encaminha o callback quando a opção `localOnly` está desativada.
+`StateMachineCallbackSender` localiza o script que recebe a chamada por um caminho relativo ao Animator. Em avatares remotos e em props que outro jogador colocou na cena, o componente só encaminha o callback quando a opção `localOnly` está desativada.
 
-### Eventos de partículas
+### Eventos de partículas [#particle-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -148,7 +148,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnParticleTrigger()` | Chamado quando alguma partícula de um Particle System atende às condições do módulo Triggers. |
 | `OnParticleUpdateJobScheduled()` | Chamado quando o Unity agenda a tarefa de atualização interna de um Particle System. |
 
-### Eventos do Transform
+### Eventos do Transform [#transform-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -156,7 +156,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnTransformChildrenChanged()` | Chamado quando a lista de filhos do transform muda. |
 | `OnBeforeTransformParentChanged()` | Chamado antes de o pai do transform mudar. |
 
-### Eventos de renderização
+### Eventos de renderização [#rendering-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -170,7 +170,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnRenderImage(source, destination)` | Chamado depois que uma câmera termina de renderizar. Permite alterar a imagem final da Camera. |
 | `OnDrawRuntimeGizmos()` | Chamado quando o jogo desenha gizmos em tempo de execução. As chamadas de desenho de [DebugAPI](./debug-api) só funcionam aqui. |
 
-### Eventos do Canvas
+### Eventos do Canvas [#canvas-events]
 
 | Evento | Descrição |
 | --- | --- |
@@ -178,7 +178,7 @@ O ChilloutVR define `UnityEngine.Time.fixedDeltaTime` com base na taxa de atuali
 | `OnRectTransformRemoved()` | Chamado quando o RectTransform é removido. |
 | `OnRectTransformDimensionsChange()` | Chamado quando as dimensões do RectTransform mudam. |
 
-### Eventos de juntas
+### Eventos de juntas [#joint-events]
 
 | Evento | Descrição |
 | --- | --- |

@@ -1,16 +1,16 @@
 ---
-title: UdonSharp のコード例の移植
-description: "立方体の回転からビヘイビアー間の通信まで、VRChat のドキュメントにある６つの短い UdonSharp のコード例と、その CVR WASM 版を紹介します。"
+title: UdonSharp サンプルコードの移植例
+description: "立方体の回転からビヘイビアー間の通信まで、VRChat のドキュメントにある短い UdonSharp のコード例を 6 つ取り上げ、それぞれの CVR WASM 版を紹介します。"
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cc8a3dd4f421"
 ---
 
-VRChat のワールドスクリプトを学ぶときに最初によく目にする UdonSharp のコード例６つです。それぞれのオリジナルと CVR WASM 版を並べ、移植で変わる点を説明します。
+VRChat のワールドスクリプト入門でよく使われる 6 つの UdonSharp サンプルを取り上げ、移植元のコードと CVR WASM 版を並べて、どこを変更するかを説明します。
 
-## 1. 立方体の回転
+## 1. 立方体の回転 [#1-spinning-cube]
 
-立方体を Y 軸まわりに毎秒９０度回します。処理はそのままで、基底クラスの差し替えだけで済むので、この中で最も簡単に移植できます。UdonSharp のオリジナルは次のとおりです。
+立方体を Y 軸の周りに毎秒 90 度回転させます。回転処理はそのまま使え、移植で変わるのは基底クラスだけなので、6 つの例の中で最も簡単に移植できます。まず、移植元の UdonSharp コードを示します。
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-CVR WASM 版は次のとおりです。
+CVR WASM でも回転の処理は同じです。
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-`UdonSharpBehaviour` を `WasmBehaviour` に変更します。バインダーがクラス定義の残りの部分を生成するため、クラスには `partial` が必要です。
+基底クラスを `UdonSharpBehaviour` から `WasmBehaviour` に変更します。バインダーが同じクラスの残りの定義を生成するため、クラスの宣言には `partial` が必要です。
 
-ソースコードは [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs) にあります。
+ソースコードは [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs) で確認できます。
 
-## 2. プレイヤー設定
+## 2. プレイヤーの移動設定 [#2-player-settings]
 
-このコード例は現在、ほぼそのまま移植できます。VRChat のワールドスクリプトでは、`VRCPlayerApi` の `SetJumpImpulse`、`SetWalkSpeed`、`SetRunSpeed`、`SetGravityStrength` でプレイヤーの動作を調整します。CVR ではローカルプレイヤーのキャラクターコントローラーを `LocalPlayer.CharacterController` で取得し、`SetJumpImpulse`、`SetMaxWalkSpeed`、`SetOverrideGravity` を使えます。走る速さを個別に設定するセッターはありません。また、移植版では `OnDestroy` でコントローラーをリセットします。UdonSharp での呼び出し方は次のとおりです。
+この例は現在、ほぼ同じ形で移植できます。VRChat のワールドスクリプトでは、`VRCPlayerApi` の `SetJumpImpulse`、`SetWalkSpeed`、`SetRunSpeed`、`SetGravityStrength` を使ってプレイヤーの移動を調整します。CVR では `LocalPlayer.CharacterController` でローカルプレイヤーのキャラクターコントローラーを取得し、`SetJumpImpulse`、`SetMaxWalkSpeed`、`SetOverrideGravity` を呼び出せます。走行速度を個別に設定するメソッドはありません。移植版では `OnDestroy` でコントローラーの設定を元に戻します。比較のため、UdonSharp での呼び出しを示します。
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-CVR WASM で最も近い処理は次のとおりです。
+CVR WASM で元の動作に最も近い実装は次のとおりです。
 
 ```csharp
 void Start()
@@ -70,13 +70,13 @@ void Start()
 }
 ```
 
-`SetOverrideGravity` には姿勢を重力に合わせるモードを `int` で渡します。ゲーム側の `GravitySystem.PlayerAlignmentMode` の値は `Auto`（０）、`Disabled`（１）、`Instantly`（２）、`Custom`（３）です。
+`SetOverrideGravity` には、プレイヤーの姿勢を重力の向きに合わせる方法を `int` で指定します。値はゲーム側の `GravitySystem.PlayerAlignmentMode` に対応し、`Auto`（0）、`Disabled`（1）、`Instantly`（2）、`Custom`（3）の 4 種類です。
 
-ソースコードは [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs) にあります。
+ソースコードは [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs) で確認できます。
 
-## 3. インタラクト
+## 3. インタラクト時の非アクティブ化 [#3-interact]
 
-GameObject をクリックすると、そのオブジェクトが非アクティブになります。UdonSharp では次のように書きます。
+クリックされたゲームオブジェクトを非アクティブにする例です。UdonSharp では、クリック時の処理を次のように書きます。
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-CVR WASM では次のように書きます。
+CVR WASM では、クリック時に呼び出すメソッドを用意します。
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-CVR にはオーバーライドできる `Interact()` がありません。オブジェクトに CCK の `CVRInteractable` を追加し、`OnInteractDown` アクションに `MethodCall` 操作を設定してください。その UnityEvent の呼び出し先を `OnInteracted` にし、メソッドは `public` にして `[ExternallyVisible]` を付けます。永続呼び出しが WASM ゲストに届く仕組みは [UnityEvent の接続の書き換え](../../unity-events-rewiring.md) で説明します。
+CVR にはオーバーライドできる `Interact()` がないため、ゲームオブジェクトに CCK の `CVRInteractable` を追加し、`OnInteractDown` アクションに `MethodCall` 操作を設定します。その UnityEvent の呼び出し先には `OnInteracted` を指定します。呼び出し先のメソッドは `public` で宣言し、`[ExternallyVisible]` を付ける必要があります。永続呼び出しが WASM ゲストに届く仕組みは [UnityEvent の参照先の付け替え](../../unity-events-rewiring.md) で確認できます。
 
-ソースコードは [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs) にあります。
+ソースコードは [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs) で確認できます。
 
-## 4. プレイヤーのテレポート
+## 4. プレイヤーのテレポート [#4-teleport-player]
 
-クリックすると、ローカルプレイヤーを指定の Transform にテレポートさせます。UdonSharp では次のように書きます。
+クリックをきっかけに、ローカルプレイヤーを指定した Transform にテレポートさせます。UdonSharp での実装は次のとおりです。
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-CVR WASM では次のように書きます。
+CVR WASM では次のメソッドをクリック時に呼び出します。
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-`Networking.LocalPlayer.TeleportTo(...)` を `LocalPlayer.CharacterController.TeleportTo(...)` に置き換えます。CVR にはスポーン時の向きを指定する引数がありません。移動を補間するか、地面にスナップし直すか、現在の速度を維持するかを指定できます。「インタラクト」の例と同じように、`CVRInteractable` から呼び出すように設定してください。
+`Networking.LocalPlayer.TeleportTo(...)` の呼び出しを `LocalPlayer.CharacterController.TeleportTo(...)` に置き換えます。CVR の引数で指定するのは、移動の補間、地面への再スナップ、現在の速度の維持をそれぞれ行うかどうかです。スポーン時の向きを指定する引数はありません。「インタラクト時の非アクティブ化」と同じ手順で、`CVRInteractable` から呼び出すように設定します。
 
-ソースコードは [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs) にあります。
+ソースコードは [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs) で確認できます。
 
-## 5. プレイヤーの取得
+## 5. プレイヤー一覧の取得 [#5-get-players]
 
-インスタンスにいる全員を一覧にします。UdonSharp では次のように書きます。
+インスタンス内のプレイヤー全員を列挙する例です。UdonSharp では次のように配列を用意します。
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-CVR WASM では次のように書きます。
+CVR WASM では、取得した配列をそのまま使えます。
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,7 +163,7 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-違いは次のとおりです。
+配列の用意と各要素の扱い方には、次の違いがあります。
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -171,13 +171,13 @@ for (int i = 0; i < players.Length; i++)
 | `.displayName` プロパティ | `.GetUsername()` メソッド |
 | null の要素を手動で読み飛ばす | 空の要素はないが、念のために確認してもほとんど負荷はかからない |
 
-自分以外の全員を取得するには、`Player.GetRemotePlayers()` を使ってください。
+ローカルプレイヤーを除いた一覧が必要な場合は、`Player.GetRemotePlayers()` を使います。
 
-ソースコードは [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs) にあります。
+ソースコードは [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs) で確認できます。
 
-## 6. ビヘイビアー間の通信
+## 6. ビヘイビアー間の通信 [#6-cross-behaviour-communication]
 
-Udon の例では、別のビヘイビアーのフィールドを読み取る、そのメソッドを呼ぶ、全員に配信する、オーナーにだけ送るという４つの処理を扱います。CVR では、オーナーの役割を担う更新権限を持つプレイヤーをスクリプトで選びます。WASM では最初の２つを通常の C# で書けます。残りの２つはスクリプトで明示的に通信処理を書きます。
+Udon の例で扱うのは、別のビヘイビアーのフィールドの読み取りとメソッドの呼び出し、全員への配信、オーナーだけへの送信です。WASM ではフィールドの読み取りとメソッドの呼び出しに通常の C# の構文を使い、配信と送信はネットワーク通信として明示的に記述します。CVR でオーナーに相当する送信先は、スクリプトが更新権限を持つプレイヤーとして選びます。
 
 | Udon | CVR WASM |
 | --- | --- |
@@ -186,8 +186,8 @@ Udon の例では、別のビヘイビアーのフィールドを読み取る、
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` と１バイトのタグ |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-移植版では２つのビヘイビアー（`CommsExample` と `AnotherExample`）を１つのファイルにまとめています。それぞれが `Networking.OnReceiveMessage` を購読し、先頭の１バイトのタグで処理を振り分けます。`CommsExample.DoStuff()` が `MSG_NETWORK_EVENT_STUFF` を配信し、受信すると `NetworkEventStuff()` が `other.publicBoolean` を変更して `other.RunMethod()` を呼び出し、更新権限を持つプレイヤーに `MSG_DO_OWNER_STUFF` を送ります。CVR にはオブジェクトごとのオーナーがなく、現行のゲームビルドでは `Networking.GetInstanceOwner()` から実際のプレイヤーを取得できません。そのため、`GetAuthority()` は `Player.GetAllPlayers()` からネットワーク ID が最も小さいプレイヤーを選びます。どのクライアントでも同じプレイヤーが選ばれます（詳しくは [ネットワーク通信](/wasm/networking#authority-patterns) を参照）。
+移植版では `CommsExample` と `AnotherExample` の 2 つのビヘイビアーを 1 つのファイルにまとめています。どちらも `Networking.OnReceiveMessage` を購読し、メッセージの先頭 1 バイトをタグとして処理を振り分けます。`CommsExample.DoStuff()` が `MSG_NETWORK_EVENT_STUFF` を配信すると、受信側の `NetworkEventStuff()` は `other.publicBoolean` を変更して `other.RunMethod()` を呼び出し、更新権限を持つプレイヤーに `MSG_DO_OWNER_STUFF` を送ります。CVR にはオブジェクトごとのオーナーがなく、現行のゲームビルドでは `Networking.GetInstanceOwner()` も実際のプレイヤーを返しません。そこで `GetAuthority()` は、どのクライアントでも同じプレイヤーが選ばれるよう、`Player.GetAllPlayers()` で取得した中からネットワーク ID が最も小さいプレイヤーを選びます。この方式の詳細は [ネットワーク通信](/wasm/networking#authority-patterns) で確認できます。
 
-Udon 版よりコードは長くなりますが、この振り分け処理が必要です。モジュールでは既定でリフレクションが無効なので、名前でメソッドを探す代わりに、タグに対応するメソッドをスクリプトで決めます。メッセージの書き込みには `BufferWriter`、読み取りには `BufferReader` を使います。
+モジュールではリフレクションが既定で無効になっているため、名前でメソッドを探す処理は使えません。受信側でタグとメソッドの対応をコードに記述する必要があり、その分 Udon 版よりコードが長くなります。送信するメッセージは `BufferWriter` で組み立て、受信した側では `BufferReader` で読み取ります。
 
-ソースコードは [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs) にあります。
+ソースコードは [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs) で確認できます。

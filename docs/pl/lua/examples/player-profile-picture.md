@@ -1,13 +1,13 @@
 ---
-title: "Zdjęcie profilowe gracza i obraz awatara"
-description: "Pobierz zdjęcie profilowe lokalnego gracza i obraz jego awatara, a potem wyświetl je na dwóch płaszczyznach."
+title: "Zdjęcie profilowe gracza i obraz avatara"
+description: "Pobieranie zdjęcia profilowego lokalnego gracza i obrazu jego avatara oraz wyświetlanie ich na osobnych płaszczyznach."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Ten skrypt pobiera zdjęcie profilowe lokalnego gracza i obraz jego aktualnego awatara. Każdy z tych obrazów wyświetla na osobnej płaszczyźnie w scenie.
+Skrypt pobiera zdjęcie profilowe lokalnego gracza oraz obraz jego aktualnego avatara, po czym wyświetla je na dwóch osobnych płaszczyznach na scenie.
 
-Utwórz dwie płaszczyzny, jedną na zdjęcie profilowe, drugą na obraz awatara. Dodaj ich komponenty Mesh Renderer do pola Bound Objects skryptu pod nazwami `playerMeshRenderer` i `avatarMeshRenderer`. Powiąż bezpośrednio komponenty Mesh Renderer. Po poprawnym powiązaniu w panelu Inspector zobaczysz ikonę komponentu Mesh Renderer w miejscu ikony obiektu GameObject. Jeśli powiążesz obiekty GameObject, wywołaj na każdym z nich `GetComponent`, żeby pobrać jego Mesh Renderer.
+Utwórz dwie płaszczyzny, po jednej na zdjęcie profilowe i obraz avatara. Na liście Bound Objects skryptu powiąż bezpośrednio komponenty Mesh Renderer tych płaszczyzn pod nazwami `playerMeshRenderer` i `avatarMeshRenderer`. Poprawne powiązanie widać w panelu Inspector po ikonie komponentu Mesh Renderer, która pojawia się w miejscu ikony obiektu GameObject. Jeśli powiązania wskazują obiekty GameObject, na każdym z nich wywołaj `GetComponent`, aby pobrać jego komponent Mesh Renderer.
 
 ```lua
 UnityEngine = require "UnityEngine"

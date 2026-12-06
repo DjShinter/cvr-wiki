@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "曾用于将玩家位置写入材质的组件，现已弃用。游戏现在通过全局着色器数组提供玩家位置。"
+description: "原用于向材质写入玩家位置的组件，现已弃用。游戏改用全局着色器数组提供这些位置。"
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser 已弃用，在游戏中已无作用。CCK 中的类仍保留目标材质和属性名称，游戏端的 `PlayerMaterialParser` 则只剩一个空类。现在，着色器通过全局着色器属性读取玩家位置。
+Player Material Parser 已弃用，在游戏中不再生效。CCK 仍在类中保留目标材质和属性名，游戏端的 `PlayerMaterialParser` 则只保留了空壳，着色器现通过全局着色器属性获取玩家位置。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" /> <Badge text="已弃用" variant="caution" />
 
-## 字段（CCK）
+## CCK 字段 [#fields-cck]
 
 | 名称 | 类型 | 默认值 |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Player Material Parser 已弃用，在游戏中已无作用。CCK 中的类仍�
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## 运行行为
+## 运行行为 [#behaviour]
 
-CCK 用 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标为已弃用，并用 `[AddComponentMenu("/")]` 将它从菜单中隐藏。游戏端的类没有字段，也没有运行逻辑。它仍在内容白名单中，以便旧内容正常加载。
+CCK 通过 `[CVRComponent(ComponentStatus.Deprecated)]` 标记该类已弃用，再通过 `[AddComponentMenu("/")]` 将其从菜单中隐藏。游戏里的类既无字段，也无逻辑，仅为兼容旧内容、保证其仍可加载才保留在白名单中。
 
-## 替代方式
+## 替代方式 [#replacement]
 
-游戏现在设置以下全局 `Vector4` 数组，每个数组有 255 项，任何着色器都可以读取。
+游戏现将玩家位置写入以下全局 `Vector4` 数组，无须挂载此组件。每个数组包含 255 项，任何着色器均可读取。
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-如果你在迁移旧着色器，记得加上 `_CVR_` 前缀，旧的默认属性名没有这个前缀。
+迁移旧着色器时，为原有的默认属性名补上 `_CVR_` 前缀。
 
-:::note[Coming in public-nightly]
-从构建版本 27075534（2026-12-02）开始，远端玩家不再提供实际的骨骼位置。胸部、手和脚的 XYZ 分量均为零，手部条目的 `w` 分量仍保留手势值。对于正常显示的远端角色，头部位置从根节点出发，沿根节点自身的向上轴移动网络同步的眼睛高度。髋部位置取自网络同步的姿态，与渲染时使用的髋部骨骼无关。被游戏禁用的远端角色只保留根节点的位置，头部和髋部也会归零。因此，着色器读取远端角色的肢体位置时会得到坐标原点。
+:::note[public-nightly 即将生效的变更]
+从构建版本 27075534（2026-12-02）起，游戏不再提供远端玩家的实际骨骼位置。胸部、手部和脚部条目的 XYZ 分量均为零，手部条目的 `w` 分量仍保存手势值。远端 avatar 处于显示状态时，头部位置以根节点为起点，沿根节点自身的向上轴偏移，偏移量为网络同步的眼睛高度。髋部位置直接取自网络同步的位姿，不读取用于渲染的髋部骨骼。若远端 avatar 已被游戏停用，则只保留根节点位置，头部和髋部也归零。因此，着色器读取远端 avatar 的肢体位置时，得到的是坐标原点。
 :::
 
-## 源码
+## 源码 [#source]
 
-相关类型为 `ABI.CCK.Components.PlayerMaterialParser` 和 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`，均位于 `Assembly-CSharp.dll` 中。
+`ABI.CCK.Components.PlayerMaterialParser` 和 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` 两个类型均定义在 `Assembly-CSharp.dll` 中。

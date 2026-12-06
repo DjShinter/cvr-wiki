@@ -1,34 +1,34 @@
 ---
 title: "CCK Build Action"
-description: "مكوّن خاص بالمحرر يتيح لك تفعيل الكائنات أو تعطيلها أو تعديلها أو إتلافها أو إنشاء مثيلات منها أثناء بناء المحتوى في CCK، بإعداد مستقل لكل منصة مستهدفة."
+description: "مكوّن يعمل في المحرّر فقط، ويتيح تفعيل الكائنات أو تعطيلها أو تعديلها أو إتلافها أو إنشاء مثيلات منها أثناء بناء المحتوى في CCK، بإعداد مستقل لكل منصة مستهدفة."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-ينفّذ `CCKBuildAction` سلسلة من التعديلات على مشهدك أو أصل Prefab أثناء بنائه في CCK. استخدمه إذا أردت إعداد نسختين مختلفتين لـWindows وAndroid من المشروع نفسه. يُزال المكوّن قبل الرفع.
+ينفّذ `CCKBuildAction` مجموعة من التعديلات على المشهد أو على أصل من نوع Prefab أثناء البناء في CCK، ما يتيح نشر المحتوى بإعدادات مختلفة لمنصّتَي Windows وAndroid من المشروع نفسه. ويستبعد CCK المكوّن من النسخة المعدّة للرفع.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="في المحرّر فقط" variant="note" />
 
-أضفه من **Add Component > ChilloutVR Editor > CCK Build Action**. تُطبّق التعديلات كلّها على نسخة البناء، فيبقى المشهد الذي تعمل عليه كما هو.
+يُضاف المكوّن من **Add Component > ChilloutVR Editor > CCK Build Action**. ولأن التعديلات كلّها تُطبّق على نسخة البناء، يبقى المشهد الأصلي كما هو.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `platformType` | `PlatformType` | `Windows, Android` | أعلام تحدّد منصات البناء التي تُنفّذ فيها الإجراءات. |
 | `buildActions` | `BuildAction[]` | فارغة | الإجراءات المطلوب تنفيذها بالترتيب. |
 
-### PlatformType (الأعلام)
+### بتّات الحالة في PlatformType [#platformtype-flags]
 
 | القيمة | منصة البناء المستهدفة |
 |---|---|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-لكل إجراء حقلان هما `actionType` و`targetObject`. وتخصّ بقية الحقول أنواعًا معيّنة من الإجراءات، لذا يعرض Inspector الحقول التي تنطبق على النوع الذي اخترته فقط.
+لكل إجراء حقلان هما `actionType` و`targetObject`، وتتوقّف الحاجة إلى بقية الحقول على نوع الإجراء، فلا تعرض لوحة Inspector إلا ما ينطبق على النوع المحدّد.
 
 | نوع الإجراء | الهدف | الحقول المستخدمة | الأثر |
 |---|---|---|---|
@@ -38,22 +38,22 @@ sourceHash: "11a950828c6d"
 | `InstantiateObject` | `GameObject` من نوع Prefab | لا شيء | ينشئ مثيلًا من Prefab ثم ينفّذ إجراءات البناء على جذر النسخة الجديدة. |
 | `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer)، و`boolValue` (Include Children) | يضبط الطبقة. إذا فعّلت Include Children، يضبطها أيضًا للكائنات التابعة مباشرةً. |
 
-يقرأ `SetPropertyValue` القيمة من الحقل المطابق لنوع الخاصية، سواء كان `intValue` أو `floatValue` أو `stringValue` أو `boolPropertyValue` أو `vector3Value` أو `colorValue`. إذا كانت الخاصية من نوع آخر، ينبّهك Inspector إلى أن النوع غير مدعوم.
+يأخذ `SetPropertyValue` القيمة من الحقل الموافق لنوع الخاصية، أي من `intValue` أو `floatValue` أو `stringValue` أو `boolPropertyValue` أو `vector3Value` أو `colorValue`. وتبيّن لوحة Inspector أن النوع غير مدعوم إذا لم يطابق أحد هذه الأنواع.
 
-## السلوك
+## السلوك [#behaviour]
 
-أثناء المعالجة المسبقة للشخصيات الافتراضية والعناصر القابلة للاستدعاء والعوالم، تمرّ عملية البناء على كل مكوّن `CCKBuildAction` في المحتوى. تُنفّذ الإجراءات فقط إذا طابقت منصة البناء الحالية `platformType`. إذا أزلت علامة التفعيل عن المكوّن في Inspector، تتخطّاه عملية البناء وتظهر حقوله بالرمادي ما دام معطّلًا.
+يشغّل CCK جميع مكوّنات `CCKBuildAction` في المحتوى أثناء المعالجة المسبقة للأفاتارات والعناصر القابلة للاستدعاء والعوالم، ولا ينفّذ إجراءات المكوّن إلا إذا طابقت منصة البناء الحالية قيمة `platformType`. وعند إلغاء تفعيل المكوّن في لوحة Inspector، يتجاوزه CCK وتظهر حقوله باللون الرمادي ما دام معطّلًا.
 
-يمكن أن تتداخل استدعاءات `InstantiateObject`، لكنها تتوقّف بخطأ عند عمق 10. تُنفّذ الإجراءات الموجودة على جذر المثيل الجديد وحده، وتُتخطّى إجراءات كائناته التابعة.
+يمكن أن تتداخل إجراءات `InstantiateObject`، لكن التنفيذ يتوقّف بخطأ عند بلوغ عمق 10. وفي كل مثيل جديد، تُنفّذ إجراءات البناء على الجذر وحده، وتُتخطّى إجراءات الكائنات التابعة له.
 
-إذا وقع استثناء، يُسجّل وتتوقّف بقية إجراءات ذلك المكوّن.
+إذا وقع استثناء أثناء تنفيذ أحد الإجراءات، يسجّله CCK ويتوقّف عن تنفيذ بقية إجراءات ذلك المكوّن.
 
-ينفّذ المكوّن واجهة الوسم `ICCKEditorOnly` الخاصة بالمحرر في CCK، لذلك تستبعده عملية البناء قبل الرفع.
+يستبعد CCK المكوّن قبل الرفع لأنه ينفّذ واجهة الوسم `ICCKEditorOnly` التي تميّز المكوّنات المخصّصة للمحرّر.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Description](cvr-description).
+من المكوّنات ذات الصلة [CVR Description](cvr-description).
 
-## المصدر
+## المصدر [#source]
 
-النوع `CCK.CE.Runtime.BuildActions.CCKBuildAction` في `Assembly-CSharp.dll`، والنوع `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` في `Assembly-CSharp-Editor.dll`.
+يرد النوع `CCK.CE.Runtime.BuildActions.CCKBuildAction` في `Assembly-CSharp.dll`، ومعالج البناء `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` في `Assembly-CSharp-Editor.dll`.

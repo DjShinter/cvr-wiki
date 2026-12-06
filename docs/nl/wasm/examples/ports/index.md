@@ -1,41 +1,41 @@
 ---
 title: UdonSharp-ports
-description: Vijf UdonSharp-pakketten uit de VRChat-community, overgezet naar CVR WASM, met uitleg over wat is overgenomen en wat moest veranderen.
+description: Vijf UdonSharp-pakketten uit de VRChat-community, overgezet naar CVR WASM, met toelichting op de functies die behouden bleven en de aanpassingen die nodig waren.
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-Deze vijf UdonSharp-pakketten uit de VRChat-community zijn overgezet naar CVR WASM. Elk pakket heeft broncode en uitleg over wat je kunt overnemen en wat je moet aanpassen. Als je al met UdonSharp werkt, lees dan eerst de [vergelijking tussen UdonSharp en CVR WASM](/wasm/udonsharp-mapping/) om de API's naast elkaar te zien. Op deze pagina's zie je hoe je die aanroepen in de praktijk gebruikt.
+De vijf UdonSharp-pakketten op deze pagina komen uit de VRChat-community en zijn overgezet naar CVR WASM. Elk pakket bevat broncode en een toelichting op wat behouden kon blijven en wat moest worden aangepast. Raadpleeg bij een overstap van UdonSharp eerst [Van UdonSharp naar WASM](/wasm/udonsharp-mapping/) voor een vergelijking van de API's. De pakketpagina's laten vervolgens zien hoe die aanpakken in de praktijk werken.
 
-## Codefragmenten
+## Codefragmenten [#snippets]
 
-Wil je losse functies overzetten, bekijk dan de [overgezette UdonSharp-codefragmenten](/wasm/examples/ports/snippets/). Daar staan zes korte voorbeelden uit de VRChat-documentatie naast hun CVR WASM-versies, onder meer voor een draaiende kubus, teleporteren, spelers opvragen en communicatie tussen behaviours.
+Raadpleeg [Overgezette UdonSharp-codefragmenten](/wasm/examples/ports/snippets/) om een werkwijze snel over te nemen zonder een heel pakket te hoeven overzetten. Die pagina zet zes korte voorbeelden uit de VRChat-documentatie naast hun CVR WASM-versies, onder meer voor een draaiende kubus, teleportatie, het opvragen van spelers en communicatie tussen scriptinstanties.
 
-## De pakketten
+## Pakketoverzicht [#the-packages]
 
-| Pakket | Hoofdfunctie | Overgezet? |
+| Pakket | Hoofdfunctie | Resultaat van de port |
 | --- | --- | --- |
-| [AAChair](/wasm/examples/ports/aachair/) | Stoel die zich automatisch aan de avatar aanpast | Deels. Het station is weggelaten en de berekening op basis van bones gebruikt nu de avatarhoogte. |
-| [OpenFlight](/wasm/examples/ports/openflight/) | Vliegen met vleugels door met je handen te slaan | Alleen de basis. De vleugelslag hangt af van handtracking. |
-| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Muren beklimmen door je vast te grijpen | Deels. Het kijkpunt dient als benadering van de handtransform. |
-| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Andere spelers oppakken en verplaatsen | Aangepast. CVR regelt dit via expliciete berichten. |
-| [UdonChat](/wasm/examples/ports/udonchat/) | Chat in de wereld met een toetsenbord | Alleen de chatcontroller. De toetsenbordinterface kun je zelf toevoegen. |
+| [AAChair](/wasm/examples/ports/aachair/) | Stoel die de zithoogte automatisch aanpast aan de avatar | Deels. De port laat het station weg en gebruikt de avatarhoogte voor de berekening die oorspronkelijk op bones berustte. |
+| [OpenFlight](/wasm/examples/ports/openflight/) | Vliegen met vleugels en detectie van vleugelslagen | Alleen de basis, omdat vliegen met vleugelslagen handtracking vereist. |
+| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Muren beklimmen door ze vast te grijpen | Deels. Het kijkpunt neemt de rol van de handtransform over. |
+| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Andere spelers oppakken en verplaatsen | Aangepast aan CVR, dat de verplaatsing via expliciete berichten regelt. |
+| [UdonChat](/wasm/examples/ports/udonchat/) | Chatten in de wereld via een toetsenbord | Alleen de chatcontroller is overgezet. Werk de toetsenbordinterface zelf uit als oefening. |
 
-## Wat in elk pakket aanpassing vraagt
+## Udon-functies zonder direct equivalent [#what-doesnt-translate-regardless-of-package]
 
-Sommige onderdelen van Udon hebben geen direct equivalent in CVR WASM. Als een pakket ervan afhankelijk is, moet je ook de werking aanpassen.
+Voor sommige Udon-functies bestaat geen direct equivalent in CVR WASM. Pakketten die daarvan afhankelijk zijn, vragen daarom om wijzigingen in de werking. Alleen namen vervangen volstaat niet.
 
-| Onderdeel van Udon | Aanpak in CVR WASM |
+| Udon-functie | Aanpak in CVR WASM |
 | --- | --- |
-| Stations in VRChat | WASM heeft geen station-API. Gebruik de CCK-component `CVRSeat` en de UnityEvents `onEnterSeat` / `onExitSeat`. |
-| Handtransforms en trackinggegevens | `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` heeft geen equivalent. Gebruik het kijkpunt van het hoofd uit `Player.GetViewPoint()` of stuur beweging aan via de assen van `CVRInput`. |
-| Boneposities | `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` heeft geen equivalent. Gebruik de hoogte uit `Player.GetCurrentHeight()` of laat de functie weg. |
-| Velden met `UdonSynced` | In WASM regel je synchronisatie zelf. Gebruik `Networking.SendMessage` en `Networking.OnReceiveMessage` en schrijf en lees de gegevens met `BufferWriter` / `BufferReader`. |
-| `OnDeserialization` / `RequestSerialization` | Er is geen equivalent. Stuur de toestand opnieuw rond zodra die verandert. |
-| Downloadfuncties van VRChat | Bij de wereldrechten van CVR moet de gebruiker HTTP-toegang toestaan (`HttpApiAllowed` met `HttpAllowedDomains`). Er is geen component om tekenreeksen of afbeeldingen te downloaden. |
+| VRChat-stations | WASM biedt geen station-API. Gebruik de CCK-component `CVRSeat` met de UnityEvents `onEnterSeat` / `onExitSeat`. |
+| Handtransforms en trackinggegevens | Voor `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` is er geen equivalent. Gebruik het kijkpunt uit `Player.GetViewPoint()` als alternatief of stuur de beweging aan via de assen van `CVRInput`. |
+| Posities van bones | Voor `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` is er geen equivalent. Gebruik de hoogte die `Player.GetCurrentHeight()` als getal teruggeeft of laat de functie weg. |
+| Velden met `UdonSynced` | In WASM moet het script alle synchronisatie expliciet regelen. Vervang die velden door berichten via `Networking.SendMessage` en `Networking.OnReceiveMessage` en gebruik `BufferWriter` / `BufferReader` om de berichtgegevens te schrijven en uit te lezen. |
+| `OnDeserialization` / `RequestSerialization` | Een tegenhanger ontbreekt. Stuur de toestand opnieuw rond zodra die verandert. |
+| Downloadfuncties van VRChat | De wereldrechten van CVR kennen een optie voor HTTP-toegang (`HttpApiAllowed` met `HttpAllowedDomains`) die de gebruiker moet goedkeuren. Er is geen component voor het downloaden van tekenreeksen of afbeeldingen. |
 
-De vergelijkingspagina bevat het volledige overzicht.
+Het volledige overzicht staat op de vergelijkingspagina.
 
-## De ports gebruiken
+## Installatie van de ports [#running-the-ports]
 
-De broncode van alle ports staat onder `/assets/examples/ports/<package>/`. Zet de benodigde `.cs`-bestanden in de map `Assets/` van je CVR WASM-project in Unity. Koppel de GameObject-velden zoals beschreven op de pagina van het pakket.
+De bronbestanden van alle ports zijn beschikbaar onder `/assets/examples/ports/<package>/`. Kopieer de benodigde `.cs`-bestanden naar de map `Assets/` van het Unity-project voor CVR WASM en wijs de GameObjects toe aan de velden die de pakketpagina beschrijft.

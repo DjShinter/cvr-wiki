@@ -1,15 +1,15 @@
 ---
-title: "Pobieranie komponentów"
-description: "Wyszukaj w Lua komponenty obiektu GameObject, jego obiektów potomnych lub nadrzędnych, podając pełną nazwę typu."
+title: "Wyszukiwanie komponentów"
+description: "Wyszukiwanie z poziomu Lua komponentów według pełnej nazwy typu na obiekcie GameObject oraz na jego obiektach podrzędnych i nadrzędnych."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Każdy obiekt opakowujący obiekt GameObject lub komponent udostępnia metody `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` i `TryGetComponent`. Każda przyjmuje pełną nazwę typu jako ciąg znaków. Poniższy skrypt wypróbowuje te metody na bieżącym obiekcie GameObject oraz na jego obiektach potomnych i nadrzędnych.
+Każdy obiekt opakowujący komponent lub GameObject udostępnia metody `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` i `TryGetComponent`. Wszystkie przyjmują pełną nazwę typu w postaci ciągu znaków. Przykładowy skrypt pokazuje wszystkie te metody, wyszukując komponenty na bieżącym obiekcie GameObject, jego obiektach podrzędnych i obiektach nadrzędnych.
 
-Metody `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` i `GetComponentsInParent` przyjmują opcjonalny drugi parametr, który decyduje o uwzględnieniu wyłączonych komponentów. Jeśli go pominiesz, metody zignorują wyłączone komponenty.
+Metody `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` i `GetComponentsInParent` przyjmują opcjonalny drugi parametr, który określa, czy w wynikach uwzględnić wyłączone komponenty. Domyślnie metody je pomijają.
 
-Takie wyszukiwanie bywa kosztowne, więc wykonuj je tylko w razie potrzeby i zachowuj wynik, gdy możesz go użyć ponownie.
+Wyszukiwanie komponentów może obciążać grę, więc wykonuj je tylko wtedy, gdy jest potrzebne, i zachowuj wynik, jeśli można go użyć ponownie.
 
 ```lua
 UnityEngine = require "UnityEngine"

@@ -1,28 +1,28 @@
 ---
-title: "Ensimmäinen Lua-skriptisi"
-description: "Kirjoita ensimmäinen ChilloutVR:n Lua-skriptisi ja opi samalla peruskäsitteet. Skripti tulostaa esineestä viestin \"Hello, world!\"."
+title: "Ensimmäinen Lua-skripti"
+description: "ChilloutVR:n Lua-skriptauksen peruskäsitteet ja ensimmäinen skripti, joka tulostaa propista viestin \"Hello, world!\"."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Tässä ohjeessa teet kuution, joka tulostaa viestin "Hello, world!", kun tuot sen maailmaan. Lisää kuutioon `CVRLuaClientBehaviour`-komponentti ja liitä siihen uusi CVR Lua Script, joka kutsuu funktiota `print("Hello, world!")` funktiossa `Start()`. Lähetä sitten kuutio peliin esineenä. Samalla tutustut muutamaan Lua-kielen peruskäsitteeseen.
+Esimerkissä propiksi tehty kuutio tulostaa viestin "Hello, world!", kun se tuodaan pelissä maailmaan. Lisää kuutioon `CVRLuaClientBehaviour`-komponentti ja liitä siihen uusi CVR Lua Script, jossa kutsu `print("Hello, world!")` on funktion `Start()` sisällä. Lähetä kuutio sitten peliin propina. Ohjeessa käydään samalla läpi esimerkissä tarvittavat Lua-kielen peruskäsitteet.
 
-## Komponentti
+## Skriptin suorittava komponentti [#the-component]
 
-`CVRLuaClientBehaviour`-komponenttiin liität skriptin, ja komponentti ajaa sen.
+`CVRLuaClientBehaviour`-komponentti suorittaa siihen liitetyn skriptin.
 
-1. Luo kuutio Unity-editorissa valitsemalla *GameObject* > *3D Object* > *Cube*.
-2. Valitse kuutio.
-3. Napsauta Inspectorin alareunassa *Add Component*, hae nimellä `cvrlua` ja valitse *CVR Lua Client Behaviour*.
+1. Valitse Unity-editorissa *GameObject* > *3D Object* > *Cube*, jolloin skeneen ilmestyy kuutio.
+2. Valitse luotu kuutio.
+3. Napsauta Inspectorin alareunassa *Add Component* -painiketta. Kirjoita hakuun `cvrlua` ja valitse *CVR Lua Client Behaviour*.
 
-## Skripti
+## Skriptin luominen ja liittäminen [#the-script]
 
-1. Luo halutessasi skripteille oma kansio, esimerkiksi `Lua/Hello World`. Oma kansio helpottaa niiden löytämistä.
-2. Napsauta kansiota hiiren kakkospainikkeella ja valitse *Create* > *CVR Lua Script*.
-3. Anna skriptille nimeksi `helloworld.lua` ja aseta se komponentin skriptikenttään.
-4. Avaa VSCodessa projektikansio (kansio, jonka alla `Assets` on) ja avaa sitten `helloworld.lua`. Jos et ole vielä ottanut VSCodea käyttöön, katso [Lua-skriptauksen aloittaminen](/lua/getting-started/).
+1. Luo tarvittaessa skripteille oma kansio, esimerkiksi `Lua/Hello World`. Erillinen kansio helpottaa skriptien järjestämistä.
+2. Avaa kansion pikavalikko hiiren kakkospainikkeella ja valitse *Create* > *CVR Lua Script*.
+3. Nimeä tiedosto `helloworld.lua` ja liitä se komponentin skriptikenttään.
+4. Avaa VSCodessa ensin projektikansio, jonka alla `Assets`-kansio on, ja avaa sitten `helloworld.lua`. Jos VSCoden asetukset puuttuvat, seuraa ohjetta [Lua-skriptauksen käyttöönotto](/lua/getting-started/).
 
-## Mallipohjan sisältö
+## Skriptin mallipohja [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-Mallipohjassa on jo esimerkkejä kahdesta Lua-kielen ominaisuudesta, funktioista ja kommenteista.
+Mallipohja havainnollistaa kahta Lua-kielen perusasiaa, funktioita ja kommentteja.
 
-*Funktio* alkaa avainsanalla `function`, jota seuraa nimi. Nimessä ei saa olla välilyöntejä, eikä se saa alkaa numerolla. Nimen jälkeen tulevat sulkeet, joiden sisällä voi olla nolla tai useampi *argumentti*. Sitten tulevat suoritettavat *lauseet* ja lopuksi `end`. Funktio voi ottaa vastaan erityyppisiä argumentteja, kuten *lukuja*, *merkkijonoja* (tekstiä) ja *tauluja* (listoja tai avain-arvopareista koostuvia rakenteita). Se voi myös *palauttaa* arvon.
+*Funktion* määrittely alkaa avainsanalla `function`, jota seuraa funktion nimi. Nimessä ei saa olla välilyöntejä, eikä se saa alkaa numerolla. Nimeä seuraavissa sulkeissa luetellaan *argumentit*, jos niitä on. Sulkeiden jälkeen tulevat suoritettavat *lauseet*, ja määrittelyn päättää `end`. Funktio voi ottaa vastaan erityyppisiä argumentteja, kuten *lukuja*, *merkkijonoja* eli tekstiä ja *tauluja*, joita voi käyttää listoina tai avain-arvopareista koostuvina rakenteina. Funktio voi myös *palauttaa* arvon.
 
-*Kommentti* alkaa kahdella yhdysmerkillä (`--`). Tulkki ohittaa kommentit. Ne on tarkoitettu koodin lukijalle.
+Kaksi yhdysmerkkiä (`--`) aloittaa *kommentin*, joka on tarkoitettu koodia lukevalle ihmiselle ja jonka tulkki ohittaa.
 
-Kuten Unityn `MonoBehaviour`, Lua-komponentti käynnistyy, kun CVR luo avatarisi, esineesi tai maailmaobjektisi instanssin. Se lakkaa toimimasta, kun objekti tuhotaan. Skriptin käynnistyessä CVR kutsuu kerran funktiota `Start()`. Sen jälkeen se kutsuu funktiota `Update()` joka ruudulla niin kauan kuin komponentti on aktiivinen. Sivulla [Tapahtumat](/lua/api/events/) on luettelo kaikista funktioista, joita CVR voi kutsua.
+Unityn `MonoBehaviour`-komponentin tapaan Lua-komponentti käynnistyy, kun CVR luo instanssin avatarista, propista tai maailman objektista, ja toimii siihen asti, kunnes objekti tuhotaan. CVR kutsuu skriptin käynnistyessä kerran funktiota `Start()` ja sen jälkeen funktiota `Update()` joka ruudulla niin kauan kuin komponentti on aktiivinen. Kaikki funktiot, joita CVR voi kutsua, on lueteltu sivulla [Tapahtumat](/lua/api/events/).
 
-## Tulosta viesti
+## Viestin tulostaminen [#print-the-message]
 
-Lisää kutsu `print` funktion `Start()` sisään.
+Lisää `print`-kutsu funktion `Start()` sisään seuraavan esimerkin mukaisesti.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` on sisäänrakennettu funktio. CVR:ssä se kirjoittaa viestin pelin lokiin ja pelissä näkyvään skriptin konsoliin.
+Lua-kielen sisäänrakennettu `print`-funktio kirjoittaa ChilloutVR:ssä viestin sekä pelin lokiin että pelin sisäiseen skriptin konsoliin.
 
-Kun ainoa argumentti on merkkijonoliteraali, voit jättää Luassa sulkeet pois. Kutsu `print "Hello, world!"` toimii samalla tavalla. Tällaisia lyhennysmerkintöjä kutsutaan *syntaksisokeriksi*.
+Luassa sulkeet voi jättää pois, jos ainoana argumenttina on merkkijonoliteraali. Esimerkiksi `print "Hello, world!"` vastaa samaa kutsua sulkeineen. Tällaisia lyhyempiä kirjoitustapoja kutsutaan *syntaksisokeriksi*.
 
-Argumentit välitetään *järjestyksessä*. Ensimmäinen antamasi arvo päätyy funktion ensimmäiseen parametriin, toinen toiseen ja niin edelleen.
+Argumentit kohdistuvat parametreihin *järjestyksensä perusteella*. Kutsun ensimmäinen argumentti antaa arvon ensimmäiselle parametrille, toinen toiselle ja niin edelleen.
 
-## Lähetä esine peliin
+## Propin lähettäminen peliin [#upload]
 
-Lisää kuutioon `CVRSpawnable` ja lähetä se peliin esineenä. Kun tuot sen pelissä maailmaan, viesti "Hello, world!" näkyy pelin lokissa ja skriptin konsolissa.
+Lisää kuutioon `CVRSpawnable`-komponentti ja lähetä kuutio peliin propina. Tuo prop pelissä maailmaan, jolloin "Hello, world!" ilmestyy sekä pelin lokiin että skriptin konsoliin.

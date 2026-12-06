@@ -1,64 +1,64 @@
 ---
 title: "CVR Content Placard"
-description: "Luo maailmaan sisältökortin, joka näyttää avatarin, esineen, maailman, ryhmän tai profiilin GUID-tunnisteen perusteella."
+description: "Luo maailmaan sisältökortin, joka esittelee GUID-tunnisteella määritetyn avatarin, propin, maailman, ryhmän tai profiilin."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-CVR Content Placard tuo maailmaasi sisältökortin, joka näyttää avatarin, esineen, maailman, ryhmän tai profiilin ja tarjoaa pelaajille toimintoja sisällön mukaan. Sijoita `CVRContentPlacard`, valitse sisältötyyppi ja liitä GUID-tunniste. Peli luo ajon aikana oman sisältökorttinsa kyseisen GameObjectin alle.
+CVR Content Placard lisää maailmaan sisältökortin, joka esittelee avatarin, propin, maailman, ryhmän tai profiilin ja antaa pelaajien käyttää kyseiseen sisältöön liittyviä toimintoja. Lisää `CVRContentPlacard`-komponentti, valitse sisältötyyppi ja liitä GUID-tunniste, niin peli luo ajon aikana oman sisältökorttinsa kyseisen GameObjectin alle.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-Komponentti tuli CCK 4.0.2:een vanhentuneiden [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)- ja [Spawnable Pickup Marker](spawnable-pickup-marker) -komponenttien tilalle. Kummankin Inspectorissa on painike, jolla voit muuntaa merkin sisältökortiksi. Kortti on pelin prefab. GameObjectisi määrittää vain kortin sijainnin ja sen, mitä kortti näyttää. Skenen gizmo näyttää kortin viemän tilan magentana kehyksenä, jonka koko on 1 × 1,5 yksikköä ja jonka kiertopiste on alareunan keskellä.
+CCK 4.0.2:ssa CVR Content Placard korvasi vanhentuneet [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)- ja [Spawnable Pickup Marker](spawnable-pickup-marker) -komponentit. Kummankin komponentin Inspectorissa on painike, jolla esittelypisteen voi muuntaa sisältökortiksi. Kortti perustuu pelin omaan prefabiin. GameObject määrää ainoastaan kortin sijainnin ja näytettävän sisällön, ja skenessä magenta gizmo osoittaa kortin viemän tilan. Kehys on kooltaan 1 × 1,5 yksikköä, ja sen kiertopiste on alareunan keskellä.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType` | `Avatar` | Sisältötyyppi, johon `guid` viittaa. Kentän nimi Inspectorissa on Content Type. |
-| `guid` | `string` | tyhjä | Näytettävän sisällön GUID-tunniste. Inspector näyttää virheen, jos arvo ei ole kelvollinen GUID-tunniste. |
+| `contentType` | `PlacardContentType` | `Avatar` | Sisältötyyppi, johon `guid` viittaa. Inspectorissa kentän nimi on Content Type. |
+| `guid` | `string` | tyhjä | Kortilla näytettävän sisällön GUID-tunniste. Jos tunniste on virheellinen, Inspector näyttää virheen. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Arvo | Merkitys |
 |-----------|----------------------|
 | `Avatar` | Avatar |
-| `Prop` | Maailmaan tuotava esine (Spawnable) |
+| `Prop` | Prop |
 | `World` | Maailma |
 | `Group` | Ryhmä |
 | `Profile` | Käyttäjäprofiili |
 
-## Julkiset metodit
+## Julkiset metodit [#public-methods]
 
-Kaikki seuraavat metodit ovat julkisia, joten voit kutsua niitä UnityEvent-tapahtumista ja skripteistä.
+Komponentin julkisia metodeja voi kutsua sekä UnityEvent-tapahtumista että skripteistä.
 
 | Metodi | Kuvaus |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)` | Näyttää avatarin. |
-| `SetProp(string guid)` | Näyttää esineen. |
-| `SetWorld(string guid)` | Näyttää maailman. |
-| `SetGroup(string guid)` | Näyttää ryhmän. |
-| `SetProfile(string guid)` | Näyttää käyttäjäprofiilin. |
-| `TrySetContent(PlacardContentType type, string guid)` | Asettaa sisältötyypin ja GUID-tunnisteen samalla kertaa. Palauttaa arvon `false`, jos muutos ei onnistu. |
-| `Clear()` | Tyhjentää GUID-tunnisteen ja kortin. |
-| `PrimaryAction()` | Suorittaa saman toiminnon kuin kortin pääpainikkeen painaminen. |
-| `OpenDetails()` | Avaa kortilla näkyvän sisällön tietonäkymän. |
+| `SetAvatar(string guid)` | Asettaa kortin näyttämään avataria. |
+| `SetProp(string guid)` | Asettaa kortin näyttämään propia. |
+| `SetWorld(string guid)` | Asettaa kortin näyttämään maailmaa. |
+| `SetGroup(string guid)` | Asettaa kortin näyttämään ryhmää. |
+| `SetProfile(string guid)` | Asettaa kortin näyttämään käyttäjäprofiilia. |
+| `TrySetContent(PlacardContentType type, string guid)` | Asettaa sisältötyypin ja GUID-tunnisteen samalla kutsulla ja palauttaa arvon `false`, jos muutosta ei voi ottaa käyttöön. |
+| `Clear()` | Poistaa GUID-tunnisteen ja tyhjentää kortin. |
+| `PrimaryAction()` | Käynnistää kortin päätoiminnon aivan kuten pääpainikkeen painaminen. |
+| `OpenDetails()` | Avaa kortilla esitellyn kohteen tietonäkymän. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Peli luo metodissa `Start` sisältökortin prefabista GameObjectisi lapsiobjektin ja asettaa sille arvot `contentType` ja `guid`.
+Peli luo `Start`-metodissa sisältökortin prefabista, sijoittaa kortin GameObjectin lapsiobjektiksi ja asettaa sen jälkeen arvot `contentType` ja `guid`.
 
-Jos kortti vielä hakee edellistä sisältöä, `TrySetContent` palauttaa arvon `false` ja kirjaa varoituksen lokiin. Jätä siis aikaa peräkkäisten muutosten väliin. Jos GUID-tunnisteen jäsentäminen onnistuu, peli muuntaa sen ennen tallennusta muotoon, jossa on yhdysmerkit ja pienet kirjaimet.
+Jätä sisällön vaihtojen väliin aikaa, sillä `TrySetContent` palauttaa arvon `false` ja kirjaa lokiin varoituksen, jos edellisen sisällön haku on vielä kesken. Jos GUID-tunnisteen jäsentäminen onnistuu, peli tallentaa sen vakiomuodossa, jossa on yhdysmerkit ja pienet kirjaimet.
 
-Jos GameObject pysyy poissa käytöstä noin 67 sekuntia, peli tyhjentää kortin ja vapauttaa sen tiedot muistista. Kun otat GameObjectin taas käyttöön, peli täyttää kortin tallennetun sisältötyypin ja GUID-tunnisteen perusteella.
+Kun GameObject on ollut poissa käytöstä noin 67 sekuntia, peli tyhjentää kortin vapauttaakseen sen tiedot. Kun GameObject otetaan jälleen käyttöön, peli täyttää kortin tallennetun sisältötyypin ja GUID-tunnisteen perusteella.
 
-CCK:ssa metodit ovat editoria varten tehtyjä tynkiä. Ne toimivat vain pelissä.
+CCK:ssa on vain editoria varten tehdyt metodityngät, sillä varsinainen toiminta on toteutettu pelissä.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) ja [CVR Portal Marker](cvr-portal-marker).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRContentPlacard` tiedostossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_CVRContentPlacardEditor` tiedostossa `Assembly-CSharp-Editor.dll`.
+Luokka `ABI.CCK.Components.CVRContentPlacard` on kokoonpanossa `Assembly-CSharp.dll` ja editoriluokka `ABI.CCK.Components.CCK_CVRContentPlacardEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.

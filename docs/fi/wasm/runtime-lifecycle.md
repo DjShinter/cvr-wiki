@@ -1,26 +1,26 @@
 ---
 title: Ajonaikainen elinkaari
-description: Miten CVR:n WASM-skripti ladataan WasmVMAnchor-komponentista, miten isäntä välittää sille tapahtumia ja miten skripti puretaan.
+description: CVR:n WASM-skriptin vaiheet WasmVMAnchor-komponenttiin tallennetun moduulin lataamisesta tapahtumien välitykseen ja virtuaalikoneen purkuun.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-Skriptin elinkaari alkaa sisältöjuuren `WasmVMAnchor`-komponentista, jossa on käännetty `WasmModuleAsset`. Kun sisältö latautuu, CVR lisää `WasmVM`-komponentin, lataa tai kääntää moduulin ja luo siitä instanssin maailman tai esineen linkittäjällä. Sitten se kutsuu vientejä `scripting_create_instance` ja `scripting_deserialize_instance` jokaiselle käyttäytymiskomponentille. Tämän jälkeen isäntä välittää Unityn tapahtumat, fysiikkatapahtumat ja pelitapahtumat skriptille kutsumalla `scripting_call_*`-vientejä.
+Skriptin elinkaari alkaa sisällön juuriobjektista, jonka `WasmVMAnchor`-komponentti sisältää käännetyn `WasmModuleAsset`-resurssin. Sisällön latautuessa CVR lisää `WasmVM`-komponentin, lataa tai kääntää moduulin ja luo moduulin instanssin maailman tai propin linkittäjällä. CVR luo sitten kunkin käyttäytymiskomponentin instanssin ja deserialisoi sen tilan vienneillä `scripting_create_instance` ja `scripting_deserialize_instance`. Alustuksen jälkeen isäntä välittää skriptille Unityn tapahtumat, fysiikkatapahtumat ja pelitapahtumat `scripting_call_*`-vientien kautta.
 
-## Vaiheet
+## Elinkaaren vaiheet [#stages]
 
-1. Koonti. [Koontiprosessi](build-pipeline.md) kääntää C#-koodisi tiedostoon `Assets/WasmModule.wasm`, korvaa jokaisen `WasmBehaviour`-komponentin `WasmRuntimeBehaviour`-komponentilla ja täyttää `WasmVMAnchor`-komponentin kentät (`behaviourInfos`, `moduleAsset`, `definedGameEvents` ja `bindingVersion`).
-2. Sisällön lataus. `WasmScriptingBridge` kytkeytyy kahteen latauspolkuun. Esineille ja avatareille sisällönlataajan tehtävä `SetupWasmOnGameObject` ajaa metodin `WasmVM.Setup` linkittäjällä `WasmManager.PropLinker`. Maailmassa skenen lataustapahtuman jälkeen ajetaan `SetupWasmInScene` linkittäjällä `WasmManager.WorldLinker` kaikille maailman suodatuksessa kerätyille `WasmRuntimeBehaviour`-komponenteille.
-3. Virtuaalikoneen alustus. Moduuli ladataan, Store-instanssi ja moduuli-instanssi luodaan, alustusviennit ajetaan ja jokainen käyttäytymiskomponentti luodaan ja deserialisoidaan.
-4. Tapahtumien välitys. Unityn takaisinkutsut komponenteissa `WasmVM` ja `WasmRuntimeBehaviour` sekä CVR:n pelitapahtumat johtavat kutsuun vierasmoduulissa.
-5. Purku. `WasmVM.OnDestroy` vapauttaa Store-instanssin ja Module-instanssin. Pelin sulkeutuessa `WasmManager.OnDestroy` vapauttaa linkittäjät sekä Engine- ja Config-instanssit.
+1. [Koontiprosessi](build-pipeline.md) kääntää C#-koodin tiedostoon `Assets/WasmModule.wasm`, korvaa kunkin `WasmBehaviour`-komponentin `WasmRuntimeBehaviour`-komponentilla ja täyttää `WasmVMAnchor`-komponentin kentät `behaviourInfos`, `moduleAsset`, `definedGameEvents` ja `bindingVersion`.
+2. Sisällön latauksessa `WasmScriptingBridge` kytkee WASM-alustuksen kahteen eri kohtaan. Propeja ja avatareja ladattaessa tehtävä `SetupWasmOnGameObject` kutsuu metodia `WasmVM.Setup` linkittäjällä `WasmManager.PropLinker`. Maailman skenen lataustapahtuman jälkeen `SetupWasmInScene` käyttää linkittäjää `WasmManager.WorldLinker` kaikkien maailman suodatuksessa kerättyjen `WasmRuntimeBehaviour`-komponenttien alustamiseen.
+3. Virtuaalikoneen alustuksessa CVR lataa moduulin, luo Store- ja moduuli-instanssit ja kutsuu alustusvientejä. Sen jälkeen CVR luo käyttäytymiskomponenttien instanssit ja deserialisoi niiden tilan.
+4. Unityn takaisinkutsut komponenteissa `WasmVM` ja `WasmRuntimeBehaviour` sekä CVR:n pelitapahtumat välittyvät kutsuina vierasmoduuliin.
+5. Purun yhteydessä `WasmVM.OnDestroy` vapauttaa Store- ja Module-instanssit. Pelin sulkeutuessa `WasmManager.OnDestroy` vapauttaa myös linkittäjät sekä Engine- ja Config-instanssit.
 
-Jos maailma käsitellään liian myöhään (`FilteredInCVRWorldAwake` on epätosi), latauksen välittäjä kirjoittaa lokiin "World processing was done late, WASM will not be available for this world." ja ohittaa alustuksen kokonaan.
+Jos maailman käsittely tapahtuu liian myöhään eli `FilteredInCVRWorldAwake` on epätosi, latauksen välittäjä jättää alustuksen kokonaan tekemättä ja kirjoittaa lokiin viestin ”World processing was done late, WASM will not be available for this world.”
 
-## Virtuaalikoneen alustus
+## Virtuaalikoneen alustus [#setup-per-vm]
 
-Alla on `WasmVM.Setup` lyhennettynä. Se kuuluu luokkaan `WasmVM`.
+Seuraavassa on lyhennetty versio `WasmVM.Setup`-metodista, joka kuuluu luokkaan `WasmVM`.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-Esineiden ja avatarien moduulit ladataan ja tyngät lisätään sisällönlataajan työtehtävässä. Instanssin luonti ja kaikki kutsut vierasmoduuliin tehdään pääsäikeessä. Jos alustuksessa tapahtuu poikkeus, se kirjataan lokiin ja virtuaalikone merkitään kaatuneeksi asettamalla `IsCrashed`.
+Propin tai avatarin moduulin lataus ja tynkien lisääminen tapahtuvat sisällönlataajan taustatehtävässä. Moduuli-instanssi luodaan pääsäikeessä, jossa tehdään myös kaikki kutsut vierasmoduuliin. Jos alustuksessa syntyy poikkeus, CVR kirjaa sen lokiin ja merkitsee virtuaalikoneen kaatuneeksi asettamalla lipun `IsCrashed`.
 
-### Moduulivälimuisti
+### Moduulivälimuisti [#module-cache]
 
-`LoadCachedWasmModule` laskee moduulin tavuista FNV-1a-tiivisteen ja etsii serialisoitua moduulia sisällön välimuistipolusta. Jos moduuli löytyy, metodi lataa sen kutsulla `Module.DeserializeFile`. Winen tai Protonin kautta ajettava peliasiakas lataa moduulin tavutaulukosta kutsulla `Module.Deserialize`. Jos moduulia ei löydy, metodi kääntää sen kutsulla `Module.FromBytes` ja tallentaa kutsun `module.Serialize()` tuloksen välimuistiin. Moduuli käännetään myös silloin, kun välimuistin lukeminen epäonnistuu.
+`LoadCachedWasmModule` laskee moduulin tavuista FNV-1a-tiivisteen ja etsii sen perusteella serialisoitua moduulia sisällön välimuistista. Löytynyt moduuli ladataan kutsulla `Module.DeserializeFile`. Kun peliasiakas toimii Winen tai Protonin kautta, moduuli ladataan tavutaulukosta kutsulla `Module.Deserialize`. Jos välimuistissa ei ole moduulia, metodi kääntää sen kutsulla `Module.FromBytes` ja tallentaa kutsun `module.Serialize()` tuloksen välimuistiin. Metodi turvautuu käännökseen myös silloin, kun välimuistin lukeminen epäonnistuu.
 
-### Tynkien lisääminen
+### Tynkien lisääminen [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` käy läpi moduulin funktiotuonnit ja lisää jokaiselle linkittäjästä puuttuvalle tuonnille tyngän, joka nollaa palautusarvot. Siksi esinemoduuli latautuu, vaikka se tuo vain maailmoille tarkoitetun funktion. Samasta syystä uudemmalla CCK:lla koottu moduuli toimii vanhemmassakin peliasiakkaassa.
+`FillNonLinkedWithEmptyStubs` käy läpi moduulin funktiotuonnit ja korvaa jokaisen linkittäjästä puuttuvan tuonnin tyngällä, joka nollaa kutsun tulokset. Näin propin moduuli latautuu silloinkin, kun se tuo vain maailmoissa käytettävän funktion, ja uudemmalla CCK:lla koottu moduuli toimii myös vanhemmassa peliasiakkaassa.
 
-## Käyttäytymiskomponentin instanssin luonti
+## Käyttäytymiskomponentin instanssin luonti [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,19 +64,19 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` on käyttäytymiskomponentin luokan indeksi koonnissa. `WasmBuildProcessor` järjestää luokat nimen FNV-1a-tiivisteen mukaan ja numeroi ne nollasta alkaen. Vierasmoduuli luo tunnisteen perusteella oikean aliluokan instanssin. Kumman tahansa kutsun WASM-suoritusvirhe tuottaa lokiviestin "WasmVM threw a trap exception", asettaa lipun `IsCrashed` ja poistaa `WasmVM`-komponentin käytöstä.
+`behaviourId` kertoo käyttäytymiskomponentin luokan indeksin buildissa. `WasmBuildProcessor` järjestää luokat niiden nimistä laskettujen FNV-1a-tiivisteiden mukaan ja numeroi ne nollasta alkaen, jotta vierasmoduuli voi luoda tunnisteen perusteella oikean aliluokan instanssin. Jos jompikumpi kutsu päättyy WASM-suoritusvirheeseen, CVR kirjaa lokiin viestin ”WasmVM threw a trap exception”, asettaa lipun `IsCrashed` ja poistaa `WasmVM`-komponentin käytöstä.
 
-Jos käyttäytymiskomponentti lisätään ajon aikana kutsulla `WasmUtils.AddWasmBehaviour`, se alustetaan metodilla `WasmRuntimeBehaviour.LateInitialize`.
+Ajon aikana kutsulla `WasmUtils.AddWasmBehaviour` lisätyt käyttäytymiskomponentit kulkevat eri reittiä, metodin `WasmRuntimeBehaviour.LateInitialize` kautta.
 
-## Tapahtumaviennit
+## Tapahtumaviennit [#event-export-table]
 
-`WasmVM.InitializeEvents` hakee seuraavat vierasmoduulin viennit kerran ja tallentaa ne välimuistiin.
+`WasmVM.InitializeEvents` hakee alla luetellut vierasmoduulin viennit vain kerran, sillä ne tallennetaan välimuistiin.
 
-### Unityn elinkaari
+### Unityn elinkaaritapahtumat [#unity-lifecycle]
 
-Käyttäytymiskomponenttikohtaiset tapahtumat (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, renderöinti- ja hiiritapahtumat sekä muut) kulkevat yhden viennin kautta. Viennissä `scripting_call_event(handle, scriptEventId)` argumentti `scriptEventId` tulee luettelotyypistä `WasmScripting.Enums.ScriptEvent`.
+Yksittäisen käyttäytymiskomponentin tapahtumat, kuten `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` sekä renderöinti- ja hiiritapahtumat, välitetään saman viennin kautta. Viennin `scripting_call_event(handle, scriptEventId)` argumentti `scriptEventId` saa arvonsa luettelotyypistä `WasmScripting.Enums.ScriptEvent`.
 
-Päivitystapahtumissa yksi kutsu välitetään kaikille aktiivisille käyttäytymiskomponenteille.
+Päivitystapahtuma välitetään yhdellä kutsulla kaikille aktiivisille käyttäytymiskomponenteille.
 
 | Vierasmoduulin vienti | Kutsuja |
 | --- | --- |
@@ -87,9 +87,9 @@ Päivitystapahtumissa yksi kutsu välitetään kaikille aktiivisille käyttäyty
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-`behavioursPtr` osoittaa käyttäytymiskomponenttien kahvat sisältävään `long[count]`-taulukkoon, jonka isäntä varaa vierasmoduulin muistista jokaista kutsua varten.
+`behavioursPtr` osoittaa `long[count]`-taulukkoon, johon isäntä kokoaa käyttäytymiskomponenttien kahvat. Isäntä varaa taulukon vierasmoduulin muistista joka kutsulla.
 
-### Fysiikka
+### Fysiikka [#physics]
 
 | Vierasmoduulin vienti | Merkitys |
 | --- | --- |
@@ -100,11 +100,11 @@ Päivitystapahtumissa yksi kutsu välitetään kaikille aktiivisille käyttäyty
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` tulee `TypeMap`-tyyppikartasta, joten vierasmoduuli voi luoda törmäyttimen konkreettista tyyppiä vastaavan kääreen.
+`colliderTypeId` saadaan `TypeMap`-tyyppikartasta, jotta vierasmoduuli voi käyttää juuri kyseisen törmäytintyypin käärettä.
 
-### Skriptitapahtumat
+### Skriptitapahtumat [#script-events]
 
-Uudelleenohjatut UnityEvents-tapahtumat ja `TriggerScriptEvent` käyttävät seuraavia vientejä.
+Uudelleenkytketyt Unity-tapahtumat ja `TriggerScriptEvent` välittyvät vierasmoduuliin seuraavien vientien kautta.
 
 | Vierasmoduulin vienti | Argumentti |
 | --- | --- |
@@ -116,7 +116,7 @@ Uudelleenohjatut UnityEvents-tapahtumat ja `TriggerScriptEvent` käyttävät seu
 | `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Kääreeseen pakattu objekti |
 | `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Isännän tapahtumatilaukset |
 
-### Pelitapahtumat
+### Pelitapahtumat [#game-events]
 
 | Vierasmoduulin vienti | Merkitys |
 | --- | --- |
@@ -131,22 +131,22 @@ Uudelleenohjatut UnityEvents-tapahtumat ja `TriggerScriptEvent` käyttävät seu
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Vain maailman virtuaalikoneille |
 | `CVR_Input_GetInputPointer() -> i32` | Luetaan kerran alustuksessa. Palauttaa osoitteen, johon isäntä kirjoittaa `CVRInputStruct`-tietuerakenteen. |
 
-Isäntä tilaa pelitapahtuman vain, jos jokin moduulin käyttäytymiskomponentti määrittelee sen (`WasmVMAnchor.definedGameEvents`). Kaikki skripteille tarjolla olevat tapahtumat on lueteltu sivulla [Tapahtumat](events.md).
+Isäntä tilaa vain pelitapahtumat, jotka vähintään yksi moduulin käyttäytymiskomponentti määrittelee (`WasmVMAnchor.definedGameEvents`). Skripteissä käytettävien tapahtumien koko luettelo on sivulla [Tapahtumat](events.md).
 
-## Kutsun vaiheet
+## Tapahtumakutsun vaiheet [#per-call-sequence]
 
-Jokainen tapahtuma välitetään samassa neljässä vaiheessa.
+Tapahtumien välityksessä toistuvat samat neljä vaihetta.
 
-1. Palaa heti, jos `IsCrashed` on asetettu. Palaa päivitys- ja pelitapahtumien kohdalla myös, jos yksikään käyttäytymiskomponentti ei ole aktiivinen.
-2. Kutsu `StartEpochTimer()`. Se asettaa `VMData.Current`-arvon, täydentää aikavarantoa ja ottaa laskentabudjetin valvonnan käyttöön. Katso [Rajoitukset](limits.md#compute-budget).
-3. Muunna argumentit vierasmoduulin muistiin sopivaan muotoon, kirjoita ne sinne ja kutsu vientiä.
-4. Kutsu `StopEpochTimer()`. Se vähentää käytetyn ajan aikavarannosta ja siirtää ajastinsäikeen odottamaan.
+1. Isäntä lopettaa käsittelyn heti, jos `IsCrashed` on asetettu. Päivitys- ja pelitapahtumien käsittely päättyy myös, jos aktiivisia käyttäytymiskomponentteja ei ole.
+2. Isännän kutsuma `StartEpochTimer()` asettaa arvon `VMData.Current`, täydentää aikavarantoa ja käynnistää [laskentabudjetin valvonnan](limits.md#compute-budget).
+3. Isäntä muuntaa argumentit vierasmoduulin käyttämään muotoon, kirjoittaa ne vierasmoduulin muistiin ja kutsuu vientiä.
+4. Isännän kutsuma `StopEpochTimer()` vähentää kuluneen ajan aikavarannosta ja jättää ajastinsäikeen odottamaan.
 
-Tässä koontiversiossa `TrapException` otetaan kiinni vain alustuksessa, instanssin luonnissa ja deserialisoinnissa. Tavallisen tapahtuman WASM-suoritusvirhe kirjataan Unityn lokiin, mutta virtuaalikonetta ei merkitä kaatuneeksi.
+Tässä buildissa CVR sieppaa poikkeuksen `TrapException` vain alustuksen, instanssin luonnin tai deserialisoinnin aikana. Tavallisen tapahtuman aikana syntyneen WASM-suoritusvirheen CVR kirjaa Unityn lokiin merkitsemättä virtuaalikonetta kaatuneeksi.
 
-## Poikkeusten käsittely
+## Poikkeusten käsittely [#exception-flow]
 
-Jokainen sidonta suorittaa koodinsa `try`/`catch`-rakenteessa ja välittää poikkeukset metodille `WasmBindingUtils.RaiseException`.
+Sidonnat suorittavat koodinsa `try`/`catch`-rakenteessa, jotta poikkeukset voidaan välittää metodille `WasmBindingUtils.RaiseException`.
 
 ```csharp
 catch (Exception exception) {
@@ -154,15 +154,15 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` kirjaa poikkeuksen virheenä lokiin, etsii poikkeustyypin numeerisen tunnisteen käymällä läpi sen kantatyypit, kirjoittaa UTF-8-viestin vierasmoduulin muistiin kutsulla `scripting_alloc` ja kutsuu vientiä `scripting_raise_exception(id, msgPtr, msgLen)`. Tässä koontiversiossa `BindingManager.Initialize` rekisteröi vain tyypin `System.Exception` tunnisteella 1. Skriptisi saa siis aina yleisen poikkeuksen, joka sisältää isännän viestin. Jos otat poikkeuksen kiinni, tunnista se viestin perusteella.
+`RaiseException` kirjaa poikkeuksen virheenä lokiin ja etsii poikkeustyypin numeerista tunnistetta käymällä läpi tyypin kantatyypit. Metodi kirjoittaa sitten UTF-8-viestin vierasmoduulin muistiin kutsun `scripting_alloc` avulla ja kutsuu vientiä `scripting_raise_exception(id, msgPtr, msgLen)`. Tässä buildissa `BindingManager.Initialize` rekisteröi ainoastaan `System.Exception`-tyypin tunnisteella 1, joten skripti saa aina yleisen poikkeuksen, joka sisältää isännän viestin. Tunnista skriptissä siepattu poikkeus viestin perusteella.
 
-## Purku
+## Virtuaalikoneen purku [#teardown]
 
-`WasmRuntimeBehaviour` välittää `OnDestroy`-tapahtuman vierasmoduulille, jos käyttäytymiskomponentti on määritellyt sen. Sitten `WasmVM.OnDestroy` asettaa `Disposed`-tilan, peruu ruutuajurin, pelitapahtumien, syötteen ja maailman käyttöoikeuksien tilaukset, irrottaa isännän tapahtumakäsittelijät, tyhjentää arvon `VMData.Current`, vapauttaa Store- ja Module-instanssit ja kutsuu metodia `WasmNetworkManager.UnregisterVM`. Kun peli suljetaan, `WasmManager.OnDestroy` vapauttaa molemmat linkittäjät sekä Engine- ja Config-instanssit ja pysäyttää ajastinsäikeen.
+`WasmRuntimeBehaviour` välittää vierasmoduulille tapahtuman `OnDestroy`, jos käyttäytymiskomponentti on määritellyt sen. Sen jälkeen `WasmVM.OnDestroy` asettaa tilan `Disposed`, peruu ruutuajurin, pelitapahtumien, syötteen ja maailman käyttöoikeuksien tilaukset sekä irrottaa isännän tapahtumankäsittelijät. Metodi tyhjentää arvon `VMData.Current`, vapauttaa Store- ja Module-instanssit ja kutsuu lopuksi metodia `WasmNetworkManager.UnregisterVM`. Pelin sulkeutuessa `WasmManager.OnDestroy` vapauttaa molemmat linkittäjät sekä Engine- ja Config-instanssit ja pysäyttää ajastinsäikeen.
 
-Kun maailma poistetaan muistista, `WasmGlobalStateGuards.RestoreAll()` palauttaa lisäksi maailman skriptien muuttaman globaalin tilan. Katso [Rajoitukset](limits.md#guards).
+Maailman purkamisen yhteydessä `WasmGlobalStateGuards.RestoreAll()` palauttaa myös maailmaskriptien muuttaman globaalin tilan. Tilaa suojaavat toiminnot kuvataan sivulla [Rajoitukset](limits.md#guards).
 
-## Lähde
+## Lähde [#source]
 
 | Lähde | Sisältö |
 | --- | --- |
@@ -172,6 +172,6 @@ Kun maailma poistetaan muistista, `WasmGlobalStateGuards.RestoreAll()` palauttaa
 | `WasmBindingUtils` | `RaiseException` |
 | `WasmScriptingBridge` | Kytkentä sisällön lataukseen ja linkittäjän valinta |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Tapahtumat](events.md) luettelee skripteille tarjolla olevat tapahtumat. [Arkkitehtuuri](architecture.md) kuvaa järjestelmän rakenteen. [Käyttöoikeudet](permissions.md) kertoo, mitä poikkeuksia sidonta voi aiheuttaa.
+Skriptien käytettävissä olevat tapahtumat löytyvät sivulta [Tapahtumat](events.md). [Arkkitehtuuri](architecture.md) käsittelee järjestelmän rakennetta ja [Käyttöoikeudet](permissions.md) sidontojen mahdollisia poikkeuksia.

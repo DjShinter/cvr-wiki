@@ -1,37 +1,37 @@
 ---
 title: Berechtigungen und Zugriffskontrolle
-description: Wie CVR die Zugriffe eines WASM-Skripts über den Welt-Linker oder Prop-Linker, den Besitzerkontext, den Geltungsbereich und Zugriffsprüfungen in den Bindungen einschränkt.
+description: Zugriffsregeln für WASM-Skripte in CVR, von der Auswahl des Welt- oder Prop-Linkers bis zur Prüfung von Besitzerkontext und Geltungsbereich in der jeweiligen Bindung.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 sourceHash: "92bc3c43b6a5"
 ---
 
-Welche Zugriffe deinem WASM-Skript offenstehen, entscheidet sich auf zwei Ebenen. Zuerst bestimmt der Inhaltstyp den Linker. APIs, die Welten vorbehalten sind, stehen Props und Avataren dadurch gar nicht zur Verfügung. Innerhalb einer Bindung vergleicht `WasmAccessManager.CheckAccess` den Besitzerkontext des Skripts und den Geltungsbereich des Zielobjekts mit den fest in der Bindung hinterlegten Masken. Passt einer der beiden Werte nicht zur jeweiligen Maske, löst die Prüfung eine `WasmAccessDeniedException` aus.
+CVR begrenzt die Zugriffe eines WASM-Skripts auf zwei Ebenen. Zunächst bestimmt der Inhaltstyp den Linker, sodass APIs, die Welten vorbehalten sind, für Props und Avatare gar nicht erst bereitgestellt werden. Innerhalb der jeweiligen Bindung gleicht `WasmAccessManager.CheckAccess` anschließend den Besitzerkontext des Skripts und den Geltungsbereich des Zielobjekts mit den dort fest hinterlegten Masken ab. Lässt eine der beiden Masken den jeweiligen Wert nicht zu, löst die Prüfung eine `WasmAccessDeniedException` aus.
 
-## Erste Ebene (Linker)
+## Erste Ebene der Zugriffskontrolle (Linker) [#layer-1-the-linker]
 
-Seit CCK 4.0.2 Preview.3 entfällt die Prüfung des Objektkontexts zur Laufzeit. VMs für Welten werden mit dem Welt-Linker instanziiert, die für Props und Avatare mit dem Prop-Linker (siehe [Architektur](architecture.md#two-linkers-world-and-prop)). Funktionen, die nur Welten zur Verfügung stehen, etwa `Object.Instantiate`, `FileStorage.WriteFile` oder `RenderSettings.fog = ...`, sind im Prop-Linker gar nicht definiert. Beim Laden ersetzt ein leerer Stub den Import. Rufst du die Funktion in einem Prop oder Avatar auf, erhältst du einen Standardwert, und es wird keine Ausnahme ausgelöst. Das kann beim ersten Versuch verwirren.
+Seit CCK 4.0.2 Preview.3 wird der Objektkontext zur Laufzeit nicht mehr geprüft. Die VMs für Welten werden mit dem Welt-Linker instanziiert, die VMs für Props und Avatare mit dem Prop-Linker (siehe [Architektur](architecture.md#two-linkers-world-and-prop)). Aufrufe wie `Object.Instantiate`, `FileStorage.WriteFile` oder `RenderSettings.fog = ...` sind Welten vorbehalten und im Prop-Linker daher nicht definiert. Weil beim Laden ein leerer Stub an die Stelle des Imports tritt, liefert der Aufruf in einem Prop oder Avatar einen Standardwert und löst keine Ausnahme aus. Dadurch ist beim ersten Aufruf möglicherweise nicht ersichtlich, dass die Funktion dort fehlt.
 
-| Inhalt | Linker | Zugriff auf APIs für Welten |
+| Inhaltstyp | Linker | Zugriff auf APIs, die Welten vorbehalten sind |
 | --- | --- | --- |
 | Welt | Welt-Linker | Ja |
 | Prop | Prop-Linker | Nein |
 | Avatar | Prop-Linker | Nein |
 
-Verwende die Präprozessorsymbole `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` und `CVR_SCRIPTING_CONTEXT_AVATAR`, wenn du je nach Kontext schon beim Kompilieren anderen Code einbinden willst (siehe [Ein WASM-Skript schreiben](authoring.md#compile-defines)).
+Über die Präprozessorsymbole `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` und `CVR_SCRIPTING_CONTEXT_AVATAR` lässt sich schon beim Kompilieren auswählen, welcher Code für den jeweiligen Kontext eingebunden wird (siehe [WASM-Skripterstellung](authoring.md#compile-defines)).
 
-## Zweite Ebene (Skriptkontext)
+## Zweite Ebene der Zugriffskontrolle (Skriptkontext) [#layer-2-the-script-context]
 
-`CVRScriptContext` bestimmt den Kontext der VM anhand der Komponente `ICleanableContent` am Wurzelobjekt.
+`CVRScriptContext` leitet den Objekt- und den Besitzerkontext der VM aus der Komponente `ICleanableContent` am Wurzelobjekt ab.
 
 | Komponente am Wurzelobjekt | `ObjectContext` | `OwnerContext` |
 | --- | --- | --- |
 | `CVRWorld` | `World` | `Any` |
-| `CVRSpawnable`, vom lokalen Spieler gespawnt | `Prop` | `Self` |
-| `CVRSpawnable`, von einem anderen Spieler gespawnt | `Prop` | `Other` |
-| Alles andere, einschließlich `CVRAvatar` | `None` | `None` |
+| `CVRSpawnable`, das der lokale Spieler gespawnt hat | `Prop` | `Self` |
+| `CVRSpawnable`, das ein anderer Spieler gespawnt hat | `Prop` | `Other` |
+| Alle übrigen Fälle, einschließlich `CVRAvatar` | `None` | `None` |
 
-Die Enums sind `CVRScriptObjectContext` und die zugehörigen Kontext-Enums. Im CCK gibt es Kopien davon, etwa `WasmScripting.CVRScriptObjectContext`.
+Die Kontextwerte sind in `CVRScriptObjectContext` und den zugehörigen Enums definiert. Das CCK enthält Kopien dieser Enums, darunter `WasmScripting.CVRScriptObjectContext`.
 
 ```csharp
 [Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
@@ -40,29 +40,29 @@ Die Enums sind `CVRScriptObjectContext` und die zugehörigen Kontext-Enums. Im C
                                                     Any = Self | ExternalContent | GameInternal }
 ```
 
-`Avatar` ist kein Wert von `CVRScriptObjectContext` mehr. Der Objektkontext bestimmt weiterhin das Rechenbudget (siehe [Grenzwerte](limits.md#compute-budget)).
+Der Wert `Avatar` ist aus `CVRScriptObjectContext` entfallen. Für die Auswahl des Rechenbudgets bleibt der Objektkontext maßgeblich (siehe [Grenzwerte](limits.md#compute-budget)).
 
-:::caution[Avatar scripts in this build]
-Für das Wurzelobjekt eines Avatars ergibt sich der Besitzerkontext `None`. Zu `None` passt keine Besitzermaske, auch `Any` greift hier nicht. Im Spielbuild public-scripting vom 28.11.2026 (Build 27001621) schlägt deshalb bei Avatar-Skripten jede Bindung fehl, die `CheckAccess` aufruft. Avatar-Skripte können weiterhin Bindungen ohne diese Prüfung aufrufen. Dazu zählen die meisten CVR-Getter wie `Player.GetAllPlayers` und `Avatar.GetWearer` sowie die Netzwerkaufrufe. Generierte Unity-Bindungen lösen selbst bei einfachen Gettern wie `Transform.position` eine `WasmAccessDeniedException` aus. Der Testmodus des CCK im Editor verwendet immer `Self` / `Any`. Du bemerkst das Verhalten daher erst beim Test im Client.
+:::caution[Avatar-Skripte im aktuellen Spiel-Build]
+Beim Wurzelobjekt eines Avatars ergibt sich der Besitzerkontext `None`. Keine Besitzermaske lässt `None` zu, selbst `Any` nicht. Im Spiel-Build public-scripting vom 28.11.2026 (Build 27001621) schlagen deshalb alle Aufrufe aus Avatar-Skripten fehl, deren Bindung `CheckAccess` verwendet. Weiterhin möglich sind Aufrufe ohne diese Prüfung, etwa die meisten CVR-Getter wie `Player.GetAllPlayers` und `Avatar.GetWearer` sowie die Netzwerkaufrufe. Bei generierten Unity-Bindungen lösen selbst einfache Getter wie `Transform.position` eine `WasmAccessDeniedException` aus. Da der CCK-Testmodus im Editor stets `Self` / `Any` verwendet, zeigt sich dieses Verhalten erst beim Test im Spielclient.
 :::
 
-## Geltungsbereich eines Zielobjekts
+## Geltungsbereich eines Zielobjekts [#scope-of-a-target-object]
 
-Wenn der Host ein Objekt als Handle bereitstellt, legt `WasmAccessManager.GetWrappedObjectScope` seinen Geltungsbereich nach der ersten zutreffenden Regel fest.
+Sobald der Host ein Objekt als Handle bereitstellt, legt `WasmAccessManager.GetWrappedObjectScope` den Geltungsbereich nach der ersten zutreffenden Regel fest.
 
-1. Teil eines Prefab-Assets: `None`. Keine Maske lässt diesen Wert zu.
-2. CVR-internes Objekt (`ContentTools.IsInternalObject`): `ExternalContent`.
-3. Die VM gehört zu einem Prop und das Objekt ist ein untergeordnetes Objekt des Prop-Wurzelobjekts: `Self`.
-4. Die VM gehört zu einer Welt und das Objekt liegt in der Szene der Welt (außerhalb von `DontDestroyOnLoad`): `Self`.
-5. Alles andere, etwa andere Spieler, Avatare und Props: `ExternalContent`.
+1. Objekten, die Teil eines Prefab-Assets sind, den Wert `None` zuweisen. Keine Maske lässt diesen Wert zu.
+2. CVR-internen Objekten (`ContentTools.IsInternalObject`) den Wert `ExternalContent` zuweisen.
+3. In einer Prop-VM Objekten unterhalb des Wurzelobjekts des Props den Wert `Self` zuweisen.
+4. In einer Welt-VM Objekten in der Szene der Welt, die nicht zu `DontDestroyOnLoad` gehören, den Wert `Self` zuweisen.
+5. Allen übrigen Objekten, etwa anderen Spielern, Avataren und Props, den Wert `ExternalContent` zuweisen.
 
-Behaviour-Handles, die dein Skript erhält, haben immer den Geltungsbereich `Self`. `GameInternal` ist im Enum definiert und taucht in Fehlermeldungen auf, wird in diesem Build aber nirgends zugewiesen.
+Die Handles von Behaviours, die an das Skript übergeben werden, erhalten stets den Geltungsbereich `Self`. Der Wert `GameInternal` ist zwar im Enum definiert und kann in Fehlermeldungen erscheinen, wird in diesem Build jedoch auf keinem Codepfad zugewiesen.
 
-Im Skript fragst du mit `WasmUtils.GetScopeContext(obj)` den Geltungsbereich eines Objekts und mit `WasmUtils.GetOwnerContext()` deinen eigenen Besitzerkontext ab.
+Im Skript lässt sich mit `WasmUtils.GetScopeContext(obj)` der Geltungsbereich eines Objekts ermitteln. `WasmUtils.GetOwnerContext()` liefert den Besitzerkontext des Skripts selbst.
 
-## CheckAccess
+## CheckAccess [#checkaccess]
 
-Die Prüfung steckt in `WasmScripting.WasmAccessManager`.
+Die Prüfmethode ist in `WasmScripting.WasmAccessManager` definiert.
 
 ```csharp
 public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
@@ -71,15 +71,15 @@ public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
                         string member = null)
 ```
 
-Die Methode prüft zuerst den Geltungsbereich und löst eine Ausnahme aus, wenn `scopeContextMask & targetScopeContext` den Wert 0 ergibt. Danach prüft sie den Besitzerkontext und löst eine Ausnahme aus, wenn `ownerContextMask & OwnerContext` den Wert 0 ergibt. Eine fehlgeschlagene Prüfung des Geltungsbereichs meldet etwa `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`, eine fehlgeschlagene Prüfung des Besitzerkontexts etwa `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
+Die Methode prüft zuerst den Geltungsbereich und löst eine Ausnahme aus, falls `scopeContextMask & targetScopeContext` den Wert 0 ergibt. Anschließend prüft sie den Besitzerkontext und löst ebenfalls eine Ausnahme aus, wenn `ownerContextMask & OwnerContext` den Wert 0 ergibt. Bei einer fehlgeschlagenen Prüfung des Geltungsbereichs lautet die Meldung beispielsweise `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Eine fehlgeschlagene Prüfung des Besitzerkontexts meldet etwa `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`
 
-Die Bindungen rufen die Prüfung über `WasmBindingUtils.CheckAccess` auf. Die Bindung fängt die Ausnahme ab und leitet sie mit `WasmBindingUtils.RaiseException` an den Gast weiter. Dort kannst du sie mit `try`/`catch` abfangen. Der Host schreibt jede weitergeleitete Ausnahme zusätzlich als Fehler ins Log.
+Die Bindung ruft die Prüfung über `WasmBindingUtils.CheckAccess` auf. Tritt dabei eine Ausnahme auf, fängt die Bindung sie ab und leitet sie mit `WasmBindingUtils.RaiseException` an den Gast weiter, wo sie sich mit `try`/`catch` behandeln lässt. Der Host protokolliert jede weitergeleitete Ausnahme zusätzlich als Fehler.
 
-## Beispiele
+## Beispiele [#worked-examples]
 
-### Transform.position
+### Transform.position [#transformposition]
 
-In `TransformLinks` verwenden Getter und Setter verschiedene Masken für den Geltungsbereich.
+`TransformLinks` prüft den Geltungsbereich beim Getter und beim Setter anhand unterschiedlicher Masken.
 
 ```csharp
 // Transform_get_position_1
@@ -93,47 +93,47 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
     current.AccessManager.GetScope(selfId), "Transform_set_position_1");
 ```
 
-Du kannst also die Position jedes Transforms lesen, für das du ein Handle bekommst, mit Ausnahme von Prefab-Assets. Verschieben kannst du nur Transforms in deinem eigenen Inhalt.
+Die Position eines Transforms lässt sich lesen, sofern ein Handle dafür vorliegt und der Transform nicht zu einem Prefab-Asset gehört. Verschieben lassen sich nur Transforms innerhalb des Inhalts, zu dem das Skript gehört.
 
-### Prop.Destroy
+### Prop.Destroy [#propdestroy]
 
-`PropBindings` verlangt den Besitzerkontext `Self` und erlaubt jeden Geltungsbereich. Weltskripte mit Besitzerkontext `Any` dürfen die Methode aufrufen. Ein Prop darf sie nur auf dem Client des Spielers aufrufen, der es gespawnt hat.
+`PropBindings` setzt beim Besitzerkontext die Maske `Self` voraus und lässt alle Geltungsbereiche zu. Weltskripte mit dem Besitzerkontext `Any` dürfen die Methode aufrufen, ebenso Prop-Skripte auf dem Client des Spielers, der das Prop gespawnt hat. Der Aufruf aus einer Kopie des Props auf einem anderen Client ist unzulässig.
 
-### LocalPlayer.Respawn
+### LocalPlayer.Respawn [#localplayerrespawn]
 
-`LocalPlayerBindings` prüft `(Any, Any, Any)`. Die Funktion ist in beiden Linkern verfügbar, sodass Welt- und Prop-Skripte den lokalen Spieler respawnen lassen können.
+Da `LocalPlayerBindings` mit `(Any, Any, Any)` prüft und die Funktion in beiden Linkern verfügbar ist, lässt sich der Respawn des lokalen Spielers sowohl aus Welt- als auch aus Prop-Skripten auslösen.
 
-## Faustregeln
+## Typische Zugriffsregeln [#rules-of-thumb]
 
-Die Tabelle gilt für die meisten generierten Bindungen. Einzelne Bindungen können davon abweichen.
+Die folgenden Regeln gelten für die meisten generierten Bindungen, wobei einzelne Bindungen davon abweichen können.
 
 | Art des Aufrufs | Besitzerkontext | Geltungsbereich |
 | --- | --- | --- |
 | Instanz-Getter | `Any` | `Self` oder `ExternalContent` |
-| Instanz-Setter und Methoden, die den Zustand ändern | `Any` | `Self` |
-| Als Handle übergebene Objektparameter | `Any` | Meist anhand derselben Maske geprüft wie das Ziel |
-| Statische Hilfsfunktionen für Werttypen (`Vector3`, `Mathf`, `Quaternion`) | Keine Prüfung | Keine Prüfung, da sie im Gast laufen |
+| Instanz-Setter und andere zustandsändernde Methoden | `Any` | `Self` |
+| Objektparameter, die als Handles übergeben werden | `Any` | Üblicherweise dieselbe Maske wie für das Zielobjekt |
+| Statische Hilfsfunktionen für Werttypen (`Vector3`, `Mathf`, `Quaternion`) | Keine Prüfung | Keine Prüfung wegen Ausführung im Gast |
 | CVR-Getter (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Meist keine Prüfung | Meist keine Prüfung |
-| CVR-Methoden, die den Zustand ändern (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, `Self` bei `Prop.Destroy` | `Any` oder der Geltungsbereich des Ziels |
+| Zustandsändernde CVR-Methoden (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, `Self` bei `Prop.Destroy` | `Any` oder der Geltungsbereich des Zielobjekts |
 
-In der Regel kannst du frei lesen und nur in deinem eigenen Inhalt schreiben. Wenn ein Aufruf fehlschlägt, erkennst du am Verhalten, welche Prüfung ihn aufgehalten hat.
+In der Regel sind Lesezugriffe auch auf fremde Inhalte möglich, während Schreibzugriffe auf den Inhalt des Skripts beschränkt bleiben. Das Fehlerbild zeigt, welche Prüfung einen Aufruf verhindert hat oder ob die Funktion im jeweiligen Linker fehlt.
 
 | Symptom | Ursache und Lösung |
 | --- | --- |
-| "requires Self scope" | Dein Aufruf greift auf ein Objekt außerhalb deines Wurzelobjekts zu. Verwende ein Objekt unter deinem eigenen Wurzelobjekt. |
-| "requires Self owner context" | Der Aufruf funktioniert nur auf dem Client, dem der Inhalt gehört. Prüfe zuerst `WasmUtils.GetOwnerContext()`. |
-| Keine Ausnahme, aber es passiert nichts | Die Funktion steht nur Welten zur Verfügung und dein Skript läuft in einem Prop oder Avatar. |
+| "requires Self scope" | Das Zielobjekt liegt außerhalb der Hierarchie des Wurzelobjekts des Inhalts. Als Ziel eignet sich ein Objekt unterhalb dieses Wurzelobjekts. |
+| "requires Self owner context" | Die Funktion lässt sich nur auf dem Client des Besitzers aufrufen. Der Besitzerkontext sollte zuerst mit `WasmUtils.GetOwnerContext()` geprüft werden. |
+| Keine Wirkung und keine Ausnahme | Das Skript läuft in einem Prop oder Avatar, die Funktion ist jedoch Welten vorbehalten. |
 
-## Quelle
+## Quelle [#source]
 
 | Typ | Aufgabe |
 | --- | --- |
-| `CVRScriptContext` | Ermittelt den Objekt- und Besitzerkontext anhand der Komponente am Wurzelobjekt. |
-| `WasmAccessManager` | Verwaltet die Handle-Tabelle und stellt `GetWrappedObjectScope` und `CheckAccess` bereit. |
-| `WasmBindingUtils` | Kapselt `CheckAccess` und stellt `RaiseException` sowie die Namen für Geltungsbereich und Besitzerkontext bereit. |
+| `CVRScriptContext` | Ableitung des Objekt- und Besitzerkontexts aus der Komponente am Wurzelobjekt. |
+| `WasmAccessManager` | Handle-Tabelle und Implementierung von `GetWrappedObjectScope` und `CheckAccess`. |
+| `WasmBindingUtils` | Wrapper für `CheckAccess`, Weiterleitung mit `RaiseException` und Benennung von Geltungsbereich und Besitzerkontext. |
 | `WasmAccessDeniedException` | Ausnahmetyp. |
-| `WasmScripting.CVRScriptContext` | Kopie im CCK mit den Ersatzwerten `Self` / `Any`, die nur im Editor gelten. |
+| `WasmScripting.CVRScriptContext` | CCK-Kopie mit den ausschließlich im Editor verwendeten Ersatzwerten `Self` / `Any`. |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-[Weltberechtigungen](world-permissions.md) beschreibt die zusätzlichen Berechtigungen, denen Spieler zustimmen müssen. [Architektur](architecture.md) erklärt die Aufteilung auf zwei Linker. [CVR-Hostfunktionen](api/cvr-bindings.md) führt die Masken für jede Funktion auf.
+Unter [Weltberechtigungen](world-permissions.md) sind die zusätzlichen Berechtigungen beschrieben, die Spieler eigens freigeben müssen. Die [Architektur](architecture.md) erläutert, wie die API-Bindungen auf beide Linker verteilt sind. Die Seite [CVR-Hostfunktionen](api/cvr-bindings.md) führt die Masken der einzelnen Funktionen auf.

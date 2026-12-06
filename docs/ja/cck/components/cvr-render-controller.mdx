@@ -1,38 +1,38 @@
 ---
 title: "CVR Render Controller"
-description: "CVR Blitter と CVR Material Data Provider を毎フレーム決まった順で実行し、必要に応じてレンダラー用にメッシュを複製します。"
+description: "リストに登録した CVR Blitter と CVR Material Data Provider を、毎フレーム決まった順に 1 回実行します。レンダラー専用のメッシュも用意できます。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 sourceHash: "892853bd7e4a"
 ---
 
-`CVRRenderController` は、描画用コンポーネント（`CVRBlitter` と `CVRMaterialDataProvider`）をまとめて、リストに並べた順に毎フレーム 1 回実行します。アバターやプロップで複数のブリットをつなげたり、シェーダーにバッファーを渡したりするときなど、処理順序が結果に影響する場合に使います。
+`CVRRenderController` に描画用コンポーネント（`CVRBlitter` と `CVRMaterialDataProvider`）を登録すると、リストに並べた順に、毎フレーム 1 回ずつ実行できます。アバターやプロップで複数のブリットをつないだり、シェーダーにバッファーを渡したりする場合は処理の順序が重要になるため、このコンポーネントで実行順をそろえます。
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="許可対象：アバター、プロップ" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |--------------------------|------------------------------|-----------------------------------------------------------------------------------------------------|
 | `cvrRenderComponents` | `List<CVRRenderComponent>` | 実行する順に並べた描画用コンポーネントです。`CVRBlitter` と `CVRMaterialDataProvider` を指定できます。 |
 | `renderersToInstantiate` | `List<Renderer>` | 開始時に共有メッシュを専用のコピーに差し替える Mesh Renderer と Skinned Mesh Renderer です。 |
 
-## 動作
+## 動作 [#behaviour]
 
-コントローラーは開始時と、以後有効になるたびに、`renderersToInstantiate` に入っている各レンダラーの共有メッシュを複製します。これにより、バッファーへの変更が同じメッシュアセットを使うほかのオブジェクトに波及しなくなります。同じメッシュを使うリスト内のレンダラーは 1 つのコピーを共有し、コピーはコントローラーとともに破棄されます。
+コントローラーは、開始時と有効になるたびに、`renderersToInstantiate` に登録されたレンダラーの共有メッシュを複製します。バッファーを変更しても、同じメッシュアセットを使うほかのオブジェクトに影響が及ばないようにするためです。リスト内で同じメッシュを使うレンダラーは 1 つのコピーを共有し、そのコピーはコントローラーとともに破棄されます。
 
-この準備の間に、リスト内のすべての `CVRBlitter` が外部制御に切り替わります。カメラの描画直前に自動で実行する処理が止まり、コントローラーから呼ばれたときだけ実行されます。ゲーム内では同時に、リスト内のすべての `CVRMaterialDataProvider` が検証され、`cvrRenderComponents` の空の参照が取り除かれます。
+同じ準備処理で、リスト内のすべての `CVRBlitter` を外部制御に切り替えます。切り替え後はカメラの描画直前に自動実行する処理が止まり、コントローラーから呼び出されたときに限って動作します。ゲーム内では、この時点でリスト内のすべての `CVRMaterialDataProvider` も検証し、`cvrRenderComponents` から参照先のない項目を取り除きます。
 
-ゲームは毎フレーム、有効なすべてのコントローラーを処理します。各コントローラーはリスト順に各コンポーネントの `Execute` を呼び出し、その後でランダム書き込み先（UAV）をクリアして、コンポーネントが手放した一時グラフィックスバッファーを破棄します。コントローラーを無効にするとこの処理は止まり、再び有効にすると準備からやり直します。
+ゲームは毎フレーム、有効なコントローラーをすべて実行します。各コントローラーはリスト順にコンポーネントの `Execute` を呼び出してから、ランダム書き込み先（UAV）をクリアし、コンポーネントが解放した一時グラフィックスバッファーを破棄します。コントローラーを無効にしている間はこの処理が止まり、再度有効にすると準備処理から再開します。
 
-## UAV スロットの検査
+## UAV スロットの競合チェック [#uav-slot-check]
 
-Inspector はバインディングの競合も検査します。複数ターゲットモードの `CVRBlitter` が書き込むレンダーターゲットの数が、読み書き可能な `CVRMaterialDataProvider` が使う最小の UAV スロット番号を超えると、エラーが表示されます。最小の UAV バインディングインデックスをレンダーターゲットの数より大きくする必要があるためです。データプロバイダーで UAV Register の番号を上げるか、書き込み先のテクスチャを減らしてください。
+Inspector では、レンダーターゲットと UAV のバインディングが競合していないかも確認できます。複数ターゲットモードの `CVRBlitter` で、書き込み先のレンダーターゲット数が、読み書き用の `CVRMaterialDataProvider` が使う最小の UAV スロット番号を上回ると、エラーが表示されます。UAV の最小バインディングインデックスはレンダーターゲット数より大きい必要があるため、データプロバイダーの UAV Register でより大きい番号を選ぶか、書き込み先のテクスチャを減らします。
 
-## 関連項目
+## 関連ページ [#related]
 
-このコントローラーは [CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller)、[CVR Material Data Provider](cvr-material-data-provider) と組み合わせて使います。
+[CVR Blitter](cvr-blitter)、[CVR Blitter Controller](cvr-blitter-controller)、[CVR Material Data Provider](cvr-material-data-provider) は、このコントローラーと組み合わせて使えます。
 
-## 実装
+## 実装の参照先 [#source]
 
-対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRRenderController` と `ABI.CCK.Components.CVRRenderComponent` です。Inspector は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRRenderController` にあります。
+本体は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRRenderController` と `ABI.CCK.Components.CVRRenderComponent`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRRenderController` にあります。

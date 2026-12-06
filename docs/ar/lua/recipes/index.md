@@ -1,10 +1,10 @@
 ---
-title: "وصفات"
-description: "مقتطفات قصيرة بلغة Lua لمهام برمجية شائعة في ChilloutVR."
+title: "وصفات Lua"
+description: "مقتطفات برمجية قصيرة بلغة Lua لتنفيذ المهام الشائعة في ChilloutVR."
 tags: [lua, recipes]
 sourceHash: "d30f8bbeb680"
 ---
 
-الوصفات مقتطفات قصيرة يمكنك نسخها إلى نصوصك البرمجية. إذا احتجت إلى نص برمجي كامل، فتصفّح [الأمثلة](/lua/examples/).
+تتألّف الوصفات من مقتطفات قصيرة تصلح للنسخ إلى النصوص البرمجية، فيما تتضمّن صفحة [الأمثلة](/lua/examples/) نصوصًا برمجية كاملة.
 
-تغطّي الوصفات الحالية [الحصول على اللاعبين في الجلسة](/lua/recipes/getting-users/) و[الاستماع إلى أحداث اللعبة](/lua/recipes/listen-game-events/) و[الحصول على المكوّنات](/lua/recipes/getting-components/) و[عرض النص في الواجهة](/lua/recipes/outputting-text/).
+تتناول الوصفات المتاحة حاليًا [البحث عن اللاعبين في الجلسة](/lua/recipes/getting-users/) و[الاستماع إلى أحداث اللعبة](/lua/recipes/listen-game-events/) و[البحث عن المكوّنات](/lua/recipes/getting-components/) و[عرض النص في الواجهة](/lua/recipes/outputting-text/).

@@ -1,35 +1,35 @@
 ---
-title: "Lua-skriptauksen aloittaminen"
-description: "Ota CCK-projektissa käyttöön VSCode ja LuaLS-laajennus ChilloutVR:n Lua-skriptien muokkausta varten."
+title: "Lua-skriptauksen käyttöönotto"
+description: "VSCoden ja LuaLS-laajennuksen asetukset ChilloutVR:n Lua-skriptien muokkaamiseen CCK-projektissa."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "84d9b465fa2f"
 ---
 
-ChilloutVR:n Lua-skriptit ovat tavallisia tekstitiedostoja. CCK tukee niiden muokkaamista VSCode-editorissa `sumneko.lua`-laajennuksella (LuaLS). Asenna molemmat ja valitse sitten Unityssa kerran projektia kohden *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
+ChilloutVR:n Lua-skriptit ovat tavallisia tekstitiedostoja, ja CCK tukee niiden muokkaamista VSCodessa `sumneko.lua`-laajennuksen (LuaLS) avulla. Asenna VSCode ja laajennus ja valitse Unityssa kerran projektia kohden *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
 
-## Tarvittavat työkalut
+## Edellytykset [#install-the-tools]
 
-1. Varmista, että sinulla on toimiva CCK-projekti Unityssa.
-2. Asenna [Visual Studio Code](https://code.visualstudio.com/) ja sen [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua)-laajennus.
+1. Toimiva CCK-projekti Unityssa.
+2. [Visual Studio Code](https://code.visualstudio.com/) ja siihen asennettu [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua)-laajennus.
 
-## Ota asetukset käyttöön projektissa
+## Projektin asetukset [#configure-the-project]
 
-Tee tämä kerran projektia kohden.
+Ota asetukset käyttöön kerran kussakin projektissa.
 
-1. Sulje kaikki VSCoden ikkunat, sillä VSCode voi kirjoittaa asetustiedoston päälle, jos se on auki.
-2. Valitse Unity-editorissa *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
+1. Sulje kaikki VSCoden ikkunat, jotta VSCode ei kirjoita avoinna olevan asetustiedoston päälle.
+2. Valitse Unityssa *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
 
-Valinta lisää CCK:n `LuaStubs/Common`-kansion kohtaan `Lua.workspace.library` projektin `.vscode/settings.json`-tiedostossa. Jos valitset saman kohdan uudelleen, merkintä poistuu. Valikossa näkyy valintamerkki, kun asetus on käytössä. Kun olet ottanut asetuksen käyttöön, CCK tarjoaa linkit laajennuksen sivulle ja Lua-ohjeisiin.
+Valikkokohta lisää CCK:n `LuaStubs/Common`-kansion `Lua.workspace.library`-asetukseen projektin `.vscode/settings.json`-tiedostossa. Valikossa näkyy valintamerkki, kun asetus on käytössä. Kun sama valikkokohta valitaan uudelleen, kansio poistuu asetuksesta. Käyttöönoton jälkeen CCK tarjoaa mahdollisuuden avata laajennuksen sivun ja Lua-ohjeet.
 
 :::note
-CCK 4.0.2 Preview.3:ssa `LuaStubs/Common`-kansio sisältää vain `config.json`-tiedoston ja tyhjän `library`-kansion. LuaLS saa siis kansion käyttöönsä, mutta rajapintamäärityksiä on vain vähän tai ei lainkaan. Löydät käytettävissä olevat rajapinnat [Lua-rajapintaviitteestä](/lua/api/) ja [sidontaluettelosta](/lua/api/bindings/).
+CCK:n versiossa 4.0.2 Preview.3 `LuaStubs/Common`-kansiossa on vain `config.json`-tiedosto ja tyhjä `library`-kansio. LuaLS saa siis kansion käyttöönsä, mutta rajapintamäärityksiä on vähän tai ei lainkaan. Tarkista käytettävissä olevat rajapinnat [Lua-rajapintaviitteestä](/lua/api/) ja [sidontaluettelosta](/lua/api/bindings/).
 :::
 
-## Avaa koko projekti
+## Projektikansion avaaminen [#open-the-project-not-the-file]
 
-Avaa VSCodessa projektikansio (kansio, jonka alla `Assets`-kansio on) yksittäisten `*.lua`-tiedostojen sijaan. LuaLS lukee työtilan asetukset projektikansiosta. Automaattinen täydennys ja koodin staattinen tarkistus tarvitsevat nämä asetukset.
+Avaa VSCodessa koko projektikansio eli kansio, joka sisältää `Assets`-kansion. LuaLS lukee työtilan asetukset projektikansiosta, joten jos avoinna on pelkkä `*.lua`-tiedosto, automaattinen täydennys ja koodin staattinen tarkistus eivät toimi.
 
-## Luo skripti
+## Lua-skriptin luominen [#create-a-script]
 
-Napsauta Project-ikkunassa kansiota hiiren kakkospainikkeella ja valitse *Create* > *CVR Lua Script*. CCK luo tiedoston mallipohjasta, jossa funktiot `Start()` ja `Update()` ovat tyhjiä. Jatka sitten ohjeeseen [Ensimmäinen Lua-skriptisi](/lua/hello-world/).
+Napsauta kansiota Project-ikkunassa hiiren kakkospainikkeella ja valitse *Create* > *CVR Lua Script*. CCK luo tiedoston mallipohjasta, jonka `Start()`- ja `Update()`-funktiot ovat tyhjiä. Jatka ohjeesta [Ensimmäinen Lua-skripti](/lua/hello-world/).

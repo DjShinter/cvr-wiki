@@ -1,11 +1,11 @@
 ---
-title: "Wybicie gracza gestem kciuka w górę"
-description: "Wybij lokalnego gracza w górę, gdy uniesie oba kciuki."
+title: "Wybicie gracza po uniesieniu obu kciuków"
+description: "Wybicie lokalnego gracza w górę, gdy wykona obiema dłońmi gest kciuka w górę."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Ten skrypt wybija lokalnego gracza w górę, gdy gracz uniesie oba kciuki (gest `2` na obu dłoniach). W skrypcie świata działa zawsze. Na awatarze lub rekwizycie `AddForce` zadziała tylko wtedy, gdy zarówno świat, jak i ustawienia ruchu gracza pozwalają na lot. Szczegóły znajdziesz na stronie [PlayerAPI](../api/player-api#who-can-call-what).
+Skrypt wybija lokalnego gracza w górę, gdy gracz wykona obiema dłońmi gest kciuka w górę (gest `2`). Jako skrypt świata działa zawsze, natomiast w avatarze lub propie `AddForce` zadziała tylko wtedy, gdy zarówno świat, jak i ustawienia ruchu gracza zezwalają na lot. Warunki wykonania tej operacji opisuje [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Stuurt een Unity NavMeshAgent naar een gekozen doel of langs een patrouilleroute."
+description: "Laat een Unity NavMeshAgent naar een gekozen doel navigeren of een patrouilleroute volgen."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-Nav Controller stelt elk frame de bestemming van een [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) in. Je kunt de agent naar een gekozen doel sturen of een reeks patrouillepunten laten aflopen die zich telkens herhaalt.
+CVR Nav Controller stelt elk frame de bestemming van een [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) in. De agent kan naar een geselecteerd doel navigeren of een reeks patrouillepunten aflopen en na het laatste punt opnieuw beginnen.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `navMeshAgent` | `NavMeshAgent` | | Agent die deze component bestuurt. Zolang je dit veld leeg laat, gebeurt er niets. |
-| `navTargetList` | `Transform[]` | | Doelen waar de agent naartoe kan. |
-| `navTargetIndex` | `int` | `0` | Index van het huidige doel in `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Patrouillepunten die de agent op volgorde bezoekt. |
-| `patrolPointIndex` | `int` | `0` | Index van het huidige patrouillepunt. Loopt tijdens de patrouille vanzelf op. Je kunt hem ook zelf instellen. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Afstand in meters waarop een patrouillepunt als bereikt telt. |
-| `patrolEnabled` | `bool` | `false` | Schakelt de patrouillemodus in. Zolang die aanstaat, gebruikt de component `navTargetList` niet. |
+| `navMeshAgent` | `NavMeshAgent` | | Agent die de component aanstuurt. Zolang het veld leeg is, doet de component niets. |
+| `navTargetList` | `Transform[]` | | Mogelijke bestemmingen voor de agent. |
+| `navTargetIndex` | `int` | `0` | Index van het geselecteerde doel in `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Reeks patrouillepunten die de agent in de opgegeven volgorde bezoekt. |
+| `patrolPointIndex` | `int` | `0` | Index van het huidige patrouillepunt, die tijdens de patrouille automatisch opschuift en ook handmatig kan worden ingesteld. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Afstand in meters waarbinnen een patrouillepunt als bereikt geldt. |
+| `patrolEnabled` | `bool` | `false` | Schakelt de patrouillemodus in, waarbij de component `navTargetList` negeert. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Met Patrol Enabled aan stelt elke `Update` de bestemming in op `patrolPoints[patrolPointIndex]`. Zodra de Transform van Nav Controller binnen `patrolPointCheckDistance` van dat punt komt, gaat de index door naar het volgende punt. Na het laatste punt springt hij terug naar `0`. De afstand wordt gemeten vanaf de Transform van de controller. Zet de component daarom op het GameObject van de agent.
+Als Patrol Enabled aanstaat, stelt de component de bestemming bij elke `Update` in op `patrolPoints[patrolPointIndex]`. Zodra de positie van de eigen Transform binnen `patrolPointCheckDistance` van het punt ligt, verhoogt de component de index. Na het laatste punt begint de index weer bij `0`. Plaats de component op het GameObject van de agent, omdat de afstand vanaf de eigen Transform van de component wordt gemeten.
 
-Met de patrouillemodus uit is de bestemming `navTargetList[navTargetIndex]`. Die index verandert alleen als je hem aanstuurt met een animatie, een [CVR Interactable](cvr-interactable) of een script.
+Buiten de patrouillemodus gebruikt de component `navTargetList[navTargetIndex]` als bestemming. De index loopt dan niet vanzelf op. Stel de index in met een animatie, een [CVR Interactable](cvr-interactable) of een script.
 
-Valt de huidige index buiten de lijst of verwijst hij naar een leeg veld, dan blijft de bestemming dat frame gelijk. In de patrouillemodus loopt de index dan ook niet meer op. Zorg dat beide lijsten geen lege plekken bevatten.
+Als de huidige index buiten de lijst valt of naar een lege plek verwijst, blijft de bestemming dat frame gelijk en schuift de index in de patrouillemodus niet verder op. Houd beide lijsten vrij van lege plekken.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Movement Driver](cvr-movement-driver) en [CVR Parameter Stream](cvr-parameter-stream).
+Zie ook [CVR Movement Driver](cvr-movement-driver) en [CVR Parameter Stream](cvr-parameter-stream).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRNavController` in `Assembly-CSharp.dll`.

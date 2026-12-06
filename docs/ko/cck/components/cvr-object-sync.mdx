@@ -1,48 +1,48 @@
 ---
 title: "CVR Object Sync"
-description: "월드 오브젝트의 위치와 회전, 누가 집거나 착용하고 있는지를 인스턴스의 클라이언트 간에 동기화합니다."
+description: "월드 오브젝트의 위치와 회전뿐 아니라 누가 오브젝트를 집거나 착용하고 있는지도 인스턴스 내 클라이언트 간에 동기화합니다."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 sourceHash: "72949239d5ef"
 ---
 
-[CVR Spawnable](cvr-spawnable)이 아닌 월드 오브젝트의 Transform을 네트워크로 동기화하려면 CVR Object Sync를 붙이세요. 오브젝트에 픽업이나 부착 기능이 있으면 누가 집거나 착용하고 있는지도 동기화합니다.
+[CVR Spawnable](cvr-spawnable)이 아닌 월드 오브젝트의 트랜스폼을 네트워크로 동기화할 때는 CVR Object Sync를 추가합니다. 픽업이나 부착 기능이 있는 오브젝트라면 누가 집거나 착용하고 있는지도 함께 동기화합니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="월드에서 사용 가능" variant="success" />
 
-## 필드
-
-| 이름 | 타입 | 설명 |
-|---|---|---|
-| `guid` | `string` | 이 오브젝트의 네트워크 ID입니다. 컴포넌트를 추가할 때(`Reset`) 생성합니다. Inspector에는 네트워크 ID 필드로 표시되며 월드 내에서 고유해야 합니다. |
-| `syncOwner` | `string` | Inspector에는 표시되지 않습니다. 현재 게임 쪽 클래스에서는 사용하지 않습니다. |
-
-Inspector에는 네트워크 ID와 함께 오브젝트의 위치와 회전이 동기화된다는 안내만 표시됩니다.
-
-## 동작
-
-`Start`에서 게임은 두 가지 작업을 수행합니다.
-
-1. GameObject에 [CVR Shared Physics Controller](cvr-shared-physics-controller)가 없으면 추가합니다.
-2. 오브젝트를 게임의 `SyncedObjectManager`에 등록합니다. `guid`가 비어 있으면 등록을 건너뜁니다.
-
-CVR Object Sync의 동기화 레이아웃은 컴포넌트가 붙은 오브젝트의 Transform만 포함합니다. 자식 오브젝트는 동기화하지 않습니다. 같은 GameObject에 [CVR Pickup Object](cvr-pickup-object)나 [CVR Attachment](cvr-attachment)가 있으면 누가 집거나 착용하고 있는지를 동기화하는 슬롯을 추가합니다. 레이아웃을 만들 수 없으면 게임은 `<name> cannot be synced: <reason>`을 로그에 남기고 오브젝트를 로컬에만 유지합니다.
-
-오브젝트가 파괴되면 스스로 등록을 해제합니다.
-
-## 런타임 멤버
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |---|---|---|
-| `SyncedByMe` | `bool` | 현재 로컬 클라이언트가 이 오브젝트를 제어하고 있으면 참입니다. |
-| `SyncedBy` | `string` | 현재 오브젝트를 제어하는 사용자의 ID입니다. 해당 사용자가 없으면 비어 있습니다. 게임에서 설정합니다. |
-| `tasks` | `List<CVRObjectSyncTask>` | 게임 쪽에서 사용하는 추가 동기화 작업 목록입니다. CCK 컴포넌트가 이 목록을 직렬화하지 않으므로 업로드한 콘텐츠에서는 비어 있습니다. |
+| `guid` | `string` | 컴포넌트를 추가할 때(`Reset`) 생성하는 오브젝트의 네트워크 ID입니다. Inspector의 네트워크 ID 필드에 표시되며, 같은 월드 안에서 중복되지 않아야 합니다. |
+| `syncOwner` | `string` | Inspector에 표시되지 않으며, 현재 게임에서 사용하는 클래스도 이 필드를 참조하지 않습니다. |
 
-참고로 `CVRObjectSyncTask.TaskType`에는 `Position`(1), `Rotation`(2), `ActivityState`(3), `PickupOwner`(4), `AnimatorParameter`(5), `AnimatorAnimationProgress`(6), `VariableBufferValue`(7)가 있습니다.
+Inspector에 표시되는 내용은 네트워크 ID와 오브젝트의 위치 및 회전 동기화에 관한 안내뿐입니다.
 
-## 관련 문서
+## 동작 [#behaviour]
 
-[CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer), [CVR Movement Parent](cvr-movement-parent)도 참고하세요.
+게임은 `Start`에서 다음 두 작업을 처리합니다.
 
-## 소스
+1. 같은 게임 오브젝트에 [CVR Shared Physics Controller](cvr-shared-physics-controller)가 아직 없으면 추가합니다.
+2. 오브젝트를 게임의 `SyncedObjectManager`에 등록하되 `guid`가 비어 있으면 건너뜁니다.
 
-`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask`, `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder`는 `Assembly-CSharp.dll`에 있습니다.
+CVR Object Sync의 동기화 레이아웃에는 컴포넌트가 붙은 오브젝트의 트랜스폼만 들어가며, 자식 오브젝트는 동기화 대상에서 제외됩니다. 같은 게임 오브젝트에 [CVR Pickup Object](cvr-pickup-object)나 [CVR Attachment](cvr-attachment)가 있으면 누가 오브젝트를 집거나 착용하고 있는지 동기화할 슬롯을 추가합니다. 동기화 레이아웃을 만들지 못하면 게임은 `<name> cannot be synced: <reason>`을 로그에 남기며, 오브젝트는 로컬에만 남습니다.
+
+오브젝트는 파괴될 때 자체적으로 등록을 해제합니다.
+
+## 런타임 멤버 [#runtime-members]
+
+| 이름 | 타입 | 설명 |
+|---|---|---|
+| `SyncedByMe` | `bool` | 이 오브젝트를 현재 제어하는 쪽이 로컬 클라이언트이면 참입니다. |
+| `SyncedBy` | `string` | 게임이 현재 오브젝트를 제어하는 사용자의 ID로 설정합니다. 제어하는 사용자가 없으면 빈 값입니다. |
+| `tasks` | `List<CVRObjectSyncTask>` | 게임에서 사용하는 추가 동기화 작업 목록입니다. CCK 컴포넌트는 이 목록을 직렬화하지 않으므로 업로드한 콘텐츠에서 목록은 비어 있습니다. |
+
+`CVRObjectSyncTask.TaskType`에 정의된 값은 `Position`(1), `Rotation`(2), `ActivityState`(3), `PickupOwner`(4), `AnimatorParameter`(5), `AnimatorAnimationProgress`(6), `VariableBufferValue`(7)입니다.
+
+## 관련 문서 [#related]
+
+관련 컴포넌트로는 [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer), [CVR Movement Parent](cvr-movement-parent)가 있습니다.
+
+## 소스 [#source]
+
+`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask`, `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder`는 `Assembly-CSharp.dll`에 정의되어 있습니다.

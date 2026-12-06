@@ -1,17 +1,17 @@
 ---
 title: "CVR Blitter"
-description: "W każdej klatce wykonuje Graphics.Blit z użyciem materiału. Opcjonalnie czyści wyjście i może zapisywać do kilku tekstur renderowania naraz."
+description: "W każdej klatce wywołuje Graphics.Blit z wybranym materiałem. Umożliwia wstępne czyszczenie tekstury docelowej oraz zapis do kilku tekstur renderowania w jednym przebiegu."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter kopiuje `originTexture` z użyciem `blitMaterial` raz na klatkę, tuż przed renderowaniem przez główną kamerę. Może najpierw wyczyścić wyjście albo zapisać wynik do kilku tekstur renderowania w jednym przebiegu.
+W każdej klatce, tuż przed renderowaniem przez główną kamerę, CVR Blitter kopiuje teksturę `originTexture` z użyciem materiału `blitMaterial`. Komponent może przed kopiowaniem wyczyścić teksturę docelową, a w trybie wielocelowym zapisuje wynik do kilku tekstur renderowania w jednym przebiegu.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-`CVRBlitter` dziedziczy po `CVRRenderComponent`, dlatego może go uruchamiać [CVR Blitter Controller](cvr-blitter-controller) lub [CVR Render Controller](cvr-render-controller).
+Ponieważ typ `CVRBlitter` dziedziczy po `CVRRenderComponent`, jego wykonaniem może sterować [CVR Blitter Controller](cvr-blitter-controller) lub [CVR Render Controller](cvr-render-controller).
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |------------------------|-------------------|-------------|
@@ -22,28 +22,28 @@ CVR Blitter kopiuje `originTexture` z użyciem `blitMaterial` raz na klatkę, tu
 | `destinationTextures` | `RenderTexture[]` | Tekstury wyjściowe w trybie z wieloma celami. Puste wpisy są usuwane w `Start`. |
 | `_MultiTargetBlitMode` | `bool` | Przełącza na przebieg GL z wieloma celami. |
 
-## Działanie
+## Działanie [#behaviour]
 
-`Execute` nie wykonuje operacji, gdy komponent jest wyłączony, jego obiekt GameObject jest nieaktywny albo brakuje `originTexture` lub `blitMaterial`.
+Metoda `Execute` pomija renderowanie, jeśli komponent jest wyłączony, jego obiekt GameObject jest nieaktywny albo brakuje wartości w polu `originTexture` lub `blitMaterial`.
 
-### Tryb z jednym celem (domyślny)
+### Tryb z jednym celem (domyślny) [#single-target-mode-default]
 
-Jeśli nie przypiszesz `destinationTexture`, komponent wywoła `Graphics.Blit(originTexture, blitMaterial)`, które zapisuje do bieżącego celu renderowania. W przeciwnym razie kopiuje `originTexture` do `destinationTexture` z użyciem `blitMaterial`. Jeśli źródło i cel to ta sama tekstura, komponent najpierw zapisuje wynik do tekstury tymczasowej, a potem kopiuje go z powrotem.
+Gdy pole `destinationTexture` jest puste, wywołanie `Graphics.Blit(originTexture, blitMaterial)` zapisuje wynik do bieżącego celu renderowania. Po przypisaniu tekstury docelowej komponent kopiuje `originTexture` do `destinationTexture` z użyciem materiału `blitMaterial`. Jeśli oba pola wskazują tę samą teksturę, komponent najpierw renderuje do tekstury tymczasowej, a dopiero stamtąd kopiuje wynik do celu.
 
-### Tryb z wieloma celami
+### Tryb z wieloma celami [#multi-target-mode]
 
-Po włączeniu `_MultiTargetBlitMode` komponent podpina jednocześnie bufory koloru wszystkich tekstur z `destinationTextures` i używa bufora głębokości z `destinationTextures[0]`. Następnie rysuje czworokąt pokrywający cały ekran w przebiegu 0 materiału `blitMaterial`. Na czas tego przebiegu `_MainTex` materiału wskazuje na `originTexture`, po czym wraca do poprzedniej wartości.
+Po włączeniu `_MultiTargetBlitMode` komponent wiąże jednocześnie bufory koloru wszystkich tekstur z `destinationTextures` i korzysta z bufora głębokości tekstury `destinationTextures[0]`. Następnie w przebiegu 0 materiału `blitMaterial` rysuje czworokąt obejmujący cały ekran. Na czas przebiegu ustawia `_MainTex` materiału na `originTexture`, a po jego zakończeniu przywraca poprzednią wartość.
 
-## Kolejność wykonania
+## Kolejność wykonania [#execution-order]
 
-Samodzielny CVR Blitter działa w `Camera.onPreRender` dla `Camera.main`. Gdy dodasz go do listy komponentu [CVR Blitter Controller](cvr-blitter-controller), kontroler wywoła `SetupBlitterForExternalControl()` i przejmie jego uruchamianie w kolejności z listy.
+CVR Blitter uruchamia się samodzielnie podczas zdarzenia `Camera.onPreRender` dla `Camera.main`. Gdy znajdzie się na liście komponentu [CVR Blitter Controller](cvr-blitter-controller), kontroler wywołuje `SetupBlitterForExternalControl()` i przejmuje jego uruchamianie zgodnie z kolejnością na liście.
 
-Filtr zawartości usuwa ten komponent (reguła `Removable.Cameras`), jeśli filtr u odbiorcy blokuje kamery dla danej zawartości.
+Jeśli ustawienia filtra zawartości gracza blokują kamery w oglądanej zawartości, gra usuwa z niej także ten komponent (reguła `Removable.Cameras`).
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) i [CVR Global Shader Updater](cvr-global-shader-updater).
+[CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) i [CVR Global Shader Updater](cvr-global-shader-updater)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `CVRBlitter` i `ABI.CCK.Components.CVRRenderComponent` w `Assembly-CSharp.dll`.

@@ -1,20 +1,20 @@
 ---
 title: "Gravity Zone"
-description: "Luo muotoiltuja painovoima-alueita, jotka voivat yhdistyä tai korvata toisensa, kääntää painovoiman suunnan ja suunnata alueella olevat pelaajat ja fysiikkaobjektit uudelleen."
+description: "Luo painovoima-alueen, jonka kenttä voi täydentää tai korvata muiden alueiden painovoiman, vetää vastakkaiseen suuntaan sekä kääntää alueella olevia pelaajia ja fysiikkaobjekteja."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Gravity Zone antaa alueelle oman painovoiman, joka vetää akselin suuntaan tai kohti keskipistettä. Valittavana on yksitoista muotoa. Päällekkäiset alueet joko korvaavat toisensa tärkeysjärjestyksessä tai niiden vaikutukset lasketaan yhteen. Kukin alue voi vaikuttaa pelaajiin, objekteihin tai molempiin. Alueella olevat pelaajat voi kääntää niin, että heidän jalkansa osoittavat uuden painovoiman suuntaan.
+Gravity Zone antaa rajatulle alueelle oman painovoiman, joka vetää akselin suuntaan tai kohti alueen keskipistettä. Alueen muodoksi voi valita jonkin yhdestätoista vaihtoehdosta. Kun alueet ovat päällekkäin, niiden vaikutukset joko lasketaan yhteen tai alueet korvaavat toisensa etusijansa mukaan. Kukin alue voi vaikuttaa pelaajiin, fysiikkaobjekteihin tai molempiin ja kääntää alueella olevan pelaajan niin, että jalat osoittavat paikallisen painovoiman suuntaan.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Pelaajat voivat poistaa esineiden Gravity Zone -komponentit esineiden sisältösuodattimella.
+Pelaajat voivat poistaa Gravity Zone -komponentit propien sisältösuodattimella.
 
-Gravity Zone vaikuttaa fysiikkaobjektiin vain, jos sen [Physics Influencer](physics-influencer) -komponentissa on paikallinen painovoima käytössä. Jos Rigidbody ei reagoi alueeseen, asetus on yleensä pois käytöstä tai komponentti puuttuu.
+Fysiikkaobjekti reagoi painovoima-alueeseen vain, jos siinä on [Physics Influencer](physics-influencer) -komponentti, jossa paikallinen painovoima on käytössä. Jos Rigidbody-objekti ei reagoi alueeseen, syynä on yleensä se, että komponentti puuttuu tai paikallinen painovoima ei ole käytössä.
 
-## Alueen asetukset
+## Alueen asetukset [#zone-configuration]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Gravity Zone vaikuttaa fysiikkaobjektiin vain, jos sen [Physics Influencer](phys
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Vain laatikolle. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) tai `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | ei mitään | Vain muodolle `Custom`. Alueen verkko. |
 
-### Muodot
+### Muodot [#shapes]
 
 | `ZoneShape` | Luodut laukaisutörmäyttimet |
 | --- | --- |
@@ -37,11 +37,11 @@ Gravity Zone vaikuttaa fysiikkaobjektiin vain, jos sen [Physics Influencer](phys
 | `HalfCylinder` (9), `QuarterCylinder` (10) | Kapseli ja sen muotoa rajaava `BoxCollider`. |
 | `Custom` (11) | Kupera `MeshCollider`, joka luodaan verkosta `customZoneShapeMesh` ja toimii laukaisutörmäyttimenä. |
 
-Törmäyttimet ovat luodussa `trigger`-lapsiobjektissa tasolla 2. Objekti lasketaan alueen sisälle vain, kun se koskettaa alueen jokaista törmäytintä. Näin rajaavat laatikot leikkaavat muodot puolikkaiksi tai neljänneksiksi.
+Komponentti luo törmäyttimille `trigger`-nimisen lapsiobjektin tasolle 2. Objekti on alueen sisällä vain, jos se koskettaa alueen kaikkia törmäyttimiä, joten laatikon muotoinen törmäytin voi jättää muodosta jäljelle vain puolikkaan tai neljänneksen.
 
-Jos muodolle `Custom` ei ole asetettu verkkoa, Inspector näyttää virheen "Custom Mesh cannot be null!". Pelissä alue kirjaa varoituksen lokiin ja tuhoaa itsensä.
+Jos `Custom`-muodolle ei ole määritetty meshiä, Inspector näyttää virheilmoituksen ”Custom Mesh cannot be null!”. Pelissä komponentti kirjaa tällöin lokiin varoituksen ja tuhoaa itsensä.
 
-## Yleiset asetukset
+## Yleiset asetukset [#general-configuration]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ Jos muodolle `Custom` ei ole asetettu verkkoa, Inspector näyttää virheen "Cus
 | `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Miten pelaajat käännetään painovoiman suuntaan. Katso tilat alta. |
 | `playerGravityCustomAlignmentValue` | `float` | `0` | Vain tilassa `Custom`. Inspectorissa Rotation Speed (Degrees/Second). Arvo rajataan välille 0 ja 3600. |
 
-Tilassa `Relative` kerroin kohdistuu maailman peruspainovoimaan. Pelaajille käytetään pelaajien painovoimaa ja objekteille objektien painovoimaa, jonka oletus on 9.81. Kerroin ei vaikuta muiden alueiden tulokseen.
+Tilassa `Relative` kerroin vaikuttaa maailman peruspainovoimaan eli pelaajien osalta pelaajien painovoimaan ja objektien osalta objektien painovoimaan (oletusarvo 9,81). Kerrointa ei koskaan sovelleta muiden alueiden laskemaan painovoimaan.
 
-### Pelaajan suuntaustilat
+### Pelaajan suuntaustilat [#player-alignment-modes]
 
 | Arvo | Toiminta |
 | --- | --- |
@@ -66,12 +66,12 @@ Tilassa `Relative` kerroin kohdistuu maailman peruspainovoimaan. Pelaajille käy
 | `Instantly` (2) | Suuntaa pelaajan välittömästi painovoiman mukaan. |
 | `Custom` (3) | Kääntää pelaajaa `playerGravityCustomAlignmentValue` astetta sekunnissa. |
 
-Vain `Auto` noudattaa pelaajan omaa asetusta. Jos valitset jonkin muun tilan, Inspector varoittaa siitä, että pakotettu kääntyminen voi aiheuttaa matkapahoinvointia.
+`Auto` on ainoa tila, jossa pelaajan oma suuntausasetus huomioidaan. Muissa tiloissa Inspector varoittaa, että pakotettu suuntaus voi aiheuttaa matkapahoinvointia.
 
-## Editorin gizmot
+## Editorin gizmot [#editor-gizmos]
 
-Editor Gizmos -osiossa on vain editoriin vaikuttavia asetuksia, jotka koskevat kaikkia alueita kerralla. Draw Gizmos näyttää tai piilottaa gizmot. Gravity Visual Animation kytkee virtausanimaation päälle tai pois, ja reunaviiva näkyy kummassakin tapauksessa. Opacity säätää peittävyyttä välillä 0 ja 1.
+Avattavan Editor Gizmos -osion asetukset vaikuttavat kaikkiin alueisiin yhtä aikaa ja ovat käytössä vain editorissa. Draw Gizmos näyttää tai piilottaa gizmot, ja Gravity Visual Animation kytkee virtausanimaation päälle tai pois niin, että reunaviiva näkyy kummassakin tapauksessa. Opacity-asetus säätää gizmojen peittävyyttä nollasta yhteen.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Veden ja nosteen asetukset löydät sivulta [Fluid Volume](fluid-volume). Jos haluat työntää yksittäistä Rigidbodyä, katso [Force Applicator](force-applicator). Maailman peruspainovoima asetetaan [CVR World](cvr-world) -komponentissa. Luokat `ABI.CCK.Components.GravityZone` ja `ABI_RC.Systems.Gravity.GravitySystem` ovat tiedostossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_GravityZoneEditor` tiedostossa `Assembly-CSharp-Editor.dll`.
+Vesi ja noste määritetään [Fluid Volume](fluid-volume) -komponentilla, kun taas yksittäiseen Rigidbody-objektiin voi kohdistaa työntövoimaa [Force Applicator](force-applicator) -komponentilla. Maailman peruspainovoima määritetään [CVR World](cvr-world) -komponentissa. Luokat `ABI.CCK.Components.GravityZone` ja `ABI_RC.Systems.Gravity.GravitySystem` ovat kokoonpanossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_GravityZoneEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.

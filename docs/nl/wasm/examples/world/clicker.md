@@ -1,20 +1,20 @@
 ---
 title: Klikspel
-description: Een klikspel voor één speler in een wereld, met objecten die zichtbaar worden zodra de teller een drempelwaarde bereikt.
+description: Een klikspel voor één speler waarin objecten in de wereld vrijkomen zodra de teller een ingestelde drempelwaarde bereikt.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-Met elke druk op een knop loopt een teller op. Zodra die een ingestelde drempelwaarde bereikt, wordt het bijbehorende `GameObject` zichtbaar, bijvoorbeeld een voetstuk, een versiering of een deur. De toestand blijft lokaal, dus elke speler heeft een eigen teller. Je stelt de niveaus in de Inspector in en bewaart de toestand in velden met `[WasmSerialized]`. De HUD verandert alleen als de toestand verandert.
+Elke druk op de knop verhoogt de teller. Bij het bereiken van een ingestelde drempelwaarde verschijnt het bijbehorende `GameObject`, bijvoorbeeld een voetstuk, een decoratie of een deur. Het spel wisselt geen gegevens uit via het netwerk, zodat elke speler een eigen teller heeft. De Inspector bevat de tabel met niveaus, terwijl het script de toestand in velden met `[WasmSerialized]` bijhoudt en de HUD alleen bijwerkt als die toestand verandert.
 
-## De scène instellen
+## Scèneconfiguratie [#scene-setup]
 
-Maak een Canvas in de wereld met twee knoppen, "Click" (`onClick` → `OnClicked`) en "Reset" (`onClick` → `OnResetClicked`), en twee `TextMeshProUGUI`-componenten met de namen `countLabel` en `hintLabel`.
+Maak in de wereld een Canvas met de knoppen ‘Click’ (`onClick` → `OnClicked`) en ‘Reset’ (`onClick` → `OnResetClicked`). Voeg ook twee `TextMeshProUGUI`-componenten toe met de namen `countLabel` en `hintLabel`.
 
-Zet een `Clicker`-component op het hoofdobject van de wereld, koppel beide TMP-velden en vul de array `tiers[]` in de Inspector. Elk niveau verwijst naar een `GameObject` en heeft een drempelwaarde en een leesbaar label. Zet de GameObjects voor de niveaus bij aanvang uit. Het script zet ze aan zodra de teller de bijbehorende drempelwaarden bereikt.
+Voeg de component `Clicker` toe aan het hoofdobject van de wereld, koppel de twee TMP-velden en vul in de Inspector de array `tiers[]` in. Geef elk niveau een verwijzing naar het `GameObject` dat aan of uit kan worden gezet, een drempelwaarde en een leesbaar label. Schakel de GameObjects in de scène vooraf uit, zodat het script ze pas activeert zodra de teller de bijbehorende drempelwaarden bereikt.
 
-## Code
+## Code [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Het bronbestand is `examples/world/Clicker.cs`.
+De code staat in het bronbestand `examples/world/Clicker.cs`.
 
-`Tier` is een `[Serializable]` struct met een `GameObject` en een `string`. De CCK-brongenerator maakt er serialisatiecode voor. Declareer zulke geneste typen als `partial`, zodat de generator het andere deel kan toevoegen.
+Omdat `Tier` een `[Serializable]` struct met een `GameObject` en een `string` is, genereert de CCK-brongenerator er serialisatiecode voor. Declareer zulke geneste typen als `partial`, zodat de generator de typedeclaratie kan aanvullen.
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
-Laat `[WasmSerialized]` op `count` staan, zodat de beginwaarde uit de Inspector tijdens het uitvoeren beschikbaar is. Stel de niveaus in de Inspector in. Zo kun je objecten naar de array slepen en hoef je die tijdens het uitvoeren niet via code op te bouwen.
+Behoud het attribuut `[WasmSerialized]` op `count`, zodat het script bij het uitvoeren de beginwaarde uit de Inspector overneemt. Stel ook de niveaus in de Inspector in, want het doel van de tabel is juist om de objecten naar de array te kunnen slepen in plaats van de array tijdens het uitvoeren met code op te bouwen.
 
-Pas de scène alleen aan wanneer het niveau verandert. De array bij elke klik doorlopen kost weinig rekentijd in de gastmodule. De aanroepen naar `SetActive` gebeuren alleen wanneer `newUnlocked` verschilt van `unlockedIndex`. Zo heb je één aanroep naar `SetActive(...)` per niveauovergang. Een `StringBuilder` per klik is overbodig. Eén tekenreeks samenstellen met interpolatie per gebeurtenis kost zo weinig dat ook duizenden klikken per seconde binnen het budget passen.
+Pas de scène alleen aan wanneer het niveau verandert. De array bij elke klik doorlopen kost de gastmodule weinig rekentijd, en het script roept `SetActive` alleen aan als `newUnlocked` afwijkt van `unlockedIndex`. De ronde met `SetActive(...)`-aanroepen vindt dus één keer per niveauovergang plaats, in plaats van bij elke klik. Een `StringBuilder` per klik is evenmin nodig. Eén tekenreeksinterpolatie per gebeurtenis kost zo weinig dat zelfs duizenden klikken per seconde binnen het budget passen.
 
-Wil je de stand bewaren, schrijf `count` dan naar `FileStorage` bij een reset, als een niveau vrijkomt of na een korte pauze, zoals in [Idle-spel](idle.md). Synchroniseer de teller alleen via het netwerk als je een multiplayermodus hebt. In een klikspel houdt elke speler meestal de eigen voortgang bij, en bij netwerksynchronisatie moet je ook regelen wie de stand beheert.
+Als de tellerstand bewaard moet blijven, schrijf `count` dan alleen naar `FileStorage` bij een reset, bij het vrijspelen van een niveau of nadat het spel korte tijd geen invoer heeft gekregen, zoals in [Idle-spel](idle.md). Synchroniseer de teller alleen via het netwerk als het spel een multiplayermodus heeft. In een klikspel is voortgang meestal persoonlijk en netwerksynchronisatie brengt de vraag mee welke speler de stand bepaalt.
 
-## Scriptvalidator
+## Scriptvalidator [#validator]
 
-Plak `Clicker.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Het script heeft geen functies nodig die alleen in werelden werken, dus het draait ook op een prop.
+Plak `Clicker.cs` in de [scriptvalidator](../../validator.mdx) en selecteer de context **World**. Het script zou ook op een prop draaien, omdat het geen functies nodig heeft die alleen in werelden beschikbaar zijn.
 
-## Uitbreiden
+## Uitbreidingen [#extending-it]
 
-Een automatische klikker die de teller met de tijd laat oplopen, is de volgende stap in [Idle-spel](idle.md). Wil je dat upgrades iets kosten, trek dan bij het vrijspelen van een upgrade de kosten af van `count` en geef ze bij een reset terug. Voor geluid bij een klik voeg je een onderliggende `AudioSource` toe en speel je een audioclip af in `OnClicked` (er is een binding voor `AudioSource.Play()`).
+Een automatische klikker die de teller met de tijd laat oplopen, vormt de overgang naar [Idle-spel](idle.md). Als upgrades een prijs hebben, trek dan bij het vrijspelen van een upgrade de kosten van `count` af en tel ze bij een reset weer op. Voeg voor geluid bij een klik een onderliggende `AudioSource` toe en speel in `OnClicked` een audioclip af via de binding voor `AudioSource.Play()`.
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 ```csharp
 using TMPro;

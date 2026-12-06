@@ -1,22 +1,22 @@
 ---
 title: "Synchronisation AAS"
-description: "Quels paramètres d’Animator sont synchronisés par Advanced Avatar Settings, comment ils occupent le budget de 3200 bits, comment les données sont organisées, quels noms le menu AAS attend et quelles valeurs les profils enregistrent."
+description: "Paramètres de l’Animator synchronisés par Advanced Avatar Settings, calcul du budget de 3 200 bits, structure des données, noms attendus par le menu AAS et valeurs enregistrées dans les profils."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "01935c2abc87"
 ---
 
-Advanced Avatar Settings (AAS) transmet vos paramètres d’Animator personnalisés aux autres joueurs. Quand cette option est activée sur l’avatar, les paramètres synchronisés se partagent un budget de 3200 bits. Chaque nombre flottant ou entier coûte 32 bits, et chaque groupe de huit booléens au maximum en coûte 8. Les paramètres qui dépassent le budget restent locaux. Les entrées de menu de couleur et de joystick exigent des noms de paramètres suffixés (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). Seuls les paramètres associés à une entrée de menu sont enregistrés dans les profils.
+La fonctionnalité Advanced Avatar Settings (AAS) transmet aux autres joueurs les paramètres personnalisés de l’Animator. Lorsqu’elle est activée sur l’avatar, les paramètres synchronisés se partagent un budget de 3 200 bits. Chaque nombre flottant ou entier occupe 32 bits, tandis qu’un groupe de huit booléens au maximum en occupe 8. Les paramètres qui ne tiennent pas dans ce budget restent locaux. Les entrées de couleur et de joystick du menu exigent des suffixes dans les noms des paramètres (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), et seuls les paramètres associés à une entrée du menu sont enregistrés dans les profils.
 
-## Quels paramètres sont synchronisés
+## Critères de synchronisation [#which-parameters-sync]
 
-Au chargement de l’avatar, `AvatarAnimatorManager.CreateParameterDefinition` s’exécute une fois par paramètre d’Animator. Pour que le paramètre figure dans la structure de synchronisation, Advanced Avatar Settings doit être activé sur le `CVRAvatar` (`avatarUsesAdvancedSettings`). Le nom doit être valide et ne pas commencer par `#`. Le paramètre doit être d’un type autre que `Trigger`, ne doit être ni un [paramètre de base](/avatars/animator-parameters/) ni piloté par une courbe d’animation, et doit tenir dans le budget restant.
+Au chargement de l’avatar, le jeu appelle `AvatarAnimatorManager.CreateParameterDefinition` une fois pour chaque paramètre de l’Animator. Pour qu’un paramètre figure dans la structure de synchronisation, il faut que l’option Advanced Avatar Settings soit activée sur le composant `CVRAvatar` (`avatarUsesAdvancedSettings`) et que le paramètre porte un nom valide qui ne commence pas par `#`. Le paramètre doit aussi tenir dans le budget restant, être d’un type autre que `Trigger` et n’être ni un [paramètre de base](/avatars/animator-parameters/) ni un paramètre piloté par une courbe d’animation.
 
-Tout paramètre du contrôleur qui remplit ces conditions compte dans le budget, même s’il ne figure pas dans le menu AAS ou que vous ne l’utilisez plus. Si Advanced Avatar Settings est désactivé sur l’avatar, aucun paramètre personnalisé n’est synchronisé.
+Tout paramètre du contrôleur qui remplit ces conditions entre dans le calcul du budget, qu’il figure ou non dans le menu AAS et même s’il ne sert plus. Si l’option Advanced Avatar Settings est désactivée sur l’avatar, tous les paramètres personnalisés restent locaux.
 
-## Budget en bits
+## Budget en bits [#bit-budget]
 
-`AvatarDefinitions` définit les limites suivantes.
+Les limites sont définies dans `AvatarDefinitions`.
 
 ```csharp
 public const int AAS_MAX_SYNCED_BITS = 3200;
@@ -32,21 +32,21 @@ public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 | `Bool` | 8 bits pour le premier booléen de chaque groupe de huit, `0` pour les sept suivants |
 | `Trigger` | 0 (toujours local) |
 
-Le jeu examine les paramètres un par un dans l’ordre du contrôleur. Un paramètre qui ferait dépasser les 3200 bits est ignoré et reste local. Un paramètre moins coûteux peut encore tenir plus loin dans la liste, par exemple un booléen qui prend une place libre dans un octet déjà entamé. Le jeu ne signale pas les paramètres ignorés. Gardez donc un peu de marge.
+Le jeu examine les paramètres un à un, dans l’ordre du contrôleur. Tout paramètre qui ferait dépasser le budget de 3 200 bits reste local, mais un paramètre moins coûteux examiné ensuite peut encore y tenir, par exemple un booléen s’il reste de la place dans un octet déjà entamé. Prévoyez une marge, car le jeu ne signale pas les paramètres écartés.
 
-## Structure de synchronisation
+## Structure de synchronisation [#sync-layout]
 
-Une fois l’initialisation terminée, le jeu regroupe les paramètres synchronisés en plaçant les nombres flottants en premier, puis les entiers et les booléens. Il attribue à chacun un indice de synchronisation et regroupe leurs valeurs par défaut dans un bloc de données. Il calcule aussi une empreinte de la structure (noms et types) pour que les clients destinataires puissent vérifier qu’ils ont construit la même structure à partir du même avatar.
+Une fois l’initialisation terminée, le jeu ordonne les paramètres synchronisés par type, en commençant par les nombres flottants, suivis des entiers puis des booléens. Il leur attribue chacun un indice de synchronisation et rassemble leurs valeurs par défaut dans un bloc de données. Il calcule également une empreinte à partir des noms et des types de paramètres, ce qui permet aux clients destinataires de vérifier qu’ils ont obtenu la même structure de synchronisation à partir du même avatar.
 
-Sur le client du joueur qui porte l’avatar, chaque écriture d’un paramètre synchronisé met à jour le bloc de données et marque l’entrée comme modifiée. Le client envoie soit le bloc complet accompagné de l’empreinte de sa structure, soit une mise à jour différentielle qui ne contient que les entrées modifiées, repérées par leur indice. Le destinataire accepte le bloc complet si l’empreinte et la taille correspondent aux siennes, et applique les mises à jour différentielles entrée par entrée. Les copies distantes ne renvoient jamais de modifications.
+Sur le client du joueur qui porte l’avatar, chaque écriture dans un paramètre synchronisé actualise le bloc de données et marque l’entrée correspondante comme modifiée. Le client transmet soit le bloc complet avec l’empreinte de sa structure, soit une mise à jour différentielle qui désigne uniquement les entrées modifiées, par leur indice. Le destinataire accepte le bloc complet uniquement si l’empreinte et la taille correspondent à celles qu’il attend. Il applique les mises à jour différentielles entrée par entrée. Les copies distantes ne renvoient jamais leurs modifications.
 
-:::note[Coming in public-nightly]
-Depuis la version 27128313 (2026-12-03), si un avatar distant doit attendre la première pose et les premiers réglages du joueur qui le porte, le client destinataire le laisse inactif et reporte son initialisation pendant l’attente. Auparavant, il l’activait puis le masquait. Tout bloc de données complet reçu entre-temps est conservé et vérifié à l’initialisation, avant que le jeu signale le chargement de l’avatar distant. Le jeu l’applique seulement si l’empreinte de la structure et la taille correspondent. L’avatar est activé avant l’initialisation, donc `Awake` et `OnEnable` s’exécutent toujours sur ses composants et scripts avant l’application de ces valeurs. Le jeu envoie aussi la notification de chargement si le bloc a été rejeté.
+:::note[À venir dans public-nightly]
+Depuis le build 27128313 (2026-12-03), le client destinataire garde l’avatar distant inactif et en diffère l’initialisation tant qu’il attend la première pose et les premiers réglages du joueur qui le porte. Auparavant, il activait l’avatar, puis le masquait pendant l’attente. Si un bloc de données complet arrive entre-temps, le client le conserve et le vérifie à l’initialisation, avant que le jeu signale le chargement de l’avatar distant. Il applique ce bloc uniquement si son empreinte de structure et sa taille correspondent aux valeurs attendues. Comme l’avatar est activé avant son initialisation, ses composants et ses scripts exécutent toujours `Awake` et `OnEnable` avant l’application de ces valeurs. Le jeu signale aussi la fin du chargement si le bloc a été rejeté.
 :::
 
-## Entrées du menu AAS et noms des paramètres
+## Entrées du menu AAS et noms des paramètres [#aas-menu-entries-and-parameter-names]
 
-À l’initialisation, le jeu lit chaque `CVRAdvancedSettingsEntry` et relève les noms des paramètres d’Animator que l’entrée pilote à partir de son `machineName`.
+Lors de l’initialisation, le jeu lit chaque entrée `CVRAdvancedSettingsEntry` et se sert de son `machineName` pour relever les noms des paramètres de l’Animator qu’elle pilote.
 
 | Type d’entrée | Paramètres d’Animator |
 | --- | --- |
@@ -55,29 +55,29 @@ Depuis la version 27128313 (2026-12-03), si un avatar distant doit attendre la p
 | `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
 | Tous les autres types (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
 
-Si votre sélecteur de couleur s’appelle `HairColor`, déclarez les trois paramètres flottants `HairColor-r`, `HairColor-g` et `HairColor-b` dans le contrôleur. Un paramètre nommé simplement `HairColor` ne reçoit aucune valeur du sélecteur.
+Un sélecteur de couleur nommé `HairColor` a donc besoin des trois paramètres flottants `HairColor-r`, `HairColor-g` et `HairColor-b` dans le contrôleur d’animation. Un paramètre qui s’appelle simplement `HairColor` ne reçoit aucune valeur du sélecteur.
 
-Quand une entrée de menu désigne un paramètre, le jeu le marque comme `IsAAS`, ce qui permet de l’enregistrer dans les profils.
+Lorsqu’une entrée du menu désigne un paramètre, le jeu lui attribue l’indicateur `IsAAS`, qui permet son enregistrement dans les profils.
 
-## Profils
+## Profils [#profiles]
 
-`GetAdditionalSettingsCurrent()` rassemble les paramètres dont `CanSaveToProfile` est vrai.
+`GetAdditionalSettingsCurrent()` recueille tous les paramètres pour lesquels `CanSaveToProfile` vaut vrai.
 
 ```csharp
 public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 ```
 
-Les profils enregistrent seulement les paramètres valides associés à une entrée du menu AAS, en excluant les paramètres de base et ceux pilotés par une courbe. Si vous pilotez un paramètre uniquement par script, via des pilotes d’Animator ou par OSC, il peut être synchronisé tant qu’il tient dans le budget. Sa valeur n’est jamais enregistrée dans un profil.
+Pour être enregistré dans un profil, un paramètre doit être valide, figurer dans une entrée du menu AAS et n’être ni un paramètre de base ni un paramètre piloté par une courbe d’animation. Un paramètre piloté uniquement par des scripts, des pilotes de l’Animator ou OSC est tout de même synchronisé s’il remplit les critères et tient dans le budget, mais sa valeur n’est jamais enregistrée dans un profil.
 
-Pour charger un profil, `ApplyAdvancedSettingsFileProfile(values)` appelle `SetParameter` pour chaque valeur enregistrée et en informe le menu avec `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` applique les valeurs par défaut de l’avatar de la même façon.
+Lors du chargement d’un profil, `ApplyAdvancedSettingsFileProfile(values)` applique chaque valeur enregistrée en appelant `SetParameter`, puis en informe le menu par `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` procède de la même manière avec les valeurs par défaut de l’avatar.
 
-## Inspecter un avatar
+## Inspection d’un avatar [#inspecting-an-avatar]
 
-Si vous écrivez un outil ou un mod, `AvatarAnimatorManager` expose deux valeurs en lecture seule.
+Pour les outils et les mods, `AvatarAnimatorManager` expose deux valeurs en lecture seule.
 
 | Propriété | Signification |
 | --- | --- |
 | `SyncedParameterCount` | Nombre de paramètres dans la structure de synchronisation. |
 | `AasLayoutHash` | Empreinte de la structure de synchronisation. Deux clients qui chargent le même avatar devraient obtenir la même valeur. |
 
-Les versions précédentes du jeu exposaient des compteurs par type (`AASBitUsage`, `AASSyncedFloatCount` et d’autres) ainsi qu’un seul indicateur de modification. Ces valeurs ont été retirées.
+Les anciens builds du jeu exposaient des compteurs par type de paramètre (`AASBitUsage`, `AASSyncedFloatCount` et d’autres), ainsi qu’un indicateur de modification unique. Ces valeurs ont depuis été retirées.

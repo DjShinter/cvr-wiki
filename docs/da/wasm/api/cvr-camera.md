@@ -1,18 +1,18 @@
 ---
 title: CVR-kameraer
-description: "CCK-stubbene til kameraer, som CVR styrer (CVR.CVRCamera, CVRPlayerCamera og CVRPortableCamera), hvorfor de er uden virkning i det aktuelle build, og hvad du kan bruge i stedet."
+description: "CCK-stubbe til CVR's egne kameraer (CVR.CVRCamera, CVRPlayerCamera og CVRPortableCamera), de manglende bindinger i det aktuelle build og de kamera-API'er, der er tilgængelige."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-Hvis du vil bruge spillerens kameravisning, så brug `UnityEngine.Camera.main`, som er bundet for props og verdener (se [nedenfor](#the-players-view-cameramain)). Brug den bundne type `UnityEngine.Camera` til kameraer i dit eget indhold.
+Et script, der skal bruge spillerens udsyn, kan hente spillets hovedkamera via `UnityEngine.Camera.main`, som er bundet for verdensscripts og propscripts (se [spillerens udsyn](#the-players-view-cameramain)). Til kameraer i dit eget indhold kan du bruge den bundne type `UnityEngine.Camera`.
 
-CCK leverer stadig `CVR.CVRCamera` med `PlayerCamera` og `PortableCamera`. CCK 4.0.3-Preview.2-WASM har dog ingen værtsbindinger til dem, og spilbuildet (public-scripting 2026-11-28, build 27001621) registrerer heller ingen. Scripts, der bruger typerne, kan godt kompileres, men værten forbinder dem ikke med de faktiske kameraer. Vent derfor med at bygge funktioner på dem, til bindingerne er tilbage.
+CCK leverer stadig `CVR.CVRCamera` med `PlayerCamera` og `PortableCamera`, så scripts, der bruger typerne, kan kompileres. CCK 4.0.3-Preview.2-WASM har ingen værtsbindinger til dem, og klientbuildet public-scripting fra 2026-11-28 (build 27001621) registrerer heller ingen. Vent med at bruge typerne i nye funktioner, til værtsbindingerne igen forbinder dem med spillets kameraer.
 
-## Hvad stubben deklarerer
+## CCK-stubbenes deklarationer [#what-the-stub-declares]
 
-Stubklasserne i CCK's navnerum `CVR` (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` og enumtypen `CVR.CVRCameraRenderingMode`, i CCK's `Assembly-CSharp.dll`) har følgende deklarationer.
+I navnerummet `CVR` deklarerer CCK stubbe for `CVR.CVRCamera`, `CVR.CVRPlayerCamera` og `CVR.CVRPortableCamera` samt enumtypen `CVR.CVRCameraRenderingMode`. Deklarationerne ligger i CCK's `Assembly-CSharp.dll`.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,30 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Det hele ligger inde i `#if !CVR_CLIENT` og er derfor kun med, når der kompileres i editoren. De medlemmer, dit modul faktisk kalder, kommer fra CCK's WASM-modul.
+Direktivet `#if !CVR_CLIENT` betyder, at deklarationerne kun indgår ved kompilering i editoren. Scriptets modul kalder de funktioner, som CCK's WASM-modul leverer.
 
-## Status i dette build
+## Kamerabindinger i det aktuelle build [#status-in-this-build]
 
-Hverken CCK's eller spillets bindingsklasser indeholder funktioner til `CVRCamera`, og modulet `CVR` har ingen værtsfunktioner til kameraer. Tidligere previewversioner havde håndskrevne kamerabindinger i den gamle bindingsstruktur. De kom ikke med, da bindingskoden blev skrevet om til Preview.3.
+Funktioner til `CVRCamera` mangler i både CCK's og spillets bindingsklasser, og modulet `CVR` indeholder ingen værtsfunktioner til kameraerne. De håndskrevne kamerabindinger fra de tidlige previewversioner lå i den gamle bindingsstruktur og blev udeladt, da bindingskoden blev skrevet om til Preview.3.
 
-Spillet har stadig wrapperklasser i navnerummet `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). `CVRWrappersHelper` tildeler `CVRCamera.PlayerCamera` (kameraer til desktop og VR) og `CVRCamera.PortableCamera`, når den lokale spiller sættes op. Bindingerne til `LocalPlayer.CharacterController` bruger wrappere fra samme navnerum. Et senere build kan bruge kamerawrapperne til bindinger, men i dette build er de utilgængelige for WASM.
+Spillet indeholder stadig wrappertyperne i navnerummet `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Når spillet initialiserer den lokale spiller, sætter `CVRWrappersHelper` både `CVRCamera.PlayerCamera` (kameraer til skrivebordstilstand og VR) og `CVRCamera.PortableCamera`. Bindingerne til `LocalPlayer.CharacterController` bruger wrappere fra samme navnerum. Kamerawrapperne kan danne grundlag for bindinger i et senere build, men de er endnu ikke tilgængelige for WASM.
 
-Hvis et modul importerer en kamerafunktion, som spillet ikke definerer, opretter `WasmVM.FillNonLinkedWithEmptyStubs` en stub, der returnerer nuller. Du kan derfor regne med, at `PlayerCamera` og `PortableCamera` er `null`, og at kald, der forsøger at ændre dem, er uden virkning.
+Hvis et modul importerer en kamerafunktion, som spillet ikke definerer, udfylder `WasmVM.FillNonLinkedWithEmptyStubs` importen med en stub, der returnerer nuller. Behandl derfor i praksis `PlayerCamera` og `PortableCamera` som `null`, og regn med, at deres skrivemetoder er uden virkning.
 
-## Hvad du kan bruge i stedet
+## Kameraadgang via UnityEngine [#what-to-use-instead]
 
-Placer en `Camera`-komponent i dit eget indhold, og styr den via de bundne medlemmer af `UnityEngine.Camera` (klippeplaner, maske til frasortering af lag, flag for rydning, `targetTexture` osv.). Du kan kun ændre værdier, når kameraet er i dit eget adgangsområde. `Camera.Render`, `RenderWithShader`, metoderne til kommandobuffere og `RenderToCubemap` virker kun i verdener. Se [Bindingskatalog](bindings-surface.mdx).
+Tilføj en `Camera`-komponent til dit indhold, og styr kameraet via de bundne medlemmer af `UnityEngine.Camera`, f.eks. klippeplaner, lagmasken til frasortering, flag til rydning og `targetTexture`. Skrivemetoderne virker kun, når kameraet ligger i dit eget adgangsområde, og `Camera.Render`, `RenderWithShader`, metoderne til kommandobuffere og `RenderToCubemap` er forbeholdt verdener. Se [Bindingskatalog](bindings-surface.mdx).
 
-Hvis du vil skjule den lokale spillers hoved for et kamera, du ejer, så kald `LocalPlayer.SetHeadHiddenCamera(camera, true)` (se [CVR-værtsfunktioner](cvr-bindings.md#localplayer)).
+Kald `LocalPlayer.SetHeadHiddenCamera(camera, true)` for at skjule den lokale spillers hoved i visningen fra et kamera, du ejer (se [CVR-værtsfunktioner](cvr-bindings.md#localplayer)).
 
-## Spillerens kameravisning med Camera.main [#the-players-view-cameramain]
+## Spillerens udsyn via Camera.main [#the-players-view-cameramain]
 
-`UnityEngine.Camera.main` er bundet i begge linkere, så du kan kalde det fra både verdensscripts og prop-scripts. Det giver dig spillets hovedkamera, som viser det, den lokale spiller ser på desktop og i VR. Spillet bruger også kameraet til at sigte med sin pointer på desktop (`ABI_RC.Core.InteractionSystem.ControllerRay` i `Assembly-CSharp.dll`). Bindingen kontrollerer ejermasken `Any` for et statisk mål, og det tillades i verdener og på props. Kaldet afvises i avatarscripts, ligesom alle andre kald med adgangskontrol, på grund af avatarens ejerkontekst. Se [Tilladelser](../permissions.md).
+Begge linkere binder `UnityEngine.Camera.main`, så både verdensscripts og propscripts kan hente spillets hovedkamera. Hovedkameraet bestemmer den lokale spillers udsyn i både skrivebordstilstand og VR. I skrivebordstilstand bruger spillet også kameraet til at sigte med sin pointer (`ABI_RC.Core.InteractionSystem.ControllerRay` i `Assembly-CSharp.dll`). Bindingen kontrollerer ejermasken `Any` for et statisk mål, og verdensscripts og propscripts består kontrollen. Kaldet afvises fra avatarscripts, hvor ejerkonteksten spærrer for alle kald med adgangskontrol. Se [Tilladelser](../permissions.md).
 
-Da kameraet ligger uden for dit indhold, har referencen adgangsområdet `ExternalContent`. Fra en prop kan du læse `transform.position`, `transform.forward` og `fieldOfView` eller kalde `ScreenPointToRay` og `ViewportPointToRay`. Alle forsøg på at ændre kameraets værdier kaster `WasmAccessDeniedException`, fordi de kræver adgangsområdet `Self`. `Camera.main` returnerer `null`, hvis der ikke er et aktiveret kamera markeret som hovedkamera, så tjek returværdien. Det er endnu uvist, om spillet udskifter hovedkameraet, når spilleren skifter mellem desktop og VR. Hvis du gemmer referencen, så opdatér den hvert eller hvert andet sekund.
+Da kameraet ligger uden for dit indhold, har referencen adgangsområdet `ExternalContent`. Et propscript kan læse `transform.position`, `transform.forward` og `fieldOfView` og kalde `ScreenPointToRay` og `ViewportPointToRay`. Skrivekald til kameraet udløser `WasmAccessDeniedException`, fordi de kræver adgangsområdet `Self`. Kontrollér returværdien fra `Camera.main`, som er `null`, hvis intet aktiveret kamera er markeret som hovedkamera. Da det endnu er uvist, om spillet udskifter hovedkameraet ved skift mellem skrivebordstilstand og VR, bør du hente referencen på ny med et eller to sekunders mellemrum, hvis du gemmer den.
 
-Du kan også kalde `Player.GetViewPoint()` på `LocalPlayer.PlayerObject`. Synspunktet følger avatarens hovedknogle. Brug `Camera.main`, når sigtet skal passe præcist til sigtekornet på desktop, og brug synspunktet som reserve. Se [Guiden til scripting på props](../prop-scripting.md#aim-from-the-players-view) og [CVR-værtsfunktioner](cvr-bindings.md#avatarpoint).
+Et script kan også kalde `Player.GetViewPoint()` på `LocalPlayer.PlayerObject` for at hente synspunktet, som følger avatarens hovedknogle. Brug `Camera.main`, når sigtet skal flugte med sigtekornet i skrivebordstilstand, og brug synspunktet som reserve. Se [Guiden til propscripts](../prop-scripting.md#aim-from-the-players-view) og [CVR-værtsfunktioner](cvr-bindings.md#avatarpoint).
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [CVR-værtsfunktioner](cvr-bindings.md), [UnityEngine-grænsefladen](unity-surface.md) og [API'er uden bindinger](not-exposed.md).
+Se også [CVR-værtsfunktioner](cvr-bindings.md), [UnityEngine-grænsefladen](unity-surface.md) og [API'er uden bindinger](not-exposed.md).

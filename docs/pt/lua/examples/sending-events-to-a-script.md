@@ -1,15 +1,15 @@
 ---
 title: "Envio de eventos personalizados a um script"
-description: "Chame uma função global de outro script Lua com CallGlobalFunction."
+description: "Um script Lua pode chamar uma função global de outro script por meio de CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Para chamar uma função de outro script, vincule o `CVRLuaClientBehaviour` dele em `BoundObjects` e chame `CallGlobalFunction("Name", ...)` nessa referência. O script receptor só precisa definir uma função global com o nome usado na chamada.
+Para chamar uma função de outro script, vincule o `CVRLuaClientBehaviour` do script receptor em `BoundObjects` e use `CallGlobalFunction("Name", ...)` na referência ao componente. Do lado do receptor, basta definir uma função global com o nome indicado na chamada.
 
-## Script emissor
+## Script emissor [#sending-script]
 
-Em Bound Objects do script emissor, vincule o componente Lua do script receptor como `OtherScript`.
+Na seção Bound Objects do script emissor, vincule o componente Lua que executa o script receptor como `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Script receptor
+## Script receptor [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Observações
+## Observações [#notes]
 
-Só funções globais podem ser chamadas dessa forma. Declare com `local` as funções que devem ficar restritas ao próprio script. A API recusa nomes de funções de evento, como `Update` e `OnTriggerEnter`.
+A chamada só alcança funções globais, por isso declare com `local` as que devem ficar restritas ao próprio script. A API rejeita nomes de funções de evento, como `Update` e `OnTriggerEnter`.
 
-Os dois scripts rodam no mesmo cliente e a chamada fica restrita a ele. Veja em [Componente Lua](../api/lua-behaviour) os outros membros disponíveis na referência ao componente.
+Como os dois scripts são executados no mesmo cliente, a chamada não envia dados a outros jogadores. A página [Componente Lua](../api/lua-behaviour) lista os demais membros disponíveis na referência ao componente.

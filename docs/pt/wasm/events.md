@@ -1,16 +1,16 @@
 ---
 title: Eventos
-description: Os eventos do Unity, da física, da renderização e do jogo que um WasmBehaviour pode tratar, os eventos que nunca disparam e a ordem de execução.
+description: Eventos do Unity, da física, da renderização e do jogo disponíveis para WasmBehaviour, com a ordem de execução e os eventos que o CVR nunca dispara.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-Um WasmBehaviour recebe um evento quando tem um método de instância com o mesmo nome de um valor dos enums `UnityEvents` ou `GameEvents`. Na build, o CCK encontra esses métodos por reflexão e só encaminha ao seu script os eventos que você definiu. Seis eventos do Unity têm implementação vazia e nunca disparam. O CVR acrescenta eventos de fim de fase (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`), que rodam depois que todos os scripts do Unity e do CVR terminam a fase correspondente.
+Quando um WasmBehaviour declara um método de instância com o nome de um valor dos enums `UnityEvents` ou `GameEvents`, ele recebe o evento correspondente. Na build, o CCK identifica esses métodos por reflexão, de modo que o script só recebe os eventos que implementa. Seis eventos do Unity têm implementações vazias e nunca são disparados. O CVR também oferece eventos de fim de fase (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`), disparados depois que todos os scripts do Unity e do CVR concluem a fase correspondente.
 
-## Como funciona a detecção
+## Detecção de eventos [#how-detection-works]
 
-Ao gerar a build, o CCK usa `WasmBuildProcessor.ScanForUnityEvents` e `ScanForGameEvents` para percorrer os enums `UnityEvents` e `GameEvents` e procurar um método com cada nome.
+Durante a build, o CCK percorre os enums com `WasmBuildProcessor.ScanForUnityEvents` e `ScanForGameEvents` para localizar, no script, um método com o nome de cada valor de `UnityEvents` e `GameEvents`.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,11 +20,11 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Esse trecho vem de `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). A busca compara só o nome, o que o código marca como uma pendência. Tanto métodos públicos quanto privados são detectados, mas a busca ignora os tipos dos parâmetros. Assim, um método com o nome certo e os parâmetros errados pode receber argumentos incompatíveis em tempo de execução. Use as assinaturas abaixo exatamente como aparecem.
+O trecho acima vem de `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). A busca encontra métodos públicos e privados, mas só compara os nomes, uma limitação registrada no código como pendência. Como a busca ignora os tipos dos parâmetros, um método com o nome esperado e uma assinatura diferente pode receber argumentos incompatíveis em tempo de execução. Use as assinaturas exatamente como constam nas tabelas abaixo.
 
-A máscara de bits dos eventos detectados fica em `WasmBehaviourInfo.definedEvents` de cada comportamento. A união dos valores de `definedGameEvents` de todos os comportamentos na hierarquia do conteúdo fica em `WasmVMAnchor.definedGameEvents`. Na inicialização da máquina virtual, `WasmVM.InitializeEvents` se inscreve apenas nos delegates de `WasmGameEvents` presentes nessa união. `WasmRuntimeBehaviour` só adiciona componentes `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) para os eventos do Unity que o comportamento implementa. Os eventos que você deixa de implementar não têm custo em tempo de execução.
+Cada comportamento guarda a máscara de bits dos eventos detectados em `WasmBehaviourInfo.definedEvents`, e os valores de `definedGameEvents` de todos os comportamentos na hierarquia do conteúdo são reunidos em `WasmVMAnchor.definedGameEvents`. Na inicialização da máquina virtual, `WasmVM.InitializeEvents` se inscreve apenas nos delegates de `WasmGameEvents` incluídos no conjunto resultante, e `WasmRuntimeBehaviour` só adiciona componentes `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) para os eventos do Unity que o comportamento implementa. Eventos sem implementação no script não têm custo em tempo de execução.
 
-## Eventos do ciclo de vida do Unity
+## Eventos do ciclo de vida do Unity [#unity-lifecycle-events]
 
 | Evento | Assinatura | Observações |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ A máscara de bits dos eventos detectados fica em `WasmBehaviourInfo.definedEven
 | `OnBeforeSerialize` | `void OnBeforeSerialize()` | Antes de registrar o estado. |
 | `OnAfterDeserialize` | `void OnAfterDeserialize()` | Depois que o estado é restaurado. |
 
-### Eventos de fim de fase
+### Eventos de fim de fase [#post-phase-events]
 
 | Evento | Assinatura | Descrição |
 | --- | --- | --- |
@@ -47,9 +47,9 @@ A máscara de bits dos eventos detectados fica em `WasmBehaviourInfo.definedEven
 | `PostLateUpdate` | `void PostLateUpdate()` | Roda depois de todas as chamadas de `LateUpdate`, inclusive as de Avatar IK local e Network IK. É o melhor ponto para ler a pose final de um jogador. |
 | `PostFixedUpdate` | `void PostFixedUpdate()` | Roda depois de todas as chamadas de `FixedUpdate`. |
 
-O CVR acrescenta esses eventos para que um script WASM possa rodar depois de tudo que ocorre na fase. Para a particularidade das cenas aditivas, veja [Ordem de execução](#execution-order).
+Com esses eventos do CVR, o script WASM pode agir depois que as demais operações da fase terminam. A seção [Ordem de execução](#execution-order) explica o que muda com cenas aditivas.
 
-## Eventos de física
+## Eventos de física [#physics-events]
 
 | Evento | Assinatura | Observações |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ O CVR acrescenta esses eventos para que um script WASM possa rodar depois de tud
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## Eventos de renderização
+## Eventos de renderização [#rendering-events]
 
 | Evento | Assinatura |
 | --- | --- |
@@ -84,7 +84,7 @@ O CVR acrescenta esses eventos para que um script WASM possa rodar depois de tud
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## Eventos do mouse
+## Eventos do mouse [#mouse-events]
 
 | Evento | Assinatura |
 | --- | --- |
@@ -96,9 +96,9 @@ O CVR acrescenta esses eventos para que um script WASM possa rodar depois de tud
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-O CCK reconhece esses nomes, mas a build atual do jogo nunca dispara esses eventos, seja no modo desktop ou em VR, em qualquer tipo de conteúdo. O Unity só entrega mensagens `OnMouse*` a um componente que as implementa. O `WasmScripting.WasmRuntimeBehaviour` do jogo (em `Assembly-CSharp.dll`) não implementa nem encaminha nenhuma delas. Para tratar cliques, leia `CVRInput.InteractRight` e `CVRInput.GripRight` e lance um raio a partir do ponto de vista (o [Guia de scripts para props](prop-scripting.md#raycasting-from-a-prop) mostra como). Você também pode usar um `CVRInteractable` ou um `Button` da interface que chame um método `[ExternallyVisible]` (veja [Redirecionamento de eventos do Unity](unity-events-rewiring.md)).
+Embora o CCK reconheça esses nomes, a build atual do jogo não dispara os eventos de mouse em nenhum tipo de conteúdo, seja no modo desktop ou em VR. O Unity entrega mensagens `OnMouse*` apenas a componentes que as implementam, e o `WasmScripting.WasmRuntimeBehaviour` do jogo (em `Assembly-CSharp.dll`) não implementa essas mensagens nem dispõe de componentes que as encaminhem. Para tratar cliques, leia `CVRInput.InteractRight` e `CVRInput.GripRight` e lance um raio a partir do ponto de vista, conforme o [Guia de scripts para props](prop-scripting.md#raycasting-from-a-prop). Outra opção é usar um `CVRInteractable` ou um `Button` da interface para chamar um método com `[ExternallyVisible]`, conforme a página [Redirecionamento de eventos do Unity](unity-events-rewiring.md).
 
-## Eventos de animação, áudio e transform
+## Eventos de animação, áudio e transform [#animation-audio-and-transform-events]
 
 | Evento | Assinatura |
 | --- | --- |
@@ -108,9 +108,9 @@ O CCK reconhece esses nomes, mas a build atual do jogo nunca dispara esses event
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## Eventos de jogadores
+## Eventos de jogadores [#player-events]
 
-Esses eventos disparam quando qualquer jogador atravessa um gatilho ou colide com um objeto na hierarquia do conteúdo do script. Eles recebem um único argumento, sem identificar o gatilho ou collider envolvido. Se você precisar dessa informação, use o `OnTriggerEnter(Collider)` do Unity no GameObject do gatilho em questão e filtre ali os colliders de jogador.
+Os eventos de gatilho e colisão são disparados quando qualquer jogador atravessa um gatilho ou colide com um objeto na hierarquia do conteúdo do script. Como o único argumento identifica o jogador, o evento não indica qual gatilho ou collider participou da interação. Para obter essa informação, use o `OnTriggerEnter(Collider)` do Unity no GameObject do gatilho em questão e filtre os colliders para aceitar apenas os de jogadores.
 
 | Evento | Assinatura |
 | --- | --- |
@@ -124,9 +124,9 @@ Esses eventos disparam quando qualquer jogador atravessa um gatilho ou colide co
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## Eventos de props
+## Eventos de props [#prop-events]
 
-Os eventos de props passam tanto o identificador interno `Prop` quanto o `Collider` ou `Collision` do Unity. Assim, se um prop passar por vários gatilhos no seu conteúdo, você consegue saber qual deles disparou o evento.
+Os eventos de props recebem o identificador interno `Prop` e o `Collider` ou `Collision` do Unity, o que permite distinguir qual gatilho disparou o evento quando um prop atravessa vários gatilhos no mesmo conteúdo.
 
 | Evento | Assinatura |
 | --- | --- |
@@ -139,14 +139,14 @@ Os eventos de props passam tanto o identificador interno `Prop` quanto o `Collid
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## Eventos de portais
+## Eventos de portais [#portal-events]
 
 | Evento | Assinatura |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## Eventos de rede
+## Eventos de rede [#networking-events]
 
 | Evento | Assinatura | Observações |
 | --- | --- | --- |
@@ -154,7 +154,7 @@ Os eventos de props passam tanto o identificador interno `Prop` quanto o `Collid
 | `OnInputReady` | `void OnInputReady()` | Dispara a cada quadro de entrada. O host o dispara por `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Antes disso, o host copia a `CVRInputStruct` atual para a memória do módulo. O jogo só lê de volta os valores substituídos com `CVRInput.Set*` dentro desse evento quando a chamada vem da máquina virtual do mundo. Veja [CVRInput](api/cvr-input.md). |
 | `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Dispara apenas nas máquinas virtuais de mundos (`gameObject.scene.buildIndex == -1`). O host o dispara por `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`, com um único argumento, enquanto os demais usam uma lista de comportamentos. O módulo encaminha o evento a cada comportamento que define o método. |
 
-Para receber `OnReceiveMessage`, você precisa se inscrever no evento. A busca por nome ignora esse método.
+Inscreva o script em `OnReceiveMessage` para receber as mensagens, pois o CCK não detecta esse evento pela busca por nome.
 
 ```csharp
 void Start()
@@ -173,21 +173,21 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-O host passa os pacotes de dados recebidos para a função exportada pelo módulo `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`). O adaptador então chama o delegate acima. Veja os demais detalhes em [Rede](networking.md).
+Ao receber uma mensagem, o host entrega os dados à função exportada pelo módulo `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), e o adaptador chama o delegate do exemplo. A página [Rede](networking.md) descreve o restante do processo.
 
-## Eventos bloqueados explicitamente
+## Eventos bloqueados explicitamente [#explicitly-disallowed-events]
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` e `OnApplicationPause(bool)` têm implementações vazias em `WasmScripting.WasmBehaviour`, dentro de `#if !CVR_SCRIPTING_ENVIRONMENT`. Eles compilam no Unity, mas nunca disparam em tempo de execução, então defini-los não tem efeito. Use `OnEnable`, `OnDisable` e `OnDestroy` para reagir ao ciclo de vida.
+Os métodos `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` e `OnApplicationPause(bool)` têm implementações vazias em `WasmScripting.WasmBehaviour`, dentro de `#if !CVR_SCRIPTING_ENVIRONMENT`. Esses métodos compilam no Unity, mas defini-los no script não produz efeito porque os eventos nunca são disparados em tempo de execução. Para reagir às mudanças no ciclo de vida, use `OnEnable`, `OnDisable` e `OnDestroy`.
 
-## Ordem de execução
+## Ordem de execução [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-O atributo não altera quando seus scripts rodam em relação ao Unity ou a outros sistemas do CVR. Para cada fase de atualização e para cada evento de jogo que abrange toda a máquina virtual, o host faz uma só chamada com os identificadores internos de todos os comportamentos ativos, extraídos de um conjunto sem ordem definida. Assim, dentro de uma mesma máquina virtual, a ordem entre comportamentos fica a cargo do ambiente de execução do módulo, cujo código não faz parte das fontes de referência. Se um comportamento precisa rodar antes de outro, faça o primeiro chamar o segundo diretamente.
+O atributo não altera a ordem dos scripts em relação ao Unity ou aos demais sistemas do CVR. A cada fase de atualização e a cada evento de jogo que abrange toda a máquina virtual, o host faz uma única chamada com os identificadores internos de todos os comportamentos ativos, obtidos de um conjunto sem ordem definida. Dentro da mesma máquina virtual, cabe ao ambiente de execução do módulo determinar em que ordem os comportamentos são executados. O código desse ambiente não faz parte das fontes de referência. Quando a lógica exigir que um comportamento seja executado antes de outro, faça o primeiro chamar o segundo diretamente.
 
-### Eventos de fim de fase e cenas aditivas
+### Eventos de fim de fase e cenas aditivas [#post-phase-events-and-additive-scenes]
 
-O Unity aplica a ordem de execução por cena. Quando as cenas são carregadas de forma aditiva, cada uma conclui a fase antes que a próxima comece.
+O Unity aplica a ordem de execução a cada cena. Com o carregamento aditivo, cada cena conclui a fase antes que a cena seguinte inicie a mesma fase.
 
 | Ordem | Cena | O que roda |
 | --- | --- | --- |
@@ -195,13 +195,13 @@ O Unity aplica a ordem de execução por cena. Quando as cenas são carregadas d
 | 2 | Cena de avatares remotos, props e portais (aditiva) | `FixedUpdate`, depois `Update`, depois `LateUpdate` |
 | 3 | Avatar local e `CVRFrameDriver` | `FixedUpdate` dispara `PostFixedUpdate` para todos os inscritos (na ordem de inscrição), `Update` dispara `PostUpdate` e `LateUpdate` dispara `PostLateUpdate` |
 
-Se você precisa ler a pose final de um jogador, use `PostLateUpdate`, o único ponto em que tanto o Avatar IK local quanto o Network IK já foram aplicados. Use também os eventos de fim de fase para gravar um estado compartilhado que outra cena vai ler no próximo quadro.
+Para ler a pose final de um jogador, use `PostLateUpdate`, o único ponto em que tanto o Avatar IK local quanto o Network IK já foram aplicados. Os eventos de fim de fase também são adequados para atualizar um estado compartilhado que outra cena lerá no quadro seguinte.
 
-A maioria dos scripts não precisa levar essa ordem em conta. Se o seu precisar, consulte também a [documentação do Unity sobre ordem de execução](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+A maioria dos scripts pode ignorar essa ordem. Quando a lógica depender da sequência de execução, consulte também a [documentação do Unity sobre ordem de execução](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Eventos do script acionados pela interface com UnityEvent
+## Eventos de script acionados por UnityEvent na interface [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Qualquer método público de um `WasmBehaviour` pode ser alvo de uma chamada persistente de um `UnityEvent` do Unity, como `Button.onClick` ou `Slider.onValueChanged`. Durante a build, a chamada persistente é redirecionada para `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, que chama uma função exportada do tipo `scripting_call_trigger_script_event*` (veja os detalhes em [Redirecionamento de eventos do Unity](unity-events-rewiring.md)). A tabela mostra os tipos de argumento aceitos.
+Qualquer método público de um `WasmBehaviour` pode receber uma chamada persistente de um `UnityEvent`, como `Button.onClick` ou `Slider.onValueChanged`. Durante a build, o CCK redireciona a chamada para `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, que aciona uma função exportada do tipo `scripting_call_trigger_script_event*`. A página [Redirecionamento de eventos do Unity](unity-events-rewiring.md) detalha o processo. Os tipos de argumento aceitos estão na tabela abaixo.
 
 | Tipo | Método de escrita | Disparo |
 | --- | --- | --- |
@@ -211,9 +211,9 @@ Qualquer método público de um `WasmBehaviour` pode ser alvo de uma chamada per
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Uma chamada persistente sem argumento vira `TriggerScriptEvent("Method")`.
+O CCK redireciona chamadas persistentes sem argumento para `TriggerScriptEvent("Method")`.
 
-## Código de referência
+## Código de referência [#source]
 
 | Fonte | Conteúdo |
 | --- | --- |
@@ -223,8 +223,8 @@ Uma chamada persistente sem argumento vira `TriggerScriptEvent("Method")`.
 | `WasmRuntimeBehaviour` | Callbacks de `MonoBehaviour` do Unity que encaminham eventos à máquina virtual. |
 | `WasmVM` | `InitializeEvents`, métodos `Call*` por evento, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
 
-As classes `*Forwarder` de `WasmScripting.Proxies` encaminham nove eventos do Unity a partir do motor do jogo (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). O `WasmRuntimeBehaviour` adiciona esses componentes conforme a necessidade.
+No motor do jogo, as classes `*Forwarder` de `WasmScripting.Proxies` encaminham nove eventos do Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). O `WasmRuntimeBehaviour` adiciona esses componentes quando necessário.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Ciclo de vida em tempo de execução](runtime-lifecycle.md) mostra onde a máquina virtual procura a função exportada de cada evento. [Permissões](permissions.md) explica por que uma chamada a um binding dentro de qualquer evento pode lançar `WasmAccessDeniedException`. Para ligar elementos da interface a métodos do script, veja [Redirecionamento de eventos do Unity](unity-events-rewiring.md). Para saber o custo das chamadas feitas dentro dos eventos, veja [Desempenho](performance.md).
+A página [Ciclo de vida em tempo de execução](runtime-lifecycle.md) indica onde a máquina virtual procura a função exportada de cada evento, e [Permissões](permissions.md) explica por que uma chamada a um binding dentro de qualquer evento pode lançar `WasmAccessDeniedException`. A página [Redirecionamento de eventos do Unity](unity-events-rewiring.md) descreve como vincular elementos da interface a métodos do script, e [Desempenho](performance.md) aborda o custo das chamadas feitas no corpo dos manipuladores de eventos.

@@ -1,16 +1,16 @@
 ---
 title: "Rastreamento facial via OSC"
-description: "Como os parâmetros OSC alimentam o Animator e o buffer de rastreamento facial, com a lista completa de parâmetros de Unified Expressions (olhos, sobrancelhas, boca, mandíbula e língua) que os módulos OSC do CVR reconhecem."
+description: "Distribuição dos parâmetros OSC entre o Animator e o buffer de rastreamento facial, com a lista completa de parâmetros de Unified Expressions reconhecidos pelo ChilloutVR para olhos, sobrancelhas, boca, mandíbula e língua."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Cada float enviado via OSC para `/avatar/parameters/<Name>` entra tanto na fila de parâmetros do Animator do avatar quanto na fila de rastreamento facial. Se o módulo OSC de rastreamento dos olhos ou da boca estiver ativo, os nomes desta página controlam o rastreamento facial mesmo que seu Animator não os declare. Valores OSC do tipo `int` e `bool` atualizam apenas o parâmetro do Animator. Os módulos OSC de olhos e boca deixam de sinalizar que há dados disponíveis após 5 s sem receber um parâmetro que reconheçam.
+Ao receber um valor de ponto flutuante pelo endereço OSC `/avatar/parameters/<Name>`, o jogo o coloca em duas filas, uma para os parâmetros do Animator do avatar e outra para o rastreamento facial. Quando o rastreamento facial usa o módulo OSC dos olhos ou da boca, os parâmetros desta página controlam as expressões mesmo que o Animator não os declare. Os valores OSC dos tipos `int` e `bool` atualizam apenas o parâmetro do Animator. Cada módulo OSC deixa de indicar que há dados disponíveis se passar 5 s sem receber um parâmetro que reconheça.
 
-## Como funciona a escrita nas duas filas
+## Distribuição dos valores entre as filas [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` interpreta o endereço e o tipo do valor.
+`OSCAvatarModule.HandleIncoming` examina o endereço da mensagem e o tipo do valor recebido.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,37 +28,37 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-O hash dos dados de rastreamento facial vem do último segmento do caminho delimitado por `/`.
+Para calcular o hash usado no rastreamento facial, o módulo divide o caminho pelo separador `/` e usa apenas o último segmento.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Assim, `/avatar/parameters/EyeLidRight` e `/avatar/parameters/v2/EyeLidRight` geram o mesmo hash para o rastreamento facial. A fila do Animator do avatar usa todo o trecho após o endereço base (`v2/EyeLidRight`) como nome do parâmetro. Por isso, nomes com prefixo no estilo VRC ficam separados dos parâmetros sem prefixo no Animator, a menos que você declare um parâmetro com o nome literal `v2/Foo`.
+Por isso, `/avatar/parameters/EyeLidRight` e `/avatar/parameters/v2/EyeLidRight` produzem o mesmo hash no rastreamento facial. A fila do Animator usa como nome do parâmetro todo o trecho após o endereço base (`v2/EyeLidRight`). Assim, um nome com prefixo no estilo VRC só coincide com um parâmetro do Animator se o controlador declarar o nome completo com o prefixo, como `v2/Foo`.
 
-No Animator, a escrita sempre passa por `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, como mostra a página [Escrita de parâmetros](/avatars/parameter-setters/).
+Toda escrita no Animator passa por `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, conforme descrito em [Escrita de parâmetros](/avatars/parameter-setters/).
 
-## Parâmetros dos olhos e das sobrancelhas
+## Parâmetros dos olhos e das sobrancelhas [#eye-and-brow-parameters]
 
-O módulo OSC de rastreamento dos olhos (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) reconhece os nomes abaixo.
+O módulo OSC de rastreamento ocular (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) reconhece os parâmetros da tabela.
 
 | Parâmetro | Efeito |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Direção do olhar de cada olho, de `-1` a `1`. O módulo combina os valores no ponto para onde os olhos olham e os separa pelo sinal para as expressões de olhar para a esquerda, direita, para cima e para baixo. |
-| `EyeLidRight`, `EyeLidLeft` | A piscada usa `InverseLerp(0.75, 0, value)` (olho totalmente fechado em `0`), e a abertura do olho usa `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | Semicerrar os olhos. O módulo escreve o valor recebido sem ajustes. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Tamanho da pupila de cada olho. O módulo guarda o menor e o maior valor que recebeu. Acima do ponto médio, o valor controla a dilatação da pupila. Abaixo dele, controla a contração. |
-| `BrowPinchRight`, `BrowPinchLeft` | Aproxima as sobrancelhas. |
-| `BrowLowererRight`, `BrowLowererLeft` | Abaixa a sobrancelha. |
-| `BrowInnerUpRight`, `BrowInnerUpLeft` | Eleva a parte interna da sobrancelha. |
-| `BrowOuterUpRight`, `BrowOuterUpLeft` | Eleva a parte externa da sobrancelha. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Direção do olhar de cada olho, de `-1` a `1`. O módulo combina os valores para determinar o ponto para onde o avatar olha e usa o sinal de cada valor para distinguir as expressões de olhar à esquerda, à direita, para cima e para baixo. |
+| `EyeLidRight`, `EyeLidLeft` | O módulo calcula a intensidade da piscada com `InverseLerp(0.75, 0, value)` (o olho fica totalmente fechado em `0`) e a abertura acentuada do olho com `InverseLerp(0.75, 1, value)`. |
+| `EyeSquintRight`, `EyeSquintLeft` | Movimento de semicerrar os olhos. O módulo aplica o valor sem alterações. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Diâmetro da pupila de cada olho. O módulo registra o menor e o maior valor recebidos e usa o ponto médio desse intervalo como referência. Valores acima dele controlam a dilatação da pupila, enquanto os inferiores controlam a contração. |
+| `BrowPinchRight`, `BrowPinchLeft` | Aproximação das sobrancelhas. |
+| `BrowLowererRight`, `BrowLowererLeft` | Abaixamento da sobrancelha. |
+| `BrowInnerUpRight`, `BrowInnerUpLeft` | Elevação da extremidade interna da sobrancelha. |
+| `BrowOuterUpRight`, `BrowOuterUpLeft` | Elevação da extremidade externa da sobrancelha. |
 
-`PupilDiameterRight` e `PupilDiameterLeft` substituem o parâmetro único `PupilDilation` das builds anteriores. Como o módulo aprende o intervalo em tempo de execução, os primeiros valores podem produzir resultados irregulares.
+`PupilDiameterRight` e `PupilDiameterLeft` substituem o parâmetro único `PupilDilation` das builds anteriores do jogo. Como o módulo determina o intervalo em tempo de execução, as primeiras leituras após a inicialização podem resultar em níveis irregulares de dilatação e contração.
 
-## Boca, mandíbula e língua (Unified Expressions)
+## Boca, mandíbula e língua (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-O módulo OSC de rastreamento da boca (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) associa cada nome de Unified Expressions v2 a uma expressão da boca. Ele reconhece os nomes abaixo.
+O módulo OSC de rastreamento da boca (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) associa cada nome de Unified Expressions v2 a uma expressão da boca. A lista reúne os nomes aceitos pelo módulo.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,18 +91,18 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` e `NeckFlexLeft` são novos na build atual do jogo.
+A build atual do jogo acrescenta os parâmetros `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` e `NeckFlexLeft`.
 
-### Parâmetros bipolares da boca
+### Parâmetros bipolares da boca [#bipolar-mouth-parameters]
 
-Alguns parâmetros recebem um único float com sinal. O módulo usa o sinal para decidir em qual das duas expressões de Unified Expressions escrever.
+Alguns parâmetros recebem um único valor de ponto flutuante com sinal. Conforme o valor seja positivo ou negativo, o módulo o direciona a uma das duas expressões correspondentes de Unified Expressions.
 
 | Parâmetro | Efeito do valor positivo | Efeito do valor negativo |
 |-----------|-----------------------|-----------------------|
 | `CheekPuffSuckRight` | infla a bochecha direita | puxa a bochecha direita para dentro |
 | `CheekPuffSuckLeft` | infla a bochecha esquerda | puxa a bochecha esquerda para dentro |
 | `JawX` | mandíbula para a direita | mandíbula para a esquerda |
-| `JawZ` | mandíbula para frente | mandíbula para trás |
+| `JawZ` | mandíbula para a frente | mandíbula para trás |
 | `MouthUpperX` | parte superior da boca para a direita | parte superior da boca para a esquerda |
 | `MouthLowerX` | parte inferior da boca para a direita | parte inferior da boca para a esquerda |
 | `TongueX` | língua para a direita | língua para a esquerda |
@@ -110,12 +110,16 @@ Alguns parâmetros recebem um único float com sinal. O módulo usa o sinal para
 | `TongueArchY` | língua arqueada para cima | língua arqueada para baixo |
 | `TongueShape` | forma positiva da língua | forma negativa da língua |
 
-O parâmetro do Animator recebe o float com sinal sem alterações. A separação só ocorre no rastreamento facial.
+Essa separação ocorre apenas no rastreamento facial. O parâmetro do Animator recebe o valor original de ponto flutuante, com o sinal preservado.
 
-## Tempo limite
+## Tempo limite de disponibilidade dos dados [#timeout]
 
-Os dois módulos registram quando receberam pela última vez um parâmetro que reconhecem. Após 5 s sem receber um deles, `IsDataAvailable()` retorna `false` até chegarem novos dados. O retorno também é `false` enquanto o servidor OSC está fora de operação.
+Cada módulo registra o instante em que recebeu o último parâmetro reconhecido. Passados 5 s sem receber outro, `IsDataAvailable()` retorna `false` até a chegada de novos dados. A função também retorna `false` enquanto o servidor OSC estiver inativo.
 
-## Parâmetros expostos via OSCQuery
+## Parâmetros expostos via OSCQuery [#oscquery-surface]
 
-Quando o servidor OSC está associado a um endereço, `OSCAvatarModule.SetupOSCQuery` expõe todos os parâmetros do avatar em `/avatar/parameters/...`. Se o módulo de olhos ativo for o do OSC, o jogo também expõe os nomes dos olhos com o prefixo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` e outros). O mesmo vale para o módulo da boca, mesmo que o Animator do avatar não declare esses nomes. Com isso, um cliente OSCQuery remoto pode enviar dados de rastreamento facial pelo canal padrão `/avatar/parameters/` sem que você precise declarar cada expressão no avatar.
+Quando o servidor OSC está vinculado a um endereço, `OSCAvatarModule.SetupOSCQuery` expõe todos os parâmetros do avatar em `/avatar/parameters/...`. Se o módulo OSC de rastreamento ocular estiver ativo, o jogo também expõe os parâmetros dos olhos com o prefixo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` e outros). A mesma regra vale para o módulo OSC de rastreamento da boca, inclusive quando esses nomes não estão declarados no Animator do avatar. Assim, um cliente OSCQuery remoto pode enviar dados de rastreamento facial pelo canal padrão `/avatar/parameters/` sem que o autor do avatar precise declarar cada expressão.
+
+:::note[Novidade na public-nightly]
+Desde a build 27002562 (2026-11-29), o jogo também recebe dados de rastreamento facial em uma única mensagem OSC no endereço `/tracking/face/v1`. O único argumento é um blob de exatamente 102 bytes, um por expressão do Unified Expressions, com valores de 0 a 255 convertidos para o intervalo de 0 a 1. O módulo OSC de rastreamento ocular lê os primeiros 26 bytes, e o módulo OSC de rastreamento da boca lê os 76 restantes. O jogo ignora blobs de qualquer outro tamanho. O OSCQuery também lista `/avatar/name`, uma string de somente leitura com o nome do avatar atual, e `/avatar/avatarfullfacetracking`, um booleano de somente leitura. Esse booleano é verdadeiro quando o avatar tem rastreamento facial, nenhum parâmetro sincronizado tem um nome com o prefixo `v2/` e pelo menos um dos módulos OSC de rastreamento ocular ou da boca está ativo. O aplicativo que envia os dados pode consultar esse valor para escolher entre enviar o blob e usar o canal `/avatar/parameters/`.
+:::

@@ -1,16 +1,16 @@
 ---
 title: "Gun Controller"
-description: "Tee ampuma-ase, jossa on lipas, tulitilat, hiukkasiin tai sädetestiin perustuva osumantunnistus, äänet ja Animator-parametrit."
+description: "Gun Controller -komponentilla voi ottaa nopeasti käyttöön lippaallisen ampuma-aseen, jossa on tulitilat, äänet, Animator-parametrit sekä hiukkasiin tai sädetestiin perustuva osumantunnistus."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Gun Controller tekee hiukkasjärjestelmästä verkkopelissä toimivan aseen [Combat System](combat-system) -komponenttia varten. Se pitää kirjaa lippaan ja varaston patruunoista, ohjaa tulitilaa, toistaa laukaus- ja latausäänet sekä asettaa Animator-parametrit, joita voit käyttää aseen animaatioissa. Vahingon tuottaa hiukkasjärjestelmään lisätty [Damage](damage)-komponentti.
+Gun Controller muuttaa hiukkasjärjestelmän verkossa toimivaksi aseeksi [Combat System](combat-system) -komponenttia varten. Ase seuraa lippaan ja varaston patruunamääriä, ohjaa ampumista valitun tulitilan mukaan, toistaa laukaus- ja latausäänet sekä asettaa animoinnissa käytettävät Animator-parametrit. Osumista aiheutuvan vahingon käsittelee hiukkasjärjestelmään liitetty [Damage](damage)-komponentti.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------|--------|--------|--------|
@@ -27,7 +27,7 @@ Gun Controller tekee hiukkasjärjestelmästä verkkopelissä toimivan aseen [Com
 | `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) tai `Raycast` (1). Katso osumantunnistus alta. |
 | `hitMask` | `LayerMask` | tasot 0 ja 8 | Tasot, joihin sädetesti voi osua. |
 
-### Tulitilat
+### Tulitilat [#firing-modes]
 
 | Arvo | Toiminta, kun kutsut metodia `ShootDown()` |
 |------|---------------------------------------------|
@@ -35,17 +35,17 @@ Gun Controller tekee hiukkasjärjestelmästä verkkopelissä toimivan aseen [Com
 | `HalfAuto` (1) | Ampuu yhden laukauksen, jos edellisestä laukauksesta on kulunut riittävästi aikaa. Kutsu metodia `ShootDown()` uudelleen seuraavaa laukausta varten. |
 | `FullAuto` (2) | Ampuu `1 / firingRate` sekunnin välein, kunnes kutsut metodia `ShootUp()` tai lipas tyhjenee. |
 
-### Osumantunnistus
+### Osumantunnistus [#hit-detection]
 
-Kun käytössä on `Particle`, peli ottaa hiukkasjärjestelmän törmäykset käyttöön, lisää tason 8 sen törmäystasoihin ja ottaa törmäysviestit käyttöön. Pelaajaan tai [Object Health](object-health) -komponentilla varustettuun kohteeseen osuva hiukkanen tekee vahinkoa törmäyksessä.
+Kun osumantunnistustavaksi on valittu `Particle`, peli lisää tason 8 hiukkasjärjestelmän törmäystasoihin ja kytkee sekä törmäykset että törmäysviestit käyttöön. Jos hiukkanen törmää pelaajaan tai objektiin, jossa on [Object Health](object-health) -komponentti, törmäys aiheuttaa vahinkoa.
 
-Kun käytössä on `Raycast`, jokainen laukaus lähettää hiukkasjärjestelmän Transformista säteen eteenpäin ja testaa osumat maskin `hitMask` mukaan. Peli lisää maskiin aina tason 8 ja ohittaa laukaisutörmäyttimet. Osuma pelaajaan tai Object Health -komponentilla varustettuun kohteeseen tekee vahinkoa osumakohdassa. Hiukkaset näkyvät edelleen tehosteena, ja niiden törmäysviestit ovat poissa käytöstä.
+Kun osumantunnistustavaksi on valittu `Raycast`, peli tekee jokaisella laukauksella sädetestin hiukkasjärjestelmän Transform-komponentin sijainnista eteenpäin. Testi käyttää tasomaskia `hitMask`, johon peli lisää aina tason 8, ja ohittaa laukaisutörmäyttimet. Jos säde osuu pelaajaan tai Object Health -komponentilla varustettuun objektiin, se aiheuttaa vahinkoa osumakohdassa. Hiukkasjärjestelmä tuottaa edelleen hiukkasia pelkkänä tehosteena, ja sen törmäysviestit ovat pois käytöstä.
 
-Kummassakin tilassa ase ohjaa hiukkasten luontia. Peli poistaa käytöstä hiukkasjärjestelmän omat asetukset Rate over Time, Rate over Distance ja Bursts. Hiukkasia syntyy vain laukauksesta.
+Kummassakin tilassa ase määrää, milloin hiukkasia syntyy. Peli kytkee hiukkasjärjestelmän Rate over Time-, Rate over Distance- ja Bursts-asetukset pois käytöstä, jotta hiukkasia syntyy ainoastaan aseen lauetessa.
 
-## Metodit
+## Metodit [#methods]
 
-Voit kutsua näitä metodeja [CVR Interactable](cvr-interactable) -komponentista, tartuttavan esineen syötetapahtumista tai mistä tahansa UnityEvent-tapahtumasta.
+Metodeja voi kutsua [CVR Interactable](cvr-interactable) -komponentista, tartuttavan esineen syötetapahtumista tai mistä tahansa UnityEvent-tapahtumasta.
 
 | Metodi | Kuvaus |
 |--------|--------|
@@ -56,11 +56,11 @@ Voit kutsua näitä metodeja [CVR Interactable](cvr-interactable) -komponentista
 | `GrantMagazineAmmo(int)` | Lisää lippaaseen patruunoita enintään arvoon `magazineSize` asti. |
 | `GrantReserveAmmo(int)` | Lisää varastoon patruunoita enintään arvoon `ammoCapacity` asti. |
 
-Jos yrität ampua tyhjällä lippaalla, kun lataus ei ole käynnissä, peli toistaa yhden tyhjän lippaan äänistä ja asettaa parametrin `dryFire`. Laukaukset, tyhjällä lippaalla ampuminen ja lataukset välitetään verkossa, joten muutkin pelaajat näkevät ja kuulevat ne.
+Jos tyhjällä lippaalla yritetään ampua eikä lataus ole käynnissä, peli toistaa yhden tyhjän lippaan äänistä ja asettaa parametrin `dryFire`. Peli välittää laukaukset, tyhjällä lippaalla tehdyt laukaisuyritykset ja lataukset verkossa, jotta muutkin pelaajat näkevät ja kuulevat ne.
 
-## Animator-parametrit
+## Animator-parametrit [#animator-parameters]
 
-Jos Gun Controllerin GameObjectilla on `Animator` ja sille on asetettu ohjain, peli asettaa siihen seuraavat parametrit. Isoilla ja pienillä kirjaimilla on nimissä merkitystä.
+Peli kirjoittaa alla olevien parametrien arvot `Animator`-komponenttiin, jos se on samassa GameObjectissa kuin Gun Controller ja sillä on Animator-ohjain. Kirjainkoko vaikuttaa parametrien nimien tunnistukseen.
 
 | Parametri | Tyyppi | Arvo |
 |-----------|--------|------|
@@ -72,8 +72,8 @@ Jos Gun Controllerin GameObjectilla on `Animator` ja sille on asetettu ohjain, p
 | `fire` | `bool` | Asetetaan arvoon `true` joka laukauksella. |
 | `dryFire` | `bool` | Asetetaan arvoon `true`, kun yrität ampua ilman patruunoita. |
 
-Peli asettaa parametrien `fire` ja `dryFire` arvoksi `true`. Jos käytät totuusarvoparametreja, peli jättää ne laukauksen jälkeen tähän tilaan eikä palauta niitä arvoon `false`. Käytä laukaisinparametreja tai nollaa arvot itse Animatorissa, jotta ne eivät jää arvoon `true` ensimmäisen laukauksen jälkeen.
+Peli asettaa parametrien `fire` ja `dryFire` arvoksi `true` eikä palauta niitä arvoon `false`. Määritä ne laukaisinparametreiksi tai nollaa arvot Animatorissa, jotta arvoksi ei jää `true` ensimmäisen laukauksen jälkeen.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[CVR Damage Raycaster](cvr-damage-raycaster) riittää, kun haluat yhden vahinkoa tekevän säteen hiukkasta kohden ja pärjäät ilman patruunaseurantaa ja ampumislogiikkaa. Gun Controllerin luokka on `ABI.CCK.Components.GunController` tiedostossa `Assembly-CSharp.dll`.
+[CVR Damage Raycaster](cvr-damage-raycaster) on yksinkertaisempi vaihtoehto, jos kutakin hiukkasta kohti tarvitaan vain yksi vahinkoa tekevä säde eikä patruunoita tai ampumislogiikkaa tarvita. Komponentin luokka `ABI.CCK.Components.GunController` on kokoonpanossa `Assembly-CSharp.dll`.

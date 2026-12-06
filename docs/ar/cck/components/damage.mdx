@@ -1,16 +1,16 @@
 ---
 title: "Damage"
-description: "يضيف ضررًا إلى Collider أو Particle System ليستخدمه Combat System، مع معاملات للضرر وتناقصه مع المسافة وإمكانية إلحاقه على مدى زمني."
+description: "يجعل مكوّن Collider أو Particle System مصدرًا للضرر في Combat System، مع ضبط معاملات الضرر وتناقصه مع المسافة وإمكان إلحاق ضرر متواصل."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-استخدم `Damage` لإلحاق الضرر. ضعه على Collider مضبوط كحيّز تشغيل، أو على Particle System مفعّل التصادم، أو بجوار [CVR Damage Raycaster](cvr-damage-raycaster) الذي يتطلّب وجوده. عند التلامس، يتلقّى الضرر كل هدف له نقاط صحة، سواء كان لاعبًا في [Combat System](combat-system) أم كائنًا يحمل [Object Health](object-health).
+يُضاف مكوّن `Damage` إلى مكوّن Collider مضبوط كحيّز تشغيل أو إلى مكوّن Particle System مفعّل التصادم ليصبح مصدرًا للضرر، ويُضاف أيضًا إلى جانب مكوّن [CVR Damage Raycaster](cvr-damage-raycaster) الذي يعتمد عليه. وعند التلامس، يتلقّى الضرر كل هدف له نقاط صحة، سواء كان لاعبًا ضمن [Combat System](combat-system) أم كائنًا يحمل مكوّن [Object Health](object-health).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ sourceHash: "635423b43261"
 | `falloffCurve` | `AnimationCurve` | خطّي من 1 إلى 0 | معامل الضرب الذي يعطيه المنحنى عند `distance / falloffDistance`. |
 | `falloffEffectDamageOverTime` | `bool` | `false` | يطبّق التناقص مع المسافة على الضرر المتواصل أيضًا. |
 
-### أنواع الضرر
+### أنواع الضرر [#damage-types]
 
 | القيمة | التأثير |
 | --- | --- |
@@ -36,9 +36,9 @@ sourceHash: "635423b43261"
 | `Armor` (2) | الدرع فقط. |
 | `Health` (3) | نقاط الصحة فقط. |
 
-## السلوك
+## السلوك [#behaviour]
 
-يحدّد مكوّن `Damage` مقدار الضرر وطريقة احتسابه، ويتولّى مكوّن `Health` المستقبِل تطبيقه، سواء كان Combat System أو Object Health. يبحث المستقبِل عن `Damage` عبر `GetComponentInParent` انطلاقًا من مكوّن Collider أو Particle System الذي لامسه، ثم يطبّق الضرر.
+يحدّد مكوّن `Damage` معطيات الضرر، ويتولّى مكوّن `Health` لدى الهدف تطبيقه، سواء تلقّاه الهدف عبر مكوّن Combat System أم مكوّن Object Health. ولهذا يبحث المكوّن المستقبِل عن `Damage` باستدعاء `GetComponentInParent` انطلاقًا من مكوّن Collider أو Particle System لدى الطرف الآخر، ثم يطبّق الضرر.
 
 | الحدث | التأثير |
 | --- | --- |
@@ -46,10 +46,10 @@ sourceHash: "635423b43261"
 | البقاء داخل حيّز التشغيل | عند تفعيل `damageOverTimeContact`، يطبّق `damageOverTimeAmount * deltaTime` في كل إطار. |
 | تصادم الجسيمات | تلحق الجسيمات التي تصطدم بالمستقبِل الضرر عند نقطة التصادم. |
 
-لحساب التناقص، يقيس المكوّن المسافة بين مصدر الضرر والمستقبِل ويقيّدها بحد أقصى قدره `falloffDistance`. عندما يكون المستقبِل هو Combat System، يستخدم موضع اللاعب المحلي.
+يعتمد تناقص الضرر على المسافة بين مصدره والهدف، بحيث لا تتجاوز المسافة المستخدمة في الحساب `falloffDistance`. وعندما يتلقّى الهدف الضرر عبر مكوّن Combat System، يُعتمد موضع اللاعب المحلي في القياس.
 
-لا يتلقّى المستقبِل الساقط في القتال أي ضرر. في Combat System، لا يصيبك ضرر زملائك في الفريق إلا إذا فعّلت النيران الصديقة.
+لا يتلقّى الهدف الساقط في القتال أي ضرر، ويتجاهل مكوّن Combat System أيضًا الضرر الصادر عن لاعب في فريق الهدف ما لم تُفعَّل النيران الصديقة.
 
-## مواضيع ذات صلة
+## المكوّنات ذات الصلة [#related]
 
-عادةً ما تستخدم [Gun Controller](gun-controller) لإطلاق مقذوفات تحمل هذا المكوّن. النوعان هما `ABI.CCK.Components.Damage` و`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`.
+يُستخدم مكوّن [Gun Controller](gun-controller) عادةً لإطلاق مقذوفات تحمل هذا المكوّن. ويرد تعريف النوعين `ABI.CCK.Components.Damage` و`ABI.CCK.Scripts.Health` في `Assembly-CSharp.dll`.

@@ -1,33 +1,33 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Begrenzt, wie weit ein IK-Knochen von einer Achse wegkippen und sich um sie drehen kann."
+description: "Begrenzt bei einem IK-Knochen die Neigung gegenüber einer Achse und die Drehung um diese Achse."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-Mit IK Angle Limit hältst du die Ausrichtung eines Knochens innerhalb eines Kegels um eine Achse. Du kannst zusätzlich die Drehung um diese Achse begrenzen. Im Spiel richtet die Komponente ein `RotationLimitAngle` von Final IK am selben Spielobjekt ein.
+Das CVR IK Angle Limit hält die Ausrichtung eines Knochens innerhalb eines Kegels um eine Achse. Zusätzlich lässt sich die Drehung um diese Achse begrenzen. Dazu richtet das Spiel am selben GameObject eine Komponente vom Typ `RotationLimitAngle` aus Final IK ein.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Freigegeben für Props" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name         | Typ       | Standardwert   | Bereich   | Beschreibung |
 |--------------|-----------|----------------|-----------|--------------|
-| `axis`       | `Vector3` | `Vector3.down` |           | Lokale Achse, um die sich der Kegel öffnet. |
-| `limit`      | `float`   | `45`           | 0 bis 180 | Gibt in Grad an, wie weit der Knochen von `axis` wegkippen darf. |
-| `twistLimit` | `float`   | `180`          | 0 bis 180 | Begrenzt die Drehung um `axis` in Grad. Bei `180` ist die Drehung frei. |
+| `axis`       | `Vector3` | `Vector3.down` |           | Lokale Achse, um die der Kegel ausgerichtet ist. |
+| `limit`      | `float`   | `45`           | 0 bis 180 | Maximale Neigung gegenüber `axis` in Grad. |
+| `twistLimit` | `float`   | `180`          | 0 bis 180 | Maximale Drehung um `axis` in Grad. Mit `180` lässt sich der Knochen frei um diese Achse drehen. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei `Awake` fügt das Spiel demselben Spielobjekt ein `RotationLimitAngle` von Final IK hinzu und kopiert die drei Werte dorthin. Das Spiel kopiert sie bei jedem `LateUpdate` erneut. Du kannst sie daher animieren.
+Bei `Awake` fügt das Spiel demselben GameObject eine Komponente vom Typ `RotationLimitAngle` aus Final IK hinzu und überträgt die drei Feldwerte. Da dies bei jedem `LateUpdate` erneut geschieht, lassen sich die Werte animieren.
 
-Wenn du das Objekt auswählst, zeichnet der Editor die Achse und einen cyanfarbenen Kegel, der zeigt, wie weit der Knochen kippen darf.
+Ist das Objekt ausgewählt, zeigt der Editor die Achse und einen cyanfarbenen Kegel an, der den zulässigen Neigungsbereich markiert.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR IK Hinge Limit](cvr-ik-hinge-limit) und [CVR Leg](cvr-leg).
+[CVR IK Hinge Limit](cvr-ik-hinge-limit) und [CVR Leg](cvr-leg)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit` in `Assembly-CSharp.dll`.
+Der Typ `ABI.CCK.Components.CVRIKAngleLimit` ist in `Assembly-CSharp.dll` definiert.

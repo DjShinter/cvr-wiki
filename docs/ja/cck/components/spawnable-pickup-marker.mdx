@@ -1,30 +1,30 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "プロップの台座を示す非推奨のマーカーです。実行時には、対象のプロップを設定した CVR Content Placard を作成します。"
+description: "プロップの台座に使う非推奨のマーカーで、現在は実行時に対象のプロップを参照する CVR Content Placard を生成します。"
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 sourceHash: "e297e29c2d23"
 ---
 
-Spawnable Pickup Marker は、プレイヤーがワールド内でプロップをプレビューしてスポーンできる場所を示します。CCK 4.0.2 以降は [CVR Content Placard](cvr-content-placard) に置き換わりました。ワールドの読み込み時にゲームが各マーカーを CVR Content Placard に変換するので、古いワールドも引き続き動作します。
+Spawnable Pickup Marker は、ワールド内でプレイヤーがプロップをプレビューし、その場でスポーンできる場所を示すマーカーです。CCK 4.0.2 からは [CVR Content Placard](cvr-content-placard) に置き換わりましたが、ワールドを読み込む際にゲームが各マーカーを CVR Content Placard に変換するため、以前のワールドでも引き続き使えます。
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可対象：ワールド" variant="success" /> <Badge text="非推奨" variant="caution" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 | --- | --- | --- |
 | `spawnableGuid` | `string` | 表示するスポーン可能なアイテムの GUID です。 |
 
-## 非推奨化
+## 非推奨と移行方法 [#deprecation]
 
-コンポーネントは `[AddComponentMenu("/")]` で Add Component メニューから隠されています。コードのコメントには「Deprecated, use CVRContentPlacard instead」とあります。すでに配置したマーカーは、引き続き Inspector に表示されます。
+このコンポーネントは `[AddComponentMenu("/")]` によって Add Component メニューに表示されなくなりましたが、配置済みのマーカーは引き続き Inspector に表示されます。コードのコメントにも、移行先を示す「Deprecated, use CVRContentPlacard instead」の記載があります。
 
-Inspector には「This component is deprecated. Use CVRContentPlacard instead.」というメッセージと、Convert to CVRContentPlacard ボタンが表示されます。このボタンを押すと、同じ GameObject に `CVRContentPlacard` を追加します。すでに付いている場合はそのまま使います。`contentType` を `Prop` に設定し、GUID をコピーしてマーカーを削除します。複数選択と操作の取り消しに対応しているので、並んだ台座をまとめて変換できます。GUID が空の場合は「GUID is empty」、読み取れない場合は「Invalid GUID」と Inspector に表示されます。
+Inspector には、非推奨であることを示す「This component is deprecated. Use CVRContentPlacard instead.」と、Convert to CVRContentPlacard ボタンが表示されます。ボタンを押すと、同じ GameObject に `CVRContentPlacard` が追加され、すでに付いている場合は既存のものが使われます。変換では、`contentType` を `Prop` に設定して GUID をコピーしたあと、元のマーカーを削除します。複数のオブジェクトを選択して一度に処理できるため、並んだ台座もまとめて変換できます。変換操作は取り消せます。GUID が空なら「GUID is empty」、GUID として解釈できなければ「Invalid GUID」と Inspector に表示されます。
 
-## 実行時の動作
+## 実行時の動作 [#runtime-behaviour]
 
-`Start` でゲームは GameObject に `CVRContentPlacard` を追加し、`contentType = Prop` と `guid = spawnableGuid` を設定します。以降、マーカーの公開メソッドはすべて、この CVR Content Placard に処理を引き渡します。
+`Start` では、ゲームがマーカーと同じ GameObject に `CVRContentPlacard` を追加し、`contentType = Prop` と `guid = spawnableGuid` を設定します。マーカーの公開メソッドが呼び出されると、どのメソッドもこの CVR Content Placard に処理を委譲します。
 
 | メソッド | 呼び出し先 |
 | --- | --- |
@@ -33,8 +33,8 @@ Inspector には「This component is deprecated. Use CVRContentPlacard instead.�
 | `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`。CVR Content Placard が直前のコンテンツを取得中の場合は `false` を返します。 |
 | `SetGuid(string)` | `TrySetGuid` を呼び出し、戻り値は使いません。 |
 
-エディターでは、マーカーがマゼンタのワイヤーフレームで台座の輪郭として描画されます。
+Unity エディターでは、マーカーの位置に台座の輪郭がマゼンタのワイヤーフレームで表示されます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) はアバター用のマーカーで、同様に非推奨です。プロップ本体には [CVR Spawnable](cvr-spawnable) を使います。該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.SpawnablePickupMarker` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` です。
+アバター版にあたる [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) も同じく非推奨です。台座からスポーンするプロップ本体は [CVR Spawnable](cvr-spawnable) で設定します。実装の参照先は、`Assembly-CSharp.dll` の `ABI.CCK.Components.SpawnablePickupMarker` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` です。

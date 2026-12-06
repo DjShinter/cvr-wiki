@@ -1,13 +1,13 @@
 ---
-title: "Strålekast fra synspunktet"
-description: "Et avatarskript som gjør et strålekast fra synspunktet til spilleren som har på seg avataren, mot lagene for vann og andre spillere."
+title: "Raycast fra spillerens synspunkt"
+description: "Et avatarskript som gjør en raycast fra synspunktet til spilleren som bruker avataren, mot lagene for vann og spillere på andre klienter."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Dette avatarskriptet kaster en stråle fra spillerens synspunkt og skriver ut det strålen treffer. Skriptet kjører bare på en avatar og bare for spilleren som har den på seg. I alle andre tilfeller fjerner skriptet seg selv.
+Avatarskriptet kaster en stråle fra spillerens synspunkt og skriver ut hva den treffer. Det kjører bare på en avatar som den lokale spilleren bruker. I alle andre tilfeller fjerner skriptet seg selv.
 
-Strålen treffer bare kollidererne til andre spillere og vannlaget. Skriptet kaster bare strålen når kjerneparameteren `Toggle` er `1`. Du kan sette den i Big Menu.
+Strålen kan bare treffe collidere som tilhører spillere på andre klienter, eller collidere i vannlaget. Skriptet kaster den bare når kjerneparameteren `Toggle` står på `1`, en verdi du kan angi i Big Menu.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Forventet utskrift
+## Forventet utskrift [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

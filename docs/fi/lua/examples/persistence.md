@@ -1,15 +1,15 @@
 ---
 title: "Pysyvä tallennus"
-description: "Tallenna asetukset ja pelaajan eteneminen globaalilla Storage-muuttujalla ja tunnista vanhat tallennukset versionumeroilla."
+description: "Skripti tallentaa asetukset ja pelaajan etenemistiedot globaalin Storage-muuttujan avulla ja tunnistaa vanhat tallennukset versionumeroista."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Tässä esimerkissä kuvitteellisen roolipelin maailmaskripti tallentaa ja lataa tietoja. Asetukset menevät tallennustilaan `Storage.Public` ja pelaajan eteneminen tallennustilaan `Storage.Private`. Kummassakin tallennustilassa on versionumero, josta skripti tunnistaa vanhan tallennuksen. Esimerkki kattaa vain tallennuksen ja latauksen. Kaikki `Storage`-jäsenet on kuvattu sivulla [Storage-rajapinta](../api/storage).
+Tämä osa kuvitteellisen roolipelin maailmaskriptistä huolehtii tietojen tallennuksesta ja latauksesta. Skripti tallentaa asetukset `Storage.Public`-tallennustilaan ja pelaajan etenemistiedot `Storage.Private`-tallennustilaan. Molempiin tallennustiloihin se kirjoittaa versionumeron, josta se tunnistaa vanhan tallennuksen. Varsinainen roolipelin koodi on jätetty esimerkistä pois. Kaikki `Storage`-rajapinnan jäsenet kuvataan sivulla [Storage-rajapinta](../api/storage).
 
-Tiedot ovat käyttäjän koneella, joten käyttäjä voi poistaa tai muokata niitä.
+Ota huomioon, että tiedot tallentuvat käyttäjän tietokoneelle, jossa käyttäjä voi poistaa tai muokata niitä.
 
-## Tallentaminen ja lataaminen
+## Tallennus ja lataus [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Toisen resurssin julkisen tallennustilan lukeminen
+## Toisen resurssin julkisen tallennustilan lukeminen [#reading-another-assets-public-bin]
 
-Voit myös avata toisen sisällön julkisen tallennustilan luettavaksi. Katso [Vain luettavissa oleva julkinen tallennustila](../api/storage#read-only-public-bin).
+Skripti voi myös lukea muun sisällön julkista tallennustilaa, mutta siihen ei voi kirjoittaa. Tarkemmat tiedot ovat kohdassa [Vain luettavissa oleva julkinen tallennustila](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

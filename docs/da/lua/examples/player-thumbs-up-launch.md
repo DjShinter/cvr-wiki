@@ -1,11 +1,11 @@
 ---
-title: "Skyd spilleren op med begge tommelfingre"
-description: "Skyd den lokale spiller opad, når spilleren giver tommel op med begge hænder."
+title: "Afsæt med begge tommelfingre opad"
+description: "Et script, der giver den lokale spiller et skub opad, når spilleren viser tommel op med begge hænder."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Scriptet skyder den lokale spiller opad, når spilleren giver tommel op med begge hænder (gestus `2`). Som verdensscript virker det altid. På en avatar eller prop virker `AddForce` kun, hvis verdenen tillader flyvning, og spillerens bevægelsesindstillinger tillader det. Se [PlayerAPI](../api/player-api#who-can-call-what).
+Scriptet giver den lokale spiller et skub opad, når begge hænder viser tommel op (håndgestus `2`). Som verdensscript virker det altid, mens `AddForce` i et avatarscript eller propscript kun har virkning, hvis både verdenen og spillerens bevægelsesindstillinger tillader flyvning. Betingelserne er beskrevet under [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

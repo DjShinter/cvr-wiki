@@ -1,54 +1,54 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Zapisuje właściwość shadera we współdzielonym zasobie materiału, dzięki czemu każdy korzystający z niego komponent Renderer uwzględnia zmianę."
+description: "Zmienia wartość właściwości shadera we współdzielonym zasobie materiału, tak aby zmiana objęła wszystkie korzystające z niego komponenty Renderer."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-Ten komponent zmienia jedną właściwość shadera bezpośrednio w zasobie materiału. Nową wartość odczyta każdy komponent Renderer korzystający z tego zasobu. Ustawiaj ją za pomocą animacji lub akcji Set Property w komponencie [CVR Interactable](cvr-interactable).
+CVR Global Material Property Updater zmienia wartość jednej właściwości shadera bezpośrednio we współdzielonym zasobie materiału, dzięki czemu zmianę uwzględnia każdy korzystający z niego komponent Renderer. Wartością można sterować za pomocą animacji lub akcji Set Property w komponencie [CVR Interactable](cvr-interactable).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Dozwolone w propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `material` | `Material` | brak | Materiał do modyfikacji. Jeśli pole jest puste podczas działania gry, komponent usuwa się w `Start`. Nie można ustawiać klatek kluczowych. |
-| `propertyName` | `string` | pusta nazwa | Nazwa właściwości shadera, na przykład `_EmissionStrength`. Nie można ustawiać klatek kluczowych. |
-| `propertyType` | `PropertyType` | `paramFloat` | Określa metodę zapisu. Nie można ustawiać klatek kluczowych. |
-| `intValueAnimatable` | `int` | | Wartość animowana dla `paramInt`. |
-| `floatValueAnimatable` | `float` | | Wartość animowana dla `paramFloat`. |
-| `vector4ValueAnimatable` | `Vector4` | | Wartość animowana dla `paramVector4`. |
-| `integerValueAnimatable` | `int` | | Wartość animowana dla `paramInteger`. |
+| `material` | `Material` | brak | Materiał, którego właściwość zmienia komponent. Jeśli w grze pole jest puste, komponent usuwa się w `Start`. Pole nie obsługuje klatek kluczowych. |
+| `propertyName` | `string` | pusta nazwa | Nazwa zmienianej właściwości shadera, na przykład `_EmissionStrength`. Pole nie obsługuje klatek kluczowych. |
+| `propertyType` | `PropertyType` | `paramFloat` | Wybór metody zapisu. Pole nie obsługuje klatek kluczowych. |
+| `intValueAnimatable` | `int` | | Wartość, którą animacja ustawia w trybie `paramInt`. |
+| `floatValueAnimatable` | `float` | | Wartość, którą animacja ustawia w trybie `paramFloat`. |
+| `vector4ValueAnimatable` | `Vector4` | | Wartość, którą animacja ustawia w trybie `paramVector4`. |
+| `integerValueAnimatable` | `int` | | Wartość, którą animacja ustawia w trybie `paramInteger`. |
 
-Poza trybem nagrywania animacji `OnValidate` kopiuje bieżącą wartość właściwości materiału do odpowiedniego pola animowanego w edytorze. Panel Inspector pokazuje więc na początku wartość zapisaną w materiale.
+Poza trybem nagrywania animacji metoda `OnValidate` kopiuje aktualną wartość właściwości z materiału do odpowiadającego jej pola animowanego w edytorze, dzięki czemu panel Inspector od początku pokazuje wartość zapisaną w materiale.
 
-:::tip[Finding the property name]
-Otwórz kod źródłowy shadera lub zaznacz jego zasób w Unity. W większości shaderów deklaracje właściwości znajdziesz u góry, w bloku `Properties`.
+:::tip[Nazwa właściwości shadera]
+Otwórz kod źródłowy shadera lub zaznacz jego zasób w Unity. W większości shaderów właściwości są zadeklarowane na początku kodu, w bloku `Properties`.
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | Wartość | Metoda zapisu | Uwagi |
 |---------|---------------|-------|
-| `paramInt` | `Material.SetInt` | Opcja zachowana na potrzeby starszej zawartości. Unity przechowuje właściwości shadera typu `Int` jako liczby zmiennoprzecinkowe, więc w nowszej zawartości używa się dla nich `paramFloat`. |
-| `paramFloat` | `Material.SetFloat` | Wartość domyślna. |
-| `paramVector4` | `Material.SetVector` | Służy również do zapisu kolorów. |
-| `paramInteger` | `Material.SetInteger` | Właściwości faktycznie przechowywane jako liczby całkowite (typ `Integer` w shaderze). |
+| `paramInt` | `Material.SetInt` | Starsza opcja zachowana dla zgodności z istniejącą zawartością. Unity traktuje właściwości shadera typu `Int` jako liczby zmiennoprzecinkowe, więc w nowszej zawartości odpowiada im `paramFloat`. |
+| `paramFloat` | `Material.SetFloat` | Domyślny typ właściwości. |
+| `paramVector4` | `Material.SetVector` | Zapis wektorów oraz kolorów. |
+| `paramInteger` | `Material.SetInteger` | Zapis właściwości przechowywanych jako liczby całkowite (`Integer` w shaderze). |
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Start` komponent ustala identyfikator właściwości i jednokrotnie zapisuje bieżącą wartość materiału. Potem za każdym razem, gdy animacja aktualizuje komponent (`OnDidApplyAnimationProperties`), do materiału trafia wartość z pola animowanego odpowiadającego `propertyType`.
+W metodzie `Start` komponent ustala identyfikator właściwości i jednokrotnie zapisuje jej bieżącą wartość. Później, przy każdej aktualizacji komponentu przez animację (`OnDidApplyAnimationProperties`), zapisuje w materiale wartość z pola animowanego wybranego zgodnie z `propertyType`.
 
-Akcja Set Property w komponencie [CVR Interactable](cvr-interactable) korzysta z nieserializowanych akcesorów zapisu `intValue`, `floatValue`, `vector4Value` i `integerValue`. Wartość zmienia tylko akcesor odpowiadający `propertyType`. Pola `*Animatable` są ukryte w tej akcji.
+Akcja Set Property w komponencie [CVR Interactable](cvr-interactable) korzysta z metod zapisu nieserializowanych właściwości `intValue`, `floatValue`, `vector4Value` lub `integerValue`. Skutek ma tylko wywołanie metody odpowiadającej `propertyType`, a pola `*Animatable` są w tej akcji ukryte.
 
-Komponent zapisuje wartość tylko wtedy, gdy różni się od ostatnio zapisanej. Liczby zmiennoprzecinkowe porównuje przez `Mathf.Approximately`. Zapis trafia bezpośrednio do zasobu `material`. Jeśli Renderer ma własną instancję materiału, na przykład po odczycie `Renderer.material`, zmiana go nie obejmie.
+Komponent zapisuje wartość tylko wtedy, gdy różni się od ostatnio zapisanej, przy czym liczby zmiennoprzecinkowe porównuje za pomocą `Mathf.Approximately`. Zapis trafia bezpośrednio do zasobu `material`, więc nie obejmuje komponentu Renderer, który korzysta z własnej instancji materiału, utworzonej na przykład w wyniku odczytu `Renderer.material`.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) i [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` znajduje się w `Assembly-CSharp.dll`.

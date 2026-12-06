@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Setter posisjonene til punktene i en LineRenderer fra en liste med Transform-komponenter ved hver LateUpdate."
+description: "Oppdaterer punktene i en Line Renderer med posisjoner fra en liste med Transform-komponenter ved hver LateUpdate."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper kopierer posisjonene fra en liste med Transform-komponenter til en [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) for hvert bilde. Bruk komponenten til å tegne en linje mellom bein eller objekter som beveger seg, uten å skrive et skript.
+CVR Line Renderer Helper lar deg tegne en linje mellom bein eller objekter som beveger seg, uten å skrive et skript. Komponenten leser posisjonene fra en liste med Transform-komponenter og kopierer dem til en [Line Renderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html)-komponent for hvert bilde.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `lineRenderer` | `LineRenderer` | Linjen som skal oppdateres. Hvis feltet er tomt, skjer det ingenting. |
-| `points` | `List<Transform>` | Transform-komponentene som gir linjens punkter, i samme rekkefølge. |
+| `lineRenderer` | `LineRenderer` | Linjen som skal oppdateres. CVR Line Renderer Helper gjør ingenting hvis feltet står tomt. |
+| `points` | `List<Transform>` | Transform-komponenter som angir posisjonen til hvert punkt på linjen, i samme rekkefølge som punktene. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Ved `Start` settes linjens `positionCount` til antallet oppføringer i `points`. Ved hver `LateUpdate` kopieres så hver utfylte oppføring til neste punkt på linjen. Hvis linjen bruker lokale koordinater, regnes posisjonen først om til LineRenderer-komponentens lokale koordinater.
+Ved `Start` setter komponenten linjens `positionCount` til antallet oppføringer i `points`. Ved hver `LateUpdate` kopierer den posisjonen fra hver utfylte oppføring til neste punkt på linjen. Hvis linjen bruker lokale koordinater, regner komponenten først om posisjonen til de lokale koordinatene til Line Renderer-komponenten.
 
-Tomme oppføringer hoppes over, men teller fortsatt med i `positionCount`. De siste punktene blir derfor stående på de gamle posisjonene sine. Fyll ut alle plassene, eller fjern de tomme oppføringene.
+Komponenten hopper over tomme oppføringer når den oppdaterer punktene, men teller dem fortsatt med i `positionCount`. Dermed beholder punktene sist på linjen de gamle posisjonene sine. Fyll ut alle plassene i listen, eller fjern de tomme oppføringene.
 
-## Relatert
+## Relaterte komponenter [#related]
 
 Se [CVR Material Updater](cvr-material-updater).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRLineRendererHelper` i `Assembly-CSharp.dll`.

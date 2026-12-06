@@ -1,16 +1,16 @@
 ---
 title: "CVR World Modifiers"
-description: "مكوّن قديم لتعديل إعدادات العالم يحتفظ به CCK للمشاهد القديمة، وهو مخفي من قائمة Add Component ولا تحمّله اللعبة."
+description: "مكوّن سابق لتعديل إعدادات العالم يحتفظ به CCK لدعم المشاهد القديمة، وهو مخفي من قائمة Add Component ولا تحمّله اللعبة."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-كان CVR World Modifiers مكوّنًا لتغيير إعدادات مدى الصوت والحركة والأذونات في العالم. لا يزال CCK يضمّ الصنف حتى يتمكّن من قراءة بيانات المشاهد القديمة المحفوظة بالتسلسل. المكوّن مخفي من قائمة Add Component، ولا مقابل له في اللعبة وقت التشغيل. اضبط الخيارات المقابلة في [CVR World](cvr-world).
+كان مكوّن CVR World Modifiers يخزّن إعدادات خاصة بالعالم تحلّ محلّ الإعدادات الافتراضية لمدى سماع المحادثة الصوتية وللحركة وللأذونات. وما زال CCK يضمّ صنفه ليستعيد البيانات المتسلسلة للمشاهد القديمة، مع أن المكوّن مخفي من قائمة Add Component ولا مقابل له في اللعبة وقت التشغيل. وتتوفّر الخيارات المكافئة في مكوّن [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="غير مسموح به" variant="caution" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 | --- | --- | --- | --- |
@@ -26,14 +26,14 @@ sourceHash: "9e7b6331c854"
 | `autoRegisterFlavors` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
 | `useGameObjectRegistry` | `bool` | `false` | يظهر تحت عنوان Newton Runtime. |
 
-## السلوك
+## السلوك [#behaviour]
 
-يحمل الصنف السمة `[AddComponentMenu("")]`، لذا لا يمكنك إضافته من القائمة في إصدارات CCK الحالية. لا تتضمّن ملفات اللعبة `CVRWorldModifiers`، ولا توجد له قاعدة في مرشّح المحتوى، لذا لا تُطبّق أي من هذه القيم داخل اللعبة.
+لا يمكن إضافة المكوّن من القائمة في إصدارات CCK الحالية، إذ يحمل صنفه السمة `[AddComponentMenu("")]`. ولا تُطبّق اللعبة أيًا من هذه القيم، فملفاتها تخلو من `CVRWorldModifiers` ولا توجد له قاعدة في مرشّح المحتوى.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR World](cvr-world) و[Gravity Zone](gravity-zone) و[Fluid Volume](fluid-volume).
+تشمل المكوّنات ذات الصلة [CVR World](cvr-world) و[Gravity Zone](gravity-zone) و[Fluid Volume](fluid-volume).
 
-## المصدر
+## المصدر [#source]
 
-المكوّن هو `ABI.CCK.Components.CVRWorldModifiers` في `Assembly-CSharp.dll`.
+صنف المكوّن هو `ABI.CCK.Components.CVRWorldModifiers` في `Assembly-CSharp.dll`.

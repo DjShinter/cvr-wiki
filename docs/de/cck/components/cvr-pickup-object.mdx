@@ -1,80 +1,80 @@
 ---
 title: "CVR Pickup Object"
-description: "Macht ein GameObject greifbar und legt fest, wie du es greifen, anderen Spielern abnehmen, einrasten lassen und werfen kannst."
+description: "Macht ein GameObject greifbar und bietet Einstellungen für Griff, Greifreichweite, Abnehmen, Einrasten und Werfen."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 sourceHash: "754e36a74568"
 ---
 
-Füge CVR Pickup Object zu Objekten hinzu, die Spieler mit der Hand oder mit dem Mauszeiger im Desktop-Modus greifen können sollen. Über die Felder legst du fest, wer wem das Objekt abnehmen darf, aus welcher Entfernung es greifbar ist, wie es in der Hand liegt, wo es einrastet, wie es sich beim Halten bewegt und wie kräftig es geworfen wird.
+Mit der Komponente CVR Pickup Object können Spieler ein GameObject mit der Hand oder im Desktop-Modus mit dem Mauszeiger greifen. Die Einstellungen bestimmen, wer wem das Objekt abnehmen darf und aus welcher Entfernung es sich greifen lässt. Außerdem legen sie fest, wie das Objekt in der Hand liegt, wie es sich beim Halten bewegt, wo es einrastet und mit welcher Stärke es beim Loslassen geworfen wird.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Damit du das Objekt greifen kannst, braucht es einen Collider auf demselben GameObject. Im Spiel erbt die Komponente von `Pickupable`. In `Awake` ergänzt sie bei Bedarf einen kinematischen `Rigidbody` ohne Schwerkraft sowie einen [CVR Shared Physics Controller](cvr-shared-physics-controller).
+Greifen lässt sich das Objekt nur mit einem Collider am selben GameObject. Im Spiel erbt die Komponente von `Pickupable` und ergänzt in `Awake` einen kinematischen `Rigidbody` mit ausgeschalteter Schwerkraft sowie einen [CVR Shared Physics Controller](cvr-shared-physics-controller), sofern die jeweilige Komponente noch fehlt.
 
-## Felder
+## Felder [#fields]
 
-Der Inspector unterteilt die Felder in Rules, Grip and Snap und Physics.
+Im Inspector sind die Felder in die Bereiche Rules, Grip and Snap und Physics gegliedert.
 
-### Rules
-
-| Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `autoHold` | `bool` | `false` | Hält das Objekt nach dem Ende der Greifeingabe weiter fest, bis du es ausdrücklich loslässt. |
-| `disallowTheft` | `bool` | `false` | Andere Spieler können das Objekt nicht greifen, solange es jemand hält. |
-| `disableObjectPushPull` | `bool` | `false` | Sperrt das Schieben und Ziehen des gehaltenen Objekts. Gilt nur beim Grifftyp `Free`. |
-| `maximumGrabDistance` | `float` | `5` | Maximale Greifreichweite in Metern, begrenzt auf `0` bis `100`. Mit `0` kannst du das Objekt nur aus unmittelbarer Nähe greifen. Im Desktop-Modus addiert das Spiel `1.5 * playSpaceScale`. |
-
-### Grip and Snap
+### Rules [#rules]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `gripType` | `GripType` | `Free` | Bei `Free` (`1`) bleibt das Objekt dort, wo du es gegriffen hast. Du kannst es drehen, schieben und ziehen. Bei `Origin` (`2`) rastet das Objekt so ein, dass `gripOrigin` an der Hand ausgerichtet ist. |
-| `gripOrigin` | `Transform` | | Handpose für `Origin`. Das Feld erscheint nur bei diesem Grifftyp. Im Desktop-Modus verwendet das Spiel ein untergeordnetes Objekt namens `[Desktop]`, sodass du dafür eine eigene Pose festlegen kannst. |
-| `snappingReferences` | `List<SnappingReference>` | leer | Einrastreferenzen legen fest, welche Punkte am Pickup an einem [CVR Snapping Point](cvr-snapping-point) einrasten können. Jeder Eintrag hat einen `referencePoint` (`Transform`) und einen `allowedType` (`string`), den das Spiel mit dem Typ des Snapping Points abgleicht. |
-| `ikReference` | `Transform` | | Optionales IK-Ziel für die Handpose, solange du das Objekt hältst. |
+| `autoHold` | `bool` | `false` | Das Objekt bleibt nach Ende der Greifeingabe in der Hand, bis der Spieler es ausdrücklich loslässt. |
+| `disallowTheft` | `bool` | `false` | Verhindert, dass andere Spieler ein bereits gehaltenes Objekt greifen. |
+| `disableObjectPushPull` | `bool` | `false` | Unterbindet beim Grifftyp `Free` das Schieben und Ziehen des gehaltenen Objekts. |
+| `maximumGrabDistance` | `float` | `5` | Maximale Greifreichweite in Metern mit einem Wertebereich von `0` bis `100`. Bei `0` lässt sich das Objekt nur aus unmittelbarer Nähe greifen. Im Desktop-Modus erhöht das Spiel die Reichweite um `1.5 * playSpaceScale`. |
 
-### Physics
+### Grip and Snap [#grip-and-snap]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `moveMode` | `MoveMode` | `Rigidbody` | Bei `Rigidbody (Physics)` setzt die Komponente gegen Ende von `FixedUpdate` die Geschwindigkeit eines nicht kinematischen Körpers beziehungsweise Position und Drehung eines kinematischen Körpers. Kollisionen werden teilweise berücksichtigt. Bei `Transform (Update)` schreibt die Komponente den Transform gegen Ende von `Update` und ignoriert Kollisionen. |
-| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) oder `DontDisable` (`2`). Steuert die Kollision zwischen dem gehaltenen Objekt und dem Spieler. |
-| `throwForceMultiplier` | `float` | `1.5` | Multiplikator für die Wurfstärke beim Loslassen. |
-| `throwForceMinVelocity` | `float` | `1` | Mindestgeschwindigkeit, ab der der Multiplikator greift. |
-| `updateWithPhysics` | `bool` | `true` | Veraltet. Wurde durch `moveMode` ersetzt und wird nur bei der Migration alter Pickups gelesen. |
-| `version` | `int` | `1` bei neuen Komponenten | Datenversion (`LATEST_VERSION = 1`). |
+| `gripType` | `GripType` | `Free` | Bei `Free` (`1`) bleibt das Objekt zunächst an der Stelle, an der es gegriffen wurde, und lässt sich drehen, schieben oder ziehen. Bei `Origin` (`2`) rastet es so ein, dass `gripOrigin` mit der Hand übereinstimmt. |
+| `gripOrigin` | `Transform` | | Handpose, die nur beim Grifftyp `Origin` im Inspector angezeigt wird. Für den Desktop-Modus lässt sich eine eigene Pose hinterlegen, indem dem Transform ein GameObject namens `[Desktop]` untergeordnet wird. |
+| `snappingReferences` | `List<SnappingReference>` | leer | Einrastreferenzen für die Punkte am Pickup, die an einem [CVR Snapping Point](cvr-snapping-point) einrasten können. Jeder Eintrag enthält einen `referencePoint` (`Transform`) und einen `allowedType` (`string`), den das Spiel mit dem Typ des Einrastpunkts abgleicht. |
+| `ikReference` | `Transform` | | Optionales IK-Ziel für die Pose der Hand, die das Objekt hält. |
 
-### Migration alter Pickups
+### Physics [#physics]
 
-Ein Pickup mit `version` `0` wird auf Version `1` aktualisiert. Das CCK tut das in `OnValidate`, das Spiel in `Start`. War `updateWithPhysics` ausgeschaltet oder steht `gripType` auf `Origin`, wird `moveMode` auf `Transform` gesetzt. Eine `maximumGrabDistance` von `0`, die früher unbegrenzte Reichweite bedeutete, wird zu `100`.
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `moveMode` | `MoveMode` | `Rigidbody` | Im Modus `Rigidbody (Physics)` setzt die Komponente gegen Ende von `FixedUpdate` bei einem nicht kinematischen Rigidbody die Geschwindigkeit, bei einem kinematischen Rigidbody Position und Drehung. Dieser Modus berücksichtigt Kollisionen teilweise. Im Modus `Transform (Update)` ändert die Komponente den Transform direkt gegen Ende von `Update`, wobei Kollisionen unberücksichtigt bleiben. |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | Kollisionsmodus zwischen dem gehaltenen Objekt und dem Spieler. Mögliche Werte sind `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) und `DontDisable` (`2`). |
+| `throwForceMultiplier` | `float` | `1.5` | Faktor, mit dem die Wurfstärke beim Loslassen multipliziert wird. |
+| `throwForceMinVelocity` | `float` | `1` | Geschwindigkeit, ab der der Wurfmultiplikator angewendet wird. |
+| `updateWithPhysics` | `bool` | `true` | Durch `moveMode` ersetztes Feld, das nur noch bei der Migration älterer Pickups ausgewertet wird. |
+| `version` | `int` | `1` bei neuen Komponenten | Version der Komponentendaten (`LATEST_VERSION = 1`). |
 
-### Felder nur im Spiel
+### Migration älterer Pickups [#migration-of-old-pickups]
 
-Die Spielklasse enthält auch `disableTelepathicGrab`. Das CCK serialisiert dieses Feld nicht, deshalb kannst du hochgeladene Pickups immer aus der Ferne zu dir holen. Die Spielversion von `SnappingReference` enthält außerdem `target`, `distance` (Standardwert `9999`) und einen zwischengespeicherten `point`. Das CCK schreibt keines dieser Felder.
+Ein Pickup mit `version` `0` wird sowohl im CCK als auch im Spiel auf Version `1` aktualisiert, im CCK in `OnValidate` und im Spiel in `Start`. War `updateWithPhysics` deaktiviert oder ist für `gripType` der Wert `Origin` eingestellt, setzt die Migration `moveMode` auf `Transform`. Stand `maximumGrabDistance` auf `0`, was früher eine unbegrenzte Greifreichweite bedeutete, wird der Wert auf `100` angehoben.
 
-## Verhalten
+### Felder nur im Spiel [#game-only-fields]
 
-`CanPickup` ist wahr, wenn das Pickup greifbar, aktiv und aktiviert ist, einen aktivierten Collider hat und bei eingeschaltetem `disallowTheft` gerade von keinem anderen Spieler gehalten wird.
+Da das CCK das zusätzliche Feld `disableTelepathicGrab` der Spielklasse nicht serialisiert, lassen sich hochgeladene Pickups immer aus der Ferne greifen. Auch die Felder, die `SnappingReference` nur im Spiel enthält, werden vom CCK nicht geschrieben. Dazu gehören `target`, `distance` mit dem Standardwert `9999` und der zwischengespeicherte `point`.
 
-In `Start` speichert die Komponente die aktuelle Pose als Respawn-Pose und übernimmt die Respawn-Höhe der Welt (oder `-100`). Fällt ein Pickup unter diese Höhe, wird es zurückgesetzt.
+## Verhalten [#behaviour]
 
-Die Gizmo-Ansicht im Spiel zeigt den Ursprung des Griffs mit demselben handförmigen Drahtgitter-Gizmo wie der Editor.
+`CanPickup` ist wahr, wenn das Pickup greifbar, sein GameObject aktiv und sowohl die Komponente als auch ein Collider aktiviert sind. Bei aktivem `disallowTheft` darf das Pickup außerdem nicht von einem anderen Spieler gehalten werden.
 
-## Laufzeit-API
+In `Start` speichert die Komponente die aktuelle Pose als Respawn-Pose und übernimmt die Respawn-Höhe der Welt oder verwendet ersatzweise `-100`. Sobald das Pickup unter diese Höhe fällt, wird es zurückgesetzt.
 
-| Member | Beschreibung |
+Die Gizmo-Ansicht des Spiels stellt den Griffursprung wie im Editor als Hand im Drahtgitter dar.
+
+## Laufzeit-API [#runtime-api]
+
+| API-Element | Beschreibung |
 |--------|--------------|
-| `IsPickupable` | Setzbar. Ist der Wert falsch, kannst du das Objekt nicht greifen. Hältst du es gerade, bleibt es in der Hand. |
-| `SetAutoHold(bool)` | Ändert `autoHold`. |
-| `ForceRelease()` | Lässt das Objekt fallen, wenn du es hältst. |
-| `ForcePickup()` | Nimmt das Objekt in deine Hand. |
-| `SetRespawnLocation(Vector3, Quaternion)` | Überschreibt die Respawn-Pose. |
-| `SetRespawnHeight(float)` | Überschreibt die Höhe, unterhalb derer das Pickup zurückgesetzt wird. |
-| `ResetLocation()` | Setzt das Objekt auf die Respawn-Pose zurück, lässt es fallen, falls du es hältst, und setzt bei einem nicht kinematischen Körper die Geschwindigkeit auf null. |
-| `GetTimeSinceGrabStart()` | Sekunden seit Beginn des aktuellen Griffs (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | Wahr, solange das Objekt auf deine Hand zufliegt. |
-| `Initialized` | Wahr, sobald `Start` ausgeführt wurde. |
+| `IsPickupable` | Legt fest, ob sich das Objekt greifen lässt. Wird der Wert auf falsch gesetzt, bleibt ein bereits gehaltenes Objekt in der Hand. |
+| `SetAutoHold(bool)` | Setzt `autoHold` auf den übergebenen Wert. |
+| `ForceRelease()` | Lässt das Objekt fallen, sofern der lokale Spieler es hält. |
+| `ForcePickup()` | Platziert das Objekt in der Hand des lokalen Spielers. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Legt eine andere Respawn-Pose fest. |
+| `SetRespawnHeight(float)` | Legt eine andere Höhe fest, unterhalb derer das Pickup zurückgesetzt wird. |
+| `ResetLocation()` | Versetzt das Objekt zurück in seine Respawn-Pose, löst es gegebenenfalls aus der Hand des lokalen Spielers und setzt bei einem nicht kinematischen Rigidbody die Geschwindigkeit auf null. |
+| `GetTimeSinceGrabStart()` | Anzahl der Sekunden, die seit Beginn des aktuellen Greifvorgangs vergangen sind (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Wahr, während das Objekt beim Greifen aus der Ferne zur Hand des lokalen Spielers fliegt. |
+| `Initialized` | Wahr nach Ausführung von `Start`. |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Der Code steckt in `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` und `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`. Siehe auch [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) und [CVR Object Sync](cvr-object-sync).
+Die Implementierung umfasst die Typen `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` und `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`. Verwandte Komponenten sind das [CVR Interactable](cvr-interactable), das [CVR Spawnable](cvr-spawnable), der [CVR Snapping Point](cvr-snapping-point) und der [CVR Object Sync](cvr-object-sync).

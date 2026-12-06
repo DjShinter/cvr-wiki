@@ -1,57 +1,57 @@
 ---
 title: "Sikkerhetsråd for innholdsskapere"
-description: "Trusselmodell og regler for Lua-skript i ChilloutVR. Stol aldri på klienten, begrens virkeområdet og hold hemmeligheter utenfor skriptet."
+description: "Trusselmodell og regler for Lua-skript i ChilloutVR. Stol aldri på klienten, begrens virkeområdet mest mulig, og hold hemmeligheter utenfor skriptet."
 tags: [lua, security]
 sourceHash: "597a856c13e2"
 ---
 
-Hver klient mottar skriptet ditt som ren tekst og kjører det på maskinvare spilleren kontrollerer. Skriptet kan derfor verken holde på hemmeligheter eller stole på sin egen tilstand. Kjøremiljøet holder skriptene inne i sandkassen. Du må selv sørge for at løsningen din ikke lekker data.
+Hver klient mottar skriptet i klartekst og kjører det på maskinvare som spilleren kontrollerer. Skriptet kan derfor verken holde data hemmelige eller gå ut fra at dets egen tilstand er pålitelig. Selv om kjøremiljøet holder skriptet i sandkassen, kan selve utformingen av løsningen føre til at data lekker.
 
-## Trusselmodell
+## Trusselmodell [#threat-model]
 
-CVR kjører Lua på klienten med [MoonSharp](https://moonsharp.org). Tilgangen styres av de fire aksene som er beskrevet i [Kontekst og tillatelser](/lua/api/context-and-permissions/). Hver klient som laster inn innholdet ditt, mottar hele skriptet. Alle variablene ligger i minne spilleren kontrollerer. Spilleren kan lese og endre dem eller bytte ut hele skriptet. Gjeldende spillbygg har heller ingen nettverksmodul for Lua, så skript på ulike klienter kan ikke kommunisere direkte med hverandre.
+CVR bruker [MoonSharp](https://moonsharp.org) til å kjøre Lua på klienten og kontrollerer tilgangen langs de fire aksene som er beskrevet i [Kontekst og tillatelser](/lua/api/context-and-permissions/). Hver klient som laster inn innholdet, mottar hele skriptet, og alle variablene ligger i minne som spilleren kontrollerer. Dermed kan spilleren lese og endre verdiene, eller bytte ut hele skriptet. Det finnes heller ingen nettverksmodul for Lua i gjeldende spillbuild, så løsningen kan ikke falle tilbake på direkte kommunikasjon mellom skript på forskjellige klienter.
 
-Dette gir noen regler for hvordan du bør skrive skript.
+Følg disse tre reglene når du skriver skript.
 
-1. Stol aldri på klienten. Gå ut fra at alt en klient rapporterer, kan forfalskes. Det gjelder blant annet inndata, Animator-parametere og lagrede data. [Regel 0](#rule-0-never-trust-the-client) viser et eksempel.
-2. Hold virkeområdet så lite som mulig. Andre skript kan lese de globale verdiene dine og bruke `CallGlobalFunction` til å kalle globale funksjoner. Bruk derfor `local`. Se [Regel 1](#rule-1-scope).
-3. Tilpass kontrollen til det handlingen gir tilgang til. En visuell effekt trenger ingen validering. Hvis handlingen gir spilleren noe av verdi, må du kunne kontrollere den mot en pålitelig kilde utenfor skriptet. Lua på klientsiden har ingen slik kilde.
+1. Stol aldri på klienten. Regn med at spilleren kan forfalske alt klienten rapporterer, fra inndata og Animator-parametere til innholdet i lageret. [Regel 0](#rule-0-never-trust-the-client) viser et eksempel.
+2. Begrens virkeområdet mest mulig. Andre skript kan lese globale verdier og kalle globale funksjoner med `CallGlobalFunction`, så bruk `local`. Se [Regel 1](#rule-1-scope).
+3. Tilpass kontrollen til handlingen. En rent visuell effekt trenger ingen validering, mens alt som gir spilleren noe av verdi, krever en pålitelig kilde utenfor skriptet. En slik kilde er ikke tilgjengelig for Lua på klientsiden.
 
-## Identitet og eierskap
+## Identitet og eierskap [#identity-and-ownership]
 
-Bruk `Player.UserID` til tillatelseslister og til å sjekke om en handling er forbeholdt eieren. `Player.Username` kan endres, og brukernavn er lettere å forveksle.
+Bruk `Player.UserID` i tillatelseslister og i kontroller som avgjør om en handling er forbeholdt eieren. Brukernavn (`Player.Username`) kan endres og er lettere å forveksle enn bruker-ID-er.
 
-Hvis du vil kjøre kode bare for eieren av en avatar eller rekvisitt, sjekker du de globale verdiene `IsWornByMe` og `IsSpawnedByMe`. Kall som er forbeholdt eieren, som `SetFlight`, `Respawn`, `SwitchAvatar` og skriving til lageret, gir allerede et unntak for andre. Hver klient gjør disse sjekkene lokalt, og en modifisert klient kan hoppe over dem.
+Sjekk de globale verdiene `IsWornByMe` og `IsSpawnedByMe` når kode på en avatar eller prop bare skal kjøre for eieren. API-er som er forbeholdt eieren, kaster allerede et unntak hvis andre prøver å kalle `SetFlight`, `Respawn` eller `SwitchAvatar`, eller skrive til lageret. Siden hver klient gjør kontrollene lokalt, kan en modifisert klient hoppe over dem.
 
-## Varig lagring
+## Varig lagring [#persistence]
 
-`Storage.Public` er en vanlig JSON-fil som brukeren kan redigere. `Storage.Private` er kryptert, men ligger fortsatt på brukerens maskin. Bare den lokale spilleren kan skrive til lagrene, og bare hvis spilleren eier innholdet (se [Lagring](/lua/api/storage/)). Data i disse lagrene fungerer ikke som bevis, siden spilleren kan slette, kopiere eller gjenopprette sine egne filer.
+`Storage.Public` er en vanlig JSON-fil som brukeren kan redigere. Filen for `Storage.Private` ligger også på brukerens maskin, men er kryptert. Skrivetilgang til begge lagrene forutsetter at den lokale spilleren eier innholdet, som beskrevet i [lagringsreferansen](/lua/api/storage/). Siden spilleren kan slette, kopiere eller gjenopprette sine egne filer, kan opplysningene i disse lagrene ikke brukes som bevis.
 
-## Hva du må holde utenfor skriptet
+## Opplysninger som må holdes utenfor skriptet [#what-never-goes-in-a-script]
 
-Hold hemmeligheter som nøkler, tokener og passord utenfor skriptet. Hvis du hardkoder dem, kan alle som pakker ut innholdet, lese dem. Å tilsløre dem hjelper heller ikke. [Regel 0](#rule-0-never-trust-the-client) viser hvorfor.
+Hold nøkler, tokener, passord og andre hemmeligheter utenfor skriptet. Hardkodede verdier kan leses av alle som pakker ut innholdspakken, også når verdiene er tilslørt. [Regel 0](#rule-0-never-trust-the-client) viser hvorfor.
 
-Utelat også ting du helst vil unngå at andre får se, som feilsøkingsflagg, skjulte testmoduser eller kommentarer om andre personer.
+Utelat også opplysninger du ikke vil at andre skal få se ved en lekkasje, for eksempel feilsøkingsflagg, skjulte testmoduser eller kommentarer om andre personer.
 
-## Hva som fungerer
+## Hashverdier, inndata og kallfrekvens [#what-does-work]
 
-Bruk hashverdier hvis du skal sjekke om spilleren tastet riktig kode. Sammenlign hashverdien av inndataene med en lagret hashverdi. Da trenger du aldri å legge selve koden inn i skriptet.
+Når skriptet skal sjekke om spilleren har tastet riktig kode, kan det sammenligne hashverdien av inndataene med en lagret hashverdi. Da står aldri selve koden i skriptet.
 
-Begrens mengden inndata og bruk faste formater. Jo færre dataformater funksjonen tar imot, desto lettere er det å validere dem.
+Bruk små mengder inndata i faste formater. Jo færre former for inndata funksjonen godtar, desto lettere er det å validere dem.
 
-Sett også en grense for hvor ofte ressurskrevende arbeid kan kjøres. Andre skript kan kalle alle globale funksjoner.
+Sett også en grense for hvor ofte ressurskrevende operasjoner kan kjøres, siden andre skript kan kalle en hvilken som helst global funksjon.
 
-## Regel 0. Stol aldri på klienten [#rule-0-never-trust-the-client]
+## Regel 0. Tillit til klienten [#rule-0-never-trust-the-client]
 
 :::caution
-En angriper som er villig til å gjøre en innsats, kan modifisere sin egen klient. Regn alltid med at andre kan lese og endre skript som kjører på klientsiden.
+En tilstrekkelig motivert angriper kan modifisere sin egen klient, så regn alltid med at andre kan lese og endre skript som kjører på klientsiden.
 :::
 
-Et kodepanel som åpner en dør, er et klassisk eksempel.
+Et kodepanel som åpner en dør, er et klassisk eksempel på problemet.
 
-### Slik bør du ikke gjøre det
+### Koden som konstant [#the-wrong-way]
 
-I den enkleste varianten ligger koden som en konstant i skriptet.
+Den enkleste løsningen er å legge koden inn som en konstant i skriptet.
 
 ```lua
 KEYCODE = "1234"
@@ -77,21 +77,21 @@ function Receive(key)
 end
 ```
 
-Alle som pakker ut innholdet, kan lese `KEYCODE`.
+Dermed kan alle som pakker ut innholdet, lese verdien av `KEYCODE`.
 
-### Tilsløring gir liten gevinst
+### Tilsløring av konstanten [#slightly-less-wrong]
 
-Det kan se sikrere ut å skjule konstanten, for eksempel ved å regne seg fram til `1234` gjennom en lang rekke regneoperasjoner. En spiller som kan endre skriptet, trenger likevel bare å legge til én linje etter uttrykket som skjuler konstanten.
+Det kan virke tryggere å tilsløre konstanten, for eksempel ved å la en lang rekke regneoperasjoner gi `1234`. For en spiller som kan endre skriptet, er det likevel nok å legge til én linje etter uttrykket som skjuler konstanten.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Kryptering har samme problem, for da må nøkkelen også ligge i skriptet.
+Kryptering har samme svakhet, siden nøkkelen da også må ligge i skriptet.
 
-### Sammenlign hashverdier
+### Sammenligning av hashverdier [#better-compare-hashes]
 
-Lagre en kryptografisk hashverdi av koden, og beregn hashverdien av inndataene før du sammenligner. `require` laster bare inn CVR-modulene, så du må lime inn et bibliotek skrevet i ren Lua som beregner hashverdier. Du kan for eksempel bruke en av modulene i [plc](https://github.com/philanc/plc/tree/master).
+Lagre den kryptografisoden, og beregn hashverdien for inndataene før du sammenligner de to. `require` kan bare laste inn CVR-modulene. Lim derfor et bibliotek for hashberegning skrevet i ren Lua inn i skriptet, for eksempel en av hashmodulene i [plc](https://github.com/philanc/plc/tree/master).
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +102,11 @@ local function checkCode(input)
 end
 ```
 
-Dette skjuler koden for dem som leser skriptet. En modifisert klient kan fortsatt hoppe over sjekken og åpne døra lokalt. Derfor bør ingenting av verdi avhenge av en sjekk som bare gjøres på klienten.
+Da er koden skjult for den som leser skriptet. En modifisert klient kan fortsatt hoppe over kontrollen og åpne døren lokalt, så ingenting av verdi bør avhenge av en kontroll som bare skjer på klienten.
 
-## Regel 1. Begrens virkeområdet [#rule-1-scope]
+## Regel 1. Virkeområde [#rule-1-scope]
 
-Andre skript kan kalle de globale funksjonene dine og lese de globale variablene dine, som beskrevet i [Lua Behaviour](/lua/api/lua-behaviour/). Bruk `local` på alt som skal holdes inne i skriptet.
+Andre skript kan både kalle globale funksjoner og lese globale variabler i skriptet, som beskrevet under [Skriptkomponent for Lua](/lua/api/lua-behaviour/). Bruk derfor `local` for alt som skal være internt i skriptet.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +120,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Gjør det til en vane å gi hver funksjon og variabel så lite virkeområde som mulig.
+Gjør det til en vane å gi hver funksjon og variabel så snevert virkeområde som mulig.

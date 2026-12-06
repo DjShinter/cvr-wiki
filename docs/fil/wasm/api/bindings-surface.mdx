@@ -1,39 +1,41 @@
 ---
 title: "Saklaw ng mga Binding"
-description: "Lahat ng type at miyembrong may binding sa Unity, TMPro at CVR sa kasalukuyang build ng laro, kasama kung alin ang gumagana sa mga world, prop at avatar, ang mga pagsusuri ng access at ang mga allowlist ng component."
+description: "Lahat ng type at member ng Unity, TMPro at CVR na may binding sa kasalukuyang build, kasama ang saklaw sa mga world, prop at avatar, mga pagsusuri ng access at mga allowlist ng component."
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-May binding para sa 333 type at 4,276 na miyembro ang mga WASM script sa kasalukuyang build ng laro. Puwede mong hanapin ang alinman sa mga ito rito o mag-paste ng script para makita kung aling mga API na may binding ang ginagamit nito. Makikita mo sa bawat type at miyembro kung gumagana ito sa world, prop at avatar, kung anong pagsusuri ng access ang ginagawa nito, at kung pinapanatili ng laro ang component sa na-load na content. Hanggang sa mga nakalista rito ang puwedeng tawagin ng mga script.
+Sa kasalukuyang build ng laro, may binding para sa mga WASM script ang 333 type na may kabuuang 4,276 na member. Maaaring maghanap sa buong talaan o mag-paste ng script upang makita kung aling mga API na may binding ang ginagamit nito. Nakasaad sa bawat entry kung gumagana ang type o member sa world, prop at avatar, kung anong pagsusuri ng access ang isinasagawa at kung pinananatili ng laro ang component sa na-load na content. Tanging ang mga type at member na nakalista rito ang maaaring tawagin ng mga script.
 
-Galing ang data sa kasalukuyang build ng laro na gumagamit ng Unity 6000.3.26f1 at sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Sinuri ito gamit ang public-scripting na build ng laro noong 2026-11-28 (build 27001621). Sa Unity 2021.3.19f1 hanggang 2022.3.61f1 ka pa rin magbi-build, dahil ito ang mga bersiyong suportado ng CCK. Papunta ang mga link sa reperensiya sa pag-script ng Unity 6000.3 at sa mga reperensiya ng package na uGUI, TextMeshPro at AI Navigation. Papunta naman ang mga link ng mga type ng CVR sa [Mga Host Function ng CVR](cvr-bindings.md).
+Mula ang data sa kasalukuyang build ng laro, na tumatakbo sa Unity 6000.3.26f1, at sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Sinuri ang data gamit ang build ng laro sa public-scripting na may petsang 2026-11-28 (build 27001621). Unity 2021.3.19f1 hanggang 2022.3.61f1 pa rin ang ginagamit sa pag-build dahil iyon ang mga bersiyong sinusuportahan ng CCK. Nakaugnay ang mga type sa reperensiya sa pag-script ng Unity 6000.3 at sa mga reperensiya ng mga package na uGUI, TextMeshPro at AI Navigation, samantalang nakaugnay ang mga type ng CVR sa [Mga Host Function ng CVR](cvr-bindings.md).
 
-Kailangan ng JavaScript para sa explorer sa ibaba. Kapag naka-disable ito, gamitin mo ang mga page sa [Reperensiya ng mga Type](/wasm/api/types/). May isang page bawat type, gaya ng [Physics](/wasm/api/types/unityengine/physics/) na may lahat ng overload ng `Raycast`, `SphereCast` at `OverlapSphere`. Puwede mo ring gamitin ang JSON sa `/assets/wasm-api.json`. Kung prop lang ang kailangan mo, mas maikli ang [Gabay sa Pag-script ng Prop](../prop-scripting.md).
+Kailangan ng JavaScript para magamit ang tool sa paghahanap ng mga binding sa ibaba. Kapag walang JavaScript, maaaring dumiretso sa [Reperensiya ng mga Type](/wasm/api/types/), na may tig-isang pahina para sa bawat type. Halimbawa, nasa pahina ng [Physics](/wasm/api/types/unityengine/physics/) ang lahat ng overload ng `Raycast`, `SphereCast` at `OverlapSphere`. Magagamit din ang JSON sa `/assets/wasm-api.json`. Para sa mga prop lamang, mas maikli ang [Gabay sa pag-script ng prop](../prop-scripting.md).
 
-## Paano basahin ang mga badge
+## Kahulugan ng mga badge [#how-to-read-the-badges]
 
-Gumagamit ng world linker ang mga world script. Parehong gumagamit ng prop linker ang mga script ng prop at avatar, kaya para lang sa world ang anumang wala sa prop linker. Sa kasalukuyang build ng laro, walang context ng may-ari ang mga avatar script. Magti-throw ng exception sa avatar ang anumang miyembrong may pagsusuri ng access.
+Sa world linker naka-link ang mga script ng world, samantalang sa prop linker naka-link ang mga script ng prop at avatar. Kaya para lamang sa world ang anumang wala sa prop linker. Wala ring context ng may-ari ang mga script ng avatar sa kasalukuyang build ng laro, kaya naglalabas ng exception ang anumang member na nagsasagawa ng pagsusuri ng access kapag tinawag mula sa avatar.
 
-| Badge | Ibig sabihin |
+| Badge | Kahulugan |
 | --- | --- |
-| Works | May binding para sa ganitong uri ng content. Gagana ito kung papasa ang target sa nakasaad na pagsusuri ng access. |
-| Limited | Bahagi lang nito ang gumagana rito. May mga overload na para lang sa world, gaya ng `new Texture2D(...)` sa prop. Posible ring puwedeng magbasa lang o magsulat lang, o sa sarili mong avatar lang pinapanatili ang component. |
-| Does nothing | Para lang sa world. Sa prop o avatar, nagko-compile at naglo-load ang tawag pero stub ang ginagamit ng laro. Nagbabalik ito ng zero, false, walang lamang value, o object na may handle na `0`. May object sa return value, pero wala itong katumbas na totoong object. Walang error na lalabas. |
-| Throws | Nagti-throw ng exception ang tawag. Sa avatar, nangyayari ito sa lahat ng miyembrong may pagsusuri ng access. May ilang miyembrong nagti-throw saanman sila may binding (`World.Name`, `Player.SetOriginPosition`). Ganito rin ang badge ng `UnityEngine.PhysicsMaterial` dahil walang class para rito sa CCK module, kaya hindi nagko-compile ang code na gumagamit ng pangalan nito. |
-| Stripped | Wala sa allowlist para sa ganitong uri ng content ang component. Tinatanggal ito ng laro sa na-load na content, kaya hindi ito mahahanap ng `GetComponent`. |
-| Not whitelisted | Walang kahit anong rule sa allowlist para sa ganitong type ng component. Tinatanggal ito sa lahat ng uri ng content. |
-| Base class | Abstract na base class ng component. Gamit ito, mahahanap ng `GetComponent` ang anumang subclass na nasa allowlist. |
+| Gumagana (Works) | May binding para sa ganitong uri ng content at gumagana ito kapag pumasa ang target sa pagsusuri ng access na nakasaad sa entry. |
+| May limitasyon (Limited) | Bahagi lamang ang gumagana sa ganitong uri ng content. Halimbawa, may mga overload na para lamang sa world, gaya ng `new Texture2D(...)` kapag ginamit sa prop. Sa ibang kaso, pagbasa o pagsulat lamang ang posible, o sa avatar lamang ng lokal na manlalaro pinananatili ang component. |
+| Walang epekto (Does nothing) | Para lamang sa world. Nagko-compile at naglo-load ang tawag sa prop o avatar, ngunit stub ang ginagamit ng laro. Nagbabalik ang stub ng zero, false, walang lamang value o object na may handle na `0` na hindi null pero walang katumbas na aktuwal na object. Walang inilalabas na error. |
+| Naglalabas ng exception (Throws) | Naglalabas ng exception ang tawag. Sa avatar, nangyayari ito sa lahat ng member na may pagsusuri ng access. May ilang member na naglalabas ng exception sa bawat uri ng content kung saan may binding ang mga ito (`World.Name`, `Player.SetOriginPosition`). Ganito rin ang marka sa `UnityEngine.PhysicsMaterial` dahil walang class para rito sa module ng CCK, kaya hindi nagko-compile ang code na bumabanggit sa type na ito. |
+| Tinatanggal (Stripped) | Dahil wala sa allowlist ang component para sa ganitong uri ng content, inaalis ito ng laro sa na-load na content at hindi ito mahahanap ng `GetComponent`. |
+| Hindi pinapayagan (Not whitelisted) | Walang anumang tuntunin sa allowlist para sa type ng component na ito, kaya tinatanggal ito sa lahat ng uri ng content. |
+| Base class | Abstract na base class ng component. Kapag ginamit ito sa `GetComponent`, mahahanap ang anumang subclass na nasa allowlist. |
 
-Ipinapakita ang pagsusuri ng access bilang `Owner|Scope`. Sinasabi ng unang bahagi kung kaninong kopya ng script ang puwedeng tumawag sa miyembro. Sa `Any`, puwedeng tumawag ang anumang world script at bawat kopya ng prop script. Sa `Self`, puwedeng tumawag ang world script o ang kopya ng nag-spawn ng prop. Walang avatar script na papasa sa dalawang iyon. Sinasabi ng ikalawang bahagi kung aling mga target ang pasado. Sa `Self`, pasado ang mga object ng sariling content ng script at magti-throw ng exception sa iba. Sa `Self+ExternalContent`, pasado ang sariling content at iba pang content sa scene. Sa `Any`, pasado ang kahit anong target. Ito ang karaniwang gamit ng mga static na miyembro at value type. Ang mga miyembro lang na walang pagsusuri ng access ang gumagana sa avatar. Madalas magkaiba ang pagsusuri kapag binabasa at kapag sinusulatan ang iisang property, kaya parehong ipinapakita ang mga iyon.
+Nasa anyong `Owner|Scope` ang pagsusuri ng access. Tinutukoy ng unang bahagi kung aling kopya ng script ang maaaring tumawag sa member. Sa `Any`, maaaring tumawag ang anumang script ng world at bawat kopya ng script ng prop. Sa `Self`, maaari itong tawagin ng script ng world o ng kopya ng script ng prop sa client ng nag-spawn nito. Walang script ng avatar na pumapasa sa alinman sa dalawang kondisyon.
 
-Nakasaad sa allowlist ng laro kung sa aling mga uri ng content (avatar, prop, world) nito pinapanatili ang isang component. Makikita mo sa badge kung sa sarili mong avatar lang pinapanatili ang component.
+Itinatakda naman ng ikalawang bahagi kung anong target ang papasa. Sa `Self`, pumapasa lamang ang mga object na nasa mismong content ng script, at naglalabas ng exception ang tawag sa ibang target. Sa `Self+ExternalContent`, pumapasa ang mga target na nasa mismong content ng script o nasa ibang content sa scene. Sa `Any`, pumapasa ang anumang target, gaya ng karaniwang pagsusuri para sa mga static na member at value type. Sa avatar, tanging mga member na walang pagsusuri ng access ang gumagana. Madalas na magkaiba ang pagsusuri sa pagbasa at sa pagsulat sa iisang property, kaya parehong nakasaad ang mga ito.
+
+Tinutukoy ng allowlist ng laro kung sa aling mga uri ng content (avatar, prop at world) pinananatili ang bawat component. Nakasaad din sa badge kung sa avatar lamang ng lokal na manlalaro pinananatili ang component.
 
 <BindingsExplorer />
 
-## Bilang bawat module
+## Mga bilang ayon sa module [#counts-by-module]
 
-| Module | Mga type | Mga miyembro | Mga miyembro para lang sa world |
+| Module | Mga type | Mga member | Mga member para lamang sa world |
 | --- | --- | --- | --- |
 | `UnityEngine` | 220 | 2,913 | 131 |
 | `UnityEngine.UI` | 36 | 357 | 0 |
@@ -46,31 +48,31 @@ Nakasaad sa allowlist ng laro kung sa aling mga uri ng content (avatar, prop, wo
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-Dumadaan bilang mga integer ang mga enum sa pagitan ng host at guest, kaya gumagana ang anumang enum na ginagamit ng miyembrong may binding kahit wala ito sa listahan. Wala rin sa listahan ang mga blittable na value type (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` at mga katulad nito). Kinokopya sila ng script gamit ang linear memory at ang guest runtime ang nagsasagawa ng mga mathematical operation sa mga ito.
+Dahil dumaraan ang mga enum bilang mga integer sa pagitan ng host at guest, gumagana ang anumang enum na ginagamit ng member na may binding kahit wala ito sa talaan. Hindi rin nakalista ang mga blittable na value type (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` at mga katulad na type). Kinokopya ng script ang mga ito sa pamamagitan ng linear memory, at ang guest runtime ang nagpapatupad ng mga operasyong matematika para sa mga type na iyon.
 
-Isinusulat na may tuldok ang mga nested type gaya sa C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Bawat type na may binding ay may nabuong binder class na `WasmScripting.Bindings.<Namespace>.<Type>Links` sa `Assembly-CSharp.dll`. Gumagamit ng underscore ang nested type sa pangalan ng binder (`ParticleSystem_MainModule`).
+Tuldok ang gamit sa mga pangalan ng nested type, gaya sa C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Para sa bawat type na may binding, bumubuo ng binder class na `WasmScripting.Bindings.<Namespace>.<Type>Links` sa `Assembly-CSharp.dll`. Underscore ang gamit para sa nested type sa pangalan ng binder (`ParticleSystem_MainModule`).
 
-## Mga type para lang sa world
+## Mga type para lamang sa world [#world-only-types]
 
-Sa world linker lang may binding ang bawat miyembro ng mga type na ito. Walang mangyayari kapag tinawag mo ang alinman sa mga ito sa prop o avatar.
+Sa world linker lamang may binding ang mga member ng mga type na ito, kaya walang epekto ang anumang tawag sa mga ito mula sa prop o avatar.
 
-| Type | Gamit |
+| Uri | Gamit |
 | --- | --- |
-| `UnityEngine.Input` | Binabasa ang keyboard at mouse. Walang laman ang mga value habang bina-block ng CVR ang input. |
-| `UnityEngine.ComputeBuffer` | Mga GPU buffer. |
-| `UnityEngine.ComputeShader` | Nagdi-dispatch ng compute work. |
-| `UnityEngine.GraphicsBuffer` | Mga GPU buffer, kasama ang `SetData` at `GetData`. |
-| `UnityEngine.AvatarBuilder` | Gumagawa ang `BuildHumanAvatar` at `BuildGenericAvatar` ng mga `Avatar` asset sa runtime. |
-| `CVR.World` | Pangalan at content ID ng kasalukuyang world. Sa kasalukuyang build ng laro, nagti-throw ng `NotImplementedException` ang bawat miyembro kapag ginamit sa world. |
-| `CVR.WorldSettings` | Kung makikita ang mga prop at manlalaro sa instance. |
-| `CVR.FileStorage` | Storage ng file bawat user sa mga world. Tingnan ang [Storage ng File](../file-storage.md). |
+| `UnityEngine.Input` | Binabasa ang input mula sa keyboard at mouse. Walang laman ang mga value habang hinaharang ng CVR ang input. |
+| `UnityEngine.ComputeBuffer` | Mga buffer ng GPU. |
+| `UnityEngine.ComputeShader` | Nagpapadala ng mga compute task sa GPU. |
+| `UnityEngine.GraphicsBuffer` | Mga buffer ng GPU, kasama ang `SetData` at `GetData`. |
+| `UnityEngine.AvatarBuilder` | Kabilang dito ang `BuildHumanAvatar` at `BuildGenericAvatar`, na gumagawa ng mga asset na `Avatar` sa runtime. |
+| `CVR.World` | Pangalan at content ID ng kasalukuyang world. Sa build na ito ng laro, naglalabas ng `NotImplementedException` ang bawat member kapag tinawag sa world. |
+| `CVR.WorldSettings` | Kumokontrol sa pagpapakita ng mga prop at manlalaro sa instance. |
+| `CVR.FileStorage` | Storage ng file para sa bawat user sa mga world. Tingnan ang [Storage ng File](../file-storage.md). |
 
-Para lang din sa world ang `WasmScripting.WorldPermissions`. Maraming type na puwedeng gamitin sa iba't ibang uri ng content ang may ilang miyembrong para lang sa world. Kasama rito ang mga constructor ng object (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, lahat ng overload ng `new Texture2D`), mga global na setter gaya ng `Physics.gravity` at mga setter ng `RenderSettings`, direktang pag-render (`Camera.Render`, mga method ng command buffer at mga constructor ng `RenderParams`) at pag-bake ng NavMesh. May binding sa prop ang mga constructor ng value gaya ng `new MaterialPropertyBlock()`, `new Keyframe(...)` at `new Gradient()`. Para makita lahat ng miyembrong para lang sa world, piliin mo ang "World-only members only" sa filter ng explorer.
+Para lamang din sa world ang `WasmScripting.WorldPermissions`. Marami ring type na gumagana sa iba't ibang uri ng content ngunit may ilang member na para lamang sa world. Kabilang dito ang mga constructor ng object (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, lahat ng overload ng `new Texture2D`), mga global na setter gaya ng `Physics.gravity` at mga setter ng `RenderSettings`, mga member para sa direktang pag-render (`Camera.Render`, mga method ng command buffer at mga constructor ng `RenderParams`) at pag-bake ng NavMesh. May binding sa prop ang mga constructor ng value gaya ng `new MaterialPropertyBlock()`, `new Keyframe(...)` at `new Gradient()`. Piliin ang "World-only members only" sa filter ng tool sa paghahanap upang makita ang lahat ng member na para lamang sa world.
 
-## Mga type ng CVR
+## Mga type ng CVR [#cvr-types]
 
-Ang mga row ng CVR ay ang mga host function sa import module na `CVR`. Tinatawag ng mga script ang mga ito sa pamamagitan ng mga stub class ng CCK na `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` at iba pa sa `Assembly-CSharp.dll`. Ginagamit ng ilang helper ng CCK ang mga tawag na ito kaya wala silang sariling row rito. Makikita mo ang buong saklaw ng mga binding ng CVR sa [Mga Host Function ng CVR](cvr-bindings.md).
+Nakalista sa mga hanay para sa CVR ang mga host function sa import module na `CVR`. Naaabot ng mga script ang mga function na ito sa pamamagitan ng mga stub class ng CCK gaya ng `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` at `WasmScripting.FileStorage` sa `Assembly-CSharp.dll`. Wala rito ang ilang helper ng CCK dahil nakabatay ang mga ito sa mga tawag na iyon. Nasa [Mga Host Function ng CVR](cvr-bindings.md) ang buong saklaw ng API ng CVR.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Ipinapaliwanag sa [Saklaw ng UnityEngine](unity-surface.md) kung paano binubuo ang mga binder at kung anong mga kondisyon at pagsusuri ang ipinapatupad ng mga ito. Nakalista sa [Mga Hindi Available](not-exposed.md) kung ano ang wala at kung ano ang puwede mong gamitin bilang kapalit. Sinusuri ng [Validator ng Script](../validator.mdx) ang buong script ayon sa saklaw na ito.
+Ipinaliliwanag sa [Saklaw ng mga Binding ng UnityEngine](unity-surface.md) kung paano binubuo ang mga binder, kung kailan maaaring gamitin ang mga ito at kung anong mga guard ang ipinapatupad. Nasa [Mga API na Hindi Available](not-exposed.md) ang mga API na hindi kasama at ang mga maaaring ipalit sa mga ito. Sinusuri ng [Validator ng Script](../validator.mdx) kung naaayon ang buong script sa saklaw na ito.

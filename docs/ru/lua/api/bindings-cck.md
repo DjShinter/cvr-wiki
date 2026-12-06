@@ -1,24 +1,24 @@
 ---
 title: "Привязки CCK и RCC"
-description: "Компоненты CCK и типы Realistic Car Controller, доступные скриптам Lua в ChilloutVR через модули CVR.CCK и RCC."
+description: "Доступ из Lua к компонентам CCK и типам Realistic Car Controller в ChilloutVR через модули CVR.CCK и RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 sourceHash: "3e9728a02135"
 ---
 
-Два модуля дают скриптам Lua доступ к компонентам CCK и транспорту. Вызов `require("CVR.CCK")` открывает доступ к 83 типам компонентов CCK, их перечислениям и нескольким конструкторам. Вызов `require("RCC")` открывает доступ к 20 типам Realistic Car Controller. Если вы обновляете старый скрипт, учтите, что `CVRAvatarPickupMarker`, `SpawnablePickupMarker` и свойство видеопроигрывателя `ControlPermission` больше недоступны в текущей сборке игры.
+Для работы с компонентами CCK и транспортом из Lua доступны два модуля. Вызов `require("CVR.CCK")` открывает доступ к 83 типам компонентов CCK, их перечислениям и нескольким конструкторам, а `require("RCC")` предоставляет 20 типов Realistic Car Controller. При переносе старого скрипта учтите, что в текущей сборке игры больше недоступны `CVRAvatarPickupMarker`, `SpawnablePickupMarker` и свойство видеопроигрывателя `ControlPermission`.
 
-Как устроены обёртки, объясняется в [каталоге привязок](./bindings). Назначение каждого компонента описано на [страницах компонентов CCK](/cck/).
+Устройство обёрток описано в [каталоге привязок](./bindings), а работа отдельных компонентов объясняется в [справочнике компонентов CCK](/cck/).
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
 ```
 
-Модуль регистрирует 83 типа CCK. В таблицах ниже они сгруппированы по назначению.
+Все 83 типа CCK, которые регистрирует модуль, сгруппированы по назначению в таблицах ниже.
 
-### Аватары и захват предметов
+### Аватары и захват предметов [#avatar--pickup]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -28,14 +28,14 @@ CCK = require("CVR.CCK")
 | `CVRAttachment` | Крепит объект к кости или трекеру. Доступны `AttachmentType`, `BoneType` и `TrackerType`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Захват предметов и их крепление в заданных точках. |
 
-### Расширенные настройки аватара
+### Расширенные настройки аватара [#advanced-avatar-settings]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Экземпляр указателя меню. |
 | `CVRAdvancedAvatarSettingsTrigger` | Зона срабатывания триггера и цель указателя для Advanced Avatar Settings. |
 
-### Размещаемые объекты и сетевое состояние
+### Предметы и общее состояние [#spawnable--networked-state]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -48,7 +48,7 @@ CCK = require("CVR.CCK")
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Параметры сетевого потока (`ReferenceType`). |
 | `CVRVariableBuffer` | Общий буфер переменных для скриптов. |
 
-### Драйверы
+### Драйверы [#drivers]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -58,11 +58,11 @@ CCK = require("CVR.CCK")
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Управляют материалами и шейдерами во время выполнения (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Обновляет Custom Render Texture. |
 
-:::note[Coming in public-nightly]
-Начиная со сборки 27128313 (2026-12-03), у обёртки `CVRCustomRenderTextureUpdater` есть свойство `updatePeriod : float`. Оно задаёт интервал между обновлениями в секундах. При значении `0` текстура обновляется каждый кадр. Скрипты аватаров, предметов и миров могут читать свойство у компонента любого владельца. Скриптам событий чтение недоступно. Менять свойство можно только на компоненте внутри вашего контента, в области доступа `SELF`. См. [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+:::note[Предстоящие изменения в ветке public-nightly]
+Со сборки 27128313 (2026-12-03) у обёртки `CVRCustomRenderTextureUpdater` есть свойство `updatePeriod : float`, которое задаёт интервал между обновлениями в секундах. При значении `0` текстура обновляется каждый кадр. Скрипты аватаров, предметов и миров могут читать это свойство независимо от владельца компонента. Скриптам событий чтение недоступно. Запись разрешена только для компонентов того же контента, в котором работает скрипт (область доступа `SELF`). См. страницу компонента [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 :::
 
-### Взаимодействие
+### Взаимодействие [#interaction]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -74,7 +74,7 @@ CCK = require("CVR.CCK")
 | `CVRPointer` | Компонент указателя для меню и взаимодействия. |
 | `Interactable` | Базовый тип интерактивного объекта из `ABI_RC.Core.InteractionSystem.Base`. |
 
-### Миры и экземпляры
+### Миры и их экземпляры [#world--instance]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -96,7 +96,7 @@ CCK = require("CVR.CCK")
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Интерфейс табло. |
 | `ControlPoint` | Точка захвата в игре. |
 
-### Тактильная отдача и отслеживание мимики
+### Тактильная отдача и отслеживание мимики [#haptics--face-tracking]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -104,8 +104,8 @@ CCK = require("CVR.CCK")
 | `CVRFaceTracking` | Доступ к параметрам отслеживания мимики. |
 | `CVRParticleSound` | Воспроизводит звук при столкновении частиц. |
 
-:::note[Coming in public-nightly]
-Начиная со сборки 27075534 (2026-12-02), у обёртки `CVRFaceTracking` есть перечисленные ниже члены. Правила чтения те же, что и для прежних свойств обёртки. Скрипты аватаров, предметов и миров могут читать эти члены у компонента любого владельца. Скриптам событий чтение недоступно. Менять оба свойства `PauseBuiltIn` можно только на компоненте внутри вашего контента, в области доступа `SELF`. Статический метод доступен через `CCK.CVRFaceTracking`. Назначение этих членов описано на странице [CVR Face Tracking](/cck/components/cvr-face-tracking).
+:::note[Предстоящие изменения в ветке public-nightly]
+В сборке 27075534 (2026-12-02) в обёртку `CVRFaceTracking` добавлены члены из таблицы ниже. Как и в случае с прежними свойствами обёртки, скрипты аватаров, предметов и миров могут читать данные независимо от владельца компонента, а скриптам событий чтение недоступно. Оба свойства `PauseBuiltIn` можно менять только у компонентов того же контента, в котором работает скрипт (область доступа `SELF`). Статический метод вызывается через `CCK.CVRFaceTracking`. Назначение этих свойств и метода описано на странице компонента [CVR Face Tracking](/cck/components/cvr-face-tracking).
 
 | Член типа | Описание |
 | --- | --- |
@@ -113,10 +113,10 @@ CCK = require("CVR.CCK")
 | `PauseBuiltInGaze : bool` | Чтение и запись. Определяет, может ли компонент приостанавливать встроенное движение глаз, если у него настроено сопоставление выражения для направления взгляда. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Статический метод. Возвращает истину, если хотя бы один активный компонент из списка с включённым отслеживанием мимики при последнем локальном обновлении обработал данные отслеживания глаз (режим Unified Expressions с заданным `FaceMesh`) или рта (любой режим). Значения `eyes` и `mouth` показывают, какие данные были обработаны. Удалённые копии не учитываются. |
 
-В сборке 27128313 (2026-12-03) удалены остальные члены, добавленные в сборке 27075534. Это `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` и статические методы `AnyBlinkingOverride` и `AnyGazeOverride`. Если ваш скрипт использует их на предыдущей ночной сборке, уберите эти обращения.
+Остальные члены, появившиеся в сборке 27075534, удалены в сборке 27128313 (2026-12-03). Это `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` и статические методы `AnyBlinkingOverride` и `AnyGazeOverride`. Удалите обращения к ним из скриптов, в которых они использовались на предыдущей ночной сборке.
 :::
 
-### Бой и урон
+### Бой и урон [#combat--damage]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
@@ -127,35 +127,34 @@ CCK = require("CVR.CCK")
 | `ForceApplicator` | Источник толчка или отбрасывания. |
 | `PhysicsInfluencer` | Управляет физическим воздействием на отдельный объект. |
 
-### Видео
+### Видео [#video]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
 | `CVRVideoPlayer` | Видеопроигрыватель. Доступны `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist` и `CurrentPlaylistVideo` (`PlayerState`). |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Воспроизведение плейлистов. |
 
-### Шейдеры
+### Шейдеры [#shaders]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
 | `PlayerMaterialParser` | Разбирает значения глобальных свойств шейдера для каждого игрока. |
 
-### Связь со скриптами
+### Взаимодействие со скриптами [#scripting-bridge]
 
 | Тип с обёрткой | Краткое описание |
 | --- | --- |
 | `CVRBaseLuaBehaviour` | Базовый класс компонентов Lua Behaviour в ChilloutVR. См. [Lua Behaviour](./lua-behaviour). |
 | `CVRLuaClientBehaviour` | Компонент Lua Behaviour, который выполняет скрипт на клиенте для предмета или аватара. |
 | `CVRBaseLuaBehaviour.BoundObject` | Структура одной записи `BoundObjects` с именем и ссылкой на объект. |
-| `CVRAssetInfo` | `AssetType`, GUID и сведения о загрузке на корневом объекте ресурса. |
+| `CVRAssetInfo` | `AssetType`, GUID и сведения о загрузкедоступны без экземпляра обёртки)
+### Прямой доступ к перечислениям модуля CCK [#cck-module-enums-accessed-without-a-wrapper-instance]
 
-### Перечисления модуля CCK (доступны без экземпляра обёртки)
+Класс `CVR_CCKLuaModule` регистрирует перечисления через `UserData.CreateStatic`, поэтому к их значениям можно обращаться без экземпляра обёртки, например через `CCK.PropPrivacy.Private`. Модуль включает перечисления `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` и `Type` (`CVRMaterialDriverTask.Type`).
 
-Класс `CVR_CCKLuaModule` регистрирует перечисления через `UserData.CreateStatic`, поэтому можно сразу написать `CCK.PropPrivacy.Private`. Доступны `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
+### Конструкторы модуля CCK [#cck-module-constructors]
 
-### Конструкторы модуля CCK
-
-Большинство объектов типов CCK вы получаете из сцены. Некоторые можно создать прямо из Lua.
+Как правило, скрипт получает объекты CCK из сцены. Для нескольких типов есть конструкторы, которые можно вызвать из Lua.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -166,7 +165,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")
@@ -184,4 +183,4 @@ RCC = require("RCC")
 | `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Компоненты мира для взаимодействия с транспортом. |
 | `RCC_Inputs` | Структура ввода с газом, тормозом, рулём, ручным тормозом и сцеплением. |
 
-Перечисления модуля `AudioType`, `IndicatorsOn`, `WheelDamage` и `WheelType` вложены в `RCC_CarControllerV3`.
+Все четыре перечисления модуля, `AudioType`, `IndicatorsOn`, `WheelDamage` и `WheelType`, объявлены внутри `RCC_CarControllerV3`.

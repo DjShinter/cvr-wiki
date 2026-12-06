@@ -1,16 +1,16 @@
 ---
 title: BufferReader e BufferWriter
-description: "WasmScripting.BufferWriter e BufferReader gravam valores como bytes e leem esses dados de volta para uso em mensagens de rede e arquivos."
+description: "WasmScripting.BufferWriter converte valores em bytes para mensagens de rede e dados armazenados em arquivos, e BufferReader recupera os valores gravados."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Para enviar uma mensagem pela rede ou gravar um arquivo de salvamento, você precisa converter os dados em bytes. A classe `WasmScripting.BufferWriter` grava valores não gerenciados, arrays e strings em um buffer de bytes que pode crescer e que vem de um pool de arrays. `WasmScripting.BufferReader` é uma `ref struct` que lê os valores na mesma ordem. Ambos funcionam inteiramente dentro do seu módulo, sem chamadas ao host. `Networking.SendMessage` tem uma sobrecarga que aceita um `BufferWriter` diretamente. O tipo antigo `BufferReaderWriter`, que reunia as duas funções, foi removido.
+O envio de mensagens pela rede e a gravação de arquivos de salvamento exigem dados em bytes. A classe `WasmScripting.BufferWriter` grava valores não gerenciados, arrays e strings em um buffer que usa arrays de um pool e cresce conforme necessário. A `WasmScripting.BufferReader` é uma `ref struct` que recupera os valores na ordem em que foram gravados. Os dois tipos operam inteiramente dentro do módulo, sem chamadas ao host, e uma das sobrecargas de `Networking.SendMessage` aceita um `BufferWriter` diretamente. O antigo `BufferReaderWriter`, que reunia as operações de leitura e gravação, foi removido.
 
-## Membros públicos
+## Membros públicos [#shape]
 
-Estes são os membros públicos de `WasmScripting.BufferWriter` e `WasmScripting.BufferReader`.
+As declarações a seguir reúnem os membros públicos de `WasmScripting.BufferWriter` e `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,11 +53,11 @@ public ref struct BufferReader
 }
 ```
 
-Use `writer.Span` para repassar somente os bytes gravados. Ao consultar `writer.Buffer` ou `writer.Length`, lembre que `Buffer` é o array do pool e costuma ter capacidade maior que a quantidade de bytes que você gravou.
+Para repassar exatamente os bytes gravados, use `writer.Span` e evite usar `writer.Buffer` ou `writer.Length` para esse fim. O array do pool exposto por `Buffer` costuma ter espaço além dos dados gravados.
 
-## Formato binário
+## Formato binário [#wire-format]
 
-O leitor e o gravador usam os formatos abaixo. Use os mesmos tipos e a mesma ordem ao gravar e ler.
+O leitor e o gravador seguem os formatos da tabela, por isso o código de envio e o de recepção precisam usar exatamente os mesmos tipos na mesma ordem.
 
 | Valor gravado | Bytes |
 | --- | --- |
@@ -69,11 +69,11 @@ O leitor e o gravador usam os formatos abaixo. Use os mesmos tipos e a mesma ord
 | `string[]?` | Sinalizador `bool` que indica se há um valor, contagem de elementos em um `int` e cada string em seguida |
 | `WriteRaw` | Somente os bytes, sem prefixo |
 
-O formato do array inclui um sinalizador de presença que o formato do span dispensa. Se você gravar um `ReadOnlySpan<T>`, leia os dados como `ReadOnlySpan<T>`. Reserve `T[]` para dados gravados como array.
+Os dois formatos são incompatíveis, pois só o array inclui um sinalizador de presença. Ao gravar um `ReadOnlySpan<T>`, use também `ReadOnlySpan<T>` na leitura e reserve `T[]` para os dados gravados como array.
 
-Uma tentativa de ler além do fim do buffer lança `IndexOutOfRangeException` com a posição e a quantidade de bytes restantes.
+Se a leitura ultrapassar o fim do buffer, o leitor lança `IndexOutOfRangeException` e informa a posição e quantos bytes ainda restam.
 
-## Gravação e envio
+## Gravação e envio [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` repassa `writer.Span`. O host copia os bytes da memória do módulo durante a chamada, então você pode descartar o gravador assim que ela terminar. `Dispose` devolve o array a `ArrayPool<byte>.Shared` e encerra o uso do gravador.
+`SendMessage(BufferWriter, ...)` repassa `writer.Span`, e o host copia os bytes da memória do módulo durante a chamada, o que permite descartar o gravador assim que ela termina. Como `Dispose` devolve o array a `ArrayPool<byte>.Shared`, não use o gravador após descartá-lo.
 
-## Leitura
+## Leitura [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-`BufferReader` é uma `ref struct`, então não pode ser armazenado em um campo, passar por boxing ou continuar em uso após uma suspensão por `await` ou `yield`. Crie o leitor dentro da função que trata a mensagem e termine a leitura ali. Se você precisar dos dados depois, copie os valores lidos para campos comuns.
+`BufferReader` é uma `ref struct` e, por isso, não pode ser armazenado em um campo, passar por boxing nem permanecer em uso após uma suspensão por `await` ou `yield`. Crie o leitor e conclua a leitura no próprio manipulador de eventos. Para usar os dados mais tarde, copie os valores lidos para campos comuns.
 
-## Crescimento e capacidade
+## Expansão do buffer e capacidade inicial [#growth-and-capacity]
 
-O gravador começa solicitando ao pool um array de `initialSize` bytes. Quando uma gravação chegaria ao fim do array, o gravador solicita outro com o dobro do tamanho necessário, copia os dados já gravados e devolve o array antigo. Defina `initialSize` com o tamanho típico das suas mensagens para evitar essas cópias.
+De início, o gravador solicita ao pool espaço para `initialSize` bytes. Se a próxima gravação for atingir o fim do array, o gravador solicita um novo array com o dobro do tamanho necessário, copia para ele os dados já gravados e devolve o anterior ao pool. Para evitar essas cópias, defina `initialSize` de acordo com o tamanho típico das mensagens.
 
-Mantenha as mensagens de rede pequenas. O host descarta mensagens individuais com mais de 8113 bytes e limita a fila a 262144 bytes por máquina virtual. Veja [Rede](../networking.md).
+Mantenha as mensagens de rede pequenas, pois o host descarta qualquer mensagem que passe de 8113 bytes e limita a fila de cada máquina virtual a 262144 bytes. Consulte [Rede](../networking.md).
 
-## Armazenamento de arquivos
+## Armazenamento de arquivos [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` aceita o mesmo span, então você também pode usar o gravador para arquivos de salvamento.
+Como `FileStorage.WriteFile(string, Span<byte>)` aceita o mesmo span, o gravador também serve para gravar arquivos de salvamento.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Veja as permissões e cotas em [Armazenamento de arquivos](../file-storage.md).
+As permissões e as cotas estão descritas em [Armazenamento de arquivos](../file-storage.md).
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Consulte [Rede](../networking.md) e [Armazenamento de arquivos](../file-storage.md). A página [Serialização](../serialization.md) explica a serialização dos campos do Inspector, que usa outro sistema.
+Consulte [Rede](../networking.md) e [Armazenamento de arquivos](../file-storage.md). A serialização de campos do Inspector usa um sistema próprio, descrito em [Serialização](../serialization.md).

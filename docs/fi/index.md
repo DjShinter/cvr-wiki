@@ -1,13 +1,13 @@
 ---
 title: cvr.wiki
-description: Epävirallinen opas ChilloutVR-sisällön tekemiseen CCK-komponenteista ja avatareista WASM- ja Lua-skriptaukseen.
+description: Epävirallinen opas ChilloutVR:n sisällöntuottajille CCK-komponenteista ja avatareista WASM- ja Lua-skriptaukseen asti.
 tags: [cvr, overview]
 sourceHash: "a633c58d0920"
 ---
 
-cvr.wiki on epävirallinen opas sinulle, joka teet ChilloutVR:ään avatareja, esineitä, maailmoja tai skriptejä. Sivujen tiedot on tarkistettu nykyisellä CCK-versiolla (4.0.3) ja pelin nykyisellä koontiversiolla. Valitse osio sen mukaan, mitä olet tekemässä.
+cvr.wiki on epävirallinen opas ChilloutVR:n sisällöntuottajille, olipa työn alla avatar, prop, maailma tai skripti. Tiedot on tarkistettu nykyisestä CCK-versiosta (4.0.3) ja pelin nykyisestä buildista. Valitse alta työn aiheeseen sopiva osio.
 
-## Osiot
+## Oppaan osiot [#sections]
 
 | Osio | Sisältö |
 |---------|--------|
@@ -18,8 +18,8 @@ cvr.wiki on epävirallinen opas sinulle, joka teet ChilloutVR:ään avatareja, e
 | [Lua-skriptaus](/lua/) | MoonSharpin Lua-ajoympäristön globaalit muuttujat ja funktiot, tapahtumat, sidonnat, käyttöoikeudet, esimerkit ja muutosloki. |
 | [WASM-skriptaus](/wasm/) | Eristetyn WASM-ajoympäristön rajapintakuvaus, esimerkit, UdonSharpista siirretyt esimerkit ja tarkistin. |
 
-## Lähteet
+## Lähteet [#sources]
 
-Sivujen tiedot on tarkistettu julkaistuista CCK- ja WASM CCK -paketeista sekä pelin nykyisestä koontiversiosta. Kun se helpottaa tiedon tarkistamista, sivun `source:`-kentässä lukee käsiteltävän luokan nimi, esimerkiksi `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`. Näin voit etsiä luokan itse.
+Sivujen tiedot tarkistetaan julkaistuista CCK- ja WASM CCK -paketeista sekä pelin nykyisestä buildista. Tarvittaessa sivun `source:`-kentässä mainitaan käsiteltävä luokka, esimerkiksi `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`, jotta luokan voi etsiä itse.
 
-Sivustolla ei ole yhteyttä Alpha Blend Interactiveen.
+Sivusto toimii Alpha Blend Interactivesta riippumatta.

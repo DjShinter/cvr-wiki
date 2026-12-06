@@ -1,16 +1,18 @@
 ---
 title: Omlægning af Unity-hændelser
-description: Sådan omskriver CCK kald til faste hændelseslyttere i Unity under build, så knapper, til/fra-knapper og skydere kan kalde metoder på WASM-scriptkomponenter.
+description: Under build omskriver CCK kald til faste hændelseslyttere i Unity, så knapper, afkrydsningsfelter og skydere kan kalde metoder på WASM-scriptkomponenter.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-Når du knytter en knap til et script i Inspector, gemmer Unitys `UnityEvent` tilknytningen som et kald til en fast hændelseslytter. De serialiserede data peger på et bestemt `Object` og angiver metodens navn. Det gælder blandt andet `Button.onClick`, `Slider.onValueChanged` og CCK-triggere. CCK erstatter hver `WasmBehaviour` under build og omskriver derfor også alle kald, der peger på den. Det nye mål er den tilsvarende `WasmRuntimeBehaviour`, og metoden skiftes ud med en af de faste viderestillingsmetoder, der kalder WASM-metoden ved navn.
+Når du knytter en knap til et script i Inspector, gemmer Unitys `UnityEvent` tilknytningen som et kald til en fast hændelseslytter. Det vil sige, at Unity gemmer en serialiseret reference til et bestemt `Object` sammen med navnet på den metode, der skal kaldes. Blandt de hændelser, der bruger denne mekanisme, er `Button.onClick`, `Slider.onValueChanged` og CCK-triggere.
 
-## Opslagstabellen for omlægning
+Da CCK erstatter hver `WasmBehaviour` under build, omskriver den også alle kald til faste hændelseslyttere, der peger på den oprindelige komponent. De omskrevne kald peger på den tilsvarende `WasmRuntimeBehaviour` og bruger en af de faste viderestillingsmetoder til at kalde den oprindelige metode ved navn i WASM-modulet.
 
-`WasmBuildProcessor.RewireMap` bestemmer, hvordan hvert kald omskrives.
+## Opslagstabellen for omlægning [#the-rewrite-map]
+
+Buildprocessoren slår argumenttypen op i `WasmBuildProcessor.RewireMap` for at vælge metoderne til det omskrevne kald.
 
 | Oprindelig argumenttype (`m_Mode`) | Skrivemetode | Triggermetode | Serialiseret argumentfelt |
 | --- | --- | --- | --- |
@@ -20,42 +22,42 @@ Når du knytter en knap til et script i Inspector, gemmer Unitys `UnityEvent` ti
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-Værdierne i `m_Mode` kommer fra Unitys `PersistentListenerMode`.
+Feltet `m_Mode` angiver kaldets tilstand med en værdi fra Unitys `PersistentListenerMode`.
 
 | Værdi | Navn | Handling |
 | --- | --- | --- |
-| 0 | EventDefined | Bruger hændelsens generiske argumenttype. Kaldet omskrives til den tilsvarende skrive- og triggermetode eller til et `TriggerScriptEvent`-kald i tilstanden Void, hvis hændelsen ikke har et argument. |
-| 1 | Void | Intet argument. Kaldet omskrives til ét kald til `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | Omskrives til `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
+| 0 | EventDefined | Buildprocessoren vælger skrive- og triggermetoden ud fra hændelsens generiske argumenttype. Hvis hændelsen ikke har et argument, bruger den et enkelt kald til `TriggerScriptEvent` i tilstanden Void. |
+| 1 | Void | Da hændelseslytteren ikke tager noget argument, bruger buildprocessoren kun `TriggerScriptEvent("MethodName")`. |
+| 2 | Object | Buildprocessoren erstatter kaldet med `set__InternalEventObjectArg` efterfulgt af `TriggerScriptEventObject`. |
 | 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
 | 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
 | 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
 
-## De to kald
+## Kald med argument [#the-two-call-pattern]
 
-Når tilstanden angiver et argument, deler buildprocessoren det serialiserede kald op i to kald, der kører lige efter hinanden.
+Hvis kaldet har et argument, erstatter buildprocessoren det ene serialiserede kald med to kald, som kørselsmiljøet udfører umiddelbart efter hinanden.
 
-1. Skrivemetoden `set__InternalEventXxxArg(value)` gemmer enten det fast angivne argument eller argumentet fra hændelsen på scriptkomponenten under kørsel.
-2. Triggermetoden `TriggerScriptEventXxx("MethodName")` sender kaldet videre til gæsten, der henter det gemte argument og kalder gæstemetoden.
+1. Skrivemetoden `set__InternalEventXxxArg(value)` gemmer argumentet på den nye scriptkomponent, uanset om værdien er fast angivet eller kommer fra hændelsen.
+2. Triggermetoden `TriggerScriptEventXxx("MethodName")` videresender kaldet til gæsten, som henter det gemte argument og bruger det til at kalde metoden i WASM-modulet.
 
-Skrivemetodens kaldetilstand (2 til 6) angiver argumentets oprindelige type. Triggermetodens kald bruger altid tilstand `5` (String), fordi det serialiserede argument er metodenavnet som streng.
+Tilstanden for kaldet til skrivemetoden (2 til 6) svarer til argumentets oprindelige type, mens kaldet til triggermetoden altid bruger tilstand `5` (String), fordi triggermetoden får metodenavnet som sit serialiserede strengargument.
 
-## Fast angivne argumenter og argumenter fra hændelsen
+## Fast angivne argumenter og argumenter fra hændelsen [#hardcoded-vs-event-defined-arguments]
 
-Et fast angivet argument gemmes i det serialiserede kald til den faste hændelseslytter, f.eks. når du indtaster `42` i Inspector for en hændelse med et int-argument. Her er `isHardcoded = true`, og skrivemetoden modtager den gemte værdi.
+Hvis du f.eks. indtaster `42` i Inspector som heltalsargument til en hændelse, gemmer Unity værdien i det serialiserede kald til den faste hændelseslytter. I det tilfælde er `isHardcoded = true`, og skrivemetoden får den værdi, der er gemt i kaldet.
 
-Et argument fra hændelsen kommer fra selve kaldet under kørsel, f.eks. den aktuelle værdi fra `Slider.onValueChanged(float)`. Her er `isHardcoded = false`. Under build nulstilles skrivemetodens argumentfelt, og under kørsel udfyldes det med den værdi, hændelsen sender.
+Når argumentet kommer fra selve hændelsen, leverer den først værdien under kørsel, f.eks. når `Slider.onValueChanged(float)` sender skyderens aktuelle værdi. I det tilfælde er `isHardcoded = false`, så buildprocessoren nulstiller skrivemetodens argumentfelt, og kørselsmiljøet udfylder feltet, når hændelsen udløses.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-Hvert omskrevet kald sætter feltet til `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, det fuldt kvalificerede navn på scriptkomponentens værtstype. Unity bruger navnet til at finde metoden med refleksion under kørsel, selv om det oprindelige MonoScript ikke længere findes.
+For hvert omskrevet kald sætter buildprocessoren feltet til `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, som er det fuldt kvalificerede navn på scriptkomponentens værtstype. Navnet gør det muligt for Unity at finde metoden ved hjælp af refleksion under kørsel, selv om det oprindelige MonoScript ikke længere findes.
 
-## `[ExternallyVisible]` er påkrævet
+## Krav om `[ExternallyVisible]` [#externallyvisible-is-required]
 
-Attributten `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) gør det muligt at kalde en metode udefra, når værten bruger `TriggerScriptEvent(methodName)`. Siden Preview.11-WASM har det været den eneste måde, værten kan kalde en metode ved navn på.
+Attributten `WasmScripting.ExternallyVisibleAttribute` gør en metode tilgængelig uden for WASM-modulet. For værten betyder markeringen med `WasmScripting.ExternallyVisibleAttribute`, at metoden kan kaldes via `TriggerScriptEvent(methodName)`. Siden Preview.11-WASM har det været værtens eneste måde at kalde en metode ved navn på.
 
-Hver metode, du knytter til en fast UnityEvent-hændelseslytter (Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animationshændelser, CVRInteractable osv.), skal derfor være `public` og have attributten `[ExternallyVisible]`.
+Det betyder, at en metode skal være `public` og have attributten `[ExternallyVisible]`, hvis en fast hændelseslytter i UnityEvent peger på den. Det gælder f.eks. lyttere på Button.onClick, Toggle.onValueChanged og Slider.onValueChanged samt lyttere knyttet til animationshændelser og CVRInteractable.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +69,23 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### Metoder, der kræver attributten
+### Metoder, der kræver attributten [#what-needs-the-attribute]
 
-Enhver metode, som en fast UnityEvent-hændelseslytter peger på, skal have attributten, også når lytteren ikke modtager argumenter (`UnityEngine.UI.Button.onClick`). Det samme gælder alle metoder, værten kalder ved navn, f.eks. metodekald fra `CVRInteractable`, `CVRPointer`-hændelser sendt via `TriggerScriptEvent` og tilbagekald fra animationshændelser.
+En metode, der er knyttet til en fast hændelseslytter i UnityEvent, kræver attributten, også hvis lytteren ikke modtager et argument (`UnityEngine.UI.Button.onClick`). Kravet gælder desuden alle andre metoder, som værten kalder ved navn, f.eks. metoder kaldt fra `CVRInteractable`, metoder knyttet til `CVRPointer`-hændelser, der videresendes via `TriggerScriptEvent`, og callbacks til animationshændelser.
 
-### Metoder, der kan bruges uden attributten
+### Metoder, der kan bruges uden attributten [#what-doesnt]
 
-Unitys livscyklusmetoder (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` og metoderne i `OnTrigger*` / `OnCollision*`-familien) kan bruges uden attributten, fordi `WasmBuildProcessor.ScanForUnityEvents` finder dem ud fra navnene i enumtypen. `ScanForGameEvents` finder spilhændelser på samme måde (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`). Scanningen finder også `OnInstanceOwnerChange`, men i det nuværende klientbuild returnerer `Networking.GetInstanceOwner()` ingen faktisk spiller. Se, hvordan du kan vælge den styrende spiller i stedet, under [Netværk](networking.md#authority-patterns).
+Unitys livscyklusmetoder behøver ikke attributten. Det gælder `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` samt metoderne under `OnTrigger*` og `OnCollision*`, fordi `WasmBuildProcessor.ScanForUnityEvents` finder dem ved at sammenligne metodenavnene med navnene i enumtypen. På samme måde finder `ScanForGameEvents` metoderne til spilhændelserne `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady` og `OnWorldPermissionsChanged`. Opslaget finder også `OnInstanceOwnerChange`, men da `Networking.GetInstanceOwner()` i det nuværende klientbuild ikke returnerer en faktisk spiller, kan instansejeren ikke bruges som styrende spiller. En fremgangsmåde, der virker, er beskrevet under [Netværk](networking.md#authority-patterns).
 
-Abonnementer via delegater, f.eks. `Networking.OnReceiveMessage += HandleMessage`, fungerer også uden attributten. Værten kalder metoden via delegatens pointer uden at slå navnet op i hændelsesfordeleren. Direkte kald mellem scriptkomponenter i samme VM (`other.RunMethod()`) er almindelige C#-kald, der bliver i gæsten.
+Abonnementer via delegater, f.eks. `Networking.OnReceiveMessage += HandleMessage`, kræver heller ikke attributten, fordi værten bruger delegatens pointer til at kalde metoden direkte uden navneopslag i hændelsesfordeleren. Det samme gælder direkte kald mellem scriptkomponenter i samme VM (`other.RunMethod()`). De er almindelige C#-kald, som bliver i gæsten.
 
-### Hvad sker der, hvis attributten mangler?
+### Hvorfor bliver metoden ikke kaldt, når Unity-hændelsen udløses? [#failure-mode]
 
-Hvis en metode, som en UnityEvent peger på, mangler attributten, får du ingen fejl i editoren eller under build. CCK erstatter stadig lytteren med `TriggerScriptEvent("YourMethod")`, men den hændelsesfordeler, som CCK's værktøjskæde genererer i gæsten, har ingen post for navnet. Kaldet gør derfor ingenting under kørsel. Knappen ser ud til at være knyttet til metoden i Inspector, men den kører aldrig din kode.
+Hvis metoden, som en UnityEvent peger på, mangler attributten, vises der ingen fejl i editoren eller under build. CCK omskriver stadig kaldet til `TriggerScriptEvent("YourMethod")`, men CCK's værktøjskæde medtager ikke metodenavnet i gæstens hændelsesfordeler. Derfor sker der ingenting, når kaldet udføres i spillet. Knappen ser ud til at være knyttet til metoden i Inspector, selv om metoden aldrig kører, når der trykkes på knappen.
 
-## Understøttede signaturer
+## Understøttede signaturer [#supported-signatures]
 
-CCK kan omlægge kald til metoder med højst ét argument.
+Ved omlægningen understøtter CCK kun metoder, der tager nul eller ét argument.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,39 +99,39 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unitys faste hændelseslyttere kan kun pege på metoder med højst ét argument. Skal du kalde en metode med flere argumenter, så gør det fra en hændelsesmetode med ét argument, der samler de data, du skal bruge.
+Da en fast hændelseslytter i Unity heller ikke kan pege direkte på en metode med flere argumenter, skal du kalde sådanne metoder fra en hændelsesmetode, hvor ét argument samler de nødvendige data.
 
-## Omlægning i buildforløbet
+## Omlægning i buildforløbet [#integration-in-the-build-flow]
 
-Omlægningen er det sidste af tre trin i `WasmBuildProcessor.BuildScripts`.
+Kald til faste hændelseslyttere omlægges i det sidste af de tre trin i `WasmBuildProcessor.BuildScripts`.
 
-1. Buildprocessoren erstatter `WasmBehaviour` med `WasmRuntimeBehaviour` og gemmer sammenhængen mellem de gamle og de nye instans-id'er.
-2. `RemapWasmBehaviourReferences(...)` omdirigerer de serialiserede objektreferencer fra den oprindelige scriptkomponent til den nye.
-3. `RewireUnityEvents(...)` gennemgår alle Component-objekter rekursivt og leder efter `SerializedProperty`-poster af typen `PersistentCall`. Den finder posterne, der peger på instans-id'er fra de erstattede komponenter, og omskriver dem efter tabellen ovenfor.
+1. Buildprocessoren erstatter `WasmBehaviour` med `WasmRuntimeBehaviour` og registrerer de nye instans-id'er sammen med de id'er, de erstatter.
+2. `RemapWasmBehaviourReferences(...)` ændrer de serialiserede objektreferencer til de oprindelige scriptkomponenter, så de peger på de tilsvarende nye komponenter.
+3. `RewireUnityEvents(...)` gennemgår rekursivt alle objekter af typen Component for at finde `SerializedProperty`-poster af typen `PersistentCall`. Funktionen omskriver de poster, der peger på et erstattet instans-id, efter opslagstabellen ovenfor.
 
-## Logning til fejlfinding
+## Omlægninger i Unitys Console [#debug-logging]
 
-Buildprocessoren logger hver omlægning med linjer som disse.
+Buildprocessoren skriver hver omlægning til loggen, som i dette eksempel.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Hvis du har mistanke om, at et kald til en fast hændelseslytter ikke er blevet omlagt, så se efter linjerne for det i Unitys Console efter et CCK-build.
+Hvis du vil kontrollere, om et kald til en fast hændelseslytter er blevet omlagt, så søg efter loglinjerne for kaldet i Unitys Console efter et CCK-build.
 
-## Det skal du undgå
+## Begrænsninger ved omlægning [#what-to-avoid]
 
-Dynamiske lyttere fra `UnityEvent.AddListener(lambda)` findes kun i C#-kørselsmiljøet. WASM-scriptkomponenten har ingen tilsvarende funktion, så opret kald til faste hændelseslyttere i Inspector, eller fordel selv hændelserne i gæsten. Kald fra brugerfladen til metoder med flere argumenter kan ikke omlægges. Det samme gælder argumenter, der ikke kan serialiseres, f.eks. en struct, du selv har defineret. Opslagstabellen dækker kun de fem primitive typer, som Unity kan serialisere, samt `Object`.
+Dynamiske hændelseslyttere, der tilføjes med `UnityEvent.AddListener(lambda)`, er ikke faste hændelseslyttere. De findes kun i C#-kørselsmiljøet, og da WASM-scriptkomponenten ikke har en tilsvarende funktion, skal du enten oprette kald til faste hændelseslyttere i Inspector eller selv fordele hændelserne i gæsten. Buildprocessoren kan ikke omlægge kald fra brugerfladen til metoder med flere argumenter eller kald med argumenttyper, der ikke kan serialiseres, f.eks. en selvdefineret struct. Opslagstabellen omfatter kun de fem primitive typer, som Unity kan serialisere, samt `Object`.
 
-## Kilde
+## Kilde [#source]
 
 | Type | Rolle |
 | --- | --- |
-| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget` og opslagstabellen `RewireMap`, der kobler hver tilstand til en skrive- og en triggermetode. |
-| `WasmRuntimeBehaviour` | Skrivemetoderne `_InternalEventXxxArg` og viderestillingsmetoderne `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}`, som de omskrevne kald peger på. |
-| `WasmScripting.ExternallyVisibleAttribute` | Attributten, som gæstens hændelsesfordeler leder efter. |
+| `WasmBuildProcessor` | Omlægningen foregår i `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget` og `RewireEventDefinedTarget`. Opslagstabellen `RewireMap` angiver, hvilken skrive- og triggermetode der hører til hver tilstand. |
+| `WasmRuntimeBehaviour` | De omskrevne kald bruger skrivemetoderne `_InternalEventXxxArg` og viderestillingsmetoderne `TriggerScriptEvent` og `TriggerScriptEvent{String,Int,Float,Bool,Object}`. |
+| `WasmScripting.ExternallyVisibleAttribute` | Gæstens hændelsesfordeler ser efter denne attribut på metoden. |
 
-## Se også
+## Relaterede sider [#related]
 
-Under [Hændelser](events.md) finder du de Unity- og spilhændelser, som buildprocessoren leder efter i en separat gennemgang. [Kørselsforløb](runtime-lifecycle.md) gennemgår de eksporterede funktioner `scripting_call_trigger_script_event*`, der modtager kaldene. Under [Skriv et WASM-script](authoring.md) finder du de anbefalede metodesignaturer til din scriptkomponent.
+[Hændelser](events.md) viser, hvilke Unity- og spilhændelser buildprocessoren finder gennem det særskilte opslag af hændelsesmetoder. [Kørselsforløb](runtime-lifecycle.md) beskriver de eksporterede gæstefunktioner `scripting_call_trigger_script_event*`, der modtager kaldene, mens [Udvikling af et WASM-script](authoring.md) viser de anbefalede metodesignaturer til scriptkomponenten.

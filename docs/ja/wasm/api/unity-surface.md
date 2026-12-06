@@ -1,15 +1,15 @@
 ---
 title: UnityEngine の公開 API
-description: ゲームが Unity と TMPro のバインディングを生成して名前を付ける仕組みと、ワールド専用の機能、アクセスチェックやガードによる制限を説明します。
+description: Unity と TMPro のバインディングの生成方法と命名規則、ワールド専用の API、アクセスチェックとガードによる制限を説明します。
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-スクリプトが Unity の型を使うと、呼び出しは自動生成されたバインダーを経由します。バインドされた型ごとに `<Type>Links` クラスが 1 つあり、`BindWorld` と `BindProp` がそれぞれ別のリンカーにバインディングを登録します。ワールドスクリプトでは約 6,970 個、アバターとプロップのスクリプトでは約 6,640 個の Unity 関数を使えます。差が出るのは、オブジェクトの生成、グローバル状態の変更、GPU での計算、直接レンダリングがワールド専用だからです。どの呼び出しでもスコープを確認し、特に影響が大きい呼び出しでは、ガードクラスが値を許容範囲内に収めるか、受け付けない値を拒否します。
+スクリプトから Unity の型を使うと、その型に対応する自動生成バインダーを経由して呼び出しが行われます。バインド対象の型ごとに `<Type>Links` クラスが 1 つあり、`BindWorld` と `BindProp` がそれぞれ別のリンカーにバインディングを登録します。オブジェクトの生成、グローバル状態の変更、GPU による計算、直接レンダリングはワールド専用のため、利用できる Unity 関数はワールドスクリプトで約 6,970 個、アバターとプロップのスクリプトで約 6,640 個です。呼び出しごとにスコープを確認し、影響が大きい処理では、さらにガードクラスが値を許容範囲に収めたり、無効な値を拒否したりします。
 
-バインドされた型の全リストは[バインディング一覧](bindings-surface.mdx)を参照してください。ここでは、その API が動く仕組みを説明します。
+対応する型はすべて[バインディング一覧](bindings-surface.mdx)で確認できます。ここでは、それらの型をスクリプトから利用できる仕組みを説明します。
 
-## バインダーの定義場所
+## バインダーの定義場所 [#where-the-binders-live]
 
 | 定義場所 | 名前空間（すべて `Assembly-CSharp.dll` 内） | 内容 |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ sourceHash: "a862361b513a"
 | CCK とゲーム | `WasmScripting` | ガードクラス |
 | ゲームの public-nightly のみ | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 の互換インポート。public-scripting ビルドでは登録されません。 |
 
-`WasmScripting.Bindings.RegisterBindings` は、すべてのバインダーを呼び出します。このクラスのヘッダーには、自動生成されたことが記されています。CCK 側のクラスを使うとエディター内テストモードでスクリプトを実行でき、クライアントではゲーム側のクラスが使われます。
+すべてのバインダーを呼び出す `WasmScripting.Bindings.RegisterBindings` は、ヘッダーに自動生成であることが明記されています。エディター内テストモードでは CCK に含まれるクラスを使ってスクリプトを実行し、ゲームクライアントではゲーム側のクラスを使います。
 
-## インポートモジュールと命名
+## インポートモジュールと命名 [#import-modules-and-names]
 
-Unity のバインディングは、.NET の名前空間と同じ名前の WASM インポートモジュールで定義されています。
+Unity のバインディングを定義する WASM インポートモジュールには、対応する .NET の名前空間と同じ名前が付きます。
 
 | インポートモジュール | 関数の数（ワールド用リンカー） |
 | --- | --- |
@@ -36,9 +36,9 @@ Unity のバインディングは、.NET の名前空間と同じ名前の WASM 
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-表の数字は、ゲームビルドで自動生成された関数の数です。手書きのバインダーは、これに数個の関数（`Debug_fn_Log_1`、`Object_fn_Instantiate_1` など）を追加します。
+表の集計対象は、ゲームビルドで自動生成される関数です。これに加え、手書きのバインダーが `Debug_fn_Log_1` や `Object_fn_Instantiate_1` などの関数を数個登録します。
 
-関数名は `<Type>_<kind>_<Member>_<overload>` の形式です。
+関数には `<Type>_<kind>_<Member>_<overload>` の形式で名前を付けます。
 
 | 種類 | 例 | 意味 |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ Unity のバインディングは、.NET の名前空間と同じ名前の WASM 
 | `fn` | `Transform_fn_Find_1`、`RenderTexture_fn_GetTemporary_3` | メソッド。末尾の番号でオーバーロードを区別します。 |
 | `ctor` | `GameObject_ctor_1`、`Material_ctor_2` | コンストラクター |
 
-入れ子になった型では、型名の部分をアンダースコアでつなぎます（`ParticleSystem_MainModule_get_duration_1`）。CCK がダウンロードするゲストランタイム（モジュール 0.0.86）がこれらの関数を通常の Unity API でラップするので、スクリプトにこの名前を直接書く必要はありません。
+入れ子の型では、`ParticleSystem_MainModule_get_duration_1` のように型名をアンダースコアでつなぎます。CCK がダウンロードするゲストランタイム（モジュール 0.0.86）がこれらの関数をラップし、通常の Unity API として提供するため、スクリプトにインポート名を直接書く必要はありません。
 
-## 2 つのリンカー
+## ワールド用とプロップ用のリンカー [#two-linkers]
 
-`BindingManager` はセッションごとに 1 回、リンカーを作ります。
+リンカーの構築はセッションごとに一度だけで、`BindingManager` が行います。
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,17 +65,17 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` は `RegisterBindings.RegisterProp` と、共通の手書きバインダーだけを呼び出します。ワールドのコンテンツは `WasmManager.WorldLinker` にリンクし、アバターとプロップはどちらも `WasmManager.PropLinker` にリンクします（`WasmScriptingBridge`）。アバター専用の公開 API はないため、アバタースクリプトから見える API はプロップスクリプトと同じです。
+`BindProp` が呼び出すのは、`RegisterBindings.RegisterProp` と共通の手書きバインダーだけです。ワールドは `WasmManager.WorldLinker` に、アバターとプロップはどちらも `WasmManager.PropLinker` にリンクします（`WasmScriptingBridge`）。アバター専用のリンカーはなく、アバタースクリプトから見える API はプロップスクリプトと同じです。
 
-リンカーに関数がなくても、ロード時にエラーにはなりません。インスタンス化の前に、`WasmVM` が未解決のインポートをすべてゼロ値を返すスタブで補います。そのため、プロップスクリプトからワールド専用の関数を呼び出すと、例外は発生せず、`0`、`false`、全フィールドがゼロの構造体、空文字列のいずれかが返ります。戻り値がオブジェクトの場合はハンドル `0` が返ります。null を表すのは `-1` だけなので、モジュールはこれを null ではないオブジェクトとしてラップしますが、要求したオブジェクトとは異なります。共通コードがプロップで実行される可能性があるなら、ワールド専用の呼び出しに頼る前にコンテンツ種別を確認してください。
+リンカーに関数が登録されていなくても、インスタンス化の前に `WasmVM` が未解決のインポートすべてにゼロ値を返すスタブを割り当てるため、ロード時にエラーは発生しません。プロップスクリプトからワールド専用の関数を呼び出しても例外は発生せず、戻り値の型に応じて `0`、`false`、各フィールドがゼロ値の構造体、空文字列が返ります。オブジェクトを返す関数ではハンドル `0` が返りますが、null を表すのは `-1` だけです。このため、要求したオブジェクトを取得できていなくても、モジュールはそのハンドルを null でないオブジェクトとしてラップします。プロップでも実行される可能性がある共通コードでは、ワールド専用の関数を利用する前にコンテンツ種別を確認します。
 
-## ワールド専用の型
+## ワールド専用の型 [#world-only-types]
 
-`BindProp` が空のバインダーは、`Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` の 7 つです。手書きの `GraphicsBuffer.SetData` と `GetData` もワールド専用です。以前のビルドでは、このうち 2 つのメンバーが Unity 2022 の互換バインダーを通じてプロップでも使えました。引数が 12 個の `Graphics.DrawMeshInstanced` のオーバーロード（末尾が `Camera`、`LightProbeUsage`、`LightProbeProxyVolume` のもの）と、`RenderParams.lightProbeProxyVolume` です。現在のゲームビルドではこのバインダーが登録されないため、どちらもプロップ用にはバインドされず、プロップからの `Graphics` の呼び出しはすべてスタブになります。
+`BindProp` が空なのは、`Input`、`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder` の 7 つのバインダーです。手書きの `GraphicsBuffer.SetData` と `GetData` もワールド専用です。以前のビルドでは Unity 2022 の互換バインダーにより、引数が 12 個の `Graphics.DrawMeshInstanced` のオーバーロード（最後の 3 引数が `Camera`、`LightProbeUsage`、`LightProbeProxyVolume`）と `RenderParams.lightProbeProxyVolume` もプロップで使えました。現在のゲームビルドでは互換バインダーを登録しないため、どちらもプロップ用のバインディングがなく、プロップスクリプトから呼び出す `Graphics` の関数はすべてスタブに置き換わります。
 
-## ワールド専用のメンバー
+## ワールド専用のメンバー [#world-only-members]
 
-共通のバインダーでも、一部のメンバーはプロップ用リンカーに登録されません。オブジェクトの生成、グローバル状態の変更、直接レンダリングに関わるメンバーが該当します。
+両方のリンカーで使うバインダーでも、オブジェクトの生成、グローバル状態の変更、直接レンダリングに関わる一部のメンバーは、プロップ用リンカーに登録されません。
 
 | 分類 | メンバー |
 | --- | --- |
@@ -94,11 +94,11 @@ public static void BindWorld(Linker linker) {
 | 直接レンダリング | `ReflectionProbe.RenderProbe`、`BlendCubemap`、`UpdateCachedState` |
 | 直接レンダリング | `Texture2D.ReadPixels` |
 
-これらのプロパティ（`RenderSettings.fogColor` や `Time.timeScale` など）は、すべてのコンテンツ種別から読み取れます。ワールド専用なのは書き込みだけです。
+`RenderSettings.fogColor` や `Time.timeScale` などのプロパティは、書き込みがワールド専用でも、読み取りはどのコンテンツ種別からでも可能です。
 
-## アクセスチェック
+## アクセスチェック [#access-checks]
 
-自動生成された関数はどれも、Unity を操作する前にハンドルを解決し、次のように `CheckAccess` を呼び出します。
+どの自動生成関数も、まずハンドルから対象を特定し、次のように `CheckAccess` を呼び出してから Unity 側の処理に進みます。
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,14 +107,14 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-スクリプトから呼び出せる機能はリンカーで決まるため、コンテンツ種別を渡す引数は廃止されています。アクセスチェックでは次の 2 点を確認します。
+呼び出せる機能はリンカーの段階で決まるため、アクセスチェックにコンテンツ種別を渡す引数はなくなりました。現在の判定に使うのは、次の 2 項目です。
 
 | 確認する項目 | 値 |
 | --- | --- |
 | 呼び出しが使う各ハンドルのスコープ | `Self`（自分のコンテンツ内）、`ExternalContent`（CVR のオブジェクトを含む、シーン内のそれ以外のオブジェクト）、`None`（プレハブアセット。アクセス不可） |
 | 実行中のスクリプトのオーナー | プロップでは `Self` または `Other`、ワールドでは `Any` |
 
-自動生成されたバインダーは、次のスコープマスクを使います。
+自動生成バインダーが使うスコープマスクは、メンバーの種類によって異なります。
 
 | メンバーの種類 | スコープマスク | 動作 |
 | --- | --- | --- |
@@ -122,19 +122,19 @@ val.position = position;
 | セッターと状態を変更するメソッド | `Self` | 変更できるのは、自分のコンテンツ内にあるオブジェクトだけです。引数に渡すオブジェクトもチェックされます。 |
 | 静的メンバー | `Self` または `Self` と `ExternalContent` | 対象のスコープは `Any` として渡されるため、スコープのチェックは常に通ります。適用されるのはオーナーのチェックだけです。 |
 
-自動生成されたバインダーは、すべてオーナーに `Any` を渡します。ただし、現在のゲームビルドで `CVRScriptContext` が認識するのは `CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）だけです。アバターのルートのオーナーは `None` になり、オーナーマスクが `Any` でもチェックに失敗します。そのため、アバタースクリプトでは `CheckAccess` を実行する Unity の呼び出しがすべて拒否されます。[権限](../permissions.md)を参照してください。
+自動生成バインダーが渡すオーナーマスクはすべて `Any` ですが、現在のゲームビルドでは `CVRScriptContext` が `CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）しか認識しません。アバターのルートはオーナーコンテキストが `None` となり、オーナーマスクが `Any` でも、アバタースクリプトからの Unity API の呼び出しは `CheckAccess` を通るものすべてが拒否されます。判定の詳細は[権限](../permissions.md)に記載しています。
 
-チェックに失敗すると、ゲスト内で `WasmAccessDeniedException` が発生します。たとえば `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` というメッセージが出ます。また、メインスレッド以外からバインディングを呼び出すと、どのバインディングでも `InvalidOperationException` が発生します。
+アクセスが拒否されると、ゲスト側で `WasmAccessDeniedException` が発生し、たとえば `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` のように理由が示されます。また、バインディングはすべてメインスレッドからの呼び出しを前提としており、別のスレッドから呼び出すと `InvalidOperationException` が発生します。
 
-### レイキャストや重なり判定が返すオブジェクト
+### レイキャストと重なり判定の戻り値 [#objects-returned-by-raycasts-and-overlaps]
 
-`Physics.Raycast`、`OverlapSphere` などのクエリは、プレイヤー、アバター、他のプロップ、ゲーム自体に属するコライダーを返すことがあります。`WasmScripting.WasmAccessManager.GetWrappedObjectScope` は、シーン内に存在する各オブジェクトに `Self`（自分のコンテンツ内）または `ExternalContent`（`ABI_INTERNAL_OBJECT` タグが付いたものを含む、それ以外のオブジェクト）を割り当てます。そのため、現在のゲームビルドでは、こうしたコライダーの `transform`、`gameObject`、`parent`、`position` の読み取りはチェックを通ります。ゲームの列挙型には `GameInternal` も定義されていますが、割り当てられることはありません。
+`Physics.Raycast` や `OverlapSphere` などの物理クエリでは、プレイヤー、アバター、ほかのプロップ、ゲーム自体に属するコライダーが返ることがあります。`WasmScripting.WasmAccessManager.GetWrappedObjectScope` は、シーン内に存在する各オブジェクトに、スクリプトが属するコンテンツ内なら `Self`、それ以外なら `ExternalContent`（`ABI_INTERNAL_OBJECT` タグ付きのオブジェクトも含む）を割り当てます。そのため、現在のゲームビルドでは、こうして取得したコライダーから `transform`、`gameObject`、`parent`、`position` を読み取る際にアクセスチェックを通過できます。ゲームの列挙型に定義されている `GameInternal` は、どのオブジェクトにも割り当てられません。
 
-呼び出しで例外が発生するのは、ハンドルのスコープが `None` の場合（プレハブアセット）、ハンドルを取得した後にオブジェクトが破棄された場合（無効になったハンドルで `WasmInvalidHandleException` が発生）、対象のセッターを呼び出した場合（`Self` スコープが必要）の 3 つです。ヒットしたオブジェクトの階層をたどる前に `WasmUtils.GetScopeContext(obj)` を確認しておけば、わずかな手間でこれらの例外を避けられます。[プロップのスクリプティングガイド](../prop-scripting.md#raycasting-from-a-prop)を参照してください。
+例外が発生するのは、ハンドルのスコープが `None` の場合（プレハブアセット）、取得後に対象が破棄されてハンドルが無効になった場合（`WasmInvalidHandleException`）、対象のセッターを呼び出した場合（スコープに `Self` が必要）の 3 通りです。ヒットしたオブジェクトの階層をたどる前に `WasmUtils.GetScopeContext(obj)` でスコープを調べておくと、少ない手間でこれらの例外を避けられます。確認方法は[プロップのスクリプティングガイド](../prop-scripting.md#raycasting-from-a-prop)で説明しています。
 
-## ガード
+## ガード [#guards]
 
-一部のバインディングは Unity を直接呼び出さず、ガードクラスを経由します。ガードには `WasmScripting.WasmEngineGuards`、`WasmScripting.WasmGlobalStateGuards`、`WasmScripting.WasmShaderGuards`、`WasmScripting.WasmTextureGuards`、`WasmScripting.WasmInputGate` があり、CCK 側でも同じクラスが `WasmScripting` 名前空間（Assembly-CSharp.dll）に用意されています。
+一部のバインディングは、ガードクラスを経由して Unity の API を呼び出します。該当するのは `WasmScripting.WasmEngineGuards`、`WasmScripting.WasmGlobalStateGuards`、`WasmScripting.WasmShaderGuards`、`WasmScripting.WasmTextureGuards`、`WasmScripting.WasmInputGate` で、CCK 側でも Assembly-CSharp.dll の `WasmScripting` 名前空間に対応するクラスが定義されています。
 
 | ガード | 制限内容 |
 | --- | --- |
@@ -144,14 +144,14 @@ val.position = position;
 | `WasmEngineGuards` | `Light.cullingMask` への書き込みでは、レイヤー 13～15（マスク `57344`）が除外されます。`AudioClip.Create` では、チャンネル数が 1～8、サンプルレートが 1000～192000 Hz、サンプルの総数が最大 48,000,000 という制限があります。`AudioSource.PlayClipAtPoint` と `GameObject.AddComponent<AudioSource>` は、出力をワールドのオーディオミキサーグループに送ります。`Destroy` は、コンテンツの後片付け用リストからも対象を取り除きます。 |
 | `WasmInputGate` | メニューにフォーカスがあるときなど、CVR が入力を遮断している間は、`Input` の読み取りで `0`、`false`、空文字列のいずれかが返ります。 |
 
-ワールドをアンロードすると、`WasmGlobalStateGuards.RestoreAll` がグローバル状態をリセットします。`Time.timeScale = 1` に設定し、重力を `(0, -9.81, 0)` に戻し、2D のレイヤー衝突マスクをすべて復元して、シャドウ距離とカスケードも元に戻します。上記のシェーダー、テクスチャ、NavMesh の後片付けも行います。
+ワールドのアンロード時には `WasmGlobalStateGuards.RestoreAll` がグローバル状態をリセットします。`Time.timeScale = 1` で時間スケールを初期値に戻すほか、重力を `(0, -9.81, 0)` に戻し、2D のレイヤー衝突マスク、シャドウ距離、カスケードもすべて復元します。上の表に挙げたシェーダー、テクスチャ、NavMesh の後処理もこのときに行います。
 
-## 互換インポート
+## 互換インポート [#compatibility-imports]
 
-以前のゲームビルドでは、`Legacy2022Links.Register` を `RegisterWorld` と `RegisterProp` の両方の末尾で呼び出し、リンカーで同じ名前の定義を上書きできるようにしていました。以前の公開 API を対象にビルドしたモジュールが引き続きリンクできるように、旧 Unity 2022 バインダーのインポート名を約 130 個定義していました。該当するのは、`PhysicMaterial_*`（Unity 6 では型名が `PhysicsMaterial`）、`OffMeshLink_*`、`NavMeshLinkInstance_*`、従来の `Physics2D` と `Rigidbody2D` のメンバー、いくつかの `TMP_Text` のメンバーです。このバインダーはゲームにだけ存在し、CCK には含まれていませんでした。
+以前のゲームビルドでは、リンカーで同名の定義を上書きできるようにしたうえで、`Legacy2022Links.Register` を `RegisterWorld` と `RegisterProp` の末尾で呼び出していました。これにより、Unity 2022 のバインダーで使われていた約 130 個のインポート名を定義し直し、以前の公開 API を対象にビルドしたモジュールも引き続きリンクできるようにしていました。対象には `PhysicMaterial_*`（Unity 6 での型名は `PhysicsMaterial`）、`OffMeshLink_*`、`NavMeshLinkInstance_*`、旧来の `Physics2D` と `Rigidbody2D` のメンバー、`TMP_Text` の一部のメンバーが含まれます。この互換バインダーは、当初からゲームにのみ含まれていました。
 
-このサイトが対象とする public-scripting ビルドでは、このバインダーは登録されなくなりました。public-nightly では引き続き登録されます。CCK の WASM モジュールは現在もこれらの名前をインポートするため、ゲームは空のスタブで補います。これらを使うスクリプトはコンパイルもロードもできますが、呼び出しても何も起きず、既定値が返ります。対象の名前と代替 API は[公開されていない API](not-exposed.md#unity-2022-names-the-game-no-longer-binds)を参照してください。
+このページが対象とする public-scripting ビルドでは互換バインダーの登録が廃止されましたが、public-nightly では引き続き登録されます。CCK の WASM モジュールは今も旧来の名前をインポートしており、public-scripting ではゲームが対応するインポートを空のスタブで補います。そのため、該当の API を使うスクリプトはコンパイルもロードもできますが、呼び出しても何も起きず、既定値だけが返ります。該当する名前と代替 API は[公開されていない API](not-exposed.md#unity-2022-names-the-game-no-longer-binds)で確認できます。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[バインディング一覧](bindings-surface.mdx)にはすべてのバインド済みの型があり、ワールド専用の型には印が付いています。バインディングのない API は[公開されていない API](not-exposed.md)を参照してください。[権限](../permissions.md)にはスコープとオーナーの規則がまとめられています。`CVR` インポートモジュールは [CVR のホスト関数](cvr-bindings.md)を参照してください。
+[バインディング一覧](bindings-surface.mdx)ではバインドされている型をすべて確認でき、ワールド専用の型には目印が付いています。バインディングのない機能は[公開されていない API](not-exposed.md)、スコープとオーナーの規則は[権限](../permissions.md)、`CVR` インポートモジュールの詳細は [CVR のホスト関数](cvr-bindings.md)に記載しています。

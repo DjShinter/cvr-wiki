@@ -1,15 +1,15 @@
 ---
-title: "Send brugerdefinerede hændelser til et script"
-description: "Kald en global funktion i et andet Lua-script med CallGlobalFunction."
+title: "Brugerdefinerede hændelser mellem scripts"
+description: "Kald til en global funktion i et andet Lua-script via CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Du kan kalde en funktion i et andet script ved at binde dets `CVRLuaClientBehaviour` i `BoundObjects` og kalde `CallGlobalFunction("Name", ...)` på komponenten. Modtagerscriptet skal blot have en global funktion med det navn.
+Et script kan kalde en funktion i et andet script via modtagerens `CVRLuaClientBehaviour`. Bind komponenten i `BoundObjects`, og brug `CallGlobalFunction("Name", ...)` på den. Modtagerscriptet skal blot definere en global funktion med det angivne navn.
 
-## Afsenderscript
+## Afsenderscript [#sending-script]
 
-Bind modtagerens Lua-komponent som `OtherScript` i afsenderens Bound Objects.
+Tilføj modtagerscriptets Lua-komponent som `OtherScript` i afsenderens Bound Objects.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Modtagerscript
+## Modtagerscript [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Bemærkninger
+## Funktioner og rækkevidde [#notes]
 
-Du kan kun kalde globale funktioner på denne måde. Gør funktioner `local`, hvis de kun skal kunne bruges i dit eget script. Kald til hændelsesfunktioner som `Update` og `OnTriggerEnter` bliver afvist.
+Kun globale funktioner kan kaldes på denne måde, så deklarér en funktion som `local`, hvis den skal være utilgængelig for andre scripts. Kald med navne på hændelsesfunktioner som `Update` og `OnTriggerEnter` afvises.
 
-Begge scripts kører på samme klient uden at sende noget til andre spillere. Under [Lua-komponenten](../api/lua-behaviour) kan du se, hvilke andre medlemmer du kan bruge via en reference til komponenten.
+Begge scripts kører på samme klient, så der sendes ingen data til andre spillere. De øvrige medlemmer, som en reference til komponenten giver adgang til, er beskrevet under [Lua-komponenten](../api/lua-behaviour).

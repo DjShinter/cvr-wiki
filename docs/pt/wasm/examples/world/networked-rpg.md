@@ -1,20 +1,20 @@
 ---
 title: RPG em rede
-description: Um RPG multijogador para mundos em que o jogador com o menor ID de rede coordena o grupo. Os membros ganham XP, sobem de nível e veem os atributos uns dos outros por meio de uma cópia sincronizada do estado.
+description: RPG multijogador para mundos em que o jogador com o menor ID de rede coordena o grupo. Os membros ganham XP, sobem de nível e consultam os atributos uns dos outros em uma cópia sincronizada do estado do grupo.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 sourceHash: "6dbf374bdd64"
 ---
 
-Esta é a versão multijogador do [RPG](rpg.md), com um grupo de até 64 jogadores no mesmo mundo. Um jogador assume a autoridade, mantém o estado oficial do grupo (`List<PartyMember>`) e processa todas as ações. Os outros jogadores enviam solicitações `MSG_ATTACK`, `MSG_REST` ou `MSG_JOIN_REQUEST`. A autoridade valida e aplica as solicitações e envia uma cópia completa do estado a todos. A autoridade é o jogador com o menor ID de rede, que cada cliente identifica por conta própria com `Player.GetAllPlayers()`. O estado fica só na memória. Ele dura enquanto alguém que tem a última cópia ainda estiver na instância e se perde quando todos saem. Se você quiser manter o estado por mais tempo, use `FileStorage` para salvá-lo. O script usa `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` e `Networking`.
+A versão multijogador do [RPG](rpg.md) reúne até 64 jogadores em um grupo no mesmo mundo. O jogador que assume a autoridade mantém o estado de referência do grupo (`List<PartyMember>`) e processa todas as ações. Quando os demais enviam solicitações `MSG_ATTACK`, `MSG_REST` ou `MSG_JOIN_REQUEST`, a autoridade as valida e aplica antes de enviar uma cópia completa do estado a todos. Cada cliente consulta `Player.GetAllPlayers()` para determinar quem tem o menor ID de rede e, portanto, detém a autoridade. Como o estado fica apenas na memória, só é preservado enquanto alguém com a última cópia permanecer na instância e se perde quando todos saem. Para preservá-lo por mais tempo, use `FileStorage`. O script usa `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` e `Networking`.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
-Adicione dois rótulos TMP. Use `partyLabel` para mostrar os atributos de cada membro e `statusLabel` para mostrar o resultado das ações. Adicione os botões Attack e Rest e ligue-os aos métodos marcados com `[ExternallyVisible]`, respectivamente `OnAttackClicked` e `OnRestClicked`. Adicione um componente `NetworkedRpg` à raiz do mundo.
+Adicione dois rótulos do TMP, `partyLabel` para listar os atributos de cada membro e `statusLabel` para mostrar o resultado das ações. Adicione os botões Attack e Rest e vincule-os aos respectivos métodos com o atributo `[ExternallyVisible]` (`OnAttackClicked` e `OnRestClicked`). Coloque o componente `NetworkedRpg` no GameObject raiz do mundo.
 
-## Modelo de autoridade
+## Modelo de autoridade [#authority-model]
 
-`Networking.GetInstanceOwner()` seria a escolha natural para identificar a autoridade, mas na build atual do jogo é uma implementação vazia que não retorna um jogador real. Por isso, uma condição como `GetInstanceOwner() == LocalPlayer.PlayerObject` nunca é verdadeira em nenhum cliente. O próprio script escolhe a autoridade. `GetAuthority()` retorna o jogador com o menor ID de rede em `Player.GetAllPlayers()`. Como o servidor atribui os IDs de rede e todos os clientes recebem os mesmos valores, todos escolhem o mesmo jogador. A ordem de `GetAllPlayers()` varia entre clientes, então use os IDs para fazer a escolha.
+O proprietário da instância seria a escolha natural para assumir a autoridade, mas, na build atual do jogo, `Networking.GetInstanceOwner()` é uma implementação vazia que não retorna um jogador real. Assim, a condição `GetInstanceOwner() == LocalPlayer.PlayerObject` nunca é verdadeira em nenhum cliente. O script escolhe a autoridade com `GetAuthority()`, que retorna o jogador com o menor ID de rede na lista de `Player.GetAllPlayers()`. Como os IDs são atribuídos pelo servidor e têm os mesmos valores em todos os clientes, a escolha sempre recai sobre o mesmo jogador. Desconsidere a ordem de `GetAllPlayers()`, pois ela varia de um cliente para outro.
 
 ```mermaid
 sequenceDiagram
@@ -28,7 +28,7 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Protocolo de mensagens
+## Protocolo de mensagens [#message-protocol]
 
 | Marcador | Nome | Origem → Destino | Pacote de dados |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ sequenceDiagram
 | 3 | `MSG_ATTACK` | qualquer jogador → autoridade | (vazio) |
 | 4 | `MSG_REST` | qualquer jogador → autoridade | (vazio) |
 
-Os dados de cada membro ocupam 18 bytes.
+A mensagem reserva 18 bytes para os dados de cada membro.
 
 ```text
 [2 bytes] netId (short)
@@ -47,27 +47,27 @@ Os dados de cada membro ocupam 18 bytes.
 [4 bytes] xp (int)
 ```
 
-Uma cópia do estado com quatro jogadores ocupa 77 bytes. O marcador ocupa 1 byte, a contagem de membros ocupa 4 bytes e os dados dos membros ocupam 4 × 18 bytes. O script cria o `BufferWriter` com essa capacidade exata (`5 + party.Count * 18`) e o buffer cresce se precisar de mais espaço.
+Com quatro jogadores, a cópia do estado ocupa 77 bytes, dos quais 1 corresponde ao marcador, 4 à contagem de membros e 4 × 18 aos dados dos membros. O script cria o `BufferWriter` com a capacidade exata para esses dados (`5 + party.Count * 18`), e o buffer cresce conforme necessário.
 
-## Decisões de implementação
+## Decisões de implementação [#design-notes]
 
-Guarde o estado do grupo em uma estrutura compacta (`PartyMember`) com apenas os campos que você replica. Deixe identificadores internos do Unity, como `Player` ou `Transform`, fora do estado replicado. Envie `netId` e procure o jogador localmente com `Player.GetAllPlayers()` quando precisar dele. Para identificar o jogador, use `GetNetworkId()` na sessão atual ou `GetUserId()` para uma identidade persistente, que exige `AccessUserIdentity`. Nomes de usuário podem mudar, então evite `GetUsername()` para esse fim.
+Guarde o estado do grupo em uma estrutura compacta (`PartyMember`) que contenha apenas os campos a replicar. Mantenha referências do Unity, como `Player` ou `Transform`, fora desse estado. Envie `netId` e, quando for preciso localizar o jogador, consulte `Player.GetAllPlayers()` no cliente local. Para identificar o jogador, use `GetNetworkId()` se bastar um ID válido na sessão ou `GetUserId()` se for necessário um ID persistente, que exige `AccessUserIdentity`. Nunca use `GetUsername()` para esse fim, pois o nome de usuário pode mudar.
 
-O grupo continua existindo após uma transferência de autoridade. Quando um jogador sai, `OnPlayerLeft` chama `IsAuthority(player)` passando o jogador que saiu para que ele seja ignorado, pois ainda pode aparecer na lista enquanto o evento é processado. Se quem saiu era a autoridade, o jogador com o próximo menor ID de rede passa na verificação. Como ele já tem a última cópia que recebeu, adiciona a si mesmo se estiver fora do grupo, remove quem saiu e reenvia o estado a todos. Cada cópia recebida pode substituir a anterior. Se o `MSG_JOIN_REQUEST` de quem acabou de entrar cruzar com um `MSG_STATE` em trânsito, esse jogador recebe dois estados em sequência e fica com o segundo.
+O grupo se mantém quando há uma transferência de autoridade. Quando um jogador sai, `OnPlayerLeft` passa esse jogador a `IsAuthority(player)` para excluí-lo da verificação, pois ele ainda pode constar na lista durante o processamento do evento. Se quem saiu detinha a autoridade, a verificação passa a reconhecer o jogador com o menor ID de rede entre os que ficaram. A partir da última cópia do estado que recebeu, a nova autoridade inclui a si mesma no grupo se ainda não fizer parte dele, remove quem saiu e reenvia o estado a todos. Uma cópia recebida pode sobrescrever a anterior. Se o `MSG_JOIN_REQUEST` de quem entrou depois cruzar com um `MSG_STATE` em trânsito, o cliente recebe duas cópias em rápida sequência e passa a usar a segunda.
 
-Aceite `MSG_STATE` apenas da autoridade atual. Confira `sender == GetAuthority()` antes de alterar o estado e valide os limites do array ao receber a mensagem. Um remetente mal-intencionado pode declarar `count = 2147483647`. Imponha um limite razoável (64 neste exemplo) antes de alocar memória.
+Aceite `MSG_STATE` apenas da autoridade atual. Ao receber a mensagem, confira `sender == GetAuthority()` antes de alterar o estado e valide os limites do array. Como um remetente mal-intencionado pode declarar `count = 2147483647`, imponha um limite razoável, de 64 neste exemplo, antes de alocar memória.
 
-Envie o estado a todos só quando ele mudar, como quando um ataque acerta, um jogador entra ou sai, ou ocorre uma transferência de autoridade. Uma cópia completa do estado é mais simples que enviar alterações separadas por atributo e ocupa pouco espaço nessa escala. Um protocolo que só envia as diferenças começa a valer a pena com centenas de membros ou com dados de posição mais detalhados.
+Envie o estado a todos somente quando houver uma mudança, seja por um ataque que atinge o alvo, pela entrada ou saída de um jogador ou pela transferência de autoridade. Nessa escala, uma cópia completa do estado ocupa pouco espaço e é mais simples de enviar do que atualizações incrementais por atributo. As atualizações incrementais começam a compensar quando há centenas de membros ou quando os dados de posição são mais detalhados.
 
-Antes de salvar `party` em `FileStorage`, decida como o estado salvo passa para a próxima autoridade quando a atual sai. Acrescente persistência de dados só se o jogo precisar dela e planeje essa transferência primeiro.
+Antes de gravar `party` em `FileStorage`, considere como o estado passa para a próxima autoridade quando a atual deixa a instância, pois a persistência de dados torna essa transferência mais complexa. Só implemente a persistência se o jogo precisar dela e, nesse caso, planeje a transferência primeiro.
 
-## Validador
+## Validador [#validator]
 
-Cole `NetworkedRpg.cs` no [validador](../../validator.mdx) com o contexto **World**. O script define os eventos de jogo `OnPlayerJoined` e `OnPlayerLeft`.
+Cole `NetworkedRpg.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. O script define os eventos do jogo `OnPlayerJoined` e `OnPlayerLeft`.
 
-`PartyMember` é uma estrutura de tipos primitivos marcada com `[Serializable]`. Isso permite marcar `List<PartyMember>` com `[WasmSerialized]`. A estrutura é declarada como `partial`, como todo tipo serializável personalizado, para que o gerador de código-fonte do CCK possa estendê-la.
+Como `PartyMember` é uma estrutura com campos de tipos primitivos e o atributo `[Serializable]`, é possível marcar `List<PartyMember>` com `[WasmSerialized]`. Assim como os demais tipos serializáveis personalizados, a estrutura é declarada como `partial` para que o gerador de código-fonte do CCK possa estendê-la.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Ideia |
 | --- | --- |
@@ -76,7 +76,7 @@ Cole `NetworkedRpg.cs` no [validador](../../validator.mdx) com o contexto **Worl
 | Inventário e itens deixados por inimigos | Guarde os itens em um array separado para cada membro, pois um campo do tipo array faria `PartyMember` deixar de ser uma estrutura simples. Envie só a alteração quando um item cair. |
 | Chat do grupo | Use um marcador `MSG_CHAT` com uma string gravada por `BufferWriter.Write(string)`. A autoridade reenvia a mensagem a todos e pode filtrar spam. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using System;
@@ -337,6 +337,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Rede](../../networking.md) explica SendType, endereçamento e MTU. A seção de [eventos de rede](../../events.md#networking-events) lista `OnPlayerJoined` e `OnPlayerLeft`, usados na transferência de autoridade. Para ver uma máquina de estados mais simples com uma única autoridade, consulte [Jogo por turnos](turn-based.md).
+A página [Rede](../../networking.md) trata de SendType, endereçamento e MTU, e a seção [Eventos de rede](../../events.md#networking-events) lista `OnPlayerJoined` e `OnPlayerLeft`, que acionam a transferência de autoridade. Para um exemplo mais simples de máquina de estados com uma única autoridade, consulte [Jogo por turnos](turn-based.md).

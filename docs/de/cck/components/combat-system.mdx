@@ -1,101 +1,101 @@
 ---
 title: "Combat System"
-description: "Weltkomponente, die dem lokalen Spieler Lebenspunkte, Rüstung und Schild für PvP und PvE gibt. Sie kümmert sich auch um Regeneration, Respawns, Schadenszahlen und Kampfereignisse."
+description: "Komponente für Welten mit PvP oder PvE, die dem lokalen Spieler Lebenspunkte, Rüstung und Schild zuweist und Regeneration, Respawns, Schadenszahlen und Kampfereignisse steuert."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-Füge deiner Welt ein Combat System hinzu, wenn Spieler Lebenspunkte, Rüstung und Schild haben sollen. Die Komponente kümmert sich um Regeneration, Respawns, Schadenszahlen und Kampfereignisse und arbeitet mit [Damage](damage) und dem [Game Instance Controller](game-instance-controller) zusammen.
+In Welten, in denen Spieler Lebenspunkte, Rüstung und Schild erhalten sollen, kommt ein Combat System zum Einsatz. Die Komponente steuert Regeneration, Respawns, Schadenszahlen und Kampfereignisse und arbeitet mit der Komponente [Damage](damage) und dem [Game Instance Controller](game-instance-controller) zusammen.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Freigegeben für Welten" variant="success" />
 
-## Lebenspunkte, Rüstung und Schild
+## Lebenspunkte, Rüstung und Schild [#health-armor-and-shield]
 
-`CombatSystem` erbt von `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`). Auf dieser Basisklasse beruht auch [Object Health](object-health), und alle Felder in der folgenden Tabelle stammen von ihr.
+`CombatSystem` erbt sämtliche Felder der folgenden Tabelle von `Health` (`ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`), der Basisklasse, auf der auch die Komponente [Object Health](object-health) beruht.
 
 | Feld | Standardwert | Beschreibung |
 |------|--------------|--------------|
-| `referenceID` | GUID bei `Reset()` | Schreibgeschützte Kennung. Lass sie unverändert. Zur Laufzeit ersetzt das Spiel sie durch die ID des lokalen Spielers. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Lebenspunkte zu Beginn eines Spiels oder einer Runde und Höchstwert für Lebenspunkte. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Wartezeit bis zum Beginn der Regeneration in Sekunden, Lebenspunkte pro Sekunde und der Wert, bis zu dem sich die Lebenspunkte regenerieren. |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | Start- und Höchstwert der Rüstung. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Funktioniert wie bei den Lebenspunkten, gilt aber für die Rüstung. |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Start- und Höchstwert des Schilds. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Funktioniert wie bei den Lebenspunkten, gilt aber für den Schild. |
+| `referenceID` | GUID bei `Reset()` | Schreibgeschützte Kennung, die unverändert bleiben muss. Zur Laufzeit setzt das Spiel dafür die ID des lokalen Spielers ein. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Anfangswert für die Lebenspunkte zu Beginn eines Spiels oder einer Runde sowie der Höchstwert. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Wartezeit bis zur Regeneration in Sekunden, Anzahl der regenerierten Lebenspunkte pro Sekunde und Grenzwert, bei dem die Regeneration endet. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Anfangs- und Höchstwert der Rüstung. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Wartezeit, Rate und Grenzwert für die Regeneration der Rüstung, entsprechend den Lebenspunkten. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Anfangs- und Höchstwert des Schilds. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Wartezeit, Rate und Grenzwert für die Regeneration des Schilds, entsprechend den Lebenspunkten. |
 
-Die Regeneration setzt ein, wenn seit dem letzten Schaden `delay` Sekunden vergangen sind. Sie läuft nur, solange der Spieler nicht am Boden liegt und die Rate ungleich null ist.
+Die Regeneration setzt ein, sobald seit dem letzten erlittenen Schaden `delay` Sekunden vergangen sind. Voraussetzung ist, dass der Spieler kampffähig ist und die Regenerationsrate von null abweicht.
 
-## Schadenszahlen
+## Schadenszahlen [#damage-numbers]
 
-Diese Felder stehen unter der Überschrift `UI`, die in CCK 4.0.2 zu `Health` hinzugekommen ist.
-
-| Feld | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `enableDamageNumbers` | `bool` | `false` | Zeigt bei jedem verursachten Schaden eine schwebende Zahl an der Trefferposition an. |
-| `customDamageNumbers` | `bool` | `false` | Erstellt für diese Komponente ein eigenes Partikelsystem für Schadenszahlen, damit du eine eigene Zifferntextur und eigene Farben verwenden kannst. |
-| `damageNumberSheet` | `Texture2D` | keine | Zifferntextur, die als `_DamageNumberSheet` an das Partikelmaterial übergeben wird. Beispieltexturen liegen in `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | Rot | Wird als `_DamageColor` übergeben. |
-| `healingColor` | `Color` | Grün | Wird als `_HealingColor` übergeben. |
-
-Die Zifferntextur und die beiden Farben kommen nur zum Einsatz, wenn `customDamageNumbers` aktiv ist.
-
-## Allgemeine Einstellungen und Respawn
+Die Felder stehen im Abschnitt `UI`, den CCK 4.0.2 für `Health` eingeführt hat.
 
 | Feld | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `friendlyFire` | `bool` | `false` | Erlaubt Spielern, Teammitgliedern Schaden zuzufügen. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Legt fest, was passiert, wenn ein Spieler zu Boden geht. Die Werte stehen in der nächsten Tabelle. |
-| `respawnPoint` | `Transform` | keiner | Ziel für `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Wartezeit in Sekunden bis zum Respawn, nachdem der Spieler zu Boden gegangen ist. Ein negativer Wert schaltet den automatischen Respawn ab. |
+| `enableDamageNumbers` | `bool` | `false` | Sobald Schaden zugefügt wird, erscheint eine schwebende Zahl an der Trefferposition. |
+| `customDamageNumbers` | `bool` | `false` | Erzeugt für diese Komponente ein separates Partikelsystem für Schadenszahlen, damit sich eine eigene Zifferntextur und eigene Farben verwenden lassen. |
+| `damageNumberSheet` | `Texture2D` | keine | Zifferntextur, die das Spiel als `_DamageNumberSheet` an das Partikelmaterial übergibt. Das CCK liefert Beispiele unter `Assets/CVR.CCK/Assets/Textures/` mit (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | Rot | Farbe für Schaden, die das Spiel als `_DamageColor` übergibt. |
+| `healingColor` | `Color` | Grün | Farbe für Heilung, die das Spiel als `_HealingColor` übergibt. |
 
-Für `RespawnBehavior` gibt es vier Werte.
+Das Spiel verwendet die eingestellte Zifferntextur und die beiden Farben nur bei aktiviertem `customDamageNumbers`.
+
+## Allgemeine Einstellungen und Respawn [#general-and-respawn]
+
+| Feld | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `friendlyFire` | `bool` | `false` | Legt fest, ob Spieler Mitgliedern des eigenen Teams Schaden zufügen können. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Bestimmt, was geschieht, wenn der Spieler zu Boden geht. Die verfügbaren Werte sind unten aufgeführt. |
+| `respawnPoint` | `Transform` | keiner | Ziel-Transform für `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Zeit in Sekunden zwischen dem Ausfall des Spielers und dem Respawn. Bei einem negativen Wert entfällt der automatische Respawn. |
+
+Für `RespawnBehavior` sind vier Werte vorgesehen.
 
 | Wert | Verhalten |
 |------|-----------|
-| `RespawnOnWorld` (0) | Lässt den Spieler am Spawnpunkt von [CVR World](cvr-world) wieder erscheinen. |
-| `RespawnOnPoint` (1) | Teleportiert den Spieler zu `respawnPoint`. |
-| `RespawnInPlace` (2) | Belebt den Spieler dort wieder, wo er zu Boden gegangen ist. |
-| `None` (3) | Deaktiviert den automatischen Respawn. Ruf `RespawnIfNecessary()` selbst auf. |
+| `RespawnOnWorld` (0) | Der Spieler respawnt am Spawnpunkt der Komponente [CVR World](cvr-world). |
+| `RespawnOnPoint` (1) | Der Spieler wird zu `respawnPoint` teleportiert. |
+| `RespawnInPlace` (2) | Der Spieler wird an der Stelle wiederbelebt, an der er zu Boden gegangen ist. |
+| `None` (3) | Der automatische Respawn entfällt, sodass `RespawnIfNecessary()` ausdrücklich aufgerufen werden muss. |
 
-Wenn ein Spieler zu Boden geht, lässt er alles fallen, was er gerade hält. Bis zum Respawn kann er sich weder bewegen noch mit Objekten interagieren.
+Sobald ein Spieler zu Boden geht, lässt er alle gehaltenen Gegenstände fallen. Bis zum Respawn kann er sich weder bewegen noch interaktive Objekte benutzen.
 
-## Ereignisse
+## Ereignisse [#events]
 
-| Ereignis | Wird ausgelöst, wenn |
+| Ereignis | Auslösebedingung |
 |----------|----------------------|
-| `playerDownEvent` | die Lebenspunkte des lokalen Spielers auf 0 fallen. |
-| `playerHitEvent` | eine [Damage](damage)-Komponente den lokalen Spieler trifft. |
-| `playerRespawnEvent` | der Spieler wieder erscheint, nachdem er zu Boden gegangen ist. |
-| `playerRevitalizeEvent` | der Spieler außerhalb der Regeneration Lebenspunkte erhält. |
-| `playerDownedEvent` (PVP) | ein anderer Spieler die Lebenspunkte des lokalen Spielers auf 0 bringt. |
-| `downedAnotherPlayerEvent` (PVP) | der lokale Spieler die Lebenspunkte eines anderen Spielers auf 0 bringt. |
-| `playerGotHitEvent` (PVP) | die Damage-Komponente eines anderen Spielers den lokalen Spieler trifft. |
-| `hitAnotherPlayerEvent` (PVP) | der lokale Spieler einen anderen Spieler mit einer Damage-Komponente trifft. |
+| `playerDownEvent` | Die Lebenspunkte des lokalen Spielers sinken auf 0. |
+| `playerHitEvent` | Der lokale Spieler wird durch eine Komponente vom Typ [Damage](damage) getroffen. |
+| `playerRespawnEvent` | Der Spieler respawnt, nachdem er zu Boden gegangen ist. |
+| `playerRevitalizeEvent` | Der Spieler erhält Lebenspunkte aus einer anderen Quelle als der Regeneration. |
+| `playerDownedEvent` (PVP) | Ein anderer Spieler senkt die Lebenspunkte des lokalen Spielers auf 0. |
+| `downedAnotherPlayerEvent` (PVP) | Der lokale Spieler senkt die Lebenspunkte eines anderen Spielers auf 0. |
+| `playerGotHitEvent` (PVP) | Der lokale Spieler wird von der Komponente Damage eines anderen Spielers getroffen. |
+| `hitAnotherPlayerEvent` (PVP) | Der lokale Spieler trifft einen anderen Spieler über die Komponente Damage. |
 
-Die Basisklasse hat außerdem ein `damageReceivedEvent`. Es ist im Inspector ausgeblendet und durchläuft beim Laden der Welt wie alle hier aufgeführten serialisierten UnityEvents den Ereignisfilter des Spiels.
+Zur Basisklasse gehört außerdem `damageReceivedEvent`. Obwohl es im Inspector verborgen ist, unterliegt es wie jedes andere serialisierte UnityEvent dem Ereignisfilter, den das Spiel beim Laden der Welt auf alle hier aufgeführten Ereignisse anwendet.
 
-## Globale Shader-Werte
+## Globale Shader-Eigenschaften [#shader-globals]
 
-Das Spiel setzt diese Werte in jedem Frame.
+Das Spiel aktualisiert die folgenden globalen Shader-Eigenschaften in jedem Frame.
 
-| Globale Variable | Wert |
+| Globale Eigenschaft | Wert |
 |------------------|------|
 | `_CVRCombatSystemHealth` | `(currentHealth, healthMaxAmount, healthRegenerationDelay, Time.time - healthRegenerationTimer)` |
 | `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## Hinweise
+## Hinweise [#notes]
 
-Es ist immer nur ein Combat System aktiv, weil das Spiel die statische `CombatSystem.Instance` in `Start` setzt.
+Es ist jeweils nur ein Combat System aktiv, weil das Spiel die statische Referenz `CombatSystem.Instance` in `Start` setzt.
 
-Die Spielversion von `Health` hat außerdem das Feld `controlMode` (`Local` oder `Server`). Regeneration und Schaden über Zeit werden nur im Modus `Local` berechnet. Das CCK serialisiert dieses Feld nicht.
+Im Spiel besitzt `Health` zusätzlich das Feld `controlMode` (`Local` oder `Server`). Das Spiel berechnet Regeneration und Schaden über Zeit nur im Modus `Local`. Das Feld wird vom CCK nicht serialisiert.
 
-`RespawnIfNecessary()` ist öffentlich. Du kannst die Methode aufrufen, um einen Respawn zu erzwingen, solange der Spieler am Boden ist.
+Über die öffentliche Methode `RespawnIfNecessary()` lässt sich ein Respawn erzwingen, solange der Spieler kampfunfähig ist.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [Damage](damage), [Object Health](object-health) und [Game Instance Controller](game-instance-controller).
+[Damage](damage), [Object Health](object-health) und [Game Instance Controller](game-instance-controller)
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CombatSystem` und `ABI.CCK.Scripts.Health`, beide in `Assembly-CSharp.dll`.
+Die Klassen `ABI.CCK.Components.CombatSystem` und `ABI.CCK.Scripts.Health` liegen beide in `Assembly-CSharp.dll`.

@@ -1,29 +1,29 @@
 ---
 title: "CVR Data Store"
-description: "Opslag voor sleutel-waardeparen die je invult in de Inspector en die het spel laadt als een dictionary met getypeerde waarden die scripts kunnen lezen en wijzigen."
+description: "Sleutel-waardeopslag die in de Inspector wordt ingevuld. Het spel laadt de waarden met hun type in een dictionary die code kan uitlezen en wijzigen."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-Met `CVRDataStore` vul je in de Inspector een lijst in met sleutels en waarden van een bepaald type. Je kunt er getallen, tekenreeksen, vectoren, kleuren, objectreferenties en arrays van die typen in kwijt. Tijdens het uitvoeren zet het spel de lijst om in een dictionary op de component, die je vanuit code kunt lezen en wijzigen. Het spel slaat de waarden tijdens het uitvoeren niet op en synchroniseert ze ook niet.
+In de Inspector van `CVRDataStore` staat een lijst waarin elke waarde een naam en een type krijgt. De lijst kan getallen, tekenreeksen, vectoren, kleuren en objectreferenties bevatten, evenals arrays van al die typen. Tijdens het uitvoeren zet het spel de lijst om in een dictionary op de component, zodat code de waarden kan uitlezen en wijzigen. Het spel bewaart die gegevens niet blijvend en synchroniseert ze niet.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-In de Inspector zie je de lijst Data Store Items. Je kunt de volgorde aanpassen. Elk item heeft deze velden.
+De Inspector toont de lijst Data Store Items, waarvan de volgorde aanpasbaar is. Elke vermelding heeft de volgende velden.
 
 | Veld | Beschrijving |
 |------|--------------|
-| `key` | Naam van de waarde. Nieuwe items beginnen met `NewKey`. |
-| `type` | Een van de ondersteunde typen hieronder. |
-| `isArray` | De schakelaar Array. Uit bewaart één waarde, aan bewaart een array van dat type. |
-| value | De waarde of elementen van de array. Voor Unity-objecten kun je een GameObject of een van zijn componenten selecteren. |
+| `key` | Naam van de waarde, bij een nieuwe vermelding standaard `NewKey`. |
+| `type` | Type van de waarde, met de opties in de tabel hieronder. |
+| `isArray` | De schakelaar Array bepaalt of de vermelding één waarde (uit) of een array van het gekozen type (aan) bevat. |
+| value | De waarde of de elementen van de array. De objectkiezer voor Unity-objecten accepteert een GameObject of een component daarop. |
 
-De lijst die je bewerkt, bestaat alleen in de editor. Bij validatie verpakt de component de items in zijn geserialiseerde gegevens, met `serializedBytes` voor de gegevens en `serializedUnityObjects` voor objectreferenties.
+De bewerkbare lijst is alleen in de editor beschikbaar. Bij validatie verpakt de component de gegevens uit de lijst in de geserialiseerde velden `serializedBytes` en, voor objectreferenties, `serializedUnityObjects`.
 
-### Ondersteunde typen
+### Ondersteunde typen [#supported-types]
 
 | Type | Losse waarde | Array |
 |------|--------------|-------|
@@ -45,23 +45,23 @@ De lijst die je bewerkt, bestaat alleen in de editor. Bij validatie verpakt de c
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## Runtime-API
+## Runtime-API [#runtime-api]
 
-Bij het deserialiseren pakt de component de gegevens uit in een dictionary met getypeerde waarden. Daar kun je met deze openbare methoden bij.
+Bij het deserialiseren pakt de component de gegevens uit en zet die in een dictionary met getypeerde waarden. De volgende openbare methoden geven toegang tot die dictionary.
 
 | Methode | Beschrijving |
 |---------|--------------|
-| `bool SetValue<T>(string key, T value)` | Voegt de sleutel toe of werkt hem bij als het opgeslagen type exact `T` is. Geeft `false` terug als het type afwijkt. |
-| `bool SetValueForce<T>(string key, T value)` | Stelt de waarde voor de sleutel in en vervangt zo nodig het opgeslagen type. |
-| `bool TryGetValue<T>(string key, out T value)` | Leest de waarde als de sleutel bestaat en het type overeenkomt. |
-| `bool HasKey(string key)` | Geeft aan of de sleutel bestaat. |
-| `bool HasKey<T>(string key)` | Geeft aan of de sleutel bestaat met type `T`. |
-| `bool RemoveKey(string key)` | Verwijdert de sleutel. |
-| `void Clear()` | Verwijdert alle sleutels. |
-| `string[] GetAllKeys()` | Geeft alle huidige sleutels terug. |
-| `Type GetValueType(string key)` | Geeft het opgeslagen type van de sleutel terug, of `null` als de sleutel ontbreekt. |
+| `bool SetValue<T>(string key, T value)` | Voegt een ontbrekende sleutel toe. Bestaat de sleutel al, dan is de waarde alleen te wijzigen als het opgeslagen type exact `T` is. Bij een afwijkend type geeft de methode `false` terug. |
+| `bool SetValueForce<T>(string key, T value)` | Stelt de waarde in, waarbij de methode het opgeslagen type vervangt als dat afwijkt. |
+| `bool TryGetValue<T>(string key, out T value)` | Leest de waarde uit als de dictionary de sleutel bevat en het type overeenkomt. |
+| `bool HasKey(string key)` | Controleert of de dictionary de sleutel bevat. |
+| `bool HasKey<T>(string key)` | Controleert of de dictionary de sleutel bevat en het opgeslagen type `T` is. |
+| `bool RemoveKey(string key)` | Haalt de opgegeven sleutel uit de dictionary. |
+| `void Clear()` | Maakt de dictionary leeg door alle sleutels te verwijderen. |
+| `string[] GetAllKeys()` | Geeft de sleutels terug die op dat moment in de dictionary staan. |
+| `Type GetValueType(string key)` | Geeft het type terug dat bij de sleutel is opgeslagen, of `null` als de sleutel ontbreekt. |
 
-De typen moeten exact overeenkomen, behalve bij Unity-objecten. Een opgeslagen object komt overeen met elk `UnityEngine.Object`-type. Daardoor kun je het uitlezen als het specifieke type dat je nodig hebt.
+De typen moeten exact overeenkomen, behalve bij Unity-objecten. Een opgeslagen Unity-object voldoet aan de typecontrole voor elk `UnityEngine.Object`-type, zodat het als het gewenste specifieke type is uit te lezen.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## Gedrag
+## Gedrag [#behaviour]
 
-De waarden horen bij één instantie van de component. Wijzigingen gaan niet over het netwerk en verdwijnen zodra de content wordt ontladen.
+Elke instantie van de component heeft eigen waarden. Wijzigingen blijven lokaal doordat het spel ze niet synchroniseert, en gaan verloren zodra het spel de content uit het geheugen haalt.
 
-Via de contentdescriptors kun je direct bij de opslag op hun eigen GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) en [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` en `CVRWorld`) hebben elk een eigenschap `DataStore`. Die geeft de `CVRDataStore` op hun GameObject terug, of `null` als die ontbreekt.
+De contentdescriptors [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) en [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` en `CVRWorld`) geven elk rechtstreeks toegang tot de opslag op hun eigen GameObject. Hun eigenschap `DataStore` geeft de `CVRDataStore` op dat object terug, of `null` als die component ontbreekt.
 
-Het spel heeft ook overloads van `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` en `Clear` voor Lua. Die zetten Lua-waarden om naar de opgeslagen typen en omgekeerd. Lua krijgt arrays terug als tabellen. In deze build stelt het Lua-wrappertype voor `CVRDataStore` alleen de standaardleden van de component beschikbaar. Controleer dus de Lua-bindingen voordat je op de overloads rekent.
+Voor Lua bevat het spel ook overloads van `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` en `Clear`. Die zetten Lua-waarden om naar de typen in de opslag en omgekeerd, waarbij Lua arrays als tabellen terugkrijgt. In deze build biedt de Lua-wrapper voor `CVRDataStore` alleen toegang tot de standaardonderdelen van de component. Controleer daarom de Lua-bindings voordat een script van deze overloads afhankelijk wordt.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Gebruik [CVR Variable Buffer](cvr-variable-buffer) voor één floatwaarde die interactables en parameterstreams kunnen lezen en schrijven. De code staat in `ABI.CCK.Components.CVRDataStore` en `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll`, en in `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.
+Een [CVR Variable Buffer](cvr-variable-buffer) volstaat voor één floatwaarde die interactables en parameterstreams kunnen uitlezen en instellen. De code staat in `ABI.CCK.Components.CVRDataStore` en `ABI_RC.Core.Base.UGCDescriptor` in `Assembly-CSharp.dll`. De editorcode staat in `CVRDataStoreEditor` in `Assembly-CSharp-Editor.dll`.

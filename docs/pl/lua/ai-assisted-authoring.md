@@ -1,15 +1,15 @@
 ---
-title: "Pisanie skryptów z pomocą AI"
-description: "Jak skłonić Claude, Gemini, ChatGPT lub lokalny model do korzystania z funkcji dostępnych w API Lua w ChilloutVR. Instrukcja systemowa, strony referencyjne i lista kontrolna przed publikacją."
+title: "Pisanie skryptów Lua z pomocą AI"
+description: "Prompt systemowy, dokumentacja i lista kontrolna pomagające pisać skrypty zgodne z API Lua w ChilloutVR z pomocą Claude, Gemini, ChatGPT lub lokalnego modelu."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Modele językowe domyślnie piszą w standardowym Lua. Gdy nie znają API CVR, wymyślają je i sięgają po funkcje takie jak `io.open`, `socket.http` czy `os.execute`. Wklej poniższe ograniczenia do instrukcji systemowej, wskaż modelowi strony referencyjne i przed publikacją sprawdź każde wywołanie w [katalogu powiązań](/lua/api/bindings/).
+Modele językowe domyślnie piszą kod w standardowym Lua. Bez znajomości API CVR potrafią wymyślać jego funkcje albo sięgać po niedostępne wywołania, takie jak `io.open`, `socket.http` czy `os.execute`. Wklej poniższe ograniczenia do promptu systemowego, wskaż modelowi dokumentację API, a przed publikacją porównaj każde wywołanie z [katalogiem powiązań](/lua/api/bindings/).
 
-## Instrukcja systemowa
+## Prompt systemowy [#system-prompt]
 
-Wklej poniższy blok tam, gdzie twoje narzędzie przyjmuje instrukcje systemowe. Może to być projekt w Claude, Gem w Gemini, instrukcje niestandardowe w ChatGPT albo wiersz `SYSTEM` w pliku Modelfile narzędzia Ollama. Tyle kontekstu zwykle wystarcza, żeby model przestał wymyślać funkcje.
+Wklej poniższy blok jako prompt systemowy w instrukcjach projektu w Claude, w Gemie w Gemini, w instrukcjach niestandardowych ChatGPT lub w wierszu `SYSTEM` pliku Modelfile w Ollama. To minimum informacji, które pozwala uniknąć większości przypadków, w których model wymyśla funkcje.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Strony dla modelu
+## Dokumentacja dla modelu [#pages-to-give-the-model]
 
-Poproś model o otwarcie tych stron albo sam wklej ich treść do rozmowy.
+Poleć modelowi, żeby otworzył poniższe strony, lub wklej ich treść do rozmowy.
 
-| Strona | Co znajdzie tam model |
+| Strona | Informacje dla modelu |
 | --- | --- |
-| `/lua/api/bindings/` i podlinkowane strony modułów | Wszystkie typy dostępne w Lua, pogrupowane według modułu ładowanego przez `require()`. |
-| `/lua/api/context-and-permissions/` | Zasady dostępu. Bez nich model pisze wywołania, które podczas działania zgłaszają wyjątki. |
-| `/lua/api/globals/` | Nazwy dostępnych elementów globalnych. |
-| `/lua/api/events/` | Nazwy i argumenty funkcji obsługujących zdarzenia. |
-| `/lua/api/storage/` | Trwały zapis danych, dzięki któremu model nie musi sięgać po `io.open`. |
-| `/lua/security/` | Przydaje się, gdy model próbuje „zaszyfrować” hasło wpisane na stałe w kodzie. |
-| `/lua/examples/` i `/lua/recipes/` | Gotowe przykłady rozwiązań. |
+| `/lua/api/bindings/` i wskazane tam strony modułów | Pełny wykaz typów dostępnych w Lua według modułów ładowanych przez `require()`. |
+| `/lua/api/context-and-permissions/` | Model dostępu. Bez tych zasad model językowy proponuje wywołania, które podczas działania skryptu zgłaszają wyjątki. |
+| `/lua/api/globals/` | Wykaz nazw elementów globalnych faktycznie dostępnych w grze. |
+| `/lua/api/events/` | Nazwy funkcji obsługi zdarzeń wraz z argumentami. |
+| `/lua/api/storage/` | Trwały zapis danych przez API, dzięki któremu model nie musi używać `io.open`. |
+| `/lua/security/` | Zasady bezpieczeństwa przydatne, gdy model próbuje „zaszyfrować” hasło zapisane na stałe w kodzie. |
+| `/lua/examples/` i `/lua/recipes/` | Gotowe rozwiązania typowych zadań. |
 
-Jeśli twoje narzędzie może otwierać strony (Claude z dostępem do stron, Gemini z Grounding, ChatGPT z przeglądaniem), poproś je o otwarcie tych adresów, żeby odpowiedź opierała się na dokumentacji.
+Jeśli narzędzie obsługuje pobieranie stron (Claude z dostępem do stron WWW, Gemini z Grounding lub ChatGPT z przeglądaniem), poleć modelowi otworzyć te adresy. Dzięki temu model może oprzeć odpowiedź na dokumentacji bez polegania na wiedzy z treningu.
 
-## Wskazówki dla poszczególnych narzędzi
+## Wskazówki dla poszczególnych narzędzi [#tool-notes]
 
 | Narzędzie | Wskazówki |
 | --- | --- |
-| Claude | Wklej blok do instrukcji projektu. Poproś o otwarcie stron referencyjnych przed napisaniem kodu i o dodawanie komentarzy tylko wtedy, gdy powód zastosowania danego rozwiązania jest niejasny. |
-| Gemini | Wklej blok do instrukcji Gema. Gemini szybciej wraca do standardowego Lua, więc w długich rozmowach przypominaj mu o ograniczeniach. |
-| ChatGPT | Użyj instrukcji niestandardowych albo projektu. Modele rozumujące dobrze sobie radzą, gdy najpierw poprosisz je o wymienienie powiązań, których zamierzają użyć. |
-| Modele lokalne | W pliku Modelfile zapisz ograniczenia krótko i wprost. Małe modele często wymyślają API. Pomaga rozbicie zadania na dwa etapy. Poproś najpierw o plan, a potem o kod. |
+| Claude | Umieść blok w instrukcjach projektu i poleć modelowi otworzyć dokumentację przed pisaniem kodu. Poproś o komentarze tylko tam, gdzie z kodu trudno wywnioskować, dlaczego zastosowano dane rozwiązanie. |
+| Gemini | Umieść blok w Gemie. W dłuższej rozmowie przypominaj o ograniczeniach, ponieważ Gemini szybciej wraca do standardowego Lua. |
+| ChatGPT | Umieść blok w instrukcjach niestandardowych lub w projekcie. Modele rozumujące dają dobre wyniki, gdy najpierw przedstawią listę powiązań, z których zamierzają skorzystać. |
+| Modele lokalne | W pliku Modelfile sformułuj ograniczenia krótko i jednoznacznie. Małe modele często wymyślają API, dlatego podziel zadanie na dwa etapy. Poproś najpierw o plan, a dopiero potem o kod. |
 
-## Szablon prośby
+## Szablon polecenia dla modelu [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Gdy model najpierw wymieni moduły i zdarzenia i zaczeka na twoje potwierdzenie, możesz wychwycić większość wymyślonych elementów API, zanim trafią do kodu.
+Jeśli model najpierw wymieni moduły i zdarzenia, a z pisaniem zaczeka na potwierdzenie, większość wymyślonych elementów API można wychwycić, zanim trafią do kodu.
 
-## Częste błędy
+## Typowe błędy [#common-mistakes]
 
-| Błąd | Co się dzieje |
+| Błąd | Działanie w grze lub zalecane postępowanie |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Żaden z tych modułów się nie załaduje, bo Lua w ChilloutVR nie ma dostępu do sieci. |
-| `io.open`, `os.execute` | Te funkcje są niedostępne. Do trwałego zapisu użyj `Storage`, a do odczytu czasu `UnityEngine.Time` albo `os.time()`. |
-| `pcall` / `error` | Biblioteka obsługi błędów nie jest ładowana. Sprawdź wartości przed wywołaniem, na przykład za pomocą `IsValid`. |
-| `debug.*`, `load`, `loadstring` | Te funkcje są niedostępne. |
-| Elementy globalne zapisane małą literą lub wymyślone przez model (`players`, `boundObjects`, `PublicBin`) | Dostępne nazwy znajdziesz na stronie [Elementy globalne](/lua/api/globals/). |
-| Długie współprogramy do odmierzania czasu | Skrypt reaguje na zdarzenia, więc czas lepiej odmierzać w `Update()`. |
-| Podmienianie działania udostępnionych typów w trakcie działania skryptu | Obiekty Unity i CVR udostępnione przez klasy opakowujące mają typ userdata. Wywołanie na nich `setmetatable` się nie powiedzie. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Lua w ChilloutVR nie obsługuje komunikacji sieciowej, więc żaden z tych modułów się nie wczyta. |
+| `io.open`, `os.execute` | Funkcje są niedostępne. Do trwałego zapisu danych użyj `Storage`, a do odczytu czasu użyj `UnityEngine.Time` lub `os.time()`. |
+| `pcall` / `error` | Środowisko uruchomieniowe nie wczytuje biblioteki obsługi błędów, więc zamiast przechwytywać błędy, sprawdź wartości przed wywołaniem funkcji, na przykład za pomocą `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Środowisko uruchomieniowe nie udostępnia tych funkcji. |
+| Nazwy elementów globalnych zapisane od małej litery lub wymyślone przez model (`players`, `boundObjects`, `PublicBin`) | Poprawne nazwy podaje strona [Elementy globalne](/lua/api/globals/). |
+| Długotrwałe korutyny do odmierzania czasu | Skrypt reaguje na zdarzenia, więc do odmierzania czasu lepiej nadaje się `Update()`. |
+| Zmiana zachowania typów udostępnianych przez powiązania w trakcie działania skryptu | Obiekty opakowujące typy Unity i CVR mają w Lua typ userdata, dlatego wywołanie na nich `setmetatable` się nie powiedzie. |
 
-## Lista kontrolna przed publikacją
+## Lista kontrolna przed publikacją [#checklist-before-you-ship]
 
-1. Każde wywołanie `require(...)` ładuje jeden z ośmiu dostępnych modułów.
-2. Każde wywołanie metody ma odpowiednik w katalogu powiązań. Wklej skrypt z powrotem do rozmowy razem ze stroną katalogu i poproś model o wskazanie wywołań, których nie znalazł w dokumentacji.
-3. Na najwyższym poziomie skryptu znajdują się tylko deklaracje i funkcje obsługi zdarzeń.
-4. W kodzie nie ma wpisanych na stałe haseł ani innych sekretów (zobacz [Bezpieczeństwo](/lua/security/)).
-5. Wywołania dostępne tylko dla właściciela są poprzedzone sprawdzeniem `IsWornByMe` lub `IsSpawnedByMe`.
-6. Skrypt zapisuje tylko dane pod tymi kluczami, których zamierzasz używać. Dane w prywatnym magazynie pozostają między sesjami.
+1. Sprawdź, czy każde wywołanie `require(...)` odwołuje się do jednego z ośmiu dostępnych modułów.
+2. Sprawdź, czy dokumentacja powiązań obejmuje każdą wywoływaną metodę. Wklej skrypt ponownie do rozmowy wraz ze stroną katalogu i poproś model o wskazanie wywołań, których nie potrafi odnaleźć w dokumentacji.
+3. Pozostaw na najwyższym poziomie skryptu wyłącznie deklaracje i funkcje obsługi zdarzeń.
+4. Usuń z kodu wszystkie zapisane na stałe sekrety (omawia je strona [Bezpieczeństwo](/lua/security/)).
+5. Przed każdym wywołaniem dostępnym tylko dla właściciela sprawdź warunek `IsWornByMe` lub `IsSpawnedByMe`.
+6. Ogranicz zapis do kluczy przewidzianych dla skryptu, ponieważ prywatny magazyn przechowuje wartości między sesjami.
 
-## Gdy model utknie
+## Co zrobić, gdy model nie radzi sobie z napisaniem skryptu? [#when-the-model-is-stuck]
 
-Podaj mu nazwę klasy opakowującej. W katalogu powiązań znajdziesz klasy takie jak `_LUAINSTANCE_ScriptedCamera`. Konkretna nazwa daje modelowi lepszy punkt odniesienia niż sam opis.
+Podaj modelowi nazwę klasy opakowującej z katalogu powiązań, na przykład `_LUAINSTANCE_ScriptedCamera`. Dokładna nazwa lepiej naprowadza model na właściwe API niż sam opis.
 
-Zanim model napisze skrypt, zapytaj go, jak sprawdzić w grze, czy skrypt działa. Jeśli to też nie pomoże, spróbuj innego modelu. Poszczególne modele mylą się w różnych miejscach.
+Jeszcze przed napisaniem skryptu poproś model, żeby opisał sposób sprawdzenia jego działania w grze. Jeśli to również nie pomoże, wypróbuj inny model, ponieważ poszczególne modele popełniają różne błędy.
 
-## Zobacz też
+## Powiązane strony [#see-also]
 
-[Pierwsze kroki](/lua/getting-started/), [dokumentacja API](/lua/api/), [kontekst i uprawnienia](/lua/api/context-and-permissions/) oraz [wskazówki dotyczące bezpieczeństwa](/lua/security/).
+[Pierwsze kroki z Lua](/lua/getting-started/), [dokumentacja API](/lua/api/), [kontekst i uprawnienia](/lua/api/context-and-permissions/) oraz [zasady bezpieczeństwa](/lua/security/).

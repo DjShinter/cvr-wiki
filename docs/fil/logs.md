@@ -1,62 +1,62 @@
 ---
 title: "Mga log ng laro"
-description: "Alamin kung saan sine-save ng ChilloutVR ang log nito, paano mo ito mabubuksan mula sa laro, ano ang laman nito at saan makikita ang log ng Unity editor para sa mga CCK build."
+description: "Lokasyon at laman ng log ng ChilloutVR, pagbubukas nito mula sa laro, at lokasyon ng log ng Unity Editor para sa mga CCK build."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
 sourceHash: "b2193578d8d3"
 ---
 
-Kapag may problema sa laro, gaya ng naka-block na avatar, world na ayaw mag-load o script na iba ang ginagawa sa inaasahan mo, madalas nasa log ng laro ang sagot. Isinusulat ng ChilloutVR ang lahat sa karaniwang player log ng Unity na `Player.log`. Ito ang unang hihingin ng tutulong sa iyo.
+Karaniwang nasa log ng laro ang paliwanag kapag may naka-block na avatar, may world na hindi naglo-load o may script na hindi gumagana gaya ng inaasahan. Isinusulat ng ChilloutVR ang lahat sa karaniwang log ng Unity para sa laro, ang `Player.log`, kaya iyon ang unang hihingin ng sinumang tutulong sa pagsusuri ng problema.
 
-## Saan makikita ang log
+## Lokasyon ng log [#where-the-log-is]
 
-Sine-save ng laro ang `Player.log` sa persistent data path ng Unity. Para sa ChilloutVR, ito ang folder na `ChilloutVR\ChilloutVR` sa loob ng `AppData\LocalLow`.
+Isinusulat ng laro ang `Player.log` sa folder na ginagamit ng Unity para sa data na kailangang manatili sa pagitan ng mga session. Para sa ChilloutVR, ito ang `ChilloutVR\ChilloutVR` sa loob ng `AppData\LocalLow`.
 
-| System | Folder |
+| Sistema | Folder |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux gamit ang Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` sa loob ng Steam library kung saan naka-install ang laro |
+| Linux na may Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` sa Steam library kung saan naka-install ang laro |
 
-Sa Windows, puwede mong i-paste ang `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` diretso sa address bar ng Explorer o sa Run dialog (Win+R).
+Sa Windows, puwedeng direktang i-paste ang `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` sa address bar ng Explorer o sa Run dialog (Win+R).
 
-Tuwing binubuksan mo ang laro, gumagawa ito ng bagong `Player.log` at pinapalitan ng `Player-prev.log` ang pangalan ng nauna. Kunin ang log bago mo i-restart ang laro. Kung na-restart mo na nang isang beses, nasa `Player-prev.log` pa ang session na kailangan mo. Mawawala ito sa ikalawang restart.
+Sa bawat pagsisimula, gumagawa ang laro ng bagong `Player.log` at pinapalitan ng `Player-prev.log` ang pangalan ng naunang log. Kunin ang log bago i-restart ang laro. Kung minsan nang na-restart ang laro, nasa `Player-prev.log` pa ang log ng nakaraang session, pero mawawala ito sa ikalawang restart.
 
-## Pagbukas ng log mula sa laro
+## Pagbubukas ng log mula sa laro [#opening-it-from-the-game]
 
-Buksan ang main menu, pumunta sa Settings, piliin ang kategoryang Support at pindutin ang "Open Logs Folder". Sa Windows, bubukas ang Explorer na naka-select na ang `Player.log`. Kung wala pa ang file, folder lang ang bubukas. Sa Proton, sariling Explorer ng Wine ang bubuksan ng button, kaya mas mabilis buksan ang folder gamit ang path sa table sa itaas.
+Sa Main Menu, buksan ang Settings, piliin ang kategoryang Support at pindutin ang "Open Logs Folder". Sa Windows, bubukas ang Explorer at nakapili na ang `Player.log` (ang folder lamang ang bubukas kung wala pa ang file). Sa Proton, Explorer ng Wine ang binubuksan ng button sa halip na file manager ng desktop, kaya mas mabilis buksan ang folder gamit ang path sa talahanayan sa itaas.
 
-## Ano ang laman ng log
+## Laman ng log [#what-is-in-it]
 
-Nasa mga unang linya ang bersyon ng laro, ang Steam branch at build ID na ginagamit nito, at ang mga data path na ginamit nito sa pag-start. Isama ang mga iyon kapag nag-report ka ng problema dahil madalas magkaiba ang takbo ng public branch at ng mga branch na kailangan mong salihan, gaya ng public-nightly.
+Nakatala sa mga unang linya ang bersiyon ng laro, ang Steam branch at build ID na ginagamit nito, at ang mga path ng data na ginamit sa pagsisimula ng laro. Isama ang mga detalyeng ito sa pag-uulat ng problema dahil madalas magkaiba ang takbo ng laro sa public branch at sa mga branch na kailangang piliin muna, gaya ng public-nightly.
 
-May timestamp at pangalan ng method ang mga linyang isinulat ng sariling logger ng laro, gaya ng `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Walang timestamp ang mga linyang galing mismo sa Unity, at madalas may kasunod na ilang linya ng stack trace. Unahin ang mga error at exception. Para makita agad ang mga iyon, hanapin ang `Exception` o `Error` sa file.
+May timestamp at pangalan ng method na sumulat sa bawat linyang mula sa sariling logger ng laro, gaya ng `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Walang timestamp ang mga linyang direktang mula sa Unity, at madalas ay may kasunod na ilang linya ng stack trace. Unahin ang mga error at exception, na madaling makita kung hahanapin ang `Exception` o `Error` sa file.
 
-Gamitin ang mga prefix na ito para mahanap ang kailangan mo.
+Makatutulong ang mga prefix na ito sa paghahanap ng partikular na impormasyon.
 
-| Hanapin | Ipinapakita nito |
+| Hahanaping teksto | Kahulugan |
 | --- | --- |
-| `[AssetFilter]` | Content na sinusuri habang naglo-load. Makikita mo kung kailan nagsimulang i-filter ang isang avatar, prop o world (`AF0000`), gaano katagal ang pag-filter (`AF0002`), aling mga component ang hindi maalis (`AF0004`) at kung kailan sinubukang i-recover ang mga shader ng lumang content (`AF0010`). |
-| `[Lua]` | Output at mga error mula sa mga Lua script, kasunod ang path ng object na kinalalagyan ng script at ang pangalan ng script. |
-| `threw` | Nag-throw ng exception sa loob ng script ang isang WASM host function. Ipinaliliwanag ang mga linyang ito sa [Mga compiler error at pag-debug](/wasm/errors-and-debugging/). |
+| `[AssetFilter]` | Pagsusuri ng content habang naglo-load. Makikita kung kailan sinimulang i-filter ang isang avatar, prop o world (`AF0000`), gaano katagal ang pag-filter (`AF0002`), at aling mga component ang hindi maalis (`AF0004`). Nakatala rin ang mga pagtatangkang maibalik hangga't maaari ang mga shader ng lumang content (`AF0010`). |
+| `[Lua]` | Output at mga error ng mga Lua script, na sinusundan ng path ng object na kinalalagyan ng script at ng pangalan ng script. |
+| `threw` | Naglabas ng exception sa loob ng script ang isang WASM host function. Ipinaliliwanag ang mga linyang ito sa [Mga Error sa Pag-compile at Pag-debug](/wasm/errors-and-debugging/). |
 
-Sa iisang file napupunta ang `Debug.Log`, `Debug.LogWarning` at `Debug.LogError` mula sa mga WASM script, pati ang `print` mula sa mga Lua script. Walang sariling tag ang mga mensahe mula sa WASM, kaya simulan ang mga mensahe mo sa isang tag na madaling hanapin, gaya ng `[Door]`.
+Sa iisang file isinusulat ang mga mensahe mula sa `Debug.Log`, `Debug.LogWarning` at `Debug.LogError` ng mga WASM script at sa `print` ng mga Lua script. Walang sariling tag ang mga mensahe mula sa WASM, kaya lagyan ng madaling hanaping pananda ang unahan ng mensahe, gaya ng `[Door]`.
 
-## Pag-share ng log
+## Pagbabahagi ng log [#sharing-a-log]
 
-Plain text ang log, kaya puwede mo itong buksan sa kahit anong text editor at i-attach agad sa bug report o support post. Maaaring kasama rito ang username mo, ang mga ID ng mga world at content na na-load mo at ang mga path ng user folder mo sa Windows. Silipin muna ang laman bago mo i-post sa publiko.
+Plain text ang format ng log, kaya mabubuksan ito sa anumang text editor at puwedeng ilakip sa bug report o post para humingi ng suporta nang walang pagbabago sa file. Maaaring nakalagay rito ang username ng manlalaro, mga ID ng mga world at iba pang content na na-load, at mga path ng user folder ng manlalaro sa Windows, kaya suriin muna ang laman ng log bago ito i-post sa publiko.
 
-## Log ng Unity editor para sa mga CCK build
+## Log ng Unity Editor para sa mga CCK build [#the-unity-editor-log-cck-builds]
 
-Sa Unity Console lumalabas ang mga problemang nararanasan mo habang nagbi-build o nag-a-upload gamit ang CCK. Isinusulat din ng Unity ang mga ito sa log ng editor. Wala ang mga ito sa `Player.log`.
+Wala sa `Player.log` ang mga problemang lumilitaw habang nagbi-build o nag-a-upload gamit ang CCK. Makikita ang mga ito sa Unity Console at isinusulat din ng Unity sa log ng editor.
 
-| System | Log ng editor |
+| Sistema | Log ng editor |
 | --- | --- |
 | Windows | `%LOCALAPPDATA%\Unity\Editor\Editor.log` |
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Gaya ng player log, itinatabi ng Unity ang nakaraang session sa parehong folder bilang `Editor-prev.log`. Nasa log din ng editor ang mga detalye ng crash na hindi na naipakita ng Console.
+Gaya ng log ng laro, itinatabi ng Unity ang log ng nakaraang session sa parehong folder bilang `Editor-prev.log`. Nakatala rin sa log ng editor ang mga detalye kapag nag-crash ang editor at hindi na maipakita ng Unity Console ang mga ito.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Kung naka-Linux ka, nasa [ChilloutVR sa Linux](/linux/) ang mga solusyon sa karaniwang problema sa Proton. Kung script ang may problema, saklaw ng [Mga compiler error at pag-debug](/wasm/errors-and-debugging/) ang mga WASM error mula sa pag-build hanggang sa pagpapatakbo sa laro. Para sa pag-script gamit ang Lua, tingnan ang [seksyon ng Lua](/lua/).
+Nasa [ChilloutVR sa Linux](/linux/) ang mga solusyon sa karaniwang problema sa Proton. Para sa mga problema sa script, tinatalakay sa [Mga Error sa Pag-compile at Pag-debug](/wasm/errors-and-debugging/) ang mga error sa WASM mula sa pag-build hanggang sa pagpapatakbo sa laro. Saklaw naman ng [seksiyon ng Lua](/lua/) ang pag-script sa Lua.

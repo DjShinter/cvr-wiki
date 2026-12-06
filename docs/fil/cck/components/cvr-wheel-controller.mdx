@@ -1,70 +1,70 @@
 ---
 title: "CVR Wheel Controller"
-description: "Kinokontrol ang isang WheelCollider at itinutugma rito ang mga transform ng modelo ng gulong, axle at contact point."
+description: "Nagpapatakbo ng isang WheelCollider at itinutugma rito ang mga transform ng modelo ng gulong, axle at contact point."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
 sourceHash: "b8e044bab300"
 ---
 
-Ilagay ang Wheel Controller sa parehong GameObject ng `WheelCollider` na kailangan nito. Ipinapasa nito sa collider ang motor torque, brake torque at anggulo ng pagliko. Pagkatapos, itinutugma nito ang modelo ng gulong, axle at contact point sa collider. Karaniwan, [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ang nagtatakda ng mga value na ito para sa lahat ng gulong na hawak nito.
+Kailangan ng CVR Wheel Controller ang `WheelCollider` sa parehong GameObject. Ipinapasa ng controller sa collider ang motor torque, brake torque at anggulo ng pagliko, saka nito itinutugma sa galaw ng collider ang modelo ng gulong, axle at contact point. Karaniwang [CVR Wheel Hub Controller](cvr-wheel-hub-controller) na ang nagtatakda ng mga value sa bawat gulong na pinamamahalaan nito, kaya hindi na kailangang itakda ang mga iyon nang paisa-isa.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Kontrol
+## Mga value para sa pagpapatakbo ng gulong [#control]
 
-Kapag nag-assign ka ng Wheel Hub Controller, ito ang namamahala sa mga value na ito.
+Kapag may nakatalagang CVR Wheel Hub Controller, ang hub ang namamahala sa mga value na ito.
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `motorTorque` | `float` | `0` | Isinusulat sa `WheelCollider.motorTorque`. |
-| `brakeTorque` | `float` | `0` | Isinusulat sa `WheelCollider.brakeTorque`. |
-| `steerAngle` | `float` | `0` | Anggulo sa degrees na isinusulat sa `WheelCollider.steerAngle`. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | Kapag halos zero ang motor torque, itaas ang brake torque sa hindi bababa sa `1` para hindi gumalaw ang gulong. |
-| `stopTorqueInMidAir` | `bool` | `false` | Sa preview lang ng CCK editor. Walang motor torque habang nakaangat ang gulong. Walang ganitong field sa build ng laro, kaya wala itong epekto sa laro. |
+| `motorTorque` | `float` | `0` | Motor torque na isinusulat sa `WheelCollider.motorTorque`. |
+| `brakeTorque` | `float` | `0` | Brake torque na isinusulat sa `WheelCollider.brakeTorque`. |
+| `steerAngle` | `float` | `0` | Anggulo ng pagliko sa digri na isinusulat sa `WheelCollider.steerAngle`. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Kapag halos zero ang motor torque, itinataas ang brake torque sa hindi bababa sa `1` upang manatiling nakahinto ang gulong. |
+| `stopTorqueInMidAir` | `bool` | `false` | Pinipigil ang motor torque habang nakaangat sa lupa ang gulong. Sa preview lamang ito ng CCK editor gumagana dahil walang katumbas na field sa build ng laro. |
 
-## Mga nakakabit na transform para sa display
+## Mga nakaugnay na transform para sa display [#linked-display-transforms]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `viewModel` | `Transform` | Modelo ng gulong. Kinukuha nito ang posisyon at rotation ng gulong sa world space. |
-| `viewModelRotationOffset` | `Vector3` | Dagdag na Euler offset para maitama ang orientation ng modelo. |
-| `axle` | `Transform` | Posisyon lang ng gulong ang kinukuha nito. |
-| `contactPoint` | `Transform` | Inilalagay kung saan sumasayad sa lupa ang gulong, o sa posisyon ng gulong kapag nasa ere ito. |
+| `viewModel` | `Transform` | Modelo ng gulong na sumusunod sa posisyon at rotation ng gulong sa world space. |
+| `viewModelRotationOffset` | `Vector3` | Euler offset na idinaragdag sa rotation upang maitama ang orientation ng modelo. |
+| `axle` | `Transform` | Sumusunod lamang sa posisyon ng gulong. |
+| `contactPoint` | `Transform` | Inilalagay sa punto kung saan sumasayad ang gulong sa lupa. Kapag nakaangat ang gulong, inilalagay ito sa posisyon ng gulong mismo. |
 
-## Mga setting para sa wheel hub
+## Mga setting para sa wheel hub [#settings-for-the-wheel-hub]
 
-Binabasa ng hub ang mga setting na ito. Wala silang direktang epekto sa gulong.
+Binabasa ng hub ang mga setting na ito. Sa hub dumaraan ang epekto ng mga ito sa gulong.
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | Puwedeng iliko ng hub ang gulong na ito. |
-| `steerMultiplier` | `float` | `1` | Multiplier ng anggulo ng pagliko mula sa hub. Gumamit ng negatibong value para lumiko sa kabaligtarang direksiyon, gaya ng sa axle sa likod. |
-| `isMotorized` | `bool` | `false` | Nagpapadala ang hub ng motor torque sa gulong na ito. |
-| `isBraking` | `bool` | `false` | Nagpapadala ang hub ng brake torque sa gulong na ito. |
-| `isOnLeftSide` | `bool` | `false` | Minamarkahang nasa kaliwang bahagi ang gulong para sa skid steering. |
-| `sidewaysFriction` | `float` | `1` | Stiffness ng sideways friction sa normal na pagmamaneho. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Stiffness ng sideways friction kapag mas mababa ang bilis sa threshold ng hub para sa mabagal na skid steering. |
+| `isSteerable` | `bool` | `false` | Tinutukoy kung puwedeng iliko ng hub ang gulong. |
+| `steerMultiplier` | `float` | `1` | Multiplier na inilalapat sa anggulo ng pagliko mula sa hub. Kapag negatibo ang value, kabaligtaran ang direksiyon ng pagliko, gaya ng maaaring gawin sa likurang axle. |
+| `isMotorized` | `bool` | `false` | Tinutukoy kung padadalhan ng hub ng motor torque ang gulong. |
+| `isBraking` | `bool` | `false` | Tinutukoy kung padadalhan ng hub ng brake torque ang gulong. |
+| `isOnLeftSide` | `bool` | `false` | Nagtatalaga sa gulong sa kaliwang panig para sa skid steering. |
+| `sidewaysFriction` | `float` | `1` | Stiffness ng sideways friction sa karaniwang pagmamaneho. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Stiffness ng sideways friction kapag mas mababa ang bilis sa itinakdang limitasyon ng hub para sa mabagal na skid steering. |
 
-Sa runtime, pinapanatili rin ng laro ang reference na `managingHub`. Ang hub ang nagtatakda nito.
+Sa runtime, pinapanatili rin ng laro ang reference na `managingHub`, na itinatakda ng hub.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa bawat physics step, kinokopya ang mga value sa `WheelCollider`. Sumusunod sa physics rate ang bilang ng substep ng sasakyan. Humigit-kumulang 250 substep kada segundo ito, na nililimitahan sa 1 hanggang 20 kada step.
+Kinokopya sa `WheelCollider` ang mga value para sa pagpapatakbo ng gulong sa bawat physics step. Nakabatay sa physics rate ang bilang ng mga substep ng sasakyan. Humigit-kumulang 250 substep ang ginagawa kada segundo, na may limitasyong 1 hanggang 20 substep sa bawat physics step.
 
-Sa bawat frame, sumusunod ang mga transform para sa display sa pose ng gulong maliban kung kinematic ang Rigidbody ng hub na namamahala rito. Sa ganoong paraan, napapanatili ang animation ng sasakyan. Kapag naka-on ang mga runtime gizmo, iginuguhit din ng laro ang gulong na may mga label para sa motor, preno, anggulo, RPM at kung nakasayad ito sa surface.
+Sinusundan ng mga transform para sa display ang pose ng gulong sa bawat frame. Kung kinematic ang Rigidbody ng hub na namamahala sa gulong, hindi ginagalaw ang mga transform upang mapanatili ang animation ng sasakyan. Kapag naka-enable ang mga runtime gizmo, iginuguhit din ng laro ang gulong at nilalagyan ito ng mga label para sa motor, preno, anggulo, RPM at kung nakasayad ang gulong sa surface.
 
-## Mga method at property
+## Mga method at property [#methods-and-properties]
 
-| Miyembro | Paglalarawan |
+| Member | Paglalarawan |
 | --- | --- |
-| `IsGrounded()` | `true` habang nakasayad ang gulong sa isang surface. |
-| `GetRPM()` | Kasalukuyang RPM ng gulong. |
-| `sidewaysFrictionStiffness` | Property na nagbabasa o nagtatakda ng stiffness ng sideways friction ng WheelCollider. |
+| `IsGrounded()` | Ibinabalik ang `true` habang nakasayad ang gulong sa surface. |
+| `GetRPM()` | Ibinabalik ang kasalukuyang RPM ng gulong. |
+| `sidewaysFrictionStiffness` | Binabasa o itinatakda ang stiffness ng sideways friction ng WheelCollider. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Wheel Hub Controller](cvr-wheel-hub-controller) at [CVR Parameter Stream](cvr-parameter-stream).
+Tingnan din ang [CVR Wheel Hub Controller](cvr-wheel-hub-controller) at [CVR Parameter Stream](cvr-parameter-stream).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRWheelController` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRWheelController` sa `Assembly-CSharp.dll`.

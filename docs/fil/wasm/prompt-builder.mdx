@@ -1,20 +1,20 @@
 ---
 title: "Paggawa ng Prompt"
-description: "Gumawa ng prompt para sa AI assistant na magsusulat ng CVR WASM code. Piliin ang layunin, ang mga dapat sundin ng script at ang tool na gamit mo, saka kopyahin ang resulta."
+description: "Paggawa ng prompt para sa AI assistant na magsusulat ng CVR WASM code. Piliin ang layunin, ang mga tuntuning dapat sundin ng script at ang tool na gagamitin, saka kopyahin ang nabuong prompt."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Sagutan ang form sa ibaba at i-paste ang mabubuong prompt sa Claude, Gemini, ChatGPT o sa lokal mong model. Laging kasama sa resulta ang URL ng dokumentasyon para alam ng AI kung saan kukunin ang kasalukuyang impormasyon tungkol sa API.
+Punan ang form sa ibaba at i-paste ang nabuong prompt sa Claude, Gemini, ChatGPT o sa isang lokal na model. Laging kasama sa prompt ang URL ng dokumentasyon upang malaman ng AI kung saan kukunin ang kasalukuyang impormasyon tungkol sa API.
 
 <Aside type="tip">
-Nasa [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) ang system prompt na isang beses mo lang ise-set up sa bawat project, Gem o custom instructions. Dito mo gagawin ang mensaheng ipapadala mo para sa bawat gawain kapag naka-set up na ang system prompt.
+Makikita sa [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) ang system prompt na minsan lamang kailangang i-set up sa bawat project, Gem o custom instructions. Kapag naka-set up na ang system prompt, gamitin ang form sa pahinang ito upang buuin ang mensahe ng user para sa bawat gawain.
 </Aside>
 
 <PromptBuilder />
 
-## Paano ito gamitin kasama ng ibang page
+## Ugnayan sa ibang pahina ng dokumentasyon [#how-this-fits-with-the-rest-of-the-docs]
 
-I-set up nang isang beses ang system prompt sa tool mo bilang project instructions, custom instructions o `SYSTEM` sa Modelfile. Sundin ang [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Pagkatapos, gamitin ang form sa itaas para gawin ang mensaheng ipapadala mo para sa bawat script.
+I-set up nang isang beses ang system prompt sa napiling tool bilang project instructions, custom instructions o `SYSTEM` sa Modelfile, ayon sa [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Pagkatapos, gamitin ang form sa itaas upang buuin ang mensahe ng user na ipapadala para sa bawat script.
 
-Kapag hindi sigurado ang AI tungkol sa isang miyembro, kinukuha nito ang reperensiya ng mga binding sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/). May bersiyon ang reperensiyang iyon at kasalukuyan itong tumutugma sa CCK 4.0.3-Preview.2-WASM. Para sa mga partikular sa CVR, ginagamit nito ang seksiyong [Saklaw ng mga Binding na Partikular sa CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) sa page tungkol sa paggawa ng script.
+Kung may hindi matiyak ang AI tungkol sa isang member, kinukuha nito ang reperensiya mula sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/), na may mga bersiyon at kasalukuyang tumutugma sa CCK 4.0.3-Preview.2-WASM. Para sa anumang API na hindi bahagi ng karaniwang Unity, ginagamit ng AI ang seksiyong [Talaan ng mga binding na partikular sa CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) sa gabay sa pagsulat ng script.

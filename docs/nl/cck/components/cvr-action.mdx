@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "Verouderde component met een naam en een lijst met GameObjects als doel. De component is nooit in de client geïmplementeerd."
+description: "Verouderde component die een naam en een lijst met GameObjects als doel opslaat. De client heeft deze component nooit ondersteund."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` is een verouderde placeholder voor een naam en een lijst met GameObjects. In de client heeft de component nooit iets gedaan. Gebruik [CVR Interactable](cvr-interactable) als je iets wilt maken dat spelers kunnen activeren.
+De verouderde component `CVRAction` dient alleen als placeholder voor een naam en een lijst met GameObjects. In de client heeft de component nooit een functie gehad. Gebruik [CVR Interactable](cvr-interactable) voor handelingen die spelers zelf kunnen activeren.
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Niet toegestaan" variant="caution" /> <Badge text="Verouderd" variant="caution" />
 
-## Status
+## Status [#status]
 
-De CCK markeert de klasse met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt haar in het menu Add Component via `[AddComponentMenu("/")]`. Bij dat attribuut staat dat de component nooit aan de client is toegevoegd. De component staat ook buiten de toelatingslijst van het contentfilter en heeft tijdens het spelen geen effect. De CCK bevat de klasse nog zodat oude prefabs geladen kunnen worden.
+De CCK markeert de klasse als verouderd met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt de component in het menu Add Component via `[AddComponentMenu("/")]`. Bij dat laatste attribuut staat een opmerking dat de component nooit aan de client is toegevoegd. Doordat de component ook ontbreekt op de toelatingslijst van het contentfilter, heeft die tijdens het spelen geen effect. De klasse blijft beschikbaar in de CCK, zodat die oude prefabs nog kan deserialiseren.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `actionName` | `string` | Vrij in te vullen label onder de kop "Meta". |
-| `actionObjects` | `GameObject[]` | GameObjects waarop de actie werkt, onder de kop "Objects". |
+| `actionName` | `string` | Vrij te kiezen label onder Meta. |
+| `actionObjects` | `GameObject[]` | GameObjects die als doel van de actie dienen, onder Objects. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Interactable](cvr-interactable).
+Zie ook [CVR Interactable](cvr-interactable).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAction` in `Assembly-CSharp.dll`.

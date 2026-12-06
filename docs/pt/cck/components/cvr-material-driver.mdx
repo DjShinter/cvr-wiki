@@ -1,53 +1,57 @@
 ---
 title: "CVR Material Driver"
-description: "Define propriedades de materiais em um ou mais Renderers a partir de slots animáveis, com até 16 materiais por componente."
+description: "Usa slots animáveis para controlar propriedades de até 16 materiais por componente, em um ou mais renderizadores."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-O CVR Material Driver oferece 16 slots animáveis com quatro valores de ponto flutuante cada. Você vincula cada slot a uma propriedade de um material de um Renderer. Assim, uma animação pode controlar um único material de uma malha, mesmo que vários materiais dela usem o mesmo shader.
+O CVR Material Driver oferece 16 slots animáveis, cada um com quatro valores de ponto flutuante. Ao vincular um slot a uma propriedade de um material do renderizador, é possível animar esse material individualmente, mesmo quando outros materiais da malha usam o mesmo shader.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 |------|------|-----------|
-| `material01X` ... `material16W` | `float` | 64 valores distribuídos nos slots de `01` a `16`, nos canais `X`, `Y`, `Z` e `W`. Anime esses valores. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Bindings que você edita no Inspector personalizado. A primeira tarefa lê o slot `01`, a segunda lê o slot `02` e assim por diante. Só as 16 primeiras tarefas escrevem nos materiais. |
+| `material01X` ... `material16W` | `float` | 64 valores distribuídos entre os slots de `01` a `16`, nos canais `X`, `Y`, `Z` e `W`. Anime os valores desses canais. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Vínculos definidos no Inspector personalizado. A primeira tarefa lê o slot `01`, a segunda lê o slot `02` e assim por diante, mas só as 16 primeiras gravam valores nos materiais. |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|--------|-----------|
-| `Renderer` | `Renderer` | nenhum | Renderizador de destino. |
-| `Index` | `int` | `0` | Slot de material no renderizador. |
-| `PropertyName` | `string` | vazio | Propriedade de shader que recebe o valor. |
-| `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) ou `Color` (2). |
-| `RendererType` | `string` | vazio | Usado apenas no CCK. Nome do tipo do renderizador que o Inspector guarda em cache. |
-| `values` | `Vector4` | | Usado apenas no CCK para guardar o estado do Inspector. O jogo guarda separadamente o último valor escrito. |
+| `Renderer` | `Renderer` | nenhum | Renderizador ao qual o material está associado. |
+| `Index` | `int` | `0` | Índice do slot de material no renderizador. |
+| `PropertyName` | `string` | vazio | Propriedade do shader em que a tarefa grava o valor. |
+| `PropertyType` | `Type` | `Float` | Tipo de valor da propriedade, com as opções `Float` (0), `Vector4` (1) e `Color` (2). |
+| `RendererType` | `string` | vazio | Nome do tipo de renderizador que o Inspector mantém em cache, usado apenas no CCK. |
+| `values` | `Vector4` | | Estado do Inspector, usado apenas no CCK. O jogo mantém um registro próprio do último valor gravado. |
 
-### Tipos de propriedade
+### Tipos de propriedade [#property-types]
 
 | Tipo | Escrita |
 |------|---------|
-| `Float` | Apenas o canal X, via `SetFloat`. |
-| `Vector4` | Os quatro canais, via `SetVector`. |
-| `Color` | Os quatro canais em RGBA, via `SetColor`. |
+| `Float` | Grava apenas o canal X com `SetFloat`. |
+| `Vector4` | Grava os quatro canais com `SetVector`. |
+| `Color` | Grava os quatro canais como RGBA com `SetColor`. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Start`, o jogo identifica uma vez o material de cada tarefa. Ele usa o material compartilhado do renderizador no índice `Index`. Se uma tarefa estiver sem renderizador, o jogo a remove e põe a última tarefa no lugar dela, o que muda a associação entre tarefas e slots. Atribua um renderizador a cada tarefa para manter os slots que você definiu.
+Em `Start`, o jogo determina uma única vez o material de cada tarefa, consultando o material compartilhado do renderizador no índice `Index`. Se uma tarefa estiver sem renderizador, o jogo a remove e move a última tarefa para a posição liberada, alterando a correspondência entre as tarefas posteriores e os slots. Atribua um renderizador a cada tarefa para preservar a numeração dos slots.
 
-A cada `Update`, as tarefas restantes recebem os valores dos seus respectivos slots. A tarefa só escreve no material quando um valor muda. Para `Float`, só contam mudanças no canal X.
+A cada `Update`, as tarefas restantes recebem os valores dos slots correspondentes e só gravam no material quando um valor muda. Para `Float`, apenas mudanças no canal X provocam uma gravação.
 
-O jogo escreve diretamente no material compartilhado do renderizador, sem chamar `Renderer.materials` para criar uma cópia para cada renderizador controlado. Isso faz com que qualquer outro renderizador do mesmo conteúdo que use esse material também receba a alteração.
+Ao gravar no material compartilhado do renderizador sem chamar `Renderer.materials`, o jogo evita criar uma cópia por renderizador controlado. Por isso, a alteração aparece também nos outros renderizadores do mesmo conteúdo que usam o material.
 
-## Veja também
+:::note[Prévia na public-nightly]
+Desde a build 26961388 (2026-11-27), o jogo passou a compartilhar materiais entre os avatares e props carregados a partir do mesmo conteúdo. Com a opção experimental `ExperimentalContentFilterMinimalInstancing` ativada, como ocorre por padrão, o jogo só copia um material se ele usar uma textura de renderização, se o conteúdo tiver um script Lua ou WASM ou se o filtro de conteúdo de quem visualiza a cena substituir os shaders do material. Nos demais casos, todas as cópias carregadas do mesmo avatar ou prop usam o asset compartilhado do bundle. Como o CVR Material Driver grava no material compartilhado, a alteração pode aparecer em todas as cópias desse avatar ou prop na instância, mesmo quando apenas o Animator de uma delas controla os valores.
+:::
 
-Veja [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) e [CVR Global Shader Updater](cvr-global-shader-updater).
+## Tópicos relacionados [#related]
 
-## Código-fonte
+Consulte as páginas de [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) e [CVR Global Shader Updater](cvr-global-shader-updater).
 
-`ABI.CCK.Components.CVRMaterialDriver` e `ABI.CCK.Components.CVRMaterialDriverTask` em `Assembly-CSharp.dll`.
+## Código-fonte [#source]
+
+Os tipos `ABI.CCK.Components.CVRMaterialDriver` e `ABI.CCK.Components.CVRMaterialDriverTask` estão em `Assembly-CSharp.dll`.

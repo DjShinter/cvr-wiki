@@ -1,33 +1,33 @@
 ---
-title: "Override-pladser og lag"
-description: "Navne på override-pladser til animationsklip (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), de lagnavne spillet bruger, og hvordan emotes fra det ældre system styrer håndlagene."
+title: "Erstatningsklip og Animator-lag"
+description: "Navnene på pladserne til erstatningsklip (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), spillets konstanter for Animator-lagenes navne og håndlagenes vægt ved emotes fra det ældre system."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-Når din avatar afspiller en emote, skifter tilstand, sætter sig eller dør, slår spillet bestemte override-navne op på din avatars `AnimatorOverrideController`. Spillet bruger også navnene på fire Animator-lag. Mens en emote fra det ældre system afspilles, sætter spillet vægten af lagene `LeftHand` og `RightHand` til `0`, så håndbevægelserne ikke forstyrrer emote-animationen.
+Til emotes, skiftetilstande, siddeanimationer og dødsanimationen slår spillet bestemte navne på pladser til erstatningsklip op i avatarens `AnimatorOverrideController`. Spillet bruger også navnene på fire Animator-lag. Mens en emote fra det ældre system afspilles, sætter spillet vægten for `LeftHand` og `RightHand` til `0`, så håndlagenes animationer ikke forstyrrer emoten.
 
-## Override-pladser til emotes
+## Pladser til erstatningsklip for emotes [#emote-slots]
 
-| Pladsens navn | Standardklippets navn | Funktion |
+| Plads til erstatningsklip | Standardklip | Funktion |
 |-----------|-------------------|------|
 | `Emote1` | `Wave` | Standardemote 1 |
 | `Emote2` | `Bow` | Standardemote 2 |
-| `Emote3` | `Die` | Standardemote 3. Pladsen bruges også midlertidigt til at indsætte dødsanimationen (se nedenfor). |
+| `Emote3` | `Die` | Standardemote 3, hvis plads også bruges midlertidigt til dødsanimationen (se nedenfor). |
 | `Emote4` | `Backflip` | Standardemote 4 |
 | `Emote5` | `Point` | Standardemote 5 |
 | `Emote6` | `Sad` | Standardemote 6 |
 | `Emote7` | `Salute` | Standardemote 7 |
 | `Emote8` | `Dance` | Standardemote 8 |
 
-Begge kolonner findes som arrays. `AvatarAnimatorManager.DefaultEmoteSlotNames` indeholder navnene på pladserne (dem, `AnimatorOverrideController` slår op), og `AvatarAnimatorManager.DefaultEmoteNames` indeholder navnene på standardklippene.
+Navnene i de to første kolonner findes i hvert sit array. `AvatarAnimatorManager.DefaultEmoteSlotNames` indeholder de navne på pladserne til erstatningsklip, som `AnimatorOverrideController` slår op, mens `AvatarAnimatorManager.DefaultEmoteNames` indeholder navnene på standardklippene.
 
-Under opsætningen gennemgår `FindLegacyEmotesAndToggles()` listen `_originalOverrides` og gemmer navnet på erstatningsklippet for hver ændret plads i `_legacyOverrideEmoteNames`. Menuen bruger senere den liste som navne på dine emotes (`AvatarAnimatorManager.GetLegacyEmoteNames()`). Det navn, du giver klippet, er altså det, spillerne ser.
+Under opsætningen gennemgår `FindLegacyEmotesAndToggles()` listen `_originalOverrides` og gemmer navnet på hvert klip, der erstatter et standardklip på en plads, i `_legacyOverrideEmoteNames`. I menuen får hver emote senere sit navn fra det tilhørende erstatningsklip (`AvatarAnimatorManager.GetLegacyEmoteNames()`), så spillerne ser det navn, du har givet klippet.
 
-## Override-pladser til skiftetilstande
+## Pladser til erstatningsklip for skiftetilstande [#toggle-slots]
 
-| Pladsens navn | Indeks i listen over skiftetilstande |
+| Plads til erstatningsklip | Indeks i listen over skiftetilstande |
 |-----------|----------------------|
 | `ToggleDefault` | `0` (Default) |
 | `ToggleState1` | `1` |
@@ -38,27 +38,27 @@ Under opsætningen gennemgår `FindLegacyEmotesAndToggles()` listen `_originalOv
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-Menuteksterne kommer også fra navnene på erstatningsklippene (`AvatarAnimatorManager.GetLegacyToggleNames()`). Standardnavnene er `Default, State 1..State 7`. Heltalsparameteren `Toggle` i Animator vælger den aktive plads (se [Animator-parametre](/avatars/animator-parameters/)).
+Menuen viser også navnene på erstatningsklippene for skiftetilstande (`AvatarAnimatorManager.GetLegacyToggleNames()`), med `Default, State 1..State 7` som standardnavne. Heltalsparameteren `Toggle` i Animator afgør, hvilken plads der er aktiv (se [Animator-parametre](/avatars/animator-parameters/)).
 
-## Særlige override-pladser
+## Særlige pladser til erstatningsklip [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-`CVRSeat` bruger denne plads, når en siddeplads leverer sin egen siddeanimation. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` foretager dette kald:
+Når en siddeplads leverer sin egen siddeanimation, bruger `CVRSeat` denne plads. Metoden `PlayerSetup.SetSittingAnimation(AnimationClip clip)` indsætter klippet med følgende kald.
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-Standardcontrolleren har intet standardklip med det navn. Pladsen bruges kun til at indsætte et erstatningsklip.
+Standardcontrolleren har intet klip med pladsens navn, fordi pladsen udelukkende er beregnet til erstatningsklip.
 
-:::note[Coming in public-nightly]
-Fra build 27075534 (2026-12-02) indsætter spillet siddepladsens egen animation i `LocSitting` på alle kopier af din avatar, så andre spillere også ser den. Spillet sætter også animationen tilbage, hvis din avatar indlæses eller udskiftes, mens du bliver siddende.
+:::note[Kommende ændring i public-nightly]
+Fra build 27075534 (2026-12-02) indsætter spillet siddepladsens egen animation i `LocSitting` på alle klienters kopier af avataren, så andre spillere også ser den. Hvis avataren indlæses eller udskiftes, mens spilleren bliver siddende, indsætter spillet animationen igen.
 :::
 
-### `Emote3` (dødsanimation)
+### `Emote3` (dødsanimation) [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` erstatter midlertidigt klippet på pladsen `Emote3`, afspiller dødsanimationen og sætter derefter det oprindelige klip tilbage:
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` indsætter midlertidigt dødsanimationen på pladsen `Emote3`, afspiller den og gendanner derefter det tidligere klip.
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-Hvis du har sat dit eget klip på pladsen `Emote3` ("Die"), sætter spillet det tilbage, når dødsanimationen er færdig. Verdenen leverer selve dødsanimationen via kampsystemet.
+Hvis du har lagt dit eget klip på pladsen `Emote3` ("Die"), gendanner spillet det, når dødsanimationen er færdig. Selve dødsanimationsklippet kommer fra verdenens kampsystem, ikke fra avataren.
 
-## Konstanter for Animator-lagenes navne
+## Navnekonstanter for Animator-lag [#animator-layer-name-constants]
 
-`AvatarDefinitions` angiver fire lagnavne, som spillet bruger:
+`AvatarDefinitions` definerer fire navne på Animator-lag, som spillet bruger.
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-Spillet ændrer aldrig vægten af laget `Toggles`. Konstanten er til brug med standardcontrolleren og ved udskiftning af klip.
+Spillet lader vægten for `Toggles` være uændret. Navnekonstanten bruges i forbindelse med spillets standardcontroller til avatarer og ved udskiftning af klip.
 
-## Opsætning af controlleren
+## Opsætning af controlleren [#controller-setup]
 
-Når avataren indlæses, tjekker `AvatarAnimatorManager.SetupManager` controlleren på dens Animator. Hvis det er en `AnimatorOverrideController`, indsætter spillet sine standardanimationer på de pladser, hvor du ikke har indsat egne klip (`CVRAnimatorManager.ReplaceDefaultAnimations`). Hvis du bruger en anden type controller, indsætter spillet sin egen standardcontroller til avatarer.
+Ved indlæsning af avataren undersøger `AvatarAnimatorManager.SetupManager`, hvilken controller Animator bruger. Hvis den er af typen `AnimatorOverrideController`, udfylder spillet pladserne med standardanimationer, hvor du ikke har valgt erstatningsklip (`CVRAnimatorManager.ReplaceDefaultAnimations`). Controllere af andre typer erstatter spillet med sin standardcontroller til avatarer.
 
-## Sådan styrer ældre emotes håndlagenes vægt
+## Håndlagenes vægt ved emotes fra det ældre system [#legacy-emote-layer-weight-gating]
 
-På den lokale avatar kører `PlayerBase.LegacyEmoteCheck()` ved hver sen opdatering og giver resultatet af `AnimatorManager.IsLegacyEmotePlaying()` videre til `ApplyEmoteState`:
+Ved hver sen opdatering på den lokale avatar kører `PlayerBase.LegacyEmoteCheck()`, som sender resultatet af `AnimatorManager.IsLegacyEmotePlaying()` videre til `ApplyEmoteState`.
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` ser på det aktuelle klip på laget `Locomotion/Emotes`. Metoden returnerer `true`, hvis klippets navn indeholder `Emote` eller matcher navnet på en af de emotes, der er indsat som erstatningsklip. Alle emotes på override-listen slår derfor håndlagene fra, mens de spiller. Det gælder også dine egne.
+`IsLegacyEmotePlaying()` undersøger det aktuelle klip på laget `Locomotion/Emotes` og returnerer `true`, hvis klippets navn indeholder `Emote` eller er identisk med navnet på et erstatningsklip til en emote. Spillet slår derfor håndlagene fra under afspilning af alle emotes på listen over erstatningsklip, også dem, du selv har lagt ind.
 
-Andre spilleres klienter kører ikke selv dette tjek. Klienten hos den spiller, der bruger avataren, sender en IK-tilstand i sin bevægelsespakke, der angiver, om en emote afspilles. Hver modtager kalder `ApplyEmoteState` med værdien, så håndlagene hos modtageren følger spillerens tilstand.
+For kopier af avataren på andre klienter undlader spillet den lokale kontrol. Klienten hos den spiller, der bruger avataren, sender i stedet en IK-tilstand med bevægelsespakken, som angiver, om en emote afspilles. Hver modtager giver værdien videre til `ApplyEmoteState`, så håndlagene følger tilstanden hos spilleren, der bruger avataren.
 
-Hvis du vil afspille et klip på laget `Locomotion/Emotes` uden at nulstille håndlagenes vægt, skal du vælge et navn, der hverken indeholder `Emote` eller matcher navnet på et erstatningsklip. Det kan nemt holde op med at virke, hvis du omdøber et klip. Læg derfor hellere klippet på sit eget lag.
+Hvis du vil afspille et klip, der ikke er en emote, på laget `Locomotion/Emotes` uden at sætte håndlagenes vægt til nul, må klippets navn hverken indeholde `Emote` eller være identisk med navnet på et erstatningsklip. Da en omdøbning let kan bryde den regel, er det enklere at lægge klippet på sit eget lag.

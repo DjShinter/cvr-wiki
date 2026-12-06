@@ -1,20 +1,20 @@
 ---
 title: Gra typu clicker
-description: Gra typu clicker dla jednego gracza. Po osiągnięciu kolejnych progów licznika odblokowujesz obiekty na scenie.
+description: Jednoosobowa gra typu clicker do światów, w której obiekty na scenie odblokowują się po osiągnięciu kolejnych progów licznika.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-Każde kliknięcie przycisku zwiększa licznik. Po osiągnięciu ustawionego progu pojawia się przypisany do niego obiekt `GameObject`, na przykład postument, dekoracja albo drzwi. Cały stan jest lokalny, więc każdy gracz ma własny licznik. Progi ustawiasz w panelu Inspector, stan trzymasz w polach `[WasmSerialized]`, a HUD aktualizuje się tylko po zmianie stanu.
+Kliknięcie przycisku zwiększa licznik, a osiągnięcie kolejnego ustawionego progu odsłania przypisany do niego obiekt `GameObject`, na przykład postument, dekorację albo drzwi. Cały stan pozostaje lokalny i nie podlega synchronizacji sieciowej, więc każdy gracz ma własny licznik. Tabelę progów konfiguruje się w panelu Inspector, a skrypt przechowuje stan w polach oznaczonych `[WasmSerialized]` i aktualizuje HUD tylko po zmianie stanu.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
-Utwórz w świecie Canvas z dwoma przyciskami, „Click” (podepnij `onClick` do `OnClicked`) i „Reset” (podepnij `onClick` do `OnResetClicked`). Dodaj też dwie etykiety `TextMeshProUGUI` o nazwach `countLabel` i `hintLabel`.
+Utwórz w świecie obszar interfejsu z komponentem Canvas oraz dwoma przyciskami „Kliknij” i „Wyzeruj”. Skonfiguruj ich zdarzenia tak, aby `onClick` pierwszego przycisku wywoływało `OnClicked`, a `onClick` drugiego wywoływało `OnResetClicked`. Dodaj też dwie etykiety typu `TextMeshProUGUI` o nazwach `countLabel` i `hintLabel`.
 
-Dodaj komponent `Clicker` do głównego obiektu świata, przypisz obie etykiety TMP i uzupełnij tablicę `tiers[]` w panelu Inspector. Każdy wpis zawiera obiekt `GameObject` do włączenia lub wyłączenia, próg licznika i etykietę czytelną dla gracza. Na początku wyłącz wszystkie obiekty przypisane do progów. Skrypt włączy je w miarę osiągania kolejnych progów.
+Dodaj komponent `Clicker` do głównego obiektu świata, przypisz obie etykiety TMP i uzupełnij tablicę `tiers[]` w panelu Inspector. Każdy wpis zawiera obiekt `GameObject`, którego aktywność ustawia skrypt, wartość progową licznika oraz etykietę z tekstem dla gracza. Na początku pozostaw wszystkie obiekty przypisane do progów nieaktywne, aby skrypt mógł je włączać w miarę osiągania kolejnych progów.
 
-## Kod
+## Fragment kodu [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Plik źródłowy to `examples/world/Clicker.cs`.
+Kod źródłowy znajduje się w pliku `examples/world/Clicker.cs`.
 
-`Tier` to struktura oznaczona atrybutem `[Serializable]`, która zawiera `GameObject` i `string`. Generator kodu źródłowego CCK tworzy dla niej kod serializacji. Oznacz takie typy zagnieżdżone jako `partial`, by wygenerowana część mogła do nich dołączyć.
+Struktura `Tier` ma atrybut `[Serializable]` i zawiera pola typu `GameObject` oraz `string`, więc CCK generuje dla niej kod serializacji. Takie typy zagnieżdżone deklaruj jako `partial`, aby kompilator mógł połączyć deklarację typu z częścią utworzoną przez generator kodu źródłowego.
 
-## Wskazówki i częste błędy
+## Wskazówki i typowe błędy [#tips-and-common-mistakes]
 
-Pole `count` powinno mieć atrybut `[WasmSerialized]`, aby skrypt podczas działania dostał wartość początkową z panelu Inspector. Ustaw progi w tym panelu, gdzie możesz przeciągać obiekty bezpośrednio do tablicy.
+Pozostaw pole `count` z atrybutem `[WasmSerialized]`, aby skrypt przy uruchomieniu otrzymał wartość początkową z panelu Inspector. Skonfiguruj progi w tym panelu, ponieważ tablica pozwala przypisać obiekty przez przeciąganie i upuszczanie, bez tworzenia wpisów w kodzie w trakcie działania gry.
 
-Zmieniaj scenę tylko po osiągnięciu kolejnego progu. Przejście po tablicy przy każdym kliknięciu kosztuje niewiele, bo odbywa się w module WASM. Wywołania `SetActive` wykonują się tylko wtedy, gdy `newUnlocked` różni się od `unlockedIndex`. Przy zmianie odblokowanego progu wystarczy jedno wywołanie `SetActive(...)`. Do formatowania tekstu licznika wystarczy interpolacja raz na zdarzenie. Mieści się w budżecie obliczeń nawet przy tysiącach kliknięć na sekundę, więc zbędny jest osobny `StringBuilder` dla każdego kliknięcia.
+Zmieniaj stan obiektów na scenie dopiero wtedy, gdy zmieni się odblokowany próg. Przejście przez tablicę progów po każdym kliknięciu ma niewielki koszt, ponieważ odbywa się w module WASM, a skrypt wywołuje `SetActive` tylko wtedy, gdy `newUnlocked` różni się od `unlockedIndex`. W efekcie jedno wywołanie `SetActive(...)` przypada na zmianę progu. Nie potrzeba też osobnego `StringBuilder` dla każdego kliknięcia, ponieważ jedna interpolacja ciągu znaków na zdarzenie mieści się w budżecie obliczeń nawet przy tysiącach kliknięć na sekundę.
 
-Jeśli chcesz zachować postęp, zapisuj `count` przez `FileStorage` przy resecie, odblokowaniu obiektu lub po krótkiej przerwie w klikaniu. Zapis oparty na czasie pokazuje [Gra typu idle](idle.md). W grze dla jednego gracza zostaw licznik lokalny. Gracze zwykle robią postępy we własnym tempie, a przy synchronizacji trzeba dodatkowo ustalić, kto zarządza stanem.
+Jeśli gra ma zachowywać postęp, zapisuj `count` przez `FileStorage` przy zerowaniu licznika, odblokowaniu obiektu lub po krótkiej przerwie w klikaniu, według wzorca z przykładu [Gra typu idle](idle.md). Zapis po każdym kliknięciu jest zbędny. Dopóki gra nie ma trybu wieloosobowego, pozostaw licznik lokalny, ponieważ w grach typu clicker postęp zwykle należy do poszczególnych graczy, a synchronizacja wymaga dodatkowo ustalenia, kto zarządza stanem.
 
-## Walidator
+## Walidator [#validator]
 
-Wklej `Clicker.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt korzysta tylko z funkcji wspólnych dla światów i rekwizytów, więc zadziała też na rekwizycie.
+Wklej `Clicker.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt zadziała także w propie, ponieważ nie korzysta z funkcji dostępnych wyłącznie w światach.
 
-## Jak rozbudować przykład
+## Rozbudowa przykładu [#extending-it]
 
-Jeśli chcesz, by licznik rósł sam z upływem czasu, zajrzyj do przykładu [Gra typu idle](idle.md). Aby dodać płatne ulepszenie, odejmij jego koszt od `count` przy odblokowaniu i zwróć go przy resecie. Jeśli przycisk ma reagować dźwiękiem, dodaj `AudioSource` na obiekcie potomnym i odtwórz klip dźwiękowy w `OnClicked` (metoda `AudioSource.Play()` ma powiązanie).
+Automatyczne zwiększanie licznika z upływem czasu prowadzi do mechaniki pokazanej w przykładzie [Gra typu idle](idle.md). Aby wprowadzić koszt ulepszenia, odejmij go od `count` w chwili odblokowania i zwróć przy zerowaniu licznika. Jeśli kliknięciu ma towarzyszyć dźwięk, dodaj komponent `AudioSource` na obiekcie podrzędnym i odtwórz klip dźwiękowy w `OnClicked`. Metoda `AudioSource.Play()` ma powiązanie z hostem.
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 ```csharp
 using TMPro;

@@ -1,16 +1,16 @@
 ---
 title: 事件
-description: 介绍 WasmBehaviour 可处理的 Unity、物理、渲染和 CVR 游戏事件，哪些事件不会触发，以及脚本的执行顺序。
+description: WasmBehaviour 支持的 Unity、物理、渲染和 CVR 游戏事件，不会触发的事件，以及脚本的执行顺序。
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-如果 WasmBehaviour 有一个实例方法与 `UnityEvents` 或 `GameEvents` 枚举中的某个值同名，就能接收对应的事件。构建时，CCK 通过反射查找这些方法。脚本没有定义的方法不会收到对应的事件。有六个 Unity 事件只有空存根，运行时不会触发。CVR 还提供阶段后事件（`PostUpdate`、`PostLateUpdate`、`PostFixedUpdate`），等所有 Unity 和 CVR 脚本跑完相应阶段后再执行。
+WasmBehaviour 中的实例方法只要与 `UnityEvents` 或 `GameEvents` 的枚举值同名，就能接收对应的事件。构建时，CCK 通过反射查找这些方法，运行时只向脚本分发已定义相应方法的事件。另有六个 Unity 事件只提供空存根，因此不会触发。CVR 还提供阶段后事件（`PostUpdate`、`PostLateUpdate`、`PostFixedUpdate`），等所有 Unity 和 CVR 脚本执行完对应阶段后才触发。
 
-## 事件检测方式
+## 事件识别机制 [#how-detection-works]
 
-CCK 构建时，`WasmBuildProcessor.ScanForUnityEvents` 和 `ScanForGameEvents` 会分别遍历 `UnityEvents` 和 `GameEvents` 枚举，逐个查找同名方法。
+构建期间，`WasmBuildProcessor.ScanForUnityEvents` 和 `ScanForGameEvents` 分别遍历 `UnityEvents` 和 `GameEvents` 枚举，查找与各枚举值同名的方法。
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,58 +20,58 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-这段代码来自 `WasmBuildProcessor`（`ScanForUnityEvents`、`ScanForGameEvents`）。检测只匹配方法名，源码把这一限制标记为 TODO。无论公有方法还是私有方法，都能被检测到。扫描器不会检查参数类型，所以如果方法名对了但参数写错了，运行时传入的实参可能与签名不匹配。请严格使用下文列出的签名。
+上面的代码来自 `WasmBuildProcessor` 中的 `ScanForUnityEvents` 和 `ScanForGameEvents`。公有和私有方法均可识别，但扫描时只匹配名称，源码也将这一限制标记为 TODO。由于扫描器不检查参数类型，即便方法名正确，运行时传入的实参也可能与声明的参数类型不匹配。按下表中的签名声明方法。
 
-每个 `WasmBehaviourInfo.definedEvents` 都保存该行为检测到的事件的位掩码。内容根对象下所有行为的 `definedGameEvents` 取并集，存入 `WasmVMAnchor.definedGameEvents`。虚拟机初始化时，`WasmVM.InitializeEvents` 只订阅并集中的 `WasmGameEvents` 委托。对于 Unity 事件，`WasmRuntimeBehaviour` 只为该行为实现的事件添加 `BaseEventForwarder` 组件，例如 `OnAnimatorIKForwarder` 和 `OnRenderImageForwarder`。未使用的事件不会产生运行时开销。
+CCK 将各脚本行为识别到的事件以位掩码存入 `WasmBehaviourInfo.definedEvents`，再将内容根对象上所有脚本行为的 `definedGameEvents` 合并为并集，存入 `WasmVMAnchor.definedGameEvents`。初始化虚拟机时，`WasmVM.InitializeEvents` 只订阅并集所含的 `WasmGameEvents` 委托。对于 Unity 事件，`WasmRuntimeBehaviour` 也只为脚本行为已实现的事件添加 `BaseEventForwarder` 组件，例如 `OnAnimatorIKForwarder` 和 `OnRenderImageForwarder`。因此，脚本未使用的事件不会产生运行时开销。
 
-## Unity 生命周期事件
-
-| 事件 | 签名 | 说明 |
-| --- | --- | --- |
-| `Awake` | `void Awake()` | 在 `Start` 之前调用。 |
-| `Start` | `void Start()` | 在序列化状态恢复之后调用。 |
-| `Update` | `void Update()` | 每帧调用。 |
-| `LateUpdate` | `void LateUpdate()` | 在动画更新之后调用。 |
-| `FixedUpdate` | `void FixedUpdate()` | 每个物理步调用。在 CVR 中，`Time.fixedDeltaTime` 会随显示器刷新率（30 至 144 Hz）调整。物理更新频率随之变化，但时间步长保持稳定。 |
-| `OnEnable` | `void OnEnable()` | 行为启用时调用。 |
-| `OnDisable` | `void OnDisable()` | 行为禁用时调用。 |
-| `OnDestroy` | `void OnDestroy()` | 在销毁前调用。 |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | 在记录状态快照之前调用。 |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | 在状态恢复之后调用。 |
-
-### 阶段后事件
+## Unity 生命周期事件 [#unity-lifecycle-events]
 
 | 事件 | 签名 | 说明 |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | 在 Unity 和场景中的所有 `Update` 调用结束后执行。 |
-| `PostLateUpdate` | `void PostLateUpdate()` | 在所有 `LateUpdate` 调用结束后执行，包括本地角色 IK 和网络 IK。适合在这里读取玩家的最终姿势。 |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | 在所有 `FixedUpdate` 调用结束后执行。 |
+| `Awake` | `void Awake()` | 先于 `Start` 调用。 |
+| `Start` | `void Start()` | 恢复序列化状态后调用。 |
+| `Update` | `void Update()` | 每帧执行一次。 |
+| `LateUpdate` | `void LateUpdate()` | 动画更新完成后调用。 |
+| `FixedUpdate` | `void FixedUpdate()` | 每个物理步调用。在 CVR 中，`Time.fixedDeltaTime` 随显示器刷新率（30 至 144 Hz）调整，因此物理更新频率随刷新率变化，而时间步长在同一刷新率下保持稳定。 |
+| `OnEnable` | `void OnEnable()` | 启用脚本行为时调用。 |
+| `OnDisable` | `void OnDisable()` | 停用脚本行为时调用。 |
+| `OnDestroy` | `void OnDestroy()` | 销毁与清理前调用。 |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | 保存状态快照前调用。 |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | 恢复状态后调用。 |
 
-这些事件由 CVR 提供，让 WASM 脚本能等当前阶段的其他工作全部完成后再执行。叠加加载场景时有一处细节，见[执行顺序](#execution-order)。
-
-## 物理事件
+### 阶段后事件 [#post-phase-events]
 
 | 事件 | 签名 | 说明 |
 | --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D 触发器事件。`other` 是进入触发器的碰撞体。 |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | 碰撞体留在触发器内时每帧调用。 |
+| `PostUpdate` | `void PostUpdate()` | 等 Unity 和场景中的所有 `Update` 调用完成后执行。 |
+| `PostLateUpdate` | `void PostLateUpdate()` | 等所有 `LateUpdate` 调用结束后执行，包括本地 avatar IK 和网络 IK。这是读取玩家最终位姿的最佳时机。 |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | 等所有 `FixedUpdate` 调用完成后执行。 |
+
+这些由 CVR 提供的事件可让 WASM 脚本等到当前阶段的其他操作全部完成后再执行。叠加加载场景时的特殊情况见[执行顺序](#execution-order)。
+
+## 物理事件 [#physics-events]
+
+| 事件 | 签名 | 说明 |
+| --- | --- | --- |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 发生 3D 触发时，`other` 表示进入触发器的碰撞体。 |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | 碰撞体仍在触发器内时逐帧调用。 |
 | `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 对应的 2D 事件。 |
+| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 对应的 2D 触发器事件。 |
 | `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
 | `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | 3D 实体碰撞。 |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | 3D 碰撞体发生实体接触时调用。 |
 | `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
 | `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 对应的 2D 事件。 |
+| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 对应的 2D 碰撞事件。 |
 | `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
 | `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
 | `OnParticleTrigger` | `void OnParticleTrigger()` | |
 | `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character Controller 碰撞事件。 |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character Controller 组件的碰撞事件。 |
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## 渲染事件
+## 渲染事件 [#rendering-events]
 
 | 事件 | 签名 |
 | --- | --- |
@@ -84,7 +84,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## 鼠标事件
+## 鼠标事件 [#mouse-events]
 
 | 事件 | 签名 |
 | --- | --- |
@@ -96,9 +96,9 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-CCK 能识别这些方法名，但当前游戏构建版本不会分发这些事件。这适用于所有内容类型，也适用于桌面和 VR 模式。Unity 只会向实现了 `OnMouse*` 方法的组件发送相应消息，而游戏的 `WasmScripting.WasmRuntimeBehaviour`（位于 `Assembly-CSharp.dll`）既没有实现这些方法，也没有对应的事件转发器。要处理点击，可以读取 `CVRInput.InteractRight` 和 `CVRInput.GripRight`，再从视点发射射线进行检测，见[道具脚本指南](prop-scripting.md#raycasting-from-a-prop)。也可以用 `CVRInteractable` 或 UI `Button` 调用标记了 `[ExternallyVisible]` 的方法，见[Unity 事件重新绑定](unity-events-rewiring.md)。
+CCK 能识别这些方法名，但当前游戏版本无论在桌面模式还是 VR 模式下，都不会为任何内容类型分发这些事件。Unity 只向实现了 `OnMouse*` 方法的组件发送相应消息，而游戏的 `WasmScripting.WasmRuntimeBehaviour`（位于 `Assembly-CSharp.dll`）既未实现这些方法，也没有相应的事件转发器。要处理点击，可读取 `CVRInput.InteractRight` 和 `CVRInput.GripRight`，并从视点发起射线检测，具体方法见[道具脚本指南](prop-scripting.md#raycasting-from-a-prop)。也可以用 `CVRInteractable` 或 UI 的 `Button` 调用带 `[ExternallyVisible]` 标记的方法，见[Unity 事件重新绑定](unity-events-rewiring.md)。
 
-## 动画、音频和 Transform 事件
+## 动画、音频和 Transform 事件 [#animation-audio-and-transform-events]
 
 | 事件 | 签名 |
 | --- | --- |
@@ -108,9 +108,9 @@ CCK 能识别这些方法名，但当前游戏构建版本不会分发这些事�
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## 玩家事件
+## 玩家事件 [#player-events]
 
-任意玩家经过脚本所属内容根对象内的触发器，或与其中的物体碰撞时，都会触发对应事件。这些事件只传入一个参数，因此你无法直接知道是哪个触发器或碰撞体触发了事件。需要区分时，请在对应触发器的 GameObject 上使用 Unity 的 `OnTriggerEnter(Collider)`，在那里筛选玩家碰撞体。
+任意玩家穿过脚本所在内容根对象下的触发器，或与其中的物体碰撞时，都会触发相应的玩家事件。事件只传入一个参数，无法凭该参数确定涉及哪个触发器或碰撞体。需要区分时，在对应触发器的 GameObject 上使用 Unity 的 `OnTriggerEnter(Collider)`，并在该回调中筛选出玩家的碰撞体。
 
 | 事件 | 签名 |
 | --- | --- |
@@ -124,9 +124,9 @@ CCK 能识别这些方法名，但当前游戏构建版本不会分发这些事�
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## 道具事件
+## 道具事件 [#prop-events]
 
-同一个道具可能进入你的内容中的多个触发器。道具事件会同时传入 `Prop` 句柄和 Unity 的 `Collider` 或 `Collision`，方便你区分是哪一次接触。
+道具事件同时传入 `Prop` 句柄和 Unity 的 `Collider` 或 `Collision`。同一道具进入脚本所在内容的多个触发器时，即可通过这些参数区分涉及的触发器。
 
 | 事件 | 签名 |
 | --- | --- |
@@ -139,22 +139,22 @@ CCK 能识别这些方法名，但当前游戏构建版本不会分发这些事�
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## 传送门事件
+## 传送门事件 [#portal-events]
 
 | 事件 | 签名 |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## 网络事件
+## 网络通信事件 [#networking-events]
 
 | 事件 | 签名 | 说明 |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | 游戏服务器的信息更新报告实例所有者变更时触发（`GSInfoHandler.OnGSInfoUpdate`），由 `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` 分发。事件只在所有者变化时触发，而当前游戏构建版本中的 `Networking.GetInstanceOwner()` 不会返回实际的玩家，因此首次变更之前，脚本无法得知实例所有者是谁。要选出或交接权威端，请使用[网络通信](networking.md#authority-patterns)中按最小网络 ID 选定权威端的做法。 |
-| `OnInputReady` | `void OnInputReady()` | 每个输入帧都会触发，由 `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` 分发。分发前，宿主会把当前的 `CVRInputStruct` 复制到模块内存。游戏只会从世界的虚拟机读回在此事件中通过 `CVRInput.Set*` 写入的覆盖值。见 [CVRInput](api/cvr-input.md)。 |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | 只在世界的虚拟机上触发（`gameObject.scene.buildIndex == -1`）。由 `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` 分发，调用只传入一个参数，其他事件则传入行为列表。模块内的事件分发器会把它转发给所有定义了此方法的行为。 |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | 游戏服务器发来的信息更新报告实例所有者变更时（`GSInfoHandler.OnGSInfoUpdate`），此事件由 `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` 分发。只有所有者变更才会触发此事件，而当前游戏版本中的 `Networking.GetInstanceOwner()` 又无法返回实际的玩家，因此脚本在首次变更前无法获知实例所有者。选取或交接权威端时，应采用[网络通信](networking.md#authority-patterns)中按最小网络 ID 选取权威端的方法，切勿依赖此事件。 |
+| `OnInputReady` | `void OnInputReady()` | 每个输入帧均触发一次，由 `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` 分发。分发前，宿主将当前的 `CVRInputStruct` 复制到模块内存。若在此事件中通过 `CVRInput.Set*` 覆盖输入值，游戏只会读回世界虚拟机中的覆盖值。详见 [CVR 输入](api/cvr-input.md)。 |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | 仅在世界虚拟机中触发（`gameObject.scene.buildIndex == -1`）。分发时，`CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` 仅接收一个实参，其他事件则采用传入脚本行为列表的方式。模块内的分发器会将事件转发给所有定义了该方法的脚本行为。 |
 
-你需要自行订阅 `OnReceiveMessage`，因为它不会按方法名检测。
+构建时不会按名称识别 `OnReceiveMessage`，因此脚本须显式订阅。
 
 ```csharp
 void Start()
@@ -173,35 +173,35 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-宿主将收到的消息载荷传给模块导出项 `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`（由 `WasmVM.CallOnReceiveMessage` 调用），再由适配层调用上面的委托。其他细节见[网络通信](networking.md)。
+宿主收到消息后，通过 `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` 将载荷传给模块（此导出项由 `WasmVM.CallOnReceiveMessage` 调用），再由适配层调用上例中的委托。详见[网络通信](networking.md)。
 
-## 明确禁用的事件
+## 明确禁用的事件 [#explicitly-disallowed-events]
 
-`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)` 和 `OnApplicationPause(bool)` 都是 `WasmScripting.WasmBehaviour` 中的空存根，位于 `#if !CVR_SCRIPTING_ENVIRONMENT` 条件块内。它们能在 Unity 中编译，但运行时不会分发这些事件，定义了也不会被调用。要在生命周期中的相应时机执行逻辑，请使用 `OnEnable`、`OnDisable` 和 `OnDestroy`。
+`OnServerInitialized()`、`OnConnectedToServer()`、`OnGUI()`、`OnApplicationQuit()`、`OnApplicationFocus(bool)` 和 `OnApplicationPause(bool)` 均为空存根，定义在 `WasmScripting.WasmBehaviour` 的 `#if !CVR_SCRIPTING_ENVIRONMENT` 条件编译块内。即使在 Unity 中定义这些方法并成功编译，运行时也不会分发对应的事件。需要在生命周期的相应阶段执行逻辑时，使用 `OnEnable`、`OnDisable` 和 `OnDestroy`。
 
-## 执行顺序
+## 执行顺序 [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-这个特性不会改变脚本相对于 Unity 或其他 CVR 系统的执行时机。宿主在每个更新阶段或分发虚拟机范围内的游戏事件时，只发起一次调用。调用中包含从无序集合取出的所有活动行为的句柄。同一个虚拟机内各行为的执行顺序由模块运行时决定，参考源码未包含这部分实现。如果一个行为必须先于另一个行为执行，就在前一个行为中直接调用后一个。
+此特性不会改变脚本与 Unity 或其他 CVR 系统之间的执行先后。对于每个更新阶段，以及每个面向整个虚拟机的游戏事件，宿主仅发起一次调用，并传入从无序集合取得的所有活动脚本行为的句柄。同一虚拟机内的执行顺序由 WASM 模块的运行时决定，而参考源码未包含这部分实现。若两个脚本行为的逻辑必须依次执行，应由先执行的脚本行为调用后一个，避免依赖它们接收事件的顺序。
 
-### 阶段后事件与叠加加载的场景
+### 叠加加载场景中的阶段后事件 [#post-phase-events-and-additive-scenes]
 
-Unity 按场景处理执行顺序。多个场景叠加加载时，下一个场景要等前一个场景跑完整个阶段才开始执行。
+Unity 按场景安排执行顺序。多个场景叠加加载时，前一个场景完成整个阶段后，下一个场景才开始执行。
 
 | 顺序 | 场景 | 执行内容 |
 | --- | --- | --- |
-| 1 | 世界场景（活动场景） | 依次运行 `FixedUpdate`、`Update`、`LateUpdate` |
-| 2 | 远端角色、道具和传送门的场景（叠加加载） | 依次运行 `FixedUpdate`、`Update`、`LateUpdate` |
-| 3 | 本地角色和 `CVRFrameDriver` | `FixedUpdate` 按订阅顺序向每个订阅者触发 `PostFixedUpdate`，`Update` 触发 `PostUpdate`，`LateUpdate` 触发 `PostLateUpdate` |
+| 1 | 世界场景（活动场景） | 执行顺序为 `FixedUpdate`、`Update`、`LateUpdate` |
+| 2 | 远端 avatar、道具和传送门所在的场景（叠加加载） | 执行顺序为 `FixedUpdate`、`Update`、`LateUpdate` |
+| 3 | 本地 avatar 和 `CVRFrameDriver` | `FixedUpdate` 按订阅顺序为每个订阅者触发 `PostFixedUpdate`，`Update` 触发 `PostUpdate`，`LateUpdate` 触发 `PostLateUpdate` |
 
-如果你要读取玩家的最终姿势，只有到 `PostLateUpdate` 时，本地角色 IK 和网络 IK 的结果才都已应用。如果你要写入共享状态，供其他场景在下一帧读取，也适合在阶段后事件中写入。
+读取玩家的最终位姿时，只有在 `PostLateUpdate` 中才能取得本地 avatar IK 和网络 IK 均已应用的结果。需要写入供其他场景在下一帧读取的共享状态时，也适合在阶段后事件中写入。
 
-大多数脚本用不着考虑这个顺序。如果你的脚本依赖它，可以结合本节阅读 [Unity 的执行顺序文档](https://docs.unity3d.com/Manual/ExecutionOrder.html)。
+大多数脚本无需考虑这一顺序。若脚本依赖执行先后，可结合本节查阅 [Unity 执行顺序文档](https://docs.unity3d.com/Manual/ExecutionOrder.html)。
 
-## 通过 UnityEvent 界面绑定触发脚本自定义事件
+## 通过 UnityEvent 界面绑定触发的脚本自定义事件 [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-你可以把 `WasmBehaviour` 的任意公有方法设为 Unity `UnityEvent` 持久化调用的目标，例如绑定到 `Button.onClick` 或 `Slider.onValueChanged`。构建时，持久化调用会被改写为 `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`，再由它调用对应的 `scripting_call_trigger_script_event*` 导出项。详见[Unity 事件重新绑定](unity-events-rewiring.md)。下表列出了支持的实参类型。
+`WasmBehaviour` 的任意公有方法都可以作为 Unity `UnityEvent` 持久化调用的目标，例如绑定到 `Button.onClick` 或 `Slider.onValueChanged`。构建时，构建处理器会将持久化调用改写为 `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`，由后者调用对应的 `scripting_call_trigger_script_event*` 导出项，具体过程见[Unity 事件重新绑定](unity-events-rewiring.md)。支持的实参类型见下表。
 
 | 类型 | 写入方法 | 触发方法 |
 | --- | --- | --- |
@@ -211,20 +211,20 @@ Unity 按场景处理执行顺序。多个场景叠加加载时，下一个场�
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-不带实参的持久化调用会改写为 `TriggerScriptEvent("Method")`。
+对于无实参的持久化调用，构建时会改写为 `TriggerScriptEvent("Method")`。
 
-## 源码
+## 源码参考 [#source]
 
 | 源码 | 内容 |
 | --- | --- |
-| `UnityEvents` | 带有 47 个标志的 `[Flags]` long 枚举，每个位对应一个 Unity 事件。 |
-| `GameEvents` | 带有 22 个标志的 `[Flags]` long 枚举，每个位对应一个 CVR 游戏事件。 |
-| `ScriptEvent` | 非标志型 `int` 枚举，枚举值传给 `scripting_call_event`。Unity 事件使用 ID 0 至 49，游戏事件使用 ID 200 至 221。 |
-| `WasmRuntimeBehaviour` | 将 Unity `MonoBehaviour` 回调转发给虚拟机。 |
-| `WasmVM` | 包括 `InitializeEvents`、各事件的 `Call*` 方法，以及 `CallGlobalOnPlayerEvent`、`CallOnReceiveMessage`、`CallOnWorldPermissionsChanged`。 |
+| `UnityEvents` | 定义 47 个标志的 `[Flags]` long 枚举，每一位对应一个 Unity 事件。 |
+| `GameEvents` | 定义 22 个标志的 `[Flags]` long 枚举，每一位对应一个 CVR 游戏事件。 |
+| `ScriptEvent` | 非标志型 `int` 枚举，其值作为参数传给 `scripting_call_event`。Unity 事件使用 ID 0 至 49，游戏事件使用 ID 200 至 221。 |
+| `WasmRuntimeBehaviour` | 通过 Unity 的 `MonoBehaviour` 回调将事件转发给虚拟机。 |
+| `WasmVM` | `InitializeEvents`、各事件对应的 `Call*` 方法，以及 `CallGlobalOnPlayerEvent`、`CallOnReceiveMessage` 和 `CallOnWorldPermissionsChanged`。 |
 
-`*Forwarder` 类位于 `WasmScripting.Proxies`，负责在引擎端转发九种 Unity 事件（`OnAnimatorIK`、`OnAnimatorMove`、`OnAudioFilterRead`、`OnCollisionStay`、`OnParticleCollision`、`OnRenderImage`、`OnRenderObject`、`OnTriggerStay`、`OnWillRenderObject`）。`WasmRuntimeBehaviour` 会按需添加这些组件。
+`*Forwarder` 类定义在 `WasmScripting.Proxies` 中，负责在引擎端转发以下九种 Unity 事件：`OnAnimatorIK`、`OnAnimatorMove`、`OnAudioFilterRead`、`OnCollisionStay`、`OnParticleCollision`、`OnRenderImage`、`OnRenderObject`、`OnTriggerStay` 和 `OnWillRenderObject`。`WasmRuntimeBehaviour` 按需添加这些转发组件。
 
-## 相关页面
+## 相关页面 [#related]
 
-[运行时生命周期](runtime-lifecycle.md)说明虚拟机到哪里查找各事件的导出项。[权限](permissions.md)解释为什么在任何事件处理方法中调用绑定时，都可能抛出 `WasmAccessDeniedException`。要把 UI 控件接到脚本方法上，见[Unity 事件重新绑定](unity-events-rewiring.md)。关于事件处理方法中调用的开销，见[性能](performance.md)。
+虚拟机查找各事件导出项的位置见[运行时生命周期](runtime-lifecycle.md)。在任意事件处理方法中调用绑定时，抛出 `WasmAccessDeniedException` 的原因见[权限](permissions.md)。UI 控件与脚本方法的绑定方式见[Unity 事件重新绑定](unity-events-rewiring.md)，事件处理方法中的调用开销见[性能](performance.md)。

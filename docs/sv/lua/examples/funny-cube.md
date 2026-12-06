@@ -1,11 +1,11 @@
 ---
 title: "Kub med slumpmässig rörelse"
-description: "Ett propskript som snurrar sitt GameObject runt en slumpmässig axel och flyttar det till en slumpmässig plats i närheten var tionde sekund."
+description: "Ett propskript som roterar ett GameObject kring en slumpmässigt vald axel och flyttar det till en slumpmässigt vald plats i närheten var tionde sekund."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Det här propskriptet får sitt GameObject att snurra runt en slumpmässig axel. Var tionde sekund flyttar skriptet objektet till en slumpmässig plats nära startpunkten och väljer en ny axel. Det tvingar också propen att synkroniseras varje bildruta. Lägg skriptet på en `CVRLuaClientBehaviour` i en prop.
+Propskriptet roterar sitt GameObject kring en slumpmässigt vald axel och väljer var tionde sekund både en ny rotationsaxel och en slumpmässig plats nära utgångsläget dit objektet flyttas. Skriptet tvingar dessutom fram synkronisering av propen vid varje bildruta. Skriptet läggs i en `CVRLuaClientBehaviour`-komponent i propen.
 
 ```lua
 -- From scripting team meeting notes:

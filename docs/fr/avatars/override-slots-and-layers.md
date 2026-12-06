@@ -1,14 +1,14 @@
 ---
 title: "Emplacements de remplacement et couches"
-description: "Les noms des emplacements de remplacement de clips (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), les constantes de nom des couches utilisées par le moteur et la façon dont les emotes héritées désactivent les couches des mains."
+description: "Noms des emplacements de remplacement de clips (Emote1 à Emote8, ToggleDefault à ToggleState7 et LocSitting), constantes des noms de couches et désactivation des couches des mains pendant les emotes héritées."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-Pour jouer des emotes, changer d’état de bascule ou lancer une animation de siège ou de mort, le jeu cherche des emplacements de remplacement de clips précis dans l’`AnimatorOverrideController` de votre avatar. Il accède aussi à quatre couches d’Animator par leur nom. Pendant une emote héritée, il règle le poids des couches `LeftHand` et `RightHand` sur `0` pour que les gestes des mains n’interfèrent pas avec l’emote.
+Pour jouer une emote ou une animation de siège ou de mort, ou encore pour changer d’état de bascule, le jeu recherche dans l’`AnimatorOverrideController` de l’avatar le nom de l’emplacement de remplacement correspondant. Il se réfère aussi par leur nom à quatre couches de l’Animator. Lorsqu’une emote héritée est en cours, le jeu fixe le poids des couches `LeftHand` et `RightHand` à `0` pour que les gestes des mains n’interfèrent pas avec l’animation.
 
-## Emplacements des emotes
+## Emplacements des emotes [#emote-slots]
 
 | Nom de l’emplacement | Nom du clip par défaut | Rôle |
 |-----------|-------------------|------|
@@ -21,11 +21,11 @@ Pour jouer des emotes, changer d’état de bascule ou lancer une animation de s
 | `Emote7` | `Salute` | Emote 7 par défaut |
 | `Emote8` | `Dance` | Emote 8 par défaut |
 
-Les deux colonnes sont disponibles sous forme de tableaux. `AvatarAnimatorManager.DefaultEmoteSlotNames` contient les noms des emplacements recherchés par `AnimatorOverrideController` et `AvatarAnimatorManager.DefaultEmoteNames` contient les noms des clips par défaut.
+Le jeu expose les deux colonnes de noms sous forme de tableaux. `AvatarAnimatorManager.DefaultEmoteSlotNames` contient les noms d’emplacement recherchés par `AnimatorOverrideController`, tandis que `AvatarAnimatorManager.DefaultEmoteNames` contient les noms des clips par défaut.
 
-À l’initialisation de l’avatar, `FindLegacyEmotesAndToggles()` parcourt `_originalOverrides` et enregistre dans `_legacyOverrideEmoteNames` le nom du clip de remplacement de chaque emplacement modifié. Le menu affiche ensuite ces noms comme libellés des emotes (`AvatarAnimatorManager.GetLegacyEmoteNames()`). Les joueurs voient donc le nom que vous avez donné à votre clip.
+À l’initialisation de l’avatar, `FindLegacyEmotesAndToggles()` parcourt `_originalOverrides` et relève dans `_legacyOverrideEmoteNames` le nom du clip de remplacement de chaque emplacement personnalisé. Le menu reprend ensuite ces noms comme libellés des emotes (`AvatarAnimatorManager.GetLegacyEmoteNames()`), de sorte que le nom donné au clip est celui que voient les joueurs.
 
-## Emplacements des bascules
+## Emplacements des bascules [#toggle-slots]
 
 | Nom de l’emplacement | Indice dans la liste des bascules |
 |-----------|----------------------|
@@ -38,27 +38,27 @@ Les deux colonnes sont disponibles sous forme de tableaux. `AvatarAnimatorManage
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-Les libellés du menu reprennent eux aussi les noms des clips de remplacement (`AvatarAnimatorManager.GetLegacyToggleNames()`). Par défaut, le menu affiche `Default, State 1..State 7`. Le paramètre d’Animator entier `Toggle` sélectionne l’emplacement actif (voir [Paramètres d’Animator](/avatars/animator-parameters/)).
+Le menu nomme également les bascules d’après leurs clips de remplacement (`AvatarAnimatorManager.GetLegacyToggleNames()`), avec `Default, State 1..State 7` comme libellés par défaut. L’emplacement actif est déterminé par la valeur du paramètre entier `Toggle` de l’Animator (voir [Paramètres de l’Animator](/avatars/animator-parameters/)).
 
-## Emplacements spéciaux
+## Emplacements spéciaux [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-`CVRSeat` utilise cet emplacement quand un siège fournit une animation personnalisée pour la position assise. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` effectue l’appel suivant.
+Lorsqu’un siège fournit une animation personnalisée pour la position assise, `CVRSeat` utilise cet emplacement. La méthode `PlayerSetup.SetSittingAnimation(AnimationClip clip)` y affecte le clip avec l’appel ci-dessous.
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-Le contrôleur fourni par le jeu ne contient aucun clip par défaut portant ce nom. L’emplacement sert uniquement de cible de remplacement.
+Cet emplacement sert uniquement de cible de remplacement, car le contrôleur d’animation fourni avec le jeu ne contient aucun clip par défaut de ce nom.
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), le jeu place l’animation personnalisée du siège dans l’emplacement `LocSitting` de chaque copie de votre avatar, ce qui permet aux autres joueurs de la voir aussi. Le jeu la réapplique si votre avatar se charge ou est remplacé alors que vous êtes toujours assis.
+:::note[À venir dans public-nightly]
+Depuis le build 27075534 (2026-12-02), le jeu affecte l’animation personnalisée du siège à l’emplacement `LocSitting` aussi bien sur l’avatar local que sur ses copies distantes, de sorte que les autres joueurs la voient également. Si l’avatar se charge ou est remplacé pendant que le joueur reste assis, le jeu réapplique l’animation.
 :::
 
-### `Emote3` (animation de mort)
+### `Emote3` (animation de mort) [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` remplace temporairement le clip de `Emote3`, joue l’animation de mort, puis rétablit le clip précédent.
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` affecte temporairement l’animation de mort à l’emplacement `Emote3`, la joue, puis rétablit le remplacement précédent.
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-Si vous avez personnalisé le clip de remplacement d’`Emote3` (« Die »), le jeu rétablit votre clip à la fin de l’animation de mort. Le système de combat récupère le clip de l’animation de mort dans le monde.
+Si un clip personnalisé remplace celui d’`Emote3` (« Die »), le jeu le rétablit dès que l’animation de mort se termine. Le système de combat obtient le clip de l’animation de mort auprès du monde, indépendamment de l’avatar.
 
-## Constantes de nom des couches d’Animator
+## Constantes des noms de couches de l’Animator [#animator-layer-name-constants]
 
-`AvatarDefinitions` déclare les quatre noms de couche que le jeu utilise.
+Les quatre noms de couches auxquels le jeu se réfère sont définis dans `AvatarDefinitions`.
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-Le jeu ne modifie jamais le poids de la couche `Toggles`. La constante sert au contrôleur d’avatar par défaut et aux opérations de remplacement.
+Le jeu ne modifie jamais le poids de la couche `Toggles`. La constante sert au contrôleur d’animation par défaut de l’avatar et aux opérations de remplacement.
 
-## Initialisation du contrôleur
+## Initialisation du contrôleur [#controller-setup]
 
-Au chargement de l’avatar, `AvatarAnimatorManager.SetupManager` vérifie le contrôleur de l’Animator. S’il s’agit d’un `AnimatorOverrideController`, le jeu met ses animations par défaut dans les emplacements que vous n’avez pas remplacés (`CVRAnimatorManager.ReplaceDefaultAnimations`). Pour tout autre type de contrôleur, le jeu installe son contrôleur d’avatar par défaut à la place.
+Au chargement de l’avatar, `AvatarAnimatorManager.SetupManager` vérifie le type de contrôleur associé à l’Animator. S’il s’agit d’un `AnimatorOverrideController`, le jeu affecte ses animations par défaut aux emplacements sans remplacement personnalisé (`CVRAnimatorManager.ReplaceDefaultAnimations`). Avec un contrôleur d’un autre type, le jeu substitue son propre contrôleur d’animation par défaut.
 
-## Poids des couches des mains pendant les emotes héritées
+## Poids des couches des mains pendant les emotes héritées [#legacy-emote-layer-weight-gating]
 
-Sur l’avatar local, `PlayerBase.LegacyEmoteCheck()` s’exécute à chaque mise à jour tardive et transmet le résultat d’`AnimatorManager.IsLegacyEmotePlaying()` à `ApplyEmoteState`.
+À chaque mise à jour tardive de l’avatar local, `PlayerBase.LegacyEmoteCheck()` récupère le résultat d’`AnimatorManager.IsLegacyEmotePlaying()` et le transmet à `ApplyEmoteState`.
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` examine le clip en cours sur la couche `Locomotion/Emotes` et renvoie `true` si son nom contient `Emote` ou correspond à l’un des noms des emotes de remplacement. Toute emote de la liste des remplacements, y compris une emote personnalisée, désactive donc les couches des mains pendant sa lecture.
+`IsLegacyEmotePlaying()` vérifie le nom du clip en cours de lecture sur la couche `Locomotion/Emotes` et renvoie `true` si le nom contient `Emote` ou correspond à celui d’un clip de remplacement d’emote. Toute emote de la liste des remplacements, y compris une emote personnalisée, désactive donc les couches des mains le temps de sa lecture.
 
-Les avatars distants obtiennent cette information par le paquet de mouvement du joueur qui porte l’avatar. Son client y envoie un état IK indiquant qu’une emote est en cours. Chaque client distant transmet cet état à `ApplyEmoteState` pour appliquer les mêmes poids aux couches des mains.
+Les copies distantes de l’avatar n’effectuent pas cette vérification. Le client du joueur qui porte l’avatar transmet dans son paquet de mouvement un état de cinématique inverse (IK) qui indique si une emote est en cours. Chaque client distant appelle `ApplyEmoteState` avec cet état pour régler le poids des couches des mains comme sur l’avatar local.
 
-Si vous voulez jouer un clip autre qu’une emote sur la couche `Locomotion/Emotes` sans mettre à zéro le poids des couches des mains, choisissez un nom qui ne contient pas `Emote` et qui ne correspond à aucun nom de remplacement. Si vous renommez le clip, le jeu peut se mettre à le reconnaître comme une emote. Placez le clip sur une couche séparée pour éviter cette dépendance au nom.
+Pour jouer un clip autre qu’une emote sur la couche `Locomotion/Emotes` tout en conservant les couches des mains actives, choisissez un nom qui ne contient pas `Emote` et qui ne correspond à aucun nom de clip de remplacement. Un simple changement de nom peut modifier le résultat de la détection. Placez le clip sur une couche distincte pour éviter de dépendre de son nom.

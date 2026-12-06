@@ -1,35 +1,35 @@
 ---
-title: "CVR IK Hinge Limit（IK 铰链限制）"
-description: "将 IK 骨骼的旋转限制在单一轴上的铰链约束。"
+title: "CVR IK Hinge Limit"
+description: "为 IK 骨骼施加铰链约束，使其只能绕指定轴旋转。"
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit 让骨骼只能绕一条轴旋转。你也可以设置最小和最大旋转角度。游戏会在同一个 GameObject 上配置 Final IK 的 `RotationLimitHinge`。
+CVR IK Hinge Limit 让骨骼只能绕指定轴旋转，也可通过最小和最大角度进一步限定旋转范围。游戏在同一游戏对象上配置 Final IK 的 `RotationLimitHinge` 来应用这些限制。
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="已列入白名单（道具）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |-------------------|-----------|-------------------|-------------|
-| `axis` | `Vector3` | `Vector3.forward` | 铰链轴在局部空间中的方向。 |
-| `useLimits` | `bool` | `true` | 将铰链的旋转角度限制在 `minAngle` 和 `maxAngle` 之间。关闭时，骨骼仍然只能绕该轴旋转。 |
-| `minAngle` | `float` | `-45` | 角度下限，以度为单位。 |
-| `maxAngle` | `float` | `45` | 角度上限，以度为单位。 |
-| `displayRotation` | `float` | `0` | 仅供 CCK 使用。旋转编辑器中的辅助标记，不影响约束。 |
+| `axis` | `Vector3` | `Vector3.forward` | 铰链轴的局部方向。 |
+| `useLimits` | `bool` | `true` | 开启时，旋转角度限于 `minAngle` 和 `maxAngle` 之间。关闭时，骨骼仍只能绕指定轴旋转，但角度不受限制。 |
+| `minAngle` | `float` | `-45` | 旋转角度下限，单位为度。 |
+| `maxAngle` | `float` | `45` | 旋转角度上限，单位为度。 |
+| `displayRotation` | `float` | `0` | 仅供 CCK 使用，用于在编辑器中旋转辅助标记，不影响约束。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-在 `Awake` 时，游戏会在同一个 GameObject 上添加 Final IK 的 `RotationLimitHinge`，并将 `axis`、`useLimits`、`minAngle` 和 `maxAngle` 复制过去。每次 `LateUpdate` 都会重新复制这些值，因此你可以用动画修改它们。
+游戏在 `Awake` 时为同一游戏对象添加 Final IK 的 `RotationLimitHinge`，并把 `axis`、`useLimits`、`minAngle` 和 `maxAngle` 的值复制到其中。由于每次 `LateUpdate` 都会重新复制这些值，因此可以通过动画驱动这四个字段。
 
-选中对象后，编辑器会画出轴线，用青色扇形显示允许的旋转范围，并用白线标出 `displayRotation`。
+选中对象时，编辑器会绘制轴线，用青色扇形标示可旋转的范围，并用白线标示 `displayRotation`。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR Leg](cvr-leg)。
+另见 [CVR IK Angle Limit](cvr-ik-angle-limit) 和 [CVR Leg](cvr-leg)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRIKHingeLimit` 位于 `Assembly-CSharp.dll`。
+组件类型 `ABI.CCK.Components.CVRIKHingeLimit` 定义在 `Assembly-CSharp.dll` 中。

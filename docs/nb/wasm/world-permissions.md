@@ -1,42 +1,42 @@
 ---
 title: Verdenstillatelser
-description: Ekstra tillatelser et verdensskript i CVR kan be brukeren om, for eksempel tilgang til brukeridentitet, fillagring, en lagringskvote og HTTP-domener.
+description: Tilleggstillatelser som verdensskript i CVR kan be brukeren om, blant annet tilgang til bruker-ID og HTTP-domener samt fillagring med en lagringskvote.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Et verdensskript trenger brukerens samtykke for å få tilgang til den faktiske bruker-ID-en, fillagring med en lagringskvote, lesing av råfiler eller en liste over HTTPS-domener. Skriptet ber om tilgang med `WorldPermissions.Request(...)`, og brukeren går gjennom forespørselen på en tillatelsesside. Valgene lagres per verden i `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under mappen med lokale programdata. API-et finnes bare i verdenslenkeren, så rekvisitter og avatarer kan ikke bruke det.
+Med `WorldPermissions.Request(...)` kan et verdensskript be om å få lese den faktiske bruker-ID-en, lagre filer innenfor en lagringskvote, lese råfiler eller få tilgang til HTTPS-domener som skriptet oppgir i en liste. Skriptet må ha brukerens samtykke, og brukeren går gjennom forespørselen på en egen tillatelsesside. Spillet lagrer valgene for hver verden i `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` under mappen for lokale programdata. Fordi bare verdenslenkeren har dette API-et, kan propper og avatarer ikke bruke det.
 
-## Tillatelsesfeltene
+## Tillatelser og standardverdier [#the-permission-set]
 
-Hos gjesten ligger tillatelsene i `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`), og hos verten ligger de i `WasmWorldPermissions`.
+Gjesten bruker typen `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`) til å angi tillatelsene, mens verten bruker `WasmWorldPermissions`.
 
-| Felt | Standardverdi hos gjesten | Virkning |
+| Felt | Standardverdi på gjestesiden | Virkning |
 | --- | --- | --- |
-| `AccessUserIdentity` | `false` | Uten tillatelsen returnerer `Player.GetUserId()` verdien `Guid.Empty` som en tekststreng. `GetUsername()` krever ingen tillatelse. |
-| `FileStorageApiAllowed` | `false` | Uten tillatelsen kaster alle kall til `FileStorage` et unntak. |
-| `FileStorageReadRawFiles` | `false` | Ved lesing kan skriptet også finne vanlige filer som brukeren har lagt i verdens `LocalStorage`-mappe. I det gjeldende spillbygget trengs tillatelsen også for å opprette en ny fil. Se [Fillagring](file-storage.md#differences-in-the-current-game-build). |
-| `FileStorageStorageLimit` | `4194304` (4 MB) | Lagringskvote i byte. |
-| `HttpApiAllowed` | `false` | Verdien lagres og sendes videre. Dette spillbygget har ingen vertsbinding for HTTP. |
-| `HttpAllowedDomains` | ingen | Hver oppføring må begynne med `https://`. Ellers kaster forespørselen et unntak med meldingen "only https protocol is allowed in http api". |
+| `AccessUserIdentity` | `false` | Hvis tillatelsen mangler, returnerer `Player.GetUserId()` verdien `Guid.Empty` som en streng. Kall til `GetUsername()` krever ingen tillatelse. |
+| `FileStorageApiAllowed` | `false` | Alle kall til `FileStorage` kaster et unntak hvis brukeren ikke har gitt tillatelsen. |
+| `FileStorageReadRawFiles` | `false` | Lar skriptet lese vanlige filer brukeren har lagt i verdenens `LocalStorage`-mappe, hvis filen ikke finnes blant skriptets egne lagrede filer. I gjeldende spillbuild må skriptet også ha tillatelsen for å opprette en fil. Se [Fillagring](file-storage.md#differences-in-the-current-game-build). |
+| `FileStorageStorageLimit` | `4194304` (4 MB) | Øvre grense for fillagring, angitt i byte. |
+| `HttpApiAllowed` | `false` | Spillet lagrer verdien og sender den ut, men gjeldende spillbuild har ingen vertsbinding for HTTP. |
+| `HttpAllowedDomains` | ingen | Hvis en oppføring ikke begynner med `https://`, kaster forespørselen et unntak med meldingen «only https protocol is allowed in http api». |
 
-Verten har egne startverdier. Hvis verdenen mangler en lagret fil, bruker verten en ny `WasmWorldPermissions` der alle flagg er av og lagringskvoten er 0 fram til brukeren tar i bruk valgene i forespørselen.
+Verten starter med andre verdier enn gjesten. Hvis det ikke finnes en lagret tillatelsesfil for verdenen, bruker verten en ny `WasmWorldPermissions` med alle flagg slått av og en lagringskvote på 0 fram til brukeren godkjenner valgene i en forespørsel.
 
-## Slik behandles en forespørsel
+## Behandling av en forespørsel [#request-flow]
 
-1. Når en brukerskapt verden lastes inn, utløses `CVRGameEventSystem.World.OnWorldLoad`. `WorldPermissionsManager` leser `WasmPermissions.json` eller bruker de tomme standardverdiene, utløser `OnPermissionsChanged` og nullstiller flagget som begrenser forespørselen til én gang per økt. De virtuelle maskinene i verdenen som definerer `OnWorldPermissionsChanged`, får gjeldende tilstand.
-2. Skriptet kaller `WorldPermissions.Request(permissions)`. Kallet går til vertsfunksjonen `WorldPermissions_fn_Request_1(structPtr)` i modulen `CVR`, som bare har en binding i verdenslenkeren. Funksjonen leser en `WorldPermissionsMarshalStruct` fra gjesteminnet og konverterer den.
-3. `RequestNewPermissions` åpner tillatelsessiden bare hvis ingen forespørsel er vist i denne økten og de forespurte tillatelsene avviker fra de gjeldende (`IsContentsSame`). En verden kan dermed vise høyst én forespørsel hver gang den lastes inn.
-4. `WasmPermissionsPage` viser en av/på-bryter for hvert flagg, en glidebryter for lagringskvoten, de forespurte domenene som skrivebeskyttet tekst, en knapp som åpner lagringsmappen, og Apply-knappen.
-5. Når brukeren trykker på Apply, skriver `AcceptPermissions` til `WasmPermissions.json`. Hvis tillatelsene ble lagret for verdenen som er lastet inn, utløser metoden `OnPermissionsChanged` og erstatter `CurrentPermissions`.
-6. Den virtuelle maskinen kaller gjesteeksporten `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Gjesten sender hendelsen videre til hver skriptkomponent som definerer `OnWorldPermissionsChanged`. Bare virtuelle maskiner for verdener abonnerer.
+1. Start med å laste inn en brukerskapt verden. Ved `CVRGameEventSystem.World.OnWorldLoad` leser `WorldPermissionsManager` tillatelsene fra `WasmPermissions.json` eller bruker det tomme standardoppsettet. Deretter utløser den `OnPermissionsChanged` og nullstiller flagget som angir om spillet allerede har vist en forespørsel i økten. De virtuelle maskinene i verdenen får gjeldende tillatelser hvis de definerer `OnWorldPermissionsChanged`.
+2. Be om tillatelser fra skriptet med `WorldPermissions.Request(permissions)`. Kallet går til vertsfunksjonen `WorldPermissions_fn_Request_1(structPtr)` i modulen `CVR`. Funksjonen har bare binding i verdenslenkeren og leser en `WorldPermissionsMarshalStruct` fra gjesteminnet før den konverterer strukturen.
+3. Se etter om tillatelsessiden åpnes. `RequestNewPermissions` åpner den bare hvis spillet ennå ikke har vist en forespørsel i økten og skriptet ber om andre tillatelser enn de gjeldende (`IsContentsSame`). En verden kan dermed få spillet til å vise høyst én forespørsel per innlasting.
+4. Gå gjennom forespørselen på `WasmPermissionsPage`, der hvert flagg har sin egen av/på-bryter og lagringskvoten har en glidebryter. Siden viser domenene skriptet ber om, som skrivebeskyttet tekst og har en knapp som åpner lagringsmappen, i tillegg til knappen Apply.
+5. Velg Apply for å lagre. `AcceptPermissions` skriver valgene til `WasmPermissions.json`. Hvis valgene gjelder verdenen som er lastet inn, utløser metoden `OnPermissionsChanged` og erstatter `CurrentPermissions`.
+6. Følg endringen videre til skriptkomponentene. Når den virtuelle maskinen kaller gjesteeksporten `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, sender gjesten hendelsen videre til alle skriptkomponentene som definerer `OnWorldPermissionsChanged`. Bare virtuelle maskiner for verdener abonnerer på hendelsen.
 
-## Glidebryteren for lagringskvoten
+## Innstilling av lagringskvoten [#storage-slider]
 
-Glidebryteren i `WasmPermissionsPage` har 46 faste trinn fra 1 KB til 16 GB (`17179869184` byte).
+Glidebryteren i `WasmPermissionsPage` lar brukeren velge mellom 46 faste verdier for lagringskvoten, fra 1 KB til 16 GB (`17179869184` byte).
 
-## Filer på disken
+## Fillagring på disk [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +44,15 @@ Glidebryteren i `WasmPermissionsPage` har 46 faste trinn fra 1 KB til 16 GB (`17
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` er ID-en til den publiserte verdenen. [Fillagring](file-storage.md) beskriver hvordan filene er organisert.
+`{worldId}` viser til den publiserte verdenens ID. Du finner en beskrivelse av mappestrukturen i [Fillagring](file-storage.md).
 
-## Forholdet til tilgangskontroll
+## Samspill med øvrig tilgangskontroll [#relation-to-access-checks]
 
-Verdenstillatelser kommer i tillegg til skillet mellom lenkerne og sjekkene av eierkontekst og tilgangsområde som er beskrevet i [Tillatelser og tilgangskontroll](permissions.md). Tillatelsene kan ikke gi en rekvisitt eller avatar tilgang til fillagring, fordi rekvisittlenkeren mangler alle `FileStorage`-funksjonene.
+Verdenstillatelsene kommer i tillegg til skillet mellom lenkerne og kontrollene av eierkontekst og tilgangsområde i [Tillatelser og tilgangskontroll](permissions.md). Selv med en tillatelse kan verken propper eller avatarer bruke fillagring, fordi proplenkeren ikke har noen `FileStorage`-funksjoner.
 
-## Les gjeldende tillatelser
+## Gjeldende tillatelser i skriptet [#reading-the-current-state]
 
-I gjestens API finner du gjeldende tillatelser i `WorldPermissions.CurrentPermissions`. Vanligvis ber du om tillatelsene én gang og håndterer svaret i `OnWorldPermissionsChanged`. Hendelsen utløses også én gang ved innlasting, med de lagrede tillatelsene.
+Gjeste-API-et gir tilgang til gjeldende tillatelser gjennom `WorldPermissions.CurrentPermissions`. La som regel skriptet be om tillatelsene én gang og håndtere endringer i `OnWorldPermissionsChanged`. Hendelsen utløses også én gang ved innlasting, slik at skriptet kan ta i bruk de lagrede tillatelsene.
 
 ```csharp
 using WasmScripting;
@@ -77,17 +77,17 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Kilde
+## Kilde [#source]
 
 | Type | Rolle |
 |------|------|
-| `WasmWorldPermissions` | Tillatelsene hos verten. |
-| `WorldPermissionsManager` | Leser og lagrer tillatelsene og viser høyst én forespørsel per økt. |
+| `WasmWorldPermissions` | Samler tillatelsene på vertssiden. |
+| `WorldPermissionsManager` | Laster inn og lagrer tillatelsene og begrenser visningen til én forespørsel per økt. |
 | `WorldPermissionsBindings` | `WorldPermissions_fn_Request_1`. |
-| `WorldPermissionsMarshalStruct` | Struktur som sendes mellom gjest og vert, med kontroll av `https://`. |
-| `WasmPermissionsPage` | Grensesnittet og trinnene på glidebryteren. |
-| `WasmScripting.WorldPermissions` | Gjeste-API. |
+| `WorldPermissionsMarshalStruct` | Struktur for overføring mellom gjest og vert, med kontroll av prefikset `https://`. |
+| `WasmPermissionsPage` | Tillatelsessiden med de faste trinnene på glidebryteren. |
+| `WasmScripting.WorldPermissions` | API-et for tillatelser på gjestesiden. |
 
-## Se også
+## Relatert dokumentasjon [#related]
 
-[Tillatelser og tilgangskontroll](permissions.md) beskriver kontrollene som alltid gjelder. [Fillagring](file-storage.md) beskriver API-et disse tillatelsene gir tilgang til. [Nettverkstrafikk](networking.md) innenfor samme instans krever ingen verdenstillatelse.
+Kontrollene som alltid gjelder, er beskrevet i [Tillatelser og tilgangskontroll](permissions.md), mens [Fillagring](file-storage.md) tar for seg API-et som blir tilgjengelig når brukeren gir tillatelse. [Nettverk](networking.md) innenfor samme instans krever ingen verdenstillatelse.

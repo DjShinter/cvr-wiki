@@ -1,244 +1,244 @@
 ---
 title: "CVR Parameter Stream"
-description: "Przekazuje bieżące dane z gry, takie jak czas, sygnały sterowania, śledzenie oczu, prędkość Rigidbody i dane systemu obrażeń, do parametrów Animatora, własnych wartości typu float lub buforów zmiennych."
+description: "Przekazuje bieżące dane z gry, między innymi czas, sygnały sterowania, dane śledzenia oczu, prędkość obiektów z komponentem Rigidbody i dane o obrażeniach, do parametrów komponentu Animator, własnych wartości zmiennoprzecinkowych lub buforów zmiennych."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
 sourceHash: "6f73da23f48b"
 ---
 
-CVR Parameter Stream przekazuje bieżące dane z gry do twojej zawartości bez pisania skryptów. Każdy wpis odczytuje jedną wartość, na przykład czas, sygnał sterowania, dane śledzenia oczu, prędkość Rigidbody lub stan zdrowia. Może połączyć ją ze stałą i zapisać wynik w parametrze komponentu Animator, w CVR Variable Buffer, w komponencie Animator lokalnego awatara lub jako synchronizowaną wartość rekwizytu.
+CVR Parameter Stream pozwala korzystać z bieżących danych gry w tworzonej zawartości bez pisania skryptów. Każdy wpis odczytuje jedną wartość, na przykład czas, sygnał sterowania, dane śledzenia oczu, prędkość z komponentu Rigidbody lub stan zdrowia. Przed zapisem może wykonać na niej operację z wartością stałą. Wynik trafia do parametru komponentu Animator, bufora zmiennych, komponentu Animator lokalnego avatara albo do synchronizowanej wartości propa.
 
-<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w lokalnym avatarze, propach i światach" variant="success" />
 
-Miejsce dodania komponentu ma znaczenie, bo niektóre typy strumieni odczytują dane z komponentu na tym samym GameObject lub na obiekcie nadrzędnym. Wymagania znajdziesz przy każdej kategorii poniżej.
+Niektóre typy strumieni pobierają dane z innego komponentu, dlatego znaczenie ma miejsce dodania CVR Parameter Stream w hierarchii. Przy każdej kategorii podano, jaki komponent musi się znajdować na tym samym obiekcie GameObject lub na obiekcie nadrzędnym.
 
-## Pola
-
-| Nazwa | Typ | Wartość domyślna | Opis |
-|---|---|---|---|
-| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` lub `Spawnable`. Określa typ zawartości, do której należy strumień. Tego pola nie można ustawiać klatkami kluczowymi animacji. |
-| `entries` | `List<CVRParameterStreamEntry>` | pusta lista | Każdy wpis przypisuje jedno źródło do jednego miejsca docelowego. |
-| `onlyUpdateWhenHeld` | `bool` | `false` | Aktualizuje tylko wtedy, gdy trzymasz nadrzędny obiekt z komponentem [CVR Pickup Object](cvr-pickup-object). |
-| `onlyUpdateWhenAttached` | `bool` | `false` | Aktualizuje tylko wtedy, gdy nadrzędny obiekt z komponentem [CVR Attachment](cvr-attachment) jest przyczepiony. |
-| `onlyUpdateWhenControlled` | `bool` | `false` | Aktualizuje tylko wtedy, gdy siedzisz na siedzeniu potomnym (komponent `CVRSeat` z włączonym `lockControls`, wyszukiwany najpierw pod strumieniem, a potem pod rekwizytem). |
-| `onlyUpdateWhenOwner` | `bool` | `false` | Pozwala aktualizować również wtedy, gdy jesteś właścicielem nadrzędnego obiektu z komponentem [CVR Spawnable](cvr-spawnable). |
-
-### Pola wpisu
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `type` | `Type` | `TimeSeconds` | Wartość do odczytu. Kategorie znajdziesz poniżej. |
-| `targetType` | `TargetType` | `Animator` | `Animator` (komponent Animator na `target`), `VariableBuffer` (komponent [CVR Variable Buffer](cvr-variable-buffer) na `target`), `AvatarAnimator` (komponent Animator na awatarze lokalnego gracza) lub `CustomFloat` (synchronizowana wartość rekwizytu wskazana nazwą). |
-| `applicationType` | `ApplicationType` | `Override` | Operacja wykonywana na wartości przed zapisem (patrz [Operacje na wartościach](#value-application)). |
-| `staticValue` | `float` | `0` | Stała używana w operacjach z wartością stałą i w porównaniach. |
-| `target` | `GameObject` | | GameObject z komponentem Animator lub CVR Variable Buffer. |
-| `parameterName` | `string` | | Nazwa parametru Animatora lub synchronizowanej wartości. Wielkość liter ma znaczenie. |
+| `referenceType` | `ReferenceType` | `World` | `World`, `Avatar` lub `Spawnable`. Pole określa, do którego typu zawartości w hierarchii należy strumień. Animacja nie może zmieniać tego pola za pomocą klatek kluczowych. |
+| `entries` | `List<CVRParameterStreamEntry>` | pusta lista | Lista wpisów, z których każdy łączy jedno źródło danych z jednym celem zapisu. |
+| `onlyUpdateWhenHeld` | `bool` | `false` | Aktualizacja tylko wtedy, gdy lokalny gracz trzyma obiekt nadrzędny z komponentem [CVR Pickup Object](cvr-pickup-object). |
+| `onlyUpdateWhenAttached` | `bool` | `false` | Aktualizacja tylko wtedy, gdy obiekt nadrzędny z komponentem [CVR Attachment](cvr-attachment) jest zamocowany. |
+| `onlyUpdateWhenControlled` | `bool` | `false` | Aktualizacja tylko wtedy, gdy lokalny gracz zajmuje siedzenie na obiekcie podrzędnym (komponent `CVRSeat` z włączonym `lockControls`, wyszukiwany najpierw w hierarchii pod strumieniem, a następnie pod propem). |
+| `onlyUpdateWhenOwner` | `bool` | `false` | Dopuszcza aktualizację również wtedy, gdy lokalny gracz jest właścicielem propa z nadrzędnym komponentem [CVR Spawnable](cvr-spawnable). |
 
-## Zasady aktualizacji
+### Pola wpisu [#entry-fields]
 
-Warunki aktualizacji dotyczą tylko trybów `Spawnable` i `World`. Zaczynają obowiązywać po zaznaczeniu co najmniej jednego warunku dotyczącego trzymania, przyczepienia lub sterowania. Od tego momentu wystarczy, że spełniony jest dowolny zaznaczony warunek. `onlyUpdateWhenOwner` dodaje warunek własności, ale sam nie włącza sprawdzania warunków.
+| Nazwa | Typ | Wartość domyślna | Opis |
+|---|---|---|---|
+| `type` | `Type` | `TimeSeconds` | Rodzaj odczytywanej wartości (kategorie poniżej). |
+| `targetType` | `TargetType` | `Animator` | Cel zapisu to `Animator` (komponent Animator na obiekcie `target`), `VariableBuffer` (komponent [CVR Variable Buffer](cvr-variable-buffer) na obiekcie `target`), `AvatarAnimator` (komponent Animator avatara lokalnego gracza) lub `CustomFloat` (synchronizowana wartość propa wskazana nazwą). |
+| `applicationType` | `ApplicationType` | `Override` | Tryb zapisu określający operację na wartości przed jej przekazaniem do celu ([Operacje na wartościach](#value-application)). |
+| `staticValue` | `float` | `0` | Stała używana w porównaniach i innych operacjach wymagających wartości stałej. |
+| `target` | `GameObject` | | Obiekt GameObject z komponentem Animator lub CVR Variable Buffer. |
+| `parameterName` | `string` | | Nazwa parametru komponentu Animator lub synchronizowanej wartości, z uwzględnieniem wielkości liter. |
 
-Wpisy typu `CustomFloat` są pomijane, jeśli nie zaznaczono żadnego warunku aktualizacji. Dzięki temu klienci nie zapisują jednocześnie tej samej synchronizowanej wartości. Wpisy typu `VariableBuffer` są zapisywane tylko w wolniejszym cyklu aktualizacji, mniej więcej dwa razy na sekundę. Pozostałe miejsca docelowe są aktualizowane co klatkę.
+## Zasady aktualizacji [#update-rules]
 
-Strumień w trybie `Avatar` działa tylko pod komponentem `CVRAvatar`, a w trybie `Spawnable` tylko pod komponentem `CVRSpawnable`. Zapis do `AvatarAnimator` działa tylko na twoim własnym awatarze.
+Warunki aktualizacji obowiązują tylko przy ustawieniu `Spawnable` lub `World` i tylko wtedy, gdy zaznaczono co najmniej jedną z opcji dotyczących trzymania, mocowania lub sterowania. Po włączeniu tego mechanizmu strumień aktualizuje się, jeśli spełniony jest choć jeden zaznaczony warunek. Opcja `onlyUpdateWhenOwner` dodaje do nich warunek własności, ale sama nie uruchamia sprawdzania warunków.
 
-W przypadku `Animator` parametry Float i Int są ustawiane bezpośrednio, parametry Bool otrzymują wynik porównania `value >= 0.5`, a parametry Trigger są pomijane. Strumień pomija też parametry sterowane krzywą animacji.
+Strumień pomija wpisy typu `CustomFloat`, jeśli nie zaznaczono żadnego warunku aktualizacji, co zapobiega zapisywaniu tej samej synchronizowanej wartości przez wszystkich klientów. Wpisy typu `VariableBuffer` zapisują wyniki tylko w cyklu aktualizacji wykonywanym rzadziej, mniej więcej dwa razy na sekundę. Do pozostałych celów strumień zapisuje wartości w każdej klatce.
 
-Przy każdej aktualizacji strumień nadpisuje ręczne zmiany, więc unikaj sterowania tym samym parametrem z innego miejsca.
+Strumień działa z ustawieniem `Avatar` tylko w hierarchii pod komponentem `CVRAvatar`, a z ustawieniem `Spawnable` tylko pod komponentem `CVRSpawnable`. Wpisy z celem `AvatarAnimator` zapisują wartości wyłącznie do komponentu Animator avatara lokalnego gracza.
 
-## Typy strumieni
+Przy zapisie do celu `Animator` strumień ustawia parametry typu Float i Int bezpośrednio, parametrom typu Bool przypisuje wynik porównania `value >= 0.5`, a parametry typu Trigger pozostawia bez zmian. Pomija także parametry sterowane krzywą animacji.
 
-### Ogólne
+Strumień nadpisuje ręczne zmiany przy każdej aktualizacji, dlatego nie steruj tym samym parametrem z innego miejsca.
 
-Te typy nie wymagają dodatkowych komponentów.
+## Typy strumieni [#stream-types]
+
+### Dane ogólne [#general]
+
+Te typy korzystają z danych dostępnych bez dodatkowych komponentów.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Time Seconds | Float | Lokalny czas systemowy w sekundach od północy, z milisekundami zapisanymi jako ułamek sekundy. |
-| Time Seconds Utc | Float | Czas UTC w sekundach od północy. |
-| Device Mode | Bool | `1` w VR, `0` w trybie desktopowym. |
-| Headset On Head | Bool | Czy masz założone gogle. |
-| Game Focused | Bool | Czy okno gry jest aktywne. |
-| Zoom Factor | Float | Sygnał przybliżenia w trybie desktopowym (`0` oznacza brak przybliżenia, `1` maksymalne przybliżenie). |
-| Zoom Factor Curve | Float | Poziom przybliżenia w trybie desktopowym. Obecnie gra zwraca tę samą wartość co Zoom Factor. |
-| Time Since Headset Removed | Float | Czas w sekundach od zdjęcia gogli. |
-| Time Since Game Unfocused | Float | Czas w sekundach od chwili, gdy okno gry przestało być aktywne. |
-| Time Since AFK | Float | Czas w sekundach od przejścia w stan AFK. Poza stanem AFK wynosi `0`. |
-| Time Since Local Avatar Loaded | Float | Czas w sekundach od zakończenia wczytywania twojego awatara. |
-| Local World Download Percentage | Float | Postęp pobierania następnego świata (od `0` do `1`). |
-| Local FPS | Float | Twoja bieżąca liczba klatek na sekundę. |
-| Local Ping | Int | Twój ping do serwera gry. |
-| Local Player Count | Int | Liczba graczy w bieżącej instancji online. |
-| Local Time Since First World Join | Float | Czas w sekundach od pierwszego wejścia do świata po uruchomieniu gry. |
-| Local Time Since World Join | Float | Czas w sekundach od ostatniego wejścia do świata. |
-| Local Player Muted | Bool | Czy masz wyciszony mikrofon. |
-| Local Player Hud Enabled | Bool | Czy masz włączony HUD. |
-| Local Player Nameplates Enabled | Bool | Czy widzisz etykiety z nazwami graczy. |
-| Local Player Height | Float | Twój wzrost w centymetrach ustawiony w menu. |
-| Local Player Left Controller Type | Int | Typ lewego kontrolera. Zobacz [Typy kontrolerów](#controller-types). |
+| Time Seconds | Float | Liczba sekund od północy według lokalnego czasu systemowego, z częścią ułamkową odpowiadającą milisekundom. |
+| Time Seconds Utc | Float | Liczba sekund od północy według czasu UTC. |
+| Device Mode | Bool | `1` w trybie VR i `0` w trybie desktopowym. |
+| Headset On Head | Bool | Informacja, czy lokalny gracz ma założone gogle. |
+| Game Focused | Bool | Stan aktywności okna gry. |
+| Zoom Factor | Float | Sygnał przybliżenia widoku w trybie desktopowym, od `0` (bez przybliżenia) do `1` (maksymalne przybliżenie). |
+| Zoom Factor Curve | Float | Poziom przybliżenia widoku w trybie desktopowym. W obecnej wersji gry zwraca tę samą wartość co Zoom Factor. |
+| Time Since Headset Removed | Float | Liczba sekund, które upłynęły od zdjęcia gogli. |
+| Time Since Game Unfocused | Float | Liczba sekund, które upłynęły od utraty aktywności przez okno gry. |
+| Time Since AFK | Float | Liczba sekund od przejścia lokalnego gracza w stan AFK lub `0`, gdy gracz nie jest w tym stanie. |
+| Time Since Local Avatar Loaded | Float | Liczba sekund od zakończenia wczytywania lokalnego avatara. |
+| Local World Download Percentage | Float | Postęp pobierania kolejnego świata, od `0` do `1`. |
+| Local FPS | Float | Bieżąca liczba klatek na sekundę u lokalnego gracza. |
+| Local Ping | Int | Czas odpowiedzi serwera gry mierzony przez klienta lokalnego (ping). |
+| Local Player Count | Int | Liczba graczy w bieżącej instancji sieciowej. |
+| Local Time Since First World Join | Float | Liczba sekund od pierwszego wejścia do świata po uruchomieniu gry. |
+| Local Time Since World Join | Float | Liczba sekund od ostatniego wejścia do świata. |
+| Local Player Muted | Bool | Stan wyciszenia lokalnego gracza. |
+| Local Player Hud Enabled | Bool | Informacja, czy lokalny gracz ma włączony HUD. |
+| Local Player Nameplates Enabled | Bool | Widoczność plakietek z nazwami graczy u lokalnego gracza. |
+| Local Player Height | Float | Wzrost lokalnego gracza w centymetrach, zgodnie z ustawieniem w menu. |
+| Local Player Left Controller Type | Int | Typ lewego kontrolera według zestawienia [Typy kontrolerów](#controller-types). |
 | Local Player Right Controller Type | Int | Typ prawego kontrolera. |
-| Local Player Full Body Enabled | Bool | Czy śledzenie całego ciała jest włączone i dostępna jest wystarczająca liczba trackerów. |
-| ChatBox Is Typing | Bool | Czy piszesz w ChatBox. |
+| Local Player Full Body Enabled | Bool | Informacja, czy włączono śledzenie całego ciała i czy dostępna jest wystarczająca liczba trackerów. |
+| ChatBox Is Typing | Bool | Informacja, czy lokalny gracz wpisuje tekst w oknie ChatBox. |
 
 #### Typy kontrolerów [#controller-types]
 
 `0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
 
-### Instancja
+### Instancja [#instance]
 
-Te typy nie wymagają dodatkowych komponentów.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Current Instance Type | Int | `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
-| Is Private Instance | Bool | Czy instancja jest prywatna. |
-| Is Public Instance | Bool | Odwrotność Is Private Instance. |
-| Is Group Instance | Bool | Czy instancja należy do grupy. |
-
-### Śledzenie oczu i synchronizacja ust
-
-Te typy nie wymagają dodatkowych komponentów.
+Informacje o instancji są dostępne bez dodatkowych komponentów.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Eye Movement Left X / Left Y | Float | Ruch lewego oka od `-1` do `1`. `0` oznacza pozycję środkową. |
-| Eye Movement Right X / Right Y | Float | Ruch prawego oka od `-1` do `1`. |
-| Eye Blinking Left / Right | Float | Stopień przymknięcia oka. `0` oznacza otwarte oko, a `1` zamknięte. |
-| Viseme Level | Float | Głośność głosu, gdy synchronizacja ust używa jednego blendshape'a lub kości szczęki. W pozostałych przypadkach jest to indeks bieżącego wizemu przeliczony na zakres `0`-`1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
+| Current Instance Type | Int | Kod typu instancji według ustawień prywatności. `0` Public, `1` Friends of Friends, `2` Friends, `3` Group Members Only, `4` Everyone Can Invite, `5` Owner Must Invite, `6` Group Friends Of Members, `7` Group Public. |
+| Is Private Instance | Bool | Informacja, czy bieżąca instancja jest prywatna. |
+| Is Public Instance | Bool | Negacja wartości Is Private Instance. |
+| Is Group Instance | Bool | Informacja, czy bieżąca instancja jest instancją grupową. |
 
-### Sygnały sterowania
+### Śledzenie oczu i synchronizacja ruchu ust [#eye-tracking-and-lip-sync]
 
-Te typy nie wymagają dodatkowych komponentów.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Trigger Left Value | Float | Lewy spust, od `0` do `1`. |
-| Trigger Right Value | Float | Prawy spust kontrolera VR, lewy przycisk myszy lub prawy spust pada. |
-| Grip Left Value | Float | Lewy przycisk chwytu, od `0` do `1`. |
-| Grip Right Value | Float | Prawy przycisk chwytu, prawy przycisk myszy lub lewy spust pada. |
-| Gripped Object Left | Bool | Czy trzymasz obiekt w lewej ręce. |
-| Gripped Object Right | Bool | Czy trzymasz obiekt prawą ręką w VR albo czy trzymasz obiekt w trybie desktopowym. |
-| Input Movement X / Y | Float | Sygnał ruchu, od `-1` do `1`. |
-| Input Look X / Y | Float | Sygnał zmiany kierunku patrzenia, od `-1` do `1`. |
-| Input Jump | Bool | Sygnał skoku. |
-
-### Sterowanie pojazdem
-
-Te typy nie wymagają dodatkowych komponentów. Wartości są dostępne nawet wtedy, gdy nie siedzisz w pojeździe.
+Do odczytu tych wartości nie są potrzebne dodatkowe komponenty.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Input Car Steering | Float | Od `-1` do `1`. Lewy drążek w VR i na padzie, A/D na klawiaturze. |
-| Input Car Accelerate | Float | W VR i na padzie prawy spust daje od `0` do `1`, a lewy od `0` do `-1`. Na klawiaturze W daje `1`, a S daje `-1`. |
-| Input Car Brake | Float | Od `0` do `1`. Lewy spust w VR i na padzie, S na klawiaturze. |
-| Input Car Handbrake | Float | Od `0` do `1`. Prawy drążek w dół w VR, klawisz Space na klawiaturze, dolny przycisk na padzie. |
-| Input Car Boost | Float | Od `0` do `1`. Prawy drążek w górę w VR, F na klawiaturze, prawy przycisk z grupy czterech przycisków na padzie. |
+| Eye Movement Left X / Left Y | Float | Ruch lewego oka w zakresie od `-1` do `1`, gdzie `0` odpowiada pozycji środkowej. |
+| Eye Movement Right X / Right Y | Float | Ruch prawego oka w zakresie od `-1` do `1`. |
+| Eye Blinking Left / Right | Float | Stopień przymknięcia oka przy mruganiu, od `0` (otwarte) do `1` (zamknięte). |
+| Viseme Level | Float | Gdy synchronizacja ruchu ust korzysta z jednego blendshape’u lub z kości szczęki, wartość odpowiada głośności głosu. W pozostałych przypadkach jest to indeks bieżącego wizemu przeliczony na zakres od `0` do `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
 
-### Awatar i menu
+### Sygnały sterowania [#input]
 
-Te typy nie wymagają dodatkowych komponentów.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Avatar Height | Float | Wysokość punktu widzenia twojego bieżącego awatara w metrach. |
-| Avatar Upright | Float | `0` oznacza, że awatar leży na podłodze, a `1`, że stoi prosto. |
-| Is Any Menu Open | Bool | Czy jakiekolwiek menu jest otwarte. |
-| Is Main Menu Open | Bool | Czy menu główne jest otwarte. |
-| Is Quick Menu Open | Bool | Czy szybkie menu jest otwarte. |
-
-### Ziarno i użytkownik
-
-Te typy działają tylko na awatarach i rekwizytach.
+Sygnały sterowania można odczytywać bez dodatkowych komponentów.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Seed Owner | Int | Suma kontrolna CRC32 identyfikatora gracza używającego awatara lub gracza, który przywołał obiekt. |
-| Seed Instance | Int | Liczba wyznaczona na podstawie identyfikatora instancji rekwizytu. |
-| Is Owner | Bool | `1`, jeśli to ty przywołałeś rekwizyt lub awatar należy do ciebie. |
+| Trigger Left Value | Float | Wartość sygnału lewego spustu, od `0` do `1`. |
+| Trigger Right Value | Float | Sygnał prawego spustu kontrolera VR, lewego przycisku myszy lub prawego spustu pada. |
+| Grip Left Value | Float | Wartość sygnału lewego chwytu, od `0` do `1`. |
+| Grip Right Value | Float | Sygnał prawego chwytu, prawego przycisku myszy lub lewego spustu pada. |
+| Gripped Object Left | Bool | Informacja, czy gracz trzyma obiekt w lewej dłoni. |
+| Gripped Object Right | Bool | Informacja, czy gracz trzyma obiekt w prawej dłoni w VR lub czy trzyma obiekt w trybie desktopowym. |
+| Input Movement X / Y | Float | Sygnał sterujący ruchem, w zakresie od `-1` do `1`. |
+| Input Look X / Y | Float | Sygnał sterujący kierunkiem patrzenia, w zakresie od `-1` do `1`. |
+| Input Jump | Bool | Sygnał wyzwalający skok. |
 
-:::note[Coming in public-nightly]
-Od kompilacji 27128313 (2026-12-03) gra przekazuje też kolory właściciela na awatarach i rekwizytach. Owner Primary Color, Owner Secondary Color i Owner Emission Color mają osobne składowe R, G i B typu float, każda w zakresie od `0` do `1`. Właścicielem jest gracz używający awatara lub gracz, który przywołał obiekt. Kolorem emisji jest kolor główny właściciela, jeśli tak ustawił. W przeciwnym razie używany jest jego kolor dodatkowy. Identyfikatory znajdziesz na stronie [Strumienie parametrów](/avatars/parameter-streams/).
+### Sterowanie pojazdem [#input-car]
+
+Te sygnały są dostępne bez dodatkowych komponentów, również wtedy, gdy lokalny gracz nie znajduje się w pojeździe.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Input Car Steering | Float | Sygnał skrętu od `-1` do `1`, odczytywany z lewego drążka w VR i na padzie lub z klawiszy A i D. |
+| Input Car Accelerate | Float | W VR i na padzie prawy spust daje wartości od `0` do `1`, a lewy od `0` do `-1`. Na klawiaturze klawisz W odpowiada wartości `1`, a S wartości `-1`. |
+| Input Car Brake | Float | Sygnał hamowania od `0` do `1`, odczytywany z lewego spustu w VR i na padzie lub z klawisza S. |
+| Input Car Handbrake | Float | Sygnał hamulca ręcznego od `0` do `1`. Odpowiada mu wychylenie prawego drążka w dół w VR, spacja na klawiaturze lub dolny przycisk z grupy czterech przycisków na padzie. |
+| Input Car Boost | Float | Sygnał doładowania od `0` do `1`. Odpowiada mu wychylenie prawego drążka w górę w VR, klawisz F lub prawy przycisk z grupy czterech przycisków na padzie. |
+
+### Avatar i menu [#avatar-and-menu]
+
+Dane o avatarze i stanie menu są dostępne bez dodatkowych komponentów.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Avatar Height | Float | Wysokość punktu widoku aktualnego avatara lokalnego gracza, w metrach. |
+| Avatar Upright | Float | Stopień wyprostowania avatara, od `0` (leży na podłodze) do `1` (stoi prosto). |
+| Is Any Menu Open | Bool | Informacja, czy otwarte jest co najmniej jedno menu. |
+| Is Main Menu Open | Bool | Stan otwarcia menu głównego. |
+| Is Quick Menu Open | Bool | Stan otwarcia szybkiego menu. |
+
+### Ziarno i dane właściciela [#seed-and-user]
+
+Z tych typów mogą korzystać wyłącznie avatary i propy.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Seed Owner | Int | Suma kontrolna CRC32 identyfikatora gracza korzystającego z avatara lub gracza, który przywołał obiekt. |
+| Seed Instance | Int | Liczba obliczona z identyfikatora instancji propa. |
+| Is Owner | Bool | `1`, jeśli lokalny gracz przywołał propa lub jest właścicielem avatara. |
+
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27128313 (2026-12-03) strumienie avatarów i propów udostępniają też kolory właściciela, czyli gracza korzystającego z avatara lub gracza, który przywołał obiekt. Owner Primary Color, Owner Secondary Color i Owner Emission Color przekazują po trzy osobne składowe zmiennoprzecinkowe, R, G i B, każdą w zakresie od `0` do `1`. Gra jako kolor emisji przyjmuje kolor główny właściciela, jeśli właściciel tak go ustawił. W przeciwnym razie używa koloru dodatkowego. Identyfikatory tych strumieni podano na stronie [Strumienie parametrów](/avatars/parameter-streams/).
 :::
 
-### Transformacja
+### Transformacja [#transform]
 
-Te typy odczytują transformację obiektu, do którego dodano CVR Parameter Stream.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Transform Global Position X / Y / Z | Float | Pozycja w układzie współrzędnych świata. |
-| Transform Global Rotation X / Y / Z | Float | Kąty Eulera w układzie współrzędnych świata, od `0` do `360`. |
-| Transform Local Position X / Y / Z | Float | Pozycja w lokalnym układzie współrzędnych. |
-| Transform Local Rotation X / Y / Z | Float | Kąty Eulera w lokalnym układzie współrzędnych, od `0` do `360`. |
-
-### Obszar cieczy
-
-W trybie `Avatar` wartości dotyczą twojego gracza. W pozostałych trybach pochodzą z komponentu [Physics Influencer](physics-influencer) na tym samym GameObject lub na obiekcie nadrzędnym.
+Źródłem danych jest transformacja obiektu, na którym znajduje się CVR Parameter Stream.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Fluid Volume Submerged | Bool | Czy ramiona gracza lub obiekt z komponentem Physics Influencer są zanurzone. |
-| Fluid Volume Depth | Float | Stopień zanurzenia, od `0` do `1`. |
-| Fluid Volume Time Since Entered | Float | Czas w sekundach od wejścia do obszaru cieczy. |
-| Fluid Volume Time Since Exit | Float | Czas w sekundach od wyjścia z obszaru cieczy. |
+| Transform Global Position X / Y / Z | Float | Składowe pozycji w układzie współrzędnych świata. |
+| Transform Global Rotation X / Y / Z | Float | Kąty Eulera w układzie współrzędnych świata, w zakresie od `0` do `360`. |
+| Transform Local Position X / Y / Z | Float | Składowe pozycji w lokalnym układzie współrzędnych. |
+| Transform Local Rotation X / Y / Z | Float | Kąty Eulera w lokalnym układzie współrzędnych, w zakresie od `0` do `360`. |
 
-### Rigidbody
+### Obszar cieczy [#fluid-volume]
 
-Te typy odczytują dane z pierwszego komponentu Rigidbody na tym samym GameObject lub na obiekcie nadrzędnym. Przyspieszenie jest obliczane w `FixedUpdate`.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Speed | Float | Wartość prędkości w m/s. |
-| Velocity X / Y / Z | Float | Prędkość w układzie współrzędnych świata, w m/s. |
-| Local Velocity X / Y / Z | Float | Prędkość w lokalnym układzie współrzędnych, w m/s. |
-| Acceleration | Float | Wartość przyspieszenia w m/s². |
-| Acceleration X / Y / Z | Float | Przyspieszenie w układzie współrzędnych świata. |
-| Local Acceleration X / Y / Z | Float | Przyspieszenie w lokalnym układzie współrzędnych. |
-
-### Koła
-
-Te typy odczytują dane z komponentu [CVR Wheel Hub Controller](cvr-wheel-hub-controller) lub [CVR Wheel Controller](cvr-wheel-controller) na tym samym GameObject lub na obiekcie nadrzędnym.
+Przy ustawieniu `Avatar` strumień odczytuje dane lokalnego gracza. Przy każdym innym ustawieniu odczytuje je z komponentu [Physics Influencer](physics-influencer) na tym samym obiekcie GameObject lub na obiekcie nadrzędnym.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| WheelHubController Current Speed | Float | Prędkość jazdy do przodu w m/s. Przy cofaniu ma wartość ujemną. |
-| WheelHubController Speed Factor | Float | Wartość od `0` do `1`, gdzie `1` oznacza ustawioną prędkość maksymalną. |
-| WheelHubController Is Grounded | Bool | Czy co najmniej jedno koło dotyka podłoża. |
-| WheelController Is Grounded | Bool | Czy to koło dotyka podłoża. |
-| WheelController RPM | Float | Liczba obrotów koła na minutę. Pomnóż przez `0.016667`, żeby uzyskać obroty na sekundę. |
+| Fluid Volume Submerged | Bool | Informacja, czy barki gracza lub obiekt z komponentem Physics Influencer znajdują się pod powierzchnią cieczy. |
+| Fluid Volume Depth | Float | Stopień zanurzenia w zakresie od `0` do `1`. |
+| Fluid Volume Time Since Entered | Float | Liczba sekund, które upłynęły od wejścia do obszaru cieczy. |
+| Fluid Volume Time Since Exit | Float | Liczba sekund, które upłynęły od opuszczenia obszaru cieczy. |
 
-### System obrażeń
+### Rigidbody [#rigidbody]
 
-Te typy działają na awatarach i rekwizytach. W trybie `Avatar` odczytują stan zdrowia twojego gracza z komponentu [Combat System](combat-system), a w trybie `Spawnable` odczytują dane z komponentu [Object Health](object-health) na tym samym GameObject lub na obiekcie nadrzędnym. Wartości maksymalne określa odpowiednio Combat System lub Object Health.
-
-| Typ strumienia | Typ parametru | Opis |
-|---|---|---|
-| Current Health | Float | Zdrowie. |
-| Current Armor | Float | Pancerz. |
-| Current Shield | Float | Osłona. |
-
-### NavMeshAgent
-
-Te typy odczytują dane z komponentu NavMeshAgent na tym samym GameObject lub na obiekcie nadrzędnym.
+Strumień pobiera dane z pierwszego komponentu Rigidbody na tym samym obiekcie GameObject lub na obiekcie nadrzędnym. Przyspieszenie oblicza w `FixedUpdate`.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Speed | Float | Bieżąca prędkość. |
-| Remaining Distance | Float | Pozostała odległość do celu. |
-| Has Path | Bool | Czy agent ma wyznaczoną trasę. |
-| On OffMeshLink | Bool | Czy agent znajduje się na OffMeshLink. |
-| OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
+| Speed | Float | Długość wektora prędkości w m/s. |
+| Velocity X / Y / Z | Float | Składowe prędkości w układzie współrzędnych świata, w m/s. |
+| Local Velocity X / Y / Z | Float | Składowe prędkości w lokalnym układzie współrzędnych, w m/s. |
+| Acceleration | Float | Długość wektora przyspieszenia w m/s². |
+| Acceleration X / Y / Z | Float | Składowe przyspieszenia w układzie współrzędnych świata. |
+| Local Acceleration X / Y / Z | Float | Składowe przyspieszenia w lokalnym układzie współrzędnych. |
 
-### Noga
+### Koła [#wheels]
 
-Ten typ odczytuje dane z komponentu [CVR Leg](cvr-leg) na tym samym GameObject lub na obiekcie nadrzędnym.
+Źródłem danych jest komponent [CVR Wheel Hub Controller](cvr-wheel-hub-controller) lub [CVR Wheel Controller](cvr-wheel-controller) na tym samym obiekcie GameObject lub na obiekcie nadrzędnym.
 
 | Typ strumienia | Typ parametru | Opis |
 |---|---|---|
-| Is on ground | Bool | Czy noga dotyka podłoża. |
+| WheelHubController Current Speed | Float | Prędkość jazdy wzdłuż osi pojazdu, w m/s, z wartością ujemną podczas cofania. |
+| WheelHubController Speed Factor | Float | Współczynnik prędkości od `0` do `1`, gdzie `1` odpowiada ustawionej prędkości maksymalnej. |
+| WheelHubController Is Grounded | Bool | Kontakt co najmniej jednego koła z podłożem. |
+| WheelController Is Grounded | Bool | Kontakt danego koła z podłożem. |
+| WheelController RPM | Float | Liczba obrotów koła na minutę. Aby otrzymać liczbę obrotów na sekundę, pomnóż tę wartość przez `0.016667`. |
+
+### System obrażeń [#damage-system]
+
+Te typy działają na avatarach i propach. Przy ustawieniu `Avatar` odczytują dane o zdrowiu lokalnego gracza z komponentu [Combat System](combat-system), a przy ustawieniu `Spawnable` pobierają dane z komponentu [Object Health](object-health) na tym samym obiekcie GameObject lub na obiekcie nadrzędnym. Wartości maksymalne określa komponent, z którego pochodzą dane.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Current Health | Float | Bieżąca wartość zdrowia. |
+| Current Armor | Float | Bieżąca wartość pancerza. |
+| Current Shield | Float | Bieżąca wartość tarczy. |
+
+### NavMeshAgent [#navmeshagent]
+
+Strumień odczytuje dane z komponentu NavMeshAgent na tym samym obiekcie GameObject lub na obiekcie nadrzędnym.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Speed | Float | Aktualna prędkość agenta. |
+| Remaining Distance | Float | Odległość, która pozostała agentowi do celu. |
+| Has Path | Bool | Informacja, czy agent ma wyznaczoną trasę. |
+| On OffMeshLink | Bool | Informacja, czy agent znajduje się na łączu typu OffMeshLink. |
+| OffMeshLink Type | Int | Typ łącza. `0` Manual, `1` DropDown, `2` JumpAcross. |
+
+### CVR Leg [#leg]
+
+Źródłem danych dla tego typu jest komponent [CVR Leg](cvr-leg) na tym samym obiekcie GameObject lub na obiekcie nadrzędnym.
+
+| Typ strumienia | Typ parametru | Opis |
+|---|---|---|
+| Is on ground | Bool | Informacja, czy noga ma kontakt z podłożem. |
 
 ## Operacje na wartościach [#value-application]
 
-W tabeli `value` oznacza wartość ze strumienia, `current` to bieżąca wartość w miejscu docelowym, a `static` to `staticValue` wpisu.
+W poniższych operacjach `value` to wartość odczytana przez strumień, `current` to bieżąca wartość w celu zapisu, a `static` to wartość pola `staticValue` danego wpisu.
 
 | Operacja | Wynik |
 |---|---|
@@ -251,39 +251,39 @@ W tabeli `value` oznacza wartość ze strumienia, `current` to bieżąca wartoś
 | Subtract With Static | `value - static` |
 | Multiply With Current | `value * current` |
 | Multiply With Static | `value * static` |
-| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1`, jeśli porównanie `value` z `static` jest prawdziwe. W przeciwnym razie `0`. |
-| Mod | `value % abs(static)` (dla wartości ziarna modulo całkowitoliczbowe) |
+| Compare Less Than / Less Than Equals / Equals / More Than Equals / More Than | `1`, gdy relacja między `value` a `static` jest zgodna z wybranym porównaniem, lub `0` w przeciwnym razie. |
+| Mod | `value % abs(static)` (dla wartości ziarna reszta z dzielenia całkowitego) |
 | Pow | `value ^ static` |
 
-:::caution[Current value on Animator targets]
-Przy zapisie do `Animator` gra odczytuje parametr, ale odrzuca wynik odczytu. Dlatego w każdej operacji z „Current” wartość `current` wynosi `0`. Operacje te działają zgodnie z opisem dla miejsc docelowych Variable Buffer, Avatar Animator i Custom Float.
+:::caution[Wartość bieżąca przy zapisie do komponentu Animator]
+Przy zapisie do celu `Animator` gra odczytuje parametr, lecz odrzuca odczytaną wartość. W konsekwencji we wszystkich operacjach z „Current” podstawia `current` równe `0`. Dla celów Variable Buffer, Avatar Animator i Custom Float operacje korzystają z rzeczywistej wartości bieżącej.
 :::
 
-Wpis po stronie gry obsługuje też typ strumienia `DateTimeSecondsUtc`, operacje `Clamp`, `Remap` i `ClampRemap` oraz dodatkowe pola od `staticValue2` do `staticValue4`. CCK 4.0.3-Preview.2-WASM nadal ich nie serializuje ani nie udostępnia, więc na razie nie możesz ich użyć w CCK.
+Wpis po stronie gry rozpoznaje również typ strumienia `DateTimeSecondsUtc`, tryby zapisu `Clamp`, `Remap` i `ClampRemap` oraz dodatkowe pola od `staticValue2` do `staticValue4`. W CCK 4.0.3-Preview.2-WASM nadal nie można z nich korzystać, ponieważ ta wersja ani ich nie udostępnia, ani nie serializuje.
 
-## Typy, których gra jeszcze nie odczytuje [#types-the-game-does-not-read-yet]
+## Typy strumieni bez obsługi w grze [#types-the-game-does-not-read-yet]
 
-CCK 4.0.3-Preview.2-WASM dodaje poniższe typy strumieni do panelu Inspector. Opisywana kompilacja gry (public-scripting, identyfikator kompilacji 27001621) nie obsługuje żadnego z nich. Wpis z takim typem odczytuje `0` i stosuje do niego wybraną operację tak jak do każdej innej wartości. Zaczekaj z ich użyciem, aż pojawi się kompilacja gry, która je obsługuje. Opisy pochodzą z podpowiedzi CCK.
+CCK 4.0.3-Preview.2-WASM udostępnia w panelu Inspector poniższe typy strumieni. Omawiany build gry (public-scripting, identyfikator buildu 27001621) jeszcze ich nie obsługuje, więc wpis z takim typem przekazuje `0` do wybranej operacji, która przetwarza je jak każdą inną wartość. Zaczekaj z użyciem tych typów na build, który je obsługuje. Opisy w tabeli pochodzą z podpowiedzi CCK.
 
-| Typ strumienia | Grupa w panelu Inspector | Wartość (opis z podpowiedzi CCK) |
+| Typ strumienia | Grupa w panelu Inspector | Wartość według podpowiedzi CCK |
 |---|---|---|
-| Local Player Eye Tracking | General | `1`, jeśli gra otrzymuje dane śledzenia oczu, także ze wskaźnika promieniowego w trybie desktopowym lub z Tobii. W przeciwnym razie `0`. |
-| Local Player Mouth Tracking | General | `1`, jeśli gra otrzymuje dane śledzenia ust. W przeciwnym razie `0`. |
-| Input Gesture Left / Right | Input | Gest dłoni (`-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll). |
-| Transform Global Scale X / Y / Z | Transform | Skala obiektu w układzie współrzędnych świata. |
-| Transform Local Scale X / Y / Z | Transform | Skala obiektu w lokalnym układzie współrzędnych. |
+| Local Player Eye Tracking | General | `1`, gdy gra otrzymuje dane śledzenia oczu, także jeśli pochodzą ze wskaźnika promieniowego w trybie desktopowym lub z Tobii. W pozostałych przypadkach `0`. |
+| Local Player Mouth Tracking | General | `1`, gdy gra otrzymuje dane śledzenia ust, lub `0` w przeciwnym razie. |
+| Input Gesture Left / Right | Input | Kod gestu dłoni. `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
+| Transform Global Scale X / Y / Z | Transform | Składowe skali transformacji w układzie współrzędnych świata. |
+| Transform Local Scale X / Y / Z | Transform | Składowe skali transformacji w lokalnym układzie współrzędnych. |
 | Owner Primary Color R / G / B | User | Składowa koloru głównego gracza, który przywołał obiekt. |
 | Owner Secondary Color R / G / B | User | Składowa koloru dodatkowego gracza, który przywołał obiekt. |
 | Owner Emission Color R / G / B | User | Składowa koloru emisji gracza, który przywołał obiekt. |
 
-:::note[Coming in public-nightly]
-Od kompilacji 27075534 (2026-12-02) gra odczytuje Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left, Input Gesture Right oraz sześć typów dotyczących skali transformacji. Od kompilacji 27128313 (2026-12-03) odczytuje też dziewięć typów dotyczących kolorów właściciela, opisanych we wcześniejszej uwadze na tej stronie.
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27075534 (2026-12-02) gra obsługuje strumienie Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left i Input Gesture Right, a także sześć typów dotyczących skali transformacji. Build 27128313 (2026-12-03) rozszerza tę obsługę o dziewięć typów dotyczących kolorów właściciela, opisanych we wcześniejszej uwadze.
 :::
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) i [CVR Leg](cvr-leg).
+[CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) i [CVR Leg](cvr-leg).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRParameterStream` i `ABI.CCK.Components.CVRParameterStreamEntry` w `Assembly-CSharp.dll` oraz `ABI.CCK.Components.CCK_CVRParameterStreamEditor` w `Assembly-CSharp-Editor.dll`.
+Typy `ABI.CCK.Components.CVRParameterStream` i `ABI.CCK.Components.CVRParameterStreamEntry` w bibliotece `Assembly-CSharp.dll` oraz typ `ABI.CCK.Components.CCK_CVRParameterStreamEditor` w bibliotece `Assembly-CSharp-Editor.dll`.

@@ -1,71 +1,71 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "Kopplar ett Lua-skript till en prop, avatar eller värld så att det kan köras på klienten och ta emot livscykel- och inmatningshändelser från Unity samt händelser från CVR API."
+description: "Kopplar ett Lua-skript till en prop, avatar eller värld och kör det på klienten, där skriptet kan hantera livscykel- och inmatningshändelser från Unity samt händelser från CVR API."
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "d3df66cb1742"
 ---
 
-CVR Lua Client Behaviour kör en Lua-skriptresurs på klienten för en avatar, prop eller värld. Spelet anropar de händelsefunktioner från Unity och ChilloutVR som du definierar i skriptet, till exempel `Start`, `Update` eller `OnPlayerJoined`.
+Komponenten CVR Lua Client Behaviour kör en Lua-skriptresurs på klienten för den avatar, prop eller värld som skriptet hör till. När en händelse inträffar i Unity eller ChilloutVR anropar spelet motsvarande funktion om den finns i skriptet, exempelvis `Start`, `Update` eller `OnPlayerJoined`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-I komponentmenyn heter den **ChilloutVR/CVR Lua ClientBehaviour**. Den ärver från `CVRBaseLuaBehaviour` och implementerar `IStateMachineCallbackReceiver`, så även återanrop från Animator-komponentens tillståndsmaskin når skriptet.
+Komponenten finns under **ChilloutVR/CVR Lua ClientBehaviour** i komponentmenyn. Eftersom den ärver från `CVRBaseLuaBehaviour` och implementerar `IStateMachineCallbackReceiver` når även återanrop från tillståndsmaskinen i Animator skriptet.
 
 :::note
-Här hittar du komponentens fält och de händelser som skriptet kan hantera. Om du vill lära dig att skriva skript, se [Lua-avsnittet](/lua) och börja med [Hello World](/lua/hello-world).
+Den här sidan beskriver komponentens fält och de händelser som ett skript kan hantera. [Lua-avsnittet](/lua) visar hur skripten skrivs, med [det första Lua-skriptet](/lua/hello-world) som introduktion.
 :::
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------|-----|---------------|-------------|
-| `asset` | `CVRLuaScript` | ingen | Skriptresursen som ska köras. Fältet är obligatoriskt. `CVRLuaScript` är en ScriptableObject som innehåller skripttexten (`m_ScriptText`) och sökvägen till källfilen (`m_ScriptPath`). |
-| `localOnly` | `bool` | `true` | Fält i basklassen som saknar stöd för nyckelbilder. På en avatar körs skriptet bara på klienten hos spelaren som bär avataren. På en prop körs det bara hos spelaren som spawnade propen. Inställningen ignoreras än så länge i världar. |
-| `boundObjects` | `BoundObject[]` | tom | Fält i basklassen. Skriptet får en uppsättning par med namn och objekt när det startar. |
+| `asset` | `CVRLuaScript` | ingen | Obligatorisk referens till skriptresursen som ska köras. `CVRLuaScript` är en resurs av typen ScriptableObject som innehåller skripttexten (`m_ScriptText`) och sökvägen till källfilen (`m_ScriptPath`). |
+| `localOnly` | `bool` | `true` | Fältet deklareras i basklassen och kan inte animeras med nyckelbilder. När det är aktiverat körs skriptet på avatarer bara på klienten för spelaren som bär avataren, och på props bara på klienten för spelaren som spawnade propen. För världar har fältet för närvarande ingen effekt. |
+| `boundObjects` | `BoundObject[]` | tom | Fält som deklareras i basklassen och innehåller namn och objekt parvis. Skriptet får paren när det startar. |
 
-### BoundObject
+### BoundObject [#boundobject]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `name` | `string` | Nyckeln som skriptet använder för att slå upp objektet. |
-| `boundThing` | `UnityEngine.Object` | Valfritt Unity-objekt, till exempel ett spelobjekt, en komponent, en Animator eller en AudioSource. |
+| `name` | `string` | Namn som skriptet använder som nyckel när det slår upp objektet. |
+| `boundThing` | `UnityEngine.Object` | Valfritt Unity-objekt, exempelvis ett GameObject, en komponent, en Animator eller en Audio Source. |
 
-## Händelsefunktioner som stöds
+## Tillgängliga händelsefunktioner [#supported-event-functions]
 
-Du kan implementera alla Lua-funktioner nedan i ditt skript. Namnen följer Unitys meddelanden, med några tillägg för ChilloutVR.
+Ett skript kan implementera samtliga Lua-funktioner i tabellen. De följer Unitys namn på meddelanden, med tillägg för händelser som är specifika för ChilloutVR.
 
 | Grupp | Funktioner |
 |-------|------------|
 | Livscykel | `Awake`, `Start`, `OnDestroy`, `Update`, `FixedUpdate`, `LateUpdate`, `OnEnable`, `OnDisable`, `OnApplicationQuit`, `OnApplicationPause`, `OnApplicationFocus` |
 | Kollision | `OnCollisionEnter`, `OnCollisionExit`, `OnCollisionStay`, `OnCollisionEnter2D`, `OnCollisionExit2D`, `OnCollisionStay2D` |
 | Utlösare | `OnTriggerEnter`, `OnTriggerExit`, `OnTriggerStay`, `OnTriggerEnter2D`, `OnTriggerExit2D`, `OnTriggerStay2D` |
-| Kontroller och leder | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
-| Gränssnitt och transform | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
+| Figurkontroll och leder | `OnControllerColliderHit`, `OnJointBreak`, `OnJointBreak2D` |
+| Gränssnitt och transformkomponenter | `OnCanvasGroupChanged`, `OnRectTransformRemoved`, `OnRectTransformDimensionsChange`, `OnTransformChildrenChanged`, `OnTransformParentChanged`, `OnBeforeTransformParentChanged` |
 | Mus | `OnMouseDown`, `OnMouseEnter`, `OnMouseDrag`, `OnMouseExit`, `OnMouseOver`, `OnMouseUp`, `OnMouseUpAsButton` |
 | Animator | `OnAnimatorMove`, `OnAnimatorIK` |
 | Rendering | `OnRenderImage`, `OnPostRender`, `OnPreCull`, `OnPreRender`, `OnRenderObject`, `OnWillRenderObject`, `OnBecameVisible`, `OnBecameInvisible` |
 | Partiklar | `OnParticleCollision`, `OnParticleSystemStopped`, `OnParticleTrigger`, `OnParticleUpdateJobScheduled` |
 | CVR API | `OnPlayerJoined`, `OnPlayerLeft`, `OnInstanceConnected`, `OnInstanceDisconnected`, `OnInstanceConnectionLost`, `OnInstanceConnectionRecovered`, `OnLocalPlayerAvatarLoaded`, `OnLocalPlayerAvatarClear`, `OnRemotePlayerAvatarLoaded`, `OnRemotePlayerAvatarClear`, `OnSpawnableCreated`, `OnSpawnableDestroyed` |
 | VR-läge | `OnPreVRModeSwitch`, `OnPostVRModeSwitch`, `OnFailedVRModeSwitch` |
-| Sena händelser | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
+| Händelser efter en uppdateringsfas | `OnPostFixedUpdate`, `OnPostUpdate`, `OnPostLateUpdate` |
 | Tillståndsmaskin | `OnStateMachineEnter`, `OnStateMachineExit` |
-| Gizmo vid körtid | `OnDrawRuntimeGizmos`. Om du definierar funktionen lägger komponenten till en `RuntimeGizmo` som anropar den från `LateUpdate` i en kontext för gizmoritning. |
+| Gizmos vid körtid | `OnDrawRuntimeGizmos`. När funktionen finns i skriptet lägger komponenten till en `RuntimeGizmo` som anropar funktionen från `LateUpdate` i den kontext där gizmos kan ritas. |
 
-Händelser från CVR API och kollisionshändelser kapslar in Unity-typer i `_LUAINSTANCE_*`-objekt som `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` och `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentationen för Lua API beskriver vad du kan göra med vart och ett av dem.
+Vid kollisionshändelser och händelser från CVR API får skriptet åtkomst till Unity-objekten via omslag av typen `_LUAINSTANCE_*`, exempelvis `_LUAINSTANCE_ScriptedPlayer`, `_LUAINSTANCE_ScriptedCollision` och `_LUAINSTANCE_ScriptedRenderTexture`. Dokumentationen för Lua API beskriver vad varje typ gör tillgängligt.
 
-## Skriptets körning
+## Skriptets körning [#execution-notes]
 
-Händelselyssnarna registreras vid `Start` och tas bort vid `OnDestroy`. En lyssnare läggs bara till om skriptet definierar den motsvarande funktionen.
+Vid `Start` registrerar komponenten bara lyssnare för de funktioner som skriptet definierar. Vid `OnDestroy` tas lyssnarna bort.
 
-Varje händelseanrop får ta högst 1000 ms. Skriptet får 5000 ms på sig att läsas in och köras första gången. Om någon av tidsgränserna överskrids markeras skriptet som kraschat.
+Varje händelseanrop har en tidsgräns på 1 000 ms, medan inläsningen och den första körningen tillsammans får ta högst 5 000 ms. Spelet markerar skriptet som kraschat om någon av gränserna överskrids.
 
-Det är Unity som anropar händelsefunktionerna. Om du till exempel anropar `Update()` från Lua får du felet "Game Event function, and can't be manually called!".
+Unitys händelsefunktioner kan inte anropas direkt från Lua. Ett direkt anrop till exempelvis `Update()` ger felmeddelandet "Game Event function, and can't be manually called!".
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) och [CVR Avatar](cvr-avatar).
+[CVR Spawnable](cvr-spawnable), [CVR World](cvr-world) och [CVR Avatar](cvr-avatar)
 
-## Källa
+## Källa [#source]
 
-`ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` och `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` i `Assembly-CSharp.dll`.
+Typerna `ABI.CCK.Components.CVRLuaClientBehaviour`, `ABI.CCK.Components.CVRBaseLuaBehaviour` och `ABI.CCK.Components.ScriptableObjects.CVRLuaScript` finns i `Assembly-CSharp.dll`.

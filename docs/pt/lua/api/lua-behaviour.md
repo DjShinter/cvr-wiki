@@ -1,20 +1,20 @@
 ---
 title: "Componente Lua"
-description: "Membros da variável global Script (CVRLuaClientBehaviour) para identificar e interromper o script e para ler variáveis ou chamar funções globais de outro script."
+description: "Membros da variável global Script (CVRLuaClientBehaviour) para identificar o script, interromper a execução ou destruir o componente, além de ler variáveis ou chamar funções globais de outro script."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "a2888ed76398"
 ---
 
-A variável global `Script` é o próprio `CVRLuaClientBehaviour` em execução. Por ela, você pode interromper o script (`Crash`, `Destroy`), descobrir onde ele roda (`GetPath`, `GetOwnerID`, `GetObjectID`) e ler variáveis ou chamar funções globais de qualquer outro script ao qual você tenha uma referência.
+A variável global `Script` representa o próprio `CVRLuaClientBehaviour` em execução. Ela permite interromper a execução com `Crash` ou `Destroy`, identificar o contexto do script com `GetPath`, `GetOwnerID` e `GetObjectID` e usar uma referência a outro script para ler as variáveis globais ou chamar as funções globais desse script.
 
-## Como obter o componente
+## Acesso ao componente Lua [#getting-a-behaviour]
 
-`Script` dá acesso ao componente do seu próprio script. Para acessar outro script, vincule o componente `CVRLuaClientBehaviour` dele em `BoundObjects` ou procure o componente com `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` em um GameObject ao qual você tenha acesso. As duas formas dão acesso aos mesmos membros.
+`Script` dá acesso ao componente do próprio script. Para obter o componente de outro script, vincule o `CVRLuaClientBehaviour` correspondente em `BoundObjects` ou localize-o com `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` em um GameObject que o script de origem possa acessar. Os mesmos membros ficam disponíveis nos dois casos.
 
-O componente também oferece os membros habituais de um componente do Unity, como `gameObject`, `transform`, `name`, `tag`, `enabled` (que você só pode alterar em componentes do seu próprio conteúdo), `isActiveAndEnabled`, `CompareTag` e os métodos da família `GetComponent*`.
+Também estão disponíveis os membros comuns aos componentes do Unity, como `gameObject`, `transform`, `name`, `tag`, `enabled` (cujo valor só pode ser alterado em componentes do conteúdo do próprio script), `isActiveAndEnabled`, `CompareTag` e a família de métodos `GetComponent*`.
 
-## Propriedades
+## Propriedades [#properties]
 
 | Nome | Descrição |
 | --- | --- |
@@ -26,7 +26,7 @@ O componente também oferece os membros habituais de um componente do Unity, com
 | `IsScriptInitialized : bool` | Indica se o script terminou de inicializar. |
 | `Globals : Table` | Tabela de variáveis globais do script. |
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descrição |
 | --- | --- |
@@ -41,9 +41,9 @@ O componente também oferece os membros habituais de um componente do Unity, com
 | `GetGlobalString(string name) : string?` | Valor da variável global como string. |
 | `GetGlobalTable(string name) : table?` | Tabela da variável global, de somente leitura. |
 
-Esse acesso se limita a variáveis e funções globais. Declare funções e variáveis como `local` para mantê-las privadas ao seu script. Veja [Segurança](../security#rule-1-scope) para entender o escopo.
+Esse acesso se limita a variáveis e funções globais, por isso a declaração `local` é o principal recurso para impedir que outros scripts leiam variáveis internas ou chamem funções de uso interno. A página [Segurança](../security#rule-1-scope) explica a função do escopo nesse isolamento.
 
-## Exemplo
+## Exemplo [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

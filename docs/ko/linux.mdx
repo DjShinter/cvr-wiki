@@ -1,107 +1,107 @@
 ---
-title: "Linux에서 ChilloutVR 사용하기"
-description: "Proton에서 ChilloutVR을 플레이하거나 콘텐츠를 만드는 분을 위해 동영상 플레이어, yt-dlp 업데이트 이후의 재생 오류, VR, CCK 빌드 등 자주 겪는 문제의 해결 방법을 안내합니다."
+title: "Linux 환경의 ChilloutVR"
+description: "Linux에서 Proton으로 ChilloutVR을 플레이하거나 콘텐츠를 제작할 때 흔히 겪는 동영상 플레이어, yt-dlp 업데이트 이후의 재생 오류, VR, CCK 빌드 문제의 해결 방법을 정리했습니다."
 tags: [linux, proton, troubleshooting]
 source: "ABI_RC.Core.Savior.CheckVR (Assembly-CSharp.dll)"
 sourceHash: "b2c6b3f2ea00"
 ---
 
-ChilloutVR은 Linux 빌드를 제공하지 않지만, Windows 빌드는 Proton에서 잘 실행됩니다. 게임은 Wine에서 실행 중인지 감지해 일부 동작을 조정하기도 합니다. ChilloutVR Team은 Linux를 공식 지원하지 않으므로, 문제가 생기면 대개 커뮤니티에서 해결 방법을 찾습니다. 이 문서에서는 자주 겪는 문제의 해결 방법을 모았습니다.
+ChilloutVR은 Linux 빌드가 없지만 Proton에서 Windows 빌드가 잘 실행되며, 게임이 Wine 환경을 감지하면 일부 동작을 그에 맞게 조정합니다. ChilloutVR Team은 Linux를 공식 지원하지 않으므로 문제가 생겼을 때는 주로 커뮤니티에서 해결 방법을 찾을 수 있습니다. 이 문서에는 그중 자주 발생하는 문제의 해결 방법을 모았습니다.
 
-여기 나온 방법으로 해결되지 않으면 게임 로그부터 확인하세요. Proton에서 로그가 저장되는 위치는 [게임 로그](/logs/)에 나와 있습니다.
+이 문서의 방법으로도 문제가 해결되지 않으면 게임 로그부터 확인합니다. Proton에서 로그를 찾을 수 있는 위치는 [게임 로그](/logs/)에 나와 있습니다.
 
-## 시작하기
+## 초기 설정 [#getting-started]
 
-Steam에서 ChilloutVR을 설치하고, 게임의 속성을 열어 ‘호환’에서 Proton 버전을 선택하세요. Proton Experimental과 최근 GE-Proton 빌드 모두 사용할 수 있습니다. 월드에 입장할 때 게임이 종료되면 먼저 다른 Proton 버전으로 바꿔 보세요. 버전만 바꿔도 해결되는 경우가 많습니다.
+Steam에서 ChilloutVR을 설치한 뒤 게임의 ‘속성’을 열고 ‘호환’에서 Proton 버전을 선택합니다. Proton Experimental과 최근 GE-Proton 빌드 모두에서 게임을 실행할 수 있습니다. 월드에 입장할 때 게임이 비정상 종료되면 우선 사용 중인 버전에서 다른 쪽으로 전환합니다. 버전을 바꾸는 것만으로도 문제가 해결되는 경우가 많습니다.
 
-실행 옵션은 게임 속성의 일반에서 설정합니다. `%command%`는 게임을 실행하는 명령을 가리킵니다. Linux에서 쓸 만한 옵션은 다음과 같습니다.
+실행 옵션은 게임 ‘속성’의 ‘일반’에서 지정하며, `%command%`는 게임 자체를 실행하는 명령에 해당합니다. Linux에서 실행 환경을 조정할 때는 다음 옵션을 사용합니다.
 
-| 실행 옵션 | 동작 |
+| 실행 옵션 | 옵션의 효과 |
 | --- | --- |
-| `--force-libvlc` | 게임 내 설정과 관계없이 VLC 동영상 백엔드를 사용합니다. |
-| `--force-avpro` | 항상 AVPro 동영상 백엔드를 사용합니다. |
-| `--disable-videoplayers` | 모든 동영상 플레이어를 끕니다. 동영상 때문에 게임이 계속 종료될 때 마지막으로 시도해 보세요. |
-| `--disable-vphd` | 동영상의 하드웨어 디코딩을 끕니다. |
-| `--xrloader=openxr` | SteamVR의 OpenVR 대신 OpenXR을 통해 VR 모드로 시작합니다. |
-| `-vr` | VR 모드로 시작합니다. |
+| `--force-libvlc` | 게임에서 어떤 백엔드를 선택했든 동영상은 VLC 백엔드로 재생합니다. |
+| `--force-avpro` | 동영상 백엔드를 AVPro로 고정합니다. |
+| `--disable-videoplayers` | 동영상 플레이어를 모두 끕니다. 동영상 때문에 게임이 비정상 종료될 때 쓰는 마지막 해결 방법입니다. |
+| `--disable-vphd` | 동영상을 재생할 때 하드웨어 디코딩을 사용하지 않습니다. |
+| `--xrloader=openxr` | SteamVR의 OpenVR을 거치지 않고 OpenXR로 게임을 VR 모드에서 실행합니다. |
+| `-vr` | 게임을 VR 모드로 실행합니다. |
 
-## 동영상이 재생되지 않거나, 소리가 너무 크거나, 조작이 안 될 때
+## 동영상이 재생되지 않거나 음량이 너무 크거나 조작에 반응하지 않습니까? [#videos-dont-play-are-too-loud-or-ignore-the-controls]
 
-동영상 플레이어를 VLC로 바꾸세요. 기본 백엔드인 AVPro는 Proton에서 화면이 검게 나오거나, 게임 내 음량 슬라이더를 움직여도 최대 음량으로 재생되거나, 재생·일시 정지·구간 이동에 반응하지 않을 수 있습니다. 게임 설정에서 동영상 플레이어의 디코더 옵션을 찾아 VLC를 선택하세요. 실행 옵션에 `--force-libvlc`를 추가하면 항상 VLC를 사용합니다. Proton에서는 게임이 VLC의 하드웨어 디코딩을 자동으로 끄므로 따로 설정할 필요가 없습니다.
+Proton에서는 기본 동영상 백엔드인 AVPro에서 문제가 발생하므로 동영상 플레이어를 VLC로 전환합니다. AVPro를 쓰면 화면이 검게 나오거나 게임 내 음량 슬라이더를 조절해도 최대 음량으로 재생될 수 있으며, 재생, 일시 정지, 재생 위치 변경이 모두 작동하지 않을 수도 있습니다. 게임 설정에서 동영상 플레이어의 디코더를 VLC로 바꾸거나, 실행 옵션에 `--force-libvlc`를 추가해 항상 VLC를 사용하도록 고정합니다. Proton에서 VLC를 사용하면 게임이 하드웨어 디코딩을 자동으로 끄므로 별도로 설정할 필요가 없습니다.
 
-VLC에서도 라이브 방송이 잘 재생되지 않을 수 있습니다. 방송이 재생되지 않으면 RTSP를 지원하는 GE-Proton 빌드(`-rtsp` 빌드)를 사용해 보세요. 대부분 이 방법으로 재생할 수 있습니다. 방송을 본 뒤 플레이어가 멈춘 상태라면 월드에 다시 입장해 초기화하세요.
+VLC에서도 라이브 방송이 재생되지 않을 때가 있지만, 대개 RTSP를 지원하는 GE-Proton 빌드(`-rtsp` 빌드)를 사용하면 재생됩니다. 라이브 방송을 본 뒤 동영상 플레이어가 멈춰 있으면 월드에 다시 입장해 초기화합니다.
 
-동영상 때문에 게임이 계속 종료되면 문제가 수정될 때까지 `--disable-videoplayers`를 추가하세요. 동영상 플레이어는 쓸 수 없지만 나머지 기능은 그대로 사용할 수 있습니다.
+동영상 때문에 게임이 계속 비정상 종료되면 문제가 해결될 때까지 실행 옵션에 `--disable-videoplayers`를 넣어 둡니다. 이 옵션으로 동영상 플레이어를 꺼도 나머지 기능은 그대로 작동합니다.
 
-## yt-dlp를 업데이트한 뒤 동영상이 재생되지 않을 때
+## yt-dlp 업데이트 이후 동영상이 재생되지 않습니까? [#videos-stopped-working-after-a-yt-dlp-update]
 
-ChilloutVR은 yt-dlp를 사용해 동영상 링크에서 재생 주소를 가져옵니다. yt-dlp는 `youtube-dl.exe`라는 이름으로 게임의 `ChilloutVR_Data` 폴더에 저장됩니다. 게임은 시작할 때마다 이 파일을 최신 빌드로 교체합니다. 간혹 yt-dlp 릴리스가 Wine에서 아예 실행되지 않아 게임이 모든 동영상 링크의 재생 주소를 가져오지 못할 때가 있습니다. 2026년 11월에 나온 릴리스도 여기에 해당합니다. Windows 빌드가 Wine에서 실행되자마자 종료되며, 로그에는 `[PYI-252:ERROR] Security validation failure`가 남습니다.
+ChilloutVR은 yt-dlp로 동영상 링크에서 재생 주소를 가져옵니다. 게임은 yt-dlp를 `youtube-dl.exe`라는 이름으로 `ChilloutVR_Data` 폴더에 저장하고, 실행할 때마다 이 파일을 최신 빌드로 교체합니다. 간혹 Wine에서 전혀 작동하지 않는 yt-dlp 릴리스가 나오면 게임에서 어떤 동영상 링크도 재생 주소를 가져오지 못합니다. 가령 2026년 11월 릴리스의 Windows 빌드는 Wine에서 시작하자마자 종료되며, 이때 로그에 `[PYI-252:ERROR] Security validation failure`가 남습니다.
 
-정상적으로 작동하는 이전 릴리스로 되돌리고 게임이 파일을 교체하지 못하게 설정하세요.
+이 문제는 정상 동작하는 이전 릴리스로 되돌린 뒤 게임이 그 파일을 교체하지 못하도록 설정하면 해결할 수 있습니다.
 
-1. 마지막으로 정상 동작한 릴리스에서 `yt-dlp.exe`를 다운로드하세요. 예를 들면 [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26)입니다. 릴리스 페이지에서 Assets를 열고, 파일 이름이 정확히 `yt-dlp.exe`인 항목을 고르세요. 약 22.5 MB 크기의 Windows 빌드입니다. Proton에서 게임을 실행할 때도 Windows 빌드가 필요하므로 `yt-dlp_linux`는 사용하지 마세요.
+1. 마지막으로 정상 동작한 릴리스에서 `yt-dlp.exe`를 다운로드합니다. 예를 들어 [yt-dlp 2026.10.26](https://github.com/yt-dlp/yt-dlp/releases/tag/2026.10.26)을 사용할 수 있습니다. 릴리스 페이지의 Assets를 열고 이름이 정확히 `yt-dlp.exe`인 Windows 빌드(약 22.5 MB)를 선택합니다. 게임이 Proton에서 실행되므로 `yt-dlp_linux` 대신 Windows 빌드가 필요합니다.
 
-   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step1-light.webp" alt="GitHub의 yt-dlp 2026.10.26 릴리스에서 Assets 목록의 yt-dlp.exe 항목을 강조하고 확대했습니다. 파일 크기는 약 22.5 MB입니다." width="1200" height="627" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step1-dark.webp" alt="GitHub의 yt-dlp 2026.10.26 릴리스에서 Assets 목록의 yt-dlp.exe 항목을 강조하고 확대했습니다. 파일 크기는 약 22.5 MB입니다." width="1200" height="627" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step1-light.webp" alt="GitHub의 yt-dlp 2026.10.26 릴리스에 있는 Assets 목록입니다. 약 22.5 MB 크기의 yt-dlp.exe 항목이 강조되어 있고 확대 화면에도 표시됩니다." width="1200" height="627" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step1-dark.webp" alt="GitHub의 yt-dlp 2026.10.26 릴리스에 있는 Assets 목록입니다. 약 22.5 MB 크기의 yt-dlp.exe 항목이 강조되어 있고 확대 화면에도 표시됩니다." width="1200" height="627" loading="lazy" />
 
-2. 게임 폴더를 여세요. Steam 라이브러리에서 ChilloutVR을 우클릭한 뒤 ‘관리’, ‘로컬 파일 탐색’을 차례로 선택하세요.
+2. Steam 라이브러리에서 ChilloutVR을 마우스 오른쪽 버튼으로 클릭한 뒤 ‘관리’에서 ‘로컬 파일 탐색’을 선택해 게임 폴더를 엽니다.
 
-   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step2-light.webp" alt="Steam 라이브러리에서 ChilloutVR을 우클릭해 관리 메뉴를 연 화면입니다. 하위 메뉴에 ‘로컬 파일 탐색’이 표시됩니다." width="1200" height="670" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step2-dark.webp" alt="Steam 라이브러리에서 ChilloutVR을 우클릭해 관리 메뉴를 연 화면입니다. 하위 메뉴에 ‘로컬 파일 탐색’이 표시됩니다." width="1200" height="670" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step2-light.webp" alt="Steam 라이브러리에서 ChilloutVR을 마우스 오른쪽 버튼으로 클릭해 연 메뉴입니다. ‘관리’ 하위 메뉴의 ‘로컬 파일 탐색’ 항목이 강조되어 있습니다." width="1200" height="670" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step2-dark.webp" alt="Steam 라이브러리에서 ChilloutVR을 마우스 오른쪽 버튼으로 클릭해 연 메뉴입니다. ‘관리’ 하위 메뉴의 ‘로컬 파일 탐색’ 항목이 강조되어 있습니다." width="1200" height="670" loading="lazy" />
 
-3. 다운로드한 파일의 이름을 `youtube-dl.exe`로 바꾸세요. 게임 폴더 안의 `ChilloutVR_Data`로 옮겨 기존 파일을 덮어쓰세요.
+3. 다운로드한 파일의 이름을 `youtube-dl.exe`로 바꾼 뒤 게임 폴더 안의 `ChilloutVR_Data`로 옮겨 기존 파일을 덮어씁니다.
 
-   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step3-light.webp" alt="파일 관리자에서 ChilloutVR_Data 폴더를 열었습니다. 파일 목록의 youtube-dl.exe가 강조되어 있습니다." width="1200" height="705" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step3-dark.webp" alt="파일 관리자에서 ChilloutVR_Data 폴더를 열었습니다. 파일 목록의 youtube-dl.exe가 강조되어 있습니다." width="1200" height="705" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step3-light.webp" alt="파일 관리자에 ChilloutVR_Data 폴더가 열려 있고, 파일 목록에서 youtube-dl.exe가 강조되어 있습니다." width="1200" height="705" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step3-dark.webp" alt="파일 관리자에 ChilloutVR_Data 폴더가 열려 있고, 파일 목록에서 youtube-dl.exe가 강조되어 있습니다." width="1200" height="705" loading="lazy" />
 
-4. 파일을 읽기 전용으로 설정하세요. 터미널에서 `chmod a-w youtube-dl.exe`를 실행하거나, 파일의 ‘속성’에서 ‘권한’ 탭을 열고 ‘소유자’를 ‘내용 보기만 가능’으로 설정하세요. Wine이 게임에 파일이 읽기 전용이라고 알려 주면 게임은 `youtube-dl.exe`의 업데이트를 건너뜁니다.
+4. 터미널에서 `chmod a-w youtube-dl.exe`를 실행해 파일을 읽기 전용으로 바꿉니다. 또는 파일의 ‘속성’에서 ‘권한’ 탭을 열고 ‘소유자’를 ‘내용 보기만 가능’으로 설정합니다. Wine은 파일의 읽기 전용 속성을 게임에 전달하며, 게임은 읽기 전용인 `youtube-dl.exe`의 업데이트를 건너뜁니다.
 
-   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step4-light.webp" alt="터미널에서 chmod a-w youtube-dl.exe를 실행한 화면과 ‘소유자’를 ‘내용 보기만 가능’으로 설정한 속성 창입니다." width="1200" height="524" loading="lazy" />
-   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step4-dark.webp" alt="터미널에서 chmod a-w youtube-dl.exe를 실행한 화면과 ‘소유자’를 ‘내용 보기만 가능’으로 설정한 속성 창입니다." width="1200" height="524" loading="lazy" />
+   <img className="guide-shot light-only" src="/images/linux/ko/ytdlp-step4-light.webp" alt="터미널에는 chmod a-w youtube-dl.exe를 실행한 내역이 보이며, 파일 속성 창의 ‘소유자’는 ‘내용 보기만 가능’으로 설정되어 있습니다." width="1200" height="524" loading="lazy" />
+   <img className="guide-shot dark-only" src="/images/linux/ko/ytdlp-step4-dark.webp" alt="터미널에는 chmod a-w youtube-dl.exe를 실행한 내역이 보이며, 파일 속성 창의 ‘소유자’는 ‘내용 보기만 가능’으로 설정되어 있습니다." width="1200" height="524" loading="lazy" />
 
-yt-dlp에서 정상 동작하는 릴리스가 나오면 쓰기 권한을 되돌리세요(`chmod u+w youtube-dl.exe`를 실행하거나 ‘소유자’를 ‘내용 보기 및 수정 가능’으로 변경하세요). 이전 버전을 계속 쓰면 결국 YouTube 링크에서 재생 주소를 가져오지 못합니다. 같은 폴더의 JavaScript 런타임 묶음인 `js-runtime.zip`에도 같은 방식이 적용됩니다. 이 파일도 읽기 전용이면 게임이 교체하지 않습니다.
+이전 버전에 고정해 두면 결국 YouTube 링크에서 재생 주소를 가져올 수 없게 되므로, 정상 동작하는 yt-dlp 릴리스가 나오면 쓰기 권한을 복원합니다. `chmod u+w youtube-dl.exe`를 실행하거나 ‘소유자’를 ‘내용 보기 및 수정 가능’으로 되돌립니다. 같은 폴더에 있는 JavaScript 런타임 묶음인 `js-runtime.zip`도 마찬가지로, 읽기 전용이면 게임이 교체하지 않습니다.
 
-## SteamVR, WiVRn 또는 Monado로 VR 사용하기
+## SteamVR, WiVRn, Monado를 통한 VR 실행 [#vr-with-steamvr-wivrn-or-monado]
 
-SteamVR에서는 Windows와 같은 방식으로 VR을 실행할 수 있습니다. SteamVR을 먼저 시작한 뒤 게임을 VR 모드로 실행하세요.
+SteamVR을 사용한다면 Windows에서와 마찬가지로 SteamVR을 먼저 시작한 뒤 게임을 VR 모드로 실행합니다.
 
-WiVRn이나 Monado 같은 OpenXR 런타임을 쓰려면 게임에 OpenXR을 사용하도록 지정하고, Steam 컨테이너가 런타임에 접근할 수 있게 해야 합니다. 실행 옵션을 다음과 같이 설정하세요.
+WiVRn이나 Monado 같은 OpenXR 런타임을 쓰려면 게임이 OpenXR을 사용하고 Steam 컨테이너가 해당 런타임에 접근할 수 있도록 실행 옵션을 다음과 같이 지정합니다.
 
 ```text
 PRESSURE_VESSEL_IMPORT_OPENXR_1_RUNTIMES=1 %command% --xrloader=openxr
 ```
 
-런타임을 먼저 시작한 뒤 게임을 실행하세요. 현재 게임 빌드에서는 게임 안에서 데스크톱 모드를 VR로 전환할 때 항상 SteamVR을 거칩니다. WiVRn이나 Monado를 쓴다면 처음부터 VR 모드로 실행하세요. SteamVR 외의 런타임에서 게임이 입력을 SteamVR 컨트롤러용으로 설정하면 헤드셋은 작동해도 컨트롤러가 반응하지 않을 수 있습니다. 이때는 게임을 종료하고 바로 VR 모드로 다시 실행하세요. 같은 문제가 반복되면 입력 모드를 올바르게 설정하는 커뮤니티 모드를 쓰는 편이 확실합니다.
+런타임을 먼저 시작한 뒤 게임을 실행합니다. 현재 빌드에서 게임 내 데스크톱 모드를 VR 모드로 바꾸면 항상 SteamVR을 거치므로, WiVRn이나 Monado를 사용할 때는 처음부터 VR 모드로 실행합니다. SteamVR 이외의 런타임에서도 게임이 입력을 SteamVR 컨트롤러에 맞춰 설정할 수 있고, 이 경우 헤드셋은 작동해도 컨트롤러는 반응하지 않습니다. 그럴 때는 게임을 종료한 뒤 곧바로 VR 모드로 다시 실행하고, 같은 문제가 반복되면 입력 모드를 올바르게 설정하는 커뮤니티 모드를 사용하는 것이 확실한 해결 방법입니다.
 
-## 셰이더 사전 캐싱으로 수 GB가 다운로드될 때
+## 셰이더 사전 캐시 다운로드 용량이 수 GB에 달합니까? [#shader-pre-caching-downloads-gigabytes]
 
-Steam이 다른 플레이어의 게임에서 다운로드한 동영상 파일까지 포함하기 때문에 ChilloutVR의 셰이더 사전 캐시가 게임 본체보다 몇 배 더 클 수 있습니다. Steam 설정의 다운로드에서 ‘셰이더 사전 캐싱’을 끄면 이 다운로드를 막을 수 있습니다. 캐시를 꺼도 게임은 정상적으로 실행됩니다. 새 월드에 처음 들어갈 때 셰이더를 컴파일하느라 화면이 조금 더 끊길 수 있습니다.
+Steam은 다른 플레이어의 게임이 다운로드한 동영상 파일까지 묶어 배포하므로, ChilloutVR의 셰이더 사전 캐시가 게임 본체의 몇 배에 달할 수 있습니다. Steam 설정의 ‘다운로드’에서 ‘셰이더 사전 캐싱’을 끄면 해당 파일을 받지 않습니다. 이 기능을 꺼도 게임은 정상적으로 실행되며, 처음 방문하는 월드에서 셰이더를 컴파일하는 동안 화면이 조금 더 끊길 수 있습니다.
 
-## 드래그 앤 드롭으로 이미지가 업로드되지 않을 때
+## 드래그 앤 드롭으로 이미지가 업로드되지 않습니까? [#images-wont-upload-by-drag-and-drop]
 
-그룹 아이콘이나 프로필 사진 위로 이미지를 끌어다 놓아도 반응이 없다면 파일 확장자를 `.jpeg`에서 `.jpg`로 바꾼 뒤 다시 시도하세요. Windows에서도 게임은 `.jpg` 확장자만 인식합니다.
+그룹 아이콘이나 프로필 사진 위에 이미지를 끌어다 놓아도 반응이 없다면 파일 확장자를 `.jpeg`에서 `.jpg`로 바꿔 다시 올립니다. 게임은 Windows에서도 `.jpg` 표기만 인식합니다.
 
-## Steam Deck
+## Steam Deck [#steam-deck]
 
-텍스트 입력란을 눌러도 Steam Deck 키보드가 자동으로 열리지 않습니다. Steam 버튼과 X 버튼을 동시에 눌러 키보드를 여세요. 동영상 플레이어는 다른 Linux 환경에서와 같은 방식으로 동작하므로, 위에서 안내한 대로 VLC로 바꾸세요.
+텍스트 입력란을 선택해도 Steam Deck 키보드는 자동으로 열리지 않으므로 Steam 버튼과 X 버튼을 동시에 눌러 엽니다. 동영상 플레이어는 다른 Linux 환경과 동일하게 동작하므로 앞서 설명한 방법으로 VLC로 전환합니다.
 
-## 텍스트 음성 변환을 사용할 수 없을 때
+## 텍스트 음성 변환을 사용할 수 없습니까? [#text-to-speech-is-missing]
 
-텍스트 음성 변환은 Windows 음성에 의존하므로, 게임이 Wine을 감지하면 이 기능을 끕니다. Proton에서는 아직 해결 방법이 없습니다.
+게임은 텍스트 음성 변환에 Windows 음성을 사용하므로 Wine 환경을 감지하면 이 기능을 끕니다. Proton에서 이 기능을 쓸 수 있는 방법은 아직 없습니다.
 
-## Linux에서 CCK로 콘텐츠 빌드하기
+## Linux에서 CCK를 사용한 콘텐츠 빌드 [#building-content-with-the-cck-on-linux]
 
-CCK는 Linux용 Unity 에디터에서 작동합니다. CCK가 요구하는 Unity 버전(CCK 4의 경우 Unity 2022.3.58f1)을 사용하고, 평소처럼 CCK를 가져온 뒤 로그인하세요.
+CCK는 Linux용 Unity 에디터에서도 작동하므로, CCK에서 요구하는 Unity 버전(CCK 4는 Unity 2022.3.58f1)에서 평소와 같이 CCK를 가져온 뒤 로그인합니다.
 
-Linux에서 놓치기 쉬운 설정은 빌드 대상입니다. Proton에서도 Windows용 ChilloutVR이 실행되므로 아바타, 프롭, 월드를 Windows용으로 빌드해야 합니다. Linux에서 만든 Unity 프로젝트의 기본 빌드 대상은 Linux입니다. CCK는 Windows와 Android용 빌드만 지원하므로, 프로젝트의 빌드 대상이 Linux인 상태에서는 빌드할 수 없습니다. 다음 순서대로 설정하세요.
+Linux에서 CCK를 설정할 때는 빌드 대상을 놓치기 쉽습니다. Proton에서도 Windows용 ChilloutVR이 실행되므로 아바타, 프롭, 월드는 Windows용으로 빌드해야 합니다. Linux에서 만든 Unity 프로젝트는 기본 빌드 대상이 Linux로 설정되지만, CCK는 Windows와 Android용 빌드만 지원하므로 이 상태에서는 빌드할 수 없습니다. 다음 순서로 빌드 대상을 Windows로 전환합니다.
 
-1. Unity Hub에서 Installs를 열고 Unity 2022.3.58f1 옆의 톱니바퀴를 누르세요. Add modules를 선택하고 Windows Build Support (Mono)를 설치하세요. 이 모듈이 있어야 Unity에서 빌드 대상을 Windows로 바꿀 수 있습니다.
-2. 프로젝트로 돌아가 빌드 대상을 Windows로 바꾸세요. 가장 빠른 방법은 ChilloutVR CCK 메뉴에서 Utilities, Switch Target Platform, PC Windows를 차례로 선택하는 것입니다. CCK 제어판의 빌더에 있는 빌드 대상 버튼이나, Unity의 File 메뉴에서 연 Build Settings 창에서도 Windows를 선택할 수 있습니다.
+1. Unity Hub의 Installs에서 Unity 2022.3.58f1 옆의 톱니바퀴를 클릭한 뒤 Add modules를 선택해 Windows Build Support (Mono)를 설치합니다. 이 모듈이 설치되어 있어야 Unity에서 빌드 대상을 Windows로 전환할 수 있습니다.
+2. 프로젝트로 돌아가 빌드 대상을 Windows로 전환합니다. 가장 빠른 방법은 ChilloutVR CCK 메뉴에서 Utilities, Switch Target Platform, PC Windows를 차례로 선택하는 것입니다. CCK 제어판의 빌드 화면에서 빌드 대상 버튼으로 Windows를 선택하거나, Unity의 File 메뉴에서 Build Settings를 열어 Windows를 선택하는 방법도 있습니다.
 
-빌드 대상을 전환하면 프로젝트를 한 번 다시 가져옵니다. 프로젝트가 크면 시간이 걸릴 수 있습니다. 이 작업이 끝나면 Linux에서도 Windows와 같은 방식으로 업로드할 수 있습니다.
+빌드 대상을 바꾸면 Unity가 프로젝트를 한 번 다시 가져오므로 규모가 큰 프로젝트는 전환에 시간이 걸릴 수 있습니다. 다시 가져오기가 끝나면 Linux에서도 Windows와 같은 방식으로 업로드할 수 있습니다.
 
-CCK 3.11 Preview 146에서 Linux의 API 연결 오류를 수정한 뒤로 Linux에서도 업로드할 수 있습니다. 이전 버전의 CCK에서 업로드를 눌러도 아무 반응이 없다면 CCK를 업데이트하세요. 빌드에 문제가 있다면 [게임 로그](/logs/#the-unity-editor-log-cck-builds)에 안내된 Unity 에디터 로그를 확인하세요.
+CCK 3.11 Preview 146에서 Linux의 API 연결 오류를 수정하면서 Linux에서도 업로드할 수 있게 됐습니다. 더 오래된 CCK에서 업로드를 시도해도 아무 반응이 없으면 CCK를 업데이트합니다. 빌드에 문제가 생기면 [게임 로그](/logs/#the-unity-editor-log-cck-builds)에 설명된 Unity 에디터 로그를 확인합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[게임 로그](/logs/)에서 Proton 환경의 게임 로그 저장 위치와 로그에서 살펴볼 내용을 확인할 수 있습니다.
+Proton에서 게임 로그가 저장되는 위치와 로그에서 살펴볼 내용은 [게임 로그](/logs/)에 나와 있습니다.

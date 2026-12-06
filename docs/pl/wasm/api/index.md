@@ -1,114 +1,114 @@
 ---
 title: Dokumentacja API
-description: Sprawdź, co może wywołać skrypt WASM w CVR, jak nazywają się importy i jakie powiązania mają skrypty światów, rekwizytów i awatarów.
+description: API dostępne dla skryptów WASM w CVR, nazewnictwo importów oraz różnice między powiązaniami dostępnymi w światach, propach i avatarach.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "a2f8c283798a"
 ---
 
-W skrypcie C# możesz korzystać z typów Unity oraz kilku typów CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` i innych). Po kompilacji każde takie wywołanie staje się importem WASM. Gra rozwiązuje go za pomocą linkera świata albo linkera rekwizytu, który obsługuje też awatary. Linker świata udostępnia wszystko, co linker rekwizytu, a także tworzenie obiektów, globalny stan renderowania i fizyki, obliczenia na GPU, `Input` oraz API World, WorldSettings, WorldPermissions i FileStorage.
+Skrypt C# może korzystać z typów Unity i niewielkiej grupy typów CVR (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking` i innych). Kompilator zamienia każde takie wywołanie na import WASM, który gra rozwiązuje za pomocą linkera świata w skryptach światów albo linkera propa w skryptach propów i avatarów. Linker świata zawiera wszystkie powiązania linkera propa, a dodatkowo udostępnia tworzenie obiektów, globalny stan renderowania i fizyki, obliczenia na GPU, `Input` oraz interfejsy World, WorldSettings, WorldPermissions i FileStorage.
 
-Ta sekcja opisuje CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) w połączeniu z kompilacją gry 27001621 z 2026-11-28 z gałęzi public-scripting.
+Dokumentacja dotyczy CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86) w połączeniu z buildem gry 27001621 (public-scripting, 28 listopada 2026 r.).
 
-## Strony w tej sekcji
+## Strony dokumentacji API [#pages-in-this-section]
 
-| Strona | Zakres |
+| Strona | Tematyka |
 | --- | --- |
-| [Zakres powiązań](bindings-surface.mdx) | Wszystkie powiązane typy Unity według przestrzeni nazw, z informacją o dostępności w światach i rekwizytach |
-| [Funkcje hosta CVR](cvr-bindings.md) | Wszystkie importy w module `CVR` według API, z regułami sprawdzania dostępu |
-| [LocalPlayer.CharacterController](character-controller.md) | Ruch, grawitacja, skoki i teleportacja lokalnego gracza |
-| [Dostępne typy UnityEngine](unity-surface.md) | Praktyczny przewodnik po typach Unity używanych w skryptach |
-| [Niedostępne API](not-exposed.md) | Czego nie udostępnia środowisko izolowane i czego użyć w zamian |
-| [Dostępne atrybuty](available-attributes.md) | Atrybuty obsługiwane przez narzędzia WASM |
-| [BufferReader i BufferWriter](buffer-reader-writer.md) | Narzędzia do pakowania danych binarnych w wiadomościach sieciowych i plikach |
-| [Sterowanie w CVR](cvr-input.md) | Odczyt i nadpisywanie sygnałów sterowania lokalnego gracza przez `CVR.CVRInput` |
-| [Kamery CVR](cvr-camera.md) | Puste implementacje `CVR.CVRCamera` i ich stan w tej kompilacji |
-| [Ustawienia świata](world-settings.md) | Sterowanie widocznością rekwizytów i graczy na lokalnym kliencie przez `CVR.WorldSettings` |
+| [Wykaz powiązań API](bindings-surface.mdx) | Pełny spis typów Unity, dla których istnieją powiązania, według przestrzeni nazw i z informacją o dostępności w światach i propach |
+| [Funkcje hosta CVR](cvr-bindings.md) | Pełny wykaz importów modułu `CVR` według interfejsu API wraz z warunkami dostępu |
+| [LocalPlayer.CharacterController](character-controller.md) | Sterowanie ruchem, grawitacją, skokami i teleportacją lokalnego gracza |
+| [Zakres API UnityEngine](unity-surface.md) | Praktyczne zastosowania typów Unity w skryptach |
+| [Niedostępne API](not-exposed.md) | Ograniczenia środowiska izolowanego i dostępne zamienniki |
+| [Atrybuty C# w skryptach WASM](available-attributes.md) | Atrybuty rozpoznawane przez zestaw narzędzi WASM |
+| [BufferReader i BufferWriter](buffer-reader-writer.md) | Pakowanie danych do postaci binarnej na potrzeby wiadomości sieciowych i plików |
+| [Sterowanie w CVR](cvr-input.md) | Interfejs `CVR.CVRInput` do odczytu i nadpisywania sygnałów sterowania lokalnego gracza |
+| [Kamery CVR](cvr-camera.md) | Puste implementacje `CVR.CVRCamera` i zakres ich obsługi w bieżącym buildzie |
+| [Ustawienia świata](world-settings.md) | Widoczność propów i graczy na lokalnym kliencie ustawiana przez `CVR.WorldSettings` |
 
-## Jak wywołanie trafia do gry
+## Przekazywanie wywołań do gry [#how-a-call-reaches-the-game]
 
 ```mermaid
 flowchart LR
   script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
 
-Skrypt kompilujesz z warstwą pośrednią modułu WASM dla CCK. Zamienia ona odwołania do składowych Unity i CVR na importy WASM, na przykład w module `UnityEngine` pod nazwą `Transform_set_position_1`. W grze import obsługuje delegat hosta w linkerze świata lub rekwizytów. Najpierw uruchamia `WasmAccessManager.CheckAccess`, które sprawdza właściciela, zakres i zakres obiektu docelowego, po czym wykonuje właściwe wywołanie Unity lub CVR.
+Skrypt kompiluje się z warstwą pośrednią modułu WASM dla CCK, która zamienia odwołania do składowych Unity i CVR na importy WASM, na przykład import modułu `UnityEngine` o nazwie `Transform_set_position_1`. W grze taki import obsługuje delegat hosta zarejestrowany w linkerze świata lub propa. Delegat wywołuje `WasmAccessManager.CheckAccess`, by sprawdzić kontekst właściciela, wymagany zakres dostępu i zakres obiektu docelowego, a następnie wykonuje właściwe wywołanie Unity lub CVR.
 
-Warstwa pośrednia po stronie skryptu jest częścią modułu WASM, który CCK pobiera podczas kompilacji. Po stronie hosta dla każdego typu generowana jest klasa `WasmScripting.Bindings.<Namespace>.<Type>Links`, na przykład `WasmScripting.Bindings.UnityEngine.TransformLinks`, w `Assembly-CSharp.dll`. Swoją kopię mają zarówno CCK, jak i gra. Kilka powiązań Unity zapisano ręcznie w `WasmScripting.Bindings.Manual`. Powiązania API CVR definiują klasy takie jak `WasmScripting.PlayerBindings`.
+Warstwa pośrednia jest częścią modułu WASM pobieranego przez CCK podczas budowania projektu. Po stronie hosta odpowiednikiem tej warstwy są klasy generowane osobno dla każdego typu według wzorca `WasmScripting.Bindings.<Namespace>.<Type>Links`, takie jak `WasmScripting.Bindings.UnityEngine.TransformLinks` w `Assembly-CSharp.dll`. Zarówno CCK, jak i gra mają własną kopię tych klas. Kilka powiązań Unity napisano ręcznie w `WasmScripting.Bindings.Manual`, a powiązania API CVR definiują klasy takie jak `WasmScripting.PlayerBindings`.
 
-## Nazwy importów
+## Nazwy importów [#import-naming]
 
-Każdy import znajduje się w module WASM nazwanym według przestrzeni nazw powiązanego typu C#. Są to `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` oraz `CVR` dla API CVR. Nazwy importów mają stały schemat.
+Moduł WASM zawierający import nosi nazwę przestrzeni nazw typu C#, którego dotyczy powiązanie. Występują moduły `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` oraz `CVR` dla API CVR. Nazwę samego importu tworzy się według wzorca zależnego od rodzaju składowej.
 
-| Wzorzec | Przykład | Znaczenie |
+| Wzorzec nazwy | Przykład | Rodzaj składowej |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metoda, a `<n>` to numer przeciążenia |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Odczyt właściwości |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Zapis właściwości |
+| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metoda z numerem przeciążenia `<n>` |
+| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Metoda odczytu właściwości |
+| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Metoda zapisu właściwości |
 | `<Type>_ctor_<n>` | `GameObject_ctor_1` | Konstruktor |
 
-W nazwach typów zagnieżdżonych używa się podkreślenia (`ParticleSystem_MainModule`). Warstwa pośrednia wpisuje te nazwy za ciebie. Zobaczysz je tylko w logu kompilacji, w komunikacie o błędzie wykonania WASM lub w [danych powiązań](bindings-surface.mdx).
+W nazwach typów zagnieżdżonych podkreślenie oddziela nazwę typu zewnętrznego od wewnętrznego (`ParticleSystem_MainModule`). Warstwa pośrednia nadaje te nazwy automatycznie, więc pojawiają się one tylko w logu budowania, w komunikatach o błędach wykonania WASM lub w [danych o powiązaniach](bindings-surface.mdx).
 
-## Linker świata i linker rekwizytu
+## Linker świata i linker propa [#world-linker-versus-prop-linker]
 
-Przy uruchomieniu `WasmManager` tworzy dwa obiekty `Linker` w ramach jednego współdzielonego `Engine`. `BindingManager.BindWorld` rejestruje powiązania w linkerze świata, a `BindingManager.BindProp` w linkerze rekwizytu. Podczas wczytywania zawartości `WasmScriptingBridge` tworzy instancję modułu świata z użyciem `WasmManager.WorldLinker`, a instancje modułów awatarów i rekwizytów z użyciem `WasmManager.PropLinker`.
+Przy uruchomieniu gry `WasmManager` tworzy dwa obiekty `Linker`, które korzystają z tego samego obiektu `Engine`. Powiązania w linkerze świata rejestruje `BindingManager.BindWorld`, a w linkerze propa `BindingManager.BindProp`. Gdy gra wczytuje zawartość, `WasmScriptingBridge` tworzy instancję modułu świata za pomocą `WasmManager.WorldLinker`, natomiast do utworzenia instancji modułów avatarów i propów używa `WasmManager.PropLinker`.
 
-| Grupa powiązań | Skrypty światów | Skrypty rekwizytów | Skrypty awatarów |
+| Grupa powiązań | Skrypty światów | Skrypty propów | Skrypty avatarów |
 | --- | --- | --- | --- |
-| Generowane powiązania Unity (większość typów) | Tak | Tak, po sprawdzeniu dostępu | Zgłaszają wyjątek (patrz uwaga poniżej) |
+| Generowane powiązania Unity (większość typów) | Tak | Tak, z kontrolą dostępu | Wyjątek (szczegóły poniżej) |
 | `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktory `RenderParams` i wszystkie wywołania `Graphics` | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
-| Składowe wspólnych typów dostępne tylko w światach (konstruktory obiektów, zapis stanu globalnego, bezpośrednie renderowanie) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
-| `Object.Instantiate`, `GameObject.AddComponent` (powiązania ręczne) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (powiązania ręczne bez sprawdzania dostępu) | Tak | Tak | Tak |
-| `Object.Destroy`, `GameObject.GetComponent*` (powiązania ręczne) | Tak | Tak, po sprawdzeniu dostępu | Zgłaszają wyjątek |
-| `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Tak | Tak | Tak (patrz uwaga poniżej) |
+| Składowe wspólnych typów dostępne wyłącznie w światach (konstruktory obiektów, zapis stanu globalnego, bezpośrednie renderowanie) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
+| `Object.Instantiate`, `GameObject.AddComponent` (powiązania napisane ręcznie) | Tak | Nie (puste implementacje) | Nie (puste implementacje) |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (powiązania napisane ręcznie, bez sprawdzania dostępu) | Tak | Tak | Tak |
+| `Object.Destroy`, `GameObject.GetComponent*` (powiązania napisane ręcznie) | Tak | Tak, z kontrolą dostępu | Wyjątek |
+| `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Tak | Tak | Tak (szczegóły poniżej) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Tak (każda składowa `World` zgłasza `NotImplementedException`) | Nie (puste implementacje) | Nie (puste implementacje) |
 
-Składowe wspólnych typów dostępne tylko w światach to składowe Unity, które tworzą obiekty lub zmieniają stan globalny. Należą do nich `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, wszystkie operacje zapisu właściwości `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, zapis ustawień cieni w `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` i metody bufora poleceń. Na stronie [Zakres powiązań](bindings-surface.mdx) znajdziesz je według typu.
+W typach udostępnianych przez oba linkery tylko skrypty światów mogą wywoływać składowe Unity, które tworzą obiekty lub zmieniają stan globalny. Należą do nich między innymi `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, wszystkie metody zapisu właściwości `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, metody zapisu ustawień cieni w `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` i metody bufora poleceń. [Wykaz powiązań API](bindings-surface.mdx) podaje te składowe według typu.
 
-Moduł rekwizytu lub awatara wczyta się nawet wtedy, gdy importuje funkcję dostępną tylko w świecie. Przed utworzeniem instancji `WasmVM.FillNonLinkedWithEmptyStubs` zastępuje nierozwiązane importy pustymi implementacjami. Takie wywołanie nic nie robi i zwraca `0`, `false`, wyzerowaną strukturę lub pusty tekst. Nie zgłasza wyjątku. Uważaj na wywołania zwracające obiekt. Dostają uchwyt `0`, który moduł opakowuje w obiekt różny od null. Tylko `-1` oznacza null, więc sprawdzenie przejdzie, choć nie masz obiektu, o który prosił skrypt.
+Moduł propa lub avatara wczyta się nawet wtedy, gdy importuje funkcję dostępną tylko w świecie, ponieważ przed utworzeniem instancji `WasmVM.FillNonLinkedWithEmptyStubs` przypisuje pustą implementację do każdego nierozwiązanego importu. Taka implementacja zwraca `0`, `false`, wyzerowaną strukturę lub pusty ciąg znaków, nie wykonując operacji ani nie zgłaszając wyjątku. Jeśli funkcja ma zwrócić obiekt, moduł otrzymuje uchwyt `0` i tworzy dla niego obiekt opakowujący różny od null. Tylko `-1` oznacza null, więc porównanie wyniku z null nie wykryje, że skrypt nie otrzymał żądanego obiektu.
 
-Uwaga dotycząca awatarów. W tej kompilacji gry `CVRScriptContext` rozpoznaje jako główne obiekty tylko `CVRSpawnable` (Prop) i `CVRWorld` (World). Dla głównego obiektu awatara zarówno kontekst obiektu, jak i kontekst właściciela mają wartość `None`. `CheckAccess` wymaga co najmniej jednej wspólnej flagi w masce właściciela i kontekście właściciela skryptu, a `None` nie zawiera żadnej flagi. Każde powiązanie, które sprawdza dostęp, zgłasza więc w skrypcie awatara `WasmAccessDeniedException`, nawet jeśli dopuszcza dowolny obiekt docelowy. Dotyczy to wszystkich składowych Unity poza `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` i `Object.ToString`, a także wszystkich operacji zmieniających stan w API CVR. Nadal działają składowe, które nie sprawdzają dostępu. Możesz odczytywać właściwości typów `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` i `LocalPlayer.CharacterController`. Działają też wywołanie `Networking.SendMessage` i inne wywołania `Networking` oraz `WasmUtils.GetOwnerContext`. W awatarze działa około 137 powiązanych składowych. Każdą z nich oznaczono w [Dokumentacji typów](types/). Kod, który w ogóle nie wywołuje funkcji hosta, na przykład obliczenia z użyciem `Vector3`, `Quaternion` i `Mathf`, wykonuje się wewnątrz modułu i działa wszędzie.
+W tym buildzie gry `CVRScriptContext` rozpoznaje tylko obiekty główne propa (`CVRSpawnable`) i świata (`CVRWorld`), więc dla obiektu głównego avatara zarówno kontekst obiektu, jak i kontekst właściciela przyjmują wartość `None`. Metoda `CheckAccess` wymaga, by maska właściciela i kontekst właściciela skryptu miały co najmniej jedną wspólną flagę. Ponieważ `None` nie zawiera żadnej flagi, każde powiązanie sprawdzające dostęp zgłasza w skrypcie avatara `WasmAccessDeniedException`, nawet jeśli dopuszcza dowolny obiekt docelowy. Dotyczy to wszystkich składowych Unity z wyjątkiem `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` i `Object.ToString`, a także wszystkich operacji API CVR zmieniających stan. Nadal działają składowe, które nie sprawdzają dostępu, w tym metody odczytu właściwości w API `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` i `LocalPlayer.CharacterController`, a także `Networking.SendMessage`, pozostałe wywołania `Networking` oraz `WasmUtils.GetOwnerContext`. Każdą z około 137 powiązanych składowych działających w skryptach avatarów oznaczono w [dokumentacji typów](types/). Kod bez wywołań hosta, na przykład obliczenia z użyciem `Vector3`, `Quaternion` i `Mathf`, wykonuje się w całości wewnątrz modułu, dlatego działa w każdym rodzaju skryptu.
 
-## Sprawdzanie dostępu
+## Sprawdzanie dostępu [#access-checks]
 
-`CheckAccess` przyjmuje trzy argumenty: wymaganą maskę właściciela, wymaganą maskę zakresu i zakres obiektu docelowego. Kontekst obiektu jest już uwzględniony przez opisany wyżej podział na dwa linkery.
+Metoda `CheckAccess` przyjmuje wymaganą maskę właściciela, wymaganą maskę zakresu dostępu oraz zakres obiektu docelowego. Kontekst obiektu nie jest osobnym wymiarem sprawdzania dostępu, ponieważ uwzględnia go już wybór jednego z dwóch linkerów.
 
-| Wymiar dostępu | Wartości | Od czego zależy |
+| Wymiar dostępu | Wartości | Sposób ustalania wartości |
 | --- | --- | --- |
-| Właściciel | `Self`, `Other`, `Any` | Rekwizyty: `Self` na kliencie gracza, który przywołał rekwizyt, `Other` na pozostałych klientach. Światy: `Any`. Awatary: `None` |
-| Zakres | `Self`, `ExternalContent`, `GameInternal`, `Any` | Zależy od uchwytu. `Self` we własnej zawartości, `ExternalContent` poza nią, `None` dla zasobów typu prefab |
+| Właściciel | `Self`, `Other`, `Any` | Prop otrzymuje `Self` w kliencie gracza, który go przywołał, oraz `Other` w pozostałych klientach. Świat otrzymuje `Any`, a avatar `None`. |
+| Zakres | `Self`, `ExternalContent`, `GameInternal`, `Any` | Ustalany dla każdego uchwytu. Zawartość, do której należy skrypt, ma zakres `Self`, zawartość zewnętrzna `ExternalContent`, a prefab będący zasobem projektu `None`. |
 
-Odczyt właściwości Unity zwykle wymaga zakresu `Self | ExternalContent`, a zapis wymaga `Self`. Możesz więc odczytać cudzą zawartość, a zmieniać tylko własną. Składowe statyczne i składowe typów wartościowych zwykle nie mają obiektu docelowego. Sprawdzany jest wtedy tylko kontekst właściciela, więc wywołanie przechodzi w każdym skrypcie świata i rekwizytu, a w awatarze nadal zgłasza wyjątek. Na stronach typów zobaczysz wtedy oznaczenie „dowolny obiekt docelowy”. Zobacz [Uprawnienia](../permissions.md).
+Odczyt właściwości Unity zwykle wymaga zakresu `Self | ExternalContent`, a zapis zakresu `Self`. Skrypt może więc odczytywać również zawartość zewnętrzną, ale modyfikować tylko tę, do której należy. Składowe statyczne i składowe typów wartościowych zwykle nie mają obiektu docelowego, więc sprawdzany jest wyłącznie kontekst właściciela. Wtedy wywołanie działa w każdym skrypcie świata i propa, natomiast w skrypcie avatara nadal zgłasza wyjątek. Dokumentacja typów oznacza te składowe jako „dowolny obiekt docelowy”. Szczegółowe reguły opisuje strona [Uprawnienia](../permissions.md).
 
-## Jak czytać tabele
+## Oznaczenia w tabelach [#reading-the-tables]
 
-| Kolumna | Znaczenie |
+| Kolumna | Zawartość |
 | --- | --- |
-| Import | Nazwa w module `CVR`, bez przedrostka modułu. |
-| Właściciel / Zakres | Maski przekazywane do `CheckAccess`. Wartość `none` oznacza, że powiązanie w ogóle nie wywołuje `CheckAccess`. |
+| Import | Nazwa importu w module `CVR` z pominięciem przedrostka modułu. |
+| Właściciel / Zakres | Maski przekazywane do `CheckAccess`. Oznaczenie `none` wskazuje powiązanie, które pomija wywołanie `CheckAccess`. |
 
-Sygnatury posługują się typami WASM. `i32` to wartość 32-bitowa, używana też jako wskaźnik do pamięci modułu lub długość. `i64` to wartość 64-bitowa, używana między innymi jako uchwyt obiektu, a `f32` i `f64` to wartości zmiennoprzecinkowe.
+W sygnaturach występują typy WASM. Typ `i32` mieści wartość 32-bitową, na przykład wskaźnik do pamięci modułu lub długość, a `i64` wartość 64-bitową, używaną między innymi jako uchwyt obiektu. Typy `f32` i `f64` reprezentują wartości zmiennoprzecinkowe.
 
-## Uchwyty i pamięć
+## Uchwyty i pamięć [#handles-and-memory]
 
-Obiekty hosta są przekazywane przez granicę modułu jako 64-bitowe uchwyty. Młodsze 32 bity uchwytu zawierają indeks slotu, a starsze 32 bity zawierają wersję. Tabela przypisująca uchwyty do obiektów znajduje się w `WasmAccessManager`.
+Obiekty hosta są przekazywane między hostem a modułem w postaci 64-bitowych uchwytów, które `WasmAccessManager` przypisuje do obiektów w tabeli. Młodsze 32 bity uchwytu zawierają indeks slotu, a starsze 32 bity jego numer wersji.
 
-Uchwyt nie jest wskaźnikiem. Nie wykonuj na nim działań arytmetycznych ani nie zapisuj go na stałe. Gdy slot zostanie zwolniony, jego wersja się zmienia. Użycie starego uchwytu zgłasza `WasmInvalidHandleException` („Handle ... is stale”). `-1` oznacza uchwyt null.
+Uchwyt nie jest wskaźnikiem, więc nie wykonuj na nim działań arytmetycznych ani nie zapisuj go na stałe. Zwolnienie slotu zmienia jego numer wersji, dlatego próba użycia nieaktualnego uchwytu kończy się wyjątkiem `WasmInvalidHandleException` („Handle ... is stale”). Wartość `-1` oznacza pusty uchwyt.
 
-Gdy wynik ma zmienną długość, jak tekst lub tablica, host wywołuje eksportowaną przez moduł funkcję `scripting_alloc(size)` i zapisuje dane w uzyskanym buforze. Następnie zwraca wskaźnik i długość. Wyjątki hosta trafiają do modułu przez `scripting_raise_exception`, więc możesz je przechwycić w C# za pomocą `try`/`catch`.
+Jeśli wynik ma zmienną długość, jak ciąg znaków lub tablica, host wywołuje eksportowaną przez moduł funkcję `scripting_alloc(size)`, zapisuje dane w otrzymanym buforze i zwraca wskaźnik wraz z długością. Host przekazuje wyjątki do modułu przez `scripting_raise_exception`, dzięki czemu w C# można je przechwycić za pomocą `try`/`catch`.
 
-## Kod źródłowy
+## Typy i składowe w kodzie źródłowym [#source]
 
-| Typ | Istotne składowe |
+| Typ | Składowe lub zadania |
 | --- | --- |
 | `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
 | `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Dobór linkera dla każdego rodzaju zawartości. |
-| `CVRScriptContext` | Ustalanie kontekstu obiektu i właściciela. |
-| `WasmAccessManager` | Uchwyty, ustalanie zakresu, `CheckAccess`. |
+| `WasmScriptingBridge` | Wybór linkera na podstawie rodzaju zawartości. |
+| `CVRScriptContext` | Określanie kontekstu obiektu i kontekstu właściciela. |
+| `WasmAccessManager` | Obsługa uchwytów i ustalanie zakresu dostępu, `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` i `RegisterProp`. |
 
-## Zobacz też
+## Powiązane tematy [#related]
 
-Zobacz [Architekturę](../architecture.md), [Uprawnienia](../permissions.md) i [Limity](../limits.md).
+Uzupełnieniem dokumentacji API są strony [Architektura](../architecture.md), [Uprawnienia](../permissions.md) i [Limity](../limits.md).

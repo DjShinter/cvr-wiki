@@ -1,21 +1,21 @@
 ---
 title: "CVR Builder Spawnable"
-description: "مكوّن متوقّف الدعم لعناصر وضع البناء القابلة للاستدعاء. وظيفته الوحيدة تلوين مكوّنات التصيير. لم يكتمل تنفيذه في العميل ولا يظهر في قائمة السماح."
+description: "مكوّن مهمل لعناصر وضع البناء القابلة للاستدعاء، لا يفعل سوى تلوين مكوّنات التصيير، ولم يُنفّذ في العميل أو يُدرج في قائمة السماح."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable مكوّن متوقّف الدعم بقي من وضع بناء لم يُطرح قط. استخدم [CVR Spawnable](cvr-spawnable) للعناصر القابلة للاستدعاء.
+مكوّن CVR Builder Spawnable مهمل، وهو من بقايا وضع بناء لم يُطرح قط. ويُستخدم مكوّن [CVR Spawnable](cvr-spawnable) للعناصر القابلة للاستدعاء.
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="غير مسموح به" variant="caution" /> <Badge text="مهمل" variant="caution" />
 
-## الحالة
+## الحالة [#status]
 
-يضع CCK على الصنف الوسم `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component مع التعليق "Not implemented". لا يحتوي الصنف على حقول تُحفظ بالتسلسل، وكل ما يفعله في `Reset()` هو إزالة المكوّن نفسه إذا كان كائن GameObject يحتوي أصلًا على `CVRSpawnable`. لا يظهر هذا المكوّن في قائمة السماح الخاصة بمرشّح المحتوى في اللعبة.
+يُسند CCK إلى الصنف السمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component، مع تعليق يفيد بأن المكوّن لم يُنفَّذ. ولا يحتوي الصنف على حقول تخضع للتسلسل، ويقتصر تنفيذه على الدالة `Reset()` التي تزيل المكوّن نفسه إذا كان GameObject يحمل `CVRSpawnable` بالفعل. كما تخلو قائمة السماح في مرشّح محتوى اللعبة من هذا المكوّن.
 
-## الحقول في اللعبة
+## الحقول في اللعبة [#game-side-fields]
 
-لا يزال الصنف في اللعبة يعرّف الحقول الآتية. لا يحفظها إصدار CCK بالتسلسل، لذا لا يمكنك ضبطها من CCK.
+لا يزال صنف اللعبة يعرّف الحقول الواردة في الجدول، لكن نسخة CCK لا تُخضعها للتسلسل، ولذلك يتعذّر ضبطها من CCK.
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -25,12 +25,12 @@ CVR Builder Spawnable مكوّن متوقّف الدعم بقي من وضع بن
 | `guid` | `string` | `""` | معرّف الأصل. لا يقرأه أي جزء آخر من الصنف. |
 | `instanceId` | `string` | `""` | معرّف المثيل. لا يقرأه أي جزء آخر من الصنف. |
 
-تحلّل `SetColours(string primary, string secondary)` السلسلتين باستخدام `ColorUtility.TryParseHtmlString`، وتطلق استثناءً إذا كانت أيٌّ منهما غير صالحة، ثم تطبّق `MaterialPropertyBlock` على كل مكوّن تصيير في الكائنات التابعة. تستدعيها `Start()` بالألوان المخزّنة. لم يبقَ في صنف اللعبة أي كود للشبكة أو المزامنة.
+تحلّل الدالة `SetColours(string primary, string secondary)` السلسلتين النصّيتين باستخدام `ColorUtility.TryParseHtmlString`، فتطرح استثناءً إذا كانت إحداهما غير صالحة، وإلّا طبّقت `MaterialPropertyBlock` على كل مكوّن تصيير في الكائنات التابعة. وتستدعيها الدالة `Start()` بالقيم المخزّنة للألوان. ولا يتضمّن صنف اللعبة أيّ شيفرة للاتصال عبر الشبكة أو للمزامنة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Spawnable](cvr-spawnable).
+المكوّن ذو الصلة هو [CVR Spawnable](cvr-spawnable).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRBuilderSpawnable` في `Assembly-CSharp.dll`.
+تعريف النوع `ABI.CCK.Components.CVRBuilderSpawnable` في تجميعة `Assembly-CSharp.dll`.

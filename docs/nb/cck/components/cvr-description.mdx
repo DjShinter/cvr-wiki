@@ -1,35 +1,35 @@
 ---
 title: "CVR Description"
-description: "Notatkomponent som viser en formatert beskrivelse, et ikon og en valgfri lenke i Inspector i editoren."
+description: "Viser et formatert notat, et ikon og en valgfri lenke i Inspector. Komponenten brukes bare i Unity-editoren."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-Med `CVRDescription` kan du legge igjen et notat på et GameObject til deg selv eller andre som bruker prefaben din. Komponenten finnes bare i editoren og fjernes fra innholdet når det bygges for opplasting.
+Med `CVRDescription` kan du legge et notat på et GameObject, enten til egen bruk eller til andre som bruker prefaben. Komponenten finnes bare i Unity-editoren, og byggeprosessen fjerner den fra innholdet før opplasting.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Bare i Unity-editoren" variant="note" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `description` | `string` | Notattekst. Teksten formateres med taggene for rik tekst. |
-| `url` | `string` | Valgfri lenke. Feltet heter Documentation Url i Inspector. |
-| `type` | `int` | Ikonet som vises ved siden av notatet. Velg `0` None, `1` Info, `2` Warning eller `3` Error. Feltet heter Icon Type i Inspector. |
-| `locked` | `bool` | Med `true` viser Inspector det ferdige notatet i stedet for redigeringsfeltene. |
+| `description` | `string` | Notattekst. Inspector viser teksten med formateringen du angir med rikteksttagger. |
+| `url` | `string` | Valgfri lenke i feltet Documentation Url i Inspector. |
+| `type` | `int` | Ikonet ved siden av notatet. Verdiene er `0` None, `1` Info, `2` Warning og `3` Error. Feltet heter Icon Type i Inspector. |
+| `locked` | `bool` | Når verdien er `true`, erstatter Inspector redigeringsfeltene med det ferdige notatet. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Så lenge notatet er ulåst, viser Inspector et tekstområde for beskrivelsen, URL-feltet, menyen for ikonvalg og knappen **Lock info**. Når du låser notatet, vises beskrivelsen i en hjelpetekstboks med ikonet du valgte. Hvis `url` er angitt, får du også knappen **Read more about this topic**, som åpner lenken. Det finnes ingen knapp for å låse opp notatet. Bytt til Debug-modus i Inspector for å endre `locked` igjen.
+Når notatet er ulåst, viser Inspector tekstområdet for beskrivelsen, URL-feltet, menyen for ikonvalg og knappen **Lock info**. Når du låser notatet, viser Inspector beskrivelsen i en hjelpeboks med det valgte ikonet. Hvis `url` er angitt, viser Inspector også knappen **Read more about this topic**, som åpner lenken. Inspector har ingen egen knapp for å låse opp notatet, så du må bytte til Debug-modus for å endre `locked` igjen.
 
-Komponenten implementerer CCKs markørgrensesnitt for komponenter som bare brukes i editoren (`ICCKEditorOnly`). Den fjernes under bygging før opplasting, og valideringen hopper over den. Den følger aldri med inn i spillet.
+Komponenten implementerer CCKs markørgrensesnitt for komponenter som bare brukes i Unity-editoren (`ICCKEditorOnly`). Derfor hopper CCK over komponenten under validering og fjerner den før opplasting, slik at den aldri følger med inn i spillet.
 
-## Se også
+## Relaterte emner [#related]
 
-Se [CCK Build Action](build-action).
+Se også [CCK Build Action](build-action).
 
-## Kilde
+## Kilde [#source]
 
 | Type | .NET-samling |
 | --- | --- |

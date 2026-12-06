@@ -1,18 +1,18 @@
 ---
 title: "03: Tidsstyrt animasjon"
-description: Et objekt som pendler langs en justerbar akse, med offentlige metoder for å styre bevegelsen mens skriptet kjører.
+description: En Transform-komponent som beveger seg fram og tilbake langs en justerbar akse, med offentlige metoder for å styre bevegelsen under kjøring.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Dette skriptet flytter en `Transform` fram og tilbake rundt startposisjonen langs en akse etter en sinuskurve. Du kan bruke det til svevende objekter som kan gripes, gyngende plattformer og lignende bevegelse i hvile. Feltene for amplitude, frekvens og akse er offentlige. `Play`, `Stop`, `SetAmplitude` og `SetFrequency` er metoder merket med `[ExternallyVisible]`. Du kan koble dem til knapper eller utløsere, eller kalle dem fra andre skript. For å skrive til posisjonen må målet ligge i ditt eget innhold (tilgangsområdet `Self`).
+Skriptet lar en `Transform` pendle langs en akse rundt startposisjonen etter en sinuskurve. Bevegelsen egner seg til svevende objekter som kan gripes, plattformer som vugger opp og ned, og lignende bevegelser i hvile. Amplitude, frekvens og akse er offentlige felt. Metodene `Play`, `Stop`, `SetAmplitude` og `SetFrequency` er merket med `[ExternallyVisible]`, slik at du kan koble dem til knapper i brukergrensesnittet eller utløsere, eller kalle dem fra andre skript. Skriptet kan bare endre posisjonen hvis målet ligger i samme innhold som skriptet (tilgangsområdet `Self`).
 
-## Sceneoppsett
+## Sceneoppsett [#scene-setup]
 
-Legg `TimedAnimator`-skriptet på et GameObject og en `CCKWasmProjectDescriptor` på innholdsroten. La `Target`-feltet stå tomt for å bruke skriptobjektets egen Transform, eller koble det til en Transform på et underobjekt av innholdsroten.
+Legg skriptet `TimedAnimator` på et GameObject og en `CCKWasmProjectDescriptor` på innholdets rotobjekt. La feltet `Target` stå tomt hvis skriptet skal bruke Transform-komponenten på sitt eget GameObject, eller velg en Transform-komponent på et underordnet objekt i hierarkiet til rotobjektet.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,24 +71,24 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Feltet `cachedAxis` sparer deg for en `sqrt`-beregning i `axis.normalized` for hvert bilde. `axis` er fortsatt et offentlig felt som du kan justere i Inspector. Endringen trer i kraft neste gang du kaller `Play()`.
+Ved å lagre den normaliserte aksen i `cachedAxis` slipper skriptet å gjøre `sqrt`-beregningen i `axis.normalized` for hvert bilde. Feltet `axis` er fortsatt offentlig, slik at du kan justere aksen i Inspector, men endringen får først virkning ved neste kall til `Play()`.
 
-Kildefilen er `examples/03_TimedAnimator.cs`.
+Eksemplet ligger i `examples/03_TimedAnimator.cs`.
 
-## Tillatelsesmodell
+## Tillatelsesmodell [#permission-model]
 
 | Kall | Eier | Tilgangsområde |
 | --- | --- | --- |
-| `Transform.localPosition` (lesing) | Alle | `Self` eller eksternt innhold |
+| `Transform.localPosition` (lesing) | Alle | `Self` eller annet innhold |
 | `Transform.localPosition` (skriving) | Alle | Bare `Self` |
 | `Time.time` | Alle | Alle |
 
-`Mathf.Sin` og `Vector3.normalized` kjører som vanlig C#-kode i gjesten uten vertskall. Hvis du drar en Transform fra annet innhold (en annen rekvisitt eller en spiller) inn i `Target`, utløser den første tilordningen `WasmAccessDeniedException`. [Tillatelser](../permissions.md) forklarer hvorfor skriving krever tilgangsområdet `Self`.
+`Mathf.Sin` og `Vector3.normalized` kjører som vanlig C#-kode i gjesten og trenger ingen vertskall. Hvis du drar en Transform-komponent fra annet innhold, for eksempel fra en annen prop eller en spiller, til feltet `Target`, kaster skriptet `WasmAccessDeniedException` første gang det prøver å sette posisjonen. [Tillatelser](../permissions.md) forklarer hvorfor skrivetilgang krever tilgangsområdet `Self`.
 
-## Hvorfor lagre `originLocalPosition`?
+## Startposisjonen i `originLocalPosition` [#why-store-originlocalposition]
 
-Uten feltet ville objektet bevege seg rundt `(0,0,0)` i lokale koordinater. Ved å lese startposisjonen ved første kall til `Start` beholder du plasseringen du valgte i Unity. `[WasmSerialized]` sørger for at det private feltet blir med i den serialiserte tilstanden (se hvorfor private felt trenger attributtet under [Serialisering](../serialization.md)).
+Uten feltet ville objektet pendle rundt `(0,0,0)` i lokale koordinater. Ved første kall til `Start` lagrer skriptet derfor posisjonen objektet fikk i Unity, slik at bevegelsen tar utgangspunkt i den. `[WasmSerialized]` sørger for at det private feltet blir med når tilstanden serialiseres. Grunnen til at private felt trenger attributtet, er beskrevet under [Serialisering](../serialization.md).
 
-## Dette kan du prøve
+## Varianter av bevegelsen [#things-to-try]
 
-Sett `axis` til `new Vector3(1f, 0f, 1f)` for å flytte objektet diagonalt, eller bytt ut skrivingen til `target.localPosition` med rotasjonen `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Legg til `[Range(0.1f, 5f)]` på `frequencyHz` for å få en glidebryter i Inspector. Attributtet virker bare i Unity-editoren. Koble `SetAmplitude(float)` til en glidebryter i brukergrensesnittet for å justere bevegelsen mens skriptet kjører.
+Hvis du vil at objektet skal bevege seg diagonalt, setter du `axis` til `new Vector3(1f, 0f, 1f)`. Skal objektet rotere, erstatter du tilordningen til `target.localPosition` med `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Du får en glidebryter i Inspector ved å legge `[Range(0.1f, 5f)]` til `frequencyHz`. Attributtet virker bare i Unity-editoren, men du kan justere bevegelsen under kjøring ved å koble `SetAmplitude(float)` til en glidebryter i brukergrensesnittet.

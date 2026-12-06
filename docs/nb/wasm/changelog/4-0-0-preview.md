@@ -1,268 +1,268 @@
 ---
-title: Forhåndsbygg av 4.0.0
-description: WASM-bygg av CCK 4.0.0 fra Preview.11.WASM.1 til Preview.27-WASM.27.
+title: Forhåndsbuilds av CCK 4.0.0
+description: Endringer i WASM-buildene av CCK 4.0.0 fra Preview.11.WASM.1 til Preview.27-WASM.27.
 tags: [wasm, changelog, history]
 sourceHash: "b4e4ff841386"
 ---
 
-Dette er byggene fra den lukkede testingen, fra den første WASM-utgivelsen til det siste `Preview.27`-bygget. De nyeste oppføringene står nederst.
+Endringsloggen følger den lukkede testingen i kronologisk rekkefølge, fra den første WASM-builden til den siste i `Preview.27`-serien.
 
-## 4.0.0-Preview.11.WASM.1
+## 4.0.0-Preview.11.WASM.1 [#400-preview11wasm1]
 
-Det første bygget som ble delt med den lukkede testgruppen for WASM.
+Dette var den første builden som ble delt med den lukkede testgruppen for WASM.
 
 **Fra utviklerne**
 
-Komponenten `CVRDataStore` ble lagt til, uten bindinger og bare for modutviklere. `TimeSinceAFK` ble lagt til i `CVRParameterStream`, og `DisplayGroupDetailPage` i `CVRInteractable`. Byggepanelet fikk en forhåndsvisning av panoramabildet, og bildeopptaket for portaler ble lagt om for de nye portalpanoramaene med dybde. Kontrollen av VRAM-bruk hoppes over for verdener.
+Den nye `CVRDataStore`-komponenten har ingen bindinger og er bare beregnet på modutviklere. `TimeSinceAFK` kom inn i `CVRParameterStream`, mens `DisplayGroupDetailPage` kom inn i `CVRInteractable`. Byggepanelet fikk forhåndsvisning av panoramabilder, og CCK la om bildeopptaket for portaler for å støtte de nye portalpanoramaene med dybdeinformasjon. For verdener hopper CCK over kontrollen av VRAM-bruk.
 
-Den automatiske rettingen av nettverks-ID-er i konflikt på `CVRInteractable` ble reparert. Opplastingen fikk noen justeringer. Tjeneren rapporterer status per fil, og et nytt endepunkt støtter oppdatering av variabler og delvis opplasting. Testmodusen ble lagt om slik at innholdet behandles før livssyklushendelsene. En feil i LTCGI-adapteren med nyeste LTCGI ble rettet.
+CCK retter nå automatisk opp nettverks-ID-er som er i konflikt på `CVRInteractable`. Ved opplasting gir tjeneren status for hver fil, og et nytt opplastingsendepunkt støtter både oppdatering av variabler og delvis opplasting. I testmodus behandler CCK nå innholdet før livssyklushendelsene inntreffer. En feil som oppsto da adapteren for LTCGI ble brukt med den nyeste LTCGI-versjonen, ble også rettet.
 
 **WASM**
 
-Testing i Play Mode fungerer igjen. `CVRInteractable` kan kalle metoder i WASM. Kall `TriggerScriptEvent` på din `WasmBehaviour` med metodenavnet. Metodene må ha attributtet `[ExternallyVisible]`. WASM-modulen lastes nå ned og pakkes ut automatisk i `%APPDATA%` (`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` i senere versjoner).
+Testingen fungerer igjen i Play Mode. `CVRInteractable` kan nå kalle metoder i WASM. Kall `TriggerScriptEvent` på `WasmBehaviour`-komponenten med navnet på metoden, som må ha attributtet `[ExternallyVisible]`. CCK laster nå ned og pakker ut WASM-modulen automatisk i `%APPDATA%` (i `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` i senere versjoner).
 
-**[bekreftet]** Leveres med Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`) og plattformspesifikke biblioteker for Windows, Linux, macOS-x64 og macOS-arm64.
+**[bekreftet]** Builden leveres med Wasmtime 22.0.0 (`Packages/Wasmtime.22.0.0/`) og plattformspesifikke biblioteker for Windows, Linux, macOS-x64 og macOS-arm64.
 
-## 4.0.0-Preview.11-WASM.2
-
-**Fra utviklerne**
-
-Verdener kan igjen testes lokalt og i Play Mode. Feilen skyldtes at de opprinnelige scenene ble lastet ut. **WASM:** Et `MenuItem` oppretter en `WasmBehaviour` fra en enkel mal.
-
-## 4.0.0-Preview.11-WASM.3
+## 4.0.0-Preview.11-WASM.2 [#400-preview11-wasm2]
 
 **Fra utviklerne**
 
-**WASM:** Modulen ble oppdatert slik at kall via Interactable fungerer.
+Verdener kan igjen testes lokalt og i Play Mode etter at CCK rettet feilen som gjorde at de opprinnelige scenene ble lastet ut under testingen. **WASM.** Et menyvalg registrert med `MenuItem` oppretter en `WasmBehaviour` fra en enkel mal.
 
-## 4.0.0-Preview.11-WASM.4
-
-Gren WASM, bygg-ID **20022802**.
+## 4.0.0-Preview.11-WASM.3 [#400-preview11-wasm3]
 
 **Fra utviklerne**
 
-`EnvConfig` utsettes for å unngå et krasj hvis du bytter byggemål mens editoren starter. **WASM:** En mulig rettelse for verdensbygg som ikke initialiserte WASM riktig ved lokal testing eller vanlig opplasting.
+**WASM.** Oppdateringen av modulen gjør at metodekall via Interactable fungerer.
 
-**[bekreftet]** Initialiseringen av `WasmScriptingBridge` ble gjenopprettet. Senere kode for hendelser viser til denne broen.
+## 4.0.0-Preview.11-WASM.4 [#400-preview11-wasm4]
 
-## 4.0.0-Preview.11-WASM.5
-
-Gren WASM, bygg-ID **20023329**.
+Gren WASM, build-ID **20022802**.
 
 **Fra utviklerne**
 
-`OnBecameVisible` og `OnBecameInvisible` er koblet til. `LocalPlayer.GetPosition()` og `GetRotation()` ble lagt til.
+CCK utsetter `EnvConfig` for å hindre at Unity-editoren krasjer hvis du bytter byggemål mens den starter. **WASM.** Denne builden kan ha rettet feilen som gjorde at CCK ikke initialiserte WASM riktig ved bygging av verdener for lokal testing eller vanlig opplasting.
 
-## 4.0.0-Preview.11-WASM.6
+**[bekreftet]** Initialiseringen av `WasmScriptingBridge` fungerer igjen. Koden som senere håndterer hendelser, viser til denne broen.
 
-**Fra utviklerne**
+## 4.0.0-Preview.11-WASM.5 [#400-preview11-wasm5]
 
-Bygging av verdener ødelegger ikke lenger lyskartdataene i målscenen. **WASM:** Komponenten for prosjektbeskrivelsen ble lagt til. Linux kan fungere, men støtten er uprøvd.
-
-## 4.0.0-Preview.12-WASM.8
-
-Arkivet viser ingen offentlig utgivelse av bygg 7.
+Gren WASM, build-ID **20023329**.
 
 **Fra utviklerne**
 
-**WASM:** `CCKWasmProjectDescriptor` ble reparert. Legg den på innholdsroten for å kunne slå på feilsøking, tvinge skript med i bygget, angi betingede kompileringssymboler for prosjektet og velge en ekstern prosjektmappe. Flere rettelser for Linux-støtte. Valget «Verbose Wasm Build» ble lagt til.
+Hendelsene `OnBecameVisible` og `OnBecameInvisible` er nå koblet til, og metodene `LocalPlayer.GetPosition()` og `GetRotation()` er lagt til.
 
-## 4.0.0-Preview.12-WASM.9
-
-**Fra utviklerne**
-
-**WASM:** Bindingene ble generert på nytt med den korrigerte `WasmBinder`. Modulversjonen ble oppdatert.
-
-## 4.0.0-Preview.12-WASM.10
-
-Midlertidig gren NAK, bygg-ID **20249206**.
+## 4.0.0-Preview.11-WASM.6 [#400-preview11-wasm6]
 
 **Fra utviklerne**
 
-`LocalPlayer.Get/SetVelocity` og `LocalPlayer.Get/Set`-egenskapene for posisjon, rotasjon og hastighet ble lagt til.
+CCK skader ikke lenger lyskartdataene i målscenen når den bygger en verden. **WASM.** Prosjektbeskrivelsen fikk en egen komponent, og Linux kan være støttet, men dette var ennå uprøvd.
 
-Kildegeneratoren for serialisering ble rettet. `WasmBehaviour`-klasser i navnerom fungerer nå. Automatiske instansegenskaper håndteres riktig, og «unserializable types» i den genererte skyggeklassen får ikke lenger AssetBundle-byggingen til å feile.
+## 4.0.0-Preview.12-WASM.8 [#400-preview12-wasm8]
 
-**[bakgrunn]** Bygget ble midlertidig utgitt på grenen `NAK` fordi byggeoppsettet for WASM-grenen hadde sluttet å fungere.
-
-## 4.0.0-Preview.12-WASM.12
-
-Bygg 11 er hoppet over.
+Build 7 er utelatt fordi den ifølge arkivet aldri ble offentlig utgitt.
 
 **Fra utviklerne**
 
-Hendelsene `OnPortalCreated(Portal portal)` og `OnPortalDestroyed(Portal portal)` ble lagt til. `CustomRenderTexture`, `Texture2DArray` og `Texture3D` fikk bindinger.
+**WASM.** Feilen i `CCKWasmProjectDescriptor` er rettet. Legg komponenten på innholdets rotobjekt for å kunne slå på feilsøking, tvinge bestemte skript med i builden, angi betingede kompileringssymboler og overstyre prosjektmappen med en ekstern mappe. Linux-støtten fikk flere rettelser, og byggeoppsettet fikk valget Verbose Wasm Build.
 
-Initialisering, deserialisering og metodekall for WasmBehaviour ble lagt om. Modulen **trenger ikke lenger refleksjon** for dette. Du kan fortsatt slå refleksjon på med `Enable Reflection` i prosjektbeskrivelsen.
-
-## 4.0.0-Preview.12-WASM.13
-
-Gren WASM, bygg-ID **20599241**.
+## 4.0.0-Preview.12-WASM.9 [#400-preview12-wasm9]
 
 **Fra utviklerne**
 
-Serialisering av `List<Object>` og `List<WasmBehaviour>` ble rettet.
+**WASM.** Bindingene ble generert på nytt med den rettede `WasmBinder`, og modulen fikk en ny versjon.
 
-## 4.0.0-Preview.12-WASM.14
+## 4.0.0-Preview.12-WASM.10 [#400-preview12-wasm10]
 
-Gren WASM, bygg-ID **20599241** (gjenbrukt).
-
-**Fra utviklerne**
-
-**Systemet for tillatelser ble innført.** Noe sluttet å fungere med vilje, som `Instantiate` på rekvisitter og avatarer. De fleste bruddene var utilsiktede fordi standardtillatelsene ennå ikke passet for alle bindingene.
-
-Unntak fra bindinger stopper ikke lenger den virtuelle maskinen. De sendes videre til gjesten og kastes der. Støtte for serialisering av strukturer ble lagt til etter å ha blitt oversett. En feil i håndteringen av attributtet `[SerializeField]` ble rettet.
-
-## 4.0.0-Preview.12-WASM.15
+Midlertidig gren NAK, build-ID **20249206**.
 
 **Fra utviklerne**
 
-Serialisering av `sbyte` fungerer igjen. Attributter som bare brukes i Unity Editor (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip`, `Header`) tas nå bare med i den ferdige WASM-modulen hvis du angir det betingede kompileringssymbolet `UNITY_EDITOR_ATTRIBUTES`.
+`LocalPlayer.Get/SetVelocity` ble lagt til sammen med `LocalPlayer.Get/Set`-egenskapene for posisjon, rotasjon og hastighet.
 
-## 4.0.0-Preview.13-WASM.16
+Etter rettelsene i kildekodegeneratoren for serialisering fungerer `WasmBehaviour`-klasser i navnerom, og serialiseringen håndterer nå automatiske instansegenskaper riktig. CCK kan igjen bygge AssetBundle-filer i tilfellene der «unserializable types» i den genererte skyggeklassen før fikk byggingen til å feile.
 
-Gren WASM, bygg-ID **20913710**.
+**[bakgrunn]** Builden kom midlertidig på grenen `NAK` fordi byggeoppsettet for WASM-grenen hadde sluttet å fungere etter en endring.
 
-**Fra utviklerne**
+## 4.0.0-Preview.12-WASM.12 [#400-preview12-wasm12]
 
-Støtte for `WasmBehaviour` ble lagt til i `Instantiate`, `AddComponent` og `GetComponent`. `GetComponent` returnerer nå et objekt med samme faktiske type som komponenten den fant.
-
-**API-et `CVRInput` ble lagt til.** WASM har en egen inndatamodul. Verdensskript og skript på din egen avatar kan sette inndata. `FileStorage` oppretter nå arbeidsmappene sine.
-
-## 4.0.0-Preview.13-WASM.17
-
-Gren WASM, bygg-ID **20940079**.
+Build 11 er utelatt.
 
 **Fra utviklerne**
 
-VR-inndata fungerer nå med WASM-inndatamodulen. En feil der `FileStorage` returnerte en fil med en nullpeker, ble rettet.
+Denne builden innførte hendelsene `OnPortalCreated(Portal portal)` og `OnPortalDestroyed(Portal portal)` og ga `CustomRenderTexture`, `Texture2DArray` og `Texture3D` egne bindinger.
 
-## 4.0.0-Preview.13-WASM.18
+Etter omleggingen av initialisering, deserialisering og metodekall for WasmBehaviour kan modulen **utføre dette uten refleksjon**. Hvis du likevel trenger refleksjon, kan du slå den på med det nye valget `Enable Reflection` i prosjektbeskrivelsen.
 
-Gren WASM, bygg-ID **21097861**.
+## 4.0.0-Preview.12-WASM.13 [#400-preview12-wasm13]
 
-**Fra utviklerne**
-
-Bindingene for `GraphicsBuffer`, som trengs for compute-shadere, ble rettet. `GeometryUtility` og `CVRCamera` fikk bindinger. Det ble lagt til betingede kompileringssymboler for kjøring i avatar-, rekvisitt- og verdenskontekst (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
-
-## 4.0.0-Preview.13-WASM.18.1
+Gren WASM, build-ID **20599241**.
 
 **Fra utviklerne**
 
-Konflikten mellom `Newtonsoft.Json`-biblioteket som følger med CCK, og andre `Newtonsoft.Json`-biblioteker ble rettet.
+Serialiseringen håndterer nå `List<Object>` og `List<WasmBehaviour>` riktig.
 
-## 4.0.0-Preview.16-WASM.18.1
+## 4.0.0-Preview.12-WASM.14 [#400-preview12-wasm14]
 
-**Fra utviklerne**
-
-Opplasting fungerer igjen i Unity 2022-versjonene.
-
-## 4.0.0-Preview.16-WASM.19
+Gren WASM, build-ID **20599241** (samme som forrige build).
 
 **Fra utviklerne**
 
-`Unity.Mathematics` ble lagt til i WASM-modulen. Serialiserbare typer med flere deldefinisjoner får ikke lenger modulen til å feile. Flere kodebaner under kjøring krever ikke lenger at refleksjon er aktivert.
+**Nytt tillatelsessystem.** Enkelte operasjoner ble sperret med vilje, som `Instantiate` i propper og avatarer. De fleste bruddene var utilsiktede og skyldtes at standardtillatelsene ennå ikke passet for alle bindingene.
 
-## 4.0.0-Preview.16-WASM.20
+Når en binding kaster et unntak, sendes det nå videre til gjestemodulen, som kaster det der. Den virtuelle maskinen fortsetter å kjøre. Serialisering fikk støtte for strukturer, som tidligere var oversett, og en feil i håndteringen av attributtet `[SerializeField]` ble rettet.
 
-**Fra utviklerne**
-
-Skriptkomponenter som arver indirekte fra `WasmBehaviour`, fungerer nå. Rettelsene for kjøring uten refleksjon ble også tatt i bruk i `Object.Instantiate`.
-
-## 4.0.0-Preview.16-WASM.20.1
+## 4.0.0-Preview.12-WASM.15 [#400-preview12-wasm15]
 
 **Fra utviklerne**
 
-Spillhendelser fungerer igjen.
+Serialisering av `sbyte` fungerer igjen. Attributtene som bare brukes i Unity-editoren (`ColorUsage`, `HideInInspector`, `Property`, `Space`, `Tooltip` og `Header`), følger nå bare med i den ferdige WASM-modulen hvis du angir det betingede kompileringssymbolet `UNITY_EDITOR_ATTRIBUTES`.
 
-## 4.0.0-Preview.16-WASM.20.2
+## 4.0.0-Preview.13-WASM.16 [#400-preview13-wasm16]
 
-**Fra utviklerne**
-
-Alle hendelser på `WasmBehaviour` fungerer igjen.
-
-## 4.0.0-Preview.16-WASM.21
+Gren WASM, build-ID **20913710**.
 
 **Fra utviklerne**
 
-Serialiseringen ble lagt om, med et testrammeverk som skal fange opp regresjoner. Du kan nå serialisere `UnityEvent` på `WasmBehaviour`-komponenter. Hendelsene kan bare brukes **i din egen kode** og er ment for prefaber som andre kan dra inn og koble opp uten å bruke WASM selv. `GetComponent`-metodene som manglet rettelsen for kjøring uten refleksjon, fikk den også.
+Støtten for `WasmBehaviour` omfatter nå `Instantiate`, `AddComponent` og `GetComponent`. Metoden `GetComponent` returnerer nå et objekt som faktisk har samme type som komponenten den fant.
 
-## 4.0.0-Preview.22-WASM.22
+**Nytt `CVRInput`-API.** WASM får en egen inndatamodul som verdensskript og skript på den lokale spillerens egen avatar kan bruke til å angi inndata. Feilen som hindret `FileStorage` i å opprette arbeidsmappene sine, er rettet.
 
-Gren WASM, bygg-ID **22346714**.
+## 4.0.0-Preview.13-WASM.17 [#400-preview13-wasm17]
 
-**Fra utviklerne**
-
-Hendelsene for `ISerializableCallbackReceiver` (OnBeforeSerialize / OnAfterDeserialize) ble lagt til.
-
-**API-et `WorldPermissions` ble lagt til.** Du kan lese gjeldende tillatelser og be om endringer én gang per økt. Hendelsen `OnWorldPermissionsChanged` ble lagt til i WasmBehaviour. **`UserId` og `Username` krever tillatelsen User Identity.** Fillagring styres av tillatelsene File Storage, Read Raw Files og File Storage Limit. Verdens fillagring ble flyttet til `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. Grensesnittet World Permissions ble lagt til. Du finner det ved å åpne World Details og velge Permissions. Verdener kan be om tillatelse én gang per økt med `WorldPermissions.RequestPermissions(...)`.
-
-Spillere på nettverket identifiseres nå med DarkRift-klient-ID fremfor hashverdien av spillerens GUID. Håndteringen av håndtak for WASM-tilgangskontrollen ble lagt om. **Kjøringen i den virtuelle maskinen begrenses nå med epokeavbrudd i Wasmtime. Det erstatter Wasmtimes instruksjonsbudsjett (fuel).** Det gir bedre ytelse. En omarbeiding av serialiseringen forenkler implementasjonen og fjerner uforklarte tallkonstanter.
-
-## 4.0.0-Preview.27-WASM.23
-
-Gren `feature_wasm`, bygg-ID **22724834**.
+Gren WASM, build-ID **20940079**.
 
 **Fra utviklerne**
 
-Verdensskript får tilgang til tre nye API-er på **Prop**. Det er `SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` og `ResetCollisionExcludeLayers()`. De ble også laget for avatarer, men bindingene der var ennå ikke på plass.
+WASM-inndatamodulen håndterer nå inndata fra VR, og `FileStorage` returnerer ikke lenger en fil med nullpeker.
 
-## 4.0.0-Preview.27-WASM.24
+## 4.0.0-Preview.13-WASM.18 [#400-preview13-wasm18]
 
-Gren `feature_wasm`, bygg-ID **22727107**.
+Gren WASM, build-ID **21097861**.
 
 **Fra utviklerne**
 
-**API-et `WasmUtils` ble lagt til.**
+Compute-shadere trenger bindingene for `GraphicsBuffer`, som nå er rettet. Typene `GeometryUtility` og `CVRCamera` fikk bindinger, og det kom betingede kompileringssymboler for skript som kjører i avatarer, propper og verdener (`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`).
 
-| Signatur |
+## 4.0.0-Preview.13-WASM.18.1 [#400-preview13-wasm181]
+
+**Fra utviklerne**
+
+Konflikten mellom `Newtonsoft.Json`-biblioteket i CCK-pakken og andre `Newtonsoft.Json`-biblioteker er rettet.
+
+## 4.0.0-Preview.16-WASM.18.1 [#400-preview16-wasm181]
+
+**Fra utviklerne**
+
+Feilen som hindret opplasting fra Unity 2022, er rettet.
+
+## 4.0.0-Preview.16-WASM.19 [#400-preview16-wasm19]
+
+**Fra utviklerne**
+
+WASM-modulen omfatter nå `Unity.Mathematics` og håndterer serialiserbare typer med flere deldefinisjoner. Flere kodebaner kan dessuten kjøres uten at refleksjon er slått på.
+
+## 4.0.0-Preview.16-WASM.20 [#400-preview16-wasm20]
+
+**Fra utviklerne**
+
+Skriptkomponenter med indirekte arv fra `WasmBehaviour` fungerer nå, og `Object.Instantiate` fikk rettelsene som trengs for å fungere uten refleksjon.
+
+## 4.0.0-Preview.16-WASM.20.1 [#400-preview16-wasm201]
+
+**Fra utviklerne**
+
+Feilen i håndteringen av spillhendelser er rettet.
+
+## 4.0.0-Preview.16-WASM.20.2 [#400-preview16-wasm202]
+
+**Fra utviklerne**
+
+Støtten for alle hendelsene på `WasmBehaviour` er gjenopprettet.
+
+## 4.0.0-Preview.16-WASM.21 [#400-preview16-wasm21]
+
+**Fra utviklerne**
+
+Serialiseringen ble lagt om og fikk et testrammeverk for å fange opp regresjoner. CCK kan nå serialisere `UnityEvent` på `WasmBehaviour`-komponenter. Disse hendelsene er **bare tilgjengelige i din egen kode** og er ment for prefaber som andre kan dra inn og koble til uten å bruke WASM selv. Rettelsen for kjøring uten refleksjon kom også på plass i de `GetComponent`-metodene som manglet den.
+
+## 4.0.0-Preview.22-WASM.22 [#400-preview22-wasm22]
+
+Gren WASM, build-ID **22346714**.
+
+**Fra utviklerne**
+
+Denne builden la til hendelsene for `ISerializableCallbackReceiver` (OnBeforeSerialize og OnAfterDeserialize).
+
+**Nytt `WorldPermissions`-API.** Skript kan lese gjeldende tillatelser og be om endringer én gang per økt. WasmBehaviour fikk også hendelsen `OnWorldPermissionsChanged`. **`UserId` og `Username` krever tillatelsen User Identity.** Tillatelsene File Storage, Read Raw Files og File Storage Limit styrer tilgangen til fillagring, som for verdener er flyttet til `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`. Åpne World Details og velg Permissions for å se det nye grensesnittet World Permissions. Verdener kan be om tillatelser én gang per økt via `WorldPermissions.RequestPermissions(...)`.
+
+Nettverkskoden bruker nå DarkRift-klientens ID i stedet for hashverdien av spillerens GUID til å identifisere spillere, og håndteringen av håndtak i WASMs tilgangskontroll er lagt om. **Den virtuelle maskinen går over fra Wasmtimes instruksjonsbudsjett (fuel) til epokeavbrudd** for å begrense kjøringen med bedre ytelse. Omleggingen av serialiseringen forenkler koden og fjerner tallkonstanter med uforklart betydning.
+
+## 4.0.0-Preview.27-WASM.23 [#400-preview27-wasm23]
+
+Gren `feature_wasm`, build-ID **22724834**.
+
+**Fra utviklerne**
+
+Verdensskript får tilgang til tre nye metoder på **Prop**. Det gjelder `SetCollisionExcludeLayers(LayerMask mask)`, `GetCollisionExcludeLayers()` og `ResetCollisionExcludeLayers()`. Metodene ble også laget for avatarer, men bindingene der fungerte ennå ikke som de skulle.
+
+## 4.0.0-Preview.27-WASM.24 [#400-preview27-wasm24]
+
+Gren `feature_wasm`, build-ID **22727107**.
+
+**Fra utviklerne**
+
+**Nytt `WasmUtils`-API**
+
+| Metodesignatur |
 | --- |
 | `CVRScriptObjectContext GetObjectContext()` |
 | `CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` |
 | `CVRScriptOwnerContext GetOwnerContext()` |
 
-Når en binding kaster et unntak, viser loggen i Unity hvilken bindingsklasse det gjelder. Du slipper dermed å pakke inn hvert gjestekall i try/catch.
+Når en binding kaster et unntak, viser Unity-loggen hvilken bindingsklasse unntaket kom fra. Dermed trenger du ikke legge hvert gjestekall i en try/catch-blokk.
 
-## 4.0.0-Preview.27-WASM.25
+## 4.0.0-Preview.27-WASM.25 [#400-preview27-wasm25]
 
-Gren `feature_wasm`, bygg-ID **22791065**.
+Gren `feature_wasm`, build-ID **22791065**.
 
 **Fra utviklerne**
 
-Disse metodene ble lagt til i **LocalPlayer** og er bare tilgjengelige for verdener.
+Disse nye metodene på **LocalPlayer** er bare tilgjengelige i verdener.
 
 | Medlem | Merknader |
 | --- | --- |
-| `IgnoreCollision(Collider collider, bool ignore)` | Kaller `Physics.IgnoreCollision` for alle spillerens kolliderere. |
-| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Skjuler hodet til den lokale spilleren når `OnPreCull` utløses på kameraet du sender inn. |
-| `Respawn()` | Ingen. |
+| `IgnoreCollision(Collider collider, bool ignore)` | Bruker `Physics.IgnoreCollision` mot alle colliderne til spilleren. |
+| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | Når `OnPreCull` utløses på kameraet som ble sendt inn, skjuler systemet hodet til den lokale spilleren. |
+| `Respawn()` | Ingen merknad. |
 
-Det nye API-et **WorldSettings**, som bare er tilgjengelig for verdener, legger til `SetPropVisibility(bool)` og `SetPlayerVisibility(bool)`. De har samme virkning som `CVRWorld.SetPlayerPropVisibility` og `SetPlayerRemotePlayerVisibility`. De ubrukte stubbene `CanUseFileStorage` og `RequestUseFileStorage` ble fjernet fra `FileStorage`.
+I det nye API-et **WorldSettings**, som bare er tilgjengelig i verdener, har `SetPropVisibility(bool)` og `SetPlayerVisibility(bool)` samme virkning som henholdsvis `CVRWorld.SetPlayerPropVisibility` og `SetPlayerRemotePlayerVisibility`. De ubrukte stubbene `CanUseFileStorage` og `RequestUseFileStorage` er fjernet fra `FileStorage`.
 
-**[bekreftet]** Mellomlaget for `FileStorage` i gjeldende CCK har ikke hjelpefunksjonene `CanUseFileStorage` og `RequestUseFileStorage`. Kall `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` og sjekk `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` i `OnWorldPermissionsChanged`.
+**[bekreftet]** Mellomlaget for `FileStorage` i gjeldende CCK mangler hjelpefunksjonene `CanUseFileStorage` og `RequestUseFileStorage`. Kall `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` og bruk `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` som vilkår i `OnWorldPermissionsChanged`.
 
-## 4.0.0-Preview.27-WASM.26
+## 4.0.0-Preview.27-WASM.26 [#400-preview27-wasm26]
 
-Gren `feature_wasm`, bygg-ID **22792582**.
+Gren `feature_wasm`, build-ID **22792582**.
 
 **Fra utviklerne**
 
 | API | Medlem | Merknader |
 | --- | --- | --- |
-| **LocalPlayer** (bare verdener) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Mer effektiv og forutsigbar enn å kalle `SetPosition` og `SetRotation` rett etter hverandre. Sett `updateGround = true` for å beregne spillerens kontakt med bakken eller en plattform på nytt. |
-| **LocalPlayer** (bare verdener) | `SignalDiscontinuity()` | Kall metoden etter at du har flyttet spilleren. Avatarens dynamikk og interpoleringen hos andre spillere hopper over bevegelsen mellom posisjonene, slik at forflytningen ser umiddelbar ut både lokalt og for andre spillere. |
-| **Networking** | `long GetServerStartTime()` | Unix-tidsstempel (ms) for når tjeneren startet. |
-| **Networking** | `long GetServerUptime()` | Tjenerens oppetid (ms). |
+| **LocalPlayer** (bare i verdener) | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | Gir mer effektiv og forutsigbar forflytning enn å kalle `SetPosition` og `SetRotation` etter hverandre. Sett `updateGround = true` hvis spillerens tilknytning til bakken eller en plattform skal beregnes på nytt. |
+| **LocalPlayer** (bare i verdener) | `SignalDiscontinuity()` | Kall metoden etter at du har flyttet spilleren. Avatarens dynamikk og interpoleringen på andre klienter hopper da over bevegelsen mellom posisjonene, slik at avataren skifter posisjon momentant både for den lokale spilleren og for andre. |
+| **Networking** | `long GetServerStartTime()` | Tidspunktet da tjeneren startet, som et Unix-tidsstempel i millisekunder. |
+| **Networking** | `long GetServerUptime()` | Hvor lenge tjeneren har kjørt, i millisekunder. |
 
-## 4.0.0-Preview.27-WASM.27
+## 4.0.0-Preview.27-WASM.27 [#400-preview27-wasm27]
 
-Gren `feature_wasm`, bygg-ID **22810120**.
+Gren `feature_wasm`, build-ID **22810120**.
 
-> *«Dette bygget inneholder flere endringer som bryter kompatibiliteten med eksisterende API-er. Som nevnt er vi fortsatt tidlig i arbeidet med å utforme og utvikle dem. Slike endringer vil derfor komme ganske ofte, og når API-ene endres, må du som regel justere koden og kompilere den på nytt.»*
+> *«Denne builden inneholder flere endringer som bryter kompatibiliteten med eksisterende API-er. Som nevnt er vi fortsatt i den første fasen av arbeidet med å utforme og utvikle dem, så slike endringer vil komme ganske ofte. Når API-ene endres, må du som regel justere koden og kompilere den på nytt.»*
 
-**Endring som bryter kompatibiliteten: Egenskaper ble til `Get*()`-metoder.** Utviklerne ville gjøre det tydelig at det koster å overføre verdier mellom gjest og vert. Navnekonvensjonen gjelder bare API-er fra CVR. Teamet vurderer også å legge til `Api` på slutten av navnene til alle CVR-API-er (for eksempel `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi`, `CloneApi`) for å unngå navnekonflikter med `UnityEngine.Avatar` og komponenten `CVRAvatar`.
+**Endring som bryter kompatibiliteten. Egenskapene er erstattet av `Get*()`-metoder.** Utviklerne begrunnet endringen med at kostnaden ved å klargjøre data for overføring skulle bli synlig. Navnekonvensjonen gjelder bare API-er fra CVR. API-er fra UnityEngine og andre biblioteker følger den ikke. Utviklerne vurderer også å gi alle CVR-API-er endelsen `Api` (for eksempel `PlayerApi`, `AvatarApi`, `PropApi`, `PortalApi` og `CloneApi`) for å unngå navnekonflikter med `UnityEngine.Avatar` og komponenten `CVRAvatar`.
 
-**Endringer i Prop**
+**Endringer i Prop-API-et**
 
 | Før | Nå |
 | --- | --- |
@@ -272,7 +272,7 @@ Gren `feature_wasm`, bygg-ID **22810120**.
 | Egenskapen `Name` | `GetName()` |
 | Egenskapen `ContentId` | `GetContentId()` |
 
-**Endringer i Player**
+**Endringer i Player-API-et**
 
 | Før | Nå |
 | --- | --- |
@@ -283,7 +283,7 @@ Gren `feature_wasm`, bygg-ID **22810120**.
 | `VoicePoint` | `GetVoicePoint()` |
 | `ViewPoint` | `GetViewPoint()` |
 
-**Endringer i Avatar**
+**Endringer i Avatar-API-et**
 
 | Før | Nå |
 | --- | --- |
@@ -293,6 +293,6 @@ Gren `feature_wasm`, bygg-ID **22810120**.
 | `Name` | `GetName()` |
 | `ContentId` | `GetContentId()` |
 
-**Avatar** fikk også `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` og `ResetCollisionExcludeLayers()`.
+På **Avatar** kom også metodene `SetCollisionExcludeLayers(LayerMask)`, `GetCollisionExcludeLayers()` og `ResetCollisionExcludeLayers()`.
 
-API-et `CVR.Avatar` og bindingene er nå koblet til. Du kan for eksempel bruke `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`. Levetidskontrollene fungerer igjen etter omleggingen av håndtakene for tilgangskontroll. **`Username` krever ikke lenger verdenstillatelsen User Identity.** `GetUsername()` krever ikke lenger `AccessUserIdentity`, som fortsatt kreves for `GetUserId()`. Unntak fra bindingene for Avatar, Prop og Player håndteres nå på tvers av vert og gjest. Feilloggen for unntak fra bindinger viser nå bindingsklassen.
+API-et `CVR.Avatar` og de tilhørende bindingene virker nå, for eksempel `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`. Levetidskontrollene fungerer igjen etter at omleggingen av håndtak i tilgangskontrollen satte dem ut av funksjon. **`Username` er tatt ut av kontrollen for verdenstillatelsen User Identity.** Dermed kan `GetUsername()` kalles uten `AccessUserIdentity`, som fortsatt kreves av `GetUserId()`. Bindingene for Avatar, Prop og Player omfattes nå av unntakshåndteringen mellom vert og gjest, og feilloggen oppgir bindingsklassen når en binding kaster et unntak.

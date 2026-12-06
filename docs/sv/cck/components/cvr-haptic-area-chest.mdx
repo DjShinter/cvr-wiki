@@ -1,45 +1,45 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Definierar ett haptikområde med 40 punkter på bröstkorgen som styr en bHaptics TactSuit X40 vid kontakt och i haptikzoner."
+description: "Styr vibrationer i en bHaptics TactSuit X40 via 40 haptikpunkter på avatarens bröstkorg som reagerar på kontakt och haptikzoner."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-CVR Haptic Area Chest är en box på din avatars bröstkorg med 40 haptikpunkter, 20 på framsidan och 20 på baksidan. Punkterna sitter där motorerna i en bHaptics TactSuit X40 sitter. När en collider eller en [CVR Haptic Zone](cvr-haptic-zone) vidrör boxen vibrerar motsvarande motorer.
+CVR Haptic Area Chest definierar en box vid avatarens bröstkorg med 20 haptikpunkter på framsidan och 20 på baksidan, placerade som motorerna i en bHaptics TactSuit X40. När boxen kommer i kontakt med en collider eller en [CVR Haptic Zone](cvr-haptic-zone) vibrerar de motorer som motsvarar de berörda punkterna.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Tillåten på den lokala avataren och i världar" variant="success" />
 
-Var och en av de 40 punkterna motsvarar en av de 40 motorerna i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Haptiken fungerar bara om bHaptics är aktiverat i användarens inställningar. Det finns separata reglage för VR och skrivbordsläge. Börja gärna med ungefär 20 % intensitet i bHaptics-programmet.
+De 40 haptikpunkterna är kopplade till var sin av de 40 motorerna i [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). För att haptiken ska fungera behöver bHaptics vara aktiverat för det aktuella läget i spelarens inställningar, där VR och skrivbordsläge har separata reglage. En lämplig startnivå i bHaptics-programmet är cirka 20 % intensitet.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |------------------|-------------|----------------------|-------------|
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boxens storlek i lokala enheter. Om måttet längs någon axel är `0` eller mindre gör komponenten ingenting i spelet. |
-| `HapticPoints40` | `Vector3[]` | fast placering | Dolt. De 40 punkternas normaliserade positioner bildar ett rutnät med 4 gånger 5 punkter på varje sida, framsidan (`z = 1`) och baksidan (`z = -1`). Positionerna skalas med halva `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Dolt. Håller reda på vilken punkt som är markerad i redigeraren. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Boxens mått i lokala enheter. Komponenten har ingen effekt i spelet om något av måtten är `0` eller mindre. |
+| `HapticPoints40` | `Vector3[]` | fast placering | Dolt fält med de 40 punkternas normaliserade positioner, ordnade i ett rutnät med 4 × 5 punkter på framsidan (`z = 1`) och ett på baksidan (`z = -1`). Positionerna skalas med halva `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Dolt fält som bara används i redigeraren för att ange vilken punkt som är markerad. |
 
-:::note[Component location]
-Lägg komponenten på ett eget spelobjekt under riggens ben för bröstkorgen. Då kan du flytta, rotera och skala boxen så att den passar bålen.
+:::note[Komponentens placering]
+Komponenten placeras på ett eget GameObject under riggens ben för bröstkorgen, så att boxen kan flyttas, roteras och skalas för att passa bålen.
 :::
 
-## Beteende
+## Beteende [#behaviour]
 
-Om storleken är giltig lägger komponenten vid `Start` till en `BoxCollider` som utlösare. Måtten är 110 %, 110 % respektive 120 % av `chestAreaSize`. Komponenten lägger också till en kinematisk `Rigidbody` utan gravitation så att den tar emot triggerhändelser.
+Om storleken är giltig lägger komponenten vid `Start` till en `BoxCollider` som fungerar som utlösare och har måtten 110 %, 110 % respektive 120 % av `chestAreaSize`. Komponenten lägger också till en kinematisk `Rigidbody` utan gravitation för att kunna ta emot händelser från utlösaren.
 
-Så länge en collider befinner sig i boxen (`OnTriggerStay`) ignoreras colliders på lagren `PlayerLocal` (8) och `PlayerClone` (9). Bland colliderformerna räknas bara boxar, sfärer, kapslar och konvexa meshcolliders. Objekt med en `PuppetMaster`, en [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) av typen `mouth` ignoreras också.
+Vid överlappning (`OnTriggerStay`) tar komponenten bara hänsyn till colliders i form av boxar, sfärer, kapslar eller konvexa meshar. Den ignorerar colliders på lagren `PlayerLocal` (8) och `PlayerClone` (9) samt objekt med en `PuppetMaster`, en [CVR Interactable](cvr-interactable) eller en [CVR Pointer](cvr-pointer) av typen `mouth`.
 
-För en vanlig collider jämförs den närmaste punkten på collidern med alla haptikpunkter på bröstkorgen. Punkter nära kontakten får ett avståndsviktat värde som multipliceras med den lokala intensiteten `0.2`. Om en [CVR Haptic Zone](cvr-haptic-zone) har en aktiv händelse vid kvarvaro får i stället varje haptikpunkt inom zonens collider den händelsens intensitet. Intensiteten sätts antingen kontinuerligt eller med en viss sannolikhet vid varje fysiksteg i slumpmässigt läge.
+För en vanlig collider jämför komponenten den närmaste punkten på collidern med alla haptikpunkter. Varje punkt nära kontakten får ett värde som viktas efter avståndet och multipliceras med den lokala intensiteten `0.2`. Om en [CVR Haptic Zone](cvr-haptic-zone) är inställd på att utlösa en händelse medan haptikområdet är kvar i zonen får varje punkt inom zonens collider i stället händelsens intensitet. Värdet sätts kontinuerligt eller, i slumpmässigt läge, med en viss sannolikhet vid varje fysiksteg.
 
-Om zonens händelse vid inträde eller utträde är aktiverad får alla 40 punkter händelsens intensitet när boxen kommer in i respektive lämnar zonen. En händelse vid kvarvaro med tidsläget `once` utlöses också vid inträde.
+När haptikområdet kommer in i eller lämnar zonen får alla 40 punkter intensiteten för den aktuella händelsen, förutsatt att den är aktiverad. Med tidsläget `once` utlöses även den händelse som gäller medan området är i zonen redan vid inträdet.
 
-Vid varje `FixedUpdate` minskar varje punktvärde med `0.05` ned mot noll. En korutin skickar de aktuella värdena till bHaptics SDK med 50 ms mellanrum som två mönster, ett för västens framsida och ett för baksidan.
+Vid varje `FixedUpdate` minskar punktvärdena med `0.05` mot noll. Var 50:e millisekund skickar en korutin de aktuella värdena till bHaptics SDK i två vibrationsmönster, ett för västens framsida och ett för baksidan.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Haptic Zone](cvr-haptic-zone) och [CVR Avatar](cvr-avatar).
+[CVR Haptic Zone](cvr-haptic-zone) och [CVR Avatar](cvr-avatar).
 
-## Källa
+## Källa [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` i `Assembly-CSharp.dll`.
+Komponenten `ABI.CCK.Components.CVRHapticAreaChest` finns i `Assembly-CSharp.dll`.

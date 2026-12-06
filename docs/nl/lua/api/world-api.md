@@ -1,32 +1,32 @@
 ---
 title: "WorldAPI"
-description: "Met de globale variabele WorldAPI en het World-object vraag je de ID en de afbeelding van de huidige wereld op."
+description: "Toegang tot het ID en de afbeelding van de huidige wereld via de globale variabele WorldAPI en het World-object."
 tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 sourceHash: "f84111cdef54"
 ---
 
-`WorldAPI.CurrentWorld` geeft je de wereld waarin je bent. Via deze API kun je alleen de ID en de afbeelding van de wereld opvragen.
+`WorldAPI.CurrentWorld` geeft de wereld terug waarin de speler zich bevindt. Via deze API zijn alleen het ID en de afbeelding van die wereld op te vragen.
 
-## Statische eigenschappen
+## Statische eigenschappen [#static-properties]
 
 | Naam | Beschrijving |
 | --- | --- |
-| `CurrentWorld : World` | Het huidige [World](#world)-object. |
+| `CurrentWorld : World` | Het [World](#world)-object van de huidige wereld. |
 
-## World
+## World [#world]
 
-### Eigenschappen
+### Eigenschappen [#properties]
 
 | Eigenschap | Beschrijving |
 | --- | --- |
-| `WorldID : string` | De asset-ID van de wereld. |
+| `WorldID : string` | Het asset-ID van de wereld. |
 
-### Afbeelding van de wereld
+### Afbeelding van de wereld [#world-picture]
 
 | Methode | Beschrijving |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Vraagt de afbeelding van de wereld op. Geef `true` mee om een `Texture` te krijgen in plaats van een `Texture2D`. |
-| `callback(texture, worldId)` | Wordt aangeroepen met de textuur (of `nil` als de download is mislukt) en de ID van de wereld. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Vraagt de afbeelding van de wereld op. Geef `true` mee om een `Texture` te ontvangen in plaats van een `Texture2D`. |
+| `callback(texture, worldId)` | De callback ontvangt de textuur (of `nil` als de download mislukt) en het ID van de wereld. |
 
-Dit werkt hetzelfde als in het [voorbeeld met profiel- en avatarafbeeldingen](../examples/player-profile-picture).
+Het aanvragen en verwerken van de afbeelding werkt zoals in het [voorbeeld met profiel- en avatarafbeeldingen](../examples/player-profile-picture).

@@ -1,21 +1,21 @@
 ---
-title: "AI を使ったスクリプトの作成"
-description: "Claude、Gemini、ChatGPT、またはローカルの Ollama モデルで、コンパイルできて実際に動く CVR の WASM スクリプトを作成するためのガイドです。サンドボックスの制約、貼り付け用のシステムプロンプト、出力の確認項目を紹介します。"
+title: "AI を使った WASM スクリプトの作成"
+description: "Claude、Gemini、ChatGPT、ローカルの Ollama モデルで、コンパイルが通り実際に動作する CVR の WASM スクリプトを作成するためのガイドです。サンドボックスの制約、貼り付けて使えるシステムプロンプト、生成したコードの確認項目をまとめています。"
 tags: [wasm, ai, authoring]
 sourceHash: "f7555d36c612"
 ---
 
-AI アシスタントに CVR の WASM スクリプトを書かせるには、作業を始める前にサンドボックスで何が許可されているかを伝えてください。以下のシステムプロンプトと CVR 固有 API の一覧を渡し、出力をページ後半のチェックリストで確認します。生成されたスクリプトが動かない原因の多くは、`[ExternallyVisible]` の付け忘れ、VRChat の書き方の流用、プロップやアバターからのワールド専用 API の呼び出しです。
+AI アシスタントで CVR の WASM スクリプトを作成するには、コードを書かせる前に、サンドボックスで何が許可されているかを伝える必要があります。このページのシステムプロンプトと CVR 固有の API 一覧を渡し、生成されたコードを後半のチェックリストに沿って確認します。よくある不具合の原因は、`[ExternallyVisible]` の付け忘れ、VRChat 向けの書き方の流用、プロップやアバターのスクリプトからワールド専用 API を呼び出すことです。
 
-CVR の WASM スクリプトは C# で書き、NativeAOT で `.wasm` モジュールにコンパイルします。このモジュールは CVR クライアント内の [Wasmtime](https://wasmtime.dev) で動きます。公開されているホスト側 API の範囲は狭く、明確に定義されています。AI アシスタントは .NET の基本クラスライブラリがすべて使えると想定しがちです。その結果、通常の C# プロジェクトではコンパイルできても、CCK のビルド時にバリデーターで弾かれたり、実行時にエラーも出さずに何もしなかったりするコードを生成します。
+CVR の WASM スクリプトは C# で記述し、NativeAOT で `.wasm` モジュールにコンパイルすると、CVR クライアント内の [Wasmtime](https://wasmtime.dev) で動作します。ホストが公開する API は明確に定められた狭い範囲に限られますが、AI アシスタントは .NET の基本クラスライブラリをすべて使えると想定しがちです。そのため、通常の C# プロジェクトではコンパイルが通っても、CCK のビルド時にバリデーターのチェックに通らなかったり、実行してもエラーが出ず何も起きなかったりするコードが生成されます。
 
-## Markdown 版のページを AI に渡す
+## AI に渡す Markdown 版の資料 [#give-the-assistant-the-raw-pages]
 
-Web ページの取得ツールは、表示用のページを要約してコードブロックを省くことがよくあります。AI には Markdown 版を指定してください。各ページの URL の末尾に `.md` を付けます（例は https://cvr.wiki/wasm/api/cvr-input.md です）。セクション全体を渡すには https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt を、ページ索引を渡すには https://cvr.wiki/llms.txt を使ってください。プロップ用スクリプトなら、[プロップのスクリプティングガイド](prop-scripting.md)（https://cvr.wiki/wasm/prop-scripting.md）で必要な情報を手短に伝えられます。Physics、Camera、Input、CVR の各 API をメンバー単位で利用できるかどうかと、実際に動くレイキャストの書き方を確認できます。
+Web ページの取得ツールは表示用のページを要約し、コードブロックを省くことが多いため、AI には Markdown 版を指定します。個別ページの URL の末尾に `.md` を付けると、たとえば https://cvr.wiki/wasm/api/cvr-input.md のように Markdown 版を指定できます。セクションをまとめて渡す場合は https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt を、ページの索引には https://cvr.wiki/llms.txt を使います。プロップのスクリプトに必要な情報を最も手短に伝えられるのは、[プロップのスクリプティングガイド](prop-scripting.md)（https://cvr.wiki/wasm/prop-scripting.md）です。Physics、Camera、Input、CVR の API をメンバーごとに利用できるかどうかと、実際に動作するレイキャストの書き方がまとまっています。
 
-## コードを書く前に AI に伝える制約
+## 実装前に指定する制約 [#what-the-ai-must-understand-before-it-writes-a-line]
 
-次の内容をシステムプロンプトに貼り付けてください。Claude ではプロジェクトの指示、Gemini では Gem のコンテキスト、ChatGPT ではカスタム指示、Ollama では Modelfile の `SYSTEM` に設定します。
+次の内容をシステムプロンプトとして、Claude ではプロジェクトの指示に、Gemini では Gem のコンテキストに、ChatGPT ではカスタム指示に、Ollama では Modelfile の `SYSTEM` に貼り付けます。
 
 ```text
 You are helping write a CVR WASM script — a partial C# class that extends
@@ -114,24 +114,24 @@ not work in game, ask for Player.log (or Player-prev.log if they restarted)
 and follow https://cvr.wiki/wasm/errors-and-debugging.md to read it.
 ```
 
-## 現行版の CVR 固有バインディング一覧
+## 現行 CCK の CVR 固有バインディング [#cvr-specific-binding-surface-snapshot]
 
-> この一覧は CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）時点のものです。CCK が更新されるたびに確認してください。Unity 側の一覧は[バインディング一覧](/wasm/api/bindings-surface/)にあり、ワールド専用の型も確認できます。
+> 以下は CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）時点の内容です。CCK の新しいバージョンが出るたびに内容を確認します。Unity 側の API は[バインディング一覧](/wasm/api/bindings-surface/)にまとまっており、ワールド専用の型にはその旨が示されています。
 
-API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAgent、RectTransform、AudioSource、Material、Texture2D などは Unity のドキュメントどおりに動作します。ただし、ワールド専用のメンバーはプロップやアバターでは何もしません。以下のクラスは CVR が追加したもので、Unity のドキュメントには載っていません。それ以外の API については、AI に Unity のドキュメントを参照させてください。
+公開 API の大半は Unity の API です。Camera、Mesh、Animator、NavMeshAgent、RectTransform、AudioSource、Material、Texture2D などは Unity のドキュメントどおりに動きますが、ワールド専用のメンバーをプロップやアバターから呼び出しても何も起きません。下に挙げるクラスは CVR が追加したもので、Unity のドキュメントには掲載されていません。それ以外の API については、AI に Unity のドキュメントを参照させます。
 
-各表では、どのメンバーがあるか、どの引数を取り、何を返すかを確認できます。詳しい使い方は API ごとのページにあるので、複雑なコードを書かせる前に該当するページを AI に渡してください。
+各表には、メンバーの有無と、引数や戻り値を把握するための情報を載せています。使い方の詳細は API ごとのページにあるため、複雑なコードを生成する前に、該当するページを AI に渡します。
 
-### `WasmScripting` 名前空間の基底クラスとランタイム機能
+### `WasmScripting` 名前空間の基底クラスとランタイム機能 [#wasmscripting-namespace-base-behaviour-and-runtime-services]
 
-`WasmBehaviour` は、スクリプトが継承する基底クラスです。
+WASM スクリプトのクラスは、基底クラスの `WasmBehaviour` を継承します。
 
 | メンバー | シグネチャ | 補足 |
 |---|---|---|
 | `[ExternallyVisible]`（メソッドに付ける属性） | なし | Unity の永続イベントや `TriggerScriptEvent` の呼び出し先となる公開メソッドに必要です。この属性がないと、呼び出しても何も起きません。 |
 | `[WasmSerialized]`（フィールドに付ける属性） | なし | 保存と読み込みをまたいでフィールドの値を保持します。コールバック間の実行時の状態を保持するためのものではありません。 |
 
-`Networking` は、同じコンテンツを実行するクライアント間でメッセージをやり取りするための仕組みです。ワールド、プロップ、アバターで利用できます。どの呼び出しにもアクセスチェックがないため、アバタースクリプトでも動作します。
+`Networking` は、同じコンテンツを実行しているクライアント同士でメッセージをやり取りする仕組みです。ワールド、プロップ、アバターで利用でき、どの呼び出しにもアクセスチェックがかからないため、アバターのスクリプトでも動作します。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -146,7 +146,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `GetServerUptime` | `() → long`（ミリ秒） |
 | `SendType` | 列挙型の値は `Unreliable`、`UnreliableSequenced`、`Reliable`（最初の 2 つはいずれも信頼性なしの送信） |
 
-`BufferWriter`（`IDisposable` を実装するクラス）と `BufferReader`（`ref struct`）は、メッセージをバイト列に詰めたり、バイト列から読み出したりするために使います。詳しくは [BufferReader と BufferWriter](/wasm/api/buffer-reader-writer/) を参照してください。
+メッセージをバイト列に書き込むには `BufferWriter`（`IDisposable` を実装するクラス）、バイト列から読み出すには `BufferReader`（`ref struct`）を使います。詳しい使い方は [BufferReader と BufferWriter](/wasm/api/buffer-reader-writer/)で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -160,7 +160,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `BufferReader.Read` | `(out string value, Encoding encoding = null)`、`(out string[] value, Encoding encoding = null)` |
 | `BufferReader.Length` / `Position` / `Remaining` / `EndOfMessage` | `int` / `int` / `int` / `bool` |
 
-`FileStorage` はワールド専用の API です。キーと値を対応付けるストレージに近い使い方ができ、利用には `WorldPermissions.FileStorageApiAllowed` が必要です。ファイルは、ローカルのアプリケーションデータフォルダー内にある `ChilloutVR/WorldData/<worldId>/LocalStorage/` に置かれます。現在のゲームビルドでは、ファイルの作成にも `FileStorageReadRawFiles` が必要です。存在しないファイル名で `ReadFile` を呼ぶと例外が発生し、オフセットに 0 より大きい値を指定して `WriteFile` を呼ぶと、ファイルの末尾に追記されます。詳しくは[ファイルストレージ](/wasm/file-storage/)を参照してください。
+`FileStorage` は、キーに対応する値を保存するストレージと同じように使えるワールド専用 API で、利用には `WorldPermissions.FileStorageApiAllowed` が必要です。ファイルの保存先は、ローカルのアプリケーションデータフォルダーにある `ChilloutVR/WorldData/<worldId>/LocalStorage/` です。現在のゲームビルドでは、ファイルを作成する場合にも `FileStorageReadRawFiles` が必要です。また、存在しないファイル名を `ReadFile` に渡すと例外が発生し、`WriteFile` に 0 より大きいオフセットを指定すると、既存ファイルの末尾に追記されます。これらの挙動の詳細は[ファイルストレージ](/wasm/file-storage/)で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -173,7 +173,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `GetFileSize` | `(string fileName) → int` |
 | `GetTotalSize` / `GetTotalCapacity` | `() → long` / `() → long` |
 
-`WorldPermissions` は、実行時にユーザーに権限を求めるために使います。
+実行時にユーザーへ権限の付与を求めるには `WorldPermissions` を使います。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -181,7 +181,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `Request` | `static (WorldPermissions permissions) → void`（セッションごとに 1 回） |
 | フィールドは `AccessUserIdentity` `bool`、`FileStorageApiAllowed` `bool`、`FileStorageReadRawFiles` `bool`、`FileStorageStorageLimit` `long`（既定値は 4 MB）、`HttpApiAllowed` `bool`、`HttpAllowedDomains` `string[]` |
 
-`WasmUtils` を使うと、スクリプトがどのコンテキストで動いているかを確認できます。各コンテキストの意味は `/wasm/permissions/` を参照してください。
+スクリプトは `WasmUtils` で、どのコンテキストで実行されているかを取得できます。それぞれのコンテキストが何を表すかは `/wasm/permissions/` で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -189,9 +189,9 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `GetScopeContext` | `(UnityEngine.Object unityObject) → CVRScriptScopeContext`（Self、ExternalContent、GameInternal、None のいずれか） |
 | `GetOwnerContext` | `() → CVRScriptOwnerContext`（ワールドでは `Any`、プロップではスポーンしたプレイヤー側で `Self`、それ以外では `Other`。現在のゲームビルドではアバターは `None`。） |
 
-### `CVR` 名前空間のゲーム側 API
+### `CVR` 名前空間のゲーム側 API [#cvr-namespace-game-side-surface]
 
-静的クラスの `LocalPlayer` は、このクライアントを実行しているプレイヤーを表します。ワールドとプロップで利用できます。アバターで動作するのは、アクセスチェックのない `PlayerObject`、`GetPlaySpaceScale`、`GetPlaySpaceOffset`、`CharacterController` のゲッターだけです。
+`LocalPlayer` は、スクリプトを実行しているクライアントのプレイヤーを表す静的クラスで、ワールドとプロップで使えます。アバターで使えるのは、アクセスチェックがない `PlayerObject`、`GetPlaySpaceScale`、`GetPlaySpaceOffset` と、`CharacterController` のゲッターに限られます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -201,7 +201,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `SetHeadHiddenCamera` | `(Camera camera, bool hideHead) → void`（カメラはスクリプト自身のコンテンツ内にある必要があります。） |
 | `Respawn` | `() → void` |
 
-静的クラスの `LocalPlayer.CharacterController` は、ローカルプレイヤーの移動と物理演算を扱います。約 140 のメンバーがあり、すべて [LocalPlayer.CharacterController](/wasm/api/character-controller/) に載っています。
+ローカルプレイヤーの移動と物理演算は、静的クラスの `LocalPlayer.CharacterController` が扱います。約 140 個のメンバーは、[LocalPlayer.CharacterController](/wasm/api/character-controller/)で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -217,7 +217,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `SignalDiscontinuity` / `Reset` | `() → void` |
 | 歩行、飛行、遊泳、ジャンプ、重力、接地に関する設定の取得と変更 | `GetMaxWalkSpeed()`、`SetJumpImpulse(float)`、`SetOverrideGravity(...)` など |
 
-`Player` は、リモートプレイヤーまたはローカルプレイヤーを指すハンドルです。
+ローカルプレイヤーとリモートプレイヤーは、どちらも `Player` ハンドルで参照します。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -233,7 +233,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `GetWornAvatar` | `() → Avatar` |
 | `GetSpawnedProps` | `() → Prop[]` |
 
-`Avatar`、`Prop`、`Portal` はユーザーコンテンツを指すハンドルです。メソッド名には `Get*()` の形式が使われています。
+ユーザーのコンテンツへのハンドルには `Avatar`、`Prop`、`Portal` があり、メソッド名は `Get*()` の形式に従います。
 
 | メンバー | Avatar | Prop | Portal |
 |---|---|---|---|
@@ -249,7 +249,7 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `SetCollisionExcludeLayers` | `(LayerMask) → void` | `(LayerMask) → void` | 該当なし |
 | `GetCollisionExcludeLayers` ／ `ResetCollisionExcludeLayers` | 両方あり | 両方あり | 該当なし |
 
-`AvatarPoint` は、プレイヤーの視点や音声の位置を表します。視点はアバターの頭のボーンの子なので、正面方向はカメラと完全には一致せず、頭のボーンに従います。照準の向きには `Camera.main` を使ってください。詳しくは [CVR のホスト関数の AvatarPoint の節](api/cvr-bindings.md#avatarpoint)を参照してください。
+`AvatarPoint` は、プレイヤーの視点または音声の位置を表します。視点はアバターの頭部ボーンの子にあたるため、視点の前方は頭部ボーンの向きに従い、カメラの向きとは厳密には一致しません。クロスヘアで照準を合わせる場合は `Camera.main` を使います。位置や向きの取得方法は、[CVR のホスト関数にある AvatarPoint の項目](api/cvr-bindings.md#avatarpoint)で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -258,21 +258,21 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `GetPointRotation` / `GetLocalPointRotation` / `GetRelativePointRotation` | `() → Quaternion` |
 | `GetPointForward` / `GetPointRight` / `GetPointUp` | `() → Vector3` |
 
-`World` は現在のワールドを指すハンドルで、ワールド専用です。現在のゲームビルドではどのメンバーも `NotImplementedException` をスローするので、例外を捕捉するか、呼び出しを避けてください。
+現在のワールドを参照する `World` ハンドルは、ワールドでのみ使えます。ただし、現在のゲームビルドではどのメンバーも `NotImplementedException` をスローするため、呼び出す場合はその例外を捕捉します。例外を処理しない場合は、呼び出しを避けます。
 
 | メンバー | シグネチャ |
 |---|---|
 | `GetCurrentWorld` | `static () → World` |
 | `Name` ／ `ContentId` | プロパティ `string` |
 
-`WorldSettings` はワールド専用の静的クラスです。
+静的クラスの `WorldSettings` を利用できるのは、ワールドに限られます。
 
 | メンバー | シグネチャ |
 |---|---|
 | `SetPropVisibility` | `(bool visible) → void` |
 | `SetPlayerVisibility` | `(bool visible) → void` |
 
-静的クラスの `CVRInput` は、すべてのコンテンツ種別でプレイヤーの入力を扱います。`Set*` による入力の上書きがゲームに反映されるのは、ワールドの仮想マシン（VM）から `OnInputReady` 内で呼び出した場合だけです。詳しくは [CVRInput](/wasm/api/cvr-input/) を参照してください。
+プレイヤーの入力を扱う `CVRInput` は静的クラスで、コンテンツ種別を問わず使えます。ただし、`Set*` で上書きした入力がゲームに反映されるのは、ワールドの仮想マシン（VM）で `OnInputReady` の処理中に呼び出した場合に限られます。入力を読み取ったり上書きしたりする方法は [CVRInput](/wasm/api/cvr-input/)で確認できます。
 
 | メンバー | シグネチャ |
 |---|---|
@@ -286,19 +286,19 @@ API の大部分は Unity のものです。Camera、Mesh、Animator、NavMeshAg
 | `SetInteractRight/Left` ／ `SetGripRight/Left` | それぞれ `(float) → void` |
 | `CVRButton` 列挙型（フラグ、`ulong`） | `Jump`、`Sprint`、`InteractRight`、`InteractLeft`、`GripRight`、`GripLeft` |
 
-`CVRCamera`、`CVRPlayerCamera`、`CVRPortableCamera` は CCK のスタブとして残っていますが、この CCK とゲームビルドではどのメンバーもバインドされていないため、使わないでください。詳しくは [CVRCamera](/wasm/api/cvr-camera/) を参照してください。
+`CVRCamera`、`CVRPlayerCamera`、`CVRPortableCamera` のスタブは CCK に残っています。ただし、この CCK とゲームビルドではメンバーが一つもバインドされていないため、スクリプトでは使用を避けます。バインディングの状況は [CVRCamera](/wasm/api/cvr-camera/)で確認できます。
 
-### `WasmScripting.ProxyExtensions`
+### `WasmScripting.ProxyExtensions` [#wasmscriptingproxyextensions]
 
 | メンバー | シグネチャ |
 |---|---|
 | `IsDestroyed`（`object` の拡張メソッド） | `() → bool`（`UnityEngine.Object` のプロキシが破棄済みのアセットを指している場合に true を返します。） |
 
-CVR 固有の API は以上です。AI がほかの API を呼び出そうとしたら、標準の UnityEngine か、上で紹介した標準の `WasmScripting` にあるかを確認させてください。実在しない API は書かないように指示してください。
+CVR 固有の API はここまでに挙げたものがすべてです。この範囲にない API を AI が使おうとした場合は、標準の UnityEngine か、上で紹介した標準の `WasmScripting` にあるかを確認させ、実在しなければ呼び出しを書かないように指示します。
 
-## AI に渡す参照先の URL
+## AI 向けの参照資料 [#urls-to-feed-the-ai-or-have-it-fetch]
 
-次のページを AI に渡しておくと、コードを書く際に必要な仕様を参照できます。
+実装に必要な仕様を AI が参照できるよう、コンテキストには次のページを優先して加えます。
 
 | ページ | 参照できる内容 |
 |------|----------------------|
@@ -316,33 +316,33 @@ CVR 固有の API は以上です。AI がほかの API を呼び出そうとし
 | `/wasm/errors-and-debugging/` | バリデーターの全エラー ID と修正方法、コンパイルできてもスクリプトが動かないときのゲームログの読み方を説明します。 |
 | `/wasm/examples/` と `/wasm/examples/ports/` | UdonSharp から WASM への移植を含む、実際に使える実装例です。 |
 
-Web を参照できるツールを使っているなら、学習データだけに頼らず、これらの URL を取得するように指示してください。Claude では WebFetch、Gemini ではグラウンディング、ChatGPT ではブラウジングを使います。
+Claude の WebFetch、Gemini のグラウンディング、ChatGPT のブラウジングなど、ツールで Web を参照できる場合は、学習データだけに頼らず、これらの URL から内容を取得するように指示します。
 
-## ツールごとの使い方
+## ツール別の設定と使い方 [#tool-specific-notes]
 
-### Claude
+### Claude [#claude]
 
-制約はプロジェクトの指示に入れ、その中に「参照資料」の節を作って URL を追加してください。WebFetch を有効にし、API に関する質問に答える前にバインディングのページを読むように Claude に指示してください。
+プロジェクトの指示に制約をまとめ、その中に「参照資料」のセクションを設けて URL を追加します。WebFetch を有効にしたうえで、API に関する質問にはバインディングのページを読んでから回答するよう指示します。
 
-Claude は数段落にわたる XML ドキュメントコメントを付けがちです。「コメントは 1 行で、ドキュメンテーション文字列や `<summary>` ブロックは書かない」と伝えてください。`BufferWriter` と `BufferReader` のサンプルを一度渡せば、その後は同じ書き方をうまく使えます。
+Claude は数段落にわたる XML ドキュメントコメントを追加する傾向があるため、「コメントは 1 行に収め、ドキュメンテーション文字列や `<summary>` ブロックは書かない」と指定します。`BufferWriter` と `BufferReader` は、使い方の例を一つ示せば、その書き方を以降のコードにも適用できます。
 
-### Gemini
+### Gemini [#gemini]
 
-制約を入れた Gem は使えますが、Gemini は Claude よりも早く「`System.Net.Http` を使えばよい」といった提案に戻りがちです。数往復ごとに参照資料を確認させてください。公開ドキュメントの URL を使ったグラウンディングが安定しています。
+Gem に制約を設定する方法は有効ですが、Gemini は Claude よりも早い段階で「`System.Net.Http` を使えばよい」といった提案に戻りがちです。数往復ごとにグラウンディングを行い、資料を参照させます。このときは、公開ドキュメントの URL を指定すると安定します。
 
-Gemini は CVR の `Player` クラスと VRChat の `VRCPlayerApi` を混同し、メソッドを取り違えることがあります。早めに確認してください。
+CVR の `Player` クラスと VRChat の `VRCPlayerApi` を混同し、メソッドを取り違えることもあるため、使おうとしているメソッドが CVR 側のクラスにあるかを早めに確認します。
 
-### ChatGPT (GPT-4o / o1 / o3 / 4.5)
+### ChatGPT (GPT-4o / o1 / o3 / 4.5) [#chatgpt-gpt-4o--o1--o3--45]
 
-制約をカスタム指示かプロジェクトに入れてください。推論モデル（o1、o3）はメッセージタグの表を考えるのが得意なので、コードを書く前に通信フォーマットを明示させてください。単一ファイルのスクリプトなら 4o で十分です。複数のビヘイビアーが関わる大きめのスクリプトでは、先に構成を考えさせるとうまく進みます。
+制約はカスタム指示かプロジェクトに設定します。推論モデルの o1 と o3 はメッセージタグの表を設計するのが得意なので、実装に入る前に、通信に使うバイト列の形式を明示させます。1 ファイルで完結するスクリプトなら 4o で十分ですが、複数のビヘイビアーが関わる規模なら、先に全体の構成を考えさせるほうが進めやすくなります。
 
-### Ollama とローカルモデル
+### Ollama とローカルモデル [#ollama--local-models]
 
-制約は Modelfile の `SYSTEM` に入れ、短くまとめてください。ローカルモデルは会話が長くなると早い段階で文脈を保持しきれなくなります。ごく単純なスクリプト以外では、約 80 億パラメーター未満のモデルは避けてください。
+ローカルモデルは会話が続くと早い段階で文脈を保持しきれなくなるため、Modelfile の `SYSTEM` に設定する制約は短くまとめます。ごく単純なスクリプトを除き、モデルを選ぶ際は、パラメーター数が約 80 億を下回るものを避けます。
 
-規模が大きい場合は、使う API の選定、実装、レビューを別々に進めてください。一度にすべてを任せるより、各工程を小さいコンテキストウィンドウに収められます。
+規模の大きい作業は、使う API の選定、実装、レビューの順に分けて進めます。工程を分けると、一度にすべてを依頼する場合よりも、小さいコンテキストウィンドウで各工程を進められます。
 
-## ユーザーメッセージ用のプロンプトテンプレート
+## 実装依頼のプロンプトテンプレート [#a-user-message-prompt-template]
 
 ```text
 Goal: <one sentence>
@@ -365,42 +365,42 @@ Before writing, list the bindings (which APIs from /wasm/api/*) and events
 (from /wasm/events/) you'll use, and ask me to confirm.
 ```
 
-実装前に使うバインディングを挙げさせ、確認が済むまで待つように指示すると、実在しない API の大半をその段階で見つけられます。
+使用予定のバインディングを実装前に挙げさせ、確認を終えてからコードを書くように指示すると、実在しない API の大半を着手前に見つけられます。
 
-## AI アシスタントが陥りやすい落とし穴
+## 生成コードによくある問題 [#common-pitfalls-ai-assistants-fall-into]
 
-エラーが出ない不具合で最も多いのは、Button の呼び出し先に `[ExternallyVisible]` が付いていないことです。コードは正しく見え、コンパイルもアップロードもできますが、クリックしても何も起きません。AI の出力で `Button.onClick` の呼び出し先をすべて探し、この属性が付いているか確認してください。
+エラーが出ない不具合の中で最も多いのは、Button の呼び出し先に `[ExternallyVisible]` が付いていないケースです。コードは一見正しく、コンパイルもアップロードも通りますが、ボタンを押しても何も起きません。生成されたコードから `Button.onClick` の呼び出し先をすべて探し、どのメソッドにも属性が付いていることを確認します。
 
-`UnityEngine.Input.GetKey(...)` はワールドスクリプトにだけバインドされています。プロップやアバターでは `CVR.CVRInput.GetButtonDown(CVRButton.X)` を使うか、`CVRInput.Movement` と `Look` の入力軸を読み取ってください。
+`UnityEngine.Input.GetKey(...)` がバインドされているのはワールドのスクリプトだけです。プロップとアバターでは、`CVR.CVRInput.GetButtonDown(CVRButton.X)` でボタンの入力を取得するか、`CVRInput.Movement` と `Look` で入力軸の値を読み取ります。
 
-`System.IO.File`、`StreamReader`、`Path.Combine` は使えません。データの永続化には `WasmScripting.FileStorage` を使います。AI が `FileStorage.WriteAllText` というヘルパーを出力することがありますが、実際にあるのは `WriteFile(name, Span<byte>)` と、`offset` を取るオーバーロードだけです。`HttpClient` と `UnityWebRequest` もバインダーに含まれていません。CVR ではワールド権限を取得すると HTTP を使えます。詳しくは `/wasm/world-permissions/` を参照してください。
+`System.IO.File`、`StreamReader`、`Path.Combine` は利用できないため、データの永続化には `WasmScripting.FileStorage` を使います。AI が `FileStorage.WriteAllText` というヘルパーを生成することがありますが、ファイルへの書き込みに使えるのは `WriteFile(name, Span<byte>)` と、`offset` を受け取るオーバーロードだけです。`HttpClient` と `UnityWebRequest` もバインダーに含まれておらず、CVR で HTTP を使うにはワールド権限が必要です。必要な権限の詳細は `/wasm/world-permissions/` で確認できます。
 
-ゲストはシングルスレッドなので、あちこちに `async Task` を書いても処理は速くなりません。`async/await` は使えますが、並列には実行されず、ワーカースレッドも使えません。実行時に `UnityEngine.Object.Find` や `GameObject.Find` を呼び出すことはできますが、検索が遅いため、Inspector で参照を設定しておいてください。
+ゲストはシングルスレッドで動作するため、各所で `async Task` を使っても処理は並列になりません。`async/await` 自体は使えますが、ワーカースレッドは利用できません。実行時に `UnityEngine.Object.Find` や `GameObject.Find` を呼び出すことはできますが、検索に時間がかかるため、参照はあらかじめ Inspector で設定しておくほうが効率的です。
 
-AI は VRChat の UdonSharp で使う `Networking.LocalPlayer.IsUserInVR()`、`[UdonSynced]`、`RequestSerialization()`、`SendCustomNetworkEvent` などを出力することがありますが、CVR の WASM ではどれも使えません。移植の際は [UdonSharp との対応表](/wasm/udonsharp-mapping/)を参照してください。VRChat のインタラクションイベント `override void Interact()` も WASM にはありません。`CVRInteractable` の UnityEvent を、`[ExternallyVisible]` を付けたメソッドに接続してください。
+VRChat の UdonSharp を学習した AI は、`Networking.LocalPlayer.IsUserInVR()`、`[UdonSynced]`、`RequestSerialization()`、`SendCustomNetworkEvent` などを生成することがありますが、いずれも CVR の WASM では利用できません。移植時に利用できる機能は [UdonSharp と CVR WASM の対応表](/wasm/udonsharp-mapping/)で確認できます。VRChat のインタラクションイベント `override void Interact()` も WASM にはないため、`CVRInteractable` の UnityEvent から、`[ExternallyVisible]` を付けたメソッドを呼び出すように設定します。
 
-AI は `[WasmSerialized]` がメソッド呼び出し間の実行時の状態を保持すると考えることもあります。この属性が関わるのは保存と読み込みだけです。実行時の状態は通常のフィールドに保持してください。
+AI は、メソッドの呼び出しをまたいで実行時の状態を保持するために `[WasmSerialized]` を付けることがあります。この属性が関わるのは保存と読み込みだけなので、実行時の状態は通常のフィールドで保持します。
 
-## 公開前のチェックリスト
+## 公開前の確認項目 [#verification-checklist-before-you-ship]
 
-1. クラスが `public partial` で、`WasmScripting.WasmBehaviour` を継承していることを確認してください。
-2. UnityEvent の永続リスナーが呼び出すメソッドはすべて `public` で、`[ExternallyVisible]` が付いていることを確認してください。Inspector で接続先に指定した名前は、スクリプトのメソッド名と完全に一致させてください。
-3. `System.IO`、`System.Net`、`System.Reflection.Emit` のインポートがなく、`System.Threading.Tasks` を多用していないことを確認してください。
-4. Unity と CVR の各 API 呼び出しに対応する項目が `/wasm/api/cvr-bindings/` または `/wasm/api/unity-surface/` にあることを確認してください。手早く確認するには、スクリプトとバインディングのページを AI に渡し、資料で裏付けられない呼び出しを指摘させてください。
-5. ネットワーク通信には `BufferWriter` と `BufferReader` を使ってください。受信時には、`sender` が想定した送信元か確認してください。たとえば、ネットワーク ID が最小で権限を持つプレイヤー、プロップをスポーンしたプレイヤー、対象の ID などと照合します。
-6. `[WasmSerialized]` は、保存と読み込みをまたいで保持する必要があるフィールドにだけ付けてください。カウンターや selected[] のような配列には付けません。
-7. 秘密情報をコードに直接書いていないことを確認してください。脅威モデルは Lua と同じで、スクリプトの全バイトがすべてのクライアントに配布されます。
+1. `public partial` でクラスを宣言し、`WasmScripting.WasmBehaviour` を継承していることを確認します。
+2. UnityEvent の永続リスナーが呼び出すメソッドをすべて確認します。各メソッドが `public` で、`[ExternallyVisible]` が付き、Inspector で指定した呼び出し先の名前がコード上のメソッド名と完全に一致している必要があります。
+3. `System.IO`、`System.Net`、`System.Reflection.Emit` をインポートしていないことと、`System.Threading.Tasks` に大きく依存した書き方をしていないことを確認します。
+4. Unity と CVR の API 呼び出しを一つずつ `/wasm/api/cvr-bindings/` または `/wasm/api/unity-surface/` の項目と照合します。手早く確認するには、コードとバインディングの資料をまとめて AI に渡し、対応する記載が見つからない呼び出しを指摘させます。
+5. ネットワーク通信では `BufferWriter` と `BufferReader` を使用し、受信時に `sender` が想定した送信元と一致するかを確認します。照合先には、ネットワーク ID が最小で更新権限を持つプレイヤー、プロップをスポーンしたプレイヤー、対象の ID などを使います。
+6. `[WasmSerialized]` は、保存後に読み込み直しても値を保持する必要があるフィールドに限って付けます。カウンターや selected[] のような配列は対象から外します。
+7. 秘密情報をコードに直接埋め込んでいないことを確認します。脅威モデルは Lua と同じで、スクリプトの内容は一切省略されず、すべてのクライアントに配布されます。
 
-## AI が行き詰まったとき
+## 生成時と実行時の問題の切り分け [#what-to-do-when-the-ai-is-stuck]
 
-各バインディングのページが参照している CCK のスタブ（たとえば `CVR.Player`）を AI に見せてください。そこに実際のメソッドシグネチャが記載されています。それでも解決しなければ、確認したいバインディングを 2 つか 3 つだけ使う小さなテストプログラムを作らせ、アップロードしてください。スクリプトが小さいほど、問題の切り分けが早く済みます。
+実際のメソッドシグネチャは CCK のスタブにあるため、各バインディングのページが参照しているスタブ（たとえば `CVR.Player`）を AI に渡します。それでも解決しない場合は、確認したいバインディングを 2 つか 3 つだけ使うテストプログラムを生成させ、そのプログラムをアップロードします。スクリプトを小さくするほど、原因を早く切り分けられます。
 
-イベントからメソッドが呼び出されない場合は、ビルドログの `[RewireUnityEvents]` の行を貼り付け、AI に読ませてください。ポインターを合わせると強調表示されるのに、押してもイベントが発火しないボタンは、たいていこのログに手がかりがあります。
+イベントからメソッドを呼び出せない場合は、ビルドログから `[RewireUnityEvents]` の行を抜き出し、AI に読み込ませます。ポインターを重ねると強調表示されるのに、押してもイベントが発火しないボタンについては、多くの場合、このログに記録が残ります。
 
-コンパイルは通るのにゲーム内で意図どおりに動かない場合は、ゲームの `Player.log` を AI に渡してください。[コンパイルエラーとデバッグの「AI アシスタントを使う場合」の節](/wasm/errors-and-debugging/#for-ai-assistants)に、調査の手順、ログの保存先、探すべき行が載っています。
+コンパイルが通ってもゲーム内で期待どおりに動かない場合は、ゲームの `Player.log` を AI に渡します。調査の進め方やログの保存先、探すべき行は、[コンパイルエラーとデバッグの「AI アシスタント向け」の節](/wasm/errors-and-debugging/#for-ai-assistants)で確認できます。
 
-ひとつのツールで解決できないときは、別のツールでも試してください。Claude、Gemini、ChatGPT は見落としやすい箇所が異なるので、別のツールに見せると解決の糸口が見つかることがあります。
+一つのツールで解決できない場合は、別のツールでも調べます。Claude、Gemini、ChatGPT では見落としやすい点が異なるため、別のツールに同じ内容を渡すと、手がかりが見つかることがあります。
 
-## 関連ページ
+## 関連ページ [#see-also]
 
-[クイックスタート](/wasm/quickstart/)ではスクリプトを手書きする手順を、[スクリプトの作成](/wasm/authoring/)では作成から実行までの流れを説明します。[UnityEvent の接続の書き換え](/wasm/unity-events-rewiring/)では `[ExternallyVisible]` の仕組みを、[権限](/wasm/permissions/)ではリンカーの違いとオーナーおよびスコープのチェックを説明します。[UdonSharp との対応表](/wasm/udonsharp-mapping/)は、VRChat から移行する人やその作業を手伝う AI に役立ちます。[サンプル](/wasm/examples/)には、AI に渡せる実装例が載っています。
+スクリプトを手書きする手順は[クイックスタート](/wasm/quickstart/)にあり、作成から実行までの一連の流れは [WASM スクリプトの作成](/wasm/authoring/)で確認できます。[UnityEvent の参照先の付け替え](/wasm/unity-events-rewiring/)では `[ExternallyVisible]` が呼び出しに関わる仕組みを説明し、[権限とアクセス制御](/wasm/permissions/)ではワールド用とプロップ用のリンカーの違い、オーナーとスコープのチェックを扱います。VRChat から移植する際は、クリエイターも AI も [UdonSharp と CVR WASM の対応表](/wasm/udonsharp-mapping/)を参照できます。[サンプル](/wasm/examples/)には、AI に渡して実装の参考にできるコードを掲載しています。

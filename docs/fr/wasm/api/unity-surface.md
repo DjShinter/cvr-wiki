@@ -1,15 +1,15 @@
 ---
 title: API UnityEngine disponible
-description: Comment le jeu génère et nomme les liaisons Unity et TMPro, lesquelles sont réservées aux scripts de monde et comment les contrôles d’accès et les garde-fous les limitent.
+description: Génération et nommage des liaisons Unity et TMPro, accès réservé aux mondes, contrôles d’accès et garde-fous.
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-Quand votre script utilise un type Unity, l’appel passe par une classe de liaison générée. Chaque type exposé possède une classe `<Type>Links` dotée des méthodes `BindWorld` et `BindProp` pour l’enregistrement dans deux éditeurs de liens distincts. Les scripts de monde ont accès à environ 6 970 fonctions Unity, contre environ 6 640 pour les scripts d’avatar et de prop. La création d’objets, la modification de l’état global, le calcul sur GPU et le rendu direct sont réservés aux mondes. Chaque appel est soumis à un contrôle de portée. Les appels les plus sensibles passent aussi par des garde-fous qui bornent ou refusent certaines valeurs.
+Lorsqu’un script utilise un type Unity exposé, ses appels passent par une classe de liaison `<Type>Links` générée pour ce type. Les méthodes `BindWorld` et `BindProp` de cette classe enregistrent les liaisons dans deux éditeurs de liens distincts. Les scripts de monde ont accès à environ 6 970 fonctions Unity, contre 6 640 environ pour les scripts d’avatar et de prop, car la création d’objets, la modification de l’état global, le calcul sur GPU et le rendu direct sont réservés aux mondes. Tous les appels font l’objet d’un contrôle de portée, auquel s’ajoutent, pour les plus sensibles, des garde-fous qui limitent ou refusent certaines valeurs.
 
-La page [Liaisons disponibles](bindings-surface.mdx) répertorie tous les types exposés. Vous trouverez ici le détail du fonctionnement des liaisons.
+Cette page décrit le fonctionnement des liaisons Unity. La liste complète des types exposés figure dans la page [Liaisons disponibles](bindings-surface.mdx).
 
-## Emplacement des classes de liaison
+## Emplacement des classes de liaison [#where-the-binders-live]
 
 | Emplacement | Espace de noms (dans `Assembly-CSharp.dll`) | Contenu |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ La page [Liaisons disponibles](bindings-surface.mdx) répertorie tous les types 
 | CCK et jeu | `WasmScripting` | Classes de garde-fous |
 | Jeu uniquement, branche public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Imports de compatibilité avec Unity 2022, absents des liaisons enregistrées dans la version public-scripting |
 
-`WasmScripting.Bindings.RegisterBindings` appelle chaque classe de liaison et son en-tête indique qu’il est généré automatiquement. Le CCK dispose de sa propre copie pour exécuter les scripts en mode de test dans l’éditeur. Le client utilise celle du jeu.
+La classe `WasmScripting.Bindings.RegisterBindings`, dont l’en-tête indique qu’elle est générée automatiquement, appelle chaque classe de liaison. Le CCK en possède une copie pour exécuter les scripts en mode de test dans l’éditeur, tandis que le client utilise la copie intégrée au jeu.
 
-## Modules et noms d’import
+## Modules d’importation et noms de fonctions [#import-modules-and-names]
 
-Les liaisons Unity sont définies dans des modules d’importation WASM qui reprennent le nom de leur espace de noms .NET.
+Les modules d’importation WASM qui définissent les liaisons Unity portent le nom de l’espace de noms .NET correspondant.
 
 | Module d’importation | Fonctions (éditeur de liens des mondes) |
 | --- | --- |
@@ -36,9 +36,9 @@ Les liaisons Unity sont définies dans des modules d’importation WASM qui repr
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Ces nombres correspondent aux fonctions générées dans la version du jeu. Les classes de liaison écrites à la main en ajoutent quelques-unes (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, etc.).
+Ces chiffres ne comptent que les fonctions générées dans le build du jeu. Les classes de liaison écrites à la main en ajoutent quelques-unes (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, etc.).
 
-Les noms des fonctions suivent le modèle `<Type>_<kind>_<Member>_<overload>`.
+Le nom de chaque fonction suit le modèle `<Type>_<kind>_<Member>_<overload>`.
 
 | Type de membre | Exemple | Signification |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ Les noms des fonctions suivent le modèle `<Type>_<kind>_<Member>_<overload>`.
 | `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Méthode dont le suffixe indique le numéro de surcharge |
 | `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Constructeur |
 
-Pour les types imbriqués, un tiret bas sépare les noms dans la partie réservée au type (`ParticleSystem_MainModule_get_duration_1`). Vous pouvez utiliser l’API Unity habituelle. L’environnement d’exécution du module invité que télécharge le CCK (module 0.0.86) se charge de faire le lien avec ces noms.
+Pour les types imbriqués, un tiret bas sépare les noms qui composent la partie réservée au type, comme dans `ParticleSystem_MainModule_get_duration_1`. Les scripts utilisent directement l’API Unity habituelle, car l’environnement d’exécution du module invité que télécharge le CCK (module 0.0.86) assure la correspondance avec ces noms.
 
-## Deux éditeurs de liens
+## Éditeurs de liens des mondes et des props [#two-linkers]
 
-`BindingManager` crée les éditeurs de liens une fois par session.
+`BindingManager` construit les deux éditeurs de liens une seule fois par session.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,17 +65,17 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` appelle uniquement `RegisterBindings.RegisterProp` et les classes de liaison communes écrites à la main. Les mondes utilisent `WasmManager.WorldLinker`. Les avatars et les props utilisent tous deux `WasmManager.PropLinker`. C’est `WasmScriptingBridge` qui choisit l’éditeur de liens. Un script d’avatar voit donc exactement la même API qu’un script de prop.
+`BindProp` appelle uniquement `RegisterBindings.RegisterProp` et les classes de liaison communes écrites à la main. Pour les mondes, `WasmManager.WorldLinker` sert à résoudre les imports, alors que les avatars et les props partagent `WasmManager.PropLinker` (`WasmScriptingBridge`). Les scripts d’avatar disposent donc de la même API que les scripts de prop.
 
-L’absence d’une fonction dans l’éditeur de liens n’empêche pas le chargement. Avant l’instanciation, `WasmVM` remplace chaque import non résolu par une implémentation vide qui renvoie des valeurs à zéro. Si un script de prop appelle une fonction réservée aux mondes, il reçoit `0`, `false`, une structure dont les champs sont à zéro ou une chaîne vide, sans exception. Lorsqu’un appel doit renvoyer un objet, il renvoie la référence `0`. Comme seul `-1` représente la référence nulle, le module crée une enveloppe d’objet non nulle qui ne désigne pas l’objet demandé. Si vous partagez du code susceptible de s’exécuter dans un prop, vérifiez le type de contenu avant de vous appuyer sur un appel réservé aux mondes.
+L’absence d’une fonction dans l’éditeur de liens n’empêche pas le chargement, car `WasmVM` remplace chaque import non résolu par une implémentation vide avant l’instanciation. Lorsqu’un script de prop appelle une fonction réservée aux mondes, l’appel ne lève donc aucune exception et renvoie `0`, `false`, une structure dont tous les champs sont à zéro ou une chaîne vide. Si le résultat attendu est un objet, la fonction renvoie la référence `0` à la place de l’objet demandé. Comme seul `-1` désigne la référence nulle, le module crée une enveloppe d’objet non nulle à partir de cette valeur. Dans le code partagé susceptible de s’exécuter dans un prop, vérifiez le type de contenu avant de faire appel à une fonction réservée aux mondes.
 
-## Types réservés aux mondes
+## Types réservés aux mondes [#world-only-types]
 
-Sept classes de liaison ont une méthode `BindProp` vide. Elles correspondent à `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` et `AvatarBuilder`. Les liaisons écrites à la main pour `GraphicsBuffer.SetData` et `GetData` sont aussi réservées aux mondes. Dans les anciennes versions, la classe de liaison de compatibilité avec Unity 2022 rendait deux membres accessibles aux props. Il s’agissait de la surcharge à douze arguments de `Graphics.DrawMeshInstanced` (celle qui se termine par `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) et de `RenderParams.lightProbeProxyVolume`. La version actuelle du jeu a cessé d’enregistrer cette classe. Ces deux membres n’ont donc plus de liaison et tous les appels à `Graphics` passent par des implémentations vides dans les props.
+La méthode `BindProp` reste vide dans les classes de liaison de sept types : `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` et `AvatarBuilder`. Les liaisons écrites à la main pour `GraphicsBuffer.SetData` et `GetData` sont elles aussi réservées aux mondes. Dans les anciens builds, la classe de liaison de compatibilité avec Unity 2022 donnait aux props accès à deux de ces membres, la surcharge à douze arguments de `Graphics.DrawMeshInstanced` (dont les trois derniers sont `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) et `RenderParams.lightProbeProxyVolume`. Le build actuel du jeu n’enregistre plus cette classe. Ces deux membres sont désormais dépourvus de liaison et, dans les props, tous les appels à `Graphics` passent par des implémentations vides.
 
-## Membres réservés aux mondes
+## Membres réservés aux mondes [#world-only-members]
 
-Même dans les classes de liaison communes, certains membres sont absents de l’éditeur de liens des props. Ils concernent la création d’objets, l’état global et le rendu direct.
+Certaines classes de liaison communes contiennent aussi des membres qui ne sont pas enregistrés dans l’éditeur de liens des props. Ces membres servent à créer des objets, à modifier l’état global ou à effectuer un rendu direct.
 
 | Groupe | Membres |
 | --- | --- |
@@ -94,11 +94,11 @@ Même dans les classes de liaison communes, certains membres sont absents de l�
 | Rendu direct | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Rendu direct | `Texture2D.ReadPixels` |
 
-Vous pouvez lire ces propriétés (par exemple `RenderSettings.fogColor` ou `Time.timeScale`) depuis n’importe quel type de contenu. Seule l’écriture est réservée aux mondes.
+Les scripts de tous les types de contenu peuvent lire ces propriétés, comme `RenderSettings.fogColor` ou `Time.timeScale`, dont l’écriture reste réservée aux mondes.
 
-## Contrôles d’accès
+## Contrôles d’accès [#access-checks]
 
-Chaque fonction générée résout ses références et appelle `CheckAccess` avant d’accéder à Unity, comme dans cet exemple.
+Avant de faire appel à Unity, chaque fonction générée résout les références qu’elle utilise, puis appelle `CheckAccess` selon le modèle suivant.
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,14 +107,14 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-L’éditeur de liens détermine déjà les fonctions que le script peut appeler. Le contrôle n’a donc plus besoin du type de contenu. Il vérifie deux éléments.
+L’éditeur de liens ayant déjà déterminé quelles fonctions sont accessibles au script, le contrôle ne prend plus le type de contenu en argument. Il porte sur les deux éléments suivants.
 
 | Élément contrôlé | Valeurs |
 | --- | --- |
 | Portée de chaque référence utilisée par l’appel | `Self` (dans votre propre contenu), `ExternalContent` (le reste de la scène, y compris les objets de CVR) ou `None` (ressources de prefab, toujours inaccessibles) |
 | Propriétaire du script en cours d’exécution | `Self` ou `Other` pour les props, `Any` pour les mondes |
 
-Les classes de liaison générées utilisent les masques suivants.
+Les classes de liaison générées appliquent un masque de portée qui dépend du type de membre appelé.
 
 | Type de membre | Masque de portée | Effet |
 | --- | --- | --- |
@@ -122,19 +122,19 @@ Les classes de liaison générées utilisent les masques suivants.
 | Méthodes d’écriture de propriété et autres méthodes de modification | `Self` | Vous pouvez modifier uniquement les objets de votre propre contenu. Le contrôle s’applique aussi aux objets passés en argument. |
 | Membres statiques | `Self` ou `Self` / `ExternalContent` | La portée de la cible est passée comme `Any`. Le contrôle de portée réussit toujours et seul le contrôle de propriétaire s’applique. |
 
-Toutes les classes de liaison générées utilisent le masque de propriétaire `Any`. Dans cette version du jeu, `CVRScriptContext` reconnaît uniquement `CVRSpawnable` (prop) et `CVRWorld` (monde). Une racine d’avatar reçoit donc le contexte de propriétaire `None`, qui échoue même avec le masque `Any`. Les scripts d’avatar se voient ainsi refuser tout appel Unity qui exécute `CheckAccess`. Consultez la page [Autorisations](../permissions.md).
+Toutes les classes de liaison générées utilisent le masque de propriétaire `Any`. Dans ce build du jeu, `CVRScriptContext` ne reconnaît que `CVRSpawnable` (prop) et `CVRWorld` (monde), si bien que la racine d’un avatar reçoit le contexte de propriétaire `None`, que même le masque `Any` refuse. Tout appel Unity effectué par un script d’avatar échoue donc dès lors qu’il passe par `CheckAccess`. Consultez la page [Autorisations](../permissions.md).
 
-Si le contrôle échoue, le module invité lève `WasmAccessDeniedException` avec un message comme `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Toute liaison appelée hors du thread principal lève aussi `InvalidOperationException`.
+Lorsque le contrôle échoue, le module invité lève une exception `WasmAccessDeniedException` accompagnée, par exemple, du message `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Si l’appel a lieu hors du thread principal, toute liaison lève également une exception `InvalidOperationException`.
 
-### Objets renvoyés par les lancers de rayon et les tests de chevauchement
+### Objets renvoyés par les lancers de rayon et les tests de chevauchement [#objects-returned-by-raycasts-and-overlaps]
 
-`Physics.Raycast`, `OverlapSphere` et les autres requêtes peuvent renvoyer des colliders appartenant à des joueurs, des avatars, d’autres props ou au jeu lui-même. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` attribue à chaque objet de la scène qui existe encore la portée `Self` (votre contenu) ou `ExternalContent` (tout le reste, y compris les objets portant le tag `ABI_INTERNAL_OBJECT`). Dans la version actuelle du jeu, la lecture de `transform`, `gameObject`, `parent` ou `position` sur un tel collider passe donc le contrôle. L’énumération du jeu déclare aussi `GameInternal`, une valeur qui n’est jamais attribuée.
+Les colliders renvoyés par `Physics.Raycast`, `OverlapSphere` ou les autres requêtes peuvent appartenir à un joueur, à un avatar, à un autre prop ou au jeu lui-même. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` attribue à chaque objet encore présent dans la scène la portée `Self` s’il appartient au contenu qui exécute le script, ou `ExternalContent` dans les autres cas, y compris pour les objets portant le tag `ABI_INTERNAL_OBJECT`. Dans le build actuel du jeu, la lecture des propriétés `transform`, `gameObject`, `parent` ou `position` d’un collider renvoyé par ces requêtes est donc autorisée. L’énumération du jeu prévoit aussi la portée `GameInternal`, qui n’est attribuée à aucun objet.
 
-Un appel lève une exception dans trois cas. La référence a la portée `None` (ressource de prefab), l’objet a été détruit depuis que vous avez obtenu la référence (`WasmInvalidHandleException`, référence périmée), ou vous appelez sur l’objet une méthode d’écriture, qui exige la portée `Self`. Vérifiez `WasmUtils.GetScopeContext(obj)` avant de parcourir la hiérarchie de l’objet touché pour éviter ces trois cas. Consultez le [Guide des scripts de props](../prop-scripting.md#raycasting-from-a-prop).
+L’appel lève toutefois une exception si la référence a la portée `None` (ressource de prefab), si l’objet a été détruit depuis l’obtention de la référence (`WasmInvalidHandleException`, référence périmée) ou si un accesseur en écriture est appelé sur un objet dont la portée n’est pas `Self`. Avant de parcourir la hiérarchie de l’objet touché, appelez `WasmUtils.GetScopeContext(obj)` pour effectuer une vérification peu coûteuse qui permet d’éviter ces trois cas. Consultez le [Guide des scripts de props](../prop-scripting.md#raycasting-from-a-prop) pour le détail.
 
-## Garde-fous
+## Garde-fous [#guards]
 
-Certaines liaisons passent par des classes de garde-fous avant d’appeler Unity. Il s’agit de `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` et `WasmScripting.WasmInputGate`. Le CCK en possède une copie dans son espace de noms `WasmScripting` (Assembly-CSharp.dll).
+Certaines liaisons font appel à des classes qui contrôlent les valeurs avant de les transmettre à Unity. Ces garde-fous sont `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` et `WasmScripting.WasmInputGate`. Le CCK dispose des mêmes classes dans son propre espace de noms `WasmScripting` (Assembly-CSharp.dll).
 
 | Garde-fou | Règles appliquées |
 | --- | --- |
@@ -144,14 +144,13 @@ Certaines liaisons passent par des classes de garde-fous avant d’appeler Unity
 | `WasmEngineGuards` | L’écriture dans `Light.cullingMask` exclut les calques 13 à 15 (masque `57344`). `AudioClip.Create` exige 1 à 8 canaux, une fréquence de 1 000 à 192 000 Hz et au plus 48 000 000 d’échantillons au total. `AudioSource.PlayClipAtPoint` et `GameObject.AddComponent<AudioSource>` envoient le son vers le groupe de mixage audio du monde. `Destroy` retire aussi l’objet de la liste des objets à nettoyer pour ce contenu. |
 | `WasmInputGate` | Les lectures de `Input` renvoient `0`, `false` ou une chaîne vide lorsque CVR bloque les commandes, par exemple quand un menu a le focus. |
 
-Au déchargement du monde, `WasmGlobalStateGuards.RestoreAll` rétablit l’état global. Il remet `Time.timeScale = 1` et la gravité à `(0, -9.81, 0)`, rétablit tous les masques de collision des calques 2D, la distance des ombres et les cascades, puis effectue le nettoyage des shaders, des textures et du NavMesh décrit ci-dessus.
+Lorsque le monde se décharge, `WasmGlobalStateGuards.RestoreAll` rétablit l’état global en remettant `Time.timeScale = 1` et la gravité à `(0, -9.81, 0)`. La méthode rétablit également tous les masques de collision des calques 2D, la distance et les seuils des cascades d’ombres, puis effectue le nettoyage des shaders, des textures et du NavMesh décrit ci-dessus.
 
-## Imports de compatibilité
+## Imports de compatibilité [#compatibility-imports]
 
-Les anciennes versions du jeu appelaient `Legacy2022Links.Register` à la fin de `RegisterWorld` et de `RegisterProp`, en autorisant le remplacement de définitions déjà présentes dans l’éditeur de liens. Cette méthode définissait environ 130 noms d’import issus de l’ancienne classe de liaison Unity 2022 pour que les modules compilés avec l’ancienne API continuent à se charger. Elle couvrait les noms `PhysicMaterial_*` (Unity 6 appelle ce type `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, d’anciens membres de `Physics2D` et de `Rigidbody2D` et plusieurs membres de `TMP_Text`. Cette classe de liaison n’a existé que dans le jeu.
+Dans les anciens builds du jeu, `Legacy2022Links.Register` était appelé à la fin de `RegisterWorld` comme de `RegisterProp`, avec la possibilité de remplacer des définitions déjà présentes dans l’éditeur de liens. Pour que les modules compilés avec l’ancienne API puissent encore résoudre leurs imports, cette méthode définissait environ 130 noms repris des liaisons Unity 2022, dont les noms `PhysicMaterial_*` (Unity 6 nomme ce type `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, d’anciens membres de `Physics2D` et de `Rigidbody2D` et plusieurs membres de `TMP_Text`. Cette classe de liaison était propre au jeu.
+"Le build de la branche public-scripting décrit ici n’enregistre plus cette classe, que la branche public-nightly continue d’enregistrer. Comme le module WASM du CCK importe toujours ces noms, le jeu leur associe des implémentations vides. Un script qui utilise l’un de ces imports peut donc être compilé et chargé, mais l’appel reste sans effet et renvoie une valeur par défaut. La page [API non exposées](not-exposed.md#unity-2022-names-the-game-no-longer-binds) répertorie ces imports et leurs remplacements.
 
-La version public-scripting documentée ici a cessé de l’enregistrer. La branche public-nightly l’enregistre encore. Le module WASM du CCK importe toujours ces noms, que le jeu remplace par des implémentations vides. Un script qui en utilise un compile et se charge, puis l’appel reste sans effet et renvoie une valeur par défaut. La page [API non exposées](not-exposed.md#unity-2022-names-the-game-no-longer-binds) présente la liste et les solutions de remplacement.
+## Pages associées [#related]
 
-## Voir aussi
-
-La page [Liaisons disponibles](bindings-surface.mdx) répertorie chaque type exposé et indique ceux qui sont réservés aux mondes. La page [API non exposées](not-exposed.md) présente les API sans liaison. La page [Autorisations](../permissions.md) détaille les règles de portée et de propriétaire, et la page [Fonctions hôtes de CVR](cvr-bindings.md) documente le module d’importation `CVR`.
+La page [Liaisons disponibles](bindings-surface.mdx) recense les types exposés en signalant ceux qui sont réservés aux mondes, tandis que la page [API non exposées](not-exposed.md) couvre les API dépourvues de liaison. Les règles de portée et de propriétaire sont détaillées dans la page [Autorisations](../permissions.md), et le module d’importation `CVR` est décrit dans la page [Fonctions hôtes de CVR](cvr-bindings.md).

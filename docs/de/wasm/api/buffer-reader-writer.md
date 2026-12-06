@@ -1,16 +1,18 @@
 ---
 title: BufferReader und BufferWriter
-description: "WasmScripting.BufferWriter und BufferReader schreiben Werte als Bytes und lesen sie wieder ein, etwa für Netzwerknachrichten und Daten im Dateispeicher."
+description: "WasmScripting.BufferWriter schreibt Werte für Netzwerknachrichten und den Dateispeicher als Bytefolgen, die BufferReader wieder einliest."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Wenn du eine Netzwerknachricht sendest oder eine Speicherdatei schreibst, brauchst du die Daten als Bytes. `WasmScripting.BufferWriter` schreibt nicht verwaltete Werte, Arrays und Zeichenketten in einen Bytepuffer. Die Klasse leiht sich den Puffer aus einem Pool und vergrößert ihn bei Bedarf. `WasmScripting.BufferReader` ist ein `ref struct`, mit dem du dieselben Werte in derselben Reihenfolge wieder einliest. Beide arbeiten vollständig in deinem Modul und kommen ohne Hostaufrufe aus. `Networking.SendMessage` hat eine Überladung, die einen `BufferWriter` direkt entgegennimmt. Der frühere kombinierte Typ `BufferReaderWriter` ist entfallen.
+Zum Senden von Netzwerknachrichten und zum Schreiben von Speicherdateien müssen die Daten als Bytefolge vorliegen. Die Klasse `WasmScripting.BufferWriter` schreibt nicht verwaltete Werte, Arrays und Zeichenketten in einen Bytepuffer, den sie aus einem Pool bezieht und bei Bedarf vergrößert. Mit `WasmScripting.BufferReader`, einem `ref struct`, lassen sich die Werte in derselben Reihenfolge wieder einlesen.
 
-## Öffentliche Member
+Beide Typen arbeiten ausschließlich im WASM-Modul und kommen ohne Hostaufrufe aus. Eine Überladung von `Networking.SendMessage` nimmt einen `BufferWriter` direkt entgegen. Der frühere Typ `BufferReaderWriter`, der beide Funktionen vereinte, ist entfallen.
 
-Hier siehst du die öffentlichen Member von `WasmScripting.BufferWriter` und `WasmScripting.BufferReader`.
+## Öffentliche API [#shape]
+
+Die folgenden Deklarationen zeigen die öffentliche Schnittstelle von `WasmScripting.BufferWriter` und `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,27 +55,27 @@ public ref struct BufferReader
 }
 ```
 
-Gib die geschriebenen Bytes über `writer.Span` weiter. `writer.Buffer` und `writer.Length` beziehen sich auf das gesamte Array. `Buffer` stammt aus einem Pool und ist meist größer als der Bereich, den du beschrieben hast.
+Für die Übergabe der geschriebenen Bytes ist `writer.Span` vorgesehen, weil die Eigenschaft genau den beschriebenen Bereich abdeckt. `writer.Buffer` und `writer.Length` sind dafür ungeeignet. Das Array `Buffer` stammt aus einem Pool und reicht meist über den beschriebenen Bereich hinaus.
 
-## Datenformat
+## Übertragungsformat [#wire-format]
 
-Beim Lesen und Schreiben gelten die folgenden Formate. Achte darauf, dass Typen und Reihenfolge beim Senden und Empfangen genau übereinstimmen.
+Da Writer und Reader dieselbe Bytefolge verarbeiten, müssen die Typen und ihre Reihenfolge beim Senden und Empfangen genau übereinstimmen. Die Tabelle zeigt das Format je nach geschriebenem Wert.
 
-| Geschriebener Wert | Bytes |
+| Geschriebener Wert | Bytefolge |
 | --- | --- |
 | `T` (nicht verwaltet) | `sizeof(T)` unveränderte Bytes in der Bytereihenfolge des Hosts (Little Endian in WASM) |
-| `T?` | `bool`-Flag für das Vorhandensein eines Werts, danach `T`, falls vorhanden |
-| `ReadOnlySpan<T>` | Byteanzahl als `int`, danach die unveränderten Bytes |
-| `T[]?` | `bool`-Flag für das Vorhandensein eines Werts, danach bei vorhandenem Wert das Format für Spans |
-| `string?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Wert die Byteanzahl als `int` und die kodierten Bytes (standardmäßig UTF-8) |
-| `string[]?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Wert die Elementanzahl als `int` und danach die einzelnen Zeichenketten |
-| `WriteRaw` | Nur die Bytes, ohne Präfix |
+| `T?` | `bool`-Flag für das Vorhandensein eines Werts, gefolgt von `T`, sofern der Wert vorliegt |
+| `ReadOnlySpan<T>` | Anzahl der Bytes als `int`, gefolgt von den unveränderten Bytes |
+| `T[]?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Array gefolgt von den Daten im Span-Format |
+| `string?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandener Zeichenkette gefolgt von der Anzahl der Bytes als `int` und den kodierten Bytes (standardmäßig UTF-8) |
+| `string[]?` | `bool`-Flag für das Vorhandensein eines Werts, bei vorhandenem Array gefolgt von der Anzahl der Elemente als `int` und den einzelnen Zeichenketten |
+| `WriteRaw` | Unveränderte Bytes ohne Präfix |
 
-Bei Arrays steht vor den Daten ein Flag, das angibt, ob ein Wert vorhanden ist. Bei Spans fehlt dieses Flag. Wenn du einen `ReadOnlySpan<T>` schreibst, lies ihn auch als `ReadOnlySpan<T>` ein. `T[]` setzt das zusätzliche Flag voraus.
+Spans und Arrays sind in diesem Format nicht austauschbar, weil nur bei Arrays ein Flag für das Vorhandensein eines Werts vorangestellt wird. Daten, die als `ReadOnlySpan<T>` geschrieben wurden, müssen daher auch als `ReadOnlySpan<T>` eingelesen werden. Beim Einlesen als `T[]` würde das zusätzliche Flag erwartet.
 
-Wenn du über das Ende hinaus liest, löst der Reader eine `IndexOutOfRangeException` aus. Sie enthält die Position und die Anzahl der noch verfügbaren Bytes.
+Ein Lesezugriff über das Ende des Puffers hinaus löst eine `IndexOutOfRangeException` aus, die die Leseposition und die Anzahl der verbleibenden Bytes angibt.
 
-## Schreiben und senden
+## Schreiben und Senden [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +95,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` reicht `writer.Span` weiter. Der Host kopiert die Bytes während des Aufrufs aus dem Gastspeicher. Du kannst den Writer also direkt danach freigeben. `Dispose` gibt das Array an `ArrayPool<byte>.Shared` zurück. Danach darfst du den Writer nicht mehr verwenden.
+`SendMessage(BufferWriter, ...)` reicht `writer.Span` weiter. Da der Host die Bytes noch während des Aufrufs aus dem Gastspeicher kopiert, lässt sich der Writer unmittelbar danach freigeben. Sobald `Dispose` das Array an `ArrayPool<byte>.Shared` zurückgegeben hat, darf der Writer nicht mehr verwendet werden.
 
-## Lesen
+## Lesen [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +116,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Weil `BufferReader` ein `ref struct` ist, kannst du ihn weder in einem Feld ablegen noch per Boxing verpacken. Er darf auch nicht über ein `await` oder `yield` hinweg bestehen bleiben. Erzeuge ihn im Handler und lies dort alle Daten ein. Wenn du später noch auf die Werte zugreifen willst, kopiere sie in normale Felder.
+Da `BufferReader` ein `ref struct` ist, lässt sich der Reader weder in einem Feld ablegen noch per Boxing in ein Objekt umwandeln. Er darf auch über ein `await` oder `yield` hinweg nicht erhalten bleiben. Der Ereignishandler legt den Reader deshalb selbst an und schließt das Einlesen noch vor seiner Rückkehr ab. Für spätere Zugriffe werden die eingelesenen Werte in gewöhnliche Felder kopiert.
 
-## Wachstum und Kapazität
+## Puffergröße und Kapazität [#growth-and-capacity]
 
-Der Writer leiht sich zuerst `initialSize` Bytes aus dem Pool. Wenn ein Schreibvorgang das Ende erreichen würde, leiht er sich ein Array mit der doppelten benötigten Größe, kopiert den bisherigen Inhalt und gibt das alte Array zurück. Setze `initialSize` auf die Größe einer typischen Nachricht, um diese Kopiervorgänge zu vermeiden.
+Der Writer bezieht zunächst einen Puffer von `initialSize` Byte aus dem Pool. Würde ein Schreibvorgang das Pufferende erreichen, bezieht der Writer ein Array mit der doppelten benötigten Kapazität, kopiert den bisherigen Inhalt und gibt das alte Array an den Pool zurück. Diese Kopiervorgänge lassen sich vermeiden, wenn `initialSize` auf die Größe einer typischen Nachricht eingestellt wird.
 
-Halte Netzwerknachrichten klein. Der Host verwirft einzelne Nachrichten über 8113 Bytes und begrenzt die Warteschlange pro VM auf 262144 Bytes. Siehe [Netzwerk](../networking.md).
+Netzwerknachrichten sollten klein bleiben, da der Host einzelne Nachrichten mit mehr als 8113 Byte verwirft und die Warteschlange je VM auf 262144 Byte begrenzt. Einzelheiten stehen unter [Netzwerk](../networking.md).
 
-## Dateispeicher
+## Dateispeicher [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` nimmt denselben Span entgegen. So kannst du den Writer auch für Speicherdateien verwenden.
+Da `FileStorage.WriteFile(string, Span<byte>)` denselben Span entgegennimmt, eignet sich der Writer auch für Speicherdateien.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +135,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Unter [Dateispeicher](../file-storage.md) findest du die Berechtigungen und Limits.
+Die geltenden Berechtigungen und Speicherkontingente sind unter [Dateispeicher](../file-storage.md) beschrieben.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [Netzwerk](../networking.md) und [Dateispeicher](../file-storage.md). Unter [Serialisierung](../serialization.md) geht es um das separate System für Inspector-Felder.
+Weitere Informationen stehen unter [Netzwerk](../networking.md) und [Dateispeicher](../file-storage.md). Das eigenständige System für die Serialisierung von Feldern im Inspector ist unter [Serialisierung](../serialization.md) beschrieben.

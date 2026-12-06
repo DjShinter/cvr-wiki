@@ -1,24 +1,24 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "Avatarin lisäasetusten laukaisimille tarkoitettu vanhentunut, tyhjä apukomponentti. Se poistettiin peliasiakkaasta ja on CCK:ssa vain vanhoja prefabeja varten."
+description: "Advanced Avatar Settings -laukaisimien vanhentunut apukomponentti, jossa ei ole kenttiä. Komponentti on poistettu peliasiakkaasta ja säilyy CCK:ssa vain vanhoja prefabeja varten."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
 sourceHash: "41338fcb6424"
 ---
 
-Tämä tyhjä apukomponentti on vanhentunut ja poistettu peliasiakkaasta. Määritä asetukset suoraan [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) -komponentissa.
+Apukomponentti on vanhentunut, eikä peliasiakkaassa enää ole tätä tyhjää luokkaa. Tee asetukset suoraan [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) -komponentissa.
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Ei sallittu" variant="caution" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Tila
+## Tila [#status]
 
-CCK merkitsee luokan attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen Add Component -valikosta. Kommentin mukaan komponentti poistettiin peliasiakkaasta. Vanhat jäsenet (`triggers`, `onEnter`, `onExit`, `onStay`) on muutettu kommenteiksi, joten luokassa ei ole enää kenttiä. Pelitiedostoissa ei ole tämännimistä luokkaa.
+CCK merkitsee luokan vanhentuneeksi attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen Add Component -valikosta. Kommentin mukaan komponentti poistettiin peliasiakkaasta, eikä pelitiedostoissa ole tämännimistä luokkaa. CCK:n luokassa ei puolestaan ole yhtään kenttää, sillä vanhat jäsenet (`triggers`, `onEnter`, `onExit`, `onStay`) on kommentoitu pois käytöstä.
 
-Jos komponentti on vielä vanhassa prefabissa, poista se ja määritä asetukset itse laukaisimessa.
+Jos vanhassa prefabissa on vielä tämä apukomponentti, poista se ja tee asetukset itse laukaisinkomponentissa.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) ja [CVR Pointer](cvr-pointer).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` tiedostossa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` on kokoonpanossa `Assembly-CSharp.dll`.

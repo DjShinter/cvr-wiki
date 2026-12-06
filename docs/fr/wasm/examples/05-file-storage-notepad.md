@@ -1,26 +1,26 @@
 ---
 title: "05. Bloc-notes avec stockage de fichiers"
-description: Un bloc-notes de monde qui enregistre le texte sur le disque via FileStorage, demande les autorisations du monde et reçoit la saisie par des événements d’interface.
+description: Un bloc-notes pour les mondes, avec saisie par événements d’interface, demande d’autorisation et enregistrement sur le disque avec FileStorage.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "789074d8c654"
 ---
 
-Ce bloc-notes réservé aux mondes conserve le texte sur le disque entre les sessions. Un `TMP_InputField` transmet `onValueChanged(string)` à `OnTextChanged(string)` grâce à la redirection des appels persistants. Les boutons Save, Load et Clear permettent d’enregistrer, de recharger et d’effacer le texte. Le script utilise un fichier `FileStorage` et replace le texte chargé dans le champ de saisie. Au premier lancement, il demande l’autorisation `FileStorageApiAllowed` avec un quota de 64 Ko. Si l’utilisateur refuse, le bloc-notes reste utilisable et affiche un message d’état.
+Réservé aux mondes, ce bloc-notes permet de retrouver le texte saisi d’une session à l’autre en l’enregistrant sur le disque. Dans le champ `TMP_InputField`, l’appel persistant associé à l’événement `onValueChanged(string)` est redirigé vers `OnTextChanged(string)`. Les boutons Enregistrer, Charger et Effacer agissent sur un fichier géré par `FileStorage`, et le chargement réinsère le texte du fichier dans le champ de saisie. À sa première exécution, le script demande l’autorisation `FileStorageApiAllowed` et un quota de 64 Kio. Si l’utilisateur refuse, le bloc-notes reste utilisable et signale le refus dans un message d’état.
 
-## Configuration de la scène (contexte de monde)
+## Configuration de la scène dans un monde [#scene-setup-world-context]
 
-1. Placez un `Canvas` dans le repère du monde.
-2. Ajoutez un enfant `TMP_InputField` pour la saisie. Vous pouvez autoriser plusieurs lignes.
-3. Ajoutez un enfant `TextMeshProUGUI` pour afficher une copie du texte chargé (facultatif).
-4. Ajoutez un enfant `TextMeshProUGUI` pour les messages d’état.
-5. Ajoutez trois enfants `Button` nommés `SaveBtn`, `LoadBtn` et `ClearBtn`.
-6. Créez un GameObject avec le script `Notepad`. Dans `Input Field`, indiquez le `TMP_InputField`. Dans `Display Label`, indiquez le libellé qui recopie le texte (ou laissez ce champ vide). Dans `Status Label`, indiquez le libellé d’état. La valeur par défaut de `File Name` est `"notepad.txt"`.
-7. Sur le `TMP_InputField`, trouvez la liste `On Value Changed (String)` et ajoutez un appel qui cible `Notepad` et choisissez l’entrée dynamique `OnTextChanged`. Le texte courant est ainsi transmis à chaque frappe.
-8. Configurez les boutons pour que chaque `Button.OnClick ()` appelle `OnSaveClicked`, `OnLoadClicked` ou `OnClearClicked`.
-9. Placez un `CCKWasmProjectDescriptor` à la racine du monde.
+1. Créez un `Canvas` dont le rendu se fait dans le repère du monde.
+2. Ajoutez sous le Canvas un GameObject enfant muni d’un composant `TMP_InputField` pour la saisie du texte. Activez la saisie sur plusieurs lignes si nécessaire.
+3. Pour afficher une copie du texte chargé, ajoutez un GameObject enfant avec un composant `TextMeshProUGUI`. Cet affichage est facultatif.
+4. Ajoutez un GameObject enfant muni d’un composant `TextMeshProUGUI` pour afficher les messages d’état.
+5. Créez trois GameObjects enfants munis chacun d’un composant `Button` et nommez-les `SaveBtn`, `LoadBtn` et `ClearBtn`.
+6. Ajoutez le script `Notepad` à un GameObject, puis associez le champ `Input Field` au composant `TMP_InputField`. Dans `Display Label`, renseignez le libellé qui affiche une copie du texte chargé ou laissez le champ vide. Associez le libellé d’état à `Status Label`. Le champ `File Name` contient par défaut la valeur `"notepad.txt"`.
+7. Dans la liste du composant `TMP_InputField` intitulée `On Value Changed (String)`, ajoutez un appel qui cible le script `Notepad`, puis sélectionnez l’entrée dynamique `OnTextChanged` pour transmettre le texte du champ à chaque frappe.
+8. Associez chaque événement `Button.OnClick ()` à la méthode correspondant au bouton, à savoir `OnSaveClicked`, `OnLoadClicked` ou `OnClearClicked`.
+9. Ajoutez un `CCKWasmProjectDescriptor` sur le GameObject racine du monde.
 
-## Code
+## Code [#code]
 
 ```csharp
 using System;
@@ -168,19 +168,19 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Le fichier source est `examples/05_Notepad.cs`.
+L’exemple complet figure dans `examples/05_Notepad.cs`.
 
-L’API TMPro exposée comprend `TMP_InputField`, dont `text` et `SetTextWithoutNotify`. Le script utilise `SetTextWithoutNotify` au chargement ou à l’effacement pour modifier le champ sans que `onValueChanged` rappelle `OnTextChanged`. Dans les deux cas, le champ doit faire partie de votre propre contenu (portée `Self`).
+Parmi les liaisons de l’API TMPro figurent celles du composant `TMP_InputField`, notamment pour la propriété `text` et la méthode `SetTextWithoutNotify`. Lors d’un chargement ou d’un effacement, le script passe par `SetTextWithoutNotify` pour mettre à jour le champ de saisie sans déclencher `onValueChanged`, qui rappellerait `OnTextChanged`. Ces deux écritures exigent que le champ appartienne au même contenu que le script (portée `Self`).
 
-## Demande d’autorisation
+## Traitement de la demande d’autorisation [#permission-flow]
 
-1. Au premier lancement, `Start` appelle `WorldPermissions.Request(...)`. La page d’autorisations s’ouvre et l’utilisateur peut accepter la demande, ajuster le quota ou la refuser. La demande inclut `FileStorageReadRawFiles`, car dans la version actuelle du jeu, le premier enregistrement d’un nouveau fichier lève une exception sans cette autorisation (voir [Stockage de fichiers](../file-storage.md#differences-in-the-current-game-build)). Le bloc `try`/`catch` autour de l’enregistrement signale ce cas dans le libellé d’état.
-2. L’hôte déclenche l’événement de jeu `OnWorldPermissionsChanged`. La méthode est détectée par son nom et n’a besoin d’aucun attribut. Le script relit `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` et actualise son libellé d’état.
-3. Lors des sessions suivantes, les autorisations enregistrées sont relues depuis `WasmPermissions.json` avant l’exécution du script. `FileStorageApiAllowed` vaut donc déjà true. `permissionsRequested` sert uniquement à éviter de renouveler la demande au cours de la même session.
+1. À la première exécution, `Start` appelle `WorldPermissions.Request(...)`, ce qui ouvre la page des autorisations. L’utilisateur peut alors accepter la demande, ajuster le quota ou refuser l’accès. La demande inclut `FileStorageReadRawFiles`, car dans la version actuelle du jeu, la première tentative d’enregistrement d’un nouveau fichier lève une exception en l’absence de cette autorisation (voir [Stockage de fichiers](../file-storage.md#differences-in-the-current-game-build)). Le bloc `try`/`catch` qui encadre l’enregistrement signale cette erreur dans le libellé d’état.
+2. L’hôte déclenche l’événement de jeu `OnWorldPermissionsChanged`. Le nom de la méthode suffit à la faire détecter, sans attribut. Le script relit alors la valeur de `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` et met à jour le libellé d’état.
+3. Lors des sessions suivantes, le jeu charge les autorisations enregistrées dans `WasmPermissions.json` avant de lancer le script. Si l’autorisation a été accordée, `FileStorageApiAllowed` vaut donc déjà true. Le champ `permissionsRequested` sert uniquement à éviter une deuxième demande au cours de la même session.
 
-L’utilisateur peut modifier les autorisations à tout moment depuis l’interface de CVR. Le script reçoit alors de nouveau `OnWorldPermissionsChanged`. La page [Autorisations des mondes](../world-permissions.md) montre ce que voit l’utilisateur au moment de la demande.
+L’utilisateur peut modifier les autorisations à tout moment dans l’interface de CVR, auquel cas le script reçoit de nouveau `OnWorldPermissionsChanged`. La page [Autorisations des mondes](../world-permissions.md) montre l’écran présenté à l’utilisateur lors de la demande.
 
-## Organisation des fichiers sur le disque
+## Organisation des fichiers sur le disque [#file-layout-on-disk]
 
 ```text
 %LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
@@ -190,17 +190,17 @@ L’utilisateur peut modifier les autorisations à tout moment depuis l’interf
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-Chaque fichier de données commence par `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, suivi du contenu chiffré par XOR. L’écriture se fait d’abord dans un fichier `.part.wasmdata`, qui remplace l’ancien fichier une fois l’écriture terminée. La page [Stockage de fichiers](../file-storage.md) décrit l’API et le format en détail.
+Chaque fichier de données contient d’abord l’en-tête `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, puis le contenu chiffré par XOR. Le jeu écrit les données dans un fichier `.part.wasmdata` et attend la fin de l’écriture pour remplacer l’ancien fichier. La page [Stockage de fichiers](../file-storage.md) présente l’API et le format complet.
 
-## Modèle d’autorisation
+## Modèle d’autorisation [#permission-model]
 
-Les liaisons `FileStorage.*`, `WorldPermissions.Request` et `WorldSettings.*` sont disponibles uniquement dans l’éditeur de liens des mondes. Pour un module de prop ou d’avatar, l’hôte fournit des implémentations vides pour ces imports. Les appels sont alors sans effet et renvoient les valeurs par défaut. Dans un monde, chaque appel à `FileStorage` vérifie aussi `FileStorageApiAllowed` et le quota. Le traitement du texte et les appels à `Encoding.UTF8.GetBytes` et `GetString` s’exécutent directement en C# dans le module invité, sans passer par une liaison.
+Seul l’éditeur de liens des mondes fournit les liaisons `FileStorage.*`, `WorldPermissions.Request` et `WorldSettings.*`. Dans un module de prop ou d’avatar, l’hôte résout ces imports avec des implémentations vides, de sorte que les appels restent sans effet et renvoient les valeurs par défaut. Dans un monde, chaque appel à `FileStorage` vérifie également l’autorisation `FileStorageApiAllowed` et le quota. Le module invité traite le texte et exécute `Encoding.UTF8.GetBytes` et `GetString` directement en C#, sans faire appel à une liaison.
 
-## Si l’autorisation est refusée
+## Fonctionnement en cas de refus d’autorisation [#when-permission-is-denied]
 
-Chaque gestionnaire vérifie à nouveau `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` avant d’utiliser l’API de fichiers et encadre l’appel par un bloc `try`/`catch`. Si l’utilisateur refuse ou révoque l’autorisation, l’interface continue de fonctionner. Toute tentative d’enregistrement, de chargement ou d’effacement indique la cause du problème dans le libellé d’état.
+Avant d’accéder à l’API de stockage de fichiers, chaque gestionnaire vérifie de nouveau `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` et encadre l’appel par un bloc `try`/`catch`. Si l’utilisateur refuse l’autorisation ou la retire par la suite, l’interface reste utilisable, et le libellé d’état explique pourquoi la tentative d’enregistrement, de chargement ou d’effacement a échoué.
 
-## Pour aller plus loin
+## Extensions de l’exemple [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |
@@ -209,4 +209,4 @@ Chaque gestionnaire vérifie à nouveau `WorldPermissions.CurrentPermissions.Fil
 | Affichage du quota | Lisez `FileStorage.GetTotalSize()` et `FileStorage.GetTotalCapacity()` toutes les quelques secondes et affichez `"Used: 12.3 KB of 64.0 KB"`. |
 | Formats binaires | Préparez les données avec `WasmScripting.BufferWriter`, passez `writer.Span` à `FileStorage.WriteFile`, puis relisez-les avec `new BufferReader(file.Bytes)`. L’exemple [Jeu incrémental](world/idle.md) procède ainsi. |
 
-La page [Redirection des événements Unity](../unity-events-rewiring.md) explique comment le texte saisi parvient à `OnTextChanged`.
+La page [Redirection des événements Unity](../unity-events-rewiring.md) explique comment l’appel transmet la chaîne de caractères du champ de saisie à `OnTextChanged`.

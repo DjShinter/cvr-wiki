@@ -1,25 +1,25 @@
 ---
 title: cvr.wiki
-description: Eine inoffizielle Referenz zum Erstellen von ChilloutVR-Inhalten, von CCK-Komponenten und Avataren bis zum Skripting mit WASM und Lua.
+description: Inoffizielle Referenz für die Arbeit an ChilloutVR-Inhalten, von CCK-Komponenten und Avataren bis zum Skripting mit WASM und Lua.
 tags: [cvr, overview]
 sourceHash: "a633c58d0920"
 ---
 
-cvr.wiki ist eine inoffizielle Referenz für alle, die Avatare, Props, Welten oder Skripte für ChilloutVR erstellen. Die Angaben sind mit dem aktuellen CCK (4.0.3) und dem aktuellen Build des Spiels abgeglichen. Wähle den Abschnitt, der zu deinem Projekt passt.
+cvr.wiki ist eine inoffizielle Referenz für die Entwicklung von Avataren, Props, Welten und Skripten für ChilloutVR. Die Angaben wurden anhand des aktuellen CCK (4.0.3) und des aktuellen Spiel-Builds geprüft. Die folgende Übersicht führt je nach Vorhaben zum passenden Themenbereich.
 
-## Themen
+## Themen [#sections]
 
 | Thema | Inhalt |
 |---------|--------|
-| [ChilloutVR unter Linux](/linux/) | Lösungen für Probleme beim Spielen und Bauen unter Proton, etwa mit Videoplayern, ausgefallenen Videos nach einem yt-dlp-Update, VR und dem CCK. |
-| [Spiellogs](/logs/) | Wo das Spiel `Player.log` ablegt, wie du die Datei öffnest und worauf du darin achten kannst. Dazu kommt das Unity-Editor-Log für Builds mit dem CCK. |
-| [Avatare](/avatars/) | Animator-Parameter, Handgesten, Override-Slots, OSC-Facetracking, Parameter-Streams und die Synchronisierung der Advanced Avatar Settings. |
-| [CCK-Komponenten](/cck/) | Eigenschaften, Verhalten zur Laufzeit und Sonderfälle für jede CCK-Komponente. |
-| [Lua-Skripting](/lua/) | Die Lua-Laufzeitumgebung MoonSharp mit globalen Namen, Ereignissen, Bindungen, Berechtigungen, Beispielen und einer Änderungshistorie. |
-| [WASM-Skripting](/wasm/) | Die WASM-Laufzeitumgebung in der Sandbox mit API-Referenz, Beispielen, UdonSharp-Portierungen und Validator. |
+| [ChilloutVR unter Linux](/linux/) | Lösungen für häufige Probleme beim Spielen unter Proton und bei der Arbeit mit dem CCK. Dazu gehören Störungen bei Videoplayern und im VR-Modus sowie Wiedergabeausfälle nach einem yt-dlp-Update. |
+| [Spiellogs](/logs/) | Speicherort und relevante Einträge von `Player.log`, Zugriff auf die Datei sowie das Unity-Editor-Log für CCK-Builds. |
+| [Avatare](/avatars/) | Animator-Parameter, Handgesten, Override-Slots, Face-Tracking über OSC, Parameter-Streams und die Synchronisierung der Advanced Avatar Settings. |
+| [CCK-Komponenten](/cck/) | Referenz zu allen CCK-Komponenten mit ihren Eigenschaften, ihrem Verhalten zur Laufzeit und Hinweisen zu Sonderfällen. |
+| [Lua-Skripting](/lua/) | Die Lua-Laufzeitumgebung MoonSharp mit globalen Bezeichnern, Ereignissen, API-Bindungen, Berechtigungen, Beispielen und Versionsverlauf. |
+| [WASM-Skripting](/wasm/) | Die in einer Sandbox ausgeführte WASM-Laufzeitumgebung mit API-Referenz, Beispielen, UdonSharp-Portierungen und Validator. |
 
-## Quellen
+## Quellen [#sources]
 
-Die Seiten werden mit den veröffentlichten Paketen des CCK und des WASM CCK sowie mit dem aktuellen Build des Spiels abgeglichen. Wo es hilft, steht die beschriebene Klasse im Feld `source:`, etwa `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`. So kannst du selbst nachsehen.
+Die Seiten werden anhand der veröffentlichten Pakete des CCK und des WASM CCK sowie des aktuellen Spiel-Builds geprüft. Das Feld `source:` nennt bei Bedarf die dokumentierte Klasse, etwa `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`, damit sie sich direkt nachschlagen lässt.
 
-Diese Website ist unabhängig von Alpha Blend Interactive.
+Die Website wird unabhängig von Alpha Blend Interactive betrieben.

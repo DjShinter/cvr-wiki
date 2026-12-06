@@ -1,36 +1,36 @@
 ---
-title: "CVR Builder Spawnable（建造模式道具）"
-description: "已弃用的建造模式道具组件，只会给渲染器着色。客户端从未实现其建造功能，此组件也未列入白名单。"
+title: "CVR Builder Spawnable"
+description: "已弃用的建造模式道具组件，仅为渲染器设置颜色。客户端从未实现该功能，组件也未列入白名单。"
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable 是一个从未发布的建造模式遗留的组件，现已弃用。制作道具时，请使用 [CVR Spawnable](cvr-spawnable)。
+CVR Builder Spawnable 是未曾发布的建造模式留下的组件，现已弃用。制作道具时，使用 [CVR Spawnable](cvr-spawnable)。
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="未列入白名单" variant="caution" /> <Badge text="已弃用" variant="caution" />
 
-## 状态
+## 弃用状态 [#status]
 
-CCK 将该类标记为 `[CVRComponent(ComponentStatus.Deprecated)]`，并从 Add Component 菜单中隐藏它，代码注释为「Not implemented」。它没有序列化字段，唯一的逻辑位于 `Reset()` 中。如果 GameObject 已有 `CVRSpawnable`，此组件会销毁自身。游戏的内容过滤白名单未收录此组件。
+CCK 用 `[CVRComponent(ComponentStatus.Deprecated)]` 将该类标为已弃用，并在 Add Component 菜单中隐藏该组件，代码注释注明「未实现」。组件没有序列化字段，唯一的逻辑位于 `Reset()`，只在所在的游戏对象已含 `CVRSpawnable` 时销毁自身。游戏的内容过滤器也未将它列入白名单。
 
-## 游戏端字段
+## 游戏端字段 [#game-side-fields]
 
-游戏中的类仍声明了以下字段。CCK 版本不序列化这些字段，所以你无法通过 CCK 设置它们。
+游戏中的类仍声明了下表所列字段，但 CCK 版本未将它们序列化，因此无法通过 CCK 设置。
 
 | 名称 | 类型 | 默认值 | 说明 |
 |------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | 建造模式的标志。类中没有代码读取它。 |
-| `PrimaryColour`        | `string` | `#E100FF`  | 写入 `_PrimaryColor` 和 `_Color` 的 HTML 颜色值。 |
-| `SecondaryColour`      | `string` | `#E100FF`  | 写入 `_SecondaryColor` 和 `_EmissionColor` 的 HTML 颜色值。 |
-| `guid`                 | `string` | `""`       | 资源 ID。类中没有代码读取它。 |
-| `instanceId`           | `string` | `""`       | 实例 ID。类中没有代码读取它。 |
+| `allowGenerateTrigger` | `bool`   | `true`     | 建造模式标志，类中的其他代码均不读取此字段。 |
+| `PrimaryColour`        | `string` | `#E100FF`  | 主色的 HTML 颜色值，写入 `_PrimaryColor` 和 `_Color`。 |
+| `SecondaryColour`      | `string` | `#E100FF`  | 辅色的 HTML 颜色值，写入 `_SecondaryColor` 和 `_EmissionColor`。 |
+| `guid`                 | `string` | `""`       | 资源 ID，类中的其他代码均不读取此字段。 |
+| `instanceId`           | `string` | `""`       | 实例 ID，类中的其他代码均不读取此字段。 |
 
-`SetColours(string primary, string secondary)` 用 `ColorUtility.TryParseHtmlString` 解析两个字符串。任一字符串无效时会抛出异常，解析成功则给每个子对象的渲染器应用 `MaterialPropertyBlock`。`Start()` 会用已保存的颜色调用此方法。游戏类中已没有网络或同步代码。
+`SetColours(string primary, string secondary)` 通过 `ColorUtility.TryParseHtmlString` 解析两个颜色字符串。任一字符串无效就会抛出异常，两者均有效时，则为每个子对象的渲染器应用 `MaterialPropertyBlock`。`Start()` 会将保存的颜色传给此方法。游戏中的这个类已无网络通信或同步代码。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Spawnable](cvr-spawnable)。
+另见 [CVR Spawnable](cvr-spawnable)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRBuilderSpawnable`。
+组件对应 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRBuilderSpawnable` 类型。

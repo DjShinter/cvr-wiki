@@ -1,109 +1,109 @@
 ---
-title: "CVR Video Player（视频播放器）"
-description: "适用于世界和道具的网络同步视频播放器，支持播放列表、内置界面、多种音频模式和播放事件。"
+title: "CVR Video Player"
+description: "供世界和道具使用的网络同步视频播放器，提供播放列表、内置界面、多种音频模式和播放事件。"
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-CVR Video Player 是供世界和道具使用的同步视频播放器。它将画面输出到 RenderTexture，可以显示内置的视频库界面，并支持 Direct、Audio Source 和 Room Scale 音频模式。开始播放、播放结束、暂停或 URL 变化时，它会触发 UnityEvent。
+CVR Video Player 为世界和道具提供同步视频播放功能。播放器将画面渲染到 RenderTexture，可显示内置的视频库界面，并可按 Direct、Audio Source 或 Room Scale 模式输出音频。播放开始、结束或暂停时，以及 URL 变化时，播放器均会触发相应的 UnityEvent。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-每个道具最多可以有一个视频播放器，多出来的会在加载时被移除。玩家也可以通过道具的内容过滤设置移除其中的视频播放器。
+每个道具最多只能保留一个视频播放器，游戏会在加载时移除多余的播放器。玩家也可通过道具的内容过滤设置移除道具中的视频播放器。
 
-## 常规
-
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `playerId` | `string` | 新生成的 GUID | 隐藏字段，由 `Reset()` 生成，用于在同步时识别播放器。 |
-| `syncEnabled` | `bool` | `true` | Inspector 中的 Network Sync。与实例同步 URL、播放状态和播放进度。 |
-| `autoplay` | `bool` | `false` | Inspector 中的 Play On Awake。启动时若没有其他视频在播放，就播放 `playOnAwakeObject`。如果未设置该字段，则播放第一个播放列表中的第一个视频。 |
-| `interactiveUI` | `bool` | `true` | 显示内置的视频库界面。需要设置 `videoPlayerUIPosition`。 |
-| `videoPlayerUIPosition` | `Transform` | 无 | 界面的父级。移动或缩放它即可调整界面的位置和大小，用空 GameObject 就行。编辑器会在这里画出界面的线框。 |
-| `localPlaybackSpeed` | `float` | `1` | 播放速度，范围为 0.5 到 2。`2` 表示每秒播过两秒的视频内容。 |
-| `ProjectionTexture` | `RenderTexture` | 无 | 输出纹理。你可以点击 Inspector 中的 Create Sample Render Texture 按钮创建一张。视频会保持原始宽高比，必要时加黑边以适应纹理。 |
-| `subtitleTextComponents` | `List<Text>` | 空 | CCK 中指定字幕文本组件的字段。当前游戏构建版本没有对应字段，字幕显示在播放器自带的界面里。 |
-
-:::note[Coming in public-nightly]
-从构建版本 27128313（2026 年 12 月 3 日）开始，使用 VLC 解码器的玩家也能使用 `localPlaybackSpeed` 调整播放速度。此前 VLC 只接受与当前速度相同的设置，因此始终按正常速度播放。现在，如果请求的速度与当前速度相差不超过 0.005，两种解码器都会跳过调速。VLC 也改用精确定位，取代了快速定位。
-:::
-
-:::note[Coming in public-nightly]
-从构建版本 27128313（2026 年 12 月 3 日）开始，开启 Network Sync 后，当你开始观看时，播放器会先向游戏服务器请求同步并等待回复。如果服务器拒绝同步请求，播放器就会在本地播放原有 URL 指向的视频。暂停非直播视频时，播放器会立即向实例发送当前播放进度。暂停期间执行同步定位时也会立即发送进度。播放器跳转以纠正进度偏差后，会等待五秒才进行下一次此类纠正。
-:::
-
-## 音频
+## 常规设置 [#general]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | 初始音量，范围为 0 到 1。 |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | 见下表。你可以在运行时用 `SetAudioMode` 切换模式。 |
-| `customAudioSource` | `AudioSource` | 无 | `AudioSource` 模式使用的模板。 |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | 空 | `RoomScale` 模式使用的扬声器。每个条目都有一个 `type`（声道）和一个 `audioSource`。 |
+| `playerId` | `string` | 新生成的 GUID | 隐藏字段，由 `Reset()` 生成，作为同步时使用的播放器标识。 |
+| `syncEnabled` | `bool` | `true` | Inspector 中显示为 Network Sync，用于在实例内同步 URL、播放状态和播放进度。 |
+| `autoplay` | `bool` | `false` | Inspector 中显示为 Play On Awake。启动时若没有其他视频正在播放，播放器会播放 `playOnAwakeObject` 指定的视频。若未指定，则播放第一个播放列表中的首个视频。 |
+| `interactiveUI` | `bool` | `true` | 用于显示内置的视频库界面，需先设置 `videoPlayerUIPosition`。 |
+| `videoPlayerUIPosition` | `Transform` | 无 | 界面的父级，可使用空的游戏对象。通过移动或缩放该对象调整界面的位置与大小，编辑器会在对应位置显示界面的线框轮廓。 |
+| `localPlaybackSpeed` | `float` | `1` | 播放速度可设为 0.5 至 2，设为 `2` 时，每秒播放两秒的视频内容。 |
+| `ProjectionTexture` | `RenderTexture` | 无 | 视频画面输出到这张纹理，可通过 Inspector 中的 Create Sample Render Texture 按钮创建。视频保持原有宽高比，必要时用黑边填充纹理中未被画面占用的区域。 |
+| `subtitleTextComponents` | `List<Text>` | 空 | CCK 用此字段指定显示字幕的文本组件。当前游戏版本没有对应字段，字幕由播放器自己的界面显示。 |
+
+:::note[public-nightly 分支预览]
+自构建版本 27128313（2026 年 12 月 3 日）起，使用 VLC 解码器时，`localPlaybackSpeed` 也能调整播放速度。此前 VLC 只接受与当前速度相同的值，因而始终以正常速度播放。两种解码器现在都会在请求速度与当前速度相差不超过 0.005 时跳过调速，VLC 也已改用精确定位，取代原先的快速定位。
+:::
+
+:::note[public-nightly 分支预览]
+自构建版本 27128313（2026 年 12 月 3 日）起，启用 Network Sync 后，开始观看的客户端会等待游戏服务器回复同步请求，收到拒绝回复后才会在本地播放原有 URL 对应的视频。暂停非直播视频时，或在暂停期间执行同步定位时，播放器都会立即将当前播放进度发给实例。播放器通过跳转修正一次进度偏差后，会至少间隔 5 秒再进行下一次此类修正。
+:::
+
+## 音频 [#audio]
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | 开始播放时的音量，可设为 0 至 1。 |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | 各模式见下表，运行时可调用 `SetAudioMode` 切换。 |
+| `customAudioSource` | `AudioSource` | 无 | 用作 `AudioSource` 模式的音源模板。 |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | 空 | 用于 `RoomScale` 模式的扬声器列表，每项以 `type` 指定声道，以 `audioSource` 指定音源。 |
 
 | `AudioMode` | 运行方式 |
 | --- | --- |
-| `Direct`（2） | 普通 2D 音频，无需设置。（数值 1 对应旧版 Direct2D 模式。） |
-| `AudioSource`（3） | 游戏在运行时创建一个子级音源，并复制 `customAudioSource` 的设置，例如衰减和距离范围，所以模板本身可以保持禁用。 |
-| `RoomScale`（4） | 实验性模式。5.1 或 7.1 音频的每个声道各用一个扬声器，立体声在这个模式下效果较差。你可以用 `Assets/CVR.CCK/Samples/VideoPlayer/` 下的 `VideoPlayerRoomScaleAudioPrefab` 示例开始配置。 |
+| `Direct`（2） | 直接输出 2D 音频，无需额外配置。数值 1 对应旧版 Direct2D 模式。 |
+| `AudioSource`（3） | 游戏会在运行时创建子级音源，并从 `customAudioSource` 复制衰减、距离范围等设置，因此模板本身可保持禁用。 |
+| `RoomScale`（4） | 实验性模式，5.1 或 7.1 音频的每个声道各对应一个扬声器，立体声在此模式下的音质较差。可从 `Assets/CVR.CCK/Samples/VideoPlayer/` 下的 `VideoPlayerRoomScaleAudioPrefab` 示例着手配置。 |
 
-Room Scale 扬声器使用以下声道类型（`AudioChannelMaskFlags`）：`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight`。
+Room Scale 模式可为扬声器指定以下声道（`AudioChannelMaskFlags`）：`FrontLeft`、`FrontRight`、`FrontCenter`、`LowFrequency`、`BackLeft`、`BackRight`、`SideLeft`、`SideRight`。
 
-## 播放列表
+## 播放列表 [#playlists]
 
-`entities` 是一个 `List<CVRVideoPlayerPlaylist>`。每个播放列表都有 `playlistTitle`、`playlistThumbnailUrl` 和 `playlistVideos`。列表里的每个视频（`CVRVideoPlayerPlaylistEntity`）都有以下字段。
+播放列表集合 `entities` 的类型为 `List<CVRVideoPlayerPlaylist>`。每个列表都包含标题 `playlistTitle`、缩略图 URL `playlistThumbnailUrl` 和视频列表 `playlistVideos`，其中每个视频条目（`CVRVideoPlayerPlaylistEntity`）均包含下表所列的字段。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `videoTitle` | `string` | 界面上显示的标题。 |
-| `videoUrl` | `string` | 视频 URL。 |
-| `thumbnailUrl` | `string` | 缩略图 URL。 |
-| `introEndInSeconds` | `int` | 片头结束的时间点。 |
-| `creditsStartInSeconds` | `int` | 片尾字幕开始的时间点。 |
+| `videoTitle` | `string` | 播放器界面中显示的视频标题。 |
+| `videoUrl` | `string` | 视频的播放地址（URL）。 |
+| `thumbnailUrl` | `string` | 视频缩略图的 URL。 |
+| `introEndInSeconds` | `int` | 片头结束时的播放位置。 |
+| `creditsStartInSeconds` | `int` | 片尾字幕开始时的播放位置。 |
 
-要让某个视频在启动时播放，请在该视频上选择 Set as Play On Awake Object，将它存入 `playOnAwakeObject`。你可以用 Remove Play On Awake Object 清除这项设置。
+对某个视频选择 Set as Play On Awake Object，可将它存入 `playOnAwakeObject`，作为启动时播放的视频。选择 Remove Play On Awake Object 可清除此设置。
 
-## 事件
+## 事件 [#events]
 
 | 名称 | 触发时机 |
 | --- | --- |
-| `startedPlayback` | 开始播放时。 |
-| `finishedPlayback` | 视频播放结束时。 |
-| `pausedPlayback` | 暂停播放时。 |
-| `setUrl` | 设置新 URL 时。 |
+| `startedPlayback` | 播放器开始播放时。 |
+| `finishedPlayback` | 视频播完时。 |
+| `pausedPlayback` | 播放器进入暂停状态时。 |
+| `setUrl` | 播放器设定新 URL 时。 |
 
-:::note[Coming in public-nightly]
-从构建版本 27128313（2026 年 12 月 3 日）开始，如果播放器在视频加载完成时处于暂停状态，它会保持暂停并触发 `pausedPlayback`，此时不会触发 `startedPlayback`。使用 VLC 解码器时，视频也会保持静音，直到你开始播放。
+:::note[public-nightly 分支预览]
+自构建版本 27128313（2026 年 12 月 3 日）起，若视频加载完成时播放器处于暂停状态，播放器会保持暂停，此时触发的事件为 `pausedPlayback`，取代原先的 `startedPlayback`。使用 VLC 解码器时，音频会在开始播放前一直保持静音。
 :::
 
-游戏构建版本还包含 `subtitleChange` 事件，每当字幕行变化时触发。CCK 组件暂未公开这个事件。所有事件都要经过内容过滤器的 UnityEvent 检查。
+游戏中还定义了 `subtitleChange` 事件，字幕切换到另一行时触发，CCK 组件暂未公开此事件。所有事件均须通过内容过滤器对 UnityEvent 的检查。
 
-## 方法
+## 方法 [#methods]
 
-你可以在 UnityEvent 中调用 CCK 的 `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)` 和 `SetAudioMode(int)`。游戏构建版本还提供更多方法和属性，其中包括下表所列的成员。
+UnityEvent 可调用 CCK 提供的 `Play()`、`Pause()`、`Previous()`、`Next()`、`SetUrl(string)`、`SetNetworkSync(bool)` 和 `SetAudioMode(int)`。游戏还提供更多成员，部分见下表。
 
 | 成员 | 说明 |
 | --- | --- |
-| `SetVolume(float)` | 调整音量。 |
-| `SetTime(double)` | 跳转到指定的播放时间。 |
-| `SetVideo(playlist, video)` | 选择播放列表中的一个条目。 |
-| `SetMaxResolution(int)` | 设置视频流的最高分辨率（144 到 1440 及更高，默认 720p）。 |
-| `SetYTAudioOnly(bool)` | 设置是否只播放音频流。 |
-| `SetBuiltinWhitelistUrl(string)` | 设置 URL。URL 必须在内置白名单内，否则设置失败。 |
-| `SetControlPermission(permission)` | 更改谁可以控制播放器（`ControlPermission`）。 |
-| `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 读取播放器状态。播放器初始化前，大多数属性会返回 `null`。 |
+| `SetVolume(float)` | 设置播放音量。 |
+| `SetTime(double)` | 将播放进度跳转到指定时间。 |
+| `SetVideo(playlist, video)` | 从播放列表中选定一个视频条目。 |
+| `SetMaxResolution(int)` | 设置视频流的分辨率上限，最低可设为 144，最高可设为 1440 或更高，默认为 720p。 |
+| `SetYTAudioOnly(bool)` | 设置是否仅使用音频流。 |
+| `SetBuiltinWhitelistUrl(string)` | 设置 URL，若该 URL 未列入内置白名单，则设置失败。 |
+| `SetControlPermission(permission)` | 通过 `ControlPermission` 指定哪些玩家可以操作播放器。 |
+| `IsPlaying`、`PlayerState`、`Time`、`CurrentVideoUrl`、`CurrentPlaylist`、`CurrentPlaylistVideo` | 用于读取播放状态、进度和当前视频等信息的属性，其中大多数在播放器初始化之前返回 `null`。 |
 
-在本地设置 URL 时，每 20 秒最多可调用 10 次。如果 URL 不受 URL 策略信任，播放器会在播放前让用户确认。
+在本地设置 URL 的操作每 20 秒最多可调用 10 次。URL 若未获 URL 策略信任，则须经玩家确认后才能播放。
 
-## 支持的媒体
+## 支持的媒体格式 [#supported-media]
 
-播放器使用 AVPro Video。有关支持的格式和编解码器，请查阅 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html)。
+播放功能由 AVPro Video 提供，支持的媒体格式和编解码器以 [AVPro 支持的媒体列表](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) 为准。
 
-## 相关组件
+## 相关组件 [#related]
 
-另见 [CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver) 和 [CVR LTCGI Adapter](cvr-ltcgi-adapter)。
+另可参阅 [CVR World](cvr-world)、[CVR Audio Material Parser](cvr-audio-material-parser)、[CVR Audio Driver](cvr-audio-driver) 和 [CVR LTCGI Adapter](cvr-ltcgi-adapter)。
 
-## 源代码
+## 实现 [#source]
 
-相关代码是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` 和 `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`。
+实现位于 `Assembly-CSharp.dll`，涉及 `ABI.CCK.Components.CVRVideoPlayer`、`ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` 和 `ABI_RC.Core.Util.ContentFiltering.ContentPermissions`。

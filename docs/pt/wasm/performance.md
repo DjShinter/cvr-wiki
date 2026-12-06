@@ -1,15 +1,15 @@
 ---
 title: Desempenho
-description: "Melhore o desempenho de scripts WASM no CVR com menos chamadas entre a VM e o host, valores em cache e menos alocações por quadro."
+description: "Como reduzir o custo das chamadas entre a VM e o host, reutilizar valores em cache e evitar alocações por quadro em scripts WASM do CVR."
 tags: [wasm, performance]
 sourceHash: "bca39a300405"
 ---
 
-Em um script WASM do CVR, o que mais pesa costuma ser a comunicação entre o módulo e o host. Cada chamada ao Unity ou ao CVR passa pela conversão de dados na camada que registra os bindings. Cálculos dentro do módulo (`Mathf`, `Vector3`, LINQ sobre coleções locais) custam bem menos. Guarde em cache os valores que você leu, agrupe operações em uma chamada quando a API permitir e evite alocações no código que roda a cada quadro.
+A comunicação entre o módulo e o host costuma ser a principal fonte de lentidão em scripts WASM do CVR, pois cada chamada ao Unity ou ao CVR exige a conversão de dados pela camada de bindings. Em comparação, as operações que ficam no módulo custam pouco (`Mathf`, `Vector3`, LINQ sobre coleções do próprio módulo). Para reduzir o custo de execução, guarde em cache os valores já consultados, use APIs que agrupam operações quando estiverem disponíveis e evite alocações no código executado a cada quadro.
 
-## Custo da interoperabilidade
+## Custo da interoperabilidade [#the-interop-cost-model]
 
-Uma chamada do seu script à API do Unity ou do CVR segue, em geral, estas etapas.
+Cada chamada do script à API do Unity ou do CVR percorre, em linhas gerais, as etapas abaixo.
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -23,13 +23,13 @@ Uma chamada do seu script à API do Unity ou do CVR segue, em geral, estas etapa
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Cada ida e volta tem esse custo, e todo o tempo gasto conta para o limite de processamento da VM. Props e avatares têm até 50 ms por chamada e 50 ms por segundo. Mundos têm até 200 ms por chamada e 200 ms por segundo. Se o script gastar mais rápido do que a cota de processamento se repõe, ele esgota a cota e fica restrito ao mínimo por chamada (2 ms ou 10 ms). Veja os detalhes em [Limites](limits.md#compute-budget).
+Todo o tempo gasto em cada ida e volta entre o módulo e o host conta para o limite de processamento da VM, que é de até 50 ms por chamada e 50 ms por segundo para props e avatares, e de até 200 ms por chamada e 200 ms por segundo para mundos. Quando o script consome tempo de processamento mais rápido do que a VM repõe a cota, o saldo se esgota e a VM passa a conceder apenas o mínimo por chamada (2 ms ou 10 ms). Consulte os detalhes em [Limites](limits.md#compute-budget).
 
-## Guarde em cache os valores que você leu
+## Cache de valores consultados [#cache-what-you-fetched]
 
-Ler uma propriedade do host a cada uso custa uma ida e volta por leitura. Leia uma vez, guarde o valor em uma variável local e reutilize-o.
+Cada leitura de uma propriedade do host exige uma ida e volta entre o módulo e o host. Quando o mesmo valor é usado várias vezes, leia a propriedade uma vez e guarde o resultado em uma variável local para reutilizá-lo.
 
-### Leituras repetidas
+### Leituras repetidas [#bad]
 
 ```csharp
 void Update()
@@ -40,7 +40,7 @@ void Update()
 }
 ```
 
-### Referência em cache
+### Referência em cache [#good]
 
 ```csharp
 void Update()
@@ -50,7 +50,7 @@ void Update()
 }
 ```
 
-Mantenha os valores em cache pelo maior tempo em que ainda forem úteis.
+Mantenha o valor em cache no escopo mais amplo em que ainda fizer sentido reutilizá-lo.
 
 | Quando | O que guardar em cache |
 |-------|---------------|
@@ -58,9 +58,9 @@ Mantenha os valores em cache pelo maior tempo em que ainda forem úteis.
 | Uma vez por evento | Referências temporárias que só aquele manipulador de eventos usa, como o `gameObject` do collider ou o identificador interno do avatar de um jogador. |
 | Nunca em Update | Buscas como `GameObject.Find` a cada quadro. |
 
-## Use APIs que agrupam operações
+## APIs que agrupam operações [#use-batched-apis]
 
-Uma chamada que leva todos os dados custa menos que várias chamadas escalares, cada uma com sua própria passagem entre o módulo e o host.
+Passar todos os dados em uma única chamada custa menos do que passá-los um a um, pois cada chamada separada exige uma ida e volta entre o módulo e o host.
 
 | Operações separadas | Operação agrupada |
 | --- | --- |
@@ -69,11 +69,11 @@ Uma chamada que leva todos os dados custa menos que várias chamadas escalares, 
 | Leitura ou escrita elemento por elemento em um array grande | Faça uma única chamada a `ReadBlock` / `WriteBlock` com um `Span<T>`. |
 | `a.position.x`, `a.position.y`, `a.position.z` | Leia `a.position` uma vez e guarde o resultado em um `Vector3` local. |
 
-Antes de usar propriedades escalares, consulte a [Referência da API](/wasm/api/) para ver se há uma variante que agrupa as operações.
+Antes de recorrer a propriedades escalares, consulte a [Referência da API](/wasm/api/) para verificar se há uma chamada que agrupe as operações.
 
-## Faça os cálculos no módulo
+## Processamento no módulo [#push-computation-into-the-guest]
 
-Operações em C# puro, como cálculos, manipulação de strings, ordenação, análise de dados e LINQ sobre coleções locais, rodam inteiramente dentro do módulo WASM, sem fazer chamadas ao host. Elas rodam com a mesma velocidade do .NET compilado com AOT. Leia os valores de que você precisa uma vez, faça o trabalho no módulo e grave o resultado em uma única operação.
+Operações em C# puro, como cálculos, manipulação de strings, ordenação, análise sintática e consultas LINQ sobre coleções do módulo, são executadas inteiramente no WASM à mesma velocidade do .NET compilado com AOT, sem chamadas ao host. Leia os valores necessários uma única vez, processe-os no módulo e escreva o resultado de volta no host em uma só chamada.
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -85,7 +85,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-Compare com a versão que volta ao host para cada coordenada.
+Compare o exemplo com a versão abaixo, que volta ao host para acessar cada coordenada.
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -95,11 +95,11 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Evite alocações por quadro
+## Alocações por quadro [#watch-per-frame-allocations]
 
-Cada `new T[]`, interpolação de `string` ou chamada LINQ a `.ToArray()` aloca memória. O coletor de lixo roda na única thread do módulo. Se a coleta demorar, a chamada pode atingir o limite de época.
+Operações como `new T[]`, interpolação de `string` e chamadas a `.ToArray()` do LINQ alocam memória a cada execução. Como o coletor de lixo usa a única thread do módulo, uma coleta demorada pode fazer a chamada atingir o limite de tempo do mecanismo de interrupção por épocas.
 
-### Alocações a evitar em `Update` / `FixedUpdate`
+### Alocações a evitar em `Update` e `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
 
 | Código | Custo |
 |------|------|
@@ -108,7 +108,7 @@ Cada `new T[]`, interpolação de `string` ou chamada LINQ a `.ToArray()` aloca 
 | `new` com um tipo por referência | Aloca memória. Prefira estruturas, que são tipos por valor. |
 | Closure que captura variáveis locais (`() => localVar`) | Aloca uma instância da closure. |
 
-Se você precisa de espaço temporário a cada quadro, aloque o buffer uma vez e guarde-o no comportamento.
+Quando o código precisar de espaço temporário a cada quadro, aloque o buffer uma única vez e mantenha-o no comportamento.
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -120,11 +120,11 @@ void Update()
 }
 ```
 
-## Escute só os eventos que você usa
+## Seleção de eventos [#dont-subscribe-what-you-dont-need]
 
-Durante a build, a busca por métodos de evento ativa um bit para cada nome encontrado. Para cada bit ativado, o host dispara o evento correspondente na sua VM. Se você definir `OnPlayerTriggerEnter(Player)` em um comportamento que não usa gatilhos, ainda vai pagar o custo da chamada toda vez que um jogador atravessar qualquer gatilho na raiz do conteúdo. Métodos de evento vazios ou esquecidos também têm custo em tempo de execução. Apague os que você não usa.
+Durante a build, a etapa que procura métodos de evento ativa um bit para cada nome encontrado, e cada bit ativo indica que o host deve encaminhar o evento correspondente à VM. Se um comportamento define `OnPlayerTriggerEnter(Player)` sem usar gatilhos, a chamada ainda tem um custo toda vez que um jogador atravessa qualquer gatilho sob a raiz do conteúdo. Remova os métodos de evento que não são usados, pois até os que estão vazios ou sobraram de uma versão anterior têm custo em tempo de execução.
 
-## Faça a leitura na fase certa
+## Escolha da fase de execução [#sample-at-the-right-phase]
 
 | Fase | Quando usar |
 |-------|---------|
@@ -132,15 +132,15 @@ Durante a build, a busca por métodos de evento ativa um bit para cada nome enco
 | `FixedUpdate` | Para operações que dependem da física. No CVR, `Time.fixedDeltaTime` varia com a taxa de atualização da tela (de 30 Hz a 144 Hz), então evite presumir que ela seja de 50 Hz. |
 | `Update` | Para tarefas visuais, leitura de entrada e reações que não dependem da física. |
 
-A 60 Hz, 20 comportamentos simples com `Update` e duas chamadas ao host cada somam 2400 chamadas por segundo. Essa carga é fácil de sustentar. Com 200 comportamentos usando `Update` e 20 chamadas ao host cada, são 240 000 chamadas por segundo. Nessa escala, o impacto já é mensurável.
+A 60 Hz, 20 comportamentos simples com duas chamadas ao host por `Update` somam 2400 chamadas por segundo, uma carga fácil de sustentar. Já com 200 comportamentos e 20 chamadas ao host por `Update`, o total chega a 240 000 chamadas por segundo, com impacto mensurável.
 
-## Medição de desempenho
+## Medição de desempenho [#profiling]
 
-O módulo ainda não tem uma ferramenta própria de perfil de desempenho, então meça por outros meios. Ler `Time.realtimeSinceStartup` antes e depois de um trecho custa uma chamada ao host por leitura, com custo praticamente desprezível diante do que você mede. `System.Diagnostics.Stopwatch` também funciona dentro do módulo para medir intervalos dentro de uma mesma chamada, pois lê o relógio do WASI (`clock_time_get`, definido em `WasmStubs`). Use `Debug.Log` com moderação enquanto mede, porque registrar logs também exige uma chamada ao host.
+Como ainda não há uma ferramenta de perfil de desempenho no módulo, use medições indiretas. Leia `Time.realtimeSinceStartup` antes e depois do trecho a medir. Cada leitura exige uma chamada ao host, cujo custo é praticamente desprezível em relação ao tempo medido. Para medir intervalos dentro de uma mesma chamada, também é possível usar `System.Diagnostics.Stopwatch` no módulo, pois ele consulta o relógio do WASI (`clock_time_get`, definido em `WasmStubs`). Durante a medição, use `Debug.Log` com moderação, já que gravar no log também exige uma chamada ao host.
 
-## Exemplo prático (padrão oficial)
+## Exemplo prático da equipe do CVR [#worked-example-official-pattern]
 
-O exemplo segue a orientação da equipe do CVR.
+A própria equipe do CVR apresenta o exemplo abaixo em suas orientações.
 
 ```csharp
 private void OnWillRenderObject()
@@ -157,8 +157,8 @@ private void OnWillRenderObject()
 }
 ```
 
-O exemplo reduz para quatro chamadas ao host uma operação que poderia exigir seis ou mais, além de deixar a lógica mais fácil de ler.
+Nesse exemplo, bastam quatro chamadas ao host para uma operação que exigiria seis ou mais com acessos separados, e a lógica fica mais fácil de acompanhar.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Limites](limits.md) explica o limite de processamento e quando ele interrompe o script. [Ciclo de vida em tempo de execução](runtime-lifecycle.md) mostra em que momento o host dispara os eventos. [Eventos](events.md) descreve os eventos de fim de fase e a ordem de execução.
+A página [Limites](limits.md) explica o limite de processamento e em que condições ele interrompe a execução do script. [Ciclo de vida em tempo de execução](runtime-lifecycle.md) indica em que momento o host encaminha os eventos, e [Eventos](events.md) descreve os eventos de fim de fase e a ordem de execução.

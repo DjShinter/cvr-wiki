@@ -1,22 +1,22 @@
 ---
 title: "02: Napsautuslaskuri"
-description: Käyttöliittymän painike kasvattaa TextMeshPro-tekstissä näkyvää laskuria Unityn pysyvän kutsun uudelleenkytkennän kautta.
+description: Painike kasvattaa TextMeshProlla näytettävää laskuria, kun Unityn pysyvä kutsu kytketään WASM-skriptiin.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-Tässä esimerkissä käyttöliittymän painike kutsuu WASM-skriptiä. Tapahtuman `UnityEngine.UI.Button.onClick` pysyvä kutsu kohdistuu `ClickCounter`-käyttäytymiskomponentin `public`-metodiin, jolla on attribuutti `[ExternallyVisible]`. CCK kytkee kutsun koonnissa uudelleen, ja napsautus välittyy WASM-vierasmoduulille kutsuna `TriggerScriptEvent("OnClicked")`. Laskurin arvo näkyy `TextMeshProUGUI`-tekstissä.
+Esimerkissä käyttöliittymän painike kutsuu WASM-skriptiä ja kasvattaa laskurin arvoa. Tapahtuman `UnityEngine.UI.Button.onClick` pysyvän kutsun kohteena on `ClickCounter`-komponentin `public`-metodi, joka on merkitty attribuutilla `[ExternallyVisible]`. CCK kytkee kutsun koonnissa uudelleen, jotta painikkeen napsautus välittyy WASM-vierasmoduuliin kutsuna `TriggerScriptEvent("OnClicked")`. Laskurin lukema näkyy `TextMeshProUGUI`-komponentissa.
 
-## Skenen valmistelu (maailman konteksti)
+## Maailman skenen valmistelu [#scene-setup-world-context]
 
-Luo maailmakoordinaatistossa näkyvä `Canvas` ja lisää sen alle kaksi lapsiobjektia, joissa on komponentit `Button` (`UnityEngine.UI.Button`) ja lukeman näyttävä `TextMeshProUGUI`. Voit lisätä toisen `Button`-komponentin laskurin nollaamista varten.
+Luo maailmakoordinaatistossa renderöitävä `Canvas` ja lisää sen alle kaksi lapsiobjektia. Lisää toiseen `Button` (`UnityEngine.UI.Button`) ja toiseen laskurin lukeman näyttävä `TextMeshProUGUI`. Lisää halutessasi toinen `Button` laskurin nollaamista varten.
 
-Lisää GameObject, jossa on `ClickCounter`-komponentti, ja vedä lukeman tekstikomponentti `Display`-kenttään. Valitse painikkeen **OnClick ()** -luettelossa kohteeksi `ClickCounter`-komponentti ja metodiksi `OnClicked`. Jos lisäsit nollauspainikkeen, valitse sen luettelossa metodiksi `OnResetClicked`. Lisää `CCKWasmProjectDescriptor` sisältöjuureen eli maailman juuriobjektiin.
+Lisää GameObject, jossa on `ClickCounter`-komponentti, ja vedä lukeman näyttävä tekstikomponentti `Display`-kenttään. Aseta painikkeen **OnClick ()** -luettelossa kutsun kohteeksi `ClickCounter` ja valitse metodiksi `OnClicked`. Jos skenessä on myös nollauspainike, valitse sen vastaavassa luettelossa saman komponentin metodi `OnResetClicked`. Lisää `CCKWasmProjectDescriptor` sisällön juuriobjektiin eli maailman juuriobjektiin.
 
-Skripti toimii ilman viitettä painikkeeseen. `UnityEngine.UI.Button` ei kuulu Unityn rajapinnan sidontoihin, joten kytkentä hoidetaan kokonaan pysyvillä kutsuilla.
+Skripti ei missään vaiheessa säilytä viitettä painikkeeseen, sillä `UnityEngine.UI.Button` ei kuulu WASMille sidottuun Unity-rajapintaan. Kytkentä perustuu kokonaan Unityn pysyviin kutsuihin.
 
-## Koodi
+## Koodi [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Lähdetiedosto on `examples/02_ClickCounter.cs`.
+Esimerkin koodi on tiedostossa `examples/02_ClickCounter.cs`.
 
-## Mitä koonnissa tapahtuu
+## Kutsun uudelleenkytkentä koonnissa [#what-happens-at-build-time]
 
-Kun `Button.onClick`-tapahtuman `PersistentCall`-kutsu kohdistuu `WasmBehaviour`-komponenttiin, `m_Target` ohjataan saman GameObjectin korvaavaan `WasmRuntimeBehaviour`-komponenttiin. Kentän `m_MethodName` arvoksi tulee `TriggerScriptEvent`, kun takaisinkutsu ei palauta arvoa, kuten `OnClicked`. Alkuperäinen metodinimi `"OnClicked"` tallennetaan kenttään `m_StringArgument`.
+Kun `Button.onClick`-tapahtuman `PersistentCall` kohdistuu `WasmBehaviour`-komponenttiin, CCK vaihtaa kentän `m_Target` kohteeksi samalla GameObjectilla olevan korvaavan `WasmRuntimeBehaviour`-komponentin. Jos takaisinkutsu ei palauta arvoa, CCK asettaa kentän `m_MethodName` arvoksi `TriggerScriptEvent`. Esimerkiksi takaisinkutsun `OnClicked` nimi tallennetaan merkkijonona `"OnClicked"` kenttään `m_StringArgument`.
 
-Ajon aikana napsautus kutsuu metodia `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, joka välittää metodin nimen vierasmoduulin vientiin `scripting_call_trigger_script_event`. Koonnissa luotu välityskoodi etsii tämän käyttäytymiskomponentin metodin `OnClicked` ja kutsuu sitä. Välityskoodi löytää vain attribuutilla `[ExternallyVisible]` merkityt metodit, joten lisää attribuutti jokaiseen UnityEventin kohdemetodiin.
+Ajon aikana painikkeen napsautus käynnistää kutsun `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, joka välittää metodin nimen vierasmoduulin vientiin `scripting_call_trigger_script_event`. Koonnissa luotu kutsunvälittäjä hakee sitten kyseiseltä käyttäytymiskomponentilta metodin `OnClicked` ja kutsuu sitä. Lisää attribuutti `[ExternallyVisible]` jokaiseen UnityEventin kohdemetodiin, sillä kutsunvälittäjä voi kutsua vain sillä merkittyjä metodeja.
 
-[Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md) kuvaa koko mekanismin, myös tyypitetyn argumentin välittämiseen käytettävän kahden kutsun mallin.
+Koko kytkentä kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md), jossa käsitellään myös tyypitetyn argumentin välittäminen kahdella kutsulla.
 
-## Esimerkkejä tyypitetyistä argumenteista
+## Tyypitettyjen argumenttien esimerkit [#typed-argument-examples]
 
 | Metodi | Uudelleenkytkentä |
 | --- | --- |
 | `AddAmount(int)` | Anna Inspectorissa kiinteä int-argumentti. Koonti lisää kutsuparin `set__InternalEventIntArg(42)` ja `TriggerScriptEventInt("AddAmount")`. |
 | `SetLabel(string)` | Käytä samaa tapaa. Kutsupari on `set__InternalEventStringArg` ja `TriggerScriptEventString`. |
 
-Argumentillisen metodin voi kytkeä uudelleen vain, jos sillä on yksi argumentti. Katso tarkat säännöt kohdasta [Skriptin omat tapahtumat UnityEvent-kytkennöissä](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Uudelleenkytkentä tukee argumentillisia metodeja, kunhan metodille välitetään vain yksi argumentti. Tarkat säännöt ovat kohdassa [Skriptin omat tapahtumat käyttöliittymän UnityEvent-kytkennöissä](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## Käyttöoikeusmalli
+## Käyttöoikeusmalli [#permission-model]
 
-Unityn syöte käynnistää tapahtuman `Button.onClick`. Kutsu etenee pysyvän kutsun, `WasmRuntimeBehaviour`-komponentin ja vierasmoduulin viennin kautta metodiisi. Kenttään `TextMeshProUGUI.text` kirjoittaminen edellyttää, että teksti kuuluu omaan sisältöösi (käyttöalue `Self`). Samassa maailmassa oleva teksti täyttää ehdon.
+Unity välittää syötteen ensin tapahtumaksi `Button.onClick`, josta kutsu etenee kohdemetodiin pysyvän kutsun, `WasmRuntimeBehaviour`-komponentin ja vierasmoduulin viennin kautta. Arvon asettaminen ominaisuuteen `TextMeshProUGUI.text` edellyttää, että tekstikomponentti kuuluu skriptin omaan sisältöön (käyttöalue `Self`). Samassa maailmassa oleva tekstikomponentti täyttää ehdon.
 
-## Kokeile itse
+## Lisäkokeilut [#things-to-try]
 
-Voit lisätä toisen `TextMeshProUGUI`-tekstin, joka näyttää viimeisestä napsautuksesta kuluneen ajan. Laske aika `Time.time`-arvojen erotuksesta metodissa `Update`. Voit käyttää myös liukusäädintä. Kytke sen `onValueChanged(float)` `public`-metodiin, jolla on attribuutti `[ExternallyVisible]` ja allekirjoitus `void SetStep(float)`. Uudelleenkytkentä toimii yksittäisellä liukulukuargumentilla. Jos haluat säilyttää lukeman istuntojen välillä, yhdistä tämä esimerkki ohjeeseen [05: Tiedostoon tallentava muistio](05-file-storage-notepad.md).
+Lisää halutessasi toinen `TextMeshProUGUI`-komponentti näyttämään viimeisimmästä napsautuksesta kulunutta aikaa ja laske aika `Time.time`-arvojen erotuksena metodissa `Update`. Kokeile myös liukusäädintä kytkemällä sen tapahtuma `onValueChanged(float)` `public`-metodiin, jolla on attribuutti `[ExternallyVisible]` ja allekirjoitus `void SetStep(float)`. Kytkentä toimii, koska metodille välitetään yksi liukulukuargumentti. Säilytä laskurin lukema istuntojen välillä yhdistämällä tähän esimerkki [05: Tiedostoon tallentava muistio](05-file-storage-notepad.md).
 
-[Tapahtumat](../events.md) luettelee argumenttityypit, joita skriptin metodi voi ottaa vastaan.
+Skriptin metodille voi välittää sivulla [Tapahtumat](../events.md) lueteltujen tyyppien argumentteja.

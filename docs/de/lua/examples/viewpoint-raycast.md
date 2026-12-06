@@ -1,13 +1,13 @@
 ---
-title: "Raycast ab der Blickposition"
-description: "Ein Avatar-Skript, das ab der Blickposition des Avatarträgers einen Raycast gegen die Layer für Wasser und andere Spieler ausführt."
+title: "Raycast von der Blickposition aus"
+description: "Ein Avatar-Skript nutzt die Blickposition als Ursprung für einen Raycast, der die Layer für Wasser und andere Spieler prüft."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Dieses Avatar-Skript sendet einen Strahl von der Blickposition des Avatarträgers aus und schreibt die Treffer ins Log. Es läuft nur auf einem Avatar und nur beim Träger. In allen anderen Fällen beendet und zerstört es sich selbst.
+Das Skript sendet einen Strahl von der Blickposition des Avatarträgers aus und protokolliert, worauf er trifft. Es läuft ausschließlich auf Avataren und nur auf dem Client des Avatarträgers. In allen anderen Fällen entfernt es beim Start seine eigene Instanz.
 
-Der Strahl trifft nur Collider anderer Spieler und den Layer für Wasser. Der Raycast läuft nur, solange dein Kernparameter `Toggle` auf `1` steht. Den Wert kannst du im Big Menu einstellen.
+Der Raycast berücksichtigt nur die Collider anderer Spieler und den Layer für Wasser. Er wird nur ausgeführt, solange der Kernparameter `Toggle` des Avatarträgers auf `1` steht. Der Wert lässt sich im Big Menu einstellen.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Erwartete Ausgabe
+## Erwartete Ausgabe [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

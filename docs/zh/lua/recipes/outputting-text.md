@@ -1,13 +1,13 @@
 ---
-title: "在 UI 中显示文本"
-description: "用 Lua 设置 TextMeshPro、TextMeshProUGUI 或旧版 UI Text 组件的文本。"
+title: "UI 文本显示"
+description: "通过 Lua 修改 TextMeshPro、TextMeshProUGUI 或旧版 UI Text 组件显示的文本。"
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-要用脚本显示文本，先绑定承载文本的 GameObject，将它命名为 `textGameObject`。再按名称获取上面的 `TMPro.TextMeshPro`、`TMPro.TextMeshProUGUI` 或 `UnityEngine.UI.Text` 组件，并设置 `text`。文本对象必须位于你自己的内容中，运行时会拒绝对内容外部对象的写入。
+要通过脚本显示文本，先绑定承载文本组件的游戏对象，将绑定项命名为 `textGameObject`，再按类型名获取其 `TMPro.TextMeshPro`、`TMPro.TextMeshProUGUI` 或 `UnityEngine.UI.Text` 组件，并设置 `text` 属性。文本对象必须位于脚本所在的内容中，因为运行时会拒绝写入该内容以外的对象。
 
-## TextMeshPro（不使用 Canvas）
+## TextMeshPro（无 Canvas） [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro（使用 Canvas）
+## TextMeshPro（有 Canvas） [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## 旧版 Unity UI Text（不推荐）
+## 旧版 Unity UI Text（不推荐） [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

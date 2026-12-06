@@ -1,16 +1,18 @@
 ---
 title: Visuaalinen romaani tai kuvakäsikirjoitus
-description: Maailmaan sijoitettava pieni tarinamoottori, joka näyttää tekstin merkki kerrallaan ja antaa pelaajan valita kahden tarinahaaran välillä.
+description: Maailmaan sijoitettava pieni tarinamoottori, joka näyttää dialogin merkki kerrallaan ja tarjoaa haarautumiskohdissa kaksi vaihtoehtoa.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-Tällä pienellä tarinamoottorilla voit toteuttaa maailmaan haarautuvaa dialogia esimerkiksi visuaalista romaania tai kuvakäsikirjoitusta varten. Tarina koostuu `DialogNode`-tietuerakenteiden taulukosta, jota muokkaat Inspectorissa. Jokaisessa dialogisolmussa on puhuja, teksti, oletusarvoinen seuraava solmu ja kahden valinnan tekstit sekä kohdeindeksit. Skripti näyttää tekstin merkki kerrallaan. Sen jälkeen se näyttää jatkopainikkeen tai kaksi vaihtoehtoa sen mukaan, onko solmussa valintoja. Kaikki tapahtuu paikallisesti skenessä ilman tallennusta tai verkkoliikennettä.
+Tällä pienellä tarinamoottorilla voi rakentaa maailmaan visuaalisen romaanin tai kuvakäsikirjoituksen, jossa dialogi haarautuu pelaajan valintojen mukaan. Tarina määritellään Inspectorissa `DialogNode`-tietuerakenteiden taulukkona. Dialogisolmu sisältää puhujan ja tekstin sekä tiedon siitä, mihin solmuun tarina oletuksena jatkuu. Kummallakin vaihtoehdolla on oma teksti ja kohdeindeksi, joka kertoo, mihin solmuun valinta johtaa.
 
-## Skenen asetukset
+Kun skripti on näyttänyt tekstin merkki kerrallaan, se näyttää joko jatkopainikkeen tai kahden vaihtoehdon valintapaneelin sen mukaan, onko solmussa valintoja. Dialogi toimii paikallisesti skenessä ilman tallennusta tai verkkoliikennettä.
 
-Luo maailmaan Canvas-objekti, jossa on seuraavat osat.
+## Skenen asetukset [#scene-setup]
+
+Luo maailmaan Canvas-objekti ja lisää siihen taulukossa kuvatut osat.
 
 | Osa | Käyttötarkoitus |
 | --- | --- |
@@ -19,9 +21,9 @@ Luo maailmaan Canvas-objekti, jossa on seuraavat osat.
 | `continuePanel` | Sisältää `Advance`-painikkeen (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Sisältää kaksi painiketta, joiden tekstikentät ovat `choiceALabel` ja `choiceBLabel`. Kytke painikkeet metodeihin `OnChoiceAClicked` ja `OnChoiceBClicked`. |
 
-Lisää `VisualNovel`-komponentti maailman juuriobjektiin ja rakenna tarina sen `nodes[]`-taulukkoon. Täytä jokaiselle solmulle `speaker` ja `text`. Kun tarina jatkuu suoraan, täytä `nextDefault`. Kun tarina haarautuu, täytä `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto`.
+Liitä `VisualNovel`-komponentti maailman juuriobjektiin ja kokoa tarina komponentin `nodes[]`-taulukkoon. Täytä jokaiselle solmulle `speaker` ja `text`. Aseta `nextDefault`, jos tarina jatkuu suoraan seuraavaan solmuun. Täytä haarautumiskohdissa kentät `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto`.
 
-## Dialogisolmun rakenne
+## Dialogisolmun rakenne [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +39,7 @@ public partial struct DialogNode
 }
 ```
 
-Näin voit täyttää muutaman esimerkkisolmun Unityn Inspectorissa.
+Alla on esimerkkejä siitä, miten dialogisolmujen kentät täytetään Unityn Inspectorissa.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +50,7 @@ Näin voit täyttää muutaman esimerkkisolmun Unityn Inspectorissa.
 ...
 ```
 
-## Koodin keskeiset kohdat
+## Dialogin eteneminen [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,27 +64,27 @@ void Update()
 }
 ```
 
-Jos tekstiä vielä näytetään merkki kerrallaan, `OnAdvanceClicked` näyttää sen heti kokonaan. Muulloin metodi siirtyy solmuun `nextDefault`. `OnChoiceAClicked` ja `OnChoiceBClicked` siirtyvät valinnan kohdeindeksiin. Kaikki kolme metodia ovat `public` ja merkitty attribuutilla `[ExternallyVisible]`, sillä painikkeet kutsuvat niitä UnityEvent-tapahtumien kautta.
+Jos tekstin näyttäminen on vielä kesken, `OnAdvanceClicked` näyttää sen heti kokonaan. Kun koko teksti on jo näkyvissä, sama metodi siirtyy kentän `nextDefault` osoittamaan solmuun. Metodit `OnChoiceAClicked` ja `OnChoiceBClicked` siirtyvät siihen solmuun, johon valitun vaihtoehdon kohdeindeksi osoittaa. Kaikki kolme metodia ovat `public`, ja ne on merkitty `[ExternallyVisible]`-attribuutilla, koska painikkeet kutsuvat niitä UnityEvent-tapahtumien kautta.
 
-Koska `DialogNode` sisältää merkkijonoja, CCK:n lähdekoodigeneraattori tuottaa sille serialisointikoodin. Määrittele tyyppi avainsanalla `partial`, jotta generoitu osa voidaan liittää siihen.
+CCK:n lähdekoodigeneraattori tuottaa `DialogNode`-tietuerakenteelle serialisointikoodin, koska rakenne sisältää merkkijonoja. Määrittele tyyppi avainsanalla `partial`, jotta CCK voi liittää generoimansa osan samaan tyyppiin.
 
-Lähdekoodi on tiedostossa `examples/world/VisualNovel.cs`.
+Esimerkin lähdekooditiedosto on `examples/world/VisualNovel.cs`.
 
-## Vinkit ja tavalliset virheet
+## Käytännön ohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
-Pidä koko dialogi Inspectorissa yhtenä `DialogNode[]`-taulukkona. Näin tekstiä ei tarvitse jäsentää ajon aikana eikä jokaisen solmun kohdalla tarvitse lukea tiedostoa. Taulukko on käytännössä staattinen resurssi. Sen lataaminen ajon aikana rajapinnalla `FileStorage` vaatisi käyttäjältä käyttöoikeuden ja jokaisella lukukerralla isäntäkutsun.
+Säilytä koko dialogi Inspectorissa yhtenä `DialogNode[]`-taulukkona, jolloin tekstiä ei tarvitse jäsentää ajon aikana eikä tiedostoa tarvitse lukea solmu kerrallaan. Dialogi on käytännössä staattinen resurssi, jonka lataaminen ajon aikana `FileStorage`-rajapinnalla vaatisi käyttäjän myöntämän käyttöoikeuden ja jokaisella lukukerralla isäntäkutsun.
 
-Skripti lukee arvon `Time.time` metodissa `Update` ja vähentää siitä tallennetun aloitusajan `revealStartTime` selvittääkseen, montako merkkiä näytetään. Lasku on kevyt, eikä kellon ajautuminen pelikerran aikana vaikuta tekstin tahtiin olennaisesti. Unityn korutiineja ei voi käyttää, sillä `StartCoroutine` puuttuu rajapinnan sidonnoista. Tekstin tullessa näkyviin `Substring` varaa muistia kerran ruudussa. Yksi varaus ruutua kohti riittää, joten vältä ylimääräisten merkkijonojen luomista.
+Skripti laskee näkyviin tulevien merkkien määrän kuluneesta ajasta. Se lukee arvon `Time.time` metodissa `Update` ja vähentää siitä tallennetun aloitusajan `revealStartTime`. Lasku on kevyt, eikä kellon ajautuminen pelikerran aikana juuri vaikuta tekstin näyttötahtiin. Unityn korutiineja ei voi käyttää, koska `StartCoroutine` ei kuulu rajapinnan sidontoihin. Kun tekstiä tuodaan näkyviin, `Substring` varaa muistia kerran ruutua kohti. Tällainen varaus on kevyt, mutta vältä muiden merkkijonojen luomista samassa vaiheessa.
 
-Merkitse `currentIndex` attribuutilla `[WasmSerialized]`, jotta voit asettaa aloitussolmun Inspectorissa testausta varten. Tarkista ennen siirtymää, että `nextDefault`, `choiceAGoto` ja `choiceBGoto` ovat kelvollisia arvoon `nodes.Length` nähden. Virheellinen indeksi jättää siirtymän tekemättä ilman virheilmoitusta.
+Merkitse `currentIndex` `[WasmSerialized]`-attribuutilla, jotta aloitussolmun voi asettaa testauksen ajaksi Inspectorissa. Tarkista ennen siirtymää, että kenttien `nextDefault`, `choiceAGoto` ja `choiceBGoto` indeksit ovat vähintään nolla ja pienempiä kuin `nodes.Length`. Jos indeksi on virheellinen, skripti ei siirry uuteen solmuun eikä ilmoita virheestä.
 
-Jos haarautuminen riippuu käyttäjästä, tarvitset pysyvän tunnisteen. Metodin `Player.GetUsername()` palauttama nimi voi muuttua. Käyttäjäkohtaiseen tallennukseen voit käyttää metodia `Player.GetUserId()`, joka vaatii käyttöoikeuden `AccessUserIdentity`, tai suoraan rajapintaa `FileStorage`, jonka tallennukset ovat valmiiksi käyttäjäkohtaisia.
+Käytä pysyvää tunnistetta, jos dialogin haarautuminen riippuu käyttäjästä. Älä tunnista käyttäjää metodilla `Player.GetUsername()`, sillä sen palauttama nimi voi muuttua. Käytä käyttäjäkohtaiseen tallennukseen metodia `Player.GetUserId()`, joka edellyttää `AccessUserIdentity`-käyttöoikeutta, tai suoraan `FileStorage`-rajapintaa, jonka tallennukset ovat jo valmiiksi käyttäjäkohtaisia.
 
-## Tarkistin
+## Tarkistin [#validator]
 
-Liitä `VisualNovel.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skripti ei määrittele pelitapahtumia, sillä dialogi toimii kokonaan paikallisesti.
+Liitä `VisualNovel.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Koska dialogi toimii kokonaan paikallisesti, skriptissä ei määritellä pelitapahtumia.
 
-## Jatkoideoita
+## Laajennusideat [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |
@@ -92,7 +94,7 @@ Liitä `VisualNovel.cs` [tarkistimeen](../../validator.mdx) ja valitse konteksti
 | Haarautuminen lippujen perusteella | Lisää `bool[] flags` tilan seurantaan ja lisää ehdolliset `goto`-siirtymät metodiin `TakeChoice`. |
 | Muotoiltu teksti | TMP tukee tekstin sisäisiä tunnisteita. Muotoile yksittäisiä sanoja lisäämällä solmun tekstiin `<color>`- ja `<b>`-tunnisteita. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +211,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Tiedostotallennustila](../../file-storage.md) auttaa lisäämään edistymisen tallennuksen. [Tapahtumat](../../events.md) luettelee tapahtumat, joita voit käyttää korutiinien sijaan.
+Ohje edistymisen tallentamiseen löytyy [tiedostotallennuksen kuvauksesta](../../file-storage.md). Korutiinien tilalla käytettävät tapahtumat luetellaan [Tapahtumat-sivulla](../../events.md).

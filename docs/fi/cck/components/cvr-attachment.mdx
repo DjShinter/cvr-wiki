@@ -1,63 +1,63 @@
 ---
 title: "CVR Attachment"
-description: "Kiinnittää GameObjectin avatarin luuhun, seurantalaitteeseen tai kiinnityspisteeseen, kun kohde on asetetun enimmäisetäisyyden sisällä."
+description: "CVR Attachment kiinnittää GameObjectin avatarin luuhun, seurantalaitteeseen tai kiinnityspisteeseen, jos etäisyys kohteeseen ei ylitä asetettua rajaa."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-CVR Attachment kiinnittää GameObjectin avatarin luuhun, seurantalaitteeseen tai [CVR Snapping Point](cvr-snapping-point) -kiinnityspisteeseen, kun kohde on asetetun enimmäisetäisyyden sisällä. Käytä komponenttia esimerkiksi hattuihin, laseihin tai muihin esineisiin, joiden pitää pysyä avatarin tai toisen esineen tietyssä kohdassa. Kutsu metodeja `Attach()` ja `DeAttach()` vuorovaikutteisista kohteista, animaatiotapahtumista tai skripteistä.
+CVR Attachment kiinnittää GameObjectin avatarin luuhun, seurantalaitteeseen tai [CVR Snapping Point](cvr-snapping-point) -kiinnityspisteeseen, jos etäisyys kohteeseen ei ylitä asetettua rajaa. Käytä komponenttia esimerkiksi hattuun, silmälaseihin tai muuhun propiin, jonka on pysyttävä avatarin tai toisen propin tietyssä kohdassa. Kutsu `Attach()`- ja `DeAttach()`-metodeja vuorovaikutteisista kohteista, animaatiotapahtumista tai skripteistä.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Komponentin suoritusjärjestys `DefaultExecutionOrder (16000)` on myöhäinen, joten se päivittyy useimpien IK- ja animaatiolaskentojen jälkeen.
+Komponentti päivittyy useimpien IK- ja animaatiolaskentojen jälkeen myöhäisen suoritusjärjestyksensä (`DefaultExecutionOrder (16000)`) vuoksi.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |--------|--------|--------|
-| Attachment Type | `AttachmentType`-liput | Kohteet, joihin komponentti voi kiinnittyä. Voit valita minkä tahansa yhdistelmän. Oletuksena mitään vaihtoehtoa ei ole valittu. Katso seuraava taulukko. |
-| Bone Type | `BoneType`-liput | Luut, jotka otetaan huomioon. Voit valita useita, ja komponentti valitsee niistä lähimmän. |
-| Tracker Type | `TrackerType`-liput | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Komponentti valitsee lähimmän valintaa vastaavan Transform-komponentin. |
-| Snapping Point Types | `List<string>` | Rajaa, mitkä `CVRSnappingPoint.type`-arvot komponentti hyväksyy. |
-| Max Attachment Distance | `float` | Suurin etäisyys, jolta komponentti voi kiinnittyä ehdolla olevaan Transform-komponenttiin. Arvo `0` ohittaa etäisyysrajan. |
-| Normalize Bone Attachment | `bool` | Kun kohteena on Humanoid-rigin luu, IK-järjestelmän `BoneCalibrationData` muuntaa Inspectorin sijainti- ja kiertosiirtymät luun paikalliseen koordinaatistoon ja skaalaa ne pelitilan mittakaavan mukaan. Näin esine asettuu vastaavaan kohtaan myös erimittasuhteisilla avatareilla. |
-| Use Fixed Position Offset | `bool` | Käyttää suoraan arvoa `positionOffset`. Muuten komponentti laskee siirtymän objektin nykyisestä sijainnista suhteessa kiinnityskohtaan. |
-| Use Fixed Rotation Offset | `bool` | Asettaa objektin kierroksi kiinnityskohdan kierron kerrottuna arvolla `Quaternion.Euler(rotationOffset)`. Muuten objekti säilyttää nykyisen kiertonsa. |
-| Position Offset / Rotation Offset | `Vector3` | Siirtymät suhteessa luuhun, seurantalaitteeseen tai kiinnityspisteeseen. |
-| Collision With Player | `CollisionWithPlayer` | Oletus on `DisableWhileHeld`. Kuten [CVR Pickup Object](cvr-pickup-object) -komponentilla, vaihtoehdot ovat `DisableWhileHeldAndColliding`, `DisableWhileHeld` ja `DontDisable`. |
-| On Attach / On DeAttach | `UnityEvent` | Tapahtumat käynnistyvät, kun objekti kiinnitetään tai irrotetaan. Komponenttiin itseensä kohdistuvat kutsut poistetaan käytöstä `Start`-metodissa metodilla `UnityEventsHelper.DisableCallsToSelf`. |
+| Attachment Type | `AttachmentType`-liput | Sallitut kiinnityskohteiden tyypit ovat alla olevassa taulukossa. Valitse mikä tahansa yhdistelmä. Oletusarvoisesti mitään tyyppiä ei ole valittu. |
+| Bone Type | `BoneType`-liput | Kiinnitykseen soveltuvat luut. Valitse yksi tai useampi luu, niin komponentti käyttää lähintä valittua luuta. |
+| Tracker Type | `TrackerType`-liput | `MainCamera`, `RightHand`, `LeftHand`, `AdditionalTracker`. Komponentti käyttää lähimmän valintaa vastaavan kohteen Transform-komponenttia. |
+| Snapping Point Types | `List<string>` | Sallitut `CVRSnappingPoint.type`-arvot, joiden perusteella komponentti rajaa kiinnityspisteet. |
+| Max Attachment Distance | `float` | Suurin sallittu etäisyys kiinnitykseen soveltuvaan Transform-komponenttiin. Arvo `0` poistaa etäisyysrajan käytöstä. |
+| Normalize Bone Attachment | `bool` | Kun objekti kiinnitetään Humanoid-rigin luuhun, IK-järjestelmän `BoneCalibrationData` muuntaa Inspectorissa määritetyt sijainti- ja kiertosiirtymät luun paikalliseen koordinaatistoon ja skaalaa ne pelialueen mittakaavan mukaan. Näin objekti asettuu vastaavaan kohtaan myös eri mittasuhteiden avatareilla. |
+| Use Fixed Position Offset | `bool` | Komponentti käyttää arvoa `positionOffset` sellaisenaan. Jos asetus on poissa käytöstä, komponentti määrittää siirtymän objektin ja kiinnityskohteen nykyisistä sijainneista. |
+| Use Fixed Rotation Offset | `bool` | Komponentti kertoo kiinnityskohteen kierron arvolla `Quaternion.Euler(rotationOffset)` ja asettaa tuloksen objektin kierroksi. Jos asetus on poissa käytöstä, objektin kierto säilyy. |
+| Position Offset / Rotation Offset | `Vector3` | Sijainnin ja kierron siirtymät luuhun, seurantalaitteeseen tai kiinnityspisteeseen nähden. |
+| Collision With Player | `CollisionWithPlayer` | Oletusarvo on `DisableWhileHeld`. Vaihtoehdot ovat samat kuin [CVR Pickup Object](cvr-pickup-object) -komponentilla eli `DisableWhileHeldAndColliding`, `DisableWhileHeld` ja `DontDisable`. |
+| On Attach / On DeAttach | `UnityEvent` | Tapahtumat laukeavat, kun objekti kiinnitetään tai irrotetaan. Komponentti estää itseensä kohdistuvat kutsut `Start`-metodissa kutsumalla `UnityEventsHelper.DisableCallsToSelf`-metodia. |
 
-`AttachmentType`-arvot ovat seuraavat.
+Kenttä `AttachmentType` voi sisältää seuraavia arvoja.
 
 | Arvo | Kohde |
 |------|-------|
-| `Bone` | Avatarin Humanoid-rigin luu. |
-| `Tracker` | Kamera, ohjain tai lisäseurantalaite. |
+| `Bone` | Avatarin Humanoid-rigiin kuuluva luu. |
+| `Tracker` | Kamera, VR-ohjain tai lisäseurantalaite. |
 | `SnappingPoint` | `CVRSnappingPoint`. |
 
-Kiinnittäessään objektia komponentti kokeilee ensin tyyppiä `SnappingPoint`, sitten tyyppiä `Tracker` ja lopuksi tyyppiä `Bone`.
+Komponentti etsii ensin `SnappingPoint`-tyypin kiinnityskohdetta. Jos sellaista ei löydy, seuraavana on vuorossa `Tracker` ja viimeisenä `Bone`.
 
-Kelvolliset `BoneType`-luut ovat `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` ja `Root` (avatarin juuren Transform-komponentti).
+Kenttä `BoneType` hyväksyy luut `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` ja `Root` (avatarin juuriobjektin Transform-komponentti).
 
-## Ajonaikainen rajapinta
+## Ajonaikainen rajapinta [#runtime-api]
 
 | Jäsen | Kuvaus |
 |-------|--------|
-| `Attach()` | Pyytää kiinnitystä. Komponentti käsittelee pyynnön seuraavassa myöhäisessä päivitysvaiheessa. |
-| `Attach(InteractionContext)` | Vuorovaikutustoimintojen käyttämä versio. Palauttaa arvon tyyppiä `bool`. |
-| `DeAttach()` | Irrottaa objektin, nollaa kiinnityskohteen Transform-viittauksen ja käynnistää tapahtuman `onDeattach`. |
-| `IsAttached()` | Antaa tulokseksi toden, kun objekti on kiinnitetty. Jos kiinnitystyyppi on `SnappingPoint`, kohteen on lisäksi oltava aktiivinen ja käytössä. |
-| `ShouldSync(int depth = 0)` | `CVRSpawnable` selvittää tällä metodilla, vastaako tämä peliasiakas sen esineen synkronoinnista, johon objekti on kiinnitetty. Se seuraa `SnappingPoint`-ketjuja enintään syvyyteen 10. |
-| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Animaatiotapahtumista kutsuttavat metodit, joiden suorituksen `InteractionContext.ShouldExecuteAttachment` tarkistaa. |
+| `Attach()` | Pyytää kiinnitystä, jonka komponentti käsittelee seuraavan myöhäisen päivityksen aikana. |
+| `Attach(InteractionContext)` | Vuorovaikutustoimintojen käyttämä muunnelma, jonka palautustyyppi on `bool`. |
+| `DeAttach()` | Irrottaa objektin, tyhjentää viittauksen kiinnityskohteen Transform-komponenttiin ja laukaisee `onDeattach`-tapahtuman. |
+| `IsAttached()` | Palauttaa toden, kun objekti on kiinnitetty. Jos kiinnitystyyppi on `SnappingPoint`, kiinnityskohteen on lisäksi oltava aktiivinen ja käytössä. |
+| `ShouldSync(int depth = 0)` | `CVRSpawnable` tarkistaa tällä metodilla, onko vastuu objektia kantavan propin synkronoinnista tällä peliasiakkaalla. Metodi seuraa `SnappingPoint`-ketjuja enintään syvyyteen 10. |
+| `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Animaatiotapahtumista kutsuttavat metodit, joiden suorittamisen `InteractionContext.ShouldExecuteAttachment` sallii tai estää. |
 
-Komponentissa on myös neljä vain luettavissa olevaa ominaisuutta. Ne ovat `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) ja `IsOnTracker`.
+Komponentissa on neljä vain luettavissa olevaa ominaisuutta. Ne ovat `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) ja `IsOnTracker`.
 
-Kun sisältö latautuu, myös `onAttach` ja `onDeattach` kulkevat pelin serialisoitujen tapahtumien suodattimen läpi.
+Sisällön latautuessa pelin serialisoitujen tapahtumien suodatin käsittelee myös `onAttach`- ja `onDeattach`-tapahtumat.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) ja [CVR Snapping Point](cvr-snapping-point).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRAttachment` tiedostossa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRAttachment` on kokoonpanossa `Assembly-CSharp.dll`.

@@ -1,28 +1,28 @@
 ---
 title: Serializacja
-description: "Które pola WasmBehaviour przekazują wartości z panelu Inspector do działającego skryptu i jak uwzględniać lub pomijać pola za pomocą atrybutów."
+description: "Przenoszenie wartości pól WasmBehaviour z panelu Inspector do działającego skryptu oraz wybór pól do serializacji za pomocą atrybutów."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 sourceHash: "325d825ffc60"
 ---
 
-Wartości ustawione na komponencie `WasmBehaviour` w panelu Inspector trafiają do skryptu dzięki serializacji. Podczas kompilacji mechanizm serializacji zapisuje wartości początkowe, a moduł WASM odtwarza je przy tworzeniu instancji komponentu. Domyślnie zapisują się publiczne pola obsługiwanych typów. Dodaj `[WasmSerialized]`, aby uwzględnić pola prywatne lub własne klasy, a `[NonWasmSerialized]`, aby pominąć pole publiczne.
+Serializacja przenosi wartości ustawione w panelu Inspector dla komponentu `WasmBehaviour` do działającego skryptu. Podczas budowania serializator utrwala wartości początkowe, a gdy powstaje instancja komponentu skryptu, moduł WASM odtwarza je przez deserializację. Domyślnie serializator uwzględnia publiczne pola obsługiwanych typów. Atrybut `[WasmSerialized]` pozwala objąć serializacją również pola prywatne lub własne klasy, natomiast `[NonWasmSerialized]` wyłącza z niej pole publiczne.
 
-## Zachowanie domyślne
+## Domyślne reguły serializacji [#default-behavior]
 
-Bez atrybutu pole podlega serializacji, jeśli spełnia oba warunki. Musi być publicznym polem instancji klasy pochodnej `WasmBehaviour` (lub należeć do łańcucha klas, które same podlegają serializacji) i mieć jeden z typów wymienionych w tabeli. Lista pochodzi z komentarza dokumentacyjnego `WasmSerializedAttribute`.
+Pole bez atrybutu podlega serializacji, jeśli jest publicznym polem instancji klasy dziedziczącej po `WasmBehaviour` (lub należy do łańcucha klas, które same podlegają serializacji), a jego typ spełnia warunki z poniższej tabeli. Wykaz pochodzi z komentarza dokumentacyjnego atrybutu `WasmSerializedAttribute`.
 
 | Kategoria | Typy |
 | --- | --- |
-| Typy proste C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
-| Obiekty Unity | Klasy pochodne `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject`, zasoby) |
-| Kontenery | `T[]`, `IList<T>`, `IDictionary<K,V>`, jeśli typy `T`/`K`/`V` też podlegają serializacji |
+| Typy podstawowe C# | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
+| Obiekty Unity | Typy dziedziczące po `UnityEngine.Object` (`GameObject`, `Component`, `ScriptableObject` i zasoby) |
+| Kolekcje | `T[]`, `IList<T>` i `IDictionary<K,V>`, o ile odpowiednie typy `T`, `K` i `V` również można serializować |
 
-Struktury Unity (`Vector3`, `Quaternion`, `Color`, `Bounds` i inne) korzystają z obsługi typów Unity, o ile dany typ jest dostępny przez powiązania WASM. Standardowe struktury są dostępne.
+Serializator przetwarza struktury Unity, takie jak `Vector3`, `Quaternion`, `Color` i `Bounds`, tak jak pozostałe typy Unity, o ile mają powiązania WASM. Standardowe struktury mają takie powiązania.
 
-## Atrybuty
+## Atrybuty [#the-attributes]
 
-Oba atrybuty należą do przestrzeni nazw `WasmScripting`. Ich pełne nazwy to `WasmScripting.WasmSerializedAttribute` i `WasmScripting.NonWasmSerializedAttribute`.
+W przestrzeni nazw `WasmScripting` zdefiniowano oba atrybuty, `WasmScripting.WasmSerializedAttribute` i `WasmScripting.NonWasmSerializedAttribute`.
 
 ```csharp
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
@@ -32,9 +32,9 @@ public class WasmSerializedAttribute : Attribute {}   // include
 public class NonWasmSerializedAttribute : Attribute {} // exclude
 ```
 
-### `[WasmSerialized]` na polu
+### `[WasmSerialized]` na polu [#wasmserialized-on-a-field]
 
-Dodaj ten atrybut do pola niepublicznego, aby uwzględnić je w serializacji.
+Pole niepubliczne z tym atrybutem również podlega serializacji.
 
 ```csharp
 public partial class LapState : WasmBehaviour
@@ -43,9 +43,9 @@ public partial class LapState : WasmBehaviour
 }
 ```
 
-### `[WasmSerialized]` na klasie
+### `[WasmSerialized]` na klasie [#wasmserialized-on-a-class]
 
-Jeśli chcesz serializować pola własnej klasy spoza Unity, dodaj atrybut do samej klasy. Bez niego mechanizm serializacji dotrze do odwołania, ale pominie zawartość obiektu.
+Aby objąć serializacją pola własnej klasy spoza Unity, dodaj atrybut do definicji klasy. Bez tego atrybutu serializator odczytuje odwołanie do obiektu, ale pomija wszystkie jego pola.
 
 ```csharp
 [WasmSerialized]
@@ -61,9 +61,9 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[NonWasmSerialized]` na polu publicznym
+### `[NonWasmSerialized]` na polu publicznym [#nonwasmserialized-on-a-public-field]
 
-Użyj tego atrybutu, aby pominąć tymczasowy stan interfejsu lub dane do debugowania.
+Ten atrybut pozwala pominąć w serializacji tymczasowy stan interfejsu lub dane używane do debugowania.
 
 ```csharp
 public partial class Hud : WasmBehaviour
@@ -73,39 +73,39 @@ public partial class Hud : WasmBehaviour
 }
 ```
 
-## Kiedy odbywa się serializacja
+## Serializacja podczas budowania i odtwarzanie danych w grze [#when-serialization-happens]
 
-1. Przy kompilacji `WasmBuildProcessor.BuildScripts` wywołuje `WasmSerializer.SerializeBehaviour(component, eventContext)` dla każdego `WasmBehaviour` w scenie. Zapisuje wartości z panelu Inspector jako `WasmSerializedObject` (`references[]` i blok danych binarnych). Wynik trafia do `WasmRuntimeBehaviour.serializationData` w komponencie zastępczym.
-2. Podczas działania, przy inicjalizacji maszyny wirtualnej, `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` przypisuje każdemu komponentowi uchwyt WASM. Następnie `MarshalSerializedObject(vmData)` kopiuje zserializowany blok danych do pamięci modułu WASM i zwraca wskaźnik. Wywołanie `_deserializeInstance(handle, ptr)` zleca modułowi odtworzenie wartości pól z tych danych.
+1. Podczas budowania `WasmBuildProcessor.BuildScripts` wywołuje `WasmSerializer.SerializeBehaviour(component, eventContext)` dla każdego komponentu `WasmBehaviour` w scenie. Serializator zapisuje wartości z panelu Inspector w obiekcie `WasmSerializedObject`, który zawiera `references[]` i blok danych binarnych, po czym wynik trafia do pola `WasmRuntimeBehaviour.serializationData` w komponencie zastępującym oryginał.
+2. Gdy gra inicjalizuje maszynę wirtualną, wywołanie `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` nadaje każdemu komponentowi uchwyt WASM. Następnie `MarshalSerializedObject(vmData)` kopiuje blok danych binarnych do pamięci modułu WASM i zwraca wskaźnik, dzięki któremu przy wywołaniu `_deserializeInstance(handle, ptr)` moduł może odtworzyć wartości pól z zapisanych danych.
 
-Zapis obejmuje też `references[]`, tablicę odwołań do obiektów Unity. Dzięki temu pola typu GameObject i Component zachowują odwołania po kompilacji i podczas działania skryptu.
+Dane obejmują również tablicę `references[]` z odwołaniami do obiektów Unity, więc pola typu GameObject i Component wskazują te obiekty także w działającym skrypcie.
 
-## Czego serializacja nie zachowuje
+## Dane pomijane w serializacji [#what-does-not-survive-serialization]
 
-| Dane | Powód |
+| Dane | Zachowanie |
 | --- | --- |
-| Pola typów spoza listy obsługiwanych typów bez `[WasmSerialized]` | Po deserializacji zawsze mają wartość null. |
-| Zmienne lokalne w metodach | Istnieją tylko w trakcie działania skryptu. |
-| Pola statyczne | Należą do globalnego stanu modułu WASM. Są wspólne dla komponentów i znikają po ponownym uruchomieniu maszyny wirtualnej. |
-| Delegaty, wskaźniki funkcji i surowe wskaźniki natywne | Mechanizm serializacji ich nie przenosi. |
+| Pola nieobsługiwanych typów bez atrybutu `[WasmSerialized]` | Deserializacja zawsze pozostawia w nich wartość null. |
+| Zmienne lokalne metod | Istnieją wyłącznie podczas działania skryptu. |
+| Pola statyczne | Należą do stanu globalnego modułu WASM, więc komponenty skryptu współdzielą ich wartości do chwili ponownego uruchomienia maszyny wirtualnej. |
+| Delegaty, wskaźniki do funkcji i surowe wskaźniki natywne | Serializator pomija te wartości. |
 
-## UnityEvents
+## Trwałe wywołania UnityEvent [#unityevents]
 
-Trwałe wywołania dodane w panelu Inspector (na przykład w `Button.onClick`) są podczas kompilacji przekierowywane do `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. Zserializowany stan `m_Arguments`/`m_Mode` pozostaje bez zmian, a zmienia się tylko cel wywołania. Szczegóły znajdziesz na stronie [Przekierowywanie zdarzeń Unity](unity-events-rewiring.md).
+Podczas budowania CCK przepina trwałe wywołania dodane w panelu Inspector, na przykład w `Button.onClick`, ustawiając `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` jako ich nowy cel. CCK zmienia wyłącznie cel, więc zapisany stan pól `m_Arguments` i `m_Mode` zostaje zachowany. Mechanizm opisano na stronie [Przepinanie wywołań zdarzeń Unity](unity-events-rewiring.md).
 
-## Interfejs
+## Interfejs znacznikowy [#interface]
 
-Mechanizm serializacji rozpoznaje obsługiwane obiekty po interfejsie znacznikowym `IWasmSerialized` (w obu postaciach, `WasmScripting.IWasmSerialized` i `IWasmSerialized`). `WasmBehaviour` implementuje go niejawnie.
+Serializator rozpoznaje obiekty podlegające serializacji po interfejsie znacznikowym `IWasmSerialized`, zarówno w postaci `WasmScripting.IWasmSerialized`, jak i `IWasmSerialized`. Klasa `WasmBehaviour` implementuje ten interfejs niejawnie.
 
-## W praktyce
+## Dobór pól i atrybutów [#practical-guidance]
 
-| Dane | Co zrobić |
+| Dane | Zalecana deklaracja |
 | --- | --- |
-| Dane, które chcesz pokazać w panelu Inspector | Użyj pola publicznego, aby móc je wygodnie edytować i zachować jego wartość. |
-| Prywatne dane pomocnicze, które chcesz zachować między sesjami gry | Użyj `[WasmSerialized]`. |
-| Pamięć podręczna lub stan interfejsu odtwarzany w `Start` lub `OnEnable` | Użyj `[NonWasmSerialized]` na polu publicznym albo zostaw pole prywatne bez `[WasmSerialized]`. |
-| Własne typy danych | Oznacz klasę atrybutem `[WasmSerialized]`. Pola nadal podlegają zwykłym regułom widoczności i atrybutów. |
+| Dane przeznaczone do wyświetlania w panelu Inspector | Zadeklaruj pole publiczne, aby można było je wygodnie edytować i zachować jego wartość. |
+| Prywatne dane pomocnicze wymagające zachowania między sesjami gry | Oznacz pole atrybutem `[WasmSerialized]`. |
+| Dane w pamięci podręcznej lub stan interfejsu odtwarzane w `Start` lub `OnEnable` | Dodaj `[NonWasmSerialized]` do pola publicznego albo pozostaw pole prywatne bez atrybutu `[WasmSerialized]`. |
+| Własne typy danych | Dodaj atrybut `[WasmSerialized]` do klasy. O serializacji jej pól nadal decydują zwykłe reguły dotyczące widoczności i atrybutów. |
 
-## Zobacz też
+## Powiązana dokumentacja [#related]
 
-Strona [Tworzenie skryptów](authoring.md) pokazuje, kiedy używa się tych atrybutów, a [Cykl życia skryptu](runtime-lifecycle.md) opisuje przebieg wywołania `_deserializeInstance`. Jeśli chcesz przekształcić dane przy zapisie lub odczycie, na stronie [Zdarzenia](events.md) znajdziesz `OnBeforeSerialize` / `OnAfterDeserialize`.
+Zastosowanie atrybutów w procesie pracy opisuje rozdział [Tworzenie skryptów](authoring.md), a przebieg wywołania `_deserializeInstance` przedstawia strona [Cykl życia skryptu WASM](runtime-lifecycle.md). Do przekształcania danych przy zapisie lub odczycie służą funkcje `OnBeforeSerialize` i `OnAfterDeserialize`, opisane na stronie [Zdarzenia](events.md).

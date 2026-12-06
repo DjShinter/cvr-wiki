@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "월드의 Input Field 또는 TMP Input Field를 클릭할 때 ChilloutVR 내장 키보드를 열지 결정합니다."
+description: "월드에 배치한 Input Field나 TMP Input Field를 클릭했을 때 ChilloutVR 내장 화면 키보드를 열지 설정합니다."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-월드에서 `InputField`나 `TMP_InputField`가 있는 GameObject에 이 컴포넌트를 추가하고, 입력 필드를 클릭했을 때의 동작을 설정하세요. ChilloutVR 화면 키보드를 열거나 플레이어가 입력 필드에 바로 입력하도록 할 수 있습니다.
+CVR Input Field Keyboard Handler는 월드의 `InputField`나 `TMP_InputField`가 있는 게임 오브젝트에 추가합니다. 입력 필드를 클릭했을 때 ChilloutVR 화면 키보드를 열게 할 수도 있고, 키보드를 띄우지 않고 플레이어가 필드에 직접 입력하게 할 수도 있습니다.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="프롭과 월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 입력 필드를 클릭할 때 내장 키보드를 열지 결정합니다. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 입력 필드 클릭 시 내장 화면 키보드를 열지 여부 |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | 값 | 동작 |
 |----|------|
-| `OpenKeyboard` | 입력 필드를 클릭하면 현재 텍스트가 들어 있는 ChilloutVR 키보드가 열립니다. 키보드에서 입력을 확정하면 결과가 입력 필드에 반영됩니다. |
-| `Disabled` | 화면 키보드를 열지 않습니다. 커서 잠금을 풀고 게임의 키보드 입력(이동, 단축키)을 잠가 키 입력이 입력 필드로 전달되게 합니다. 편집을 끝내면(`onEndEdit`) 커서와 게임 입력이 원래 상태로 돌아갑니다. |
+| `OpenKeyboard` | 입력 필드를 클릭하면 필드의 현재 텍스트를 불러온 ChilloutVR 화면 키보드가 열리며, 키보드에서 입력을 확정하면 편집한 내용이 필드에 반영됩니다. |
+| `Disabled` | 화면 키보드를 띄우지 않고 커서 잠금을 푸는 한편, 이동이나 단축키 같은 게임 키보드 입력을 잠가 키 입력이 필드로 전달되게 합니다. 편집을 끝내면(`onEndEdit`) 커서와 게임 입력의 잠금 상태가 각각 원래대로 돌아갑니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-이 컴포넌트가 붙은 GameObject를 왼쪽 버튼으로 클릭했을 때만 반응합니다.
+컴포넌트는 자신이 붙은 게임 오브젝트를 마우스 왼쪽 버튼으로 클릭했을 때만 반응합니다.
 
-`Start`에서 Multi Line Newline으로 설정된 입력 필드를 Multi Line Submit으로 바꿉니다. 그러면 Enter를 눌렀을 때 줄바꿈 대신 입력을 제출합니다. TMP와 레거시 입력 필드에 모두 적용됩니다.
+컴포넌트는 `Start`에서 입력 필드의 설정이 Multi Line Newline이면 Multi Line Submit으로 바꾸므로 Enter 키를 누르면 줄바꿈 대신 입력 내용이 제출됩니다. 이 동작은 TMP와 레거시 입력 필드에 모두 적용됩니다.
 
-`OpenKeyboard` 모드에서는 입력 필드의 텍스트, 여러 줄 입력 여부, 글자 수 제한을 키보드에 전달합니다. 플레이스홀더가 레거시 `Text`인 경우 플레이스홀더 텍스트도 전달합니다. 키보드가 열리면 입력 필드의 선택이 해제됩니다.
+`OpenKeyboard` 모드에서는 입력 필드의 텍스트와 여러 줄 입력 여부, 글자 수 제한을 화면 키보드로 넘기며, 레거시 `Text`로 표시하는 안내 문구가 있으면 그 문구도 함께 전달합니다. 화면 키보드가 열리면 입력 필드의 선택이 해제됩니다.
 
-같은 GameObject에 두 종류의 입력 필드가 모두 있으면 `TMP_InputField`가 우선합니다. 어느 쪽이든 오브젝트가 활성 상태이고 입력 필드 컴포넌트가 켜져 있어야 합니다.
+같은 게임 오브젝트에 두 종류의 입력 필드가 있으면 `TMP_InputField`를 우선 사용합니다. 어느 쪽이든 게임 오브젝트가 활성 상태이고 입력 필드 컴포넌트가 켜져 있어야 동작합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Canvas Wrapper](cvr-canvas-wrapper)와 [CVR Interactable](cvr-interactable)을 참고하세요.
+[CVR Canvas Wrapper](cvr-canvas-wrapper)와 [CVR Interactable](cvr-interactable)도 함께 참고할 수 있습니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler`는 `Assembly-CSharp.dll`에 있습니다.
+`ABI.CCK.Components.CVRInputFieldKeyboardHandler` 타입은 `Assembly-CSharp.dll`에 정의되어 있습니다.

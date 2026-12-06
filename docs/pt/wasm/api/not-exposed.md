@@ -1,22 +1,22 @@
 ---
 title: APIs não expostas
-description: Quais APIs um script WASM do CVR não consegue acessar no CCK 4.0.3-Preview.2-WASM, o que acontece se você tentar chamá-las e o que usar no lugar.
+description: APIs indisponíveis para scripts WASM do CVR no CCK 4.0.3-Preview.2-WASM, comportamento das chamadas e alternativas.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 sourceHash: "e901ebcda76f"
 ---
 
-Um script WASM só pode acessar tipos do Unity com bindings registrados, as funções do host do módulo `CVR` e algumas implementações vazias de WASI. Fora desse conjunto, o código pode falhar na compilação com o ambiente de execução do módulo ou acabar chamando uma implementação vazia que retorna valores zerados. Veja quais limitações você tem mais chance de encontrar e como lidar com elas.
+Um script WASM só tem acesso aos tipos do Unity com binding, às funções do host do módulo `CVR` e a algumas implementações vazias de WASI. Chamadas fora desse conjunto podem impedir a compilação para o ambiente de execução do módulo ou acabar vinculadas a uma implementação vazia que retorna valores zerados. Esta página reúne as limitações mais comuns e indica as alternativas disponíveis.
 
-## O que acontece quando uma API está ausente
+## Comportamento de chamadas a APIs indisponíveis [#how-a-missing-api-behaves]
 
-A API exposta funciona como uma lista de permissões. Uma chamada só funciona se a importação estiver definida no linker que seu conteúdo usa. As definições vêm das classes geradas que registram os bindings do Unity em `WasmScripting.Bindings.*` (veja [Bindings disponíveis](bindings-surface.mdx)), das funções do host do módulo `CVR` (veja [Funções do host do CVR](cvr-bindings.md)) e das implementações vazias de WASI e do ambiente de execução em `WasmStubs`.
+A API exposta segue uma lista de permissões, de modo que uma chamada só funciona se o linker usado pelo conteúdo definir a importação correspondente. Essas definições vêm das classes geradas que registram os bindings do Unity em `WasmScripting.Bindings.*` (consulte [Bindings disponíveis](bindings-surface.mdx)), das funções do host do módulo `CVR` (consulte [Funções do host do CVR](cvr-bindings.md)) e das implementações vazias de WASI e do ambiente de execução em `WasmStubs`.
 
-Antes de instanciar o módulo, o jogo fornece uma implementação vazia para cada importação que o módulo exige e que o linker não oferece (`WasmVM.FillNonLinkedWithEmptyStubs`). Ela zera o resultado. A chamada retorna `0`, `false`, uma estrutura zerada ou uma string vazia sem lançar exceção. Se a chamada retornar um objeto, o resultado vem com o identificador interno `0`. Como só `-1` representa nulo, o módulo trata o resultado como um objeto diferente de nulo, e uma verificação de nulidade deixa o objeto passar. O mesmo acontece quando um script de avatar ou prop chama uma função exclusiva de mundos, pois ela fica fora do linker de props. Veja a seção [Dois linkers na página sobre a API exposta do UnityEngine](unity-surface.md#two-linkers).
+Antes de instanciar o módulo, o jogo usa `WasmVM.FillNonLinkedWithEmptyStubs` para fornecer uma implementação vazia para cada importação que o módulo exige e que o linker não define. Essa implementação zera o resultado, de modo que a chamada retorna `0`, `false`, uma estrutura zerada ou uma string vazia sem lançar exceção. Se o retorno for de um tipo de objeto, o módulo recebe o identificador interno `0` e o trata como um objeto não nulo, pois só `-1` representa nulo. Assim, a verificação de nulidade não detecta o problema. Isso também acontece quando um script de avatar ou prop chama uma função exclusiva de mundos, que o linker de props não define. Consulte a seção [Dois linkers](unity-surface.md#two-linkers) da página sobre a API exposta do UnityEngine.
 
-## UnityEngine.Application
+## UnityEngine.Application [#unityengineapplication]
 
-Esse tipo fica fora dos bindings.
+O tipo não tem binding.
 
 | Membro | O que usar |
 | --- | --- |
@@ -24,15 +24,15 @@ Esse tipo fica fora dos bindings.
 | `Application.Quit`, `OpenURL` | Indisponíveis. O processo pertence ao CVR. |
 | `Application.persistentDataPath`, `streamingAssetsPath` | Indisponíveis. Use o [Armazenamento de arquivos](../file-storage.md). |
 
-## UnityEngine.Input (avatares e props)
+## UnityEngine.Input (avatares e props) [#unityengineinput-avatars-and-props]
 
-O binding de `Input` é exclusivo de mundos. Scripts de mundos podem chamar `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` e os membros relacionados. Quando o CVR bloqueia a entrada, por exemplo enquanto um menu está em foco, todos esses membros retornam `0`, `false` ou uma string vazia.
+O binding de `Input` está disponível apenas para scripts de mundos, que podem acessar `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` e os membros relacionados. Enquanto o CVR bloqueia a entrada, como ocorre quando um menu está em foco, esses membros retornam `0`, `false` ou uma string vazia.
 
-Scripts de avatares e props não têm binding para `Input`. Use a API de entrada do CVR (veja [Entrada do CVR](cvr-input.md)) ou componentes de interação com UnityEvents persistentes (veja [Redirecionamento de eventos do Unity](../unity-events-rewiring.md)). Como `Input` oferece pouca informação útil sobre os botões dos controles de VR, prefira a API de entrada do CVR também em mundos.
+Como scripts de avatares e props não têm binding para `Input`, use a API de [Entrada do CVR](cvr-input.md) ou componentes de interação com UnityEvents persistentes, conforme a página [Redirecionamento de eventos do Unity](../unity-events-rewiring.md). A API de entrada do CVR também é a opção mais adequada em mundos, pois `Input` oferece pouca informação útil sobre o estado dos botões dos controles de VR.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle
+## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
 
-Esses tipos ficam fora dos bindings.
+Nenhum desses tipos tem binding.
 
 | Tipo | Observações |
 | --- | --- |
@@ -40,25 +40,25 @@ Esses tipos ficam fora dos bindings.
 | `PlayerPrefs` | Em mundos, use o [Armazenamento de arquivos](../file-storage.md). Avatares e props não têm armazenamento persistente. |
 | `Resources.Load`, `AssetBundle` | O conteúdo só pode carregar recursos que faziam parte do envio. Referencie os recursos em campos serializados. |
 
-## UnityEngine.SceneManagement
+## UnityEngine.SceneManagement [#unityenginescenemanagement]
 
-Esse namespace fica fora dos bindings, inclusive a estrutura `Scene`, que era exposta em builds anteriores. O próprio CVR carrega as cenas de mundos.
+O namespace não tem bindings, nem mesmo para a estrutura `Scene`, que estava disponível em builds anteriores. Cabe ao próprio CVR carregar as cenas dos mundos.
 
-## Mixers de áudio e AudioListener
+## Mixers de áudio e AudioListener [#audio-mixers-and-audiolistener]
 
-`AudioMixer`, `AudioMixerSnapshot` e `AudioListener` deixaram de ter bindings. `AudioMixerGroup` só aparece como valor de `AudioSource.outputAudioMixerGroup`. Para alterar esse valor, a fonte e o grupo precisam estar no seu próprio conteúdo. O jogo encaminha automaticamente para o grupo do mixer do mundo o áudio de um `AudioSource` adicionado em tempo de execução ou reproduzido por `AudioSource.PlayClipAtPoint`.
+`AudioMixer`, `AudioMixerSnapshot` e `AudioListener` deixaram de ter bindings. `AudioMixerGroup` só aparece como valor de `AudioSource.outputAudioMixerGroup`, e o script só pode alterar esse valor se a fonte e o grupo pertencerem ao mesmo conteúdo que o script. O jogo encaminha automaticamente ao grupo do mixer do mundo o áudio de um `AudioSource` adicionado em tempo de execução e faz o mesmo quando a reprodução é acionada por `AudioSource.PlayClipAtPoint`.
 
-## Corrotinas e instruções de yield
+## Corrotinas e instruções de yield [#coroutines-and-yield-instructions]
 
-`Coroutine`, `MonoBehaviour.StartCoroutine` e os tipos `WaitFor*` ficam fora dos bindings. Para executar tarefas com controle de tempo, use `Update` com seus próprios temporizadores ou atualize você mesmo uma pequena máquina de estados.
+Como `Coroutine`, `MonoBehaviour.StartCoroutine` e os tipos `WaitFor*` não têm binding, execute tarefas com controle de tempo em `Update` com temporizadores do próprio script ou use uma pequena máquina de estados que o script atualize explicitamente.
 
-## A maior parte de UnityEngine.Rendering
+## Restrições de UnityEngine.Rendering [#most-of-unityenginerendering]
 
-Só 9 tipos de renderização têm bindings. São eles `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` e `SphericalHarmonicsL2`. Desde as builds anteriores, saíram `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, os tipos de ray tracing de `UnityEngine.Experimental.Rendering` e outros. Só scripts de mundos podem associar um buffer de comandos a uma câmera.
+Os nove tipos de renderização com binding são `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` e `SphericalHarmonicsL2`. A build atual deixou de expor `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, os tipos de ray tracing de `UnityEngine.Experimental.Rendering` e outros tipos disponíveis em builds anteriores. Além disso, só scripts de mundos podem associar um buffer de comandos a uma câmera.
 
-## APIs exclusivas de mundos
+## APIs exclusivas de mundos [#world-only-apis]
 
-Essas APIs só existem no linker de mundos. Em avatares e props, as chamadas usam implementações vazias.
+Como apenas o linker de mundos define essas APIs, as chamadas feitas por scripts de avatares ou props são vinculadas a implementações vazias.
 
 | Grupo | APIs |
 | --- | --- |
@@ -68,11 +68,11 @@ Essas APIs só existem no linker de mundos. Em avatares e props, as chamadas usa
 | Entrada e avatares | `Input`, `AvatarBuilder` |
 | APIs de mundos do CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-A lista completa fica na seção [Membros exclusivos de mundos](unity-surface.md#world-only-members) da página sobre a API exposta do UnityEngine.
+A página sobre a API exposta do UnityEngine reúne a lista completa na seção [Membros exclusivos de mundos](unity-surface.md#world-only-members).
 
-## APIs declaradas no módulo que não funcionam
+## APIs do módulo sem suporte no jogo [#in-the-module-but-not-callable]
 
-O módulo WASM do CCK e a build do jogo divergem em algumas APIs. O código que as usa compila, mas as chamadas não funcionam em nenhum contexto.
+O código que chama certas APIs do módulo WASM do CCK compila, mas as diferenças entre o módulo e a build do jogo impedem que as chamadas funcionem em qualquer contexto.
 
 | API | O que acontece na build atual do jogo |
 | --- | --- |
@@ -81,9 +81,9 @@ O módulo WASM do CCK e a build do jogo divergem em algumas APIs. O código que 
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Têm bindings e sempre lançam `NotImplementedException`. Use `LocalPlayer.CharacterController.SetPosition` e `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Têm bindings em mundos e sempre lançam `NotImplementedException` nesse contexto. Em props e avatares, as chamadas usam implementações vazias. |
 
-## Nomes do Unity 2022 que perderam os bindings no jogo
+## Nomes do Unity 2022 sem binding na build atual [#unity-2022-names-the-game-no-longer-binds]
 
-O módulo WASM do CCK foi gerado com os bindings antigos do Unity 2022 usados no jogo e ainda oferece esses nomes. A build atual do jogo removeu esse conjunto, e 125 dessas funções do host saíram dos dois linkers. Um script que usa uma delas ainda compila e carrega. Em mundos, props e avatares, a chamada usa uma implementação vazia e termina sem efeito e sem erro. Ela retorna `0`, `false`, um vetor zerado ou um objeto com o identificador interno `0`. Os nomes do Unity 6 que substituíram vários desses membros (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) também ficam fora dos bindings. A página de cada membro na [Referência de tipos](/wasm/api/types/) indica que a chamada fica sem efeito, e o [validador](../validator.mdx) sinaliza o uso.
+O módulo WASM do CCK ainda inclui os nomes dos bindings do Unity 2022 que o jogo usava quando o módulo foi gerado. A build atual removeu esse conjunto, deixando 125 dessas funções do host fora dos dois linkers. Scripts que usam essas funções ainda compilam e são carregados, mas, em mundos, props e avatares, as chamadas usam implementações vazias, sem efeito nem erro, e retornam `0`, `false`, um vetor zerado ou um objeto com o identificador interno `0`. Os nomes do Unity 6 que substituíram vários desses membros (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) também não têm binding. A página de cada membro na [Referência de tipos](/wasm/api/types/) indica que a chamada não tem efeito, e o [validador](../validator.mdx) sinaliza o uso desses membros.
 
 | Removido | O que usar |
 | --- | --- |
@@ -103,21 +103,21 @@ O módulo WASM do CCK foi gerado com os bindings antigos do Unity 2022 usados no
 | Em `TMP_Asset`, `hashCode`, `instanceID`, `materialHashCode`. Também `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, em `TMP_CharacterInfo`, `spriteAsset` e `spriteIndex`, além de `TMP_TextInfo.Clear` e `ClearLineInfo` | Sem substituto com binding. |
 | `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` com um `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Use as outras sobrecargas do mesmo membro. |
 
-## APIs com uso restrito
+## APIs com uso restrito [#things-that-exist-but-are-restricted]
 
-Essas APIs têm bindings, mas a verificação de escopo limita o que você pode fazer com elas.
+Embora essas APIs tenham bindings, a verificação de escopo determina quais operações o script pode executar.
 
-`GameObject.Find` tem binding para todos os tipos de conteúdo e pode retornar objetos de outros conteúdos. Como esses objetos vêm com o escopo `ExternalContent`, você pode ler os valores deles. Para alterar um objeto com `Object.Destroy` ou `DestroyImmediate`, o alvo precisa estar no seu próprio conteúdo.
+`GameObject.Find` tem binding para todos os tipos de conteúdo e pode retornar objetos de outros conteúdos com o escopo `ExternalContent`, que permite consultar esses objetos sem alterá-los. Para destruir um objeto com `Object.Destroy` ou `DestroyImmediate`, o alvo precisa pertencer ao mesmo conteúdo que o script.
 
-Recursos de prefab têm escopo `None`, e qualquer chamada feita com o identificador interno de um recurso de prefab é bloqueada, inclusive leituras. A única forma de usar esse recurso é com `Instantiate`, que é exclusivo de mundos.
+Os assets de prefab têm escopo `None`, por isso o jogo bloqueia qualquer chamada que use o identificador interno de um desses assets, inclusive para leitura. A única forma de usá-los é por meio de `Instantiate`, disponível apenas em mundos.
 
-## ScriptableObject
+## ScriptableObject [#scriptableobject]
 
-Sem suporte. `ScriptableObject` aparece apenas como tipo base referenciado e fica fora dos bindings. Campos que contêm um `ScriptableObject` não passam para o módulo. Coloque os dados compartilhados em classes `[WasmSerialized]` em um `WasmBehaviour` ou em campos comuns de um comportamento de configuração. Veja [Serialização](../serialization.md).
+`ScriptableObject` aparece apenas como tipo base referenciado, sem binding. O módulo não recebe campos que contenham um `ScriptableObject`. Para armazenar dados compartilhados, use classes `[WasmSerialized]` em um `WasmBehaviour` ou campos comuns de um comportamento de configuração. Consulte [Serialização](../serialization.md).
 
-## System.IO
+## System.IO [#systemio]
 
-O módulo não tem acesso ao sistema de arquivos. As importações WASI usam implementações vazias em `WasmStubs` com o comportamento abaixo.
+O módulo não dispõe de um sistema de arquivos. Para as importações de WASI, valem as implementações vazias de `WasmStubs` descritas na tabela.
 
 | Importação | Comportamento |
 | --- | --- |
@@ -128,13 +128,13 @@ O módulo não tem acesso ao sistema de arquivos. As importações WASI usam imp
 | `random_get`, `mono_wasm_browser_entropy` | Preenchem o buffer com valores de `System.Random` |
 | `sched_yield`, `poll_oneoff` | Retornam `0` |
 
-Para guardar dados persistentes em mundos, use o [Armazenamento de arquivos](../file-storage.md). Como `random_get` usa `System.Random`, a entropia não é criptograficamente segura.
+Para armazenar dados persistentes em mundos, use o [Armazenamento de arquivos](../file-storage.md). Como `random_get` obtém seus valores de `System.Random`, eles não oferecem entropia criptograficamente segura.
 
-## System.Net e sockets
+## System.Net e sockets [#systemnet-and-sockets]
 
-Não há acesso direto a TCP, UDP ou HTTP. Para se comunicar com outros jogadores na instância, use a API de [rede](../networking.md). As permissões de mundo `HttpApiAllowed` e `HttpAllowedDomains` existem, mas esta build não oferece nenhuma função HTTP do host que as use. Veja [Permissões do mundo](../world-permissions.md).
+Como o módulo não tem acesso direto a TCP, UDP ou HTTP, use a API descrita em [Rede](../networking.md) para trocar dados com outros jogadores na instância. Embora as permissões `HttpApiAllowed` e `HttpAllowedDomains` existam para mundos, esta build não oferece uma função HTTP do host que as use. Consulte [Permissões do mundo](../world-permissions.md).
 
-## Processos, P/Invoke e Reflection.Emit
+## Processos, P/Invoke e Reflection.Emit [#processes-pinvoke-and-reflectionemit]
 
 | API | Situação |
 | --- | --- |
@@ -142,15 +142,15 @@ Não há acesso direto a TCP, UDP ou HTTP. Para se comunicar com outros jogadore
 | `[DllImport]` | O módulo só pode importar funções definidas no linker do CVR. Qualquer outra função recebe uma implementação vazia. |
 | `System.Reflection.Emit` | Incompatível com as ferramentas de compilação NativeAOT. O projeto gerado também define `IlcDisableReflection` por padrão. Se você habilitar a reflexão em `CCKWasmProjectDescriptor`, o módulo fica bem maior. |
 
-## Threads e execução assíncrona
+## Threads e execução assíncrona [#threads-and-async]
 
-As threads WASM estão desativadas na configuração do Wasmtime, e `System.Threading.Thread` não consegue iniciar uma thread de verdade. Código com `Task` e `async` compila, mas tudo roda na única thread da máquina virtual durante a chamada do evento que iniciou a execução. Além disso, qualquer binding do Unity ou do CVR lança `InvalidOperationException` se for chamado fora da thread principal.
+Como a configuração do Wasmtime mantém as threads do WASM desativadas, `System.Threading.Thread` não consegue iniciar uma thread real. O código que usa `Task` e `async` compila, mas é executado integralmente na única thread da máquina virtual, durante a chamada do evento que deu início à execução. Qualquer binding do Unity ou do CVR também lança `InvalidOperationException` quando a chamada ocorre fora da thread principal.
 
-## Eventos não disparados
+## Eventos não disparados [#disallowed-events]
 
-O host nunca dispara `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` ou `OnConnectedToServer`. Veja [Eventos](../events.md).
+O host nunca dispara os eventos `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` ou `OnConnectedToServer`. Consulte [Eventos](../events.md).
 
-## Resumo
+## Consulta rápida de operações [#summary]
 
 | O que você quer fazer | O que usar |
 | --- | --- |
@@ -162,6 +162,6 @@ O host nunca dispara `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnAppl
 | Carregar um recurso em tempo de execução | Referencie o recurso na hora da build |
 | Executar uma tarefa em outra thread | Indisponível |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Bindings disponíveis](bindings-surface.mdx) lista todos os bindings. [API exposta do UnityEngine](unity-surface.md) explica os membros exclusivos de mundos e suas restrições, e [Permissões](../permissions.md) explica por que uma chamada com binding ainda pode lançar uma exceção.
+A página [Bindings disponíveis](bindings-surface.mdx) reúne todos os bindings, e [API exposta do UnityEngine](unity-surface.md) descreve os membros exclusivos de mundos e as verificações que restringem o acesso. A página [Permissões](../permissions.md) explica por que até uma chamada com binding pode lançar exceção.

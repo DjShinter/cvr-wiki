@@ -1,28 +1,28 @@
 ---
 title: CVR のホスト関数
-description: "CVR の WASM モジュールにあるすべてのインポート（Player、Avatar、AvatarPoint、LocalPlayer、Networking、Portal、Prop、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage）を、リンカーごとの利用可否とアクセスチェックとともに確認できます。"
+description: "CVR の WASM モジュールが提供する全インポート（Player、Avatar、AvatarPoint、LocalPlayer、Networking、Portal、Prop、WasmUtils、World、WorldSettings、WorldPermissions、FileStorage）について、対応リンカーとアクセスチェックの条件を示します。"
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 sourceHash: "0faae41ce16c"
 ---
 
-プレイヤーやプロップの操作からネットワーク通信、ファイルストレージまで、スクリプトから呼び出せる CVR 固有の機能はすべて、インポートモジュール `CVR` を経由します。このモジュールには、`Player_fn_GetUserId_1` のような手書きのホスト関数が 226 個あります。World、WorldSettings、WorldPermissions、FileStorage はワールド専用で、それ以外はワールド、プロップ、アバター向けにバインドされています。大半のゲッターは `CheckAccess` を呼ばず、状態を変更する関数はオーナーとスコープをチェックします。
+プレイヤーやプロップを扱う API からネットワーク通信やファイルストレージまで、スクリプトから呼び出せる CVR 固有の機能はすべてインポートモジュール `CVR` を経由します。`Player_fn_GetUserId_1` など、手書きのホスト関数が 226 個あり、World、WorldSettings、WorldPermissions、FileStorage はワールド専用、それ以外はワールド、プロップ、アバター向けにバインドされています。大半のゲッターは `CheckAccess` を呼び出しませんが、状態を変更する関数ではオーナーとスコープをチェックします。
 
-以下の表は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）とゲームの public-scripting 2026-11-28 版（ビルド 27001621）の組み合わせに対応しています。CCK のモジュールは、ゲーム側の 226 個の関数をすべて同じ名前でインポートします。ゲーム側に定義がない `CVRClone_*` のインポートも 12 個宣言しているため、`CVR.CVRClone` を使うコードはコンパイルできますが、どのコンテンツ種別でもスタブとしてしか動作しません。詳しくは[公開されていない API](not-exposed.md#in-the-module-but-not-callable)を参照してください。
+以下の表は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）とゲームの public-scripting 2026-11-28 版（ビルド 27001621）を組み合わせた場合のリファレンスです。CCK のモジュールはゲーム側の 226 個の関数をすべて同名でインポートし、ゲーム側に定義のない `CVRClone_*` のインポートも 12 個宣言しています。このため、`CVR.CVRClone` を使うコードはコンパイルできますが、実行時にはどのコンテンツ種別でもスタブになります。スタブの扱いは[公開されていない API](not-exposed.md#in-the-module-but-not-callable)で説明しています。
 
-## 表の読み方
+## 表の読み方 [#conventions]
 
-インポートはすべて `CVR` モジュールにあり、名前は `<Type>_fn_<Method>_<n>` または `<Type>_get_<Property>_<n>` の形式です。詳しくは [API リファレンス](index.md#import-naming)を参照してください。
+すべてのインポートは `CVR` モジュールに属し、名前は `<Type>_fn_<Method>_<n>` または `<Type>_get_<Property>_<n>` の形式に従います。命名規則の詳細は [API リファレンス](index.md#import-naming)で確認できます。
 
-表の「C# API」列には、スクリプトで使うメンバーを示します。これらは CCK の `CVR` と `WasmScripting` 名前空間のスタブ（`Assembly-CSharp.dll`）にあります。「オーナー」と「スコープ」は `CheckAccess(owner, scope, targetScope)` に渡されるマスクです。「なし」（`none`）は、その関数が `CheckAccess` を呼び出さないことを示します。スコープのマスクを引数のハンドルと照合する場合は、`Self (target)` のように引数名も示します。各節のリンカーが「両方」の場合はワールド用とプロップ用（プロップとアバター）の両方で使えます。「ワールド用」の場合はワールドのスクリプトでのみ使えます。プロップやアバターからワールド専用のインポートを呼び出すと、スタブが既定値を返します。
+表の「C# API」列は、CCK の `CVR` と `WasmScripting` 名前空間にあるスタブ（`Assembly-CSharp.dll`）のうち、スクリプトで使うメンバーを示します。「オーナー」と「スコープ」の列には `CheckAccess(owner, scope, targetScope)` に渡すマスクを記載し、「なし」（`none`）は関数が `CheckAccess` を呼び出さないことを示します。引数として渡したハンドルのスコープをチェックする場合は、`Self (target)` のように対象の引数名も記載しています。各節の冒頭にある対応リンカーの記述で、ワールド用とプロップ用の両方に対応する API（ワールド、プロップ、アバター向け）と、ワールド用リンカーにのみ対応する API（ワールドスクリプト専用）を区別できます。プロップやアバターのスクリプトでワールド専用のインポートを使うと、スタブが既定値を返します。
 
-どの関数も、Unity のメインスレッド以外から呼び出すと `InvalidOperationException` が発生します。
+Unity のメインスレッド以外で呼び出すと、どの関数でも `InvalidOperationException` が発生します。
 
-アバターで使う場合は、[API リファレンス](index.md#world-linker-versus-prop-linker)の注意事項も確認してください。このゲームビルドではアバターのスクリプトのオーナーコンテキストが `None` なので、オーナーマスクがある行の API は、マスクが `Any` でも `WasmAccessDeniedException` が発生します。アバターのスクリプトで動くのは、オーナーが「なし」（`none`）の行だけです。
+[API リファレンス](index.md#world-linker-versus-prop-linker)にあるとおり、このビルドではアバタースクリプトのオーナーコンテキストが `None` です。そのため、アバタースクリプトからオーナーマスクのある関数を呼び出すと、マスクが `Any` でも `WasmAccessDeniedException` が発生します。利用できるのは、表の「オーナー」列が「なし」（`none`）の関数に限ります。
 
-## Player
+## Player [#player]
 
-リンカーは両方です。C# 型は `CVR.Player` です。
+C# の型 `CVR.Player` は、ワールド用とプロップ用の両方のリンカーに対応します。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -42,11 +42,11 @@ sourceHash: "0faae41ce16c"
 | `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | なし | なし | `CVR.Avatar` を返します。 |
 | `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | なし | なし | `CVR.Prop[]` を返します。 |
 
-ローカルプレイヤーを移動するには、[LocalPlayer.CharacterController](character-controller.md) の `TeleportTo` や `SetPosition` などを使ってください。上の `SetOrigin*` 関数は未実装です。
+ローカルプレイヤーの移動には、[LocalPlayer.CharacterController](character-controller.md) の `TeleportTo` や `SetPosition` などを使います。表にある `SetOrigin*` は未実装です。
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
-リンカーは両方です。C# 型は `CVR.LocalPlayer` です。ローカルプレイヤーの移動と物理演算は、入れ子になった `LocalPlayer.CharacterController` クラスが扱います。詳しくは [LocalPlayer.CharacterController](character-controller.md) を参照してください。
+C# の型 `CVR.LocalPlayer` は、ワールド用とプロップ用の両方のリンカーに対応します。ローカルプレイヤーの移動と物理演算を扱う入れ子クラス `LocalPlayer.CharacterController` については、[LocalPlayer.CharacterController](character-controller.md) で操作と設定を説明しています。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -56,11 +56,11 @@ sourceHash: "0faae41ce16c"
 | `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | 指定したカメラにローカルアバターの頭が映らないようにします。カメラは自分のコンテンツ内にある必要があります。 |
 | `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
 
-古いスクリプトを移行する場合は、`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized`、`IgnoreCollision` などを `LocalPlayer` から呼び出している箇所を、`LocalPlayer.CharacterController` の対応する関数に置き換えてください。
+旧 API の `LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation`、`SetImmobilized`、`IgnoreCollision` などは、現在の `LocalPlayer` にはありません。古いスクリプトを移植する際は、`LocalPlayer.CharacterController` の対応する関数に置き換えます。
 
-## Avatar
+## Avatar [#avatar]
 
-リンカーは両方です。C# 型は `CVR.Avatar` です。
+C# の型 `CVR.Avatar` は、ワールド用とプロップ用の両方のリンカーに対応します。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ sourceHash: "0faae41ce16c"
 | `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | なし | なし | |
 | `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
-リンカーは両方です。C# 型は `CVR.AvatarPoint` で、`Player.GetViewPoint()` と `GetVoicePoint()` が返します。以下の関数はどれも `CheckAccess` を呼び出しません。
+C# の型 `CVR.AvatarPoint` は両方のリンカーに対応し、`Player.GetViewPoint()` と `GetVoicePoint()` の戻り値に使われます。この型の以下の関数はいずれも `CheckAccess` を呼び出しません。
 
 | インポート | C# API |
 | --- | --- |
@@ -92,7 +92,7 @@ sourceHash: "0faae41ce16c"
 | `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
 | `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
 
-CCK モジュールでのシグネチャは次のとおりです。
+次の表に、CCK モジュールで宣言されているシグネチャを示します。
 
 | C# API | 戻り値 | ゲームが返す内容 |
 | --- | --- | --- |
@@ -105,13 +105,13 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `Quaternion GetRelativePointRotation()` | `Quaternion` | アバターのルートの回転を基準にした、点の回転です。 |
 | `Vector3 GetPointForward()`、`GetPointRight()`、`GetPointUp()` | ワールド座標系での方向 | 基準の Transform の各軸の向き。なければ代替点の各軸の向きです。 |
 
-これらの点は、`Assembly-CSharp.dll` の `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` と `AvatarHeadPoint` が作成します。アバターの読み込み時に、ゲームは視点の基準となる Transform を頭のボーンの子として作成します。音声の位置については、アバターの Voice Parent で指定したボーンを使います。Transform はアバターの視点または音声の位置に置かれ、静止時にアバターと同じ正面を向くように回転が設定されます。そのため、視点は頭のボーンと一緒に移動・回転し、頭のボーンが上下を向けば視点もそれに従います。照準をクロスヘアに正確に合わせるには、`Camera.main` を使ってください。詳しくは [CVR のカメラ](cvr-camera.md#the-players-view-cameramain)を参照してください。
+視点と音声の位置を定める処理は、`Assembly-CSharp.dll` の `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` と `AvatarHeadPoint` にあります。アバターを読み込むと、ゲームは視点の基準となる Transform を頭のボーンの子に、音声の位置の基準となる Transform を Voice Parent で指定したボーンの子に作成します。それぞれをアバターの視点と音声の位置に置き、静止時のアバターと同じ方向を向くように回転を設定します。このため、視点は頭のボーンの移動と回転に追従し、ボーンが上下に傾けば視点の向きもその分だけ変わります。照準をクロスヘアに正確に合わせるには、頭のボーンを基準とする視点の代わりに `Camera.main` を使います。カメラの取得方法は [CVR のカメラ](cvr-camera.md#the-players-view-cameramain)で確認できます。
 
-アバターがヒューマノイドでない場合、または点に非表示フラグが付いている間は、すべてのゲッターがプレイヤーオブジェクトの 1.6 m 上にある代替点を使います。現在のゲームビルドでは、このフラグを設定する処理はありません。代替点の回転はプレイヤーオブジェクトと同じで、正面ベクトルは上下に傾きません。基準と代替点の Transform は、`ABI_INTERNAL_OBJECT` タグが付いたゲームオブジェクトです。ハンドルのスコープは `ExternalContent` なので、値は読み取れますが、位置は変更できません。
+アバターがヒューマノイドでない場合や、視点または音声の位置に非表示フラグが付いている間は、どのゲッターもプレイヤーオブジェクトの 1.6 m 上にある代替点を参照します。現在のビルドには、このフラグを設定する処理はありません。代替点の向きはプレイヤーオブジェクトと同じなので、正面方向のベクトルは上下に傾きません。基準の Transform と代替点の Transform は、いずれも `ABI_INTERNAL_OBJECT` タグを付けたゲームオブジェクトです。ハンドルのスコープは `ExternalContent` で、値は読み取れますが、Transform を動かすことはできません。
 
-## Prop
+## Prop [#prop]
 
-リンカーは両方です。C# 型は `CVR.Prop` で、`CVRSpawnable` のラッパーです。
+C# の型 `CVR.Prop` は `CVRSpawnable` のラッパーで、両方のリンカーに対応します。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -127,11 +127,11 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | なし | なし | |
 | `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
 
-「Any (target)」でも、スコープが `None` のハンドル（プレハブアセット）は拒否されます。
+スコープの条件が「Any (target)」の場合も、プレハブアセットのようにスコープが `None` のハンドルはチェックを通りません。
 
-## Portal
+## Portal [#portal]
 
-リンカーは両方です。C# 型は `CVR.Portal` です。
+C# の型 `CVR.Portal` は、ワールド用とプロップ用の両方のリンカーに対応します。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `Portal_get_RootObject_1` | `RootObject` | なし | なし | |
 | `Portal_get_RootTransform_1` | `RootTransform` | なし | なし | |
 
-## Networking
+## Networking [#networking]
 
-リンカーは両方です。C# 型は `WasmScripting.Networking` です。以下の関数はどれも `CheckAccess` を呼び出しません。メッセージの送受信の仕組みや容量制限は、[ネットワーク通信](../networking.md)を参照してください。
+C# の型 `WasmScripting.Networking` は両方のリンカーに対応し、以下の関数はいずれも `CheckAccess` を呼び出しません。メッセージの送受信の仕組みと通信上限は、[ネットワーク通信](../networking.md)で説明しています。
 
 | インポート | C# API | 備考 |
 | --- | --- | --- |
@@ -158,11 +158,11 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | このゲームビルドでは `0` を返します。 |
 | `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | 現在の Unix 時刻（ミリ秒）から開始時刻を引いた値です。このビルドでは実質的に現在の Unix 時刻を返します。 |
 
-受信メッセージはゲスト側のエクスポート `CVR_Networking_OnReceiveMessage` を経由して届きます。スクリプトでは `Networking.OnReceiveMessage(Player sender, Span<byte> message)` デリゲートとして受け取ります。
+メッセージを受信すると、ゲスト側のエクスポート `CVR_Networking_OnReceiveMessage` を経由して、スクリプトに `Networking.OnReceiveMessage(Player sender, Span<byte> message)` デリゲートで通知されます。
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
-リンカーは両方です。C# 型は `WasmScripting.WasmUtils` です。`WasmUtils_fn_IsDestroyed_1`、`WasmUtils_fn_AddWasmBehaviour_1`、`WasmUtils_fn_CrashVM_1` には、`CVR.CCK.Wasm` 内に公開された CCK スタブがありません。CCK の WASM モジュールが内部で呼び出すため、自分のコードからは呼び出しません。ホスト側では、これらの関数は `WasmScripting.UtilBindings` と `WasmScripting.WasmUtilsBindings` に分かれています。
+C# の型 `WasmScripting.WasmUtils` は、ワールド用とプロップ用の両方のリンカーに対応します。`WasmUtils_fn_IsDestroyed_1`、`WasmUtils_fn_AddWasmBehaviour_1`、`WasmUtils_fn_CrashVM_1` は、`CVR.CCK.Wasm` に公開スタブがなく、CCK の WASM モジュールが内部で呼び出す関数です。スクリプトから直接呼び出すことはありません。ホスト側の実装は `WasmScripting.UtilBindings` と `WasmScripting.WasmUtilsBindings` に分かれています。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
@@ -172,11 +172,11 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `WasmUtils_fn_AddWasmBehaviour_1` | ランタイム内部 | Any | Self (GameObject) | `WasmRuntimeBehaviour` を追加し、そのビヘイビアーの ID を渡して `LateInitialize` を呼び出します。 |
 | `WasmUtils_fn_CrashVM_1` | ランタイム内部 | なし | なし | VM をクラッシュ状態にして、例外を発生させます。 |
 
-`WasmUtils.GetObjectContext()` はゲスト側で結果を返すため、ホストからのインポートはありません。
+`WasmUtils.GetObjectContext()` はゲスト側だけで結果を求められるため、対応するホスト関数をインポートしません。
 
-## World
+## World [#world]
 
-リンカーはワールド用です。C# 型は `CVR.World` です。
+C# の型 `CVR.World` は、ワールド用リンカーにのみ対応します。
 
 | インポート | C# API | 備考 |
 | --- | --- | --- |
@@ -184,28 +184,28 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `World_get_Name_1` | `Name` | `NotImplementedException` が発生します。 |
 | `World_get_ContentId_1` | `ContentId` | `NotImplementedException` が発生します。 |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
-リンカーはワールド用です。C# 型は `CVR.WorldSettings` です。詳しくは[ワールド設定](world-settings.md)を参照してください。
+C# の型 `CVR.WorldSettings` は、ワールド用リンカーにのみ対応します。各設定の詳細は[ワールド設定](world-settings.md)で確認できます。
 
 | インポート | C# API | オーナー | スコープ | 呼び出し先 |
 | --- | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
-リンカーはワールド用です。C# 型は `WasmScripting.WorldPermissions` です。ホストバインディングは、CCK とゲームのどちらでも `WasmScripting.WorldPermissionsBindings` です。詳しくは[ワールド権限](../world-permissions.md)を参照してください。
+C# の型 `WasmScripting.WorldPermissions` はワールド用リンカーにのみ対応し、CCK とゲームのどちらでも、ホストバインディングは `WasmScripting.WorldPermissionsBindings` が担います。権限の詳細は[ワールド権限](../world-permissions.md)で説明しています。
 
 | インポート | C# API | オーナー | スコープ | 備考 |
 | --- | --- | --- | --- | --- |
 | `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | リクエストされた権限の組み合わせをゲストメモリから読み取り、必要に応じて権限の確認ダイアログを開きます。 |
 
-許可された権限はゲスト側のエクスポート `CVR_WorldPermissions_OnWorldPermissionsChanged` を経由して返され、`WorldPermissions.CurrentPermissions` で確認できます。
+付与された権限の一覧は、ゲスト側のエクスポート `CVR_WorldPermissions_OnWorldPermissionsChanged` を通じて返されます。スクリプトでは `WorldPermissions.CurrentPermissions` から読み取れます。
 
-## FileStorage
+## FileStorage [#filestorage]
 
-リンカーはワールド用です。C# 型は `WasmScripting.FileStorage` です。どの関数も `(Any, Any)` でアクセスチェックを行い、その後、ワールドに `FileStorageApiAllowed` が許可されていなければ `FileStorageManager` が例外を発生させます。詳しくは[ファイルストレージ](../file-storage.md)を参照してください。
+C# の型 `WasmScripting.FileStorage` は、ワールド用リンカーにのみ対応します。どの関数もまず `(Any, Any)` でアクセスチェックを行います。その後、ワールドに `FileStorageApiAllowed` が付与されていなければ `FileStorageManager` が例外をスローします。権限と API の詳細は[ファイルストレージ](../file-storage.md)で確認できます。
 
 | インポート | C# API |
 | --- | --- |
@@ -221,11 +221,11 @@ CCK モジュールでのシグネチャは次のとおりです。
 | `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
 | `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
 
-## CVR モジュールに含まれない API
+## CVR モジュール外の関連 API [#not-in-the-cvr-module]
 
-CVR 関連の API の一部は、このモジュールに含まれていません。`CVR.CVRInput` は、ホストがゲストメモリに書き込んだ構造体を読み取るため、ホスト関数がありません（[CVR Input](cvr-input.md)を参照）。`CVR.CVRCamera` は CCK にスタブがありますが、このビルドにはホスト関数がありません（[CVR のカメラ](cvr-camera.md)を参照）。`Debug.Log*`、`Object.Destroy`、`Object.Instantiate`、`GameObject.GetComponent*`、`AddComponent` は、`UnityEngine` インポートモジュールの手書きのバインディングで、`Assembly-CSharp.dll` の `WasmScripting.Bindings.Manual` 名前空間に実装されています。詳しくは[バインディング一覧](bindings-surface.mdx)を参照してください。
+CVR に関連する API でも、このモジュールを経由しないものがあります。`CVR.CVRInput` はホストがゲストメモリに書き込んだ構造体を直接読むため、ホスト関数を持ちません（[CVR の入力](cvr-input.md)を参照）。`CVR.CVRCamera` には CCK のスタブはありますが、このビルドには対応するホスト関数がありません（[CVR のカメラ](cvr-camera.md)を参照）。`Debug.Log*`、`Object.Destroy`、`Object.Instantiate`、`GameObject.GetComponent*`、`AddComponent` は、インポートモジュール `UnityEngine` の手書きのバインディングです。実装は `Assembly-CSharp.dll` の `WasmScripting.Bindings.Manual` 名前空間にあります。これらのバインディングの詳細は[バインディング一覧](bindings-surface.mdx)で確認できます。
 
-## 参照元
+## 実装の参照先 [#source]
 
 | コード | 役割 |
 | --- | --- |
@@ -235,6 +235,6 @@ CVR 関連の API の一部は、このモジュールに含まれていませ�
 | `BindingManager` | 各リンカーに割り当てるバインディングのグループを決めます。 |
 | `WasmNetworkManager` | ネットワークのキューとその上限を管理します。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[API リファレンス](index.md)では、リンカーの使い分けとアクセスチェックの仕組みを説明します。[LocalPlayer.CharacterController](character-controller.md) と[権限](../permissions.md)も参照してください。
+リンカーの違いとアクセスチェックの仕組みは [API リファレンス](index.md)で確認できます。ローカルプレイヤーの移動は [LocalPlayer.CharacterController](character-controller.md)、アクセス条件の詳細は[権限](../permissions.md)で説明しています。

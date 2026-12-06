@@ -1,39 +1,39 @@
 ---
 title: "CVR World Modifiers"
-description: "Alte Komponente für Welteinstellungen, die das CCK für alte Szenen behält. Sie ist im Menü Add Component ausgeblendet und wird vom Spiel nicht geladen."
+description: "Komponente für Welteinstellungen aus älteren Versionen, die im CCK für bestehende Szenen erhalten bleibt. Sie ist unter Add Component ausgeblendet und wird vom Spiel nicht geladen."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-In CVR World Modifiers konntest du früher für eine Welt die Reichweite des Sprachchats sowie Einstellungen für Bewegung und Berechtigungen überschreiben. Das CCK enthält die Klasse noch, damit es alte Szenen deserialisieren kann. Die Komponente ist im Menü Add Component ausgeblendet und hat im Spiel kein Gegenstück zur Laufzeit. Stelle die entsprechenden Optionen in [CVR World](cvr-world) ein.
+Mit den CVR World Modifiers ließen sich früher die Reichweite des Sprachchats sowie Einstellungen zur Bewegung und zu Berechtigungen für eine Welt überschreiben. Das CCK enthält die Klasse weiterhin, damit Szenen aus älteren Versionen deserialisiert werden können. Sie ist im Menü Add Component ausgeblendet, und im Spiel fehlt eine entsprechende Klasse zur Laufzeit. Die entsprechenden Optionen lassen sich in der Komponente [CVR World](cvr-world) einstellen.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Nicht freigegeben" variant="caution" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Abstand, ab dem Stimmen leiser werden. Einstellbereich 1 bis 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Abstand, ab dem Stimmen nicht mehr zu hören sind. Einstellbereich 3 bis 50. |
-| `baseMovementSpeed` | `float` | `2` | Grundgeschwindigkeit beim Gehen. |
-| `jumpHeight` | `float` | `1` | Sprunghöhe. |
-| `disableJumping` | `bool` | `false` | Deaktiviert das Springen. |
-| `disableFlight` | `bool` | `false` | Deaktiviert das Fliegen. |
-| `disableTeleportRequests` | `bool` | `false` | Deaktiviert Teleportanfragen. |
-| `disableProps` | `bool` | `false` | Deaktiviert Props. |
-| `newtonEnabled` | `bool` | `false` | Unter der Überschrift „Newton Runtime“. |
-| `autoRegisterFlavors` | `bool` | `false` | Unter der Überschrift „Newton Runtime“. |
-| `useGameObjectRegistry` | `bool` | `false` | Unter der Überschrift „Newton Runtime“. |
+| `voiceCommsMinDistance` | `float` | `1.5` | Abstand, bei dem die Lautstärke der Stimmen abzunehmen beginnt (einstellbar von 1 bis 5). |
+| `voiceCommsMaxDistance` | `float` | `10` | Abstand, ab dem Stimmen nicht mehr hörbar sind (einstellbar von 3 bis 50). |
+| `baseMovementSpeed` | `float` | `2` | Grundwert für die Gehgeschwindigkeit. |
+| `jumpHeight` | `float` | `1` | Höhe eines Sprungs. |
+| `disableJumping` | `bool` | `false` | Unterbindet das Springen. |
+| `disableFlight` | `bool` | `false` | Unterbindet das Fliegen. |
+| `disableTeleportRequests` | `bool` | `false` | Unterbindet Teleportanfragen. |
+| `disableProps` | `bool` | `false` | Schaltet Props ab. |
+| `newtonEnabled` | `bool` | `false` | Feld im Abschnitt Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Feld im Abschnitt Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Feld im Abschnitt Newton Runtime. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Die Klasse ist mit `[AddComponentMenu("")]` versehen. In aktuellen CCK-Versionen kannst du sie daher nicht über das Menü hinzufügen. In den Spieldateien gibt es kein `CVRWorldModifiers` und im Inhaltsfilter keine Regel dafür. Deshalb greift keiner dieser Werte im Spiel.
+Das Attribut `[AddComponentMenu("")]` blendet die Komponente in aktuellen CCK-Versionen im Menü Add Component aus, sodass sie sich dort nicht hinzufügen lässt. Da in den Spieldateien die Klasse `CVRWorldModifiers` und im Inhaltsfilter eine entsprechende Regel fehlen, bleibt die gesamte Konfiguration im Spiel ohne Wirkung.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR World](cvr-world), [Gravity Zone](gravity-zone) und [Fluid Volume](fluid-volume).
+Verwandte Komponenten sind [CVR World](cvr-world), [Gravity Zone](gravity-zone) und [Fluid Volume](fluid-volume).
 
-## Quelle
+## Quelle [#source]
 
-Die Komponente ist `ABI.CCK.Components.CVRWorldModifiers` in `Assembly-CSharp.dll`.
+Die Klasse `ABI.CCK.Components.CVRWorldModifiers` liegt in `Assembly-CSharp.dll`.

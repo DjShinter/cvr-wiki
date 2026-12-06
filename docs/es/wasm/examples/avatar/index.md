@@ -1,58 +1,58 @@
 ---
 title: Ejemplos de avatar
-description: "Qué puede hacer un script de WASM en un avatar en la versión actual del juego, qué limitaciones tiene y cómo trabajar con ellas."
+description: "Posibilidades y límites de los scripts de WASM en avatares en la versión actual del juego, con alternativas para las funciones que aún no están disponibles."
 tags: [wasm, examples, avatar]
 sourceHash: "86c3497fd889"
 ---
 
-Un script de avatar se ejecuta en todos los clientes que cargan el avatar, incluido el de quien lo lleva. Los módulos de avatar usan el mismo conjunto de enlaces de la API que los objetos generables, así que `FileStorage`, `WorldPermissions`, `WorldSettings` y `World` tienen implementaciones vacías. En la versión actual del juego, la raíz del avatar tampoco recibe un contexto de script, por lo que toda llamada que hace una comprobación de acceso lanza una excepción. Lee la siguiente sección antes de preparar un script para tu avatar.
+El script de un avatar se ejecuta en todos los clientes que lo cargan, incluido el de quien lo lleva. Sus módulos usan los mismos enlaces de la API que los de los props, por lo que `FileStorage`, `WorldPermissions`, `WorldSettings` y `World` tienen implementaciones vacías. La limitación principal en la versión actual del juego es que la raíz del avatar carece de contexto de script, así que cualquier llamada que compruebe el acceso lanza una excepción. Antes de preparar un script para un avatar, conviene revisar el apartado siguiente.
 
-## Estado actual en 4.0.3-Preview.2-WASM
+## Estado actual en 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-En la versión actual del juego, `CVRScriptContext` solo asigna contextos a las raíces de tipo `CVRSpawnable` (objeto generable) y `CVRWorld` (mundo). La raíz de un avatar (`CVRAvatar`) recibe `None` para el contexto de objeto y el de propietario. Así, cada enlace de la API que hace una comprobación de acceso lanza `WasmAccessDeniedException`, porque `None` no satisface ningún requisito de propietario, ni siquiera `Any`.
+En la versión actual del juego, `CVRScriptContext` solo asigna contextos a las raíces de tipo `CVRSpawnable` (prop) y `CVRWorld` (mundo). Para la raíz de un avatar (`CVRAvatar`), tanto el contexto de objeto como el de propietario valen `None`. Por eso, todo enlace de la API que compruebe el acceso lanza `WasmAccessDeniedException`, ya que `None` no satisface ningún requisito de propietario, ni siquiera `Any`.
 
-Esto afecta a todos los miembros de Unity excepto `Debug.Log*`, `Object.ToString` y `Object.GetHashCode`. Por ejemplo, `transform.position`, `Time.time` y `GetComponent` lanzan una excepción. También ocurre con las llamadas de CVR que comprueban el acceso, como `Player.GetUsername`, `LocalPlayer.Respawn` y `Avatar.SetCollisionExcludeLayers`. Los objetos que forman parte del avatar quedan fuera del alcance `Self`. Por eso se rechazan escrituras como `GameObject.SetActive` en los propios hijos del avatar, y `WasmUtils.GetOwnerContext()` devuelve `None` en lugar de `Self` u `Other`.
+La comprobación afecta a todos los miembros de Unity salvo `Debug.Log*`, `Object.ToString` y `Object.GetHashCode`, de modo que llamadas como `transform.position`, `Time.time` y `GetComponent` lanzan una excepción. Lo mismo ocurre con los miembros de CVR que comprueban el acceso, como `Player.GetUsername`, `LocalPlayer.Respawn` y `Avatar.SetCollisionExcludeLayers`. Los objetos de la jerarquía del avatar no se reconocen como parte del alcance `Self`, así que se rechazan operaciones como `GameObject.SetActive` incluso en los propios objetos hijos del avatar, y `WasmUtils.GetOwnerContext()` devuelve `None` en lugar de `Self` u `Other`.
 
-Las llamadas que no hacen comprobaciones de acceso siguen funcionando. Entre ellas están `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()`, los demás métodos de lectura de `Player`, `Avatar`, `AvatarPoint`, `Prop` y `Portal`, `LocalPlayer.PlayerObject`, los métodos de lectura de `LocalPlayer.CharacterController` y la lectura de `CVRInput`. Puedes identificar a quien lleva el avatar comparando `Avatar.GetCurrentAvatar().GetWearer()` con `LocalPlayer.PlayerObject`. Ambas llamadas se hacen sin comprobar el acceso.
+Siguen funcionando las llamadas que omiten la comprobación de acceso. Es el caso de `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()`, los demás métodos de lectura de `Player`, `Avatar`, `AvatarPoint`, `Prop` y `Portal`, `LocalPlayer.PlayerObject`, los métodos de lectura de `LocalPlayer.CharacterController` y la lectura de `CVRInput`. Para saber si el jugador local lleva el avatar, se compara el resultado de `Avatar.GetCurrentAvatar().GetWearer()` con `LocalPlayer.PlayerObject`, ya que ninguna de las dos llamadas comprueba el acceso.
 
-Las llamadas a `Networking` se ejecutan, pero su alcance es limitado. El ID de red se obtiene del nombre del objeto raíz. El objeto de jugador de quien lleva el avatar se llama `_PLAYERLOCAL` en su cliente, mientras que los demás lo ven con el ID de usuario de ese jugador. Así, su copia del avatar acaba con un ID distinto al de todas las demás. Los mensajes que envía quien lleva el avatar nunca llegan a las otras copias, y tampoco llegan los que se envían a su copia. En [Red](/wasm/networking/#batching-and-flushing) se explica cómo se usa ese ID.
+Las llamadas a `Networking` se ejecutan, pero la comunicación está limitada porque el ID de red se obtiene del nombre del objeto raíz. El objeto de jugador de quien lleva el avatar se llama `_PLAYERLOCAL` en el cliente de ese jugador, mientras que en los demás clientes su nombre es el ID de usuario del jugador. La copia de quien lleva el avatar tiene, por tanto, un ID de red distinto al de todas las demás. Los mensajes enviados desde esa copia nunca llegan a las otras, y los que se le envían tampoco llegan a su destino. En [Red](/wasm/networking/#batching-and-flushing) se explica cómo interviene ese ID en el envío.
 
-Cada página de la [Referencia de tipos](/wasm/api/types/) indica qué miembros funcionan en avatares. Prueba tus scripts de avatar en el cliente actual antes de depender de ellos. El resto de esta página y los ejemplos describen el funcionamiento previsto para cuando se asignen contextos a los avatares.
+La [Referencia de tipos](/wasm/api/types/) indica en cada página qué miembros funcionan en avatares. Antes de depender de un script de avatar, conviene comprobar su funcionamiento en el cliente de la versión actual. El resto de esta página y los ejemplos describen el patrón previsto para cuando los avatares reciban un contexto de script.
 
-## Funcionamiento previsto de los scripts de avatar
+## Funcionamiento previsto de los scripts de avatar [#what-avatar-scripts-are-meant-to-do]
 
-Los scripts de avatar están diseñados para funcionar como se describe a continuación. En la versión actual del juego, las llamadas a la jerarquía que se mencionan aquí lanzan una excepción y `WasmUtils.GetOwnerContext()` devuelve `None` en todos los clientes.
+El diseño prevé el funcionamiento que se describe a continuación. Por ahora, las llamadas que acceden a la jerarquía del avatar lanzan una excepción y `WasmUtils.GetOwnerContext()` devuelve `None` en todos los clientes.
 
-Un script de avatar lee y modifica su propia jerarquía, incluidos `transform`, los objetos hijos de tipo `GameObject` y sus componentes. Responde a eventos del ciclo de vida de Unity (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) y a eventos de activación y colisión de sus propios colisionadores. También puede escuchar eventos del juego como `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (que se dispara cuando cambia el propietario de la instancia, aunque `Networking.GetInstanceOwner()` no devuelve un jugador real en la versión actual) y `OnInputReady`.
+Un script de avatar lee y modifica elementos de su propia jerarquía, como `transform`, los `GameObject` hijos y sus componentes. Responde a los eventos del ciclo de vida de Unity (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) y a los eventos de activación y colisión de sus propios colisionadores. También puede recibir eventos del juego como `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (que se emite al cambiar el propietario de la instancia, aunque en la versión actual del juego `Networking.GetInstanceOwner()` no devuelve ningún jugador real) y `OnInputReady`.
 
-Para distinguir a quien lleva el avatar de los demás, la llamada prevista es `WasmUtils.GetOwnerContext()`, que debería devolver `Self` en el cliente de quien lo lleva y `Other` en los clientes que lo ven. El script envía y recibe mensajes de red con `WasmScripting.Networking`. En la versión actual del juego, esa API no conecta la copia de quien lleva el avatar con las demás. El script lee las entradas con `CVR.CVRInput`. Los valores siempre corresponden al usuario local y las escrituras mediante `CVRInput.Set*` solo surten efecto en las VM de mundo.
+Para saber si el jugador local lleva el avatar, está previsto que `WasmUtils.GetOwnerContext()` devuelva `Self` en el cliente de quien lo lleva y `Other` en los clientes remotos que lo cargan. El script envía y recibe mensajes de red con `WasmScripting.Networking`, aunque en la versión actual del juego esa API no comunica la copia de quien lleva el avatar con las demás. Las entradas que el script lee con `CVR.CVRInput` siempre proceden del jugador local, y las escrituras mediante `CVRInput.Set*` solo surten efecto en las VM de mundo.
 
-## Qué queda fuera del alcance de los scripts de avatar
+## Operaciones no disponibles en scripts de avatar [#what-avatar-scripts-cannot-do]
 
-Los avatares no tienen enlaces para `FileStorage`, `WorldPermissions`, `WorldSettings` ni `World`. Las llamadas a esas API no hacen nada ni generan avisos. Tampoco están disponibles los tipos de Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
+Los avatares carecen de enlaces para `FileStorage`, `WorldPermissions`, `WorldSettings` y `World`, por lo que las llamadas a esas API no tienen efecto ni generan avisos. Los tipos de Unity exclusivos de mundos (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) tampoco están disponibles.
 
-Un script de avatar tampoco puede cambiar objetos fuera de la raíz del propio avatar, porque no supera la comprobación de alcance. El evento `OnWorldPermissionsChanged` se dispara únicamente en las VM de mundo.
+La comprobación de alcance impide que el script modifique objetos fuera de la raíz de su avatar. Tampoco recibe nunca `OnWorldPermissionsChanged`, ya que ese evento solo se emite en las VM de mundo.
 
-## Cómo trabajar con estas limitaciones
+## Alternativas para scripts de avatar [#working-with-these-limits]
 
-En la versión actual del juego, `WasmUtils.GetOwnerContext()` devuelve `None` en un avatar, así que una condición `== Self` nunca se cumple. Para saber si el jugador local lleva el avatar, compara `Avatar.GetCurrentAvatar().GetWearer()` con `LocalPlayer.PlayerObject` una sola vez en `Start` y guarda el resultado para usarlo después.
+En la versión actual del juego, `WasmUtils.GetOwnerContext()` devuelve `None` en los avatares, de modo que una condición `== Self` nunca se cumple. Para saber si el jugador local lleva el avatar, basta con comparar `Avatar.GetCurrentAvatar().GetWearer()` con `LocalPlayer.PlayerObject` una vez en `Start` y guardar el resultado para reutilizarlo.
 
-Si el script cambia algo visible o sincroniza datos por la red, ponlo en un objeto generable. Si lo acoplas al avatar con `CVR Attachment`, podrá llamar a `SetActive` en sus propios hijos y sincronizarse entre clientes. Para mostrar u ocultar elementos sin más lógica, puedes usar Advanced Settings del avatar sin escribir un script.
+Los cambios visibles y la sincronización en red se gestionan mejor desde un prop. Si se acopla al avatar con un `CVR Attachment`, el prop puede llamar a `SetActive` en sus propios objetos hijos y sincronizarse entre clientes. Para mostrar u ocultar elementos sin lógica adicional, basta con Advanced Settings del avatar, sin necesidad de un script.
 
-El código que cambia el aspecto se ejecuta en todos los clientes. La lógica que deba ejecutarse una sola vez va en el cliente de quien lleva el avatar. Usa la comprobación anterior para limitar a ese cliente el código costoso o que toma decisiones para todos. Haz lo mismo con la entrada. En un cliente remoto, `CVRInput` refleja las acciones de quien está viendo el avatar. Procesa esas entradas solo en el cliente de quien lo lleva.
+El código que cambia el aspecto se ejecuta en todos los clientes, mientras que la lógica que solo debe ejecutarse una vez corresponde al cliente de quien lleva el avatar. La comprobación anterior permite reservar a ese cliente las operaciones costosas o que requieren autoridad. La misma comprobación se aplica a las entradas, ya que, en un cliente remoto, `CVRInput` refleja los controles del jugador que ve el avatar. Por eso solo se procesan las entradas en el cliente de quien lo lleva.
 
-Conecta la interfaz a métodos `public` marcados con `[ExternallyVisible]` mediante llamadas persistentes de UnityEvent. Usa `[WasmSerialized]` en los campos privados que guardan valores fijados en el Inspector, como el estado de una opción de tipo Toggle o el índice de un accesorio.
+La interfaz se conecta mediante llamadas persistentes de UnityEvent a métodos `public` marcados con `[ExternallyVisible]`. El atributo `[WasmSerialized]` se aplica a los campos privados que guardan un estado configurado en el Inspector, como el de una opción de tipo Toggle o el índice de un accesorio.
 
-## Errores comunes
+## Errores comunes [#common-mistakes]
 
-Las comprobaciones de alcance impiden que un script de avatar modifique el estado del mundo. Guardar referencias a las transformaciones de otros contenidos tampoco te permite modificarlas. Hasta las lecturas dependen de la máscara de alcance de cada enlace de la API.
+Las comprobaciones de alcance impiden que un script de avatar cambie el estado del mundo o modifique las transformaciones de otros contenidos, incluso si conserva referencias a ellas. Hasta el acceso de lectura depende de la máscara de alcance de cada enlace de la API.
 
-Los avatares carecen de API de almacenamiento, así que el estado solo se conserva mientras el avatar esté cargado. Los avatares tampoco reciben `OnApplicationQuit`, `OnGUI` ni `OnApplicationFocus`. En [Eventos](/wasm/events/) puedes ver a cuáles puede responder un avatar.
+Como no hay una API de almacenamiento para avatares, el estado solo se conserva mientras el avatar está cargado. Los scripts de avatar tampoco reciben `OnApplicationQuit`, `OnGUI` ni `OnApplicationFocus`. Los eventos que pueden manejar se enumeran en [Eventos](/wasm/events/).
 
-## Ejemplo incluido
+## Ejemplo incluido [#included-in-this-book]
 
-[Mostrar y ocultar accesorios](/wasm/examples/avatar/accessory-toggle/) muestra cómo alternar los accesorios en la versión actual del juego. Puedes usar una opción de tipo Toggle en Advanced Settings, que funciona sin script, o un objeto generable con un script que se acopla al avatar y mantiene todas las copias sincronizadas.
+[Visibilidad de los accesorios del avatar](/wasm/examples/avatar/accessory-toggle/) muestra dos formas de controlar qué accesorios se ven en la versión actual del juego. Una opción Toggle en Advanced Settings funciona sin script, mientras que un prop acoplado al avatar puede usar un script para mantener el estado sincronizado entre todos los clientes.
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
-[Permisos](/wasm/permissions/) explica el modelo de acceso, [Red](/wasm/networking/) explica cómo comunicarte con otros clientes y [CVR Input](/wasm/api/cvr-input/) detalla las reglas para leer y escribir entradas.
+[Permisos](/wasm/permissions/) describe el modelo de acceso, [Red](/wasm/networking/) explica cómo se comunican los clientes y [CVR Input](/wasm/api/cvr-input/) detalla las reglas de lectura y escritura de entradas.

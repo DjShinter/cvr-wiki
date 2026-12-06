@@ -1,20 +1,20 @@
 ---
-title: "Rekwizyt: kostka do gry"
-description: Kostką może rzucać tylko gracz, który ją przywołał. Wszyscy w instancji widzą ten sam wynik.
+title: "Kostka do gry jako prop"
+description: Przykład propa, w którym kostką rzuca gracz, który ją przywołał, a wszyscy w instancji widzą ten sam wynik.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
 sourceHash: "4611e5432470"
 ---
 
-Ta kostka ma konfigurowalną liczbę ścianek i pokazuje, jak utrzymać taki sam stan rekwizytu u wszystkich graczy. Rzucać może tylko gracz, który przywołał kostkę. Skrypt wysyła wynik w trybie `Reliable`, a pozostali gracze przyjmują wiadomości wyłącznie od tego gracza. Jeśli u kogoś kostka wczyta się później, jego klient prosi gracza, który ją przywołał, o aktualny wynik. Skrypt rozpoznaje tego gracza przez `WasmUtils.GetOwnerContext()`.
+Prop w postaci kostki o konfigurowalnej liczbie ścianek pokazuje na prostym przykładzie, jak utrzymać ten sam stan u wszystkich graczy. Kostką może rzucać tylko gracz, który ją przywołał. Jego klient rozsyła wynik w trybie `Reliable`, a pozostali przyjmują wiadomości wyłącznie od niego. Jeśli u któregoś z graczy kostka wczyta się później, jego klient prosi gracza, który ją przywołał, o aktualny wynik. Do ustalenia, kto przywołał kostkę, skrypt używa `WasmUtils.GetOwnerContext()`.
 
-## Konfiguracja sceny (główny obiekt rekwizytu)
+## Konfiguracja sceny (główny obiekt propa) [#scene-setup-prop-root]
 
-Dodaj komponent `DiceRoller` do głównego obiektu GameObject rekwizytu. W obiekcie potomnym umieść `TextMeshProUGUI` i przypisz go do pola `faceLabel`, żeby wyświetlić wynik rzutu. Opcjonalnie dodaj etykietę TMP `statusLabel` na komunikaty.
+Dodaj komponent `DiceRoller` do głównego obiektu GameObject propa, a w obiekcie podrzędnym umieść komponent `TextMeshProUGUI` i przypisz go w polu `faceLabel`, aby wyświetlał wynik rzutu. Opcjonalnie przypisz w polu `statusLabel` etykietę TMP z komunikatami.
 
-Dodaj `Button`, którego zdarzenie `OnClick ()` wywołuje `Roll()`, albo dodaj `CVRInteractable` i wybierz w nim operację `MethodCall`, która wywoła tę samą metodę. Metoda `Roll` jest `public` i ma atrybut `[ExternallyVisible]`, czego wymaga UnityEvent (powód opisuje strona [Przepinanie zdarzeń Unity](../../unity-events-rewiring.md)).
+Dodaj komponent `Button` i ustaw zdarzenie `OnClick ()` tak, aby wywoływało `Roll()`, albo uzyskaj ten sam efekt za pomocą komponentu `CVRInteractable` z operacją `MethodCall`. Aby UnityEvent mogło wywołać metodę `Roll`, musi ona być `public` i mieć atrybut `[ExternallyVisible]`. Wymagania te opisuje strona [Przepinanie zdarzeń Unity](../../unity-events-rewiring.md).
 
-## Najważniejszy fragment kodu
+## Najważniejszy fragment kodu [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +33,43 @@ private bool IsSpawner()
 }
 ```
 
-Podaj pełną nazwę `UnityEngine.Random`, ponieważ `using System;` wprowadza do zakresu również `System.Random`.
+Skrypt używa pełnej nazwy `UnityEngine.Random`, ponieważ dyrektywa `using System;` udostępnia w tym samym zakresie również `System.Random`.
 
-## Protokół wiadomości
+## Protokół wiadomości [#message-protocol]
 
 | Znacznik | Nazwa | Nadawca i odbiorca | Dane wiadomości |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | od gracza, który przywołał kostkę, do wszystkich lub do gracza, który zapytał | wynik rzutu jako `int` |
-| 2 | `MSG_REQUEST` | od gracza oglądającego kostkę do gracza, który ją przywołał | brak |
+| 1 | `MSG_RESULT` | od gracza, który przywołał kostkę, do wszystkich lub tylko do nadawcy zapytania | wynik rzutu typu `int` |
+| 2 | `MSG_REQUEST` | od innego gracza do gracza, który przywołał kostkę | brak |
 
-## Dlaczego rzuca tylko gracz, który przywołał kostkę
+## Dlaczego rzuca tylko gracz, który przywołał kost ma kopię propa we własnej scenie, ale jego stan powinien zmieniać tylko gracz, który go przywołał. Gdyby klienci losowali wyniki niezależnie, gracze widzieliby różne liczby. Dlatego rzut wykonuje klient gracza, który przywołał kostkę, i rozsyła jeden wynik do wszystkich. Klienci sprawdzają nadawcę wiadomości, aby nikt inny nie mógł podrobić wyniku rzutu. [#why-spawner-authoritative]
 
-Każdy gracz widzi rekwizyt w swojej scenie, ale jego stan zmienia tylko gracz, który go przywołał. Gdyby każdy klient losował wynik samodzielnie, gracze widzieliby różne liczby. Jeden klient wykonuje rzut i rozsyła wynik, dzięki czemu wszyscy widzą tę samą liczbę. Sprawdzenie nadawcy przy odbiorze uniemożliwia innym graczom podrobienie wyniku.
+## Synchronizacja po późniejszym wczytaniu kostki [#late-viewer-re-sync]
 
-## Synchronizacja po późniejszym wczytaniu kostki
+Gdy gracz dołączy do instancji po rzucie, jego klient wczyta kostkę później niż klient gracza, który ją przywołał. W chwili rozesłania wyniku maszyna wirtualna dołączającego gracza jeszcze nie działała, dlatego sama pyta o aktualny wynik. W `Start` wysyła `MSG_REQUEST` na identyfikator sieciowy gracza, który przywołał kostkę, a ten odsyła `MSG_RESULT` wyłącznie do nadawcy zapytania. Skoro zapytanie wysyła maszyna wirtualna dołączającego gracza, odpowiedź może dotrzeć dopiero wtedy, gdy ta maszyna jest już gotowa ją odebrać.
 
-Gdy gracz dołączy do instancji już po rzucie, wczyta kostkę dopiero po rozesłaniu wyniku, więc jego maszyna wirtualna przegapi wiadomość. W `Start` klient tego gracza wysyła `MSG_REQUEST` na identyfikator sieciowy gracza, który przywołał kostkę. Tamten gracz odsyła `MSG_RESULT` tylko do nadawcy zapytania. Prośbę wysyła maszyna wirtualna dołączającego gracza, więc w chwili wysłania jest już gotowa odebrać odpowiedź.
+## Wskazówki i typowe błędy [#tips-and-common-mistakes]
 
-## Wskazówki i częste błędy
+Za pomocą `WasmUtils.GetOwnerContext()` sprawdź, czy kostkę przywołał lokalny gracz, a przy odbiorze każdego `MSG_RESULT` porównaj nadawcę z wynikiem `Prop.GetCurrentProp().GetSpawner()`. Pominięcie tej kontroli choćby przy jednej wiadomości zmieniającej stan pozwala innym graczom wpłynąć na stan kostki. Sprawdzaj także dane wiadomości tak jak funkcja obsługi, która odrzuca wyniki spoza zakresu `1..sides`. Do pojedynczych zdarzeń, takich jak rzut kostką, użyj trybu `Reliable`. Ponieważ rzut inicjuje gracz, wyślij wiadomość raz na rzut, bez ponawiania wysyłki w każdym `Update`. Odpowiedź na zapytanie skieruj tylko do nadawcy, używając `new short[] { sender.GetNetworkId() }`.
 
-Sprawdź przez `WasmUtils.GetOwnerContext()`, czy lokalny gracz przywołał kostkę. Przy każdym odebranym `MSG_RESULT` porównaj nadawcę z wynikiem `Prop.GetCurrentProp().GetSpawner()`. Jeśli pominiesz tę kontrolę choćby dla jednej wiadomości zmieniającej stan, inni gracze będą mogli go zmienić. Sprawdzaj też dane wiadomości. Funkcja obsługi odrzuca wyniki spoza zakresu `1..sides`. Dla pojedynczych zdarzeń takich jak rzut użyj trybu `Reliable`. Gracz inicjuje każdy rzut, więc wysyłaj jedną wiadomość na rzut, bez wysyłania w każdym `Update`. W odpowiedzi na zapytanie użyj `new short[] { sender.GetNetworkId() }`, aby wysłać wynik tylko do nadawcy.
+Wywołanie `prop.Destroy()` wymaga kontekstu właściciela `Self`, więc może je wykonać jedynie maszyna wirtualna gracza, który przywołał propa. Na klientach pozostałych graczy metoda zgłasza wyjątek.
 
-`prop.Destroy()` wymaga kontekstu właściciela `Self`. U pozostałych graczy wywołanie zgłasza wyjątek. Może je wykonać tylko maszyna wirtualna gracza, który przywołał rekwizyt.
+Przy wywołaniu `Random.Range` uwzględnij, że przeciążenie dla liczb całkowitych obejmuje `min` i wyklucza `max`. Wywołanie `Random.Range(1, 7)` może więc zwrócić liczbę od 1 do 6, dlatego za górną granicę w przykładzie służy `sides + 1`.
 
-Zwróć uwagę na granice `Random.Range`. Przeciążenie dla liczb całkowitych uwzględnia `min` i wyklucza `max`. Dlatego `Random.Range(1, 7)` zwraca liczby od 1 do 6, a przykład używa `sides + 1`.
+## Walidator [#validator]
 
-## Walidator
+Wklej `DiceRoller.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **Prop**. Skrypt przechodzi też walidację w kontekście **World**, ponieważ nie korzysta z funkcji dostępnych wyłącznie w światach.
 
-Wklej `DiceRoller.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **Prop**. Skrypt korzysta z funkcji wspólnych dla obu kontekstów, więc przechodzi też sprawdzanie w kontekście **World**.
+## Rozbudowa przykładu [#extending-it]
 
-## Jak rozbudować przykład
-
-| Rozszerzenie | Jak je dodać |
+| Rozszerzenie | Sposób realizacji |
 | --- | --- |
-| Rzut kilkoma kostkami | Rzuć N kostkami i wyślij wyniki jako `byte[]`. `BufferWriter.Write(byte[])` dopisze długość tablicy. |
-| Kostka z symulacją fizyki | Zastąp rzut po kliknięciu fizycznym rzutem kostką. Odczytaj wynik z górnej ścianki, gdy kostka się zatrzyma. |
-| Animacja rzutu | Zmieniaj liczbę na etykiecie przez 200 ms, a potem pokaż wynik. |
-| Historia rzutów | Trzymaj 10 ostatnich wyników w buforze cyklicznym i wyświetl je na drugiej etykiecie. |
+| Rzut kilkoma kostkami | Wykonaj rzut N kostkami i wyślij wyniki jako `byte[]`. Metoda `BufferWriter.Write(byte[])` sama dopisze długość tablicy. |
+| Kostka z symulacją fizyki | Zastąp losowanie po kliknięciu rzutem z symulacją fizyki i odczytaj wynik z górnej ścianki, gdy kostka się zatrzyma. |
+| Animacja rzutu | Przez 200 ms wyświetlaj na etykiecie zmieniające się wartości ścianek, po czym pokaż wynik. |
+| Historia rzutów | Przechowuj 10 ostatnich wyników w buforze cyklicznym i wyświetlaj je na drugiej etykiecie. |
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 ```csharp
 using System;
@@ -186,6 +184,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Zobacz też
+## Powiązane tematy [#related]
 
-Na stronie [Kontekst rekwizytu](/wasm/examples/prop/) znajdziesz przegląd możliwości skryptu. [Zdarzenia](../../events.md#prop-events) opisują sygnatury zdarzeń rekwizytu, a [Komunikacja sieciowa](../../networking.md) omawia `SendType` i adresowanie wiadomości.
+Strona [Przykłady skryptów w propach](/wasm/examples/prop/) przedstawia możliwości tego kontekstu. Sygnatury zdarzeń propa podaje strona [Zdarzenia](../../events.md#prop-events), a [Komunikacja sieciowa](../../networking.md) omawia użycie `SendType` i adresowanie wiadomości.

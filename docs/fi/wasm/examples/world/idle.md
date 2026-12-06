@@ -1,20 +1,22 @@
 ---
 title: Joutopeli
-description: Maailmaan sijoitettava joutopeli kerryttää resursseja pelaajan poissa ollessa ja tallentaa tilansa FileStorage-rajapinnalla.
+description: Maailmaan sijoitettavassa joutopelissä resursseja kertyy pelaajan poissa ollessa, ja pelin tila tallentuu FileStorage-rajapinnan kautta.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-Tässä joutopelissä resursseja kertyy `perSecond` verran sekunnissa myös silloin, kun pelaaja on poissa maailmasta. Kun pelaaja palaa, skripti laskee poissaolon aikana kertyneet resurssit tallennetusta Unix-aikaleimasta, jonka yksikkö on millisekunti. Skripti kirjoittaa ja lukee tiiviin binääritallennuksen luokilla `BufferWriter` ja `BufferReader` ja käyttää tiedostoon rajapintaa `FileStorage`. Se tarvitsee maailman käyttöoikeuden `FileStorageApiAllowed` ja pelin nykyisessä koontiversiossa lisäksi oikeuden `FileStorageReadRawFiles`. Skripti toimii vain maailmassa, sillä `FileStorage` ja `WorldPermissions` on sidottu vain maailmoille.
+Tässä joutopelissä resursseja kertyy sekunnissa arvon `perSecond` verran silloinkin, kun pelaaja on poissa maailmasta. Pelaajan palatessa skripti laskee poissaolon aikana kertyneen määrän millisekunteina tallennetun Unix-aikaleiman perusteella.
 
-## Skenen asetukset
+Skripti pakkaa tilan tiiviiseen binäärimuotoon luokalla `BufferWriter` ja purkaa sen luokalla `BufferReader`. Tiedoston tallentamiseen käytettävä `FileStorage` edellyttää maailman käyttöoikeutta `FileStorageApiAllowed` ja pelin nykyisessä buildissa lisäksi oikeutta `FileStorageReadRawFiles`. Skripti toimii vain maailmoissa, koska `FileStorage` ja `WorldPermissions` ovat vain maailmojen käytettävissä.
 
-Tarvitset maailmaan Canvas-objektin, jossa on `resourceLabel` (TMP), `statusLabel` (TMP) sekä kolme painiketta (Save, Load ja Reset). Kytke painikkeet vastaaviin `[ExternallyVisible]`-metodeihin `OnSaveClicked`, `OnLoadClicked` ja `OnResetClicked`.
+## Skenen määritys [#scene-setup]
 
-Lisää `Idle`-komponentti maailman juuriobjektiin ja kytke TMP-kentät. Aseta kenttään `perSecond` haluamasi kertymä sekunnissa ja anna kentälle `saveFileName` pysyvä tiedostopolku. Oletus on `idle-save.bin`.
+Luo maailmaan Canvas ja lisää siihen kaksi TMP-tekstielementtiä, `resourceLabel` ja `statusLabel`, sekä painikkeet **Tallenna**, **Lataa** ja **Nollaa**. Kytke painikkeet samassa järjestyksessä attribuutilla `[ExternallyVisible]` merkittyihin metodeihin `OnSaveClicked`, `OnLoadClicked` ja `OnResetClicked`.
 
-## Tallennusmuoto
+Lisää maailman juuriobjektiin `Idle`-komponentti ja kytke sen TMP-kentät. Määritä kentässä `perSecond`, paljonko resursseja kertyy sekunnissa, ja anna kentässä `saveFileName` tiedostopolku, joka pysyy samana pelikerrasta toiseen. Oletuspolku on `idle-save.bin`.
+
+## Tallennusmuoto [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,34 +24,36 @@ Lisää `Idle`-komponentti maailman juuriobjektiin ja kytke TMP-kentät. Aseta k
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Tallennus vie 17 tavua. Vierasmoduuli käsittelee tavumuodon itse, joten tallennus tekee vain yhden isäntäkutsun `FileStorage.WriteFile(saveFileName, w.Span)` ja lataus yhden kutsun `FileStorage.ReadFile`.
+Yksi tallennus vie 17 tavua. Vierasmoduuli pakkaa tiedot itse, joten tallentamiseen riittää yksi isäntäkutsu `FileStorage.WriteFile(saveFileName, w.Span)` ja lataamiseen yksi kutsu `FileStorage.ReadFile`.
 
-## Edistyminen poissaolon aikana
+## Edistyminen poissaolon aikana [#offline-progress]
 
-Tallenna `(resources, lastTickUnixMs)` yhdessä, jotta tiedät, miltä hetkeltä resurssimäärä on. Skripti etenee latauksessa näin.
+Tallenna `(resources, lastTickUnixMs)` yhtenä parina, jotta resurssimäärän mukana säilyy tieto sen laskentahetkestä. Ladatessaan tallennuksen skripti käy läpi seuraavat vaiheet.
 
-1. Lue tallennettu `(resources, lastTickUnixMs)`.
-2. Laske `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Lisää kertymä lausekkeella `resources += offlineSeconds * perSecond`.
-4. Aseta `lastTickUnixMs = now`.
+1. Skripti lukee tallennetun parin `(resources, lastTickUnixMs)`.
+2. Skripti laskee poissaolon keston sekunteina lausekkeella `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Skripti lisää poissaolon aikana kertyneet resurssit lausekkeella `resources += offlineSeconds * perSecond`.
+4. Skripti päivittää kertymän aikaleiman sijoituksella `lastTickUnixMs = now`.
 
-Tämän jälkeen `Update` kerryttää resursseja reaaliajassa edellisestä päivityksestä lähtien, kun pelaaja on paikalla.
+Kun poissaolon kertymä on lisätty, `Update` huolehtii enää reaaliaikaisesta kertymästä pelaajan ollessa paikalla. Jokaisella päivityksellä skripti lisää edellisen päivityksen jälkeen kertyneen määrän.
 
-## Vinkit ja tavalliset virheet
+## Toteutusohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
-Lue todellinen kellonaika kutsulla `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Moduuli lukee kellon WASI:n kautta, joten UTC-aika toimii oikein hiekkalaatikossa. `Time.time` nollautuu skenen latautuessa ja pysähtyy pelaajan poissa ollessa.
+Hae todellinen kellonaika kutsulla `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Moduuli lukee kellon WASI:n kautta, joten UTC-aika on oikein myös hiekkalaatikossa. Pelin `Time.time` ei sovellu tähän, koska se nollautuu skenen latautuessa eikä etene pelaajan poissa ollessa.
 
-Tallenna yksittäisten tapahtumien yhteydessä, esimerkiksi kun pelaaja painaa painiketta, hankkii päivityksen tai lopettaa pelaamisen. `FileStorage.WriteFile` on kiintiöity isäntäkutsu, joka kirjoittaa koko tiedoston uudelleen, joten sitä ei pidä tehdä joka ruudulla.
+Tallenna vain yksittäisten tapahtumien yhteydessä, esimerkiksi kun pelaaja painaa painiketta, hankkii päivityksen tai lopettaa pelaamisen. Vältä tallentamista joka ruudulla, sillä `FileStorage.WriteFile` on kiintiön alainen isäntäkutsu, joka kirjoittaa koko tiedoston uudelleen.
 
-Aloita tallennus versiota kuvaavalla tavulla. Kun muutat tallennusmuotoa, voit muuntaa vanhat tallennukset uuteen muotoon taustalla ja säilyttää pelaajan edistymisen. Käytä binäärimuotoa. Reflektioon perustuvat JSON-serialisoijat tarvitsevat reflektiota, jonka moduuli poistaa oletusarvoisesti käytöstä. 17 tavun binääritallennuksen käsittely on myös paljon kevyempää kuin tekstin jäsentäminen. Säilytä resurssit `double`-arvona tai kokonaislukuna, sillä `float` menettää tarkkuutta noin 16 miljoonan jälkeen.
+Kirjoita tallennuksen ensimmäiseen tavuun tallennusmuodon versio. Sen perusteella vanhat tallennukset voi muuntaa automaattisesti tallennusmuodon muuttuessa, jolloin pelaajan edistyminen säilyy. Käytä JSONin sijaan binäärimuotoa, sillä reflektioon perustuvat serialisoijat edellyttävät reflektiota, joka on moduulissa oletusarvoisesti pois käytöstä. Lisäksi 17 tavun binääritallennuksen käsittely on selvästi kevyempää kuin tekstin jäsentäminen. Säilytä resurssimäärä `double`-arvona tai kokonaislukuna, sillä `float` menettää tarkkuutta, kun arvo ylittää noin 16 miljoonaa.
 
-Kutsu ennen jokaista tiedostokutsua metodia `StorageReady()`, joka tarkistaa sekä oikeuden `FileStorageApiAllowed` että oikeuden `FileStorageReadRawFiles`. Näin peli toimii myös uudessa maailmassa ja silloin, kun käyttäjä kieltäytyy antamasta oikeutta. Tarkista myös, onko tallennusta olemassa. Ensikertalaisella ei ole tallennusta, joten tarkista tiedosto metodilla `FileExists` ja aloita tarvittaessa alusta. Pelin nykyisessä koontiversiossa `ReadFile` aiheuttaa poikkeuksen, jos tiedosto puuttuu. Tyhjää `CVRFile`-arvoa ei palauteta. Skripti pyytää oikeudet, jos kumpi tahansa puuttuu, sillä nykyinen koontiversio tarvitsee molemmat tiedoston luomiseen. Katso [Tiedostotallennustila](../../file-storage.md#differences-in-the-current-game-build).
+Varmista ennen jokaista tiedosto-operaatiota metodilla `StorageReady()`, että sekä `FileStorageApiAllowed` että `FileStorageReadRawFiles` on myönnetty. Kun tiedostokutsu tehdään vain oikeuksien ollessa kunnossa, peli toimii myös uudessa maailmassa tai silloin, kun käyttäjä ei myönnä oikeuksia.
 
-## Tarkistin
+Tarkista ennen latausta metodilla `FileExists`, onko tallennustiedosto olemassa. Jos tiedostoa ei vielä ole, kuten ensimmäisellä pelikerralla, aloita peli alkutilasta. Pelin nykyisessä buildissa puuttuvan tiedoston lukeminen metodilla `ReadFile` aiheuttaa poikkeuksen palauttamatta tyhjää `CVRFile`-arvoa. Skripti pyytää käyttöoikeudet, jos jompikumpi puuttuu, sillä nykyinen build edellyttää tiedoston luomiseen molempia oikeuksia. Yksityiskohdat kuvataan sivulla [Tiedostotallennus](../../file-storage.md#differences-in-the-current-game-build).
 
-Liitä `Idle.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Konteksteissa **Avatar** ja **Prop** tarkistin ilmoittaa, että `FileStorage` ja `WorldPermissions` ovat käytettävissä vain maailmoissa.
+## Tarkistin [#validator]
 
-## Jatkoideoita
+Liitä tiedosto `Idle.cs` [tarkistimeen](../../validator.mdx) ja valitse tarkistuskontekstiksi **World**. Jos kontekstiksi valitaan **Avatar** tai **Prop**, tarkistin ilmoittaa, että `FileStorage` ja `WorldPermissions` on sidottu vain maailmoille.
+
+## Laajennusideoita [#extending-it]
 
 | Laajennus | Toteutus |
 | --- | --- |
@@ -58,7 +62,7 @@ Liitä `Idle.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **W
 | Päivityksiä, jotka kasvattavat arvoa `perSecond` kertoimella | Tallenna ostetut tasot `int[]`-taulukkoon ja laske kertymä uudelleen latauksen yhteydessä. |
 | Tulostaulu | Lähetä `resources` silloin tällöin kaikille metodilla `Networking.SendMessage`. Hae kunkin rivin käyttäjänimi lähettäjän metodilla `GetUsername()`. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +207,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Tiedostotallennustila](../../file-storage.md) kuvaa tallennusrajapinnan ja [Maailman käyttöoikeudet](../../world-permissions.md) käyttöoikeuksien pyytämisen. [BufferReader ja BufferWriter](../../api/buffer-reader-writer.md) kertoo, miten pakkaat tiedot binäärimuotoon.
+Tallennusrajapinta kuvataan sivulla [Tiedostotallennus](../../file-storage.md) ja käyttöoikeuspyynnön käsittely sivulla [Maailman käyttöoikeudet](../../world-permissions.md). Tietojen pakkaamista binäärimuotoon käsitellään sivulla [BufferReader ja BufferWriter](../../api/buffer-reader-writer.md).

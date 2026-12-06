@@ -1,49 +1,49 @@
 ---
 title: "CVR Blitter"
-description: "Suorittaa Graphics.Blit-operaation materiaalin kautta joka ruudulla. Voi tyhjentää kohteen tai kirjoittaa useaan renderöintitekstuuriin kerralla."
+description: "Piirtää tekstuurin materiaalin avulla Graphics.Blit-kutsulla kerran ruudussa. Kohteen voi tyhjentää ennen piirtoa, ja kerralla voi piirtää useaan renderöintitekstuuriin."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter piirtää tekstuurin `originTexture` materiaalin `blitMaterial` kautta kerran ruudussa juuri ennen pääkameran renderöintiä. Se voi ensin tyhjentää kohteen tai piirtää useaan renderöintitekstuuriin yhdellä renderöintivaiheella.
+CVR Blitter piirtää tekstuurin `originTexture` materiaalin `blitMaterial` avulla kerran ruudussa, juuri ennen kuin pääkamera renderöi näkymän. Komponentti voi tyhjentää kohteen ennen piirtoa tai piirtää useaan renderöintitekstuuriin yhdessä renderöintivaiheessa.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-`CVRBlitter` perii tyypin `CVRRenderComponent`, joten [CVR Blitter Controller](cvr-blitter-controller) tai [CVR Render Controller](cvr-render-controller) voi suorittaa sen.
+Koska `CVRBlitter` perii luokan `CVRRenderComponent`, sen suoritusta voi ohjata [CVR Blitter Controller](cvr-blitter-controller)- tai [CVR Render Controller](cvr-render-controller) -komponentilla.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |------------------------|-------------------|-------------|
-| `originTexture` | `RenderTexture` | Lähdetekstuuri. Pakollinen. |
-| `destinationTexture` | `RenderTexture` | Kohdetekstuuri yhden kohteen tilassa. |
-| `blitMaterial` | `Material` | Piirtämiseen käytettävä materiaali. Pakollinen. |
-| `clearEveryFrame` | `bool` | Tyhjentää tekstuurin `destinationTexture` läpinäkyväksi ennen jokaista piirtoa yhden kohteen tilassa. |
-| `destinationTextures` | `RenderTexture[]` | Kohdetekstuurit usean kohteen tilassa. Tyhjät kohdat poistetaan metodissa `Start`. |
-| `_MultiTargetBlitMode` | `bool` | Ottaa käyttöön usean kohteen GL-renderöintivaiheen. |
+| `originTexture` | `RenderTexture` | Pakollinen lähdetekstuuri. |
+| `destinationTexture` | `RenderTexture` | Yhden kohteen tilassa käytettävä kohdetekstuuri. |
+| `blitMaterial` | `Material` | Pakollinen materiaali, jota käytetään tekstuuria piirrettäessä. |
+| `clearEveryFrame` | `bool` | Tyhjentää yhden kohteen tilassa tekstuurin `destinationTexture` läpinäkyväksi ennen jokaista piirtoa. |
+| `destinationTextures` | `RenderTexture[]` | Usean kohteen tilassa käytettävät kohdetekstuurit. Komponentti poistaa taulukon tyhjät kohdat metodissa `Start`. |
+| `_MultiTargetBlitMode` | `bool` | Kytkee päälle useaan kohteeseen piirtävän GL-renderöintivaiheen. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-`Execute` suorittaa piirron vain, kun komponentti on käytössä, sen GameObject on aktiivinen ja sekä `originTexture` että `blitMaterial` on asetettu.
+`Execute` piirtää vain, jos komponentti on käytössä, sen GameObject on aktiivinen ja kentät `originTexture` ja `blitMaterial` on asetettu.
 
-### Yhden kohteen tila (oletus)
+### Yhden kohteen tila (oletus) [#single-target-mode-default]
 
-Jos `destinationTexture` puuttuu, komponentti kutsuu metodia `Graphics.Blit(originTexture, blitMaterial)`, joka piirtää nykyiseen renderöintikohteeseen. Muuten se piirtää tekstuurin `originTexture` tekstuuriin `destinationTexture` materiaalin `blitMaterial` kautta. Jos lähde ja kohde ovat sama tekstuuri, komponentti piirtää ensin väliaikaiseen tekstuuriin ja kopioi tuloksen takaisin.
+Kun `destinationTexture` on asettamatta, komponentti piirtää nykyiseen renderöintikohteeseen kutsumalla metodia `Graphics.Blit(originTexture, blitMaterial)`. Jos kohdetekstuuri on asetettu, komponentti piirtää tekstuurin `originTexture` tekstuuriin `destinationTexture` käyttäen materiaalia `blitMaterial`. Jos lähde ja kohde viittaavat samaan tekstuuriin, komponentti piirtää ensin väliaikaiseen tekstuuriin ja kopioi tuloksen sieltä takaisin.
 
-### Usean kohteen tila
+### Usean kohteen tila [#multi-target-mode]
 
-Kun `_MultiTargetBlitMode` on käytössä, komponentti sitoo kaikkien taulukon `destinationTextures` tekstuurien väripuskurit kerralla. Se käyttää tekstuurin `destinationTextures[0]` syvyyspuskuria ja piirtää koko ruudun kattavan nelikulmion materiaalin `blitMaterial` renderöintivaiheella 0. Piirron ajan materiaalin `_MainTex` viittaa tekstuuriin `originTexture`. Piirron jälkeen aiempi arvo palautetaan.
+Kun `_MultiTargetBlitMode` on käytössä, komponentti sitoo kaikkien taulukossa `destinationTextures` olevien tekstuurien väripuskurit kerralla ja käyttää tekstuurin `destinationTextures[0]` syvyyspuskuria. Se piirtää koko ruudun kattavan nelikulmion materiaalin `blitMaterial` renderöintivaiheessa 0, jonka ajan materiaalin `_MainTex` viittaa tekstuuriin `originTexture`. Piirron päätyttyä komponentti palauttaa materiaalin ominaisuuden aiemman arvon.
 
-## Suoritusjärjestys
+## Suoritusjärjestys [#execution-order]
 
-Itsenäinen CVR Blitter suoritetaan, kun `Camera.onPreRender` käynnistyy kameralle `Camera.main`. Kun lisäät komponentin [CVR Blitter Controller](cvr-blitter-controller) -ohjaimen listalle, ohjain kutsuu metodia `SetupBlitterForExternalControl()`. CVR Blitter lakkaa suorittamasta itseään, ja ohjain suorittaa sen listan mukaisessa järjestyksessä.
+Itsenäinen CVR Blitter suorittaa piirron, kun tapahtuma `Camera.onPreRender` laukeaa kameralle `Camera.main`. Jos komponentti on [CVR Blitter Controller](cvr-blitter-controller) -ohjaimen listalla, ohjain ottaa sen suorituksen haltuun kutsumalla metodia `SetupBlitterForExternalControl()`. Tämän jälkeen komponentti suoritetaan vain ohjaimen kautta listan mukaisessa järjestyksessä.
 
-Sisältösuodatin poistaa komponentin (sääntö `Removable.Cameras`), jos katsojan sisältösuodatin estää kameroiden käytön kyseisessä sisällössä.
+Jos katsojan sisältösuodatin estää kamerat kyseisessä sisällössä, peli poistaa myös tämän komponentin (sääntö `Removable.Cameras`).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) ja [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`CVRBlitter` ja `ABI.CCK.Components.CVRRenderComponent` tiedostossa `Assembly-CSharp.dll`.
+Tyypit `CVRBlitter` ja `ABI.CCK.Components.CVRRenderComponent` ovat kokoonpanossa `Assembly-CSharp.dll`.

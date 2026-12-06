@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "플레이어 위치를 머티리얼에 기록하던 컴포넌트로, 현재는 사용이 중단되었습니다. 게임은 이제 이 위치를 전역 셰이더 배열로 제공합니다."
+description: "플레이어 위치를 머티리얼에 기록하던 사용 비권장 컴포넌트입니다. 현재 게임은 플레이어 위치를 전역 셰이더 배열로 제공합니다."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser는 사용이 중단되어 게임에서 아무 동작도 하지 않습니다. CCK 클래스에는 대상 머티리얼과 속성 이름이 남아 있지만, 게임의 `PlayerMaterialParser`는 비어 있습니다. 이제 셰이더에서는 전역 셰이더 속성으로 플레이어 위치를 읽습니다.
+Player Material Parser는 사용 비권장 컴포넌트로, 현재 게임에서는 아무 동작도 하지 않습니다. CCK 클래스에 대상 머티리얼과 속성 이름은 남아 있지만 게임의 `PlayerMaterialParser`에는 구현이 없으며, 셰이더는 이제 전역 셰이더 속성에서 플레이어 위치를 읽습니다.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="아바타, 프롭, 월드에서 사용 가능" variant="success" /> <Badge text="사용 비권장" variant="caution" />
 
-## 필드(CCK)
+## 필드(CCK) [#fields-cck]
 
 | 이름 | 타입 | 기본값 |
 |----------------------------|------------|-------------------------------|
@@ -24,13 +24,13 @@ Player Material Parser는 사용이 중단되어 게임에서 아무 동작도 �
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## 동작
+## 동작 [#behaviour]
 
-CCK는 클래스에 `[CVRComponent(ComponentStatus.Deprecated)]`를 붙여 사용 중단을 표시하고, `[AddComponentMenu("/")]`로 메뉴에서 숨깁니다. 게임 쪽 클래스에는 필드나 로직이 전혀 없습니다. 예전 콘텐츠를 계속 불러올 수 있도록 허용 목록에 남겨 두었습니다.
+CCK는 클래스에 `[CVRComponent(ComponentStatus.Deprecated)]`를 적용해 사용 비권장 상태로 표시하고 `[AddComponentMenu("/")]`로 메뉴에서 숨깁니다. 게임 쪽 클래스에는 필드도 로직도 없으며, 허용 목록에 남아 있는 것은 기존 콘텐츠를 계속 불러올 수 있게 하기 위해서입니다.
 
-## 대체 방법
+## 대체 방법 [#replacement]
 
-이제 게임은 각각 255개 항목을 가진 전역 `Vector4` 배열을 설정합니다. 이 배열은 어떤 셰이더에서든 읽을 수 있습니다.
+현재 게임은 이 컴포넌트 대신 각각 원소가 255개인 전역 `Vector4` 배열을 설정해 모든 셰이더에서 읽을 수 있게 합니다.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-기존 셰이더를 옮길 때는 `_CVR_` 접두사를 확인하세요. 예전 기본 속성 이름에는 이 접두사가 없었습니다.
+이전 기본 속성 이름에는 접두사가 없으므로 기존 셰이더를 옮길 때는 `_CVR_` 접두사가 붙었는지 확인합니다.
 
-:::note[Coming in public-nightly]
-빌드 27075534(2026-12-02)부터는 원격 플레이어의 실제 본 위치를 제공하지 않습니다. 가슴, 손, 발 항목의 XYZ는 모두 0이며, 손동작 값은 손 항목의 `w`에 남습니다. 화면에 표시되는 원격 아바타의 머리 위치는 루트 위치에서 루트 자체의 위쪽 축을 따라 네트워크로 받은 눈높이만큼 이동한 값입니다. 골반 위치는 렌더링된 골반 본의 위치 대신 네트워크 포즈에서 가져옵니다. 게임이 비활성화한 원격 아바타에는 루트 항목만 남고 머리와 골반 위치도 0이 됩니다. 따라서 셰이더에서 원격 아바타의 팔다리 위치를 읽으면 원점이 나옵니다.
+:::note[public-nightly 반영 예정]
+빌드 27075534(2026-12-02)부터 게임은 원격 플레이어의 실제 본 위치를 제공하지 않으므로 가슴, 손, 발 항목의 XYZ는 모두 0입니다. 손 항목의 `w`에는 손동작 값이 그대로 남습니다. 표시 중인 원격 아바타의 머리 위치는 루트 위치에서 루트의 위쪽 축을 따라 네트워크로 받은 눈높이만큼 옮겨 계산하며, 골반 위치는 렌더링된 골반 본의 위치 대신 네트워크 포즈에서 가져옵니다. 게임이 원격 아바타를 비활성화하면 루트 항목만 남고 머리와 골반 위치도 0이 됩니다. 따라서 셰이더가 원격 아바타의 팔다리 위치를 읽으면 원점 좌표를 얻습니다.
 :::
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.PlayerMaterialParser`와 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`는 `Assembly-CSharp.dll`에 있습니다.
+관련 타입은 `ABI.CCK.Components.PlayerMaterialParser`와 `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`이며, 둘 다 `Assembly-CSharp.dll`에 있습니다.

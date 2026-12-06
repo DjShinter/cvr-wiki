@@ -1,16 +1,16 @@
 ---
 title: "CVR World Modifiers"
-description: "Vanha maailman asetuksia muuttava komponentti, jonka CCK säilyttää vanhoja skenejä varten. Se on piilotettu Add Component -valikosta, eikä peli lataa sitä."
+description: "Maailman asetuksia muuttanut vanha komponentti säilyy CCK:ssa vanhoja skenejä varten. Komponentti on piilotettu Add Component -valikosta, eikä peli lataa sitä."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers on vanha komponentti, jolla muutettiin maailman puheäänen kuuluvuutta, liikkumista ja käyttöoikeuksia. Luokka on yhä mukana CCK:ssa, jotta vanhojen skenejen tallennettu sisältö voidaan lukea. Se on piilotettu Add Component -valikosta, eikä pelissä ole sille vastinetta. Aseta vastaavat arvot [CVR World](cvr-world) -komponentissa.
+CVR World Modifiers -komponentilla voitiin aiemmin muuttaa maailman puheäänen kuuluvuutta, liikkumista ja käyttöoikeuksia koskevia asetuksia. CCK sisältää luokan yhä, jotta vanhojen skenejen tallennetut tiedot voidaan lukea, mutta komponentti on piilotettu Add Component -valikosta ja pelistä puuttuu sille ajonaikainen vastine. Määritä vastaavat asetukset [CVR World](cvr-world) -komponentissa.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ei sallittu" variant="caution" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -26,14 +26,14 @@ CVR World Modifiers on vanha komponentti, jolla muutettiin maailman puheäänen 
 | `autoRegisterFlavors` | `bool` | `false` | Kohdassa "Newton Runtime". |
 | `useGameObjectRegistry` | `bool` | `false` | Kohdassa "Newton Runtime". |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Luokan attribuutti `[AddComponentMenu("")]` piilottaa komponentin nykyisten CCK-versioiden valikosta. Pelitiedostoissa ei ole luokkaa `CVRWorldModifiers`, eikä sisältösuodattimessa ole sille sääntöä. Yksikään näistä arvoista ei vaikuta peliin.
+Attribuutin `[AddComponentMenu("")]` vuoksi komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. Pelitiedostoissa ei ole `CVRWorldModifiers`-luokkaa eikä sisältösuodattimessa ole sille sääntöä, joten yksikään näistä asetuksista ei vaikuta pelissä.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR World](cvr-world), [Gravity Zone](gravity-zone) ja [Fluid Volume](fluid-volume).
+Maailman asetuksiin ja liikkumiseen liittyvät myös [CVR World](cvr-world), [Gravity Zone](gravity-zone) ja [Fluid Volume](fluid-volume).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRWorldModifiers` tiedostossa `Assembly-CSharp.dll`.
+Komponentin luokka on `ABI.CCK.Components.CVRWorldModifiers` kokoonpanossa `Assembly-CSharp.dll`.

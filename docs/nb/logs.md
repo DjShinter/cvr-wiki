@@ -1,53 +1,53 @@
 ---
 title: "Spillogger"
-description: "Hvor ChilloutVR skriver loggen, hvordan du åpner den fra spillet, hva den inneholder, og hvor du finner Unitys editorlogg for CCK-bygg."
+description: "Hvor spilloggen i ChilloutVR ligger, hvordan du åpner den fra spillet, hva den inneholder, og hvor du finner Unitys editorlogg for bygging med CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
 sourceHash: "b2193578d8d3"
 ---
 
-Når en avatar blir blokkert, en verden ikke lastes inn eller et skript ikke virker som det skal, finner du som regel svaret i spilloggen. ChilloutVR skriver alt i Unitys vanlige spillerlogg, `Player.log`. Det er som regel den første filen du blir bedt om hvis du trenger hjelp.
+Hvis spillet viser en avatar som blokkert, ikke får lastet inn en verden eller har problemer med et skript, står forklaringen som regel i spilloggen. ChilloutVR skriver alt til Unitys vanlige spillerlogg, `Player.log`, som er den første filen andre vil be om når du trenger hjelp.
 
-## Hvor loggen ligger
+## Loggplassering [#where-the-log-is]
 
-Spillet skriver `Player.log` i Unitys mappe for varige data. For ChilloutVR er det mappen `ChilloutVR\ChilloutVR` under `AppData\LocalLow`.
+Spillet lagrer `Player.log` i Unitys mappe for varige data. For ChilloutVR vil det si `ChilloutVR\ChilloutVR` under `AppData\LocalLow`.
 
 | System | Mappe |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux med Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` i Steam-biblioteket der spillet er installert |
+| Linux med Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` under Steam-biblioteket der ChilloutVR er installert |
 
-På Windows kan du lime inn `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` rett i adressefeltet i Filutforsker eller i dialogboksen Kjør (Win+R).
+Åpne mappen i Windows ved å lime inn `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` i adressefeltet i Filutforsker eller i dialogboksen Kjør (Win+R).
 
-Hver gang du starter spillet, oppretter det en ny `Player.log` og gir den forrige filen navnet `Player-prev.log`. Ta en kopi av loggen før du starter spillet på nytt. Hvis du allerede har startet det på nytt én gang, ligger økten du leter etter i `Player-prev.log`. Etter neste omstart er den borte.
+Ved hver oppstart oppretter spillet en ny `Player.log` og gir den forrige loggfilen navnet `Player-prev.log`, så ta en kopi av loggen før du starter spillet på nytt. Har du allerede startet spillet på nytt én gang, finner du loggen fra økten i `Player-prev.log` frem til neste omstart, da spillet erstatter den.
 
-## Åpne loggen fra spillet
+## Tilgang til loggen fra spillet [#opening-it-from-the-game]
 
-Åpne hovedmenyen, gå til Settings, velg kategorien Support og trykk på «Open Logs Folder». I Windows åpnes Filutforsker med `Player.log` markert, eller bare mappen hvis filen ennå ikke finnes. Under Proton åpner knappen Wines egen Filutforsker. Da går det raskere å åpne mappen fra tabellen over.
+Gå til Settings i hovedmenyen, velg kategorien Support og trykk på «Open Logs Folder». I Windows åpner knappen Filutforsker med `Player.log` markert hvis filen finnes, og viser bare mappen hvis den ennå ikke er opprettet. Under Proton åpner knappen filbehandleren i Wine, så der går det raskere å åpne mappen direkte fra stien i tabellen.
 
-## Hva loggen inneholder
+## Innhold i loggen [#what-is-in-it]
 
-De første linjene viser spillversjonen, Steam-grenen og bygg-ID-en for spillet som kjører, samt datamappene spillet brukte ved oppstart. Ta med disse opplysningene når du melder fra om en feil. Spillet oppfører seg ofte annerledes på den offentlige grenen enn på grener du må velge selv, som public-nightly.
+De første linjene oppgir versjon, Steam-gren og build-ID for spillet som kjører, og viser hvilke datastier spillet brukte ved oppstart. Ta med disse opplysningene når du melder fra om en feil, siden spillet ofte oppfører seg forskjellig på den offentlige grenen og på grener du selv må velge, som public-nightly.
 
-Linjene fra spillets egen loggfunksjon viser et tidsstempel og metoden som skrev dem, for eksempel `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Linjene som kommer rett fra Unity, har ikke tidsstempel og etterfølges ofte av et kort stakkspor. Se først etter feil og unntak. Søk etter `Exception` eller `Error` for å finne dem raskt.
+Spillets egne logglinjer har tidsstempel og navn på metoden som skrev meldingen, som i `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Meldinger direkte fra Unity mangler tidsstempel og følges ofte av et kort stakkspor. Søk først etter `Exception` eller `Error` for raskt å finne feil og unntak.
 
-Du kan bruke noen faste prefikser for å finne bestemte meldinger.
+Bruk prefiksene i tabellen for å finne bestemte typer meldinger.
 
-| Søk etter | Hva du finner |
+| Søketekst | Meldinger i loggen |
 | --- | --- |
-| `[AssetFilter]` | Kontroll av innhold under innlasting. Du ser når filtreringen av en avatar, rekvisitt eller verden startet (`AF0000`), hvor lang tid den tok (`AF0002`), hvilke komponenter spillet ikke kunne fjerne (`AF0004`), og forsøk på å gjenopprette shadere i eldre innhold (`AF0010`). |
-| `[Lua]` | Utskrift og feil fra Lua-skript, etterfulgt av stien til objektet med skriptet og navnet på skriptet. |
-| `threw` | En WASM-vertsfunksjon kastet et unntak i et skript. [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/) forklarer disse linjene. |
+| `[AssetFilter]` | Meldinger om filtrering av avatarer, propper og verdener ved innlasting. De viser når filtreringen startet (`AF0000`), hvor lang tid den tok (`AF0002`), hvilke komponenter spillet ikke kunne fjerne (`AF0004`), og om spillet forsøkte å gjenopprette shadere i eldre innhold (`AF0010`). |
+| `[Lua]` | Utskrifter og feilmeldinger fra Lua-skript. Etter hver melding står stien til objektet som skriptet er knyttet til, og navnet på skriptet. |
+| `threw` | Unntak som en WASM-vertsfunksjon har kastet i et skript. Linjene er forklart i [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/). |
 
-`Debug.Log`, `Debug.LogWarning` og `Debug.LogError` fra WASM-skript og `print` fra Lua-skript skriver alle til samme fil. WASM-meldingene har ingen egen merkelapp, så start dem med noe du kan søke etter, for eksempel `[Door]`.
+Meldinger fra `Debug.Log`, `Debug.LogWarning` og `Debug.LogError` i WASM-skript havner i samme fil som utskrifter fra `print` i Lua-skript. WASM-meldingene har ikke noe eget merke, så innled dem med noe du kan søke etter, for eksempel `[Door]`.
 
-## Dele en logg
+## Deling av loggen [#sharing-a-log]
 
-Loggen er en ren tekstfil. Du kan åpne den i et tekstredigeringsprogram og legge den ved en feilrapport eller et innlegg der du ber om hjelp. Brukernavnet ditt, ID-er for verdener og innhold du har lastet inn, og stier til brukermappen din i Windows kan stå i loggen. Se gjennom den før du deler den offentlig.
+Loggen er en vanlig tekstfil som du kan åpne i et hvilket som helst tekstredigeringsprogram og legge ved som den er når du melder fra om en feil eller ber om hjelp i et innlegg. Les gjennom loggen før du deler den offentlig, siden den kan inneholde brukernavnet ditt, ID-er for verdener og annet innhold du har lastet inn, samt stier til brukermappen din i Windows.
 
-## Unitys editorlogg (CCK-bygg) [#the-unity-editor-log-cck-builds]
+## Unitys editorlogg ved bygging med CCK [#the-unity-editor-log-cck-builds]
 
-Hvis du får problemer mens du bygger eller laster opp med CCK, er `Player.log` feil sted å lete. Feilene vises i Console i Unity, og Unity skriver dem også til editorloggen.
+Når det oppstår feil under bygging eller opplasting med CCK, viser Unity dem i Console og skriver dem til editorloggen. Disse feilene havner ikke i `Player.log`.
 
 | System | Editorlogg |
 | --- | --- |
@@ -55,8 +55,8 @@ Hvis du får problemer mens du bygger eller laster opp med CCK, er `Player.log` 
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Som for spillerloggen lagrer Unity loggen fra forrige økt i samme mappe, med navnet `Editor-prev.log`. Hvis editoren krasjer, finner du også opplysningene om krasjet som Console ikke rakk å vise, i editorloggen.
+På samme måte som for spilloggen beholder Unity loggen fra forrige økt ved siden av den gjeldende, under navnet `Editor-prev.log`. Hvis Unity-editoren krasjer, inneholder editorloggen også detaljene om krasjet som Console ikke rekker å vise.
 
-## Se også
+## Se også [#related]
 
-Hvis du bruker Linux, finner du løsninger på vanlige Proton-problemer på [ChilloutVR på Linux](/linux/). Ved skriptfeil tar [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/) for seg WASM-feil fra bygging til kjøring i spillet, og [Lua-delen](/lua/) dekker skripting i Lua.
+På [ChilloutVR på Linux](/linux/) finner du løsninger på vanlige problemer med Proton. [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/) dekker WASM-feil fra bygging til kjøring i spillet, mens [Lua-delen](/lua/) tar for seg skripting i Lua.

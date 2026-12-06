@@ -1,16 +1,16 @@
 ---
 title: "CVR Material Data Provider"
-description: "Transmet à chaque image des matrices de transformation, des tampons de maillage ou de sommets déformés, ou des textures de rendu à des propriétés de matériau ou à des emplacements UAV."
+description: "Alimente à chaque image des propriétés de matériau ou des emplacements UAV avec des matrices de transformation, des tampons de maillage, des tampons de sommets déformés ou des textures de rendu."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-`CVRMaterialDataProvider` donne à un shader accès à des données dont il ne dispose pas normalement, comme les matrices de transformation, les tampons bruts de sommets ou d’indices, ou une texture de rendu. Il les transmet via une propriété de matériau ou un emplacement à accès aléatoire (UAV). Ajoutez-le à la liste d’un [CVR Render Controller](cvr-render-controller) pour que celui-ci l’exécute à chaque image.
+Le composant `CVRMaterialDataProvider` transmet à un shader des données auxquelles celui-ci n’a normalement pas accès, comme des matrices de transformation, des tampons bruts de sommets ou d’indices, ou une texture de rendu. Les données passent par une propriété de matériau ou par un emplacement d’écriture à accès aléatoire (UAV). Ajoutez ce composant à la liste d’un [CVR Render Controller](cvr-render-controller) pour que ce dernier l’exécute à chaque image.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="Autorisé pour les avatars et les props" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
@@ -25,9 +25,9 @@ sourceHash: "f052645b63ef"
 | `rt` | `RenderTexture` | aucune | Source pour `RenderTextureData`. |
 | `BufferSize`, `StrideSize` | `int` | `0` | Informations de débogage uniquement. |
 
-Les champs `dataMode`, `dataType` et `uavSlot` ne peuvent pas être animés.
+Les champs `dataMode`, `dataType` et `uavSlot` sont marqués comme non animables.
 
-### DataMode
+### DataMode [#datamode]
 
 | Valeur | Entier | Données fournies |
 |-------------------------------------------|-----|-----------------------------------------------------------------------------|
@@ -41,27 +41,27 @@ Les champs `dataMode`, `dataType` et `uavSlot` ne peuvent pas être animés.
 | `LastFrameTransformWorldToLocal` | 7 | Comme le mode 0, avec les matrices de l’image précédente. |
 | `LastFrameTransformLocalToWorld` | 8 | Comme le mode 1, avec les matrices de l’image précédente. |
 
-### DataType
+### DataType [#datatype]
 
 | Valeur | Effet |
 |-------------|---------------------------------------------------------------------------------------|
 | `ReadOnly` | Lie le tampon ou la texture à `shaderPropertyName` sur chaque matériau. |
 | `ReadWrite` | Lie le tampon ou la texture comme cible d’écriture à accès aléatoire sur `uavSlot` (`U2` à `U7`). |
 
-Les modes qui fournissent des matrices et le mode `SkinnedMeshRendererPreviousVertexBuffer` ignorent `dataType` et écrivent toujours dans la propriété de matériau.
+Les modes matriciels et le mode `SkinnedMeshRendererPreviousVertexBuffer` écrivent toujours dans la propriété de matériau, quelle que soit la valeur de `dataType`.
 
-## Comportement
+## Comportement [#behaviour]
 
-En jeu, seul un `CVRRenderController` qui référence le composant l’initialise et l’exécute. À l’initialisation, le composant vérifie sa source. Si celle du mode choisi est absente (renderer ou maillage manquant, `smr` ou `rt` non renseigné), le jeu retire le composant.
+En jeu, le composant n’a pas de boucle de mise à jour propre et dépend, pour son initialisation et son exécution, d’un `CVRRenderController` qui le référence dans sa liste. À l’initialisation, le composant vérifie que la source exigée par le mode sélectionné est disponible. Si le renderer ou le maillage manque, ou si le champ requis, `smr` ou `rt`, est vide, le jeu retire le composant.
 
-Les modes qui utilisent un maillage ou des sommets déformés activent l’option de tampon brut sur le maillage ou le renderer pour permettre la liaison du tampon. Pour éviter de modifier une ressource de maillage partagée, ajoutez le renderer à la liste `renderersToInstantiate` du contrôleur. Le mode `RenderTextureData` active l’écriture à accès aléatoire sur `rt` si nécessaire, ce qui recrée la texture.
+Les modes qui fournissent des tampons de maillage ou de sommets déformés activent l’indicateur de tampon brut sur le maillage ou le renderer concerné pour que le tampon puisse être lié. Pour éviter de modifier une ressource de maillage partagée, ajoutez le renderer à la liste `renderersToInstantiate` du contrôleur. Si l’écriture à accès aléatoire est désactivée sur la texture, le mode `RenderTextureData` l’active sur `rt`, ce qui recrée la texture.
 
-Pour l’avatar du joueur local, les modes à sommets déformés activent `updateWhenOffscreen` sur `smr` pour que le tampon continue de se mettre à jour lorsque le maillage est hors champ. Le mode à sommets déformés de l’image précédente copie le tampon de sommets à chaque image en alternant entre deux tampons.
+Lorsque le joueur local porte l’avatar, les modes qui fournissent des sommets déformés activent `updateWhenOffscreen` sur `smr` pour que le tampon reste à jour même si le maillage est hors champ. Le mode qui fournit les sommets déformés de l’image précédente copie à chaque image le tampon de sommets dans l’un de deux tampons utilisés en alternance.
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) et [CVR Material Driver](cvr-material-driver).
+Consultez également les pages [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) et [CVR Material Driver](cvr-material-driver).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRMaterialDataProvider` dans `Assembly-CSharp.dll`, et `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` dans `Assembly-CSharp-Editor.dll`.
+Le type `ABI.CCK.Components.CVRMaterialDataProvider` se trouve dans `Assembly-CSharp.dll`. La classe `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor`, qui définit son Inspector, se trouve dans `Assembly-CSharp-Editor.dll`.

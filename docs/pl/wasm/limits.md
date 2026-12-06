@@ -1,123 +1,123 @@
 ---
-title: Limity
-description: Ile czasu, pamięci, miejsca na dysku i przepustowości dostaje skrypt WASM w CVR, które wywołania Unity podlegają ograniczeniom i które funkcje WASM są wyłączone.
+title: Limity skryptów WASM
+description: Limity czasu obliczeń, pamięci, miejsca na pliki i przepustowości skryptów WASM w CVR, ograniczenia wywołań Unity i wyłączone funkcje WASM.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "f2b068243c8b"
 ---
 
-Każde wywołanie skryptu ma budżet czasu wykonywania w milisekundach, przydzielany z puli jego maszyny wirtualnej. Świat dostaje od 10 do 200 ms na wywołanie z puli 10 s, a rekwizyt lub awatar od 2 do 50 ms z puli 0,5 s. Przekroczenie budżetu wywołuje pułapkę WASM i przerywa wykonanie. Klasy zabezpieczeń ograniczają też bardziej ryzykowne wywołania Unity. Domyślny limit miejsca na pliki to 4 MB na świat, a limit przesyłania danych przez sieć to 8 KB/s na maszynę wirtualną.
+Maszyna wirtualna przydziela każdemu wywołaniu skryptu budżet czasu obliczeń w milisekundach. W świecie przydział wynosi od 10 do 200 ms z puli 10 s, a w propie lub avatarze od 2 do 50 ms z puli 0,5 s. Po przekroczeniu budżetu pułapka WASM przerywa wykonanie skryptu. Klasy zabezpieczające ograniczają również bardziej ryzykowne wywołania Unity. Domyślnie na każdy świat przypada 4 MB miejsca na pliki, a limit wysyłania danych przez sieć wynosi 8 KB/s na maszynę wirtualną.
 
-## Budżet czasu wykonywania
+## Budżet czasu obliczeń [#compute-budget]
 
-Źródłem jest `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`). Wersja tej klasy z CCK używa poniższych nazw zmiennych lokalnych.
+Za odmierzanie czasu odpowiada `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`). W tabeli podano nazwy zmiennych lokalnych z wersji tej klasy w CCK.
 
-Każda `WasmVM` ma pulę czasu obliczeń mierzoną w milisekundach. Przed wywołaniem pula uzupełnia się proporcjonalnie do rzeczywistego czasu od ostatniego wywołania, do maksymalnej pojemności. Budżet wywołania wynika z aktualnego stanu puli i mieści się między ustalonym minimum a maksimum. Gdy wywołanie się zakończy, z puli odejmowany jest rzeczywisty czas jego trwania.
+Każda `WasmVM` utrzymuje pulę czasu obliczeń w milisekundach. Przed wywołaniem uzupełnia ją proporcjonalnie do rzeczywistego czasu, który upłynął od poprzedniego wywołania, najwyżej do jej pojemności. Budżet wywołania odpowiada stanowi puli po ograniczeniu go do ustalonego przedziału. Po powrocie z wywołania maszyna odejmuje od puli czas, jaki faktycznie zajęło wykonanie.
 
-| Ustawienie | Maszyna wirtualna świata | Maszyna wirtualna rekwizytu lub awatara |
+| Ustawienie | Maszyna wirtualna świata | Maszyna wirtualna propa lub avatara |
 | --- | --- | --- |
 | `maxBucketCapacity` | 10000 ms | 500 ms |
 | `bucketFillRate` | 200 ms na sekundę | 50 ms na sekundę |
 | `minEpochTime` (minimum na wywołanie) | 10 ms | 2 ms |
 | `maxEpochTime` (maksimum na wywołanie) | 200 ms | 50 ms |
 
-W praktyce skrypt świata może zużywać średnio 200 ms czasu wykonywania na sekundę czasu rzeczywistego (20%), a skrypt rekwizytu lub awatara 50 ms na sekundę (5%). Jeśli przekraczasz tę średnią, pula się wyczerpie i kolejne wywołania dostaną tylko minimum. Po pierwszej klatce budżet pojedynczego wywołania zawsze mieści się między minimum a maksimum, nawet gdy pula jest pusta.
+W praktyce na sekundę czasu rzeczywistego skrypt świata może wykorzystać średnio 200 ms czasu obliczeń (20%), a skrypt propa lub avatara 50 ms (5%). Większe zużycie wyczerpuje pulę, więc kolejne wywołania otrzymują minimalny przydział. Po pierwszej klatce przydział na jedno wywołanie zawsze mieści się między minimum a maksimum, nawet gdy w puli zabraknie czasu.
 
-Pierwsza klatka jest wyjątkiem. Do końca pierwszej obsługi `PostFixedUpdate` budżet obejmuje całą pulę, bez ograniczenia do minimum i maksimum. Nowa maszyna wirtualna zaczyna z pełną pulą, więc inicjalizacja (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) i obsługa zdarzeń pierwszej klatki mogą zająć do 10 s w świecie albo do 0,5 s w rekwizycie lub awatarze. Budżet obejmuje rzeczywisty czas od wejścia do kodu gościa do powrotu, więc wlicza się też czas spędzony w powiązaniach hosta.
+Do końca pierwszej obsługi zdarzenia `PostFixedUpdate` budżet obejmuje całą dostępną pulę, bez dolnego i górnego ograniczenia na wywołanie. Nowa maszyna wirtualna zaczyna z pełną pulą, więc na inicjalizację (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) i obsługę zdarzeń pierwszej klatki przypada do 10 s w świecie lub do 0,5 s w propie albo avatarze. Do budżetu wlicza się cały rzeczywisty czas od wejścia do kodu modułu WASM do powrotu z niego, w tym czas spędzony w kodzie powiązań hosta.
 
-Za egzekwowanie budżetu odpowiada wątek `WasmEpochTimer` w `WasmManager`. Czeka, aż upłynie przydzielony czas, po czym wywołuje `Engine.IncrementEpoch()`. Limit wynosi jedną epokę dla obiektu Store w Wasmtime, więc przy następnym sprawdzeniu epoki kod gościa trafia na pułapkę WASM.
+Wątek `WasmEpochTimer` w `WasmManager` odmierza przydzielony czas i po jego upływie wywołuje `Engine.IncrementEpoch()`. Dla obiektu Store w Wasmtime limit wynosi jedną epokę, więc przy następnym sprawdzeniu epoki pułapka WASM przerywa wykonanie kodu modułu.
 
-### Co się dzieje po wystąpieniu pułapki WASM
+### Skutki pułapki WASM [#what-a-trap-does]
 
-Zależy to od tego, kiedy wystąpi pułapka. Podczas inicjalizacji (`CreateInstance` lub `DeserializeInstance`) maszyna wirtualna przechwytuje `TrapException`, zapisuje go w logu i ustawia `IsCrashed = true`. Od tej chwili maszyna nie dostaje kolejnych zdarzeń.
+Skutek pułapki zależy od etapu wykonania. Podczas inicjalizacji (`CreateInstance` lub `DeserializeInstance`) maszyna wirtualna przechwytuje wyjątek `TrapException`, odnotowuje go w logu i ustawia `IsCrashed = true`, po czym przestaje otrzymywać zdarzenia.
 
-Podczas obsługi zdarzeń (`Update`, zdarzenia fizyki, gry i skryptów) `WasmVM` w tej kompilacji gry nie przechwytuje wyjątku. Wyjątek trafia do logu Unity, a maszyna wirtualna nadal dostaje kolejne zdarzenia. Jeśli skrypt przekracza budżet w każdej klatce, jego wykonanie będzie przerywane w każdej klatce.
+Podczas obsługi zdarzeń (`Update` oraz zdarzenia fizyki, gry i skryptów) `WasmVM` w bieżącym buildzie gry nie przechwytuje wyjątku. Wyjątek trafia do logu Unity, a maszyna nadal otrzymuje zdarzenia. Skrypt, który przekracza budżet w każdej klatce, w każdej z nich napotka więc pułapkę WASM.
 
-Jeśli chcesz celowo zatrzymać maszynę wirtualną, wywołaj `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`). Oznaczy ją jako zatrzymaną z powodu błędu.
+Aby celowo zatrzymać maszynę wirtualną, wywołaj `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`), która oznaczy ją jako zatrzymaną z powodu błędu.
 
-### Zmienna częstotliwość FixedUpdate
+### Częstotliwość wywołań FixedUpdate [#variable-fixedupdate-rate]
 
-W CVR `Time.fixedDeltaTime` zależy od częstotliwości odświeżania ekranu użytkownika, więc jego wartość może się różnić między klientami. Odczytaj `Time.fixedDeltaTime`, bo domyślna wartość Unity, `0.02`, może tu nie obowiązywać.
+CVR dostosowuje `Time.fixedDeltaTime` do częstotliwości odświeżania ekranu użytkownika, więc klienci mogą mieć różne wartości tego parametru. Odczytaj `Time.fixedDeltaTime`, ponieważ domyślna wartość Unity wynosząca `0.02` może tu nie obowiązywać.
 
-## Flagi funkcji WASM
+## Konfiguracja funkcji WASM [#wasm-feature-flags]
 
-Ustawienia pochodzą z `WasmManager.Awake()`.
+Konfigurację funkcji ustala `WasmManager.Awake()`.
 
 | Funkcja | Ustawienie |
 | --- | --- |
-| Przerywanie według epok | Włączone |
+| Przerywanie wykonania na podstawie epok | Włączone |
 | Typy referencyjne | Włączone |
-| Wiele wartości zwracanych | Włączone |
+| Zwracanie wielu wartości | Włączone |
 | Operacje blokowe na pamięci | Włączone |
-| Informacje debugowania | Włączone |
+| Informacje na potrzeby debugowania | Włączone |
 | SIMD | Włączone |
 | Wyjątki WASM | Włączone (`WithWasmExceptions(true)` w konfiguracji `CVR.Wasmtime`) |
 | Wątki | Wyłączone |
 
-## Pamięć
+## Limity pamięci [#memory]
 
-Gra nie konfiguruje limitu pamięci ani mechanizmu limitowania zasobów obiektu Store w Wasmtime, więc obowiązują domyślne ustawienia Wasmtime. Niekontrolowane wywołania `memory.grow` mogą zwiększać zużycie pamięci aż do limitów Wasmtime lub procesu hosta.
+Gra nie ustawia limitu pamięci ani ogranicznika zasobów obiektu Store, więc obowiązują domyślne ustawienia Wasmtime. Gdy `memory.grow` niekontrolowanie zwiększa zużycie pamięci, wzrost ograniczają wyłącznie limity samego Wasmtime i procesu hosta.
 
-## Zabezpieczenia
+## Zabezpieczenia [#guards]
 
-Wygenerowane powiązania kierują wywołania niektórych składowych Unity przez klasy zabezpieczeń z przestrzeni nazw `WasmScripting`. CCK zawiera kopie tych klas. Naruszenie ograniczenia zgłasza `InvalidOperationException`, który twój skrypt widzi jako zwykły wyjątek.
+Wygenerowane powiązania przekazują wywołania części składowych Unity przez klasy zabezpieczające z przestrzeni nazw `WasmScripting`, a CCK dostarcza kopie tych klas. Jeśli wywołanie naruszy któreś z ograniczeń, klasa zabezpieczająca zgłasza `InvalidOperationException`, który skrypt otrzymuje jako zwykły wyjątek.
 
-| Zabezpieczenie | Co sprawdza |
+| Zabezpieczenie | Ograniczenia i działanie |
 | --- | --- |
-| `WasmTextureGuards` | Wymiar tekstury może wynosić najwyżej 16384 na każdej osi. Tekstura lub tekstura renderowania może zajmować najwyżej 1 GiB. Tworzenie tekstur bez inicjalizacji (`createUninitialized: true`) jest blokowane. Gra śledzi wyniki `RenderTexture.GetTemporary` i zwalnia je przy wyładowaniu świata. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` przyjmuje tylko identyfikatory właściwości uzyskane przez `Shader.PropertyToID` dla nazw zaczynających się od `_CCK`, `_AudioTexture` lub `_Udon`. Zapisane wartości globalne są resetowane przy wyładowaniu świata. |
-| `WasmGlobalStateGuards` | Długość wektorów `Physics.gravity` i `Physics2D.gravity` jest ograniczona do 1000, zasięg cieni do przedziału od 0 do 10000, a granice kaskad cieni do przedziału od 0 do 1. Wartości muszą być skończone. Gra śledzi dane NavMesh, połączenia i ustawienia agentów utworzone przez skrypty. |
-| `WasmEngineGuards` | `Light.cullingMask` zawsze wyłącza warstwy od 13 do 15 (maska `57344`). `AudioClip.Create` wymaga od 1 do 8 kanałów i częstotliwości od 1000 do 192000 Hz. Iloczyn liczby próbek i kanałów może wynosić najwyżej 48 000 000. `AddComponent<AudioSource>` kieruje źródło do grupy SFX miksera świata. `Destroy` usuwa obiekt z listy obiektów sprzątanych po wyładowaniu zawartości. |
-| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` i podobne metody zwracają wartości domyślne, gdy ustawione jest `WasmInputGate.BlockInput`. |
+| `WasmTextureGuards` | Ogranicza każdy wymiar do 16384, a rozmiar pojedynczej tekstury lub tekstury renderowania do 1 GiB. Blokuje tworzenie tekstur bez inicjalizacji (`createUninitialized: true`) i rejestruje tekstury zwrócone przez `RenderTexture.GetTemporary`, żeby zwolnić je przy wyładowaniu świata. |
+| `WasmShaderGuards` | `Shader.SetGlobal*` przyjmuje wyłącznie identyfikatory zwrócone przez `Shader.PropertyToID` dla właściwości o nazwach zaczynających się od `_CCK`, `_AudioTexture` lub `_Udon`. Przy wyładowaniu świata gra resetuje zapisane w ten sposób wartości globalne. |
+| `WasmGlobalStateGuards` | Ogranicza długość wektorów `Physics.gravity` i `Physics2D.gravity` do 1000, zasięg cieni do zakresu od 0 do 10000, a granice kaskad cieni do zakresu od 0 do 1. Dopuszcza wyłącznie wartości skończone. Rejestruje też utworzone przez skrypty dane NavMesh, połączenia i ustawienia agentów. |
+| `WasmEngineGuards` | `Light.cullingMask` zawsze wyklucza warstwy od 13 do 15 (maska `57344`). `AudioClip.Create` dopuszcza od 1 do 8 kanałów przy częstotliwości próbkowania od 1000 do 192000 Hz, przy czym iloczyn liczby próbek i liczby kanałów może wynosić najwyżej 48 000 000. `AddComponent<AudioSource>` przypisuje źródło dźwięku do grupy SFX miksera świata. `Destroy` wykreśla obiekt z listy obiektów usuwanych przy zwalnianiu zasobów zawartości. |
+| `WasmInputGate` | `Input.GetKey`, `GetAxis`, `GetMouseButton` i podobne metody zwracają wartości domyślne, dopóki flaga `WasmInputGate.BlockInput` jest ustawiona. |
 
-Przy wyładowaniu świata `WorldManager` wywołuje `WasmGlobalStateGuards.RestoreAll()`. Przywraca to `Time.timeScale` do 1 i grawitację do `(0, -9.81, 0)`. Metoda przywraca też maski kolizji warstw 2D i ustawienia cieni oraz usuwa dane NavMesh, połączenia i ustawienia agentów utworzone przez skrypt.
+Gdy świat jest wyładowywany, `WorldManager` wywołuje `WasmGlobalStateGuards.RestoreAll()`. Metoda przywraca wartość `Time.timeScale` równą 1, grawitację `(0, -9.81, 0)`, maski kolizji warstw 2D i ustawienia cieni. Usuwa również wszystkie dane NavMesh, połączenia i ustawienia agentów utworzone przez skrypt.
 
-Większość składowych objętych zabezpieczeniami jest dostępna tylko w światach. Ich listę znajdziesz na stronie [Architektura](architecture.md#what-only-the-world-linker-has).
+Już sam podział API sprawia, że większość zabezpieczonych składowych udostępnia wyłącznie linker świata. Ich wykaz znajduje się na stronie [Architektura WASM](architecture.md#what-only-the-world-linker-has).
 
-## Przechowywanie plików
+## Przechowywanie plików [#file-storage]
 
-Pełny opis API znajdziesz na stronie [Przechowywanie plików](file-storage.md). Obowiązują poniższe limity.
+Strona [Przechowywanie plików](file-storage.md) opisuje pełne API. Poniżej zebrano limity i wymagane uprawnienia.
 
-| Ograniczenie | Wartość |
+| Ograniczenie | Wartość lub warunek |
 | --- | --- |
-| Domyślny limit miejsca | `4194304` bajty (4 MB) na świat (`WorldPermissions.FileStorageStorageLimit`). Użytkownik może zmienić limit na stronie uprawnień świata. |
-| Uprawnienie | API jest dostępne tylko w linkerze świata i wymaga uprawnienia świata `FileStorageApiAllowed`. Tworzenie pliku w bieżącej kompilacji gry wymaga też `FileStorageReadRawFiles`. |
-| Nazwy i liczba plików | `MaxFileNameCharacterLimit` wynosi 100, a `MaxFileLimit` to 1000 plików (`FileStorageManager`). Znaki zwracane przez `Path.GetInvalidFileNameChars()` są usuwane przed sprawdzeniem długości nazwy. |
+| Domyślny limit miejsca | `4194304` bajty (4 MB) na świat (`WorldPermissions.FileStorageStorageLimit`). Limit można zmienić na stronie uprawnień świata. |
+| Dostęp do API | API udostępnia wyłącznie linker świata i tylko po przyznaniu światu uprawnienia `FileStorageApiAllowed`. W bieżącym buildzie gry do utworzenia pliku potrzeba także `FileStorageReadRawFiles`. |
+| Długość nazw i liczba plików | `MaxFileNameCharacterLimit` ogranicza nazwę do 100 znaków, a `MaxFileLimit` liczbę plików do 1000 (`FileStorageManager`). Przed sprawdzeniem długości nazwy gra usuwa znaki zwracane przez `Path.GetInvalidFileNameChars()`. |
 
-## Komunikacja sieciowa
+## Komunikacja sieciowa [#networking]
 
-Poniższe stałe pochodzą z `WasmNetworkManager`. Strona [Komunikacja sieciowa](networking.md) opisuje, jak kolejka i grupowanie wiadomości korzystają z tych wartości.
+Poniższe stałe definiuje `WasmNetworkManager`. Strona [Komunikacja sieciowa](networking.md) wyjaśnia, jak gra stosuje te wartości przy kolejkowaniu i grupowaniu wiadomości.
 
-| Stała | Wartość | Znaczenie |
+| Stała | Wartość | Zastosowanie |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Szybkość wysyłania, którą może utrzymać jedna maszyna wirtualna. Licznik wysłanych bajtów maleje w tym tempie. |
-| `MaxBytesSendSpike` | 32768 | Wysyłka partii wiadomości jest wstrzymana, dopóki podniosłaby licznik powyżej tej wartości. |
-| `MaxBytesQueued` | 262144 | Wiadomości są odrzucane, jeśli po ich dodaniu kolejka maszyny wirtualnej przekroczyłaby tę wartość. |
-| `MaxBatchBytes` | 8128 | Maksymalny rozmiar partii wiadomości. Musi się w niej zmieścić pojedyncza wiadomość wraz z 15 bajtami nagłówków, więc wiadomości z danymi o rozmiarze ponad 8113 bajtów są odrzucane. |
+| `MaxBytesPerSecond` | 8192 | Stała szybkość wysyłania dostępna jednej maszynie wirtualnej. W tym tempie maleje licznik wysłanych bajtów. |
+| `MaxBytesSendSpike` | 32768 | Partia wiadomości czeka, aż jej wysłanie będzie możliwe bez przekroczenia tej wartości na liczniku. |
+| `MaxBytesQueued` | 262144 | Gra odrzuca wiadomości, które zwiększyłyby rozmiar kolejki maszyny wirtualnej ponad tę wartość. |
+| `MaxBatchBytes` | 8128 | Maksymalny rozmiar partii wiadomości. Ponieważ w partii musi się zmieścić cała wiadomość wraz z 15 bajtami nagłówków, gra odrzuca wiadomości zawierające więcej niż 8113 bajtów danych. |
 
-## Koszt uruchomienia
+## Koszt pierwszego budowania i wczytywania [#startup-cost]
 
-Przy pierwszej kompilacji na danym komputerze CCK pobiera .NET SDK, WASI SDK i moduł WASM CCK do folderu narzędzi kompilacji CVR. Kolejne kompilacje korzystają z tych samych plików. Klient przy pierwszym wczytaniu kompiluje moduł i zapisuje zserializowaną kopię w pamięci podręcznej. Przy kolejnych wczytaniach deserializuje tę kopię, co jest znacznie szybsze.
+Przy pierwszym budowaniu na danym komputerze CCK pobiera .NET SDK, WASI SDK i własny moduł WASM do katalogu narzędzi budowania CVR, a przy kolejnych korzysta z pobranych plików. Podobnie działa klient gry. Przy pierwszym wczytaniu kompiluje moduł i zapisuje jego zserializowaną kopię w pamięci podręcznej, więc przy kolejnych wczytaniach wystarcza znacznie szybsza deserializacja tej kopii.
 
-## Czego unikać
+## Operacje niewskazane w skryptach [#things-to-avoid]
 
-| Unikaj | Dlaczego i co możesz zrobić |
+| Operacja | Skutek lub zalecenie |
 | --- | --- |
-| Długich pętli w obsłudze jednego zdarzenia | W rekwizytach i awatarach wywołanie ma najwyżej 50 ms, a gdy pula się wyczerpie, dostajesz 2 ms. |
-| Przydzielania pamięci na duże tablice w każdej klatce | Pamięć gościa rośnie i nigdy się nie kurczy. |
-| Wielu wywołań hosta z jednego komponentu skryptu w każdej klatce | Każde wywołanie oznacza przejście do kodu hosta. Przechowuj odczytane wartości i grupuj operacje. |
-| Odpytywania każdego gracza w każdej klatce | Utrzymuj własną listę graczy na podstawie `OnPlayerJoined` i `OnPlayerLeft`. |
+| Długie pętle w obsłudze pojedynczego zdarzenia | W propach i avatarach budżet wywołania nie przekracza 50 ms, a po wyczerpaniu puli wynosi 2 ms. |
+| Przydzielanie pamięci na duże tablice w każdej klatce | Pamięć modułu WASM się powiększa i nigdy nie maleje. |
+| Wiele wywołań hosta z jednego komponentu skryptu w każdej klatce | Każde wywołanie przekazuje sterowanie do kodu hosta, więc zachowuj wartości w pamięci podręcznej i grupuj operacje. |
+| Odpytywanie każdego gracza w każdej klatce | Prowadź listę graczy i aktualizuj ją na podstawie zdarzeń `OnPlayerJoined` i `OnPlayerLeft`. |
 
-## Źródło
+## Kod źródłowy [#source]
 
 | Typ | Zakres |
 | --- | --- |
-| `WasmVM` | Pula czasu obliczeń i obsługa pułapek WASM. |
-| `WasmManager` | Flagi funkcji i wątek licznika czasu epok. |
-| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Zabezpieczenia. |
-| `WasmNetworkManager` | Stałe komunikacji sieciowej. |
-| `FileStorageManager` | Limity liczby plików i długości nazw. |
+| `WasmVM` | Zarządzanie pulą czasu obliczeń i obsługa pułapek WASM. |
+| `WasmManager` | Konfiguracja funkcji WASM i wątek przerywający wykonanie na podstawie epok. |
+| `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Zabezpieczenia wywołań Unity. |
+| `WasmNetworkManager` | Stałe wykorzystywane przy wysyłaniu wiadomości. |
+| `FileStorageManager` | Ograniczenia liczby plików i długości ich nazw. |
 
-## Zobacz też
+## Powiązane strony [#related]
 
-[Architektura](architecture.md) opisuje, gdzie działają licznik czasu i linkery. [Cykl życia skryptu](runtime-lifecycle.md) wymienia wywołania korzystające z puli, a [Wydajność](performance.md) pokazuje, jak zmieścić się w budżecie.
+[Architektura WASM](architecture.md) opisuje, gdzie w środowisku uruchomieniowym działają licznik czasu i linkery, a [Cykl życia skryptu](runtime-lifecycle.md) wskazuje wywołania korzystające z puli czasu obliczeń. Strona [Wydajność](performance.md) opisuje sposoby pracy w ramach przydzielonego budżetu.

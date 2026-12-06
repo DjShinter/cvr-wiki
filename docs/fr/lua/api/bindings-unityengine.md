@@ -1,26 +1,26 @@
 ---
 title: "Liaisons UnityEngine"
-description: "Les types Unity accessibles depuis Lua dans ChilloutVR via les modules UnityEngine, UnityEngine.AI et UnityEngine.UI."
+description: "Référence des types Unity que les modules UnityEngine, UnityEngine.AI et UnityEngine.UI exposent aux scripts Lua de ChilloutVR."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "16facd4ab164"
 ---
 
-La plupart des opérations d’un script dans la scène passent par ces trois modules. `require("UnityEngine")` donne accès aux types de base de Unity, dont les structures mathématiques, les GameObjects et les types de rendu, d’animation, de physique, d’audio et de particules. `require("UnityEngine.AI")` fournit les types de navigation, et `require("UnityEngine.UI")` les composants uGUI. Les membres exposés à Lua gardent leur nom Unity. En général, vous pouvez les modifier uniquement sur un objet de votre propre contenu.
+Les scripts Lua passent par trois modules pour la plupart de leurs opérations dans la scène. L’appel à `require("UnityEngine")` donne accès aux types de base de Unity, dont les structures mathématiques, les GameObjects et les types liés au rendu, à l’animation, à la physique, à l’audio et aux particules. Les types de navigation sont accessibles par `require("UnityEngine.AI")` et les composants uGUI par `require("UnityEngine.UI")`. Les membres exposés à Lua conservent le nom qu’ils portent dans Unity. Pour les modifier, il faut généralement que l’objet ciblé appartienne au même contenu que le script.
 
-Le [catalogue des liaisons](./bindings) explique le fonctionnement des enveloppes. Les règles d’accès figurent dans [Contexte et autorisations](./context-and-permissions). La version actuelle du jeu utilise Unity 6. Les enveloppes exposent donc des membres plus récents, dont `PhysicsMaterial` (qui remplace `PhysicMaterial`), `transformHandle`, `GetEntityId` et `Time.timeAsRational`.
+Le [catalogue des liaisons](./bindings) présente le rôle des enveloppes, dont les règles d’accès sont détaillées dans [Contexte et autorisations](./context-and-permissions). Comme la version actuelle du jeu utilise Unity 6, les enveloppes exposent des membres plus récents, dont `PhysicsMaterial` (qui remplace `PhysicMaterial`), `transformHandle`, `GetEntityId` et `Time.timeAsRational`.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
 ```
 
-C’est le plus gros module. Chaque ligne présente les principaux membres d’une enveloppe. Quand une classe d’enveloppe est indiquée, consultez-la pour connaître la liste complète des membres dans cette version du jeu.
+Les tableaux de ce module, le plus fourni des trois, résument chaque enveloppe en une ligne. Lorsqu’une classe d’enveloppe est nommée, elle fait foi pour la liste complète des membres dans cette version du jeu.
 
-### Structures de base pour le calcul et la géométrie
+### Structures de base pour le calcul et la géométrie [#core-math--geometry-structs]
 
-Ces structures sont exposées sous la forme `_LUASTRUCT_Scripted<Name>` et passées par valeur. Le module fournit aussi des constructeurs, comme `UnityEngine.NewVector3(x, y, z)` et `UnityEngine.NewQuaternion(...)`.
+Le module expose ces structures sous la forme `_LUASTRUCT_Scripted<Name>`. Elles se transmettent par valeur et disposent de constructeurs propres au module, comme `UnityEngine.NewVector3(x, y, z)` et `UnityEngine.NewQuaternion(...)`.
 
 | Type exposé | Membres |
 | --- | --- |
@@ -49,9 +49,9 @@ Ces structures sont exposées sous la forme `_LUASTRUCT_Scripted<Name>` et pass�
 | `WheelHit` | Données de contact du collider de roue avec le sol. |
 | `LayerMask` | Fonctions de manipulation des masques de calques. |
 
-### Fonctions utilitaires statiques
+### Fonctions utilitaires statiques [#static-helpers]
 
-Utilisez l’instance unique du module pour y accéder, par exemple avec `UnityEngine.Mathf.Sin(x)`.
+Ces fonctions sont accessibles depuis l’instance unique du module, comme dans l’appel `UnityEngine.Mathf.Sin(x)`.
 
 | Type exposé | Membres |
 | --- | --- |
@@ -66,7 +66,7 @@ Utilisez l’instance unique du module pour y accéder, par exemple avec `UnityE
 | `RenderSettings` | Skybox, éclairage ambiant et brouillard. |
 | `Compass` | Boussole pour appareils mobiles. Elle est accessible depuis Lua, mais peut rester sans effet sur ordinateur. |
 
-### Hiérarchie des GameObjects, composants et Transform
+### Hiérarchie des GameObjects, composants et Transform [#gameobject-tree-components-transforms]
 
 | Type exposé | Principaux membres |
 | --- | --- |
@@ -76,7 +76,7 @@ Utilisez l’instance unique du module pour y accéder, par exemple avec `UnityE
 | `RectTransform` | Ajoute `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` et `GetLocalCorners`. Voir `_LUAINSTANCE_ScriptedRectTransform`. |
 | `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Membres des classes de base, principalement `gameObject`, `transform`, `enabled` et la comparaison d’égalité. |
 
-### Rendu et maillages
+### Rendu et maillages [#rendering--mesh]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -93,7 +93,7 @@ Utilisez l’instance unique du module pour y accéder, par exemple avec `UnityE
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
 | `ScriptableCullingParameters` | Structure de paramètres d’exclusion du rendu. |
 
-### Animation
+### Animation [#animation]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -108,9 +108,9 @@ Utilisez l’instance unique du module pour y accéder, par exemple avec `UnityE
 | `Avatar`, `AvatarMask` | Ressource d’avatar humanoïde et masque d’avatar. |
 | `Motion` | Classe de base des mouvements d’un arbre de mélange. |
 
-Les structures `AnimatorClipInfo`, `AnimatorStateInfo` et `AnimatorTransitionInfo` ont aussi une enveloppe. Ce sont les types valeur renvoyés lorsque vous interrogez l’Animator.
+Les méthodes de consultation de l’Animator renvoient des valeurs de types `AnimatorClipInfo`, `AnimatorStateInfo` ou `AnimatorTransitionInfo`. Ces trois structures sont des types valeur et disposent elles aussi d’une enveloppe.
 
-### Physique
+### Physique [#physics]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -124,7 +124,7 @@ Les structures `AnimatorClipInfo`, `AnimatorStateInfo` et `AnimatorTransitionInf
 | `PhysicsMaterial2D` | Matériau physique 2D. |
 | `PhysicsUpdateBehaviour2D` | Classe de base des effecteurs 2D. |
 
-### Physique 2D
+### Physique 2D [#physics-2d]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -132,7 +132,7 @@ Les structures `AnimatorClipInfo`, `AnimatorStateInfo` et `AnimatorTransitionInf
 | `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Effecteurs de champ en 2D. |
 | `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Colliders 2D. Exposent `size`, `radius`, `edgeRadius`, `usedByComposite` et des fonctions de recherche de contacts. |
 
-### Audio
+### Audio [#audio]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -142,11 +142,11 @@ Les structures `AnimatorClipInfo`, `AnimatorStateInfo` et `AnimatorTransitionInf
 | `AudioReverbZone` | Préréglage de réverbération pour une zone. |
 | `AudioBehaviour` | Classe de base. |
 
-### Particules
+### Particules [#particles]
 
-L’enveloppe de `ParticleSystem` donne accès aux structures imbriquées suivantes, `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Chacune correspond au module Unity du même nom et expose ses options et ses courbes d’animation. Consultez `_LUAINSTANCE_ScriptedParticleSystem` pour la liste complète des membres.
+L’enveloppe de `ParticleSystem` expose les structures imbriquées `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` et `VelocityOverLifetimeModule`. Chaque structure correspond au module Unity du même nom, dont elle expose les réglages d’activation et les courbes d’animation. La liste complète des membres figure dans `_LUAINSTANCE_ScriptedParticleSystem`.
 
-### Divers, scènes et ressources
+### Scènes, ressources et autres types [#misc--scene--assets]
 
 | Type exposé | Notes |
 | --- | --- |
@@ -154,7 +154,7 @@ L’enveloppe de `ParticleSystem` donne accès aux structures imbriquées suivan
 | `TextMesh` | Texte 3D hérité. Expose `text`, `font`, `fontSize`, `color` et `alignment`. |
 | `BillboardAsset` | Billboard pour les arbres ou les imposteurs. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | Ressource de maillage de navigation précalculé. |
 | `NavMeshHit` | Structure renvoyée par `SamplePosition` ou `Raycast`. Contient `position`, `normal`, `distance`, `mask` et `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

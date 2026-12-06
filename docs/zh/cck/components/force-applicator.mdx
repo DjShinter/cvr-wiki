@@ -1,36 +1,36 @@
 ---
 title: "Force Applicator"
-description: "沿局部向量持续对目标刚体施加恒定的力，也可设置为仅在 Fluid Volume 内施力。"
+description: "沿局部空间中指定的方向对目标刚体施加恒力，可设为仅在 Fluid Volume 内施力。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-Force Applicator 会在每个物理步沿指定的局部方向推动刚体。你可以用它制作推进器、喷射装置或螺旋桨。勾选 Only While Submerged 后，组件只在自身位于 [Fluid Volume](fluid-volume) 内时施力。
+Force Applicator 在每个物理步沿局部空间中指定的方向推动刚体，适用于推进器、喷射装置和螺旋桨。勾选 Only While Submerged 后，只有组件所在的对象位于 [Fluid Volume](fluid-volume) 内时才会施力。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `target` | `Rigidbody` | 受力的 Rigidbody。 |
-| `forceVector` | `Vector3` | 力在当前 GameObject 的局部空间中的方向。 |
-| `strength` | `float` | `forceVector` 的倍率。负值会反转施力方向。 |
-| `onlyWhenSubmerged` | `bool` | 仅在当前 GameObject 位于 Fluid Volume 内时施力。 |
+| `target` | `Rigidbody` | 要施力的目标刚体。 |
+| `forceVector` | `Vector3` | 施力方向，以组件所在 GameObject 的局部空间为准。 |
+| `strength` | `float` | 施力向量 `forceVector` 的倍率，负值会反转施力方向。 |
+| `onlyWhenSubmerged` | `bool` | 启用后，只有该 GameObject 位于 Fluid Volume 内时才会施力。 |
 
-## 运行行为
+## 运行行为 [#behaviour]
 
-每次执行 `FixedUpdate` 时，只要已设置 `target`，且通过了浸没检测或关闭了 `onlyWhenSubmerged`，组件就会调用 `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`。力的作用点是当前 GameObject 的位置。若力的作用线偏离目标刚体的质心，刚体还会旋转。如果你只想让它直线移动，就让施力方向经过质心。
+每次执行 `FixedUpdate` 时，组件先确认是否已设置 `target`。有目标刚体时，只要对象通过浸没检测或已关闭 `onlyWhenSubmerged`，组件就会调用 `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`。力的作用点是组件所在 GameObject 的位置，因此作用线偏离刚体质心时，刚体也会转动。若只需沿直线推动刚体，应使施力方向经过质心。
 
-组件通过进入和离开触发器的事件追踪对象当前所在的 Fluid Volume，以判断它是否浸没。只有区域的主触发器（`FluidVolume.IsMainTrigger`）才计入检测。每个物理步都会从记录中移除已销毁的区域。如果已启用 `onlyWhenSubmerged`，且 GameObject 没有 Collider，`Start` 会添加一个半径为 `0.0125` 的 `SphereCollider` 作为触发器，使对象能够收到这些触发器事件。
+组件根据主触发器（`FluidVolume.IsMainTrigger`）的进入和离开事件记录对象所在的 Fluid Volume，并在每个物理步从记录中移除已销毁的区域。如果启用了 `onlyWhenSubmerged`，且该 GameObject 上没有 Collider，组件会在 `Start` 时添加半径为 `0.0125` 的 `SphereCollider` 作为触发器，以便接收相关事件。
 
-此组件负责提供推力。需要浮力时，请使用 [Physics Influencer](physics-influencer)。
+Force Applicator 只提供推力。需要让刚体浮起时，使用 [Physics Influencer](physics-influencer) 提供浮力。
 
-## 辅助标记
+## 辅助标记 [#gizmos]
 
-在编辑器中，黄色线段表示按 `max(strength * 0.001, 0.25)` 缩放后的 `forceVector`。在游戏中，黄色的运行时辅助箭头指向施力方向，`strength` 为负时箭头会反向。
+编辑器用黄色线段显示按 `max(strength * 0.001, 0.25)` 缩放后的 `forceVector`。游戏中的运行时辅助标记是指向施力方向的黄色箭头，`strength` 为负值时，箭头会反向。
 
-## 相关内容
+## 相关内容 [#related]
 
-要改变某个区域内所有对象所受的重力，参见 [Gravity Zone](gravity-zone)。组件类型为 `ABI.CCK.Components.ForceApplicator`，位于 `Assembly-CSharp.dll` 中。
+如需调整区域内所有对象所受的重力，参见 [Gravity Zone](gravity-zone)。`ABI.CCK.Components.ForceApplicator` 定义于 `Assembly-CSharp.dll`。

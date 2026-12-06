@@ -1,38 +1,38 @@
 ---
 title: "CVR Nav Controller"
-description: "Styr en NavMeshAgent i Unity mot ett valt mål eller längs en patrullrutt."
+description: "Låter en NavMeshAgent i Unity följa en patrullrutt eller gå till ett valt mål."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-CVR Nav Controller anger ett mål för en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) varje bildruta. Du kan skicka agenten till ett valt mål eller låta den patrullera en följd av punkter som upprepas.
+Komponenten CVR Nav Controller anger varje bildruta vart en [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) ska gå. Agenten kan antingen gå till ett valt mål eller patrullera en serie punkter och börja om efter den sista.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |---|---|---|---|
-| `navMeshAgent` | `NavMeshAgent` | | Agenten som komponenten styr. Om fältet är tomt gör komponenten ingenting. |
-| `navTargetList` | `Transform[]` | | Mål som agenten kan navigera till. |
-| `navTargetIndex` | `int` | `0` | Index för det aktuella målet i `navTargetList`. |
-| `patrolPoints` | `Transform[]` | | Patrullpunkter som agenten besöker i ordning. |
-| `patrolPointIndex` | `int` | `0` | Index för den aktuella patrullpunkten. Det ändras automatiskt under patrullen, men du kan också sätta det själv. |
-| `patrolPointCheckDistance` | `float` | `0.5` | Avstånd i meter då en patrullpunkt räknas som nådd. |
-| `patrolEnabled` | `bool` | `false` | Aktiverar patrulläget. I det läget används inte `navTargetList`. |
+| `navMeshAgent` | `NavMeshAgent` | | Agenten som ska styras. Komponenten gör ingenting så länge fältet är tomt. |
+| `navTargetList` | `Transform[]` | | De mål som agenten kan gå till. |
+| `navTargetIndex` | `int` | `0` | Det aktuella målets index i `navTargetList`. |
+| `patrolPoints` | `Transform[]` | | Punkterna som ingår i patrullrutten, i den ordning agenten ska besöka dem. |
+| `patrolPointIndex` | `int` | `0` | Den aktuella patrullpunktens index. Värdet stegas fram automatiskt under patrulleringen och går också att ställa in. |
+| `patrolPointCheckDistance` | `float` | `0.5` | Avstånd i meter från patrullpunkten där den räknas som nådd. |
+| `patrolEnabled` | `bool` | `false` | Slår på patrulläget, där komponenten bortser från `navTargetList`. |
 
-## Beteende
+## Beteende [#behaviour]
 
-När Patrol Enabled är på sätter varje `Update` agentens mål till `patrolPoints[patrolPointIndex]`. När kontrollerns egen transformkomponent kommer inom `patrolPointCheckDistance` från den punkten går indexet vidare till nästa punkt, och efter den sista börjar det om på `0`. Lägg komponenten på agentens GameObject eftersom avståndet mäts från kontrollerns transformkomponent.
+När Patrol Enabled är aktiverat anger komponenten vid varje `Update` att agenten ska gå till `patrolPoints[patrolPointIndex]`. Indexet går vidare när CVR Nav Controller befinner sig inom `patrolPointCheckDistance` från punkten och börjar om på `0` efter den sista punkten. Eftersom avståndet mäts från den egna transformkomponentens position ska CVR Nav Controller sitta på samma GameObject som agenten.
 
-När patrulläget är av används `navTargetList[navTargetIndex]` som mål. Det indexet ändras bara när du styr det med en animation, en [CVR Interactable](cvr-interactable) eller ett skript.
+När patrulläget är avstängt hämtas målet från `navTargetList[navTargetIndex]`. Indexet stegas aldrig fram automatiskt i det läget, så det behöver styras med en animation, en [CVR Interactable](cvr-interactable) eller ett skript.
 
-Om indexet ligger utanför listan eller pekar på en tom post uppdateras inte målet den bildrutan. I patrulläget går indexet då heller inte vidare. Se till att båda listorna saknar tomma poster.
+Om indexet ligger utanför listans gränser eller avser en tom post uteblir måluppdateringen den bildrutan. I patrulläget slutar dessutom indexet att stegas fram. Båda listorna behöver därför vara fria från tomma poster.
 
-## Relaterat
+## Vidare läsning [#related]
 
-Se [CVR Movement Driver](cvr-movement-driver) och [CVR Parameter Stream](cvr-parameter-stream).
+Se även [CVR Movement Driver](cvr-movement-driver) och [CVR Parameter Stream](cvr-parameter-stream).
 
-## Källa
+## Källa [#source]
 
 `ABI.CCK.Components.CVRNavController` i `Assembly-CSharp.dll`.

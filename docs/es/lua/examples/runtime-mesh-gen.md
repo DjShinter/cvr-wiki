@@ -1,17 +1,17 @@
 ---
-title: "Generar una malla durante la ejecución (cubo tambaleante)"
-description: "Un script de mundo que genera la malla de un cubo por código, la asigna a Mesh Filter y Mesh Collider y hace oscilar sus vértices."
+title: "Generación de mallas durante la ejecución (cubo oscilante)"
+description: "Un script de mundo que crea por código la malla de un cubo, la asigna a los componentes Mesh Filter y Mesh Collider y hace oscilar sus vértices."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Este script genera toda la malla de un cubo por código, la asigna a los componentes vinculados `MeshFilter` y `MeshCollider` y hace oscilar sus vértices en cada fotograma. Los constructores de mallas solo funcionan en scripts de mundo.
+El script genera íntegramente por código la malla de un cubo, la asigna a los componentes vinculados `MeshFilter` y `MeshCollider` y hace oscilar sus vértices en cada fotograma. Debe ejecutarse como script de mundo, ya que los constructores de mallas solo están disponibles en ese contexto.
 
-La oscilación sirve como demostración. Actualizar una malla en cada fotograma tiene un costo alto. En un mundo que vayas a publicar, genera las mallas una sola vez y déjalas estáticas.
+La oscilación es solo una demostración. Fuera de este ejemplo, conviene generar las mallas una sola vez y dejarlas estáticas, ya que modificarlas en el bucle de actualización resulta costoso.
 
-Para que Unity registre la nueva forma de colisión, el script desactiva el componente Mesh Collider y lo vuelve a activar después de cada cambio.
+El script recurre a desactivar y volver a activar el componente Mesh Collider tras cada cambio para que Unity registre la nueva forma de colisión.
 
-Añade un componente Mesh Filter a Bound Objects con el nombre `meshFilter` y un componente Mesh Collider con el nombre `meshCollider`. Vincula los propios componentes. Si prefieres vincular los GameObjects, modifica el código para llamar a `GetComponent` en cada uno.
+Para configurar el ejemplo, se añaden a Bound Objects el componente Mesh Filter con el nombre `meshFilter` y el componente Mesh Collider con el nombre `meshCollider`. El código espera referencias a los propios componentes. Si se vinculan los GameObjects, hay que adaptar el código para llamar a `GetComponent` en cada uno.
 
 ```lua
 

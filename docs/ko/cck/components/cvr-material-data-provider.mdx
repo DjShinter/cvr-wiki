@@ -1,67 +1,67 @@
 ---
 title: "CVR Material Data Provider"
-description: "매 프레임 Transform 행렬, 메시 버퍼, 스키닝된 버텍스 버퍼 또는 렌더 텍스처를 머티리얼 속성이나 UAV 슬롯에 전달합니다."
+description: "Transform 행렬, 메시 버퍼, 스키닝된 버텍스 버퍼, 렌더 텍스처 중 지정한 데이터를 매 프레임 머티리얼 속성이나 UAV 슬롯으로 전달합니다."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-`CVRMaterialDataProvider`는 셰이더가 보통 직접 읽을 수 없는 데이터를 머티리얼 속성이나 임의 쓰기(UAV) 슬롯으로 전달합니다. Transform 행렬, 원시 버텍스 또는 인덱스 버퍼, 렌더 텍스처 등을 넘길 수 있습니다. [CVR Render Controller](cvr-render-controller)의 목록에 추가하면 컨트롤러가 매 프레임 실행합니다.
+`CVRMaterialDataProvider`는 Transform 행렬이나 원시 버퍼로 가져온 버텍스 또는 인덱스 데이터, 렌더 텍스처처럼 셰이더가 일반적으로 직접 읽을 수 없는 데이터를 머티리얼 속성이나 임의 쓰기(UAV) 슬롯을 통해 전달합니다. 컴포넌트가 자체적으로 실행되지는 않으므로 [CVR Render Controller](cvr-render-controller)의 목록에 추가해 매 프레임 실행되도록 합니다.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="아바타와 프롭에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
-| `dataMode` | `DataMode` | `TransformWorldToLocal` | 전달할 데이터입니다. Inspector에는 Data Source Type으로 표시됩니다. |
-| `dataType` | `DataType` | `ReadOnly` | 읽기 전용 머티리얼 바인딩 또는 읽기 및 쓰기용 UAV 바인딩입니다. Inspector에는 Type of Access로 표시됩니다. |
-| `uavSlot` | `UAVslot` | `U2` | `dataType`이 `ReadWrite`일 때 사용할 UAV 레지스터입니다. Inspector에는 UAV Register로 표시됩니다. |
-| `shaderPropertyName` | `string` | `_ShaderData` | 데이터를 받을 머티리얼 속성입니다. |
-| `materials` | `Material[]` | 비어 있음 | 데이터를 받을 머티리얼 목록입니다. null 항목은 제외됩니다. |
-| `transforms` | `Transform[]` | 비어 있음 | 행렬 모드에서 사용할 Transform입니다. |
-| `Renderer` | `Renderer` | 없음 | 메시 버퍼 모드에서 메시를 가져올 대상입니다. `MeshFilter`가 붙은 `MeshRenderer` 또는 `SkinnedMeshRenderer`를 지정합니다. |
-| `smr` | `SkinnedMeshRenderer` | 없음 | 스키닝된 버텍스 버퍼 모드의 데이터 소스입니다. |
-| `rt` | `RenderTexture` | 없음 | `RenderTextureData`의 데이터 소스입니다. |
-| `BufferSize`, `StrideSize` | `int` | `0` | 디버깅 정보입니다. |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | 전달할 데이터의 유형을 지정하며, Inspector에서는 Data Source Type으로 표시됩니다. |
+| `dataType` | `DataType` | `ReadOnly` | 머티리얼에 읽기 전용으로 바인딩할지, UAV에 읽기와 쓰기가 가능하도록 바인딩할지 정합니다. Inspector에서는 Type of Access로 표시됩니다. |
+| `uavSlot` | `UAVslot` | `U2` | `dataType`이 `ReadWrite`일 때 사용할 UAV 레지스터를 지정하며, Inspector에서는 UAV Register로 표시됩니다. |
+| `shaderPropertyName` | `string` | `_ShaderData` | 데이터를 받을 머티리얼 속성의 이름입니다. |
+| `materials` | `Material[]` | 비어 있음 | 데이터를 전달할 머티리얼 목록이며, null인 항목은 제외됩니다. |
+| `transforms` | `Transform[]` | 비어 있음 | 행렬 모드에서 행렬을 가져올 Transform 목록입니다. |
+| `Renderer` | `Renderer` | 없음 | 메시 버퍼 모드에서 메시를 가져올 컴포넌트입니다. `MeshFilter`가 있는 `MeshRenderer`나 `SkinnedMeshRenderer`를 지정합니다. |
+| `smr` | `SkinnedMeshRenderer` | 없음 | 스키닝된 버텍스 버퍼 모드에서 버퍼를 가져올 컴포넌트입니다. |
+| `rt` | `RenderTexture` | 없음 | `RenderTextureData`에서 사용할 렌더 텍스처입니다. |
+| `BufferSize`, `StrideSize` | `int` | `0` | 디버깅용 정보입니다. |
 
-`dataMode`, `dataType`, `uavSlot`에는 애니메이션 키를 지정할 수 없습니다.
+`dataMode`, `dataType`, `uavSlot`은 애니메이션 키를 지정할 수 없는 필드입니다.
 
-### DataMode
+### DataMode [#datamode]
 
 | 값 | 정수 값 | 제공하는 데이터 |
 |----|---------|----------------|
-| `TransformWorldToLocal` | 0 | 각 Transform의 `worldToLocalMatrix`를 담은 행렬 배열입니다. |
-| `TransformLocalToWorld` | 1 | 각 Transform의 `localToWorldMatrix`를 담은 행렬 배열입니다. |
-| `MeshVertexBuffer` | 2 | 메시의 첫 번째 버텍스 버퍼를 원시 버퍼로 전달합니다. |
-| `MeshIndexBuffer` | 3 | 메시의 인덱스 버퍼를 원시 버퍼로 전달합니다. |
-| `SkinnedMeshRendererVertexBuffer` | 4 | `smr`의 스키닝으로 변형된 버텍스 버퍼입니다. 매 프레임 갱신됩니다. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr`의 이전 프레임에서 스키닝된 버텍스 버퍼입니다. |
-| `RenderTextureData` | 6 | `rt`를 텍스처(읽기 전용) 또는 임의 쓰기 대상(읽기 및 쓰기용)으로 전달합니다. |
-| `LastFrameTransformWorldToLocal` | 7 | 모드 0과 같은 방식으로 이전 프레임의 행렬을 전달합니다. |
-| `LastFrameTransformLocalToWorld` | 8 | 모드 1과 같은 방식으로 이전 프레임의 행렬을 전달합니다. |
+| `TransformWorldToLocal` | 0 | 각 Transform의 `worldToLocalMatrix`를 모아 행렬 배열로 전달합니다. |
+| `TransformLocalToWorld` | 1 | 각 Transform의 `localToWorldMatrix`를 모아 행렬 배열로 전달합니다. |
+| `MeshVertexBuffer` | 2 | 메시의 첫 번째 버텍스 버퍼(원시 버퍼) |
+| `MeshIndexBuffer` | 3 | 메시의 인덱스 버퍼(원시 버퍼) |
+| `SkinnedMeshRendererVertexBuffer` | 4 | `smr`에서 매 프레임 갱신되는 스키닝 후 버텍스 버퍼 |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | `smr`에서 가져온 이전 프레임의 스키닝 후 버텍스 버퍼 |
+| `RenderTextureData` | 6 | `rt`를 읽기 전용으로 쓸 때는 텍스처로, 읽기와 쓰기를 모두 할 때는 임의 쓰기 대상으로 전달합니다. |
+| `LastFrameTransformWorldToLocal` | 7 | 모드 0과 같은 배열에 이전 프레임의 행렬을 담아 전달합니다. |
+| `LastFrameTransformLocalToWorld` | 8 | 모드 1과 같은 배열에 이전 프레임의 행렬을 담아 전달합니다. |
 
-### DataType
+### DataType [#datatype]
 
 | 값 | 효과 |
 |----|------|
-| `ReadOnly` | 모든 머티리얼의 `shaderPropertyName`에 버퍼 또는 텍스처를 바인딩합니다. |
-| `ReadWrite` | 버퍼 또는 텍스처를 임의 쓰기 대상으로 `uavSlot`(`U2`부터 `U7`까지)에 바인딩합니다. |
+| `ReadOnly` | 목록에 있는 모든 머티리얼에서 `shaderPropertyName`으로 지정한 속성에 버퍼나 텍스처를 바인딩합니다. |
+| `ReadWrite` | 버퍼나 텍스처를 임의 쓰기 대상으로 삼아 `uavSlot`에 지정한 슬롯(`U2`부터 `U7`까지)에 바인딩합니다. |
 
-행렬 모드와 `SkinnedMeshRendererPreviousVertexBuffer`에서는 `dataType`을 무시하고 항상 머티리얼 속성에 기록합니다.
+행렬 모드와 `SkinnedMeshRendererPreviousVertexBuffer`에서는 `dataType` 설정에 관계없이 항상 머티리얼 속성에 데이터를 기록합니다.
 
-## 동작
+## 동작 [#behaviour]
 
-게임에서는 목록에 이 컴포넌트를 포함한 `CVRRenderController`만 초기화와 실행을 담당합니다. 초기화할 때 선택한 모드의 데이터 소스를 확인합니다. 필요한 Renderer나 메시, `smr`, `rt`가 없으면 컴포넌트가 제거됩니다.
+게임에서는 이 컴포넌트를 목록에 등록한 `CVRRenderController`만 컴포넌트를 초기화하고 실행합니다. 초기화 과정에서 선택한 모드에 필요한 데이터 소스를 확인하며, Renderer나 메시, `smr`, `rt` 중 해당 모드에 필요한 항목이 빠져 있으면 컴포넌트가 제거됩니다.
 
-메시 및 스키닝 모드에서는 버퍼를 바인딩할 수 있도록 메시나 Renderer에 원시 버퍼 플래그를 추가합니다. 공유 메시 에셋이 바뀌지 않게 하려면 컨트롤러의 `renderersToInstantiate`에 Renderer를 추가하세요. `RenderTextureData`는 `rt`의 임의 쓰기가 꺼져 있으면 이를 켭니다. 이때 텍스처를 다시 생성합니다.
+메시 버퍼와 스키닝된 버텍스 버퍼를 사용하는 모드에서는 버퍼를 바인딩할 수 있도록 메시나 Renderer에 원시 버퍼 플래그를 설정합니다. 공유 메시 에셋을 그대로 두려면 컨트롤러의 `renderersToInstantiate` 목록에 Renderer를 넣습니다. `RenderTextureData` 모드에서 `rt`의 임의 쓰기가 꺼져 있으면 이 설정을 켜면서 텍스처를 다시 생성합니다.
 
-로컬 플레이어가 아바타를 착용하면 스키닝 모드에서 `smr`의 `updateWhenOffscreen`을 켭니다. 그러면 메시가 화면 밖에 있어도 버퍼가 계속 갱신됩니다. 이전 프레임의 스키닝 데이터를 쓰는 모드는 매 프레임 두 버퍼에 번갈아 버텍스 버퍼를 복사합니다.
+로컬 플레이어가 착용한 아바타에서는 스키닝된 버텍스 버퍼를 쓰는 모드가 `smr`의 `updateWhenOffscreen`을 켜서 메시가 화면에 보이지 않아도 버퍼를 계속 갱신합니다. 이전 프레임의 스키닝된 버텍스 버퍼를 읽는 모드에서는 매 프레임 버텍스 버퍼를 복사하되, 복사할 버퍼 두 개를 번갈아 사용합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter), [CVR Material Driver](cvr-material-driver)도 참고하세요.
+관련 렌더링 컴포넌트는 [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter), [CVR Material Driver](cvr-material-driver) 문서에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
-`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRMaterialDataProvider`이며 Inspector는 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor`입니다.
+`Assembly-CSharp.dll`에는 컴포넌트 타입 `ABI.CCK.Components.CVRMaterialDataProvider`가 있습니다. Inspector를 구현하는 코드는 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor`에 있습니다.

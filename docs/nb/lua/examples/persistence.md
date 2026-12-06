@@ -1,15 +1,15 @@
 ---
 title: "Varig lagring"
-description: "Lagre innstillinger og spillerens fremdrift med den globale verdien Storage. Bruk versjonsnumre for å kjenne igjen eldre lagrede data."
+description: "Lagring av innstillinger og spillerens framdrift med den globale verdien Storage og versjonsnumre som identifiserer data fra eldre versjoner."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Her ser du hvordan et verdensskript for et tenkt rollespill kan lagre og laste inn data. Innstillingene går i `Storage.Public`, og spillerens fremdrift går i `Storage.Private`. Hvert lager har et versjonsnummer, så skriptet kan kjenne igjen data lagret med en eldre versjon. Selve rollespillkoden er utelatt. Alle medlemmene i `Storage` er beskrevet i [API-referansen for lagring](../api/storage).
+Eksemplet viser delen av et verdensskript som lagrer og laster inn data i et tenkt rollespill. Skriptet lagrer innstillingene i `Storage.Public` og spillerens framdrift i `Storage.Private`, med et versjonsnummer i hvert lager slik at det kan kjenne igjen data fra eldre versjoner. Selve rollespillkoden er utelatt. [API-referansen for `Storage`](../api/storage) beskriver alle medlemmene.
 
-Husk at dataene ligger på brukerens maskin, så brukeren kan slette eller endre dem.
+Siden dataene ligger på brukerens maskin, kan brukeren slette eller endre dem.
 
-## Lagring og innlasting
+## Lagring og innlasting [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Lese det offentlige lageret til en annen ressurs
+## Lesetilgang til andre ressursers offentlige lagre [#reading-another-assets-public-bin]
 
-Du har også lesetilgang til det offentlige lageret for annet innhold. Se [Skrivebeskyttet offentlig lager](../api/storage#read-only-public-bin) for hvordan du bruker det.
+Skript har også skrivebeskyttet tilgang til det offentlige lageret for annet innhold. [Skrivebeskyttet offentlig lager](../api/storage#read-only-public-bin) beskriver hvordan tilgangen fungerer.
 
 ```lua
 CVR = require("CVR")

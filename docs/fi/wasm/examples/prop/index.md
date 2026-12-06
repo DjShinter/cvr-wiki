@@ -1,44 +1,44 @@
 ---
-title: Esineen kontekstiesimerkit
-description: "Esineen WASM-skriptin mahdollisuudet, rajoitukset ja toimivat käytännöt."
+title: Propien WASM-esimerkit
+description: "Propin WASM-skriptin toiminnot ja rajoitukset sekä propeille sopivat toteutustavat."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Esineen skripti toimii jokaisella peliasiakkaalla, joka lataa esineen. Käyttöaluetarkistus sallii muutokset esineen omassa hierarkiassa ja estää muutokset maailmaan, avatareihin ja muihin esineisiin. Esineen maailmaan tuoneen pelaajan peliasiakas käyttää omistajakontekstia `Self`, joten se voi poistaa esineen. Skriptin koko tila nollautuu, kun esine poistuu maailmasta.
+Propin skripti suoritetaan jokaisella peliasiakkaalla, joka lataa propin. Käyttöaluetarkistus rajaa muutokset propin omaan hierarkiaan, joten skripti ei voi muuttaa maailmaa, avatareja eikä muita propeja. Vain propin maailmaan tuoneen pelaajan peliasiakas suorittaa skriptin omistajakontekstissa `Self` ja voi siten poistaa propin. Kun prop poistuu maailmasta, skriptin koko tila nollautuu.
 
-## Mitä esineen skripti voi tehdä
+## Propin skriptin käytettävissä olevat toiminnot [#what-prop-scripts-can-do]
 
-Esineskripti voi lukea ja muuttaa omaa hierarkiaansa. Se vastaanottaa Unityn elinkaari- ja fysiikkatapahtumat sekä pelitapahtumia, kuten `OnPlayerJoined`, `OnPropSpawned` ja `OnPropDespawned`. Omista törmäyttimistään se vastaanottaa tapahtuman `OnPlayerTriggerEnter(Player)` sekä muut pelaajiin liittyvät laukaisu- ja törmäystapahtumat.
+Skripti voi lukea propin omassa hierarkiassa olevia objekteja ja muuttaa niitä. Skriptille välitetään Unityn elinkaari- ja fysiikkatapahtumat sekä pelitapahtumia, kuten `OnPlayerJoined`, `OnPropSpawned` ja `OnPropDespawned`. Propin omista törmäyttimistä skriptille välittyvät `OnPlayerTriggerEnter(Player)` ja muut pelaajien laukaisu- ja törmäystapahtumat.
 
-Hae esineen maailmaan tuonut pelaaja kutsulla `Prop.GetCurrentProp().GetSpawner()`. Voit tarkistaa, onko kyseessä nykyinen peliasiakas, lausekkeella `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Esineen tuoneen pelaajan peliasiakkaalla skripti voi poistaa oman esineensä kutsumalla metodia `Prop.Destroy()`.
+Hae propin maailmaan tuonut pelaaja kutsulla `Prop.GetCurrentProp().GetSpawner()` tai tarkista lausekkeella `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, onko paikallinen pelaaja tuonut propin maailmaan. Propin skripti voi poistaa oman propinsa kutsulla `Prop.Destroy()` sillä peliasiakkaalla, jolla prop tuotiin maailmaan.
 
-`LocalPlayer` ja `LocalPlayer.CharacterController` kuuluvat esineiden ja maailmojen yhteisiin sidontoihin, joten esimerkiksi hyppyalusta voi singota paikallisen pelaajan ilmaan. Esine voi myös lähettää ja vastaanottaa verkkoviestejä rajapinnalla `WasmScripting.Networking` ja lukea tämän peliasiakkaan käyttäjän syötettä rajapinnasta `CVR.CVRInput`. [Esineiden skriptausopas](../../prop-scripting.md) käy läpi rajapinnan jäsenet ja näyttää, miten tähtäät, luet napsautukset ja teet sädetestejä.
+Koska `LocalPlayer` ja `LocalPlayer.CharacterController` kuuluvat propien ja maailmojen yhteisiin sidontoihin, prop voi esimerkiksi toimia hyppyalustana, joka sinkoaa paikallisen pelaajan ilmaan. Skripti voi myös lähettää ja vastaanottaa verkkoviestejä rajapinnan `WasmScripting.Networking` kautta sekä lukea rajapinnasta `CVR.CVRInput` paikallisen käyttäjän syötettä kuvaavat arvot. [Propien skriptausopas](../../prop-scripting.md) käy käytettävissä olevat sidonnat läpi jäsenittäin ja näyttää, miten tähtäys, napsautusten lukeminen ja sädetestit toteutetaan.
 
-## Esineen skriptin rajoitukset
+## Propin skriptin rajoitukset [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` on sidottu vain maailmoille. Esinemoduulissa niiden kutsut ovat tyhjiä tynkiä. Myös vain maailmoissa käytettävät Unity-tyypit (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) jäävät pois. Esine ei voi luoda objekteja. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja kaikki tekstuurikonstruktorit ovat esineessä tynkiä.
+Rajapinnat `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` on sidottu vain maailmoille. Propin moduulissa niitä vastaavat tyngät, joiden kutsuminen ei tee mitään. Myös Unity-tyypit `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` ja `Input` ovat käytettävissä vain maailmoissa. Propin skripti ei voi luoda objekteja, sillä `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` ja kaikki tekstuurikonstruktorit ovat propeissa tynkiä.
 
-Katsojan peliasiakas ei voi kutsua metodia `Prop.Destroy()`, sillä sidonta vaatii omistajakontekstin `Self`. Kutsu on sallittu vain esineen maailmaan tuoneen pelaajan virtuaalikoneessa ja maailman skripteissä. Esineskripti voi muuttaa Transform-komponentteja vain oman juuriobjektinsa hierarkiassa. Syötteen kirjoittaminen metodilla `CVRInput.Set*` vaikuttaa vain maailman virtuaalikoneessa.
+Sidonta `Prop.Destroy()` edellyttää omistajakontekstia `Self`, joten kutsun voi tehdä vain propin maailmaan tuoneen pelaajan virtuaalikoneesta tai maailmaskriptistä. Muiden pelaajien peliasiakkailla kutsu on estetty. Propin skripti voi muuttaa vain oman juuriobjektinsa hierarkiaan kuuluvia Transform-komponentteja, ja kutsut `CVRInput.Set*` muuttavat syötearvoja vain maailman virtuaalikoneessa.
 
-## Toimivat käytännöt
+## Suositellut toteutustavat [#patterns-that-work]
 
-`WasmUtils.GetOwnerContext()` kertoo, onko kyseessä esineen maailmaan tuoneen pelaajan peliasiakas. Tulos on siellä `Self` ja kaikkialla muualla `Other`. Merkitse esinekohtainen tila attribuutilla `[WasmSerialized]`, jos haluat siirtää sen Inspectorista ajoympäristöön. `prop.GetRootTransform()` ja `prop.GetRootObject()` ovat isäntäkutsuja, joten tallenna niiden tulokset metodissa `Start` uudelleenkäyttöä varten.
+Metodi `WasmUtils.GetOwnerContext()` palauttaa propin maailmaan tuoneen pelaajan peliasiakkaalla arvon `Self` ja muilla peliasiakkailla arvon `Other`. Merkitse propin tilakentät attribuutilla `[WasmSerialized]`, jotta Inspectorissa asetetut arvot siirtyvät ajoympäristöön. Koska `prop.GetRootTransform()` ja `prop.GetRootObject()` ovat isäntäkutsuja, ota niiden tulokset talteen metodissa `Start` myöhempää käyttöä varten.
 
-Anna verkossa jaetun tilan ohjausvastuu esineen maailmaan tuoneelle pelaajalle. Muiden peliasiakkaiden tulee tarkistaa lähettäjä ennen kuin ne käyttävät saapuvaa viestiä. Katsojan kopio esineestä voi latautua paljon myöhemmin kuin sen tuoneen pelaajan kopio, joten pyydä nykyinen tila tältä pelaajalta metodissa `Start`.
+Anna verkossa jaetun tilan ohjausvastuu propin maailmaan tuoneelle pelaajalle ja tarkista muilla peliasiakkailla viestin lähettäjä ennen kuin päivität tilan viestin perusteella. Koska prop voi latautua muille pelaajille vasta paljon myöhemmin, pyydä senhetkinen tila ohjaavalta pelaajalta metodissa `Start`.
 
-## Tavalliset virheet
+## Tavalliset virheet [#common-mistakes]
 
-Esineen tila katoaa, kun esine poistuu maailmasta. Uudelleen tuotu esine saa uuden virtuaalikoneen, eikä esineillä ole tallennusrajapintaa.
+Kun prop poistuu maailmasta, sen tila häviää. Maailmaan uudelleen tuotu prop saa uuden virtuaalikoneen, eikä propeilla ole käytössään tallennusrajapintaa.
 
-`OnPropSpawned` laukeaa jokaiselle tällä peliasiakkaalla maailmaan tuodulle esineelle. Käytä metodia `Start`, kun haluat reagoida oman esineesi käynnistymiseen.
+Tapahtuma `OnPropSpawned` laukeaa jokaiselle kyseisellä peliasiakkaalla maailmaan tuodulle propille. Käytä oman propin käynnistymisen käsittelyyn metodia `Start`.
 
-Vain maailmoissa käytettävät kutsut palauttavat esineessä oletusarvot ilman poikkeusta, joten virhe voi jäädä huomaamatta. Tarkista [maailman kontekstiesimerkkien](../world/index.md) luettelo ennen kuin sovitat maailman koodia esineeseen. `[DefaultExecutionOrder]` määrittää vain saman virtuaalikoneen WASM-käyttäytymiskomponenttien keskinäisen järjestyksen. Sillä ei voi ajoittaa skriptiä suhteessa Unityyn.
+Vain maailmoille sidotut kutsut palauttavat propissa oletusarvon aiheuttamatta poikkeusta, joten virhe voi jäädä piiloon. Tarkista [maailmojen WASM-esimerkkien](../world/index.md) luettelo ennen maailmaskriptin sovittamista propiin. Koska `[DefaultExecutionOrder]` määrittää vain samassa virtuaalikoneessa toimivien WASM-käyttäytymiskomponenttien keskinäisen suoritusjärjestyksen, attribuutti ei vaikuta siihen, milloin skripti suoritetaan suhteessa Unityn toimintoihin.
 
-## Tämän oppaan esimerkit
+## Esimerkki [#included-in-this-book]
 
-[Nopanheittimessä](/wasm/examples/prop/dice-roller/) esineen maailmaan tuonut pelaaja heittää noppaa, kaikki näkevät saman tuloksen ja myöhemmin saapuvat katsojat pyytävät nykyisen silmäluvun.
+[Nopanheitin](/wasm/examples/prop/dice-roller/) näyttää kaikille saman silmäluvun, kun propin maailmaan tuonut pelaaja heittää noppaa. Myöhemmin liittyneiden pelaajien peliasiakkaat pyytävät senhetkisen silmäluvun erikseen.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Käyttöoikeudet](/wasm/permissions/) kuvaa käyttöoikeusmallin, [Tapahtumat](/wasm/events/#prop-events) esineiden tapahtumien allekirjoitukset ja [Verkkoliikenne](/wasm/networking/) omistajan ohjaamat toteutustavat. Sidontojen tarkat nimet löydät [CVR:n isäntäfunktioista](/wasm/api/cvr-bindings/#prop).
+Käyttöoikeusmalli kuvataan sivulla [Käyttöoikeudet](/wasm/permissions/) ja propien tapahtumien allekirjoitukset sivulla [Tapahtumat](/wasm/events/#prop-events). Omistajan ohjaamia toteutustapoja käsitellään sivulla [Verkkoliikenne](/wasm/networking/). Sidontojen tarkat nimet löytyvät sivulta [CVR:n isäntäfunktiot](/wasm/api/cvr-bindings/#prop).

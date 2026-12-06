@@ -1,106 +1,106 @@
 ---
 title: "CVR Face Tracking"
-description: "얼굴 추적 장치의 데이터로 얼굴, 눈, 입의 블렌드셰이프와 로컬 애니메이터 파라미터를 제어합니다. 레거시 표정 세트나 Unified Expressions를 사용할 수 있습니다."
+description: "레거시 표정 세트나 Unified Expressions를 사용해 얼굴 추적 장치의 데이터를 얼굴, 눈, 입의 블렌드셰이프와 로컬 Animator 파라미터에 적용합니다."
 tags: [cck, components, avatars, face-tracking]
 source: "ABI.CCK.Components.CVRFaceTracking (Assembly-CSharp.dll)"
 sourceHash: "8ae5579442f2"
 ---
 
-CVR Face Tracking은 얼굴 추적 데이터를 아바타의 `SkinnedMeshRenderer`에 있는 블렌드셰이프에 연결합니다. 필요하면 아바타 애니메이터의 로컬 float 파라미터에도 연결할 수 있습니다. 레거시 표정 세트(SRanipal 방식, 표정 37개)나 Unified Expressions를 선택한 뒤, 제어할 표정마다 블렌드셰이프와 파라미터를 지정하세요.
+CVR Face Tracking은 얼굴 추적 데이터로 아바타의 `SkinnedMeshRenderer`에 있는 블렌드셰이프를 제어하며, 필요하면 아바타의 Animator에 있는 로컬 부동 소수점 파라미터도 제어할 수 있습니다. 레거시 표정 세트(SRanipal 방식의 표정 37개)와 Unified Expressions 중 하나를 선택한 뒤, 추적 데이터로 제어할 표정마다 블렌드셰이프와 파라미터를 지정합니다.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="아바타, 프롭, 월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | Inspector 라벨 | 설명 |
 |------|------|--------|-----------------|------|
-| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | 얼굴 추적 전체를 켜거나 끕니다. 끄면 연결된 모든 블렌드셰이프와 파라미터가 `0`으로 초기화됩니다. 애니메이션으로 바꿀 수 있습니다. |
-| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | 추적 값에 곱할 배율입니다. Inspector 슬라이더 범위는 50~500입니다. |
-| `FaceMesh` | `SkinnedMeshRenderer` | 없음 | Face Mesh | 얼굴 추적용 블렌드셰이프가 들어 있는 메시입니다. 지정하지 않으면 컴포넌트가 동작하지 않으며 파라미터도 갱신하지 않습니다. |
-| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | 사용할 표정 세트입니다. 컴포넌트를 새로 추가하면 `UnifiedExpressions`로 설정됩니다. 애니메이션 키를 지정할 수 없습니다. |
-| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Unified Expressions 모드에서만 표시됩니다. 눈 추적이 켜진 동안 내장 눈 깜빡임을 멈추고 눈 감기 블렌드셰이프로 깜빡임을 표현합니다. 이 문서에서 기준으로 삼는 게임 빌드는 아직 이 필드를 읽지 않습니다(public-nightly에 추가되며 빌드 27128313부터 애니메이션으로도 바꿀 수 있습니다). |
-| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Unified Expressions 모드에서만 표시됩니다. 눈 추적이 켜진 동안 내장 눈 움직임을 멈추고 시선 블렌드셰이프로 눈을 움직입니다. 해당 블렌드셰이프가 눈꺼풀만 움직인다면 이 옵션을 끄세요. 이 문서에서 기준으로 삼는 게임 빌드는 아직 이 필드를 읽지 않습니다(public-nightly에 추가되며 빌드 27128313부터 애니메이션으로도 바꿀 수 있습니다). |
-| `version` | `int` | `0` | 없음 | `0`은 `FaceBlendShapes`만 쓰는 이전 형식이고 `1`은 항목 형식입니다. 새 컴포넌트는 `1`로 시작합니다. 애니메이션 키를 지정할 수 없습니다. |
-| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | 비어 있음 | 표정 목록 | 컴포넌트가 제어하는 표정 목록입니다. `version`이 `1`일 때 사용합니다. 애니메이션 키를 지정할 수 없습니다. |
-| `FaceBlendShapes` | `string[]` | 비어 있음 | Blend Shapes(이전 형식 전용) | 각 슬롯의 블렌드셰이프 이름입니다. Legacy에는 슬롯이 37개, Unified Expressions에는 88개 있습니다. 항목 형식에서도 이전 형식만 읽는 게임 빌드에 대응할 수 있도록 CCK가 항목의 데이터를 이전 슬롯 배치에 맞춰 채워 둡니다. |
+| `UseFacialTracking` | `bool` | `true` | Enable Facial Tracking | 얼굴 추적 전체를 켜고 끄는 설정으로, 애니메이션으로도 제어할 수 있습니다. 끄면 연결된 블렌드셰이프와 파라미터의 값이 모두 `0`으로 돌아갑니다. |
+| `BlendShapeStrength` | `float` | `100` | Blend Shape Weight | 추적 값에 곱하는 배율이며, Inspector의 슬라이더는 50부터 500까지 조절할 수 있습니다. |
+| `FaceMesh` | `SkinnedMeshRenderer` | 없음 | Face Mesh | 얼굴 추적에 사용할 블렌드셰이프가 들어 있는 메시를 지정합니다. 비워 두면 컴포넌트가 아무 동작도 하지 않으므로 파라미터도 갱신되지 않습니다. |
+| `expressionsMode` | `CVRFaceTrackingExpressionsMode` | `Legacy` | Expression Mode | 사용할 표정 세트를 고르는 설정이며, 컴포넌트를 새로 추가하면 `UnifiedExpressions`로 설정됩니다. 애니메이션 키를 지정할 수 없습니다. |
+| `PauseBuiltInBlinking` | `bool` | `true` | Pause Built-in Blinking | Unified Expressions 모드에서만 표시되는 설정입니다. 눈 추적이 켜져 있는 동안 내장 깜빡임을 일시 중지해 눈 감기 블렌드셰이프로 깜빡임을 표현합니다. 이 문서의 기준 게임 빌드는 아직 이 필드를 읽지 않습니다. public-nightly에 반영되며 빌드 27128313부터는 애니메이션으로도 값을 바꿀 수 있습니다. |
+| `PauseBuiltInGaze` | `bool` | `true` | Pause Built-in Eye Movement | Unified Expressions 모드에서만 표시되는 설정입니다. 눈 추적이 켜져 있는 동안 내장 눈 움직임을 일시 중지해 시선 블렌드셰이프로 눈을 움직입니다. 이 블렌드셰이프가 눈꺼풀만 움직인다면 옵션을 끕니다. 이 문서의 기준 게임 빌드는 아직 이 필드를 읽지 않습니다. public-nightly에 반영되며 빌드 27128313부터는 애니메이션으로도 값을 바꿀 수 있습니다. |
+| `version` | `int` | `0` | 없음 | `0`은 `FaceBlendShapes`만 사용하는 이전 형식, `1`은 항목 형식입니다. 새 컴포넌트의 초기값은 `1`이며, 애니메이션 키를 지정할 수 없습니다. |
+| `ExpressionEntries` | `List<CVRFaceTrackingExpressionEntry>` | 비어 있음 | 표정 목록 | 이 컴포넌트가 제어할 표정 목록으로, `version`이 `1`일 때 사용합니다. 애니메이션 키를 지정할 수 없습니다. |
+| `FaceBlendShapes` | `string[]` | 비어 있음 | Blend Shapes(이전 형식 전용) | 슬롯마다 지정한 블렌드셰이프 이름이며, 슬롯 수는 Legacy에서 37개, Unified Expressions에서 88개입니다. 이전 형식만 읽는 게임 빌드에서도 동작하도록, 항목 형식에서는 CCK가 항목에 지정한 이름을 가져와 이전 슬롯 배치에 맞게 이 필드를 채워 둡니다. |
 
-`CVRFaceTrackingExpressionEntry`에는 필드가 세 개 있습니다. 세 필드 모두 애니메이션 키를 지정할 수 없습니다.
+`CVRFaceTrackingExpressionEntry`의 필드는 다음 세 가지이며, 어느 필드에도 애니메이션 키를 지정할 수 없습니다.
 
 | 이름 | 타입 | 설명 |
 |------|------|------|
-| `expressionID` | `int` | 현재 모드의 표정 목록에서 가져온 게임 내 표정 ID입니다. |
-| `blendshapeName` | `string` | `FaceMesh`에서 이 표정으로 제어할 블렌드셰이프입니다. 사용할 블렌드셰이프가 없으면 비워 두세요. |
-| `machineName` | `string` | 아바타 애니메이터에서 이 표정으로 제어할 로컬 float 파라미터입니다. 사용할 파라미터가 없으면 비워 두세요. |
+| `expressionID` | `int` | 현재 모드의 목록에 있는 표정의 게임 내 ID |
+| `blendshapeName` | `string` | 이 표정으로 제어할 블렌드셰이프를 `FaceMesh`에서 지정하며, 제어할 블렌드셰이프가 없으면 비워 둡니다. |
+| `machineName` | `string` | 이 표정으로 제어할 아바타 Animator의 로컬 부동 소수점 파라미터를 지정하며, 제어할 파라미터가 없으면 비워 둡니다. |
 
-:::note[Coming in public-nightly]
-빌드 27075534(2026-12-02)부터 게임의 `CVRFaceTracking`에 `PauseBuiltInBlinking`과 `PauseBuiltInGaze` 필드가 추가됐습니다. 두 필드의 기본값은 `true`입니다. 아래 런타임 동작에서 설명하는 것처럼, 눈을 직접 제어하는 Unified Expressions 컴포넌트가 내장 눈 깜빡임과 눈 움직임을 일시 중지할지 결정합니다. CCK 4.0.3-Preview.2-WASM은 이미 두 필드를 직렬화하지만, 이 문서에서 기준으로 삼는 게임 빌드는 둘 다 무시합니다. 빌드 27128313(2026-12-03)부터는 두 필드에 애니메이션 키를 지정할 수 있어 런타임에 애니메이션 클립으로 값을 바꿀 수 있습니다.
+:::note[public-nightly 반영 예정]
+빌드 27075534(2026-12-02)부터 게임의 `CVRFaceTracking`에 `PauseBuiltInBlinking`과 `PauseBuiltInGaze` 필드가 추가되었으며, 두 필드의 기본값은 `true`입니다. 눈을 직접 제어하는 Unified Expressions 컴포넌트는 이 설정에 따라 내장 깜빡임과 눈 움직임을 일시 중지할지 결정하며, 자세한 조건은 아래 런타임 동작에 나와 있습니다. CCK 4.0.3-Preview.2-WASM은 이미 두 필드를 직렬화하지만, 이 문서의 기준 게임 빌드는 두 필드를 무시합니다. 빌드 27128313(2026-12-03)부터는 두 필드에 애니메이션 키를 지정할 수 있어 런타임에 애니메이션 클립으로 값을 바꿀 수 있습니다.
 :::
 
-### CVRFaceTrackingExpressionsMode
+### CVRFaceTrackingExpressionsMode [#cvrfacetrackingexpressionsmode]
 
 | 값 | 설명 |
 |----|------|
-| `Legacy` | SRanipal 방식의 표정 37개입니다(`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll` 등). 입과 입술에만 적용됩니다. |
-| `UnifiedExpressions` | Unified Expressions의 표정 이름을 사용합니다. 항목 형식에는 144개가 모두 표시됩니다. 눈과 눈썹 표정 26개(`EyeLook`의 여덟 방향과 `EyeClosedRight`, `EyeClosedLeft` 포함), 코, 볼, 턱, 입술, 입, 혀, 목구멍, 목의 표정 76개, `EyeClosed`, `BrowDown`, `MouthSmile`과 같은 혼합 표정 42개입니다. 이전 형식에는 슬롯이 88개 있습니다. 눈과 눈썹 블렌드셰이프 16개(`EyeWideRight`, `BrowInnerUpLeft` 등) 뒤에 입, 턱, 볼, 코, 혀 블렌드셰이프 72개가 이어집니다. |
+| `Legacy` | 입과 입술에만 적용되는 SRanipal 방식의 표정 37개를 사용합니다(`Jaw_Right`, `Mouth_Smile_Left`, `Tongue_Roll` 등). |
+| `UnifiedExpressions` | Unified Expressions의 이름을 쓰며, 항목 형식에는 표정 144개가 모두 표시됩니다. 눈과 눈썹 표정 26개(`EyeLook`의 여덟 방향 및 `EyeClosedRight`, `EyeClosedLeft` 포함), 코, 볼, 턱, 입술, 입, 혀, 목 안쪽과 목의 표정 76개, `EyeClosed`, `BrowDown`, `MouthSmile`과 같은 혼합 표정 42개로 구성됩니다. 이전 형식의 슬롯은 총 88개로, 눈과 눈썹 블렌드셰이프 16개(`EyeWideRight`, `BrowInnerUpLeft` 등) 뒤에 입, 턱, 볼, 코, 혀 블렌드셰이프 72개가 이어집니다. |
 
-## 이전 형식과 항목 형식
+## 이전 형식과 항목 형식 [#old-format-and-entries-format]
 
-CCK 4.0.2 이하로 빌드한 컴포넌트는 이전 형식을 사용합니다. 고정된 슬롯마다 블렌드셰이프 하나를 지정하며 파라미터는 지정할 수 없습니다. CCK의 Inspector에는 기존 슬롯이 그대로 표시되고, 컴포넌트가 현재 설정대로 작동한다는 안내와 Convert to new format 버튼도 표시됩니다. 이 버튼을 누르면 게임이 이전 형식의 컴포넌트를 불러올 때와 동일한 방식으로, 값이 있는 슬롯마다 대응하는 표정의 항목을 만들고 `version`을 `1`로 설정합니다. 이전 배치로 되돌리려면 Undo를 사용하세요.
+CCK 4.0.2 이하 버전으로 빌드한 컴포넌트는 이전 형식을 사용하므로 고정 슬롯마다 블렌드셰이프 하나만 지정할 수 있으며, 별도로 파라미터를 지정할 수는 없습니다. CCK의 Inspector에는 기존 슬롯과 함께 컴포넌트가 현재 설정으로 계속 동작한다는 안내와 Convert to new format 버튼이 표시됩니다. 버튼을 누르면 게임이 이전 형식 컴포넌트를 불러올 때와 같은 기준으로 각 슬롯에 대응하는 표정을 찾아, 블렌드셰이프가 지정된 슬롯마다 항목을 만들고 `version`을 `1`로 설정합니다. 이전 슬롯 배치로 돌아가려면 Undo를 사용합니다.
 
-CCK 4.0.3-Preview.2-WASM에서 추가한 컴포넌트는 처음부터 항목 형식을 사용합니다.
+CCK 4.0.3-Preview.2-WASM에서는 컴포넌트를 추가할 때부터 항목 형식을 사용합니다.
 
-## 에디터 기능
+## 에디터 기능 [#editor-helpers]
 
-항목 형식에서 Inspector는 현재 모드의 모든 표정을 표시합니다. 표정 이름의 첫 단어(`Eye`, `Brow`, `Mouth`, `Tongue` 등)를 기준으로 펼치고 접을 수 있는 그룹을 만듭니다. `Nasal` 표정은 `Nose`에, `SoftPalateClose`, `ThroatSwallow`, `NeckFlex` 두 표정은 `Throat & Neck`에, Unified Expressions의 혼합 표정은 `Blended`에 들어갑니다. 각 행의 Blendshape 드롭다운에는 `FaceMesh`의 블렌드셰이프가 표시됩니다. Parameter 드롭다운에는 CVR Avatar의 `overrides` 필드에 지정된 컨트롤러의 로컬 float 파라미터(이름이 `#`으로 시작)가 표시됩니다. 메시에 없는 블렌드셰이프나 애니메이터의 로컬 float 파라미터가 아닌 값을 지정하면 드롭다운이 빨간색으로 바뀝니다. 마우스를 올리면 이유를 확인할 수 있습니다. 검색 필드와 Mapped only 토글로 목록을 좁힐 수 있고, 목록 상단에는 연결된 표정 수가 표시됩니다.
+항목 형식의 Inspector에서는 현재 모드의 모든 표정을 이름의 첫 단어(`Eye`, `Brow`, `Mouth`, `Tongue` 등)별로 분류해 펼치거나 접을 수 있는 그룹에 표시합니다. `Nasal`로 시작하는 표정은 `Nose`, `SoftPalateClose`와 `ThroatSwallow`, `NeckFlex`에 해당하는 두 표정은 `Throat & Neck`, Unified Expressions의 혼합 표정은 `Blended`에 포함됩니다. 각 행의 Blendshape 드롭다운에서는 `FaceMesh`에 들어 있는 블렌드셰이프를 고르고, Parameter 드롭다운에서는 CVR Avatar의 `overrides` 필드에 지정된 컨트롤러에서 이름이 `#`으로 시작하는 로컬 부동 소수점 파라미터를 고릅니다. 메시에 없는 블렌드셰이프를 지정하거나 지정한 파라미터가 Animator의 로컬 부동 소수점 파라미터에 해당하지 않으면, 해당 드롭다운이 빨간색으로 바뀌어 게임에서 동작하지 않는 설정임을 알립니다. 드롭다운에 마우스 포인터를 올리면 원인을 확인할 수 있습니다. 검색 필드와 Mapped only 토글로 목록을 필터링할 수 있으며, 목록 상단에는 연결된 표정 수가 표시됩니다.
 
-Auto select Blendshapes는 각 표정을 이름이 일치하는 블렌드셰이프에 연결합니다. 이름을 소문자로 바꾸고 `_`, 공백, `.`, `/`, `-`를 빼고 비교하므로 `Jaw_Open`과 `jawOpen`은 모두 `JawOpen`에 대응합니다. 전체 이름이 일치하는 블렌드셰이프가 있으면 이름 끝부분만 일치하는 블렌드셰이프보다 우선합니다. 따라서 `v2/JawOpen`처럼 접두사가 붙은 이름도 인식하지만, `EyeWide`에 `EyeWideRight`가 연결되지는 않습니다. 이미 연결한 표정에 다른 블렌드셰이프가 배정될 경우, 대화 상자에서 연결이 없는 표정만 채울지 기존 연결도 바꿀지 선택할 수 있습니다. 파라미터는 그대로 유지됩니다. Clear all은 확인을 거친 뒤 모든 항목을 지웁니다.
+Auto select Blendshapes는 표정 이름에 맞는 블렌드셰이프를 찾아 자동으로 연결합니다. 비교할 때는 이름을 소문자로 바꾸고 `_`, 공백, `.`, `/`, `-`를 제거하므로 `Jaw_Open`과 `jawOpen`은 모두 `JawOpen`과 일치합니다. 전체 이름이 일치하는 블렌드셰이프를 우선하며, 표정 이름과 끝부분만 일치해도 연결할 수 있습니다. 따라서 `v2/JawOpen`처럼 앞에 접두사가 붙은 이름은 인식하지만 `EyeWide`에는 `EyeWideRight`가 연결되지 않습니다. 이미 연결된 표정에 다른 블렌드셰이프를 배정하게 되면, 대화 상자에서 아직 연결하지 않은 표정만 채울지 기존 연결도 바꿀지 선택합니다. 이 기능이 바꾸는 대상은 블렌드셰이프 연결로 한정됩니다. Clear all을 누르고 확인하면 모든 항목을 지웁니다.
 
-항목 형식에서 Expression Mode를 바꾸면 확인을 거친 뒤 모든 항목을 지웁니다. 같은 표정 ID가 다른 모드에서는 다른 표정을 가리키기 때문입니다. ID가 현재 모드의 범위를 벗어나는 항목은 목록에서 숨겨집니다. 경고에 해당 항목 수가 표시되며 Remove them 버튼으로 제거할 수 있습니다. 게임은 범위를 벗어난 ID를 해당 모드의 첫 표정이나 마지막 표정으로 제한합니다.
+항목 형식에서 Expression Mode를 바꾸면 같은 ID가 모드마다 다른 표정을 가리키므로, 확인 대화 상자를 띄운 뒤 모든 항목을 지웁니다. 현재 모드의 범위를 벗어난 ID가 있으면 해당 항목을 목록에서 숨기고 경고에 개수를 표시하며, Remove them 버튼으로 제거할 수 있습니다. 게임은 범위를 벗어난 ID를 해당 모드의 첫 표정이나 마지막 표정의 ID로 맞춥니다.
 
-이전 형식에서 Auto select Blendshapes 버튼은 메시에서 슬롯 이름을 포함하는 첫 번째 블렌드셰이프를 찾아 각 슬롯에 채웁니다. 대소문자는 구분하지 않으며, 일치하는 이름을 찾지 못하면 밑줄을 무시하고 다시 비교합니다.
+이전 형식에서 Auto select Blendshapes를 누르면 메시에 있는 블렌드셰이프 중 이름에 슬롯 이름이 들어 있는 첫 항목을 찾아 해당 슬롯에 채웁니다. 대소문자를 구분하지 않고 비교하며, 일치하는 이름이 없으면 밑줄을 빼고 다시 찾습니다.
 
-Open Blendshape Generator (Experimental)를 누르면 얼굴 추적 도구 창이 열립니다. 이 창에서는 메시 복사본에 간단한 추적용 블렌드셰이프를 만들 수 있습니다. Reset to original Mesh를 누르면 처음 사용한 메시로 돌아갑니다. Unified Expressions 모드의 Inspector에서는 Unified Expressions 문서로 이동할 수도 있습니다.
+Open Blendshape Generator (Experimental)를 누르면 메시 복사본에 간단한 추적용 블렌드셰이프를 만들 수 있는 얼굴 추적 도구 창이 열립니다. Reset to original Mesh를 누르면 처음 사용한 메시를 복원할 수 있으며, Unified Expressions 모드에서는 Inspector에 Unified Expressions 문서 링크도 표시됩니다.
 
-## 유효성 검사
+## 유효성 검사 [#validation]
 
-아바타를 빌드하면 CCK가 아바타에 있는 모든 얼굴 추적 컴포넌트를 검사합니다. 오류가 있으면 빌드를 중단합니다.
+CCK는 아바타를 빌드할 때 아바타에 포함된 얼굴 추적 컴포넌트를 모두 검사하고, 오류가 발견되면 빌드를 중단합니다.
 
 | 문제 | 심각도 |
 |------|--------|
-| 아바타의 얼굴 추적 컴포넌트가 서로 다른 Expression Mode를 사용합니다. 게임은 아바타마다 얼굴 추적 데이터 세트 하나만 전송합니다. | 오류 |
-| 컴포넌트에 Face Mesh가 지정되지 않았습니다. | 오류 |
-| 이름이 `#`으로 시작하지 않는 파라미터를 제어하는 항목이 있습니다. 얼굴 추적은 고급 아바타 설정(AAS)을 통해 동기화되지 않으므로 로컬 파라미터만 제어할 수 있습니다. | 오류 |
-| 아바타 애니메이터에 없거나 float 타입이 아닌 로컬 파라미터를 제어하는 항목이 있습니다. | 오류 |
-| 컴포넌트가 Face Mesh에 없는 블렌드셰이프를 사용합니다. | 오류 |
-| 얼굴 추적에 쓰는 블렌드셰이프를 아바타 애니메이터의 클립에서도 움직입니다. 애니메이션이 해당 블렌드셰이프의 얼굴 추적 값을 덮어쓰므로 의도한 동작인지 확인하세요. 검사 결과에 클립 목록이 표시되며, 각 클립을 펼치면 애니메이션이 적용되는 블렌드셰이프를 볼 수 있습니다. | 정보 |
-| 아바타 애니메이터에 이름이 `v2/`로 시작하거나 `/v2/`를 포함하는 동기화 파라미터가 있어 VRCFaceTracking이 이 아바타에 이전 파라미터 모드를 사용합니다. 애니메이션 커브로 제어하는 파라미터는 검사 대상에서 제외합니다. 검사 결과에 해당 파라미터 목록이 표시됩니다. | 경고 |
+| 같은 아바타의 얼굴 추적 컴포넌트에 서로 다른 Expression Mode가 설정되어 있습니다. 게임은 얼굴 추적 데이터를 아바타당 한 세트만 전송합니다. | 오류 |
+| 컴포넌트의 Face Mesh가 비어 있습니다. | 오류 |
+| 이름이 `#`으로 시작하지 않는 파라미터를 제어하도록 지정한 항목이 있습니다. 얼굴 추적 값은 고급 아바타 설정(AAS)을 통해 동기화되지 않으므로 제어할 수 있는 대상은 로컬 파라미터로 한정됩니다. | 오류 |
+| 항목에 지정된 로컬 파라미터가 아바타의 Animator에 없거나 부동 소수점 타입이 아닙니다. | 오류 |
+| 컴포넌트에 지정한 블렌드셰이프를 Face Mesh에서 찾을 수 없습니다. | 오류 |
+| 얼굴 추적에 사용하는 블렌드셰이프에 아바타 Animator의 클립도 적용됩니다. 이 경우 애니메이션이 얼굴 추적 값을 덮어쓰며, 의도적으로 이렇게 구성할 수도 있습니다. 검사 결과에 해당 클립이 표시되며, 각 클립을 펼치면 어떤 블렌드셰이프를 제어하는지 확인할 수 있습니다. | 정보 |
+| 아바타의 Animator에 이름이 `v2/`로 시작하거나 `/v2/`를 포함하는 동기화 파라미터가 있으면 VRCFaceTracking은 이 아바타에 이전 파라미터 모드를 사용합니다. 애니메이션 커브로 제어하는 파라미터는 집계에서 제외하며, 해당 파라미터 목록은 검사 결과에 표시됩니다. | 경고 |
 
-## 런타임 동작
+## 런타임 동작 [#runtime-behaviour]
 
-이 문서에서 기준으로 삼는 게임 빌드는 `version`과 `ExpressionEntries`를 읽습니다. 이전 형식의 컴포넌트(`version`이 0)를 불러오면 `Awake`에서 `FaceBlendShapes`를 한 번만 항목 형식으로 변환합니다. 이때 레거시와 Unified Expressions의 슬롯 인덱스를 게임에서 사용하는 표정 ID로 바꿉니다. 항목 형식으로 빌드한 컴포넌트는 그대로 사용합니다.
+이 문서의 기준 게임 빌드는 `version`과 `ExpressionEntries`를 읽습니다. 이전 형식의 컴포넌트(`version`이 0)를 불러오면 `Awake`에서 `FaceBlendShapes`를 항목 형식으로 한 번 변환하면서 Legacy와 Unified Expressions의 슬롯 인덱스를 게임에서 사용하는 표정 ID로 바꿉니다. 항목 형식으로 빌드한 컴포넌트의 항목은 바로 사용합니다.
 
-`Start`에서 게임은 Legacy의 37개 또는 Unified Expressions의 144개를 넘는 항목을 버리고, 각 `expressionID`를 해당 범위 안으로 제한한 뒤 `FaceMesh`에서 블렌드셰이프 인덱스를 찾습니다. 블렌드셰이프를 찾지 못한 항목도 파라미터는 계속 제어합니다.
+`Start`에서 게임은 Legacy에서 37개, Unified Expressions에서 144개를 초과하는 항목을 버립니다. 이어 각 `expressionID`를 해당 모드의 범위 안으로 맞추고 `FaceMesh`에서 블렌드셰이프 인덱스를 찾으며, 블렌드셰이프를 찾지 못하더라도 해당 항목에 지정한 파라미터는 계속 제어합니다.
 
-로컬 플레이어의 입 표정은 두 모드 모두에서 갱신되지만, 눈 표정은 Unified Expressions 모드에서만 갱신됩니다. 블렌드셰이프에는 추적 가중치에 `BlendShapeStrength`를 곱한 값을 적용합니다. 강도가 기본값인 100일 때 가중치가 1이면 블렌드셰이프 값은 100입니다. 원격 플레이어의 값은 네트워크로 받아 같은 방식으로 적용합니다.
+로컬 플레이어의 입 표정은 두 모드 모두에서 갱신되며, 눈 표정은 Unified Expressions 모드에서만 갱신됩니다. 블렌드셰이프에 적용되는 값은 추적 가중치에 `BlendShapeStrength`를 곱한 값이므로, 강도가 기본값 100이고 추적 가중치가 1이면 블렌드셰이프 값은 100이 됩니다. 원격 플레이어의 값도 네트워크로 받아 같은 방식으로 적용합니다.
 
-:::note[Coming in public-nightly]
-빌드 27075534(2026-12-02)부터 활성화된 Unified Expressions 컴포넌트가 눈 감기 표정(`EyeClosedRight`, `EyeClosedLeft` 또는 혼합 표정인 `EyeClosed`)이나 시선 표정(`EyeLook`의 여덟 방향)을 `FaceMesh`의 블렌드셰이프 또는 유효한 파라미터에 연결하면, 추적한 눈 데이터가 아바타를 제어하는 동안 각각 내장 눈 깜빡임이나 눈 움직임을 멈춥니다. 로컬 아바타와 원격 복사본에 모두 적용됩니다. 내장 동작을 유지하려면 `PauseBuiltInBlinking` 또는 `PauseBuiltInGaze`를 `false`로 설정하세요. 이전 형식의 슬롯 88개를 표정 ID로 변환해도 두 그룹에 속하는 표정은 생기지 않습니다. 이 동작은 두 그룹 중 하나의 표정을 연결한 항목 형식의 컴포넌트에 적용됩니다.
+:::note[public-nightly 반영 예정]
+빌드 27075534(2026-12-02)부터는 활성 상태인 Unified Expressions 컴포넌트의 항목에서 눈 감기 표정(`EyeClosedRight`, `EyeClosedLeft` 또는 혼합 표정 `EyeClosed`)이나 시선 표정(`EyeLook`의 여덟 방향)을 `FaceMesh`의 블렌드셰이프나 유효한 파라미터에 연결하면, 눈 추적 데이터가 아바타를 제어하는 동안 내장 깜빡임 또는 눈 움직임이 각각 일시 중지됩니다. 로컬 아바타와 원격 복사본에 모두 적용되며, 내장 동작을 계속 사용하려면 `PauseBuiltInBlinking` 또는 `PauseBuiltInGaze`를 `false`로 설정합니다. 이전 형식의 슬롯 88개를 변환해도 두 그룹에 속하는 표정 ID가 나오지 않으므로, 이 기능은 항목 형식에서 두 그룹 중 하나의 표정을 연결한 컴포넌트에만 적용됩니다.
 
-빌드 27128313(2026-12-03)부터 컴포넌트는 추적한 눈 데이터를 적용하는 프레임마다 직접 일시 중지를 요청합니다. 로컬에서는 눈 추적 데이터를 사용할 수 있을 때 눈 갱신 과정에서 요청하고, 원격 복사본에서는 플레이어의 마지막 이동 패킷이 얼굴 추적 데이터를 사용할 수 있다고 보고하는 동안 요청합니다. 눈 컨트롤러는 한 번 실행될 때마다 요청을 지웁니다. 따라서 어느 컴포넌트도 요청하지 않는 첫 프레임에 일시 중지가 끝납니다. 컴포넌트를 비활성화하거나 얼굴 추적을 끈 경우, 로컬 눈 데이터를 사용할 수 없게 된 경우, 또는 원격 플레이어의 패킷이 얼굴 추적 데이터가 없다고 보고한 경우가 여기에 해당합니다. 원격 복사본은 새 패킷을 받을 때까지 마지막으로 보고된 상태를 유지합니다.
+빌드 27128313(2026-12-03)부터 컴포넌트는 눈 추적 데이터를 적용하는 프레임마다 직접 일시 중지를 요청합니다. 로컬에서는 눈 추적 데이터를 사용할 수 있는 상태에서 눈 표정을 처리할 때 요청하며, 원격 복사본에서는 플레이어의 마지막 이동 패킷에 얼굴 추적 데이터를 사용할 수 있다고 표시된 동안 요청합니다. 눈 컨트롤러는 실행된 뒤 요청을 지우므로 어느 컴포넌트에서도 요청이 들어오지 않는 첫 프레임에 내장 동작이 재개됩니다. 가령 컴포넌트가 비활성화되거나 얼굴 추적이 꺼졌을 때, 로컬 눈 추적 데이터를 사용할 수 없게 되었을 때, 또는 원격 플레이어의 패킷이 얼굴 추적 데이터가 없다고 알릴 때 요청이 끊깁니다. 원격 복사본은 새 패킷이 도착할 때까지 마지막으로 받은 상태를 유지합니다.
 :::
 
-:::note[Coming in public-nightly]
-빌드 27075534(2026-12-02)부터는 아바타에서 활성화된 얼굴 추적 컴포넌트 전체의 눈과 입 갱신 여부를 보고 얼굴 추적 데이터를 보낼지 결정합니다. Legacy 컴포넌트가 앞에 있는 혼합 모드 아바타에서도 뒤에 있는 Unified Expressions 컴포넌트가 눈을 갱신하면 데이터 전송이 시작됩니다. 전송하는 데이터가 레거시 세트인지 Unified Expressions 세트인지는 여전히 첫 번째 컴포넌트가 결정합니다.
+:::note[public-nightly 반영 예정]
+빌드 27075534(2026-12-02)부터는 게임이 아바타에서 활성화된 얼굴 추적 컴포넌트를 모두 살펴보고, 눈이나 입 표정이 갱신되는지에 따라 얼굴 추적 데이터를 보낼지 결정합니다. 여러 모드를 함께 쓰는 아바타에서 Legacy 컴포넌트가 첫 번째여도, 그 뒤의 Unified Expressions 컴포넌트가 눈을 갱신하면 데이터 전송이 시작됩니다. 레거시 세트와 Unified Expressions 세트 중 무엇을 보낼지는 여전히 첫 번째 컴포넌트가 결정합니다.
 :::
 
-항목에 지정한 파라미터가 아바타 애니메이터에 있고 동기화되지 않는다면 게임은 추적 가중치에 `BlendShapeStrength`와 `0.01`을 곱해 그 파라미터에도 기록합니다. 강도가 기본값이면 추적 가중치(0~1)가 그대로 들어갑니다. 강도를 높이면 블렌드셰이프와 같은 비율로 값이 커져 1을 넘을 수 있습니다. 컴포넌트를 비활성화하거나 `UseFacialTracking`을 끄면 연결된 블렌드셰이프와 파라미터가 `0`으로 초기화됩니다.
+항목에 지정한 이름의 파라미터가 아바타의 Animator에 있고 동기화되지 않는 파라미터라면, 게임은 추적 가중치에 `BlendShapeStrength`와 `0.01`을 곱한 값을 그 파라미터에도 기록합니다. 기본 강도에서는 추적 가중치(0~1)가 그대로 들어가며, 강도를 높이면 파라미터 값도 블렌드셰이프 값과 같은 비율로 커져 1을 넘을 수 있습니다. 컴포넌트를 비활성화하거나 `UseFacialTracking`을 끄면 연결된 블렌드셰이프와 파라미터의 값이 모두 `0`으로 돌아갑니다.
 
-각 블렌드셰이프가 어떤 표정을 나타내는지는 [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/)와 Unified Expressions 레퍼런스를 참고하세요.
+각 블렌드셰이프가 나타내는 표정은 [VIVE Eye and Facial Tracking SDK](https://developer.vive.com/resources/vive-sense/sdk/vive-eye-and-facial-tracking-sdk/)와 Unified Expressions 레퍼런스에서 확인할 수 있습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream), [OSC 얼굴 추적](/avatars/osc-face-tracking/)을 참고하세요.
+[CVR Avatar](cvr-avatar), [CVR Parameter Stream](cvr-parameter-stream), [OSC 얼굴 추적](/avatars/osc-face-tracking/)도 함께 참고할 수 있습니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.CVRFaceTracking`과 `ABI.CCK.Components.CVRFaceTrackingExpressions`는 `Assembly-CSharp.dll`에 있습니다. Inspector인 `ABI.CCK.Components.CCK_CVRFaceTrackingEditor`와 유효성 검사 단계인 `CVR.CCKEditor.Validations.Steps.FaceTrackingStep`은 `Assembly-CSharp-Editor.dll`에 있습니다.
+`ABI.CCK.Components.CVRFaceTracking`과 `ABI.CCK.Components.CVRFaceTrackingExpressions`는 `Assembly-CSharp.dll`에 정의되어 있습니다. Inspector를 구현하는 `ABI.CCK.Components.CCK_CVRFaceTrackingEditor`와 유효성 검사 단계인 `CVR.CCKEditor.Validations.Steps.FaceTrackingStep`은 `Assembly-CSharp-Editor.dll`에 정의되어 있습니다.

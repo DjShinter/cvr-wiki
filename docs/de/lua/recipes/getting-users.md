@@ -1,13 +1,13 @@
 ---
-title: "Spieler in einer Instanz abfragen"
-description: "Ermittle mit PlayerAPI die Spielerzahl, alle Spieler, andere Spieler, den lokalen Spieler oder den nächstgelegenen Spieler."
+title: "Spielerabfragen in einer Instanz"
+description: "Mit PlayerAPI lassen sich die Spielerzahl, alle Spieler, andere Spieler sowie der lokale oder der nächstgelegene Spieler abfragen."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Die globale Variable `PlayerAPI` liefert dir alles, was du zum Abfragen von Spielern brauchst. Die folgenden Codeausschnitte decken die häufigsten Fälle ab. Alle Member findest du unter [PlayerAPI](../api/player-api).
+Alle Spielerabfragen greifen auf die globale Variable `PlayerAPI` zu. Die folgenden Codeausschnitte zeigen die häufigsten Anwendungsfälle. Eine vollständige Liste der API-Elemente steht unter [PlayerAPI](../api/player-api).
 
-## Spielerzahl
+## Spielerzahl [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Alle Spieler
+## Alle Spieler [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Andere Spieler
+## Andere Spieler [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Lokaler Spieler
+## Lokaler Spieler [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Nächstgelegener Spieler
+## Nächstgelegener Spieler [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

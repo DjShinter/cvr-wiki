@@ -1,18 +1,18 @@
 ---
 title: "CVR Haptic Zone"
-description: "進入時、滞在時、退出時のイベントで CVR Haptic Area Chest を振動させるトリガー領域です。"
+description: "CVR Haptic Area Chest の進入時、滞在時、退出時のイベントに応じてベストを振動させるトリガー領域です。"
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone は、ワールドに置くボックス形または球形のトリガーです。プレイヤーの [CVR Haptic Area Chest](cvr-haptic-area-chest) が領域に入ったとき、中にいる間、領域から出たときに、ベストを振動させます。
+CVR Haptic Zone は、ワールドに配置するボックス形または球形のトリガー領域です。プレイヤーの [CVR Haptic Area Chest](cvr-haptic-area-chest) がゾーンに入ったとき、中にとどまっている間、ゾーンから出たときに、ベストを振動させます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
-### 形状
+### 形状 [#shape]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------------|---------------|-------------|-------------|
@@ -20,7 +20,7 @@ CVR Haptic Zone は、ワールドに置くボックス形または球形のト�
 | `center` | `Vector3` | `(0, 0, 0)` | トリガーの中心のローカル座標です。 |
 | `bounds` | `Vector3` | `(1, 1, 1)` | ボックスの大きさです。球の場合は `bounds.x` が半径になります。 |
 
-### イベント
+### イベント [#events]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------------|-----------------|--------------|-------------|
@@ -33,7 +33,7 @@ CVR Haptic Zone は、ワールドに置くボックス形または球形のト�
 | `enableOnExit` | `bool` | `false` | 胸部がゾーンから出たときにイベントを発生させます。 |
 | `onExitIntensity` | `float` | `0.2` | 退出時に胸部の振動ポイント 40 点すべてに適用する値です。 |
 
-### TriggerTiming
+### TriggerTiming [#triggertiming]
 
 | 値 | 動作 |
 |--------------|-----------|
@@ -41,18 +41,18 @@ CVR Haptic Zone は、ワールドに置くボックス形または球形のト�
 | `continuous` | ゾーン内にいる間、物理ティックごとに滞在時の強さを適用します。 |
 | `random` | 物理ティックごとに判定し、乱数が `onStayChance` 未満のときだけ滞在時の強さを適用します。 |
 
-既定では物理演算が毎秒 50 ティック進み、胸部の各振動ポイントの値は 1 ティックにつき `0.05` ずつ減衰します。そのため、継続モードのゾーンでは振動が一定に保たれ、単発のイベントでは徐々に弱まります。
+既定の設定では、物理演算は毎秒 50 ティックで進み、CVR Haptic Area Chest の各振動ポイントの値は 1 ティックごとに `0.05` ずつ下がります。継続モードのゾーンでは滞在時の強さを繰り返し適用するため振動は一定に保たれ、単発のイベントでは値が下がるにつれて振動が弱まります。
 
-## 動作
+## 動作 [#behaviour]
 
-`Start` の時点でゲームオブジェクトにコライダーがなければ、ゲームは `BoxCollider` または `SphereCollider` をトリガーとして追加します。形状は `center` と `bounds` から決まり、コライダーは実行時専用の `collider` フィールドに保存されます。胸部がゾーン内にいるかどうかの判定にはこのフィールドが使われるため、コライダーは手動で追加せず、ゾーンに作成させてください。
+`Start` の時点でゲームオブジェクトにコライダーがなければ、ゲームはトリガー用の `BoxCollider` または `SphereCollider` を `center` と `bounds` に基づいて作成し、その参照を実行時専用の `collider` フィールドに保存します。CVR Haptic Area Chest は滞在時の判定にこの参照を使うため、コライダーはゾーンに作成させます。
 
-エディターでは、ゾーンのギズモが黄色のワイヤーフレームのボックスまたは球で表示されます。
+Unity エディターでは、ボックスまたは球のギズモが黄色のワイヤーフレームで描かれます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Haptic Area Chest](cvr-haptic-area-chest) と [CVR Pointer](cvr-pointer) を参照してください。
+関連するコンポーネントには [CVR Haptic Area Chest](cvr-haptic-area-chest) と [CVR Pointer](cvr-pointer) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticZone` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticZone` です。

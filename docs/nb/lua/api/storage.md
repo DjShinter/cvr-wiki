@@ -1,41 +1,41 @@
 ---
 title: "Lagring"
-description: "Med den globale verdien Storage får du et offentlig JSON-lager og et kryptert privat lager per innholdselement på den lokale spillerens maskin, og lesetilgang til offentlige lagre for annet innhold."
+description: "Den globale verdien Storage gir hvert innholdselement et offentlig JSON-lager og et kryptert privat lager på den lokale spillerens maskin, med lesetilgang til offentlige lagre for annet innhold."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-Med `Storage` kan skriptet ditt ta vare på data mellom økter. `Storage.Public` og `Storage.Private` lagrer nøkkel-verdi-par for avataren, rekvisitten eller verdenen på den lokale spillerens maskin. Bare innholdets eier kan skrive til dem. Spillet skriver endringene til disken automatisk, så det finnes ingen `Save()`-metode.
+`Storage` lar skript ta vare på data mellom økter. For hver avatar, prop eller verden ligger `Storage.Public` og `Storage.Private` på den lokale spillerens maskin, der de lagrer data som nøkkel-verdi-par. Bare innholdets eier kan skrive til lagrene. Spillet skriver selv endringene til disk, så API-et har ingen `Save()`-metode.
 
-## Slik fungerer lagring
+## Lagringsmodell [#how-storage-works]
 
-Hver klient beholder sine egne filer. Et lager tilhører den lokale brukeren og én ressurs-ID, så hver spiller har sin egen kopi av dataene dine. Husk dette for avatarer. Et skript på avataren til en annen spiller leser den lokale spillerens fil for den avataren. Spilleren som har den på seg, har sin egen fil.
+Klienten lagrer filene lokalt og knytter hvert lager til den lokale brukeren og én ressurs-ID. Hver spiller har derfor sin egen kopi av dataene som skriptet lagrer. For avatarer betyr det at et skript på en annen spillers avatar leser den lokale spillerens fil for avataren. Spilleren som bruker avataren, har sin egen fil.
 
-Filene ligger i spillets mappe for varige data under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Det offentlige lageret ligger i `public.json`, og det private i `private.dat`.
+I spillets mappe for varige data ligger lagrene under `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`, med det offentlige lageret i `public.json` og det private i `private.dat`.
 
 | Innhold | Størrelsesgrense per lager |
 | --- | --- |
 | Avatar | 100 KiB (102400 byte) |
-| Rekvisitt | 100 KiB (102400 byte) |
+| Prop | 100 KiB (102400 byte) |
 | Verden | 4 MiB (4194304 byte) |
 
-Bare dataene dine teller med i grensen. Plassen som går til filhoder og kryptering, kommer i tillegg.
+Størrelsesgrensen gjelder bare dataene skriptet lagrer. Plassen som går med til filhoder og kryptering, kommer i tillegg.
 
-### Lagring til disk
+### Lagring til disk [#saving]
 
-Endringene blir liggende i minnet til spillet skriver dem til disk. Spillet sjekker hvert femte sekund om det er endringer som venter på å bli lagret. For hvert lager går det minst 30 sekunder mellom skrivingene. Spillet lagrer også når det siste skriptet som bruker lageret, forsvinner, og når spillet avsluttes.
+Endringene ligger i minnet frem til spillet skriver dem til disk. Spillet ser etter ventende endringer hvert femte sekund og skriver hvert endrede lager til disk høyst én gang per 30 sekunder. Spillet lagrer også når det siste skriptet som bruker lageret, forsvinner, og når spillet avsluttes.
 
-### Hvem kan gjøre hva
+### Tilgangskrav [#who-can-do-what]
 
 | Operasjon | Når den er tillatt |
 | --- | --- |
 | `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Alltid. |
-| `Set*`, `Clear()` | Skriptets eier er lokal. Det gjelder alle verdensskript, din egen avatar og dine egne rekvisitter. |
-| `Storage.Private` | Samme regel som for skriving. Du får et unntak hvis du prøver å lese det private lageret fra en annens avatar eller rekvisitt. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Lagerobjektet tilhører skriptets eget innhold. |
+| `Set*`, `Clear()` | Skriptet har lokal eierkontekst. Det gjelder alle verdensskript, skript på avataren den lokale spilleren bruker, og skript på propper spilleren har satt ut. |
+| `Storage.Private` | Samme krav som for skriving. Forsøk på å lese det private lageret fra en annen spillers avatar eller prop kaster et unntak. |
+| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Lagerobjektet hører til innholdet skriptet er knyttet til. |
 
-## Den globale verdien Storage
+## Den globale verdien Storage [#storage-global]
 
 | Medlem | Beskrivelse |
 | --- | --- |
@@ -43,52 +43,52 @@ Endringene blir liggende i minnet til spillet skriver dem til disk. Spillet sjek
 | `Storage.Private` | Det [private lageret](#private-bin). |
 | `Storage.GetPublicStorage(contentType, assetGuid)` | Et [skrivebeskyttet offentlig lager](#read-only-public-bin) for annet innhold. |
 
-## Lagermedlemmer [#bin-members]
+## Lagerets medlemmer [#bin-members]
 
-Begge lagrene har de samme medlemmene.
+Det offentlige og det private lageret har de samme medlemmene.
 
-### Egenskaper
+### Egenskaper [#properties]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `HasData` | `bool` | Om en fil ble funnet og lastet inn. |
-| `SizeAllowed` | `int` | Hvor mange byte lageret kan bruke. Se tabellen ovenfor. |
-| `CurrentSize` | `int` | Hvor mange byte som er i bruk. |
+| `HasData` | `bool` | Om spillet fant en fil og lastet den inn. |
+| `SizeAllowed` | `int` | Lagerets størrelsesgrense i byte, som oppgitt i tabellen over. |
+| `CurrentSize` | `int` | Antall byte som er i bruk. |
 | `Path` | `string` | Fullstendig filsti. |
 | `IsEncrypted` | `bool` | `true` for det private lageret, `false` for det offentlige. |
 
-### Metoder
+### Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Verdien som en boolsk verdi, eller `nil` hvis den mangler. |
-| `GetNumber(string key) : number?` | Verdien som et tall, eller `nil` hvis den mangler. |
-| `GetString(string key) : string?` | Verdien som en streng, eller `nil` hvis den mangler. |
-| `GetTable(string key) : table?` | Verdien som en tabell, eller `nil` hvis den mangler. |
+| `GetBoolean(string key) : bool?` | Returnerer en boolsk verdi, eller `nil` hvis verdien mangler. |
+| `GetNumber(string key) : number?` | Returnerer et tall, eller `nil` hvis verdien mangler. |
+| `GetString(string key) : string?` | Returnerer en streng, eller `nil` hvis verdien mangler. |
+| `GetTable(string key) : table?` | Returnerer en tabell, eller `nil` hvis verdien mangler. |
 | `HasValue(string key) : bool` | Om nøkkelen finnes. |
-| `SetBoolean(string key, bool? value) : void` | Setter en boolsk verdi, eller fjerner nøkkelen med `nil`. |
-| `SetNumber(string key, number? value) : void` | Setter et tall, eller fjerner nøkkelen med `nil`. |
-| `SetString(string key, string? value) : void` | Setter en streng, eller fjerner nøkkelen med `nil`. |
-| `SetTable(string key, table? value) : void` | Setter en tabell, eller fjerner nøkkelen med `nil`. |
+| `SetBoolean(string key, bool? value) : void` | Lagrer en boolsk verdi eller fjerner nøkkelen hvis du angir `nil`. |
+| `SetNumber(string key, number? value) : void` | Lagrer et tall eller fjerner nøkkelen hvis du angir `nil`. |
+| `SetString(string key, string? value) : void` | Lagrer en streng eller fjerner nøkkelen hvis du angir `nil`. |
+| `SetTable(string key, table? value) : void` | Lagrer en tabell eller fjerner nøkkelen hvis du angir `nil`. |
 | `Clear() : void` | Fjerner alle nøkler. |
 
 :::caution
-`SetTable` forkaster verdier uten varsel hvis de er noe annet enn `nil`, tall, boolske verdier, strenger eller tabeller. Det gjelder også verdier i nøstede tabeller. Funksjoner, korutiner og userdata blir ikke lagret.
+`SetTable` godtar bare `nil`, tall, boolske verdier, strenger og tabeller, også i nøstede tabeller. Metoden forkaster alle andre verdier uten varsel, så funksjoner, korutiner og userdata blir ikke lagret.
 :::
 
 ## Offentlig lager [#public-bin]
 
-`Storage.Public` lagres som JSON i klartekst. Bruk det til innstillinger brukeren kan ønske å redigere for hånd, og til data du vil at annet innhold skal kunne lese.
+Spillet lagrer `Storage.Public` som JSON i klartekst, slik at lageret passer til innstillinger brukeren kan ønske å redigere for hånd, og til data du vil gjøre lesbare for annet innhold.
 
 ## Privat lager [#private-bin]
 
-`Storage.Private` lagres som krypterte binærdata. Bruk det til tilstand du vil gjøre vanskeligere å redigere, som poengsummer eller fremdrift. Filen ligger fortsatt på brukerens maskin, så regn med at brukeren kan endre den. Se [Sikkerhet](../security#persistence).
+Spillet lagrer `Storage.Private` som krypterte binærdata. Bruk det til poengsummer, framdrift eller andre data som brukeren ikke skal kunne redigere uten videre. Siden filen ligger på brukerens maskin, kan den likevel manipuleres. Se [Sikkerhet](../security#persistence).
 
 ## Skrivebeskyttet offentlig lager [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` åpner det offentlige lageret til en annen ressurs for lesing. Lageret du får tilbake, har bare `HasData`, `HasValue` og `Get*`-metodene. Hvis filen mangler, er `HasData` lik `false`. Hvis GUID-strengen er ugyldig, får du en feil.
+`Storage.GetPublicStorage(contentType, assetGuid)` åpner det offentlige lageret til en annen ressurs for lesing. Det returnerte lageret gir bare tilgang til `HasData`, `HasValue` og `Get*`-metodene. Hvis filen mangler, er `HasData` lik `false`, mens en ugyldig GUID-streng fører til at kallet mislykkes.
 
-Siden `contentType` er en `CVR.CVRContentType`-verdi, må du laste inn modulen `CVR` først.
+Verdien for `contentType` er av typen `CVR.CVRContentType`, så last inn modulen `CVR` først.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Verdiene er `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` og `CVR.CVRContentType.World`.
+De gyldige verdiene er `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` og `CVR.CVRContentType.World`.
 
-Se [eksemplet på varig lagring](../examples/persistence) for et komplett skript.
+[Eksemplet på varig lagring](../examples/persistence) viser et komplett skript.

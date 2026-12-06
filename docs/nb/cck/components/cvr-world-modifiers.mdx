@@ -1,39 +1,39 @@
 ---
 title: "CVR World Modifiers"
-description: "Eldre komponent for verdensinnstillinger som CCK beholder for gamle scener. Den er skjult i Add Component, og spillet laster den ikke inn."
+description: "Eldre komponent for overstyring av verdensinnstillinger som CCK beholder for eldre scener, men som er skjult i Add Component og ikke lastes inn av spillet."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers er en eldre komponent som overstyrte stemmerekkevidde, bevegelse og tillatelser i en verden. CCK beholder klassen for at gamle scener fortsatt skal kunne deserialiseres. Komponenten er skjult i menyen Add Component, og spillet har ingen tilsvarende klasse. Bruk de tilsvarende innstillingene på [CVR World](cvr-world).
+CVR World Modifiers overstyrte tidligere innstillinger for stemmerekkevidde, bevegelse og tillatelser i en verden. CCK beholder klassen slik at eldre scener fortsatt kan deserialiseres, men skjuler komponenten i menyen Add Component, og spillet har ingen tilsvarende klasse. De tilsvarende innstillingene angir du nå i [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tillatelseslisten" variant="caution" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Avstanden der stemmelyden begynner å dempes. Fra 1 til 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Avstanden der stemmelyden ikke lenger kan høres. Fra 3 til 50. |
-| `baseMovementSpeed` | `float` | `2` | Grunnfart når du går. |
-| `jumpHeight` | `float` | `1` | Hopphøyde. |
-| `disableJumping` | `bool` | `false` | Slår av hopping. |
-| `disableFlight` | `bool` | `false` | Slår av flyging. |
-| `disableTeleportRequests` | `bool` | `false` | Slår av teleporteringsforespørsler. |
-| `disableProps` | `bool` | `false` | Slår av rekvisitter. |
-| `newtonEnabled` | `bool` | `false` | Under overskriften «Newton Runtime». |
-| `autoRegisterFlavors` | `bool` | `false` | Under overskriften «Newton Runtime». |
-| `useGameObjectRegistry` | `bool` | `false` | Under overskriften «Newton Runtime». |
+| `voiceCommsMinDistance` | `float` | `1.5` | Avstanden der dempingen av stemmelyden begynner, fra 1 til 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Avstanden der dempingen av stemmelyden når maksimum, fra 3 til 50. |
+| `baseMovementSpeed` | `float` | `2` | Grunnfart ved gange. |
+| `jumpHeight` | `float` | `1` | Høyden på et hopp. |
+| `disableJumping` | `bool` | `false` | Hindrer spillere i å hoppe. |
+| `disableFlight` | `bool` | `false` | Hindrer spillere i å fly. |
+| `disableTeleportRequests` | `bool` | `false` | Deaktiverer forespørsler om teleportering. |
+| `disableProps` | `bool` | `false` | Deaktiverer propper. |
+| `newtonEnabled` | `bool` | `false` | Felt under Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Felt under Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Felt under Newton Runtime. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Klassen har attributtet `[AddComponentMenu("")]`, så du kan ikke legge den til fra menyen i gjeldende CCK-versjoner. Spillfilene inneholder ingen `CVRWorldModifiers`, og innholdsfilteret har ingen regel for den. Ingen av disse verdiene brukes derfor i spillet.
+Attributtet `[AddComponentMenu("")]` gjør at komponenten ikke kan legges til fra menyen i gjeldende CCK-versjoner. Ingen av verdiene har virkning i spillet, siden spillfilene ikke inneholder `CVRWorldModifiers` og innholdsfilteret mangler en regel for komponenten.
 
-## Se også
+## Se også [#related]
 
-Se [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).
+Beslektede komponenter er [CVR World](cvr-world), [Gravity Zone](gravity-zone) og [Fluid Volume](fluid-volume).
 
-## Kilde
+## Kilde [#source]
 
-Komponenten er `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.
+Komponenttypen er `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.

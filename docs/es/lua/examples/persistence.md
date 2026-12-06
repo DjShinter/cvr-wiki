@@ -1,15 +1,15 @@
 ---
 title: "Persistencia"
-description: "Guarda los ajustes y el progreso del jugador con la variable global Storage. Usa números de versión para detectar datos guardados con una versión anterior."
+description: "Guardado de los ajustes y del progreso del jugador mediante la variable global Storage, con números de versión para identificar datos de versiones anteriores."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Este es el fragmento de un script de mundo que se encargaría de guardar y cargar datos en un juego de rol. Los ajustes se guardan en `Storage.Public` y el progreso del jugador en `Storage.Private`. Cada almacén incluye un número de versión para que el script pueda reconocer datos guardados con una versión anterior. El ejemplo se centra en el guardado y la carga. Puedes consultar todos los miembros de `Storage` en la [referencia de la API de Storage](../api/storage).
+Este fragmento de un script de mundo muestra cómo se guardarían y cargarían los datos de un juego de rol hipotético. Los ajustes se guardan en `Storage.Public` y el progreso del jugador en `Storage.Private`, con un número de versión en cada almacén para que el script pueda reconocer los datos guardados con una versión anterior. El ejemplo se limita al código de guardado y carga, y todos los miembros de `Storage` se describen en la [referencia de la API de Storage](../api/storage).
 
-Ten en cuenta que los datos se guardan en la computadora del usuario, donde puede editarlos o borrarlos.
+Como los datos se guardan en el equipo del usuario, este puede modificarlos o borrarlos.
 
-## Guardado y carga
+## Guardado y carga [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Lectura del almacén público de otro recurso
+## Lectura del almacén público de otro recurso [#reading-another-assets-public-bin]
 
-También puedes leer el almacén público de otros recursos. El acceso es de solo lectura, como se explica en [Almacén público de solo lectura](../api/storage#read-only-public-bin).
+También se puede acceder al almacén público de otro recurso en modo de solo lectura, tal como se explica en [Almacén público de solo lectura](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

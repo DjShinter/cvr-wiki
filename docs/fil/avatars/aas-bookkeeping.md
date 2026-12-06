@@ -1,22 +1,22 @@
 ---
-title: "Pagsubaybay sa mga Parameter ng AAS"
-description: "Aling mga parameter ng Animator ang sini-sync ng Advanced Avatar Settings, paano ginagamit ang 3200-bit na budget, paano binubuo ang sync layout, ano ang ginagawa ng AAS menu sa mga pangalan, at ano ang sine-save sa mga profile."
+title: "Pamamahala ng mga parameter ng AAS"
+description: "Mga parameter ng Animator na sini-sync ng Advanced Avatar Settings, paggamit ng budget na 3200 bits, ayos ng sync layout, mga pangalan ng parameter sa menu ng AAS at mga tuntunin sa pag-save sa profile."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "01935c2abc87"
 ---
 
-Sa Advanced Avatar Settings (AAS) dumadaan ang mga custom na parameter ng Animator mo para makarating sa ibang manlalaro. Sini-sync lang ang mga ito kapag naka-enable ang Advanced Avatar Settings sa avatar. May pinagsasaluhan silang budget na 3200 bits. Bawat float o int na sini-sync ay gumagamit ng 32 bits, at bawat grupo ng hanggang walong bool ay gumagamit ng 8 bits. Lokal lang ang anumang hindi kasya. Kailangan ng mga entry para sa kulay at joystick ng mga parameter na may suffix sa pangalan (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). Mga parameter lang na ginagamit ng isang menu entry ang sine-save sa mga profile.
+Sa Advanced Avatar Settings (AAS) naipapasa sa ibang manlalaro ang mga value ng custom na parameter ng Animator. Nangyayari lamang ito kung naka-enable ang Advanced Avatar Settings sa avatar. Pinaghahatian ng mga parameter ang 3200 bits na nakalaan sa pag-sync. Kumokonsumo ng 32 bits ang bawat float o int at 8 bits ang bawat pangkat ng hanggang walong bool, kaya mananatiling lokal ang anumang hindi kasya. Kailangan ng mga entry sa menu para sa kulay at joystick ng mga parameter na may suffix sa pangalan (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), at mga parameter lamang na ginagamit ng isang entry sa menu ang sine-save sa mga profile.
 
-## Aling mga parameter ang sini-sync
+## Mga kundisyon sa pag-sync ng parameter [#which-parameters-sync]
 
-Kapag nag-load ang avatar, tumatakbo ang `AvatarAnimatorManager.CreateParameterDefinition` nang isang beses para sa bawat parameter ng Animator. Para mapasama ang parameter sa sync layout, kailangang naka-enable ang Advanced Avatar Settings (`avatarUsesAdvancedSettings`) sa `CVRAvatar` ng avatar, valid ang pangalan at hindi nagsisimula sa `#`, hindi ito `Trigger` o [core parameter](/avatars/animator-parameters/), hindi ito kontrolado ng animation curve, at kasya pa ito sa budget.
+Sa pag-load ng avatar, isang beses na tumatakbo ang `AvatarAnimatorManager.CreateParameterDefinition` para sa bawat parameter ng Animator. Para maisama sa sync layout, dapat naka-enable ang Advanced Avatar Settings (`avatarUsesAdvancedSettings`) sa `CVRAvatar`, valid at hindi nagsisimula sa `#` ang pangalan ng parameter. Kailangan ding kasya sa budget ang parameter, hindi ito `Trigger` o [core parameter](/avatars/animator-parameters/) at walang animation curve na kumokontrol dito.
 
-Kahit walang entry sa AAS menu, binibilang ang bawat parameter sa controller na pasok sa mga kundisyong iyon. Gumagamit pa rin ng budget ang mga parameter na naiwan sa controller kahit hindi mo na ginagamit ang mga ito. Kapag naka-off ang Advanced Avatar Settings ng avatar, walang custom na parameter na sini-sync.
+Walang epekto sa pag-sync ang menu ng AAS. Kasama sa bilang ang lahat ng parameter sa controller na pasok sa mga kundisyon, kaya kumokonsumo pa rin ng budget ang mga parameter na naiwan sa controller kahit hindi na ginagamit. Kapag naka-disable ang Advanced Avatar Settings ng avatar, walang masi-sync na custom na parameter.
 
-## Budget sa bits
+## Budget sa bits [#bit-budget]
 
-Nasa `AvatarDefinitions` ang mga limitasyon.
+Itinatakda sa `AvatarDefinitions` ang mga sumusunod na limitasyon.
 
 ```csharp
 public const int AAS_MAX_SYNCED_BITS = 3200;
@@ -29,55 +29,55 @@ public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 | --- | --- |
 | `Float` | 32 bits |
 | `Int` | 32 bits |
-| `Bool` | 8 bits para sa unang bool sa bawat grupo ng walo, `0` para sa susunod na pito |
+| `Bool` | 8 bits sa unang bool ng bawat pangkat ng walo at `0` sa pitong kasunod nito |
 | `Trigger` | 0 (laging lokal) |
 
-Isa-isang sinusuri ang mga parameter ayon sa pagkakasunod nila sa controller. Nilalaktawan ang parameter na magpapalampas sa kabuuang 3200 bits at mananatili itong lokal. Puwede pa ring magkasya ang mga kasunod na mas kaunti ang konsumo, gaya ng bool na maisasama sa isang byte na nasimulan na. Walang babala kapag may nilaktawang parameter, kaya mag-iwan ka ng kaunting allowance.
+Isa-isang sinusuri ng laro ang mga parameter ayon sa pagkakasunod-sunod sa controller. Kapag lalampas sa 3200 bits ang kabuuan kung idaragdag ang isang parameter, lalaktawan iyon at mananatiling lokal, pero maaari pa ring magkasya ang mga kasunod na mas kaunti ang konsumo, gaya ng bool na may puwang pa sa byte na ginagamit na. Dahil walang babala kapag may nilaktawan, maglaan ng kaunting reserba sa budget.
 
-## Sync layout
+## Sync layout [#sync-layout]
 
-Pagkatapos ng setup, inaayos ng laro ang mga parameter na sini-sync. Nauuna ang mga float, kasunod ang mga int, tapos ang mga bool. Binibigyan ang bawat isa ng sync index at pinagsasama ang mga default na value sa isang payload. Kinukuha rin ng laro ang hash ng layout mula sa mga pangalan at uri para masuri ng mga client na tumatanggap kung pareho ang layout na nabuo nila mula sa parehong avatar.
+Pagkatapos ng setup, pinagpapangkat ng laro ang mga parameter na sini-sync. Nauuna ang mga float, kasunod ang mga int at panghuli ang mga bool. Nagtatalaga ito ng sync index sa bawat parameter at pinagsasama sa isang payload ang mga default na value. Kinukuha rin ng laro ang hash ng layout batay sa mga pangalan at type upang matiyak ng mga tumatanggap na client na pareho ang layout na binuo nila mula sa iisang avatar.
 
-Sa client ng gumagamit ng avatar, ina-update ang payload tuwing may isinusulat sa parameter na sini-sync, at minamarkahan ang entry bilang nabago. Ipinapadala ang buong payload kasama ang hash ng layout, o isang delta na naglalaman lang ng mga nabagong entry ayon sa index. Tinatanggap lang ng client ang buong payload kapag tugma ang hash ng layout at laki sa sarili nitong layout at payload. Isa-isa nitong ina-apply ang mga entry sa delta. Walang ipinapadalang pagbabago pabalik ang mga remote na kopya.
+Tuwing nagsusulat ang client ng gumagamit ng avatar sa isang parameter na sini-sync, ina-update nito ang payload at minamarkahan ang kaukulang entry bilang nabago. Ipinapadala nito ang buong payload kasama ang hash ng layout o kaya ay isang delta na naglilista lamang ng mga nabagong entry ayon sa index. Tinatanggap lamang ng kabilang client ang buong payload kung tugma sa sarili nitong kopya ang hash ng layout at laki ng payload, samantalang isa-isang inilalapat ang mga entry sa delta. Walang ipinapadalang pagbabago pabalik ang mga remote na kopya.
 
-:::note[Coming in public-nightly]
-Mula sa build 27128313 (2026-12-03), kapag kailangang hintayin ng remote na avatar ang unang pose at settings ng gumagamit nito, pinapanatili itong inactive at ipinagpapaliban ng tumatanggap na client ang setup. Dati, ina-activate muna ito at saka itinatago ulit. Kung may dumating na buong payload habang naghihintay, itinatabi muna ito at sinusuri sa setup bago ianunsiyo ng laro na nag-load na ang remote na avatar. Ina-apply lang ang payload kung tugma ang hash ng layout at laki. Ina-activate ang avatar bago ang setup, kaya tumatakbo pa rin ang `Awake` at `OnEnable` ng mga component at script nito bago ma-apply ang mga value. Ipinapadala pa rin ang abisong nag-load na ang avatar kahit tinanggihan ang payload.
+:::note[Darating sa public-nightly]
+Simula sa build 27128313 (2026-12-03), kung kailangan pang hintayin ang unang pose at mga setting ng gumagamit ng remote na avatar, ipinagpapaliban ng tumatanggap na client ang setup at hinahayaan munang inactive ang avatar. Dati itong ina-activate bago itago muli. Kung may dumating na buong payload habang naghihintay ang client, itinatabi muna iyon at saka sinusuri sa setup, bago ipaalam ng laro na nag-load na ang remote na avatar. Inilalapat lamang ang payload kung tugma ang hash ng layout at laki ng payload. Dahil ina-activate ang avatar bago simulan ang setup, tumatakbo pa rin ang `Awake` at `OnEnable` ng mga component at script bago mailapat ang mga value. Nagpapadala pa rin ang laro ng abisong nag-load na ang avatar kahit tinanggihan ang payload.
 :::
 
-## Mga entry sa AAS menu at pangalan ng mga parameter
+## Mga entry sa menu ng AAS at pangalan ng mga parameter [#aas-menu-entries-and-parameter-names]
 
-Sa setup, binabasa ng laro ang bawat `CVRAdvancedSettingsEntry` at itinatala ang mga pangalan ng parameter ng Animator na kinokontrol nito batay sa `machineName` nito.
+Sa setup, binabasa ng laro ang bawat `CVRAdvancedSettingsEntry` at ginagamit ang `machineName` nito upang itala kung aling mga parameter ng Animator ang kinokontrol ng entry.
 
 | Uri ng entry | Mga parameter ng Animator |
 | --- | --- |
 | `MaterialColor` | `<machineName>-r`, `<machineName>-g`, `<machineName>-b` |
 | `Joystick3D`, `InputVector3` | `<machineName>-x`, `<machineName>-y`, `<machineName>-z` |
 | `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
-| Lahat ng iba pa (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
+| Iba pang uri ng entry (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
 
-Kung `HairColor` ang pangalan ng color picker mo, kailangan nito ng mga float na parameter na `HairColor-r`, `HairColor-g` at `HairColor-b` sa controller. Walang matatanggap na value mula sa picker ang iisang parameter na `HairColor` ang pangalan.
+Kung `HairColor` ang pangalan ng color picker, kailangan sa controller ang mga float na parameter na `HairColor-r`, `HairColor-g` at `HairColor-b`. Walang isusulat ang color picker sa parameter na `HairColor` lamang ang pangalan.
 
-Kapag tinutukoy ng isang menu entry ang parameter sa pangalan nito, minamarkahan itong `IsAAS` para puwede itong i-save sa mga profile.
+Kapag tumutukoy ang isang entry sa menu sa pangalan ng parameter, minamarkahang `IsAAS` ang parameter upang maaari itong maisama sa profile.
 
-## Mga profile
+## Mga profile [#profiles]
 
-Kinokolekta ng `GetAdditionalSettingsCurrent()` ang bawat parameter na may true na `CanSaveToProfile`.
+Tinitipon ng `GetAdditionalSettingsCurrent()` ang bawat parameter kung true ang `CanSaveToProfile` nito.
 
 ```csharp
 public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 ```
 
-Mga valid na parameter lang na ginagamit ng isang AAS menu entry ang sine-save, basta hindi core parameter o kontrolado ng animation curve. Kung mga script, driver o OSC lang ang kumokontrol sa parameter mo, sini-sync pa rin ito kung kasya sa budget, pero hindi ito sine-save sa profile.
+Sine-save lamang ang parameter kung valid ito, ginagamit ng isang entry sa menu ng AAS, hindi kabilang sa mga core parameter at walang animation curve na kumokontrol dito. Kapag script, driver o OSC lamang ang kumokontrol sa isang parameter, maisi-sync pa rin ito kung kasya sa budget, pero hindi ito nase-save sa profile.
 
-Para mag-load ng profile, tinatawag ng `ApplyAdvancedSettingsFileProfile(values)` ang `SetParameter` para sa bawat naka-save na value at inaabisuhan ang menu gamit ang `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Ganoon din ang ginagawa ng `ApplyDefaultAASProfile()` para i-apply ang mga default na value ng avatar.
+Sa pag-load ng profile, tinatawag ng `ApplyAdvancedSettingsFileProfile(values)` ang `SetParameter` para sa bawat naka-save na value at ipinapaalam ang pagbabago sa menu gamit ang `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Ganito rin inilalapat ng `ApplyDefaultAASProfile()` ang mga default na value ng avatar.
 
-## Pagsusuri ng avatar
+## Pagsusuri ng avatar [#inspecting-an-avatar]
 
-Kung gumagawa ka ng tool o mod, may dalawang read-only na value na puwede mong basahin sa `AvatarAnimatorManager`.
+May dalawang read-only na value sa `AvatarAnimatorManager` na maaaring basahin ng mga tool o mod.
 
 | Property | Kahulugan |
 | --- | --- |
-| `SyncedParameterCount` | Bilang ng mga parameter sa sync layout. |
-| `AasLayoutHash` | Hash ng sync layout. Dapat pareho ang value na ibinibigay ng dalawang client para sa iisang avatar. |
+| `SyncedParameterCount` | Kabuuang bilang ng mga parameter sa sync layout. |
+| `AasLayoutHash` | Hash ng sync layout, na dapat magkapareho sa dalawang client para sa iisang avatar. |
 
-Sa mga naunang build ng laro, may mga counter para sa bawat uri (`AASBitUsage`, `AASSyncedFloatCount` at iba pa) at isang dirty flag. Inalis na ang mga iyon.
+Inalis na ang mga counter para sa bawat type (`AASBitUsage`, `AASSyncedFloatCount` at iba pa) at ang iisang dirty flag na dating makukuha sa mga naunang build ng laro.

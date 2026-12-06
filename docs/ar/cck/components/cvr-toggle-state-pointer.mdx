@@ -1,30 +1,30 @@
 ---
 title: "CVR Toggle State Pointer"
-description: "مؤشّر قديم لحيّزات تشغيل حالات التبديل، وهو الآن صنف فرعي مخفي من CVR Pointer."
+description: "مؤشّر قديم لحيّزات تشغيل حالات التبديل، أصبح صنفًا مخفيًا يرث من CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStatePointer (Assembly-CSharp.dll)"
 sourceHash: "3b84291b4de9"
 ---
 
-هذا نوع قديم من المؤشّرات يعمل تمامًا مثل [CVR Pointer](cvr-pointer). اختفى من قائمة Add Component، لذا استخدم CVR Pointer عند إضافة مؤشّر جديد.
+مكوّن CVR Toggle State Pointer مؤشّر قديم يعمل تمامًا مثل مكوّن [CVR Pointer](cvr-pointer). وقد أُخفي من قائمة Add Component، لذا يُستخدم مكوّن CVR Pointer عند إضافة مؤشّر جديد.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
-لا يعرّف المكوّن حقولًا خاصة به، ويرث `type` و`value` من [CVR Pointer](cvr-pointer).
+يرث المكوّن الحقلين `type` و`value` من [CVR Pointer](cvr-pointer)، ولا يعرّف حقولًا خاصة به.
 
 ```csharp
 public class CVRToggleStatePointer : CVRPointer
 ```
 
-## الحالة
+## الحالة [#status]
 
-يسجّل CCK المكوّن باستخدام `[AddComponentMenu("")]`، فيختفي من القائمة. تظل المثيلات الموجودة تعمل، ولا يزال مرشّح المحتوى في اللعبة يسمح بها. يرث المكوّن كل سلوكه وقت التشغيل من `CVRPointer`. يظهر الفرق الوحيد في المحرّر، حيث ترى كرة خضراء صغيرة مكان الكرة الزرقاء التي تميّز CVR Pointer.
+يسجّل CCK المكوّن بالسمة `[AddComponentMenu("")]` التي تخفيه من القائمة، لكن المثيلات الموجودة تظلّ تعمل لأن مرشّح المحتوى في اللعبة ما زال يسمح بها. ويرث المكوّن سلوكه وقت التشغيل بالكامل من `CVRPointer`، فلا يظهر فرق بينهما إلا في المحرّر، حيث يُرسم هذا المكوّن على هيئة كرة خضراء صغيرة بدل الكرة الزرقاء التي تمثّل مكوّن CVR Pointer.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).
+المكوّنان المرتبطان بهذا المؤشّر هما [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger).
 
-## المصدر
+## المصدر [#source]
 
-المكوّن هو `ABI.CCK.Components.CVRToggleStatePointer` في `Assembly-CSharp.dll`.
+صنف المكوّن هو `ABI.CCK.Components.CVRToggleStatePointer` في `Assembly-CSharp.dll`.

@@ -1,35 +1,35 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Begrænser en IK-knogles rotation til én akse, så den drejer som et hængsel."
+description: "Begrænser en IK-knogle til at dreje om en enkelt akse som et hængsel."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit lader kun en knogle dreje om én akse. Du kan også begrænse drejningen til et interval mellem to vinkler. I spillet opretter komponenten en Final IK `RotationLimitHinge` på samme spilobjekt.
+Med CVR IK Hinge Limit kan en knogle kun dreje om en enkelt akse, og du kan desuden afgrænse drejningen med en mindste og en største vinkel. I spillet håndhæver en Final IK-komponent af typen `RotationLimitHinge` på samme GameObject begrænsningen.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Tilladt på props" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `axis` | `Vector3` | `Vector3.forward` | Hængslets lokale akse. |
-| `useLimits` | `bool` | `true` | Begræns hængslets drejning til intervallet mellem `minAngle` og `maxAngle`. Når feltet er slået fra, kan hængslet dreje frit om aksen. |
-| `minAngle` | `float` | `-45` | Nedre grænse i grader. |
-| `maxAngle` | `float` | `45` | Øvre grænse i grader. |
-| `displayRotation` | `float` | `0` | Drejer kun gizmoen i CCK. Selve begrænsningen ændres ikke. |
+| `axis` | `Vector3` | `Vector3.forward` | Den lokale akse, som hængslet drejer om. |
+| `useLimits` | `bool` | `true` | Når feltet er slået til, begrænser komponenten drejningen til intervallet mellem `minAngle` og `maxAngle`. Ellers kan knoglen dreje frit om den ene akse. |
+| `minAngle` | `float` | `-45` | Mindste tilladte vinkel i grader. |
+| `maxAngle` | `float` | `45` | Største tilladte vinkel i grader. |
+| `displayRotation` | `float` | `0` | Ændrer kun gizmoens rotation i CCK og har ingen betydning for selve vinkelbegrænsningen. |
 
-## Sådan virker komponenten
+## Begrænsning og visning [#behaviour]
 
-I `Awake` tilføjer spillet en Final IK `RotationLimitHinge` til samme spilobjekt og kopierer `axis`, `useLimits`, `minAngle` og `maxAngle` over i den. Du kan animere værdierne, fordi spillet kopierer dem igen ved hvert `LateUpdate`.
+I `Awake` tilføjer spillet en Final IK-komponent af typen `RotationLimitHinge` på samme GameObject og kopierer værdierne fra `axis`, `useLimits`, `minAngle` og `maxAngle` til den. Felterne kan animeres, fordi spillet kopierer værdierne på ny ved hvert `LateUpdate`.
 
-Når du vælger objektet, tegner editoren aksen, en cyan cirkelsektor over det tilladte vinkelinterval og en hvid linje for `displayRotation`.
+Når objektet er markeret, tegner editoren aksen, viser det tilladte vinkelinterval med en cyan sektor og markerer `displayRotation` med en hvid linje.
 
-## Se også
+## Relaterede sider [#related]
 
 Se [CVR IK Angle Limit](cvr-ik-angle-limit) og [CVR Leg](cvr-leg).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRIKHingeLimit` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRIKHingeLimit` findes i `Assembly-CSharp.dll`.

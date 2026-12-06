@@ -1,96 +1,96 @@
 ---
 title: "Parameterströmmar"
-description: "Alla värden i CVRParameterStreamEntry.Type och vilka speldata en CVRParameterStream kan skriva till en Animator-parameter, en variabelbuffert, ett eget flyttal eller avatarens Animator under körtid."
+description: "Alla datakällor i CVRParameterStreamEntry.Type för komponenten CVRParameterStream, som vid körning kan skriva speldata till en Animator-parameter, en variabelbuffert, ett eget flyttalsvärde eller en parameter i avatarens Animator."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 sourceHash: "52b56a6678ba"
 ---
 
-En `CVRParameterStream` förser ditt innehåll med speldata som klockslag, headsetets tillstånd, ping, hastighet eller hälsa. Varje post läser från en av källorna nedan och skriver resultatet till en Animator-parameter, en `CVRVariableBuffer`, ett eget flyttal på en spawnable eller en parameter i avatarens Animator. Tabellerna visar samtliga värden i enumtypen `CVRParameterStreamEntry.Type` med deras numeriska ID:n. Unity serialiserar ID-numren, som därför inte följer en obruten följd.
+Komponenten `CVRParameterStream` gör speldata som klockslag, headsetets status, ping, hastighet och hälsa tillgängliga för innehållet. Varje post hämtar ett värde från en av källorna nedan och skriver resultatet till en Animator-parameter, en `CVRVariableBuffer`, ett eget flyttalsvärde på en prop eller en parameter i avatarens Animator. Tabellerna visar varje värde i uppräkningstypen `CVRParameterStreamEntry.Type` tillsammans med dess numeriska ID. Unity serialiserar dessa ID:n, vilket förklarar luckorna i nummerserien.
 
-## Så fungerar en post i strömmen
+## Parameterströmmens poster [#how-a-stream-entry-works]
 
-Varje post har de här fälten.
+Fälten i varje post anger varifrån värdet hämtas, hur det bearbetas och vart resultatet skrivs.
 
 | Fält | Funktion |
 |-------|---------|
-| `type` | Datakällan som ska läsas av (se tabellerna nedan). |
+| `type` | Datakälla för posten (se tabellerna nedan). |
 | `targetType` | `Animator`, `VariableBuffer`, `AvatarAnimator` eller `CustomFloat`. |
 | `applicationType` | `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap`, `CompareEquals` med flera. |
-| `staticValue` (upp till `staticValue4`) | Operander för bland annat addition, multiplikation, jämförelse, begränsning och omräkning mellan intervall. |
-| `parameterName`, `target` | Målet för värdet. |
+| `staticValue` (upp till `staticValue4`) | Operander som används vid addition, multiplikation, jämförelse, begränsning och omräkning mellan intervall. |
+| `parameterName`, `target` | Mål för skrivningen. |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` körs vid varje Unity-uppdatering (vid varje långsam uppdatering om målet är `VariableBuffer`). Metoden läser källan till ett lokalt `value` (eller `intValue` för källor till frövärden), tillämpar den valda operationen och skriver resultatet.
+`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` körs vid varje uppdatering i Unity, eller vid varje långsam uppdatering om målet är `VariableBuffer`. Metoden läser in källans värde i en lokal variabel, `value` (eller `intValue` för frövärden), och skriver resultatet efter att ha utfört den valda operationen.
 
-`AvatarAnimator` skriver bara när strömmen finns på den lokala spelarens egen avatar. Skrivningen går via `PlayerSetup.ChangeAnimatorParam`, som hoppar över kärnparametrar och låter synkroniserade parametrar nå andra spelare (se [Skrivning till parametrar](/avatars/parameter-setters/)). `Animator` skriver direkt till Unitys `Animator`, och `CustomFloat` skriver ett värde i spawnablens `syncValues`.
+Med målet `AvatarAnimator` sker skrivningen bara om strömmen hör till den lokala spelarens egen avatar. Skrivningen går via `PlayerSetup.ChangeAnimatorParam`, som hoppar över kärnparametrarna och ser till att synkroniserade parametrar når andra spelare (se [Skrivning till parametrar](/avatars/parameter-setters/)). Med målet `Animator` skriver strömmen direkt till Unity-komponenten `Animator`, medan `CustomFloat` anger att värdet ska skrivas till propens `syncValues`.
 
-## Datakällor
+## Datakällor [#source-catalogue]
 
-### Tid
+### Klockslag och tidsstämplar [#time]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `0` | `TimeSeconds` | Lokal tid i sekunder sedan midnatt. |
-| `10` | `TimeSecondsUtc` | Tid i sekunder sedan midnatt UTC. |
-| `11` | `DateTimeSecondsUtc` | Sekunder sedan 1970-01-01 UTC (Unix-tid). |
+| `0` | `TimeSeconds` | Lokalt klockslag, i sekunder sedan midnatt. |
+| `10` | `TimeSecondsUtc` | Klockslag i UTC, i sekunder sedan midnatt. |
+| `11` | `DateTimeSecondsUtc` | Antal sekunder sedan 1970-01-01 i UTC (Unix-tid). |
 
-### Headset, fönsterfokus och zoom
+### Headset, fönsterfokus och zoom [#headset-focus-zoom]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
 | `20` | `DeviceMode` | `1` i VR-läge, `0` i skrivbordsläge. |
-| `30` | `HeadsetOnHead` | `1` medan närhetssensorn är aktiverad. |
-| `31` | `GameFocused` | `1` medan spelfönstret har fokus. |
-| `40` | `ZoomFactor` | Aktuell zoomfaktor för siktet eller vyn. |
-| `50` | `ZoomFactorCurve` | `ZoomFactor` omräknad med en kurva. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead`, i sekunder. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime`, i sekunder. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` när spelaren är AFK, annars `0`. |
+| `30` | `HeadsetOnHead` | `1` så länge närhetssensorn ger utslag. |
+| `31` | `GameFocused` | `1` så länge spelfönstret har fokus. |
+| `40` | `ZoomFactor` | Aktuell zoomfaktor i siktet eller vyn. |
+| `50` | `ZoomFactorCurve` | Värdet i `ZoomFactor` bearbetat med en kurva. |
+| `130` | `TimeSinceHeadsetRemoved` | Antal sekunder enligt `Time.time - HeadsetLastOnHead`. |
+| `131` | `TimeSinceGameUnfocused` | Antal sekunder enligt `Time.time - LastFocusChangeTime`. |
+| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` så länge spelaren är AFK, annars `0`. |
 
-### Ögon och visem
+### Ögonrörelser, blinkningar och visem [#vision-eye--viseme]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
 | `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | `EyeAngleInOut` / `EyeAngleDownUp` för vänster öga. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Motsvarande värden för höger öga. |
+| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Vinklarna för höger öga i samma ordning som för vänster. |
 | `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
 | `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
 
-### Avatarmått
+### Avatarens höjd och orientering [#avatar-metrics]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `400` | `AvatarHeight` | Avatarens automatiskt kalibrerade höjd. |
-| `401` | `AvatarUpright` | Skalärprodukten av avatarens uppåtriktade vektor och världens uppåtriktade vektor. |
+| `400` | `AvatarHeight` | Avatarens höjd enligt den automatiska kalibreringen. |
+| `401` | `AvatarUpright` | Skalärprodukten av de vektorer som pekar uppåt för avataren respektive världen. |
 | `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
 
-### Den lokala spelarens tillstånd
+### Den lokala spelarens tillstånd [#local-player-state]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `150` | `LocalWorldDownloadPercentage` | Hur stor del som har laddats ner (`0..1`) medan världen laddas. |
+| `150` | `LocalWorldDownloadPercentage` | Andel som har laddats ned (`0..1`) medan världen läses in. |
 | `160` | `LocalFPS` | `1f / Time.deltaTime`. |
 | `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (du själv räknas med). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Antal sekunder sedan du gick med i sessionens första värld respektive den nuvarande världen. |
-| `210` | `LocalPlayerMuted` | Om mikrofonen är avstängd, med hänsyn till om talsyntes spelas upp. |
+| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (inklusive den lokala spelaren). |
+| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Antal sekunder sedan den lokala spelaren gick in i sessionens första värld respektive den aktuella världen. |
+| `210` | `LocalPlayerMuted` | Anger om mikrofonen är avstängd och tar hänsyn till om talsyntes pågår. |
 | `220` | `LocalPlayerHudEnabled` | Inställningen `GeneralShowHud`. |
 | `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
 | `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Värde i enumtypen `eXRControllerType`. |
+| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Värde ur uppräkningstypen `eXRControllerType`. |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
 
-### Avtryckare, grepp och hållna objekt
+### Avtryckare, grepp och greppade objekt [#trigger-grip-grabbed-object]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (vänstervärdet finns bara i VR). |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (vänstervärdet finns bara i VR). |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` om handen håller i ett objekt. |
+| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (värdet för vänster hand gäller bara i VR). |
+| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (värdet för vänster hand gäller bara i VR). |
+| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` om spelaren håller i ett objekt med respektive hand. |
 
-### Transform
+### Transform [#transform]
 
-De här källorna läser Transform för det GameObject som anges i `target`.
+Värdena hämtas från komponenten Transform på det GameObject som anges i `target`.
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
@@ -99,38 +99,38 @@ De här källorna läser Transform för det GameObject som anges i `target`.
 | `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Position i lokala koordinater. |
 | `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Eulervinklar i lokala koordinater. |
 
-### Vätskevolym
+### Vätskevolym [#fluid-volume]
 
-Med en `Avatar`-referens läser källorna från `BetterBetterCharacterController`. Med en `Spawnable`-referens läser de från den kopplade `FluidInfluencer`.
+Om referensen är av typen `Avatar` hämtas värdena från `BetterBetterCharacterController`. Med typen `Spawnable` hämtas de från den kopplade komponenten `FluidInfluencer`.
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `600` | `FluidVolumeSubmerged` | `1` om avataren är nedsänkt till axlarna eller om den kopplade FluidInfluencer för en spawnable befinner sig i vätskan. |
+| `600` | `FluidVolumeSubmerged` | `1` när avataren är nedsänkt till axlarna eller, för en prop, när dess kopplade FluidInfluencer befinner sig i vätskan. |
 | `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Sekunder sedan händelsen för inträde i volymen. |
-| `603` | `FluidVolumeTimeSinceExit` | Sekunder sedan händelsen för utträde ur volymen. |
+| `602` | `FluidVolumeTimeSinceEntered` | Sekunder sedan inträdet i vätskevolymen utlöste en händelse. |
+| `603` | `FluidVolumeTimeSinceExit` | Sekunder sedan utträdet ur vätskevolymen utlöste en händelse. |
 
-### Insignaler
-
-| ID | Källa | Beskrivning |
-|----|--------|-------------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Insignaler för fordon. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Råvärden för `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Råvärde för blickaxeln. |
-| `1120` | `InputJump` | `1` så länge hoppknappen hålls nere. |
-
-### Instans
+### Insignaler [#input]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `1400` | `CurrentInstanceType` | Värde i enumtypen `InstancePrivacyType`. |
+| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Insignaler för fordonsstyrning. |
+| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Obearbetade värden från `movementVector.x` / `.z`. |
+| `1110` / `1111` | `InputLookX` / `InputLookY` | Obearbetat värde längs respektive blickaxel. |
+| `1120` | `InputJump` | `1` medan hoppknappen hålls nedtryckt. |
+
+### Instanstyp [#instance]
+
+| ID | Källa | Beskrivning |
+|----|--------|-------------|
+| `1400` | `CurrentInstanceType` | Värde ur uppräkningstypen `InstancePrivacyType`. |
 | `1401` | `IsPrivateInstance` | `1` om instansen är privat. |
 | `1402` | `IsPublicInstance` | `1` om instansen inte är privat. |
 | `1403` | `IsGroupInstance` | `1` om instansen är en gruppinstans. |
 
-### Rigidbody
+### Rigidbody [#rigidbody]
 
-De här källorna läser från den Rigidbody som är kopplad via `stream.rigidBody`.
+Värdena hämtas från komponenten Rigidbody som är kopplad till `stream.rigidBody`.
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
@@ -141,59 +141,59 @@ De här källorna läser från den Rigidbody som är kopplad via `stream.rigidBo
 | `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Accelerationskomponenter i världskoordinater. |
 | `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Acceleration i lokala koordinater. |
 
-### Hjulstyrning
+### Hjulstyrning [#wheel-controllers]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
 | `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
 | `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1` om något hjul har markkontakt. |
-| `1720` | `WheelControllerGrounded` | Om det enskilda hjulet har markkontakt. |
-| `1721` | `WheelControllerRPM` | Varv per minut för det enskilda hjulet. |
+| `1710` | `WheelHubControllerGrounded` | `1` om minst ett hjul har markkontakt. |
+| `1720` | `WheelControllerGrounded` | Anger om ett visst hjul har markkontakt. |
+| `1721` | `WheelControllerRPM` | Antal varv per minut för respektive hjul. |
 
-### Strid
+### Strid [#combat]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `1800` | `CurrentHealth` | `CombatSystem.currentHealth` (avatar) eller `objectHealth.currentHealth` (spawnable). |
-| `1801` | `CurrentArmor` | Motsvarande värde för rustning. |
-| `1802` | `CurrentShield` | Motsvarande värde för sköld. |
+| `1800` | `CurrentHealth` | `CombatSystem.currentHealth` för en avatar eller `objectHealth.currentHealth` för en prop. |
+| `1801` | `CurrentArmor` | Aktuellt rustningsvärde, från samma typ av källa som hälsan. |
+| `1802` | `CurrentShield` | Aktuellt sköldvärde, från samma typ av källa som hälsan. |
 
-### NavMesh Agent
+### NavMesh Agent [#navmesh-agent]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
 | `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
 | `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
 | `1902` | `NavMeshAgentHasPath` | `1` om `hasPath` är sant. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1` om agenten befinner sig på en Off Mesh Link. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Typen för den aktiva länken, om den är giltig. |
+| `1903` | `NavMeshAgentOnOffMeshLink` | `1` medan agenten befinner sig på en Off Mesh Link. |
+| `1904` | `NavMeshAgentOffMeshLinkType` | Den aktiva länkens typ om länken är giltig. |
 
-### Övrigt
+### Övrigt [#misc]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `2000` | `LegIsOnGround` | Markkontakt per fot via `CVRLeg.IsFootOnGround()`. |
+| `2000` | `LegIsOnGround` | Anger för respektive fot om den har markkontakt enligt `CVRLeg.IsFootOnGround()`. |
 | `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
 | `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
 | `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
 | `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
 
-### Stabila frövärden och ägarskap
+### Stabila frövärden och ägare [#stable-seeds--ownership]
 
 | ID | Källa | Beskrivning |
 |----|--------|-------------|
-| `90000` | `SeedOwner` | CRC32 av ägarens användar-ID. För en annan spelares avatar används avatarens `PlayerDescriptor.ownerId`, annars lokalt `ownerId`. För en spawnable används dess `ownerId`. Värdet lagras som `intValue` så att `Mod` kan räkna med heltal. |
-| `90001` | `SeedInstance` | CRC32 av spawnablens `instanceId`. Gäller bara spawnables. |
-| `90010` | `IsOwner` | `1` om spelaren som ser innehållet äger avataren eller spawnablen. |
+| `90000` | `SeedOwner` | CRC32 av ägarens användar-ID. För en annan spelares avatar hämtas ID:t från `PlayerDescriptor.ownerId`, för den lokala spelarens avatar används lokalt `ownerId` och för en prop används propens `ownerId`. Värdet lagras som `intValue` så att operationen `Mod` räknar med heltal. |
+| `90001` | `SeedInstance` | CRC32 beräknat på propens `instanceId`. Källan gäller bara props. |
+| `90010` | `IsOwner` | `1` om avataren eller propen ägs av spelaren som ser den. |
 
-:::note[Coming in public-nightly]
-Sedan bygge 27128313 (2026-12-03) kan ytterligare nio källor läsa ägarens spelarfärger som kanalvärden från `0` till `1`. Källorna är `OwnerPrimaryColorR`, `G` och `B` (`90100` till `90102`), `OwnerSecondaryColorR`, `G` och `B` (`90103` till `90105`) samt `OwnerEmissionColorR`, `G` och `B` (`90106` till `90108`). Ägaren hämtas från avatarens `PlayerDescriptor.ownerId` (lokalt `ownerId` om det saknas) eller från spawnablens `ownerId`. Emissionsfärgen är den primära färgen om ägaren har valt att använda den för emission, annars den sekundära färgen. För en `World`-referens förblir värdena `0`. Om ägaren inte är i instansen används ChilloutVR:s standardfärger.
+:::note[Kommer i public-nightly]
+Från och med build 27128313 (2026-12-03) läser nio nya källor ägarens spelarfärger, med värden från `0` till `1` för varje färgkanal. Källorna för primärfärgen är `OwnerPrimaryColorR`, `G` och `B` (`90100` till `90102`), för sekundärfärgen `OwnerSecondaryColorR`, `G` och `B` (`90103` till `90105`) och för emissionsfärgen `OwnerEmissionColorR`, `G` och `B` (`90106` till `90108`). Ägaren identifieras med avatarens `PlayerDescriptor.ownerId` (lokalt `ownerId` om det saknas) eller med propens `ownerId`. Om ägaren har valt primärfärgen som emissionsfärg används den, annars används sekundärfärgen. För en referens av typen `World` förblir värdena `0`, och om ägaren saknas i instansen används ChilloutVR:s standardfärger.
 :::
 
-## Operationer
+## Operationer [#application-modes]
 
-| ID | Läge | Effekt |
+| ID | Operation | Effekt |
 |----|------|--------|
 | `0` | `Override` | `output = value` |
 | `10` | `AddToCurrent` | `output = currentTargetValue + value` |
@@ -205,8 +205,8 @@ Sedan bygge 27128313 (2026-12-03) kan ytterligare nio källor läsa ägarens spe
 | `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
 | `81` | `MultiplyWithStatic` | `output = value * staticValue` |
 | `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (heltalsberäkning för frövärden) |
+| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (frövärden beräknas med heltal) |
 | `151` | `Pow` | `output = pow(value, staticValue)` |
 | `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
 | `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Begränsar värdet och räknar sedan om det med alla fyra `staticValue*`-operanderna. |
+| `202` | `ClampRemap` | Begränsar först värdet och räknar sedan om det till målintervallet. Operationen använder alla fyra `staticValue*`-operanderna. |

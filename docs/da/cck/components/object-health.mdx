@@ -1,90 +1,90 @@
 ---
 title: "Object Health"
-description: "Giver et GameObject liv, rustning og skjold, så Damage-komponenter kan gøre skade på det. Understøtter regenerering, respawn og skadetal."
+description: "Giver et GameObject liv, rustning og skjold, så det kan tage skade fra Damage-komponenter. Regenerering, respawn og visning af skadetal kan indstilles."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Object Health lader dig gøre et objekt sårbart over for skade. Det kan for eksempel være en skydeskive, en kasse eller en prop, der kan ødelægges. Objektet tager skade fra [Damage](damage)-komponenter, kan regenerere og bliver slået ud, når det har nul livspoint tilbage. Med Down Behavior vælger du, om det derefter skal ødelægges, respawne efter en forsinkelse eller respawne ved en rundehændelse.
+Object Health gør det muligt for ethvert objekt at tage skade fra [Damage](damage)-komponenter og regenerere, uanset om det er en skydeskive, en kasse eller en prop, der kan ødelægges. Når objektets livspoint når nul, bliver det slået ud, og Down Behavior afgør, om det derefter ødelægges eller respawner efter en forsinkelse eller ved en rundehændelse.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tilladt på props og i verdener" variant="success" />
 
-`ObjectHealth` arver fra CCK-basisklassen `Health` (`ABI.CCK.Scripts.Health`), som [Combat System](combat-system) også bruger til spillere. Felterne nedenfor til liv, rustning, skjold, regenerering og brugerflade kommer alle fra `Health`.
+`ObjectHealth` arver fra basisklassen `Health` (`ABI.CCK.Scripts.Health`) i CCK, som [Combat System](combat-system) også bruger til spillere. Felterne nedenfor til liv, rustning, skjold, regenerering og brugerflade er alle defineret i `Health`.
 
-## Liv, rustning og skjold
+## Liv, rustning og skjold [#health-armor-and-shield]
 
 | Navn | Standardværdi | Beskrivelse |
 | --- | --- | --- |
-| `referenceID` | ny GUID | Genereres i `Reset()`. Ved indlæsning erstatter spillet værdien med sit eget id for instansen. |
-| `healthBaseAmount` | `100` | Livspoint ved start og efter respawn. |
-| `healthMaxAmount` | `100` | Højeste antal livspoint. |
-| `healthRegenerationDelay` | `0` | Sekunder fra sidste skade, til regenereringen begynder. |
-| `healthRegenerationRate` | `0` | Livspoint pr. sekund. `0` slår regenerering fra. |
-| `healthRegenerationCap` | `0` | Regenereringen stopper ved denne værdi. |
-| `armorBaseAmount`, `armorMaxAmount` | `0` | Svarer til felterne for liv, men gælder rustning. |
-| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regenerering af rustning. |
-| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Svarer til felterne for liv, men gælder skjold. |
-| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regenerering af skjold. |
+| `referenceID` | nyt GUID | `Reset()` opretter et GUID, som spillet erstatter med sit eget instans-id ved indlæsning. |
+| `healthBaseAmount` | `100` | Antal livspoint, objektet får ved start og efter respawn. |
+| `healthMaxAmount` | `100` | Så mange livspoint kan objektet højst have. |
+| `healthRegenerationDelay` | `0` | Så mange sekunder går der fra sidste skade, til objektet begynder at regenerere. |
+| `healthRegenerationRate` | `0` | Antal livspoint, objektet får tilbage pr. sekund. Ved `0` regenererer det ikke. |
+| `healthRegenerationCap` | `0` | Antal livspoint, hvor regenereringen stopper. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Startværdi og maksimum for rustning, efter samme regler som for liv. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Forsinkelse, hastighed og loft for regenerering af rustning. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Startværdi og maksimum for skjold, efter samme regler som for liv. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Forsinkelse, hastighed og loft for regenerering af skjold. |
 
-Alle værdierne er af typen `float`. Regenerering sker kun, mens objektet ikke er slået ud.
+Værdierne for liv, rustning, skjold og regenerering er alle af typen `float`. Objektet regenererer kun, så længe det ikke er slået ud.
 
-## Skadetal (brugerflade)
+## Visning af skadetal [#damage-numbers-ui]
 
-Tilføjet i CCK 4.0.2.
-
-| Navn | Type | Standardværdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `enableDamageNumbers` | `bool` | `false` | Viser et svævende tal ved træfpunktet, hver gang objektet tager skade. |
-| `customDamageNumbers` | `bool` | `false` | Opretter et partikelsystem til skadetal for hvert objekt med spritearket og farverne nedenfor. |
-| `damageNumberSheet` | `Texture2D` | ingen | Spriteark med cifre. CCK leverer eksemplerne `numbers.png` og `numbers_alternative.png` i `Assets/CVR.CCK/Assets/Textures/`. |
-| `damageColor` | `Color` | rød | Farve for skade. |
-| `healingColor` | `Color` | grøn | Farve for heling (negativ skade). |
-
-## Når objektet bliver slået ud
+Felterne til visning af skadetal blev tilføjet i CCK 4.0.2.
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `downBehavior` | `DownBehavior` | `Destroy` | Hvad der sker, når objektet har nul livspoint tilbage. |
-| `respawnTime` | `float` | `10` | Sekunder før respawn med `RespawnAfterTime`. |
-| `respawnPoint` | `Transform` | ingen | Det sted, objektet flyttes til, når det respawner. Hvis feltet er tomt, bliver det stående. |
-| `connectedGameInstance` | `GameInstanceController` | ingen | Påkrævet for indstillingerne, der følger runder eller kampe. |
+| `enableDamageNumbers` | `bool` | `false` | Når objektet tager skade, viser spillet et svævende tal ved træfpunktet. |
+| `customDamageNumbers` | `bool` | `false` | Giver objektet sit eget partikelsystem til skadetal med det angivne spriteark og de angivne farver. |
+| `damageNumberSheet` | `Texture2D` | ingen | Spriteark med cifre. I `numbers.png` og `numbers_alternative.png` følger der eksempler med CCK i mappen `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | rød | Farve på tal for påført skade. |
+| `healingColor` | `Color` | grøn | Farve på tal for heling, som svarer til negativ skade. |
+
+## Adfærd ved nul livspoint [#down-behaviour]
+
+| Navn | Type | Standardværdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `downBehavior` | `DownBehavior` | `Destroy` | Bestemmer, hvad der sker, når objektets livspoint når nul. |
+| `respawnTime` | `float` | `10` | Ventetid i sekunder før objektets respawn med `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | ingen | Spillet flytter objektet hertil ved respawn. Hvis feltet er tomt, bliver objektet stående. |
+| `connectedGameInstance` | `GameInstanceController` | ingen | Påkrævet, hvis respawn skal følge runder eller kampe. |
 
 | `DownBehavior` | Virkning |
 | --- | --- |
-| `Destroy` (0) | Ødelægger spilobjektet, når `Respawn()` kører. I denne tilstand skal du selv kalde `Respawn()`, for eksempel fra `downEvent`. |
-| `RespawnAfterTime` (1) | Respawner `respawnTime` sekunder efter, at objektet er slået ud. |
-| `RespawnOnRoundStart` (2) | Respawner, når den tilknyttede controller starter en runde. |
-| `RespawnOnRoundEnd` (3) | Respawner, når en runde slutter. |
-| `RespawnOnGameStart` (4) | Respawner, når en kamp starter. |
-| `RespawnOnGameEnd` (5) | Respawner, når en kamp slutter. |
-| `Manual` (6) | Respawner kun, når du kalder `Respawn()`. |
+| `Destroy` (0) | Ødelægger det GameObject, som komponenten sidder på, når `Respawn()` kører. Spillet kalder aldrig metoden automatisk i denne tilstand, så du skal selv kalde `Respawn()`, f.eks. fra `downEvent`. |
+| `RespawnAfterTime` (1) | Objektet respawner `respawnTime` sekunder efter at være blevet slået ud. |
+| `RespawnOnRoundStart` (2) | Den tilknyttede controller får objektet til at respawne ved rundestart. |
+| `RespawnOnRoundEnd` (3) | Objektet respawner ved rundens afslutning. |
+| `RespawnOnGameStart` (4) | Objektet respawner ved kampstart. |
+| `RespawnOnGameEnd` (5) | Objektet respawner ved kampens afslutning. |
+| `Manual` (6) | Objektet respawner kun, hvis du kalder `Respawn()`. |
 
 :::note
-Når objektet bliver slået ud, registrerer spillet tilstanden og udløser `downEvent`. Resten sker i `Respawn()`. Metoden gendanner først basisværdierne for liv, rustning og skjold. Derefter ødelægger den spilobjektet med `Destroy` eller flytter det til `respawnPoint` ved tids-, runde- og kampbaseret respawn. Med `Manual` bliver objektet stående. Til sidst udløser metoden `respawnEvent`.
+Når objektet bliver slået ud, nøjes spillet med at registrere tilstanden og udløse `downEvent`. Resten sker i `Respawn()`, som først gendanner startværdierne for liv, rustning og skjold. Derefter ødelægger metoden det pågældende GameObject med `Destroy` eller flytter det til `respawnPoint`, hvis respawn følger en timer, en runde eller en kamp. Med `Manual` lader metoden objektet blive stående. Til sidst udløser den `respawnEvent`.
 :::
 
-## Hændelser
+## Hændelser [#events]
 
-| Navn | Hvornår |
+| Navn | Udløsning |
 | --- | --- |
-| `downEvent` | Objektet har nul livspoint tilbage. |
-| `respawnEvent` | Objektet er respawnet. |
+| `downEvent` | Når objektets livspoint når nul. |
+| `respawnEvent` | Når objektet er respawnet. |
 
-`Health` har også `damageReceivedEvent`, som er skjult i Inspector. Spillet udløser hændelsen, hver gang objektet tager skade med en positiv værdi. Indholdsfilteret kontrollerer alle tre hændelser efter sine regler for UnityEvent.
+På `Health` findes desuden `damageReceivedEvent`, som spillet udløser, hver gang objektet modtager skade med en positiv værdi. Hændelsen er skjult i Inspector, og indholdsfilteret kontrollerer alle tre hændelser efter reglerne for UnityEvent.
 
-## Metoder
+## Metoder [#methods]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `Respawn()` | Får objektet til at respawne som beskrevet ovenfor. Kald metoden fra en [CVR Interactable](cvr-interactable) eller en UnityEvent. |
+| `Respawn()` | Håndterer objektets respawn som beskrevet ovenfor og kan kaldes fra en [CVR Interactable](cvr-interactable) eller en UnityEvent. |
 
-## Bemærkninger
+## Registrering og påføring af skade [#notes]
 
-Sørg for, at objektet har en collider. `Damage` kan kun ramme det gennem kontakt med en trigger eller en partikelkollision. Spillet indekserer også objektets egen `Collider`, så et raycast fra en [CVR Damage Raycaster](cvr-damage-raycaster) kan finde objektet.
+Objektet skal have en collider, for `Damage` kan kun ramme det, når collideren kommer i kontakt med en trigger eller rammes af en partikel. Spillet føjer desuden objektets egen `Collider` til sit indeks, så et raycast fra en [CVR Damage Raycaster](cvr-damage-raycaster) kan finde objektet.
 
-Hver klient påfører skaden lokalt.
+Den enkelte klient påfører skaden lokalt.
 
-## Se også
+## Relaterede sider [#related]
 
-Respawn ved runde- og kamphændelser kræver en [Game Instance Controller](game-instance-controller). Koden findes i `ABI.CCK.Components.ObjectHealth` og `ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`.
+Hvis objektet skal respawne ved en runde- eller kamphændelse, kræver det en [Game Instance Controller](game-instance-controller). Implementeringen ligger i `ABI.CCK.Components.ObjectHealth` og `ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`.

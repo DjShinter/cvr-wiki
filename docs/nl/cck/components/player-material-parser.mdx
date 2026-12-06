@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Verouderde component die spelersposities naar een materiaal schreef. Het spel geeft die posities nu door als globale shaderarrays."
+description: "Verouderde component voor het doorgeven van spelersposities aan een materiaal. Die posities zijn nu beschikbaar als globale shaderarrays."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser is verouderd en doet niets meer in het spel. De CCK-klasse bevat nog een doelmateriaal en eigenschapsnamen. De klasse `PlayerMaterialParser` in het spel is leeg. Shaders krijgen spelersposities nu via globale shadereigenschappen.
+De component Player Material Parser is verouderd en heeft in het spel geen effect meer. De CCK-klasse bevat nog een doelmateriaal en namen van materiaaleigenschappen, terwijl de spelklasse `PlayerMaterialParser` leeg is. Het spel geeft spelersposities tegenwoordig door via globale shadereigenschappen.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" /> <Badge text="Verouderd" variant="caution" />
 
-## Velden (CCK)
+## Velden (CCK) [#fields-cck]
 
 | Naam | Type | Standaard |
 |------|------|-----------|
@@ -24,13 +24,13 @@ Player Material Parser is verouderd en doet niets meer in het spel. De CCK-klass
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-De CCK markeert de klasse met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt die met `[AddComponentMenu("/")]` in het menu. In het spel bevat de klasse geen velden of logica. De component staat alleen nog op de toelatingslijst zodat oude content blijft laden.
+De CCK markeert de klasse als verouderd met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt de component met `[AddComponentMenu("/")]` in het menu. De klasse in het spel bevat geen velden of logica. De component staat uitsluitend op de toelatingslijst om oude content te kunnen blijven laden.
 
-## Vervanging
+## Globale shaderarrays [#replacement]
 
-Het spel stelt nu globale arrays van het type `Vector4` in, elk met 255 elementen. Elke shader kan die lezen.
+De component is vervangen door globale arrays die het spel zelf vult. Elke array bevat 255 elementen van het type `Vector4` en is voor elke shader toegankelijk.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Werk je een oude shader bij, let dan op het voorvoegsel `_CVR_`. De oude standaardnamen hadden dat voorvoegsel niet.
+Let bij het overzetten van een oude shader op het voorvoegsel `_CVR_`, dat in de oude standaardnamen van de eigenschappen ontbrak.
 
-:::note[Coming in public-nightly]
-Sinds build 27075534 (2026-12-02) geven andere spelers hun werkelijke boneposities niet meer door. De XYZ-waarden voor hun borst, handen en voeten zijn nul. De handen houden hun gebaarwaarde in `w`. Bij een zichtbare avatar van een andere speler neemt het spel de positie van het hoofdobject en schuift die omhoog langs de eigen verticale as. Het gebruikt daarvoor de ooghoogte die via het netwerk binnenkomt. Voor de heuppositie gebruikt het spel de houding die via het netwerk binnenkomt, waardoor die positie kan afwijken van de getoonde heupbone. Bij een avatar die het spel heeft uitgeschakeld, blijft alleen de positie van het hoofdobject over en zijn de hoofd- en heupwaarden nul. Leest een shader de posities van de ledematen van avatars van andere spelers, dan krijgt hij de oorsprong terug.
+:::note[Vooruitblik op public-nightly]
+Sinds build 27075534 (2026-12-02) geven andere spelers geen werkelijke boneposities meer door. De XYZ-waarden voor borst, handen en voeten zijn nul, al blijft de gebaarwaarde voor de handen behouden in `w`. Voor de hoofdpositie van een zichtbare avatar van een andere speler neemt het spel de positie van het hoofdobject als uitgangspunt. Het verschuift die positie omhoog langs de eigen verticale as van dat object, met de ooghoogte die via het netwerk binnenkomt als afstand. Voor de heuppositie gebruikt het spel de houding die het via het netwerk ontvangt en laat het de weergegeven heupbone buiten beschouwing. Als het spel de avatar van een andere speler uitschakelt, blijft alleen de positie van het hoofdobject over en staan ook de waarden voor hoofd en heup op nul. Een shader die de posities van ledematen van avatars van andere spelers uitleest, krijgt daardoor de oorsprong terug.
 :::
 
-## Bron
+## Bron [#source]
 
-De code staat in `ABI.CCK.Components.PlayerMaterialParser` en `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` in `Assembly-CSharp.dll`.
+De betrokken typen zijn `ABI.CCK.Components.PlayerMaterialParser` en `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider`, beide in `Assembly-CSharp.dll`.

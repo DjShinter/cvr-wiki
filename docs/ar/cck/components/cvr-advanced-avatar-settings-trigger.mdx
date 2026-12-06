@@ -1,25 +1,25 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "حيّز تشغيل على الشخصية المحلية يغيّر معاملات إعدادات الشخصية الافتراضية المتقدّمة عند دخول CVR Pointer أو بقائه في الحيّز أو خروجه منه."
+description: "حيّز تشغيل على الأفاتار المحلي يغيّر معاملات إعدادات الأفاتار المتقدّمة عند دخول مؤشّر من نوع CVR Pointer أو بقائه في الحيّز أو خروجه منه."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-أضف هذا المكوّن إلى شخصيتك الافتراضية إذا أردت تغيير أحد معاملات إعداداتها المتقدّمة عند ملامسة [CVR Pointer](cvr-pointer) لحيّز معيّن. يمكنك ضبطه لاستبدال قيمة واحدة في الوضع البسيط، أو لتنفيذ قوائم مهام منفصلة عند دخول المؤشّر وخروجه وأثناء بقائه في الداخل.
+يُضاف المكوّن إلى الأفاتار لتغيير أحد معاملات إعداداته المتقدّمة عند ملامسة مؤشّر من نوع [CVR Pointer](cvr-pointer) لحيّز محدّد. ويمكن أن يكتفي المكوّن باستبدال قيمة المعامل في الوضع البسيط، أو ينفّذ قوائم مهام منفصلة عند دخول المؤشّر وخروجه وأثناء بقائه في الحيّز.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="مسموح به في الأفاتار المحلي" variant="success" />
 
-تجده في قائمة Add Component باسم "CVR Advanced Avatar Trigger". لا يمكنك إضافة أكثر من واحد إلى GameObject واحد (`[DisallowMultipleComponent]`).
+يظهر المكوّن في قائمة Add Component باسم «CVR Advanced Avatar Trigger»، ولا يُضاف إلى أي GameObject أكثر من مثيل واحد منه (`[DisallowMultipleComponent]`).
 
-## كيف تشغّله اللعبة
+## سلوك المكوّن في اللعبة [#how-the-game-runs-it]
 
-يرث صنف اللعبة من `CVRTrigger`. ويستدعي في `Start` الدالة `TriggerToContact.Create` التي تعطّل مكوّن المشغّل وتضيف `ContactReceiver` إلى GameObject نفسه (يعمل محليًا فقط، وعلامته المرئية باللون السماوي).
+يرث صنف المكوّن في اللعبة من `CVRTrigger`، ويستدعي في `Start` الدالة `TriggerToContact.Create` لتعطيل مكوّن حيّز التشغيل وإضافة `ContactReceiver` إلى GameObject نفسه. ويعمل مستقبِل التلامس محليًا فقط، وتظهر علامته المرئية باللون السماوي.
 
-إذا كان على GameObject مكوّن Collider، ينسخ مستقبِل التلامس شكله، ثم تعطّل اللعبة Collider إلا إذا تبيّن لها أن مكوّنًا آخر يستخدمه. وإذا لم يوجد Collider، يتخذ المستقبِل شكل صندوق تحدّده `areaOffset` و`areaSize`. في الحالتين يتحرّك الحيّز مع العظمة أو كائن GameObject الذي يتبعه.
+إذا كان على GameObject مكوّن Collider، ينسخ مستقبِل التلامس شكله، ثم تعطّل اللعبة مكوّن Collider ما لم يظهر أن مكوّنًا آخر يستخدمه. وفي غياب Collider، يكون المستقبِل على هيئة صندوق تحدّد `areaOffset` إزاحته و`areaSize` أبعاده. وفي الحالتين يتحرّك الحيّز مع العظمة أو GameObject الذي يتبعه في التسلسل الهرمي.
 
-تنتقل قيمتا `isLocalInteractable` و`isNetworkInteractable` إلى `allowSelf` و`allowOthers` في المستقبِل، وتُستخدم قيم `allowedTypes` وسومًا للتصادم.
+ينقل التحويل قيم `isLocalInteractable` و`isNetworkInteractable` إلى حقلي `allowSelf` و`allowOthers` في مستقبِل التلامس، بالترتيب، ويحوّل قيم `allowedTypes` إلى وسوم تصادم.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -37,9 +37,9 @@ sourceHash: "0eb2b888ba3c"
 | `stayTasks` | قائمة مهام البقاء | فارغة | تُنفّذ في كل إطار ما دام المؤشّر في الداخل (الوضع المتقدّم). |
 | `sampleDirection` | `SampleDirection` | `XPositive` | اتجاه المحور الذي يقرأ `SetFromPosition` الموضع على امتداده، من بين `XPositive` و`XNegative` و`YPositive` و`YNegative` و`ZPositive` و`ZNegative`. |
 
-يحتوي `CVRTrigger` وأصناف المهام في اللعبة أيضًا على `settingIndex`. تحدّد اللعبة قيمته وقت التشغيل ولا يحفظه CCK بالتسلسل.
+يضمّ `CVRTrigger` وأصناف المهام في اللعبة الحقل `settingIndex` أيضًا. وتحدّد اللعبة قيمته وقت التشغيل، في حين لا يُخضعه CCK للتسلسل.
 
-## مهام الدخول والخروج
+## مهام دخول المؤشّر وخروجه [#enter-and-exit-tasks]
 
 | الحقل | القيمة الافتراضية | الوصف |
 |---|---|---|
@@ -49,7 +49,7 @@ sourceHash: "0eb2b888ba3c"
 | `holdTime` | `0` | عدد الثواني التي يجب أن يبقى فيها المؤشّر داخل الحيّز قبل تنفيذ المهمة. |
 | `updateMethod` | `Override` | يضبط `Override` (1) القيمة. ويغيّرها `Add` (2) و`Subtract` (3) بمقدار `settingValue`. ويضبط `Toggle` (4) المعامل على `settingValue` إذا كان `0`، وعلى `0` في غير ذلك. ويستخدم `SetFromPointer` (5) قيمة المؤشّر. |
 
-## مهام البقاء
+## مهام بقاء المؤشّر في الحيّز [#stay-tasks]
 
 | الحقل | القيمة الافتراضية | الوصف |
 |---|---|---|
@@ -58,13 +58,13 @@ sourceHash: "0eb2b888ba3c"
 | `updateMethod` | `SetFromPosition` | يحوّل `SetFromPosition` (1) موضع المؤشّر على امتداد `sampleDirection` إلى قيمة بين `minValue` و`maxValue`. ويغيّر `Add` (2) و`Subtract` (3) القيمة بمقدار `minValue` في الثانية. ويستخدم `SetFromDistance` (4) مدى قرب المؤشّر من المستقبِل. ويستخدم `SetFromPointer` (5) قيمة المؤشّر. |
 
 :::note
-في مهمّتَي البقاء `Add` و`Subtract`، تضرب اللعبة `minValue` في `Time.deltaTime` ولا تستخدم `maxValue` في الحساب. لذا ضع معدّل التغيّر في الثانية في `minValue`.
+في مهمّتَي البقاء `Add` و`Subtract`، تحسب اللعبة مقدار التغيّر لكل إطار بضرب `minValue` في `Time.deltaTime`، من دون استخدام `maxValue`. لذلك يُضبط معدّل التغيّر في الثانية في `minValue`.
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger) و[CVR Spawnable Trigger](cvr-spawnable-trigger).
+من المكوّنات ذات الصلة [CVR Pointer](cvr-pointer) و[CVR Toggle State Trigger](cvr-toggle-state-trigger) و[CVR Spawnable Trigger](cvr-spawnable-trigger).
 
-## المصدر
+## المصدر [#source]
 
-الأنواع `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger` و`ABI.CCK.Components.CVRTrigger` و`ABI.CCK.Components.CVRTriggerTask` و`ABI.CCK.Components.CVRTriggerTaskStay` و`NAK.Contacts.TriggerToContact`، كلّها في `Assembly-CSharp.dll`.
+ترد الأنواع `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger` و`ABI.CCK.Components.CVRTrigger` و`ABI.CCK.Components.CVRTriggerTask` و`ABI.CCK.Components.CVRTriggerTaskStay` و`NAK.Contacts.TriggerToContact` جميعها في `Assembly-CSharp.dll`.

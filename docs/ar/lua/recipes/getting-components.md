@@ -1,15 +1,15 @@
 ---
-title: "الحصول على المكوّنات"
-description: "ابحث من Lua عن المكوّنات في كائن GameObject أو كائناته الفرعية أو أصوله باستخدام اسم النوع الكامل."
+title: "البحث عن المكوّنات"
+description: "البحث من Lua عن المكوّنات باسم النوع الكامل في GameObject أو الكائنات المتفرّعة منه أو التي تعلوه في التسلسل الهرمي."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-يوفّر كل صنف مغلّف لـ GameObject أو لأحد المكوّنات الدوال `GetComponent` و`GetComponentInChildren` و`GetComponentInParent` و`GetComponents` و`GetComponentsInChildren` و`GetComponentsInParent` و`TryGetComponent`. تمرّر إلى كل منها اسم النوع الكامل في سلسلة نصية. يجرّب النص البرمجي أدناه كل دالة على كائن GameObject الحالي وكائناته الفرعية وأصوله.
+يتيح كلّ نوع مغلّف لـ GameObject أو لأحد المكوّنات الدوال `GetComponent` و`GetComponentInChildren` و`GetComponentInParent` و`GetComponents` و`GetComponentsInChildren` و`GetComponentsInParent` و`TryGetComponent`، وتتلقّى كلّ دالة اسم النوع الكامل في سلسلة نصية. يوضّح المثال استخدام هذه الدوال للبحث في GameObject الحالي، وفي الكائنات المتفرّعة منه والكائنات التي تعلوه في التسلسل الهرمي.
 
-تأخذ الدوال `GetComponentInChildren` و`GetComponentInParent` و`GetComponentsInChildren` و`GetComponentsInParent` معاملًا ثانيًا اختياريًا يحدّد ما إذا كان البحث يشمل المكوّنات المعطّلة. إذا أغفلته، يتجاهل البحث المكوّنات المعطّلة.
+تقبل الدوال `GetComponentInChildren` و`GetComponentInParent` و`GetComponentsInChildren` و`GetComponentsInParent` معاملًا ثانيًا اختياريًا يحدّد ما إذا كان البحث يشمل المكوّنات المعطّلة، وهي مستبعدة عند إغفال هذا المعامل.
 
-قد تستهلك عمليات البحث هذه قدرًا كبيرًا من موارد المعالجة، فنفّذها عند الحاجة فقط واحتفظ بالنتيجة متى أمكن.
+قد تستهلك هذه العمليات قدرًا كبيرًا من موارد المعالجة، لذا يُستحسن الاقتصار على البحث عند الحاجة والاحتفاظ بنتيجته متى أمكن.
 
 ```lua
 UnityEngine = require "UnityEngine"

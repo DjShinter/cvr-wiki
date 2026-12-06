@@ -1,17 +1,17 @@
 ---
-title: "Paggawa ng Mesh sa Runtime (Umaalog na Cube)"
-description: "World script na gumagawa ng mesh ng cube mula sa code, nag-a-assign nito sa Mesh Filter at Mesh Collider, at inaalog ang mga vertex nito."
+title: "Pagbuo ng mesh sa runtime (umaalog na cube)"
+description: "Bumubuo ang world script ng mesh ng cube mula sa code, inilalagay ito sa Mesh Filter at Mesh Collider, at ginagalaw ang mga vertex para umalog ang cube."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Sa code mismo ginagawa ng world script na ito ang mesh ng cube. Ina-assign nito ang mesh sa naka-bind na `MeshFilter` at `MeshCollider`, saka nito inaalog ang mga vertex sa bawat frame. Kailangan itong maging world script dahil doon lang gumagana ang mga constructor ng mesh.
+Binubuo ng script ang buong mesh ng cube sa code mismo at ina-assign ito sa naka-bind na `MeshFilter` at `MeshCollider`. Pagkatapos ay ginagalaw nito ang mga vertex sa bawat frame para umalog ang cube. Kailangan itong patakbuhin bilang world script dahil sa world lamang gumagana ang mga constructor ng mesh.
 
-Pang-demo lang ang pag-alog. Mabigat ang pag-update ng mesh sa update loop. Sa world na gagamitin mo talaga, gawin mo nang isang beses ang mga mesh at hayaang static ang mga ito.
+Para lamang sa demonstrasyon ang pag-alog. Dahil mabigat sa pagproseso ang pag-update ng mesh sa update loop, buuin nang isang beses ang mga mesh sa world na aktuwal na gagamitin at panatilihing static ang mga ito.
 
-May workaround din ang script para marehistro ang bagong hugis para sa collision. Pagkatapos ng bawat pagbabago, idi-disable nito ang Mesh Collider component at saka ito ie-enable ulit.
+Sa bawat pagbabago ng mesh, dini-disable at muling ine-enable ng script ang Mesh Collider para mairehistro ang bagong hugis na ginagamit sa collision. Kung mananatiling naka-enable ang component, hindi marerehistro ang bagong hugis.
 
-Sa Bound Objects, idagdag ang MeshFilter bilang `meshFilter` at ang MeshCollider bilang `meshCollider`. Ang mga component mismo ang i-bind mo. Kung mas gusto mong i-bind ang mga GameObject, baguhin ang code para tawagin ang `GetComponent` sa mga ito.
+Sa Bound Objects, i-bind mismo ang mga component na Mesh Filter bilang `meshFilter` at Mesh Collider bilang `meshCollider`. Kung mga GameObject ang gagamiting binding, baguhin ang code upang tawagin ang `GetComponent` sa bawat isa.
 
 ```lua
 

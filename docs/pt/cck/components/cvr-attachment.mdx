@@ -1,17 +1,17 @@
 ---
 title: "CVR Attachment"
-description: "Prende um GameObject a um osso de avatar, a um rastreador ou a um ponto de encaixe dentro de uma distância máxima."
+description: "Encaixa um GameObject em um osso do avatar, em um rastreador ou em um ponto de encaixe dentro da distância máxima."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-O CVR Attachment encaixa um GameObject em um osso de avatar, um rastreador ou um [CVR Snapping Point](cvr-snapping-point) que esteja dentro da distância máxima. Use o componente em chapéus, óculos ou qualquer prop que precise ficar preso a uma parte específica de um avatar ou de outro prop. Chame `Attach()` e `DeAttach()` a partir de objetos interativos, eventos de animação ou scripts.
+O CVR Attachment encaixa um GameObject em um osso de avatar, em um rastreador ou em um [CVR Snapping Point](cvr-snapping-point), desde que o alvo esteja dentro da distância máxima. Use o componente em chapéus, óculos ou outros props que precisem ficar presos a uma parte específica de um avatar ou de outro prop. Para encaixar ou soltar o objeto, chame `Attach()` e `DeAttach()` por meio de objetos interativos, eventos de animação ou scripts.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido em props e mundos" variant="success" />
 
-O componente usa um valor alto de `DefaultExecutionOrder (16000)` para se atualizar depois da maior parte do processamento de IK e animação.
+A ordem de execução do componente é alta (`DefaultExecutionOrder (16000)`), de modo que ele se atualiza depois da maior parte do processamento de cinemática inversa (IK) e de animação.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descrição |
 |-------|------|-------------|
@@ -27,7 +27,7 @@ O componente usa um valor alto de `DefaultExecutionOrder (16000)` para se atuali
 | Collision With Player | `CollisionWithPlayer` | O padrão é `DisableWhileHeld`. Tem os mesmos valores de [CVR Pickup Object](cvr-pickup-object), que são `DisableWhileHeldAndColliding`, `DisableWhileHeld` e `DontDisable`. |
 | On Attach / On DeAttach | `UnityEvent` | Eventos disparados quando o objeto é encaixado ou solto. Em `Start`, `UnityEventsHelper.DisableCallsToSelf` desativa chamadas de volta ao próprio componente. |
 
-A tabela mostra os alvos correspondentes aos valores de `AttachmentType`.
+Os valores de `AttachmentType` determinam quais alvos podem receber o encaixe.
 
 | Valor | Alvo correspondente |
 |-------|-----------------|
@@ -35,11 +35,11 @@ A tabela mostra os alvos correspondentes aos valores de `AttachmentType`.
 | `Tracker` | Uma câmera, um controle ou um rastreador adicional. |
 | `SnappingPoint` | Um `CVRSnappingPoint`. |
 
-Na hora de encaixar, o componente tenta primeiro `SnappingPoint`, depois `Tracker` e por fim `Bone`.
+Ao procurar um alvo para o encaixe, o componente prioriza `SnappingPoint`, seguido de `Tracker` e, por fim, de `Bone`.
 
-Os ossos válidos de `BoneType` são `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` e `Root` (o Transform raiz do avatar).
+O tipo `BoneType` admite os valores `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` e `Root` (o transform raiz do avatar).
 
-## API em tempo de execução
+## API em tempo de execução [#runtime-api]
 
 | Membro | Descrição |
 |--------|-------------|
@@ -50,14 +50,14 @@ Os ossos válidos de `BoneType` são `Hips`, `Spine`, `Chest`, `UpperChest`, `Ne
 | `ShouldSync(int depth = 0)` | O `CVRSpawnable` usa esse método para decidir se este cliente tem autoridade sobre o prop que serve de suporte. Segue cadeias de `SnappingPoint` até a profundidade de 10. |
 | `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Métodos chamados por eventos de animação, com a execução condicionada a `InteractionContext.ShouldExecuteAttachment`. |
 
-O componente também tem quatro propriedades de somente leitura, `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) e `IsOnTracker`.
+A API também expõe as propriedades `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) e `IsOnTracker`, todas de somente leitura.
 
-Durante o carregamento do conteúdo, `onAttach` e `onDeattach` também passam pelo filtro de eventos serializados do jogo.
+Ao carregar o conteúdo, o jogo também aplica o filtro de eventos serializados a `onAttach` e `onDeattach`.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) e [CVR Snapping Point](cvr-snapping-point).
+Consulte [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) e [CVR Snapping Point](cvr-snapping-point).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRAttachment` em `Assembly-CSharp.dll`.

@@ -1,59 +1,59 @@
 ---
 title: "CVR Mirror"
-description: "Spegelkomponent med inställningar för upplösning, reflekterade lager, bildintervall, ocklusionsgallring och pixelbelysning."
+description: "Renderar spegelbilder med inställningar för upplösning, lager, bildintervall, ocklusionsgallring och belysning per pixel."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-CVR Mirror renderar en plan spegelbild på den mesh där komponenten sitter. Utgå från en spegelprefab i CCK eller knappen **Setup Mirror** i Inspector och välj sedan vilka lager som ska synas i spegeln.
+Komponenten CVR Mirror renderar en plan spegelbild på objektets mesh. En spegelprefab från CCK eller knappen **Setup Mirror** i Inspector ger en grundkonfiguration där lagren som ska synas i spegeln sedan kan väljas.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Konfiguration
+## Spegelkonfiguration [#setup]
 
-Spegeln behöver en `MeshRenderer` och ett `MeshFilter` på samma GameObject. Om de saknas inaktiverar Inspector komponenten och visar två knappar.
+Spegelkomponenten behöver en `MeshRenderer` och en `MeshFilter` på samma GameObject. Om de komponenter som behövs saknas inaktiveras spegeln i Inspector, där två knappar visas för att konfigurera den.
 
 | Knapp | Resultat |
 |---|---|
-| **Setup Mirror** | Lägger till en quad med materialet `Mirror` och skalar ett objekt av enhetsstorlek till 3 gånger 2. Spegeln visar spelarna och världen (lagermask `3841`) och använder skyboxen som bakgrund. |
-| **Setup Cutout Mirror** | Gör samma sak med materialet `Mirror_Cutout`. Spegeln visar bara spelarna (`3840`) och använder en genomskinlig bakgrund. |
+| **Setup Mirror** | Lägger till en fyrhörning med materialet `Mirror` och skalar ett objekt i enhetsstorlek till 3 gånger 2. Spegeln visar både spelarna och världen (lagermask `3841`), med skyboxen som bakgrund. |
+| **Setup Cutout Mirror** | Gör motsvarande inställningar med materialet `Mirror_Cutout`, men använder en genomskinlig bakgrund och visar enbart spelarna (`3840`). |
 
-Det är den vita sidan av quaden som reflekterar. I redigeraren byts shadern på material som använder `FX/MirrorReflection` eller `Alpha Blend Interactive/MirrorReflection` till den inbyggda spegelshadern.
+Spegelbilden visas på fyrhörningens vita sida. I Unity-redigeraren får alla material som använder `FX/MirrorReflection` eller `Alpha Blend Interactive/MirrorReflection` i stället den inbyggda spegelshadern.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |---|---|---|---|
-| `m_DisablePixelLights` | `bool` | `true` | Stänger av realtidsbelysning per pixel medan spegelbilden renderas. |
-| `m_TextureSize` | `int` | `4096` | Maximal storlek på spegeltexturen. Skärmstorleken och inställningen **max mirror resolution** hos den som tittar sätter också gränser. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Lager som spegelkameran renderar. **Reflect Players** väljer `PlayerLocal`, `PlayerClone`, `PlayerNetwork` och `MirrorReflection`. **Reflect Players & World** lägger till `Default`. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Använder Unitys ocklusionsgallring för spegelkameran. Inställningen är alltid av för äldre speglar. |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) eller `Color` (2). |
-| `m_CustomSkybox` | `Material` | inget | Skybox i läget `Skybox`. Om fältet är tomt är spegelkamerans egen skyboxkomponent inaktiverad. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Bakgrund i läget `Color`. Välj en helt genomskinlig färg om spegeln bara ska visa spelarna. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Förskjuter spegelbildens klippplan från spegelytan. |
-| `m_framesNeededToUpdate` | `int` | `0` | Bildintervall för omrendering. `0` eller `1` renderar varje bildruta, `2` varannan och så vidare. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` på nya komponenter | När inställningen är av behandlas spegeln som en äldre spegel (se nedan). Den är på för speglar du lägger till. |
+| `m_DisablePixelLights` | `bool` | `true` | Inaktiverar realtidsljus som beräknas per pixel under renderingen av spegelbilden. |
+| `m_TextureSize` | `int` | `4096` | Spegeltexturens maximala storlek, som också begränsas av storleken på spelarens skärm och spelarens inställning **max mirror resolution**. |
+| `m_ReflectLayers` | `LayerMask` | Everything | De lager som spegelkameran renderar. **Reflect Players** väljer `PlayerLocal`, `PlayerClone`, `PlayerNetwork` och `MirrorReflection`, medan **Reflect Players & World** även tar med `Default`. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Styr om spegelkameran använder Unitys ocklusionsgallring. För speglar med äldre beteende är gallringen alltid avstängd. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | Bakgrundsläge med alternativen `Skybox` (1) och `Color` (2). |
+| `m_CustomSkybox` | `Material` | inget | Skyboxen som används i läget `Skybox`. Ett tomt fält gör att spegelkamerans egen Skybox-komponent inaktiveras. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Bakgrundsfärg i läget `Color`. En spegel som bara ska visa spelarna behöver en helt genomskinlig bakgrundsfärg. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Förskjutning av spegelbildens klippplan från spegelytan. |
+| `m_framesNeededToUpdate` | `int` | `0` | Intervall i bildrutor mellan renderingarna. Värdena `0` och `1` ger en ny spegelbild varje bildruta, `2` varannan bildruta och så vidare. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` på nya komponenter | En avstängd inställning gör att spegeln får det äldre beteendet som beskrivs nedan. Inställningen är på när en ny spegel läggs till. |
 
-## Äldre speglar
+## Speglar med äldre beteende [#legacy-mirrors]
 
-På speglar i äldre innehåll är `m_ignoreLegacyBehaviour` av. Vid `Start` stänger spelet av ocklusionsgallringen, återställer klippplanets förskjutning till `0.001`, tar bort lagren `UI` (5) och `CVRReserved3` (15) från lagermasken och ser till att `PlayerLocal` (8), `PlayerClone` (9) och `PlayerNetwork` (10) ingår.
+På speglar från äldre innehåll är `m_ignoreLegacyBehaviour` avstängd. Vid `Start` stänger spelet av ocklusionsgallringen och återställer klippplanets förskjutning till `0.001`. Spelet tar också bort `UI` (5) och `CVRReserved3` (15) från lagermasken och ser till att `PlayerLocal` (8), `PlayerClone` (9) och `PlayerNetwork` (10) ingår.
 
-För sådana speglar visar Inspector varningen **Legacy** och knappen **Upgrade**. Vid uppgradering ändras lagren på samma sätt en gång och `m_ignoreLegacyBehaviour` slås på. Därefter kan du ändra lagren fritt.
+För de här speglarna visas varningen **Legacy** tillsammans med knappen **Upgrade** i Inspector. Knappen gör samma lagerändringar en gång och slår på `m_ignoreLegacyBehaviour`, så att lagren därefter kan ändras fritt.
 
-## Beteende vid körtid
+## Beteende vid körning [#runtime-behaviour]
 
-Speglar i världen flyttas till lager `14` (`CVRReserved2`), som tas bort ur deras lagermask så att de inte speglar varandra. Spegeln vid helkroppskalibrering använder lager `15`. Spegeln renderas bara för kameror som ser lagret och bara om både renderaren och materialet är aktiva.
+Världens speglar flyttas till lager `14` (`CVRReserved2`), som samtidigt tas bort ur deras lagermask så att de inte speglar varandra. Spegeln som visas vid helkroppskalibrering ligger i stället på lager `15`. En spegel renderas bara för kameror som kan se spegelns lager, och då bara om både renderaren och materialet är aktiva.
 
-Spegelbilden renderas till tillfälliga `ARGBHalf`-texturer, en per öga, som binds till `_ReflectionTexLeft` och `_ReflectionTexRight`. Utan stereorendering hoppas höger öga över. MSAA styrs av inställningen **mirror MSAA** hos den som tittar. Vid `0` följer den kamerans måltextur eller projektets kvalitetsinställningar. Om någon av de två spegelinställningarna ändras allokeras texturerna på nytt.
+Spegelbilden renderas till en tillfällig `ARGBHalf`-textur per öga, med bindningarna `_ReflectionTexLeft` och `_ReflectionTexRight`. Höger öga utelämnas vid rendering utan stereo. MSAA styrs av spelarens inställning **mirror MSAA**. Med värdet `0` hämtas MSAA i stället från kamerans måltextur eller projektets kvalitetsinställningar. Om någon av de två spegelinställningarna ändras allokeras texturerna på nytt.
 
-Spegeln registreras även i systemet för ögonrörelser, så att avatarer kan titta på spelare de ser i spegeln. Inspector i CCK varnar om du låter en spegel med det nyare beteendet visa lagret `Camera Only` (12).
+Eftersom spegeln registreras i systemet för ögonrörelser kan avatarer rikta blicken mot spelare som syns i spegeln. I CCK visas en varning i Inspector om en spegel med det nyare beteendet reflekterar lagret `Camera Only` (12).
 
-## Relaterat
+## Vidare läsning [#related]
 
-Se [CVR Camera Helper](cvr-camera-helper) och [CVR Skybox Manipulator](cvr-skybox-manipulator).
+Se även [CVR Camera Helper](cvr-camera-helper) och [CVR Skybox Manipulator](cvr-skybox-manipulator).
 
-## Källa
+## Källa [#source]
 
 `CVRMirror` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_CVRMirrorEditor` i `Assembly-CSharp-Editor.dll`.

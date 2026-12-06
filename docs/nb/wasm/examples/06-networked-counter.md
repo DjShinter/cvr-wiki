@@ -1,18 +1,18 @@
 ---
 title: "06: Nettverkssynkronisert teller"
-description: En felles teller for alle i instansen. Spilleren med lavest nettverks-ID styrer telleren og sender Reliable-oppdateringer som pakkes med BufferWriter og leses med BufferReader.
+description: En teller som alle i instansen deler. Spilleren med lavest nettverks-ID styrer telleren og sender Reliable-oppdateringer som pakkes med BufferWriter og leses med BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-Her deler du verdien fra klikktelleren med alle i instansen. Én spiller har autoritet til å endre `count` og sende verdien til alle. De andre klientene bruker `Reliable`-oppdateringene de får fra den spilleren. Eksemplet bruker `Networking.SendMessage`, `Networking.OnReceiveMessage` og `BufferWriter` / `BufferReader` til å pakke og sende data, og `OnPlayerLeft` til å overføre autoriteten.
+Dette eksemplet bygger videre på klikktelleren ved å dele tellerverdien med alle i instansen. Spilleren med styringsrett endrer `count` og sender verdien til alle, mens de andre klientene oppdaterer telleren med `Reliable`-meldingene de får fra den spilleren. Skriptet sender og mottar med `Networking.SendMessage` og `Networking.OnReceiveMessage`, pakker og leser data med `BufferWriter` og `BufferReader` og bruker `OnPlayerLeft` til å overføre styringsretten.
 
-## Sceneoppsett (verdenskontekst)
+## Sceneoppsett i verdenskontekst [#scene-setup-world-context]
 
-Sett opp scenen som i [02: Klikkteller](02-click-counter.md), med en Canvas, én eller to Button-komponenter og en `TextMeshProUGUI` som viser verdien. Koble knappene til `OnClicked` og `OnResetClicked`, og bruk `NetworkedCounter` som komponent i stedet for `ClickCounter`.
+Sett opp scenen som i [02: Klikkteller](02-click-counter.md) med en Canvas-komponent, én eller to Button-komponenter og en `TextMeshProUGUI`-komponent som viser tellerverdien. Koble knappene til `OnClicked` og `OnResetClicked`, og bruk komponenten `NetworkedCounter` der klikktelleren bruker `ClickCounter`.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using System;
@@ -121,47 +121,47 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Kildefila er `examples/06_NetworkedCounter.cs`.
+Kildefilen for eksemplet er `examples/06_NetworkedCounter.cs`.
 
-## Slik velges spilleren med autoritet
+## Valg og overføring av styringsrett [#the-authority-pattern]
 
-To feil er spesielt vanskelige å håndtere i nettverksskript. Når alle kan endre tilstanden, kan klientene ende opp med ulike verdier, eller den siste skrivingen kan overskrive de andre. Klienter uten autoritet kan også sende meldinger som de andre klientene godtar.
+To typer feil er særlig vanskelige å håndtere i nettverksskript. Hvis alle kan endre den samme tilstanden, kan oppdateringene komme i konflikt, klientene ende med ulike verdier eller resultatet avhenge av hvem som skriver sist. Det skaper også problemer hvis klienter uten styringsrett sender meldinger som de andre klientene godtar.
 
-Her får bare én spiller skrive til tilstanden. `Networking.GetInstanceOwner()` er foreløpig en plassholder som ikke returnerer en faktisk spiller, så en sammenligning med `LocalPlayer.PlayerObject` blir aldri sann. Hver klient finner selv ut hvem som har autoritet. `GetAuthority` går gjennom `Player.GetAllPlayers()` (de andre spillerne og deg) og returnerer spilleren med lavest nettverks-ID. Tjeneren tildeler nettverks-ID-ene, og de er like på alle klienter. Alle kommer dermed fram til samme spiller uten å sende meldinger. Rekkefølgen i lista kan variere, så skriptet sammenligner ID-er framfor å velge den første oppføringen.
+Skriptet unngår begge problemene ved å la én spiller styre telleren. `Networking.GetInstanceOwner()` virker som et naturlig valg, men i gjeldende spillbuild er metoden en plassholder som ikke returnerer noen faktisk spiller. Sammenligningen med `LocalPlayer.PlayerObject` blir derfor aldri sann på noen klient. Hver klient finner selv spilleren med styringsrett ved at `GetAuthority` går gjennom `Player.GetAllPlayers()`, som omfatter både den lokale spilleren og de andre spillerne, og returnerer spilleren med lavest nettverks-ID. Serveren tildeler ID-ene, som er de samme på alle klienter. Dermed kommer klientene frem til samme spiller uten å utveksle meldinger. Rekkefølgen på spillerne kan variere mellom klientene, så skriptet sammenligner ID-ene for å velge riktig spiller.
 
-Fire deler av koden bruker dette valget.
+Fire deler av skriptet bygger på dette valget.
 
-1. Bare spilleren med autoritet får skrive lokalt. `OnClicked` og `OnResetClicked` avsluttes med en gang hvis `IsAuthority()` er usann. Klikk på andre klienter har derfor ingen effekt.
-2. Skriptet sjekker innkommende meldinger. `HandleMessage` forkaster meldinger der `sender` er en annen spiller enn den `GetAuthority()` returnerer.
-3. Nye spillere får gjeldende verdi. I `OnPlayerJoined` sender spilleren med autoritet tellerverdien til alle, slik at den nye spilleren får den.
-4. Når autoriteten overføres, synkroniseres telleren på nytt. `OnPlayerLeft` kaller `IsAuthority(player)` med spilleren som er på vei ut av instansen. Argumentet `ignore` utelater spilleren, som fortsatt kan stå i lista mens hendelsen behandles. Klienten som overtar autoriteten, sender straks sin verdi til alle.
+1. Bare klienten med styringsrett kan endre verdien lokalt. `OnClicked` og `OnResetClicked` avsluttes straks hvis `IsAuthority()` er usann, slik at klikk på andre klienter ikke får noen virkning.
+2. Skriptet kontrollerer avsenderen av innkommende meldinger. `HandleMessage` forkaster meldingen hvis `sender` er en annen spiller enn den `GetAuthority()` returnerer.
+3. Når en spiller blir med, sender spilleren med styringsrett den gjeldende tellerverdien til alle i `OnPlayerJoined`, slik at også den nye spilleren får verdien.
+4. Når en annen spiller får styringsrett, synkroniserer skriptet telleren på nytt. `OnPlayerLeft` kaller `IsAuthority(player)`. Argumentet `ignore` utelater spilleren som forlater instansen, siden spilleren fortsatt kan stå i listen mens hendelsen behandles. Klienten som overtar styringen, sender straks sin verdi, slik at alle klientene får samme tellerverdi.
 
-## Serialisering med BufferWriter og BufferReader
+## Serialisering med BufferWriter og BufferReader [#serialization-with-bufferwriter-and-bufferreader]
 
-Meldingen bruker dette nettverksformatet.
+Meldingen har følgende nettverksformat.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` låner tabellen den skriver til, fra en felles tabellpool. Deklarasjonen med `using var` leverer den tilbake når meldingen er sendt. `Networking.SendMessage(BufferWriter, ...)` sender bare bytene som hittil er skrevet (`writer.Span`). Hos mottakeren leser `BufferReader`, som er en `ref struct`, direkte fra `Span<byte>` som verten sender inn, uten å kopiere dataene. [Bufferleser og bufferskriver](../api/buffer-reader-writer.md) beskriver hvordan dataene pakkes.
+`BufferWriter` låner tabellen den skriver til, fra en felles tabellpool. Deklarasjonen med `using var` sørger for at tabellen leveres tilbake når meldingen er sendt. `Networking.SendMessage(BufferWriter, ...)` sender bare den delen av bufferen som er skrevet så langt (`writer.Span`). Hos mottakeren leser `BufferReader`, som er en `ref struct`, direkte fra `Span<byte>` som verten gir den, uten å kopiere dataene. [Bufferleser og bufferskriver](../api/buffer-reader-writer.md) beskriver pakkeformatet.
 
-En byte som angir meldingstypen, lar deg utvide protokollen uten at eldre mottakere slutter å virke. Du kan for eksempel definere `MSG_RESET = 2` og `MSG_SNAPSHOT = 3` for nye meldinger. Hendelsesbehandleren hopper over ukjente meldingstyper.
+Meldingskoden på én byte gjør det mulig å utvide protokollen uten å bryte kompatibiliteten med eldre mottakere. For nye meldingstyper kan du for eksempel definere `MSG_RESET = 2` og `MSG_SNAPSHOT = 3`, siden hendelsesbehandleren ignorerer ukjente meldingskoder.
 
-## Valg av SendType
+## Valg av SendType [#sendtype-choice]
 
-Knappeklikk er enkelthendelser. Bruk `SendType.Reliable` for å sikre at alle klienter mottar hver oppdatering i riktig rekkefølge. For en kontinuerlig strøm, som en posisjon for hvert bilde, bruker du `SendType.Unreliable` eller `SendType.UnreliableSequenced`.
+Knappeklikk er enkelthendelser, så skriptet bruker `SendType.Reliable` for å sikre at alle klientene mottar hver oppdatering i riktig rekkefølge. Bruk `SendType.Unreliable` eller `SendType.UnreliableSequenced` for kontinuerlige datastrømmer, for eksempel når en posisjon sendes for hvert bilde.
 
-## Tillatelsesmodell
+## Tillatelsesmodell [#permission-model]
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` og `LocalPlayer.PlayerObject` kjører uten tilgangskontroll og har bindinger for verdener og rekvisitter. Utgående trafikk har en grense per virtuell maskin. [Nettverk](../networking.md) beskriver grensene, sendetypene og hvordan du velger mottakere.
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` og `LocalPlayer.PlayerObject` har bindinger for verdener og propper og kjører uten tilgangskontroll. Utgående trafikk begrenses per virtuell maskin. [Nettverk](../networking.md) beskriver grensene, sendetypene og hvordan meldinger adresseres.
 
-## Bygg videre
+## Utvidelser av eksemplet [#extending-it]
 
-For tellere per spiller trenger du ingen felles autoritet. Bruk en `Dictionary<short, int>` med `Player.GetNetworkId()` som nøkkel, og la hver spiller sende sin egen verdi til alle.
+Hvis hver spiller har sin egen teller, trengs ingen felles styringsrett. Bruk en `Dictionary<short, int>` med `Player.GetNetworkId()` som nøkkel, og la hver spiller sende sin egen verdi til alle.
 
-Når noen blir med, sender skriptet verdien til alle. Det koster lite for ett heltall. Hvis du har mer tilstand å synkronisere, kan du la spilleren med autoritet sende `MSG_COUNT` bare til `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Verdenen kan fortsatt være under innlasting hos den nye spilleren. Det er mer pålitelig å la den nye spillerens klient be om verdien fra sin egen `Start`.
+Skriptet sender tellerverdien til alle hver gang en spiller blir med, noe som koster lite når meldingen bare inneholder ett heltall. Hvis det er mer tilstand å synkronisere, kan spilleren med styringsrett sende `MSG_COUNT` bare til `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Verdenen kan fortsatt være under innlasting på klienten til den nye spilleren, så det er mer pålitelig å la den klienten be om verdien fra sin egen `Start`.
 
-Hvis spillerne klikker fort, kan du bruke `Time.time` til å samle raske klikk i færre meldinger. Vil du vise klikket med én gang i brukergrensesnittet, kan du la de andre klientene sende en forespørsel om å telle klikket. Spilleren med autoritet oppdaterer telleren og sender resultatet til alle.
+Hvis spillerne klikker raskt, kan du bruke `Time.time` til å samle klikk som kommer tett, i færre meldinger. Hvis brukergrensesnittet skal vise oppdateringen før den er bekreftet, kan de andre klientene sende klikket som en forespørsel til spilleren som styrer telleren. Denne spilleren oppdaterer så telleren og sender resultatet til alle.
 
-[Hendelser](../events.md) beskriver `OnPlayerJoined`, `OnPlayerLeft` og delegaten `Networking.OnReceiveMessage`, og [Nettverk](../networking.md) forklarer hvordan du velger hvem som har autoritet.
+[Hendelser](../events.md) beskriver `OnPlayerJoined`, `OnPlayerLeft` og delegaten `Networking.OnReceiveMessage`. I [Nettverk](../networking.md) finner du en nærmere forklaring på hvordan styringsretten fordeles.

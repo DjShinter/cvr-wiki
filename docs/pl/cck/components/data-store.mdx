@@ -1,29 +1,29 @@
 ---
 title: "CVR Data Store"
-description: "Magazyn par klucz i wartość, który wypełniasz w panelu Inspector. Podczas działania gry dane trafiają do słownika, w którym skrypty mogą odczytywać i zmieniać wartości określonych typów."
+description: "Magazyn klucz-wartość konfigurowany w panelu Inspector. W grze dane trafiają do słownika, w którym kod może odczytywać i zmieniać wartości określonych typów."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-W komponencie `CVRDataStore` możesz nadać nazwy wartościom i określić ich typy w panelu Inspector. Możesz wpisać liczby, ciągi znaków, wektory, kolory, odwołania do obiektów i tablice dowolnego z tych typów. Podczas działania gra tworzy z tej listy słownik w komponencie. Skrypty mogą odczytywać i zmieniać jego zawartość. Gra nie zapisuje ani nie synchronizuje danych ze słownika.
+Komponent `CVRDataStore` przechowuje listę wpisów, którym w panelu Inspector można przypisać nazwy, typy i wartości. Wartością może być liczba, ciąg znaków, wektor, kolor, odwołanie do obiektu lub tablica wartości dowolnego z tych typów. Podczas działania gry komponent tworzy z listy słownik, którego zawartość kod może odczytywać i zmieniać. Gra nie zapisuje ani nie synchronizuje zawartości słownika.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Inspector
+## Ustawienia w panelu Inspector [#inspector]
 
-W panelu Inspector znajdziesz listę Data Store Items, na której możesz zmieniać kolejność wpisów. Każdy wpis zawiera poniższe pola.
+Lista Data Store Items w panelu Inspector pozwala zmieniać kolejność wpisów, a pola dostępne dla każdego wpisu opisuje tabela.
 
 | Pole | Opis |
 |---|---|
-| `key` | Nazwa wartości. Nowy wpis ma nazwę `NewKey`. |
-| `type` | Jeden z obsługiwanych typów wymienionych poniżej. |
-| `isArray` | Przełącznik Array. Po wyłączeniu przechowuje pojedynczą wartość, a po włączeniu tablicę wartości danego typu. |
-| value | Wartość lub elementy tablicy. W przypadku obiektów Unity możesz wskazać obiekt GameObject lub jeden z jego komponentów. |
+| `key` | Nazwa wartości, domyślnie `NewKey` dla nowego wpisu. |
+| `type` | Typ wartości wybrany spośród obsługiwanych typów podanych poniżej. |
+| `isArray` | Przy wyłączonym przełączniku Array wpis przechowuje pojedynczą wartość, a przy włączonym przechowuje tablicę wartości wybranego typu. |
+| value | Pojedyncza wartość lub elementy tablicy. W przypadku obiektów Unity pole wyboru pozwala wskazać obiekt GameObject albo jeden z jego komponentów. |
 
-Edytowana lista istnieje tylko w edytorze. Podczas walidacji komponent zapisuje wpisy w postaci zserializowanej w `serializedBytes`, a odwołania do obiektów w `serializedUnityObjects`.
+Lista w postaci widocznej w panelu Inspector istnieje tylko w edytorze. Podczas walidacji komponent pakuje wpisy do swoich zserializowanych danych w `serializedBytes`, a odwołania do obiektów zapisuje w `serializedUnityObjects`.
 
-### Obsługiwane typy
+### Obsługiwane typy [#supported-types]
 
 | Typ | Pojedyncza wartość | Tablica |
 |---|---|---|
@@ -45,23 +45,23 @@ Edytowana lista istnieje tylko w edytorze. Podczas walidacji komponent zapisuje 
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API dostępne podczas działania
+## API dostępne w grze [#runtime-api]
 
-Podczas deserializacji komponent odtwarza słownik wartości określonych typów. Masz do niego dostęp przez poniższe metody publiczne.
+Podczas deserializacji komponent rozpakowuje dane do słownika zachowującego typ każdej wartości. Dostęp do słownika zapewniają poniższe metody publiczne.
 
 | Metoda | Opis |
 |---|---|
-| `bool SetValue<T>(string key, T value)` | Dodaje klucz lub aktualizuje jego wartość, jeśli zapisany typ to dokładnie `T`. Przy niezgodnych typach zwraca `false`. |
-| `bool SetValueForce<T>(string key, T value)` | Ustawia wartość klucza i w razie potrzeby zmienia zapisany typ. |
-| `bool TryGetValue<T>(string key, out T value)` | Odczytuje wartość, jeśli klucz istnieje i typ się zgadza. |
-| `bool HasKey(string key)` | Sprawdza, czy klucz istnieje. |
-| `bool HasKey<T>(string key)` | Sprawdza, czy klucz istnieje i ma typ `T`. |
-| `bool RemoveKey(string key)` | Usuwa klucz. |
-| `void Clear()` | Usuwa wszystkie klucze. |
-| `string[] GetAllKeys()` | Zwraca wszystkie aktualne klucze. |
-| `Type GetValueType(string key)` | Zwraca typ zapisany dla klucza lub `null`, jeśli klucz nie istnieje. |
+| `bool SetValue<T>(string key, T value)` | Dodaje nowy klucz albo aktualizuje wartość istniejącego klucza, jeśli zapisany typ to dokładnie `T`. W przypadku niezgodności typów zwraca `false`. |
+| `bool SetValueForce<T>(string key, T value)` | Ustawia wartość pod kluczem, w razie niezgodności zastępując również zapisany typ. |
+| `bool TryGetValue<T>(string key, out T value)` | Odczytuje wartość pod istniejącym kluczem, o ile typ jest zgodny. |
+| `bool HasKey(string key)` | Sprawdza obecność klucza w słowniku. |
+| `bool HasKey<T>(string key)` | Sprawdza, czy pod danym kluczem zapisano wartość typu `T`. |
+| `bool RemoveKey(string key)` | Usuwa wskazany klucz ze słownika. |
+| `void Clear()` | Czyści słownik ze wszystkich kluczy. |
+| `string[] GetAllKeys()` | Zwraca wszystkie klucze obecne w słowniku. |
+| `Type GetValueType(string key)` | Zwraca typ wartości zapisanej pod danym kluczem lub `null`, gdy klucza nie ma w słowniku. |
 
-Typ musi się dokładnie zgadzać z wyjątkiem obiektów Unity. Zapisany obiekt pasuje do dowolnego typu z rodziny `UnityEngine.Object`, więc możesz go odczytać jako konkretny typ, którego potrzebujesz.
+Typy muszą się dokładnie zgadzać, z wyjątkiem obiektów Unity. Zapisany obiekt pasuje do każdego typu z rodziny `UnityEngine.Object`, więc przy odczycie można wskazać konkretny typ obiektu.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## Działanie
+## Działanie [#behaviour]
 
-Wartości należą do jednej instancji komponentu. Zmiany nie są przesyłane przez sieć i przepadają, gdy gra usunie zawartość z pamięci.
+Każda instancja komponentu ma własny zestaw wartości, a zmiany nie są synchronizowane przez sieć i znikają, gdy gra usuwa zawartość z pamięci.
 
-Deskryptory zawartości dają ci bezpośredni dostęp do słownika na tym samym obiekcie GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) i [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` i `CVRWorld`) mają właściwość `DataStore`, która zwraca `CVRDataStore` przypisany do ich obiektu GameObject lub `null`, jeśli go tam nie ma.
+Główne komponenty zawartości udostępniają magazyn danych z tego samego obiektu GameObject. Każdy z komponentów [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) i [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` i `CVRWorld`) ma właściwość `DataStore`, która zwraca komponent `CVRDataStore` z tego obiektu lub `null`, jeśli go tam nie ma.
 
-Gra ma też przeciążenia metod `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` i `Clear` przeznaczone dla Lua. Konwertują wartości między typami Lua a typami zapisanymi w słowniku i zwracają tablice do Lua w postaci tabel. W tej kompilacji typ opakowujący `CVRDataStore` w Lua udostępnia tylko standardowe składowe komponentu. Sprawdź powiązania Lua, zanim użyjesz tych przeciążeń.
+Gra zawiera również przeciążenia metod `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` i `Clear` przeznaczone dla Lua. Przeciążenia konwertują wartości między typami Lua a typami przechowywanymi w słowniku, a przy odczycie wpisów tablicowych zwracają tablice Lua. W tym buildzie klasa opakowująca `CVRDataStore` po stronie Lua udostępnia jednak tylko standardowe składowe komponentu, więc przed użyciem tych przeciążeń sprawdź powiązania Lua.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Jeśli potrzebujesz jednej wartości zmiennoprzecinkowej, do której mają dostęp obiekty interaktywne i strumienie parametrów, zobacz [CVR Variable Buffer](cvr-variable-buffer). Kod znajdziesz w `ABI.CCK.Components.CVRDataStore` i `ABI_RC.Core.Base.UGCDescriptor` w `Assembly-CSharp.dll` oraz w `CVRDataStoreEditor` w `Assembly-CSharp-Editor.dll`.
+Komponent [CVR Variable Buffer](cvr-variable-buffer) przechowuje pojedynczą wartość zmiennoprzecinkową, którą mogą odczytywać i zapisywać komponenty interaktywne oraz strumienie parametrów. Typy `ABI.CCK.Components.CVRDataStore` i `ABI_RC.Core.Base.UGCDescriptor` znajdują się w `Assembly-CSharp.dll`, a typ `CVRDataStoreEditor` w `Assembly-CSharp-Editor.dll`.

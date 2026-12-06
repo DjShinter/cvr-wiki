@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "مكوّن قديم وفارغ لمزامنة Timeline، يخفيه CCK وتزيله اللعبة عند التحميل."
+description: "مكوّن فارغ من نظام مزامنة Timeline القديم، يخفيه CCK وتزيله اللعبة عند تحميل المحتوى."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-يحتفظ CCK بالمكوّن الفارغ CVR Timeline Sync حتى تظل المشاهد القديمة قابلة للتحميل. لا ينفّذ المكوّن أي إجراء، وتزيله اللعبة من المحتوى عند تحميله.
+يحتفظ CCK بمكوّن CVR Timeline Sync لكي تظلّ المشاهد القديمة قابلة للتحميل. المكوّن فارغ ولا ينفّذ أي إجراء، وتزيله اللعبة عند تحميل المحتوى.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="غير مسموح به" variant="caution" />
 
-## الحالة
+## الحالة [#status]
 
-صنف المكوّن في CCK بلا حقول، ويُسجّل باستخدام `[AddComponentMenu("")]`، لذا لا يظهر في قائمة Add Component رغم أنه لا يحمل وسم `Deprecated`. وفي اللعبة، لا يحتوي الصنف إلا على الدالة الفارغة `Start`. يزيل مرشّح المحتوى المكوّن عند التحميل لعدم وجود قاعدة تسمح به.
+يخلو صنف المكوّن في CCK من الحقول، ويُسجّل بالسمة `[AddComponentMenu("")]` التي تخفيه من قائمة Add Component، مع أنه لا يحمل وسم `Deprecated`. أما صنف المكوّن في اللعبة، فلا يضمّ سوى الدالة الفارغة `Start`، ويزيل مرشّح المحتوى المكوّن عند التحميل لغياب قاعدة تسمح به.
 
-لمزامنة الحالة، استخدم [CVR Object Sync](cvr-object-sync) أو نصًا برمجيًا.
+يمكن مزامنة الحالة بمكوّن [CVR Object Sync](cvr-object-sync) أو بنص برمجي.
 
-## المصدر
+## المصدر [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` في `Assembly-CSharp.dll`.
+صنف المكوّن هو `ABI.CCK.Components.CVRTimelineSync` في `Assembly-CSharp.dll`.

@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "Ancien composant de catalogue d’objets, masqué dans le menu Add Component et retiré par le jeu."
+description: "Ancien composant de catalogue d’objets que le CCK masque dans le menu Add Component et que le jeu supprime."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library est un ancien composant qui stocke les catégories et les entrées d’un catalogue d’objets. Vous ne pouvez pas l’ajouter depuis le menu et le jeu le retire au chargement. Évitez de l’utiliser dans vos nouveaux contenus.
+L’ancien composant CVR Object Library stocke les catégories et les entrées d’un catalogue d’objets. Comme il est absent du menu Add Component et que le jeu le supprime au chargement du contenu, évitez de l’utiliser dans de nouveaux contenus.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Non autorisé" variant="caution" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
 | `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Catégories, chacune avec `id` (`string`), `name` (`string`) et `image` (`Texture2D`). |
 | `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Entrées, chacune avec `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) et `guid` (`string`). |
 
-Vous pouvez toujours modifier les deux listes dans l’inspecteur du CCK. Les nouvelles catégories reçoivent un identifiant de la forme `b~<guid>`. Créez au moins une catégorie avant d’ajouter des entrées.
+Les deux listes restent modifiables dans l’Inspector du CCK, qui attribue à chaque nouvelle catégorie un identifiant de la forme `b~<guid>`. L’ajout d’entrées nécessite au moins une catégorie.
 
-## Statut
+## Statut [#status]
 
-L’attribut `[AddComponentMenu("")]` masque la classe dans le menu Add Component. Le CCK ne la signale pas comme `Deprecated`. Le filtre de contenu du jeu ne prévoit aucune règle pour cette classe, si bien que le jeu la supprime au chargement, quel que soit le type de contenu.
+La classe est déclarée avec l’attribut `[AddComponentMenu("")]`, qui la masque dans le menu Add Component. Le CCK ne lui attribue pas le statut `Deprecated`. Comme le filtre de contenu du jeu ne prévoit aucune règle pour cette classe, le jeu supprime le composant au chargement, quel que soit le type de contenu.
 
-## Source
+## Source [#source]
 
 | Type | Assembly |
 | --- | --- |

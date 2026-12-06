@@ -1,219 +1,219 @@
 ---
-title: 4.0.0 预览构建版本
-description: WASM CCK 的构建版本，从 4.0.0 Preview.11.WASM.1 到 Preview.27-WASM.27。
+title: CCK 4.0.0 预览构建版本
+description: WASM CCK 的预览构建版本，涵盖 4.0.0 Preview.11.WASM.1 至 Preview.27-WASM.27。
 tags: [wasm, changelog, history]
 sourceHash: "b4e4ff841386"
 ---
 
-这里记录封闭测试期间的预览构建版本，从首次提供 WASM 的版本到最后一个 `Preview.27` 构建版本。条目按发布时间排列，最新的在最后。
+本页按发布时间从早到晚记录封闭测试期间的各个预览版，范围从首次提供 WASM 的构建版本到最后一个 `Preview.27` 构建版本。
 
-## 4.0.0-Preview.11.WASM.1
+## 4.0.0-Preview.11.WASM.1 [#400-preview11wasm1]
 
-这是交给 WASM 封闭测试小组的首个构建版本。
+此版本是 WASM 封闭测试小组收到的首个构建版本。
 
 **开发者公告**
 
-新增 `CVRDataStore` 组件。它没有对脚本开放绑定，仅供模组开发者使用。`CVRParameterStream` 新增 `TimeSinceAFK`，`CVRInteractable` 新增 `DisplayGroupDetailPage`。构建面板新增全景预览，并重做了传送门的截图流程，以支持带深度信息的全景图。构建世界时会跳过显存用量验证。
+新增的 `CVRDataStore` 组件没有开放脚本绑定，仅供模组开发者使用。`CVRParameterStream` 新增 `TimeSinceAFK`，`CVRInteractable` 新增 `DisplayGroupDetailPage`。构建面板加入了全景预览，并调整了传送门全景图的拍摄流程，以支持新的带深度信息的全景图。构建世界时，CCK 会跳过显存用量验证。
 
-修复了 `CVRInteractable` 的网络 ID 冲突自动修复功能。上传流程有所调整，服务器会逐文件报告状态，新的上传端点支持更新变量和部分上传。重构了测试模式，现在会在触发生命周期事件之前处理内容。修复了 LTCGI 适配器在使用最新版 LTCGI 时出错的问题。
+修复了 `CVRInteractable` 自动解决网络 ID 冲突时的问题。上传流程也有调整，服务器现在会逐个文件报告状态，新上传端点支持变量更新和部分上传。重构后的测试模式会先处理内容，再触发生命周期事件。此次还修复了 LTCGI 适配器与最新版 LTCGI 搭配使用时的报错。
 
 **WASM**
 
-修复了 Play Mode 下的测试。`CVRInteractable` 可以调用 WASM 中的方法。以你的 `WasmBehaviour` 为目标调用 `TriggerScriptEvent`，并传入方法名。目标方法必须带有 `[ExternallyVisible]` 特性。WASM 模块现在会自动下载并解压到 `%APPDATA%`（后续版本改为 `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`）。
+修复了 Play Mode 下的测试问题。`CVRInteractable` 现在可以通过 `WasmBehaviour` 上的 `TriggerScriptEvent` 调用 WASM 方法，调用时须传入方法名，且目标方法必须带有 `[ExternallyVisible]` 特性。CCK 会自动将 WASM 模块下载并解压到 `%APPDATA%`，后续版本改用 `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`。
 
-**［已核实］** 随包提供 Wasmtime 22.0.0（`Packages/Wasmtime.22.0.0/`），包含 Windows、Linux、macOS-x64 和 macOS-arm64 的原生库。
+**［已核实］** 包内附带 Wasmtime 22.0.0（`Packages/Wasmtime.22.0.0/`），提供 Windows、Linux、macOS-x64 和 macOS-arm64 的原生库。
 
-## 4.0.0-Preview.11-WASM.2
-
-**开发者公告**
-
-修复了原场景被卸载后，世界既无法在本地测试，也无法在 Play Mode 测试的问题。**WASM** 新增了一个 `MenuItem`，可以用基础模板创建 `WasmBehaviour`。
-
-## 4.0.0-Preview.11-WASM.3
+## 4.0.0-Preview.11-WASM.2 [#400-preview11-wasm2]
 
 **开发者公告**
 
-**WASM** 更新模块，修复了 Interactable 无法正常使用的问题。
+原场景卸载会导致世界无法在本地或 Play Mode 中测试，此版本修复了该问题。**WASM**　新增 `MenuItem`，可通过菜单从基础模板创建 `WasmBehaviour`。
 
-## 4.0.0-Preview.11-WASM.4
-
-分支为 WASM，构建 ID 为 **20022802**。
+## 4.0.0-Preview.11-WASM.3 [#400-preview11-wasm3]
 
 **开发者公告**
 
-推迟 `EnvConfig` 的初始化，避免编辑器启动时因切换构建目标而崩溃。**WASM** 尝试修复世界构建版本无法正确初始化 WASM 的问题，涉及本地测试和常规上传。
+**WASM**　更新后的模块支持通过 Interactable 调用 WASM 方法。
 
-**［已核实］** 恢复了 `WasmScriptingBridge` 的初始化，后续处理事件的代码会用到它。
+## 4.0.0-Preview.11-WASM.4 [#400-preview11-wasm4]
 
-## 4.0.0-Preview.11-WASM.5
-
-分支为 WASM，构建 ID 为 **20023329**。
+WASM 分支的构建 ID 为 **20022802**。
 
 **开发者公告**
 
-接入了 `OnBecameVisible` 和 `OnBecameInvisible`。新增 `LocalPlayer.GetPosition()` 和 `GetRotation()`。
+将 `EnvConfig` 推迟到稍后初始化，避免编辑器启动期间切换构建目标时崩溃。**WASM**　尝试修复构建世界时 WASM 初始化异常的问题，涉及本地测试和常规上传两种情况。
 
-## 4.0.0-Preview.11-WASM.6
+**［已核实］** 已恢复 `WasmScriptingBridge` 的初始化，后续的事件处理代码会引用该桥接层。
 
-**开发者公告**
+## 4.0.0-Preview.11-WASM.5 [#400-preview11-wasm5]
 
-修复了构建世界时损坏目标场景光照贴图数据的问题。**WASM** 新增项目描述符组件。加入了初步的 Linux 支持，尚未测试。
-
-## 4.0.0-Preview.12-WASM.8
-
-跳过了 7（按存档记录，该版本从未公开发布）。
+WASM 分支的构建 ID 为 **20023329**。
 
 **开发者公告**
 
-**WASM** 修复了 `CCKWasmProjectDescriptor`。将它添加到内容根对象后，你就可以切换调试模式、指定必须编译的脚本、设置项目的编译常量，以及改用外部项目目录。继续修复了 Linux 支持方面的问题，并新增 Verbose Wasm Build 选项。
+接入 `OnBecameVisible` 和 `OnBecameInvisible` 两个事件，并新增 `LocalPlayer.GetPosition()` 和 `GetRotation()`。
 
-## 4.0.0-Preview.12-WASM.9
-
-**开发者公告**
-
-**WASM** 用修复后的 `WasmBinder` 重新生成链接代码，并更新了模块版本。
-
-## 4.0.0-Preview.12-WASM.10
-
-分支为 NAK（临时），构建 ID 为 **20249206**。
+## 4.0.0-Preview.11-WASM.6 [#400-preview11-wasm6]
 
 **开发者公告**
 
-新增 `LocalPlayer.Get/SetVelocity` 和 `LocalPlayer.Get/Set` 属性（位置、旋转和速度）。
+修复了构建世界时损坏目标场景光照贴图数据的问题。**WASM**　新增项目描述符组件。此版本可能已支持 Linux，尚未测试。
 
-修复了序列化源代码生成器的几个问题。命名空间中的 `WasmBehaviour` 现在可以正常工作，实例的自动实现属性可以正确处理，生成的影子类含有“无法序列化的类型”时导致的 AssetBundle 构建失败也已修复。
+## 4.0.0-Preview.12-WASM.8 [#400-preview12-wasm8]
 
-**［背景］** WASM 分支的构建配置出现了回归，因此这个版本临时从 `NAK` 分支发布。
-
-## 4.0.0-Preview.12-WASM.12
-
-跳过了 11。
+据存档记录，WASM.7 未公开发布，因此版本号直接跳至 WASM.8。
 
 **开发者公告**
 
-新增 `OnPortalCreated(Portal portal)` 和 `OnPortalDestroyed(Portal portal)` 事件。为 `CustomRenderTexture`、`Texture2DArray` 和 `Texture3D` 添加了绑定。
+**WASM**　修复了 `CCKWasmProjectDescriptor`。将该组件添加到内容根对象后，即可启用或关闭调试、指定必须纳入编译的脚本、设置项目编译常量，或改用外部项目目录。这一版还修复了若干 Linux 兼容问题，并新增 Verbose Wasm Build 选项。
 
-重做了 WasmBehaviour 的初始化、反序列化和方法调用，**WASM 模块端无需再为这些操作使用反射**。如果你仍需要反射，可以在项目描述符中打开 `Enable Reflection`。
-
-## 4.0.0-Preview.12-WASM.13
-
-分支为 WASM，构建 ID 为 **20599241**。
+## 4.0.0-Preview.12-WASM.9 [#400-preview12-wasm9]
 
 **开发者公告**
 
-修复了 `List<Object>` 和 `List<WasmBehaviour>` 的序列化。
+**WASM**　使用修复后的 `WasmBinder` 重新生成绑定代码，同时更新模块版本。
 
-## 4.0.0-Preview.12-WASM.14
+## 4.0.0-Preview.12-WASM.10 [#400-preview12-wasm10]
 
-分支为 WASM，构建 ID 为 **20599241**（沿用上一个版本的 ID）。
-
-**开发者公告**
-
-**引入权限系统。** 部分原有行为是有意禁用的，例如在道具和角色脚本中调用 `Instantiate`。其余大多是意外变化，因为当时的默认权限还无法适配所有绑定。
-
-绑定抛出的异常会转发到 WASM 模块内抛出，VM 可以继续运行。补上了结构体的序列化支持，并修复了 `[SerializeField]` 特性无法正常工作的问题。
-
-## 4.0.0-Preview.12-WASM.15
+此版本临时使用 NAK 分支，构建 ID 为 **20249206**。
 
 **开发者公告**
 
-修复了 `sbyte` 序列化失败的问题。默认构建的 WASM 模块不再包含 Unity 编辑器专用的特性（`ColorUsage`、`HideInInspector`、`Property`、`Space`、`Tooltip`、`Header`）。如需保留这些特性，可以定义 `UNITY_EDITOR_ATTRIBUTES`。
+新增 `LocalPlayer.Get/SetVelocity` 接口，以及 `LocalPlayer.Get/Set` 的位置、旋转和速度属性。
 
-## 4.0.0-Preview.13-WASM.16
+修复了生成序列化代码时的多个问题。声明在命名空间中的 `WasmBehaviour` 和实例自动实现属性现在都能正确处理，生成的影子类中出现“无法序列化的类型”而导致 AssetBundle 构建失败的问题也已修复。
 
-分支为 WASM，构建 ID 为 **20913710**。
+**［背景］** WASM 分支的构建配置出现回归，此版本因此临时改从 `NAK` 分支发布。
 
-**开发者公告**
+## 4.0.0-Preview.12-WASM.12 [#400-preview12-wasm12]
 
-调整了 `Instantiate`、`AddComponent` 和 `GetComponent` 对 `WasmBehaviour` 的处理。修复了 `GetComponent` 返回对象的实际类型与查到的组件类型不一致的问题。
-
-**新增 `CVRInput` API。** WASM 有了自己的输入模块，世界脚本和玩家自己角色上的脚本都可以设置输入。修复了 `FileStorage` 未创建工作目录的问题。
-
-## 4.0.0-Preview.13-WASM.17
-
-分支为 WASM，构建 ID 为 **20940079**。
+版本号跳过 WASM.11。
 
 **开发者公告**
 
-修复了 WASM 输入模块无法处理 VR 输入的问题。修复了 `FileStorage` 返回的文件带有空指针的问题。
+这一版新增 `OnPortalCreated(Portal portal)` 和 `OnPortalDestroyed(Portal portal)` 两个事件，并为 `CustomRenderTexture`、`Texture2DArray` 和 `Texture3D` 提供了绑定。
 
-## 4.0.0-Preview.13-WASM.18
+重做 WasmBehaviour 的初始化、反序列化和方法调用后，**这些操作在 WASM 模块内已不再依赖反射**。如仍需使用反射，可在项目描述符中启用新增的 `Enable Reflection` 选项。
 
-分支为 WASM，构建 ID 为 **21097861**。
+## 4.0.0-Preview.12-WASM.13 [#400-preview12-wasm13]
 
-**开发者公告**
-
-修复了计算着色器所需的 `GraphicsBuffer` 绑定。新增 `GeometryUtility` 和 `CVRCamera` 的绑定。为角色、道具和世界的脚本运行上下文新增编译常量（`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`）。
-
-## 4.0.0-Preview.13-WASM.18.1
+WASM 分支的构建 ID 为 **20599241**。
 
 **开发者公告**
 
-修复了 CCK 自带的 `Newtonsoft.Json` 程序集与其他 `Newtonsoft.Json` 程序集冲突的问题。
+现在可以正确序列化 `List<Object>` 和 `List<WasmBehaviour>`。
 
-## 4.0.0-Preview.16-WASM.18.1
+## 4.0.0-Preview.12-WASM.14 [#400-preview12-wasm14]
 
-**开发者公告**
-
-修复了 Unity 2022 各版本中的上传问题。
-
-## 4.0.0-Preview.16-WASM.19
+WASM 分支沿用上一版本的构建 ID **20599241**。
 
 **开发者公告**
 
-WASM 模块新增 `Unity.Mathematics`。修复了可序列化类型有多个分部声明时导致模块无法运行的问题。移除了几处运行时代码必须启用反射才能执行的限制。
+**引入权限系统。** 部分原有行为被有意禁用，例如道具和 avatar 脚本中的 `Instantiate` 调用。其余行为变化大多出乎预期，因为当时的默认权限还未覆盖所有绑定的需求。
 
-## 4.0.0-Preview.16-WASM.20
+绑定抛出的异常现在会转发给 WASM 模块，由模块抛出，虚拟机不会因此终止。此次还补上了此前遗漏的结构体序列化支持，并解决了 `[SerializeField]` 特性无法正常工作的问题。
 
-**开发者公告**
-
-修复了间接继承自 `WasmBehaviour` 的行为无法运行的问题。也为 `Object.Instantiate` 补上了无需反射即可运行的修复。
-
-## 4.0.0-Preview.16-WASM.20.1
+## 4.0.0-Preview.12-WASM.15 [#400-preview12-wasm15]
 
 **开发者公告**
 
-修复了游戏事件无法正常工作的问题。
+修复了 `sbyte` 无法序列化的问题。从此版本起，Unity 编辑器专用特性（`ColorUsage`、`HideInInspector`、`Property`、`Space`、`Tooltip`、`Header`）只有在定义了 `UNITY_EDITOR_ATTRIBUTES` 时才会纳入构建后的 WASM 模块。
 
-## 4.0.0-Preview.16-WASM.20.2
+## 4.0.0-Preview.13-WASM.16 [#400-preview13-wasm16]
 
-**开发者公告**
-
-修复了所有 `WasmBehaviour` 事件都无法正常工作的问题。
-
-## 4.0.0-Preview.16-WASM.21
+WASM 分支的构建 ID 为 **20913710**。
 
 **开发者公告**
 
-重做了序列化，并加入测试框架以发现回归问题。`WasmBehaviour` 现在支持序列化 `UnityEvent`。这些事件**只能在你自己的代码中使用**，适合封装进可拖放的预制件，让不用 WASM 的创作者也能接入。为 `GetComponent` 的相关方法补上了无需反射即可运行的修复。
+调整了 `Instantiate`、`AddComponent` 和 `GetComponent` 处理 `WasmBehaviour` 的方式，并修复了 `GetComponent` 返回对象的实际类型与查找到的组件类型不符的问题。
 
-## 4.0.0-Preview.22-WASM.22
+**新增 `CVRInput` API。** WASM 现在有独立的输入模块，世界脚本和本地 avatar 上的脚本均可设置输入。`FileStorage` 未创建工作目录的问题也已修复。
 
-分支为 WASM，构建 ID 为 **22346714**。
+## 4.0.0-Preview.13-WASM.17 [#400-preview13-wasm17]
 
-**开发者公告**
-
-新增 `ISerializableCallbackReceiver` 事件（OnBeforeSerialize 和 OnAfterDeserialize）。
-
-**新增 `WorldPermissions` API。** 你可以查询当前权限，每次会话可以申请更改一次。WasmBehaviour 新增 `OnWorldPermissionsChanged` 事件。**访问 `UserId` 和 `Username` 需要 User Identity 权限。** 文件存储受 File Storage、Read Raw Files 和 File Storage Limit 权限控制。世界的文件存储路径改为 `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`。新增 World Permissions 界面，可从 World Details 菜单进入 Permissions。世界可以通过 `WorldPermissions.RequestPermissions(...)` 每次会话弹出一次授权请求。
-
-网络玩家现在按 DarkRift 客户端 ID 识别，之前用的是玩家 GUID 的哈希值。重做了 WASM 访问管理器的句柄管理。**VM 的执行限制从 Wasmtime 的燃料机制改为 epoch 中断**，性能有所改善。序列化也做了重构，简化了实现并移除了魔法数字。
-
-## 4.0.0-Preview.27-WASM.23
-
-分支为 `feature_wasm`，构建 ID 为 **22724834**。
+WASM 分支的构建 ID 为 **20940079**。
 
 **开发者公告**
 
-新增三个供世界使用的 **Prop** API，即 `SetCollisionExcludeLayers(LayerMask mask)`、`GetCollisionExcludeLayers()` 和 `ResetCollisionExcludeLayers()`。角色侧也实现了这些接口，但绑定还不能正常使用。
+WASM 输入模块现在可以正常处理 VR 输入，`FileStorage` 返回的文件带有空指针的问题也已修复。
 
-## 4.0.0-Preview.27-WASM.24
+## 4.0.0-Preview.13-WASM.18 [#400-preview13-wasm18]
 
-分支为 `feature_wasm`，构建 ID 为 **22727107**。
+WASM 分支的构建 ID 为 **21097861**。
 
 **开发者公告**
 
-新增 **`WasmUtils` API**。
+修复了计算着色器依赖的 `GraphicsBuffer` 绑定，并加入 `GeometryUtility` 和 `CVRCamera` 的绑定。此次还增加了编译常量 `CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`，分别对应 avatar、道具和世界的脚本运行上下文。
+
+## 4.0.0-Preview.13-WASM.18.1 [#400-preview13-wasm181]
+
+**开发者公告**
+
+修复了 CCK 随附的 `Newtonsoft.Json` 程序集与其他 `Newtonsoft.Json` 程序集之间的冲突。
+
+## 4.0.0-Preview.16-WASM.18.1 [#400-preview16-wasm181]
+
+**开发者公告**
+
+修复了 Unity 2022 各版本中出现的上传问题。
+
+## 4.0.0-Preview.16-WASM.19 [#400-preview16-wasm19]
+
+**开发者公告**
+
+WASM 模块加入了 `Unity.Mathematics`，也解决了可序列化类型包含多个分部声明时模块无法运行的问题。原先必须启用反射才能执行的几条运行时代码路径也不再有这一限制。
+
+## 4.0.0-Preview.16-WASM.20 [#400-preview16-wasm20]
+
+**开发者公告**
+
+现在，间接继承自 `WasmBehaviour` 的脚本行为也能正常运行，`Object.Instantiate` 也得到相应修复，可在未启用反射时调用。
+
+## 4.0.0-Preview.16-WASM.20.1 [#400-preview16-wasm201]
+
+**开发者公告**
+
+游戏事件已恢复正常。
+
+## 4.0.0-Preview.16-WASM.20.2 [#400-preview16-wasm202]
+
+**开发者公告**
+
+此次修复涵盖了 `WasmBehaviour` 的全部事件，这些事件此前均无法正常工作。
+
+## 4.0.0-Preview.16-WASM.21 [#400-preview16-wasm21]
+
+**开发者公告**
+
+重做序列化逻辑，并加入测试框架以便发现回归。`WasmBehaviour` 现在支持序列化 `UnityEvent`，这类事件**仅供项目自身的代码使用**，主要用于制作可拖放的预制件，方便未使用 WASM 的创作者接入。此次还修复了 `GetComponent` 相关方法在未启用反射时无法运行的问题。
+
+## 4.0.0-Preview.22-WASM.22 [#400-preview22-wasm22]
+
+WASM 分支的构建 ID 为 **22346714**。
+
+**开发者公告**
+
+加入了 `ISerializableCallbackReceiver` 的 OnBeforeSerialize 和 OnAfterDeserialize 事件。
+
+**新增 `WorldPermissions` API。** 脚本可以查询当前权限，并在每次会话中申请更改一次。WasmBehaviour 也新增了 `OnWorldPermissionsChanged` 事件。**读取 `UserId` 和 `Username` 需要 User Identity 权限。** 文件存储受 File Storage、Read Raw Files 和 File Storage Limit 三项权限控制，世界的文件存储目录已迁至 `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage`。新增的 World Permissions 界面可通过 World Details 菜单下的 Permissions 打开。世界可以调用 `WorldPermissions.RequestPermissions(...)` 弹出授权请求，每次会话限一次。
+
+联网玩家的识别依据由玩家 GUID 的哈希值改为 DarkRift 客户端 ID，WASM 访问管理器的句柄管理也已重做。**虚拟机改用 Wasmtime 的 epoch 中断来限制执行**，取代此前的燃料机制以改善性能。此次还简化了序列化实现，并移除了魔法数字。
+
+## 4.0.0-Preview.27-WASM.23 [#400-preview27-wasm23]
+
+此版本来自 `feature_wasm` 分支，构建 ID 为 **22724834**。
+
+**开发者公告**
+
+世界脚本现在可以调用 **Prop** 的三个新接口，分别是 `SetCollisionExcludeLayers(LayerMask mask)`、`GetCollisionExcludeLayers()` 和 `ResetCollisionExcludeLayers()`。avatar 也已实现这些接口，但当时的绑定还不能正常使用。
+
+## 4.0.0-Preview.27-WASM.24 [#400-preview27-wasm24]
+
+此版本来自 `feature_wasm` 分支，构建 ID 为 **22727107**。
+
+**开发者公告**
+
+新增的 **`WasmUtils` API** 提供以下方法。
 
 | 签名 |
 | --- |
@@ -221,48 +221,48 @@ WASM 模块新增 `Unity.Mathematics`。修复了可序列化类型有多个分�
 | `CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` |
 | `CVRScriptOwnerContext GetOwnerContext()` |
 
-绑定抛出异常时，Unity 端的日志会写明绑定类。你不用再为模块中的每个调用都套上 try/catch 来定位问题。
+绑定抛出异常时，Unity 端会在日志中注明绑定类，因此无需在模块内为每个调用都加上 try/catch。
 
-## 4.0.0-Preview.27-WASM.25
+## 4.0.0-Preview.27-WASM.25 [#400-preview27-wasm25]
 
-分支为 `feature_wasm`，构建 ID 为 **22791065**。
+此版本来自 `feature_wasm` 分支，构建 ID 为 **22791065**。
 
 **开发者公告**
 
-**LocalPlayer** 新增以下成员，仅限世界使用。
+**LocalPlayer** 新增以下仅供世界脚本调用的成员。
 
 | 成员 | 说明 |
 | --- | --- |
-| `IgnoreCollision(Collider collider, bool ignore)` | 对该碰撞体与玩家的所有碰撞体调用 `Physics.IgnoreCollision`。 |
-| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | 传入的摄像机触发 `OnPreCull` 时，头部隐藏系统会隐藏本地玩家的头部。 |
-| `Respawn()` | 无 |
+| `IgnoreCollision(Collider collider, bool ignore)` | 对传入的碰撞体与玩家的每个碰撞体分别调用 `Physics.IgnoreCollision`。 |
+| `SetHeadHiddenCamera(Camera camera, bool hideHead)` | 指定摄像机触发 `OnPreCull` 时，头部隐藏系统会将本地玩家的头部隐藏。 |
+| `Respawn()` | 无补充说明 |
 
-新增仅限世界使用的 **WorldSettings** API，提供 `SetPropVisibility(bool)` 和 `SetPlayerVisibility(bool)`，效果分别与 `CVRWorld.SetPlayerPropVisibility` 和 `SetPlayerRemotePlayerVisibility` 相同。`FileStorage` 移除了已无实际用途的 `CanUseFileStorage` 和 `RequestUseFileStorage` 存根。
+新增的 **WorldSettings** API 仅供世界脚本使用，其中 `SetPropVisibility(bool)` 和 `SetPlayerVisibility(bool)` 的效果分别与 `CVRWorld.SetPlayerPropVisibility` 和 `SetPlayerRemotePlayerVisibility` 相同。此次还从 `FileStorage` 中移除了已无实际用途的 `CanUseFileStorage` 和 `RequestUseFileStorage` 存根。
 
-**［已核实］** 当前 CCK 的 `FileStorage` 适配层中已没有 `CanUseFileStorage` 和 `RequestUseFileStorage` 这两个辅助方法。调用 `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` 申请权限，再在 `OnWorldPermissionsChanged` 中检查 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`，取得权限后再操作文件。
+**［已核实］** 当前 CCK 的 `FileStorage` 适配层已移除 `CanUseFileStorage` 和 `RequestUseFileStorage`。调用 `WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` 申请权限，在 `OnWorldPermissionsChanged` 中检查 `WorldPermissions.CurrentPermissions.FileStorageApiAllowed`，仅在获准后使用文件存储。
 
-## 4.0.0-Preview.27-WASM.26
+## 4.0.0-Preview.27-WASM.26 [#400-preview27-wasm26]
 
-分支为 `feature_wasm`，构建 ID 为 **22792582**。
+此版本来自 `feature_wasm` 分支，构建 ID 为 **22792582**。
 
 **开发者公告**
 
 | API | 成员 | 说明 |
 | --- | --- | --- |
-| **LocalPlayer**（仅限世界） | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | 比先后调用 `SetPosition` 和 `SetRotation` 更高效，结果也更可预期。设为 `updateGround = true` 可重新计算玩家与地面或平台的依附关系。 |
-| **LocalPlayer**（仅限世界） | `SignalDiscontinuity()` | 移动玩家后调用。角色的动态组件和远端玩家的插值都会跳过中间的移动过程，让本地和远端看到的玩家都直接出现在新位置。 |
-| **Networking** | `long GetServerStartTime()` | 服务器启动时的 Unix 时间戳（毫秒）。 |
-| **Networking** | `long GetServerUptime()` | 服务器已运行的时长（毫秒）。 |
+| **LocalPlayer**（仅限世界） | `SetPositionAndRotation(Vector3 position, Quaternion rotation, bool updateGround = false)` | 相较于连续调用 `SetPosition` 和 `SetRotation`，此方法效率更高，结果也更可预测。传入 `updateGround = true` 即可重新计算玩家附着于地面或平台的状态。 |
+| **LocalPlayer**（仅限世界） | `SignalDiscontinuity()` | 移动玩家后调用，让 avatar 的动态组件和远端客户端对该玩家的插值都跳过中间的移动过程。这样，本地和远端客户端看到的玩家都会直接出现在新位置。 |
+| **Networking** | `long GetServerStartTime()` | 服务器启动时刻对应的 Unix 时间戳，单位为毫秒。 |
+| **Networking** | `long GetServerUptime()` | 自服务器启动以来经过的时间，单位为毫秒。 |
 
-## 4.0.0-Preview.27-WASM.27
+## 4.0.0-Preview.27-WASM.27 [#400-preview27-wasm27]
 
-分支为 `feature_wasm`，构建 ID 为 **22810120**。
+此版本来自 `feature_wasm` 分支，构建 ID 为 **22810120**。
 
-> *“这个构建版本对现有 API 做了不少破坏性变更。之前也提过，目前还处于早期设计和开发阶段，这类变更会比较频繁。API 有变化时，通常需要调整代码并重新编译。”*
+> *“此版本包含多项影响现有 API 兼容性的变更。如前所述，目前仍处于设计和开发的初期，这类变更会较为频繁。API 变更后，通常需要相应调整代码并重新编译。”*
 
-**破坏性变更：属性改为 `Get*()` 方法。** 团队这么做是为了让数据封送的开销更明显。这一约定只适用于 CVR 提供的 API，UnityEngine 和其他库沿用各自的写法。团队还在讨论下一步重构，打算为所有 CVR API 名称加上 `Api` 后缀（如 `PlayerApi`、`AvatarApi`、`PropApi`、`PortalApi`、`CloneApi`），避免与 `UnityEngine.Avatar` 和 `CVRAvatar` 组件产生命名冲突。
+**破坏性变更。** 原有属性改为 `Get*()` 方法，团队表示，这么做是为了让数据封送的开销更直观。新约定仅适用于 CVR 提供的 API，UnityEngine 和其他库仍各自沿用原有写法。团队还在讨论是否为所有 CVR API 名称统一加上 `Api` 后缀（如 `PlayerApi`、`AvatarApi`、`PropApi`、`PortalApi`、`CloneApi`），以免与 `UnityEngine.Avatar` 和 `CVRAvatar` 组件产生命名冲突。
 
-**Prop 重构**
+**Prop 接口调整**
 
 | 旧接口 | 新接口 |
 | --- | --- |
@@ -272,7 +272,7 @@ WASM 模块新增 `Unity.Mathematics`。修复了可序列化类型有多个分�
 | `Name` 属性 | `GetName()` |
 | `ContentId` 属性 | `GetContentId()` |
 
-**Player 重构**
+**Player 接口调整**
 
 | 旧接口 | 新接口 |
 | --- | --- |
@@ -283,7 +283,7 @@ WASM 模块新增 `Unity.Mathematics`。修复了可序列化类型有多个分�
 | `VoicePoint` | `GetVoicePoint()` |
 | `ViewPoint` | `GetViewPoint()` |
 
-**Avatar 重构**
+**Avatar 接口调整**
 
 | 旧接口 | 新接口 |
 | --- | --- |
@@ -293,6 +293,6 @@ WASM 模块新增 `Unity.Mathematics`。修复了可序列化类型有多个分�
 | `Name` | `GetName()` |
 | `ContentId` | `GetContentId()` |
 
-**Avatar** 还新增了 `SetCollisionExcludeLayers(LayerMask)`、`GetCollisionExcludeLayers()` 和 `ResetCollisionExcludeLayers()`。
+**Avatar** 这一版也增加了 `SetCollisionExcludeLayers(LayerMask)`、`GetCollisionExcludeLayers()` 和 `ResetCollisionExcludeLayers()`。
 
-其他改动包括接通了 `CVR.Avatar` API 及其绑定（例如 `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`），并修复了访问管理器重做句柄管理后生命周期检查失效的问题。**`Username` 已移出 User Identity 世界权限的控制范围**，因此 `GetUsername()` 无需 `AccessUserIdentity`，`GetUserId()` 仍需要此权限。补上了 Avatar、Prop 和 Player 绑定的跨边界异常处理。绑定抛出异常时，错误日志现在会写明绑定类。
+`CVR.Avatar` API 及其绑定现已可用，例如 `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();`。此次还修复了访问管理器调整句柄管理后导致生命周期检查失效的问题。**User Identity 世界权限不再限制对 `Username` 的访问**，因此 `GetUsername()` 无需 `AccessUserIdentity`，而 `GetUserId()` 仍需该权限。Avatar、Prop 和 Player 绑定现在也会对跨边界传递的异常进行处理，绑定抛出异常时，错误日志会注明相应的绑定类。

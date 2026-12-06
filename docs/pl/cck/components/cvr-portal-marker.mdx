@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Przy wczytaniu twojego świata umieszcza stały portal do innego świata wskazanego przez GUID."
+description: "Przy wczytywaniu świata otwiera stały portal do świata wskazanego identyfikatorem GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Umieść CVR Portal Marker w swoim świecie i podaj GUID innego świata. Gdy twój świat się wczyta, gra otworzy w miejscu znacznika stały portal do wskazanego świata.
+CVR Portal Marker wyznacza miejsce, w którym gra otwiera stały portal przy wczytywaniu świata. Portal prowadzi do świata o identyfikatorze GUID podanym w znaczniku.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `worldGUID` | `string` | GUID świata docelowego. Znajdziesz go w komponencie [CVR Asset Info](cvr-asset-info) tego świata. |
+| `worldGUID` | `string` | Identyfikator GUID świata docelowego, dostępny w komponencie [CVR Asset Info](cvr-asset-info) tego świata. |
 
-## Działanie
+## Tworzenie portalu [#behaviour]
 
-W `Start` gra wywołuje `CVRPortalManager.CreateWorldPortal`, przekazując transformację znacznika i `worldGUID`. Używa domyślnego typu i wersji portalu. Portal przejmuje pozycję i obrót znacznika.
+W `Start` gra wywołuje `CVRPortalManager.CreateWorldPortal` z transformacją znacznika i identyfikatorem `worldGUID`. Używa domyślnego typu i wersji portalu, a nowy portal przejmuje pozycję i obrót znacznika.
 
-Żeby ułatwić ustawienie znacznika, edytor rysuje u jego podstawy druciany sześcian w kolorze magenta, a metr wyżej drucianą kulę. Obie figury skalują się wraz ze znacznikiem.
+Aby ułatwić ustawienie znacznika, edytor rysuje u jego podstawy obrys sześcianu w kolorze magenta, a metr powyżej obrys kuli. Oba obrysy skalują się wraz ze znacznikiem.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Komponent to `ABI.CCK.Components.CVRPortalMarker` w `Assembly-CSharp.dll`. Zobacz też [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) i [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), starszy znacznik postumentów awatarów.
+Komponent odpowiada typowi `ABI.CCK.Components.CVRPortalMarker` z biblioteki `Assembly-CSharp.dll`. Powiązane komponenty to [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) oraz [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), starszy znacznik podstawki z avatarem.

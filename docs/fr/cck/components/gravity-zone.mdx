@@ -1,20 +1,20 @@
 ---
 title: "Gravity Zone"
-description: "Définit des champs de gravité qui peuvent se superposer, se remplacer ou s’inverser, et réorienter les joueurs et les objets soumis à la physique dans le volume."
+description: "Définit des champs de gravité de forme configurable qui peuvent se cumuler, se remplacer ou s’inverser, et réorienter les joueurs et les objets soumis à la physique à l’intérieur du volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Gravity Zone donne à un volume sa propre gravité, orientée le long d’un axe ou vers le centre, avec onze formes au choix. Lorsque plusieurs zones se chevauchent, leur gravité se cumule ou se remplace selon leur priorité. Chaque zone peut agir sur les joueurs, les objets ou les deux, et réorienter les joueurs à l’intérieur pour que leurs pieds pointent dans la direction de la gravité.
+Le composant Gravity Zone donne sa propre gravité à un volume qui peut prendre onze formes. L’attraction s’exerce le long d’un axe ou vers le centre du volume. Lorsque des zones se chevauchent, leurs champs de gravité se cumulent ou se remplacent selon la priorité des zones. Chaque zone peut agir sur les joueurs, sur les objets ou sur les deux. Elle peut aussi réorienter les joueurs qui s’y trouvent de façon que leurs pieds pointent dans la nouvelle direction de la gravité.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-Sur les props, les joueurs peuvent retirer les composants Gravity Zone à l’aide de leur filtre de contenu des props.
+Les joueurs peuvent retirer les composants Gravity Zone des props à l’aide du filtre de contenu.
 
-Les objets soumis à la physique réagissent aux zones uniquement s’ils possèdent un [Physics Influencer](physics-influencer) dont la gravité locale est activée. Si un Rigidbody ne réagit pas à une zone, c’est généralement ce réglage qui manque.
+Pour qu’un objet soumis à la physique réagisse à une zone de gravité, il doit être doté d’un composant [Physics Influencer](physics-influencer) dont la gravité locale est activée. Lorsqu’un corps rigide reste insensible à la zone, c’est généralement que ce composant est absent ou que sa gravité locale est désactivée.
 
-## Configuration de la zone
+## Configuration de la zone [#zone-configuration]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Les objets soumis à la physique réagissent aux zones uniquement s’ils possè
 | `gravityDirection` | `GravityDirection` | `DirectionY` | Boîte uniquement. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) ou `TowardsCenter` (4). |
 | `customZoneShapeMesh` | `Mesh` | aucun | `Custom` uniquement. Maillage de la zone. |
 
-### Formes
+### Formes [#shapes]
 
 | `ZoneShape` | Colliders de déclenchement générés |
 | --- | --- |
@@ -37,11 +37,11 @@ Les objets soumis à la physique réagissent aux zones uniquement s’ils possè
 | `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule et `BoxCollider` qui la découpe. |
 | `Custom` (11) | `MeshCollider` convexe configuré en déclencheur à partir de `customZoneShapeMesh`. |
 
-Le composant place les colliders sur un objet enfant généré, nommé `trigger`, sur le calque 2. Seuls les objets qui touchent tous les colliders de la zone sont considérés comme étant à l’intérieur. C’est ainsi que les boîtes découpent des moitiés et des quarts de forme.
+Le composant génère un GameObject enfant nommé `trigger` sur le calque 2 pour y placer les colliders. Comme un objet doit toucher tous les colliders de la zone pour être considéré comme à l’intérieur, les colliders en forme de boîte permettent de ne retenir qu’une moitié ou un quart de la forme.
 
-Si aucun maillage n’est renseigné pour `Custom`, l’Inspector affiche l’erreur "Custom Mesh cannot be null!". En jeu, la zone consigne un avertissement et se détruit.
+Le mode `Custom` exige un maillage. Si celui-ci manque, l’Inspector affiche l’erreur « Custom Mesh cannot be null! » et, en jeu, la zone consigne un avertissement avant de se détruire.
 
-## Configuration générale
+## Configuration générale [#general-configuration]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ Si aucun maillage n’est renseigné pour `Custom`, l’Inspector affiche l’er
 | `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Définit comment les joueurs se réorientent pour s’aligner sur la gravité. Voir ci-dessous. |
 | `playerGravityCustomAlignmentValue` | `float` | `0` | Mode `Custom` uniquement. Libellé Rotation Speed (Degrees/Second) dans l’Inspector. Valeur limitée à la plage de 0 à 3600. |
 
-En mode `Relative`, le multiplicateur s’applique uniquement à la gravité de base du monde. Pour les joueurs, il prend la gravité des joueurs et, pour les objets, la gravité des objets (9,81 par défaut).
+En mode `Relative`, le multiplicateur s’applique à la gravité de base du monde (celle des joueurs ou celle des objets, qui vaut 9,81 par défaut), indépendamment de la gravité calculée par les autres zones.
 
-### Modes d’alignement des joueurs
+### Modes d’alignement des joueurs [#player-alignment-modes]
 
 | Valeur | Comportement |
 | --- | --- |
@@ -66,12 +66,12 @@ En mode `Relative`, le multiplicateur s’applique uniquement à la gravité de 
 | `Instantly` (2) | Aligne immédiatement le joueur sur la direction de la gravité. |
 | `Custom` (3) | Fait pivoter le joueur à `playerGravityCustomAlignmentValue` degrés par seconde. |
 
-Seul le mode `Auto` respecte le réglage du joueur. Si vous choisissez un autre mode, l’Inspector vous avertit que l’alignement forcé peut provoquer le mal des transports.
+Le mode `Auto` est le seul à tenir compte du réglage du joueur. Pour tout autre mode, l’Inspector affiche un avertissement, car un alignement forcé peut provoquer le mal des transports.
 
-## Gizmos dans l’éditeur
+## Gizmos dans l’éditeur [#editor-gizmos]
 
-La section repliable Editor Gizmos contient des options propres à l’éditeur qui s’appliquent à toutes les zones en même temps. Draw Gizmos affiche ou masque les gizmos. Gravity Visual Animation active ou désactive l’animation du flux sans masquer le contour. Opacity règle leur opacité de 0 à 1.
+Le volet repliable Editor Gizmos regroupe des options réservées à l’éditeur qui s’appliquent à toutes les zones à la fois. L’option Draw Gizmos commande l’affichage des gizmos, tandis que Gravity Visual Animation active ou désactive l’animation du flux sans masquer le contour. Le réglage Opacity fixe l’opacité des gizmos sur une échelle de 0 à 1.
 
-## Voir aussi
+## Composants associés [#related]
 
-Pour l’eau et la flottabilité, consultez [Fluid Volume](fluid-volume). Pour appliquer une poussée à un seul Rigidbody, consultez [Force Applicator](force-applicator). Réglez la gravité de base du monde sur [CVR World](cvr-world). Le code se trouve dans les types `ABI.CCK.Components.GravityZone` et `ABI_RC.Systems.Gravity.GravitySystem` dans `Assembly-CSharp.dll`, ainsi que dans `ABI.CCK.Components.CCK_GravityZoneEditor` dans `Assembly-CSharp-Editor.dll`.
+Pour l’eau et la flottabilité, consultez la page du composant [Fluid Volume](fluid-volume). Le composant [Force Applicator](force-applicator) sert à exercer une poussée sur un seul corps rigide, tandis que la gravité de base du monde se règle dans le composant [CVR World](cvr-world). Les types `ABI.CCK.Components.GravityZone` et `ABI_RC.Systems.Gravity.GravitySystem` sont définis dans `Assembly-CSharp.dll`, et `ABI.CCK.Components.CCK_GravityZoneEditor` dans `Assembly-CSharp-Editor.dll`.

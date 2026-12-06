@@ -1,18 +1,18 @@
 ---
 title: "Object Health"
-description: "GameObject に体力、アーマー、シールドを付けて Damage コンポーネントからダメージを受けられるようにし、自動回復、リスポーン時の動作、ダメージ数値の表示を設定します。"
+description: "GameObject に体力、アーマー、シールドを持たせ、Damage コンポーネントからダメージを受けられるようにします。自動回復やリスポーン時の動作、ダメージ数値の表示も設定できます。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Object Health を使うと、射撃の的や木箱、壊せるプロップなど、任意のオブジェクトにダメージを与えられます。[Damage](damage) コンポーネントからダメージを受け、自動回復も設定できます。体力がゼロになるとダウンします。その後に破壊するか、一定時間後やラウンドの切り替わりにリスポーンさせるかは、Down Behavior で設定します。
+射撃の的や木箱、壊せるプロップなど、任意のオブジェクトに Object Health を追加すると、[Damage](damage) コンポーネントからダメージを受けるようになり、自動回復も設定できます。体力がゼロになるとオブジェクトはダウンし、その後に破壊するか、一定時間後やラウンドに合わせてリスポーンさせるかは Down Behavior で設定します。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-`ObjectHealth` は、[Combat System](combat-system) がプレイヤーにも使う CCK の基底クラス `Health`（`ABI.CCK.Scripts.Health`）を継承します。以下の残量、自動回復、UI に関するフィールドはいずれも `Health` のものです。
+`ObjectHealth` の基底クラスは、[Combat System](combat-system) がプレイヤーに使うものと同じ CCK の `Health`（`ABI.CCK.Scripts.Health`）です。以下で扱う体力などの残量、自動回復、UI のフィールドは、いずれも `Health` から継承します。
 
-## 体力、アーマー、シールド
+## 体力、アーマー、シールド [#health-armor-and-shield]
 
 | 名前 | 既定値 | 説明 |
 | --- | --- | --- |
@@ -27,11 +27,11 @@ Object Health を使うと、射撃の的や木箱、壊せるプロップなど
 | `shieldBaseAmount`、`shieldMaxAmount` | `0` | 体力と同様の設定をシールドに適用します。 |
 | `shieldRegenerationDelay`、`shieldRegenerationRate`、`shieldRegenerationCap` | `0` | シールドの自動回復を設定します。 |
 
-これらの値の型はすべて `float` です。自動回復は、オブジェクトがダウンしていない間だけ働きます。
+値はすべて `float` 型で、自動回復が働くのはオブジェクトがダウンしていない間に限られます。
 
-## ダメージ数値（UI）
+## ダメージ数値（UI） [#damage-numbers-ui]
 
-CCK 4.0.2 で追加されました。
+ダメージ数値の表示は CCK 4.0.2 で追加された機能です。
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ CCK 4.0.2 で追加されました。
 | `damageColor` | `Color` | 赤 | ダメージの表示色です。 |
 | `healingColor` | `Color` | 緑 | 回復（負のダメージ）の表示色です。 |
 
-## ダウン後の動作
+## ダウン後の動作 [#down-behaviour]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -61,30 +61,30 @@ CCK 4.0.2 で追加されました。
 | `Manual`（6） | `Respawn()` を呼び出したときだけリスポーンします。 |
 
 :::note
-ダウンした時点では、ダウン状態に切り替わり、`downEvent` が発火するだけです。以降の処理は `Respawn()` が行います。まず体力、アーマー、シールドを基準値に戻します。次に、`Destroy` なら GameObject を破壊し、時間やラウンド、ゲームに連動する設定なら `respawnPoint` に移動します。`Manual` の場合は破壊も移動も行いません。最後に `respawnEvent` が発火します。
+体力が尽きた時点では、オブジェクトがダウン状態になり、`downEvent` が発火するだけです。その後の処理は `Respawn()` が担い、まず体力、アーマー、シールドを基準値に戻します。続いて、`Destroy` なら GameObject を破壊し、経過時間やラウンド、ゲームに連動する設定なら GameObject を `respawnPoint` に移動します。`Manual` では破壊も移動もせず、どの設定でも最後に `respawnEvent` が発火します。
 :::
 
-## イベント
+## イベント [#events]
 
 | 名前 | 発火するタイミング |
 | --- | --- |
 | `downEvent` | 体力がゼロになったときです。 |
 | `respawnEvent` | オブジェクトがリスポーンしたときです。 |
 
-`Health` には、Inspector に表示されない `damageReceivedEvent` もあります。正のダメージを受けるたびに、ゲームがこのイベントを呼び出します。3 つのイベントはいずれも、コンテンツフィルターによる UnityEvent のチェックを受けます。
+`Health` には、Inspector に表示されない `damageReceivedEvent` もあり、ダメージ量がゼロより大きいときは、ダメージを受けるたびにゲームがこのイベントを発火させます。コンテンツフィルターは、3 つのイベントすべてに対して UnityEvent のチェックを行います。
 
-## メソッド
+## メソッド [#methods]
 
 | 名前 | 説明 |
 | --- | --- |
 | `Respawn()` | 上記の設定に従ってオブジェクトをリスポーンさせます。[CVR Interactable](cvr-interactable) や UnityEvent から呼び出してください。 |
 
-## 注意点
+## 注意点 [#notes]
 
-`Damage` は、トリガーとの接触やパーティクルの衝突を通じてダメージを伝えるため、オブジェクトにコライダーを付けてください。ゲームはオブジェクト自身の `Collider` を検索対象として登録するので、[CVR Damage Raycaster](cvr-damage-raycaster) のレイキャストでも命中を検出できます。
+`Damage` がダメージを与えられるのは、トリガーとの接触やパーティクルの衝突をコライダーで検出できる場合に限られるため、対象のオブジェクトにはコライダーが必要です。ゲームはそのオブジェクトの `Collider` を検索対象に登録するため、[CVR Damage Raycaster](cvr-damage-raycaster) のレイキャストでも命中を検出できます。
 
-ダメージはクライアントごとにローカルで適用されます。
+各クライアントが、ローカルでダメージを適用します。
 
-## 関連項目
+## 関連ページ [#related]
 
-ラウンドやゲームの開始・終了に合わせてリスポーンさせるには、[Game Instance Controller](game-instance-controller) が必要です。該当する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.ObjectHealth` と `ABI.CCK.Scripts.Health` です。
+ラウンドやゲームの開始・終了に連動するリスポーン設定を使うには、[Game Instance Controller](game-instance-controller) が必要です。Object Health の実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.ObjectHealth` と `ABI.CCK.Scripts.Health` にあります。

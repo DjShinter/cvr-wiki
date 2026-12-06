@@ -1,18 +1,18 @@
 ---
 title: "CVR World"
-description: "Jokaisen julkaistavan maailman pääkomponentti, jossa määrität aloituspisteet, palautuskorkeuden, vertailukameran sekä halutessasi säännöt, liikkumisen, painovoiman ja törmäykset."
+description: "Julkaistavan maailman pääkomponentti, joka määrittää aloituspisteet, palautuskorkeuden ja vertailukameran sekä tarvittaessa maailman säännöt ja liikkumis-, painovoima- ja törmäysasetukset."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
 sourceHash: "6731adc1e799"
 ---
 
-Jokainen maailma tarvitsee tasan yhden `CVRWorld`-komponentin. Se määrää, mistä pelaajat aloittavat, minne heidät palautetaan ja mitä kamera-asetuksia he käyttävät. Kun otat käyttöön Use Advanced Settings -valinnan, voit määrittää myös maailman säännöt, liikkumisasetukset, painovoiman ja tasojen törmäysmatriisin.
+Jokaisessa maailmassa on oltava täsmälleen yksi `CVRWorld`-komponentti, joka määrää pelaajien aloitus- ja paluupaikat sekä heidän kameroidensa asetukset. Ota Use Advanced Settings -valinta käyttöön, jos komponentilla on määrä säätää myös maailman sääntöjä, liikkumista, painovoimaa ja tasojen törmäysmatriisia.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-Kun muokkaat komponenttia, se lisää samaan GameObjectiin World-tyyppisen [CVR Asset Info](cvr-asset-info) -komponentin, jota peli myös tarvitsee. `CVRWorld` alustetaan ennen muita skriptejä, koska sen suoritusjärjestys on `int.MinValue`. Jos skenessä on toinenkin, peli tuhoaa ylimääräisen komponentin.
+Kun komponenttia muokataan, se lisää GameObjectiinsa pelin vaatiman World-tyyppisen [CVR Asset Info](cvr-asset-info) -komponentin. `CVRWorld` alustuu ennen muita skriptejä, koska sen suoritusjärjestyksen arvo on `int.MinValue`. Jos skenessä on toinenkin tällainen komponentti, peli tuhoaa ylimääräisen.
 
-## Yleiset asetukset
+## Yleiset asetukset [#general-settings]
 
 | Nimi | Tyyppi | Oletus (CCK) | Kuvaus |
 | --- | --- | --- | --- |
@@ -23,17 +23,17 @@ Kun muokkaat komponenttia, se lisää samaan GameObjectiin World-tyyppisen [CVR 
 | `respawnHeightY` | `int` | `-25` | Tämän Y-koordinaatin alapuolelle putoavat pelaajat palautetaan (katso alta). |
 | `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Tarkoitettu palautuskorkeuden alapuolelle joutuville objekteille. Vaihtoehdot ovat `Respawn` (1) ja `Destroy` (2). Nykyinen pelin koontiversio ei lue kenttää. |
 
-Editorissa on myös `portalReferenceTransform`, jota käytetään vain portaalin esikatseluun editorissa. Jos kenttä on tyhjä, esikatselu käyttää ensimmäistä aloituspistettä tai viime kädessä maailmaobjektia.
+Kenttää `portalReferenceTransform` käytetään vain editorissa portaalin esikatseluun. Jos kenttä on tyhjä, esikatselu käyttää ensimmäistä aloituspistettä ja sen puuttuessa maailman objektia.
 
 :::note
-Pelin omassa luokassa kenttien alkuarvot ovat `-100` ja `Destroy`. Niillä on merkitystä vain, jos sisältö on luotu serialisoimatta näitä kenttiä. Nykyisellä CCK:lla koottu sisältö käyttää yllä olevia arvoja.
+Pelin omassa luokassa kenttien alkuarvot ovat `-100` ja `Destroy`, mutta niitä käytetään vain, jos kenttiä ei ole serialisoitu sisältöön. Nykyisellä CCK:lla kootussa sisällössä käytetään taulukon arvoja.
 :::
 
-Pelaajaohjain käyttää kahta rajaa ja valitsee niistä alemman. Ensimmäinen on `respawnHeightY`, toinen on metri alimman aloituspisteen alapuolella. Jos aloituspisteitä ei ole, toinen raja on metrin kohdan `y = 0` alapuolella. Sijoita aloituspisteet hieman maanpinnan yläpuolelle.
+Pelaajan liikeohjain vertaa kentän `respawnHeightY` arvoa korkeuteen, joka on metrin alimman aloituspisteen alapuolella, ja käyttää palautuskorkeutena näistä alempaa. Jos aloituspisteitä ei ole, vertailukohta on metrin verran tason `y = 0` alapuolella. Aseta aloituspisteet hieman maanpintaa ylemmäs.
 
-## Lisäasetukset maailman säännöille
+## Maailman sääntöjen lisäasetukset [#advanced-settings-world-rules]
 
-Nämä asetukset ovat voimassa, kun `useAdvancedSettings` on käytössä. Muuten peli käyttää oletuksia, jotka sallivat lentämisen, esineet, portaalit ja nimikyltit sekä käyttävät oletusarvoista korostusprofiilia ja törmäysmatriisia.
+Nämä asetukset tulevat voimaan vain, kun `useAdvancedSettings` on käytössä. Muulloin peli sallii lentämisen, propien tuomisen maailmaan ja portaalien asettamisen, näyttää nimikyltit sekä käyttää oletusprofiilia korostuksiin ja oletusmatriisia törmäyksiin.
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -47,11 +47,11 @@ Nämä asetukset ovat voimassa, kun `useAdvancedSettings` on käytössä. Muuten
 | `allowExtremeFarClippingPlane` | `bool` | `false` | Kopioi vertailukameran kauemman leikkaustason tavallista ylärajaa soveltamatta. Kentän aiempi nimi oli `allowCustomFarClippingPlane`. |
 | `highlightProfile` | `HighlightProfile` | ei mitään | Highlight Plus -profiili, joka määrää, miten vuorovaikutteisten kohteiden ääriviivat korostetaan. Kenttä näkyy vain, jos Highlight Plus -lisäosa on asennettu. Jos profiilia ei ole asetettu, käytetään oletusprofiilia. |
 
-Pelaajat näkevät pelivalikossa voimassa olevat säännöt, kuten lentämisen, esineiden, portaalien, nimikylttien ja zoomauksen kiellot sekä tiedon muuttuneesta fysiikasta.
+Pelivalikko kertoo pelaajille, mitkä toiminnot maailmassa on estetty (lentäminen, propien tuominen, portaalien asettaminen, nimikyltit ja zoomaus) ja onko fysiikka-asetuksia muutettu.
 
-`enableBuilder` serialisoidaan edelleen, vaikka se on piilotettu ja vailla käyttöä. Vanha `fov`-kenttä on poistettu, sillä näkökenttä kuuluu nyt pelaajan esteettömyysasetuksiin.
+Piilotettu `enableBuilder`-kenttä serialisoidaan yhä, vaikka sitä ei käytetä. Vanha `fov`-kenttä on poistettu, koska kuvakulmaa säädetään nykyään pelaajan esteettömyysasetuksissa.
 
-## Lisäasetukset liikkumiselle ja painovoimalle
+## Liikkumisen ja painovoiman lisäasetukset [#advanced-settings-movement-and-gravity]
 
 | Nimi | Oletus | Kuvaus |
 | --- | --- | --- |
@@ -69,28 +69,28 @@ Pelaajat näkevät pelivalikossa voimassa olevat säännöt, kuten lentämisen, 
 | `playerGravityAlignmentMode` | `Auto` | Pelaajan oletussuuntaus. Vaihtoehdot ovat samat kuin [Gravity Zone](gravity-zone) -komponentissa. |
 | `playerGravityCustomAlignmentValue` | `0` | Kääntymisnopeus asteina sekunnissa tilassa `Custom`. Arvo rajataan välille 0 ja 3600. |
 
-Jos yksikin arvo on NaN tai ääretön, peli kirjaa lokiin varoituksen ja käyttää kaikissa kentissä oletusarvoja. Jos jokin arvo poikkeaa oletuksesta, maailman fysiikka merkitään muokatuksi.
+Jos yksikin näistä arvoista on NaN tai ääretön, peli kirjaa varoituksen lokiin ja käyttää kaikissa kentissä oletusarvoja. Peli merkitsee maailman fysiikka-asetukset muutetuiksi, jos yksikin arvo poikkeaa oletuksesta.
 
-## Lisäasetukset törmäysmatriisille
+## Törmäysmatriisin lisäasetukset [#advanced-settings-collision-matrix]
 
 | Nimi | Tyyppi | Kuvaus |
 | --- | --- | --- |
 | `useCustomCollisionMatrix` | `bool` | Ottaa käyttöön matriisin `collisionMatrix` oletusmatriisin tilalle. |
 | `collisionMatrix` | `List<CVRCollisionListWrapper>` | Kolmiotaulukko, joka määrittää, mitkä tasot törmäävät sisältötasoihin välillä 16 ja 31. Kaikki arvot ovat oletuksena `true`. |
 
-`CaptureCollisionMatrix()` täyttää taulukon projektin nykyisistä fysiikka-asetuksista. Tason 8 (paikallinen pelaaja) törmäykset päivittävät myös pelaajaohjaimen törmäystasot. Oletusmatriisissa tasot 5 ja 15 eivät törmää sisältötasoihin välillä 16 ja 31.
+`CaptureCollisionMatrix()` täyttää taulukon projektin voimassa olevien fysiikka-asetusten perusteella. Tason 8 (paikallinen pelaaja) törmäysasetukset määräävät myös, minkä tasojen kanssa pelaajan liikeohjain käsittelee törmäyksiä. Ellei käytössä ole mukautettua matriisia, tasot 5 ja 15 eivät törmää sisältötasoihin 16-31.
 
-## Objektiluettelo
+## Objektiluettelo [#object-catalog]
 
-`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) ja `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) sisältävät rakennustyökalun luettelotiedot. Itse rakennustyökalu on poistettu käytöstä, ja `enableBuilder` on vailla käyttöä.
+Rakennustyökalun luettelotiedot ovat kentissä `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) ja `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`), vaikka työkalu ei enää ole käytössä eikä kentällä `enableBuilder` ole vaikutusta.
 
-## Metodit
+## Metodit [#methods]
 
-Jokainen näistä metodeista asettaa arvon ja kutsuu sitten metodia `ApplyMovementSettings()`. Näin voit säätää liikkumista ajon aikana UnityEventillä, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+Seuraavat metodit muuttavat kukin omaa arvoaan ja kutsuvat sen jälkeen metodia `ApplyMovementSettings()`, joten liikkumista voi säätää ajon aikana UnityEvent-tapahtumasta, [CVR Interactable](cvr-interactable) -komponentista tai skriptistä.
 
 `SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
 
-Pelin koontiversiossa on lisäksi seuraavat metodit.
+Pelin buildissa on lisäksi taulukossa luetellut metodit.
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -101,10 +101,10 @@ Pelin koontiversiossa on lisäksi seuraavat metodit.
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Palauttavat lasketut palautuskorkeuden rajat. |
 | `GetReferenceCamera()` | Palauttaa `Camera`-komponentin, jos sellainen on määritetty kentässä `referenceCamera` (CCK). |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) ja [CVR Warp Point](cvr-warp-point).
+Maailman asetuksiin liittyvät myös [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) ja [CVR Warp Point](cvr-warp-point).
 
-## Lähde
+## Lähde [#source]
 
-Komponentin luokka on `ABI.CCK.Components.CVRWorld` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRWorld` on kokoonpanossa `Assembly-CSharp.dll`.

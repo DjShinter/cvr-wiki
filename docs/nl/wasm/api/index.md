@@ -1,114 +1,114 @@
 ---
 title: API-naslag
-description: Wat je vanuit een CVR WASM-script kunt aanroepen, hoe imports heten en welke bindings beschikbaar zijn voor wereldscripts, propscripts en avatarscripts.
+description: Beschikbare API-aanroepen in CVR WASM-scripts, de naamgeving van imports en de verschillen tussen bindings voor wereldscripts, propscripts en avatarscripts.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "a2f8c283798a"
 ---
 
-Vanuit je C#-script kun je Unity-typen en een klein aantal CVR-typen gebruiken (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Elke aanroep wordt bij het compileren een WASM-import. Het spel koppelt die import aan een van twee linkers. Wereldscripts gebruiken de wereldlinker, props en avatars de proplinker. De wereldlinker bevat alle bindings van de proplinker. Daarnaast kun je er objecten mee aanmaken en heb je toegang tot de globale toestand van rendering en fysica, compute-functies, `Input` en de API’s World, WorldSettings, WorldPermissions en FileStorage.
+Een C#-script kan API-elementen van Unity-typen en van een beperkt aantal CVR-typen aanroepen (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). De compiler zet elke aanroep om in een WASM-import, die het spel vervolgens opzoekt in de wereldlinker voor wereldscripts of in de proplinker voor propscripts en avatarscripts. De wereldlinker biedt alle bindings van de proplinker en daarnaast bindings voor het aanmaken van objecten, de globale toestand van rendering en fysica, compute-functies, `Input` en de API’s World, WorldSettings, WorldPermissions en FileStorage.
 
-Deze sectie gaat over CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) met de spelbuild public-scripting 2026-11-28 (build 27001621).
+De naslag gaat uit van CCK 4.0.3-Preview.2-WASM (WASM-module 0.0.86) in combinatie met de spelbuild public-scripting van 2026-11-28 (build 27001621).
 
-## Pagina’s in deze sectie
+## Naslagpagina’s [#pages-in-this-section]
 
 | Pagina | Onderwerp |
 | --- | --- |
-| [Beschikbare bindings](bindings-surface.mdx) | Alle gebonden Unity-typen per naamruimte, met hun beschikbaarheid in werelden en props |
-| [CVR-hostfuncties](cvr-bindings.md) | Alle imports in de module `CVR`, gegroepeerd per API, met hun toegangscontroles |
-| [LocalPlayer.CharacterController](character-controller.md) | Bewegen, zwaartekracht, springen en teleporteren voor de lokale speler |
-| [Beschikbare UnityEngine-API](unity-surface.md) | Praktische uitleg over de Unity-typen die je vaak gebruikt |
-| [Niet beschikbaar](not-exposed.md) | Wat buiten de sandbox valt en wat je in plaats daarvan kunt gebruiken |
-| [Beschikbare attributen](available-attributes.md) | Attributen die de WASM-toolchain ondersteunt |
-| [BufferReader en BufferWriter](buffer-reader-writer.md) | Hulpmiddelen om gegevens binair te verpakken voor netwerkberichten en binaire bestandsgegevens |
-| [CVR-invoer](cvr-input.md) | Met `CVR.CVRInput` de invoer van de lokale speler uitlezen en overschrijven |
-| [CVR-camera’s](cvr-camera.md) | De stubs van `CVR.CVRCamera` en hun status in deze build |
-| [Wereldinstellingen](world-settings.md) | Met `CVR.WorldSettings` de lokale zichtbaarheid van props en spelers instellen |
+| [Beschikbare bindings](bindings-surface.mdx) | Alle Unity-typen met een binding, geordend per naamruimte, met hun beschikbaarheid in werelden en props |
+| [CVR-hostfuncties](cvr-bindings.md) | Alle imports uit de module `CVR` en hun toegangscontroles, geordend per API |
+| [LocalPlayer.CharacterController](character-controller.md) | Besturing van de lokale speler, met beweging, zwaartekracht, springen en teleporteren |
+| [Beschikbare UnityEngine-API](unity-surface.md) | Praktische gids voor de gangbare Unity-typen |
+| [Niet beschikbaar](not-exposed.md) | Ontbrekende API’s in de sandbox en de beschikbare alternatieven |
+| [Beschikbare attributen](available-attributes.md) | Attributen die met de WASM-toolchain werken |
+| [BufferReader en BufferWriter](buffer-reader-writer.md) | Hulpfuncties om gegevens voor netwerkberichten en bestanden binair te verpakken |
+| [CVR-invoer](cvr-input.md) | Invoer van de lokale speler uitlezen en overschrijven met `CVR.CVRInput` |
+| [CVR-camera’s](cvr-camera.md) | De stubs van `CVR.CVRCamera` en hun werking in deze build |
+| [Wereldinstellingen](world-settings.md) | Lokale zichtbaarheid van props en spelers via `CVR.WorldSettings` |
 
-## Hoe een aanroep het spel bereikt
+## Afhandeling van aanroepen door het spel [#how-a-call-reaches-the-game]
 
 ```mermaid
 flowchart LR
   script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
 
-Je compileert tegen de shims in de CCK WASM-module. Die zetten elk Unity- of CVR-lid om in een WASM-import, bijvoorbeeld met de module `UnityEngine` en de naam `Transform_set_position_1`. In het spel handelt een hostdelegate in de wereldlinker of proplinker de import af. Die voert `WasmAccessManager.CheckAccess` uit (eigenaar, scope en scope van het doelobject) en roept daarna Unity of CVR aan.
+Bij het compileren gebruikt de toolchain de shims uit de CCK WASM-module. Via die shims wordt een aanroep van een API-element van Unity of CVR een WASM-import, bijvoorbeeld uit de module `UnityEngine` met de naam `Transform_set_position_1`. Een hostdelegate in de wereldlinker of proplinker handelt de import af door eerst `WasmAccessManager.CheckAccess` uit te voeren (eigenaar, scope en scope van het doelobject) en daarna Unity of CVR aan te roepen.
 
-De shims voor de gast zitten in de CCK WASM-module, die de CCK tijdens het bouwen downloadt. Aan de hostkant worden per type klassen gegenereerd met namen als `WasmScripting.Bindings.<Namespace>.<Type>Links` (bijvoorbeeld `WasmScripting.Bindings.UnityEngine.TransformLinks`) in `Assembly-CSharp.dll`. De CCK en het spel hebben daar elk een kopie van. Een paar Unity-bindings zijn met de hand geschreven in `WasmScripting.Bindings.Manual`. De CVR-API’s staan in bindingklassen zoals `WasmScripting.PlayerBindings`.
+De shims voor de gast zitten in de WASM-module die de CCK tijdens het bouwen downloadt. Voor de host worden per type klassen met de naam `WasmScripting.Bindings.<Namespace>.<Type>Links` gegenereerd, zoals `WasmScripting.Bindings.UnityEngine.TransformLinks`. Die staan in `Assembly-CSharp.dll`, waarvan zowel de CCK als het spel een kopie heeft. Enkele handgeschreven Unity-bindings staan in `WasmScripting.Bindings.Manual`. De CVR-API’s staan in bindingklassen zoals `WasmScripting.PlayerBindings`.
 
-## Namen van imports
+## Naamgeving van imports [#import-naming]
 
-Elke import zit in een WASM-module met de naam van de C#-naamruimte van het gebonden type. Dat zijn `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` en, voor de CVR-API’s, `CVR`. De namen van imports volgen dit patroon.
+De imports staan in WASM-modules die de naam dragen van de C#-naamruimte van het bijbehorende type. Het gaat om `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` en, voor de CVR-API’s, `CVR`. De importnaam volgt het patroon voor het betreffende soort API-element.
 
 | Patroon | Voorbeeld | Betekenis |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Methode, waarbij `<n>` de overloads nummert |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Getter van een eigenschap |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Setter van een eigenschap |
+| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Methode met `<n>` als volgnummer van de overload |
+| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Getter die een eigenschap uitleest |
+| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Setter die een eigenschap instelt |
 | `<Type>_ctor_<n>` | `GameObject_ctor_1` | Constructor |
 
-Bij geneste typen staat er een liggend streepje tussen de typenamen (`ParticleSystem_MainModule`). De shims schrijven die namen voor je. Je komt ze alleen tegen in een buildlog, een trapmelding of de [bindingsgegevens](bindings-surface.mdx).
+Bij geneste typen scheidt een laag streepje de typenamen (`ParticleSystem_MainModule`). De shims leveren de importnamen automatisch, zodat ze alleen zichtbaar zijn in het buildlog, in trapmeldingen en in de [bindingsgegevens](bindings-surface.mdx).
 
-## Wereldlinker en proplinker
+## Wereldlinker en proplinker [#world-linker-versus-prop-linker]
 
-Bij het opstarten maakt `WasmManager` twee `Linker`-objecten aan op één gedeelde `Engine`. `BindingManager.BindWorld` vult de wereldlinker en `BindingManager.BindProp` vult de proplinker. Bij het laden van content maakt `WasmScriptingBridge` een instantie van de wereldmodule met `WasmManager.WorldLinker` en van elke avatar- of propmodule met `WasmManager.PropLinker`.
+Bij het opstarten maakt `WasmManager` twee `Linker`-objecten aan die dezelfde `Engine` gebruiken. `BindingManager.BindWorld` registreert de bindings voor de wereldlinker en `BindingManager.BindProp` die voor de proplinker. Zodra de content wordt geladen, maakt `WasmScriptingBridge` met `WasmManager.WorldLinker` een instantie van de wereldmodule en met `WasmManager.PropLinker` een instantie van elke avatar- of propmodule.
 
-| Groep bindings | Wereldscripts | Propscripts | Avatarscripts |
+| Bindings | Wereldscripts | Propscripts | Avatarscripts |
 | --- | --- | --- | --- |
-| Gegenereerde Unity-bindings (de meeste typen) | Ja | Ja, afhankelijk van de toegangscontrole | Gooit een uitzondering (zie de toelichting) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, de constructors van `RenderParams` en alle `Graphics`-aanroepen | Ja | Nee (stub) | Nee (stub) |
-| Leden van gedeelde typen die alleen in werelden beschikbaar zijn (objectconstructors, globale setters, directe rendering) | Ja | Nee (stub) | Nee (stub) |
-| `Object.Instantiate`, `GameObject.AddComponent` (handgeschreven) | Ja | Nee (stub) | Nee (stub) |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (handgeschreven, zonder toegangscontrole) | Ja | Ja | Ja |
-| `Object.Destroy`, `GameObject.GetComponent*` (handgeschreven) | Ja | Ja, afhankelijk van de toegangscontrole | Gooit een uitzondering |
+| Gegenereerde Unity-bindings (de meeste typen) | Ja | Ja, mits de toegangscontrole slaagt | Leidt tot een uitzondering (zie de toelichting) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, de constructors van `RenderParams` en alle aanroepen van `Graphics` | Ja | Nee (stub) | Nee (stub) |
+| API-elementen van gedeelde typen die uitsluitend in werelden beschikbaar zijn (objectconstructors, globale setters en rechtstreeks renderen) | Ja | Nee (stub) | Nee (stub) |
+| `Object.Instantiate`, `GameObject.AddComponent` (handgeschreven bindings) | Ja | Nee (stub) | Nee (stub) |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (handgeschreven bindings zonder toegangscontrole) | Ja | Ja | Ja |
+| `Object.Destroy`, `GameObject.GetComponent*` (handgeschreven bindings) | Ja | Ja, mits de toegangscontrole slaagt | Leidt tot een uitzondering |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Ja | Ja | Ja (zie de toelichting) |
-| `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Ja (elk lid van `World` gooit `NotImplementedException`) | Nee (stub) | Nee (stub) |
+| `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Ja (elke aanroep van een API-element van `World` leidt tot `NotImplementedException`) | Nee (stub) | Nee (stub) |
 
-Van de gedeelde typen zijn de Unity-leden die objecten aanmaken of de globale toestand wijzigen alleen in werelden beschikbaar. Voorbeelden zijn `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle setters van `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, de schaduwsetters van `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` en de methoden voor commandobuffers. In [Beschikbare bindings](bindings-surface.mdx) staan ze per type.
+Bij gedeelde Unity-typen zijn de API-elementen die objecten aanmaken of de globale toestand wijzigen voorbehouden aan wereldscripts. Dat geldt bijvoorbeeld voor `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle setters van `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, de setters voor schaduwinstellingen van `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` en de methoden voor commandobuffers. De pagina [Beschikbare bindings](bindings-surface.mdx) vermeldt deze per type.
 
-Een prop- of avatarmodule die een functie importeert die alleen in werelden beschikbaar is, wordt gewoon geladen. Voordat de module wordt geïnstantieerd, vervangt `WasmVM.FillNonLinkedWithEmptyStubs` elke import zonder binding door een lege stub. Die wist de retourwaarden, zodat de aanroep niets doet en `0`, `false`, een struct waarvan alle velden op nul staan of een lege tekenreeks teruggeeft. Er volgt geen uitzondering. Let op bij aanroepen die een object teruggeven. Je krijgt handle `0`, die de module in een object verpakt (alleen `-1` staat voor null). Een controle op null ziet dus een geldig ogend object, terwijl de aanroep het gevraagde object niet heeft opgehaald.
+Een prop- of avatarmodule wordt ook geladen als die een functie importeert die alleen in werelden beschikbaar is. Voordat het spel een instantie van de module maakt, koppelt `WasmVM.FillNonLinkedWithEmptyStubs` elke import zonder binding aan een lege stub. Die wist de retourwaarden, waardoor de aanroep niets uitvoert en zonder uitzondering `0`, `false`, een struct waarvan alle velden op nul staan of een lege tekenreeks teruggeeft. Hoort de aanroep een object op te leveren, dan geeft de stub handle `0` terug. Omdat alleen `-1` voor null staat, verpakt de module die handle in een object. Bij een controle op null lijkt het resultaat daardoor geldig, ook al ontbreekt het gevraagde object.
 
-In deze build herkent `CVRScriptContext` alleen hoofdobjecten met `CVRSpawnable` (Prop) en `CVRWorld` (World). Bij een avatar krijgen de objectcontext en de eigenaarscontext dus allebei de waarde `None`. Bij `CheckAccess` moet het eigenaarsmasker overlappen met de eigenaarscontext van het script. `None` overlapt met geen enkel masker. Daardoor gooit elke binding die een toegangscontrole uitvoert in een avatarscript een `WasmAccessDeniedException`, ook als de controle elk doelobject toestaat. Dat geldt voor alle Unity-leden behalve `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` en `Object.ToString`, en voor alle CVR-leden die iets wijzigen. Leden zonder toegangscontrole werken wel. Dat zijn de getters van `Player`, `Avatar`, `AvatarPoint`, `Prop` en `Portal`, de getters van `LocalPlayer.CharacterController`, `Networking.SendMessage` en de andere aanroepen van `Networking`, en `WasmUtils.GetOwnerContext`. Ongeveer 137 gebonden leden werken in een avatar. Het [typenoverzicht](types/) geeft voor elk lid aan of het werkt. Code zonder hostaanroepen, zoals berekeningen met `Vector3`, `Quaternion` en `Mathf`, draait binnen de module en werkt overal.
+In deze build herkent `CVRScriptContext` alleen hoofdobjecten met `CVRSpawnable` (Prop) of `CVRWorld` (World). Het hoofdobject van een avatar krijgt daardoor `None` als objectcontext en als eigenaarscontext. Voor `CheckAccess` moet het eigenaarsmasker overlappen met de eigenaarscontext van het script. Omdat `None` met geen enkel masker overlapt, leidt elke aanroep die deze controle uitvoert in een avatarscript tot `WasmAccessDeniedException`, zelfs als de controle elk doelobject toestaat. Dat geldt voor alle API-elementen van Unity behalve `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` en `Object.ToString`, en ook voor alle CVR-elementen die de toestand wijzigen. De API-elementen zonder toegangscontrole blijven beschikbaar. Het gaat om de getters van `Player`, `Avatar`, `AvatarPoint`, `Prop` en `Portal`, de getters van `LocalPlayer.CharacterController`, `Networking.SendMessage` en de andere aanroepen van `Networking`, en `WasmUtils.GetOwnerContext`. Het [typenoverzicht](types/) markeert elk van de ongeveer 137 API-elementen met een binding die in avatarscripts werken. Code zonder hostaanroepen, zoals berekeningen met `Vector3`, `Quaternion` en `Mathf`, draait binnen de module en werkt daardoor in alle contenttypen.
 
-## Toegangscontroles
+## Toegangscontrole [#access-checks]
 
-`CheckAccess` neemt drie argumenten aan. Je geeft het vereiste eigenaarsmasker, het vereiste scopemasker en de scope van het doelobject door. Welke objectcontext aan bod komt, ligt al vast door de keuze van de linker.
+`CheckAccess` verwacht het vereiste eigenaarsmasker, het vereiste scopemasker en de scope van het doelobject. De objectcontext is al verwerkt in de keuze van de linker en vormt daarom geen afzonderlijk onderdeel van deze controle.
 
-| Aspect | Waarden | Hoe de waarde wordt bepaald |
+| Aspect | Waarden | Bepaling van de waarde |
 | --- | --- | --- |
-| Eigenaar | `Self`, `Other`, `Any` | Bij props geldt `Self` op de client van de speler die de prop heeft gespawnd en `Other` op andere clients. Werelden krijgen `Any`. Avatars krijgen `None` |
-| Scope | `Self`, `ExternalContent`, `GameInternal`, `Any` | Per handle geldt `Self` voor je eigen content, `ExternalContent` voor objecten daarbuiten en `None` voor prefabassets |
+| Eigenaar | `Self`, `Other`, `Any` | Voor props geldt `Self` op de client van de speler die de prop heeft gespawnd en `Other` op alle overige clients. Voor werelden geldt `Any` en voor avatars `None` |
+| Scope | `Self`, `ExternalContent`, `GameInternal`, `Any` | Per handle geldt `Self` voor objecten binnen de content waarin het script draait, `ExternalContent` voor objecten daarbuiten en `None` voor prefabassets |
 
-Unity-getters vereisen meestal scope `Self | ExternalContent` en setters meestal `Self`. Je kunt dus ook andere content uitlezen. Wijzigen kan alleen bij je eigen content. Statische leden en leden van waardetypen hebben doorgaans geen doelobject. Hun toegangscontrole toetst alleen de eigenaarscontext. Die slaagt in elk wereld- en propscript en gooit in avatarscripts een uitzondering. Op de typepagina’s staat bij die leden “any target”. Zie [Rechten](../permissions.md).
+Getters van Unity vereisen doorgaans de scope `Self | ExternalContent` en setters doorgaans `Self`. Een script kan daardoor ook objecten uit andere content uitlezen, terwijl het alleen objecten binnen de eigen content kan wijzigen. Statische API-elementen en API-elementen van waardetypen hebben meestal geen doelobject, zodat hun toegangscontrole alleen de eigenaarscontext toetst. Die controle slaagt voor elk wereldscript en propscript en leidt bij avatarscripts tot een uitzondering. Op de typepagina’s staat bij deze API-elementen het label ‘any target’. Zie [Rechten](../permissions.md).
 
-## De tabellen lezen
+## Toelichting bij de tabellen [#reading-the-tables]
 
 | Kolom | Betekenis |
 | --- | --- |
-| Import | De naam in de module `CVR`, zonder het voorvoegsel van de module. |
-| Eigenaar / Scope | De maskers die naar `CheckAccess` gaan. Bij `none` roept de binding `CheckAccess` helemaal niet aan. |
+| Import | Naam van de import in de module `CVR`, zonder de modulenaam als voorvoegsel. |
+| Eigenaar / Scope | Maskers die de binding aan `CheckAccess` doorgeeft. De aanduiding `none` betekent dat de binding `CheckAccess` overslaat. |
 
-De signaturen gebruiken WASM-typen. `i32` is een 32-bits waarde, ook voor pointers naar het gastgeheugen en voor lengtes. `i64` is een 64-bits waarde voor objecthandles. `f32` / `f64` zijn floats.
+De signaturen gebruiken WASM-typen. `i32` is een 32-bits waarde, onder meer voor pointers naar het gastgeheugen en voor lengtes. `i64` is een 64-bits waarde voor objecthandles, terwijl `f32` / `f64` floats aangeven.
 
-## Handles en geheugen
+## Handles en geheugen [#handles-and-memory]
 
-Objecten van de host worden als 64-bits handles doorgegeven. De onderste 32 bits bevatten de index van het slot, de bovenste 32 bits de versie. De bijbehorende tabel staat in `WasmAccessManager`.
+Wanneer de host een object doorgeeft aan een gastmodule, gebruikt die een 64-bits handle. De laagste 32 bits bevatten de index van het slot en de hoogste 32 bits het versienummer. De tabel die de handles aan objecten koppelt, staat in `WasmAccessManager`.
 
-Een handle is een tijdelijke referentie. Reken er niet mee en sla hem niet blijvend op. Zodra een slot vrijkomt, verandert de versie. Gebruik je de oude handle, dan gooit het spel `WasmInvalidHandleException` ("Handle ... is stale"). `-1` is de null-handle.
+Een handle is een referentie zonder geheugenadres. Voer er daarom geen berekeningen mee uit en sla handles niet blijvend op. Zodra een slot vrijkomt, verandert het versienummer en leidt gebruik van de oude handle tot `WasmInvalidHandleException` (‘Handle ... is stale’). De waarde `-1` is gereserveerd voor de null-handle.
 
-Bij resultaten van variabele lengte, zoals tekenreeksen en arrays, roept de host de gastexport `scripting_alloc(size)` aan. De host schrijft in de buffer die hij terugkrijgt en geeft een pointer en een lengte terug. De host geeft uitzonderingen via `scripting_raise_exception` door aan de gast, zodat je ze in C# kunt afvangen met `try`/`catch`.
+Bij resultaten van variabele lengte, zoals tekenreeksen en arrays, roept de host de gastexport `scripting_alloc(size)` aan, vult de ontvangen buffer en geeft de pointer en de lengte terug. Via `scripting_raise_exception` geeft de host uitzonderingen door aan de gastmodule, waar C#-code ze met `try`/`catch` kan afvangen.
 
-## Bron
+## Bron [#source]
 
-| Type | Relevante leden |
+| Type | Relevante API-elementen |
 | --- | --- |
 | `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
 | `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Bepaalt welke linker elk contenttype krijgt. |
-| `CVRScriptContext` | Bepaalt de objectcontext en de eigenaarscontext. |
-| `WasmAccessManager` | Handles, bepaling van de scope, `CheckAccess`. |
+| `WasmScriptingBridge` | Selectie van de linker per contenttype. |
+| `CVRScriptContext` | Bepaling van de objectcontext en eigenaarscontext. |
+| `WasmAccessManager` | Beheer van handles, bepaling van de scope en `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` en `RegisterProp`. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [Architectuur](../architecture.md), [Rechten](../permissions.md) en [Limieten](../limits.md).

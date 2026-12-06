@@ -1,18 +1,18 @@
 ---
-title: "03: Animação por tempo"
-description: Um transform que oscila ao longo de um eixo configurável, com métodos públicos para controlar o movimento em tempo de execução.
+title: "03: Animação oscilatória"
+description: Um script que faz um transform oscilar em um eixo configurável e oferece métodos públicos para ajustar o movimento em tempo de execução.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Este script move um `Transform` em um movimento senoidal em torno da posição inicial. Use-o para criar movimentos em repouso, como plataformas que sobem e descem ou objetos flutuantes que você pode pegar. A amplitude, a frequência e o eixo são campos públicos. `Play`, `Stop`, `SetAmplitude` e `SetFrequency` são métodos `[ExternallyVisible]` que você pode vincular a botões da interface ou gatilhos, ou chamar de outros scripts. Para alterar a posição, o alvo precisa estar no seu próprio conteúdo (escopo `Self`).
+Este script faz um `Transform` oscilar em torno da posição inicial com um movimento senoidal. A oscilação serve para animações de repouso, como plataformas que sobem e descem ou objetos que flutuam e podem ser pegos. Os campos públicos definem a amplitude, a frequência e o eixo, enquanto os métodos `Play`, `Stop`, `SetAmplitude` e `SetFrequency`, marcados com `[ExternallyVisible]`, podem ser vinculados a botões da interface ou a gatilhos, além de receber chamadas de outros scripts. Para que o script possa alterar a posição, o alvo precisa pertencer ao mesmo conteúdo que o script (escopo `Self`).
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
-Adicione o script `TimedAnimator` a um GameObject e um `CCKWasmProjectDescriptor` à raiz do conteúdo. Deixe o campo `Target` vazio para usar o transform do próprio script ou associe-o a um Transform na hierarquia abaixo da raiz do conteúdo.
+Adicione o script `TimedAnimator` a um GameObject e o `CCKWasmProjectDescriptor` à raiz do conteúdo. Para animar o transform do GameObject ao qual o script está anexado, deixe o campo `Target` vazio. Para animar outro objeto, selecione um Transform na hierarquia abaixo da raiz do conteúdo.
 
-## Código
+## Código [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-O campo `cachedAxis` evita calcular o `sqrt` de `axis.normalized` a cada quadro. O campo `axis` continua público para que você possa ajustá-lo no Inspector, mas a mudança só entra em vigor na próxima chamada a `Play()`.
+Ao guardar o eixo já normalizado, `cachedAxis` evita repetir o cálculo da raiz quadrada (`sqrt`) de `axis.normalized` a cada quadro. O campo `axis` permanece público e pode ser ajustado no Inspector, mas o script só aplica a alteração na próxima chamada a `Play()`.
 
-Arquivo de origem `examples/03_TimedAnimator.cs`.
+O código está em `examples/03_TimedAnimator.cs`.
 
-## Modelo de permissões
+## Modelo de permissões [#permission-model]
 
 | Chamada | Proprietário | Escopo |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ Arquivo de origem `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (escrita) | Qualquer | Somente `Self` |
 | `Time.time` | Qualquer | Qualquer |
 
-`Mathf.Sin` e `Vector3.normalized` são operações em C# executadas no módulo, sem chamadas ao host. Se você arrastar um transform de outro conteúdo, como outro prop ou um jogador, para `Target`, a primeira atribuição lança `WasmAccessDeniedException`. [Permissões](../permissions.md) explica por que a escrita exige o escopo `Self`.
+As operações `Mathf.Sin` e `Vector3.normalized` são executadas em C# no módulo, sem chamadas ao host. Se o campo `Target` apontar para um transform de outro conteúdo, como outro prop ou um jogador, a primeira tentativa de alterar a posição lança `WasmAccessDeniedException`. A página [Permissões](../permissions.md) explica por que a escrita exige o escopo `Self`.
 
-## Por que guardar `originLocalPosition`
+## Posição inicial em `originLocalPosition` [#why-store-originlocalposition]
 
-Sem esse campo, o objeto oscilaria em torno de `(0,0,0)` no espaço local, perdendo como referência a posição que você escolheu no editor. Registrar a posição inicial na primeira chamada a `Start` mantém o movimento em torno desse ponto. O atributo `[WasmSerialized]` inclui o campo privado no estado serializado ([Serialização](../serialization.md) explica por que campos privados precisam dele).
+Sem esse campo, o objeto oscilaria em torno de `(0,0,0)` no espaço local. Ao registrar a posição inicial na primeira chamada a `Start`, o script mantém como centro da oscilação o ponto definido no editor. O atributo `[WasmSerialized]` inclui o campo privado no estado serializado. A página [Serialização](../serialization.md) explica por que o atributo é necessário para campos privados.
 
-## O que experimentar
+## Variações do exemplo [#things-to-try]
 
-Defina `axis` como `new Vector3(1f, 0f, 1f)` para mover o objeto na diagonal ou troque a escrita em `target.localPosition` por uma rotação com `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Adicione `[Range(0.1f, 5f)]` a `frequencyHz` para ter um controle deslizante no Inspector. Esse atributo só tem efeito no editor. Para ajustar o movimento enquanto ele roda, vincule `SetAmplitude(float)` a um Slider na interface.
+Para movimentar o objeto na diagonal, defina `axis` como `new Vector3(1f, 0f, 1f)`. Para gerar uma rotação, substitua a escrita em `target.localPosition` por `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Adicione `[Range(0.1f, 5f)]` a `frequencyHz` para exibir um controle deslizante no Inspector. O atributo só tem efeito no editor. Para ajustar o movimento em tempo de execução, vincule `SetAmplitude(float)` a um Slider da interface.

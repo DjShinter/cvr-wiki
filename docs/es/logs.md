@@ -1,53 +1,53 @@
 ---
 title: "Registros del juego"
-description: "Dónde guarda ChilloutVR su registro, cómo abrirlo desde el juego, qué puedes encontrar en él y dónde consultar el registro del editor de Unity al compilar con el CCK."
+description: "Ubicación y contenido del registro de ChilloutVR, acceso desde el juego y consulta del registro del editor de Unity para las compilaciones con el CCK."
 tags: [logs, troubleshooting, support]
 source: "ABI_RC.Core.InteractionSystem.ViewManager (Assembly-CSharp.dll)"
 sourceHash: "b2193578d8d3"
 ---
 
-Si un avatar aparece bloqueado, un mundo no carga o un script se comporta de forma inesperada, la explicación suele estar en el registro del juego. ChilloutVR escribe todo en el registro estándar de Unity para el juego, `Player.log`. Es lo primero que te pedirá quien te ayude a averiguar qué pasó.
+El registro del juego suele explicar por qué un avatar aparece bloqueado, un mundo no se carga o un script se comporta de forma inesperada. ChilloutVR escribe todos sus mensajes en `Player.log`, el registro estándar de Unity para el juego. Es el primer archivo que se pide al prestar asistencia.
 
-## Dónde está el registro
+## Ubicación del registro [#where-the-log-is]
 
-El juego guarda `Player.log` en la ruta de datos persistentes de Unity. En ChilloutVR corresponde a la carpeta `ChilloutVR\ChilloutVR` dentro de `AppData\LocalLow`.
+El juego guarda `Player.log` en la ruta de datos persistentes de Unity, que en ChilloutVR corresponde a la carpeta `ChilloutVR\ChilloutVR` dentro de `AppData\LocalLow`.
 
 | Sistema | Carpeta |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux con Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` dentro de la biblioteca de Steam donde tienes instalado el juego |
+| Linux con Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` en la biblioteca de Steam en la que está instalado el juego |
 
-En Windows puedes pegar `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` en la barra de direcciones del Explorador de archivos o en el cuadro Ejecutar (Win+R).
+En Windows, la carpeta se puede abrir pegando `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR` directamente en la barra de direcciones del Explorador de archivos o en el cuadro «Ejecutar» (Win+R).
 
-Cada vez que inicias el juego se crea un nuevo `Player.log` y el anterior pasa a llamarse `Player-prev.log`. Guarda una copia del registro antes de reiniciar. Si ya reiniciaste una vez, encontrarás la sesión que buscas en `Player-prev.log`. Al reiniciar por segunda vez, se pierde.
+Cada vez que se inicia el juego, se crea un nuevo `Player.log` y el anterior pasa a llamarse `Player-prev.log`. Conviene guardar una copia del registro antes de reiniciar. Tras el primer reinicio, el registro de la sesión en cuestión queda en `Player-prev.log`, pero se pierde con el segundo.
 
-## Cómo abrir el registro desde el juego
+## Acceso al registro desde el juego [#opening-it-from-the-game]
 
-Abre el menú principal, ve a Settings, elige la categoría Support y pulsa «Open Logs Folder». En Windows se abre el Explorador de archivos con `Player.log` seleccionado. Si el archivo aún no existe, se abre la carpeta. Con Proton, el botón abre el explorador de Wine en lugar del gestor de archivos de tu escritorio. Es más rápido abrir la carpeta de la tabla anterior.
+Para abrir el registro desde el menú principal, se entra en «Settings», se selecciona la categoría «Support» y se pulsa «Open Logs Folder». En Windows, el botón abre el Explorador de archivos con `Player.log` seleccionado o muestra solo la carpeta si el archivo aún no existe. Con Proton, el botón abre el explorador de Wine, por lo que resulta más rápido abrir la carpeta indicada en la tabla anterior desde el gestor de archivos del escritorio.
 
-## Qué contiene el registro
+## Contenido del registro [#what-is-in-it]
 
-Las primeras líneas indican la versión del juego, la rama y el ID de compilación de Steam, y las rutas de datos que usó al iniciarse. Incluye esos datos cuando informes de un problema, porque el comportamiento suele variar entre la rama pública y las ramas de acceso voluntario, como public-nightly.
+Las primeras líneas indican la versión del juego, la rama y el ID de compilación de Steam en uso, así como las rutas de datos con las que se inició el juego. Conviene incluir esos datos al informar de un problema, ya que el comportamiento suele variar entre la rama pública y las ramas que se activan de forma voluntaria, como public-nightly.
 
-Las líneas que escribe el sistema de registro del juego incluyen la fecha y la hora, además del método que las escribió. Por ejemplo, `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Las líneas que vienen directamente de Unity no llevan fecha ni hora y a menudo van seguidas de unas líneas con la traza de pila. Empieza por los errores y las excepciones. Busca `Exception` o `Error` para encontrarlos enseguida.
+El sistema de registro del juego añade a cada línea una marca de tiempo y el nombre del método que generó el mensaje, como en `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.`. Los mensajes que proceden directamente de Unity carecen de marca de tiempo y a menudo van seguidos de varias líneas de la traza de pila. Para localizar enseguida los errores y las excepciones, que son lo primero que conviene revisar, se puede buscar `Exception` o `Error` en el archivo.
 
-Puedes buscar estos prefijos para localizar mensajes concretos.
+Estos prefijos permiten localizar mensajes más específicos.
 
-| Busca | Qué indica |
+| Término de búsqueda | Significado |
 | --- | --- |
-| `[AssetFilter]` | Comprobaciones del contenido al cargarlo. Indica cuándo empieza el filtrado de un avatar, un objeto o un mundo (`AF0000`), cuánto tarda (`AF0002`), qué componentes no se pudieron eliminar (`AF0004`) y cuándo el juego intenta recuperar los shaders de contenido antiguo (`AF0010`). |
-| `[Lua]` | Salida y errores de los scripts de Lua, seguidos por la ruta del objeto al que está asociado el script y el nombre del script. |
-| `threw` | Una función del entorno anfitrión de WASM lanzó una excepción dentro de un script. En [Errores de compilación y depuración](/wasm/errors-and-debugging/) se explican estas líneas. |
+| `[AssetFilter]` | Comprobaciones que se realizan al cargar contenido. Los mensajes indican cuándo comienza el filtrado de un avatar, un prop o un mundo (`AF0000`), cuánto tardó (`AF0002`), qué componentes no se pudieron eliminar (`AF0004`) y cuándo se intenta recuperar, en la medida de lo posible, los shaders de contenido antiguo (`AF0010`). |
+| `[Lua]` | Salida y errores de los scripts de Lua. Cada mensaje va seguido de la ruta del objeto y del nombre del script asociado a él. |
+| `threw` | Una función del anfitrión de WASM lanzó una excepción dentro de un script. La página [Errores de compilación y depuración](/wasm/errors-and-debugging/) explica cómo interpretar estos mensajes. |
 
-Los mensajes de `Debug.Log`, `Debug.LogWarning` y `Debug.LogError` en scripts de WASM y los de `print` en scripts de Lua acaban en el mismo archivo. Los de WASM no llevan una etiqueta propia, así que comienza tus mensajes con algo que puedas buscar, como `[Door]`.
+El mismo archivo recoge tanto los mensajes de `Debug.Log`, `Debug.LogWarning` y `Debug.LogError` de los scripts de WASM como la salida de `print` de los scripts de Lua. Los mensajes de WASM carecen de etiqueta propia, por lo que conviene anteponerles un prefijo fácil de buscar, como `[Door]`.
 
-## Cómo compartir un registro
+## Envío del registro [#sharing-a-log]
 
-El registro es texto plano. Puedes abrirlo en cualquier editor y adjuntarlo tal cual a un informe de error o a una consulta de soporte. Puede incluir tu nombre de usuario, los ID de los mundos y del contenido que cargaste y las rutas de tu carpeta de usuario de Windows. Échale un vistazo antes de publicarlo.
+Como es un archivo de texto plano, el registro se puede abrir en cualquier editor y adjuntar tal cual a un informe de error o a una consulta de soporte. Antes de compartirlo en un espacio público, conviene revisarlo, ya que puede contener el nombre de usuario, los ID de los mundos y del contenido que se cargó y las rutas de la carpeta de usuario de Windows.
 
-## El registro del editor de Unity (compilaciones con el CCK) [#the-unity-editor-log-cck-builds]
+## Registro del editor de Unity (compilaciones con el CCK) [#the-unity-editor-log-cck-builds]
 
-Los problemas que surgen al compilar o subir contenido con el CCK aparecen en la ventana Console de Unity en vez de en `Player.log`. Unity también los escribe en el registro del editor.
+Cuando surge un problema al compilar o subir contenido con el CCK, Unity lo muestra en la ventana Console y lo anota en el registro del editor. Estos fallos no quedan registrados en `Player.log`.
 
 | Sistema | Registro del editor |
 | --- | --- |
@@ -55,8 +55,8 @@ Los problemas que surgen al compilar o subir contenido con el CCK aparecen en la
 | Linux | `~/.config/unity3d/Editor.log` |
 | macOS | `~/Library/Logs/Unity/Editor.log` |
 
-Al igual que con el registro del juego, Unity guarda el de la sesión anterior en la misma carpeta, con el nombre `Editor-prev.log`. Si el editor se cierra por un fallo, el registro también guarda los detalles que Console no llega a mostrar.
+Como ocurre con el registro del juego, Unity conserva el de la sesión anterior en la misma carpeta con el nombre `Editor-prev.log`. El registro del editor también recoge los detalles de los fallos que hacen que el editor se cierre antes de que la ventana Console pueda mostrarlos.
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
-En [ChilloutVR en Linux](/linux/) encontrarás soluciones a los problemas más comunes con Proton. Si falla un script, [Errores de compilación y depuración](/wasm/errors-and-debugging/) explica los errores de WASM desde la compilación hasta la ejecución en el juego. La [sección de Lua](/lua/) trata sobre los scripts de Lua.
+La página [ChilloutVR en Linux](/linux/) reúne soluciones a los problemas más comunes con Proton. Para problemas con scripts, [Errores de compilación y depuración](/wasm/errors-and-debugging/) explica los fallos de WASM desde la compilación hasta la ejecución en el juego, y la [sección de Lua](/lua/) reúne la documentación sobre los scripts de ese lenguaje.

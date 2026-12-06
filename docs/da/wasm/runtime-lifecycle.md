@@ -1,26 +1,26 @@
 ---
 title: Kørselsforløb
-description: Sådan indlæser CVR et WASM-script fra modulet på dets WasmVMAnchor, sender hændelser til det og rydder op bagefter.
+description: WASM-scriptets forløb fra det kompilerede modul på WasmVMAnchor over værtens hændelseskald til oprydningen.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-Et scripts kørselsforløb begynder med `WasmVMAnchor` på indholdets rodobjekt. Den indeholder det kompilerede `WasmModuleAsset`. Når indholdet indlæses, tilføjer CVR en `WasmVM`, indlæser eller kompilerer modulet og instansierer det med verdenslinkeren eller proplinkeren. CVR kalder derefter `scripting_create_instance` og `scripting_deserialize_instance` for hver scriptkomponent. Fra da af kalder værten de eksporterede `scripting_call_*`-funktioner for at sende Unity-, fysik- og spilhændelser til scriptet.
+På indholdets rodobjekt ligger en `WasmVMAnchor` med det kompilerede `WasmModuleAsset`. Når CVR indlæser indholdet, tilføjer spillet en `WasmVM`, indlæser eller kompilerer modulet og instansierer det med verdenslinkeren eller proplinkeren. CVR opretter derefter alle scriptkomponenter med `scripting_create_instance` og deserialiserer dem med `scripting_deserialize_instance`. Når scriptene er klar til at køre, videresender værten Unity-, fysik- og spilhændelser ved at kalde de eksporterede `scripting_call_*`-funktioner.
 
-## Faser
+## Faser fra build til oprydning [#stages]
 
-1. Under build kompilerer [buildforløbet](build-pipeline.md) din C#-kode til `Assets/WasmModule.wasm`, erstatter hver `WasmBehaviour` med en `WasmRuntimeBehaviour` og udfylder felterne på `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Ved indlæsning af indhold tager `WasmScriptingBridge` to forskellige veje. Props og avatarer går gennem en opgave i indlæseren (`SetupWasmOnGameObject`), som kører `WasmVM.Setup` med `WasmManager.PropLinker`. Efter scenens indlæsningshændelse kører verdenen `SetupWasmInScene` med `WasmManager.WorldLinker` for alle de `WasmRuntimeBehaviour`-komponenter, der blev fundet under filtreringen af verdenen.
-3. Under VM-opsætningen indlæses modulet, Store oprettes, og modulet instansieres. Derefter kaldes de eksporterede initialiseringsfunktioner, og hver scriptkomponent oprettes og deserialiseres.
-4. Unity-tilbagekald på `WasmVM` og `WasmRuntimeBehaviour` samt spilhændelser fra CVR udløser kald til gæsten.
-5. Under oprydningen frigiver `WasmVM.OnDestroy` Store og Module. Når spillet lukkes, frigiver `WasmManager.OnDestroy` linkerne, Engine og Config.
+1. [Buildforløbet](build-pipeline.md) kompilerer C#-koden til `Assets/WasmModule.wasm` og erstatter hver `WasmBehaviour` med en `WasmRuntimeBehaviour`. Det udfylder også felterne på `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
+2. `WasmScriptingBridge` kobler sig forskelligt på indlæsningen afhængigt af indholdstypen. For props og avatarer bruger den en opgave i indlæseren (`SetupWasmOnGameObject`), som kalder `WasmVM.Setup` med `WasmManager.PropLinker`. Når scenens indlæsningshændelse er udløst for en verden, kører den `SetupWasmInScene` med `WasmManager.WorldLinker` for alle de `WasmRuntimeBehaviour`-komponenter, der blev fundet under filtreringen af verdenen.
+3. VM'en indlæser modulet, opretter en Store og instansierer derefter modulet. Når VM'en har kaldt de eksporterede initialiseringsfunktioner, opretter og deserialiserer den hver scriptkomponent.
+4. Callbacks fra Unity på `WasmVM` og `WasmRuntimeBehaviour` samt spilhændelser fra CVR får værten til at kalde funktioner i gæsten.
+5. `WasmVM.OnDestroy` frigiver Store og Module under oprydningen, mens `WasmManager.OnDestroy` frigiver linkerne, Engine og Config, når spillet lukkes.
 
-Hvis en verden behandles for sent (`FilteredInCVRWorldAwake` er false), springer broen hele opsætningen over og logger "World processing was done late, WASM will not be available for this world."
+Hvis behandlingen af en verden sker for sent (`FilteredInCVRWorldAwake` er false), springer indlæsningen hele WASM-opsætningen over. Loggen viser i så fald den engelske meddelelse »World processing was done late, WASM will not be available for this world.«
 
-## Opsætning pr. VM
+## Opsætning pr. VM [#setup-per-vm]
 
-Her er en forkortet version af `WasmVM.Setup` i `WasmVM`.
+Det forkortede uddrag af `WasmVM.Setup` i `WasmVM` viser rækkefølgen under opsætningen.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-For props og avatarer indlæses modulet og udfyldes stubs i en baggrundsopgave i indlæseren. Instansieringen og alle kald til gæsten køres på hovedtråden. Hvis opsætningen udløser en undtagelse, bliver den logget, og VM'en markeres med `IsCrashed`.
+For props og avatarer bruger indlæseren en baggrundsopgave til at indlæse modulet og indsætte stubbe. Modulet instansieres derimod på hovedtråden, hvor alle kald til gæsten også kører. Hvis en undtagelse opstår under opsætningen, skriver CVR den til loggen og markerer VM'en som nedbrudt med `IsCrashed`.
 
-### Modulcache
+### Modulcache [#module-cache]
 
-`LoadCachedWasmModule` beregner en FNV-1a-hashværdi af modulets bytes og leder efter et serialiseret modul i indholdets cache. Hvis modulet findes, indlæses det med `Module.DeserializeFile`. Hvis klienten kører under Wine eller Proton, indlæses det fra et bytearray med `Module.Deserialize`. Hvis modulet mangler, kompileres det med `Module.FromBytes`, og resultatet af `module.Serialize()` skrives til cachen. Hvis læsning fra cachen fejler, kompileres modulet på ny.
+`LoadCachedWasmModule` beregner modulets FNV-1a-hash ud fra dets bytes og bruger den til at slå det serialiserede modul op i indholdets cachemappe. Hvis cachen indeholder modulet, indlæses det med `Module.DeserializeFile`. Under Wine eller Proton indlæses det dog fra et bytearray med `Module.Deserialize`. Hvis modulet mangler i cachen, kompilerer metoden det med `Module.FromBytes` og gemmer resultatet af `module.Serialize()` i cachen. Kan cachen ikke læses, kompilerer metoden modulet i stedet.
 
-### Udfyldning med stubs
+### Stubbe for manglende importer [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` gennemgår modulets funktionsimporter og giver hver import, som linkeren ikke definerer, en stub, der nulstiller resultatfelterne. Derfor kan et propmodul indlæses, selv om det importerer en funktion, der kun virker i verdener. Af samme grund kan et modul bygget med en nyere CCK køre på en ældre klient.
+`FillNonLinkedWithEmptyStubs` gennemgår modulets funktionsimporter og indsætter en stub, der nulstiller resultatfelterne, for hver import, som linkeren ikke definerer. Det gør det muligt at indlæse et propmodul, selv om det importerer en funktion, der kun virker i verdener, og at køre et modul bygget med en nyere CCK-version på en ældre klient.
 
-## Instansiering af hver scriptkomponent
+## Instansiering af scriptkomponenter [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,19 +64,19 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` er indekset for scriptkomponentens klasse i buildet. `WasmBuildProcessor` sorterer klasserne efter klassenavnets FNV-1a-hashværdi og nummererer dem fra 0. Gæsten bruger id'et til at oprette den rigtige underklasse. Hvis et af de to kald udløser en WASM-trap, logges "WasmVM threw a trap exception", `IsCrashed` sættes, og komponenten `WasmVM` deaktiveres.
+`behaviourId` er klassens indeks i buildet. `WasmBuildProcessor` sorterer klasserne efter FNV-1a-hashen af hvert klassenavn og nummererer dem fra 0, så gæsten kan bruge id'et til at oprette en instans af den rigtige underklasse. Hvis kaldet til oprettelse eller deserialisering udløser en WASM-trap, skriver CVR »WasmVM threw a trap exception« til loggen, sætter `IsCrashed` og deaktiverer komponenten `WasmVM`.
 
-Scriptkomponenter, du tilføjer under kørsel med `WasmUtils.AddWasmBehaviour`, initialiseres via `WasmRuntimeBehaviour.LateInitialize`.
+Når `WasmUtils.AddWasmBehaviour` tilføjer en scriptkomponent under kørsel, sker initialiseringen i stedet via `WasmRuntimeBehaviour.LateInitialize`.
 
-## Eksporterede funktioner til hændelser
+## Eksporterede gæstefunktioner til hændelser [#event-export-table]
 
-`WasmVM.InitializeEvents` slår følgende eksporterede gæstefunktioner op én gang og gemmer dem i cachen.
+`WasmVM.InitializeEvents` slår de eksporterede gæstefunktioner nedenfor op én gang og gemmer dem i cachen til senere kald.
 
-### Unitys livscyklus
+### Livscyklus og øvrige Unity-hændelser [#unity-lifecycle]
 
-Hændelser for den enkelte scriptkomponent (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, render- og musehændelser osv.) går alle gennem den samme eksporterede funktion, `scripting_call_event(handle, scriptEventId)`, hvor `scriptEventId` kommer fra `WasmScripting.Enums.ScriptEvent`.
+Værten videresender alle hændelser for en enkelt scriptkomponent (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, renderings- og musehændelser osv.) med samme eksporterede funktion, `scripting_call_event(handle, scriptEventId)`. Her er `scriptEventId` en værdi fra `WasmScripting.Enums.ScriptEvent`.
 
-For opdateringshændelser når ét kald ud til alle aktive scriptkomponenter.
+Ved en opdateringshændelse sender værten derimod samme hændelse til alle aktive scriptkomponenter i ét kald.
 
 | Eksporteret gæstefunktion | Kaldes fra |
 | --- | --- |
@@ -87,9 +87,9 @@ For opdateringshændelser når ét kald ud til alle aktive scriptkomponenter.
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-Her peger `behavioursPtr` på et `long[count]` med referencer til scriptkomponenterne. Værten allokerer arrayet i gæstens hukommelse for hvert kald.
+For hvert kald peger `behavioursPtr` på et `long[count]`, som værten allokerer i gæstens hukommelse og fylder med referencer til scriptkomponenterne.
 
-### Fysik
+### Fysik [#physics]
 
 | Eksporteret gæstefunktion | Betydning |
 | --- | --- |
@@ -100,11 +100,11 @@ Her peger `behavioursPtr` på et `long[count]` med referencer til scriptkomponen
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` kommer fra `TypeMap`, så gæsten kan oprette en wrapper til den konkrete collider-type.
+Gæsten bruger `colliderTypeId` fra `TypeMap` til at oprette en wrapper til colliderens konkrete type.
 
-### Scripthændelser
+### Scripthændelser [#script-events]
 
-Omlagte UnityEvents og `TriggerScriptEvent` bruger disse funktioner.
+Når et UnityEvent er lagt om, går kaldet via de samme funktioner som `TriggerScriptEvent`.
 
 | Eksporteret gæstefunktion | Argument |
 | --- | --- |
@@ -116,7 +116,7 @@ Omlagte UnityEvents og `TriggerScriptEvent` bruger disse funktioner.
 | `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | objekt i en wrapper |
 | `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | hændelsesabonnementer på værtssiden |
 
-### Spilhændelser
+### Spilhændelser [#game-events]
 
 | Eksporteret gæstefunktion | Betydning |
 | --- | --- |
@@ -131,22 +131,22 @@ Omlagte UnityEvents og `TriggerScriptEvent` bruger disse funktioner.
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | kun VM'er for verdener |
 | `CVR_Input_GetInputPointer() -> i32` | adressen, hvor værten skriver `CVRInputStruct`, læses én gang under initialisering |
 
-VM'en abonnerer kun på en spilhændelse, hvis mindst én scriptkomponent i modulet definerer den (`WasmVMAnchor.definedGameEvents`). Du finder hele listen under [Hændelser](events.md).
+VM'en bruger `WasmVMAnchor.definedGameEvents` til kun at abonnere på de spilhændelser, som mindst én af modulets scriptkomponenter definerer. Den fulde liste over hændelser, der kan bruges i scripts, findes under [Hændelser](events.md).
 
-## Forløb for hvert kald
+## Kørselsrækkefølge ved hændelseskald [#per-call-sequence]
 
-Hvert hændelseskald følger de samme fire trin.
+Værten behandler hvert hændelseskald i denne rækkefølge.
 
-1. Afslut kaldet med det samme, hvis `IsCrashed` er sat. For opdaterings- og spilhændelser gælder det også, hvis ingen scriptkomponent er aktiv.
-2. Kald `StartEpochTimer()`. Den sætter `VMData.Current`, fylder tidspuljen op og aktiverer beregningsbudgettet (se [Grænser](limits.md#compute-budget)).
-3. Konvertér og overfør argumenterne til gæstens hukommelse, og kald den eksporterede funktion.
-4. Kald `StopEpochTimer()`, som trækker den brugte tid fra tidspuljen og sætter timertråden til at vente.
+1. Værten afbryder straks kaldet, hvis `IsCrashed` er sat, eller hvis der er tale om en opdaterings- eller spilhændelse, og ingen scriptkomponent er aktiv.
+2. Værten kalder `StartEpochTimer()` for at sætte `VMData.Current`, fylde tidspuljen op og aktivere beregningsbudgettet. Budgettet er beskrevet under [Grænser](limits.md#compute-budget).
+3. Værten konverterer argumenterne, overfører dem til gæstens hukommelse og kalder derefter den eksporterede funktion.
+4. Værten kalder `StopEpochTimer()`, der trækker den brugte tid fra tidspuljen og lader timertråden vente.
 
-I dette build håndteres `TrapException` kun under opsætning, oprettelse og deserialisering. En WASM-trap under en almindelig hændelse ender i Unitys log uden at markere VM'en som nedbrudt.
+I dette klientbuild fanger værten kun `TrapException` under opsætning, oprettelse og deserialisering. Hvis der opstår en WASM-trap under en almindelig hændelse, står den i Unitys log, uden at VM'en markeres som nedbrudt.
 
-## Håndtering af undtagelser
+## Håndtering af undtagelser [#exception-flow]
 
-Hver binding omslutter sin kode med `try`/`catch` og sender undtagelser til `WasmBindingUtils.RaiseException`.
+Alle bindinger kører deres kode i en `try`/`catch`-blok og giver eventuelle undtagelser videre til `WasmBindingUtils.RaiseException`.
 
 ```csharp
 catch (Exception exception) {
@@ -154,15 +154,15 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` logger undtagelsen som en fejl, slår et numerisk id op for undtagelsestypen ved at gennemgå dens basistyper, skriver UTF-8-beskeden til gæstens hukommelse med `scripting_alloc` og kalder `scripting_raise_exception(id, msgPtr, msgLen)`. I dette build registrerer `BindingManager.Initialize` kun `System.Exception` med id 1, så dit script får altid en generisk undtagelse med værtens besked. Hvis du fanger undtagelsen, skal du bruge beskeden til at afgøre, hvad der skete.
+`RaiseException` skriver undtagelsen til loggen som en fejl og gennemgår undtagelsestypens basistyper for at finde det numeriske id. Metoden skriver derefter den UTF-8-kodede fejlmeddelelse til gæstens hukommelse med `scripting_alloc` og kalder `scripting_raise_exception(id, msgPtr, msgLen)`. I dette klientbuild registrerer `BindingManager.Initialize` kun `System.Exception` med id 1, så scriptet modtager altid en generisk undtagelse med værtens fejlmeddelelse. Hvis dit script fanger undtagelsen, er det fejlmeddelelsen, der identificerer den konkrete fejl.
 
-## Oprydning
+## Oprydning [#teardown]
 
-`WasmRuntimeBehaviour` videresender `OnDestroy` til gæsten, hvis scriptkomponenten definerer hændelsen. Derefter sætter `WasmVM.OnDestroy` flaget `Disposed`, fjerner abonnementerne på billedopdateringer, spilhændelser, input og verdenstilladelser og afkobler værtens hændelseshåndteringer. Metoden rydder også `VMData.Current`, frigiver Store og Module og kalder `WasmNetworkManager.UnregisterVM`. Når spillet lukkes, frigiver `WasmManager.OnDestroy` begge linkere, Engine og Config og stopper timertråden.
+`WasmRuntimeBehaviour` videresender kun `OnDestroy` til gæsten, hvis scriptkomponenten definerer hændelsen. Derefter sætter `WasmVM.OnDestroy` flaget `Disposed`, fjerner abonnementerne på billedopdateringer, spilhændelser, input og verdenstilladelser og kobler værtens hændelsesmetoder fra. Når metoden har ryddet `VMData.Current` og frigivet Store og Module, kalder den `WasmNetworkManager.UnregisterVM`. Når spillet lukkes, frigiver `WasmManager.OnDestroy` begge linkere samt Engine og Config og stopper desuden timertråden.
 
-Når en verden fjernes fra hukommelsen, gendanner `WasmGlobalStateGuards.RestoreAll()` også den globale tilstand, som verdensscripts har ændret (se [Grænser](limits.md#guards)).
+Når spillet fjerner en verden fra hukommelsen, gendanner `WasmGlobalStateGuards.RestoreAll()` også den globale tilstand, som verdensscripts har ændret. Se [Grænser](limits.md#guards).
 
-## Kilde
+## Kilde [#source]
 
 | Kilde | Indhold |
 | --- | --- |
@@ -172,6 +172,6 @@ Når en verden fjernes fra hukommelsen, gendanner `WasmGlobalStateGuards.Restore
 | `WasmBindingUtils` | `RaiseException` |
 | `WasmScriptingBridge` | Opsætning ved indlæsning af indhold og valg af linker |
 
-## Relateret
+## Relaterede sider [#related]
 
-[Hændelser](events.md) har listen over hændelser, du kan bruge i scripts. [Arkitektur](architecture.md) viser, hvordan delene er forbundet, og [Tilladelser og adgangskontrol](permissions.md) forklarer, hvilke undtagelser en binding kan udløse.
+[Hændelser](events.md) samler de hændelser, scripts kan reagere på, mens [Arkitektur](architecture.md) beskriver de faste forbindelser mellem delene af kørselsmiljøet. [Tilladelser og adgangskontrol](permissions.md) gennemgår de undtagelser, en binding kan udløse.

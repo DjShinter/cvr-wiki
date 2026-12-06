@@ -1,80 +1,80 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Met CVR.LocalPlayer.CharacterController kan een WASM-script de beweging, sprongen, zwaartekracht en positie van de lokale speler uitlezen en aanpassen."
+description: "CVR.LocalPlayer.CharacterController geeft WASM-scripts toegang tot de beweging, sprongen, zwaartekracht en positie van de lokale speler om die uit te lezen en aan te passen."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Gebruik `CVR.LocalPlayer.CharacterController` om te bepalen hoe de lokale speler beweegt, bijvoorbeeld in zones met lage zwaartekracht of bij springplatforms, teleports en snelheidsboosts. Deze statische klasse biedt 138 hostfuncties voor de vorm van de collider, grondcontact, lopen, vallen, vliegen, zwemmen, springen, krachten, teleporteren en het overschrijven van de zwaartekracht.
+Met `CVR.LocalPlayer.CharacterController` kan een script de beweging van de lokale speler aanpassen, bijvoorbeeld voor zones met lage zwaartekracht, springplatforms, teleports en snelheidsboosts. De 138 hostfuncties van deze statische klasse bestrijken de vorm van de collider, grondcontact en de instellingen voor lopen, vallen, vliegen, zwemmen en springen. Ze dienen ook om krachten toe te passen, de speler te teleporteren en de zwaartekracht te overschrijven.
 
-De klasse heeft bindings voor zowel wereldscripts als propscripts. Getters voeren geen toegangscontrole uit en functies die iets wijzigen controleren alleen eigenaar `Any`. In deze build kan elk propscript dus de beweging van de lokale speler aanpassen. Als het spel de wereld ontlaadt, worden alle instellingen teruggezet.
+De bindings zijn beschikbaar voor wereldscripts en propscripts. Getters slaan de toegangscontrole over en functies die de toestand wijzigen, toetsen alleen de eigenaarscontext aan `Any`. Daardoor kan in deze build elk propscript de beweging van de lokale speler aanpassen. Het spel zet alle instellingen terug zodra het de wereld ontlaadt.
 
-## Waar de typen staan
+## API-typen en bindings [#where-it-lives]
 
-| Laag | Type |
+| Onderdeel | Type |
 | --- | --- |
-| C#-API waartegen je compileert | `CVR.LocalPlayer` |
+| C#-API voor compilatie | `CVR.LocalPlayer` |
 | Hostbindings in de CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Hostbindings in het spel | `LocalPlayerCharacterControllerBindings` |
-| Wrapper in het spel die de bindings aanroepen | `CVRCharacterController` |
+| Wrapper die de hostbindings in het spel aanroepen | `CVRCharacterController` |
 
-De imports staan in de module `CVR` en volgen het patroon `CharacterController_fn_<Method>_<n>`. De twee overloads van `TeleportTo` heten dus `CharacterController_fn_TeleportTo_1` en `CharacterController_fn_TeleportTo_2`.
+De module `CVR` gebruikt importnamen volgens het patroon `CharacterController_fn_<Method>_<n>`. Zo verschijnen de twee overloads van `TeleportTo` als `CharacterController_fn_TeleportTo_1` en `CharacterController_fn_TeleportTo_2`.
 
-## Toegang
+## Toegangscontrole [#access]
 
-| Soort | Eigenaar | Scope | Effect |
+| Soort functie | Eigenaar | Scope | Beschikbaarheid |
 | --- | --- | --- | --- |
-| Getters (`Get*`, `Is*`, `Was*`, `Has*`) en `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | geen | geen | Werken vanuit elk script |
-| Alle overige functies (setters, krachten, teleports, `Reset`) | Any | Any | Werken vanuit wereldscripts en vanuit propscripts op elke client. Avatarscripts krijgen in deze build geen toegang |
+| Getters (`Get*`, `Is*`, `Was*`, `Has*`) en `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | geen | geen | Beschikbaar voor alle scripts |
+| Overige functies (setters, krachten, teleports, `Reset`) | Any | Any | Beschikbaar voor wereldscripts en voor propscripts op elke client. In deze build is de toegang voor avatarscripts geblokkeerd |
 
-Beide linkers binden de hele klasse (`BindingManager.BindManualShared`). In deze build mag een propscript ook iets wijzigen op de client van een speler die de prop niet zelf heeft gespawnd. Een propscript dat `SetMaxWalkSpeed` aanroept, draait op elke client die de prop heeft geladen en past op elke client de controller van de lokale speler aan. Wil je alleen de speler beïnvloeden die de prop heeft gespawnd, controleer dat dan vóór de aanroep, bijvoorbeeld met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Beide linkers bieden de volledige klasse aan (`BindingManager.BindManualShared`). In deze build mogen wereldscripts en propscripts de toestand wijzigen, ook op clients van spelers die de prop niet zelf hebben gespawnd. Dat is vooral van belang bij props, want een propscript dat `SetMaxWalkSpeed` aanroept, draait op elke client die de prop heeft geladen en wijzigt daar de controller van de lokale speler. Moet de wijziging uitsluitend gelden voor de speler die de prop heeft gespawnd, controleer dan vóór de aanroep de eigenaarscontext, bijvoorbeeld met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Wanneer het spel een wereld ontlaadt, roept `WorldManager.OnWorldUnloaded` de functie `CVRCharacterController.Reset()` aan en herstelt het ook andere globale instellingen. Zo gaan je aanpassingen niet mee naar de volgende wereld. Je kunt `Reset()` ook zelf aanroepen vanuit een script.
+Bij het ontladen van een wereld roept `WorldManager.OnWorldUnloaded` de functie `CVRCharacterController.Reset()` aan en herstelt het ook andere onderdelen van de globale toestand. De aanpassingen gelden daardoor alleen voor de huidige wereld. Een script kan ook zelf `Reset()` aanroepen.
 
-## Collider en grondcontact
+## Collider en grondcontact [#collider-and-grounding]
 
-| Leden | Opmerkingen |
+| API-elementen | Toelichting |
 | --- | --- |
-| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Alleen-lezen |
+| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Alleen voor uitlezen |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` zet de maximale hellingshoek terug op 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` zet de waarde terug op 0,3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` zet de waarden terug op 0,5 en 0,4 |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` herstelt de maximale hellingshoek van 70 |
+| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` herstelt de standaardwaarde van 0,3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` herstelt de standaardwaarden van respectievelijk 0,5 en 0,4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Pauzeer de grondbegrenzing voordat je de speler omhoog lanceert |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` geeft de toestand van de vorige simulatiestap |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Beperk de beweging tot één vlak |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Onderbreek de grondbegrenzing voordat de speler omhoog wordt gelanceerd |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Functies met `Was*` geven de toestand tijdens de vorige simulatiestap terug |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Hiermee is de beweging tot een vlak te beperken |
 
-## Platforms en interactie met fysica
+## Platforms en fysische interactie [#platforms-and-physics-interaction]
 
-| Leden |
+| API-elementen |
 | --- |
 | `Get/SetImpartPlatformMovement(bool)`, `Get/SetImpartPlatformRotation(bool)`, `Get/SetImpartPlatformVelocity(bool)` |
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Snelheid en wrijving
+## Snelheden en wrijving [#speeds-and-friction]
 
-| Bewegingsvorm | Leden |
+| Instelling of meting | API-elementen |
 | --- | --- |
 | Lopen | `Get/SetMaxWalkSpeed`, `Get/SetMinAnalogWalkSpeed`, `Get/SetMaxAcceleration`, `Get/SetBrakingDecelerationWalking`, `Get/SetGroundFriction` |
 | Vallen | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
 | Vliegen | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
 | Zwemmen | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Afwijkende reminstellingen | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
-| Neerwaartse kracht bij stilstaan | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Snelheid uitlezen | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| Afzonderlijke reminstellingen | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
+| Neerwaartse kracht bij stilstand | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
+| Snelheidsmeting | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Springen
+## Sprongfuncties [#jumping]
 
-| Leden |
+| API-elementen |
 | --- |
 | `Get/SetCanEverJump(bool)`, `Get/SetJumpMaxCount(int)`, `Get/SetJumpImpulse(float)` |
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Krachten en snelheidsvector
+## Krachten en snelheidsvector [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Geef voor `forceMode` de gehele waarde van `UnityEngine.ForceMode` door.
+Geef in `forceMode` de numerieke waarde van `UnityEngine.ForceMode` door als geheel getal.
 
-## Positie, rotatie en teleporteren
+## Positie, rotatie en teleports [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` verhoogt het versienummer waarmee het spel bijhoudt of de beweging van de lokale speler nog doorloopt. Andere systemen slaan daardoor de interpolatie over als je de positie plotseling wijzigt. `TeleportTo` gebruikt de teleportfunctie van de controller zelf.
+`SignalDiscontinuity()` verhoogt het versienummer dat het spel gebruikt om onderbrekingen in de beweging van de lokale speler te herkennen. Bij een handmatige sprong naar een andere positie slaan andere systemen daardoor de interpolatie tussen de oude en de nieuwe positie over. `TeleportTo` gebruikt de eigen teleportfunctie van de controller.
 
-## Zwaartekracht en beweging blokkeren
+## Zwaartekracht en bewegingsblokkade [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` is de gehele waarde van `GravitySystem.PlayerAlignmentMode` in het spel. Gebruik `0` voor Auto, `1` voor Disabled, `2` voor Instantly en `3` voor Custom. Custom gebruikt `customAlignmentSpeed`.
+Geef voor `alignmentMode` de waarde van `GravitySystem.PlayerAlignmentMode` uit het spel op als geheel getal. Gebruik `0` voor Auto, `1` voor Disabled, `2` voor Instantly of `3` voor Custom, dat de snelheid uit `customAlignmentSpeed` gebruikt.
 
-`SetImmobilized` gebruikt een vergrendeling met een eigen naam op de controller. Daardoor kunnen andere systemen de speler onafhankelijk blijven blokkeren.
+`SetImmobilized` gebruikt op de controller een vergrendeling met een eigen naam, zodat bewegingsblokkades van andere systemen onafhankelijk daarvan van kracht blijven.
 
-`Reset()` herstelt de standaardwaarden voor hellingen, opstappen, steun op randen, snelheid, wrijving en springen. De functie herstelt ook de gewone zwaartekracht en heft de bewegingsblokkade op.
+`Reset()` herstelt de standaardinstellingen voor de hellingshoek, het opstappen, de steun op randen, de snelheid, de wrijving en het springen. De functie wist ook de aangepaste zwaartekracht en geeft de vergrendeling voor de bewegingsblokkade vrij.
 
-## Voorbeeld
+## Voorbeeld van een zone met lage zwaartekracht [#example]
 
-Deze zone met lage zwaartekracht past de sprongkracht en zwaartekracht aan voor de speler die binnenloopt, alleen op diens eigen client. Bij het verlaten van de zone worden de instellingen teruggezet.
+Zodra een speler deze zone binnenloopt, past het script de sprongkracht en de zwaartekracht uitsluitend op de client van die speler aan. Het script herstelt de instellingen zodra de speler de zone verlaat.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[CVR-hostfuncties](cvr-bindings.md) beschrijft de rest van de module `CVR`. Met [CVR-invoer](cvr-input.md) stuur je de beweging aan via invoer. Zie ook [Rechten](../permissions.md).
+De overige functies van de module `CVR` staan bij [CVR-hostfuncties](cvr-bindings.md). [CVR-invoer](cvr-input.md) beschrijft hoe een script beweging via invoer aanstuurt, zonder de controller rechtstreeks te gebruiken. De toegangsregels staan bij [Rechten](../permissions.md).

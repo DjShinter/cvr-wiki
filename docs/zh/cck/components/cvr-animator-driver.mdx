@@ -1,33 +1,33 @@
 ---
-title: "CVR Animator Driver（Animator 驱动器）"
-description: "将动画控制的浮点槽位中的值写入最多 16 个 Animator 参数，让主 Animator 驱动一个或多个其他 Animator。"
+title: "CVR Animator Driver"
+description: "把动画控制的浮点槽位值写入最多 16 个 Animator 参数，使主 Animator 能驱动一个或多个其他 Animator。"
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-CVR Animator Driver 将 16 个浮点槽位的值复制到其他 [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) 的参数中。你可以用主 Animator 的动画控制这些槽位，再由组件把值传给其他 Animator。驱动子 Animator 时通常用这种方式。
+驱动子 Animator 时，通常用主 Animator 的动画控制 CVR Animator Driver 的 16 个浮点槽位，再由该组件把槽位值复制到其他 [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) 的参数中。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |-------------------------|------------------|-------------|
-| `animatorParameter01` 至 `animatorParameter16` | `float` | 由动画控制的槽位，与 `animators` 的条目一一对应。 |
-| `animators` | `List<Animator>` | 各槽位对应的目标 Animator。CCK 在 `OnValidate` 中将列表限制为最多 16 项。 |
-| `animatorParameters` | `List<string>` | 各槽位对应的参数名称。填 `-none-` 或留空都会跳过该槽位。列表长度与 `animators` 保持一致。 |
-| `animatorParameterType` | `List<int>` | 各槽位的参数类型，由编辑器根据目标控制器填入。`0` 对应 Float，`1` 对应 Int（用 `Mathf.RoundToInt` 取整），`2` 对应 Bool（`value > 0.5`），`3` 对应 Trigger（`value > 0.5` 时触发）。`-1` 表示槽位无效。 |
+| `animatorParameter01` 至 `animatorParameter16` | `float` | 可由动画控制的浮点槽位，每个槽位对应 `animators` 中的一项。 |
+| `animators` | `List<Animator>` | 按槽位指定目标 Animator，CCK 在 `OnValidate` 中将列表长度限制在 16 项以内。 |
+| `animatorParameters` | `List<string>` | 按槽位指定目标参数名，填写 `-none-` 或留空时会跳过对应槽位。列表长度始终与 `animators` 相同。 |
+| `animatorParameterType` | `List<int>` | 编辑器按目标 Animator 控制器填写各槽位的参数类型。`0` 为 Float，`1` 为 Int（通过 `Mathf.RoundToInt` 取整），`2` 为 Bool（`value > 0.5` 时为真），`3` 为 Trigger（`value > 0.5` 时触发）。`-1` 表示槽位无效。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-游戏在 `Update` 和 `OnDidApplyAnimationProperties` 中都会检查每个槽位。只有值与该槽位上次应用的值不同时，才会写入。如果槽位的 Animator 缺失、已禁用或没有控制器，或者参数名为空或为 `-none-`，游戏就会跳过该槽位。
+游戏在 `Update` 和 `OnDidApplyAnimationProperties` 中逐一检查槽位，只有当前值不同于该槽位上次写入的值时才会更新。若目标 Animator 缺失、已禁用或未配置控制器，或参数名为空或为 `-none-`，游戏会跳过该槽位。
 
-如果目标是本地玩家角色的 Animator，游戏会通过 `PlayerSetup.Instance.AnimatorManager.SetParameter` 写入，并按普通角色参数处理。对于其他 Animator，游戏直接调用 `SetFloat`、`SetInteger`、`SetBool` 或 `SetTrigger`。在这些 Animator 上，如果 Float 或 Int 参数受动画曲线控制（`IsParameterControlledByCurve`），游戏就会跳过这次写入。
+目标为本地玩家 avatar 的 Animator 时，游戏通过 `PlayerSetup.Instance.AnimatorManager.SetParameter` 写入，并沿用其他 avatar 参数的处理方式。写入其他 Animator 时，游戏直接调用 `SetFloat`、`SetInteger`、`SetBool` 或 `SetTrigger`，但如果目标 Float 或 Int 参数已由动画曲线控制（`IsParameterControlledByCurve`），则跳过这次写入。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Texture Property Parser](cvr-texture-property-parser)。
+另见 [CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Texture Property Parser](cvr-texture-property-parser)。
 
-## 源码
+## 类型与程序集 [#source]
 
-`ABI.CCK.Components.CVRAnimatorDriver` 位于 `Assembly-CSharp.dll`。
+`ABI.CCK.Components.CVRAnimatorDriver` 定义在 `Assembly-CSharp.dll`。

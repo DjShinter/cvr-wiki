@@ -1,37 +1,37 @@
 ---
 title: "DebugAPI"
-description: "Den globala variabeln DebugAPI och dess RuntimeGizmos ritar linjer, pilar, former, colliders, meshar och text från händelsen OnDrawRuntimeGizmos."
+description: "Den globala variabeln DebugAPI ger tillgång till RuntimeGizmos, som ritar linjer, pilar, former, colliders, meshar och text vid händelsen OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-Med `DebugAPI.RuntimeGizmos` kan du rita till exempel linjer, sfärer och text medan spelet körs. Det hjälper dig att se vad skriptet gör. Anropa ritmetoderna enbart inifrån funktionen `OnDrawRuntimeGizmos()`. Aktivera både experimentella gizmos och kategorin för Lua-gizmos i spelinställningarna för att se dem.
+`DebugAPI.RuntimeGizmos` ritar till exempel linjer, sfärer och text medan spelet körs, så att det går att se vad ett skript gör. Ritmetoderna får bara anropas inifrån `OnDrawRuntimeGizmos()`, och för att gizmos ska visas behöver både experimentella gizmos och Lua-kategorin vara aktiverade i spelinställningarna.
 
-## När gizmos ritas
+## Villkor för visning av gizmos [#when-gizmos-are-drawn]
 
-Om du definierar den globala funktionen `OnDrawRuntimeGizmos()` i skriptet registrerar komponenten en gizmo för körtid så länge den är aktiverad. Spelet anropar funktionen varje gång det ritar gizmos. Det gör det bara om spelaren har aktiverat experimentella gizmos och Lua-kategorin i sina inställningar. Spelare som låter inställningarna vara avstängda ser aldrig dina gizmos. Se därför till att spelet går att spela även utan dem.
+Om skriptet definierar den globala funktionen `OnDrawRuntimeGizmos()` registrerar skriptkomponenten en gizmo vid körtid så länge komponenten är aktiverad. Spelet anropar funktionen varje gång det ritar gizmos, vilket bara sker om spelaren har aktiverat experimentella gizmos och Lua-kategorin. Den som har lämnat inställningarna avstängda ser aldrig skriptets gizmos, så spelmekaniken behöver fungera även utan dem.
 
-Anrop till en ritmetod utanför `OnDrawRuntimeGizmos()` ger ett fel.
+Om en ritmetod anropas utanför `OnDrawRuntimeGizmos()` uppstår ett fel.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Egenskap | Beskrivning |
 | --- | --- |
-| `RuntimeGizmos` | Objektet som ritar gizmos och beskrivs nedan. |
+| `RuntimeGizmos` | Objektet som ritar gizmos. Dess egenskaper och metoder beskrivs nedan. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Egenskaper
+### Egenskaper [#properties]
 
 | Namn | Beskrivning |
 | --- | --- |
-| `Color : Color` | Standardfärg när ritanropet saknar färgargument. |
-| `Opacity : float` | Standardvärde för opacitet när ritanropet saknar opacitetsargument. |
+| `Color : Color` | Färgen som används om ritanropet inte anger någon färg. |
+| `Opacity : float` | Opaciteten som används om ritanropet inte anger någon opacitet. |
 
-### Metoder
+### Metoder [#methods]
 
-Varje metod har dessutom två överlagringar. De tar antingen `Color` eller både `Color` och `opacity` sist i argumentlistan.
+Varje metod har också två överlagringar, en med `Color` som sista argument och en med `Color` och `opacity` som de två sista argumenten.
 
 | Metod | Beskrivning |
 | --- | --- |
@@ -42,11 +42,11 @@ Varje metod har dessutom två överlagringar. De tar antingen `Color` eller båd
 | `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | En cylinder. |
 | `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | En kon. |
 | `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | En mesh. |
-| `DrawCollider(Collider collider)` | Formen på en collider. |
-| `DrawColliders(Collider[] colliders)` | Formerna på flera colliders. |
+| `DrawCollider(Collider collider)` | En colliders form. |
+| `DrawColliders(Collider[] colliders)` | Formerna hos flera colliders. |
 | `DrawText(Vector3 position, string text, float size)` | En textetikett. |
 
-## Exempel
+## Exempel [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

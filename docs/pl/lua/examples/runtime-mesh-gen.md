@@ -1,17 +1,17 @@
 ---
 title: "Generowanie siatki podczas działania (falujący sześcian)"
-description: "Skrypt świata tworzy siatkę sześcianu z kodu, przypisuje ją do Mesh Filter i Mesh Collider, a następnie wprawia jej wierzchołki w ruch."
+description: "Skrypt świata tworzy siatkę sześcianu z kodu, przypisuje ją do komponentów Mesh Filter i Mesh Collider, a następnie wprawia jej wierzchołki w ruch."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Ten skrypt świata tworzy siatkę sześcianu w całości z kodu, przypisuje ją do powiązanych komponentów `MeshFilter` i `MeshCollider`, a potem przesuwa jej wierzchołki w każdej klatce. Uruchom go jako skrypt świata, bo tylko tam działają konstruktory siatki.
+Skrypt tworzy siatkę sześcianu w całości z kodu, przypisuje ją do powiązanych komponentów `MeshFilter` i `MeshCollider`, a następnie zmienia położenie jej wierzchołków w każdej klatce. Dodaj go w świecie, ponieważ konstruktory siatki są dostępne wyłącznie dla skryptów świata.
 
-Ruch wierzchołków służy tu za przykład. Aktualizowanie siatki w każdej klatce jest kosztowne, więc we własnym świecie wygeneruj ją raz i zostaw bez dalszych zmian.
+Animacja wierzchołków służy tu wyłącznie jako demonstracja. Aktualizowanie siatki w każdej klatce jest kosztowne, więc w docelowym świecie wygeneruj siatki raz i pozostaw je bez zmian.
 
-Po każdej zmianie skrypt wyłącza i ponownie włącza komponent Mesh Collider. Dzięki temu silnik fizyki uwzględnia nowy kształt kolizji.
+Aby silnik fizyki uwzględnił nowy kształt kolidera, skrypt po każdej zmianie wyłącza i ponownie włącza komponent Mesh Collider.
 
-W polu Bound Objects dodaj komponent MeshFilter jako `meshFilter`, a MeshCollider jako `meshCollider`. Powiąż bezpośrednio komponenty. Jeśli wolisz powiązać obiekty GameObject, zmień kod tak, żeby wywoływał na nich `GetComponent`.
+Na liście Bound Objects powiąż bezpośrednio komponent Mesh Filter pod nazwą `meshFilter`, a komponent Mesh Collider pod nazwą `meshCollider`. Jeśli powiązania wskazują obiekty GameObject, zmień kod, aby wywoływał na nich `GetComponent`.
 
 ```lua
 

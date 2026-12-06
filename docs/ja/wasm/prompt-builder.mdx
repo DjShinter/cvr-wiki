@@ -1,20 +1,20 @@
 ---
 title: "プロンプトビルダー"
-description: "AI アシスタントに CVR の WASM コードを書かせるときのプロンプトを、作業ごとに作成できます。目的、守らせたいルール、使うツールを選び、生成結果をコピーしてください。"
+description: "AI アシスタントに CVR の WASM コードの作成を依頼するためのプロンプトを、作業ごとに作成できます。目的、コードの動作要件、利用するツールを選び、生成されたプロンプトをコピーします。"
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-下のフォームに入力し、生成されたプロンプトを Claude、Gemini、ChatGPT、またはローカルモデルに貼り付けてください。出力にはドキュメントの URL が必ず入るので、AI はそこで最新の API 情報を確認できます。
+下のフォームに入力し、生成されたプロンプトを Claude、Gemini、ChatGPT、またはローカルで実行するモデルに貼り付けます。プロンプトには毎回ドキュメントの URL が含まれるため、AI はその URL から最新の API 情報を取得できます。
 
 <Aside type="tip">
-プロジェクト、Gem、カスタム指示などで一度だけ設定するシステムプロンプトは、[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/)にあります。このページでは、システムプロンプトを設定したあと、作業ごとに送るユーザーメッセージを作成します。
+プロジェクトや Gem の設定、カスタム指示などに一度だけ登録するシステムプロンプトは、[AI を使った WASM スクリプトの作成](/wasm/ai-assisted-authoring/)に掲載しています。その設定を済ませたら、このページで作業ごとに送るユーザーメッセージを作成します。
 </Aside>
 
 <PromptBuilder />
 
-## 関連ドキュメントの使い方
+## システムプロンプトの設定と API の参照先 [#how-this-fits-with-the-rest-of-the-docs]
 
-[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line)に従い、使用するツールにシステムプロンプトを一度だけ設定してください。プロジェクトの指示、カスタム指示、Modelfile の `SYSTEM` などに設定できます。その後は、スクリプトを作るたびに上のフォームでユーザーメッセージを作成して送ります。
+[AI を使った WASM スクリプトの作成](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line)の手順に沿って、使用するツールにシステムプロンプトを一度だけ設定します。設定先には、プロジェクトの指示やカスタム指示、Modelfile の `SYSTEM` などを使えます。以降は、スクリプトごとに上のフォームでユーザーメッセージを作成し、AI に送ります。
 
-メンバーの仕様が不明なとき、AI はバージョン管理された[バインディング一覧](/wasm/api/bindings-surface/)を参照します。この一覧は現在、CCK 4.0.3-Preview.2-WASM に対応しています。Unity 標準の API 以外については、ガイドの [CVR 固有の公開 API](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot)の節を参照します。
+メンバーの仕様が不明な場合、AI はバージョン管理された[バインディング一覧](/wasm/api/bindings-surface/)を取得して確認します。現時点でこの一覧の対象となるバージョンは CCK 4.0.3-Preview.2-WASM です。Unity 標準に含まれない API については、作成ガイドの [CVR 固有の公開 API](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot)の節を参照します。

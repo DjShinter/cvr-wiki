@@ -1,13 +1,13 @@
 ---
-title: "Raycast fra spillerens synspunkt"
-description: "Et avatarscript, der udfører et raycast fra spillerens synspunkt mod lagene for vand og andre spillere."
+title: "Raycast fra spillerens synsposition"
+description: "Et avatarscript, der udfører et raycast mod lagene for vand og andre spillere fra synspositionen hos den spiller, der bruger avataren."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Dette avatarscript sender en stråle ud fra synspunktet hos den, der bruger avataren, og logger, hvad strålen rammer. Scriptet kører kun på en avatar og kun for den spiller, der bruger den. I alle andre tilfælde fjerner scriptet sig selv.
+Scriptet sender en stråle ud fra synspositionen hos den spiller, der bruger avataren, og skriver til loggen, hvad strålen rammer. Scriptet kører kun på en avatar og kun for den spiller, der bruger den. I alle andre tilfælde fjerner det sig selv.
 
-Strålen kan kun ramme andre spilleres colliders og vandlaget. Scriptet sender kun strålen ud, når din kerneparameter `Toggle` er sat til `1`. Det kan du indstille i Big Menu.
+Raycastet kan kun ramme vandlaget og collidere på andre spillere end den lokale. Scriptet udfører kun raycastet, mens kerneparameteren `Toggle` har værdien `1`, som du kan vælge i Big Menu.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Forventet output
+## Forventet logudskrift [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

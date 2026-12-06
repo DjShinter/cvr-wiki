@@ -1,44 +1,44 @@
 ---
-title: Mga Halimbawa para sa Context ng Prop
-description: "Mga kayang gawin at mga limitasyon ng WASM script sa prop, at mga paraang puwede mong gamitin."
+title: Mga halimbawa sa context ng prop
+description: "Saklaw at mga limitasyon ng WASM script sa prop, kasama ang mga paraang angkop sa context na ito."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Tumatakbo ang prop script sa bawat client na naglo-load ng prop. Pumapasa sa pagsusuri ng saklaw ang mga write sa sariling hierarchy ng prop. Kapag sa world, avatar o ibang prop ang write, tinatanggihan ito. Ang client ng nag-spawn ang may context ng may-ari na `Self` at siya lang ang makakapag-destroy ng prop. Nire-reset ang buong state ng script kapag nag-despawn ang prop.
+Tumatakbo ang script ng prop sa bawat client na naglo-load nito. Pinapayagan ng pagsusuri sa saklaw ang pagsulat sa sariling hierarchy ng prop, samantalang tinatanggihan ang pagsulat sa world, mga avatar o ibang prop. Sa client ng nag-spawn, `Self` ang context ng may-ari, kaya sa client lamang na iyon maaaring alisin ng script ang prop. Nire-reset ang buong state ng script kapag nag-despawn ang prop.
 
-## Mga kayang gawin ng prop script
+## Mga kakayahan ng script ng prop [#what-prop-scripts-can-do]
 
-Puwedeng magbasa at magsulat ang prop script sa sarili nitong hierarchy. Tumatanggap ito ng mga lifecycle at physics event ng Unity at mga event sa laro gaya ng `OnPlayerJoined`, `OnPropSpawned` at `OnPropDespawned`. Sa sarili nitong mga collider, tumatanggap din ito ng `OnPlayerTriggerEnter(Player)` at iba pang trigger at collision event ng manlalaro.
+Maaaring magbasa at magsulat ang script ng prop sa sariling hierarchy nito. Tumatanggap ito ng mga event sa lifecycle at physics ng Unity at mga event sa laro gaya ng `OnPlayerJoined`, `OnPropSpawned` at `OnPropDespawned`. Para naman sa sariling mga collider ng prop, tumatanggap ang script ng `OnPlayerTriggerEnter(Player)` at iba pang trigger at collision event ng manlalaro.
 
-Para malaman kung sino ang nag-spawn, tawagin ang `Prop.GetCurrentProp().GetSpawner()`. Para malaman kung ang client na ito ang nag-spawn, suriin ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Sa client ng nag-spawn, puwedeng tawagin ng script ang `Prop.Destroy()` sa sarili nitong prop.
+Tawagin ang `Prop.GetCurrentProp().GetSpawner()` upang matukoy kung sinong manlalaro ang nag-spawn ng prop, o suriin ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` upang malaman kung ang lokal na manlalaro ang nag-spawn. Maaaring tawagin ng script ang `Prop.Destroy()` sa sarili nitong prop mula sa client ng nag-spawn.
 
-Kasama ang `LocalPlayer` at `LocalPlayer.CharacterController` sa set ng mga binding na pareho sa prop at world. Kaya puwedeng patalsikin ng prop na gaya ng jump pad ang lokal na manlalaro. Puwede ring magpadala at tumanggap ang prop ng mga mensahe sa network gamit ang `WasmScripting.Networking` at basahin ang `CVR.CVRInput`, na naglalaman ng mga value ng input ng user sa client na ito. Nakalista sa [Gabay sa Pag-script ng Prop](../../prop-scripting.md) ang bawat miyembrong puwedeng gamitin sa prop at kung paano magpuntirya, magbasa ng mga click at mag-raycast.
+Kasama ang `LocalPlayer` at `LocalPlayer.CharacterController` sa mga binding na magagamit kapwa sa prop at world, kaya maaaring itulak sa ere ng prop na gaya ng jump pad ang lokal na manlalaro. Maaari ring magpadala at tumanggap ang script ng mga mensahe sa network gamit ang `WasmScripting.Networking`, at basahin ang `CVR.CVRInput` upang makuha ang mga value ng input ng lokal na user sa client na iyon. Inililista sa [Gabay sa pag-script ng prop](../../prop-scripting.md) ang bawat magagamit na member at ipinapakita kung paano magpuntirya, magbasa ng mga click at mag-raycast.
 
-## Mga limitasyon ng prop script
+## Mga limitasyon ng script ng prop [#what-prop-scripts-cannot-do]
 
-May mga binding lang sa world para sa `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`. Sa prop module, mga stub na walang ginagawa ang mga tawag na ito. Para lang din sa world ang ilang type ng Unity (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) at ang paglikha ng mga object. Mga stub sa prop ang `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at lahat ng constructor ng texture.
+Para lamang sa world ang mga binding ng `FileStorage`, `WorldPermissions`, `WorldSettings` at `World`, kaya mga stub na walang ginagawa ang mga tawag sa mga ito sa prop module. Hindi rin magagamit ang mga type ng Unity na para lamang sa world (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Hindi makagagawa ng object ang script ng prop dahil mga stub ang `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at lahat ng constructor ng texture.
 
-Kailangan ng binding ng `Prop.Destroy()` ang context ng may-ari na `Self`. Kaya ang VM ng nag-spawn at mga world script lang ang puwedeng tumawag dito. Hanggang sa root ng prop lang ang saklaw ng script sa pagbabago ng mga transform. Para lang sa mga VM ng world ang pagsulat ng input gamit ang `CVRInput.Set*`.
+Hindi maaaring tawagin ang `Prop.Destroy()` sa client ng manlalarong nakakakita sa prop dahil kailangan ng binding ang context ng may-ari na `Self`. Ang VM ng nag-spawn at mga world script lamang ang maaaring tumawag dito. Hanggang sa hierarchy ng root ng prop ang saklaw ng pagbabago sa mga transform, at hindi maaaring magsulat ng input ang script ng prop dahil sa VM lamang ng world nagkakabisa ang `CVRInput.Set*`.
 
-## Mga paraang puwedeng gamitin
+## Mga angkop na paraan [#patterns-that-work]
 
-Gamitin ang `WasmUtils.GetOwnerContext()` para malaman kung ikaw ang nag-spawn. `Self` ang sagot sa client ng nag-spawn at `Other` sa lahat ng iba pa. Lagyan ng `[WasmSerialized]` ang state ng bawat prop na gusto mong dalhin mula sa Inspector papunta sa runtime. Mga tawag sa host ang `prop.GetRootTransform()` at `prop.GetRootObject()`, kaya i-cache ang mga resulta nito sa `Start`.
+Matutukoy sa `WasmUtils.GetOwnerContext()` kung ang lokal na manlalaro ang nag-spawn ng prop. `Self` ang ibinabalik sa client ng nag-spawn at `Other` sa lahat ng iba pang client. Lagyan ng `[WasmSerialized]` ang state ng bawat prop na kailangang maipasa mula sa Inspector patungo sa runtime. Dahil tawag sa host ang `prop.GetRootTransform()` at `prop.GetRootObject()`, i-cache ang mga resulta sa `Start`.
 
-Para sa state na sini-sync sa network, ibigay ang awtoridad sa nag-spawn at ipasuri sa ibang client kung sino ang nagpadala bago nila ilapat ang natanggap na mensahe. Maaaring mas huli nang mag-load ang kopya ng ibang nakakakita sa prop kaysa sa kopya ng nag-spawn. Sa `Start`, ipahingi sa kopyang iyon ang kasalukuyang state mula sa nag-spawn.
+Para sa state na naka-sync sa network, ibigay ang awtoridad sa nag-spawn at ipasuri sa ibang client ang nagpadala bago ilapat ang mga natanggap na mensahe. Maaaring matagal nang naka-load ang prop sa client ng nag-spawn bago mag-load ang kopya nito sa ibang client, kaya sa `Start`, ipahingi sa bagong naka-load na kopya ang kasalukuyang state mula sa nag-spawn.
 
-## Mga karaniwang pagkakamali
+## Mga karaniwang pagkakamali [#common-mistakes]
 
-Nawawala ang state kapag nag-despawn ang prop. Bagong VM ang nakukuha nito kapag na-spawn ulit, at walang storage API ang mga prop.
+Nawawala ang state kapag nag-despawn ang prop dahil bagong VM ang ginagamit sa muling pag-spawn at walang storage API ang mga prop.
 
-Nati-trigger ang `OnPropSpawned` sa bawat prop na nag-spawn sa client na ito. Gamitin ang `Start` para sa pagsisimula ng sarili mong prop.
+Nati-trigger ang `OnPropSpawned` sa bawat prop na nag-spawn sa client na iyon, kaya gamitin ang `Start` para sa pagsisimula ng mismong prop kung saan tumatakbo ang script.
 
-Tahimik na nagbabalik ng mga default na value ang mga tawag na para lang sa world kapag ginamit sa prop. Puwede nitong matakpan ang bug, kaya tingnan ang listahan sa [Context ng World](../world/index.md) bago ka mag-port ng code mula sa world. Sa iisang VM lang itinatakda ng `[DefaultExecutionOrder]` ang pagkakasunod ng mga WASM behaviour.
+Kapag ginamit sa prop, nagbabalik ng mga default na value nang walang exception ang mga tawag na para lamang sa world, kaya maaaring matakpan ang isang bug. Suriin ang listahan sa [Mga halimbawa sa context ng world](../world/index.md) bago mag-port ng code mula sa world. Sa loob lamang ng iisang VM itinatakda ng `[DefaultExecutionOrder]` ang pagkakasunod ng mga WASM behaviour, kaya hindi nito mababago kung kailan tatakbo ang script kaugnay ng Unity.
 
-## Mga halimbawa sa gabay na ito
+## Halimbawa sa gabay [#included-in-this-book]
 
-Sa [Dice Roller](/wasm/examples/prop/dice-roller/), ang nag-spawn ang nagro-roll at iisa ang resultang nakikita ng lahat. Hinihingi ng mga client na nahuling mag-load ang numerong nasa ibabaw ng dice.
+Sa [Prop na Dice Roller](/wasm/examples/prop/dice-roller/), ang nag-spawn ang nagro-roll ng dado at iisa ang resultang nakikita ng lahat. Hinihingi ng mga client na mas huling nag-load ng prop ang kasalukuyang numerong nasa ibabaw ng dado.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Pahintulot](/wasm/permissions/) ang model ng access at nasa [Mga Event](/wasm/events/#prop-events) ang mga signature ng prop event. Nasa [Networking](/wasm/networking/) ang mga paraan ng pagbibigay ng awtoridad sa may-ari at nasa [Mga Host Function ng CVR](/wasm/api/cvr-bindings/#prop) ang eksaktong pangalan ng mga binding.
+Inilalarawan sa [Mga Pahintulot at Pagkontrol ng Access](/wasm/permissions/) ang modelo ng access, at nakalista sa [Mga Event](/wasm/events/#prop-events) ang mga signature ng mga event ng prop. Saklaw ng [Networking](/wasm/networking/) ang mga paraan ng pagbibigay ng awtoridad sa may-ari, at nasa [Mga Host Function ng CVR](/wasm/api/cvr-bindings/#prop) ang eksaktong pangalan ng mga binding.

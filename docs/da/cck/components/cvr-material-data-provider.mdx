@@ -1,67 +1,67 @@
 ---
 title: "CVR Material Data Provider"
-description: "Leverer transformationsmatricer, meshbuffere, deformerede toppunktsbuffere eller renderteksturer til materialeegenskaber eller UAV-pladser for hvert billede."
+description: "Leverer transformationsmatricer, meshbuffere, deformerede toppunktsbuffere eller renderteksturer til materialeegenskaber eller UAV-pladser pr. billede."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-`CVRMaterialDataProvider` giver en shader adgang til data, den normalt ikke kan læse, f.eks. transformationsmatricer, rå toppunkts- eller indeksbuffere eller en rendertekstur. Dataene leveres via en materialeegenskab eller en UAV-plads med vilkårlig skriveadgang. Føj komponenten til en [CVR Render Controller](cvr-render-controller), så den bliver kørt for hvert billede.
+`CVRMaterialDataProvider` giver en shader adgang til data som transformationsmatricer, rå toppunkts- og indeksbuffere eller en rendertekstur. De data er normalt utilgængelige for shaderen, så komponenten leverer dem via en materialeegenskab eller en UAV-plads med vilkårlig skriveadgang. Føj komponenten til listen i en [CVR Render Controller](cvr-render-controller), da det er den, der kører komponenten for hvert billede.
 
 <Badge text="Tilladt på avatarer og props" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `dataMode` | `DataMode` | `TransformWorldToLocal` | Hvilke data der leveres. Feltet hedder Data Source Type i Inspector. |
-| `dataType` | `DataType` | `ReadOnly` | Skrivebeskyttet materialebinding eller UAV-binding med læse- og skriveadgang. Feltet hedder Type of Access i Inspector. |
-| `uavSlot` | `UAVslot` | `U2` | UAV-register, der bruges, når `dataType` er `ReadWrite`. Feltet hedder UAV Register i Inspector. |
-| `shaderPropertyName` | `string` | `_ShaderData` | Materialeegenskab, der modtager dataene. |
-| `materials` | `Material[]` | tom | Materialer, der modtager dataene. Null-poster fjernes. |
-| `transforms` | `Transform[]` | tom | Transform-komponenter til matrixtilstandene. |
-| `Renderer` | `Renderer` | ingen | Meshkilde til tilstandene for meshbuffere (`MeshRenderer` med et `MeshFilter` eller en `SkinnedMeshRenderer`). |
-| `smr` | `SkinnedMeshRenderer` | ingen | Kilde til tilstandene for deformerede toppunktsbuffere. |
-| `rt` | `RenderTexture` | ingen | Kilde til `RenderTextureData`. |
-| `BufferSize`, `StrideSize` | `int` | `0` | Oplysninger til fejlfinding. |
+| `dataMode` | `DataMode` | `TransformWorldToLocal` | Data Source Type i Inspector angiver, hvilke data komponenten leverer. |
+| `dataType` | `DataType` | `ReadOnly` | Type of Access i Inspector bestemmer, om komponenten binder dataene til materialet med ren læseadgang eller til en UAV med læse- og skriveadgang. |
+| `uavSlot` | `UAVslot` | `U2` | UAV Register i Inspector angiver, hvilket UAV-register komponenten bruger, når `dataType` er `ReadWrite`. |
+| `shaderPropertyName` | `string` | `_ShaderData` | Navnet på den materialeegenskab, som komponenten binder dataene til. |
+| `materials` | `Material[]` | tom | De materialer, der skal have dataene. Komponenten fjerner tomme referencer fra listen. |
+| `transforms` | `Transform[]` | tom | De Transform-komponenter, som matricerne hentes fra i matrixtilstandene. |
+| `Renderer` | `Renderer` | ingen | Den komponent, som leverer meshet i tilstandene for meshbuffere (`MeshRenderer` med et `MeshFilter` eller en `SkinnedMeshRenderer`). |
+| `smr` | `SkinnedMeshRenderer` | ingen | Den Skinned Mesh Renderer, som de deformerede toppunktsbuffere hentes fra. |
+| `rt` | `RenderTexture` | ingen | Den rendertekstur, som `RenderTextureData` bruger. |
+| `BufferSize`, `StrideSize` | `int` | `0` | Vises kun til brug ved fejlfinding. |
 
-Du kan ikke animere `dataMode`, `dataType` eller `uavSlot`.
+Felterne `dataMode`, `dataType` og `uavSlot` er markeret som felter, der ikke kan animeres.
 
-### DataMode
+### DataMode [#datamode]
 
-| Værdi | Heltal | Leverer |
+| Værdi | Heltal | Data |
 | --- | --- | --- |
-| `TransformWorldToLocal` | 0 | `worldToLocalMatrix` for hver Transform, samlet i et array af matricer. |
-| `TransformLocalToWorld` | 1 | `localToWorldMatrix` for hver Transform, samlet i et array af matricer. |
-| `MeshVertexBuffer` | 2 | Meshets første toppunktsbuffer som rå buffer. |
-| `MeshIndexBuffer` | 3 | Meshets indeksbuffer som rå buffer. |
-| `SkinnedMeshRendererVertexBuffer` | 4 | Toppunktsbufferen med deformerede toppunkter fra `smr`, opdateret for hvert billede. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Toppunktsbufferen med deformerede toppunkter fra `smr` for det forrige billede. |
-| `RenderTextureData` | 6 | `rt` som tekstur (skrivebeskyttet) eller som mål med vilkårlig skriveadgang (læse- og skriveadgang). |
-| `LastFrameTransformWorldToLocal` | 7 | Som tilstand 0, men med matricerne fra det forrige billede. |
-| `LastFrameTransformLocalToWorld` | 8 | Som tilstand 1, men med matricerne fra det forrige billede. |
+| `TransformWorldToLocal` | 0 | Et array med matricen `worldToLocalMatrix` fra hver Transform. |
+| `TransformLocalToWorld` | 1 | Et array med matricen `localToWorldMatrix` fra hver Transform. |
+| `MeshVertexBuffer` | 2 | Meshets første toppunktsbuffer i rå form. |
+| `MeshIndexBuffer` | 3 | Meshets indeksbuffer i rå form. |
+| `SkinnedMeshRendererVertexBuffer` | 4 | Bufferen med de deformerede toppunkter fra `smr`, som opdateres for hvert billede. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5 | Bufferen med de deformerede toppunkter fra `smr` i det foregående billede. |
+| `RenderTextureData` | 6 | `rt` som skrivebeskyttet tekstur eller som mål med vilkårlig skriveadgang, der giver adgang til både læsning og skrivning. |
+| `LastFrameTransformWorldToLocal` | 7 | Som i tilstand 0, her med matricerne fra det foregående billede. |
+| `LastFrameTransformLocalToWorld` | 8 | Som i tilstand 1, her med matricerne fra det foregående billede. |
 
-### DataType
+### DataType [#datatype]
 
 | Værdi | Virkning |
 | --- | --- |
-| `ReadOnly` | Binder bufferen eller teksturen til `shaderPropertyName` på hvert materiale. |
-| `ReadWrite` | Binder bufferen eller teksturen til `uavSlot` (`U2` til `U7`) som mål med vilkårlig skriveadgang. |
+| `ReadOnly` | Binder bufferen eller teksturen til den egenskab, som `shaderPropertyName` angiver på hvert materiale. |
+| `ReadWrite` | Bruger `uavSlot` (`U2` til `U7`) til at binde bufferen eller teksturen som mål med vilkårlig skriveadgang. |
 
-Matrixtilstandene og `SkinnedMeshRendererPreviousVertexBuffer` ignorerer `dataType` og skriver altid til materialeegenskaben.
+I matrixtilstandene og i `SkinnedMeshRendererPreviousVertexBuffer` ser komponenten bort fra `dataType` og skriver altid til materialeegenskaben.
 
-## Sådan virker komponenten
+## Opsætning og opdatering i spillet [#behaviour]
 
-I spillet er det kun en `CVRRenderController` med komponenten på sin liste, der sætter den op og kører den. Under opsætningen tjekker komponenten sin kilde. Spillet fjerner komponenten, hvis kilden til den valgte tilstand mangler, f.eks. en Renderer, et mesh, `smr` eller `rt`.
+Komponenten har ingen selvstændig opdatering i spillet, så en `CVRRenderController` skal have den på sin liste for at sætte den op og køre den. Under opsætningen kontrollerer komponenten, om datakilden til den valgte tilstand er til stede. Spillet fjerner komponenten, hvis den nødvendige renderer eller det nødvendige mesh mangler, eller hvis `smr` eller `rt` mangler i en tilstand, der bruger feltet.
 
-Tilstandene for meshbuffere og deformerede toppunkter sætter et flag på meshet eller dets Renderer, så den rå buffer kan bindes. Hvis du vil undgå at ændre et delt meshasset, kan du føje Renderer-komponenten til controllerens `renderersToInstantiate`. `RenderTextureData` slår vilkårlig skriveadgang til for `rt`, hvis den er slået fra. Det genskaber teksturen.
+I tilstandene for meshbuffere og deformerede toppunktsbuffere sætter komponenten et flag for rå buffere på meshet eller rendereren, så den kan binde bufferen. Føj rendereren til controllerens `renderersToInstantiate`, hvis du vil undgå, at et delt meshasset bliver ændret. I tilstanden `RenderTextureData` slår komponenten vilkårlig skriveadgang til på `rt`, hvis den ikke allerede er slået til. Det får Unity til at genskabe renderteksturen.
 
-Når den lokale spiller bruger avataren, slår tilstandene for deformerede toppunkter `updateWhenOffscreen` til på `smr`, så bufferen også opdateres, når meshet er ude af syne. Tilstanden for deformerede toppunkter fra det forrige billede kopierer toppunktsbufferen for hvert billede og skifter mellem to buffere.
+Når den lokale spiller bruger avataren, slår tilstandene for deformerede toppunktsbuffere `updateWhenOffscreen` til på `smr`, så bufferen fortsat opdateres, selv om meshet er uden for synsfeltet. Den tilstand, der leverer deformerede toppunkter fra det foregående billede, kopierer toppunktsbufferen for hvert billede og bruger to buffere på skift.
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) og [CVR Material Driver](cvr-material-driver).
+Se også [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) og [CVR Material Driver](cvr-material-driver).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRMaterialDataProvider` i `Assembly-CSharp.dll` og `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` i `Assembly-CSharp-Editor.dll`.
+Typen `ABI.CCK.Components.CVRMaterialDataProvider` ligger i `Assembly-CSharp.dll`, og editortypen `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` ligger i `Assembly-CSharp-Editor.dll`.

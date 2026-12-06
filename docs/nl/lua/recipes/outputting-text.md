@@ -1,13 +1,13 @@
 ---
-title: "Tekst in de interface tonen"
-description: "Stel vanuit Lua de tekst in van een TextMeshPro-, TextMeshProUGUI- of Text (Legacy)-component."
+title: "Tekst in de interface"
+description: "Tekst uit een Lua-script weergeven met TextMeshPro, TextMeshProUGUI of de verouderde component Text (Legacy)."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Koppel het GameObject dat de tekst toont onder de naam `textGameObject`. Zoek de component `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` of `UnityEngine.UI.Text` op naam op en stel `text` in. Het tekstobject moet deel uitmaken van je eigen content. Schrijfbewerkingen naar objecten daarbuiten worden geweigerd.
+Koppel het GameObject voor de tekstweergave als `textGameObject`, haal de component op via de typenaam `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` of `UnityEngine.UI.Text` en stel `text` in. Het GameObject moet binnen dezelfde content vallen als het script, omdat de runtime wijzigingen aan objecten daarbuiten weigert.
 
-## TextMeshPro (versie zonder Canvas)
+## TextMeshPro zonder Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (versie met Canvas)
+## TextMeshPro met Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Text (Legacy) van Unity UI (afgeraden)
+## Text (Legacy) van Unity UI (afgeraden) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

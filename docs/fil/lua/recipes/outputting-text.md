@@ -1,13 +1,13 @@
 ---
-title: "Pagpapakita ng Text sa UI"
-description: "Itakda mula sa Lua ang text ng mga component na TextMeshPro, TextMeshProUGUI o lumang UI Text."
+title: "Pagpapakita ng text sa UI"
+description: "Pagtatakda mula sa Lua ng text na ipinapakita ng TextMeshPro, TextMeshProUGUI o lumang UI Text."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Para magpakita ng text mula sa script, i-bind bilang `textGameObject` ang GameObject ng text. Kunin ang component nito ayon sa pangalan, `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` o `UnityEngine.UI.Text`, saka itakda ang `text`. Kailangang nasa sarili mong content ang text object dahil bawal magsulat sa anumang nasa labas nito.
+Upang magpakita ng text mula sa script, i-bind ang GameObject na magpapakita nito bilang `textGameObject`, kunin ayon sa pangalan ang component na `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` o `UnityEngine.UI.Text`, at saka itakda ang `text`. Kailangang kabilang ang GameObject sa mismong content ng script dahil tinatanggihan ang anumang pagsulat sa labas ng content na iyon.
 
-## TextMeshPro (bersiyong walang Canvas)
+## TextMeshPro na walang Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (bersiyong may Canvas)
+## TextMeshPro na may Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Lumang Unity UI Text (di inirerekomenda)
+## Lumang Unity UI Text (hindi na inirerekomendang gamitin) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

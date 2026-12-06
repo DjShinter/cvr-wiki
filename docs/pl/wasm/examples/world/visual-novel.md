@@ -1,16 +1,16 @@
 ---
 title: Visual novel i storyboard
-description: Prosty silnik visual novel do światów, który odsłania tekst znak po znaku i pozwala wybierać między dwiema ścieżkami dialogu.
+description: Niewielki silnik visual novel do światów, w którym kwestie pojawiają się znak po znaku, a wybór jednej z dwóch opcji zmienia przebieg dialogu.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-To prosty silnik rozgałęzionych dialogów. Możesz go użyć do stworzenia visual novel lub storyboardu w świecie. Historię układasz w panelu Inspector jako tablicę struktur `DialogNode`. Każdy węzeł zawiera nazwę postaci, tekst, domyślny następny węzeł oraz tekst dwóch opcji i indeksy węzłów, do których prowadzą. Skrypt odsłania tekst znak po znaku, a potem pokazuje przycisk przejścia dalej albo panel z dwiema opcjami, zależnie od tego, czy w bieżącym węźle jest wybór. Całość działa lokalnie na scenie, bez zapisu do pliku i bez komunikacji sieciowej.
+To prosty silnik dialogów z rozgałęzieniami, przeznaczony do tworzenia visual novel lub storyboardów w świecie. Historię konfiguruje się w panelu Inspector jako tablicę struktur `DialogNode`. Każdy węzeł określa, kto mówi, jak brzmi kwestia i dokąd domyślnie prowadzi dialog, a także przechowuje tekst dwóch opcji z indeksami docelowych węzłów. Skrypt odsłania tekst znak po znaku, a po wyświetleniu całej kwestii pokazuje przycisk przejścia dalej lub panel z dwiema opcjami, zależnie od tego, czy bieżący węzeł przewiduje wybór. Całość działa lokalnie na scenie, bez zapisu danych i komunikacji sieciowej.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
-Utwórz w świecie Canvas z elementami z tabeli.
+Utwórz w świecie obiekt z komponentem Canvas i umieść w nim elementy wymienione w tabeli.
 
 | Element | Zastosowanie |
 | --- | --- |
@@ -19,9 +19,9 @@ Utwórz w świecie Canvas z elementami z tabeli.
 | `continuePanel` | Przycisk `Advance` (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Dwa przyciski z etykietami `choiceALabel` i `choiceBLabel`, podpięte odpowiednio do `OnChoiceAClicked` i `OnChoiceBClicked`. |
 
-Dodaj komponent `VisualNovel` do głównego obiektu świata i ułóż historię w jego tablicy `nodes[]`. W każdym wpisie ustaw `speaker` oraz `text`. Jeśli dialog ma iść prosto dalej, ustaw `nextDefault`. Jeśli ma się rozgałęziać, użyj pól `choiceA`, `choiceAGoto`, `choiceB` i `choiceBGoto`.
+Dodaj komponent `VisualNovel` do obiektu głównego świata i ułóż historię w tablicy `nodes[]` tego komponentu. W każdym węźle uzupełnij `speaker` i `text`, a następnie ustaw `nextDefault`, jeśli dialog ma przebiegać liniowo, lub pola `choiceA`, `choiceAGoto`, `choiceB` i `choiceBGoto`, jeśli ma się rozgałęziać.
 
-## Struktura dialogu
+## Struktura dialogu [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Poniżej znajdziesz przykładowe węzły do wpisania w panelu Inspector w Unity.
+Poniższe przykłady pokazują, jak wyglądają węzły po uzupełnieniu pól w panelu Inspector w Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Poniżej znajdziesz przykładowe węzły do wpisania w panelu Inspector w Unity.
 ...
 ```
 
-## Najważniejsze fragmenty kodu
+## Najważniejsze fragmenty kodu [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,27 +62,27 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked` pokazuje cały tekst od razu, jeśli skrypt nadal go odsłania. Gdy tekst jest już w całości widoczny, metoda przechodzi do `nextDefault`. `OnChoiceAClicked` i `OnChoiceBClicked` przechodzą do węzła o indeksie przypisanym do danej opcji. Wszystkie trzy metody są `public` i mają atrybut `[ExternallyVisible]`, bo przyciski wywołują je przez UnityEvents.
+Jeśli kwestia nadal się odsłania, `OnAdvanceClicked` natychmiast wyświetla cały tekst, a jeśli jest już w pełni widoczna, przechodzi do węzła wskazanego przez `nextDefault`. Metody `OnChoiceAClicked` i `OnChoiceBClicked` przechodzą do węzłów o indeksach przypisanych do odpowiednich opcji. Wszystkie trzy metody są `public` i mają atrybut `[ExternallyVisible]`, ponieważ przyciski wywołują je przez UnityEvents.
 
-`DialogNode` zawiera ciągi znaków, więc generator kodu źródłowego CCK tworzy dla niego kod serializacji. Zadeklaruj strukturę jako `partial`, żeby można było dołączyć wygenerowaną część.
+Ponieważ struktura `DialogNode` zawiera ciągi znaków, generator kodu źródłowego CCK tworzy dla niej kod serializacji. Zadeklaruj ją jako `partial`, aby można było dołączyć wygenerowaną część.
 
-Kod źródłowy znajdziesz w `examples/world/VisualNovel.cs`.
+Kod źródłowy znajduje się w pliku `examples/world/VisualNovel.cs`.
 
-## Wskazówki i częste błędy
+## Wskazówki i częste błędy [#tips-and-common-mistakes]
 
-Trzymaj cały dialog w panelu Inspector jako jedną tablicę `DialogNode[]`. Dzięki temu podczas działania skryptu nie trzeba analizować danych ani odczytywać pliku dla każdego węzła. To statyczny zasób, a pobieranie go przez `FileStorage` wymagałoby uprawnienia użytkownika i wywołania hosta przy każdym odczycie.
+Przechowuj wszystkie kwestie w panelu Inspector w jednej tablicy `DialogNode[]`. Skrypt może wtedy korzystać z gotowych danych bez analizowania ich podczas działania i bez odczytu pliku przy każdym węźle. Dialog jest statycznym zasobem, a wczytywanie go przez `FileStorage` wymagałoby zgody użytkownika i wywołania hosta przy każdym odczycie.
 
-Skrypt bierze bieżący czas z `Time.time` i w `Update` odejmuje od niego zapisaną wartość `revealStartTime`, żeby ustalić, ile tekstu już odsłonić. To tania operacja, a drobne rozbieżności czasu w trakcie sesji nie mają znaczenia dla tempa wyświetlania tekstu. Korutyny Unity są tu niedostępne, bo `StartCoroutine` nie należy do udostępnionych powiązań. Podczas odsłaniania tekstu `Substring` tworzy jeden ciąg znaków na klatkę. Taki koszt jest do przyjęcia, ale unikaj tworzenia dodatkowych ciągów znaków.
+Podczas odsłaniania tekstu skrypt od wartości `Time.time` odejmuje w `Update` zapamiętany czas rozpoczęcia `revealStartTime`, aby ustalić, ile znaków ma już pokazać. To operacja o niewielkim koszcie, a odchylenia czasu w trakcie sesji są bez znaczenia dla tempa wyświetlania tekstu. Skrypt nie może tu korzystać z korutyn Unity, ponieważ API WASM nie udostępnia `StartCoroutine`. W trakcie wyświetlania kolejnych znaków `Substring` alokuje jeden ciąg znaków na klatkę. Ten koszt jest do przyjęcia, ale unikaj dodatkowych alokacji ciągów znaków.
 
-Oznacz `currentIndex` atrybutem `[WasmSerialized]`, żeby podczas testów móc ustawić początkowy węzeł w panelu Inspector. Zanim przejdziesz do innego węzła, sprawdź `nextDefault`, `choiceAGoto` i `choiceBGoto` względem `nodes.Length`. Przy nieprawidłowym indeksie przejście nie nastąpi i skrypt nie zgłosi błędu.
+Oznacz `currentIndex` atrybutem `[WasmSerialized]`, aby na potrzeby testów móc wybrać węzeł początkowy w panelu Inspector. Przed przejściem do innego węzła sprawdź indeksy `nextDefault`, `choiceAGoto` i `choiceBGoto` względem `nodes.Length`, bo przy nieprawidłowym indeksie skrypt pominie przejście bez komunikatu.
 
-Jeśli przebieg dialogu zależy od użytkownika, nie używaj `Player.GetUsername()` jako identyfikatora, bo nazwa użytkownika może się zmienić. Do zapisu postępu konkretnego użytkownika użyj `Player.GetUserId()` (wymaga uprawnienia `AccessUserIdentity`) lub po prostu `FileStorage`, które już przechowuje zapis osobno dla każdego użytkownika.
+Jeśli ścieżka dialogu zależy od użytkownika, pomiń `Player.GetUsername()` przy ustalaniu jego tożsamości, ponieważ nazwa użytkownika może się zmienić. Do zapisu postępu poszczególnych osób użyj `Player.GetUserId()`, które wymaga uprawnienia `AccessUserIdentity`, lub skorzystaj z `FileStorage`, które przechowuje dane osobno dla każdego użytkownika.
 
-## Walidator
+## Walidator [#validator]
 
-Wklej `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Skrypt nie definiuje funkcji obsługi zdarzeń gry, bo dialog działa w całości lokalnie.
+Wklej zawartość pliku `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst **World**. Ponieważ dialog działa w całości lokalnie, skrypt nie definiuje funkcji obsługi zdarzeń gry.
 
-## Rozszerzenia
+## Rozszerzenia [#extending-it]
 
 | Rozszerzenie | Jak to zrobić |
 | --- | --- |
@@ -92,7 +92,7 @@ Wklej `VisualNovel.cs` do [walidatora](../../validator.mdx) i wybierz kontekst *
 | Rozgałęzienia zależne od flag | Dodaj tablicę `bool[] flags` do stanu i uzależnij przejścia `goto` w `TakeChoice` od wartości flag. |
 | Formatowanie tekstu | TMP obsługuje znaczniki osadzone w tekście. Użyj `<color>` lub `<b>` w tekście węzła, żeby wyróżnić wybrane słowa. |
 
-## Pełny kod źródłowy
+## Pełny kod źródłowy [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +209,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Powiązane strony
+## Powiązane strony [#related]
 
-[Przechowywanie plików](../../file-storage.md) przyda się, jeśli dodajesz zapis postępu. Na stronie [Zdarzenia](../../events.md) znajdziesz zdarzenia, których możesz użyć zamiast korutyn.
+Strona [Przechowywanie plików](../../file-storage.md) opisuje mechanizm przydatny przy zapisywaniu postępu, a dokumentacja [zdarzeń](../../events.md) wymienia zdarzenia, które można wykorzystać w miejsce korutyn.

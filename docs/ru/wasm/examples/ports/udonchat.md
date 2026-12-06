@@ -1,14 +1,14 @@
 ---
 title: Порт UdonChat
-description: Порт основного контроллера и обработчика событий UdonChat на CVR WASM. Вместо диспетчера EventReceiver со строковыми именами он использует прямые вызовы методов и явную отправку сетевых сообщений.
+description: В порте основного контроллера и обработчика событий UdonChat на CVR WASM прямые вызовы методов и явная отправка сетевых сообщений заменяют диспетчеризацию по именам событий в EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-Основная механика UdonChat переносится на CVR WASM напрямую. Скрипт считывает текст из `InputField`, рассылает сообщение чата и выводит его в журнале. Скрипты WASM могут напрямую вызывать методы друг друга, поэтому вместо шины событий UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) в порте достаточно ссылки и вызова метода. Для ввода используется встроенная клавиатура CVR, так что 13 скриптов, которые отслеживали нажатия клавиш в мире, переносить не пришлось.
+Основная логика UdonChat переносится на CVR WASM напрямую. Скрипт по-прежнему считывает текст из `InputField`, рассылает сообщение чата и выводит его в журнал. Скрипты WASM могут вызывать методы друг друга напрямую, поэтому шину событий UdonStringEvent (`EventReceiver.SendEvent(name, payload)`) в порте заменяет вызов метода по ссылке на компонент. Клавиатуру внутри мира не переносили, поскольку в CVR есть встроенный ввод текста и 13 скриптов для отслеживания нажатий здесь не нужны.
 
-## Что удалось перенести
+## Возможности порта [#what-ports-and-what-doesnt]
 
 | Скрипт UdonChat | Что с ним сделали |
 | --- | --- |
@@ -19,11 +19,11 @@ sourceHash: "511b855dd8df"
 | `InWorldKeyboardManager` + 12 скриптов клавиатуры | Не переносили. Используйте встроенную клавиатуру |
 | `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Не переносили. Эти скрипты обслуживают интерфейс клавиатуры |
 
-## Как устроен порт
+## Устройство порта [#port-strategy]
 
-### Прямые вызовы вместо строковых имён в EventReceiver
+### Переход с EventReceiver на прямые вызовы [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-В UdonSharp нет общего механизма указателей на функции или делегатов для вызовов между компонентами, поэтому UdonChat выбирает обработчик по строковому имени.
+UdonSharp не предоставляет универсального механизма указателей на функции или делегатов для вызовов между компонентами, поэтому UdonChat выбирает обработчик по имени, переданному строкой.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-В WASM достаточно хранить ссылку на компонент и вызывать его метод.
+В WASM метод можно вызвать напрямую по сохранённой ссылке на компонент.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,22 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Сетевой обмен
+### Сетевой обмен [#networking]
 
-Скрипт явно рассылает сообщение вызовом `Networking.SendMessage` с параметром `loopback: true`. Так отправитель тоже получает своё сообщение и выводит его в журнале. Формат сообщения задан как `[byte tag, string text]`. Метод `BufferWriter.Write(string)` добавляет флаг нулевой ссылки и префикс длины, а `BufferReader.Read(out string)` считывает их. Имя автора берётся из аргумента `sender` обработчика приёма. Это не даёт отправить сообщение от чужого имени через блок данных. Получатели также обрезают текст до `maxMessageLength`.
+Для рассылки скрипт явно вызывает `Networking.SendMessage` с параметром `loopback: true`, чтобы клиент отправителя тоже получил сообщение и вывел его в журнал. При записи сообщения `[byte tag, string text]` метод `BufferWriter.Write(string)` добавляет признак нулевой ссылки и префикс длины строки, а `BufferReader.Read(out string)` считывает их. Принимающий клиент берёт имя автора из аргумента `sender` обработчика приёма и тем самым исключает подмену имени через блок данных. При приёме сообщения длина текста также ограничивается значением `maxMessageLength`.
 
-### Фильтр запрещённых слов
+### Фильтр запрещённых слов [#bad-word-filter]
 
-Фильтр сохранили. Он заменяет цифры на буквы в распространённых подстановках (`1→i`, `3→e` и так далее), переводит текст в нижний регистр и ищет каждое запрещённое слово через `IndexOf(..., OrdinalIgnoreCase)`. Все проверки проходят на клиенте отправителя до рассылки.
+В порте сохранён фильтр запрещённых слов. Перед рассылкой он на клиенте отправителя восстанавливает буквы в распространённых подстановках (`1→i`, `3→e` и так далее), переводит текст в нижний регистр и ищет в нём каждое запрещённое слово с помощью `IndexOf(..., OrdinalIgnoreCase)`.
 
-## Настройка
+## Настройка [#wiring]
 
-1. Создайте Canvas в мировых координатах. Добавьте `InputField` для ввода, `Text` для журнала и `Button` для отправки.
-2. Добавьте `ChatController` рядом с `InputField`. В поле `input` укажите `InputField`, а в поле `receiver` укажите `ChatEventHandler` (см. ниже). Заполните массив `badWords` в Inspector.
-3. В событии OnClick кнопки отправки укажите `ChatController.OnSendClicked`.
-4. Добавьте `ChatEventHandler` на соседний GameObject с тем же родителем и укажите в поле `logger` компонент `UdonChatLog`.
-5. У компонента `UdonChatLog` в поле `output` укажите `Text`, который выводит журнал.
+1. Создайте Canvas в мировых координатах с полем ввода `InputField`, текстовым компонентом `Text` для журнала и кнопкой отправки `Button`.
+2. Добавьте `ChatController` рядом с `InputField` и назначьте в поле `input` компонент `InputField`, а в поле `receiver` компонент `ChatEventHandler` из шага 4. Заполните массив `badWords` в окне Inspector.
+3. Настройте событие OnClick кнопки отправки на вызов `ChatController.OnSendClicked`.
+4. Поместите `ChatEventHandler` на соседний игровой объект с тем же родителем и назначьте в поле `logger` компонент `UdonChatLog`.
+5. Укажите у компонента `UdonChatLog` в поле `output` тот `Text`, в котором должен отображаться журнал.
 
-## Исходный код
+## Исходный код [#source]
 
-Порт состоит из файлов [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) и [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+Код порта приведён в файлах [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) и [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

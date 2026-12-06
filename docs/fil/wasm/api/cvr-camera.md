@@ -1,18 +1,18 @@
 ---
-title: Mga Camera ng CVR
-description: "Ang mga CCK stub ng mga camera na pinamamahalaan ng CVR (CVR.CVRCamera, CVRPlayerCamera at CVRPortableCamera), kung bakit wala silang epekto sa build na ito, at kung ano ang puwede mong gamitin."
+title: Mga camera ng CVR
+description: "Mga CCK stub para sa mga camera na pinamamahalaan ng CVR (CVR.CVRCamera, CVRPlayerCamera at CVRPortableCamera), ang dahilan kung bakit walang epekto ang mga ito sa kasalukuyang build, at ang mga alternatibong magagamit."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-Kung kailangan mo ang view ng manlalaro, gamitin ang `UnityEngine.Camera.main` na may binding para sa mga prop at world (tingnan [sa ibaba](#the-players-view-cameramain)). Para sa mga camera sa sarili mong content, gamitin ang type na `UnityEngine.Camera` na may binding.
+Para makuha ang view ng manlalaro, gamitin ang `UnityEngine.Camera.main`, na may binding para sa mga prop at world (tingnan ang [seksiyon sa ibaba](#the-players-view-cameramain)). Para naman sa mga camera sa loob mismo ng content, gamitin ang type na `UnityEngine.Camera`, na may binding din.
 
-Kasama pa rin sa CCK ang `CVR.CVRCamera` pati ang `PlayerCamera` at `PortableCamera`. Walang host binding para sa mga ito sa CCK 4.0.3-Preview.2-WASM, at wala ring nirerehistro ang build ng laro (public-scripting 2026-11-28, build 27001621). Nagko-compile ang mga script na gumagamit ng mga type na ito, pero walang nag-uugnay sa mga ito sa mga aktuwal na camera sa host. Hintaying bumalik ang mga binding bago mo gamitin ang mga type na ito sa feature mo.
+Kasama pa rin sa CCK ang `CVR.CVRCamera` pati ang `PlayerCamera` at `PortableCamera`, pero walang host binding para sa mga ito sa CCK 4.0.3-Preview.2-WASM at wala ring nirerehistro ang laro sa build na public-scripting 2026-11-28 (27001621). Kahit nako-compile ang mga script na gumagamit sa mga type na ito, walang nag-uugnay sa mga ito sa aktuwal na camera sa host, kaya hintaying maibalik ang mga binding bago gamitin ang mga type na ito sa anumang feature.
 
-## Mga deklarasyon sa stub
+## Mga deklarasyon sa stub [#what-the-stub-declares]
 
-Ito ang mga deklarasyon ng mga CCK stub sa namespace na `CVR` (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` at ang enum na `CVR.CVRCameraRenderingMode`, na nasa `Assembly-CSharp.dll` ng CCK).
+Ganito ang mga deklarasyon ng CCK stub sa namespace na `CVR` (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` at ang enum na `CVR.CVRCameraRenderingMode` sa `Assembly-CSharp.dll` ng CCK).
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,30 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Nasa loob ng `#if !CVR_CLIENT` ang lahat ng ito, kaya para lang ito sa pag-compile sa editor. Galing sa WASM module ng CCK ang aktuwal na tinatawag ng module mo.
+Nasa loob ng `#if !CVR_CLIENT` ang lahat ng deklarasyong ito, kaya para lamang ang mga ito sa pag-compile sa editor. Sa CCK WASM module nagmumula ang mga function na aktuwal na tinatawag ng module ng script.
 
-## Kalagayan sa build na ito
+## Status ng mga binding sa kasalukuyang build [#status-in-this-build]
 
-Walang function para sa `CVRCamera` sa mga binder class ng CCK at ng laro. Wala ring host function para sa camera sa module na `CVR`. Sa mga naunang preview, may mano-manong ginawang mga link para sa camera sa lumang ayos ng binder. Naiwan ang mga iyon nang muling isulat ang binder para sa Preview.3.
+Walang function para sa `CVRCamera` sa mga binder class ng CCK o ng laro, at wala ring host function para sa camera sa module na `CVR`. Sa mga naunang preview, may mga link para sa camera na direktang isinulat sa lumang binder, pero hindi na isinama ang mga iyon nang muling isulat ang binder para sa Preview.3.
 
-May mga wrapper class pa rin ang laro sa namespace na `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Ina-assign ng `CVRWrappersHelper` ang `CVRCamera.PlayerCamera` (mga camera sa desktop at VR) at `CVRCamera.PortableCamera` kapag sine-set up ang lokal na manlalaro. Gumagamit ang mga binding ng `LocalPlayer.CharacterController` ng mga wrapper mula sa parehong namespace. Puwedeng gamitin ang mga camera wrapper sa binding sa susunod na build. Sa build na ito, wala pang access ang WASM sa mga wrapper na iyon.
+Nasa laro pa rin ang mga wrapper class sa namespace na `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera` at `CVR.Wrappers.CVRCameraRenderingMode`). Sa pag-set up ng lokal na manlalaro, ina-assign ng `CVRWrappersHelper` ang `CVRCamera.PlayerCamera` (para sa mga camera sa desktop at VR) at ang `CVRCamera.PortableCamera`. Sa namespace ding iyon galing ang mga wrapper na ginagamit ng mga binding ng `LocalPlayer.CharacterController`. Puwedeng gamitin ang mga camera wrapper bilang batayan ng mga binding sa susunod na build, pero sa kasalukuyan ay wala pang access ang WASM sa mga ito.
 
-Kapag nag-import ang module ng camera function na walang depinisyon sa laro, gagawan ito ng `WasmVM.FillNonLinkedWithEmptyStubs` ng stub na puro zero ang ibinabalik. Ituring na `null` ang `PlayerCamera` at `PortableCamera`. Walang epekto ang mga setter nila.
+Kapag nag-import ang module ng camera function na hindi dinefine ng laro, pinapalitan ng `WasmVM.FillNonLinkedWithEmptyStubs` ang nawawalang depinisyon ng stub na puro zero ang ibinabalik. Sa aktuwal na paggamit, ituring na `null` ang `PlayerCamera` at `PortableCamera` at asahang walang epekto ang mga setter ng mga ito.
 
-## Mga puwedeng gamitin
+## Mga alternatibong API para sa camera [#what-to-use-instead]
 
-Para sa sarili mong camera, maglagay ng `Camera` sa content mo at kontrolin ito gamit ang mga miyembro ng `UnityEngine.Camera` na may binding (clip planes, culling mask, clear flags, `targetTexture`, at iba pa). Gumagana lang ang mga setter kung nasa sarili mong saklaw ang camera. Para lang sa world ang `Camera.Render`, `RenderWithShader`, mga method ng command buffer at `RenderToCubemap`. Tingnan ang [Saklaw ng mga Binding](bindings-surface.mdx).
+Para sa camera na bahagi ng content, maglagay ng `Camera` sa loob ng content at kontrolin ito gamit ang mga member ng `UnityEngine.Camera` na may binding (mga clip plane, culling mask, clear flag, `targetTexture` at iba pa). Gumagana lamang ang mga setter kung nasa saklaw ng script ang camera. Para lamang sa world ang `Camera.Render`, `RenderWithShader`, mga method ng command buffer at `RenderToCubemap`. Tingnan ang [Saklaw ng mga Binding](bindings-surface.mdx).
 
-Para itago ang ulo ng lokal na manlalaro sa sarili mong camera, tawagin ang `LocalPlayer.SetHeadHiddenCamera(camera, true)` (tingnan ang [Mga Host Function ng CVR](cvr-bindings.md#localplayer)).
+Para hindi makita sa camera sa sariling content ng script ang ulo ng lokal na manlalaro, tawagin ang `LocalPlayer.SetHeadHiddenCamera(camera, true)` (tingnan ang [Mga Host Function ng CVR](cvr-bindings.md#localplayer)).
 
-## View ng manlalaro gamit ang Camera.main [#the-players-view-cameramain]
+## View ng manlalaro mula sa Camera.main [#the-players-view-cameramain]
 
-May binding ang `UnityEngine.Camera.main` sa parehong linker, kaya puwede itong tawagin ng mga world at prop script. Ibinabalik nito ang pangunahing camera ng laro, na siyang view ng lokal na manlalaro sa desktop at VR. Dito rin ibinabatay ng laro ang tutok ng desktop pointer nito (`ABI_RC.Core.InteractionSystem.ControllerRay` sa `Assembly-CSharp.dll`). Sinusuri ng binding ang owner mask na `Any` para sa isang static na target. Pumapasa rito ang mga world at prop script. Bagsak dito ang mga avatar script, gaya ng sa lahat ng tawag na may pagsusuri ng access, dahil sa context ng may-ari na ipinaliwanag sa [Mga Pahintulot](../permissions.md).
+Dahil may binding ang `UnityEngine.Camera.main` sa parehong linker, puwede itong tawagin ng mga script ng world at prop. Ibinabalik nito ang pangunahing camera ng laro, na siyang pinagmumulan ng view ng lokal na manlalaro sa desktop at sa VR. Sa camera ring ito ibinabatay ng laro ang direksiyon ng desktop pointer nito (`ABI_RC.Core.InteractionSystem.ControllerRay` sa `Assembly-CSharp.dll`). Sa binding, sinusuri ang mask ng may-ari na `Any` laban sa isang static na target. Pumapasa sa pagsusuring iyon ang mga world at prop, pero nabibigo ang mga avatar script, gaya ng sa lahat ng tawag na may pagsusuri ng access, dahil sa context ng may-ari na ipinaliliwanag sa [Mga Pahintulot at Pagkontrol sa Access](../permissions.md).
 
-Nasa labas ng content mo ang camera, kaya `ExternalContent` ang saklaw ng handle nito. Mula sa prop, puwede mong basahin ang `transform.position`, `transform.forward` at `fieldOfView`, o tawagin ang `ScreenPointToRay` at `ViewportPointToRay`. Magti-throw ng `WasmAccessDeniedException` ang bawat setter dito dahil kailangan nito ng saklaw na `Self`. Ibinabalik ng `Camera.main` ang `null` kapag walang naka-enable na camera na naka-tag bilang main, kaya suriin mo muna ang resulta. Hindi pa kumpirmado kung napapalitan ang object ng pangunahing camera kapag lumilipat ang manlalaro sa desktop o VR. Kung naka-cache ang reference mo, i-refresh ito kada isa o dalawang segundo.
+Nasa labas ng content na kinabibilangan ng script ang camera, kaya `ExternalContent` ang saklaw ng handle nito. Mula sa isang prop, puwedeng basahin ang `transform.position`, `transform.forward` at `fieldOfView` o tawagin ang `ScreenPointToRay` at `ViewportPointToRay`, pero naglalabas ng `WasmAccessDeniedException` ang bawat setter dahil kailangan nitong nasa saklaw na `Self` ang camera. Ang `Camera.main` ay nagbabalik ng `null` kapag walang naka-enable na camera na naka-tag bilang main, kaya suriin ang resulta bago gamitin. Hindi pa rin kumpirmado kung napapalitan ang object ng pangunahing camera kapag nagpapalit ang manlalaro sa pagitan ng desktop at VR, kaya i-refresh ang naka-cache na reference kada isa o dalawang segundo sa halip na gamitin ang parehong reference sa buong session.
 
-Puwede mo ring tawagin ang `Player.GetViewPoint()` sa `LocalPlayer.PlayerObject`. Sumusunod ito sa bone sa ulo ng avatar. Kung kailangang eksaktong tumugma sa desktop crosshair ang tutok, gamitin ang `Camera.main` at gawing fallback ang viewpoint. Tingnan ang [Gabay sa Pag-script ng Prop](../prop-scripting.md#aim-from-the-players-view) at [Mga Host Function ng CVR](cvr-bindings.md#avatarpoint).
+Isa pang opsyon ang `Player.GetViewPoint()` sa `LocalPlayer.PlayerObject`, na sumusunod sa bone sa ulo ng avatar sa halip na sa camera. Kung kailangang tumugma sa crosshair sa desktop ang direksiyon ng pagtutok, gamitin ang `Camera.main` at gawing fallback ang viewpoint. Tingnan ang [Gabay sa pag-script para sa mga prop](../prop-scripting.md#aim-from-the-players-view) at [Mga Host Function ng CVR](cvr-bindings.md#avatarpoint).
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [Mga Host Function ng CVR](cvr-bindings.md), [Saklaw ng UnityEngine](unity-surface.md) at [Mga Hindi Available](not-exposed.md).
+Tingnan din ang [Mga Host Function ng CVR](cvr-bindings.md), [Saklaw ng mga Binding ng UnityEngine](unity-surface.md) at [Mga API na Hindi Available](not-exposed.md).

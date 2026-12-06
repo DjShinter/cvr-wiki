@@ -1,15 +1,15 @@
 ---
-title: "Obtener componentes"
-description: "Busca componentes por su nombre de tipo completo en un GameObject, en sus hijos o en sus padres desde Lua."
+title: "Búsqueda de componentes"
+description: "Búsqueda desde Lua de componentes por el nombre completo del tipo en un GameObject, sus hijos o sus antecesores."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Cada clase envolvente de un GameObject o de un componente ofrece `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` y `TryGetComponent`. Todos reciben el nombre completo del tipo como cadena. El script siguiente prueba cada método en el GameObject actual, sus hijos y sus padres.
+Todas las clases envolventes de un GameObject o de un componente ofrecen los métodos `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` y `TryGetComponent`. Cada uno recibe una cadena con el nombre completo del tipo. El ejemplo prueba todos los métodos para buscar en el GameObject actual, sus hijos y sus antecesores.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` y `GetComponentsInParent` aceptan un segundo parámetro opcional que indica si se incluyen los componentes desactivados. Si lo omites, la búsqueda los excluye.
+Los métodos `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` y `GetComponentsInParent` admiten un segundo parámetro opcional que controla si la búsqueda incluye los componentes desactivados. Cuando se omite, esos componentes quedan fuera de la búsqueda.
 
-Estas búsquedas pueden ser costosas. Hazlas solo cuando las necesites y guarda el resultado si puedes reutilizarlo.
+Como estas búsquedas pueden ser costosas, conviene limitar las llamadas a las que hagan falta y guardar el resultado siempre que se pueda reutilizar.
 
 ```lua
 UnityEngine = require "UnityEngine"

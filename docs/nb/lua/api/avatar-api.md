@@ -1,74 +1,74 @@
 ---
 title: "AvatarAPI"
-description: "Den globale verdien AvatarAPI og Avatar-objektet gir deg tilgang til identitet, høyde, bein, Animator-parametere og avatarbilder."
+description: "Referanse for den globale verdien AvatarAPI og Avatar-objektet, med ID, høyde, bein, Animator-parametere og avatarbilde."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
 sourceHash: "09544e088ea5"
 ---
 
-Med `AvatarAPI` får du tilgang til to avatarer. `AvatarAPI.LocalAvatar` er avataren til den lokale spilleren, og `AvatarAPI.CurrentAvatar` er avataren skriptet kjører på. Fra et [Avatar-objekt](#avatar) kan du lese ID, høyde, bein i Humanoid-riggen og Animator-parametere, og be om avatarbildet. Tilbakekallene ved lasting og fjerning er beskrevet under [Avatarhendelser](./events#avatar-events).
+`AvatarAPI` gir tilgang til to avatarer. `AvatarAPI.LocalAvatar` viser til den lokale spillerens avatar, mens `AvatarAPI.CurrentAvatar` viser til avataren skriptet kjører på. Et [Avatar-objekt](#avatar) gir skriptet tilgang til avatarens ID, høyde, humanoidbein og Animator-parametere, og lar det be om avatarbildet. [Avatarhendelser](./events#avatar-events) beskriver hvilke funksjoner spillet kaller når det laster inn eller fjerner en avatar.
 
 ## Statiske egenskaper [#static-properties]
 
-| Navn | Beskrivelse |
+| Egenskap | Beskrivelse |
 | --- | --- |
-| `LocalAvatar : Avatar` | Avataren til den lokale spilleren. |
-| `CurrentAvatar : Avatar` | Avataren skriptet kjører på. Bare tilgjengelig i avatarskript. Andre skript får en tilgangsfeil. |
+| `LocalAvatar : Avatar` | Den lokale spillerens avatar. |
+| `CurrentAvatar : Avatar` | Avataren skriptet kjører på. Bare avatarskript har tilgang. Leseforsøk fra andre skript gir en tilgangsfeil. |
 
-## Avatar
+## Avatar [#avatar]
 
-Du får et `Avatar`-objekt fra `AvatarAPI` eller fra `Player.Avatar` på et [Player-objekt](./player-api#player).
+Skriptet kan hente et `Avatar`-objekt fra `AvatarAPI` eller via egenskapen `Player.Avatar` på et [Player-objekt](./player-api#player).
 
-### Egenskaper
+### Egenskaper [#properties]
 
 | Egenskap | Beskrivelse |
 | --- | --- |
 | `AvatarID : string` | Avatarens ressurs-ID. |
 | `Wearer : Player` | [Spilleren](./player-api#player) som bruker avataren. |
-| `IsLoaded : bool` | Om en avatar er lastet inn. |
-| `IsHuman : bool` | Om avatarens Animator bruker en Humanoid-rigg. |
+| `IsLoaded : bool` | Angir om spillet har lastet inn en avatar. |
+| `IsHuman : bool` | Angir om avatarens Animator-komponent bruker en humanoidrigg. |
 
-### Høyde
-
-| Metode | Beskrivelse |
-| --- | --- |
-| `GetHeight() : float` | Avatarens høyde. Hvis ingen avatar er lastet inn, får du høyden på synspunktet. |
-| `GetInitialHeight() : float` | Avatarens opprinnelige høyde. Hvis ingen avatar er lastet inn, får du `1.6`. |
-
-### Bein
+### Høyde [#height]
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `HasBone(HumanBodyBones humanBone) : bool` | Om avataren har det angitte beinet i Humanoid-riggen. |
-| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Beinets posisjon i verdenskoordinater, eller `nil` hvis beinet mangler. |
-| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Beinets rotasjon i verdenskoordinater, eller `nil` hvis beinet mangler. |
-| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Begge verdiene, eller `nil` hvis beinet mangler. |
+| `GetHeight() : float` | Returnerer avatarens høyde, eller synspunktets høyde hvis ingen avatar er lastet inn. |
+| `GetInitialHeight() : float` | Returnerer avatarens opprinnelige høyde, eller `1.6` hvis ingen avatar er lastet inn. |
 
-`HumanBodyBones` kommer fra modulen `UnityEngine`. Et eksempel er `UnityEngine.HumanBodyBones.Head`.
+### Bein [#bones]
+
+| Metode | Beskrivelse |
+| --- | --- |
+| `HasBone(HumanBodyBones humanBone) : bool` | Sjekker om det angitte beinet finnes i avatarens humanoidrigg. |
+| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | Returnerer posisjonen til beinet i verdenskoordinater, eller `nil` hvis avataren mangler beinet. |
+| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Returnerer rotasjonen til beinet i verdenskoordinater, eller `nil` hvis avataren mangler beinet. |
+| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Returnerer både posisjon og rotasjon, eller `nil` hvis avataren mangler beinet. |
+
+Typen `HumanBodyBones` ligger i `UnityEngine`-modulen, der `UnityEngine.HumanBodyBones.Head` er et eksempel på en verdi.
 
 ### Animator-parametere [#animator-parameters]
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `HasParameter(string parameterName) : bool` | Om avatarens Animator har den angitte parameteren. |
-| `GetParameterAsBool(string parameterName) : bool` | Parameteren som boolsk verdi, eller `nil` hvis den mangler. |
-| `GetParameterAsInt(string parameterName) : int` | Parameteren som heltall, eller `nil` hvis den mangler. |
-| `GetParameterAsFloat(string parameterName) : float` | Parameteren som flyttall, eller `nil` hvis den mangler. |
-| `SetParameter(string parameterName, bool/int/float value) : void` | Setter en parameter. Verdien konverteres til parameterens faktiske type. |
+| `HasParameter(string parameterName) : bool` | Sjekker om parameteren finnes i avatarens Animator-komponent. |
+| `GetParameterAsBool(string parameterName) : bool` | Returnerer en boolsk verdi, eller `nil` hvis parameteren ikke finnes. |
+| `GetParameterAsInt(string parameterName) : int` | Returnerer et heltall, eller `nil` hvis parameteren ikke finnes. |
+| `GetParameterAsFloat(string parameterName) : float` | Returnerer et flyttall, eller `nil` hvis parameteren ikke finnes. |
+| `SetParameter(string parameterName, bool/int/float value) : void` | Konverterer verdien til parameterens faktiske type og skriver den til parameteren. |
 
-`SetParameter` følger samme regler som andre [parametersettere](/avatars/parameter-setters/). [Kjerneparametere](/avatars/animator-parameters/) som `MovementX` og `GestureLeft` er skrivebeskyttet, så forsøk på å endre dem ignoreres uten varsel. For den lokale spillerens avatar går kallet via `PlayerSetup.ChangeAnimatorParam`. Dermed får andre spillere de synkroniserte parameterverdiene, og AAS-menyen oppdateres. For andre spilleres avatarer endres verdien bare på din klient.
+`SetParameter` følger de samme reglene som andre [parametersettere](/avatars/parameter-setters/). Skrivebeskyttede [kjerneparametere](/avatars/animator-parameters/) som `MovementX` og `GestureLeft` forblir uendret, og spillet gir ingen feilmelding. Når kallet gjelder den lokale spillerens avatar, går det via `PlayerSetup.ChangeAnimatorParam`, slik at synkroniserte parameterverdier når de andre spillerne og spillet oppdaterer AAS-menyen. Gjelder kallet en annen spillers avatar, endrer det bare verdien på klienten der skriptet kjører.
 
 :::note[Kommer i public-nightly]
-Fra og med bygg 27075534 (2026-12-02) hopper `SetParameter` over en parameter av typen flyttall, heltall eller boolsk verdi hvis verdien er lik den spillet sist skrev til parameteren. Det gjelder selv om Animator er endret direkte i mellomtiden, for eksempel med en `Animator`-setter i Lua. Triggerparametere utløses ved hvert kall. Bruk bare én av de to måtene å skrive til samme parameter på hvis du trenger at en gjentatt verdi skal tre i kraft. Se [Parametersettere](/avatars/parameter-setters/) for detaljer.
+Fra og med spillbuild 27075534 (2026-12-02) lar `SetParameter` en parameter av typen flyttall, heltall eller boolsk verdi stå uendret hvis verdien i kallet er lik den spillet skrev sist. Det gjelder også hvis skriptet har endret Animator-komponenten direkte i mellomtiden, for eksempel via en `Animator`-setter i Lua. Triggerparametere er unntatt og utløses ved hvert kall. Hvis en gjentatt verdi skal få virkning, må du unngå å veksle mellom de to måtene å skrive til samme parameter på. Flere detaljer står under [Parametersettere](/avatars/parameter-setters/).
 :::
 
-Tilgangskontrollen tillater alle skripttyper uansett eier. Du kan derfor også sette parametere på den lokale avataren fra et verdens- eller rekvisittskript.
+Tilgangskontrollen tillater kall fra alle skripttyper uansett hvem som eier innholdet, så verdensskript og propskript kan også sette parametere på den lokale avataren.
 
 ### Avatarbilde [#avatar-picture]
 
-Bildet må først lastes ned. `RequestImage` har ingen returverdi og kaller funksjonen din når forespørselen er ferdig. [Eksemplet med spillerprofil og avatarbilde](../examples/player-profile-picture) viser hvordan du bruker metoden.
+Siden spillet først må laste ned bildet, gir `RequestImage` ingen returverdi. Spillet kaller funksjonen du sendte inn, når forespørselen er ferdig behandlet. [Eksempelet med spillerprofil og avatarbilde](../examples/player-profile-picture) viser metoden i bruk.
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Ber om avatarbildet. Send inn `true` for å få en `Texture` i stedet for en `Texture2D`. |
-| `callback(texture, avatarId)` | Kalles med teksturen (eller `nil` hvis nedlastingen mislyktes) og avatarens ID. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Ber spillet om avatarbildet. Med `true` får callbacken en `Texture` fremfor en `Texture2D`. |
+| `callback(texture, avatarId)` | Spillet kaller funksjonen med teksturen (eller `nil` hvis nedlastingen mislyktes) og avatarens ID. |

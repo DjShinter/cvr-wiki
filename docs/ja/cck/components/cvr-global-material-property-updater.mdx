@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "共有マテリアルアセットのシェーダープロパティを書き換え、そのマテリアルを使うすべての Renderer に変更を反映します。"
+description: "共有マテリアルアセットのシェーダープロパティを更新して、そのマテリアルを使うすべての Renderer に新しい値を反映します。"
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-CVR Global Material Property Updater は、マテリアルアセット自体のシェーダープロパティを 1 つ書き換えます。そのマテリアルを共有するすべての Renderer に、新しい値が反映されます。アニメーションや [CVR Interactable](cvr-interactable) の Set Property アクションから操作できます。
+CVR Global Material Property Updater は、マテリアルアセットそのもののシェーダープロパティを 1 つ書き換えるため、そのマテリアルを共有するすべての Renderer に新しい値が反映されます。値はアニメーションや [CVR Interactable](cvr-interactable) の Set Property アクションから変更できます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-----------------|----------------|--------------|-------------|
@@ -22,13 +22,13 @@ CVR Global Material Property Updater は、マテリアルアセット自体の�
 | `vector4ValueAnimatable` | `Vector4` | | `paramVector4` 用のアニメーションで変更できる値です。 |
 | `integerValueAnimatable` | `int` | | `paramInteger` 用のアニメーションで変更できる値です。 |
 
-エディターでアニメーションを記録していないときは、`OnValidate` がマテリアルの現在のプロパティ値を対応するフィールドにコピーします。そのため、Inspector には最初にマテリアルの現在値が表示されます。
+Unity エディターでアニメーションを記録していない間は、`OnValidate` がマテリアルの現在のプロパティ値を、アニメーションで変更できる対応フィールドにコピーします。このため、Inspector にはマテリアルに設定済みの値が初めから表示されます。
 
-:::tip[Finding the property name]
-シェーダーのソースを開くか、Unity でシェーダーアセットを選択してください。多くのシェーダーでは、先頭付近にある `Properties` ブロックにプロパティが宣言されています。
+:::tip[プロパティ名の確認]
+プロパティ名を調べるには、シェーダーのソースを開くか、Unity でシェーダーアセットを選択します。多くの場合、プロパティはソースの先頭付近にある `Properties` ブロックで宣言されています。
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | 値 | セッター | 補足 |
 |----------------|------------------------|-------|
@@ -37,18 +37,18 @@ CVR Global Material Property Updater は、マテリアルアセット自体の�
 | `paramVector4` | `Material.SetVector` | 色にも使います。 |
 | `paramInteger` | `Material.SetInteger` | 整数型のプロパティ用です（シェーダーでは `Integer`）。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Start` でプロパティ ID を取得し、マテリアルの現在値を一度書き込みます。その後は、アニメーションがコンポーネントを更新するたびに（`OnDidApplyAnimationProperties`）、`propertyType` に対応するフィールドの値をマテリアルに書き込みます。
+コンポーネントは `Start` でプロパティ ID を取得し、マテリアルの現在値を一度書き込みます。その後、アニメーションによる更新で `OnDidApplyAnimationProperties` が呼ばれるたびに、`propertyType` に対応するアニメーション用フィールドの値をマテリアルに書き込みます。
 
-[CVR Interactable](cvr-interactable) の Set Property アクションは、シリアライズされない `intValue`、`floatValue`、`vector4Value`、`integerValue` のセッターを使います。このうち、`propertyType` に対応するものだけが反映されます。`*Animatable` フィールドは、このアクションの設定画面には表示されません。
+[CVR Interactable](cvr-interactable) の Set Property アクションでは、シリアライズの対象外である `intValue`、`floatValue`、`vector4Value`、`integerValue` のうち、`propertyType` に対応するセッターだけが値を反映します。アクションの設定画面に `*Animatable` フィールドは表示されません。
 
-書き込むのは前回書き込んだ値から変わったときだけです。浮動小数点値の比較には `Mathf.Approximately` を使います。書き込み先は `material` アセット自体です。たとえば `Renderer.material` にアクセスしたことで独自のマテリアルインスタンスを持つ Renderer には、変更が反映されません。
+値を書き込むのは、前回書き込んだ値と異なる場合だけです。浮動小数点の値は `Mathf.Approximately` で比較します。書き込み先は `material` アセットそのものなので、たとえば `Renderer.material` へのアクセスによって固有のマテリアルインスタンスを持つ Renderer には変更が反映されません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Material Driver](cvr-material-driver)、[CVR Texture Property Parser](cvr-texture-property-parser) を参照してください。
+関連するコンポーネントには [CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Material Driver](cvr-material-driver)、[CVR Texture Property Parser](cvr-texture-property-parser) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` です。

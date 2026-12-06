@@ -1,27 +1,27 @@
 ---
-title: Dostępne atrybuty
-description: Atrybuty C# używane w skryptach WASM ChilloutVR do serializacji i wywołań UnityEvent oraz atrybuty Unity pomijane podczas działania skryptu.
+title: Atrybuty C# w skryptach WASM
+description: Atrybuty C# sterujące serializacją i wywołaniami UnityEvent w skryptach WASM dla ChilloutVR oraz atrybuty Unity pomijane przez środowisko uruchomieniowe.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-CVR dodaje cztery własne atrybuty w przestrzeni nazw `WasmScripting`. Są to `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` i zarezerwowany do przyszłego użytku `[WasmRuntimeInitializeOnLoadMethod]`. Pierwsze trzy pozwalają określić, które dane trafią do modułu i które metody host może wywołać po nazwie. Atrybuty Unity dotyczące panelu Inspector działają w edytorze, a środowisko uruchomieniowe CVR je pomija. W CCK 4.0.3-Preview.2-WASM te zasady się nie zmieniły.
+W przestrzeni nazw `WasmScripting` CVR udostępnia cztery własne atrybuty. Trzy z nich, `[WasmSerialized]`, `[NonWasmSerialized]` i `[ExternallyVisible]`, określają, jakie dane trafią do modułu podczas serializacji i które metody host będzie mógł wywołać po nazwie. Czwarty, `[WasmRuntimeInitializeOnLoadMethod]`, zadeklarowano z myślą o późniejszej implementacji. Atrybuty Unity nadal wpływają na panel Inspector w edytorze, lecz środowisko uruchomieniowe CVR w ogóle ich nie odczytuje. Wersja CCK 4.0.3-Preview.2-WASM nie wprowadza tu zmian.
 
-## Atrybuty CVR
+## Atrybuty CVR [#cvr-attributes]
 
-W CCK atrybuty znajdują się w przestrzeni nazw `WasmScripting` (Assembly-CSharp.dll). Gra ma własne odpowiedniki w przestrzeni nazw `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+CCK definiuje te atrybuty w przestrzeni nazw `WasmScripting` w bibliotece Assembly-CSharp.dll, a gra zawiera ich odpowiedniki we własnej przestrzeni nazw `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
-| Atrybut | Gdzie można użyć | Działanie |
+| Atrybut | Zastosowanie | Działanie |
 | --- | --- | --- |
-| `[WasmSerialized]` | pole, klasa | Uwzględnia pole prywatne w serializacji. Na klasie pozwala serializować pola, które mają typ tej klasy. |
-| `[NonWasmSerialized]` | pole | Pomija pole publiczne przy serializacji. |
-| `[ExternallyVisible]` | metoda | Pozwala hostowi wywołać metodę po nazwie, na przykład przez UnityEvent lub zdarzenie skryptu. |
-| `[WasmRuntimeInitializeOnLoadMethod]` | bez ograniczeń | Zarezerwowany do przyszłego użytku. W kodzie jest TODO, a atrybut nie jest nigdzie odczytywany. |
+| `[WasmSerialized]` | pole, klasa | Włącza pole prywatne do serializacji, a po dodaniu do klasy umożliwia serializację pól tego typu. |
+| `[NonWasmSerialized]` | pole | Wyłącza pole publiczne z serializacji. |
+| `[ExternallyVisible]` | metoda | Umożliwia hostowi wywołanie metody po nazwie w ramach UnityEvent lub zdarzenia skryptu. |
+| `[WasmRuntimeInitializeOnLoadMethod]` | bez ograniczeń | Na razie istnieje tylko deklaracja atrybutu z adnotacją TODO. Żaden kod go nie odczytuje. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-Definicja jest w `WasmScripting.allow`. Według komentarza dokumentacyjnego domyślnie serializowane są typy proste C# (`int`, `bool`, `string`, ...), obiekty Unity, tablice, `IList` i `IDictionary`. Jeśli typem pola jest własna klasa bez `[WasmSerialized]`, całe pole zostanie pominięte. Wartości ustawione w panelu Inspector nie trafią wtedy do modułu.
+Atrybut zdefiniowano w `WasmScripting.allow`. Jak podaje komentarz do definicji, serializacja domyślnie obejmuje podstawowe typy C# (`int`, `bool`, `string`, ...), obiekty Unity, tablice, `IList` i `IDictionary`. Jeśli typem pola jest własna klasa bez atrybutu `[WasmSerialized]`, serializator pomija całe pole, więc wartość ustawiona w panelu Inspector nie trafia do modułu.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-Mechanizm serializacji (`WasmScripting.Serialization.WasmSerializer`) działa podczas kompilacji i zapisuje wartości każdego komponentu skryptu w odpowiadającym mu `WasmRuntimeBehaviour`. Zobacz [Serializacja](../serialization.md).
+Podczas budowania serializator (`WasmScripting.Serialization.WasmSerializer`) zapisuje wartości z każdego komponentu skryptu w odpowiadającym mu komponencie `WasmRuntimeBehaviour`. Szczegóły opisuje strona [Serializacja](../serialization.md).
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Ten atrybut również znajduje się w `WasmScripting.allow`. Dodaj go do pola publicznego, którego wartość ma zostać pominięta przy zapisie do modułu, na przykład do pola używanego przy debugowaniu lub wyłącznie w edytorze.
+Ten atrybut również zdefiniowano w `WasmScripting.allow`. Dodaj go do pola publicznego, jeśli jego wartość ma pozostać poza modułem, na przykład gdy przechowuje stan potrzebny do debugowania lub używany wyłącznie w edytorze.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-W `WasmScripting.ExternallyVisibleAttribute` ma deklarację `[AttributeUsage(AttributeTargets.Method)]`.
+Atrybut `WasmScripting.ExternallyVisibleAttribute` ma deklarację `[AttributeUsage(AttributeTargets.Method)]`, która ogranicza jego użycie do metod.
 
-Dodaj go do każdej metody, którą host wywołuje po nazwie. Dotyczy to trwałych wywołań UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, zdarzenia animacji) oraz wszystkich zdarzeń skryptu, które host wyzwala, podając nazwę metody. Podczas kompilacji CCK przepina wywołanie nawet wtedy, gdy brakuje atrybutu. W module nie ma jednak wtedy wpisu pod tą nazwą, więc wywołanie nic nie robi. W panelu Inspector przycisk wygląda na poprawnie podpięty, ale kliknięcie go niczego nie uruchamia.
+Atrybut jest wymagany przy każdej metodzie, którą host wywołuje po nazwie. Obejmuje to metody trwale przypisane do UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, zdarzenia animacji) oraz metody obsługujące zdarzenia skryptu wyzwalane przez hosta po nazwie. Procesor budowania przepina wywołanie także bez atrybutu, ale w module brakuje wtedy wpisu odpowiadającego nazwie metody, więc wywołanie nie ma skutku. Przycisk wygląda w panelu Inspector na poprawnie skonfigurowany, choć po kliknięciu nie uruchamia przypisanej metody.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,25 +62,25 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Atrybut jest zbędny przy metodach cyklu życia i fizyki Unity (`Start`, `Update`, `OnTriggerEnter`, ...), zdarzeniach gry CVR (`OnPlayerJoined`, `OnPlayerLeft`, ...), subskrypcjach delegatów, takich jak `Networking.OnReceiveMessage`, oraz przy bezpośrednich wywołaniach między własnymi skryptami. Zobacz [Przepinanie zdarzeń Unity](../unity-events-rewiring.md).
+Atrybutu nie wymagają metody cyklu życia i fizyki Unity (`Start`, `Update`, `OnTriggerEnter`, ...), zdarzenia gry CVR (`OnPlayerJoined`, `OnPlayerLeft`, ...), subskrypcje delegatów, takich jak `Networking.OnReceiveMessage`, ani bezpośrednie wywołania między własnymi komponentami skryptów. Więcej informacji zawiera strona [Przepinanie wywołań zdarzeń Unity](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` to sama deklaracja klasy z TODO dotyczącym implementacji. Proces kompilacji CCK i gra pomijają ten atrybut, więc opatrzona nim metoda nigdy nie jest wywoływana za jego pośrednictwem.
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` to na razie deklaracja klasy opatrzona adnotacją TODO. CCK pomija ten atrybut podczas budowania, a gra nie odczytuje go podczas działania, więc oznaczenie nim metody nigdy nie spowoduje jej wywołania.
 
-## Atrybuty Unity
+## Atrybuty Unity [#unity-attributes]
 
-| Atrybut | Działanie w skrypcie WASM |
+| Atrybut | Działanie w skryptach WASM |
 | --- | --- |
-| `[SerializeField]` | Pokazuje pole prywatne w panelu Inspector. Aby jego wartość trafiła do modułu, dodaj też `[WasmSerialized]`, bo domyślnie serializowane są tylko pola publiczne. |
-| `[Serializable]` | Pozwala edytować pola własnej klasy w panelu Inspector. Dodaj też `[WasmSerialized]`, aby zapisać ich wartości. |
-| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Działają tylko w edytorze i wpływają na panel Inspector podczas pracy z `WasmBehaviour`. |
-| `[ContextMenu]` | Działa wyłącznie w edytorze. |
-| `[DefaultExecutionOrder]` | Nie zmienia kolejności wykonywania maszyny wirtualnej względem systemów Unity ani CVR. Dla każdego `Update`, `LateUpdate` i `FixedUpdate` host wykonuje po jednym wywołaniu na maszynę wirtualną i przekazuje w nim uchwyty wszystkich aktywnych komponentów skryptu. O kolejności między komponentami decyduje środowisko uruchomieniowe modułu, którego kodu nie ma w źródłach referencyjnych. Nie polegaj na tej kolejności. |
-| `[RuntimeInitializeOnLoadMethod]` | Środowisko uruchomieniowe WASM nigdy nie wywołuje metod za pośrednictwem tego atrybutu Unity. |
-| `[DllImport]` | Nie działa. Moduł może importować tylko to, co definiuje linker CVR. |
-| `[Preserve]` | Nie wpływa na usuwanie nieużywanego kodu przez NativeAOT. |
+| `[SerializeField]` | Udostępnia pole prywatne w panelu Inspector. Aby jego wartość trafiła do modułu, dodaj również `[WasmSerialized]`, ponieważ domyślnie serializacja obejmuje tylko pola publiczne. |
+| `[Serializable]` | Umożliwia edycję pól własnej klasy w panelu Inspector. Aby zapisać te wartości w module, zastosuj również `[WasmSerialized]`. |
+| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Określają wygląd panelu Inspector podczas pracy nad komponentem `WasmBehaviour` i działają wyłącznie w edytorze. |
+| `[ContextMenu]` | Działa wyłącznie w edytorze, więc w CVR nie uruchamia metody. |
+| `[DefaultExecutionOrder]` | Nie wpływa na moment uruchomienia maszyny wirtualnej względem systemów Unity ani CVR. Host przekazuje każde zdarzenie `Update`, `LateUpdate` i `FixedUpdate` w jednym wywołaniu na maszynę wirtualną, wraz z uchwytami wszystkich aktywnych komponentów skryptów. Ich kolejność ustala środowisko uruchomieniowe modułu, którego kodu nie ma w źródłach referencyjnych, więc nie należy na tej kolejności polegać. |
+| `[RuntimeInitializeOnLoadMethod]` | Środowisko uruchomieniowe WASM pomija ten atrybut Unity przy wywoływaniu metod. |
+| `[DllImport]` | Moduł może korzystać wyłącznie z importów zdefiniowanych przez linker CVR, dlatego ten atrybut nie działa. |
+| `[Preserve]` | Nie wpływa na usuwanie nieużywanego kodu przez NativeAOT w skryptach WASM. |
 
-## Zobacz też
+## Powiązane materiały [#related]
 
-[Pisanie skryptu WASM](../authoring.md) pokazuje, kiedy używać tych atrybutów. [Serializacja](../serialization.md) opisuje, co i jak się zapisuje, a [Przepinanie zdarzeń Unity](../unity-events-rewiring.md) wyjaśnia, dlaczego potrzebujesz `[ExternallyVisible]`.
+Strona [Pisanie skryptu WASM](../authoring.md) pokazuje, na którym etapie pracy przydają się poszczególne atrybuty. [Serializacja](../serialization.md) wyjaśnia, jakie dane trafiają do modułu i jak są zapisywane, a [Przepinanie wywołań zdarzeń Unity](../unity-events-rewiring.md) opisuje, dlaczego atrybut `[ExternallyVisible]` jest wymagany.

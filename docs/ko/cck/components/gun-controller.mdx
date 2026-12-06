@@ -1,79 +1,79 @@
 ---
 title: "Gun Controller"
-description: "탄창, 발사 모드, 파티클 또는 레이캐스트 명중 판정, 효과음, Animator 파라미터를 갖춘 원거리 무기를 빠르게 설정합니다."
+description: "탄창과 발사 모드가 있는 원거리 무기를 빠르게 구성하고, 파티클이나 레이캐스트를 이용한 명중 판정과 효과음, Animator 파라미터를 설정합니다."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Gun Controller는 파티클 시스템을 [Combat System](combat-system)에서 쓸 수 있는 네트워크 동기화 무기로 만듭니다. 탄창과 예비 탄약을 관리하고, 발사 모드에 따라 동작하며, 발사음과 재장전음을 재생하고, 총기 애니메이션에 쓸 Animator 파라미터를 설정합니다. 실제 피해는 파티클 시스템에 붙은 [Damage](damage) 컴포넌트가 적용합니다.
+Gun Controller에 파티클 시스템을 연결하면 [Combat System](combat-system)에서 네트워크로 동작을 동기화하는 무기로 사용할 수 있습니다. Gun Controller는 탄창과 예비 탄약을 관리하고, 선택한 발사 모드에 맞춰 발사를 처리합니다. 발사음과 재장전음을 재생하고 총기 애니메이션에 쓸 Animator 파라미터도 설정하며, 피해를 주는 역할은 파티클 시스템에 붙은 [Damage](damage) 컴포넌트가 맡습니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |--------------------|-------------------|----------------|--------------------------------------------------------------|
-| `referenceID` | `string` | 새 GUID | `Reset()`에서 생성합니다. 네트워크에서 발사한 총기를 식별하는 데 쓰이니 수정하지 마세요. |
-| `particleSystem` | `ParticleSystem` | 없음 | 발사체에 쓰는 파티클 시스템입니다. 총기가 동작하려면 반드시 지정해야 합니다. |
-| `shootSounds` | `List<AudioClip>` | 빈 목록 | 발사할 때마다 목록에서 하나를 무작위로 재생합니다. |
-| `reloadSounds` | `List<AudioClip>` | 빈 목록 | 재장전을 시작할 때 목록에서 하나를 무작위로 재생합니다. |
-| `emptyShootSounds` | `List<AudioClip>` | 빈 목록 | 빈 탄창으로 발사를 시도하면 목록에서 하나를 무작위로 재생합니다. |
-| `magazineSize` | `int` | `1` | 탄창 하나에 들어가는 탄약 수입니다. |
-| `ammoCapacity` | `int` | `10` | 예비로 보유할 수 있는 탄약 수입니다. |
-| `firingMode` | `FiringMode` | `HalfAuto` | 아래의 발사 모드를 참고하세요. |
-| `firingRate` | `float` | `1` | 초당 발사 횟수입니다. 최소 발사 간격은 `1 / firingRate`초입니다. |
-| `reloadTime` | `float` | `1` | 재장전에 걸리는 시간(초)입니다. |
-| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) 또는 `Raycast` (1)입니다. 아래의 명중 판정을 참고하세요. |
-| `hitMask` | `LayerMask` | 레이어 0과 8 | 레이캐스트가 감지할 수 있는 레이어입니다. |
+| `referenceID` | `string` | 새 GUID | `Reset()`에서 생성하며, 네트워크로 발사 정보를 보낼 때 총기를 식별하는 데 쓰이므로 수정하면 안 됩니다. |
+| `particleSystem` | `ParticleSystem` | 없음 | 발사체로 사용할 파티클 시스템입니다. 지정하지 않으면 총기가 동작하지 않습니다. |
+| `shootSounds` | `List<AudioClip>` | 빈 목록 | 발사할 때마다 목록에서 발사음 하나를 무작위로 골라 재생합니다. |
+| `reloadSounds` | `List<AudioClip>` | 빈 목록 | 재장전이 시작되면 목록에서 재장전음 하나를 무작위로 골라 재생합니다. |
+| `emptyShootSounds` | `List<AudioClip>` | 빈 목록 | 탄창이 빈 상태로 발사를 시도하면 목록에서 효과음 하나를 무작위로 골라 재생합니다. |
+| `magazineSize` | `int` | `1` | 탄창 한 개를 가득 채우는 데 필요한 탄약 수 |
+| `ammoCapacity` | `int` | `10` | 보유할 수 있는 예비 탄약 수 |
+| `firingMode` | `FiringMode` | `HalfAuto` | 모드별 발사 동작은 아래 표에 나와 있습니다. |
+| `firingRate` | `float` | `1` | 1초에 발사할 수 있는 탄의 수로, 발사 간격은 최소 `1 / firingRate`초입니다. |
+| `reloadTime` | `float` | `1` | 재장전 소요 시간(초) |
+| `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) 또는 `Raycast` (1)로 지정하며, 각 방식의 동작은 아래의 명중 판정 항목에 나와 있습니다. |
+| `hitMask` | `LayerMask` | 레이어 0과 8 | 레이캐스트의 명중 판정 대상 레이어 |
 
-### 발사 모드
+### 발사 모드 [#firing-modes]
 
 | 값 | `ShootDown()` 호출 시 동작 |
 |----------------|-------------------------------------------------------------------------------|
-| `Single` (0) | 발사 간격이 지났으면 한 발을 쏘고 곧바로 재장전을 시작합니다. |
-| `HalfAuto` (1) | 발사 간격이 지났으면 한 발을 쏩니다. 다음 발을 쏘려면 `ShootDown()`을 다시 호출하세요. |
-| `FullAuto` (2) | `1 / firingRate`초마다 발사합니다. `ShootUp()`을 호출하거나 탄창이 비면 발사를 멈춥니다. |
+| `Single` (0) | 이전 발사 후 필요한 간격이 지나면 한 발을 쏜 뒤 즉시 재장전에 들어갑니다. |
+| `HalfAuto` (1) | 이전 발사 후 필요한 간격이 지나면 한 발을 쏘며, 다음 발을 쏘려면 `ShootDown()`을 다시 호출해야 합니다. |
+| `FullAuto` (2) | `1 / firingRate`초마다 한 발씩 쏘며, `ShootUp()`을 호출하거나 탄창이 비면 멈춥니다. |
 
-### 명중 판정
+### 명중 판정 [#hit-detection]
 
-`Particle` 모드에서는 게임이 파티클 시스템의 충돌을 활성화하고 충돌 대상에 레이어 8을 추가한 뒤 충돌 메시지를 켭니다. 파티클이 플레이어나 [Object Health](object-health)에 닿으면 충돌 시점에 피해를 줍니다.
+`Particle` 모드에서 게임은 파티클 시스템의 충돌 기능과 충돌 메시지를 켜고 충돌 대상 레이어에 레이어 8을 추가합니다. 파티클이 플레이어나 [Object Health](object-health)가 붙은 오브젝트와 충돌하면 그때 피해를 적용합니다.
 
-`Raycast` 모드에서는 발사할 때마다 파티클 시스템의 Transform에서 정면으로 레이를 쏘고 `hitMask`에 해당하는 대상을 검사합니다. 마스크에는 레이어 8이 항상 추가되며 트리거 콜라이더는 무시합니다. 플레이어나 Object Health에 맞으면 피격 지점에 피해를 적용합니다. 이 모드에서도 파티클을 내보내지만, 시각 효과에만 쓰이며 충돌 메시지는 꺼집니다.
+`Raycast` 모드에서는 발사할 때마다 파티클 시스템의 Transform을 기준으로 전방에 레이를 쏴 `hitMask`에 포함된 레이어와의 충돌을 검사합니다. 게임은 마스크에 레이어 8을 항상 추가하고 트리거 콜라이더는 무시하며, 플레이어나 Object Health가 붙은 오브젝트에 맞으면 피격 지점에 피해를 적용합니다. 이 모드에서는 충돌 메시지를 끈 채 시각 효과용으로만 파티클을 방출합니다.
 
-두 모드 모두 Gun Controller가 파티클 방출을 맡습니다. 파티클 시스템의 Rate over Time, Rate over Distance, Bursts를 끄고 총기가 발사될 때만 파티클을 내보냅니다.
+어느 모드에서든 Gun Controller가 파티클 방출을 제어하므로 파티클 시스템 자체의 Rate over Time, Rate over Distance, Bursts는 꺼지고, 총기가 발사될 때만 파티클이 나옵니다.
 
-## 메서드
+## 메서드 [#methods]
 
-[CVR Interactable](cvr-interactable), 픽업의 입력 이벤트 또는 UnityEvent에서 다음 메서드를 호출할 수 있습니다.
+다음 메서드는 [CVR Interactable](cvr-interactable)이나 픽업의 입력 이벤트, 또는 임의의 UnityEvent에서 호출할 수 있습니다.
 
 | 메서드 | 설명 |
 |--------------------------|-----------------------------------------------------------------------------|
-| `Shoot()` | 발사 모드와 발사 간격에 관계없이 즉시 한 발을 쏩니다. 탄약은 소모합니다. |
-| `ShootDown()` | 트리거를 누를 때 호출합니다. `firingMode`에 따라 발사를 시작합니다. VR에서는 탄창이 비었을 때 재장전도 시작합니다. |
-| `ShootUp()` | 트리거를 놓을 때 호출합니다. 자동 발사를 멈춥니다. |
-| `Reload()` | 재장전을 시작합니다. 예비 탄약에서 최대 `magazineSize - current`발을 가져오며, 탄창을 채우기까지 `reloadTime`초가 걸립니다. 재장전 도중에 발사하면 재장전이 취소됩니다. |
-| `GrantMagazineAmmo(int)` | 탄창에 탄약을 추가합니다. `magazineSize`까지만 채웁니다. |
-| `GrantReserveAmmo(int)` | 예비 탄약을 추가합니다. `ammoCapacity`까지만 채웁니다. |
+| `Shoot()` | 발사 모드와 발사 간격을 무시하고 즉시 한 발을 쏘며, 이때도 탄약을 소모합니다. |
+| `ShootDown()` | 트리거를 누를 때 호출하면 `firingMode`에 따라 발사를 시작하며, VR에서 탄창이 비어 있으면 재장전도 시작합니다. |
+| `ShootUp()` | 트리거를 놓을 때 호출하면 자동 연사를 멈춥니다. |
+| `Reload()` | 재장전을 시작하고 `magazineSize - current`발을 한도로 예비 탄약을 탄창에 옮깁니다. 탄약은 `reloadTime`초가 지난 뒤에 옮기며, 그 전에 발사하면 재장전이 취소됩니다. |
+| `GrantMagazineAmmo(int)` | 탄창에 탄약을 추가하되 `magazineSize`까지만 채웁니다. |
+| `GrantReserveAmmo(int)` | 예비 탄약을 `ammoCapacity`까지 추가할 수 있습니다. |
 
-재장전 중이 아닐 때 빈 탄창으로 발사를 시도하면 빈 탄창 효과음 중 하나를 재생하고 `dryFire`를 설정합니다. 발사, 빈 탄창 격발, 재장전은 모두 네트워크로 브로드캐스트되므로 다른 플레이어도 보고 들을 수 있습니다.
+재장전하고 있지 않은 상태에서 빈 탄창으로 발사를 시도하면 게임이 빈 탄창 효과음 하나를 재생하고 `dryFire`를 설정합니다. 게임은 발사, 빈 탄창 격발, 재장전을 모두 네트워크로 브로드캐스트하므로 다른 플레이어에게도 각 동작이 보이고 소리가 들립니다.
 
-## Animator 파라미터
+## Animator 파라미터 [#animator-parameters]
 
-Gun Controller와 같은 GameObject에 컨트롤러가 지정된 `Animator`가 있으면 게임이 아래 파라미터를 설정합니다. 이름의 대소문자를 정확히 맞추세요.
+Gun Controller가 붙은 게임 오브젝트에 컨트롤러를 지정한 `Animator`가 있으면 게임이 그 Animator에 아래 값을 씁니다. 파라미터 이름은 대소문자를 구분합니다.
 
 | 파라미터 | 타입 | 값 |
 |------------------|--------|--------------------------------------------|
-| `clipAmmoMax` | `int` | 탄창 용량입니다. 시작할 때 한 번 설정합니다. |
-| `clipAmmo` | `int` | 탄창에 남은 탄약 수입니다. |
-| `reserveAmmoMax` | `int` | 예비 탄약 용량입니다. 시작할 때 한 번 설정합니다. |
-| `reserveAmmo` | `int` | 남은 예비 탄약 수입니다. |
-| `reloading` | `bool` | 재장전 중에는 `true`입니다. |
-| `fire` | `bool` | 발사할 때마다 `true`로 설정합니다. |
-| `dryFire` | `bool` | 탄약 없이 발사를 시도하면 `true`로 설정합니다. |
+| `clipAmmoMax` | `int` | 시작할 때 한 번 설정하는 탄창 용량 |
+| `clipAmmo` | `int` | 현재 탄창에 든 탄약 수 |
+| `reserveAmmoMax` | `int` | 시작할 때 한 번 설정하는 예비 탄약 용량 |
+| `reserveAmmo` | `int` | 현재 보유한 예비 탄약 수 |
+| `reloading` | `bool` | 재장전하는 동안 `true` |
+| `fire` | `bool` | 발사할 때마다 `true`로 설정됩니다. |
+| `dryFire` | `bool` | 탄약이 없는 상태로 발사를 시도할 때 `true`로 설정됩니다. |
 
-게임은 `fire`와 `dryFire`를 `true`로 설정한 뒤 `false`로 되돌려 주지 않습니다. 두 파라미터를 트리거로 만들거나 Animator에서 직접 초기화하세요. 그대로 두면 첫 발사 이후 값이 `true`로 유지됩니다.
+게임은 `fire`와 `dryFire`를 `true`로 설정한 뒤 `false`로 되돌리지 않습니다. 첫 발사 뒤 값이 `true`로 남는 것을 막으려면 두 파라미터를 트리거로 만들거나 Animator에서 직접 초기화합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-탄약이나 발사 로직 없이 파티클마다 피해를 주는 레이 하나만 필요하면 [CVR Damage Raycaster](cvr-damage-raycaster)를 사용하세요. `ABI.CCK.Components.GunController`는 `Assembly-CSharp.dll`에 있습니다.
+탄약 관리나 발사 로직 없이 파티클마다 피해 판정용 레이를 하나씩 쏘기만 하면 된다면 [CVR Damage Raycaster](cvr-damage-raycaster)로 더 간단하게 구성할 수 있습니다. Gun Controller의 타입 `ABI.CCK.Components.GunController`는 `Assembly-CSharp.dll`에 정의되어 있습니다.

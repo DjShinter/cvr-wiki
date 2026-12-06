@@ -1,14 +1,14 @@
 ---
-title: Adaptação de HnFClimbing
-description: Adaptação de HnFClimbing, de HeroesNFools (VRChat Udon), para CVR WASM. Usa os eixos de empunhadura de CVRInput e o ponto de vista da cabeça para escalar paredes.
+title: Adaptação do HnFClimbing
+description: Adaptação para CVR WASM do HnFClimbing, de HeroesNFools (VRChat Udon), que usa os eixos de empunhadura de CVRInput e o ponto de vista da cabeça para controlar a escalada em VR.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/HnFClimbing/HnFClimbing.cs
 sourceHash: "ee74c00ee0ac"
 ---
 
-No HnFClimbing, jogadores em VR escalam paredes apertando a empunhadura do controle. O script detecta a entrada e usa a mão que iniciou a pega como âncora para o movimento do jogador. CVR WASM expõe os eixos de empunhadura (`CVRInput.GripLeft`, `CVRInput.GripRight`), mas não os transforms das mãos. Por isso, a adaptação usa o ponto de vista da cabeça (`Player.GetViewPoint()`) como aproximação da posição da mão e move o jogador com `LocalPlayer.CharacterController`. A opção de agarrar outro jogador ficou de fora porque exige acesso aos ossos de jogadores remotos.
+No HnFClimbing, é possível escalar paredes em VR pressionando o botão de empunhadura do controle. Ao detectar o acionamento, o script usa a mão que começou a segurar a parede como referência para o movimento do jogador. Como o CVR WASM disponibiliza os eixos de empunhadura (`CVRInput.GripLeft`, `CVRInput.GripRight`), mas não os transforms das mãos, a adaptação usa o ponto de vista da cabeça (`Player.GetViewPoint()`) como aproximação para a mão e move o jogador com `LocalPlayer.CharacterController`. A interação que permite agarrar outro jogador ficou de fora porque depende do acesso aos ossos de jogadores remotos.
 
-## O que pode ser adaptado
+## Compatibilidade dos recursos [#what-ports-and-what-doesnt]
 
 | Recurso | Compatibilidade |
 | --- | --- |
@@ -21,20 +21,20 @@ No HnFClimbing, jogadores em VR escalam paredes apertando a empunhadura do contr
 | Agarrar outros jogadores pelos ossos | Indisponível. A API não dá acesso aos ossos de jogadores remotos. |
 | Ajuste da altura do pulo | Possível com `LocalPlayer.CharacterController.SetJumpImpulse`. Ficou de fora da adaptação. |
 
-## Estratégia de adaptação
+## Estratégia de adaptação [#port-strategy]
 
-`OnPlayerTriggerEnter(Player player)` é disparado no comportamento da parede quando qualquer jogador entra no gatilho. O script só considera o jogador local (`LocalPlayer.PlayerObject`) e registra a entrada em `insideTrigger`. Em `Update`, enquanto `insideTrigger` está ativo e um eixo de empunhadura está acima do limiar, o script mede o deslocamento do ponto de vista da cabeça em relação a `LocalPlayer.CharacterController.GetPosition()`. Em seguida, move o jogador na direção oposta à variação desse deslocamento, pela mesma distância. Como a medição é relativa ao jogador, o movimento causado pelo próprio script fica fora do cálculo.
+Quando um jogador entra no volume de gatilho da parede, `OnPlayerTriggerEnter(Player player)` é disparado no comportamento associado à parede. O script só considera o jogador local (`LocalPlayer.PlayerObject`) e registra a entrada em `insideTrigger`. Em `Update`, se `insideTrigger` estiver ativo e um dos eixos de empunhadura estiver acima do limiar, o script calcula o deslocamento do ponto de vista da cabeça em relação à posição retornada por `LocalPlayer.CharacterController.GetPosition()`. Em seguida, move o jogador na direção oposta à variação desse deslocamento, pela mesma distância. Como a medição é relativa à posição do jogador, ela não inclui o movimento que o próprio script aplica.
 
-A cada quadro em que você segura a parede, o script zera a velocidade para evitar que a gravidade puxe você para baixo. Depois, chama `LocalPlayer.CharacterController.SetPosition(..., false)` e `SignalDiscontinuity()`. A resistência diminui enquanto você segura a parede e se recupera quando você solta.
+A cada quadro em que o jogador segura a parede, o script zera a velocidade para impedir que a gravidade o faça cair e, em seguida, chama `LocalPlayer.CharacterController.SetPosition(..., false)` e `SignalDiscontinuity()`. A resistência diminui enquanto o jogador segura a parede e se recupera quando ele a solta.
 
-O HUD (`HnFStaminaBar`) acompanha a cabeça a cada `LateUpdate` com `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. A opção `renderOnLeftHand` do original ficou de fora porque não há um transform de mão ao qual prender o HUD.
+O HUD (`HnFStaminaBar`) acompanha a cabeça a cada `LateUpdate` com `view.GetPointPosition()` + `view.GetPointRotation() * headOffset`. Como a API não expõe um transform de mão ao qual prender o HUD, a adaptação dispensa a opção `renderOnLeftHand` do original.
 
-## Configuração
+## Configuração [#wiring]
 
-1. Na parede escalável, coloque um collider com `IsTrigger = true` e adicione `HnFClimbing`.
-2. Crie uma raiz separada para o HUD com `HnFStaminaBar`. Atribua `currentStaminaOutput` e `maxStaminaOutput` (componentes `Text` no espaço do mundo) e, se houver, `staminaGraphicAnimator`. Em seguida, atribua o HUD a `HnFClimbing.staminaBar`.
-3. Ajuste `GripThreshold` (0,75 é um bom valor inicial), `MaxStamina` (segundos que o jogador pode segurar a parede sem soltar) e `StaminaRecoveryRate`.
+1. Adicione à parede de escalada um collider com `IsTrigger = true` e o componente `HnFClimbing`.
+2. Crie um GameObject raiz separado para o HUD e adicione `HnFStaminaBar`. Atribua a `currentStaminaOutput` e `maxStaminaOutput` os componentes `Text` no espaço do mundo e, se houver um Animator para o indicador, atribua-o a `staminaGraphicAnimator`. Em seguida, vincule o HUD ao campo `HnFClimbing.staminaBar`.
+3. Ajuste `GripThreshold` (0,75 é um bom valor padrão), `MaxStamina` (tempo, em segundos, durante o qual o jogador pode segurar a parede sem soltar) e `StaminaRecoveryRate`.
 
-## Código-fonte
+## Código-fonte [#source]
 
-A adaptação usa os scripts [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) e [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).
+O código-fonte da adaptação está nos arquivos [`examples/ports/HnFClimbing/HnFClimbing.cs`](/assets/examples/ports/HnFClimbing/HnFClimbing.cs) e [`examples/ports/HnFClimbing/HnFStaminaBar.cs`](/assets/examples/ports/HnFClimbing/HnFStaminaBar.cs).

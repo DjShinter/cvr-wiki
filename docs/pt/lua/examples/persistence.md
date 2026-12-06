@@ -1,15 +1,15 @@
 ---
 title: "Persistência de dados"
-description: "Guarde configurações e o progresso dos jogadores com a variável global Storage e use números de versão para identificar dados salvos com formatos antigos."
+description: "Exemplo de armazenamento de configurações e progresso dos jogadores com a variável global Storage, usando números de versão para identificar dados salvos em formatos anteriores."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Este exemplo mostra a parte de um script de mundo que salva e carrega dados de um RPG fictício. As configurações vão para `Storage.Public`, e o progresso dos jogadores vai para `Storage.Private`. Cada compartimento guarda um número de versão para que o script possa identificar dados salvos com um formato antigo. A lógica do RPG fica fora do exemplo. Você encontra todos os membros de `Storage` na [referência da API de armazenamento](../api/storage).
+Este exemplo reúne as operações de salvamento e carregamento de dados de um script de mundo para um RPG fictício. As configurações ficam em `Storage.Public`, e o progresso dos jogadores fica em `Storage.Private`. Cada compartimento registra um número de versão, que o script usa para reconhecer dados salvos em formatos anteriores. O exemplo deixa de fora a lógica do RPG, e a [referência da API de armazenamento](../api/storage) documenta todos os membros de `Storage`.
 
-Os dados ficam no computador do usuário, que pode editar ou apagar os arquivos.
+Como os dados ficam no computador do usuário, ele pode excluir ou editar os arquivos.
 
-## Como salvar e carregar dados
+## Salvamento e carregamento de dados [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Leitura do compartimento público de outro recurso
+## Leitura do compartimento público de outro recurso [#reading-another-assets-public-bin]
 
-Você também pode acessar o compartimento público de outro conteúdo em modo de somente leitura. Veja os detalhes em [Compartimento público de somente leitura](../api/storage#read-only-public-bin).
+O script também pode ler o compartimento público de outro conteúdo, sem permissão para gravar nele. A seção [Compartimento público de somente leitura](../api/storage#read-only-public-bin) descreve esse acesso.
 
 ```lua
 CVR = require("CVR")

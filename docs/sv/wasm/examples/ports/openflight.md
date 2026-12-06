@@ -1,37 +1,37 @@
 ---
 title: Portering av OpenFlight
-description: Mattshark89s OpenFlight (VRChat Udon) porterad till CVR WASM med flyglägeslogiken kvar och vingslagen baserade på handens hastighet utelämnade.
+description: Mattshark89s OpenFlight för VRChat Udon, porterad till CVR WASM med bibehållen logik för flyglägen. Modellen som beräknar vingslagens lyftkraft utifrån handens fart ingår inte.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "fce75bdfb1be"
 ---
 
-I OpenFlight kommer lyftkraften från förändringar i handens position. Skriptet känner av ett vingslag och ger en impuls uppåt som är proportionell mot handens fart. CVR WASM ger inte skript åtkomst till händernas transformkomponenter, så den typen av vingslag går inte att återskapa. Porteringen behåller logiken som avgör vem som får flyga och när. Den består av tillståndsmaskinen `FlightMode`, kontrollen mot listan över tillåtna avatarer samt anropen `CanFly` / `CannotFly`. Porteringen lägger till `SimpleHoverFlight`, som styrs med axlarna i `CVRInput`.
+OpenFlight känner av vingslag genom att mäta hur handens position förändras. När skriptet registrerar ett vingslag ger det spelaren en impuls uppåt som är proportionell mot handens fart. Eftersom CVR WASM inte ger skript tillgång till händernas transformkomponenter går det inte att återskapa den flygmodellen. Porteringen behåller den logik som avgör vem som får flyga och när, alltså tillståndsmaskinen `FlightMode`, kontrollen mot listan över tillåtna avatarer och anropen `CanFly` och `CannotFly`. Själva flygningen hanteras av ersättningsskriptet `SimpleHoverFlight`, som styrs med axlarna i `CVRInput`.
 
-## Vad går att portera?
+## Stöd för originalets funktioner [#what-ports-and-what-doesnt]
 
-| Del | Går att portera? | Kommentar |
+| Del | Stöd i porteringen | Kommentar |
 | --- | --- | --- |
-| Uppräkningstypen `FlightMode` och tillståndsmaskinen | Ja | Identiskt beteende |
-| Listan över tillåtna avatarer i `AvatarDetection` | Ja | Använder `Player.GetWornAvatar().GetContentId()` i stället för avatarens VRChat-ID. |
-| `SwitchFlight(bool)` som växlar ett underordnat spelobjekt | Ja | Samma lösning med `SetActive(bool)`. |
-| Lyftkraft från vingslag i `WingFlightPlusGlide` | Nej | Kräver handens hastighet, som skripten saknar åtkomst till. |
-| Flygning enbart i VR | Delvis | Det finns ingen direkt motsvarighet till `IsUserInVR()`. `LocalPlayer.GetPlaySpaceOffset()` returnerar alltid `Vector3.zero` i skrivbordsläge. I VR är spelytans förskjutning normalt skild från noll, så du kan använda värdet som en ledtråd. Om spelaren står exakt i spårningens centrum blir värdet också noll tills spelaren rör sig. |
-| Lista över tillåtna avatarer i JSON som hämtas vid körtid | Nej | Världsbehörigheterna har en HTTP-flagga (`HttpApiAllowed`). Du får själv lägga till hämtningen. |
+| Uppräkningstypen `FlightMode` och tillståndsmaskinen | Ja | Oförändrat beteende |
+| Lista över tillåtna avatarer i `AvatarDetection` | Ja | Avatarens VRChat-ID ersätts av innehålls-ID:t från `Player.GetWornAvatar().GetContentId()`. |
+| `SwitchFlight(bool)` för aktivering och inaktivering av ett barnobjekt | Ja | Barnobjektet växlas på samma sätt med `SetActive(bool)`. |
+| Lyftkraft från vingslag i `WingFlightPlusGlide` | Nej | Modellen kräver handens hastighet, som inte är tillgänglig för skript. |
+| Flygning enbart i VR | Delvis | `IsUserInVR()` saknar en direkt motsvarighet. Eftersom `LocalPlayer.GetPlaySpaceOffset()` alltid returnerar `Vector3.zero` i skrivbordsläge och normalt en förskjutning av spelytan skild från noll i VR, kan värdet ge en indikation på vilket läge som används. En VR-spelare som står exakt i spårningens centrum får också värdet noll tills spelaren rör sig. |
+| Lista över tillåtna avatarer som hämtas i JSON-format vid körning | Nej | Hämtningen lämnas åt skaparen. Världsbehörigheterna omfattar HTTP-flaggan `HttpApiAllowed`. |
 
-## Så fungerar porteringen
+## Anpassningar för CVR WASM [#port-strategy]
 
-Originalet innehåller tre skript som du behöver vid körtid (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`) samt hjälpfunktioner för gränssnitt, integration och loggning. Porteringen har också tre skript. `OpenFlight` har kvar samma tillståndsmaskin och kopplingar. `AvatarDetection` behåller den publika metoden `ReevaluateFlight()` och anger listan över tillåtna avatarer som en statisk `string[]` i Inspector. `SimpleHoverFlight` ersätter `WingFlightPlusGlide` och läser `CVRInput.Movement` samt knapparna `Jump` / `Sprint`. Det använder `LocalPlayer.CharacterController.SetVelocity()` för att sätta hastigheten efter att ha vridit den enligt `LocalPlayer.CharacterController.GetRotation()`.
+Originalet innehåller tre skript som behövs vid körning (`OpenFlight.cs`, `AvatarDetection.cs` och `WingFlightPlusGlide.cs`) samt ett antal hjälpskript för gränssnitt, integration och loggning. Även porteringen består av tre skript. `OpenFlight` behåller tillståndsmaskinens och kopplingarnas struktur. `AvatarDetection` har kvar den publika metoden `ReevaluateFlight()` och använder en statisk `string[]` i Inspector för listan över tillåtna avatarer. Ersättaren `SimpleHoverFlight` tar över efter `WingFlightPlusGlide` och läser `CVRInput.Movement` samt knapparna `Jump` och `Sprint`. Skriptet använder `LocalPlayer.CharacterController.SetVelocity()` för att sätta hastigheten efter att ha roterat hastighetsvektorn enligt `LocalPlayer.CharacterController.GetRotation()`.
 
-Resten har utelämnats (`PoolController`, `PlayerInfoStore`, gränssnittet och integrationen med `CyanPlayerObjectPool`). De skripten synkroniserar VRChats spelarpooler och saknar en direkt motsvarighet i CVR.
+Övriga delar (`PoolController`, `PlayerInfoStore`, gränssnittet och integrationen med `CyanPlayerObjectPool`) har utelämnats eftersom de finns för att synkronisera spelarpooler i VRChat och saknar direkta motsvarigheter i CVR.
 
-## Koppla komponenterna
+## Koppling mellan komponenter [#wiring]
 
-1. Lägg `OpenFlight` på ett tomt rotobjekt (skalan i världskoordinater måste vara 1).
-2. Lägg `SimpleHoverFlight` på ett barnobjekt av typen GameObject och tilldela det objektet till `OpenFlight.wingedFlight`.
-3. Lägg `AvatarDetection` på ett annat GameObject, koppla det till `OpenFlight.avatarDetection` och fyll `flightWhitelist` med avatarernas innehålls-ID:n.
-4. Anropa `avatarDetection.ReevaluateFlight()` när spelaren byter avatar. Skript får ingen händelse vid avatarbyte, så anropa metoden från en knapp, en timer eller `OnPlayerRespawned`.
+1. Lägg komponenten `OpenFlight` på ett tomt rotobjekt. Rotobjektets skala i världskoordinater måste vara 1.
+2. Lägg komponenten `SimpleHoverFlight` på ett GameObject som är barn till rotobjektet och tilldela barnobjektet till fältet `OpenFlight.wingedFlight`.
+3. Lägg komponenten `AvatarDetection` på ett annat GameObject, koppla komponenten till `OpenFlight.avatarDetection` och ange de tillåtna avatarernas innehålls-ID:n i `flightWhitelist`.
+4. Anropa `avatarDetection.ReevaluateFlight()` när spelaren byter avatar. Eftersom skript inte får någon händelse när avataren byts kan anropet göras från en knapp, en timer eller `OnPlayerRespawned`.
 
-## Källkod
+## Källkod [#source]
 
-Skripten finns i [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) och [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).
+Porteringen består av skripten [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) och [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).

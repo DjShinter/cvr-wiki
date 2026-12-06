@@ -1,16 +1,16 @@
 ---
 title: "CVR Leg"
-description: "Final IK:n ohjaama proseduraalinen jalka, joka etsii askelpaikat sädetesteillä, mukautuu maanpintaan ja voi kannatella siihen liitettyä Rigidbody-komponenttia."
+description: "Final IK:ta käyttävä jalka, joka laskee askeleet sädetesteillä, suuntaa jalkaterän maanpinnan mukaan ja voi kannatella siihen liitettyä Rigidbody-objektia."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-CVR Leg on proseduraalinen jalka olennoille ja käveleville koneille. Se ratkaisee luuketjun asennon Final IK:lla ja etsii jalkaterän paikan sädetestillä. Jalka ottaa askeleen, kun runko siirtyy liian kauas, ja voi kannatella Rigidbody-komponentilla varustettua runkoa [CVR Movement Driver](cvr-movement-driver) -komponentin kautta.
+CVR Leg laskee olentojen ja kävelevien koneiden askeleet ajon aikana. Komponentti ratkaisee luuketjun asennon Final IK:lla ja etsii jalkaterälle paikan sädetestillä, jotta jalka voi ottaa uuden askeleen rungon siirtyessä liian kauas. Jalka voi myös kannatella Rigidbody-objektia [CVR Movement Driver](cvr-movement-driver) -komponentin kautta.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Perusasetukset
+## Perusasetukset [#setup-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -20,7 +20,7 @@ CVR Leg on proseduraalinen jalka olennoille ja käveleville koneille. Se ratkais
 | `layerMask` | `LayerMask` | ei tasoja | Tasot, joihin askeleen ja tukivoiman sädetestit voivat osua. Laukaisutörmäyttimet ohitetaan. |
 | `LinkedRigidBody` | `Rigidbody` | ei asetettu | Runko, jonka nopeuden perusteella seuraavan askeleen paikkaa siirretään liikesuuntaan. |
 
-## Askelten asetukset
+## Askelluksen asetukset [#stepping-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -35,7 +35,7 @@ CVR Leg on proseduraalinen jalka olennoille ja käveleville koneille. Se ratkais
 | `SpeedCompensationFactor` | `float` | `0.1` | Kerroin, jolla `LinkedRigidBody`-rungon nopeus skaalataan seuraavan askeleen paikkaa laskettaessa. |
 | `BipedalMode` | `bool` | `false` | Jalka ottaa askeleen myös silloin, kun sen etäisyys uudesta osumapisteestä ylittää 25 % kentän `StepAreaRadius` arvosta. Näin kaksijalkaisen askeleet seuraavat liikettä tarkemmin. |
 
-## Jalkojen yhteistoiminta
+## Jalkojen yhteistoiminta [#coordination-fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
@@ -43,7 +43,7 @@ CVR Leg on proseduraalinen jalka olennoille ja käveleville koneille. Se ratkais
 | `NeighbourA` | `CVRLeg` | Sama viereiselle jalalle. |
 | `NeighbourB` | `CVRLeg` | Sama toiselle viereiselle jalalle. |
 
-## Ulkoisen kohteen asetukset
+## Ulkoisen kohteen asetukset [#external-target-fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
@@ -51,17 +51,17 @@ CVR Leg on proseduraalinen jalka olennoille ja käveleville koneille. Se ratkais
 | `inputTargetLocation` | `Transform` | IK-kohde, kun `useTargetLocation` on käytössä. Voit käyttää esimerkiksi animoitua Transform-komponenttia. |
 | `outputTargetLocation` | `Transform` | Automaattitilassa tämä siirretään nykyisen IK-kohteen paikkaan joka fysiikka-askeleella. Voit kiinnittää siihen jalkaterää seuraavia tehosteita. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Jokaisella `FixedUpdate`-kutsulla jalka lähettää juurestaan säteen vektorin `StepAreaOffset` ja skaalatun nopeusvektorin summan suuntaan. Säteen enimmäispituus on neljä kertaa siirtymävektorin pituus. Kun jalkaterän nykyinen kohde on yli `StepAreaRadius`-etäisyyden päässä tavoitepaikasta, jalka aloittaa askeleen kohti osumapistettä. Jalka odottaa, jos sen oma askel tai siihen liitetyn jalan askel on kesken tai edellisestä askeleesta on kulunut alle `minDelay` sekuntia.
+Jalka tekee jokaisella `FixedUpdate`-kutsulla sädetestin juurestaan suuntaan, joka saadaan lisäämällä `StepAreaOffset`-siirtymään skaalattu nopeusvektori. Säde on enintään neljä kertaa siirtymävektorin pituinen. Jos jalkaterän nykyisen kohdepisteen etäisyys tavoitepaikasta ylittää arvon `StepAreaRadius`, jalka aloittaa askeleen kohti osumapistettä. Askel jää kuitenkin odottamaan, jos jalan oma tai siihen liitetyn jalan askel on kesken tai jos jalan edellisestä askeleesta on kulunut alle `minDelay` sekuntia.
 
-Askeleen aikana kohde interpoloidaan lineaarisesti vanhasta paikasta uuteen. Kaaren korkeus lasketaan kertomalla käyrän `YOffset` arvo kentän `StepHeight` arvolla. Kun `HasFoot` on käytössä, jalkaterää käännetään IK-ratkaisun jälkeen tasoitetun maanpinnan normaalin suuntaan.
+Askeleen aikana komponentti interpoloi kohdepisteen lineaarisesti vanhasta paikasta uuteen ja lisää korkeuteen `YOffset`-käyrän arvon kerrottuna `StepHeight`-arvolla, jolloin askel kulkee kaaressa. Kun `HasFoot` on käytössä, komponentti kääntää jalkaterää IK-laskennan jälkeen kohti maanpinnan tasoitettua normaalia.
 
-[CVR Movement Driver](cvr-movement-driver) kutsuu jokaiselle jalalle metodia `ApplyForce`. Kun jalka on maassa eikä ota askelta, se työntää runkoa ylös enintään voimalla `LegForce`. PID-säädin pyrkii pitämään säteen osumaetäisyyden yhtä suurena kuin vektorin `StepAreaOffset` pituus.
+[CVR Movement Driver](cvr-movement-driver) kutsuu kunkin jalan `ApplyForce`-metodia. Kun jalka on maassa ja askel on päättynyt, jalka kohdistaa runkoon ylöspäin suuntautuvan voiman, jonka enimmäisarvo on `LegForce`. Voimaa ohjaa PID-säädin, jonka tavoite on pitää säteen osumaetäisyys yhtä suurena kuin `StepAreaOffset`-vektorin pituus.
 
-[CVR Parameter Stream](cvr-parameter-stream) voi lukea arvon `LegIsOnGround` hierarkiassa yläpuolellaan olevalta jalalta.
+Jos [CVR Parameter Stream](cvr-parameter-stream) on Unityn hierarkiassa jalan alapuolella, se voi lukea jalalta maakosketuksen tilan `LegIsOnGround`.
 
-## Metodit
+## Metodit [#methods]
 
 | Jäsen | Kuvaus |
 |-------|--------|
@@ -71,10 +71,10 @@ Askeleen aikana kohde interpoloidaan lineaarisesti vanhasta paikasta uuteen. Kaa
 | `ApplyForce(Rigidbody)` | Kohdistaa tukivoiman runkoon liikeohjaimen kutsusta. |
 | `UpdateIK(Vector3)` | Käsittelee askelluksen jokaisella `FixedUpdate`-kutsulla. |
 
-## Katso myös
+## Aiheeseen liittyvät komponentit [#related]
 
-Katso [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) ja [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+Jalan toimintaan liittyvät myös [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) ja [CVR IK Hinge Limit](cvr-ik-hinge-limit).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRLeg` on kirjastossa `Assembly-CSharp.dll`.
+Komponentin luokka `ABI.CCK.Components.CVRLeg` on kokoonpanossa `Assembly-CSharp.dll`.

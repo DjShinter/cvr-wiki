@@ -1,30 +1,30 @@
 ---
 title: "CVR Warp Point"
-description: "Ancien marqueur de téléportation conservé dans le CCK pour les anciennes scènes et masqué dans le menu Add Component. Le jeu ne le charge pas."
+description: "Marqueur de point de téléportation conservé dans le CCK pour les anciennes scènes, masqué dans le menu Add Component et ignoré par le jeu au chargement."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
 sourceHash: "84cae5c57609"
 ---
 
-CVR Warp Point servait à nommer une destination de téléportation dans un monde. Le CCK fournit encore la classe pour pouvoir désérialiser les anciennes scènes. Le composant est masqué dans le menu Add Component et n’a pas d’équivalent dans le jeu. Si vous en trouvez un sur un ancien prefab, vous pouvez le supprimer.
+Le composant CVR Warp Point servait à nommer un point de téléportation dans un monde. Le CCK fournit encore la classe pour permettre la désérialisation des anciennes scènes, même si le composant ne figure plus dans le menu Add Component et qu’aucune classe ne lui correspond dans le jeu. Ce marqueur peut être supprimé des anciens prefabs qui le contiennent encore.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Non autorisé" variant="caution" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 | --- | --- | --- |
 | `warpPointName` | `string` | Nom affiché du point de téléportation. |
 | `warpPointDescription` | `string` | Description affichée à côté du nom. |
 
-L’en-tête de l’Inspector affiche « Will teleport you to the position of this object on ui interaction. »
+L’en-tête de l’Inspector indique qu’une interaction dans l’interface téléporte le joueur à la position de l’objet.
 
-## Comportement
+## Comportement [#behaviour]
 
-La classe porte l’attribut `[AddComponentMenu("")]`. Dans les versions actuelles du CCK, vous ne pouvez donc pas ajouter ce composant depuis le menu. `CVRWorld` conserve un tableau masqué `warpPoints` (`CVRWarpPoint[]`) uniquement pour la sérialisation.
+L’attribut `[AddComponentMenu("")]` empêche d’ajouter le composant depuis le menu dans les versions actuelles du CCK. `CVRWorld` conserve le tableau masqué `warpPoints` (`CVRWarpPoint[]`) pour les seuls besoins de la sérialisation.
 
-Les fichiers du jeu ne contiennent pas de `CVRWarpPoint` et le filtre de contenu n’a aucune règle pour ce composant. Il est donc sans effet en jeu. Utilisez les points d’apparition de [CVR World](cvr-world) ou un [CVR Portal Marker](cvr-portal-marker).
+Le composant reste sans effet en jeu, puisque les fichiers du jeu ne contiennent pas `CVRWarpPoint` et que le filtre de contenu ne prévoit aucune règle pour lui. Pour définir une destination, utilisez les points d’apparition du composant [CVR World](cvr-world) ou un composant [CVR Portal Marker](cvr-portal-marker).
 
-## Source
+## Source [#source]
 
-`CVRWarpPoint` dans `Assembly-CSharp.dll`.
+Le type `CVRWarpPoint` appartient à l’assembly `Assembly-CSharp.dll`.

@@ -1,15 +1,15 @@
 ---
-title: "Auf Ereignisse reagieren"
-description: "Ein Skript, das Ereignisse zu Instanzen, Spielern und Avataren protokolliert und dabei fremde Avatar- und Prop-Kopien überspringt."
+title: "Verarbeitung von Spielereignissen"
+description: "Ein Lua-Skript protokolliert Instanz-, Spieler- und Avatarereignisse und prüft bei Avatar- und Prop-Kopien, auf welchem Client es läuft."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Um auf ein Spielereignis zu reagieren, definiere eine globale Funktion mit dem Namen des Ereignisses. Dieses Skript schreibt Ereignisse zu Instanzen, Spielern und Avataren ins Log. Die vollständige Liste findest du unter [Ereignisse](../api/events).
+Damit ein Skript auf ein Spielereignis reagieren kann, wird eine globale Funktion mit dem Namen des Ereignisses definiert. Das Beispiel protokolliert Instanz-, Spieler- und Avatarereignisse. Die vollständige Liste ist unter [Ereignisse](../api/events) zu finden.
 
-Du kannst das Skript einer Welt, einem Prop oder einem Avatar hinzufügen. Skripte auf Avataren und Props laufen auf jedem Client, der sie lädt. Deshalb beginnt jede Funktion mit einer `if`-Abfrage. Bei Avataren läuft sie nur weiter, wenn du den Avatar trägst, bei Props nur, wenn du das Prop selbst gespawnt hast.
+Das Skript lässt sich einer Welt, einem Prop oder einem Avatar hinzufügen. Weil Avatar- und Prop-Skripte auf jedem Client laufen, der sie lädt, beginnt jede Funktion mit einer `if`-Abfrage. Die Funktion endet vorzeitig, wenn der lokale Spieler den zugehörigen Avatar nicht trägt oder das zugehörige Prop nicht selbst gespawnt hat.
 
-Die Kommentare `--#region` und `--#endregion` sind optional. Manche Code-Editoren erkennen sie als Markierungen für Blöcke, die du ein- und ausklappen kannst.
+Manche Code-Editoren erkennen die optionalen Kommentare `--#region` und `--#endregion` als Markierungen für Blöcke, die sich ein- und ausklappen lassen.
 
 ```lua
 

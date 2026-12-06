@@ -1,26 +1,26 @@
 ---
 title: "05: Notesblok med fillager"
-description: En notesblok til en verden, der gemmer tekst på disken med FileStorage, beder om verdenstilladelser og modtager input via hændelser fra brugerfladen.
+description: En notesblok til verdener, som gemmer tekst på disken med FileStorage, anmoder om verdenstilladelser og modtager tekst via hændelser fra brugerfladen.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "789074d8c654"
 ---
 
-Notesblokken virker kun i verdener og gemmer tekst på disken mellem sessioner. Et `TMP_InputField` sender `onValueChanged(string)` videre til `OnTextChanged(string)` via omlægning af kaldet til den faste hændelseslytter. Med knapperne Save, Load og Clear kan du gemme teksten i en `FileStorage`-fil, hente den tilbage i inputfeltet eller rydde feltet. Første gang scriptet kører, beder det om `FileStorageApiAllowed` med en kvote på 64 KB. Hvis brugeren afslår, viser scriptet en statusbesked og kører videre.
+Notesblokken er forbeholdt verdener og gemmer tekst på disken, så den er tilgængelig mellem sessioner. Når teksten ændres i et `TMP_InputField`, når `onValueChanged(string)` frem til `OnTextChanged(string)` gennem et omlagt kald til en fast hændelseslytter. Knapperne Save, Load og Clear gemmer teksten i en fil via `FileStorage`, læser den tilbage i inputfeltet eller rydder feltet. Første gang scriptet kører, anmoder det om `FileStorageApiAllowed` med en kvote på 64 KB. Hvis brugeren afslår, viser scriptet en statusbesked og fortsætter.
 
-## Opsætning af scenen (verdenskontekst)
+## Sceneopsætning (verdenskontekst) [#scene-setup-world-context]
 
-1. Opret et `Canvas` i World Space.
-2. Tilføj et `TMP_InputField` som underobjekt til indtastning. Du kan lade feltet vise flere linjer.
-3. Tilføj eventuelt en `TextMeshProUGUI` som underobjekt til at vise den indlæste tekst.
-4. Tilføj en `TextMeshProUGUI` som underobjekt til statusbeskeder.
-5. Tilføj tre underobjekter med en `Button` på hver, `SaveBtn`, `LoadBtn` og `ClearBtn`.
-6. Tilføj et GameObject med scriptet `Notepad`. Sæt `Input Field` til dit `TMP_InputField`, `Display Label` til TMP-feltet, der viser den indlæste tekst (eller lad det stå tomt), og `Status Label` til TMP-feltet for statusbeskeder. Standardværdien for `File Name` er `"notepad.txt"`.
-7. Tilføj et kald i listen `On Value Changed (String)` på `TMP_InputField`. Vælg `Notepad` som mål, og vælg den dynamiske variant af `OnTextChanged`, så den aktuelle tekst sendes ved hvert tastetryk.
-8. Indstil `Button.OnClick ()` på de tre knapper til at kalde henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnClearClicked`.
-9. Tilføj en `CCKWasmProjectDescriptor` på verdens rodobjekt.
+1. Placér et `Canvas` i World Space.
+2. Opret et underobjekt med et `TMP_InputField` til tekstindtastning, og slå eventuelt indtastning på flere linjer til.
+3. Tilføj eventuelt et underobjekt med en `TextMeshProUGUI`, så den indlæste tekst også vises separat.
+4. Opret et underobjekt med en `TextMeshProUGUI` til statusbeskederne.
+5. Opret tre underobjekter med en `Button` på hvert. Giv dem navnene `SaveBtn`, `LoadBtn` og `ClearBtn`.
+6. Opret et GameObject med scriptet `Notepad`, og tilknyt `Input Field` til `TMP_InputField`. Tilknyt `Display Label` til TMP-tekstfeltet for den indlæste tekst, hvis der er et, og lad ellers feltet stå tomt. Tilknyt `Status Label` til TMP-tekstfeltet for statusbeskeder. `File Name` har standardværdien `"notepad.txt"`.
+7. Tilføj et kald i listen `On Value Changed (String)` på `TMP_InputField`, og angiv `Notepad` som mål. Vælg den dynamiske variant af `OnTextChanged`, så inputfeltet sender den aktuelle tekst ved hvert tastetryk.
+8. Tilknyt de tre knappers `Button.OnClick ()` til henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnClearClicked`.
+9. Placér en `CCKWasmProjectDescriptor` på verdenens rodobjekt.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using System;
@@ -168,19 +168,19 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Kildefilen er `examples/05_Notepad.cs`.
+Kildekoden ligger i `examples/05_Notepad.cs`.
 
-`TMP_InputField` indgår i den del af TMPro-grænsefladen, der har bindinger, herunder `text` og `SetTextWithoutNotify`. Scriptet bruger `SetTextWithoutNotify`, når det indlæser eller rydder teksten. På den måde udløser ændringen i feltet ikke `onValueChanged` og dermed heller ikke et nyt kald til `OnTextChanged`. Begge måder at skrive til feltet på kræver, at det er i dit eget indhold (adgangsområdet `Self`).
+Bindingerne til TMPro omfatter `TMP_InputField` og dets medlemmer `text` og `SetTextWithoutNotify`. Når scriptet indlæser eller rydder teksten, bruger det `SetTextWithoutNotify`, så ændringen i feltet ikke udløser `onValueChanged` og dermed et nyt kald til `OnTextChanged`. Begge måder at skrive til feltet på kræver, at feltet ligger i dit eget indhold (adgangsområdet `Self`).
 
-## Sådan tildeles tilladelser
+## Forløb for anmodning om tilladelser [#permission-flow]
 
-1. Første gang scriptet kører, kalder `Start` metoden `WorldPermissions.Request(...)`. Siden med tilladelser åbnes, så brugeren kan godkende anmodningen, ændre kvoten eller afslå. Anmodningen omfatter `FileStorageReadRawFiles`, fordi det nuværende spilbuild kaster en undtagelse, første gang scriptet gemmer en ny fil uden den tilladelse (se [Fillager](../file-storage.md#differences-in-the-current-game-build)). `try`/`catch` omkring gemmekaldet viser fejlen i statuslinjen.
-2. Værten udløser spilhændelsen `OnWorldPermissionsChanged`. Metoden findes ud fra navnet, så den behøver ingen attribut. Scriptet læser `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen og opdaterer statuslinjen.
-3. I senere sessioner indlæses de gemte tilladelser fra `WasmPermissions.json`, inden scriptet kører, så `FileStorageApiAllowed` allerede er sand. `permissionsRequested` forhindrer kun, at anmodningen vises to gange i samme session.
+1. Ved første kørsel kalder `Start` metoden `WorldPermissions.Request(...)`, så siden med tilladelser åbner, og brugeren kan godkende anmodningen, justere kvoten eller afslå. Anmodningen omfatter `FileStorageReadRawFiles`, fordi det aktuelle klientbuild ellers kaster en undtagelse, første gang scriptet gemmer en ny fil (se [Fillager](../file-storage.md#differences-in-the-current-game-build)). En `try`/`catch` fanger undtagelsen fra gemmekaldet, så scriptet kan vise fejlen i statuslinjen.
+2. Når værten udløser spilhændelsen `OnWorldPermissionsChanged`, læser scriptet `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen og opdaterer statuslinjen. Da opslaget bruger metodens navn, behøver metoden ingen attribut.
+3. Før scriptet kører i en senere session, indlæser spillet de gemte tilladelser fra `WasmPermissions.json`, så `FileStorageApiAllowed` allerede er sand, når scriptet starter. `permissionsRequested` forhindrer kun, at anmodningen vises igen i samme session.
 
-Brugeren kan altid ændre tilladelserne i CVR's brugerflade. Når det sker, modtager scriptet `OnWorldPermissionsChanged` igen. Under [Verdenstilladelser](../world-permissions.md) kan du se, hvordan anmodningen vises for brugeren.
+Brugeren kan til enhver tid ændre tilladelserne i CVR's brugerflade, og ved hver ændring modtager scriptet `OnWorldPermissionsChanged` igen. [Verdenstilladelser](../world-permissions.md) viser, hvordan anmodningen ser ud for brugeren.
 
-## Filstruktur på disken
+## Filstruktur på disken [#file-layout-on-disk]
 
 ```text
 %LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
@@ -190,23 +190,23 @@ Brugeren kan altid ændre tilladelserne i CVR's brugerflade. Når det sker, modt
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-Hver datafil begynder med `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, efterfulgt af det XOR-krypterede indhold. Scriptets data skrives først til en `.part.wasmdata`-fil, som erstatter den gamle fil, når skrivningen er færdig. Se [Fillager](../file-storage.md) for hele API'et og filformatet.
+Hver datafil har filhovedet `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, efterfulgt af indholdet i XOR-krypteret form. Dataene skrives først til en `.part.wasmdata`-fil, som erstatter den gamle fil, når alle data er skrevet. [Fillager](../file-storage.md) beskriver hele API'et og filformatet.
 
-## Tilladelsesmodel
+## Tilladelsesmodel [#permission-model]
 
-`FileStorage.*`, `WorldPermissions.Request` og `WorldSettings.*` har kun bindinger i linkerens opsætning for verdener. For et prop- eller avatarmodul udfylder værten importerne med tomme stubber, så kaldene ikke gør noget og returnerer standardværdier. I en verden kontrollerer hvert kald til `FileStorage` også `FileStorageApiAllowed` og kvoten. Tekstbehandlingen og kaldene til `Encoding.UTF8.GetBytes` og `GetString` kører som almindelig C#-kode i gæsten uden bindinger.
+`FileStorage.*`, `WorldPermissions.Request` og `WorldSettings.*` har kun bindinger i verdenslinkeren. I moduler til props og avatarer udfylder værten importerne med tomme stubbe, så kaldene blot returnerer standardværdier uden anden virkning. I verdener kontrollerer hvert kald til `FileStorage` også `FileStorageApiAllowed` og kvoten. Scriptet behandler teksten og kalder `Encoding.UTF8.GetBytes` og `GetString` direkte i gæstens C#-kode uden at bruge bindinger.
 
-## Når brugeren afslår tilladelsen
+## Hvordan fungerer notesblokken uden adgang til fillageret? [#when-permission-is-denied]
 
-Hver hændelsesmetode tjekker `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen, før den bruger fil-API'et, og omslutter kaldet med `try`/`catch`. Hvis brugeren afslår eller senere tilbagekalder tilladelsen, virker brugerfladen stadig. Statuslinjen viser, hvad der gik galt, når brugeren prøver at gemme, indlæse eller rydde.
+Hver hændelsesmetode kontrollerer `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` igen, før den bruger fil-API'et, og foretager selve kaldet i en `try`/`catch`. Brugerfladen fungerer stadig, hvis brugeren afslår eller senere tilbagekalder tilladelsen. Hvis brugeren forsøger at gemme, indlæse eller rydde teksten, forklarer statuslinjen, hvad der gik galt.
 
-## Udvidelser
+## Udvidelser [#extending-it]
 
 | Udvidelse | Fremgangsmåde |
 | --- | --- |
-| Flere noter | Tilføj en `public` metode med `[ExternallyVisible]` og signaturen `void SetFileName(string)`. Kald den fra en `TMP_Dropdown`. |
-| Automatisk lagring | Sæt et ændringsflag i `OnTextChanged`, og gem fra `Update`, når brugeren ikke har skrevet i ét sekund. |
-| Visning af kvote | Læs `FileStorage.GetTotalSize()` og `FileStorage.GetTotalCapacity()` med få sekunders mellemrum, og vis `"Used: 12.3 KB of 64.0 KB"`. |
-| Binære formater | Byg gemmedataene med `WasmScripting.BufferWriter`, og send `writer.Span` til `FileStorage.WriteFile`. Læs dem tilbage med `new BufferReader(file.Bytes)`. Eksemplet [Idle-spil](world/idle.md) viser, hvordan du gør. |
+| Flere noter | Tilføj en `public` metode med `[ExternallyVisible]` og signaturen `void SetFileName(string)`, og lad en `TMP_Dropdown` kalde den. |
+| Automatisk lagring | Markér teksten som ændret med et flag i `OnTextChanged`, så `Update` kan gemme den, når brugeren har holdt pause i indtastningen i ét sekund. |
+| Kvotevisning | Hent forbrug og kapacitet med få sekunders mellemrum via `FileStorage.GetTotalSize()` og `FileStorage.GetTotalCapacity()`, og vis `"Used: 12.3 KB of 64.0 KB"`. |
+| Binære formater | Saml de data, der skal gemmes, med `WasmScripting.BufferWriter`, og giv `writer.Span` som argument til `FileStorage.WriteFile`. Læs derefter dataene tilbage med `new BufferReader(file.Bytes)`, som vist i eksemplet [Passivt spil](world/idle.md). |
 
-Se [Omlægning af Unity-hændelser](../unity-events-rewiring.md) for, hvordan strengen fra inputfeltet når frem til `OnTextChanged`.
+[Omlægning af Unity-hændelser](../unity-events-rewiring.md) beskriver, hvordan strengen fra inputfeltet når frem til `OnTextChanged`.

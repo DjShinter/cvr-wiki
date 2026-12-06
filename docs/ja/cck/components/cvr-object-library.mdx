@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "オブジェクトカタログ用の旧式コンポーネントです。Add Component メニューには表示されず、ゲーム内では読み込み時に取り除かれます。"
+description: "Add Component メニューには表示されず、ゲームがコンテンツを読み込む際に除去される、旧式のオブジェクトカタログ用コンポーネントです。"
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library は、オブジェクトカタログのカテゴリとエントリーを保持する旧式コンポーネントです。メニューから追加できず、コンテンツの読み込み時にゲームが取り除くため、新規コンテンツでは使わないでください。
+CVR Object Library は、オブジェクトカタログのカテゴリとエントリーを保存する旧式のコンポーネントです。メニューから追加できず、コンテンツの読み込み時にゲームが除去するため、新しく作成するコンテンツには含めないようにします。
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="許可リスト未登録" variant="caution" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |------|----|------|
 | `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | カテゴリの一覧です。各カテゴリは `id`（`string`）、`name`（`string`）、`image`（`Texture2D`）を持ちます。 |
 | `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | エントリーの一覧です。各エントリーは `name`（`string`）、`prefab`（`GameObject`）、`preview`（`Texture2D`）、`categoryId`（`string`）、`guid`（`string`）を持ちます。 |
 
-CCK の Inspector では、今も両方のリストを編集できます。カテゴリを新規に作成すると、`b~<guid>` 形式の ID が割り当てられます。エントリーを追加できるのは、カテゴリが 1 つ以上ある場合だけです。
+カテゴリとエントリーのリストは、現在も CCK の Inspector で編集できます。新しいカテゴリには `b~<guid>` 形式の ID が割り当てられ、エントリーを追加するには少なくとも 1 つのカテゴリが必要です。
 
-## 対応状況
+## CCK とゲームでの扱い [#status]
 
-このクラスは `[AddComponentMenu("")]` 付きで登録されているため、Add Component メニューには表示されません。CCK では `Deprecated` として扱われていませんが、ゲームのコンテンツフィルターにこのコンポーネントのルールがないため、どの種類のコンテンツでも読み込み時にゲームが削除します。
+このクラスは `[AddComponentMenu("")]` で登録されているため、Add Component メニューには表示されません。CCK では `Deprecated` に指定されていませんが、ゲームのコンテンツフィルターに該当するルールがないため、コンテンツの種類にかかわらず、読み込み時にゲームがこのコンポーネントを除去します。
 
-## ソース
+## 実装の参照先 [#source]
 
 | 型 | アセンブリ |
 |----|------------|

@@ -1,29 +1,29 @@
 ---
 title: "CVR GI Material Updater"
-description: "Kalder UpdateGIMaterials på objektets Renderer, så den globale belysning i realtid følger ændringer i materialernes lysudsendelse under kørsel."
+description: "Kalder UpdateGIMaterials på den tilknyttede Renderer, så ændringer i materialets lysudsendelse under kørsel påvirker den globale belysning i realtid."
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
 sourceHash: "be8137ec343f"
 ---
 
-CVR GI Material Updater opdaterer den globale belysning i realtid for objektets Renderer for hvert billede. Brug den, hvis du ændrer et materiales lysudsendelse under kørsel og vil have, at ændringen slår igennem i Enlighten GI.
+CVR GI Material Updater opdaterer den globale belysning i realtid for en Renderer på samme GameObject. Komponenten kan opdatere belysningen for hvert billede, så ændringer i materialets lysudsendelse under kørsel slår igennem i Enlighten GI.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tilladt i verdener" variant="success" />
 
-Komponenten kræver en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på samme spilobjekt (`[RequireComponent(typeof(Renderer))]`). Uden denne komponent registrerer Unitys globale belysning i realtid ikke ændringer i materialets lysudsendelse under kørsel, f.eks. fra en animation eller en [CVR Material Driver](cvr-material-driver).
+Komponenten kræver en [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) på samme GameObject (`[RequireComponent(typeof(Renderer))]`). Unitys globale belysning i realtid registrerer kun ændringer i materialets lysudsendelse under kørsel, hvis komponenten er til stede. Ændringerne kan f.eks. komme fra en animation eller en [CVR Material Driver](cvr-material-driver).
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------------|-------------|
-| `updateEveryFrame` | `bool` | `false` | Når feltet er slået til, kalder komponenten [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) ved hvert kald til `Update`. Når feltet er slået fra, foretager komponenten sig ingenting. |
+| `updateEveryFrame` | `bool` | `false` | Når feltet er slået til, kalder komponenten [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) ved hvert `Update`. Ellers er komponenten uden virkning. |
 
-Feltet er privat og serialiseret, så du indstiller det i Inspector. Kaldet koster lidt ydelse for hvert billede, så lad feltet være slået fra, hvis lysudsendelsen aldrig ændrer sig.
+Selv om feltet er privat, kan det indstilles i Inspector, fordi Unity serialiserer det. Kaldet bruger ressourcer for hvert billede, så lad feltet være slået fra, hvis materialets lysudsendelse er konstant.
 
-## Se også
+## Relaterede sider [#related]
 
 Se [CVR Material Driver](cvr-material-driver) og [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRGIMaterialUpdater` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRGIMaterialUpdater` findes i `Assembly-CSharp.dll`.

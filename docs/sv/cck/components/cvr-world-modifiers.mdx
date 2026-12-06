@@ -1,39 +1,39 @@
 ---
 title: "CVR World Modifiers"
-description: "Äldre komponent för världsinställningar som finns kvar i CCK för gamla scener. Den är dold i menyn Add Component och läses inte in av spelet."
+description: "Äldre komponent för världsinställningar som finns kvar i CCK för äldre scener. Komponenten är dold i menyn Add Component och läses inte in av spelet."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers är en äldre komponent som kunde åsidosätta inställningar för rösträckvidd, rörelse och behörigheter i en värld. Klassen finns kvar i CCK så att gamla scener går att läsa in. Den är dold i menyn Add Component och har ingen motsvarighet i spelet. Ställ in motsvarande alternativ på [CVR World](cvr-world).
+CVR World Modifiers användes för att åsidosätta en världs inställningar för röstens räckvidd, spelarens rörelse och behörigheter. CCK behåller klassen så att äldre scener kan deserialiseras, men komponenten visas inte i menyn Add Component och saknar motsvarighet i spelet. Motsvarande inställningar finns i [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Inte tillåten" variant="caution" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Avstånd där röstljudet börjar tonas ned. Intervall 1 till 5. |
-| `voiceCommsMaxDistance` | `float` | `10` | Avstånd där röstljudet har tonat ut helt. Intervall 3 till 50. |
-| `baseMovementSpeed` | `float` | `2` | Grundfart vid gång. |
-| `jumpHeight` | `float` | `1` | Hopphöjd. |
-| `disableJumping` | `bool` | `false` | Stänger av möjligheten att hoppa. |
-| `disableFlight` | `bool` | `false` | Stänger av möjligheten att flyga. |
-| `disableTeleportRequests` | `bool` | `false` | Stänger av teleporteringsförfrågningar. |
-| `disableProps` | `bool` | `false` | Stänger av props. |
-| `newtonEnabled` | `bool` | `false` | Under rubriken "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Under rubriken "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Under rubriken "Newton Runtime". |
+| `voiceCommsMinDistance` | `float` | `1.5` | Avstånd där rösten börjar tonas ned, från 1 till 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Avstånd där rösten har tonats ned helt, från 3 till 50. |
+| `baseMovementSpeed` | `float` | `2` | Spelarens grundfart vid gång. |
+| `jumpHeight` | `float` | `1` | Höjd för spelarens hopp. |
+| `disableJumping` | `bool` | `false` | Hindrar spelare från att hoppa. |
+| `disableFlight` | `bool` | `false` | Hindrar spelare från att flyga. |
+| `disableTeleportRequests` | `bool` | `false` | Inaktiverar teleporteringsförfrågningar. |
+| `disableProps` | `bool` | `false` | Inaktiverar props. |
+| `newtonEnabled` | `bool` | `false` | Fält under rubriken Newton Runtime. |
+| `autoRegisterFlavors` | `bool` | `false` | Fält under rubriken Newton Runtime. |
+| `useGameObjectRegistry` | `bool` | `false` | Fält under rubriken Newton Runtime. |
 
-## Beteende
+## Beteende [#behaviour]
 
-Klassen är märkt med `[AddComponentMenu("")]`, så i aktuella CCK-versioner kan du inte lägga till komponenten via menyn. Spelfilerna saknar `CVRWorldModifiers` och innehållsfiltret saknar en regel för komponenten. Därför används inget av värdena i spelet.
+Attributet `[AddComponentMenu("")]` gör att komponenten inte går att lägga till via menyn i aktuella versioner av CCK. Inställningarna har ingen effekt i spelet, eftersom `CVRWorldModifiers` saknas i spelfilerna och innehållsfiltret saknar en regel för komponenten.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR World](cvr-world), [Gravity Zone](gravity-zone) och [Fluid Volume](fluid-volume).
+Närliggande komponenter är [CVR World](cvr-world), [Gravity Zone](gravity-zone) och [Fluid Volume](fluid-volume).
 
-## Källa
+## Källa [#source]
 
-Komponenten är `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.
+Komponentens typ är `ABI.CCK.Components.CVRWorldModifiers` i `Assembly-CSharp.dll`.

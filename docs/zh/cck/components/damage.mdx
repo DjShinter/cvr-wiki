@@ -1,55 +1,55 @@
 ---
 title: "Damage"
-description: "为碰撞体或粒子系统配置 Combat System 中的伤害，支持伤害倍率、距离衰减和持续伤害。"
+description: "让碰撞体或粒子系统在 Combat System 中造成伤害，并可配置倍率、距离衰减和持续伤害。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-`Damage` 用来配置命中时造成的伤害。你可以把它加到触发器碰撞体、启用了碰撞的粒子系统，或需要此组件的 [CVR Damage Raycaster](cvr-damage-raycaster) 所在的对象上。接触到的目标只要有生命值就会受到伤害，包括使用 [Combat System](combat-system) 的玩家和带有 [Object Health](object-health) 的对象。
+`Damage` 为触发器碰撞体或启用了碰撞的粒子系统配置伤害，也是 [CVR Damage Raycaster](cvr-damage-raycaster) 所需的组件。带有此组件的伤害源一旦命中具有生命值的目标，就会按配置造成伤害，无论目标是采用 [Combat System](combat-system) 的玩家，还是带有 [Object Health](object-health) 的对象。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | 决定伤害扣除哪种数值，见下文。 |
-| `damageAmount` | `float` | `10` | 接触时一次性造成的伤害。负值会恢复相应数值。 |
-| `damageOverTimeAmount` | `float` | `0` | 每秒造成的伤害。 |
-| `damageOverTimeDuration` | `float` | `0` | 接触后，持续伤害生效的秒数。 |
-| `damageOverTimeContact` | `bool` | `false` | 与触发器保持接触时，每帧额外结算一次持续伤害。 |
-| `healthMultiplier` | `float` | `1` | 生命值伤害倍率。 |
-| `armorMultiplier` | `float` | `1` | 护甲伤害倍率。 |
-| `shieldMultiplier` | `float` | `1` | 护盾伤害倍率。 |
-| `enableFalloff` | `bool` | `false` | 让伤害随距离衰减。 |
-| `falloffDistance` | `float` | `5` | 衰减曲线到达终点时的距离。 |
-| `falloffCurve` | `AnimationCurve` | 从 1 到 0 线性下降 | 在曲线的 `distance / falloffDistance` 处取样，得到伤害倍率。 |
-| `falloffEffectDamageOverTime` | `bool` | `false` | 让持续伤害也随距离衰减。 |
+| `damageType` | `DamageType` | `Stack` | 指定由护盾、护甲还是生命值承受伤害，结算方式见下文。 |
+| `damageAmount` | `float` | `10` | 接触时结算一次的伤害量，负值会恢复相应数值。 |
+| `damageOverTimeAmount` | `float` | `0` | 持续伤害生效时每秒造成的伤害量。 |
+| `damageOverTimeDuration` | `float` | `0` | 接触后持续伤害生效的时长，以秒为单位。 |
+| `damageOverTimeContact` | `bool` | `false` | 保持与触发器接触时，额外逐帧结算持续伤害。 |
+| `healthMultiplier` | `float` | `1` | 伤害结算到生命值时使用的倍率。 |
+| `armorMultiplier` | `float` | `1` | 伤害结算到护甲时使用的倍率。 |
+| `shieldMultiplier` | `float` | `1` | 伤害结算到护盾时使用的倍率。 |
+| `enableFalloff` | `bool` | `false` | 启用后，伤害随距离衰减。 |
+| `falloffDistance` | `float` | `5` | 衰减曲线终点所对应的距离。 |
+| `falloffCurve` | `AnimationCurve` | 从 1 线性降至 0 | 以 `distance / falloffDistance` 为输入在曲线上取样，得出伤害倍率。 |
+| `falloffEffectDamageOverTime` | `bool` | `false` | 启用后，距离衰减同样适用于持续伤害。 |
 
-### 伤害类型
+### 伤害类型 [#damage-types]
 
 | 值 | 效果 |
 | --- | --- |
-| `Stack`（0） | 依次扣除护盾、护甲和生命值，每种数值分别使用自己的伤害倍率。 |
-| `Shield`（1） | 只扣护盾。 |
-| `Armor`（2） | 只扣护甲。 |
-| `Health`（3） | 只扣生命值。 |
+| `Stack`（0） | 护盾、护甲和生命值依次承受伤害，每项均按对应的倍率结算。 |
+| `Shield`（1） | 只结算护盾伤害。 |
+| `Armor`（2） | 只结算护甲伤害。 |
+| `Health`（3） | 只结算生命值伤害。 |
 
-## 运行行为
+## 运行行为 [#behaviour]
 
-`Damage` 保存伤害设置，实际结算由接收方的 `Health` 组件负责，也就是 Combat System 或 Object Health。它会从对方的碰撞体或粒子系统出发，用 `GetComponentInParent` 查找 `Damage`，再按其中的设置结算伤害。
+`Damage` 只提供伤害设置，实际伤害由接收方的 `Health` 组件结算。Combat System 和 Object Health 都会从伤害来源的碰撞体或粒子系统调用 `GetComponentInParent` 查找 `Damage`，再按其中的设置结算。
 
 | 事件 | 效果 |
 | --- | --- |
-| 进入触发器 | 结算一次 `damageAmount`。如果 `damageOverTimeAmount` 非零，还会施加持续伤害，持续 `damageOverTimeDuration` 秒。 |
-| 留在触发器内 | 启用 `damageOverTimeContact` 后，每帧结算 `damageOverTimeAmount * deltaTime`。 |
-| 粒子碰撞 | 粒子撞到接收方时，在碰撞点造成伤害。 |
+| 进入触发器 | 按 `damageAmount` 结算一次伤害，若 `damageOverTimeAmount` 非零，则同时开始结算为期 `damageOverTimeDuration` 秒的持续伤害。 |
+| 与触发器持续接触 | 启用 `damageOverTimeContact` 后，每帧按 `damageOverTimeAmount * deltaTime` 结算伤害。 |
+| 粒子碰撞 | 粒子与接收方发生碰撞时，伤害作用在碰撞点。 |
 
-计算衰减时，取伤害源到接收方的距离，最大取到 `falloffDistance`。接收方是 Combat System 时，使用本地玩家的位置。
+计算衰减时，取伤害来源到接收方的距离，超过 `falloffDistance` 时则按该上限计算。若伤害由 Combat System 接收，测量距离时以本地玩家为终点。
 
-目标倒地后不会再受到伤害。在 Combat System 中，同队玩家造成的伤害只有在开启友军伤害时才会生效。
+处于倒地状态的目标免受伤害。在 Combat System 中，只有启用友军伤害，才会结算同队玩家造成的伤害。
 
-## 相关内容
+## 相关内容 [#related]
 
-通常可用 [Gun Controller](gun-controller) 发射带有此组件的投射物。相关类型为 `ABI.CCK.Components.Damage` 和 `ABI.CCK.Scripts.Health`，均位于 `Assembly-CSharp.dll` 中。
+带有此组件的投射物通常由 [Gun Controller](gun-controller) 发射。`ABI.CCK.Components.Damage` 和 `ABI.CCK.Scripts.Health` 均定义于 `Assembly-CSharp.dll`。

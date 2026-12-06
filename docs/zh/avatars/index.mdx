@@ -1,54 +1,54 @@
 ---
-title: "角色"
-description: "ChilloutVR 如何控制角色的 Animator，包括核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式和 Advanced Avatar Settings 同步。"
+title: "avatar"
+description: "ChilloutVR 中 avatar 的 Animator 运行机制，涵盖核心参数、手势、覆盖槽位、OSC 面部追踪、参数流、参数写入方式及 Advanced Avatar Settings 同步。"
 tags: [avatars, runtime, animator, overview]
 sourceHash: "343d6b6561af"
 ---
 
-这些页面介绍角色在游戏运行时的行为，包括游戏会往你角色的 `Animator` 写入哪些参数、这些值如何传到其他玩家、各手势值代表什么、游戏使用哪些覆盖槽位和动画层，以及参数可以通过哪些方式写入。
+avatar 在 ChilloutVR 中运行时，游戏会驱动其 `Animator`。以下页面介绍游戏写入的参数、其他玩家的客户端如何取得这些值、各手势值的含义、游戏使用的覆盖槽位和动画层，以及运行时修改参数的所有途径。
 
-大多数指南只列出常见的几个核心参数，如 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等。只要你按对应的名称和类型声明参数，游戏也会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等参数。
+多数指南只提到 `MovementX`、`MovementY`、`Emote`、`Grounded`、`GestureLeft`、`GestureRight` 等常见的核心参数。只要声明了名称和类型都匹配的参数，游戏还会驱动 `Swimming`、`AFK`、`IsLocal`、`IsFriend`、`DistanceTo`、`VelocityX/Y/Z`、`IsAnimatorEnabled` 等其他核心参数。
 
-## 参考
+## 参考文档 [#reference]
 
 <CardGrid>
   <LinkCard
     title="Animator 参数"
-    description="25 个核心参数、远端玩家如何取得各参数值、# 本地前缀，以及如何在 Lua 中读取参数。"
+    description="25 个核心参数在远端的取值方式、用于声明本地参数的 # 前缀，以及 Lua 读取接口。"
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="手势"
-    description="-1 到 6 的手势值、不同手柄的判定方式，以及被屏蔽角色的手势映射。"
+    description="-1 到 6 的手势值、各类手柄如何判定手势，以及被屏蔽的 avatar 如何映射这些值。"
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="覆盖槽位与动画层"
-    description="表情动作、切换状态、坐姿和死亡动画的覆盖槽位，动画层名称，以及旧版表情动作如何控制手部动画层。"
+    description="表情动作与切换状态的覆盖槽位、坐姿与死亡动画的覆盖机制、动画层名称，以及旧版表情动作对手部动画层的影响。"
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC 面部追踪"
-    description="OSC 浮点值如何同时送到 Animator 和面部追踪模块，以及眼部和 Unified Expressions 的参数名。"
+    description="OSC 浮点值如何同时驱动 Animator 和面部追踪，以及眼部与 Unified Expressions 的参数名。"
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="参数流"
-    description="CVRParameterStreamEntry 中可用来驱动 Animator 参数的所有输入源。"
+    description="CVRParameterStreamEntry 可用来驱动 Animator 参数的全部数据源。"
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="参数写入方式"
-    description="OSC、菜单、参数流、驱动器、接触检测、传感器、Lua 和 WASM 如何写入角色参数，以及哪些写入会同步。"
+    description="OSC、菜单、参数流、Animator 驱动器、接触检测、传感器、Lua 和 WASM 的参数写入路径及各自的同步范围。"
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="AAS 参数同步与保存"
-    description="3200 位同步预算、同步布局、AAS 菜单项的参数名后缀，以及哪些参数会保存到预设。"
+    description="3200 位同步预算与同步布局、AAS 菜单项使用的参数名后缀，以及参数保存到预设的条件。"
     href="/avatars/aas-bookkeeping/"
   />
 </CardGrid>
 
-<Aside type="note" title="来源">
-参数名由 `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` 定义，该类位于 `Assembly-CSharp.dll` 中。各页面的 `source:` 字段注明了该页所介绍的游戏类。
+<Aside type="note" title="参数定义来源">
+参数名取自 `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`，该类位于 `Assembly-CSharp.dll` 中。各页的 `source:` 字段注明了对应的游戏类。
 </Aside>

@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "Пустой устаревший компонент синхронизации Timeline, скрытый в CCK. Игра удаляет его при загрузке контента."
+description: "Пустой устаревший компонент синхронизации Timeline, скрытый в CCK и удаляемый игрой при загрузке контента."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-CVR Timeline Sync остался в CCK ради совместимости со старыми сценами. В нём нет рабочей логики, и игра удаляет его при загрузке контента.
+Пустой компонент CVR Timeline Sync сохранён в CCK, чтобы старые сцены по-прежнему открывались. В игре он ничего не делает и удаляется при загрузке контента.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Не входит в список разрешённых компонентов" variant="caution" />
 
-## Статус
+## Статус [#status]
 
-В классе CCK нет полей. Атрибут `[AddComponentMenu("")]` скрывает его из меню Add Component, хотя пометки `Deprecated` у класса нет. В игре у класса есть только пустой метод `Start`. Правила для него в фильтре контента нет, поэтому при загрузке контента компонент уничтожается.
+У класса в CCK нет полей. Компонент скрыт из меню Add Component атрибутом `[AddComponentMenu("")]`, при этом пометки `Deprecated` у него нет. В игровом классе есть только пустой метод `Start`, а фильтр контента удаляет компонент при загрузке, поскольку для него не задано правило.
 
-Для синхронизации состояния используйте [CVR Object Sync](cvr-object-sync) или скрипты.
+Синхронизацию состояния настройте через [CVR Object Sync](cvr-object-sync) или с помощью скриптов.
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` в `Assembly-CSharp.dll`.
+Компонент представлен классом `ABI.CCK.Components.CVRTimelineSync` в сборке `Assembly-CSharp.dll`.

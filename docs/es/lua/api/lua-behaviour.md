@@ -1,49 +1,49 @@
 ---
-title: "Lua Behaviour"
-description: "Miembros de la variable global Script (CVRLuaClientBehaviour) para identificar y detener el script, consultar las variables globales de otro script o llamar a sus funciones globales."
+title: "Comportamiento de Lua"
+description: "Miembros de la variable global Script (CVRLuaClientBehaviour) para identificar y detener un script, leer variables globales de otro script e invocar sus funciones globales."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "a2888ed76398"
 ---
 
-La variable global `Script` es el propio componente `CVRLuaClientBehaviour` que ejecuta el script. Con ella puedes detener el script (`Crash`, `Destroy`), averiguar dónde se ejecuta (`GetPath`, `GetOwnerID`, `GetObjectID`) y leer las variables globales o llamar a las funciones globales de cualquier otro script al que tengas una referencia.
+La variable global `Script` hace referencia al propio componente `CVRLuaClientBehaviour` que ejecuta el script. Sus miembros permiten detener la ejecución (`Crash`, `Destroy`) y averiguar dónde se ejecuta el script (`GetPath`, `GetOwnerID`, `GetObjectID`). Si se dispone de una referencia a otro script, también se pueden leer sus variables globales o llamar a sus funciones globales.
 
-## Cómo obtener el componente
+## Acceso a un comportamiento [#getting-a-behaviour]
 
-`Script` es tu propio componente. Para acceder a otro script, vincula su componente `CVRLuaClientBehaviour` en `BoundObjects` o búscalo con `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` en un GameObject al que tengas acceso. Ambas formas te dan acceso a los mismos miembros.
+`Script` representa el comportamiento del propio script. Para acceder a otro script, se puede vincular su componente `CVRLuaClientBehaviour` en `BoundObjects` o buscarlo con `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` en un GameObject accesible. Las dos vías dan acceso a los mismos miembros.
 
-El componente también tiene los miembros habituales `gameObject`, `transform`, `name`, `tag`, `enabled` (solo puedes modificarlo en componentes de tu propio contenido), `isActiveAndEnabled`, `CompareTag` y la familia `GetComponent*`.
+El comportamiento también ofrece los miembros habituales de un componente, entre ellos `gameObject`, `transform`, `name`, `tag`, `enabled` (que solo se puede modificar en comportamientos del propio contenido del script), `isActiveAndEnabled`, `CompareTag` y la familia de métodos `GetComponent*`.
 
-## Propiedades
+## Propiedades [#properties]
 
 | Nombre | Descripción |
 | --- | --- |
-| `Hash : string` | Hash SHA-512 del texto del script, codificado en Base64. |
-| `HashBytes : byte[]` | El mismo hash en bytes. |
+| `Hash : string` | Hash SHA-512 del texto del script en Base64. |
+| `HashBytes : byte[]` | El mismo hash, representado como un arreglo de bytes. |
 | `TypeLabel : string` | `"Client Lua"`. |
-| `ScriptName : string` | Nombre del recurso del script. |
-| `PathArray : string[]` | Segmentos de la ruta del componente en la jerarquía. |
-| `IsScriptInitialized : bool` | Indica si el script terminó de inicializarse. |
+| `ScriptName : string` | Nombre del recurso que contiene el script. |
+| `PathArray : string[]` | Segmentos de la ruta que sitúa al comportamiento en la jerarquía. |
+| `IsScriptInitialized : bool` | Indica si el script ha terminado de inicializarse. |
 | `Globals : Table` | Tabla de variables globales del script. |
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descripción |
 | --- | --- |
-| `Crash(string message) : void` | Registra `message` como error, muestra un aviso emergente, deshabilita el componente y descarta el intérprete. El componente permanece en el GameObject. |
-| `Destroy(string message) : void` | Primero hace lo mismo que `Crash` y después destruye el componente. |
-| `GetPath() : string` | `/` seguido de los segmentos de `PathArray` unidos con `/`. |
-| `GetOwnerID() : string` | ID del usuario que lleva el avatar o que generó el objeto. En los mundos, devuelve `"SYSTEM"`. |
-| `GetObjectID() : string` | ID del recurso del avatar, objeto generable o mundo al que pertenece el script. |
-| `CallGlobalFunction(string name, ...) : value` | Llama a la función global `name` con cualquier cantidad de argumentos y devuelve su resultado. Si le pasas el nombre de una función de evento, como `Start`, `Update` u `OnTriggerEnter`, se produce un error. |
-| `GetGlobalBoolean(string name) : bool?` | Valor booleano de la variable global, o `nil` si el script no se está ejecutando. |
-| `GetGlobalNumber(string name) : number?` | Valor numérico de la variable global. |
-| `GetGlobalString(string name) : string?` | Valor de la variable global como cadena. |
-| `GetGlobalTable(string name) : table?` | Tabla de solo lectura de la variable global. |
+| `Crash(string message) : void` | Registra `message` como error y muestra un aviso emergente de error. También deshabilita el componente y descarta el intérprete, aunque el componente sigue en el GameObject. |
+| `Destroy(string message) : void` | Sigue el mismo procedimiento que `Crash` y, al terminar, destruye el componente. |
+| `GetPath() : string` | Ruta que comienza con `/` y concatena los segmentos de `PathArray` con `/` como separador. |
+| `GetOwnerID() : string` | ID del usuario que lleva el avatar o que generó el prop. Para un mundo, el valor es `"SYSTEM"`. |
+| `GetObjectID() : string` | ID del recurso al que pertenece el script, ya sea un avatar, un prop o un mundo. |
+| `CallGlobalFunction(string name, ...) : value` | Invoca la función global `name` con cualquier número de argumentos y devuelve el resultado. La llamada da error si el nombre corresponde a una función de evento, como `Start`, `Update` u `OnTriggerEnter`. |
+| `GetGlobalBoolean(string name) : bool?` | Valor de la variable global como booleano, o `nil` si el script no está en ejecución. |
+| `GetGlobalNumber(string name) : number?` | Valor de la variable global como número. |
+| `GetGlobalString(string name) : string?` | Valor de la variable global como cadena de texto. |
+| `GetGlobalTable(string name) : table?` | Tabla de solo lectura asociada a la variable global. |
 
-Por esta vía solo puedes acceder a las variables y funciones globales. Declara las funciones y variables como `local` para impedir que otros scripts las llamen o las lean. Es la principal forma de mantener privados los detalles internos de un script (consulta [Seguridad](../security#rule-1-scope)).
+Este acceso se limita a las variables y funciones globales. La principal forma de mantener privados los detalles internos de un script es declarar sus variables y funciones como `local`, ya que así otros scripts no pueden leer esas variables ni invocar esas funciones (véase [Seguridad](../security#rule-1-scope)).
 
-## Ejemplo
+## Ejemplo [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

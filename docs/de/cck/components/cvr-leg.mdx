@@ -1,80 +1,80 @@
 ---
 title: "CVR Leg"
-description: "Prozedurales Laufbein mit Final IK, Raycasts für die Schritte, Bodenausrichtung und Stützkraft für einen verknüpften Rigidbody."
+description: "Berechnet mit Final IK prozedurale Schritte, richtet den Fuß anhand von Raycasts am Boden aus und kann einen verknüpften Rigidbody abstützen."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-Mit CVR Leg gibst du Kreaturen und Laufmaschinen prozedural gesteuerte Beine. Die Komponente berechnet mit Final IK die Pose einer Knochenkette, ermittelt per Raycast den Aufsetzpunkt des Fußes und macht einen Schritt, wenn sich der Körper zu weit davon entfernt. Über einen [CVR Movement Driver](cvr-movement-driver) kann das Bein einen Rigidbody abstützen.
+Das CVR Leg steuert jeweils ein Bein einer Kreatur oder Laufmaschine prozedural. Die Komponente berechnet mit Final IK die Pose einer Knochenkette und ermittelt per Raycast den Aufsetzpunkt des Fußes. Sobald sich der Körper zu weit von diesem Punkt entfernt, setzt das Bein nach. Über einen [CVR Movement Driver](cvr-movement-driver) kann es außerdem einen Rigidbody abstützen.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-## Felder für die Einrichtung
-
-| Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `Segments` | `List<Transform>` | leer | IK-Kette von der Hüfte bis zum Fuß in dieser Reihenfolge. Der `CCDIK`-Solver übernimmt die Kette in `Awake`. |
-| `HasFoot` | `bool` | `false` | Behandelt das letzte Segment als Fuß und richtet es nach der IK-Berechnung am Boden aus. |
-| `FootThickness` | `float` | `0` | Hebt das IK-Ziel vom Trefferpunkt entlang der lokalen Hochachse des Fußes an. |
-| `layerMask` | `LayerMask` | keine | Layer, die Raycasts für Schritte und Bodenabstützung treffen können. Trigger-Collider werden ignoriert. |
-| `LinkedRigidBody` | `Rigidbody` | keiner | Die Geschwindigkeit dieses Körpers bestimmt, wie weit der Fuß beim nächsten Schritt in Bewegungsrichtung aufsetzt. |
-
-## Felder für die Schritte
+## Felder für die Einrichtung [#setup-fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `LegForce` | `float` | `10000` | Maximale Kraft nach oben auf den angetriebenen Rigidbody, wenn das Bein auf dem Boden steht und gerade keinen Schritt macht. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokaler Versatz vom Beinansatz zur Ruheposition des Fußes. Er gibt auch die Richtung des Raycasts vor. Seine Länge bestimmt den Sollabstand des Körpers zum Boden. |
-| `StepAreaRadius` | `float` | `0.5` | Abstand, den der Fuß von seiner Ruheposition haben darf, bevor ein neuer Schritt beginnt. |
-| `StepSpeed` | `float` | `5` | Schrittfortschritt pro Sekunde. Höhere Werte ergeben schnellere Schritte. |
-| `StepHeight` | `float` | `0.25` | Maximale Höhe eines Schritts in Metern. |
-| `YOffset` | `AnimationCurve` | siehe unten | Höhenverlauf des Schritts. In `Awake` wird die Kurve durch `(0,0) (0.5,1) (1,0)` ersetzt, sodass die serialisierte Kurve wirkungslos bleibt. |
-| `minDelay` | `float` | `0.2` | Mindestzeit zwischen zwei Schritten dieses Beins in Sekunden. |
-| `footRotationSpeed` | `float` | `10` | Wie schnell sich der Fuß zur Bodennormalen hin dreht. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Faktor für die Geschwindigkeit von `LinkedRigidBody` beim Berechnen des nächsten Aufsetzpunkts. |
-| `BipedalMode` | `bool` | `false` | Löst auch dann einen Schritt aus, wenn der Fuß mehr als 25 % von `StepAreaRadius` vom neuen Bodenpunkt entfernt ist. So setzt ein Zweibeiner die Füße enger nach. |
+| `Segments` | `List<Transform>` | leer | IK-Kette in der Reihenfolge von der Hüfte bis zum Fuß. Der `CCDIK`-Solver übernimmt die Kette in `Awake`. |
+| `HasFoot` | `bool` | `false` | Das letzte Segment dient als Fuß und wird nach der IK-Berechnung am Boden ausgerichtet. |
+| `FootThickness` | `float` | `0` | Abstand, um den das IK-Ziel entlang der lokalen Hochachse des Fußes vom Trefferpunkt angehoben wird. |
+| `layerMask` | `LayerMask` | keine | Layer, die von den Raycasts für die Schritte und die Abstützung erfasst werden. Trigger-Collider bleiben unberücksichtigt. |
+| `LinkedRigidBody` | `Rigidbody` | keiner | Rigidbody, dessen Geschwindigkeit beim nächsten Schritt in die Berechnung des vorverlegten Aufsetzpunkts eingeht. |
 
-## Felder für die Koordination
+## Schrittparameter [#stepping-fields]
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `LegForce` | `float` | `10000` | Maximale Stützkraft nach oben, die auf den Rigidbody wirkt, solange das Bein Bodenkontakt hat und gerade keinen Schritt ausführt. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Versatz im lokalen Koordinatensystem vom Beinansatz zur Ruheposition des Fußes. Der Vektor gibt auch die Richtung des Raycasts vor, während seine Länge den Sollabstand des Körpers zum Boden bestimmt. |
+| `StepAreaRadius` | `float` | `0.5` | Maximale Abweichung des Fußes von seiner Ruheposition, bevor ein neuer Schritt beginnt. |
+| `StepSpeed` | `float` | `5` | Fortschritt des Schritts pro Sekunde. Je höher der Wert, desto schneller setzt der Fuß auf. |
+| `StepHeight` | `float` | `0.25` | Höhe in Metern, die der Fuß am höchsten Punkt des Schritts erreicht. |
+| `YOffset` | `AnimationCurve` | siehe unten | Kurve für den Höhenverlauf des Schritts. Da sie in `Awake` durch `(0,0) (0.5,1) (1,0)` ersetzt wird, bleibt die serialisierte Kurve ohne Wirkung. |
+| `minDelay` | `float` | `0.2` | Mindestabstand in Sekunden zwischen zwei Schritten desselben Beins. |
+| `footRotationSpeed` | `float` | `10` | Geschwindigkeit, mit der sich der Fuß zur Bodennormalen hin ausrichtet. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Faktor, mit dem die Geschwindigkeit von `LinkedRigidBody` bei der Berechnung des nächsten Aufsetzpunkts multipliziert wird. |
+| `BipedalMode` | `bool` | `false` | Damit ein Zweibeiner enger nachsetzt, beginnt auch dann ein neuer Schritt, wenn der Fuß mehr als 25 % von `StepAreaRadius` vom neuen Auftreffpunkt am Boden entfernt ist. |
+
+## Felder für die Beinkoordination [#coordination-fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `OppositSide` | `CVRLeg` | Dieses Bein beginnt erst dann einen Schritt, wenn das gegenüberliegende Bein seinen Schritt beendet hat. |
-| `NeighbourA` | `CVRLeg` | Dieselbe Sperre für ein benachbartes Bein. |
-| `NeighbourB` | `CVRLeg` | Dieselbe Sperre für ein zweites benachbartes Bein. |
+| `OppositSide` | `CVRLeg` | Solange das gegenüberliegende Bein einen Schritt ausführt, kann dieses Bein keinen Schritt beginnen. |
+| `NeighbourA` | `CVRLeg` | Benachbartes Bein, dessen Schritt abgewartet wird. |
+| `NeighbourB` | `CVRLeg` | Zweites benachbartes Bein, dessen Schritt ebenfalls abgewartet wird. |
 
-## Felder für externe Ziele
+## Felder für externe IK-Ziele [#external-target-fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `useTargetLocation` | `bool` | Schaltet die automatischen Schritte ab und lässt das Bein stattdessen `inputTargetLocation` folgen. |
-| `inputTargetLocation` | `Transform` | IK-Ziel bei aktivem `useTargetLocation`, zum Beispiel ein animierter Transform. |
-| `outputTargetLocation` | `Transform` | Wird im Automatikmodus bei jedem Physik-Tick zum aktuellen IK-Ziel verschoben. Daran kannst du Effekte am Fuß befestigen. |
+| `useTargetLocation` | `bool` | Deaktiviert die automatische Schrittsteuerung, sodass das Bein stattdessen `inputTargetLocation` folgt. |
+| `inputTargetLocation` | `Transform` | IK-Ziel bei aktiviertem `useTargetLocation`, etwa ein animierter Transform. |
+| `outputTargetLocation` | `Transform` | Folgt im Automatikmodus bei jedem Physik-Tick dem aktuellen IK-Ziel, sodass sich daran Effekte am Fuß befestigen lassen. |
 
-## Verhalten
+## Schrittberechnung und Abstützung [#behaviour]
 
-Bei jedem `FixedUpdate` sendet das Bein vom Beinansatz einen Strahl in Richtung `StepAreaOffset` plus der skalierten Geschwindigkeit. Der Strahl reicht bis zum Vierfachen der Versatzlänge. Liegt das aktuelle Fußziel weiter als `StepAreaRadius` von seiner Sollposition entfernt, macht das Bein einen Schritt zum Trefferpunkt. Der Schritt beginnt erst, wenn das Bein und die verknüpften Beine gerade keinen Schritt machen und der letzte eigene Schritt mindestens `minDelay` zurückliegt.
+Bei jedem `FixedUpdate` geht vom Beinansatz ein Strahl aus, dessen Richtung sich aus `StepAreaOffset` und der hinzuaddierten skalierten Geschwindigkeit ergibt. Die Reichweite beträgt bis zum Vierfachen der Versatzlänge. Ist das aktuelle Fußziel weiter als `StepAreaRadius` von seiner Sollposition entfernt, setzt das Bein in Richtung des Trefferpunkts nach, sofern weder das Bein selbst noch eines der verknüpften Beine gerade einen Schritt ausführt und der letzte eigene Schritt mindestens `minDelay` zurückliegt.
 
-Während des Schritts interpoliert die Komponente das Ziel linear vom alten zum neuen Aufsetzpunkt. Für den Höhenverlauf addiert sie `YOffset` mal `StepHeight`. Ist `HasFoot` aktiv, dreht sie den Fuß nach der IK-Berechnung zur geglätteten Bodennormalen hin.
+Während des Schritts interpoliert die Komponente das Ziel linear zwischen dem bisherigen und dem neuen Aufsetzpunkt, wobei das Produkt aus `YOffset` und `StepHeight` den Fuß anhebt. Ist `HasFoot` aktiviert, wird der Fuß nach der IK-Berechnung an der geglätteten Bodennormalen ausgerichtet.
 
-Ein [CVR Movement Driver](cvr-movement-driver) ruft für jedes seiner Beine `ApplyForce` auf. Wenn das Bein auf dem Boden steht und gerade keinen Schritt macht, drückt es den Körper mit bis zu `LegForce` nach oben. Ein PID-Regler regelt dabei den Abstand zum Trefferpunkt auf die Länge von `StepAreaOffset`.
+Ein [CVR Movement Driver](cvr-movement-driver) ruft für jedes seiner Beine `ApplyForce` auf. Hat das Bein Bodenkontakt und führt gerade keinen Schritt aus, stützt es den Körper mit einer Kraft von bis zu `LegForce` nach oben ab. Als Sollwert für den Abstand zum Trefferpunkt verwendet der PID-Regler die Länge von `StepAreaOffset`.
 
-Ein [CVR Parameter Stream](cvr-parameter-stream) kann `LegIsOnGround` von einem Bein weiter oben in seiner Hierarchie auslesen.
+Ein [CVR Parameter Stream](cvr-parameter-stream) kann `LegIsOnGround` aus einer Beinkomponente auslesen, die in der Hierarchie über ihm liegt.
 
-## Methoden
+## Methoden [#methods]
 
-| Member | Beschreibung |
+| Element | Beschreibung |
 |--------|--------------|
-| `isStepping` | Wahr, solange das Bein einen Schritt macht. |
-| `IsFootOnGround()` | Wahr, sobald der Schritt abgeschlossen ist und der Fuß auf dem Boden steht. |
-| `SetUseTargetLocation(bool)` | Schaltet `useTargetLocation` ein oder aus, zum Beispiel über ein UnityEvent. |
-| `ApplyForce(Rigidbody)` | Übt die Stützkraft aus. Der CVR Movement Driver ruft die Methode auf. |
-| `UpdateIK(Vector3)` | Berechnet die Schritte und wird bei jedem `FixedUpdate` aufgerufen. |
+| `isStepping` | Wahr, solange ein Schritt ausgeführt wird. |
+| `IsFootOnGround()` | Wahr, sobald der Schritt abgeschlossen ist und der Fuß aufgesetzt hat. |
+| `SetUseTargetLocation(bool)` | Aktiviert oder deaktiviert `useTargetLocation`, etwa über ein UnityEvent. |
+| `ApplyForce(Rigidbody)` | Wendet die Stützkraft an und wird vom CVR Movement Driver aufgerufen. |
+| `UpdateIK(Vector3)` | Berechnet die Schritte bei jedem `FixedUpdate`. |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) und [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+[CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) und [CVR IK Hinge Limit](cvr-ik-hinge-limit)
 
-## Quelle
+## Quelle [#source]
 
 `ABI.CCK.Components.CVRLeg` in `Assembly-CSharp.dll`.

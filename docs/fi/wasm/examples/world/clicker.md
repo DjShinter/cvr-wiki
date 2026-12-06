@@ -1,20 +1,20 @@
 ---
 title: Napsautuspeli
-description: Yksin pelattava napsautuspeli maailmoihin. Kun laskuri saavuttaa kynnysarvon, skenen objekti tulee näkyviin.
+description: Maailmaan sijoitettavassa yhden pelaajan napsautuspelissä skenen objekteja tulee näkyviin, kun laskuri saavuttaa niille asetetut kynnysarvot.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-Painike kasvattaa laskuria. Aina kun laskuri saavuttaa määritetyn kynnysarvon, sitä vastaava `GameObject` tulee näkyviin. Se voi olla esimerkiksi jalusta, koriste tai ovi. Tila pysyy paikallisena ilman verkkoliikennettä, joten jokaisella pelaajalla on oma laskurinsa. Määritä tasotaulukko Inspectorissa. Tila on `[WasmSerialized]`-kentissä, ja HUD-näyttö päivittyy vain tilan muuttuessa.
+Painikkeen napsautus kasvattaa laskuria, ja aina kun laskuri saavuttaa määritetyn kynnysarvon, sitä vastaava `GameObject` tulee näkyviin. Kyseessä voi olla esimerkiksi jalusta, koriste tai ovi. Jokaisella pelaajalla on oma laskurinsa, koska pelin tila säilyy paikallisena eikä sitä synkronoida verkon kautta. Tasot määritetään Inspectorissa, tila säilyy `[WasmSerialized]`-kentissä ja HUD-näyttö päivittyy vain tilan muuttuessa.
 
-## Skenen asetukset
+## Skenen määritys [#scene-setup]
 
-Luo maailmaan Canvas, jossa on kaksi painiketta, "Click" (`onClick` → `OnClicked`) ja "Reset" (`onClick` → `OnResetClicked`). Lisää kaksi `TextMeshProUGUI`-komponenttia ja nimeä ne `countLabel` ja `hintLabel`.
+Luo maailmaan Canvas ja lisää siihen painikkeet **Napsauta** (`onClick` → `OnClicked`) ja **Nollaa** (`onClick` → `OnResetClicked`). Lisää myös kaksi `TextMeshProUGUI`-komponenttia nimillä `countLabel` ja `hintLabel`.
 
-Lisää `Clicker`-komponentti maailman juuriobjektiin, kytke molemmat TMP-kentät ja täytä taulukko `tiers[]` Inspectorissa. Anna jokaiselle tasolle käyttöön otettava `GameObject`, kynnysarvo ja pelaajalle näkyvä nimi. Jätä tasojen GameObject-objektit aluksi pois käytöstä. Skripti ottaa ne käyttöön, kun laskuri saavuttaa niiden kynnysarvot.
+Lisää maailman juuriobjektiin `Clicker`-komponentti. Kytke molemmat TMP-kentät ja täytä taulukko `tiers[]` Inspectorissa. Merkitse kullekin tasolle käyttöön otettava `GameObject`, laskurin kynnysarvo ja pelaajalle näkyvä nimi. Jätä tasoihin liitetyt GameObjectit aluksi pois käytöstä, jotta skripti voi ottaa ne käyttöön sitä mukaa kuin laskuri saavuttaa kynnysarvot.
 
-## Koodi
+## Koodiesimerkki [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Lähdekoodi on tiedostossa `examples/world/Clicker.cs`.
+Esimerkin lähdekoodi löytyy tiedostosta `examples/world/Clicker.cs`.
 
-`Tier` on `[Serializable]`-tietuerakenne, jossa on `GameObject` ja `string`. CCK:n lähdekoodigeneraattori tuottaa sille serialisointikoodin. Merkitse tällaiset sisäkkäiset tyypit määreellä `partial`, jotta tuotettu osa voidaan liittää niihin.
+Tietuerakenteella `Tier` on attribuutti `[Serializable]` sekä kentät, joiden tyypit ovat `GameObject` ja `string`. CCK:n lähdekoodigeneraattori tuottaa rakenteen serialisointikoodin. Merkitse tällaiset sisäkkäiset tyypit määreellä `partial`, jotta generaattorin tuottama osa liittyy samaan tyyppiin.
 
-## Vinkit ja tavalliset virheet
+## Toteutusohjeet ja tavalliset virheet [#tips-and-common-mistakes]
 
-Pidä kentässä `count` attribuutti `[WasmSerialized]`, jotta Inspectorissa määritetty aloitusarvo siirtyy ajoympäristöön. Määritä tasot Inspectorissa, jotta voit kytkeä objektit vetämällä ne suoraan taulukkoon. Ajonaikainen taulukon rakentaminen veisi tämän edun.
+Säilytä kentän `count` attribuutti `[WasmSerialized]`, jotta Inspectorissa asetettu aloitusarvo on käytössä myös ajon aikana. Määritä tasot Inspectorissa, sillä taulukon etuna on, että siihen voi vetää objektit suoraan. Jos taulukko kootaan vasta ajon aikana koodissa, tämä etu menetetään.
 
-Muuta skeneä vain tason vaihtuessa. Tasotaulukon läpikäynti jokaisella napsautuksella on vierasmoduulissa kevyt operaatio. `SetActive`-kutsut tehdään vain, kun `newUnlocked` poikkeaa arvosta `unlockedIndex`, joten `SetActive(...)` tarvitaan tason vaihtuessa. Myös tekstin muodostamiseen riittää yksi merkkijonointerpolointi tapahtumaa kohti. `StringBuilder` on turha, ja laskentabudjetti riittää jopa tuhansiin napsautuksiin sekunnissa.
+Muuta skeneä vain tason vaihtuessa. Tasotaulukon läpikäynti jokaisella napsautuksella on vierasmoduulille kevyttä, ja `SetActive` suoritetaan vain, kun `newUnlocked` poikkeaa arvosta `unlockedIndex`. Näin `SetActive(...)` kutsutaan kerran tasonvaihtoa kohti. Tekstin muodostamiseen riittää yksi merkkijonointerpolointi tapahtumaa kohti, joten `StringBuilder`-oliota ei tarvita joka napsautuksella. Laskentabudjetti riittää tällä toteutuksella tuhansiinkin napsautuksiin sekunnissa.
 
-Jos haluat pysyvän tallennuksen, kirjoita `count` tiedostotallennustilaan `FileStorage` vain nollauksen, tason avautumisen tai lyhyen toimettomuusjakson jälkeen, kuten [joutopelissä](idle.md). Synkronoi laskuri verkossa vain, jos toteutat moninpelin. Napsautuspelissä edistyminen on yleensä pelaajakohtaista, ja synkronointi vaatii omistajuuden käsittelyä.
+Jos pelin tila pitää tallentaa pysyvästi, kirjoita `count` rajapinnan `FileStorage` kautta vain nollauksen tai tason avautumisen yhteydessä tai lyhyen toimettomuusjakson jälkeen, kuten [joutopelissä](idle.md). Synkronoi laskuri verkon yli vain moninpelitilassa, sillä napsautuspelin edistyminen on yleensä pelaajakohtaista ja verkkosynkronointi tuo mukanaan omistajuuden hallinnan.
 
-## Tarkistin
+## Tarkistin [#validator]
 
-Liitä `Clicker.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skripti toimii myös esineessä, koska se käyttää vain molemmille yhteisiä sidontoja.
+Liitä tiedosto `Clicker.cs` [tarkistimeen](../../validator.mdx) ja valitse tarkistuskontekstiksi **World**. Skripti toimii myös propissa, sillä se käyttää vain maailmojen ja propien yhteisiä sidontoja.
 
-## Jatkoideoita
+## Laajennusideoita [#extending-it]
 
-Automaattinen napsautus voi kasvattaa laskuria ajan mittaan samaan tapaan kuin [joutopelissä](idle.md). Jos haluat päivityksille hinnan, vähennä se kentästä `count`, kun päivitys avautuu, ja palauta se nollauksen yhteydessä. Äänipalautetta varten lisää lapsiobjektiin `AudioSource` ja toista äänileike metodissa `OnClicked`. Metodi `AudioSource.Play()` on sidottu.
+Laskuria voi kasvattaa automaattisesti ajan mittaan samaan tapaan kuin [joutopelissä](idle.md). Jos päivitys on maksullinen, vähennä sen hinta kentän `count` arvosta päivityksen avautuessa ja hyvitä hinta nollauksen yhteydessä. Lisää äänipalautetta varten lapsiobjektiin `AudioSource` ja toista äänileike metodissa `OnClicked`. Äänileikkeen toistoon on sidottu metodi `AudioSource.Play()`.
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using TMPro;

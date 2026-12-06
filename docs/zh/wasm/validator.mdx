@@ -1,98 +1,98 @@
 ---
 title: 脚本验证器
-description: 在交互式编辑器中检查 C# WasmBehaviour 脚本是否符合 CVR WASM 沙箱的限制，并查看它在世界、道具和角色中能否运行。
+description: 在交互式编辑器中按 CVR WASM 沙箱的规则检查 C# WasmBehaviour 脚本，查看脚本能否在世界、道具和 avatar 中运行。
 tags: [wasm, tool, validator]
 full: true
 sourceHash: "0e169378b0bc"
 ---
 
-在这里粘贴或载入 C# 脚本，就能在构建前检查它。验证器会找出脚本用到的所有已绑定 API，分别说明每处调用在世界、道具和角色中是否可用、是否无效果或会失败，以及是否涉及被移除的组件。它也会用 CCK 自带的 WASM 构建模块编译脚本，因此你会看到和 Unity 中一样的 C# 编译错误。AI 客户端可以通过 API 或 MCP 服务器执行同样的检查。
+将 C# 脚本粘贴或载入编辑器，即可在构建前进行检查。验证器会找出脚本使用的所有已绑定 API，按世界、道具和 avatar 分别标明每处调用是可用、无效果、会失败，还是涉及被移除的组件。验证器还会用 CCK 自带的 WASM 构建模块编译脚本，并报告与 Unity 相同的 C# 编译错误。AI 客户端也可以通过 API 或 MCP 服务器执行同样的检查。
 
-API 数据涵盖当前游戏版本（Unity 6000.3.26f1）和 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，并已在游戏的 public-scripting 2026-11-28 版本（构建 ID 27001621）上核对。构建内容时，要用 CCK 支持的 Unity 2021.3.19f1 至 2022.3.61f1。游戏本身运行在 6000.3.26f1 上，所以 API 的可用性和文档链接都以游戏使用的版本为准。
+API 数据涵盖当前游戏版本（Unity 6000.3.26f1）与 CCK 4.0.3-Preview.2-WASM 存根（WASM 模块 0.0.86）的绑定范围，已在 public-scripting 分支的 2026-11-28 游戏版本（构建 ID 27001621）上核对。构建内容时使用 CCK 支持的 Unity 版本，范围为 2021.3.19f1 至 2022.3.61f1。游戏本身使用 Unity 6000.3.26f1，因此 API 的可用性和文档链接均以这一版本为准。
 
 <ScriptValidator />
 
-## 如何查看结果
+## 结果解读 [#reading-the-result]
 
-顶部的三张卡片分别告诉你脚本能否在世界、道具和角色中运行。每张卡片都列出了判断依据，点击某一条，光标就会跳到对应行。模式切换决定哪些问题会被标为错误。Auto 会报告三种内容类型的结果，只将阻止脚本构建或加载的问题标为错误。确定脚本要用在哪类内容上后，切换到 World、Prop 或 Avatar，即可将该类型的所有问题都标为错误。
+顶部三张卡片分别显示脚本能否在世界、道具和 avatar 中运行。每张卡片都列出判断依据，点击其中一项，光标便会跳到对应的代码行。模式决定哪些问题会被标为错误。Auto 会报告三种内容类型的结果，只有妨碍脚本构建或加载的问题才会标为错误。确定脚本的用途后，可切换到对应的 World、Prop 或 Avatar 模式，将该内容类型下的所有问题都标为错误。
 
 | 状态 | 含义 |
 | --- | --- |
-| 可用（Works） | 成员已针对这种内容类型绑定，并且有可能通过访问检查。 |
-| 无效果（Does nothing） | 成员仅限世界使用。道具或角色中的调用可以通过编译并加载，但游戏只提供占位实现。它会返回零、false、空值，或一个非空、但句柄为 `0` 的对象，且不会报错。道具脚本使用 `new Material(...)` 等仅限世界的构造函数时，验证器也会标记。 |
-| 抛出异常（Throws） | 调用会抛出异常。当前游戏版本中，角色脚本没有所有者上下文，因此它调用任何带访问检查的成员时都会抛出异常。此外，少数成员在所有内容类型中都会抛出 `NotImplementedException`（`World.Name`、`Player.SetOriginPosition`），CCK 模块缺少的类型（`PhysicsMaterial`）也会被标为此状态。 |
-| 已移除（Stripped） | 组件类型不在这种内容类型的白名单里，游戏加载内容时会将其移除，因此 `GetComponent` 找不到它。 |
-| 部分可用（Limited） | 只有部分功能可用。可能只有部分重载在道具和角色中绑定（例如 `new Texture2D(...)` 的某一个重载），也可能组件只在你自己的角色上保留。 |
+| 可用 | 该成员已为此内容类型绑定，且调用有可能通过访问检查。 |
+| 无效果 | 该成员仅限世界使用。在道具或 avatar 中，调用代码可以编译并加载，但游戏只执行占位实现，返回零、false、空值或句柄为 `0` 的非空对象，且不会报错。道具脚本使用 `new Material(...)` 等仅限世界的构造函数时，验证器也会标记这类调用。 |
+| 抛出异常 | 当前游戏版本中，avatar 脚本没有所有者上下文，因此调用任何带访问检查的成员都会抛出异常。少数成员在任何内容类型中都会抛出 `NotImplementedException`，例如 `World.Name`、`Player.SetOriginPosition`。使用 CCK 模块未提供的类型（例如 `PhysicsMaterial`）也会归入此类。 |
+| 已移除 | 该组件类型不在相应的内容白名单中，游戏会将其从载入的内容中移除，因此 `GetComponent` 始终找不到此类组件。 |
+| 部分可用 | 某些成员只有部分重载向道具和 avatar 提供绑定，例如 `new Texture2D(...)` 的其中一个重载。组件仅在本地 avatar 上保留时，也属于此类。 |
 
-将鼠标悬停在编辑器中的 API 上，可以看到它的种类、三种内容类型的可用性标记、用文字说明的访问检查、组件白名单以及 Unity 文档链接。按 Ctrl+Space 或输入半角句点，就会出现绑定范围内的补全建议。编辑器下方的表格会用相同的标记列出脚本用到的所有 API。
+将鼠标指针停在编辑器中的 API 上，即可查看 API 类别、三种内容类型的可用性标记、访问检查条件的文字说明、组件的白名单范围和对应的 Unity 文档链接。按 Ctrl+Space 或输入半角句点可显示绑定范围内的补全建议。编辑器下方的表格会列出脚本用到的每个 API，并附上相同的可用性标记。
 
-## 检查哪些问题
+## 诊断项目 [#what-it-checks]
 
-每项诊断都有固定的 ID。其他工具运行这些检查时也会使用相同的 ID。
+每项诊断都有固定的 ID，其他工具执行同一项检查时也使用这个 ID。
 
 | ID | 严重级别 | 检查内容 |
 | --- | --- | --- |
-| `CVR0001` | 错误 | `{`、`(` 或 `[` 未配对，或字符串、内插字符串、字符字面量或块注释未闭合。 |
-| `CVR0002` | 错误 | `using` 引用了沙箱中没有的命名空间，例如 `System.IO` 或 `System.Net`。 |
-| `CVR0003` | 错误 | 使用了沙箱中没有的类型，例如 `UnityEngine.Application` 或 `System.IO.File`。 |
-| `CVR0004` | 错误 | 使用了 `[DllImport]`。模块无法加载原生库。 |
-| `CVR0005` | 警告 | 使用了反射（`Activator.CreateInstance`、`Type.GetType`、`GetMethod`、`Reflection.Emit`、`dynamic`）。默认构建会禁用反射。 |
-| `CVR0006` | 错误 | 脚本类继承了 `MonoBehaviour`，而 WASM 脚本应继承 `WasmBehaviour`。 |
-| `CVR0007` | 警告 | 没有类继承 `WasmBehaviour`。 |
-| `CVR0008` | 警告 | `WasmBehaviour` 类或带有 `[WasmSerialized]` 的类型缺少 `partial`。 |
-| `CVR0009` | 警告 | 使用了 WASM 不会分发的 Unity 事件，例如 `OnGUI`、`OnApplicationQuit`。 |
-| `CVR0010`、`CVR0011` | 提示 | 列出脚本实现的 Unity 事件和游戏事件。 |
-| `CVR0012` | 错误 | 调用了 CCK 存根中没有的 CVR API 成员，并给出最接近的匹配项。 |
-| `CVR0013` | 警告 | 使用了已绑定的 Unity 类型中未列入绑定范围的成员，并给出最接近的匹配项。 |
-| `CVR0014`、`CVR0015` | 警告 | 变量或字段的类型既未绑定，也未出现在 CCK 中或由脚本声明。 |
-| `CVR0016` | 提示 | 私有字段缺少 `[WasmSerialized]`，序列化时不会保留。 |
-| `CVR0017` | 警告 | 使用了没有独立绑定类的 UI 类型，例如 `UnityEngine.UI.Button`。 |
-| `CVR0018` 至 `CVR0021` | 提示或警告 | 检查 `[ExternallyVisible]` 的用法。可能需要此特性的公开处理方法、带此特性但未公开或有多个参数的方法，以及按名称触发但缺少此特性的方法，都会被标记。 |
-| `CVR0101` | 警告或错误 | 在调用无效果的内容类型中使用了仅限世界的 API。 |
-| `CVR0102` | 警告或错误 | 使用了会从某种内容类型中移除的组件。 |
-| `CVR0103` | 提示或错误 | 使用了会在某种内容类型中失败的 API。 |
-| `CVR0104` | 警告 | 使用了只在你自己的角色上保留的组件。 |
-| `CVR0105` | 提示或警告 | 使用了只有部分重载在道具和角色中绑定的成员。当前游戏版本中没有这种成员。 |
+| `CVR0001` | 错误 | `{`、`(` 或 `[` 未配对，或字符串、内插字符串、字符字面量或块注释缺少结束标记。 |
+| `CVR0002` | 错误 | `using` 引用了沙箱未提供的命名空间，例如 `System.IO` 或 `System.Net`。 |
+| `CVR0003` | 错误 | 脚本使用了沙箱未提供的类型，例如 `UnityEngine.Application` 或 `System.IO.File`。 |
+| `CVR0004` | 错误 | 脚本使用了 `[DllImport]`，但模块无法加载原生库。 |
+| `CVR0005` | 警告 | 脚本使用了反射（`Activator.CreateInstance`、`Type.GetType`、`GetMethod`、`Reflection.Emit`、`dynamic`），而默认构建会禁用反射。 |
+| `CVR0006` | 错误 | 脚本类继承了 `MonoBehaviour`，应改为继承 `WasmBehaviour`。 |
+| `CVR0007` | 警告 | 脚本中没有任何类继承 `WasmBehaviour`。 |
+| `CVR0008` | 警告 | `WasmBehaviour` 类或带有 `[WasmSerialized]` 的类型未声明为 `partial`。 |
+| `CVR0009` | 警告 | 脚本使用了 WASM 不会分发的 Unity 事件，例如 `OnGUI` 或 `OnApplicationQuit`。 |
+| `CVR0010`、`CVR0011` | 提示 | 显示脚本分别实现了哪些 Unity 事件和游戏事件。 |
+| `CVR0012` | 错误 | 调用了 CCK 存根未提供的 CVR API 成员，诊断会给出最接近的匹配项。 |
+| `CVR0013` | 警告 | 脚本使用了某个未开放的 Unity 成员，但该成员所属的类型已有绑定。诊断会给出最接近的匹配项。 |
+| `CVR0014`、`CVR0015` | 警告 | 变量或字段所用的类型既没有绑定，也未由 CCK 提供或在脚本中声明。 |
+| `CVR0016` | 提示 | 私有字段缺少 `[WasmSerialized]`，因此序列化时不会保留。 |
+| `CVR0017` | 警告 | 脚本使用了没有专用绑定类的 UI 类型，例如 `UnityEngine.UI.Button`。 |
+| `CVR0018` 至 `CVR0021` | 提示或警告 | 检查 `[ExternallyVisible]` 的用法。验证器会标记可能需要此特性的公开处理方法、已标记却未公开或接收多个参数的方法，以及按名称调用却未加此特性的方法。 |
+| `CVR0101` | 警告或错误 | 在某类内容中调用了仅限世界的 API，该调用在此类型中无效果。 |
+| `CVR0102` | 警告或错误 | 脚本使用了游戏会从某类内容中移除的组件。 |
+| `CVR0103` | 提示或错误 | 脚本使用了在某类内容中调用会失败的 API。 |
+| `CVR0104` | 警告 | 脚本使用了仅在本地 avatar 上保留的组件。 |
+| `CVR0105` | 提示或警告 | 所用成员只有部分重载向道具和 avatar 提供绑定。当前游戏版本没有这类成员。 |
 
-[编译错误与调试](errors-and-debugging.md)按 ID 说明各项诊断的修复方法，介绍创作者常遇到的 C# 编译错误，也说明如何调试能通过编译却在游戏里运行失败的脚本。
+[编译错误与调试](errors-and-debugging.md)按诊断 ID 说明各项问题及修复方法，涵盖创作者常见的 C# 编译错误，也介绍如何调试能通过编译、却在游戏中运行失败的脚本。
 
-为了识别脚本调用的 API，验证器会根据声明、参数、字段、属性、`foreach` 循环、`var x = new T()`、`GetComponent<T>()` 以及 CVR 方法的返回类型来推断变量类型。它会沿着 `hit.collider.attachedRigidbody` 这样的访问链逐级解析，也会在已绑定的基类中查找成员，因此能将 `camera.transform` 识别为 `Component.transform`。属性的读取和写入会分别检查，因为两者的访问条件往往不同。
+验证器会根据声明、参数、字段、属性、`foreach` 循环、`var x = new T()`、`GetComponent<T>()` 和 CVR 方法的返回类型来确定变量类型，从而识别脚本使用的 API。解析 `hit.collider.attachedRigidbody` 这类链式访问时，验证器会逐级查找成员，也会查找已绑定的基类型，因此能将 `camera.transform` 解析为 `Component.transform`。同一属性的读取和写入往往采用不同的访问检查，因此验证器会分别检查这两种操作。
 
-## 检查的局限
+## 检查范围与限制 [#limitations]
 
-C# 编译器错误（以 `CS` 开头的 ID，以及 CCK 源代码生成器给出的 `WASM` ID）来自使用 CCK WASM 模块的实际编译。重载、实参类型和泛型约束都在这一步检查。ChilloutVR 检查（ID 以 `CVR` 开头）每次分析一个脚本，所以在编辑器里引用你其他脚本中的类型时，该类型会显示为未知。API 则支持一次提交多个文件。如果碰到无法确定类型的表达式，例如 LINQ 调用链或大多数 Unity 类型的方法返回值，验证器会在该处停止解析访问链，不做推测。
+验证器会使用 CCK WASM 模块实际编译脚本，由此获得 C# 编译器报告的错误（ID 以 `CS` 开头），以及 CCK 源代码生成器报告的 `WASM` 诊断。重载、实参类型和泛型约束都在编译阶段检查。ChilloutVR 检查（ID 以 `CVR` 开头）每次只分析一个脚本，因此在编辑器中引用其他脚本定义的类型时，该类型会显示为未知。通过 API 调用时，可以一次提交多个文件。遇到无法确定类型的表达式，例如 LINQ 调用链或 Unity 类型的大多数方法返回值，验证器会在该处停止解析访问链，不会推测表达式的类型。
 
-`Vector3`、`Quaternion` 和 `Color` 等 Unity 值类型通过线性内存复制，在 WASM 模块内实现，所以不会出现在结果中，也不会接受检查。枚举以整数形式跨越模块边界，同样不在检查范围内。
+`Vector3`、`Quaternion` 和 `Color` 等 Unity 值类型通过线性内存复制，在 WASM 模块内实现，因此验证器既不检查，也不会在结果中列出这些类型。枚举以整数形式跨越模块边界，同样不在检查范围内。
 
-构造函数与其他成员一样会接受检查，所以道具脚本中的 `new Material(...)` 或 `new GameObject()` 会标为无效果。无参的 `new` 用于 `Vector3` 等值类型时，不会调用游戏中的任何方法，因此不会被标记。
+构造函数与其他成员采用相同的检查方式，因此道具脚本中的 `new Material(...)` 或 `new GameObject()` 会标为无效果。无参的 `new` 用于 `Vector3` 等值类型时，不会调用游戏端的方法，因此验证器也不会标记这类调用。
 
-## 分享脚本
+## 脚本分享 [#sharing-a-script]
 
-你一修改脚本，编辑器就会把它保存到页面地址里。打开这个地址可以重现你看到的内容。点击 Copy link 可将地址复制到剪贴板。脚本压缩后保存在地址的 `#` 后面。
+脚本一经修改，编辑器就会将脚本写入页面地址，打开该地址即可还原编辑器中的内容。点击 Copy link 可将地址复制到剪贴板。脚本以压缩形式保存在地址的 `#` 之后。
 
-要直接打开某个示例，可以使用 `?example=<key>`。可用的键是 `hello`、`counter`、`animator`、`notepad`、`netcounter`、`clicker`、`idle`、`visual-novel`、`turn-based`、`rpg`、`networked-rpg`、`avatar-toggle`、`prop-dice` 和 `bad`。角色和道具示例还会自动选中对应的内容类型。例如，`/wasm/validator?example=rpg` 会打开单人角色扮演游戏的基础脚本。
+使用 `?example=<key>` 可直接打开指定示例。可用的键包括 `hello`、`counter`、`animator`、`notepad`、`netcounter`、`clicker`、`idle`、`visual-novel`、`turn-based`、`rpg`、`networked-rpg`、`avatar-toggle`、`prop-dice` 和 `bad`。打开 avatar 或道具示例时，编辑器还会自动选中相应的内容类型。例如，`/wasm/validator?example=rpg` 会载入单人角色扮演游戏的脚本框架。
 
-## 验证器如何处理你的脚本
+## 脚本的数据处理 [#your-scripts-are-not-stored]
 
-你在这里检查的脚本都会发送到 cvr.wiki 服务器编译。服务器在内存中完成编译，返回响应后就会丢弃脚本和结果。服务器不会保存或记录两者。
+此处提交的脚本都会发送至 cvr.wiki 服务器，在内存中完成编译。服务器返回响应后会丢弃脚本和结果，且不会保存两者或将其写入日志。
 
-## 面向 AI 客户端的 API
+## 面向 AI 客户端的 API [#api-for-ai-clients]
 
-能访问 cvr.wiki 的 AI 助手和编程智能体也可以运行同样的检查。很多 AI 沙箱只允许访问名单内的网站。遇到这种限制时，助手应把脚本交给你，由你粘贴到上面的验证器。你也可以在助手的设置里允许访问 `cvr.wiki`，或把 MCP 服务器添加为连接器。
+能访问 cvr.wiki 的 AI 助手和编程智能体可以执行同样的检查。许多 AI 沙箱只允许访问白名单中的网站。如果无法访问，助手应交回脚本并提示用户将其粘贴到上方的验证器中。也可在助手的设置中允许访问 `cvr.wiki`，或将 MCP 服务器添加为连接器。
 
-`https://cvr.wiki/api/mcp` 上的 MCP 服务器除了提供文档工具，还提供 `validate_script` 工具。请在客户端中将它添加为使用 Streamable HTTP 的 MCP 服务器。
+`https://cvr.wiki/api/mcp` 上的 MCP 服务器除了文档工具，还提供 `validate_script` 工具。添加到客户端时，选择 Streamable HTTP 作为 MCP 服务器的传输方式。
 
-向 `POST https://cvr.wiki/api/validate` 发送请求时，请使用 JSON 请求体。对同一地址发起 `GET` 请求会返回简短的用法说明。
+使用 `POST https://cvr.wiki/api/validate` 提交 JSON 请求体即可运行检查。向同一地址发起 `GET` 请求可获取简短的用法说明。
 
 | 字段 | 含义 |
 | --- | --- |
 | `code` | 单个脚本的 C# 源代码。 |
-| `files` | `[{ "name": "Foo.cs", "code": "..." }]`，用于提交互相引用的脚本。这些脚本会一起编译。 |
-| `target` | `auto`（默认值）、`world`、`prop` 或 `avatar`。Auto 会报告三种内容类型的结果，并按世界脚本编译。 |
+| `files` | `[{ "name": "Foo.cs", "code": "..." }]`，可一次提交多个相互引用的脚本，由服务器一并编译。 |
+| `target` | 可选值为 `auto`（默认）、`world`、`prop` 或 `avatar`。Auto 会报告三种内容类型的结果，并以世界脚本为目标进行编译。 |
 
-响应包含 `success`、汇总 World、Prop 和 Avatar 结果的 `summary`，以及 `diagnostics`。每项诊断都包含 `id`、`source`（`roslyn` 表示 C# 编译器，`cvr` 表示 ChilloutVR 检查）、`severity`、`message`、`file`、`line`、`column`、`endLine` 和 `endColumn`。
+响应包含 `success`、汇总世界、道具和 avatar 检查结果的 `summary`，以及 `diagnostics`。每条诊断均包含 `id`、`source`（`roslyn` 表示 C# 编译器，`cvr` 表示 ChilloutVR 检查）、`severity`、`message`、`file`、`line`、`column`、`endLine` 和 `endColumn`。
 
-此 API 供 AI 客户端使用。请求必须在 `User-Agent` 中注明 AI 客户端的名称（如 Claude、ChatGPT、Gemini 或 Copilot），或通过 MCP 服务器发送。每个调用方每分钟最多可检查 60 次，每天最多 2,000 次。单次请求最多接受 20 个文件、200,000 个字符。
+此 API 面向 AI 客户端。请求须在 `User-Agent` 中注明 AI 客户端的名称（例如 Claude、ChatGPT、Gemini 或 Copilot），或通过 MCP 服务器发送。每个调用方每分钟最多可运行 60 次检查，每天最多 2,000 次。单次请求最多可提交 20 个文件、200,000 个字符。
 
 ```bash title="Example request"
 curl -s https://cvr.wiki/api/validate \
@@ -101,6 +101,6 @@ curl -s https://cvr.wiki/api/validate \
   -d '{"target":"prop","code":"using WasmScripting; public partial class Hello : WasmBehaviour { void Start() { UnityEngine.Debug.Log(\"hi\"); } }"}'
 ```
 
-## 相关文档
+## 相关文档 [#related]
 
-[绑定列表](api/bindings-surface.mdx)用相同的标记列出了所有已绑定的类型和成员。验证器查不出原因时，可以查阅[编译错误与调试](errors-and-debugging.md)和[故障排查](troubleshooting.md)。[未开放的 API](api/not-exposed.md)、[事件](events.md)、[权限与访问控制](permissions.md)和 [API 约定](api-conventions.md)说明了各项检查依据的规则。
+[绑定列表](api/bindings-surface.mdx)列出了所有已绑定的类型和成员，并使用相同的可用性标记。如果验证器的结果不足以定位问题，可查阅[编译错误与调试](errors-and-debugging.md)和[故障排查](troubleshooting.md)。各项检查所依据的规则见[未开放的 API](api/not-exposed.md)、[事件](events.md)、[权限与访问控制](permissions.md)和 [API 约定](api-conventions.md)。

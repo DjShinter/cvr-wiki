@@ -1,55 +1,55 @@
 ---
 title: "CVR Skybox Manipulator"
-description: "Tilpasser skyboksens materiale, mesh, origo og lokale transformasjon for et bestemt kamera."
+description: "Tilpasser skyboksens materiale, mesh, origo, lokale posisjon, rotasjon og skalering for ett kamera."
 source: "ABI.CCK.Components.CVRSkyboxManipulator (Assembly-CSharp.dll)"
 sourceHash: "2674d0865092"
 ---
 
-CVR Skybox Manipulator tegner skyboksen på nytt for ett kamera via en kommandobuffer. Du kan gi skyboksen et eget materiale eller mesh, et utgangspunkt for parallakse og en lokal posisjon, rotasjon og skalering. Bruk komponenten når du legger flere kameraer oppå hverandre og må tegne skyboksen på nytt uten å tømme dybdebufferen. Komponenten kjører i redigeringsmodus, så du kan se resultatet direkte i editoren.
+En CVR Skybox Manipulator-komponent tegner skyboksen på nytt for ett kamera ved hjelp av en kommandobuffer. Du kan velge et eget materiale eller en egen mesh, angi utgangspunktet for parallakse og justere lokal posisjon, rotasjon og skalering. Komponenten egner seg for oppsett der flere kameraer gjengir bildet lagvis og skyboksen må tegnes på nytt uten at dybdebufferen tømmes. Siden komponenten også kjører i redigeringsmodus, kan du se resultatet direkte i Unity-editoren.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
 :::note
-Komponenten påvirker verken scenebelysningen eller global belysning (GI). Hvis du bare vil bytte skyboksmateriale, kan du bruke Unitys [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html)-komponent.
+Komponenten lar scenebelysningen og den globale belysningen (GI) være som før. Hvis du bare skal bytte skyboksmateriale, bruker du Unitys [Skybox](https://docs.unity3d.com/ScriptReference/Skybox.html)-komponent.
 :::
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `targetCamera` | `Camera` | Camera på samme GameObject når komponenten legges til | Kameraet som får endret skyboksen. Velg referansekameraet i [CVR World](cvr-world) for å påvirke spillerens kamera. Hvis feltet er tomt, deaktiverer komponenten seg selv. |
-| `useCustomSkyboxMaterial` | `bool` | `false` | Bruker `skyboxMaterial` i stedet for kameraets gjeldende skyboksmateriale. |
-| `skyboxMaterial` | `Material` | | Egendefinert skyboksmateriale. |
-| `useCustomSkyboxMesh` | `bool` | `false` | Bruker `skyboxMesh` i stedet for det innebygde kule- eller kubemeshet. |
-| `skyboxMesh` | `Mesh` | | Egendefinert skyboksmesh. |
-| `centerOnEye` | `float` | `1` | Med `0` sentreres skyboksen i origo, og med `1` sentreres den i kameraets øyeposisjon. Mellomverdier plasserer sentrum mellom de to punktene. Gyldig område er `0` til `1`. |
-| `originTransform` | `Transform` | | Utgangspunkt for parallakseeffekten. Bruker verdens origo hvis feltet er tomt. |
-| `alignToWorldSpace` | `bool` | `true` | Justerer skyboksen etter verdenskoordinatene i stedet for kameraets rotasjon. |
-| `localPosition` | `Vector3` | `(0, 0, 0)` | Forskyvning i posisjon relativt til kameraet og origo. |
-| `localRotation` | `Vector3` | `(0, 0, 0)` | Rotasjon i Euler-vinkler relativt til kameraet og origo. |
-| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skyboksens skalering. |
+| `targetCamera` | `Camera` | Camera-komponenten på samme GameObject ved oppretting | Kameraet skyboksen tilpasses for. Velg referansekameraet i [CVR World](cvr-world) hvis endringen skal gjelde spillerens kamera. Feltet er påkrevd, og komponenten deaktiverer seg selv hvis det står tomt. |
+| `useCustomSkyboxMaterial` | `bool` | `false` | Får komponenten til å bruke `skyboxMaterial` fremfor skyboksmaterialet kameraet allerede bruker. |
+| `skyboxMaterial` | `Material` | | Materialet som skal brukes til den egendefinerte skyboksen. |
+| `useCustomSkyboxMesh` | `bool` | `false` | Får komponenten til å bruke `skyboxMesh` fremfor den innebygde kule- eller kubemeshen. |
+| `skyboxMesh` | `Mesh` | | Den egendefinerte meshen for skyboksen. |
+| `centerOnEye` | `float` | `1` | Verdien `0` legger skyboksens sentrum i origo, mens `1` legger det i kameraets øyeposisjon. Verdier imellom gir et sentrum mellom de to punktene. Feltet godtar verdier fra `0` til `1`. |
+| `originTransform` | `Transform` | | Origo for parallakseeffekten. Hvis feltet står tomt, bruker komponenten origo i verdenskoordinater. |
+| `alignToWorldSpace` | `bool` | `true` | Retter inn skyboksen etter aksene i verdenskoordinater fremfor å følge kameraets rotasjon. |
+| `localPosition` | `Vector3` | `(0, 0, 0)` | Posisjonsforskyvning i forhold til kameraet og origo. |
+| `localRotation` | `Vector3` | `(0, 0, 0)` | Euler-vinkler for rotasjon i forhold til kameraet og origo. |
+| `localScale` | `Vector3` | `(0.5, 0.5, 0.5)` | Skalering av skyboksen. |
 
-## Gjengivelsesmoduser
+## Gjengivelsesmoduser [#render-modes]
 
-Feltene avgjør hvilket mesh som tegnes, og hvordan det tegnes.
+Innstillingene avgjør hvilken mesh komponenten tegner, og hvilke passeringer den bruker.
 
-| Modus | Når den brukes | Gjengivelse |
+| Modus | Vilkår | Gjengivelse |
 |---|---|---|
-| Seks sider (egendefinert mesh) | Egendefinert mesh er aktivert og har nøyaktig seks delmesh. | Hvert delmesh `i` tegnes med shaderens passering `i` så langt materialet har passeringer. |
-| Egendefinert | Egendefinert mesh er aktivert og har et annet antall delmesh. | Første delmesh tegnes med første passering. |
-| Seks sider (kube) | Egendefinert mesh er av, materialets shadernavn inneholder `6 Sided` eller `6Sided`, og materialet har minst seks passeringer. | Innebygd kubemesh med én passering per side. |
-| Kule | I alle andre tilfeller. | Innebygd skybokskule med første passering. |
+| Seks sider med egendefinert mesh | Den egendefinerte meshen er aktiv og har nøyaktig seks delmesher. | Komponenten tegner hver delmesh `i` med shaderens passering `i`, så langt materialet har passeringer. |
+| Egendefinert mesh | Den egendefinerte meshen er aktiv og har et annet antall delmesher. | Komponenten tegner den første delmeshen med den første passeringen. |
+| Seks sider med kube | Egendefinert mesh er slått av, shadernavnet inneholder `6 Sided` eller `6Sided`, og materialet har minst seks passeringer. | Komponenten tegner den innebygde kubemeshen med én passering per side. |
+| Kule | De øvrige vilkårene er ikke oppfylt. | Komponenten tegner den innebygde skybokskulen med den første passeringen. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Hvis `targetCamera` er referansekameraet i [CVR World](cvr-world), bytter spillet til spillerens aktive kamera når komponenten aktiveres.
+Når komponenten aktiveres med referansekameraet fra [CVR World](cvr-world) i `targetCamera`, erstatter spillet referansen med spillerens aktive kamera.
 
-Skyboksen tegnes via en kommandobuffer ved `CameraEvent.BeforeForwardOpaque`. Mens komponenten er aktivert, setter den `clearFlags` på målkameraet til `Nothing`. Den gjenoppretter den opprinnelige verdien når den deaktiveres. I VR med Single Pass Instanced tegnes skyboksen én gang per øye med øyets egen forskyvning, så den fortsatt ser ut til å ligge uendelig langt unna.
+Komponenten tegner skyboksen med en kommandobuffer ved `CameraEvent.BeforeForwardOpaque`. Så lenge komponenten er aktiv, holder den `clearFlags` på målkameraet satt til `Nothing`, og ved deaktivering gjenoppretter den den opprinnelige verdien. I VR med Single Pass Instanced tegner komponenten skyboksen én gang per øye med forskyvningen for det aktuelle øyet, slik at skyboksen fortsatt ser ut til å ligge uendelig langt unna.
 
-## Egenskaper for skripting
+## Egenskaper for skripting [#scripting-properties]
 
-Egenskapene `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrenset til `0` til `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` og `LocalScale` gir tilgang til feltene over. Når du setter en av dem, merkes kommandobufferen for gjenoppbygging. Når du setter en material- eller meshegenskap, tømmes også den tilhørende mellomlagrede verdien. Hvis du vil bygge opp bufferen på nytt uten å endre en egenskap, kan du kalle `ForceUpdate()`. Det tømmer begge mellomlagrene og bygger opp bufferen ved neste gjengivelse.
+Skript kan bruke `SkyboxMaterial`, `UseCustomSkyboxMaterial`, `SkyboxMesh`, `UseCustomSkyboxMesh`, `CenterOnEye` (begrenset til området fra `0` til `1`), `OriginTransform`, `AlignToWorldSpace`, `LocalPosition`, `LocalRotation` og `LocalScale` for å lese og endre feltene ovenfor. Når et skript setter en av egenskapene, registrerer komponenten at kommandobufferen må bygges opp på nytt. Når skriptet setter et materiale eller en mesh, tømmer komponenten også den tilhørende mellomlagrede verdien. Hvis du vil bygge opp kommandobufferen på nytt med de samme innstillingene, kaller du `ForceUpdate()`. Metoden tømmer begge mellomlagrene og sørger for at komponenten bygger opp bufferen på nytt ved neste gjengivelse.
 
-## Relatert
+## Relaterte komponenter [#related]
 
-Komponenten er `ABI.CCK.Components.CVRSkyboxManipulator` i `Assembly-CSharp.dll`. Se også [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) og [CVR World](cvr-world).
+Typen `ABI.CCK.Components.CVRSkyboxManipulator` ligger i `Assembly-CSharp.dll`. Se også [CVR Mirror](cvr-mirror), [CVR Camera Helper](cvr-camera-helper) og [CVR World](cvr-world).

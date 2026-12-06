@@ -1,36 +1,36 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Deprecated na spawnable para sa builder mode na nagti-tint lang ng mga renderer nito. Hindi ito na-implement sa client at wala ito sa allowlist."
+description: "Lumang spawnable para sa builder mode na kinukulayan lamang ang mga renderer nito. Hindi ito naipatupad sa client at wala ito sa allowlist."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-Ang CVR Builder Spawnable ay isang deprecated na component na naiwan mula sa builder mode na hindi nailabas. Para sa mga prop, gamitin ang [CVR Spawnable](cvr-spawnable).
+Hindi na inirerekomendang gamitin ang CVR Builder Spawnable, isang component mula sa builder mode na hindi kailanman nailabas. Para sa mga prop, gamitin ang [CVR Spawnable](cvr-spawnable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Hindi pinapayagan" variant="caution" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
-## Status
+## Katayuan [#status]
 
-Minamarkahan ng CCK ang class bilang `[CVRComponent(ComponentStatus.Deprecated)]` at itinatago ito sa menu na Add Component, na may komentong "Not implemented". Wala itong naka-serialize na field. Nasa `Reset()` lang ang logic nito sa CCK. Doon, inaalis ng component ang sarili nito kung may `CVRSpawnable` na sa GameObject. Wala ito sa allowlist ng content filter ng laro.
+Minamarkahan ng CCK ang class bilang `[CVRComponent(ComponentStatus.Deprecated)]` at itinatago ito sa menu na Add Component, na may komentong "Not implemented". Walang sine-serialize na field ang component at sa `Reset()` lamang ito may ginagawa. Inaalis nito ang sarili kapag may `CVRSpawnable` na sa GameObject. Wala ang component sa allowlist ng content filter ng laro.
 
-## Mga field sa laro
+## Mga field sa laro [#game-side-fields]
 
-Naka-declare pa rin sa class ng laro ang mga field sa ibaba. Walang paraan para i-set ang mga ito sa CCK dahil hindi nito sine-serialize ang mga field na ito.
+Nakadeklara pa rin sa class ng laro ang mga field sa ibaba, ngunit hindi sine-serialize ang mga ito sa bersiyon ng CCK kaya hindi rin doon maitatakda ang mga value.
 
 | Field                  | Uri      | Default    | Paglalarawan |
 |------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Flag ng builder. Wala nang ibang bahagi ng class na nagbabasa nito. |
-| `PrimaryColour`        | `string` | `#E100FF`  | Kulay sa HTML format na isinusulat sa `_PrimaryColor` at `_Color`. |
-| `SecondaryColour`      | `string` | `#E100FF`  | Kulay sa HTML format na isinusulat sa `_SecondaryColor` at `_EmissionColor`. |
-| `guid`                 | `string` | `""`       | ID ng asset. Wala nang ibang bahagi ng class na nagbabasa nito. |
-| `instanceId`           | `string` | `""`       | ID ng instance. Wala nang ibang bahagi ng class na nagbabasa nito. |
+| `allowGenerateTrigger` | `bool`   | `true`     | Flag ng builder na hindi binabasa ng ibang bahagi ng class. |
+| `PrimaryColour`        | `string` | `#E100FF`  | Kulay sa format na HTML na isinusulat sa `_PrimaryColor` at `_Color`. |
+| `SecondaryColour`      | `string` | `#E100FF`  | Kulay sa format na HTML na isinusulat sa `_SecondaryColor` at `_EmissionColor`. |
+| `guid`                 | `string` | `""`       | ID ng asset na hindi binabasa ng ibang bahagi ng class. |
+| `instanceId`           | `string` | `""`       | ID ng instance na hindi binabasa ng ibang bahagi ng class. |
 
-Pina-parse ng `SetColours(string primary, string secondary)` ang dalawang string gamit ang `ColorUtility.TryParseHtmlString`. Magte-throw ito ng exception kung may invalid na string at naglalapat ng `MaterialPropertyBlock` sa bawat child renderer kapag valid ang pareho. Tinatawag ito ng `Start()` gamit ang mga naka-save na kulay. Wala nang code para sa networking o sync sa class ng laro.
+Pina-parse ng `SetColours(string primary, string secondary)` ang dalawang string gamit ang `ColorUtility.TryParseHtmlString` at naglalabas ng exception kung may hindi valid sa dalawa. Kung parehong valid ang mga string, naglalapat ito ng `MaterialPropertyBlock` sa bawat renderer na child. Tinatawag ng `Start()` ang method gamit ang mga naka-save na kulay. Wala nang code para sa networking o pag-sync sa class ng laro.
 
-## Kaugnay na page
+## Kaugnay na pahina [#related]
 
-Tingnan ang [CVR Spawnable](cvr-spawnable).
+Tingnan din ang [CVR Spawnable](cvr-spawnable).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` sa `Assembly-CSharp.dll`.

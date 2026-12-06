@@ -1,85 +1,85 @@
 ---
 title: "Animator-parametrar"
-description: "Alla Animator-parametrar som ChilloutVR läser eller skriver på en avatar, från de 25 kärnparametrarna och hur de når andra spelare till prefixet # för lokala parametrar och åtkomst från skript."
+description: "Animator-parametrar som ChilloutVR läser eller skriver på avatarer, med de 25 kärnparametrarna, överföringen mellan spelare, prefixet # för lokala parametrar och åtkomst från skript."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 sourceHash: "627de9fda7c4"
 ---
 
-Spelet styr 25 parametrar i avatarens Animator. De finns i `AvatarDefinitions.CoreParameter`. Om du deklarerar en av dem med rätt namn och typ skriver spelet värdet åt dig. Parametrarna är skrivskyddade för skript, OSC och AAS-menyn. Hos andra spelare kommer värdena antingen från ditt rörelsepaket eller beräknas lokalt. Övriga parametrar synkroniseras via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
+Spelet styr de 25 kärnparametrar som listas i `AvatarDefinitions.CoreParameter` och skriver värdet till avatarens Animator när parametern är deklarerad med rätt namn och typ. Skript, OSC och AAS-menyn kan inte skriva till kärnparametrarna. Andra spelares klienter hämtar värdena ur bärarens rörelsepaket eller beräknar dem lokalt. Övriga parametrar synkroniseras via [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
 
-## Kärnparametrar
+## Kärnparametrar [#core-parameters]
 
-Alla 25 kärnparametrar är skrivskyddade för externa anrop som försöker ändra dem (se [Skrivning till parametrar](/avatars/parameter-setters/)). Spelet skriver till dem via typade egenskaper i `AvatarAnimatorManager`.
+De 25 kärnparametrarna är skrivskyddade för alla externa anrop (se [Skrivning till parametrar](/avatars/parameter-setters/)). Spelet uppdaterar dem självt via typade egenskaper i `AvatarAnimatorManager`.
 
-| Namn | Typ | Så når värdet andra spelare | Anmärkningar |
+| Namn | Typ | Värdets källa hos andra spelare | Betydelse |
 | --- | --- | --- | --- |
-| `MovementX` | `float` | rörelsepaket | Insignal för rörelse i sidled. För den lokala spelaren multipliceras insignalen med sprintmultiplikatorn och delas sedan med världens sprintmultiplikator. Gång hamnar därmed under `1.0` och sprint når `1.0`. |
-| `MovementY` | `float` | rörelsepaket | Insignal för rörelse framåt, med samma skalning. |
-| `Grounded` | `bool` | rörelseflagga | Sant när spelaren är på marken, simmar, sitter eller har pausat. |
-| `Crouching` | `bool` | rörelseflagga | Om spelaren hukar sig. |
-| `Prone` | `bool` | rörelseflagga | Om spelaren ligger ner. |
-| `Flying` | `bool` | rörelseflagga | Sant när spelaren flyger eller använder styrning i tyngdlöshet. |
-| `Sitting` | `bool` | rörelseflagga | Sant när spelaren sitter på en sittplats. |
-| `Swimming` | `bool` | rörelseflagga | Sant när kontrollern använder simanimationen. |
-| `GestureLeft` | `float` | rörelsepaket | Vänster handgest. Se [Handgester](/avatars/hand-gestures/). |
-| `GestureRight` | `float` | rörelsepaket | Höger handgest. |
-| `GestureLeftIdx` | `int` | beräknas lokalt | `Mathf.RoundToInt(GestureLeft)`. Skrivs varje gång `GestureLeft` skrivs. |
-| `GestureRightIdx` | `int` | beräknas lokalt | Samma beräkning för höger hand. |
-| `Toggle` | `int` | rörelsepaket (byte) | Valt växlingsläge, `0` till `7`. |
-| `Emote` | `int` | rörelsepaket (byte) | `0` betyder ingen emote. `1` till `8` spelar upp `Emote1` till `Emote8`. För den lokala spelaren återgår värdet till `0` efter 0,1 s. |
-| `CancelEmote` | `bool` | rörelseflagga | Sätts när en emote ska avbrytas. På andra spelares avatarer sätts den också varje gång spelaren rör sig. |
-| `AFK` | `bool` | rörelseflagga | Sant när VR:s AFK-detektering är på och spelaren har tagit av sig headsetet, eller när AFK-läget aktiveras manuellt. |
-| `IsLocal` | `bool` | beräknas lokalt | `true` på den lokala avataren och `false` på alla kopior hos andra spelare. |
-| `IsFriend` | `bool` | beräknas lokalt | Om spelaren som ser avataren är vän med den som bär den. Alltid `false` på den lokala avataren. |
-| `DistanceTo` | `float` | beräknas lokalt | Avståndet från den lokala spelaren till avataren i meter. `0` på den lokala avataren. |
-| `VisemeIdx` | `int` | beräknas lokalt | Aktuellt visem, `0` till `14`, från mottagarens egen läppsynk. |
-| `VisemeLoudness` | `float` | beräknas lokalt | Visemets ljudstyrka. Vid läppsynk med visem är värdet `1 - peak` när visemet är `0` (tystnad). Invertera värdet om du vill ha en kurva som stiger när spelaren talar. Med en enda blendshape eller ett käkben används vikten direkt. |
-| `VelocityX` | `float` | beräknas lokalt | Hastighet längs X-axeln i världens koordinater. Den lokala avataren använder kontrollerns hastighet och andra spelares avatarer använder rotens hastighet från nätverket. |
-| `VelocityY` | `float` | beräknas lokalt | Hastighet längs Y-axeln (lodrätt) i världens koordinater. |
-| `VelocityZ` | `float` | beräknas lokalt | Hastighet längs Z-axeln i världens koordinater. |
-| `IsAnimatorEnabled` | `bool` | beräknas lokalt | Sätts till `true` när en annan spelares avatar laddas och till `false` när spelet väljer att inte visa den (utanför synfältet, på grund av avstånd eller på grund av rang). Ge parametern standardvärdet `true`, eftersom spelet aldrig skriver till den på den lokala avataren. |
+| `MovementX` | `float` | rörelsepaket | Insignal för rörelse i sidled. För den lokala spelaren multiplicerar spelet insignalen med sprintmultiplikatorn och delar resultatet med världens sprintmultiplikator, så att värdet vid gång ligger under `1.0` och vid sprint når `1.0`. |
+| `MovementY` | `float` | rörelsepaket | Insignal för rörelse framåt, skalad på samma sätt som rörelse i sidled. |
+| `Grounded` | `bool` | rörelseflagga | Sant när spelaren har markkontakt, simmar, sitter eller har pausat. |
+| `Crouching` | `bool` | rörelseflagga | Anger om spelaren är i hukläge. |
+| `Prone` | `bool` | rörelseflagga | Anger om spelaren ligger ner. |
+| `Flying` | `bool` | rörelseflagga | Sant vid flygning eller när spelaren använder styrningen för tyngdlöshet. |
+| `Sitting` | `bool` | rörelseflagga | Sant så länge spelaren sitter på en sittplats. |
+| `Swimming` | `bool` | rörelseflagga | Sant så länge kontrollern använder simanimationen. |
+| `GestureLeft` | `float` | rörelsepaket | Gestvärde för vänster hand enligt [Handgester](/avatars/hand-gestures/). |
+| `GestureRight` | `float` | rörelsepaket | Gestvärde för höger hand. |
+| `GestureLeftIdx` | `int` | beräknas lokalt | Resultatet av `Mathf.RoundToInt(GestureLeft)` skrivs varje gång `GestureLeft` uppdateras. |
+| `GestureRightIdx` | `int` | beräknas lokalt | Beräknas på motsvarande sätt för höger hand. |
+| `Toggle` | `int` | rörelsepaket (byte) | Index för det valda växlingsläget, från `0` till `7`. |
+| `Emote` | `int` | rörelsepaket (byte) | Vid `0` spelas ingen emote upp, medan `1` till `8` spelar upp motsvarande klipp på platserna `Emote1` till `Emote8`. På den lokala avataren återgår värdet till `0` efter 0,1 s. |
+| `CancelEmote` | `bool` | rörelseflagga | Markeras när en emote ska avbrytas. För andra spelares avatarer sätts flaggan även när spelaren rör sig. |
+| `AFK` | `bool` | rörelseflagga | Sant när AFK-detektering i VR är aktiverad och spelaren inte har headsetet på sig, eller när spelaren växlar till AFK-läget manuellt. |
+| `IsLocal` | `bool` | beräknas lokalt | Har värdet `true` på den lokala avataren och `false` på varje kopia hos andra spelare. |
+| `IsFriend` | `bool` | beräknas lokalt | Anger om den som ser avataren är vän med spelaren som bär den. Värdet är alltid `false` på den lokala avataren. |
+| `DistanceTo` | `float` | beräknas lokalt | Avstånd i meter från den lokala spelaren till avataren, med värdet `0` på den lokala avataren. |
+| `VisemeIdx` | `int` | beräknas lokalt | Index för det aktuella visemet, från `0` till `14`, enligt mottagarens egen läppsynk. |
+| `VisemeLoudness` | `float` | beräknas lokalt | Visemets ljudstyrka. Vid läppsynk med visem används `1 - peak` när visemet är `0` (tystnad), så värdet behöver inverteras för en kurva som stiger när spelaren talar. I lägena för en enda blendshape respektive käkben används vikten direkt. |
+| `VelocityX` | `float` | beräknas lokalt | Hastighet längs X-axeln i världskoordinater. För den lokala avataren används kontrollerns hastighet. För andra spelares avatarer används rotobjektets hastighet från nätverket. |
+| `VelocityY` | `float` | beräknas lokalt | Hastighet längs den lodräta Y-axeln i världskoordinater. |
+| `VelocityZ` | `float` | beräknas lokalt | Hastighet längs Z-axeln i världskoordinater. |
+| `IsAnimatorEnabled` | `bool` | beräknas lokalt | Spelet sätter värdet till `true` när en annan spelares avatar läses in och till `false` så länge avataren döljs på grund av synfält, avstånd eller rang. Använd `true` som standardvärde eftersom spelet aldrig skriver till parametern på den lokala avataren. |
 
-:::note[Coming in public-nightly]
-Sedan bygge 27075534 (2026-12-02) håller spelet en egen kopia av varje kärnvärde och skriver det till Animator när avataren ställs in, när ett klipp har ersatts (sitt- eller dödsanimation), när humanoidavataren på en annan spelares avatar byts ut och när en dold avatar från en annan spelare blir synlig igen. Vid de tillfällena skrivs kontrollerns standardvärden för kärnparametrar över. Kopian börjar med `IsAnimatorEnabled` satt till `true` och `DistanceTo` till `-1`. Den lokala avataren får därför `IsAnimatorEnabled` satt till `true` när den ställs in och behöver inte längre förlita sig på standardvärdet som tabellen rekommenderar.
+:::note[Kommer i public-nightly]
+Sedan build 27075534 (2026-12-02) håller spelet en egen kopia av varje kärnvärde. Spelet skriver kopian till Animator när avataren konfigureras eller när ett ersättningsklipp för en sitt- eller dödsanimation har lagts in. För andra spelares avatarer sker det också när humanoidriggens avatarresurs byts ut eller när en dold avatar visas igen. Vid de tillfällena skriver spelet över kontrollerns standardvärden för kärnparametrarna. I spelets kopia är startvärdet för `IsAnimatorEnabled` satt till `true` och för `DistanceTo` till `-1`. Spelet sätter därför `IsAnimatorEnabled` till `true` när den lokala avataren konfigureras, så det rekommenderade standardvärdet i tabellen behövs inte längre.
 :::
 
-:::note[Coming in public-nightly]
-Sedan bygge 27075534 (2026-12-02) håller spelet reda på `GestureLeftIdx` och `GestureRightIdx` även om kontrollern inte deklarerar parametrarna. Därför rapporterar `Player.Core` i Lua dem alltid. Vid den vanliga uppdateringen varje bildruta beräknas `CancelEmote` för andra spelares avatarer lokalt. Värdet blir `true` bara medan en emote spelas upp och spelaren ger en rörelsesignal, förutsatt att ingen dödsanimation från strid spelas upp. Annars blir det `false`. Tidigare användes bärarens flagga. Spelet tvingar fortfarande värdet till `true` när en annan spelares dolda avatar visas igen, samt i början och slutet av en dödsanimation. Det värdet gäller tills den vanliga uppdateringen körs igen.
+:::note[Kommer i public-nightly]
+Sedan build 27075534 (2026-12-02) håller spelet reda på `GestureLeftIdx` och `GestureRightIdx` även när parametrarna saknas i kontrollern, så `Player.Core` rapporterar alltid båda värdena till Lua. För andra spelares avatarer beräknar mottagaren nu `CancelEmote` vid den ordinarie uppdateringen varje bildruta och använder därför inte längre bärarens flagga. Värdet blir `true` bara om en emote spelas upp, spelaren ger en insignal för rörelse och ingen dödsanimation från stridssystemet pågår. I övriga fall blir det `false`. Spelet sätter fortfarande värdet till `true` när en dold avatar från en annan spelare visas igen och när en dödsanimation börjar eller slutar. Värdet ligger då kvar tills den ordinarie uppdateringen körs igen.
 :::
 
-### Vad har ändrats?
+### Ändringar av kärnparametrarna [#what-changed]
 
-`Swimming`, `AFK` och `IsAnimatorEnabled` ingår nu bland kärnparametrarna. I tidigare spelbyggen var `Swimming` och `AFK` lokala och gick att skriva till. Nu är de skrivskyddade och når andra spelare via rörelseflaggorna. `IsAnimatorEnabled` är ny.
+`Swimming`, `AFK` och `IsAnimatorEnabled` ingår numera bland kärnparametrarna. I tidigare spelbuilds var `Swimming` och `AFK` skrivbara och gällde bara lokalt. Som kärnparametrar är de skrivskyddade och når andra spelare via rörelseflaggorna. `IsAnimatorEnabled` är en ny parameter.
 
-## Så når kärnvärdena andra spelare
+## Kärnvärden på andra spelares klienter [#how-core-values-reach-other-players]
 
-Ditt rörelsepaket innehåller `MovementX`, `MovementY`, `GestureLeft` och `GestureRight` som flyttal, `Emote` och `Toggle` som byte, och `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` och `AFK` som flaggbitar. Varje annan spelares klient skriver värdena till sin kopia av din avatar varje bildruta.
+Bärarens rörelsepaket innehåller `MovementX`, `MovementY`, `GestureLeft` och `GestureRight` som flyttal, `Emote` och `Toggle` som en byte vardera samt `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` och `AFK` som flaggbitar. Varje mottagande klient skriver värdena till sin kopia av avataren i varje bildruta.
 
-Varje mottagare beräknar själv resten utifrån sitt eget tillstånd. Det gäller `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` och `IsAnimatorEnabled`.
+Övriga värden beräknas av varje mottagare utifrån det lokala tillståndet. Det gäller `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` och `IsAnimatorEnabled`.
 
-Under en dödsanimation från strid väntar andra spelares klienter med att tillämpa `Grounded` och `Emote` från paketet tills animationen är klar.
+Vid en dödsanimation från stridssystemet väntar mottagarna med att tillämpa `Grounded` och `Emote` från rörelsepaketet tills animationen är klar.
 
-:::note[Coming in public-nightly]
-Sedan bygge 27075534 (2026-12-02) skickas biten för `CancelEmote` fortfarande i ditt rörelsepaket, men mottagarna tillämpar den inte längre. Varje mottagare beräknar själv `CancelEmote` utifrån om din emote spelas upp och om du rör dig. Parametern hör alltså till de lokalt beräknade värdena ovan.
+:::note[Kommer i public-nightly]
+Sedan build 27075534 (2026-12-02) bortser mottagarna från den bit för `CancelEmote` som fortfarande skickas i bärarens rörelsepaket. Varje mottagare beräknar i stället `CancelEmote` utifrån om en emote spelas upp på avataren och om spelaren rör sig. Parametern hör därmed till de värden som beräknas lokalt.
 :::
 
-## Prefixet `#` för lokala parametrar
+## Prefixet `#` för lokala parametrar [#local-only--prefix]
 
-En parameter vars namn börjar med `#` är lokal.
+Spelet behandlar varje parameter med `#` först i namnet som lokal.
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-Lokala parametrar och `Trigger`-parametrar synkroniseras aldrig och tar inget av AAS-budgeten. Låt namnet börja med `#` för menytillstånd, felsökningsreglage och annat som ska stanna på din klient.
+Varken lokala parametrar eller `Trigger`-parametrar synkroniseras, så de tar inga bitar ur AAS-budgeten. Använd prefixet `#` för menytillstånd, felsökningsreglage och andra värden som bara ska finnas på den egna klienten.
 
-## Synkronisering av övriga parametrar via AAS
+## Synkronisering av övriga parametrar via AAS [#everything-else-aas-sync]
 
-En parameter synkroniseras via Advanced Avatar Settings om den varken är lokal, en trigger eller en kärnparameter och inte styrs av en animationskurva. Advanced Avatar Settings måste vara aktiverat på `CVRAvatar` (`avatarUsesAdvancedSettings`) och parametern måste rymmas inom budgeten på 3200 bitar. Se [Synkronisering och profiler i AAS](/avatars/aas-bookkeeping/) för detaljer.
+Advanced Avatar Settings synkroniserar parametrar som varken är lokala, utlösarparametrar eller kärnparametrar och som inte styrs av en animationskurva. Det förutsätter att Advanced Avatar Settings är aktiverat i `CVRAvatar` (`avatarUsesAdvancedSettings`) och att parametern ryms inom budgeten på 3200 bitar. Villkoren beskrivs närmare i [Synkronisering och profiler i AAS](/avatars/aas-bookkeeping/).
 
-## Åtkomst från skript
+## Åtkomst från skript [#scripting-view]
 
-Lua-skript kan läsa vissa av värdena via `Player.Core` (se [PlayerAPI](/lua/api/player-api#core-parameters)). Det gäller `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` och `AFK`.
+För Lua-skript finns en del av kärnvärdena i `Player.Core` (se [PlayerAPI](/lua/api/player-api#core-parameters)). Dit hör `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` och `AFK`.
 
-`IsLocal`, `IsFriend`, `IsAnimatorEnabled` och `VelocityX/Y/Z` saknas i `Player.Core`. Om avataren deklarerar dem kan du läsa dem från avataren med `Avatar.GetParameterAsBool` eller `GetParameterAsFloat`.
+`IsLocal`, `IsFriend`, `IsAnimatorEnabled` och `VelocityX/Y/Z` ingår inte i `Player.Core`. Om parametrarna är deklarerade på avataren kan de läsas därifrån med `Avatar.GetParameterAsBool` eller `GetParameterAsFloat`.

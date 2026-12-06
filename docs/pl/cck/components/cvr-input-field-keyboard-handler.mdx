@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Określa, czy kliknięcie pola Input Field lub TMP Input Field w świecie otwiera wbudowaną klawiaturę ChilloutVR."
+description: "Steruje otwieraniem wbudowanej klawiatury ChilloutVR po kliknięciu pola Input Field lub TMP Input Field w świecie."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-Dodaj CVR Input Field Keyboard Handler obok `InputField` lub `TMP_InputField` w świecie, żeby ustawić reakcję na kliknięcie. Możesz otworzyć klawiaturę ekranową ChilloutVR lub pozwolić graczowi pisać bezpośrednio w polu.
+Dodaj CVR Input Field Keyboard Handler do obiektu z polem `InputField` lub `TMP_InputField` w świecie. Ustawienie komponentu decyduje, czy po kliknięciu pola otworzy się klawiatura ekranowa ChilloutVR, czy gracz będzie wpisywać tekst bezpośrednio w polu.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Dozwolone w propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Określa, czy kliknięcie pola otwiera wbudowaną klawiaturę. |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Sposób obsługi pola po kliknięciu, z wbudowaną klawiaturą lub bez niej. |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | Wartość | Działanie |
 |---------|-----------|
-| `OpenKeyboard` | Kliknięcie pola otwiera klawiaturę ChilloutVR z aktualną treścią pola. Zatwierdzenie wpisu na klawiaturze zapisuje treść z powrotem do pola. |
-| `Disabled` | Klawiatura ekranowa się nie otwiera. Gra odblokowuje kursor i blokuje własną obsługę klawiatury (ruch i skróty), żeby naciśnięcia klawiszy trafiały do pola. Zakończenie edycji (`onEndEdit`) przywraca poprzedni stan kursora i obsługę klawiatury przez grę. |
+| `OpenKeyboard` | Po kliknięciu klawiatura ChilloutVR otwiera się z tekstem odczytanym z pola, a po zatwierdzeniu gra zapisuje wynik edycji w polu. |
+| `Disabled` | Gra pomija klawiaturę ekranową, odblokowuje kursor i wyłącza sterowanie z klawiatury (ruch oraz skróty), aby naciśnięcia klawiszy trafiały do pola. Zakończenie edycji (`onEndEdit`) przywraca poprzedni stan kursora i sterowania. |
 
-## Działanie
+## Działanie [#behaviour]
 
-Komponent reaguje wyłącznie na kliknięcia lewym przyciskiem myszy w obiekt GameObject, do którego jest przypięty.
+Komponent reaguje wyłącznie na kliknięcie lewym przyciskiem myszy w obiekt GameObject, na którym się znajduje.
 
-W `Start` komponent zmienia ustawienie Multi Line Newline na Multi Line Submit. Wtedy Enter zatwierdza wpisaną treść zamiast wstawiać nowy wiersz. Działa to zarówno z polami TMP, jak i z polami starszego typu.
+W `Start` komponent przełącza pola korzystające z ustawienia Multi Line Newline na Multi Line Submit. Od tej chwili Enter zatwierdza tekst bez wstawiania nowego wiersza, zarówno w polach TMP, jak i w polach starszego typu.
 
-W trybie `OpenKeyboard` klawiatura dostaje aktualną treść pola, ustawienie trybu wielowierszowego i limit znaków. Jeśli tekst zastępczy korzysta ze starszego komponentu `Text`, klawiatura dostaje również ten tekst. Pole traci zaznaczenie po otwarciu klawiatury.
+W trybie `OpenKeyboard` komponent przekazuje klawiaturze treść pola, ustawienie trybu wielowierszowego i limit znaków, a jeśli tekst zastępczy pochodzi ze starszego komponentu `Text`, przekazuje także ten tekst. Z chwilą otwarcia klawiatury pole traci zaznaczenie.
 
-Jeśli obiekt GameObject ma oba typy pól, pierwszeństwo ma `TMP_InputField`. W obu przypadkach pole musi być aktywne i włączone.
+Jeśli obiekt GameObject zawiera oba typy pól, komponent wybiera `TMP_InputField`. Niezależnie od typu pole musi być aktywne i włączone.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Canvas Wrapper](cvr-canvas-wrapper) i [CVR Interactable](cvr-interactable).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRInputFieldKeyboardHandler` znajduje się w `Assembly-CSharp.dll`.

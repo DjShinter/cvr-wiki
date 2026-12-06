@@ -1,24 +1,24 @@
 ---
 title: Fillager
-description: Sådan gemmer verdensscripts filer på tværs af sessioner, sådan fungerer filformatet og den kvote, brugeren godkender, og her opstår der fejl i det nuværende klientbuild.
+description: Filformat og brugergodkendt kvote for data, som verdensscripts gemmer på tværs af sessioner, samt kendte fejl i det nuværende klientbuild.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
 sourceHash: "1c1571744847"
 ---
 
-Med et verdensscript kan du gemme data på tværs af sessioner. Det kan du ikke med scripts på props eller avatarer. Hver verden har sin egen mappe, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, under mappen med lokale programdata. Hver fil maskeres med XOR med en tilfældig nøgle på 128 byte. Du bruger filnavnet til opslag, mens filen på disken får en hashværdi som navn. I praksis fungerer det som et nøgle-værdi-lager. Kvoten fastsættes via verdenstilladelserne og er normalt 4 MB, medmindre du beder om mere.
+Kun verdensscripts kan gemme data på tværs af sessioner. Spillet gemmer filerne i en særskilt mappe for hver verden, `ChilloutVR/WorldData/{worldId}/LocalStorage/`, under lokale programdata og maskerer hver fil med XOR ved hjælp af en tilfældig nøgle på 128 byte. Scriptet slår en fil op ved navn, mens spillet bruger navnets hashværdi som filnavn på disken, så fillageret i praksis fungerer som et nøgle-værdi-lager. Verdenstilladelserne fastsætter kvoten, som er 4 MB, medmindre anmodningen angiver en højere værdi.
 
-## Forudsætninger
+## Forudsætninger [#prerequisites]
 
-Brug et verdensscript. Funktionerne i `FileStorage` findes kun i verdenslinkeren. På en prop eller avatar går alle kald til en tom stub, der returnerer en standardværdi.
+Fillageret kræver et verdensscript, fordi funktionerne i `FileStorage` kun findes i verdenslinkeren. På props og avatarer ender hvert kald i en tom stub, der blot returnerer en standardværdi.
 
-Brugeren skal også godkende verdenstilladelsen `FileStorageApiAllowed`. Indtil da kaster alle kald `WasmAccessDeniedException` med beskeden "File Storage API is currently not permitted." (se [Verdenstilladelser](world-permissions.md)). Alt, hvad du skriver, skal holde sig inden for den godkendte `FileStorageStorageLimit`.
+Indtil brugeren har givet verdenstilladelsen `FileStorageApiAllowed`, kaster hvert kald `WasmAccessDeniedException` med fejlmeddelelsen »File Storage API is currently not permitted.« (se [Verdenstilladelser](world-permissions.md)). Scriptet kan kun skrive data inden for den godkendte lagerkvote, `FileStorageStorageLimit`.
 
-I det nuværende klientbuild skal du også have `FileStorageReadRawFiles` for at oprette en fil. Uden tilladelsen giver opslag på et filnavn, der endnu ikke findes, intet resultat. Første kald til `WriteFile` med det navn kaster derfor `ArgumentNullException`. Se [Forskelle i det nuværende klientbuild](#differences-in-the-current-game-build).
+I det nuværende klientbuild kræver filoprettelse desuden `FileStorageReadRawFiles`. Uden tilladelsen finder et opslag på et nyt filnavn ingen fil, så det første kald til `WriteFile` med navnet kaster `ArgumentNullException`. Afsnittet [Forskelle i det nuværende klientbuild](#differences-in-the-current-game-build) beskriver, hvornår det sker.
 
-## Bed om tilladelse
+## Anmodning om tilladelse [#permission-request]
 
-I den nuværende CCK-stub er `WasmScripting.FileStorage` en enkel wrapper, der sender hvert kald direkte videre til `FileStorageManager`. Der er ingen hjælpefunktioner som `CanUseFileStorage` eller `RequestUseFileStorage`, så kald selv `WorldPermissions.Request`. Bed også om lov til at læse rå filer, så du kan oprette nye filer i det nuværende klientbuild.
+I den nuværende CCK-stub videresender `WasmScripting.FileStorage` alle kald direkte til `FileStorageManager`. Stubben har hverken hjælpefunktionen `CanUseFileStorage` eller `RequestUseFileStorage`, så kald selv `WorldPermissions.Request`. Medtag tilladelsen til at læse rå filer i anmodningen, så scriptet også kan oprette filer i det nuværende klientbuild.
 
 ```csharp
 var granted = WorldPermissions.CurrentPermissions;
@@ -38,7 +38,7 @@ byte[] save = FileStorage.FileExists("save.dat")
     : null; // no save yet, start from the initial state
 ```
 
-Håndter derefter `OnWorldPermissionsChanged`, så scriptet fortsætter, når brugeren har godkendt tilladelserne. Brugeren kan godkende lagring og samtidig afvise læsning af rå filer, så tjek begge flag.
+Håndtér derefter `OnWorldPermissionsChanged`, så scriptet kan fortsætte, hvor det slap, når brugeren har givet tilladelse. Kontrollér begge flag, da brugeren kan give adgang til fillageret og samtidig afslå læsning af rå filer.
 
 ```csharp
 void OnWorldPermissionsChanged()
@@ -48,27 +48,27 @@ void OnWorldPermissionsChanged()
 }
 ```
 
-## API-grænseflade
+## API-grænseflade [#api-surface]
 
-`FileStorageBindings` (i CCK hedder typen `WasmScripting.FileStorageBindings`) definerer elleve værtsfunktioner i importmodulet `CVR`. De bindes kun i verdenslinkeren. Hver funktion kontrollerer adgangen med `(Any, Any, Any)` og kalder derefter `FileStorageManager.CheckAPIAccess`.
+`FileStorageBindings` (i CCK `WasmScripting.FileStorageBindings`) definerer elleve værtsfunktioner i importmodulet `CVR`. Kun verdenslinkeren binder funktionerne, og hver funktion kontrollerer først adgangen med `(Any, Any, Any)` og kalder derefter `FileStorageManager.CheckAPIAccess`.
 
 | Gæstens API (`WasmScripting.FileStorage`) | Værtsimport | Bemærkninger |
 | --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Læser hele filen. Værten allokerer plads til resultatet i gæstens hukommelse. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Læser et udsnit. Giver et tomt resultat, hvis udsnittet går ud over filens slutning. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Erstatter filen og håndhæver kvoten. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Beregnet til at skrive ved en forskydning. I det nuværende klientbuild føjes data til slutningen (se nedenfor). |
+| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Læser hele filen, og værten allokerer plads til resultatet i gæstens hukommelse. |
+| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Læser et udsnit af filen. Resultatet er tomt, hvis udsnittet rækker ud over slutningen. |
+| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Erstatter filen, hvis skrivningen holder sig inden for kvoten. |
+| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Skal skrive data ved den angivne forskydning, men føjer dem i det nuværende klientbuild til slutningen af filen (se nedenfor). |
 | `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Omdøber inden for samme verden. Kaster `IOException`, hvis det nye navn allerede er i brug. |
+| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Omdøber filen inden for samme verden og kaster `IOException`, hvis det nye navn allerede er i brug. |
 | `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Returnerer alle navne. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Størrelsen i byte på disken, inklusive filhovedet i det nuværende klientbuild. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Antal byte, verdenen bruger. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Gældende kvote. |
+| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Returnerer alle filnavne. |
+| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Returnerer filens størrelse i byte på disken. I det nuværende klientbuild tæller filhovedet med. |
+| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Returnerer, hvor mange byte verdenen bruger. |
+| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Returnerer den aktuelle kvote. |
 
-Navne overføres mellem gæst og vært som UTF-8 (`WasmBindingUtils.ReadString`).
+Filnavnene er kodet som UTF-8 ved overførslen mellem gæst og vært (`WasmBindingUtils.ReadString`).
 
-## Filstruktur på disken
+## Filstruktur på disken [#on-disk-layout]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -78,7 +78,7 @@ Navne overføres mellem gæst og vært som UTF-8 (`WasmBindingUtils.ReadString`)
     {hash}.wasmdata          one committed file per entry
 ```
 
-`FileStorageManager` skriver hver `.wasmdata`-fil i dette format.
+`FileStorageManager` bruger følgende format til alle `.wasmdata`-filer.
 
 ```text
 [ 1 byte      ] filename length (N), limit 100 chars
@@ -87,77 +87,77 @@ Navne overføres mellem gæst og vært som UTF-8 (`WasmBindingUtils.ReadString`)
 [ remaining   ] data XOR-masked with the 128-byte key (repeating)
 ```
 
-Spillet skriver først til `{hash}.part.wasmdata`. Når skrivningen er færdig, sletter spillet den gamle `{hash}.wasmdata` og flytter den midlertidige fil på plads. Det sker også, hvis skrivningen kaster en undtagelse undervejs. En mislykket skrivning kan derfor efterlade en afkortet fil.
+Spillet skriver først til `{hash}.part.wasmdata`, hvorefter det sletter den gamle `{hash}.wasmdata` og flytter den midlertidige fil på plads. Fordi spillet også gør det, hvis skrivningen kaster en undtagelse undervejs, kan en mislykket skrivning efterlade en afkortet fil.
 
-`index.wasmdata` tæller med i kvoten og i grænsen på 1000 filer på samme måde som andre `.wasmdata`-filer. I det nuværende klientbuild lykkes indeksopslaget aldrig. Når en post matcher, stopper søgningen uden at finde filen, og spillet gennemgår i stedet mappen. Når spillet finder filen dér, skriver det endnu en post på (32 + navnets længde) × 2 + 2 byte i indekset dér, hvor læsningen stoppede. I et lille indeks er det sidst i filen, så indekset vokser. Hvis indekset er større end læsebufferen, eller hvis søgningen stoppede ved et tidligt match, kan posten overskrive eksisterende byte. Indekset giver derfor ingen pålidelig oversigt over dine filer, og hele dets størrelse tæller med i kvoten.
+`index.wasmdata` tæller med i kvoten og i grænsen på 1000 filer ligesom andre `.wasmdata`-filer. I det nuværende klientbuild finder spillet aldrig en fil via indekset. Når en post matcher, stopper opslaget uden resultat, og spillet gennemgår mappen i stedet. Finder spillet filen i mappen, skriver det en ny post på (32 + navnets længde) × 2 + 2 byte på det sted i indekset, hvor læsningen stoppede. Ved et lille indeks ligger det sted sidst i filen, så indekset vokser. Hvis indekset er større end læsebufferen, eller opslaget stoppede ved et match tidligere i filen, kan den nye post i stedet overskrive eksisterende byte. Indekset giver derfor ingen pålidelig oversigt over filerne, og hele dets størrelse tæller med i kvoten.
 
-## Filnavne
+## Filnavne [#addressing]
 
-Brug logiske navne som `"player_stats.bin"` eller `"session/last-run.json"`. Filen på disken får en enkelt hashværdi som navn, så en skråstreg i det logiske navn opretter ingen undermappe. Betragt det som ét fladt navnerum, og brug selve navnet til at gruppere filerne.
+Angiv et logisk filnavn som `"player_stats.bin"` eller `"session/last-run.json"`. Spillet gemmer hver fil under én hashværdi, så en skråstreg i det logiske navn opretter ingen undermappe. Alle filer ligger dermed i samme flade navnerum. Brug selve navnene til at gruppere dem.
 
-## Kvote
+## Kvote [#quota]
 
-En anmodning bruger som standard 4 MB (`FileStorageStorageLimit = 4194304` i `WorldPermissions` og i CCK-stubben). Hvis der aldrig er trådt en anmodning i kraft for en verden, er grænsen 0. Brugeren kan ændre grænsen første gang, spillet beder om tilladelse, eller senere i CVR's brugerflade, hvor der er 46 trin fra 1 KB til 16 GB.
+Standardkvoten i en anmodning er 4 MB (`FileStorageStorageLimit = 4194304` i `WorldPermissions` og CCK-stubben). For en verden, hvor ingen anmodning endnu er trådt i kraft, er kvoten 0. Brugeren kan justere kvoten i 46 trin fra 1 KB til 16 GB, enten første gang spillet beder om tilladelse eller senere i CVR's brugerflade.
 
-Hvis en skrivning vil bringe `sum(file sizes) + bufferSize` over `_maxSizeLimit`, kaster kaldet en undtagelse. `FileStorageManager.CheckCanWrite` gennemgår nemlig mappens indhold og afviser skrivningen. Forsøg på at oprette en ny `.wasmdata`-fil kaster også en undtagelse, hvis der allerede er 1000 filer (grænsen `MaxFileLimit = 1000`). `GetTotalCapacity()` returnerer den gældende kvote, og `GetTotalSize()` returnerer det aktuelle forbrug inklusive filhoveder og indeks.
+Hvis en skrivning vil bringe `sum(file sizes) + bufferSize` over `_maxSizeLimit`, afviser `FileStorageManager.CheckCanWrite` den med en undtagelse efter at have gennemgået mappens indhold. Forsøg på at oprette en ny `.wasmdata`-fil udløser også en undtagelse, hvis der allerede er 1000 filer (grænsen `MaxFileLimit = 1000`). `GetTotalCapacity()` angiver den gældende kvote, mens `GetTotalSize()` angiver forbruget inklusive filhoveder og indeks.
 
-## Rå filer
+## Rå filer [#raw-files]
 
-Med det andet flag, `FileStorageReadRawFiles`, kan verdenen læse rå filer, som brugeren selv har lagt i mappen (filer, scriptet ikke har skrevet). De tæller ikke med i kvoten. Det er beregnet til store, skrivebeskyttede indholdspakker, som brugeren selv vælger at lægge i mappen. Når scriptet skriver filer, gælder kvoten stadig.
+Det andet flag, `FileStorageReadRawFiles`, giver verdenen lov til at læse rå filer uden for kvoten. Det er filer, som brugeren selv har lagt i mappen, og som scriptet ikke har skrevet. Tilladelsen er beregnet til store, skrivebeskyttede indholdspakker, som brugeren bevidst lægger i mappen. Kvoten gælder stadig, når scriptet skriver filer.
 
-I det nuværende klientbuild viser `GetFiles` alle filer i `LocalStorage/`, der ikke ender på `.wasmdata`, uanset om brugeren har givet tilladelsen. Du kan kun læse dem ved navn, hvis flaget er slået til. Filerne regnes som `IsUserFile` og er hverken XOR-maskerede eller omfattet af kvoten. Kalder du `DeleteFile` eller `RenameFile` på en af dem, sletter eller flytter du brugerens fil.
+I det nuværende klientbuild viser `GetFiles` alle filer i `LocalStorage/`, hvis navn ikke ender på `.wasmdata`, uanset om brugeren har givet tilladelsen. Scriptet kan dog kun læse en sådan fil ved navn, hvis flaget er sat. Spillet behandler filerne som `IsUserFile`, så de hverken maskeres med XOR eller tæller med i kvoten. Et kald til `DeleteFile` eller `RenameFile` sletter eller flytter selve brugerens fil.
 
-## Forskelle i det nuværende klientbuild
+## Forskelle i det nuværende klientbuild [#differences-in-the-current-game-build]
 
-`FileStorageManager` i klientbuildet (public-scripting, build 27001621) er ældre end udgaven i CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity bruger CCK's udgave, så et script, der gemmer fint i Play Mode, kan stadig fejle i spillet. Gå efter kolonnen for klientbuildet, når du skriver dit script.
+Klientbuildet (public-scripting, build 27001621) bruger en ældre udgave af `FileStorageManager` end CCK 4.0.3-Preview.2-WASM. Testtilstanden i Unity-editoren bruger CCK's udgave, så et script kan gemme filer i Play Mode og alligevel fejle i spillet. Skriv derfor dit script efter kolonnen for klientbuildet.
 
 | Kald | Nuværende klientbuild | CCK 4.0.3-Preview.2-WASM i Unity-editoren |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` eller `RenameFile` med et nyt filnavn | Kaster `ArgumentNullException`, medmindre brugeren har godkendt `FileStorageReadRawFiles` | Opretter filen |
-| `WriteFile(name, bytes, offset)` med et nyt filnavn | Kaster en undtagelse med eller uden tilladelse til rå filer (`ArgumentNullException` eller `FileNotFoundException`) | Opretter filen |
-| `ReadFile(name)` eller `GetFileSize(name)` med et filnavn, der ikke findes | Kaster en undtagelse (`ArgumentNullException` uden tilladelse til rå filer, `FileNotFoundException` med tilladelsen) | Returnerer en tom fil eller `0` |
-| `DeleteFile(name)` med et filnavn, der ikke findes | Kaster `ArgumentNullException`, medmindre brugeren har givet tilladelse til rå filer | Gør ingenting |
-| `WriteFile(name, bytes, offset)` med `offset` over 0 | Beholder hele det gamle indhold og føjer `bytes` til sidst, uanset forskydningen | Kopierer de første `offset` byte (udfyldt med nuller, hvis forskydningen går ud over filens slutning), skriver `bytes` og beholder derefter resten af det gamle indhold |
-| `ReadFile(name, offset, 0)` med `offset` over 0 | Returnerer en tom fil | Læser fra `offset` til slutningen |
-| `GetFileSize(name)` | Størrelsen på disken, inklusive filhovedets 129 byte plus navnet | Kun datalængden |
-| `GetFiles()` | Viser også alle filer, der ikke ender på `.wasmdata`, uanset tilladelsen til rå filer | Viser kun brugerens filer, hvis brugeren har givet tilladelse til rå filer |
-| `GetTotalSize()` før et andet kald har oprettet `LocalStorage/` | Kaster `DirectoryNotFoundException` | Returnerer `0` |
-| `DeleteFile` eller `RenameFile` på en af brugerens rå filer | Sletter eller flytter filen | Kaster `UnauthorizedAccessException` |
-| Negativ `offset` eller `length` | Kontrollerer ikke værdien | Kaster `ArgumentOutOfRangeException` |
-| Navne med tegn uden for ASCII | Filen gemmes, men opslag finder den aldrig igen, fordi filhovedet gemmer antal tegn, og opslaget sammenligner det med antal byte i UTF-8 | Virker |
-| `index.wasmdata` | Bruges aldrig til at finde en fil, men kald, der finder en eksisterende fil, skriver til indekset, så det kan vokse, eller poster kan blive overskrevet | Bruges ikke |
+| `WriteFile(name, bytes)` eller `RenameFile` med et navn uden en tilhørende fil | Kaster `ArgumentNullException`, hvis brugeren ikke har givet `FileStorageReadRawFiles` | Opretter filen |
+| `WriteFile(name, bytes, offset)` med et navn uden en tilhørende fil | Kaster `ArgumentNullException` eller `FileNotFoundException`, uanset om brugeren har givet tilladelse til rå filer | Opretter filen |
+| `ReadFile(name)` eller `GetFileSize(name)` med et navn uden en tilhørende fil | Kaster `ArgumentNullException` uden tilladelse til rå filer og `FileNotFoundException` med tilladelsen | Returnerer henholdsvis en tom fil og `0` |
+| `DeleteFile(name)` med et navn uden en tilhørende fil | Kaster `ArgumentNullException`, hvis tilladelsen til rå filer mangler | Har ingen virkning |
+| `WriteFile(name, bytes, offset)`, når `offset` er større end 0 | Bevarer hele det eksisterende indhold og føjer `bytes` til slutningen uanset forskydningen | Kopierer de første `offset` byte og udfylder med nuller, hvis forskydningen går ud over filens slutning. Derefter skriver kaldet `bytes` og bevarer resten af det eksisterende indhold |
+| `ReadFile(name, offset, 0)`, når `offset` er større end 0 | Returnerer en tom fil | Læser fra `offset` til filens slutning |
+| `GetFileSize(name)` | Returnerer filens størrelse på disken inklusive filhovedets 129 byte og filnavnet | Returnerer kun datalængden |
+| `GetFiles()` | Medtager alle filer, hvis navn ikke ender på `.wasmdata`, uanset tilladelsen til rå filer | Medtager kun brugerens filer, hvis der er givet tilladelse til rå filer |
+| `GetTotalSize()`, før et andet kald har oprettet `LocalStorage/` | Kaster `DirectoryNotFoundException` | Returnerer `0` |
+| `DeleteFile` eller `RenameFile` på en rå fil, som brugeren har lagt i mappen | Sletter eller flytter brugerens fil | Kaster `UnauthorizedAccessException` |
+| Negativ værdi for `offset` eller `length` | Værdien kontrolleres ikke | Kaster `ArgumentOutOfRangeException` |
+| Filnavne med tegn uden for ASCII | Spillet gemmer filen, men finder den aldrig igen, fordi filhovedet angiver antallet af tegn, mens opslaget sammenligner med antallet af byte i UTF-8 | Understøttes |
+| `index.wasmdata` | Spillet finder aldrig en fil via indekset, men skriver til det, når et kald finder en eksisterende fil. Indekset kan derfor vokse, og gamle poster kan blive overskrevet | CCK bruger ikke indekset |
 
-Indtil et klientbuild bruger den nyere kode, skal du anmode om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`. Brug kun ASCII i filnavne. Kald `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile`. Ét kald til `FileExists` opretter også den mappe, som `GetTotalSize` skal bruge. Tjek begge flag, før du opretter en fil, og skriv hele filen på ny med `WriteFile(name, bytes)` frem for at ændre en del af den ved en forskydning. Vil du føje data til slutningen, så opret filen med `WriteFile(name, bytes)`, og brug først `WriteFile(name, bytes, GetFileSize(name))`, når filen findes. Det virker i klientbuildet, fordi enhver forskydning over 0 føjer data til slutningen.
+Indtil klienten bruger den nyere kode, skal scriptet anmode om `FileStorageReadRawFiles` sammen med `FileStorageApiAllowed`. Brug kun ASCII-tegn i filnavne, og kald `FileExists` før `ReadFile`, `GetFileSize` eller `DeleteFile`. Ét kald til `FileExists` opretter også den mappe, som `GetTotalSize` kræver. Kontrollér begge flag, før scriptet opretter en fil. Skal scriptet ændre data ved en bestemt forskydning, så skriv hele filen igen med `WriteFile(name, bytes)`. Hvis scriptet skal føje data til slutningen, så opret først filen med `WriteFile(name, bytes)`, og brug først `WriteFile(name, bytes, GetFileSize(name))`, når filen findes. Det virker i klientbuildet, fordi en forskydning over 0 altid får kaldet til at skrive sidst i filen.
 
-## Atomicitet
+## Atomicitet [#atomicity]
 
-Når du skriver en hel fil, går data først til en midlertidig fil. I det nuværende klientbuild sletter spillet dog den gamle fil, før det flytter den midlertidige fil på plads, og flytningen sker også efter en mislykket skrivning. Behold en ekstra kopi, eller læg en versionsbyte i dataene, hvis det er vigtigt at undgå at miste en gemmefil. Delvise skrivninger er heller ikke atomare.
+Når scriptet skriver en hel fil, går dataene først til en midlertidig fil. Det nuværende klientbuild sletter den gamle fil, før det flytter den midlertidige fil på plads, og flytter den også, hvis skrivningen mislykkes. Hvis det er vigtigt at undgå tab af en gemmefil, så behold en ekstra kopi, eller gem en versionsbyte sammen med dataene. Delvise skrivninger er heller ikke atomare.
 
-## Sikkerhed
+## Sikkerhed [#security]
 
-Fillageret er ikke kryptografisk sikkert. XOR med en nøgle på et kendt sted i filen skjuler kun dataene, og enhver med adgang til filsystemet kan læse dem. Brug lageret til almindelig gemt tilstand, og hold loginoplysninger, tokens og andre hemmeligheder ude af det.
+Fillageret giver ingen kryptografisk beskyttelse, for en XOR-nøgle på et kendt sted i filen slører blot dataene. Alle med adgang til filsystemet kan derfor læse dem. Brug fillageret til almindelige tilstandsdata, og hold loginoplysninger, tokens og andre hemmeligheder uden for lageret.
 
-Indholdet hører til mappen `{worldId}`. Hver verden har derfor sin egen kvote og sit eget navnerum.
+Dataene er knyttet til mappen `{worldId}`, så hver verden har sin egen kvote og sit eget navnerum.
 
-## Arbejd med binære data
+## Binære data [#working-with-binary-data]
 
-Filerne består af byte uden typeoplysninger, så du vælger selv serialiseringsformatet.
+Da fillageret kun gemmer en række byte uden typeoplysninger, vælger du selv formatet til serialisering.
 
 | Data | Format |
 |------|--------|
-| Små mængder struktureret tilstand | JSON (tilgængelig via .NET `System.Text.Json`). |
-| Fast binært format | `BinaryWriter` / `BinaryReader` eller `MemoryMarshal.AsBytes`. |
-| Arrays af primitive typer | Brug `MemoryMarshal.AsBytes` alene, så du hurtigt kan genbruge dataene. |
+| Små mængder strukturerede tilstandsdata | JSON via .NET-biblioteket `System.Text.Json`. |
+| Data i et fast binært format | `BinaryWriter` og `BinaryReader` eller `MemoryMarshal.AsBytes`. |
+| Arrays med værdier af primitive typer | `MemoryMarshal.AsBytes` alene, så dataene hurtigt kan genbruges. |
 
-## Kilde
+## Kilde [#source]
 
 | Type | Rolle |
 |------|------|
-| `FileStorageManager` | XOR-format på disken, håndhævelse af kvoten, højst 1000 filer og højst 100 tegn pr. filnavn. |
-| `FileStorageBindings` | Værtsbindinger (11 funktioner). |
-| `CVRFile` | Wrapper til returværdien i gæsten (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Adapter til gæsten. |
+| `FileStorageManager` | XOR-formatet på disken og håndhævelse af kvoten og grænserne på 1000 filer og 100 tegn pr. filnavn. |
+| `FileStorageBindings` | Bindinger til de 11 værtsfunktioner. |
+| `CVRFile` | Type, der samler returdataene til gæsten (`byte[] Bytes`, `int Length`). |
+| `WasmScripting.FileStorage` | Adapter, som gæsten kalder. |
 
-## Se også
+## Relaterede sider [#related]
 
-[Verdenstilladelser](world-permissions.md) gennemgår tilladelsesflaget og skyderen til kvoten, og [Tilladelser](permissions.md) forklarer, hvorfor API'et kun findes i verdener. Eksemplet [Notesblok med fillager](examples/05-file-storage-notepad.md) viser, hvordan det hele hænger sammen.
+[Verdenstilladelser](world-permissions.md) beskriver tilladelsesflaget og skyderen, som brugeren indstiller kvoten med, mens [Tilladelser](permissions.md) forklarer, hvorfor fillagerets API kun er tilgængeligt i verdener. Eksemplet [Notesblok med fillager](examples/05-file-storage-notepad.md) viser funktionerne i brug.

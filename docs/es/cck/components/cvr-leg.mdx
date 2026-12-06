@@ -1,80 +1,80 @@
 ---
 title: "CVR Leg"
-description: "Pata de marcha procedural con Final IK que busca dónde pisar lanzando rayos, se alinea con el suelo y aplica una fuerza de apoyo a un Rigidbody vinculado."
+description: "Pata de movimiento procedural que usa Final IK, lanza rayos para colocar el pie, lo alinea con el suelo y aplica fuerza de apoyo a un Rigidbody vinculado."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-CVR Leg genera el movimiento de una pata para criaturas y máquinas con patas. Usa Final IK para resolver una cadena de huesos, lanza un rayo para ubicar el pie y da un paso cuando el cuerpo se aleja demasiado. También puede sostener un Rigidbody mediante un [CVR Movement Driver](cvr-movement-driver).
+CVR Leg genera el movimiento de una pata para criaturas y máquinas caminantes. Para colocar el pie, el componente resuelve la cadena de huesos con Final IK y localiza el punto de apoyo con un rayo. La pata da un paso cuando el cuerpo se aleja demasiado de ese punto y también puede sostener un Rigidbody a través de un [CVR Movement Driver](cvr-movement-driver).
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Permitido en avatares, props y mundos" variant="success" />
 
-## Campos de configuración
-
-| Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `Segments` | `List<Transform>` | vacío | Cadena de IK ordenada de la cadera al pie. Se añade a un solucionador `CCDIK` en `Awake`. |
-| `HasFoot` | `bool` | `false` | Trata el último segmento como pie y lo alinea con el suelo después de resolver la cinemática inversa. |
-| `FootThickness` | `float` | `0` | Separa el objetivo de IK del punto de impacto en la dirección del eje vertical del pie. |
-| `layerMask` | `LayerMask` | ninguno | Capas que pueden detectar los rayos para el paso y el apoyo. Los rayos ignoran los colisionadores configurados como activadores. |
-| `LinkedRigidBody` | `Rigidbody` | ninguno | Cuerpo cuya velocidad se usa para adelantar el punto de apoyo del próximo paso. |
-
-## Campos de la marcha
+## Campos de configuración [#setup-fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `LegForce` | `float` | `10000` | Fuerza máxima hacia arriba que se aplica al Rigidbody controlado mientras la pata está apoyada y no está dando un paso. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Desplazamiento local desde la raíz de la pata hasta el punto de reposo del pie. También marca la dirección del rayo y su longitud fija la altura del cuerpo sobre el suelo. |
-| `StepAreaRadius` | `float` | `0.5` | Distancia que puede alejarse el pie del punto de reposo antes de iniciar otro paso. |
-| `StepSpeed` | `float` | `5` | Avance del paso por segundo. A mayor valor, más rápido es el paso. |
-| `StepHeight` | `float` | `0.25` | Altura máxima del paso en metros. |
-| `YOffset` | `AnimationCurve` | ver descripción | Arco del paso. En `Awake` se sustituye por `(0,0) (0.5,1) (1,0)`, así que la curva serializada no tiene efecto. |
-| `minDelay` | `float` | `0.2` | Tiempo mínimo en segundos entre dos pasos de esta pata. |
-| `footRotationSpeed` | `float` | `10` | Rapidez con que el pie se orienta hacia la normal del suelo. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Multiplicador de la velocidad de `LinkedRigidBody` al calcular dónde dar el siguiente paso. |
-| `BipedalMode` | `bool` | `false` | También da un paso cuando el pie se aleja del nuevo punto del suelo más de un 25 % de `StepAreaRadius`. Esto permite una marcha bípeda más ajustada. |
+| `Segments` | `List<Transform>` | vacío | Huesos de la cadena de cinemática inversa (IK), en orden de la cadera al pie. El solucionador `CCDIK` recibe la cadena en `Awake`. |
+| `HasFoot` | `bool` | `false` | Hace que la pata trate el último segmento como un pie y lo alinee con el suelo una vez resuelta la cinemática inversa. |
+| `FootThickness` | `float` | `0` | Eleva el objetivo de IK desde el punto de impacto a lo largo del eje vertical del pie. |
+| `layerMask` | `LayerMask` | ninguna | Capas que se tienen en cuenta al lanzar los rayos para calcular el paso y el apoyo. Los rayos pasan por alto los colisionadores de activación. |
+| `LinkedRigidBody` | `Rigidbody` | ninguno | Cuerpo rígido cuya velocidad se usa para adelantar el punto de apoyo del siguiente paso. |
 
-## Campos de coordinación
+## Campos de la marcha [#stepping-fields]
+
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `LegForce` | `float` | `10000` | Fuerza ascendente máxima que recibe el Rigidbody controlado cuando la pata está apoyada en el suelo y en reposo. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Desplazamiento en el espacio local entre la raíz de la pata y la posición de reposo del pie. El vector también indica la dirección del rayo y su longitud fija la altura del cuerpo sobre el suelo. |
+| `StepAreaRadius` | `float` | `0.5` | Distancia máxima que puede alejarse el pie de su posición de reposo antes de que la pata inicie un paso. |
+| `StepSpeed` | `float` | `5` | Avance del paso por segundo. Cuanto mayor es el valor, antes termina el paso. |
+| `StepHeight` | `float` | `0.25` | Altura que alcanza el pie en el punto más alto del paso, en metros. |
+| `YOffset` | `AnimationCurve` | ver descripción | Curva que define el arco del paso. En `Awake` el componente la sustituye por `(0,0) (0.5,1) (1,0)`, por lo que la curva serializada no surte efecto. |
+| `minDelay` | `float` | `0.2` | Intervalo mínimo, en segundos, entre dos pasos de la misma pata. |
+| `footRotationSpeed` | `float` | `10` | Rapidez con la que el pie gira para orientarse hacia la normal del suelo. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Factor por el que se multiplica la velocidad de `LinkedRigidBody` al determinar el punto de apoyo del siguiente paso. |
+| `BipedalMode` | `bool` | `false` | Para ajustar la marcha bípeda, la pata también inicia un paso cuando la distancia del pie al nuevo punto de apoyo supera el 25 % de `StepAreaRadius`. |
+
+## Campos de coordinación [#coordination-fields]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `OppositSide` | `CVRLeg` | Esta pata espera a que la pata opuesta termine su paso antes de iniciar el suyo. |
-| `NeighbourA` | `CVRLeg` | Aplica la misma espera para una pata vecina. |
-| `NeighbourB` | `CVRLeg` | Aplica la misma espera para una segunda pata vecina. |
+| `OppositSide` | `CVRLeg` | Impide que esta pata inicie un paso mientras la pata opuesta está dando el suyo. |
+| `NeighbourA` | `CVRLeg` | Aplica la misma restricción a una pata vecina. |
+| `NeighbourB` | `CVRLeg` | Aplica la misma restricción a una segunda pata vecina. |
 
-## Campos del objetivo externo
+## Campos del objetivo externo [#external-target-fields]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `useTargetLocation` | `bool` | Desactiva los pasos automáticos y hace que la pata siga `inputTargetLocation`. |
-| `inputTargetLocation` | `Transform` | Objetivo de IK mientras `useTargetLocation` está activo. Puede ser una transformación animada. |
-| `outputTargetLocation` | `Transform` | En modo automático se mueve al objetivo de IK actual en cada paso de física. Puedes usarlo para acoplar efectos al pie. |
+| `useTargetLocation` | `bool` | Sustituye los pasos automáticos por el seguimiento de `inputTargetLocation`. |
+| `inputTargetLocation` | `Transform` | Objetivo de IK cuando `useTargetLocation` está activo. Puede ser, por ejemplo, una transformación animada. |
+| `outputTargetLocation` | `Transform` | En modo automático, sigue el objetivo de IK en cada paso de física para que se puedan acoplar efectos al pie. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En cada `FixedUpdate`, la pata lanza un rayo desde su raíz en la dirección que resulta de sumar a `StepAreaOffset` la velocidad multiplicada por su factor. El rayo alcanza hasta cuatro veces la longitud del desplazamiento. Si el objetivo actual del pie está a más de `StepAreaRadius` de donde debería estar, la pata da un paso hacia el punto de impacto. Espera si ya está dando un paso, si han pasado menos de `minDelay` segundos desde el último paso o si una pata vinculada está dando un paso.
+En cada `FixedUpdate`, la pata lanza un rayo desde su raíz en la dirección que resulta de sumar a `StepAreaOffset` la velocidad multiplicada por su factor. El rayo tiene un alcance de hasta cuatro veces la longitud del desplazamiento. Si el objetivo actual del pie se aleja más de `StepAreaRadius` de la posición prevista, la pata inicia un paso hacia el punto de impacto, siempre que no esté dando ya un paso, que hayan transcurrido al menos `minDelay` segundos desde el último y que ninguna pata vinculada esté dando un paso.
 
-Durante el paso se interpola linealmente el objetivo entre el punto anterior y el nuevo. Para dibujar el arco se suma `YOffset` multiplicado por `StepHeight`. Si `HasFoot` está activo, después de resolver la cinemática inversa el pie gira hacia una normal suavizada del suelo.
+Durante el paso, el componente interpola linealmente la posición del objetivo entre el punto anterior y el nuevo, y le suma el producto de `YOffset` por `StepHeight` para trazar el arco. Con `HasFoot` activo, el pie gira hacia una normal suavizada del suelo una vez resuelta la cinemática inversa.
 
-Un [CVR Movement Driver](cvr-movement-driver) llama a `ApplyForce` en cada una de sus patas. Si una pata está apoyada y no está dando un paso, empuja el cuerpo hacia arriba con una fuerza de hasta `LegForce`. Para ello usa un controlador PID que intenta mantener la distancia al punto de impacto igual a la longitud de `StepAreaOffset`.
+Un [CVR Movement Driver](cvr-movement-driver) llama a `ApplyForce` en cada una de sus patas. Si una pata está apoyada y no está dando un paso, empuja el cuerpo hacia arriba con una fuerza de hasta `LegForce`. Para regularla, un controlador PID procura que la distancia al punto de impacto coincida con la longitud de `StepAreaOffset`.
 
-Un [CVR Parameter Stream](cvr-parameter-stream) puede leer `LegIsOnGround` de una pata situada por encima en la jerarquía.
+Un [CVR Parameter Stream](cvr-parameter-stream) puede leer `LegIsOnGround` de una pata situada en un objeto antecesor en la jerarquía.
 
-## Métodos
+## Métodos [#methods]
 
 | Miembro | Descripción |
 |---------|-------------|
-| `isStepping` | Verdadero mientras la pata da un paso. |
-| `IsFootOnGround()` | Verdadero cuando acaba el paso y el pie está apoyado. |
-| `SetUseTargetLocation(bool)` | Activa o desactiva `useTargetLocation`, por ejemplo, desde un UnityEvent. |
-| `ApplyForce(Rigidbody)` | Aplica la fuerza de apoyo. Lo llama el controlador de movimiento. |
-| `UpdateIK(Vector3)` | Ejecuta la lógica del paso. Se llama en cada `FixedUpdate`. |
+| `isStepping` | Tiene un valor verdadero mientras la pata está dando un paso. |
+| `IsFootOnGround()` | Devuelve un valor verdadero cuando el paso ha terminado y el pie está apoyado. |
+| `SetUseTargetLocation(bool)` | Permite activar o desactivar `useTargetLocation`, por ejemplo, desde un UnityEvent. |
+| `ApplyForce(Rigidbody)` | El controlador de movimiento llama a este método para aplicar la fuerza de apoyo. |
+| `UpdateIK(Vector3)` | Ejecuta la lógica del paso en cada `FixedUpdate`. |
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) y [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+[CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) y [CVR IK Hinge Limit](cvr-ik-hinge-limit).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRLeg` en `Assembly-CSharp.dll`.
+La clase `ABI.CCK.Components.CVRLeg` está en `Assembly-CSharp.dll`.

@@ -1,11 +1,11 @@
 ---
-title: "Cubo juguetón"
-description: "Un script para objetos generables que hace girar su GameObject alrededor de un eje aleatorio y lo mueve a un punto cercano al azar cada 10 segundos."
+title: "Cubo inquieto"
+description: "Script de prop que hace girar el GameObject en torno a un eje aleatorio y lo desplaza a un punto cercano elegido al azar cada 10 segundos."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Este script hace girar el GameObject alrededor de un eje aleatorio. Cada 10 segundos lo mueve a un punto al azar cerca de su posición inicial y elige un nuevo eje de giro. También fuerza la sincronización del objeto generable en cada fotograma. Añade el script a un componente `CVRLuaClientBehaviour` dentro de un objeto generable.
+Este script hace girar el GameObject en torno a un eje aleatorio. Cada 10 segundos, lo desplaza a un punto elegido al azar cerca de su posición inicial y cambia el eje de giro. Además, fuerza la sincronización del prop en cada fotograma. Para usarlo, se añade a un componente `CVRLuaClientBehaviour` dentro de un prop.
 
 ```lua
 -- From scripting team meeting notes:

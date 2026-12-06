@@ -1,13 +1,13 @@
 ---
-title: "Images de profil et d’avatar"
-description: "Récupérez l’image de profil du joueur local et celle de son avatar, puis affichez-les sur deux plans."
+title: "Affichage des images de profil et d’avatar"
+description: "Un script qui récupère l’image de profil du joueur local et celle de son avatar pour les afficher sur deux plans."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Ce script demande l’image de profil du joueur local et celle de son avatar actuel, puis affiche chacune sur un plan dans la scène.
+Le script demande l’image de profil du joueur local et celle de l’avatar qu’il porte, puis affiche chacune sur un plan distinct dans la scène.
 
-Créez deux plans, un pour chaque image, puis ajoutez leurs composants Mesh Renderer au champ Bound Objects du script sous les noms `playerMeshRenderer` et `avatarMeshRenderer`. Liez directement les composants Mesh Renderer. Dans l’Inspector, une liaison correcte affiche l’icône du composant Mesh Renderer à côté de l’entrée. Si vous liez les GameObjects, appelez `GetComponent` sur chacun pour récupérer son Mesh Renderer.
+Créez un plan pour l’image de profil et un autre pour celle de l’avatar, puis liez directement leurs composants Mesh Renderer dans le champ Bound Objects du script, sous les noms `playerMeshRenderer` et `avatarMeshRenderer`. Dans l’Inspector, vérifiez que chaque entrée affiche bien l’icône du composant Mesh Renderer. Si une entrée affiche l’icône d’un GameObject, elle pointe vers l’objet lui-même. Dans ce cas, appelez `GetComponent` sur chaque GameObject lié pour récupérer le composant Mesh Renderer correspondant.
 
 ```lua
 UnityEngine = require "UnityEngine"

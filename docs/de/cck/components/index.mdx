@@ -1,157 +1,157 @@
 ---
 title: "Komponentenreferenz"
-description: "Alle CVR-Komponenten in CCK 4.0.3 nach Einsatzzweck, mit Angaben dazu, wo das Spiel sie zulässt und ob sie veraltet sind."
+description: "Referenz aller Komponenten in CCK 4.0.3, nach Einsatzzweck gegliedert, mit zulässigen Inhaltstypen und Hinweisen zu veralteten Komponenten."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Hier findest du alle Komponenten des Content Creation Kit (CCK 4.0.3) nach Einsatzzweck sortiert, jeweils mit einem Link zur Detailseite. Die Spalte „Zulässig in“ richtet sich nach dem Inhaltsfilter des Spiels. Ist eine Komponente für einen Inhaltstyp unzulässig, entfernt das Spiel sie beim Laden. Dadurch kann sie im Editor funktionieren und im Spiel wirkungslos bleiben.
+Die Tabellen führen alle Komponenten des Content Creation Kit (CCK 4.0.3) nach Einsatzzweck auf und verweisen jeweils auf die zugehörige Detailseite. Die Angaben in der Spalte „Zulässig in“ stammen aus dem Inhaltsfilter des Spiels. Weil das Spiel beim Laden alle Komponenten entfernt, die für den jeweiligen Inhaltstyp unzulässig sind, kann eine Komponente im Editor funktionieren und im Spiel ohne Wirkung bleiben.
 
-<Aside type="tip" title="Wo fängst du an?">
-Wenn du zum ersten Mal einen Avatar, eine Welt oder ein Prop einrichtest, fang mit der jeweiligen Kernkomponente an. Du brauchst `CVRAvatar`, `CVRWorld` oder `CVRSpawnable`. Jede davon ist für ihren Inhaltstyp erforderlich und bindet alles Weitere ein, was du brauchst.
+<Aside type="tip" title="Kernkomponenten für den Einstieg">
+Die Einrichtung eines Avatars, einer Welt oder eines Props beginnt mit der für den Inhaltstyp erforderlichen Kernkomponente `CVRAvatar`, `CVRWorld` oder `CVRSpawnable`, die alle weiteren benötigten Bestandteile einbindet.
 </Aside>
 
-In der Spalte „Zulässig in“ findest du Avatare, Lokaler Avatar (nur der Avatar, den du gerade trägst), Props und Welten. Bei „Nicht zulässig“ entfernt das Spiel die Komponente beim Laden. Bei „Nur im Editor“ entfernt das CCK sie beim Build.
+Die Spalte „Zulässig in“ unterscheidet zwischen „Avatare“, „Lokaler Avatar“ (nur der aktuell getragene Avatar des lokalen Spielers), „Props“ und „Welten“. Mit „Nicht zulässig“ gekennzeichnete Komponenten entfernt das Spiel beim Laden, Komponenten mit dem Eintrag „Nur im Editor“ entfernt das CCK bereits beim Build.
 
-## Kernkomponenten
-
-| Komponente | Zulässig in | Zweck |
-|------------|-------------|-------|
-| [CVR Avatar](cvr-avatar) | Avatar-Wurzelobjekt | Definiert das Wurzelobjekt des Avatars und legt Blickposition, Sprachposition, Viseme, Blinzeln und Advanced Avatar Settings fest. |
-| [CVR World](cvr-world) | Welten | Definiert das Wurzelobjekt der Welt und legt Spawnpunkte, Respawn-Höhe, Referenzkamera und Weltregeln fest. |
-| [CVR Spawnable](cvr-spawnable) | Prop-Wurzelobjekt, Welten | Definiert das Wurzelobjekt eines Props und verwaltet Synchronisierungswerte, Sub-Sync-Transforms und die Netzwerkübertragung. |
-| [CVR Asset Info](cvr-asset-info) | Avatare, Props, Welten | Verknüpft einen Upload per GUID mit seinem Eintrag. Im CCK als veraltet markiert und weiterhin erforderlich. |
-| [CVR Data Store](data-store) | Avatare, Props, Welten | Typisierte Schlüssel-Wert-Paare, die du im Inspector festlegst und zur Laufzeit ausliest. |
-| [CVR Builder Spawnable](cvr-builder-spawnable) | Nicht zulässig | Veraltetes Spawnable für den Builder-Modus. |
-| [CVR World Modifiers](cvr-world-modifiers) | Nicht zulässig | Ältere, ausgeblendete Komponente, die das Spiel beim Laden entfernt. |
-
-## Interaktion
+## Kernkomponenten [#core]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CVR Pointer](cvr-pointer) | Avatare, Props, Welten | Pointer für Trigger, Interactables und Kontakte. |
-| [CVR Interactable](cvr-interactable) | Props, Welten | Führt Aktionen aus, etwa beim Greifen, bei Kollisionen, beim Überfahren, bei Eingaben oder nach Ablauf eines Timers. |
-| [CVR Pickup Object](cvr-pickup-object) | Props, Welten | Macht ein Objekt greifbar und bietet Griffarten, Diebstahlschutz und Einrasten. |
-| [CVR Attachment](cvr-attachment) | Props, Welten | Befestigt ein Objekt an einem Knochen, Tracker oder Snapping Point. |
-| [CVR Snapping Point](cvr-snapping-point) | Lokaler Avatar, Props, Welten | Punkt, an dem Pickups und Befestigungen einrasten. |
-| [CVR Content Placard](cvr-content-placard) | Welten | Karte in der Welt für einen Avatar, ein Prop, eine Welt, eine Gruppe oder ein Profil. Neu in 4.0.2. |
-| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Welten | Veraltet. Verwende CVR Content Placard. |
-| [Spawnable Pickup Marker](spawnable-pickup-marker) | Welten | Veraltet. Verwende CVR Content Placard. |
-| [CVR Portal Marker](cvr-portal-marker) | Welten | Spawnt ein Portal zu einer anderen Welt anhand ihrer GUID. |
-| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Welten | Legt fest, ob sich die CVR-Tastatur für ein Eingabefeld öffnet. |
-| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Welten | Legt Interaktionsabstand und Collider für UI-Canvases im Weltkoordinatensystem fest. |
+| [CVR Avatar](cvr-avatar) | Wurzelobjekt des Avatars | Legt am Wurzelobjekt des Avatars die Blick- und Sprachposition, Viseme, das Blinzeln und die Advanced Avatar Settings fest. |
+| [CVR World](cvr-world) | Welten | Legt am Wurzelobjekt der Welt die Spawnpunkte, die Respawn-Höhe, die Referenzkamera und die Regeln der Welt fest. |
+| [CVR Spawnable](cvr-spawnable) | Wurzelobjekt des Props, Welten | Verwaltet am Wurzelobjekt des Props die Synchronisierungswerte, die Transforms für den Sub-Sync und die Netzwerkübertragung. |
+| [CVR Asset Info](cvr-asset-info) | Avatare, Props, Welten | Ordnet dem Upload über eine GUID den zugehörigen Eintrag zu. Die Komponente ist weiterhin erforderlich, obwohl sie im CCK als veraltet gekennzeichnet ist. |
+| [CVR Data Store](data-store) | Avatare, Props, Welten | Speichert typisierte Schlüssel-Wert-Paare, die sich im Inspector festlegen und zur Laufzeit auslesen lassen. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Nicht zulässig | Spawnable für den Builder-Modus, das als veraltet gekennzeichnet ist. |
+| [CVR World Modifiers](cvr-world-modifiers) | Nicht zulässig | Ausgeblendete Komponente aus älteren Versionen, die im Spiel nicht geladen wird. |
 
-## Animation und Zustand
+## Interaktion [#interaction]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CVR Animator Driver](cvr-animator-driver) | Avatare, Props, Welten | Schreibt über animierte Slots bis zu 16 Animator-Parameter. |
-| [CVR Parameter Stream](cvr-parameter-stream) | Lokaler Avatar, Props, Welten | Gibt den Spielzustand an Animator-Parameter, benutzerdefinierte Floats oder Variablenpuffer weiter. |
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokaler Avatar | Ändert Avatar-Parameter, wenn ein Pointer den Triggerbereich betritt, darin bleibt oder ihn verlässt. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Props, Welten | Ändert bei Trigger-Ereignissen einen Synchronisierungswert des Props. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokaler Avatar | Schaltet den Toggle-Zustand des Avatars um, wenn ein Pointer den Triggerbereich betritt. |
-| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatare, Props, Welten | Ältere, ausgeblendete Unterklasse von CVR Pointer. |
-| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatare, Props, Welten | Ältere, ausgeblendete Unterklasse von CVR Pointer. |
-| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Nicht zulässig | Veraltete Hilfskomponente ohne Funktion. |
-| [CVR Action](cvr-action) | Nicht zulässig | Veraltet und nie implementiert. |
-| [CVR Translatable](cvr-translatable) | Nicht zulässig | Tauscht Text, Audio oder Objekte je nach Sprache aus. Das Spiel entfernt die Komponente. |
-| [CVR Timeline Sync](cvr-timeline-sync) | Nicht zulässig | Ältere Komponente ohne Funktion. |
+| [CVR Pointer](cvr-pointer) | Avatare, Props, Welten | Dient als Pointer zur Interaktion mit Triggern, Interactables und Kontakten. |
+| [CVR Interactable](cvr-interactable) | Props, Welten | Verknüpft Aktionen mit Auslösern wie Greifen, Kollisionen, Zeigen auf das Objekt, Eingaben oder ablaufenden Timern. |
+| [CVR Pickup Object](cvr-pickup-object) | Props, Welten | Macht ein Objekt greifbar und unterstützt verschiedene Griffarten, Diebstahlschutz und das Einrasten. |
+| [CVR Attachment](cvr-attachment) | Props, Welten | Hängt ein Objekt an einen Knochen, Tracker oder Einrastpunkt. |
+| [CVR Snapping Point](cvr-snapping-point) | Lokaler Avatar, Props, Welten | Definiert einen Einrastpunkt für Pickups und Befestigungen. |
+| [CVR Content Placard](cvr-content-placard) | Welten | Zeigt seit CCK 4.0.2 in der Welt eine Inhaltskarte für einen Avatar, ein Prop, eine Welt, eine Gruppe oder ein Profil an. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Welten | Veraltete Komponente, für die das CVR Content Placard als Ersatz dient. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Welten | Veraltete Komponente, für die das CVR Content Placard als Ersatz dient. |
+| [CVR Portal Marker](cvr-portal-marker) | Welten | Spawnt ein Portal zu der Welt, die durch ihre GUID angegeben ist. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Welten | Steuert, ob die CVR-Tastatur für das jeweilige Eingabefeld geöffnet wird. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Welten | Legt für Canvases im Weltkoordinatensystem fest, aus welcher Entfernung und über welchen Collider die Interaktion erfolgt. |
 
-## Skripting
-
-| Komponente | Zulässig in | Zweck |
-|------------|-------------|-------|
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatare, Props, Welten | Führt ein Lua-Skript auf dem Client aus. |
-| [CVR Variable Buffer](cvr-variable-buffer) | Welten | Ein einzelner Float, den sich Interactables, Parameter-Streams und Skripte teilen. |
-
-## Audio
+## Animation und Zustand [#animation-and-state]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CVR Audio Driver](cvr-audio-driver) | Avatare, Props, Welten | Wechselt zwischen Audioclips auf einer AudioSource. |
-| [CVR Audio Material Parser](cvr-audio-material-parser) | Welten | Schreibt Audiospektrum oder Audio-Ausgabedaten in Shader-Parameter. |
-| [CVR Particle Sound](cvr-particle-sound) | Avatare, Props, Welten | Spielt Audioclips ab, wenn Partikel entstehen oder verschwinden. |
+| [CVR Animator Driver](cvr-animator-driver) | Avatare, Props, Welten | Setzt bis zu 16 Animator-Parameter anhand der Werte animierter Slots. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Lokaler Avatar, Props, Welten | Überträgt den Spielzustand in Animator-Parameter, benutzerdefinierte Float-Werte oder Variablenpuffer. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokaler Avatar | Setzt Avatar-Parameter beim Eintreten, während des Aufenthalts oder beim Verlassen des Triggerbereichs durch einen Pointer. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Props, Welten | Setzt als Reaktion auf Trigger-Ereignisse einen Synchronisierungswert des Props. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokaler Avatar | Wechselt den Toggle-Zustand des Avatars, sobald ein Pointer in den Triggerbereich eintritt. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatare, Props, Welten | Ausgeblendete Unterklasse der Komponente CVR Pointer aus älteren Versionen. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatare, Props, Welten | Ausgeblendete Unterklasse der Komponente CVR Pointer aus älteren Versionen. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Nicht zulässig | Veraltete Hilfskomponente ohne eigene Logik. |
+| [CVR Action](cvr-action) | Nicht zulässig | Veraltete Komponente, die nie implementiert wurde. |
+| [CVR Translatable](cvr-translatable) | Nicht zulässig | Ersetzt Texte, Audio oder Objekte abhängig von der Sprache, wird aber vom Spiel beim Laden entfernt. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Nicht zulässig | Leere Komponente aus älteren Versionen. |
 
-## Rendering und Materialien
-
-| Komponente | Zulässig in | Zweck |
-|------------|-------------|-------|
-| [CVR Render Controller](cvr-render-controller) | Avatare, Props | Führt Blitter und Material Data Provider in jedem Frame der Reihe nach aus. |
-| [CVR Material Data Provider](cvr-material-data-provider) | Avatare, Props | Übergibt Matrizen, Mesh-Puffer oder Render-Texturen an Shader. |
-| [CVR Blitter](cvr-blitter) | Avatare, Props, Welten | Führt in jedem Frame einen Blit mit einem Material aus. Unterstützt einen Modus mit mehreren Render-Zielen. |
-| [CVR Blitter Controller](cvr-blitter-controller) | Avatare, Props, Welten | Legt die Ausführungsreihenfolge für mehrere Blitter fest. |
-| [CVR Material Driver](cvr-material-driver) | Avatare, Props, Welten | Setzt Materialeigenschaften über animierbare Slots. |
-| [CVR Material Updater](cvr-material-updater) | Avatare, Props, Welten | Schreibt Geschwindigkeit und Winkelgeschwindigkeit in das Material des Renderers. |
-| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Props, Welten | Schreibt eine Eigenschaft in ein gemeinsam genutztes Material-Asset. |
-| [CVR Global Shader Updater](cvr-global-shader-updater) | Welten | Setzt globale Shader-Vektoren und eine Render-Textur. |
-| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatare, Props, Welten | Liest einen Pixelkanal und schreibt den Wert in eine Komponenteneigenschaft. |
-| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatare, Props, Welten | Aktualisiert in jedem Frame eine CustomRenderTexture. |
-| [CVR GI Material Updater](cvr-gi-material-updater) | Welten | Aktualisiert Echtzeit-GI für emissive Renderer. |
-| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatare, Props, Welten | Legt für eine Kamera ein eigenes Skybox-Material, Mesh und einen eigenen Ursprung fest. |
-| [CVR Mirror](cvr-mirror) | Welten | Spiegel mit Einstellungen für Auflösung, Layer und Culling. |
-| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Welten | Bindet LTCGI in eine Welt ein. |
-| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatare, Props, Welten | Steuert die Punkte eines LineRenderer über Transforms. |
-| [CVR Distance LOD](cvr-distance-lod) | Welten | Schaltet Objekte je nach Abstand zum lokalen Spieler ein oder aus. |
-| [CVR Camera Helper](cvr-camera-helper) | Avatare, Props, Welten | Erstellt Kamera-Screenshots mit Replacement Shadern. |
-| [Player Material Parser](player-material-parser) | Avatare, Props, Welten | Veraltet. Spielerpositionen stehen jetzt in globalen Shader-Arrays. |
-
-## Physik und Zonen
+## Skripting [#scripting]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [Physics Influencer](physics-influencer) | Props, Welten | Lässt einen Rigidbody auf Gravity Zones und Fluid Volumes reagieren. |
-| [Gravity Zone](gravity-zone) | Props, Welten | Schwerkraftfelder mit einstellbarer Form für Spieler und Physikobjekte. |
-| [Fluid Volume](fluid-volume) | Props, Welten | Flüssigkeit mit Dichte und Strömung für Auftrieb und Schwimmen. |
-| [Force Applicator](force-applicator) | Props, Welten | Übt eine konstante Kraft auf einen Rigidbody aus, auf Wunsch nur beim Eintauchen. |
-| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Props, Welten | Koordiniert den Zustand des Rigidbody bei gegriffenen, befestigten oder synchronisierten Objekten. |
-| [CVR Distance Constrain](cvr-distance-constrain) | Avatare, Props, Welten | Hält ein Objekt innerhalb eines festgelegten Abstandsbereichs zum Ziel. |
-| [CVR Haptic Zone](cvr-haptic-zone) | Welten | Triggerbereich, der Haptik an der Brust auslöst. |
-| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokaler Avatar, Welten | Haptikzone mit 40 Punkten an der Brust für bHaptics TactSuit X40. |
-| [FPR Exclusion](fpr-exclusion) | Lokaler Avatar | Blendet Knochenketten in deiner Ego-Perspektive ein oder aus. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatare, Props, Welten | Dient zur Ausführung eines Lua-Skripts auf dem Client. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Welten | Hält einen einzelnen Float-Wert zur gemeinsamen Verwendung durch Interactables, Parameter-Streams und Skripte. |
 
-## IK, Fortbewegung und Fahrzeuge
+## Audio [#audio]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CVR IK Angle Limit](cvr-ik-angle-limit) | Props | Begrenzt das Schwenken und Verdrehen eines IK-Knochens. |
-| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Props | Begrenzt die Bewegung eines IK-Knochens auf eine Achse. |
-| [CVR Leg](cvr-leg) | Avatare, Props, Welten | Prozedurales Laufbein, das seine Schritte per Raycast setzt. |
-| [CVR Movement Driver](cvr-movement-driver) | Props | Steuert einen Rigidbody als laufende Kreatur oder Fahrzeug. |
-| [CVR Movement Parent](cvr-movement-parent) | Avatare, Props, Welten | Bewegliche Plattform, die den Spieler mitnimmt. |
-| [CVR Nav Controller](cvr-nav-controller) | Props, Welten | Führt einen NavMeshAgent zu Zielen oder entlang einer Patrouillenroute. |
-| [CVR Wheel Controller](cvr-wheel-controller) | Props, Welten | Steuert einen WheelCollider und das sichtbare Rad. |
-| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Welten | Setzt Fahrzeugeingaben in Motordrehmoment, Bremsmoment und Lenkwinkel für die Räder um. |
+| [CVR Audio Driver](cvr-audio-driver) | Avatare, Props, Welten | Wechselt den Audioclip einer einzelnen Audio Source. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Welten | Übergibt das Audiospektrum oder die Audiodaten der Ausgabe an Shader-Parameter. |
+| [CVR Particle Sound](cvr-particle-sound) | Avatare, Props, Welten | Löst beim Erzeugen oder Entfernen eines Partikels die Wiedergabe eines Audioclips aus. |
 
-## Netzwerk und Medien
+## Rendering und Materialien [#rendering-and-materials]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CVR Object Sync](cvr-object-sync) | Welten | Synchronisiert den Transform eines Weltobjekts und ob es gehalten wird. |
-| [CVR Video Player](cvr-video-player) | Props, Welten | Über das Netzwerk synchronisierter Videoplayer mit Playlists und Ereignissen. |
-| [CVR Face Tracking](cvr-face-tracking) | Avatare, Props, Welten | Steuert Blendshapes mit Gesichtstracking-Hardware. |
+| [CVR Render Controller](cvr-render-controller) | Avatare, Props | Ruft in jedem Frame die verwendeten CVR Blitter und CVR Material Data Provider in ihrer Reihenfolge auf. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Avatare, Props | Stellt Shadern Matrizen, Mesh-Puffer oder Render-Texturen bereit. |
+| [CVR Blitter](cvr-blitter) | Avatare, Props, Welten | Führt pro Frame über ein Material einen Blit aus und unterstützt einen Modus mit mehreren Render-Zielen. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Avatare, Props, Welten | Sorgt dafür, dass mehrere CVR Blitter in fester Reihenfolge ausgeführt werden. |
+| [CVR Material Driver](cvr-material-driver) | Avatare, Props, Welten | Übernimmt Werte aus animierbaren Slots in die Materialeigenschaften. |
+| [CVR Material Updater](cvr-material-updater) | Avatare, Props, Welten | Übergibt Geschwindigkeit und Winkelgeschwindigkeit an das Material des Renderers. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Props, Welten | Setzt eine Eigenschaft eines gemeinsam genutzten Material-Assets. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Welten | Stellt Shadern Vektoren als globale Werte bereit und setzt eine Render-Textur. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatare, Props, Welten | Überträgt den Wert eines Pixelkanals in eine Komponenteneigenschaft. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatare, Props, Welten | Löst pro Frame die Aktualisierung einer CustomRenderTexture aus. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Welten | Aktualisiert für Renderer mit Emission die globale Beleuchtung in Echtzeit. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatare, Props, Welten | Weist einer Kamera ein eigenes Skybox-Material, ein Mesh und einen eigenen Ursprung zu. |
+| [CVR Mirror](cvr-mirror) | Welten | Stellt einen Spiegel bereit, für den sich Auflösung, Layer und Culling einstellen lassen. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Welten | Ermöglicht die Einbindung von LTCGI in eine Welt. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatare, Props, Welten | Legt die Stützpunkte eines Line Renderer anhand von Transforms fest. |
+| [CVR Distance LOD](cvr-distance-lod) | Welten | Aktiviert oder deaktiviert Objekte abhängig von ihrer Entfernung zum lokalen Spieler. |
+| [CVR Camera Helper](cvr-camera-helper) | Avatare, Props, Welten | Nimmt Kamerabilder als Screenshots mit Replacement Shadern auf. |
+| [Player Material Parser](player-material-parser) | Avatare, Props, Welten | Veraltete Komponente. Das Spiel stellt die Spielerpositionen inzwischen als globale Shader-Arrays bereit. |
 
-## Spielmechanik
+## Physik und Zonen [#physics-and-zones]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [Game Instance Controller](game-instance-controller) | Welten | Teamspielmodi mit Startcountdown, Runden und Endbedingungen. |
-| [Score Board Controller](score-board-controller) | Welten | Zeigt den Spielzustand in UI-Textfeldern an. |
-| [Combat System](combat-system) | Welten | Lebenspunkte, Rüstung, Schild, Respawn und Schadenszahlen für Spieler. |
-| [Object Health](object-health) | Props, Welten | Lebenspunkte, Rüstung und Schild für Objekte. |
-| [Damage](damage) | Props, Welten | Verursacht Schaden über Collider oder Partikel. |
-| [CVR Damage Raycaster](cvr-damage-raycaster) | Props, Welten | Ein Schadensstrahl pro gespawntem Partikel. |
-| [Gun Controller](gun-controller) | Welten | Fernkampfwaffe mit Magazin und Feuermodi. |
-| [Control Point](control-point) | Welten | Einstellungen für einen Eroberungspunkt. Die Spiellogik verwendet sie noch nicht. |
+| [Physics Influencer](physics-influencer) | Props, Welten | Ermöglicht es einem Rigidbody, auf lokale Schwerkraft und Flüssigkeitsbereiche zu reagieren. |
+| [Gravity Zone](gravity-zone) | Props, Welten | Definiert ein Schwerkraftfeld mit einstellbarer Form, das auf Spieler und Physikobjekte wirken kann. |
+| [Fluid Volume](fluid-volume) | Props, Welten | Definiert einen Flüssigkeitsbereich mit Dichte und Strömung, der Auftrieb erzeugt und Schwimmen ermöglicht. |
+| [Force Applicator](force-applicator) | Props, Welten | Wendet eine konstante Kraft auf einen Rigidbody an, die sich auf den eingetauchten Zustand beschränken lässt. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Props, Welten | Stimmt den Rigidbody-Zustand von Objekten ab, die gehalten, befestigt oder synchronisiert werden. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Avatare, Props, Welten | Begrenzt den Abstand eines Objekts zum Ziel auf einen festgelegten Bereich. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Welten | Definiert einen Triggerbereich für haptische Rückmeldung an der Brust. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokaler Avatar, Welten | Haptikbereich an der Brust mit 40 Punkten für die bHaptics TactSuit X40. |
+| [FPR Exclusion](fpr-exclusion) | Lokaler Avatar | Steuert, welche Knochenketten in der Ego-Perspektive sichtbar sind. |
 
-## Ältere und reine Editor-Komponenten
+## IK, Fortbewegung und Fahrzeuge [#ik-locomotion-and-vehicles]
 
 | Komponente | Zulässig in | Zweck |
 |------------|-------------|-------|
-| [CCK Build Action](build-action) | Nur im Editor | Bearbeitet die Szene beim Build für die jeweilige Plattform. |
-| [CVR Description](cvr-description) | Nur im Editor | Hinweis im Inspector mit Symbol und Link. |
-| [CVR Object Library](cvr-object-library) | Nicht zulässig | Älterer, ausgeblendeter Objektkatalog. |
-| [CVR Warp Point](cvr-warp-point) | Nicht zulässig | Älterer, ausgeblendeter Warppunkt. |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Props | Legt fest, wie weit ein IK-Knochen schwenken und sich verdrehen kann. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Props | Beschränkt die Drehung eines IK-Knochens auf eine einzelne Achse. |
+| [CVR Leg](cvr-leg) | Avatare, Props, Welten | Berechnet die Schritte eines Beins prozedural anhand von Raycasts. |
+| [CVR Movement Driver](cvr-movement-driver) | Props | Steuert einen Rigidbody so, dass er sich wie eine Kreatur mit Beinen oder ein Fahrzeug bewegt. |
+| [CVR Movement Parent](cvr-movement-parent) | Avatare, Props, Welten | Bindet die Position des Spielers an eine bewegliche Plattform, damit er sich mit ihr bewegt. |
+| [CVR Nav Controller](cvr-nav-controller) | Props, Welten | Steuert einen Nav Mesh Agent, der Ziele ansteuert oder einer Patrouillenroute folgt. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Props, Welten | Steuert einen einzelnen Wheel Collider und die Darstellung des zugehörigen Rads. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Welten | Leitet aus den Fahreingaben Motordrehmoment, Bremsmoment und Lenkwinkel für die Räder ab. |
 
-## Quelle
+## Netzwerk und Medien [#networking-and-media]
 
-Die Positivliste stammt aus `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Ob eine Komponente veraltet ist, steht im Attribut `CVRComponent` aus `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.
+| Komponente | Zulässig in | Zweck |
+|------------|-------------|-------|
+| [CVR Object Sync](cvr-object-sync) | Welten | Synchronisiert den Transform eines Weltobjekts und den Zustand, der angibt, ob das Objekt gehalten wird. |
+| [CVR Video Player](cvr-video-player) | Props, Welten | Videoplayer mit Playlists, Ereignissen und Synchronisierung der Wiedergabe über das Netzwerk. |
+| [CVR Face Tracking](cvr-face-tracking) | Avatare, Props, Welten | Setzt Blendshapes anhand der von der Face-Tracking-Hardware erfassten Werte. |
+
+## Spielmechanik [#gameplay]
+
+| Komponente | Zulässig in | Zweck |
+|------------|-------------|-------|
+| [Game Instance Controller](game-instance-controller) | Welten | Steuert Spielmodi für Teams mit Startcountdown, Runden und Endbedingungen. |
+| [Score Board Controller](score-board-controller) | Welten | Gibt den Spielzustand in Textanzeigen der Benutzeroberfläche aus. |
+| [Combat System](combat-system) | Welten | Verwaltet Lebenspunkte, Rüstung, Schild und Respawns der Spieler und stellt Schadenszahlen dar. |
+| [Object Health](object-health) | Props, Welten | Gibt Objekten Lebenspunkte, Rüstung und Schild. |
+| [Damage](damage) | Props, Welten | Wendet über Collider oder Partikel Schaden an. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Props, Welten | Erzeugt für jedes gespawnte Partikel einen Schadensstrahl. |
+| [Gun Controller](gun-controller) | Welten | Steuert Fernkampfwaffen mit Magazin und Feuermodi. |
+| [Control Point](control-point) | Welten | Enthält die Einstellungen eines Eroberungspunkts, die von der Spiellogik noch nicht ausgewertet werden. |
+
+## Ältere Komponenten und Editor-Komponenten [#legacy-and-editor-only]
+
+| Komponente | Zulässig in | Zweck |
+|------------|-------------|-------|
+| [CCK Build Action](build-action) | Nur im Editor | Nimmt während des Builds plattformspezifische Änderungen an der Szene vor. |
+| [CVR Description](cvr-description) | Nur im Editor | Zeigt im Inspector einen Hinweis mit Symbol und Link an. |
+| [CVR Object Library](cvr-object-library) | Nicht zulässig | Ausgeblendeter Objektkatalog aus älteren Versionen. |
+| [CVR Warp Point](cvr-warp-point) | Nicht zulässig | Ausgeblendeter Warppunkt aus älteren Versionen. |
+
+## Quelle [#source]
+
+Die Positivliste basiert auf `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` in `Assembly-CSharp.dll`. Den Status veralteter Komponenten bestimmt das Attribut `CVRComponent`, definiert als `ABI.CCK.Components.CVRComponentAttribute` in `Assembly-CSharp.dll`.

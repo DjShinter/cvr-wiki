@@ -1,33 +1,33 @@
 ---
 title: "CVR IK Angle Limit"
-description: "IK 본이 기울어지거나 비틀릴 수 있는 각도를 제한합니다."
+description: "IK 본의 기울기와 비틀림이 허용 범위를 넘지 않도록 회전 각도를 제한합니다."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-CVR IK Angle Limit은 본이 지정한 축을 중심으로 한 원뿔 범위 안에서만 기울어지도록 합니다. 필요하면 축을 중심으로 비틀리는 각도도 제한할 수 있습니다. 게임에서는 같은 GameObject에 Final IK의 `RotationLimitAngle`을 설정합니다.
+CVR IK Angle Limit은 본의 기울기를 지정한 축 주위의 원뿔 안으로 제한하며, 필요하면 그 축을 중심으로 비틀리는 각도도 제한할 수 있습니다. 게임은 같은 게임 오브젝트에 Final IK의 `RotationLimitAngle`을 구성해 이 제약을 적용합니다.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="프롭에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 범위 | 설명 |
 |------|------|--------|------|------|
-| `axis` | `Vector3` | `Vector3.down` | | 원뿔의 중심이 되는 로컬 축입니다. |
-| `limit` | `float` | `45` | 0~180 | 본이 `axis`에서 벗어나 기울어질 수 있는 최대 각도입니다. 단위는 도입니다. |
-| `twistLimit` | `float` | `180` | 0~180 | `axis`를 중심으로 비틀릴 수 있는 최대 각도입니다. 단위는 도이며, `180`으로 설정하면 비틀림을 제한하지 않습니다. |
+| `axis` | `Vector3` | `Vector3.down` | | 허용 범위를 나타내는 원뿔의 중심 로컬 축 |
+| `limit` | `float` | `45` | 0~180 | 본이 `axis`를 기준으로 기울어질 수 있는 최대 각도(도 단위) |
+| `twistLimit` | `float` | `180` | 0~180 | `axis`를 중심으로 비틀릴 수 있는 최대 각도를 도 단위로 지정합니다. `180`이면 비틀림 각도가 자유롭습니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-게임은 `Awake`에서 같은 GameObject에 Final IK의 `RotationLimitAngle`을 추가하고 세 필드의 값을 복사합니다. 매 `LateUpdate`에서 값을 다시 복사하므로 애니메이션으로 바꿀 수 있습니다.
+게임은 `Awake`에서 같은 게임 오브젝트에 Final IK의 `RotationLimitAngle`을 추가한 뒤 세 필드의 값을 복사합니다. `LateUpdate`마다 값을 다시 복사하므로 세 값 모두 애니메이션으로 제어할 수 있습니다.
 
-오브젝트를 선택하면 에디터에 축이 그려지고, 기울일 수 있는 범위가 청록색 원뿔로 표시됩니다.
+오브젝트를 선택하면 에디터가 회전의 기준 축과 함께 기울기 허용 범위를 청록색 원뿔로 표시합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR IK Hinge Limit](cvr-ik-hinge-limit)과 [CVR Leg](cvr-leg)를 참고하세요.
+[CVR IK Hinge Limit](cvr-ik-hinge-limit)과 [CVR Leg](cvr-leg)도 함께 참고할 수 있습니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit`은 `Assembly-CSharp.dll`에 있습니다.
+`ABI.CCK.Components.CVRIKAngleLimit` 타입은 `Assembly-CSharp.dll`에 정의되어 있습니다.

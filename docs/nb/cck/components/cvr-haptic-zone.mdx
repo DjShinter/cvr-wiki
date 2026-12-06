@@ -1,58 +1,58 @@
 ---
 title: "CVR Haptic Zone"
-description: "Triggervolum som styrer en CVR Haptic Area Chest når den kommer inn i sonen, blir der eller forlater den."
+description: "Triggervolum med hendelser som styrer CVR Haptic Area Chest ved innpassering, opphold og utpassering."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone er et triggervolum i form av en boks eller kule i verdenen din. Sonen får vesten til å vibrere når en spillers [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer inn i sonen, blir der eller forlater den.
+CVR Haptic Zone definerer et boks- eller kuleformet triggervolum i verdenen. Sonen får vesten til å vibrere når spillerens [CVR Haptic Area Chest](cvr-haptic-area-chest) kommer inn i volumet, oppholder seg der eller forlater det.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillatt i verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
-### Form
-
-| Navn | Type | Standardverdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `triggerForm` | `TriggerForm` | `Box` | `Box` (1) eller `Sphere` (2). |
-| `center` | `Vector3` | `(0, 0, 0)` | Sentrum for triggervolumet i lokale koordinater. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | Størrelsen på boksen. For en kule er `bounds.x` radien. |
-
-### Hendelser
+### Form [#shape]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `enableOnEnter` | `bool` | `false` | Utløser en hendelse når brystområdet kommer inn i sonen. |
-| `onEnterIntensity` | `float` | `0.2` | Verdi som settes på alle de 40 punktene ved innpassering. |
-| `enableOnStay` | `bool` | `false` | Utløser en hendelse mens brystområdet er i sonen. |
-| `onStayIntensity` | `float` | `0.2` | Verdi som settes på punktene innenfor sonen. |
-| `onStayTiming` | `TriggerTiming` | `continuous` | `once` (1), `continuous` (2) eller `random` (3). |
-| `onStayChance` | `float` | `0.1` | Sannsynligheten (0 til 1) for at oppholdshendelsen utløses ved hvert fysikksteg når du bruker `random`. |
-| `enableOnExit` | `bool` | `false` | Utløser en hendelse når brystområdet forlater sonen. |
-| `onExitIntensity` | `float` | `0.2` | Verdi som settes på alle de 40 punktene ved utpassering. |
+| `triggerForm` | `TriggerForm` | `Box` | Form på triggervolumet, enten `Box` (1) eller `Sphere` (2). |
+| `center` | `Vector3` | `(0, 0, 0)` | Triggervolumets sentrum i lokale koordinater. |
+| `bounds` | `Vector3` | `(1, 1, 1)` | Boksens mål. Hvis sonen er en kule, angir `bounds.x` radiusen. |
 
-### TriggerTiming
+### Hendelser [#events]
+
+| Navn | Type | Standardverdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `enableOnEnter` | `bool` | `false` | Aktiverer hendelsen ved innpassering, når brystområdet kommer inn i sonen. |
+| `onEnterIntensity` | `float` | `0.2` | Intensiteten alle 40 punktene i brystområdet får ved innpassering. |
+| `enableOnStay` | `bool` | `false` | Aktiverer oppholdshendelsen, som gjelder mens brystområdet er i sonen. |
+| `onStayIntensity` | `float` | `0.2` | Intensiteten punktene i brystområdet får mens de er innenfor sonen. |
+| `onStayTiming` | `TriggerTiming` | `continuous` | Styrer når oppholdshendelsen utløses. Velg mellom `once` (1), `continuous` (2) og `random` (3). |
+| `onStayChance` | `float` | `0.1` | Med `random` angir feltet sannsynligheten fra 0 til 1 for at oppholdshendelsen utløses i det enkelte fysikksteget. |
+| `enableOnExit` | `bool` | `false` | Aktiverer hendelsen ved utpassering, når brystområdet forlater sonen. |
+| `onExitIntensity` | `float` | `0.2` | Intensiteten alle 40 punktene i brystområdet får ved utpassering. |
+
+### TriggerTiming [#triggertiming]
 
 | Verdi | Virkemåte |
 | --- | --- |
-| `once` | Setter intensiteten for oppholdshendelsen på alle punktene én gang, når brystområdet kommer inn i sonen. |
-| `continuous` | Setter intensiteten for oppholdshendelsen ved hvert fysikksteg så lenge brystområdet er i sonen. |
-| `random` | Setter intensiteten ved et fysikksteg bare hvis et tilfeldig tall er mindre enn `onStayChance`. |
+| `once` | Når brystområdet kommer inn i sonen, får alle punktene intensiteten for oppholdshendelsen én gang. |
+| `continuous` | Så lenge brystområdet er i sonen, setter sonen intensiteten for oppholdshendelsen ved hvert fysikksteg. |
+| `random` | For hvert fysikksteg trekker spillet et tilfeldig tall og setter intensiteten bare hvis tallet er mindre enn `onStayChance`. |
 
-Som standard kjører fysikken med 50 steg i sekundet, og brystområdet reduserer verdien for hvert punkt med `0.05` per steg. En kontinuerlig sone gir derfor jevn vibrasjon, mens vibrasjonen fra enkelthendelser avtar gradvis.
+Med standardinnstillingene tar spillet 50 fysikksteg i sekundet, og brystområdet senker verdien til hvert punkt med `0.05` per steg. En kontinuerlig sone holder derfor vibrasjonen jevn, mens vibrasjonen fra en enkelthendelse avtar gradvis.
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Hvis GameObject mangler en kolliderer ved `Start`, oppretter spillet en `BoxCollider` eller `SphereCollider` som triggerkolliderer ut fra `center` og `bounds`. Spillet lagrer den i feltet `collider`, som bare brukes under kjøring. Brystområdet bruker denne kollidereren til å sjekke om det fortsatt er i sonen, så la sonen opprette kollidereren selv.
+Hvis GameObject-et mangler en collider ved `Start`, legger spillet til en `BoxCollider` eller `SphereCollider` som triggercollider og beregner plassering og mål ut fra `center` og `bounds`. Den nye collideren lagres i feltet `collider`, som bare brukes under kjøring. La sonen opprette sin egen collider, siden brystområdet bruker collideren i dette feltet til å sjekke om det fortsatt er i sonen.
 
-I editoren tegner sonen en gul gizmo som viser boksen eller kulen i trådmodell.
+I Unity-editoren vises sonens gizmo som en gul boks eller kule i trådmodell.
 
-## Se også
+## Relaterte emner [#related]
 
-Se [CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer).
+[CVR Haptic Area Chest](cvr-haptic-area-chest) og [CVR Pointer](cvr-pointer)
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRHapticZone` i `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRHapticZone` ligger i `Assembly-CSharp.dll`.

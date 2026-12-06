@@ -1,47 +1,47 @@
 ---
 title: "CVR Distance Constrain"
-description: "Begrenzt den Abstand eines Objekts zu einem Ziel-Transform nach unten und oben."
+description: "Hält den Abstand eines Objekts zu einem Ziel-Transform zwischen einem Mindest- und einem Höchstwert."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-Mit Distance Constrain legst du fest, wie nah ein Spielobjekt an einen Ziel-Transform herankommt und wie weit es sich davon entfernen kann. Setze eine der Grenzen auf `0`, wenn sie nicht gelten soll.
+Die Komponente CVR Distance Constrain hält ein GameObject in einem festgelegten Abstandsbereich um einen Ziel-Transform. Jede der beiden Grenzen lässt sich mit dem Wert `0` aufheben.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Avatare, Props und Welten" variant="success" />
 
-Im Inspector-Menü findest du die Komponente unter **ChilloutVR/CVR Distance Constraint**. Der Klassenname behält die ältere Schreibweise `Constrain`.
+Im Inspector ist die Komponente unter **ChilloutVR/CVR Distance Constraint** aufgeführt. Der Klassenname enthält weiterhin die ältere Schreibweise `Constrain`.
 
-## Felder
+## Felder [#fields]
 
-| Name          | Typ        | Standardwert | Beschreibung                                                |
+| Name          | Typ         | Standardwert | Beschreibung |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target`      | `Transform` | keiner    | Transform, von dem aus der Abstand gemessen wird. |
-| `minDistance` | `float`     | `0`     | Mindestabstand zum Ziel. `0` deaktiviert die Untergrenze. |
-| `maxDistance` | `float`     | `0`     | Höchstabstand zum Ziel. `0` deaktiviert die Obergrenze. |
+| `target`      | `Transform` | keiner  | Ziel-Transform, zu dem der Abstand gemessen wird. |
+| `minDistance` | `float`     | `0`     | Kleinster zulässiger Abstand zum Ziel. Mit `0` entfällt die Untergrenze. |
+| `maxDistance` | `float`     | `0`     | Größter zulässiger Abstand zum Ziel. Mit `0` entfällt die Obergrenze. |
 
-Die CCK-Version serialisiert auch das private Feld `currentDistance`. Die Komponente läuft im Bearbeitungsmodus und aktualisiert den Wert pro Frame. So kannst du den aktuellen Abstand im Inspector sehen. Das Spiel verwendet den Wert nicht.
+Die CCK-Version serialisiert zusätzlich das private Feld `currentDistance`. Da die Komponente es auch im Bearbeitungsmodus in jedem Frame aktualisiert, lässt sich der aktuelle Abstand im Inspector ablesen. Das Spiel wertet dieses Feld nicht aus.
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Im Spiel registriert `OnEnable` eine Abstandsbeschränkung zwischen dem Transform dieses Objekts und `target` im Constraint-System. `OnDisable` entfernt den Eintrag wieder.
+Im Spiel meldet `OnEnable` das Objekt beim Constraint-System an, damit es den Abstand zwischen dem Transform des Objekts und `target` innerhalb der festgelegten Grenzen hält. `OnDisable` hebt die Registrierung auf.
 
-Du kannst den Abstandsbereich animieren. Ändert eine Animation `minDistance` oder `maxDistance`, übergibt `OnDidApplyAnimationProperties` die neuen Werte an die Abstandsbeschränkung. Auf dem Avatar eines anderen Spielers wird die Abstandsbeschränkung zusammen mit diesem Spieler ausgeblendet.
+Die Abstandsgrenzen lassen sich animieren. Sobald eine Animation `minDistance` oder `maxDistance` ändert, übergibt `OnDidApplyAnimationProperties` die neuen Werte an das Constraint-System. Wird ein anderer Spieler ausgeblendet, setzt das Spiel auch die Abstandsbeschränkung auf dessen Avatar aus.
 
-Die Abstandsbeschränkung wird beim Aktivieren der Komponente eingerichtet. Weise `target` daher zu, bevor das Spielobjekt aktiv wird. Änderst du `target` zur Laufzeit, greift das neue Ziel erst, wenn du die Komponente deaktivierst und erneut aktivierst.
+Da die Abstandsbeschränkung beim Aktivieren der Komponente angelegt wird, muss `target` zugewiesen sein, bevor das GameObject aktiv wird. Bei einer Änderung von `target` zur Laufzeit bleibt zunächst das bisherige Ziel wirksam. Erst nach dem Deaktivieren und erneuten Aktivieren der Komponente greift das neue Ziel.
 
-:::caution[Usage with physics]
-Die Abstandsbeschränkung verschiebt den Transform direkt und verträgt sich schlecht mit Rigidbodies oder anderen Objekten, die von der Physik bewegt werden. Verwende sie für Objekte, die sich durch Animation oder zusammen mit ihrem übergeordneten Objekt bewegen.
+:::caution[Verwendung mit der Physiksimulation]
+Die Abstandsbeschränkung verschiebt den Transform direkt und eignet sich daher schlecht für Rigidbodies oder andere Objekte, die von der Physiksimulation bewegt werden. Vorgesehen ist sie für Objekte, die sich durch Animation oder mit einem übergeordneten Objekt bewegen.
 :::
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Wenn du das Objekt auswählst, zeichnet die Komponente eine Linie vom Ziel in Richtung des Objekts. Bis `minDistance` ist sie rot, danach bis `maxDistance` grün. Ohne Obergrenze zeichnet sie einen langen grünen Strahl. Ist `maxDistance` ungleich null und kleiner als `minDistance`, zeichnet sie keine Linie.
+Ist das Objekt ausgewählt, zeichnet die Komponente vom Ziel aus eine Linie in Richtung des Objekts. Der Abschnitt bis `minDistance` ist rot, der zulässige Bereich bis `maxDistance` grün. Ohne Obergrenze erscheint ein langer grüner Strahl. Ist `maxDistance` ungleich null und kleiner als `minDistance`, zeichnet die Komponente nichts.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Distance LOD](cvr-distance-lod) und [CVR Movement Parent](cvr-movement-parent).
+[CVR Distance LOD](cvr-distance-lod) und [CVR Movement Parent](cvr-movement-parent)
 
-## Quelle
+## Quelle [#source]
 
 `ABI.CCK.Components.CVRDistanceConstrain` in `Assembly-CSharp.dll`.

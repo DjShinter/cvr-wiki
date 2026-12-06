@@ -1,15 +1,15 @@
 ---
 title: Historique des modifications du CCK WASM
-description: Historique complet du CCK WASM de CVR, de la première version de test à 4.0.3-Preview.2-WASM, vérifié à partir des paquets publiés.
+description: Historique complet du CCK WASM de CVR, de la première préversion de test à 4.0.3-Preview.2-WASM, établi par recoupement avec les paquets publiés.
 tags: [wasm, changelog, history]
 sourceHash: "52a770a7f377"
 ---
 
-Vous trouverez ici toutes les versions du CCK WASM de CVR publiées sur la branche de test privé, des versions `Preview.N-WASM.M` et `Release-WASM.M` aux versions `4.0.2 Preview.N` et `4.0.3`, dont la plus récente est `4.0.3-Preview.2-WASM`. La refonte des liaisons dans 4.0.2 Preview.3 rend les contenus déjà compilés incompatibles. Consultez cette entrée avant de mettre à jour le CCK.
+Cet historique retrace l’ensemble des publications du CCK WASM de CVR sur la branche de test privé, des séries `Preview.N-WASM.M` et `Release-WASM.M` aux séries `4.0.2 Preview.N` et `4.0.3`, jusqu’à la dernière préversion, `4.0.3-Preview.2-WASM`. Avant de mettre à jour le CCK, consultez l’entrée de 4.0.2 Preview.3, dont la refonte des liaisons rend incompatibles les contenus compilés avec les versions précédentes.
 
-Chaque entrée reprend les changements annoncés par l’équipe et l’identifiant de build Steam quand il est connu. Les clés des branches Steam sont masquées. Les noms de branche et les identifiants de build sont conservés. Les mentions **[Vérifié]** et **[Non annoncé]** signalent des observations faites en comparant les paquets aux messages de l’équipe.
+Chaque entrée reprend les modifications annoncées par l’équipe et indique l’identifiant de build Steam lorsqu’il est connu. Les clés des branches Steam sont masquées, tandis que les noms de branche et les identifiants de build restent visibles. Les mentions **[Vérifié]** et **[Non annoncé]** signalent des observations tirées de la comparaison entre le contenu des paquets et les annonces de l’équipe.
 
-## Versions
+## Historique par version [#versions]
 
 | Page | Versions couvertes |
 | --- | --- |
@@ -19,7 +19,7 @@ Chaque entrée reprend les changements annoncés par l’équipe et l’identifi
 | [Versions Release 4.0.0](./4-0-0-release.md) | Release-WASM.28 à Release-WASM.34 |
 | [Versions Preview 4.0.0](./4-0-0-preview.md) | Preview.11.WASM.1 à Preview.27-WASM.27 |
 
-## Principaux changements
+## Principales modifications [#at-a-glance]
 
 | Version | Identifiant de build | Changement |
 | --- | --- | --- |
@@ -68,11 +68,13 @@ Chaque entrée reprend les changements annoncés par l’équipe et l’identifi
 | 4.0.2 Preview.3-Wasm.44 | 25090977 | **Changement incompatible pour les props.** `GameObject.AddComponent` devient réservé aux mondes. `RenderParams` revient pour les mondes. Correction de `TriggerScriptEvent` avec un argument objet. Module d’exécution 0.0.86. |
 | 4.0.3-Preview.2-WASM | Non consigné | CCK 4.0.3 avec les mêmes liaisons. Entrées d’expression et validation du suivi du visage, contrôle d’Update Mode sur l’Animator, nouveaux types de Parameter Stream et meilleure détection des erreurs de compilation WASM. Refonte de FileStorage dans le CCK uniquement. Le module d’exécution reste en version 0.0.86. |
 
-Toutes les versions `Preview.27-WASM.2x` sont sorties sur la branche Steam `feature_wasm`. Les versions antérieures précèdent le regroupement sur cette branche. `Release-WASM.28` abandonne pour la première fois le préfixe `Preview.N` dans le nom du fichier (`CCK_4.0.0_Release-WASM.28.unitypackage`). Le nom perd la mention de préversion alors que les API sont encore en cours de conception. À partir de Release-WASM.35, le nom de fichier comporte `4.0.1`. La série 4.0.2 reprend les noms de préversion avec `CCK_WASM_4.0.2_Preview.N.unitypackage`, puis `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`. L’équipe n’a publié aucun historique à partir de Release-WASM.34. Les entrées correspondantes reposent donc entièrement sur le contenu des paquets. L’archive ne contient aucun paquet `Release-WASM.37`.
+Les versions `Preview.27-WASM.2x` ont toutes été publiées sur la branche Steam `feature_wasm`, qui a regroupé les publications après la sortie des versions antérieures. Avec `Release-WASM.28`, le préfixe `Preview.N` disparaît pour la première fois du nom de fichier (`CCK_4.0.0_Release-WASM.28.unitypackage`), alors que les API sont encore en cours de conception. Le numéro `4.0.1` figure dans les noms de fichiers à partir de Release-WASM.35. La série 4.0.2 reprend la mention de préversion, d’abord sous la forme `CCK_WASM_4.0.2_Preview.N.unitypackage`, puis sous la forme `CCK_4.0.2_Preview.3-Wasm.44.unitypackage`.
 
-## Versions du client sans nouveau CCK
+À partir de Release-WASM.34, l’équipe n’a plus publié de notes de version. Les entrées correspondantes reposent donc exclusivement sur l’examen des paquets. Aucun paquet `Release-WASM.37` ne figure dans l’archive.
 
-Ces versions du client `feature_wasm` ont été annoncées sans nouveau paquet CCK. La colonne CCK indique le paquet prévu pour chacune.
+## Versions du client sans nouveau CCK [#client-builds-without-a-cck]
+
+Les versions du client `feature_wasm` ci-dessous ont été annoncées sans nouveau paquet CCK. La colonne CCK indique quel paquet devait être utilisé avec chaque version.
 
 | Date de publication | Identifiant de build | CCK | Changement |
 | --- | --- | --- | --- |
@@ -94,12 +96,12 @@ Ces versions du client `feature_wasm` ont été annoncées sans nouveau paquet C
 | 2026-11-24 | Non publié | 4.0.2 Preview.3-Wasm.44 | Synchronisation avec `public-scripting` pour GS2. Recompilez le contenu créé avant la refonte des liaisons en 4.0.2. |
 | 2026-11-27 | Non publié | 4.0.2 Preview.3-Wasm.44 | Synchronisation avec la dernière version nocturne. Liaisons WASM Unity 2022 temporaires pour les API retirées lors de la mise à niveau du client vers Unity 6. |
 
-## Notes
+## Sources des entrées [#notes]
 
-Les passages **Annonce de l’équipe** reprennent les annonces publiées dans le canal de test privé de CVR à la sortie des versions. Ces messages constituent le seul historique chronologique du CCK WASM, faute de fichier officiel qui répertorie les changements.
+Les passages **Annonce de l’équipe** reprennent les messages du canal de test privé de CVR tels qu’ils ont été publiés à la sortie des versions. En l’absence d’un historique officiel des modifications du CCK WASM, ces annonces constituent la seule trace chronologique des publications.
 
-Les mentions **[Vérifié]**, **[Non annoncé]** et **[Correction]** signalent des observations issues de l’examen des paquets publiés et de la version actuelle du jeu. En cas d’écart avec une annonce, l’entrée indique ce que contient le paquet et signale la différence. Les clés des branches Steam sont volontairement omises. Les noms de branche (`WASM`, `NAK`, `feature_wasm`) et les identifiants de build sont conservés.
+Les mentions **[Vérifié]**, **[Non annoncé]** et **[Correction]** accompagnent les observations tirées de l’examen des paquets publiés et du build actuel du jeu. Lorsqu’un paquet diffère de ce qu’annonce l’équipe, l’entrée se fonde sur le contenu du paquet et précise l’écart constaté. Les clés des branches Steam sont volontairement omises, tandis que les noms de branche (`WASM`, `NAK`, `feature_wasm`) et les identifiants de build sont reproduits.
 
-## Voir aussi
+## Ressources complémentaires [#related]
 
-Les [conventions de l’API](../api-conventions.md) décrivent l’API issue de ces refontes. La page [Architecture](../architecture.md) présente l’environnement d’exécution actuel. Le [validateur](../validator.mdx) permet de vérifier vos scripts avec l’état actuel de l’API exposée.
+Les [conventions de l’API](../api-conventions.md) décrivent l’API telle qu’elle se présente à l’issue de ces refontes, et la page [Architecture](../architecture.md) décrit l’environnement d’exécution actuel. Le [validateur](../validator.mdx) permet de vérifier de manière interactive la compatibilité d’un script avec l’état de référence actuel de l’API exposée.

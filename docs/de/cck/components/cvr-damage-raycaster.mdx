@@ -1,42 +1,42 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Schadensquelle für das Combat System, die für jedes neu erzeugte Partikel einen Raycast ausführt."
+description: "Schadensquelle für das Combat System mit einem Raycast pro erzeugtem Partikel."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 sourceHash: "d9bf2b45fd04"
 ---
 
-Der Damage Raycaster sendet für jedes neue Partikel im Partikelsystem auf demselben Spielobjekt einen Strahl aus. Bei einem Treffer wendet er den Schaden aus der zugehörigen Komponente [Damage](damage) an. Damit kannst du jedes Partikelsystem für Hitscan-Waffen, kegelförmige Streumuster oder Salven einsetzen.
+Der CVR Damage Raycaster führt für jedes neue Partikel im Partikelsystem am selben GameObject einen Raycast aus. Trifft der Strahl ein Ziel, wendet die Komponente dort den in [Damage](damage) festgelegten Schaden an. Damit lässt sich jedes Partikelsystem für Hitscan-Waffen, kegelförmige Streumuster oder Salven einsetzen.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Auf demselben Spielobjekt brauchst du eine Komponente [Damage](damage) und ein [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) (`[RequireComponent]`).
+Voraussetzung sind die Komponente [Damage](damage) und ein [Particle System](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) am selben GameObject (`[RequireComponent]`).
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | Ist das Feld aktiviert, reicht jeder Strahl nur so weit, wie sein Partikel vom Strahlursprung entfernt ist. Andernfalls haben die Strahlen eine unbegrenzte Reichweite. Aktiviere die Einstellung für kegelförmige Muster, die an der Reichweite der Partikel enden sollen. |
+| `onlyCoverFromEmitter` | `bool` | `false` | Bei aktivierter Einstellung endet jeder Strahl nach der Entfernung vom Strahlursprung zum jeweiligen Partikel. Damit lassen sich kegelförmige Streumuster auf die Reichweite der Partikel begrenzen. Bei deaktivierter Einstellung ist die Reichweite der Strahlen unbegrenzt. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei jedem `Update` führt die Komponente diese Schritte aus.
+Der Ablauf bei jedem `Update` umfasst fünf Schritte.
 
-1. Lies die Partikel und erkenne anhand von `randomSeed`, welche seit dem letzten Frame hinzugekommen sind.
-2. Richte den Strahl für jedes neue Partikel entlang seiner normalisierten `totalVelocity` aus. Hat das Partikel keine Geschwindigkeit, verwende die Vorwärtsachse des Emitters.
-3. Bestimme den Strahlursprung anhand des Moduls Shape. Bei Sphere, Hemisphere und Circle startet der Strahl an der Position des Emitters. Bei anderen Formen startet er dort, wo die Gerade entlang der Partikelgeschwindigkeit die Ebene des Emitters senkrecht zu seiner Vorwärtsachse schneidet. Gibt es keinen Schnittpunkt, verwende die Position des Emitters.
-4. Führe `Physics.Raycast` mit der Kollisionsmaske des Partikelsystems (`collision.collidesWith`) aus und ignoriere Trigger.
-5. Trifft der Strahl den lokalen Spieler, leite den Schaden an das [Combat System](combat-system) weiter. Trifft er einen Collider, den eine Komponente [Object Health](object-health) registriert hat, leite ihn an diese Komponente weiter.
+1. Die Partikel auslesen und anhand von `randomSeed` bestimmen, welche seit dem letzten Frame hinzugekommen sind.
+2. Den Strahl für jedes neue Partikel an dessen normalisierter `totalVelocity` ausrichten. Bei einem unbewegten Partikel die Vorwärtsachse des Emitters verwenden.
+3. Den Strahlursprung anhand des Moduls Shape bestimmen. Bei Sphere, Hemisphere und Circle an der Position des Emitters ansetzen. Bei anderen Formen den Schnittpunkt der Bewegungsgeraden des Partikels mit der senkrecht zur Vorwärtsachse liegenden Ebene des Emitters verwenden. Gibt es keinen Schnittpunkt, die Position des Emitters verwenden.
+4. `Physics.Raycast` mit der Kollisionsmaske des Partikelsystems (`collision.collidesWith`) ausführen und Trigger ignorieren.
+5. Trifft der Strahl den lokalen Spieler, den Schaden an das [Combat System](combat-system) weitergeben. Trifft er einen von einer Komponente [Object Health](object-health) registrierten Collider, den Schaden an diese Komponente weitergeben.
 
-Wenn du für diesen Typ Gizmos zur Laufzeit einschaltest, zeichnet das Spiel die ausgesendeten Strahlen fürs Debugging.
+Sind Laufzeit-Gizmos für diesen Typ aktiviert, zeichnet das Spiel zur Fehlersuche die Strahlen der Raycasts ein.
 
-### Begrenzung der Raycasts
+### Begrenzung der Raycast-Anzahl [#rate-limiting]
 
-Der interne Zähler `raycastBuffer` steigt mit jedem Raycast um 1 und sinkt pro Frame um `20 * deltaTime`. Ab einem Wert von 20 überspringt die Komponente neue Partikel. So begrenzt sie die Anzahl der Raycasts in Frames, in denen viele Partikel gleichzeitig spawnen.
+Der interne Zähler `raycastBuffer` steigt mit jedem Raycast um 1 und sinkt in jedem Frame um `20 * deltaTime`. Solange der Zähler bei mindestens 20 liegt, überspringt die Komponente neue Partikel. Dadurch bleibt die Zahl der Raycasts auch in einem Frame begrenzt, in dem viele Partikel zugleich entstehen.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) und [Object Health](object-health).
+[Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) und [Object Health](object-health)
 
-## Quelle
+## Quelle [#source]
 
 `ABI.CCK.Components.CVRDamageRaycaster` in `Assembly-CSharp.dll`.

@@ -1,16 +1,16 @@
 ---
 title: BufferReader ja BufferWriter
-description: "WasmScripting.BufferWriter pakkaa arvot tavuiksi ja BufferReader lukee ne takaisin. Käytä niitä verkkoviesteissä ja tiedostotallennustilan datan käsittelyssä."
+description: "WasmScripting.BufferWriter kirjoittaa arvot tavuiksi verkkoviestejä ja tiedostotallennusta varten, ja BufferReader lukee arvot tavuista."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Kun lähetät verkkoviestin tai kirjoitat tallennustiedoston, tarvitset datan tavuina. `WasmScripting.BufferWriter` on luokka, joka pakkaa hallitsemattomat arvot, taulukot ja merkkijonot tarvittaessa kasvavaan, taulukkovarannosta lainattuun tavupuskuriin. `WasmScripting.BufferReader` on `ref struct`, joka lukee arvot takaisin samassa järjestyksessä. Molemmat toimivat kokonaan moduulisi sisällä ilman isäntäkutsuja, ja `Networking.SendMessage`-metodilla on ylikuormitus, joka ottaa suoraan `BufferWriter`-olion. Vanha yhdistelmätyyppi `BufferReaderWriter` on poistettu.
+Verkkoviestien ja tallennustiedostojen sisältö käsitellään tavuina. `WasmScripting.BufferWriter`-luokka lainaa taulukkovarannosta taulukon tavupuskuriksi ja kirjoittaa siihen hallitsemattomien tyyppien arvot, taulukot ja merkkijonot. Puskuri kasvaa tarvittaessa. `WasmScripting.BufferReader` on `ref struct`, joka lukee tiedot samassa järjestyksessä kuin ne kirjoitettiin. Molemmat toimivat kokonaan skriptin moduulissa ilman isäntäkutsuja, ja `Networking.SendMessage`-metodin yksi ylikuormitus hyväksyy suoraan `BufferWriter`-objektin. Aiempi lukemisen ja kirjoittamisen yhdistänyt `BufferReaderWriter`-tyyppi on poistettu.
 
-## Julkiset jäsenet
+## Julkiset jäsenet [#shape]
 
-Tässä ovat tyyppien `WasmScripting.BufferWriter` ja `WasmScripting.BufferReader` julkiset jäsenet.
+Alla on tyyppien `WasmScripting.BufferWriter` ja `WasmScripting.BufferReader` julkinen rajapinta.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,11 +53,11 @@ public ref struct BufferReader
 }
 ```
 
-Kun välität tavut eteenpäin, käytä `writer.Span`-ominaisuutta. `writer.Buffer` ja `writer.Length` koskevat koko taulukkoa. Taulukkovarannosta lainattu `Buffer` on yleensä kirjoittamaasi dataa suurempi.
+Välitä tavut `writer.Span`-ominaisuuden kautta, sillä se kattaa vain kirjoitetut tavut. `writer.Buffer` viittaa koko taulukkoon ja `writer.Length` kertoo sen kapasiteetin. Taulukkovarannosta lainatussa `Buffer`-taulukossa on yleensä enemmän tilaa kuin kirjoitettu tieto vie.
 
-## Tavumuoto
+## Tavumuoto [#wire-format]
 
-Lukija ja kirjoittaja käyttävät alla kuvattuja tavurakenteita. Käytä lähetys- ja vastaanottokoodissa täsmälleen samoja tyyppejä samassa järjestyksessä.
+Alla olevat tavurakenteet ovat samat sekä luettaessa että kirjoitettaessa, joten käytä lähetys- ja vastaanottokoodissa täsmälleen samoja tyyppejä samassa järjestyksessä.
 
 | Kirjoitettava arvo | Tavut |
 | --- | --- |
@@ -69,11 +69,11 @@ Lukija ja kirjoittaja käyttävät alla kuvattuja tavurakenteita. Käytä lähet
 | `string[]?` | `bool`-lippu kertoo, onko arvo annettu. Jos on, seuraavana ovat alkioiden määrä tyyppinä `int` ja merkkijonot yksitellen |
 | `WriteRaw` | Pelkät tavut ilman etuliitettä |
 
-Taulukon alussa on lippu, joka kertoo, onko arvo annettu. Span-näkymässä tätä lippua ei ole. Jos kirjoitat arvon tyyppinä `ReadOnlySpan<T>`, lue se takaisin tyyppinä `ReadOnlySpan<T>`. Lukeminen tyyppinä `T[]` tulkitsee tavut väärin.
+Taulukon ja span-näkymän tavumuodot eivät ole keskenään yhteensopivia, sillä vain taulukon tavumuoto alkaa lipulla, joka kertoo, onko arvo annettu. Jos arvo on kirjoitettu tyyppinä `ReadOnlySpan<T>`, käytä lukiessa samaa tyyppiä `ReadOnlySpan<T>`. Tyyppi `T[]` tulkitsisi tavut väärin.
 
-Jos yrität lukea puskurin lopun yli, saat `IndexOutOfRangeException`-poikkeuksen, joka kertoo lukukohdan ja jäljellä olevien tavujen määrän.
+Jos lukukutsu ulottuu puskurin lopun yli, lukija aiheuttaa `IndexOutOfRangeException`-poikkeuksen, joka ilmoittaa lukukohdan ja jäljellä olevan tavumäärän.
 
-## Kirjoittaminen ja lähettäminen
+## Kirjoittaminen ja lähettäminen [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` välittää `writer.Span`-näkymän. Isäntä kopioi tavut vierasmoduulin muistista kutsun aikana, joten voit vapauttaa kirjoittajan heti kutsun jälkeen. `Dispose` palauttaa taulukon `ArrayPool<byte>.Shared`-varantoon. Lopeta kirjoittajan käyttö siihen.
+`SendMessage(BufferWriter, ...)` välittää `writer.Span`-näkymän, josta isäntä kopioi tavut vierasmoduulin muistista jo kutsun aikana. Kirjoittajan voi siksi vapauttaa heti kutsun jälkeen. Kun `Dispose` palauttaa taulukon `ArrayPool<byte>.Shared`-varantoon, kirjoittajaa ei enää saa käyttää.
 
-## Lukeminen
+## Lukeminen [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Koska `BufferReader` on `ref struct`, sitä ei voi tallentaa kenttään, pakata objektiksi eikä pitää käytössä `await`- tai `yield`-kohdan yli. Luo lukija käsittelijän sisällä ja lue data loppuun siellä. Jos tarvitset dataa myöhemmin, kopioi luetut arvot tavallisiin kenttiin.
+Koska `BufferReader` on `ref struct`, sitä ei voi tallentaa kenttään eikä pakata objektiksi, eikä se voi säilyä käytössä `await`- tai `yield`-kohdan yli. Luo lukija tapahtumankäsittelijässä ja lue tiedot loppuun samassa käsittelijässä. Kopioi luetut arvot tavallisiin kenttiin, jos niitä tarvitaan myöhemmin.
 
-## Kasvu ja kapasiteetti
+## Puskurin kapasiteetti ja kasvattaminen [#growth-and-capacity]
 
-Kirjoittaja lainaa aluksi `initialSize` tavua. Kun kirjoitus ulottuisi puskurin loppuun asti, kirjoittaja lainaa taulukon, jonka koko on kaksinkertainen tarvittavaan tilaan nähden. Se kopioi vanhan sisällön uuteen taulukkoon ja palauttaa vanhan taulukon varantoon. Kun asetat `initialSize`-arvoksi tyypillisen viestisi koon, vältyt kopioinnilta.
+Kirjoittaja lainaa aluksi `initialSize` tavua. Jos kirjoitus ulottuisi puskurin loppuun asti, kirjoittaja lainaa taulukon, joka on kaksi kertaa tarvittavan tilan kokoinen, kopioi siihen aiemman sisällön ja palauttaa vanhan taulukon varantoon. Aseta `initialSize`-arvoksi viestin tyypillinen koko, jotta tietoja ei tarvitse kopioida.
 
-Pidä verkkoviestit pieninä. Isäntä hylkää kaikki yli 8113 tavun viestit ja rajoittaa kunkin virtuaalikoneen jonon 262144 tavuun. Katso [Verkkorajapinta](../networking.md).
+Pidä verkkoviestit pieninä, sillä isäntä hylkää jokaisen yli 8 113 tavun viestin ja rajoittaa kunkin virtuaalikoneen viestijonon 262 144 tavuun. Rajat on kuvattu sivulla [Verkkoliikenne](../networking.md).
 
-## Tiedostotallennustila
+## Tiedostotallennus [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` ottaa vastaan saman span-näkymän, joten voit käyttää kirjoittajaa myös tallennustiedostoihin.
+Samaa kirjoittajaa voi käyttää myös tallennustiedostojen kirjoittamiseen, sillä `FileStorage.WriteFile(string, Span<byte>)` hyväksyy saman span-näkymän kuin verkkoviestin lähetys.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Katso käyttöoikeudet ja tilarajat sivulta [Tiedostotallennustila](../file-storage.md).
+Tiedostotallennuksen käyttöoikeudet ja tallennuskiintiöt on kuvattu sivulla [Tiedostotallennustila](../file-storage.md).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [Verkkorajapinta](../networking.md) ja [Tiedostotallennustila](../file-storage.md). [Serialisointi](../serialization.md) käsittelee erillistä järjestelmää Inspector-kenttien serialisointiin.
+Lisätietoa tavupuskurien käyttökohteista on sivuilla [Verkkoliikenne](../networking.md) ja [Tiedostotallennustila](../file-storage.md). [Serialisointi](../serialization.md) käsittelee Inspector-kenttien erillistä serialisointijärjestelmää.

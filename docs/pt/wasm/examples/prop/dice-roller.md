@@ -1,20 +1,20 @@
 ---
-title: "Prop de dado"
-description: Um prop de dado que só pode ser lançado por quem o colocou na cena, com o mesmo resultado para todos na instância.
+title: "Dado interativo"
+description: Só quem coloca este prop na cena pode lançar o dado, e todos na instância veem o mesmo resultado.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
 sourceHash: "4611e5432470"
 ---
 
-Este prop é um dado com um número configurável de faces e mostra como manter o estado de um prop igual para todos. Só quem colocou o dado na cena pode lançá-lo. Os resultados são enviados com `Reliable`, e os demais clientes só aceitam mensagens enviadas por quem colocou o prop na cena. Quando uma cópia do prop carrega mais tarde, ela pede a face atual a esse jogador. Use `WasmUtils.GetOwnerContext()` para identificar se o cliente local colocou o prop na cena.
+Este dado tem um número configurável de faces e mostra como sincronizar o estado de um prop entre os jogadores. Só quem colocou o prop na cena pode lançar o dado. O script envia o resultado com `Reliable`, e cada cliente só aceita mensagens desse jogador. Quando outro cliente carrega o prop mais tarde, a cópia solicita a face atual a quem colocou o prop na cena. O script usa `WasmUtils.GetOwnerContext()` para verificar se o jogador local foi quem colocou o prop na cena.
 
-## Configuração da cena (raiz do prop)
+## Configuração da cena (raiz do prop) [#scene-setup-prop-root]
 
-Você precisa de um GameObject raiz do prop com um componente `DiceRoller` e um filho `TextMeshProUGUI` para `faceLabel`, que exibe o número sorteado. Se quiser mostrar mensagens de status, adicione também um TMP para `statusLabel`.
+No GameObject raiz do prop, adicione um componente `DiceRoller` e crie um GameObject filho com `TextMeshProUGUI` para o campo `faceLabel`, que exibe o número sorteado. Para exibir mensagens de status, use também um componente TMP no campo opcional `statusLabel`.
 
-Adicione um `Button` cujo `OnClick ()` chame `Roll()` ou use um `CVRInteractable` com uma operação `MethodCall` que faça essa chamada. `Roll` é `public` e tem o atributo `[ExternallyVisible]`, como exigem os métodos chamados por UnityEvents. Veja [Redirecionamento de eventos do Unity](../../unity-events-rewiring.md).
+Adicione um `Button` e configure o evento `OnClick ()` para chamar `Roll()`, ou adicione um `CVRInteractable` e faça a mesma chamada em uma operação `MethodCall`. O método `Roll` é `public` e tem o atributo `[ExternallyVisible]`, dois requisitos para que um UnityEvent possa chamá-lo, conforme explica [Redirecionamento de eventos do Unity](../../unity-events-rewiring.md).
 
-## Trecho principal do código
+## Trecho de lançamento do dado [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -33,36 +33,36 @@ private bool IsSpawner()
 }
 ```
 
-O código usa o nome completo `UnityEngine.Random` porque `using System;` também coloca `System.Random` no escopo.
+O exemplo indica o nome completo `UnityEngine.Random` porque `using System;` também traz `System.Random` para o escopo.
 
-## Protocolo de mensagens
+## Protocolo de mensagens [#message-protocol]
 
 | Marcador | Nome | De quem e para quem | Pacote de dados |
 | --- | --- | --- | --- |
 | 1 | `MSG_RESULT` | De quem colocou o prop na cena para todos ou para quem solicitou o resultado | Face como `int` |
 | 2 | `MSG_REQUEST` | De quem vê o prop para quem o colocou na cena | Nenhum |
 
-## Por que a autoridade fica com quem colocou o prop na cena
+## Autoridade de quem colocou o prop na cena [#why-spawner-authoritative]
 
-O prop existe na cena de cada jogador que o vê, mas só quem o colocou na cena deve alterar seu estado. Se cada cliente lançasse o dado por conta própria, cada jogador veria um número diferente. Quando apenas o cliente com autoridade lança o dado e envia o resultado a todos, todos veem o mesmo número. Conferir o remetente da mensagem impede que outros jogadores falsifiquem o resultado.
+Cada cliente que vê o prop tem uma cópia na cena, mas só quem colocou o prop na cena deve alterar o estado dele. Se cada cliente lançasse o dado por conta própria, os jogadores veriam números diferentes. Como apenas o cliente com autoridade lança o dado e distribui o resultado, todos veem o mesmo número. Ao receber a mensagem, cada cliente verifica o remetente para impedir que outros jogadores falsifiquem o resultado de um lançamento.
 
-## Ressincronização de quem carrega o prop mais tarde
+## Sincronização de cópias carregadas mais tarde [#late-viewer-re-sync]
 
-Quem entra na instância depois de um lançamento carrega o prop depois de quem o colocou na cena. A mensagem com o resultado foi enviada antes de existir a máquina virtual desse jogador. Em `Start`, o cliente que acabou de carregar a cópia envia `MSG_REQUEST` ao ID de rede de quem colocou o prop na cena, que responde com `MSG_RESULT` só para o remetente. A própria máquina virtual de quem solicita envia a mensagem, então a solicitação só sai quando ela já está pronta para receber a resposta.
+Quem entra na instância depois de um lançamento só carrega a cópia do prop após o envio do resultado por quem colocou o prop na cena. Como a máquina virtual desse jogador ainda não existia na hora do envio, é a nova cópia que solicita o resultado. Em `Start`, ela envia `MSG_REQUEST` ao ID de rede de quem colocou o prop na cena, que responde com `MSG_RESULT` apenas ao remetente. Como a solicitação parte da máquina virtual que vai receber a resposta, ela só pode chegar ao destinatário quando essa máquina virtual já está pronta.
 
-## Dicas e erros comuns
+## Dicas e erros comuns [#tips-and-common-mistakes]
 
-Use `WasmUtils.GetOwnerContext()` para verificar se você colocou o prop na cena. Ao receber qualquer `MSG_RESULT`, compare o remetente com `Prop.GetCurrentProp().GetSpawner()`. Sem essa verificação, outros jogadores podem enviar mensagens que alteram o estado. Valide também o pacote de dados. O código descarta faces fora de `1..sides`. `Reliable` é o tipo de envio adequado para eventos discretos como lançamentos. Como o jogador inicia cada lançamento, envie a mensagem uma vez por lançamento. Não envie a cada `Update`. Ao responder a uma solicitação, use `new short[] { sender.GetNetworkId() }` para endereçar a resposta apenas ao solicitante.
+Use `WasmUtils.GetOwnerContext()` para verificar se o cliente local pertence a quem colocou o prop na cena. Para impedir que outro jogador altere o estado do prop, confira o remetente de toda mensagem `MSG_RESULT` com `Prop.GetCurrentProp().GetSpawner()`. Valide também os dados da mensagem, como faz o manipulador ao descartar valores de face fora de `1..sides`. Use `Reliable` para eventos pontuais como o lançamento do dado. Como a ação parte do jogador, envie o resultado uma vez por lançamento, sem recorrer a `Update` para repetir o envio. Ao responder a uma solicitação, enderece a resposta apenas ao remetente com `new short[] { sender.GetNetworkId() }`.
 
-`prop.Destroy()` exige o contexto de proprietário `Self`, então lança uma exceção nos clientes de quem só vê o dado. Apenas a máquina virtual de quem colocou o prop na cena pode fazer essa chamada.
+A chamada `prop.Destroy()` exige o contexto de proprietário `Self`. Por isso, só funciona na máquina virtual de quem colocou o prop na cena e lança uma exceção nos demais clientes.
 
-Confira os limites de `Random.Range`. A sobrecarga para inteiros inclui `min` e exclui `max`. Assim, `Random.Range(1, 7)` retorna de 1 a 6, e é por isso que o exemplo usa `sides + 1`.
+Observe que a sobrecarga de `Random.Range` para inteiros inclui `min` e exclui `max`. Como `Random.Range(1, 7)` produz valores de 1 a 6, o exemplo usa `sides + 1` para incluir a última face no sorteio.
 
-## Validador
+## Validador [#validator]
 
-Cole `DiceRoller.cs` no [validador](../../validator.mdx) e selecione o contexto **Prop**. O script dispensa APIs exclusivas de mundos e também passa no contexto **World**.
+Para validar `DiceRoller.cs`, cole o código no [validador](../../validator.mdx) e selecione o contexto **Prop**. O script também passa no contexto **World**, pois dispensa APIs exclusivas de mundos.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Como fazer |
 | --- | --- |
@@ -71,7 +71,7 @@ Cole `DiceRoller.cs` no [validador](../../validator.mdx) e selecione o contexto 
 | Animação de troca de faces | Alterne os valores no rótulo da face por 200 ms antes de exibir o resultado. |
 | Histórico de lançamentos | Guarde os 10 últimos resultados em um buffer circular e mostre-os em um segundo rótulo. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using System;
@@ -186,6 +186,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Contexto de prop](/wasm/examples/prop/) descreve o que um script de prop pode fazer. Consulte [Eventos](../../events.md#prop-events) para ver as assinaturas dos eventos de prop e [Rede](../../networking.md) para os detalhes de `SendType` e do endereçamento.
+A página [Exemplos de scripts para props](/wasm/examples/prop/) resume os recursos disponíveis nesse contexto, e [Eventos](../../events.md#prop-events) reúne as assinaturas dos eventos de prop. A página [Rede](../../networking.md) detalha `SendType` e o endereçamento de mensagens.

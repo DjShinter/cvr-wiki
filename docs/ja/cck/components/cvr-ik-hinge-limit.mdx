@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "IK のボーンが 1 本の軸の周りでだけ回転するように制約します。"
+description: "IK のボーンの回転を単一の軸に制限するヒンジ制約です。"
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit は、ボーンの回転を 1 本の軸の周りに制限します。必要に応じて、回転角の下限と上限も設定できます。ゲーム内では、同じゲームオブジェクトに Final IK の `RotationLimitHinge` を設定します。
+CVR IK Hinge Limit では、ボーンが回転できる軸を 1 本に絞り、必要に応じて回転角の下限と上限も指定します。ゲームは、同じゲームオブジェクトに Final IK の `RotationLimitHinge` を設定してこの制約を適用します。
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="許可対象：プロップ" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------|-----------|-------------------|-------------|
@@ -20,16 +20,16 @@ CVR IK Hinge Limit は、ボーンの回転を 1 本の軸の周りに制限し�
 | `maxAngle` | `float` | `45` | 回転角の上限です。単位は度です。 |
 | `displayRotation` | `float` | `0` | CCK 専用です。エディターのギズモを回転させる値で、制約には影響しません。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Awake` で、ゲームは同じゲームオブジェクトに Final IK の `RotationLimitHinge` を追加し、`axis`、`useLimits`、`minAngle`、`maxAngle` をコピーします。`LateUpdate` のたびに値がコピーされるので、アニメーションで変更できます。
+ゲームは `Awake` で同じゲームオブジェクトに Final IK の `RotationLimitHinge` を追加し、`axis`、`useLimits`、`minAngle`、`maxAngle` の値を渡します。これらの値は `LateUpdate` のたびに反映されるため、アニメーションで変更できます。
 
-オブジェクトを選択すると、エディターに軸、回転できる範囲を示すシアンの扇形、`displayRotation` を示す白い線が表示されます。
+オブジェクトを選択すると、Unity エディターにヒンジの軸と、回転可能な範囲を示すシアンの扇形が表示され、`displayRotation` の向きは白い線で示されます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR IK Angle Limit](cvr-ik-angle-limit) と [CVR Leg](cvr-leg) を参照してください。
+関連するコンポーネントには [CVR IK Angle Limit](cvr-ik-angle-limit) と [CVR Leg](cvr-leg) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRIKHingeLimit` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRIKHingeLimit` です。

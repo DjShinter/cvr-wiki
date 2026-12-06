@@ -1,11 +1,11 @@
 ---
 title: "Hassu kuutio"
-description: "Esineskripti, joka pyörittää GameObjectia satunnaisen akselin ympäri ja siirtää sen 10 sekunnin välein satunnaiseen paikkaan lähistöllä."
+description: "Propin skripti pyörittää GameObjectia satunnaisen akselin ympäri ja siirtää sen 10 sekunnin välein satunnaiseen paikkaan lähelle lähtöpistettä."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Tämä esineskripti pyörittää GameObjectia satunnaisen akselin ympäri. Se siirtää objektin 10 sekunnin välein satunnaiseen paikkaan lähelle lähtöpistettä ja valitsee uuden akselin. Se myös pakottaa esineen synkronoinnin joka ruudulla. Lisää skripti esineen `CVRLuaClientBehaviour`-komponenttiin.
+Skripti pyörittää propin GameObjectia satunnaisen akselin ympäri ja vaihtaa akselia 10 sekunnin välein. Samalla se siirtää objektin satunnaiseen paikkaan lähelle lähtöpistettä. Skripti myös pakottaa propin synkronoinnin jokaisella ruudunpäivityksellä. Lisää skripti propissa olevaan `CVRLuaClientBehaviour`-komponenttiin.
 
 ```lua
 -- From scripting team meeting notes:

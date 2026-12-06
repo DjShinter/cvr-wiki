@@ -1,22 +1,22 @@
 ---
 title: "02: Klikteller"
-description: Een UI-knop verhoogt een teller in een TextMeshPro-label via een omgeleide opgeslagen Unity-aanroep.
+description: Een UI-knop verhoogt de tellerstand in een TextMeshPro-label via een omgeleide opgeslagen aanroep van Unity.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-Dit voorbeeld laat zien hoe een UI-knop een WASM-script aanroept. De opgeslagen aanroep van `UnityEngine.UI.Button.onClick` verwijst naar een `public` methode met `[ExternallyVisible]` op de behaviour `ClickCounter`. Tijdens de build leidt de CCK die aanroep om, zodat de klik als `TriggerScriptEvent("OnClicked")` in de WASM-gastmodule terechtkomt. De teller verschijnt in een `TextMeshProUGUI`-label.
+In dit voorbeeld roept een UI-knop een WASM-script aan dat de teller bijhoudt. De opgeslagen aanroep van `UnityEngine.UI.Button.onClick` verwijst naar een `public` methode met het attribuut `[ExternallyVisible]` in de scriptinstantie `ClickCounter`. De CCK leidt die aanroep tijdens de build om, zodat een klik via `TriggerScriptEvent("OnClicked")` de WASM-gastmodule bereikt. Het script toont de tellerstand in een `TextMeshProUGUI`-label.
 
-## Scène instellen (wereldcontext)
+## Scèneconfiguratie (wereldcontext) [#scene-setup-world-context]
 
-Maak een `Canvas` in de wereldruimte met twee onderliggende objecten, een `Button` (`UnityEngine.UI.Button`) en een `TextMeshProUGUI` voor de teller. Voeg eventueel een tweede `Button` toe om de teller op nul te zetten.
+Maak een `Canvas` dat in het wereldcoördinatenstelsel wordt gerenderd en voeg twee onderliggende objecten toe, een `Button` (`UnityEngine.UI.Button`) en een `TextMeshProUGUI` voor de weergave van de teller. Voeg desgewenst een tweede `Button` toe om de teller op nul te kunnen zetten.
 
-Voeg een GameObject met de component `ClickCounter` toe en sleep het tekstlabel naar het veld `Display`. Selecteer in de lijst **OnClick ()** van de knop de component `ClickCounter` en kies `OnClicked`. Kies bij de resetknop `OnResetClicked`. Zet een `CCKWasmProjectDescriptor` op het hoofdobject van de content, in dit geval de wereld.
+Voeg een GameObject met de component `ClickCounter` toe en sleep het tekstlabel naar het veld `Display`. Wijs in de lijst **OnClick ()** van de knop de component `ClickCounter` als doel aan en kies `OnClicked`. Kies in de overeenkomstige lijst van de resetknop `OnResetClicked`. Voeg aan het hoofdobject van de wereld een `CCKWasmProjectDescriptor` toe.
 
-Het script heeft geen referentie naar de knop. De beschikbare Unity-API heeft geen binding voor `UnityEngine.UI.Button`, dus de koppeling loopt volledig via opgeslagen aanroepen.
+Omdat de beschikbare Unity-API geen binding voor `UnityEngine.UI.Button` bevat, loopt de koppeling volledig via opgeslagen aanroepen en bewaart het script zelf geen referentie naar de knop.
 
-## Code
+## Code [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Het bronbestand is `examples/02_ClickCounter.cs`.
+Bronbestand `examples/02_ClickCounter.cs`.
 
-## Wat er tijdens de build gebeurt
+## Omleiding van aanroepen tijdens de build [#what-happens-at-build-time]
 
-Bij elke `PersistentCall` van `Button.onClick` die naar een `WasmBehaviour` verwijst, laat de build `m_Target` naar de vervangende `WasmRuntimeBehaviour` op hetzelfde GameObject wijzen. Voor callbacks zonder retourwaarde, zoals `OnClicked`, wordt `m_MethodName` vervangen door `TriggerScriptEvent` en wordt de oorspronkelijke methodenaam `"OnClicked"` opgeslagen als `m_StringArgument`.
+Voor elke `PersistentCall` op `Button.onClick` met een `WasmBehaviour` als doel stelt de CCK `m_Target` zo in dat het naar de vervangende `WasmRuntimeBehaviour` op hetzelfde GameObject verwijst. De CCK vervangt `m_MethodName` door `TriggerScriptEvent` bij callbacks zonder retourwaarde, zoals `OnClicked`, en bewaart de oorspronkelijke methodenaam `"OnClicked"` in `m_StringArgument`.
 
-Tijdens het uitvoeren roept een klik `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` aan. De methodenaam gaat naar de gastexport `scripting_call_trigger_script_event`. De gegenereerde dispatcher zoekt `OnClicked` vervolgens op de behaviour op en roept die methode aan. De dispatcher stelt alleen methoden met `[ExternallyVisible]` beschikbaar. Geef dus elke methode die je via UnityEvent wilt aanroepen dat attribuut.
+Bij een klik tijdens het uitvoeren geeft `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` de methodenaam door aan de gastexport `scripting_call_trigger_script_event`. De gegenereerde dispatcher zoekt vervolgens in de scriptinstantie naar `OnClicked` en voert die methode uit. Voorzie elke methode die als doel van een UnityEvent dient van `[ExternallyVisible]`, omdat de dispatcher alleen methoden met dat attribuut beschikbaar stelt.
 
-[Unity-gebeurtenissen omleiden](../unity-events-rewiring.md) beschrijft het hele mechanisme, inclusief de variant met twee aanroepen voor argumenten met een type.
+[Omleiding van UnityEvent-aanroepen](../unity-events-rewiring.md) beschrijft het volledige mechanisme, waaronder de variant die voor getypeerde argumenten twee aanroepen gebruikt.
 
-## Voorbeelden met getypeerde argumenten
+## Voorbeelden met getypeerde argumenten [#typed-argument-examples]
 
 | Methode | Omleiding |
 | --- | --- |
-| `AddAmount(int)` | Koppel de methode in de Inspector met een statisch argument van het type int. De processor voegt twee aanroepen toe, `set__InternalEventIntArg(42)` en `TriggerScriptEventInt("AddAmount")`. |
-| `SetLabel(string)` | Hetzelfde, met `set__InternalEventStringArg` en `TriggerScriptEventString`. |
+| `AddAmount(int)` | Koppel de methode in de Inspector aan een vast argument van het type int, zodat de buildprocessor de aanroepen `set__InternalEventIntArg(42)` en `TriggerScriptEventInt("AddAmount")` invoegt. |
+| `SetLabel(string)` | Dezelfde werkwijze levert de aanroepen `set__InternalEventStringArg` en `TriggerScriptEventString` op. |
 
-Bij methoden die een argument krijgen, werkt omleiden alleen met één argument. De regels staan bij [Gebeurtenissen](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Bij methoden met parameters kan de CCK alleen aanroepen met één argument omleiden. De voorwaarden staan bij [Gebeurtenissen](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## Rechtenmodel
+## Rechtenmodel [#permission-model]
 
-De invoer van Unity gaat naar `Button.onClick` en bereikt je methode via de opgeslagen aanroep, `WasmRuntimeBehaviour` en de gastexport. Je kunt `TextMeshProUGUI.text` alleen schrijven als het label in je eigen content staat (scope `Self`). Een label in dezelfde wereld voldoet daaraan.
+Unity verwerkt de invoer via `Button.onClick`, waarna de opgeslagen aanroep via `WasmRuntimeBehaviour` en de gastexport bij de gekoppelde methode terechtkomt. Het script kan `TextMeshProUGUI.text` alleen wijzigen als het label tot dezelfde content behoort als het script (scope `Self`). Een label in dezelfde wereld voldoet aan die voorwaarde.
 
-## Zelf proberen
+## Mogelijke varianten [#things-to-try]
 
-Voeg een tweede `TextMeshProUGUI` toe die de tijd sinds de laatste klik toont. Bereken daarvoor de verschillen in `Time.time` in `Update`. Een Slider werkt ook. Koppel `onValueChanged(float)` aan een `public` methode `void SetStep(float)` met `[ExternallyVisible]`. De build kan die aanroep met één floatargument omleiden. Wil je de teller tussen sessies bewaren, combineer dit voorbeeld dan met [05: Kladblok met bestandsopslag](05-file-storage-notepad.md).
+Voeg desgewenst een tweede `TextMeshProUGUI` toe om de verstreken tijd sinds de laatste klik te tonen. Bereken het verschil met de waarde van `Time.time` bij de laatste klik telkens in `Update`. Een Slider is ook geschikt, omdat de CCK een aanroep met één floatargument kan omleiden. Koppel daarvoor `onValueChanged(float)` aan een `public` methode `void SetStep(float)` met `[ExternallyVisible]`. Combineer dit voorbeeld met [05: Kladblok met bestandsopslag](05-file-storage-notepad.md) om de teller tussen sessies te bewaren.
 
-Bij [Gebeurtenissen](../events.md) vind je de argumenttypen die een scriptmethode kan ontvangen.
+[Gebeurtenissen](../events.md) geeft aan welke argumenttypen een scriptmethode kan ontvangen.

@@ -1,14 +1,14 @@
 ---
 title: "InstancesAPI"
-description: "A variável global InstancesAPI informa o ping, o estado da conexão, se a instância é a do mundo inicial, além do ID, do nome e da privacidade da instância atual."
+description: "A variável global InstancesAPI informa o ping e o estado da conexão, sinaliza se a instância é a do mundo inicial e fornece o ID, o nome e a privacidade da instância atual."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"
 ---
 
-Use `InstancesAPI` para consultar o ping, o estado da conexão e o ID, o nome e a privacidade da instância à qual você está conectado. A API também informa se essa instância é a do seu mundo inicial. Para reagir a mudanças na conexão, use também os [eventos de instância](./events#instances-events).
+`InstancesAPI` informa o ping, o estado da conexão, o ID, o nome e a privacidade da instância à qual o jogador local está conectado, além de indicar se ela é a instância do mundo inicial desse jogador. Para reagir a mudanças na conexão, use a API em conjunto com os [eventos de instância](./events#instances-events).
 
-## Propriedades estáticas
+## Propriedades estáticas [#static-properties]
 
 | Nome | Descrição |
 | --- | --- |

@@ -1,53 +1,57 @@
 ---
 title: "CVR Material Driver"
-description: "Setter materialegenskaper på én eller flere Renderer-komponenter fra animerbare plasser, for opptil seksten materialer per komponent."
+description: "Bruker animerbare verdier til å styre materialegenskaper på én eller flere gjengivelseskomponenter, med støtte for opptil 16 materialer per komponent."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-CVR Material Driver gir deg 16 animerbare plasser med fire flyttall hver. Du binder hver plass til én egenskap på ett av materialene til en Renderer. Slik kan en animasjon styre ett enkelt materiale på en mesh selv om flere av materialene bruker samme shader.
+Med CVR Material Driver kan en animasjon styre ett materiale på en mesh selv om flere av materialene på meshen bruker samme shader. Komponenten har 16 plasser med fire animerbare flyttall hver, og du binder hver plass til én egenskap på ett av materialene til en gjengivelseskomponent.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `material01X` ... `material16W` | `float` | De 64 verdiene du kan animere, fordelt på plassene `01` til `16` med kanalene `X`, `Y`, `Z` og `W`. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Bindinger som du redigerer i den tilpassede Inspector-visningen. Første oppføring leser plass `01`, andre leser plass `02`, og så videre. Bare de første 16 oppføringene skriver verdier. |
+| `material01X` ... `material16W` | `float` | De 64 verdiene du kan animere. Hver plass fra `01` til `16` har fire kanaler, `X`, `Y`, `Z` og `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Bindinger som du redigerer i komponentens tilpassede visning i Inspector. Første oppføring leser plass `01`, andre oppføring leser plass `02`, og slik fortsetter det. Bare de første 16 oppføringene skriver verdier. |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `Renderer` | `Renderer` | ingen | Renderer-komponenten som skal styres. |
-| `Index` | `int` | `0` | Materialplass på Renderer-komponenten. |
-| `PropertyName` | `string` | tom | Shaderegenskapen som skal settes. |
+| `Renderer` | `Renderer` | ingen | Gjengivelseskomponenten med materialet som skal endres. |
+| `Index` | `int` | `0` | Plassen materialet har på gjengivelseskomponenten. |
+| `PropertyName` | `string` | tom | Navnet på shaderegenskapen verdien skal skrives til. |
 | `PropertyType` | `Type` | `Float` | `Float` (0), `Vector4` (1) eller `Color` (2). |
-| `RendererType` | `string` | tom | Bare i CCK. Typenavnet til Renderer-komponenten, som Inspector mellomlagrer. |
-| `values` | `Vector4` | | Bare i CCK. Tilstanden i Inspector. Spillet holder selv styr på sist skrevne verdi. |
+| `RendererType` | `string` | tom | Typenavnet til gjengivelseskomponenten, som Inspector mellomlagrer. Feltet brukes bare i CCK. |
+| `values` | `Vector4` | | Tilstanden i Inspector, som bare CCK bruker. Spillet holder selv styr på verdien det sist skrev. |
 
-### Egenskapstyper
+### Egenskapstyper [#property-types]
 
-| Type | Hva som skrives |
+| Type | Kanaler og skrivemetode |
 | --- | --- |
-| `Float` | Bare kanal X, via `SetFloat`. |
-| `Vector4` | Alle fire kanaler, via `SetVector`. |
-| `Color` | Alle fire kanaler som RGBA, via `SetColor`. |
+| `Float` | Kanal X alene, skrevet med `SetFloat`. |
+| `Vector4` | Alle fire kanaler, skrevet med `SetVector`. |
+| `Color` | Alle fire kanaler, skrevet som RGBA med `SetColor`. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Ved `Start` finner spillet materialet for hver oppføring én gang. Det bruker Renderer-komponentens delte materiale på plassen `Index`. Hvis en oppføring mangler en Renderer, flytter spillet den siste oppføringen i listen til den ledige plassen. Dermed kan en oppføring havne på et annet plassnummer. Tilordne en Renderer til hver oppføring hvis du vil beholde koblingen mellom oppføringene og plassnumrene.
+Ved `Start` finner spillet materialet for hver oppføring én gang, ved å slå opp gjengivelseskomponentens delte materiale på plassen angitt i `Index`. Hvis en oppføring mangler en gjengivelseskomponent, fjerner spillet oppføringen og flytter den siste oppføringen i listen til den ledige plassen. Senere oppføringer kan dermed få andre plassnumre, så tilordne en gjengivelseskomponent til hver oppføring hvis du vil beholde koblingen til plassene du valgte.
 
-Ved hver `Update` får hver gjenværende oppføring verdiene fra plassen sin. Spillet skriver bare til materialet når en verdi har endret seg. For `Float` teller bare endringer i X.
+Ved hver `Update` får de gjenværende oppføringene verdiene fra hver sin plass, men spillet skriver bare til materialet når en verdi har endret seg. For `Float` er det bare endringer i kanal X som utløser skriving.
 
-Spillet skriver direkte til Renderer-komponentens delte materiale. Slik unngår det kopiene som et kall til `Renderer.materials` ville opprettet for hver Renderer. Andre Renderer-komponenter som bruker samme materiale i det samme innholdet, får dermed også endringen.
+Spillet skriver direkte til det delte materialet og unngår dermed den separate kopien et oppslag via `Renderer.materials` ville opprettet for hver gjengivelseskomponent som styres. Endringen vises derfor også på andre gjengivelseskomponenter som bruker samme materiale i det samme innholdet.
 
-## Relatert
+:::note[Kommer i public-nightly]
+Fra og med bygg 26961388 (2026-11-27) får ikke lenger alle innlastede avatarer og propper sin egen kopi av hvert materiale. Den eksperimentelle innstillingen `ExperimentalContentFilterMinimalInstancing` er på som standard. Når den er på, kopierer spillet bare et materiale hvis det bruker en rendertekstur, hvis innholdet har et Lua- eller WASM-skript, eller hvis innholdsfilteret til spilleren som ser innholdet, erstatter materialets shadere. For alle andre materialer bruker hver innlastede kopi av samme avatar eller prop det delte materialet fra pakken. Siden Material Driver skriver til det delte materialet, kan verdiene fra animasjonen på én kopi bli synlige på alle kopier av den samme avataren eller proppen i instansen.
+:::
+
+## Relaterte komponenter [#related]
 
 Se [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRMaterialDriver` og `ABI.CCK.Components.CVRMaterialDriverTask` i `Assembly-CSharp.dll`.

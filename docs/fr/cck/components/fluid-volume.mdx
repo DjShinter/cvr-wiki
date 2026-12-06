@@ -1,18 +1,18 @@
 ---
 title: "Fluid Volume"
-description: "Définit une boîte ou une sphère remplie d’un fluide de densité réglable, avec un courant facultatif. Les objets équipés de Physics Influencer peuvent y flotter et les joueurs y nager."
+description: "Délimite un volume de fluide, en forme de boîte ou de sphère, dont la masse volumique et le courant facultatif sont réglables. Les objets équipés du composant Physics Influencer peuvent y flotter, et les joueurs y nagent."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-Fluid Volume remplit une boîte ou une sphère d’eau ou de tout autre fluide dont vous réglez la densité. Les objets dotés d’un Rigidbody et d’un [Physics Influencer](physics-influencer) y flottent et sont entraînés par le courant. Les joueurs se mettent à nager en entrant dans le volume.
+Le composant Fluid Volume délimite une boîte ou une sphère remplie d’eau ou d’un autre fluide, dont la masse volumique est réglable. Les objets dotés d’un Rigidbody et d’un composant [Physics Influencer](physics-influencer) y flottent et suivent le courant, tandis que les joueurs se mettent à nager dès qu’ils entrent dans le volume.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-Sur les props, les joueurs peuvent retirer les composants Fluid Volume à l’aide de leur filtre de contenu des props.
+Les joueurs peuvent retirer les composants Fluid Volume des props à l’aide du filtre de contenu.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -26,19 +26,19 @@ Sur les props, les joueurs peuvent retirer les composants Fluid Volume à l’ai
 | `streamStrength` | `float` | `0` | Force du courant. Pour les composants Physics Influencer, elle est multipliée par le volume immergé. Une valeur négative inverse le courant. |
 | `splashParticleSystem` | `ParticleSystem` | aucun | Émet une particule à la position de l’objet qui entre dans le fluide, avec `startSize` calculé d’après sa boîte englobante. |
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Dans `Start`, le volume crée un GameObject enfant nommé `FluidTrigger` sur le calque 4 (Water) et lui ajoute un collider de déclenchement. Pour une boîte, il crée un `BoxCollider` de dimensions `(extend.x, depth, extend.y)`, centré ou décalé vers le bas de la moitié de la profondeur selon `placeFromCenter`. Pour une sphère, il crée un `SphereCollider` de rayon `depth`. L’enfant reprend sur tous ses axes la plus grande valeur d’échelle du parent pour que la sphère reste ronde.
+Le composant génère automatiquement son collider de déclenchement lors de l’appel à `Start`, en le plaçant sur un GameObject enfant nommé `FluidTrigger`, sur le calque 4 (Water). Pour une boîte, il s’agit d’un `BoxCollider` de dimensions `(extend.x, depth, extend.y)`, centré sur le GameObject parent ou décalé vers le bas de la moitié de sa profondeur, selon `placeFromCenter`. Pour une sphère, le composant crée un `SphereCollider` de rayon `depth` et applique au GameObject enfant le plus grand facteur d’échelle du parent sur les trois axes afin de préserver la forme sphérique.
 
-Le collider généré est le seul déclencheur du volume (`IsMainTrigger`). Le volume ignore les autres colliders sur le GameObject. Il est sans effet sur les objets dont le calque ou les colliders sont configurés pour ignorer les collisions avec lui.
+Le volume reconnaît uniquement le collider qu’il génère comme déclencheur (`IsMainTrigger`) et ignore les autres colliders du GameObject. Il est sans effet sur les objets dont le calque ou les colliders sont configurés pour ignorer les collisions avec lui.
 
-`IsInside(point)` vérifie si un point est dans le volume. Pour une boîte dont `placeFromCenter` est désactivé, tout point sous la face supérieure et dans les limites en X et Z compte comme intérieur, quelle que soit sa profondeur. Pour un courant directionnel, `GetStreamForce(position)` renvoie la direction du courant multipliée par `streamStrength`. Pour un courant dirigé vers l’extérieur, la méthode multiplie par `streamStrength` le vecteur normalisé allant de la position du volume au point testé.
+La méthode `IsInside(point)` détermine si un point se trouve dans le volume. Si `placeFromCenter` est désactivé pour une boîte, tout point situé sous la face supérieure et dans les limites de la boîte en X et Z est considéré comme intérieur, quelle que soit sa profondeur. Pour un courant directionnel, la méthode `GetStreamForce(position)` renvoie la direction du courant multipliée par `streamStrength`. Pour un courant dirigé vers l’extérieur, elle multiplie par `streamStrength` le vecteur normalisé qui va de la position du volume à la position passée en argument.
 
-Désactiver le volume revient à en faire sortir le joueur. Pour un propulseur ou une hélice qui fonctionne uniquement sous l’eau, vous pouvez limiter un [Force Applicator](force-applicator) à l’intérieur d’un Fluid Volume.
+Lorsque le volume est désactivé, le jeu considère que le joueur en est sorti. Pour qu’un propulseur ou une hélice ne fonctionne que sous l’eau, limitez l’action d’un composant [Force Applicator](force-applicator) à l’intérieur du volume défini par Fluid Volume.
 
-## Propriétés de shader
+## Propriétés de shader [#shader-properties]
 
-Si le GameObject possède un Renderer, le jeu lui transmet les propriétés suivantes à chaque image via un `MaterialPropertyBlock`. Un shader d’eau peut s’en servir pour animer la surface dans le sens du courant.
+Si le GameObject possède un composant Renderer, le jeu lui transmet à chaque image les propriétés du tableau par l’intermédiaire d’un `MaterialPropertyBlock`. Un shader d’eau peut ainsi animer la surface en fonction du courant.
 
 | Propriété | Type | Valeur |
 | --- | --- | --- |
@@ -46,8 +46,8 @@ Si le GameObject possède un Renderer, le jeu lui transmet les propriétés suiv
 | `_StreamStrength` | `Float` | `streamStrength`. |
 | `_StreamTime` | `Float` | Accumule `streamStrength * deltaTime` pour faire défiler les textures. |
 
-Dans l’éditeur, le gizmo écrit aussi ces valeurs dans le matériau partagé par le Renderer. Vous pouvez ainsi prévisualiser le courant sans passer en mode Play. Le gizmo représente le volume par une boîte ou une sphère translucide. Si `streamStrength` est différent de zéro, une flèche indique la direction du courant.
+Dans l’éditeur, le tracé du gizmo écrit ces mêmes valeurs dans le matériau partagé du composant Renderer, ce qui permet de prévisualiser le courant sans passer en Play Mode. Une boîte ou une sphère translucide matérialise le volume et, si `streamStrength` est différent de zéro, une flèche indique le sens du courant.
 
-## Voir aussi
+## Composants associés [#related]
 
-Pour modifier la gravité dans une zone, consultez [Gravity Zone](gravity-zone). Le code se trouve dans `ABI.CCK.Components.FluidVolume` dans `Assembly-CSharp.dll`.
+Le composant [Gravity Zone](gravity-zone) sert à modifier la gravité dans un volume. Le type `ABI.CCK.Components.FluidVolume` est défini dans `Assembly-CSharp.dll`.

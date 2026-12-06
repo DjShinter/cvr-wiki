@@ -1,24 +1,24 @@
 ---
-title: "Écrire des scripts pour les props"
-description: "Les appels disponibles dans les scripts WASM de props et des exemples pour viser depuis la vue du joueur, lire les clics, lancer des rayons, réserver la logique au propriétaire et synchroniser l’état."
+title: "Scripts WASM pour les props"
+description: "Appels disponibles et restrictions des scripts de props, avec des exemples de visée depuis le point de vue du joueur, de détection des clics, de lancer de rayon, de contrôle du propriétaire et de synchronisation."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "3d8b09ce8629"
 ---
 
-Les scripts de props passent par l’éditeur de liens des props, qui leur donne accès aux requêtes physiques, à `Camera.main`, à `Player.GetViewPoint()`, à `CVR.CVRInput` et à `Networking`. La lecture des commandes est le piège le plus courant. Les lectures via `UnityEngine.Input` renvoient `0` ou `false` sans erreur, et le jeu ne transmet jamais les événements `OnMouse*` aux scripts. Pour viser, utilisez `Camera.main` avec `GetViewPoint()` en secours. Pour lire les clics, utilisez `CVRInput.InteractRight` (bouton gauche de la souris en mode bureau) et `CVRInput.GripRight` (bouton droit). Ne traitez les commandes que si `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+L’éditeur de liens des props donne à leurs scripts accès aux requêtes physiques, à `Camera.main`, à `Player.GetViewPoint()`, à `CVR.CVRInput` et à `Networking`. La difficulté la plus fréquente concerne les commandes du joueur, car les lectures via `UnityEngine.Input` renvoient `0` ou `false` sans signaler d’erreur et le jeu ne transmet jamais les événements `OnMouse*` aux scripts. Pour déterminer la direction de visée, utilisez `Camera.main` et prévoyez `GetViewPoint()` en solution de repli. Détectez les clics avec `CVRInput.InteractRight` (bouton gauche de la souris en mode bureau) et `CVRInput.GripRight` (bouton droit), puis traitez ces commandes uniquement si la condition `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` est remplie.
 
-Les informations de cette page ont été vérifiées avec la version actuelle du jeu (public-scripting 2026-11-28 (build 27001621)) et le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Les scripts d’avatar utilisent le même éditeur de liens que les props, donc la colonne des appels réservés aux mondes s’applique aussi à eux. Presque aucun appel de la colonne des appels disponibles ne fonctionne sur un avatar. Dans cette version, le jeu ne donne pas de contexte de propriétaire aux scripts d’avatar, et tout membre soumis à un contrôle d’accès y lève une exception. Cela concerne tous les membres Unity sauf `Debug.Log*`, `Object.ToString` et `Object.GetHashCode`. Du côté des API CVR et WASM, seules les méthodes de lecture CVR sans contrôle d’accès, `Networking` et `WasmUtils.GetOwnerContext` fonctionnent sur les avatars (voir le cas des avatars dans [Autorisations et contrôle d’accès](/wasm/permissions/)).
+Les comportements décrits ici ont été vérifiés avec le build actuel du jeu (27001621, branche public-scripting du 28 novembre 2026) et le CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). La colonne des appels réservés aux mondes vaut également pour les scripts d’avatar, puisque ces derniers utilisent le même éditeur de liens que les props. Sur un avatar, toutefois, la quasi-totalité des appels disponibles dans un prop échouent. Dans ce build, le jeu n’attribue aucun contexte de propriétaire aux scripts d’avatar, de sorte que tout appel soumis à un contrôle d’accès lève une exception. Le contrôle s’applique à tous les membres Unity à l’exception de `Debug.Log*`, `Object.ToString` et `Object.GetHashCode`. Dans les API CVR et WASM, seuls les membres CVR qui donnent accès à une valeur sans contrôle d’accès, `Networking` et `WasmUtils.GetOwnerContext` restent utilisables sur les avatars (voir le contexte de propriétaire des avatars dans [Autorisations et contrôle d’accès](/wasm/permissions/)).
 
-## Ce que signifie « sans effet »
+## Appels sans effet apparent [#what-does-nothing-means]
 
-`WasmScripting.BindingManager.BindProp` enregistre l’API exposée aux props. Avant le démarrage du module, `WasmScripting.WasmVM` fournit une implémentation vide pour chaque import absent de l’éditeur de liens des props. Le résultat est ramené à zéro et prend la forme de `0`, de `false`, d’un vecteur nul, d’une chaîne vide ou de la référence brute `0` pour un appel qui renvoie un objet. Le module invité assimile uniquement la référence `-1` à `null`. L’objet renvoyé par une implémentation vide passe donc le test contre `null`, puis échoue dès que vous l’utilisez. L’implémentation vide ne lève aucune exception et n’écrit rien dans le journal, d’où l’absence d’effet apparent quand un prop appelle une fonction réservée aux mondes.
+`WasmScripting.BindingManager.BindProp` enregistre l’API mise à disposition des props. Avant que le module démarre, `WasmScripting.WasmVM` associe à chaque import que l’éditeur de liens des props ne définit pas une implémentation vide qui renvoie un résultat mis à zéro. Selon le type de retour, le résultat vaut `0`, `false`, un vecteur nul, une chaîne vide ou, si l’appel doit renvoyer un objet, la référence brute `0`. Comme le module invité considère que seule la référence `-1` vaut `null`, l’objet renvoyé par l’implémentation vide est distinct de `null`, mais toute tentative de l’utiliser échoue dès le premier accès. L’implémentation vide elle-même ne lève aucune exception et ne laisse aucune trace dans le journal, ce qui explique pourquoi un appel réservé aux mondes semble sans effet dans un prop.
 
-Si un membre est exposé et que son contrôle d’accès refuse l’appel, votre script reçoit une exception `WasmAccessDeniedException`. L’hôte consigne alors l’erreur dans `Player.log` (voir [Erreurs de compilation et débogage](/wasm/errors-and-debugging/)).
+Si le membre est exposé mais que le contrôle d’accès refuse l’appel, une exception `WasmAccessDeniedException` est levée dans le script et l’hôte consigne l’erreur dans `Player.log` (voir [Erreurs de compilation et débogage](/wasm/errors-and-debugging/)).
 
-## Appels disponibles dans les props
+## Appels disponibles dans les props [#capability-matrix-for-props]
 
-Dans ce tableau, les lectures regroupent les méthodes de lecture et les autres méthodes en lecture seule. Elles acceptent tout objet de la scène sauf les ressources de type prefab (portée `Self` ou `ExternalContent`). Les écritures regroupent les méthodes d’écriture et les autres méthodes qui modifient un objet. Elles acceptent uniquement les objets de votre propre prop (portée `Self`). Consultez les pages de la [Référence des types](/wasm/api/types/) pour voir le badge de chaque membre.
+Dans le tableau, les lectures comprennent les accesseurs en lecture et les méthodes en lecture seule. Elles sont possibles sur tout objet de la scène (portée `Self` ou `ExternalContent`), à l’exception des ressources de type prefab. Les écritures, qui comprennent les accesseurs en écriture et les méthodes qui modifient un objet, sont réservées aux objets qui appartiennent au prop exécutant le script (portée `Self`). Les indicateurs de disponibilité propres à chaque membre figurent sur les pages de la [Référence des types](/wasm/api/types/).
 
 | Type | Disponible dans un prop | Réservé aux mondes (implémentation vide dans un prop) | Absent des liaisons |
 | --- | --- | --- | --- |
@@ -37,13 +37,13 @@ Dans ce tableau, les lectures regroupent les méthodes de lecture et les autres 
 | Événements Unity | `Start`, `Update`, `FixedUpdate`, événements de déclenchement et de collision, `OnInputReady`, événements de joueurs et de props | | `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` et les autres événements `OnMouse*` ne sont jamais transmis (voir [Événements](/wasm/events/#mouse-events)) |
 | `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Tous les membres | |
 
-Les surcharges qui prennent un rayon fonctionnent aussi. Vous pouvez utiliser `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` ou les surcharges qui prennent séparément une origine et une direction. `Ray` et `RaycastHit` sont des structures copiées en mémoire linéaire. Toutes les requêtes qui prennent `QueryTriggerInteraction` dans Unity le prennent aussi ici et le transmettent tel quel.
+`Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` est disponible au même titre que les surcharges qui prennent une origine et une direction séparées. `Ray` et `RaycastHit` sont de simples structures dont les données sont copiées en mémoire linéaire. Toute requête qui accepte `QueryTriggerInteraction` dans Unity accepte ce même argument dans un script WASM et le transmet sans le modifier.
 
-## Viser depuis la vue du joueur
+## Visée depuis le point de vue du joueur [#aim-from-the-players-view]
 
-Les props ont accès à `Camera.main`, qui renvoie la caméra principale du jeu, celle du joueur local. En mode bureau, le jeu utilise `Camera.main` pour diriger son propre pointeur (`ABI_RC.Core.InteractionSystem.ControllerRay`), et le vecteur avant de la caméra passe par le réticule. La caméra est extérieure à votre prop et sa portée est donc `ExternalContent`. Vous pouvez lire `transform.position` et `transform.forward`. Toute écriture sur la caméra lève une exception.
+Dans un script de prop, `Camera.main` renvoie la caméra principale du jeu, qui correspond à la vue du joueur local. Le jeu oriente son propre pointeur en mode bureau à partir de `Camera.main` (`ABI_RC.Core.InteractionSystem.ControllerRay`). Dans ce mode, le vecteur avant de la caméra passe par le réticule. La caméra se trouvant hors du prop, sa portée vaut `ExternalContent`. Le script peut donc lire `transform.position` et `transform.forward`, mais toute écriture sur la caméra lève une exception.
 
-En secours, utilisez `LocalPlayer.PlayerObject.GetViewPoint()`. Cette méthode fournit un Transform placé au point de vue de l’avatar et rattaché à l’os de la tête. Son vecteur avant suit donc la rotation de cet os. La correspondance exacte entre l’inclinaison de la tête et celle de la caméra en mode bureau dépend de l’avatar et de la cinématique inverse (IK) et reste à confirmer. Sans avatar humanoïde, le point de vue se trouve à 1,6 m au-dessus de la racine du joueur, dans la direction avant de la racine, à l’horizontale. Si la visée doit suivre le réticule, utilisez `Camera.main`.
+La solution de repli, `LocalPlayer.PlayerObject.GetViewPoint()`, fournit un Transform placé au point de vue de l’avatar et rattaché à l’os de la tête, dont il suit la rotation. Il reste à confirmer si l’inclinaison verticale de cet os correspond exactement à celle de la caméra en mode bureau, car cette correspondance dépend de l’avatar et de la cinématique inverse (IK). En l’absence d’avatar humanoïde, le point de vue se situe à 1,6 m au-dessus de la racine du joueur et s’oriente à l’horizontale dans le sens où pointe cette racine. Si la visée doit coïncider avec le réticule, utilisez `Camera.main`.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -69,11 +69,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Lire les clics en mode bureau et en VR
+## Détection des clics en mode bureau et en VR [#read-clicks-on-desktop-and-in-vr]
 
-En mode bureau, les commandes par défaut associent le bouton gauche de la souris à Interact et le bouton droit à Grab (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, avec les actions de `DesktopControls`). Ces commandes alimentent `CVRInput.InteractRight` et `CVRInput.GripRight`, ainsi que les bits `CVRButton.InteractRight` et `CVRButton.GripRight`. En VR, les mêmes champs proviennent de la gâchette et de la commande de préhension de la manette droite. `CVRInput` est écrit dans chaque VM, y compris celles des props, une fois par cycle de mise à jour des commandes.
+En mode bureau, la configuration par défaut associe le bouton gauche de la souris à l’action Interact et le bouton droit à l’action Grab (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, avec les actions de `DesktopControls`). Ces actions renseignent les champs `CVRInput.InteractRight` et `CVRInput.GripRight`, ainsi que les bits `CVRButton.InteractRight` et `CVRButton.GripRight`. En VR, ces mêmes champs sont alimentés par la gâchette et la commande de préhension de la manette droite. À chaque cycle de mise à jour des commandes, le jeu écrit `CVRInput` dans toutes les VM, y compris celles des props.
 
-Détectez vous-même les pressions en comparant l’état des commandes au cycle actuel et au précédent. Dans le module actuel du CCK, `WasPressedThisFrame` et `WasReleasedThisFrame` renvoient tous deux true à chaque changement. Ils ne permettent donc pas de distinguer une pression d’un relâchement (voir [Commandes de CVR](/wasm/api/cvr-input/#caveats-in-module-0086)).
+Pour détecter une pression, comparez l’état actuel de la commande à celui du cycle précédent. Avec le module actuel du CCK, `WasPressedThisFrame` et `WasReleasedThisFrame` renvoient tous deux vrai à chaque changement d’état, qu’il s’agisse d’une pression ou d’un relâchement (voir [Commandes de CVR](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -81,13 +81,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-`CVRInput` n’a aucun indicateur pour signaler qu’un menu est ouvert ou que le joueur saisit du texte. Pour ignorer les clics destinés à un menu, ajoutez dans le prop un `CVRParameterStream` qui écrit `IsAnyMenuOpen`, `ChatBoxIsTyping` et `GrippedObjectRight` dans un Animator. Lisez ensuite ces valeurs depuis le script avec `Animator.GetFloat`. Le même flux peut écrire `TriggerRightValue` et `GripRightValue`. Le jeu lit ces valeurs dans les mêmes champs du gestionnaire de commandes que `CVRInput.InteractRight` et `CVRInput.GripRight`. Il reste à confirmer si le jeu remet déjà ces commandes à zéro lorsqu’un menu a le focus.
+`CVRInput` n’indique ni si un menu est ouvert ni si le joueur est en train de saisir du texte. Pour ignorer les clics destinés à un menu, ajoutez au prop un composant `CVRParameterStream` qui écrit `IsAnyMenuOpen`, `ChatBoxIsTyping` et `GrippedObjectRight` dans un composant Animator, puis lisez ces valeurs dans le script avec `Animator.GetFloat`. Le même flux de paramètres peut aussi écrire `TriggerRightValue` et `GripRightValue`, que le jeu lit dans les mêmes champs du gestionnaire de commandes que ceux qui alimentent `CVRInput.InteractRight` et `CVRInput.GripRight`. Il reste à confirmer si le jeu remet déjà ces commandes à zéro lorsqu’un menu a le focus.
 
-`UnityEngine.Input.GetMouseButton` est sans effet dans un prop. L’éditeur de liens des props n’expose aucun membre de `Input`, donc l’appel renvoie toujours `false`.
+`UnityEngine.Input.GetMouseButton` est sans effet dans un prop. Comme l’éditeur de liens des props n’expose aucun membre de `Input`, l’appel renvoie systématiquement `false`.
 
-## Lancer un rayon depuis un prop
+## Lancer de rayon depuis un prop [#raycasting-from-a-prop]
 
-Cet exemple rassemble les étapes précédentes. Seule la copie du joueur qui a fait apparaître le prop traite les commandes. Le rayon suit la vue du joueur et le script vérifie chaque impact avant de parcourir la hiérarchie.
+Cet exemple combine les mécanismes précédents. Le script ne traite les commandes que sur la copie du prop chargée par le joueur qui l’a fait apparaître. Il oriente le rayon selon le point de vue du joueur et vérifie chaque impact avant de parcourir la hiérarchie.
 
 ```csharp
 using CVR;
@@ -135,38 +135,38 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-Le contrôle de portée couvre les cas particuliers. Dans la version actuelle du jeu, tous les objets encore présents dans la scène, y compris les joueurs et les objets du jeu marqués `ABI_INTERNAL_OBJECT`, reçoivent la portée `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). La lecture de leur Transform est donc autorisée. Une référence de portée `None` (une ressource de type prefab) est refusée à chaque lecture. Si le collider est détruit après l’impact, le prochain appel sur ce collider lève `WasmInvalidHandleException` et `GetScopeContext` renvoie `None`. Le contrôle coûte un appel à l’hôte et évite qu’un impact sur un objet inattendu interrompe le traitement des commandes. Les écritures exigent toujours la portée `Self`. Vérifiez ce bit avant de déplacer l’objet touché ou de changer son état d’activation.
+Le contrôle de portée couvre les cas particuliers que le script peut rencontrer après un impact. Dans le build actuel, tous les objets encore présents dans la scène, y compris les joueurs et les objets internes portant le tag `ABI_INTERNAL_OBJECT`, reçoivent la portée `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Le script peut donc lire leur Transform. Une référence de portée `None`, comme celle d’une ressource de type prefab, est refusée à chaque lecture. Si le collider est détruit après la détection de l’impact, l’appel suivant sur ce collider lève une exception `WasmInvalidHandleException` et `GetScopeContext` renvoie `None`. Le contrôle coûte un appel à l’hôte et empêche qu’un impact sur un objet inattendu provoque une exception en plein traitement des commandes. Comme les écritures exigent toujours la portée `Self`, vérifiez le bit correspondant avant de déplacer l’objet touché ou de changer son état d’activation.
 
-L’énumération des portées du jeu déclare aussi `GameInternal` (valeur 4). Aucun code de la version actuelle du jeu ne l’attribue, et cette valeur n’a pas de nom dans la copie de l’énumération fournie par le module du CCK. Des créateurs de props signalent des erreurs d’accès en manipulant le Transform d’un joueur ou d’un objet du jeu touché par un rayon. La version actuelle du jeu ne produit pas cette erreur en lecture. Si vous la rencontrez, vérifiez si l’appel faisait une écriture ou si l’objet avait déjà été détruit.
+L’énumération des portées du jeu déclare également `GameInternal` (valeur 4), mais aucun chemin d’exécution ne l’attribue dans le build actuel et la copie de l’énumération fournie par le module du CCK ne donne pas de nom à cette valeur. Des créateurs de props signalent des erreurs d’accès sur le Transform d’un joueur ou d’un objet du jeu touché par un rayon. En cas d’erreur de ce type, vérifiez si l’appel effectuait une écriture ou si l’objet avait déjà été détruit, car les lectures ne provoquent pas cette erreur dans le build actuel.
 
-## Logique réservée au propriétaire
+## Logique réservée au propriétaire [#owner-only-logic]
 
-Un script de prop s’exécute sur chaque client qui a chargé le prop. `WasmUtils.GetOwnerContext()` renvoie `CVRScriptOwnerContext.Self` sur le client du joueur qui a fait apparaître le prop et `Other` sur les autres clients. Lisez les commandes, déplacez le prop et envoyez les messages qui font autorité uniquement si le contexte vaut `Self`. L’appel à `Prop.Destroy()` est refusé aux clients dont le contexte vaut `Other`. La page [Autorisations et contrôle d’accès](/wasm/permissions/) détaille tous les contrôles.
+Le script s’exécute sur tous les clients qui ont chargé le prop. Comme `WasmUtils.GetOwnerContext()` renvoie `CVRScriptOwnerContext.Self` sur le client du joueur qui a fait apparaître le prop et `Other` sur tous les autres, réservez la lecture des commandes, le déplacement du prop et l’envoi des messages qui font autorité au contexte `Self`. Le jeu refuse de toute façon l’appel à `Prop.Destroy()` sur les clients dont le contexte vaut `Other`. La page [Autorisations et contrôle d’accès](/wasm/permissions/) recense l’ensemble des contrôles.
 
-## Synchroniser l’état avec les nouveaux arrivants
+## Synchronisation de l’état avec les nouveaux arrivants [#syncing-state-and-late-joiners]
 
-Le jeu synchronise les props indépendamment des échanges réseau des scripts, sans coût pour votre script. Le code ne permet pas de confirmer que le jeu répercute les déplacements de la racine lorsque seul votre script la déplace. Des créateurs indiquent que cela fonctionne si le prop exécute aussi un `CVRParameterStream` sur le client du joueur qui l’a fait apparaître. Vérifiez-le en instance avant de vous appuyer sur ce comportement.
+La synchronisation des props est prise en charge par le jeu, indépendamment des échanges réseau des scripts et sans coût pour ceux-ci. Le code du jeu ne permet pas de confirmer que la synchronisation répercute les déplacements de la racine du prop lorsque seul le script la déplace. Des créateurs indiquent que ces déplacements sont répercutés si un composant `CVRParameterStream` s’exécute aussi dans le prop sur le client du joueur qui l’a fait apparaître. Vérifiez ce comportement en instance avant de vous y fier.
 
-Toute autre décision de votre script, comme une sélection, un score ou un ordre, reste locale tant que vous ne l’envoyez pas avec `Networking.SendMessage`. Chaque VM de prop dispose d’un débit soutenu de 8 Ko/s, d’un budget de 32 Ko pour les envois en rafale et d’une file d’attente de 256 Ko. L’hôte ne conserve aucun historique. Un client qui charge le prop plus tard ne reçoit aucun des messages déjà envoyés. Dans `Start`, faites demander l’état actuel par cette copie au joueur qui a fait apparaître le prop, comme dans l’exemple du [lanceur de dés](/wasm/examples/prop/dice-roller/). La page [Réseau](/wasm/networking/#props) détaille les budgets et les cas où des messages sont abandonnés sans avertissement.
+Tout autre résultat produit par le script, qu’il s’agisse d’une sélection, d’un score ou d’un ordre, reste local tant que le script ne le transmet pas avec `Networking.SendMessage`. Chaque VM de prop dispose de son propre débit soutenu de 8 Ko/s, d’un budget d’envoi en pointe de 32 Ko et d’une file d’attente d’envoi de 256 Ko. Comme l’hôte ne conserve pas d’historique, un client qui charge le prop plus tard ne reçoit aucun des messages déjà envoyés. Dans `Start`, faites en sorte que cette copie du prop demande l’état actuel au joueur qui l’a fait apparaître, comme dans l’exemple du [lanceur de dés](/wasm/examples/prop/dice-roller/). La page [Réseau](/wasm/networking/#props) précise les limites et les conditions dans lesquelles des messages sont abandonnés sans avertissement.
 
-## Pourquoi un appel reste sans effet ni erreur
+## Pourquoi un appel reste-t-il sans effet ni erreur ? [#why-a-call-silently-does-nothing]
 
-Vérifiez les causes probables dans l’ordre.
+Examinez dans l’ordre les causes les plus probables.
 
-1. L’appel est réservé aux mondes. L’éditeur de liens des props fournit donc une implémentation vide (`Input`, écriture de `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
-2. L’événement n’est jamais transmis (`OnMouse*`).
-3. La méthode d’écriture cible un objet extérieur à votre prop. Cet appel lève une exception. Vérifiez `Player.log`.
-4. Le message a été abandonné faute de budget réseau (`Networking.WillMessageBeDropped` vous le signale à l’avance).
-5. Le code s’exécute sur la copie d’un autre joueur, où le contrôle du propriétaire arrête le traitement.
+1. Vérifiez si l’appel est réservé aux mondes, auquel cas l’éditeur de liens des props fournit une implémentation vide (`Input`, écriture de `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
+2. Vérifiez si le jeu transmet l’événement aux scripts. Il ne transmet jamais les événements `OnMouse*`.
+3. Si l’écriture cible un objet qui ne fait pas partie du prop, recherchez dans `Player.log` l’exception levée par l’appel.
+4. Vérifiez si le budget réseau était insuffisant et que le message a été abandonné. `Networking.WillMessageBeDropped` permet de le savoir avant l’envoi.
+5. Vérifiez si le code s’exécute sur la copie du prop chargée par un joueur qui ne l’a pas fait apparaître. Dans ce cas, le contrôle du propriétaire interrompt le traitement dès le début.
 
-Pour les problèmes de compilation, consultez la page [Dépannage](/wasm/troubleshooting/).
+Pour rechercher une cause liée à la compilation, consultez la page [Dépannage](/wasm/troubleshooting/).
 
-## Coût par image
+## Coût par image [#cost-per-frame]
 
-Une VM de prop dispose de 2 à 50 ms par appel, tirées d’une réserve de calcul de 500 ms qui se recharge à raison de 50 ms par seconde (voir [Limites](/wasm/limits/)). Chaque membre Unity déclenche un appel à l’hôte, y compris chaque méthode de lecture de `RaycastHit`. Lisez donc `hit.point` une seule fois et placez le résultat dans une variable locale. `Physics.OverlapSphere`, `OverlapBox` et `OverlapCapsule` allouent un nouveau tableau à chaque appel. Comme ces tests de chevauchement n’ont pas de variante NonAlloc, exécutez-les à intervalles réguliers si possible et espacez les appels de plusieurs images. Si vous avez besoin de nombreux impacts par image, `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` et `CapsuleCastNonAlloc` sont exposées.
+Une VM de prop dispose de 2 à 50 ms par appel, prélevées sur une réserve de calcul de 500 ms qui se reconstitue à raison de 50 ms par seconde (voir [Limites](/wasm/limits/)). Chaque accès à un membre Unity, y compris à un accesseur en lecture de `RaycastHit`, entraîne un appel à l’hôte. Lisez donc `hit.point` une seule fois et stockez la valeur dans une variable locale. `Physics.OverlapSphere`, `OverlapBox` et `OverlapCapsule` allouent un tableau à chaque appel et n’ont pas de variante NonAlloc. Dans la mesure du possible, espacez ces tests de chevauchement à l’aide d’un minuteur pour éviter de les lancer à chaque image. Pour récupérer de nombreux impacts par image, les méthodes `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` et `CapsuleCastNonAlloc` sont disponibles.
 
-Gardez `Camera.main`, `LocalPlayer.PlayerObject` et le point de vue en cache, mais actualisez-les toutes les secondes ou toutes les deux secondes. La caméra principale peut changer lorsque le joueur passe du mode bureau à la VR ou inversement. La page [Performances](/wasm/performance/) détaille les coûts.
+Mettez en cache `Camera.main`, `LocalPlayer.PlayerObject` et le point de vue, puis actualisez-les toutes les secondes ou toutes les deux secondes, car la caméra principale peut changer lorsque le joueur passe du mode bureau à la VR ou inversement. La page [Performances](/wasm/performance/) explique en détail comment ces coûts se calculent.
 
-## Voir aussi
+## Ressources complémentaires [#related]
 
-La page [Exemples de scripts pour les props](/wasm/examples/prop/) montre les pratiques à suivre et les pièges à éviter. La page [Liaisons disponibles](/wasm/api/bindings-surface/) permet de rechercher chaque membre. La page [Écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/) fournit des consignes pour les assistants de programmation.
+La page [Exemples de scripts pour les props](/wasm/examples/prop/) illustre les pratiques à suivre et les erreurs à éviter. La page [Liaisons disponibles](/wasm/api/bindings-surface/) permet de retrouver les membres un à un, tandis que la page [Écriture de scripts assistée par IA](/wasm/ai-assisted-authoring/) rassemble les consignes destinées aux assistants de programmation.

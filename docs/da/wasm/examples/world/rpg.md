@@ -1,22 +1,22 @@
 ---
 title: Rollespil for én spiller
-description: Et rollespil for én spiller med HP, XP, niveauer, guld og stigende XP-krav. Det kører i en verden og gemmer med FileStorage.
+description: Et rollespil for én spiller med HP, XP, niveauer, guld, stigende XP-krav og gemmefiler via FileStorage. Spillet kører i en verden.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-Her har du et enkelt rollespil, du kan bygge videre på. Du får tre handlingsknapper (Attack, Heal og Rest), fire tekstfelter til spilværdier (HP, Level, XP og Gold), automatisk niveaustigning, når du har nok XP, og gemmefiler i `FileStorage`. Lageret hører til verdenen, men filindholdet ligger på den lokale klient, så hver spiller har sin egen gemmefil. Du kan bygge fjendemøder, inventar og opgaver oven på den tilstand, scriptet allerede holder styr på. Scriptet kører i en verden, primært fordi det bruger `FileStorage`.
+Eksemplet giver et enkelt grundlag for et rollespil. Det har tre handlingsknapper (Attack, Heal og Rest) og fire tekstfelter til spilværdierne HP, Level, XP og Gold. Spilleren stiger automatisk i niveau, når XP når den næste grænse, og spillet gemmer fremskridtene med `FileStorage`. Lageret er knyttet til den enkelte verden, men filernes indhold gemmes lokalt på hver klient, så hver spiller har sin egen gemmefil. Du kan bruge den tilstand, som scriptet allerede holder styr på, som grundlag for møder med fjender, inventar og opgaver. Scriptet kører i en verden, først og fremmest fordi det kræver `FileStorage`.
 
-## Opsætning af scenen
+## Opsætning af scenen [#scene-setup]
 
-Opret et Canvas i verdenen med fire TMP-tekstfelter (`hpLabel`, `levelLabel`, `xpLabel` og `goldLabel`) og `statusLabel` til at vise resultatet af handlinger.
+Opret et Canvas i verdenen med fire tekstfelter fra TextMeshPro (`hpLabel`, `levelLabel`, `xpLabel` og `goldLabel`) samt tekstfeltet `statusLabel`, der viser resultatet af spillerens handlinger.
 
-Knyt de tre handlingsknapper (Attack, Heal og Rest) til henholdsvis `OnAttackClicked`, `OnHealClicked` og `OnRestClicked`. Tilføj også en Reset-knap, og knyt den til `OnResetClicked`. Alle fire metoder er `public` og `[ExternallyVisible]`.
+Tilføj knapperne Attack, Heal og Rest, og knyt dem til henholdsvis `OnAttackClicked`, `OnHealClicked` og `OnRestClicked`. Tilføj også en knap med teksten Reset, som kalder `OnResetClicked`. Alle fire metoder er deklareret som `public` og markeret med `[ExternallyVisible]`.
 
-Tilføj komponenten `RpgGame` til verdens rodobjekt, tilknyt alle tekstfelterne, og angiv `saveFileName` (standardværdien er `rpg-save.bin`).
+Placér komponenten `RpgGame` på verdenens rodobjekt. Knyt alle tekstfelterne til komponenten, og angiv filnavnet i `saveFileName`, som har standardværdien `rpg-save.bin`.
 
-## Gemmeformat
+## Gemmefilens format [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Tilføj komponenten `RpgGame` til verdens rodobjekt, tilknyt alle tekstfelterne,
 [4 bytes ] xpForNext
 ```
 
-Gemmefilen fylder 25 byte. Scriptet pakker dataene med `BufferWriter`, sender dem som `w.Span` til `FileStorage.WriteFile` og læser dem igen med `new BufferReader(file.Bytes)`. Hver lagring og hver indlæsning kræver dermed ét værtskald til `FileStorage`.
+Gemmefilen fylder 25 byte. Scriptet bruger `BufferWriter` til at pakke dataene og sender dem som `w.Span` til `FileStorage.WriteFile`. Ved indlæsning læser scriptet filens indhold med `new BufferReader(file.Bytes)`. Dermed kræver både lagring og indlæsning hver ét værtskald til `FileStorage`.
 
-## XP-krav ved niveaustigning
+## XP-krav ved niveaustigning [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,34 @@ private void AddXp(int amount)
 }
 ```
 
-Hver niveaustigning øger det maksimale antal livspoint med 10, giver spilleren fulde livspoint og hæver XP-kravet til næste niveau med 50. Tilpas tallene til dit spil. `while`-løkken sørger for, at spilleren får alle niveaustigningerne, hvis en stor XP-bonus udløser flere niveaustigninger i ét kald.
+Når spilleren stiger i niveau, øges det maksimale antal livspoint med 10, og spilleren får livspoint op til det nye maksimum. Samtidig stiger XP-kravet til næste niveau med 50. Tilpas værdierne til dit spil. Hvis en stor XP-bonus bringer spilleren over flere XP-grænser i samme kald, sørger `while`-løkken for, at alle de nye niveauer bliver tildelt.
 
-## Tips og almindelige fejl
+## Tips og almindelige fejl [#tips-and-common-mistakes]
 
-Her gemmer scriptet ved hvert knaptryk, fordi det kun skriver 25 byte pr. klik. Gem normalt kun, når tilstanden ændrer sig på en måde, der har betydning. Undgå at læse eller skrive i `Update`, hvor du hurtigt bruger kvoten, hvis du gemmer ved hvert billede. Du behøver heller ikke kalde `FileStorage.GetTotalSize()` for at tjekke kvoten, hver gang du gemmer. Et forsøg på at skrive ud over kvoten mislykkes, og `catch` rapporterer fejlen.
+I eksemplet gemmer scriptet ved hvert knaptryk, fordi det kun koster 25 byte pr. klik. Gem som hovedregel kun ved ændringer, der er værd at bevare, og læs eller skriv aldrig i `Update`, da lagring ved hvert billede hurtigt overskrider kvoten uden at gøre gavn. Undlad også at kontrollere kvoten med `FileStorage.GetTotalSize()` ved hver lagring. Hvis en skrivning ville overskride kvoten, afvises den, og `catch` rapporterer fejlen.
 
-`StorageReady()` kontrollerer både `FileStorageApiAllowed` og `FileStorageReadRawFiles`. Scriptet beder om tilladelse, hvis et af flagene mangler, fordi det aktuelle klientbuild kræver begge for at oprette gemmefilen. Se [fillager](../../file-storage.md#differences-in-the-current-game-build).
+Med `StorageReady()` kontrollerer scriptet både `FileStorageApiAllowed` og `FileStorageReadRawFiles` og anmoder om tilladelse, hvis mindst ét af flagene mangler. Det aktuelle klientbuild kræver begge for at oprette gemmefilen, som beskrevet på siden om [fillager](../../file-storage.md#differences-in-the-current-game-build).
 
-Start forfra, hvis gemmefilen er beskadiget, mangler eller har en anden version. Spilleren mister sine fremskridt, men kan stadig spille.
+Lad spillet begynde forfra, hvis gemmefilen er beskadiget, mangler eller har en anden version. På den måde kan spilleren stadig spille, selv om de gemte fremskridt går tabt.
 
-Brug primitive typer til tilstanden. `int` og `byte` fylder kun lidt, når du pakker dem med `BufferWriter`. Brug kun brugerdefinerede klasser, der kan serialiseres, hvis det gør dit arbejde lettere. Gem HP som et heltal. Med `float` kan du få afrundingsfejl og bruge ekstra byte. Gem et øjebliksbillede af tilstanden, så filen ikke vokser uden grænse, som den ville gøre, hvis du tilføjede hver handling. Brug hændelser eller separate logfiler, hvis du har brug for historik. Refleksionsbaseret serialiseringskode som `Newtonsoft.Json` virker ikke, fordi modulet som standard har slået refleksion fra. Brug normalt `BufferWriter` og `BufferReader`.
+Brug primitive typer til tilstanden. Værdier af typen `int` og `byte` fylder kun lidt, når de pakkes med `BufferWriter`, så brug kun egne serialiserbare klasser, hvis de letter arbejdet med at bygge spillet. Gem HP som et heltal, så du undgår de præcisionsfejl og ekstra byte, som `float` kan medføre. Gem et øjebliksbillede af tilstanden, så filen ikke vokser uden grænse, som den ville gøre, hvis hver handling blev føjet til filen. Brug hændelser eller særskilte logfiler som grundlag for historikken. Serialisering med refleksion, f.eks. via `Newtonsoft.Json`, virker ikke, fordi modulet som standard har slået refleksion fra. Den gængse løsning er at bruge `BufferWriter` og `BufferReader`.
 
-Træk tilfældige værdier med `UnityEngine.Random.Range(...)`, og skriv hele navnerummet, fordi `using System;` også gør `System.Random` tilgængelig.
+Brug `UnityEngine.Random.Range(...)` med det fulde navnerum til at trække tilfældige værdier, da `using System;` også gør `System.Random` tilgængelig.
 
-## Validator
+## Validator [#validator]
 
-Indsæt `RpgGame.cs` i [validatoren](../../validator.mdx), og vælg konteksten **World**. Under **Avatar** eller **Prop** markerer validatoren `FileStorage` og `WorldPermissions` som funktioner, der kun virker i verdener.
+Indsæt `RpgGame.cs` i [validatoren](../../validator.mdx), og vælg **World** som kontekst. Hvis du vælger **Avatar** eller **Prop**, markerer validatoren `FileStorage` og `WorldPermissions` som forbeholdt verdener.
 
-## Sådan kan du udvide eksemplet
+## Udvidelser til eksemplet [#extending-it]
 
 | Udvidelse | Fremgangsmåde |
 | --- | --- |
-| Inventar | Brug et array som `int[] itemIds` eller `byte[] itemCounts`. Serialisér længden efterfulgt af de enkelte byte. |
-| Fjender | Brug samme styringsforløb som i `TurnBasedGame`, hvor verdenen har ejerrollen, og NPC-logikken spiller modstanderen. |
-| Opgaver | Brug et array som `byte[] questFlags`, hvor bestemte bit skifter værdi, når spilleren samler en genstand op eller besøger et sted. |
-| Flerspiller | [Rollespil over netværket](networked-rpg.md) viser, hvordan du udvider eksemplet til et rollespil for flere spillere i samme verden. |
+| Inventar | Brug et array som `int[] itemIds` eller `byte[] itemCounts`, og serialisér først længden og derefter indholdet som byte. |
+| Fjender | Brug en løkke med samme styring som i `TurnBasedGame`, hvor verdenen har ejerrollen, og NPC-logikken styrer fjenden. |
+| Opgaver | Lad bestemte bit i et array som `byte[] questFlags` skifte værdi, når spilleren samler en genstand op eller besøger et sted. |
+| Flerspiller | Eksemplet [Netværksbaseret rollespil](networked-rpg.md) viser en udvidelse til flere spillere i samme verden. |
 
-## Hele kildekoden
+## Hele kildekoden [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +257,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-[Fillager](../../file-storage.md) beskriver API'en til at gemme data, og [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) gennemgår binær pakning. [Passivt spil](idle.md) bruger en lignende fremgangsmåde til at gemme og indlæse tidsbaserede fremskridt.
+Læs om API'et til gemmefiler under [Fillager](../../file-storage.md) og om pakning af binære data under [BufferReader og BufferWriter](../../api/buffer-reader-writer.md). Eksemplet [Passivt spil](idle.md) bruger en lignende fremgangsmåde til at gemme og indlæse fremskridt baseret på den tid, der er gået.

@@ -1,13 +1,13 @@
 ---
-title: "インスタンス内のプレイヤーを取得する"
-description: "PlayerAPI で、プレイヤーの人数、全プレイヤー、リモートプレイヤー、ローカルプレイヤー、最も近いプレイヤーを取得します。"
+title: "インスタンス内のプレイヤーの取得"
+description: "PlayerAPI でプレイヤーの人数を調べるほか、全プレイヤー、リモートプレイヤー、ローカルプレイヤー、最も近いプレイヤーを取得します。"
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-インスタンス内のプレイヤーを調べるには、グローバル名 `PlayerAPI` を使います。よく使う取得方法を以下に示します。メンバーの一覧は [PlayerAPI](../api/player-api) を参照してください。
+インスタンスにいるプレイヤーの検索や取得には、グローバル名 `PlayerAPI` を使います。ここではよく使う取得方法を取り上げます。利用できるメンバーは [PlayerAPI](../api/player-api) にすべて掲載しています。
 
-## プレイヤーの人数
+## プレイヤーの人数 [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## 全プレイヤー
+## 全プレイヤー [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## リモートプレイヤー
+## リモートプレイヤー [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## ローカルプレイヤー
+## ローカルプレイヤー [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## 最も近いプレイヤー
+## 指定位置に最も近いプレイヤー [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

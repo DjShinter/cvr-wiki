@@ -1,44 +1,44 @@
 ---
 title: "CVR Distance LOD"
-description: "Włącza lub wyłącza obiekty GameObject zależnie od ich odległości od lokalnego gracza."
+description: "Uaktywnia i dezaktywuje obiekty GameObject na podstawie ich odległości od lokalnego gracza."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD włącza obiekty GameObject, gdy lokalny gracz znajduje się w określonym przedziale odległości, i wyłącza je, gdy z niego wyjdzie. Dla każdego obiektu GameObject ustaw osobną grupę z własną odległością minimalną i maksymalną.
+CVR Distance LOD aktywuje obiekt GameObject, gdy jego odległość od lokalnego gracza mieści się w zadanym przedziale, a poza tym przedziałem go dezaktywuje. Dla każdego obiektu utwórz osobną grupę i określ w niej minimalną oraz maksymalną odległość.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Domyślnie | Opis |
 |-------|-----|-----------|------|
-| `distance3D` | `bool` | `false` | Po włączeniu komponent mierzy odległość w przestrzeni 3D. Po wyłączeniu rzutuje oba położenia na płaszczyznę prostopadłą do wektora wskazującego górę lokalnego gracza i mierzy odległość w 2D. Różnica wysokości nie ma wtedy znaczenia. |
-| `Groups` | `List<CVRDistanceLodGroup>` | pusta lista | Przedziały odległości. |
+| `distance3D` | `bool` | `false` | Włącza pomiar odległości w przestrzeni 3D. Gdy opcja jest wyłączona, komponent rzutuje pozycje obiektu i gracza na płaszczyznę prostopadłą do wektora skierowanego w górę względem lokalnego gracza. Mierzy wówczas odległość w 2D, z pominięciem różnicy wysokości. |
+| `Groups` | `List<CVRDistanceLodGroup>` | pusta lista | Lista grup z przedziałami odległości. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nazwa | Typ | Opis |
 |-------|-----|------|
-| `GameObject` | `GameObject` | Obiekt do włączania i wyłączania. Komponent pomija puste wpisy. |
-| `MinDistance` | `float` | Dolna granica przedziału. |
-| `MaxDistance` | `float` | Górna granica przedziału. |
+| `GameObject` | `GameObject` | Obiekt, którego stan zmienia komponent. Puste wpisy są pomijane. |
+| `MinDistance` | `float` | Minimalna odległość, przy której obiekt jest aktywny. |
+| `MaxDistance` | `float` | Maksymalna odległość, przy której obiekt jest aktywny. |
 
-Obiekt GameObject danej grupy jest aktywny, gdy zmierzona odległość spełnia oba warunki: `>= MinDistance` i `<= MaxDistance`. Poza tym przedziałem obiekt jest nieaktywny. Komponent sprawdza każdą grupę osobno, więc przedziały mogą na siebie zachodzić lub mieć między sobą przerwy.
+Obiekt GameObject w danej grupie jest aktywny tylko wtedy, gdy zmierzona odległość spełnia jednocześnie warunki `>= MinDistance` i `<= MaxDistance`. Komponent sprawdza grupy niezależnie, więc przedziały mogą się pokrywać lub pozostawiać luki.
 
-## Częstotliwość aktualizacji
+## Częstotliwość aktualizacji [#update-cadence]
 
-Komponent sprawdza odległość raz w `Start`, a potem co sekundę za pośrednictwem harmonogramu gry, dopóki jest włączony. Sprawdza ją również po każdej teleportacji lokalnego gracza. Gdy gracz przekroczy granicę przedziału pieszo, zmiana może być widoczna dopiero po sekundzie.
+Komponent mierzy odległość raz w `Start`, a dopóki pozostaje włączony, harmonogram gry uruchamia kolejne pomiary co sekundę. Pomiar następuje także przy każdej teleportacji lokalnego gracza. Gdy gracz przekroczy granicę przedziału pieszo, zmiana stanu obiektu może nastąpić z opóźnieniem do sekundy.
 
-## Gizma
+## Gizma [#gizmos]
 
-Po zaznaczeniu obiektu komponent rysuje dla każdej grupy sferę z linii o promieniu `MaxDistance`. Pierwsze trzy grupy mają kolejno kolor zielony, żółty i czerwony, a od czwartej wszystkie są białe. Po wyłączeniu `distance3D` sfery zmieniają się w okręgi.
+Po zaznaczeniu obiektu komponent rysuje dla każdej grupy sferę o promieniu `MaxDistance` w postaci siatki linii. Pierwszym trzem grupom odpowiadają kolejno sfery zielona, żółta i czerwona, a od czwartej grupy wszystkie są białe. Gdy pole `distance3D` jest wyłączone, zamiast sfer widać okręgi.
 
-## Powiązane strony
+## Powiązane strony [#related]
 
 Zobacz [CVR Distance Constrain](cvr-distance-constrain) i [CVR Movement Parent](cvr-movement-parent).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` w `Assembly-CSharp.dll`. Typ grupy `ABI.CCK.Components.CVRDistanceLodGroup` znajduje się w tym samym zestawie.
+Typ `ABI.CCK.Components.CVRDistanceLod` znajduje się w `Assembly-CSharp.dll`, w tym samym zestawie co typ grupy `ABI.CCK.Components.CVRDistanceLodGroup`.

@@ -1,30 +1,30 @@
 ---
 title: Saklaw ng mga Binding ng UnityEngine
-description: Paano ginagawa at pinapangalanan ng laro ang mga binding ng Unity at TMPro, alin ang para lang sa world, at paano nililimitahan ang mga ito ng pagsusuri ng access at mga guard.
+description: Pagbuo at pagpapangalan ng mga binding ng Unity at TMPro, mga binding na para lamang sa world, at mga limitasyong ipinapatupad ng pagsusuri ng access at ng mga guard.
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-Kapag gumamit ang script mo ng type ng Unity, dumadaan ang tawag sa isang binder na awtomatikong ginawa. Ang bawat type na may binding ay may isang class na `<Type>Links` na may mga method na `BindWorld` at `BindProp`, na nakarehistro sa dalawang magkahiwalay na linker. May humigit-kumulang 6,970 Unity function na magagamit ng mga world script, at 6,640 naman ng mga avatar at prop script. Para lang sa world ang paggawa ng object, pagbabago ng global na state, GPU compute at direktang pag-render. Sinusuri ang saklaw sa bawat tawag, at ang mga tawag na mas delikado ay dumadaan din sa mga guard class na naglilimita ng value sa range o tumatanggi rito.
+Dumadaan sa awtomatikong binuong binder ang bawat tawag ng script sa isang type ng Unity. May tig-isang class na `<Type>Links` ang bawat type na may binding, at ginagamit ang mga method nitong `BindWorld` at `BindProp` upang magrehistro ng mga binding sa dalawang magkahiwalay na linker. Humigit-kumulang 6,970 Unity function ang magagamit ng mga script sa world, at 6,640 naman sa avatar at prop. Sa world lamang magagamit ang mga function para sa paggawa ng object, pagbabago ng global na state, GPU compute at direktang pag-render. Sinusuri ang saklaw sa bawat tawag. Ang mga tawag na mas mapanganib ay dumadaan din sa mga guard class, na nag-aayos ng mga value ayon sa limitasyon o tumatanggi sa mga ito.
 
-Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang buong listahan ng mga type na may binding. Dito mo makikita kung paano gumagana ang mga binding na iyon.
+Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang buong listahan ng mga type na may binding. Dito inilalarawan kung paano gumagana ang mga binding na iyon.
 
-## Nasaan ang mga binder
+## Lokasyon ng mga binder [#where-the-binders-live]
 
-| Nasaan | Namespace (lahat nasa `Assembly-CSharp.dll`) | Nilalaman |
+| Lokasyon | Namespace (lahat ay nasa `Assembly-CSharp.dll`) | Nilalaman |
 | --- | --- | --- |
-| CCK at laro | `WasmScripting.Bindings.<Namespace>` (halimbawa, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Isang binder na awtomatikong ginawa para sa bawat type |
-| CCK at laro | `WasmScripting.Bindings.Manual` | Mga binder na mano-manong isinulat, `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
+| CCK at laro | `WasmScripting.Bindings.<Namespace>` (halimbawa, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Tig-isang awtomatikong binuong binder para sa bawat type |
+| CCK at laro | `WasmScripting.Bindings.Manual` | Mga binder na isinulat nang mano-mano (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`) |
 | CCK at laro | `WasmScripting` | Mga guard class |
-| Sa public-nightly lang ng laro | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Mga import para sa compatibility sa Unity 2022, na hindi nirerehistro ng public-scripting na build |
+| Sa laro lamang, sa public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Mga import para sa compatibility sa Unity 2022 na hindi nirerehistro ng build ng public-scripting |
 
-Tinatawag ng `WasmScripting.Bindings.RegisterBindings` ang bawat binder, at nakalagay sa header nito na awtomatiko itong ginawa. May sariling kopya ang CCK para makapagpatakbo ng mga script sa test mode ng editor. Ang kopya naman ng laro ang tumatakbo sa client.
+Tinatawag ng `WasmScripting.Bindings.RegisterBindings` ang bawat binder, at nakasaad sa header nito na awtomatiko itong binuo. May sariling kopya ang CCK upang makapagpatakbo ng mga script sa test mode ng editor, at kopya ng laro ang ginagamit ng client.
 
-## Mga import module at pangalan
+## Mga import module at pangalan ng function [#import-modules-and-names]
 
-Nasa mga WASM import module ang mga binding ng Unity. Ang pangalan ng bawat module ay galing sa .NET namespace nito.
+Tinutukoy ang mga binding ng Unity sa mga WASM import module na kapangalan ng kani-kanilang .NET namespace.
 
-| Import module | Mga function (world linker) |
+| Import module | Bilang ng mga function (world linker) |
 | --- | --- |
 | `UnityEngine` | Humigit-kumulang 5,110 |
 | `TMPro` | 620 |
@@ -36,22 +36,22 @@ Nasa mga WASM import module ang mga binding ng Unity. Ang pangalan ng bawat modu
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Bilang ito ng mga function na awtomatikong ginawa sa build ng laro. May ilan pang idinaragdag ang mga binder na mano-manong isinulat (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
+Saklaw ng mga bilang na ito ang mga function na awtomatikong binuo sa build ng laro. May ilan pang idinaragdag ang mga binder na isinulat nang mano-mano (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
 
-Sumusunod sa `<Type>_<kind>_<Member>_<overload>` ang mga pangalan ng function.
+Nakaayos ang mga pangalan ng function ayon sa pattern na `<Type>_<kind>_<Member>_<overload>`.
 
 | Uri | Halimbawa | Kahulugan |
 | --- | --- | --- |
 | `get` | `Transform_get_position_1` | Getter ng property |
 | `set` | `Transform_set_position_1` | Setter ng property |
-| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Method na may numero ng overload sa dulo |
+| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Method na may hulaping tumutukoy sa numero ng overload |
 | `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Constructor |
 
-May underscore sa bahagi ng type kapag nested ang type (`ParticleSystem_MainModule_get_duration_1`). Hindi mo kailangang isulat ang mga pangalang ito. Bina-wrap na sila ng guest runtime na dina-download ng CCK (module 0.0.86) sa karaniwang Unity API.
+Kapag nakapaloob sa isa pang type ang isang type, may underscore sa bahagi ng pangalan na tumutukoy sa type (`ParticleSystem_MainModule_get_duration_1`). Hindi na kailangang isulat ang mga pangalang ito sa script dahil inilalantad na ng guest runtime na dina-download ng CCK (module 0.0.86) ang mga function sa karaniwang Unity API.
 
-## Dalawang linker
+## Mga linker para sa world at prop [#two-linkers]
 
-Binubuo ng `BindingManager` ang mga linker nang isang beses kada session.
+Isang beses lang sa bawat session binubuo ng `BindingManager` ang mga linker.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,24 +65,24 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-Sa `BindProp`, `RegisterBindings.RegisterProp` at ang mga shared na binder na mano-manong isinulat lang ang tinatawag. Kumokonekta ang world content sa `WasmManager.WorldLinker`, at parehong kumokonekta sa `WasmManager.PropLinker` ang mga avatar at prop (`WasmScriptingBridge`). Iisang saklaw ng API ang nakikita ng avatar at prop script.
+Sa `BindProp`, limitado ang mga tawag sa `RegisterBindings.RegisterProp` at sa mga binder na isinulat nang mano-mano at ginagamit ng dalawang linker. Sa `WasmManager.WorldLinker` nagli-link ang content ng world, samantalang sa `WasmManager.PropLinker` parehong nagli-link ang avatar at prop (`WasmScriptingBridge`). Walang hiwalay na saklaw ng API para sa avatar, kaya pareho ang magagamit na mga function ng mga script sa avatar at prop.
 
-Puwede pa ring mag-load kahit may function na wala sa linker. Bago gumawa ng instance, pinapalitan ng `WasmVM` ang bawat import na hindi mahanap ng stub na nagbabalik ng zero. Kaya kapag tumawag ang prop script ng function na para lang sa world, makakakuha ito ng `0`, `false`, struct na puno ng zero o bakanteng string, at walang exception. Kung object ang dapat ibalik, handle na `0` ang resulta. Bina-wrap ito ng module bilang object na hindi null dahil `-1` lang ang ibig sabihin ay null. Iba ang object na iyon sa hiningi mo. Kung posibleng tumakbo sa prop ang shared code, tingnan muna ang uri ng content bago umasa sa tawag na para lang sa world.
+Nakakapag-load ang module kahit may function na wala sa linker. Bago gumawa ng instance, nilalagyan ng `WasmVM` ng stub na nagbabalik ng mga zero ang bawat import na walang katugmang binding. Kaya kung tumawag ang script sa prop ng function na para lamang sa world, `0`, `false`, struct na puro zero o walang lamang string ang ibinabalik, at walang exception. Kung object ang inaasahang resulta, handle na `0` ang ibinabalik. Dahil tanging `-1` ang tumutukoy sa null, bina-wrap ng module ang handle bilang object na hindi null, bagaman iba ito sa hiniling na object. Kung maaari ring tumakbo sa prop ang code na ginagamit sa iba't ibang uri ng content, suriin muna ang uri ng content bago umasa sa tawag na para lamang sa world.
 
-## Mga type na para lang sa world
+## Mga type na para lamang sa world [#world-only-types]
 
-Walang laman ang `BindProp` ng pitong binder na ito. Kabilang dito ang `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` at `AvatarBuilder`. Para lang din sa world ang mga method na mano-manong isinulat na `GraphicsBuffer.SetData` / `GetData`. Naibalik sa mga prop ang dalawang binding sa mga lumang build sa pamamagitan ng binder para sa compatibility sa Unity 2022. Ito ang overload ng `Graphics.DrawMeshInstanced` na may labindalawang argument (ang nagtatapos sa `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) at ang `RenderParams.lightProbeProxyVolume`. Hindi na nirerehistro ng kasalukuyang build ng laro ang binder na iyon, kaya pareho nang walang binding ang dalawa at stub na lang ang bawat tawag sa `Graphics` mula sa prop.
+Walang laman ang `BindProp` sa pitong binder, para sa mga type na `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` at `AvatarBuilder`. Para lamang din sa world ang mga binding na isinulat nang mano-mano para sa `GraphicsBuffer.SetData` / `GetData`. Sa mga naunang build, may dalawang binding na muling nagamit ng mga prop dahil sa binder para sa compatibility sa Unity 2022. Ito ang overload ng `Graphics.DrawMeshInstanced` na may labindalawang argument (ang nagtatapos sa `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) at ang `RenderParams.lightProbeProxyVolume`. Dahil hindi na nirerehistro ng kasalukuyang build ng laro ang binder na iyon, wala nang binding ang dalawa at sa stub na lamang napupunta ang bawat tawag sa `Graphics` mula sa prop.
 
-## Mga miyembrong para lang sa world
+## Mga member na para lamang sa world [#world-only-members]
 
-Kahit sa mga shared na binder, may mga miyembrong wala sa prop linker. Saklaw nila ang paggawa ng object, global na state at direktang pag-render.
+May mga member na hindi isinasama sa prop linker kahit magagamit sa dalawang linker ang binder ng mga ito. Kabilang dito ang mga member para sa paggawa ng object, pagbabago ng global na state at direktang pag-render.
 
-| Grupo | Mga miyembro |
+| Kategorya | Mga member |
 | --- | --- |
-| Paggawa ng object | `Object.Instantiate` (lahat ng apat na overload) at `GameObject.AddComponent` (mano-manong isinulat, `BindWorldOnly`) |
-| Paggawa ng object | Mga constructor na `GameObject`, `Material`, `Mesh`, `Texture2D` (lahat ng overload), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Dati, may binding ang `new PhysicMaterial(...)` para sa mga prop sa pamamagitan ng binder para sa compatibility. Wala na itong binding saanman sa kasalukuyang build ng laro. |
-| Paggawa ng object | Mga factory method na `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
-| Global na state | Bawat setter ng `RenderSettings` (fog, ambient, skybox, sun, reflections) |
+| Paggawa ng object | `Object.Instantiate` (lahat ng apat na overload) at `GameObject.AddComponent` (binding na isinulat nang mano-mano, `BindWorldOnly`) |
+| Paggawa ng object | Mga constructor para sa `GameObject`, `Material`, `Mesh`, `Texture2D` (lahat ng overload), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Sa mga naunang build, magagamit ng mga prop ang `new PhysicMaterial(...)` sa binder para sa compatibility. Sa kasalukuyang build ng laro, wala na itong binding para sa anumang uri ng content. |
+| Paggawa ng object | Mga factory method, kabilang ang `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures` at `Collider2D.CreateMesh` |
+| Global na state | Lahat ng setter ng `RenderSettings` (fog, ambient lighting, skybox, araw at mga repleksiyon) |
 | Global na state | `Shader.SetGlobal*` |
 | Global na state | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
 | Global na state | `Time.timeScale`, `Random.InitState` |
@@ -90,15 +90,15 @@ Kahit sa mga shared na binder, may mga miyembrong wala sa prop linker. Saklaw ni
 | Global na state | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation`, `avoidancePredictionTime` |
 | Global na state | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
 | Global na state | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
-| Direktang pag-render | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` at ang pangkat ng `AddCommandBuffer` / `RemoveCommandBuffer` |
+| Direktang pag-render | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` at mga kaugnay na method ng `AddCommandBuffer` / `RemoveCommandBuffer` |
 | Direktang pag-render | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Direktang pag-render | `Texture2D.ReadPixels` |
 
-Mababasa pa rin ang mga property na ito (halimbawa, `RenderSettings.fogColor` o `Time.timeScale`) mula sa anumang uri ng content. Para lang sa world ang pagsulat sa mga ito.
+Mababasa pa rin sa anumang uri ng content ang mga property na ito (halimbawa, `RenderSettings.fogColor` o `Time.timeScale`), bagaman sa world lamang puwedeng magsulat sa mga ito.
 
-## Pagsusuri ng access
+## Pagsusuri ng access [#access-checks]
 
-Hinahanap muna ng bawat function na awtomatikong ginawa ang mga object na tinutukoy ng mga handle nito, saka tinatawag ang `CheckAccess` bago ito gumamit ng Unity API, gaya rito.
+Bago gumamit ng Unity API, hinahanap muna ng bawat awtomatikong binuong function ang mga object na kaugnay ng mga handle nito at saka tinatawag ang `CheckAccess`. Ganito ang pagsusuri bago magtakda ng posisyon.
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,51 +107,51 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-Wala nang argument para sa uri ng content dahil ang linker na ang nagpapasya kung ano ang matatawag ng script. Dalawang bagay ang tinitingnan sa pagsusuri.
+Wala nang argument para sa uri ng content dahil sa linker pa lamang natutukoy na kung aling function ang matatawag ng script. Dalawang bagay ang inihahambing sa pagsusuri.
 
-| Sinusuri | Mga value |
+| Bahaging sinusuri | Mga posibleng value |
 | --- | --- |
-| Saklaw ng bawat handle na ginagamit ng tawag | `Self` (nasa sarili mong content), `ExternalContent` (iba pang nasa scene, kasama ang mga object ng CVR), o `None` (mga prefab asset na laging walang access) |
-| May-ari ng tumatakbong script | `Self` o `Other` para sa mga prop, `Any` para sa mga world |
+| Saklaw ng bawat handle na ginagamit sa tawag | `Self` (nasa mismong content na nagpapatakbo ng script), `ExternalContent` (anumang iba pa sa scene, kabilang ang mga object ng CVR), o `None` (mga prefab asset na hindi kailanman maa-access) |
+| May-ari ng script na tumatakbo | `Self` o `Other` sa prop, `Any` sa world |
 
-Ito ang mga mask na ginagamit ng mga binder na awtomatikong ginawa.
+Narito ang mga mask na ginagamit ng mga awtomatikong binuong binder.
 
-| Uri ng miyembro | Mask ng saklaw | Epekto |
+| Uri ng member | Mask ng saklaw | Epekto |
 | --- | --- | --- |
-| Mga getter at read-only na method | `Self` o `ExternalContent` | Mababasa mo ang anumang nasa scene maliban sa mga prefab asset, kasama ang mga manlalaro at ang sariling mga object ng laro. |
-| Mga setter at method na nagbabago ng state | `Self` | Mga object lang sa loob ng sarili mong content ang puwede mong baguhin. Sinusuri rin ang mga argument na object. |
-| Mga static na miyembro | `Self` o `Self` / `ExternalContent` | Ipinapasa bilang `Any` ang saklaw ng target, kaya laging pumapasa ang pagsusuri ng saklaw at ang may-ari na lang ang sinusuri. |
+| Mga getter at read-only na method | `Self` o `ExternalContent` | Mababasa ang anumang nasa scene, kabilang ang mga manlalaro at mga object ng laro mismo. Hindi kasama ang mga prefab asset. |
+| Mga setter at method na nagbabago ng state | `Self` | Mga object lamang sa loob ng content na nagpapatakbo ng script ang maaaring baguhin. Saklaw din ng pagsusuri ang mga object na ipinapasa bilang argument. |
+| Mga static na member | `Self` o `Self` / `ExternalContent` | Dahil ipinapasa bilang `Any` ang saklaw ng target, laging pumapasa ang pagsusuri ng saklaw at ang pagsusuri na lamang sa may-ari ang may bisa. |
 
-Ipinapasa ng bawat binder na awtomatikong ginawa ang `Any` bilang mask ng may-ari. Sa build na ito ng laro, dalawa lang ang kinikilala ng `CVRScriptContext`, ang `CVRSpawnable` (prop) at `CVRWorld` (world), kaya `None` ang nakukuhang context ng may-ari para sa root ng avatar. Hindi ito pumapasa kahit `Any` ang mask ng may-ari. Kaya tinatanggihan ang bawat tawag mula sa avatar script papunta sa Unity na dumadaan sa `CheckAccess`. Tingnan ang [Mga Pahintulot](../permissions.md).
+Ipinapasa ng bawat awtomatikong binuong binder ang `Any` bilang mask ng may-ari. Sa build na ito ng laro, kinikilala lamang ng `CVRScriptContext` ang `CVRSpawnable` (prop) at `CVRWorld` (world), kaya `None` ang context ng may-ari para sa root ng avatar. Kahit `Any` ang mask ng may-ari, bumabagsak sa pagsusuri ang naturang context, kaya tinatanggihan ang bawat tawag sa Unity mula sa script ng avatar kapag dumaraan ito sa `CheckAccess`. Nasa [Mga Pahintulot](../permissions.md) ang mga detalye.
 
-Kapag bumagsak sa pagsusuri, nagti-throw ng `WasmAccessDeniedException` sa loob ng guest na may mensaheng gaya ng `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Nagti-throw din ng `InvalidOperationException` ang bawat binding kung tinawag ito mula sa ibang thread kaysa sa main thread.
+Kapag hindi pumasa ang tawag sa pagsusuri, naglalabas ang binding ng `WasmAccessDeniedException` sa guest, na may mensaheng gaya ng `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Naglalabas din ang bawat binding ng `InvalidOperationException` kapag tinawag mula sa thread na iba sa main thread.
 
-### Mga object na ibinabalik ng raycast at overlap
+### Mga object na ibinabalik ng mga raycast at overlap [#objects-returned-by-raycasts-and-overlaps]
 
-Puwedeng magbalik ang `Physics.Raycast`, `OverlapSphere` at iba pang query ng mga collider na pag-aari ng mga manlalaro, avatar, ibang prop o ng laro mismo. Binibigyan ng `WasmScripting.WasmAccessManager.GetWrappedObjectScope` ang bawat object na umiiral pa sa scene ng saklaw na `Self` (nasa content mo) o `ExternalContent` (lahat ng iba pa, kasama ang mga object na may tag na `ABI_INTERNAL_OBJECT`). Kaya sa kasalukuyang build ng laro, pumapasa sa pagsusuri ang pagbasa ng `transform`, `gameObject`, `parent` o `position` ng ganitong collider. Nasa enum din ng laro ang `GameInternal`, pero walang nag-a-assign nito.
+Maaaring magbalik ang `Physics.Raycast`, `OverlapSphere` at iba pang query ng mga collider ng manlalaro, avatar, ibang prop o ng laro mismo. Itinatakda ng `WasmScripting.WasmAccessManager.GetWrappedObjectScope` ang saklaw ng bawat object na umiiral pa sa scene bilang `Self` (nasa mismong content na nagpapatakbo ng script) o `ExternalContent` (anumang iba pa, kabilang ang mga object na may tag na `ABI_INTERNAL_OBJECT`). Dahil dito, sa kasalukuyang build ng laro ay pumapasa sa pagsusuri ang pagbasa sa `transform`, `gameObject`, `parent` o `position` ng ganitong collider. Nakadeklara rin sa enum ng laro ang `GameInternal`, bagaman hindi ito itinatalaga sa anumang object.
 
-Nagti-throw ng exception ang tawag sa tatlong sitwasyon. Una, kapag `None` ang saklaw ng handle (prefab asset). Pangalawa, kapag na-destroy ang object matapos mong makuha ang handle (`WasmInvalidHandleException`, lipas na ang handle). Pangatlo, kapag tumawag ka ng setter sa object (kailangan ng saklaw na `Self`). Mabilis na pag-iingat sa tatlong ito ang pagtawag sa `WasmUtils.GetScopeContext(obj)` bago ka sumunod sa hierarchy ng tinamaan ng raycast. Tingnan ang [Gabay sa Pag-script ng Prop](../prop-scripting.md#raycasting-from-a-prop).
+Naglalabas ng exception ang tawag kung `None` ang saklaw ng handle (prefab asset), kung na-destroy ang object matapos makuha ang handle (`WasmInvalidHandleException` dahil lipas na ang handle), o kung tumawag ng setter sa object (kailangan ang saklaw na `Self`). Bilang mabilis na pag-iingat sa tatlong sitwasyong ito, suriin ang saklaw gamit ang `WasmUtils.GetScopeContext(obj)` bago sundan ang hierarchy ng object na tinamaan ng query. Nasa [Gabay sa Pag-script ng Prop](../prop-scripting.md#raycasting-from-a-prop) ang mga detalye.
 
-## Mga guard
+## Mga guard [#guards]
 
-May mga binding na dumadaan muna sa mga guard class bago tumawag sa Unity. Ito ang `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` at `WasmScripting.WasmInputGate`. May katumbas na mga kopya ang CCK sa sarili nitong namespace na `WasmScripting` (Assembly-CSharp.dll).
+Idinadaan ang ilang tawag sa mga guard class bago makarating sa Unity. Kabilang dito ang `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` at `WasmScripting.WasmInputGate`, na may mga katumbas na kopya sa sariling namespace na `WasmScripting` ng CCK (Assembly-CSharp.dll).
 
-| Guard | Mga limitasyong ipinapatupad |
+| Guard | Mga tuntuning ipinapatupad |
 | --- | --- |
-| `WasmTextureGuards` | Tinatanggihan ng mga texture constructor at ng `RenderTexture.GetTemporary` ang anumang dimension na lampas sa 16384 at anumang texture na mas malaki sa 1 GiB. Nagti-throw ng exception kapag gumawa ng texture nang walang initialization (`createUninitialized: true`). Nire-release sa pag-unload ng world ang mga pansamantalang texture na hindi ni-release ng script. |
-| `WasmShaderGuards` | Tumatanggap lang ang `Shader.SetGlobal*` ng ID mula sa `Shader.PropertyToID`, at dapat magsimula ang pangalan sa `_CCK`, `_AudioTexture` o `_Udon`. Nire-reset ang mga global na sinulatan kapag na-unload ang world. |
-| `WasmGlobalStateGuards` | Dapat finite at hanggang 1000 lang ang magnitude ng gravity. Nililimitahan ang shadow distance sa range na 0..10000 at ang cascade splits sa 0..1. Dapat nasa 0..31 ang mga index ng layer at area. Sinusubaybayan ang data, link at agent setting ng NavMesh na idinaragdag ng mga script. Ang mga setting lang na ginawa ng world na ito ang binubura ng `RemoveSettings`. |
-| `WasmEngineGuards` | Kapag nagsulat ka sa `Light.cullingMask`, inaalis ang mga layer 13 hanggang 15 (mask na `57344`). Kailangan ng `AudioClip.Create` ng 1 hanggang 8 channel, 1000 hanggang 192000 Hz, at hanggang 48,000,000 sample sa kabuuan. Dinadaan ng `AudioSource.PlayClipAtPoint` at `GameObject.AddComponent<AudioSource>` ang output sa audio mixer group ng world. Inaalis din ng `Destroy` ang object sa listahan ng mga lilinisin ng content. |
-| `WasmInputGate` | Nagbabalik ang pagbasa sa `Input` ng `0`, `false` o bakanteng string habang hinaharang ng CVR ang input, halimbawa habang nasa menu ang focus. |
+| `WasmTextureGuards` | Tinatanggihan ng mga constructor ng texture at ng `RenderTexture.GetTemporary` ang anumang sukat na lampas sa 16384 o texture na mas malaki sa 1 GiB. Kapag gumawa ng texture nang walang initialization (`createUninitialized: true`), naglalabas ng exception. Sa pag-unload ng world, nire-release ang mga pansamantalang texture na hindi pa nire-release ng script. |
+| `WasmShaderGuards` | Tumatanggap lamang ang `Shader.SetGlobal*` ng ID na galing sa `Shader.PropertyToID` para sa pangalang nagsisimula sa `_CCK`, `_AudioTexture` o `_Udon`. Nire-reset sa pag-unload ng world ang mga global na value na binago. |
+| `WasmGlobalStateGuards` | Kailangang finite at hindi lalampas sa 1000 ang magnitude ng gravity. Nililimitahan sa 0..10000 ang shadow distance at sa 0..1 ang mga cascade split, habang kailangang nasa 0..31 ang mga index ng layer at area. Sinusubaybayan ang data, mga link at mga setting ng agent na idinaragdag ng mga script sa NavMesh, kaya ang mga setting lamang na ginawa ng world na ito ang inaalis ng `RemoveSettings`. |
+| `WasmEngineGuards` | Kapag may isinulat sa `Light.cullingMask`, inaalis sa value ang mga layer 13 hanggang 15 (mask na `57344`). Kailangan ng `AudioClip.Create` ng 1 hanggang 8 channel, 1000 hanggang 192000 Hz at hanggang 48,000,000 sample sa kabuuan. Idinadaan ng `AudioSource.PlayClipAtPoint` at `GameObject.AddComponent<AudioSource>` ang output sa audio mixer group ng world. Inaalis din ng `Destroy` ang object sa listahan ng mga object na lilinisin para sa content. |
+| `WasmInputGate` | Kapag hinaharang ng CVR ang input, halimbawa kung nasa menu ang focus, ang pagbasa sa `Input` ay nagbabalik ng `0`, `false` o walang lamang string. |
 
-Kapag na-unload ang world, nire-reset ng `WasmGlobalStateGuards.RestoreAll` ang global na state. Ibinabalik ang `Time.timeScale = 1`, ang gravity sa `(0, -9.81, 0)`, lahat ng 2D layer collision mask, at ang shadow distance at cascades. Kasama rin dito ang paglilinis ng shader, texture at NavMesh na binanggit sa itaas.
+Sa pag-unload ng world, nire-reset ng `WasmGlobalStateGuards.RestoreAll` ang global na state. Itinatakda nitong muli ang `Time.timeScale = 1`, ibinabalik ang gravity sa `(0, -9.81, 0)` at nire-reset ang lahat ng 2D layer collision mask, ang shadow distance at ang mga cascade. Isinasagawa rin nito ang paglilinis ng shader, texture at NavMesh na inilarawan sa itaas.
 
-## Mga import para sa compatibility
+## Mga import para sa compatibility [#compatibility-imports]
 
-Sa mga lumang build ng laro, nirerehistro ang `Legacy2022Links.Register` sa dulo ng parehong `RegisterWorld` at `RegisterProp`, at puwedeng tabunan ang mga dati nang binding sa linker. Nagdaragdag ito ng humigit-kumulang 130 pangalan ng import mula sa lumang Unity 2022 binder para makakonekta pa rin ang mga module na ginawa para sa dating saklaw ng API. Kabilang dito ang mga pangalang `PhysicMaterial_*` (`PhysicsMaterial` na ang tawag ng Unity 6 sa type), `OffMeshLink_*`, `NavMeshLinkInstance_*`, mga lumang miyembro ng `Physics2D` at `Rigidbody2D`, at ilang miyembro ng `TMP_Text`. Sa laro lang nagkaroon ng binder na ito at wala ito sa CCK.
+Sa mga naunang build ng laro, nirerehistro ang `Legacy2022Links.Register` sa dulo ng `RegisterWorld` at `RegisterProp`, at pinapayagang mapalitan ng bagong binding ang nakarehistro nang binding na may parehong pangalan sa linker. Nagtatakda ito ng humigit-kumulang 130 pangalan ng import mula sa dating binder ng Unity 2022 upang makapag-link pa rin ang mga module na binuo para sa dating saklaw ng API. Kabilang dito ang mga pangalang `PhysicMaterial_*` (`PhysicsMaterial` na ang pangalan ng type sa Unity 6), `OffMeshLink_*`, `NavMeshLinkInstance_*`, mga dating member ng `Physics2D` at `Rigidbody2D`, at ilang member ng `TMP_Text`. Sa laro lamang isinama ang binder na ito at hindi ito kailanman isinama sa CCK.
 
-Hindi na ito nirerehistro ng public-scripting na build na sinusubaybayan ng site na ito (nirerehistro pa rin ito ng public-nightly). Ini-import pa rin ng WASM module ng CCK ang mga pangalang iyon, kaya pinupunan sila ng laro ng mga stub na walang ginagawa. Nako-compile at naglo-load ang script na gumagamit nito, pero default na value lang ang ibinabalik ng tawag. Nasa [Mga API na Hindi Available](not-exposed.md#unity-2022-names-the-game-no-longer-binds) ang listahan ng mga pangalan at mga kapalit nito.
+Hindi na nirerehistro ang binder sa build ng public-scripting na sinusubaybayan ng wiki, bagaman nirerehistro pa rin ito sa public-nightly. Dahil ini-import pa rin ng WASM module ng CCK ang mga pangalang iyon, tinutumbasan ng laro ang mga ito ng mga stub na walang ginagawa. Nako-compile at naglo-load pa rin ang script na gumagamit ng mga import na ito. Kapag tinawag ang isa sa mga ito, default na value lamang ang ibinabalik at walang ibang epekto ang tawag. Nakalista sa [Mga API na Hindi Available](not-exposed.md#unity-2022-names-the-game-no-longer-binds) ang mga pangalan at mga kapalit ng mga ito.
 
-## Kaugnay na mga pahina
+## Mga kaugnay na pahina [#related]
 
-Nasa [Saklaw ng mga Binding](bindings-surface.mdx) ang bawat type na may binding, na may marka kung para lang ito sa world. Nasa [Mga API na Hindi Available](not-exposed.md) ang mga walang binding. Nasa [Mga Pahintulot](../permissions.md) ang buong tuntunin sa saklaw at may-ari, at nasa [Mga Host Function ng CVR](cvr-bindings.md) ang dokumentasyon ng import module na `CVR`.
+Nakalista sa [Saklaw ng mga Binding](bindings-surface.mdx) ang lahat ng type na may binding, na may marka sa mga para lamang sa world. Tinatalakay sa [Mga API na Hindi Available](not-exposed.md) ang mga walang binding. Nasa [Mga Pahintulot](../permissions.md) ang buong tuntunin sa saklaw at may-ari, at nasa [Mga Host Function ng CVR](cvr-bindings.md) ang reperensiya para sa import module na `CVR`.

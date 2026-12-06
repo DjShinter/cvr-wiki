@@ -1,26 +1,26 @@
 ---
 title: "05: Notatnik z zapisem do pliku"
-description: Notatnik w świecie zapisuje tekst na dysku przez FileStorage, prosi o uprawnienia świata i odbiera tekst ze zdarzeń interfejsu.
+description: Notatnik działający w świecie, z zapisem tekstu na dysku przez FileStorage, prośbą o uprawnienia świata i obsługą tekstu przez zdarzenia interfejsu.
 tags: [wasm, examples, storage]
 source: docs/examples/05_Notepad.cs
 sourceHash: "789074d8c654"
 ---
 
-Ten notatnik działa tylko w światach i zachowuje tekst na dysku między sesjami. `TMP_InputField` przekazuje zmiany z `onValueChanged(string)` do `OnTextChanged(string)` przez przepięte trwałe wywołanie. Przyciski Save, Load i Clear pozwalają zapisać tekst przez `FileStorage`, wczytać go z powrotem do pola tekstowego lub wyczyścić notatkę. Przy pierwszym uruchomieniu skrypt prosi o `FileStorageApiAllowed` z limitem miejsca 64 KB. Jeśli gracz odmówi, notatnik nadal działa i wyświetla komunikat o odmowie.
+Notatnik działa wyłącznie w światach i przechowuje tekst na dysku między sesjami. Gdy tekst w `TMP_InputField` się zmienia, zdarzenie `onValueChanged(string)` przekazuje jego bieżącą treść do metody `OnTextChanged(string)` za pośrednictwem przepiętego trwałego wywołania. Przyciski „Zapisz”, „Wczytaj” i „Wyczyść” służą do zapisu notatki w pliku obsługiwanym przez `FileStorage`, wczytania tekstu z powrotem do pola i wyczyszczenia notatki. Przy pierwszym uruchomieniu skrypt prosi o uprawnienie `FileStorageApiAllowed` z limitem miejsca 64 KB. W razie odmowy notatnik nadal działa i informuje o braku dostępu w wierszu stanu.
 
-## Konfiguracja sceny (kontekst świata)
+## Konfiguracja sceny (kontekst świata) [#scene-setup-world-context]
 
-1. Utwórz `Canvas` renderowany w układzie współrzędnych świata.
-2. Dodaj potomny `TMP_InputField` do wpisywania tekstu. Możesz włączyć obsługę wielu wierszy.
-3. Jeśli chcesz osobno wyświetlać wczytany tekst, dodaj potomny `TextMeshProUGUI`.
-4. Dodaj potomny `TextMeshProUGUI` do komunikatów o stanie.
-5. Dodaj trzy obiekty potomne z komponentami `Button` i nazwij je `SaveBtn`, `LoadBtn` oraz `ClearBtn`.
-6. Dodaj obiekt GameObject ze skryptem `Notepad`. W polu `Input Field` wskaż `TMP_InputField`, w `Display Label` wskaż etykietę TMP do wyświetlania tekstu (lub zostaw to pole puste), a w `Status Label` wskaż etykietę TMP do komunikatów o stanie. Domyślna wartość pola `File Name` to `"notepad.txt"`.
-7. Skonfiguruj `TMP_InputField`. Na liście `On Value Changed (String)` dodaj wywołanie wskazujące `Notepad` i wybierz dynamiczny wpis `OnTextChanged`, żeby skrypt dostawał bieżący tekst po każdym naciśnięciu klawisza.
-8. Podepnij przyciski tak, żeby ich `Button.OnClick ()` wywoływało odpowiednio `OnSaveClicked`, `OnLoadClicked` i `OnClearClicked`.
-9. Dodaj `CCKWasmProjectDescriptor` do głównego obiektu świata.
+1. Utwórz `Canvas` i ustaw renderowanie w układzie współrzędnych świata.
+2. Pod obiektem interfejsu dodaj pole `TMP_InputField` do wpisywania tekstu. W razie potrzeby włącz tryb wielowierszowy.
+3. Aby wyświetlać wczytany tekst również poza polem edycji, dodaj opcjonalną etykietę `TextMeshProUGUI` jako kolejny obiekt podrzędny.
+4. Dodaj pod tym samym obiektem etykietę `TextMeshProUGUI` na komunikaty o stanie.
+5. Utwórz pod obiektem interfejsu trzy przyciski z komponentem `Button` i nadaj im nazwy `SaveBtn`, `LoadBtn` i `ClearBtn`.
+6. Umieść skrypt `Notepad` na obiekcie GameObject. W polu `Input Field` przypisz `TMP_InputField`, w polu `Display Label` przypisz etykietę TMP na wczytany tekst albo pozostaw to pole puste, a w polu `Status Label` przypisz etykietę TMP na komunikaty o stanie. Pole `File Name` ma domyślnie wartość `"notepad.txt"`.
+7. W komponencie `TMP_InputField` dodaj na liście `On Value Changed (String)` wywołanie skierowane do `Notepad` i wybierz pozycję `OnTextChanged` z argumentem dynamicznym, aby skrypt otrzymywał bieżący tekst przy każdym naciśnięciu klawisza.
+8. Przypisz zdarzeniom `Button.OnClick ()` kolejnych przycisków metody `OnSaveClicked`, `OnLoadClicked` i `OnClearClicked`.
+9. Umieść komponent `CCKWasmProjectDescriptor` na głównym obiekcie świata.
 
-## Kod
+## Kod [#code]
 
 ```csharp
 using System;
@@ -168,19 +168,19 @@ public partial class Notepad : WasmBehaviour
 }
 ```
 
-Plik źródłowy to `examples/05_Notepad.cs`.
+Kod źródłowy znajduje się w pliku `examples/05_Notepad.cs`.
 
-Powiązania API TMPro obejmują `TMP_InputField`, w tym `text` i `SetTextWithoutNotify`. Podczas wczytywania lub czyszczenia skrypt używa `SetTextWithoutNotify`, żeby zmiana pola nie wywołała ponownie `onValueChanged`, a przez nie `OnTextChanged`. Przy obu operacjach zapisu pole musi należeć do twojej zawartości (zakres `Self`).
+API TMPro udostępnia przez powiązania komponent `TMP_InputField`, między innymi jego właściwość `text` i metodę `SetTextWithoutNotify`. Gdy skrypt wczytuje lub czyści tekst, aktualizuje pole za pomocą `SetTextWithoutNotify`, aby zmiana nie uruchamiała zdarzenia `onValueChanged` i w konsekwencji metody `OnTextChanged`. Obie operacje wymagają, by pole należało do tej samej zawartości co skrypt (zakres `Self`).
 
-## Jak skrypt uzyskuje uprawnienia
+## Uzyskiwanie uprawnień [#permission-flow]
 
-1. Przy pierwszym uruchomieniu `Start` wywołuje `WorldPermissions.Request(...)`. Otwiera się strona uprawnień, na której gracz może zaakceptować prośbę, zmienić limit miejsca lub odmówić. Prośba obejmuje `FileStorageReadRawFiles`, ponieważ w bieżącej kompilacji gry pierwszy zapis nowego pliku bez tego uprawnienia zgłasza wyjątek (zobacz [Przechowywanie plików](../file-storage.md#differences-in-the-current-game-build)). Blok `try`/`catch` wokół zapisu wyświetla wtedy komunikat w wierszu stanu.
-2. Host wywołuje zdarzenie gry `OnWorldPermissionsChanged`. Metoda jest wyszukiwana po nazwie, więc nie potrzebuje atrybutu. Skrypt ponownie odczytuje `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` i aktualizuje wiersz stanu.
-3. W kolejnych sesjach gra wczytuje zapisane uprawnienia z `WasmPermissions.json` przed uruchomieniem skryptu, więc po udzieleniu zgody `FileStorageApiAllowed` ma już wartość true. `permissionsRequested` zapobiega jedynie ponownemu wyświetleniu prośby w tej samej sesji.
+1. Przy pierwszym uruchomieniu metoda `Start` wywołuje `WorldPermissions.Request(...)`, co otwiera stronę uprawnień. Gracz może tam udzielić zgody, zmienić limit miejsca albo odmówić. Skrypt prosi także o `FileStorageReadRawFiles`, ponieważ w bieżącym buildzie gry próba pierwszego zapisu nowego pliku bez tego uprawnienia zgłasza wyjątek (szczegóły opisuje strona [Przechowywanie plików](../file-storage.md#differences-in-the-current-game-build)). Zapis jest objęty blokiem `try`/`catch`, dzięki czemu w razie tego błędu skrypt wyświetla komunikat w wierszu stanu.
+2. Host przekazuje zdarzenie gry `OnWorldPermissionsChanged`, którego metodę obsługi rozpoznaje po nazwie, więc metoda nie wymaga atrybutu. Po odebraniu zdarzenia skrypt ponownie odczytuje `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` i aktualizuje wiersz stanu.
+3. W kolejnych sesjach gra wczytuje uprawnienia z `WasmPermissions.json` jeszcze przed uruchomieniem skryptu. Jeśli gracz wcześniej udzielił zgody, `FileStorageApiAllowed` ma już wtedy wartość true. Flaga `permissionsRequested` zapobiega ponownemu wyświetleniu prośby wyłącznie w obrębie jednej sesji.
 
-Gracz może w dowolnej chwili zmienić uprawnienia w interfejsie CVR. Skrypt ponownie odbierze wtedy `OnWorldPermissionsChanged`. Na stronie [Uprawnienia świata](../world-permissions.md) zobaczysz, jak wygląda prośba o dostęp z perspektywy gracza.
+Gracz może w każdej chwili zmienić uprawnienia w interfejsie CVR, a skrypt otrzyma wtedy kolejne zdarzenie `OnWorldPermissionsChanged`. Wygląd prośby o dostęp z perspektywy gracza pokazuje strona [Uprawnienia świata](../world-permissions.md).
 
-## Układ plików na dysku
+## Układ plików na dysku [#file-layout-on-disk]
 
 ```text
 %LOCALAPPDATA%/ChilloutVR/WorldData/{worldId}/
@@ -190,23 +190,23 @@ Gracz może w dowolnej chwili zmienić uprawnienia w interfejsie CVR. Skrypt pon
     └── {hash-of-"notepad.txt"}.wasmdata
 ```
 
-Każdy plik danych zaczyna się od nagłówka `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, po którym następuje zawartość zaszyfrowana operacją XOR. Zapis trafia najpierw do pliku `.part.wasmdata`, który po zakończeniu zapisu zastępuje dotychczasowy plik. Pełny opis API i formatu znajdziesz na stronie [Przechowywanie plików](../file-storage.md).
+Każdy plik danych zawiera nagłówek `[1 byte filename length][N bytes UTF-8 filename][128 bytes random XOR key]`, a za nim zawartość zaszyfrowaną operacją XOR. Dane trafiają najpierw do pliku `.part.wasmdata`, który zastępuje poprzedni plik dopiero po zakończeniu zapisu. Pełny opis API i formatu danych znajduje się na stronie [Przechowywanie plików](../file-storage.md).
 
-## Model uprawnień
+## Model uprawnień [#permission-model]
 
-Powiązania `FileStorage.*`, `WorldPermissions.Request` i `WorldSettings.*` są dostępne tylko w linkerze świata. W module rekwizytu lub awatara host przypisuje do tych importów puste implementacje. Takie wywołania nie wykonują operacji i zwracają wartości domyślne. W świecie każde wywołanie `FileStorage` sprawdza też `FileStorageApiAllowed` i limit miejsca. Przetwarzanie tekstu oraz wywołania `Encoding.UTF8.GetBytes` i `GetString` to zwykły kod C# wykonywany po stronie modułu WASM, bez powiązań z hostem.
+Powiązania `FileStorage.*`, `WorldPermissions.Request` i `WorldSettings.*` udostępnia wyłącznie linker świata. W module propa lub avatara host podstawia pod te importy puste implementacje, więc wywołania nie wykonują żadnej operacji i zwracają wartości domyślne. W świecie przy każdym wywołaniu `FileStorage` sprawdzane są również `FileStorageApiAllowed` i limit miejsca. Tekst jest przetwarzany w zwykłym kodzie C# modułu WASM, a metody `Encoding.UTF8.GetBytes` i `GetString` działają bez powiązań z hostem.
 
-## Gdy gracz odmówi dostępu
+## Co się dzieje, gdy notatnik nie ma dostępu do plików? [#when-permission-is-denied]
 
-Każda funkcja obsługi ponownie sprawdza `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` przed użyciem API plików i obejmuje wywołanie blokiem `try`/`catch`. Jeśli gracz odmówi dostępu lub później go cofnie, interfejs dalej działa. Próba zapisu, wczytania lub wyczyszczenia pokazuje w wierszu stanu, co poszło nie tak.
+Każda metoda obsługi ponownie sprawdza `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` przed skorzystaniem z API plików, a samo wywołanie obejmuje blokiem `try`/`catch`. Jeśli gracz odmówi dostępu lub później go cofnie, interfejs nadal działa, a przy próbie zapisu, wczytania lub wyczyszczenia notatki skrypt informuje w wierszu stanu, dlaczego operacja się nie powiodła.
 
-## Jak rozbudować przykład
+## Rozszerzenia przykładu [#extending-it]
 
-| Rozszerzenie | Jak je dodać |
+| Rozszerzenie | Sposób realizacji |
 | --- | --- |
-| Kilka notatek | Dodaj metodę `public` z atrybutem `[ExternallyVisible]` i sygnaturą `void SetFileName(string)`, a potem wywołuj ją z `TMP_Dropdown`. |
-| Automatyczny zapis | Ustaw flagę niezapisanych zmian w `OnTextChanged`. W `Update` zapisz tekst, gdy od ostatniej zmiany minie sekunda. |
-| Wyświetlanie limitu miejsca | Co kilka sekund odczytaj `FileStorage.GetTotalSize()` i `FileStorage.GetTotalCapacity()`, a potem wyświetl komunikat w formacie `"Used: 12.3 KB of 64.0 KB"`. |
-| Formaty binarne | Przygotuj dane zapisu za pomocą `WasmScripting.BufferWriter` i przekaż `writer.Span` do `FileStorage.WriteFile`. Potem odczytaj dane przez `new BufferReader(file.Bytes)`. Zobacz, jak robi to [gra typu idle](world/idle.md). |
+| Wiele notatek | Dodaj metodę `public` z atrybutem `[ExternallyVisible]` i sygnaturą `void SetFileName(string)`, po czym przypisz jej wywołanie do listy `TMP_Dropdown`. |
+| Zapis automatyczny | W `OnTextChanged` ustaw flagę niezapisanych zmian, a w `Update` zapisz tekst po sekundzie przerwy w pisaniu. |
+| Informacja o wykorzystaniu miejsca | Odczytuj co kilka sekund wyniki `FileStorage.GetTotalSize()` i `FileStorage.GetTotalCapacity()`, a następnie pokaż wykorzystanie miejsca w formacie `"Used: 12.3 KB of 64.0 KB"`. |
+| Formaty binarne | Przygotuj dane za pomocą `WasmScripting.BufferWriter` i przekaż `writer.Span` do `FileStorage.WriteFile`, a do odczytu zapisu użyj `new BufferReader(file.Bytes)`. Przykładem jest [gra typu idle](world/idle.md). |
 
-To, jak ciąg znaków z pola tekstowego dociera do `OnTextChanged`, opisuje strona [Przepinanie zdarzeń Unity](../unity-events-rewiring.md).
+Drogę ciągu znaków od pola tekstowego do metody `OnTextChanged` opisuje strona [Przepinanie zdarzeń Unity](../unity-events-rewiring.md).

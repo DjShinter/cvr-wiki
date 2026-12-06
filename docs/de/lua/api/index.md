@@ -1,37 +1,37 @@
 ---
 title: "Lua-API-Referenz"
-description: "Übersicht über die Lua-API von ChilloutVR mit globalen Variablen, Ereignissen, Spiel-APIs, Speicher, Bindungen und Berechtigungen."
+description: "Übersicht über globale Variablen, Ereignisse, Spiel-APIs, Speicherung, API-Bindungen und das Berechtigungsmodell der Lua-API von ChilloutVR."
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-Hier findest du alles, was ein Lua-Skript in ChilloutVR aufrufen kann. Wenn du gerade anfängst, lies zuerst unter [Globale Variablen](./globals) nach, was jedes Skript ohne `require` zur Verfügung hat. Unter [Ereignisse](./events) findest du die Funktionen, die CVR in deinem Skript aufruft. Wenn ein Aufruf eine Ausnahme auslöst und du den Grund suchst, hilft dir meist [Kontext und Berechtigungen](./context-and-permissions) weiter.
+Die Referenz erfasst alle Aufrufe, die Lua-Skripten in ChilloutVR offenstehen. Für den Einstieg eignen sich zunächst die [globalen Variablen](./globals), die jedes Skript ohne `require` nutzen kann, und anschließend die [Ereignisse](./events) mit den Funktionen, die ChilloutVR im Skript aufruft. Löst ein Aufruf eine Ausnahme aus, lässt sich die Ursache meist anhand von [Kontext und Berechtigungen](./context-and-permissions) klären.
 
-## Grundlagen für Skripte
-
-| Seite | Inhalt |
-| --- | --- |
-| [Globale Variablen](./globals) | Vorab registrierte globale Variablen, Module und Hilfsfunktionen. |
-| [Ereignisse](./events) | Ereignisfunktionen von Unity und CVR. |
-| [Lua Behaviour](./lua-behaviour) | Die globale Variable `Script` und Aufrufe in anderen Skripten. |
-| [Kontext und Berechtigungen](./context-and-permissions) | Die Zugriffsprüfung anhand von vier Achsen bei jedem Zugriff auf einen Member über einen Wrapper. |
-
-## Spiel-APIs
+## Grundlagen [#script-basics]
 
 | Seite | Inhalt |
 | --- | --- |
-| [PlayerAPI](./player-api) | Spieler, Kernparameter, Bewegung und IK-Steuerung. |
-| [AvatarAPI](./avatar-api) | Avatare, Knochen, Animator-Parameter und Bilder. |
-| [InstancesAPI](./instances-api) | Die aktuelle Instanz. |
-| [SpawnableAPI](./spawnable-api) | Props. |
-| [WorldAPI](./world-api) | Die aktuelle Welt. |
-| [DebugAPI](./debug-api) | Laufzeit-Gizmos. |
-| [Storage](./storage) | Dauerhafter lokaler Speicher. |
+| [Globale Variablen](./globals) | Vorab registrierte globale Variablen, Module und Hilfsfunktionen |
+| [Ereignisse](./events) | Ereignisfunktionen für Unity- und Spielereignisse |
+| [Lua Behaviour](./lua-behaviour) | Globale Variable `Script` und Funktionsaufrufe in anderen Skripten |
+| [Kontext und Berechtigungen](./context-and-permissions) | Vier Prüfachsen für jeden Zugriff auf ein API-Element über einen Wrapper |
 
-## Bindungen
+## Spiel-APIs [#game-apis]
 
 | Seite | Inhalt |
 | --- | --- |
-| [Bindungsübersicht](./bindings) | Funktionsweise der Wrapper, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` und Hilfsfunktionen für die Komponentensuche. |
-| [UnityEngine-Bindungen](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` und `UnityEngine.UI`. |
-| [CCK- und RCC-Bindungen](./bindings-cck) | `CVR.CCK` und `RCC`. |
+| [PlayerAPI](./player-api) | Spieler, Kernparameter, Bewegung und IK-Steuerung |
+| [AvatarAPI](./avatar-api) | Avatare, Knochen, Animator-Parameter und Bilder |
+| [InstancesAPI](./instances-api) | Aktuelle Instanz |
+| [SpawnableAPI](./spawnable-api) | Props |
+| [WorldAPI](./world-api) | Aktuelle Welt |
+| [DebugAPI](./debug-api) | Laufzeit-Gizmos |
+| [Storage](./storage) | Dauerhafte lokale Speicherung |
+
+## Bindungen [#bindings]
+
+| Seite | Inhalt |
+| --- | --- |
+| [Bindungsübersicht](./bindings) | Funktionsweise der Wrapper, `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` und Hilfsfunktionen für den Zugriff auf Komponenten |
+| [UnityEngine-Bindungen](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` und `UnityEngine.UI` |
+| [CCK- und RCC-Bindungen](./bindings-cck) | `CVR.CCK` und `RCC` |

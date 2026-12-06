@@ -1,26 +1,26 @@
 ---
-title: Laufzeitzyklus
-description: Wie CVR ein WASM-Skript aus dem Modul am WasmVMAnchor startet, Ereignisse zustellt und die VM wieder abbaut.
+title: Laufzeitzyklus eines WASM-Skripts
+description: Aufbau der WASM-VM aus dem Modul am WasmVMAnchor, Ereigniszustellung durch den Host und Freigabe der Ressourcen.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-Der Laufzeitzyklus eines Skripts beginnt am `WasmVMAnchor` des Wurzelobjekts. Dort liegt das kompilierte `WasmModuleAsset`. Beim Laden des Inhalts fügt CVR eine `WasmVM` hinzu, lädt oder kompiliert das Modul und instanziiert es mit dem Welt- oder Prop-Linker. Für jedes Behaviour ruft CVR dann `scripting_create_instance` und `scripting_deserialize_instance` auf. Ab dann stellt der Host Unity-, Physik- und Spielereignisse über die Exporte `scripting_call_*` zu.
+Ausgangspunkt für die Ausführung eines WASM-Skripts ist der `WasmVMAnchor` am Wurzelobjekt des Inhalts, der das kompilierte `WasmModuleAsset` enthält. Beim Laden des Inhalts fügt CVR eine `WasmVM` hinzu, lädt oder kompiliert das Modul und instanziiert es mit dem Welt- oder Prop-Linker. Sobald die Modulinstanz bereitsteht, ruft CVR für jedes Behaviour `scripting_create_instance` und `scripting_deserialize_instance` auf. Danach stellt der Host Unity-, Physik- und Spielereignisse über die Gastexporte `scripting_call_*` zu.
 
-## Phasen
+## Phasen des Laufzeitzyklus [#stages]
 
-1. Beim Build kompiliert die [Build-Pipeline](build-pipeline.md) deinen C#-Code zu `Assets/WasmModule.wasm`, ersetzt jedes `WasmBehaviour` durch ein `WasmRuntimeBehaviour` und befüllt den `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Beim Laden der Inhalte greift `WasmScriptingBridge` an zwei Stellen ein. Für Props und Avatare läuft eine Aufgabe des Content-Loaders (`SetupWasmOnGameObject`), die `WasmVM.Setup` mit `WasmManager.PropLinker` aufruft. Bei Welten läuft nach dem Ereignis für das Laden der Szene `SetupWasmInScene` mit `WasmManager.WorldLinker` für alle `WasmRuntimeBehaviour`-Komponenten, die beim Filtern der Welt erfasst wurden.
-3. Beim Einrichten der VM lädt CVR das Modul, erstellt den Store und instanziiert das Modul. Danach ruft es die Exporte für die Initialisierung auf, erstellt alle Behaviours und deserialisiert sie.
-4. Bei der Ereigniszustellung rufen Unity-Rückrufe an `WasmVM` und `WasmRuntimeBehaviour` sowie CVR-Spielereignisse Funktionen im Gast auf.
-5. Beim Abbau gibt `WasmVM.OnDestroy` den Store und das Module frei. Beim Beenden räumt `WasmManager.OnDestroy` außerdem die Linker, die Engine und die Config auf.
+1. Beim Build den C#-Code über die [Build-Pipeline](build-pipeline.md) zu `Assets/WasmModule.wasm` kompilieren, jedes `WasmBehaviour` durch ein `WasmRuntimeBehaviour` ersetzen und die Daten im `WasmVMAnchor` hinterlegen (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
+2. Beim Laden des Inhalts über `WasmScriptingBridge` den Ablauf für den jeweiligen Inhaltstyp starten. Bei Props und Avataren die Aufgabe des Content-Loaders (`SetupWasmOnGameObject`) nutzen, die `WasmVM.Setup` mit `WasmManager.PropLinker` aufruft. Bei Welten nach der Meldung, dass die Szene geladen ist, `SetupWasmInScene` mit `WasmManager.WorldLinker` für alle `WasmRuntimeBehaviour`-Komponenten aufrufen, die der Inhaltsfilter für die Welt erfasst hat.
+3. Beim Einrichten der VM das Modul laden, den Store anlegen und das Modul instanziieren. Anschließend die Gastexporte für die Initialisierung aufrufen und jedes Behaviour erstellen und deserialisieren.
+4. Bei der Ereigniszustellung die passenden Funktionen im Gast aufrufen. Auslöser dafür sind Unity-Callbacks von `WasmVM` und `WasmRuntimeBehaviour` sowie Spielereignisse von CVR.
+5. Beim Abbau den Store und das Modul über `WasmVM.OnDestroy` freigeben. Beim Beenden des Spiels die Linker, die Engine und die Config über `WasmManager.OnDestroy` freigeben.
 
-Wenn eine Welt zu spät verarbeitet wird (`FilteredInCVRWorldAwake` ist false), schreibt die Bridge "World processing was done late, WASM will not be available for this world." ins Log und überspringt die gesamte Einrichtung.
+Wird eine Welt zu spät verarbeitet (`FilteredInCVRWorldAwake` ist false), überspringt die Bridge die gesamte Einrichtung und protokolliert die Meldung „World processing was done late, WASM will not be available for this world.“
 
-## Einrichtung pro VM
+## Einrichtung der einzelnen VMs [#setup-per-vm]
 
-So sieht `WasmVM.Setup` in `WasmVM` in gekürzter Form aus.
+Der folgende Auszug aus `WasmVM.Setup` in `WasmVM` zeigt, wie CVR das Modul lädt und die VM initialisiert.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-Bei Props und Avataren laufen das Laden des Moduls und das Ergänzen der Stubs in einer Hintergrundaufgabe des Content-Loaders. Die Instanziierung und alle Aufrufe in den Gast laufen auf dem Hauptthread. Tritt bei der Einrichtung eine Ausnahme auf, schreibt CVR sie ins Log und setzt bei der VM `IsCrashed`.
+Bei Props und Avataren lädt der Content-Loader das Modul und ergänzt die Stubs in einer Hintergrundaufgabe. Die Instanziierung des Moduls und sämtliche Aufrufe an den Gast erfolgen auf dem Hauptthread. Eine Ausnahme bei der Einrichtung wird protokolliert und führt dazu, dass CVR für die VM `IsCrashed` setzt.
 
-### Modulcache
+### Modulcache [#module-cache]
 
-`LoadCachedWasmModule` bildet mit FNV-1a einen Hashwert aus den Modulbytes und sucht im Cache-Verzeichnis des Inhalts nach einem serialisierten Modul. Liegt es dort, lädt CVR es mit `Module.DeserializeFile`. Unter Wine oder Proton lädt es die Daten mit `Module.Deserialize` aus einem Byte-Array. Fehlt der Cache-Eintrag, kompiliert CVR das Modul mit `Module.FromBytes` und legt das Ergebnis von `module.Serialize()` im Cache ab. Schlägt das Lesen aus dem Cache fehl, kompiliert CVR das Modul ebenfalls neu.
+`LoadCachedWasmModule` bilechnet mit FNV-1a den Hashwert der Modulbytes und sucht im Cache-Verzeichnis des Inhalts nach dem serialisierten Modul. Ist der Eintrag vorhanden, lädt CVR das Modul mit `Module.DeserializeFile`. Läuft der Client unter Wine oder Proton, lädt CVR den Eintrag mit `Module.Deserialize` aus einem Byte-Array. Fehlt der Eintrag, kompiliert CVR das Modul mit `Module.FromBytes` und speichert das Ergebnis von `module.Serialize()` im Cache. Kann CVR den Cache-Eintrag nicht lesen, kompiliert es das Modul ebenfalls neu.
 
-### Fehlende Importe mit Stubs ergänzen
+### Stubs für nicht gebundene Funktionsimporte [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` geht die Funktionsimporte des Moduls durch. Für jeden Import, den der Linker nicht definiert, setzt die Methode einen Stub ein, der die Rückgabefelder leert. So lässt sich ein Prop-Modul auch dann laden, wenn es eine Funktion importiert, die nur Welten zur Verfügung steht. Aus demselben Grund läuft ein mit einem neueren CCK gebautes Modul auch auf einem älteren Client.
+`FillNonLinkedWithEmptyStubs` prüft die Funktionsimporte des Moduls und ergänzt für jeden Import, den der Linker nicht definiert, einen Stub. Dieser leert die Rückgabefelder. Dadurch lässt sich ein Prop-Modul auch dann laden, wenn es eine nur in Welten verfügbare Funktion importiert. Auf demselben Weg läuft ein mit einem neueren CCK erstelltes Modul auch auf einem älteren Client.
 
-## Instanziierung pro Behaviour
+## Instanziierung der einzelnen Behaviours [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,21 +64,21 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` ist der Index der Behaviour-Klasse im Build. `WasmBuildProcessor` sortiert die Klassen nach dem FNV-1a-Hashwert ihrer Namen und nummeriert sie ab 0. Der Gast wählt über die ID die passende Unterklasse aus. Tritt bei einem der beiden Aufrufe ein Trap auf, erscheint "WasmVM threw a trap exception" im Log. CVR setzt `IsCrashed` und deaktiviert die Komponente `WasmVM`.
+`behaviourId` bezeichnet den Index der Behaviour-Klasse im Build. `WasmBuildProcessor` sortiert die Klassen nach dem FNV-1a-Hashwert des jeweiligen Klassennamens und nummeriert sie ab 0, damit der Gast anhand der ID die passende Unterklasse instanziieren kann. Tritt bei einem der beiden Aufrufe ein Trap auf, protokolliert CVR „WasmVM threw a trap exception“, setzt `IsCrashed` und deaktiviert die Komponente `WasmVM`.
 
-Behaviours, die du zur Laufzeit mit `WasmUtils.AddWasmBehaviour` hinzufügst, werden über `WasmRuntimeBehaviour.LateInitialize` initialisiert.
+Wird ein Behaviour erst zur Laufzeit mit `WasmUtils.AddWasmBehaviour` hinzugefügt, übernimmt `WasmRuntimeBehaviour.LateInitialize` seine Initialisierung.
 
-## Exporte für Ereignisse
+## Ereignisexporte [#event-export-table]
 
-`WasmVM.InitializeEvents` sucht die folgenden Gastexporte einmal und hält sie im Cache.
+`WasmVM.InitializeEvents` ermittelt die folgenden Gastexporte einmalig und speichert sie im Cache.
 
-### Unity-Lebenszyklus
+### Unity-Lebenszyklus [#unity-lifecycle]
 
-Ereignisse für einzelne Behaviours (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, Render- und Mausereignisse sowie weitere Ereignisse) laufen alle über denselben Export `scripting_call_event(handle, scriptEventId)`. Der Wert von `scriptEventId` stammt aus `WasmScripting.Enums.ScriptEvent`.
+Ereignisse für einzelne Behaviours, darunter `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` sowie Render- und Mausereignisse, laufen jeweils über denselben Export `scripting_call_event(handle, scriptEventId)`. Die Ereignis-ID `scriptEventId` stammt aus `WasmScripting.Enums.ScriptEvent`.
 
-Bei Update-Ereignissen erreicht ein Aufruf alle aktiven Behaviours.
+Für jedes Update-Ereignis genügt ein Aufruf, um es allen aktiven Behaviours zuzustellen.
 
-| Gastexport | Aufgerufen durch |
+| Gastexport | Aufrufende Methode |
 | --- | --- |
 | `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
 | `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
@@ -87,11 +87,11 @@ Bei Update-Ereignissen erreicht ein Aufruf alle aktiven Behaviours.
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-Dabei zeigt `behavioursPtr` auf ein `long[count]` mit Handles der Behaviours. Der Host reserviert das Array bei jedem Aufruf im Gastspeicher.
+Der Zeiger `behavioursPtr` verweist auf ein Array `long[count]` mit den Handles der Behaviours. Der Host legt das Array bei jedem Aufruf im Gastspeicher an.
 
-### Physik
+### Physik [#physics]
 
-| Gastexport | Bedeutung |
+| Gastexport | Unity-Callback |
 | --- | --- |
 | `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
 | `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
@@ -100,53 +100,53 @@ Dabei zeigt `behavioursPtr` auf ein `long[count]` mit Handles der Behaviours. De
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` stammt aus `TypeMap`. Damit kann der Gast einen Wrapper für den konkreten Collider-Typ erstellen.
+Anhand der Typ-ID `colliderTypeId` aus `TypeMap` kann der Gast einen Wrapper für den konkreten Collider-Typ erstellen.
 
-### Skriptereignisse
+### Skriptereignisse [#script-events]
 
-Umgeleitete UnityEvents und `TriggerScriptEvent` verwenden diese Exporte.
+Für umgeleitete UnityEvents und Aufrufe von `TriggerScriptEvent` werden die folgenden Gastexporte verwendet.
 
 | Gastexport | Argument |
 | --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | keines |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | string |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool als i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objekt im Wrapper |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Ereignisabonnements auf dem Host |
+| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Kein Nutzargument |
+| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Zeichenkette |
+| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | Int-Wert |
+| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | Float-Wert |
+| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | Bool-Wert (als i32 übergeben) |
+| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objekt, gekapselt in einem Wrapper |
+| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Für Ereignisabonnements auf dem Host |
 
-### Spielereignisse
+### Spielereignisse [#game-events]
 
-| Gastexport | Bedeutung |
+| Gastexport | Ereignis oder Funktion |
 | --- | --- |
 | `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` sowie Trigger- und Kollisionsereignisse für Spieler |
 | `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
 | `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Triggerereignisse für Props |
 | `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Kollisionsereignisse für Props |
 | `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, nur bei einem Wechsel. `Networking.GetInstanceOwner()` liefert im aktuellen Spielbuild keinen echten Spieler. Stütz die Wahl des zuständigen Clients daher auf ein anderes Verfahren (siehe [Netzwerk](networking.md#authority-patterns)). |
+| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` wird nur bei einem Wechsel des Instanzbesitzers ausgelöst. Da `Networking.GetInstanceOwner()` im aktuellen Spiel-Build keinen gültigen Spieler zurückgibt, eignet sich der Aufruf nicht zur Bestimmung des zuständigen Clients (siehe [Netzwerk](networking.md#authority-patterns)). |
 | `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Eingehende Netzwerknachricht |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Nur Welt-VMs |
-| `CVR_Input_GetInputPointer() -> i32` | Wird bei der Initialisierung einmal ausgelesen und gibt an, wohin der Host `CVRInputStruct` schreibt |
+| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Empfang einer Netzwerknachricht |
+| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Ausschließlich für Welt-VMs |
+| `CVR_Input_GetInputPointer() -> i32` | Liefert bei der einmaligen Abfrage während der Initialisierung die Adresse, an die der Host `CVRInputStruct` schreibt. |
 
-CVR abonniert ein Spielereignis nur, wenn es mindestens ein Behaviour im Modul definiert (`WasmVMAnchor.definedGameEvents`). Alle Ereignisse, die du in deinem Skript verwenden kannst, stehen unter [Ereignisse](events.md).
+Damit CVR ein Spielereignis abonniert, muss mindestens ein Behaviour im Modul dieses Ereignis definieren (`WasmVMAnchor.definedGameEvents`). Die Übersicht der [Ereignisse](events.md) enthält alle Ereignisse, die sich in einem Skript verwenden lassen.
 
-## Ablauf pro Aufruf
+## Ablauf der Ereigniszustellung [#per-call-sequence]
 
-Bei jeder Ereigniszustellung durchläuft CVR dieselben vier Schritte.
+Für jeden Aufruf zur Ereigniszustellung gilt dieselbe Reihenfolge.
 
-1. Bricht frühzeitig ab, wenn `IsCrashed` gesetzt ist. Bei Update- und Spielereignissen bricht CVR auch ab, wenn kein Behaviour aktiv ist.
-2. Ruft `StartEpochTimer()` auf. Die Methode setzt `VMData.Current`, füllt den Zeitvorrat auf und aktiviert das Rechenbudget (siehe [Grenzwerte](limits.md#compute-budget)).
-3. Überträgt die Argumente per Marshalling in den Gastspeicher und ruft den Export auf.
-4. Ruft `StopEpochTimer()` auf. Die Methode zieht die verbrauchte Zeit vom Zeitvorrat ab und versetzt den Timer-Thread in den Wartezustand.
+1. Den Aufruf vorzeitig beenden, wenn `IsCrashed` gesetzt ist oder wenn bei einem Update- oder Spielereignis kein Behaviour aktiv ist.
+2. `StartEpochTimer()` aufrufen, um `VMData.Current` zu setzen, den Zeitvorrat aufzufüllen und das Rechenbudget zu aktivieren (siehe [Grenzwerte](limits.md#compute-budget)).
+3. Die Argumente per Marshalling in den Gastspeicher übertragen und den Gastexport aufrufen.
+4. `StopEpochTimer()` aufrufen, um die verbrauchte Zeit vom Zeitvorrat abzuziehen und den Timerthread in den Wartezustand zu versetzen.
 
-In diesem Build wird `TrapException` nur beim Einrichten, Erstellen und Deserialisieren abgefangen. Tritt bei einem normalen Ereignis ein Trap auf, landet er im Unity-Log. Der Absturzstatus der VM ändert sich dabei nicht.
+Der aktuelle Build fängt `TrapException` nur bei der Einrichtung der VM sowie beim Erstellen und Deserialisieren der Behaviours ab. Ein Trap während der normalen Ereigniszustellung wird im Unity-Log protokolliert, ohne die VM als abgestürzt zu markieren.
 
-## Behandlung von Ausnahmen
+## Ausnahmebehandlung [#exception-flow]
 
-Jede Bindung umschließt ihren Code mit `try`/`catch` und reicht Ausnahmen an `WasmBindingUtils.RaiseException` weiter.
+Jede Bindung fängt Ausnahmen mit `try`/`catch` ab und übergibt sie an `WasmBindingUtils.RaiseException`.
 
 ```csharp
 catch (Exception exception) {
@@ -154,24 +154,24 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` schreibt die Ausnahme als Fehler ins Log. Die Methode sucht die numerische ID des Ausnahmetyps und prüft dabei auch seine Basistypen. Dann schreibt sie die UTF-8-Meldung mit `scripting_alloc` in den Gastspeicher und ruft `scripting_raise_exception(id, msgPtr, msgLen)` auf. In diesem Build registriert `BindingManager.Initialize` nur `System.Exception` mit der ID 1. Dein Skript erhält daher immer eine allgemeine Ausnahme mit der Meldung vom Host. Wenn du solche Ausnahmen abfängst, prüf den Meldungstext, um sie zu unterscheiden.
+`RaiseException` protokolliert die Ausnahme als Fehler und sucht die numerische ID des Ausnahmetyps, wobei die Methode auch dessen Basistypen berücksichtigt. Anschließend legt sie die UTF-8-Meldung mithilfe von `scripting_alloc` im Gastspeicher ab und ruft `scripting_raise_exception(id, msgPtr, msgLen)` auf. Da `BindingManager.Initialize` in diesem Build nur `System.Exception` mit der ID 1 registriert, erhält das Skript stets eine allgemeine Ausnahme mit der Meldung vom Host. Fängt das Skript solche Ausnahmen ab, dient der Meldungstext zur Unterscheidung, weil der Ausnahmetyp in allen Fällen gleich ist.
 
-## Abbau
+## Abbau der VM [#teardown]
 
-`WasmRuntimeBehaviour` leitet `OnDestroy` an den Gast weiter, wenn das Behaviour das Ereignis definiert. Anschließend setzt `WasmVM.OnDestroy` den Status `Disposed`. Die Methode meldet die Abonnements für Frame-Driver, Spielereignisse, Eingaben und Weltberechtigungen ab, entfernt die Ereignishandler des Hosts, leert `VMData.Current`, gibt Store und Module frei und ruft `WasmNetworkManager.UnregisterVM` auf. Beim Beenden gibt `WasmManager.OnDestroy` beide Linker, die Engine und die Config frei und stoppt den Timer-Thread.
+Über `WasmRuntimeBehaviour` erhält der Gast `OnDestroy`, sofern das Behaviour dieses Ereignis definiert. Danach setzt `WasmVM.OnDestroy` den Status `Disposed` und hebt die Abonnements für Frame-Driver, Spielereignisse, Eingaben und Weltberechtigungen auf. Die Methode entfernt die Ereignishandler des Hosts, setzt `VMData.Current` zurück, gibt den Store und das Modul frei und ruft `WasmNetworkManager.UnregisterVM` auf. Beim Beenden des Spiels gibt `WasmManager.OnDestroy` beide Linker sowie die Engine und die Config frei und hält den Timerthread an.
 
-Beim Entladen einer Welt setzt `WasmGlobalStateGuards.RestoreAll()` außerdem den globalen Zustand zurück, den Weltskripte geändert haben (siehe [Grenzwerte](limits.md#guards)).
+Wird eine Welt entladen, stellt `WasmGlobalStateGuards.RestoreAll()` zusätzlich den globalen Zustand wieder her, der vor den Änderungen durch die Weltskripte bestand (siehe [Grenzwerte](limits.md#guards)).
 
-## Quelltypen
+## Quelltypen [#source]
 
-| Quelle | Zuständigkeit |
+| Typ | Zuständigkeit |
 | --- | --- |
-| `WasmVM` | Einrichtung, Modulcache, Ereignisse, Zeitvorrat, Abbau |
-| `WasmRuntimeBehaviour` | Unity-Rückrufe für einzelne Behaviours |
-| `VMData` | Daten der jeweiligen VM, auf die Bindungen zugreifen |
+| `WasmVM` | Einrichtung und Abbau der VM, Modulcache, Ereigniszustellung und Zeitvorrat |
+| `WasmRuntimeBehaviour` | Unity-Callbacks je Behaviour |
+| `VMData` | VM-spezifische Daten für die API-Bindungen |
 | `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Einrichtung beim Laden von Inhalten und Auswahl des Linkers |
+| `WasmScriptingBridge` | Anbindung an den Ladevorgang des Inhalts und Auswahl des Linkers |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
-Unter [Ereignisse](events.md) findest du alle Ereignisse, die dein Skript verwenden kann. Die [Architektur](architecture.md) zeigt, wie die Komponenten zusammenhängen. Unter [Berechtigungen](permissions.md) siehst du, welche Ausnahmen eine Bindung auslösen kann.
+Die Seite zu den [Ereignissen](events.md) führt die in Skripten nutzbaren Ereignisse auf. Die Seite zur [Architektur](architecture.md) beschreibt, wie die beteiligten Komponenten miteinander verbunden sind, und die Seite zu den [Berechtigungen](permissions.md) erläutert, welche Ausnahmen API-Bindungen auslösen können.

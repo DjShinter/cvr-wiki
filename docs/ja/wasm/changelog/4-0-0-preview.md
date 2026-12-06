@@ -1,219 +1,219 @@
 ---
 title: 4.0.0 プレビュービルド
-description: 4.0.0 Preview.11.WASM.1 から Preview.27-WASM.27 までの WASM 対応 CCK ビルドです。
+description: WASM を搭載した CCK 4.0.0 の Preview.11.WASM.1 から Preview.27-WASM.27 までの変更履歴です。
 tags: [wasm, changelog, history]
 sourceHash: "b4e4ff841386"
 ---
 
-クローズドテスト向けのプレビュービルドです。最初の WASM ビルドから最後の `Preview.27` ビルドまでを、古い順に掲載しています。
+WASM のクローズドテストに配布されたプレビュービルドの変更履歴です。WASM が初めて配布されたビルドから最後の `Preview.27` ビルドまで、古い順に掲載しています。
 
-## 4.0.0-Preview.11.WASM.1
+## 4.0.0-Preview.11.WASM.1 [#400-preview11wasm1]
 
-WASM のクローズドテスト参加者に配布された最初のビルドです。
+WASM のクローズドテストグループに初めて配布されたビルドです。
 
 **開発者の投稿**
 
-`CVRDataStore` コンポーネントが追加されました。バインド先はなく、MOD 制作者専用です。`CVRParameterStream` に `TimeSinceAFK`、`CVRInteractable` に `DisplayGroupDetailPage` が追加されました。ビルドパネルにパノラマのプレビューが追加され、奥行き付きの新しいポータル用パノラマに合わせて撮影処理が改修されました。ワールドでは VRAM 使用量の検証が省略されます。
+MOD 制作者向けに `CVRDataStore` コンポーネントが追加されましたが、バインド先はありません。`CVRParameterStream` には `TimeSinceAFK` が、`CVRInteractable` には `DisplayGroupDetailPage` が追加されました。ビルドパネルでパノラマをプレビューできるようになり、ポータルの撮影処理も、新しい奥行き付きパノラマに合わせて見直されました。ワールドでは VRAM 使用量の検証を省略します。
 
-`CVRInteractable` でネットワーク ID が重複したときの自動修正が直りました。アップロード処理も調整され、サーバーがファイルごとに状態を管理するようになりました。変数の更新と部分アップロードに対応する新しいアップロード用エンドポイントも追加されました。テストモードでは、ライフサイクルイベントより先にコンテンツを処理するようになりました。最新版の LTCGI でアダプターがエラーになる問題も修正されました。
+`CVRInteractable` でネットワーク ID が重複した場合の自動修正処理が修正されました。アップロード時は、サーバー側でファイルごとの状態を扱うようになり、変数の更新と部分アップロードに対応する新しいエンドポイントも追加されました。テストモードは、ライフサイクルイベントが発生する前にコンテンツを処理するように見直され、最新版の LTCGI でアダプターがエラーを起こす問題も修正されました。
 
 **WASM**
 
-Play Mode でテストできるようになりました。`CVRInteractable` から WASM のメソッドを呼び出せます。`WasmBehaviour` の `TriggerScriptEvent` にメソッド名を渡してください。呼び出すメソッドには `[ExternallyVisible]` が必要です。WASM モジュールは自動でダウンロードされ、`%APPDATA%`（後のバージョンでは `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`）に展開されます。
+Play Mode でテストできるよう修正されました。`CVRInteractable` から WASM のメソッドを呼ぶには、対象の `WasmBehaviour` の `TriggerScriptEvent` にメソッド名を渡します。呼び出し先のメソッドには `[ExternallyVisible]` が必要です。また、WASM モジュールは自動でダウンロードされ、`%APPDATA%` に展開されるようになりました（後のバージョンでは `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`）。
 
-**［確認済み］** Wasmtime 22.0.0（`Packages/Wasmtime.22.0.0/`）が同梱されています。Windows、Linux、macOS-x64、macOS-arm64 用のネイティブライブラリが含まれます。
+**［確認済み］** Wasmtime 22.0.0（`Packages/Wasmtime.22.0.0/`）が、Windows、Linux、macOS-x64、macOS-arm64 用のネイティブライブラリとともに同梱されています。
 
-## 4.0.0-Preview.11-WASM.2
-
-**開発者の投稿**
-
-元のシーンがアンロードされるため、ワールドをローカルや Play Mode でテストできない問題が修正されました。**WASM** では、`MenuItem` から基本テンプレートを使って `WasmBehaviour` を作成できます。
-
-## 4.0.0-Preview.11-WASM.3
+## 4.0.0-Preview.11-WASM.2 [#400-preview11-wasm2]
 
 **開発者の投稿**
 
-**WASM** モジュールが更新され、Interactable から使えるようになりました。
+元のシーンがアンロードされるためにワールドをローカルでも Play Mode でもテストできなかった問題が修正されました。**WASM** では `MenuItem` が追加され、基本テンプレートから `WasmBehaviour` を作成できるようになりました。
 
-## 4.0.0-Preview.11-WASM.4
-
-ブランチは WASM、ビルド ID は **20022802** です。
+## 4.0.0-Preview.11-WASM.3 [#400-preview11-wasm3]
 
 **開発者の投稿**
 
-エディターの起動中にビルドターゲットを切り替えるとクラッシュするのを防ぐため、`EnvConfig` の処理を遅らせました。**WASM** では、ワールドのビルドで WASM が正しく初期化されない問題に対処しました。対象はローカルテストと通常のアップロードで、修正の効果は未確認です。
+**WASM** モジュールが更新され、Interactable 経由の呼び出しが動作するようになりました。
 
-**［確認済み］** `WasmScriptingBridge` が再び初期化されるようになりました。後のイベント処理のコードからも参照されています。
+## 4.0.0-Preview.11-WASM.4 [#400-preview11-wasm4]
 
-## 4.0.0-Preview.11-WASM.5
-
-ブランチは WASM、ビルド ID は **20023329** です。
+ブランチ WASM、ビルド ID **20022802**
 
 **開発者の投稿**
 
-`OnBecameVisible` と `OnBecameInvisible` が呼び出されるようになりました。`LocalPlayer.GetPosition()` と `GetRotation()` が追加されました。
+Unity エディターの起動中にビルドターゲットを切り替えてもクラッシュしないよう、`EnvConfig` の処理を遅らせました。**WASM** では、ローカルテストや通常のアップロードで、ワールドのビルド時に WASM が正しく初期化されない問題に対処しました。この修正で解消したかは確認されていません。
 
-## 4.0.0-Preview.11-WASM.6
+**［確認済み］** `WasmScriptingBridge` の初期化が復旧しました。後のビルドのイベント処理でも、このブリッジを参照しています。
 
-**開発者の投稿**
+## 4.0.0-Preview.11-WASM.5 [#400-preview11-wasm5]
 
-ワールドのビルドで対象シーンのライトマップデータが壊れる問題が修正されました。**WASM** では、プロジェクトディスクリプターのコンポーネントが追加されました。Linux でも動作する可能性がありますが、未検証です。
-
-## 4.0.0-Preview.12-WASM.8
-
-7 は欠番です。アーカイブによると一般公開されていません。
+ブランチ WASM、ビルド ID **20023329**
 
 **開発者の投稿**
 
-**WASM** では、`CCKWasmProjectDescriptor` が修正されました。コンテンツのルートに追加すると、デバッグの切り替え、スクリプトの強制追加、プロジェクトのプリプロセッサー定義、外部プロジェクトディレクトリの指定ができます。Linux 対応にも追加の修正が入りました。「Verbose Wasm Build」オプションが追加されました。
+`OnBecameVisible` と `OnBecameInvisible` がイベントに接続され、対応するタイミングで呼ばれるようになりました。また、`LocalPlayer.GetPosition()` と `GetRotation()` が追加されました。
 
-## 4.0.0-Preview.12-WASM.9
-
-**開発者の投稿**
-
-**WASM** では、修正済みの `WasmBinder` でリンク用コードが再生成されました。モジュールのバージョンも更新されました。
-
-## 4.0.0-Preview.12-WASM.10
-
-ブランチは一時的に NAK、ビルド ID は **20249206** です。
+## 4.0.0-Preview.11-WASM.6 [#400-preview11-wasm6]
 
 **開発者の投稿**
 
-`LocalPlayer.Get/SetVelocity` と `LocalPlayer.Get/Set` プロパティ（位置、回転、速度）が追加されました。
+ワールドをビルドした際に、対象シーンのライトマップのデータが破損する問題が修正されました。**WASM** ではプロジェクトディスクリプターのコンポーネントが追加され、Linux でも動作する可能性がありますが、Linux での動作は未検証です。
 
-シリアライザーのソースジェネレーターが修正されました。名前空間内の `WasmBehaviour` が動作するようになり、インスタンスの自動実装プロパティも正しく処理されます。生成されたシャドークラスに「unserializable types」が含まれるために AssetBundle のビルドが失敗する問題も修正されました。
+## 4.0.0-Preview.12-WASM.8 [#400-preview12-wasm8]
 
-**［背景］** WASM ブランチのビルド設定に不具合が発生したため、このビルドは一時的に `NAK` ブランチで配布されました。
-
-## 4.0.0-Preview.12-WASM.12
-
-11 は欠番です。
+7 は、アーカイブ上では一般公開されていないため省略しています。
 
 **開発者の投稿**
 
-`OnPortalCreated(Portal portal)` と `OnPortalDestroyed(Portal portal)` のイベントが追加されました。`CustomRenderTexture`、`Texture2DArray`、`Texture3D` がバインドされました。
+**WASM** では `CCKWasmProjectDescriptor` が修正されました。コンテンツのルートに追加すると、デバッグの有効・無効を切り替えたり、スクリプトを強制的にビルド対象に含めたりできます。プロジェクトのプリプロセッサー定義や、既定の代わりに使う外部プロジェクトのディレクトリも指定できます。Linux 対応にも追加の修正が入り、「Verbose Wasm Build」オプションが追加されました。
 
-WasmBehaviour の初期化、デシリアライズ、メソッドの呼び出しが見直され、モジュール側で**リフレクションが不要になりました**。必要に応じて使えるよう、プロジェクトディスクリプターに `Enable Reflection` トグルが追加されました。
-
-## 4.0.0-Preview.12-WASM.13
-
-ブランチは WASM、ビルド ID は **20599241** です。
+## 4.0.0-Preview.12-WASM.9 [#400-preview12-wasm9]
 
 **開発者の投稿**
 
-`List<Object>` と `List<WasmBehaviour>` のシリアライズが修正されました。
+**WASM** では、修正した `WasmBinder` でリンク用コードを再生成し、モジュールのバージョンも更新しました。
 
-## 4.0.0-Preview.12-WASM.14
+## 4.0.0-Preview.12-WASM.10 [#400-preview12-wasm10]
 
-ブランチは WASM、ビルド ID は **20599241** です（前のビルドと同じ ID が再利用されました）。
-
-**開発者の投稿**
-
-**権限の仕組みが導入されました。** プロップやアバターでの `Instantiate` など、一部の既存の動作は意図的に無効になりました。ただし、動かなくなった箇所の多くは、既定の権限がまだすべてのバインディングに合っていなかったことによるものです。
-
-バインディングが例外をスローしても VM は停止しなくなりました。例外はゲストに転送され、ゲスト側でスローされます。実装から漏れていた構造体のシリアライズが追加されました。`[SerializeField]` 属性が正しく機能しない問題も修正されました。
-
-## 4.0.0-Preview.12-WASM.15
+ブランチ NAK（一時運用）、ビルド ID **20249206**
 
 **開発者の投稿**
 
-`sbyte` のシリアライズが失敗する問題が修正されました。Unity のエディター専用属性（`ColorUsage`、`HideInInspector`、`Property`、`Space`、`Tooltip`、`Header`）は、通常のビルドでは WASM モジュールに含まれなくなりました。含めるにはプリプロセッサー定義の `UNITY_EDITOR_ATTRIBUTES` を指定してください。
+`LocalPlayer.Get/SetVelocity` に加え、位置・回転・速度の取得と設定に使う `LocalPlayer.Get/Set` プロパティが追加されました。
 
-## 4.0.0-Preview.13-WASM.16
+シリアライザーのソースジェネレーターが修正され、名前空間に属する `WasmBehaviour` と、インスタンスの自動実装プロパティを正しく処理するようになりました。生成されたシャドークラスに「シリアライズできない型」が含まれるために AssetBundle のビルドが失敗する問題も修正されました。
 
-ブランチは WASM、ビルド ID は **20913710** です。
+**［背景］** WASM ブランチのビルド設定に不具合が生じたため、このビルドの配布には一時的に `NAK` ブランチが使われました。
 
-**開発者の投稿**
+## 4.0.0-Preview.12-WASM.12 [#400-preview12-wasm12]
 
-`Instantiate`、`AddComponent`、`GetComponent` で `WasmBehaviour` を扱えるようになりました。`GetComponent` が取得したコンポーネントと同じ実際の型のオブジェクトを返さない問題が修正されました。
-
-**`CVRInput` API が追加されました。** WASM 専用の入力モジュールが用意され、ワールドと自分のアバターのスクリプトから入力を設定できます。`FileStorage` が作業用ディレクトリを作成しない問題も修正されました。
-
-## 4.0.0-Preview.13-WASM.17
-
-ブランチは WASM、ビルド ID は **20940079** です。
+11 の項目は省略しています。
 
 **開発者の投稿**
 
-WASM の入力モジュールで VR の入力が機能しない問題が修正されました。`FileStorage` が null ポインターを持つファイルを返す問題も修正されました。
+`OnPortalCreated(Portal portal)` と `OnPortalDestroyed(Portal portal)` のイベントに加え、`CustomRenderTexture`、`Texture2DArray`、`Texture3D` のバインディングが追加されました。
 
-## 4.0.0-Preview.13-WASM.18
+WasmBehaviour の初期化、デシリアライズ、メソッド呼び出しの処理が見直され、モジュール側で**リフレクションが不要になりました**。必要な場合は、プロジェクトディスクリプターに追加された `Enable Reflection` で有効にできます。
 
-ブランチは WASM、ビルド ID は **21097861** です。
+## 4.0.0-Preview.12-WASM.13 [#400-preview12-wasm13]
 
-**開発者の投稿**
-
-コンピュートシェーダーに必要な `GraphicsBuffer` のバインディングが修正されました。`GeometryUtility` と `CVRCamera` のバインディングが追加されました。アバター、プロップ、ワールドの各コンテキストで実行するためのプリプロセッサー定義（`CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}`）も追加されました。
-
-## 4.0.0-Preview.13-WASM.18.1
+ブランチ WASM、ビルド ID **20599241**
 
 **開発者の投稿**
 
-CCK に同梱されている `Newtonsoft.Json` アセンブリが、ほかの `Newtonsoft.Json` アセンブリと競合する問題が修正されました。
+`List<Object>` と `List<WasmBehaviour>` を正しくシリアライズできるようになりました。
 
-## 4.0.0-Preview.16-WASM.18.1
+## 4.0.0-Preview.12-WASM.14 [#400-preview12-wasm14]
 
-**開発者の投稿**
-
-Unity 2022 系でのアップロードが修正されました。
-
-## 4.0.0-Preview.16-WASM.19
+ブランチ WASM、ビルド ID **20599241**（前のビルドと同じ ID を再利用）
 
 **開発者の投稿**
 
-WASM モジュールに `Unity.Mathematics` が追加されました。シリアライズ可能な型の定義が複数の部分定義に分かれているとモジュールが動かなくなる問題が修正されました。実行時のいくつかの処理で「reflection must be enabled」と表示され、リフレクションが必須になる問題も修正されました。
+**権限の仕組みが導入されました。** これに伴い、プロップやアバターでの `Instantiate` など、一部の既存の動作は意図的に無効になりました。一方、従来どおりに動かなくなった箇所の大半は想定外で、当時の既定の権限がすべてのバインディングに適したものではなかったためです。
 
-## 4.0.0-Preview.16-WASM.20
+バインディングがスローした例外はゲストに転送され、ゲスト側で改めてスローされるため、VM は停止しなくなりました。また、実装から漏れていた構造体のシリアライズが追加され、`[SerializeField]` 属性が正しく機能しない問題も修正されました。
 
-**開発者の投稿**
-
-`WasmBehaviour` を間接的に継承したビヘイビアーが動作しない問題が修正されました。`Object.Instantiate` にもリフレクションなしで動作するための修正が入りました。
-
-## 4.0.0-Preview.16-WASM.20.1
+## 4.0.0-Preview.12-WASM.15 [#400-preview12-wasm15]
 
 **開発者の投稿**
 
-ゲームイベントが動作しない問題が修正されました。
+`sbyte` をシリアライズできない問題が修正されました。Unity エディター専用の属性（`ColorUsage`、`HideInInspector`、`Property`、`Space`、`Tooltip`、`Header`）は、プリプロセッサー定義 `UNITY_EDITOR_ATTRIBUTES` を明示した場合に限り、ビルド後の WASM モジュールに含まれます。
 
-## 4.0.0-Preview.16-WASM.20.2
+## 4.0.0-Preview.13-WASM.16 [#400-preview13-wasm16]
 
-**開発者の投稿**
-
-`WasmBehaviour` のイベントが一切動作しない問題が修正されました。
-
-## 4.0.0-Preview.16-WASM.21
+ブランチ WASM、ビルド ID **20913710**
 
 **開発者の投稿**
 
-シリアライズが見直され、変更による不具合の再発を検出するテストの仕組みが導入されました。`WasmBehaviour` で `UnityEvent` をシリアライズできるようになりました。**自分のコード内でのみ**利用でき、WASM を書かない人でもドラッグ＆ドロップで設定できるプレハブを想定しています。`GetComponent` の各メソッドにもリフレクションなしで動作するための修正が入りました。
+`Instantiate`、`AddComponent`、`GetComponent` で `WasmBehaviour` を扱えるようになり、`GetComponent` の戻り値の実際の型が、取得したコンポーネントの型と一致しない問題も修正されました。
 
-## 4.0.0-Preview.22-WASM.22
+**`CVRInput` API** が追加され、WASM 専用の入力モジュールを通じて、ワールドスクリプトとローカルプレイヤー自身のアバタースクリプトで入力を設定できるようになりました。`FileStorage` が作業用ディレクトリを作成しない問題も修正されました。
 
-ブランチは WASM、ビルド ID は **22346714** です。
+## 4.0.0-Preview.13-WASM.17 [#400-preview13-wasm17]
 
-**開発者の投稿**
-
-`ISerializableCallbackReceiver` のイベント（OnBeforeSerialize／OnAfterDeserialize）が追加されました。
-
-**`WorldPermissions` API が追加されました。** 現在の権限を確認でき、変更はセッションごとに一度リクエストできます。WasmBehaviour のイベント `OnWorldPermissionsChanged` が追加されました。**`UserId` と `Username` には User Identity 権限が必要です。** ファイルストレージは File Storage、Read Raw Files、File Storage Limit の各権限で制御されます。ワールドのファイルストレージの保存先は `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage` に変わりました。World Details メニューの Permissions からワールドの権限を表示できるようになりました。ワールドはセッションごとに一度、`WorldPermissions.RequestPermissions(...)` で権限の確認ダイアログを表示できます。
-
-ネットワーク上のプレイヤーは、プレイヤーの GUID のハッシュに代わり、DarkRift のクライアント ID で管理されるようになりました。WASM のアクセスマネージャーのハンドル管理が作り直されました。**VM の実行制限は Wasmtime の燃料方式からエポックによる割り込みに切り替わり**、パフォーマンスが向上しました。シリアライズの実装も整理され、マジックナンバーが取り除かれました。
-
-## 4.0.0-Preview.27-WASM.23
-
-ブランチは `feature_wasm`、ビルド ID は **22724834** です。
+ブランチ WASM、ビルド ID **20940079**
 
 **開発者の投稿**
 
-ワールドから使える **Prop** の API が3つ公開されました。`SetCollisionExcludeLayers(LayerMask mask)`、`GetCollisionExcludeLayers()`、`ResetCollisionExcludeLayers()` です。アバター向けにも実装されましたが、まだ正しくバインドされていませんでした。
+WASM の入力モジュールでは、VR の入力が反映されるようになりました。また、`FileStorage` が null ポインターを持つファイルを返す問題も修正されました。
 
-## 4.0.0-Preview.27-WASM.24
+## 4.0.0-Preview.13-WASM.18 [#400-preview13-wasm18]
 
-ブランチは `feature_wasm`、ビルド ID は **22727107** です。
+ブランチ WASM、ビルド ID **21097861**
 
 **開発者の投稿**
 
-**`WasmUtils` API** が追加されました。
+コンピュートシェーダーに必要な `GraphicsBuffer` のバインディングが修正され、`GeometryUtility` と `CVRCamera` のバインディングが追加されました。アバター、プロップ、ワールドの各コンテキスト向けに、プリプロセッサー定義 `CVR_SCRIPTING_CONTEXT_{AVATAR,PROP,WORLD}` も追加されました。
+
+## 4.0.0-Preview.13-WASM.18.1 [#400-preview13-wasm181]
+
+**開発者の投稿**
+
+CCK 同梱の `Newtonsoft.Json` アセンブリと、ほかの `Newtonsoft.Json` アセンブリとの競合が解消されました。
+
+## 4.0.0-Preview.16-WASM.18.1 [#400-preview16-wasm181]
+
+**開発者の投稿**
+
+Unity 2022 系で正常にアップロードできるようになりました。
+
+## 4.0.0-Preview.16-WASM.19 [#400-preview16-wasm19]
+
+**開発者の投稿**
+
+WASM モジュールに `Unity.Mathematics` が組み込まれました。また、シリアライズ可能な型が複数の部分定義に分かれているとモジュールが動作しなくなる問題と、一部の実行経路でリフレクションを有効にする必要があった問題が修正されました。
+
+## 4.0.0-Preview.16-WASM.20 [#400-preview16-wasm20]
+
+**開発者の投稿**
+
+`WasmBehaviour` を間接的に継承するビヘイビアーも動作するようになりました。リフレクションを使わずに動作させるための修正は、未対応だった `Object.Instantiate` にも適用されました。
+
+## 4.0.0-Preview.16-WASM.20.1 [#400-preview16-wasm201]
+
+**開発者の投稿**
+
+ゲームイベントが機能するように修正されました。
+
+## 4.0.0-Preview.16-WASM.20.2 [#400-preview16-wasm202]
+
+**開発者の投稿**
+
+`WasmBehaviour` のイベントがどれも動作しなかった問題が解消されました。
+
+## 4.0.0-Preview.16-WASM.21 [#400-preview16-wasm21]
+
+**開発者の投稿**
+
+シリアライズ処理が見直され、変更によって既存の動作が損なわれた場合に検出できるよう、テストの仕組みも整備されました。`WasmBehaviour` の `UnityEvent` をシリアライズできるようになりましたが、使えるのは**作成したコード内に限られます**。WASM を書かないクリエイターでも、ドラッグ＆ドロップでイベントを接続できるプレハブを想定した機能です。リフレクションなしで動作させるための修正は、未対応だった `GetComponent` のメソッドにも適用されました。
+
+## 4.0.0-Preview.22-WASM.22 [#400-preview22-wasm22]
+
+ブランチ WASM、ビルド ID **22346714**
+
+**開発者の投稿**
+
+`ISerializableCallbackReceiver` に、OnBeforeSerialize と OnAfterDeserialize のイベントが追加されました。
+
+**`WorldPermissions` API** で現在の権限を照会できるようになり、セッションにつき 1 回、変更をリクエストできます。WasmBehaviour には、権限の変更を通知するイベント `OnWorldPermissionsChanged` が追加されました。**`UserId` と `Username` の取得には User Identity 権限が必要になりました。** ファイルストレージの利用は File Storage、Read Raw Files、File Storage Limit の各権限で制御され、ワールドのファイルストレージの保存先は `AppData\Local\ChilloutVR\WorldData\[guid]\LocalStorage` に移りました。World Details メニューで Permissions を選ぶとワールドの権限を表示でき、ワールドは `WorldPermissions.RequestPermissions(...)` を使ってセッションにつき 1 回、権限の確認ダイアログを表示できます。
+
+ネットワーク上のプレイヤーの識別には、プレイヤーの GUID のハッシュに代わって DarkRift のクライアント ID を使うようになりました。WASM のアクセスマネージャーではハンドル管理が再実装され、**VM の実行制限が Wasmtime の燃料方式からエポックによる割り込みに切り替わった**ことで、実行時のパフォーマンスが向上しました。シリアライズ処理の見直しでは、実装を簡素化し、マジックナンバーを取り除きました。
+
+## 4.0.0-Preview.27-WASM.23 [#400-preview27-wasm23]
+
+ブランチ `feature_wasm`、ビルド ID **22724834**
+
+**開発者の投稿**
+
+**Prop** に、ワールドから利用できる 3 つの API（`SetCollisionExcludeLayers(LayerMask mask)`、`GetCollisionExcludeLayers()`、`ResetCollisionExcludeLayers()`）が公開されました。アバター向けにも実装されましたが、この時点ではまだ正しくバインドされていませんでした。
+
+## 4.0.0-Preview.27-WASM.24 [#400-preview27-wasm24]
+
+ブランチ `feature_wasm`、ビルド ID **22727107**
+
+**開発者の投稿**
+
+**`WasmUtils` API** に次のメソッドが追加されました。
 
 | シグネチャ |
 | --- |
@@ -221,15 +221,15 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | `CVRScriptScopeContext GetScopeContext(UnityEngine.Object unityObject)` |
 | `CVRScriptOwnerContext GetOwnerContext()` |
 
-バインディングが例外をスローすると、Unity 側のログにバインディングクラスが出るようになりました。ゲスト側で呼び出しのたびに try/catch で囲む必要はありません。
+バインディング内で例外が発生すると、Unity 側のログにどのバインディングクラスで発生したかが記録されるため、ゲスト側で呼び出しを一つずつ try/catch で囲む必要がなくなりました。
 
-## 4.0.0-Preview.27-WASM.25
+## 4.0.0-Preview.27-WASM.25 [#400-preview27-wasm25]
 
-ブランチは `feature_wasm`、ビルド ID は **22791065** です。
+ブランチ `feature_wasm`、ビルド ID **22791065**
 
 **開発者の投稿**
 
-**LocalPlayer** に次のメンバーが追加されました（ワールド専用）。
+ワールド専用のメンバーとして、**LocalPlayer** に次の API が追加されました。
 
 | メンバー | 補足 |
 | --- | --- |
@@ -237,13 +237,13 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | `SetHeadHiddenCamera(Camera camera, bool hideHead)` | 渡したカメラの `OnPreCull` が発火すると、頭部の表示制御がローカルプレイヤーの頭を非表示にします。 |
 | `Respawn()` | 補足なし |
 
-ワールド専用の新しい **WorldSettings** API に `SetPropVisibility(bool)` と `SetPlayerVisibility(bool)` が追加されました。`CVRWorld.SetPlayerPropVisibility` と `SetPlayerRemotePlayerVisibility` とそれぞれ同じ効果です。`FileStorage` から未使用のスタブ `CanUseFileStorage` と `RequestUseFileStorage` が削除されました。
+新設されたワールド専用の **WorldSettings** API では、`SetPropVisibility(bool)` と `SetPlayerVisibility(bool)` を利用できます。それぞれ `CVRWorld.SetPlayerPropVisibility` と `SetPlayerRemotePlayerVisibility` と同じ動作です。また、`FileStorage` からは使われていなかったスタブ `CanUseFileStorage` と `RequestUseFileStorage` が削除されました。
 
-**［確認済み］** 現在の CCK の `FileStorage` シムには `CanUseFileStorage` と `RequestUseFileStorage` のヘルパーがありません。`WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` を呼び出し、`OnWorldPermissionsChanged` で `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` を確認してから利用してください。
+**［確認済み］** 現行 CCK の `FileStorage` シムに `CanUseFileStorage` と `RequestUseFileStorage` は含まれていません。ファイルストレージの利用にあたっては、`WorldPermissions.Request(new WorldPermissions { FileStorageApiAllowed = true, ... })` を呼び出し、`OnWorldPermissionsChanged` で `WorldPermissions.CurrentPermissions.FileStorageApiAllowed` が有効かを確認します。
 
-## 4.0.0-Preview.27-WASM.26
+## 4.0.0-Preview.27-WASM.26 [#400-preview27-wasm26]
 
-ブランチは `feature_wasm`、ビルド ID は **22792582** です。
+ブランチ `feature_wasm`、ビルド ID **22792582**
 
 **開発者の投稿**
 
@@ -254,15 +254,15 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | **Networking** | `long GetServerStartTime()` | サーバーが起動した時刻を Unix タイムスタンプ（ミリ秒）で返します。 |
 | **Networking** | `long GetServerUptime()` | サーバーの稼働時間（ミリ秒）を返します。 |
 
-## 4.0.0-Preview.27-WASM.27
+## 4.0.0-Preview.27-WASM.27 [#400-preview27-wasm27]
 
-ブランチは `feature_wasm`、ビルド ID は **22810120** です。
+ブランチ `feature_wasm`、ビルド ID **22810120**
 
-> *「このビルドには既存 API の破壊的変更がいくつも含まれます。以前お伝えしたとおり、まだ設計と開発の初期段階なので、こうした変更は今後も頻繁に入ります。API が変わった場合は、たいていコードの手直しと再コンパイルが必要です。」*
+> *「このビルドには、既存の API との互換性を損なう変更が複数含まれます。以前お伝えしたとおり、まだ設計と開発の初期段階にあるため、今後もこうした変更は頻繁に入ります。API が変わった際は、通常、コードの修正と再コンパイルが必要です。」*
 
-**破壊的変更として、プロパティが `Get*()` メソッドに変わりました。** 開発チームによると、マーシャリングのコストが呼び出し側から分かるようにするためです。この規約は CVR が提供する API に限られ、UnityEngine やライブラリの API には適用されません。さらに、`UnityEngine.Avatar` や `CVRAvatar` コンポーネントとの名前の衝突を避けるため、すべての CVR API に接尾辞 `Api` を付ける案も検討されています（`PlayerApi`、`AvatarApi`、`PropApi`、`PortalApi`、`CloneApi` など）。
+**破壊的変更により、プロパティは `Get*()` メソッドに変わりました。** 開発チームによると、呼び出しにマーシャリングのコストがかかることを明確にするための変更です。この規約は CVR が提供する API に限られ、UnityEngine やライブラリの API は対象外です。また、`UnityEngine.Avatar` や `CVRAvatar` コンポーネントとの名前の衝突を避けるため、すべての CVR API の名前に接尾辞 `Api` を付ける案も検討されています（`PlayerApi`、`AvatarApi`、`PropApi`、`PortalApi`、`CloneApi` など）。
 
-**Prop の変更**
+**Prop の API 変更**
 
 | 変更前 | 変更後 |
 | --- | --- |
@@ -272,7 +272,7 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | `Name` プロパティ | `GetName()` |
 | `ContentId` プロパティ | `GetContentId()` |
 
-**Player の変更**
+**Player の API 変更**
 
 | 変更前 | 変更後 |
 | --- | --- |
@@ -283,7 +283,7 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | `VoicePoint` | `GetVoicePoint()` |
 | `ViewPoint` | `GetViewPoint()` |
 
-**Avatar の変更**
+**Avatar の API 変更**
 
 | 変更前 | 変更後 |
 | --- | --- |
@@ -293,6 +293,6 @@ WASM モジュールに `Unity.Mathematics` が追加されました。シリア
 | `Name` | `GetName()` |
 | `ContentId` | `GetContentId()` |
 
-**Avatar** にも `SetCollisionExcludeLayers(LayerMask)`、`GetCollisionExcludeLayers()`、`ResetCollisionExcludeLayers()` が追加されました。
+**Avatar** でも `SetCollisionExcludeLayers(LayerMask)`、`GetCollisionExcludeLayers()`、`ResetCollisionExcludeLayers()` を利用できるようになりました。
 
-そのほか、`CVR.Avatar` API とそのバインディングが使えるようになりました（例は `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();` です）。アクセスマネージャーのハンドル管理を作り直してから有効期間のチェックが正しく機能していなかった問題が修正されました。**`Username` はワールド権限 User Identity の対象から外れました。** `GetUsername()` に `AccessUserIdentity` は不要になりましたが、`GetUserId()` には引き続き必要です。Avatar、Prop、Player のバインディングがホストとゲストの間で例外を受け渡す処理で包まれていなかった問題も修正されました。バインディングで例外が起きたときのエラーログには、バインディングクラスが表示されるようになりました。
+また、`CVR.Avatar` API とそのバインディングが接続され、たとえば `Avatar localAvatar = LocalPlayer.PlayerObject.GetWornAvatar();` のように呼び出せます。アクセスマネージャーのハンドル管理を見直してから、有効期間のチェックが正しく機能しなくなっていた問題も修正されました。**`Username` はワールド権限 User Identity の対象外になり**、`GetUsername()` には `AccessUserIdentity` が不要になりました。`GetUserId()` には引き続き必要です。Avatar、Prop、Player のバインディングにもホストとゲストの間で例外を受け渡す処理が適用され、バインディング内で例外が発生すると、該当するクラスがエラーログに記録されるようになりました。

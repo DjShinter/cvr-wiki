@@ -1,17 +1,17 @@
 ---
-title: "Lag et mesh mens spillet kjører (vinglete kube)"
-description: "Et verdensskript som bygger et kubeformet mesh fra kode, tilordner det til Mesh Filter og Mesh Collider og lar verteksene vingle."
+title: "Meshgenerering under kjøring (kube med bevegelige vertekser)"
+description: "Et verdensskript som genererer en kubeformet mesh, tilordner den til Mesh Filter og Mesh Collider og forskyver verteksene."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Dette verdensskriptet bygger et kubeformet mesh fra bunnen av med kode, tilordner det til en bundet `MeshFilter` og `MeshCollider` og forskyver verteksene for hvert bilde. Det må være et verdensskript fordi meshkonstruktørene bare virker i verdensskript.
+Skriptet genererer hele meshen til en kube fra kode og tilordner den til de bundne komponentene `MeshFilter` og `MeshCollider`. Deretter forskyver det verteksene for hvert bilde. Eksemplet må kjøres som verdensskript, siden det bare er der konstruktørene for mesher virker.
 
-Bevegelsen er bare ment som demonstrasjon. Det koster mye å endre et mesh i oppdateringsløkken. I en verden du skal bruke, bør du generere meshet én gang og deretter la det være statisk.
+Bevegelsen er bare ment som demonstrasjon. Siden det er ressurskrevende å oppdatere en mesh i oppdateringsløkken, bør du i en verden som skal brukes i praksis, generere meshen én gang og deretter la den være statisk.
 
-Skriptet bruker også et lite knep. Det slår Mesh Collider av og på igjen etter hver endring for at den nye kollisjonsformen skal registreres.
+Som en omvei deaktiverer skriptet Mesh Collider-komponenten etter hver endring og aktiverer den igjen, slik at den nye kollisjonsformen blir registrert.
 
-Legg til en MeshFilter som `meshFilter` og en MeshCollider som `meshCollider` i Bound Objects. Bind selve komponentene. Hvis du heller vil binde GameObject-ene, må du endre koden slik at den kaller `GetComponent` på dem.
+Legg selve komponentene til i Bound Objects, Mesh Filter som `meshFilter` og Mesh Collider som `meshCollider`. Hvis du vil binde GameObject-ene, må du endre koden slik at den henter komponentene fra dem med `GetComponent`.
 
 ```lua
 

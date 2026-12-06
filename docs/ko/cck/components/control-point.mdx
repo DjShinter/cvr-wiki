@@ -1,33 +1,33 @@
 ---
 title: "Control Point"
-description: "Game Instance Controller에 점수를 전달하기 위한 점령 지점 설정입니다. 현재 게임 빌드에는 이 설정을 사용하는 로직이 없습니다."
+description: "Game Instance Controller에 점수를 전달하는 데 쓰도록 마련된 점령 지점 설정으로, 현재 게임 빌드에서는 설정값만 저장합니다."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Control Point는 [Game Instance Controller](game-instance-controller)에 속한 점령 지점의 설정을 담습니다. 현재 게임 빌드에서는 값을 저장하는 데 그치며, 점령을 처리하기 위해 이 값을 읽는 로직은 없습니다.
+Control Point에는 [Game Instance Controller](game-instance-controller)에 연결할 점령 지점의 설정을 담습니다. 현재 게임 빌드는 값을 저장하기만 하며, 점령을 처리할 때 이 설정을 읽는 로직은 구현되어 있지 않습니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="월드에서 사용 가능" variant="success" />
 
 :::caution
-CCK와 게임 양쪽에서 이 클래스는 설정 필드와 `Reset()`만 갖고 있습니다. 이 메서드는 `referenceID`를 생성합니다. 게임의 다른 부분에서는 콘텐츠 필터의 허용 목록과 Lua 타입 목록에만 등장하므로, 현재 빌드에서는 점령이나 점수 처리가 이루어지지 않습니다.
+CCK와 게임에서 이 클래스에 정의된 것은 설정 필드와 `Reset()`뿐이며, 이 메서드는 `referenceID`를 생성합니다. 게임 내에서 이 클래스를 참조하는 곳도 콘텐츠 필터의 허용 목록과 Lua 타입 목록뿐이므로, 현재 빌드에는 점령이나 점수를 처리하는 동작이 없습니다.
 :::
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|---------|-------------|
-| `gameInstanceController` | `GameInstanceController` | 없음 | 점령 및 점수 이벤트를 받도록 지정하는 컨트롤러입니다. |
-| `referenceID` | `string` | `Reset()`에서 생성한 GUID | 각 클라이언트가 같은 점령 지점을 식별하는 데 쓰는 ID입니다. 수정하지 마세요. |
-| `captureTime` | `float` | `10` | 플레이어 한 명이 지점을 점령하기 위해 영역 안에 머물러야 하는 시간(초)입니다. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | 여러 플레이어가 영역 안에 있을 때 점령 시간을 줄이기 위한 설정입니다. |
-| `recaptureDelay` | `float` | `30` | 점령 뒤 다시 점령할 수 있을 때까지 걸리는 시간(초)입니다. |
-| `scorePerSecond` | `int` | `1` | 지점을 점령한 팀이 초당 얻는 점수입니다. |
+| `gameInstanceController` | `GameInstanceController` | 없음 | 점령 이벤트와 점수 이벤트를 전달할 컨트롤러를 지정합니다. |
+| `referenceID` | `string` | `Reset()`에서 생성한 GUID | 각 클라이언트가 동일한 점령 지점을 식별하는 데 쓰는 ID이므로 수정하지 않습니다. |
+| `captureTime` | `float` | `10` | 플레이어 한 명이 점령을 완료할 때까지 영역 안에 머물러야 하는 시간(초)입니다. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | 영역 안에 플레이어가 여러 명이면 점령에 필요한 시간을 줄이도록 마련된 설정입니다. |
+| `recaptureDelay` | `float` | `30` | 점령이 끝난 뒤 해당 지점을 다시 점령할 수 있기까지 기다리는 시간(초)입니다. |
+| `scorePerSecond` | `int` | `1` | 팀이 지점을 점령한 동안 초당 획득하는 점수입니다. |
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[Game Instance Controller](game-instance-controller), [Combat System](combat-system), [Score Board Controller](score-board-controller)를 참고하세요.
+게임 진행과 전투, 점수판에 관한 설정은 각각 [Game Instance Controller](game-instance-controller), [Combat System](combat-system), [Score Board Controller](score-board-controller)에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.ControlPoint`는 `Assembly-CSharp.dll`에 있습니다.
+타입 `ABI.CCK.Components.ControlPoint`는 `Assembly-CSharp.dll`에 정의되어 있습니다.

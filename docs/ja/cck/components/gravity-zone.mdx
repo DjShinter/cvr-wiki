@@ -1,20 +1,20 @@
 ---
 title: "Gravity Zone"
-description: "領域内のプレイヤーや物理オブジェクトに独自の重力を適用します。重力の加算、上書き、反転や、プレイヤーの向きの変更ができます。"
+description: "形状を指定した領域内で、プレイヤーや物理オブジェクトにかかる重力を加算、上書き、反転できます。プレイヤーの向きも重力に合わせられます。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独自の重力を設定するコンポーネントです。領域の形状は 11 種類から選べます。領域が重なる場合は、優先度に従って上書きするか、重力を加算します。領域ごとにプレイヤー、オブジェクト、またはその両方を対象にでき、領域内のプレイヤーの足が新しい下方向を向くようにも設定できます。
+Gravity Zone は、指定の軸に沿って、または中心に向かって独自の重力が働く領域を作ります。形状は 11 種類から選べ、複数の領域が重なったときは、優先度に従って重力を上書きするか、重力を加算します。対象は領域ごとにプレイヤー、物理オブジェクト、またはその両方から選べます。プレイヤーの足が重力の方向を向くように、体の向きを変えることもできます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-プロップに付けた Gravity Zone は、プレイヤーがプロップのコンテンツフィルターで取り除けます。
+プロップに追加した Gravity Zone は、プレイヤーがプロップ用のコンテンツフィルターで除去できます。
 
-物理オブジェクトに Gravity Zone の重力が適用されるのは、[Physics Influencer](physics-influencer) が付き、ローカル重力が有効になっている場合だけです。Rigidbody が反応しないときは、たいていこの条件を満たしていません。
+物理オブジェクトに領域内の重力を適用するには、[Physics Influencer](physics-influencer) を追加し、ローカル重力を有効にする必要があります。Rigidbody が Gravity Zone に反応しない場合は、通常、この条件を満たしていないことが原因です。
 
-## 領域の設定
+## 領域の設定 [#zone-configuration]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独�
 | `gravityDirection` | `GravityDirection` | `DirectionY` | 箱形の場合にだけ使います。`DirectionX`（1）、`DirectionY`（2）、`DirectionZ`（3）、`TowardsCenter`（4）から選びます。 |
 | `customZoneShapeMesh` | `Mesh` | なし | `Custom` の場合にだけ使う領域のメッシュです。 |
 
-### 形状
+### 形状 [#shapes]
 
 | `ZoneShape` | 生成されるトリガーコライダー |
 | --- | --- |
@@ -37,11 +37,11 @@ Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独�
 | `HalfCylinder`（9）、`QuarterCylinder`（10） | カプセルのコライダーに、範囲を切り取る `BoxCollider` を組み合わせます。 |
 | `Custom`（11） | `customZoneShapeMesh` から生成する凸形状のトリガー用 `MeshCollider` です。 |
 
-コライダーは、レイヤー 2 に生成される `trigger` という名前の子オブジェクトに付きます。領域内と判定されるのは、オブジェクトがその領域のすべてのコライダーに接触している場合だけです。この判定を利用して、箱形のコライダーで形状を半分や 4 分の 1 に切り取っています。
+生成されるコライダーは、レイヤー 2 の子オブジェクト `trigger` に付きます。オブジェクトが領域内にあると判定されるのは、その領域のすべてのコライダーに接触している場合に限られます。箱形のコライダーを重ねると判定範囲がコライダー同士の重なる部分に絞られるため、形状を半分や 4 分の 1 に切り取れます。
 
-`Custom` でメッシュを指定していない場合、Inspector に「Custom Mesh cannot be null!」というエラーが表示されます。ゲーム内では領域が警告をログに記録し、自身を破棄します。
+`Custom` でメッシュを指定していない場合、Inspector に「Custom Mesh cannot be null!」と表示されます。ゲーム内では警告がログに記録され、その領域は自動的に破棄されます。
 
-## 一般設定
+## 一般設定 [#general-configuration]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -55,9 +55,9 @@ Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独�
 | `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | 重力方向にプレイヤーの向きを合わせる方法です。詳細は後述します。 |
 | `playerGravityCustomAlignmentValue` | `float` | `0` | `Custom` の場合にだけ使います。Inspector での表示は Rotation Speed (Degrees/Second) です。範囲は 0 から 3600 に制限されます。 |
 
-`Relative` の倍率はワールドの基準重力に掛かります。プレイヤーにはプレイヤー用の重力、オブジェクトにはオブジェクト用の重力（既定では 9.81）が使われます。ほかの領域で計算された重力に倍率が掛かることはありません。
+`Relative` では、ワールドの基準重力に倍率を掛けます。適用先がプレイヤーならプレイヤー用の重力、オブジェクトならオブジェクト用の重力（既定値は 9.81）が基準になります。ほかの領域で計算した重力には倍率を掛けません。
 
-### プレイヤーの向きの調整モード
+### プレイヤーの向きの調整モード [#player-alignment-modes]
 
 | 値 | 動作 |
 | --- | --- |
@@ -66,12 +66,12 @@ Gravity Zone は、指定した軸方向や領域の中心へ引き寄せる独�
 | `Instantly`（2） | 重力方向にすぐ向きを合わせます。 |
 | `Custom`（3） | `playerGravityCustomAlignmentValue` で指定した速度で回転します。単位は度毎秒です。 |
 
-プレイヤー自身の設定が反映されるのは `Auto` だけです。ほかのモードを選ぶと Inspector に警告が表示されます。プレイヤーの向きを強制的に変えると、酔いを引き起こすことがあるためです。
+プレイヤー側の設定が反映されるモードは `Auto` に限られます。向きを強制的に変えるとプレイヤーが酔うことがあるため、ほかのモードを選ぶと Inspector に警告が表示されます。
 
-## エディターのギズモ
+## エディターのギズモ [#editor-gizmos]
 
-Editor Gizmos を展開すると、すべての領域に一括で適用されるエディター専用の設定が表示されます。Draw Gizmos でギズモ表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます。アニメーションをオフにしても輪郭は表示されます。Opacity では不透明度を 0 から 1 の範囲で設定できます。
+Editor Gizmos を展開すると、すべての重力領域に共通のエディター専用設定が表示されます。Draw Gizmos でギズモの表示を切り替え、Gravity Visual Animation で流れのアニメーションを切り替えます。アニメーションを止めても輪郭は表示されます。ギズモの不透明度は Opacity で 0 から 1 の範囲で指定します。
 
-## 関連項目
+## 関連ページ [#related]
 
-水や浮力については [Fluid Volume](fluid-volume)、単一の Rigidbody に力を加える方法については [Force Applicator](force-applicator) を参照してください。ワールドの基準重力は [CVR World](cvr-world) で設定します。関連する型は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GravityZone` と `ABI_RC.Systems.Gravity.GravitySystem`、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_GravityZoneEditor` です。
+水や浮力を設定する場合は [Fluid Volume](fluid-volume)、Rigidbody を 1 つだけ押す場合は [Force Applicator](force-applicator) を使います。ワールドの基準重力の設定先は [CVR World](cvr-world) です。実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GravityZone` と `ABI_RC.Systems.Gravity.GravitySystem`、および `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_GravityZoneEditor` にあります。

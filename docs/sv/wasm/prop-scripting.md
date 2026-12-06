@@ -1,49 +1,49 @@
 ---
 title: "Guide till propskript"
-description: "Vilka anrop du kan göra från ett WASM-skript i en prop i CVR, med recept för att sikta från spelarens vy, läsa klick, göra stråltest, köra kod på ägarens klient och synkronisera tillstånd."
+description: "Anrop för WASM-skript i CVR-props, med exempel på sikte utifrån spelarens vy, avläsning av klick, stråltest, kod på ägarens klient och synkronisering."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "3d8b09ce8629"
 ---
 
-Propskript använder prop-länkaren för att göra fysiktest och komma åt `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` och `Networking`. Det är lätt att fastna när du ska läsa insignaler. Läsningar via `UnityEngine.Input` ger `0` eller `false` utan felmeddelande, och spelet skickar aldrig `OnMouse*`-händelser till skripten. Sikta med `Camera.main` och använd `GetViewPoint()` som reserv. Läs klick med `CVRInput.InteractRight` (vänster musknapp i skrivbordsläge) och `CVRInput.GripRight` (höger musknapp). Hantera insignalerna bara när `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Proplänkaren ger propskript tillgång till fysiktest och till `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` och `Networking`. Insignalerna är en vanlig fallgrop eftersom läsningar från `UnityEngine.Input` ger `0` eller `false` utan felmeddelande och spelet aldrig skickar `OnMouse*`-händelser till skripten. En fungerande lösning är att låta siktet utgå från `Camera.main` med `GetViewPoint()` som reserv. Skriptet läser då klick via `CVRInput.InteractRight` (vänster musknapp i skrivbordsläge) och `CVRInput.GripRight` (höger musknapp) och hanterar bara insignalerna när `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Allt på den här sidan har kontrollerats mot det nuvarande spelbygget (public-scripting 2026-11-28, bygge 27001621) och CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript använder samma prop-länkare, så kolumnen för anrop som bara fungerar i världar gäller även dem. Nästan inget i kolumnen ”Fungerar i en prop” går däremot att köra på en avatar. I det nuvarande spelbygget får avatarskript ingen ägarkontext, så varje medlem som gör en åtkomstkontroll kastar ett undantag. Det gäller alla Unity-medlemmar utom `Debug.Log*`, `Object.ToString` och `Object.GetHashCode`. På avatarer fungerar bara CVR:s läsmetoder som saknar åtkomstkontroll, `Networking` och `WasmUtils.GetOwnerContext`. Se avsnittet om avatarers ägarkontext på [Behörigheter](/wasm/permissions/).
+Uppgifterna på sidan är kontrollerade mot den nuvarande spelbuilden (public-scripting 2026-11-28, build-ID 27001621) och CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Eftersom avatarskript använder samma proplänkare omfattas de också av begränsningarna i kolumnen ”Bindningar enbart för världar”. Nästan alla anrop i kolumnen ”Tillgängliga anrop i props” misslyckas på en avatar, eftersom avatarskript saknar ägarkontext i den här spelbuilden och varje medlem med åtkomstkontroll därför kastar ett undantag. Det gäller alla Unity-medlemmar utom `Debug.Log*`, `Object.ToString` och `Object.GetHashCode`. På avatarer fungerar bara de CVR-läsmetoder som saknar åtkomstkontroll, `Networking` och `WasmUtils.GetOwnerContext` (se avsnittet om avatarers ägarkontext i [Behörigheter](/wasm/permissions/)).
 
-## Vad ”ingenting händer” betyder
+## Stubbar och åtkomstfel [#what-does-nothing-means]
 
-`WasmScripting.BindingManager.BindProp` registrerar de bindningar som finns för props. Innan modulen startar fyller `WasmScripting.WasmVM` varje import som prop-länkaren saknar med en tom stubb. Stubben returnerar ett nollställt värde, som `0`, `false`, en nollvektor eller en tom sträng. Om anropet returnerar ett objekt får du det råa handtaget `0`. Modulen tolkar bara handtaget `-1` som `null`, så objektet från stubben är inte `null`. Felet uppstår först när du försöker använda objektet. Stubben kastar inget undantag och skriver inget till loggen. Därför ser anropet ut att göra ingenting när du använder en världsfunktion från en prop.
+`WasmScripting.BindingManager.BindProp` registrerar propskriptens bindningar. För varje import som proplänkaren saknar sätter `WasmScripting.WasmVM` in en tom stubb innan modulen startar. Stubben ger ett nollställt resultat i form av `0`, `false`, en nollvektor eller en tom sträng. För anrop som ska returnera ett objekt ger den det råa handtaget `0`. Modulen tolkar bara handtaget `-1` som `null`, vilket innebär att objektet från stubben inte är `null` och att felet märks först när skriptet försöker använda objektet. Själva stubben kastar inget undantag och skriver inget i loggen, så ett anrop från en prop till en funktion som bara stöds i världar kan se ut att sakna effekt.
 
-Om en medlem har en bindning men åtkomstkontrollen säger nej kastas `WasmAccessDeniedException` i skriptet, och värden skriver felet till `Player.log`. Se [Kompileringsfel och felsökning](/wasm/errors-and-debugging/).
+Om skriptet anropar en medlem som har en bindning men nekas vid åtkomstkontrollen kastas `WasmAccessDeniedException` i skriptet och värden loggar felet i `Player.log` (se [Kompileringsfel och felsökning](/wasm/errors-and-debugging/)).
 
-## Vad som fungerar i props
+## Tillgängliga bindningar för props [#capability-matrix-for-props]
 
-Med läsningar menas läsmetoder och andra skrivskyddade metoder. De kan användas på alla objekt i scenen utom prefabresurser (åtkomstomfång `Self` eller `ExternalContent`). Med skrivningar menas sättmetoder och andra metoder som ändrar något. De fungerar bara för objekt i din egen prop (åtkomstomfång `Self`). Enskilda medlemmars etiketter hittar du på respektive typsida i [Typreferensen](/wasm/api/types/).
+Läsningar omfattar läsmetoder och andra skrivskyddade metoder, som fungerar på alla objekt i scenen utom prefabresurser (åtkomstomfång `Self` eller `ExternalContent`). Skrivningar omfattar skrivmetoder och andra metoder som ändrar objekt och är begränsade till den prop där skriptet körs (åtkomstomfång `Self`). För medlemmar med en egen etikett finns den på respektive sida i [Typreferensen](/wasm/api/types/).
 
-| Typ | Fungerar i en prop | Fungerar bara i världar (stubb i en prop) | Saknar bindning överallt |
+| Typ | Tillgängliga anrop i props | Bindningar enbart för världar (stubbar i props) | Medlemmar utan bindning i någon kontext |
 | --- | --- | --- | --- |
-| `UnityEngine.Physics` | Alla fysiktest (`Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision`, `BakeMesh`). `IgnoreCollision` kräver att båda berörda colliders finns i din prop. Läsning av `gravity` och övriga inställningar. | Ändra `Physics.gravity` | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate`, `SyncTransforms` (saknas i CCK-modulen, så koden går inte att kompilera) |
-| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. Var och en gör ett värdanrop. | | |
-| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, alla läsmetoder, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` och övriga omvandlingar. Sättmetoder fungerar bara på kameror i din prop. | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom`, kommandobuffertar | `CVR.CVRCamera` (se [CVR-kameror](/wasm/api/cvr-camera/)) |
-| `UnityEngine.Transform`, `GameObject` | Läsningar på alla scenobjekt (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). Skrivningar i din prop (`position`, `SetActive`, `SetParent`). | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
-| Konstruktorer | Värden och hjälpobjekt (`new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`) | `new Material(...)`, `new Mesh()`, alla varianter av `new Texture2D(...)`, `new PhysicMaterial(...)` (saknar numera bindning helt), `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. En konstruktor med en stubb returnerar ett objekt med handtaget `0`. Värdet är inte null, men handtaget pekar inte på något riktigt objekt. | |
-| `UnityEngine.Animator` | `GetFloat`, `GetBool`, `GetInteger` på alla Animator-komponenter i scenen. `SetFloat`, `SetBool`, `SetTrigger` på Animator-komponenter i din prop. | | |
-| `UnityEngine.Input` | | Alla medlemmar. De returnerar `0`, `false` eller en tom sträng. | |
-| `CVR.CVRInput` | Alla läsningar (`InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`). Se undantagen på [CVR:s insignaler](/wasm/api/cvr-input/). | `Set*`-metoderna ändrar bara din egen kopia. | |
-| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | `SetOriginPosition` och `SetOriginRotation` har bindningar men kastar `NotImplementedException`. |
-| `CVR.AvatarPoint` | Alla tio läsmetoder (se [CVR:s värdfunktioner](/wasm/api/cvr-bindings/#avatarpoint)) | | |
-| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform`, `SetCollisionExcludeLayers`. `Destroy` fungerar bara på klienten för spelaren som spawnade propen. | | |
+| `UnityEngine.Physics` | Samtliga fysiktest (`Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision`, `BakeMesh`). För `IgnoreCollision` måste båda berörda colliders finnas i propen där skriptet körs. `gravity` och övriga inställningar går att läsa. | Skrivning till `Physics.gravity` | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate`, `SyncTransforms` (kompileringen misslyckas eftersom de saknas i CCK-modulen) |
+| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. Varje avläsning innebär ett värdanrop. | | |
+| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, samtliga läsmetoder, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` och övriga omvandlingar. En kamera kan bara ändras via skrivmetoderna om den finns i propen där skriptet körs. | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom` samt kommandobuffertar | `CVR.CVRCamera` (se [CVR-kameror](/wasm/api/cvr-camera/)) |
+| `UnityEngine.Transform`, `GameObject` | Skriptet får läsa alla scenobjekt (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`) och ändra objekt i den egna propen (`position`, `SetActive`, `SetParent`). | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
+| Konstruktorer | Värden och hjälpobjekt (`new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()`) | `new Material(...)`, `new Mesh()`, alla överlagringar av `new Texture2D(...)`, `new PhysicMaterial(...)` (numera helt utan bindning), `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. En konstruktor som ersatts av en stubb returnerar ett objekt med handtaget `0`. Returvärdet är därmed skilt från null trots att handtaget inte refererar till ett faktiskt objekt. | |
+| `UnityEngine.Animator` | `GetFloat`, `GetBool`, `GetInteger` fungerar på alla Animator-komponenter i scenen, medan `SetFloat`, `SetBool`, `SetTrigger` bara fungerar på Animator-komponenter i skriptets prop. | | |
+| `UnityEngine.Input` | | Samtliga medlemmar returnerar `0`, `false` eller en tom sträng. | |
+| `CVR.CVRInput` | Samtliga läsningar (`InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`). Begränsningarna beskrivs i [CVR:s insignaler](/wasm/api/cvr-input/). | Metoderna i gruppen `Set*` ändrar bara den egna kopian. | |
+| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | Det finns bindningar för `SetOriginPosition` och `SetOriginRotation`, men båda metoderna kastar `NotImplementedException`. |
+| `CVR.AvatarPoint` | Samtliga tio läsmetoder, som beskrivs i [CVR:s värdfunktioner](/wasm/api/cvr-bindings/#avatarpoint) | | |
+| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform`, `SetCollisionExcludeLayers`. `Destroy` fungerar bara på den klient där propen spawnades. | | |
 | `WasmScripting.Networking` | `SendMessage`, `OnReceiveMessage`, `WillMessageBeDropped`, `NetworkCloggedPercentage`, `Ping` | | |
-| Unity-händelser | `Start`, `Update`, `FixedUpdate`, utlösar- och kollisionshändelser, `OnInputReady` samt spelar- och prophändelser | | `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` och övriga `OnMouse*`-händelser skickas aldrig (se [Händelser](/wasm/events/#mouse-events)). |
-| `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Alla medlemmar | |
+| Unity-händelser | `Start`, `Update`, `FixedUpdate`, händelser från utlösare och kollisioner, `OnInputReady` samt händelser för spelare och props | | Spelet skickar aldrig `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` eller andra `OnMouse*`-händelser (se [Händelser](/wasm/events/#mouse-events)). |
+| `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Samtliga medlemmar | |
 
-Överlagringarna som tar en stråle fungerar också. Både `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` och varianterna med startpunkt och riktning finns. `Ray` och `RaycastHit` är vanliga strukturer som kopieras via det linjära minnet. Alla fysiktest som tar `QueryTriggerInteraction` i Unity tar också emot värdet här och skickar det vidare oförändrat.
+Både överlagringar som tar en stråle, till exempel `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)`, och varianter som tar en startpunkt och en riktning är tillgängliga. `Ray` och `RaycastHit` är vanliga strukturer som kopieras via det linjära minnet. Alla fysiktest som tar ett värde av typen `QueryTriggerInteraction` i Unity tar emot samma argument i WASM och för det vidare oförändrat.
 
-## Sikta från spelarens vy
+## Sikte utifrån spelarens vy [#aim-from-the-players-view]
 
-`Camera.main` har en bindning för props och returnerar spelets huvudkamera, alltså den lokala spelarens vy. Spelet riktar sin egen pekare i skrivbordsläge med `Camera.main` (`ABI_RC.Core.InteractionSystem.ControllerRay`). I det läget går kamerans framåtvektor genom hårkorset. Kameran ligger utanför din prop och har därför åtkomstomfånget `ExternalContent`. Du kan läsa `transform.position` och `transform.forward`, men om du försöker ändra något på kameran kastas ett undantag.
+För props finns en bindning till `Camera.main` som ger spelets huvudkamera, det vill säga den lokala spelarens vy. I skrivbordsläge använder spelet `Camera.main` för att rikta sin egen pekare (`ABI_RC.Core.InteractionSystem.ControllerRay`), så kamerans framåtvektor går genom hårkorset. Eftersom kameran ligger utanför skriptets prop har den åtkomstomfånget `ExternalContent`. Skriptet får därför läsa `transform.position` och `transform.forward`, medan varje försök att ändra kameran kastar ett undantag.
 
-Reservlösningen är `LocalPlayer.PlayerObject.GetViewPoint()`, en transformkomponent som ligger vid avatarens blickpunkt och har huvudbenet som förälder. Framåtvektorn följer alltså huvudbenets rotation. Om huvudbenets vertikala vinkel motsvarar skrivbordskamerans exakt beror på avataren och IK och har ännu inte verifierats. Utan en humanoid avatar hamnar blickpunkten 1,6 m ovanför spelarens rotobjekt. Den pekar rakt fram i rotobjektets riktning utan vertikal lutning. Använd `Camera.main` när siktet måste stämma med hårkorset.
+Som reserv ger `LocalPlayer.PlayerObject.GetViewPoint()` tillgång till en Transform-komponent vid avatarens vypunkt. Huvudbenet är komponentens förälder, så framåtvektorn följer benets rotation. Om huvudbenet lutar lika mycket i höjdled som kameran i skrivbordsläge beror på avataren och IK, och någon exakt överensstämmelse har ännu inte bekräftats. Utan en humanoid avatar ligger vypunkten i stället 1,6 m ovanför spelarens rotobjekt och pekar i rotobjektets framåtriktning utan vertikal lutning. När siktet måste stämma med hårkorset behövs `Camera.main`.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -69,11 +69,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Läs klick i skrivbordsläge och i VR
+## Knapptryckningar i skrivbordsläge och VR [#read-clicks-on-desktop-and-in-vr]
 
-I skrivbordsläge kopplar spelets standardbindningar vänster musknapp till Interact och höger musknapp till Grab (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, med åtgärderna från `DesktopControls`). Knapparna styr `CVRInput.InteractRight` och `CVRInput.GripRight` samt bitarna `CVRButton.InteractRight` och `CVRButton.GripRight`. I VR kommer samma värden från höger handkontrolls avtryckare och greppknapp. `CVRInput` skrivs till varje virtuell maskin, även för props, en gång per uppdatering av insignalerna.
+Som standard motsvarar vänster musknapp Interact och höger musknapp Grab i skrivbordsläge (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, med åtgärderna från `DesktopControls`). Dessa åtgärder ger värdena i `CVRInput.InteractRight` och `CVRInput.GripRight` samt flaggbitarna `CVRButton.InteractRight` och `CVRButton.GripRight`. I VR hämtas motsvarande värden från avtryckaren och greppknappen på höger handkontroll. Vid varje uppdatering av insignalerna skriver spelet `CVRInput` till alla virtuella maskiner, även dem som kör propskript.
 
-Upptäck knapptryckningar genom att jämföra knappens tillstånd i den aktuella bildrutan med tillståndet i den föregående. I den nuvarande CCK-modulen returnerar både `WasPressedThisFrame` och `WasReleasedThisFrame` true vid varje ändring, så de kan inte skilja på om du trycker ned knappen eller släpper den (se [CVR:s insignaler](/wasm/api/cvr-input/#caveats-in-module-0086)).
+Skriptet behöver jämföra knapptillståndet i den aktuella bildrutan med föregående bildruta för att avgöra när knappen trycks ned. I den nuvarande CCK-modulen ger både `WasPressedThisFrame` och `WasReleasedThisFrame` värdet true vid varje ändring, oavsett om knappen trycks ned eller släpps (se [CVR:s insignaler](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -81,13 +81,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-`CVRInput` saknar flaggor för om en meny är öppen eller om användaren skriver. Om du behöver ignorera klick som är avsedda för en meny kan du lägga en `CVRParameterStream` i propen som skriver `IsAnyMenuOpen`, `ChatBoxIsTyping` och `GrippedObjectRight` till en Animator. Läs sedan av dem i skriptet med `Animator.GetFloat`. Samma parameterström kan också skriva `TriggerRightValue` och `GripRightValue`. Spelet hämtar de värdena från samma fält i inmatningshanteraren som `CVRInput.InteractRight` och `CVRInput.GripRight`. Det är ännu inte bekräftat om spelet redan nollställer insignalerna när en meny har fokus.
+`CVRInput` har inga flaggor som visar om en meny är öppen eller om spelaren skriver. För att skriptet ska kunna bortse från klick avsedda för en meny kan en `CVRParameterStream` i propen skriva `IsAnyMenuOpen`, `ChatBoxIsTyping` och `GrippedObjectRight` till en Animator-komponent, så att skriptet kan läsa värdena med `Animator.GetFloat`. Samma parameterström kan också skriva `TriggerRightValue` och `GripRightValue`, som spelet hämtar från samma fält i inmatningshanteraren som `CVRInput.InteractRight` och `CVRInput.GripRight`. Det är ännu inte bekräftat om spelet självt nollställer de här insignalerna så länge en meny har fokus.
 
-`UnityEngine.Input.GetMouseButton` gör ingenting i en prop. Prop-länkaren binder inga medlemmar i `Input`, så anropet returnerar alltid `false`.
+`UnityEngine.Input.GetMouseButton` saknar effekt i en prop eftersom proplänkaren saknar bindningar för medlemmarna i `Input`. Metoden returnerar därför alltid `false`.
 
-## Gör stråltest från en prop
+## Stråltest från en prop [#raycasting-from-a-prop]
 
-Här används delarna tillsammans. Bara kopian hos spelaren som spawnade propen hanterar insignalerna. Siktet följer spelarens vy, och skriptet kontrollerar varje träff innan det går igenom det träffade objektets hierarki.
+I exemplet utgår siktet från spelarens vy, och bara skriptkopian hos spelaren som spawnade propen hanterar insignalerna. Skriptet kontrollerar varje träff innan det följer det träffade objektets hierarki.
 
 ```csharp
 using CVR;
@@ -135,38 +135,38 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-Kontrollen av åtkomstomfånget fångar undantagsfallen. I det nuvarande spelbygget får alla scenobjekt som fortfarande finns kvar, även spelare och spelets egna objekt med taggen `ABI_INTERNAL_OBJECT`, åtkomstomfånget `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Skriptet får därför läsa deras transformkomponenter. Alla läsningar nekas för ett handtag med åtkomstomfånget `None`, som för en prefabresurs. Om en collider förstörs efter träffen kastar nästa anrop på den `WasmInvalidHandleException`, och `GetScopeContext` returnerar `None` för den. Kontrollen kostar ett värdanrop och hindrar en oväntad träff från att kasta ett undantag mitt i inmatningskoden. Skrivningar kräver fortfarande `Self`. Kontrollera därför den biten innan du flyttar det du träffade eller ändrar om det är aktivt.
+Kontrollen av åtkomstomfånget fångar upp ovanliga träffar. I den nuvarande spelbuilden får alla scenobjekt som fortfarande finns, däribland spelare och spelets egna objekt med taggen `ABI_INTERNAL_OBJECT`, åtkomstomfånget `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Skriptet kan därför läsa deras Transform-komponenter. Har handtaget däremot åtkomstomfånget `None`, som för en prefabresurs, nekas alla läsningar. Om en collider förstörs efter träffen kastar nästa anrop på den `WasmInvalidHandleException`, och `GetScopeContext` returnerar `None` för collidern. Kontrollen kostar ett värdanrop och hindrar en oväntad träff från att orsaka ett undantag i koden som hanterar insignalerna. Eftersom skrivningar fortfarande kräver `Self` behöver skriptet kontrollera den biten innan det flyttar det träffade objektet eller ändrar om objektet är aktivt.
 
-Spelets uppräkningstyp för åtkomstomfång deklarerar också `GameInternal` (värde 4), men ingen kod i det nuvarande spelbygget tilldelar värdet och värdet har inget namn i CCK-modulens kopia av typen. Vissa propskapare rapporterar åtkomstfel när de försöker komma åt transformkomponenten på en spelare eller ett spelobjekt som träffats av ett stråltest. I det nuvarande spelbygget ger läsningar inget sådant fel. Om du ser det, kontrollera om anropet försökte skriva ett värde eller om objektet redan hade förstörts.
+Spelets uppräkningstyp för åtkomstomfång deklarerar även `GameInternal` (värde 4), men den nuvarande spelbuilden tilldelar aldrig värdet och det saknar namn i CCK-modulens kopia av typen. Vissa propskapare rapporterar åtkomstfel vid anrop till komponenten Transform på en spelare eller ett spelobjekt som har träffats av ett stråltest. Sådana läsningar ger inget åtkomstfel i den nuvarande spelbuilden. Om felet uppstår, kontrollera om anropet försökte ändra ett värde eller om objektet redan hade förstörts.
 
-## Kod som bara körs hos ägaren
+## Körning på ägarens klient [#owner-only-logic]
 
-Ett propskript körs på alla klienter som har laddat propen. `WasmUtils.GetOwnerContext()` returnerar `CVRScriptOwnerContext.Self` på klienten för spelaren som spawnade propen och `Other` på alla andra klienter. Läs insignalerna, flytta propen och skicka meddelanden som bestämmer det gemensamma tillståndet bara när ägarkontexten är `Self`. `Prop.Destroy()` nekas ändå på klienter med `Other`. Alla åtkomstkontroller finns på [Behörigheter](/wasm/permissions/).
+Ett propskript körs på varje klient som har läst in propen. `WasmUtils.GetOwnerContext()` ger `CVRScriptOwnerContext.Self` på klienten för spelaren som spawnade propen och `Other` på övriga klienter. Skriptet bör därför bara läsa insignaler, flytta propen och skicka meddelanden som styr det gemensamma tillståndet när ägarkontexten är `Self`. För `Prop.Destroy()` nekar spelet redan anrop från klienter med `Other`. Samtliga kontroller beskrivs i [Behörigheter](/wasm/permissions/).
 
-## Synkronisera tillstånd för spelare som ansluter senare
+## Synkronisering och spelare som ansluter senare [#syncing-state-and-late-joiners]
 
-Spelets egen synkronisering av props sker separat från skriptens nätverkstrafik och belastar inte skriptet. Det är ännu inte verifierat i koden om synkroniseringen fångar upp ett rotobjekt som bara flyttas av ditt skript. Skapare rapporterar att det fungerar när propen även kör en `CVRParameterStream` på klienten för spelaren som spawnade den. Testa därför i en instans innan du förlitar dig på det.
+Spelet synkroniserar props separat från skriptens nätverkstrafik, utan kostnad för skriptet. Det är ännu inte bekräftat i koden om synkroniseringen omfattar ett rotobjekt som bara flyttas av skriptet, men skapare rapporterar att det fungerar när propen också kör en `CVRParameterStream` på klienten hos spelaren som spawnade den. Testa beteendet i en instans innan skriptet bygger på att synkroniseringen fungerar så.
 
-Allt annat som skriptet bestämmer, till exempel ett val, en poängställning eller en ordningsföljd, stannar lokalt tills du skickar det med `Networking.SendMessage`. Varje virtuell maskin för en prop har en egen budget på 8 KB/s över tid, upp till 32 KB i en sändningstopp och en kö på 256 KB. Värden sparar ingen historik, så en klient som laddar propen senare får inga tidigare meddelanden. Låt den kopian begära det aktuella tillståndet i `Start` från spelaren som spawnade propen, som i exemplet [Tärningskast](/wasm/examples/prop/dice-roller/). På [Nätverk](/wasm/networking/#props) finns detaljerna och reglerna för när meddelanden kasseras utan felmeddelande.
+Andra tillstånd som skriptet bestämmer, till exempel ett val, en poängställning eller en ordningsföljd, förblir lokala tills de skickas med `Networking.SendMessage`. Varje virtuell maskin för en prop har en egen budget på 8 KB/s över tid, med sändningstoppar på upp till 32 KB och en kö på 256 KB. Eftersom värden inte sparar någon historik får en klient som läser in propen senare inga tidigare meddelanden. Den nya skriptkopian behöver därför begära det aktuella tillståndet i `Start` från spelaren som spawnade propen, som i exemplet [Tärningskast](/wasm/examples/prop/dice-roller/). I [Nätverk](/wasm/networking/#props) beskrivs nätverksbudgeten närmare, inklusive när meddelanden kasseras utan felmeddelande.
 
-## Varför ett anrop inte gör något och inget fel visas
+## Varför får anropet ingen effekt och varför loggas inget? [#why-a-call-silently-does-nothing]
 
-Gå igenom de troligaste orsakerna i den här ordningen.
+Felsökningen börjar med de vanligaste orsakerna.
 
-1. Anropet fungerar bara i världar, så prop-länkaren ger det en stubb (`Input`, sättmetoden för `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
-2. Händelsen skickas aldrig (`OnMouse*`).
-3. Sättmetoden riktar sig till ett objekt utanför din prop. Då kastas ett undantag. Leta efter det i `Player.log`.
-4. Meddelandet kasserades för att nätverksbudgeten tog slut (`Networking.WillMessageBeDropped` ger besked i förväg).
-5. Koden körs på en kopia hos en spelare som inte spawnade propen, så ägarkontrollen avslutar anropet i förtid.
+1. Kontrollera om anropet bara fungerar i världar. Proplänkaren ersätter sådana anrop med stubbar (`Input`, skrivmetoden för `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
+2. Kontrollera om spelet över huvud taget skickar händelsen. Det skickar aldrig `OnMouse*`.
+3. Leta i `Player.log` efter undantaget som kastas om en skrivmetod riktas mot ett objekt utanför skriptets prop.
+4. Kontrollera om nätverksbudgeten gjorde att meddelandet kasserades. `Networking.WillMessageBeDropped` ger besked i förväg.
+5. Kontrollera om koden körs på en skriptkopia hos en spelare som inte spawnade propen. I så fall avslutar ägarkontrollen anropet i förtid.
 
-Om felet uppstår vid bygget, se [Felsökning](/wasm/troubleshooting/).
+Problem som uppstår under byggprocessen behandlas i [Felsökning](/wasm/troubleshooting/).
 
-## Kostnad per bildruta
+## Kostnad per bildruta [#cost-per-frame]
 
-En virtuell maskin för en prop får 2 till 50 ms per anrop ur en pott på 500 ms som fylls på med 50 ms per sekund (se [Begränsningar](/wasm/limits/)). Varje Unity-medlem gör ett värdanrop, även varje läsmetod på `RaycastHit`. Läs därför `hit.point` en gång och spara det i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` och `OverlapCapsule` allokerar en ny array vid varje anrop. Det finns ingen NonAlloc-variant för överlappningstest, så kör dem med en timer när du kan undvika att göra dem varje bildruta. För många träffar per bildruta finns bindningar till `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` och `CapsuleCastNonAlloc`.
+Den virtuella maskinen för en prop får mellan 2 och 50 ms per anrop ur en tidspott på 500 ms som fylls på med 50 ms per sekund (se [Begränsningar](/wasm/limits/)). Varje anrop till en Unity-medlem går via värden, även för läsmetoderna på `RaycastHit`, så det räcker att läsa `hit.point` en gång och spara värdet i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` och `OverlapCapsule` allokerar en ny array vid varje anrop. Eftersom överlappningstesten saknar NonAlloc-varianter kan en timer styra anropen när de inte behöver göras varje bildruta. För test med många träffar per bildruta finns bindningar till `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` och `CapsuleCastNonAlloc`.
 
-Cacha `Camera.main`, `LocalPlayer.PlayerObject` och blickpunkten, men hämta om dem varje eller varannan sekund. Huvudkameran kan bytas ut när spelaren växlar mellan skrivbordsläge och VR. På [Prestanda](/wasm/performance/) finns hela kostnadsmodellen.
+Cacha `Camera.main`, `LocalPlayer.PlayerObject` och vypunkten och uppdatera värdena varje eller varannan sekund, eftersom huvudkameran kan bytas ut när spelaren växlar mellan skrivbordsläge och VR. Hela kostnadsmodellen beskrivs i [Prestanda](/wasm/performance/).
 
-## Relaterat
+## Vidare läsning [#related]
 
-[Exempel för propkontexten](/wasm/examples/prop/) visar vad som fungerar i props och vad du bör undvika. I [Bindningsöversikten](/wasm/api/bindings-surface/) kan du söka bland alla medlemmar. På [Skriv WASM-skript med AI-stöd](/wasm/ai-assisted-authoring/) hittar du ett underlag för kodassistenter.
+[WASM-exempel för props](/wasm/examples/prop/) visar vilka arbetssätt som fungerar och vilka som bör undvikas. Samtliga medlemmar finns i den sökbara [Bindningsöversikten](/wasm/api/bindings-surface/), och [AI-stöd för WASM-skript](/wasm/ai-assisted-authoring/) innehåller ett underlag för kodassistenter.

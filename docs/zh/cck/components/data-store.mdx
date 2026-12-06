@@ -1,29 +1,29 @@
 ---
 title: "CVR Data Store"
-description: "在 Inspector 中配置键值，游戏会将其载入带类型的运行时字典，供代码读写。"
+description: "在 Inspector 中配置键值数据及其类型，游戏会将数据加载到运行时字典，供代码读写。"
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-`CVRDataStore` 让你在 Inspector 中配置一组带名称和类型的值。你可以填入数字、字符串、向量、颜色、对象引用，以及这些类型的数组。运行时，游戏会在组件上将这份列表转为字典，供代码读写。字典中的数据不会持久保存，也不会同步。
+在 Inspector 中可为 `CVRDataStore` 配置一组有名称和类型的值，支持数字、字符串、向量、颜色、对象引用及这些类型的数组。游戏运行时会将列表转换为组件上的字典，以供代码读写。字典中的数据既不持久保存，也不会同步。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-Inspector 中的 Data Store Items 列表支持拖动排序，每个条目包含以下字段。
+Inspector 会显示可调整顺序的 Data Store Items 列表，其中每个条目都包含以下字段。
 
 | 字段 | 说明 |
 | --- | --- |
-| `key` | 值的名称。新条目的名称默认为 `NewKey`。 |
-| `type` | 从下表中选择一种受支持的类型。 |
-| `isArray` | 对应 Array 开关。关闭时存储单个值，打开时存储该类型的数组。 |
-| value | 单个值或数组元素。对于 Unity 对象，可以用对象选择器选取 GameObject 或它上面的某个组件。 |
+| `key` | 值的名称，新条目默认命名为 `NewKey`。 |
+| `type` | 值的类型，可从下表所列的类型中选择。 |
+| `isArray` | 对应 Array 开关，关闭时存储单个值，启用后存储所选类型的数组。 |
+| value | 要存储的值或数组元素。存储 Unity 对象时，可通过对象选择器选取 GameObject 或其上的任一组件。 |
 
-你编辑的列表只存在于编辑器中。校验组件时，条目会打包到组件的序列化数据中，写入 `serializedBytes`，对象引用则另存到 `serializedUnityObjects`。
+可编辑的列表仅存在于编辑器中。校验组件时，编辑器会将各条目打包成组件的序列化数据并写入 `serializedBytes`，对象引用则单独存入 `serializedUnityObjects`。
 
-### 支持的类型
+### 支持的类型 [#supported-types]
 
 | 类型 | 单个值 | 数组 |
 | --- | --- | --- |
@@ -45,23 +45,23 @@ Inspector 中的 Data Store Items 列表支持拖动排序，每个条目包含�
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## 运行时 API
+## 运行时 API [#runtime-api]
 
-反序列化组件时，游戏会把打包后的数据还原成包含带类型值的字典。你可以通过以下公开方法操作它。
+组件反序列化时，游戏会将打包的数据还原为字典，并保留各值的类型。以下公开方法可用于查询和修改字典。
 
 | 方法 | 说明 |
 | --- | --- |
-| `bool SetValue<T>(string key, T value)` | 添加键，或在已有值的类型恰好为 `T` 时更新它。类型不匹配时返回 `false`。 |
-| `bool SetValueForce<T>(string key, T value)` | 写入键对应的值。如果原有类型不同，则一并替换该类型。 |
-| `bool TryGetValue<T>(string key, out T value)` | 键存在且类型匹配时读取其值。 |
-| `bool HasKey(string key)` | 检查键是否存在。 |
-| `bool HasKey<T>(string key)` | 检查键是否存在，且其值的类型为 `T`。 |
-| `bool RemoveKey(string key)` | 移除指定的键。 |
-| `void Clear()` | 移除所有键。 |
-| `string[] GetAllKeys()` | 返回当前的所有键。 |
-| `Type GetValueType(string key)` | 返回指定键所存值的类型。键不存在时返回 `null`。 |
+| `bool SetValue<T>(string key, T value)` | 键不存在时新增条目，已有值的类型与 `T` 完全一致时更新该值，类型不匹配则返回 `false`。 |
+| `bool SetValueForce<T>(string key, T value)` | 为指定键写入数据，类型与原值不同时一并替换原有类型。 |
+| `bool TryGetValue<T>(string key, out T value)` | 仅当键存在且类型匹配时，才读出对应的值。 |
+| `bool HasKey(string key)` | 判断指定键是否存在。 |
+| `bool HasKey<T>(string key)` | 判断指定键是否存在且对应的值是否为 `T` 类型。 |
+| `bool RemoveKey(string key)` | 删除指定键。 |
+| `void Clear()` | 删除字典中的全部键。 |
+| `string[] GetAllKeys()` | 列出字典中现有的全部键。 |
+| `Type GetValueType(string key)` | 返回指定键对应的值类型，若该键不存在，则返回 `null`。 |
 
-除 Unity 对象以外，所有值都采用严格的类型匹配。存储的对象可匹配任意 `UnityEngine.Object` 类型，因此你可以按需要的具体类型读出该对象。
+类型必须严格匹配，Unity 对象是例外。已存入的对象可以匹配任意 `UnityEngine.Object` 类型，因此可按所需的具体类型读出对象。
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## 运行行为
+## 运行行为 [#behaviour]
 
-数据归单个组件实例所有。改动不会通过网络同步，内容卸载后就会丢失。
+每个组件实例分别保存各自的数据，改动不会通过网络同步，并会随内容卸载而丢失。
 
-你可以通过内容描述组件直接访问同一 GameObject 上的数据存储。[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable) 和 [CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable` 和 `CVRWorld`）都有一个 `DataStore` 属性，会返回同一 GameObject 上的 `CVRDataStore`，没有该组件时则返回 `null`。
+内容描述组件可直接访问同一 GameObject 上的数据存储。[CVR Avatar](cvr-avatar)、[CVR Spawnable](cvr-spawnable) 和 [CVR World](cvr-world)（`CVRAvatar`、`CVRSpawnable` 和 `CVRWorld`）均提供 `DataStore` 属性，用于返回同一 GameObject 上的 `CVRDataStore`。若该对象上没有数据存储组件，属性值为 `null`。
 
-游戏还为 `TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys` 和 `Clear` 提供了面向 Lua 的重载，用于在 Lua 值和存储类型之间转换，数组读取到 Lua 中时会以表的形式返回。当前版本中，`CVRDataStore` 的 Lua 包装类型只公开了标准组件成员，因此使用这些重载前，请先确认 Lua 绑定。
+游戏还为 `TryGetValue`、`SetValue`、`SetValueForce`、`GetValueType`、`HasKey`、`RemoveKey`、`GetAllKeys` 和 `Clear` 提供面向 Lua 的重载，可在 Lua 值与存储类型之间转换，其中数组会作为 Lua 表返回。当前游戏版本中，`CVRDataStore` 的 Lua 包装类型只公开标准组件成员，使用这些重载前应先核对 Lua 绑定。
 
-## 相关内容
+## 相关内容 [#related]
 
-如果你只需要一个可交互对象和参数流都能读写的浮点值，可以使用 [CVR Variable Buffer](cvr-variable-buffer)。`ABI.CCK.Components.CVRDataStore` 和 `ABI_RC.Core.Base.UGCDescriptor` 位于 `Assembly-CSharp.dll` 中，`CVRDataStoreEditor` 位于 `Assembly-CSharp-Editor.dll` 中。
+如果只需让可交互对象和参数流读写同一个浮点值，可使用 [CVR Variable Buffer](cvr-variable-buffer)。`ABI.CCK.Components.CVRDataStore` 和 `ABI_RC.Core.Base.UGCDescriptor` 定义于 `Assembly-CSharp.dll`，`CVRDataStoreEditor` 定义于 `Assembly-CSharp-Editor.dll`。

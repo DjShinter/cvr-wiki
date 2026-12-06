@@ -1,185 +1,185 @@
 ---
 title: "CVR Interactable"
-description: "Component met triggers en acties voor vastpakken, botsingen, aanwijzen, invoer, timers, cron, UI-pointers, toestandsmachines, APF en variabelenbuffers."
+description: "Koppelt acties aan triggers voor vastpakken, botsingen, aanwijzen, invoer, timers, cron, UI-pointers, toestandsmachines, APF en variabelenbuffers."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 sourceHash: "18ca522b30ff"
 ---
 
-Met CVR Interactable laat je zonder script iets gebeuren in props en werelden. De component bevat een lijst met triggers, elk met een of meer acties. Als een trigger afgaat, bijvoorbeeld door een klik, het vastpakken van een object, een botsing, een timer, invoer of een wijziging van een variabele, worden de bijbehorende acties uitgevoerd. Zo kun je objecten aan- of uitzetten, Animator-parameters instellen, een speler teleporteren of laten zitten, methoden aanroepen en variabelenbuffers wijzigen.
+CVR Interactable voegt interactie en ander gedrag toe aan props en werelden zonder dat daar een script voor nodig is. De component bevat een lijst met triggers waaraan telkens een of meer acties zijn gekoppeld. Wanneer bijvoorbeeld een klik, een botsing, het vastpakken van een object, een aflopende timer, invoer of een wijziging van een variabele een trigger activeert, voert de component de bijbehorende acties uit. Die kunnen onder meer objecten aan- of uitzetten, Animator-parameters instellen, een speler teleporteren of laten plaatsnemen, methoden aanroepen of variabelenbuffers bijwerken.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-De component implementeert `IStateMachineCallbackReceiver`. Daardoor kunnen toestanden in de Animator via een `StateMachineCallbackSender`-behaviour een trigger laten afgaan.
+Doordat CVR Interactable `IStateMachineCallbackReceiver` implementeert, kan een toestand van de Animator de component ook activeren via de behaviour `StateMachineCallbackSender`.
 
-## Velden op componentniveau
+## Velden op componentniveau [#top-level-fields]
 
 | Naam          | Type                          | Beschrijving |
 |---------------|-------------------------------|-------------|
-| `tooltip`     | `string`                      | Tekst die verschijnt als een speler de interactable aanwijst. |
-| `version`     | `int`                         | Gegevensversie. Nieuwe componenten beginnen op `LATEST_VERSION` (`1`). |
-| `actions`     | `List<CVRInteractableAction>` | De triggers. Elk item bevat één trigger met de bijbehorende acties. |
-| `onEnterSeat` | `UnityEvent`                  | Gaat af als een speler gaat zitten via de actie **Sit At Position**. |
-| `onExitSeat`  | `UnityEvent`                  | Gaat af als de speler die zitplaats verlaat. |
+| `tooltip`     | `string`                      | Tekst die het spel toont wanneer een speler de interactable aanwijst. |
+| `version`     | `int`                         | Versie van de gegevensindeling. Voor nieuwe componenten geldt `LATEST_VERSION` (`1`). |
+| `actions`     | `List<CVRInteractableAction>` | Lijst waarin elk element één trigger met de bijbehorende acties bevat. |
+| `onEnterSeat` | `UnityEvent`                  | Gebeurtenis die het spel activeert zodra een speler via **Sit At Position** plaatsneemt. |
+| `onExitSeat`  | `UnityEvent`                  | Gebeurtenis die het spel activeert zodra de speler die zitplaats verlaat. |
 
-### Versie-upgrade
+### Versieconversie [#version-upgrade]
 
-Interactables met versie `0` op een UI-element (met een `RectTransform` en zonder `Collider`) worden bij het laden bijgewerkt. On Interact Down/Up wordt On Unity UI Pointer Down/Up en On Pointer Enter/Exit wordt On Unity UI Pointer Enter/Exit. De Inspector toont bij deze componenten een waarschuwing over de oude UI-instellingen, met een knop **Auto Fix**.
+Bij het laden werkt het spel interactables met versie `0` bij als ze op een UI-element staan, dus op een object met een `RectTransform` en zonder `Collider`. Daarbij verandert On Interact Down/Up in On Unity UI Pointer Down/Up en On Pointer Enter/Exit in On Unity UI Pointer Enter/Exit. Bij zulke componenten toont de Inspector een waarschuwing over de oudere UI-instellingen, met de knop **Auto Fix**.
 
-## Methoden
+## Methoden [#methods]
 
 | Methode | Beschrijving |
 |--------|-------------|
-| `CustomTrigger()` | Laat elk item van het type **On Custom Trigger** afgaan. |
-| `CustomTriggerAtIndex(int)` | Laat één trigger afgaan op basis van de index in `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Annuleert uitgestelde acties die nog niet zijn uitgevoerd. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Laat een animatiegebeurtenis `CustomTrigger` aanroepen. |
+| `CustomTrigger()` | Activeert alle triggers van het type **On Custom Trigger**. |
+| `CustomTriggerAtIndex(int)` | Activeert de trigger op de opgegeven index in `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Annuleert uitgestelde acties die nog moeten worden uitgevoerd. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Geeft een aanroep vanuit een animatiegebeurtenis door aan `CustomTrigger`. |
 
-Tijdens het uitvoeren kun je `IsLookedAt`, `IsHeld`, `IsAttached` en `IsSitting` uitlezen. Het object geldt als interactable en toont de interactiemelding zodra het een trigger van het type On Interact Down/Up of On Input Down/Up heeft.
+Tijdens het uitvoeren zijn `IsLookedAt`, `IsHeld`, `IsAttached` en `IsSitting` uit te lezen. Zodra het object ten minste één trigger van het type On Interact Down/Up of On Input Down/Up heeft, behandelt het spel het object als interactable en toont het de interactiemelding.
 
-## Triggerinstellingen
+## Triggerinstellingen [#trigger-settings]
 
-De instellingen hieronder gelden voor elke trigger. Bij APF-triggers stel je alleen Key in.
+De volgende instellingen gelden voor alle triggers behalve APF-triggers, waarvoor alleen Key wordt ingesteld.
 
 | Instelling | Veld | Beschrijving |
 |---------|-------|-------------|
-| Trigger Type | `actionType` | De gebeurtenis die de trigger laat afgaan. Standaard **On Interact Down**. |
-| Broadcast Type | `execType` | Bepaalt hoe de uitvoering over het netwerk wordt verspreid. Alleen voor werelden. Standaard **Local Not Networked**. |
-| Network ID | `guid` | Verschijnt bij uitvoertypen die het netwerk gebruiken. Identificeert de trigger op het netwerk. |
-| Delay (Seconds) | `delay` | Wachttijd voordat de acties worden uitgevoerd. |
+| Trigger Type | `actionType` | Gebeurtenis die de trigger activeert. De standaardwaarde is **On Interact Down**. |
+| Broadcast Type | `execType` | Bepaalt hoe de uitvoering via het netwerk wordt doorgegeven. Deze instelling geldt alleen voor werelden en staat standaard op **Local Not Networked**. |
+| Network ID | `guid` | Identificeert de trigger op het netwerk. De Inspector toont dit veld bij uitvoertypen met netwerksynchronisatie. |
+| Delay (Seconds) | `delay` | Tijd die verstrijkt voordat de bijbehorende acties worden uitgevoerd. |
 
-### Uitvoertypen
+### Uitvoertypen [#broadcast-types]
 
 | Type | Waarde | Gedrag |
 |------|-------|-----------|
-| `LocalNotNetworked` | 1 | Wordt alleen uitgevoerd voor de speler die de trigger heeft geactiveerd. |
-| `GlobalNetworked` | 2 | Wordt voor iedereen in de instantie uitgevoerd. |
-| `GlobalInstanceOwnerOnly` | 3 | Werkt als Global Networked, met activering beperkt tot de eigenaar van de instantie. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Werkt als Global Networked, met activering beperkt tot de moderatoren van de instantie. |
-| `GlobalNetworkedBuffered` | 4 | Gebufferde variant van `GlobalNetworked`. |
-| `GlobalInstanceOwnerOnlyBuffered` | 5 | Gebufferde variant van `GlobalInstanceOwnerOnly`. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Gebufferde variant van het type voor moderatoren. |
+| `LocalNotNetworked` | 1 | De acties worden uitsluitend uitgevoerd voor de speler die de trigger activeert. |
+| `GlobalNetworked` | 2 | De acties worden uitgevoerd voor alle spelers in de instantie. |
+| `GlobalInstanceOwnerOnly` | 3 | Voert de acties net als Global Networked voor iedereen uit. Alleen de eigenaar van de instantie kan de trigger activeren. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Voert de acties net als Global Networked voor iedereen uit. Alleen moderatoren van de instantie kunnen de trigger activeren. |
+| `GlobalNetworkedBuffered` | 4 | Werkt als `GlobalNetworked`, met buffering. |
+| `GlobalInstanceOwnerOnlyBuffered` | 5 | Werkt als `GlobalInstanceOwnerOnly`, met buffering. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Gebufferde uitvoering waarbij alleen moderatoren de trigger kunnen activeren. |
 
-De gebufferde typen synchroniseren ook met spelers die later binnenkomen. De server houdt bij hoe vaak de trigger is uitgevoerd.
+Bij gebufferde uitvoertypen houdt de server bij hoe vaak de trigger is uitgevoerd, zodat de uitvoeringen ook worden gesynchroniseerd met spelers die later aansluiten.
 
-Voor de typen die alleen de eigenaar toelaten gebruikt het spel de instantie-eigenaar die de server bijhoudt. In de huidige build kan een WASM-script die eigenaar niet uitlezen, omdat `Networking.GetInstanceOwner()` geen echte speler teruggeeft. Moet een script achter de interactable zelf bepalen wie de beslissingen neemt, gebruik dan het patroon met de laagste netwerk-ID uit [Netwerken](/wasm/networking#authority-patterns).
+Bij uitvoertypen die alleen voor de eigenaar zijn bedoeld, gaat het om de eigenaar die de spelserver voor de instantie bijhoudt. In de huidige build kan een WASM-script die eigenaar niet uitlezen, omdat `Networking.GetInstanceOwner()` geen daadwerkelijke speler teruggeeft. Als het script achter de interactable zelf een speler moet aanwijzen die de toestand bepaalt, gebruik dan het patroon met het laagste netwerk-ID uit [Netwerkcommunicatie](/wasm/networking#authority-patterns).
 
-## Triggers
+## Triggers [#triggers]
 
-| Trigger | Gaat af wanneer | Extra instellingen |
+| Trigger | Voorwaarde voor activering | Extra instellingen |
 |---------|------------|----------------|
-| On Interact Down / Up | Een speler het object aanwijst en de interactieknop indrukt of loslaat. | Distance |
-| On Hover Enter / Exit | Een speler het object begint aan te wijzen of de aanwijzer van het object af beweegt. Heette eerder On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Iemand het pickupobject vastpakt of loslaat. | |
-| On Pickup Use Down / Up | Iemand de gebruiksknop indrukt of loslaat terwijl die het pickupobject vasthoudt. | |
-| On Trigger Enter / Exit | Een triggercollider deze collider binnenkomt of verlaat. | Layer Mask |
-| On Collider Enter / Exit | Een collider zonder triggerfunctie deze collider binnenkomt of verlaat. | Layer Mask |
-| On Player Trigger Enter / Exit | Een speler deze triggercollider binnenkomt of verlaat. | Local Player, Remote Player (minstens één) |
-| On Player Collider Enter / Exit | Een speler deze collider begint aan te raken of het contact verbreekt. | Local Player, Remote Player |
-| On Enable / On Disable | Het GameObject wordt aan- of uitgezet. | |
-| On Timer | Een timer afloopt. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | Een deeltje tegen deze collider botst. Zet botsingen aan op het deeltjessysteem en zet het botsingstype op World. | Specific Particle Systems (leeg laat alle deeltjessystemen toe) |
-| On Variable Buffer Update | Een [CVR Variable Buffer](cvr-variable-buffer) verandert. | Value (de buffer) |
-| On Variable Buffer Comparison | Een buffer verandert en de vergelijking klopt. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Het tijdstip overeenkomt met het cron-schema. Zie [cron-syntaxis](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | Een [CVR Pointer](cvr-pointer) het triggergebied binnenkomt of verlaat. Dit werkt met handmatig toegevoegde pointers en automatisch aangemaakte avatarpointers. | Allowed Pointers, Allowed Types |
-| On World Trigger | Deze trigger is niet geïmplementeerd. De Inspector waarschuwt hiervoor. | Trigger Index |
-| On Custom Trigger | Iets `CustomTrigger` aanroept, bijvoorbeeld een UnityEvent, een animatiegebeurtenis of een script. | |
-| On Input Down / Up | Iemand een ingestelde toets of invoerknop indrukt of loslaat. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | Een actie **Update APF** elders dezelfde sleutel verstuurt. | Key |
-| On Became Visible / Invisible | De Renderer op dit GameObject zichtbaar of onzichtbaar wordt voor een camera. Hiervoor is een Renderer nodig. | |
-| On State Machine Enter / Exit | Een `StateMachineCallbackSender` op een Animator-toestand hoger in de hiërarchie meldt dat die toestand begint of eindigt. | State Tag (leeg komt overeen met elke toestand) |
-| On Unity UI Pointer Down / Up / Enter / Exit | Unity een UI-pointergebeurtenis op dit UI-element meldt. | |
+| On Interact Down / Up | Een speler wijst het object aan en drukt de interactieknop in of laat die los. | Distance |
+| On Hover Enter / Exit | Een speler begint of stopt met het aanwijzen van het object. Deze triggers heetten eerder On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | Een speler pakt het pickupobject vast of laat het los. | |
+| On Pickup Use Down / Up | Een speler houdt het pickupobject vast en drukt de gebruiksknop in of laat die los. | |
+| On Trigger Enter / Exit | Een triggercollider komt deze collider binnen of verlaat die. | Layer Mask |
+| On Collider Enter / Exit | Een collider zonder triggerfunctie komt deze collider binnen of verlaat die. | Layer Mask |
+| On Player Trigger Enter / Exit | Een speler komt deze triggercollider binnen of verlaat die. | Local Player, Remote Player (minstens één vereist) |
+| On Player Collider Enter / Exit | Een speler maakt contact met deze collider of verbreekt het contact. | Local Player, Remote Player |
+| On Enable / On Disable | Het GameObject gaat aan of uit. | |
+| On Timer | De ingestelde tijd verstrijkt. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | Een deeltje botst tegen deze collider. Schakel botsingen in voor het deeltjessysteem en stel het botsingstype in op World. | Specific Particle Systems (bij een lege lijst telt elk deeltjessysteem mee) |
+| On Variable Buffer Update | De waarde in een [CVR Variable Buffer](cvr-variable-buffer) verandert. | Value (de buffer) |
+| On Variable Buffer Comparison | Een buffer verandert en na die wijziging is de vergelijking waar. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Het huidige tijdstip komt overeen met het cronschema. Zie [de syntaxis van cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | Een [CVR Pointer](cvr-pointer) komt het triggergebied binnen of verlaat het. Zowel handmatig ingestelde pointers als automatisch aangemaakte avatarpointers tellen mee. | Allowed Pointers, Allowed Types |
+| On World Trigger | De Inspector waarschuwt dat deze trigger niet is geïmplementeerd. | Trigger Index |
+| On Custom Trigger | Een UnityEvent, animatiegebeurtenis of script roept `CustomTrigger` aan. | |
+| On Input Down / Up | Een speler drukt een ingestelde toets of invoerknop in of laat die los. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Elders verstuurt een actie **Update APF** dezelfde sleutel. | Key |
+| On Became Visible / Invisible | De Renderer van dit GameObject wordt zichtbaar of onzichtbaar voor een camera. Voor deze trigger is een Renderer vereist. | |
+| On State Machine Enter / Exit | Een `StateMachineCallbackSender` op een toestand van de Animator hoger in de hiërarchie meldt dat de toestand actief wordt of eindigt. | State Tag (bij een lege waarde telt elke toestand mee) |
+| On Unity UI Pointer Down / Up / Enter / Exit | Unity meldt een pointergebeurtenis op dit UI-element. | |
 
-### Vergelijken met een variabelenbuffer
+### Vergelijkingen met een variabelenbuffer [#variable-buffer-comparison]
 
-Kies bij Type voor `Buffer -> Static` als Value 2 een float is, of voor `Buffer -> Buffer` als Value 2 een andere buffer is. Kies bij Comparator uit `==`, `>=`, `>`, `<`, `<=` en `!=`. De vergelijking wordt telkens opnieuw uitgevoerd als Value 1 verandert.
+Kies bij Type voor `Buffer -> Static` om met een float in Value 2 te vergelijken, of voor `Buffer -> Buffer` om in Value 2 een andere buffer op te geven. De mogelijke waarden voor Comparator zijn `==`, `>=`, `>`, `<`, `<=` en `!=`. De component voert de vergelijking opnieuw uit bij elke wijziging van Value 1.
 
-### Invoertriggers
+### Invoertriggers [#input-triggers]
 
 | Instelling | Waarden |
 |---------|--------|
-| Interaction Filter | `Global` (altijd), `Hovering` (alleen terwijl je het object aanwijst, in de enum van het spel `Looking`), `Attached`, `Held`, `Sitting` (terwijl je op deze interactable zit). |
-| Interaction Input | Toetsen `A` tot en met `Z`, `Alpha0` tot en met `Alpha9` (standaard `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` en de abstracte invoeropties `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
-| Interaction Input Modifier | Vlaggen `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. |
+| Interaction Filter | `Global` (altijd), `Hovering` (alleen zolang de speler het object aanwijst, in de enum van het spel `Looking`), `Attached`, `Held` en `Sitting` (terwijl de speler op deze interactable zit). |
+| Interaction Input | Toetsen `A` tot en met `Z`, `Alpha0` tot en met `Alpha9` (met `Alpha0` als standaard), `LeftShift`, `RightShift`, `LeftControl`, `RightControl` en `Space`. De abstracte invoeropties zijn `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` en `InputRightClick`. |
+| Interaction Input Modifier | Beschikbare vlaggen zijn `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` en `RightAlt`. |
 
-## Acties
+## Acties [#actions]
 
-Elke trigger voert een lijst met acties uit. De meeste werken op de GameObjects in de lijst Targets.
+Bij activering doorloopt elke trigger de bijbehorende lijst met acties. De meeste acties gebruiken de GameObjects in Targets als doel.
 
-### Objecten en componenten
-
-| Actie | Instellingen | Effect |
-|--------|----------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Zet de doelobjecten aan of uit, of wisselt hun actieve status om. |
-| Set Component Active | Component Type, Set Component State | Zet op de doelobjecten de componenten van het gekozen type aan of uit, of wisselt hun actieve status om. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Maakt instanties van scèneobjecten of prefabs als kinderen van het bovenliggende object. Als dat veld leeg is, verschijnen ze op de oorsprong van de scène. Alleen voor werelden. |
-| Teleport Object | Target Location | Verplaatst en draait de doelobjecten naar de positie en rotatie van de opgegeven locatie. |
-| Delete Game Object | Target, To Destroy (Target of Children) | Vernietigt het doelobject of de onderliggende objecten. |
-
-### Speler
+### Objecten en componenten [#objects-and-components]
 
 | Actie | Instellingen | Effect |
 |--------|----------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporteert de speler naar de positie en rotatie van de opgegeven locatie. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Laat de speler zitten. Sitting Location is het uitgangspunt van de animatie. Exit Location bepaalt waar de speler bij het opstaan terechtkomt. Met Lock Controls gaat de besturingsinvoer naar een [CVR Movement Driver](cvr-movement-driver) of wielnaafcontroller hoger in de hiërarchie. |
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Activeert of deactiveert de doelobjecten of wisselt hun actieve toestand om. |
+| Set Component Active | Component Type, Set Component State | Activeert of deactiveert op de doelobjecten de componenten van het gekozen type of wisselt hun actieve toestand om. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Maakt instanties van scèneobjecten of prefabs aan onder het opgegeven bovenliggende object. Als Target Parent Object leeg is, verschijnen ze op de oorsprong van de scène. Deze actie is alleen beschikbaar in werelden. |
+| Teleport Object | Target Location | Geeft de doelobjecten de positie en rotatie van de opgegeven locatie. |
+| Delete Game Object | Target, To Destroy (Target of Children) | Vernietigt afhankelijk van To Destroy het doelobject of de onderliggende objecten. |
 
-:::note[Coming in public-nightly]
-Vanaf build 27075534 (2026-12-02) gebruikt elke actie Sit At Position de zitplaats die de actie zelf heeft aangemaakt. Als meerdere acties één Sitting Location deelden, kwam de speler vroeger telkens op de eerste zitplaats van dat object terecht. Daardoor kregen al die acties dezelfde Exit Location en zitanimatie. Bij acties op verschillende interactables gold dat ook voor de gebeurtenissen van de zitplaats.
+### Speler [#player]
+
+| Actie | Instellingen | Effect |
+|--------|----------|--------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Verplaatst de speler naar de opgegeven locatie met de bijbehorende rotatie. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Laat de speler plaatsnemen. Sitting Location is het uitgangspunt van de zitanimatie en Exit Location bepaalt waar de speler bij het opstaan terechtkomt. Met Lock Controls gaat de invoer voor de voertuigbediening naar een [CVR Movement Driver](cvr-movement-driver) of CVR Wheel Hub Controller boven de zitplaats in de hiërarchie. |
+
+:::note[Vooruitblik op public-nightly]
+Sinds build 27075534 (2026-12-02) gebruikt elke Sit At Position-actie de zitplaats die de actie zelf aanmaakt. Als meerdere acties dezelfde Sitting Location gebruikten, nam de speler voorheen altijd plaats op de eerste zitplaats van dat object. Daardoor golden de Exit Location en zitanimatie van die eerste zitplaats voor al die acties. Als de acties op verschillende interactables stonden, gold dat ook voor de gebeurtenissen van die zitplaats.
 :::
 
-:::note[Coming in public-nightly]
-Vanaf build 27075534 (2026-12-02) zien andere spelers de zitanimatie die je bij Overwrite Sit Animation hebt ingesteld. Hun client zet de clip van de zitplaats in het slot `LocSitting` van je avatar en doet dat opnieuw als je avatar wordt geladen of verandert terwijl je zit. Als je zittend een emote afspeelt en hun client geen actieve zitplaats voor je vindt, bijvoorbeeld omdat die ontbreekt, ongeldig is of uitstaat, volgt je avatar de pose die je doorstuurt. Zo blijft de avatar niet hangen in een toestand waarin die alleen de animatie afspeelt.
+:::note[Vooruitblik op public-nightly]
+Sinds build 27075534 (2026-12-02) is de met Overwrite Sit Animation ingestelde zitanimatie ook zichtbaar voor andere spelers. Hun clients passen de clip van de zitplaats toe op het slot `LocSitting` van de avatar van de zittende speler en herhalen dat als de avatar tijdens het zitten wordt geladen of verandert. Speelt de zittende speler een emote af en kan de andere client geen actieve zitplaats vinden, bijvoorbeeld omdat die ontbreekt, ongeldig is of uitstaat, dan volgt de avatar de doorgestuurde pose en blijft die niet in een toestand waarin alleen de animatie wordt afgespeeld.
 :::
 
-### Animator
+### Animator [#animator]
 
-Elke Animator-actie gebruikt de eerste Animator op elk doelobject en de parameter die je bij Parameter Name opgeeft.
-
-| Actie | Instellingen | Effect |
-|--------|----------|--------|
-| Set Animator Float / Bool / Int Value | Value | Stelt de parameter in. |
-| Set Animator Trigger | | Activeert een triggerparameter. Gebruik Set Animator Bool Value om die weer te wissen. |
-| Toggle Animator Bool Value | | Keert een bool om. |
-| Set Animator Float / Int Random | Min Value, Max Value | Kiest een willekeurige waarde binnen het bereik. |
-| Set Animator Bool Random | True Chance (0.0 tot 1.0) | Kiest willekeurig een boolwaarde. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Kopieert de waarde uit een variabelenbuffer. |
-| Set Animator Bool / Int / Float By APF | | Stelt de parameter in op de APF-waarde die de trigger liet afgaan. |
-
-### Variabelen, APF en eigenschappen
+Elke Animator-actie werkt met de eerste Animator op elk doelobject en met de parameter die bij Parameter Name is opgegeven.
 
 | Actie | Instellingen | Effect |
 |--------|----------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 of Min/Max, Result | Berekent `Value 1 op Value 2` en schrijft de uitkomst naar de buffer bij Result. Je kunt kiezen uit `+`, `-`, `*`, `÷`, `mod`, `pow` en `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Slaat de binnenkomende APF-waarde op in een buffer. |
-| Update APF Trigger | Key | Laat elke On APF Trigger afgaan die op deze sleutel luistert. |
-| Update APF Bool / Int / Float | Key, Set via (Static of Variable Buffer), Value | Stuurt een waarde naar de bijbehorende On APF ... Change-triggers. |
-| Update APF String | Key, Set via (Static of Property), Value of Target + Component + Property | Stuurt een vaste tekenreeks of leest die uit een eigenschap van een component. |
-| Set Property By APF | Target, Component, Property | Schrijft de binnenkomende APF-waarde naar een eigenschap van een component. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Schrijft de waarde uit een buffer naar een openbare eigenschap of een openbaar veld van een component. Velden die voor deze actie verborgen zijn, zoals de animeerbare velden van [CVR Global Material Property Updater](cvr-global-material-property-updater), verschijnen niet in de lijst. |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Wijzigt een gesynchroniseerde waarde op de bovenliggende [CVR Spawnable](cvr-spawnable). |
+| Set Animator Float / Bool / Int Value | Value | Schrijft Value naar de gekozen parameter. |
+| Set Animator Trigger | | Activeert een triggerparameter. Maak de activering ongedaan met Set Animator Bool Value. |
+| Toggle Animator Bool Value | | Wisselt de booleaanse waarde om tussen waar en onwaar. |
+| Set Animator Float / Int Random | Min Value, Max Value | Stelt de parameter in op een willekeurige waarde binnen het opgegeven bereik. |
+| Set Animator Bool Random | True Chance (0.0 tot 1.0) | Kiest willekeurig tussen waar en onwaar. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Neemt de waarde van de variabelenbuffer over in de parameter. |
+| Set Animator Bool / Int / Float By APF | | Neemt de APF-waarde die de trigger activeerde over in de parameter. |
 
-### Audio, aanroepen en pagina’s
+### Variabelen, APF en eigenschappen [#variables-apf-and-properties]
 
 | Actie | Instellingen | Effect |
 |--------|----------|--------|
-| Play Audio / Stop Audio | Audio Source | Start of stopt de audiobron. |
-| Method Call | Custom Event | Roept een UnityEvent aan. Alleen aanroepen naar doelobjecten op de toelatingslijst voor gebeurtenissen worden uitgevoerd. Doelobjecten in prefabs worden overgeslagen. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Roept een globale functie aan in een script van [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Opent de detailpagina bij die ID. Deze acties delen een globale wachttijd van 3 seconden. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 of Min/Max, Result | Voert de bewerking `Value 1 op Value 2` uit en slaat de uitkomst op in de buffer bij Result. De beschikbare operatoren zijn `+`, `-`, `*`, `÷`, `mod`, `pow` en `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Vult de opgegeven buffer met de ontvangen APF-waarde. |
+| Update APF Trigger | Key | Activeert elke trigger van het type On APF Trigger die op de opgegeven sleutel reageert. |
+| Update APF Bool / Int / Float | Key, Set via (Static of Variable Buffer), Value | Geeft een waarde door aan de On APF ... Change-triggers met dezelfde sleutel. |
+| Update APF String | Key, Set via (Static of Property), Value of Target + Component + Property | Verstuurt een tekenreeks die als vaste waarde is opgegeven of uit een componenteigenschap wordt uitgelezen. |
+| Set Property By APF | Target, Component, Property | Stelt de componenteigenschap in op de ontvangen APF-waarde. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Neemt de bufferwaarde over in een openbare eigenschap of een openbaar veld van een component. Velden die voor deze actie verborgen zijn, zoals de animeerbare velden van [CVR Global Material Property Updater](cvr-global-material-property-updater), ontbreken in de lijst. |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Past een gesynchroniseerde waarde van de bovenliggende [CVR Spawnable](cvr-spawnable) aan. |
 
-De actie Display Instance Detail Page bestaat nog in het spel. De CCK biedt die optie niet meer aan.
+### Audio, aanroepen en pagina’s [#audio-calls-and-pages]
 
-## Props en werelden
+| Actie | Instellingen | Effect |
+|--------|----------|--------|
+| Play Audio / Stop Audio | Audio Source | Start of stopt het afspelen via de opgegeven Audio Source. |
+| Method Call | Custom Event | Roept een UnityEvent aan. Alleen aanroepen naar doelen op de toelatingslijst voor gebeurtenissen worden uitgevoerd. Doelen in prefabs worden altijd overgeslagen. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Roept in het script van een [CVR Lua Client Behaviour](cvr-lua-client-behaviour) een globale functie aan. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Opent de detailpagina die bij het opgegeven ID hoort. Voor deze acties geldt samen een globale afkoeltijd van 3 seconden. |
 
-De CCK geeft voor elke trigger en actie aan of die in werelden, in props of in beide is toegestaan. De Inspector waarschuwt bij keuzes die niet zijn toegestaan. Het spel filtert triggers en acties ook bij het laden van een prop.
+Display Instance Detail Page is nog aanwezig in het spel, maar de CCK biedt de actie niet meer aan.
 
-Een prop behoudt alleen On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, de vijf APF-triggers en On State Machine Enter/Exit. Het spel verwijdert de overige triggers, waaronder botsingen, timers, aanwijzen, pointers en Unity UI-pointergebeurtenissen. Het zet bovendien het uitvoertype van elke trigger op Local Not Networked en verwijdert acties van het type Spawn Object.
+## Props en werelden [#props-versus-worlds]
 
-## Zie ook
+De CCK geeft per trigger en actie aan of die is toegestaan in werelden, in props of in beide. De Inspector waarschuwt als een keuze buiten het toegestane contenttype valt. Ook het spel past een filter toe wanneer het een prop laadt.
 
-Zie [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) en [CVR Pickup Object](cvr-pickup-object).
+In een prop blijven alleen On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, de vijf APF-triggers en On State Machine Enter/Exit behouden. Het spel verwijdert alle overige triggers, waaronder die voor botsingen, timers, aanwijzen, pointers en pointergebeurtenissen van Unity UI. Het stelt het uitvoertype van elke trigger bovendien in op Local Not Networked en verwijdert alle Spawn Object-acties.
 
-## Bron
+## Verwante onderwerpen [#related]
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` en `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` in `Assembly-CSharp.dll`. De Inspector-code staat in `ABI.CCK.Components.CCK_CVRInteractableEditor` in `Assembly-CSharp-Editor.dll`.
+[CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) en [CVR Pickup Object](cvr-pickup-object).
+
+## Bron [#source]
+
+`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` en `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` staan in `Assembly-CSharp.dll`. De editorklasse voor de Inspector, `ABI.CCK.Components.CCK_CVRInteractableEditor`, staat in `Assembly-CSharp-Editor.dll`.

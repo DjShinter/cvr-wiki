@@ -1,93 +1,93 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "Añade a un mundo de ChilloutVR iluminación global mediante cosenos transformados linealmente (LTCGI) y permite controlarla durante la ejecución."
+description: "Incorpora a un mundo de ChilloutVR la iluminación global mediante cosenos transformados linealmente (LTCGI) y permite controlarla durante la ejecución."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
 sourceHash: "8c671df73324"
 ---
 
-Añade CVR LTCGI Adapter a tu mundo si quieres que las pantallas y los reproductores de video actúen como luces de área con [LTCGI](https://ltcgi.dev/). Al compilar, el CCK copia los datos de LTCGI Controller al adaptador. En el juego, LTCGI se reconstruye a partir de esa copia.
+CVR LTCGI Adapter permite usar pantallas y reproductores de video como fuentes de iluminación de área en un mundo mediante [LTCGI](https://ltcgi.dev/). Durante la compilación, el CCK copia al adaptador los datos del LTCGI Controller. El juego usa esa copia para reconstruir el entorno de ejecución de LTCGI.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-:::caution[Use the compatible LTCGI fork]
-El editor del CCK apunta a una bifurcación de LTCGI (`https://github.com/kafeijao/ltcgi/`) y los botones de instalación del Inspector usan ese paquete. Puedes descargar las versiones en [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest).
+:::caution[Versión compatible de LTCGI]
+El editor del CCK está configurado para usar una bifurcación de LTCGI (`https://github.com/kafeijao/ltcgi/`), que es la que instalan los botones del Inspector. Las versiones publicadas se encuentran en la [página de descargas de la bifurcación](https://github.com/kafeijao/ltcgi/releases/latest).
 :::
 
-## Configuración
+## Configuración [#setup]
 
-El Inspector te guía por cada paso.
+El Inspector indica cómo completar cada paso de la configuración.
 
-1. Añade **ChilloutVR/CVR LTCGI Adapter** a cualquier GameObject. Si LTCGI aún no está en el proyecto, el Inspector muestra la sección **Missing LTCGI** con un error que indica que no se encontró.
-2. Si aún no tienes el paquete `at.pimaker.ltcgi`, haz clic en **Import LTCGI via UPM** para instalarlo. Si falla la instalación, por ejemplo, porque no tienes git instalado, usa **Download Unity 2021 LTCGI UnityPackage** e importa el paquete manualmente. **Open LTCGI Repo** abre el repositorio de la bifurcación.
-3. Una vez instalado LTCGI, el Inspector avisa que no hay un LTCGI Controller en la escena.
-4. Haz clic en **Create LTCGI Controller** para añadir el controlador al mismo GameObject a partir de `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`.
-5. Configura LTCGI Controller como de costumbre. Por ejemplo, asígnale la textura de tu reproductor de video.
+1. Añadir **ChilloutVR/CVR LTCGI Adapter** a cualquier GameObject. Si LTCGI aún no está en el proyecto, el Inspector muestra la sección **Missing LTCGI** con un mensaje de error que indica que no se encontró el paquete.
+2. Hacer clic en **Import LTCGI via UPM** para instalar el paquete `at.pimaker.ltcgi` si todavía falta en el proyecto. Si la instalación falla, por ejemplo, porque git no está instalado, se puede usar **Download Unity 2021 LTCGI UnityPackage** e importar el paquete manualmente. El botón **Open LTCGI Repo** abre el repositorio de la bifurcación.
+3. Una vez instalado LTCGI, el Inspector avisa de que no hay ningún LTCGI Controller en la escena.
+4. Hacer clic en **Create LTCGI Controller** para añadir el controlador al mismo GameObject a partir de `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`.
+5. Configurar el LTCGI Controller como de costumbre, por ejemplo, asignándole la textura del reproductor de video.
 
-Usa un solo adaptador por escena. Si añades otro, un cuadro de diálogo te ofrece eliminar el nuevo y resaltar el que ya existe. El proceso de compilación también te avisa si encuentra más de uno.
+Se debe usar un solo adaptador por escena. Si se añade otro, aparece un cuadro de diálogo que ofrece eliminar el nuevo y resaltar el que ya estaba en la escena. El proceso de compilación también avisa si detecta más de un adaptador.
 
-## Paso de compilación
+## Fase de compilación [#build-step]
 
-Desde CCK 4.0.3-Preview.2-WASM, el procesador de compilación de mundos `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` rellena el adaptador cada vez que compilas un mundo, salvo en las compilaciones de prueba de Play Mode. CCK 4.0.2 Preview.3-Wasm.44 ya incluía este paso en el código del editor del adaptador, pero nunca se ejecutaba. Si subiste un mundo con esa versión y LTCGI nunca se activa, actualiza el CCK y vuelve a compilar.
+A partir de CCK 4.0.3-Preview.2-WASM, el procesador de compilación de mundos `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` rellena el adaptador en cada compilación de un mundo, salvo en la compilación de prueba de Play Mode. CCK 4.0.2 Preview.3-Wasm.44 ya incluía ese paso en el código del editor del adaptador, aunque nunca se llegaba a ejecutar. Si LTCGI nunca se activa en un mundo que se subió con esa versión, hay que actualizar el CCK y volver a compilar el mundo.
 
-El paso solo se ejecuta si está definido `LTCGI_INCLUDED` y la escena tiene un LTCGI Controller. Actualiza los materiales de LTCGI y genera los arreglos de texturas de LOD si el controlador tiene activo `PrecomputeOnBuild`. El controlador necesita un `LTCGI_UdonAdapter` en el mismo GameObject. Si falta, el proceso se detiene y registra una advertencia de que LTCGI no funcionará. Si está presente, el proceso toma el primer CVR LTCGI Adapter de la escena o, si no hay ninguno, añade uno junto a `LTCGI_UdonAdapter`. Luego cambia `version` a `V1`, copia los datos a `serializedDataV1` y registra la versión del paquete.
+Esta fase solo se ejecuta si está definido el símbolo del preprocesador `LTCGI_INCLUDED` y la escena contiene un LTCGI Controller. El procesador actualiza los materiales de LTCGI y, si el controlador tiene activado `PrecomputeOnBuild`, genera los arreglos de texturas de LOD. Para continuar, el controlador necesita un `LTCGI_UdonAdapter` en el mismo GameObject. Si falta, el procesador registra una advertencia de que LTCGI no funcionará y se detiene. Si está presente, el procesador usa el primer CVR LTCGI Adapter de la escena o, si no hay ninguno, añade uno junto al `LTCGI_UdonAdapter`. A continuación, establece `version` en `V1`, copia los datos a `serializedDataV1` y registra la versión del paquete.
 
-## Campos
+## Campos [#fields]
 
-El proceso de compilación rellena estos campos automáticamente.
+El procesador rellena estos campos al compilar, por lo que no hace falta editarlos manualmente.
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `version` | `Versions` | Versión del formato de datos. Su valor es `Invalid` (0) hasta que la compilación lo cambia a `V1` (1). |
-| `ltgciVersion` | `string` | Versión instalada del paquete `at.pimaker.ltcgi`, registrada durante la compilación. |
-| `serializedDataV1` | `DataV1` | Copia de los datos que usa el controlador de LTCGI durante la ejecución. |
+| `version` | `Versions` | Versión del formato de datos. Se mantiene en `Invalid` (0) hasta que el procesador le asigna `V1` (1) durante la compilación. |
+| `ltgciVersion` | `string` | Versión del paquete `at.pimaker.ltcgi` instalado, que se registra al compilar. |
+| `serializedDataV1` | `DataV1` | Copia de los datos de entrada que usa el LTCGI Controller durante la ejecución. |
 
-`DataV1` guarda los datos que LTCGI necesita durante la ejecución. Incluye los renderizadores habilitados para LTCGI, los mapas de luz predeterminados y los de cada renderizador con sus vectores ST, las máscaras de avatares y renderizadores, el multiplicador de los mapas de luz, los GameObject y las transformaciones de las pantallas, y los recuentos de pantallas (total, con máscara, con máscara para avatares y dinámicas). También incluye dos texturas LUT, las texturas de LOD, cuatro arreglos estáticos de texturas de LOD, cuatro arreglos de vértices de pantalla, datos adicionales, la textura de variables uniformes estáticas y la entrada `CustomRenderTexture` para el desenfoque.
+`DataV1` reúne los datos que LTCGI necesita durante la ejecución. Para la iluminación, guarda los renderizadores habilitados para LTCGI, los mapas de luz predeterminados y los de cada renderizador con sus vectores ST, las máscaras de avatares y renderizadores, y el multiplicador de los mapas de luz. De las pantallas conserva los GameObject y sus transformaciones, el número total de pantallas y los recuentos de las que tienen máscara, las que tienen máscara para avatares y las dinámicas. También guarda las dos texturas LUT, las texturas de LOD y cuatro arreglos estáticos de texturas de LOD, cuatro arreglos de vértices de pantalla, datos adicionales, la textura de variables uniformes estáticas y la entrada `CustomRenderTexture` que se usa para el desenfoque.
 
-## Durante la ejecución
+## Comportamiento durante la ejecución [#runtime]
 
-Al cargar el mundo, el juego comprueba `version`. Si vale `V1`, el juego añade un componente de ejecución de LTCGI al mismo GameObject y lo rellena con los datos de `serializedDataV1`. Para cualquier otra versión, registra una advertencia y elimina el adaptador.
+Al cargar el mundo, el juego comprueba `version`. Si encuentra `V1`, añade al mismo GameObject el componente que ejecuta LTCGI y lo inicializa con los datos de `serializedDataV1`. Para cualquier otra versión, registra una advertencia y retira el adaptador.
 
-Puedes llamar a estos dos métodos públicos desde UnityEvents, por ejemplo, desde un botón de interfaz o un [CVR Interactable](cvr-interactable). LTCGI funciona aunque no uses estos métodos.
+Los dos métodos públicos de la tabla se pueden invocar desde un UnityEvent, por ejemplo, a través de un botón de la interfaz o de un [CVR Interactable](cvr-interactable). Ambos son opcionales para el funcionamiento de LTCGI.
 
 | Método | Descripción |
 |--------|-------------|
-| `SetGlobalState(bool state)` | Activa o desactiva LTCGI de forma global. Para mejorar el rendimiento, cambia también a materiales que tengan LTCGI desactivado. |
-| `SetVideoTexture(Texture texture)` | Cambia la textura de video que se usa en tiempo real. Es una operación relativamente costosa, así que llama al método solo cuando cambie la fuente. |
+| `SetGlobalState(bool state)` | Activa o desactiva LTCGI de forma global. Para obtener el mejor rendimiento, conviene sustituir también los materiales por otros con LTCGI desactivado. |
+| `SetVideoTexture(Texture texture)` | Cambia la textura de entrada para el video en tiempo real. Como la operación tiene un costo apreciable, este método solo se debe invocar cuando cambia la fuente. |
 
-Si LTCGI está instalado, el editor reenvía ambas llamadas al LTCGI Controller de la escena. Así puedes probarlas en Play Mode.
+Si LTCGI está instalado en el proyecto, el editor reenvía las llamadas a ambos métodos al LTCGI Controller de la escena, lo que permite probarlos en Play Mode.
 
-## LTCGI en avatares
+## LTCGI en avatares [#ltcgi-on-avatars]
 
-Algunos shaders, como Poiyomi, admiten LTCGI, pero solo muestran la opción si el paquete LTCGI está instalado en el proyecto. Como el impacto de LTCGI en el rendimiento es apreciable, ofrece a los jugadores una opción para desactivarlo en tu avatar.
+Algunos shaders, como Poiyomi, admiten LTCGI, aunque solo muestran la opción cuando el paquete está instalado en el proyecto. Como LTCGI tiene un costo apreciable en el rendimiento, conviene incluir en el avatar una opción para que cada jugador pueda desactivarlo.
 
-## Desinstalación del paquete LTCGI
+## Desinstalación del paquete LTCGI [#removing-the-ltcgi-package]
 
-1. Abre **Window > Package Manager**, selecciona el paquete LTCGI y haz clic en **Remove**.
-2. Si después aparecen errores de compilación, abre **Edit > Project Settings > Player**, busca **Scripting Define Symbols** y elimina `LTCGI_INCLUDED`.
+1. Abrir **Window > Package Manager**, seleccionar el paquete LTCGI y hacer clic en **Remove**.
+2. Abrir **Edit > Project Settings > Player** si aparecen errores de compilación tras la desinstalación. En esa sección, buscar **Scripting Define Symbols** y quitar `LTCGI_INCLUDED`.
 
-## Solución de problemas
+## Solución de problemas [#troubleshooting]
 
-### Paquete LTCGI incompatible
+### ¿Por qué aparece un error sobre loadedSceneCount al compilar? [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-La versión de LTCGI que instalaste es incompatible con el CCK. Elimínala desde Package Manager e instala la versión compatible de la bifurcación.
+El error indica que la versión instalada de LTCGI no es compatible con el CCK. Para resolverlo, se desinstala el paquete desde Package Manager y se instala la versión compatible de la bifurcación.
 
-### Instalación dañada o incompleta
+### ¿Por qué no se encuentra LTCGI_UdonAdapter al compilar? [#broken-or-incomplete-installation]
 
 ```text
 CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-Este error aparece cuando `LTCGI_INCLUDED` está definido y falta el paquete. Instala LTCGI o elimínalo por completo siguiendo los pasos anteriores.
+El error aparece cuando el símbolo `LTCGI_INCLUDED` sigue definido y falta el paquete. Se puede resolver instalando LTCGI o desinstalándolo por completo mediante el procedimiento anterior.
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) y [CVR Video Player](cvr-video-player).
+[CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater) y [CVR Video Player](cvr-video-player).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRLTCGIAdapter` y `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` en `Assembly-CSharp.dll`, y el código del editor en el espacio de nombres `ABI.CCK.Components` y el procesador `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` en `Assembly-CSharp-Editor.dll`.
+Las clases `ABI.CCK.Components.CVRLTCGIAdapter` y `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` están en `Assembly-CSharp.dll`. El código del editor, en el espacio de nombres `ABI.CCK.Components`, y el procesador `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` están en `Assembly-CSharp-Editor.dll`.

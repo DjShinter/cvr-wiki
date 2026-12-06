@@ -1,16 +1,16 @@
 ---
 title: "CVR Description"
-description: "Komponent dostępny tylko w edytorze, który pokazuje sformatowany opis, ikonę i opcjonalny link w panelu Inspector."
+description: "Wyświetla w panelu Inspector sformatowaną notatkę z ikoną i opcjonalnym linkiem. Działa tylko w edytorze."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-`CVRDescription` to notatka, którą możesz zostawić na obiekcie GameObject dla siebie lub dla osób korzystających z twojego prefabu. Komponent istnieje tylko w edytorze i jest usuwany z zawartości podczas kompilacji przed przesłaniem.
+Komponent `CVRDescription` pozwala zapisać na obiekcie GameObject notatkę dla autora lub osób korzystających z prefabu. Notatka jest dostępna tylko w edytorze, ponieważ CCK usuwa komponent podczas budowania zawartości przed jej przesłaniem.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Tylko w edytorze" variant="note" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,17 +19,17 @@ sourceHash: "cdc9b67631e6"
 | `type` | `int` | Ikona obok notatki. Dostępne wartości to `0` None, `1` Info, `2` Warning i `3` Error. Etykieta w panelu Inspector to Icon Type. |
 | `locked` | `bool` | Przy wartości `true` panel Inspector wyświetla gotową notatkę zamiast pól edycji. |
 
-## Działanie
+## Działanie [#behaviour]
 
-Gdy notatka jest odblokowana, panel Inspector pokazuje pole opisu, pole na adres URL, listę ikon i przycisk **Lock info**. Po zablokowaniu widzisz opis z wybraną ikoną w polu pomocy. Jeśli ustawisz `url`, pojawi się też przycisk **Read more about this topic**, który otwiera link. Żeby ponownie zmienić `locked`, przełącz panel Inspector na tryb Debug, ponieważ edytor nie pokazuje przycisku odblokowania.
+Dopóki notatka jest odblokowana, panel Inspector wyświetla pole tekstowe opisu, pole adresu URL, listę rozwijaną z ikonami i przycisk **Lock info**. Po zablokowaniu panel pokazuje opis w polu pomocy z wybraną ikoną. Jeśli pole `url` jest uzupełnione, pojawia się też przycisk **Read more about this topic**, który otwiera podany link. Aby ponownie zmienić wartość `locked`, przełącz panel Inspector w tryb Debug, ponieważ w zwykłym widoku nie ma przycisku odblokowania.
 
-Komponent implementuje interfejs znacznikowy CCK dla komponentów dostępnych tylko w edytorze (`ICCKEditorOnly`). Walidacja go pomija, a kompilacja usuwa go przed przesłaniem. Notatka nigdy nie trafia do gry.
+Komponent implementuje interfejs znacznikowy CCK (`ICCKEditorOnly`), który wskazuje, że jest dostępny tylko w edytorze. CCK pomija go podczas walidacji i usuwa w trakcie budowania przed przesłaniem zawartości, więc komponent nigdy nie trafia do gry.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CCK Build Action](build-action).
+[CCK Build Action](build-action)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 | Typ | Zestaw |
 |------|----------|

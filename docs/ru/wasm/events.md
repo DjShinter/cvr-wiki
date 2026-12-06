@@ -1,16 +1,16 @@
 ---
 title: События
-description: События Unity, физики, рендеринга и CVR, которые может обрабатывать WasmBehaviour. Какие события не срабатывают и в каком порядке вызываются обработчики.
+description: События Unity и CVR, доступные WasmBehaviour, в том числе события физики и рендеринга. Порядок вызова обработчиков и события, которые игра не отправляет.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-Компонент WasmBehaviour получает событие, если у него есть метод экземпляра с именем одного из значений перечисления `UnityEvents` или `GameEvents`. При сборке методы находятся с помощью рефлексии, и скрипт получает только те события, для которых вы задали обработчики. У шести событий Unity есть только заглушки, и они никогда не срабатывают. CVR добавляет события завершения фазы (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`). Они срабатывают, когда все скрипты Unity и CVR закончили соответствующую фазу.
+Чтобы компонент WasmBehaviour получал событие, в нём должен быть метод экземпляра, имя которого совпадает с одним из значений перечисления `UnityEvents` или `GameEvents`. При сборке CCK находит такие методы с помощью рефлексии, поэтому скрипту передаются только события, для которых определены обработчики. Шесть событий Unity представлены заглушками и никогда не срабатывают. Кроме того, CVR добавляет события завершения фазы (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`), которые срабатывают после того, как все скрипты Unity и CVR закончат соответствующую фазу.
 
-## Как определяются обработчики
+## Поиск обработчиков [#how-detection-works]
 
-При сборке CCK методы `WasmBuildProcessor.ScanForUnityEvents` и `ScanForGameEvents` перебирают значения перечислений `UnityEvents` и `GameEvents` и ищут метод с каждым из этих имён.
+При сборке CCK методы `WasmBuildProcessor.ScanForUnityEvents` и `ScanForGameEvents` перебирают значения перечислений `UnityEvents` и `GameEvents` и для каждого значения ищут одноимённый метод.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,11 +20,11 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Этот фрагмент взят из `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). Поиск идёт только по имени, и в исходном коде это отмечено как известная недоработка. Обнаруживаются и открытые, и закрытые методы. Типы параметров при поиске не проверяются, поэтому метод с подходящим именем может получить аргументы неподходящего типа. Используйте сигнатуры в точности как в таблицах ниже.
+В этом фрагменте `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`) видно, что при поиске учитывается только имя метода. В исходном коде это ограничение отмечено как TODO. CCK находит и публичные, и закрытые методы, но не проверяет типы параметров, поэтому при совпадении имени метод может получить аргументы неподходящих типов. Используйте сигнатуры из таблиц ниже без изменений.
 
-Битовая маска обнаруженных событий хранится в поле `WasmBehaviourInfo.definedEvents` каждого компонента. Объединение масок `definedGameEvents` всех компонентов на корневом объекте контента сохраняется в `WasmVMAnchor.definedGameEvents`. При настройке виртуальной машины `WasmVM.InitializeEvents` подписывается только на делегаты `WasmGameEvents`, вошедшие в объединённую маску. Компонент `WasmRuntimeBehaviour` добавляет компоненты `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder` и другие) только для событий Unity, у которых есть обработчики. События без обработчиков не требуют ресурсов во время выполнения.
+CCK записывает битовую маску найденных событий в поле `WasmBehaviourInfo.definedEvents` каждого компонента, а маски `definedGameEvents` всех компонентов на корневом объекте контента объединяет в `WasmVMAnchor.definedGameEvents`. При инициализации виртуальной машины `WasmVM.InitializeEvents` подписывается только на делегаты `WasmGameEvents`, соответствующие флагам в общей маске. Для событий Unity компонент `WasmRuntimeBehaviour` добавляет компоненты пересылки `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder` и другие) только при наличии соответствующих обработчиков. Благодаря этому события, которые скрипт не обрабатывает, не расходуют ресурсы во время выполнения.
 
-## События жизненного цикла Unity
+## События жизненного цикла Unity [#unity-lifecycle-events]
 
 | Событие | Сигнатура | Примечания |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnBeforeSerialize` | `void OnBeforeSerialize()` | Перед сохранением снимка состояния. |
 | `OnAfterDeserialize` | `void OnAfterDeserialize()` | После восстановления состояния. |
 
-### События завершения фазы
+### События завершения фазы [#post-phase-events]
 
 | Событие | Сигнатура | Описание |
 | --- | --- | --- |
@@ -47,9 +47,9 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `PostLateUpdate` | `void PostLateUpdate()` | После всех вызовов `LateUpdate`, включая локальную IK аватара и сетевую IK. Здесь лучше всего считывать итоговую позу игрока. |
 | `PostFixedUpdate` | `void PostFixedUpdate()` | После всех вызовов `FixedUpdate`. |
 
-События CVR позволяют скрипту WASM выполнить действия в самом конце фазы. Нюанс с аддитивно загруженными сценами описан в разделе [«Порядок выполнения»](#execution-order).
+Эти события добавлены в CVR, чтобы скрипт WASM мог выполнить действие после всей остальной работы в соответствующей фазе. Особенность их вызова в аддитивно загруженных сценах описана в разделе [«Порядок выполнения»](#execution-order).
 
-## События физики
+## События физики [#physics-events]
 
 | Событие | Сигнатура | Примечания |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## События рендеринга
+## События рендеринга [#rendering-events]
 
 | Событие | Сигнатура |
 | --- | --- |
@@ -84,7 +84,7 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## События мыши
+## События мыши [#mouse-events]
 
 | Событие | Сигнатура |
 | --- | --- |
@@ -96,9 +96,11 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-CCK распознаёт эти имена, но в текущей сборке игры события мыши не отправляются ни для одного типа контента ни в режиме без VR, ни в VR. Unity передаёт сообщения `OnMouse*` только компонентам, которые их реализуют. В игровом компоненте `WasmScripting.WasmRuntimeBehaviour` из `Assembly-CSharp.dll` нет ни этих обработчиков, ни компонентов для пересылки таких событий. Чтобы обработать нажатие, читайте `CVRInput.InteractRight` и `CVRInput.GripRight` и проверяйте попадание лучом из точки обзора. Пример есть в [руководстве по скриптам для предметов](prop-scripting.md#raycasting-from-a-prop). Можно также использовать `CVRInteractable` или кнопку интерфейса `Button`, вызывающую метод с атрибутом `[ExternallyVisible]`. См. [«Перенастройка событий Unity»](unity-events-rewiring.md).
+Хотя CCK распознаёт эти имена, в текущей сборке игры события мыши не передаются скриптам ни для одного типа контента. Это относится и к режиму без VR, и к режиму VR. Unity отправляет сообщения `OnMouse*` только компонентам, в которых есть соответствующие обработчики, а у игрового компонента `WasmScripting.WasmRuntimeBehaviour` из `Assembly-CSharp.dll` нет ни этих обработчиков, ни компонентов для пересылки таких событий.
 
-## События анимации, звука и Transform
+Для обработки нажатий считывайте `CVRInput.InteractRight` и `CVRInput.GripRight` и проверяйте попадание лучом из точки обзора, как показано в [руководстве по скриптам для предметов](prop-scripting.md#raycasting-from-a-prop). Можно также использовать `CVRInteractable` или кнопку `Button`, которая вызывает метод с атрибутом `[ExternallyVisible]`. Подробности приведены на странице [«Перенастройка событий Unity»](unity-events-rewiring.md).
+
+## События анимации, звука и Transform [#animation-audio-and-transform-events]
 
 | Событие | Сигнатура |
 | --- | --- |
@@ -108,9 +110,9 @@ CCK распознаёт эти имена, но в текущей сборке 
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## События игроков
+## События игроков [#player-events]
 
-Эти события срабатывают, когда любой игрок пересекает триггер или сталкивается с объектом внутри корневого объекта контента скрипта. Обработчик получает один аргумент, по которому нельзя узнать, какой триггер или коллайдер участвовал в событии. Если это нужно, используйте обработчик Unity `OnTriggerEnter(Collider)` на GameObject нужного триггера и проверяйте в нём, принадлежит ли коллайдер игроку.
+События триггеров и столкновений срабатывают для любого игрока, который пересекает триггер или сталкивается с объектом в иерархии корневого объекта контента скрипта. Обработчик получает только один аргумент, по которому нельзя определить, какой триггер или коллайдер участвовал в контакте. Если его нужно определить, используйте обработчик Unity `OnTriggerEnter(Collider)` на игровом объекте нужного триггера и проверяйте в нём, принадлежит ли вошедший коллайдер игроку.
 
 | Событие | Сигнатура |
 | --- | --- |
@@ -124,9 +126,9 @@ CCK распознаёт эти имена, но в текущей сборке 
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## События предметов
+## События предметов [#prop-events]
 
-События предметов передают дескриптор `Prop` и объект Unity типа `Collider` или `Collision`. Это помогает различать события, когда предмет входит в несколько триггеров внутри вашего контента.
+При пересечении триггера или столкновении обработчик получает дескриптор предмета `Prop` вместе с объектом Unity типа `Collider` или `Collision`. Так можно различать события, когда один и тот же предмет пересекает несколько триггеров в собственном контенте скрипта.
 
 | Событие | Сигнатура |
 | --- | --- |
@@ -139,14 +141,14 @@ CCK распознаёт эти имена, но в текущей сборке 
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## События порталов
+## События порталов [#portal-events]
 
 | Событие | Сигнатура |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## События сетевого обмена
+## События сетевого обмена [#networking-events]
 
 | Событие | Сигнатура | Примечания |
 | --- | --- | --- |
@@ -154,7 +156,7 @@ CCK распознаёт эти имена, но в текущей сборке 
 | `OnInputReady` | `void OnInputReady()` | Срабатывает на каждом кадре ввода. Передаётся через `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Перед вызовом хост копирует текущую структуру `CVRInputStruct` в память модуля WASM. Игра считывает переопределения, заданные через `CVRInput.Set*` внутри обработчика, только из виртуальной машины мира. См. [CVRInput](api/cvr-input.md). |
 | `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Срабатывает только в виртуальных машинах миров (`gameObject.scene.buildIndex == -1`). Передаётся через `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`. Этот вызов получает один аргумент, а в других вызовах передаётся список компонентов. Диспетчер модуля WASM передаёт событие каждому компоненту, в котором определён этот метод. |
 
-Для `OnReceiveMessage` поиска обработчика по имени нет. Подпишитесь на событие сами.
+Обработчик `OnReceiveMessage` по имени не обнаруживается, поэтому подпишитесь на это событие явно.
 
 ```csharp
 void Start()
@@ -173,21 +175,21 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-Хост передаёт входящие блоки данных экспортированной функции модуля `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` через `WasmVM.CallOnReceiveMessage`, а заглушка вызывает делегат из примера выше. Остальные подробности есть на странице [«Сетевой обмен»](networking.md).
+При получении блока данных хост передаёт его экспортированной функции модуля `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` через `WasmVM.CallOnReceiveMessage`, после чего заглушка вызывает делегат из примера. Остальная часть механизма описана на странице [«Сетевой обмен»](networking.md).
 
-## Отключённые события
+## Отключённые события [#explicitly-disallowed-events]
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` и `OnApplicationPause(bool)` объявлены как пустые заглушки в `WasmScripting.WasmBehaviour` внутри `#if !CVR_SCRIPTING_ENVIRONMENT`. Они компилируются в Unity, но во время выполнения события не отправляются, поэтому определять такие методы бесполезно. Для обработки событий жизненного цикла используйте `OnEnable`, `OnDisable` и `OnDestroy`.
+Методы `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` и `OnApplicationPause(bool)` объявлены в `WasmScripting.WasmBehaviour` как пустые заглушки внутри `#if !CVR_SCRIPTING_ENVIRONMENT`. Эти методы компилируются в Unity, но игра никогда не отправляет соответствующие события, так что определение обработчиков ничего не меняет. Для обработки событий жизненного цикла используйте `OnEnable`, `OnDisable` и `OnDestroy`.
 
-## Порядок выполнения
+## Порядок выполнения [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-Этот атрибут не меняет порядок выполнения ваших скриптов относительно Unity и других систем CVR. Для каждой фазы обновления и каждого игрового события, общего для виртуальной машины, хост делает один вызов и передаёт в нём дескрипторы всех активных компонентов из неупорядоченного множества. Порядок выполнения компонентов внутри одной виртуальной машины определяет среда выполнения модуля WASM, которой нет в справочных исходниках. Чтобы один компонент гарантированно сработал перед другим, вызовите второй из первого.
+Атрибут не влияет на то, когда скрипты выполняются по отношению к Unity и другим системам CVR. Для каждой фазы обновления и каждого игрового события, общего для виртуальной машины, хост одним вызовом передаёт дескрипторы всех активных компонентов, взятые из неупорядоченного множества. Внутри виртуальной машины очерёдность определяет среда выполнения модуля WASM, реализация которой не входит в справочные исходники. Избегайте зависимости от порядка выполнения компонентов. Если один компонент должен сработать после другого, вызовите его из того компонента, который должен сработать первым.
 
-### События завершения фазы и аддитивные сцены
+### События завершения фазы и аддитивные сцены [#post-phase-events-and-additive-scenes]
 
-Unity соблюдает порядок выполнения отдельно в каждой сцене. При аддитивной загрузке каждая сцена целиком отрабатывает свою фазу до перехода к следующей сцене.
+Unity применяет порядок выполнения отдельно для каждой сцены. Когда сцены загружены аддитивно, Unity завершает фазу в одной сцене, прежде чем начать её в следующей.
 
 | Очерёдность | Сцена | Что выполняется |
 | --- | --- | --- |
@@ -195,13 +197,13 @@ Unity соблюдает порядок выполнения отдельно в
 | 2 | Сцена удалённых аватаров, предметов и порталов (аддитивная) | `FixedUpdate`, затем `Update`, затем `LateUpdate` |
 | 3 | Локальный аватар и `CVRFrameDriver` | `FixedUpdate` вызывает `PostFixedUpdate` для всех подписчиков в порядке подписки, `Update` вызывает `PostUpdate`, `LateUpdate` вызывает `PostLateUpdate` |
 
-Это важно при считывании итоговой позы игрока. Только к моменту `PostLateUpdate` гарантированно применены и локальная IK аватара, и сетевая IK. В событиях завершения фазы также удобно записывать общее состояние, которое другая сцена прочитает на следующем кадре.
+Итоговую позу игрока считывают в `PostLateUpdate`, поскольку только к этому событию гарантированно отработали и локальная IK аватара, и сетевая IK. События завершения фазы подходят и для записи общего состояния, если другая сцена считывает его на следующем кадре.
 
-Большинству скриптов учитывать этот порядок не нужно. Если ваш скрипт зависит от него, загляните в [документацию Unity о порядке выполнения](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+Большинство скриптов от этой очерёдности не зависит. Если порядок вызова имеет значение, дополнительно сверьтесь с [документацией Unity о порядке выполнения](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Привязка событий интерфейса UnityEvent к методам скрипта
+## Привязка событий UnityEvent к методам скрипта [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Любой открытый метод `WasmBehaviour` можно назначить целью постоянного вызова `UnityEvent` в Unity, например для `Button.onClick` или `Slider.onValueChanged`. При сборке вызов перенастраивается на `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, который обращается к экспортированной функции `scripting_call_trigger_script_event*`. Подробности есть на странице [«Перенастройка событий Unity»](unity-events-rewiring.md). Поддерживаются следующие типы аргументов.
+В Unity любой публичный метод `WasmBehaviour` можно назначить целью постоянного вызова события `UnityEvent`, например `Button.onClick` или `Slider.onValueChanged`. При сборке постоянный вызов перенастраивается на `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, откуда управление передаётся экспортированной функции `scripting_call_trigger_script_event*`. Механизм описан на странице [«Перенастройка событий Unity»](unity-events-rewiring.md), а поддерживаемые типы аргументов приведены в таблице ниже.
 
 | Тип | Метод записи аргумента | Вызов события |
 | --- | --- | --- |
@@ -211,9 +213,9 @@ Unity соблюдает порядок выполнения отдельно в
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Постоянный вызов без аргумента превращается в `TriggerScriptEvent("Method")`.
+Если у постоянного вызова нет аргумента, при сборке он заменяется на `TriggerScriptEvent("Method")`.
 
-## Исходный код
+## Исходный код [#source]
 
 | Тип | Содержимое |
 | --- | --- |
@@ -223,8 +225,8 @@ Unity соблюдает порядок выполнения отдельно в
 | `WasmRuntimeBehaviour` | Обработчики Unity `MonoBehaviour`, которые передают события в виртуальную машину. |
 | `WasmVM` | `InitializeEvents`, методы `Call*` для отдельных событий, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
 
-Классы `*Forwarder` из `WasmScripting.Proxies` пересылают со стороны движка девять событий Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). Компонент `WasmRuntimeBehaviour` добавляет их по мере необходимости.
+Классы `*Forwarder` из `WasmScripting.Proxies` пересылают из движка девять событий Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). Компонент `WasmRuntimeBehaviour` подключает соответствующие компоненты пересылки по мере необходимости.
 
-## Смежные темы
+## См. также [#related]
 
-На странице [«Жизненный цикл среды выполнения»](runtime-lifecycle.md) показано, где виртуальная машина ищет экспортированную функцию каждого события. На странице [«Разрешения»](permissions.md) объясняется, почему вызов привязки из обработчика может вызвать исключение `WasmAccessDeniedException`. Привязка элементов интерфейса к методам скрипта описана на странице [«Перенастройка событий Unity»](unity-events-rewiring.md), а стоимость вызовов внутри обработчиков рассмотрена на странице [«Производительность»](performance.md).
+В разделе [«Жизненный цикл среды выполнения»](runtime-lifecycle.md) показано, где виртуальная машина ищет экспортированную функцию для каждого события, а в разделе [«Разрешения»](permissions.md) объясняется, почему обращение к привязке из любого обработчика может привести к исключению `WasmAccessDeniedException`. Подключение элементов интерфейса к методам скрипта описано в разделе [«Перенастройка событий Unity»](unity-events-rewiring.md), а затраты на вызовы внутри обработчиков рассматриваются в разделе [«Производительность»](performance.md).

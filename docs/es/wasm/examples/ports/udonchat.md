@@ -1,29 +1,29 @@
 ---
 title: Adaptación de UdonChat
-description: Adaptación del controlador principal y el manejador de eventos de UdonChat a CVR WASM. Usa llamadas directas a métodos y envíos explícitos por la red en lugar del despacho por nombre de EventReceiver.
+description: Adaptación a CVR WASM del controlador principal y el manejador de eventos de UdonChat, con llamadas directas a métodos y envíos explícitos por red en lugar del despacho por nombre de EventReceiver.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-La mecánica principal de UdonChat se puede trasladar directamente a CVR WASM. El script lee un `InputField`, difunde un mensaje de chat y lo muestra en un registro. En WASM, los scripts pueden llamar directamente a los métodos de otros scripts. La adaptación usa una referencia y una llamada al método en lugar del bus UdonStringEvent del paquete (`EventReceiver.SendEvent(name, payload)`). El teclado integrado de CVR permite introducir texto en el mundo sin adaptar los 13 scripts que registran las pulsaciones.
+La función principal de UdonChat se puede reproducir directamente en CVR WASM. El script lee el texto de un `InputField`, difunde el mensaje de chat y lo muestra en el registro. Como los scripts de WASM pueden llamar directamente a los métodos de otros scripts, la adaptación sustituye el bus de eventos UdonStringEvent del paquete (`EventReceiver.SendEvent(name, payload)`) por una referencia y una llamada al método. La entrada de texto que ofrece CVR de forma nativa hace innecesario adaptar el teclado del mundo y sus 13 scripts de seguimiento de pulsaciones.
 
-## Qué se puede adaptar
+## Alcance de la adaptación [#what-ports-and-what-doesnt]
 
 | Script de UdonChat | Estado de la adaptación |
 | --- | --- |
-| `ChatController` | Adaptado (`ChatController.cs`) |
-| `ChatEventHandler` | Adaptado (`ChatEventHandler.cs`), con llamadas directas y sin bus de eventos |
-| `UdonLogger` + `LoggerButtons` | Adaptados en `UdonChatLog.cs`, con un búfer circular más sencillo |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Se sustituyeron por llamadas directas |
-| `InWorldKeyboardManager` + 12 scripts de teclado | Usa el teclado integrado de CVR |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Quedaron fuera de la adaptación porque solo sirven para la interfaz del teclado |
+| `ChatController` | Adaptado en `ChatController.cs` |
+| `ChatEventHandler` | Adaptado en `ChatEventHandler.cs`, con llamadas directas que prescinden del bus de eventos |
+| `UdonLogger` + `LoggerButtons` | Integrados en `UdonChatLog.cs`, que usa un búfer circular más sencillo |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Eliminados. Las llamadas directas sustituyen al bus de eventos |
+| `InWorldKeyboardManager` y 12 scripts de teclado | Fuera de la adaptación. Se usa el teclado integrado de CVR |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Fuera de la adaptación porque solo intervienen en el funcionamiento de la interfaz del teclado |
 
-## Estrategia de adaptación
+## Estrategia de adaptación [#port-strategy]
 
-### Del despacho por nombre de EventReceiver a las llamadas directas
+### Llamadas directas en lugar del despacho por nombre de EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-UdonSharp carece de una API general de punteros a funciones o delegados que permita llamar a métodos entre comportamientos. Por eso, UdonChat despacha cada llamada mediante el nombre del método como cadena.
+Como UdonSharp no ofrece una API genérica de punteros a funciones o delegados para llamar a métodos entre comportamientos, UdonChat despacha las llamadas a partir de cadenas que contienen los nombres.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-En WASM, guarda una referencia y llama al método directamente.
+En WASM, basta con conservar una referencia al otro comportamiento para llamar al método directamente.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,22 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Red
+### Red [#networking]
 
-Para difundir el mensaje se llama a `Networking.SendMessage` con `loopback: true`. Así, quien lo envía también lo recibe y puede mostrarlo en su registro. El mensaje contiene `[byte tag, string text]`. `BufferWriter.Write(string)` agrega el indicador de valor nulo y el prefijo de longitud, y `BufferReader.Read(out string)` los lee. El nombre del autor se obtiene del argumento `sender` de la función de recepción. Como el nombre no se toma de los datos enviados, nadie puede publicar con el nombre de otra persona. Los clientes que reciben el mensaje también limitan el texto a `maxMessageLength`.
+El mensaje se difunde mediante una llamada explícita a `Networking.SendMessage` con `loopback: true`, de modo que el remitente también lo recibe y lo muestra en su registro. Los datos del mensaje tienen el formato `[byte tag, string text]`. Al escribir la cadena, `BufferWriter.Write(string)` añade el indicador de valor nulo y el prefijo de longitud, que `BufferReader.Read(out string)` recupera al leerla. Como el nombre del autor se obtiene del argumento `sender` del callback de recepción y no de los datos del mensaje, ningún jugador puede publicar con el nombre de otro. Los clientes receptores también recortan el texto a `maxMessageLength`.
 
-### Filtro de palabras bloqueadas
+### Filtro de palabras bloqueadas [#bad-word-filter]
 
-La adaptación conserva el filtro. Normaliza sustituciones habituales de letras por números (`1→i`, `3→e`, etc.), convierte el texto a minúsculas y busca cada palabra bloqueada con `IndexOf(..., OrdinalIgnoreCase)`. Todo esto ocurre en el cliente de quien envía el mensaje, antes de difundirlo.
+La adaptación conserva el filtro original. Antes de difundir el mensaje, el cliente del remitente normaliza sustituciones habituales de números por letras (`1→i`, `3→e`, etc.), pasa el texto a minúsculas y busca cada palabra bloqueada con `IndexOf(..., OrdinalIgnoreCase)`.
 
-## Configuración
+## Configuración [#wiring]
 
-1. Crea un Canvas con un `InputField` en el espacio del mundo para escribir, un `Text` para el registro y un `Button` para enviar.
-2. Agrega `ChatController` junto al `InputField`. Conecta `input` al `InputField` y `receiver` al `ChatEventHandler` del paso 4. Rellena el arreglo `badWords` en el Inspector.
-3. Configura el evento OnClick del botón de envío para que llame a `ChatController.OnSendClicked`.
-4. Agrega `ChatEventHandler` a un GameObject del mismo nivel y conecta su campo `logger` a un `UdonChatLog`.
-5. En `UdonChatLog`, conecta `output` al `Text` del registro.
+1. Crear un Canvas con un `InputField` en el espacio del mundo para escribir el mensaje, un `Text` para el registro y un `Button` para enviarlo.
+2. Añadir `ChatController` junto al `InputField` y vincular el campo `input` al `InputField` y `receiver` al `ChatEventHandler` del paso 4. Rellenar el arreglo `badWords` en el Inspector.
+3. Configurar el evento OnClick del botón de envío para que invoque `ChatController.OnSendClicked`.
+4. Añadir `ChatEventHandler` a un GameObject hermano del que contiene ChatController y asignar al campo `logger` un `UdonChatLog`.
+5. Configurar `UdonChatLog` para que el campo `output` apunte al `Text` del registro.
 
-## Código fuente
+## Código fuente [#source]
 
 La adaptación consta de [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) y [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

@@ -1,11 +1,11 @@
 ---
 title: "Cubo giratório"
-description: "Um script de prop que gira seu GameObject em torno de um eixo aleatório e o move para um ponto aleatório próximo a cada 10 segundos."
+description: "Script de prop que gira o GameObject em torno de um eixo aleatório e, a cada 10 segundos, move o objeto para um ponto próximo escolhido ao acaso."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Este script de prop gira o GameObject em torno de um eixo aleatório. A cada 10 segundos, ele move o GameObject para um ponto aleatório perto da posição inicial e escolhe outro eixo. O script também força a sincronização do prop a cada quadro. Adicione o script a um `CVRLuaClientBehaviour` dentro de um prop.
+O GameObject associado ao script gira em torno de um eixo escolhido ao acaso. A cada 10 segundos, o script move o objeto para um ponto aleatório perto da posição inicial e escolhe um novo eixo de rotação. Além disso, força a sincronização do prop a cada quadro. Adicione o script a um componente `CVRLuaClientBehaviour` no prop.
 
 ```lua
 -- From scripting team meeting notes:

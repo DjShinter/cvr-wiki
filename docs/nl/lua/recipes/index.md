@@ -1,10 +1,10 @@
 ---
 title: "Recepten"
-description: "Korte Lua-codefragmenten voor veelvoorkomende scripttaken in ChilloutVR."
+description: "Korte Lua-codefragmenten voor veelvoorkomende taken bij het schrijven van scripts voor ChilloutVR."
 tags: [lua, recipes]
 sourceHash: "d30f8bbeb680"
 ---
 
-Een recept is een kort codefragment dat je in je eigen script kunt overnemen. Volledige scripts vind je bij de [voorbeelden](/lua/examples/).
+Een recept bevat een kort codefragment dat rechtstreeks in een eigen script kan worden overgenomen. Bij de [voorbeelden](/lua/examples/) staan volledige scripts.
 
-Je kunt [spelers in een instantie opvragen](/lua/recipes/getting-users/), [reageren op spelgebeurtenissen](/lua/recipes/listen-game-events/), [componenten opzoeken](/lua/recipes/getting-components/) en [tekst in de interface tonen](/lua/recipes/outputting-text/).
+De recepten laten zien hoe een script [spelers in een instantie opvraagt](/lua/recipes/getting-users/), [reageert op spelgebeurtenissen](/lua/recipes/listen-game-events/), [componenten opzoekt](/lua/recipes/getting-components/) en [tekst in de interface toont](/lua/recipes/outputting-text/).

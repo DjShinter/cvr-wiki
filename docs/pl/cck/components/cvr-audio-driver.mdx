@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Driver"
-description: "Przełącza klipy dźwiękowe w jednym komponencie AudioSource i może odtwarzać nowy klip przy każdej zmianie."
+description: "Wybiera klip dźwiękowy dla jednego komponentu AudioSource i może go od razu odtworzyć."
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
 sourceHash: "f4a45163300c"
 ---
 
-CVR Audio Driver pozwala przełączać klipy w jednym komponencie [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html). Użyj go, gdy chcesz odtwarzać różne klipy z tego samego miejsca i z tymi samymi ustawieniami dźwięku. Klip możesz wybrać, animując jego indeks lub wywołując metody komponentu ze zdarzeń animacji, obiektów interaktywnych albo skryptów Lua.
+CVR Audio Driver umożliwia odtwarzanie różnych klipów z jednego miejsca i z tymi samymi ustawieniami dźwięku, ponieważ przełącza je w jednym komponencie [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html). Klip można wybrać przez animację jego indeksu lub przez wywołanie metody komponentu ze zdarzenia animacji, obiektu interaktywnego albo skryptu Lua.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
@@ -18,9 +18,9 @@ CVR Audio Driver pozwala przełączać klipy w jednym komponencie [AudioSource](
 | `selectedAudioClip` | `int` | `0` | Indeks wybranego klipu. Gdy animacja zmieni indeks, komponent wykrywa zmianę w `OnDidApplyAnimationProperties` (a w edytorze także w `OnValidate`) i przełącza klip. |
 | `playOnSwitch` | `bool` | `true` | Odtwarza nowy klip od razu po zmianie wyboru. |
 
-## Metody
+## Metody [#methods]
 
-W Lua możesz wywołać `PlaySound`, `PlayNext`, `PlayPrev` i `SelectRandomSound` przez moduł `CVR.CCK`.
+Skrypty Lua mogą wywoływać `PlaySound`, `PlayNext`, `PlayPrev` i `SelectRandomSound` za pośrednictwem modułu `CVR.CCK`.
 
 | Metoda | Opis |
 |--------|-------------|
@@ -31,14 +31,14 @@ W Lua możesz wywołać `PlaySound`, `PlayNext`, `PlayPrev` i `SelectRandomSound
 | `SelectRandomSound()` | Wybiera losowy klip i odtwarza go, jeśli `playOnSwitch` jest włączone. |
 | `SetAudioClip(int index)` | Wybiera klip bez odtwarzania. Zwraca `false`, jeśli indeks jest poza zakresem albo brakuje klipu lub źródła. Metoda jest niedostępna w Lua. |
 
-## Zdarzenia animacji
+## Zdarzenia animacji [#animation-events]
 
-Jako metody wywoływane przez [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) wybierz `AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` lub `AnimEventSelectRandomSound`. W grze nadal istnieje też `AnimEventSetAudioClip`. Ma oznaczenie `[Obsolete]`, zniknęła z CCK i służy wyłącznie do obsługi starszej zawartości.
+W konfiguracji zdarzenia [AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) jako metodę do wywołania wybierz jedną z czterech opcji (`AnimEventPlaySound`, `AnimEventPlayNext`, `AnimEventPlayPrev` lub `AnimEventSelectRandomSound`). Gra zachowuje metodę `AnimEventSetAudioClip` wyłącznie dla starszej zawartości. Metoda ma oznaczenie `[Obsolete]` i jest już niedostępna w CCK.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Audio Material Parser](cvr-audio-material-parser) i [CVR Particle Sound](cvr-particle-sound).
+[CVR Audio Material Parser](cvr-audio-material-parser) i [CVR Particle Sound](cvr-particle-sound)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRAudioDriver` w `Assembly-CSharp.dll`.

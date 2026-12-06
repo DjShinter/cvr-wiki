@@ -1,42 +1,42 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Source de dégâts pour Combat System qui lance un rayon par particule émise."
+description: "Inflige des dégâts dans le Combat System en lançant un rayon à chaque émission de particule."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 sourceHash: "d9bf2b45fd04"
 ---
 
-CVR Damage Raycaster lance un rayon par nouvelle particule émise par le système de particules associé. Le composant applique les dégâts du composant [Damage](damage) à ce que touche le rayon. Vous pouvez ainsi utiliser un système de particules pour produire un tir à impact instantané, en cône ou en rafale.
+À chaque nouvelle particule du système de particules associé, le composant CVR Damage Raycaster lance un rayon et applique les dégâts définis dans le composant [Damage](damage) à ce que le rayon touche. Tout système de particules peut ainsi servir à créer un tir à impact instantané, en cône ou en rafale.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-Ce composant exige un composant [Damage](damage) et un [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) sur le même GameObject (`[RequireComponent]`).
+Pour fonctionner, le composant doit partager son GameObject avec les composants [Damage](damage) et [Particle System](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) (`[RequireComponent]`).
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | Si le réglage est activé, chaque rayon s’arrête à la distance nécessaire pour atteindre la particule. S’il est désactivé, la portée des rayons est illimitée. Activez-le pour limiter la portée d’un tir en cône à celle de ses particules. |
 
-## Comportement
+## Comportement [#behaviour]
 
-À chaque appel d’`Update`, le composant suit les étapes suivantes.
+À chaque appel d’`Update`, le composant traite les particules et les impacts dans l’ordre suivant.
 
-1. Il lit les particules et repère celles qui sont apparues depuis l’image précédente grâce à `randomSeed`.
-2. Pour chaque nouvelle particule, il oriente le rayon selon le vecteur `totalVelocity` normalisé de la particule. Si sa vitesse est nulle, il utilise l’axe avant de l’émetteur.
-3. Il choisit l’origine du rayon selon le module Shape. Pour les formes Sphere, Hemisphere et Circle, le rayon part de la position de l’émetteur. Pour les autres formes, il part du point où la droite définie par la vitesse de la particule coupe le plan perpendiculaire à l’axe avant de l’émetteur. Faute d’intersection, il part de la position de l’émetteur.
-4. Il appelle `Physics.Raycast` avec le masque de collision du système de particules (`collision.collidesWith`) et ignore les colliders de déclenchement.
-5. Si le rayon touche le joueur local, le composant transmet les dégâts à [Combat System](combat-system). S’il touche un collider enregistré par un composant [Object Health](object-health), il transmet les dégâts à ce composant.
+1. Il relève les particules et s’appuie sur `randomSeed` pour repérer celles qui sont apparues depuis l’image précédente.
+2. Pour chaque nouvelle particule, il donne au rayon la direction du vecteur `totalVelocity` normalisé. Si la particule est immobile, il oriente le rayon vers l’avant de l’émetteur.
+3. Le point de départ du rayon dépend de la forme choisie dans le module Shape. Pour Sphere, Hemisphere et Circle, le rayon part de la position de l’émetteur. Pour les autres formes, il part du point où la droite qui passe par la particule et suit la direction de sa vitesse coupe le plan perpendiculaire à l’axe avant de l’émetteur. Sans intersection, le rayon part de la position de l’émetteur.
+4. Le composant lance le rayon avec `Physics.Raycast` en utilisant le masque de collision du système de particules (`collision.collidesWith`), sans tenir compte des colliders de déclenchement.
+5. Si le rayon atteint le joueur local, le composant transmet les dégâts au [Combat System](combat-system). Si l’impact concerne un collider enregistré par un composant [Object Health](object-health), celui-ci reçoit les dégâts.
 
-Si vous activez les gizmos en jeu pour ce type de composant, le jeu dessine les rayons lancés pour vous aider à les déboguer.
+Lorsque les gizmos en jeu sont activés pour ce type de composant, ChilloutVR trace les rayons pour faciliter leur débogage.
 
-### Limitation de la cadence
+### Limitation de la fréquence des lancers [#rate-limiting]
 
-Le compteur interne `raycastBuffer` augmente de 1 à chaque lancer de rayon et diminue de `20 * deltaTime` à chaque image. Tant qu’il vaut au moins 20, le composant ignore les nouvelles particules. Cela limite le nombre de rayons lancés sur les images où de nombreuses particules apparaissent à la fois.
+Le compteur interne `raycastBuffer` augmente de 1 à chaque lancer et diminue de `20 * deltaTime` à chaque image. À partir de 20, le composant ignore les nouvelles particules, ce qui limite le nombre de rayons lancés lorsque de nombreuses particules sont émises au cours de la même image.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) et [Object Health](object-health).
+Consultez aussi [Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller) et [Object Health](object-health).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRDamageRaycaster` dans `Assembly-CSharp.dll`.

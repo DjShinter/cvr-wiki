@@ -1,20 +1,20 @@
 ---
-title: Larong Idle
-description: Larong idle para sa mga world na patuloy na nag-iipon ng resources habang wala ang manlalaro at nagse-save ng state gamit ang FileStorage.
+title: Larong idle
+description: Sa larong idle na ito para sa mga world, patuloy ang pag-ipon ng mga resource kahit wala ang manlalaro, at sine-save ang state gamit ang FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-Sa larong idle na ito, nadaragdagan ang resources nang `perSecond` bawat segundo, kahit wala ang manlalaro sa world. Pagbalik niya, ginagamit ang naka-save na Unix timestamp sa milliseconds para kalkulahin ang offline na progreso. Ipi-pack ang state bilang maliit na binary save gamit ang `BufferWriter` at `BufferReader` at itatago ito sa `FileStorage`. Kaya kailangan ng script ang pahintulot ng world na `FileStorageApiAllowed` at, sa kasalukuyang build ng laro, ang `FileStorageReadRawFiles` din. Sa world lang ito tatakbo dahil para lang sa world ang mga binding ng `FileStorage` at `WorldPermissions`.
+Nadaragdagan ang mga resource nang `perSecond` bawat segundo sa larong idle na ito, kahit wala ang manlalaro sa world. Sa pagbabalik ng manlalaro, kinakalkula ang offline na progreso mula sa naka-save na Unix timestamp na nasa millisecond. Ginagamit ang `BufferWriter` at `BufferReader` para isulat at basahin ang state sa isang maliit na binary save file na nakaimbak sa `FileStorage`. Kaya kailangan ng script ang pahintulot sa world na `FileStorageApiAllowed` at, sa kasalukuyang build ng laro, ang `FileStorageReadRawFiles`. Sa world lamang tatakbo ang script dahil doon lamang magagamit ang mga binding ng `FileStorage` at `WorldPermissions`.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
-Kailangan mo ng Canvas sa world na may `resourceLabel` (TMP), `statusLabel` (TMP) at tatlong button (Save, Load at Reset) na nakakabit sa mga method na may `[ExternallyVisible]`, na `OnSaveClicked`, `OnLoadClicked` at `OnResetClicked`.
+Gumawa ng Canvas sa world na may `resourceLabel` (TMP), `statusLabel` (TMP) at tatlong button na Save, Load at Reset. Ikabit ang mga ito sa kani-kanilang method na may `[ExternallyVisible]`, ayon sa pagkakasunod na `OnSaveClicked`, `OnLoadClicked` at `OnResetClicked`.
 
-Idagdag ang `Idle` component sa root ng world at i-assign ang mga TMP field. Itakda ang `perSecond` sa gusto mong rate at ang `saveFileName` sa path na gagamitin mo sa bawat save (ang default ay `idle-save.bin`).
+Idagdag ang component na `Idle` sa root ng world at i-assign ang mga TMP field. Sa `perSecond`, itakda kung gaano karaming resource ang madaragdag bawat segundo, at sa `saveFileName`, itakda ang path na gagamitin sa bawat pag-save (ang default na path ay `idle-save.bin`).
 
-## Format ng save
+## Format ng save file [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ Idagdag ang `Idle` component sa root ng world at i-assign ang mga TMP field. Ita
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Bawat save ay 17 byte. Sa guest code lang ginagawa ang pag-pack, kaya tig-isang tawag lang sa host ang kailangan. Sa pag-save, tinatawag ang `FileStorage.WriteFile(saveFileName, w.Span)`. Sa pag-load, tinatawag ang `FileStorage.ReadFile`.
+May 17 byte ang bawat save. Sa guest code ginagawa ang pag-pack, kaya tig-iisang tawag lamang sa host ang kailangan. Ginagamit ang `FileStorage.WriteFile(saveFileName, w.Span)` sa pag-save at ang `FileStorage.ReadFile` sa pag-load.
 
-## Offline na progreso
+## Offline na progreso [#offline-progress]
 
-I-save nang magkasama ang `(resources, lastTickUnixMs)` para may tala kung kailan na-save ang kasalukuyang resources. Ganito ang ginagawa ng script kapag naglo-load.
+I-save nang magkasama ang `(resources, lastTickUnixMs)` upang may tala kung kailan huling na-update ang bilang ng mga resource. Sa pag-load, ganito kinakalkula ng script ang naipon habang wala ang manlalaro.
 
-1. Basahin ang naka-save na `(resources, lastTickUnixMs)`.
-2. Kalkulahin ang `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Idagdag ang resources na naipon gamit ang `resources += offlineSeconds * perSecond`.
-4. Itakda ang `lastTickUnixMs = now`.
+1. Binabasa nito ang naka-save na `(resources, lastTickUnixMs)`.
+2. Kinakalkula nito ang `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Idinaragdag nito ang naipong resource gamit ang `resources += offlineSeconds * perSecond`.
+4. Itinatakda nito ang `lastTickUnixMs = now`.
 
-Pagkatapos, ang progreso habang online ang manlalaro na lang ang aasikasuhin ng loop ng `Update`. Nag-iipon ito sa real time simula sa huling tick.
+Mula roon, habang online ang manlalaro, ginagamit na lamang ng loop ng `Update` ang oras na lumipas mula sa huling tick upang idagdag sa real time ang naipong mga resource.
 
-## Mga tip at karaniwang pagkakamali
+## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
-Gamitin ang `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` para sa aktuwal na oras. Binabasa ng module ang orasan gamit ang WASI, kaya tama ang oras na UTC sa sandbox. Nire-reset ang `Time.time` sa bawat pag-load ng scene at hindi ito umaandar habang wala ang manlalaro.
+Kunin ang aktuwal na oras gamit ang `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Sa WASI binabasa ng module ang orasan, kaya tama ang oras na UTC sa loob ng sandbox. Hindi angkop ang `Time.time` dahil nagre-reset ito sa bawat pag-load ng scene at hindi umaandar habang wala ang manlalaro.
 
-Mag-save kapag may partikular na event gaya ng pagpindot sa button, pag-upgrade o pag-exit. May quota ang `FileStorage.WriteFile` at isinusulat nitong muli ang buong file sa bawat tawag sa host.
+Mag-save lamang sa mga event na paisa-isang nangyayari, gaya ng pagpindot sa button, pag-upgrade o paglabas ng laro. Iwasan ang pag-save sa bawat frame dahil isinusulat muli ng `FileStorage.WriteFile` ang buong file sa bawat tawag sa host at may quota ang tawag na iyon.
 
-Maglagay ng isang byte para sa bersyon sa simula ng save. Gamit iyon, puwede mong awtomatikong i-migrate ang mga lumang save kapag binago mo ang schema. Naka-disable bilang default sa module ang reflection na kailangan ng mga serializer na umaasa rito. Mas magaan ding gamitin ang 17 byte na binary data kaysa mag-parse ng JSON. Gumamit ng `double` o integer na type para sa resources dahil bumababa ang precision ng `float` kapag lumampas sa humigit-kumulang 16 milyon ang value.
+Maglagay ng isang byte para sa bersiyon sa simula ng save file. Sa iisang byte na ito nakabatay ang awtomatikong paglipat ng mga lumang save sa bagong schema nang walang abiso, kaya hindi mawawala ang mga iyon kapag nagbago ang format. Iwasan ang JSON dahil naka-disable bilang default sa module ang reflection na kailangan ng mga serializer na umaasa rito. Mas magaan ding gumamit ng 17 byte na binary data kaysa mag-parse ng text. Gumamit ng `double` o ng integer na type para sa mga resource dahil nababawasan ang precision ng `float` kapag lumampas sa humigit-kumulang 16 milyon ang value.
 
-Tawagin ang `StorageReady()` bago mag-access ng kahit anong file. Sinusuri nito ang `FileStorageApiAllowed` at `FileStorageReadRawFiles` para gumana pa rin ang laro sa bagong world o kung tumanggi ang user. Gamitin ang `FileExists` para makapagsimula nang maayos ang manlalarong wala pang save. Sa kasalukuyang build ng laro, nagti-throw ng exception ang `ReadFile` kapag walang file sa halip na magbalik ng walang lamang `CVRFile`. Humingi ng pahintulot kapag may kulang na kahit isang flag, dahil parehong kailangan para makagawa ng save file sa kasalukuyang build ng laro (tingnan ang [Storage ng File](../../file-storage.md#differences-in-the-current-game-build)).
+Bago mag-access ng anumang file, tiyaking pinapayagan ito ng `StorageReady()`, na sumusuri sa `FileStorageApiAllowed` at `FileStorageReadRawFiles`. Sa ganitong paraan, gagana pa rin ang laro sa bagong world o kung tumanggi ang user. Suriin din ang `FileExists` upang makapagsimula nang maayos ang isang manlalarong wala pang save. Sa kasalukuyang build ng laro, naglalabas ng exception ang `ReadFile` kung wala ang file, sa halip na magbalik ng `CVRFile` na walang laman. Nagpapadala ng kahilingan para sa pahintulot kung may kulang na kahit isang flag, dahil parehong kailangan ang mga ito para makagawa ng save file sa kasalukuyang build ng laro (tingnan ang [Storage ng File](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Validator
+## Validator ng Script [#validator]
 
-I-paste ang `Idle.cs` sa [validator](../../validator.mdx) gamit ang context na **World**. Kung **Avatar** o **Prop** ang pipiliin mo, ifa-flag nito ang `FileStorage` at `WorldPermissions` bilang para lang sa world.
+I-paste ang `Idle.cs` sa [Validator ng Script](../../validator.mdx) at piliin ang context na **World**. Sa **Avatar** o **Prop**, ituturo ng validator na para lamang sa world ang `FileStorage` at `WorldPermissions`.
 
-## Mga puwedeng idagdag
+## Mga posibleng dagdag [#extending-it]
 
-| Puwedeng idagdag | Paano |
+| Dagdag | Paraan |
 | --- | --- |
-| Iba't ibang uri ng resource | Mag-pack ng isang byte para sa bilang ng mga uri, na sinusundan ng tig-isang pares na `(tag, value)` para sa bawat uri. |
-| Dagdag na resources sa bawat manual na click | Isama ang [Clicker](clicker.md). Nagdaragdag ang `OnClicked` ng isang buong halaga kada click habang patuloy ang awtomatikong pag-ipon sa `Update`. |
-| Mga upgrade na nagpaparami sa `perSecond` | Itago sa `int[]` ang mga level na nabili at kalkulahin ulit ang rate kapag nag-load. |
-| Leaderboard | I-broadcast paminsan-minsan ang `resources` gamit ang `Networking.SendMessage` at lagyan ng label ang bawat entry gamit ang `GetUsername()` ng nagpadala. |
+| Maraming uri ng resource | Sa pag-pack, maglaan ng isang byte para sa bilang ng mga uri at sundan ito ng tig-isang pares na `(tag, value)` para sa bawat uri. |
+| Dagdag na resource sa bawat pindot | Isama ang [Larong clicker](clicker.md). Magdaragdag ang `OnClicked` ng isang takdang halaga sa bawat pindot habang nagpapatuloy ang awtomatikong pag-ipon sa `Update`. |
+| Mga upgrade na nagpaparami sa `perSecond` | Itago ang mga nabili nang level sa isang `int[]` at kalkulahin muli ang rate sa pag-load. |
+| Leaderboard | I-broadcast paminsan-minsan ang `resources` gamit ang `Networking.SendMessage` at gamitin ang `GetUsername()` ng nagpadala bilang label ng bawat entry. |
 
-## Buong source code
+## Buong source code [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Storage ng File](../../file-storage.md) ang API para sa pag-save at nasa [Mga Pahintulot ng World](../../world-permissions.md) ang daloy ng paghingi ng pahintulot. Tingnan ang [BufferReader at BufferWriter](../../api/buffer-reader-writer.md) para sa pag-pack ng binary data.
+Inilalarawan sa [Storage ng File](../../file-storage.md) ang API para sa pag-save at sa [Mga Pahintulot ng World](../../world-permissions.md) ang daloy ng pagpapakita ng prompt para sa pahintulot. Saklaw ng [BufferReader at BufferWriter](../../api/buffer-reader-writer.md) ang pag-pack ng binary data.

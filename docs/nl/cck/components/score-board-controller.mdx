@@ -1,36 +1,36 @@
 ---
 title: "Score Board Controller"
-description: "Toont rondetimers, spelstatus, teamscores en spelerslijsten van Game Instance Controller in Text-labels van Unity UI."
+description: "Geeft de rondetimer, spelstatus, teamscores en spelerslijsten van een Game Instance Controller weer in Text-labels van Unity UI."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
 sourceHash: "96ee2794f355"
 ---
 
-Met Score Board Controller koppel je de oudere UI-labels van het type `Text` aan een [Game Instance Controller](game-instance-controller). Het spel vult die labels met de rondetimer, de spelstatus, de teamscores en de spelerslijsten.
+De component Score Board Controller koppelt de oudere Unity UI-labels van het type `Text` aan een [Game Instance Controller](game-instance-controller). Via die koppeling toont het spel de rondetimer, de spelstatus, de teamscores en de spelerslijsten in de labels.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
-
-| Naam | Type | Beschrijving |
-|------|------|--------------|
-| `gameInstanceController` | `GameInstanceController` | Controller die dit scorebord aanstuurt. |
-| `roundTimers` | `List<Text>` | Labels die de rondetimer als `mm:ss` tonen. |
-| `roundStatus` | `List<Text>` | Labels die de tekst van de spelstatus tonen. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Eén element per team, in dezelfde volgorde als in de lijst `teams` van de controller. |
-
-Elk element van het type `ScoreBoardDisplayElementsTeam` heeft de volgende velden.
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `playerLists` | `List<Text>` | Spelerslijst met één naam per regel, voorafgegaan door `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
-| `teamScore` | `List<Text>` | Huidige score van het team. |
+| `gameInstanceController` | `GameInstanceController` | De Game Instance Controller die het scorebord aanstuurt. |
+| `roundTimers` | `List<Text>` | Labels voor de rondetimer in het formaat `mm:ss`. |
+| `roundStatus` | `List<Text>` | Labels voor de tekst die de spelstatus aangeeft. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | Eén element per team, in de volgorde van de lijst `teams` van de Game Instance Controller. |
 
-## Gedrag
+De velden van `ScoreBoardDisplayElementsTeam` bepalen per team welke labels het spel bijwerkt.
 
-Het scorebord werkt zijn labels niet zelf bij. Bij `Start` voegt het zichzelf toe aan de lijst `ScoreBoardControllers` van de controller. Vanaf dat moment werkt de controller de labels bij zodra de teamlijst, scores of status veranderen.
+| Naam | Type | Beschrijving |
+|------|------|--------------|
+| `playerLists` | `List<Text>` | Spelerslijst van het team. Elke regel bevat één naam met daarvoor `[R] ` als de speler klaar is of `[_] ` als de speler nog niet klaar is. |
+| `teamScore` | `List<Text>` | Labels voor de actuele teamscore. |
 
-De statustekst komt uit `GameInstanceController.GameStates`.
+## Gedrag [#behaviour]
+
+Het scorebord heeft geen eigen logica om de labels bij te werken. Bij `Start` voegt de component zichzelf toe aan de lijst `ScoreBoardControllers` van de Game Instance Controller, die vanaf dat moment de labels bijwerkt zodra de teamlijst, de scores of de status veranderen.
+
+Welke tekst bij de spelstatus verschijnt, volgt uit `GameInstanceController.GameStates`.
 
 | Status | Tekst |
 |--------|-------|
@@ -40,9 +40,9 @@ De statustekst komt uit `GameInstanceController.GameStates`.
 | `10` | `game in progress` |
 
 :::note
-De velden gebruiken `UnityEngine.UI.Text`, het oudere teksttype van Unity UI. Je kunt er daarom geen TextMeshPro-labels aan toewijzen.
+De velden accepteren uitsluitend labels van het oudere Unity UI-type `UnityEngine.UI.Text`. TextMeshPro-labels kunnen daarom niet aan deze velden worden toegewezen.
 :::
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Voor de rest van de spelopzet zie je [Combat System](combat-system) en [Control Point](control-point). De code staat in `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` en `ABI.CCK.Components.GameInstanceController` in `Assembly-CSharp.dll`.
+Zie [Combat System](combat-system) en [Control Point](control-point) voor de overige onderdelen van de spelopzet. De typen `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` en `ABI.CCK.Components.GameInstanceController` staan in `Assembly-CSharp.dll`.

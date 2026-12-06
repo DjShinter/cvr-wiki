@@ -1,30 +1,30 @@
 ---
 title: Tungkol sa cvr.wiki
-description: Para saan ang site na ito, sino ang nagpapatakbo nito at ano ang pangako namin sa ChilloutVR Team.
+description: Layunin ng cvr.wiki, mga nagpapatakbo nito at pangako ng wiki sa ChilloutVR Team.
 gameContent: false
 sourceHash: "d2becba7ddcd"
 ---
 
-Ang cvr.wiki ay gabay sa ChilloutVR na gawa ng mga fan at isinulat sa simpleng wika para sa mga bagong manlalaro at creator. Di-opisyal ang gabay na ito. Unahin lagi ang opisyal na dokumentasyon.
+Gabay sa ChilloutVR ang cvr.wiki, na isinulat ng mga tagahanga sa payak na wika para sa mga bagong manlalaro at creator. Di-opisyal ang gabay, kaya laging dapat unahin ang opisyal na dokumentasyon.
 
-## Di-opisyal ang site na ito
+## Di-opisyal na gabay [#this-site-is-unofficial]
 
-Walang kinalaman ang ChilloutVR Team o ang publisher nito sa paggawa, pag-endorso, pag-sponsor o pagpapatakbo ng cvr.wiki. Hindi rin ginagamit dito ang logo o artwork nila. Pag-aari ng kani-kanilang may-ari ang ChilloutVR at ang mga kaugnay na pangalan. Binabanggit lang ang mga ito para tukuyin ang paksa ng gabay.
+Walang papel ang ChilloutVR Team at ang publisher nito sa paggawa o pagpapatakbo ng cvr.wiki, at hindi nila ito ineendorso o ini-sponsor. Hindi rin ginagamit sa site ang logo o mga likhang-sining nila. Nananatili sa kani-kanilang may-ari ang pangalang ChilloutVR at ang mga kaugnay na pangalan, na binabanggit lamang dito upang tukuyin ang paksa ng gabay.
 
-Ang [opisyal na dokumentasyon](https://docs.chilloutvr.net/) ang pangunahing batayan. Kung magkaiba ang sinasabi ng wiki na ito at ng opisyal na dokumentasyon, sundin ang opisyal na dokumentasyon.
+Ang [opisyal na dokumentasyon](https://docs.chilloutvr.net/) ang laging batayan, kaya ito ang sundin kung may pagkakaiba sa nakasaad sa wiki.
 
-## Pangako namin sa ChilloutVR Team
+## Pangako namin sa ChilloutVR Team [#our-pledge-to-the-chilloutvr-team]
 
-Kung hihilingin ng ChilloutVR Team, ibibigay namin nang libre ang domain ng cvr.wiki at lahat ng nakasulat dito, o aalisin namin ang site, alinman ang gusto nila. Babaguhin din namin ang anumang ipabago nila sa site.
+Kung hilingin ng ChilloutVR Team, ibibigay namin nang walang bayad ang domain ng cvr.wiki at lahat ng nakasulat dito, o isasara namin ang site, depende sa kagustuhan ng team. Gagawin din namin ang anumang pagbabagong hilingin ng team sa site.
 
-## Ano ang inilalathala namin at ano ang wala rito
+## Saklaw at mga limitasyon ng wiki [#what-we-write-and-what-we-dont]
 
-Nagsisimula kami sa opisyal na dokumentasyon, idinadagdag ang mga natuklasan ng komunidad at nagli-link sa opisyal na page kung saklaw nito ang paksa. Kapag may mali rito, inaayos namin agad kapag itinuro ito ng komunidad o ng ChilloutVR Team. Nakalagay sa bawat page kung kailan ito huling sinuri sa laro.
+Batayan namin ang opisyal na dokumentasyon, na dinaragdagan namin ng mga natuklasan ng komunidad. Kapag saklaw ng opisyal na dokumentasyon ang isang paksa, may link sa kaukulang opisyal na pahina. Agad naming itinatama ang anumang mali kapag ipinaalam ito ng komunidad o ng ChilloutVR Team. Nakasaad sa bawat pahina kung kailan huling sinuri ang nilalaman nito batay sa laro.
 
-Hindi kami nagho-host ng mga file ng laro o ng CCK download, at wala kaming inilalathalang paraan para makaiwas sa mga patakaran ng laro.
+Hindi kami nagho-host ng mga file ng laro o ng mada-download na CCK, at hindi kami naglalathala ng anumang nagbibigay ng paraan para makaiwas sa mga patakaran ng laro.
 
-## Paano tumulong
+## Mga kontribusyon [#contributing]
 
-Nasa pampublikong repository na [DjShinter/cvr-wiki sa GitHub](https://github.com/DjShinter/cvr-wiki) ang mga page ng cvr.wiki, at puwede kang mag-ambag doon. Magbukas ng issue kung may nakita kang mali o may paksang hindi pa saklaw. Puwede ka ring magsumite ng pull request na may pagwawasto o bagong gabay. Nasa CONTRIBUTING.md ng repository ang format ng mga page at ang mga tuntunin sa pagsulat. Sa English nakasulat ang orihinal, kaya sa English na page mo gawin ang pagbabago. Susunod dito ang mga salin.
+Nasa pampublikong repository na [DjShinter/cvr-wiki sa GitHub](https://github.com/DjShinter/cvr-wiki) ang mga pahina ng wiki. Doon din tumatanggap ng mga kontribusyon. Magbukas ng issue upang mag-ulat ng mali o magmungkahi ng paksang hindi pa saklaw, o magsumite ng pull request na may pagwawasto o bagong gabay. Ipinaliliwanag sa CONTRIBUTING.md ng repository ang format ng mga pahina at ang mga tuntunin sa pagsulat. Ingles ang wika ng orihinal, kaya sa pahinang Ingles muna ginagawa ang pagbabago at saka ito isinasama sa mga salin.
 
-Kung mas gusto mong mag-ambag nang hindi gumagamit ng GitHub, mag-email sa maintainer sa [shin@cvr.wiki](mailto:shin@cvr.wiki). Kung sa opisyal na dokumentasyon dapat gawin ang pagwawasto, puwede kang mag-ambag sa [repository ng opisyal na dokumentasyon sa GitHub](https://github.com/ChilloutVR-Team/docs).
+Kung hindi gagamit ng GitHub, mag-email sa maintainer sa [shin@cvr.wiki](mailto:shin@cvr.wiki). Para sa mga pagwawastong dapat gawin sa opisyal na dokumentasyon, tumatanggap din ng mga kontribusyon ang [repository ng opisyal na dokumentasyon sa GitHub](https://github.com/ChilloutVR-Team/docs).

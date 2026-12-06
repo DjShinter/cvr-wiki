@@ -1,21 +1,23 @@
 ---
 title: "Lua-skriptaus"
-description: "ChilloutVR ajaa avatarien, esineiden ja maailmojen Lua-skriptit muokatulla MoonSharp-tulkilla. Liitä skripti sisältöön CVRLuaClientBehaviour-komponentilla."
+description: "ChilloutVR suorittaa CVRLuaClientBehaviour-komponentilla avatareihin, propeihin ja maailmoihin liitetyt Lua-skriptit muokatulla MoonSharp-tulkilla."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR ajaa [Luaa](https://lua.org/about.html) muokatulla [MoonSharp](https://moonsharp.org)-tulkilla. Liitä skripti avatariin, esineeseen tai maailmaan `CVRLuaClientBehaviour`-komponentilla. Jokainen sisällön lataava peliasiakas ajaa skriptin.
+ChilloutVR suorittaa [Lua](https://lua.org/about.html)-skriptit muokatulla [MoonSharp](https://moonsharp.org)-tulkilla. Liitä skripti avatariin, propiin tai maailmaan `CVRLuaClientBehaviour`-komponentilla, jolloin jokainen sisällön lataava peliasiakas suorittaa skriptin.
 
-## Mitä skripti voi tehdä
+Skriptejä suoritetaan vain, jos pelaaja on ottanut Steamissa käyttöön haaran public-scripting tai public-nightly. Näistä public-scripting seuraa vakaata julkaisua. Steamin oletushaarassa public Lua- ja WASM-skriptejä ei suoriteta.
 
-Skripti vastaanottaa Unityn kaltaisia tapahtumia (`Start`, `Update`, törmäykset ja muut vastaavat) ja CVR:n pelitapahtumia, kuten pelaajien liittymisen, avatarien latautumisen ja instanssiyhteyden muutokset. Käytössäsi ovat globaalit rajapinnat (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) sekä paikallinen pysyvä tallennus `Storage`-rajapinnan kautta. Voit myös ladata Unityn ja CCK:n tyyppien kääreet kutsulla `require(...)`. Kääreen jokaista jäsentä koskee neljän tekijän käyttöoikeusmalli, joka on kuvattu sivulla [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/).
+## Skriptien toiminnot ja rajapinnat [#what-a-script-can-do]
 
-Skriptit toimivat vain peliasiakkaalla. Jokainen pelaaja ajaa oman kopionsa. Nykyisessä pelin koontiversiossa ei ole Luan verkkomoduulia.
+Skripti saa Unityn tapaan esimerkiksi `Start`- ja `Update`-tapahtumia sekä törmäystapahtumia. CVR välittää skriptille myös pelitapahtumia esimerkiksi silloin, kun pelaaja liittyy instanssiin, avatar latautuu tai yhteys instanssiin muuttuu. Skriptin käytettävissä ovat globaalit rajapinnat (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) ja `Storage`-rajapinnan kautta paikallinen pysyvä tallennus. Unityn ja CCK:n tyypit voi ladata kääreinä kutsulla `require(...)`. Kääreiden jokaisen jäsenen käyttöä ohjaa neljän tekijän käyttöoikeusmalli, joka kuvataan sivulla [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/).
 
-Nimi kirjoitetaan *Lua*. Se on portugalin sana, joka tarkoittaa kuuta. Nimi ei ole lyhenne.
+Skriptit toimivat vain peliasiakkailla, joista jokainen suorittaa skriptistä oman kopionsa. Pelin nykyisessä buildissa ei ole Luan verkkomoduulia.
 
-## Aloita tästä
+Nimi kirjoitetaan *Lua*, ja se tarkoittaa portugaliksi kuuta. Kyseessä ei ole lyhenne.
+
+## Käyttöönotto ja viiteaineisto [#start-here]
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -25,6 +27,6 @@ Nimi kirjoitetaan *Lua*. Se on portugalin sana, joka tarkoittaa kuuta. Nimi ei o
 | [Tietoturvaohjeet](/lua/security/) | Mitä tietoja peliasiakkaalla ajettava skripti voi suojata ja missä sen rajat tulevat vastaan. |
 | [Skriptien kirjoittaminen tekoälyn avulla](/lua/ai-assisted-authoring/) | Ohjaa kielimallia käyttämään pelissä saatavilla olevia rajapintoja. |
 
-## Esimerkit ja käytännön ohjeet
+## Esimerkit ja käytännön ohjeet [#examples-and-recipes]
 
-[Esimerkeissä](/lua/examples/) on kokonaisia skriptejä muun muassa sädetesteihin, pysyvään tallennukseen ja ajonaikaiseen verkon luontiin. [Käytännön ohjeista](/lua/recipes/) löydät lyhyitä koodikatkelmia tavallisiin tehtäviin. Peliversioiden väliset rajapintamuutokset löydät [muutoslokista](/lua/changelog/).
+[Esimerkeissä](/lua/examples/) on kokonaisia skriptejä esimerkiksi sädetesteihin, pysyvään tallennukseen ja ajonaikaiseen meshin luontiin, ja [käytännön ohjeissa](/lua/recipes/) on lyhyitä koodikatkelmia yleisiin tehtäviin. Peliversioiden väliset rajapintamuutokset on koottu [muutoslokiin](/lua/changelog/).

@@ -1,15 +1,15 @@
 ---
 title: "CVR Animator Driver"
-description: "يضبط حتى 16 معاملًا من معاملات Animator باستخدام خانات قيم عشرية تتحكّم فيها الحركة، لتتمكّن من تشغيل مكوّن Animator آخر أو أكثر من خلال Animator الرئيسي."
+description: "يضبط حتى 16 معاملًا في مكوّن Animator واحد أو أكثر، انطلاقًا من خانات لقيم بفاصلة عائمة تتحكّم فيها حركة المكوّن الرئيسي."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-ينسخ مكوّن CVR Animator Driver القيم من 16 خانة عشرية إلى معاملات في مكوّنات [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) أخرى. اضبط قيم الخانات بالحركة من Animator الرئيسي، وسيمرّرها المكوّن إلى وجهاتها. هذه هي الطريقة المعتادة للتحكّم في مكوّنات Animator الفرعية.
+ينقل مكوّن CVR Animator Driver القيم من 16 خانة لأعداد بفاصلة عائمة إلى معاملات في مكوّنات [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) أخرى. وهذه هي الطريقة المعتادة للتحكّم في مكوّنات Animator الفرعية، إذ يغيّر مكوّن Animator الرئيسي قيم الخانات بالحركة، ويتولّى CVR Animator Driver تمريرها إلى المعاملات المستهدفة.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |---|---|---|
@@ -18,16 +18,16 @@ sourceHash: "ce556e963f80"
 | `animatorParameters` | `List<string>` | اسم المعامل في كل خانة. تُتخطّى الخانة إذا تركت الاسم فارغًا أو اخترت `-none-`. يظلّ طول القائمة مساويًا لطول `animators`. |
 | `animatorParameterType` | `List<int>` | نوع المعامل في كل خانة، ويحدّده المحرر من وحدة التحكم المستهدفة. `0` للنوع Float، و`1` للنوع Int (مع التقريب بواسطة `Mathf.RoundToInt`)، و`2` للنوع Bool (`value > 0.5`)، و`3` للنوع Trigger (يُفعّل عند تحقّق `value > 0.5`). تشير `-1` إلى خانة غير صالحة. |
 
-## السلوك
+## السلوك [#behaviour]
 
-تفحص اللعبة كل خانة في `Update` و`OnDidApplyAnimationProperties`، ولا تكتب القيمة إلا إذا اختلفت عن آخر قيمة طُبّقت على الخانة. تتخطّى اللعبة الخانة إذا غاب مكوّن Animator عنها، أو كان معطّلًا أو بلا وحدة تحكم، أو إذا كان اسم المعامل فارغًا أو `-none-`.
+تفحص اللعبة كل خانة في كلٍّ من `Update` و`OnDidApplyAnimationProperties`، ولا تكتب القيمة إلا إذا اختلفت عن آخر قيمة طُبّقت على تلك الخانة. وتتجاوز الخانة إذا كان مكوّن Animator المستهدف غائبًا أو معطّلًا أو بلا وحدة تحكّم في الحركة، أو إذا كان اسم المعامل فارغًا أو مضبوطًا على `-none-`.
 
-إذا كان الهدف Animator الخاص بشخصية اللاعب المحلي، تمرّ القيمة عبر `PlayerSetup.Instance.AnimatorManager.SetParameter` وتُعامل كأي معامل آخر للشخصية الافتراضية. وفي سائر مكوّنات Animator، تُكتب القيمة مباشرةً بواسطة `SetFloat` أو `SetInteger` أو `SetBool` أو `SetTrigger`. وتتخطّى اللعبة في هذه المكوّنات كتابة معاملات Float وInt إذا كان منحنى حركة يتحكّم في المعامل (`IsParameterControlledByCurve`).
+إذا كان الهدف مكوّن Animator لأفاتار اللاعب المحلي، تمرّر اللعبة القيمة عبر `PlayerSetup.Instance.AnimatorManager.SetParameter` وتعاملها مثل سائر معاملات الأفاتار. أما في أي مكوّن Animator آخر، فتكتب اللعبة القيمة مباشرةً باستخدام `SetFloat` أو `SetInteger` أو `SetBool` أو `SetTrigger`، وتتجاوز كتابة أي معامل من نوع Float أو Int إذا كان منحنى حركة يتحكّم فيه (`IsParameterControlledByCurve`).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Parameter Stream](cvr-parameter-stream) و[CVR Texture Property Parser](cvr-texture-property-parser).
+المكوّنان ذوا الصلة هما [CVR Parameter Stream](cvr-parameter-stream) و[CVR Texture Property Parser](cvr-texture-property-parser).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAnimatorDriver` في `Assembly-CSharp.dll`.
+يَرِد النوع `ABI.CCK.Components.CVRAnimatorDriver` في `Assembly-CSharp.dll`.

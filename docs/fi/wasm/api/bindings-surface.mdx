@@ -1,19 +1,19 @@
 ---
 title: "Rajapinnan sidonnat"
-description: "Nykyisessä pelin koontiversiossa sidotut Unityn, TMPro:n ja CVR:n tyypit ja jäsenet, niiden saatavuus maailmoissa, esineissä ja avatareissa sekä käyttöoikeustarkistukset ja sallittujen komponenttien luettelot."
+description: "Pelin nykyisen buildin kaikki sidotut Unityn, TMPro:n ja CVR:n tyypit ja jäsenet, niiden saatavuus maailmoissa, propeissa ja avatareissa sekä käyttöoikeustarkistukset ja sallittujen komponenttien luettelot."
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-Pelin nykyisessä koontiversiossa WASM-skripteille on sidottu 333 tyyppiä ja 4 276 jäsentä. Tällä sivulla voit hakea niitä tai liittää skriptin ja katsoa, mitä sidottuja rajapintoja se käyttää. Näet kunkin tyypin ja jäsenen kohdalta, toimiiko se maailmoissa, esineissä ja avatareissa, mikä käyttöoikeustarkistus sille tehdään ja säilyttääkö peli komponentin ladatussa sisällössä. Skripti voi kutsua vain tällä sivulla lueteltuja tyyppejä ja jäseniä.
+Pelin nykyisessä buildissa WASM-skripteille on sidottu 333 tyyppiä, joissa on yhteensä 4 276 jäsentä. Sivun hakunäkymässä voi etsiä niitä kaikkia tai selvittää liitetystä skriptistä, mitä sidottuja rajapintoja se käyttää. Kunkin tyypin ja jäsenen tiedoissa näkyy, missä sisältötyypeissä se toimii (maailmat, propit ja avatarit), mikä käyttöoikeustarkistus tehdään ja säilyttääkö peli komponentin, kun sisältö ladataan. Skriptit voivat käyttää vain tällä sivulla lueteltuja tyyppejä ja jäseniä.
 
-Tiedot ovat peräisin pelin nykyisestä koontiversiosta, joka käyttää Unity 6000.3.26f1:tä, sekä versiosta CCK 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Tiedot on tarkistettu pelin koontiversiota public-scripting 2026-11-28 (koontitunnus 27001621) vasten. Käytä sisällön koontiin edelleen CCK:n tukemaa Unity-versiota väliltä 2021.3.19f1 ja 2022.3.61f1. Dokumentaatiolinkit vievät Unity 6000.3:n skriptausviitteeseen sekä uGUI-, TextMeshPro- ja AI Navigation -pakettien viitteisiin. CVR-tyyppien linkit vievät sivulle [CVR:n isäntäfunktiot](cvr-bindings.md).
+Tiedot perustuvat pelin nykyiseen buildiin, jossa käytetään Unityn versiota 6000.3.26f1, sekä CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86). Tarkistus tehtiin 28.11.2026 päivätyllä public-scripting-haaran buildilla (koontitunnus 27001621). Käytä sisällön koontiin edelleen jotakin CCK:n tukemista Unity-versioista 2021.3.19f1:stä 2022.3.61f1:een. Linkit ohjaavat Unity 6000.3:n skriptausviitteeseen ja uGUI-, TextMeshPro- sekä AI Navigation -pakettien rajapintaviitteisiin. CVR-tyyppien linkit ohjaavat sivulle [CVR:n isäntäfunktiot](cvr-bindings.md).
 
-Alla oleva hakunäkymä tarvitsee JavaScriptin. Ilman sitä voit käyttää [Tyyppiviitteen](/wasm/api/types/) tyyppikohtaisia sivuja. Esimerkiksi [Physics](/wasm/api/types/unityengine/physics/)-sivulla ovat metodien `Raycast`, `SphereCast` ja `OverlapSphere` kaikki ylikuormitukset. Samat tiedot saat JSON-tiedostona osoitteesta `/assets/wasm-api.json`. Jos teet vain esineitä, [Esineiden skriptausopas](../prop-scripting.md) antaa tiiviimmän kuvan.
+Alla oleva hakunäkymä edellyttää JavaScriptiä. Ilman JavaScriptiä tiedot ovat käytettävissä [tyyppiviitteessä](/wasm/api/types/) omalla sivullaan kullekin tyypille. Esimerkiksi sivulla [Physics](/wasm/api/types/unityengine/physics/) on kaikki metodien `Raycast`, `SphereCast` ja `OverlapSphere` ylikuormitukset. Samat tiedot ovat saatavilla myös JSON-tiedostona osoitteessa `/assets/wasm-api.json`. Pelkästään propeihin keskittyvä [Propien skriptausopas](../prop-scripting.md) kokoaa niiden kannalta olennaiset tiedot lyhyemmin.
 
-## Mitä merkinnät tarkoittavat
+## Saatavuusmerkintöjen tulkinta [#how-to-read-the-badges]
 
-Maailmojen skriptit käyttävät maailmojen linkittäjää. Esineiden ja avatarien skriptit käyttävät kumpikin esineiden linkittäjää. Jos sidonta puuttuu esineiden linkittäjästä, se on käytettävissä vain maailmoissa. Pelin nykyinen koontiversio ei anna avatarien skripteille omistajakontekstia, joten jokainen käyttöoikeustarkistuksen tekevä jäsen aiheuttaa niissä poikkeuksen.
+Maailmaskriptit käyttävät maailman linkittäjää, kun taas propien ja avatarien skriptit käyttävät propin linkittäjää. Jos sidonta puuttuu propin linkittäjästä, jäsen toimii vain maailmoissa. Pelin nykyinen build ei anna avatarien skripteille omistajakontekstia, joten avatarin skriptissä jokainen käyttöoikeustarkistuksen tekevä jäsen aiheuttaa poikkeuksen.
 
 | Merkintä | Merkitys |
 | --- | --- |
@@ -25,13 +25,13 @@ Maailmojen skriptit käyttävät maailmojen linkittäjää. Esineiden ja avatari
 | Puuttuu sallittujen luettelosta | Komponenttityypille ei ole yhtään sallivaa sääntöä. Peli karsii sen kaikista sisältötyypeistä. |
 | Kantaluokka | Komponenttien abstrakti kantaluokka. Kun annat sen `GetComponent`-metodille, haku löytää minkä tahansa sallitun aliluokan. |
 
-Käyttöoikeustarkistus näkyy muodossa `Owner|Scope`. Omistajaosa kertoo, mikä skriptin kopio saa kutsua jäsentä. `Any` kattaa kaikki maailmojen skriptit ja esineskriptien kaikki kopiot. `Self` kattaa maailmojen skriptit ja esineen osalta vain sen maailmaan tuoneen pelaajan kopion. Kumpikaan ei kata avatarin skriptiä. Käyttöalue kertoo, mitkä kohteet läpäisevät tarkistuksen. `Self` sallii skriptin oman sisällön objektit. Muut kohteet aiheuttavat poikkeuksen. `Self+ExternalContent` sallii oman sisällön lisäksi skenen muun sisällön. `Any` sallii kaikki kohteet, ja se on tavallinen tarkistus staattisissa jäsenissä ja arvotyypeissä. Avatarissa toimivat vain jäsenet, joille ei tehdä tarkistusta. Saman ominaisuuden luvulla ja kirjoituksella on usein eri tarkistukset, joten molemmat näytetään.
+Käyttöoikeustarkistus esitetään muodossa `Owner|Scope`. Ensimmäinen osa ilmaisee, mitkä skriptin kopiot saavat kutsua jäsentä. `Any` antaa kutsuoikeuden kaikille maailmaskripteille ja propin skriptin kaikille kopioille, kun taas `Self` rajaa propin kutsuoikeuden sen maailmaan tuoneen pelaajan kopioon. Maailmaskriptit saavat kutsua jäsentä kummassakin tapauksessa. Kumpikaan arvo ei kata avatarin skriptejä. Käyttöalue puolestaan ilmaisee, mitkä kutsun kohteet läpäisevät tarkistuksen. Kun käyttöalue on `Self`, kutsu voi kohdistua vain skriptin oman sisällön objekteihin, ja muut kohteet aiheuttavat poikkeuksen. `Self+ExternalContent` kattaa myös skenen muun sisällön, ja `Any` sallii minkä tahansa kohteen. Tätä viimeistä käyttöaluetta käytetään yleensä staattisilla jäsenillä ja arvotyypeillä. Avatarissa toimivat vain jäsenet, joille ei tehdä lainkaan käyttöoikeustarkistusta. Saman ominaisuuden lukemiseen ja kirjoittamiseen sovelletaan usein eri tarkistuksia, joten hakunäkymä näyttää molemmat.
 
-Pelin sallittujen komponenttien luettelo kertoo, missä sisältötyypeissä (avatar, esine tai maailma) peli säilyttää komponentin. Merkinnästä näet, jos komponentti säilyy vain omassa avatarissasi.
+Pelin sallittujen komponenttien luettelo määrittää, missä sisältötyypeissä (avatar, prop tai maailma) peli säilyttää komponentin. Jos komponentti säilyy ainoastaan paikallisen pelaajan omassa avatarissa, se käy ilmi saatavuusmerkinnästä.
 
 <BindingsExplorer />
 
-## Lukumäärät moduuleittain
+## Tyyppien ja jäsenten määrät moduuleittain [#counts-by-module]
 
 | Moduuli | Tyypit | Jäsenet | Vain maailmoissa käytettävät jäsenet |
 | --- | --- | --- | --- |
@@ -46,13 +46,13 @@ Pelin sallittujen komponenttien luettelo kertoo, missä sisältötyypeissä (ava
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-Luettelotyypit kulkevat rajapinnan yli kokonaislukuina. Siksi jokainen sidotun jäsenen käyttämä luettelotyyppi toimii ilman omaa merkintää taulukossa. Myös sellaisenaan kopioitavat arvotyypit (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` ja vastaavat) jäävät taulukon ulkopuolelle. Skripti kopioi ne lineaarisen muistin kautta, ja WASM-moduulin ajoympäristö huolehtii niiden laskutoimituksista.
+Sidotun jäsenen käyttämää luettelotyyppiä voi käyttää, vaikka tyyppiä ei luetella tässä, sillä luettelotyypin arvot välitetään rajapinnan yli kokonaislukuina. Myös sellaisenaan kopioitavat arvotyypit (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` ja vastaavat) jäävät luettelon ulkopuolelle, koska skripti kopioi ne lineaarisen muistin kautta ja WASM-moduulin ajoympäristö toteuttaa niillä tehtävät laskutoimitukset.
 
-Sisäkkäiset tyypit kirjoitetaan pisteellä kuten C#:ssa (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Jokaiselle sidotulle tyypille luodaan sidontaluokka `WasmScripting.Bindings.<Namespace>.<Type>Links` tiedostoon `Assembly-CSharp.dll`. Sidontaluokan nimessä sisäkkäisen tyypin erottaa alaviiva (`ParticleSystem_MainModule`).
+Sisäkkäisen tyypin nimi erotetaan ulomman tyypin nimestä pisteellä kuten C#:ssa (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Kullekin sidotulle tyypille luodaan sidontaluokka `WasmScripting.Bindings.<Namespace>.<Type>Links` kokoonpanoon `Assembly-CSharp.dll`, jonka sidontaluokkien nimissä sisäkkäisen tyypin erottaa alaviiva (`ParticleSystem_MainModule`).
 
-## Vain maailmoissa käytettävät tyypit
+## Vain maailmoissa käytettävät tyypit [#world-only-types]
 
-Näiden tyyppien kaikki jäsenet on sidottu vain maailmojen linkittäjään. Esineissä ja avatareissa niiden kutsuilla ei ole vaikutusta.
+Näiden tyyppien jäsenet on sidottu ainoastaan maailman linkittäjään, joten niiden kutsuilla ei ole vaikutusta propeissa eikä avatareissa.
 
 | Tyyppi | Tehtävä |
 | --- | --- |
@@ -65,12 +65,12 @@ Näiden tyyppien kaikki jäsenet on sidottu vain maailmojen linkittäjään. Esi
 | `CVR.WorldSettings` | Instanssin esineiden ja pelaajien näkyvyys. |
 | `CVR.FileStorage` | Maailmojen käyttäjäkohtainen tiedostotallennustila. Katso [Tiedostotallennustila](../file-storage.md). |
 
-Myös `WasmScripting.WorldPermissions` toimii vain maailmoissa. Monilla yhteisillä tyypeillä on jäseniä, jotka toimivat vain maailmoissa. Näitä ovat objektien konstruktorit (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja kaikki `new Texture2D`-ylikuormitukset), globaaleihin asetuksiin vaikuttavat kirjoitukset, kuten `Physics.gravity` ja `RenderSettings`-tyypin kirjoitusmetodit, suora renderöinti (`Camera.Render`, komentopuskurin metodit ja `RenderParams`-konstruktorit) sekä NavMeshin laskenta. Arvo-objektien konstruktorit, kuten `new MaterialPropertyBlock()`, `new Keyframe(...)` ja `new Gradient()`, on sidottu myös esineille. Saat näkyviin kaikki vain maailmoissa toimivat jäsenet valitsemalla hakunäkymän suodattimeksi ”World-only members only”.
+Myös `WasmScripting.WorldPermissions` on käytettävissä vain maailmoissa. Monilla eri sisältötyypeille yhteisillä tyypeillä on silti yksittäisiä jäseniä, jotka toimivat vain maailmoissa. Niitä käytetään objektien luomiseen (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` ja kaikki `new Texture2D`-ylikuormitukset), globaalien asetusten muuttamiseen (esimerkiksi `Physics.gravity` ja `RenderSettings`-tyypin kirjoitusmetodit), suoraan renderöintiin (`Camera.Render`, komentopuskurin metodit ja `RenderParams`-konstruktorit) sekä NavMeshin laskentaan. Arvojen luomiseen käytettävät konstruktorit, kuten `new MaterialPropertyBlock()`, `new Keyframe(...)` ja `new Gradient()`, on sidottu myös propeille. Valitse hakunäkymässä suodatin ”World-only members only”, jolloin luetteloon jäävät kaikki vain maailmoissa toimivat jäsenet.
 
-## CVR-tyypit
+## CVR-tyypit [#cvr-types]
 
-CVR-riveillä ovat tuontimoduulin `CVR` isäntäfunktiot. Skriptit käyttävät niitä CCK:n tynkäluokkien kautta. Näitä ovat esimerkiksi `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` ja `WasmScripting.FileStorage`, jotka kaikki ovat tiedostossa `Assembly-CSharp.dll`. Osa CCK:n apumetodeista käyttää näitä kutsuja, joten niitä ei näytetä tässä erikseen. Katso koko CVR-rajapinta sivulta [CVR:n isäntäfunktiot](cvr-bindings.md).
+CVR:n kohdalla luetellaan tuontimoduulin `CVR` isäntäfunktiot. Skriptit kutsuvat niitä CCK:n tynkäluokkien kautta. Näitä luokkia ovat muun muassa `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` ja `WasmScripting.FileStorage` kokoonpanossa `Assembly-CSharp.dll`. Osa CCK:n apumetodeista on toteutettu näiden kutsujen avulla, joten niitä ei luetella tässä. Koko CVR-rajapinta kuvataan sivulla [CVR:n isäntäfunktiot](cvr-bindings.md).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[UnityEngine-rajapinta](unity-surface.md) selittää, miten sidontaluokat luodaan ja miten niiden saatavuus ja käyttöoikeudet tarkistetaan. [Puuttuvat rajapinnat](not-exposed.md) kertoo, mitä skriptit eivät voi käyttää ja millä voit korvata ne. [Skriptitarkistin](../validator.mdx) tarkistaa kokonaisen skriptin tätä rajapintaa vasten.
+Sivulla [UnityEngine-rajapinta](unity-surface.md) kuvataan, miten sidontaluokat luodaan, miten niiden saatavuutta rajataan ja miten käyttöoikeudet tarkistetaan. Sivulla [Puuttuvat rajapinnat](not-exposed.md) esitellään rajapinnat, joita skriptit eivät voi käyttää, sekä niiden vastineet. [Skriptien tarkistin](../validator.mdx) vertaa kokonaisen skriptin kutsuja tämän sivun rajapintaan.

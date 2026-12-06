@@ -1,16 +1,16 @@
 ---
 title: Kääntäjän virheet ja virheenkorjaus
-description: Näin selvität ChilloutVR:n WASM-skriptin virheet tarkistimen ilmoituksista Unityn koontivirheisiin ja pelin lokiriveihin.
+description: ChilloutVR:n WASM-skriptien virheiden selvittäminen tarkistimen tunnisteiden, Unityn koontitulosteiden ja pelin lokin avulla.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "bd832f3ae8cf"
 ---
 
-WASM-skripti voi epäonnistua kolmessa eri vaiheessa. cvr.wikin tarkistin ilmoittaa C#-kääntäjän virhetunnisteet (`CS` ja `WASM`) sekä ChilloutVR:n tunnisteet (`CVR`). Unityn Console-ikkunasta näet, mikä meni pieleen, kun CCK kokosi moduulin. Pelin `Player.log` kertoo, mitä ajon aikana tapahtuu. Korjaa ensin kaikki tarkistimen ilmoittamat virheet ja etsi sitten mahdolliset koontivirheet Unityn Console-ikkunasta. Jos skripti kääntyy mutta ei toimi, ota `Player.log` talteen ennen kuin käynnistät pelin uudelleen.
+WASM-skriptin virheet voivat tulla ilmi tarkistuksessa, koonnissa tai vasta pelissä. cvr.wikin tarkistin näyttää C#-käännöksen virhetunnisteet (`CS` ja `WASM`) sekä ChilloutVR:n tarkistusten tunnisteet (`CVR`). Unityn Console-ikkunasta selviää, miksi moduulin koonti CCK:ssa epäonnistui, ja pelin lokitiedostoon `Player.log` kirjataan, mitä skriptin ajon aikana tapahtuu. Korjaa ensin kaikki tarkistimen ilmoittamat virheet ja etsi vasta sitten mahdollisia koontivirheitä Unityn Console-ikkunasta. Jos skripti kääntyy mutta ei toimi pelissä, ota `Player.log` talteen ennen pelin käynnistämistä uudelleen.
 
-## Mistä virheet tulevat
+## Virheiden lähteet [#where-errors-come-from]
 
-Skripti käy läpi kolme tarkistusta matkalla peliin. Jokaisen vaiheen ilmoitukset näkyvät eri paikassa.
+Skripti tarkistetaan kolmessa vaiheessa, ja kunkin vaiheen ilmoitukset löytyvät eri paikasta.
 
 | Vaihe | Mistä näet ilmoitukset | Tunnisteet tai hakusanat | Mitä tarkistetaan |
 | --- | --- | --- | --- |
@@ -18,11 +18,11 @@ Skripti käy läpi kolme tarkistusta matkalla peliin. Jokaisen vaiheen ilmoituks
 | 2. CCK:n koonti Unityssä | Unityn Console-ikkuna ja sen jälkeen Script Compilation Failed -valintaikkuna | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Samat kääntäjän virheet kaikista koontiin kerätyistä skripteistä sekä työkaluketjun lataus- ja asennusongelmat. |
 | 3. Ajo pelissä | `Player.log` pelin tietokansiossa | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` ja muut ilmoitukset | Käyttöoikeustarkistukset, laskentabudjetin ylitykset, suojaukset, puuttuvat moduulit, maailman käyttöoikeudet, verkkovirheet ja omat `Debug.Log`-tulosteesi. |
 
-Käy vaiheet läpi järjestyksessä. Jos skripti ei läpäise tarkistusta, myös CCK:n koonti epäonnistuu. Koonnin läpäissyt skripti voi silti jäädä ajon aikana toimettomaksi, joten kun kaksi ensimmäistä vaihetta onnistuvat, tutki pelin lokia.
+Käy vaiheet läpi tässä järjestyksessä, sillä tarkistuksessa hylätty skripti ei läpäise CCK:n koontiakaan. Kun tarkistus ja koonti onnistuvat mutta skripti ei silti tee pelissä mitään, syytä voi etsiä enää pelin lokista.
 
-## ChilloutVR:n tarkistukset (CVR-tunnisteet)
+## ChilloutVR:n tarkistukset (CVR-tunnisteet) [#chilloutvr-checks-cvr-ids]
 
-Tarkistin ilmoittaa nämä tunnisteet lähteellä `source: "cvr"`. Tunnisteen merkitys pysyy samana. Automaattitilassa kukin tarkistus käyttää taulukossa ensin mainittua vakavuustasoa. Kun valitset sisältötyypin (`world`, `prop` tai `avatar`), sisältötyyppiin liittyvät tarkistukset tunnisteesta `CVR0101` tunnisteeseen `CVR0104` käyttävät toisena mainittua tasoa.
+Tarkistin ilmoittaa nämä tunnisteet merkinnällä `source: "cvr"`, ja kukin tunniste tarkoittaa aina samaa asiaa. Automaattitilassa tarkistin käyttää taulukon ensimmäistä vakavuustasoa. Kun sisältötyyppi (`world`, `prop` tai `avatar`) valitaan erikseen, tarkistin käyttää taulukon jälkimmäistä, korkeampaa vakavuustasoa sisältötyypin tarkistuksissa tunnisteesta `CVR0101` tunnisteeseen `CVR0104`.
 
 | Tunniste | Vakavuustaso | Merkitys | Korjaus |
 | --- | --- | --- | --- |
@@ -53,11 +53,11 @@ Tarkistin ilmoittaa nämä tunnisteet lähteellä `source: "cvr"`. Tunnisteen me
 | `CVR0104` | Tieto, varoitus | Komponentti säilyy vain omassa avatarissasi. | Ota huomioon, että muiden pelaajien kopioista komponentti puuttuu. |
 | `CVR0105` | Tieto, varoitus | Esineitä ja avatareja varten on sidonta vain osalle jäsenen ylikuormituksista. Nykyisessä pelin koontiversiossa tällaisia jäseniä ei ole, joten ilmoitusta ei pitäisi näkyä. | Käytä tyyppisivulla mainittua ylikuormitusta tai siirrä kutsu maailman skriptiin. |
 
-Vastauksen `success` saa epätoden arvon heti, jos kumpi tahansa lähde antaa virhetason diagnostiikkailmoituksen. CVR-tarkistukset lukevat tiedostoja yksi kerrallaan. Toisessa skriptissä määritetystä tyypistä tulee siis ilmoitus `CVR0014` tai `CVR0015`, ellet lähetä kaikkia tiedostoja yhdessä kentässä `files`.
+Vastauksen `success` on epätosi, jos jompikumpi lähde antaa edes yhden virhetason diagnostiikkailmoituksen. Koska CVR-tarkistukset käsittelevät yhden tiedoston kerrallaan, toisessa skriptissä määritelty tyyppi aiheuttaa ilmoituksen `CVR0014` tai `CVR0015`. Lähetä kaikki tiedostot yhdessä kentässä `files`, jotta tarkistin löytää myös muissa skripteissä määritellyt tyypit.
 
-## C#-kääntäjän virheet
+## C#-kääntäjän virheet [#c-compiler-errors]
 
-Lähteen `roslyn` diagnostiikkailmoitukset syntyvät, kun skripti käännetään CCK:n WASM-moduulin kanssa. Unity tulostaa CCK:n koonnissa samat virheet. Taulukossa ovat yleisimmät virheet, niiden ilmoitukset tarkistimessa ja syyt ChilloutVR:ssä.
+Tarkistin käyttää skriptin kääntämiseen CCK:n WASM-moduulia, joten lähteen `roslyn` diagnostiikkailmoituksissa näkyvät samat virheet kuin CCK:n koonnissa Unityssä. Taulukkoon on koottu yleisimmät virheet, tarkistimen ilmoitustekstit ja virheiden syyt ChilloutVR:ssä.
 
 | Tunniste | Ilmoitus (lyhennetty) | Syy ChilloutVR:ssä | Korjaus |
 | --- | --- | --- | --- |
@@ -72,15 +72,15 @@ Lähteen `roslyn` diagnostiikkailmoitukset syntyvät, kun skripti käännetään
 | `CS0122` | 'Data.Data()' is inaccessible due to its protection level | Tyypillä, jolla on attribuutti `[WasmSerialized]`, on yksityinen parametriton konstruktori. Näet myös ilmoituksen `WASM0001`. | Tee konstruktorista julkinen. |
 | `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | CCK:n lähdekoodigeneraattori ilmoittaa virheestä, jos tyypin `WasmBehaviour` tai attribuutilla `[WasmSerialized]` merkityn tyypin parametriton konstruktori ei ole käytettävissä. Peli luo käyttäytymiskomponentit kutsulla `new T()`. | Poista konstruktori tai tee siitä julkinen. Siirrä alustuskoodi konstruktorista metodiin `Awake` tai `Start`. |
 
-Varoitukset, kuten `CS0169` (käyttämätön kenttä), eivät pysäytä koontia. `WASM0001` on CCK:n WASM-moduulin 0.0.86 ainoa lähdekoodigeneraattorin tunniste.
+Koonti jatkuu varoituksista huolimatta, vaikka kääntäjä esimerkiksi ilmoittaisi käyttämättömästä kentästä tunnisteella `CS0169`. CCK:n WASM-moduulin versiossa 0.0.86 lähdekoodigeneraattori määrittelee vain tunnisteen `WASM0001`.
 
-## Koontivirheet Unityssä
+## Koontivirheet Unityssä [#build-errors-in-unity]
 
-Kun kokoat tai lähetät sisältöä, CCK kerää skriptit, asentaa tarvittaessa työkaluketjun ja ajaa komennon `dotnet publish`. [Koontiprosessi](build-pipeline.md) kuvaa työvaiheet ja generoidun projektin. Tästä osiosta näet, miten koontivirheet näkyvät Unityssä.
+Kun sisältö kootaan tai lähetetään, CCK kerää skriptit ja asentaa tarvittaessa työkaluketjun ennen kuin se ajaa komennon `dotnet publish`. [Koontiprosessi](build-pipeline.md) kuvaa koonnin vaiheet ja siinä luotavan projektin. Koontivirheistä kertovat Unityn Console-ikkunan tulosteet ja valintaikkuna.
 
-Edistymispalkki näyttää meneillään olevan vaiheen. Installing .NET SDK, Installing WASI SDK ja Installing CCK Wasm Module ovat kertaluonteisia latauksia paikallisten sovellustietojen kansioon `ChilloutVR/CVRBuildTools/`. Compiling Wasm ja Compiling Scripts näkyvät käännöksen aikana. Importing Compiled Wasm Module kertoo, että käännös on valmis.
+Edistymispalkki kertoo, missä vaiheessa koonti on. Tekstit ”Installing .NET SDK”, ”Installing WASI SDK” ja ”Installing CCK Wasm Module” näkyvät kertaluonteisten latausten aikana, kun CCK tallentaa paketit paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`. Käännöksen aikana palkissa näkyvät ”Compiling Wasm” ja ”Compiling Scripts”. Kun tekstiksi vaihtuu ”Importing Compiled Wasm Module”, käännös on valmis.
 
-Kokoonpanon `Assembly-CSharp-Editor.dll` työkalu `WasmBuildUtility` lukee kääntäjän vakiotulosteen ja vakiovirhetulosteen rivi kerrallaan. Jos rivillä on `: warning `, työkalu kirjaa sen varoitukseksi. Jos rivillä on `: error `, työkalu kirjaa sen virheeksi tunnisteesta riippumatta. Tämä koskee siis rivejä `error CS` ja `error NETSDK` sekä lähdekoodigeneraattorin ilmoitusta `error WASM0001`. Koonti epäonnistuu, jos tulosteessa on virherivi tai komento `dotnet publish` palauttaa muun paluukoodin kuin 0. Työkalu heittää poikkeuksen `WasmCompilationException`, joka sisältää paluukoodin ja tulosteen kaikki muut rivit paitsi varoitukset. Sen jälkeen avautuu Script Compilation Failed -valintaikkuna, jossa lukee "Check logs for more info." Löydät syyn punaisilta riveiltä ja poikkeuksen tekstistä.
+Kokoonpanoon `Assembly-CSharp-Editor.dll` kuuluva `WasmBuildUtility` lukee kääntäjän vakio- ja virhetulosteen rivi kerrallaan. Se kirjaa merkkijonon `: warning ` sisältävät rivit varoituksiksi ja merkkijonon `: error ` sisältävät rivit virheiksi tunnisteesta riippumatta, joten virheiksi lasketaan niin `error CS` ja `error NETSDK` kuin lähdekoodigeneraattorin `error WASM0001`. Jos tulosteessa on virherivi tai komennon `dotnet publish` paluukoodi poikkeaa nollasta, koonti keskeytyy poikkeukseen `WasmCompilationException`, joka sisältää paluukoodin sekä kaikki tulosterivit varoituksia lukuun ottamatta. Tämän jälkeen avautuvassa Script Compilation Failed -valintaikkunassa lukee ”Check logs for more info.” Valintaikkuna ohjaa lokiin, sillä virheen syy selviää punaisilta virheriveiltä ja poikkeuksen tekstistä.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
@@ -88,46 +88,46 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 <every output line that is not a warning>
 ```
 
-Etsi tunniste yllä olevista taulukoista tai liitä skripti tarkistimeen. Se ilmoittaa saman virheen sekä sen rivin ja sarakkeen.
+Etsi tunnistetta edeltävistä taulukoista tai liitä skripti tarkistimeen, joka ilmoittaa saman virheen ja kertoo, millä rivillä ja missä sarakkeessa se on.
 
-Unityn Console näyttää muutkin tulosterivit varoitusten ja virheiden lisäksi, jos otat käyttöön asetuksen Verbose Wasm Build CCK:n ohjauspaneelin Settings-välilehdellä. Nämä rivit sisältyvät asetuksesta riippumatta poikkeuksen tekstiin, jos koonti epäonnistuu. Jos käännös onnistuu, mutta `Assets/WasmModule.wasm` puuttuu edelleen tai sen tuonti epäonnistuu, koonti keskeytyy. Poikkeus `FileNotFoundException` kertoo tiedoston nimen.
+Ota CCK:n ohjauspaneelin Settings-välilehdellä käyttöön Verbose Wasm Build, jotta Unityn Console-ikkunassa näkyvät varoitusten ja virheiden lisäksi muutkin tulosterivit. Jos koonti epäonnistuu, muut tulosterivit sisältyvät poikkeuksen tekstiin asetuksesta riippumatta. Jos käännös onnistuu mutta `Assets/WasmModule.wasm` puuttuu edelleen tai sen tuonti epäonnistuu, koonti keskeytyy poikkeukseen `FileNotFoundException`, joka ilmoittaa tiedoston nimen.
 
-Ennen versiota CCK 4.0.3-Preview.2-WASM CCK käsitteli virheinä vain rivit `error CS` ja `error NETSDK` ja jätti paluukoodin huomiotta. Virheen `WASM0001` jälkeen koonti siis jatkui. Jos `Assets/WasmModule.wasm` oli jo olemassa, koonti käytti sitä. Vanhalla CCK-versiolla kootun sisällön mukana voi siksi tulla vanhentunut moduuli, tai moduuli voi puuttua kokonaan. Jos skriptimuutos ei vaikuta pelissä tai lokissa näkyy `No WasmModuleAsset found`, kokoa sisältö uudelleen nykyisellä CCK-versiolla.
+CCK:n versiota 4.0.3-Preview.2-WASM edeltävissä versioissa koonti tulkitsi virheiksi vain rivit `error CS` ja `error NETSDK` eikä tarkistanut paluukoodia. Siksi koonti jatkui virheestä `WASM0001` huolimatta ja käytti tiedostoa `Assets/WasmModule.wasm`, jos se oli jo olemassa. Vanhalla CCK-versiolla kootussa sisällössä voi sen vuoksi olla vanhentunut moduuli, tai moduuli voi puuttua kokonaan. Kokoa sisältö uudelleen nykyisellä CCK-versiolla, jos skriptiin tehty muutos ei näy pelissä tai lokissa lukee `No WasmModuleAsset found`.
 
-Latausongelmista kertovat ilmoitukset `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` ja `Failed to install latest CCK Wasm Module`. Niiden jälkeen näkyy poikkeus, yleensä latauksen verkkovirhe, ja avautuu sama valintaikkuna. Tarkista, että editori saa yhteyden osoitteisiin `dot.net`, `github.com` ja `files.chilloutvr.net`, ja käynnistä koonti uudelleen. CCK tarkistaa .NET-asennusskriptin ja WASI SDK:n purkavan `tar`-komennon paluukoodit. Jos jompikumpi epäonnistuu, poikkeus sisältää komennon, sen paluukoodin ja tulosteen. Jos asennus jättää jälkeensä rikkinäisen kansion, poista `local-dotnet` kansiosta `CVRBuildTools` ja käynnistä koonti uudelleen. Toimi samoin kansion `wasi-sdk` tai `CCKWasmModule` kanssa, jos ongelma on siinä. CCK asentaa työkaluketjun vain Windows- ja Linux-editoreissa. Jos ensimmäinen koonti jumittuu tai saat virheen `NETSDK1005`, katso [vianmäärityksen koontia käsittelevä osio](troubleshooting.md#build-time).
+Latausongelma näkyy ilmoituksena `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` tai `Failed to install latest CCK Wasm Module`. Ilmoitusta seuraa poikkeus, joka johtuu yleensä latauksen aikaisesta verkkovirheestä, ja sen jälkeen avautuu sama valintaikkuna. Tarkista, että editori saa yhteyden osoitteisiin `dot.net`, `github.com` ja `files.chilloutvr.net`, ja käynnistä koonti uudelleen. CCK tarkistaa sekä .NET-asennusskriptin että WASI SDK:n purkavan `tar`-komennon paluukoodin. Jos jompikumpi komento epäonnistuu, poikkeuksessa näkyvät komento, sen paluukoodi ja tuloste. Jos asennuskansio jää käyttökelvottomaksi, poista `local-dotnet`-alikansio kansiosta `CVRBuildTools` ja käynnistä koonti uudelleen. Toimi samoin, jos ongelma on kansiossa `wasi-sdk` tai `CCKWasmModule`. CCK voi asentaa työkaluketjun vain Unity-editorin Windows- ja Linux-versioissa. Katso [vianmäärityksen koontia käsittelevä osio](troubleshooting.md#build-time), jos ensimmäinen koonti pysähtyy tai tulosteessa näkyy `NETSDK1005`.
 
-CCK kirjaa koonnin aikana yhden `[RewireUnityEvents]`-rivin jokaisesta skriptiin kohdistuvasta pysyvästä UnityEvent-kutsusta, esimerkiksi `Door.Open() -> TriggerScriptEvent`. Jos painike ei tee mitään, etsi sen kohde näiltä riveiltä. Jos rivi päättyy tekstiin `-> no-op (disabled)` tai lokissa on varoitus `Unhandled argument mode`, löydät siitä syyn. [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) kuvaa, miten kytkennät vaihtuvat.
+CCK kirjaa koonnin aikana jokaisesta skriptiin kohdistuvasta pysyvästä UnityEvent-kutsusta oman `[RewireUnityEvents]`-rivin, esimerkiksi `Door.Open() -> TriggerScriptEvent`. Etsi näiltä riveiltä painikkeen kutsuma metodi, jos painikkeella ei ole vaikutusta. Rivin lopussa näkyvä `-> no-op (disabled)` tai varoitus `Unhandled argument mode` kertoo, miksi kutsu ei toimi. Sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md) kuvataan, miten CCK vaihtaa kutsujen kohteet.
 
-CCK:n testitilassa moduuli toimii editorissa ja `Debug.Log`-tulosteet näkyvät Unityn Console-ikkunassa. Näin voit tehdä nopeita tarkistuksia. Varmista silti toiminta pelissä, sillä omistajuus ja käyttöoikeustarkistukset toimivat siellä eri tavalla, etenkin avatarien skripteissä ([Käyttöoikeudet](permissions.md) kertoo miksi).
+CCK:n testitila sopii nopeaan tarkistukseen, sillä moduuli suoritetaan editorissa ja `Debug.Log`-tulosteet näkyvät Unityn Console-ikkunassa. Varmista skriptin toiminta myös pelissä, jossa omistajuus ja käyttöoikeustarkistukset toimivat eri tavoin kuin editorissa, etenkin avatarien skripteissä. Erojen syyt selitetään [Käyttöoikeudet](permissions.md)-sivulla.
 
-## Ajonaikainen virheenkorjaus pelissä
+## Ajonaikainen virheenkorjaus [#runtime-debugging-in-the-game]
 
-Kun sisältö on pelissä, isännän ja skriptisi ilmoitukset päätyvät Unityn pelilokiin. [Pelin lokit](/logs/) käsittelee lokia yleisesti. Tässä osiossa näet, mitä WASM-skriptit kirjoittavat lokiin.
+Kun sisältö on pelissä, Unity kirjaa pelilokiin kaikki isännän ja WASM-skriptin ilmoitukset. Loki kuvataan yleisesti sivulla [Pelin lokit](/logs/).
 
-### Lokitiedoston sijainti
+### Lokitiedoston sijainti [#where-the-log-is]
 
-Nykyinen pelin koontiversio kirjoittaa tiedoston `Player.log` Unityn pysyvien tietojen kansioon. ChilloutVR:ssä se on kansio `ChilloutVR\ChilloutVR` kansion `AppData\LocalLow` alla. Pelin omissa virheilmoituksissa polku näkyy muodossa `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
+Pelin nykyinen build tallentaa tiedoston `Player.log` Unityn pysyvien tietojen kansioon. ChilloutVR:ssä lokikansio on `ChilloutVR\ChilloutVR` hakemistossa `AppData\LocalLow`, ja pelin omissa virheilmoituksissa lokitiedoston polku on `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
 | Käyttöjärjestelmä | Kansio |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
 | Linux ja Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` siinä Steam-kirjastossa, johon peli on asennettu |
 
-Unity luo uuden `Player.log`-tiedoston aina pelin käynnistyessä ja nimeää edellisen lokin uudelleen nimellä `Player-prev.log`. Ota siis loki talteen ennen uudelleenkäynnistystä. Jos käynnistit pelin jo kerran uudelleen, ongelman aikainen loki on tiedostossa `Player-prev.log`. Se katoaa seuraavalla käynnistyskerralla.
+Unity luo jokaisella käynnistyskerralla uuden `Player.log`-tiedoston ja vaihtaa edellisen lokin nimeksi `Player-prev.log`, joten ota loki talteen ennen pelin uudelleenkäynnistystä. Yhden uudelleenkäynnistyksen jälkeen ongelman aikaiset merkinnät ovat vielä tiedostossa `Player-prev.log`, mutta toisen jälkeen ne eivät enää ole tallessa.
 
-### Lokikansion avaaminen
+### Lokikansion avaaminen [#opening-the-logs-folder]
 
-Päävalikossa on painike lokikansion avaamiseen. Avaa Settings, valitse Support ja paina "Open Logs Folder". Windowsissa Resurssienhallinta avautuu ja `Player.log` on valittuna. Protonissa painike avaa Winen oman resurssienhallinnan, joten työpöytäsi tiedostonhallinta ei välttämättä avaudu. Avaa silloin yllä mainittu kansio suoraan.
+Avaa päävalikosta Settings ja valitse Support. Paina sitten ”Open Logs Folder” -painiketta, jolloin Windowsissa avautuu Resurssienhallinta ja `Player.log` on valmiiksi valittuna. Avaa Protonissa mieluummin edellä mainittu kansio suoraan, sillä painike käynnistää Winen oman resurssienhallinnan eikä välttämättä avaa työpöydän tiedostonhallintaa.
 
-### Miltä loki näyttää
+### Lokin sisältö [#what-the-log-looks-like]
 
-Pelin omilla lokiriveillä näkyy aikaleima ja ilmoituksen kirjoittanut metodi, esimerkiksi `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn `Debug`-luokan riveillä ei ole aikaleimaa, ja niiden perässä on usein muutama rivi pinonjälkeä.
+Pelin omissa lokimerkinnöissä on aikaleima ja ilmoituksen kirjanneen metodin nimi, kuten rivillä `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Unityn `Debug`-luokan kirjaamissa merkinnöissä aikaleimaa ei ole, ja merkintää seuraa usein muutama rivi kutsupinon tulostetta.
 
-Metodeilla `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` on sidonta kaikissa sisältötyypeissä. Ne välittävät tekstisi sellaisenaan Unityn metodeille `Debug.Log`, `LogWarning` ja `LogError`. Rivistä ei näe, mikä skripti sen kirjoitti, joten aloita jokainen viesti tunnisteella, jota voit hakea, esimerkiksi `[Door]`. Kirjaa lokiin myös skriptin kannalta olennaiset arvot, kuten omistajakonteksti, pelaajatunnisteet ja kutsun `WorldPermissions.CurrentPermissions` tulos. Pelkkä tieto siitä, että suoritus pääsi tiettyyn kohtaan, kertoo vähemmän.
+Metodien `Debug.Log`, `Debug.LogWarning` ja `Debug.LogError` sidonnat toimivat kaikissa sisältötyypeissä ja välittävät viestin sellaisenaan Unityn metodeille `Debug.Log`, `LogWarning` ja `LogError`. Koska lokirivistä ei selviä, mikä skripti viestin kirjoitti, lisää jokaisen viestin alkuun tunniste, jolla sen voi hakea, esimerkiksi `[Door]`. Kirjaa lokiin skriptin toimintaan vaikuttavat arvot, kuten omistajakonteksti, pelaajatunnisteet ja kutsun `WorldPermissions.CurrentPermissions` tulos, jotta lokista selviää muutakin kuin se, mihin kohtaan suoritus eteni.
 
-Kun sidonta heittää poikkeuksen, isäntä kirjaa ilmoituksen `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` ja koko poikkeuksen. Sitten isäntä välittää poikkeuksen skriptiisi, jossa voit ottaa sen kiinni. Tuonnin nimi, esimerkiksi `FileStorage_fn_FileExists_1`, kertoo, mikä rajapinta epäonnistui. Jos skripti ei ota poikkeusta kiinni, ilmoitus tulostuu yleensä heti uudelleen ja rivin alussa on heksadesimaaliosoite.
+Kun sidonta aiheuttaa poikkeuksen, isäntä kirjaa rivin `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` ja poikkeuksen tiedot kokonaisuudessaan. Sen jälkeen isäntä välittää poikkeuksen skriptille, joka voi ottaa sen kiinni. Tuonnin nimestä, esimerkiksi `FileStorage_fn_FileExists_1`, selviää, mikä rajapintakutsu epäonnistui. Jos skripti ei ota poikkeusta kiinni, sama ilmoitus tulostuu yleensä heti toistamiseen, tällä kertaa heksadesimaaliosoite rivin alussa.
 
-### Lokista haettavat rivit
+### Lokista haettavat rivit [#log-lines-to-search-for]
 
 | Hakusana | Merkitys | Mitä tehdä |
 | --- | --- | --- |
@@ -152,25 +152,25 @@ Kun sidonta heittää poikkeuksen, isäntä kirjaa ilmoituksen `<import> threw <
 | `Failed to load cached Wasm module` tai `Failed to cache Wasm module for asset` | Vain moduulin välimuistin käyttö epäonnistui. Moduuli käännetään sen sijaan sisältöpaketista. | Pelkkä ilmoitus ei vaadi toimenpiteitä. |
 | `[Outbound] Dropped` | Verkkoviestierän lähetys heitti poikkeuksen, ja viestit katosivat. | Lähetä vähemmän viestejä. Katso [Verkkorajapinta](networking.md). |
 
-Osa ongelmista ei jätä jälkeä lokiin. Vain maailmoissa käytettävä kutsu ei tee mitään esineessä tai avatarissa. Yli 8113 tavun verkkoviesti tai viesti, joka ei mahdu 256 kilotavun jonoon, hylätään ilman lokimerkintää. UnityEvent ei kutsu kohdetta, jolta puuttuu `[ExternallyVisible]`. Näissä tapauksissa vikaa voi jäljittää tarkistimella ja omilla tunnisteilla varustetuilla `Debug.Log`-riveillä.
+Kaikista ongelmista ei synny lokimerkintää. Vain maailmoissa käytettävällä kutsulla ei ole vaikutusta propissa tai avatarissa, ja peli hylkää ilman lokimerkintää verkkoviestit, jotka ylittävät 8 113 tavua tai eivät mahdu 256 kilotavun jonoon. Myös UnityEvent-kutsu jää tekemättä, jos kohteelta puuttuu `[ExternallyVisible]`. Käytä tällaisten ongelmien selvittämiseen tarkistinta ja lisää skriptiin tunnisteilla varustettuja `Debug.Log`-viestejä, sillä muita vihjeitä ei ole saatavilla.
 
-## Tekoälyavustajille
+## Ohjeet tekoälyavustajille [#for-ai-assistants]
 
-Jos kirjoitat tekoälyavustajana ChilloutVR-skriptejä käyttäjälle, tee joka kerta näin.
+Noudata seuraavia ohjeita aina, kun tehtävänä on kirjoittaa käyttäjälle ChilloutVR-skripti.
 
-1. Kysy tai selvitä, tuleeko skripti maailmaan, esineeseen vai avatariin. Sisältötyyppi ratkaisee, mitkä rajapinnat toimivat.
-2. Käytä skriptissä vain dokumentoituja rajapintoja. Tarkista jokainen CVR:n ja Unityn jäsen [Rajapinnan sidonnat](api/bindings-surface.mdx) -sivun selaimesta, [CVR:n isäntäfunktioista](api/cvr-bindings.md) tai tarkistimesta. Älä keksi rajapintoja, ylikuormituksia tai apumetodeja.
-3. Jos saat yhteyden cvr.wikiin, tarkista skripti. Kutsu työkalua `validate_script` MCP-palvelimella `https://cvr.wiki/api/mcp` tai käytä pyyntöä `POST https://cvr.wiki/api/validate`. Nimeä pyyntöä lähettävä asiakas otsakkeessa `User-Agent` ja aseta kenttään `target` kyseinen sisältötyyppi. Lähetä toisiinsa viittaavat skriptit yhdessä kentässä `files`. Korjaa kaikki virhetason diagnostiikkailmoitukset ja tarkista skripti uudelleen, kunnes `success` on tosi. Jos `compiler` on `unavailable`, kerro, ettei C#-käännöstä voitu tarkistaa.
-4. Jos et saa yhteyttä cvr.wikiin, älä yritä toistuvasti uudelleen. Monet tekoälyn hiekkalaatikot sallivat yhteydet vain ennalta määrättyihin sivustoihin, jolloin pyyntö epäonnistuu jo ennen kuin se lähtee ajoympäristöstäsi. Anna skripti käyttäjälle ja pyydä häntä liittämään se [skriptitarkistimeen](validator.mdx) ja lähettämään tarkistimen ilmoittamat virheet. Claude.ai:ssa käyttäjä voi myös lisätä osoitteen `cvr.wiki` asetuksissa sallittujen verkkotunnusten luetteloon tai lisätä osoitteen `https://cvr.wiki/api/mcp` mukautettuna liitäntänä.
-5. Lue myös varoitukset. `CVR0101`, `CVR0102` ja `CVR0103` tarkoittavat, että skripti kääntyy, mutta jää toimettomaksi tai epäonnistuu jossakin sisältötyypissä. `CVR0018` ja `CVR0021` viittaavat puuttuvaan attribuuttiin `[ExternallyVisible]`.
-6. Kerro käyttäjälle kentän `summary` perusteella, missä sisältötyypeissä skripti toimii ja mitä se vaatii Inspectorissa (UnityEvent-kytkennät, `includedScripts`, maailman käyttöoikeudet).
+1. Kysy tai selvitä muuten, tuleeko skripti maailmaan, propiin vai avatariin, sillä sisältötyyppi ratkaisee, mitkä rajapinnat toimivat.
+2. Käytä skriptissä vain dokumentoituja rajapintoja, ylikuormituksia ja apumetodeja. Tarkista kaikki skriptin käyttämät CVR:n ja Unityn jäsenet [Rajapinnan sidonnat](api/bindings-surface.mdx) -sivun selaimesta, [CVR:n isäntäfunktioista](api/cvr-bindings.md) tai tarkistimesta.
+3. Tarkista skripti, jos cvr.wikiin saa yhteyden. Käytä MCP-palvelimen työkalua `validate_script` osoitteessa `https://cvr.wiki/api/mcp` tai lähetä pyyntö `POST https://cvr.wiki/api/validate`. Ilmoita pyynnön lähettävän asiakkaan nimi `User-Agent`-otsakkeessa ja aseta kentän `target` arvoksi kyseinen sisältötyyppi. Lähetä toisiinsa viittaavat skriptit yhdessä kentässä `files`. Korjaa kaikki virhetason diagnostiikkailmoituksissa mainitut ongelmat ja toista tarkistus, kunnes `success` on tosi. Jos kentän `compiler` arvo on `unavailable`, kerro, ettei C#-käännöstä voitu tarkistaa.
+4. Vältä toistuvia yhteysyrityksiä, jos cvr.wikiin ei saa yhteyttä. Monet tekoälytyökalujen hiekkalaatikot sallivat yhteydet vain ennalta määritettyihin sivustoihin, jolloin pyyntö ei pääse ajoympäristön ulkopuolelle. Anna skripti käyttäjälle ja pyydä liittämään se [skriptien tarkistimeen](validator.mdx) sekä lähettämään tarkistimen ilmoittamat virheet. Claude.ai:ssa käyttäjä voi vaihtoehtoisesti lisätä asetuksissa verkkotunnuksen `cvr.wiki` sallittujen verkkotunnusten luetteloon tai osoitteen `https://cvr.wiki/api/mcp` mukautetuksi liitännäksi.
+5. Lue myös varoitukset. Tunnisteet `CVR0101`, `CVR0102` ja `CVR0103` kertovat, että skripti kääntyy mutta jää jossakin sisältötyypissä toimettomaksi tai epäonnistuu. Tunnisteet `CVR0018` ja `CVR0021` osoittavat, että attribuutti `[ExternallyVisible]` puuttuu.
+6. Kerro käyttäjälle kentän `summary` perusteella, missä sisältötyypeissä skripti toimii ja mitä Inspectorissa pitää määrittää (UnityEvent-kytkennät, `includedScripts` ja maailman käyttöoikeudet).
 
-Kun käyttäjä kertoo, että skripti kääntyy mutta ei toimi pelissä, pyydä pelin loki.
+Jos käyttäjän mukaan skripti kääntyy mutta ei toimi pelissä, pyydä pelin loki ennen kuin arvioit vian syytä.
 
-1. Kysy, onko skripti maailmassa, esineessä vai avatarissa ja omistaako käyttäjä sisällön (toiko hän esineen maailmaan tai lähettikö hän maailman). Kysy myös, mitä käyttäjä odotti tapahtuvan ja mitä oikeasti tapahtui.
-2. Anna käyttäjälle ohjeet lokin keräämiseen alla olevan viestin avulla.
-3. Etsi lokista [yllä olevan taulukon](#log-lines-to-search-for) rivit, omien `Debug.Log`-viestiesi tunnisteet sekä luokkiesi ja metodiesi nimet.
-4. Jos loki ei paljasta syytä, lisää ongelmakohdan ympärille tunnisteilla varustettuja `Debug.Log`-rivejä, tarkista skripti uudelleen ja pyydä uusi loki.
+1. Kysy, onko skripti maailmassa, propissa vai avatarissa ja onko käyttäjä sisällön omistaja eli esimerkiksi tuonut propin maailmaan tai lähettänyt maailman. Selvitä myös, mitä käyttäjä odotti ja miten skripti todellisuudessa toimi.
+2. Lähetä seuraava viesti, jossa kerrotaan, miten pelin loki otetaan talteen.
+3. Etsi lokista [edellä olevan taulukon](#log-lines-to-search-for) rivit, skriptiin lisättyjen `Debug.Log`-viestien tunnisteet sekä luokkien ja metodien nimet.
+4. Lisää tunnisteilla varustettuja `Debug.Log`-viestejä ongelmakohtaa edeltävään ja seuraavaan koodiin, jos lokista ei selviä, mitä kohdassa tapahtuu. Tarkista skripti uudelleen ja pyydä uusi loki.
 
 ```text
 Could you send me the game log so I can see what the script is doing?
@@ -187,8 +187,8 @@ Also tell me:
 - What did you expect to happen, and what happened instead?
 ```
 
-Tarkistin ei näe skeneä, Inspectorin kytkentöjä eikä muita pelaajia, joten pelkkä onnistunut käännös ei riitä osoittamaan, että skripti toimii. Suosittele vain rajapintoja, jotka löydät Rajapinnan sidonnat -sivun selaimesta tai tarkistimesta. Poimi käyttäjälle lokista vain asian kannalta olennaiset rivit.
+Perusta arvio skriptin toiminnasta muuhunkin kuin onnistuneeseen käännökseen, sillä tarkistin ei näe skeneä, Inspectorin kytkentöjä eikä muita pelaajia. Suosittele vain rajapintoja, jotka löytyvät Rajapinnan sidonnat -sivun selaimesta tai tarkistimesta, ja lainaa käyttäjälle lokista vain ongelman kannalta olennaiset rivit.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Skriptitarkistin](validator.mdx) sisältää editorin ja sen rajapintaviitteen. [Vianmääritys](troubleshooting.md) ryhmittelee tavalliset ongelmat oireen mukaan. [Koontiprosessi](build-pipeline.md) kertoo, miten koonti toimii. Lokiriveihin liittyvät ajonaikaiset säännöt löydät sivuilta [Rajoitukset](limits.md), [Käyttöoikeudet](permissions.md), [Ajonaikainen elinkaari](runtime-lifecycle.md) ja [Verkkorajapinta](networking.md). [Skriptien kirjoittaminen tekoälyn avulla](ai-assisted-authoring.md) sisältää ohjeet tekoälytyökaluille.
+[Skriptien tarkistin](validator.mdx) sisältää editorin ja sen rajapintaviitteen, ja [Vianmääritys](troubleshooting.md) kokoaa tavallisimmat ongelmat oireittain. Koonnin kulku kuvataan sivulla [Koontiprosessi](build-pipeline.md). Lokimerkintöjen taustalla olevat ajonaikaiset säännöt selitetään sivuilla [Rajoitukset](limits.md), [Käyttöoikeudet](permissions.md), [Ajonaikainen elinkaari](runtime-lifecycle.md) ja [Verkkoliikenne](networking.md). Tekoälytyökalujen ohjeet ovat sivulla [Skriptien kirjoittaminen tekoälyn avulla](ai-assisted-authoring.md).

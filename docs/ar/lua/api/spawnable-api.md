@@ -1,14 +1,14 @@
 ---
 title: "SpawnableAPI"
-description: "المتغيّر العمومي SpawnableAPI وكائن Spawnable للوصول إلى قوائم العناصر القابلة للاستدعاء ومعرّفاتها وصورها واللاعبين الذين استدعوها."
+description: "يتيح المتغيّر العمومي SpawnableAPI وكائن Spawnable الوصول إلى قوائم العناصر القابلة للاستدعاء ومعرّفاتها وصورها ومعرفة من استدعاها."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
 sourceHash: "6c7e2df573be"
 ---
 
-يسرد `SpawnableAPI` العناصر القابلة للاستدعاء الموجودة في الجلسة. يتيح لك كل كائن [Spawnable](#spawnable) قراءة معرّفات العنصر ومعرفة اللاعب الذي استدعاه والوصول إلى كائنه الجذري وطلب صورته. تتيح لك [أحداث العناصر القابلة للاستدعاء](./events#spawnable-events) الاستجابة لاستدعاء العناصر وحذفها. لا توفّر واجهة Lua دوال لاستدعاء العناصر أو حذفها.
+يعرض `SpawnableAPI` قائمة العناصر القابلة للاستدعاء في الجلسة. ويتيح كل كائن [Spawnable](#spawnable) الوصول إلى معرّفات العنصر وكائنه الجذري، ومعرفة اللاعب الذي استدعاه، وطلب صورته. لا توفّر واجهة Lua دوال لاستدعاء هذه العناصر أو حذفها، لكنّ النصوص البرمجية تستطيع الاستجابة للعمليتين من خلال [أحداث العناصر القابلة للاستدعاء](./events#spawnable-events).
 
-## خصائص على مستوى النوع
+## الخصائص على مستوى النوع [#static-properties]
 
 | الاسم | الوصف |
 | --- | --- |
@@ -16,11 +16,11 @@ sourceHash: "6c7e2df573be"
 | `MySpawnables : List<Spawnable>` | العناصر التي استدعاها اللاعب المحلي. |
 | `OthersSpawnables : List<Spawnable>` | العناصر التي استدعاها اللاعبون البعيدون. |
 
-## Spawnable
+## Spawnable [#spawnable]
 
-تحصل على كائن `Spawnable` من `SpawnableAPI` أو من `Player.Spawnables` على كائن [Player](./player-api#player).
+يأتي كائن `Spawnable` إمّا من `SpawnableAPI` وإمّا من الخاصية `Player.Spawnables` في كائن [Player](./player-api#player).
 
-### الخصائص
+### الخصائص [#properties]
 
 | الخاصية | الوصف |
 | --- | --- |
@@ -31,14 +31,14 @@ sourceHash: "6c7e2df573be"
 | `RootGameObject : GameObject` | كائن GameObject الجذري للعنصر. |
 | `RootTransform : Transform` | مكوّن Transform للكائن الجذري للعنصر. |
 
-تُعامل الكائنات الجذرية لعناصر اللاعبين الآخرين على أنها محتوى خارجي، لذا يمكنك الوصول إليها للقراءة فقط. تجد تفاصيل هذه القاعدة في [السياق والأذونات](./context-and-permissions).
+تُعامل اللعبة الكائنات الجذرية لعناصر اللاعبين الآخرين على أنّها محتوى خارجي، لذا تتيح قراءتها فقط. وترد تفاصيل هذه القاعدة في [السياق والأذونات](./context-and-permissions).
 
-### صورة العنصر القابل للاستدعاء
+### صورة العنصر القابل للاستدعاء [#spawnable-picture]
 
 | الدالة | الوصف |
 | --- | --- |
 | `RequestImage(function callback, bool castToTexture = false) : void` | تطلب صورة العنصر. مرّر `true` لتلقّي `Texture` بدلًا من `Texture2D`. |
 | `callback(texture, spawnableId)` | تتلقّى دالتك النسيج، أو `nil` عند فشل التنزيل، ومعرّف العنصر. |
 
-تتبع العملية الخطوات الواردة في [مثال الملف الشخصي للاعب وصورة شخصيته الافتراضية](../examples/player-profile-picture).
+تُطلب صورة العنصر بالطريقة المبيّنة في [مثال صورة الملف الشخصي للاعب وصورة الأفاتار](../examples/player-profile-picture).
 

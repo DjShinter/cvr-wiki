@@ -1,80 +1,80 @@
 ---
 title: "CVR Leg"
-description: "Procedurestyret ben med Final IK, der tager skridt ved hjælp af raycasts, retter foden ind efter underlaget og støtter en tilknyttet Rigidbody."
+description: "Automatisk benbevægelse med Final IK, hvor raycasts styrer skridtene, foden følger underlaget, og benet kan støtte en tilknyttet Rigidbody."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-Brug CVR Leg til at få væsner og gående maskiner til at bevæge benene automatisk. Komponenten beregner knoglekædens stilling med Final IK, finder fodens placering med et raycast og tager et skridt, når kroppen kommer for langt væk. Den kan også holde en Rigidbody oppe via en [CVR Movement Driver](cvr-movement-driver).
+CVR Leg styrer et ben på et væsen eller en gående maskine ved at beregne knoglekædens stilling med Final IK og finde fodens placering med et raycast. Når kroppen bevæger sig for langt væk fra foden, tager benet et skridt. Benet kan også støtte en Rigidbody via [CVR Movement Driver](cvr-movement-driver).
 
-<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-## Felter til opsætning
-
-| Navn | Type | Standardværdi | Beskrivelse |
-| --- | --- | --- | --- |
-| `Segments` | `List<Transform>` | tom | IK-kæden fra hoften til foden, i rækkefølge. Føjes til en `CCDIK`-løser i `Awake`. |
-| `HasFoot` | `bool` | `false` | Behandler det sidste segment som en fod og retter det ind efter underlaget efter IK-beregningen. |
-| `FootThickness` | `float` | `0` | Løfter IK-målet fra træfpunktet langs fodens opadgående akse. |
-| `layerMask` | `LayerMask` | ingen | Lag, som raycasts til skridt og støtte kan ramme. Trigger-collidere ignoreres. |
-| `LinkedRigidBody` | `Rigidbody` | ingen | Kroppen, hvis hastighed bruges til at placere næste skridt længere fremme. |
-
-## Felter til skridt
+## Opsætningsfelter [#setup-fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `LegForce` | `float` | `10000` | Maksimal opadgående kraft på den Rigidbody, benet støtter, når foden står på underlaget mellem skridt. |
-| `StepAreaOffset` | `Vector3` | `Vector3.down` | Lokal forskydning fra benets rod til fodens hvileposition. Den angiver også retningen for raycastet, og dens længde bestemmer kroppens højde over underlaget. |
-| `StepAreaRadius` | `float` | `0.5` | Hvor langt foden må komme fra hvilepositionen, før benet tager et nyt skridt. |
-| `StepSpeed` | `float` | `5` | Hvor stor en del af skridtet benet gennemfører pr. sekund. En højere værdi giver hurtigere skridt. |
-| `StepHeight` | `float` | `0.25` | Skridtets maksimale højde i meter. |
-| `YOffset` | `AnimationCurve` | se nedenfor | Skridtets bue. I `Awake` erstattes kurven af `(0,0) (0.5,1) (1,0)`, så den gemte kurve har ingen virkning. |
-| `minDelay` | `float` | `0.2` | Mindste antal sekunder mellem to skridt med samme ben. |
-| `footRotationSpeed` | `float` | `10` | Hvor hurtigt foden drejer mod underlagets normal. |
-| `SpeedCompensationFactor` | `float` | `0.1` | Faktor, som hastigheden fra `LinkedRigidBody` ganges med, når næste skridt placeres. |
-| `BipedalMode` | `bool` | `false` | Tager også et skridt, når afstanden fra foden til det nye punkt på underlaget overstiger 25 % af `StepAreaRadius`. Det giver en gang med kortere skridt på to ben. |
+| `Segments` | `List<Transform>` | tom | Knoglerne i IK-kæden, ordnet fra hofte til fod. Komponenten føjer kæden til en løser af typen `CCDIK` i `Awake`. |
+| `HasFoot` | `bool` | `false` | Bruger sidste segment som fod og retter det ind efter underlaget, når IK-beregningen er færdig. |
+| `FootThickness` | `float` | `0` | Løfter IK-målet fra træfpunktet i fodens lokale opadgående retning. |
+| `layerMask` | `LayerMask` | ingen | De lag, som raycasts til skridt og støtte kan ramme. Begge raycasts ser bort fra trigger-collidere. |
+| `LinkedRigidBody` | `Rigidbody` | ingen | Den Rigidbody, hvis hastighed benet bruger til at placere foden længere fremme ved næste skridt. |
 
-## Felter til koordinering
+## Felter for skridt [#stepping-fields]
+
+| Navn | Type | Standardværdi | Beskrivelse |
+| --- | --- | --- | --- |
+| `LegForce` | `float` | `10000` | Den største kraft, benet kan løfte den tilknyttede Rigidbody med, når foden har kontakt med underlaget, og benet ikke er i gang med et skridt. |
+| `StepAreaOffset` | `Vector3` | `Vector3.down` | Den lokale forskydning fra benets rod til fodens hvileposition. Forskydningen angiver også retningen for raycastet, og dens længde bestemmer kroppens højde over underlaget. |
+| `StepAreaRadius` | `float` | `0.5` | Den afstand, foden må komme fra hvilepositionen, før benet tager et nyt skridt. |
+| `StepSpeed` | `float` | `5` | Den andel af et skridt, som benet tilbagelægger pr. sekund. Jo højere værdien er, desto hurtigere tager benet skridtet. |
+| `StepHeight` | `float` | `0.25` | Skridtets højde i meter, målt ved buens toppunkt. |
+| `YOffset` | `AnimationCurve` | se nedenfor | Den kurve, der former skridtets bue. I `Awake` erstatter komponenten den gemte kurve med `(0,0) (0.5,1) (1,0)`, så eventuelle ændringer af den gemte kurve ikke får virkning. |
+| `minDelay` | `float` | `0.2` | Det korteste interval i sekunder mellem to skridt med samme ben. |
+| `footRotationSpeed` | `float` | `10` | Hastigheden, hvormed foden drejer mod underlagets normal. |
+| `SpeedCompensationFactor` | `float` | `0.1` | Den faktor, benet ganger hastigheden fra `LinkedRigidBody` med for at beregne, hvor foden skal lande ved næste skridt. |
+| `BipedalMode` | `bool` | `false` | Benet tager også et skridt, når foden er mere end 25 % af `StepAreaRadius` fra det nye punkt på underlaget, så gang på to ben får kortere skridt. |
+
+## Koordinering mellem ben [#coordination-fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `OppositSide` | `CVRLeg` | Dette ben venter med at tage et skridt, mens det modsatte ben er i gang med sit. |
-| `NeighbourA` | `CVRLeg` | Samme regel for et naboben. |
-| `NeighbourB` | `CVRLeg` | Samme regel for endnu et naboben. |
+| `OppositSide` | `CVRLeg` | Benet venter med at tage et skridt, så længe det modsatte ben er i gang med et. |
+| `NeighbourA` | `CVRLeg` | Benet venter også, mens dette naboben tager et skridt. |
+| `NeighbourB` | `CVRLeg` | Benet venter også, hvis dette andet naboben er i gang med et skridt. |
 
-## Felter til eksterne mål
+## Felter for eksterne IK-mål [#external-target-fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `useTargetLocation` | `bool` | Slår automatiske skridt fra og følger i stedet `inputTargetLocation`. |
-| `inputTargetLocation` | `Transform` | IK-mål, når `useTargetLocation` er slået til. Det kan f.eks. være en animeret Transform. |
-| `outputTargetLocation` | `Transform` | Flyttes til det aktuelle IK-mål ved hvert fysiktrin i automatisk tilstand, så du kan sætte effekter på foden. |
+| `useTargetLocation` | `bool` | Slår automatiske skridt fra, så benet følger `inputTargetLocation`. |
+| `inputTargetLocation` | `Transform` | Det IK-mål, benet følger, når `useTargetLocation` er slået til. Målet kan f.eks. være en animeret Transform. |
+| `outputTargetLocation` | `Transform` | Ved automatiske skridt placerer benet denne Transform ved det aktuelle IK-mål på hvert fysiktrin, så du kan knytte effekter til foden. |
 
-## Sådan virker komponenten
+## Skridt og støttekraft [#behaviour]
 
-Ved hvert `FixedUpdate` sender benet en stråle fra roden i retningen givet af `StepAreaOffset` plus den skalerede hastighed. Strålen rækker op til fire gange forskydningens længde. Når fodens mål er længere end `StepAreaRadius` fra den ønskede position, tager benet et skridt mod træfpunktet. Benet venter, hvis det allerede tager et skridt, hvis der er gået mindre end `minDelay` siden sidste skridt, eller hvis et tilknyttet ben er midt i et skridt.
+Ved hvert `FixedUpdate` sender benet en stråle fra benets rod i den retning, der fremkommer ved at lægge den skalerede hastighed til `StepAreaOffset`. Strålens rækkevidde er op til fire gange forskydningens længde. Når fodens aktuelle IK-mål ligger længere fra den ønskede placering end `StepAreaRadius`, tager benet et skridt mod træfpunktet, medmindre det selv er i gang med et skridt, der er gået mindre end `minDelay` siden sidste skridt, eller et af de tilknyttede ben er i gang med et skridt.
 
-Under skridtet interpolerer komponenten lineært mellem den gamle og den nye position og lægger `YOffset` ganget med `StepHeight` til for at forme buen. Når `HasFoot` er slået til, drejes foden mod underlagets udglattede normal efter IK-beregningen.
+Under skridtet interpolerer komponenten IK-målet lineært fra den gamle til den nye position og lægger `YOffset` ganget med `StepHeight` til for at danne skridtets bue. Hvis `HasFoot` er slået til, drejer komponenten foden mod underlagets udglattede normal efter IK-beregningen.
 
-En [CVR Movement Driver](cvr-movement-driver) kalder `ApplyForce` på hvert af sine ben. Et ben, der står på underlaget mellem skridt, skubber kroppen op med en kraft på op til `LegForce`. En PID-regulator forsøger at holde afstanden til træfpunktet lig med længden af `StepAreaOffset`.
+[CVR Movement Driver](cvr-movement-driver) kalder `ApplyForce` på hvert af de tilknyttede ben. Når et ben har kontakt med underlaget og ikke er i gang med et skridt, skubber det kroppen op med en kraft på op til `LegForce`. En PID-regulator justerer kraften, så afstanden til træfpunktet nærmer sig længden af `StepAreaOffset`.
 
-En [CVR Parameter Stream](cvr-parameter-stream) kan læse `LegIsOnGround` fra et ben på et overordnet objekt.
+[CVR Parameter Stream](cvr-parameter-stream) kan læse `LegIsOnGround` fra et ben på et overordnet objekt i hierarkiet.
 
-## Metoder
+## Metoder [#methods]
 
 | Medlem | Beskrivelse |
 | --- | --- |
-| `isStepping` | Sand, mens benet er i gang med et skridt. |
-| `IsFootOnGround()` | Sand, når skridtet er færdigt, og foden står på underlaget. |
-| `SetUseTargetLocation(bool)` | Slår `useTargetLocation` til eller fra, f.eks. fra en UnityEvent. |
-| `ApplyForce(Rigidbody)` | Påfører støttekraften. Kaldes af CVR Movement Driver. |
-| `UpdateIK(Vector3)` | Håndterer skridt. Kaldes ved hvert `FixedUpdate`. |
+| `isStepping` | Har værdien sand, så længe benet er i gang med et skridt. |
+| `IsFootOnGround()` | Returnerer sand, når skridtet er afsluttet, og foden har kontakt med underlaget. |
+| `SetUseTargetLocation(bool)` | Slår `useTargetLocation` til eller fra og kan f.eks. kaldes fra en UnityEvent. |
+| `ApplyForce(Rigidbody)` | Påfører støttekraften, når CVR Movement Driver kalder metoden. |
+| `UpdateIK(Vector3)` | Styrer skridtet og kaldes ved hvert `FixedUpdate`. |
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) og [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+Se også [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) og [CVR IK Hinge Limit](cvr-ik-hinge-limit).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRLeg` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRLeg` ligger i `Assembly-CSharp.dll`.

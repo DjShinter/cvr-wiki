@@ -1,157 +1,157 @@
 ---
 title: "Komponentreference"
-description: "Alle CVR-komponenter i CCK 4.0.3, ordnet efter funktion. Se, hvor spillet tillader dem, og om de er udfaset."
+description: "Alle CVR-komponenter i CCK 4.0.3, grupperet efter funktion, med tilladte indholdstyper og oplysninger om udfasning."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Tabellerne viser alle komponenter i Content Creation Kit (CCK 4.0.3) efter funktion og linker til siden for hver komponent. Kolonnen Tilladt i følger spillets indholdsfilter. Hvis filteret ikke tillader en komponent i en bestemt indholdstype, fjerner spillet den ved indlæsning. Derfor kan en komponent godt virke i editoren uden at have nogen effekt i spillet.
+Alle komponenter i Content Creation Kit (CCK 4.0.3) er grupperet efter funktion i tabellerne, hvor hver komponent har et link til sin egen side. Kolonnen Tilladt i følger spillets indholdsfilter. Hvis en komponent ikke er tilladt for den pågældende indholdstype, fjerner spillet den ved indlæsning, så den kan fungere i editoren uden at have nogen virkning i spillet.
 
-<Aside type="tip" title="Hvor skal du begynde?">
-Hvis du opsætter en avatar, en verden eller en prop for første gang, så begynd med dens grundkomponent, `CVRAvatar`, `CVRWorld` eller `CVRSpawnable`. Den er påkrævet og sørger for resten af det, du skal bruge.
+<Aside type="tip" title="Grundkomponenter til den første opsætning">
+Når du for første gang sætter en avatar, en verden eller en prop op, skal du begynde med den tilhørende grundkomponent, `CVRAvatar`, `CVRWorld` eller `CVRSpawnable`. Hver af de tre er påkrævet for sin indholdstype og medtager det øvrige, der skal bruges til opsætningen.
 </Aside>
 
-I kolonnen Tilladt i kan der stå Avatarer, Lokal avatar (kun den avatar, du selv bruger), Props og Verdener. "Ikke tilladt" betyder, at spillet fjerner komponenten ved indlæsning. "Kun i editoren" betyder, at CCK fjerner den under buildet.
+Kolonnen Tilladt i angiver, om komponenten må bruges på avatarer, på den lokale avatar (den avatar, du selv bruger), på props eller i verdener. Ved »Ikke tilladt« fjerner spillet komponenten, når det indlæser indholdet, mens CCK fjerner komponenter mærket »Kun i editoren« under build.
 
-## Grundkomponenter
-
-| Komponent | Tilladt i | Funktion |
-| --- | --- | --- |
-| [CVR Avatar](cvr-avatar) | Avatarens rodobjekt | Grundkomponent til avatarer med placering af synspunkt og stemme, visemer, blink og avancerede avatarindstillinger. |
-| [CVR World](cvr-world) | Verdener | Grundkomponent til verdener med spawnpunkter, respawnhøjde, referencekamera og regler for verdenen. |
-| [CVR Spawnable](cvr-spawnable) | Proppens rodobjekt, verdener | Grundkomponent til props med synkroniseringsværdier, Transforms til delsynkronisering og netværksfunktioner. |
-| [CVR Asset Info](cvr-asset-info) | Avatarer, props, verdener | GUID, der knytter en upload til dens post. Markeret som udfaset i CCK, men stadig påkrævet. |
-| [CVR Data Store](data-store) | Avatarer, props, verdener | Nøgle-værdi-par med angivne datatyper, som du definerer i Inspector og læser under kørsel. |
-| [CVR Builder Spawnable](cvr-builder-spawnable) | Ikke tilladt | Udfaset spawnable til byggetilstanden. |
-| [CVR World Modifiers](cvr-world-modifiers) | Ikke tilladt | Ældre, skjult komponent, som spillet ikke indlæser. |
-
-## Interaktion
+## Grundkomponenter [#core]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CVR Pointer](cvr-pointer) | Avatarer, props, verdener | Pointer til interaktion med triggere, interaktive objekter og kontakter. |
-| [CVR Interactable](cvr-interactable) | Props, verdener | Knytter handlinger til blandt andet greb, kollisioner, pegning, input og tidsstyring. |
-| [CVR Pickup Object](cvr-pickup-object) | Props, verdener | Gør et objekt gribart og understøtter grebstyper, tyverisikring og fastgørelse. |
-| [CVR Attachment](cvr-attachment) | Props, verdener | Fastgør et objekt til en knogle, en tracker eller et fastgørelsespunkt. |
-| [CVR Snapping Point](cvr-snapping-point) | Lokal avatar, props, verdener | Punkt, som gribbare objekter og fastgørelser klikker på plads i. |
-| [CVR Content Placard](cvr-content-placard) | Verdener | Indholdskort i en verden til en avatar, prop, verden, gruppe eller profil. Nyt i 4.0.2. |
-| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Verdener | Udfaset. Brug CVR Content Placard. |
-| [Spawnable Pickup Marker](spawnable-pickup-marker) | Verdener | Udfaset. Brug CVR Content Placard. |
-| [CVR Portal Marker](cvr-portal-marker) | Verdener | Spawner en portal til en anden verden ud fra verdens GUID. |
-| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, verdener | Styrer, om CVR-tastaturet åbner for et inputfelt. |
-| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, verdener | Angiver interaktionsafstand og collider for Canvas-brugerflader i verdensrummet. |
+| [CVR Avatar](cvr-avatar) | Avatarens rodobjekt | Definerer avataren på dens rodobjekt, hvor synsposition, stemmeposition, visemer, blink og avancerede avatarindstillinger angives. |
+| [CVR World](cvr-world) | Verdener | Definerer verdenen på dens rodobjekt, hvor spawnpunkter, respawnhøjde, referencekamera og verdensregler angives. |
+| [CVR Spawnable](cvr-spawnable) | Proppens rodobjekt, verdener | Definerer proppen på dens rodobjekt med synkroniseringsværdier, Transform-komponenter til delsynkronisering og netværksindstillinger. |
+| [CVR Asset Info](cvr-asset-info) | Avatarer, props, verdener | Knytter en upload til den tilhørende post via et GUID. CCK markerer komponenten som udfaset, selv om den stadig er påkrævet. |
+| [CVR Data Store](data-store) | Avatarer, props, verdener | Gemmer nøgle-værdi-par med angivne datatyper, som sættes i Inspector og læses under kørsel. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Ikke tilladt | Udfaset komponent til objekter, der kan spawnes i byggetilstanden. |
+| [CVR World Modifiers](cvr-world-modifiers) | Ikke tilladt | Ældre komponent, som er skjult, og som spillet springer over ved indlæsning. |
 
-## Animation og tilstand
+## Interaktion [#interaction]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CVR Animator Driver](cvr-animator-driver) | Avatarer, props, verdener | Skriver op til 16 Animator-parametre ud fra animerede felter. |
-| [CVR Parameter Stream](cvr-parameter-stream) | Lokal avatar, props, verdener | Sender spillets tilstand løbende til Animator-parametre, brugerdefinerede flydende kommatal eller variabelbuffere. |
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokal avatar | Ændrer avatarparametre, når en pointer kommer ind, bliver i området eller forlader det. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Props, verdener | Ændrer en synkroniseringsværdi på en prop ved triggerhændelser. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokal avatar | Ændrer avatarens skiftetilstand, når en pointer kommer ind. |
-| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatarer, props, verdener | Ældre, skjult underklasse af CVR Pointer. |
-| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatarer, props, verdener | Ældre, skjult underklasse af CVR Pointer. |
-| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Ikke tilladt | Udfaset, tom hjælpekomponent. |
-| [CVR Action](cvr-action) | Ikke tilladt | Udfaset komponent, som aldrig blev implementeret. |
-| [CVR Translatable](cvr-translatable) | Ikke tilladt | Skifter tekst, lyd eller objekter efter sprog. Spillet fjerner komponenten. |
-| [CVR Timeline Sync](cvr-timeline-sync) | Ikke tilladt | Ældre, tom komponent. |
+| [CVR Pointer](cvr-pointer) | Avatarer, props, verdener | Bruges som pointer til at interagere med triggere, interaktive objekter og kontakter. |
+| [CVR Interactable](cvr-interactable) | Props, verdener | Udløser handlinger ved blandt andet greb, kollisioner, pegning, input og tidsstyrede hændelser. |
+| [CVR Pickup Object](cvr-pickup-object) | Props, verdener | Gør det muligt at gribe et objekt, vælge grebstype, beskytte det mod tyveri og fastgøre det. |
+| [CVR Attachment](cvr-attachment) | Props, verdener | Lader et objekt sidde fast på en knogle, en tracker eller et fastgørelsespunkt. |
+| [CVR Snapping Point](cvr-snapping-point) | Lokal avatar, props, verdener | Angiver, hvor gribbare objekter og fastgørelser klikker på plads. |
+| [CVR Content Placard](cvr-content-placard) | Verdener | Viser en avatar, prop, verden, gruppe eller profil på et indholdskort i verdenen. Tilføjet i CCK 4.0.2. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Verdener | Udfaset og erstattet af CVR Content Placard. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Verdener | Udfaset og erstattet af CVR Content Placard. |
+| [CVR Portal Marker](cvr-portal-marker) | Verdener | Bruger en anden verdens GUID til at spawne en portal dertil. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, verdener | Afgør, om et inputfelt åbner CVR-tastaturet. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, verdener | Bestemmer, på hvilken afstand et Canvas i verdensrummet kan bruges, og hvilken collider det bruger til interaktion. |
 
-## Scripting
-
-| Komponent | Tilladt i | Funktion |
-| --- | --- | --- |
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatarer, props, verdener | Kører et Lua-script på klienten. |
-| [CVR Variable Buffer](cvr-variable-buffer) | Verdener | Ét flydende kommatal, som interaktive objekter, parameterstrømme og scripts kan dele. |
-
-## Lyd
+## Animation og tilstand [#animation-and-state]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CVR Audio Driver](cvr-audio-driver) | Avatarer, props, verdener | Skifter lydklip på én AudioSource. |
-| [CVR Audio Material Parser](cvr-audio-material-parser) | Verdener | Skriver lydspektret eller lydens outputdata til shaderparametre. |
-| [CVR Particle Sound](cvr-particle-sound) | Avatarer, props, verdener | Afspiller lydklip, når partikler opstår eller forsvinder. |
+| [CVR Animator Driver](cvr-animator-driver) | Avatarer, props, verdener | Bruger værdier fra animerede felter til at skrive op til 16 Animator-parametre. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Lokal avatar, props, verdener | Skriver løbende værdier fra spillets tilstand til Animator-parametre, brugerdefinerede flydende kommatal eller variabelbuffere. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokal avatar | Ændrer avatarens parametre, når en pointer kommer ind i triggerzonen, bliver i den eller forlader den. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Props, verdener | Bruger triggerhændelser til at ændre en af proppens synkroniseringsværdier. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokal avatar | Ændrer avatarens skiftetilstand, når en pointer kommer ind i triggerzonen. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Avatarer, props, verdener | Skjult, ældre komponent, der arver fra CVR Pointer. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Avatarer, props, verdener | Skjult, ældre komponent, der arver fra CVR Pointer. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Ikke tilladt | Hjælpekomponenten er udfaset og har intet indhold. |
+| [CVR Action](cvr-action) | Ikke tilladt | Komponenten blev aldrig implementeret og er nu udfaset. |
+| [CVR Translatable](cvr-translatable) | Ikke tilladt | Beregnet til at skifte tekst, lyd eller objekter efter sprog. Spillet fjerner komponenten ved indlæsning. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Ikke tilladt | Ældre komponent uden indhold. |
 
-## Rendering og materialer
-
-| Komponent | Tilladt i | Funktion |
-| --- | --- | --- |
-| [CVR Render Controller](cvr-render-controller) | Avatarer, props | Kører blittere og leverandører af materialedata i rækkefølge for hvert billede. |
-| [CVR Material Data Provider](cvr-material-data-provider) | Avatarer, props | Leverer matricer, meshbuffere eller renderteksturer til shadere. |
-| [CVR Blitter](cvr-blitter) | Avatarer, props, verdener | Laver en blit-kopiering via et materiale for hvert billede og kan arbejde med flere mål. |
-| [CVR Blitter Controller](cvr-blitter-controller) | Avatarer, props, verdener | Kører et sæt blittere i en fast rækkefølge. |
-| [CVR Material Driver](cvr-material-driver) | Avatarer, props, verdener | Sætter materialeegenskaber ud fra felter, der kan animeres. |
-| [CVR Material Updater](cvr-material-updater) | Avatarer, props, verdener | Skriver hastighed og vinkelhastighed til Renderer-komponentens materiale. |
-| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Props, verdener | Skriver til en egenskab på et delt materialeasset. |
-| [CVR Global Shader Updater](cvr-global-shader-updater) | Verdener | Sætter globale shadervektorer og en rendertekstur. |
-| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatarer, props, verdener | Læser en kanal fra en pixel og skriver værdien til en komponentegenskab. |
-| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatarer, props, verdener | Opdaterer en CustomRenderTexture for hvert billede. |
-| [CVR GI Material Updater](cvr-gi-material-updater) | Verdener | Opdaterer global belysning i realtid for Renderer-komponenter med lysudsendelse. |
-| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatarer, props, verdener | Giver et kamera sit eget skyboxmateriale, mesh og nulpunkt. |
-| [CVR Mirror](cvr-mirror) | Verdener | Spejl med kontrol over opløsning, lag og frasortering ved rendering. |
-| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Verdener | Integrerer LTCGI i en verden. |
-| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatarer, props, verdener | Styrer punkterne i en LineRenderer ud fra Transforms. |
-| [CVR Distance LOD](cvr-distance-lod) | Verdener | Slår objekter til eller fra efter afstanden til den lokale spiller. |
-| [CVR Camera Helper](cvr-camera-helper) | Avatarer, props, verdener | Tager skærmbilleder med et kamera og erstatningsshadere. |
-| [Player Material Parser](player-material-parser) | Avatarer, props, verdener | Udfaset. Spillerpositioner ligger nu i globale shaderarrays. |
-
-## Fysik og zoner
+## Scriptudvikling [#scripting]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [Physics Influencer](physics-influencer) | Props, verdener | Lader en Rigidbody reagere på tyngdekraftszoner og væskevolumener. |
-| [Gravity Zone](gravity-zone) | Props, verdener | Afgrænsede tyngdekraftsfelter til spillere og fysikobjekter. |
-| [Fluid Volume](fluid-volume) | Props, verdener | Væske med densitet og strøm til svømning og opdrift. |
-| [Force Applicator](force-applicator) | Props, verdener | Påfører en Rigidbody en konstant kraft, eventuelt kun mens den er nedsænket. |
-| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Props, verdener | Koordinerer Rigidbody-tilstanden for objekter, der er grebet, fastgjort eller synkroniseret. |
-| [CVR Distance Constrain](cvr-distance-constrain) | Avatarer, props, verdener | Holder et objekt inden for et bestemt afstandsinterval fra et mål. |
-| [CVR Haptic Zone](cvr-haptic-zone) | Verdener | Triggerzone, der styrer haptisk feedback på brystet. |
-| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal avatar, verdener | Haptisk zone på brystet med 40 punkter til bHaptics TactSuit X40. |
-| [FPR Exclusion](fpr-exclusion) | Lokal avatar | Viser eller skjuler knoglekæder i din førstepersonsvisning. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatarer, props, verdener | Afvikler et Lua-script på klienten. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Verdener | Holder ét flydende kommatal til fælles brug for interaktive objekter, parameterstrømme og scripts. |
 
-## IK, bevægelse og køretøjer
+## Lyd [#audio]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CVR IK Angle Limit](cvr-ik-angle-limit) | Props | Begrænser udsving og vridning på en IK-knogle. |
-| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Props | Begrænser en IK-knogle til bevægelse om én akse. |
-| [CVR Leg](cvr-leg) | Avatarer, props, verdener | Procedurestyret ben, der finder fodfæste med raycasts. |
-| [CVR Movement Driver](cvr-movement-driver) | Props | Styrer en Rigidbody som et væsen med ben eller et køretøj. |
-| [CVR Movement Parent](cvr-movement-parent) | Avatarer, props, verdener | Bevægelig platform, som spilleren følger med. |
-| [CVR Nav Controller](cvr-nav-controller) | Props, verdener | Styrer en NavMeshAgent mod mål eller langs en patruljerute. |
-| [CVR Wheel Controller](cvr-wheel-controller) | Props, verdener | Styrer én WheelCollider og det tilhørende synlige hjul. |
-| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, verdener | Omsætter køretøjets input til drejningsmoment, bremsning og styring af hjulene. |
+| [CVR Audio Driver](cvr-audio-driver) | Avatarer, props, verdener | Skifter mellem lydklip på én Audio Source. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Verdener | Overfører lydens spektrum eller udgangsdata til shaderparametre. |
+| [CVR Particle Sound](cvr-particle-sound) | Avatarer, props, verdener | Bruger partiklers oprettelse eller forsvinden til at udløse lydklip. |
 
-## Netværk og medier
+## Rendering og materialer [#rendering-and-materials]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CVR Object Sync](cvr-object-sync) | Verdener | Synkroniserer et verdensobjekts Transform og tilstanden for, om nogen holder det. |
-| [CVR Video Player](cvr-video-player) | Props, verdener | Netværkssynkroniseret videoafspiller med afspilningslister og hændelser. |
-| [CVR Face Tracking](cvr-face-tracking) | Avatarer, props, verdener | Styrer blendshapes ud fra udstyr til ansigtssporing. |
+| [CVR Render Controller](cvr-render-controller) | Avatarer, props | Afvikler blittere og leverandører af materialedata i rækkefølge ved hvert billede. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Avatarer, props | Giver shadere adgang til matricer, meshbuffere eller renderteksturer. |
+| [CVR Blitter](cvr-blitter) | Avatarer, props, verdener | Bruger et materiale til en blit-kopiering pr. billede og har en tilstand til flere rendermål. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Avatarer, props, verdener | Fastlægger, i hvilken rækkefølge en gruppe blittere kører. |
+| [CVR Material Driver](cvr-material-driver) | Avatarer, props, verdener | Bruger felter, der kan animeres, til at sætte materialeegenskaber. |
+| [CVR Material Updater](cvr-material-updater) | Avatarer, props, verdener | Overfører hastighed og rotationshastighed til rendererens materiale. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Props, verdener | Ændrer værdien af en egenskab på et delt materialeasset. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Verdener | Skriver globale vektorværdier og en rendertekstur til shadere. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Avatarer, props, verdener | Overfører kanalværdien fra en pixel til en egenskab på en komponent. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Avatarer, props, verdener | Opdaterer en Custom Render Texture ved hvert billede. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Verdener | Opdaterer den globale belysning i realtid for renderere, der udsender lys. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Avatarer, props, verdener | Bruges til at angive et særskilt skyboxmateriale, mesh og nulpunkt for et kamera. |
+| [CVR Mirror](cvr-mirror) | Verdener | Spejl med indstillinger for opløsning, lag og frasortering af objekter under rendering. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Verdener | Gør det muligt at bruge LTCGI i en verden. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Avatarer, props, verdener | Bruger positioner fra Transform-komponenter til at sætte punkterne i en Line Renderer. |
+| [CVR Distance LOD](cvr-distance-lod) | Verdener | Bruger afstanden til den lokale spiller til at afgøre, hvilke objekter der er slået til. |
+| [CVR Camera Helper](cvr-camera-helper) | Avatarer, props, verdener | Bruger et kamera med erstatningsshadere til at tage skærmbilleder. |
+| [Player Material Parser](player-material-parser) | Avatarer, props, verdener | Udfaset. Spillet leverer nu spillernes positioner i globale shaderarrays. |
 
-## Spilmekanik
+## Fysik og zoner [#physics-and-zones]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [Game Instance Controller](game-instance-controller) | Verdener | Holdbaserede spiltilstande med nedtælling til kampstart, runder og betingelser for kampafslutning. |
-| [Score Board Controller](score-board-controller) | Verdener | Viser spillets tilstand i brugerfladens tekstfelter. |
-| [Combat System](combat-system) | Verdener | Spillernes liv, rustning, skjold og respawn samt skadetal. |
-| [Object Health](object-health) | Props, verdener | Liv, rustning og skjold til objekter. |
-| [Damage](damage) | Props, verdener | Påfører skade fra collidere eller partikler. |
-| [CVR Damage Raycaster](cvr-damage-raycaster) | Props, verdener | Én skadestråle pr. spawnet partikel. |
-| [Gun Controller](gun-controller) | Verdener | Afstandsvåben med magasiner og skydetilstande. |
-| [Control Point](control-point) | Verdener | Indstillinger til erobringspunkter. Spillets logik bruger dem endnu ikke. |
+| [Physics Influencer](physics-influencer) | Props, verdener | Lader en Rigidbody-komponent reagere på tyngdekraft fra zoner og opdrift fra væskevolumener. |
+| [Gravity Zone](gravity-zone) | Props, verdener | Danner et tyngdekraftsfelt med en bestemt form, som påvirker spillere og fysikobjekter. |
+| [Fluid Volume](fluid-volume) | Props, verdener | Definerer et væskevolumen med densitet og strøm til svømning og opdrift. |
+| [Force Applicator](force-applicator) | Props, verdener | Påfører en Rigidbody-komponent en konstant kraft, som kan begrænses til den tid, hvor objektet er nedsænket. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Props, verdener | Koordinerer tilstanden for Rigidbody-komponenter på objekter, som holdes, er fastgjort eller synkroniseres. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Avatarer, props, verdener | Holder afstanden mellem et objekt og dets mål inden for et bestemt interval. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Verdener | Styrer haptisk feedback på brystet ud fra en triggerzone. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal avatar, verdener | Definerer en haptisk zone på brystet med 40 punkter til bHaptics TactSuit X40. |
+| [FPR Exclusion](fpr-exclusion) | Lokal avatar | Bestemmer, hvilke knoglekæder der vises eller skjules i den lokale spillers førstepersonsvisning. |
 
-## Ældre komponenter og editorkomponenter
+## IK, bevægelse og køretøjer [#ik-locomotion-and-vehicles]
 
 | Komponent | Tilladt i | Funktion |
 | --- | --- | --- |
-| [CCK Build Action](build-action) | Kun i editoren | Ændrer scenen under buildet for den enkelte målplatform. |
-| [CVR Description](cvr-description) | Kun i editoren | Note i Inspector med ikon og link. |
-| [CVR Object Library](cvr-object-library) | Ikke tilladt | Ældre, skjult objektkatalog. |
-| [CVR Warp Point](cvr-warp-point) | Ikke tilladt | Ældre, skjult teleporteringspunkt. |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Props | Angiver grænser for, hvor langt en IK-knogle kan svinge og vride sig. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Props | Begrænser en IK-knogles bevægelse til én akse. |
+| [CVR Leg](cvr-leg) | Avatarer, props, verdener | Genererer skridt for et ben og bruger raycasts til at placere foden. |
+| [CVR Movement Driver](cvr-movement-driver) | Props | Styrer et væsen med ben eller et køretøj via en Rigidbody-komponent. |
+| [CVR Movement Parent](cvr-movement-parent) | Avatarer, props, verdener | Får spilleren til at følge med en platform, når den bevæger sig. |
+| [CVR Nav Controller](cvr-nav-controller) | Props | Får en agent af typen NavMeshAgent til at bevæge sig mod mål eller følge en patruljerute. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Props, verdener | Styrer én Wheel Collider og den tilhørende hjulmodel. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, verdener | Bruger køretøjets input til at styre hjulenes drejningsmoment, bremser og styrevinkler. |
 
-## Kilde
+## Netværk og medier [#networking-and-media]
 
-Tilladelseslisten kommer fra `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` i `Assembly-CSharp.dll`. Status for udfasning kommer fra attributten `CVRComponent` i `ABI.CCK.Components.CVRComponentAttribute` i `Assembly-CSharp.dll`.
+| Komponent | Tilladt i | Funktion |
+| --- | --- | --- |
+| [CVR Object Sync](cvr-object-sync) | Verdener | Synkroniserer både Transform for et objekt i verdenen og oplysninger om, hvorvidt nogen holder det. |
+| [CVR Video Player](cvr-video-player) | Props, verdener | Afspiller video med netværkssynkronisering, afspilningslister og hændelser. |
+| [CVR Face Tracking](cvr-face-tracking) | Avatarer, props, verdener | Bruger signaler fra udstyr til ansigtssporing til at styre blendshapes. |
+
+## Spilmekanik [#gameplay]
+
+| Komponent | Tilladt i | Funktion |
+| --- | --- | --- |
+| [Game Instance Controller](game-instance-controller) | Verdener | Styrer holdbaserede spiltilstande med nedtælling til kampstart, rundeforløb og betingelser for, hvornår kampen slutter. |
+| [Score Board Controller](score-board-controller) | Verdener | Viser kampens tilstand i brugerfladens tekstfelter. |
+| [Combat System](combat-system) | Verdener | Håndterer spillernes liv, rustning, skjold og respawn og viser skadetal. |
+| [Object Health](object-health) | Props, verdener | Giver objekter liv, rustning og skjold. |
+| [Damage](damage) | Props, verdener | Bruger collidere eller partikler til at påføre skade. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Props, verdener | Sender én skadestråle for hver partikel, der spawnes. |
+| [Gun Controller](gun-controller) | Verdener | Styrer afstandsvåben med magasiner og skydetilstande. |
+| [Control Point](control-point) | Verdener | Gemmer indstillinger for erobringspunkter, som spillets logik endnu ikke bruger. |
+
+## Ældre komponenter og editorkomponenter [#legacy-and-editor-only]
+
+| Komponent | Tilladt i | Funktion |
+| --- | --- | --- |
+| [CCK Build Action](build-action) | Kun i editoren | Tilpasser scenen til den enkelte målplatform under build. |
+| [CVR Description](cvr-description) | Kun i editoren | Viser en note med ikon og link i Inspector. |
+| [CVR Object Library](cvr-object-library) | Ikke tilladt | Ældre objektkatalog, som er skjult i editoren. |
+| [CVR Warp Point](cvr-warp-point) | Ikke tilladt | Ældre teleporteringspunkt, som er skjult i editoren. |
+
+## Kilde [#source]
+
+Oversigten bruger tilladelseslisten fra `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` i `Assembly-CSharp.dll`. Oplysningerne om udfasning stammer fra attributten `CVRComponent` i `ABI.CCK.Components.CVRComponentAttribute` i `Assembly-CSharp.dll`.

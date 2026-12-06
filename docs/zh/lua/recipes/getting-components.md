@@ -1,15 +1,15 @@
 ---
-title: "获取组件"
-description: "在 Lua 中按完整类型名查找 GameObject 自身、子对象或父对象上的组件。"
+title: "组件查找"
+description: "在 Lua 中按完整类型名查找游戏对象自身、子对象或父对象上的组件。"
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-GameObject 和组件的包装类都提供 `GetComponent`、`GetComponentInChildren`、`GetComponentInParent`、`GetComponents`、`GetComponentsInChildren`、`GetComponentsInParent` 和 `TryGetComponent`。调用这些方法时，都要以字符串传入完整类型名。下面的脚本逐个演示这些方法，查找当前 GameObject 自身、子对象以及父对象上的组件。
+GameObject 与各组件类型的包装类均提供 `GetComponent`、`GetComponentInChildren`、`GetComponentInParent`、`GetComponents`、`GetComponentsInChildren`、`GetComponentsInParent` 和 `TryGetComponent`。这些方法都要求以字符串形式传入完整类型名。下方脚本逐一演示如何用这些方法查找当前游戏对象、子对象和父对象上的组件。
 
-`GetComponentInChildren`、`GetComponentInParent`、`GetComponentsInChildren` 和 `GetComponentsInParent` 可以接收一个可选的第二个参数，用来决定是否查找已禁用的组件。省略该参数时，查找会跳过已禁用的组件。
+`GetComponentInChildren`、`GetComponentInParent`、`GetComponentsInChildren` 和 `GetComponentsInParent` 都可以用第二个参数指定是否将已禁用的组件纳入查找范围，省略该参数时则会跳过这些组件。
 
-查找组件的开销可能较大。只在需要时查找，能复用结果时就把它保存下来。
+查找组件的开销可能较大，因此应按需调用这些方法，并尽量保存查找结果以便复用。
 
 ```lua
 UnityEngine = require "UnityEngine"

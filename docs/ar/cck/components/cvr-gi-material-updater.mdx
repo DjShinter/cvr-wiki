@@ -1,29 +1,29 @@
 ---
 title: "CVR GI Material Updater"
-description: "يستدعي UpdateGIMaterials على Renderer المرفق كي تواكب الإضاءة الشاملة الآنية تغيّر انبعاث الضوء من الخامات أثناء التشغيل."
+description: "يستدعي UpdateGIMaterials على مكوّن Renderer المرفق لتنعكس تغيّرات انبعاث الضوء من الخامات على الإضاءة الشاملة الآنية أثناء التشغيل."
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
 sourceHash: "be8137ec343f"
 ---
 
-يحدّث CVR GI Material Updater الإضاءة الشاملة الآنية لمكوّن Renderer على كائن GameObject نفسه في كل إطار. وهكذا تظهر في Enlighten GI التغييرات التي تجريها على انبعاث الضوء أثناء التشغيل.
+يُحدّث مكوّن CVR GI Material Updater الإضاءة الشاملة الآنية لمكوّن Renderer على GameObject نفسه في كل إطار، فتظهر في Enlighten GI تغيّرات انبعاث الضوء أثناء التشغيل.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-يتطلّب المكوّن وجود [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على كائن GameObject نفسه (`[RequireComponent(typeof(Renderer))]`). من دون CVR GI Material Updater، لا تستجيب الإضاءة الشاملة الآنية في Unity لتغيّر انبعاث الضوء من الخامة أثناء التشغيل، مثل التغيّر الناتج من حركة أو من [CVR Material Driver](cvr-material-driver).
+يتطلّب التحديث وجود مكوّن [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) على GameObject نفسه (`[RequireComponent(typeof(Renderer))]`). وفي غياب CVR GI Material Updater، لا تعكس الإضاءة الشاملة الآنية في Unity تغيّرات انبعاث الضوء من الخامة أثناء التشغيل، ومنها ما ينتج عن حركة أو عن مكوّن [CVR Material Driver](cvr-material-driver).
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `updateEveryFrame` | `bool` | `false` | عند تفعيله، يستدعي المكوّن [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) عند كل `Update`. عند تعطيله، لا ينفّذ المكوّن أي عمل. |
 
-الحقل خاص ويُحفظ بالتسلسل، لذا اضبطه في Inspector. للاستدعاء كلفة في كل إطار، فاترك الحقل معطّلًا إذا كان انبعاث الضوء ثابتًا.
+يُضبط الحقل من لوحة Inspector لأنه حقل خاصّ يخضع للتسلسل. وعند تفعيله، تتكرّر كلفة الاستدعاء في كل إطار، لذا يُفضّل إبقاؤه معطّلًا إذا ظلّ انبعاث الضوء ثابتًا.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Material Driver](cvr-material-driver) و[CVR Global Shader Updater](cvr-global-shader-updater).
+[CVR Material Driver](cvr-material-driver) و[CVR Global Shader Updater](cvr-global-shader-updater).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRGIMaterialUpdater` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRGIMaterialUpdater` في `Assembly-CSharp.dll`.

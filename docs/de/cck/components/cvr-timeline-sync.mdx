@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "Leere Komponente zur Timeline-Synchronisierung, die das CCK für alte Szenen behält. Sie ist im CCK ausgeblendet und wird vom Spiel entfernt."
+description: "Leere Komponente aus älteren Versionen zur Timeline-Synchronisierung, die im CCK ausgeblendet ist und vom Spiel entfernt wird."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-CVR Timeline Sync ist eine leere Komponente, die das CCK behält, damit sich alte Szenen weiterhin laden lassen. Sie hat keine Funktion und das Spiel entfernt sie beim Laden von Inhalten.
+Der CVR Timeline Sync ist eine leere Komponente, die im CCK erhalten bleibt, damit sich Szenen aus älteren Versionen weiterhin laden lassen. Die Komponente hat keine Funktion und wird vom Spiel beim Laden von Inhalten entfernt.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Nicht freigegeben" variant="caution" />
 
-## Status
+## Kompatibilitätsstatus [#status]
 
-Die Klasse im CCK hat keine Felder und ist mit `[AddComponentMenu("")]` registriert. Sie fehlt daher im Menü Add Component, obwohl sie nicht als `Deprecated` markiert ist. Im Spiel enthält die Klasse nur eine leere Methode `Start`. Da der Inhaltsfilter keine Regel dafür hat, entfernt das Spiel die Komponente beim Laden von Inhalten.
+Im CCK ist die Klasse feldlos und mit `[AddComponentMenu("")]` registriert. Dadurch bleibt sie im Menü Add Component ausgeblendet, obwohl sie nicht als `Deprecated` gekennzeichnet ist. Die Klasse im Spiel enthält lediglich eine leere Methode `Start`. Da der Inhaltsfilter für diese Klasse keine Regel enthält, entfernt das Spiel die Komponente beim Laden des Inhalts.
 
-Verwende für die Zustandssynchronisierung [CVR Object Sync](cvr-object-sync) oder ein Skript.
+Zustände lassen sich mit einem [CVR Object Sync](cvr-object-sync) oder per Skript synchronisieren.
 
-## Quelle
+## Quelle [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` in `Assembly-CSharp.dll`.
+Die Klasse `ABI.CCK.Components.CVRTimelineSync` liegt in `Assembly-CSharp.dll`.

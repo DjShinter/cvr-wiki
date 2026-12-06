@@ -1,200 +1,200 @@
 ---
 title: "Mga Binding ng UnityEngine"
-description: "Mga Unity type na magagamit sa ChilloutVR Lua sa pamamagitan ng mga module na UnityEngine, UnityEngine.AI at UnityEngine.UI."
+description: "Mga type ng Unity na magagamit sa Lua ng ChilloutVR mula sa mga module na UnityEngine, UnityEngine.AI at UnityEngine.UI."
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "16facd4ab164"
 ---
 
-Karamihan sa ginagawa ng script sa scene ay dumadaan sa tatlong module na ito. Sa `require("UnityEngine")`, makukuha mo ang mga pangunahing type ng Unity (mga math struct, GameObject, rendering, animation, physics, audio at mga particle). Nasa `require("UnityEngine.AI")` ang mga type para sa navigation, at nasa `require("UnityEngine.UI")` ang mga uGUI component. Pareho ang mga pangalan ng mga miyembro sa Unity at sa wrapper. Karaniwang puwede ka lang magsulat sa object kung nasa sarili mong content ito.
+Dumadaan sa tatlong module na ito ang karamihan sa ginagawa ng script sa scene. Nagbibigay ang `require("UnityEngine")` ng mga pangunahing type ng Unity, kabilang ang mga struct para sa math, mga GameObject, at mga type para sa rendering, animation, physics, audio at mga particle. Makukuha naman sa `require("UnityEngine.AI")` ang mga type para sa navigation, at sa `require("UnityEngine.UI")` ang mga component ng uGUI. Pareho sa Unity at sa wrapper ang mga pangalan ng member. Karaniwang maaari lamang baguhin ng script ang mga object sa content na kinalalagyan nito.
 
-Nasa [Katalogo ng mga Binding](./bindings) kung paano gumagana ang mga wrapper, at nasa [Konteksto at mga Pahintulot](./context-and-permissions) ang mga patakaran sa access. Dahil Unity 6 ang gamit ng kasalukuyang build ng laro, kasama sa mga wrapper ang mga mas bagong miyembro ng Unity gaya ng `PhysicsMaterial` (kapalit ng `PhysicMaterial`), `transformHandle`, `GetEntityId` at `Time.timeAsRational`.
+Ipinaliliwanag sa [Katalogo ng mga Binding](./bindings) kung paano gumagana ang mga wrapper, habang nakasaad sa [Context at mga Pahintulot](./context-and-permissions) ang mga patakaran sa access. Gumagamit ng Unity 6 ang kasalukuyang build ng laro, kaya kasama sa mga wrapper ang mga mas bagong member ng Unity, gaya ng `PhysicsMaterial` (kapalit ng `PhysicMaterial`), `transformHandle`, `GetEntityId` at `Time.timeAsRational`.
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
 ```
 
-Ito ang pinakamalaking module, kaya buod ng isang wrapper ang bawat row. Kung may binanggit na wrapper class sa isang row, doon mo makikita ang kumpletong listahan ng mga miyembro sa build ng laro.
+Dahil ito ang pinakamalaking module, buod lamang ng wrapper ang nasa bawat hanay. Kung may tinukoy na wrapper class, ang class na iyon ang batayan ng kumpletong listahan ng mga member sa build ng laro.
 
-### Mga pangunahing type para sa math at geometry (mga struct)
+### Mga pangunahing struct para sa math at geometry [#core-math--geometry-structs]
 
-Magagamit ang mga ito bilang `_LUASTRUCT_Scripted<Name>` at ipinapasa bilang value. May mga constructor din ang module para sa mga ito, gaya ng `UnityEngine.NewVector3(x, y, z)` at `UnityEngine.NewQuaternion(...)`.
+Magagamit sa Lua bilang `_LUASTRUCT_Scripted<Name>` ang mga struct na ito at ipinapasa ang mga ito bilang kopya ng value. May mga constructor din ang module para sa mga struct, gaya ng `UnityEngine.NewVector3(x, y, z)` at `UnityEngine.NewQuaternion(...)`.
 
-| Type na may wrapper | Mga miyembro |
+| Uri | Mga member |
 | --- | --- |
-| `Vector2` | `x`, `y`, mga arithmetic operation, dot product, lerp at magnitude. Tingnan ang `_LUASTRUCT_ScriptedVector2`. |
-| `Vector2Int` | 2D vector na may mga integer. |
-| `Vector3` | `x`, `y`, `z` at ang buong hanay ng mga operasyon sa math (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
-| `Vector3Int` | 3D vector na may mga integer. |
-| `Vector4` | `x`, `y`, `z`, `w`, pati lerp, projection, dot product at distansya. |
-| `Quaternion` | `x`, `y`, `z`, `w`, pati `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse` at `RotateTowards`. |
-| `Matrix4x4` | Mga pangunahing operasyon sa 4x4 matrix. |
-| `Color` | `r`, `g`, `b`, `a`, pati `Lerp`, `HSVToRGB` at `RGBToHSV`. |
-| `Color32` | Kulay na may tig-isang byte sa bawat color channel. |
+| `Vector2` | `x` at `y`, kasama ang mga arithmetic operation, dot product, lerp at magnitude. Tingnan ang `_LUASTRUCT_ScriptedVector2`. |
+| `Vector2Int` | 2D vector na integer ang mga coordinate. |
+| `Vector3` | `x`, `y` at `z`, kasama ang lahat ng member para sa math (`Cross`, `Dot`, `Lerp`, `Slerp`, `Project`, `Reflect`, `Distance`, `magnitude`, `normalized`). |
+| `Vector3Int` | 3D vector na integer ang mga coordinate. |
+| `Vector4` | `x`, `y`, `z` at `w`, kasama ang lerp, projection, dot product at distansya. |
+| `Quaternion` | `x`, `y`, `z` at `w`, kasama ang `Euler`, `AngleAxis`, `LookRotation`, `Slerp`, `Inverse` at `RotateTowards`. |
+| `Matrix4x4` | Mga pangunahing member para sa 4×4 na matrix. |
+| `Color` | `r`, `g`, `b` at `a`, kasama ang `Lerp`, `HSVToRGB` at `RGBToHSV`. |
+| `Color32` | Kulay na isang byte ang bawat channel. |
 | `Rect` | `x`, `y`, `width`, `height`, `Contains`, `Overlaps`. |
-| `RectInt` | Rectangle na may mga integer. |
-| `RectOffset` | Mga margin sa kaliwa, kanan, itaas at ibaba. |
-| `Bounds` | Bounding box na nakahanay sa mga axis (`center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects`, `SqrDistance`). |
-| `BoundsInt` | AABB na may mga integer. |
-| `BoneWeight` | Tuple ng mga weight ng bone sa skinned mesh. |
-| `BoundingSphere` | Center at radius. |
+| `RectInt` | Rectangle na gumagamit ng mga integer na value. |
+| `RectOffset` | Mga margin para sa kaliwa, kanan, itaas at ibabang gilid. |
+| `Bounds` | Bounding box na nakahanay sa mga axis at may `center`, `extents`, `size`, `Contains`, `Encapsulate`, `Expand`, `Intersects` at `SqrDistance`. |
+| `BoundsInt` | Bounding box na nakahanay sa mga axis (AABB) at gumagamit ng mga integer na value. |
+| `BoneWeight` | Tuple para sa mga weight ng bone ng skinned mesh. |
+| `BoundingSphere` | Gitna at radius ng bounding sphere. |
 | `RaycastHit`, `RaycastHit2D` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `textureCoord`. |
-| `ContactPoint` | Punto ng contact sa collision (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
+| `ContactPoint` | Punto kung saan nagdikit ang mga object sa collision (`point`, `normal`, `separation`, `thisCollider`, `otherCollider`). |
 | `ConstraintSource` | `sourceTransform`, `weight`. |
-| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Mga struct ng parameter ng physics joint. |
-| `ArticulationDrive` | Mga parameter ng drive ng articulation body. |
-| `SphericalHarmonicsL2` | Mga coefficient ng ambient probe. |
-| `WheelHit` | Sample ng contact ng wheel collider sa lupa. |
-| `LayerMask` | Mga helper para sa bitmask ng layer. |
+| `JointDrive`, `JointLimits`, `JointMotor`, `JointSpring`, `SoftJointLimit`, `SoftJointLimitSpring` | Mga struct na naglalaman ng mga parameter para sa physics joint. |
+| `ArticulationDrive` | Mga parameter para sa drive ng articulation body. |
+| `SphericalHarmonicsL2` | Mga coefficient para sa ambient probe. |
+| `WheelHit` | Sample ng pagkakadikit ng wheel collider sa lupa. |
+| `LayerMask` | Mga helper para gamitin ang mga layer bilang bitmask. |
 
-### Mga static na helper
+### Mga static na helper [#static-helpers]
 
-Magagamit mo ang mga ito sa pamamagitan ng singleton ng module, gaya ng `UnityEngine.Mathf.Sin(x)`.
+Direktang magagamit ang mga helper mula sa singleton ng module, gaya ng ipinapakita ng `UnityEngine.Mathf.Sin(x)`.
 
-| Type na may wrapper | Mga miyembro |
+| Uri | Mga member |
 | --- | --- |
-| `Mathf` | Lahat ng static na miyembro ng Unity `Mathf`, gaya ng `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` at `Approximately`. |
+| `Mathf` | Lahat ng static na member ng `Mathf` sa Unity, kabilang ang `Sin`, `Cos`, `Lerp`, `Clamp`, `PerlinNoise` at `Approximately`. |
 | `Time` | `time`, `deltaTime`, `fixedDeltaTime`, `timeScale`, `frameCount`. |
 | `Random` | `value`, `Range`, `insideUnitSphere`, `onUnitSphere`, `rotation`. |
-| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere`, `gravity`. Tingnan ang `_LUAINSTANCE_ScriptedPhysics`. |
-| `Graphics` | Mga helper para sa pag-blit at pag-draw. |
+| `Physics` | `Raycast`, `SphereCast`, `BoxCast`, `OverlapSphere`, `CheckSphere` at `gravity`. Nasa `_LUAINSTANCE_ScriptedPhysics` ang listahan ng mga member. |
+| `Graphics` | Mga helper na ginagamit sa pag-blit at pag-draw. |
 | `ColorUtility` | `TryParseHtmlString`, `ToHtmlStringRGB`. |
-| `AnimatorUtility` | Pang-optimize o pang-deoptimize ng mga humanoid transform. |
-| `AudioRenderer`, `AudioSettings` | Settings ng playback. |
-| `RenderSettings` | Skybox, ambient lighting at fog. |
-| `Compass` | Compass para sa mobile. Magagamit ito sa Lua, pero maaaring wala itong gawin sa desktop. |
+| `AnimatorUtility` | Mga helper para i-optimize ang mga humanoid transform o alisin ang optimization sa mga ito. |
+| `AudioRenderer`, `AudioSettings` | Mga setting para sa playback. |
+| `RenderSettings` | Mga setting para sa skybox, ambient lighting at fog. |
+| `Compass` | Compass para sa mobile na magagamit sa Lua, bagaman maaaring wala itong epekto sa desktop. |
 
-### Hierarchy ng GameObject, mga component at mga transform
+### Hierarchy ng GameObject, mga component at transform [#gameobject-tree-components-transforms]
 
-| Type na may wrapper | Mga miyembro (buod) |
+| Uri | Buod ng mga member |
 | --- | --- |
-| `UnityEngine.Object` | Base ng lahat ng Unity object. `name`, `GetInstanceID`, `ToString`, `Destroy`, `DestroyImmediate` (may pagsusuri ng access) at pagsusuri kung pareho ang dalawang object. |
-| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents`, `TryGetComponent`. Dumadaan sa mga pinaghahatiang [component helper](./bindings#component-helpers) ang paghahanap ng component. |
-| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, pag-iterate sa mga child, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint`, `TransformDirection`. Tingnan ang `_LUAINSTANCE_ScriptedTransform`. |
-| `RectTransform` | Idinadagdag ang `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners`, `GetLocalCorners`. Tingnan ang `_LUAINSTANCE_ScriptedRectTransform`. |
-| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Mga miyembro ng base class, karaniwan ay `gameObject`, `transform`, `enabled` at pagsusuri kung pareho ang dalawang object. |
+| `UnityEngine.Object` | Base class ng lahat ng object ng Unity, na may `name`, `GetInstanceID`, `ToString`, `Destroy`, `DestroyImmediate` (may pagsusuri ng access) at suporta sa paghahambing kung magkapareho ang mga object. |
+| `GameObject` | `name`, `tag`, `layer`, `activeSelf`, `activeInHierarchy`, `transform`, `SetActive`, `AddComponent(typeName)`, `GetComponent(typeName)`, `GetComponentInChildren`, `GetComponents` at `TryGetComponent`. Ginagamit sa paghahanap ang [mga component helper](./bindings#component-helpers) na pinagsasaluhan ng mga wrapper. |
+| `Transform` | `position`, `localPosition`, `rotation`, `localRotation`, `eulerAngles`, `localScale`, `parent`, `forward`, `up`, `right`, `Translate`, `Rotate`, `LookAt`, `Find`, pagdaan sa bawat child, `DetachChildren`, `SetParent`, `SetSiblingIndex`, `InverseTransformPoint` at `TransformDirection`. Tingnan ang `_LUAINSTANCE_ScriptedTransform`. |
+| `RectTransform` | Nagdaragdag ng `anchoredPosition`, `sizeDelta`, `pivot`, `anchorMin`, `anchorMax`, `offsetMin`, `offsetMax`, `GetWorldCorners` at `GetLocalCorners`. Tingnan ang `_LUAINSTANCE_ScriptedRectTransform`. |
+| `Component`, `Behaviour`, `MonoBehaviour`, `ScriptableObject`, `StateMachineBehaviour`, `TrackedReference` | Mga member ng mga base class, pangunahin ang `gameObject`, `transform`, `enabled` at paghahambing kung magkapareho ang mga object. |
 
-### Rendering at mesh
+### Rendering at mesh [#rendering--mesh]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
-| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows`, `shadowCastingMode`. Napapalitan ang material kapag sine-set mo ang `material`, at puwede mo lang itong gawin sa saklaw na `SELF`. Tingnan ang `_LUAINSTANCE_ScriptedMeshRenderer` at `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
-| `Mesh` | `vertices`, `normals`, `tangents`, `uv`, `uv2` hanggang `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds`, `Clear`. Tingnan ang `_LUAINSTANCE_ScriptedMesh`. |
+| `Renderer`, `MeshRenderer`, `SkinnedMeshRenderer`, `BillboardRenderer`, `CanvasRenderer` | `enabled`, `material`, `sharedMaterial`, `materials`, `bounds`, `sortingLayer`, `sortingOrder`, `receiveShadows` at `shadowCastingMode`. Napapalitan ang material kapag itinakda ang `material`, na pinapayagan lamang sa saklaw na `SELF`. Tingnan ang `_LUAINSTANCE_ScriptedMeshRenderer` at `_LUAINSTANCE_ScriptedSkinnedMeshRenderer`. |
+| `Mesh` | `vertices`, `normals`, `tangents`, `uv`, `uv2` hanggang `uv8`, `colors`, `triangles`, `bounds`, `bindposes`, `boneWeights`, `blendShapeCount`, `GetBlendShapeName`, `SetVertices`, `SetTriangles`, `RecalculateNormals`, `RecalculateBounds` at `Clear`. Nasa `_LUAINSTANCE_ScriptedMesh` ang listahan ng mga member. |
 | `MeshFilter` | `mesh`, `sharedMesh`. |
 | `Material` | `color`, `mainTexture`, `mainTextureOffset`, `mainTextureScale`, `shader`, `SetColor`, `SetFloat`, `SetInt`, `SetVector`, `SetMatrix`, `SetTexture`, `GetColor`, `GetFloat`, `GetVector`, `HasProperty`, `EnableKeyword`, `DisableKeyword`. |
-| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | Mga pangunahing texture type. `width`, `height`, `format`, `filterMode`, `wrapMode`. Bago sa kasalukuyang build ng laro ang `GraphicsTexture` (`UnityEngine.Rendering.GraphicsTexture`). Idinadagdag ng `Texture2D` ang `SetPixel`, `SetPixels`, `GetPixel`, `Apply`, `EncodeToPNG`, `EncodeToJPG`, `LoadImage`. |
+| `Texture`, `Texture2D`, `Texture3D`, `RenderTexture`, `Cubemap`, `CubemapArray`, `GraphicsTexture` | Mga pangunahing type ng texture na may `width`, `height`, `format`, `filterMode` at `wrapMode`. Nadagdag sa kasalukuyang build ng laro ang `GraphicsTexture` (`UnityEngine.Rendering.GraphicsTexture`). Kabilang sa mga karagdagang member ng `Texture2D` ang `SetPixel`, `SetPixels`, `GetPixel`, `Apply`, `EncodeToPNG`, `EncodeToJPG` at `LoadImage`. |
 | `Shader` | `Find(name)`, `isSupported`, `passCount`, `renderQueue`. |
-| `Camera` | Tingnan ang `_LUAINSTANCE_ScriptedCamera` para sa kumpletong listahan, kasama ang `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` at marami pang read-only na property ng rendering pipeline. |
+| `Camera` | Nasa `_LUAINSTANCE_ScriptedCamera` ang kumpletong listahan ng mga member, kabilang ang `fieldOfView`, `nearClipPlane`, `farClipPlane`, `orthographic`, `orthographicSize`, `clearFlags`, `backgroundColor`, `cullingMask`, `targetTexture`, `Render`, `ScreenPointToRay`, `WorldToScreenPoint`, `ScreenToWorldPoint`, `ViewportToWorldPoint` at marami pang read-only na property ng rendering pipeline. |
 | `Canvas` | `renderMode`, `worldCamera`, `sortingOrder`, `pixelPerfect`, `planeDistance`. |
 | `CanvasGroup` | `alpha`, `interactable`, `blocksRaycasts`. |
 | `LookAtConstraint`, `AimConstraint`, `ParentConstraint`, `PositionConstraint`, `RotationConstraint`, `ScaleConstraint` | `weight`, `constraintActive`, `AddSource`, `RemoveSource`, `SetSource`. |
 | `Gradient` | `colorKeys`, `alphaKeys`, `Evaluate`, `mode`. |
-| `ScriptableCullingParameters` | Struct ng mga parameter ng culling pipeline. |
+| `ScriptableCullingParameters` | Struct na naglalaman ng mga parameter para sa culling pipeline. |
 
-### Animation
+### Animation [#animation]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
 | `Animator` | `runtimeAnimatorController`, `avatar`, `rootPosition`, `rootRotation`, `applyRootMotion`, `speed`, `updateMode`, `cullingMode`, `GetFloat`/`SetFloat`, `GetBool`/`SetBool`, `GetInteger`/`SetInteger`, `SetTrigger`, `ResetTrigger`, `IsInTransition`, `Play`, `CrossFade`, `GetCurrentAnimatorStateInfo`, `GetLayerWeight`, `SetLayerWeight`, `GetIKPosition`, `SetIKPosition`, `SetIKRotation`, `GetBoneTransform`. |
-| `Animation` | Lumang animation component (play, crossfade, IsPlaying). |
+| `Animation` | Lumang component para sa animation na may pag-play, crossfade at IsPlaying. |
 | `AnimationClip` | `name`, `length`, `frameRate`, `wrapMode`, `events`. |
 | `AnimationCurve` | `keys`, `Evaluate`, `AddKey`, `MoveKey`. |
 | `AnimationEvent` | `functionName`, `time`, `floatParameter`, `intParameter`, `stringParameter`. |
-| `AnimationState` | Lumang animation state. |
-| `AnimatorOverrideController`, `RuntimeAnimatorController` | Mga asset ng controller ng Animator. May indexer na `this[clipName]` ang override controller. |
+| `AnimationState` | State sa lumang sistema ng animation. |
+| `AnimatorOverrideController`, `RuntimeAnimatorController` | Mga asset para sa controller ng Animator, kabilang ang override controller na may indexer na `this[clipName]`. |
 | `AnimatorControllerParameter` | `name`, `type`, `defaultFloat`, `defaultInt`, `defaultBool`. |
-| `Avatar`, `AvatarMask` | Asset at mask ng humanoid avatar. |
-| `Motion` | Base para sa motion sa blend tree. |
+| `Avatar`, `AvatarMask` | Asset ng humanoid avatar at ang mask nito. |
+| `Motion` | Base class ng motion na ginagamit sa blend tree. |
 
-May mga wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `AnimatorTransitionInfo`. Sila ang mga value type na ibinabalik ng mga query sa Animator.
+May wrapper din ang mga struct na `AnimatorClipInfo`, `AnimatorStateInfo` at `AnimatorTransitionInfo`, na siyang mga value type na ibinabalik ng mga query sa Animator.
 
-### Physics
+### Physics [#physics]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
 | `Rigidbody` | `mass`, `drag`, `angularDrag`, `useGravity`, `isKinematic`, `velocity`, `angularVelocity`, `position`, `rotation`, `AddForce`, `AddTorque`, `AddForceAtPosition`, `MovePosition`, `MoveRotation`, `Sleep`, `WakeUp`, `IsSleeping`. |
-| `ArticulationBody` | Wrapper ng Physics-X articulation na may settings ng drive at joint, `linearVelocity` at `AddForce`. |
-| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial`, `bounds`, at mga field ng sukat na depende sa type (`size`, `radius`, `center`, `height`). |
-| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Mga karaniwang miyembro ng physics joint. `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion` at drive para sa bawat axis. |
-| `Collision`, `Collision2D` | Payload ng collision. `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform`, `rigidbody`. |
-| `Cloth` | Component para sa simulation ng tela. |
-| `ConstantForce`, `ConstantForce2D` | Naglalapat ng palagiang puwersa. |
-| `PhysicsMaterial2D` | Material para sa 2D physics. |
-| `PhysicsUpdateBehaviour2D` | Base para sa mga 2D effector. |
+| `ArticulationBody` | Wrapper para sa articulation ng Physics-X, kasama ang mga setting ng drive at joint, `linearVelocity` at `AddForce`. |
+| `Collider`, `BoxCollider`, `SphereCollider`, `CapsuleCollider`, `MeshCollider`, `WheelCollider`, `TerrainCollider`, `CharacterController` | `enabled`, `isTrigger`, `material`, `sharedMaterial` at `bounds`, pati ang mga field ng sukat na nag-iiba ayon sa type (`size`, `radius`, `center`, `height`). |
+| `CharacterJoint`, `ConfigurableJoint`, `FixedJoint`, `HingeJoint`, `SpringJoint`, `Joint` | Mga karaniwang member ng physics joint, gaya ng `connectedBody`, `anchor`, `breakForce`, `xMotion`, `yMotion`, `zMotion` at drive para sa bawat axis. |
+| `Collision`, `Collision2D` | Payload na kasama sa collision, na may `relativeVelocity`, `contacts`, `impulse`, `gameObject`, `transform` at `rigidbody`. |
+| `Cloth` | Component na nagsi-simulate ng tela. |
+| `ConstantForce`, `ConstantForce2D` | Naglalapat ng puwersang hindi nagbabago. |
+| `PhysicsMaterial2D` | Material na ginagamit sa 2D physics. |
+| `PhysicsUpdateBehaviour2D` | Base class ng mga 2D effector. |
 
-### 2D physics
+### 2D physics [#physics-2d]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
-| `AnchoredJoint2D`, `Joint2D` | Mga base class ng 2D joint. |
-| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Mga effector para sa 2D field. |
-| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Mga 2D collider. `size`, `radius`, `edgeRadius`, `usedByComposite` at mga query sa contact. |
+| `AnchoredJoint2D`, `Joint2D` | Mga base class para sa mga 2D joint. |
+| `AreaEffector2D`, `BuoyancyEffector2D`, `Effector2D` | Mga effector na gumagana sa mga 2D field. |
+| `BoxCollider2D`, `CapsuleCollider2D`, `CircleCollider2D`, `CompositeCollider2D`, `Collider2D` | Mga 2D collider na may `size`, `radius`, `edgeRadius`, `usedByComposite` at mga query para sa contact. |
 
-### Audio
+### Audio [#audio]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
 | `AudioSource` | `clip`, `outputAudioMixerGroup`, `volume`, `pitch`, `mute`, `loop`, `priority`, `spatialBlend`, `dopplerLevel`, `rolloffMode`, `minDistance`, `maxDistance`, `Play`, `PlayOneShot`, `Stop`, `Pause`, `UnPause`, `isPlaying`, `time`, `timeSamples`. |
 | `AudioListener` | `volume`, `pause`. |
 | `AudioClip` | `length`, `samples`, `channels`, `frequency`, `loadState`, `GetData`, `SetData`. |
-| `AudioReverbZone` | Preset ng reverb para sa zone. |
-| `AudioBehaviour` | Base class ng mga audio component. |
+| `AudioReverbZone` | Preset para sa reverb sa loob ng zone. |
+| `AudioBehaviour` | Base class para sa mga component ng audio. |
 
-### Mga particle
+### Mga particle [#particles]
 
-Kasama sa wrapper ng `ParticleSystem` ang mga nested na struct na ito. `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails`, `VelocityOverLifetimeModule`. Katumbas ng bawat isa ang Unity module na kapangalan nito, kasama ang mga toggle at animation curve. Nasa `_LUAINSTANCE_ScriptedParticleSystem` ang kumpletong listahan ng mga miyembro.
+Kabilang sa mga nested na struct ng wrapper ng `ParticleSystem` ang `Burst`, `ColliderData`, `CollisionModule`, `ColorBySpeedModule`, `ColorOverLifetimeModule`, `CustomDataModule`, `EmissionModule`, `EmitParams`, `ExternalForcesModule`, `ForceOverLifetimeModule`, `InheritVelocityModule`, `LifetimeByEmitterSpeedModule`, `LightsModule`, `LimitVelocityOverLifetimeModule`, `SubEmittersModule`, `MinMaxGradient`, `NoiseModule`, `Particle`, `PlaybackState`, `RotationBySpeedModule`, `RotationOverLifetimeModule`, `ShapeModule`, `SizeBySpeedModule`, `SizeOverLifetimeModule`, `TextureSheetAnimationModule`, `TrailModule`, `Trails` at `VelocityOverLifetimeModule`. Tumutugma ang bawat isa sa kapangalan nitong module sa Unity at nagbibigay ng access sa mga toggle at animation curve ng module. Makikita ang buong saklaw ng API sa `_LUAINSTANCE_ScriptedParticleSystem`.
 
-### Scene, mga asset at iba pa
+### Mga scene, asset at iba pang type [#misc--scene--assets]
 
-| Type na may wrapper | Mga detalye |
+| Uri | Mga detalye |
 | --- | --- |
-| `Scene` | Struct ng scene. `name`, `path`, `buildIndex`, `rootCount`, `GetRootGameObjects`. |
-| `TextMesh` | Lumang 3D text. `text`, `font`, `fontSize`, `color`, `alignment`. |
-| `BillboardAsset` | Billboard para sa puno o impostor. |
+| `Scene` | Struct para sa scene na may `name`, `path`, `buildIndex`, `rootCount` at `GetRootGameObjects`. |
+| `TextMesh` | Lumang type para sa 3D text, na may `text`, `font`, `fontSize`, `color` at `alignment`. |
+| `BillboardAsset` | Billboard na ginagamit para sa puno o impostor. |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
 ```
 
-| Type na may wrapper | Buod |
+| Uri | Buod |
 | --- | --- |
-| `NavMesh` | Mga static at global na helper para sa mga query sa NavMesh (`SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `allAreas`, `GetAreaNames`) at para sa mga link (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Magagamit ang mga ito bilang `UnityEngineAI.NavMesh.*`. Tingnan ang `_LUASTATIC_ScriptedNavMesh`. |
-| `NavMeshAgent` | Component ng agent. `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance`, `pathStatus`. Tingnan ang `_LUAINSTANCE_ScriptedNavMeshAgent`. |
-| `NavMeshData` | NavMesh asset na na-bake na. |
-| `NavMeshHit` | Struct na ibinabalik ng `SamplePosition` o `Raycast`. `position`, `normal`, `distance`, `mask`, `hit`. |
+| `NavMesh` | Mga static at global na helper para sa pag-query sa NavMesh (`SamplePosition`, `Raycast`, `CalculatePath`, `FindClosestEdge`, `allAreas`, `GetAreaNames`) at mga helper para sa link (`IsLinkActive`, `SetLinkActive`, `IsLinkOccupied`, `IsLinkValid`, `GetLinkOwner`, `SetLinkOwner`). Lahat ay magagamit bilang `UnityEngineAI.NavMesh.*`. Para sa mga member, tingnan ang `_LUASTATIC_ScriptedNavMesh`. |
+| `NavMeshAgent` | Component para sa agent na may `destination`, `speed`, `angularSpeed`, `acceleration`, `stoppingDistance`, `SetDestination`, `ResetPath`, `Warp`, `isStopped`, `remainingDistance` at `pathStatus`. Tingnan ang `_LUAINSTANCE_ScriptedNavMeshAgent`. |
+| `NavMeshData` | Asset ng NavMesh na na-bake na. |
+| `NavMeshHit` | Struct na naglalaman ng resulta ng `SamplePosition` o `Raycast`, kasama ang `position`, `normal`, `distance`, `mask` at `hit`. |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")
 ```
 
-| Type na may wrapper | Buod |
+| Uri | Buod |
 | --- | --- |
-| `UIBehaviour` | Base class ng uGUI na may `IsActive` at `IsDestroyed`. |
-| `AnimationTriggers` | Mga pangalan ng trigger ng `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
-| `BaseMeshEffect` | Base para sa mga UI effect na nagbabago ng mesh. |
-| `BaseRaycaster` | Base para sa mga raycaster ng UI. |
-| `Button` | Event na `onClick`, `interactable`, transition at `OnSubmit`. Tingnan ang `_LUAINSTANCE_ScriptedButton`. |
+| `UIBehaviour` | Base class sa uGUI na nagbibigay ng `IsActive` at `IsDestroyed`. |
+| `AnimationTriggers` | Koleksiyon ng mga pangalan ng trigger para sa `Selectable` (`normalTrigger`, `highlightedTrigger`, `pressedTrigger`, `selectedTrigger`, `disabledTrigger`). |
+| `BaseMeshEffect` | Base class ng mga effect sa UI na nagbabago ng mesh. |
+| `BaseRaycaster` | Base class ng mga raycaster ng UI. |
+| `Button` | `onClick` na event, `interactable`, transition at `OnSubmit`. Tingnan ang `_LUAINSTANCE_ScriptedButton`. |
 | `CanvasScaler` | `uiScaleMode`, `referenceResolution`, `screenMatchMode`, `matchWidthOrHeight`, `dynamicPixelsPerUnit`. |
 | `Dropdown` | `value`, `options`, `captionText`, `captionImage`, `itemText`, `itemImage`, `template`, `onValueChanged`. |
-| `FontData` | Struct para sa estilo ng text. `font`, `fontSize`, `fontStyle`, `alignment`. |
-| `Graphic` | Base class para sa mga UI element na puwedeng i-render. `color`, `material`, `raycastTarget`, `canvas`, `SetVerticesDirty`, `SetLayoutDirty`. |
-| `GraphicRaycaster` | Raycaster ng Canvas. `ignoreReversedGraphics`, `blockingObjects`. |
+| `FontData` | Struct para sa estilo ng text, na may `font`, `fontSize`, `fontStyle` at `alignment`. |
+| `Graphic` | Base class ng mga UI element na maaaring i-render, na may `color`, `material`, `raycastTarget`, `canvas`, `SetVerticesDirty` at `SetLayoutDirty`. |
+| `GraphicRaycaster` | Raycaster para sa Canvas na may `ignoreReversedGraphics` at `blockingObjects`. |
 | `GridLayoutGroup` | `cellSize`, `spacing`, `startCorner`, `startAxis`, `constraint`, `constraintCount`, `childAlignment`. |
 | `HorizontalLayoutGroup`, `VerticalLayoutGroup`, `HorizontalOrVerticalLayoutGroup`, `LayoutGroup` | `spacing`, `childAlignment`, `childForceExpandWidth`/Height, `childControlWidth`/Height. |
 | `Image` | `sprite`, `color`, `type`, `fillMethod`, `fillAmount`, `preserveAspect`, `raycastTarget`. |
 | `InputField` | `text`, `placeholder`, `characterLimit`, `contentType`, `lineType`, `onValueChanged`, `onEndEdit`, `ActivateInputField`, `DeactivateInputField`, `Select`. |
 | `LayoutElement` | `preferredWidth`, `preferredHeight`, `minWidth`, `minHeight`, `flexibleWidth`, `flexibleHeight`, `ignoreLayout`. |
 | `Mask` | `showMaskGraphic`, `IsRaycastLocationValid`. |
-| `MaskableGraphic` | Flag na `maskable` para sa mga child graphic. |
+| `MaskableGraphic` | May flag na `maskable` para sa mga graphic na child. |
 | `Outline`, `Shadow` | `effectColor`, `effectDistance`, `useGraphicAlpha`. |
 | `Scrollbar` | `value`, `size`, `numberOfSteps`, `direction`, `onValueChanged`. |
-| `Selectable` | Base para sa mga UI widget na puwedeng piliin. `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation`, `Select`. |
+| `Selectable` | Base class ng mga UI widget na maaaring piliin, na may `interactable`, `targetGraphic`, `transition`, `colors`, `spriteState`, `animationTriggers`, `navigation` at `Select`. |
 | `Slider` | `minValue`, `maxValue`, `value`, `wholeNumbers`, `direction`, `onValueChanged`. |
 | `Text` | `text`, `font`, `fontSize`, `fontStyle`, `alignment`, `color`, `supportRichText`, `horizontalOverflow`, `verticalOverflow`, `resizeTextForBestFit`. |
 | `Toggle` | `isOn`, `group`, `graphic`, `onValueChanged`. |

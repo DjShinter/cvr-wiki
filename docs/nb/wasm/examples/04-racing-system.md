@@ -1,22 +1,22 @@
 ---
 title: "04: Rundeløp med tidtaking"
-description: "Et rundeløp for verdener med kontrollpunkter i fast rekkefølge, rundeteller, beste rundetid, HUD og nullstilling."
+description: "Et løpssystem for verdener med kontrollpunkter i fast rekkefølge, rundeteller, registrering av beste rundetid, HUD og nullstilling."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "fa615f53d727"
 ---
 
-Dette rundeløpet for verdener bruker to skriptkomponenter som jobber sammen. En `Checkpoint` sitter på hvert kontrollpunkts triggervolum og bruker spillhendelsen `OnPlayerTriggerEnter` til å melde fra til én felles `RaceController` når den lokale spilleren passerer. Løpskontrolleren sjekker rekkefølgen, holder styr på gjeldende runde og beste rundetid og oppdaterer en HUD laget med TMP.
+Rundeløpet i dette eksemplet bruker to skriptkomponenter som samarbeider. Når den lokale spilleren passerer et kontrollpunkt, bruker `Checkpoint`-komponenten på triggervolumet spillhendelsen `OnPlayerTriggerEnter` til å melde fra til én felles `RaceController`. Løpskontrolleren sjekker at spilleren passerer punktene i riktig rekkefølge, holder oversikt over gjeldende runde og beste rundetid og oppdaterer en HUD med TMP.
 
-## Sceneoppsett (verdenskontekst)
+## Sceneoppsett (verdenskontekst) [#scene-setup-world-context]
 
-1. Bygg banehierarkiet. Opprett et GameObject med navnet `Race` et sted i verdenen som rot for banen, og legg `RaceController` på det. Opprett så underobjektene `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ..., ett for hvert fysiske kontrollpunkt. På hvert kontrollpunkt legger du til en `BoxCollider` (eller en annen primitiv kolliderer) med `Is Trigger = true`. Tilpass størrelsen slik at spilleren passerer gjennom den, og legg til komponenten `Checkpoint`. Sett `Race Controller` til baneobjektet og `Index` til `0` for start- og målstreken, deretter `1`, `2`, ... i den rekkefølgen spillerne passerer punktene på en runde.
+1. Bygg opp banehierarkiet. Opprett et GameObject med navnet `Race` et sted i verdenen, og legg `RaceController` på det. Bruk dette GameObject-et som rotobjekt for banen, med de underordnede objektene `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, ..., ett for hvert fysiske kontrollpunkt. Legg til en `BoxCollider` (eller en annen primitiv collider) med `Is Trigger = true` på hvert kontrollpunkt. Tilpass størrelsen slik at spilleren passerer gjennom collideren, og legg til komponenten `Checkpoint`. Sett feltet `Race Controller` til banens rotobjekt. Gi start- og målstreken `Index` `0`, og gi de øvrige kontrollpunktene indeksene `1`, `2`, ... i den rekkefølgen spillerne passerer dem på en runde.
 
-2. Legg til HUD-en. Plasser et `Canvas` i verdenskoordinater på banens rotobjekt eller på en tavle ved banen. Legg til `TextMeshProUGUI`-underobjekter for rundenummer, tid og beste rundetid, og eventuelt en statuslinje. Koble dem til `lapLabel`, `timeLabel`, `bestLabel` og `statusLabel` på `RaceController`. Fyll ut `orderedCheckpoints` ved å dra inn kontrollpunktkomponentene i løpsrekkefølge, med start- og målstreken først. Sett så `totalLaps` (standardverdien er `3`).
+2. Legg til HUD-en. Plasser et `Canvas` i verdenskoordinater på banens rotobjekt eller på en tavle ved banen, med et eget `TextMeshProUGUI`-underobjekt for rundenummer, tid og beste rundetid. Legg eventuelt til et underobjekt for statuslinjen. Koble tekstfeltene til henholdsvis `lapLabel`, `timeLabel`, `bestLabel` og `statusLabel` på `RaceController`. Dra kontrollpunktkomponentene inn i `orderedCheckpoints` i løpsrekkefølge, med start- og målstreken som første oppføring, og angi antall runder i `totalLaps` (standardverdien er `3`).
 
-3. Legg en `CCKWasmProjectDescriptor` på verdensroten.
+3. Legg til en `CCKWasmProjectDescriptor` på verdenens rotobjekt.
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 ```csharp
 using UnityEngine;
@@ -40,9 +40,9 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-I en WASM-skriptkomponent når spillerens kolliderer aldri Unitys `OnTriggerEnter(Collider)`. Når en kolliderer med taggen `LocalPlayer` eller `NetworkPlayer` kommer inn i triggervolumet, hopper `WasmRuntimeBehaviour` over Unity-hendelsen og sender i stedet spillhendelsen `OnPlayerTriggerEnter(Player)` til den aktuelle skriptkomponenten (se signaturen under [Hendelser](../events.md)). Siden hver komponent mottar sin egen hendelse, holder det å sende `this.index` for å fortelle `RaceController` hvilket kontrollpunkt som ble passert. Skriptet ser bort fra passeringer fra andre spillere.
+Spillernes collidere utløser aldri Unitys `OnTriggerEnter(Collider)` i en WASM-skriptkomponent. Når en collider med taggen `LocalPlayer` eller `NetworkPlayer` kommer inn i triggervolumet, hopper `WasmRuntimeBehaviour` over Unity-hendelsen og sender i stedet spillhendelsen `OnPlayerTriggerEnter(Player)` til den aktuelle skriptkomponenten. Du finner signaturen på siden om [hendelser](../events.md). Siden hver skriptkomponent mottar hendelsen for sitt eget triggervolum, er `this.index` nok til å fortelle `RaceController` hvilket kontrollpunkt spilleren passerte. Skriptet teller bare passeringene til den lokale spilleren.
 
-## RaceController
+## RaceController [#racecontroller]
 
 ```csharp
 using UnityEngine;
@@ -211,9 +211,9 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` skriver bare til tidsfeltet når de viste hundredelene endrer seg. Dermed slipper TMP å oppdatere teksten unødvendig.
+`Update` skriver bare til tidsfeltet når hundredelene som vises, endrer seg, slik at skriptet slipper unødige oppdateringer av TMP-tekstfeltet.
 
-## Tilstandsmaskinen
+## Løpets tilstandsmaskin [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -225,33 +225,33 @@ stateDiagram-v2
   LapDone --> Finished: last lap
 ```
 
-| Fra | Utløser | Til | Hva endres |
+| Fra | Vilkår for overgang | Til | Endring |
 | --- | --- | --- | --- |
-| Venter (`raceActive` og `raceFinished` er usanne) | Spilleren passerer kontrollpunkt 0 | Løp pågår | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
-| Løp pågår | Spilleren passerer neste kontrollpunkt i rekken (1 til N-1) | Løp pågår | `expectedIndex` går videre til neste punkt |
-| Løp pågår | `expectedIndex` er 0 og spilleren passerer kontrollpunkt 0 | Runde fullført | `bestLapTime` oppdateres hvis denne runden var raskere |
-| Runde fullført | `currentLap` er mindre enn `totalLaps` | Løp pågår | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
-| Runde fullført | `currentLap` er lik `totalLaps` | Løp ferdig | `raceFinished = true`, `raceActive = false` |
+| Venter (både `raceActive` og `raceFinished` er usanne) | Spilleren passerer kontrollpunkt 0 | Løp pågår | `raceActive = true`, `currentLap = 1`, `expectedIndex = 1`, `lapStartTime = now` |
+| Løp pågår | Spilleren passerer det forventede kontrollpunktet (1 til N-1) | Løp pågår | `expectedIndex` settes til indeksen for neste kontrollpunkt |
+| Løp pågår | `expectedIndex` er 0, og spilleren passerer kontrollpunkt 0 | Runde fullført | `bestLapTime` får ny verdi hvis runden var raskere |
+| Runde fullført | `currentLap` er lavere enn `totalLaps` | Løp pågår | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
+| Runde fullført | `currentLap` har samme verdi som `totalLaps` | Løp ferdig | `raceFinished = true`, `raceActive = false` |
 
-Hvis du passerer et kontrollpunkt i feil rekkefølge, vises en statusmelding (`"Missed checkpoint N -- go back!"`), og runden fortsetter. Hvis du vil ha strengere regler, kan du endre `ReportCheckpoint` slik at den nullstiller runden eller gjør rundetiden ugyldig.
+Når spilleren passerer et kontrollpunkt utenom den fastsatte rekkefølgen, fortsetter runden med statusmeldingen `"Missed checkpoint N -- go back!"`. Vil du håndheve rekkefølgen strengere, kan du endre `ReportCheckpoint` slik at metoden nullstiller runden eller forkaster rundetiden.
 
-## Tillatelsesmodell
+## Tillatelsesmodell [#permission-model]
 
-Verten sender `OnPlayerTriggerEnter` direkte til skriptkomponenten på triggerobjektet uten tilgangskontroll. `LocalPlayer.PlayerObject` gjør heller ingen slik kontroll. For å skrive TMP-tekst må tekstfeltet ligge i ditt eget innhold (tilgangsområdet `Self`). Tekstfeltene i verdenen oppfyller kravet.
+Verten sender `OnPlayerTriggerEnter` direkte til skriptkomponenten på objektet med triggervolumet uten å kontrollere tilgangen. Tilgang til `LocalPlayer.PlayerObject` utløser heller ingen slik kontroll. Skriving til et TMP-tekstfelt krever at feltet ligger i samme innhold som skriptet (tilgangsområdet `Self`), slik tekstfeltene i verdenen gjør.
 
-## Hvorfor løpet kjøres lokalt på klienten
+## Løpslogikk på den lokale klienten [#why-this-is-client-local]
 
-`ReportCheckpoint` kalles bare for den lokale spilleren, og hver klient har sin egen løpsklokke uten synkronisering. Det er med vilje. Spillerens egen klient avgjør om kontrollpunktet er passert, så klientene trenger ikke bli enige om rekkefølgen på passeringene eller hvem som har det siste ordet.
+Skriptet kaller `ReportCheckpoint` bare for den lokale spilleren, og hver klient fører sin egen løpsklokke uten synkronisering. Oppsettet lar med vilje spillerens egen klient avgjøre om kontrollpunktet er passert, slik at klientene slipper å samordne passeringene eller avgjøre hvem som har styringsretten.
 
-Hvis du vil ha en resultatliste for flere spillere, kan du sende en `Reliable`-melding om at spilleren er i mål med `WasmScripting.Networking.SendMessage` på siste runde. Samle inn meldingene på hver klient og vis resultatene i et eget tekstfelt. [Nettverk](../networking.md) beskriver hvordan du sender og mottar meldinger.
+Hvis du vil ha en felles resultatliste, kan du på siste runde sende en `Reliable`-melding om at spilleren er i mål ved hjelp av `WasmScripting.Networking.SendMessage`. Samle meldingene på hver klient og vis resultatlisten i et eget tekstfelt. Siden om [nettverk](../networking.md) forklarer hvordan skript sender og mottar meldinger.
 
-## Bygg videre på eksemplet
+## Mulige utvidelser [#extending-it]
 
 | Utvidelse | Framgangsmåte |
 | --- | --- |
-| Spøkelsesmodus | Lagre `LocalPlayer.CharacterController.GetPosition()` i en ringbuffer ved hvert `FixedUpdate` på den beste runden. Spill av posisjonene ved neste forsøk med et halvgjennomsiktig GameObject som spøkelse. |
-| Nedtelling | Legg til en nedtelling med 3-2-1-GO før `raceActive` blir sann. Bruk differansen i `Time.time`. `LocalPlayer.CharacterController.SetImmobilized(true)` holder spilleren på plass fram til GO. |
-| Sektortider | Les `Time.time - lapStartTime` ved hvert kontrollpunkt og vis differansen (`+/-`) fra beste runde. |
-| Omstartsknapp | Bruk en knapp i verdenskoordinater der `OnClick ()` kaller `RaceController.ResetRace()`. |
+| Spøkelsesmodus | Registrer `LocalPlayer.CharacterController.GetPosition()` ved hvert `FixedUpdate` og lagre posisjonene i en ringbuffer for den beste runden. Spill av bevegelsen ved neste forsøk med et halvgjennomsiktig GameObject som spøkelse. |
+| Nedtelling | Bruk differanser mellom verdier fra `Time.time` til å telle ned 3-2-1-GO før `raceActive` settes til sann. Hold spilleren på startfeltet frem til GO med `LocalPlayer.CharacterController.SetImmobilized(true)`. |
+| Sektortider | Registrer `Time.time - lapStartTime` ved hvert kontrollpunkt og vis avviket fra den beste runden med `+/-`. |
+| Knapp for omstart | Legg til en knapp i et brukergrensesnitt som gjengis i verdenskoordinater, og la `OnClick ()` kalle `RaceController.ResetRace()`. |
 
-Se [kobling av UnityEvent til en skriptmetode](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) for å se hvordan CCK behandler omstartsknappens `OnClick ()`-oppføring under byggingen.
+Avsnittet om [kobling av UnityEvent til en skriptmetode](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) forklarer hvordan CCK behandler oppføringen `OnClick ()` for omstartsknappen under bygging.

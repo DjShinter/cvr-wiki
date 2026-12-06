@@ -1,18 +1,18 @@
 ---
 title: WASM スクリプティング
-description: ChilloutVR が C# スクリプトを Wasmtime のサンドボックス内で WebAssembly として実行する仕組みと、アーキテクチャ、作成手順、権限、API リファレンス、サンプルの参照先を紹介します。
+description: ChilloutVR が Wasmtime を使って C# スクリプトをサンドボックス内で WebAssembly として実行する仕組みを紹介します。アーキテクチャ、スクリプトの作成方法、権限、API リファレンス、サンプルへの案内もあります。
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
-CVR は、組み込みの Wasmtime ランタイム内で C# スクリプトを WebAssembly モジュールとして実行します。CCK は .NET 10 プレビューの NativeAOT ツールチェーンと WASI SDK 25 でスクリプトをコンパイルし、クライアントはコンテンツのルートごと、つまりワールド、プロップ、アバターごとにモジュールを 1 つ読み込みます。ワールドでは公開 API をすべて使えます。プロップとアバターでは、オブジェクトの作成、グローバル設定、ワールド用サービスが使えません。
+CVR は C# スクリプトを WebAssembly モジュールとして、組み込みの Wasmtime ランタイム上で実行します。CCK は .NET 10 プレビューの NativeAOT ツールチェーンと WASI SDK 25 でスクリプトをコンパイルします。クライアントが読み込むモジュールは、ワールド、プロップ、アバターのいずれも、コンテンツのルートにつき 1 つです。ワールドでは公開 API をすべて使えますが、プロップとアバター向けの API には、オブジェクトの作成、グローバル設定、ワールド用サービスが含まれません。
 
-このセクションの内容は、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、2026-11-28 の public-scripting ゲームビルド（ビルド 27001621）に基づいています。
+このセクション全体で対象とするのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、public-scripting の 2026 年 11 月 28 日版（ゲームビルド 27001621）です。
 
-> 現在の状況：WASM コンテンツはすでに public-scripting ブランチで動作しますが、ビルドに使う WASM 対応 CCK はまだクローズドテスト中です。将来的には CVR の Lua スクリプティングを置き換える予定で、利用できる API とツールチェーンは、CCK のリリースごとに現在も変化しています。
+> WASM コンテンツは、安定版に追従する public-scripting ブランチと public-nightly の両方ですでに動作します。一方、そのコンテンツのビルドに使う WASM 対応 CCK は、まだクローズドテストの段階です。CVR の Lua スクリプティングは今後 WASM に置き換わる予定で、公開 API とツールチェーンは現在も CCK のリリースごとに変わります。
 
-## ワールド、プロップ、アバターのスクリプト
+## ワールド、プロップ、アバターのスクリプト [#world-prop-and-avatar-scripts]
 
 | | ワールド | プロップ | アバター |
 | --- | --- | --- | --- |
@@ -26,13 +26,13 @@ CVR は、組み込みの Wasmtime ランタイム内で C# スクリプトを W
 | アクセスチェックのある Unity メンバー（`transform.position` を含む、ほぼすべて） | 可 | アクセスが許可された対象で可 | 不可。例外が発生します。 |
 | オーナーコンテキスト | `Any` | スポーンしたプレイヤーでは `Self`、それ以外では `Other` | このビルドでは `None` |
 
-プロップやアバターからワールド専用の API を呼んでも、コンパイルと読み込みは通りますが、呼び出し自体は何もしません。アバターにはさらに制限があります。現行のゲームビルドでは、アクセスチェックのあるメンバーを呼ぶとすべて例外になり、Unity メンバーは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` を除いてこれに該当します。アバターで実行できるバインド済みのメンバーは約 137 個で、その大半が CVR のゲッターです。詳しくは[アーキテクチャ](architecture.md)と[権限](permissions.md)を参照してください。
+プロップやアバターのスクリプトにワールド専用 API の呼び出しがあっても、コンパイルと読み込みは成功しますが、その呼び出しには何の効果もありません。現行のゲームビルドではアバターの制限がさらに厳しく、アクセスチェックを行うメンバーはどれも、アバターから呼び出すと例外が発生します。Unity のメンバーでアクセスチェックがないのは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` だけです。バインドされたメンバーのうち、アバターで動作するものは約 137 個あり、その大半は CVR のゲッターです。詳しい仕組みは[アーキテクチャ](architecture.md)と[権限](permissions.md)で確認できます。
 
-プロップのスクリプトを書くなら、まず[プロップのスクリプティングガイド](/wasm/prop-scripting/)を読んでください。プロップから呼び出せる API、プレイヤーの視点から狙いを定めてレイを飛ばす方法、クリック入力の取得方法、エラーを出さずに何もしない呼び出しを解説しています。
+プロップスクリプトを作成するときは、まず[プロップのスクリプティングガイド](/wasm/prop-scripting/)を参照します。プロップから使える API のほか、プレイヤーの視点を基準に狙いを定めてレイキャストする方法、クリック入力の取得方法、エラーを出さず何も処理しない呼び出しを説明しています。
 
-## コードを書く前に
+## 実装前の確認事項 [#before-you-write-code]
 
-Unity のメンバーには、バインドされていないものがあります。使えないメンバーやワールド専用のメンバーを呼んでもビルドは通り、`0`、`false`、ゼロベクトル、または `null` ではないものの最初に使った時点で失敗するハンドルが返ります。いずれの場合も、その呼び出し自体はエラーをログに残しません。使う前に、[型リファレンス](/wasm/api/types/)や[バインディング一覧](/wasm/api/bindings-surface/)でメンバーごとの記載を確認してください。通常の Unity と同じように動くと考えず、対象のコンテンツ種別のページも読んでください。次の表は、人や AI アシスタントがよく間違える点をまとめたものです。
+Unity のすべてのメンバーにバインディングがあるわけではありません。バインディングがないメンバーや、ワールド以外でワールド専用のメンバーを使っても、ビルドは成功します。実行時に返るのは `0`、`false`、ゼロベクトル、または `null` ではないものの、最初に使った時点で失敗するハンドルのいずれかで、どの場合も呼び出し自体はエラーをログに記録しません。通常の Unity と同じように動くとは限らないため、実装前に[型リファレンス](/wasm/api/types/)や[バインディング一覧](/wasm/api/bindings-surface/)で使うメンバーの記載を確認し、対象のコンテンツ種別のページにも目を通します。次の表では、人や AI アシスタントが特に間違えやすい点を取り上げます。
 
 | 質問 | 現行のゲームビルドでの答え |
 | --- | --- |
@@ -48,17 +48,17 @@ Unity のメンバーには、バインドされていないものがありま�
 | ワールドでファイルを保存できますか？ | `FileStorage` を使えます。ユーザーによる `FileStorageApiAllowed` の許可が必要です。現行のゲームビルドでファイルを作成するには `FileStorageReadRawFiles` も必要です。エディター内テストモードでは新しいストレージの実装が動くため、この問題が表面化しません。[ファイルストレージ](/wasm/file-storage/#differences-in-the-current-game-build)を参照してください。 |
 | 途中参加したプレイヤーにも、それ以前のネットワークメッセージが届きますか？ | 届きません。`Start` でオーナーに現在の状態を問い合わせてください。[ネットワーク通信](/wasm/networking/)を参照してください。 |
 
-## プレーンテキストでページを読む
+## プレーンテキスト版 [#reading-these-pages-as-plain-text]
 
-各ページのアドレスに `.md` を付けると、Markdown 版を取得できます。たとえば https://cvr.wiki/wasm/events.md や https://cvr.wiki/wasm/prop-scripting.md です。通常のアドレスへのリクエストに `Accept: text/markdown` を指定しても、同じ内容が返ります。https://cvr.wiki/llms.txt には全ページの一覧があり、https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt には、それぞれセクション全体が 1 つのファイルにまとまっています。ツールが表示済みのページの要約しか返さない場合や、コードブロックを省く場合に使えます。
+各ページの Markdown 版は、https://cvr.wiki/wasm/events.md や https://cvr.wiki/wasm/prop-scripting.md のように、アドレスの末尾に `.md` を付けると取得できます。通常のアドレスに `Accept: text/markdown` を指定してリクエストしても、同じ内容が返ります。全ページの一覧は https://cvr.wiki/llms.txt にあり、https://cvr.wiki/wasm/llms-full.txt と https://cvr.wiki/wasm/api/llms-full.txt では、それぞれのセクション全体を 1 つのファイルで取得できます。ツールがレンダリング後のページの要約しか返さなかったり、コードブロックを省いたりする場合に利用できます。
 
-## このセクションの構成
+## WASM セクションの構成 [#how-this-section-is-organized]
 
-### はじめに
+### 入門 [#start-here]
 
-[クイックスタート](/wasm/quickstart/)では、5 分で「Hello, world!」のスクリプトを動かせます。AI ツールを使う場合は、[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/)を読み、[プロンプトビルダー](/wasm/prompt-builder/)を使ってください。
+[クイックスタート](/wasm/quickstart/)の手順に沿って進めると、5 分で「Hello, world!」のスクリプトを実行できます。AI ツールの支援を受けて作成する場合は、[AI を使ったスクリプトの作成](/wasm/ai-assisted-authoring/)を参照し、[プロンプトビルダー](/wasm/prompt-builder/)を使います。
 
-### 基本概念
+### 基本概念 [#concepts]
 
 | ページ | 内容 |
 | --- | --- |
@@ -73,23 +73,23 @@ Unity のメンバーには、バインドされていないものがありま�
 | [制限](/wasm/limits/) | 計算時間の上限、ガード、容量上限。 |
 | [Unity イベントの参照先の付け替え](/wasm/unity-events-rewiring/) | `Button.onClick` がスクリプトに届く仕組み。 |
 
-問題が起きたら、[トラブルシューティング](/wasm/troubleshooting/)、[コンパイルエラーとデバッグ](/wasm/errors-and-debugging/)、[スクリプトバリデーター](/wasm/validator/)を参照してください。VRChat での制作経験がある場合は、[UdonSharp との対応表](/wasm/udonsharp-mapping/)を参照してください。
+問題が起きたときは、[トラブルシューティング](/wasm/troubleshooting/)や[コンパイルエラーとデバッグ](/wasm/errors-and-debugging/)で原因と対処方法を確認でき、[スクリプトバリデーター](/wasm/validator/)でスクリプトを検証できます。VRChat での制作経験がある場合は、[UdonSharp との対応表](/wasm/udonsharp-mapping/)で WASM との対応を確認できます。
 
-### ビルド
+### ビルド [#build]
 
-[ビルドパイプライン](/wasm/build-pipeline/)では、生成される `WasmModule.csproj`、`dotnet publish` の工程、ビルドツールが必要になったときにインストールされる仕組みを説明しています。
+[ビルドパイプライン](/wasm/build-pipeline/)では、ビルド時に生成される `WasmModule.csproj` や `dotnet publish` の工程に加え、必要に応じてビルドツールをインストールする仕組みを説明しています。
 
-### 入出力
+### 入出力 [#io]
 
-[ネットワーク通信](/wasm/networking/)では `SendType`、バッチ処理、送信上限、送信可否の事前確認を説明しています。[ファイルストレージ](/wasm/file-storage/)では、ワールドごとにキーと値の形でファイルを保存する仕組みと容量上限を説明しています。
+通信に使う `SendType` やバッチ処理、送信上限、送信可否の事前確認については[ネットワーク通信](/wasm/networking/)で、ワールドごとにファイルをキーバリューストアとして管理する仕組みと容量上限については[ファイルストレージ](/wasm/file-storage/)で説明しています。
 
-### パフォーマンス
+### パフォーマンス [#performance]
 
-[パフォーマンス](/wasm/performance/)では、ゲストとホスト間の呼び出しコスト、キャッシュ、バッチ処理、メモリ割り当てを抑える方法を説明しています。
+[パフォーマンス](/wasm/performance/)では、ゲストとホストの間の呼び出しにかかるコストと、キャッシュやバッチ処理の使い方、メモリ割り当てを抑える方法を説明しています。
 
-### API リファレンス
+### API リファレンス [#api-reference]
 
-まず[API リファレンス](/wasm/api/)を参照してください。
+API を調べるときは、まず[API リファレンス](/wasm/api/)の概要を確認します。
 
 | ページ | 内容 |
 | --- | --- |
@@ -99,14 +99,14 @@ Unity のメンバーには、バインドされていないものがありま�
 | [UnityEngine の公開 API](/wasm/api/unity-surface/) | Unity のバインディングを生成し、リンカーごとに分けてガードを適用する仕組み。 |
 | [公開されていない API](/wasm/api/not-exposed/) | サンドボックスで使えない機能と、その代わりに使える機能。 |
 
-### サンプル
+### サンプル [#examples]
 
-[サンプル一覧](/wasm/examples/)には、[アバター](/wasm/examples/avatar/)、[プロップ](/wasm/examples/prop/)、[ワールド](/wasm/examples/world/)のコンテキスト別サンプルと、[UdonSharp からの移植例](/wasm/examples/ports/)があります。他のクリエイターが書いたスクリプトは[コミュニティサンプル](/wasm/community-examples/)にまとめています。
+[サンプル一覧](/wasm/examples/)には、[アバター](/wasm/examples/avatar/)、[プロップ](/wasm/examples/prop/)、[ワールド](/wasm/examples/world/)のコンテキスト別サンプルに加え、[UdonSharp からの移植例](/wasm/examples/ports/)も掲載しています。ほかのクリエイターによるスクリプトは、[コミュニティサンプル](/wasm/community-examples/)で確認できます。
 
-## 実装の参照先
+## 実装の参照先 [#reference-sources]
 
-ゲーム側では、ホストランタイムの VM、バインディング、ガードは `WasmScripting` 名前空間の `Assembly-CSharp.dll` 内にあります。コンテンツの読み込みをつなぐ処理と権限ページは `ABI_RC.Systems.WasmScripting` にあります。生成された Unity バインディングは `WasmScripting.Bindings.*` 以下にあります。
+ゲーム側のホストランタイムでは、`WasmScripting` 名前空間（`Assembly-CSharp.dll`）に VM、バインディング、ガードがあり、`ABI_RC.Systems.WasmScripting` にコンテンツの読み込みとランタイムをつなぐ処理や権限ページの実装があります。生成された Unity バインディングは `WasmScripting.Bindings.*` 以下にまとまっています。
 
-CCK 側では、エディターとビルドのコードが `Assembly-CSharp-Editor.dll` にコンパイルされます（`WasmBuildProcessor`、`WasmBuildUtility`、`CCKWasmProjectDescriptorEditor`）。ランタイムのミラー実装、属性、列挙型、スタブ、バインディングは `Assembly-CSharp.dll` にコンパイルされ、主に `WasmScripting`、`WasmScripting.Bindings.*`、`WasmScripting.Enums`、`CVR` 名前空間に入ります。
+CCK のエディター機能とビルド処理は `Assembly-CSharp-Editor.dll` にコンパイルされます（`WasmBuildProcessor`、`WasmBuildUtility`、`CCKWasmProjectDescriptorEditor`）。一方、ランタイムのミラー実装や属性、列挙型、スタブ、バインディングは `Assembly-CSharp.dll` にコンパイルされ、主に `WasmScripting`、`WasmScripting.Bindings.*`、`WasmScripting.Enums`、`CVR` の各名前空間に属します。
 
-Wasmtime は CCK の `Assets/CVR.CCK.Wasm/Wasmtime/` に含まれます。`CVR.Wasmtime.dll` と、`win-x64` および `android-aarch64` 向けのネイティブランタイムが同梱されています。
+CCK には Wasmtime が `Assets/CVR.CCK.Wasm/Wasmtime/` に同梱されており、`CVR.Wasmtime.dll` と、`win-x64` および `android-aarch64` 向けのネイティブランタイムが含まれます。

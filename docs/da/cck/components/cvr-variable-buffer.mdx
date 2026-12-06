@@ -1,38 +1,38 @@
 ---
 title: "CVR Variable Buffer"
-description: "Gemmer én float-værdi, som interaktive objekter, parameterstrømme og scripts kan læse, skrive og sammenligne."
+description: "Lagrer én float-værdi, som interaktive objekter, parameterstrømme og scripts kan aflæse, ændre og sammenligne."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 sourceHash: "e3a57097e014"
 ---
 
-Med CVR Variable Buffer kan du gemme én float-værdi på et GameObject i en verden. Handlinger og operationer i [CVR Interactable](cvr-interactable), poster i [CVR Parameter Stream](cvr-parameter-stream) og Lua-scripts kan læse og skrive værdien. Interaktive objekter, der henviser til variabelbufferen, får besked, når værdien ændrer sig.
+CVR Variable Buffer gemmer én float-værdi på et GameObject i en verden. Handlinger og operationer i [CVR Interactable](cvr-interactable), poster i [CVR Parameter Stream](cvr-parameter-stream) og Lua-scripts kan alle læse og skrive værdien. De interaktive objekter, der henviser til variabelbufferen, får besked, når værdien ændres.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tilladt i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
-| `defaultValue` | `float` | `0` | Værdien, som variabelbufferen starter med. |
+| `defaultValue` | `float` | `0` | Variabelbufferens startværdi. |
 
-`defaultValue` er det eneste felt, CCK serialiserer. Klassen i spillet har også feltet `value` til den aktuelle værdi, som sættes til `defaultValue` ved `Start`.
+CCK serialiserer kun `defaultValue`. Klassen i spillet har desuden feltet `value`, der holder den aktuelle værdi og sættes til `defaultValue` ved `Start`.
 
-## Sådan virker komponenten
+## Registrering og værdiændringer [#behaviour]
 
-Hver `CVRInteractable` registrerer sig med `AddInteracteable` hos alle variabelbuffere, der er angivet i dens handlinger eller operationer. Når en buffer håndterer en registrering, fjerner den også interaktive objekter, der ikke længere henviser til den.
+Hver `CVRInteractable` bruger `AddInteracteable` til at registrere sig hos alle de variabelbuffere, der er angivet i variabelbufferfelterne i dens handlinger eller operationer. Ved registreringen fjerner bufferen samtidig de interaktive objekter fra listen, som ikke længere henviser til den.
 
-`SetValue(float)` gemmer den nye værdi og kalder `OnVariableBufferChange()` på alle registrerede interaktive objekter. Når bufferen har sendt besked én gang, gemmer efterfølgende kald til `SetValue` kun værdien, indtil en planlagt opgave nulstiller flaget. Det sker hvert 0,1 sekund. Ændringer inden for det tidsrum udløser heller ingen besked bagefter. Hvis det næste kald til `SetValue` inden nulstillingen skal gemme værdien uden at sende besked, skal du kalde `SuppressNextUpdate()`. Beskederne slås til igen ved nulstillingen.
+`SetValue(float)` gemmer den nye værdi og kalder `OnVariableBufferChange()` på hvert registreret interaktivt objekt. Bufferen begrænser, hvor ofte den sender beskeder. En planlagt opgave nulstiller flaget hvert 0,1 sekund, og efter den første runde beskeder gemmer nye kald til `SetValue` kun værdien frem til næste nulstilling. Bufferen sender heller ingen besked bagefter om ændringer, der er foretaget i mellemtiden. Hvis næste kald til `SetValue` skal gemme værdien uden at sende besked, kan du bruge `SuppressNextUpdate()` til at slå beskeder fra frem til næste planlagte nulstilling.
 
-Poster i [CVR Parameter Stream](cvr-parameter-stream), der peger på en variabelbuffer, skriver til den ved parameterstrømmens langsomme opdatering, omtrent to gange i sekundet.
+Poster i [CVR Parameter Stream](cvr-parameter-stream), som har en variabelbuffer som mål, skriver til bufferen, når parameterstrømmen kører sin langsomme opdatering, cirka to gange i sekundet.
 
-## Scripting
+## Adgang fra Lua [#scripting]
 
-Lua-klientscripts i en verden har adgang til klassen under `CVR.CCK`, herunder `defaultValue`, `value` og `SetValue`.
+Lua-klientscripts i verdenskontekst kan tilgå klassen under `CVR.CCK` og bruge bl.a. `defaultValue`, `value` og `SetValue`.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) og [CVR Object Sync](cvr-object-sync).
+Læs også om [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) og [CVR Object Sync](cvr-object-sync).
 
-## Kilde
+## Kilde [#source]
 
-Komponenten er `ABI.CCK.Components.CVRVariableBuffer` i `Assembly-CSharp.dll`.
+Komponenten er defineret som `ABI.CCK.Components.CVRVariableBuffer` i `Assembly-CSharp.dll`.

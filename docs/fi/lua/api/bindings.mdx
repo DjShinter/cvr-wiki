@@ -1,115 +1,115 @@
 ---
 title: "Sidontaluettelo"
-description: "Näin ChilloutVR käärii .NET-tyypit Luaa varten. Katso _CVRSpecial-, System-, CVR- ja TextMeshPro-moduulien tyypit ja yhteiset komponenttien hakumetodit."
+description: "ChilloutVR:n Lua-kääreet .NET-tyypeille, _CVRSpecial-, System-, CVR- ja TextMeshPro-moduulien tyypit sekä yhteiset komponenttien hakumetodit."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "11b2091a008b"
 ---
 
-Lua voi käyttää .NET-tyyppiä vain, jos tyypille on luotu kääre ja jokin moduuli rekisteröi sen. `_CVRSpecial` rekisteröidään jokaiselle skriptille. Moduulit `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` ja `RCC` rekisteröidään, kun lataat ne `require()`-kutsulla. Jos tyyppiä ei ole missään moduulissa, et voi käyttää sitä Luasta.
+Lua voi käyttää .NET-tyyppiä, jos tyypille on luotu kääre ja jokin moduuli rekisteröi tyypin. Peli rekisteröi `_CVRSpecial`-moduulin jokaiselle skriptille automaattisesti. Moduulit `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` ja `RCC` se rekisteröi vasta `require()`-kutsusta. Jos tyyppiä ei ole minkään moduulin luettelossa, Lua ei voi käyttää sitä.
 
-Moduuliluettelot ovat kolmella sivulla. Tältä sivulta löydät kääreiden toimintaperiaatteen, moduulit `_CVRSpecial`, `System`, `CVR` ja `TextMeshPro`, komponenttien hakumetodit sekä tiedot poistetusta `CVR.Network`-moduulista. Moduulit `UnityEngine`, `UnityEngine.AI` ja `UnityEngine.UI` löydät sivulta [UnityEngine-sidonnat](./bindings-unityengine). Moduulit `CVR.CCK` ja `RCC` löydät sivulta [CCK- ja RCC-sidonnat](./bindings-cck).
+Sidontaluettelo jakautuu kolmelle sivulle. Tällä sivulla kuvataan kääreiden toiminta, moduulit `_CVRSpecial`, `System`, `CVR` ja `TextMeshPro`, komponenttien hakumetodit sekä poistettu `CVR.Network`-moduuli. Moduulit `UnityEngine`, `UnityEngine.AI` ja `UnityEngine.UI` esitellään sivulla [UnityEngine-sidonnat](./bindings-unityengine). Moduulit `CVR.CCK` ja `RCC` ovat sivulla [CCK- ja RCC-sidonnat](./bindings-cck).
 
-## Kääreiden toiminta
+## Kääreiden toiminta [#how-wrappers-work]
 
-Jokaisella moduuliluokalla on rekisteröityjen tyyppien joukko. Esimerkiksi luokka `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` on `Assembly-CSharp.dll`-tiedostossa. Joukko on nimeltään `RegisteredTypes`, ja kullakin rekisteröidyllä tyypillä voi olla enintään kolme kääreluokkaa.
+Kukin moduuliluokka, esimerkiksi `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` kokoonpanossa `Assembly-CSharp.dll`, sisältää `RegisteredTypes`-joukon rekisteröidyille tyypeille. Jokaisella näistä tyypeistä voi olla enintään kolme kääreluokkaa.
 
 | Kääre | Käyttötarkoitus |
 | --- | --- |
-| `_LUAINSTANCE_Scripted<Name>` | Instanssikohtainen kääre arvoille, joiden metodeja kutsut. |
-| `_LUASTATIC_Scripted<Name>` | Staattinen kääre, jonka jäseniä käytät muodossa `Module.Name.StaticMember` moduulin `require`-kutsun jälkeen. |
-| `_LUASTRUCT_Scripted<Name>` | Unityn tietuerakenteiden, kuten `Vector3` ja `Bounds`, arvotyyppikääre. Tietuerakenteet välitetään arvoina. |
+| `_LUAINSTANCE_Scripted<Name>` | Instanssikohtainen kääre arvoille, joilla on kutsuttavia metodeja. |
+| `_LUASTATIC_Scripted<Name>` | Kääre staattisille jäsenille, joita voi käyttää muodossa `Module.Name.StaticMember`, kun moduuli on ladattu `require`-kutsulla. |
+| `_LUASTRUCT_Scripted<Name>` | Kääre Unityn arvotyyppisille tietuerakenteille, kuten `Vector3` ja `Bounds`, jotka välitetään arvoina. |
 
-Kääre suorittaa `CheckIfCanAccessProperty`- tai `CheckIfCanAccessMethod`-tarkistuksen ennen ominaisuuden lukemista, kirjoittamista tai metodin kutsumista. [Konteksti ja käyttöoikeudet](./context-and-permissions) kuvaa, miten nämä tarkistukset rajaavat käyttöä. Tarkista suoraan kääreluokasta, mitä jäseniä voit käyttää Luasta. Lua pääsee vain kääreessä oleviin jäseniin.
+Ennen jokaista ominaisuuden luku- tai kirjoitusoperaatiota ja jokaista metodikutsua kääre tarkistaa käyttöoikeuden metodilla `CheckIfCanAccessProperty` tai `CheckIfCanAccessMethod`. Tarkistusten asettamat rajat kuvataan sivulla [Konteksti ja käyttöoikeudet](./context-and-permissions). Tarkista kääreluokasta, mitä jäseniä Lua voi käyttää, sillä Unityn oma jäsen on Luassa käytettävissä vain, jos se on mukana myös kääreessä.
 
-Näiden sivujen luettelot kattavat useimpien skriptien tarvitsemat jäsenet. Yksittäisellä metodilla voi olla muitakin ylikuormituksia.
+Sivujen jäsenluettelot on koottu useimpien skriptien tarpeisiin, joten niissä ei luetella jokaista ylikuormitusta.
 
-## `_CVRSpecial` (ladataan aina)
+## `_CVRSpecial` (ladataan aina) [#_cvrspecial-always-loaded]
 
-`LuaScriptFactory.ForLuaBehaviour` rekisteröi tämän moduulin jokaiselle skriptille. Rajapintaobjektit ovat käytettävissä [globaaleina muuttujina](./globals) ilman `require`-kutsua.
+`LuaScriptFactory.ForLuaBehaviour` rekisteröi moduulin jokaiselle skriptille ja tuo rajapintaobjektit käyttöön [globaaleina muuttujina](./globals), joten `require`-kutsua ei tarvita.
 
-| Kääritty tyyppi | Käyttötarkoitus | Sivu |
+| Sidottu tyyppi | Käyttötarkoitus | Sivu |
 | --- | --- | --- |
 | `ABI_RC.API.PlayerAPI` | `LocalPlayer`, `AllPlayers`, `RemotePlayers`, `PlayerCount`, `FindPlayerByUserId`, `FindPlayerByUsername`, `GetClosestPlayer`, `IsFriendsWith`. | [PlayerAPI](./player-api) |
-| `ABI_RC.API.Player` | Paikallinen tai toinen pelaaja. Tunnistetiedot, ydinparametrit, sijainnit, liikkuminen, teleporttaus, lentäminen, IK-painot ja profiilikuva. | [PlayerAPI](./player-api#player) |
-| `ABI_RC.API.Player.CoreParameters` | Vain luettavissa olevat Animatorin ydinparametrien arvot (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
+| `ABI_RC.API.Player` | Paikallisen tai toisen pelaajan tunnistetiedot, ydinparametrit, sijainnit, liikkuminen, teleporttaus, lentäminen, IK-painot ja profiilikuva. | [PlayerAPI](./player-api#player) |
+| `ABI_RC.API.Player.CoreParameters` | Animatorin ydinparametrien arvot, joita voi vain lukea (`Player.Core`). | [PlayerAPI](./player-api#core-parameters) |
 | `ABI_RC.API.AvatarAPI` | `LocalAvatar`, `CurrentAvatar`. | [AvatarAPI](./avatar-api) |
-| `ABI_RC.API.Avatar` | Yksittäisen avatarin tunniste, käyttäjä, korkeus, luut, Animator-parametrit ja kuva. | [AvatarAPI](./avatar-api#avatar) |
+| `ABI_RC.API.Avatar` | Avatarin tunniste, avatarin käyttäjä, korkeus, luut, Animator-parametrit ja kuva. | [AvatarAPI](./avatar-api#avatar) |
 | `ABI_RC.API.InstancesAPI` | `InstanceID`, `InstanceName`, `InstancePrivacy`, `IsConnected`, `IsHomeInstance`, `Ping`. | [InstancesAPI](./instances-api) |
 | `ABI_RC.API.SpawnableAPI` | `AllSpawnables`, `MySpawnables`, `OthersSpawnables`. | [SpawnableAPI](./spawnable-api) |
-| `ABI_RC.API.Spawnable` | Yksittäisen esineen tunnisteet, sen maailmaan tuonut pelaaja, juuriobjekti ja kuva. | [SpawnableAPI](./spawnable-api#spawnable) |
+| `ABI_RC.API.Spawnable` | Propin tunnisteet, sen maailmaan tuonut pelaaja, juuriobjekti ja kuva. | [SpawnableAPI](./spawnable-api#spawnable) |
 | `ABI_RC.API.WorldAPI` | `CurrentWorld`. | [WorldAPI](./world-api) |
 | `ABI_RC.API.World` | `WorldID` ja maailman kuva. | [WorldAPI](./world-api#world) |
 | `ABI_RC.API.DebugAPI` | `RuntimeGizmos`. | [DebugAPI](./debug-api) |
-| `ABI_RC.API.RuntimeGizmosAPI` | Gizmot viivoille, nuolille, muodoille, törmäyttimille, verkoille ja tekstille. | [DebugAPI](./debug-api#runtimegizmos) |
+| `ABI_RC.API.RuntimeGizmosAPI` | Viiva-, nuoli-, muoto-, törmäytin-, mesh- ja tekstigizmot. | [DebugAPI](./debug-api#runtimegizmos) |
 | `ABI_RC.Scripting.Persistence.PersistenceCollection` | Globaali `Storage`-muuttuja (`Public`, `Private`, `GetPublicStorage`). | [Tallennustila](./storage) |
 | `ABI_RC.Scripting.Persistence.BasePersistentStorage` | Tallennustilojen yhteinen kantaluokka. | [Tallennustila](./storage#bin-members) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Julkinen tallennustila selväkielisenä JSON-datana, jota muu sisältö voi lukea. | [Tallennustila](./storage#public-bin) |
-| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Salattu yksityinen tallennustila, jota voi käyttää vain omistaja. | [Tallennustila](./storage#private-bin) |
-| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Vain luettavissa oleva näkymä toisen resurssin julkiseen tallennustilaan. | [Tallennustila](./storage#read-only-public-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorage` | Julkinen tallennustila, jonka selväkielistä JSON-dataa voi lukea muustakin sisällöstä. | [Tallennustila](./storage#public-bin) |
+| `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Salattu yksityinen tallennustila, johon on pääsy vain omistajalla. | [Tallennustila](./storage#private-bin) |
+| `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Toisen resurssin julkisen tallennustilan näkymä, josta tietoja voi vain lukea. | [Tallennustila](./storage#read-only-public-bin) |
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
 ```
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `System.ValueType` | .NET-arvotyyppien kantatyyppi. Rekisteröinnin ansiosta voit välittää Unityn tietuerakenteita Luaan ja takaisin. Tyypillä ei ole omia jäseniä. |
+| `System.ValueType` | .NET-arvotyyppien kantatyyppi, jolla ei ole omia jäseniä. Tyypin rekisteröinti mahdollistaa Unityn tietuerakenteiden välittämisen Luaan ja takaisin. |
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
 ```
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `ABI_RC.Core.InteractionSystem.ControllerRay` | VR-ohjaimella tai työpöytätilassa käytettävä vuorovaikutussäde. Säteen Transform ja suunta, toisen käden säde sekä komponentin tavalliset jäsenet. |
-| `ABI_RC.Core.CVRLayers` | CVR:n käyttämät staattiset tasoindeksit, kuten `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` sekä tasot `CVRContent1`:stä `CVRContent16`:een. Muodosta niistä tasomaskeja `bit32.lshift`-funktiolla. |
+| `ABI_RC.Core.InteractionSystem.ControllerRay` | VR-ohjaimen tai työpöytätilan vuorovaikutussäde, jonka tietoihin kuuluvat Transform, suunta ja toisen käden säde. Kääreessä ovat myös komponentin tavalliset jäsenet. |
+| `ABI_RC.Core.CVRLayers` | CVR:n staattiset tasoindeksit, esimerkiksi `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection` ja `UI` sekä tasot `CVRContent1`:stä `CVRContent16`:een. Muodosta indekseistä tasomaskeja `bit32.lshift`-funktiolla. |
 
-Moduuli tuo suoraan käyttöön myös kaksi luettelotyyppiä.
+Moduulista voi käyttää suoraan myös kahta luettelotyyppiä.
 
 | Luettelotyyppi | Arvot |
 | --- | --- |
-| `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Näitä käyttää `Storage.GetPublicStorage`. |
-| `CVR.CVRHand` | Käsi, johon vuorovaikutus liittyy. |
+| `CVR.CVRContentType` | `Avatar`, `World` ja `Spawnable` ovat `Storage.GetPublicStorage`-metodin käyttämät sisältötyypit. |
+| `CVR.CVRHand` | Ilmaisee, kumpaan käteen vuorovaikutus liittyy. |
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")
 ```
 
-| Kääritty tyyppi | Kuvaus |
+| Sidottu tyyppi | Kuvaus |
 | --- | --- |
-| `TMP_Text` | Tekstikomponenttien kantaluokka. `text`, `fontSize`, `fontStyle`, `color`, `alignment`, tekstivälien ominaisuudet, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, haluttu ja renderöity koko sekä `ForceMeshUpdate` ja `SetText`. |
-| `TMPro.TextMeshPro` | Maailmakoordinaatistossa oleva tekstikomponentti. Perii kaikki yllä mainitut jäsenet. |
-| `TextMeshProUGUI` | uGUI-tekstikomponentti. Perii kaikki yllä mainitut jäsenet. |
+| `TMP_Text` | Tekstikomponenttien kantaluokka, jonka jäseniä ovat `text`, `fontSize`, `fontStyle`, `color`, `alignment`, välistysasetukset, `richText`, `maxVisibleCharacters`, `maxVisibleWords`, `maxVisibleLines`, `pageToDisplay`, `margin`, `textInfo`, tavoitekoko ja renderöity koko sekä `ForceMeshUpdate` ja `SetText`. |
+| `TMPro.TextMeshPro` | Maailmakoordinaatistossa toimiva tekstikomponentti, joka perii kaikki yllä luetellut jäsenet. |
+| `TextMeshProUGUI` | uGUI:n tekstikomponentti, joka perii kaikki yllä luetellut jäsenet. |
 
-`SetText(string)` ei enää ota vastaan `syncTextInputBox`-lippua. Muilla ylikuormituksilla voit muotoilla tekstiin enintään kahdeksan lukua tai antaa syötteeksi `StringBuilder`-olion tai merkkitaulukon.
+`SetText(string)` ei enää hyväksy `syncTextInputBox`-lippua. Muut ylikuormitukset joko muotoilevat tekstiin enintään kahdeksan lukua tai ottavat vastaan `StringBuilder`-olion tai merkkitaulukon.
 
-## Komponenttien hakumetodit
+## Komponenttien hakumetodit [#component-helpers]
 
-Jokaisella `Component`- ja `GameObject`-kääreellä on merkkijonoon perustuvat komponenttien hakumetodit. Ne tulevat `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`-luokasta, joka on `Assembly-CSharp.dll`-tiedostossa. Anna tyypin koko nimi, esimerkiksi `"UnityEngine.Transform"` tai `"TMPro.TextMeshPro"`.
+Kaikki `Component`- ja `GameObject`-tyyppien kääreet saavat komponenttien hakumetodit luokasta `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` kokoonpanossa `Assembly-CSharp.dll`. Anna haettavan tyypin täydellinen nimi merkkijonona, esimerkiksi `"UnityEngine.Transform"` tai `"TMPro.TextMeshPro"`.
 
 | Metodi | Paluuarvo |
 | --- | --- |
-| `GetComponent(typeName)` | Ensimmäinen kyseisen tyypin komponentti tai `nil`. |
-| `GetComponentInChildren(typeName, includeInactive)` | Ensimmäinen täsmäävä komponentti objektista tai sen lapsiobjekteista. |
-| `GetComponentInParent(typeName, includeInactive)` | Ensimmäinen täsmäävä komponentti objektista tai sen yläobjekteista. |
-| `GetComponents(typeName)` | Taulukko käärittyjä komponentteja. |
-| `GetComponentsInChildren(typeName, includeInactive)` | Taulukko objektin ja sen lapsiobjektien täsmäävistä komponenteista. |
-| `GetComponentsInParent(typeName, includeInactive)` | Taulukko objektin ja sen yläobjektien täsmäävistä komponenteista. |
+| `GetComponent(typeName)` | Ensimmäinen haettua tyyppiä oleva komponentti tai `nil`. |
+| `GetComponentInChildren(typeName, includeInactive)` | Ensimmäinen haettua tyyppiä oleva komponentti joko objektista itsestään tai sen lapsiobjekteista. |
+| `GetComponentInParent(typeName, includeInactive)` | Ensimmäinen haettua tyyppiä oleva komponentti joko objektista itsestään tai sen yläpuolelta objektihierarkiassa. |
+| `GetComponents(typeName)` | Taulukko, jonka alkiot ovat komponenttien kääreitä. |
+| `GetComponentsInChildren(typeName, includeInactive)` | Taulukko haettua tyyppiä olevista komponenteista objektissa ja sen lapsiobjekteissa. |
+| `GetComponentsInParent(typeName, includeInactive)` | Taulukko haettua tyyppiä olevista komponenteista objektissa ja sen yläpuolella objektihierarkiassa. |
 | `TryGetComponent(typeName)` | `true` ja komponentti tai `false` ja `nil`. |
 
-`includeInactive` on valinnainen ja sen oletusarvo on `false`. Jos tyyppinimeä ei löydy, metodi kirjaa varoituksen skriptin lokiin ja palauttaa arvon `nil` tai tyhjän taulukon. Katso esimerkit ohjeesta [Komponenttien hakeminen](../recipes/getting-components).
+Valinnaisen `includeInactive`-argumentin oletusarvo on `false`. Jos annettu nimi ei vastaa tunnettua tyyppiä, hakumetodi kirjaa varoituksen skriptin lokiin ja palauttaa arvon `nil` tai tyhjän taulukon. Käyttöesimerkkejä on ohjeessa [Komponenttien hakeminen](../recipes/getting-components).
 
-## `CVR.Network` (poistettu)
+## `CVR.Network` (poistettu) [#cvrnetwork-removed]
 
-Aiemmissa koontiversioissa `CVR.Network`-moduuli sisälsi tyypit `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` ja `SubscribeToScriptMessages`. Nykyisessä koontiversiossa moduuli ei rekisteröi tyyppejä, ja `require("CVR.Network")` palauttaa arvon `nil`. Luassa ei ole verkkorajapintaa.
+Pelin aiemmissa buildeissa `CVR.Network`-moduuli sisälsi jäsenet `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` ja `SubscribeToScriptMessages`. Nykyisessä buildissa moduuli ei rekisteröi tyyppejä, joten `require("CVR.Network")` palauttaa arvon `nil`. ChilloutVR:n Luassa ei siis ole verkkorajapintaa.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Globaalit muuttujat ja funktiot](./globals) luettelee nimet, joita voit käyttää ilman `require`-kutsua. [Konteksti ja käyttöoikeudet](./context-and-permissions) kertoo, miten kunkin jäsenen käyttö tarkistetaan. [Tapahtumat](./events) luettelee Unityn ja CVR:n tapahtumat, jotka välitetään skriptiisi.
+[Globaalit muuttujat ja funktiot](./globals) luettelee ilman `require`-kutsua käytettävät nimet. [Konteksti ja käyttöoikeudet](./context-and-permissions) kuvaa, miten peli tarkistaa käyttöoikeuden kullekin jäsenelle. [Tapahtumat](./events) kokoaa Unityn ja CVR:n tapahtumat, jotka peli välittää skriptille.
