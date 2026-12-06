@@ -1,45 +1,45 @@
 ---
 title: "FPR Exclusion"
-description: "Itinatakda kung aling mga bone chain ng Humanoid at Generic na avatar ang makikita o maitatago sa sarili mong first-person view."
+description: "Nagtatakda kung aling mga bone chain ng Humanoid at Generic na avatar ang makikita sa first-person view ng gumagamit ng avatar."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-Itinatago ng ChilloutVR ang ulo ng avatar mo sa first-person view. Sa FPR Exclusion, ikaw ang makakapili kung aling bone chain ang makikita. Halimbawa, puwede mong panatilihing kita ang helmet o buhok, o itago ang mga sobrang bahagi.
+Sa first-person view, itinatago ng ChilloutVR ang ulo ng avatar. Sa FPR Exclusion, maaaring itakda kung makikita o itatago ang alinmang bone chain, halimbawa upang manatiling nakikita ang helmet o buhok, o upang maitago ang mga karagdagang bahagi.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Pinapayagan sa lokal na avatar" variant="success" />
 
-Sa suot mong avatar lang ito may epekto at sa sarili mong view lang. Buo pa ring nakikita ng ibang manlalaro ang avatar mo.
+Ang kasalukuyang suot na avatar lamang ang apektado, at sa first-person view lamang ng manlalarong gumagamit nito. Laging buo ang avatar na nakikita ng ibang manlalaro.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `isShown` | `bool` | `true` | Ipakita (`true`) o itago (`false`) ang chain sa first-person view. Puwedeng i-animate. |
-| `target` | `Transform` | wala | Root ng bone chain. Sakop ang lahat ng child hanggang sa susunod na FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Paraan ng pagtatago. Sa Inspector, ang Shrink (`true`) ay nagse-set ng scale ng mga transform sa zero. Ang Cut (`false`) naman ay nagtatago ng mga vertex ng mesh. |
+| `isShown` | `bool` | `true` | Ipinapakita (`true`) o itinatago (`false`) ang bone chain sa first-person view. Puwedeng i-animate ang field na ito. |
+| `target` | `Transform` | wala | Root ng bone chain, na sumasaklaw sa lahat ng child hanggang sa susunod na FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Paraan ng pagtatago na ipinapakita sa Inspector bilang Shrink (`true`, itinatakda sa zero ang scale ng mga transform) o Cut (`false`, itinatago ang mga vertex ng mesh). |
 
-Isang FPR Exclusion lang ang puwede sa bawat GameObject (`DisallowMultipleComponent`). Nakalista sa Inspector ang mga transform na apektado at may mga gizmo para sa mga ito.
+Isang FPR Exclusion lamang ang maaaring ikabit sa bawat GameObject (`DisallowMultipleComponent`). Ipinapakita ng Inspector ang listahan ng mga apektadong transform at iginuguhit ang kani-kanilang gizmo.
 
-## Awtomatikong pagtatago ng ulo
+## Awtomatikong pagtatago ng ulo [#automatic-head-hiding]
 
-FPR Exclusion din ang ginagamit para itago ang ulo sa default. Kung valid ang Humanoid na avatar at walang FPR Exclusion ang head bone nito, nagdaragdag ang laro ng isa sa pag-load. Itinatakda ang `target` sa head bone at ang `isShown = false`. Para baguhin ang default na ito, magdagdag ka ng sarili mong FPR Exclusion sa head bone.
+FPR Exclusion din ang ginagamit ng laro upang itago ang ulo bilang default. Sa pag-load ng valid na Humanoid na avatar, awtomatikong nagdaragdag ang laro ng FPR Exclusion kung wala nito sa head bone. Itinatakda ang `target` sa head bone at ang `isShown = false`. Para mapalitan ang default na ito, magdagdag ng FPR Exclusion sa head bone.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa pag-load, ikinakabit ng laro ang exclusion behaviour na siyang nagpapaliit o nagtatago ng bahagi. Isang beses lang ina-apply ang panimulang state, at kung ang `isShown` ay `false` lang.
+Sa pag-load, ikinakabit ng laro ang exclusion behaviour na mismong nagpapaliit sa mga transform o nagtatago sa mga vertex. Inilalapat lamang ang panimulang state kapag ang `isShown` ay `false`, at isang beses lang ito ginagawa.
 
-Puwede mong i-toggle ang visibility mula sa Animator kahit walang code. Kapag binago ng animation ang `isShown`, nakikita ng laro ang pagbabago sa `OnDidApplyAnimationProperties` at ina-update ang exclusion. Muling ina-apply ng `UpdateExclusions()` ang kasalukuyang state.
+Maaaring kontrolin ang visibility sa Animator kahit walang code. Kapag binago ng animation ang `isShown`, natutukoy ng laro ang pagbabago sa pamamagitan ng `OnDidApplyAnimationProperties` at ina-update nito ang exclusion. Muling inilalapat ng `UpdateExclusions()` ang kasalukuyang state.
 
-## Lumang tag na `[FPR]` sa pangalan
+## Lumang tag na `[FPR]` sa pangalan [#legacy-fpr-name-tag]
 
-Gumagana pa rin ang lumang paraan. Nilalaktawan ang Renderer ng anumang GameObject na may `[FPR]` sa pangalan kapag tinitipon ang mga Renderer para sa first-person view. Kaya hindi ito apektado ng pagtatago ng ulo.
+Gumagana pa rin ang lumang tag. Kapag tinitipon ng laro ang mga Renderer para sa first-person view, lubusan nitong nilalaktawan ang Renderer ng GameObject na may `[FPR]` sa pangalan. Dahil dito, hindi apektado ang Renderer na iyon ng pagtatago ng ulo.
 
-## Pag-debug sa laro
+## Pag-debug sa laro [#debugging-in-game]
 
-Sa settings ng Portable Camera, may seksyong First Person Render Debug na may toggle na Display FPR Exclusions. I-on ito at itutok sa sarili mo ang camera para makita ang avatar mo gaya ng hitsura nito sa first-person view.
+Nasa seksyong First Person Render Debug ng mga setting ng Portable Camera ang toggle na Display FPR Exclusions. I-on ang toggle at itutok ang camera sa lokal na manlalaro upang makita ang avatar gaya ng pagkaka-render nito sa first-person view.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Ilagay ang FPR Exclusion sa mga bone sa ilalim ng [CVR Avatar](cvr-avatar). Ang code ay `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` at `ABI_RC.Core.Player.AvatarClone` sa `Assembly-CSharp.dll`.
+Ikinakabit ang FPR Exclusion sa mga bone sa ilalim ng [CVR Avatar](cvr-avatar). Ang `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` at `ABI_RC.Core.Player.AvatarClone` ay nasa `Assembly-CSharp.dll`.

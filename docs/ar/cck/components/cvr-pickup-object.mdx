@@ -1,21 +1,21 @@
 ---
 title: "CVR Pickup Object"
-description: "يتيح للاعبين الإمساك بكائن GameObject، مع إعدادات للقبضة وانتزاع الكائن ومسافة الإمساك والتثبيت والرمي."
+description: "يتيح للاعبين الإمساك بـ GameObject، مع إعدادات للقبضة ومسافة الإمساك وإمكانية انتزاع الكائن وتثبيته ورميه."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 sourceHash: "754e36a74568"
 ---
 
-أضف CVR Pickup Object إلى أي كائن تريد أن يتمكّن اللاعبون من الإمساك به بأيديهم أو بمؤشّر وضع سطح المكتب. تحدّد حقوله من يمكنه انتزاع الكائن من لاعب آخر، ومن أي مسافة يمكن الإمساك به، وكيف يستقر في اليد، وأين يثبت، وكيف يتحرّك أثناء الإمساك به، وبأي قوة يُرمى.
+يتيح مكوّن CVR Pickup Object للاعبين الإمساك بالكائن باليد أو بمؤشّر وضع سطح المكتب. وتحدّد حقوله شروط انتزاعه من يد لاعب آخر والمسافة التي يمكن الإمساك به منها، إلى جانب وضعيته في اليد وموضع تثبيته وطريقة تحريكه أثناء الإمساك به وقوة رميه.
 
 <Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-لكي تتمكّن من الإمساك بالكائن، أضف Collider إلى GameObject نفسه. يرث المكوّن في اللعبة من `Pickupable`، ويضيف عند `Awake` مكوّن `Rigidbody` حركيًا بلا جاذبية إذا لم يكن موجودًا، ويضيف أيضًا [CVR Shared Physics Controller](cvr-shared-physics-controller) عند الحاجة.
+يتطلّب الإمساك بالكائن وجود مكوّن Collider على GameObject نفسه. ويرث مكوّن الإمساك في اللعبة من `Pickupable`، فإذا لم يجد عند `Awake` مكوّن `Rigidbody`، أضافه في الوضع الحركي مع تعطيل الجاذبية. ويضيف كذلك مكوّن [CVR Shared Physics Controller](cvr-shared-physics-controller) إذا كان غائبًا.
 
-## الحقول
+## الحقول [#fields]
 
-تجمع لوحة Inspector الحقول في أقسام Rules وGrip and Snap وPhysics.
+تتوزّع الحقول في لوحة Inspector على ثلاثة أقسام هي Rules وGrip and Snap وPhysics.
 
-### Rules
+### Rules [#rules]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -24,7 +24,7 @@ sourceHash: "754e36a74568"
 | `disableObjectPushPull` | `bool` | `false` | يعطّل دفع الكائن الممسوك وسحبه. يؤثّر في القبضة `Free` فقط. |
 | `maximumGrabDistance` | `float` | `5` | أقصى مسافة للإمساك بالمتر، مقيّدة بالنطاق `0`-`100`. تعني `0` أن عليك الاقتراب من الكائن للإمساك به. تضيف اللعبة `1.5 * playSpaceScale` في وضع سطح المكتب. |
 
-### Grip and Snap
+### Grip and Snap [#grip-and-snap]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -33,7 +33,7 @@ sourceHash: "754e36a74568"
 | `snappingReferences` | `List<SnappingReference>` | فارغ | نقاط على الكائن القابل للإمساك يمكن تثبيتها في [CVR Snapping Point](cvr-snapping-point). لكل نقطة `referencePoint` (`Transform`) و`allowedType` (`string` تطابقه اللعبة مع نوع نقطة التثبيت). |
 | `ikReference` | `Transform` | | هدف اختياري للحركة العكسية (IK) يحدّد وضعية اليد أثناء الإمساك بالكائن. |
 
-### Physics
+### Physics [#physics]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -44,23 +44,23 @@ sourceHash: "754e36a74568"
 | `updateWithPhysics` | `bool` | `true` | حقل قديم حلّ محلّه `moveMode`. يُقرأ فقط عند ترقية الكائنات القابلة للإمساك القديمة. |
 | `version` | `int` | `1` في المكوّنات الجديدة | إصدار البيانات (`LATEST_VERSION = 1`). |
 
-### ترقية الكائنات القابلة للإمساك القديمة
+### ترقية الكائنات القابلة للإمساك القديمة [#migration-of-old-pickups]
 
-يرقّي CCK في `OnValidate` واللعبة في `Start` الكائن الذي يحمل `version` بقيمة `0` إلى الإصدار `1`. إذا كان `updateWithPhysics` معطّلًا أو كان `gripType` يساوي `Origin`، تصبح قيمة `moveMode` هي `Transform`. وتتحوّل قيمة `maximumGrabDistance` من `0`، التي كانت تعني مسافة غير محدودة، إلى `100`.
+يرقّي كلّ من CCK عند `OnValidate` واللعبة عند `Start` بيانات الكائن إذا كانت قيمة `version` تساوي `0`، فتصبح `1`. وفي أثناء الترقية، إذا كان `updateWithPhysics` معطّلًا أو كانت قيمة `gripType` هي `Origin`، تُضبط قيمة `moveMode` على `Transform`. وإذا كانت قيمة `maximumGrabDistance` تساوي `0`، وهو ما كان يعني أن مسافة الإمساك غير محدودة، تصبح `100`.
 
-### حقول خاصة باللعبة
+### حقول خاصة باللعبة [#game-only-fields]
 
-يحتوي صنف اللعبة أيضًا على `disableTelepathicGrab`، لكن CCK لا يحفظه بالتسلسل، لذا يظل جذب الكائن إلى اليد من بُعد متاحًا في كل كائن قابل للإمساك ترفعه. وبالمثل، يحتوي `SnappingReference` في اللعبة على `target` و`distance` (القيمة الافتراضية `9999`) ونسخة مخزّنة مؤقتًا من `point`، ولا يكتب CCK أيًا منها.
+يضمّ صنف المكوّن في اللعبة حقل `disableTelepathicGrab`، ولا يُدرجه CCK في البيانات المتسلسلة، لذا يظلّ جذب الكائن إلى اليد من بُعد متاحًا في جميع الكائنات القابلة للإمساك بعد رفعها. ويضمّ النوع `SnappingReference` في اللعبة أيضًا الحقلين `target` و`distance` (وقيمته الافتراضية `9999`) وقيمة مخزّنة مؤقتًا في `point`، ولا يكتب CCK أيًّا منها.
 
-## السلوك
+## السلوك [#behaviour]
 
-تكون `CanPickup` صحيحة عندما يكون الكائن قابلًا للإمساك ونشطًا ومفعّلًا، وعليه Collider مفعّل، ولا يمسك به لاعب آخر إذا كان `disallowTheft` مفعّلًا.
+لا تكون `CanPickup` صحيحة إلا إذا كان الكائن قابلًا للإمساك ونشطًا، وكان مكوّن الإمساك ومكوّن Collider مفعّلَين. وإذا كان `disallowTheft` مفعّلًا، يُشترط أيضًا ألّا يكون الكائن في يد لاعب آخر.
 
-عند `Start` يحفظ المكوّن الوضعية الحالية لتكون وضعية إعادة الظهور، ويستخدم ارتفاع إعادة الظهور المحدّد في العالم (أو `-100`). إذا سقط الكائن دون هذا الارتفاع، عاد إلى تلك الوضعية.
+يحفظ المكوّن وضعية الكائن عند `Start` لتكون وضعية إعادة الظهور، ويأخذ ارتفاع إعادة الظهور من إعدادات العالم (أو يستخدم `-100`). وكلّما هبط الكائن دون ذلك الارتفاع، أعاده المكوّن إلى الوضعية المحفوظة.
 
-تعرض اللعبة وقت التشغيل منشأ القبضة بالعلامة الهيكلية نفسها التي تراها في المحرر على شكل يد.
+تبيّن اللعبة منشأ القبضة في عرض العلامات المرئية وقت التشغيل برسم يد بخطوط هيكلية، كما في المحرّر.
 
-## واجهة البرمجة وقت التشغيل
+## واجهة البرمجة وقت التشغيل [#runtime-api]
 
 | العضو | الوصف |
 |---|---|
@@ -75,6 +75,6 @@ sourceHash: "754e36a74568"
 | `IsTelepathicGrabbed` | صحيحة أثناء اندفاع الكائن نحو يدك. |
 | `Initialized` | صحيحة بعد تنفيذ `Start`. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-الأنواع المعنيّة هي `ABI.CCK.Components.CVRPickupObject` و`CollisionWithPlayer` و`ABI.CCK.Components.SnappingReference` في `Assembly-CSharp.dll`. راجع أيضًا [CVR Interactable](cvr-interactable) و[CVR Spawnable](cvr-spawnable) و[CVR Snapping Point](cvr-snapping-point) و[CVR Object Sync](cvr-object-sync).
+يستند سلوك المكوّن إلى الأنواع `ABI.CCK.Components.CVRPickupObject` و`CollisionWithPlayer` و`ABI.CCK.Components.SnappingReference` في `Assembly-CSharp.dll`. وترد تفاصيل المكوّنات المرتبطة به في صفحات [CVR Interactable](cvr-interactable) و[CVR Spawnable](cvr-spawnable) و[CVR Snapping Point](cvr-snapping-point) و[CVR Object Sync](cvr-object-sync).

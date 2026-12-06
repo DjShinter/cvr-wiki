@@ -1,42 +1,42 @@
 ---
 title: "CVR Damage Raycaster"
-description: "새 파티클마다 레이를 하나씩 쏘는 Combat System용 피해 컴포넌트입니다."
+description: "파티클이 생성될 때마다 레이를 하나씩 쏴 Combat System에서 피해를 판정하는 컴포넌트입니다."
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 sourceHash: "d9bf2b45fd04"
 ---
 
-CVR Damage Raycaster는 같은 GameObject의 파티클 시스템에서 새 파티클이 생길 때마다 레이를 하나씩 쏘고, 맞은 대상에 함께 붙인 [Damage](damage)를 적용합니다. 파티클 시스템으로 히트스캔 무기, 원뿔형 공격, 연사 공격을 구현할 때 사용할 수 있습니다.
+CVR Damage Raycaster는 같은 게임 오브젝트의 파티클 시스템에서 새 파티클이 나올 때마다 레이를 하나씩 쏘고, 함께 붙인 [Damage](damage)에 설정된 피해를 레이가 맞힌 대상에 적용합니다. 이 방식으로 어떤 파티클 시스템이든 히트스캔 무기나 원뿔형 공격, 연사 공격에 사용할 수 있습니다.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="프롭과 월드에서 사용 가능" variant="success" />
 
-같은 GameObject에 [Damage](damage)와 [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) 컴포넌트가 필요합니다(`[RequireComponent]`).
+[Damage](damage)와 [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html)은 이 컴포넌트와 같은 게임 오브젝트에 있어야 합니다(`[RequireComponent]`).
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|---------|-------------|
-| `onlyCoverFromEmitter` | `bool` | `false` | 켜면 각 레이의 길이를 파티클까지 도달하는 데 필요한 거리로 제한합니다. 끄면 거리 제한이 없습니다. 파티클이 도달한 거리까지만 원뿔형 공격을 적용하려면 켜세요. |
+| `onlyCoverFromEmitter` | `bool` | `false` | 켜면 레이의 시작점에서 파티클에 닿는 거리까지만 검사하고, 끄면 거리 제한 없이 검사합니다. 원뿔형 공격의 범위를 파티클이 도달한 거리까지만 제한할 때 켭니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-매 `Update`에서 다음 순서로 처리합니다.
+컴포넌트는 `Update`마다 다음 순서로 레이캐스트를 처리합니다.
 
-1. 파티클을 읽고 `randomSeed`로 지난 프레임 이후에 추가된 파티클을 찾습니다.
-2. 새 파티클마다 정규화한 `totalVelocity` 방향으로 레이를 향하게 합니다. 파티클의 속도가 0이면 이미터의 전방 축 방향을 사용합니다.
-3. Shape 모듈에 따라 레이의 시작점을 정합니다. Sphere, Hemisphere, Circle은 이미터 위치에서 시작합니다. 다른 모양은 파티클의 속도 방향으로 그은 직선이 이미터의 전방 평면과 만나는 지점에서 시작하며, 교차점이 없으면 이미터 위치를 사용합니다.
-4. `Physics.Raycast`를 실행합니다. 파티클 시스템의 충돌 마스크(`collision.collidesWith`)를 적용하고 트리거는 무시합니다.
-5. 레이가 로컬 플레이어에 맞으면 [Combat System](combat-system)에 피해를 전달합니다. [Object Health](object-health)가 등록한 콜라이더에 맞으면 해당 컴포넌트에 전달합니다.
+1. 파티클을 읽은 뒤 `randomSeed`를 기준으로 이전 프레임 이후에 추가된 파티클을 찾아냅니다.
+2. 새 파티클마다 `totalVelocity`를 정규화해 레이의 방향으로 사용하고, 파티클에 속도가 없으면 이미터의 전방 축을 사용합니다.
+3. Shape 모듈의 모양에 맞춰 레이의 시작점을 정합니다. Sphere, Hemisphere, Circle은 이미터 위치를 사용합니다. 그 밖의 모양은 파티클 위치에서 속도 방향으로 그은 직선과 이미터의 전방 평면이 만나는 지점을 사용하고, 교차점이 없으면 이미터 위치를 사용합니다.
+4. `Physics.Raycast`를 실행할 때는 파티클 시스템의 충돌 마스크(`collision.collidesWith`)를 적용하고 트리거를 무시합니다.
+5. 레이가 로컬 플레이어에 닿으면 [Combat System](combat-system)에 피해를 전달하고, [Object Health](object-health)가 등록한 콜라이더에 닿으면 해당 컴포넌트에 피해를 전달합니다.
 
-이 타입의 런타임 기즈모를 켜면 게임이 쏜 레이를 그려 주므로 디버깅할 때 확인할 수 있습니다.
+이 타입의 런타임 기즈모를 켜면 게임이 실제로 쏜 레이를 그리므로 디버깅할 때 방향과 범위를 확인할 수 있습니다.
 
-### 레이캐스트 횟수 제한
+### 레이캐스트 횟수 제한 [#rate-limiting]
 
-내부의 `raycastBuffer`는 레이캐스트마다 1씩 증가하고 매 프레임 `20 * deltaTime`만큼 감소합니다. 값이 20 이상인 동안에는 새 파티클을 건너뜁니다. 파티클이 한꺼번에 많이 생성되는 프레임에서도 레이캐스트 횟수를 제한할 수 있습니다.
+내부 값인 `raycastBuffer`는 레이캐스트를 한 번 실행할 때마다 1씩 늘고, 프레임마다 `20 * deltaTime`만큼 줄어듭니다. 값이 20 이상이면 새 파티클을 건너뛰므로, 많은 파티클이 한 프레임에 동시에 생성되더라도 레이캐스트 횟수가 제한됩니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[Combat System](combat-system), [Damage](damage), [Gun Controller](gun-controller), [Object Health](object-health)를 참고하세요.
+전투와 피해 처리는 [Combat System](combat-system)과 [Damage](damage), 발사 제어와 오브젝트 체력은 각각 [Gun Controller](gun-controller)와 [Object Health](object-health)에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.CVRDamageRaycaster`는 `Assembly-CSharp.dll`에 있습니다.
+`ABI.CCK.Components.CVRDamageRaycaster` 클래스는 `Assembly-CSharp.dll`에 정의되어 있습니다.

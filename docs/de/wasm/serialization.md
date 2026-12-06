@@ -1,28 +1,28 @@
 ---
 title: Serialisierung
-description: "Welche Felder von WasmBehaviour ihre Inspector-Werte ins laufende Skript übernehmen und wie du Felder per Attribut ein- oder ausschließt."
+description: "Übernahme von Inspector-Werten in laufende WASM-Skripte und Auswahl der serialisierten Felder mit Attributen."
 tags: [wasm, serialization]
 source: "WasmScripting.WasmSerializedAttribute (Assembly-CSharp.dll)"
 sourceHash: "325d825ffc60"
 ---
 
-Die Werte, die du im Unity-Inspector für ein `WasmBehaviour` einstellst, gelangen per Serialisierung in dein Skript. Beim Build werden diese Startwerte gespeichert. Beim Instanziieren des Behaviours stellt der WASM-Gast sie wieder her. Öffentliche Felder unterstützter Typen sind standardmäßig dabei. Mit `[WasmSerialized]` nimmst du private Felder oder eigene Klassen auf. Mit `[NonWasmSerialized]` schließt du ein öffentliches Feld aus.
+Durch die Serialisierung gelangen die im Inspector von Unity eingestellten Werte eines `WasmBehaviour` in das laufende Skript. Der Build speichert sie als Startwerte, die der WASM-Gast beim Instanziieren des Behaviours wiederherstellt. Öffentliche Felder unterstützter Typen werden standardmäßig berücksichtigt. Mit `[WasmSerialized]` lassen sich auch private Felder und eigene Klassen einbeziehen, mit `[NonWasmSerialized]` einzelne öffentliche Felder ausschließen.
 
-## Standardverhalten
+## Standardverhalten [#default-behavior]
 
-Ohne Attribut wird ein Feld nur unter zwei Bedingungen serialisiert. Es muss ein öffentliches Instanzfeld einer von `WasmBehaviour` abgeleiteten Klasse sein oder in einer Kette von Klassen liegen, die selbst serialisiert werden können. Außerdem muss der Typ in der folgenden Tabelle stehen. Die Liste stammt aus dem Dokumentationskommentar zu `WasmSerializedAttribute`.
+Ohne Attribut lässt sich ein Feld serialisieren, wenn es öffentlich ist, zu einer Instanz gehört und einen der unten aufgeführten Typen hat. Das gilt für Felder in von `WasmBehaviour` abgeleiteten Klassen sowie für Felder, die über eine Kette serialisierbarer Klassen erreichbar sind. Die unterstützten Typen stammen aus dem Dokumentationskommentar zu `WasmSerializedAttribute`.
 
-| Kategorie | Typen |
+| Typkategorie | Unterstützte Typen |
 | --- | --- |
-| Grundlegende C#-Typen | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
+| C#-Grundtypen | `bool`, `byte`, `sbyte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `char`, `string` |
 | Unity-Objekte | Von `UnityEngine.Object` abgeleitete Klassen (`GameObject`, `Component`, `ScriptableObject`, Assets) |
-| Container | `T[]`, `IList<T>`, `IDictionary<K,V>`, sofern `T`/`K`/`V` selbst serialisierbar sind |
+| Containertypen | `T[]`, `IList<T>` und `IDictionary<K,V>`, wenn auch die jeweiligen Element-, Schlüssel- und Werttypen `T`/`K`/`V` serialisierbar sind |
 
-Unity-Structs wie `Vector3`, `Quaternion`, `Color` und `Bounds` laufen über denselben Weg wie andere Unity-Typen, sofern sie in WASM gebunden sind. Das trifft auf die gängigen Structs zu.
+Unity-Structs wie `Vector3`, `Quaternion`, `Color` und `Bounds` werden wie andere Unity-Typen serialisiert, sofern sie über eine WASM-Bindung verfügen. Für die gängigen Structs ist diese Bindung vorhanden.
 
-## Die Attribute
+## Serialisierungsattribute [#the-attributes]
 
-Beide liegen im Namensraum `WasmScripting` und heißen vollständig `WasmScripting.WasmSerializedAttribute` und `WasmScripting.NonWasmSerializedAttribute`.
+Der Namensraum `WasmScripting` enthält die beiden Attribute `WasmScripting.WasmSerializedAttribute` und `WasmScripting.NonWasmSerializedAttribute`.
 
 ```csharp
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Class)]
@@ -32,9 +32,9 @@ public class WasmSerializedAttribute : Attribute {}   // include
 public class NonWasmSerializedAttribute : Attribute {} // exclude
 ```
 
-### `[WasmSerialized]` an einem Feld
+### `[WasmSerialized]` an einem Feld [#wasmserialized-on-a-field]
 
-Mit diesem Attribut kannst du auch ein nicht öffentliches Feld serialisieren.
+Ein nicht öffentliches Feld wird in die Serialisierung einbezogen, wenn es dieses Attribut trägt.
 
 ```csharp
 public partial class LapState : WasmBehaviour
@@ -43,9 +43,9 @@ public partial class LapState : WasmBehaviour
 }
 ```
 
-### `[WasmSerialized]` an einer Klasse
+### `[WasmSerialized]` an einer Klasse [#wasmserialized-on-a-class]
 
-Soll eine eigene Klasse außerhalb von Unity serialisiert werden, setz das Attribut direkt an die Klasse. Ohne das Attribut erreicht der Serializer zwar die Referenz, überspringt aber die Felder der Klasse.
+Damit der Serializer die Felder einer eigenen Klasse erfasst, die kein Unity-Typ ist, muss die Klasse selbst das Attribut tragen. Ohne das Attribut verarbeitet der Serializer lediglich die Referenz und überspringt die Felder der Klasse.
 
 ```csharp
 [WasmSerialized]
@@ -61,9 +61,9 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-### `[NonWasmSerialized]` an einem öffentlichen Feld
+### `[NonWasmSerialized]` an einem öffentlichen Feld [#nonwasmserialized-on-a-public-field]
 
-Damit kannst du flüchtige UI-Daten oder Werte fürs Debugging von der Serialisierung ausschließen.
+Das Attribut schließt beispielsweise vorübergehende Zustände der Oberfläche oder Werte für das Debugging von der Serialisierung aus.
 
 ```csharp
 public partial class Hud : WasmBehaviour
@@ -73,39 +73,39 @@ public partial class Hud : WasmBehaviour
 }
 ```
 
-## Wann die Serialisierung stattfindet
+## Serialisierung beim Build und Deserialisierung zur Laufzeit [#when-serialization-happens]
 
-1. Beim Build ruft `WasmBuildProcessor.BuildScripts` `WasmSerializer.SerializeBehaviour(component, eventContext)` für jedes `WasmBehaviour` in der Szene auf. Der Zustand aus dem Inspector landet als `WasmSerializedObject` (`references[]` plus ein Blob) in `WasmRuntimeBehaviour.serializationData` der Komponente, die das ursprüngliche Behaviour ersetzt.
-2. Beim Einrichten der VM zur Laufzeit weist `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` jedem Behaviour ein WASM-Handle zu. `MarshalSerializedObject(vmData)` kopiert dann den serialisierten Blob in den Gastspeicher und gibt einen Zeiger darauf zurück. Über `_deserializeInstance(handle, ptr)` stellt der Gast daraus die Werte der Felder wieder her.
+1. Beim Build in `WasmBuildProcessor.BuildScripts` die Methode `WasmSerializer.SerializeBehaviour(component, eventContext)` für jedes `WasmBehaviour` in der Szene aufrufen. Den erfassten Zustand aus dem Inspector als `WasmSerializedObject` mit `references[]` und einem Binärblock in `WasmRuntimeBehaviour.serializationData` der Komponente speichern, die das ursprüngliche Behaviour ersetzt.
+2. Beim Einrichten der VM zur Laufzeit jedem Behaviour mit `AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true)` ein WASM-Handle zuweisen. Anschließend mit `MarshalSerializedObject(vmData)` den serialisierten Binärblock in den Gastspeicher kopieren und einen Zeiger darauf zurückgeben. Über `_deserializeInstance(handle, ptr)` den Gast die Feldwerte aus diesem Speicher wiederherstellen lassen.
 
-Zum Blob gehört auch `references[]`, ein Array mit Referenzen auf Unity-Objekte. Dadurch verweisen Felder für GameObject und Component auch zur Laufzeit noch auf die entsprechenden Objekte.
+Zu den serialisierten Daten gehört `references[]`, ein Array mit Referenzen auf Unity-Objekte. So bleiben die Referenzen in Feldern vom Typ GameObject oder Component vom Build bis zur Laufzeit gültig.
 
-## Was beim Serialisieren verloren geht
+## Ausnahmen von der Serialisierung [#what-does-not-survive-serialization]
 
-| Was | Warum |
+| Ausgenommene Daten | Verhalten |
 | --- | --- |
-| Felder mit Typen außerhalb der Liste und ohne `[WasmSerialized]` | Haben nach dem Deserialisieren immer den Wert null. |
-| Lokale Variablen in Methoden | Sie existieren nur zur Laufzeit. |
-| Statische Felder | Gehören zum globalen Zustand des Gasts. Sie bleiben über mehrere Behaviours hinweg erhalten, bis die VM neu startet. |
-| Delegates, Funktionszeiger und rohe native Zeiger | Werden bei der Serialisierung ausgelassen. |
+| Felder nicht unterstützter Typen ohne `[WasmSerialized]` | Nach der Deserialisierung lautet der Wert stets null. |
+| Lokale Variablen in Methoden | Existieren ausschließlich zur Laufzeit. |
+| Statische Felder | Gehören zum globalen Zustand des Gasts und werden von den Behaviours gemeinsam genutzt. Ihre Werte bleiben bis zum Neustart der VM erhalten. |
+| Delegates, Funktionszeiger und rohe native Zeiger | Die Serialisierung übernimmt diese Werte nicht. |
 
-## UnityEvents
+## UnityEvents [#unityevents]
 
-Persistente Aufrufe, die du im Unity-Inspector einträgst, etwa für `Button.onClick`, rufen nach dem Build `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` auf. Der serialisierte Zustand in `m_Arguments`/`m_Mode` bleibt erhalten. Beim Build ändert sich nur das Ziel des Aufrufs. Die Details findest du unter [Umleitung von Unity-Ereignissen](unity-events-rewiring.md).
+Der Build leitet persistente Aufrufe, die im Inspector von Unity eingetragen wurden, etwa für `Button.onClick`, an `WasmRuntimeBehaviour.TriggerScriptEvent*(...)` um. Dabei ändert sich nur das Aufrufziel, während der ursprüngliche serialisierte Zustand in `m_Arguments`/`m_Mode` erhalten bleibt. Die Seite zur [Umleitung von Unity-Ereignissen](unity-events-rewiring.md) beschreibt diesen Vorgang im Detail.
 
-## Schnittstelle
+## Markerschnittstelle [#interface]
 
-Der Serializer erkennt die beteiligten Typen an der Markerschnittstelle `IWasmSerialized` (in den Varianten `WasmScripting.IWasmSerialized` und `IWasmSerialized`). `WasmBehaviour` implementiert sie implizit.
+An der Markerschnittstelle `IWasmSerialized` (in den Varianten `WasmScripting.IWasmSerialized` und `IWasmSerialized`) erkennt der Serializer die Typen, die an der Serialisierung teilnehmen. Die Klasse `WasmBehaviour` implementiert diese Schnittstelle implizit.
 
-## Welche Felder du wie deklarierst
+## Welche Felder du wie deklrwendungszweck [#practical-guidance]
 
-| Daten | Vorgehen |
+| Daten | Empfohlene Deklaration |
 | --- | --- |
-| Alles, was im Inspector sichtbar sein soll | Leg dafür ein öffentliches Feld an. So bleibt der Wert erhalten und du kannst ihn bequem bearbeiten. |
-| Private Hilfswerte, die du über Spielsitzungen hinweg behalten willst | `[WasmSerialized]`. |
-| Caches oder UI-Zustand, die du in `Start` oder `OnEnable` neu aufbaust | Verwende für öffentliche Felder `[NonWasmSerialized]`. Private Felder lässt du einfach ohne `[WasmSerialized]`. |
-| Eigene Datentypen | Markiere die Klasse mit `[WasmSerialized]`. Für ihre Felder gelten die üblichen Regeln für Sichtbarkeit und Attribute. |
+| Im Inspector sichtbare Werte | In einem öffentlichen Feld bleibt der Wert erhalten und lässt sich im Inspector bearbeiten. |
+| Private Hilfswerte, deren gespeicherte Werte über Spielsitzungen hinweg erhalten bleiben sollen | Die Felder mit `[WasmSerialized]` kennzeichnen. |
+| Caches oder Oberflächenzustand, die in `Start` oder `OnEnable` neu aufgebaut werden | Öffentliche Felder mit `[NonWasmSerialized]` versehen. Bei privaten Feldern genügt es, `[WasmSerialized]` wegzulassen. |
+| Eigene Datentypen | Die Klasse mit `[WasmSerialized]` kennzeichnen. Ob ein Feld serialisiert wird, richtet sich wie üblich nach seiner Sichtbarkeit und seinen Attributen. |
 
-## Verwandte Themen
+## Verwandte Themen [#related]
 
-Unter [Skripte schreiben](authoring.md) siehst du, wo die Attribute in den üblichen Ablauf passen. Der [Laufzeitzyklus](runtime-lifecycle.md) beschreibt den Aufrufpfad von `_deserializeInstance`. Wenn du den Zustand beim Einlesen oder Schreiben umwandeln musst, findest du unter [Ereignisse](events.md) die Rückrufe `OnBeforeSerialize` und `OnAfterDeserialize`.
+Die Seite zur [WASM-Skripterstellung](authoring.md) erklärt, wie die Attribute in den üblichen Arbeitsablauf eingebunden sind. Die Seite zum [Laufzeitzyklus](runtime-lifecycle.md) beschreibt, wie es zum Aufruf von `_deserializeInstance` kommt. Wenn sich der Zustand beim Einlesen oder Schreiben ändern soll, sind in der Übersicht der [Ereignisse](events.md) die Callbacks `OnBeforeSerialize` und `OnAfterDeserialize` beschrieben.

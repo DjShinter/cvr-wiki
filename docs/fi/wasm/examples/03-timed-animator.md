@@ -1,18 +1,18 @@
 ---
 title: "03: Jaksollinen animaatio"
-description: Liikuta Transform-komponenttia edestakaisin valitulla akselilla ja ohjaa liikettä ajon aikana julkisilla metodeilla.
+description: Skripti liikuttaa objektia edestakaisin valitulla akselilla, ja liikettä voi ohjata ajon aikana julkisilla metodeilla.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Tämä skripti liikuttaa `Transform`-komponenttia siniaallon mukaan lähtöaseman molemmin puolin. Voit käyttää sitä leijuviin tartuttaviin esineisiin, ylös ja alas liikkuviin tasoihin ja muuhun jatkuvaan liikkeeseen. Amplitudi, taajuus ja akseli ovat julkisia kenttiä. Metodit `Play`, `Stop`, `SetAmplitude` ja `SetFrequency` on merkitty attribuutilla `[ExternallyVisible]`, joten voit kytkeä ne käyttöliittymän painikkeisiin tai laukaisimiin tai kutsua niitä muista skripteistä. Sijaintia voi muuttaa vain omassa sisällössä (käyttöalue `Self`).
+Skripti liikuttaa objektia muuttamalla sen `Transform`-komponentin sijaintia siniaallon mukaan lähtöpisteen molemmin puolin. Näin voi toteuttaa esimerkiksi leijuvia tartuttavia esineitä, ylös ja alas liikkuvia tasoja ja muuta vastaavaa liikettä, joka jatkuu itsestään. Liikkeen amplitudi, taajuus ja akseli määritellään julkisissa kentissä. Metodit `Play`, `Stop`, `SetAmplitude` ja `SetFrequency` on merkitty attribuutilla `[ExternallyVisible]`, joten ne voi kytkeä käyttöliittymän painikkeisiin tai laukaisimiin, ja niitä voi kutsua myös muista skripteistä. Sijaintia voi muuttaa vain, jos kohde kuuluu skriptin omaan sisältöön (käyttöalue `Self`).
 
-## Skenen valmistelu
+## Skenen valmistelu [#scene-setup]
 
-Liitä `TimedAnimator`-skripti yhteen GameObjectiin ja lisää `CCKWasmProjectDescriptor` sisältöjuureen. Jätä `Target`-kenttä tyhjäksi, jos haluat liikuttaa skriptin omaa Transform-komponenttia, tai kytke siihen sisältöjuuren alla olevan lapsiobjektin Transform.
+Liitä `TimedAnimator`-skripti yhteen GameObjectiin ja lisää sisällön juuriobjektiin `CCKWasmProjectDescriptor`. Jätä `Target`-kenttä tyhjäksi, jolloin skripti käyttää saman GameObjectin Transform-komponenttia, tai aseta kohteeksi sisällön juuriobjektin alla olevan lapsiobjektin Transform-komponentti.
 
-## Koodi
+## Koodi [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Kenttään `cachedAxis` tallennetaan normalisoitu akseli. Näin `sqrt`-laskua ei tarvitse toistaa joka ruudulla lausekkeessa `axis.normalized`. `axis` on julkinen kenttä, joten voit säätää sitä Inspectorissa, mutta muutos tulee voimaan vasta seuraavalla `Play()`-kutsulla.
+Skripti tallentaa normalisoidun akselin kenttään `cachedAxis`, jotta neliöjuurilaskua `sqrt` ei tarvitse toistaa lausekkeessa `axis.normalized` joka ruudulla. Kenttä `axis` on julkinen, joten sen arvoa voi säätää Inspectorissa, mutta muutos tulee voimaan vasta seuraavalla `Play()`-kutsulla.
 
-Lähdetiedosto on `examples/03_TimedAnimator.cs`.
+Esimerkin koodi on tiedostossa `examples/03_TimedAnimator.cs`.
 
-## Käyttöoikeusmalli
+## Käyttöoikeusmalli [#permission-model]
 
 | Kutsu | Omistaja | Käyttöalue |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ Lähdetiedosto on `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (kirjoitus) | Kuka tahansa | Vain `Self` |
 | `Time.time` | Kuka tahansa | Mikä tahansa |
 
-`Mathf.Sin` ja `Vector3.normalized` suoritetaan vierasmoduulin C#-koodissa ilman isäntäkutsua. Jos vedät toiseen sisältöön kuuluvan Transform-komponentin (esimerkiksi toisesta esineestä tai pelaajasta) `Target`-kenttään, ensimmäinen kirjoitus aiheuttaa poikkeuksen `WasmAccessDeniedException`. [Käyttöoikeudet](../permissions.md) kertoo, miksi kirjoittaminen vaatii käyttöalueen `Self`.
+`Mathf.Sin` ja `Vector3.normalized` ovat tavallista vierasmoduulissa suoritettavaa C#-koodia, joten niistä ei synny isäntäkutsua. Jos `Target`-kenttään vedetään skriptin oman sisällön ulkopuolinen Transform-komponentti, esimerkiksi toisesta propista tai pelaajasta, jo ensimmäinen yritys asettaa sijainti aiheuttaa poikkeuksen `WasmAccessDeniedException`. Sivulla [Käyttöoikeudet](../permissions.md) selitetään, miksi sijainnin asettaminen vaatii käyttöalueen `Self`.
 
-## Miksi `originLocalPosition` tallennetaan
+## Lähtöpisteen tallennus kenttään `originLocalPosition` [#why-store-originlocalposition]
 
-Kenttä säilyttää editorissa valitsemasi lähtöaseman. Ilman sitä liike tapahtuisi paikallisen koordinaatiston pisteen `(0,0,0)` ympärillä. Lähtöasema luetaan ensimmäisellä `Start`-kutsulla, ja `[WasmSerialized]` säilyttää yksityisen kentän serialisoidussa tilassa. Katso sivulta [Serialisointi](../serialization.md), miksi yksityiset kentät tarvitsevat attribuutin.
+Ilman tallennettua lähtöpistettä objekti liikkuisi paikallisen koordinaatiston origon `(0,0,0)` ympärillä. Skripti säilyttää editorissa asetetun sijainnin lukemalla sen ensimmäisellä `Start`-kutsulla. Attribuutti `[WasmSerialized]` pitää yksityisen kentän mukana serialisoidussa tilassa. Sivulla [Serialisointi](../serialization.md) selitetään, miksi yksityinen kenttä tarvitsee attribuutin.
 
-## Kokeile itse
+## Lisäkokeilut [#things-to-try]
 
-Jos haluat liikkua vinottain, aseta kentän `axis` arvoksi `new Vector3(1f, 0f, 1f)`. Jos haluat kiertää objektia, korvaa kirjoitus ominaisuuteen `target.localPosition` lausekkeella `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Lisää attribuutti `[Range(0.1f, 5f)]` kenttään `frequencyHz`, niin saat Inspectoriin liukusäätimen. Attribuutti vaikuttaa vain editorissa. Kytke `SetAmplitude(float)` käyttöliittymän liukusäätimeen, jos haluat säätää liikettä ajon aikana.
+Aseta kentän `axis` arvoksi `new Vector3(1f, 0f, 1f)`, jolloin objekti liikkuu vinottain. Kokeile myös objektin kiertämistä korvaamalla sijoitus ominaisuuteen `target.localPosition` lausekkeella `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Lisää attribuutti `[Range(0.1f, 5f)]` kenttään `frequencyHz`, jotta kentän arvon voi asettaa Inspectorissa liukusäätimellä. Attribuutti vaikuttaa vain editorissa. Säädä liikettä ajon aikana kytkemällä `SetAmplitude(float)` käyttöliittymän liukusäätimeen.

@@ -1,16 +1,16 @@
 ---
 title: "Animator パラメーター"
-description: "ChilloutVR がアバターの Animator で読み書きする 25 個のコアパラメーターと、ほかのプレイヤーへの伝わり方、ローカル専用の接頭辞 #、スクリプトからの読み取り方を解説します。"
+description: "ChilloutVR がアバターの Animator で読み書きする 25 個のコアパラメーターを一覧にし、リモート側での値の取得方法、ローカル専用の接頭辞 #、スクリプトからの参照方法を解説します。"
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 sourceHash: "627de9fda7c4"
 ---
 
-ゲームはアバターの Animator にある 25 個のパラメーターを制御します。名前と型は `AvatarDefinitions.CoreParameter` に定義されており、同じ名前と型で宣言すればゲームが値を書き込みます。スクリプト、OSC、AAS メニューからは書き込めません。ほかのプレイヤーのクライアントでは、移動パケットから値を受け取るか、受信側で値を計算します。コア以外のパラメーターの同期には [Advanced Avatar Settings](/avatars/aas-bookkeeping/) を使います。
+ゲームが値を管理するアバターの Animator パラメーターは、`AvatarDefinitions.CoreParameter` に定義された 25 個です。アバター側で名前と型を合わせて宣言しておくとゲームが値を書き込み、スクリプト、OSC、AAS メニューからは書き込めません。ほかのプレイヤーのクライアントは、パラメーターに応じて移動パケットから値を取得するか、受信側で値を計算します。コア以外のパラメーターを同期する仕組みは [Advanced Avatar Settings](/avatars/aas-bookkeeping/) です。
 
-## コアパラメーター
+## コアパラメーター [#core-parameters]
 
-25 個のコアパラメーターはすべて、外部のどの書き込み経路からも読み取り専用です。詳しくは[パラメーターの書き込み](/avatars/parameter-setters/)を参照してください。ゲーム自体は `AvatarAnimatorManager` の型付きプロパティを通じて値を書き込みます。
+25 個のコアパラメーターはすべて、外部からの[パラメーターの書き込み](/avatars/parameter-setters/)に対して読み取り専用です。ゲーム自体は `AvatarAnimatorManager` の型付きプロパティを使って値を書き込みます。
 
 | 名前 | 型 | リモート側での取得方法 | 補足 |
 | --- | --- | --- | --- |
@@ -40,46 +40,46 @@ sourceHash: "627de9fda7c4"
 | `VelocityZ` | `float` | 受信側で計算 | ワールド座標系での Z 方向の速度です。 |
 | `IsAnimatorEnabled` | `bool` | 受信側で計算 | リモートアバターの読み込み時に `true` になり、視界、距離、ランクに基づくカリング中は `false` になります。ローカルアバターにはゲームが値を書き込まないため、初期値を `true` にしてください。 |
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降、ゲームはすべてのコアパラメーターの値を別に保持し、アバターのセットアップ時、クリップのオーバーライド適用後（着席や死亡のアニメーション）、リモートアバターの Humanoid アバターの差し替え時、非表示だったリモートアバターの再表示時に、保持した値を Animator に書き込みます。このとき、コントローラーのコアパラメーターの初期値は上書きされます。ゲームが保持する初期値は `IsAnimatorEnabled` が `true`、`DistanceTo` が `-1` です。そのため、ローカルアバターにもセットアップ時に `IsAnimatorEnabled` が `true` として書き込まれ、上の表で案内しているコントローラー側の初期値の設定は不要になります。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降、ゲームはすべてのコアパラメーターの値を Animator とは別に保持します。アバターをセットアップしたときや、着席や死亡アニメーションのクリップを差し替えた直後、リモートアバターの Humanoid アバターを差し替えたとき、非表示だったリモートアバターを再表示したときには、保持している値を Animator に書き込み、コントローラーの既定値を上書きします。ゲームが保持する値は `IsAnimatorEnabled` が `true`、`DistanceTo` が `-1` から始まります。ローカルアバターのセットアップ時にも `IsAnimatorEnabled` に `true` が書き込まれるため、上の表にあるコントローラー側での既定値の設定は不要になります。
 :::
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降、コントローラーで宣言していなくても `GestureLeftIdx` と `GestureRightIdx` が追跡されるため、Lua の `Player.Core` では常に両方を取得できます。リモートアバターでは、使用者が送ったフラグを適用する代わりに、毎フレームの更新で `CancelEmote` を設定します。戦闘での死亡アニメーション中を除き、エモートの再生中にプレイヤーの移動入力がある場合だけ `true` になり、それ以外は `false` になります。非表示だったリモートアバターを再表示したときや死亡アニメーションの開始時と終了時には、引き続きゲームが `true` に設定し、次の通常更新までその値が保持されます。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降、ゲームはコントローラーに宣言がなくても `GestureLeftIdx` と `GestureRightIdx` の値を管理するため、Lua の `Player.Core` では常に両方を取得できます。リモートアバターの `CancelEmote` は、アバターを使用しているプレイヤーから届くフラグに代わり、受信側が毎フレームの通常更新で設定します。戦闘での死亡アニメーション中を除いて、エモートを再生中のプレイヤーに移動入力がある場合に限り `true` となり、それ以外は `false` です。非表示だったリモートアバターを再表示したときと、死亡アニメーションの開始時および終了時には、従来どおりゲームが `true` を設定し、次の通常更新までその値を保持します。
 :::
 
-### 変更点
+### 変更点 [#what-changed]
 
-`Swimming`、`AFK`、`IsAnimatorEnabled` は現在コアパラメーターです。以前のゲームビルドでは `Swimming` と `AFK` に書き込むことができ、値はローカルにとどまっていました。現在は読み取り専用で、移動フラグを通じてほかのプレイヤーに届きます。`IsAnimatorEnabled` は新たに追加されたパラメーターです。
+`Swimming`、`AFK`、`IsAnimatorEnabled` がコアパラメーターに加わりました。以前のゲームビルドでは `Swimming` と `AFK` は書き込み可能で、値はローカルでのみ使われていましたが、現在は読み取り専用になり、移動フラグでほかのプレイヤーにも伝わります。`IsAnimatorEnabled` は新設のパラメーターです。
 
-## コアパラメーターの値がほかのプレイヤーに届く仕組み
+## コアパラメーターの伝達と受信側での計算 [#how-core-values-reach-other-players]
 
-移動パケットには、`MovementX`、`MovementY`、`GestureLeft`、`GestureRight` が浮動小数点値として、`Emote` と `Toggle` がそれぞれ 1 バイトの値として含まれます。`Grounded`、`Sitting`、`Crouching`、`Flying`、`Prone`、`CancelEmote`、`Swimming`、`AFK` はフラグ用のビットとして含まれます。リモートの各クライアントは、受け取った値を毎フレーム、受信側のアバターに書き込みます。
+移動パケットでは、`MovementX`、`MovementY`、`GestureLeft`、`GestureRight` を浮動小数点値、`Emote` と `Toggle` をそれぞれ 1 バイトの値、`Grounded`、`Sitting`、`Crouching`、`Flying`、`Prone`、`CancelEmote`、`Swimming`、`AFK` をフラグ用のビットとして送ります。受信側の各クライアントは、送信元プレイヤーのアバターを表示するために保持しているコピーに、受け取った値を毎フレーム書き込みます。
 
-受信側は、残りの `GestureLeftIdx`、`GestureRightIdx`、`IsLocal`、`IsFriend`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`VelocityX/Y/Z`、`IsAnimatorEnabled` を自分の状態から計算します。
+残りの `GestureLeftIdx`、`GestureRightIdx`、`IsLocal`、`IsFriend`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`VelocityX/Y/Z`、`IsAnimatorEnabled` は、各クライアントが受信側で保持している状態をもとに計算します。
 
-戦闘での死亡アニメーション中は例外です。リモートアバターは再生が終わるまで、パケットの `Grounded` と `Emote` を適用しません。
+例外として、リモートアバターで戦闘時の死亡アニメーションを再生している間は、移動パケットの `Grounded` と `Emote` を適用せず、再生が終わってから適用を再開します。
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降も `CancelEmote` のビットは移動パケットに含まれますが、受信側では適用されません。エモートが再生中か、プレイヤーが移動しているかを基に、受信側が `CancelEmote` を計算します。このため、上記の受信側で計算する値に含まれます。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降も `CancelEmote` のビットは移動パケットで送られますが、受信側はそのビットを適用しません。送信元プレイヤーのエモートの再生状態と移動状況から受信側が `CancelEmote` を求めるため、この値も上記の受信側で計算するパラメーターに含まれます。
 :::
 
-## ローカル専用の接頭辞 `#`
+## ローカル専用の接頭辞 `#` [#local-only--prefix]
 
-名前が `#` で始まるパラメーターはローカル専用です。
+パラメーター名の先頭に `#` を付けると、ローカル専用として扱われます。
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-ローカル専用のパラメーターと `Trigger` 型のパラメーターは同期されず、AAS の同期容量も消費しません。メニューの状態やデバッグ用のトグルなど、自分のクライアント内だけで使うパラメーターの名前は `#` で始めてください。
+ローカル専用のパラメーターも `Trigger` 型のパラメーターも、同期対象から外れるため AAS の同期容量を消費しません。メニューの状態やデバッグ用のトグルなど、ローカルクライアントだけで使うパラメーターには、名前の先頭に `#` を付けます。
 
-## そのほかのパラメーターの AAS 同期
+## AAS によるカスタムパラメーターの同期 [#everything-else-aas-sync]
 
-ローカル専用、トリガー型、コアパラメーター、アニメーションカーブで制御されるパラメーターのいずれにも該当しない場合は、Advanced Avatar Settings で同期できます。`CVRAvatar` で Advanced Avatar Settings が有効（`avatarUsesAdvancedSettings`）で、パラメーターが 3200 ビットの上限に収まることが条件です。詳しくは [AAS の同期と保存](/avatars/aas-bookkeeping/)を参照してください。
+Advanced Avatar Settings で同期できるのは、ローカル専用、トリガー型、コアパラメーター、アニメーションカーブで制御されるパラメーターのいずれにも該当しないものです。同期するには、`CVRAvatar` で Advanced Avatar Settings が有効（`avatarUsesAdvancedSettings`）であり、パラメーターが 3200 ビットの上限に収まる必要があります。同期の判定と容量の内訳は [AAS の同期と保存](/avatars/aas-bookkeeping/)で確認できます。
 
-## スクリプトからの読み取り
+## スクリプトからの読み取り [#scripting-view]
 
-Lua スクリプトでは、`Player.Core` を通じて `MovementX`、`MovementY`、`Grounded`、`Crouching`、`Prone`、`Flying`、`Sitting`、`Swimming`、`GestureLeft`、`GestureLeftIdx`、`GestureRight`、`GestureRightIdx`、`Toggle`、`Emote`、`CancelEmote`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`AFK` を読み取れます。詳しくは [PlayerAPI](/lua/api/player-api#core-parameters) を参照してください。
+Lua の `Player.Core` で参照できるコアパラメーターは、`MovementX`、`MovementY`、`Grounded`、`Crouching`、`Prone`、`Flying`、`Sitting`、`Swimming`、`GestureLeft`、`GestureLeftIdx`、`GestureRight`、`GestureRightIdx`、`Toggle`、`Emote`、`CancelEmote`、`DistanceTo`、`VisemeIdx`、`VisemeLoudness`、`AFK` です。Lua での参照方法は [PlayerAPI](/lua/api/player-api#core-parameters) に記載しています。
 
-`IsLocal`、`IsFriend`、`IsAnimatorEnabled`、`VelocityX/Y/Z` は `Player.Core` に含まれません。アバターで宣言していれば、`Avatar.GetParameterAsBool` または `GetParameterAsFloat` を使って、アバターから直接読み取れます。
+`IsLocal`、`IsFriend`、`IsAnimatorEnabled`、`VelocityX/Y/Z` は `Player.Core` では取得できませんが、アバターに宣言してあれば、`Avatar.GetParameterAsBool` または `GetParameterAsFloat` でアバターから直接読み取れます。

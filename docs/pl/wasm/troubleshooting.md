@@ -1,143 +1,143 @@
 ---
-title: Rozwiązywanie problemów
-description: Najczęstsze problemy z kompilacją i działaniem skryptów CVR WASM oraz sposoby ich rozpoznawania i naprawy.
+title: Rozwiązywanie problemów z WASM
+description: Objawy, przyczyny i rozwiązania najczęstszych problemów z budowaniem i działaniem skryptów CVR WASM.
 tags: [wasm, troubleshooting]
 sourceHash: "9e8248ab9852"
 ---
 
-Tu znajdziesz typowe problemy ze skryptami CVR WASM, ich objawy, przyczyny i sposoby naprawy. Część wychodzi na jaw podczas kompilacji w Unity lub publikowania przez CCK, część dopiero w grze. Osobne przypadki dotyczą logiki uprawnień, serializacji, komunikacji sieciowej i zapisu plików.
+Ten przewodnik opisuje objawy, przyczyny i rozwiązania problemów, które najczęściej pojawiają się przy pisaniu skryptów CVR WASM. Obejmuje budowanie w Unity wraz z etapem publikowania przez CCK, działanie skryptów w grze oraz błędy w logice uprawnień, serializacji, komunikacji sieciowej i przechowywania plików.
 
-W artykule [Błędy kompilatora i debugowanie](errors-and-debugging.md) znajdziesz identyfikatory diagnostyczne walidatora, przyczyny błędów kompilatora C# w ChilloutVR, lokalizację logu gry i komunikaty, których warto w nim szukać.
+Artykuł [Błędy kompilatora i debugowanie skryptów WASM](errors-and-debugging.md) zestawia wszystkie kody diagnostyczne walidatora oraz błędy kompilatora C# i ich przyczyny w ChilloutVR. Wskazuje również, gdzie znajduje się log gry i których wpisów w nim szukać.
 
-## Podczas kompilacji
+## Problemy podczas budowania [#build-time]
 
-### Pierwsza kompilacja w CCK zatrzymuje się na „Installing...”
+### Dlaczego CCK przy pierwszej próbie zbudowania projektu zatrzymuje się na komunikacie „Installing...”? [#first-cck-build-hangs-at-installing]
 
-Podczas pierwszej kompilacji pasek postępu przez kilka minut pokazuje „Installing .NET SDK” lub „Installing WASI SDK”. Przy pierwszym uruchomieniu kompilacja pobiera .NET SDK, WASI SDK i moduł WASM dla CCK do folderu `ChilloutVR/CVRBuildTools/` w lokalnym katalogu danych aplikacji. Poczekaj, aż pobieranie się skończy. Przy kolejnych kompilacjach pliki będą już na dysku. Jeśli pobieranie rzeczywiście utknęło, usuń niekompletne foldery `local-dotnet/` lub `wasi-sdk/` i ponów kompilację. `WasmBuildUtility.EnsureDotnetInstalled` pobierze je ponownie.
+Podczas pierwszego budowania pasek postępu może dłużej niż kilka minut wyświetlać „Installing .NET SDK” lub „Installing WASI SDK”, ponieważ CCK pobiera wtedy .NET SDK, WASI SDK i moduł WASM dla CCK do folderu `ChilloutVR/CVRBuildTools/` w lokalnym katalogu danych aplikacji. Poczekaj, aż pobieranie się zakończy. Przy kolejnych próbach CCK skorzysta z zapisanych plików. Jeśli pobieranie rzeczywiście się zatrzymało, usuń niekompletne foldery `local-dotnet/` lub `wasi-sdk/` i ponów budowanie. Metoda `WasmBuildUtility.EnsureDotnetInstalled` pobierze brakujące pliki ponownie.
 
-### `error CS0103` w klasie pochodnej WasmBehaviour
+### Dlaczego w klasie pochodnej WasmBehaviour występuje `error CS0103`? [#error-cs0103-inside-a-wasmbehaviour-subclass]
 
-W panelu Console w Unity pojawia się `The name 'Foo' does not exist in the current context`, choć typ jest zaimportowany. Przy publikowaniu WASM `Microsoft.NET.Sdk` korzysta z zastępczych bibliotek modułu WASM dla CCK. Pełna biblioteka `UnityEngine` jest dostępna przy kompilacji w edytorze Unity. Jeśli typu brakuje w bibliotekach zastępczych, jak w przypadku `UnityEngine.Application`, publikowanie przez dotnet zakończy się błędem mimo udanej kompilacji w edytorze. Usuń odwołanie do typu lub użyj odpowiednika dostępnego przez powiązanie. Spis brakujących elementów znajdziesz w artykule [Niedostępne API](api/not-exposed.md).
+W panelu Console w Unity pojawia się komunikat `The name 'Foo' does not exist in the current context`, choć typ jest poprawnie zaimportowany. Przy publikowaniu WASM `Microsoft.NET.Sdk` korzysta z bibliotek warstwy pośredniej modułu WASM dla CCK zamiast z pełnej biblioteki `UnityEngine`. Gdy w tej warstwie brakuje typu, jak w przypadku `UnityEngine.Application`, polecenie dotnet publish zgłasza błąd mimo udanej kompilacji w edytorze. Usuń odwołanie do tego typu albo zastąp je wywołaniem dostępnym przez powiązanie. Brakujące typy i metody wymienia artykuł [Niedostępne API](api/not-exposed.md).
 
-### `error NETSDK1005` i brak zgodnej platformy docelowej
+### Dlaczego `error NETSDK1005` wskazuje brak zgodnej platformy docelowej .NET? [#error-netsdk1005-no-matching-frameworks]
 
-Jeśli dotnet zgłasza problem z platformą docelową przy publikowaniu, zainstalowana wersja dotnet różni się od tej zapisanej w `WasmBuildUtility.DotnetVersion` (w obecnym CCK jest to `10.0.100-preview.5.25277.114`). Usuń folder `local-dotnet` z folderu `CVRBuildTools` i ponów kompilację, żeby zainstalować wymaganą wersję.
+Jeśli dotnet publish zgłasza błąd platformy docelowej .NET, zainstalowana wersja dotnet jest inna niż wymagana przez `WasmBuildUtility.DotnetVersion` (w obecnej wersji CCK jest to `10.0.100-preview.5.25277.114`). Usuń podfolder `local-dotnet` z folderu `CVRBuildTools` i ponów budowanie, aby CCK zainstalował dokładnie tę wersję.
 
-### `WasmCompilationException: Failed To Compile Wasm`
+### Co oznacza `WasmCompilationException: Failed To Compile Wasm`? [#wasmcompilationexception-failed-to-compile-wasm]
 
-Kompilacja w CCK kończy się tym wyjątkiem. Tuż nad nim zobaczysz co najmniej jeden wiersz z `error`, zwykle `error CS*`. Treść wyjątku zawiera też kod zakończenia `dotnet publish` i powtarza wszystkie wiersze wyjścia poza ostrzeżeniami. To błędy kompilacji skryptu po stronie WASM. Przewiń panel Console w górę i popraw błędy wskazane w tych wierszach. Typowe przyczyny to użycie API bez powiązania, metoda generyczna, której nie da się rozwiązać bez refleksji przy `IlcDisableReflection=true`, oraz metody `async void`, które zwracają `Task` poza zakresem `Update` lub funkcji obsługi zdarzenia.
+Gdy budowanie w CCK kończy się tym wyjątkiem, bezpośrednio nad nim widać co najmniej jeden wpis z `error`, zwykle `error CS*`. Treść wyjątku podaje też kod zakończenia polecenia `dotnet publish` i przytacza wszystkie wiersze jego wyjścia poza ostrzeżeniami. Wyjątek oznacza, że kompilacja skryptu po stronie WASM zakończyła się błędami, więc przewiń panel Console w górę i popraw błędy wskazane w tych wpisach. Najczęstsze przyczyny to użycie API bez powiązania (opisane wyżej), odwołanie do metody generycznej, którego nie da się rozwiązać bez refleksji wyłączonej przez `IlcDisableReflection=true`, oraz metody `async void` zwracające `Task` poza zakresem `Update` lub funkcji obsługi zdarzenia.
 
-### ILC zgłasza problem z refleksją
+### Dlaczego ILC zgłasza błędy związane z refleksją? [#ilc-complains-about-reflection]
 
-Ostrzeżenia `IL2026` / `IL3050` / `IL3002` z tekstem „Using dynamic code” są traktowane jak błędy. Twój kod potrzebuje refleksji podczas działania, a w domyślnym pliku csproj obowiązuje `<IlcDisableReflection>true</IlcDisableReflection>`. Najlepiej usuń z kodu refleksję, bo API udostępnione przez powiązania z Unity prawie nigdy jej nie potrzebuje. Możesz też ustawić `CCKWasmProjectDescriptor.enableReflection = true`, ale moduł znacznie urośnie.
+Ostrzeżenia `IL2026` / `IL3050` / `IL3002` z komunikatem „Using dynamic code” są traktowane jak błędy, gdy kod potrzebuje refleksji podczas działania, a domyślny plik csproj zawiera ustawienie `<IlcDisableReflection>true</IlcDisableReflection>`. Najlepiej usuń użycie refleksji z kodu, ponieważ API Unity dostępne przez powiązania prawie nigdy jej nie wymaga. Refleksję można też włączyć ustawieniem `CCKWasmProjectDescriptor.enableReflection = true`, co jednak znacznie zwiększa rozmiar modułu.
 
-## Błędy widoczne w logu CVR podczas działania
+## Błędy podczas działania widoczne w logu CVR [#runtime-errors-visible-in-the-cvr-log]
 
-Host zapisuje każdy wyjątek przekazany do skryptu przez powiązanie jako `<import> threw <Type>, dispatching to the wasm module to handle.`. W logu CVR zobaczysz więc nazwę importu, na przykład `Transform_set_position_1`.
+Gdy powiązanie przekazuje wyjątek do skryptu, host zapisuje go także w logu CVR w postaci `<import> threw <Type>, dispatching to the wasm module to handle.`. Wpis wskazuje nazwę importu, na przykład `Transform_set_position_1`.
 
-### `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`
+### Co oznacza `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`? [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
 
-Próbujesz zapisać coś w obiekcie spoza hierarchii swojej zawartości, na przykład w awatarze innego gracza albo w obiekcie świata z poziomu rekwizytu. Obiekty zewnętrzne możesz odczytywać. Do zapisu potrzebujesz odwołania do obiektu potomnego własnego głównego obiektu. Jeśli obiekt docelowy ma zakres `None`, należy do zasobu typu prefab. Użyj jego instancji na scenie.
+Skrypt próbuje zapisać wartość w obiekcie spoza hierarchii zawartości, do której należy, na przykład w avatarze innego gracza albo w obiekcie świata, do którego odwołuje się z propa. Dane obiektów zewnętrznych można odczytywać, lecz zapis wymaga odwołania do obiektu podrzędnego w hierarchii głównego obiektu zawartości skryptu. Zakres `None` oznacza, że obiekt docelowy należy do prefabu jako zasobu projektu. Użyj jego instancji na scenie.
 
-### `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`
+### Co oznacza `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`? [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
 
-Wywołanie działa wyłącznie na kliencie właściciela zawartości. W przypadku rekwizytu jest to gracz, który go przywołał. Tak działa na przykład `Prop.Destroy`. Przed wywołaniem sprawdź `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` albo wyślij wiadomość sieciową do właściciela, żeby wykonał wywołanie u siebie.
+Wywołanie, na przykład `Prop.Destroy`, działa wyłącznie na kliencie właściciela zawartości, czyli w przypadku propa na kliencie gracza, który go przywołał. Przed wywołaniem sprawdź warunek `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` albo wyślij wiadomość sieciową do właściciela, aby jego klient wykonał tę operację.
 
-### Każde wywołanie Unity w skrypcie awatara zgłasza wyjątek
+### Dlaczego każde wywołanie API Unity w skrypcie avatara zgłasza wyjątek? [#every-unity-call-throws-in-an-avatar-script]
 
-Skrypt awatara zgłasza `WasmAccessDeniedException` z komunikatem „this script runs as None”, nawet przy odczycie właściwości takich jak `transform.position`. Ten sam skrypt działa w trybie testowym CCK i w rekwizycie. Główny obiekt awatara dostaje w kliencie kontekst obiektu i kontekst właściciela `None`. Żadna maska dostępu nie akceptuje `None` (zobacz [Uprawnienia](permissions.md#layer-2-the-script-context)). W tej kompilacji gry nie da się tego naprawić z poziomu skryptu. W skrypcie awatara używaj wywołań bez sprawdzania dostępu albo przenieś logikę do rekwizytu lub świata.
+Skrypt avatara zgłasza `WasmAccessDeniedException` z komunikatem „this script runs as None” nawet przy odczycie właściwości takiej jak `transform.position`, choć ten sam skrypt działa w trybie testowym CCK i w propach. Klient przypisuje głównym obiektom avatarów kontekst obiektu i kontekst właściciela `None`. Żadna maska dostępu nie dopuszcza wartości `None` (szczegóły w artykule [Uprawnienia i kontrola dostępu](permissions.md#layer-2-the-script-context)). W bieżącym buildzie gry nie da się usunąć tego problemu z poziomu skryptu. W skrypcie avatara korzystaj wyłącznie z wywołań, które nie sprawdzają dostępu, albo przenieś tę logikę do propa lub świata.
 
-### Skrypt nic nie robi i nie zgłasza błędu
+### Dlaczego skrypt nie działa, choć nie zgłasza błędu? [#the-script-silently-does-nothing]
 
-Wywołanie niczego nie zmienia, a w logu nic się nie pojawia. Sprawdź poniższe przypadki.
+Jeśli wywołanie nie przynosi efektu ani nie zostawia wpisu w logu, zwykle zachodzi jeden z poniższych przypadków.
 
-| Przyczyna | Co sprawdzić |
+| Przyczyna | Sposób sprawdzenia |
 | --- | --- |
-| Funkcja działa tylko w świecie, a skrypt jest w rekwizycie lub awatarze. Linker rekwizytów nie udostępnia funkcji, więc import dostał pustą implementację. | [API dostępne przez powiązania](api/bindings-surface.mdx) i [Architektura](architecture.md#what-only-the-world-linker-has). |
-| Klient w ogóle nie udostępnia powiązania dla tej funkcji. | Poszukaj w grze klasy, która definiuje powiązania dla tego typu (na przykład `WasmScripting.Bindings.UnityEngine.TransformLinks`), albo sprawdź klasy powiązań CVR, takie jak `PlayerBindings`. |
-| Rekwizyty i awatary mają powiązania tylko dla części przeciążeń, a skrypt wywołuje inne. W obecnej kompilacji nie ma takiej składowej. Ten przypadek może się pojawić w przyszłej kompilacji. | Oznaczenie przy składowej na jej stronie w [Dokumentacji typów](api/types/) wskazuje działające przeciążenie. |
-| Moduł CCK deklaruje API, ale gra nie udostępnia dla niego powiązań (`CVR.CVRClone`). | [Niedostępne API](api/not-exposed.md#in-the-module-but-not-callable). |
-| Wywołanie pustej implementacji zwróciło obiekt. Pusta implementacja zwraca uchwyt `0`, który nie jest nullem. Sprawdzenie na null niczego nie wykryje, a kolejne wywołanie na tym obiekcie zakończy się błędem lub zadziała na innym obiekcie. | Sprawdź typ zawartości przed wywołaniem. |
-| Nazwa metody obsługującej zdarzenie różni się od nazwy w `UnityEvents` lub `GameEvents`. | Prawidłowa nazwa to `OnWorldPermissionsChanged`, a nie `OnPermissionsResult`. |
-| Trwałe wywołanie UnityEvent nie zostało przepięte. | Upewnij się, że celem jest klasa pochodna `WasmBehaviour`, i ponów kompilację. |
-| Zabezpieczenie ograniczyło wartość. Na przykład `Light.cullingMask` pomija warstwy od 13 do 15, a odległość rysowania cieni ma limit. | [Limity](limits.md#guards). |
+| Funkcja jest dostępna tylko w światach, a skrypt działa w propie lub avatarze. Linker propa nie udostępnia funkcji, więc import wskazuje na pustą implementację. | Szczegóły w artykułach [Wykaz powiązań API](api/bindings-surface.mdx) i [Architektura](architecture.md#what-only-the-world-linker-has). |
+| W tej wersji klienta funkcja nie ma żadnego powiązania. | Poszukaj w grze klasy powiązań danego typu, na przykład `WasmScripting.Bindings.UnityEngine.TransformLinks`, albo sprawdź klasy powiązań CVR, takie jak `PlayerBindings`. |
+| Skrypt wywołuje przeciążenie spoza tych, które mają powiązania w propach i avatarach. W bieżącym buildzie gry żadna składowa nie różnicuje dostępu w ten sposób. Ten przypadek będzie miał znaczenie tylko wtedy, gdy pojawi się w przyszłym buildzie. | W [dokumentacji typów](api/types/) oznaczenie przy danej składowej wskazuje, które przeciążenie działa. |
+| Moduł CCK deklaruje API, dla którego gra nie udostępnia powiązania (`CVR.CVRClone`). | Zobacz [Niedostępne API](api/not-exposed.md#in-the-module-but-not-callable). |
+| Wywołanie pustej implementacji zwraca obiekt o uchwycie `0`, którego sprawdzenie pod kątem wartości null nie wykrywa. Kolejne wywołanie na tym obiekcie kończy się więc błędem albo działa na innym, niepowiązanym obiekcie. | Sprawdź typ zawartości przed wywołaniem, zamiast polegać na sprawdzeniu zwróconej wartości. |
+| Nazwa metody obsługi zdarzenia nie odpowiada dokładnie wpisowi w typie wyliczeniowym `UnityEvents` lub `GameEvents`. | Użyj nazwy `OnWorldPermissionsChanged` zamiast `OnPermissionsResult`. |
+| CCK nie przepiął trwałego wywołania UnityEvent. | Sprawdź, czy celem jest klasa pochodna `WasmBehaviour`, i ponów budowanie. |
+| Zabezpieczenie ogranicza wartość. Na przykład `Light.cullingMask` wyklucza warstwy od 13 do 15, a odległość renderowania cieni ma górną granicę. | Zobacz [Limity](limits.md#guards). |
 
-Porównuj nazwy metod obsługi zdarzeń z wpisami w typach wyliczeniowych `WasmScripting.Enums.UnityEvents` i `GameEvents`, a wywołania z listami powiązań. Kod przeznaczony wyłącznie dla światów umieść w bloku `#if CVR_SCRIPTING_CONTEXT_WORLD`.
+Porównaj nazwy metod obsługi zdarzeń z wpisami w typach wyliczeniowych `WasmScripting.Enums.UnityEvents` i `GameEvents`, a wywołania z wykazem powiązań. Kod, który może działać wyłącznie w świecie, umieść w bloku `#if CVR_SCRIPTING_CONTEXT_WORLD`.
 
-### `TrapException` w logu
+### Dlaczego w logu pojawia się `TrapException`? [#trapexception-in-the-log]
 
-Wywołanie przekroczyło budżet czasu obliczeń albo kod gościa przerwał wykonanie, na przykład po dostępie poza zakresem pamięci, wykonaniu instrukcji oznaczającej nieosiągalny kod lub zgłoszeniu nieobsłużonego wyjątku. Dalsze działanie zależy od momentu wystąpienia błędu. Jeśli zdarzy się przy wczytywaniu lub tworzeniu instancji skryptu, maszyna wirtualna zostanie oznaczona jako uszkodzona i przestanie obsługiwać zdarzenia. Jeśli błąd wystąpi przy późniejszym zdarzeniu, trafi do logu, a maszyna wirtualna będzie działać dalej. Przekroczenie budżetu w `Update` może się więc powtarzać w każdej klatce.
+Wywołanie przekroczyło budżet czasu obliczeń albo w module WASM wystąpiła pułapka, na przykład wskutek odwołania poza zakresem pamięci, wykonania instrukcji oznaczającej nieosiągalny kod lub wystąpienia nieobsłużonego wyjątku w module. Jeżeli wykonanie zostanie przerwane podczas wczytywania lub tworzenia instancji komponentu skryptu, środowisko oznaczy maszynę wirtualną jako uszkodzoną i przestanie obsługiwać jej zdarzenia. Jeśli pułapka wystąpi podczas obsługi późniejszego zdarzenia, błąd trafi do logu, a maszyna wirtualna będzie działać dalej. Przekroczenie budżetu w `Update` powtarza się więc w każdej klatce.
 
-Rozłóż kosztowne operacje na kilka klatek, unikaj długich pętli po graczach lub obiektach sceny i przechwytuj spodziewane wyjątki w funkcjach obsługi zdarzeń. Rekwizyty i awatary mają najwyżej 50 ms na jedno wywołanie i 50 ms obliczeń na sekundę. W światach oba limity wynoszą 200 ms (zobacz [Limity](limits.md#compute-budget)).
+Rozłóż kosztowne operacje na kilka klatek, unikaj długich pętli przebiegających po liście graczy lub obiektów sceny i przechwytuj spodziewane wyjątki w funkcjach obsługi zdarzeń. W propach i avatarach budżet wynosi 50 ms na wywołanie i 50 ms obliczeń na sekundę, a w światach oba limity wynoszą 200 ms (szczegóły w artykule [Limity](limits.md#compute-budget)).
 
-### `InvalidOperationException` przy wywołaniu związanym z teksturą, shaderem lub fizyką
+### Dlaczego wywołanie związane z teksturą, shaderem lub fizyką zgłasza `InvalidOperationException`? [#invalidoperationexception-from-a-texture-shader-or-physics-call]
 
-Zabezpieczenie odrzuciło argumenty. Odrzucane są tekstury przekraczające 16384 piksele lub 1 GiB, niezainicjalizowane tekstury, globalne właściwości shadera bez prefiksu `_CCK`, `_AudioTexture` lub `_Udon`, grawitacja powyżej 1000 oraz wartości nieskończone i NaN. Trzymaj się wartości podanych w artykule [Limity](limits.md#guards).
+Zabezpieczenie odrzuca argumenty, jeśli zawierają tekstury przekraczające 16 384 piksele lub 1 GiB, niezainicjalizowane tekstury, globalne właściwości shadera bez prefiksu `_CCK`, `_AudioTexture` lub `_Udon`, grawitację powyżej 1000 albo wartości nieskończone lub NaN. Przestrzegaj ograniczeń podanych w artykule [Limity](limits.md#guards).
 
-### `OnWorldPermissionsChanged` nigdy się nie uruchamia
+### Dlaczego `OnWorldPermissionsChanged` nie reaguje na zmianę uprawnień? [#onworldpermissionschanged-never-fires]
 
-Gracz zmienia uprawnienie w interfejsie CVR, a skrypt nie reaguje. Nazwa metody może się różnić od wpisu w typie wyliczeniowym. Sprawdź też, czy metoda nie jest statyczna i czy nie przyjmuje parametrów. Metoda może być prywatna, bo mechanizm wyszukiwania używa `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic`. To zdarzenie wymaga jednak metody bez parametrów. Sprawdź, czy sygnatura to dokładnie `void OnWorldPermissionsChanged()`.
+Gdy gracz zmienia uprawnienie w interfejsie CVR, skrypt nie reaguje, jeśli nazwa metody różni się od wpisu w typie wyliczeniowym albo jeśli metoda jest statyczna lub przyjmuje parametry. Metoda może być prywatna, ponieważ mechanizm wyszukiwania używa flag `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic`, ale musi mieć zero parametrów. Sprawdź, czy jej sygnatura ma dokładnie postać `void OnWorldPermissionsChanged()`.
 
-## Zmiany zachowania po ponownej kompilacji
+## Zmiany zachowania skryptu po ponownym zbudowaniu [#runtime-silent-behaviour-changes-after-rebuild]
 
-### Pole publiczne wraca do wartości domyślnej po kompilacji
+### Dlaczego pole publiczne po ponownym zbudowaniu wraca do wartości domyślnej? [#public-field-reset-after-rebuild]
 
-Wartość ustawiona w panelu Inspector w Unity wraca do domyślnej po kompilacji w CCK. Pole ma modyfikator `public`, ale jego typ nie jest obsługiwany albo klasa zawierająca pole nie ma atrybutu `[WasmSerialized]`. Użyj obsługiwanego typu (zobacz [Serializacja](serialization.md)) lub dodaj `[WasmSerialized]` do klasy, jeśli to własny typ.
+Jeśli po zbudowaniu projektu przez CCK pole wraca do wartości domyślnej mimo ustawienia innej wartości w panelu Inspector w Unity, sam modyfikator `public` nie wystarcza. Pole ma nieobsługiwany typ albo klasa zawierająca pole nie ma atrybutu `[WasmSerialized]`. Wybierz typ wymieniony w artykule [Serializacja](serialization.md) lub, w przypadku własnego typu, dodaj do klasy atrybut `[WasmSerialized]`.
 
-### Pole prywatne resetuje się przy każdym wczytaniu
+### Dlaczego pole prywatne traci wartość przy każdym wczytaniu? [#private-field-resets-on-every-load]
 
-Prywatny licznik lub pamięć podręczna, które mają zachować stan po ponownym wczytaniu skryptu, wracają do zera. Pola prywatne domyślnie nie podlegają serializacji. Dodaj do pola atrybut `[WasmSerialized]`.
+Prywatny licznik lub pamięć podręczna, które mają zachować stan przy ponownym wczytaniu skryptu, zaczynają od zera, ponieważ pola prywatne domyślnie nie podlegają serializacji. Dodaj do pola atrybut `[WasmSerialized]`.
 
-### Pole publiczne zachowuje wartość, chociaż ma się zresetować
+### Dlaczego pole publiczne nie wraca do wartości początkowej? [#public-field-unexpectedly-persists]
 
-Stan interfejsu lub licznik do debugowania nie resetują się, bo pola publiczne domyślnie podlegają serializacji. Dodaj do pola atrybut `[NonWasmSerialized]`.
+Stan interfejsu lub licznik diagnostyczny zachowuje poprzednią wartość, ponieważ pola publiczne domyślnie podlegają serializacji. Aby pole wracało do stanu początkowego, dodaj do niego atrybut `[NonWasmSerialized]`.
 
-## Komunikacja sieciowa
+## Komunikacja sieciowa [#networking]
 
-### `Networking.SendMessage` nie wysyła wiadomości i nie zgłasza błędu
+### Dlaczego `Networking.SendMessage` nie wysyła wiadomości, choć nie zgłasza błędu? [#networkingsendmessage-silently-fails]
 
-Wywołujesz `Networking.SendMessage(...)`, ale żaden inny klient nie dostaje wiadomości. Dane wiadomości mogą przekraczać 8113 bajtów, a kolejka może mieć ponad 256 KB. W obu przypadkach `Networking.WillMessageBeDropped(size)` zwraca true. Możesz też wyczerpać budżet wysyłania w krótkim czasie. Sprawdź go przez `Networking.NetworkCloggedPercentage()` i zwolnij wysyłanie, gdy wynik jest wysoki. Być może identyfikatory w `playerIds` wskazują wyłącznie graczy, którzy już wyszli, albo tylko ciebie. Jeśli chcesz odebrać własną wiadomość rozgłoszeniową, potrzebujesz `loopback: true`.
+Jeśli po wywołaniu `Networking.SendMessage(...)` żaden inny klient nie odbiera wiadomości, jedną z przyczyn może być przekroczenie limitu danych wiadomości (8113 bajtów) lub rozmiaru kolejki (256 KB). W obu przypadkach `Networking.WillMessageBeDropped(size)` zwraca true. Sprawdź też chwilowy limit wysyłania przez `Networking.NetworkCloggedPercentage()` i wysyłaj rzadziej, dopóki wynik jest wysoki. Bywa również, że identyfikatory w `playerIds` wskazują wyłącznie graczy, którzy wyszli, albo tylko lokalnego gracza. Odbiór własnej wiadomości rozsyłanej do wszystkich wymaga ustawienia `loopback: true`.
 
-Zależnie od przyczyny podziel dane na części, wysyłaj rzadziej albo odśwież listę graczy. Wszystkie reguły odrzucania wiadomości znajdziesz w artykule [Komunikacja sieciowa](networking.md).
+Zależnie od przyczyny podziel dane wiadomości na mniejsze części, wysyłaj je rzadziej lub odśwież listę graczy. Wszystkie reguły odrzucania wiadomości opisuje artykuł [Komunikacja sieciowa](networking.md).
 
-### Funkcje obsługi zdarzeń działają na niewłaściwym kliencie
+### Dlaczego funkcje obsługi zdarzeń wykonują się na niewłaściwych klientach? [#handlers-fire-on-the-wrong-client]
 
-Kod przeznaczony dla jednego klienta uruchamia się u wszystkich albo u nikogo. Każdy klient wykonuje ten sam skrypt, więc to twój kod wskazuje, który klient ma rozstrzygać o stanie. Jeśli użyjesz warunku `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject`, kod nigdzie się nie uruchomi. W obecnej kompilacji gry `GetInstanceOwner()` to tymczasowa implementacja, która nie zwraca żadnego gracza. Porównanie daje więc fałsz na każdym kliencie.
+Kod przeznaczony dla jednego klienta może wykonać się u wszystkich graczy albo u żadnego, ponieważ każdy klient uruchamia ten sam skrypt, a o tym, który z nich zarządza stanem, decyduje sam skrypt. Warunek `Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` zablokuje wykonanie kodu na wszystkich klientach. W bieżącym buildzie gry `GetInstanceOwner()` ma pustą implementację, która nie zwraca żadnego gracza, więc porównanie zawsze daje fałsz.
 
-Wybierz klienta, który będzie rozstrzygał o stanie. Na każdym kliencie wybierz gracza o najniższym identyfikatorze sieciowym z `Player.GetAllPlayers()`. Wynik będzie wszędzie taki sam. Zakończ obsługę od razu, jeśli tym graczem nie jest `LocalPlayer.PlayerObject`. Przy odbiorze przyjmuj stan wyłącznie od wybranego gracza. Funkcję pomocniczą i obsługę dołączania oraz wychodzenia znajdziesz w artykule [Komunikacja sieciowa](networking.md#authority-patterns). W rekwizycie użyj warunku `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, żeby o stanie rozstrzygał gracz, który go przywołał.
+Wybierz w skrypcie gracza, który ma zarządzać stanem. Na każdym kliencie wyznacz gracza o najniższym identyfikatorze sieciowym spośród wyników `Player.GetAllPlayers()`. Dzięki temu wszyscy klienci wskażą tę samą osobę. Zakończ obsługę od razu, jeśli wybranym graczem nie jest `LocalPlayer.PlayerObject`, a przy odbiorze przyjmuj stan wyłącznie od wyznaczonego gracza. Funkcję pomocniczą oraz obsługę dołączania i wychodzenia opisuje artykuł [Komunikacja sieciowa](networking.md#authority-patterns). W skrypcie propa zastosuj warunek `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, aby stanem zarządzał gracz, który przywołał propa.
 
-## Zapis plików
+## Przechowywanie plików [#file-storage]
 
-### Wywołania `FileStorage` zgłaszają wyjątek albo nic nie robią
+### Dlaczego wywołania `FileStorage` zgłaszają wyjątek albo nie przynoszą efektu? [#filestorage-calls-throw-or-do-nothing]
 
-W rekwizycie lub awatarze te funkcje mają puste implementacje i nie zgłaszają wyjątków. W świecie zgłaszają wyjątek z komunikatem „File Storage API is currently not permitted.”, dopóki gracz nie przyzna uprawnienia `FileStorageApiAllowed`.
+Skrypty propów i avatarów mają do dyspozycji jedynie puste implementacje tych funkcji, więc ich wywołania nie przynoszą efektu ani nie zgłaszają wyjątku. W skrypcie świata te same wywołania zgłaszają wyjątek z komunikatem „File Storage API is currently not permitted.”, dopóki gracz nie przyzna uprawnienia `FileStorageApiAllowed`.
 
-Jeśli zapis jest w skrypcie awatara lub rekwizytu, przenieś go do skryptu świata i tam zdecyduj, który klient ma zapisywać. W skrypcie świata wywołaj `WorldPermissions.Request(...)` raz w `Start`. Wywołuj `FileStorage` tylko wtedy, gdy `CurrentPermissions.FileStorageApiAllowed` na to pozwala.
+Przenieś obsługę plików ze skryptu avatara lub propa do skryptu świata i w nim ustal, który klient ma zapisywać pliki. W skrypcie świata wywołaj `WorldPermissions.Request(...)` raz w `Start`, a z `FileStorage` korzystaj tylko wtedy, gdy `CurrentPermissions.FileStorageApiAllowed` ma wartość prawdziwą.
 
-### Pierwszy zapis zgłasza `ArgumentNullException`
+### Dlaczego pierwsza próba zapisu zgłasza `ArgumentNullException`? [#the-first-save-throws-argumentnullexception]
 
-Gracz zezwolił na zapis plików, ale próba zapisu do nowego pliku zgłasza `ArgumentNullException`. To samo dzieje się przy `ReadFile`, `GetFileSize` i `DeleteFile`, jeśli podana nazwa nie odpowiada żadnemu plikowi. W obecnej kompilacji gry wyszukanie takiej nazwy zwraca pusty wynik, chyba że przyznano również uprawnienie `FileStorageReadRawFiles`. Poproś o `FileStorageReadRawFiles = true` razem z `FileStorageApiAllowed` i przed odczytem sprawdź `FileExists`. W trybie testowym CCK w edytorze problem nie występuje, bo CCK 4.0.3-Preview.2-WASM ma nowszy kod zapisu plików niż obecna kompilacja gry. Wszystkie różnice znajdziesz w artykule [Zapis plików](file-storage.md#differences-in-the-current-game-build).
+Nawet po uzyskaniu uprawnienia do przechowywania plików próba zapisu nowego pliku zgłasza `ArgumentNullException`. Ten sam wyjątek zgłaszają `ReadFile`, `GetFileSize` i `DeleteFile`, jeśli podana nazwa nie odpowiada istniejącemu plikowi. W bieżącym buildzie gry wyszukiwanie pliku pod taką nazwą zwraca pusty wynik, chyba że gracz przyznał także uprawnienie `FileStorageReadRawFiles`. Wystąp o `FileStorageReadRawFiles = true` wraz z `FileStorageApiAllowed` i przed odczytem sprawdź `FileExists`. Problem nie występuje w trybie testowym CCK w edytorze, ponieważ CCK 4.0.3-Preview.2-WASM zawiera nowszy kod obsługi plików niż bieżący build gry. Pełne zestawienie różnic zawiera artykuł [Przechowywanie plików](file-storage.md#differences-in-the-current-game-build).
 
-### Przekroczony limit zapisu
+### Dlaczego zapis kończy się błędem, gdy świat zbliża się do limitu? [#quota-exceeded]
 
-Zapis zaczyna się nie udawać, gdy świat zbliża się do limitu. Łączny rozmiar plików w folderze `LocalStorage` świata przekroczyłby `FileStorageStorageLimit` albo świat ma już 1000 plików. Usuń zbędne pliki przed zapisem albo poproś o wyższy limit. W tym celu wywołaj ponownie `WorldPermissions.Request` z większą wartością `FileStorageStorageLimit`.
+Gdy świat zbliża się do limitu, zapis zaczyna kończyć się błędem. Dzieje się tak, gdy po zapisie łączny rozmiar plików w folderze `LocalStorage` danego świata przekroczyłby `FileStorageStorageLimit` albo gdy w folderze jest już 1000 plików. Przed zapisem usuń pliki albo poproś o wyższy limit, ponownie wywołując `WorldPermissions.Request` z większą wartością `FileStorageStorageLimit`.
 
-## Przepinanie wywołań UnityEvent
+## Przepinanie trwałych wywołań UnityEvent [#unityevent-rewiring]
 
-### Trwałe wywołanie nie dociera do skryptu
+### Dlaczego trwałe wywołanie nie dociera do skryptu? [#persistent-call-doesnt-reach-the-script]
 
-Przycisk Unity wyzwala zdarzenie, ale metoda w WASM się nie uruchamia. Sprawdź poniższe przypadki.
+Jeśli przycisk w Unity wyzwala zdarzenie, a moduł WASM nie uruchamia metody, zwykle przyczyną jest jeden z poniższych problemów.
 
-| Przyczyna | Naprawa |
+| Przyczyna | Rozwiązanie |
 | --- | --- |
-| Celem trwałego wywołania dalej jest typ `WasmBehaviour`. Po kompilacji sprawdź cel w panelu Inspector. Powinien tam być zastępczy typ `WasmRuntimeBehaviour`. | Ponów kompilację przez CCK, żeby ponownie przepiąć wywołanie. |
-| Metoda w skrypcie nie ma modyfikatora `public`. Mechanizm przepinania zakłada, że metoda jest publiczna. | Ustaw metodę jako publiczną. |
-| Metoda ma więcej niż jeden parametr. Przepinanie działa tylko dla metod z jednym parametrem lub bez parametrów. | Spakuj wartości do struktury i przekaż ją w jednym argumencie jako ciąg znaków lub bajty. |
+| Celem trwałego wywołania nadal jest typ `WasmBehaviour` zamiast typu używanego w grze. Po zbudowaniu projektu sprawdź cel w panelu Inspector, gdzie powinien widnieć typ `WasmRuntimeBehaviour`. | Zbuduj projekt ponownie przez CCK, aby jeszcze raz przepiąć wywołanie. |
+| Metoda skryptu nie ma modyfikatora `public`, którego wymaga mechanizm przepinania. | Oznacz metodę jako publiczną. |
+| Metoda przyjmuje więcej niż jeden parametr, a mechanizm obsługuje tylko metody z jednym parametrem lub bez parametrów. | Spakuj wartości do struktury i przekaż ją w jednym argumencie w postaci ciągu znaków lub bajtów. |
 
-## Jak poprosić o pomoc
+## Zgłaszanie problemów [#asking-for-help]
 
-W zgłoszeniu podaj wersje CCK i Unity oraz ustawienia przełączników `CCKWasmProjectDescriptor`. Dołącz dokładny komunikat błędu z panelu Console w Unity przy problemach z kompilacją albo z `Player.log` przy problemach w grze. Lokalizację pliku znajdziesz w artykule [Błędy kompilatora i debugowanie](errors-and-debugging.md#where-the-log-is). Dołącz też możliwie krótki skrypt, który odtwarza problem. Najlepiej pokaż, czym różni się od jednego z [przykładów](/wasm/examples/).
+Podaj w zgłoszeniu wersje CCK i Unity, ustawienia przełączników `CCKWasmProjectDescriptor` i dokładną treść wpisu z błędem. Przy problemie z budowaniem skopiuj wpis z panelu Console w Unity, a przy błędzie podczas działania gry z pliku `Player.log`, którego lokalizację podaje artykuł [Błędy kompilatora i debugowanie skryptów WASM](errors-and-debugging.md#where-the-log-is). Dołącz możliwie krótki skrypt odtwarzający problem, najlepiej w postaci różnic względem jednego z [przykładów](/wasm/examples/).
 
-## Zobacz też
+## Powiązane artykuły [#related]
 
-Artykuł [Uprawnienia](permissions.md) opisuje podział linkerów i sprawdzanie dostępu. W artykule [Uprawnienia światów](world-permissions.md) znajdziesz zasady wnioskowania o uprawnienia i ich przyznawania, a artykuł [Przepinanie wywołań UnityEvent](unity-events-rewiring.md) opisuje, jak przepinane są trwałe wywołania.
+Artykuł [Uprawnienia i kontrola dostępu](permissions.md) opisuje podział linkerów i sprawdzanie dostępu, a [Uprawnienia świata](world-permissions.md) wyjaśniają, jak skrypt prosi o uprawnienia i jak gracz je przyznaje. Artykuł [Przepinanie zdarzeń Unity](unity-events-rewiring.md) omawia mechanizm podmiany celów trwałych wywołań.

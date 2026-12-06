@@ -1,44 +1,44 @@
 ---
 title: "CVR Distance LOD"
-description: "Ativa ou desativa GameObjects de acordo com a distância até o jogador local."
+description: "Ativa GameObjects apenas dentro das faixas de distância definidas em relação ao jogador local."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-O CVR Distance LOD ativa GameObjects enquanto o jogador local está dentro de uma faixa de distância e os desativa quando ele sai dela. Configure um grupo por GameObject, cada um com sua distância mínima e máxima.
+Com o CVR Distance LOD, cada GameObject só fica ativo enquanto o jogador local estiver na faixa de distância correspondente. Crie um grupo para cada GameObject e defina os limites mínimo e máximo da faixa.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |--------------|-----------------------------|---------|-------------|
-| `distance3D` | `bool` | `false` | Quando ativado, usa a distância em 3D. Quando desativado, projeta as duas posições no plano perpendicular ao vetor que aponta para cima em relação ao jogador local e mede a distância em 2D, sem levar em conta a diferença de altura. |
-| `Groups` | `List<CVRDistanceLodGroup>` | vazio | Faixas de distância. |
+| `distance3D` | `bool` | `false` | Com a opção ativada, o componente mede a distância em 3D. Com a opção desativada, projeta as duas posições no plano perpendicular ao vetor que aponta para cima no referencial do jogador local e mede a distância nesse plano, sem considerar a diferença de altura. |
+| `Groups` | `List<CVRDistanceLodGroup>` | vazio | Grupos que definem as faixas de distância. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Nome | Tipo | Descrição |
 |---------------|--------------|-------------|
-| `GameObject` | `GameObject` | Objeto a ativar ou desativar. Entradas vazias são ignoradas. |
-| `MinDistance` | `float` | Limite inferior da faixa. |
-| `MaxDistance` | `float` | Limite superior da faixa. |
+| `GameObject` | `GameObject` | Objeto que o grupo ativa e desativa. O componente ignora entradas vazias. |
+| `MinDistance` | `float` | Distância mínima da faixa. |
+| `MaxDistance` | `float` | Distância máxima da faixa. |
 
-O GameObject de um grupo fica ativo quando a distância medida é `>= MinDistance` e `<= MaxDistance`. Fora desses limites, ele fica inativo. O componente avalia cada grupo separadamente, então as faixas podem se sobrepor ou deixar intervalos entre si.
+O GameObject do grupo só fica ativo se a distância medida for `>= MinDistance` e `<= MaxDistance`. Como o componente avalia os grupos separadamente, as faixas podem se sobrepor ou deixar trechos descobertos.
 
-## Frequência de atualização
+## Frequência de atualização [#update-cadence]
 
-O componente verifica a distância uma vez em `Start`, depois uma vez por segundo pelo agendador do jogo enquanto estiver habilitado e sempre que o jogador local se teletransportar. Se você cruzar o limite de uma faixa andando, a mudança pode levar até um segundo para aparecer.
+O componente verifica a distância uma vez em `Start`, depois uma vez por segundo pelo agendador do jogo enquanto estiver habilitado, e também a cada teletransporte do jogador local. Por isso, quando o jogador cruza a pé o limite de uma faixa, o GameObject pode levar até um segundo para mudar de estado.
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Com o objeto selecionado, o componente desenha uma esfera de contorno com raio `MaxDistance` para cada grupo. As três primeiras são verde, amarela e vermelha, respectivamente. A partir da quarta, todas são brancas. Com `distance3D` desativado, o componente desenha círculos.
+Quando o objeto está selecionado, o componente desenha o contorno de uma esfera de raio `MaxDistance` para cada grupo. Os três primeiros contornos são verde, amarelo e vermelho, nessa ordem, e do quarto em diante são brancos. Com `distance3D` desativado, os contornos ficam achatados e formam círculos.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Distance Constrain](cvr-distance-constrain) e [CVR Movement Parent](cvr-movement-parent).
+Consulte também [CVR Distance Constrain](cvr-distance-constrain) e [CVR Movement Parent](cvr-movement-parent).
 
-## Código-fonte
+## Código-fonte [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` em `Assembly-CSharp.dll`. O tipo de grupo `ABI.CCK.Components.CVRDistanceLodGroup` fica no mesmo assembly.
+O tipo `ABI.CCK.Components.CVRDistanceLod` está em `Assembly-CSharp.dll`, no mesmo assembly que o tipo dos grupos, `ABI.CCK.Components.CVRDistanceLodGroup`.

@@ -1,33 +1,33 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Begrænser, hvor langt en IK-knogle kan vippe og dreje."
+description: "Sætter grænser for, hvor meget en IK-knogle kan vippe væk fra en akse og dreje om den."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-CVR IK Angle Limit holder en knogles rotation inden for en kegle omkring en akse. Du kan også sætte en grænse for, hvor langt knoglen kan dreje om aksen. I spillet opretter komponenten en Final IK `RotationLimitAngle` på samme spilobjekt.
+CVR IK Angle Limit begrænser en knogles udsving til en kegle omkring en akse, og du kan også sætte en grænse for, hvor meget knoglen kan dreje om aksen. I spillet håndhæver en Final IK-komponent af typen `RotationLimitAngle` på samme GameObject begrænsningen.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Tilladt på props" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Interval | Beskrivelse |
 |------|------|---------------|----------|-------------|
-| `axis` | `Vector3` | `Vector3.down` | | Den lokale akse, som keglen åbner sig omkring. |
-| `limit` | `float` | `45` | 0 til 180 | Den største vinkel i grader, knoglen må vippe væk fra `axis`. |
-| `twistLimit` | `float` | `180` | 0 til 180 | Grænsen i grader for drejning om `axis`. Ved `180` kan knoglen dreje frit om aksen. |
+| `axis` | `Vector3` | `Vector3.down` | | Den lokale akse i midten af keglen. |
+| `limit` | `float` | `45` | 0 til 180 | Det største tilladte udsving i grader fra `axis`. |
+| `twistLimit` | `float` | `180` | 0 til 180 | Grænsen for drejning om `axis`, angivet i grader. Værdien `180` lader knoglen dreje frit om aksen. |
 
-## Sådan virker komponenten
+## Begrænsning og visning [#behaviour]
 
-I `Awake` tilføjer spillet en Final IK `RotationLimitAngle` til samme spilobjekt og kopierer de tre værdier over i den. Du kan animere værdierne, fordi spillet kopierer dem igen ved hvert `LateUpdate`.
+I `Awake` tilføjer spillet en Final IK-komponent af typen `RotationLimitAngle` på samme GameObject og kopierer de tre feltværdier til den. Felterne kan animeres, fordi spillet kopierer værdierne på ny ved hvert `LateUpdate`.
 
-Når du vælger objektet, tegner editoren aksen og en cyan kegle, der viser, hvor langt knoglen må vippe.
+Når objektet er markeret, tegner editoren aksen og viser knoglens tilladte udsving med en cyan kegle.
 
-## Se også
+## Relaterede sider [#related]
 
 Se [CVR IK Hinge Limit](cvr-ik-hinge-limit) og [CVR Leg](cvr-leg).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRIKAngleLimit` findes i `Assembly-CSharp.dll`.

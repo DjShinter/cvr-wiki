@@ -1,15 +1,15 @@
 ---
 title: Performance
-description: "Halte deine CVR-WASM-Skripte schnell, indem du Aufrufe über die VM-Grenze reduzierst, gelesene Werte zwischenspeicherst und Speicherzuweisungen pro Frame vermeidest."
+description: "CVR-WASM-Skripte laufen schneller, wenn sie seltener den Host aufrufen, gelesene Werte zwischenspeichern und Speicherzuweisungen pro Frame vermeiden."
 tags: [wasm, performance]
 sourceHash: "bca39a300405"
 ---
 
-Ein CVR-WASM-Skript verliert vor allem beim Wechsel zwischen Gast und Host Zeit. Jeder Aufruf an Unity oder CVR durchläuft das Marshalling in der Binder-Schicht. Berechnungen im Gast sind dagegen günstig, etwa mit `Mathf`, `Vector3` oder LINQ auf Collections im Gast. Speichere gelesene Werte zwischen, nutze APIs für gebündelte Aufrufe und vermeide Speicherzuweisungen in Code, der jeden Frame läuft.
+Der größte Teil der Laufzeitkosten eines CVR-WASM-Skripts entsteht beim Wechsel zwischen Gast und Host, weil jeder Aufruf an Unity oder CVR das Marshalling in der Binder-Schicht durchläuft. Berechnungen mit `Mathf` oder `Vector3` und LINQ-Abfragen auf Collections im Gast benötigen im Vergleich wenig Rechenzeit. Der Aufwand lässt sich verringern, indem gelesene Werte zwischengespeichert, verfügbare APIs für gebündelte Aufrufe genutzt und Speicherzuweisungen in Code vermieden werden, der in jedem Frame läuft.
 
-## Was ein Hostaufruf kostet
+## Aufwand eines Hostaufrufs [#the-interop-cost-model]
 
-Jeder Aufruf einer Unity- oder CVR-API folgt ungefähr diesem Ablauf.
+Aufrufe von Unity- oder CVR-APIs durchlaufen im Wesentlichen die folgenden Schritte.
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -23,13 +23,13 @@ Jeder Aufruf einer Unity- oder CVR-API folgt ungefähr diesem Ablauf.
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Jeder Wechsel zum Host und zurück verursacht diesen Aufwand und zählt zum Rechenbudget der VM. Für Props und Avatare liegen die Obergrenzen bei 50 ms pro Aufruf und 50 ms pro Sekunde. Für Welten sind es 200 ms pro Aufruf und 200 ms pro Sekunde. Wenn dein Skript schneller Rechenzeit verbraucht, als sie nachgefüllt wird, leert sich sein Zeitvorrat. Danach steht pro Aufruf nur noch das Mindestbudget von 2 ms beziehungsweise 10 ms zur Verfügung. Die Details stehen unter [Grenzwerte](limits.md#compute-budget).
+Dieser Aufwand fällt bei jedem Wechsel zum Host und zurück an und wird vollständig auf das Rechenbudget der VM angerechnet. Für Props und Avatare gelten Obergrenzen von 50 ms je Aufruf und 50 ms je Sekunde, für Welten jeweils 200 ms. Verbraucht das Skript schneller Rechenzeit, als die VM sie nachfüllt, erschöpft sich der Zeitvorrat. Danach bleibt pro Aufruf nur das Mindestbudget von 2 ms für Props und Avatare beziehungsweise 10 ms für Welten. Die Einzelheiten sind unter [Grenzwerte](limits.md#compute-budget) beschrieben.
 
-## Gelesene Werte zwischenspeichern
+## Zwischenspeicherung gelesener Werte [#cache-what-you-fetched]
 
-Wenn du eine Eigenschaft bei jeder Verwendung erneut vom Host liest, bezahlst du jedes Mal den vollen Aufwand für den Aufruf. Lies sie einmal in eine lokale Variable ein und verwende den Wert weiter.
+Liest das Skript eine Eigenschaft bei jeder Verwendung erneut vom Host, fällt jedes Mal der volle Aufwand des Hostaufrufs an. Wird der Wert einmal in eine lokale Variable eingelesen, lässt er sich anschließend mehrfach verwenden.
 
-### Ungünstig
+### Wiederholte Hostzugriffe [#bad]
 
 ```csharp
 void Update()
@@ -40,7 +40,7 @@ void Update()
 }
 ```
 
-### Besser
+### Zwischengespeicherter Transform [#good]
 
 ```csharp
 void Update()
@@ -50,30 +50,30 @@ void Update()
 }
 ```
 
-Speichere Werte so lange zwischen, wie sie gültig bleiben.
+Werte lassen sich so lange zwischenspeichern, wie sie für den jeweiligen Zweck gültig bleiben.
 
-| Geltungsbereich | Was du zwischenspeicherst |
+| Zeitpunkt | Geeignete Werte und Zugriffe |
 |-------|---------------|
-| Einmal pro Start | Referenzen auf eigene Komponenten des Skripts (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` des eigenen Wurzelobjekts und die Startposition. |
-| Einmal pro Ereignis | Referenzen, die du nur für diesen Ereignishandler brauchst, etwa das `gameObject` des Colliders oder das Handle auf den Avatar eines Spielers. |
-| Nie in Update | Führe Suchaufrufe wie `GameObject.Find` nicht in jedem Frame aus. |
+| Einmal beim Start | Referenzen auf die Komponenten des eigenen Inhalts (`Rigidbody`, `Animator`, `TextMeshProUGUI`), `transform` des eigenen Wurzelobjekts und die Startposition. |
+| Einmal pro Ereignis | Referenzen, die nur im jeweiligen Ereignishandler benötigt werden, etwa das `gameObject` des Colliders oder das Handle für den Avatar eines Spielers. |
+| Außerhalb von Update | Suchaufrufe wie `GameObject.Find` sollten nicht in jedem Frame ausgeführt werden. |
 
-## APIs für gebündelte Aufrufe verwenden
+## APIs für gebündelte Aufrufe [#use-batched-apis]
 
-Ein Aufruf mit allen Werten ist günstiger als mehrere Aufrufe für Einzelwerte, die jeweils die Grenze zwischen Gast und Host überqueren.
+Ein gebündelter Aufruf übergibt alle Werte auf einmal an den Host. Dadurch fällt der Aufwand für den Übergang zwischen Gast und Host nur einmal an, während er sich bei Einzelaufrufen für jeden Wert wiederholt.
 
 | Einzelzugriffe | Gebündelter Zugriff |
 | --- | --- |
 | `transform.position = p; transform.rotation = r;` | `transform.SetPositionAndRotation(p, r);` |
-| wiederholt `Material.SetFloat` / `SetColor` / `SetVector` | Erstelle einmal einen `MaterialPropertyBlock` und wende ihn einmal mit `Renderer.SetPropertyBlock` an |
-| Elemente eines großen Arrays einzeln lesen oder schreiben | Ein Aufruf von `ReadBlock` / `WriteBlock` mit einem `Span<T>` |
-| `a.position.x`, `a.position.y`, `a.position.z` | Lies `a.position` einmal in einen lokalen `Vector3` ein |
+| Wiederholte Aufrufe von `Material.SetFloat` / `SetColor` / `SetVector` | Die Werte einmal in einem `MaterialPropertyBlock` zusammenstellen und diesen mit einem Aufruf von `Renderer.SetPropertyBlock` anwenden. |
+| Einzelne Lese- oder Schreibzugriffe auf Elemente eines großen Arrays | Ein gebündelter Aufruf von `ReadBlock` / `WriteBlock` mit einem `Span<T>`. |
+| `a.position.x`, `a.position.y`, `a.position.z` | `a.position` einmal lesen und als lokalen `Vector3` speichern. |
 
-Schau in der [API-Referenz](/wasm/api/) nach, ob sich die Zugriffe bündeln lassen, bevor du Eigenschaften einzeln liest oder schreibst.
+Vor dem Einsatz einzelner Eigenschaftszugriffe lässt sich in der [API-Referenz](/wasm/api/) prüfen, ob es eine Variante für den gebündelten Zugriff gibt.
 
-## Berechnungen in den Gast verlagern
+## Berechnungen im Gast [#push-computation-into-the-guest]
 
-Reiner C#-Code für Berechnungen, Zeichenkettenverarbeitung, Sortieren, Parsen oder LINQ auf Collections im Gast läuft vollständig im WASM-Modul. Dafür fällt kein Hostaufruf an, und der Code läuft so schnell wie AOT-kompiliertes .NET. Lies die benötigten Werte einmal ein, verarbeite sie im Gast und schreibe das Ergebnis einmal zurück.
+Berechnungen, die Verarbeitung von Zeichenketten, Sortierung, Parsing und LINQ-Abfragen auf Collections im Gast lassen sich in reinem C# vollständig im WASM-Modul ausführen. Dieser Code benötigt keine Hostaufrufe und läuft so schnell wie AOT-kompilierter .NET-Code. Die benötigten Werte werden dazu einmal eingelesen und im Gast verarbeitet, bevor das Ergebnis einmal zurückgeschrieben wird.
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -85,7 +85,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-Die folgende Variante greift für jede Komponente erneut auf den Host zu.
+Bei der folgenden Variante ist dagegen für jede Vektorkomponente ein erneuter Zugriff auf den Host nötig.
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -95,20 +95,20 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Speicherzuweisungen pro Frame im Blick behalten
+## Speicherzuweisungen pro Frame [#watch-per-frame-allocations]
 
-Jedes `new T[]`, jede `string`-Interpolation und jeder LINQ-Aufruf von `.ToArray()` belegt neuen Speicher. Der Garbage Collector läuft auf dem einzigen Thread des Gasts. Ein größerer Durchlauf kann dazu führen, dass ein Aufruf die Epochenfrist erreicht.
+Jedes `new T[]`, jede Interpolation eines `string` und jeder LINQ-Aufruf von `.ToArray()` reserviert zusätzlichen Speicher. Da der Garbage Collector auf dem einzigen Thread des Gasts läuft, kann ein längerer Durchlauf dazu führen, dass ein Aufruf die Epochenfrist erreicht.
 
-### Speicherzuweisungen, die du in `Update` / `FixedUpdate` vermeiden solltest
+### Vermeidbare Speicherzuweisungen in `Update` / `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
 
 | Code | Aufwand |
 |------|------|
-| `$"{a} / {b}"` | Zeichenketteninterpolation belegt Speicher. Begrenze HUD-Updates auf etwa 10 Hz (siehe [04: Rennsystem mit Runden](examples/04-racing-system.md)). |
-| `list.ToArray()` / `list.ToList()` | Belegt Speicher. |
-| `new` bei einem Referenztyp | Belegt Speicher. Verwende möglichst Structs als Werttypen. |
-| Closures über lokale Variablen (`() => localVar`) | Belegt Speicher für eine Closure-Instanz. |
+| `$"{a} / {b}"` | Die Zeichenketteninterpolation benötigt neuen Speicher. Für das HUD sollte die Aktualisierungsrate auf etwa 10 Hz begrenzt werden (siehe [04: Rundenrennen](examples/04-racing-system.md)). |
+| `list.ToArray()` / `list.ToList()` | Benötigt Speicher für das Ergebnis. |
+| `new` bei einem Referenztyp | Reserviert Speicher für eine neue Instanz. Wo es möglich ist, sollten Structs verwendet werden, da sie Werttypen sind. |
+| Closures mit Zugriff auf lokale Variablen (`() => localVar`) | Für die Closure wird eine eigene Instanz angelegt. |
 
-Wenn du in jedem Frame temporären Speicher brauchst, lege den Puffer einmal an und halte ihn im Behaviour vor.
+Wird in jedem Frame temporärer Speicher benötigt, lässt sich einmal ein Puffer anlegen und im Behaviour wiederverwenden.
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -120,27 +120,27 @@ void Update()
 }
 ```
 
-## Nur benötigte Ereignisse abonnieren
+## Auswahl der Ereignisse [#dont-subscribe-what-you-dont-need]
 
-Beim Build setzt der Scanner für jeden gefundenen Namen einer Ereignismethode ein Flag. Für jedes gesetzte Flag leitet der Host das entsprechende Ereignis an deine VM weiter. Definierst du `OnPlayerTriggerEnter(Player)` in einem Behaviour, das keine Trigger braucht, fällt der Aufwand für die Weiterleitung trotzdem an, jedes Mal, wenn ein Spieler einen Triggerbereich unter dem Wurzelobjekt deines Inhalts betritt. Auch leere oder übrig gebliebene Ereignismethoden verursachen diesen Aufwand zur Laufzeit. Entferne die Methoden, die du nicht verwendest.
+Beim Build wird für jeden gefundenen Namen einer Ereignismethode ein Bit gesetzt, damit der Host der VM das zugehörige Ereignis zustellt. Enthält ein Behaviour die Methode `OnPlayerTriggerEnter(Player)`, fällt der Aufwand für diese Zustellung jedes Mal an, wenn ein Spieler einen Triggerbereich unter dem Wurzelobjekt des Inhalts betritt. Das gilt auch dann, wenn das Behaviour gar keine Trigger benötigt. Selbst leere oder nicht mehr verwendete Ereignismethoden verursachen so Aufwand zur Laufzeit und sollten entfernt werden.
 
-## Werte in der passenden Phase abfragen
+## Wahl der Update-Phase [#sample-at-the-right-phase]
 
-| Phase | Wofür du sie verwendest |
+| Phase | Einsatzbereich |
 |-------|---------|
-| `PostLateUpdate` | Die endgültige Pose eines Spielers abfragen, nach Avatar IK und Network IK. Nutze dafür weder `Update` noch `LateUpdate`. |
-| `FixedUpdate` | Aufgaben, die vom Physik-Tick abhängen. In CVR passt sich `Time.fixedDeltaTime` an die Bildwiederholrate an (30 Hz bis 144 Hz). Geh also nicht von 50 Hz aus. |
-| `Update` | Darstellung, Eingaben und Reaktionen, die nicht von der Physik abhängen. |
+| `PostLateUpdate` | Abfrage der endgültigen Pose eines Spielers nach Avatar IK und Network IK. `Update` und `LateUpdate` sind dafür zu früh. |
+| `FixedUpdate` | Aufgaben, die vom Physik-Tick abhängen. Da sich `Time.fixedDeltaTime` in CVR an die Bildwiederholrate von 30 Hz bis 144 Hz anpasst, lässt sich keine feste Frequenz von 50 Hz voraussetzen. |
+| `Update` | Darstellung, Verarbeitung von Eingaben und Reaktionen ohne Bezug zur Physik. |
 
-20 einfache Behaviours mit `Update` bei 60 Hz und je zwei Hostaufrufen kommen auf 2400 Hostaufrufe pro Sekunde. Das ist problemlos. 200 Behaviours mit `Update` und je 20 Hostaufrufen kommen auf 240 000 Hostaufrufe pro Sekunde. Das macht sich bei Messungen bemerkbar.
+Bei 60 Hz verursachen 20 einfache Behaviours mit je zwei Hostaufrufen in `Update` insgesamt 2400 Hostaufrufe pro Sekunde, was unproblematisch ist. Bei 200 Behaviours mit je 20 Hostaufrufen in `Update` sind es bereits 240 000 Hostaufrufe pro Sekunde. Diese Last macht sich in Messungen bemerkbar.
 
-## Profiling
+## Profiling [#profiling]
 
-Im Gast gibt es noch keinen Profiler. Miss die Laufzeit eines Codeabschnitts, indem du davor und danach `Time.realtimeSinceStartup` liest. Jede Abfrage kostet einen Hostaufruf. Verglichen mit dem gemessenen Abschnitt fällt dieser Aufwand kaum ins Gewicht. Für relative Zeitmessungen innerhalb eines Aufrufs funktioniert im Gast auch `System.Diagnostics.Stopwatch`. Die Klasse liest die WASI-Uhr (`clock_time_get`, definiert in `WasmStubs`). Setze `Debug.Log` beim Profiling sparsam ein, denn auch das Schreiben ins Log ist ein Hostaufruf.
+Da es im Gast noch keinen Profiler gibt, wird die Laufzeit eines Codeabschnitts indirekt gemessen, etwa indem `Time.realtimeSinceStartup` vor und nach dem Abschnitt abgefragt wird. Pro Abfrage fällt ein Hostaufruf an, dessen Aufwand gegenüber dem gemessenen Codeabschnitt kaum ins Gewicht fällt. Für relative Zeitmessungen innerhalb eines Aufrufs lässt sich im Gast auch `System.Diagnostics.Stopwatch` einsetzen, da die Klasse die WASI-Uhr liest (`clock_time_get`, definiert in `WasmStubs`). Beim Profiling sollte `Debug.Log` sparsam zum Einsatz kommen, weil auch ein Eintrag ins Log einen Hostaufruf erfordert.
 
-## Beispiel aus der Empfehlung des CVR-Teams
+## Beispiel aus der offiziellen Empfehlung des CVR-Teams [#worked-example-official-pattern]
 
-Das CVR-Team empfiehlt dieses Muster.
+Im folgenden Beispiel zeigt das CVR-Team, wie sich Hostaufrufe beim Lesen und Setzen eines Transforms zusammenfassen lassen.
 
 ```csharp
 private void OnWillRenderObject()
@@ -157,8 +157,8 @@ private void OnWillRenderObject()
 }
 ```
 
-Damit kommst du auf vier Hostaufrufe. Bei direkten Einzelzugriffen wären es sechs oder mehr. Außerdem lässt sich der Code leichter lesen.
+Der Code kommt mit vier Hostaufrufen aus und bleibt leichter lesbar als eine Umsetzung mit direkten Einzelzugriffen, die sechs oder mehr Hostaufrufe erfordert.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Grenzwerte](limits.md) findest du das Rechenbudget und erfährst, wann es überschritten wird. [Laufzeitzyklus](runtime-lifecycle.md) zeigt, wann der Host Ereignisse weiterleitet. [Ereignisse](events.md) beschreibt die Ereignisse nach den Update-Phasen und ihre Ausführungsreihenfolge.
+Die [Grenzwerte](limits.md) erläutern das Rechenbudget und wann es überschritten wird. Der [Laufzeitzyklus](runtime-lifecycle.md) zeigt, an welcher Stelle der Host Ereignisse zustellt. Die Seite [Ereignisse](events.md) beschreibt Ereignisse nach den Update-Phasen und ihre Ausführungsreihenfolge.

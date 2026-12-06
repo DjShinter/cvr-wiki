@@ -1,17 +1,17 @@
 ---
-title: Rajapinnan käytännöt
-description: Miksi CVR-tyypit käyttävät Get- ja Set-metodeja, miksi Unity-tyypeillä on yhä ominaisuuksia ja mitkä WASM-rajapinnan osat ovat siirtyneet.
+title: WASM-rajapinnan käytännöt
+description: CVR-tyyppien Get- ja Set-metodien perusteet, Unity-tyyppien ominaisuudet sekä WASM-rajapinnassa siirtyneet jäsenet.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-CVR:n rajapinnat käyttävät erillisiä `Get*()`- ja `Set*()`-metodeja, jotta huomaat, että jokainen kutsu vaatii tietojen muuntamista rajapinnan yli. UnityEnginen ja kirjastojen rajapinnoissa ominaisuuksia käytetään tavalliseen tapaan. Rajapinta elää vielä suljetun testauksen aikana, ja yhteensopivuutta rikkovia muutoksia tulee silloin tällöin. Jos aiemmin ominaisuutena käyttämäsi jäsen on muuttunut metodiksi, tarkista sen nimi tältä sivulta.
+CVR:n rajapinnoissa erilliset `Get*()`- ja `Set*()`-metodit muistuttavat siitä, että tietojen muuntamisesta aiheutuu kustannuksia jokaisella kutsulla. UnityEnginen ja kirjastojen rajapinnoissa ominaisuudet toimivat edelleen tavalliseen tapaan. WASM-rajapinta muuttuu vielä suljetun testauksen aikana, ja osa muutoksista rikkoo yhteensopivuuden aiempien versioiden kanssa. Jos aiempi ominaisuus on muuttunut metodiksi, tarkista sen nimi tältä sivulta.
 
-## Käytettävissä olevat rajapinnat versiossa CCK 4.0.3-Preview.2-WASM
+## Skriptien käytettävissä olevat rajapinnat versiossa CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### CVR-tyyppien jäsenet ovat yleensä metodeja
+### CVR-tyyppien metodit [#methods-not-properties-on-cvr-types]
 
-CVR-tyypeissä jäsen on metodi, jos se palauttaa kääreeseen pakatun isännän objektin tai ylittää virtuaalikoneen rajan.
+CVR-tyypin jäsen on metodi aina, kun se palauttaa isännän objektin kääreenä tai kun sen käyttö vaatii kutsun virtuaalikoneen rajan yli.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Jokaisessa kutsussa tiedot muunnetaan isännän ja vierasmoduulin välillä. Metodikutsu tekee tämän kustannuksen näkyvämmäksi. Ominaisuutta käyttäessä voisit esimerkiksi lukea `player.Username`-ominaisuutta tiheässä silmukassa huomaamatta, että jokainen luku vaatii edestakaisen kutsun isännälle.
+Jokaisessa kutsussa tietoja muunnetaan, kun ne siirtyvät vierasmoduulin ja isännän välillä, ja metodikutsu tekee tästä työstä näkyvämpää. Jos `player.Username` olisi ominaisuus, sen arvoa olisi helppo lukea silmukassa tiheään huomaamatta, että jokainen lukukerta edellyttää isäntäkutsua ja vastausta.
 
-### Jäljellä olevat vanhat ominaisuudet
+### CVR-tyypeissä säilyneet ominaisuudet [#legacy-properties-that-remain]
 
-Osa CVR-tyypeistä odottaa vielä muutosta. Esimerkiksi `CVR.Portal` tarjoaa yhä muutaman ominaisuuden.
+Siirtyminen metodeihin on vielä kesken, joten esimerkiksi `CVR.Portal`-tyypillä on edelleen muutamia ominaisuuksia.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-Myös `CVR.World`-tyypin `Name` ja `ContentId` ovat yhä ominaisuuksia. Ne saattavat muuttua `Get*()`-metodeiksi tulevassa esiversiossa. Pelin public-scripting-koontiversiossa 2026-11-28 (koontitunnus 27001621) kaikki kolme `World`-isäntäfunktiota aiheuttavat joka tapauksessa `NotImplementedException`-poikkeuksen.
+Myös `CVR.World`-tyypin `Name` ja `ContentId` ovat edelleen ominaisuuksia, mutta ne voivat muuttua `Get*()`-metodeiksi jossakin tulevassa esiversiossa. Pelin public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621) kaikki kolme `World`-isäntäfunktiota aiheuttavat `NotImplementedException`-poikkeuksen.
 
-### UnityEnginen ja TMPro:n ominaisuudet säilyvät
+### UnityEnginen ja TMPro:n ominaisuudet [#unityengine--tmpro-unchanged]
 
-Unityn koodi käyttää ominaisuuksia, ja sidonnat säilyttävät ne sellaisinaan.
+Sidonnat säilyttävät Unityn ominaisuudet sellaisinaan, joten niitä käytetään samaan tapaan kuin muussakin Unity-koodissa.
 
 ```csharp
 transform.position        // property
@@ -76,11 +76,11 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-Sidontaluokka tarkistaa käyttöalueen, kun kirjoitat Unityn ominaisuuteen, johon sovelletaan käyttöaluerajoituksia. Kirjoittaminen vaatii yleensä käyttöalueen `CVRScriptScopeContext.Self`. Katso [Käyttöoikeuksien nyrkkisäännöt](permissions.md#rules-of-thumb).
+Jos Unityn ominaisuuteen liittyy käyttöaluerajoitus, sidontaluokka tarkistaa käyttöalueen ennen kirjoittamista. Tavallisesti kirjoittaminen edellyttää käyttöaluetta `CVRScriptScopeContext.Self`. Tarkemmat ehdot on kuvattu [käyttöoikeuksien nyrkkisäännöissä](permissions.md#rules-of-thumb).
 
-## `WasmScripting`-nimiavaruuden staattiset tyypit
+## `WasmScripting`-nimiavaruuden staattiset tyypit [#static-types-in-wasmscripting]
 
-Aputoiminnot ovat staattisia luokkia nimiavaruudessa `WasmScripting`. Ne ovat CCK:n tynkiä, jotka kääntyvät DLL:ään `Assembly-CSharp.dll`.
+Nimiavaruuden `WasmScripting` aputoiminnot on ryhmitelty staattisiin luokkiin. CCK:ssa ne ovat tynkiä, jotka käännetään osaksi `Assembly-CSharp.dll`-kokoonpanoa.
 
 | Tyyppi | Jäsenet |
 | --- | --- |
@@ -90,7 +90,7 @@ Aputoiminnot ovat staattisia luokkia nimiavaruudessa `WasmScripting`. Ne ovat CC
 | `WasmScripting.WasmUtils` | `GetObjectContext()` (vierasmoduuli vastaa itse ilman isäntätuontia), `GetScopeContext(UnityEngine.Object)` ja `GetOwnerContext()` (molemmat kutsuvat isäntää). |
 | `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Verkkoviestien pakkaaminen binäärimuotoon. Katso [BufferReader ja BufferWriter](api/buffer-reader-writer.md). |
 
-Myös `CVR`-nimiavaruudella on omat staattiset tyyppinsä.
+Nimiavaruudessa `CVR` on omat staattiset tyyppinsä.
 
 | Tyyppi | Jäsenet |
 | --- | --- |
@@ -99,24 +99,24 @@ Myös `CVR`-nimiavaruudella on omat staattiset tyyppinsä.
 | `CVR.WorldSettings` | `SetPropVisibility(bool)` ja `SetPlayerVisibility(bool)`. Vain maailmoissa käytettävä. |
 | `CVR.CVRInput` | Syötearvot ja niiden korvaaminen. Katso [CVRInput](api/cvr-input.md). |
 
-## Listat ja taulukot palautetaan kopioina
+## Listojen ja taulukoiden kopiot [#lists-and-arrays-are-copies]
 
-Sidottu ominaisuus tai metodi, joka palauttaa listan tai taulukon, antaa skriptillesi joka kerta uuden kopion. Näin toimivat esimerkiksi `Dropdown.options`, `Mesh.vertices` ja `Renderer.materials`. Kopion muuttaminen (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) ei muuta mitään pelissä. Tämä yllättää helposti, jos olet tottunut tavalliseen Unity-koodiin. Lue arvo muuttujaan, muuta sitä ja aseta se takaisin (`renderer.materials = mats;`) tai tee muutos tyypin omalla metodilla (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Listan sisältämiin objekteihin pätee eri sääntö. Yksittäinen `Dropdown.OptionData` on kahva alkuperäiseen objektiin, joten voit muokata sitä suoraan.
+Kun sidottu ominaisuus tai metodi palauttaa listan tai taulukon, skripti saa joka kerta uuden kopion. Näin toimivat esimerkiksi `Dropdown.options`, `Mesh.vertices` ja `Renderer.materials`. Tavallisesta Unity-koodista poiketen kopioon tehdyt muutokset (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) eivät näy pelissä. Lue arvo muuttujaan, muokkaa sitä ja aseta se takaisin (`renderer.materials = mats;`) tai käytä tyypin omaa metodia (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Listan sisältämä `Dropdown.OptionData` puolestaan on kahva alkuperäiseen objektiin, joten sitä voi muokata suoraan.
 
-## Poistuneet ja siirtyneet rajapinnan osat
+## Poistuneet ja siirtyneet rajapinnan osat [#known-removed-surface]
 
-`BufferReaderWriter` on poistettu. Käytä kirjoittamiseen `BufferWriter`-tyyppiä ja lukemiseen `BufferReader`-tyyppiä. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` ja vastaavat liikekutsut ovat siirtyneet tyyppiin `LocalPlayer.CharacterController`.
+`BufferReaderWriter` on poistunut rajapinnasta, joten käytä kirjoittamiseen `BufferWriter`-tyyppiä ja lukemiseen `BufferReader`-tyyppiä. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` ja muut vastaavat liikkumista ohjaavat metodit löytyvät nykyään `LocalPlayer.CharacterController`-tyypistä.
 
-Käyttäjänimen lukemiseen ei tarvita `AccessUserIdentity`-käyttöoikeutta. Vain `GetUserId()` tarvitsee sen.
+Maailman `AccessUserIdentity`-käyttöoikeutta tarvitaan vain `GetUserId()`-kutsuun. Käyttäjänimen voi lukea ilman tätä käyttöoikeutta.
 
-## Näin selvität, onko rajapinnan osa siirtynyt
+## Siirtyneen rajapintajäsenen tunnistaminen [#how-to-tell-if-a-surface-has-moved]
 
-Jos aiemmin kääntynyt kutsu antaa nyt virheen `error CS1061: 'Player' does not contain a definition for 'Username'`, käy nämä vaiheet läpi järjestyksessä.
+Jos kääntäjä antaa aiemmin toimineesta kutsusta virheen `error CS1061: 'Player' does not contain a definition for 'Username'`, selvitä jäsenen nykyinen nimi seuraavassa järjestyksessä.
 
-1. Tarkista tältä sivulta jäsenen uusi nimi (`GetUsername()`).
-2. Tarkista CCK:n tyngät (`CVR.Player`, `WasmScripting.Networking` ja muut tynkäluokat DLL:ssä `Assembly-CSharp.dll`). Ne määrittävät, mitkä jäsenet vierasmoduulilla on käytössään.
-3. Jos asia jää epäselväksi, etsi isäntätuonti pelin CVR-sidontaluokista (`PlayerBindings`, `PropBindings`, ...). Tuontinimet noudattavat vierasmoduulin rajapintaa, joten `player.GetUsername()` vastaa nimeä `Player_fn_GetUsername_1`.
+1. Etsi tältä sivulta jäsenen uusi nimi (`GetUsername()`).
+2. Tarkista jäsen CCK:n tyngistä (`CVR.Player`, `WasmScripting.Networking` ja muut `Assembly-CSharp.dll`-kokoonpanon tynkäluokat), sillä ne määrittävät vierasmoduulin käytettävissä olevan rajapinnan.
+3. Jos nimi jää vielä epäselväksi, etsi isäntätuonti pelin CVR-sidontaluokista, esimerkiksi luokista `PlayerBindings` ja `PropBindings`. Tuonnin nimi määräytyy vierasmoduulin rajapinnan mukaan, joten kutsua `player.GetUsername()` vastaa tuonti `Player_fn_GetUsername_1`.
 
-## Aiheeseen liittyvää
+## Aiheesta lisää [#related]
 
-[CVR:n isäntäfunktiot](api/cvr-bindings.md) luettelee nimet, joilla WASM-moduuli tuo sidonnat. [WASM-skriptin kirjoittaminen](authoring.md) käy läpi skriptin tekemisen, ja [Käyttöoikeudet](permissions.md) selittää, miksi ominaisuuden lukeminen voi aiheuttaa poikkeuksen.
+WASM-moduulin tuontinimet on lueteltu sivulla [CVR:n isäntäfunktiot](api/cvr-bindings.md). Sivulla [WASM-skriptin kirjoittaminen](authoring.md) käydään läpi skriptin tekemisen vaiheet, ja sivulla [Käyttöoikeudet](permissions.md) kerrotaan, miksi ominaisuuden lukeminen voi aiheuttaa poikkeuksen.

@@ -1,35 +1,35 @@
 ---
 title: "CVR Description"
-description: "Inspector에 리치 텍스트 설명, 아이콘, 선택 사항인 링크를 표시하는 에디터 전용 메모 컴포넌트입니다."
+description: "Inspector에서 리치 텍스트 메모와 아이콘, 필요에 따라 링크를 표시하는 에디터 전용 컴포넌트입니다."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-`CVRDescription`은 제작자 본인이나 프리팹을 사용할 사람을 위해 GameObject에 메모를 남기는 컴포넌트입니다. 에디터에만 표시되며 빌드 과정에서 업로드 대상에서 제거됩니다.
+`CVRDescription`을 사용하면 나중에 확인하거나 프리팹을 사용하는 사람에게 전달할 메모를 게임 오브젝트에 남길 수 있습니다. 이 컴포넌트는 에디터에만 존재하며, 빌드 과정에서 업로드 대상에서 빠집니다.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="에디터 전용" variant="note" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | 메모 내용입니다. 리치 텍스트 태그가 적용됩니다. |
-| `url` | `string` | 필요할 때 지정하는 링크입니다. Inspector에는 Documentation Url로 표시됩니다. |
-| `type` | `int` | 메모 옆에 표시할 아이콘입니다. `0`은 None, `1`은 Info, `2`는 Warning, `3`은 Error입니다. Inspector에는 Icon Type으로 표시됩니다. |
-| `locked` | `bool` | `true`이면 Inspector에 편집 필드 대신 완성된 메모가 표시됩니다. |
+| `description` | `string` | 메모 본문이며, 표시할 때 리치 텍스트 태그가 적용됩니다. |
+| `url` | `string` | 필요에 따라 추가할 링크이며, Inspector에는 Documentation Url로 표시됩니다. |
+| `type` | `int` | 메모 옆의 아이콘을 정합니다. 값은 `0`이 None, `1`이 Info, `2`가 Warning, `3`이 Error이며, Inspector의 필드 이름은 Icon Type입니다. |
+| `locked` | `bool` | `true`로 설정하면 Inspector가 편집 필드 대신 완성된 메모를 표시합니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-잠그기 전에는 Inspector에 설명 입력란, URL 필드, 아이콘 선택 메뉴, **Lock info** 버튼이 표시됩니다. 잠근 뒤에는 선택한 아이콘과 설명이 도움말 상자에 표시됩니다. `url`을 지정했다면 링크를 여는 **Read more about this topic** 버튼도 표시됩니다. 잠금 해제 버튼은 없으므로 `locked`를 다시 편집하려면 Inspector를 Debug 모드로 전환하세요.
+메모를 잠그기 전에는 Inspector에 설명 입력란과 URL 필드, 아이콘 선택 메뉴, **Lock info** 버튼이 표시됩니다. 잠그면 도움말 상자에 메모와 선택한 아이콘이 표시되며, `url`이 설정된 경우에는 링크를 여는 **Read more about this topic** 버튼도 나타납니다. 잠금 해제 버튼이 따로 없으므로 `locked`를 다시 편집하려면 Inspector를 Debug 모드로 전환합니다.
 
-이 컴포넌트는 CCK의 에디터 전용 마커 인터페이스(`ICCKEditorOnly`)를 구현합니다. 빌드할 때 업로드 전에 제거되며 검증에서도 건너뛰므로 게임에는 포함되지 않습니다.
+CCK의 에디터 전용 마커 인터페이스(`ICCKEditorOnly`)를 구현하는 컴포넌트이므로, 빌드 과정에서 업로드 전에 제거하고 검증에서도 건너뜁니다. 따라서 게임에 전달되지 않습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CCK Build Action](build-action)을 참고하세요.
+빌드 단계에서 실행할 작업은 [CCK Build Action](build-action)에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
 | 타입 | 어셈블리 |
 |------|----------|

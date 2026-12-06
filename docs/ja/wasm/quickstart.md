@@ -1,23 +1,23 @@
 ---
 title: クイックスタート
-description: '最初の CVR WASM スクリプトを書いてビルドし、実行して「Hello, world!」をログに出力します。'
+description: 'CVR の WASM スクリプトを作成し、ビルドして「Hello, world!」をログに出力するまでの入門手順です。'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
-この手順では、CVR の WASM スクリプトを一から作って動かします。CCK Wasm パッケージをインストールし、コンテンツのルートに `CCKWasmProjectDescriptor` を追加したら、「Hello, world!」をログに出力する `WasmBehaviour` を書いてビルドし、アップロードします。Unity でスクリプトを書いたことがあれば、5 分もかかりません。
+CVR の WASM スクリプトを一から作成し、「Hello, world!」がログに出るところまで確認します。CCK Wasm パッケージをインストールし、コンテンツのルートに `CCKWasmProjectDescriptor` を追加してから、ログを出力する `WasmBehaviour` を実装し、コンテンツをビルドしてアップロードします。Unity でスクリプトを書いた経験があれば、5 分足らずで完了します。
 
-## 必要なもの
+## 前提条件 [#what-you-need]
 
-CVR CCK に対応するバージョンの Unity を使い、プロジェクトに `CVR.CCK.Wasm` パッケージをインポートしてください。初回ビルドにはインターネット接続も必要です。ビルドパイプラインが .NET 10 プレビュー SDK、WASI SDK 25、CCK の WASM モジュール 0.0.86 を、ローカルアプリケーションデータフォルダー内の `ChilloutVR/CVRBuildTools/` にダウンロードするためです。
+CVR CCK に対応するバージョンの Unity を用意し、プロジェクトに `CVR.CCK.Wasm` パッケージをインポートします。初回ビルド時は、ビルドパイプラインが .NET 10 プレビュー SDK、WASI SDK 25、CCK の WASM モジュール 0.0.86 をローカルアプリケーションデータフォルダー内の `ChilloutVR/CVRBuildTools/` にダウンロードするため、インターネット接続が必要です。
 
-## 提供状況
+## 提供状況 [#status]
 
-WASM スクリプトは public-scripting ブランチのゲーム内ですでに動作します。ただし、ビルドに必要な WASM 対応 CCK は、現在も招待制のクローズドテスト中です。将来的には、この仕組みが CVR の Lua スクリプティングに代わる予定です。
+ゲーム内での WASM スクリプトの実行には、安定版に追従する public-scripting ブランチと public-nightly ブランチがすでに対応しています。ただし、ビルドに必要な WASM 対応 CCK は招待制のクローズドテスト段階にあります。将来的には、CVR の Lua スクリプティングをこの仕組みに置き換える計画です。
 
-## 手順 1：スクリプトを作成する
+## 手順 1：スクリプトの作成 [#step-1-create-the-script]
 
-Unity で `Assets > Create > CVR Wasm Behavior (C#)` を選び、ファイル名を `HelloWorld.cs` にしてください。次のテンプレートが入ったファイルが作成されます。
+Unity で `Assets > Create > CVR Wasm Behavior (C#)` を選択し、ファイル名を `HelloWorld.cs` にします。作成したファイルには、次のテンプレートが入っています。
 
 ```csharp
 using UnityEngine;
@@ -30,7 +30,7 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-テンプレートでは、次の 3 か所を確認してください。
+テンプレートのうち、WASM スクリプトの定義に関わるのは次の 3 か所です。
 
 | 記述 | 役割 |
 | --- | --- |
@@ -38,9 +38,9 @@ public partial class HelloWorld : WasmBehaviour
 | `: WasmBehaviour` | WASM スクリプトはすべてこのクラスを継承します。`MonoBehaviour` の直接継承は使いません。 |
 | `partial` | 必須です。ビルド時に、シリアライズ用のジェネレーターが同じクラスの残りの定義を生成します。 |
 
-## 手順 2：ログを出力する
+## 手順 2：ログ出力の追加 [#step-2-say-hello]
 
-`Start()` にログを出力する呼び出しを追加してください。
+次のように、`Start()` にログ出力の呼び出しを追加します。
 
 ```csharp
 using UnityEngine;
@@ -57,44 +57,44 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-`Debug.Log(string)` は CVR のログ機能にバインドされています。Play Mode では Unity の Console に、ゲーム内では CVR のログに文字列が出力されます。
+`Debug.Log(string)` は CVR のログ機能にバインドされており、渡した文字列は Play Mode では Unity の Console に、ゲーム内では CVR のログに出力されます。
 
-## 手順 3：GameObject に追加する
+## 手順 3：GameObject へのスクリプトの追加 [#step-3-attach-to-a-gameobject]
 
-1. `GameObject > 3D Object > Cube` を選び、シーンに立方体を置いてください。
-2. 作成した立方体を選択してください。
-3. Inspector で Add Component をクリックし、`HelloWorld` を検索して追加してください。
+1. `GameObject > 3D Object > Cube` を選択し、シーンに立方体を追加します。
+2. 追加した立方体を選択します。
+3. Inspector の Add Component をクリックし、`HelloWorld` を検索して追加します。
 
-## 手順 4：コンテンツにディスクリプターを追加する
+## 手順 4：ディスクリプターの追加 [#step-4-wire-a-content-descriptor]
 
-アバター、プロップ、ワールドのルートにある GameObject には、`CCKWasmProjectDescriptor` が必要です。最初のテストにはプロップかワールドを使ってください。現行クライアントのアバタースクリプトは、アクセスチェックのある呼び出しで必ず例外をスローします。Unity の呼び出しのほとんどがこれに該当します（[権限](permissions.md#layer-2-the-script-context)を参照）。`Debug.Log` にはアクセスチェックがないので、このサンプル自体はアバターでも動きますが、次に試す処理は動かない可能性があります。
+アバター、プロップ、ワールドのいずれでも、ルートの GameObject には `CCKWasmProjectDescriptor` が必要です。最初のテストにはプロップかワールドを使います。現行クライアントでは、アバタースクリプトからアクセスチェックを伴う機能を呼び出すと必ず例外が発生し、Unity の API 呼び出しのほとんどがこれに該当するためです（[権限](permissions.md#layer-2-the-script-context)を参照）。`Debug.Log` にはアクセスチェックがないので、このサンプルはアバターでも動きますが、別の処理を試すとアクセスチェックで止まる可能性が高いです。
 
-1. コンテンツのルートを選択してください。
-2. Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor を選択してください。
-3. 設定はすべて既定値のままにしてください。ビルドプロセッサーが `WasmBehaviour` コンポーネントを自動で検出します。
+1. コンテンツのルートを選択します。
+2. Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor を選択します。
+3. すべての設定を既定値のままにします。ビルド時に、ビルドプロセッサーが `WasmBehaviour` コンポーネントを自動で検出します。
 
-`HelloWorld` を追加した GameObject がコンテンツのルートの子になっていなければ、子にしてください。
+`HelloWorld` を追加した GameObject がコンテンツのルートの子になっていなければ、ルートの子に移します。
 
-## 手順 5：ビルドする
+## 手順 5：CCK でのビルド [#step-5-build]
 
-通常の CCK の手順でビルドしてください。プロップの場合は `CVRSpawnable` を選んで Upload をクリックします。アバターとワールドの場合は、それぞれに対応するアップロードボタンを使ってください。初回ビルドでは Unity の Console に `Installing .NET SDK` と `Installing WASI SDK` の進行状況バーが表示され、セットアップに数分かかります。初回のセットアップ結果はキャッシュされるため、次回からは数秒でビルドが完了します。
+CCK の通常の手順でビルドします。プロップでは `CVRSpawnable` を選択して Upload をクリックし、アバターやワールドではそれぞれのアップロードボタンを使います。初回は Unity の Console に `Installing .NET SDK` と `Installing WASI SDK` の進行状況バーが表示され、セットアップが完了するまで数分かかります。このセットアップは初回だけで、ビルド環境はキャッシュされるため、以降は数秒でビルドが完了します。
 
-ビルド結果は `Assets/WasmModule.wasm` に出力されます。コンテンツのルートには、そのファイルを参照する `WasmVMAnchor` が追加されます。
+ビルドしたモジュールは `Assets/WasmModule.wasm` に出力され、そのファイルを参照する `WasmVMAnchor` がコンテンツのルートに追加されます。
 
-## 手順 6：ログを確認する
+## 手順 6：ログの確認 [#step-6-see-the-log]
 
-ビルドしたコンテンツがあるインスタンスに参加すると、CVR が WASM モジュールを読み込み、`Start` イベントを配信します。クライアントのログに次の行が表示されます。Play Mode で試した場合は、Unity の Console を確認してください。
+ビルドしたコンテンツがあるインスタンスに参加すると、CVR が WASM モジュールを読み込んで `Start` イベントを配信します。クライアントのログに次の行が出力されることを確認します。Play Mode で試した場合は、Unity の Console に出力されます。
 
 ```text
 Hello, world!
 ```
 
-## 次に読むページ
+## 関連ページ [#what-to-read-next]
 
-[WASM スクリプトの作成](authoring.md)では、一通りの作業手順とシリアライズ用の属性、ディスクリプターのフィールドを説明しています。[イベント](events.md)では、`Update` や `OnPlayerJoined`、トリガーなど、ほかに処理できるイベントを確認できます。[権限](permissions.md)では、一部の呼び出しが例外をスローする理由と、サンドボックスの制約に合わせたコードの書き方を説明しています。
+[WASM スクリプトの作成](authoring.md)では、作成からビルドまでの一連の手順に加え、シリアライズに使う属性とディスクリプターのフィールドを解説しています。`Update` や `OnPlayerJoined`、トリガーなど、ほかに処理できるイベントは[イベント](events.md)にまとまっています。一部の呼び出しで例外が発生する理由や、サンドボックスの制約に合わせたコードの組み立て方は[権限](permissions.md)で確認できます。
 
-[サンプル](/wasm/examples/)では、段階を追って一通りのレースシステムを作ります。スクリプトが大きくなっても処理を軽く保つには、[パフォーマンス](performance.md)を参照してください。
+[サンプル](/wasm/examples/)では、段階を追って一通りの機能を備えたレースシステムを作ります。スクリプトが大きくなっても処理を軽く保つ方法は、[パフォーマンス](performance.md)で確認できます。
 
-## うまくいかないときは
+## トラブルシューティング [#if-something-went-wrong]
 
-[トラブルシューティング](troubleshooting.md)では、初回ビルドのダウンロードが止まる、インポート済みに見える型で `error CS0103` が出る、`WasmAccessDeniedException` が発生する、コンパイルは通るのにエラーも出ず何も起きない、といった最初につまずきやすい問題を扱っています。
+[トラブルシューティング](troubleshooting.md)では、初回ビルド中にダウンロードが止まる、インポートしたはずの型で `error CS0103` が出る、`WasmAccessDeniedException` が発生する、コンパイルは通るのに実行時に何も起きずエラーも出ない、といった導入時によくある問題を扱います。

@@ -1,35 +1,35 @@
 ---
 title: "CVR Object Sync"
-description: "Synkronoi maailman objektin sijainnin, kierron ja tiedon siitä, kuka pitää objektia kädessään tai yllään, instanssin peliasiakkaiden välillä."
+description: "Synkronoi instanssin peliasiakkaiden välillä maailman objektin sijainnin ja kierron sekä tiedon siitä, kuka mahdollisesti pitää objektia kädessään tai yllään."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 sourceHash: "72949239d5ef"
 ---
 
-Lisää CVR Object Sync maailman objektiin, jolla ei ole [CVR Spawnable](cvr-spawnable) -komponenttia ja jonka sijainnin ja kierron haluat synkronoida verkossa. Jos objektilla on myös tarttumis- tai kiinnityskomponentti, synkronointi välittää tiedon siitä, kuka pitää sitä kädessään tai yllään.
+Lisää CVR Object Sync -komponentti maailman objektiin, jonka sijainti ja kierto on synkronoitava verkossa ja jolla ei ole [CVR Spawnable](cvr-spawnable) -komponenttia. Jos objektissa on myös tarttumis- tai kiinnityskomponentti, peli synkronoi lisäksi tiedon siitä, kuka on tarttunut objektiin tai kenellä se on yllään.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
 | `guid` | `string` | Objektin verkkotunniste, joka luodaan, kun komponentti lisätään (`Reset`). Inspectorissa sille on oma kenttä. Tunnisteen on oltava yksilöllinen maailman sisällä. |
 | `syncOwner` | `string` | Piilotettu Inspectorissa. Pelin nykyinen luokka ei käytä kenttää. |
 
-Inspector näyttää verkkotunnisteen ja huomautuksen siitä, että objektin sijainti ja kierto synkronoidaan.
+Inspectorissa näkyvät ainoastaan verkkotunniste ja ilmoitus objektin sijainnin ja kierron synkronoinnista.
 
-## Toiminta
+## Rekisteröinti ja synkronointi [#behaviour]
 
-Metodissa `Start` peli tekee kaksi asiaa.
+Peli valmistelee objektin synkronointia varten `Start`-metodissa.
 
-1. Lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin GameObjectiin, jos sillä ei vielä ole sellaista.
-2. Rekisteröi objektin pelin `SyncedObjectManager`-järjestelmään. Rekisteröinti ohitetaan, jos `guid` on tyhjä.
+1. Peli lisää [CVR Shared Physics Controller](cvr-shared-physics-controller) -komponentin GameObjectiin, jos komponentti puuttuu.
+2. Peli rekisteröi objektin `SyncedObjectManager`-järjestelmään, jos `guid` ei ole tyhjä.
 
-CVR Object Syncin synkronointirakenne kattaa vain sen oman objektin Transform-komponentin. Lapsiobjektit jäävät sen ulkopuolelle. Jos samassa GameObjectissa on [CVR Pickup Object](cvr-pickup-object) tai [CVR Attachment](cvr-attachment), erillinen paikka synkronoi tiedon siitä, kuka pitää objektia kädessään tai yllään. Jos synkronointirakennetta ei voi luoda, peli kirjaa lokiin `<name> cannot be synced: <reason>` ja objekti jää paikalliseksi.
+Synkronointirakenne kattaa hierarkiasta vain CVR Object Sync -komponentin oman GameObjectin Transform-komponentin. Jos samassa GameObjectissa on [CVR Pickup Object](cvr-pickup-object)- tai [CVR Attachment](cvr-attachment) -komponentti, synkronointirakenteeseen lisätään paikka tiedolle siitä, kuka on tarttunut objektiin tai kenellä se on yllään. Jos rakenteen luominen epäonnistuu, peli kirjaa lokiin viestin `<name> cannot be synced: <reason>` ja objekti jää paikalliseksi.
 
-Objekti poistaa rekisteröintinsä, kun se tuhotaan.
+Objekti poistaa itsensä rekisteristä tuhoutuessaan.
 
-## Ajonaikaiset jäsenet
+## Ajonaikaiset jäsenet [#runtime-members]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
@@ -37,12 +37,12 @@ Objekti poistaa rekisteröintinsä, kun se tuhotaan.
 | `SyncedBy` | `string` | Objektia parhaillaan ohjaavan käyttäjän tunniste tai tyhjä arvo. Peli asettaa arvon. |
 | `tasks` | `List<CVRObjectSyncTask>` | Pelin lista ylimääräisistä synkronointitehtävistä. CCK-komponentti ei serialisoi listaa, joten se on tyhjä lähetetyssä sisällössä. |
 
-Tyypin `CVRObjectSyncTask.TaskType` arvot ovat `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) ja `VariableBufferValue` (7).
+Luettelotyyppi `CVRObjectSyncTask.TaskType` määrittää arvot `Position` (1), `Rotation` (2), `ActivityState` (3), `PickupOwner` (4), `AnimatorParameter` (5), `AnimatorAnimationProgress` (6) ja `VariableBufferValue` (7).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Movement Parent](cvr-movement-parent).
+Katso myös sivut [CVR Pickup Object](cvr-pickup-object), [CVR Shared Physics Controller](cvr-shared-physics-controller), [CVR Variable Buffer](cvr-variable-buffer) ja [CVR Movement Parent](cvr-movement-parent).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` ja `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` ovat kirjastossa `Assembly-CSharp.dll`.
+Tyypit `ABI.CCK.Components.CVRObjectSync`, `ABI.CCK.Components.CVRObjectSyncTask` ja `ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` on määritelty kirjastossa `Assembly-CSharp.dll`.

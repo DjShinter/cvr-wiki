@@ -1,16 +1,18 @@
 ---
 title: ビジュアルノベル／ストーリーボード
-description: 会話を１文字ずつ表示し、２つの選択肢で話を分岐させる、ワールド向けの小さなビジュアルノベルエンジンです。
+description: 会話文を 1 文字ずつ表示し、2 つの選択肢で物語を分岐させる仕組みを備えた、ワールド向けの簡易ビジュアルノベルエンジンです。
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-ワールド内でビジュアルノベルやストーリーボードを作るときに使える、小さな会話エンジンです。物語は Inspector で編集する `DialogNode` 構造体の配列で組み立てます。各ノードには話者、会話文、通常の遷移先ノード、２つの選択肢の文言とそれぞれの遷移先インデックスを設定できます。スクリプトは会話文を１文字ずつ表示し終えると、現在のノードに選択肢がある場合は２択パネルを、なければ先に進むボタンを表示します。処理はすべてシーン内でローカルに完結し、ストレージやネットワーク通信は使いません。
+ワールド内のビジュアルノベルやストーリーボードに使える、分岐付きの会話エンジンです。物語は `DialogNode` 構造体の配列として Inspector で編集し、ノードごとに話者、会話文、既定の遷移先、2 つの選択肢の文言とそれぞれの遷移先インデックスを設定します。
 
-## シーンの設定
+会話文を 1 文字ずつ表示し終えると、現在のノードに選択肢が設定されている場合は 2 つの選択肢を並べたパネルが、設定されていない場合は先に進むボタンが表示されます。会話の処理は各クライアントのシーン内で完結し、ストレージやネットワーク通信は使いません。
 
-ワールド内に Canvas を作成し、次の要素を用意してください。
+## シーンの設定 [#scene-setup]
+
+ワールド内の Canvas に、以下の要素を配置します。
 
 | 要素 | 用途 |
 | --- | --- |
@@ -19,9 +21,9 @@ sourceHash: "5f00569b5a63"
 | `continuePanel` | 先へ進む（`Advance`）ボタンです（`onClick` → `OnAdvanceClicked`）。 |
 | `choicePanel` | `choiceALabel`、`choiceBLabel` のラベルが付いた２つのボタンです。それぞれ `OnChoiceAClicked`、`OnChoiceBClicked` に接続します。 |
 
-ワールドのルートに `VisualNovel` コンポーネントを追加し、`nodes[]` 配列に物語を組み立ててください。各エントリーの `speaker` と `text` を入力し、一本道で進む場合は `nextDefault`、分岐させる場合は `choiceA`、`choiceAGoto`、`choiceB`、`choiceBGoto` を設定します。
+ワールドのルートに `VisualNovel` コンポーネントを追加し、`nodes[]` に会話ノードを並べて物語を組み立てます。各ノードに `speaker` と `text` を入力したうえで、選択肢を出さずに進める場合は `nextDefault`、選択肢で分岐させる場合は `choiceA`、`choiceAGoto`、`choiceB`、`choiceBGoto` を設定します。
 
-## ノードの構造
+## ノードの構造 [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +39,7 @@ public partial struct DialogNode
 }
 ```
 
-Unity の Inspector には、次のようにノードを入力します。
+以下は、Unity の Inspector で設定する会話ノードの例です。
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +50,7 @@ Unity の Inspector には、次のようにノードを入力します。
 ...
 ```
 
-## コードの要点
+## コードの要点 [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,27 +64,27 @@ void Update()
 }
 ```
 
-`OnAdvanceClicked` は、文字を表示している途中なら残りを一度に表示し、全文が表示済みなら `nextDefault` に進みます。`OnChoiceAClicked` と `OnChoiceBClicked` は、それぞれ指定されたインデックスのノードに移動します。ボタンから UnityEvent 経由で呼び出すため、３つとも `public` で、`[ExternallyVisible]` が付いています。
+`OnAdvanceClicked` が呼ばれた時点で会話文の表示が途中なら残りの文字を一度に表示し、全文が表示されていれば `nextDefault` で指定したノードに進みます。`OnChoiceAClicked` と `OnChoiceBClicked` は、それぞれの選択肢に設定された遷移先インデックスのノードに進みます。ボタンから UnityEvent 経由で呼び出せるよう、3 つのメソッドはいずれも `public` にし、`[ExternallyVisible]` を付けています。
 
-`DialogNode` は文字列を保持するため、CCK のソースジェネレーターがシリアライズ用のコードを生成します。生成されたコードを組み込めるよう、`partial` として宣言してください。
+`DialogNode` には文字列のフィールドがあるため、CCK のソースジェネレーターがシリアライズ用のコードを生成します。そのコードを同じ型の定義に組み込めるように、`partial` で宣言します。
 
-ソースコードは `examples/world/VisualNovel.cs` です。
+スクリプトの実装は `examples/world/VisualNovel.cs` で確認できます。
 
-## ヒントとよくあるミス
+## 実装上の注意点 [#tips-and-common-mistakes]
 
-会話はすべて、Inspector で１つの `DialogNode[]` にまとめて設定してください。こうすれば、実行時に会話データを解析したり、ノードごとにファイルを読み込んだりせずに済みます。静的なアセットを実行時に `FileStorage` から読み込むと、ユーザーの許可が必要になり、読み込みごとにホスト呼び出しが発生します。
+会話データをすべて Inspector で 1 つの `DialogNode[]` にまとめておけば、実行時にデータを解析したり、ノードごとにファイルを読み込んだりする必要がありません。こうした静的なアセットでも、実行時に `FileStorage` から読み込む場合は、ユーザーの許可が必要になり、読み込みのたびにホスト呼び出しが発生します。
 
-文字を表示するタイミングには `Time.time` を使います。`Update` で、記録済みの `revealStartTime` からの経過時間を求めます。処理は軽く、セッション中に多少ずれても会話の表示速度には問題ありません。`StartCoroutine` はバインドされていないので、ここでは Unity のコルーチンを使えません。文字を表示している間は、`Substring` が毎フレーム１回、文字列を確保します。この程度なら問題ありませんが、追加の文字列の確保は避けてください。
+文字を表示するタイミングは `Time.time` をもとに決めます。`Update` で記録済みの開始時刻 `revealStartTime` からの経過時間を求めるだけなので、処理の負荷は小さく済みます。会話文を表示する用途では、セッション中にタイミングが多少ずれても支障はありません。`StartCoroutine` は公開 API に含まれていないため、ここでは Unity のコルーチンは使えません。会話文を 1 文字ずつ表示している間は、`Substring` が毎フレーム 1 回、文字列用のメモリを確保します。この頻度なら問題ありませんが、それ以上の文字列の確保は避けます。
 
-`currentIndex` に `[WasmSerialized]` を付けると、テスト時に Inspector で開始ノードを指定できます。無効なインデックスを指定するとエラーが出ずに何も起きないので、移動前に `nextDefault`、`choiceAGoto`、`choiceBGoto` が `nodes.Length` の範囲内か確認してください。
+`currentIndex` に `[WasmSerialized]` を付けておくと、テスト時に Inspector で開始ノードを指定できます。遷移先インデックスが無効だとエラーが出ないまま同じノードに留まるため、遷移する前に `nextDefault`、`choiceAGoto`、`choiceBGoto` が有効なインデックスかどうかを `nodes.Length` と照らし合わせて確認します。
+80:
+81:物語をユーザーごとに分岐させる場合、ユーザー名は変わることがあるため、`Player.GetUsername()` はユーザーの識別に使いません。セーブデータをユーザーごとに管理するには、`Player.GetUserId()`（`AccessUserIdentity` 権限が必要）でユーザーを識別するか、そのままユーザーごとに保存できる `FileStorage` を使います。
 
-ユーザーごとに話を分岐させる場合、ユーザー名は変わるので `Player.GetUsername()` を識別に使わないでください。セーブデータをユーザーごとに管理するには `Player.GetUserId()`（`AccessUserIdentity` 権限が必要）を使うか、そのままユーザーごとに保存できる `FileStorage` を使ってください。
+## バリデーター [#validator]
 
-## バリデーター
+[バリデーター](../../validator.mdx) では、コンテキストに **World** を選び、`VisualNovel.cs` を貼り付けます。会話の処理は各クライアントで完結するため、このスクリプトではゲームイベントを定義していません。
 
-[バリデーター](../../validator.mdx) に `VisualNovel.cs` を貼り付け、**World** コンテキストを選択してください。会話の処理はローカルで完結するので、このスクリプトはゲームイベントを定義しません。
-
-## 応用
+## 拡張例 [#extending-it]
 
 | 拡張 | 実装方法 |
 | --- | --- |
@@ -92,7 +94,7 @@ void Update()
 | フラグによる分岐 | 状態を保持する `bool[] flags` を追加し、条件に応じて `goto` で遷移先を切り替える処理を `TakeChoice` に加えます。 |
 | リッチテキスト | TMP では文中にタグを書けるので、ノードのテキストに `<color>` や `<b>` を入れて、単語ごとに見た目を変えられます。 |
 
-## ソースコード全文
+## ソースコード全文 [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +211,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## 関連ページ
+## 関連ページ [#related]
 
-進行状況を保存する場合は [ファイルストレージ](../../file-storage.md) を参照してください。コルーチンの代わりに使えるイベントは [イベント](../../events.md) に載っています。
+進行状況の保存を追加する場合は [ファイルストレージ](../../file-storage.md) が参考になります。コルーチンの代わりに使えるイベントは [イベント](../../events.md) で確認できます。

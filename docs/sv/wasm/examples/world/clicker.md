@@ -1,20 +1,22 @@
 ---
 title: Klickspel
-description: Ett klickspel för en spelare där objekt i världens scen låses upp när räknaren når olika tröskelvärden.
+description: Ett klickspel för en spelare där antalet klick avgör när objekt i världsscenen låses upp.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-En knapp ökar en räknare. När räknaren når ett inställt tröskelvärde visas motsvarande `GameObject`, till exempel en piedestal, en dekoration eller en dörr. Allt tillstånd är lokalt, så varje spelare har sin egen räknare. Du ställer in upplåsningsnivåerna i Inspector. Tillståndet ligger i fält märkta med `[WasmSerialized]` och HUD uppdateras bara när tillståndet ändras.
+Varje tryck på knappen ökar räknaren, och varje gång den når ett inställt tröskelvärde visas motsvarande `GameObject`, till exempel en piedestal, en dekoration eller en dörr. Tillståndet är helt lokalt och synkroniseras inte över nätverket, så varje spelare har sin egen räknare.
 
-## Förbered scenen
+Tabellen med upplåsningsnivåer ställs in i Inspector. Spelets tillstånd ligger i fält märkta med `[WasmSerialized]`, och HUD uppdateras bara när tillståndet ändras.
 
-Skapa en Canvas i världen med två knappar, ”Klicka” (`onClick` → `OnClicked`) och ”Återställ” (`onClick` → `OnResetClicked`), samt två `TextMeshProUGUI` med namnen `countLabel` och `hintLabel`.
+## Scenkonfiguration [#scene-setup]
 
-Lägg till en `Clicker`-komponent på världens rotobjekt, koppla de två TMP-fälten och fyll i arrayen `tiers[]` i Inspector. Varje nivå har en referens till det `GameObject` som ska visas, ett tröskelvärde och en etikett som spelaren kan läsa. Låt nivåernas GameObjects vara inaktiva från början. Skriptet aktiverar dem när räknaren når respektive tröskelvärde.
+Skapa en Canvas i världsscenen och lägg till knapparna ”Klicka” (`onClick` → `OnClicked`) och ”Återställ” (`onClick` → `OnResetClicked`). Lägg också till två komponenter av typen `TextMeshProUGUI` med namnen `countLabel` och `hintLabel`.
 
-## Kod
+Placera komponenten `Clicker` på världens rotobjekt, koppla de två TMP-fälten och fyll i arrayen `tiers[]` i Inspector. Varje upplåsningsnivå anger vilket `GameObject` som ska aktiveras, vilket tröskelvärde som gäller och vilken etikett spelaren ska få se. Låt objekten vara inaktiva från början, så aktiverar skriptet dem när räknaren når respektive tröskelvärde.
+
+## Kodutdrag [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +48,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Koden finns i `examples/world/Clicker.cs`.
+Källfilen är `examples/world/Clicker.cs`.
 
-`Tier` är en `[Serializable]`-struktur med ett `GameObject` och en `string`. CCK:s kodgenerator tar därför fram serialiseringskod för strukturen. Deklarera sådana nästlade typer som `partial` så att den genererade delen kan ingå i samma typ.
+Eftersom `Tier` är en struktur märkt med `[Serializable]` som innehåller ett `GameObject` och en `string`, genererar CCK serialiseringskod för den. Sådana nästlade typer behöver deklareras som `partial` för att den genererade delen ska kunna ingå i samma typ.
 
-## Tips och vanliga misstag
+## Tips och vanliga misstag [#tips-and-common-mistakes]
 
-Låt `count` vara märkt med `[WasmSerialized]` så att startvärdet från Inspector följer med till körtid. Lägg upp nivåerna i Inspector så att du kan dra in objekten i tabellen direkt.
+När `count` är märkt med `[WasmSerialized]` följer startvärdet från Inspector med när skriptet körs. Poängen med tabellen är att objekten kan dras in direkt i Inspector, så upplåsningsnivåerna ställs in där i stället för att skapas av kod vid körning.
 
-Ändra bara scenen när upplåsningsnivån ändras. Att gå igenom arrayen vid varje klick kostar lite i modulen, och anropen till `SetActive` körs bara när `newUnlocked` skiljer sig från `unlockedIndex`. Det blir ett `SetActive(...)` per nivåbyte. En stränginterpolering per händelse räcker och ryms inom budgeten även vid tusentals klick per sekund. Du behöver ingen `StringBuilder` per klick.
+Det räcker att uppdatera scenen när upplåsningsnivån ändras. Att gå igenom arrayen vid varje klick kräver lite arbete i modulen, och anropen till `SetActive` görs först när `newUnlocked` skiljer sig från `unlockedIndex`. Det blir alltså ett `SetActive(...)` per nivåbyte. En `StringBuilder` behövs inte för varje klick, eftersom en stränginterpolering per händelse ryms inom budgeten även vid tusentals klick per sekund.
 
-Om du vill spara framstegen skriver du `count` till `FileStorage` vid återställning, vid upplåsning eller efter en kort stunds inaktivitet, som i [Idle-spel](idle.md). Synkronisera räknaren över nätverket bara om du har ett flerspelarläge. I klickspel brukar framstegen vara personliga, och nätverkssynkronisering kräver att du bestämmer vem som har skrivrätt.
+Om du vill spara framsras mellan sessioner kan `count` sparas via `FileStorage` vid återställning, vid upplåsning eller efter en kort stunds inaktivitet, som i exemplet [Idle-spel](idle.md). Då slipper skriptet skriva till fil vid varje klick. Räknaren bör bara synkroniseras över nätverket i flerspelarläge, eftersom framstegen i ett klickspel vanligtvis är individuella och synkroniseringen kräver att skrivrätten hanteras.
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
-Klistra in `Clicker.cs` i [Skriptvalideraren](../../validator.mdx) med kontexten **World**. Skriptet fungerar också på en prop eftersom det bara använder funktioner som finns i båda kontexterna.
+Klistra in `Clicker.cs` i [Skriptvalideraren](../../validator.mdx) och välj **World**. Eftersom ingen av funktionerna kräver en värld kan skriptet även köras på en prop.
 
-## Bygg vidare
+## Möjliga utbyggnader [#extending-it]
 
-En automatisk klickfunktion som ökar räknaren över tid är ett första steg mot ett [idle-spel](idle.md). Om uppgraderingar ska kosta något drar du av kostnaden från `count` när en uppgradering låses upp och lägger tillbaka den vid återställning. För ljudåterkoppling lägger du till ett barnobjekt med `AudioSource` och spelar upp ett ljudklipp i `OnClicked` (`AudioSource.Play()` har en bindning).
+En funktion som automatiskt ökar räknaren över tid är ett steg mot ett [idle-spel](idle.md). För uppgraderingar med en kostnad dras beloppet från `count` när uppgraderingen låses upp och läggs tillbaka vid återställning. Ljudåterkoppling kan läggas till med ett barnobjekt med `AudioSource` och ett ljudklipp som spelas upp i `OnClicked` via den bundna metoden `AudioSource.Play()`.
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 ```csharp
 using TMPro;

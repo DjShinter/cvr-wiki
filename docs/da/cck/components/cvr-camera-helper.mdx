@@ -1,46 +1,46 @@
 ---
 title: "CVR Camera Helper"
-description: "Giver et kamera mulighed for at skifte til erstatningsshadere og gemme op til ét skærmbillede i sekundet."
+description: "Lader et kamera skifte erstatningsshader og gemme højst ét skærmbillede pr. sekund."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
 sourceHash: "a0519e30fce9"
 ---
 
-Med CVR Camera Helper kan et kamera gengive billedet med en erstatningsshader og gemme skærmbilleder fra sin rendertekstur i galleriet. Komponenten er beregnet til håndholdte kameraer. Den kan kun gemme billeder, mens den lokale spiller holder det overordnede gribbare objekt.
+CVR Camera Helper lader et kamera rendere med en erstatningsshader og gemme skærmbilleder fra kameraets rendertekstur i galleriet. Funktionen er beregnet til håndholdte kameraer, så skærmbilleder kun kan gemmes, mens den lokale spiller holder det overordnede gribbare objekt.
 
-<Badge text="Tilladt på avatarer, props og i verdener" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn                   | Type           | Standardværdi | Beskrivelse |
 |------------------------|----------------|---------|-------------|
-| `cam`                  | `Camera`       |         | Kamera til gengivelse og skærmbilleder. Påkrævet. |
-| `setAsMirroringCamera` | `bool`         | `false` | Markerer kameraet som spejlkamera. Feltet læses ingen steder i klassen. |
-| `replacementShaders`   | `List<Shader>` | tom     | Shadere, du kan skifte til via `selectedShader`. |
-| `selectedShader`       | `int`          | `-1`    | Indeks i `replacementShaders`. Med `-1` går kameraet tilbage til sine egne shadere. |
+| `cam`                  | `Camera`       |         | Det påkrævede kamera til rendering og skærmbilleder. |
+| `setAsMirroringCamera` | `bool`         | `false` | Angiver, at kameraet er et spejlkamera. Klassen bruger ikke værdien. |
+| `replacementShaders`   | `List<Shader>` | tom     | De erstatningsshadere, som kan vælges via `selectedShader`. |
+| `selectedShader`       | `int`          | `-1`    | Indekset for den valgte shader i `replacementShaders`. Værdien `-1` får kameraet til at bruge sine egne shadere igen. |
 
-## Metoder
+## Metoder [#methods]
 
 | Navn                                      | Beskrivelse |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Gemmer `cam.targetTexture` med `CVRPlatformGalleryHelper.TakePicture` og viser beskeden "Taking screenshot" på HUD'en. Scripts kan kalde metoden (`AvailableToScripting`, på klienten, kun for eget indhold). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Metode til animationshændelser. `AnimationEventsHelper.CanExecute` afgør, om kaldet må udføres. |
+| `TakeScreenshot()`                        | Gemmer `cam.targetTexture` via `CVRPlatformGalleryHelper.TakePicture` og viser HUD-beskeden »Taking screenshot«. Scripts kan kalde metoden på klienten for eget indhold (`AvailableToScripting`). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Giver animationshændelser adgang til funktionen, når `AnimationEventsHelper.CanExecute` tillader kaldet. |
 
-## Sådan virker komponenten
+## Skærmbilleder og shaderskift [#behaviour]
 
-`TakeScreenshot()` virker kun, når alle tre betingelser er opfyldt.
+`TakeScreenshot()` gemmer kun et skærmbillede, når alle tre betingelser nedenfor er opfyldt.
 
-1. `cam` er tildelt og har en `targetTexture`.
-2. Der er gået mindst ét sekund siden sidste skærmbillede. Tælleren stiger i `Update` og nulstilles, når kameraet tager et billede.
-3. Der er en `CVRPickupObject` på dette spilobjekt eller et overordnet objekt, og den lokale spiller holder det. Komponenten slår det op én gang i `Start`.
+1. Der er tilknyttet et kamera i `cam`, og det har en `targetTexture`.
+2. Der er gået mindst ét sekund siden det seneste skærmbillede. Komponenten tæller tiden op i `Update` og nulstiller tælleren, når den tager et billede.
+3. Der sidder en `CVRPickupObject` på komponentens GameObject eller et af dets overordnede objekter, og den lokale spiller holder det gribbare objekt. Komponenten finder referencen én gang i `Start`.
 
-Ved hvert kald til `Update` anvender komponenten `replacementShaders[selectedShader]` med `SetReplacementShader`, hvis indekset er gyldigt. Den kalder `ResetReplacementShader`, når `selectedShader` er `-1`.
+I hvert `Update` anvender komponenten `replacementShaders[selectedShader]` via `SetReplacementShader`, hvis indekset er gyldigt. Den kalder `ResetReplacementShader`, hvis `selectedShader` står til `-1`.
 
-Funktionerne er implementeret i spillet. CCK-versionen af klassen indeholder kun felterne og en tom `TakeScreenshot()`.
+Spillets version af klassen implementerer funktionerne ovenfor, mens CCK-versionen kun indeholder felterne og en tom `TakeScreenshot()`.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) og [CVR Pickup Object](cvr-pickup-object).
+Se også [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) og [CVR Pickup Object](cvr-pickup-object).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRCameraHelper` i `Assembly-CSharp.dll`.

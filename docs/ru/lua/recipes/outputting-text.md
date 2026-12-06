@@ -1,13 +1,13 @@
 ---
-title: "Как вывести текст в интерфейс"
-description: "Задайте из Lua текст в компонентах TextMeshPro, TextMeshProUGUI или устаревшем UI Text."
+title: "Вывод текста в интерфейсе"
+description: "Запись текста из Lua в компоненты TextMeshPro, TextMeshProUGUI или устаревший UI Text."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Чтобы вывести текст из скрипта, привяжите текстовый GameObject под именем `textGameObject`, получите по имени его компонент `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` или `UnityEngine.UI.Text` и задайте свойство `text`. Текстовый объект должен находиться внутри собственного контента скрипта. Запись во внешний контент запрещена.
+Для вывода текста привяжите игровой объект с текстовым компонентом под именем `textGameObject`, найдите на нём компонент по полному имени типа (`TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` или `UnityEngine.UI.Text`) и задайте значение свойства `text`. Игровой объект должен входить в собственный контент скрипта, поскольку запись за его пределами запрещена.
 
-## TextMeshPro (без Canvas)
+## TextMeshPro (без Canvas) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (с Canvas)
+## TextMeshPro (с Canvas) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Устаревший Unity UI Text (не рекомендуется)
+## Устаревший Unity UI Text (не рекомендуется) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

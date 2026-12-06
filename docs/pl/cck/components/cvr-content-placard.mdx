@@ -1,25 +1,25 @@
 ---
 title: "CVR Content Placard"
-description: "Komponent świata, który tworzy w grze kartę awatara, rekwizytu, świata, grupy lub profilu na podstawie identyfikatora GUID."
+description: "Umieszcza w świecie kartę zawartości wskazanej identyfikatorem GUID. Na karcie może się znaleźć avatar, prop, świat, grupa lub profil."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-CVR Content Placard umieszcza w twoim świecie kartę, na której gracze mogą obejrzeć awatar, rekwizyt, świat, grupę lub profil i skorzystać z dostępnych akcji. Dodaj `CVRContentPlacard`, wybierz typ zawartości i wklej identyfikator GUID. Podczas działania gry karta pojawi się jako obiekt potomny tego obiektu GameObject.
+CVR Content Placard umieszcza w świecie kartę, na której gracze mogą obejrzeć avatar, prop, świat, grupę lub profil i skorzystać z działań dostępnych dla danej zawartości. Dodaj `CVRContentPlacard`, wybierz typ zawartości i wklej jej identyfikator GUID. W grze karta pojawi się jako obiekt podrzędny obiektu GameObject z tym komponentem.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-Komponent pojawił się w CCK 4.0.2 i zastąpił wycofane znaczniki [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) i [Spawnable Pickup Marker](spawnable-pickup-marker). W panelu Inspector obu znaczników jest przycisk, który zamienia je na kartę. Sama karta jest prefabem gry. Twój obiekt GameObject określa tylko jej położenie i wyświetlaną zawartość. Gizmo sceny pokazuje, ile miejsca zajmuje karta. To ramka w kolorze magenta o wymiarach 1 × 1,5 jednostki z punktem odniesienia pośrodku dolnej krawędzi.
+Komponent wprowadzono w CCK 4.0.2 jako zamiennik przestarzałych znaczników [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) i [Spawnable Pickup Marker](spawnable-pickup-marker), które można przekonwertować na kartę przyciskiem w panelu Inspector. Gra korzysta z własnego prefabu karty, a obiekt GameObject z komponentem określa jedynie jej położenie i wyświetlaną zawartość. Obszar, który zajmie karta, wyznacza gizmo na scenie w postaci ramki w kolorze magenta o wymiarach 1 × 1,5 jednostki, z punktem odniesienia pośrodku dolnej krawędzi.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType` | `Avatar` | Typ zawartości wskazywanej przez `guid`. Etykieta w panelu Inspector to Content Type. |
 | `guid` | `string` | puste | GUID wyświetlanej zawartości. Jeśli wartość nie jest prawidłowym identyfikatorem GUID, panel Inspector pokazuje błąd. |
 
-### PlacardContentType
+### Typ PlacardContentType [#placardcontenttype]
 
 | Wartość | Znaczenie |
 |-----------|----------------------|
@@ -29,9 +29,9 @@ Komponent pojawił się w CCK 4.0.2 i zastąpił wycofane znaczniki [CVR Avatar 
 | `Group` | Grupa |
 | `Profile` | Profil użytkownika |
 
-## Metody publiczne
+## Metody publiczne [#public-methods]
 
-Wszystkie te metody są publiczne, więc możesz je wywoływać ze zdarzeń UnityEvent i ze skryptów.
+Zarówno zdarzenia UnityEvent, jak i skrypty mogą wywoływać te metody, ponieważ wszystkie są publiczne.
 
 | Metoda | Opis |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
@@ -45,20 +45,20 @@ Wszystkie te metody są publiczne, więc możesz je wywoływać ze zdarzeń Unit
 | `PrimaryAction()` | Wykonuje główną akcję karty, tak jak po naciśnięciu jej głównego przycisku. |
 | `OpenDetails()` | Otwiera widok szczegółów wyświetlanej zawartości. |
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Start` gra tworzy instancję prefabu karty jako obiekt potomny twojego obiektu GameObject i ustawia na niej `contentType` i `guid`.
+W `Start` gra tworzy instancję prefabu karty jako obiekt podrzędny obiektu GameObject z komponentem, po czym stosuje ustawienia `contentType` i `guid`.
 
-Jeśli karta wciąż pobiera poprzednią zawartość, `TrySetContent` zwraca `false` i zapisuje ostrzeżenie w logu. Zachowaj odstęp między zmianami. Prawidłowy GUID przed zapisaniem przyjmuje standardowy format z małymi literami i łącznikami.
+Dopóki karta pobiera poprzednią zawartość, `TrySetContent` zwraca `false` i zapisuje ostrzeżenie w logu, dlatego między zmianami trzeba zachować odstęp. Przed zapisaniem prawidłowego identyfikatora GUID gra sprowadza go do postaci z małymi literami i łącznikami.
 
-Jeśli obiekt GameObject pozostanie nieaktywny przez około 67 sekund, gra czyści kartę, żeby zwolnić jej dane. Po ponownym włączeniu obiektu uzupełnia kartę na podstawie zapisanego typu i identyfikatora GUID.
+Gdy obiekt GameObject jest nieaktywny przez około 67 sekund, gra opróżnia kartę, aby zwolnić jej dane. Po ponownej aktywacji obiektu odtwarza zawartość karty na podstawie zapisanego typu i identyfikatora GUID.
 
-W CCK te metody mają puste implementacje. Działają dopiero w grze.
+W CCK metody mają puste implementacje, a właściwe działanie jest dostępne w grze.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker).
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) i [CVR Portal Marker](cvr-portal-marker)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRContentPlacard` w `Assembly-CSharp.dll` oraz `ABI.CCK.Components.CCK_CVRContentPlacardEditor` w `Assembly-CSharp-Editor.dll`.

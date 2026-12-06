@@ -1,25 +1,25 @@
 ---
 title: "CVR Translatable"
-description: "Vaihtaa tekstin, TextMeshPro-tekstin, äänileikkeen tai GameObjectin pelaajan kielen mukaan. Nykyisen peliversion sisältösuodatin poistaa komponentin."
+description: "Valitsee tekstin, TextMeshPro-tekstin, äänileikkeen tai GameObjectin pelaajan kielen mukaan, mutta nykyisen peliversion sisältösuodatin poistaa komponentin."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-CVR Translatable sisältää eri kieliversiot tavallisesta tekstistä, TextMeshPro-tekstistä, äänileikkeestä tai GameObjectista ja valitsee niistä pelaajan pelikieltä vastaavan version. Nykyisessä peliversiossa komponenttia ei voi käyttää, koska sille ei ole sääntöä sisältösuodattimessa ja peli poistaa sen sisällön latautuessa.
+CVR Translatableen voi tallentaa tavallisen tekstin, TextMeshPro-tekstin, äänileikkeen tai GameObjectin eri kieliversiot. Komponentti valitsee niistä pelaajan pelikieltä vastaavan version. Komponentti ei ole käytettävissä nykyisessä peliversiossa, sillä sisältösuodattimessa ei ole sille sääntöä ja peli poistaa sen sisällön latautuessa.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ei sallittu" variant="caution" />
 
-:::caution[Removed on load]
-Pelin sisältösuodattimessa ei ole sääntöä komponentille `CVRTranslatable`. Peli poistaa komponentit, joille ei ole sääntöä, kun se lataa avatareja, esineitä ja maailmoja. Komponentti näkyy yhä CCK:n valikossa, eikä sillä ole `Deprecated`-merkintää. Nykyisessä peliversiossa sillä ei ole vaikutusta.
+:::caution[Komponentin poisto latauksen yhteydessä]
+Kun peli lataa avatarin, propin tai maailman, se poistaa komponentit, joille ei ole sääntöä sisältösuodattimessa. `CVRTranslatable` kuuluu näihin komponentteihin. Se on yhä CCK:n valikossa ilman `Deprecated`-merkintää, mutta nykyisessä peliversiossa sillä ei ole vaikutusta.
 :::
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
 | `Translatables` | `List<ObjectTranslatable_t>` | Yksi merkintä kutakin käännettävää kohdetta kohti. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -30,9 +30,9 @@ Pelin sisältösuodattimessa ei ole sääntöä komponentille `CVRTranslatable`.
 | `Source` | `AudioSource` | | Äänilähde tyypille `AudioClip`. |
 | `FallbackLanguage` | `string` | `en` | Varakieli, jota käytetään, jos pelaajan kielelle ei ole käännöstä. |
 
-Tyyppi `TextMeshPro` ja kenttä `TmpText` ovat CCK:ssa käytettävissä vain, kun käännössymboli `CCK_ADDIN_TRANSLATABLE_TMP` on määritetty.
+CCK sisältää tyypin `TextMeshPro` ja kentän `TmpText` vain, jos käännössymboli `CCK_ADDIN_TRANSLATABLE_TMP` on määritetty.
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -41,9 +41,9 @@ Tyyppi `TextMeshPro` ja kenttä `TmpText` ovat CCK:ssa käytettävissä vain, ku
 | `Clip` | `AudioClip` | | Äänileike tyypille `AudioClip`. |
 | `Object` | `GameObject` | | Objekti tyypille `GameObject`. |
 
-## Toiminta pelissä
+## Toiminta pelissä [#game-side-behaviour]
 
-Pelin luokassa on yhä kieliversion valintalogiikka. Se etsii jokaiselle kohteelle pelaajan kieltä vastaavan kieliversion ja käyttää kieltä `FallbackLanguage`, jos vastaavaa versiota ei löydy. Se ottaa kieliversion käyttöön kohteen tyypin mukaan.
+Pelin luokassa on edelleen kieliversion valintaan tarvittava koodi. Luokka etsisi jokaiselle kohteelle pelaajan pelikieltä vastaavan version ja käyttäisi `FallbackLanguage`-kentän varakieltä, jos sopivaa versiota ei löydy. Se, miten luokka ottaisi version käyttöön, riippuu kohteen tyypistä.
 
 | `Type` | Toiminto |
 |--------|----------|
@@ -51,6 +51,6 @@ Pelin luokassa on yhä kieliversion valintalogiikka. Se etsii jokaiselle kohteel
 | `AudioClip` | Asettaa valitun äänileikkeen kenttään `Source` käynnistämättä toistoa. |
 | `GameObject` | Aktivoi valitun kieliversion objektin ja poistaa muut käytöstä. |
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRTranslatable` tiedostossa `Assembly-CSharp.dll` ja `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` tiedostossa `Assembly-CSharp-Editor.dll`.
+Komponentin luokka on `ABI.CCK.Components.CVRTranslatable` kokoonpanossa `Assembly-CSharp.dll`, ja sen editoriluokka on `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.

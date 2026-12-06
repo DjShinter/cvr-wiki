@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "在你的世界加载时，创建一个通往指定 GUID 所对应世界的常驻传送门。"
+description: "世界加载时创建常驻传送门，通往 GUID 指定的另一个世界。"
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-把 CVR Portal Marker 放到你的世界里，再填入另一个世界的 GUID。你的世界加载时，游戏就会在标记处打开一个通往目标世界的常驻传送门。
+在世界中放置 CVR Portal Marker，并填入目标世界的 GUID。世界加载时，游戏便会在标记所在位置打开一扇通往目标世界的常驻传送门。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |---|---|---|
-| `worldGUID` | `string` | 目标世界的 GUID。你可以在目标世界的 [CVR Asset Info](cvr-asset-info) 中找到它。 |
+| `worldGUID` | `string` | 填入目标世界的 GUID，可在该世界的 [CVR Asset Info](cvr-asset-info) 中查到。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-游戏在 `Start` 时调用 `CVRPortalManager.CreateWorldPortal`，传入标记的变换和 `worldGUID`，并使用默认的传送门类型和版本。传送门的位置和旋转与标记一致。
+游戏在 `Start` 时调用 `CVRPortalManager.CreateWorldPortal`，根据标记的变换和 `worldGUID` 创建传送门。传送门沿用默认类型和版本，位置与朝向均与标记一致。
 
-为了方便你摆放标记，编辑器会在其底部画一个品红色的线框立方体，并在上方一米处画一个线框球体。两者都随 Transform 的缩放变化。
+为便于定位，编辑器会在标记底部绘制品红色的线框立方体，并在其上方一米处绘制线框球体，两者都随 Transform 一同缩放。
 
-## 相关组件
+## 相关组件 [#related]
 
-该组件对应 `ABI.CCK.Components.CVRPortalMarker`，位于 `Assembly-CSharp.dll`。另见 [CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world) 和用于角色展示台的旧版标记 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)。
+组件类型为 `ABI.CCK.Components.CVRPortalMarker`，位于 `Assembly-CSharp.dll`。相关组件包括 [CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world) 以及 avatar 展示台使用的旧版标记 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)。

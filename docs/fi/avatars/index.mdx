@@ -1,54 +1,54 @@
 ---
 title: "Avatarit"
-description: "Miten ChilloutVR ohjaa avatarien Animator-komponentteja. Ydinparametrit, käsieleet, korvauspaikat, OSC-kasvonseuranta, parametrivirrat, parametrien asettaminen ja Advanced Avatar Settingsin synkronointi."
+description: "Avatarien Animator-komponentit ChilloutVR:ssä. Ydinparametrit, käsieleet, korvauspaikat, OSC-kasvonseuranta, parametrivirrat, parametrien asettaminen ja synkronointi Advanced Avatar Settingsin kautta."
 tags: [avatars, runtime, animator, overview]
 sourceHash: "343d6b6561af"
 ---
 
-Näillä sivuilla näet, mitä avatarille tapahtuu pelissä. Saat selville, mitä parametreja peli kirjoittaa `Animator`-komponenttiin, miten arvot välittyvät muille pelaajille, mitä eleiden arvot tarkoittavat, mitä korvauspaikkoja ja tasoja peli käyttää ja millä eri tavoilla parametrin arvo voi muuttua.
+Sivuilla käsitellään avatarin toimintaa pelissä. Niillä kuvataan, mihin `Animator`-komponentin parametreihin peli kirjoittaa arvoja ja miten arvot välittyvät muille pelaajille. Sivuilta löytyvät myös eleiden arvojen merkitykset, pelin käyttämät korvauspaikat ja tasot sekä kaikki tavat, joilla parametrin arvo voi muuttua.
 
-Useimmissa oppaissa luetellaan samat tutut ydinparametrit, kuten `MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft` ja `GestureRight`. Peli ohjaa myös parametreja `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z` ja `IsAnimatorEnabled` sekä muita ydinparametreja, kunhan määrität ne oikealla nimellä ja tyypillä.
+Useimmissa oppaissa toistuvat samat ydinparametrit, kuten `MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft` ja `GestureRight`, vaikka ne ovat vain osa ydinparametreista. Peli ohjaa myös esimerkiksi parametreja `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z` ja `IsAnimatorEnabled`, kun ne on määritetty oikealla nimellä ja tyypillä.
 
-## Viitesivut
+## Viitesivut [#reference]
 
 <CardGrid>
   <LinkCard
     title="Animator-parametrit"
-    description="Kaikki 25 ydinparametria, niiden välittyminen muille pelaajille, paikallisten parametrien #-etuliite ja käyttö Luassa."
+    description="Kaikki 25 ydinparametria, niiden arvojen välittyminen muille pelaajille, paikallisten parametrien #-etuliite ja ydinparametrien lukeminen Luassa."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Käsieleet"
-    description="Eleiden arvot välillä -1 ja 6, niiden tuottaminen eri ohjaimilla ja eleiden näkyminen estetyllä avatarilla."
+    description="Käsieleiden arvot -1:stä 6:een, arvojen määräytyminen eri ohjaimilla ja eleiden esitystapa estetyillä avatareilla."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Korvauspaikat ja tasot"
-    description="Eleiden ja vaihtovalintojen korvauspaikat, korvaavat istumis- ja kuolema-animaatiot, tasojen nimet ja käsitasojen toiminta vanhanmallisten eleiden aikana."
+    description="Eleanimaatioiden ja vaihtovalintojen korvauspaikat, korvaavat istumis- ja kuolema-animaatiot sekä Animator-tasojen nimet ja käsitasojen painot vanhanmallisen eleanimaation aikana."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="OSC-kasvonseuranta"
-    description="Miten OSC:n liukuluvut välittyvät Animatorille ja kasvonseurantaan, sekä silmänseurannan ja Unified Expressionsin parametrien nimet."
+    description="OSC-liukulukujen välittyminen Animatoriin ja kasvonseurantaan sekä silmänseurannan ja Unified Expressionsin parametrien nimet."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parametrivirrat"
-    description="Kaikki CVRParameterStreamEntry-lähteet, joista voit syöttää arvoja Animator-parametriin."
+    description="Kaikki CVRParameterStreamEntry-lähteet, joista voi välittää arvoja Animator-parametriin."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
     title="Parametrien asettaminen"
-    description="Kaikki tavat kirjoittaa avatarin parametreja (OSC, valikot, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) ja tieto siitä, mitkä niistä synkronoituvat."
+    description="Kaikki tavat asettaa avatarin parametrien arvoja (OSC, valikot, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) sekä arvojen synkronointi eri kirjoitustavoilla."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="AAS-synkronointi ja profiilit"
-    description="3200 bitin budjetti, synkronointirakenne, AAS-valikon parametrien nimipäätteet ja profiilien tallennussäännöt."
+    description="Synkronoinnin 3 200 bitin budjetti, synkronointirakenne, AAS-valikon parametrien nimipäätteet ja profiiliin tallentamisen ehdot."
     href="/avatars/aas-bookkeeping/"
   />
 </CardGrid>
 
 <Aside type="note" title="Lähde">
-Parametrien nimet tulevat luokasta `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`, joka on tiedostossa `Assembly-CSharp.dll`. Kunkin sivun `source:`-kenttä kertoo, mitä pelin luokkaa sivu käsittelee.
+Parametrien nimet on määritelty pelin luokassa `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions`, joka on tiedostossa `Assembly-CSharp.dll`. Sivun käsittelemä pelin luokka ilmoitetaan sivun `source:`-kentässä.
 </Aside>

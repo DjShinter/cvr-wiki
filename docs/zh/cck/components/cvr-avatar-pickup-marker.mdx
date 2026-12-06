@@ -1,43 +1,43 @@
 ---
-title: "CVR Avatar Pickup Marker（角色展示点标记）"
-description: "已弃用的角色展示点标记。游戏通过 CVR Content Placard 实现其功能，新世界请使用 CVR Content Placard。"
+title: "CVR Avatar Pickup Marker"
+description: "已弃用的 avatar 展示点标记，由游戏通过 CVR Content Placard 提供功能。制作新世界时使用 CVR Content Placard。"
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker 在世界中标出一个展示点，玩家可以在那里预览角色并换上它。自 CCK 4.0.2 起，此组件已弃用。新世界请使用 [CVR Content Placard](cvr-content-placard)，游戏也通过该组件实现旧标记的功能。
+CVR Avatar Pickup Marker 用于在世界中设置 avatar 展示点，玩家可在此预览并切换到展示的 avatar。该组件自 CCK 4.0.2 起已弃用，制作新世界时改用 [CVR Content Placard](cvr-content-placard)。游戏也通过后者实现旧标记的功能。
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="已列入白名单（世界）" variant="success" /> <Badge text="已弃用" variant="caution" />
 
-## 状态
+## 弃用与转换 [#status]
 
-CCK 4.0.2 将此组件从 Add Component 菜单中隐藏，代码注释为「Deprecated, use CVRContentPlacard instead」。Inspector 会在 **Convert to CVRContentPlacard** 按钮旁显示同样的警告。点击按钮后，CCK 会添加 `CVRContentPlacard`，或复用已有的组件，将其设为 `contentType = Avatar` 并沿用原来的 GUID，然后移除旧标记。转换支持撤销和多对象编辑。
+CCK 4.0.2 在 Add Component 菜单中隐藏了该组件，代码注释写明「已弃用，请改用 CVRContentPlacard」，Inspector 也会在 **Convert to CVRContentPlacard** 按钮旁显示同样的警告。点击按钮后，CCK 会添加或复用 `CVRContentPlacard`，设为 `contentType = Avatar`，沿用原有 GUID，再移除旧标记。转换支持撤销和多对象编辑。
 
-已经放置的标记仍可使用。在 `Start` 中，游戏会在同一个 GameObject 上添加 `CVRContentPlacard`，将内容类型设为 `PlacardContentType.Avatar` 并传入 `avatarGuid`，随后把所有方法调用转发给它。
+已放置的标记仍可使用，因为游戏会在 `Start` 中将 `CVRContentPlacard` 添加到同一个游戏对象上，设为 `PlacardContentType.Avatar` 并传入 `avatarGuid`，之后将标记收到的所有方法调用转发给展示牌。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | 要展示的角色的 GUID。 |
+| `avatarGuid` | `string` | 展示用 avatar 的 GUID。 |
 
-## 方法
+## 方法 [#methods]
 
 | 名称 | 说明 |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | 在主菜单打开角色详情页，对应展示牌的 `OpenDetails()`。 |
-| `ChangeAvatar()` | 让本地玩家换上该角色，对应展示牌的 `PrimaryAction()`。 |
-| `TrySetGuid(string)` | 让关联的展示牌改为显示另一个角色。返回 `TrySetContent` 的结果。此方法仅存在于游戏类中。 |
-| `SetGuid(string)` | `TrySetGuid` 的旧版封装，不返回结果。 |
+| `ShowAvatarDetailsPage()` | 通过展示牌的 `OpenDetails()` 在主菜单中打开 avatar 详情页。 |
+| `ChangeAvatar()` | 通过展示牌的 `PrimaryAction()` 将本地玩家的 avatar 切换为展示的 avatar。 |
+| `TrySetGuid(string)` | 将关联的展示牌指向另一个 avatar，并返回 `TrySetContent` 的结果。仅游戏中的类提供此方法。 |
+| `SetGuid(string)` | 旧版封装，调用 `TrySetGuid` 后不返回结果。 |
 
-:::tip[详情页打开频率限制]
-每三秒最多打开一次详情页。所有展示牌和标记共用这一限制。
+:::tip[详情页打开间隔]
+所有展示牌和标记共用同一限制，每三秒最多打开一次详情页。
 :::
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。
+另见 [CVR Content Placard](cvr-content-placard)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAvatarPickupMarker`，以及 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor`。
+组件由 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAvatarPickupMarker` 实现，其编辑器界面由 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` 实现。

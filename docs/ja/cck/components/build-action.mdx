@@ -1,34 +1,34 @@
 ---
 title: "CCK Build Action"
-description: "CCK のビルド中に、ターゲットプラットフォームごとの設定に従ってオブジェクトの有効化、無効化、編集、破棄、インスタンス化を行うエディター専用コンポーネントです。"
+description: "エディター専用のコンポーネントです。CCK のビルド時にオブジェクトの有効・無効を切り替えたり、編集・破棄・インスタンス化したりする処理を、ビルドターゲットごとに設定できます。"
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction` は、CCK がコンテンツをビルドする際に、シーンやプレハブに一連の変更を加えます。同じプロジェクトから Windows 版と Android 版を異なる構成で配布したいときに使います。コンポーネント自体はアップロード前に取り除かれます。
+同じプロジェクトから Windows 版と Android 版を異なる構成で配布する場合は、`CCKBuildAction` にシーンやプレハブへの変更を登録します。CCK はビルド時に登録した変更を順に適用し、アップロード前にコンポーネントを取り除きます。
 
-<Badge text="Editor only" variant="note" />
+<Badge text="エディター専用" variant="note" />
 
-**Add Component > ChilloutVR Editor > CCK Build Action** から追加してください。変更はすべてビルド用のコピーに適用されるため、作業中のシーンには影響しません。
+コンポーネントを追加するには、**Add Component > ChilloutVR Editor > CCK Build Action** を選択します。変更はすべてビルド用のコピーに加えるため、編集中のシーンは変わりません。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
 | `platformType` | `PlatformType` | `Windows, Android` | アクションを実行するビルドターゲットのフラグです。 |
 | `buildActions` | `BuildAction[]` | 空 | 記載順に実行するアクションです。 |
 
-### PlatformType（フラグ）
+### PlatformType（フラグ） [#platformtype-flags]
 
 | 値 | ビルドターゲット |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-各項目には `actionType` と `targetObject` があります。ほかのフィールドを使うかどうかはアクションの種類によって決まります。Inspector には、選んだ種類で使うフィールドだけが表示されます。
+アクションごとに `actionType` と `targetObject` を指定します。そのほかのフィールドはアクションの種類に応じて使い分けるため、Inspector には選択した種類に該当するものだけが表示されます。
 
 | アクションの種類 | 対象 | 使用するフィールド | 動作 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
@@ -38,22 +38,22 @@ sourceHash: "11a950828c6d"
 | `InstantiateObject` | プレハブの `GameObject` | なし | プレハブをインスタンス化し、生成したコピーのルートにあるビルドアクションを実行します。 |
 | `SetGameObjectLayer` | `GameObject` | `layerValue`（Layer）、`boolValue`（Include Children） | レイヤーを設定します。Include Children をオンにすると、直下の子にも同じレイヤーを設定します。 |
 
-`SetPropertyValue` はプロパティの型に応じて、`intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value`、`colorValue` のいずれかから値を読み取ります。対応していない型のプロパティを指定すると、Inspector にその旨が表示されます。
+`SetPropertyValue` が値の読み取りに使うのは、`intValue`、`floatValue`、`stringValue`、`boolPropertyValue`、`vector3Value`、`colorValue` のうち、プロパティの型に合うフィールドです。どのフィールドにも該当しない型のプロパティを指定すると、その型に対応していないことが Inspector に表示されます。
 
-## 動作
+## 動作 [#behaviour]
 
-アバター、スポーン可能なアイテム、ワールドのビルド前処理では、コンテンツ内のすべての `CCKBuildAction` が処理されます。アクションが実行されるのは、現在のビルドターゲットが `platformType` に含まれているときだけです。Inspector でコンポーネントのチェックを外すと処理が省かれ、無効にしている間はフィールドがグレー表示されます。
+アバター、スポーン可能なアイテム、ワールドのビルド前処理では、CCK がコンテンツ内のすべての `CCKBuildAction` を確認し、現在のビルドターゲットが `platformType` に含まれる場合にアクションを実行します。Inspector でコンポーネントのチェックを外すと実行対象から外れ、無効な間はフィールドがグレー表示になります。
 
-`InstantiateObject` による生成は入れ子にできますが、深さが 10 に達するとエラーで止まります。生成されたルートのアクションだけが実行され、子オブジェクトのアクションは実行されません。
+`InstantiateObject` で生成したインスタンスからさらにプレハブを生成できますが、入れ子の深さが 10 に達するとエラーで処理が止まります。生成したインスタンスでは、ルートのアクションだけが実行されます。
 
-例外が発生するとログに記録され、そのコンポーネントに残っているアクションの実行は打ち切られます。
+アクションの実行中に例外が発生すると、CCK は例外をログに記録し、そのコンポーネントの残りのアクションを中止します。
 
-このコンポーネントは、CCK でエディター専用であることを示すマーカーインターフェース（`ICCKEditorOnly`）を実装しているため、アップロード前にビルドから取り除かれます。
+このコンポーネントはエディター専用であることを示す CCK のマーカーインターフェース（`ICCKEditorOnly`）を実装しているため、CCK がアップロード前にビルドから除去します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Description](cvr-description) を参照してください。
+関連するコンポーネントの詳細は [CVR Description](cvr-description) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `CCK.CE.Runtime.BuildActions.CCKBuildAction` と、`Assembly-CSharp-Editor.dll` の `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` です。
+コンポーネントは `Assembly-CSharp.dll` の `CCK.CE.Runtime.BuildActions.CCKBuildAction`、ビルド時の処理は `Assembly-CSharp-Editor.dll` の `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` にあります。

@@ -1,27 +1,27 @@
 ---
 title: "CVR Mirror"
-description: "Espelho com controles de resolução, camadas refletidas, intervalo entre quadros, descarte por oclusão e descarte de luzes por pixel."
+description: "Espelho com opções de resolução, camadas refletidas, intervalo de atualização em quadros, descarte por oclusão e desativação de luzes por pixel."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-O CVR Mirror renderiza um reflexo plano na malha do objeto. Comece com um prefab de espelho do CCK ou com o botão **Setup Mirror** no Inspector e escolha quais camadas você quer refletir.
+O CVR Mirror renderiza um reflexo plano na malha do GameObject ao qual está associado. Para configurar o espelho, use um dos prefabs do CCK ou o botão **Setup Mirror** no Inspector e, em seguida, selecione as camadas que o espelho deve refletir.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
-## Configuração
+## Configuração [#setup]
 
-O espelho precisa de um `MeshRenderer` e um `MeshFilter` no mesmo GameObject. Se faltar algum deles, o Inspector desativa o componente e oferece dois botões.
+O CVR Mirror precisa de um `MeshRenderer` e de um `MeshFilter` no mesmo GameObject. Se faltar algum deles, o Inspector desativa o espelho e exibe os dois botões da tabela abaixo.
 
 | Botão | Resultado |
 |---|---|
 | **Setup Mirror** | Adiciona um quad com o material `Mirror`, redimensiona um objeto de tamanho unitário para 3 por 2, reflete os jogadores e o mundo (máscara de camadas `3841`) e preenche o fundo com o skybox. |
 | **Setup Cutout Mirror** | Faz a mesma configuração com o material `Mirror_Cutout`, reflete apenas os jogadores (`3840`) e usa um fundo transparente, de modo que só eles apareçam. |
 
-O lado branco do quad é o que reflete. No editor, qualquer material que use o shader `FX/MirrorReflection` ou `Alpha Blend Interactive/MirrorReflection` passa a usar o shader de espelho integrado.
+O reflexo aparece na face branca do quadrilátero. No editor, qualquer material que use o shader `FX/MirrorReflection` ou `Alpha Blend Interactive/MirrorReflection` passa a usar o shader de espelho integrado.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
@@ -36,24 +36,24 @@ O lado branco do quad é o que reflete. No editor, qualquer material que use o s
 | `m_framesNeededToUpdate` | `int` | `0` | Intervalo em quadros entre renderizações. Com `0` ou `1`, renderiza a cada quadro. Com `2`, renderiza a cada dois quadros e assim por diante. |
 | `m_ignoreLegacyBehaviour` | `bool` | `true` em componentes novos | Quando desativado, marca o espelho como legado (veja abaixo). Espelhos recém-adicionados vêm com o campo ativado. |
 
-## Espelhos legados
+## Espelhos legados [#legacy-mirrors]
 
-Espelhos de conteúdo antigo têm `m_ignoreLegacyBehaviour` desativado. Em `Start`, o jogo desativa o descarte por oclusão, redefine o deslocamento do plano de recorte para `0.001`, remove as camadas `UI` (5) e `CVRReserved3` (15) da máscara e força a inclusão de `PlayerLocal` (8), `PlayerClone` (9) e `PlayerNetwork` (10).
+Nos espelhos de conteúdo antigo, `m_ignoreLegacyBehaviour` fica desativado. Por isso, em `Start`, o jogo desativa o descarte por oclusão, restaura o deslocamento do plano de recorte para `0.001` e ajusta a máscara de camadas. O ajuste remove `UI` (5) e `CVRReserved3` (15) e garante a inclusão de `PlayerLocal` (8), `PlayerClone` (9) e `PlayerNetwork` (10).
 
-Para esses espelhos, o Inspector mostra um aviso **Legacy** com o botão **Upgrade**. Ao atualizar, o CCK faz as mesmas alterações de camada uma vez e ativa `m_ignoreLegacyBehaviour`. A partir daí, você pode editar as camadas livremente.
+O Inspector exibe o aviso **Legacy** com o botão **Upgrade** nesses espelhos. Quando o botão é acionado, o CCK aplica os mesmos ajustes de camada uma única vez e ativa `m_ignoreLegacyBehaviour`, o que permite editar as camadas livremente a partir daí.
 
-## Comportamento em tempo de execução
+## Comportamento em tempo de execução [#runtime-behaviour]
 
-Os espelhos do mundo passam para a camada `14` (`CVRReserved2`), que é removida da máscara de reflexão para que um espelho não reflita outro. O espelho exibido durante a calibração de corpo inteiro usa a camada `15`. Um espelho só renderiza para as câmeras que enxergam a camada dele e enquanto o renderizador e o material estão habilitados.
+O jogo move os espelhos do mundo para a camada `14` (`CVRReserved2`) e retira essa camada da máscara de reflexão para impedir que os espelhos reflitam uns aos outros. Já o espelho exibido durante a calibração do rastreamento de corpo inteiro usa a camada `15`. O reflexo só é renderizado para câmeras que enxergam a camada do espelho, desde que o renderizador e o material estejam habilitados.
 
-O jogo renderiza o reflexo em texturas temporárias `ARGBHalf`, uma por olho, vinculadas como `_ReflectionTexLeft` e `_ReflectionTexRight`. O olho direito só é renderizado em modo estéreo. O MSAA vem da configuração **mirror MSAA** de quem vê o espelho. Com valor `0`, ele segue a textura de destino da câmera ou as configurações de qualidade do projeto. Alterar **max mirror resolution** ou **mirror MSAA** faz o jogo realocar as texturas.
+O jogo renderiza o reflexo em texturas temporárias `ARGBHalf`, uma para cada olho, e as vincula como `_ReflectionTexLeft` e `_ReflectionTexRight`. Fora do modo estéreo, o jogo renderiza apenas a textura do olho esquerdo. A opção **mirror MSAA** de quem vê o espelho determina o MSAA do reflexo. Se o valor for `0`, valem as configurações da textura de destino da câmera ou as de qualidade do projeto. O jogo realoca as texturas quando a opção **max mirror resolution** ou **mirror MSAA** muda.
 
-O espelho também se registra no sistema de movimento dos olhos, para que os avatares possam olhar para os jogadores que veem no reflexo. O Inspector do CCK avisa você quando um espelho com o comportamento atual reflete a camada `Camera Only` (12).
+Como o espelho também se registra no sistema de movimento dos olhos, os avatares podem olhar para os jogadores que aparecem no reflexo. O Inspector do CCK exibe um aviso se um espelho que usa o comportamento atual refletir a camada `Camera Only` (12).
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Camera Helper](cvr-camera-helper) e [CVR Skybox Manipulator](cvr-skybox-manipulator).
+Consulte também [CVR Camera Helper](cvr-camera-helper) e [CVR Skybox Manipulator](cvr-skybox-manipulator).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `CVRMirror` em `Assembly-CSharp.dll` e `ABI.CCK.Components.CCK_CVRMirrorEditor` em `Assembly-CSharp-Editor.dll`.

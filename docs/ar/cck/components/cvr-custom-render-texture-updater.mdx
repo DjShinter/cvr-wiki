@@ -1,35 +1,35 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "يستدعي Update() على CustomRenderTexture تعيّنه، مرة واحدة في كل إطار."
+description: "يحدّث نسيج Custom Render Texture المعيّن باستدعاء Update() مرة واحدة في كل إطار."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
 sourceHash: "361ed4560a79"
 ---
 
-يستدعي هذا المكوّن [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) على [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) الذي تعيّنه، مرة واحدة في كل إطار.
+يُستخدم هذا المكوّن لاستدعاء [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) مرة واحدة في كل إطار على نسيج [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) المعيّن له.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |---|---|---|
 | `customRenderTexture` | `CustomRenderTexture` | نسيج التصيير الذي يُحدّث في كل إطار. تتخطّى اللعبة التحديث ما دمت لم تعيّنه. |
 | `updatePeriod` | `float` | (قادم في public-nightly) الفاصل بين التحديثات بالثواني، وقيمته الافتراضية `0`. عند `0` أو أقل، يظلّ نسيج التصيير يُحدّث في كل إطار. |
 
-:::note[Coming in public-nightly]
-منذ البنية 27128313 (2026-12-03)، يحتوي المكوّن على الحقل `updatePeriod`. إذا عيّنت قيمة موجبة، يحدّث المكوّن نسيج التصيير مرة واحدة على الأكثر في كل فترة بحسب زمن اللعبة (`Time.time`). يمكنك من نصوص Lua البرمجية، باستثناء نصوص الأحداث، قراءة `updatePeriod` في أي مكوّن من هذا النوع وضبطه في مكوّن ضمن محتواك.
+:::note[قريبًا في public-nightly]
+أُضيف الحقل `updatePeriod` إلى المكوّن في النسخة 27128313 (2026-12-03). فإذا كانت قيمته موجبة، حدّث المكوّن النسيج مرة واحدة على الأكثر خلال كل فترة يحدّدها الحقل، ويقيسها بزمن اللعبة (`Time.time`). وفي نصوص Lua البرمجية، باستثناء نصوص الأحداث، يمكن قراءة `updatePeriod` من أيّ مكوّن من هذا النوع وضبطه في أيّ مكوّن من النوع نفسه ضمن المحتوى الذي ينتمي إليه النص.
 :::
 
-عندما يحظر مرشّح المحتوى لدى المشاهد الكاميرات في ذلك المحتوى، يزيل هذا المكوّن (القاعدة `Removable.Cameras`).
+إذا كان مرشّح المحتوى لدى المشاهد يحظر الكاميرات في المحتوى المعنيّ، يزيل المرشّح هذا المكوّن بموجب القاعدة `Removable.Cameras`.
 
-:::note[Coming in public-nightly]
-منذ البنية 27128313 (2026-12-03)، عندما تُحمّل شخصية افتراضية أو عنصر قابل للاستدعاء وتخصّص له اللعبة نسخة من Custom Render Texture، تنسخ اللعبة أيضًا خامات التحديث والتهيئة الخاصة بالنسخة إذا كانت تشير إلى نسيج تصيير. وتشير الخامات المنسوخة إلى نسخ أنسجة التصيير الخاصة بالمحتوى بدلًا من الأصول المشتركة. إذا كان أصل نسيج التصيير مضبوطًا على Realtime، تضبط اللعبة وضع النسخة على OnDemand وتحدّثها من الكائن الجذري للمحتوى وفق `updatePeriod` في نسيج التصيير. لذلك يتوقّف تحديثها عندما يكون الجذر غير نشط. إذا غيّرت لاحقًا `updateMode` أو `updatePeriod` في النسخة من نص برمجي، تستمرّ التحديثات بالمواعيد نفسها.
+:::note[قريبًا في public-nightly]
+ابتداءً من النسخة 27128313 (2026-12-03)، إذا خصّصت اللعبة لأفاتار أو عنصر قابل للاستدعاء نسخةً من Custom Render Texture عند تحميله، فإنها تنسخ أيضًا خامات التحديث والتهيئة الخاصة بالنسخة إن كانت تشير إلى نسيج تصيير، وتوجّه الخامات المنسوخة إلى نسخ الأنسجة المخصّصة لذلك المحتوى بدلًا من الأصول المشتركة. وإذا كان أصل النسيج مضبوطًا على Realtime، تنقل اللعبة نسخته إلى وضع OnDemand وتتولّى تحديثها من جذر المحتوى وفق الفترة `updatePeriod` المحدّدة في النسيج، فتتوقّف التحديثات ما دام الجذر غير نشط. ولا يؤثّر تغيير `updateMode` أو `updatePeriod` على النسخة لاحقًا من نص برمجي في استمرار هذه التحديثات أو توقيتها.
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Blitter](cvr-blitter) و[CVR Global Shader Updater](cvr-global-shader-updater).
+تشمل المكوّنات ذات الصلة [CVR Blitter](cvr-blitter) و[CVR Global Shader Updater](cvr-global-shader-updater).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRCustomRenderTextureUpdater` في `Assembly-CSharp.dll`.
+تعريف النوع `ABI.CCK.Components.CVRCustomRenderTextureUpdater` في تجميعة `Assembly-CSharp.dll`.

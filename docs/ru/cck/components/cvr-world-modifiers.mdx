@@ -1,16 +1,16 @@
 ---
 title: "CVR World Modifiers"
-description: "Устаревший компонент настроек мира, оставленный в CCK для старых сцен. Он скрыт из меню Add Component, и игра его не загружает."
+description: "Устаревший компонент настроек мира, сохранённый в CCK для совместимости со старыми сценами. Компонент скрыт из меню Add Component и не загружается игрой."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-В CVR World Modifiers задавали переопределения дальности голосовой связи, параметров движения и разрешений в мире. Этот класс остался в CCK, чтобы старые сцены по-прежнему десериализовались. Компонент скрыт из меню Add Component, а в игре соответствующего класса нет. Задавайте эти параметры в [CVR World](cvr-world).
+Компонент CVR World Modifiers позволял переопределять дальность голосовой связи, параметры движения и разрешения мира. CCK по-прежнему содержит этот класс, чтобы Unity могла десериализовать старые сцены. Компонент скрыт из меню Add Component, а в игре соответствующего класса нет. Эти настройки задавайте в компоненте [CVR World](cvr-world).
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Не входит в список разрешённых компонентов" variant="caution" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |------|-----|--------------|----------|
@@ -26,14 +26,14 @@ sourceHash: "9e7b6331c854"
 | `autoRegisterFlavors` | `bool` | `false` | Раздел Newton Runtime. |
 | `useGameObjectRegistry` | `bool` | `false` | Раздел Newton Runtime. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-Из-за атрибута `[AddComponentMenu("")]` в текущих версиях CCK компонент нельзя добавить через меню. В файлах игры нет `CVRWorldModifiers`, и правила для него в фильтре контента тоже нет, поэтому эти значения в игре не действуют.
+Атрибут `[AddComponentMenu("")]` скрывает компонент из меню Add Component в текущих версиях CCK. Игра не применяет значения из таблицы, поскольку в её файлах нет класса `CVRWorldModifiers`, а в фильтре контента для него нет правила.
 
-## См. также
+## См. также [#related]
 
-См. [CVR World](cvr-world), [Gravity Zone](gravity-zone) и [Fluid Volume](fluid-volume).
+Связанные компоненты описаны на страницах [CVR World](cvr-world), [Gravity Zone](gravity-zone) и [Fluid Volume](fluid-volume).
 
-## Исходный код
+## Исходный код [#source]
 
-Компонент реализован в `ABI.CCK.Components.CVRWorldModifiers` из `Assembly-CSharp.dll`.
+Компонент представлен классом `ABI.CCK.Components.CVRWorldModifiers` в сборке `Assembly-CSharp.dll`.

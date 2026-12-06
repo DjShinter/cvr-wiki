@@ -1,15 +1,15 @@
 ---
-title: "向脚本发送自定义事件"
-description: "使用 CallGlobalFunction 调用另一个 Lua 脚本中的全局函数。"
+title: "脚本间的自定义事件"
+description: "通过 CallGlobalFunction 调用另一个 Lua 脚本定义的全局函数。"
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-要从一个脚本调用另一个脚本中的函数，先把接收方的 `CVRLuaClientBehaviour` 绑定到 `BoundObjects` 中，再对它调用 `CallGlobalFunction("Name", ...)`。接收方只需定义一个同名的全局函数。
+将接收方的 `CVRLuaClientBehaviour` 绑定到 `BoundObjects` 后，发送方就能通过该组件调用 `CallGlobalFunction("Name", ...)`。接收脚本只需定义一个同名的全局函数即可接收调用。
 
-## 发送脚本
+## 发送方脚本 [#sending-script]
 
-在发送方的 Bound Objects 中绑定接收方的组件，将其命名为 `OtherScript`。
+将接收方的组件绑定到发送方的 Bound Objects，并将绑定项命名为 `OtherScript`。
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## 接收脚本
+## 接收方脚本 [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## 注意事项
+## 调用范围 [#notes]
 
-这种方式只能调用全局函数。如果某个函数仅供当前脚本使用，请用 `local` 声明它。调用 `Update` 或 `OnTriggerEnter` 等事件函数时，运行时会拒绝该调用。
+这种方式只能调用全局函数，因此应将只供当前脚本使用的函数声明为 `local`。运行时会拒绝以这种方式调用 `Update` 或 `OnTriggerEnter` 等事件函数。
 
-两个脚本在同一个客户端上运行，调用不会发送给其他玩家。组件引用还可以访问哪些成员，见 [Lua Behaviour](../api/lua-behaviour)。
+发送方和接收方都在同一客户端上运行，调用只在本地发生，不会发给其他玩家。组件引用提供的其他成员见 [Lua 脚本组件](../api/lua-behaviour)。

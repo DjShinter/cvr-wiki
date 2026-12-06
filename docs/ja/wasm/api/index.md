@@ -1,16 +1,16 @@
 ---
 title: API リファレンス
-description: CVR の WASM スクリプトから呼び出せる API、インポートの命名規則、ワールド、プロップ、アバターで利用できるバインディングの違いを説明します。
+description: CVR の WASM スクリプトで利用できる API とインポートの命名規則、ワールドとプロップ・アバターのバインディングの違いを解説します。
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "a2f8c283798a"
 ---
 
-C# スクリプトからは、Unity の型と一部の CVR の型（`CVR.Player`、`CVR.Prop`、`WasmScripting.Networking` など）を呼び出せます。それぞれの呼び出しは WASM のインポートにコンパイルされます。ゲームはワールドスクリプトにはワールド用リンカーを、プロップとアバターにはプロップ用リンカーを使ってインポートを解決します。ワールド用リンカーには、プロップ用リンカーのすべての機能に加え、オブジェクトの作成、レンダリングや物理演算のグローバル状態、コンピュート処理、`Input`、World、WorldSettings、WorldPermissions、FileStorage の各 API があります。
+C# スクリプトから Unity の型や一部の CVR の型（`CVR.Player`、`CVR.Prop`、`WasmScripting.Networking` など）のメンバーを呼び出すと、その呼び出しはコンパイル時に WASM のインポートになります。ゲームは、ワールドスクリプトのインポートをワールド用リンカーで、プロップとアバターのインポートをプロップ用リンカーで解決します。ワールド用リンカーには、プロップ用リンカーの全バインディングに加えて、オブジェクトの作成、レンダリングや物理演算のグローバル状態を扱う機能、コンピュート処理、`Input`、World、WorldSettings、WorldPermissions、FileStorage の各 API が用意されています。
 
-このセクションは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）とゲームの public-scripting 2026-11-28 版（ビルド 27001621）の組み合わせを対象にしています。
+ここで扱うのは、CCK 4.0.3-Preview.2-WASM（WASM モジュール 0.0.86）と、ゲームの public-scripting 2026-11-28 版（ビルド 27001621）の組み合わせです。
 
-## このセクションのページ
+## API の参照先 [#pages-in-this-section]
 
 | ページ | 内容 |
 | --- | --- |
@@ -25,20 +25,20 @@ C# スクリプトからは、Unity の型と一部の CVR の型（`CVR.Player`
 | [CVR のカメラ](cvr-camera.md) | `CVR.CVRCamera` のスタブと、このビルドでの動作を説明します。 |
 | [ワールド設定](world-settings.md) | `CVR.WorldSettings` で、ローカル側でのプロップやプレイヤーの表示を制御します。 |
 
-## 呼び出しがゲームに届くまで
+## ゲーム側での呼び出しの流れ [#how-a-call-reaches-the-game]
 
 ```mermaid
 flowchart LR
   script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
 
-スクリプトは CCK の WASM モジュールにあるシムを使ってコンパイルします。シムは Unity や CVR の各メンバーを WASM のインポートに変換します。たとえば、モジュール名は `UnityEngine`、インポート名は `Transform_set_position_1` です。ゲーム側では、ワールド用またはプロップ用リンカーのホスト側のデリゲートがそのインポートを受け持ちます。デリゲートは `WasmAccessManager.CheckAccess` でオーナー、スコープ、対象のスコープを確認してから、Unity や CVR のメンバーを実際に呼び出します。
+CCK の WASM モジュールに含まれるシムを使ってスクリプトをコンパイルすると、Unity や CVR のメンバーへの呼び出しが、モジュール名 `UnityEngine`、インポート名 `Transform_set_position_1` といった形の WASM インポートになります。ゲーム側でインポートを受け持つのは、ワールド用リンカーまたはプロップ用リンカーに登録されたホストのデリゲートです。デリゲートは `WasmAccessManager.CheckAccess` でオーナーマスク、スコープマスク、対象オブジェクトのスコープを照合してから、対応する Unity や CVR のメンバーを呼び出します。
 
-ゲスト側のシムは、CCK がビルド時にダウンロードする WASM モジュールに含まれます。ホスト側は型ごとに `WasmScripting.Bindings.<Namespace>.<Type>Links` 形式のクラスとして生成されます。たとえば `WasmScripting.Bindings.UnityEngine.TransformLinks` です。これらのクラスは `Assembly-CSharp.dll` にあり、CCK とゲームの両方に含まれます。一部の Unity バインディングは `WasmScripting.Bindings.Manual` に手書きで定義されています。CVR の API は `WasmScripting.PlayerBindings` などのバインダークラスにあります。
+ゲスト側のシムは、CCK がビルド時にダウンロードする WASM モジュールに含まれています。ホスト側では、型ごとに `WasmScripting.Bindings.<Namespace>.<Type>Links` という形式でクラスを生成します。たとえば `WasmScripting.Bindings.UnityEngine.TransformLinks` が該当し、こうしたクラスは CCK とゲームの両方の `Assembly-CSharp.dll` に含まれます。一部の Unity バインディングは `WasmScripting.Bindings.Manual` に手書きで定義されており、CVR の API は `WasmScripting.PlayerBindings` などのバインダークラスに定義されています。
 
-## インポートの命名規則
+## インポートの命名規則 [#import-naming]
 
-各インポートは、バインド対象の型の C# 名前空間にちなんだ名前の WASM モジュールに属します。`UnityEngine`、`UnityEngine.AI`、`UnityEngine.Animations`、`UnityEngine.EventSystems`、`UnityEngine.Playables`、`UnityEngine.Rendering`、`UnityEngine.UI`、`Unity.AI.Navigation`、`TMPro` があり、CVR の API には `CVR` を使います。インポート名は次の形式に従います。
+インポートが属する WASM モジュールの名前は、バインド対象の型が属する C# の名前空間に由来します。Unity の API では `UnityEngine`、`UnityEngine.AI`、`UnityEngine.Animations`、`UnityEngine.EventSystems`、`UnityEngine.Playables`、`UnityEngine.Rendering`、`UnityEngine.UI`、`Unity.AI.Navigation`、`TMPro`、CVR の API では `CVR` を使います。インポート名の形式は、メンバーの種類に応じて次のように決まります。
 
 | 形式 | 例 | 意味 |
 | --- | --- | --- |
@@ -47,11 +47,11 @@ flowchart LR
 | `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | プロパティのセッターです。 |
 | `<Type>_ctor_<n>` | `GameObject_ctor_1` | コンストラクターです。 |
 
-入れ子の型では、型名をアンダースコアでつなぎます（`ParticleSystem_MainModule`）。シムが名前を生成するので、これらの名前を目にするのは、ビルドログ、トラップのメッセージ、[バインディングデータ](bindings-surface.mdx)を読むときです。
+入れ子になった型の名前は、`ParticleSystem_MainModule` のように、外側と内側の型名をアンダースコアでつなぎます。インポート名はシムが生成するため、直接確認するのは、ビルドログやトラップのメッセージ、[バインディングデータ](bindings-surface.mdx)を読むときに限られます。
 
-## ワールド用リンカーとプロップ用リンカー
+## ワールド用リンカーとプロップ用リンカー [#world-linker-versus-prop-linker]
 
-起動時に `WasmManager` は、1 つの `Engine` を共有する 2 つの `Linker` オブジェクトを作成します。`BindingManager.BindWorld` がワールド用リンカーに、`BindingManager.BindProp` がプロップ用リンカーにバインディングを登録します。コンテンツを読み込むとき、`WasmScriptingBridge` はワールドのモジュールを `WasmManager.WorldLinker` で、アバターとプロップのモジュールを `WasmManager.PropLinker` でインスタンス化します。
+起動時に `WasmManager` が作成する 2 つのリンカーは、1 つの `Engine` を共有する `Linker` オブジェクトです。バインディングは、`BindingManager.BindWorld` がワールド用リンカーに、`BindingManager.BindProp` がプロップ用リンカーに登録します。コンテンツの読み込み時には、`WasmScriptingBridge` がワールドのモジュールを `WasmManager.WorldLinker` で、アバターやプロップのモジュールを `WasmManager.PropLinker` でインスタンス化します。
 
 | バインディングの分類 | ワールドスクリプト | プロップスクリプト | アバタースクリプト |
 | --- | --- | --- | --- |
@@ -64,41 +64,41 @@ flowchart LR
 | `CVR` の Player、Avatar、AvatarPoint、LocalPlayer、LocalPlayer.CharacterController、Networking、Portal、Prop、WasmUtils | 可 | 可 | 可（表の後の説明を参照） |
 | `CVR` の World、WorldSettings、WorldPermissions、FileStorage | 可（`World` の全メンバーで `NotImplementedException` が発生します） | 不可（スタブ） | 不可（スタブ） |
 
-ワールドとプロップに共通する型でも、オブジェクトを作成したりグローバル状態を変更したりする Unity のメンバーはワールド専用です。たとえば `new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` の全セッター、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` の影に関するセッター、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render`、コマンドバッファーのメソッドが該当します。[バインディング一覧](bindings-surface.mdx)で型ごとに確認できます。
+ワールド用とプロップ用の両方のリンカーで扱う型でも、オブジェクトの作成やグローバル状態の変更を行う Unity のメンバーは、ワールド専用です。該当するメンバーには、`new GameObject()`、`new Material()`、`new Mesh()`、`new Texture2D()`、`new RenderTexture()`、`new AnimationClip()`、`RenderTexture.GetTemporary`、`Sprite.Create`、`RenderSettings` の全セッター、`Shader.SetGlobal*`、`Physics.gravity`、`Time.timeScale`、`Random.InitState`、`QualitySettings` のシャドウ設定のセッター、`NavMesh.AddNavMeshData`、`NavMeshSurface.BuildNavMesh`、`Camera.Render`、コマンドバッファーのメソッドなどがあります。該当するメンバーは、[バインディング一覧](bindings-surface.mdx)で型ごとに確認できます。
 
-プロップやアバターのモジュールがワールド専用の関数をインポートしていても、読み込みは成功します。インスタンス化の前に、`WasmVM.FillNonLinkedWithEmptyStubs` が、解決できなかったインポートを戻り値をゼロで埋めるスタブとして定義します。呼び出しても何も実行されず、`0`、`false`、各フィールドがゼロの構造体、または空文字列が返ります。例外は発生しません。オブジェクトを返す呼び出しには注意が必要です。スタブが返したハンドル `0` は、モジュール内で null ではないオブジェクトに包まれます（null を表すのは `-1` のみです）。そのため、null チェックでは目的のオブジェクトを取得できなかったことを検出できません。
+ワールド専用の関数をインポートしていても、プロップやアバターのモジュールは読み込めます。インスタンス化の前に `WasmVM.FillNonLinkedWithEmptyStubs` が、リンカーで解決できなかったすべてのインポートを、戻り値をゼロで初期化する空のスタブで補うためです。その呼び出しでは処理が行われず、例外も発生せずに、`0`、`false`、各フィールドがゼロの構造体、または空文字列が返ります。オブジェクトを返す呼び出しではハンドル `0` が返りますが、null を表すハンドルは `-1` だけです。モジュールはスタブの戻り値を非 null のオブジェクトとしてラップするため、目的のオブジェクトが取得できていなくても null チェックでは検出できません。
 
-このゲームビルドで `CVRScriptContext` が認識するルートは、`CVRSpawnable`（Prop）と `CVRWorld`（World）だけです。アバターのルートから解決されるオブジェクトコンテキストとオーナーコンテキストは、どちらも `None` になります。`CheckAccess` は、オーナーマスクとスクリプトのオーナーコンテキストに共通するビットがあることを要求します。`None` には該当するビットがないので、対象を問わないチェックでも、アバタースクリプトではアクセスチェックを行うすべてのバインディングで `WasmAccessDeniedException` が発生します。これには `Debug.Log`、`Debug.LogWarning`、`Debug.LogError`、`Object.GetHashCode`、`Object.ToString` を除くすべての Unity メンバーと、CVR の状態を変更するすべての関数が該当します。チェックのないメンバーは動作します。`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` のゲッター、`LocalPlayer.CharacterController` のゲッター、`Networking.SendMessage` を含む `Networking` の呼び出し、`WasmUtils.GetOwnerContext` などです。バインドされているメンバーのうち約 137 個がアバターで動作し、[型リファレンス](types/)で個別に確認できます。`Vector3`、`Quaternion`、`Mathf` の演算のようにホストを一切呼び出さないコードは、モジュール内で実行されるため、どのコンテンツ種別でも動作します。
+このゲームビルドで `CVRScriptContext` がルートとして認識するのは、`CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）だけなので、アバターのルートではオブジェクトコンテキストもオーナーコンテキストも `None` になります。`CheckAccess` が通るには、オーナーマスクとスクリプトのオーナーコンテキストに共通するビットが必要ですが、`None` には共通するビットがありません。このため、アバタースクリプトでは、対象を問わない場合も含め、アクセスチェックを行うバインディングを呼び出すと必ず `WasmAccessDeniedException` が発生します。該当するのは、`Debug.Log`、`Debug.LogWarning`、`Debug.LogError`、`Object.GetHashCode`、`Object.ToString` を除くすべての Unity メンバーと、CVR の状態を変更するすべての関数です。一方、アクセスチェックを行わない `Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` のゲッターや、`LocalPlayer.CharacterController` のゲッター、`Networking.SendMessage` をはじめとする `Networking` の関数、`WasmUtils.GetOwnerContext` は動作します。アバターで動作するメンバーは、バインドされているもののうち約 137 個で、[型リファレンス](types/)で個別に確認できます。`Vector3`、`Quaternion`、`Mathf` での計算のようにホストを一切呼び出さないコードは、モジュール内で処理が完結するため、どのコンテンツ種別でも動作します。
 
-## アクセスチェック
+## アクセスチェック [#access-checks]
 
-`CheckAccess` は、必要なオーナーマスク、必要なスコープマスク、対象オブジェクトのスコープの 3 つを引数に取ります。オブジェクトコンテキストによる区別は、前述のリンカーの使い分けで行います。
+アクセスの可否を判定する `CheckAccess` には、必要なオーナーマスクとスコープマスク、それに対象オブジェクトのスコープを渡します。コンテンツ種別による区別はリンカーの使い分けで済んでいるため、オブジェクトコンテキストはここでの判定に使いません。
 
 | 判定項目 | 値 | 値の決まり方 |
 | --- | --- | --- |
 | オーナー | `Self`、`Other`、`Any` | プロップは、スポーンしたプレイヤーのクライアントでは `Self`、それ以外では `Other` です。ワールドは `Any`、アバターは `None` です。 |
 | スコープ | `Self`、`ExternalContent`、`GameInternal`、`Any` | ハンドルごとに決まります。自分のコンテンツ内なら `Self`、コンテンツ外なら `ExternalContent`、プレハブアセットなら `None` です。 |
 
-一般的な Unity のゲッターはスコープ `Self | ExternalContent` を、セッターは `Self` を要求します。他のコンテンツからも値を読み取れますが、変更できるのは自分のコンテンツだけです。静的メンバーや値型のメンバーには、通常、対象オブジェクトがありません。アクセスチェックはオーナーコンテキストだけを確認するので、ワールドやプロップのスクリプトでは通りますが、アバタースクリプトでは例外が発生します。型ごとのページでは、これを「対象を問わない」と表記します。詳しくは[権限](../permissions.md)を参照してください。
+Unity のゲッターは通常、スコープとして `Self | ExternalContent` を、セッターは `Self` を要求するため、ほかのコンテンツからも値を読み取れますが、変更できるのはスクリプトが属するコンテンツだけです。静的メンバーや値型のメンバーには通常、操作対象となるオブジェクトがなく、アクセスチェックで確認するのはオーナーコンテキストだけです。このため、ワールドとプロップのスクリプトでは常にチェックを通過し、アバターではこの場合も例外が発生します。型ごとのページでは、このチェックを「対象を問わない」と表記します。判定の詳細は[権限](../permissions.md)で確認できます。
 
-## 表の読み方
+## 表の各列 [#reading-the-tables]
 
 | 列 | 意味 |
 | --- | --- |
 | インポート | `CVR` モジュール内の名前です。モジュールの接頭辞は含みません。 |
 | オーナー／スコープ | `CheckAccess` に渡すマスクです。`none` は、そのバインディングが `CheckAccess` を呼び出さないことを示します。 |
 
-シグネチャには WASM の型を使います。`i32` は 32 ビット値で、ゲストメモリのポインターや長さにも使います。`i64` は 64 ビット値で、オブジェクトのハンドルに使います。`f32` と `f64` は浮動小数点型です。
+シグネチャの表記には WASM の型を使います。`i32` は 32 ビット値で、ゲストメモリ内のアドレスを指すポインターやデータの長さにも使われます。オブジェクトのハンドルには 64 ビット値の `i64` を使い、浮動小数点数には `f32` または `f64` を使います。
 
-## ハンドルとメモリ
+## ハンドルとメモリ [#handles-and-memory]
 
-ホストのオブジェクトは、64 ビットのハンドルとしてゲストとの境界を越えます。ハンドルの下位 32 ビットにはスロットのインデックス、上位 32 ビットにはバージョンが入ります。対応表は `WasmAccessManager` にあります。
+ゲストとホストの間では、ホスト側のオブジェクトを 64 ビットのハンドルでやり取りします。ハンドルの下位 32 ビットがスロットのインデックス、上位 32 ビットがバージョンで、オブジェクトとの対応表は `WasmAccessManager` が管理します。
 
-ハンドルを使ったポインター演算や、ハンドルの永続化は避けてください。スロットが解放されるとバージョンが変わり、古いハンドルを使うと `WasmInvalidHandleException`（「Handle ... is stale」）が発生します。`-1` は null ハンドルです。
+ハンドルはポインターではないため、演算に使ったり永続化したりしてはいけません。スロットが解放されるとバージョンが変わるため、解放前のハンドルを使うと `WasmInvalidHandleException`（「Handle ... is stale」）が発生します。null を表すハンドルは `-1` です。
 
-文字列や配列など長さが変わる結果を返すときは、ホストがゲストのエクスポート `scripting_alloc(size)` を呼び出し、受け取ったバッファーに書き込んでからポインターと長さを返します。ホスト側の例外は `scripting_raise_exception` を通じてゲスト側で発生するため、C# の `try`／`catch` で処理できます。
+文字列や配列など長さが一定でない結果を返す際、ホストはゲストのエクスポート `scripting_alloc(size)` を呼び出してバッファーを確保し、結果を書き込んだうえで、ポインターと長さを返します。ホストで発生した例外は `scripting_raise_exception` を介してゲスト側でスローされるため、C# の `try` と `catch` で処理できます。
 
-## 参照元
+## 実装の参照先 [#source]
 
 | 型 | 関連メンバー |
 | --- | --- |
@@ -109,6 +109,6 @@ flowchart LR
 | `WasmAccessManager` | ハンドルの管理、スコープの解決、`CheckAccess`。 |
 | `RegisterBindings` | `RegisterWorld` と `RegisterProp`。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[アーキテクチャ](../architecture.md)、[権限](../permissions.md)、[制限](../limits.md)を参照してください。
+実行環境の構成は[アーキテクチャ](../architecture.md)、呼び出しの可否を決める条件は[権限](../permissions.md)、実行時の上限は[制限](../limits.md)で確認できます。

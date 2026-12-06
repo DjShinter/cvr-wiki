@@ -1,186 +1,186 @@
 ---
 title: "Händelser"
-description: "Återanrop i Lua för händelser som vidarebefordras från Unitys MonoBehaviour och från spelet."
+description: "Återanrop i Lua för Unitys MonoBehaviour-händelser och ChilloutVR:s spelhändelser som vidarebefordras till skriptet."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "e488b9d20509"
 ---
 
-Definiera en global funktion med samma namn som händelsen du vill hantera. Spelet anropar funktionen när händelsen inträffar. Händelserna är indelade i två grupper. Spelhändelser gäller spelare, avatarer, anslutningen till instansen, props och byten av VR-läge. Unity-händelser vidarebefordras från komponenten `CVRLuaClientBehaviour` och utlöses bara när den är aktiv och aktiverad.
+Om ett Lua-skript definierar en global funktion med händelsens namn anropar spelet funktionen när händelsen inträffar. Spelhändelser gäller spelare, avatarer, anslutningen till instansen, props och byten av VR-läge, medan Unity-händelser vidarebefordras av komponenten `CVRLuaClientBehaviour` bara när den är både aktiv och aktiverad.
 
-Händelsefunktionerna måste vara globala. Andra skript kan inte anropa dem via `CallGlobalFunction`.
+Händelsefunktionerna måste vara globala, och andra skript saknar åtkomst till dem via `CallGlobalFunction`.
 
-## Spel
+## Spelhändelser [#game]
 
 ### Spelarhändelser [#player-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnPlayerJoined(remotePlayer)` <br>(Argument: [Player](player-api#player)) | Anropas när en fjärrspelare ansluter till instansen. |
-| `OnPlayerLeft(remotePlayer)` <br>(Argument: [Player](player-api#player)) | Anropas när en fjärrspelare lämnar instansen. |
+| `OnPlayerJoined(remotePlayer)` <br>(Argument: [Player](player-api#player)) | Anropas när en annan spelare ansluter till instansen. |
+| `OnPlayerLeft(remotePlayer)` <br>(Argument: [Player](player-api#player)) | Anropas när en annan spelare lämnar instansen. |
 
 ### Avatarhändelser [#avatar-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när den lokala spelarens avatar laddas in. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när den lokala spelarens avatar tas bort. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när en fjärrspelares avatar laddas in. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när en fjärrspelares avatar tas bort. |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när den lokala spelarens avatar läses in. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när spelet tar bort avataren från den lokala spelaren. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när en annan spelares avatar läses in. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argument: [Avatar](avatar-api#avatar), [Player](player-api#player)) | Anropas när spelet tar bort avataren från en annan spelare. |
 
-:::note[Coming in public-nightly]
-Sedan bygge 27128313 (2026-12-03) förblir en fjärrspelares avatar inaktiv medan spelet väntar på spelarens första pose och avatarinställningar. `OnRemotePlayerAvatarLoaded` utlöses först när väntan är över. Om en fullständig uppsättning synkroniserade parametrar kom in under väntan kontrollerar spelet dem mot avatarens synklayout innan händelsen utlöses. Spelet tillämpar dem bara om de stämmer med synklayouten. Händelsen i sig ger alltså inget besked om att parametrarna har synkroniserats.
+:::note[Kommer i public-nightly]
+Sedan build 27128313 (2026-12-03) förblir en annan spelares avatar inaktiv medan spelet väntar på spelarens första pose och avatarinställningar, och `OnRemotePlayerAvatarLoaded` utlöses först när väntan är över. Om en fullständig uppsättning synkroniserade parametrar kommer in under väntan jämför spelet den med avatarens synklayout innan händelsen utlöses. Parametrarna tillämpas bara om de stämmer med layouten, så händelsen i sig bekräftar inte att de har synkroniserats.
 :::
 
 ### Instanshändelser [#instances-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnInstanceConnected()` | Anropas när du ansluter till en onlineinstans. |
-| `OnInstanceDisconnected()` | Anropas när du kopplar från en onlineinstans. |
-| `OnInstanceConnectionLost()` | Anropas när du tappar anslutningen till en onlineinstans. |
-| `OnInstanceConnectionRecovered()` | Anropas när anslutningen till instansen återupprättas. |
+| `OnInstanceConnected()` | Anropas när klienten ansluter till en onlineinstans. |
+| `OnInstanceDisconnected()` | Anropas när klienten kopplar från en onlineinstans. |
+| `OnInstanceConnectionLost()` | Anropas när klienten förlorar anslutningen till en onlineinstans. |
+| `OnInstanceConnectionRecovered()` | Anropas när anslutningen till instansen återställs. |
 
-### Spawnable-händelser [#spawnable-events]
+### Prophändelser [#spawnable-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnSpawnableCreated(spawnable, spawner)` <br>(Argument: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Anropas när en spawnable spawnas. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argument: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Anropas när en spawnable tas bort. |
+| `OnSpawnableCreated(spawnable, spawner)` <br>(Argument: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Anropas när en prop spawnas. |
+| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argument: [Spawnable](spawnable-api#spawnable), [Player](player-api#player)) | Anropas när en prop tas bort. |
 
 ### Händelser vid byte av VR-läge [#vr-mode-switch-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnPreVRModeSwitch(switchingToXR : bool)` | Anropas i bildrutan innan XR-laddarna initialiseras. Bytet kan fortfarande misslyckas. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | Anropas i bildrutan efter att XR-laddarna har initialiserats, när bytet har lyckats. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | Anropas i bildrutan efter att bytet misslyckades. |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | Anropas i bildrutan före initialiseringen av XR-laddarna, då bytet fortfarande kan misslyckas. |
+| `OnPostVRModeSwitch(switchingToXR: bool)` | Anropas i bildrutan efter att XR-laddarna har initialiserats och visar att bytet lyckades. |
+| `OnFailedVRModeSwitch(switchingToXR: bool)` | Anropas i bildrutan efter ett misslyckat byte. |
 
-## Unity
+## Unity-händelser [#unity]
 
-De flesta av Unitys MonoBehaviour-händelser vidarebefordras till ditt Lua-skript. Hantera dem genom att definiera funktioner med namnen nedan.
+De flesta av Unitys MonoBehaviour-händelser skickas vidare till Lua-skriptet, som kan hantera dem genom att definiera funktioner med namnen nedan.
 
-### Allmänna händelser
+### Allmänna händelser [#general-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `Awake()` | Anropas när en aktiverad skriptinstans läses in. |
-| `Start()` | Anropas i bildrutan då skriptet aktiveras, före de första anropen till `Update`. |
-| `Update()` | Anropas varje bildruta om skriptet är aktiverat. |
-| `FixedUpdate()` | Anropas för fysikberäkningar. |
-| `LateUpdate()` | Anropas varje bildruta om skriptet är aktiverat. |
-| `OnEnable()` | Anropas när objektet är både aktivt och aktiverat. |
+| `Awake()` | Anropas när spelet läser in en aktiverad skriptinstans. |
+| `Start()` | Anropas i den bildruta då skriptet aktiveras, innan någon `Update`-metod anropas för första gången. |
+| `Update()` | Anropas i varje bildruta så länge skriptet är aktiverat. |
+| `FixedUpdate()` | Anropas när fysiken beräknas. |
+| `LateUpdate()` | Anropas i varje bildruta så länge skriptet är aktiverat. |
+| `OnEnable()` | Anropas när objektet blir både aktivt och aktiverat. |
 | `OnDisable()` | Anropas när skriptet inaktiveras. |
-| `OnDestroy()` | Anropas när skriptet förstörs. |
+| `OnDestroy()` | Anropas när skriptinstansen förstörs. |
 
 :::note
-ChilloutVR sätter `UnityEngine.Time.fixedDeltaTime` utifrån målfrekvensen, som är headsetets uppdateringsfrekvens i OpenXR och önskad bildfrekvens i övriga fall. Frekvensen begränsas till intervallet 30 Hz till 144 Hz. Hur ofta fysiken uppdateras beror därför på spelarens konfiguration.
+ChilloutVR ställer in `UnityEngine.Time.fixedDeltaTime` utifrån en målfrekvens, som i OpenXR är headsetets uppdateringsfrekvens och i övriga fall den eftersträvade bildfrekvensen. Spelet begränsar målfrekvensen till mellan 30 och 144 Hz, så hur ofta fysiken uppdateras beror på spelarens konfiguration.
 :::
 
 ### Händelser med särskild körordning [#special-execution-order-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnPostFixedUpdate()` | Fungerar som `FixedUpdate()` och körs efter alla andra `FixedUpdate()`-händelser i Unitys körordning. |
-| `OnPostUpdate()` | Fungerar som `Update()` och körs efter alla andra `Update()`-händelser i Unitys körordning. |
-| `OnPostLateUpdate()` | Fungerar som `LateUpdate()` och körs efter alla andra `LateUpdate()`-händelser i Unitys körordning. |
+| `OnPostFixedUpdate()` | Motsvarar `FixedUpdate()` och kommer efter alla andra `FixedUpdate()`-händelser i Unitys körordning. |
+| `OnPostUpdate()` | Motsvarar `Update()` och kommer efter alla andra `Update()`-händelser i Unitys körordning. |
+| `OnPostLateUpdate()` | Motsvarar `LateUpdate()` och kommer efter alla andra `LateUpdate()`-händelser i Unitys körordning. |
 
-### Kollisionshändelser
-
-| Händelse | Beskrivning |
-| --- | --- |
-| `OnCollisionEnter(collision)` | Anropas när den här collidern eller Rigidbody-komponenten får kontakt med en annan collider eller Rigidbody-komponent. |
-| `OnCollisionStay(collision)` | Anropas en gång per bildruta för varje collider eller Rigidbody-komponent som är i kontakt med en annan collider eller Rigidbody-komponent. |
-| `OnCollisionExit(collision)` | Anropas när den här collidern eller Rigidbody-komponenten tappar kontakten med en annan collider eller Rigidbody-komponent. |
-| `OnCollisionEnter2D(collision)` | Anropas när en inkommande collider får kontakt med objektets collider (enbart 2D-fysik). |
-| `OnCollisionStay2D(collision)` | Anropas varje bildruta då en collider på ett annat objekt vidrör det här objektets collider (enbart 2D-fysik). |
-| `OnCollisionExit2D(collision)` | Anropas när en collider på ett annat objekt slutar vidröra det här objektets collider (enbart 2D-fysik). |
-| `OnControllerColliderHit(hit)` | Anropas när en `CharacterController` på objektet träffar en collider medan den rör sig. |
-
-### Utlösarhändelser
+### Kollisionshändelser [#collision-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnTriggerEnter(other)` | Anropas när ett GameObject kolliderar med ett annat GameObject. |
-| `OnTriggerStay(other)` | Anropas en gång per fysiksteg för varje collider som vidrör utlösaren. |
-| `OnTriggerExit(other)` | Anropas när den andra collidern slutar vidröra utlösaren. |
-| `OnTriggerEnter2D(collision)` | Anropas när ett annat objekt kommer in i en collider som sitter på det här objektet och fungerar som utlösare (enbart 2D-fysik). |
-| `OnTriggerStay2D(collision)` | Anropas varje bildruta då ett annat objekt befinner sig inuti en collider som sitter på det här objektet och fungerar som utlösare (enbart 2D-fysik). |
-| `OnTriggerExit2D(collision)` | Anropas när ett annat objekt lämnar en collider som sitter på det här objektet och fungerar som utlösare (enbart 2D-fysik). |
+| `OnCollisionEnter(collision)` | Anropas när objektets collider eller Rigidbody-komponent får kontakt med en annan collider eller Rigidbody-komponent. |
+| `OnCollisionStay(collision)` | Anropas en gång per bildruta för varje collider eller Rigidbody-komponent som vidrör en annan collider eller Rigidbody-komponent. |
+| `OnCollisionExit(collision)` | Anropas när kontakten bryts mellan objektets collider eller Rigidbody-komponent och en annan collider eller Rigidbody-komponent. |
+| `OnCollisionEnter2D(collision)` | Anropas när en annan collider kommer i kontakt med objektets collider (bara i 2D-fysiken). |
+| `OnCollisionStay2D(collision)` | Anropas i varje bildruta som objektets collider är i kontakt med en collider på ett annat objekt (bara i 2D-fysiken). |
+| `OnCollisionExit2D(collision)` | Anropas när kontakten mellan objektets collider och en collider på ett annat objekt upphör (bara i 2D-fysiken). |
+| `OnControllerColliderHit(hit)` | Anropas när objektets `CharacterController` träffar en collider under rörelse. |
 
-### Mushändelser
-
-| Händelse | Beskrivning |
-| --- | --- |
-| `OnMouseDown()` | Anropas när du trycker på musknappen medan pekaren är över en Collider. |
-| `OnMouseDrag()` | Anropas när du har klickat på en Collider och fortfarande håller ned musknappen. |
-| `OnMouseEnter()` | Anropas när pekaren kommer in över en Collider. |
-| `OnMouseExit()` | Anropas när pekaren lämnar en Collider. |
-| `OnMouseOver()` | Anropas varje bildruta då pekaren är över en Collider. |
-| `OnMouseUp()` | Anropas när du släpper musknappen. |
-| `OnMouseUpAsButton()` | Anropas när du släpper musknappen över samma Collider som du tryckte ned den över. |
-
-### Programhändelser
+### Utlösarhändelser [#trigger-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnApplicationQuit()` | Anropas innan programmet avslutas. |
-| `OnApplicationPause(pause)` | Anropas när programmet pausas för att det tappar fokus eller återupptas när det får tillbaka fokus. |
-| `OnApplicationFocus(focus)` | Anropas när spelklienten får eller tappar fokus. |
+| `OnTriggerEnter(other)` | Anropas när två GameObject kolliderar. |
+| `OnTriggerStay(other)` | Anropas en gång per fysiksteg för varje annan collider som är i kontakt med utlösaren. |
+| `OnTriggerExit(other)` | Anropas när kontakten mellan utlösaren och den andra collidern upphör. |
+| `OnTriggerEnter2D(collision)` | Anropas när ett annat objekt kommer in i en collider som fungerar som utlösare på det här objektet (bara i 2D-fysiken). |
+| `OnTriggerStay2D(collision)` | Anropas i varje bildruta som ett annat objekt befinner sig i en av objektets colliders som fungerar som utlösare (bara i 2D-fysiken). |
+| `OnTriggerExit2D(collision)` | Anropas när ett annat objekt lämnar en collider som fungerar som utlösare på det här objektet (bara i 2D-fysiken). |
 
-### Animator-händelser
-
-| Händelse | Beskrivning |
-| --- | --- |
-| `OnAnimatorMove()` | Anropas när en `Animator` hanterar rörelse. |
-| `OnAnimatorIK(layerIndex)` | Anropas för att ställa in animationens IK (invers kinematik). |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Anropas när en Animator går in i ett tillstånd med CCK-beteendet `StateMachineCallbackSender` och sändaren pekar på det här skriptet. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Anropas när Animator lämnar det tillståndet. |
-
-`StateMachineCallbackSender` hittar det mottagande skriptet via en sökväg relativt Animator-komponenten. På fjärrspelares avatarer och på props som någon annan har spawnat vidarebefordras återanropet bara om inställningen `localOnly` är avstängd.
-
-### Partikelhändelser
+### Mushändelser [#mouse-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnParticleCollision(other)` | Anropas när en partikel träffar en Collider. |
-| `OnParticleSystemStopped()` | Anropas när alla partiklar i systemet har försvunnit och inga nya kommer att skapas. |
-| `OnParticleTrigger()` | Anropas när partiklar i ett Particle System uppfyller villkoren i modulen Triggers. |
-| `OnParticleUpdateJobScheduled()` | Anropas när det inbyggda uppdateringsjobbet för ett Particle System har schemalagts. |
+| `OnMouseDown()` | Anropas när musknappen trycks ned med pekaren över collidern. |
+| `OnMouseDrag()` | Anropas medan musknappen hålls ned efter ett klick på en collider. |
+| `OnMouseEnter()` | Anropas när pekaren hamnar över collidern. |
+| `OnMouseExit()` | Anropas när pekaren lämnar collidern. |
+| `OnMouseOver()` | Anropas i varje bildruta som pekaren befinner sig över collidern. |
+| `OnMouseUp()` | Anropas när musknappen släpps. |
+| `OnMouseUpAsButton()` | Anropas när musknappen släpps, om pekaren är över samma collider som när knappen trycktes ned. |
 
-### Transform-händelser
-
-| Händelse | Beskrivning |
-| --- | --- |
-| `OnTransformParentChanged()` | Anropas när en direkt eller indirekt förälder till transformkomponenten ändras. |
-| `OnTransformChildrenChanged()` | Anropas när listan över transformkomponentens barn ändras. |
-| `OnBeforeTransformParentChanged()` | Anropas innan transformkomponentens förälder ändras. |
-
-### Renderingshändelser
+### Programhändelser [#application-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnBecameVisible()` | Anropas när renderaren blir synlig för någon kamera. |
-| `OnBecameInvisible()` | Anropas när renderaren inte längre är synlig för någon kamera. |
-| `OnWillRenderObject()` | Anropas för varje kamera som ser objektet, om objektet inte är ett gränssnittselement. |
-| `OnRenderObject()` | Anropas efter att kameran har renderat scenen. |
-| `OnPreCull()` | Anropas innan en kamera gallrar bort objekt i scenen. |
-| `OnPreRender()` | Anropas innan en kamera renderar scenen. |
-| `OnPostRender()` | Anropas efter att en kamera har renderat klart scenen. |
-| `OnRenderImage(source, destination)` | Anropas när en kamera har renderat klart. Här kan du ändra den slutliga bilden från Camera-komponenten. |
-| `OnDrawRuntimeGizmos()` | Anropas när spelet ritar gizmos vid körtid. Ritanrop i [DebugAPI](./debug-api) fungerar bara här. |
+| `OnApplicationQuit()` | Anropas innan programmet stängs. |
+| `OnApplicationPause(pause)` | Anropas när programmet tappar fokus och därför pausas, eller när det återfår fokus och fortsätter. |
+| `OnApplicationFocus(focus)` | Anropas när spelklienten får eller förlorar fokus. |
 
-### Canvas-händelser
+### Animator-händelser [#animator-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnCanvasGroupChanged()` | Anropas när CanvasGroup ändras. |
-| `OnRectTransformRemoved()` | Anropas när RectTransform tas bort. |
-| `OnRectTransformDimensionsChange()` | Anropas när måtten på RectTransform ändras. |
+| `OnAnimatorMove()` | Anropas när en `Animator` bearbetar rörelse. |
+| `OnAnimatorIK(layerIndex)` | Anropas när animationens inversa kinematik (IK) ställs in. |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Anropas när Animator-komponenten går in i ett tillstånd där CCK-beteendet `StateMachineCallbackSender` pekar på det här skriptet. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Anropas när Animator-komponenten lämnar samma tillstånd. |
 
-### Ledhändelser
+`StateMachineCallbackSender` hittar mottagarskriptet med hjälp av en sökväg som utgår från Animator-komponenten. För andra spelares avatarer och props som någon annan har spawnat skickar sändaren återanropet vidare bara om `localOnly` är avstängt.
+
+### Partikelhändelser [#particle-events]
 
 | Händelse | Beskrivning |
 | --- | --- |
-| `OnJointBreak(breakForce)` | Anropas när en led som sitter på samma spelobjekt går sönder. |
-| `OnJointBreak2D(joint)` | Anropas när en `Joint2D` som sitter på samma spelobjekt går sönder. |
+| `OnParticleCollision(other)` | Anropas när en partikel träffar en collider. |
+| `OnParticleSystemStopped()` | Anropas när alla partiklar i systemet har försvunnit och systemet inte längre skapar några nya. |
+| `OnParticleTrigger()` | Anropas när någon av partiklarna i en Particle System-komponent uppfyller villkoren i modulen Triggers. |
+| `OnParticleUpdateJobScheduled()` | Anropas när en Particle System-komponents inbyggda uppdateringsjobb har schemalagts. |
+
+### Transform-händelser [#transform-events]
+
+| Händelse | Beskrivning |
+| --- | --- |
+| `OnTransformParentChanged()` | Anropas när Transform-komponenten får ett nytt direkt eller indirekt föräldraobjekt. |
+| `OnTransformChildrenChanged()` | Anropas när listan över Transform-komponentens barnobjekt ändras. |
+| `OnBeforeTransformParentChanged()` | Anropas innan Transform-komponentens föräldraobjekt ändras. |
+
+### Renderingshändelser [#rendering-events]
+
+| Händelse | Beskrivning |
+| --- | --- |
+| `OnBecameVisible()` | Anropas när renderaren blir synlig i minst en kamera. |
+| `OnBecameInvisible()` | Anropas när renderaren inte längre syns i någon kamera. |
+| `OnWillRenderObject()` | Anropas för varje kamera som ser objektet, med undantag för gränssnittselement. |
+| `OnRenderObject()` | Anropas när kameran har renderat scenen. |
+| `OnPreCull()` | Anropas innan kameran avgör vilka scenobjekt som ska gallras bort. |
+| `OnPreRender()` | Anropas innan kameran börjar rendera scenen. |
+| `OnPostRender()` | Anropas när kameran är klar med renderingen av scenen. |
+| `OnRenderImage(source, destination)` | Anropas när kameran är klar med renderingen och ger skriptet möjlighet att ändra den slutliga bilden från Camera-komponenten. |
+| `OnDrawRuntimeGizmos()` | Anropas när spelet ritar gizmos vid körtid. Ritanrop via [DebugAPI](./debug-api) fungerar bara under den här händelsen. |
+
+### Canvas-händelser [#canvas-events]
+
+| Händelse | Beskrivning |
+| --- | --- |
+| `OnCanvasGroupChanged()` | Anropas när komponenten CanvasGroup ändras. |
+| `OnRectTransformRemoved()` | Anropas när komponenten RectTransform tas bort. |
+| `OnRectTransformDimensionsChange()` | Anropas när RectTransform-komponentens mått ändras. |
+
+### Ledhändelser [#joint-events]
+
+| Händelse | Beskrivning |
+| --- | --- |
+| `OnJointBreak(breakForce)` | Anropas när en led på samma spelobjekt brister. |
+| `OnJointBreak2D(joint)` | Anropas när en `Joint2D`-led på samma spelobjekt brister. |

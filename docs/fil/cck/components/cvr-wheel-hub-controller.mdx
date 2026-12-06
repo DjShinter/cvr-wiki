@@ -1,112 +1,112 @@
 ---
 title: "CVR Wheel Hub Controller"
-description: "Controller ng sasakyan na ginagawang mga value ng motor torque, brake torque at anggulo ng pagliko ang input para sa pagbilis, pagpreno at pagliko, at ipinapasa ang mga iyon sa mga CVR Wheel Controller."
+description: "Controller ng sasakyan na nagtatakda ng motor torque, brake torque at anggulo ng pagliko para sa mga CVR Wheel Controller batay sa input ng accelerator, preno at pagliko."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
 sourceHash: "59521a06318b"
 ---
 
-Ilagay ang Wheel Hub Controller sa root ng sasakyan, kasama ng Rigidbody, at ilista ang mga [CVR Wheel Controller](cvr-wheel-controller) nito. Nagbabasa ito ng input mula sa sarili nitong mga field o mula sa default na kontrol ng kotse habang may nakaupo sa isang upuan. Ipinapasa nito sa mga gulong ang motor torque, brake torque at anggulo ng pagliko. Puwede mo ring gamitin ang skid steering para sa mga tangke.
+Pinapatakbo ng CVR Wheel Hub Controller ang sasakyan ayon sa input na natatanggap nito. Ilagay ang component sa root ng sasakyan kasama ng Rigidbody, at ilista ang mga [CVR Wheel Controller](cvr-wheel-controller) nito. Binabasa ng hub ang input mula sa sarili nitong mga field o mula sa mga default na kontrol ng sasakyan habang may nakaupo sa isang upuan, saka nito ipinapasa ang motor torque, brake torque at anggulo ng pagliko sa mga gulong. Opsyonal ang skid steering para sa mga tangke.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-## Pag-set up
+## Pag-set up ng hub [#setup]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `rigidBody` | `Rigidbody` | Katawan ng sasakyan. Ang bilis sa pag-abante ay ang velocity nito sa kahabaan ng forward axis ng hub. |
-| `wheels` | `List<CVRWheelController>` | Mga gulong na kinokontrol ng hub. Nirerehistro nito ang sarili sa bawat isa sa `Start`. |
+| `rigidBody` | `Rigidbody` | Katawan ng sasakyan. Ang bilis ng pag-abante ay ang bahagi ng velocity nito sa direksiyon ng pag-abante ng hub. |
+| `wheels` | `List<CVRWheelController>` | Mga gulong na pinapatakbo ng hub. Sa `Start`, nirerehistro ng hub ang sarili nito sa bawat gulong. |
 
-## Configuration
+## Mga setting ng hub [#config]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `motorTorque` | `float` | `200` | Pinakamataas na motor torque kada gulong, na ina-adjust ayon sa `torqueCurve`. |
-| `brakeTorque` | `float` | `200` | Brake torque kapag sagad ang input ng preno. |
-| `maxSpeedForward` | `float` | `20` | Teoretikal na pinakamataas na bilis sa pag-abante, sa m/s. Ito ang batayan ng speed factor. |
-| `maxSpeedReverse` | `float` | `20` | Teoretikal na pinakamataas na bilis sa pag-atras, sa m/s. |
-| `steeringRange` | `float` | `30` | Anggulo ng pagliko sa degrees habang nakahinto. |
-| `steeringRangeAtMaxSpeed` | `float` | `10` | Anggulo ng pagliko sa pinakamataas na bilis. Ini-interpolate ang anggulo ayon sa speed factor. |
-| `reverseForward` | `bool` | `false` | Gamitin ang lokal na -Z bilang direksiyon ng pag-abante (ang puting arrow ng gizmo) para sa kontrol at bilis. |
-| `torqueCurve` | `AnimationCurve` | tingnan sa ibaba | Torque multiplier na kinukuha mula sa curve ayon sa speed factor (0 hanggang 1). |
+| `motorTorque` | `float` | `200` | Pinakamataas na motor torque sa bawat gulong, na minu-multiply sa value mula sa `torqueCurve`. |
+| `brakeTorque` | `float` | `200` | Brake torque kapag nasa pinakamataas na value ang input ng preno. |
+| `maxSpeedForward` | `float` | `20` | Teoretikal na pinakamataas na bilis ng pag-abante sa m/s, na batayan ng speed factor. |
+| `maxSpeedReverse` | `float` | `20` | Teoretikal na pinakamataas na bilis ng pag-atras sa m/s. |
+| `steeringRange` | `float` | `30` | Anggulo ng pagliko sa digri kapag nakahinto ang sasakyan. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Anggulo ng pagliko sa pinakamataas na bilis. Ginagamit ang speed factor upang i-interpolate ang anggulo. |
+| `reverseForward` | `bool` | `false` | Ginagamit ang lokal na -Z (ang puting arrow ng gizmo) bilang direksiyon ng pag-abante para sa pagkontrol at pagkalkula ng bilis. |
+| `torqueCurve` | `AnimationCurve` | tingnan sa ibaba | Curve na pinagmumulan ng torque multiplier ayon sa speed factor (0 hanggang 1). |
 
-May mga key na (0, 0.25), (0.75, 1) at (1, 0) ang default na torque curve ng CCK. Isang-kapat ng torque ang ibinibigay nito kapag aandar mula sa pagkakahinto, buong torque sa tatlong-kapat ng pinakamataas na bilis, at wala sa pinakamataas na bilis. Para makuha ang speed factor na ginagamit sa curve, hinahati ang `|forwardSpeed|` sa `maxSpeedForward` o `maxSpeedReverse` at nililimitahan ang resulta sa 0 hanggang 1.
+Ang mga key na (0, 0.25), (0.75, 1) at (1, 0) sa default na torque curve ng CCK ay nagbibigay ng isang-kapat ng torque mula sa pagkakahinto, buong torque sa tatlong-kapat ng pinakamataas na bilis, at zero na torque sa pinakamataas na bilis. Para makuha ang speed factor na ginagamit sa curve, hinahati ang `|forwardSpeed|` sa `maxSpeedForward` o `maxSpeedReverse`, saka nililimitahan ang resulta sa 0 hanggang 1.
 
-### Gearbox (CCK lang)
+### Gearbox (sa CCK lamang) [#gearbox-cck-only]
 
-Sine-serialize rin ng component sa CCK 4.0.2 ang `enableGearbox`, `gears` (bawat `CVRWheelHubControllerGear` ay may `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) at `desiredGear`. Wala pang gearbox field sa `CVRWheelHubController` sa kasalukuyang build ng laro, kaya wala pang epekto sa laro ang mga setting na ito.
+Sa CCK 4.0.2, kasama rin sa sine-serialize ng component ang `enableGearbox`, `gears` (bawat `CVRWheelHubControllerGear` ay may `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) at `desiredGear`. Wala pang epekto ang mga setting na ito sa laro dahil wala pang field para sa gearbox sa `CVRWheelHubController` sa kasalukuyang build.
 
-## Input
+## Mga input [#input]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `inputAccelerate` | `float` | -1 hanggang 1. Umaatras ang sasakyan kapag negatibo ang value. |
-| `inputBrake` | `float` | 0 hanggang 1. |
-| `inputSteering` | `float` | -1 (kaliwa) hanggang 1 (kanan). |
-| `useDefaultCarControls` | `bool` | Habang nasa unang control seat ng sasakyan ang lokal na manlalaro, binabasa ang default na kontrol ng kotse. Ibinabawas ang brake input sa accelerator input para sa `inputAccelerate`. Ginagamit ang steering input para sa `inputSteering` at hand brake para sa `inputBrake`. |
+| `inputAccelerate` | `float` | Mula -1 hanggang 1. Negatibong value ang nagpapaandar sa sasakyan paatras. |
+| `inputBrake` | `float` | Mula 0 hanggang 1. |
+| `inputSteering` | `float` | Mula -1 para sa kaliwa hanggang 1 para sa kanan. |
+| `useDefaultCarControls` | `bool` | Binabasa ng hub ang mga default na kontrol ng sasakyan habang nakaupo ang lokal na manlalaro sa unang control seat nito. Ibinabawas ang input ng preno sa input ng accelerator para sa `inputAccelerate`, ginagamit ang input ng pagliko para sa `inputSteering` at ginagamit ang hand brake para sa `inputBrake`. |
 
-Puwede mo ring kontrolin ang input kahit walang upuan. Gumamit ng animation, [CVR Interactable](cvr-interactable) o WASM script na dumadaan sa Animator (tingnan ang [Mula sa WASM script](#from-a-wasm-script)).
+Puwede ring magtakda ng mga input nang walang upuan, gamit ang animation, [CVR Interactable](cvr-interactable) o WASM script na dumadaan sa Animator (tingnan ang [Paggamit mula sa WASM script](#from-a-wasm-script)).
 
-## Skid steering
+## Skid steering [#skid-steering]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `useSkidSteering` | `bool` | `false` | Lumiliko sa pamamagitan ng pagpapaandar sa kaliwa at kanang mga gulong nang magkaiba. Nananatiling diretso ang mga gulong na puwedeng iliko. |
-| `lowSkidSteeringSpeed` | `float` | `5` | Kapag mas mababa rito ang bilis, hindi gaanong matalas ang pagliko at unti-unting lumalapit ang sideways friction ng bawat gulong sa `skidSteerSidewaysFriction` nito. |
-| `useBrakeTurning` | `bool` | `false` | Kapag lumiliko habang umaandar, pinepreno ang mga gulong sa loob ng liko sa halip na paikutin ang mga ito paatras. |
+| `useSkidSteering` | `bool` | `false` | Lumiliko ang sasakyan dahil magkaiba ang pagpapaandar sa mga gulong sa kaliwa at kanan, habang nananatiling diretso ang mga gulong na puwedeng iliko. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Kung mas mababa rito ang bilis, mas banayad ang pagliko at unti-unting lumalapit ang sideways friction ng bawat gulong sa value ng `skidSteerSidewaysFriction` nito. |
+| `useBrakeTurning` | `bool` | `false` | Kapag lumiliko ang sasakyan habang umaandar, pinepreno ang mga gulong sa panloob na bahagi ng liko sa halip na paikutin ang mga ito paatras. |
 
-Hinahati ng hub ang mga gulong sa kaliwa at kanan ayon sa flag nilang `isOnLeftSide`. Anumang brake input ay nag-aalis ng lahat ng motor torque at naglalapat ng buong `brakeTorque` sa bawat gulong.
+Ibinubukod ng hub ang mga gulong sa kaliwa at kanan ayon sa flag na `isOnLeftSide` ng bawat gulong. Sa anumang input ng preno, inaalis ng hub ang lahat ng motor torque at inilalapat ang buong `brakeTorque` sa bawat gulong.
 
-## Mga dagdag na opsyon
+## Mga karagdagang opsyon [#extras]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `counterInputBrake` | `bool` | `false` | Kapag higit sa 0.1 m/s ang bilis, mapapapreno ka kung magbigay ka ng accelerator input na salungat sa direksiyon ng takbo. |
-| `usePassiveBraking` | `bool` | `false` | Kapag walang input, inilalapat ang `passiveBrakingTorque * (1 - speedFactor)` sa mga gulong na may preno (hindi bababa sa 1%). |
-| `passiveBrakingTorque` | `float` | `200` | Torque para sa passive braking. |
-| `debugWASDSteering` | `bool` | `false` | Magmaneho gamit ang W, A, S, D at Space sa play mode ng editor. Wala itong epekto sa laro. |
+| `counterInputBrake` | `bool` | `false` | Kapag lampas sa 0.1 m/s ang bilis, nagsisilbing preno ang input ng accelerator na salungat sa direksiyon ng takbo. |
+| `usePassiveBraking` | `bool` | `false` | Kung walang anumang input, inilalapat sa mga gulong na may preno ang `passiveBrakingTorque * (1 - speedFactor)` (hindi bababa sa 1%). |
+| `passiveBrakingTorque` | `float` | `200` | Torque na ginagamit sa passive braking. |
+| `debugWASDSteering` | `bool` | `false` | Nagbibigay-daan sa pagmamaneho gamit ang W, A, S, D at Space sa Play Mode lamang ng Unity Editor. Wala itong epekto sa laro. |
 
-## Normal na pagliko
+## Karaniwang pagliko [#normal-steering]
 
-Kapag naka-off ang skid steering, ito ang mga value na itinatakda ng hub sa bawat physics step.
+Kapag naka-disable ang skid steering, nagtatakda ang hub ng mga sumusunod na value sa bawat physics step.
 
-| Gulong | Value |
+| Uri ng gulong | Value |
 | --- | --- |
 | Puwedeng iliko | `inputSteering * currentSteerRange * steerMultiplier` |
-| May motor | `acceleration * torqueCurve(speedFactor) * motorTorque` habang bumibilis |
-| May preno | `inputBrake * brakeTorque` habang pumipreno |
+| May motor | `acceleration * torqueCurve(speedFactor) * motorTorque` habang ginagamit ang accelerator |
+| May preno | `inputBrake * brakeTorque` habang ginagamit ang preno |
 
-Kapag walang input, zero ang motor torque at brake torque maliban kung gumagana ang passive braking. Agad na ipinapasa ng mga gulong ang mga value sa kani-kanilang collider.
+Kung walang input, zero ang motor torque at brake torque maliban kung inilalapat ang passive braking. Agad na naipapasa ng bawat gulong ang mga value sa collider nito.
 
-## Mga method
+## Mga method [#methods]
 
-| Miyembro | Paglalarawan |
+| Member | Paglalarawan |
 | --- | --- |
-| `GetForwardSpeed()` | Huling nasukat na bilis ng pag-abante sa m/s (negatibo kapag umaatras). |
-| `GetSpeedFactor()` | Kasalukuyang speed factor, mula 0 hanggang 1. |
-| `GetGrounded()` | `true` kung may kahit isang gulong na nakasayad sa surface. |
-| `TrySetControlSeat(seat)` | Tinatawag ng isang upuan para maging control seat. Ang unang tumawag ang napipili. |
-| `RemoveControlSeat(seat)` | Inaalis ang nakatalagang control seat kung iyon ang ipinasa na upuan. |
+| `GetForwardSpeed()` | Ibinabalik ang pinakahuling bilis ng pag-abante sa m/s. Negatibo ang value kapag umaatras ang sasakyan. |
+| `GetSpeedFactor()` | Ibinabalik ang kasalukuyang speed factor, mula 0 hanggang 1. |
+| `GetGrounded()` | Ibinabalik ang `true` kung nakasayad sa surface ang kahit isang gulong. |
+| `TrySetControlSeat(seat)` | Tinatawag ito ng upuan upang maging control seat. Ang unang upuang tumawag ang naitatalaga. |
+| `RemoveControlSeat(seat)` | Inaalis ang pagtatalaga kung ang ipinasang upuan ang kasalukuyang control seat. |
 
-Gumamit ng [CVR Parameter Stream](cvr-parameter-stream) para maipasa ang mga value ng bilis mula sa hub sa mga parameter ng Animator.
+Para maisulat ang mga value ng bilis mula sa hub sa mga parameter ng Animator, gumamit ng [CVR Parameter Stream](cvr-parameter-stream).
 
-## Mula sa WASM script [#from-a-wasm-script]
+## Paggamit mula sa WASM script [#from-a-wasm-script]
 
-Walang WASM binding ang laro para sa `CVRWheelHubController` o `CVRWheelController`, at walang class para sa mga ito sa WASM module ng CCK. Hindi magko-compile ang script na gumagamit ng alinman sa dalawang type, kaya hindi mo direktang maitatakda ang `inputAccelerate` o mababasa ang resulta ng `GetForwardSpeed()`. Puwede pa ring kontrolin o basahin ng script sa parehong prop o world ang ilang bahagi ng sasakyan. Nasubukan ang mga paraang nasa table sa kasalukuyang build ng laro.
+Walang binding sa WASM ang laro para sa `CVRWheelHubController` o `CVRWheelController`, at wala ring katumbas na class sa WASM module ng CCK. Dahil dito, mabibigong mag-compile ang script na bumabanggit sa alinman sa dalawang type, kaya walang direktang paraan para itakda ang `inputAccelerate` o basahin ang value na ibinabalik ng `GetForwardSpeed()`. Puwede pa ring kontrolin ng script na nasa parehong prop o world ang sasakyan at basahin ang ilang value nito. Nasuri sa kasalukuyang build ng laro ang lahat ng paraang nasa talahanayan.
 
 | Layunin | Paraan |
 | --- | --- |
-| Kontrolin ang mga input | I-animate ang `inputAccelerate`, `inputSteering` at `inputBrake` gamit ang mga parameter ng Animator. Pagkatapos, itakda ang mga parameter mula sa script gamit ang `Animator.SetFloat`. Dapat bahagi ang Animator ng mismong content ng script. |
-| Basahin ang bilis at kung may nakasayad na gulong | Magdagdag ng entry sa [CVR Parameter Stream](cvr-parameter-stream), gaya ng WheelHubController Current Speed, WheelHubController Speed Factor o WheelHubController Is Grounded, na nagsusulat sa parameter ng Animator. Basahin ang parameter gamit ang `Animator.GetFloat`. |
-| I-on o i-off ang hub | Kunin ito bilang ordinaryong component gamit ang `GetComponent<MonoBehaviour>()` o `GetComponents<MonoBehaviour>()` at itakda ang `enabled`. Ibinibigay ito ng laro sa script bilang `MonoBehaviour`, ang pinakamalapit nitong base type na may binding. Ibinabalik ng `ToString()` ang pangalan ng object na sinusundan ng buong pangalan ng type para makilala mo ito sa iba pang script. |
-| Ikaw mismo ang kumontrol sa mga gulong | Kumpleto ang mga binding ng `WheelCollider` (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Habang naka-enable ang hub, pinapatungan nito ang mga value ng motor torque, brake torque at anggulo ng pagliko ng mga gulong nito sa bawat physics step. I-disable muna ang hub. |
+| Pagkontrol sa mga input | I-animate ang `inputAccelerate`, `inputSteering` at `inputBrake` gamit ang mga parameter ng Animator, saka itakda ang mga parameter mula sa script gamit ang `Animator.SetFloat`. Kailangang nasa mismong content na kinalalagyan ng script ang Animator. |
+| Pagbasa sa bilis at kung may nakasayad na gulong | Sa [CVR Parameter Stream](cvr-parameter-stream), magdagdag ng entry na nagsusulat sa parameter ng Animator, gaya ng WheelHubController Current Speed, WheelHubController Speed Factor o WheelHubController Is Grounded. Basahin ang value ng parameter gamit ang `Animator.GetFloat`. |
+| Pag-enable o pag-disable sa hub | Kunin ang hub bilang ordinaryong component gamit ang `GetComponent<MonoBehaviour>()` o `GetComponents<MonoBehaviour>()`, saka itakda ang `enabled`. Ibinibigay ng laro ang hub sa script bilang `MonoBehaviour` dahil ito ang pinakamalapit na base type na may binding. Ibinabalik ng `ToString()` ang pangalan ng object na sinusundan ng buong pangalan ng type, kaya makikilala ang hub sa hanay ng mga script sa object. |
+| Direktang pagkontrol sa mga gulong | Kumpleto ang mga binding ng `WheelCollider` (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). I-disable muna ang hub dahil habang naka-enable ito, pinapalitan nito ang motor torque, brake torque at anggulo ng pagliko ng mga gulong nito sa bawat physics step. |
 
-Walang access ang mga script sa default na kontrol ng kotse. Binabasa iyon ng hub mula sa input manager ng laro. Walang ibinibigay na access ang `CVR.CVRInput` para basahin o isulat ang mga value ng pagbilis, pagpreno at pagliko ng sasakyan. Sa mga prop at world lang pinapanatili ng laro ang hub, kaya hindi mo ito magagamit sa avatar.
+Ang hub ang bumabasa sa mga default na kontrol ng sasakyan mula sa input manager ng laro. Walang access ang mga script sa mga kontrol na ito, at walang paraan sa `CVR.CVRInput` para basahin o isulat ang mga value ng accelerator, preno at pagliko ng sasakyan. Sa mga prop at world lamang pinapanatili ng laro ang hub, kaya hindi ito magagamit sa avatar.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Wheel Controller](cvr-wheel-controller) at [CVR Parameter Stream](cvr-parameter-stream).
+Tingnan din ang [CVR Wheel Controller](cvr-wheel-controller) at [CVR Parameter Stream](cvr-parameter-stream).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRWheelHubController` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRWheelHubController` sa `Assembly-CSharp.dll`.

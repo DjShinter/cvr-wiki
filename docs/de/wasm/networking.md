@@ -1,18 +1,18 @@
 ---
 title: Netzwerk
-description: Wie CVR-WASM-Skripte Nachrichten mit binären Nutzdaten an andere Spieler senden und wie das Spiel diese Nachrichten bündelt, begrenzt und verwirft.
+description: Binäre Nachrichten zwischen CVR-WASM-Skripten und die Regeln, nach denen das Spiel sie bündelt, begrenzt und verwirft.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 sourceHash: "9178d37f6309"
 ---
 
-Mit `Networking.SendMessage` schickt dein Skript Nachrichten an seine Kopien auf anderen Clients. Du stellst Nutzdaten als Byte in die Warteschlange, entweder für alle anderen Spieler oder für eine Liste von Netzwerk-IDs von Spielern. Einmal pro Netzwerk-Tick bündelt CVR die Warteschlange jeder VM in Mod-Netzwerknachrichten. Pro VM stehen dauerhaft 8 KB/s, kurzzeitig 32 KB und 256 KB für die Warteschlange zur Verfügung. Eine einzelne Nachricht darf höchstens 8113 Byte Nutzdaten enthalten.
+Über `Networking.SendMessage` sendet ein Skript Nachrichten an seine Kopien auf anderen Clients. Der Aufruf stellt binäre Nutzdaten in die Warteschlange, entweder für alle anderen Spieler oder für die Spieler mit den angegebenen Netzwerk-IDs. Einmal pro Netzwerk-Tick bündelt CVR die Einträge aus der Warteschlange jeder VM zu Mod-Netzwerknachrichten. Pro VM gelten eine dauerhafte Senderate von 8 KB/s, ein Kurzzeitlimit von 32 KB und eine Warteschlangengröße von höchstens 256 KB. Das Limit für die Nutzdaten einer einzelnen Nachricht liegt bei 8113 Byte.
 
-Die API ist in beiden Linkern verfügbar. Du kannst sie also in Welten, Props und Avataren aufrufen. Bei Avataren gibt es im aktuellen Spielbuild eine Einschränkung. Nachrichten von der Avatar-Kopie auf dem Client des Trägers erreichen die anderen Kopien nie (siehe [Nachrichten bündeln und senden](#batching-and-flushing)).
+Da beide Linker die API bereitstellen, lässt sie sich in Welten, Props und Avataren aufrufen. Im aktuellen Spiel-Build erreichen Nachrichten der Avatar-Kopie auf dem Client des Avatarträgers allerdings keine der übrigen Kopien (siehe [Bündelung und Versand](#batching-and-flushing)).
 
-## Gast-API
+## Gast-API [#guest-api]
 
-Im Gast verwendest du die Klasse `WasmScripting.Networking` (`WasmScripting.Networking`).
+Netzwerkaufrufe im Gast laufen über `WasmScripting.Networking`. Die Empfangsschnittstelle und die Methoden von `WasmScripting.Networking` sind wie folgt deklariert.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -31,57 +31,57 @@ public static long GetServerStartTime();
 public static long GetServerUptime();
 ```
 
-Zum Packen der Nutzdaten verwendest du in der Regel [BufferWriter und BufferReader](api/buffer-reader-writer.md).
+Zum Schreiben und Lesen der Nutzdaten dienen in der Regel [BufferReader und BufferWriter](api/buffer-reader-writer.md).
 
-## Hostimporte
+## Hostimporte [#host-imports]
 
-Alle folgenden Importe liegen im Modul `CVR` und stammen aus `NetworkingBindings`. Sie kommen ohne Aufruf von `CheckAccess` aus.
+Die Importe im Modul `CVR` stammen aus `NetworkingBindings` und rufen `CheckAccess` nicht auf.
 
 | Import | Signatur | Hinweise |
 | --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` ist ein Array von Netzwerk-IDs vom Typ `short`. Bei Länge 0 geht die Nachricht an alle anderen Spieler |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Siehe [Größenlimits](#size-budget) |
+| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | Das Array `ids` enthält die Netzwerk-IDs vom Typ `short`. Ein leeres Array adressiert alle anderen Spieler. |
+| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Prüfung der [Größenlimits](#size-budget). |
 | `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Platzhalter, der in diesem Build das rohe Handle `0` zurückgibt. Der Gast erhält damit ein `Player`-Objekt ohne zugehörigen Spieler. Eine Alternative findest du unter [Zuständigkeit für den gemeinsamen Zustand](#authority-patterns) |
-| `Networking_get_Ping_1` | `() -> i32` | Ping der Verbindung zum Spielserver in ms |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | Gibt in diesem Build 0 zurück |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | Aktuelle Unix-Zeit in ms abzüglich der Startzeit. In diesem Build entspricht der Wert daher der aktuellen Zeit |
+| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Der Platzhalter liefert in diesem Build das Handle mit dem Rohwert `0`, sodass im Gast ein `Player`-Wrapper ohne zugehörigen Spieler entsteht. Ein anderes Verfahren beschreibt der Abschnitt zur [Zuständigkeit für den gemeinsamen Zustand](#authority-patterns). |
+| `Networking_get_Ping_1` | `() -> i32` | Ping zum Spielserver in Millisekunden. |
+| `Networking_fn_GetServerStartTime_1` | `() -> i64` | Rückgabewert in diesem Build ist 0. |
+| `Networking_fn_GetServerUptime_1` | `() -> i64` | Von der aktuellen Unix-Zeit in Millisekunden wird die Startzeit abgezogen. Da diese in diesem Build 0 beträgt, entspricht der Rückgabewert der aktuellen Unix-Zeit. |
 
-Das Gastmodul verarbeitet das Flag `loopback` intern. Der Host bekommt es daher nie zu sehen.
+Das Gastmodul verarbeitet das Flag `loopback` selbst und gibt es daher nicht an den Host weiter.
 
-## Zustellmodi
+## Zustellmodi [#delivery-modes]
 
-Die Modi stehen im Enum `SendType`.
+Das Enum `SendType` definiert drei Zustellmodi.
 
 ```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-Der Host unterscheidet nur zwischen zuverlässiger und unzuverlässiger Zustellung. Er sendet `Reliable` zuverlässig und die beiden anderen Modi unzuverlässig. Verwende `Reliable` für einzelne Ereignisse, etwa eine beendete Runde oder das Drücken eines Buttons. Verwende `Unreliable` für häufige Zustandsänderungen, bei denen nur der neueste Wert zählt. Wenn bei unzuverlässiger Zustellung die Reihenfolge wichtig ist, gib den Nachrichten eine eigene Sequenznummer mit.
+Der Host unterscheidet nur zwischen zuverlässiger und unzuverlässiger Zustellung. Er versendet Nachrichten im Modus `Reliable` zuverlässig und in den beiden übrigen Modi unzuverlässig. Für einzelne Ereignisse wie das Ende einer Runde oder das Betätigen einer Schaltfläche eignet sich `Reliable`, für häufige Zustandsmeldungen, bei denen nur der neueste Wert zählt, dagegen `Unreliable`. Kommt es bei unzuverlässiger Zustellung auf die Reihenfolge an, muss das Skript eine eigene Sequenznummer mitsenden.
 
-## Senden
+## Warteschlange für ausgehende Nachrichten [#sending]
 
-`WasmNetworkManager.SendMessage` verwirft die Nachricht in vier Fällen ohne Fehlermeldung. Der Client kann gerade nicht senden (`TempNetworkManager.CanSendMessage()` ergibt false), die Nutzdaten belegen zusammen mit 15 Byte für die Header mehr als 8128 Byte, die Warteschlange der VM würde 262144 Byte überschreiten oder du hast eine Empfängerliste angegeben, in der keine ID zu einem bekannten anderen Spieler gehört.
+`WasmNetworkManager.SendMessage` verwirft eine Nachricht ohne Fehlermeldung, wenn der Client gerade nicht senden kann (`TempNetworkManager.CanSendMessage()` liefert false), wenn die Nutzdaten samt 15 Byte Header mehr als 8128 Byte belegen oder wenn die Warteschlange der VM durch die Nachricht über 262144 Byte anwachsen würde. Dasselbe gilt bei einer angegebenen Empfängerliste, wenn darin keine ID zu einem bekannten anderen Spieler gehört.
 
-Deine eigene Client-ID wird aus Empfängerlisten entfernt. Bei mehr als 28 Spielern teilt CVR die Liste auf und stellt mehrere Kopien der Nachricht in die Warteschlange.
+CVR entfernt die ID des sendenden Clients aus der Empfängerliste. Umfasst die Liste mehr als 28 Spieler, teilt CVR sie auf und stellt für jede Teilliste eine Kopie der Nachricht in die Warteschlange.
 
-## Nachrichten bündeln und senden
+## Bündelung und Versand [#batching-and-flushing]
 
-`FlushMessages` läuft in der Player-Loop-Phase `Initialization` von Unity und arbeitet für jede VM die folgenden Schritte ab.
+Unity ruft `FlushMessages` in der Player-Loop-Phase `Initialization` auf. Für jede VM gilt der folgende Ablauf.
 
-1. Zieht vom Zähler für gesendete Byte 8192 Byte pro Sekunde ab.
-2. Wartet bis zum nächsten Sendezeitpunkt, also `1 / MetaPort.SystemTickRate` Sekunden nach dem letzten.
-3. Leert die gesamte Warteschlange, wenn der Client nicht senden kann.
-4. Fasst aufeinanderfolgende Nachrichten mit gleicher Zustellart und denselben Empfängern zu einem Nachrichtenbündel mit bis zu 8128 Byte zusammen. Davon entfallen 11 Byte auf den Header des Bündels und 4 Byte auf jede Nachricht.
-5. Hält das Bündel zurück, wenn es den Zähler über 32768 angerechnete Byte bringen würde, und beendet die Verarbeitung für diesen Tick.
+1. Den Zähler für die gesendete Datenmenge um 8192 Byte pro Sekunde verringern.
+2. Bis zum nächsten Versandzeitpunkt warten, der `1 / MetaPort.SystemTickRate` Sekunden nach dem vorherigen liegt.
+3. Die gesamte Warteschlange leeren, falls der Client nicht senden kann.
+4. Aufeinanderfolgende Nachrichten mit derselben Zustellart und denselben Empfängern zu einem Bündel von höchstens 8128 Byte zusammenfassen. Dabei fallen 11 Byte für den Header des Bündels und 4 Byte pro Nachricht an.
+5. Das Bündel zurückhalten und die Verarbeitung für diesen Tick beenden, wenn der Zähler durch den Versand mehr als 32768 angerechnete Byte erfassen würde.
 
-Jedes Nachrichtenbündel enthält die `NetworkId` der VM. Auf anderen Clients erhält nur die VM mit derselben ID das Bündel. Die ID ist ein Hashwert aus dem Namen des Wurzelobjekts (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` in `Assembly-CSharp.dll`). Bei Welten und Props hat das Wurzelobjekt auf allen Clients denselben Namen. Ihre Kopien haben daher dieselbe ID.
+Das Nachrichtenbündel trägt die `NetworkId` der sendenden VM, damit es auf den anderen Clients jeweils nur an die VM mit derselben ID zugestellt wird. Die ID ist ein Hashwert, den das Spiel aus dem Namen des Wurzelobjekts des Inhalts bildet (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` in `Assembly-CSharp.dll`). Weil das Wurzelobjekt einer Welt oder eines Props auf allen Clients gleich heißt, stimmen die IDs der Kopien überein.
 
-Bei Avataren weichen die IDs im aktuellen Spielbuild voneinander ab. Als Wurzel dient das Spielerobjekt, unter dem der Avatar hängt. Auf anderen Clients trägt dieses Objekt die Benutzer-ID des Trägers als Namen. Auf dem Client des Trägers heißt es dagegen `_PLAYERLOCAL`. Bis der Avatar geladen ist, hat sich das Tag bereits von `Player` zu `LocalPlayer` geändert. Deshalb wird der Zweig für die Benutzer-ID dort nie ausgeführt. Die Kopie beim Träger erhält so eine andere ID als alle anderen Kopien. Nachrichten von seinem Avatar verwerfen die anderen Clients oder leiten sie an das eigene Avatar-Skript des Empfängers weiter, sofern es eines gibt. Nachrichten an die Kopie beim Träger kommen nie an. Die Kopien auf den Clients zweier anderer Spieler haben dieselbe ID und können sich gegenseitig Nachrichten senden. Wenn du Netzwerklogik für einen Avatar brauchst, leg sie wie im Beispiel [Zubehör umschalten](/wasm/examples/avatar/accessory-toggle/) in ein am Avatar befestigtes Prop.
+Bei Avataren dient das übergeordnete Spielerobjekt als Wurzelobjekt, dessen Name im aktuellen Spiel-Build vom Client abhängt. Auf den Clients anderer Spieler trägt es die Benutzer-ID des Avatarträgers als Namen, auf dessen eigenem Client heißt es `_PLAYERLOCAL`. Beim Laden des Avatars ist das Tag dort bereits von `Player` zu `LocalPlayer` gewechselt, sodass der Codezweig für die Benutzer-ID nie ausgeführt wird. Die Kopie auf dem Client des Avatarträgers erhält deshalb eine andere Netzwerk-ID als alle übrigen Kopien. Die anderen Clients verwerfen Nachrichten dieser Kopie oder stellen sie gegebenenfalls dem Skript des jeweils eigenen Avatars zu. Nachrichten an die Kopie des Avatarträgers kommen nie an. Auf zwei anderen Clients stimmen die IDs hingegen überein, sodass deren Kopien Nachrichten austauschen können. Für Netzwerklogik am Avatar eignet sich daher ein am Avatar befestigtes Prop, wie im Beispiel zum [Umschalten von Avatar-Zubehör](/wasm/examples/avatar/accessory-toggle/).
 
-## Empfangen
+## Empfang [#receiving]
 
-Auf dem empfangenden Client sucht das Spiel die VM anhand ihrer `NetworkId`, ermittelt das zum Absender gehörende `Player`-Objekt und ruft pro Nachricht einmal den Gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` auf. Der Export löst im Gast `Networking.OnReceiveMessage` aus.
+Der empfangende Client ermittelt anhand der `NetworkId` die Ziel-VM und ordnet dem Absender das zugehörige `Player`-Objekt zu. Anschließend ruft das Spiel für jede Nachricht einmal den Gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` auf, der im Gast `Networking.OnReceiveMessage` auslöst.
 
 ```csharp
 void Start()
@@ -93,32 +93,32 @@ void Start()
 }
 ```
 
-Der Empfänger ignoriert Nachrichten von Spielern, die ihm noch nicht bekannt sind.
+Ist der Absender dem empfangenden Client noch nicht als Spieler bekannt, wird die Nachricht ignoriert.
 
-## Größenlimits
+## Größenlimits [#size-budget]
 
-Die Konstanten stehen in `WasmNetworkManager`.
+Die Grenzwerte für den Versand sind in `WasmNetworkManager` definiert.
 
 | Konstante | Wert | Bedeutung |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Dauerhafte Senderate pro VM |
-| `MaxBytesSendSpike` | 32768 | Kurzzeitlimit für den Zähler gesendeter Byte |
-| `MaxBytesQueued` | 262144 | Obergrenze für die Warteschlange pro VM |
-| `MaxBatchBytes` | 8128 | Maximale Größe eines Nachrichtenbündels. Einzelne Nutzdaten sind höchstens 8113 Byte groß |
+| `MaxBytesPerSecond` | 8192 | Dauerhafte Senderate je VM |
+| `MaxBytesSendSpike` | 32768 | Kurzzeitlimit für den Zähler der gesendeten Datenmenge |
+| `MaxBytesQueued` | 262144 | Maximale Größe der Warteschlange je VM |
+| `MaxBatchBytes` | 8128 | Maximale Größe eines Nachrichtenbündels bei höchstens 8113 Byte Nutzdaten pro Nachricht |
 
-`WillMessageBeDropped(size)` liefert true, wenn die Warteschlange überlaufen würde oder `size + 15 > 8128` gilt. Den Zähler für das Kurzzeitlimit prüfst du mit `NetworkCloggedPercentage()`. Drossle den Versand, solange der Wert hoch bleibt. Er ist bei 1 nicht gedeckelt und kann darüber liegen.
+`WillMessageBeDropped(size)` liefert true, wenn die Warteschlange durch die Nachricht überlaufen würde oder `size + 15 > 8128` gilt. Das Kurzzeitlimit bleibt bei dieser Prüfung unberücksichtigt. Die Auslastung des Kurzzeitlimits lässt sich mit `NetworkCloggedPercentage()` abfragen. Der Wert kann über 1 liegen, da er nicht nach oben begrenzt wird. Solange er hoch bleibt, sollte der Versand gedrosselt werden.
 
-Halte häufige Nachrichten klein und sende sie unzuverlässig. Teile Daten über etwa 8 KB in gekennzeichnete Abschnitte auf, die der Empfänger wieder zusammensetzt. Lass entbehrliche Updates aus, wenn `NetworkCloggedPercentage()` steigt.
+Für häufige Nachrichten eignen sich kleine Nutzdaten und eine unzuverlässige Zustellung. Datenmengen über etwa 8 KB lassen sich in gekennzeichnete Abschnitte aufteilen, die der Empfänger wieder zusammensetzt. Steigt `NetworkCloggedPercentage()`, sollten entbehrliche Aktualisierungen ausgesetzt werden.
 
-## Empfänger adressieren
+## Adressierung der Empfänger [#addressing]
 
-Du adressierst Spieler über die Netzwerk-ID vom Typ `short`, die `Player.GetNetworkId()` liefert. Eine Spielerliste bekommst du mit `Player.GetAllPlayers()` oder `Player.GetRemotePlayers()`. Ist die ID-Liste leer oder null, geht die Nachricht an alle anderen Spieler der Instanz. Der Absender bekommt seine eigene Nachricht nur dann zurück, wenn du `loopback: true` übergibst.
+Spieler werden über ihre Netzwerk-ID vom Typ `short` adressiert, die sich mit `Player.GetNetworkId()` abfragen lässt. Die Spieler lassen sich über `Player.GetAllPlayers()` oder `Player.GetRemotePlayers()` auflisten. Ist die ID-Liste leer oder null, wird die Nachricht an alle anderen Spieler der Instanz zugestellt. Mit `loopback: true` erhält auch der Absender die eigene Nachricht.
 
-## Zuständigkeit für den gemeinsamen Zustand
+## Zuständigkeit für den gemeinsamen Zustand [#authority-patterns]
 
-Im einfachsten Modell schreibt ein zuständiger Spieler den gemeinsamen Zustand. Alle anderen lesen ihn nur. In einer Welt bietet sich dafür der Besitzer der Instanz an, doch `Networking.GetInstanceOwner()` ist im aktuellen Spielbuild ein Platzhalter. Die Hostfunktion in `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) gibt das rohe Handle `0` zurück. Der Gast erhält dadurch ein `Player`-Objekt ohne zugehörigen Spieler. `GetInstanceOwner() == LocalPlayer.PlayerObject` ist daher auf jedem Client false. `OnInstanceOwnerChange` hilft hier ebenfalls wenig. Das Ereignis wird erst beim Wechsel des Besitzers ausgelöst. Bis dahin kann ein Skript nicht ermitteln, wer die Instanz besitzt.
+Im einfachsten Modell darf nur der zuständige Spieler den gemeinsamen Zustand ändern, während alle anderen ihn lediglich lesen. In einer Welt liegt es nahe, diese Aufgabe dem Besitzer der Instanz zuzuweisen. `Networking.GetInstanceOwner()` ist im aktuellen Spiel-Build allerdings nur ein Platzhalter. Die Hostfunktion in `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) liefert das Handle mit dem Rohwert `0`, sodass im Gast ein `Player`-Wrapper ohne zugehörigen Spieler entsteht. Der Ausdruck `GetInstanceOwner() == LocalPlayer.PlayerObject` ergibt deshalb auf jedem Client false. Auch `OnInstanceOwnerChange` eignet sich nicht zur anfänglichen Ermittlung des Besitzers, da das Ereignis erst bei einem Besitzerwechsel ausgelöst wird. Bis dahin kann das Skript den Besitzer der Instanz nicht ermitteln.
 
-Lass stattdessen jeden Client selbst denselben zuständigen Spieler bestimmen. `Player.GetAllPlayers()` liefert die anderen Spieler und den lokalen Spieler. Der Server vergibt die Netzwerk-IDs, deshalb sind sie auf allen Clients gleich. Wähle den Spieler mit der niedrigsten Netzwerk-ID. So kommen alle Clients ohne eine einzige Nachricht zum selben Ergebnis.
+Der zuständige Spieler lässt sich auf jedem Client unabhängig ermitteln. `Player.GetAllPlayers()` enthält neben den anderen Spielern auch den lokalen Spieler. Da der Server die Netzwerk-IDs vergibt, stimmen sie auf allen Clients überein. Wird der Spieler mit der niedrigsten Netzwerk-ID als zuständig festgelegt, kommen alle Clients ohne Nachrichtenaustausch zum selben Ergebnis.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -143,37 +143,37 @@ public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
 public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
 ```
 
-Prüfe vor jeder lokalen Änderung `IsAuthority()` und übernimm beim Empfang den Zustand nur, wenn `sender == GetAuthority()` gilt. In `OnPlayerJoined` sendet der zuständige Spieler den aktuellen Zustand an den neu hinzugekommenen Spieler. In `OnPlayerLeft` kann der Spieler, der gerade geht, noch in `GetAllPlayers()` auftauchen. Übergib ihn daher als `ignore`. War er bisher zuständig, besteht der Spieler mit der nächsthöheren ID die Prüfung sofort und sendet den Zustand, den er zuletzt kannte. So bleiben alle auf demselben Stand. Die Reihenfolge in `GetAllPlayers()` unterscheidet sich je nach Client. Wenn du Teams zuteilst oder eine Zugreihenfolge festlegst, sortiere oder vergleiche nach Netzwerk-ID. Die Beispiele [Vernetzter Klickzähler](examples/06-networked-counter.md), [Rundenbasiertes Spiel](examples/world/turn-based.md) und [Mehrspieler-Rollenspiel](examples/world/networked-rpg.md) setzen dieses Modell vollständig um.
+Lokale Schreibzugriffe sind nur zulässig, wenn `IsAuthority()` true ergibt. Beim Empfang wird ein Zustand nur übernommen, wenn `sender == GetAuthority()` gilt. In `OnPlayerJoined` sendet der zuständige Spieler den aktuellen Zustand an den neu beigetretenen Spieler. Da der Spieler, der die Instanz verlässt, in `OnPlayerLeft` noch in der Liste von `GetAllPlayers()` enthalten sein kann, wird er als `ignore` übergeben. War er bisher zuständig, geht die Zuständigkeit bei der Prüfung sofort auf den Spieler mit der nächsthöheren ID über. Dieser sendet den ihm zuletzt bekannten Zustand erneut, damit alle Clients auf demselben Stand bleiben. Weil die Reihenfolge in `GetAllPlayers()` je nach Client unterschiedlich ist, darf die Position in der Liste weder die Teamzuordnung noch die Zugreihenfolge bestimmen. Dazu werden die Spieler nach Netzwerk-ID sortiert oder anhand dieser IDs verglichen. Die Beispiele [Vernetzter Klickzähler](examples/06-networked-counter.md), [Rundenbasiertes Spiel](examples/world/turn-based.md) und [Mehrspieler-Rollenspiel](examples/world/networked-rpg.md) zeigen die vollständige Umsetzung.
 
-Bei einem Prop übernimmt der Spieler, der es gespawnt hat, diese Aufgabe. Prüfe beim Senden `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` und vergleiche beim Empfang den Absender mit `Prop.GetCurrentProp().GetSpawner()`.
+Bei einem Prop erübrigt sich die Wahl, da der Spieler zuständig ist, der es gespawnt hat. Vor dem Versand wird `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` geprüft. Beim Empfang wird der Absender mit `Prop.GetCurrentProp().GetSpawner()` verglichen.
 
-In einem zweiten Modell schreibt jeder Spieler nur seinen eigenen Zustand. Das ist günstig, aber die Nachrichten können sich überholen. Gib deshalb einen Zeitstempel oder eine Sequenznummer mit. In einem dritten Modell sendest du einzelne Aktionen zuverlässig und lässt jeden Client sie selbst anwenden.
+Ein zweites Modell beschränkt die Schreibzugriffe jedes Spielers auf den eigenen Zustand. Das verursacht wenig Aufwand, allerdings können die Nachrichten in anderer Reihenfolge eintreffen, als sie gesendet wurden. Deshalb wird ein Zeitstempel oder eine Sequenznummer mitgesendet. In einem dritten Modell werden einzelne Aktionen zuverlässig übertragen, sodass jeder Client sie selbst anwenden kann.
 
-Prop- und Avatar-Skripte laufen bei allen drei Modellen auf jedem Client, der den Inhalt geladen hat. Wenn bei einem Prop nur der Spieler senden soll, der es gespawnt hat, prüfe `WasmUtils.GetOwnerContext()`. Bei einem Avatar liefert der Aufruf im aktuellen Spielbuild `None`. Vergleiche dort `Avatar.GetCurrentAvatar().GetWearer()` mit `LocalPlayer.PlayerObject`.
+Unabhängig vom gewählten Modell laufen Prop- und Avatar-Skripte auf jedem Client, der den Inhalt geladen hat. Soll bei einem Prop ausschließlich der Spieler senden, der es gespawnt hat, wird der Besitzerkontext mit `WasmUtils.GetOwnerContext()` geprüft. Bei einem Avatar liefert dieser Aufruf im aktuellen Spiel-Build `None`. Ob der lokale Spieler den Avatar trägt, lässt sich dort durch den Vergleich von `Avatar.GetCurrentAvatar().GetWearer()` mit `LocalPlayer.PlayerObject` feststellen.
 
-## Props
+## Props [#props]
 
-Im aktuellen Spielbuild nutzt eine Prop-VM denselben Netzwerkcode in `WasmScripting.WasmNetworkManager` und dieselben Konstanten wie eine Welt-VM. Da keiner der Importe eine Zugriffsprüfung ausführt, können sowohl die Kopie beim Spieler, der das Prop gespawnt hat, als auch die Kopien bei allen anderen Spielern senden.
+Für Props gibt es im aktuellen Spiel-Build keinen eigenen Netzwerkpfad. Prop-VMs verwenden denselben Netzwerkcode in `WasmScripting.WasmNetworkManager` und dieselben Konstanten wie Welt-VMs. Da die Importe keine Zugriffsprüfung ausführen, kann jede Kopie senden, sowohl auf dem Client des Spielers, der das Prop gespawnt hat, als auch auf den Clients aller anderen Spieler.
 
-| Frage | Antwort für den aktuellen Spielbuild |
+| Aspekt | Verhalten im aktuellen Spiel-Build |
 | --- | --- |
-| Budget | Pro VM und damit pro geladener Prop-Instanz gelten 8192 Byte pro Sekunde dauerhaft, 32768 Byte kurzzeitig, 262144 Byte in der Warteschlange und 8113 Byte pro Nachricht |
-| Empfänger | Kopien derselben Prop-Instanz auf anderen Clients. Das Nachrichtenbündel enthält die `NetworkId` der VM, einen Hashwert aus dem Namen des Wurzelobjekts |
-| Später hinzukommende Spieler | Der Host speichert keinen Nachrichtenverlauf. Eine später geladene Kopie bekommt nur Nachrichten, die nach dem Laden gesendet wurden. Frag in `Start` beim Spieler, der das Prop gespawnt hat, nach dem aktuellen Zustand |
-| Das Prop bewegen | Das Spiel synchronisiert Props über ein eigenes System. Es läuft unabhängig von `WasmNetworkManager` und dessen Budget. Ob dieses System auch eine rein per Skript ausgelöste Bewegung des Wurzelobjekts erkennt, ist offen. Creator berichten, dass es klappt, wenn das Prop beim Spieler, der es gespawnt hat, zusätzlich einen `CVRParameterStream` ausführt. Teste das, bevor du dich darauf verlässt |
-| Verwerfen ohne Fehlermeldung | `SendMessage` kehrt ohne Fehlermeldung zurück, wenn der Client nicht senden kann, die Nachricht größer als 8113 Byte ist, die Warteschlange über 262144 Byte wachsen würde oder alle angegebenen Spieler-IDs zu dir selbst gehören oder unbekannt sind. Bei einem Verbindungsabbruch leert CVR die Warteschlange |
+| Versandlimits | Je VM und damit je geladener Prop-Instanz gelten eine dauerhafte Senderate von 8192 Byte pro Sekunde, ein Kurzzeitlimit von 32768 Byte, bis zu 262144 Byte in der Warteschlange und höchstens 8113 Byte pro Nachricht. |
+| Empfänger | Nachrichten erreichen die Kopien derselben Prop-Instanz auf anderen Clients. Im Nachrichtenbündel steht die `NetworkId` der VM, die als Hashwert aus dem Namen des Wurzelobjekts gebildet wird. |
+| Später beitretende Spieler | Da der Host keinen Nachrichtenverlauf speichert, werden frühere Nachrichten nicht erneut zugestellt. Eine später geladene Kopie erhält nur Nachrichten, die nach dem Laden gesendet werden. Der aktuelle Zustand sollte in `Start` bei dem Spieler angefragt werden, der das Prop gespawnt hat. |
+| Bewegung des Props | Das Spiel synchronisiert Props über ein eigenes System, das weder `WasmNetworkManager` noch dessen Versandbudget nutzt. Ob das System eine ausschließlich per Skript gesteuerte Bewegung des Wurzelobjekts erfasst, ist noch nicht bestätigt. Erfahrungsberichten zufolge wird die Bewegung synchronisiert, wenn auf dem Client des Spielers, der das Prop gespawnt hat, zusätzlich ein `CVRParameterStream` für das Prop läuft. Bevor ein Skript auf diese Synchronisierung angewiesen ist, sollte das Verhalten geprüft werden. |
+| Verwerfen von Nachrichten ohne Fehlermeldung | `SendMessage` kehrt ohne Fehler zurück, wenn der Client nicht senden kann, die Nachricht größer als 8113 Byte ist, die Warteschlange über 262144 Byte anwachsen würde oder jede angegebene Spieler-ID entweder zum Absender gehört oder unbekannt ist. Wird die Verbindung getrennt, leert CVR die Warteschlange. |
 
-Da jede Kopie senden kann, prüfe mit `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, ob dein Client den gemeinsamen Zustand senden soll. Vergleiche beim Empfang den Absender mit `Prop.GetCurrentProp().GetSpawner()`. Das Beispiel [Würfel](examples/prop/dice-roller.md) zeigt beide Prüfungen.
+Da jede Kopie senden kann, sollten Nachrichten über den gemeinsamen Zustand nur versendet werden, wenn `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` gilt. Beim Empfang wird der Absender mit `Prop.GetCurrentProp().GetSpawner()` verglichen. Im Beispiel [Würfel-Prop](examples/prop/dice-roller.md) sind beide Prüfungen umgesetzt.
 
-## Quelle
+## Quelle [#source]
 
 | Quelle | Inhalt |
 | --- | --- |
 | `NetworkingBindings` | Hostimporte |
-| `WasmNetworkManager` | Warteschlange, Bündeln von Nachrichten, Budgets und Empfang |
+| `WasmNetworkManager` | Warteschlange, Nachrichtenbündelung, Versandlimits und Empfang |
 | `SendType` | Zustellmodi |
 | `WasmScripting.Networking` | Gast-API |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-[BufferWriter und BufferReader](api/buffer-reader-writer.md) zeigt, wie du Nutzdaten packst. Unter [Ereignisse](events.md) findest du `OnPlayerJoined` und `OnPlayerLeft` für den Wechsel der Zuständigkeit. Die Seite [Grenzwerte](limits.md) sammelt alle Budgets.
+Die Seite zu [BufferReader und BufferWriter](api/buffer-reader-writer.md) erläutert das Packen von Nutzdaten. Unter [Ereignisse](events.md) sind `OnPlayerJoined` und `OnPlayerLeft` beschrieben, die den Wechsel der Zuständigkeit steuern. Die Seite [Grenzwerte](limits.md) führt alle Budgets zusammen.

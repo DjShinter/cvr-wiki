@@ -1,30 +1,30 @@
 ---
 title: "CVR Object Library"
-description: "Äldre komponent för objektkataloger som är dold i menyn Add Component och som spelet tar bort."
+description: "Äldre objektkatalogkomponent som saknas i menyn Add Component och tas bort av spelet vid inläsning."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library är en äldre komponent som lagrar kategorier och poster i en objektkatalog. Den går inte att lägga till från menyn och spelet tar bort den när innehållet läses in. Lämna den därför utanför nytt innehåll.
+Komponenten CVR Object Library hör till en äldre objektkatalog och lagrar dess kategorier och poster. Den kan inte läggas till från menyn och bör utelämnas i nytt innehåll eftersom spelet tar bort den vid inläsning.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Inte tillåten" variant="caution" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |---|---|---|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Kategorier med `id` (`string`), `name` (`string`) och `image` (`Texture2D`) för varje kategori. |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Poster med `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) och `guid` (`string`) för varje post. |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Katalogens kategorier. Varje kategori har ett `id` (`string`), ett `name` (`string`) och en `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Katalogens poster. Varje post har ett `name` (`string`), en `prefab` (`GameObject`), en `preview` (`Texture2D`), ett `categoryId` (`string`) och ett `guid` (`string`). |
 
-Du kan fortfarande redigera båda listorna i Inspector i CCK. Nya kategorier får ett ID på formen `b~<guid>`. Du måste ha minst en kategori innan du kan lägga till poster.
+Båda listorna går fortfarande att redigera i CCK:s Inspector. En ny kategori får ett ID på formen `b~<guid>`, och det måste finnas minst en kategori innan det går att lägga till poster.
 
-## Status
+## Status [#status]
 
-Klassen registreras med `[AddComponentMenu("")]`, vilket döljer den i menyn Add Component. CCK markerar den inte som `Deprecated`, men spelets innehållsfilter saknar en regel för den. Därför förstör spelet komponenten vid inläsning oavsett innehållstyp.
+Klassen registreras med `[AddComponentMenu("")]` och visas därför inte i menyn Add Component. Spelets innehållsfilter saknar en regel för komponenten, så spelet förstör den vid inläsning oavsett innehållstyp, även om CCK inte markerar den som `Deprecated`.
 
-## Källa
+## Källa [#source]
 
-| Typ | Sammansättning |
+| Typ | Assembly |
 |---|---|
 | `ABI.CCK.Components.CVRObjectLibrary` | `Assembly-CSharp.dll` |
 | `ABI.CCK.Scripts.Editor.CCK_CVRObjectLibraryEditor` | `Assembly-CSharp-Editor.dll` |

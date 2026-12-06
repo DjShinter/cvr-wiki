@@ -1,82 +1,82 @@
 ---
-title: "Combat System（战斗系统）"
-description: "为 PvP 和 PvE 模式中的本地玩家提供生命值、护甲和护盾的世界组件，支持自动恢复、重生、伤害数字和战斗事件。"
+title: "Combat System"
+description: "用于 PvP 和 PvE 的世界组件，管理本地玩家的生命值、护甲和护盾，支持自动恢复、重生、伤害数字和战斗事件。"
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-如果你希望世界中的玩家拥有生命值、护甲和护盾，就在世界中放置一个 Combat System。它负责自动恢复、重生、伤害数字和战斗事件，并与 [Damage](damage) 和 [Game Instance Controller](game-instance-controller) 配合使用。
+在世界中放置一个 Combat System，即可为玩家设置生命值、护甲和护盾。该组件与 [Damage](damage) 和 [Game Instance Controller](game-instance-controller) 配合，处理自动恢复、玩家重生、伤害数字显示和战斗事件。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-## 生命值、护甲和护盾
+## 生命值、护甲和护盾 [#health-armor-and-shield]
 
-`CombatSystem` 继承自 `Health`（`Assembly-CSharp.dll` 中的 `ABI.CCK.Scripts.Health`）。[Object Health](object-health) 也使用这个基类，下表中的字段都来自该基类。
+`CombatSystem` 和 [Object Health](object-health) 都使用 `Health`（`Assembly-CSharp.dll` 中的 `ABI.CCK.Scripts.Health`）作为基类，下表中的字段均继承自该类。
 
 | 字段 | 默认值 | 说明 |
 |-------|---------|-------------|
-| `referenceID` | 在 `Reset()` 时生成的 GUID | 只读标识符，请勿修改。游戏会在运行时将其换成本地玩家的 ID。 |
-| `healthBaseAmount`／`healthMaxAmount` | `100`／`100` | 游戏或回合开始时的生命值，以及生命值上限。 |
-| `healthRegenerationDelay`／`Rate`／`Cap` | `0` | 开始恢复前的等待秒数、每秒恢复的生命值，以及停止恢复的阈值。 |
-| `armorBaseAmount`／`armorMaxAmount` | `0` | 初始护甲值和护甲值上限。 |
-| `armorRegenerationDelay`／`Rate`／`Cap` | `0` | 与生命值恢复的设置相同，作用于护甲。 |
-| `shieldBaseAmount`／`shieldMaxAmount` | `0` | 初始护盾值和护盾值上限。 |
-| `shieldRegenerationDelay`／`Rate`／`Cap` | `0` | 与生命值恢复的设置相同，作用于护盾。 |
+| `referenceID` | `Reset()` 生成的 GUID | 只读标识符，勿手动修改。运行时，游戏会将其替换为本地玩家的 ID。 |
+| `healthBaseAmount`／`healthMaxAmount` | `100`／`100` | 分别指定对局或回合开始时的生命值和生命值上限。 |
+| `healthRegenerationDelay`／`Rate`／`Cap` | `0` | 分别指定恢复前等待的秒数、每秒恢复的生命值和停止恢复时的生命值。 |
+| `armorBaseAmount`／`armorMaxAmount` | `0` | 分别指定初始护甲值和护甲上限。 |
+| `armorRegenerationDelay`／`Rate`／`Cap` | `0` | 与生命值恢复字段的含义相同，用于控制护甲恢复。 |
+| `shieldBaseAmount`／`shieldMaxAmount` | `0` | 分别指定初始护盾值和护盾上限。 |
+| `shieldRegenerationDelay`／`Rate`／`Cap` | `0` | 与生命值恢复字段的含义相同，用于控制护盾恢复。 |
 
-距离上次受伤满 `delay` 秒后开始恢复，前提是玩家还未倒地，且恢复速率不为零。
+距离上次受到伤害满 `delay` 秒后，自动恢复才会开始，并且只在玩家未倒地且恢复速率不为零时进行。
 
-## 伤害数字
+## 伤害数字 [#damage-numbers]
 
-这些字段位于 `UI` 标题下。该标题是在 CCK 4.0.2 中加入 `Health` 的。
-
-| 字段 | 类型 | 默认值 | 说明 |
-|-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | 每次造成伤害时，在命中位置显示浮动数字。 |
-| `customDamageNumbers` | `bool` | `false` | 为该组件单独生成一个伤害数字粒子系统，以使用自己的数字图集和颜色。 |
-| `damageNumberSheet` | `Texture2D` | 无 | 以 `_DamageNumberSheet` 传给粒子材质的数字图集。示例图集位于 `Assets/CVR.CCK/Assets/Textures/`（`numbers.png`、`numbers_alternative.png`）。 |
-| `damageColor` | `Color` | 红色 | 以 `_DamageColor` 传入。 |
-| `healingColor` | `Color` | 绿色 | 以 `_HealingColor` 传入。 |
-
-启用 `customDamageNumbers` 后，数字图集和两种颜色才会生效。
-
-## 常规设置与重生
+这些字段位于 `UI` 分组下，这一分组标题自 CCK 4.0.2 起出现在 `Health` 中。
 
 | 字段 | 类型 | 默认值 | 说明 |
 |-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | 允许玩家伤害队友。 |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | 玩家倒地后的处理方式，见下表。 |
-| `respawnPoint` | `Transform` | 无 | `RespawnOnPoint` 使用的目标。 |
-| `respawnTime` | `float` | `10` | 玩家倒地到重生之间等待的秒数。设为负值可禁用自动重生。 |
+| `enableDamageNumbers` | `bool` | `false` | 每次结算伤害时，在命中位置显示浮动的伤害数字。 |
+| `customDamageNumbers` | `bool` | `false` | 为该组件单独生成用于显示伤害数字的粒子系统，以便使用独立的数字图集和颜色。 |
+| `damageNumberSheet` | `Texture2D` | 无 | 通过 `_DamageNumberSheet` 传给粒子材质的数字图集。CCK 随附的示例图集位于 `Assets/CVR.CCK/Assets/Textures/`（`numbers.png`、`numbers_alternative.png`）。 |
+| `damageColor` | `Color` | 红色 | 通过 `_DamageColor` 传入的伤害颜色。 |
+| `healingColor` | `Color` | 绿色 | 通过 `_HealingColor` 传入的治疗颜色。 |
 
-`RespawnBehavior` 有四种取值。
+只有启用 `customDamageNumbers`，组件才会使用自定义数字图集和上述两种颜色。
+
+## 常规设置与重生 [#general-and-respawn]
+
+| 字段 | 类型 | 默认值 | 说明 |
+|-------|------|---------|-------------|
+| `friendlyFire` | `bool` | `false` | 控制玩家能否对队友造成伤害。 |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | 决定玩家倒地后如何处理，可选值见下表。 |
+| `respawnPoint` | `Transform` | 无 | `RespawnOnPoint` 模式下的目标位置。 |
+| `respawnTime` | `float` | `10` | 玩家倒地后等待多少秒才会重生，负值会禁用自动重生。 |
+
+`RespawnBehavior` 支持下表中的四种取值。
 
 | 值 | 行为 |
 |-------|-----------|
-| `RespawnOnWorld`（0） | 在 [CVR World](cvr-world) 的出生点重生。 |
-| `RespawnOnPoint`（1） | 将玩家传送到 `respawnPoint`。 |
-| `RespawnInPlace`（2） | 在玩家倒地的位置复活。 |
-| `None`（3） | 禁用自动重生。你需要自行调用 `RespawnIfNecessary()`。 |
+| `RespawnOnWorld`（0） | 玩家在 [CVR World](cvr-world) 指定的出生点重生。 |
+| `RespawnOnPoint`（1） | 把玩家传送至 `respawnPoint` 指定的位置。 |
+| `RespawnInPlace`（2） | 玩家在倒地处重生。 |
+| `None`（3） | 玩家不会自动重生，需显式调用 `RespawnIfNecessary()`。 |
 
-玩家倒地时会丢下手中的所有物品，重生前无法移动，也无法使用可交互对象。
+玩家一旦倒地，手中持有的物品都会掉落，且在重生前无法移动或使用可交互对象。
 
-## 事件
+## 事件 [#events]
 
 | 事件 | 触发时机 |
 |-------|-----------|
-| `playerDownEvent` | 本地玩家的生命值降到 0。 |
-| `playerHitEvent` | 本地玩家被 [Damage](damage) 组件命中。 |
-| `playerRespawnEvent` | 玩家倒地后重生。 |
-| `playerRevitalizeEvent` | 玩家通过自动恢复以外的方式获得生命值。 |
-| `playerDownedEvent`（PVP） | 远端玩家使本地玩家的生命值降到 0。 |
-| `downedAnotherPlayerEvent`（PVP） | 本地玩家使远端玩家的生命值降到 0。 |
-| `playerGotHitEvent`（PVP） | 本地玩家被远端玩家的 Damage 组件命中。 |
-| `hitAnotherPlayerEvent`（PVP） | 本地玩家用 Damage 组件命中远端玩家。 |
+| `playerDownEvent` | 本地玩家的生命值降至 0 时。 |
+| `playerHitEvent` | [Damage](damage) 组件命中本地玩家时。 |
+| `playerRespawnEvent` | 玩家在倒地后重生时。 |
+| `playerRevitalizeEvent` | 玩家获得生命值时，自动恢复除外。 |
+| `playerDownedEvent`（PVP） | 远端玩家将本地玩家的生命值降至 0 时。 |
+| `downedAnotherPlayerEvent`（PVP） | 本地玩家将远端玩家的生命值降至 0 时。 |
+| `playerGotHitEvent`（PVP） | 远端玩家的 Damage 组件命中本地玩家时。 |
+| `hitAnotherPlayerEvent`（PVP） | 本地玩家通过 Damage 组件命中远端玩家时。 |
 
-基类还包含一个 `damageReceivedEvent`。它在 Inspector 中隐藏，但仍受游戏的事件过滤规则约束。与其他序列化的 UnityEvent 一样，世界加载时，上述事件都会经过游戏的事件过滤器。
+基类还有一个在 Inspector 中隐藏的 `damageReceivedEvent`。世界加载时，游戏会像处理其他序列化的 UnityEvent 一样，对上述所有事件（包括这个隐藏事件）应用事件过滤规则。
 
-## 着色器全局变量
+## 着色器全局变量 [#shader-globals]
 
-游戏每帧都会设置下表中的变量。
+游戏会逐帧设置下列着色器全局变量。
 
 | 全局变量 | 值 |
 |--------|-------|
@@ -84,18 +84,18 @@ sourceHash: "272184f40bf7"
 | `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## 注意事项
+## 注意事项 [#notes]
 
-游戏会在 `Start` 中设置静态成员 `CombatSystem.Instance`，因此同一时间只有一个 Combat System 生效。
+由于游戏会在 `Start` 中设置静态成员 `CombatSystem.Instance`，同一时刻只能有一个 Combat System 生效。
 
-游戏端的 `Health` 还有一个 `controlMode` 字段，取值为 `Local` 或 `Server`。自动恢复和持续伤害只在 `Local` 模式下更新。CCK 不会序列化这个字段。
+游戏端的 `Health` 还有一个 `controlMode` 字段（取值为 `Local` 或 `Server`），CCK 不会序列化该字段。只有处于 `Local` 模式时，游戏才会更新自动恢复和持续伤害。
 
-`RespawnIfNecessary()` 是公开方法，你可以在玩家倒地时调用它来强制重生。
+玩家倒地后，可调用公开方法 `RespawnIfNecessary()` 强制重生。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [Damage](damage)、[Object Health](object-health) 和 [Game Instance Controller](game-instance-controller)。
+另见 [Damage](damage)、[Object Health](object-health) 和 [Game Instance Controller](game-instance-controller)。
 
-## 源码
+## 类型与程序集 [#source]
 
-`ABI.CCK.Components.CombatSystem` 和 `ABI.CCK.Scripts.Health` 均位于 `Assembly-CSharp.dll`。
+`ABI.CCK.Components.CombatSystem` 和 `ABI.CCK.Scripts.Health` 均定义在 `Assembly-CSharp.dll`。

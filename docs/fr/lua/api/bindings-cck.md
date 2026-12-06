@@ -1,24 +1,24 @@
 ---
 title: "Liaisons CCK et RCC"
-description: "Les composants CCK et les types de Realistic Car Controller accessibles depuis Lua dans ChilloutVR via les modules CVR.CCK et RCC."
+description: "Référence des composants du CCK et des types de Realistic Car Controller que les modules CVR.CCK et RCC exposent aux scripts Lua de ChilloutVR."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 sourceHash: "3e9728a02135"
 ---
 
-Deux modules donnent accès aux composants CCK et aux véhicules depuis Lua. `require("CVR.CCK")` expose 83 types de composants CCK, leurs énumérations et quelques constructeurs. `require("RCC")` expose 20 types de Realistic Car Controller. Si vous portez un ancien script, la version actuelle du jeu ne donne plus accès à `CVRAvatarPickupMarker`, à `SpawnablePickupMarker` ni à la propriété `ControlPermission` du lecteur vidéo.
+Deux modules permettent aux scripts Lua d’accéder aux composants du CCK et aux véhicules. L’appel à `require("CVR.CCK")` donne accès à 83 types de composants du CCK, à leurs énumérations et à quelques constructeurs, tandis que `require("RCC")` expose 20 types de Realistic Car Controller. Lors du portage d’un ancien script, gardez à l’esprit que la version actuelle du jeu ne donne plus accès à `CVRAvatarPickupMarker`, à `SpawnablePickupMarker` ni à la propriété `ControlPermission` du composant CVR Video Player.
 
-Le [catalogue des liaisons](./bindings) explique le fonctionnement des enveloppes. Les [pages des composants CCK](/cck/) décrivent le rôle de chaque composant.
+Le [catalogue des liaisons](./bindings) explique comment fonctionnent les enveloppes Lua, tandis que les [pages des composants du CCK](/cck/) décrivent le rôle de chaque composant.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
 ```
 
-Le module enregistre 83 types CCK. Les tableaux ci-dessous les regroupent par usage.
+Les tableaux ci-dessous regroupent par fonction les 83 types du CCK que le module enregistre.
 
-### Avatars et objets saisissables
+### Avatars et objets saisissables [#avatar--pickup]
 
 | Type exposé | Description |
 | --- | --- |
@@ -28,14 +28,14 @@ Le module enregistre 83 types CCK. Les tableaux ci-dessous les regroupent par us
 | `CVRAttachment` | Fixe un objet à un os ou à un tracker. Expose `AttachmentType`, `BoneType` et `TrackerType`. |
 | `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Prise en main et accrochage des props. |
 
-### Advanced Avatar Settings
+### Advanced Avatar Settings [#advanced-avatar-settings]
 
 | Type exposé | Description |
 | --- | --- |
 | `CVRAdvancedAvatarSettingsPointer` | Instance du pointeur de menu. |
 | `CVRAdvancedAvatarSettingsTrigger` | Zone de déclenchement des AAS et cible du pointeur. |
 
-### Apparition des objets et état synchronisé sur le réseau
+### Props et état synchronisé sur le réseau [#spawnable--networked-state]
 
 | Type exposé | Description |
 | --- | --- |
@@ -48,7 +48,7 @@ Le module enregistre 83 types CCK. Les tableaux ci-dessous les regroupent par us
 | `CVRParameterStream`, `CVRParameterStreamEntry` | Paramètres transmis sur le réseau (`ReferenceType`). |
 | `CVRVariableBuffer` | Tampon de variables partagé entre scripts. |
 
-### Pilotes
+### Pilotes [#drivers]
 
 | Type exposé | Description |
 | --- | --- |
@@ -58,11 +58,11 @@ Le module enregistre 83 types CCK. Les tableaux ci-dessous les regroupent par us
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Pilotage des matériaux et des shaders en jeu (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Actualise une Custom Render Texture (CRT). |
 
-:::note[Coming in public-nightly]
-Depuis la version 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextureUpdater` expose la propriété `updatePeriod : float`, qui donne l’intervalle entre deux mises à jour en secondes. La valeur `0` actualise la texture à chaque image. Les scripts d’avatar, de prop et de monde peuvent lire la propriété quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. Vous pouvez la modifier uniquement si le composant se trouve dans votre propre contenu (portée `SELF`). Voir [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+:::note[À venir dans public-nightly]
+Depuis le build 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextureUpdater` expose la propriété `updatePeriod : float`, qui fixe le nombre de secondes entre deux mises à jour de la texture. Une valeur de `0` entraîne une mise à jour à chaque image. Les scripts d’avatar, de prop et de monde peuvent lire cette propriété quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. L’écriture est limitée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La page du composant [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater) décrit ce réglage.
 :::
 
-### Interaction
+### Interaction [#interaction]
 
 | Type exposé | Description |
 | --- | --- |
@@ -74,7 +74,7 @@ Depuis la version 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextur
 | `CVRPointer` | Composant de pointeur pour les menus et les interactions. |
 | `Interactable` | Classe de base des éléments interactifs dans `ABI_RC.Core.InteractionSystem.Base`. |
 
-### Mondes et instances
+### Mondes et instances [#world--instance]
 
 | Type exposé | Description |
 | --- | --- |
@@ -96,7 +96,7 @@ Depuis la version 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextur
 | `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Interface du tableau des scores. |
 | `ControlPoint` | Objectif de type point de capture. |
 
-### Retour haptique et suivi du visage
+### Retour haptique et suivi du visage [#haptics--face-tracking]
 
 | Type exposé | Description |
 | --- | --- |
@@ -104,8 +104,8 @@ Depuis la version 27128313 (2026-12-03), l’enveloppe de `CVRCustomRenderTextur
 | `CVRFaceTracking` | Accès aux paramètres de suivi du visage. |
 | `CVRParticleSound` | Joue un son lors d’une collision de particules. |
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), l’enveloppe de `CVRFaceTracking` expose les membres ci-dessous. Comme pour ses propriétés existantes, les scripts d’avatar, de prop et de monde peuvent les lire quel que soit le propriétaire du composant. Les scripts d’événement n’y ont pas accès. Vous pouvez modifier les deux propriétés `PauseBuiltIn` uniquement si le composant se trouve dans votre propre contenu (portée `SELF`). La méthode statique est accessible via `CCK.CVRFaceTracking`. Consultez [CVR Face Tracking](/cck/components/cvr-face-tracking) pour connaître leur rôle.
+:::note[À venir dans public-nightly]
+Les membres du tableau ci-dessous sont disponibles dans l’enveloppe de `CVRFaceTracking` depuis le build 27075534 (2026-12-02). En lecture, ils obéissent aux mêmes règles que les propriétés déjà exposées. Les scripts d’avatar, de prop et de monde y ont accès quel que soit le propriétaire du composant, et les scripts d’événement en sont exclus. L’écriture des deux propriétés `PauseBuiltIn` est réservée aux composants qui appartiennent au même contenu que le script (portée `SELF`). La méthode statique est accessible depuis `CCK.CVRFaceTracking`. La page du composant [CVR Face Tracking](/cck/components/cvr-face-tracking) précise le rôle de ces membres.
 
 | Membre | Description |
 | --- | --- |
@@ -113,10 +113,10 @@ Depuis la version 27075534 (2026-12-02), l’enveloppe de `CVRFaceTracking` expo
 | `PauseBuiltInGaze : bool` | En lecture et en écriture. Autorise le composant à suspendre le mouvement intégré des yeux lorsqu’il applique une expression liée à la direction du regard. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Méthode statique. Renvoie vrai si, lors de sa dernière mise à jour locale, au moins un composant actif de la liste dont le suivi du visage est activé a traité les yeux (`FaceMesh` renseigné, mode Unified Expressions) alors que des données de suivi oculaire étaient disponibles, ou a traité la bouche (dans l’un ou l’autre mode) alors que des données de suivi de la bouche étaient disponibles. `eyes` et `mouth` indiquent quelles parties du visage ont été traitées. Les copies distantes sont exclues. |
 
-La version 27128313 (2026-12-03) retire les autres membres ajoutés par la version 27075534, à savoir `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` et les membres statiques `AnyBlinkingOverride` et `AnyGazeOverride`. Si votre script les utilise avec l’ancienne version nocturne, retirez ces appels.
+Le build 27128313 (2026-12-03) supprime les autres membres introduits par le build 27075534, à savoir `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` et les membres statiques `AnyBlinkingOverride` et `AnyGazeOverride`. Si un script s’appuie sur ces membres dans le build nocturne précédent, supprimez les références correspondantes.
 :::
 
-### Combat et dégâts
+### Combat et dégâts [#combat--damage]
 
 | Type exposé | Description |
 | --- | --- |
@@ -127,20 +127,20 @@ La version 27128313 (2026-12-03) retire les autres membres ajoutés par la versi
 | `ForceApplicator` | Applique une force pour pousser ou repousser. |
 | `PhysicsInfluencer` | Applique une influence physique à un objet. |
 
-### Vidéo
+### Vidéo [#video]
 
 | Type exposé | Description |
 | --- | --- |
 | `CVRVideoPlayer` | Lecteur vidéo. Expose `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist` et `CurrentPlaylistVideo` (`PlayerState`). |
 | `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Lecture de listes de lecture. |
 
-### Shaders
+### Shaders [#shaders]
 
 | Type exposé | Description |
 | --- | --- |
 | `PlayerMaterialParser` | Lit les valeurs des variables globales de shader propres à chaque joueur. |
 
-### Intégration des scripts Lua
+### Intégration des scripts Lua [#scripting-bridge]
 
 | Type exposé | Description |
 | --- | --- |
@@ -149,13 +149,13 @@ La version 27128313 (2026-12-03) retire les autres membres ajoutés par la versi
 | `CVRBaseLuaBehaviour.BoundObject` | Structure représentant une ligne de `BoundObjects` (nom et référence). |
 | `CVRAssetInfo` | Expose `AssetType`, le GUID et les informations d’envoi sur l’objet racine de la ressource. |
 
-### Énumérations du module CCK (accessibles sans instance d’enveloppe)
+### Énumérations du module CCK (accès sans instance d’enveloppe) [#cck-module-enums-accessed-without-a-wrapper-instance]
 
-`CVR_CCKLuaModule` enregistre ces énumérations avec `UserData.CreateStatic`. Vous pouvez donc écrire directement `CCK.PropPrivacy.Private`. Les énumérations enregistrées sont `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` et `Type` (`CVRMaterialDriverTask.Type`).
+`CVR_CCKLuaModule` enregistre ces énumérations avec `UserData.CreateStatic`, ce qui permet aux scripts d’accéder directement à une valeur comme `CCK.PropPrivacy.Private`. Cet enregistrement concerne `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` et `Type` (`CVRMaterialDriverTask.Type`).
 
-### Constructeurs du module CCK
+### Constructeurs du module CCK [#cck-module-constructors]
 
-Vous récupérez la plupart des types CCK dans la scène. Pour certains, Lua fournit aussi un constructeur.
+Pour la plupart des types du CCK, les scripts récupèrent des instances déjà présentes dans la scène. Les constructeurs ci-dessous permettent aussi de créer des instances de certains types directement depuis Lua.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -166,7 +166,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")
@@ -184,4 +184,4 @@ RCC = require("RCC")
 | `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Éléments à placer dans le monde pour la gestion des véhicules. |
 | `RCC_Inputs` | Structure des commandes (accélérateur, frein, direction, frein à main, embrayage). |
 
-Les énumérations du module sont `AudioType`, `IndicatorsOn`, `WheelDamage` et `WheelType`. Elles sont toutes déclarées dans `RCC_CarControllerV3`.
+Les quatre énumérations du module, `AudioType`, `IndicatorsOn`, `WheelDamage` et `WheelType`, sont toutes déclarées dans `RCC_CarControllerV3`.

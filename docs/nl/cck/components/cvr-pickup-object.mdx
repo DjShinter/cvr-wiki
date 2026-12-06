@@ -1,80 +1,80 @@
 ---
 title: "CVR Pickup Object"
-description: "Laat spelers een GameObject vastpakken, met instellingen voor de greep, afpakken, grijpafstand, vastklikken en gooien."
+description: "Laat spelers een GameObject vastpakken en regelt afpakken, grijpafstand, grip, vastklikken en werpkracht."
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 sourceHash: "754e36a74568"
 ---
 
-Voeg CVR Pickup Object toe aan objecten die spelers met hun handen of met de cursor op desktop moeten kunnen vastpakken. Met de velden bepaal je wie het object mag afpakken, vanaf welke afstand je het kunt grijpen, hoe het in de hand ligt, waar het vastklikt, hoe het beweegt terwijl je het vasthoudt en hoe hard je het gooit.
+Voeg CVR Pickup Object toe aan een object dat spelers met hun handen of met de cursor in desktopmodus moeten kunnen vastpakken. De velden bepalen of spelers het object van elkaar mogen afpakken, vanaf welke afstand het te grijpen is, hoe het in de hand ligt, waar het vastklikt, hoe het beweegt zolang het wordt vastgehouden en hoe krachtig de worp is.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-Je kunt het object alleen vastpakken als er een collider op hetzelfde GameObject zit. In het spel erft de component van `Pickupable`. Bij `Awake` voegt het spel een kinematische `Rigidbody` zonder zwaartekracht toe als die ontbreekt, en doet het hetzelfde voor [CVR Shared Physics Controller](cvr-shared-physics-controller).
+Spelers kunnen het object alleen vastpakken als er op hetzelfde GameObject een collider zit. In het spel erft de component van `Pickupable`. Bij `Awake` voegt het spel zo nodig een kinematische `Rigidbody` zonder zwaartekracht toe. Het voegt eveneens een [CVR Shared Physics Controller](cvr-shared-physics-controller) toe als die ontbreekt.
 
-## Velden
+## Velden [#fields]
 
-De Inspector groepeert de velden onder Rules, Grip and Snap en Physics.
+In de Inspector staan de velden onder Rules, Grip and Snap en Physics.
 
-### Rules
+### Rules [#rules]
 
 | Naam                    | Type    | Standaard | Beschrijving |
 |-------------------------|---------|---------|-------------|
-| `autoHold`              | `bool`  | `false` | Je blijft het object vasthouden nadat je de knop om het te grijpen loslaat, tot je het bewust laat vallen. |
-| `disallowTheft`         | `bool`  | `false` | Spelers kunnen het object niet afpakken terwijl iemand anders het vasthoudt. |
-| `disableObjectPushPull` | `bool`  | `false` | Schakelt het duwen en trekken van het vastgehouden object uit. Geldt alleen bij de greep `Free`. |
-| `maximumGrabDistance`   | `float` | `5`     | Maximale grijpafstand in meters, begrensd tot `0`-`100`. Bij `0` kun je het object alleen van dichtbij vastpakken. Op desktop telt het spel er `1.5 * playSpaceScale` bij op. |
+| `autoHold`              | `bool`  | `false` | Het object blijft in de hand nadat de speler de knop om te grijpen heeft losgelaten en komt pas los als de speler het bewust laat vallen. |
+| `disallowTheft`         | `bool`  | `false` | Voorkomt dat een andere speler het object afpakt zolang iemand het vasthoudt. |
+| `disableObjectPushPull` | `bool`  | `false` | Voorkomt dat de speler het vastgehouden object wegduwt of dichterbij trekt. Geldt alleen bij griptype `Free`. |
+| `maximumGrabDistance`   | `float` | `5`     | Maximale grijpafstand in meters, begrensd tot `0`-`100`. Bij `0` kan de speler het object alleen van dichtbij vastpakken. In desktopmodus telt het spel daar `1.5 * playSpaceScale` bij op. |
 
-### Grip and Snap
+### Grip and Snap [#grip-and-snap]
 
 | Naam                 | Type                      | Standaard | Beschrijving |
 |----------------------|---------------------------|---------|-------------|
-| `gripType`           | `GripType`                | `Free`  | Bij `Free` (`1`) blijft het object op de plek waar je het vastpakt. Je kunt het draaien, wegduwen en naar je toe trekken. Bij `Origin` (`2`) klikt het object vast met `gripOrigin` op de hand uitgelijnd. |
-| `gripOrigin`         | `Transform`               |         | Handpositie en -rotatie voor `Origin`. Dit veld is alleen zichtbaar bij die greep. Op desktop gebruikt het spel zo mogelijk het onderliggende object `[Desktop]`, zodat je voor desktop een aparte houding kunt instellen. |
-| `snappingReferences` | `List<SnappingReference>` | leeg    | Punten op het pickupobject die kunnen vastklikken op een [CVR Snapping Point](cvr-snapping-point). Elk punt heeft een `referencePoint` (`Transform`) en een `allowedType` (`string`, moet overeenkomen met het type van het bevestigingspunt). |
-| `ikReference`        | `Transform`               |         | Optioneel IK-doel voor de hand die het object vasthoudt. |
+| `gripType`           | `GripType`                | `Free`  | Bij `Free` (`1`) blijft het object op de plek waar de speler het vastpakt en kan die het draaien, wegduwen of dichterbij trekken. Bij `Origin` (`2`) klikt het object zo vast dat `gripOrigin` samenvalt met de positie en rotatie van de hand. |
+| `gripOrigin`         | `Transform`               |         | Legt de positie en rotatie van de hand vast bij griptype `Origin`. Het veld is alleen bij dat type zichtbaar. In desktopmodus gebruikt het spel het onderliggende object met de naam `[Desktop]` als dat bestaat. Zo is voor desktopmodus een afzonderlijke handhouding mogelijk. |
+| `snappingReferences` | `List<SnappingReference>` | leeg    | Referentiepunten waarmee het pickupobject kan vastklikken op een [CVR Snapping Point](cvr-snapping-point). Per punt bepaalt `referencePoint` (`Transform`) de uitlijning en moet `allowedType` (`string`) overeenkomen met het type van het bevestigingspunt. |
+| `ikReference`        | `Transform`               |         | Optioneel IK-doel dat de houding van de hand bepaalt zolang die het object vasthoudt. |
 
-### Physics
+### Physics [#physics]
 
 | Naam                    | Type                  | Standaard                      | Beschrijving |
 |-------------------------|-----------------------|--------------------------------|-------------|
-| `moveMode`              | `MoveMode`            | `Rigidbody`                    | `Rigidbody (Physics)` stelt laat in `FixedUpdate` de snelheid van een niet-kinematische Rigidbody in, of de positie en rotatie van een kinematische Rigidbody. Houdt tot op zekere hoogte rekening met botsingen. `Transform (Update)` stelt de Transform laat in `Update` rechtstreeks in en negeert botsingen. |
-| `collisionWithPlayer`   | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) of `DontDisable` (`2`). Bepaalt of het vastgehouden object met de speler kan botsen. |
-| `throwForceMultiplier`  | `float`               | `1.5`                          | Vermenigvuldigingsfactor voor de werpkracht bij het loslaten. |
-| `throwForceMinVelocity` | `float`               | `1`                            | Minimumsnelheid vanaf welke de vermenigvuldigingsfactor geldt. |
-| `updateWithPhysics`     | `bool`                | `true`                         | Verouderd. Vervangen door `moveMode`. Wordt alleen gelezen bij het migreren van oude pickupobjecten. |
-| `version`               | `int`                 | `1` op nieuwe componenten      | Dataversie (`LATEST_VERSION = 1`). |
+| `moveMode`              | `MoveMode`            | `Rigidbody`                    | Bij `Rigidbody (Physics)` stelt het spel tegen het einde van `FixedUpdate` de snelheid van een niet-kinematische Rigidbody in of de positie en rotatie van een kinematische Rigidbody. Deze stand houdt tot op zekere hoogte rekening met botsingen. Bij `Transform (Update)` wijzigt het spel de Transform tegen het einde van `Update` rechtstreeks en negeert het botsingen. |
+| `collisionWithPlayer`   | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | Regelt botsingen tussen de speler en het vastgehouden object. De standen zijn `DisableWhileHeldAndColliding` (`0`), `DisableWhileHeld` (`1`) en `DontDisable` (`2`). |
+| `throwForceMultiplier`  | `float`               | `1.5`                          | Factor waarmee het spel de werpkracht bij het loslaten vermenigvuldigt. |
+| `throwForceMinVelocity` | `float`               | `1`                            | Snelheid die minimaal nodig is om de vermenigvuldigingsfactor toe te passen. |
+| `updateWithPhysics`     | `bool`                | `true`                         | Ouder veld dat is vervangen door `moveMode` en alleen bij de migratie van oude pickupobjecten wordt uitgelezen. |
+| `version`               | `int`                 | `1` op nieuwe componenten      | Versie van de opgeslagen gegevens (`LATEST_VERSION = 1`). |
 
-### Migratie van oude pickupobjecten
+### Migratie van oude pickupobjecten [#migration-of-old-pickups]
 
-Een pickupobject met `version` `0` wordt bijgewerkt naar versie `1`, zowel in de CCK (in `OnValidate`) als in het spel (in `Start`). Als `updateWithPhysics` uitstond of `gripType` op `Origin` staat, wordt `moveMode` ingesteld op `Transform`. Een `maximumGrabDistance` van `0`, wat vroeger onbeperkt betekende, wordt `100`.
+De CCK en het spel werken pickupobjecten met `version` `0` allebei bij naar versie `1`. De CCK doet dat in `OnValidate`, het spel in `Start`. Stond `updateWithPhysics` uit of heeft `gripType` de waarde `Origin`, dan krijgt `moveMode` de waarde `Transform`. Voor `maximumGrabDistance` wordt de oude waarde `0`, die een onbeperkte grijpafstand betekende, omgezet naar `100`.
 
-### Velden die alleen in het spel bestaan
+### Velden uitsluitend in het spel [#game-only-fields]
 
-De klasse in het spel heeft ook `disableTelepathicGrab`. De CCK serialiseert dat veld niet, dus je kunt geüploade pickupobjecten altijd op afstand naar je hand toe halen. De `SnappingReference` in het spel heeft ook `target`, `distance` (standaard `9999`) en een opgeslagen `point`. De CCK schrijft deze velden niet weg.
+De klasse in het spel heeft ook het veld `disableTelepathicGrab`. Omdat de CCK het niet serialiseert, kunnen spelers geüploade pickupobjecten altijd op afstand naar hun hand toe halen. De `SnappingReference` in het spel bevat daarnaast `target`, `distance` (standaard `9999`) en een in de cache bewaarde `point`. De CCK schrijft geen van deze velden weg.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-`CanPickup` is waar als je het object mag vastpakken, het actief en ingeschakeld is, en het een ingeschakelde collider heeft. Als `disallowTheft` aanstaat, mag niemand anders het vasthouden.
+`CanPickup` is waar als het object grijpbaar, actief en ingeschakeld is en een ingeschakelde collider heeft. Staat `disallowTheft` aan, dan geldt bovendien dat geen andere speler het object vasthoudt.
 
-Bij `Start` slaat het spel de huidige positie en rotatie op voor de respawn. Als respawnhoogte gebruikt het de ingestelde hoogte van de wereld (of `-100`). Valt een pickupobject onder die hoogte, dan zet het spel het terug.
+Bij `Start` bewaart het spel de huidige positie en rotatie voor de respawn. Zodra het pickupobject onder de respawnhoogte van de wereld valt (of onder `-100` als er geen hoogte is ingesteld), zet het spel het terug.
 
-In de gizmoweergave van het spel zie je het grijppunt als dezelfde handvormige draadgizmo die de editor toont.
+De gizmoweergave in het spel toont het grijppunt als een hand in draadmodel, net als de editor.
 
-## Runtime-API
+## Runtime-API [#runtime-api]
 
-| Lid | Beschrijving |
+| API-element | Beschrijving |
 |---|---|
-| `IsPickupable` | Instelbaar. Als de waarde onwaar is, kun je het object niet vastpakken. Wie het al vasthoudt, blijft het vasthouden. |
-| `SetAutoHold(bool)` | Wijzigt `autoHold`. |
-| `ForceRelease()` | Laat het object vallen als je het vasthoudt. |
-| `ForcePickup()` | Pakt het object op en plaatst het in je hand. |
-| `SetRespawnLocation(Vector3, Quaternion)` | Overschrijft de positie en rotatie voor de respawn. |
-| `SetRespawnHeight(float)` | Overschrijft de hoogte waaronder het pickupobject wordt teruggezet. |
-| `ResetLocation()` | Zet het object terug op de respawnpositie en met de respawnrotatie. Als je het vasthoudt, laat je het los. Bij een niet-kinematische Rigidbody wordt de snelheid op nul gezet. |
-| `GetTimeSinceGrabStart()` | Aantal seconden sinds je het object vastpakte (`GrabStartTime`). |
-| `IsTelepathicGrabbed` | Waar zolang het object naar je hand toe vliegt. |
-| `Initialized` | Waar zodra `Start` is uitgevoerd. |
+| `IsPickupable` | Instelbare eigenschap. Bij de waarde onwaar kan het object niet worden vastgepakt, maar blijft het in de hand van een speler die het al vasthoudt. |
+| `SetAutoHold(bool)` | Stelt `autoHold` in op de opgegeven waarde. |
+| `ForceRelease()` | Laat het object uit de hand van de lokale speler vallen als die het vasthoudt. |
+| `ForcePickup()` | Plaatst het object in de hand van de lokale speler. |
+| `SetRespawnLocation(Vector3, Quaternion)` | Stelt een andere positie en rotatie voor de respawn in. |
+| `SetRespawnHeight(float)` | Stelt een andere hoogte in waaronder het spel het pickupobject terugzet. |
+| `ResetLocation()` | Herstelt de respawnpositie en -rotatie, laat het object los als de lokale speler het vasthoudt en zet bij een niet-kinematische Rigidbody de snelheid op nul. |
+| `GetTimeSinceGrabStart()` | Geeft het aantal seconden sinds het begin van de huidige greep (`GrabStartTime`). |
+| `IsTelepathicGrabbed` | Geeft aan of het object onderweg is naar de hand van de speler die het op afstand vastpakt. |
+| `Initialized` | Heeft de waarde waar zodra `Start` is uitgevoerd. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-De code staat in `ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` en `ABI.CCK.Components.SnappingReference` in `Assembly-CSharp.dll`. Zie ook [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) en [CVR Object Sync](cvr-object-sync).
+`ABI.CCK.Components.CVRPickupObject`, `CollisionWithPlayer` en `ABI.CCK.Components.SnappingReference` staan in `Assembly-CSharp.dll`. Verwante componenten zijn [CVR Interactable](cvr-interactable), [CVR Spawnable](cvr-spawnable), [CVR Snapping Point](cvr-snapping-point) en [CVR Object Sync](cvr-object-sync).

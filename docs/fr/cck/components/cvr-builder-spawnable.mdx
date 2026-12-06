@@ -1,21 +1,21 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Composant obsolète destiné à un mode de construction. Il se limite à teinter ses renderers, le client n’a jamais pris en charge ce mode et le composant est absent de la liste d’autorisation."
+description: "Composant obsolète d’un mode de construction, dont le seul effet est de teinter les renderers. Le client ne l’a jamais pris en charge et le filtre de contenu ne l’autorise pas."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable est un composant obsolète qui subsiste d’un mode de construction jamais sorti. Pour vos props, utilisez [CVR Spawnable](cvr-spawnable).
+Le composant CVR Builder Spawnable est un vestige obsolète d’un mode de construction qui n’a jamais été publié. Pour créer un prop, utilisez le composant [CVR Spawnable](cvr-spawnable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Non autorisé" variant="caution" /> <Badge text="Obsolète" variant="caution" />
 
-## Statut
+## Statut [#status]
 
-Le CCK marque la classe avec `[CVRComponent(ComponentStatus.Deprecated)]` et la masque dans le menu Add Component avec le commentaire « Not implemented ». La classe ne sérialise aucun champ. Son seul traitement se trouve dans `Reset()`, où le composant se détruit si le GameObject possède déjà un `CVRSpawnable`. Le composant est absent de la liste d’autorisation du filtre de contenu du jeu.
+Le CCK signale que la classe est obsolète avec `[CVRComponent(ComponentStatus.Deprecated)]` et masque le composant dans le menu Add Component, avec le commentaire « Not implemented ». Aucun champ n’est sérialisé et toute la logique tient dans `Reset()`, où le composant se supprime si le GameObject porte déjà un `CVRSpawnable`. La liste d’autorisation du filtre de contenu du jeu ne l’inclut pas.
 
-## Champs côté jeu
+## Champs côté jeu [#game-side-fields]
 
-La classe du jeu déclare encore les champs ci-dessous. Le CCK ne les sérialise pas et ne permet donc pas de les régler.
+La classe du jeu déclare encore les champs ci-dessous, mais il est impossible de les régler dans le CCK, qui ne les sérialise pas.
 
 | Nom                    | Type     | Valeur par défaut | Description |
 |------------------------|----------|------------|-------------|
@@ -25,12 +25,12 @@ La classe du jeu déclare encore les champs ci-dessous. Le CCK ne les sérialise
 | `guid`                 | `string` | `""`       | Identifiant de la ressource. Le reste de la classe ne le lit pas. |
 | `instanceId`           | `string` | `""`       | Identifiant de l’instance. Le reste de la classe ne le lit pas. |
 
-`SetColours(string primary, string secondary)` interprète les deux chaînes avec `ColorUtility.TryParseHtmlString`, lève une exception si l’une d’elles est invalide et applique un `MaterialPropertyBlock` à chaque renderer enfant. `Start()` appelle cette méthode avec les couleurs enregistrées. La classe du jeu ne contient plus de code réseau ni de synchronisation.
+`SetColours(string primary, string secondary)` convertit les deux chaînes en couleurs avec `ColorUtility.TryParseHtmlString` et lève une exception si l’une d’elles est invalide. Si les deux couleurs sont valides, la méthode applique un `MaterialPropertyBlock` à chaque renderer enfant. `Start()` l’appelle avec les couleurs enregistrées. La classe du jeu ne contient plus de code de communication réseau ni de synchronisation.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Spawnable](cvr-spawnable).
+Consultez aussi [CVR Spawnable](cvr-spawnable).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` dans `Assembly-CSharp.dll`.

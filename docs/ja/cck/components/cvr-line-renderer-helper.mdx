@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "LateUpdate ごとに、Transform のリストから LineRenderer の頂点位置を設定します。"
+description: "LateUpdate ごとに、リストに並べた Transform の位置を使って LineRenderer の各頂点を更新します。"
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper は、リストに指定した Transform の位置を毎フレーム [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) にコピーします。スクリプトを書かずに、動くボーンやオブジェクト同士を線で結ぶときに使います。
+CVR Line Renderer Helper は、リストに並べた Transform の位置を毎フレーム [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) の頂点に反映するため、動くボーンやオブジェクトをスクリプトなしで線で結べます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |----------------|-------------------|-------------|
 | `lineRenderer` | `LineRenderer` | 更新する線を指定します。未指定の場合は何も起きません。 |
 | `points` | `List<Transform>` | 線の頂点となる Transform を順に指定します。 |
 
-## 動作
+## 頂点位置の更新 [#behaviour]
 
-`Start` で、線の `positionCount` に `points` の項目数を設定します。その後は `LateUpdate` ごとに、指定済みの項目の位置を先頭の頂点から順に書き込みます。線がワールド空間を使わない設定の場合は、書き込む前に位置を LineRenderer のローカル空間に変換します。
+`Start` では、線の頂点数 `positionCount` を `points` の項目数に合わせます。以降は `LateUpdate` ごとに、Transform が指定されている項目だけを取り出し、先頭の頂点から順に位置を書き込みます。ワールド空間を使わない設定では、書き込む前に各位置を LineRenderer のローカル座標系に変換します。
 
-空欄は書き込み時に飛ばされますが、`positionCount` には含まれるため、末尾の頂点が以前の位置に残ります。すべての項目に Transform を指定するか、空欄の項目をリストから取り除いてください。
+未指定の項目は位置の書き込みから除外されても `positionCount` には含まれるため、その数だけ末尾の頂点が元の位置に残ります。すべての項目に Transform を指定するか、未指定の項目をリストから削除します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Material Updater](cvr-material-updater) を参照してください。
+マテリアルの更新については、[CVR Material Updater](cvr-material-updater) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLineRendererHelper` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLineRendererHelper` にあります。

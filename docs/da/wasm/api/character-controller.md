@@ -1,52 +1,52 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Med CVR.LocalPlayer.CharacterController kan du i et WASM-script aflæse og justere den lokale spillers bevægelse, hop, tyngdekraft og position."
+description: "Et WASM-script kan bruge CVR.LocalPlayer.CharacterController til at aflæse og justere den lokale spillers bevægelse, hop, tyngdekraft og position."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Med `CVR.LocalPlayer.CharacterController` kan du ændre, hvordan den lokale spiller bevæger sig, f.eks. i zoner med lav tyngdekraft, på hoppeplatforme, ved teleporteringer eller til midlertidig højere fart. Klassen er statisk og har 138 værtsfunktioner til colliderens form, kontakt med underlaget, gang, fald, flyvning, svømning, hop, kræfter, teleportering og tilsidesættelse af tyngdekraften.
+Med `CVR.LocalPlayer.CharacterController` kan du ændre den lokale spillers bevægelse, f.eks. for at lave zoner med lav tyngdekraft eller hoppeplatforme, teleportere spilleren eller sætte farten op. Den statiske klasse har 138 værtsfunktioner, som dækker colliderens form, kontakt med underlaget, indstillinger for gang, fald, flyvning og svømning samt hop, kræfter, teleportering og tilsidesættelse af tyngdekraften.
 
-Klassen er bundet for både verdensscripts og prop-scripts. Læsemetoderne har ingen adgangskontrol, og metoder, der ændrer noget, kontrollerer kun ejermasken `Any`. Derfor kan ethvert prop-script i dette build ændre den lokale spillers bevægelse. Alt nulstilles, når verdenen fjernes fra hukommelsen.
+Både verdensscripts og propscripts har adgang til klassen. Læsemetoderne kører uden adgangskontrol, og metoder, der ændrer spillerens tilstand, kontrollerer kun ejermasken `Any`, så ethvert propscript kan ændre den lokale spillers bevægelse i dette build. Spillet nulstiller alle ændringerne, når det fjerner verdenen fra hukommelsen.
 
-## Hvor klassen findes
+## Klassen i C#-API'et og værtsbindingerne [#where-it-lives]
 
 | Lag | Type |
 | --- | --- |
-| C#-API, som du kompilerer mod | `CVR.LocalPlayer` |
+| C#-API til kompilering | `CVR.LocalPlayer` |
 | CCK's værtsbindinger | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Spillets værtsbindinger | `LocalPlayerCharacterControllerBindings` |
-| Spillets wrapper, som bindingerne kalder | `CVRCharacterController` |
+| Spillets wrapper bag bindingerne | `CVRCharacterController` |
 
-Importerne ligger i modulet `CVR` og hedder `CharacterController_fn_<Method>_<n>`. De to overbelastninger af `TeleportTo` hedder derfor `CharacterController_fn_TeleportTo_1` og `CharacterController_fn_TeleportTo_2`.
+Modulet `CVR` bruger navneformen `CharacterController_fn_<Method>_<n>` til importerne. De to overbelastninger af `TeleportTo` importeres derfor under navnene `CharacterController_fn_TeleportTo_1` og `CharacterController_fn_TeleportTo_2`.
 
-## Adgang
+## Adgang [#access]
 
 | Type | Ejer | Adgangsområde | Virkning |
 | --- | --- | --- | --- |
-| Læsemetoder (`Get*`, `Is*`, `Was*`, `Has*`) samt `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Virker fra alle scripts |
-| Alle øvrige metoder (skrivning, kræfter, teleportering, `Reset`) | Any | Any | Virker fra verdensscripts og prop-scripts på alle klienter. Avatarscripts får afvist kaldet i dette build |
+| Læsemetoder (`Get*`, `Is*`, `Was*`, `Has*`) samt `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Tilgængelige fra alle scripts |
+| Øvrige metoder (skrivemetoder, kræfter, teleportering og `Reset`) | Any | Any | Tilgængelige fra verdensscripts og propscripts på alle klienter. Spillet afviser kald fra avatarscripts i dette build |
 
-Begge linkere binder hele klassen (`BindingManager.BindManualShared`). I dette spilbuild kan ændringer foretages både fra en verden og fra alle klienter, der har proppen indlæst. Det har især betydning for props. Hvis et prop-script kalder `SetMaxWalkSpeed`, kører kaldet på hver klient, hvor proppen er indlæst, og ændrer spillerens egen controller på den klient. Hvis kun spilleren, der spawnede proppen, skal påvirkes, så kontrollér det før kaldet, f.eks. med `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Begge linkere binder hele klassen (`BindingManager.BindManualShared`), og i dette klientbuild kan både verdensscripts og propscripts ændre den lokale spillers bevægelse. For props betyder det, at et kald til `SetMaxWalkSpeed` kører på alle klienter, hvor proppen er indlæst, og ændrer den lokale spillers controller på hver klient. Hvis ændringen kun skal gælde den spiller, der spawnede proppen, skal scriptet selv kontrollere ejerkonteksten før kaldet, f.eks. med `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-`WorldManager.OnWorldUnloaded` kalder `CVRCharacterController.Reset()` og gendanner også anden global tilstand. Dine ændringer følger derfor ikke med til den næste verden. Du kan også kalde `Reset()` fra dit script.
+`WorldManager.OnWorldUnloaded` kalder `CVRCharacterController.Reset()` og gendanner samtidig anden global tilstand, så ændringerne kun gælder i den aktuelle verden. Et script kan også selv kalde `Reset()`.
 
-## Collider og kontakt med underlaget
+## Collider og kontakt med underlaget [#collider-and-grounding]
 
 | Medlemmer | Bemærkninger |
 | --- | --- |
-| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Skrivebeskyttet |
+| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Skrivebeskyttede værdier |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` gendanner hældningsgrænsen på 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` gendanner værdien 0,3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` gendanner værdierne 0,5 og 0,4 |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` sætter hældningsgrænsen tilbage til 70 |
+| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` sætter værdien tilbage til 0,3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` sætter værdierne tilbage til 0,5 og 0,4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Sæt bindingen til underlaget på pause, før du skyder spilleren opad |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` gælder det foregående simuleringstrin |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Begræns bevægelse til et plan |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Sæt fastholdelsen ved underlaget på pause, før scriptet sender spilleren opad |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Metoderne med `Was*` aflæser tilstanden fra det foregående simuleringstrin |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Til begrænsning af bevægelsen til et plan |
 
-## Platforme og interaktion med fysikobjekter
+## Platforme og interaktion med fysikobjekter [#platforms-and-physics-interaction]
 
 | Medlemmer |
 | --- |
@@ -54,19 +54,19 @@ Begge linkere binder hele klassen (`BindingManager.BindManualShared`). I dette s
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Hastighed og friktion
+## Hastighed og friktion [#speeds-and-friction]
 
-| Område | Medlemmer |
+| Bevægelsestilstand eller egenskab | Medlemmer |
 | --- | --- |
 | Gang | `Get/SetMaxWalkSpeed`, `Get/SetMinAnalogWalkSpeed`, `Get/SetMaxAcceleration`, `Get/SetBrakingDecelerationWalking`, `Get/SetGroundFriction` |
 | Fald | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
 | Flyvning | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
 | Svømning | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Særskilte bremseværdier | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
-| Nedadrettet kraft mod underlaget | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Aflæsning af hastighed | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| Særskilte værdier for bremsning | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
+| Nedadrettet kraft ved kontakt med underlaget | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
+| Aktuel hastighed | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Hop
+## Hop [#jumping]
 
 | Medlemmer |
 | --- |
@@ -74,7 +74,7 @@ Begge linkere binder hele klassen (`BindingManager.BindManualShared`). I dette s
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Kræfter og hastighed
+## Kræfter og hastighed [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Giv `forceMode` som heltalsværdien fra `UnityEngine.ForceMode`.
+Parameteren `forceMode` skal være heltalsværdien for den valgte tilstand i `UnityEngine.ForceMode`.
 
-## Position, rotation og teleportering
+## Position, rotation og teleportering [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` tæller den lokale spillers kontinuitetsversion op, så andre systemer springer interpoleringen over, når du pludselig ændrer positionen direkte. `TeleportTo` bruger controllerens egen teleportering.
+`SignalDiscontinuity()` øger versionsnummeret for kontinuitet i den lokale spillers bevægelse, så andre systemer ikke interpolerer hen over et spring, som scriptet selv har lavet i spillerens position. `TeleportTo` bruger controllerens egen teleporteringsfunktion.
 
-## Tyngdekraft og fastlåsning
+## Tyngdekraft og fastlåsning [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-Angiv `alignmentMode` som heltalsværdien fra spillets `GravitySystem.PlayerAlignmentMode`. Tilstandene er `0` Auto, `1` Disabled, `2` Instantly og `3` Custom (som bruger `customAlignmentSpeed`).
+Parameteren `alignmentMode` svarer til heltalsværdien i spillets `GravitySystem.PlayerAlignmentMode`. Vælg mellem `0` (Auto), `1` (Disabled), `2` (Instantly) og `3` (Custom, som bruger `customAlignmentSpeed`).
 
-`SetImmobilized` sætter en navngiven lås på controlleren. Dermed kan kaldet bruges sammen med andre systemer, der fastlåser spilleren, uden at ophæve deres låse.
+`SetImmobilized` sætter en navngiven lås på controlleren, så andre systemer stadig kan fastlåse spilleren med deres egne låse.
 
-`Reset()` gendanner standardværdierne for hældning, trin, støtte ved kanter, hastighed, friktion og hop. Den gendanner også den normale tyngdekraft og frigiver låsen.
+`Reset()` gendanner standardværdierne for hældning, trin, støtte ved kanter, hastighed, friktion og hop, ophæver tilsidesættelsen af tyngdekraften og frigiver låsen.
 
-## Eksempel
+## Eksempel [#example]
 
-Denne zone med lav tyngdekraft ændrer hop og tyngdekraft for spilleren, der går ind i den. Det sker kun på spillerens egen klient, og værdierne nulstilles, når spilleren forlader zonen.
+Når en spiller går ind i zonen med lav tyngdekraft, ændrer scriptet spillerens hop og tyngdekraft på spillerens egen klient. Scriptet gendanner værdierne på samme klient, når spilleren forlader zonen.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-[CVR-værtsfunktioner](cvr-bindings.md) dækker resten af modulet `CVR`. Med [CVR-input](cvr-input.md) styrer du bevægelsen via input som alternativ til at ændre controlleren direkte. Se også [Tilladelser](../permissions.md).
+Resten af modulet `CVR` er beskrevet under [CVR-værtsfunktioner](cvr-bindings.md). Med [CVR-input](cvr-input.md) kan et script styre bevægelsen gennem input uden at ændre controlleren direkte. Se også [Tilladelser](../permissions.md).

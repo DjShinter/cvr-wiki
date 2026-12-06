@@ -1,42 +1,42 @@
 ---
 title: "CVR Damage Raycaster"
-description: "Combat System で使うダメージ源です。パーティクルが生成されるたびにレイを 1 本飛ばし、ヒットした対象にダメージを与えます。"
+description: "Combat System のダメージ源として、生成されたパーティクルごとに 1 本のレイで当たり判定を行います。"
 source: "ABI.CCK.Components.CVRDamageRaycaster (Assembly-CSharp.dll)"
 sourceHash: "d9bf2b45fd04"
 ---
 
-CVR Damage Raycaster は、同じゲームオブジェクトのパーティクルシステムが新しいパーティクルを生成するたびにレイを 1 本飛ばします。レイが当たった対象には、同じオブジェクトの [Damage](damage) が適用されます。パーティクルシステムを使って、着弾を即座に判定する銃や、円すい状の攻撃、バースト射撃を作れます。
+CVR Damage Raycaster は、同じゲームオブジェクトのパーティクルシステムで新たに生成されたパーティクルごとにレイを 1 本飛ばし、当たった対象に [Damage](damage) コンポーネントのダメージを適用します。この仕組みで、パーティクルシステムを使って着弾を即座に判定する銃や、円すい状の攻撃、バースト射撃を作れます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-同じゲームオブジェクトに [Damage](damage) コンポーネントと [ParticleSystem](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) が必要です（`[RequireComponent]`）。
+`[RequireComponent]` により、同じゲームオブジェクトに [Damage](damage) と [Particle System](https://docs.unity3d.com/ScriptReference/ParticleSystem.html) が必要です。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
 | `onlyCoverFromEmitter` | `bool` | `false` | オンの場合、レイの長さはパーティクルに届く距離までに制限されます。オフの場合は無制限です。円すい状に飛ばすレイをパーティクルの位置で止めたいときに使ってください。 |
 
-## 動作
+## 動作 [#behaviour]
 
-毎回の `Update` で、次の順に処理します。
+`Update` が呼ばれるたびに、次の順で当たり判定を処理します。
 
-1. パーティクルを取得し、`randomSeed` を使って前のフレーム以降に追加されたものを特定します。
-2. 新しいパーティクルごとに、正規化した `totalVelocity` の方向にレイを向けます。速度がゼロなら、エミッターの前方に向けます。
-3. Shape モジュールの設定に従ってレイの原点を決めます。Sphere、Hemisphere、Circle の場合はエミッターの位置を使います。それ以外の形状では、パーティクルを通る速度方向の直線と、エミッターの前方軸に垂直な平面との交点を使います。直線が平面と交わらなければエミッターの位置を使います。
-4. `Physics.Raycast` を実行します。パーティクルシステムの衝突マスク（`collision.collidesWith`）を使い、トリガーは無視します。
-5. レイがローカルプレイヤーに当たった場合は、ダメージを [Combat System](combat-system) に送ります。[Object Health](object-health) が登録したコライダーに当たった場合は、そのコンポーネントに送ります。
+1. パーティクルを取得し、`randomSeed` をもとに、前のフレームから増えたパーティクルを特定します。
+2. 新しいパーティクルごとに、`totalVelocity` を正規化してレイの向きを決めます。速度がゼロの場合は、エミッターの前方軸に沿ってレイを向けます。
+3. Shape モジュールの形状に応じて、レイの原点を決めます。Sphere、Hemisphere、Circle ではエミッターの位置を使い、それ以外ではパーティクルを速度方向に通る直線と、エミッターの前方軸に垂直な平面との交点を使います。交点がなければ、エミッターの位置を使います。
+4. `Physics.Raycast` にはパーティクルシステムの衝突マスク（`collision.collidesWith`）を適用し、トリガーを判定対象から外します。
+5. レイがローカルプレイヤーに当たった場合は [Combat System](combat-system) に、[Object Health](object-health) が登録したコライダーに当たった場合はそのコンポーネントに、ダメージを渡します。
 
-この型の実行時ギズモを有効にすると、ゲームがレイを描画するので、当たり方を確認できます。
+この型の実行時のギズモを有効にすると、ゲームが飛ばしたレイを描画するため、当たり判定をデバッグできます。
 
-### レイキャストの頻度制限
+### レイキャスト頻度の上限 [#rate-limiting]
 
-内部の `raycastBuffer` はレイを飛ばすたびに 1 増え、毎フレーム `20 * deltaTime` ずつ減ります。値が 20 以上の間は新しいパーティクルをスキップし、同じフレームに大量のパーティクルが生成されたときのレイの本数を抑えます。
+内部の `raycastBuffer` はレイキャスト 1 回につき 1 増え、毎フレーム `20 * deltaTime` ずつ減ります。この値が 20 以上の間は、新たに生成されたパーティクルのレイキャストを省略するため、一度に多くのパーティクルが発生するフレームでもレイキャストの回数が抑えられます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[Combat System](combat-system)、[Damage](damage)、[Gun Controller](gun-controller)、[Object Health](object-health) を参照してください。
+ダメージ処理に関わる機能は、[Combat System](combat-system)、[Damage](damage)、[Gun Controller](gun-controller)、[Object Health](object-health) でも確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDamageRaycaster` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRDamageRaycaster` にあります。

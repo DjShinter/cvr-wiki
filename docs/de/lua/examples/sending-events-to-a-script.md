@@ -1,15 +1,15 @@
 ---
-title: "Eigene Ereignisse an ein Skript senden"
-description: "Rufe mit CallGlobalFunction eine globale Funktion in einem anderen Lua-Skript auf."
+title: "Eigene Ereignisse zwischen Lua-Skripten"
+description: "Mit CallGlobalFunction lässt sich eine globale Funktion in einem anderen Lua-Skript aufrufen."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Um aus einem Skript eine Funktion in einem anderen aufzurufen, binde dessen `CVRLuaClientBehaviour` in `BoundObjects` und rufe darauf `CallGlobalFunction("Name", ...)` auf. Im empfangenden Skript brauchst du nur eine globale Funktion mit diesem Namen.
+Für den Aufruf wird das `CVRLuaClientBehaviour` des empfangenden Skripts in `BoundObjects` gebunden. Über diese Referenz kann das sendende Skript mit `CallGlobalFunction("Name", ...)` eine Funktion ausführen, sofern sie im empfangenden Skript als globale Funktion mit dem angegebenen Namen definiert ist.
 
-## Sendendes Skript
+## Sendendes Skript [#sending-script]
 
-Binde das empfangende Behaviour unter Bound Objects des sendenden Skripts als `OtherScript`.
+Im sendenden Skript wird das empfangende Behaviour unter Bound Objects als `OtherScript` gebunden.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Empfangendes Skript
+## Empfangendes Skript [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Hinweise
+## Hinweise [#notes]
 
-So kannst du nur globale Funktionen aufrufen. Deklariere Funktionen, die anderen Skripten verborgen bleiben sollen, mit `local`. Namen von Ereignisfunktionen wie `Update` oder `OnTriggerEnter` sind bei diesem Aufruf gesperrt.
+Über diesen Weg lassen sich nur globale Funktionen aufrufen. Funktionen, die anderen Skripten nicht zugänglich sein sollen, werden deshalb mit `local` deklariert. Aufrufe mit den Namen von Ereignisfunktionen wie `Update` oder `OnTriggerEnter` werden abgewiesen.
 
-Beide Skripte laufen auf demselben Client. Andere Spieler erhalten dabei keine Daten. Welche weiteren Member dir eine Referenz auf ein Behaviour bietet, steht unter [Lua Behaviour](../api/lua-behaviour).
+Da beide Skripte auf demselben Client laufen, werden keine Daten an andere Spieler gesendet. Welche weiteren API-Elemente über eine Referenz auf ein Behaviour verfügbar sind, ist unter [Lua Behaviour](../api/lua-behaviour) beschrieben.

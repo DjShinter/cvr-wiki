@@ -1,28 +1,28 @@
 ---
-title: "Dit første Lua-script"
-description: "Skriv dit første Lua-script til ChilloutVR med en prop, der logger \"Hello, world!\", og lær de grundlæggende begreber undervejs."
+title: "Det første Lua-script"
+description: "Lav en prop, der skriver \"Hello, world!\" i ChilloutVR, og lær de grundlæggende Lua-begreber, mens du skriver scriptet."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Dit første script skal få en terning til at skrive "Hello, world!", når du spawner den. Sæt en `CVRLuaClientBehaviour` på terningen, og giv komponenten et nyt CVR Lua Script, der kalder `print("Hello, world!")` i `Start()`. Derefter uploader du terningen som en prop. Undervejs lærer du de Lua-begreber, du skal bruge.
+I det første eksempel skriver en terning "Hello, world!", når du spawner den. Tilføj en `CVRLuaClientBehaviour` til terningen med et nyt CVR Lua Script, der kalder `print("Hello, world!")` i `Start()`, og upload derefter terningen som en prop. Undervejs introducerer eksemplet de Lua-begreber, du skal bruge.
 
-## Komponenten
+## Scriptkomponenten [#the-component]
 
-Du knytter scriptet til terningen med komponenten `CVRLuaClientBehaviour`, som også kører det.
+Komponenten `CVRLuaClientBehaviour` knytter scriptet til terningen og kører det i spillet.
 
-1. Opret en terning i Unity Editor via *GameObject* > *3D Object* > *Cube*.
-2. Markér terningen.
+1. Opret en terning i Unity-editoren ved at vælge *GameObject* > *3D Object* > *Cube*.
+2. Vælg terningen.
 3. Klik på *Add Component* nederst i Inspector, søg efter `cvrlua`, og vælg *CVR Lua Client Behaviour*.
 
-## Scriptet
+## Scriptfilen [#the-script]
 
-1. Opret en mappe til dine scripts, f.eks. `Lua/Hello World`. Mappen er valgfri, men gør det nemmere at holde styr på filerne.
-2. Højreklik på mappen, og vælg *Create* > *CVR Lua Script*.
-3. Giv filen navnet `helloworld.lua`, og sæt den ind i komponentens scriptfelt.
-4. Åbn projektmappen (den, der indeholder `Assets`) i VSCode, og åbn derefter `helloworld.lua`. Hvis du mangler at sætte VSCode op, så se [Kom godt i gang med Lua](/lua/getting-started/).
+1. Opret eventuelt en mappe til dine scripts, f.eks. `Lua/Hello World`, så filerne er samlet ét sted.
+2. Højreklik på den mappe, scriptet skal ligge i, og vælg *Create* > *CVR Lua Script*.
+3. Navngiv filen `helloworld.lua`, og træk den til komponentens scriptfelt.
+4. Åbn projektmappen i VSCode (den mappe, der indeholder `Assets`), og åbn derefter `helloworld.lua`. Sæt først VSCode op som beskrevet under [Projektopsætning til Lua](/lua/getting-started/), hvis opsætningen mangler.
 
-## Hvad skabelonen indeholder
+## Skabelonens indhold [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-Skabelonen bruger allerede to ting fra Lua: funktioner og kommentarer.
+Skabelonen viser to grundlæggende dele af Lua-sproget, funktioner og kommentarer.
 
-En *funktion* begynder med nøgleordet `function` efterfulgt af et navn. Navnet må ikke indeholde mellemrum eller begynde med et ciffer. Efter navnet kommer en parentes med nul eller flere *argumenter*, derefter de *instruktioner*, der skal køres, og til sidst `end`. En funktion kan tage argumenter af mange typer, f.eks. *tal*, *strenge* (tekst) og *tabeller* (lister eller samlinger af nøgler og værdier). Den kan også *returnere* en værdi.
+En *funktion* indledes med nøgleordet `function` og et navn, der hverken må indeholde mellemrum eller begynde med et ciffer. Efter navnet står nul eller flere *argumenter* i parentes. Derefter følger de *instruktioner*, som funktionen skal køre, og til sidst `end`. En funktion kan tage imod argumenter af forskellige typer, f.eks. *tal*, *strenge* (tekst) eller *tabeller* (lister eller samlinger af nøgle-værdi-par), og den kan *returnere* en værdi.
 
-To bindestreger (`--`) indleder en *kommentar*. Fortolkeren springer kommentarer over, så de er kun til dig og andre, der læser koden.
+To bindestreger (`--`) markerer begyndelsen på en *kommentar*. Kommentarer er til for dem, der læser koden, da fortolkeren springer dem over.
 
-En Lua-komponent fungerer ligesom en `MonoBehaviour` i Unity. Den starter, når CVR opretter en instans af den avatar, prop eller det verdensobjekt, den sidder på. Komponenten forsvinder, når objektet bliver fjernet. CVR kalder `Start()` én gang ved scriptets start og derefter `Update()` for hvert billede, mens komponenten er aktiv. Under [Hændelser](/lua/api/events/) finder du alle de funktioner, CVR kan kalde.
+Ligesom en `MonoBehaviour` i Unity starter Lua-komponenten, når CVR opretter en instans af den avatar, den prop eller det objekt i en verden, som komponenten sidder på. Komponenten findes, indtil objektet bliver destrueret. CVR kalder `Start()` én gang, når scriptet starter, og derefter `Update()` for hvert billede, så længe komponenten er aktiv. Under [Hændelser](/lua/api/events/) står alle de funktioner, CVR kan kalde.
 
-## Skriv beskeden i loggen
+## Beskeden i loggen og scriptkonsollen [#print-the-message]
 
-Tilføj et kald til `print` i `Start()`.
+Sæt kaldet til `print` ind i `Start()`.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` er en indbygget funktion. I CVR skriver den beskeden både i spillets log og i spillets scriptkonsol.
+I CVR skriver den indbyggede funktion `print` beskeden til både spillets log og scriptkonsollen i spillet.
 
-Når det eneste argument er en strengliteral, lader Lua dig udelade parenteserne. Kaldet `print "Hello, world!"` gør derfor det samme. Den slags genveje kaldes *syntaktisk sukker*.
+Hvis kaldets eneste argument er en streng, der står direkte i koden, tillader Lua, at parenteserne udelades. Kaldet kan derfor også skrives som `print "Hello, world!"`. Den slags forkortelser i syntaksen kaldes *syntaktisk sukker*.
 
-Argumenter er *positionsbestemte*. Den første værdi, du sender, hører til funktionens første parameter, den næste til den anden og så videre.
+Argumenter er *positionsbestemte*, så rækkefølgen afgør, hvilken parameter hver værdi bliver tildelt. Første værdi går til første parameter, anden værdi til anden parameter og så videre.
 
-## Upload
+## Upload [#upload]
 
-Tilføj en `CVRSpawnable` til terningen, og upload den som en prop. Når du spawner den i spillet, vises "Hello, world!" i spillets log og i scriptkonsollen.
+Sæt en komponent af typen `CVRSpawnable` på terningen, og upload terningen som en prop. Når du spawner proppen i spillet, skriver scriptet "Hello, world!" til både spillets log og scriptkonsollen.

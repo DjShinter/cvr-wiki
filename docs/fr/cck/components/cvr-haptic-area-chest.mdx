@@ -1,18 +1,18 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Définit une zone haptique à quarante points sur le torse pour faire vibrer un gilet bHaptics TactSuit X40 au contact de colliders ou de zones haptiques."
+description: "Répartit 40 points haptiques sur le torse pour que les contacts et les zones haptiques déclenchent les vibrations du gilet bHaptics TactSuit X40."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-CVR Haptic Area Chest place sur le torse de votre avatar une boîte contenant 40 points haptiques, 20 devant et 20 derrière, répartis comme les moteurs d’un bHaptics TactSuit X40. Lorsque des colliders ou des zones [CVR Haptic Zone](cvr-haptic-zone) touchent la boîte, les moteurs correspondants vibrent.
+Le composant CVR Haptic Area Chest délimite sur le torse de l’avatar une boîte qui contient 40 points haptiques, dont 20 à l’avant et 20 à l’arrière, selon la disposition des moteurs du gilet bHaptics TactSuit X40. Lorsque la boîte touche un collider ou le volume d’un composant [CVR Haptic Zone](cvr-haptic-zone), les moteurs qui correspondent aux points sollicités se mettent à vibrer.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Autorisé pour l’avatar local et les mondes" variant="success" />
 
-Chacun des 40 points correspond à un moteur du [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Pour que le gilet vibre, le joueur doit activer bHaptics dans ses paramètres. Il existe un réglage pour la VR et un autre pour le mode bureau. Pour commencer, réglez l’intensité à environ 20 % dans le logiciel bHaptics.
+Chacun des 40 points commande l’un des 40 moteurs du [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Le gilet vibre uniquement si bHaptics est activé dans les paramètres du joueur, qui disposent d’une option pour la VR et d’une autre pour le mode bureau. Pour les premiers essais, réglez l’intensité à environ 20 % dans le logiciel bHaptics.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -20,26 +20,26 @@ Chacun des 40 points correspond à un moteur du [bHaptics TactSuit X40](https://
 | `HapticPoints40` | `Vector3[]` | disposition fixe | Champ masqué. Les 40 points sont disposés en deux grilles de 4 par 5, sur la face avant (`z = 1`) et sur la face arrière (`z = -1`). Les positions sont normalisées, puis multipliées par la moitié de `chestAreaSize`. |
 | `selectedPoint` | `int` | `-1` | Champ masqué. Indique le point sélectionné dans l’éditeur uniquement. |
 
-:::note[Component location]
-Placez ce composant sur son propre GameObject, sous l’os du torse. Vous pourrez ainsi déplacer, orienter et redimensionner la boîte pour l’ajuster au torse.
+:::note[Emplacement du composant]
+Placez le composant sur un GameObject dédié, sous l’os du torse, afin de pouvoir déplacer, orienter et redimensionner la boîte pour l’adapter au torse.
 :::
 
-## Comportement
+## Comportement en jeu [#behaviour]
 
-Dans `Start`, si les dimensions sont valides, le composant ajoute un `BoxCollider` de déclenchement dont les dimensions valent respectivement 110 %, 110 % et 120 % de celles de `chestAreaSize`. Il ajoute aussi un `Rigidbody` cinématique sans gravité pour recevoir les événements de déclenchement.
+Si les dimensions sont valides, le composant ajoute dans `Start` un `BoxCollider` de déclenchement dont les dimensions représentent respectivement 110 %, 110 % et 120 % de celles de `chestAreaSize`, ainsi qu’un `Rigidbody` cinématique sans gravité pour recevoir les événements de déclenchement.
 
-Tant qu’un collider reste dans la boîte (`OnTriggerStay`), le composant ignore les colliders sur les couches `PlayerLocal` (8) et `PlayerClone` (9). Il ne prend en compte que les colliders de type boîte, sphère, capsule ou maillage convexe. Il ignore également les objets munis d’un `PuppetMaster`, d’un [CVR Interactable](cvr-interactable) ou d’un [CVR Pointer](cvr-pointer) de type `mouth`.
+Lorsque des colliders restent dans la boîte (`OnTriggerStay`), le composant prend en compte uniquement les colliders de type boîte, sphère, capsule ou maillage convexe. Il ignore ceux des calques `PlayerLocal` (8) et `PlayerClone` (9), ainsi que les objets dotés d’un `PuppetMaster`, d’un composant [CVR Interactable](cvr-interactable) ou d’un composant [CVR Pointer](cvr-pointer) de type `mouth`.
 
-Pour un collider ordinaire, le composant compare le point le plus proche sur le collider à chacun des points du torse. Les points proches du contact reçoivent une valeur pondérée par la distance et multipliée par l’intensité locale de `0.2`. Si l’événement de présence d’un [CVR Haptic Zone](cvr-haptic-zone) est activé, chaque point du torse situé à l’intérieur du collider de la zone reçoit l’intensité de présence de la zone, en continu ou selon un tirage à chaque pas de simulation physique en mode aléatoire.
+Pour un collider ordinaire, le composant compare chaque point haptique au point le plus proche sur le collider. Il attribue aux points proches du contact une valeur pondérée par la distance, puis la multiplie par l’intensité locale de `0.2`. Si l’événement de présence d’un composant [CVR Haptic Zone](cvr-haptic-zone) est activé, son intensité s’applique à tous les points situés dans le collider de la zone, soit en continu, soit selon le résultat d’un tirage à chaque pas de simulation physique en mode aléatoire.
 
-Si une zone haptique a activé ses événements d’entrée ou de sortie, elle applique l’intensité de l’événement correspondant aux 40 points. Un événement de présence en mode `once` se déclenche lui aussi à l’entrée.
+Quand le torse entre dans une zone haptique ou en sort, les 40 points reçoivent l’intensité de l’événement correspondant si celui-ci est activé. En mode `once`, l’événement de présence se déclenche lui aussi à l’entrée.
 
-À chaque `FixedUpdate`, la valeur de chaque point diminue de `0.05` jusqu’à zéro. Toutes les 50 ms, une coroutine envoie les valeurs actuelles au SDK bHaptics sous la forme de deux motifs de vibration, l’un pour l’avant du gilet et l’autre pour l’arrière.
+Chaque appel à `FixedUpdate` réduit la valeur des points de `0.05` jusqu’à zéro. Une coroutine transmet les valeurs en cours au SDK bHaptics toutes les 50 ms, sous forme de deux motifs de vibration correspondant à l’avant et à l’arrière du gilet.
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez [CVR Haptic Zone](cvr-haptic-zone) et [CVR Avatar](cvr-avatar).
+Consultez les fiches des composants [CVR Haptic Zone](cvr-haptic-zone) et [CVR Avatar](cvr-avatar).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRHapticAreaChest` est défini dans `Assembly-CSharp.dll`.

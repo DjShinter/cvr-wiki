@@ -1,16 +1,16 @@
 ---
 title: "CVR Material Data Provider"
-description: "Transform の行列、メッシュバッファー、スキニング後の頂点バッファー、レンダーテクスチャを、毎フレームマテリアルのプロパティや UAV スロットに渡します。"
+description: "Transform の行列やメッシュバッファー、スキニング後の頂点バッファー、レンダーテクスチャを毎フレーム、マテリアルのプロパティまたは UAV スロットに渡します。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-`CVRMaterialDataProvider` は、Transform の行列、生の頂点バッファーやインデックスバッファー、レンダーテクスチャなど、シェーダーから通常は参照できないデータを、マテリアルのプロパティかランダム書き込み用のスロット（UAV）を通じて渡します。毎フレーム実行するには、[CVR Render Controller](cvr-render-controller) のリストに登録してください。
+`CVRMaterialDataProvider` は、Transform の行列、生の頂点バッファーやインデックスバッファー、レンダーテクスチャなど、シェーダーから通常は参照できないデータを、マテリアルのプロパティやランダム書き込み用の UAV スロットを介して渡します。単体では動作しないため、[CVR Render Controller](cvr-render-controller) のリストに登録します。登録後はコントローラーが毎フレーム実行します。
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="許可対象：アバター、プロップ" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------------|------------------------|----------------|-----------------------------------------------------------------------------------|
@@ -25,9 +25,9 @@ sourceHash: "f052645b63ef"
 | `rt` | `RenderTexture` | なし | `RenderTextureData` で渡すレンダーテクスチャです。 |
 | `BufferSize`、`StrideSize` | `int` | `0` | デバッグ情報の表示専用です。 |
 
-`dataMode`、`dataType`、`uavSlot` にはキーを設定できないため、アニメーションで変更できません。
+`dataMode`、`dataType`、`uavSlot` はキーフレームの設定対象外で、アニメーションから値を変更できません。
 
-### DataMode
+### DataMode [#datamode]
 
 | 値 | 整数値 | 渡すデータ |
 |-------------------------------------------|-----|-----------------------------------------------------------------------------|
@@ -41,27 +41,27 @@ sourceHash: "f052645b63ef"
 | `LastFrameTransformWorldToLocal` | 7 | モード 0 と同じですが、前フレームの行列を設定します。 |
 | `LastFrameTransformLocalToWorld` | 8 | モード 1 と同じですが、前フレームの行列を設定します。 |
 
-### DataType
+### DataType [#datatype]
 
 | 値 | 効果 |
 |-------------|---------------------------------------------------------------------------------------|
 | `ReadOnly` | 各マテリアルの `shaderPropertyName` にバッファーまたはテクスチャをバインドします。 |
 | `ReadWrite` | バッファーまたはテクスチャを、`uavSlot`（`U2` から `U7`）にランダム書き込み先としてバインドします。 |
 
-行列を渡すモードと `SkinnedMeshRendererPreviousVertexBuffer` では、`dataType` の設定にかかわらず、常にマテリアルのプロパティに書き込みます。
+行列を渡す各モードと `SkinnedMeshRendererPreviousVertexBuffer` の書き込み先は、`dataType` の値にかかわらず、マテリアルのプロパティに固定されています。
 
-## 動作
+## 動作 [#behaviour]
 
-ゲーム内でこのコンポーネントを初期化して実行するのは、このコンポーネントをリストに登録している `CVRRenderController` です。初期化時にデータの取得元を確認します。選択したモードに必要なレンダラーやメッシュ、`smr`、`rt` が指定されていない場合は、コンポーネントが取り除かれます。
+ゲーム内でこのコンポーネントの初期化と更新を行うのは、このコンポーネントをリストに含む `CVRRenderController` だけです。初期化時にデータの取得元を確認し、選択したモードに必要なレンダラーやメッシュ、`smr`、`rt` が見つからなければ、ゲームはこのコンポーネントを取り除きます。
 
-メッシュやスキニング後のバッファーを使うモードでは、バッファーをバインドできるよう、メッシュやレンダラーに生のバッファーを使うためのフラグを追加します。共有のメッシュアセットを変更したくない場合は、レンダラーをコントローラーの `renderersToInstantiate` に追加してください。`RenderTextureData` では、`rt` のランダム書き込みが無効なら有効にします。その際、テクスチャが再作成されます。
+メッシュバッファーやスキニング後の頂点バッファーを使うモードでは、バッファーをバインドできるよう、メッシュまたはレンダラーで生のバッファーを使うフラグを立てます。共有メッシュアセットへの変更を避けるには、レンダラーをコントローラーの `renderersToInstantiate` に追加します。`RenderTextureData` では、`rt` のランダム書き込みが無効な場合に限り、有効にしてテクスチャを作り直します。
 
-ローカルプレイヤーが着用しているアバターでは、スキニング後のバッファーを使うモードで `smr` の `updateWhenOffscreen` を有効にします。これにより、メッシュが画面外にあってもバッファーが更新されます。前フレームの頂点を渡すモードでは、2 つのバッファーに毎フレーム交互に頂点バッファーをコピーします。
+ローカルプレイヤーが使用中のアバターでスキニング後の頂点バッファーを使う場合、このコンポーネントは `smr` の `updateWhenOffscreen` を有効にします。これにより、メッシュが画面外に出てもバッファーの更新が続きます。前フレームのデータを渡すモードでは、2 つのバッファーを交互にコピー先にして、頂点バッファーを毎フレームコピーします。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter)、[CVR Material Driver](cvr-material-driver) を参照してください。
+描画処理の設定や関連コンポーネントの詳細は、[CVR Render Controller](cvr-render-controller)、[CVR Blitter](cvr-blitter)、[CVR Material Driver](cvr-material-driver) の各ページで確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDataProvider` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` です。
+コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDataProvider`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` にあります。

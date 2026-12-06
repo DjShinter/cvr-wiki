@@ -1,16 +1,16 @@
 ---
 title: Atributos disponíveis
-description: Os atributos C# usados em scripts WASM do CVR para serialização e chamadas de UnityEvent, e quais atributos do Unity o ambiente de execução ignora.
+description: Atributos C# para serialização e chamadas de UnityEvent em scripts WASM do CVR e efeitos dos atributos do Unity no editor e em tempo de execução.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-O CVR acrescenta quatro atributos ao namespace `WasmScripting`. Use `[WasmSerialized]`, `[NonWasmSerialized]` e `[ExternallyVisible]` para controlar o que é serializado no módulo e quais métodos o host pode chamar pelo nome. `[WasmRuntimeInitializeOnLoadMethod]` está reservado para implementação futura. Os atributos do Inspector do Unity continuam funcionando no editor e são ignorados em tempo de execução no CVR. O comportamento continua o mesmo no CCK 4.0.3-Preview.2-WASM.
+Dos quatro atributos que o CVR acrescenta ao namespace `WasmScripting`, `[WasmSerialized]`, `[NonWasmSerialized]` e `[ExternallyVisible]` determinam quais dados são serializados no módulo e quais métodos o host pode chamar pelo nome, enquanto `[WasmRuntimeInitializeOnLoadMethod]` está reservado para implementação futura. Os atributos do Inspector do Unity continuam funcionando no editor, embora o ambiente de execução do CVR os ignore. O CCK 4.0.3-Preview.2-WASM mantém esse comportamento.
 
-## Atributos do CVR
+## Atributos do CVR [#cvr-attributes]
 
-O CCK define os atributos no namespace `WasmScripting` (Assembly-CSharp.dll). O jogo tem cópias correspondentes no próprio namespace `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` e `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+Os atributos do CCK são definidos no namespace `WasmScripting`, em Assembly-CSharp.dll, e o jogo mantém as definições equivalentes no próprio namespace `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` e `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
 | Atributo | Onde se aplica | Finalidade |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ O CCK define os atributos no namespace `WasmScripting` (Assembly-CSharp.dll). O 
 | `[ExternallyVisible]` | método | Permite que o host chame o método pelo nome (UnityEvents e eventos de script). |
 | `[WasmRuntimeInitializeOnLoadMethod]` | sem restrição | Reservado para implementação futura. O código tem um TODO e nada consulta o atributo. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-O atributo é definido em `WasmScripting.allow`. Segundo o comentário na definição, a serialização inclui por padrão tipos básicos do C# (`int`, `bool`, `string`, ...), objetos do Unity, arrays, `IList` e `IDictionary`. Quando um campo tem como tipo uma classe personalizada sem `[WasmSerialized]`, a serialização ignora o campo inteiro. Qualquer valor que você definir para ele no Inspector fica de fora do módulo.
+Segundo o comentário que acompanha a definição do atributo em `WasmScripting.allow`, a serialização inclui por padrão os tipos básicos do C# (`int`, `bool`, `string`, ...), os objetos do Unity, os arrays, `IList` e `IDictionary`. Se o tipo de um campo for uma classe personalizada sem `[WasmSerialized]`, o serializador ignora o campo por completo, de modo que nenhum valor definido para ele no Inspector chega ao módulo.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-O serializador (`WasmScripting.Serialization.WasmSerializer`) roda durante a build e grava os valores de cada comportamento no `WasmRuntimeBehaviour` correspondente. Veja [Serialização](../serialization.md).
+Durante a build, o serializador (`WasmScripting.Serialization.WasmSerializer`) grava os valores de cada comportamento no `WasmRuntimeBehaviour` correspondente. Consulte [Serialização](../serialization.md).
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Este atributo também é definido em `WasmScripting.allow`. Aplique-o a um campo público que deve ficar fora do módulo, como um estado usado para depuração ou apenas no editor.
+O atributo também é definido em `WasmScripting.allow`. Aplique-o a campos públicos que devem ficar de fora do módulo, como os que guardam estado de depuração ou de uso exclusivo do editor.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-O atributo é definido em `WasmScripting.ExternallyVisibleAttribute` como `[AttributeUsage(AttributeTargets.Method)]`.
+A definição de `WasmScripting.ExternallyVisibleAttribute` restringe o uso do atributo a métodos por meio de `[AttributeUsage(AttributeTargets.Method)]`.
 
-Todo método que o host chama pelo nome precisa desse atributo. Isso inclui listeners persistentes de UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` e eventos de animação) e qualquer evento de script que o host dispare pelo nome do método. Durante a build, o processador redireciona o listener mesmo que o atributo esteja ausente. Sem ele, o despachante do módulo não tem uma entrada para o nome e a chamada não faz nada. No Inspector, o botão parece estar configurado, mas apertá-lo não produz efeito.
+O atributo é obrigatório em todo método que o host chama pelo nome, seja por um listener persistente de UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` e eventos de animação), seja por um evento de script. Durante a build, o processador redireciona o listener mesmo sem o atributo, mas o código de encaminhamento de eventos do módulo só encontra o método se o nome estiver registrado. Por isso, sem o atributo, o botão parece configurado no Inspector, mas clicar nele não produz efeito.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,13 +62,13 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Você pode dispensar o atributo nos métodos de ciclo de vida e de física do Unity (`Start`, `Update`, `OnTriggerEnter`, ...), nos eventos do CVR (`OnPlayerJoined`, `OnPlayerLeft`, ...), em inscrições em delegates como `Networking.OnReceiveMessage` e em chamadas diretas entre seus próprios comportamentos. Veja [Redirecionamento de eventos do Unity](../unity-events-rewiring.md).
+O atributo é dispensável nos métodos de ciclo de vida e de física do Unity (`Start`, `Update`, `OnTriggerEnter`, ...) e nos eventos do jogo (`OnPlayerJoined`, `OnPlayerLeft`, ...). Também fica dispensado em inscrições em delegates como `Networking.OnReceiveMessage` e em chamadas diretas entre comportamentos definidos nos próprios scripts. Consulte [Redirecionamento de eventos do Unity](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` só declara a classe e deixa um TODO para a implementação. Como nem a build do CCK nem o jogo consultam o atributo, ele nunca dispara uma chamada.
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` contém apenas a declaração da classe, acompanhada de um TODO para a implementação. Como o processo de build do CCK e o jogo ignoram o atributo, ele nunca dispara uma chamada.
 
-## Atributos do Unity
+## Atributos do Unity [#unity-attributes]
 
 | Atributo | Efeito em um script WASM |
 | --- | --- |
@@ -81,6 +81,6 @@ Você pode dispensar o atributo nos métodos de ciclo de vida e de física do Un
 | `[DllImport]` | Um módulo só pode importar o que o linker do CVR define, por isso esse atributo não funciona. |
 | `[Preserve]` | Não afeta a remoção de código pelo NativeAOT. |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Criação de scripts](../authoring.md) mostra onde esses atributos entram no fluxo de trabalho. [Serialização](../serialization.md) explica quais dados são serializados e como, e [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) explica por que `[ExternallyVisible]` é obrigatório.
+[Criação de scripts](../authoring.md) situa esses atributos no fluxo de trabalho, enquanto [Serialização](../serialization.md) detalha quais dados são serializados e como isso acontece. O [Redirecionamento de eventos do Unity](../unity-events-rewiring.md) explica por que `[ExternallyVisible]` é obrigatório.

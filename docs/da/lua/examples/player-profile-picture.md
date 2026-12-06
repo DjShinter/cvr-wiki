@@ -1,13 +1,13 @@
 ---
-title: "Spillerprofil og avatarbillede"
-description: "Hent den lokale spillers profilbillede og avatarbillede, og vis dem på hver sin flade."
+title: "Spillerens profilbillede og avatarbillede"
+description: "Et script, der henter den lokale spillers profilbillede og avatarbillede og viser dem på hver sin flade."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Scriptet henter den lokale spillers profilbillede og billedet af spillerens aktive avatar. Hvert billede vises på sin egen flade i scenen.
+Scriptet anmoder om den lokale spillers profilbillede og et billede af den avatar, spilleren bruger. Når billederne er hentet, viser scriptet dem på hver sin flade i scenen.
 
-Opret to flader, én til profilbilledet og én til avatarbilledet. Tilføj deres Mesh Renderer-komponenter i scriptets Bound Objects som `playerMeshRenderer` og `avatarMeshRenderer`. Træk selve Mesh Renderer-komponenterne ind i felterne. Når bindingen er rigtig, viser Inspector ikonet for Mesh Renderer ved posten. Hvis du binder de tilhørende GameObjects, skal du kalde `GetComponent` på hvert objekt for at hente dets Mesh Renderer.
+Opret en flade til hvert billede, og bind fladernes Mesh Renderer-komponenter som henholdsvis `playerMeshRenderer` og `avatarMeshRenderer` i Bound Objects. En binding til selve komponenten kendes på, at posten i Inspector viser ikonet for Mesh Renderer, mens en binding til objektet viser ikonet for GameObject. Hvis du vælger at binde objekterne, skal du kalde `GetComponent` på hvert objekt for at hente komponenten.
 
 ```lua
 UnityEngine = require "UnityEngine"

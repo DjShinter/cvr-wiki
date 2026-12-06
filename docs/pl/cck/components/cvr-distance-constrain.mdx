@@ -1,18 +1,18 @@
 ---
 title: "CVR Distance Constrain"
-description: "Utrzymuje obiekt w zakresie odległości określonym przez minimum i maksimum względem docelowego komponentu Transform."
+description: "Utrzymuje obiekt między dolną a górną granicą odległości od docelowej transformacji."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-CVR Distance Constrain utrzymuje obiekt GameObject w granicach minimalnej i maksymalnej odległości od docelowego komponentu Transform. Jeśli chcesz wyłączyć jedną z granic, ustaw ją na `0`.
+CVR Distance Constrain utrzymuje odległość obiektu GameObject od docelowej transformacji w wyznaczonym zakresie. Aby znieść dolną lub górną granicę, ustaw ją na `0`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-W menu panelu Inspector znajdziesz go pod nazwą **ChilloutVR/CVR Distance Constraint**. W nazwie klasy pozostała starsza pisownia `Constrain`.
+Menu panelu Inspector wyświetla nazwę **ChilloutVR/CVR Distance Constraint**, a nazwa klasy zachowuje starszą pisownię `Constrain`.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -20,28 +20,28 @@ W menu panelu Inspector znajdziesz go pod nazwą **ChilloutVR/CVR Distance Const
 | `minDistance` | `float` | `0` | Najmniejsza odległość, na jaką obiekt może zbliżyć się do celu. Wartość `0` wyłącza dolną granicę. |
 | `maxDistance` | `float` | `0` | Największa odległość, na jaką obiekt może oddalić się od celu. Wartość `0` wyłącza górną granicę. |
 
-Wersja z CCK serializuje też prywatne pole `currentDistance`. Komponent działa w trybie edycji i aktualizuje je w każdej klatce, więc w panelu Inspector możesz na bieżąco sprawdzać odległość. Gra nie używa tego pola.
+Wersja komponentu w CCK serializuje także prywatne pole `currentDistance` i w trybie edycji aktualizuje je w każdej klatce, dzięki czemu panel Inspector pokazuje bieżącą odległość. Gra nie korzysta z tego pola.
 
-## Działanie
+## Działanie [#behaviour]
 
-W grze `OnEnable` dodaje do systemu ograniczeń regułę utrzymywania odległości między komponentem Transform tego obiektu a `target`. `OnDisable` usuwa tę regułę.
+W grze metoda `OnEnable` rejestruje w systemie ograniczeń regułę utrzymywania odległości między transformacją tego obiektu a `target`, a metoda `OnDisable` usuwa tę regułę.
 
-Zakres możesz animować. Jeśli animacja zmieni `minDistance` lub `maxDistance`, `OnDidApplyAnimationProperties` przekazuje nowe wartości do ograniczenia. Na awatarze zdalnego gracza gra pomija obliczenia ograniczenia, gdy wyłącza przetwarzanie tego gracza w ramach cullingu.
+Dopuszczalny zakres odległości można animować. Gdy animacja zmieni `minDistance` lub `maxDistance`, metoda `OnDidApplyAnimationProperties` przekazuje ograniczeniu nowe wartości. Gdy gra pomija przetwarzanie innego gracza, na jego avatarze ustają również obliczenia ograniczenia.
 
-Komponent tworzy ograniczenie przy włączeniu, więc przypisz `target`, zanim obiekt stanie się aktywny. Jeśli zmienisz `target` podczas działania gry, wyłącz i ponownie włącz komponent, żeby zmiana zadziałała.
+Przypisz `target`, zanim obiekt stanie się aktywny, ponieważ komponent tworzy ograniczenie w chwili włączenia. Jeśli pole `target` zmieni się podczas gry, zmiana zacznie obowiązywać dopiero po wyłączeniu i ponownym włączeniu komponentu.
 
-:::caution[Usage with physics]
-Ograniczenie przesuwa obiekt bezpośrednio przez jego komponent Transform i słabo współpracuje z komponentami Rigidbody oraz innymi obiektami sterowanymi przez fizykę. Użyj go na obiektach poruszanych przez animację lub razem z obiektem nadrzędnym.
+:::caution[Współpraca z silnikiem fizyki]
+Ograniczenie zmienia transformację bezpośrednio, przez co może zakłócać ruch obiektów z komponentem Rigidbody i innych obiektów sterowanych przez silnik fizyki. Stosuj je na obiektach poruszanych przez animację lub wraz z obiektem nadrzędnym.
 :::
 
-## Gizma
+## Gizma [#gizmos]
 
-Gdy zaznaczysz obiekt, komponent rysuje linię od celu w stronę obiektu. Odcinek do `minDistance` jest czerwony, a dozwolony zakres do `maxDistance` jest zielony. Jeśli górna granica jest wyłączona, zielony odcinek ciągnie się dalej jako długi promień. Jeśli `maxDistance` jest różne od zera i mniejsze od `minDistance`, komponent nie rysuje linii.
+Po zaznaczeniu obiektu komponent rysuje linię od celu w stronę obiektu. Linia jest czerwona do `minDistance`, a w dopuszczalnym zakresie aż do `maxDistance` przybiera kolor zielony. Bez górnej granicy zielony odcinek ma postać długiego promienia. Jeśli `maxDistance` ma wartość różną od zera i mniejszą od `minDistance`, komponent nie rysuje linii.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Distance LOD](cvr-distance-lod) i [CVR Movement Parent](cvr-movement-parent).
+[CVR Distance LOD](cvr-distance-lod) i [CVR Movement Parent](cvr-movement-parent)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRDistanceConstrain` w `Assembly-CSharp.dll`.

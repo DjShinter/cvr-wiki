@@ -1,15 +1,15 @@
 ---
-title: "Récupérer des composants"
-description: "Recherchez des composants par leur nom de type complet depuis Lua, sur un GameObject, ses enfants ou ses parents."
+title: "Recherche de composants"
+description: "Recherche depuis Lua, par nom de type complet, des composants d’un GameObject, de ses enfants ou de ses parents."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Les classes d’enveloppe des GameObjects et des composants exposent les méthodes `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` et `TryGetComponent`. Toutes prennent le nom de type complet sous forme de chaîne. Le script ci-dessous essaie chaque méthode sur le GameObject courant, ses enfants et ses parents.
+Chaque classe d’enveloppe de GameObject ou de composant expose les méthodes `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` et `TryGetComponent`, qui attendent toutes une chaîne contenant le nom complet du type. Le script ci-dessous montre comment appeler chacune de ces méthodes pour chercher sur le GameObject courant, parmi ses enfants ou parmi ses parents.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` et `GetComponentsInParent` acceptent un second paramètre facultatif, qui indique si la recherche inclut les composants désactivés. Par défaut, ces composants sont ignorés.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` et `GetComponentsInParent` acceptent un second paramètre facultatif qui détermine si la recherche inclut les composants désactivés. En l’absence de ce paramètre, la recherche les ignore.
 
-Ces recherches peuvent coûter cher. Limitez les appels et conservez le résultat quand vous pouvez le réutiliser.
+Ces recherches peuvent être coûteuses. Limitez-les aux cas où elles sont nécessaires et conservez le résultat chaque fois qu’il peut être réutilisé.
 
 ```lua
 UnityEngine = require "UnityEngine"

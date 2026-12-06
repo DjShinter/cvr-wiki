@@ -1,13 +1,13 @@
 ---
-title: "视点射线检测"
-description: "从角色佩戴者的视点发射射线，检测水层和远端玩家层。"
+title: "基于视点的射线检测"
+description: "avatar 脚本从佩戴者的视点发射射线，检测水层和远端玩家层。"
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-这个角色脚本从佩戴者的视点发射射线，并输出命中的目标。它只在佩戴者自己的客户端上作为角色脚本运行，其他情况下会销毁自身。
+这个 avatar 脚本从佩戴者的视点发射射线，并输出命中结果。脚本须挂载在 avatar 上，且只能在佩戴者的客户端运行，否则会销毁自身。
 
-射线只会命中远端玩家的碰撞体和水层。你可以在 Big Menu 中设置核心参数 `Toggle`，只有它的值为 `1` 时才会发射射线。
+佩戴者可在 Big Menu 中设置核心参数 `Toggle`，脚本仅在该参数为 `1` 时发射射线，检测范围只包括远端玩家的碰撞体和水层。
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## 预期输出
+## 预期输出 [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

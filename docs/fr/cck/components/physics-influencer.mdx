@@ -1,18 +1,18 @@
 ---
 title: "Physics Influencer"
-description: "Permet à un Rigidbody de réagir à Gravity Zone et à Fluid Volume, avec des réglages de centre de masse, de flottabilité, de traînée et de redressement."
+description: "Soumet un Rigidbody aux effets des composants Gravity Zone et Fluid Volume, avec des réglages pour le centre de masse, la flottabilité, la traînée et le redressement."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
 sourceHash: "ff6ae9345260"
 ---
 
-Ajoutez un Physics Influencer à un Rigidbody dans un monde ou un prop pour qu’il réagisse à la gravité d’une [Gravity Zone](gravity-zone) et à la poussée du fluide d’un [Fluid Volume](fluid-volume). Vous pouvez aussi déplacer son centre de masse et le maintenir à la verticale, par exemple pour stabiliser un bateau.
+Dans un monde ou un prop, le composant Physics Influencer est nécessaire pour qu’un Rigidbody soit soumis à la gravité d’un composant [Gravity Zone](gravity-zone) et à la poussée d’Archimède dans l’eau d’un composant [Fluid Volume](fluid-volume). Il permet aussi de déplacer le centre de masse de l’objet et de le maintenir à la verticale, par exemple pour stabiliser un bateau.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-Le composant exige un `Rigidbody` et un `Collider` (`RequireComponent`). Unity ajoute donc un Rigidbody s’il en manque un. Dans l’Inspector, la case à cocher dans l’en-tête de chaque section permet de l’activer ou de la désactiver.
+Comme le composant requiert un `Rigidbody` et un `Collider` (`RequireComponent`), Unity ajoute automatiquement le Rigidbody s’il manque. Dans l’Inspector, la case à cocher en tête de chaque section permet de l’activer ou de la désactiver.
 
-## Déplacement du centre de masse
+## Déplacement du centre de masse [#change-center-of-mass]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -20,9 +20,9 @@ Le composant exige un `Rigidbody` et un `Collider` (`RequireComponent`). Unity a
 | `centerOfMass` | `Transform` | Transform enfant. À l’appel de `Start`, le centre de masse du Rigidbody est déplacé à sa position. Cela change la stabilité, le centre de rotation et, indirectement, le centre de poussée. |
 | `updateContinuously` | `bool` | Actualise le centre de masse à chaque pas de simulation physique pour suivre le Transform. |
 
-Si `centerOfMass` est renseigné, le composant applique la gravité à ce point au lieu de l’appliquer au centre du Rigidbody.
+Lorsque `centerOfMass` est renseigné, le composant applique la gravité au point désigné, qui se substitue alors au centre du Rigidbody.
 
-## Flottabilité
+## Flottabilité [#buoyancy]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Si `centerOfMass` est renseigné, le composant applique la gravité à ce point 
 | `fluidDrag` | `float` | `3` | Traînée linéaire en immersion. |
 | `fluidAngularDrag` | `float` | `1` | Traînée angulaire en immersion. |
 
-Le bouton Recalculate Density and Volume dans l’Inspector mesure le volume en passant la masse volumique du Rigidbody à 1, puis rétablit sa masse. Ce calcul se fait aussi à l’appel de `Reset`. Relancez-le chaque fois que vous modifiez les colliders ou la masse. Dans Fluid Volume, une masse volumique de `1` correspond à l’eau. Un objet dont la masse volumique est inférieure à `1` y flotte.
+Dans l’Inspector, le bouton Recalculate Density and Volume mesure le volume en fixant temporairement la masse volumique du Rigidbody à 1 avant de rétablir sa masse. La même mesure s’effectue à l’appel de `Reset`. Relancez le calcul après toute modification des colliders ou de la masse. Pour un composant Fluid Volume, une masse volumique de `1` correspond à celle de l’eau, de sorte qu’un objet dont la masse volumique est inférieure à `1` y flotte.
 
-## Gravité locale
+## Gravité locale [#local-gravity]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Le bouton Recalculate Density and Volume dans l’Inspector mesure le volume en 
 | `gentleAlignStability` | `float` | `0.3` | Amortissement. Cette valeur est divisée par `gentleAlignSpeed` (au minimum 0,01) pour anticiper et contrer la rotation en cours. |
 | `gentleAlignAxis` | `Vector3` | zéro | Axe dans le repère local auquel limiter le couple. Zéro autorise tous les axes. |
 
-## Plateforme mobile
+## Plateforme mobile [#movement-parent]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -56,23 +56,23 @@ Le bouton Recalculate Density and Volume dans l’Inspector mesure le volume en 
 | `ignoreForcesWhileParented` | `bool` | Prévu pour suspendre les forces de ce composant tant que l’objet est rattaché à un parent. |
 
 :::note
-Les deux champs sont sérialisés. Ils restent sans effet tant que la version actuelle du jeu ne les lit pas.
+Ces deux champs sérialisés restent sans effet pour le moment, puisque la version actuelle du jeu ne les lit pas.
 :::
 
-## Comportement
+## Comportement [#behaviour]
 
-À l’appel de `Start`, Physics Influencer ajoute un [CVR Shared Physics Controller](cvr-shared-physics-controller) s’il n’y en a pas et lui indique qu’il est piloté par Physics Influencer. Le composant applique ensuite lui-même la gravité à chaque pas de simulation physique. Si la gravité locale est activée et que l’objet se trouve dans une zone, il applique la gravité calculée par Gravity Zone, multipliée par `gravityFactor`. Sinon, il utilise la gravité du monde pour les objets et la multiplie par `gravityFactor` uniquement si la gravité locale est activée.
+À l’appel de `Start`, le composant Physics Influencer ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) si l’objet n’en a pas déjà un, puis marque ce contrôleur comme piloté par Physics Influencer. Il applique ensuite lui-même la gravité à chaque pas de simulation physique. Si la gravité locale est activée et que l’objet se trouve dans une zone de gravité, Physics Influencer utilise la gravité calculée par le composant Gravity Zone, multipliée par `gravityFactor`. Dans les autres cas, il part de la gravité définie par le monde pour les objets et ne la multiplie par `gravityFactor` que si la gravité locale est activée.
 
-Pour calculer la flottabilité, le composant répartit une grille de points de référence dans la boîte englobante des colliders (5 points par axe, avec une grille un peu plus dense pour les grands objets), puis les recale sur les colliders. Tant que l’objet touche un Fluid Volume, il procède dans cet ordre à chaque pas de simulation physique.
+Pour calculer la flottabilité, le composant répartit les points de référence sur une grille dans la boîte englobante des colliders, à raison de 5 points par axe et avec un maillage légèrement plus serré pour les grands objets, puis ramène ces points sur les colliders. Tant que l’objet est en contact avec un volume de fluide, les opérations ci-dessous se succèdent à chaque pas de simulation physique.
 
-1. `Depth` correspond à la proportion de points de référence à l’intérieur d’un volume en contact. Leur position moyenne donne le centre de poussée.
-2. La masse immergée vaut `volume * Depth * fluidDensity * 1000`. Le composant ajoute la force du courant du premier volume en contact, multipliée par le volume immergé.
-3. Le composant interpole la traînée entre les valeurs de l’air et celles du fluide selon `Depth + 0.5`. La traînée atteint donc sa valeur maximale dès que l’objet est à moitié immergé.
-4. Si la masse immergée diffère de la masse du Rigidbody de plus de 2,5 %, le composant applique la gravité au centre de masse et la poussée d’Archimède au centre de poussée. Dans la marge de 2,5 %, il n’applique aucune de ces forces et l’objet reste en suspension.
+1. `Depth` donne la proportion des points de référence qui se trouvent à l’intérieur d’un volume en contact avec l’objet. La position moyenne de ces points détermine le centre de poussée.
+2. La masse immergée vaut `volume * Depth * fluidDensity * 1000`. Le composant prend la force du courant du premier volume en contact, la multiplie par le volume immergé et ajoute la force ainsi obtenue.
+3. Le composant interpole la traînée entre les valeurs dans l’air et dans le fluide, avec `Depth + 0.5` comme facteur d’interpolation. La traînée atteint ainsi la valeur du fluide dès que l’objet est à moitié immergé.
+4. Lorsque l’écart entre la masse immergée et la masse du Rigidbody dépasse 2,5 %, le composant applique la gravité au centre de masse et la poussée d’Archimède au centre de poussée. Tant que l’écart reste dans la marge de 2,5 %, l’objet reste en suspension puisque le composant n’applique aucune de ces deux forces.
 
-À l’entrée dans un volume, le jeu crée une particule d’éclaboussure propre au volume, dimensionnée d’après la boîte englobante de l’objet. Lorsque la synchronisation réseau confie la simulation physique à un autre propriétaire (`applyForces` est désactivé), le composant cesse d’appliquer des forces. En jeu, les gizmos montrent le centre de masse, la flèche de gravité et son intensité, ainsi que les points de référence, verts s’ils sont immergés et rouges sinon.
+Lorsque l’objet pénètre dans un volume de fluide, le jeu émet la particule d’éclaboussure de ce volume en adaptant sa taille à la boîte englobante de l’objet. Le composant n’applique aucune force tant que la synchronisation réseau confie la simulation physique à un autre propriétaire (`applyForces` est désactivé). Les gizmos en jeu matérialisent le centre de masse et indiquent la direction et l’intensité de la gravité par une flèche. Ils représentent aussi les points de référence, en vert s’ils sont immergés et en rouge sinon.
 
-## Propriétés en lecture seule
+## Propriétés en lecture seule [#read-only-properties]
 
 | Nom | Type | Description |
 | --- | --- | --- |
@@ -83,8 +83,8 @@ Pour calculer la flottabilité, le composant répartit une grille de points de r
 | `TimeSinceEnter` | `float` | Temps écoulé en secondes depuis l’entrée de l’objet dans le fluide. |
 | `TimeSinceExit` | `float` | Temps écoulé en secondes depuis que l’objet a quitté tous les volumes de fluide. |
 
-Les méthodes `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` et `GetTimeSinceExit()` renvoient les mêmes valeurs.
+Les valeurs de ces propriétés sont également accessibles par les méthodes `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` et `GetTimeSinceExit()`.
 
-## Voir aussi
+## Composants associés [#related]
 
-Pour propulser l’objet avec un moteur ou une hélice, ajoutez un [Force Applicator](force-applicator). Le composant est `ABI.CCK.Components.PhysicsInfluencer` dans `Assembly-CSharp.dll`.
+Pour simuler la poussée d’un moteur ou d’une hélice sur l’objet, ajoutez un composant [Force Applicator](force-applicator). Le type `ABI.CCK.Components.PhysicsInfluencer` se trouve dans `Assembly-CSharp.dll`.

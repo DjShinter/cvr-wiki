@@ -1,18 +1,18 @@
 ---
-title: Mga Limitasyon
-description: Gaano karaming oras, memory, storage at bandwidth ang nakukuha ng WASM script sa CVR, aling mga tawag sa Unity ang nililimitahan sa isang range, at aling mga feature ng WASM ang naka-disable.
+title: Mga limitasyon
+description: Mga limitasyon sa oras, memory, storage at bandwidth ng mga WASM script sa CVR, pati ang mga tawag sa Unity na may takdang saklaw at mga feature ng WASM na naka-disable.
 tags: [wasm, limits]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "f2b068243c8b"
 ---
 
-May budget sa millisecond ang bawat tawag sa script, at galing ito sa compute bucket ng VM nito. Nakakakuha ang world ng 10 hanggang 200 ms bawat tawag mula sa 10 s na bucket. Sa prop at avatar, 2 hanggang 50 ms iyon mula sa 0.5 s na bucket. Nagkakaroon ng trap kapag lumampas sa budget ang tawag. Nililimitahan din ng mga guard class ang mga tawag sa Unity na mas delikado. Ang default na storage ng file ay 4 MB bawat world, at hanggang 8 KB/s bawat VM ang networking.
+Bawat tawag sa script ay may budget na sinusukat sa millisecond at kinukuha sa compute bucket ng VM. Sa world, 10 hanggang 200 ms ang budget bawat tawag mula sa bucket na may kapasidad na 10 s, samantalang sa prop at avatar, 2 hanggang 50 ms ang budget mula sa bucket na may kapasidad na 0.5 s. Kapag lumampas sa budget ang tawag, nagkakaroon ng trap. Naglalagay rin ang mga guard class ng limitasyon sa mga tawag sa Unity na may mas malaking panganib. Bawat world ay may default na quota sa storage ng file na 4 MB, at hanggang 8 KB/s bawat VM ang pagpapadala sa network.
 
-## Compute budget
+## Compute budget [#compute-budget]
 
-Mula ito sa `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`). Ginagamit ng kopya ng class sa CCK ang mga pangalan ng lokal na variable sa ibaba.
+Nasa `WasmScripting.WasmVM` (`StartEpochTimer`, `StopEpochTimer`) ang mekanismo ng compute budget. Ang mga pangalan ng lokal na variable sa talahanayan ay mula sa bersiyon ng class sa CCK.
 
-May compute bucket ang bawat `WasmVM` na sinusukat sa millisecond. Bago ang bawat tawag, nadaragdagan ang laman ng bucket ayon sa aktuwal na oras na lumipas mula sa huling tawag, hanggang sa kapasidad nito. Ang laman ng bucket ang batayan ng budget sa tawag, na nililimitahan sa range mula sa minimum hanggang sa maximum. Pagbalik mula sa tawag, ibinabawas sa bucket ang oras na aktuwal na nagamit.
+May compute bucket ang bawat `WasmVM`, at sa millisecond sinusukat ang laman nito. Bago ang bawat tawag, nadaragdagan ang laman ng bucket ayon sa aktuwal na oras na lumipas mula sa nakaraang tawag, hanggang mapuno ang bucket. Mula sa laman ng bucket kinukuha ang budget ng tawag, na nililimitahan sa pagitan ng minimum at maximum. Pagbalik ng tawag, ibinabawas sa bucket ang oras na nagamit nito.
 
 | Setting | VM ng world | VM ng prop o avatar |
 | --- | --- | --- |
@@ -21,103 +21,103 @@ May compute bucket ang bawat `WasmVM` na sinusukat sa millisecond. Bago ang bawa
 | `minEpochTime` (minimum bawat tawag) | 10 ms | 2 ms |
 | `maxEpochTime` (maximum bawat tawag) | 200 ms | 50 ms |
 
-Sa praktika, puwedeng gumamit ang world script ng average na 200 ms na compute time bawat segundo ng aktuwal na oras (20 %). Sa prop o avatar script, 50 ms bawat segundo iyon (5 %). Kung mas marami ang nagamit mo, mauubos ang laman ng bucket at minimum na budget na lang ang makukuha ng mga susunod na tawag. Pagkatapos ng unang frame, laging nasa pagitan ng minimum at maximum ang budget ng isang tawag, kahit walang laman ang bucket.
+Sa karaniwang takbo, maaaring gumamit ang script ng world ng average na 200 ms ng compute time sa bawat segundo ng aktuwal na oras (20 %), samantalang 50 ms bawat segundo (5 %) ang para sa script ng prop o avatar. Kapag lumampas sa average na ito ang paggamit, mauubos ang laman ng bucket at minimum na budget na lamang ang maibibigay sa mga susunod na tawag. Pagkatapos ng unang frame, laging nasa pagitan ng minimum at maximum ang budget ng bawat tawag, kahit ubos na ang laman ng bucket.
 
-Iba ang unang frame. Hangga't hindi pa tapos ang unang pag-dispatch ng `PostFixedUpdate`, magagamit ang buong laman ng bucket nang walang limitasyon sa range. Puno ang bucket ng bagong VM, kaya puwedeng gumamit ang setup (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) at ang mga event sa unang frame ng hanggang 10 s sa world o 0.5 s sa prop o avatar. Aktuwal na oras ang sinusukat mula sa pagpasok sa guest hanggang sa pagbalik, kaya kasama sa budget ang oras sa loob ng mga host binding.
+May pagbubukod sa unang frame. Hanggang matapos ang unang pag-dispatch ng `PostFixedUpdate`, buong laman ng bucket ang budget at hindi pa inilalapat ang minimum at maximum bawat tawag. Nagsisimula ang bagong VM na puno ang bucket, kaya maaaring gumamit ang setup (`scripting_initialize`, `scripting_create_instance`, `scripting_deserialize_instance`) at ang mga event sa unang frame ng hanggang 10 s sa world o 0.5 s sa prop o avatar. Aktuwal na oras mula sa pagpasok sa guest hanggang sa pagbalik mula rito ang sinusukat, kaya kasama sa budget ang oras na ginugugol sa mga host binding.
 
-Ang `WasmEpochTimer` thread sa `WasmManager` ang nagpapatupad ng limitasyon. Hinihintay nitong maubos ang budget bago tawagin ang `Engine.IncrementEpoch()`. 1 epoch ang deadline ng store, kaya magkakaroon ng trap sa guest sa susunod nitong epoch check.
+Ipinapatupad ng thread na `WasmEpochTimer` sa `WasmManager` ang limitasyon. Kapag lumipas na ang oras na inilaan sa tawag, tinatawag ng thread ang `Engine.IncrementEpoch()`. Dahil 1 epoch ang deadline ng store, nagkakaroon ng trap sa susunod na pagsusuri ng guest sa epoch.
 
-### Ano ang nangyayari kapag may trap
+### Epekto ng trap [#what-a-trap-does]
 
-Depende ito sa kung kailan nangyari ang trap. Habang nagse-set up (`CreateInstance` o `DeserializeInstance`), sinasalo ng VM ang `TrapException`, nila-log ito at sine-set ang `IsCrashed = true`. Wala nang matatanggap na event ang nag-crash na VM.
+Depende sa kung kailan nangyari ang trap ang epekto nito sa VM. Kapag nangyari ito habang nagse-set up (`CreateInstance` o `DeserializeInstance`), sinasalo ng VM ang `TrapException`, isinusulat ito sa log at itinatakda ang `IsCrashed = true`. Mula roon, wala nang natatanggap na event ang nag-crash na VM.
 
-Habang nagdi-dispatch ng event (`Update`, physics, mga event sa laro at mga event ng script), hindi sinasalo ng `WasmVM` ang trap sa build na ito ng laro. Napupunta ang exception sa log ng Unity at patuloy na nakakatanggap ang VM ng mga susunod na event. Kung lumalampas sa budget ang script sa bawat frame, magkakaroon din ito ng trap sa bawat frame.
+Sa kasalukuyang build ng laro, hindi sinasalo ng `WasmVM` ang trap na nangyayari sa pag-dispatch ng event (`Update`, physics, mga event sa laro at mga event ng script). Napupunta sa log ng Unity ang exception, pero patuloy na tumatanggap ang VM ng mga susunod na event. Kung lumalampas sa budget ang script sa bawat frame, nauulit din ang trap sa bawat frame.
 
-Kung gusto mong ihinto ang VM, gamitin ang `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) para markahan itong nag-crash.
+Para sadyang pahintuin ang VM, tawagin ang `WasmUtils.CrashVM()` (`WasmUtils_fn_CrashVM_1`) upang markahan ang VM bilang nag-crash.
 
-### Nag-iiba ang rate ng FixedUpdate
+### Rate ng FixedUpdate sa bawat client [#variable-fixedupdate-rate]
 
-Sa CVR, sumusunod ang `Time.fixedDeltaTime` sa refresh rate ng display ng user, kaya puwedeng magkaiba ito sa bawat client. Basahin ang `Time.fixedDeltaTime` dahil puwedeng iba ito sa default ng Unity na `0.02`.
+Sa CVR, nakabatay ang `Time.fixedDeltaTime` sa refresh rate ng display ng user, kaya maaaring magkakaiba ang value sa mga client. Basahin ang `Time.fixedDeltaTime` dahil maaaring hindi ito katumbas ng default ng Unity na `0.02`.
 
-## Mga feature flag ng WASM
+## Mga feature flag ng WASM [#wasm-feature-flags]
 
-Sine-set ang mga ito sa `WasmManager.Awake()`.
+Itinatakda ang mga flag na ito sa `WasmManager.Awake()`.
 
-| Feature | Setting |
+| Feature | Katayuan |
 | --- | --- |
 | Epoch interruption | Naka-enable |
 | Mga reference type | Naka-enable |
 | Multi-value | Naka-enable |
 | Bulk memory | Naka-enable |
-| Debug info | Naka-enable |
+| Impormasyon para sa pag-debug | Naka-enable |
 | SIMD | Naka-enable |
 | Mga exception ng WASM | Naka-enable (`WithWasmExceptions(true)` sa config ng `CVR.Wasmtime`) |
 | Mga thread | Hindi naka-enable |
 
-## Memory
+## Memory [#memory]
 
-Walang naka-configure na limitasyon sa memory o limiter sa store, kaya ang mga default ng Wasmtime ang nasusunod. Kung patuloy na lumalaki ang memory dahil sa `memory.grow`, ang mga limitasyon lang ng Wasmtime at ng host process ang pipigil dito.
+Walang nakatakdang limitasyon sa memory o limiter sa store, kaya sinusunod ang mga default ng Wasmtime. Kung tuloy-tuloy na pinalalaki ng `memory.grow` ang memory, ang mga limitasyon lamang ng Wasmtime at ng host process ang pumipigil sa paglaki nito.
 
-## Mga guard
+## Mga guard [#guards]
 
-Dumadaan ang ilang miyembro ng Unity sa mga guard class sa namespace na `WasmScripting` sa pamamagitan ng mga awtomatikong ginawang binding. May mga kopya ng mga class na ito sa CCK. Kapag lumabag sa limitasyon, magto-throw ng `InvalidOperationException`, na makikita ng script mo bilang ordinaryong exception.
+Para sa ilang member ng Unity, idinadaan ng mga awtomatikong binuong binding ang tawag sa mga guard class sa namespace na `WasmScripting`, na may mga kopya rin sa CCK. Kapag lumabag sa limitasyon ang tawag, naglalabas ang guard ng `InvalidOperationException` na natatanggap ng script gaya ng karaniwang exception.
 
 | Guard | Ipinapatupad na limitasyon |
 | --- | --- |
-| `WasmTextureGuards` | Hanggang 16384 ang sukat sa bawat axis at hanggang 1 GiB bawat texture o render texture. Bawal gumawa ng texture nang walang initialization (`createUninitialized: true`). Sinusubaybayan ang mga resulta ng `RenderTexture.GetTemporary` at nire-release kapag na-unload ang world. |
-| `WasmShaderGuards` | Tumatanggap lang ang `Shader.SetGlobal*` ng mga property ID mula sa `Shader.PropertyToID` para sa mga pangalang nagsisimula sa `_CCK`, `_AudioTexture` o `_Udon`. Nire-reset ang mga global na sinulatan kapag na-unload ang world. |
-| `WasmGlobalStateGuards` | Hanggang 1000 ang magnitude ng `Physics.gravity` at `Physics2D.gravity`. Nasa 0 hanggang 10000 ang range ng shadow distance at nasa 0 hanggang 1 ang range ng cascade splits. Kailangang finite ang mga value. Sinusubaybayan ang NavMesh data, mga link at mga setting ng agent na ginagawa ng mga script. |
-| `WasmEngineGuards` | Laging inaalis ng `Light.cullingMask` ang mga layer 13 hanggang 15 (mask na `57344`). Kailangan ng `AudioClip.Create` ng 1 hanggang 8 channel at 1000 hanggang 192000 Hz, at hanggang 48,000,000 lang ang produkto ng bilang ng sample at bilang ng channel. Dinadaan ng `AddComponent<AudioSource>` ang source sa SFX mixer group ng world. Inaalis ng `Destroy` ang object sa cleanup list ng content. |
-| `WasmInputGate` | Nagbabalik ng mga default na value ang `Input.GetKey`, `GetAxis`, `GetMouseButton` at iba pang kaugnay na tawag habang naka-set ang `WasmInputGate.BlockInput`. |
+| `WasmTextureGuards` | Hanggang 16384 ang sukat sa bawat axis at hanggang 1 GiB ang laki ng bawat texture o render texture. Tinatanggihan ang paggawa ng texture nang walang initialization (`createUninitialized: true`). Sinusubaybayan ang mga resultang ibinabalik ng `RenderTexture.GetTemporary` upang ma-release ang mga ito kapag na-unload ang world. |
+| `WasmShaderGuards` | Tumatanggap lamang ang `Shader.SetGlobal*` ng mga property ID na mula sa `Shader.PropertyToID` at nakabatay sa mga pangalang nagsisimula sa `_CCK`, `_AudioTexture` o `_Udon`. Kapag na-unload ang world, nire-reset ang mga global na binago. |
+| `WasmGlobalStateGuards` | Hanggang 1000 ang magnitude ng `Physics.gravity` at `Physics2D.gravity`, at nililimitahan ang shadow distance sa 0 hanggang 10000 at ang mga cascade split sa 0 hanggang 1. Kailangang finite ang mga value. Sinusubaybayan din ang NavMesh data, mga link at mga setting ng agent na nililikha ng mga script. |
+| `WasmEngineGuards` | Laging inaalis ang mga layer 13 hanggang 15 sa `Light.cullingMask` (mask na `57344`). Tumatanggap ang `AudioClip.Create` ng 1 hanggang 8 channel at 1000 hanggang 192000 Hz. Kapag minultiply ang bilang ng sample sa bilang ng channel, hindi dapat lumampas sa 48,000,000 ang resulta. Iniuugnay ng `AddComponent<AudioSource>` ang source sa SFX mixer group ng world, habang inaalis ng `Destroy` ang object sa listahan ng lilinisin para sa content. |
+| `WasmInputGate` | Mga default na value ang ibinabalik ng `Input.GetKey`, `GetAxis`, `GetMouseButton` at mga kaugnay na tawag habang nakatakda ang `WasmInputGate.BlockInput`. |
 
-Kapag na-unload ang world, tinatawag ng `WorldManager` ang `WasmGlobalStateGuards.RestoreAll()`. Nire-reset nito ang `Time.timeScale` sa 1 at ang gravity sa `(0, -9.81, 0)`. Ibinabalik din nito ang mga 2D layer collision mask at ang mga setting ng shadow, at inaalis ang anumang NavMesh data, link at setting ng agent na ginawa ng script.
+Sa pag-unload ng world, tinatawag ng `WorldManager` ang `WasmGlobalStateGuards.RestoreAll()` upang i-reset ang `Time.timeScale` sa 1 at ang gravity sa `(0, -9.81, 0)`. Ibinabalik din ng tawag ang mga 2D layer collision mask at mga setting ng shadow, at inaalis ang anumang NavMesh data, link at setting ng agent na nilikha ng script.
 
-Para lang sa world ang karamihan sa mga miyembrong may guard. Nasa [Arkitektura ng WASM](architecture.md#what-only-the-world-linker-has) ang listahan.
+Sa world lamang magagamit ang karamihan sa mga member na may guard. Nakalista ang mga ito sa [Arkitektura ng WASM](architecture.md#what-only-the-world-linker-has).
 
-## Storage ng file
+## Storage ng file [#file-storage]
 
-Nasa [Storage ng File](file-storage.md) ang buong API. Ito ang mga limitasyon.
+Nakalista ang buong API sa [Storage ng file](file-storage.md). Ito ang mga limitasyon sa paggamit nito.
 
 | Limitasyon | Value |
 | --- | --- |
-| Default na quota | `4194304` byte (4 MB) bawat world (`WorldPermissions.FileStorageStorageLimit`). Puwedeng baguhin ng user ang quota sa page ng mga pahintulot ng world. |
-| Pahintulot | Kailangan ang pahintulot ng world na `FileStorageApiAllowed`, at nasa world linker lang ang API. Kailangan mo rin ng `FileStorageReadRawFiles` para gumawa ng file sa kasalukuyang build ng laro. |
-| Pangalan at bilang ng file | 100 ang `MaxFileNameCharacterLimit` at 1000 file ang `MaxFileLimit` (`FileStorageManager`). Inaalis ang mga character mula sa `Path.GetInvalidFileNameChars()` bago suriin ang haba ng pangalan. |
+| Default na quota | `4194304` byte (4 MB) bawat world (`WorldPermissions.FileStorageStorageLimit`), na maaaring baguhin ng user sa pahina ng mga pahintulot sa world. |
+| Pahintulot | Kailangang may pahintulot na `FileStorageApiAllowed` para magamit ang API, na nasa world linker lamang. Sa kasalukuyang build ng laro, kailangan din ang `FileStorageReadRawFiles` para makagawa ng file. |
+| Pangalan at bilang ng mga file | Hanggang 100 character bawat pangalan ang `MaxFileNameCharacterLimit` at hanggang 1000 file ang `MaxFileLimit` (`FileStorageManager`). Bago sukatin ang haba ng pangalan, inaalis ang mga character na ibinabalik ng `Path.GetInvalidFileNameChars()`. |
 
-## Networking
+## Networking [#networking]
 
-Galing sa `WasmNetworkManager` ang mga constant na ito. Nasa [Networking](networking.md) kung paano ginagamit ang mga ito sa queue at batching.
+Itinatakda sa `WasmNetworkManager` ang mga constant na ito. Tingnan ang [Networking](networking.md) para sa paggamit ng mga ito sa queue at batching.
 
 | Constant | Value | Kahulugan |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Rate ng tuloy-tuloy na pagpapadala bawat VM. Sa rate na ito rin nababawasan ang counter ng mga naipadalang byte. |
-| `MaxBytesSendSpike` | 32768 | Pinaghihintay ang batch habang lalampas sa value na ito ang counter kung ipapadala ito. |
-| `MaxBytesQueued` | 262144 | Dina-drop ang mga mensahe kung lalampas sa value na ito ang queue ng VM. |
-| `MaxBatchBytes` | 8128 | Pinakamalaking batch. Kailangang magkasya ang isang mensahe kasama ang 15 byte ng mga header, kaya dina-drop ang payload na higit sa 8113 byte. |
+| `MaxBytesPerSecond` | 8192 | Rate ng tuloy-tuloy na pagpapadala na pinapayagan sa bawat VM. Sa rate ding ito binabawasan ang counter ng naipadalang byte. |
+| `MaxBytesSendSpike` | 32768 | Ipinagpapaliban ang pagpapadala ng batch hangga't lalampas sa limitasyong ito ang counter kapag ipinadala ang batch. |
+| `MaxBytesQueued` | 262144 | Itinatapon ang mga mensaheng magpapalampas sa queue ng VM sa limitasyong ito. |
+| `MaxBatchBytes` | 8128 | Pinakamalaking pinapayagang batch. Kailangang magkasya rito ang isang mensahe kasama ang 15 byte para sa mga header, kaya itinatapon ang mensaheng may payload na higit sa 8113 byte. |
 
-## Gastos sa unang pag-build at pag-load
+## Dagdag na gawain sa unang pag-build at pag-load [#startup-cost]
 
-Sa unang CCK build sa isang computer, dina-download ang .NET SDK, WASI SDK at CCK WASM module sa folder ng mga build tool ng CVR. Ginagamit ulit ang mga ito sa mga susunod na build. Ganoon din sa client. Sa unang pag-load, kino-compile nito ang module at nagsusulat ng naka-serialize na kopya sa cache. Sa mga susunod na pag-load, mas mabilis na dahil dini-deserialize na lang ang kopyang iyon.
+Sa unang CCK build sa isang computer, dina-download ang .NET SDK, WASI SDK at CCK WASM module sa folder ng mga build tool ng CVR upang magamit muli sa mga susunod na build. Sa unang pag-load naman, kino-compile ng client ang module at isinusulat sa cache ang naka-serialize na kopya nito. Mas mabilis ang mga susunod na pag-load dahil dini-deserialize na lamang ng client ang kopyang iyon.
 
-## Mga dapat iwasan
+## Mga dapat iwasan [#things-to-avoid]
 
-| Iwasan | Bakit at ano ang puwede mong gawin |
+| Dapat iwasan | Dahilan at maaaring gawin |
 | --- | --- |
-| Mahahabang loop sa iisang event | Sa prop at avatar, hanggang 50 ms lang ang puwedeng makuha ng bawat tawag. 2 ms lang ang makukuha mo kapag ubos ang laman ng bucket. |
-| Pag-allocate ng malalaking array bawat frame | Lumalaki ang guest memory at hindi na lumiliit. |
-| Maraming tawag sa host bawat frame sa bawat behaviour | Bawat tawag ay paglipat sa host. I-cache ang mga value at pagsama-samahin ang trabaho sa mga batch. |
-| Pag-poll sa bawat manlalaro kada frame | Magpanatili ng sarili mong listahan gamit ang `OnPlayerJoined` at `OnPlayerLeft`. |
+| Mahabang loop sa loob ng iisang event | Sa prop at avatar, 50 ms ang pinakamataas na budget bawat tawag at 2 ms lamang kapag ubos na ang laman ng bucket. |
+| Pag-allocate ng malalaking array sa bawat frame | Lumalaki ang guest memory sa mga allocation na ito at hindi na lumiliit. |
+| Maraming tawag sa host sa bawat frame ng bawat behaviour | Sa bawat tawag, lumilipat sa host ang pagpapatakbo mula sa guest. I-cache ang mga value at pagsama-samahin sa mga batch ang mga operasyon. |
+| Pag-poll sa lahat ng manlalaro sa bawat frame | Gumamit ng `OnPlayerJoined` at `OnPlayerLeft` upang magpanatili ng sariling listahan ng mga manlalaro ang script. |
 
-## Source
+## Pinagmulan [#source]
 
-| Type | Saklaw |
+| Uri | Saklaw |
 | --- | --- |
-| `WasmVM` | Compute bucket at pag-handle ng trap. |
+| `WasmVM` | Compute bucket at paghawak sa mga trap. |
 | `WasmManager` | Mga feature flag at thread ng epoch timer. |
 | `WasmTextureGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmInputGate` | Mga guard. |
-| `WasmNetworkManager` | Mga constant ng networking. |
-| `FileStorageManager` | Mga limitasyon sa bilang at pangalan ng file. |
+| `WasmNetworkManager` | Mga constant para sa networking. |
+| `FileStorageManager` | Mga limitasyon sa dami ng file at haba ng pangalan. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Arkitektura ng WASM](architecture.md) kung saan makikita ang timer at mga linker. Nasa [Lifecycle ng Runtime](runtime-lifecycle.md) ang mga tawag na gumagamit ng budget mula sa bucket, at nasa [Performance](performance.md) kung paano manatili sa loob ng budget.
+Ipinapakita sa [Arkitektura ng WASM](architecture.md) kung saan nakalagay ang timer at mga linker. Nakalista sa [Lifecycle ng runtime](runtime-lifecycle.md) ang mga tawag na kumukuha ng budget mula sa bucket, at tinalakay sa [Performance](performance.md) kung paano maiiwasang lumampas sa budget.

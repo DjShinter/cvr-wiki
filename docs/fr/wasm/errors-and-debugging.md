@@ -1,16 +1,16 @@
 ---
-title: Erreurs de compilation et débogage
-description: Repérez les erreurs d’un script WASM pour ChilloutVR dans les diagnostics du validateur, la console Unity ou le journal du jeu, puis remontez à leur cause.
+title: Erreurs de compilation et débogage des scripts WASM
+description: Diagnostic des erreurs d’un script WASM pour ChilloutVR à partir des codes du validateur, des échecs de compilation dans Unity et des messages du journal du jeu.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "bd832f3ae8cf"
 ---
 
-Un script WASM peut échouer à trois étapes. Le validateur de cvr.wiki signale les codes du compilateur C# (`CS` et `WASM`) et ceux de ChilloutVR (`CVR`), la console Unity indique ce qui a échoué quand le CCK compile le module, et le fichier `Player.log` consigne ce qui se passe en jeu. Corrigez d’abord toutes les erreurs du validateur, puis consultez la console Unity si la compilation échoue. Si le script compile mais ne fonctionne pas, récupérez `Player.log` avant de relancer le jeu.
+Trois sources permettent de diagnostiquer les problèmes d’un script WASM, de sa validation à son exécution en jeu. Le validateur de cvr.wiki fournit les codes de diagnostic du compilateur C# (`CS` et `WASM`) et de ChilloutVR (`CVR`), la fenêtre Console d’Unity indique pourquoi le CCK n’a pas pu compiler le module, et le fichier `Player.log` consigne ce qui se passe en jeu. Corrigez d’abord toutes les erreurs signalées par le validateur, puis consultez la fenêtre Console en cas d’échec de la compilation. Si le script compile mais ne fonctionne pas en jeu, récupérez `Player.log` avant de relancer le jeu.
 
-## D’où viennent les erreurs
+## Origine des erreurs [#where-errors-come-from]
 
-Un script passe par trois étapes de vérification avant et pendant son exécution en jeu. Chacune signale les problèmes à un endroit différent.
+De la validation à l’exécution en jeu, le script passe par trois étapes de contrôle. Les problèmes relevés à chacune sont signalés à des endroits différents.
 
 | Étape | Où regarder | Codes ou messages | Problèmes détectés |
 | --- | --- | --- | --- |
@@ -18,11 +18,11 @@ Un script passe par trois étapes de vérification avant et pendant son exécuti
 | 2. Compilation par le CCK dans Unity | Console Unity, puis boîte de dialogue « Script Compilation Failed » | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Mêmes erreurs de compilation, mais sur l’ensemble des scripts que le CCK rassemble, ainsi que les problèmes de téléchargement et d’installation de la chaîne d’outils. |
 | 3. Exécution en jeu | `Player.log` dans le dossier de données du jeu | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` et autres | Contrôles d’accès, dépassements du budget de calcul, garde-fous, modules manquants, autorisations des mondes, erreurs réseau et messages que vous écrivez avec `Debug.Log`. |
 
-Procédez dans cet ordre. Si le validateur détecte une erreur, la compilation par le CCK échoue aussi. Un script qui compile peut encore rester sans effet en jeu. Quand les deux premières étapes se passent bien, consultez le journal du jeu.
+Suivez l’ordre du tableau, car une erreur relevée par le validateur entraîne aussi l’échec de la compilation par le CCK. Même après une validation et une compilation réussies, le script peut rester sans effet en jeu. À ce stade, seul le journal du jeu permet de poursuivre le diagnostic.
 
-## Vérifications de ChilloutVR (codes CVR)
+## Contrôles propres à ChilloutVR (codes CVR) [#chilloutvr-checks-cvr-ids]
 
-Le validateur renvoie ces codes avec `source: "cvr"`. La signification d’un code reste toujours la même. En mode automatique, chaque vérification utilise le premier niveau de gravité indiqué. Si vous choisissez un type de contenu (`world`, `prop` ou `avatar`), les vérifications liées à ce type (`CVR0101` à `CVR0104`) passent au second niveau.
+Le validateur associe ces codes à `source: "cvr"`, et chaque code a une signification fixe. En mode automatique, le validateur applique le premier niveau de gravité indiqué dans le tableau. La sélection explicite d’un type de contenu (`world`, `prop` ou `avatar`) fait passer les contrôles propres à ce type (`CVR0101` à `CVR0104`) au second niveau indiqué.
 
 | Code | Gravité | Signification | Correction |
 | --- | --- | --- | --- |
@@ -53,11 +53,11 @@ Le validateur renvoie ces codes avec `source: "cvr"`. La signification d’un co
 | `CVR0104` | Information, avertissement | Le jeu ne conserve ce composant que sur votre propre avatar. | Tenez compte de son absence sur les copies que voient les autres joueurs. |
 | `CVR0105` | Information, avertissement | Seules certaines surcharges de ce membre sont exposées aux props et aux avatars. Aucun membre ne présente ce cas dans la version actuelle du jeu, donc ce code ne devrait pas apparaître. | Utilisez la surcharge indiquée sur la page du type ou déplacez l’appel dans un script de monde. |
 
-Dans la réponse, `success` vaut faux dès qu’une des deux sources renvoie un diagnostic de niveau erreur. Les vérifications CVR lisent un fichier à la fois. Un type déclaré dans un autre de vos scripts peut donc déclencher `CVR0014` ou `CVR0015` si vous n’envoyez pas tous les fichiers ensemble dans `files`.
+Dans la réponse, `success` vaut faux dès que l’une des deux sources signale une erreur. Comme les contrôles CVR analysent les fichiers un à un, un type déclaré dans un autre script peut déclencher `CVR0014` ou `CVR0015` si tous les fichiers ne sont pas transmis ensemble dans `files`.
 
-## Erreurs du compilateur C#
+## Diagnostics du compilateur C# [#c-compiler-errors]
 
-Les diagnostics `roslyn` proviennent de la compilation du script avec le module WASM du CCK. Ce sont les mêmes erreurs que Unity affiche lorsque le CCK compile le contenu. Le tableau reprend les erreurs les plus fréquentes, avec les messages du validateur et leur cause dans ChilloutVR.
+Le validateur compile le script avec le module WASM du CCK. Ses diagnostics `roslyn` correspondent donc aux erreurs qu’Unity affiche lorsque le CCK compile le contenu. Pour les erreurs les plus courantes, le tableau reprend les messages du validateur et explique leur cause dans ChilloutVR.
 
 | Code | Message (abrégé) | Cause dans ChilloutVR | Correction |
 | --- | --- | --- | --- |
@@ -72,15 +72,15 @@ Les diagnostics `roslyn` proviennent de la compilation du script avec le module 
 | `CS0122` | 'Data.Data()' is inaccessible due to its protection level | Le constructeur sans paramètre d’un type `[WasmSerialized]` est privé. Le diagnostic `WASM0001` accompagne l’erreur. | Rendez le constructeur public. |
 | `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | Le générateur de code source du CCK signale que le constructeur sans paramètre d’un `WasmBehaviour` ou d’un type `[WasmSerialized]` est inaccessible. Le jeu crée les comportements avec `new T()`. | Retirez le constructeur ou rendez-le public. Placez le code d’initialisation dans `Awake` ou `Start` à la place. |
 
-Les avertissements comme `CS0169` (champ inutilisé) n’arrêtent pas la compilation. `WASM0001` est le seul code de diagnostic que définit le générateur du module WASM 0.0.86 du CCK.
+La compilation se poursuit malgré les avertissements comme `CS0169`, qui signale un champ inutilisé. Dans la version 0.0.86 du module WASM du CCK, le générateur de code source ne définit qu’un code de diagnostic, `WASM0001`.
 
-## Erreurs de compilation dans Unity
+## Erreurs de compilation dans Unity [#build-errors-in-unity]
 
-Quand vous compilez ou envoyez du contenu, le CCK rassemble les scripts, installe la chaîne d’outils si nécessaire et lance `dotnet publish`. La page [Chaîne de compilation](build-pipeline.md) décrit les étapes et le projet généré. Les messages ci-dessous vous indiquent où chercher en cas d’échec.
+Lors de la compilation ou de l’envoi d’un contenu, le CCK rassemble les scripts, installe au besoin la chaîne d’outils, puis lance `dotnet publish`. La page [Chaîne de compilation](build-pipeline.md) détaille ces étapes et le projet qu’elles génèrent. Les messages ci-dessous permettent de repérer l’étape en cause en cas d’échec.
 
-La barre de progression indique l’étape en cours. « Installing .NET SDK », « Installing WASI SDK » et « Installing CCK Wasm Module » correspondent à des téléchargements effectués une seule fois, dans `ChilloutVR/CVRBuildTools/` sous votre dossier de données d’application locales. « Compiling Wasm » et « Compiling Scripts » s’affichent pendant la compilation. « Importing Compiled Wasm Module » indique que la compilation est terminée.
+La barre de progression affiche le nom de l’étape en cours. Les libellés « Installing .NET SDK », « Installing WASI SDK » et « Installing CCK Wasm Module » correspondent à des téléchargements effectués une seule fois dans `ChilloutVR/CVRBuildTools/`, sous le dossier local des données d’application. Les libellés « Compiling Wasm » et « Compiling Scripts » s’affichent pendant la compilation proprement dite, qui est terminée lorsque le libellé « Importing Compiled Wasm Module » apparaît.
 
-`WasmBuildUtility` dans `Assembly-CSharp-Editor.dll` lit ligne par ligne la sortie standard et la sortie d’erreur du compilateur. Le CCK consigne chaque ligne contenant `: warning ` comme avertissement et chaque ligne contenant `: error ` comme erreur, quel que soit son code. Cela inclut `error CS`, `error NETSDK` et `error WASM0001` du générateur de code source. La compilation échoue si le CCK lit une ligne d’erreur ou si `dotnet publish` se termine avec un code de sortie différent de 0. Le CCK lève alors une `WasmCompilationException` avec le code de sortie et toutes les lignes de sortie autres que les avertissements, puis affiche une boîte de dialogue intitulée « Script Compilation Failed » avec le message « Check logs for more info. » Cherchez la cause dans les lignes rouges de la console et dans le texte de l’exception.
+Le type `WasmBuildUtility`, dans `Assembly-CSharp-Editor.dll`, lit ligne par ligne la sortie standard et la sortie d’erreur standard du compilateur. Le CCK classe chaque ligne contenant `: warning ` comme un avertissement et chaque ligne contenant `: error ` comme une erreur, quel que soit le code. Cette règle s’applique aussi bien aux lignes `error CS` et `error NETSDK` qu’aux lignes `error WASM0001` du générateur de code source. Dès qu’une ligne d’erreur est détectée ou que `dotnet publish` renvoie un code de sortie différent de 0, la compilation échoue. Le CCK lève alors une `WasmCompilationException` qui contient le code de sortie et toutes les lignes de sortie à l’exception des avertissements, puis affiche la boîte de dialogue « Script Compilation Failed » avec le message « Check logs for more info. » Pour connaître la cause de l’échec, consultez les lignes rouges de la fenêtre Console et le texte de l’exception.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
@@ -88,46 +88,46 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 <every output line that is not a warning>
 ```
 
-Recherchez le code dans les tableaux précédents ou collez le script dans le validateur, qui indique la ligne et la colonne de la même erreur.
+Repérez le code de diagnostic dans les tableaux précédents ou collez le script dans le validateur, qui signalera la même erreur en précisant sa ligne et sa colonne.
 
-Les lignes de sortie qui ne sont ni des avertissements ni des erreurs s’affichent dans la console seulement si vous activez « Verbose Wasm Build » dans l’onglet Settings du panneau de contrôle du CCK. En cas d’échec, elles figurent quand même dans le texte de l’exception. Si la compilation réussit mais que `Assets/WasmModule.wasm` est absent ou que son importation échoue, la compilation du contenu s’arrête sur une `FileNotFoundException` qui indique le nom du fichier.
+Les lignes de sortie qui ne sont ni des avertissements ni des erreurs s’affichent dans la fenêtre Console uniquement lorsque l’option « Verbose Wasm Build » est activée dans l’onglet Settings du panneau de contrôle du CCK. En cas d’échec, le texte de l’exception reprend ces lignes quel que soit le réglage. Même si le script compile, l’absence de `Assets/WasmModule.wasm` ou un échec de son importation interrompt la compilation du contenu avec une `FileNotFoundException` qui nomme le fichier.
 
-Avant la version CCK 4.0.3-Preview.2-WASM, le CCK reconnaissait seulement les lignes `error CS` et `error NETSDK` comme erreurs et ignorait le code de sortie. Avec une erreur `WASM0001`, il poursuivait donc la compilation du contenu avec le fichier `Assets/WasmModule.wasm` déjà présent, s’il y en avait un. Un contenu compilé avec un ancien CCK peut ainsi se retrouver avec un module périmé ou sans module. Si une modification du script reste sans effet en jeu ou si le jeu consigne `No WasmModuleAsset found`, recompilez avec le CCK actuel.
+Avant la version 4.0.3-Preview.2-WASM, le CCK ne traitait comme erreurs que les lignes `error CS` et `error NETSDK` et ne tenait pas compte du code de sortie. Une erreur `WASM0001` laissait donc la compilation se poursuivre avec le fichier `Assets/WasmModule.wasm` déjà présent, s’il existait. Le contenu compilé avec une ancienne version du CCK peut ainsi embarquer un module obsolète ou être dépourvu de module. Recompilez avec la version actuelle du CCK si une modification du script reste sans effet en jeu ou si le journal contient le message `No WasmModuleAsset found`.
 
-Les problèmes de téléchargement se manifestent par `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` ou `Failed to install latest CCK Wasm Module`, puis par l’exception (en général une erreur réseau lors du téléchargement) et la même boîte de dialogue. Vérifiez que l’éditeur peut joindre `dot.net`, `github.com` et `files.chilloutvr.net`, puis relancez la compilation. Le CCK vérifie le code de sortie du script d’installation de .NET et de la commande `tar` qui extrait le SDK WASI. Si l’un échoue, le CCK lève une exception qui reprend la commande, son code de sortie et sa sortie. Si l’installation laisse un dossier incomplet, supprimez le dossier `local-dotnet` dans `CVRBuildTools` et relancez la compilation. Faites de même avec `wasi-sdk` ou `CCKWasmModule` si le problème vient de ces dossiers. Le CCK installe la chaîne d’outils uniquement dans les éditeurs Windows et Linux. Si la première compilation se bloque ou que vous obtenez `NETSDK1005`, consultez la [section sur la compilation dans Dépannage](troubleshooting.md#build-time).
+En cas de problème de téléchargement, le CCK affiche `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` ou `Failed to install latest CCK Wasm Module`, puis l’exception, généralement due à une erreur réseau pendant le téléchargement, et la même boîte de dialogue. Vérifiez que l’éditeur peut accéder à `dot.net`, `github.com` et `files.chilloutvr.net` avant de relancer la compilation. Le CCK contrôle le code de sortie du script d’installation de .NET et celui de la commande `tar` qui extrait le SDK WASI. Si l’une de ces opérations échoue, le CCK lève une exception qui indique la commande en cause, son code de sortie et le texte qu’elle a produit. Si l’installation laisse un dossier inutilisable, supprimez `local-dotnet` dans `CVRBuildTools`, puis relancez la compilation. Procédez de même si le dossier en cause est `wasi-sdk` ou `CCKWasmModule`. Le CCK installe la chaîne d’outils uniquement dans l’éditeur Unity sous Windows et Linux. Si la première compilation se bloque ou si l’erreur `NETSDK1005` apparaît, consultez la [rubrique Dépannage consacrée à la compilation](troubleshooting.md#build-time).
 
-Pendant la compilation, le CCK consigne aussi une ligne `[RewireUnityEvents]` pour chaque appel UnityEvent persistant qui cible un script, par exemple `Door.Open() -> TriggerScriptEvent`. Si un bouton reste sans effet, cherchez sa cible dans ces lignes. Une ligne qui se termine par `-> no-op (disabled)` ou un avertissement `Unhandled argument mode` en indique la cause. La page [Redirection des événements Unity](unity-events-rewiring.md) décrit le mécanisme.
+Pendant la compilation, le CCK inscrit également une ligne `[RewireUnityEvents]` pour chaque appel persistant d’un UnityEvent qui cible un script, par exemple `Door.Open() -> TriggerScriptEvent`. Si un bouton reste sans effet, recherchez la cible de son appel parmi ces lignes. Une ligne qui se termine par `-> no-op (disabled)` ou un avertissement `Unhandled argument mode` explique alors pourquoi l’appel reste sans effet. La page [Redirection des événements Unity](unity-events-rewiring.md) détaille ce mécanisme.
 
-En mode test du CCK, le module s’exécute dans l’éditeur et les messages de `Debug.Log` s’affichent dans la console Unity. Servez-vous-en pour les vérifications rapides, puis confirmez le résultat en jeu. Les règles de propriété et les contrôles d’accès y diffèrent, surtout pour les scripts d’avatar. La page [Autorisations](permissions.md) explique ces différences.
+En mode test du CCK, le module s’exécute dans l’éditeur, où la fenêtre Console affiche les messages de `Debug.Log`. Utilisez ce mode pour les vérifications rapides, puis confirmez le résultat en jeu, car les règles de propriété et les contrôles d’accès y diffèrent, en particulier pour les scripts d’avatar. La page [Autorisations](permissions.md) explique ces différences.
 
-## Débogage en jeu
+## Débogage en jeu [#runtime-debugging-in-the-game]
 
-Une fois le contenu chargé en jeu, les messages de l’hôte et de votre script sont consignés dans le journal d’exécution d’Unity. La page [Journaux du jeu](/logs/) décrit ce journal. Vous trouverez ici les messages propres aux scripts WASM.
+Une fois le contenu chargé en jeu, le journal d’exécution d’Unity recueille tous les messages émis par l’hôte et par le script. La page [Journaux du jeu](/logs/) présente le journal dans son ensemble, tandis que cette rubrique détaille les traces qu’y laissent les scripts WASM.
 
-### Où se trouve le journal
+### Emplacement du journal [#where-the-log-is]
 
-La version actuelle du jeu écrit `Player.log` dans le dossier de données persistantes d’Unity. Pour ChilloutVR, il s’agit du dossier `ChilloutVR\ChilloutVR` sous `AppData\LocalLow`. Les messages d’erreur du jeu indiquent le chemin `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
+La version actuelle du jeu enregistre `Player.log` dans le dossier de données persistantes d’Unity, qui correspond pour ChilloutVR au dossier `ChilloutVR\ChilloutVR` sous `AppData\LocalLow`. Le chemin affiché dans les messages d’erreur du jeu est `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
 | Système | Dossier |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
 | Linux avec Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` dans la bibliothèque Steam où le jeu est installé |
 
-À chaque lancement du jeu, Unity crée un nouveau `Player.log` et renomme le précédent en `Player-prev.log`. Récupérez donc le journal avant de relancer le jeu. Si vous l’avez déjà relancé une fois, la session pendant laquelle le problème est survenu se trouve dans `Player-prev.log`. Après un deuxième redémarrage, elle est perdue.
+À chaque lancement du jeu, Unity crée un nouveau `Player.log` et renomme le journal de la session précédente en `Player-prev.log`. Récupérez le journal avant de relancer le jeu. Après un premier redémarrage, les traces de la session où le problème est survenu se trouvent encore dans `Player-prev.log`, qu’un deuxième redémarrage remplacera.
 
-### Ouvrir le dossier des journaux
+### Accès au dossier des journaux [#opening-the-logs-folder]
 
-Dans le menu principal, ouvrez Settings, sélectionnez la catégorie Support et cliquez sur « Open Logs Folder ». Sous Windows, l’Explorateur s’ouvre avec `Player.log` sélectionné. Sous Proton, ce bouton lance l’Explorateur de Wine. Comme votre gestionnaire de fichiers habituel ne s’ouvre pas forcément, accédez directement au dossier indiqué plus haut.
+Dans le menu principal, ouvrez Settings, sélectionnez la catégorie Support, puis cliquez sur « Open Logs Folder ». Sous Windows, le bouton ouvre l’Explorateur de fichiers et sélectionne `Player.log`. Sous Proton, il lance l’Explorateur de Wine sans nécessairement ouvrir le gestionnaire de fichiers du bureau. Il est alors plus simple de se rendre directement dans le dossier indiqué plus haut.
 
-### Comment lire le journal
+### Lecture du journal [#what-the-log-looks-like]
 
-Les messages consignés par le jeu comportent un horodatage et le nom de la méthode qui les a émis, par exemple `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Les messages de la classe `Debug` d’Unity n’ont pas d’horodatage et sont souvent suivis de quelques lignes de la trace de la pile d’appels.
+Le jeu ajoute à ses propres messages un horodatage et le nom de la méthode qui les a émis, comme dans `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Les messages issus de la classe `Debug` d’Unity s’affichent sans horodatage, souvent suivis de quelques lignes de la trace de la pile d’appels.
 
-`Debug.Log`, `Debug.LogWarning` et `Debug.LogError` sont exposées pour tous les types de contenu et transmettent votre texte tel quel aux méthodes `Debug.Log`, `LogWarning` et `LogError` d’Unity. Comme la ligne n’indique pas quel script l’a écrite, commencez chaque message par une étiquette facile à rechercher, comme `[Door]`. Consignez aussi les valeurs dont dépend votre code, comme le contexte de propriétaire, les identifiants des joueurs ou le résultat de `WorldPermissions.CurrentPermissions`. Un simple message de passage fournit moins d’informations.
+Disponibles pour tous les types de contenu, les méthodes `Debug.Log`, `Debug.LogWarning` et `Debug.LogError` transmettent le texte sans modification aux méthodes `Debug.Log`, `LogWarning` et `LogError` d’Unity. Le journal n’indiquant pas quel script a émis le message, ajoutez au début de chaque message une étiquette facile à retrouver, comme `[Door]`. Pour savoir ce qui se passe à cet endroit du script, consignez aussi les valeurs dont il dépend, comme le contexte de propriétaire, les identifiants des joueurs ou le résultat de `WorldPermissions.CurrentPermissions`.
 
-Quand une liaison lève une exception, l’hôte consigne le message `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` avec l’exception complète, puis transmet l’exception à votre script, qui peut l’intercepter. Le nom de l’import (par exemple `FileStorage_fn_FileExists_1`) indique quelle API a échoué. Si le script n’intercepte pas l’exception, le message apparaît généralement une deuxième fois juste après, précédé d’une adresse hexadécimale.
+Lorsqu’une liaison lève une exception, l’hôte écrit dans le journal le message `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` ainsi que l’exception complète, puis transmet celle-ci au script, qui peut l’intercepter. Le nom de la fonction importée, par exemple `FileStorage_fn_FileExists_1`, permet d’identifier l’API en cause. Si le script laisse remonter l’exception, le même message réapparaît généralement juste après, précédé d’une adresse hexadécimale.
 
-### Lignes à rechercher dans le journal
+### Lignes à rechercher dans le journal [#log-lines-to-search-for]
 
 | Texte à rechercher | Signification | Que faire |
 | --- | --- | --- |
@@ -152,25 +152,25 @@ Quand une liaison lève une exception, l’hôte consigne le message `<import> t
 | `Failed to load cached Wasm module` ou `Failed to cache Wasm module for asset` | Seul le cache du module est en cause. Le jeu compile le module à partir du bundle. | Ce message est sans conséquence à lui seul. |
 | `[Outbound] Dropped` | L’envoi d’un lot de messages réseau a levé une exception et les messages ont été perdus. | Envoyez moins de messages et consultez la page [Réseau](networking.md). |
 
-Certaines erreurs ne laissent aucune trace dans le journal. Un appel réservé aux mondes reste sans effet dans un prop ou un avatar. Un message réseau de plus de 8113 octets ou qui ferait dépasser la limite de 256 Ko de la file d’attente est abandonné sans message dans le journal. Une méthode ciblée par un UnityEvent sans `[ExternallyVisible]` n’est jamais appelée. Dans ces cas, appuyez-vous sur le validateur et sur les messages que vous avez repérés par une étiquette dans `Debug.Log`.
+Le journal ne signale ni les appels réservés aux mondes qui restent sans effet dans un prop ou un avatar, ni les messages réseau que le jeu écarte parce qu’ils dépassent 8 113 octets ou feraient dépasser la limite de 256 Ko de la file d’attente. Lorsqu’un UnityEvent cible une méthode dépourvue de l’attribut `[ExternallyVisible]`, celle-ci n’est jamais appelée, là encore sans laisser de trace. Dans ces cas, le diagnostic repose uniquement sur le validateur et sur les messages de `Debug.Log` munis d’une étiquette.
 
-## Pour les assistants IA
+## Procédure pour les assistants IA [#for-ai-assistants]
 
-Si vous écrivez des scripts ChilloutVR pour quelqu’un en tant qu’assistant IA, suivez ces étapes à chaque fois.
+Pour toute demande d’écriture d’un script ChilloutVR, appliquez systématiquement la procédure suivante.
 
-1. Demandez ou déterminez à quel type de contenu le script est destiné (monde, prop ou avatar). Les API disponibles en dépendent.
-2. Utilisez uniquement les API documentées. Vérifiez chaque membre CVR ou Unity dans l’explorateur des [Liaisons disponibles](api/bindings-surface.mdx), dans les [Fonctions hôtes de CVR](api/cvr-bindings.md) ou dans le validateur. N’inventez ni API, ni surcharge, ni fonction utilitaire.
-3. Si vous pouvez joindre cvr.wiki, vérifiez le script. Appelez l’outil `validate_script` sur le serveur MCP à l’adresse `https://cvr.wiki/api/mcp` ou utilisez `POST https://cvr.wiki/api/validate` avec un en-tête `User-Agent` qui identifie votre client. Indiquez le type de contenu dans `target`. Envoyez ensemble dans `files` les scripts qui se référencent. Corrigez chaque diagnostic de niveau erreur et relancez la validation jusqu’à ce que `success` vaille vrai. Si `compiler` vaut `unavailable`, indiquez que vous n’avez pas pu vérifier la compilation C#.
-4. Si vous ne pouvez pas joindre cvr.wiki, évitez de multiplier les tentatives. Beaucoup de bacs à sable pour IA autorisent seulement une liste fixe de sites. La requête échoue alors avant même de quitter votre environnement. Donnez le script à la personne et demandez-lui de le coller dans le [Validateur de scripts](validator.mdx) et de vous transmettre les erreurs qu’il affiche. Sur claude.ai, elle peut aussi ajouter `cvr.wiki` aux domaines autorisés dans ses paramètres ou ajouter `https://cvr.wiki/api/mcp` comme connecteur personnalisé.
-5. Lisez aussi les avertissements. `CVR0101`, `CVR0102` et `CVR0103` signalent que le script peut compiler puis rester sans effet ou échouer pour certains types de contenu. `CVR0018` et `CVR0021` signalent qu’il manque `[ExternallyVisible]`.
-6. À partir de `summary`, indiquez à la personne les types de contenu pour lesquels le script fonctionne et les réglages nécessaires dans l’Inspector (liaison des UnityEvent, `includedScripts`, autorisations du monde).
+1. Demandez ou déterminez si le script est destiné à un monde, à un prop ou à un avatar, puisque les API disponibles dépendent du type de contenu.
+2. Limitez le script aux API documentées en vérifiant chaque membre CVR ou Unity dans l’explorateur des [Liaisons disponibles](api/bindings-surface.mdx), sur la page [Fonctions hôtes de CVR](api/cvr-bindings.md) ou dans le validateur. N’inventez aucune API, surcharge ou fonction utilitaire.
+3. Si cvr.wiki est accessible, soumettez le script au validateur soit en appelant l’outil `validate_script` sur le serveur MCP à l’adresse `https://cvr.wiki/api/mcp`, soit en utilisant `POST https://cvr.wiki/api/validate` avec un en-tête `User-Agent` qui identifie le client utilisé. Renseignez le type de contenu dans `target` et regroupez dans `files` les scripts qui font référence les uns aux autres. Corrigez toutes les erreurs signalées, puis relancez la validation jusqu’à ce que `success` vaille vrai. Si `compiler` vaut `unavailable`, précisez que la compilation C# n’a pas pu être vérifiée.
+4. Si cvr.wiki est inaccessible, ne multipliez pas les tentatives. De nombreux bacs à sable pour assistants IA limitent l’accès à une liste fixe de sites, si bien que la requête échoue avant même de quitter l’environnement. Transmettez le script à la personne et demandez-lui de le coller dans le [Validateur de scripts](validator.mdx), puis de communiquer les erreurs éventuelles. Sur claude.ai, elle peut aussi ajouter `cvr.wiki` à la liste des domaines autorisés dans ses paramètres ou configurer `https://cvr.wiki/api/mcp` comme connecteur personnalisé.
+5. Examinez aussi les avertissements. Les codes `CVR0101`, `CVR0102` et `CVR0103` indiquent qu’un script qui compile peut rester sans effet ou échouer dans certains types de contenu, tandis que `CVR0018` et `CVR0021` signalent l’absence de l’attribut `[ExternallyVisible]`.
+6. Appuyez-vous sur `summary` pour indiquer à la personne dans quels types de contenu le script fonctionne et quels réglages sont nécessaires dans la fenêtre Inspector (liaison des UnityEvents, `includedScripts`, autorisations du monde).
 
-Si la personne vous dit que le script compile mais ne fonctionne pas en jeu, demandez-lui le journal avant de chercher la cause.
+Lorsque la personne signale qu’un script compile mais ne fonctionne pas en jeu, demandez-lui le journal avant d’avancer une cause.
 
-1. Demandez-lui dans quel type de contenu se trouve le script (monde, prop ou avatar), si elle en est propriétaire (si elle a fait apparaître le prop ou envoyé le monde), ce qu’elle attendait et ce qui s’est passé.
-2. Expliquez-lui comment récupérer le journal à l’aide du message ci-dessous.
-3. Cherchez dans le journal les lignes du [tableau ci-dessus](#log-lines-to-search-for), les étiquettes de vos messages `Debug.Log` et les noms de vos classes et méthodes.
-4. Si le journal ne vous apprend rien, ajoutez des messages `Debug.Log` avec des étiquettes autour du code qui pose problème, validez le script de nouveau et demandez un nouveau journal.
+1. Demandez-lui si le script se trouve dans un monde, un prop ou un avatar et si elle est propriétaire du contenu, par exemple parce qu’elle a fait apparaître le prop ou envoyé le monde. Demandez-lui aussi quel comportement elle attendait et ce qu’elle a observé.
+2. Servez-vous du message ci-dessous pour lui indiquer comment récupérer le journal.
+3. Recherchez dans le journal les messages répertoriés dans le [tableau ci-dessus](#log-lines-to-search-for), les étiquettes des messages émis par les appels à `Debug.Log`, ainsi que les noms des classes et des méthodes du script.
+4. Si le journal ne fournit aucun indice, ajoutez des appels à `Debug.Log` avec des messages étiquetés autour de la partie du code en cause, validez de nouveau le script, puis demandez le journal de la nouvelle session.
 
 ```text
 Could you send me the game log so I can see what the script is doing?
@@ -187,8 +187,8 @@ Also tell me:
 - What did you expect to happen, and what happened instead?
 ```
 
-Le validateur ne voit ni la scène, ni la configuration dans l’Inspector, ni les autres joueurs. Vérifiez donc le comportement en jeu avant d’affirmer qu’un script fonctionne. Recommandez uniquement les API que vous avez trouvées dans l’explorateur des Liaisons disponibles ou dans le validateur. Quand vous répondez à la personne, citez seulement les lignes pertinentes du journal.
+Une compilation réussie ne suffit pas pour affirmer que le script fonctionne, car le validateur n’a accès ni à la scène, ni aux liaisons configurées dans la fenêtre Inspector, ni aux autres joueurs. Recommandez uniquement les API dont la présence a été vérifiée dans l’explorateur des Liaisons disponibles ou dans le validateur et, dans la réponse à la personne, citez seulement les lignes pertinentes du journal.
 
-## Voir aussi
+## Ressources connexes [#related]
 
-La page [Validateur de scripts](validator.mdx) donne accès à l’éditeur et à sa référence API. La page [Dépannage](troubleshooting.md) regroupe les problèmes courants par symptôme. La page [Chaîne de compilation](build-pipeline.md) explique comment le CCK compile le contenu. Les règles qui expliquent les messages en jeu figurent dans [Limites](limits.md), [Autorisations](permissions.md), [Cycle de vie en jeu](runtime-lifecycle.md) et [Réseau](networking.md). La page [Écriture de scripts assistée par IA](ai-assisted-authoring.md) regroupe les instructions destinées aux assistants.
+La page du [Validateur de scripts](validator.mdx) donne accès à l’éditeur ainsi qu’à la référence de l’API. La page [Dépannage](troubleshooting.md) classe les problèmes courants par symptôme, tandis que la [Chaîne de compilation](build-pipeline.md) décrit comment le CCK compile le contenu. Les règles qui permettent d’interpréter les messages du journal sont détaillées dans les pages [Limites](limits.md), [Autorisations](permissions.md), [Cycle de vie à l’exécution](runtime-lifecycle.md) et [Réseau](networking.md). Les consignes propres aux assistants figurent sur la page [Écriture de scripts assistée par IA](ai-assisted-authoring.md).

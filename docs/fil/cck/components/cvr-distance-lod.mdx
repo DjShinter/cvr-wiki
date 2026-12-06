@@ -1,44 +1,44 @@
 ---
 title: "CVR Distance LOD"
-description: "Ina-activate o dini-disable ang mga GameObject depende sa distansya ng mga ito mula sa lokal na manlalaro."
+description: "Ina-activate o dini-deactivate ang mga GameObject ayon sa layo ng mga ito sa lokal na manlalaro."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-Ina-activate ng Distance LOD ang mga GameObject habang pasok sa itinakdang range ng distansya ang lokal na manlalaro, at dini-disable ang mga ito kapag nasa labas siya ng range. Mag-set up ng isang group para sa bawat GameObject, na may sariling minimum at maximum na distansya.
+Sa CVR Distance LOD, aktibo lamang ang isang GameObject habang nasa itinakdang range ng distansya ang lokal na manlalaro. Magtakda ng isang grupo para sa bawat GameObject at tukuyin ang pinakamalapit at pinakamalayong distansya na saklaw ng grupo.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |--------------|-----------------------------|---------|-------------|
-| `distance3D` | `bool` | `false` | Kapag naka-on, sinusukat ang buong 3D na distansya. Kapag naka-off, pino-project ang dalawang posisyon sa plane na perpendicular sa up vector ng lokal na manlalaro. Sa plane na iyon sinusukat ang 2D na distansya, kaya walang epekto ang diperensya sa taas. |
-| `Groups` | `List<CVRDistanceLodGroup>` | walang laman | Mga range ng distansya. |
+| `distance3D` | `bool` | `false` | Kapag naka-on, ginagamit ang buong distansya sa 3D. Kapag naka-off, pino-project ang dalawang posisyon sa plane na perpendikular sa up vector ng lokal na manlalaro at doon sinusukat ang distansya sa 2D, kaya hindi isinasaalang-alang ang diperensiya sa taas. |
+| `Groups` | `List<CVRDistanceLodGroup>` | walang laman | Listahan ng mga range ng distansya. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Field | Uri | Paglalarawan |
 |---------------|--------------|-------------|
-| `GameObject` | `GameObject` | Object na ia-activate o idi-disable. Nilalaktawan ang mga entry na walang laman. |
-| `MinDistance` | `float` | Pinakamababang distansya na pasok sa range. |
-| `MaxDistance` | `float` | Pinakamataas na distansya na pasok sa range. |
+| `GameObject` | `GameObject` | Object na ia-activate o idi-deactivate. Nilalaktawan ang entry kung walang nakatalagang object. |
+| `MinDistance` | `float` | Pinakamalapit na distansyang saklaw ng range. |
+| `MaxDistance` | `float` | Pinakamalayong distansyang saklaw ng range. |
 
-Active ang GameObject ng group kapag `>= MinDistance` at `<= MaxDistance` ang nasukat na distansya. Inactive ito kapag wala sa range. Hiwalay na sinusuri ang bawat group, kaya puwedeng mag-overlap o magkaroon ng pagitan ang mga range.
+Aktibo lamang ang GameObject ng grupo kung `>= MinDistance` at `<= MaxDistance` ang nasukat na distansya. Sariling range ang sinusunod ng bawat grupo, kaya puwedeng magpatong ang mga range o magkaroon ng puwang sa pagitan ng mga ito.
 
-## Dalas ng pag-update
+## Dalas ng pag-update [#update-cadence]
 
-Sinusukat ang distansya sa `Start`, tapos isang beses kada segundo sa pamamagitan ng scheduler ng laro habang naka-enable ang component. Sinusukat din ito tuwing nagte-teleport ang lokal na manlalaro. Kapag naglakad ka patawid sa hangganan ng range, puwedeng umabot ng isang segundo bago makita ang pagbabago.
+Unang sinusukat ang distansya sa `Start`. Habang naka-enable ang component, inuulit ng scheduler ng laro ang pagsukat bawat segundo. Sinusukat din ang distansya tuwing nagte-teleport ang lokal na manlalaro. Kung naglalakad ang manlalaro, maaaring abutin ng isang segundo bago makita ang epekto ng pagtawid sa hangganan ng range.
 
-## Mga gizmo
+## Mga gizmo [#gizmos]
 
-Kapag nakapili ang object, gumuguhit ang component ng wireframe sphere sa `MaxDistance` ng bawat group. Berde, dilaw at pula ang unang tatlo, at puti mula sa ikaapat. Kapag naka-off ang `distance3D`, bilog na patag ang iginuguhit.
+Kapag napili ang object, gumuguhit ang component ng wireframe na sphere sa `MaxDistance` ng bawat grupo. Berde ang una, dilaw ang ikalawa, pula ang ikatlo at puti ang lahat mula sa ikaapat. Kapag naka-off ang `distance3D`, nagiging patag na bilog ang bawat sphere.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Distance Constrain](cvr-distance-constrain) at [CVR Movement Parent](cvr-movement-parent).
+Tingnan din ang [CVR Distance Constrain](cvr-distance-constrain) at [CVR Movement Parent](cvr-movement-parent).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` sa `Assembly-CSharp.dll`. Nasa parehong assembly ang group type nitong `ABI.CCK.Components.CVRDistanceLodGroup`.
+Ang `ABI.CCK.Components.CVRDistanceLod` ay nasa `Assembly-CSharp.dll`, kasama ang type ng grupo na `ABI.CCK.Components.CVRDistanceLodGroup`.

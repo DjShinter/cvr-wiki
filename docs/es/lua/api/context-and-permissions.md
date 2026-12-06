@@ -1,18 +1,18 @@
 ---
 title: "Contexto y permisos"
-description: "BaseScriptedWrapper comprueba cuatro ejes de acceso (entorno, objeto, propietario y alcance) cada vez que un script lee o escribe una propiedad o llama a un método."
+description: "BaseScriptedWrapper comprueba cuatro ejes de acceso en Lua (entorno, objeto, propietario y alcance) en cada lectura o escritura de una propiedad y en cada llamada a un método."
 tags: [lua, permissions, security]
 source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
 sourceHash: "b6ec2b0481d4"
 ---
 
-Cada método generado de una clase envolvente de Lua ejecuta `CheckIfCanAccess{Property,Method,Constructor}` antes de acceder al objeto que expone. Estas comprobaciones aplican un AND bit a bit entre la máscara que exige la llamada y el `CVRLuaContext` activo en cuatro ejes. El entorno indica si la máquina virtual se ejecuta en el cliente o en el servidor. El objeto indica si el script forma parte de un avatar, de un objeto generable, de un mundo o de la lista de eventos permitidos. El propietario indica si el usuario local lleva el avatar o generó el objeto. El alcance indica si el objeto expuesto pertenece al contenido del script, a contenido externo o al propio motor. Si el resultado es cero en algún eje, la clase envolvente lanza una excepción `ScriptRuntimeException` e indica en el mensaje cuál de los cuatro ejes impidió el acceso.
+Antes de acceder al objeto que expone, cada método generado de una clase envolvente de Lua llama a `CheckIfCanAccess{Property,Method,Constructor}`. En cada uno de los cuatro ejes, estas comprobaciones aplican un AND bit a bit entre la máscara que exige la llamada y el valor correspondiente del `CVRLuaContext` activo. El entorno indica si la máquina virtual se ejecuta en el cliente o en el servidor, y el contexto de objeto indica si el script forma parte de un avatar, un prop, un mundo o la lista de eventos permitidos. El contexto de propietario determina si el usuario local lleva el avatar o generó el prop, mientras que el alcance identifica si el objeto pertenece al contenido del script, a contenido externo o al propio motor. Si el resultado es cero en algún eje, la clase envolvente lanza una excepción `ScriptRuntimeException` cuyo mensaje identifica el eje que bloqueó el acceso.
 
-## Los cuatro ejes
+## Ejes de acceso [#the-four-axes]
 
-Los cuatro son enumeraciones `[Flags]`, así que cada comprobación puede admitir varios valores a la vez.
+Los cuatro ejes se representan mediante enumeraciones `[Flags]`, lo que permite admitir varios valores en una misma comprobación.
 
-### Entorno de ejecución de la máquina virtual
+### Entorno de ejecución de la máquina virtual [#environment-where-is-the-vm-running]
 
 ```csharp
 [Flags]
@@ -24,7 +24,7 @@ public enum CVRLuaEnvironmentContext {
 }
 ```
 
-Junto a ella hay otra enumeración de indicadores de entorno que controla a qué puede suscribirse el script, con independencia de dónde se esté ejecutando en ese momento.
+Una segunda enumeración contiene los indicadores de entorno y define a qué puede suscribirse el script, con independencia del entorno en el que se esté ejecutando.
 
 ```csharp
 [Flags]
@@ -35,9 +35,9 @@ public enum CVRLuaEnvironmentFlags {
 }
 ```
 
-En la versión actual del juego, todas las políticas `CVRLuaContextPolicy` tienen `allowOnClient: true, allowOnServer: false`, por lo que los scripts solo se ejecutan en el cliente. El eje de entorno permite incorporar más adelante lógica de Lua que se ejecute solo en el servidor sin tener que volver a distribuir las clases envolventes.
+En la versión actual del juego, todas las políticas `CVRLuaContextPolicy` tienen `allowOnClient: true, allowOnServer: false`, de modo que los scripts solo se ejecutan en el cliente. El eje de entorno permite incorporar en el futuro código Lua exclusivo del servidor sin volver a distribuir las clases envolventes.
 
-### Tipo de objeto que aloja el script
+### Tipo de contenido que aloja el script [#object-what-kind-of-content-hosts-the-script]
 
 ```csharp
 [Flags]
@@ -52,7 +52,7 @@ public enum CVRLuaObjectContext {
 }
 ```
 
-El contexto de objeto se fija una sola vez, cuando `LuaScriptFactory.ForLuaBehaviour` examina la raíz del contenido al crear el `CVRLuaContext`.
+El contexto de objeto se fija una sola vez, cuando `LuaScriptFactory.ForLuaBehaviour` examina la raíz de contenido para crear `CVRLuaContext`.
 
 | Contenido raíz | `objContext` |
 | --- | --- |
@@ -60,9 +60,9 @@ El contexto de objeto se fija una sola vez, cuando `LuaScriptFactory.ForLuaBehav
 | `CVRSpawnable` | `PROP` |
 | Escena del mundo | `WORLD` |
 
-El motor solo activa `EVENT_WHITELIST` al ejecutar una ruta reservada para eventos. Los métodos habituales de las clases envolventes usan la máscara `ALL_BUT_EVENTS`, que excluye ese valor.
+El motor solo activa `EVENT_WHITELIST` al ejecutar código por una vía reservada para eventos. Los métodos habituales de las clases envolventes excluyen ese valor mediante la máscara `ALL_BUT_EVENTS`.
 
-### Propietario del contenido
+### Propietario del contenido [#owner-does-the-local-user-control-the-content]
 
 ```csharp
 [Flags]
@@ -74,13 +74,13 @@ public enum CVRLuaOwnerContext {
 }
 ```
 
-| Contenido | Valor del propietario |
+| Contenido | Contexto de propietario |
 | --- | --- |
-| Avatar | `LOCAL` solo si el jugador local lleva el avatar. Coincide con la variable global `IsWornByMe`. |
-| Objeto generable | `LOCAL` solo si lo generó el jugador local. Coincide con `IsSpawnedByMe`. |
-| Mundo | En la práctica siempre es `LOCAL`, porque el único jugador que cuenta para los scripts de mundo es el local. |
+| Avatar | El valor es `LOCAL` únicamente cuando el jugador local lleva el avatar, tal como indica la variable global `IsWornByMe`. |
+| Prop | El valor es `LOCAL` únicamente cuando el jugador local ha generado el prop, tal como indica `IsSpawnedByMe`. |
+| Mundo | En la práctica siempre es `LOCAL`, porque para un script de mundo solo cuenta el jugador local. |
 
-### Alcance del objeto al que accede la llamada
+### Alcance del objeto de destino [#scope-what-object-is-the-call-touching]
 
 ```csharp
 [Flags]
@@ -95,19 +95,19 @@ public enum CVRLuaScopeContext {
 }
 ```
 
-El entorno de ejecución asigna un alcance a la clase envolvente al pasar un objeto a Lua. Las clases envolventes de Lua implementan `IScriptedWrapper`, que contiene `ScopeContext`.
+El anfitrión asigna el alcance a la instancia de la clase envolvente cuando pasa un objeto a Lua. Las clases envolventes de Lua implementan `IScriptedWrapper`, que incluye `ScopeContext`.
 
 | Alcance | Significado |
 | --- | --- |
-| `SELF` | El `GameObject` o `Component` expuesto es descendiente de la transformación raíz del script. Es el caso habitual. Tanto `gameObject` y `transform` como todo lo que obtienes mediante `BoundObjects` o lo que la clase envolvente crea para el script tienen inicialmente el alcance `SELF`. |
-| `EXTERNAL_CONTENT` | La referencia expuesta viene de fuera de la raíz del script. Puede ser el `Avatar` de un jugador remoto, otro objeto generable que encontraste mediante `SpawnableAPI.AllSpawnables` o una transformación ajena que devuelve una función auxiliar de la API del mundo. |
-| `INTERNAL` | Reservado para clases envolventes de uso interno del motor. Los scripts no deben acceder a ellas. |
-| `NONE` | El objeto forma parte de un recurso de prefab en lugar de una escena. Solo puedes vincular prefabs en scripts de mundo. |
-| `NOT_AVAILABLE` | Valor especial para clases envolventes de API que tienen una sola instancia (`PlayerAPI`, `InstancesAPI` y otras) y a las que no se les puede asignar un alcance propio. Si la clase envolvente tiene `NOT_AVAILABLE`, se omite la comprobación de alcance, como muestra el código de abajo. |
+| `SELF` | El `GameObject` o `Component` expuesto es descendiente de la transformación raíz del script. Es el caso habitual. Las referencias a `gameObject` y `transform`, a los objetos accesibles mediante `BoundObjects` y a los que la clase envolvente crea para el script tienen inicialmente el alcance `SELF`. |
+| `EXTERNAL_CONTENT` | La referencia apunta a un objeto fuera de la raíz del script. Puede ser el `Avatar` de un jugador remoto, otro prop devuelto por `SpawnableAPI.AllSpawnables` o una transformación externa que devuelve una función auxiliar de la API del mundo. |
+| `INTERNAL` | Alcance reservado para las clases envolventes de uso interno del motor, a las que los scripts no deben acceder. |
+| `NONE` | El objeto pertenece a un recurso de prefab en lugar de a una escena. Solo los scripts de mundo pueden vincular prefabs. |
+| `NOT_AVAILABLE` | Valor especial para clases envolventes de API de instancia única (`PlayerAPI`, `InstancesAPI` y otras) que carecen de un alcance propio. Con `NOT_AVAILABLE`, el código que se muestra a continuación omite la comprobación de alcance. |
 
-## La comprobación `CheckIfCanAccess`
+## Comprobación de acceso con `CheckIfCanAccess` [#the-checkifcanaccess-gate]
 
-Cada clase envolvente generada llama a uno de estos tres métodos auxiliares de su clase base.
+Cada clase envolvente generada recurre a uno de los tres métodos auxiliares de su clase base.
 
 ```csharp
 protected void CheckIfCanAccessMethod(
@@ -129,13 +129,13 @@ protected void CheckIfCanAccessMethod(
 }
 ```
 
-Los otros dos métodos, `CheckIfCanAccessProperty` y `CheckIfCanAccessConstructor`, funcionan del mismo modo. El de propiedades añade el indicador `isSet` para que el mensaje de error indique si el acceso era de lectura (`get`) o de escritura (`set`).
+Los métodos `CheckIfCanAccessProperty` y `CheckIfCanAccessConstructor` siguen el mismo esquema. El de acceso a propiedades incorpora el indicador `isSet` para distinguir en el mensaje de error entre una lectura (`get`) y una escritura (`set`).
 
-La comprobación de alcance se omite si `ScopeContext` es `NOT_AVAILABLE`. Por eso puedes llamar a API de instancia única como `PlayerAPI` o `InstancesAPI` desde cualquier alcance.
+Si `ScopeContext` tiene el valor `NOT_AVAILABLE`, se omite la comprobación de alcance. Así, las API de instancia única, como `PlayerAPI` o `InstancesAPI`, admiten llamadas desde cualquier alcance.
 
-## Contexto y política de acceso
+## Contexto y política de acceso [#context--policy]
 
-`CVRLuaContext` guarda el estado de cada máquina virtual.
+El estado de cada máquina virtual se guarda en `CVRLuaContext`.
 
 ```csharp
 public class CVRLuaContext {
@@ -154,7 +154,7 @@ public class CVRLuaContext {
 }
 ```
 
-Para obtener `Policy` se consulta `CVRLuaContextPolicy.AVATAR`, `...PROP` o `...WORLD`.
+El valor de `Policy` se obtiene de `CVRLuaContextPolicy.AVATAR`, `...PROP` o `...WORLD`, según el contexto de objeto.
 
 ```csharp
 public class CVRLuaContextPolicy {
@@ -170,7 +170,7 @@ public class CVRLuaContextPolicy {
 }
 ```
 
-En la versión actual, las tres políticas son iguales y solo permiten la ejecución en el cliente. `CVRLuaContextTypeExtensions` asigna una política a cada valor de la enumeración.
+En la versión actual, las tres políticas son idénticas y solo permiten ejecutar scripts en el cliente. La correspondencia entre los valores de la enumeración y las políticas se define en `CVRLuaContextTypeExtensions`.
 
 ```csharp
 public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
@@ -181,13 +181,13 @@ public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => 
 };
 ```
 
-El contexto `EVENT_WHITELIST` provocaría un error al seleccionar la política, ya que solo los tres tipos de contenido tienen una política asignada.
+La selección daría error con `EVENT_WHITELIST`, ya que solo los tres tipos de contenido tienen una política asignada.
 
-## Ejemplos de comprobaciones
+## Ejemplos de control de acceso [#worked-examples]
 
-Todos estos ejemplos proceden de la clase envolvente de `Camera` en el juego (`_LUAINSTANCE_ScriptedCamera`).
+Los tres ejemplos corresponden a la clase envolvente de `Camera` que usa el juego (`_LUAINSTANCE_ScriptedCamera`).
 
-### Lectura de la propiedad `Camera.allowHDR` (get)
+### Lectura de la propiedad `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
 
 ```csharp
 public bool allowHDR {
@@ -202,9 +202,9 @@ public bool allowHDR {
 }
 ```
 
-La lectura se permite en cualquier máquina virtual, con cualquier tipo de contenido (salvo durante una llamada de la lista de eventos permitidos) y para cualquier propietario. El alcance predeterminado es `ANY`, así que puedes leer `allowHDR` incluso en una cámara de contenido externo que acabas de encontrar en la jerarquía de la escena.
+La lectura se admite en cualquier máquina virtual, con cualquier propietario y para cualquier tipo de contenido, salvo durante un callback de la lista de eventos permitidos. Como el alcance predeterminado es `ANY`, el script puede leer `allowHDR` incluso en una cámara de contenido externo que localice al recorrer la jerarquía de la escena.
 
-### Escritura de la propiedad `Camera.allowHDR` (set)
+### Escritura de la propiedad `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
 
 ```csharp
 set {
@@ -218,11 +218,11 @@ set {
 }
 ```
 
-Los primeros tres ejes conservan sus valores y el alcance pasa a exigir `SELF`. Puedes leer el indicador de HDR de cualquier cámara. Para modificarlo, la cámara debe estar dentro de la raíz de tu propio contenido.
+Los tres primeros ejes conservan sus valores, mientras que el alcance debe ser `SELF`. El script puede leer el indicador de HDR de cualquier cámara, aunque solo puede modificarlo si la cámara está dentro de su propia raíz de contenido.
 
-Este patrón, con lecturas desde cualquier alcance y escrituras restringidas a `SELF`, se repite en todo el módulo `UnityEngine`.
+El patrón de lecturas desde cualquier alcance y escrituras limitadas a `SELF` se aplica en todo el módulo `UnityEngine`.
 
-### Lectura de una referencia a RenderTexture mediante `Camera.activeTexture`
+### Acceso a una referencia de RenderTexture con `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
 
 ```csharp
 public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
@@ -238,25 +238,25 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 }
 ```
 
-Algunas lecturas también tienen restricciones de alcance. Leer `activeTexture` devuelve una referencia activa, por lo que la clase envolvente restringe el acceso a `SELF`. La instancia nueva de `_LUAINSTANCE_ScriptedRenderTexture` hereda su alcance de `Context`.
+Algunas lecturas también están sujetas a una comprobación de alcance. Como `activeTexture` devuelve una referencia que permite acceder a la textura, la clase envolvente restringe la lectura a `SELF`. La nueva instancia de `_LUAINSTANCE_ScriptedRenderTexture` hereda el alcance de `Context`.
 
-## Límites del script según el contexto
+## Límites de acceso según el contexto del script [#how-a-script-is-narrowed-in-each-context]
 
-| Dónde está el script | `objContext` | `ownerContext` habitual | Notas |
+| Contenido que aloja el script | `objContext` | `ownerContext` habitual | Notas |
 | --- | --- | --- | --- |
-| El avatar que llevas | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` se refiere a ti. Las clases envolventes de visemas y AAS limitan las escrituras a `SELF`. |
-| El avatar de un jugador remoto | `AVATAR` | `OTHER` | `IsWornByMe == false`. Las llamadas que modifican el estado de tu propio jugador mediante su API (`SetFlight` y otras similares) fallan en la comprobación de propietario. |
-| Un objeto que generaste tú | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Puedes cambiar las transformaciones y los materiales del propio objeto (alcance `SELF`). Los objetos generados por otros jugadores quedan fuera de ese alcance. |
-| Un objeto que generó otra persona | `PROP` | `OTHER` | Se permiten las lecturas. Si intentas modificar el estado que el objeto expone a los scripts, la comprobación de propietario impide la escritura. |
-| La raíz de un mundo | `WORLD` | `LOCAL` | Siempre es `LOCAL` para el jugador local. Es el contexto con mayor acceso de los cinco. |
+| Avatar que lleva el jugador local | `AVATAR` | `LOCAL` | `IsWornByMe == true`. El objeto `PlayerAPI.LocalPlayer` representa al jugador local. Las clases envolventes de visemas y AAS solo permiten escrituras con alcance `SELF`. |
+| Avatar de un jugador remoto | `AVATAR` | `OTHER` | `IsWornByMe == false`. Las llamadas a la API que modifican el estado del jugador local (`SetFlight` y otras similares) fallan en la comprobación de propietario. |
+| Prop generado por el jugador local | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. El script puede modificar las transformaciones y los materiales del propio prop (alcance `SELF`), pero no puede mover un prop de otro jugador. |
+| Prop generado por otro jugador | `PROP` | `OTHER` | Se admite la lectura, pero la comprobación de propietario impide modificar el estado del prop que se expone a los scripts. |
+| Raíz de un mundo | `WORLD` | `LOCAL` | El valor siempre es `LOCAL` para el jugador local. De los cinco casos, es el que da acceso a más operaciones. |
 
-El entorno de ejecución establece estos valores en `CVRLuaContext` al crear la máquina virtual y los conserva mientras esta exista. Al cambiar de avatar, la máquina virtual se reinicia por completo.
+El anfitrión asigna estos valores a `CVRLuaContext` al crear la máquina virtual, que los conserva durante toda su vida útil. Un cambio de avatar reinicia por completo la máquina virtual.
 
-## Qué pasa si se deniega el acceso
+## ¿Por qué se deniega el acceso? [#failure-mode]
 
-`ScriptRuntimeException` es una excepción de MoonSharp que la clase envolvente de C# lanza y Lua recibe como error de ejecución. Los scripts de CVR no disponen de las funciones de manejo de errores (`pcall`, `xpcall`, `error`), así que no puedes capturarla. Comprueba primero el contexto con `IsWornByMe`, `IsSpawnedByMe` o `RunningIn*`. El error queda en el registro junto con la traza de pila del script.
+La clase envolvente de C# lanza `ScriptRuntimeException`, una excepción de MoonSharp que Lua recibe como error de ejecución. Como los scripts de CVR carecen de las funciones de manejo de errores (`pcall`, `xpcall`, `error`), el script no puede capturar la excepción. Para evitarla, se comprueba primero el contexto con `IsWornByMe`, `IsSpawnedByMe` o `RunningIn*`. El registro recoge el error y la traza de pila del script.
 
-El mensaje indica qué eje impidió el acceso.
+El mensaje identifica el eje que bloqueó el acceso, como se ve en estos ejemplos.
 
 ```text
 Access to property allowHDR (set) denied in a AVATAR object context.
@@ -265,36 +265,36 @@ Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope contex
 Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
 ```
 
-Justo antes de lanzar la excepción se ejecuta `Debug.Log(Context)`, así que los valores de los cuatro ejes también quedan en el registro del jugador.
+Justo antes de lanzar la excepción, se ejecuta `Debug.Log(Context)`, por lo que los valores de los cuatro ejes también quedan en el registro del jugador.
 
-## Reglas generales de acceso
+## Reglas generales de acceso [#rules-of-thumb]
 
-Estos patrones cubren alrededor del 95 % de los enlaces de la API, aunque algunas clases envolventes aplican reglas más estrictas.
+Estos patrones abarcan alrededor del 95 % de los enlaces de la API, aunque algunas clases envolventes imponen restricciones adicionales.
 
-| Tipo de llamada | Entorno × objeto × propietario × alcance habituales |
+| Tipo de llamada | Valores habituales de entorno × objeto × propietario × alcance |
 | --- | --- |
-| Lectura de una propiedad de Unity (por ejemplo, `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)` permite leer cualquier valor de la escena. |
-| Escritura de una propiedad de Unity (por ejemplo, `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` solo permite modificar tu propio contenido. |
+| Lectura de una propiedad de Unity (por ejemplo, `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)` permite leer datos de cualquier parte de la escena. |
+| Escritura de una propiedad de Unity (por ejemplo, `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)` permite modificar únicamente el contenido del que forma parte el script. |
 | Método de instancia que modifica el estado (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Funciones auxiliares estáticas (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Al ser estáticas, carecen de un `this` cuyo alcance se pueda comprobar. |
-| Constructores exclusivos de mundo (por ejemplo, `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)` solo permite la llamada desde un script de mundo. |
-| API de instancia única (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | El alcance es `NOT_AVAILABLE`, así que la comprobación de alcance se omite por completo. La mayoría de sus miembros son exclusivos de `CLIENT`. |
+| Funciones auxiliares estáticas (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`, ya que una llamada estática carece de un `this` cuyo alcance pueda comprobarse. |
+| Constructores exclusivos de mundos (por ejemplo, `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)` limita las llamadas a scripts de mundo. |
+| API de instancia única (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Como el alcance es `NOT_AVAILABLE`, se omite por completo esa comprobación. La mayoría de los miembros solo están disponibles en `CLIENT`. |
 
-El principio es el mismo que en el entorno aislado de WASM. Puedes leer datos de toda la escena, como lanzar un rayo contra el mundo desde un avatar, consultar la posición de un jugador remoto o enumerar los objetos generables. La escritura queda restringida a tu propio contenido.
+Al igual que en el entorno aislado de WASM, las lecturas se permiten en toda la escena y las escrituras están restringidas. Por ejemplo, un script puede lanzar un rayo contra el mundo desde un avatar, consultar la posición de un jugador remoto o enumerar los props, pero no puede modificar contenido externo.
 
-Si una llamada a una clase envolvente falla con `ScriptRuntimeException`, busca el eje en el mensaje y consúltalo en esta tabla.
+Si una llamada a una clase envolvente falla con `ScriptRuntimeException`, el eje que figura en el mensaje permite identificar la causa y la solución.
 
-| Eje en el mensaje | Significado y solución |
+| Eje en el mensaje | Causa y solución |
 | --- | --- |
-| `environment context` | El entorno actual (`CLIENT` o `SERVER`) no permite la llamada. Esto solo sería relevante si se publicara un entorno de ejecución para servidores. |
-| `object context` | La API es exclusiva de mundos, de avatares o de objetos generables. Mueve la lógica a un script que pertenezca al tipo de contenido adecuado. |
-| `owner context` | El contenido pertenece a otro jugador. Antes de hacer la llamada, comprueba quién es el propietario con una condición como `if IsWornByMe then ...` o `if IsSpawnedByMe then ...`. |
-| `scope context` | Intentaste acceder a algo fuera de la raíz de tu contenido. Lleva la referencia dentro de esa raíz (mediante `BoundObjects`, una transformación hija o el editor del CCK) o usa una API de solo lectura. |
+| `environment context` | El entorno en el que se ejecuta el script (`CLIENT` o `SERVER`) no admite la llamada. Esta restricción solo sería relevante si se publicara un entorno de ejecución para servidores. |
+| `object context` | La API solo está disponible para mundos, avatares o props, según el caso. La lógica debe pasar a un script del tipo de contenido que admite la llamada. |
+| `owner context` | El jugador local no es el propietario del contenido. La llamada debe quedar condicionada a una comprobación de propiedad, por ejemplo, `if IsWornByMe then ...` o `if IsSpawnedByMe then ...`. |
+| `scope context` | El objeto al que se intenta acceder está fuera de la raíz de contenido del script. Se puede vincular la referencia dentro de esa raíz mediante `BoundObjects`, una transformación hija o el editor del CCK, o recurrir a una API de solo lectura. |
 
-## Código fuente
+## Código fuente [#source]
 
-El modelo se define en `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` y las enumeraciones `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` y `CVRLuaScopeContext` del juego. Las comprobaciones se implementan en `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
+Las clases del juego `CVRLuaContext`, `CVRLuaContextPolicy` y `CVRLuaContextTypeExtensions` definen el modelo junto con las enumeraciones `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` y `CVRLuaScopeContext`. La clase `BaseScriptedWrapper` ejecuta las comprobaciones mediante `CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod` y `CheckIfCanAccessProperty`.
 
-## Páginas relacionadas
+## Temas relacionados [#related]
 
-El [catálogo de enlaces de la API](./bindings) reúne todos los tipos expuestos a Lua por módulo. En [Seguridad](../security) encontrarás pautas generales para escribir scripts. El entorno de ejecución de WASM usa una variante de este modelo con tres ejes, sin distinción de entorno. Puedes consultarla en [Permisos](/wasm/permissions).
+El [catálogo de enlaces de la API](./bindings) reúne por módulo todos los tipos expuestos a Lua, y la guía de [seguridad para creadores](../security) recoge pautas generales para escribir scripts. El entorno de ejecución de WASM usa el mismo modelo con tres ejes, sin distinguir entre entornos. La página de [permisos](/wasm/permissions) describe esa variante.

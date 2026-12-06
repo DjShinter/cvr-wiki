@@ -1,15 +1,15 @@
 ---
 title: "CVR Animator Driver"
-description: "アニメーションで変化する浮動小数点スロットから最大 16 個の Animator パラメーターに書き込み、メインの Animator からほかの Animator を制御します。"
+description: "アニメーションで変化する浮動小数点値を最大 16 個のパラメーターに書き込み、メインの Animator から 1 つ以上の別の Animator を制御するコンポーネントです。"
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-CVR Animator Driver は、16 個の浮動小数点スロットの値を、ほかの [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) のパラメーターにコピーします。メインの Animator でスロットの値を変化させ、このコンポーネントで値を渡すのが、サブ Animator を制御する一般的な方法です。
+CVR Animator Driver は、16 個のスロットに設定された浮動小数点値を、ほかの [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) のパラメーターにコピーします。サブ Animator を制御する場合は、メインの Animator のアニメーションでスロットの値を変化させ、このコンポーネントを介して値を渡すのが一般的です。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |-------------------------|------------------|-------------|
@@ -18,16 +18,16 @@ CVR Animator Driver は、16 個の浮動小数点スロットの値を、ほか
 | `animatorParameters` | `List<string>` | 各スロットのパラメーター名です。`-none-` または空の場合は、そのスロットをスキップします。項目数は `animators` と同じに保たれます。 |
 | `animatorParameterType` | `List<int>` | 各スロットのパラメーターの種類です。エディターが対象のコントローラーから取得して設定します。`0` は Float、`1` は Int（`Mathf.RoundToInt` で丸めます）、`2` は Bool（`value > 0.5` で真）、`3` は Trigger（`value > 0.5` で発火）です。`-1` は無効なスロットを示します。 |
 
-## 動作
+## 動作 [#behaviour]
 
-ゲームは `Update` と `OnDidApplyAnimationProperties` の両方ですべてのスロットを確認し、そのスロットに前回適用した値と異なる場合だけ書き込みます。Animator が未指定、無効、またはコントローラーが未設定の場合や、パラメーター名が空または `-none-` の場合は、そのスロットをスキップします。
+ゲームは `Update` と `OnDidApplyAnimationProperties` のどちらでも全スロットを確認し、各スロットで前回適用した値から変化があったときだけ書き込みます。書き込み先の Animator が見つからない、無効になっている、またはコントローラーが設定されていないスロットは処理の対象外です。パラメーター名が空欄の場合や `-none-` の場合も、そのスロットをスキップします。
 
-対象がローカルプレイヤーのアバターの Animator であれば、`PlayerSetup.Instance.AnimatorManager.SetParameter` を経由し、ほかのアバターパラメーターと同様に処理されます。それ以外の Animator には `SetFloat`、`SetInteger`、`SetBool`、`SetTrigger` で直接書き込みます。その場合、アニメーションカーブで制御されているパラメーター（`IsParameterControlledByCurve`）への Float と Int の書き込みはスキップされます。
+書き込み先がローカルプレイヤーのアバターにある Animator の場合、ゲームは `PlayerSetup.Instance.AnimatorManager.SetParameter` を経由し、通常のアバターパラメーターと同じ手順で値を処理します。ほかの Animator に対しては `SetFloat`、`SetInteger`、`SetBool`、`SetTrigger` で直接書き込みますが、Float と Int のパラメーターがアニメーションカーブで制御されている場合（`IsParameterControlledByCurve`）は書き込みをスキップします。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Parameter Stream](cvr-parameter-stream) と [CVR Texture Property Parser](cvr-texture-property-parser) を参照してください。
+関連するコンポーネントの詳細は [CVR Parameter Stream](cvr-parameter-stream) と [CVR Texture Property Parser](cvr-texture-property-parser) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAnimatorDriver` です。
+コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAnimatorDriver` にあります。

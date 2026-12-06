@@ -1,39 +1,39 @@
 ---
-title: "CVR World Modifiers（世界规则覆盖）"
-description: "CCK 为旧场景保留的世界规则覆盖组件。它在 Add Component 菜单中隐藏，游戏也不会加载它。"
+title: "CVR World Modifiers"
+description: "CCK 为兼容旧场景而保留的世界设置覆盖组件，在 Add Component 菜单中隐藏，游戏不会加载该组件。"
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-CVR World Modifiers 是一个旧版组件，用来覆盖世界中的语音范围、移动和权限设置。CCK 保留这个类，以便反序列化旧场景。它已从 Add Component 菜单中隐藏，游戏中也没有对应的运行时组件。请在 [CVR World](cvr-world) 上设置相应选项。
+CVR World Modifiers 过去用于覆盖世界的语音距离、移动和权限设置。CCK 仍保留此类，以便旧场景能够反序列化，但组件已从 Add Component 菜单中隐藏，游戏中也没有对应的运行时实现。需要调整这些设置时，可在 [CVR World](cvr-world) 上配置相应选项。
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="未列入白名单" variant="caution" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | 语音开始衰减的距离，范围为 1 到 5。 |
-| `voiceCommsMaxDistance` | `float` | `10` | 语音衰减结束的距离，范围为 3 到 50。 |
-| `baseMovementSpeed` | `float` | `2` | 基础行走速度。 |
-| `jumpHeight` | `float` | `1` | 跳跃高度。 |
-| `disableJumping` | `bool` | `false` | 禁止跳跃。 |
-| `disableFlight` | `bool` | `false` | 禁止飞行。 |
-| `disableTeleportRequests` | `bool` | `false` | 禁止传送请求。 |
-| `disableProps` | `bool` | `false` | 禁用道具。 |
-| `newtonEnabled` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
-| `autoRegisterFlavors` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
-| `useGameObjectRegistry` | `bool` | `false` | 位于 Newton Runtime 分组下。 |
+| `voiceCommsMinDistance` | `float` | `1.5` | 语音开始衰减时的距离，可设为 1 至 5。 |
+| `voiceCommsMaxDistance` | `float` | `10` | 语音衰减结束时的距离，可设为 3 至 50。 |
+| `baseMovementSpeed` | `float` | `2` | 玩家的基础步行速度。 |
+| `jumpHeight` | `float` | `1` | 玩家跳跃的高度。 |
+| `disableJumping` | `bool` | `false` | 让玩家无法跳跃。 |
+| `disableFlight` | `bool` | `false` | 让玩家无法飞行。 |
+| `disableTeleportRequests` | `bool` | `false` | 停用传送请求。 |
+| `disableProps` | `bool` | `false` | 在世界中禁用道具。 |
+| `newtonEnabled` | `bool` | `false` | 归入 Newton Runtime 分组。 |
+| `autoRegisterFlavors` | `bool` | `false` | 归入 Newton Runtime 分组。 |
+| `useGameObjectRegistry` | `bool` | `false` | 归入 Newton Runtime 分组。 |
 
-## 运行方式
+## 运行机制 [#behaviour]
 
-这个类带有 `[AddComponentMenu("")]`，因此你无法在当前版本的 CCK 中通过菜单添加它。游戏文件中没有 `CVRWorldModifiers`，内容过滤器也没有对应的规则，所以上述数值在游戏中都不生效。
+此类使用了 `[AddComponentMenu("")]`，因此当前版本的 CCK 无法通过菜单添加该组件。游戏文件中没有 `CVRWorldModifiers`，内容过滤器也没有对应规则，所以上述设置在游戏中均不生效。
 
-## 相关组件
+## 相关组件 [#related]
 
-另见 [CVR World](cvr-world)、[Gravity Zone](gravity-zone) 和 [Fluid Volume](fluid-volume)。
+另可参阅 [CVR World](cvr-world)、[Gravity Zone](gravity-zone) 和 [Fluid Volume](fluid-volume)。
 
-## 源代码
+## 实现 [#source]
 
-该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWorldModifiers`。
+类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWorldModifiers`。

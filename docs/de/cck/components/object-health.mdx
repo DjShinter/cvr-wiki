@@ -1,90 +1,90 @@
 ---
 title: "Object Health"
-description: "Gibt einem GameObject Lebenspunkte, Rüstung und Schild, damit Damage-Komponenten ihm Schaden zufügen können. Unterstützt Regeneration, Respawns und Schadenszahlen."
+description: "Gibt einem GameObject Lebenspunkte, Rüstung und Schild, damit es Schaden durch die Komponente Damage erleiden kann. Unterstützt Regeneration, Respawns und Schadenszahlen."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Mit Object Health kann ein Objekt Schaden nehmen, etwa eine Zielscheibe, eine Kiste oder ein zerstörbares Prop. Schaden kommt von [Damage](damage)-Komponenten, und das Objekt kann sich regenerieren. Sobald seine Lebenspunkte auf null sinken, fällt es aus. Mit Down Behavior legst du fest, was danach passiert, etwa ob das Objekt zerstört wird oder nach einer Wartezeit oder zu einem Rundenwechsel respawnt.
+Mit der Komponente Object Health können beliebige Objekte wie Zielscheiben, Kisten oder zerstörbare Props Schaden durch die Komponente [Damage](damage) erleiden und sich wieder regenerieren. Sinken die Lebenspunkte auf null, fällt das Objekt aus. Die Einstellung Down Behavior legt fest, ob das Objekt anschließend zerstört wird oder etwa nach einer Wartezeit, zu Rundenbeginn oder am Rundenende respawnt.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-`ObjectHealth` erbt von der CCK-Basisklasse `Health` (`ABI.CCK.Scripts.Health`), die auch das [Combat System](combat-system) für Spieler verwendet. Die folgenden Felder für Lebenspunkte, Rüstung, Schild, Regeneration und UI stammen aus `Health`.
+Der Typ `ObjectHealth` leitet sich von der CCK-Basisklasse `Health` (`ABI.CCK.Scripts.Health`) ab, die im [Combat System](combat-system) auch für Spieler zum Einsatz kommt. Die unten beschriebenen Felder für Lebenspunkte, Rüstung, Schild, Regeneration und Anzeige übernimmt die Komponente aus `Health`.
 
-## Lebenspunkte, Rüstung und Schild
+## Lebenspunkte, Rüstung und Schild [#health-armor-and-shield]
 
 | Name | Standardwert | Beschreibung |
 |------|--------------|--------------|
-| `referenceID` | neue GUID | Wird in `Reset()` erzeugt. Beim Laden ersetzt das Spiel sie durch eine eigene ID für die jeweilige Instanz. |
-| `healthBaseAmount` | `100` | Lebenspunkte beim Start und nach einem Respawn. |
-| `healthMaxAmount` | `100` | Maximale Lebenspunkte. |
-| `healthRegenerationDelay` | `0` | Wartezeit in Sekunden zwischen dem letzten Schaden und dem Beginn der Regeneration. |
-| `healthRegenerationRate` | `0` | Lebenspunkte pro Sekunde. `0` deaktiviert die Regeneration. |
-| `healthRegenerationCap` | `0` | Bei diesem Wert endet die Regeneration. |
-| `armorBaseAmount`, `armorMaxAmount` | `0` | Start- und Höchstwert für die Rüstung, wie bei den Lebenspunkten. |
-| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regeneration der Rüstung. |
-| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Start- und Höchstwert für den Schild, wie bei den Lebenspunkten. |
-| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regeneration des Schilds. |
+| `referenceID` | neue GUID | Die in `Reset()` erzeugte GUID wird beim Laden durch eine spielseitig vergebene ID für die jeweilige Instanz ersetzt. |
+| `healthBaseAmount` | `100` | Anzahl der Lebenspunkte zu Beginn und nach jedem Respawn. |
+| `healthMaxAmount` | `100` | Höchstzahl der Lebenspunkte. |
+| `healthRegenerationDelay` | `0` | Zeit in Sekunden, die nach dem letzten erlittenen Schaden bis zur Regeneration verstreicht. |
+| `healthRegenerationRate` | `0` | Pro Sekunde wiederhergestellte Lebenspunkte, wobei `0` die Regeneration deaktiviert. |
+| `healthRegenerationCap` | `0` | Wert, bis zu dem sich Lebenspunkte regenerieren. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Grund- und Höchstwert der Rüstung nach demselben Prinzip wie bei den Lebenspunkten. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Wartezeit, Rate und Obergrenze für die Regeneration der Rüstung. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Grund- und Höchstwert des Schilds nach demselben Prinzip wie bei den Lebenspunkten. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Wartezeit, Rate und Obergrenze für die Regeneration des Schilds. |
 
-Alle diese Werte sind vom Typ `float`. Die Regeneration läuft nur, solange das Objekt noch nicht ausgefallen ist.
+Für diese Werte gilt der Typ `float`. Das Objekt regeneriert sich nur außerhalb des Ausfallzustands.
 
-## Schadenszahlen (UI)
+## Anzeige von Schadenszahlen [#damage-numbers-ui]
 
-Diese Felder kamen mit CCK 4.0.2 hinzu.
-
-| Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `enableDamageNumbers` | `bool` | `false` | Zeigt bei jedem verursachten Schaden eine schwebende Zahl an der Trefferposition an. |
-| `customDamageNumbers` | `bool` | `false` | Erstellt für das Objekt ein eigenes Partikelsystem für Schadenszahlen, das die folgende Zifferntextur und die folgenden Farben verwendet. |
-| `damageNumberSheet` | `Texture2D` | keine | Zifferntextur. Beispiele findest du im CCK als `numbers.png` und `numbers_alternative.png` in `Assets/CVR.CCK/Assets/Textures/`. |
-| `damageColor` | `Color` | Rot | Farbe für Schaden. |
-| `healingColor` | `Color` | Grün | Farbe für Heilung (negativen Schaden). |
-
-## Verhalten beim Ausfall
+Die Felder zur Anzeige von Schadenszahlen gibt es seit CCK 4.0.2.
 
 | Name | Typ | Standardwert | Beschreibung |
 |------|-----|--------------|--------------|
-| `downBehavior` | `DownBehavior` | `Destroy` | Legt fest, was passiert, wenn die Lebenspunkte auf null sinken. |
-| `respawnTime` | `float` | `10` | Wartezeit in Sekunden bis zum Respawn bei `RespawnAfterTime`. |
-| `respawnPoint` | `Transform` | keiner | Position, an die sich das Objekt beim Respawn bewegt. Bleibt das Feld leer, behält es seine Position. |
-| `connectedGameInstance` | `GameInstanceController` | keiner | Für Optionen nötig, die sich nach Spiel oder Runde richten. |
+| `enableDamageNumbers` | `bool` | `false` | Blendet bei jedem Schadensereignis eine schwebende Zahl an der Trefferposition ein. |
+| `customDamageNumbers` | `bool` | `false` | Erzeugt für dieses Objekt ein Partikelsystem, das die Schadenszahlen mit der unten angegebenen Zifferntextur und den zugehörigen Farben darstellt. |
+| `damageNumberSheet` | `Texture2D` | keine | Zifferntextur für die Anzeige. Das CCK enthält die Beispiele `numbers.png` und `numbers_alternative.png` im Ordner `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | Rot | Anzeigefarbe bei Schaden. |
+| `healingColor` | `Color` | Grün | Anzeigefarbe bei Heilung (negativer Schaden). |
+
+## Verhalten beim Ausfall [#down-behaviour]
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `downBehavior` | `DownBehavior` | `Destroy` | Verhalten, nachdem die Lebenspunkte auf null gesunken sind. |
+| `respawnTime` | `float` | `10` | Zeit in Sekunden, die bei `RespawnAfterTime` bis zum Respawn vergeht. |
+| `respawnPoint` | `Transform` | keiner | Zielposition beim Respawn. Ohne Angabe bleibt das Objekt an seiner bisherigen Position. |
+| `connectedGameInstance` | `GameInstanceController` | keiner | Erforderlicher Controller für Optionen, die an den Verlauf einer Runde oder eines Spiels gekoppelt sind. |
 
 | `DownBehavior` | Wirkung |
 |----------------|---------|
-| `Destroy` (0) | Zerstört das GameObject, sobald `Respawn()` ausgeführt wird. In diesem Modus erfolgt kein automatischer Aufruf. Rufe `Respawn()` daher selbst auf, etwa aus `downEvent`. |
-| `RespawnAfterTime` (1) | Respawnt `respawnTime` Sekunden nach dem Ausfall. |
-| `RespawnOnRoundStart` (2) | Respawnt, wenn der verbundene Controller eine Runde startet. |
-| `RespawnOnRoundEnd` (3) | Respawnt am Ende einer Runde. |
-| `RespawnOnGameStart` (4) | Respawnt zu Spielbeginn. |
-| `RespawnOnGameEnd` (5) | Respawnt am Spielende. |
-| `Manual` (6) | Respawnt nur, wenn du `Respawn()` aufrufst. |
+| `Destroy` (0) | Das GameObject wird beim Aufruf von `Respawn()` zerstört. Da der Aufruf in diesem Modus nicht automatisch erfolgt, muss `Respawn()` ausdrücklich aufgerufen werden, etwa über `downEvent`. |
+| `RespawnAfterTime` (1) | Respawn nach Ablauf von `respawnTime` Sekunden ab dem Ausfall. |
+| `RespawnOnRoundStart` (2) | Respawn, sobald der verbundene Controller eine Runde startet. |
+| `RespawnOnRoundEnd` (3) | Respawn bei Rundenende. |
+| `RespawnOnGameStart` (4) | Respawn bei Spielbeginn. |
+| `RespawnOnGameEnd` (5) | Respawn bei Spielende. |
+| `Manual` (6) | Respawn ausschließlich bei einem ausdrücklichen Aufruf von `Respawn()`. |
 
 :::note
-Fällt das Objekt aus, wechselt es in den Ausfallzustand und löst `downEvent` aus. Der Rest passiert in `Respawn()`. Die Methode setzt Lebenspunkte, Rüstung und Schild auf ihre Startwerte zurück. Bei `Destroy` zerstört sie das GameObject, bei zeit-, runden- und spielabhängigen Optionen verschiebt sie es zu `respawnPoint`, und bei `Manual` bleibt es an Ort und Stelle erhalten. Zum Schluss löst sie `respawnEvent` aus.
+Beim Ausfall wird lediglich der Ausfallzustand gesetzt und `downEvent` ausgelöst. Alle weiteren Schritte erfolgen in `Respawn()`, das zunächst Lebenspunkte, Rüstung und Schild auf ihre Grundwerte zurücksetzt. Je nach Einstellung wird das GameObject anschließend zerstört (`Destroy`), bei zeit-, runden- oder spielabhängigen Optionen an `respawnPoint` versetzt oder bei `Manual` an seiner bisherigen Position belassen. Abschließend löst die Methode `respawnEvent` aus.
 :::
 
-## Ereignisse
+## Ereignisse [#events]
 
 | Name | Zeitpunkt |
 |------|-----------|
-| `downEvent` | Die Lebenspunkte sind auf null gesunken. |
-| `respawnEvent` | Das Objekt ist respawnt. |
+| `downEvent` | Beim Absinken der Lebenspunkte auf null. |
+| `respawnEvent` | Nach dem Respawn des Objekts. |
 
-Auf `Health` gibt es außerdem `damageReceivedEvent`. Dieses Ereignis ist im Inspector ausgeblendet und wird ausgelöst, wenn das Objekt Schaden mit einem positiven Wert erleidet. Alle drei Ereignisse durchlaufen die UnityEvent-Prüfungen des Inhaltsfilters.
+Zu `Health` gehört außerdem das im Inspector ausgeblendete Ereignis `damageReceivedEvent`, das das Spiel auslöst, sobald das Objekt Schaden mit einem positiven Wert erleidet. Der Inhaltsfilter prüft alle drei Ereignisse nach seinen Regeln für UnityEvents.
 
-## Methoden
+## Methoden [#methods]
 
 | Name | Beschreibung |
 |------|--------------|
-| `Respawn()` | Lässt das Objekt wie oben beschrieben respawnen. Rufe die Methode über ein [CVR Interactable](cvr-interactable) oder ein UnityEvent auf. |
+| `Respawn()` | Führt den oben beschriebenen Respawn aus und lässt sich über ein [CVR Interactable](cvr-interactable) oder ein UnityEvent aufrufen. |
 
-## Hinweise
+## Hinweise [#notes]
 
-`Damage` kann das Objekt nur über einen Collider erreichen, entweder per Trigger-Kontakt oder durch eine Partikelkollision. Achte darauf, dass das Objekt einen Collider hat. Das Spiel registriert auch den eigenen `Collider` des Objekts, damit Raycasts eines [CVR Damage Raycaster](cvr-damage-raycaster) Treffer zuordnen können.
+Damit `Damage` das Objekt per Trigger-Kontakt oder Partikelkollision erreichen kann, ist ein Collider erforderlich. Das Spiel nimmt auch den eigenen `Collider` des Objekts in seinen Index auf, damit ein [CVR Damage Raycaster](cvr-damage-raycaster) das Objekt bei einem Raycast-Treffer findet.
 
-Jeder Client wendet den Schaden lokal an.
+Der Schaden wird auf jedem Client lokal angewendet.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Für Respawns zu Beginn oder Ende eines Spiels oder einer Runde brauchst du einen [Game Instance Controller](game-instance-controller). Der Code liegt in `ABI.CCK.Components.ObjectHealth` und `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.
+Respawns zu Beginn oder am Ende einer Runde oder eines Spiels setzen einen [Game Instance Controller](game-instance-controller) voraus. Die beteiligten Typen sind `ABI.CCK.Components.ObjectHealth` und `ABI.CCK.Scripts.Health` in `Assembly-CSharp.dll`.

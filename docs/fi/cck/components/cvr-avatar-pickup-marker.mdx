@@ -1,43 +1,43 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Vanhentunut avatarin esittelypiste, jonka peli toteuttaa nykyään CVR Content Placard -komponentilla. Käytä uusissa maailmoissa CVR Content Placard -komponenttia."
+description: "Vanhentunut avatarin esittelypiste, joka toimii pelissä CVR Content Placard -komponentin kautta. Käytä uusissa maailmoissa CVR Content Placard -komponenttia."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker merkitsee maailmaan paikan, jossa pelaajat voivat esikatsella avataria ja vaihtaa siihen. CCK 4.0.2:sta lähtien komponentti on merkitty vanhentuneeksi. Sen korvaa [CVR Content Placard](cvr-content-placard), jota peli käyttää myös vanhojen esittelypisteiden taustalla.
+CVR Avatar Pickup Marker osoittaa maailmassa paikan, jossa pelaajat voivat esikatsella avataria ja ottaa sen käyttöön. CCK 4.0.2:ssa komponentti merkittiin vanhentuneeksi, ja sen korvasi [CVR Content Placard](cvr-content-placard), jolla peli toteuttaa myös vanhat esittelypisteet.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Sallittu maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Tila
+## Komponentin tila [#status]
 
-CCK 4.0.2 piilottaa komponentin Add Component -valikosta kommentilla ”Deprecated, use CVRContentPlacard instead”. Sama varoitus näkyy Inspectorissa **Convert to CVRContentPlacard** -painikkeen vieressä. Kun painat painiketta, CCK lisää `CVRContentPlacard`-komponentin tai käyttää valmiiksi lisättyä komponenttia, asettaa arvon `contentType = Avatar`, kopioi saman GUID-tunnisteen ja poistaa merkin. Voit kumota muunnoksen tai tehdä sen usealle objektille kerralla.
+CCK 4.0.2 piilottaa komponentin Add Component -valikosta. Koodin kommentti ”Deprecated, use CVRContentPlacard instead” kertoo korvaavasta komponentista, ja sama varoitus näkyy Inspectorissa **Convert to CVRContentPlacard** -painikkeen vieressä. Kun painiketta napsautetaan, CCK lisää `CVRContentPlacard`-komponentin tai käyttää objektilla jo olevaa komponenttia, asettaa arvon `contentType = Avatar`, siirtää GUID-tunnisteen sellaisenaan ja poistaa vanhan komponentin. Muunnoksen voi kumota, ja sen voi tehdä usealle objektille kerralla.
 
-Jo sijoitetut merkit toimivat edelleen. Peli lisää `Start`-metodissa samalle GameObjectille `CVRContentPlacard`-komponentin, asettaa tyypiksi `PlacardContentType.Avatar` ja käyttää tunnisteena arvoa `avatarGuid`. Se välittää kaikki metodikutsut tälle komponentille.
+Maailmaan jo lisätyt esittelypisteet toimivat edelleen, sillä peli lisää `Start`-metodissa samalle GameObjectille `CVRContentPlacard`-komponentin, asettaa sen tyypiksi `PlacardContentType.Avatar` ja käyttää tunnisteena kentän `avatarGuid` arvoa. Peli ohjaa kaikki vanhan komponentin metodikutsut uudelle komponentille.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Kuvaus |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | Näytettävän avatarin GUID-tunniste. |
+| `avatarGuid` | `string` | Esittelypisteessä näytettävän avatarin GUID-tunniste. |
 
-## Metodit
+## Metodit [#methods]
 
 | Metodi | Kuvaus |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Avaa avatarin tietosivun päävalikossa (sisältökortin `OpenDetails()`). |
-| `ChangeAvatar()` | Vaihtaa paikallisen pelaajan avatarin kortilla näkyvään avatariin (sisältökortin `PrimaryAction()`). |
-| `TrySetGuid(string)` | Asettaa sisältökortin näyttämään toista avataria. Palauttaa metodin `TrySetContent` tuloksen. Käytettävissä vain pelin luokassa. |
-| `SetGuid(string)` | Vanha metodi, joka kutsuu metodia `TrySetGuid` palauttamatta sen tulosta. |
+| `ShowAvatarDetailsPage()` | Avaa päävalikkoon avatarin tietosivun kutsumalla sisältökortin metodia `OpenDetails()`. |
+| `ChangeAvatar()` | Ottaa paikalliselle pelaajalle käyttöön kortilla näkyvän avatarin kutsumalla sisältökortin metodia `PrimaryAction()`. |
+| `TrySetGuid(string)` | Vaihtaa sisältökortilla näytettävän avatarin ja palauttaa metodin `TrySetContent` tuloksen. Metodi on käytettävissä vain pelin luokassa. |
+| `SetGuid(string)` | Vanha metodi, joka välittää kutsun metodille `TrySetGuid` palauttamatta sen tulosta. |
 
-:::tip[Tietosivun avaamisen aikaraja]
-Sisältökortti voi avata tietosivun enintään kerran kolmessa sekunnissa. Sama aikaraja koskee kaikkia sisältökortteja ja merkkejä yhteisesti.
+:::tip[Tietosivujen avaamisväli]
+Sisältökorttien tietosivut voi avata enintään kerran kolmessa sekunnissa, sillä kaikilla sisältökorteilla ja esittelypisteillä on yhteinen aikaraja.
 :::
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) ja [CVR Portal Marker](cvr-portal-marker).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRAvatarPickupMarker` tiedostossa `Assembly-CSharp.dll` ja `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` tiedostossa `Assembly-CSharp-Editor.dll`.
+Luokka `ABI.CCK.Components.CVRAvatarPickupMarker` on kokoonpanossa `Assembly-CSharp.dll` ja editoriluokka `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` kokoonpanossa `Assembly-CSharp-Editor.dll`.

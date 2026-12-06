@@ -1,16 +1,16 @@
 ---
 title: Mga Event
-description: Mga event ng Unity, physics, rendering at CVR na puwedeng tugunan ng WasmBehaviour, mga event na hindi nagti-trigger, at ang pagkakasunod ng pagpapatakbo.
+description: Mga event ng Unity, physics, pag-render at CVR na maaaring tugunan ng WasmBehaviour, kasama ang mga event na hindi ipinapadala at ang pagkakasunod ng pagpapatakbo.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-Tumatanggap ng event ang WasmBehaviour kapag may instance method ito na kapangalan ng value sa enum na `UnityEvents` o `GameEvents`. Hinahanap ng build ang mga method na ito gamit ang reflection. Ang mga event na dinefine mo lang ang ipinapadala sa script mo. Stub lang ang anim na event ng Unity, kaya hindi sila nagti-trigger. Nagdagdag ang CVR ng mga event pagkatapos ng bawat phase (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`). Tumatakbo ang mga ito kapag natapos na ng lahat ng Unity at CVR script ang katumbas na phase.
+Tumatanggap ng event ang WasmBehaviour kung may instance method itong kapangalan ng isang value sa enum na `UnityEvents` o `GameEvents`. Sa build, hinahanap ang mga method na ito gamit ang reflection, kaya mga event lamang na may katumbas na method ang ipinapadala sa script. Mga stub ang anim na event ng Unity kaya hindi kailanman ipinapadala ang mga ito. May mga event din ang CVR pagkatapos ng phase (`PostUpdate`, `PostLateUpdate` at `PostFixedUpdate`), na tumatakbo kapag natapos na ng lahat ng script ng Unity at CVR ang katumbas na phase.
 
-## Paano hinahanap ang mga method
+## Pagtukoy sa mga method ng event [#how-detection-works]
 
-Kapag nagbi-build ang CCK, iniisa-isa ng `WasmBuildProcessor.ScanForUnityEvents` at `ScanForGameEvents` ang mga value sa enum na `UnityEvents` at `GameEvents` para maghanap ng method na kapangalan ng bawat isa.
+Sa pag-build ng CCK, sinusuri ng `WasmBuildProcessor.ScanForUnityEvents` at `ScanForGameEvents` ang bawat value sa enum na `UnityEvents` at `GameEvents` upang maghanap ng method na kapangalan nito.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,58 +20,58 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Galing ang code sa `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). Pangalan lang ang batayan ng pagtutugma, at nakamarka itong TODO sa source. Nakikita ng scanner ang mga public at private na method. Dahil walang check sa mga type ng parameter, puwedeng makatanggap sa runtime ng maling argument ang method na tama ang pangalan pero mali ang parameter. Sundin nang eksakto ang mga signature sa ibaba.
+Mula sa `WasmBuildProcessor` (`ScanForUnityEvents` at `ScanForGameEvents`) ang code sa itaas. Gaya ng nakasaad sa TODO sa source, pangalan lamang ang batayan ng pagtutugma. Natutukoy ng scanner ang mga public at private na method, pero hindi nito sinusuri ang mga type ng parameter. Dahil dito, puwedeng makatanggap ang isang method ng mga argument na hindi tugma sa mga parameter nito kahit tama ang pangalan. Gamitin nang eksakto ang mga signature sa ibaba.
 
-Nasa bawat `WasmBehaviourInfo.definedEvents` ang bitmask ng mga nahanap na event. Pinagsasama ang `definedGameEvents` ng lahat ng behaviour sa root ng content at nilalagay ito sa `WasmVMAnchor.definedGameEvents`. Sa pag-set up ng VM, nag-subscribe lang ang `WasmVM.InitializeEvents` sa mga delegate ng `WasmGameEvents` na nasa pinagsamang set. Nagkakabit lang ang `WasmRuntimeBehaviour` ng mga component na `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) para sa mga event ng Unity na ini-implement ng behaviour. Walang dagdag na trabaho sa runtime para sa mga event na hindi mo ginagamit.
+Iniimbak ang bitmask ng mga natukoy na event sa bawat `WasmBehaviourInfo.definedEvents`. Pinagsasama naman ang mga `definedGameEvents` ng lahat ng behaviour sa root ng content sa `WasmVMAnchor.definedGameEvents`. Kapag sine-set up ang VM, nagsu-subscribe ang `WasmVM.InitializeEvents` sa mga delegate lamang ng `WasmGameEvents` na kabilang sa pinagsamang set. Nagkakabit naman ang `WasmRuntimeBehaviour` ng mga component na `BaseEventForwarder` (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) para lamang sa mga event ng Unity na sinusuportahan ng behaviour. Sa ganitong paraan, walang dagdag na trabaho sa runtime para sa mga event na hindi ginagamit.
 
-## Mga event sa lifecycle ng Unity
+## Mga event sa lifecycle ng Unity [#unity-lifecycle-events]
 
-| Event | Signature | Tala |
+| Event | Signature | Mga tala |
 | --- | --- | --- |
-| `Awake` | `void Awake()` | Bago ang `Start`. |
-| `Start` | `void Start()` | Pagkatapos ibalik ang na-serialize na state. |
-| `Update` | `void Update()` | Bawat frame. |
-| `LateUpdate` | `void LateUpdate()` | Pagkatapos ng mga animation. |
-| `FixedUpdate` | `void FixedUpdate()` | Physics step. Sa CVR, nakaayon ang `Time.fixedDeltaTime` sa refresh rate ng display (30 hanggang 144 Hz). Kaya puwedeng mag-iba ang rate, pero pare-pareho ang time step. |
-| `OnEnable` | `void OnEnable()` | Kapag na-enable ang behaviour. |
-| `OnDisable` | `void OnDisable()` | Kapag na-disable ang behaviour. |
-| `OnDestroy` | `void OnDestroy()` | Bago alisin ang behaviour. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Bago kunin ang snapshot ng state. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Pagkatapos ibalik ang state. |
+| `Awake` | `void Awake()` | Tinatawag bago ang `Start`. |
+| `Start` | `void Start()` | Tinatawag kapag naibalik na ang na-serialize na state. |
+| `Update` | `void Update()` | Tinatawag sa bawat frame. |
+| `LateUpdate` | `void LateUpdate()` | Tinatawag pagkalipas ng mga animation. |
+| `FixedUpdate` | `void FixedUpdate()` | Tinatawag sa physics step. Inaayon ng CVR ang `Time.fixedDeltaTime` sa refresh rate ng display (30 hanggang 144 Hz), kaya nag-iiba ang rate pero pare-pareho ang time step. |
+| `OnEnable` | `void OnEnable()` | Tinatawag sa pag-enable ng behaviour. |
+| `OnDisable` | `void OnDisable()` | Tinatawag sa pag-disable ng behaviour. |
+| `OnDestroy` | `void OnDestroy()` | Tinatawag bago alisin ang behaviour. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Tinatawag bago kunin ang snapshot ng state. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Tinatawag kapag naibalik na ang state. |
 
-### Mga event pagkatapos ng phase
+### Mga event pagkatapos ng phase [#post-phase-events]
 
 | Event | Signature | Paglalarawan |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Tumatakbo kapag tapos na ang lahat ng tawag sa `Update` sa Unity at sa scene. |
-| `PostLateUpdate` | `void PostLateUpdate()` | Tumatakbo pagkatapos ng lahat ng tawag sa `LateUpdate`, kasama ang lokal na Avatar IK at Network IK. Dito pinakamainam kunin ang huling pose ng manlalaro. |
-| `PostFixedUpdate` | `void PostFixedUpdate()` | Tumatakbo pagkatapos ng lahat ng tawag sa `FixedUpdate`. |
+| `PostUpdate` | `void PostUpdate()` | Tumatakbo kapag natapos na ang lahat ng tawag sa `Update` sa Unity at sa scene. |
+| `PostLateUpdate` | `void PostLateUpdate()` | Tumatakbo kapag tapos na ang lahat ng tawag sa `LateUpdate`, kasama ang lokal na Avatar IK at Network IK, kaya dito pinakamainam kunin ang huling pose ng manlalaro. |
+| `PostFixedUpdate` | `void PostFixedUpdate()` | Tumatakbo kapag tapos na ang lahat ng tawag sa `FixedUpdate`. |
 
-Dagdag ito ng CVR para makatakbo ang WASM script kapag tapos na ang lahat ng iba pang gawain sa phase. May isang dapat tandaan kapag additive ang mga scene. Nasa [Pagkakasunod ng pagpapatakbo](#execution-order) ang paliwanag.
+Idinagdag ng CVR ang mga event na ito para makakilos ang WASM script kapag tapos na ang lahat ng iba pang gawain sa phase. May isang pagbubukod para sa mga additive na scene na ipinaliliwanag sa [Pagkakasunod ng pagpapatakbo](#execution-order).
 
-## Mga event ng physics
+## Mga event sa physics [#physics-events]
 
-| Event | Signature | Tala |
+| Event | Signature | Mga tala |
 | --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D trigger. Ang `other` ang collider na pumasok. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Bawat frame habang nasa loob. |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Pagpasok sa isang 3D trigger, kung saan `other` ang pumapasok na collider. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Tinatawag sa bawat frame habang nasa loob ng trigger ang collider. |
 | `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
-| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | Bersiyong 2D. |
+| `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | Katumbas na event para sa 2D. |
 | `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
 | `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Pagbangga ng mga solid na collider sa 3D. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Pagdikit ng mga solid na collider sa 3D. |
 | `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
 | `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
-| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | Bersiyong 2D. |
+| `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | Katumbas na event para sa 2D. |
 | `OnCollisionStay2D` | `void OnCollisionStay2D(Collision2D c)` | |
 | `OnCollisionExit2D` | `void OnCollisionExit2D(Collision2D c)` | |
 | `OnParticleTrigger` | `void OnParticleTrigger()` | |
 | `OnParticleCollision` | `void OnParticleCollision(GameObject other)` | |
-| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Character controller. |
+| `OnControllerColliderHit` | `void OnControllerColliderHit(ControllerColliderHit hit)` | Para sa character controller. |
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## Mga event sa pag-render
+## Mga event sa pag-render [#rendering-events]
 
 | Event | Signature |
 | --- | --- |
@@ -84,7 +84,7 @@ Dagdag ito ng CVR para makatakbo ang WASM script kapag tapos na ang lahat ng iba
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## Mga event ng mouse
+## Mga event ng mouse [#mouse-events]
 
 | Event | Signature |
 | --- | --- |
@@ -96,9 +96,9 @@ Dagdag ito ng CVR para makatakbo ang WASM script kapag tapos na ang lahat ng iba
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-Kilala ng CCK ang mga pangalang ito, pero walang ipinapadalang ganitong event ang kasalukuyang build ng laro sa anumang uri ng content, sa desktop man o sa VR. Sa component lang na nag-i-implement ng `OnMouse*` ipinapadala ng Unity ang mga mensaheng ito. Sa laro, walang ini-implement na ganoong method ang `WasmScripting.WasmRuntimeBehaviour` (nasa `Assembly-CSharp.dll`) at wala rin itong event forwarder para sa mga iyon. Para tumugon sa pag-click, basahin ang `CVRInput.InteractRight` at `CVRInput.GripRight` at mag-raycast mula sa view (may halimbawa sa [Gabay sa Pag-script ng Prop](prop-scripting.md#raycasting-from-a-prop)). Puwede ka ring gumamit ng `CVRInteractable` o UI na `Button` na tumatawag sa method na may `[ExternallyVisible]`. Tingnan ang [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md).
+Kinikilala ng CCK ang mga pangalang ito, pero hindi ipinapadala ng kasalukuyang build ng laro ang mga event na ito sa anumang uri ng content, sa desktop man o sa VR. Sa component lamang na may katumbas na method ipinapadala ng Unity ang mga mensaheng `OnMouse*`, samantalang walang ganoong method o event forwarder ang `WasmScripting.WasmRuntimeBehaviour` ng laro (nasa `Assembly-CSharp.dll`). Para tumugon sa pag-click, basahin ang `CVRInput.InteractRight` at `CVRInput.GripRight` at mag-raycast mula sa view (tingnan ang [Gabay sa pag-script para sa mga prop](prop-scripting.md#raycasting-from-a-prop)). Puwede ring gumamit ng `CVRInteractable` o ng `Button` sa UI na tumatawag sa isang method na may `[ExternallyVisible]`. Tingnan ang [Pag-redirect ng mga UnityEvent](unity-events-rewiring.md).
 
-## Mga event ng animation, audio at transform
+## Mga event ng animation, audio at transform [#animation-audio-and-transform-events]
 
 | Event | Signature |
 | --- | --- |
@@ -108,9 +108,9 @@ Kilala ng CCK ang mga pangalang ito, pero walang ipinapadalang ganitong event an
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## Mga event ng manlalaro
+## Mga event ng manlalaro [#player-events]
 
-Nagti-trigger ang mga ito para sa sinumang manlalarong dumaan sa trigger o bumangga sa object sa loob ng root ng content ng script. Iisa ang argument na natatanggap, kaya walang sinasabi ang event kung aling trigger o collider ang kasali. Kung kailangan mong malaman iyon, gamitin ang `OnTriggerEnter(Collider)` ng Unity sa mismong GameObject ng trigger at i-filter doon ang mga collider ng manlalaro.
+Ipinapadala ang mga event na ito para sa sinumang manlalarong dumaraan sa mga trigger o bumabangga sa mga object sa loob ng root ng content ng script. Iisang argument lamang ang ipinapasa, kaya hindi matutukoy mula sa event kung aling trigger o collider ang sangkot. Kung kailangan ang detalyeng iyon, gamitin ang `OnTriggerEnter(Collider)` ng Unity sa mismong GameObject ng trigger at i-filter doon ang mga collider upang makuha ang sa manlalaro.
 
 | Event | Signature |
 | --- | --- |
@@ -124,9 +124,9 @@ Nagti-trigger ang mga ito para sa sinumang manlalarong dumaan sa trigger o buman
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## Mga event ng prop
+## Mga event ng prop [#prop-events]
 
-Ipinapasa ng mga event ng prop ang handle na `Prop` pati ang `Collider` o `Collision` ng Unity. Makakatulong ito kapag puwedeng dumaan ang isang prop sa ilang trigger sa content mo.
+Sa mga event ng prop, ipinapasa ang handle na `Prop` kasama ang `Collider` o `Collision` ng Unity. Mahalaga ang impormasyong iyon dahil maaaring pumasok ang isang prop sa ilang trigger sa loob ng content.
 
 | Event | Signature |
 | --- | --- |
@@ -139,22 +139,22 @@ Ipinapasa ng mga event ng prop ang handle na `Prop` pati ang `Collider` o `Colli
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## Mga event ng portal
+## Mga event ng portal [#portal-events]
 
 | Event | Signature |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## Mga event ng networking
+## Mga event sa networking [#networking-events]
 
-| Event | Signature | Tala |
+| Event | Signature | Mga tala |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Nagti-trigger kapag nag-ulat ang game server na nagbago ang may-ari (`GSInfoHandler.OnGSInfoUpdate`). Dini-dispatch ito sa pamamagitan ng `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Sa pagpapalit lang ng may-ari ito nagti-trigger. Sa kasalukuyang build ng laro, walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()`, kaya malalaman lang ng script kung sino ang may-ari pagkatapos ng unang pagpapalit. Kung pipili ka ng client na may awtoridad o ipapasa mo ito, sundin ang pattern na gumagamit ng pinakamababang network ID sa [Networking](networking.md#authority-patterns). |
-| `OnInputReady` | `void OnInputReady()` | Nagti-trigger sa bawat input frame. Dini-dispatch ito sa pamamagitan ng `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Bago mag-dispatch, kinokopya ng host ang kasalukuyang `CVRInputStruct` sa guest memory. Sa VM ng world lang binabasa pabalik ng laro ang mga override na itinakda gamit ang `CVRInput.Set*` sa loob ng event na ito. Tingnan ang [CVRInput](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Sa mga VM lang ng world ito nagti-trigger (`gameObject.scene.buildIndex == -1`). Dini-dispatch ito sa pamamagitan ng `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`. Iisang argument ang ipinapasa rito, samantalang listahan ng mga behaviour ang gamit ng iba. Ipinapasa ito ng dispatcher sa guest sa bawat behaviour na nagdefine ng method. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Tinatawag kapag nag-ulat ng pagbabago ng may-ari ang isang update mula sa server ng laro (`GSInfoHandler.OnGSInfoUpdate`). Dini-dispatch ang event sa pamamagitan ng `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Sa pagbabago lamang ng may-ari nangyayari ang event, at dahil walang aktuwal na manlalarong ibinabalik ang `Networking.GetInstanceOwner()` sa kasalukuyang build ng laro, hindi matutukoy ng script ang may-ari bago ang unang pagbabago. Para sa pagpili o pagpapalit ng client na may awtoridad, huwag gamitin ang event na ito. Gamitin ang pattern na nakabatay sa pinakamababang network ID sa [Networking](networking.md#authority-patterns). |
+| `OnInputReady` | `void OnInputReady()` | Nauulit ang event sa bawat input frame. Dini-dispatch ito sa pamamagitan ng `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`, at bago iyon ay kinokopya ng host ang kasalukuyang `CVRInputStruct` sa guest memory. Mula lamang sa VM ng world binabasa pabalik ng laro ang mga override na itinakda gamit ang `CVRInput.Set*` sa loob ng event. Tingnan ang [CVR Input](api/cvr-input.md). |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Sa mga VM ng world lamang ipinapadala ang event (`gameObject.scene.buildIndex == -1`). Dini-dispatch ito sa pamamagitan ng `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)`, na tumatanggap ng iisang argument sa halip na listahan ng mga behaviour gaya ng sa iba. Mula roon, ipinapasa ng dispatcher sa guest ang event sa bawat behaviour na nagdeklara ng method. |
 
-Ikaw mismo ang mag-subscribe sa `OnReceiveMessage` dahil hindi ito hinahanap batay sa pangalan.
+Kailangang mag-subscribe ang script sa `OnReceiveMessage` dahil hindi hinahanap ang event na ito ayon sa pangalan ng method.
 
 ```csharp
 void Start()
@@ -173,37 +173,37 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-Ipinapasa ng host ang mga natatanggap na payload sa guest export na `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`). Mula roon, tinatawag ng shim ang delegate sa itaas. Nasa [Networking](networking.md) ang iba pang detalye.
+Ipinapasa ng host ang mga dumarating na payload sa guest export na `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`), saka ito ginagawang tawag ng shim sa delegate na nasa halimbawa sa itaas. Nasa [Networking](networking.md) ang iba pang detalye.
 
-## Mga event na hindi pinapayagan
+## Mga event na tahasang hindi pinapayagan [#explicitly-disallowed-events]
 
-Mga stub na walang laman ang `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` at `OnApplicationPause(bool)` sa `WasmScripting.WasmBehaviour`, sa loob ng `#if !CVR_SCRIPTING_ENVIRONMENT`. Nagko-compile ang mga ito sa Unity, pero walang epekto ang pagdefine sa mga ito dahil hindi sila dini-dispatch sa runtime. Gamitin ang `OnEnable`, `OnDisable` at `OnDestroy` bilang mga lifecycle hook.
+Mga stub na walang ginagawa ang `OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` at `OnApplicationPause(bool)` sa `WasmScripting.WasmBehaviour`, sa loob ng `#if !CVR_SCRIPTING_ENVIRONMENT`. Bagaman nako-compile ang mga ito sa Unity, walang epekto ang pagdeklara sa mga ito dahil hindi kailanman dini-dispatch ang mga event na ito sa runtime. Gamitin ang `OnEnable`, `OnDisable` at `OnDestroy` bilang mga hook sa lifecycle.
 
-## Pagkakasunod ng pagpapatakbo
+## Pagkakasunod ng pagpapatakbo [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-Walang epekto ang attribute sa kung kailan tatakbo ang mga script mo kaugnay ng Unity o ng iba pang system ng CVR. Para sa bawat update phase at bawat event sa laro na para sa buong VM, gumagawa ang host ng iisang tawag na dala ang mga handle ng lahat ng aktibong behaviour mula sa isang set na walang takdang ayos. Ang guest runtime ang nagtatakda ng pagkakasunod-sunod ng mga behaviour sa loob ng isang VM, at hindi kasama ang runtime na iyon sa reference source. Kung kailangang mauna ang isang behaviour, ipatawag mo rito ang kasunod na behaviour.
+Hindi binabago ng attribute ang kung kailan tatakbo ang mga script kaugnay ng Unity o ng iba pang system ng CVR. Sa bawat update phase at bawat event sa laro na para sa buong VM, iisang tawag ang ipinapadala ng host, dala ang mga handle ng lahat ng aktibong behaviour mula sa set na walang takdang ayos. Sa guest runtime nakasalalay ang pagkakasunod ng mga behaviour sa loob ng iisang VM, at hindi kasama ang runtime na iyon sa source code na pinagbabatayan ng pahinang ito. Kung kailangang mauna ang isang behaviour sa isa pa, ipatawag sa unang behaviour ang pangalawa sa halip na umasa sa pagkakasunod ng pagpapatakbo.
 
-### Mga event pagkatapos ng phase at mga additive na scene
+### Mga event pagkatapos ng phase sa mga additive na scene [#post-phase-events-and-additive-scenes]
 
-Bawat scene ay may sariling pagkakasunod ng pagpapatakbo sa Unity. Kapag additive ang pag-load ng mga scene, tinatapos muna ng bawat scene ang buong phase nito bago magsimula ang kasunod.
+Itinatakda ng Unity ang pagkakasunod ng pagpapatakbo sa bawat scene. Kapag additive ang pag-load ng mga scene, tinatapos muna ng bawat scene ang buong phase bago magsimula ang kasunod na scene.
 
-| Ayos | Scene | Tumatakbo |
+| Pagkakasunod | Scene | Mga tawag |
 | --- | --- | --- |
-| 1 | Scene ng world (aktibo) | `FixedUpdate`, kasunod ang `Update`, tapos `LateUpdate` |
-| 2 | Scene ng mga remote na avatar, prop at portal (additive) | `FixedUpdate`, kasunod ang `Update`, tapos `LateUpdate` |
-| 3 | Lokal na avatar at `CVRFrameDriver` | Tiniti-trigger ng `FixedUpdate` ang `PostFixedUpdate` para sa bawat subscriber ayon sa pagkakasunod-sunod ng pag-subscribe, ng `Update` ang `PostUpdate`, at ng `LateUpdate` ang `PostLateUpdate` |
+| 1 | Aktibong scene ng world | `FixedUpdate`, kasunod ang `Update`, at pagkatapos ay `LateUpdate` |
+| 2 | Additive na scene ng mga remote na avatar, prop at portal | `FixedUpdate`, kasunod ang `Update`, at pagkatapos ay `LateUpdate` |
+| 3 | Lokal na avatar at `CVRFrameDriver` | Tiniti-trigger ng `FixedUpdate` ang `PostFixedUpdate` para sa bawat subscriber ayon sa pagkakasunod ng pag-subscribe. Tiniti-trigger naman ng `Update` ang `PostUpdate` at ng `LateUpdate` ang `PostLateUpdate`. |
 
-Mahalaga ang ayos na ito kapag kinukuha mo ang huling pose ng isang manlalaro. Sa `PostLateUpdate` lang parehong nailapat na ang lokal na Avatar IK at Network IK. Sa mga event pagkatapos ng phase mo rin dapat baguhin ang shared na state na babasahin ng isa pang scene sa susunod na frame.
+Kapag kinukuha ang huling pose ng manlalaro, mahalaga ang ayos na ito dahil sa `PostLateUpdate` lamang parehong nailapat na ang lokal na Avatar IK at Network IK. Dapat ding gamitin ang mga event pagkatapos ng phase kapag may isusulat sa shared na state na babasahin ng isa sa ibang scene sa susunod na frame.
 
-Bihirang kailanganin ito ng mga script. Kung mahalaga ang ayos na ito sa script mo, basahin din ang [dokumentasyon ng Unity tungkol sa pagkakasunod ng pagpapatakbo](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+Sa karamihan ng mga script, hindi na kailangang isaalang-alang ang ayos na ito. Kung mahalaga ito sa script, basahin ang seksiyong ito kasama ng [dokumentasyon ng Unity tungkol sa pagkakasunod ng pagpapatakbo](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Mga event na dinefine sa script at puwedeng tawagin mula sa mga UI binding ng UnityEvent
+## Mga event ng script na tinatawag mula sa UI sa pamamagitan ng UnityEvent [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Puwedeng maging target ng persistent call ang anumang public na method sa `WasmBehaviour`. Halimbawa nito ang persistent call ng `UnityEvent` sa `Button.onClick` o `Slider.onValueChanged`. Sa build, pinapalitan ang persistent call ng `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, na tumatawag sa export na `scripting_call_trigger_script_event*`. Nasa [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md) ang mga detalye. Puwede ang mga sumusunod na type ng argument.
+Anumang public na method sa `WasmBehaviour` ay puwedeng maging target ng persistent call ng `UnityEvent` sa Unity, gaya ng tawag mula sa `Button.onClick` o `Slider.onValueChanged`. Sa mismong build, binabago ang persistent call upang dumaan sa `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, na tumatawag sa export na `scripting_call_trigger_script_event*`. Nasa [Pag-redirect ng mga UnityEvent](unity-events-rewiring.md) ang mga detalye. Sinusuportahan ang mga sumusunod na type ng argument.
 
-| Type | Setter | Trigger |
+| Uri | Setter | Trigger |
 | --- | --- | --- |
 | `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject("Method")` |
 | `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt("Method")` |
@@ -211,20 +211,20 @@ Puwedeng maging target ng persistent call ang anumang public na method sa `WasmB
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Nagiging `TriggerScriptEvent("Method")` ang persistent call na walang argument.
+Kapag walang argument ang persistent call, nagiging tawag ito sa `TriggerScriptEvent("Method")`.
 
-## Source
+## Pinagmulan [#source]
 
-| Source | Laman |
+| Pinagmulan | Nilalaman |
 | --- | --- |
-| `UnityEvents` | Enum na long na may 47 flag at `[Flags]`, tig-isang bit para sa bawat event ng Unity. |
-| `GameEvents` | Enum na long na may 22 flag at `[Flags]`, tig-isang bit para sa bawat event sa laro ng CVR. |
-| `ScriptEvent` | Enum na `int` na walang flag. Ang mga value nito ang ipinapasa sa `scripting_call_event`. ID 0 hanggang 49 ang mga event ng Unity, at 200 hanggang 221 ang mga event sa laro. |
-| `WasmRuntimeBehaviour` | Mga callback ng `MonoBehaviour` ng Unity na nagpapasa ng event sa VM. |
-| `WasmVM` | `InitializeEvents`, mga method na `Call*` para sa bawat event, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
+| `UnityEvents` | Enum na long na may 47 flag at `[Flags]`, na naglalaan ng isang bit sa bawat event ng Unity. |
+| `GameEvents` | Enum na long na may 22 flag at `[Flags]`, na naglalaan ng isang bit sa bawat event ng laro ng CVR. |
+| `ScriptEvent` | Enum na `int` na walang mga flag. Ipinapasa ang mga value nito sa `scripting_call_event`. Nasa ID 0 hanggang 49 ang mga event ng Unity, at nasa 200 hanggang 221 ang mga event ng laro. |
+| `WasmRuntimeBehaviour` | Mga callback ng `MonoBehaviour` ng Unity na nagpapasa ng mga tawag sa VM. |
+| `WasmVM` | `InitializeEvents`, mga method na `Call*` na nakalaan sa bawat event, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage` at `CallOnWorldPermissionsChanged`. |
 
-Ang mga class na `*Forwarder` sa `WasmScripting.Proxies` ang mga forwarder sa engine para sa siyam na event ng Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). Ikinakabit ang mga ito ng `WasmRuntimeBehaviour` kapag kailangan.
+Ang mga class na `*Forwarder` sa `WasmScripting.Proxies` ang mga event forwarder sa panig ng engine para sa siyam na event ng Unity (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay` at `OnWillRenderObject`). Ikinakabit ng `WasmRuntimeBehaviour` ang mga ito kapag kailangan.
 
-## Kaugnay na mga pahina
+## Mga kaugnay na pahina [#related]
 
-Ipinapakita ng [Lifecycle sa Runtime](runtime-lifecycle.md) kung saan hinahanap ng VM ang bawat event export. Ipinaliliwanag ng [Mga Pahintulot](permissions.md) kung bakit puwedeng mag-throw ng `WasmAccessDeniedException` ang isang tawag sa binding sa loob ng anumang event. Para ikabit ang mga UI widget sa mga method ng script, tingnan ang [Pag-redirect ng mga Event ng Unity](unity-events-rewiring.md). Para sa gastos ng mga tawag sa loob ng event, basahin ang [Performance](performance.md).
+Inilalarawan sa [Lifecycle ng runtime](runtime-lifecycle.md) kung saan hinahanap ng VM ang export ng bawat event, habang ipinapaliwanag sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) kung bakit maaaring maglabas ng `WasmAccessDeniedException` ang tawag sa binding sa loob ng anumang event. Para ikonekta ang mga UI widget sa mga method ng script, tingnan ang [Pag-redirect ng mga UnityEvent](unity-events-rewiring.md). Para naman sa epekto sa performance ng mga tawag sa loob ng event, basahin ang [Bilis ng mga WASM script](performance.md).

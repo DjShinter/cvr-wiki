@@ -1,11 +1,11 @@
 ---
-title: "GameObject uitschakelen in je thuisinstantie"
-description: "Schakel een GameObject uit als de huidige instantie de thuisinstantie van de speler is."
+title: "Inactief GameObject in de thuisinstantie"
+description: "Een script dat een GameObject uitschakelt als de huidige instantie de thuisinstantie van de speler is."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Dit script schakelt een GameObject uit als je in je thuisinstantie bent. Koppel het object op de component bij Bound Objects onder de naam `TargetGameObject`. Bij het starten schakelt het script het object uit als `InstancesAPI.IsHomeInstance` waar is.
+Dit script schakelt een GameObject uit wanneer de speler zich in de thuisinstantie bevindt. Koppel het object in het veld Bound Objects van de component onder de naam `TargetGameObject`. Is `InstancesAPI.IsHomeInstance` waar, dan schakelt het script het gekoppelde GameObject bij het starten uit.
 
 ```lua
 

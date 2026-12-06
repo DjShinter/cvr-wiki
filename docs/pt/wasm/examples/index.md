@@ -1,23 +1,23 @@
 ---
 title: Exemplos
-description: Seis exemplos de WASM em sequência, do log ao estado em rede, além de conjuntos de exemplos para avatares, props e mundos e adaptações de UdonSharp.
+description: Seis exemplos progressivos de WASM, do registro no log à sincronização de estado pela rede, além de scripts para avatares, props e mundos e adaptações de UdonSharp.
 tags: [wasm, examples]
 sourceHash: "dd08f47778bc"
 ---
 
-Estes seis scripts independentes mostram usos comuns de WASM no ChilloutVR, desde escrever no log até compartilhar estado em rede. Você também encontra conjuntos de exemplos para avatares, props e mundos e [adaptações de UdonSharp](/wasm/examples/ports/) para quem vem do VRChat. Todos os exemplos foram feitos para o CCK 4.0.3-Preview.2-WASM.
+Os seis scripts desta página funcionam de forma independente e apresentam usos comuns de WASM no ChilloutVR, do registro no log à sincronização de estado pela rede. A página também reúne exemplos específicos para avatares, props e mundos, além de [adaptações de UdonSharp](/wasm/examples/ports/) para quem já cria conteúdo no VRChat. Todos os exemplos têm como alvo o CCK 4.0.3-Preview.2-WASM.
 
-## Como usar
+## Configuração dos exemplos [#how-to-use]
 
-1. No seu projeto do Unity com o pacote `CVR.CCK.Wasm`, adicione um `CCKWasmProjectDescriptor` à raiz do conteúdo (a raiz do mundo ou do prop).
-2. Copie o arquivo `.cs` do exemplo para a pasta `Assets/` do projeto.
-3. Adicione o componente a um GameObject desse conteúdo ou inclua o script na lista `includedScripts` do descritor.
-4. Atribua as referências serializadas no Inspector (texto TMP, botões, transforms e array de checkpoints).
-5. Gere a build pelo CCK. A build compila todos os scripts incluídos em um único módulo do conteúdo e o vincula em tempo de execução.
+1. Em um projeto do Unity com o pacote `CVR.CCK.Wasm`, adicione um `CCKWasmProjectDescriptor` à raiz do conteúdo, seja ele um mundo ou um prop.
+2. Copie o arquivo `.cs` do exemplo e coloque-o na pasta `Assets/` do projeto.
+3. Adicione o componente a um GameObject do conteúdo ou inclua o script em `includedScripts`, no descritor.
+4. No Inspector, atribua as referências serializadas, como texto TMP, botões, transforms e o array de checkpoints.
+5. Gere a build pelo CCK, que compila os scripts incluídos em um único módulo para o conteúdo e o vincula em tempo de execução.
 
-## Exemplos
+## Exemplos [#the-examples]
 
-Cada exemplo acrescenta algo ao anterior. Se você está começando a criar scripts WASM, vale a pena seguir a ordem.
+Como cada exemplo amplia o anterior, siga a ordem da tabela se estiver começando a criar scripts em WASM.
 
 | # | Exemplo | Contexto | O que demonstra |
 | --- | --- | --- | --- |
@@ -28,22 +28,22 @@ Cada exemplo acrescenta algo ao anterior. Se você está começando a criar scri
 | 05 | [Bloco de notas com armazenamento de arquivos](/wasm/examples/05-file-storage-notepad/) | mundo | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, funcionamento parcial sem permissão |
 | 06 | [Contador em rede](/wasm/examples/06-networked-counter/) | mundo | `Networking.SendMessage` e `OnReceiveMessage`, `BufferWriter` e `BufferReader`, autoridade pelo menor ID de rede, transferência com `OnPlayerJoined` e `OnPlayerLeft` |
 
-## Exemplos por contexto
+## Exemplos por contexto [#context-packs]
 
-São scripts menores, agrupados pelo tipo de conteúdo em que rodam ([Avatar](/wasm/examples/avatar/), [Prop](/wasm/examples/prop/) e [Mundo](/wasm/examples/world/)).
+Os exemplos por contexto são scripts menores, agrupados pelo tipo de conteúdo em que são executados. Há exemplos para [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) e [mundo](/wasm/examples/world/).
 
-## Adaptações de UdonSharp
+## Adaptações de UdonSharp [#udonsharp-ports]
 
-Se você está trazendo um projeto do VRChat, o [índice de adaptações](/wasm/examples/ports/) apresenta cinco pacotes da comunidade (AAChair, OpenFlight, HnFClimbing, PlayerPicker e UdonChat) e [seis trechos da documentação do VRChat](/wasm/examples/ports/snippets/) convertidos para CVR WASM, com notas sobre o que foi mantido e o que precisou mudar.
+Para migrar um projeto do VRChat, consulte o [índice de adaptações](/wasm/examples/ports/), que reúne cinco pacotes da comunidade (AAChair, OpenFlight, HnFClimbing, PlayerPicker e UdonChat) e [seis trechos da documentação do VRChat](/wasm/examples/ports/snippets/), todos adaptados para CVR WASM. As páginas indicam o que foi aproveitado e o que precisou mudar.
 
-## Antes de gerar a build
+## Preparação da build [#before-you-build]
 
-Confira se o pacote `CVR.CCK.Wasm` foi importado. Na primeira build, o CCK baixa as ferramentas de compilação e as guarda em `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`. Assim, as próximas builds são mais rápidas.
+Confira se o projeto já tem o pacote `CVR.CCK.Wasm` importado. Na primeira build, o CCK baixa as ferramentas de compilação e as mantém em cache em `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, o que acelera as builds seguintes.
 
-Mundos e props usam conjuntos de bindings diferentes. Avatares e props compartilham o mesmo conjunto. O conjunto de mundos inclui também `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` e os tipos do Unity exclusivos de mundos (`Graphics`, `ComputeShader`, `Input`, ...). Se um módulo de prop ou avatar fizer uma chamada exclusiva de mundos, ela é substituída por uma implementação vazia que retorna um valor padrão. Na build atual do jogo, em avatares qualquer membro que faça uma verificação de acesso lança uma exceção. Por isso, a maioria das chamadas do Unity falha. Consulte os [Exemplos no contexto de avatar](/wasm/examples/avatar/) para ver os detalhes.
+Avatares e props usam o mesmo conjunto de bindings. O conjunto de mundos inclui também `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` e os tipos do Unity exclusivos de mundos (`Graphics`, `ComputeShader`, `Input`, ...). Quando um módulo de prop ou avatar faz uma chamada exclusiva de mundos, entra em ação uma implementação vazia, que apenas retorna um valor padrão. Além disso, na build atual do jogo, em avatares todo membro que verifica o acesso lança uma exceção, o que faz a maioria das chamadas do Unity falhar. A página [Exemplos no contexto de avatar](/wasm/examples/avatar/) descreve essas limitações.
 
-Todos os exemplos seguem o [modelo de permissões](/wasm/permissions/). Para escrever, o alvo precisa estar dentro do seu próprio conteúdo. Algumas chamadas também exigem um contexto de proprietário específico.
+Todos os exemplos seguem o [modelo de permissões](/wasm/permissions/). Nas operações de escrita, o alvo precisa pertencer ao mesmo conteúdo que o script, e algumas chamadas também exigem um contexto de proprietário específico.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Criação de scripts](/wasm/authoring/) explica o fluxo de trabalho, [Eventos](/wasm/events/) lista os nomes de métodos que a build procura e a [Visão geral da API](/wasm/api/) mostra onde consultar os tipos de cada exemplo.
+O guia de [criação de scripts](/wasm/authoring/) descreve o fluxo de trabalho, a referência de [eventos](/wasm/events/) lista os nomes de métodos que a build procura e a [visão geral da API](/wasm/api/) indica onde consultar os tipos usados nos exemplos.

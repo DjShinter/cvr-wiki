@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Strefa na lokalnym awatarze, która zmienia parametry zaawansowanych ustawień awatara, gdy CVR Pointer do niej wchodzi, pozostaje w niej lub z niej wychodzi."
+description: "Strefa wyzwalacza na lokalnym avatarze, która zmienia parametry Advanced Avatar Settings, gdy wskaźnik CVR Pointer wchodzi do strefy, pozostaje w niej lub ją opuszcza."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-Dodaj ten komponent do awatara, jeśli chcesz zmieniać parametr zaawansowanych ustawień awatara za pomocą wskaźnika [CVR Pointer](cvr-pointer), który znajdzie się w wyznaczonej strefie. Możesz ustawić jednorazowe nadpisanie wartości lub osobne listy zadań na wejście, wyjście i czas przebywania wskaźnika w strefie.
+Komponent dodaje do avatara strefę wyzwalacza, w której kontakt ze wskaźnikiem [CVR Pointer](cvr-pointer) zmienia parametr Advanced Avatar Settings (AAS). W trybie prostym wyzwalacz jednokrotnie nadpisuje wartość, a w trybie zaawansowanym wykonuje osobne listy zadań, gdy wskaźnik wchodzi do strefy, przebywa w niej lub ją opuszcza.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Dozwolone w lokalnym avatarze" variant="success" />
 
-W menu Add Component znajdziesz go pod nazwą „CVR Advanced Avatar Trigger”. Każdy GameObject może mieć tylko jeden taki komponent (`[DisallowMultipleComponent]`).
+W menu Add Component komponent występuje pod nazwą „CVR Advanced Avatar Trigger”. Do jednego obiektu GameObject można dodać tylko jeden taki komponent (`[DisallowMultipleComponent]`).
 
-## Jak gra obsługuje wyzwalacz
+## Obsługa wyzwalacza w grze [#how-the-game-runs-it]
 
-Klasa po stronie gry dziedziczy po `CVRTrigger`. W `Start` wywołuje `TriggerToContact.Create`, które wyłącza komponent wyzwalacza i dodaje do tego samego obiektu GameObject komponent `ContactReceiver`. Odbiornik działa tylko lokalnie i ma turkusowe gizmo.
+Klasa komponentu w grze dziedziczy po `CVRTrigger`. W metodzie `Start` wywołuje `TriggerToContact.Create`, które wyłącza komponent wyzwalacza i dodaje do tego samego obiektu GameObject odbiornik kontaktu `ContactReceiver`. Odbiornik działa tylko lokalnie i ma turkusowe gizmo.
 
-Jeśli GameObject ma kolider, odbiornik przejmuje jego kształt. Gra wyłącza wtedy kolider, chyba że wykryje, że inny komponent może go używać. Bez kolidera odbiornik ma kształt prostopadłościanu wyznaczonego przez `areaOffset` i `areaSize`. W obu przypadkach strefa porusza się razem z kością lub obiektem GameObject, któremu jest podporządkowana.
+Gdy obiekt GameObject ma kolider, odbiornik przejmuje jego kształt, po czym gra wyłącza kolider, chyba że wykryje, że może z niego korzystać inny komponent. W razie braku kolidera odbiornik ma kształt prostopadłościanu o przesunięciu `areaOffset` i wymiarach `areaSize`. W obu przypadkach strefa porusza się wraz z kością lub obiektem GameObject, które są względem niej nadrzędne w hierarchii.
 
-Pola `isLocalInteractable` i `isNetworkInteractable` trafiają odpowiednio do pól `allowSelf` i `allowOthers` odbiornika. Wartości z `allowedTypes` stają się jego tagami kolizji.
+Gra przypisuje wartości `isLocalInteractable` i `isNetworkInteractable` odpowiednio do pól `allowSelf` i `allowOthers` odbiornika, a wartości z `allowedTypes` wykorzystuje jako jego tagi kolizji.
 
-## Pola
+## Pola [#fields]
 
-| Nazwa | Typ | Domyślnie | Opis |
+| Nazwa | Typ | Wartość domyślna | Opis |
 |-------|-----|-----------|------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Rozmiar prostopadłościanu używanego przy braku kolidera. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Przesunięcie prostopadłościanu względem obiektu GameObject. |
-| `settingName` | `string` | | Parametr zmieniany w trybie prostym. |
-| `settingValue` | `float` | `0` | Wartość ustawiana w trybie prostym. |
-| `useAdvancedTrigger` | `bool` | `false` | Gdy wyłączone, jedno zadanie na wejście ustawia parametr `settingName` na `settingValue`. Gdy włączone, działają poniższe listy zadań. |
-| `isLocalInteractable` | `bool` | `true` | Twoje wskaźniki mogą aktywować wyzwalacz. |
-| `isNetworkInteractable` | `bool` | `true` | Wskaźniki innych graczy mogą aktywować wyzwalacz. |
-| `allowParticleInteraction` | `bool` | `false` | Systemy cząsteczek z komponentem `CVRPointer` mogą aktywować wyzwalacz. |
-| `allowedPointer` | `List<CVRPointer>` | pusta lista | Konkretne wskaźniki, które mogą aktywować wyzwalacz. |
-| `allowedTypes` | `string[]` | pusta tablica | Dozwolone wartości tekstowe `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | lista zadań | pusta lista | Wykonują się przy wejściu lub wyjściu wskaźnika (tryb zaawansowany). |
-| `stayTasks` | lista zadań podczas pobytu | pusta lista | Wykonują się co klatkę, dopóki wskaźnik jest w strefie (tryb zaawansowany). |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Kierunek osi, wzdłuż którego `SetFromPosition` odczytuje pozycję: `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Wymiary strefy w kształcie prostopadłościanu, gdy obiekt nie ma kolidera. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Przesunięcie strefy w kształcie prostopadłościanu względem obiektu GameObject. |
+| `settingName` | `string` | | Nazwa parametru, który wyzwalacz zmienia w trybie prostym. |
+| `settingValue` | `float` | `0` | Wartość, którą wyzwalacz przypisuje parametrowi w trybie prostym. |
+| `useAdvancedTrigger` | `bool` | `false` | Przy wyłączonej opcji jedno zadanie przy wejściu do strefy ustawia parametr wskazany w `settingName` na `settingValue`. Po włączeniu opcji wyzwalacz korzysta z poniższych list zadań. |
+| `isLocalInteractable` | `bool` | `true` | Zezwala wskaźnikom lokalnego gracza na aktywowanie wyzwalacza. |
+| `isNetworkInteractable` | `bool` | `true` | Zezwala wskaźnikom innych graczy na aktywowanie wyzwalacza. |
+| `allowParticleInteraction` | `bool` | `false` | Pozwala aktywować wyzwalacz systemom cząstek z komponentem `CVRPointer`. |
+| `allowedPointer` | `List<CVRPointer>` | pusta lista | Lista konkretnych wskaźników dopuszczonych do aktywowania wyzwalacza. |
+| `allowedTypes` | `string[]` | pusta tablica | Dozwolone ciągi znaków w polu `CVRPointer.type`. |
+| `enterTasks` / `exitTasks` | lista zadań | pusta lista | Zadania wykonywane w trybie zaawansowanym, odpowiednio gdy wskaźnik wchodzi do strefy i gdy ją opuszcza. |
+| `stayTasks` | lista zadań podczas pobytu w strefie | pusta lista | W trybie zaawansowanym wyzwalacz wykonuje te zadania w każdej klatce, dopóki wskaźnik pozostaje w strefie. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Kierunek osi, wzdłuż którego `SetFromPosition` odczytuje położenie wskaźnika. Dostępne kierunki to `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` i `ZNegative`. |
 
-Klasa `CVRTrigger` i klasy zadań po stronie gry mają również pole `settingIndex`. Gra ustala jego wartość podczas działania, a CCK go nie serializuje.
+Klasa `CVRTrigger` oraz klasy zadań mają w grze także pole `settingIndex`, którego wartość gra ustala podczas działania. CCK nie serializuje tego pola.
 
-## Zadania przy wejściu i wyjściu
+## Zadania przy wejściu do strefy i wyjściu z niej [#enter-and-exit-tasks]
 
-| Pole | Domyślnie | Opis |
+| Pole | Wartość domyślna | Opis |
 |------|-----------|------|
-| `settingName` | | Parametr docelowy. |
-| `settingValue` | `0` | Wartość używana przez `updateMethod`. |
-| `delay` | `0` | Opóźnienie wykonania zadania w sekundach. |
-| `holdTime` | `0` | Czas w sekundach, przez który wskaźnik musi pozostać w strefie przed wykonaniem zadania. |
-| `updateMethod` | `Override` | `Override` (1) ustawia wartość. `Add` (2) i `Subtract` (3) zwiększają lub zmniejszają ją o `settingValue`. `Toggle` (4) ustawia `settingValue`, gdy parametr ma wartość `0`, a w przeciwnym razie ustawia `0`. `SetFromPointer` (5) używa wartości wskaźnika. |
+| `settingName` | | Nazwa parametru, który zmienia zadanie. |
+| `settingValue` | `0` | Wartość, z której korzysta operacja wybrana w `updateMethod`. |
+| `delay` | `0` | Czas oczekiwania na wykonanie zadania, podany w sekundach. |
+| `holdTime` | `0` | Czas w sekundach, jaki wskaźnik musi spędzić w strefie, aby zadanie się wykonało. |
+| `updateMethod` | `Override` | `Override` (1) nadpisuje wartość parametru, a `Add` (2) i `Subtract` (3) odpowiednio zwiększają ją i zmniejszają o `settingValue`. `Toggle` (4) przypisuje `settingValue`, jeśli parametr ma wartość `0`, a w przeciwnym razie ustawia `0`. `SetFromPointer` (5) pobiera wartość ze wskaźnika. |
 
-## Zadania podczas pobytu w strefie
+## Zadania podczas pobytu w strefie [#stay-tasks]
 
-| Pole | Domyślnie | Opis |
+| Pole | Wartość domyślna | Opis |
 |------|-----------|------|
-| `settingName` | | Parametr docelowy. |
-| `minValue` / `maxValue` | `0` / `1` | Zakres wynikowy dla `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) przelicza pozycję wskaźnika wzdłuż `sampleDirection` na wartość z zakresu `minValue`..`maxValue`. `Add` (2) i `Subtract` (3) zwiększają lub zmniejszają wartość o `minValue` na sekundę. `SetFromDistance` (4) korzysta z odległości wskaźnika od odbiornika. `SetFromPointer` (5) używa wartości wskaźnika. |
+| `settingName` | | Nazwa parametru, który zmienia zadanie. |
+| `minValue` / `maxValue` | `0` / `1` | Granice zakresu, na który `SetFromPosition` przelicza położenie wskaźnika. |
+| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) przelicza położenie wskaźnika wzdłuż kierunku `sampleDirection` na wartość z zakresu od `minValue` do `maxValue`. `Add` (2) i `Subtract` (3) odpowiednio zwiększają i zmniejszają wartość o `minValue` na sekundę. `SetFromDistance` (4) korzysta z odległości między wskaźnikiem a odbiornikiem, a `SetFromPointer` (5) pobiera wartość ze wskaźnika. |
 
 :::note
-Przy zadaniach `Add` i `Subtract` wykonywanych podczas pobytu w strefie gra mnoży `minValue` przez `Time.deltaTime`, a `maxValue` pomija. Tempo zmiany na sekundę wpisz więc w `minValue`.
+W zadaniach `Add` i `Subtract` wykonywanych podczas pobytu wskaźnika w strefie gra mnoży `minValue` przez `Time.deltaTime` i pomija `maxValue`. Tempo zmiany wartości na sekundę podaj więc w `minValue`.
 :::
 
-## Zobacz też
+## Powiązane strony [#related]
 
-Zobacz [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) i [CVR Spawnable Trigger](cvr-spawnable-trigger).
+[CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) i [CVR Spawnable Trigger](cvr-spawnable-trigger).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` i `NAK.Contacts.TriggerToContact` w `Assembly-CSharp.dll`.
+Typy `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` i `NAK.Contacts.TriggerToContact` w `Assembly-CSharp.dll`.

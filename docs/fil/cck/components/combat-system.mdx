@@ -1,82 +1,82 @@
 ---
 title: "Combat System"
-description: "Component ng world na nagbibigay sa lokal na manlalaro ng health, armor at shield para sa PvP at PvE, kasama ang regeneration, respawn, mga numero ng damage at mga combat event."
+description: "Component para sa mga world na nagbibigay sa lokal na manlalaro ng health, armor at shield sa mga PvP at PvE mode, at namamahala sa regeneration, respawn, mga numero ng damage at mga event sa combat."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-Maglagay ng isang Combat System sa world kung gusto mong magkaroon ng health, armor at shield ang mga manlalaro. Ito ang bahala sa regeneration, respawn, mga numero ng damage at mga combat event. Gumagana ito kasama ng [Damage](damage) at [Game Instance Controller](game-instance-controller).
+Sa world na gumagamit ng health, armor at shield para sa mga manlalaro, maglagay ng isang Combat System na gagana kasama ng [Damage](damage) at [Game Instance Controller](game-instance-controller). Ang Combat System ang namamahala sa regeneration, respawn, pagpapakita ng mga numero ng damage at mga event sa combat.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Health, armor at shield
+## Health, armor at shield [#health-armor-and-shield]
 
-Nagmamana ang `CombatSystem` mula sa `Health` (`ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll`). Ito rin ang base class na ginagamit ng [Object Health](object-health), at dito galing ang lahat ng field sa table na ito.
+Nagmamana ang `CombatSystem` sa `Health` (`ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll`), na siya ring base class ng [Object Health](object-health). Mula sa base class na ito ang lahat ng field sa talahanayan.
 
 | Field | Default | Paglalarawan |
 |-------|---------|-------------|
-| `referenceID` | GUID sa `Reset()` | Read-only na identifier. Huwag mo itong i-edit. Sa runtime, pinapalitan ito ng laro ng ID ng lokal na manlalaro. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Panimulang health sa simula ng laro o round, at ang maximum na health. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Mga segundo bago magsimula ang regeneration, health kada segundo, at ang value kung saan titigil ang regeneration. |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | Panimula at maximum na armor. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Gaya ng regeneration ng health, pero para sa armor. |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Panimula at maximum na shield. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Gaya ng regeneration ng health, pero para sa shield. |
+| `referenceID` | GUID mula sa `Reset()` | Read-only na identifier na hindi dapat baguhin. Sa runtime, ang ID ng lokal na manlalaro ang ipinapalit dito ng laro. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Health sa simula ng laro o round, at ang pinakamataas na health. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Tagal ng paghihintay bago magsimula ang regeneration (sa segundo), dami ng health na naibabalik kada segundo at value na magpapatigil sa regeneration. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Panimulang armor at ang pinakamataas na armor. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Mga katumbas ng setting para sa regeneration ng health, ngunit para sa armor. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Panimulang shield at ang pinakamataas na shield. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Mga katumbas ng setting para sa regeneration ng health, ngunit para sa shield. |
 
-Magsisimula ang regeneration pagkalipas ng `delay` na segundo mula sa huling damage. Tatakbo lang ito habang hindi nakabagsak ang manlalaro at may rate na iba sa zero.
+Nagsisimula ang regeneration makalipas ang `delay` na segundo mula nang huling makatanggap ng damage ang manlalaro. Gumagana lamang ito habang wala sa down state ang manlalaro at hindi zero ang rate.
 
-## Mga numero ng damage
+## Mga numero ng damage [#damage-numbers]
 
-Nasa ilalim ng heading na `UI` ang mga field na ito. Idinagdag ang heading sa `Health` sa CCK 4.0.2.
-
-| Field | Uri | Default | Paglalarawan |
-|-------|------|---------|-------------|
-| `enableDamageNumbers` | `bool` | `false` | Nagpapakita ng lumulutang na numero sa mismong tinamaan sa tuwing may damage. |
-| `customDamageNumbers` | `bool` | `false` | Nag-i-spawn ng hiwalay na particle system para sa mga numero ng damage ng component na ito, para magamit nito ang sarili nitong digit sheet at mga kulay. |
-| `damageNumberSheet` | `Texture2D` | wala | Digit sheet na ipinapasa sa material ng particle bilang `_DamageNumberSheet`. May mga halimbawa sa `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | pula | Ipinapasa bilang `_DamageColor`. |
-| `healingColor` | `Color` | berde | Ipinapasa bilang `_HealingColor`. |
-
-Ginagamit lang ang digit sheet at ang dalawang kulay kapag naka-on ang `customDamageNumbers`.
-
-## Pangkalahatang settings at respawn
+Makikita ang mga field na ito sa ilalim ng pamagat na `UI`, na idinagdag sa `Health` sa CCK 4.0.2.
 
 | Field | Uri | Default | Paglalarawan |
 |-------|------|---------|-------------|
-| `friendlyFire` | `bool` | `false` | Puwedeng makapagdulot ng damage ang mga manlalaro sa kakampi nila. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Ang mangyayari kapag bumagsak ang manlalaro. Tingnan ang table sa ibaba. |
-| `respawnPoint` | `Transform` | wala | Target na ginagamit ng `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Ilang segundo mula sa pagbagsak ng manlalaro bago siya mag-respawn. Kapag negatibo ang value, naka-disable ang awtomatikong respawn. |
+| `enableDamageNumbers` | `bool` | `false` | Tuwing may damage, nagpapakita ng lumulutang na numero sa puntong tinamaan. |
+| `customDamageNumbers` | `bool` | `false` | Nag-i-spawn ng hiwalay na particle system upang makagamit ang component ng sarili nitong digit sheet at mga kulay para sa mga numero ng damage. |
+| `damageNumberSheet` | `Texture2D` | wala | Digit sheet na ipinapasa sa material ng particle bilang `_DamageNumberSheet`. Kasama sa `Assets/CVR.CCK/Assets/Textures/` ang mga halimbawang sheet (`numbers.png`, `numbers_alternative.png`). |
+| `damageColor` | `Color` | pula | Kulay para sa damage, na ipinapasa bilang `_DamageColor`. |
+| `healingColor` | `Color` | berde | Kulay para sa healing, na ipinapasa bilang `_HealingColor`. |
 
-May apat na value ang `RespawnBehavior`.
+Ginagamit lamang ang digit sheet at ang dalawang kulay kung naka-enable ang `customDamageNumbers`.
 
-| Value | Paano ito gumagana |
+## Mga pangkalahatang setting at respawn [#general-and-respawn]
+
+| Field | Uri | Default | Paglalarawan |
+|-------|------|---------|-------------|
+| `friendlyFire` | `bool` | `false` | Pinapayagan ang mga manlalaro na makapagdulot ng damage sa mga kakampi. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Itinatakda ang mangyayari matapos bumagsak ang manlalaro. Nasa susunod na talahanayan ang mga opsyon. |
+| `respawnPoint` | `Transform` | wala | Target na ginagamit ng `RespawnOnPoint` sa paglipat ng manlalaro. |
+| `respawnTime` | `float` | `10` | Tagal ng paghihintay, sa segundo, mula sa pagbagsak hanggang sa respawn ng manlalaro. Kapag negatibo ang value, naka-disable ang awtomatikong respawn. |
+
+Apat ang posibleng value ng `RespawnBehavior`.
+
+| Value | Resulta |
 |-------|-----------|
-| `RespawnOnWorld` (0) | Nagre-respawn ang manlalaro sa spawn point ng [CVR World](cvr-world). |
-| `RespawnOnPoint` (1) | Tine-teleport ang manlalaro sa `respawnPoint`. |
-| `RespawnInPlace` (2) | Binubuhay ang manlalaro sa mismong lugar kung saan siya bumagsak. |
-| `None` (3) | Walang awtomatikong respawn. Ikaw ang tumawag sa `RespawnIfNecessary()`. |
+| `RespawnOnWorld` (0) | Sa spawn point ng [CVR World](cvr-world) magre-respawn ang manlalaro. |
+| `RespawnOnPoint` (1) | Ite-teleport ang manlalaro sa `respawnPoint`. |
+| `RespawnInPlace` (2) | Muling mabubuhay ang manlalaro sa mismong lugar ng pagbagsak. |
+| `None` (3) | Walang awtomatikong respawn. Tahasang tawagin ang `RespawnIfNecessary()`. |
 
-Binibitawan ng manlalaro ang anumang hawak niya kapag bumagsak siya. Hindi siya makakagalaw o makakagamit ng mga interactable hanggang sa mag-respawn siya.
+Sa pagbagsak, binibitawan ng manlalaro ang anumang hawak. Makagagalaw at makagagamit lamang muli ng mga interactable ang manlalaro pagkatapos mag-respawn.
 
-## Mga event
+## Mga event [#events]
 
 | Event | Nati-trigger kapag |
 |-------|-----------|
-| `playerDownEvent` | Umabot sa 0 ang health ng lokal na manlalaro. |
-| `playerHitEvent` | Tinamaan ang lokal na manlalaro ng [Damage](damage) component. |
-| `playerRespawnEvent` | Nag-respawn ang manlalaro pagkatapos bumagsak. |
-| `playerRevitalizeEvent` | Nadagdagan ang health ng manlalaro sa paraang hiwalay sa regeneration. |
-| `playerDownedEvent` (PVP) | Ibinaba ng remote na manlalaro sa 0 ang health ng lokal na manlalaro. |
-| `downedAnotherPlayerEvent` (PVP) | Ibinaba ng lokal na manlalaro sa 0 ang health ng remote na manlalaro. |
-| `playerGotHitEvent` (PVP) | Tinamaan ang lokal na manlalaro ng Damage component ng remote na manlalaro. |
-| `hitAnotherPlayerEvent` (PVP) | Tinamaan ng lokal na manlalaro ang remote na manlalaro gamit ang Damage component. |
+| `playerDownEvent` | Bumababa sa 0 ang health ng lokal na manlalaro. |
+| `playerHitEvent` | May [Damage](damage) component na tumama sa lokal na manlalaro. |
+| `playerRespawnEvent` | Nakapag-respawn na ang manlalaro matapos bumagsak. |
+| `playerRevitalizeEvent` | Nadadagdagan ang health ng manlalaro sa ibang paraan bukod sa regeneration. |
+| `playerDownedEvent` (PVP) | Naibaba ng remote na manlalaro sa 0 ang health ng lokal na manlalaro. |
+| `downedAnotherPlayerEvent` (PVP) | Naibaba ng lokal na manlalaro sa 0 ang health ng remote na manlalaro. |
+| `playerGotHitEvent` (PVP) | Tumama sa lokal na manlalaro ang Damage component ng remote na manlalaro. |
+| `hitAnotherPlayerEvent` (PVP) | Nakatama ang lokal na manlalaro sa remote na manlalaro gamit ang Damage component. |
 
-May `damageReceivedEvent` din ang base class. Nakatago ito sa Inspector pero dumadaan pa rin sa filter ng laro. Gaya ng ibang naka-serialize na UnityEvent, dumadaan ang lahat ng ito sa event filter ng laro kapag naglo-load ang world.
+May `damageReceivedEvent` din ang base class. Bagaman nakatago ito sa Inspector, kasama pa rin ito sa mga event na sinusuri ng event filter ng laro kapag naglo-load ang world. Ganito rin ang pagproseso sa lahat ng event sa talahanayan, gaya ng sa anumang naka-serialize na UnityEvent.
 
-## Mga global ng shader
+## Mga global na variable ng shader [#shader-globals]
 
-Sine-set ng laro ang mga ito kada frame.
+Itinatakda ng laro ang mga sumusunod na value kada frame.
 
 | Global | Value |
 |--------|-------|
@@ -84,18 +84,18 @@ Sine-set ng laro ang mga ito kada frame.
 | `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## Mga paalala
+## Mga tala [#notes]
 
-Isa lang ang aktibong Combat System sa anumang oras dahil sine-set ng laro ang static na `CombatSystem.Instance` sa `Start`.
+Iisa lamang ang maaaring maging aktibong Combat System sa isang takdang oras dahil itinatakda ng laro ang static na `CombatSystem.Instance` sa `Start`.
 
-Ang `Health` sa laro ay may field ding `controlMode` (`Local` o `Server`). Sa mode na `Local` lang nag-a-update ang regeneration at damage over time. Hindi sine-serialize ng CCK ang field na ito.
+Sa bersiyon ng `Health` na nasa laro, mayroon ding field na `controlMode` (`Local` o `Server`), na hindi sine-serialize ng CCK. Sa mode na `Local` lamang umuusad ang regeneration at damage over time.
 
-Public ang `RespawnIfNecessary()`, kaya puwede mo itong tawagin para piliting mag-respawn ang manlalaro habang nakabagsak siya.
+Dahil public ang `RespawnIfNecessary()`, puwede itong tawagin upang sapilitang mag-respawn ang manlalarong nasa down state pa.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [Damage](damage), [Object Health](object-health) at [Game Instance Controller](game-instance-controller).
+Tingnan din ang [Damage](damage), [Object Health](object-health) at [Game Instance Controller](game-instance-controller).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-`ABI.CCK.Components.CombatSystem` at `ABI.CCK.Scripts.Health`, parehong nasa `Assembly-CSharp.dll`.
+Makikita ang `ABI.CCK.Components.CombatSystem` at `ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll`.

@@ -1,20 +1,20 @@
 ---
 title: "Lua Behaviour"
-description: "グローバル名 Script（CVRLuaClientBehaviour）のメンバーを使って、スクリプトの情報を取得する方法、スクリプトを停止または破棄する方法、別のスクリプトのグローバル変数や関数にアクセスする方法を説明します。"
+description: "グローバル名 Script（CVRLuaClientBehaviour）のリファレンスです。スクリプトの識別情報の取得、実行の停止、コンポーネントの破棄、別のスクリプトのグローバル変数や関数へのアクセスを扱います。"
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "a2888ed76398"
 ---
 
-グローバル名 `Script` は、実行中の `CVRLuaClientBehaviour` そのものです。このコンポーネントを通じて、スクリプトの停止（`Crash`、`Destroy`）や実行場所の確認（`GetPath`、`GetOwnerID`、`GetObjectID`）ができます。参照を持っている別のスクリプトのグローバル変数を読み取ったり、グローバル関数を呼び出したりすることもできます。
+グローバル名 `Script` は、そのスクリプトを実行している `CVRLuaClientBehaviour` コンポーネントを指します。`Crash` や `Destroy` でスクリプトを停止でき、`GetPath`、`GetOwnerID`、`GetObjectID` を使えば、階層内の場所やオーナー、属するコンテンツを確認できます。別のスクリプトのコンポーネントを参照できる場合は、そのスクリプトのグローバル変数を読み取ったり、グローバル関数を呼び出したりすることもできます。
 
-## コンポーネントの取得
+## コンポーネントの取得 [#getting-a-behaviour]
 
-`Script` は自分のスクリプトのコンポーネントです。別のスクリプトにアクセスするには、その `CVRLuaClientBehaviour` コンポーネントを `BoundObjects` にバインドするか、アクセスできる GameObject で `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` を呼び出してください。どちらの方法でも同じメンバーを利用できます。
+`Script` からは実行中のスクリプトのコンポーネントを参照できます。別のスクリプトにアクセスする場合は、その `CVRLuaClientBehaviour` を `BoundObjects` に登録するか、アクセス可能な GameObject で `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` を呼び出します。どちらの方法でも、取得したコンポーネントでは同じメンバーを利用できます。
 
-このページで紹介するメンバーに加え、通常のコンポーネントと同じように `gameObject`、`transform`、`name`、`tag`、`enabled`（自分のコンテンツ内にあるコンポーネントに限り書き込み可能）、`isActiveAndEnabled`、`CompareTag`、`GetComponent*` 系のメソッドを利用できます。
+このページで扱うメンバーに加え、ほかのコンポーネントと同様に `gameObject`、`transform`、`name`、`tag`、`enabled`（書き込めるのはスクリプトと同じコンテンツ内のコンポーネントに限ります）、`isActiveAndEnabled`、`CompareTag`、`GetComponent*` 系のメソッドを利用できます。
 
-## プロパティ
+## プロパティ [#properties]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -26,7 +26,7 @@ sourceHash: "a2888ed76398"
 | `IsScriptInitialized : bool` | スクリプトの初期化が完了しているかどうかを示します。 |
 | `Globals : Table` | スクリプトのグローバルテーブルです。 |
 
-## メソッド
+## メソッド [#methods]
 
 | メソッド | 説明 |
 | --- | --- |
@@ -41,9 +41,9 @@ sourceHash: "a2888ed76398"
 | `GetGlobalString(string name) : string?` | グローバル変数の値を文字列で返します。 |
 | `GetGlobalTable(string name) : table?` | グローバル変数の値を読み取り専用のテーブルとして返します。 |
 
-この方法でアクセスできるのはグローバル変数とグローバル関数だけです。スクリプトの内部でだけ使う関数や変数は `local` で宣言しておくと、別のスクリプトから呼び出したり読み取ったりできなくなります（[セキュリティ](../security#rule-1-scope)を参照してください）。
+この方法で別のスクリプトからアクセスできるのは、グローバル変数とグローバル関数に限られます。内部で使う関数や変数を外部のスクリプトから呼び出したり読み取ったりできないようにするには、`local` で宣言するのが基本です。詳しくは [セキュリティ](../security#rule-1-scope)で確認できます。
 
-## 例
+## スクリプト間呼び出しのサンプル [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

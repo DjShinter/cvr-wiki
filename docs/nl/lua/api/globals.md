@@ -1,29 +1,29 @@
 ---
 title: "Globale variabelen"
-description: "Alle globale variabelen die ChilloutVR voor een Lua-script registreert, waaronder require, hulpfuncties, contextvlaggen, eigen objecten van het script en de API's van het spel."
+description: "De globale variabelen die ChilloutVR voor Lua-scripts registreert, van require en andere hulpfuncties tot contextvlaggen, scriptobjecten en API's van het spel."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "58d2b02271f1"
 ---
 
-Elk script begint met dezelfde globale variabelen. Ze zijn alleen-lezen en worden ingesteld door `LuaScriptFactory.ForLuaBehaviour`. Je krijgt `require`, `cast`, `typeof` en `IsValid`, de contextvlaggen `Running*`, `IsWornByMe` en `IsSpawnedByMe`, de eigen objecten `gameObject`, `transform`, `BoundObjects` en `Script`, plus `Storage` en zes API-objecten. De rest laad je met `require(...)`.
+`LuaScriptFactory.ForLuaBehaviour` stelt voor elk script dezelfde set globale variabelen in, die alleen-lezen zijn. Daaronder vallen `require`, `cast`, `typeof` en `IsValid`, de contextvlaggen `Running*`, `IsWornByMe` en `IsSpawnedByMe`, de eigen objecten `gameObject`, `transform`, `BoundObjects` en `Script`, naast `Storage` en zes API-objecten. Voor alles daarbuiten is `require(...)` nodig.
 
-## Modules
+## Modules [#modules]
 
-`require(moduleName)` geeft een moduleobject terug en registreert de typen uit die module bij de interpreter als wrappers. Bij een tweede aanroep krijg je hetzelfde object terug.
+`require(moduleName)` registreert de typen van de module bij de interpreter als wrappers en geeft het moduleobject terug. Een volgende aanroep voor dezelfde module geeft hetzelfde object terug.
 
 | Modulenaam | Inhoud | Naslag |
 | --- | --- | --- |
 | `System` | `System.ValueType` | [Bindingsoverzicht](./bindings#system) |
-| `UnityEngine` | Basistypen van Unity, wiskundige structs, fysica, rendering, audio en deeltjes | [UnityEngine-bindings](./bindings-unityengine) |
-| `UnityEngine.AI` | `NavMesh`, `NavMeshAgent` en verwante typen | [UnityEngine-bindings](./bindings-unityengine#unityengineai) |
+| `UnityEngine` | Kerntypen van Unity, structs voor wiskundige bewerkingen, fysica, rendering, audio en deeltjes | [UnityEngine-bindings](./bindings-unityengine) |
+| `UnityEngine.AI` | `NavMesh`, `NavMeshAgent` en bijbehorende typen | [UnityEngine-bindings](./bindings-unityengine#unityengineai) |
 | `UnityEngine.UI` | uGUI-componenten | [UnityEngine-bindings](./bindings-unityengine#unityengineui) |
 | `CVR` | `ControllerRay`, `CVRLayers`, `CVRContentType`, `CVRHand` | [Bindingsoverzicht](./bindings#cvr) |
-| `CVR.CCK` | CCK-componenten en hun enums | [CCK- en RCC-bindings](./bindings-cck) |
+| `CVR.CCK` | CCK-componenten en bijbehorende enums | [CCK- en RCC-bindings](./bindings-cck) |
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Bindingsoverzicht](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [CCK- en RCC-bindings](./bindings-cck#rcc-realistic-car-controller) |
 
-Elke andere naam levert `nil` op. Dat geldt ook voor `CVR.Network`. Als een item in `BoundObjects` een module nodig heeft, bijvoorbeeld een gekoppelde `AudioSource`, laadt het spel die module voor je. Om de statische leden en constructors van de module te gebruiken heb je nog steeds `require` nodig.
+De modulelader geeft voor alle overige namen `nil` terug, ook voor `CVR.Network`. Heeft een vermelding in `BoundObjects` een module nodig, bijvoorbeeld voor een gekoppelde `AudioSource`, dan laadt het spel die module automatisch. Voor toegang tot de statische API-elementen en constructors blijft `require` nodig.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -32,54 +32,54 @@ CCK = require("CVR.CCK")
 local coolVector = UnityEngine.NewVector3(1, 2, 3)
 ```
 
-## Hulpfuncties
+## Hulpfuncties [#helper-functions]
 
 | Functie | Beschrijving |
 | --- | --- |
-| `IsValid(object) : bool` | Geeft `false` terug voor `nil`, vernietigde Unity-objecten en API-objecten die niet meer geldig zijn, bijvoorbeeld een [Player](./player-api#player) die is weggegaan. Voor Unity-objecten gebruikt de functie de nullcontrole van Unity. |
-| `typeof(object) : string` | De volledig gekwalificeerde .NET-typenaam van de waarde in de wrapper, bijvoorbeeld `"UnityEngine.Transform"`. Geeft `nil` terug voor vernietigde Unity-objecten en ongeldige API-objecten. |
-| `cast(wrapper, typeName) : value` | Geeft dezelfde waarde terug in een wrapper van een ander type, bijvoorbeeld `cast(component, "UnityEngine.Collider")`. `typeName` is de volledig gekwalificeerde typenaam. |
-| `print(...)` | Schrijft `print: <text>` naar het logbestand van het spel en de scriptconsole. |
+| `IsValid(object) : bool` | Geeft `false` terug voor `nil`, vernietigde Unity-objecten en ongeldige API-objecten, zoals een [speler](./player-api#player) die de instantie heeft verlaten. Bij Unity-objecten volgt de functie de uitkomst van Unity's nullcontrole. |
+| `typeof(object) : string` | Geeft de volledig gekwalificeerde .NET-typenaam van de waarde in de wrapper terug, bijvoorbeeld `"UnityEngine.Transform"`. Voor vernietigde Unity-objecten en ongeldige API-objecten is de retourwaarde `nil`. |
+| `cast(wrapper, typeName) : value` | Verpakt dezelfde waarde opnieuw als een ander type, bijvoorbeeld met `cast(component, "UnityEngine.Collider")`. Geef de volledig gekwalificeerde typenaam op als `typeName`. |
+| `print(...)` | Schrijft naar het logbestand van het spel en de scriptconsole in de vorm `print: <text>`. |
 
-## Contextvlaggen
-
-| Globale variabele | Beschrijving |
-| --- | --- |
-| `RunningOnClient` | `true` als het script op een client draait. Momenteel altijd `true`. |
-| `RunningOnServer` | `true` als het script op een server draait. Momenteel altijd `false`. |
-| `RunningInAvatar` | Het script staat op een avatar. |
-| `RunningInProp` | Het script staat op een prop. |
-| `RunningInWorld` | Het script staat in een wereld. |
-| `IsWornByMe` | Op avatars `true` voor de speler die de avatar draagt en `false` voor alle anderen. Buiten avatars is de waarde `nil`. |
-| `IsSpawnedByMe` | Op props `true` voor de speler die de prop heeft gespawnd en `false` voor alle anderen. Buiten props is de waarde `nil`. |
-
-## Eigen objecten van het script
+## Contextvlaggen [#context-flags]
 
 | Globale variabele | Beschrijving |
 | --- | --- |
-| `gameObject` | Het GameObject waarop de `CVRLuaClientBehaviour` staat (scope `SELF`). |
-| `transform` | De Transform van dat GameObject. |
-| `name` | De naam van de component. |
-| `Hash` | De SHA-512-hash van de scripttekst, gecodeerd in Base64. |
-| `BoundObjects` | Alleen-lezen tabel met de objecten die je in de editor bij Bound Objects op de component hebt ingesteld. De namen die je ze gaf, zijn de sleutels van de tabel. Zie hieronder. |
-| [`Script`](./lua-behaviour) | De actieve `CVRLuaClientBehaviour`. Een voorbeeld is `Script.Destroy("done")`. |
-| [`Storage`](./storage) | Permanente lokale opslag voor deze content. |
+| `RunningOnClient` | De waarde is `true` als het script op de client draait. In de huidige build is die altijd `true`. |
+| `RunningOnServer` | Voor een script dat op de server draait is de waarde `true`. In de huidige build is die altijd `false`. |
+| `RunningInAvatar` | Geeft aan dat het script op een avatar draait. |
+| `RunningInProp` | Geeft aan dat het script op een prop draait. |
+| `RunningInWorld` | Geeft aan dat het script in een wereld draait. |
+| `IsWornByMe` | Bij een avatar is de waarde `true` voor de speler die de avatar draagt en `false` voor alle andere spelers. Buiten een avatar is de waarde `nil`. |
+| `IsSpawnedByMe` | Bij een prop is de waarde `true` voor de speler die de prop heeft gespawnd en `false` voor alle andere spelers. Buiten een prop is de waarde `nil`. |
 
-### Bound Objects
+## Objecten van het script [#the-scripts-own-objects]
 
-Een item kan een GameObject zijn, een component of een ander Unity-object, zoals een materiaal of textuur. Het spel slaat items zonder naam over en geeft daarbij een waarschuwing. In vier gevallen wordt een item `nil`. Dat gebeurt als de referentie leeg is, als die naar iets buiten de eigen content van het script verwijst (bijvoorbeeld naar iets buiten je avatar of prop), als het een prefab is en het script niet in een wereld staat (alleen wereldscripts kunnen prefabs koppelen), of als er geen Lua-bindings voor het type zijn. In het logbestand van het script staat welke reden van toepassing is.
+| Globale variabele | Beschrijving |
+| --- | --- |
+| `gameObject` | Het GameObject waaraan de component `CVRLuaClientBehaviour` is toegevoegd (scope `SELF`). |
+| `transform` | De Transform die bij dat GameObject hoort. |
+| `name` | De componentnaam. |
+| `Hash` | De in Base64 gecodeerde SHA-512-hash van de scripttekst. |
+| `BoundObjects` | Een alleen-lezen tabel met de objecten die in de editor bij de component onder Bound Objects zijn ingesteld. Hun opgegeven namen dienen als sleutels, zoals hieronder beschreven. |
+| [`Script`](./lua-behaviour) | De actieve scriptinstantie van het type `CVRLuaClientBehaviour`, bijvoorbeeld aan te spreken met `Script.Destroy("done")`. |
+| [`Storage`](./storage) | Permanente lokale opslag die bij de content hoort. |
 
-## API's van het spel
+### Bound Objects [#bound-objects]
+
+Een vermelding kan verwijzen naar een GameObject, een component of een ander Unity-object, zoals een materiaal of textuur. Ontbreekt de naam, dan slaat het spel de vermelding over en geeft het een waarschuwing. De waarde wordt `nil` als de referentie leeg is, als die naar een object buiten de eigen content van het script verwijst (bijvoorbeeld buiten de avatar of prop), als die naar een prefab verwijst terwijl het script buiten een wereld draait (alleen wereldscripts kunnen prefabs koppelen), of als het objecttype geen Lua-bindings heeft. Het logbestand van het script vermeldt welke oorzaak van toepassing is.
+
+## API's van het spel [#game-apis]
 
 | Globale variabele | Beschrijving | Voorbeeld |
 | --- | --- | --- |
-| [`PlayerAPI`](./player-api) | Spelers in de instantie. | `PlayerAPI.LocalPlayer.Respawn()` |
-| [`AvatarAPI`](./avatar-api) | De lokale avatar en de eigen avatar van het script. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
-| [`InstancesAPI`](./instances-api) | De huidige instantie. | `print(InstancesAPI.Ping)` |
-| [`SpawnableAPI`](./spawnable-api) | Props in de instantie. | `print(#SpawnableAPI.AllSpawnables)` |
-| [`WorldAPI`](./world-api) | De huidige wereld. | `print(WorldAPI.CurrentWorld.WorldID)` |
-| [`DebugAPI`](./debug-api) | Runtimegizmo's. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
+| [`PlayerAPI`](./player-api) | De spelers in de instantie. | `PlayerAPI.LocalPlayer.Respawn()` |
+| [`AvatarAPI`](./avatar-api) | De lokale avatar en de avatar waarop het script draait. | `print(AvatarAPI.LocalAvatar.AvatarID)` |
+| [`InstancesAPI`](./instances-api) | Gegevens over de huidige instantie. | `print(InstancesAPI.Ping)` |
+| [`SpawnableAPI`](./spawnable-api) | De props in de instantie. | `print(#SpawnableAPI.AllSpawnables)` |
+| [`WorldAPI`](./world-api) | Gegevens over de huidige wereld. | `print(WorldAPI.CurrentWorld.WorldID)` |
+| [`DebugAPI`](./debug-api) | Runtimegizmo's in het spel. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
-## Standaardbibliotheek
+## Standaardbibliotheek [#standard-library]
 
-Scripts krijgen de basismodules van MoonSharp voor basisfuncties, globale constanten, tabeliterators en metatabellen. Ook `string`, `table`, `math`, `coroutine`, `bit32` en de tijdfuncties uit `os` zijn beschikbaar. De laadfuncties (`load`, `loadstring`, `dofile`), de functies voor foutafhandeling (`pcall`, `xpcall`, `error`), `io`, de rest van `os`, `debug` en `json` worden niet geladen. CVR vervangt de standaardfunctie `require` door de modulelader die hierboven staat beschreven.
+De basismodules van MoonSharp die het spel laadt, omvatten basisfuncties, globale constanten, tabeliterators, metatabellen, `string`, `table`, `math`, `coroutine`, `bit32` en de tijdfuncties van `os`. Het spel laadt de laadfuncties (`load`, `loadstring`, `dofile`), de functies voor foutafhandeling (`pcall`, `xpcall`, `error`), `io`, de overige functies van `os`, `debug` en `json` niet. Voor `require` gebruikt CVR de hierboven beschreven modulelader in plaats van de standaardfunctie.

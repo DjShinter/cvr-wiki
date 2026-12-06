@@ -1,64 +1,64 @@
 ---
-title: "CVR Content Placard（内容展示牌）"
-description: "在世界中按 GUID 生成内容展示牌，用来展示角色、道具、世界、群组或个人资料。"
+title: "CVR Content Placard"
+description: "在世界中生成展示牌，根据 GUID 显示 avatar、道具、世界、群组或个人资料。"
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-CVR Content Placard 在你的世界里放置一张内容卡片，用来展示角色、道具、世界、群组或个人资料。玩家可以通过卡片对显示的内容执行相应操作。放置一个 `CVRContentPlacard`，选好内容类型，再粘贴 GUID。运行时，游戏会在该 GameObject 下生成游戏内的展示牌。
+CVR Content Placard 用于在世界中展示 avatar、道具、世界、群组或个人资料，玩家可以在展示牌上对所显示的内容执行相应操作。添加 `CVRContentPlacard`，选择内容类型并粘贴 GUID，游戏便会在运行时把展示牌生成在该游戏对象下。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-此组件在 CCK 4.0.2 中加入，用来替代已弃用的 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) 和 [Spawnable Pickup Marker](spawnable-pickup-marker)。两个旧组件的 Inspector 中都有转换为展示牌的按钮。卡片本身是游戏的预制件。你的 GameObject 只决定卡片放在哪里、显示什么。场景中有一个洋红色的辅助标记，用 1 × 1.5 单位的边框标出卡片范围，轴心在底边中央。
+CCK 4.0.2 引入了该组件，用于取代现已弃用的 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) 和 [Spawnable Pickup Marker](spawnable-pickup-marker)。两个旧组件的 Inspector 都提供了转换按钮。展示牌使用游戏自带的预制件，挂载组件的游戏对象只决定展示牌的位置和内容。场景中的洋红色辅助标记以 1 × 1.5 个单位的边框标出展示牌范围，轴心位于底边中央。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | `guid` 指向的内容类型。在 Inspector 中显示为 Content Type。 |
-| `guid`        | `string`              | 空       | 要展示的内容的 GUID。值不符合 GUID 格式时，Inspector 会显示错误。 |
+| `contentType` | `PlacardContentType`  | `Avatar` | 指定 `guid` 对应的内容类型，Inspector 中的标签为 Content Type。 |
+| `guid`        | `string`              | 空       | 待展示内容的 GUID，填入无效 GUID 时，Inspector 会显示错误。 |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | 值 | 含义 |
 |-----------|----------------------|
-| `Avatar`  | 角色 |
+| `Avatar`  | avatar |
 | `Prop`    | 道具（可生成道具） |
 | `World`   | 世界 |
 | `Group`   | 群组 |
-| `Profile` | 用户的个人资料 |
+| `Profile` | 个人资料 |
 
-## 公共方法
+## 公共方法 [#public-methods]
 
-这些都是组件的公共方法，UnityEvents 和脚本可以调用。
+下表为组件提供的公共方法，可从 UnityEvent 或脚本调用。
 
 | 方法 | 说明 |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | 展示一个角色。 |
-| `SetProp(string guid)`                                | 展示一个道具。 |
-| `SetWorld(string guid)`                               | 展示一个世界。 |
-| `SetGroup(string guid)`                               | 展示一个群组。 |
-| `SetProfile(string guid)`                             | 展示一份用户个人资料。 |
-| `TrySetContent(PlacardContentType type, string guid)` | 同时设置内容类型和 GUID。无法应用更改时返回 `false`。 |
-| `Clear()`                                             | 清除 GUID，清空卡片。 |
-| `PrimaryAction()`                                     | 执行卡片的主要操作，效果与玩家点击主按钮相同。 |
-| `OpenDetails()`                                       | 打开当前展示内容的详情页。 |
+| `SetAvatar(string guid)`                              | 在展示牌上显示指定的 avatar。 |
+| `SetProp(string guid)`                                | 在展示牌上显示指定的道具。 |
+| `SetWorld(string guid)`                               | 在展示牌上显示指定的世界。 |
+| `SetGroup(string guid)`                               | 在展示牌上显示指定的群组。 |
+| `SetProfile(string guid)`                             | 在展示牌上显示指定的个人资料。 |
+| `TrySetContent(PlacardContentType type, string guid)` | 一并设置内容类型和 GUID，无法应用更改时返回 `false`。 |
+| `Clear()`                                             | 清除 GUID，同时清空展示牌。 |
+| `PrimaryAction()`                                     | 执行展示牌的主要操作，等同于玩家点击其主按钮。 |
+| `OpenDetails()`                                       | 打开所展示内容的详情页。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-在 `Start` 中，游戏会将内容展示牌预制件实例化为你的 GameObject 的子对象，再应用 `contentType` 和 `guid`。
+游戏在 `Start` 中实例化展示牌预制件，将其设为当前游戏对象的子对象，再按 `contentType` 和 `guid` 设置展示内容。
 
-如果卡片还在读取上一次指定的内容，`TrySetContent` 会返回 `false` 并记录警告。连续切换内容时，请给每次加载留一点时间。只要 GUID 能成功解析，保存前就会统一成带连字符的小写格式。
+连续切换内容时应留出加载时间，因为展示牌仍在加载上一次指定的内容时，`TrySetContent` 会返回 `false` 并记录警告。成功解析的 GUID 会先统一为带连字符的小写格式，再保存。
 
-如果 GameObject 持续处于禁用状态约 67 秒，卡片会清空以释放数据。再次启用时，卡片会根据保存的内容类型和 GUID 恢复显示。
+游戏对象连续停用约 67 秒后，游戏会清空展示牌以释放数据。重新启用该对象时，游戏会按已保存的内容类型和 GUID 恢复显示。
 
-这些方法在 CCK 中只有占位实现，实际功能在游戏中生效。
+这些方法只在游戏中生效，CCK 提供的是编辑器占位实现。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。
+另见 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)、[Spawnable Pickup Marker](spawnable-pickup-marker) 和 [CVR Portal Marker](cvr-portal-marker)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRContentPlacard`，以及 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Components.CCK_CVRContentPlacardEditor`。
+组件由 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRContentPlacard` 实现，其编辑器界面由 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Components.CCK_CVRContentPlacardEditor` 实现。

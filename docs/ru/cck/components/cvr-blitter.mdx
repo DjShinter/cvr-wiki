@@ -1,17 +1,17 @@
 ---
 title: "CVR Blitter"
-description: "Вызывает Graphics.Blit с заданным материалом каждый кадр. Поддерживает очистку выходной текстуры и запись в несколько текстур рендеринга за один проход."
+description: "Каждый кадр вызывает Graphics.Blit с заданным материалом и поддерживает предварительную очистку результата и запись в несколько текстур рендеринга за один проход."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter копирует `originTexture` с обработкой через `blitMaterial` один раз за кадр, перед отрисовкой основной камеры. Компонент может предварительно очистить выходную текстуру или записать результат сразу в несколько текстур рендеринга за один проход.
+CVR Blitter один раз за кадр, непосредственно перед отрисовкой основной камеры, копирует `originTexture`, применяя материал `blitMaterial`. Перед копированием компонент может очистить выходную текстуру. В режиме с несколькими целями рендеринга он записывает результат сразу в несколько текстур за один проход.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-`CVRBlitter` наследуется от `CVRRenderComponent`, поэтому его можно запускать через [CVR Blitter Controller](cvr-blitter-controller) или [CVR Render Controller](cvr-render-controller).
+Класс `CVRBlitter` наследуется от `CVRRenderComponent`, поэтому запуском компонента могут управлять [CVR Blitter Controller](cvr-blitter-controller) и [CVR Render Controller](cvr-render-controller).
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |------------------------|-------------------|-------------|
@@ -22,28 +22,28 @@ CVR Blitter копирует `originTexture` с обработкой через 
 | `destinationTextures` | `RenderTexture[]` | Выходные текстуры в режиме с несколькими целями рендеринга. Пустые записи удаляются в `Start`. |
 | `_MultiTargetBlitMode` | `bool` | Переключает компонент на проход GL с несколькими целями рендеринга. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-`Execute` пропускает отрисовку, если компонент выключен, его GameObject неактивен либо не заданы `originTexture` или `blitMaterial`.
+При вызове `Execute` компонент пропускает отрисовку, если он выключен, его игровой объект неактивен либо не заданы `originTexture` или `blitMaterial`.
 
-### Одна цель рендеринга (по умолчанию)
+### Одна цель рендеринга (по умолчанию) [#single-target-mode-default]
 
-Если `destinationTexture` не задана, компонент вызывает `Graphics.Blit(originTexture, blitMaterial)`, чтобы записать результат в текущую цель рендеринга. Если она задана, компонент копирует `originTexture` в `destinationTexture` с обработкой через `blitMaterial`. Если исходная и выходная текстуры совпадают, компонент сначала записывает результат во временную текстуру, а затем копирует его обратно.
+Если `destinationTexture` не задана, вызов `Graphics.Blit(originTexture, blitMaterial)` записывает результат в текущую цель рендеринга. При заданной выходной текстуре компонент копирует `originTexture` в `destinationTexture` с применением `blitMaterial`. Если на входе и выходе одна и та же текстура, компонент сначала записывает результат во временную текстуру, а затем копирует его обратно.
 
-### Несколько целей рендеринга
+### Несколько целей рендеринга [#multi-target-mode]
 
-При включённом `_MultiTargetBlitMode` компонент одновременно привязывает буферы цвета всех текстур из `destinationTextures` и использует буфер глубины `destinationTextures[0]`. Затем он рисует полноэкранный прямоугольник проходом 0 материала `blitMaterial`. На время прохода `_MainTex` материала указывает на `originTexture`, после чего прежнее значение восстанавливается.
+При включённом `_MultiTargetBlitMode` компонент привязывает одновременно все буферы цвета из `destinationTextures` вместе с буфером глубины `destinationTextures[0]` и отрисовывает полноэкранный прямоугольник проходом 0 материала `blitMaterial`. На время прохода компонент подставляет в свойство материала `_MainTex` текстуру `originTexture`, а по окончании восстанавливает прежнее значение свойства.
 
-## Порядок выполнения
+## Порядок выполнения [#execution-order]
 
-Самостоятельно CVR Blitter запускается в `Camera.onPreRender` для `Camera.main`. Если добавить его в список [CVR Blitter Controller](cvr-blitter-controller), контроллер вызовет `SetupBlitterForExternalControl()`. После этого запуском компонента будет управлять контроллер согласно порядку списка.
+При самостоятельной работе CVR Blitter запускается по событию `Camera.onPreRender` для `Camera.main`. Если компонент входит в список [CVR Blitter Controller](cvr-blitter-controller), контроллер вызывает `SetupBlitterForExternalControl()` и берёт запуск на себя, соблюдая порядок компонентов в списке.
 
-Фильтр контента удаляет этот компонент (правило `Removable.Cameras`), если у зрителя заблокированы камеры для этого контента.
+Если настройки фильтра контента у зрителя запрещают камеры в этом контенте, игра удаляет компонент по правилу `Removable.Cameras`.
 
-## См. также
+## См. также [#related]
 
-См. [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) и [CVR Global Shader Updater](cvr-global-shader-updater).
+[CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) и [CVR Global Shader Updater](cvr-global-shader-updater)
 
-## Исходный код
+## Исходный код [#source]
 
 `CVRBlitter` и `ABI.CCK.Components.CVRRenderComponent` в `Assembly-CSharp.dll`.

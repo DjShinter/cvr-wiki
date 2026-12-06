@@ -1,15 +1,15 @@
 ---
-title: "Pagkuha ng mga Component"
-description: "Hanapin sa Lua ang mga component sa isang GameObject, sa mga child o sa mga parent nito gamit ang buong pangalan ng type."
+title: "Paghahanap ng mga component"
+description: "Paghahanap sa Lua ng mga component ng GameObject, mga child nito o mga parent nito ayon sa buong pangalan ng type."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Ang bawat wrapper ng GameObject o component ay may `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` at `TryGetComponent`. Sa bawat isa, ipasa bilang string ang buong pangalan ng type. Sinusubukan ng script sa ibaba ang bawat method sa kasalukuyang GameObject, sa mga child nito at sa mga parent nito.
+Makikita sa bawat wrapper ng GameObject o component ang mga method na `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` at `TryGetComponent`. Tumatanggap ang bawat isa ng string na naglalaman ng buong pangalan ng type. Sinusubukan ng script sa ibaba ang mga method na ito sa kasalukuyang GameObject, pati sa mga child at parent nito.
 
-May opsyonal na pangalawang parameter ang `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` at `GetComponentsInParent` para piliin kung isasama ang mga naka-disable na component. Kapag di mo ito ipinasa, lalaktawan ang mga naka-disable na component.
+Sa `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` at `GetComponentsInParent`, itinatakda ng opsyonal na pangalawang parameter kung kasama sa paghahanap ang mga naka-disable na component. Kapag walang ipinasa para sa parameter na ito, nilalaktawan ng paghahanap ang mga naka-disable na component.
 
-Puwedeng mabigat ang paghahanap na ito. Tumawag ka lang sa mga method na ito kapag kailangan, at itabi ang result kung magagamit mo ulit.
+Dahil maaaring mabigat sa pagproseso ang paghahanap, tawagin lamang ang mga method na ito kapag kailangan at itabi ang resulta kung maaari itong gamitin muli.
 
 ```lua
 UnityEngine = require "UnityEngine"

@@ -1,14 +1,14 @@
 ---
 title: Порт OpenFlight
-description: Порт OpenFlight от Mattshark89 (VRChat Udon) на CVR WASM. Логика режимов полёта сохранена, а модель взмахов, зависящая от скорости рук, убрана.
+description: Порт OpenFlight от Mattshark89 (VRChat Udon) на CVR WASM с сохранённой логикой режимов полёта. Модель, в которой подъём от взмахов зависит от скорости рук, в порт не вошла.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "fce75bdfb1be"
 ---
 
-В OpenFlight подъёмная сила рассчитывается по изменению положения рук. Скрипт распознаёт взмах и прикладывает импульс вверх пропорционально скорости рук. В CVR WASM скриптам недоступны Transform рук, поэтому воспроизвести эту модель взмахов нельзя. В порте осталась логика, которая определяет, кто и когда может летать: машина состояний `FlightMode`, проверка списка разрешённых аватаров и обработчики `CanFly` / `CannotFly`. За сам полёт отвечает `SimpleHoverFlight`, которым управляют оси `CVRInput`.
+OpenFlight определяет подъёмную силу по изменению положения рук. Когда скрипт распознаёт взмах, он прикладывает направленный вверх импульс, величина которого пропорциональна скорости рук. Поскольку в CVR WASM скриптам недоступны Transform рук, эту модель взмахов воспроизвести нельзя. Порт сохраняет логику, которая определяет, кто и когда может летать, включая машину состояний `FlightMode`, сверку со списком разрешённых аватаров и обработчики `CanFly` / `CannotFly`. За полёт отвечает упрощённый скрипт `SimpleHoverFlight`, который считывает сигналы управления с осей `CVRInput`.
 
-## Какие возможности удалось перенести
+## Возможности порта [#what-ports-and-what-doesnt]
 
 | Часть | Перенесена? | Примечания |
 | --- | --- | --- |
@@ -19,19 +19,19 @@ sourceHash: "fce75bdfb1be"
 | Полёт только в VR | Частично | Прямого аналога `IsUserInVR()` нет. В режиме без VR `LocalPlayer.GetPlaySpaceOffset()` всегда возвращает `Vector3.zero`, а в VR смещение игровой зоны обычно ненулевое. Это можно использовать для приблизительной проверки. У игрока в VR, стоящего точно в центре зоны отслеживания, смещение тоже будет нулевым, пока он не сдвинется. |
 | Скачивание списка разрешённых аватаров в JSON во время выполнения | Нет | В разрешениях мира есть флаг HTTP (`HttpApiAllowed`). Реализацию можно добавить самостоятельно |
 
-## Как устроен порт
+## Устройство порта [#port-strategy]
 
-В оригинале нужны три скрипта, работающие во время игры (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), а также вспомогательные скрипты для интерфейса, интеграций и журналирования. В порте тоже три скрипта. `OpenFlight` по-прежнему содержит машину состояний и связывает компоненты. `AvatarDetection` сохраняет открытый метод `ReevaluateFlight()` как точку входа. Список разрешённых аватаров задаётся в Inspector как статический массив `string[]`. `SimpleHoverFlight` заменяет `WingFlightPlusGlide`: читает `CVRInput.Movement` и кнопки `Jump` / `Sprint`, затем задаёт скорость через `LocalPlayer.CharacterController.SetVelocity()`, повернув вектор по ориентации из `LocalPlayer.CharacterController.GetRotation()`.
+В оригинал входят три скрипта, необходимые для полёта в игре (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), и набор вспомогательных скриптов для интерфейса, интеграций и журналирования. В порте также три скрипта. В `OpenFlight` по-прежнему находятся машина состояний и код, который связывает компоненты. У `AvatarDetection` точкой входа остаётся публичный метод `ReevaluateFlight()`, а список разрешённых аватаров задаётся в окне Inspector статическим массивом `string[]`. Скрипт `SimpleHoverFlight` заменяет `WingFlightPlusGlide` и считывает `CVRInput.Movement` и состояние кнопок `Jump` / `Sprint`. Он задаёт скорость через `LocalPlayer.CharacterController.SetVelocity()`, предварительно повернув её вектор в соответствии с ориентацией, которую возвращает `LocalPlayer.CharacterController.GetRotation()`.
 
-Остальные части (`PoolController`, `PlayerInfoStore`, набор скриптов интерфейса и интеграция с `CyanPlayerObjectPool`) в порт не вошли. Эти скрипты синхронизируют пулы игроков VRChat, у которых нет прямого аналога в CVR.
+Остальные части (`PoolController`, `PlayerInfoStore`, подсистема интерфейса и интеграция с `CyanPlayerObjectPool`) не вошли в порт, поскольку эти скрипты синхронизируют пулы игроков VRChat и не имеют прямого аналога в CVR.
 
-## Подключение
+## Подключение [#wiring]
 
-1. Добавьте `OpenFlight` на пустой корневой объект. Его масштаб в мировых координатах должен быть равен 1.
-2. Добавьте `SimpleHoverFlight` на дочерний GameObject и назначьте этот объект полю `OpenFlight.wingedFlight`.
-3. Добавьте `AvatarDetection` на другой GameObject, назначьте его полю `OpenFlight.avatarDetection` и заполните `flightWhitelist` идентификаторами ресурсов аватаров.
-4. Вызывайте `avatarDetection.ReevaluateFlight()` после смены аватара. Скриптам не приходит событие смены аватара, поэтому вызывайте этот метод с кнопки, по таймеру или из `OnPlayerRespawned`.
+1. Разместите компонент `OpenFlight` на пустом корневом объекте с масштабом 1 в мировых координатах.
+2. Добавьте `SimpleHoverFlight` на дочерний игровой объект и укажите этот объект в поле `OpenFlight.wingedFlight`.
+3. Добавьте `AvatarDetection` на другой игровой объект, укажите ссылку на компонент в поле `OpenFlight.avatarDetection` и заполните `flightWhitelist` идентификаторами ресурсов аватаров.
+4. Вызывайте `avatarDetection.ReevaluateFlight()` при смене аватара. Поскольку скриптам недоступно событие смены аватара, вызывайте метод из обработчика кнопки, по таймеру или из `OnPlayerRespawned`.
 
-## Исходный код
+## Исходный код [#source]
 
-В порт входят скрипты [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) и [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).
+Исходный код порта находится в файлах [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) и [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).

@@ -1,17 +1,17 @@
 ---
 title: UdonSharp-sovitukset
-description: Viisi VRChat-yhteisön UdonSharp-pakettia sovitettuna CVR WASM -skriptaukseen. Kunkin paketin sivu kertoo, mitkä osat soveltuivat sellaisinaan ja mitä piti muuttaa.
+description: Viisi VRChat-yhteisön UdonSharp-pakettia CVR WASMille sovitettuna sekä kuvaus siitä, mitkä osat toimivat sellaisinaan ja mitkä vaativat muutoksia.
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-Täältä löydät viisi VRChat-yhteisön UdonSharp-pakettia, jotka on sovitettu CVR WASMille. Kunkin paketin sivulla on lähdekoodi ja kuvaus siitä, mitkä osat säilyivät ja mitä piti muuttaa. Jos olet käyttänyt UdonSharpia, tutustu ensin rajapintoihin sivulla [UdonSharpin ja CVR WASMin vastineet](/wasm/udonsharp-mapping/). Katso sitten näiltä sivuilta, miltä vastaavat toteutukset näyttävät käytännössä.
+Viiden VRChat-yhteisön UdonSharp-paketin sovitukset havainnollistavat, miten samat toiminnot voi toteuttaa CVR WASMilla. Kunkin paketin sivulla on sovituksen lähdekoodi ja kuvaus siitä, mitkä osat säilyivät sellaisinaan ja mitä piti muuttaa. Jos UdonSharp on ennestään tuttu, aloita sivulta [UdonSharpin ja CVR WASMin rajapintavastineet](/wasm/udonsharp-mapping/) ja katso sitten pakettien sivuilta, miten vastineita käytetään käytännössä.
 
-## Koodikatkelmat
+## Koodikatkelmat [#snippets]
 
-Jos tarvitset vain lyhyen esimerkin tietystä toiminnosta, [UdonSharp-koodikatkelmien sovitukset](/wasm/examples/ports/snippets/) näyttää rinnakkain kuusi VRChatin dokumentaation koodikatkelmaa ja niiden CVR WASM -vastineet. Esimerkkeihin kuuluu kuution pyörittäminen, teleporttaus, pelaajien haku ja käyttäytymiskomponenttien välinen viestintä.
+Yksittäisten toimintojen sovittamista havainnollistaa sivu [UdonSharp-koodikatkelmien sovitukset](/wasm/examples/ports/snippets/), jolla esitetään rinnakkain kuusi VRChatin dokumentaation koodikatkelmaa ja niiden CVR WASM -vastineet. Esimerkeissä käsitellään muun muassa kuution pyörittämistä, teleporttausta, pelaajien hakemista ja käyttäytymiskomponenttien välistä viestintää.
 
-## Paketit
+## Paketit [#the-packages]
 
 | Paketti | Päätoiminto | Sovituksen kattavuus |
 | --- | --- | --- |
@@ -21,9 +21,9 @@ Jos tarvitset vain lyhyen esimerkin tietystä toiminnosta, [UdonSharp-koodikatke
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | Muiden pelaajien nostaminen ja siirtäminen | Kytkentä on tehty uudelleen. CVR välittää toiminnon erikseen lähetettävillä viesteillä. |
 | [UdonChat](/wasm/examples/ports/udonchat/) | Maailman sisäinen keskustelu näppäimistöllä | Vain ohjain. Voit toteuttaa näyttönäppäimistön itse. |
 
-## Kaikille paketeille yhteiset rajoitukset
+## Kaikille paketeille yhteiset rajoitukset [#what-doesnt-translate-regardless-of-package]
 
-Joillakin Udonin toiminnoilla ei ole suoraa vastinetta CVR WASMissa. Jos paketti käyttää niitä, joudut muuttamaan toteutusta pelkän nimien vaihdon lisäksi.
+Osalla Udonin toiminnoista ei ole suoraa vastinetta CVR WASMissa, joten niitä käyttävän paketin toteutusta on muutettava. Pelkkä tunnisteiden korvaaminen ei riitä.
 
 | Udonin toiminto | Toteutus CVR WASMissa |
 | --- | --- |
@@ -34,8 +34,8 @@ Joillakin Udonin toiminnoilla ei ole suoraa vastinetta CVR WASMissa. Jos paketti
 | `OnDeserialization` ja `RequestSerialization` | Suoraa vastinetta ei ole. Lähetä tila uudelleen, kun se muuttuu. |
 | VRChatin latausapumetodit | CVR:n maailman käyttöoikeuksiin kuuluu HTTP-lippu (`HttpApiAllowed` ja `HttpAllowedDomains`), jonka käyttäjän on hyväksyttävä. Merkkijonojen tai kuvien lataamiseen ei ole valmista komponenttia. |
 
-Koko vertailutaulukon löydät rajapintojen vastineita käsittelevältä sivulta.
+Koko vertailutaulukko on rajapintavastineita käsittelevällä sivulla.
 
-## Sovitusten käyttöönotto
+## Sovitusten käyttöönotto [#running-the-ports]
 
-Sovitusten lähdekoodi löytyy polusta `/assets/examples/ports/<package>/`. Kopioi tarvitsemasi `.cs`-tiedostot CVR WASM -projektisi `Assets/`-kansioon Unityssä ja kytke GameObject-viitteet paketin sivun ohjeiden mukaan.
+Kaikkien sovitusten lähdekoodin voi ladata polusta `/assets/examples/ports/<package>/`. Kopioi tarvittavat `.cs`-tiedostot CVR WASMia käyttävän Unity-projektin `Assets/`-kansioon ja määritä GameObject-viitteet paketin sivun ohjeiden mukaan.

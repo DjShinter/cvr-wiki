@@ -1,18 +1,18 @@
 ---
 title: "CVR Data Store"
-description: "Stockage clé-valeur que vous remplissez dans l’Inspector. En jeu, le composant charge ces données dans un dictionnaire de valeurs typées que vos scripts peuvent lire et modifier."
+description: "Stockage clé-valeur à configurer dans l’Inspector. En jeu, les données sont chargées dans un dictionnaire de valeurs typées que le code peut lire et modifier."
 tags: [cck, components, data, scripting]
 source: "ABI.CCK.Components.CVRDataStore (Assembly-CSharp.dll)"
 sourceHash: "7f9fe35120ff"
 ---
 
-`CVRDataStore` contient une liste de valeurs nommées et typées que vous renseignez dans l’Inspector. Vous pouvez y stocker des nombres, des chaînes de caractères, des vecteurs, des couleurs, des références à des objets ou des tableaux de chacun de ces types. En jeu, le composant charge cette liste dans un dictionnaire que vos scripts peuvent lire et modifier. Les données du dictionnaire ne sont ni sauvegardées ni synchronisées.
+Le composant `CVRDataStore` contient une liste de valeurs définies par un nom et un type dans l’Inspector. La liste accepte les nombres, les chaînes de caractères, les vecteurs, les couleurs, les références à des objets ainsi que les tableaux de chacun de ces types. En jeu, le composant charge ces valeurs dans son propre dictionnaire, que le code peut lire et modifier. Les données du dictionnaire ne sont ni enregistrées ni synchronisées.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Inspector
+## Inspector [#inspector]
 
-L’Inspector affiche une liste intitulée Data Store Items dont vous pouvez réordonner les entrées. Chaque entrée contient les champs suivants.
+Dans l’Inspector, la liste Data Store Items permet de réordonner les entrées, dont les champs sont décrits ci-dessous.
 
 | Champ | Description |
 | --- | --- |
@@ -21,9 +21,9 @@ L’Inspector affiche une liste intitulée Data Store Items dont vous pouvez ré
 | `isArray` | Case Array. Laissez-la décochée pour stocker une seule valeur ou cochez-la pour stocker un tableau de ce type. |
 | value | Valeur ou éléments du tableau. Pour les objets Unity, un sélecteur vous permet de choisir le GameObject ou l’un de ses composants. |
 
-La liste que vous modifiez existe uniquement dans l’éditeur. À la validation du composant, les entrées sont regroupées dans ses données sérialisées, dans `serializedBytes` et, pour les références à des objets, dans `serializedUnityObjects`.
+Cette liste n’existe que dans l’éditeur. Lors de la validation du composant, les entrées sont regroupées dans le champ sérialisé `serializedBytes`, tandis que les références à des objets sont stockées dans `serializedUnityObjects`.
 
-### Types pris en charge
+### Types pris en charge [#supported-types]
 
 | Type | Valeur unique | Tableau |
 | --- | --- | --- |
@@ -45,9 +45,9 @@ La liste que vous modifiez existe uniquement dans l’éditeur. À la validation
 | `Color` | `Color` | `Color[]` |
 | `LayerMask` | `LayerMask` | `LayerMask[]` |
 
-## API en jeu
+## API en jeu [#runtime-api]
 
-À la désérialisation du composant, les données sont chargées dans un dictionnaire de valeurs typées auquel vous accédez par ces méthodes publiques.
+À la désérialisation, le composant reconstruit le dictionnaire de valeurs typées à partir des données regroupées par l’éditeur. Les méthodes publiques du tableau donnent accès à ce dictionnaire.
 
 | Méthode | Description |
 | --- | --- |
@@ -61,7 +61,7 @@ La liste que vous modifiez existe uniquement dans l’éditeur. À la validation
 | `string[] GetAllKeys()` | Renvoie toutes les clés présentes. |
 | `Type GetValueType(string key)` | Renvoie le type stocké pour la clé, ou `null` si elle n’existe pas. |
 
-Le type doit correspondre exactement, sauf pour les objets Unity. Un objet stocké correspond à tout type qui dérive de `UnityEngine.Object`, ce qui vous permet de le lire avec le type précis dont vous avez besoin.
+Le type demandé doit correspondre exactement au type stocké, sauf pour les objets Unity. Dans ce cas, le contrôle de type accepte `UnityEngine.Object` et ses types dérivés, ce qui permet de relire une référence avec le type précis attendu.
 
 ```csharp
 if (store.TryGetValue("spawnHeight", out float height))
@@ -72,14 +72,14 @@ store.SetValue("score", 10f);     // false: stored type is int
 store.SetValueForce("score", 10f); // replaces it with a float
 ```
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Les valeurs sont propres à chaque instance du composant. Les modifications restent locales et disparaissent au déchargement du contenu.
+Chaque instance du composant possède ses propres valeurs. Les modifications restent sur le client local jusqu’au déchargement du contenu, qui les efface.
 
-Les descripteurs de contenu donnent un accès direct au dictionnaire sur leur GameObject. [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) et [CVR World](cvr-world) (`CVRAvatar`, `CVRSpawnable` et `CVRWorld`) ont chacun une propriété `DataStore` qui renvoie le `CVRDataStore` de leur GameObject, ou `null` s’il n’y en a pas.
+Les descripteurs de contenu [CVR Avatar](cvr-avatar), [CVR Spawnable](cvr-spawnable) et [CVR World](cvr-world) donnent directement accès au stockage de leur GameObject. Leurs types respectifs (`CVRAvatar`, `CVRSpawnable` et `CVRWorld`) exposent chacun une propriété `DataStore`, qui renvoie le composant `CVRDataStore` du même GameObject, ou `null` en son absence.
 
-Le jeu fournit aussi des surcharges pour Lua de `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` et `Clear`. Elles convertissent les valeurs Lua en valeurs des types stockés et inversement. Les tableaux sont renvoyés sous forme de tables Lua. Dans cette version, le type qui expose `CVRDataStore` à Lua donne uniquement accès aux membres standard du composant. Vérifiez les liaisons Lua avant d’utiliser ces surcharges.
+Le jeu prévoit aussi des surcharges de `TryGetValue`, `SetValue`, `SetValueForce`, `GetValueType`, `HasKey`, `RemoveKey`, `GetAllKeys` et `Clear` pour Lua. Elles assurent la conversion entre les valeurs Lua et les types stockés dans les deux sens, en renvoyant les tableaux sous forme de tables Lua. Dans cette version, l’enveloppe Lua de `CVRDataStore` n’expose que les membres standard du composant. Vérifiez les liaisons Lua avant de compter sur ces surcharges dans un script.
 
-## Voir aussi
+## Composants associés [#related]
 
-Pour stocker un seul flottant que les éléments interactifs et les flux de paramètres peuvent lire et modifier, consultez [CVR Variable Buffer](cvr-variable-buffer). Le code se trouve dans les types `ABI.CCK.Components.CVRDataStore` et `ABI_RC.Core.Base.UGCDescriptor` dans `Assembly-CSharp.dll`, ainsi que dans `CVRDataStoreEditor` dans `Assembly-CSharp-Editor.dll`.
+Le composant [CVR Variable Buffer](cvr-variable-buffer) permet de stocker un seul flottant accessible en lecture et en écriture aux éléments interactifs et aux flux de paramètres. Les types `ABI.CCK.Components.CVRDataStore` et `ABI_RC.Core.Base.UGCDescriptor` sont définis dans `Assembly-CSharp.dll`, et `CVRDataStoreEditor` dans `Assembly-CSharp-Editor.dll`.

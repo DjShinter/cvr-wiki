@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "مكوّن قديم متوقّف الدعم يحتفظ باسم وقائمة من كائنات GameObject المستهدفة، ولم يُنفّذ قط في عميل اللعبة."
+description: "مكوّن قديم ومهمل يحفظ اسمًا وقائمة بأهداف من نوع GameObject، ولم يُنفّذ قط في عميل اللعبة."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` مكوّن صوري قديم متوقّف الدعم، يحتفظ باسم وقائمة من كائنات GameObject. لم يؤدِّ أي وظيفة في عميل اللعبة قط. إذا أردت إجراءً يستطيع اللاعبون تشغيله، فاستخدم [CVR Interactable](cvr-interactable).
+لا يتضمّن المكوّن الصوري المهمل `CVRAction` سوى اسم وقائمة تشير إلى عناصر من نوع GameObject، ولم يؤدِّ أي وظيفة في عميل اللعبة قط. ولتعريف إجراء يمكن للاعبين تشغيله، يُستخدم مكوّن [CVR Interactable](cvr-interactable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="غير مسموح به" variant="caution" /> <Badge text="مهمل" variant="caution" />
 
-## الحالة
+## الحالة [#status]
 
-يَسِم CCK الصنف بالسمة `[CVRComponent(ComponentStatus.Deprecated)]` ويخفيه من قائمة Add Component بالسمة `[AddComponentMenu("/")]`. ويذكر تعليق على السمة أن المكوّن لم يُضف قط إلى عميل اللعبة. لا يظهر المكوّن أيضًا في قائمة السماح لمرشّح محتوى اللعبة، فلا يؤدّي أي وظيفة وقت التشغيل. يبقى في CCK حتى تتمكّن من تحميل أصول Prefab القديمة من بياناتها المحفوظة.
+يصنّف CCK هذا الصنف على أنه مهمل بالسمة `[CVRComponent(ComponentStatus.Deprecated)]`، ويخفيه من قائمة Add Component بالسمة `[AddComponentMenu("/")]` التي يوضّح التعليق المصاحب لها أن المكوّن لم يُضف قط إلى العميل. ولأن قائمة السماح لمرشّح محتوى اللعبة لا تشمل المكوّن أيضًا، فلا وظيفة له وقت التشغيل، ويظلّ متاحًا في CCK حتى يمكن استعادة أصول Prefab القديمة من بياناتها المتسلسلة.
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |---|---|---|
 | `actionName` | `string` | اسم تختاره بحرية (تحت عنوان "Meta"). |
 | `actionObjects` | `GameObject[]` | كائنات GameObject التي يستهدفها الإجراء (تحت عنوان "Objects"). |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Interactable](cvr-interactable).
+المكوّن ذو الصلة هو [CVR Interactable](cvr-interactable).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAction` في `Assembly-CSharp.dll`.
+يَرِد النوع `ABI.CCK.Components.CVRAction` في `Assembly-CSharp.dll`.

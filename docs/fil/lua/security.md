@@ -1,57 +1,57 @@
 ---
 title: "Gabay sa Seguridad para sa mga Creator"
-description: "Threat model at mga patakaran sa paggawa ng ChilloutVR Lua script. Huwag magtiwala sa client, limitahan ang saklaw, at huwag magsama ng mga secret sa script."
+description: "Modelo ng banta at mga tuntunin sa pagdisenyo ng Lua script sa ChilloutVR para hindi umasa sa client, malimitahan ang saklaw at manatili sa labas ng script ang mga secret."
 tags: [lua, security]
 sourceHash: "597a856c13e2"
 ---
 
-Natatanggap ng bawat client ang script mo bilang plain text at pinapatakbo ito sa hardware na kontrolado ng manlalaro. Ibig sabihin, di kayang magtago ng secret ang script, at di rin nito mapagkakatiwalaan ang sarili nitong state. Pinipigilan ng runtime na makalabas sa sandbox ang mga script, pero puwede pa ring may tumagas na data dahil sa pagkakagawa ng script mo.
+Dumarating bilang plain text ang script sa bawat client at tumatakbo ito sa hardware na kontrolado ng manlalaro. Dahil dito, walang maitatagong secret ang script at hindi rin nito mapagkakatiwalaan ang sarili nitong state. Pinipigilan ng runtime ang mga script na lumabas sa sandbox, ngunit maaari pa ring malantad ang data dahil sa disenyo mismo ng script.
 
-## Threat model
+## Modelo ng banta [#threat-model]
 
-Pinapatakbo ng CVR ang Lua sa client gamit ang [MoonSharp](https://moonsharp.org). Sinusuri ang access ayon sa apat na axis na inilalarawan sa [Context at mga Pahintulot](/lua/api/context-and-permissions/). Natatanggap ng bawat client na naglo-load ng content mo ang bawat byte ng script. Nasa memory na kontrolado ng manlalaro ang bawat variable, kaya puwede niya itong basahin o baguhin. Puwede pa nga niyang palitan ang buong script. Wala ring Lua networking module sa kasalukuyang build ng laro, kaya wala kang ibang channel na maaasahan para mag-usap ang mga script sa magkakaibang client.
+Pinapatakbo ng CVR ang Lua sa client gamit ang [MoonSharp](https://moonsharp.org), at nakabatay ang access sa apat na axis ng pahintulot na inilalarawan sa [Context at mga Pahintulot](/lua/api/context-and-permissions/). Natatanggap ng bawat client na naglo-load ng content ang bawat byte ng script, at nasa memory na kontrolado ng manlalaro ang lahat ng variable. Kaya maaaring basahin o baguhin ng manlalaro ang mga variable o palitan ang buong script. Wala ring Lua module para sa networking sa kasalukuyang build ng laro, kaya walang magagamit na channel para direktang mag-ugnayan ang mga script sa magkakaibang client.
 
-Sundin ang mga patakarang ito sa paggawa ng script.
+Dahil sa mga limitasyong ito, sundin ang sumusunod na mga patakaran sa pagdisenyo ng script.
 
-1. Huwag magtiwala sa client. Ipagpalagay na puwedeng pekein ang anumang iniuulat ng client, gaya ng input, mga parameter ng Animator at laman ng storage. May halimbawa sa [Patakaran 0](#rule-0-never-trust-the-client).
-2. Gawing pinakamaliit hangga't maaari ang saklaw. Nababasa ng ibang script ang mga global mo at natatawag nila ang mga global na function mo gamit ang `CallGlobalFunction`, kaya gumamit ng `local`. Tingnan ang [Patakaran 1](#rule-1-scope).
-3. Itugma ang pagsusuri sa aksiyon. Di kailangan ng validation ang epektong pampaganda lang. Pero kung may ibinibigay kang mahalaga, kailangan mong ibatay ang desisyon sa mapagkakatiwalaang data mula sa labas ng script. Walang ganoong mapagkukunan ang Lua sa client.
+1. Huwag kailanman magtiwala sa client. Ituring na maaaring pekein ang anumang iniuulat nito, kabilang ang input, mga parameter ng Animator at laman ng storage. May halimbawa sa [Patakaran 0](#rule-0-never-trust-the-client).
+2. Limitahan hangga't maaari ang saklaw. Maaaring basahin ng ibang script ang mga global na variable at tawagin ang mga global na function gamit ang `CallGlobalFunction`, kaya gumamit ng `local` gaya ng ipinaliliwanag sa [Patakaran 1](#rule-1-scope).
+3. Iangkop sa aksiyon ang pagsusuri. Hindi kailangan ng validation kung pampaganda lamang ang epekto. Kung may ibinibigay na anumang may halaga, kailangang ibatay ang desisyon sa mapagkakatiwalaang impormasyon mula sa labas ng script. Walang ganoong mapagkukunan ang Lua sa client.
 
-## Pagkakakilanlan at pagmamay-ari
+## Pagkakakilanlan at pagmamay-ari [#identity-and-ownership]
 
-Gamitin ang `Player.UserID` sa halip na `Player.Username` para sa mga allowlist at sa mga pagsusuri kung may pahintulot ang may-ari na gawin ang isang bagay. Puwedeng magbago ang username at mas madali itong mapagkamalan.
+Sa paggawa ng allowlist o pagsusuri kung maaaring gawin ng may-ari ang isang aksiyon, gamitin ang `Player.UserID`. Maaaring magbago ang `Player.Username`, at mas madaling mapagkamalan ang isang username.
 
-Para patakbuhin ang logic sa avatar o prop para sa may-ari lang, suriin ang mga global na `IsWornByMe` at `IsSpawnedByMe`. Nagti-throw na ng exception ang mga API na para lang sa may-ari, gaya ng `SetFlight`, `Respawn`, `SwitchAvatar` at pagsulat sa storage, kapag tinawag ng ibang tao. Tandaan na lokal na ginagawa ng bawat client ang mga pagsusuring ito, at puwedeng laktawan ang mga iyon sa binagong client.
+Upang sa may-ari lamang tumakbo ang partikular na logic sa avatar o prop, suriin ang mga global na `IsWornByMe` at `IsSpawnedByMe`. Naglalabas na ng exception ang mga operasyong para lamang sa may-ari, gaya ng `SetFlight`, `Respawn`, `SwitchAvatar` at pagsulat sa storage, kapag sinubukang gamitin ng ibang manlalaro. Sa bawat client lokal na isinasagawa ang mga pagsusuring ito, kaya maaaring laktawan ang mga ito ng binagong client.
 
-## Persistence
+## Pagpapanatili ng data sa pagitan ng mga session [#persistence]
 
-Plain JSON file ang `Storage.Public`, at puwede itong i-edit ng user. Naka-encrypt ang `Storage.Private`, pero nasa computer pa rin ito ng user. Puwede lang magsulat kapag pag-aari ng lokal na manlalaro ang content (tingnan ang [Storage](/lua/api/storage/)). Huwag gamiting patunay ang alinmang bin dahil puwedeng i-delete, kopyahin o ibalik ng manlalaro ang sarili niyang mga file.
+Nasa plain JSON file na maaaring i-edit ng user ang `Storage.Public`. Naka-encrypt ang `Storage.Private`, ngunit nasa computer pa rin ng user ang file. Maaari lamang magsulat sa storage kung pag-aari ng lokal na manlalaro ang content, gaya ng inilalarawan sa [Storage](/lua/api/storage/). Dahil maaaring burahin, kopyahin o ibalik ng manlalaro ang sarili niyang mga file, walang bin na maaaring gamiting patunay.
 
-## Mga bawal ilagay sa script
+## Mga impormasyong dapat manatili sa labas ng script [#what-never-goes-in-a-script]
 
-Huwag direktang maglagay ng mga secret sa code, gaya ng mga key, token at password. Mababasa ang mga iyon ng sinumang makapag-extract ng content bundle. Wala ring maitutulong ang obfuscation, gaya ng ipinapakita sa [Patakaran 0](#rule-0-never-trust-the-client).
+Huwag kailanman maglagay sa code ng mga secret gaya ng key, token at password, dahil mababasa ang mga ito ng sinumang makapag-extract ng content bundle. Hindi rin nakatutulong ang obfuscation, gaya ng ipinapakita sa [Patakaran 0](#rule-0-never-trust-the-client).
 
-Alisin din ang anumang ikahihiya mo kung kumalat, gaya ng mga debug flag, nakatagong test mode o mga comment tungkol sa ibang tao.
+Iwan din sa labas ng script ang anumang maaaring ikahiya ng may-akda kung malantad, gaya ng mga debug flag, nakatagong test mode o mga comment tungkol sa ibang tao.
 
-## Mga puwedeng gawin
+## Mga paraang magagamit sa client [#what-does-work]
 
-Gumamit ng mga hash para masuri kung tama ang code na inilagay ng manlalaro. Ikumpara ang hash ng input sa naka-save na hash para di mo kailangang ilagay sa script ang mismong code.
+Para masuri kung tama ang code na inilagay ng manlalaro, ihambing ang hash ng input sa naka-save na hash. Sa ganitong paraan, hindi kailangang lumitaw sa script ang mismong code.
 
-Limitahan ang laki ng input at itakda nang maaga ang mga format na tatanggapin mo. Mas madaling i-validate ang data kung kaunti lang ang mga format na tinatanggap ng function.
+Panatilihing maliit ang input at limitahan ito sa mga tiyak na anyo. Mas madaling i-validate ang data kapag kakaunti ang anyong tinatanggap ng function.
 
-Maglagay din ng rate limit. Puwedeng tumawag ang ibang script sa anumang global na function, kaya limitahan kung gaano kadalas puwedeng patakbuhin ang mabibigat na operasyon.
+Maglagay din ng rate limit para makontrol kung gaano kadalas tatakbo ang mga operasyong mabigat sa pagproseso, dahil maaaring tawagin ng ibang script ang anumang global na function.
 
-## Rule 0. Never trust the client
+## Patakaran 0. Mga panganib ng pagtitiwala sa client [#rule-0-never-trust-the-client]
 
 :::caution
-Kayang baguhin ng isang determinadong attacker ang sarili niyang client. Laging ipagpalagay na puwedeng basahin at baguhin ng mga tao ang mga script na tumatakbo sa client.
+Maaaring baguhin ng isang determinadong umaatake ang sarili niyang client, kaya laging ipagpalagay na mababasa at mababago ng iba ang mga script na tumatakbo rito.
 :::
 
-Karaniwang halimbawa ang keypad na nagbubukas ng pinto.
+Isang kilalang halimbawa ang paggamit ng keypad upang magbukas ng pinto.
 
-### Maling paraan
+### Direktang paglalagay ng code sa script [#the-wrong-way]
 
-Sa pinakasimpleng bersiyon, nakalagay mismo sa script ang code bilang constant.
+Sa maling paraang ito, direktang inilalagay ang code bilang constant sa script.
 
 ```lua
 KEYCODE = "1234"
@@ -79,19 +79,19 @@ end
 
 Mababasa ng sinumang makapag-extract ng content ang `KEYCODE`.
 
-### Mas tago pero mababasa pa rin
+### Mga limitasyon ng obfuscation [#slightly-less-wrong]
 
-Mukhang mas ligtas kapag itinago mo ang constant gamit ang obfuscation, gaya ng pagbuo sa `1234` mula sa mahabang serye ng mga kalkulasyon. Makikita pa rin ito ng manlalarong kayang magbago ng script. Kailangan lang niyang magdagdag ng isang linya pagkatapos ng expression na na-obfuscate.
+Maaaring magmukhang mas ligtas ang constant kapag ginamitan ito ng obfuscation, gaya ng pagbuo ng `1234` mula sa mahabang sunod-sunod na kalkulasyon. Gayunman, mababasa pa rin ng manlalarong kayang magbago ng script ang constant dahil sapat nang magdagdag ng isang linya kasunod ng expression na ginamitan ng obfuscation.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Ganoon din ang problema sa encryption dahil kailangan ding nasa script ang key.
+May parehong limitasyon ang encryption dahil kailangang kasama rin sa script ang key.
 
-### Mas maayos na paraan ang pagkumpara ng mga hash
+### Paghahambing ng mga hash [#better-compare-hashes]
 
-Mag-save ng cryptographic hash ng code, at kunin ang hash ng input bago ikumpara ang dalawa. Mga CVR module lang ang nilo-load ng `require`, kaya kailangan mong mag-paste ng hash library na puro Lua sa script mo. Puwede mong gamitin ang isa sa mga hash module sa [plc](https://github.com/philanc/plc/tree/master).
+Mas mainam na i-save ang cryptographic hash ng code at kunin din ang hash ng ibingin ang dalawa. Dahil mga module lamang ng CVR ang nilo-load ng `require`, kailangang i-paste sa script ang isang hash library na nakasulat nang buo sa Lua, gaya ng isa sa mga hash module ng [plc](https://github.com/philanc/plc/tree/master).
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +102,11 @@ local function checkCode(input)
 end
 ```
 
-Nakatago ang mismong code sa mga nagbabasa ng script. Puwede pa ring laktawan ng binagong client ang pagsusuri at buksan ang pinto nang lokal. Kaya kung may mahalagang nakataya, huwag umasa sa pagsusuri sa client lang.
+Nananatiling nakatago ang code sa mga nagbabasa ng script. Maaari pa ring laktawan ng binagong client ang pagsusuri at buksan ang pinto nang lokal, kaya anumang may halaga ay nangangailangan ng batayan bukod sa pagsusuri sa client.
 
-## Rule 1. Scope
+## Patakaran 1. Saklaw [#rule-1-scope]
 
-Puwedeng tawagin ng ibang script ang mga global na function mo at basahin ang mga global na variable mo, gaya ng paliwanag sa [Lua Behaviour](/lua/api/lua-behaviour/). Gamitin ang `local` sa anumang dapat manatili sa loob ng script mo.
+Maaaring tumawag ang ibang script sa mga global na function at magbasa ng mga global na variable, gaya ng inilalarawan sa [Lua Behaviour](/lua/api/lua-behaviour/). Gamitin ang `local` sa mga deklarasyong dapat manatili sa loob ng script.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +120,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Ugaliing ibigay sa bawat function at variable ang pinakamaliit na saklaw na kailangan nito.
+Ugaliing limitahan ang bawat function at variable sa pinakamaliit na saklaw na kailangan nito.

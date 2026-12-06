@@ -1,25 +1,25 @@
 ---
 title: "CVR Content Placard"
-description: "Affiche dans un monde une fiche d’avatar, de prop, de monde, de groupe ou de profil à partir d’un GUID."
+description: "Composant de monde qui crée une fiche interactive pour l’avatar, le prop, le monde, le groupe ou le profil identifié par son GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-CVR Content Placard affiche dans votre monde une fiche qui présente un avatar, un prop, un monde, un groupe ou un profil. Les joueurs peuvent agir sur le contenu depuis cette fiche. Placez un `CVRContentPlacard`, choisissez le type de contenu et collez son GUID. En jeu, la fiche apparaît comme enfant de ce GameObject.
+Le composant CVR Content Placard ajoute à un monde une fiche depuis laquelle les joueurs peuvent consulter un avatar, un prop, un monde, un groupe ou un profil et interagir avec ce contenu. Placez un `CVRContentPlacard`, sélectionnez le type de contenu, puis collez le GUID correspondant. En jeu, la fiche apparaît comme enfant de ce GameObject.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-Ce composant est apparu dans le CCK 4.0.2 pour remplacer [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) et [Spawnable Pickup Marker](spawnable-pickup-marker), désormais obsolètes. L’inspecteur de chacun de ces marqueurs propose un bouton pour le convertir en fiche. La fiche est un prefab du jeu. Votre GameObject définit uniquement son emplacement et le contenu affiché. Dans la scène, un gizmo matérialise l’encombrement de la fiche sous la forme d’un cadre magenta de 1 × 1,5 unité, dont le pivot se trouve au milieu du bord inférieur.
+Depuis le CCK 4.0.2, ce composant remplace les composants [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) et [Spawnable Pickup Marker](spawnable-pickup-marker), devenus obsolètes. Dans la fenêtre Inspector, chacun de ces marqueurs dispose d’un bouton qui le convertit en fiche. La fiche est un prefab du jeu. Le GameObject du composant sert uniquement à déterminer où la fiche apparaît et quel contenu elle présente. Dans la scène, le gizmo délimite son emprise par un cadre magenta de 1 × 1,5 unité, dont le pivot est au milieu du bord inférieur.
 
-## Champs
+## Champs [#fields]
 
 | Nom           | Type                  | Valeur par défaut | Description |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
 | `contentType` | `PlacardContentType`  | `Avatar` | Type de contenu auquel renvoie `guid`. Ce champ s’affiche sous le nom Content Type dans l’inspecteur. |
 | `guid`        | `string`              | vide     | GUID du contenu à afficher. L’inspecteur affiche une erreur si le GUID est invalide. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Valeur    | Signification        |
 |-----------|----------------------|
@@ -29,9 +29,9 @@ Ce composant est apparu dans le CCK 4.0.2 pour remplacer [CVR Avatar Pickup Mark
 | `Group`   | Un groupe            |
 | `Profile` | Un profil utilisateur |
 
-## Méthodes publiques
+## Méthodes publiques [#public-methods]
 
-Ces méthodes publiques du composant sont accessibles aux UnityEvents et aux scripts.
+Ces méthodes font partie de l’interface publique du composant et peuvent donc être appelées par des événements Unity ou par des scripts.
 
 | Méthode                                               | Description |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
@@ -45,20 +45,20 @@ Ces méthodes publiques du composant sont accessibles aux UnityEvents et aux scr
 | `PrimaryAction()`                                     | Déclenche l’action principale de la fiche, comme si le joueur avait appuyé sur le bouton principal. |
 | `OpenDetails()`                                       | Ouvre la vue détaillée du contenu affiché. |
 
-## Comportement
+## Comportement [#behaviour]
 
-Dans `Start`, le jeu instancie le prefab de la fiche comme enfant de votre GameObject, puis applique `contentType` et `guid`.
+Dans `Start`, le jeu instancie le prefab de la fiche en tant qu’enfant du GameObject du composant et lui applique les valeurs de `contentType` et de `guid`.
 
-Tant que la fiche charge encore le contenu précédent, `TrySetContent` renvoie `false` et consigne un avertissement dans le journal. Espacez donc les changements de contenu. Lorsqu’un GUID est valide, le jeu l’enregistre sous sa forme normalisée, en minuscules avec des traits d’union.
+Espacez les changements de contenu, car si la fiche charge encore le contenu précédent, `TrySetContent` renvoie `false` et consigne un avertissement dans le journal. Si le jeu parvient à interpréter le GUID, il le normalise en minuscules avec des traits d’union avant de l’enregistrer.
 
-Si le GameObject reste désactivé pendant environ 67 secondes, le jeu vide la fiche pour libérer ses données. Quand vous réactivez l’objet, le jeu remplit à nouveau la fiche à partir du type et du GUID enregistrés.
+Lorsque le GameObject reste désactivé pendant environ 67 secondes, le jeu vide la fiche pour libérer ses données. À la réactivation du GameObject, il rétablit le contenu à partir du type et du GUID enregistrés.
 
-Dans le CCK, les méthodes ont une implémentation vide. Elles agissent uniquement en jeu.
+Dans le CCK, ces méthodes ont une implémentation vide. Leur traitement s’effectue uniquement en jeu.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
+Consultez aussi [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRContentPlacard` dans `Assembly-CSharp.dll` et `ABI.CCK.Components.CCK_CVRContentPlacardEditor` dans `Assembly-CSharp-Editor.dll`.

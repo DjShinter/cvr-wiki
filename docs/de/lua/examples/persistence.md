@@ -1,15 +1,15 @@
 ---
-title: "Daten dauerhaft speichern"
-description: "Speichere Einstellungen und Spielfortschritte mit der globalen Variable Storage und erkenne ältere Spielstände anhand von Versionsnummern."
+title: "Dauerhafte Speicherung"
+description: "Mit Storage lassen sich Einstellungen und Spielfortschritt dauerhaft speichern und ältere Spielstände anhand von Versionsnummern erkennen."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Dieses Beispiel zeigt, wie ein Weltskript für ein fiktives Rollenspiel Daten speichert und lädt. Die Einstellungen landen in `Storage.Public` und die Spielfortschritte in `Storage.Private`. Jeder Speicherbereich hat eine Versionsnummer, damit das Skript ältere Spielstände erkennt. Das Beispiel beschränkt sich auf das Speichern und Laden. Alle Member von `Storage` findest du in der [API-Referenz zum Speicher](../api/storage).
+Dieser Ausschnitt aus einem Weltskript für ein fiktives Rollenspiel zeigt, wie sich Einstellungen in `Storage.Public` und der Spielfortschritt in `Storage.Private` speichern und wieder laden lassen. Jeder Speicherbereich enthält eine Versionsnummer, anhand derer das Skript einen älteren Spielstand erkennt. Der eigentliche Rollenspielcode ist ausgelassen. Die [API-Referenz zum Speicher](../api/storage) beschreibt sämtliche API-Elemente von `Storage`.
 
-Die Daten liegen auf dem Rechner des Benutzers. Er kann sie daher löschen oder bearbeiten.
+Da die Daten auf dem Rechner des Benutzers liegen, kann er sie löschen oder bearbeiten.
 
-## Speichern und Laden
+## Speichern und Laden von Daten [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Den öffentlichen Speicher eines anderen Assets lesen
+## Öffentlicher Speicher eines anderen Assets [#reading-another-assets-public-bin]
 
-Auf den öffentlichen Speicher anderer Inhalte hast du Lesezugriff. Details findest du unter [Schreibgeschützter öffentlicher Speicher](../api/storage#read-only-public-bin).
+Auch der öffentliche Speicher anderer Inhalte lässt sich auslesen, ist bei diesem Zugriff jedoch schreibgeschützt. Die Einzelheiten stehen unter [Schreibgeschützter öffentlicher Speicher](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

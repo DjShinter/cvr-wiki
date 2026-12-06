@@ -1,17 +1,17 @@
 ---
 title: "CVR Attachment"
-description: "Прикрепляет GameObject к кости аватара, трекеру или точке крепления в пределах заданного расстояния."
+description: "Прикрепляет игровой объект к кости аватара, трекеру или точке крепления, если расстояние до цели не превышает заданного."
 source: "ABI.CCK.Components.CVRAttachment (Assembly-CSharp.dll)"
 sourceHash: "2351bf5a1b25"
 ---
 
-CVR Attachment прикрепляет GameObject к кости аватара, трекеру или [CVR Snapping Point](cvr-snapping-point) в пределах заданного расстояния. Используйте этот компонент для шляп, очков и других предметов, которые должны держаться на определённой части аватара или на другом предмете. Вызывайте `Attach()` и `DeAttach()` из интерактивных объектов, событий анимации или скриптов.
+Компонент CVR Attachment прикрепляет игровой объект к кости аватара, трекеру или [CVR Snapping Point](cvr-snapping-point), если цель находится в пределах заданного расстояния. Используйте этот компонент для шляп, очков и других предметов, которые нужно закрепить на определённой части аватара или на другом предмете. Для крепления и открепления вызывайте `Attach()` и `DeAttach()` из интерактивных объектов, событий анимации или скриптов.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Разрешено для предметов и миров" variant="success" />
 
-У компонента задан высокий порядок выполнения `DefaultExecutionOrder (16000)`, поэтому он обновляется после большинства операций IK и анимации.
+Благодаря высокому значению `DefaultExecutionOrder (16000)` компонент обновляется после большинства операций обратной кинематики (IK) и анимации.
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |------|-----|----------|
@@ -27,7 +27,7 @@ CVR Attachment прикрепляет GameObject к кости аватара, �
 | Collision With Player | `CollisionWithPlayer` | По умолчанию `DisableWhileHeld`. Значения те же, что у [CVR Pickup Object](cvr-pickup-object), а именно `DisableWhileHeldAndColliding`, `DisableWhileHeld` и `DontDisable`. |
 | On Attach / On DeAttach | `UnityEvent` | Срабатывают при прикреплении или откреплении объекта. В `Start` метод `UnityEventsHelper.DisableCallsToSelf` отключает вызовы, направленные обратно в этот же компонент. |
 
-Значения `AttachmentType` приведены в таблице.
+Тип цели для крепления задаётся значением `AttachmentType`.
 
 | Значение | К чему крепится объект |
 |----------|------------------------|
@@ -35,11 +35,11 @@ CVR Attachment прикрепляет GameObject к кости аватара, �
 | `Tracker` | К камере, контроллеру или дополнительному трекеру. |
 | `SnappingPoint` | К `CVRSnappingPoint`. |
 
-При выборе цели компонент сначала проверяет `SnappingPoint`, затем `Tracker` и в последнюю очередь `Bone`.
+При поиске цели компонент отдаёт приоритет `SnappingPoint`, затем проверяет `Tracker` и в последнюю очередь `Bone`.
 
-Допустимые значения `BoneType`: `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` и `Root` (корневой Transform аватара).
+К целям крепления типа `BoneType` относятся `Hips`, `Spine`, `Chest`, `UpperChest`, `Neck`, `Head`, `LeftUpperLeg`, `LeftLowerLeg`, `LeftFoot`, `RightUpperLeg`, `RightLowerLeg`, `RightFoot`, `LeftShoulder`, `LeftArm`, `LeftForearm`, `LeftHand`, `RightShoulder`, `RightArm`, `RightForearm`, `RightHand` и `Root` (компонент Transform корневого объекта аватара).
 
-## API во время выполнения
+## API во время выполнения [#runtime-api]
 
 | Член типа | Описание |
 |-----------|----------|
@@ -50,14 +50,14 @@ CVR Attachment прикрепляет GameObject к кости аватара, �
 | `ShouldSync(int depth = 0)` | `CVRSpawnable` использует этот метод, чтобы определить, отвечает ли текущий клиент за синхронизацию предмета, к которому прикреплён объект. Метод проходит по цепочке `SnappingPoint` до глубины 10. |
 | `AnimEventAttach(AnimationEvent)` / `AnimEventDeAttach(AnimationEvent)` | Методы для вызова из событий анимации. Возможность выполнения проверяет `InteractionContext.ShouldExecuteAttachment`. |
 
-Есть также четыре свойства только для чтения. Это `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) и `IsOnTracker`.
+У компонента также есть четыре свойства, доступные только для чтения. Это `AttachedTransform`, `AttachedSnappingPoint`, `AttachedBone` (`HumanBodyBones?`) и `IsOnTracker`.
 
-При загрузке контента `onAttach` и `onDeattach` также проходят через игровой фильтр сериализованных событий.
+При загрузке контента игра проверяет `onAttach` и `onDeattach` через фильтр сериализованных событий.
 
-## См. также
+## См. также [#related]
 
-См. [CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) и [CVR Snapping Point](cvr-snapping-point).
+[CVR Pickup Object](cvr-pickup-object), [CVR Avatar](cvr-avatar) и [CVR Snapping Point](cvr-snapping-point)
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRAttachment` в `Assembly-CSharp.dll`.
+Тип `ABI.CCK.Components.CVRAttachment` находится в `Assembly-CSharp.dll`.

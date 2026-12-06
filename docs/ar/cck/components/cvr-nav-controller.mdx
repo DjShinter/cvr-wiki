@@ -1,15 +1,15 @@
 ---
 title: "CVR Nav Controller"
-description: "يوجّه مكوّن NavMeshAgent في Unity إلى هدف تختاره أو على امتداد مسار دورية."
+description: "يوجّه مكوّن NavMeshAgent في Unity إلى هدف محدّد أو على مسار دورية متكرّر."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-يحدّد CVR Nav Controller وجهة مكوّن [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) في كل إطار. استخدمه لتوجيه المكوّن إلى هدف تختاره أو لجعله يتنقّل بين نقاط دورية ويعود إلى أولها بعد بلوغ آخرها.
+يضبط مكوّن CVR Nav Controller وجهة مكوّن [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) في كل إطار، فيوجّهه إلى الهدف المحدّد أو يجعله يمرّ بنقاط الدورية بالترتيب ويعود إلى أوّلها بعد بلوغ آخرها.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |----------------------------|----------------|---------|-------------|
@@ -21,18 +21,18 @@ sourceHash: "ad071e3e4495"
 | `patrolPointCheckDistance` | `float` | `0.5` | المسافة بالأمتار التي تُعدّ نقطة الدورية عندها قد بُلِغت. |
 | `patrolEnabled` | `bool` | `false` | يفعّل وضع الدورية. ما دام مفعّلًا، يتجاهل المكوّن `navTargetList`. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند تفعيل Patrol Enabled، يضبط المكوّن في كل `Update` الوجهة على `patrolPoints[patrolPointIndex]`. عندما تصبح المسافة من موضع Transform الخاص بـ CVR Nav Controller إلى تلك النقطة ضمن `patrolPointCheckDistance`، ينتقل الفهرس إلى النقطة التالية، ويعود إلى `0` بعد الأخيرة. تُقاس المسافة من موضع وحدة التحكّم، لذا ضع المكوّن على GameObject الخاص بـ NavMeshAgent.
+عند تفعيل خيار Patrol Enabled، يتّخذ المكوّن في كل استدعاء لـ `Update` النقطة `patrolPoints[patrolPointIndex]` وجهةً. وما إن تصبح المسافة بين تلك النقطة وموضع Transform الخاص بمكوّن CVR Nav Controller ضمن الحدّ `patrolPointCheckDistance` حتى يتقدّم الفهرس إلى النقطة التالية، ويعود إلى `0` بعد النقطة الأخيرة. ولأن المسافة تُقاس من موضع مكوّن CVR Nav Controller نفسه، يُضاف إلى GameObject الذي يحمل مكوّن NavMeshAgent.
 
-عند إيقاف الدورية، تكون الوجهة `navTargetList[navTargetIndex]`. لا يتقدّم هذا الفهرس تلقائيًا، فاضبطه بحركة أو بمكوّن [CVR Interactable](cvr-interactable) أو بنص برمجي.
+عند تعطيل الدورية، تكون الوجهة هي `navTargetList[navTargetIndex]`، ويُضبط هذا الفهرس من حركة أو من مكوّن [CVR Interactable](cvr-interactable) أو من نص برمجي، إذ لا يتقدّم تلقائيًا.
 
-إذا كان الفهرس الحالي خارج نطاق القائمة أو يشير إلى إدخال فارغ، فلن تتحدّث الوجهة في ذلك الإطار. وفي وضع الدورية يتوقّف الفهرس عن التقدّم أيضًا. احرص على ألّا تترك خانات فارغة في أيّ من القائمتين.
+إذا خرج الفهرس الحالي عن نطاق القائمة أو أشار إلى خانة فارغة، تبقى الوجهة على حالها في ذلك الإطار ويتوقّف الفهرس أيضًا عن التقدّم في وضع الدورية. لذا يلزم أن تخلو القائمتان من الخانات الفارغة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Movement Driver](cvr-movement-driver) و[CVR Parameter Stream](cvr-parameter-stream).
+تشمل المكوّنات ذات الصلة [CVR Movement Driver](cvr-movement-driver) و[CVR Parameter Stream](cvr-parameter-stream).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRNavController` في `Assembly-CSharp.dll`.
+نوع المكوّن `ABI.CCK.Components.CVRNavController` ضمن تجميعة `Assembly-CSharp.dll`.

@@ -1,19 +1,19 @@
 ---
 title: "Control Point"
-description: "Paramètres d’un point de capture prévu pour alimenter le score d’un Game Instance Controller. La version actuelle du jeu ne les exploite pas."
+description: "Configuration d’un point de capture censé contribuer au score géré par un composant Game Instance Controller. La version actuelle du jeu se limite à stocker ces réglages."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Un Control Point stocke les paramètres d’un point de capture rattaché à un [Game Instance Controller](game-instance-controller). Dans la version actuelle du jeu, ces valeurs sont stockées sans servir à la capture.
+Le composant Control Point regroupe les réglages d’un point de capture rattaché à un composant [Game Instance Controller](game-instance-controller). La version actuelle du jeu conserve ces valeurs sans les exploiter pour gérer la capture.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
 :::caution
-Dans le CCK comme dans le jeu, cette classe se limite à des champs de configuration et à une méthode `Reset()` qui génère `referenceID`. Ailleurs dans les fichiers du jeu, elle figure uniquement dans la liste d’autorisation du filtre de contenu et dans la liste des types Lua. Dans cette version, le composant ne gère ni la capture ni l’attribution de points.
+Dans le CCK comme dans le jeu, la classe contient uniquement des champs de configuration et une méthode `Reset()` qui génère `referenceID`. Comme ses seules autres occurrences dans les fichiers du jeu figurent dans la liste d’autorisation du filtre de contenu et dans la liste des types Lua, le composant ne gère pour l’instant ni la capture ni l’attribution de points.
 :::
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -24,10 +24,10 @@ Dans le CCK comme dans le jeu, cette classe se limite à des champs de configura
 | `recaptureDelay` | `float` | `30` | Nombre de secondes après une capture avant que le point puisse être repris. |
 | `scorePerSecond` | `int` | `1` | Points gagnés par seconde par l’équipe qui tient le point de capture. |
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [Game Instance Controller](game-instance-controller), [Combat System](combat-system) et [Score Board Controller](score-board-controller).
+Consultez la documentation des composants [Game Instance Controller](game-instance-controller), [Combat System](combat-system) et [Score Board Controller](score-board-controller).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.ControlPoint` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.ControlPoint` est défini dans `Assembly-CSharp.dll`.

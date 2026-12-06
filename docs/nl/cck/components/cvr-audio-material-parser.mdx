@@ -1,44 +1,44 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Kopieert spectrum- of uitvoergegevens van een AudioSource naar shaderparameters, zodat beeld in een wereld op audio kan reageren."
+description: "Geeft het audiosignaal of frequentiespectrum van een Audio Source door aan shaderparameters, zodat het beeld in een wereld op geluid kan reageren."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Gebruik de Audio Material Parser als je beeld in een wereld wilt laten reageren op muziek of een videospeler. De component kopieert elk frame de uitvoer- of spectrumsamples van een AudioSource naar floatarrays op een materiaal. Het volume, de afstand, de toonhoogte en de waarden voor Doppler Level en Spatial Blend worden elk als losse float doorgegeven.
+Met de component CVR Audio Material Parser kan het beeld in een wereld reageren op muziek of het geluid van een videospeler. De component kopieert elk frame samples van het audiosignaal of het frequentiespectrum van een Audio Source naar floatarrays op een materiaal en geeft het volume, de afstand, de toonhoogte en de waarden van Doppler Level en Spatial Blend elk als afzonderlijke float door.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Uit leest beide kanalen van `sourceAudio`. Aan leest kanaal 0 van `sourceAudioL` en `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Bron die wordt gebruikt als `useSeparateAudioSources` uitstaat. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Bron voor het linker- en rechterkanaal als `useSeparateAudioSources` aanstaat. |
-| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) gebruikt `GetOutputData`. `SpectrumData` (1) gebruikt `GetSpectrumData` met een rechthoekig FFT-venster. |
-| `processingMaterial` | `Material` | | Materiaal dat de waarden ontvangt. |
-| `fragmentSize` | `int` | `1024` | Lengte van elke floatarray die naar de shader gaat. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Arraynamen voor het linkerkanaal. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Arraynamen voor het rechterkanaal. |
-| `volumeParameterName` | `string` | `_volume` | Volume van de bron. |
-| `distanceParameterName` | `string` | `_distance` | Afstand van het draaipunt van de lokale speler tot de bron. |
-| `pitchParameterName` | `string` | `_pitch` | Toonhoogte van de bron. |
-| `dopplerParameterName` | `string` | `_doppler` | Waarde van Doppler Level op de bron. |
-| `spatialParameterName` | `string` | `_spatial` | Waarde van Spatial Blend op de bron. |
+| `useSeparateAudioSources` | `bool` | `false` | Als deze instelling uitstaat, leest de component beide kanalen uit `sourceAudio`. Staat de instelling aan, dan leest de component kanaal 0 uit zowel `sourceAudioL` als `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Audiobron voor beide kanalen als `useSeparateAudioSources` uitstaat. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Audiobronnen voor respectievelijk het linker- en rechterkanaal als `useSeparateAudioSources` aanstaat. |
+| `audioDataType` | `AudioDataType` | `OutputData` | Bij `OutputData` (0) leest de component het signaal uit met `GetOutputData` en bij `SpectrumData` (1) het frequentiespectrum met `GetSpectrumData`, met een rechthoekig FFT-venster. |
+| `processingMaterial` | `Material` | | Materiaal waaraan de component de waarden doorgeeft. |
+| `fragmentSize` | `int` | `1024` | Aantal floats per array die de shader ontvangt. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Namen van de arrays met samples van het linkerkanaal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Namen van de arrays met samples van het rechterkanaal. |
+| `volumeParameterName` | `string` | `_volume` | Parameter voor het volume van de audiobron. |
+| `distanceParameterName` | `string` | `_distance` | Parameter voor de afstand tussen het draaipunt van de lokale speler en de audiobron. |
+| `pitchParameterName` | `string` | `_pitch` | Parameter voor de toonhoogte van de audiobron. |
+| `dopplerParameterName` | `string` | `_doppler` | Parameter voor de waarde van Doppler Level op de Audio Source. |
+| `spatialParameterName` | `string` | `_spatial` | Parameter voor de waarde van Spatial Blend op de Audio Source. |
 
-De standaardnamen voor het linkerkanaal beginnen in de CCK met een kleine letter (`_leftSamples1`). De klasse in het spel heeft `_LeftSamples1` als standaardwaarde. Bij het laden gebruikt het spel de waarde die de CCK heeft geserialiseerd. Laat je een parameternaam leeg, dan wordt die parameter overgeslagen.
+In de CCK beginnen de standaardnamen voor het linkerkanaal met een kleine letter (`_leftSamples1`). De klasse in het spel gebruikt als standaardnaam `_LeftSamples1`, maar bij het laden gebruikt het spel de waarde die de CCK heeft geserialiseerd. Het spel slaat parameters met een lege naam over.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Elk frame neemt het spel 4096 samples per kanaal en verdeelt die over vier opeenvolgende arrays van elk `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). Zorg daarom dat `fragmentSize * 4` hoogstens 4096 is. De standaardwaarde `1024` benut de hele buffer.
+Het spel neemt per frame 4096 samples van elk kanaal en verdeelt die op volgorde over vier arrays van elk `fragmentSize` floats (`L1`..`L4`, `R1`..`R4`). Houd `fragmentSize * 4` daarom op hoogstens 4096. Met de standaardwaarde `1024` wordt de volledige buffer benut.
 
-Met aparte audiobronnen neemt de component voor de losse waarden het gemiddelde van beide bronnen. De afstand wordt gemeten tot het midden tussen de bronnen. Zolang een vereiste bron niet is toegewezen, worden er geen waarden bijgewerkt.
+Bij twee audiobronnen middelt de component de losse waarden van beide bronnen en meet de afstand tot het punt halverwege. Zolang een vereiste audiobron ontbreekt, werkt de component geen waarden bij.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) en [CVR Video Player](cvr-video-player).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAudioMaterialParser` in `Assembly-CSharp.dll`.

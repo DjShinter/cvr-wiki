@@ -1,56 +1,56 @@
 ---
 title: "CVR Translatable"
-description: "Skifter tekst, TextMeshPro-tekst, lydklip eller GameObjects efter spillerens sprog, men indholdsfilteret i det aktuelle spil fjerner komponenten."
+description: "Vælger tekst, TextMeshPro-tekst, lydklip eller GameObjects efter spillerens sprog, men fjernes af indholdsfilteret i det aktuelle klientbuild."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-CVR Translatable gemmer sprogvarianter af tekst, TextMeshPro-tekst, et lydklip eller et GameObject og vælger den variant, der passer til spillerens spilsprog. Funktionen kan ikke bruges i det aktuelle spil, fordi indholdsfilteret mangler en regel for komponenten. Derfor fjernes den, når indholdet indlæses.
+CVR Translatable samler sprogvarianter af tekst, TextMeshPro-tekst, et lydklip eller et GameObject og vælger den variant, der svarer til spillerens sprogindstilling i spillet. Det aktuelle indholdsfilter har dog ingen regel for komponenten, så spillet fjerner den ved indlæsning, og funktionen kan derfor ikke bruges.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tilladelseslisten" variant="caution" />
 
-:::caution[Removed on load]
-Spillets indholdsfilter har ingen regel for `CVRTranslatable`. Spillet fjerner komponenter uden en regel, når det indlæser avatarer, props og verdener. Komponenten findes stadig i CCK-menuen og er ikke markeret med `Deprecated`, men den har ingen virkning i det aktuelle build af spillet.
+:::caution[Fjernelse ved indlæsning]
+Da spillets indholdsfilter ikke har en regel for `CVRTranslatable`, fjerner spillet den ligesom andre komponenter uden en regel, når det indlæser avatarer, props og verdener. Komponenten står stadig i CCK-menuen og er ikke markeret med `Deprecated`, men den har ingen virkning i det aktuelle klientbuild.
 :::
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Beskrivelse |
 |---|---|---|
-| `Translatables` | `List<ObjectTranslatable_t>` | Én post for hvert mål, der skal oversættes. |
+| `Translatables` | `List<ObjectTranslatable_t>` | Liste med én post pr. mål for oversættelsen. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
 | `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) eller `GameObject` (`3`). |
-| `Translations` | `List<Translation_t>` | tom | Én post pr. sprog. |
-| `Text` | `Text` | | Tekstkomponent i Unity UI til `Text`. |
-| `TmpText` | `TMP_Text` | | TextMeshPro-komponent til `TextMeshPro`. |
-| `Source` | `AudioSource` | | Lydkilde til `AudioClip`. |
-| `FallbackLanguage` | `string` | `en` | Sprog, der bruges, når der mangler en oversættelse til spillerens sprog. |
+| `Translations` | `List<Translation_t>` | tom | Liste med én oversættelsespost for hvert sprog. |
+| `Text` | `Text` | | Tekstkomponenten i Unitys brugerflade, som modtager oversættelsen ved typen `Text`. |
+| `TmpText` | `TMP_Text` | | TextMeshPro-komponenten, som modtager oversættelsen ved typen `TextMeshPro`. |
+| `Source` | `AudioSource` | | Lydkilden, som modtager lydklippet ved typen `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | Sprog, som komponenten falder tilbage på, hvis den ikke finder en oversættelse til spillerens sprog. |
 
-Typen `TextMeshPro` og feltet `TmpText` findes kun i CCK, når kompileringssymbolet `CCK_ADDIN_TRANSLATABLE_TMP` er defineret.
+CCK indeholder kun typen `TextMeshPro` og feltet `TmpText`, hvis præprocessorsymbolet `CCK_ADDIN_TRANSLATABLE_TMP` er defineret.
 
-### Translation_t
+### Translation_t [#translation_t]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |---|---|---|---|
-| `Language` | `string` | `en` | ISO 639-1-kode. I Inspector kan du vælge fra en rullemenu baseret på den statiske tabel `CVRTranslatable.Languages` (fra `ab` for abkhasisk til `zu` for zulu). |
-| `Text` | `string` | | Tekst til `Text` og `TextMeshPro`. |
-| `Clip` | `AudioClip` | | Lydklip til `AudioClip`. |
-| `Object` | `GameObject` | | Objekt til `GameObject`. |
+| `Language` | `string` | `en` | ISO 639-1-sprogkode. I Inspector viser en rullemenu koderne fra den statiske tabel `CVRTranslatable.Languages` (fra `ab` for abkhasisk til `zu` for zulu). |
+| `Text` | `string` | | Oversat tekst til typerne `Text` og `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Sprogvariant af lydklippet til typen `AudioClip`. |
+| `Object` | `GameObject` | | Sprogvariant af objektet til typen `GameObject`. |
 
-## Sådan virker koden i spillet
+## Oversættelseslogik i spillet [#game-side-behaviour]
 
-Oversættelseslogikken findes stadig i spillets klasse. For hver post ville den slå spillerens sprog op og bruge `FallbackLanguage`, hvis der manglede en oversættelse. Hvad der derefter ville ske, afhænger af postens type.
+Spillets klasse indeholder stadig oversættelseslogikken. For hver post ville den søge efter en oversættelse til spillerens sprog og falde tilbage på `FallbackLanguage`, hvis den ikke fandt et match. Hvad klassen derefter ville gøre med den valgte oversættelse, afhænger af postens type.
 
 | `Type` | Handling |
 |---|---|
-| `Text` og `TextMeshPro` | Skriver teksten fra den valgte oversættelse. |
-| `AudioClip` | Tildeler det valgte lydklip til `Source` uden at afspille det. |
-| `GameObject` | Aktiverer objektet for den valgte oversættelse og deaktiverer de øvrige. |
+| `Text` og `TextMeshPro` | Erstatter teksten med den valgte oversættelse. |
+| `AudioClip` | Sætter `Source` til at bruge det valgte lydklip uden at starte afspilningen. |
+| `GameObject` | Aktiverer det objekt, der hører til den valgte oversættelse, og deaktiverer de øvrige objekter. |
 
-## Kilde
+## Kilde [#source]
 
-Koden er `ABI.CCK.Components.CVRTranslatable` i `Assembly-CSharp.dll` og `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` i `Assembly-CSharp-Editor.dll`.
+Komponenten er defineret som `ABI.CCK.Components.CVRTranslatable` i `Assembly-CSharp.dll`, og editoren bruger `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` i `Assembly-CSharp-Editor.dll`.

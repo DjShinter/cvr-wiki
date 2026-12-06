@@ -1,16 +1,16 @@
 ---
 title: التحكّم في حركة اللاعب المحلي عبر LocalPlayer.CharacterController
-description: "تتيح لك CVR.LocalPlayer.CharacterController قراءة قيم حركة اللاعب المحلي وقفزه وجاذبيته وموضعه وضبطها من نص WASM برمجي."
+description: "يتيح CVR.LocalPlayer.CharacterController لنصوص WASM قراءة إعدادات حركة اللاعب المحلي وقفزه وجاذبيته وضبطها، إلى جانب قراءة موضعه وتغييره."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-استخدم `CVR.LocalPlayer.CharacterController` لتغيير طريقة حركة اللاعب المحلي، مثل إنشاء مناطق منخفضة الجاذبية أو منصات قفز أو نقل اللاعب آنيًا أو زيادة سرعته. يعمل الصنف على مستوى النوع ويضم 138 دالة مضيف تتيح لك ضبط شكل Collider والاستقرار على الأرض والمشي والسقوط والطيران والسباحة، والتحكّم في القفز والقوى والنقل الآني، واستبدال الجاذبية.
+يُستخدم `CVR.LocalPlayer.CharacterController` لتغيير طريقة حركة اللاعب المحلي، مثل خفض الجاذبية في منطقة، أو إنشاء منصّات للقفز، أو نقل اللاعب آنيًا، أو زيادة سرعته. وهو صنف ساكن يضمّ 138 دالة مضيف تُعنى بشكل مكوّن Collider وحالة الاستقرار على الأرض، وتضبط المشي والسقوط والطيران والسباحة، وتغطّي كذلك القفز والقوى والنقل الآني واستبدال الجاذبية.
 
-يُربط الصنف بنصوص العوالم والعناصر القابلة للاستدعاء على السواء. تعمل دوال القراءة دون التحقق من صلاحية الوصول، وتتحقّق دوال التعديل من قناع المالك `Any` فقط. لذا يمكن لأي نص برمجي في عنصر قابل للاستدعاء تغيير حركة اللاعب المحلي في هذه البنية. تُستعاد الإعدادات كلها عند إلغاء تحميل العالم.
+تتوفّر دوال الصنف لنصوص العوالم والعناصر القابلة للاستدعاء على السواء. فدوال القراءة تعمل من دون التحقّق من صلاحية الوصول، ودوال التعديل تكتفي بفحص قناع المالك `Any`، ولذلك يستطيع أي نص برمجي في عنصر قابل للاستدعاء تغيير حركة اللاعب المحلي في هذه النسخة. وتعود الإعدادات كلّها إلى قيمها الأصلية عند إلغاء تحميل العالم.
 
-## الأنواع التي تنفّذ الواجهة
+## الأنواع التي تنفّذ الواجهة [#where-it-lives]
 
 | الطبقة | النوع |
 | --- | --- |
@@ -19,20 +19,20 @@ sourceHash: "8da854d90f06"
 | عمليات ربط المضيف في اللعبة | `LocalPlayerCharacterControllerBindings` |
 | الصنف المغلّف في اللعبة الذي تستدعيه عمليات الربط | `CVRCharacterController` |
 
-تجد الاستيرادات في الوحدة `CVR` بأسماء تتبع النمط `CharacterController_fn_<Method>_<n>`. فمثلًا، اسمَا صيغتي التحميل الزائد للدالة `TeleportTo` هما `CharacterController_fn_TeleportTo_1` و`CharacterController_fn_TeleportTo_2`.
+تحمل استيرادات الوحدة `CVR` أسماء تتبع النمط `CharacterController_fn_<Method>_<n>`، ومنه تأتي تسميتا صيغتَي التحميل الزائد للدالة `TeleportTo`، وهما `CharacterController_fn_TeleportTo_1` و`CharacterController_fn_TeleportTo_2`.
 
-## صلاحية الوصول
+## صلاحية الوصول [#access]
 
 | الفئة | المالك | النطاق | التأثير |
 | --- | --- | --- | --- |
 | دوال القراءة (`Get*`، `Is*`، `Was*`، `Has*`) و`ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | بلا قناع | بلا قناع | تعمل من أي نص برمجي |
 | بقية الدوال (الضبط والقوى والنقل الآني و`Reset`) | Any | Any | تعمل من نصوص العوالم والعناصر القابلة للاستدعاء على كل عميل. تُرفض استدعاءاتها من نصوص الشخصيات الافتراضية في هذه البنية |
 
-يربط الرابطان الصنف بالكامل عبر `BindingManager.BindManualShared`. وتسمح بنية اللعبة لدوال التعديل بالعمل من نصوص العناصر القابلة للاستدعاء على عملاء غير عميل اللاعب الذي استدعى العنصر. فإذا استدعى نص العنصر `SetMaxWalkSpeed`، نُفّذ الاستدعاء على كل عميل حمّل العنصر، وتغيّرت وحدة التحكّم الخاصة باللاعب المحلي على كل عميل. إذا أردت قصر التأثير على اللاعب الذي استدعى العنصر، أضف شرطًا للاستدعاء، مثل `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+تربط اللعبة الصنف كاملًا عبر `BindingManager.BindManualShared` في كلتا أداتَي الربط، وتتيح هذه النسخة دوال التعديل لنصوص العوالم والعناصر القابلة للاستدعاء، حتى حين يعمل نص العنصر على عميل لاعب لم يستدعه. فإذا استدعى نص العنصر الدالة `SetMaxWalkSpeed`، غيّر الاستدعاء إعدادات وحدة التحكّم في حركة اللاعب المحلي على كل عميل حمّل العنصر. ولقصر التأثير على اللاعب الذي استدعى العنصر، يلزم تقييد الاستدعاء بشرط مثل `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-تستدعي `WorldManager.OnWorldUnloaded` الدالة `CVRCharacterController.Reset()` وتستعيد بقية الحالة العمومية، فلا تنتقل تعديلاتك إلى العالم التالي. ويمكنك أيضًا استدعاء `Reset()` من نصك البرمجي.
+عند إلغاء تحميل العالم، تستدعي `WorldManager.OnWorldUnloaded` الدالة `CVRCharacterController.Reset()` وتستعيد بقية الحالة العمومية، وبذلك تبقى تعديلات الحركة محصورة في العالم الذي أُجريت فيه. ويمكن للنصوص البرمجية أيضًا استدعاء `Reset()`.
 
-## Collider والاستقرار على الأرض
+## شكل مكوّن Collider وحالة الاستقرار على الأرض [#collider-and-grounding]
 
 | الأعضاء | ملاحظات |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "8da854d90f06"
 | `IsOnGround()`، `WasOnGround()`، `IsOnWalkableGround()`، `WasOnWalkableGround()`، `IsGrounded()`، `WasGrounded()`، `GetLandedVelocity()` | تقرأ دوال `Was*` حالة خطوة المحاكاة السابقة |
 | `GetPlaneConstraintNormal()`، `SetPlaneConstraint(Vector3)`، `ResetPlaneConstraint()`، `IsConstrainedToPlane()`، `ConstrainVectorToPlane(Vector3)`، `ConstrainDirectionToPlane(Vector3)` | استخدمها لتقييد الحركة بمستوى |
 
-## المنصات والتفاعل الفيزيائي
+## المنصات والتفاعل الفيزيائي [#platforms-and-physics-interaction]
 
 | الأعضاء |
 | --- |
@@ -54,7 +54,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## السرعة والاحتكاك
+## السرعات والاحتكاك [#speeds-and-friction]
 
 | وضع الحركة أو الإعداد | الأعضاء |
 | --- | --- |
@@ -66,7 +66,7 @@ sourceHash: "8da854d90f06"
 | القوة المؤثّرة نحو الأسفل عند الوقوف | `Get/SetApplyStandingDownwardForce`، `Get/SetStandingDownwardForceScale` |
 | قراءة السرعة | `GetSpeed()`، `GetForwardSpeed()`، `GetSidewaysSpeed()` |
 
-## القفز
+## القفز [#jumping]
 
 | الأعضاء |
 | --- |
@@ -74,7 +74,7 @@ sourceHash: "8da854d90f06"
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## القوى والسرعة المتّجهة
+## القوى والسرعة المتّجهة [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-مرّر في `forceMode` العدد الصحيح المقابل للقيمة في التعداد `UnityEngine.ForceMode`.
+يُمرَّر في `forceMode` العدد الصحيح المقابل لوضع القوة المطلوب في التعداد `UnityEngine.ForceMode`.
 
-## الموضع والدوران والنقل الآني
+## الموضع والدوران والنقل الآني [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-تزيد `SignalDiscontinuity()` رقم إصدار استمرارية حركة اللاعب المحلي كي تتجنّب الأنظمة الأخرى استيفاء المواضع بين نقطتين نقلت اللاعب بينهما يدويًا. وتستخدم `TeleportTo` آلية النقل الآني الخاصة بوحدة التحكّم.
+تزيد الدالة `SignalDiscontinuity()` رقم إصدار استمرارية حركة اللاعب المحلي كي تتعامل الأنظمة الأخرى مع التغيير اليدوي والمفاجئ في موضعه من دون استيفاء بين الموضعين، بينما تُجري `TeleportTo` النقل الآني بآلية وحدة التحكّم نفسها.
 
-## الجاذبية وتثبيت اللاعب في مكانه
+## الجاذبية وتثبيت اللاعب في مكانه [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-مرّر في `alignmentMode` العدد الصحيح المقابل للقيمة في تعداد اللعبة `GravitySystem.PlayerAlignmentMode`. القيم هي `0` للوضع Auto، و`1` للوضع Disabled، و`2` للوضع Instantly، و`3` للوضع Custom الذي يستخدم `customAlignmentSpeed`.
+تُمرَّر في `alignmentMode` العدد الصحيح المقابل لوضع المحاذاة في تعداد اللعبة `GravitySystem.PlayerAlignmentMode`، وتكون القيمة `0` للوضع Auto، و`1` للوضع Disabled، و`2` للوضع Instantly، و`3` للوضع Custom الذي يستخدم `customAlignmentSpeed`.
 
-تضع `SetImmobilized` قفلًا باسم محدّد على وحدة التحكّم. بهذا يمكنك تثبيت اللاعب في مكانه مع إبقاء أقفال الأنظمة الأخرى نافذة.
+تحجز الدالة `SetImmobilized` قفلًا باسم محدّد في وحدة التحكّم، فيظلّ تثبيت اللاعب من خلالها ممكنًا مع بقاء أقفال الأنظمة الأخرى سارية.
 
-تستعيد `Reset()` القيم الافتراضية للميل وإزاحة الخطوة وإعدادات الوقوف على الحواف والسرعة والاحتكاك والقفز، وتلغي استبدال الجاذبية وتحرّر قفل التثبيت.
+تعيد الدالة `Reset()` إعدادات الميل وإزاحة الخطوة والوقوف على الحواف والسرعة والاحتكاك والقفز إلى قيمها الافتراضية، كما تلغي استبدال الجاذبية وتحرّر قفل تثبيت اللاعب.
 
-## مثال
+## مثال [#example]
 
-تغيّر هذه المنطقة منخفضة الجاذبية إعدادات القفز والجاذبية لكل لاعب يدخلها على عميله وحده، وتستعيد القيم الافتراضية عند خروجه منها.
+في هذا المثال، تغيّر المنطقة منخفضة الجاذبية إعدادات القفز والجاذبية لكل لاعب يدخلها، ويقتصر التغيير على عميل ذلك اللاعب إلى أن يخرج منها فتعود الإعدادات إلى قيمها الافتراضية.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تجد بقية دوال الوحدة `CVR` في صفحة [دوال مضيف CVR](cvr-bindings.md). وتشرح صفحة [إدخال CVR](cvr-input.md) كيف تحرّك اللاعب عبر المدخلات بدلًا من وحدة التحكّم. راجع أيضًا [الأذونات](../permissions.md).
+تعرض صفحة [دوال مضيف CVR](cvr-bindings.md) بقية دوال الوحدة `CVR`، بينما تشرح صفحة [إدخال CVR](cvr-input.md) تحريك اللاعب عبر المدخلات عوضًا عن وحدة التحكّم. وترد شروط الوصول في صفحة [الأذونات](../permissions.md).

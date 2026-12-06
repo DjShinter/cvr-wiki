@@ -1,43 +1,43 @@
 ---
 title: "SpawnableAPI"
-description: "Ang global na SpawnableAPI at ang Spawnable object para sa listahan ng mga prop, mga ID, kung sino ang nag-spawn at mga larawan ng prop."
+description: "Listahan ng mga prop mula sa global na SpawnableAPI, kasama ang mga ID, larawan at kung sino ang nag-spawn sa prop ayon sa bawat Spawnable object."
 tags: [lua, api, props]
 source: "ABI_RC.API.Spawnable (Assembly-CSharp.dll)"
 sourceHash: "6c7e2df573be"
 ---
 
-Inililista ng `SpawnableAPI` ang mga prop sa instance. Sa bawat [Spawnable](#spawnable), makukuha mo ang mga ID, kung sino ang nag-spawn nito at ang root object. Puwede mo ring hingin ang larawan nito. Walang function sa Lua API para mag-spawn o mag-delete ng prop. Puwede kang tumugon sa pag-spawn at pag-delete gamit ang [Mga Event ng Spawnable](./events#spawnable-events).
+Inililista ng `SpawnableAPI` ang mga prop sa instance. Mula sa bawat [Spawnable](#spawnable), makukuha ang mga ID ng prop, ang manlalarong nag-spawn nito at ang root object. May method din para humiling ng larawan ng prop. Walang function sa Lua API para mag-spawn o mag-delete ng prop, pero maaaring tumugon sa mga aksiyong iyon gamit ang [Mga event ng spawnable](./events#spawnable-events).
 
-## Mga static na property
+## Mga static na property [#static-properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `AllSpawnables : List<Spawnable>` | Lahat ng prop sa instance. |
+| `AllSpawnables : List<Spawnable>` | Buong listahan ng mga prop sa instance. |
 | `MySpawnables : List<Spawnable>` | Mga prop na ini-spawn ng lokal na manlalaro. |
 | `OthersSpawnables : List<Spawnable>` | Mga prop na ini-spawn ng mga remote na manlalaro. |
 
-## Spawnable
+## Spawnable [#spawnable]
 
-Makakakuha ka ng `Spawnable` mula sa `SpawnableAPI` o sa `Player.Spawnables` ng isang [Player](./player-api#player).
+Makukuha ang `Spawnable` mula sa `SpawnableAPI` o sa `Player.Spawnables` ng isang [Player](./player-api#player).
 
-### Mga property
+### Mga property [#properties]
 
-| Property | Paglalarawan |
+| Pangalan | Paglalarawan |
 | --- | --- |
 | `SpawnableID : string` | Asset ID ng prop. |
-| `SpawnableInstanceID : string` | ID ng na-spawn na instance. Gamitin ito para matukoy ang bawat kopya ng parehong prop. |
-| `IsSpawnedByMe : bool` | Kung ang lokal na manlalaro ang nag-spawn ng prop. |
+| `SpawnableInstanceID : string` | ID ng na-spawn na instance na ginagamit para matukoy kung aling kopya ng iisang prop ang tinutukoy. |
+| `IsSpawnedByMe : bool` | Kung lokal na manlalaro ang nag-spawn ng prop. |
 | `Spawner : Player` | Ang [Player](./player-api#player) na nag-spawn ng prop. |
-| `RootGameObject : GameObject` | Root GameObject ng prop. |
-| `RootTransform : Transform` | Root transform ng prop. |
+| `RootGameObject : GameObject` | GameObject sa root ng prop. |
+| `RootTransform : Transform` | Transform sa root ng prop. |
 
-Itinuturing na external content ang mga root object ng prop ng ibang manlalaro, kaya read-only ang access mo sa mga ito. Nasa [Context at mga Pahintulot](./context-and-permissions) ang tuntunin.
+External content ang mga root object ng mga prop ng ibang manlalaro, kaya mababasa ang mga ito pero hindi mababago. Ipinaliliwanag ang tuntuning ito sa [Context at mga Pahintulot](./context-and-permissions).
 
-### Larawan ng spawnable
+### Larawan ng prop [#spawnable-picture]
 
-| Method | Paglalarawan |
+| Pangalan | Paglalarawan |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Humihingi ng larawan ng prop. Ipasa ang `true` para makatanggap ng `Texture` sa halip na `Texture2D`. |
-| `callback(texture, spawnableId)` | Tinatawag kasama ang texture (o `nil` kung pumalya ang pag-download) at ang ID ng prop. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Humihiling ng larawan ng prop. Ipasa ang `true` upang `Texture` ang matanggap sa halip na `Texture2D`. |
+| `callback(texture, spawnableId)` | Tumatanggap ang callback ng texture (o `nil` kung nabigo ang pag-download) at ng ID ng prop. |
 
-Pareho ang proseso sa [halimbawa ng larawan sa profile at larawan ng avatar ng manlalaro](../examples/player-profile-picture).
+Ipinapakita ang parehong proseso sa halimbawang [Larawan sa Profile at Larawan ng Avatar](../examples/player-profile-picture).

@@ -1,44 +1,44 @@
 ---
-title: Exempel för propkontexten
-description: "Vad ett WASM-skript på en prop kan göra, vilka gränser som gäller och vilka lösningar som fungerar bra."
+title: WASM-exempel för props
+description: "Möjligheter och begränsningar för WASM-skript på props, med lösningar som fungerar i propkontexten."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Ett propskript körs på varje klient som läser in propen. Åtkomstkontrollen tillåter ändringar inom propens egen hierarki och stoppar ändringar i världen, på avatarer och på andra props. Klienten som spawnade propen kör med ägarkontexten `Self` och kan förstöra propen. Allt skripttillstånd nollställs när propen försvinner.
+Varje klient som läser in en prop kör dess skript. Åtkomstkontrollen tillåter ändringar i propens egen hierarki och spärrar ändringar i världen, på avatarer och på andra props. Klienten hos spelaren som spawnade propen har ägarkontexten `Self` och kan därför förstöra propen. När propen tas bort nollställs hela skriptets tillstånd.
 
-## Vad propskript kan göra
+## Tillgängliga funktioner för propskript [#what-prop-scripts-can-do]
 
-Ett propskript kan läsa och ändra sin egen hierarki. Det tar emot livscykel- och fysikhändelser från Unity, spelhändelser som `OnPlayerJoined`, `OnPropSpawned` och `OnPropDespawned` samt `OnPlayerTriggerEnter(Player)` och andra händelser när spelare aktiverar utlösare eller kolliderar med propens egna colliders.
+Ett propskript kan läsa och ändra propens egen hierarki. Utöver livscykel- och fysikhändelser från Unity tar skriptet emot spelhändelser som `OnPlayerJoined`, `OnPropSpawned` och `OnPropDespawned`. Från propens egna colliders får skriptet `OnPlayerTriggerEnter(Player)` och övriga utlösar- och kollisionshändelser som gäller spelare.
 
-Anropa `Prop.GetCurrentProp().GetSpawner()` för att hitta spelaren som spawnade propen. Med `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` kan du kontrollera om den lokala spelaren spawnade propen. På den spelarens klient kan skriptet anropa `Prop.Destroy()` på sin egen prop.
+`Prop.GetCurrentProp().GetSpawner()` returnerar spelaren som spawnade propen, medan `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` visar om det var den lokala spelaren. På den spelarens klient kan skriptet förstöra sin egen prop genom att anropa `Prop.Destroy()`.
 
-`LocalPlayer` och `LocalPlayer.CharacterController` ingår i bindningarna för både props och världar. En prop som fungerar som hoppplatta kan därför skjuta iväg den lokala spelaren. En prop kan också skicka och ta emot nätverksmeddelanden med `WasmScripting.Networking` och läsa `CVR.CVRInput`, vars värden beskriver användarens insignaler på den här klienten. [Guiden till propskript](../../prop-scripting.md) går igenom vad varje medlem gör och visar hur du siktar, läser av klick och gör stråltester.
+Eftersom `LocalPlayer` och `LocalPlayer.CharacterController` ingår i de gemensamma bindningarna för props och världar kan till exempel en hoppplatta skjuta iväg den lokala spelaren. Propskript kan också skicka och ta emot nätverksmeddelanden via `WasmScripting.Networking` och läsa spelarens insignaler på den lokala klienten via `CVR.CVRInput`. [Guiden till propskript](../../prop-scripting.md) beskriver vad varje API-medlem ger tillgång till och visar hur skript kan sikta, läsa av klick och göra stråltester.
 
-## Vad propskript inte kan göra
+## Begränsningar för propskript [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` och `World` har bara bindningar för världar. I en propmodul går anropen därför till tomma stubbar. Detsamma gäller Unity-typer som bara fungerar i världar (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) och anrop som skapar objekt. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` och alla texturkonstruktorer är stubbar på props.
+`FileStorage`, `WorldPermissions`, `WorldSettings` och `World` har bindningar enbart för världar, så anrop från propskript går till stubbar utan effekt. Samma begränsning gäller Unity-typerna `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder` och `Input`, som också kräver en värld. Objekt går heller inte att skapa från ett propskript. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` och alla texturkonstruktorer är stubbar i propkontexten.
 
-Bindningen för `Prop.Destroy()` kräver ägarkontexten `Self`. Därför får bara den virtuella maskinen hos spelaren som spawnade propen (och världsskript) anropa den. Ett propskript kan heller inte ändra transformkomponenter utanför propens rotobjekt eller skriva insignaler. `CVRInput.Set*` får bara effekt i virtuella maskiner för världar.
+Eftersom bindningen för `Prop.Destroy()` kräver ägarkontexten `Self` får bara den virtuella maskinen hos spelaren som spawnade propen göra anropet. Världsskript får också anropa metoden. Propskript kan inte ändra Transform-komponenter utanför hierarkin under propens rotobjekt eller skriva insignaler, eftersom `CVRInput.Set*` bara får effekt i virtuella maskiner för världar.
 
-## Lösningar som fungerar
+## Konfiguration och synkronisering [#patterns-that-work]
 
-Med `WasmUtils.GetOwnerContext()` kan du se om du spawnade propen. Metoden ger `Self` på klienten som spawnade propen och `Other` på övriga klienter. Märk tillstånd som du vill föra över från Inspector till körtid för varje prop med `[WasmSerialized]`. `prop.GetRootTransform()` och `prop.GetRootObject()` är värdanrop, så spara resultaten i `Start` för att återanvända dem.
+`WasmUtils.GetOwnerContext()` returnerar `Self` på klienten hos spelaren som spawnade propen och `Other` på alla andra klienter. Märk de fält vars värden ska följa med från Inspector till körningen med `[WasmSerialized]`, så att varje prop får sitt eget konfigurerade tillstånd. Eftersom `prop.GetRootTransform()` och `prop.GetRootObject()` är värdanrop räcker det att göra anropen i `Start` och cacha resultaten.
 
-När du synkroniserar tillstånd över nätverket ger du skrivrätten till spelaren som spawnade propen. Låt övriga klienter tillämpa inkommande meddelanden först när de har kontrollerat avsändaren. Deras kopia av propen kan läsas in långt senare, så låt dem be spelaren som spawnade propen om det aktuella tillståndet i `Start`.
+När propens tillstånd synkroniseras över nätverket bör spelaren som spawnade propen ha skrivrätten. Övriga klienter tillämpar inkommande meddelanden först efter att ha kontrollerat avsändaren. Eftersom deras kopior av propen kan läsas in långt senare begär respektive klient det aktuella tillståndet från spelaren som spawnade propen i `Start`.
 
-## Vanliga misstag
+## Vanliga misstag [#common-mistakes]
 
-Propens tillstånd försvinner när propen tas bort. Om du spawnar den igen får den en ny virtuell maskin, och props har inget API för lagring.
+När en prop tas bort går tillståndet förlorat. Om propen spawnas igen får den en ny virtuell maskin, och något lagrings-API finns inte för props.
 
-`OnPropSpawned` körs för varje prop som spawnas på klienten. Använd `Start` när du vill köra kod när just din prop startar.
+`OnPropSpawned` utlöses för varje prop som spawnas på klienten. För kod som ska köras när den egna propen startar används `Start`.
 
-Anrop som bara fungerar i världar ger standardvärden utan att kasta undantag på en prop. Det kan dölja fel, så kontrollera listan i [Världskontexten](../world/index.md) innan du porterar kod från en värld. `[DefaultExecutionOrder]` styr bara ordningen mellan WASM-skriptkomponenter i samma virtuella maskin och påverkar inte ordningen i förhållande till Unity.
+När ett propskript gör ett anrop som bara har bindning i en värld returneras ett standardvärde utan undantag. Eftersom det kan dölja fel bör listan över tillgängliga funktioner i [världskontexten](../world/index.md) kontrolleras innan kod porteras från en värld. `[DefaultExecutionOrder]` ordnar bara WASM-skriptkomponenter inom samma virtuella maskin, så deras körordning i förhållande till Unity påverkas inte.
 
-## Exempel
+## Tärningsexempel [#included-in-this-book]
 
-I [Tärningskast](/wasm/examples/prop/dice-roller/) kastar spelaren som spawnade propen. Alla ser samma resultat och spelare som ansluter senare frågar vilket tal tärningen visar.
+I [Tärningskast](/wasm/examples/prop/dice-roller/) kastar spelaren som spawnade propen, och hela instansen får se samma resultat. Spelare som ansluter senare begär det aktuella värdet.
 
-## Se även
+## Vidare läsning [#related]
 
-I [Behörigheter](/wasm/permissions/) beskrivs åtkomstmodellen. Du hittar prophändelsernas signaturer i [Händelser](/wasm/events/#prop-events), mönster för att ge en ägare skrivrätt i [Nätverk](/wasm/networking/) och bindningarnas exakta namn i [CVR:s värdfunktioner](/wasm/api/cvr-bindings/#prop).
+Åtkomstmodellen beskrivs på sidan om [behörigheter](/wasm/permissions/) och prophändelsernas signaturer finns på sidan om [händelser](/wasm/events/#prop-events). Sidan om [nätverk](/wasm/networking/) beskriver hur skrivrätten kan tilldelas ägaren, och [CVR:s värdfunktioner](/wasm/api/cvr-bindings/#prop) listar bindningarnas exakta namn.

@@ -1,185 +1,185 @@
 ---
 title: "CVR Interactable"
-description: "Komponent för utlösare och åtgärder som hanterar grepp, kollisioner, pekning, inmatning, tidtagare, cron, gränssnittets pekare, tillståndsmaskiner, APF och variabelbuffertar."
+description: "Komponent för utlösare och åtgärder som kan reagera på grepp, kollisioner, pekning, insignaler, tidtagare, cron-scheman, pekarhändelser i gränssnittet, tillståndsmaskiner, APF och variabelbuffertar."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 sourceHash: "18ca522b30ff"
 ---
 
-Med CVR Interactable kan du få saker att hända i props och världar utan att skriva skript. Komponenten har en lista med utlösare, var och en med en eller flera åtgärder. När till exempel ett klick, ett grepp, en kollision, en tidtagare, en insignal eller en variabeländring aktiverar en utlösare körs dess åtgärder. De kan bland annat växla objektens aktiva läge, sätta Animator-parametrar, teleportera eller sätta spelaren på ett säte, anropa metoder och ändra variabelbuffertar.
+Med komponenten CVR Interactable kan props och världar reagera på händelser utan skript. Komponenten innehåller en lista med utlösare, var och en med en eller flera åtgärder som körs när utlösaren aktiveras, exempelvis av ett klick, ett grepp, en kollision, en tidtagare, en insignal eller en variabeländring. Åtgärderna kan bland annat slå på eller av objekt, ändra Animator-parametrar, teleportera spelaren eller placera spelaren på ett säte, anropa metoder och ändra värden i variabelbuffertar.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-Komponenten implementerar `IStateMachineCallbackReceiver`, så tillstånd i Animator kan aktivera den via ett `StateMachineCallbackSender`-beteende.
+Eftersom komponenten implementerar `IStateMachineCallbackReceiver` kan den också aktiveras från ett tillstånd i Animator via ett beteende av typen `StateMachineCallbackSender`.
 
-## Övergripande fält
+## Fält på komponentnivå [#top-level-fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `tooltip` | `string` | Text som visas när en spelare pekar på det interaktiva objektet. |
-| `version` | `int` | Dataversion. Nya komponenter börjar på `LATEST_VERSION` (`1`). |
-| `actions` | `List<CVRInteractableAction>` | Utlösarna. Varje post innehåller en utlösare och de åtgärder den kör. |
-| `onEnterSeat` | `UnityEvent` | Utlöses när en spelare sätter sig via åtgärden **Sit At Position**. |
-| `onExitSeat` | `UnityEvent` | Utlöses när spelaren lämnar det sätet. |
+| `tooltip` | `string` | Verktygstips som visas när en spelare pekar på det interaktiva objektet. |
+| `version` | `int` | Version för komponentens data. Nya komponenter får värdet `LATEST_VERSION` (`1`). |
+| `actions` | `List<CVRInteractableAction>` | Lista där varje post innehåller en utlösare och dess åtgärder. |
+| `onEnterSeat` | `UnityEvent` | Händelse som utlöses när åtgärden **Sit At Position** placerar en spelare på ett säte. |
+| `onExitSeat` | `UnityEvent` | Händelse som utlöses när spelaren lämnar sätet. |
 
-### Versionsuppgradering
+### Versionsuppgradering [#version-upgrade]
 
-Interaktiva objekt med version `0` på ett gränssnittselement (med `RectTransform` och utan `Collider`) uppgraderas när de läses in. On Interact Down/Up blir On Unity UI Pointer Down/Up, och On Pointer Enter/Exit blir On Unity UI Pointer Enter/Exit. För sådana objekt visar Inspector en varning om det äldre gränssnittet och knappen **Auto Fix**.
+När en komponent med version `0` läses in på ett gränssnittselement med `RectTransform` och utan `Collider` uppgraderas den automatiskt. Då ersätts On Interact Down/Up med On Unity UI Pointer Down/Up och On Pointer Enter/Exit med On Unity UI Pointer Enter/Exit. I Inspector visas en varning om det äldre gränssnittsstödet tillsammans med knappen **Auto Fix**.
 
-## Metoder
+## Metoder [#methods]
 
 | Metod | Beskrivning |
 |-------|-------------|
-| `CustomTrigger()` | Aktiverar alla poster av typen **On Custom Trigger**. |
-| `CustomTriggerAtIndex(int)` | Aktiverar posten med det angivna indexet i `actions`. |
-| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Avbryter väntande fördröjda körningar. |
-| `AnimEventCustomTrigger(AnimationEvent)` | Tar emot en animationshändelse och skickar den vidare till `CustomTrigger`. |
+| `CustomTrigger()` | Aktiverar samtliga utlösare av typen **On Custom Trigger**. |
+| `CustomTriggerAtIndex(int)` | Aktiverar en enskild utlösare utifrån postens index i `actions`. |
+| `CancelAllDelays()` / `CancelDelayAtIndex(int)` | Avbryter körningar innan deras fördröjning har löpt ut. |
+| `AnimEventCustomTrigger(AnimationEvent)` | Ingång för animationshändelser som anropar `CustomTrigger`. |
 
-Vid körtid kan du läsa `IsLookedAt`, `IsHeld`, `IsAttached` och `IsSitting`. Objektet räknas som interaktivt och visar en uppmaning att interagera om det har någon utlösare av typen On Interact Down/Up eller On Input Down/Up.
+Vid körning går det att läsa av `IsLookedAt`, `IsHeld`, `IsAttached` och `IsSitting`. Spelet behandlar objektet som interaktivt och visar en uppmaning att interagera när minst en av utlösarna har typen On Interact Down/Up eller On Input Down/Up.
 
-## Inställningar för utlösare
+## Inställningar för utlösare [#trigger-settings]
 
-Inställningarna nedan gäller alla utlösare utom APF-utlösarna, som använder Key i stället.
+Alla utlösare har inställningarna i tabellen, med undantag för APF-utlösarna som har fältet Key.
 
 | Inställning | Fält | Beskrivning |
 |-------------|------|-------------|
-| Trigger Type | `actionType` | Händelsen som aktiverar utlösaren. Standardvärdet är **On Interact Down**. |
-| Broadcast Type | `execType` | Hur körningen sprids över nätverket. Gäller bara världar. Standardvärdet är **Local Not Networked**. |
-| Network ID | `guid` | Visas för lägen med nätverkssynkronisering. Identifierar utlösaren i nätverket. |
-| Delay (Seconds) | `delay` | Väntetid innan åtgärderna körs. |
+| Trigger Type | `actionType` | Val av händelse som aktiverar utlösaren. Standardvärdet är **On Interact Down**. |
+| Broadcast Type | `execType` | Sändningsläge som styr hur körningen sprids över nätverket i världar. Standardvärdet är **Local Not Networked**. |
+| Network ID | `guid` | Identifierar utlösaren i nätverket. Fältet visas för sändningslägen som använder nätverket. |
+| Delay (Seconds) | `delay` | Tid från aktivering tills åtgärderna körs. |
 
-### Sändningslägen
+### Sändningslägen [#broadcast-types]
 
 | Typ | Värde | Beteende |
 |-----|-------|----------|
-| `LocalNotNetworked` | 1 | Körs bara för spelaren som aktiverade utlösaren. |
-| `GlobalNetworked` | 2 | Körs för alla i instansen. |
-| `GlobalInstanceOwnerOnly` | 3 | Fungerar som Global Networked, med behörighet att aktivera utlösaren enbart för instansägaren. |
-| `GlobalNetworkedAllInstanceModerators` | 6 | Fungerar som Global Networked, med behörighet att aktivera utlösaren enbart för instansens moderatorer. |
+| `LocalNotNetworked` | 1 | Åtgärderna körs enbart för spelaren som aktiverar utlösaren. |
+| `GlobalNetworked` | 2 | Åtgärderna körs för samtliga spelare i instansen. |
+| `GlobalInstanceOwnerOnly` | 3 | Samma körning som i Global Networked, med aktivering begränsad till instansägaren. |
+| `GlobalNetworkedAllInstanceModerators` | 6 | Samma körning som i Global Networked, med aktivering begränsad till instansens moderatorer. |
 | `GlobalNetworkedBuffered` | 4 | Buffrad variant av `GlobalNetworked`. |
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | Buffrad variant av `GlobalInstanceOwnerOnly`. |
-| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Buffrad variant av läget för moderatorer. |
+| `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | Buffrad variant av sändningsläget för instansens moderatorer. |
 
-I de buffrade lägena håller servern reda på antalet körningar och synkroniserar dem till spelare som ansluter senare.
+De buffrade lägena synkroniserar körningarna till spelare som ansluter senare. Servern håller reda på hur många gånger åtgärderna har körts.
 
-I lägena där bara instansägaren får aktivera en utlösare är det spelservern som avgör vem som är ägare. I det aktuella spelbygget kan ett WASM-skript inte läsa av ägaren, eftersom `Networking.GetInstanceOwner()` inte returnerar en faktisk spelare. Om skriptet bakom det interaktiva objektet behöver utse en spelare som får bestämma, använd mönstret med lägsta nätverks-ID på sidan om [nätverk](/wasm/networking#authority-patterns).
+I lägena där bara instansägaren får aktivera utlösaren används den ägare som spelservern håller reda på. Den uppgiften är otillgänglig för WASM-skript i den aktuella spelbuilden, eftersom `Networking.GetInstanceOwner()` inte returnerar någon faktisk spelare. Om det interaktiva objektets skript behöver tilldela en spelare egen skrivrätt kan det använda mönstret med lägst nätverks-ID som beskrivs i [nätverksdokumentationen](/wasm/networking#authority-patterns).
 
-## Utlösare
+## Utlösare [#triggers]
 
 | Utlösare | Aktiveras när | Ytterligare inställningar |
 |----------|---------------|----------------------------|
 | On Interact Down / Up | En spelare pekar på objektet och trycker ned eller släpper interaktionsknappen. | Distance |
-| On Hover Enter / Exit | En spelare börjar eller slutar peka på objektet. Hette tidigare On Gaze Enter / Exit. | Distance |
-| On Pickup Grab / Drop | Någon greppar eller släpper det gripbara objektet. | |
-| On Pickup Use Down / Up | Någon trycker ned eller släpper användningsknappen medan det gripbara objektet hålls. | |
-| On Trigger Enter / Exit | En collider som fungerar som utlösare går in i eller lämnar den här collidern. | Layer Mask |
-| On Collider Enter / Exit | En collider som inte fungerar som utlösare går in i eller lämnar den här collidern. | Layer Mask |
-| On Player Trigger Enter / Exit | En spelare går in i eller lämnar den här utlösarens collider. | Local Player, Remote Player (minst ett alternativ) |
-| On Player Collider Enter / Exit | En spelare börjar eller slutar vidröra den här collidern. | Local Player, Remote Player |
-| On Enable / On Disable | Spelobjektet aktiveras eller inaktiveras. | |
-| On Timer | Tidtagaren löper ut. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
-| On Particle Hit | En partikel träffar den här collidern. Partikelsystemet måste ha Collision aktiverat och inställt på World. | Specific Particle Systems (lämna tomt för att tillåta alla) |
-| On Variable Buffer Update | En [CVR Variable Buffer](cvr-variable-buffer) ändras. | Value (bufferten) |
-| On Variable Buffer Comparison | En buffert ändras och jämförelsen är sann. | Type, Value 1, Comparator, Value 2 |
-| On Cron | Tidpunkten matchar ett cron-schema. Se [cron-syntaxen](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | En [CVR Pointer](cvr-pointer) går in i eller lämnar utlösaren. Fungerar med manuellt tillagda pekare och med avatarernas automatiskt skapade pekare. | Allowed Pointers, Allowed Types |
-| On World Trigger | Funktionen saknar implementation och Inspector visar en varning. | Trigger Index |
-| On Custom Trigger | `CustomTrigger` anropas från en UnityEvent, en animationshändelse eller ett skript. | |
-| On Input Down / Up | En angiven tangent eller annan inmatningskontroll trycks ned eller släpps. | Interaction Filter, Interaction Input, Interaction Input Modifier |
-| On APF Trigger / Bool / Int / Float / String Change | En **Update APF**-åtgärd någon annanstans skickar samma nyckel. | Key |
-| On Became Visible / Invisible | Spelobjektets Renderer blir synlig eller osynlig för en kamera. Kräver en Renderer. | |
-| On State Machine Enter / Exit | En `StateMachineCallbackSender` i ett Animator-tillstånd högre upp i hierarkin meddelar att tillståndet börjar eller slutar. | State Tag (tomt matchar alla tillstånd) |
-| On Unity UI Pointer Down / Up / Enter / Exit | Unity UI skickar en pekarhändelse till det här gränssnittselementet. | |
+| On Hover Enter / Exit | En spelare börjar eller slutar peka på objektet. Det tidigare namnet var On Gaze Enter / Exit. | Distance |
+| On Pickup Grab / Drop | En spelare tar tag i eller släpper det gripbara objektet. | |
+| On Pickup Use Down / Up | Användningsknappen trycks ned eller släpps medan spelaren håller i det gripbara objektet. | |
+| On Trigger Enter / Exit | En collider som fungerar som utlösare kommer in i den här collidern eller lämnar den. | Layer Mask |
+| On Collider Enter / Exit | En collider utan utlösarfunktion kommer in i den här collidern eller lämnar den. | Layer Mask |
+| On Player Trigger Enter / Exit | En spelare går in i eller lämnar den collider som fungerar som utlösare. | Local Player, Remote Player (minst ett alternativ) |
+| On Player Collider Enter / Exit | En spelare får eller förlorar kontakten med den här collidern. | Local Player, Remote Player |
+| On Enable / On Disable | Det GameObject som komponenten sitter på aktiveras eller inaktiveras. | |
+| On Timer | Tiden som ställts in för tidtagaren löper ut. | Invoke Rate (Seconds), Timer Mode (Single, Repeat, Deactivate Self) |
+| On Particle Hit | En partikel kolliderar med den här collidern. Collision måste vara aktiverat i partikelsystemet och inställt på World. | Specific Particle Systems (tomt fält tillåter alla) |
+| On Variable Buffer Update | Värdet i en [CVR Variable Buffer](cvr-variable-buffer)-komponent ändras. | Value (bufferten) |
+| On Variable Buffer Comparison | Värdet i bufferten ändras och jämförelsen ger sant. | Type, Value 1, Comparator, Value 2 |
+| On Cron | Den aktuella tidpunkten matchar schemat enligt [syntaxen för cron](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
+| On Pointer Enter / Exit | En komponent av typen [CVR Pointer](cvr-pointer) kommer in i utlösarvolymen eller lämnar den. Både manuellt tillagda pekare och pekare som skapas automatiskt för avatarer fungerar. | Allowed Pointers, Allowed Types |
+| On World Trigger | Utlösaren saknar implementation, vilket markeras med en varning i Inspector. | Trigger Index |
+| On Custom Trigger | En Unity-händelse, en animationshändelse eller ett skript anropar `CustomTrigger`. | |
+| On Input Down / Up | Den angivna tangenten eller den kontroll som motsvarar insignalen trycks ned eller släpps. | Interaction Filter, Interaction Input, Interaction Input Modifier |
+| On APF Trigger / Bool / Int / Float / String Change | Samma nyckel skickas från en **Update APF**-åtgärd på en annan plats. | Key |
+| On Became Visible / Invisible | Objektets Renderer blir synlig eller osynlig för en kamera. Objektet måste ha en Renderer. | |
+| On State Machine Enter / Exit | Ett beteende av typen `StateMachineCallbackSender` på ett Animator-tillstånd högre upp i hierarkin rapporterar att tillståndet har aktiverats eller lämnats. | State Tag (ett tomt fält matchar alla tillstånd) |
+| On Unity UI Pointer Down / Up / Enter / Exit | En pekarhändelse från Unity UI når det här gränssnittselementet. | |
 
-### Jämförelse av variabelbuffertar
+### Jämförelse av variabelbuffertar [#variable-buffer-comparison]
 
-Type kan vara `Buffer -> Static`, där Value 2 är ett flyttal, eller `Buffer -> Buffer`, där Value 2 är en annan buffert. Välj en av operatorerna `==`, `>=`, `>`, `<`, `<=` och `!=` i Comparator. Jämförelsen görs varje gång Value 1 ändras.
+Om Type är `Buffer -> Static` anges ett flyttal i Value 2. Med `Buffer -> Buffer` anges en annan buffert där. De tillgängliga operatorerna i Comparator är `==`, `>=`, `>`, `<`, `<=` och `!=`, och jämförelsen görs varje gång Value 1 ändras.
 
-### Utlösare för inmatning
+### Utlösare för insignaler [#input-triggers]
 
 | Inställning | Värden |
 |-------------|--------|
-| Interaction Filter | `Global` (alltid), `Hovering` (bara när du pekar på objektet, heter `Looking` i spelets enum), `Attached`, `Held`, `Sitting` (när du sitter på det interaktiva objektet). |
-| Interaction Input | Tangenterna `A` till `Z`, `Alpha0` till `Alpha9` (standardvärde `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `Space` och de abstrakta insignalerna `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick`, `InputRightClick`. |
-| Interaction Input Modifier | Flaggorna `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift`, `RightAlt`. |
+| Interaction Filter | `Global` (alltid), `Hovering` (bara medan spelaren pekar på objektet, motsvarar `Looking` i spelets uppräkningstyp), `Attached`, `Held`, `Sitting` (medan spelaren sitter på det interaktiva objektet). |
+| Interaction Input | Tangenterna `A` till `Z`, `Alpha0` till `Alpha9` (standardvärdet är `Alpha0`), `LeftShift`, `RightShift`, `LeftControl`, `RightControl` och `Space` samt de abstrakta insignalerna `InputHorizontalNegative/Positive`, `InputVerticalNegative/Positive`, `InputJump`, `InputAccelerate`, `InputBrake`, `InputLeftClick` och `InputRightClick`. |
+| Interaction Input Modifier | Modifierarflaggorna `LeftCtrl`, `LeftShift`, `LeftAlt`, `RightCtrl`, `RightShift` och `RightAlt`. |
 
-## Åtgärder
+## Åtgärder [#actions]
 
-Varje utlösare kör en lista med åtgärder. De flesta åtgärderna påverkar spelobjekten i listan Targets.
+När en utlösare aktiveras kör den sin lista med åtgärder, varav de flesta påverkar de GameObject som anges i Targets.
 
-### Objekt och komponenter
-
-| Åtgärd | Inställningar | Effekt |
-|--------|---------------|--------|
-| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Anger om målobjekten ska vara aktiva. |
-| Set Component Active | Component Type, Set Component State | Aktiverar, inaktiverar eller växlar den valda komponenttypen på målobjekten. |
-| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Skapar instanser av scenobjekt eller prefabs under det överordnade objektet. Om det saknas placeras instanserna i scenens origo. Gäller bara världar. |
-| Teleport Object | Target Location | Flyttar målobjekten till den angivna positionen och rotationen. |
-| Delete Game Object | Target, To Destroy (Target eller Children) | Tar bort målobjektet eller dess underordnade objekt. |
-
-### Spelare
+### Objekt och komponenter [#objects-and-components]
 
 | Åtgärd | Inställningar | Effekt |
 |--------|---------------|--------|
-| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporterar spelaren till den angivna positionen och rotationen. |
-| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Sätter spelaren på ett säte. Sitting Location är animationens origo och Exit Location anger vart spelaren flyttas när spelaren lämnar sätet. Lock Controls skickar spelarens styrsignaler till en [CVR Movement Driver](cvr-movement-driver) eller en styrenhet för hjulnavet högre upp i hierarkin. |
+| Set Game Object Active | Set GameObject State (Enable, Disable, Toggle) | Styr om målobjekten är aktiva. |
+| Set Component Active | Component Type, Set Component State | Aktiverar eller inaktiverar komponenter av den angivna typen på målobjekten, eller växlar deras aktiva tillstånd. |
+| Spawn Object | Objects, Target Parent Object, Auto Pickup, Auto Attach | Skapar instanser av scenobjekt eller prefabs som barn till det angivna föräldraobjektet. Om inget föräldraobjekt har angetts placeras instanserna i scenens origo. Åtgärden fungerar bara i världar. |
+| Teleport Object | Target Location | Flyttar och vrider målobjekten så att de får målets position och rotation. |
+| Delete Game Object | Target, To Destroy (Target eller Children) | Tar bort antingen målobjektet eller dess barnobjekt. |
 
-:::note[Coming in public-nightly]
-Från och med bygge 27075534 (2026-12-02) använder varje Sit At Position-åtgärd det säte som den själv skapade. Tidigare satte åtgärder som delade samma Sitting Location spelaren på objektets första säte. Det sätets Exit Location och sittanimation användes då för alla åtgärder. Om åtgärderna låg på olika interaktiva objekt användes också det första sätets händelser för alla.
+### Spelare [#player]
+
+| Åtgärd | Inställningar | Effekt |
+|--------|---------------|--------|
+| Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleporterar spelaren till målpositionen med den rotation som anges där. |
+| Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Placerar spelaren på ett säte. Sitting Location anger sittanimationens origo och Exit Location anger var spelaren hamnar när sätet lämnas. Med Lock Controls skickas spelarens styrsignaler vidare till en [CVR Movement Driver](cvr-movement-driver)-komponent eller en styrenhet för hjulnavet ovanför sätet i hierarkin. |
+
+:::note[Kommer i public-nightly]
+Från och med build 27075534 (2026-12-02) använder varje Sit At Position-åtgärd det säte som den själv har skapat. Om flera åtgärder delade samma Sitting Location placerades spelaren tidigare alltid på objektets första säte, vars Exit Location och sittanimation gällde för samtliga åtgärder. Om åtgärderna hörde till olika interaktiva objekt gällde även det första sätets händelser för alla.
 :::
 
-:::note[Coming in public-nightly]
-Från och med bygge 27075534 (2026-12-02) ser andra spelare sittanimationen du valt i Overwrite Sit Animation. Deras klient sätter sätets klipp på platsen `LocSitting` på din avatar och lägger in det på nytt om avataren läses in eller byts medan du sitter. Om du sitter och spelar upp en emote medan deras klient saknar ett aktivt säte för dig (sätet saknas, är ogiltigt eller är avstängt) följer din avatar den pose som din klient skickar, så att avataren inte fastnar i ett läge som bara visar animationen.
+:::note[Kommer i public-nightly]
+Från och med build 27075534 (2026-12-02) syns sittanimationen som valts i Overwrite Sit Animation även för andra spelare. Deras klienter lägger in sätets animationsklipp på avatarens plats `LocSitting` och lägger in det på nytt om avataren läses in eller byts medan spelaren sitter. Om den sittande spelaren spelar upp en emote medan sätet saknas, är ogiltigt eller är avstängt på en annan spelares klient, återger den klienten den pose som den sittande spelarens klient skickar. Då fastnar avataren inte i ett läge där bara animationen visas.
 :::
 
-### Animator
+### Animator [#animator]
 
-Varje Animator-åtgärd använder den första Animator-komponenten på respektive mål och parametern som anges i Parameter Name.
-
-| Åtgärd | Inställningar | Effekt |
-|--------|---------------|--------|
-| Set Animator Float / Bool / Int Value | Value | Sätter parametern. |
-| Set Animator Trigger | | Sätter en utlösarparameter. Återställ den med Set Animator Bool Value. |
-| Toggle Animator Bool Value | | Växlar ett booleskt värde. |
-| Set Animator Float / Int Random | Min Value, Max Value | Sätter ett slumpmässigt värde inom intervallet. |
-| Set Animator Bool Random | True Chance (0.0 till 1.0) | Sätter ett slumpmässigt booleskt värde. |
-| Set Animator Float / Int By Var | Variable Buffer Value | Kopierar värdet från en variabelbuffert. |
-| Set Animator Bool / Int / Float By APF | | Sätter parametern till det APF-värde som aktiverade utlösaren. |
-
-### Variabler, APF och egenskaper
+Animator-åtgärderna arbetar med den första Animator-komponenten på varje målobjekt och använder den parameter som anges i Parameter Name.
 
 | Åtgärd | Inställningar | Effekt |
 |--------|---------------|--------|
-| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 eller Min/Max, Result | Beräknar `Value 1 op Value 2` och skriver resultatet till bufferten i Result. Du kan välja `+`, `-`, `*`, `÷`, `mod`, `pow` eller `log`. |
-| Set Variable Buffer By APF | Variable Buffer | Lagrar det inkommande APF-värdet i en buffert. |
-| Update APF Trigger | Key | Aktiverar alla On APF Trigger-utlösare som lyssnar på nyckeln. |
-| Update APF Bool / Int / Float | Key, Set via (Static eller Variable Buffer), Value | Skickar ett värde till de On APF ... Change-utlösare som matchar. |
-| Update APF String | Key, Set via (Static eller Property), Value eller Target + Component + Property | Skickar en sträng, antingen ett fast värde eller ett värde som läses från en komponentegenskap. |
-| Set Property By APF | Target, Component, Property | Skriver det inkommande APF-värdet till en komponentegenskap. |
-| Set Property By Value | Variable Buffer, Target, Component, Property | Skriver en bufferts värde till en publik egenskap eller ett publikt fält på en komponent. Fält som är dolda för den här åtgärden visas inte i listan, till exempel de animerbara fälten i [CVR Global Material Property Updater](cvr-global-material-property-updater). |
-| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Ändrar ett synkroniserat värde på den överordnade [CVR Spawnable](cvr-spawnable). |
+| Set Animator Float / Bool / Int Value | Value | Tilldelar parametern det angivna värdet. |
+| Set Animator Trigger | | Aktiverar en utlösarparameter som kan återställas med Set Animator Bool Value. |
+| Toggle Animator Bool Value | | Växlar parameterns värde mellan sant och falskt. |
+| Set Animator Float / Int Random | Min Value, Max Value | Tilldelar parametern ett slumpvärde inom intervallet. |
+| Set Animator Bool Random | True Chance (0.0 till 1.0) | Slumpar fram ett booleskt värde för parametern. |
+| Set Animator Float / Int By Var | Variable Buffer Value | Läser värdet från en variabelbuffert och tilldelar det till parametern. |
+| Set Animator Bool / Int / Float By APF | | Tilldelar parametern det APF-värde som aktiverade utlösaren. |
 
-### Ljud, anrop och sidor
+### Variabler, APF och egenskaper [#variables-apf-and-properties]
 
 | Åtgärd | Inställningar | Effekt |
 |--------|---------------|--------|
-| Play Audio / Stop Audio | Audio Source | Startar eller stoppar uppspelningen på ljudkällan. |
-| Method Call | Custom Event | Anropar en UnityEvent. Bara anrop till tillåtna mål för händelsen körs, och mål i prefabs hoppas över. |
-| Lua Function Call | Lua Behaviour, Global Function Name | Anropar en global funktion i ett [CVR Lua Client Behaviour](cvr-lua-client-behaviour)-skript. |
-| Display World / Avatar / Spawnable / Group Detail Page | ID | Öppnar detaljsidan för angivet ID. Åtgärderna delar en global väntetid på tre sekunder mellan anrop. |
+| Variable Buffer Arithmetic | Type (Buffer -> Static, Buffer -> Buffer, Buffer -> Random), Value 1, Operator, Value 2 eller Min/Max, Result | Skriver värdet av `Value 1 op Value 2` till bufferten som anges i Result. Tillgängliga operatorer är `+`, `-`, `*`, `÷`, `mod`, `pow` och `log`. |
+| Set Variable Buffer By APF | Variable Buffer | Sparar det mottagna APF-värdet i en buffert. |
+| Update APF Trigger | Key | Aktiverar samtliga utlösare av typen On APF Trigger som lyssnar på nyckeln. |
+| Update APF Bool / Int / Float | Key, Set via (Static eller Variable Buffer), Value | Skickar värdet till matchande utlösare av typen On APF ... Change. |
+| Update APF String | Key, Set via (Static eller Property), Value eller Target + Component + Property | Skickar en sträng som anges som ett fast värde eller läses från en komponentegenskap. |
+| Set Property By APF | Target, Component, Property | Tilldelar en komponentegenskap det mottagna APF-värdet. |
+| Set Property By Value | Variable Buffer, Target, Component, Property | Kopierar buffertens värde till en publik egenskap eller ett publikt fält på en komponent. Listan utelämnar fält som har markerats som dolda för åtgärden, exempelvis de animerbara fälten i [CVR Global Material Property Updater](cvr-global-material-property-updater). |
+| Set Spawnable Sync Value | Parameter, Value, Update Method (Override, Add, Subtract, Toggle) | Uppdaterar ett synkvärde på komponenten [CVR Spawnable](cvr-spawnable) högre upp i hierarkin. |
 
-Åtgärden Display Instance Detail Page finns kvar i spelet, men går inte längre att välja i CCK.
+### Ljud, metodanrop och detaljsidor [#audio-calls-and-pages]
 
-## Props och världar
+| Åtgärd | Inställningar | Effekt |
+|--------|---------------|--------|
+| Play Audio / Stop Audio | Audio Source | Får ljudkällan att börja spela upp ljud eller avbryta uppspelningen. |
+| Method Call | Custom Event | Anropar en Unity-händelse. Endast mål som finns på händelsens lista över tillåtna mål och ligger utanför prefabs anropas. |
+| Lua Function Call | Lua Behaviour, Global Function Name | Anropar en global funktion i skriptet som hör till en [CVR Lua Client Behaviour](cvr-lua-client-behaviour)-komponent. |
+| Display World / Avatar / Spawnable / Group Detail Page | ID | Öppnar detaljsidan för det angivna ID:t. Åtgärderna har en gemensam global väntetid på tre sekunder mellan anrop. |
 
-CCK markerar om varje utlösare och åtgärd får användas i världar, på props eller i båda. Inspector varnar om du gör ett otillåtet val. Spelet filtrerar också komponenten när en prop läses in.
+Spelet har fortfarande stöd för Display Instance Detail Page, även om åtgärden inte längre går att välja i CCK.
 
-På en prop behålls bara On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, de fem APF-utlösarna och On State Machine Enter/Exit. Alla andra utlösare tas bort, även de för kollisioner, tidtagare, pekning, pekare och pekarhändelser från Unity UI. Dessutom sätts varje utlösares Broadcast Type till Local Not Networked och alla Spawn Object-åtgärder tas bort.
+## Stöd för utlösare och åtgärder på props och i världar [#props-versus-worlds]
 
-## Se även
+CCK anger för varje utlösare och åtgärd om den är tillåten i världar, på props eller i båda, och markerar otillåtna val i Inspector. När spelet läser in en prop filtrerar det också komponentens utlösare och åtgärder.
 
-Se [CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) och [CVR Pickup Object](cvr-pickup-object).
+På props behåller spelet bara On Interact Down/Up, On Pickup Grab/Drop, On Pickup Use Down/Up, On Custom Trigger, On Input Down/Up, de fem APF-utlösarna och On State Machine Enter/Exit. Övriga utlösare tas bort, däribland de för kollisioner, tidtagare, pekning på objektet, pekare och pekarhändelser från Unity UI. Spelet ställer dessutom in Broadcast Type på Local Not Networked för varje utlösare som blir kvar och tar bort alla åtgärder av typen Spawn Object.
 
-## Källa
+## Vidare läsning [#related]
 
-`ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` och `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` i `Assembly-CSharp.dll`, med Inspector-klassen `ABI.CCK.Components.CCK_CVRInteractableEditor` i `Assembly-CSharp-Editor.dll`.
+[CVR Pointer](cvr-pointer), [CVR Variable Buffer](cvr-variable-buffer), [CVR Spawnable Trigger](cvr-spawnable-trigger) och [CVR Pickup Object](cvr-pickup-object)
+
+## Källa [#source]
+
+Typerna `ABI.CCK.Components.CVRInteractable`, `ABI.CCK.Components.CVRInteractableAction`, `ABI.CCK.Components.CVRInteractableActionOperation` och `ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` finns i `Assembly-CSharp.dll`. Inspector-klassen `ABI.CCK.Components.CCK_CVRInteractableEditor` finns i `Assembly-CSharp-Editor.dll`.

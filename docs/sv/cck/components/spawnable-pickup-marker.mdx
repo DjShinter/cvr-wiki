@@ -1,40 +1,40 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "Utfasad piedestalmarkör för props som spelet ersätter med en CVR Content Placard inställd på samma prop."
+description: "Utfasad piedestalmarkör som vid körning skapar en CVR Content Placard för samma prop."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 sourceHash: "e297e29c2d23"
 ---
 
-Spawnable Pickup Marker markerar en plats i världen där spelare kan förhandsvisa och spawna en prop. Sedan CCK 4.0.2 ersätts den av [CVR Content Placard](cvr-content-placard). Spelet gör om varje markör till ett innehållskort när världen laddas, så äldre världar fungerar fortfarande.
+Komponenten Spawnable Pickup Marker anger var i världen spelare kan förhandsvisa och spawna en prop. Sedan CCK 4.0.2 har den ersatts av [CVR Content Placard](cvr-content-placard). Spelet omvandlar varje markör till ett innehållskort när världen läses in, så att även äldre världar fortsätter att fungera.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Tillåten i världar" variant="success" /> <Badge text="Utfasad" variant="caution" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `spawnableGuid` | `string` | GUID för den spawnable som ska visas. |
+| `spawnableGuid` | `string` | GUID för propen som ska visas. |
 
-## Utfasning
+## Utfasning [#deprecation]
 
-Komponenten är dold i menyn Add Component (`[AddComponentMenu("/")]`, med kommentaren ”Deprecated, use CVRContentPlacard instead”). Befintliga markörer visas fortfarande i Inspector.
+Komponenten är dold i menyn Add Component (`[AddComponentMenu("/")]`, med kommentaren ”Deprecated, use CVRContentPlacard instead”), men befintliga markörer visas fortfarande i Inspector.
 
-Där visar Inspector texten ”This component is deprecated. Use CVRContentPlacard instead.” och knappen Convert to CVRContentPlacard. Knappen lägger till en `CVRContentPlacard` på samma GameObject eller återanvänder en som redan finns där. Den sätter `contentType` till `Prop`, kopierar GUID och tar bort markören. Du kan markera flera objekt och konvertera en hel rad piedestaler på en gång. Konverteringen går att ångra. Inspector flaggar också om GUID saknas (”GUID is empty”) eller inte går att tolka (”Invalid GUID”).
+I Inspector visas meddelandet ”This component is deprecated. Use CVRContentPlacard instead.” tillsammans med knappen Convert to CVRContentPlacard. När knappen används läggs en `CVRContentPlacard` till på samma GameObject om det inte redan finns en där. Konverteringen sätter `contentType` till `Prop`, kopierar markörens GUID till innehållskortet och tar sedan bort markören. Den fungerar även när flera objekt är markerade, så att en hel rad piedestaler kan konverteras på en gång, och går att ångra. Inspector visar också ett meddelande om GUID-fältet är tomt (”GUID is empty”) eller om värdet inte kan tolkas (”Invalid GUID”).
 
-## Beteende vid körtid
+## Beteende vid körning [#runtime-behaviour]
 
-I `Start` lägger spelet till en `CVRContentPlacard` på objektets GameObject med `contentType = Prop` och `guid = spawnableGuid`. Markörens publika metoder skickar vidare anrop till innehållskortet.
+Vid `Start` lägger spelet till en `CVRContentPlacard` på samma GameObject med värdena `contentType = Prop` och `guid = spawnableGuid`. Alla anrop till markörens publika metoder skickas vidare till det innehållskortet.
 
-| Metod | Skickar vidare till |
+| Metod | Vidarebefordran |
 |-------|---------------------|
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)` och ger `false` medan kortet fortfarande hämtar det tidigare innehållet. |
-| `SetGuid(string)` | Anropar `TrySetGuid` och ignorerar returvärdet. |
+| `TrySetGuid(string)` | Anropar `CVRContentPlacard.TrySetContent(Prop, guid)` och returnerar `false` så länge innehållskortet fortfarande hämtar det föregående innehållet. |
+| `SetGuid(string)` | Vidarebefordrar anropet till `TrySetGuid` och ignorerar returvärdet. |
 
-I redigeraren visas markören som en magentafärgad trådmodell av en piedestal.
+I redigeraren ritas piedestalens kontur som en magentafärgad trådmodell.
 
-## Se även
+## Vidare läsning [#related]
 
-[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) är motsvarigheten för avatarer och har fasats ut på samma sätt. Själva propen är en [CVR Spawnable](cvr-spawnable). Koden finns i `ABI.CCK.Components.SpawnablePickupMarker` i `Assembly-CSharp.dll` och `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` i `Assembly-CSharp-Editor.dll`.
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) är motsvarande komponent för avatarer och har fasats ut på samma sätt. Själva propen har komponenten [CVR Spawnable](cvr-spawnable). Markörens typ är `ABI.CCK.Components.SpawnablePickupMarker` i `Assembly-CSharp.dll`, och dess redigerartyp är `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` i `Assembly-CSharp-Editor.dll`.

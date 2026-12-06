@@ -1,18 +1,18 @@
 ---
 title: "CVR Distance Constrain"
-description: "Maintient un objet à une distance comprise entre un minimum et un maximum par rapport à un Transform cible."
+description: "Maintient un objet à une distance comprise entre deux bornes, mesurée depuis un Transform cible."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-CVR Distance Constrain maintient un GameObject entre une distance minimale et une distance maximale par rapport à un Transform cible. Réglez une borne sur `0` pour la désactiver.
+Le composant CVR Distance Constrain maintient la distance entre un GameObject et un Transform cible dans les limites définies. Pour supprimer la limite inférieure ou supérieure, réglez la borne correspondante sur `0`.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Dans le menu de l’inspecteur, le composant apparaît sous **ChilloutVR/CVR Distance Constraint**. Le nom de la classe conserve l’ancienne orthographe `Constrain`.
+Dans la fenêtre Inspector, le menu affiche le libellé **ChilloutVR/CVR Distance Constraint**, tandis que le nom de la classe conserve l’ancienne graphie `Constrain`.
 
-## Champs
+## Champs [#fields]
 
 | Nom           | Type        | Valeur par défaut | Description |
 |---------------|-------------|---------|------------------------------------------------------------|
@@ -20,28 +20,28 @@ Dans le menu de l’inspecteur, le composant apparaît sous **ChilloutVR/CVR Dis
 | `minDistance` | `float`     | `0`     | Distance minimale à laquelle l’objet peut s’approcher de la cible. La valeur `0` désactive cette borne. |
 | `maxDistance` | `float`     | `0`     | Distance maximale à laquelle l’objet peut s’éloigner de la cible. La valeur `0` désactive cette borne. |
 
-La version du CCK sérialise aussi un champ privé nommé `currentDistance`. En mode édition, le composant l’actualise à chaque image pour que vous puissiez suivre la distance en direct dans l’inspecteur. Le jeu ignore ce champ.
+Le CCK sérialise également le champ privé `currentDistance`. En mode édition, le composant l’actualise à chaque image pour afficher la distance en direct dans la fenêtre Inspector. Le jeu ne se sert pas de ce champ.
 
-## Comportement
+## Comportement [#behaviour]
 
-En jeu, `OnEnable` enregistre l’objet auprès du système de contraintes du jeu pour maintenir la distance entre son Transform et `target`. `OnDisable` retire cette contrainte.
+En jeu, `OnEnable` enregistre auprès du système de contraintes une règle qui maintient la distance entre le Transform du GameObject et `target` dans les limites fixées. `OnDisable` retire la contrainte du système.
 
-Vous pouvez animer les bornes. Lorsqu’une animation modifie `minDistance` ou `maxDistance`, `OnDidApplyAnimationProperties` transmet les nouvelles valeurs à la contrainte. Sur l’avatar d’un joueur distant, le jeu exclut la contrainte du traitement en même temps que le joueur.
+Les bornes de distance peuvent être animées. Si une animation modifie `minDistance` ou `maxDistance`, `OnDidApplyAnimationProperties` répercute les nouvelles valeurs sur la contrainte. Sur l’avatar d’un joueur distant, le jeu écarte la contrainte du traitement en même temps que le joueur.
 
-Le composant crée la contrainte à son activation. Assignez donc `target` avant que l’objet devienne actif. Si vous changez `target` en jeu, désactivez puis réactivez le composant pour appliquer le changement.
+Renseignez `target` avant que le GameObject devienne actif, car le composant établit la contrainte à son activation. Après une modification de `target` en jeu, la contrainte conserve sa cible tant que le composant n’a pas été désactivé puis réactivé.
 
-:::caution[Usage with physics]
-La contrainte déplace directement le Transform, ce qui peut perturber les Rigidbody et les autres objets pilotés par la physique. Utilisez-la sur des objets déplacés par une animation ou par leur objet parent.
+:::caution[Compatibilité avec la physique]
+Comme la contrainte déplace directement le Transform, elle se prête mal aux objets dotés d’un composant Rigidbody ou déplacés par la simulation physique. Utilisez-la sur des objets déplacés par une animation ou qui suivent leur parent.
 :::
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Lorsque vous sélectionnez l’objet, le composant trace une ligne depuis la cible vers l’objet. Elle est rouge jusqu’à `minDistance`, puis verte sur la plage autorisée jusqu’à `maxDistance`. Sans borne supérieure, le segment vert se prolonge en un long rayon. Si `maxDistance` est différent de zéro et inférieur à `minDistance`, le composant ne trace rien.
+Lorsque l’objet est sélectionné, le composant trace une ligne de la cible vers l’objet. La ligne est rouge jusqu’à `minDistance`, puis verte sur la plage autorisée, jusqu’à `maxDistance`. En l’absence de borne supérieure, elle se prolonge par un long rayon vert. Si `maxDistance` est différent de zéro et inférieur à `minDistance`, aucun trait n’apparaît.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Distance LOD](cvr-distance-lod) et [CVR Movement Parent](cvr-movement-parent).
+Consultez aussi [CVR Distance LOD](cvr-distance-lod) et [CVR Movement Parent](cvr-movement-parent).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRDistanceConstrain` dans `Assembly-CSharp.dll`.

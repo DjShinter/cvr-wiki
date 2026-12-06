@@ -1,14 +1,14 @@
 ---
-title: UdonChat-sovitus
-description: UdonChatin pääohjaimen ja tapahtumankäsittelijän CVR WASM -sovitus korvaa merkkijonoilla toimivan EventReceiverin suorilla metodikutsuilla ja erillisillä verkkokutsuilla.
+title: UdonChatin WASM-sovitus
+description: UdonChatin pääohjaimen ja tapahtumankäsittelijän CVR WASM -sovituksessa merkkijonon perusteella toimivan EventReceiverin tilalla ovat suorat metodikutsut ja erilliset verkkoviestien lähetyskutsut.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-UdonChatin perustoiminto soveltuu suoraan CVR WASMille. Skripti lukee tekstin `InputField`-kentästä, lähettää viestin kaikille ja näyttää sen keskustelulokissa. WASM-skriptit voivat kutsua toistensa metodeja suoraan, joten sovitus korvaa paketin UdonStringEvent-tapahtumaväylän (`EventReceiver.SendEvent(name, payload)`) objektiviitteellä ja metodikutsulla. Maailman oma näppäimistö ja sen 13 näppäimiä seuraavaa skriptiä jäävät pois, sillä CVR:ssä on sisäänrakennettu tekstinsyöttö.
+UdonChatin perustoiminnon voi siirtää sellaisenaan CVR WASMiin. Skripti lukee tekstin `InputField`-komponentista, lähettää viestin kaikille ja näyttää sen keskustelulokissa. WASM-skriptit voivat kutsua toistensa metodeja suoraan, joten sovituksessa paketin UdonStringEvent-tapahtumaväylän (`EventReceiver.SendEvent(name, payload)`) tilalle riittävät objektiviite ja metodikutsu. Koska CVR:ssä on sisäänrakennettu tekstinsyöttö, sovituksesta jäävät pois sekä maailman oma näppäimistö että sen 13 näppäinten tilaa seuraavaa skriptiä.
 
-## Sovituksen kattavuus
+## Sovituksen kattavuus [#what-ports-and-what-doesnt]
 
 | UdonChatin skripti | Toimivuus sovituksessa |
 | --- | --- |
@@ -19,11 +19,11 @@ UdonChatin perustoiminto soveltuu suoraan CVR WASMille. Skripti lukee tekstin `I
 | `InWorldKeyboardManager` ja 12 näppäimistöskriptiä | Jätetty pois. Käytä pelin omaa näppäimistöä. |
 | `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Jätetty pois, sillä ne palvelevat vain alkuperäisen näppäimistön käyttöliittymää. |
 
-## Sovituksen toteutus
+## Sovituksen toteutus [#port-strategy]
 
-### EventReceiverin merkkijonoista suoriin kutsuihin
+### Suorat metodikutsut [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-UdonSharpissa käyttäytymiskomponenttien välisiin kutsuihin ei ole yleiskäyttöisiä funktio-osoittimia tai delegaatteja, joten UdonChat valitsee käsittelijän merkkijonona annetun nimen perusteella.
+Koska UdonSharp ei tarjoa yleiskäyttöisiä funktio-osoittimia tai delegaatteja käyttäytymiskomponenttien välisiin kutsuihin, UdonChat päättelee kutsuttavan metodin merkkijonona annetusta nimestä.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-WASMissa voit kutsua metodia suoraan objektiviitteen kautta.
+WASM-toteutus säilyttää viitteen kohdeobjektiin ja kutsuu sen metodia suoraan.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,24 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Verkkoliikenne
+### Verkkoliikenne [#networking]
 
-Skripti lähettää viestin kaikille kutsumalla metodia `Networking.SendMessage` asetuksella `loopback: true`. Näin lähettäjäkin vastaanottaa oman viestinsä ja näyttää sen lokissa. Viestin sisältö on `[byte tag, string text]`. `BufferWriter.Write(string)` lisää tiedon null-arvosta ja pituuden, ja `BufferReader.Read(out string)` lukee ne. Skripti hakee kirjoittajan nimen vastaanoton takaisinkutsun argumentista `sender`. Siksi lähettäjä ei voi vaihtaa nimeään muokkaamalla viestin sisältöä. Vastaanottajat myös lyhentävät tekstin enintään asetuksen `maxMessageLength` mittaiseksi.
+Skripti lähettää viestin kaikille kutsulla `Networking.SendMessage`. Argumentin `loopback: true` ansiosta viesti välittyy myös lähettäjälle ja näkyy tämän lokissa. Viestin sisältö `[byte tag, string text]` koostuu yhden tavun viestitunnisteesta ja tekstistä. `BufferWriter.Write(string)` ilmaisee lipulla, onko merkkijono null, ja kirjoittaa pituustiedon tekstin eteen. Vastaanottaja lukee molemmat tiedot kutsulla `BufferReader.Read(out string)`.
 
-### Kiellettyjen sanojen suodatin
+Kirjoittajan nimi saadaan vastaanoton takaisinkutsun argumentista `sender`, joten viestin sisältöä muuttamalla ei voi esiintyä toisen pelaajan nimellä. Vastaanottava skripti lyhentää tekstin tarvittaessa kentässä `maxMessageLength` määritettyyn enimmäispituuteen.
 
-Sovitus säilyttää suodattimen. Se purkaa tavalliset leet-korvaukset (`1→i`, `3→e` ja niin edelleen), muuntaa tekstin pieniksi kirjaimiksi ja etsii jokaisen kielletyn sanan kutsulla `IndexOf(..., OrdinalIgnoreCase)`. Tarkistus tapahtuu lähettäjän peliasiakkaalla ennen viestin lähetystä.
+### Kiellettyjen sanojen suodatin [#bad-word-filter]
 
-## Kytkentä
+Sovitus säilyttää kiellettyjen sanojen suodattimen, joka tarkistaa viestin lähettäjän peliasiakkaalla ennen lähetystä. Suodatin muuntaa tavalliset leet-merkinnät takaisin kirjaimiksi (`1→i`, `3→e` ja niin edelleen), vaihtaa tekstin pieniksi kirjaimiksi ja etsii kunkin kielletyn sanan kutsulla `IndexOf(..., OrdinalIgnoreCase)`.
 
-1. Luo Canvas, jossa on maailmakoordinaatistossa oleva `InputField` kirjoittamista varten, `Text` lokia varten ja `Button` lähettämistä varten.
-2. Lisää `ChatController` samaan objektiin kuin `InputField`. Kytke `input` komponenttiin `InputField` ja `receiver` komponenttiin `ChatEventHandler` (katso alla). Täytä `badWords`-taulukko Inspectorissa.
-3. Aseta lähetyspainikkeen OnClick-tapahtuman kohteeksi `ChatController.OnSendClicked`.
-4. Lisää `ChatEventHandler` rinnakkaiseen GameObject-objektiin ja kytke sen `logger`-kenttä komponenttiin `UdonChatLog`.
-5. Kytke `UdonChatLog`-komponentin `output` lokin `Text`-komponenttiin.
+## Käyttöönotto [#wiring]
 
-## Lähdekoodi
+1. Luo maailmakoordinaatistossa toimiva Canvas. Lisää siihen `InputField` viestin kirjoittamiseen, `Text` keskustelulokin näyttämiseen ja `Button` viestin lähettämiseen.
+2. Lisää `ChatController` objektiin, jossa on `InputField`. Aseta kentän `input` kohteeksi `InputField` ja kentän `receiver` kohteeksi `ChatEventHandler` (katso vaihe 4). Anna kielletyt sanat Inspectorin `badWords`-taulukossa.
+3. Kytke lähetyspainikkeen OnClick-tapahtuma kutsumaan metodia `ChatController.OnSendClicked`.
+4. Lisää `ChatEventHandler` GameObjectiin, joka on hierarkiassa ohjaimen GameObjectin rinnalla saman yläobjektin alla. Aseta sen `logger`-kentän kohteeksi `UdonChatLog`.
+5. Aseta `UdonChatLog`-komponentin kentän `output` kohteeksi lokia näyttävä `Text`-komponentti.
 
-Sovituksen tiedostot ovat [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) ja [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).
+## Lähdekoodi [#source]
+
+Sovituksen lähdekoodi on jaettu tiedostoihin [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) ja [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

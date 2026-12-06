@@ -1,11 +1,11 @@
 ---
 title: "Kakaibang Cube"
-description: "Isang prop script na nagpapaikot sa GameObject nito sa random na axis at naglilipat nito sa random na puwesto sa malapit kada 10 segundo."
+description: "Script ng prop na nagpapaikot sa GameObject sa random na axis at naglilipat nito kada 10 segundo sa random na puwestong malapit."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Pinapaikot ng prop script na ito ang GameObject nito sa random na axis. Kada 10 segundo, inililipat nito ang GameObject sa random na puwesto malapit sa pinanggalingan at pumipili ng bagong axis. Pinapa-sync din nito ang prop sa bawat frame. Ilagay ang script sa isang `CVRLuaClientBehaviour` sa loob ng prop.
+Pinaiikot ng script ang GameObject ng prop sa random na axis. Kada 10 segundo, inililipat nito ang GameObject sa random na puwesto malapit sa panimulang posisyon at pumipili ng panibagong axis. Pinapa-sync din ng script ang prop sa bawat frame. Ilagay ang script sa isang `CVRLuaClientBehaviour` sa loob ng prop.
 
 ```lua
 -- From scripting team meeting notes:

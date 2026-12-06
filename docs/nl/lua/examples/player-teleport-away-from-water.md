@@ -1,11 +1,11 @@
 ---
-title: "Uit het water teleporteren"
-description: "Teleporteer de lokale speler naar een vaste positie zodra die volledig ondergedompeld is."
+title: "Teleportatie uit het water"
+description: "Een wereldscript dat de lokale speler naar een vaste positie teleporteert zodra die volledig onder water is."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Dit script teleporteert de lokale speler naar een vaste positie zodra die volledig ondergedompeld is, dus zodra `ImmersionDepth` de waarde `1` bereikt. Gebruik het als wereldscript. Scripts op avatars en props kunnen de speler alleen verplaatsen als zowel de wereld als de bewegingsinstellingen van de speler vliegen toestaan. Zie [PlayerAPI](../api/player-api#who-can-call-what).
+Zodra de lokale speler volledig onder water is en `ImmersionDepth` dus `1` bereikt, teleporteert dit script de speler naar een vaste positie. Gebruik het als wereldscript, want een avatar- of propscript kan de speler alleen verplaatsen als zowel de wereld als de bewegingsinstellingen van de speler vliegen toestaan. Die voorwaarden staan bij [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

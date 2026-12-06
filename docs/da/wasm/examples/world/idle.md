@@ -1,20 +1,20 @@
 ---
 title: Passivt spil
-description: Et spil til verdener, hvor du optjener ressourcer, mens du er væk, og tilstanden gemmes med FileStorage.
+description: Et spil til verdener, hvor ressourcerne også stiger, mens spilleren er væk, og FileStorage gemmer spillets tilstand.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-I dette passive spil optjener du `perSecond` ressourcer pr. sekund, også når du er væk fra verdenen. Når du kommer tilbage, beregner scriptet dine fremskridt, mens du var væk, ud fra et gemt Unix-tidsstempel i millisekunder. Scriptet pakker tilstanden i et kompakt binært format med `BufferWriter` og `BufferReader` og gemmer den med `FileStorage`. Derfor skal det have verdenstilladelsen `FileStorageApiAllowed` og i det aktuelle klientbuild også `FileStorageReadRawFiles`. Scriptet kan kun køre i en verden, fordi `FileStorage` og `WorldPermissions` kun har bindinger dér.
+Spilleren optjener `perSecond` ressourcer pr. sekund, også uden for verdenen. Når spilleren vender tilbage, beregner scriptet optjeningen i mellemtiden ud fra et gemt Unix-tidsstempel i millisekunder. Scriptet bruger `BufferWriter` og `BufferReader` til at pakke og læse tilstanden i et kompakt binært format og gemmer filen med `FileStorage`. Det kræver verdenstilladelsen `FileStorageApiAllowed` og i det aktuelle klientbuild også `FileStorageReadRawFiles`. Scriptet kræver en verdenskontekst, da `FileStorage` og `WorldPermissions` kun har bindinger i verdener.
 
-## Opsætning af scenen
+## Sceneopsætning [#scene-setup]
 
-Du skal bruge et Canvas i verdenen med `resourceLabel` (TMP) og `statusLabel` (TMP) samt tre knapper (Save, Load og Reset). Knyt dem i samme rækkefølge til metoderne med `[ExternallyVisible]`, `OnSaveClicked`, `OnLoadClicked` og `OnResetClicked`.
+Opret et Canvas i verdenen med TMP-felterne `resourceLabel` og `statusLabel` samt knapperne »Gem«, »Indlæs« og »Nulstil«. Knyt knapperne til henholdsvis `OnSaveClicked`, `OnLoadClicked` og `OnResetClicked`, som alle har attributten `[ExternallyVisible]`.
 
-Tilføj en `Idle`-komponent til verdens rodobjekt, tilknyt TMP-felterne, og sæt `perSecond` til det antal ressourcer, spilleren skal optjene pr. sekund. Sæt `saveFileName` til en fast sti (standardværdien er `idle-save.bin`).
+Tilføj komponenten `Idle` til verdenens rodobjekt, og tilknyt TMP-felterne. Angiv, hvor mange ressourcer spillet skal tilføje pr. sekund, i `perSecond`, og vælg en fast sti i `saveFileName` (standardstien er `idle-save.bin`).
 
-## Gemmeformat
+## Gemmefilens format [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ Tilføj en `Idle`-komponent til verdens rodobjekt, tilknyt TMP-felterne, og sæt
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Det fylder 17 byte pr. gemmefil. Pakningen foregår i gæstekoden. De eneste værtskald er derfor ét kald til `FileStorage.WriteFile(saveFileName, w.Span)`, når du gemmer, og ét kald til `FileStorage.ReadFile`, når du indlæser.
+Hver gemmefil fylder 17 byte. Hele pakningen sker i gæstekoden, så scriptet kun foretager ét værtskald til `FileStorage.WriteFile(saveFileName, w.Span)` ved lagring og ét til `FileStorage.ReadFile` ved indlæsning.
 
-## Fremskridt offline
+## Fremskridt offline [#offline-progress]
 
-Gem `(resources, lastTickUnixMs)` samlet, så du både har ressourcebeholdningen og tidspunktet, den blev gemt på. Ved indlæsning gør scriptet følgende.
+Ved at gemme `(resources, lastTickUnixMs)` samlet har scriptet både den gemte beholdning og det tidspunkt, den gælder for. Scriptet bruger dem sådan ved indlæsning.
 
-1. Læs det gemte `(resources, lastTickUnixMs)`.
-2. Beregn `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Læg de optjente ressourcer til med `resources += offlineSeconds * perSecond`.
-4. Sæt `lastTickUnixMs = now`.
+1. Scriptet læser det gemte par `(resources, lastTickUnixMs)`.
+2. Det beregner, hvor længe spilleren har været væk, med `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Det lægger de optjente ressourcer til beholdningen med `resources += offlineSeconds * perSecond`.
+4. Det opdaterer tidsstemplet med `lastTickUnixMs = now`.
 
-Derefter skal `Update` kun håndtere fremskridt, mens spilleren er online. Ressourcerne optjenes i realtid ud fra tiden siden sidste opdatering.
+Derefter skal `Update` kun tilføje ressourcer, mens spilleren er online. Her stiger beholdningen i realtid ud fra den tid, der er gået siden sidste opdatering.
 
-## Tips og almindelige fejl
+## Implementering og typiske fejl [#tips-and-common-mistakes]
 
-Brug `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` til at måle faktisk forløbet tid. Modulet læser uret gennem WASI, så UTC-tiden også er korrekt i sandboxen. `Time.time` nulstilles, når en scene indlæses, og går ikke videre, mens spilleren er væk.
+Brug `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` til at hente det faktiske klokkeslæt. Modulet læser uret via WASI, så UTC-tiden også er korrekt inde i sandboxen. `Time.time` kan ikke bruges til formålet, fordi den nulstilles, når scenen indlæses, og står stille, mens spilleren er væk.
 
-Gem ved enkeltstående hændelser, f.eks. et knaptryk, en opgradering eller når spilleren afslutter spillet. Undgå at gemme for hvert billede. `FileStorage.WriteFile` er et værtskald med en kvote, og det skriver hele filen om.
+Gem kun ved enkeltstående hændelser, f.eks. ved et knaptryk, en opgradering eller når spilleren afslutter spillet. Et kald til `FileStorage.WriteFile` skriver hele filen om og er underlagt en kvote, så scriptet skal undgå at skrive for hvert billede.
 
-Læg en versionsbyte først i gemmefilen. Den gør det muligt at migrere gamle gemmefiler automatisk, når du ændrer formatet. Brug det binære format på 17 byte, som er langt billigere at læse end tekst. Desuden kræver refleksionsbaseret JSON-serialisering refleksion, som modulet som standard har slået fra. Gem ressourcerne i en `double` eller en heltalstype, fordi en `float` mister præcision, når værdien kommer over ca. 16 millioner.
+Læg en versionsbyte først i gemmefilen, så scriptet automatisk kan migrere gamle gemmefiler og bevare deres data, når formatet ændres. Brug et binært format, da de 17 byte kræver langt mindre arbejde at læse end JSON-tekst, og de refleksionsbaserede JSON-serialisatorer kræver refleksion, som modulet som standard har slået fra. Brug `double` eller en heltalstype til ressourcebeholdningen, fordi en `float` mister præcision over ca. 16 millioner.
 
-Kontrollér `StorageReady()` før al filadgang. Funktionen tjekker både `FileStorageApiAllowed` og `FileStorageReadRawFiles`, så spillet stadig virker i en ny verden, eller hvis spilleren siger nej. Håndtér også, at filen kan mangle. En spiller, der spiller for første gang, har ingen gemmefil. Tjek derfor `FileExists`, og start fra begyndelsen, hvis filen mangler. I det aktuelle klientbuild kaster `ReadFile` en undtagelse, hvis filen mangler, i stedet for at returnere en tom `CVRFile`. Scriptet beder om tilladelse, hvis et af flagene mangler, for i det aktuelle klientbuild kræver det begge at oprette en gemmefil. Se [fillager](../../file-storage.md#differences-in-the-current-game-build).
+Lad `StorageReady()` afgøre, om scriptet må tilgå en fil, hver gang det vil læse eller skrive. Funktionen kontrollerer både `FileStorageApiAllowed` og `FileStorageReadRawFiles`, så spillet stadig virker, når verdenen er ny, eller spilleren afslår anmodningen. Første gang en spiller åbner spillet, er der endnu ingen gemmefil. Kontrollér derfor med `FileExists`, om filen findes, og start spillet fra begyndelsen, hvis den mangler. I det aktuelle klientbuild udløser `ReadFile` en undtagelse ved en manglende fil frem for at returnere en tom `CVRFile`. Scriptet anmoder om tilladelse, hvis blot ét af flagene mangler, fordi det aktuelle klientbuild kræver begge flag for at oprette en gemmefil (se [fillager](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Validator
+## Validering [#validator]
 
-Indsæt `Idle.cs` i [validatoren](../../validator.mdx), og vælg konteksten **World**. Under **Avatar** eller **Prop** markerer validatoren `FileStorage` og `WorldPermissions` som funktioner, der kun virker i verdener.
+Indsæt `Idle.cs` i [validatoren](../../validator.mdx), og vælg **World**. Hvis du vælger **Avatar** eller **Prop**, markerer validatoren `FileStorage` og `WorldPermissions` som funktioner, der er forbeholdt verdener.
 
-## Sådan kan du udvide eksemplet
+## Udvidelser af eksemplet [#extending-it]
 
 | Udvidelse | Fremgangsmåde |
 | --- | --- |
-| Flere ressourcetyper | Skriv antallet af typer i én byte efterfulgt af ét `(tag, value)`-par pr. type. |
-| Manuelle klik giver også ressourcer | Kombinér med [Klikspil](clicker.md). Lad `OnClicked` tilføje en portion ressourcer, mens `Update` fortsætter den løbende optjening. |
-| Opgraderinger, der ganger `perSecond` op | Gem de købte niveauer som et `int[]`, og beregn optjeningen pr. sekund igen ved indlæsning. |
-| Rangliste | Send `resources` til alle af og til via `Networking.SendMessage`, og vis afsenderens `GetUsername()` ved hver post. |
+| Flere ressourcetyper | Gem først antallet af typer i én byte, og skriv derefter ét `(tag, value)`-par pr. type. |
+| Ressourcer ved klik | Kombinér eksemplet med [Klikspil](clicker.md), så `OnClicked` lægger en portion ressourcer til med det samme, mens `Update` fortsætter den løbende optjening. |
+| Opgraderinger, der ganger `perSecond` med en faktor | Gem de købte niveauer i et `int[]`, og beregn den nye optjening pr. sekund ved indlæsning. |
+| Rangliste | Send `resources` til alle med mellemrum via `Networking.SendMessage`, og navngiv hver post med værdien fra afsenderens `GetUsername()`. |
 
-## Hele kildekoden
+## Komplet kildekode [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [fillager](../../file-storage.md) for API'en til at gemme data, [verdenstilladelser](../../world-permissions.md) for forløbet, når du beder om tilladelse, og [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) for pakning af binære data.
+Siden om [fillager](../../file-storage.md) beskriver API'et til lagring, mens [verdenstilladelser](../../world-permissions.md) gennemgår forløbet, når et script beder om tilladelse. Siden om [BufferReader og BufferWriter](../../api/buffer-reader-writer.md) viser, hvordan scripts pakker binære data.

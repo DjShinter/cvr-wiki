@@ -1,15 +1,15 @@
 ---
-title: "Komponenten finden"
-description: "Suche aus Lua anhand des vollständigen Typnamens nach Komponenten auf einem GameObject, seinen Kindobjekten oder seinen Elternobjekten."
+title: "Komponentensuche in der Hierarchie"
+description: "Lua kann Komponenten anhand ihres vollständigen Typnamens auf einem GameObject sowie auf unter- und übergeordneten GameObjects suchen."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Jeder Wrapper für ein GameObject oder eine Komponente bietet `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` und `TryGetComponent`. Übergib jeweils den vollständigen Typnamen als Zeichenkette. Das Skript unten probiert die Methoden am aktuellen GameObject, seinen Kindobjekten und seinen Elternobjekten aus.
+Die Wrapper für GameObjects und Komponenten bieten jeweils die Methoden `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` und `TryGetComponent`. Bei jedem Aufruf wird der vollständige Typname als Zeichenkette übergeben. Das Beispiel zeigt alle Aufrufe am aktuellen GameObject sowie an unter- und übergeordneten GameObjects.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` und `GetComponentsInParent` nehmen einen optionalen zweiten Parameter an. Er bestimmt, ob du auch deaktivierte Komponenten findest. Lässt du ihn weg, bleiben deaktivierte Komponenten außen vor.
+Bei `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` und `GetComponentsInParent` bestimmt ein optionaler zweiter Parameter, ob die Suche auch deaktivierte Komponenten berücksichtigt. Ohne dieses Argument werden deaktivierte Komponenten übersprungen.
 
-Solche Suchen können aufwendig sein. Suche nur so oft wie nötig und speichere das Ergebnis, wenn du es wiederverwenden kannst.
+Da die Suche aufwendig sein kann, sollten die Methoden nur bei Bedarf aufgerufen und die Ergebnisse nach Möglichkeit zur Wiederverwendung gespeichert werden.
 
 ```lua
 UnityEngine = require "UnityEngine"

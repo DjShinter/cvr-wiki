@@ -1,13 +1,13 @@
 ---
-title: "UI にテキストを表示する"
-description: "Lua から TextMeshPro、TextMeshProUGUI、旧式の UI Text コンポーネントにテキストを設定します。"
+title: "UI へのテキスト表示"
+description: "Lua から TextMeshPro、TextMeshProUGUI、旧式の UI Text コンポーネントの表示内容を設定します。"
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-スクリプトからテキストを表示するには、テキストを表示する GameObject を `textGameObject` としてバインドしてください。次に、`TMPro.TextMeshPro`、`TMPro.TextMeshProUGUI`、`UnityEngine.UI.Text` のいずれかのコンポーネントを名前で取得し、`text` を設定します。外部コンテンツへの書き込みは拒否されるため、テキストを表示するオブジェクトは自分のコンテンツ内に配置してください。
+Lua からテキストを表示するには、表示先のゲームオブジェクトを `textGameObject` として登録します。そのオブジェクトから `TMPro.TextMeshPro`、`TMPro.TextMeshProUGUI`、`UnityEngine.UI.Text` のうち使うコンポーネントを型名で取得し、`text` に表示する文字列を設定します。外部コンテンツへの書き込みは拒否されるため、表示先のゲームオブジェクトはスクリプトが属するコンテンツ内に置く必要があります。
 
-## TextMeshPro（Canvas を使わない場合）
+## TextMeshPro（Canvas なし） [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro（Canvas を使う場合）
+## TextMeshPro（Canvas あり） [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## 旧式の Unity UI Text（非推奨）
+## 旧式の Unity UI Text（非推奨） [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

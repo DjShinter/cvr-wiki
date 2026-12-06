@@ -1,36 +1,36 @@
 ---
 title: "CVR Material Updater"
-description: "Записывает линейную и угловую скорость объекта в свойства шейдера материала его Renderer."
+description: "Записывает данные о линейной и угловой скорости объекта в свойства шейдера материала, назначенного компоненту Renderer."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRMaterialUpdater (Assembly-CSharp.dll)"
 sourceHash: "fd5c19284b86"
 ---
 
-CVR Material Updater передаёт данные о движении объекта в два векторных свойства шейдера, `_CVR_Velocity` и `_CVR_Angular_Velocity`, в материале Renderer на том же GameObject. Используйте этот компонент, если шейдер должен реагировать на движение объекта.
+CVR Material Updater передаёт данные о движении в материал, который использует Renderer на том же игровом объекте. Шейдер получает эти данные через векторные свойства `_CVR_Velocity` и `_CVR_Angular_Velocity` и может реагировать на движение объекта.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-В `Start` компонент ищет [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) на своём GameObject. Если Renderer нет, компонент ничего не делает.
+Компонент начинает работу, только если в `Start` находит [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html) на том же игровом объекте.
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |------|-----|--------------|----------|
 | `updateType` | `UpdateType` | `Update` | В режиме `Update` (0) компонент обновляет значения каждый кадр и делит разность позиций на `Time.deltaTime`. В режиме `FixedUpdate` (1) он делает это на каждом шаге физики и делит разность на `Time.fixedDeltaTime`. |
 
-## Свойства шейдера
+## Свойства шейдера [#shader-properties]
 
 | Свойство | Значение |
 |----------|----------|
 | `_CVR_Velocity` | `(lastPosition - position) / deltaTime` в мировых единицах в секунду. Обратите внимание на знак. Вектор направлен от текущей позиции к предыдущей. |
 | `_CVR_Angular_Velocity` | Разность значений `rotation.eulerAngles` с прошлого обновления в градусах, без деления на время. При переходе через границу диапазона углов Эйлера, например с 359 на 0, значение резко меняется. |
 
-Оба значения записываются через `Renderer.material.SetVector`, поэтому у Renderer появляется собственный экземпляр материала. Объявите в шейдере оба свойства как `float4`. При первом обновлении за предыдущую позицию берётся начало координат, поэтому сразу после появления объекта значение может оказаться большим.
+При записи обоих векторов через `Renderer.material.SetVector` компонент Renderer получает собственный экземпляр материала. Объявите оба свойства шейдера с типом `float4`. При первом обновлении за предыдущую позицию объекта принимается начало координат, поэтому сразу после появления объекта возможен разовый скачок значения.
 
-## Связанные компоненты
+## Связанные компоненты [#related]
 
-См. [CVR Material Driver](cvr-material-driver) и [CVR Global Shader Updater](cvr-global-shader-updater).
+См. также [CVR Material Driver](cvr-material-driver) и [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRMaterialUpdater` в `Assembly-CSharp.dll`.
+Класс `ABI.CCK.Components.CVRMaterialUpdater` входит в сборку `Assembly-CSharp.dll`.

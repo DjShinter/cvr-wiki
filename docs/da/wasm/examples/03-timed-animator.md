@@ -1,18 +1,18 @@
 ---
 title: "03: Tidsstyret animation"
-description: En transform, der svinger langs en akse, du kan indstille, med offentlige metoder til at styre bevægelsen under kørsel.
+description: Et script, der bevæger en transform frem og tilbage langs en indstillelig akse og kan styres med offentlige metoder under kørsel.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Scriptet flytter en `Transform` frem og tilbage omkring sin startposition efter en sinuskurve. Du kan bruge det til svævende gribbare objekter, vuggende platforme og lignende bevægelser i tomgang. Amplitude, frekvens og akse er offentlige felter. Metoderne `Play`, `Stop`, `SetAmplitude` og `SetFrequency` har attributten `[ExternallyVisible]`, så du kan tilknytte dem til knapper i brugerfladen eller triggere eller kalde dem fra andre scripts. Du kan skrive positionen, når målet er i dit eget indhold (adgangsområdet `Self`).
+Scriptet flytter en `Transform` frem og tilbage omkring udgangspositionen efter en sinuskurve. Bevægelsen egner sig til svævende gribbare objekter, platforme, der hæver og sænker sig, og lignende animationer, der kører af sig selv. Amplitude, frekvens og akse er offentlige felter, og metoderne `Play`, `Stop`, `SetAmplitude` og `SetFrequency` har attributten `[ExternallyVisible]`, så du kan knytte dem til knapper i brugerfladen eller triggere eller kalde dem fra andre scripts. Scriptet kan kun ændre positionen, hvis målet ligger i dit eget indhold (adgangsområdet `Self`).
 
-## Opsætning af scenen
+## Sceneopsætning [#scene-setup]
 
-Tilføj scriptet `TimedAnimator` på et GameObject og en `CCKWasmProjectDescriptor` på indholdets rodobjekt. Lad feltet `Target` stå tomt for at bruge scriptobjektets egen transform, eller vælg en Transform på et underobjekt til indholdets rodobjekt.
+Tilføj `TimedAnimator` til et GameObject, og placér en `CCKWasmProjectDescriptor` på indholdets rodobjekt. Lad `Target` stå tomt, hvis scriptet skal bruge transformen på sit eget GameObject, eller vælg en Transform på et underobjekt til indholdets rodobjekt.
 
-## Kode
+## Kode [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Feltet `cachedAxis` sparer et kald til `sqrt` i `axis.normalized` for hvert billede. `axis` er stadig et offentligt felt, så du kan justere det i Inspector. Ændringen træder i kraft, næste gang du kalder `Play()`.
+Med feltet `cachedAxis` undgår scriptet at kalde `sqrt` i `axis.normalized` for hvert billede. Da `axis` stadig er et offentligt felt, kan du ændre det i Inspector, men den nye akse bruges først ved næste kald til `Play()`.
 
-Kildefilen er `examples/03_TimedAnimator.cs`.
+Kildekoden ligger i `examples/03_TimedAnimator.cs`.
 
-## Tilladelsesmodel
+## Tilladelsesmodel [#permission-model]
 
 | Kald | Ejer | Adgangsområde |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ Kildefilen er `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (skriv) | Alle | Kun `Self` |
 | `Time.time` | Alle | Alle |
 
-`Mathf.Sin` og `Vector3.normalized` kører som almindelig C#-kode i gæsten uden værtskald. Trækker du en transform fra andet indhold, f.eks. en anden prop eller en spiller, over i `Target`, kaster den første tildeling `WasmAccessDeniedException`. Under [Tilladelser](../permissions.md) kan du læse, hvorfor skrivning kræver adgangsområdet `Self`.
+`Mathf.Sin` og `Vector3.normalized` kører som almindelig C#-kode i gæsten og kræver ingen værtskald. Hvis du trækker en transform fra andet indhold, f.eks. en anden prop eller en spiller, ind i `Target`, udløser den første tildeling `WasmAccessDeniedException`. Kravet om adgangsområdet `Self` ved skrivning er forklaret under [Tilladelser](../permissions.md).
 
-## Hvorfor gemme `originLocalPosition`
+## Udgangspositionen i `originLocalPosition` [#why-store-originlocalposition]
 
-Uden feltet ville animationen svinge omkring `(0,0,0)` i lokale koordinater. Ved at gemme startpositionen første gang `Start` kører, bevarer du den placering, du valgte i editoren. `[WasmSerialized]` sikrer, at det private felt indgår i den serialiserede tilstand (se [Serialisering](../serialization.md) for, hvorfor private felter kræver attributten).
+Uden feltet ville objektet bevæge sig omkring `(0,0,0)` i lokale koordinater. Første gang `Start` kører, gemmer scriptet derfor den position, du gav objektet i editoren, så bevægelsen får centrum dér. Attributten `[WasmSerialized]` sørger for, at det private felt indgår i den serialiserede tilstand. Se [Serialisering](../serialization.md) for, hvorfor private felter kræver attributten.
 
-## Prøv selv
+## Forslag til afprøvning [#things-to-try]
 
-Sæt `axis` til `new Vector3(1f, 0f, 1f)` for at bevæge objektet diagonalt, eller skift fra at skrive til `target.localPosition` til at rotere med `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Føj `[Range(0.1f, 5f)]` til `frequencyHz` for at få en skyder i Inspector. Attributten gælder kun i editoren. Tilknyt `SetAmplitude(float)` til en skyder i brugerfladen for at justere bevægelsen under kørsel.
+Sæt `axis` til `new Vector3(1f, 0f, 1f)` for at bevæge objektet diagonalt, eller lad objektet rotere ved at erstatte tildelingen til `target.localPosition` med `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Med `[Range(0.1f, 5f)]` på `frequencyHz` får du en skyder i Inspector, da attributten kun har virkning i editoren. Hvis du knytter `SetAmplitude(float)` til en skyder i brugerfladen, kan du justere bevægelsen under kørsel.

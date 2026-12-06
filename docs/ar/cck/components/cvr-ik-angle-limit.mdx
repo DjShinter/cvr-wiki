@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Angle Limit"
-description: "قيد زاوي لعظمة في منظومة الحركة العكسية (IK) يحدّد مدى ميلها والتفافها."
+description: "يضع حدودًا زاويّة لميل العظمة والتفافها في منظومة الحركيات العكسية (IK)."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-يحصر CVR IK Angle Limit دوران العظمة داخل مخروط حول محور، ويمكنك أيضًا تحديد أقصى زاوية لالتفافها حوله. يهيّئ المكوّن داخل اللعبة `RotationLimitAngle` من Final IK على كائن GameObject نفسه.
+يحصر مكوّن CVR IK Angle Limit دوران العظمة في نطاق مخروطي حول محور محدّد، مع إمكان وضع حدّ لالتفافها حول المحور نفسه. ويهيّئ في اللعبة مكوّن `RotationLimitAngle` من Final IK على GameObject نفسه.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | النطاق | الوصف |
 |---|---|---|---|---|
@@ -18,16 +18,16 @@ sourceHash: "4e1c83a0811a"
 | `limit` | `float` | `45` | من 0 إلى 180 | أقصى زاوية بالدرجات يمكن أن تميل بها العظمة بعيدًا عن `axis`. |
 | `twistLimit` | `float` | `180` | من 0 إلى 180 | حدّ الالتفاف حول `axis` بالدرجات. تتيح القيمة `180` الالتفاف بحرّية. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Awake`، تضيف اللعبة `RotationLimitAngle` من Final IK إلى كائن GameObject نفسه وتنسخ القيم الثلاث إليه. تُنسخ القيم مجددًا عند كل `LateUpdate`، لذا يمكنك تغييرها عبر حركة.
+تضيف اللعبة عند `Awake` مكوّن `RotationLimitAngle` من Final IK إلى GameObject نفسه وتنسخ إليه القيم الثلاث. ولأنها تعيد نسخها عند كل `LateUpdate`، يمكن تغييرها بحركة أثناء التشغيل.
 
-عندما تحدّد الكائن، يرسم المحرر المحور ومخروطًا سماوي اللون يبيّن حدّ الميل.
+عند تحديد الكائن، يرسم المحرّر محور الدوران ومخروطًا باللون السماوي يبيّن أقصى ميل مسموح به.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR IK Hinge Limit](cvr-ik-hinge-limit) و[CVR Leg](cvr-leg).
+[CVR IK Hinge Limit](cvr-ik-hinge-limit) و[CVR Leg](cvr-leg).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRIKAngleLimit` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRIKAngleLimit` في `Assembly-CSharp.dll`.

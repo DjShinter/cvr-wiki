@@ -1,94 +1,94 @@
 ---
 title: "Storage"
-description: "La variable global Storage guarda un almacén público en JSON y otro privado cifrado por recurso en la computadora del jugador local, y permite leer los almacenes públicos de otros recursos."
+description: "La variable global Storage ofrece, para cada recurso, un almacén público en JSON y otro privado cifrado en el equipo del jugador local, además de acceso de solo lectura a los almacenes públicos de otros recursos."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-Con `Storage`, un script puede conservar datos entre sesiones. `Storage.Public` y `Storage.Private` son almacenes de pares clave-valor para el avatar, el objeto generable o el mundo del script. Se guardan en la computadora del jugador local y solo el propietario del contenido puede escribir en ellos. El juego guarda los cambios en disco automáticamente, así que la API no tiene un método `Save()`.
+`Storage` permite que un script conserve datos entre sesiones. Los almacenes `Storage.Public` y `Storage.Private` guardan pares de clave y valor en el equipo del jugador local para el avatar, el prop o el mundo al que pertenece el script, y solo el propietario del contenido puede escribir en ellos. La API prescinde de un método `Save()` porque el propio juego guarda los cambios en disco.
 
-## Cómo funciona el almacenamiento
+## Funcionamiento del almacenamiento [#how-storage-works]
 
-Cada cliente conserva sus propios archivos. El almacén está asociado al usuario local y al ID de un recurso, así que cada jugador tiene su propia copia de tus datos. Tenlo en cuenta con los avatares. Si un script se ejecuta en un avatar que lleva otro jugador, lee el archivo que tiene el jugador local para ese avatar, aunque el otro jugador tenga su propia copia.
+Cada cliente conserva sus propios archivos. Como el almacén está asociado al usuario local y al ID de un recurso concreto, cada jugador tiene su propia copia de los datos de ese recurso. En el caso de los avatares, esto significa que un script que se ejecuta en el avatar de otro jugador lee el archivo del jugador local para ese avatar, en lugar del archivo de quien lo lleva.
 
-Los archivos están en la carpeta de datos persistentes del juego, en `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. El almacén público se guarda en `public.json` y el privado en `private.dat`.
+Dentro de la carpeta de datos persistentes del juego, la ruta `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/` contiene el almacén público en `public.json` y el privado en `private.dat`.
 
 | Contenido | Límite de tamaño por almacén |
 | --- | --- |
 | Avatar | 100 KiB (102400 bytes) |
-| Objeto generable | 100 KiB (102400 bytes) |
+| Prop | 100 KiB (102400 bytes) |
 | Mundo | 4 MiB (4194304 bytes) |
 
-Para el límite solo cuentan tus datos. Las cabeceras y el espacio adicional que ocupa el cifrado quedan fuera del cálculo.
+El límite solo se aplica a los datos del script. Las cabeceras y el espacio adicional del cifrado quedan fuera del cálculo.
 
-### Guardado
+### Guardado [#saving]
 
-Los cambios permanecen en memoria hasta que el juego los guarda en disco. Cada 5 segundos comprueba si hay cambios pendientes y guarda cada almacén modificado como máximo una vez cada 30 segundos. También guarda los cambios cuando deja de ejecutarse el último script que usa el almacén y al salir del juego.
+Los cambios se mantienen en memoria hasta que el juego los escribe en disco. El juego comprueba cada 5 segundos si hay escrituras pendientes y guarda cada almacén modificado como máximo una vez cada 30 segundos. También guarda el almacén cuando ya no queda ningún script que lo use y al cerrarse el juego.
 
-### Permisos por operación
+### Permisos por operación [#who-can-do-what]
 
-| Operación | Cuándo se permite |
+| Operación | Condición de acceso |
 | --- | --- |
 | `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Siempre. |
-| `Set*`, `Clear()` | Si el propietario del script es local (cualquier script de mundo, de tu propio avatar o de un objeto que generaste). |
-| `Storage.Private` | Rige la misma regla que para la escritura. Leer el almacén privado desde el avatar o un objeto generable de otra persona lanza una excepción. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Si el objeto de almacenamiento pertenece al mismo contenido que el script. |
+| `Set*`, `Clear()` | El contexto de propietario del script debe ser local. Esto incluye cualquier script de mundo y los scripts de un avatar que lleve el jugador local o de un prop que haya generado. |
+| `Storage.Private` | Se aplica la misma regla que para la escritura, de modo que intentar leer el almacén privado desde un avatar o prop de otro jugador lanza una excepción. |
+| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | El objeto de almacenamiento debe corresponder al mismo contenido que el script. |
 
-## Variable global Storage
+## Variable global Storage [#storage-global]
 
 | Miembro | Descripción |
 | --- | --- |
 | `Storage.Public` | El [almacén público](#public-bin). |
 | `Storage.Private` | El [almacén privado](#private-bin). |
-| `Storage.GetPublicStorage(contentType, assetGuid)` | Un [almacén público de solo lectura](#read-only-public-bin) de otro recurso. |
+| `Storage.GetPublicStorage(contentType, assetGuid)` | Acceso al [almacén público de solo lectura](#read-only-public-bin) de otro recurso. |
 
-## Miembros de los almacenes
+## Miembros de los almacenes [#bin-members]
 
-Ambos almacenes tienen los mismos miembros.
+Los almacenes público y privado exponen los mismos miembros.
 
-### Propiedades
+### Propiedades [#properties]
 
 | Nombre | Tipo | Descripción |
 | --- | --- | --- |
-| `HasData` | `bool` | Indica si se encontró y se cargó un archivo. |
-| `SizeAllowed` | `int` | Límite de tamaño del almacén en bytes (consulta la tabla anterior). |
-| `CurrentSize` | `int` | Número de bytes ocupados en este momento. |
-| `Path` | `string` | Ruta completa del archivo. |
+| `HasData` | `bool` | Indica si se ha encontrado y cargado el archivo del almacén. |
+| `SizeAllowed` | `int` | Tamaño máximo del almacén, en bytes, según la tabla anterior. |
+| `CurrentSize` | `int` | Número de bytes que ocupan los datos en ese momento. |
+| `Path` | `string` | Ruta completa al archivo del almacén. |
 | `IsEncrypted` | `bool` | `true` para el almacén privado y `false` para el público. |
 
-### Métodos
+### Métodos [#methods]
 
 | Nombre | Descripción |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Valor booleano, o `nil` si falta. |
-| `GetNumber(string key) : number?` | Número, o `nil` si falta el valor. |
-| `GetString(string key) : string?` | Cadena, o `nil` si falta el valor. |
-| `GetTable(string key) : table?` | Tabla, o `nil` si falta el valor. |
-| `HasValue(string key) : bool` | Indica si existe la clave. |
-| `SetBoolean(string key, bool? value) : void` | Guarda un valor booleano. Si pasas `nil`, elimina la clave. |
-| `SetNumber(string key, number? value) : void` | Guarda un número. Si pasas `nil`, elimina la clave. |
-| `SetString(string key, string? value) : void` | Guarda una cadena. Si pasas `nil`, elimina la clave. |
-| `SetTable(string key, table? value) : void` | Guarda una tabla. Si pasas `nil`, elimina la clave. |
-| `Clear() : void` | Elimina todas las claves. |
+| `GetBoolean(string key) : bool?` | Devuelve el valor como booleano, o `nil` si no se ha guardado ningún valor. |
+| `GetNumber(string key) : number?` | Devuelve el valor como número, o `nil` si no se ha guardado ningún valor. |
+| `GetString(string key) : string?` | Devuelve el valor como cadena, o `nil` si no se ha guardado ningún valor. |
+| `GetTable(string key) : table?` | Devuelve el valor como tabla, o `nil` si no se ha guardado ningún valor. |
+| `HasValue(string key) : bool` | Indica si la clave está presente en el almacén. |
+| `SetBoolean(string key, bool? value) : void` | Guarda un valor booleano o elimina la clave si recibe `nil`. |
+| `SetNumber(string key, number? value) : void` | Guarda un número o elimina la clave si recibe `nil`. |
+| `SetString(string key, string? value) : void` | Guarda una cadena o elimina la clave si recibe `nil`. |
+| `SetTable(string key, table? value) : void` | Guarda una tabla o elimina la clave si recibe `nil`. |
+| `Clear() : void` | Elimina todas las claves del almacén. |
 
 :::caution
-`SetTable` solo admite `nil`, números, valores booleanos, cadenas y tablas. Elimina sin aviso cualquier otro valor de la tabla y de todas sus tablas anidadas. Las funciones, las corrutinas y los valores userdata quedan fuera del guardado.
+Al guardar una tabla, `SetTable` descarta sin aviso cualquier valor que no sea `nil`, un número, un booleano, una cadena o una tabla. Esto se aplica también a las tablas anidadas, por lo que quedan sin guardar las funciones, las corrutinas y los valores userdata.
 :::
 
-## Almacén público
+## Almacén público [#public-bin]
 
-`Storage.Public` se guarda como JSON en texto sin cifrar. Úsalo para los ajustes que el usuario pueda querer editar a mano y para los datos que quieras compartir con otros recursos.
+`Storage.Public` se guarda como JSON en texto sin cifrar, por lo que resulta adecuado para ajustes que el usuario pueda editar a mano y para datos que deban quedar disponibles para otros recursos.
 
-## Almacén privado
+## Almacén privado [#private-bin]
 
-`Storage.Private` se guarda en formato binario cifrado. Úsalo para datos del juego que prefieras resguardar de cambios casuales, como la puntuación o el progreso. El archivo sigue estando en la computadora del usuario, así que ten en cuenta que puede manipularlo. Consulta [Seguridad](../security#persistence).
+`Storage.Private` se guarda en formato binario cifrado y está pensado para datos que se quieren proteger de modificaciones casuales, como las puntuaciones o el progreso. Como el archivo sigue en el equipo del usuario, este puede manipularlo, tal como se explica en [Seguridad](../security#persistence).
 
-## Almacén público de solo lectura
+## Almacén público de solo lectura [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` abre el almacén público de otro recurso para leerlo. El almacén devuelto solo expone `HasData`, `HasValue` y los métodos `Get*`. Si el archivo no existe, `HasData` vale `false`. Si la cadena del GUID no es válida, se produce un error.
+`Storage.GetPublicStorage(contentType, assetGuid)` abre el almacén público de otro recurso en modo de solo lectura y lo devuelve con acceso únicamente a `HasData`, `HasValue` y los métodos `Get*`. Si el archivo no existe, `HasData` vale `false`, mientras que una cadena de GUID no válida produce un error.
 
-Como `contentType` es un valor de `CVR.CVRContentType`, carga primero el módulo `CVR`.
+Como `contentType` recibe un valor de `CVR.CVRContentType`, primero se debe cargar el módulo `CVR`.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Los valores posibles son `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` y `CVR.CVRContentType.World`.
+Los valores admitidos son `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` y `CVR.CVRContentType.World`.
 
-Si quieres ver un script completo, consulta el [ejemplo de persistencia](../examples/persistence).
+El [ejemplo de persistencia](../examples/persistence) incluye un script completo.

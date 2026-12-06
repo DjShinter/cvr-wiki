@@ -1,17 +1,17 @@
 ---
 title: API-konventioner
-description: Hvorfor CVR-typer bruger Get- og Set-metoder, mens Unity-typer beholder deres egenskaber, og hvilke dele af WASM-API'et der er flyttet.
+description: Formålet med CVR-typernes Get- og Set-metoder, Unity-typernes fortsatte brug af egenskaber og placeringen af flyttede medlemmer i WASM-API'et.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-CVR's API'er bruger metoder som `Get*()` og `Set*()` for at gøre det tydeligt, at hvert kald tager tid, fordi data skal konverteres og overføres mellem gæst og vært. UnityEngine og de øvrige biblioteker beholder deres sædvanlige adgang via egenskaber. API-grænsefladen ændrer sig stadig under den lukkede test, og nogle ændringer bryder kompatibiliteten. Brug denne side, hvis en egenskab, du plejer at bruge, pludselig er blevet til en metode.
+CVR's API'er bruger eksplicitte metoder som `Get*()` og `Set*()`, så det er synligt i koden, at hvert kald koster tid til at konvertere og overføre data mellem gæst og vært. I UnityEngine og bibliotekernes API'er fungerer adgangen via egenskaber som sædvanlig. API'et ændrer sig fortsat under den lukkede test, og ændringerne bryder af og til kompatibiliteten. Slå op her, hvis en egenskab, du har brugt, er blevet til en metode.
 
-## API'et til scripts i CCK 4.0.3-Preview.2-WASM
+## Script-API'et i CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### Metoder på CVR-typer
+### Metoder på CVR-typer [#methods-not-properties-on-cvr-types]
 
-API'et bruger metoder til alle kald, der returnerer et indpakket værtsobjekt eller går på tværs af VM-grænsen.
+Når et kald returnerer et værtsobjekt i en wrapper eller går på tværs af grænsen mellem den virtuelle maskine (VM) og værten, bruger CVR-typen en metode.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Hvert kald skal overføre data mellem vært og gæst. Et metodekald gør omkostningen tydeligere end en egenskabslæsning. Hvis du f.eks. læser `player.Username` i en løkke med mange gentagelser, kan du nemt overse, at hver læsning kræver et kald til værten og et svar tilbage.
+Ved hvert kald konverteres og overføres data mellem vært og gæst. Det er lettere at se den omkostning ved et metodekald end ved læsning af en egenskab. Det er f.eks. let at overse, at hver læsning af `player.Username` i en løkke med mange gentagelser kræver et kald til værten og et svar derfra.
 
-### Egenskaber fra tidligere versioner
+### Tilbageværende egenskaber i CVR-typer [#legacy-properties-that-remain]
 
-Nogle typer er stadig ved at blive lagt om. `CVR.Portal` har f.eks. stadig nogle få egenskaber.
+Omlægningen er endnu ikke gennemført for alle CVR-typer, så `CVR.Portal` har stadig enkelte egenskaber.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` har også stadig `Name` og `ContentId` som egenskaber. De kan blive til `Get*()`-metoder i en kommende preview-version. I spillets public-scripting-build fra 2026-11-28 (build 27001621) kaster alle tre værtsfunktioner til `World` dog `NotImplementedException`.
+I `CVR.World` er `Name` og `ContentId` stadig egenskaber, men de kan blive til `Get*()`-metoder i en senere preview-version. I klientbuildet public-scripting fra 2026-11-28 (build 27001621) kaster alle tre værtsfunktioner til `World` dog undtagelsen `NotImplementedException`.
 
-### Egenskaber i UnityEngine og TMPro
+### Egenskaber i UnityEngine og TMPro [#unityengine--tmpro-unchanged]
 
-Bindingerne bevarer de egenskaber, du bruger i almindelig Unity-kode.
+Unity-kode bruger egenskaber, og Unity-bindingerne bevarer den måde at få adgang til værdierne på.
 
 ```csharp
 transform.position        // property
@@ -76,47 +76,47 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-Bindingsklassen kontrollerer målets adgangsområde ved skrivning til de Unity-egenskaber, der er omfattet. Du skal som regel have `CVRScriptScopeContext.Self` for at ændre værdien. Se [tommelfingerreglerne i Tilladelser](permissions.md#rules-of-thumb).
+Når et script skriver til en Unity-egenskab, der er underlagt adgangskontrol, kontrollerer bindingsklassen målets adgangsområde. En ændring kræver som regel `CVRScriptScopeContext.Self`. Se [tommelfingerreglerne under Tilladelser](permissions.md#rules-of-thumb).
 
-## Statiske typer i `WasmScripting`
+## Statiske typer i `WasmScripting` [#static-types-in-wasmscripting]
 
-Hjælpefunktionerne er samlet i statiske klasser i navnerummet `WasmScripting`. Det er stubs fra CCK, der kompileres til `Assembly-CSharp.dll`.
+Hjælpefunktionerne ligger i statiske klasser i navnerummet `WasmScripting`, hvor CCK leverer dem som stubbe, der kompileres til `Assembly-CSharp.dll`.
 
 | Type | Medlemmer |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (en pladsholder, der i det aktuelle spilbuild ikke returnerer en rigtig spiller, se [Netværk](networking.md#authority-patterns)), `Ping` (egenskab), `GetServerStartTime()`, `GetServerUptime()` og delegaten `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Hjælpefunktionerne `CanUseFileStorage` og `RequestUseFileStorage` mangler. Kald `WorldPermissions.Request` direkte. |
+| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (pladsholder, der ikke returnerer en spiller i det aktuelle klientbuild, se [Netværk](networking.md#authority-patterns)), `Ping` (egenskab), `GetServerStartTime()`, `GetServerUptime()` og delegaten `OnReceiveMessage`. |
+| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Der er ingen hjælpefunktioner med navnene `CanUseFileStorage` og `RequestUseFileStorage`, så kald `WorldPermissions.Request` direkte. |
 | `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` og den statiske egenskab `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (gæstemodulet leverer selv svaret uden en værtsimport), `GetScopeContext(UnityEngine.Object)` og `GetOwnerContext()` (begge kalder værten). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Pakker netværksbeskeder i binært format. Se [BufferReader og BufferWriter](api/buffer-reader-writer.md). |
+| `WasmScripting.WasmUtils` | `GetObjectContext()` (gæstemodulet svarer selv uden en værtsimport), `GetScopeContext(UnityEngine.Object)` og `GetOwnerContext()` (begge går via værten). |
+| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Pakker data til netværksbeskeder i binært format. Se [BufferReader og BufferWriter](api/buffer-reader-writer.md). |
 
-Navnerummet `CVR` har sine egne statiske typer.
+Der findes også statiske typer i navnerummet `CVR`.
 
 | Type | Medlemmer |
 | --- | --- |
 | `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Styrer den lokale spillers bevægelse, tyngdekraft, hop, teleportering og hastighed. Bevægelseskald som `TeleportTo`, `SetPosition` og `SetVelocity` ligger nu her. Se [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Kun til verdener. |
-| `CVR.CVRInput` | Inputværdier og tilsidesættelser. Se [CVR-input](api/cvr-input.md). |
+| `CVR.LocalPlayer.CharacterController` | Omfatter den lokale spillers bevægelse, tyngdekraft, hop, teleportering og hastighed. Det er her, bevægelseskald som `TeleportTo`, `SetPosition` og `SetVelocity` nu hører til. Se [LocalPlayer.CharacterController](api/character-controller.md). |
+| `CVR.WorldSettings` | `SetPropVisibility(bool)` og `SetPlayerVisibility(bool)`, begge forbeholdt verdener. |
+| `CVR.CVRInput` | Inputværdier og mulighed for at tilsidesætte dem. Se [CVRInput](api/cvr-input.md). |
 
-## Lister og arrays er kopier
+## Kopier af lister og arrays [#lists-and-arrays-are-copies]
 
-Når du læser en bundet egenskab eller kalder en bundet metode, der returnerer en liste eller et array, får dit script en ny kopi hver gang. Det gælder f.eks. `Dropdown.options`, `Mesh.vertices` og `Renderer.materials`. Hvis du er vant til almindelig Unity-kode, kan det overraske, at ændringer i kopien (`dropdown.options.Add(...)` eller `mesh.vertices[0] = ...`) ikke slår igennem i spillet. Læs værdien ind i en variabel, ret den, og tildel den igen (`renderer.materials = mats;`), eller brug typens egen metode til at foretage ændringen (`dropdown.AddOptions(...)` eller `mesh.SetVertices(...)`). Objekterne i listen fungerer anderledes. En `Dropdown.OptionData` er en reference til det faktiske objekt, så du kan redigere det direkte.
+En bundet egenskab eller metode, der returnerer en liste eller et array, giver scriptet en ny kopi hver gang. Det gælder f.eks. `Dropdown.options`, `Mesh.vertices` og `Renderer.materials`. Ændringer i kopien (`dropdown.options.Add(...)` eller `mesh.vertices[0] = ...`) slår derfor ikke igennem i spillet, hvilket er let at overse, hvis du er vant til at arbejde direkte med Unitys API. Gem værdien i en variabel, ret den, og tildel den ændrede værdi (`renderer.materials = mats;`), eller foretag ændringen med typens egen metode (`dropdown.AddOptions(...)` eller `mesh.SetVertices(...)`). Selve objekterne i listen kan stadig ændres direkte. Et element af typen `Dropdown.OptionData` er f.eks. en reference til det faktiske objekt.
 
-## Fjernede og flyttede API'er
+## Fjernede og flyttede API'er [#known-removed-surface]
 
-`BufferReaderWriter` er fjernet. Brug `BufferWriter` til at skrive og `BufferReader` til at læse. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` og lignende bevægelseskald er flyttet til `LocalPlayer.CharacterController`.
+Efter at `BufferReaderWriter` er fjernet, bruges `BufferWriter` til at skrive og `BufferReader` til at læse. Bevægelseskald som `LocalPlayer.SetPosition`, `SetVelocity` og `SetRotation` ligger nu i `LocalPlayer.CharacterController`.
 
-Du kan læse brugernavnet uden `AccessUserIdentity`. Det er kun `GetUserId()`, der kræver den verdenstilladelse.
+Brugernavnet kan læses uden `AccessUserIdentity`, da verdenstilladelsen kun kræves ved kald til `GetUserId()`.
 
-## Sådan finder du et API, der er flyttet
+## Opslag af flyttede API-medlemmer [#how-to-tell-if-a-surface-has-moved]
 
-Hvis et kald, der før kunne kompileres, nu giver `error CS1061: 'Player' does not contain a definition for 'Username'`, så følg disse trin i rækkefølge.
+Hvis et kald, der tidligere kunne kompileres, nu giver `error CS1061: 'Player' does not contain a definition for 'Username'`, så slå medlemmet op i denne rækkefølge.
 
-1. Slå det nye navn op på denne side (`GetUsername()`).
-2. Se i CCK's stubs (`CVR.Player`, `WasmScripting.Networking` og de øvrige stubklasser i `Assembly-CSharp.dll`). De viser, hvad gæsten faktisk har adgang til.
-3. Hvis du stadig er i tvivl, så slå værtsimporten op i spillets CVR-bindingsklasser (`PlayerBindings`, `PropBindings` osv.). Importnavnene følger gæstens API, så `player.GetUsername()` hedder `Player_fn_GetUsername_1`.
+1. Find det nye navn på denne side (`GetUsername()`).
+2. Undersøg CCK's stubbe (`CVR.Player`, `WasmScripting.Networking` og de øvrige stubklasser i `Assembly-CSharp.dll`), som angiver præcis, hvad der er tilgængeligt for gæsten.
+3. Slå værtsimporten op i spillets CVR-bindingsklasser (`PlayerBindings`, `PropBindings` osv.), hvis placeringen stadig er uklar. Importnavnene følger gæstens API, så `player.GetUsername()` svarer til `Player_fn_GetUsername_1`.
 
-## Se også
+## Relaterede sider [#related]
 
-[CVR-værtsfunktioner](api/cvr-bindings.md) viser de bindingsnavne, WASM-modulet importerer. [Skriv et WASM-script](authoring.md) gennemgår arbejdsgangen, og [Tilladelser](permissions.md) forklarer, hvorfor læsning af en egenskab kan kaste en undtagelse.
+I [CVR-værtsfunktioner](api/cvr-bindings.md) står de nøjagtige navne på de bindinger, WASM-modulet importerer. [Udvikling af et WASM-script](authoring.md) gennemgår arbejdsgangen, mens [Tilladelser](permissions.md) forklarer, hvorfor læsning af en egenskab kan udløse en undtagelse.

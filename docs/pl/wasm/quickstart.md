@@ -1,23 +1,23 @@
 ---
-title: Pierwszy skrypt WASM
-description: 'Napisz, skompiluj i uruchom swój pierwszy skrypt WASM w ChilloutVR, który zapisze w logu komunikat "Hello, world!".'
+title: Pierwszy skrypt WASM w ChilloutVR
+description: 'Tworzenie, budowanie i uruchamianie pierwszego skryptu WASM, który zapisuje w logu gry komunikat "Hello, world!".'
 tags: [wasm, quickstart, tutorial]
-sourceHash: "88e0e1fe22df"
+sourceHash: "75bf8356393a"
 ---
 
-W tym poradniku uruchomisz swój pierwszy skrypt WASM w ChilloutVR. Zainstalujesz pakiet CCK Wasm, dodasz `CCKWasmProjectDescriptor` do głównego obiektu zawartości, napiszesz `WasmBehaviour` zapisujący „Hello, world!” w logu, a potem skompilujesz i prześlesz zawartość. Jeśli masz już za sobą pisanie skryptów w Unity, zajmie ci to mniej niż pięć minut.
+Przygotowanie pierwszego skryptu WASM w ChilloutVR zaczyna się od instalacji pakietu CCK Wasm i dodania komponentu `CCKWasmProjectDescriptor` do obiektu głównego zawartości. Po napisaniu skryptu dziedziczącego po `WasmBehaviour`, który zapisuje w logu komunikat „Hello, world!”, pozostaje zbudować i przesłać zawartość. Osobie, która pisała już skrypty w Unity, cała procedura zajmuje mniej niż pięć minut.
 
-## Czego potrzebujesz
+## Wymagania [#what-you-need]
 
-Użyj wersji Unity zgodnej z CVR CCK i zaimportuj do projektu pakiet `CVR.CCK.Wasm`. Przy pierwszej kompilacji potrzebujesz też połączenia z internetem. Proces kompilacji pobierze wersję zapoznawczą .NET 10 SDK, WASI SDK 25 oraz moduł CCK WASM 0.0.86 do katalogu `ChilloutVR/CVRBuildTools/` w folderze lokalnych danych aplikacji.
+Projekt wymaga wersji Unity zgodnej z CVR CCK oraz zaimportowanego pakietu `CVR.CCK.Wasm`. Przy pierwszym budowaniu potrzebne jest też połączenie z internetem, ponieważ CCK pobiera wersję zapoznawczą pakietu .NET 10 SDK, WASI SDK 25 i moduł CCK WASM 0.0.86. Zapisuje je w katalogu `ChilloutVR/CVRBuildTools/` w folderze lokalnych danych aplikacji.
 
-## Stan prac
+## Dostępność WASM [#status]
 
-Skrypty WASM działają już w grze na gałęzi public-scripting, ale CCK z obsługą WASM, którego potrzebujesz do kompilacji, nadal przechodzi zamknięte testy dostępne tylko na zaproszenie. Docelowo WASM ma zastąpić skrypty Lua w ChilloutVR.
+Skrypty WASM działają już na gałęzi public-scripting, która podąża za wydaniem stabilnym, oraz na gałęzi public-nightly. Wersja CCK potrzebna do ich zbudowania nadal jest dostępna tylko na zaproszenie w ramach zamkniętych testów. Docelowo obsługa WASM ma zastąpić skrypty Lua w ChilloutVR.
 
-## Krok 1. Utwórz skrypt
+## Krok 1. Utworzenie skryptu [#step-1-create-the-script]
 
-W Unity wybierz `Assets > Create > CVR Wasm Behavior (C#)` i nazwij plik `HelloWorld.cs`. Unity utworzy skrypt na podstawie tego szablonu.
+Wybierz w Unity polecenie `Assets > Create > CVR Wasm Behavior (C#)` i nadaj plikowi nazwę `HelloWorld.cs`. Nowy plik zawiera poniższy szablon skryptu.
 
 ```csharp
 using UnityEngine;
@@ -30,17 +30,17 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Zwróć uwagę na trzy elementy szablonu.
+Trzy elementy szablonu określają, jak skrypt korzysta z API i mechanizmu serializacji WASM.
 
-| Element | Do czego służy |
+| Element | Rola w skrypcie |
 | --- | --- |
-| `using WasmScripting;` | Importuje przestrzeń nazw, w której są `WasmBehaviour` i atrybuty serializacji. |
-| `: WasmBehaviour` | Każdy skrypt WASM dziedziczy po tej klasie, bez bezpośredniego dziedziczenia po `MonoBehaviour`. |
-| `partial` | Jest wymagane, bo generator serializacji tworzy podczas kompilacji drugą część klasy. |
+| `using WasmScripting;` | Udostępnia w pliku nazwy z przestrzeni, w której zdefiniowano `WasmBehaviour` i atrybuty serializacji. |
+| `: WasmBehaviour` | To klasa bazowa wszystkich skryptów WASM. Żaden z nich nie dziedziczy bezpośrednio po `MonoBehaviour`. |
+| `partial` | Klasa musi mieć ten modyfikator, ponieważ podczas budowania generator kodu serializacji tworzy drugą część jej definicji. |
 
-## Krok 2. Zapisz powitanie w logu
+## Krok 2. Zapis powitania w logu [#step-2-say-hello]
 
-W `Start()` dodaj wywołanie zapisujące komunikat w logu.
+Dodaj w metodzie `Start()` wywołanie, które zapisze komunikat w logu.
 
 ```csharp
 using UnityEngine;
@@ -57,44 +57,44 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-`Debug.Log(string)` jest powiązane z systemem logów ChilloutVR, więc w trybie Play Mode komunikat trafi do konsoli Unity, a w grze do logu klienta.
+Wywołanie `Debug.Log(string)` korzysta z mechanizmu logowania ChilloutVR. W trybie Play Mode komunikat pojawia się w konsoli Unity, a po uruchomieniu skryptu w grze trafia do logu klienta.
 
-## Krok 3. Dodaj skrypt do obiektu GameObject
+## Krok 3. Dodanie skryptu do obiektu GameObject [#step-3-attach-to-a-gameobject]
 
-1. Wstaw do sceny prostą bryłę poleceniem `GameObject > 3D Object > Cube`.
-2. Zaznacz ją.
-3. W panelu Inspector kliknij Add Component, wyszukaj `HelloWorld` i dodaj go.
+1. Dodaj do sceny podstawową bryłę, wybierając polecenie `GameObject > 3D Object > Cube`.
+2. Zaznacz utworzony obiekt.
+3. Kliknij Add Component w panelu Inspector, wyszukaj komponent `HelloWorld` i dodaj go do obiektu.
 
-## Krok 4. Dodaj deskryptor zawartości
+## Krok 4. Dodanie deskryptora zawartości [#step-4-wire-a-content-descriptor]
 
-Główny obiekt GameObject twojej zawartości (awatar, rekwizyt lub świat) musi mieć `CCKWasmProjectDescriptor`. Do pierwszej próby użyj rekwizytu lub świata. W obecnej wersji klienta skrypty awatara zgłaszają wyjątek przy każdym wywołaniu, które sprawdza dostęp, czyli przy niemal każdym wywołaniu Unity. Zobacz [Uprawnienia](permissions.md#layer-2-the-script-context). `Debug.Log` nie sprawdza dostępu, więc ten przykład zadziała także na awatarze, ale następny skrypt, który wypróbujesz, może już nie zadziałać.
+Obiekt GameObject na szczycie hierarchii avatara, propa lub świata musi mieć komponent `CCKWasmProjectDescriptor`. Do pierwszej próby użyj propa lub świata, ponieważ w obecnej wersji klienta każde wywołanie sprawdzające dostęp kończy się w skrypcie avatara wyjątkiem. Dotyczy to niemal wszystkich wywołań Unity. Szczegóły opisano na stronie [Uprawnienia](permissions.md#layer-2-the-script-context). Wywołanie `Debug.Log` nie sprawdza dostępu, więc ten przykład zadziała także na avatarze, choć kolejny skrypt prawdopodobnie już tam nie zadziała.
 
-1. Zaznacz główny obiekt zawartości.
+1. Zaznacz obiekt główny zawartości.
 2. Wybierz Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor.
-3. Zostaw wartości domyślne. Podczas kompilacji CCK automatycznie znajdzie twoje komponenty `WasmBehaviour`.
+3. Pozostaw ustawienia domyślne, ponieważ CCK sam wykrywa komponenty `WasmBehaviour` podczas budowania.
 
-Jeśli obiekt GameObject ze skryptem `HelloWorld` nie jest jeszcze obiektem potomnym głównego obiektu zawartości, przenieś go pod ten obiekt w hierarchii.
+Umieść obiekt GameObject ze skryptem `HelloWorld` bezpośrednio pod obiektem głównym zawartości, jeśli jeszcze nie znajduje się w tym miejscu hierarchii.
 
-## Krok 5. Skompiluj zawartość
+## Krok 5. Budowanie i przesyłanie zawartości [#step-5-build]
 
-Skorzystaj ze standardowego przesyłania w CCK. W przypadku rekwizytu zaznacz `CVRSpawnable` i kliknij Upload. Przy awatarze lub świecie użyj odpowiadającego mu przycisku przesyłania. Przy pierwszej kompilacji Unity wyświetli paski postępu `Installing .NET SDK` i `Installing WASI SDK`. Ta jednorazowa instalacja zajmie kilka minut. Kolejne kompilacje korzystają z pamięci podręcznej i kończą się po kilku sekundach.
+Zbuduj zawartość, korzystając ze standardowej procedury w CCK. W przypadku propa zaznacz komponent `CVRSpawnable` i kliknij Upload, a w przypadku avatara lub świata użyj odpowiedniego przycisku przesyłania. Przy pierwszym budowaniu w konsoli Unity pojawiają się paski postępu `Installing .NET SDK` i `Installing WASI SDK`, a jednorazowa instalacja trwa kilka minut. Przy kolejnych próbach CCK korzysta z pamięci podręcznej, więc budowanie zajmuje kilka sekund.
 
-Wynik kompilacji znajdziesz w `Assets/WasmModule.wasm`. Do głównego obiektu zawartości zostanie dodany `WasmVMAnchor` wskazujący na ten plik.
+CCK zapisuje wynik w pliku `Assets/WasmModule.wasm` i dodaje do obiektu głównego zawartości komponent `WasmVMAnchor`, który wskazuje ten plik.
 
-## Krok 6. Sprawdź log
+## Krok 6. Sprawdzenie logu [#step-6-see-the-log]
 
-Gdy dołączysz do instancji ze skompilowaną zawartością, ChilloutVR wczyta moduł WASM i wywoła `Start`. W logu klienta (lub w konsoli Unity, jeśli testujesz w trybie Play Mode) powinien pojawić się ten komunikat.
+Dołącz do instancji z przygotowaną zawartością. ChilloutVR wczyta moduł WASM i wywoła `Start`, po czym w logu klienta powinien pojawić się poniższy komunikat. W przypadku próby w trybie Play Mode sprawdź konsolę Unity.
 
 ```text
 Hello, world!
 ```
 
-## Co dalej
+## Dalsza dokumentacja [#what-to-read-next]
 
-[Tworzenie skryptów](authoring.md) opisuje cały proces, atrybuty serializacji i pola deskryptora. Na stronie [Zdarzenia](events.md) znajdziesz pozostałe zdarzenia, które możesz obsłużyć (`Update`, `OnPlayerJoined`, zdarzenia wyzwalaczy i inne). Strona [Uprawnienia](permissions.md) wyjaśnia, dlaczego niektóre wywołania zgłaszają wyjątki i jak pisać kod z uwzględnieniem ograniczeń środowiska.
+Pełny proces pracy ze skryptami, atrybuty serializacji i pola deskryptora opisano w rozdziale [Tworzenie skryptów](authoring.md). Strona [Zdarzenia](events.md) wymienia pozostałe zdarzenia dostępne dla skryptów, między innymi `Update`, `OnPlayerJoined` i zdarzenia koliderów w trybie Is Trigger. Rozdział [Uprawnienia](permissions.md) wyjaśnia, dlaczego niektóre wywołania zgłaszają wyjątki i jak uwzględniać ograniczenia środowiska izolowanego w kodzie.
 
-[Przykłady](/wasm/examples/) prowadzą krok po kroku do kompletnego systemu wyścigów. Strona [Wydajność](performance.md) pokazuje, jak utrzymać sprawne działanie skryptu w miarę jego rozbudowy.
+Rozdział [Przykłady](/wasm/examples/) przedstawia kolejne etapy tworzenia kompletnego systemu wyścigów, a strona [Wydajność](performance.md) omawia sposoby utrzymania wydajności w miarę rozbudowy skryptu.
 
-## Gdy coś pójdzie nie tak
+## Rozwiązywanie problemów [#if-something-went-wrong]
 
-Na stronie [Rozwiązywanie problemów](troubleshooting.md) znajdziesz typowe problemy przy pierwszych próbach. Są to między innymi zawieszenie pobierania przy pierwszej kompilacji, `error CS0103` dla typu, który wydaje się zaimportowany, `WasmAccessDeniedException` oraz skrypt, który się kompiluje, ale nic nie robi i nie zgłasza błędów.
+Strona [Rozwiązywanie problemów](troubleshooting.md) omawia typowe trudności przy pierwszych próbach, od pobierania, które zatrzymuje się przy pierwszym budowaniu, po skrypt, który kompiluje się poprawnie, lecz nie daje żadnego efektu ani komunikatu o błędzie. Obejmuje też komunikat `error CS0103` zgłaszany dla pozornie zaimportowanego typu oraz wyjątek `WasmAccessDeniedException`.

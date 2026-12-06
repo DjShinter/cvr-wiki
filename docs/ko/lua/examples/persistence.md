@@ -1,15 +1,15 @@
 ---
 title: "데이터 저장"
-description: "전역 항목 Storage로 설정과 플레이어 진행 상황을 저장하고 버전 번호로 이전 저장 데이터를 확인합니다."
+description: "전역 항목 Storage로 설정과 플레이어의 진행 상황을 저장하고, 버전 번호로 예전 형식의 저장 데이터를 구분하는 예제입니다."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-가상의 RPG를 위한 월드 스크립트에서 저장과 불러오기를 담당하는 부분입니다. 설정은 `Storage.Public`에, 플레이어의 진행 상황은 `Storage.Private`에 저장합니다. 각 저장소에 버전 번호를 두어 이전 버전의 저장 데이터인지 구분합니다. 이 예제에는 RPG 자체의 코드는 들어 있지 않습니다. `Storage`의 전체 멤버는 [저장소 API 레퍼런스](../api/storage)를 참고하세요.
+가상의 RPG를 예로 들어 월드 스크립트에서 데이터를 저장하고 불러오는 방법을 보여 줍니다. 설정은 `Storage.Public`에, 플레이어의 진행 상황은 `Storage.Private`에 저장하며, 스크립트는 각 저장소의 버전 번호를 읽어 이전 버전에서 저장한 데이터인지 판단합니다. 예제에서는 RPG 자체의 코드를 생략했으며, `Storage`의 모든 멤버는 [저장소 API 레퍼런스](../api/storage)에 정리되어 있습니다.
 
-데이터는 사용자의 컴퓨터에 저장하므로 사용자가 삭제하거나 편집할 수 있습니다.
+데이터는 사용자의 컴퓨터에 저장되므로 사용자가 직접 삭제하거나 수정할 수 있습니다.
 
-## 저장 및 불러오기 [#saving-and-loading]
+## 데이터 저장과 불러오기 [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## 다른 에셋의 공개 저장소 읽기 [#reading-another-assets-public-bin]
+## 다른 에셋의 공개 저장소 조회 [#reading-another-assets-public-bin]
 
-다른 콘텐츠의 공개 저장소는 읽기 전용으로 열 수 있습니다. 자세한 내용은 [읽기 전용 공개 저장소](../api/storage#read-only-public-bin)를 참고하세요.
+다른 콘텐츠의 공개 저장소에서도 값을 읽을 수 있지만, 값을 쓸 수는 없습니다. 다른 콘텐츠의 저장소에 접근하는 방법은 [읽기 전용 공개 저장소](../api/storage#read-only-public-bin)에 나와 있습니다.
 
 ```lua
 CVR = require("CVR")

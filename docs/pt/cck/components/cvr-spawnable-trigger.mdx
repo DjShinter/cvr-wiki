@@ -1,61 +1,61 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "Equivalente do Advanced Avatar Trigger para props, que altera valores sincronizados quando um ponteiro entra na área, permanece nela ou sai."
+description: "Versão do CVR Advanced Avatar Settings Trigger para props, que altera valores sincronizados na entrada, na permanência ou na saída de um ponteiro."
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
 sourceHash: "5f4c63654b60"
 ---
 
-O CVR Spawnable Trigger é um volume de gatilho que altera um valor sincronizado de um [CVR Spawnable](cvr-spawnable) quando um [CVR Pointer](cvr-pointer) entra no volume, permanece nele ou sai. Se você já criou gatilhos para avatares, o funcionamento é quase o mesmo do [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger), aplicado a props.
+O CVR Spawnable Trigger define um volume de gatilho que altera um valor sincronizado de um [CVR Spawnable](cvr-spawnable) quando um [CVR Pointer](cvr-pointer) entra, permanece ou sai desse volume. Ele funciona para props de maneira semelhante ao [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) para avatares.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido em props e mundos" variant="success" />
 
-O gatilho precisa de um CVR Spawnable no mesmo GameObject ou em um pai. Ele seleciona os valores sincronizados pelo índice na lista `syncValues` desse componente.
+O gatilho requer um CVR Spawnable no mesmo GameObject ou em um GameObject pai e identifica os valores sincronizados pela posição que ocupam na lista `syncValues` desse componente.
 
-## Campos
+## Campos [#fields]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Tamanho da caixa do gatilho quando não há collider. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Deslocamento da caixa do gatilho. |
-| `settingIndex` | `int` | `-1` | No modo simples, seleciona o valor sincronizado a alterar na entrada. |
-| `settingValue` | `float` | `0` | No modo simples, define o valor a gravar. |
-| `useAdvancedTrigger` | `bool` | `false` | Ativa as listas de tarefas e o filtro por tipo de ponteiro descritos abaixo. |
-| `allowedTypes` | `string[]` | vazio | No modo avançado, lista os tipos de ponteiro que podem acionar o gatilho. Só os primeiros 16 são usados. Uma lista vazia aceita qualquer ponteiro. |
-| `allowParticleInteraction` | `bool` | `false` | Permite que partículas com ponteiro acionem o gatilho. |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | vazio | No modo avançado, lista as tarefas executadas quando um ponteiro entra. |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | vazio | No modo avançado, lista as tarefas executadas quando um ponteiro sai. |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vazio | No modo avançado, lista as tarefas executadas a cada quadro enquanto um ponteiro está dentro. |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Eixo e sentido usados nas tarefas de permanência do tipo `SetFromPosition`. As opções são `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` e `ZNegative`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensões da caixa usada como volume de gatilho na ausência de um collider. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Deslocamento da caixa que define o volume de gatilho. |
+| `settingIndex` | `int` | `-1` | No modo simples, índice do valor sincronizado que muda quando o ponteiro entra no volume. |
+| `settingValue` | `float` | `0` | No modo simples, novo valor a gravar. |
+| `useAdvancedTrigger` | `bool` | `false` | Habilita as listas de tarefas e o filtro por tipo de ponteiro descritos a seguir. |
+| `allowedTypes` | `string[]` | vazio | No modo avançado, identifica os tipos de ponteiro que acionam o gatilho, até os 16 primeiros da lista. Com a lista vazia, o gatilho aceita qualquer ponteiro. |
+| `allowParticleInteraction` | `bool` | `false` | Permite que as partículas associadas a um ponteiro acionem o gatilho. |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | vazio | No modo avançado, tarefas que o gatilho executa quando um ponteiro entra no volume. |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | vazio | No modo avançado, tarefas que o gatilho executa quando um ponteiro sai do volume. |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | vazio | No modo avançado, tarefas que o gatilho executa a cada quadro enquanto um ponteiro permanece no volume. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | Eixo e sentido de amostragem das tarefas de permanência que usam `SetFromPosition`. Os valores possíveis são `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` e `ZNegative`. |
 
-### Tarefas de entrada e saída
+### Tarefas de entrada e saída [#enter-and-exit-tasks]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Valor sincronizado a alterar. |
-| `settingValue` | `float` | `0` | Valor usado pelo método de atualização. |
-| `delay` | `float` | `0` | Tempo de espera em segundos antes da execução. |
-| `holdTime` | `float` | `0` | Tempo em segundos que o ponteiro deve permanecer na área para a tarefa ser executada. |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) define o valor. `Add` (2) soma e `Subtract` (3) subtrai `settingValue`. `Toggle` (4) alterna entre `0` e `settingValue`. `SetFromPointer` (5) copia o `value` do ponteiro. |
+| `settingIndex` | `int` | `-1` | Índice do valor sincronizado que a tarefa altera. |
+| `settingValue` | `float` | `0` | Valor que o método de atualização usa na tarefa. |
+| `delay` | `float` | `0` | Intervalo, em segundos, antes da execução da tarefa. |
+| `holdTime` | `float` | `0` | Tempo, em segundos, que o ponteiro precisa permanecer no volume para que a tarefa seja executada. |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override` (1) define o valor, enquanto `Add` (2) e `Subtract` (3) aumentam ou reduzem o valor atual em `settingValue`, respectivamente. `Toggle` (4) alterna entre `0` e `settingValue`, e `SetFromPointer` (5) copia o `value` do ponteiro. |
 
-### Tarefas de permanência
+### Tarefas de permanência [#stay-tasks]
 
-| Nome | Tipo | Padrão | Descrição |
+| Nome | Tipo | Valor padrão | Descrição |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | Valor sincronizado a alterar. |
-| `minValue` | `float` | `0` | Limite inferior para `SetFromPosition` ou taxa por segundo para `Add` e `Subtract`. |
-| `maxValue` | `float` | `1` | Limite superior para `SetFromPosition`. |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpola linearmente entre o mínimo e o máximo pela posição do ponteiro ao longo de `sampleDirection`. `Add` (2) soma e `Subtract` (3) subtrai `minValue` por segundo. `SetFromDistance` (4) usa a proximidade do ponteiro. `SetFromPointer` (5) copia o `value` do ponteiro. |
+| `settingIndex` | `int` | `-1` | Índice do valor sincronizado que a tarefa altera. |
+| `minValue` | `float` | `0` | Limite inferior em `SetFromPosition` ou quantidade somada ou subtraída por segundo em `Add` e `Subtract`. |
+| `maxValue` | `float` | `1` | Limite superior da interpolação em `SetFromPosition`. |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition` (1) interpola linearmente entre o mínimo e o máximo conforme a posição do ponteiro ao longo de `sampleDirection`. `Add` (2) soma e `Subtract` (3) subtrai `minValue` por segundo. `SetFromDistance` (4) determina o valor pela proximidade do ponteiro, e `SetFromPointer` (5) copia o `value` do ponteiro. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Start`, o jogo desativa o componente e o substitui por um receptor de contato (`TriggerToContact.Create`). Se o GameObject tiver um collider, o receptor assume a forma dele. O jogo desativa o collider, a menos que outro componente possa precisar dele. Sem collider, o receptor usa a caixa definida por `areaOffset` e `areaSize`. A classe no jogo compartilha seus campos com `CVRTrigger`.
+Em `Start`, o jogo desativa o componente e o substitui por um receptor de contato (`TriggerToContact.Create`). Se houver um collider no GameObject, o receptor assume a forma dele, e o jogo desativa o collider, exceto se outro componente puder precisar dele. Na ausência de um collider, o receptor usa a caixa definida por `areaOffset` e `areaSize`. No jogo, a classe tem os mesmos campos que `CVRTrigger`.
 
-No modo simples, com `useAdvancedTrigger` desativado, a entrada de um ponteiro no volume apenas substitui o valor sincronizado de índice `settingIndex` por `settingValue`. No modo avançado, as listas de tarefas de entrada, saída e permanência funcionam como descrito nas tabelas, e `allowedTypes` filtra os ponteiros aceitos.
+No modo simples, com `useAdvancedTrigger` desativado, a entrada do ponteiro apenas atualiza o valor sincronizado de índice `settingIndex` para `settingValue`. No modo avançado, o gatilho executa as tarefas de entrada, saída e permanência conforme as tabelas e usa `allowedTypes` para filtrar os ponteiros aceitos.
 
-Um valor só muda quando o seu cliente provavelmente tem autoridade sobre o prop. Isso acontece quando você está segurando ou sincronizando o prop ao qual o ponteiro pertence, quando o ponteiro está no seu próprio avatar ou quando um ponteiro do mundo atinge um prop que você está sincronizando. Se o gatilho parecer não fazer nada no teste, confira isso primeiro.
+O valor só muda quando o cliente local provavelmente tem autoridade sobre o prop. Essa condição se aplica quando o jogador local segura ou sincroniza o prop ao qual o ponteiro pertence, quando o ponteiro está no avatar local ou quando um ponteiro do mundo atinge um prop que o cliente local está sincronizando. Se o gatilho não reagir durante o teste, verifique primeiro essa condição.
 
-No editor, o gatilho selecionado mostra sua caixa em ciano, com setas indicando a direção de amostragem. Se tiver apenas tarefas de permanência do tipo `SetFromDistance`, o editor desenha uma esfera.
+Quando o gatilho está selecionado, o editor desenha o volume em ciano, com setas que indicam a direção de amostragem. O volume aparece como uma caixa ou, se o gatilho só tiver tarefas de permanência do tipo `SetFromDistance`, como uma esfera.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-O código está em `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` e `NAK.Contacts.TriggerToContact` em `Assembly-CSharp.dll`. Veja também [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) e [CVR Pointer](cvr-pointer).
+A implementação está nos tipos `ABI.CCK.Components.CVRSpawnableTrigger`, `ABI.CCK.Components.CVRTrigger` e `NAK.Contacts.TriggerToContact` em `Assembly-CSharp.dll`. Consulte também [CVR Spawnable](cvr-spawnable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) e [CVR Pointer](cvr-pointer).

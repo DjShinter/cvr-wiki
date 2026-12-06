@@ -1,49 +1,49 @@
 ---
 title: Exempel
-description: Sex WASM-exempel som bygger på varandra, från loggning till synkronisering över nätverket, samt exempel för avatarer, props och världar och porteringar från UdonSharp.
+description: Sex WASM-exempel som stegvis går från enkel loggning till nätverkssynkronisering, kompletterade med exempel för avatarer, props och världar samt porteringar från UdonSharp.
 tags: [wasm, examples]
 sourceHash: "dd08f47778bc"
 ---
 
-De här sex fristående skripten visar vanliga sätt att skriva CVR WASM-skript, från enkel loggning till tillstånd som synkroniseras över nätverket. Här finns också exempel för avatarer, props och världar samt [porteringar från UdonSharp](/wasm/examples/ports/) för dig som kommer från VRChat. Alla exempel är gjorda för CCK 4.0.3-Preview.2-WASM.
+De sex fristående skripten visar hur vanliga uppgifter löses i CVR WASM, från enkel loggning till synkronisering av tillstånd över nätverket. De kompletteras av exempel för avatarer, props och världar samt [porteringar från UdonSharp](/wasm/examples/ports/) för skapare som tidigare arbetat med VRChat. Alla exempel är avsedda för CCK 4.0.3-Preview.2-WASM.
 
-## Så använder du exemplen
+## Användning av exemplen [#how-to-use]
 
-1. Öppna Unity-projektet där du har importerat `CVR.CCK.Wasm`. Lägg till en `CCKWasmProjectDescriptor` på innehållsroten (världens eller propens rotobjekt).
-2. Kopiera exemplets `.cs`-fil till mappen `Assets/` i projektet.
-3. Lägg till komponenten på ett GameObject i innehållet eller lägg skriptet i beskrivarkomponentens lista `includedScripts`.
-4. Koppla de serialiserade referenserna i Inspector (TMP-text, knappar, transformkomponenter och arrayen med kontrollpunkter).
-5. Bygg via CCK. Bygget kompilerar alla skript som ingår till en gemensam modul för innehållet och binder modulen vid körtid.
+1. Öppna Unity-projektet där paketet `CVR.CCK.Wasm` är importerat och lägg till komponenten `CCKWasmProjectDescriptor` på världens eller propens rotobjekt.
+2. Kopiera exemplets `.cs`-fil till projektets mapp `Assets/`.
+3. Lägg till skriptkomponenten på ett GameObject i innehållet eller lägg till skriptet i projektbeskrivarens lista `includedScripts`.
+4. Koppla de serialiserade referenserna i Inspector, inklusive TMP-text, knappar, transformkomponenter och arrayen med kontrollpunkter.
+5. Bygg med CCK, som kompilerar alla skript som ingår i innehållet till en gemensam modul. Bindningarna till modulen upprättas vid körning.
 
-## Exemplen
+## Exempel i ordningsföljd [#the-examples]
 
-Varje exempel bygger på det föregående. Gå gärna igenom dem i ordning om du är ny på WASM-skriptning.
+Eftersom varje exempel bygger vidare på det föregående fungerar ordningsföljden som en introduktion till skriptning i WASM.
 
-| # | Exempel | Kontext | Visar |
+| # | Exempel | Kontext | Teknik |
 | --- | --- | --- | --- |
 | 01 | [Hej världen](/wasm/examples/01-hello-world/) | värld, prop | `Start`, `Update`, `OnDestroy`, `Debug.Log`, `Time.time`, `[WasmSerialized]` |
 | 02 | [Klickräknare](/wasm/examples/02-click-counter/) | värld | Omkoppling av `Button.onClick`, `[ExternallyVisible]`, `TextMeshProUGUI` |
-| 03 | [Tidsstyrd rörelse](/wasm/examples/03-timed-animator/) | värld, prop | Animering av en transformkomponent med `Update`, styrmetoder vid körtid, skrivning inom åtkomstomfånget `Self` |
-| 04 | [Tävlingssystem med varvräkning](/wasm/examples/04-racing-system/) | värld | Flera samverkande skript, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, kontroll av varv, HUD |
-| 05 | [Anteckningsblock med fillagring](/wasm/examples/05-file-storage-notepad/) | värld | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, fortsatt drift med begränsad funktion |
-| 06 | [Nätverkssynkroniserad räknare](/wasm/examples/06-networked-counter/) | värld | `Networking.SendMessage` och `OnReceiveMessage`, `BufferWriter` / `BufferReader`, skrivrätt för lägst nätverks-ID, överlåtelse via `OnPlayerJoined` / `OnPlayerLeft` |
+| 03 | [Tidsstyrd rörelse](/wasm/examples/03-timed-animator/) | värld, prop | Animering av en transformkomponent via `Update`, metoder för styrning vid körning och skrivning inom åtkomstomfånget `Self` |
+| 04 | [Tävlingssystem med varvräkning](/wasm/examples/04-racing-system/) | värld | Samverkan mellan flera skript, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, validering av varv och HUD |
+| 05 | [Anteckningsblock med fillagring](/wasm/examples/05-file-storage-notepad/) | värld | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField` och bibehållen grundfunktion vid begränsningar |
+| 06 | [Nätverkssynkroniserad räknare](/wasm/examples/06-networked-counter/) | värld | `Networking.SendMessage` och `OnReceiveMessage`, `BufferWriter` och `BufferReader` samt skrivrätt för spelaren med lägst nätverks-ID, med synkronisering och överlåtelse via `OnPlayerJoined` och `OnPlayerLeft` |
 
-## Exempel per kontext
+## Exempel per kontext [#context-packs]
 
-Här hittar du mindre skript efter vilken innehållstyp de körs på, [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) och [värld](/wasm/examples/world/).
+De mindre skripten är grupperade efter vilken typ av innehåll de körs på, [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) eller [värld](/wasm/examples/world/).
 
-## Porteringar från UdonSharp
+## Porteringar från UdonSharp [#udonsharp-ports]
 
-Om du flyttar ett projekt från VRChat hittar du fem porterade paket från communityn (AAChair, OpenFlight, HnFClimbing, PlayerPicker och UdonChat) i [översikten över porteringarna](/wasm/examples/ports/). Där finns också [sex kodexempel från VRChat-dokumentationen](/wasm/examples/ports/snippets/) som har anpassats till CVR WASM. Exemplen visar vad som fungerar direkt och vad du behöver ändra.
+För projekt som flyttas från VRChat samlar [översikten över porteringarna](/wasm/examples/ports/) fem paket från communityn (AAChair, OpenFlight, HnFClimbing, PlayerPicker och UdonChat) och [sex kodexempel från VRChat-dokumentationen](/wasm/examples/ports/snippets/) som har porterats till CVR WASM. Genomgångarna visar vad som går att återanvända och vad som måste anpassas.
 
-## Innan du bygger
+## Förberedelser inför en build [#before-you-build]
 
-Kontrollera att paketet `CVR.CCK.Wasm` är importerat. Första gången du bygger hämtas byggverktygen och cachas under `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, så att följande byggen går snabbare.
+Kontrollera att paketet `CVR.CCK.Wasm` är importerat. Vid den första builden hämtas byggverktygen och cachas under `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` så att efterföljande builds går snabbare.
 
-Världar och props använder olika uppsättningar bindningar. Avatarer och props använder samma uppsättning. Världar har dessutom `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` och Unity-typer som bara fungerar i världar (`Graphics`, `ComputeShader`, `Input` med flera). Om en prop- eller avatarmodul anropar något som bara fungerar i världar ersätts anropet med en tom stubb som returnerar ett standardvärde. I det aktuella spelbygget kastar dessutom varje medlem som gör en åtkomstkontroll ett undantag på avatarer, så de flesta Unity-anrop misslyckas där. Se [Exempel för avatarkontexten](/wasm/examples/avatar/) för mer information.
+Avatarer och props delar en uppsättning bindningar, medan världarnas uppsättning också omfattar `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` och Unity-typer som enbart fungerar i världar (`Graphics`, `ComputeShader`, `Input` med flera). När en prop- eller avatarmodul anropar en funktion som bara finns i världar ersätts anropet av en tom stubb som returnerar ett standardvärde utan att göra något. I den aktuella spelbuilden kastar alla medlemmar som gör en åtkomstkontroll dessutom undantag när de anropas på avatarer, vilket gör att de flesta Unity-anrop misslyckas där. Begränsningarna beskrivs närmare i [WASM-exempel för avatarer](/wasm/examples/avatar/).
 
-Alla exempel följer [behörighetsmodellen](/wasm/permissions/). Skrivning kräver att målet finns i ditt eget innehåll. Vissa anrop kräver också en viss ägarkontext.
+Alla exempel följer samma [behörighetsmodell](/wasm/permissions/). För att ett skript ska kunna skriva till ett objekt måste objektet ingå i samma innehåll som skriptet, och vissa anrop kräver dessutom en viss ägarkontext.
 
-## Se även
+## Vidare läsning [#related]
 
-I [Arbeta med skript](/wasm/authoring/) hittar du arbetsgången. [Händelser](/wasm/events/) listar metodnamnen som bygget letar efter och [API-översikten](/wasm/api/) visar var du hittar typerna som används i exemplen.
+Arbetsgången beskrivs i [Skriptarbete i WASM](/wasm/authoring/). I [Händelser](/wasm/events/) finns metodnamnen som byggprocessen letar efter, och [API-referensen](/wasm/api/) visar var typerna som används i exemplen finns dokumenterade.

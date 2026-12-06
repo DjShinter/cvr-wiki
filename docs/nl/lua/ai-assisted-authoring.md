@@ -1,15 +1,15 @@
 ---
-title: "Scripts schrijven met AI"
-description: "Houd Claude, Gemini, ChatGPT of lokale modellen bij de bestaande Lua-API van ChilloutVR met een systeemprompt, naslagpagina's en een checklist voor publicatie."
+title: "Scriptontwikkeling met AI"
+description: "Een systeemprompt, naslagpagina's en een publicatiechecklist voor Lua-scripts die Claude, Gemini, ChatGPT of lokale modellen schrijven met de bestaande API van ChilloutVR."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Taalmodellen schrijven standaard gewoon Lua. Als ze de CVR-API niet kennen, verzinnen ze er een en grijpen ze al snel naar `io.open`, `socket.http` of `os.execute`. Neem daarom drie dingen op in je werkwijze. Plak het blok met beperkingen hieronder in de systeemprompt, verwijs het model naar de naslagpagina's en controleer vóór publicatie elke aanroep in het [bindingsoverzicht](/lua/api/bindings/).
+Zonder nadere instructies schrijven taalmodellen standaard-Lua. Als een model de CVR-API niet kent, verzint het zelf een API en grijpt het naar namen als `io.open`, `socket.http` en `os.execute`. Neem de onderstaande beperkingen op in de systeemprompt, geef het model de naslagpagina's en controleer vóór publicatie elke aanroep aan de hand van het [bindingsoverzicht](/lua/api/bindings/).
 
-## Systeemprompt
+## Systeemprompt [#system-prompt]
 
-Zet het blok hieronder op de plek waar je tool de systeemprompt verwacht. Dat kan in de instructies van een Claude-project, in een Gem van Gemini, in de aangepaste instructies van ChatGPT of op de `SYSTEM`-regel van een Ollama Modelfile. Dit is de kortste instructie die de meeste verzonnen functies voorkomt.
+Neem het onderstaande blok op in de systeemprompt van het hulpmiddel, bijvoorbeeld in de instructies van een Claude-project, in een Gemini Gem, in de aangepaste instructies van ChatGPT of op de `SYSTEM`-regel van een Ollama Modelfile. Het blok geeft het model net genoeg context om de meeste verzonnen functies te voorkomen.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Naslagpagina's voor het model
+## Naslagpagina's voor het model [#pages-to-give-the-model]
 
-Laat het model deze pagina's ophalen of plak de inhoud zelf in het gesprek.
+Laat het model de volgende pagina's ophalen of plak de inhoud in het gesprek.
 
-| Pagina | Wat het model hier vindt |
+| Pagina | Naslag voor het model |
 | --- | --- |
-| `/lua/api/bindings/` en de gelinkte modulepagina's | Alle typen die Lua kan gebruiken, per module die je met `require()` laadt. |
-| `/lua/api/context-and-permissions/` | De toegangsregels. Zonder die regels schrijft het model aanroepen die tijdens het uitvoeren een uitzondering geven. |
-| `/lua/api/globals/` | De namen van de beschikbare globale variabelen. |
-| `/lua/api/events/` | De namen en argumenten van de gebeurtenisfuncties. |
-| `/lua/api/storage/` | Hoe je gegevens tussen sessies bewaart, zodat het model niet naar `io.open` grijpt. |
-| `/lua/security/` | Handig om mee te geven als het model een hardgecodeerd wachtwoord probeert te 'versleutelen'. |
-| `/lua/examples/` en `/lua/recipes/` | Uitgewerkte voorbeelden van gangbare oplossingen. |
+| `/lua/api/bindings/` en de bijbehorende modulepagina's | Alle typen die in Lua beschikbaar zijn, per module die met `require()` kan worden geladen. |
+| `/lua/api/context-and-permissions/` | Het toegangsmodel. Zonder die informatie schrijft het model aanroepen die bij uitvoering een uitzondering opleveren. |
+| `/lua/api/globals/` | De exacte namen van de globale variabelen. |
+| `/lua/api/events/` | Per gebeurtenis de functienaam en de bijbehorende argumenten. |
+| `/lua/api/storage/` | De API voor opslag tussen sessies, zodat het model daarvoor geen `io.open` gebruikt. |
+| `/lua/security/` | Voeg deze pagina toe als het model een hardgecodeerd wachtwoord probeert te ‘versleutelen’. |
+| `/lua/examples/` en `/lua/recipes/` | Gangbare oplossingen, uitgewerkt in voorbeelden. |
 
-Als je tool webpagina's kan ophalen (Claude met webtoegang, Gemini met grounding of ChatGPT met webtoegang), laat hem dan deze URL's openen. Zo hoeft het model niet af te gaan op wat het tijdens de training heeft geleerd.
+Laat het model deze URL's openen zodra het hulpmiddel webpagina's kan ophalen, zoals Claude of ChatGPT met webtoegang en Gemini met grounding. Zo baseert het model zich op de naslagpagina's in plaats van op zijn trainingsgegevens.
 
-## Aanpak per tool
+## Aanpak per hulpmiddel [#tool-notes]
 
-| Tool | Aanpak |
+| Hulpmiddel | Aanpak |
 | --- | --- |
-| Claude | Zet het blok in de projectinstructies. Vraag Claude vóór het schrijven de naslagpagina's te openen en alleen commentaar toe te voegen waar de reden voor de code niet vanzelf spreekt. |
-| Gemini | Zet het blok in een Gem. Gemini valt sneller terug op standaard-Lua, dus herhaal de beperkingen in lange gesprekken. |
-| ChatGPT | Gebruik aangepaste instructies of een project. Bij redeneermodellen helpt het om eerst te vragen welke bindings ze willen gebruiken. |
-| Lokale modellen | Houd de instructies in het Modelfile kort en direct. Kleine modellen verzinnen sneller API's. Vraag daarom eerst om een plan en daarna om de code. |
+| Claude | Neem het blok op in de projectinstructies. Vraag Claude de naslagpagina's te openen voordat het code schrijft en alleen commentaar toe te voegen als het niet duidelijk is waarom de code nodig is. |
+| Gemini | Neem het blok op in een Gem en herhaal de beperkingen in langere gesprekken, omdat Gemini sneller terugvalt op standaard-Lua. |
+| ChatGPT | Neem het blok op in de aangepaste instructies of in een project. Vraag een redeneermodel eerst de bindings te noemen die het wil gebruiken. |
+| Lokale modellen | Formuleer de beperkingen in het Modelfile kort en stellig. Omdat kleine modellen eerder API's verzinnen, helpt het om eerst een plan te vragen en pas daarna de code. |
 
-## Sjabloon voor je verzoek
+## Verzoeksjabloon [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Laat het model eerst opsommen welke modules en gebeurtenissen het wil gebruiken en wachten op je bevestiging. Zo merk je de meeste verzonnen API's op voordat ze in de code terechtkomen.
+Laat het model eerst de modules en gebeurtenissen noemen en op bevestiging wachten, zodat de meeste verzonnen API's opvallen voordat ze in de code terechtkomen.
 
-## Veelgemaakte fouten
+## Veelgemaakte fouten [#common-mistakes]
 
-| Fout | Wat er gebeurt of wat je kunt doen |
+| Fout | Gevolg of oplossing |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Geen van deze modules laadt, want Lua heeft hier geen netwerkondersteuning. |
-| `io.open`, `os.execute` | Niet beschikbaar. Gebruik `Storage` om gegevens te bewaren en `UnityEngine.Time` of `os.time()` voor tijd. |
-| `pcall` / `error` | De bibliotheek voor foutafhandeling wordt niet geladen. Controleer waarden vóór een aanroep, bijvoorbeeld met `IsValid`. |
-| `debug.*`, `load`, `loadstring` | Niet beschikbaar. |
-| Globale namen in kleine letters of verzonnen namen (`players`, `boundObjects`, `PublicBin`) | De juiste namen staan onder [Globale variabelen](/lua/api/globals/). |
-| Lange coroutines voor timing | Het script reageert op gebeurtenissen. Gebruik voor timing liever timers in `Update()`. |
-| Gebonden typen tijdens het uitvoeren aanpassen | Unity- en CVR-objecten met een wrapper zijn userdata. Een aanroep van `setmetatable` op zo'n object mislukt. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Lua laadt geen van deze modules, omdat de Lua-API geen netwerkondersteuning biedt. |
+| `io.open`, `os.execute` | Beide functies ontbreken. Gebruik `Storage` voor permanente opslag en `UnityEngine.Time` of `os.time()` om de tijd op te vragen. |
+| `pcall` / `error` | Lua laadt de bibliotheek voor foutafhandeling niet. Controleer daarom de waarden vóór de aanroep, bijvoorbeeld met `IsValid`. |
+| `debug.*`, `load`, `loadstring` | Geen van deze functies is beschikbaar. |
+| Kleine letters of verzonnen namen bij globale variabelen (`players`, `boundObjects`, `PublicBin`) | Raadpleeg [Globale variabelen](/lua/api/globals/) voor de exacte schrijfwijze en de beschikbare namen. |
+| Langlopende coroutines voor timing | Omdat scripts op gebeurtenissen reageren, passen timers in `Update()` beter bij die werkwijze. |
+| Typen met een binding tijdens het uitvoeren aanpassen | Unity- en CVR-objecten met een wrapper zijn userdata, waardoor een aanroep van `setmetatable` op zo'n object mislukt. |
 
-## Checklist voor publicatie
+## Publicatiechecklist [#checklist-before-you-ship]
 
-1. Elke aanroep van `require(...)` verwijst naar een van de acht modules die je kunt laden.
-2. Elke methodeaanroep staat in het bindingsoverzicht. Geef het model het script en de pagina met bindings en laat het alles markeren wat het niet kan terugvinden.
-3. Op het hoogste niveau staan alleen declaraties en gebeurtenisfuncties.
-4. Er staan geen hardgecodeerde geheimen in het script (zie [Beveiliging](/lua/security/)).
-5. Aanroepen die alleen de eigenaar mag doen, zijn afgeschermd met `IsWornByMe` of `IsSpawnedByMe`.
-6. Het script schrijft alleen naar de opslagsleutels die je wilt gebruiken, want gegevens in de privéopslag blijven tussen sessies bewaard.
+1. Controleer of elke aanroep van `require(...)` een van de acht beschikbare modules laadt.
+2. Controleer elke methodeaanroep aan de hand van het bindingsoverzicht. Geef het model het script samen met die pagina en laat het alles markeren wat het niet in de naslag kan terugvinden.
+3. Beperk de code op het hoogste niveau tot declaraties en gebeurtenisfuncties.
+4. Controleer het script op hardgecodeerde geheimen (zie [Veilig Lua-scripts schrijven](/lua/security/)).
+5. Scherm aanroepen die alleen voor de eigenaar zijn toegestaan af met `IsWornByMe` of `IsSpawnedByMe`.
+6. Beperk schrijfacties tot de beoogde opslagsleutels, want gegevens in de privéopslag blijven tussen sessies bewaard.
 
-## Als het model vastloopt
+## Wat helpt als het model vastloopt? [#when-the-model-is-stuck]
 
-Geef het model de naam van de wrapperklasse. Op de pagina's over bindings staan klassen zoals `_LUAINSTANCE_ScriptedCamera`. Met een concrete naam vindt het model sneller de juiste informatie dan met alleen een beschrijving.
+Geef het model de naam van de wrapperklasse. De bindingspagina's vermelden namen als `_LUAINSTANCE_ScriptedCamera`, waarmee het model meer houvast heeft dan met een beschrijving alleen.
 
-Vraag het model vóór het schrijven hoe je in het spel kunt controleren of het script werkt. Helpt dat ook niet, probeer dan een ander model. Elk model loopt tegen andere dingen aan.
+Vraag het model vóór het schrijven hoe de werking van het script in het spel kan worden gecontroleerd. Probeer een ander model als ook dat onvoldoende helpt, want modellen hebben verschillende blinde vlekken.
 
-## Zie ook
+## Verwante onderwerpen [#see-also]
 
-[Aan de slag](/lua/getting-started/), de [API-naslag](/lua/api/), [Context en rechten](/lua/api/context-and-permissions/) en het [beveiligingsadvies](/lua/security/).
+[Aan de slag met Lua](/lua/getting-started/), [Lua API-naslag](/lua/api/), [Context en rechten](/lua/api/context-and-permissions/) en [Veilig Lua-scripts schrijven](/lua/security/).

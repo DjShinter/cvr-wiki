@@ -1,25 +1,25 @@
 ---
 title: "AvatarAPI"
-description: "La variable globale AvatarAPI et l’objet Avatar donnent accès à l’identité, à la taille, aux os, aux paramètres d’Animator et à l’image de l’avatar."
+description: "Accès à l’identité, à la taille, aux os, aux paramètres de l’Animator et à l’image d’un avatar par la variable globale AvatarAPI et l’objet Avatar."
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
 sourceHash: "09544e088ea5"
 ---
 
-`AvatarAPI` vous donne accès à deux avatars. `AvatarAPI.LocalAvatar` désigne celui du joueur local et `AvatarAPI.CurrentAvatar` celui sur lequel le script s’exécute. Avec un objet [Avatar](#avatar), vous pouvez lire son identifiant, sa taille, ses os humanoïdes et ses paramètres d’Animator, ainsi que demander son image. Les rappels de chargement et de retrait de l’avatar sont décrits dans [Événements d’avatar](./events#avatar-events).
+`AvatarAPI` donne accès à l’avatar du joueur local par `AvatarAPI.LocalAvatar` et à celui sur lequel le script s’exécute par `AvatarAPI.CurrentAvatar`. Un objet [Avatar](#avatar) permet de lire l’identifiant de l’avatar, sa taille, les données de ses os humanoïdes et les paramètres de son Animator, ainsi que de demander son image. La rubrique [Événements d’avatar](./events#avatar-events) décrit les fonctions de rappel qui s’exécutent au chargement et au retrait de l’avatar.
 
-## Propriétés statiques
+## Propriétés statiques [#static-properties]
 
 | Nom | Description |
 | --- | --- |
 | `LocalAvatar : Avatar` | L’avatar du joueur local. |
 | `CurrentAvatar : Avatar` | L’avatar sur lequel le script s’exécute. Seuls les scripts d’avatar y ont accès. Les autres reçoivent une erreur d’accès. |
 
-## Avatar
+## Avatar [#avatar]
 
-Pour obtenir un objet `Avatar`, utilisez `AvatarAPI` ou la propriété `Player.Avatar` d’un objet [Player](./player-api#player).
+Un script obtient un objet `Avatar` par `AvatarAPI` ou en lisant la propriété `Player.Avatar` d’un objet [Player](./player-api#player).
 
-### Propriétés
+### Propriétés [#properties]
 
 | Propriété | Description |
 | --- | --- |
@@ -28,14 +28,14 @@ Pour obtenir un objet `Avatar`, utilisez `AvatarAPI` ou la propriété `Player.A
 | `IsLoaded : bool` | Indique si un avatar est chargé. |
 | `IsHuman : bool` | Indique si l’Animator de l’avatar est de type humanoïde. |
 
-### Taille
+### Taille [#height]
 
 | Méthode | Description |
 | --- | --- |
 | `GetHeight() : float` | Taille de l’avatar. Si aucun avatar n’est chargé, renvoie la hauteur du point de vue. |
 | `GetInitialHeight() : float` | Taille initiale de l’avatar. Renvoie `1.6` si aucun avatar n’est chargé. |
 
-### Os
+### Os [#bones]
 
 | Méthode | Description |
 | --- | --- |
@@ -44,9 +44,9 @@ Pour obtenir un objet `Avatar`, utilisez `AvatarAPI` ou la propriété `Player.A
 | `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | Rotation de l’os dans le repère du monde, ou `nil` si l’os manque. |
 | `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | Les deux valeurs, ou `nil` si l’os manque. |
 
-`HumanBodyBones` provient du module `UnityEngine`. Pour la tête, utilisez par exemple `UnityEngine.HumanBodyBones.Head`.
+L’énumération `HumanBodyBones` est accessible dans le module `UnityEngine`, où `UnityEngine.HumanBodyBones.Head` désigne par exemple l’os de la tête.
 
-### Paramètres d’Animator
+### Paramètres de l’Animator [#animator-parameters]
 
 | Méthode | Description |
 | --- | --- |
@@ -56,17 +56,17 @@ Pour obtenir un objet `Avatar`, utilisez `AvatarAPI` ou la propriété `Player.A
 | `GetParameterAsFloat(string parameterName) : float` | Valeur du paramètre sous forme de flottant, ou `nil` s’il n’existe pas. |
 | `SetParameter(string parameterName, bool/int/float value) : void` | Modifie un paramètre. La valeur est convertie dans le type du paramètre. |
 
-`SetParameter` suit les mêmes règles que les autres [mécanismes d’écriture des paramètres](/avatars/parameter-setters/). Les [paramètres de base](/avatars/animator-parameters/) comme `MovementX` et `GestureLeft` sont en lecture seule. Toute tentative d’écriture est ignorée sans message. Sur l’avatar du joueur local, l’appel passe par `PlayerSetup.ChangeAnimatorParam`. Les autres joueurs reçoivent donc les paramètres synchronisés et le menu AAS se met à jour. Sur l’avatar d’un joueur distant, la valeur change uniquement sur votre client.
+`SetParameter` obéit aux mêmes règles que les autres [mécanismes d’écriture de paramètres](/avatars/parameter-setters/) et ignore sans message les tentatives d’écriture dans les [paramètres de base](/avatars/animator-parameters/) en lecture seule, comme `MovementX` ou `GestureLeft`. Pour l’avatar du joueur local, l’appel passe par `PlayerSetup.ChangeAnimatorParam`, ce qui transmet les paramètres synchronisés aux autres joueurs et actualise le menu AAS. Pour l’avatar d’un joueur distant, la modification reste limitée au client sur lequel le script s’exécute.
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), sur un paramètre flottant, entier ou booléen, `SetParameter` est sans effet si la valeur passée est identique à la dernière valeur écrite par le jeu. Cela vaut même si vous avez modifié l’Animator directement entre-temps, par exemple avec une méthode d’écriture de `Animator` depuis Lua. Les paramètres de type Trigger se déclenchent à chaque appel. Si vous devez réappliquer une même valeur, utilisez un seul de ces mécanismes d’écriture pour le paramètre concerné. Consultez les [mécanismes d’écriture des paramètres](/avatars/parameter-setters/) pour les détails.
+:::note[À venir dans public-nightly]
+Depuis le build 27075534 (2026-12-02), `SetParameter` ne modifie un paramètre flottant, entier ou booléen que si la valeur fournie diffère de la dernière valeur que le jeu a écrite dans ce paramètre. Cette règle vaut même si l’Animator a été modifié directement entre-temps, par exemple depuis Lua avec une méthode d’écriture de `Animator`. Les paramètres de type Trigger font exception et se déclenchent à chaque appel. Évitez de combiner ces deux mécanismes d’écriture sur un même paramètre si une valeur répétée doit prendre effet. La page sur les [mécanismes d’écriture de paramètres](/avatars/parameter-setters/) détaille ce comportement.
 :::
 
-Le contrôle d’accès autorise tous les types de scripts, quel que soit le propriétaire. Un script de monde ou de prop peut donc aussi modifier les paramètres de l’avatar local.
+Le contrôle des autorisations accepte tous les types de scripts, quel que soit le propriétaire, si bien qu’un script de monde ou de prop peut lui aussi modifier les paramètres de l’avatar local.
 
-### Image de l’avatar
+### Image de l’avatar [#avatar-picture]
 
-`RequestImage` télécharge l’image et appelle votre fonction une fois la requête terminée. La méthode ne renvoie aucune valeur. L’[exemple de profil du joueur et d’image d’avatar](../examples/player-profile-picture) montre comment l’utiliser.
+Comme l’image doit d’abord être téléchargée, `RequestImage` ne renvoie aucune valeur et n’appelle la fonction de rappel fournie qu’une fois la requête terminée. L’[exemple consacré au profil du joueur et à l’image de l’avatar](../examples/player-profile-picture) illustre cet appel.
 
 | Méthode | Description |
 | --- | --- |

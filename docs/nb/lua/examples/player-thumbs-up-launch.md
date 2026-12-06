@@ -1,11 +1,11 @@
 ---
-title: "Skyt spilleren opp med tomlene"
-description: "Skyt den lokale spilleren opp i lufta når begge hendene viser tommel opp."
+title: "Oppskyting med tommel opp"
+description: "Et skript som skyter den lokale spilleren opp i luften når begge hendene viser tommel opp."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Dette skriptet skyter den lokale spilleren opp i lufta når begge hendene viser tommel opp (håndbevegelse `2`). Som verdensskript virker det alltid. På en avatar eller rekvisitt virker `AddForce` bare hvis verdenen tillater flyging og spillerens bevegelsesinnstillinger tillater at skriptet flytter spilleren. Se [PlayerAPI](../api/player-api#who-can-call-what).
+Når den lokale spilleren viser tommel opp med begge hender (håndbevegelse `2`), skyter skriptet spilleren opp i luften. Dette virker alltid som verdensskript, mens `AddForce` på en avatar eller prop bare har virkning hvis verdenen tillater flyging og spillerens bevegelsesinnstillinger tillater at skript styrer bevegelsen. Vilkårene er beskrevet i [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

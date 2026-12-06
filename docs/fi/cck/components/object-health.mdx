@@ -1,18 +1,18 @@
 ---
 title: "Object Health"
-description: "Antaa GameObjectille terveyden, panssarin ja suojakilven. Se voi kärsiä vahinkoa Damage-komponenteista, näyttää vahinkolukuja, palautua vahingoista ja palata käyttöön kaaduttuaan."
+description: "Määrittää GameObjectille terveyden, panssarin ja suojakilven, jotta Damage-komponentit voivat vahingoittaa sitä. Asetuksilla ohjataan palautumista, objektin paluuta käyttöön ja vahinkolukuja."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Object Health antaa esimerkiksi maalitaululle, laatikolle tai rikottavalle esineelle terveyden. Objekti voi kärsiä vahinkoa [Damage](damage)-komponenteista ja palautua siitä. Kun terveys laskee nollaan, objekti kaatuu. Down Behavior määrittää, tuhoutuuko objekti vai palaako se käyttöön esimerkiksi viiveen jälkeen tai kierroksen vaihtuessa.
+Object Health -komponentin avulla mikä tahansa objekti, kuten maalitaulu, laatikko tai rikottava prop, voi kärsiä vahinkoa [Damage](damage)-komponenteista. Objekti voi palautua vahingosta, mutta se kaatuu, jos sen terveys laskee nollaan. Down Behavior -kenttä määrää, tuhoutuuko objekti vai palaako se käyttöön esimerkiksi viiveen jälkeen tai kierroksen yhteydessä.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-`ObjectHealth` perii CCK:n kantaluokan `Health` (`ABI.CCK.Scripts.Health`). [Combat System](combat-system) käyttää samaa luokkaa pelaajille. Alla olevat määrä-, palautumis- ja käyttöliittymäkentät tulevat kaikki luokasta `Health`.
+Luokka `ObjectHealth` perii CCK:n kantaluokan `Health` (`ABI.CCK.Scripts.Health`), jota myös [Combat System](combat-system) käyttää pelaajien terveyden käsittelyyn. Kaikki alla kuvatut terveyden, panssarin ja suojakilven määrää, palautumista ja käyttöliittymää koskevat kentät ovat peräisin luokasta `Health`.
 
-## Terveys, panssari ja suojakilpi
+## Terveys, panssari ja suojakilpi [#health-armor-and-shield]
 
 | Kenttä | Oletus | Kuvaus |
 |--------|--------|--------|
@@ -27,11 +27,11 @@ Object Health antaa esimerkiksi maalitaululle, laatikolle tai rikottavalle esine
 | `shieldBaseAmount`, `shieldMaxAmount` | `0` | Suojakilven perus- ja enimmäismäärä. |
 | `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Suojakilven palautuminen. |
 
-Kaikki arvot ovat tyyppiä `float`. Palautumista tapahtuu vain, kun objekti on pystyssä.
+Terveyden, panssarin ja suojakilven arvot ovat tyyppiä `float`, ja ne voivat palautua automaattisesti vain niin kauan kuin objekti ei ole kaatunut.
 
-## Vahinkoluvut (käyttöliittymä)
+## Käyttöliittymän vahinkoluvut [#damage-numbers-ui]
 
-Lisätty CCK:n versiossa 4.0.2.
+Vahinkoluvut tulivat käyttöön CCK:n versiossa 4.0.2.
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------|--------|--------|--------|
@@ -41,7 +41,7 @@ Lisätty CCK:n versiossa 4.0.2.
 | `damageColor` | `Color` | punainen | Vahingon väri. |
 | `healingColor` | `Color` | vihreä | Parantumisen väri (negatiivinen vahinko). |
 
-## Toiminta kaaduttaessa
+## Toiminta objektin kaatuessa [#down-behaviour]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------|--------|--------|--------|
@@ -61,30 +61,30 @@ Lisätty CCK:n versiossa 4.0.2.
 | `Manual` (6) | Objekti palaa käyttöön vain, kun kutsut metodia `Respawn()`. |
 
 :::note
-Kaatuminen asettaa objektin kaatuneeksi ja käynnistää tapahtuman `downEvent`. Muut toimet hoitaa `Respawn()`. Se palauttaa terveyden, panssarin ja suojakilven perusarvoihinsa. Valinnalla `Destroy` se tuhoaa GameObjectin. Ajastetulla ja kierrokseen tai peliin sidotulla valinnalla se siirtää objektin kohtaan `respawnPoint`. Valinnalla `Manual` objekti jää paikalleen. Lopuksi metodi käynnistää tapahtuman `respawnEvent`.
+Kun objekti kaatuu, peli ainoastaan merkitsee sen kaatuneeksi ja laukaisee tapahtuman `downEvent`. Muut toimet tekee `Respawn()`, joka palauttaa ensin terveyden, panssarin ja suojakilven perusarvoihinsa. Valinnalla `Destroy` metodi tuhoaa GameObjectin. Ajastetussa tai kierrokseen tai peliin sidotussa paluussa metodi siirtää objektin kohtaan `respawnPoint`, kun taas valinnalla `Manual` objekti säilyy paikallaan. Lopuksi metodi laukaisee tapahtuman `respawnEvent`.
 :::
 
-## Tapahtumat
+## Tapahtumat [#events]
 
 | Tapahtuma | Milloin tapahtuma käynnistyy |
 |-----------|-----------------------------|
 | `downEvent` | Terveys laskee nollaan. |
 | `respawnEvent` | Objekti palaa käyttöön. |
 
-Tapahtuma `damageReceivedEvent` kuuluu luokkaan `Health` ja on Inspectorissa piilossa. Peli käynnistää sen aina, kun objekti kärsii nollaa suuremman määrän vahinkoa. Kaikki kolme tapahtumaa käyvät läpi sisältösuodattimen UnityEvent-tarkistukset.
+Myös tapahtuma `damageReceivedEvent` kuuluu luokkaan `Health`. Peli laukaisee tämän Inspectorissa piilossa olevan tapahtuman aina, kun objektiin kohdistuu nollaa suurempi vahinko. Sisältösuodatin tarkistaa kaikki kolme UnityEvent-tapahtumaa.
 
-## Metodit
+## Metodit [#methods]
 
 | Metodi | Kuvaus |
 |--------|--------|
 | `Respawn()` | Käsittelee objektin paluun edellä kuvatulla tavalla. Kutsu metodia [CVR Interactable](cvr-interactable) -komponentista tai UnityEvent-tapahtumasta. |
 
-## Huomioita
+## Törmäyttimet ja vahingon käsittely [#notes]
 
-Lisää objektille törmäytin, jotta `Damage` voi osua siihen laukaisutörmäyttimen kontaktissa tai hiukkasen törmäyksessä. Peli lisää myös objektin oman `Collider`-komponentin hakemistoonsa, jotta [CVR Damage Raycaster](cvr-damage-raycaster) löytää sen sädetestillä.
+Varmista, että objektilla on törmäytin, sillä `Damage` voi aiheuttaa objektille vahinkoa vain laukaisutörmäyttimen kosketuksesta tai hiukkasen törmäyksestä. Peli lisää myös objektin oman `Collider`-komponentin hakemistoonsa, jotta [CVR Damage Raycaster](cvr-damage-raycaster) löytää objektin sädetestillä.
 
-Kukin peliasiakas käsittelee vahingon paikallisesti.
+Kukin peliasiakas kohdistaa vahingon paikallisesti.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Kierrokseen ja peliin sidotut paluutavat tarvitsevat [Game Instance Controller](game-instance-controller) -komponentin. Luokat ovat `ABI.CCK.Components.ObjectHealth` ja `ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`.
+Jos objektin paluu on sidottu kierrokseen tai peliin, tarvitaan [Game Instance Controller](game-instance-controller) -komponentti. Luokat `ABI.CCK.Components.ObjectHealth` ja `ABI.CCK.Scripts.Health` ovat kokoonpanossa `Assembly-CSharp.dll`.

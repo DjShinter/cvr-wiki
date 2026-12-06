@@ -1,19 +1,19 @@
 ---
 title: "Control Point"
-description: "إعدادات نقطة سيطرة يُفترض أن ترسل نقاط الفريق إلى Game Instance Controller. لا تستخدمها بنية اللعبة الحالية."
+description: "إعدادات نقطة سيطرة مخصّصة لتمرير نقاط الفريق إلى Game Instance Controller، وتظلّ بلا أثر في نسخة اللعبة الحالية."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-يحتفظ مكوّن Control Point بإعدادات نقطة سيطرة تابعة لمكوّن [Game Instance Controller](game-instance-controller). تقتصر وظيفته في بنية اللعبة الحالية على تخزين القيم، إذ لا تقرؤها اللعبة لتنفيذ الاستيلاء على النقطة.
+يخزّن مكوّن Control Point إعدادات نقطة سيطرة تابعة لمكوّن [Game Instance Controller](game-instance-controller). وفي نسخة اللعبة الحالية، تبقى الإعدادات مجرّد قيم مخزّنة، إذ لا تقرؤها اللعبة لتشغيل آلية الاستيلاء على النقطة.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
 :::caution
-يقتصر هذا الصنف في CCK واللعبة على حقول الإعدادات ودالة `Reset()` التي تولّد `referenceID`. ولا يظهر في بقية ملفات اللعبة إلا في قائمة السماح لمرشّح المحتوى وقائمة أنواع Lua، لذلك لا تنفّذ البنية الحالية الاستيلاء على النقطة أو احتساب نقاط الفريق.
+لا يتضمّن الصنف في CCK أو في اللعبة سوى حقول الإعدادات ودالة `Reset()` التي تولّد `referenceID`. ولا يرد ذكره في بقية ملفات اللعبة إلا في قائمة السماح لمرشّح المحتوى وقائمة أنواع Lua، إذ تخلو النسخة الحالية من أي آلية للاستيلاء على هذه النقطة أو احتساب نقاطها.
 :::
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -24,10 +24,10 @@ sourceHash: "354892348e24"
 | `recaptureDelay` | `float` | `30` | عدد الثواني التي يجب أن تمرّ بعد الاستيلاء على النقطة قبل إمكان الاستيلاء عليها مجددًا. |
 | `scorePerSecond` | `int` | `1` | عدد النقاط في الثانية للفريق المسيطر على النقطة. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [Game Instance Controller](game-instance-controller) و[Combat System](combat-system) و[Score Board Controller](score-board-controller).
+من المكوّنات ذات الصلة [Game Instance Controller](game-instance-controller) و[Combat System](combat-system) و[Score Board Controller](score-board-controller).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.ControlPoint` في `Assembly-CSharp.dll`.
+يَرِد النوع `ABI.CCK.Components.ControlPoint` في `Assembly-CSharp.dll`.

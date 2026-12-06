@@ -1,20 +1,20 @@
 ---
 title: Idle-spel
-description: Een idle-spel voor werelden waarin je ook tijdens je afwezigheid grondstoffen verzamelt en dat de toestand bewaart met FileStorage.
+description: Een idle-spel voor werelden waarin spelers ook tijdens hun afwezigheid grondstoffen verzamelen. Het spel bewaart de toestand met FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-In dit idle-spel krijg je `perSecond` grondstoffen per seconde, ook als je niet in de wereld bent. Als je terugkomt, berekent het spel je offline voortgang aan de hand van een opgeslagen Unix-tijdstempel in milliseconden. Het script gebruikt `BufferWriter` en `BufferReader` om de toestand in een compact binair formaat te schrijven en te lezen. Voor bestandsopslag via `FileStorage` heb je het wereldrecht `FileStorageApiAllowed` nodig en in de huidige build ook `FileStorageReadRawFiles`. Het script draait alleen in werelden, want alleen daar zijn `FileStorage` en `WorldPermissions` gebonden.
+In dit idle-spel komen er elke seconde `perSecond` grondstoffen bij, ook als de speler niet in de wereld is. Bij terugkomst berekent het script de offline voortgang aan de hand van een opgeslagen Unix-tijdstempel in milliseconden. Het script gebruikt `BufferWriter` en `BufferReader` om de toestand in een compact binair formaat te schrijven en te lezen. Opslaan via `FileStorage` vereist het wereldrecht `FileStorageApiAllowed` en in de huidige build ook `FileStorageReadRawFiles`. Het script draait uitsluitend in werelden, omdat de bindings voor `FileStorage` en `WorldPermissions` alleen daar beschikbaar zijn.
 
-## De scène instellen
+## Scèneconfiguratie [#scene-setup]
 
-Maak een Canvas in de wereld met `resourceLabel` (TMP), `statusLabel` (TMP) en drie knoppen (Save, Load en Reset). Koppel ze aan de methoden met `[ExternallyVisible]`, in die volgorde `OnSaveClicked`, `OnLoadClicked` en `OnResetClicked`.
+Maak in de wereld een Canvas met twee TMP-labels, `resourceLabel` en `statusLabel`, en de drie knoppen Save, Load en Reset. Koppel die knoppen in dezelfde volgorde aan de met `[ExternallyVisible]` gemarkeerde methoden `OnSaveClicked`, `OnLoadClicked` en `OnResetClicked`.
 
-Voeg een `Idle`-component toe aan het hoofdobject van de wereld, koppel de TMP-velden en stel met `perSecond` in hoeveel grondstoffen je per seconde krijgt. Geef `saveFileName` een vast pad (standaard `idle-save.bin`).
+Plaats de component `Idle` op het hoofdobject van de wereld, koppel de TMP-velden en stel met `perSecond` in hoeveel grondstoffen er per seconde bijkomen. Kies voor `saveFileName` een vast pad. De standaardwaarde is `idle-save.bin`.
 
-## Bestandsindeling
+## Indeling van het opslagbestand [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ Voeg een `Idle`-component toe aan het hoofdobject van de wereld, koppel de TMP-v
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Dat is 17 bytes per opslagbestand. Het inpakken gebeurt in de gastmodule. De enige hostaanroepen zijn één keer `FileStorage.WriteFile(saveFileName, w.Span)` bij het opslaan en één keer `FileStorage.ReadFile` bij het laden.
+Een opslagbestand neemt zo 17 bytes in beslag. Omdat de gastmodule de binaire indeling zelf verzorgt, is er per bewerking maar één hostaanroep nodig. Bij het opslaan is dat `FileStorage.WriteFile(saveFileName, w.Span)` en bij het laden `FileStorage.ReadFile`.
 
-## Offline voortgang
+## Offline voortgang [#offline-progress]
 
-Bewaar `(resources, lastTickUnixMs)` samen. Zo weet je bij het laden hoeveel grondstoffen de speler had en wanneer die stand is opgeslagen. Bij het laden doet het script het volgende.
+Sla `(resources, lastTickUnixMs)` samen op, zodat bij het laden bekend is hoeveel grondstoffen er waren en op welk moment die stand gold. Het script doorloopt bij het laden de volgende stappen.
 
-1. Lees de opgeslagen `(resources, lastTickUnixMs)`.
+1. Lees `(resources, lastTickUnixMs)` uit het opslagbestand.
 2. Bereken `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Tel de grondstoffen erbij op met `resources += offlineSeconds * perSecond`.
-4. Stel `lastTickUnixMs = now` in.
+3. Tel met `resources += offlineSeconds * perSecond` de grondstoffen erbij die tijdens de afwezigheid zijn opgebouwd.
+4. Werk het tijdstempel bij met `lastTickUnixMs = now`.
 
-Daarna hoeft `Update` alleen de voortgang bij te houden terwijl de speler online is. De grondstoffen lopen in realtime op vanaf de laatste update.
+Zolang de speler daarna online is, telt `Update` in realtime de grondstoffen bij die sinds de vorige update zijn opgebouwd.
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
-Gebruik voor de werkelijke tijd `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. De module leest de klok via WASI, dus de UTC-tijd klopt ook in de sandbox. `Time.time` begint opnieuw als de scène wordt geladen en loopt niet door als de speler weg is.
+Gebruik `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` om de werkelijke tijd te meten. De module leest de klok via WASI, zodat de UTC-tijd ook in de sandbox klopt. `Time.time` is hiervoor ongeschikt, omdat die klok bij het laden van een scène opnieuw begint en tijdens de afwezigheid van de speler niet doorloopt.
 
-Sla alleen op bij afzonderlijke gebeurtenissen, zoals een klik op een knop, een upgrade of het afsluiten van het spel. `FileStorage.WriteFile` is een hostaanroep die het hele bestand herschrijft en onder een quotum valt.
+Sla alleen op bij afzonderlijke gebeurtenissen, bijvoorbeeld bij een druk op een knop, een upgrade of het afsluiten van het spel. Opslaan bij elk frame is ongeschikt, omdat de hostaanroep `FileStorage.WriteFile` het hele bestand herschrijft en onder een opslagquotum valt.
 
-Zet een versiebyte vooraan in het opslagbestand. Zo kun je oude bestanden automatisch omzetten als de indeling wijzigt en blijft de voortgang behouden. Kies hier voor een binair formaat. Serializers die reflectie gebruiken, werken standaard niet in de module, en 17 bytes aan binaire gegevens verwerken kost veel minder dan tekst ontleden. Bewaar grondstoffen in een `double` of een geheel getal, want een `float` verliest precisie boven ongeveer 16 miljoen.
+Begin het opslagbestand met een versiebyte, zodat ook na een wijziging van de indeling oudere bestanden ongemerkt kunnen worden geconverteerd en de voortgang behouden blijft. Gebruik een binair formaat zonder JSON, want serializers die op reflectie steunen werken niet wanneer reflectie in de module standaard uitstaat. Bovendien kost het verwerken van 17 bytes aan binaire gegevens veel minder dan het ontleden van tekst. Bewaar de voorraad als `double` of als geheel getal, omdat een `float` boven ongeveer 16 miljoen aan precisie verliest.
 
-Controleer vóór elke bestandsaanroep met `StorageReady()` of `FileStorageApiAllowed` en `FileStorageReadRawFiles` beide zijn verleend. Zo blijft het spel ook werken in een nieuwe wereld of als de gebruiker weigert. Houd ook rekening met een ontbrekend bestand. Wie voor het eerst speelt, heeft nog geen opslagbestand. Controleer dit met `FileExists` en begin zo nodig met een lege stand. Bij een ontbrekend bestand verwacht je misschien een lege `CVRFile`, maar in de huidige build geeft `ReadFile` een uitzondering. Vraag de rechten aan zodra een van beide ontbreekt, want de huidige build heeft ze allebei nodig om het opslagbestand te maken (zie [Bestandsopslag](../../file-storage.md#differences-in-the-current-game-build)).
+Voer een bestandsbewerking alleen uit als `StorageReady()` bevestigt dat de gebruiker de rechten `FileStorageApiAllowed` en `FileStorageReadRawFiles` heeft verleend. Zo blijft het spel ook werken in een nieuwe wereld of als de gebruiker toestemming weigert. Controleer bovendien met `FileExists` of er al een opslagbestand is en begin met een lege stand als iemand voor het eerst speelt. Een ontbrekend bestand levert in de huidige build geen lege `CVRFile` op, want `ReadFile` geeft in dat geval een uitzondering. Vraag toestemming zodra een van beide rechten ontbreekt, omdat de huidige build ze allebei nodig heeft om het opslagbestand aan te maken. Zie [Bestandsopslag](../../file-storage.md#differences-in-the-current-game-build) voor die vereisten.
 
-## Scriptvalidator
+## Scriptvalidator [#validator]
 
-Plak `Idle.cs` in de [scriptvalidator](../../validator.mdx) met de context **World**. Kies je **Avatar** of **Prop**, dan meldt de validator dat `FileStorage` en `WorldPermissions` alleen in werelden beschikbaar zijn.
+Plak `Idle.cs` in de [scriptvalidator](../../validator.mdx) en selecteer de context **World**. Bij **Avatar** of **Prop** meldt de validator dat `FileStorage` en `WorldPermissions` uitsluitend in werelden beschikbaar zijn.
 
-## Uitbreiden
+## Uitbreidingen [#extending-it]
 
 | Uitbreiding | Aanpak |
 | --- | --- |
-| Meerdere soorten grondstoffen | Schrijf het aantal soorten in één byte, gevolgd door één paar `(tag, value)` per soort. |
-| Grondstoffen verdienen met klikken | Combineer dit met het [klikspel](clicker.md). `OnClicked` telt er in één keer wat bij, terwijl `Update` de grondstoffen vanzelf laat oplopen. |
-| Upgrades die `perSecond` vermenigvuldigen | Bewaar de gekochte upgradeniveaus in een `int[]` en bereken bij het laden opnieuw hoeveel grondstoffen je per seconde krijgt. |
-| Ranglijst | Stuur `resources` af en toe naar iedereen met `Networking.SendMessage` en zet bij elke vermelding de gebruikersnaam uit `GetUsername()` van de afzender. |
+| Meerdere soorten grondstoffen | Geef het aantal soorten in één byte op en schrijf daarna voor elke soort één paar `(tag, value)`. |
+| Extra opbrengst per klik | Combineer het idle-spel met [Klikspel](clicker.md). `OnClicked` voegt per klik een hoeveelheid grondstoffen toe, terwijl `Update` de voorraad ook zonder invoer laat groeien. |
+| Upgrades als vermenigvuldigingsfactor voor `perSecond` | Sla de gekochte niveaus op in een `int[]` en bereken bij het laden de opbrengst per seconde opnieuw. |
+| Ranglijst | Stuur `resources` af en toe naar alle spelers via `Networking.SendMessage` en vermeld bij elke stand de gebruikersnaam die `GetUsername()` voor de afzender teruggeeft. |
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Bestandsopslag](../../file-storage.md) behandelt de opslag-API, [Wereldrechten](../../world-permissions.md) legt uit hoe je rechten aanvraagt en [Buffer Reader en Writer](../../api/buffer-reader-writer.md) laat zien hoe je binaire gegevens verpakt.
+[Bestandsopslag](../../file-storage.md) behandelt de opslag-API en [Wereldrechten](../../world-permissions.md) beschrijft hoe het toestemmingsverzoek verloopt. [BufferReader en BufferWriter](../../api/buffer-reader-writer.md) laat zien hoe de binaire gegevens worden opgebouwd.

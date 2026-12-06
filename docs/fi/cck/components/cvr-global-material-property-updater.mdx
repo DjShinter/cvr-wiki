@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Muuttamalla jaetun materiaaliresurssin varjostinominaisuutta päivität arvon jokaiselle samaa materiaalia käyttävälle Renderer-komponentille."
+description: "Muuttaa jaetun materiaaliresurssin varjostinominaisuutta niin, että uusi arvo näkyy kaikissa samaa materiaalia käyttävissä Renderer-komponenteissa."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-CVR Global Material Property Updater kirjoittaa yhden varjostinominaisuuden arvon suoraan jaettuun materiaaliresurssiin, jolloin muutos näkyy kaikissa samaa materiaalia käyttävissä Renderer-komponenteissa. Ohjaa arvoa animaatiolla tai [CVR Interactable](cvr-interactable) -komponentin Set Property -toiminnolla.
+CVR Global Material Property Updater kirjoittaa yhden varjostinominaisuuden arvon materiaaliresurssiin renderöijän oman materiaali-instanssin sijaan, joten muutos näkyy kerralla kaikissa samaa resurssia käyttävissä Renderer-komponenteissa. Ohjaa arvoa animaatiolla tai [CVR Interactable](cvr-interactable) -komponentin Set Property -toiminnolla.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |-----------------|----------------|--------------|-------------|
@@ -22,13 +22,13 @@ CVR Global Material Property Updater kirjoittaa yhden varjostinominaisuuden arvo
 | `vector4ValueAnimatable` | `Vector4` | | Animoitava arvo tyypille `paramVector4`. |
 | `integerValueAnimatable` | `int` | | Animoitava arvo tyypille `paramInteger`. |
 
-Kun animaation tallennus ei ole käynnissä, `OnValidate` kopioi ominaisuuden nykyisen arvon materiaalista vastaavaan animoitavaan kenttään editorissa. Inspectorissa näkyy siis aluksi materiaalin nykyinen arvo.
+Kun animaation tallennus ei ole käynnissä, `OnValidate` kopioi ominaisuuden arvon materiaalista sitä vastaavaan animoitavaan kenttään. Inspectorissa näkyy siten lähtöarvona materiaaliin jo asetettu arvo.
 
-:::tip[Finding the property name]
-Avaa varjostimen lähdekoodi tai valitse varjostinresurssi Unityssä. Useimmissa varjostimissa ominaisuudet määritellään lähdekoodin alussa olevassa `Properties`-lohkossa.
+:::tip[Ominaisuuden nimi]
+Avaa varjostimen lähdekoodi tai valitse varjostinresurssi Unityssä. Useimmissa varjostimissa nimet löytyvät lähdekoodin alussa olevasta `Properties`-lohkosta, jossa ominaisuudet määritellään.
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | Arvo | Kirjoitusmetodi | Huomioita |
 |----------------|------------------------|-------|
@@ -37,18 +37,18 @@ Avaa varjostimen lähdekoodi tai valitse varjostinresurssi Unityssä. Useimmissa
 | `paramVector4` | `Material.SetVector` | Käytetään myös väreille. |
 | `paramInteger` | `Material.SetInteger` | Kokonaislukuominaisuudet (varjostimessa `Integer`). |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-`Start`-metodissa haetaan ominaisuuden tunniste ja kirjoitetaan materiaalin nykyinen arvo kerran. Kun animaatio sen jälkeen päivittää komponenttia (`OnDidApplyAnimationProperties`), materiaaliin kirjoitetaan tyyppiä `propertyType` vastaavan animoitavan kentän arvo.
+Komponentti selvittää ominaisuuden tunnisteen ja kirjoittaa materiaalin nykyisen arvon kerran `Start`-metodissa. Tämän jälkeen aina, kun animaatio päivittää komponentin (`OnDidApplyAnimationProperties`), komponentti kirjoittaa materiaaliin sen animoitavan kentän arvon, joka vastaa kentässä `propertyType` valittua tyyppiä.
 
-[CVR Interactable](cvr-interactable) -komponentin Set Property -toiminto käyttää serialisoimattomia kirjoitusmetodeja `intValue`, `floatValue`, `vector4Value` tai `integerValue`. Vain tyyppiä `propertyType` vastaava kirjoitusmetodi vaikuttaa arvoon. `*Animatable`-kentät on piilotettu toiminnolta.
+[CVR Interactable](cvr-interactable) -komponentin Set Property -toiminto käyttää sen sijaan serialisoimattomia kirjoitusmetodeja `intValue`, `floatValue`, `vector4Value` tai `integerValue`, joista vain kenttää `propertyType` vastaava metodi muuttaa arvoa. Toiminnon kenttävalinnassa ei näytetä `*Animatable`-kenttiä.
 
-Arvo kirjoitetaan vain, jos se poikkeaa viimeksi kirjoitetusta arvosta (liukulukuja verrataan metodilla `Mathf.Approximately`). Kirjoitus kohdistuu suoraan resurssiin `material`. Jos Renderer-komponentilla on oma materiaali-instanssi esimerkiksi siksi, että jokin koodi on lukenut ominaisuutta `Renderer.material`, muutos ei näy siinä.
+Komponentti kirjoittaa arvon vain, jos se eroaa viimeksi kirjoitetusta arvosta, ja vertaa liukulukuja metodilla `Mathf.Approximately`. Koska kirjoitus kohdistuu suoraan materiaaliresurssiin `material`, muutos ei näy Renderer-komponentissa, joka käyttää omaa materiaali-instanssiaan esimerkiksi sen vuoksi, että jokin koodi on lukenut ominaisuutta `Renderer.material`.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) ja [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` on tiedostossa `Assembly-CSharp.dll`.

@@ -1,16 +1,16 @@
 ---
-title: Visual novel / Storyboard
-description: Um sistema simples para criar visual novels em mundos, com texto que aparece caractere por caractere e ramificações com duas opções.
+title: Visual novel ou storyboard
+description: Sistema simples de diálogos para visual novels em mundos, com revelação do texto caractere por caractere e ramificações com duas opções.
 tags: [wasm, examples, world, game, visual-novel]
 source: docs/examples/world/VisualNovel.cs
 sourceHash: "5f00569b5a63"
 ---
 
-Este exemplo implementa um sistema de diálogos com ramificações que você pode usar em uma visual novel ou em um storyboard no mundo. A história fica em um array de estruturas `DialogNode` que você edita no Inspector. Cada nó tem um personagem que fala, o texto, o próximo nó padrão e duas opções de diálogo em strings, cada uma com o índice de destino. O script revela o texto caractere por caractere e, dependendo do nó atual, mostra um botão para continuar ou um painel com duas opções. Tudo acontece localmente na cena, sem armazenamento nem acesso à rede.
+Este exemplo implementa um sistema simples de diálogos com ramificações para criar uma visual novel ou um storyboard em um mundo. A história fica em um array de estruturas `DialogNode`, editável no Inspector. Cada nó indica quem fala, o texto da fala e o próximo nó por padrão, além de prever duas opções em strings com um índice de destino para cada uma. O script revela o texto caractere por caractere e depois mostra um botão para continuar ou um painel com duas opções, conforme o nó atual defina opções ou siga em sequência. O diálogo funciona inteiramente na cena local, sem armazenamento nem acesso à rede.
 
-## Configuração da cena
+## Configuração da cena [#scene-setup]
 
-Crie um Canvas no mundo com os elementos da tabela.
+Crie um Canvas no mundo com os elementos da tabela a seguir.
 
 | Elemento | Função |
 | --- | --- |
@@ -19,9 +19,9 @@ Crie um Canvas no mundo com os elementos da tabela.
 | `continuePanel` | Contém o botão `Advance` (`onClick` → `OnAdvanceClicked`). |
 | `choicePanel` | Contém dois botões com os rótulos `choiceALabel` e `choiceBLabel`, ligados a `OnChoiceAClicked` e `OnChoiceBClicked`. |
 
-Adicione um componente `VisualNovel` à raiz do mundo e monte a história no array `nodes[]`. Em cada entrada, preencha `speaker` e `text`. Use `nextDefault` para continuar em sequência ou `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para criar uma ramificação.
+Adicione o componente `VisualNovel` ao GameObject raiz do mundo e organize a história no array `nodes[]`. Em cada nó, preencha `speaker` e `text` e defina `nextDefault` para avançar em sequência ou `choiceA` / `choiceAGoto` / `choiceB` / `choiceBGoto` para criar uma ramificação.
 
-## Estrutura dos dados
+## Estrutura dos dados [#shape]
 
 ```csharp
 [Serializable]
@@ -37,7 +37,7 @@ public partial struct DialogNode
 }
 ```
 
-Veja alguns exemplos de nós preenchidos como no Inspector do Unity.
+Os exemplos a seguir mostram como preencher os nós no Inspector do Unity.
 
 ```text
 [0] speaker: "Narrator"  text: "You stand at a crossroads."  nextDefault: 1
@@ -48,7 +48,7 @@ Veja alguns exemplos de nós preenchidos como no Inspector do Unity.
 ...
 ```
 
-## Trechos do código
+## Trechos do código [#code-highlights]
 
 ```csharp
 void Update()
@@ -62,27 +62,27 @@ void Update()
 }
 ```
 
-Se o texto ainda estiver aparecendo, `OnAdvanceClicked` mostra a fala inteira de uma vez. Se ela já estiver completa, o método avança para `nextDefault`. `OnChoiceAClicked` e `OnChoiceBClicked` saltam para o índice de destino da opção escolhida. Os três métodos são `public` e têm o atributo `[ExternallyVisible]` porque os botões os chamam por meio de UnityEvents.
+Ao receber o clique, `OnAdvanceClicked` mostra a fala inteira de uma vez se a revelação gradual do texto ainda estiver em andamento ou avança para `nextDefault` se a fala já estiver completa. `OnChoiceAClicked` e `OnChoiceBClicked` levam ao nó indicado pelo índice de destino da opção escolhida. Os três métodos são `public` e têm o atributo `[ExternallyVisible]` porque os botões os chamam por meio de UnityEvents.
 
-Como `DialogNode` contém strings, o gerador de código-fonte do CCK gera código de serialização para esse tipo. Declare-o como `partial` para que a parte gerada possa complementar a declaração.
+Como `DialogNode` contém strings, o gerador de código-fonte do CCK produz o código necessário para serializar a estrutura. Declare-a como `partial` para que o código gerado possa complementar a declaração.
 
-Arquivo-fonte `examples/world/VisualNovel.cs`.
+O código está no arquivo `examples/world/VisualNovel.cs`.
 
-## Dicas e erros comuns
+## Dicas e erros comuns [#tips-and-common-mistakes]
 
-Mantenha todo o diálogo em um único `DialogNode[]` no Inspector. Assim, você evita interpretar dados em tempo de execução ou ler um arquivo a cada nó. Carregar o diálogo de `FileStorage` em tempo de execução exigiria permissão do usuário e uma chamada ao host por leitura para acessar um recurso estático.
+Mantenha todo o diálogo em um único `DialogNode[]` no Inspector para dispensar a interpretação dos dados em tempo de execução e a leitura de arquivos a cada nó. Carregar esse recurso estático de `FileStorage` em tempo de execução exigiria uma permissão do usuário, além de uma chamada ao host a cada leitura.
 
-O script usa `Time.time` em `Update` e subtrai o valor guardado em `revealStartTime` para decidir quanto texto mostrar. O cálculo tem baixo custo, e pequenas variações de tempo ao longo da sessão não afetam o ritmo da leitura. As corrotinas do Unity ficam indisponíveis aqui, pois `StartCoroutine` não tem binding. `Substring` aloca uma string por quadro enquanto o texto aparece. Isso é aceitável, mas evite alocar outras strings nesse trecho.
+O script consulta `Time.time` em `Update` e subtrai o instante de início guardado em `revealStartTime` para calcular quanto texto exibir. O cálculo tem baixo custo, e variações de tempo acumuladas ao longo da sessão não comprometem o ritmo de exibição. O script não pode recorrer às corrotinas do Unity, pois `StartCoroutine` não tem binding. A alocação de uma string por quadro em `Substring` é aceitável durante a revelação do texto. Evite outras alocações de strings nesse trecho.
 
-Marque `currentIndex` com `[WasmSerialized]` para definir o nó inicial no Inspector durante os testes. Confira `nextDefault`, `choiceAGoto` e `choiceBGoto` em relação a `nodes.Length` antes de saltar, pois índices inválidos fazem o script ficar no mesmo nó sem avisar.
+Marque `currentIndex` com `[WasmSerialized]` para poder escolher o nó inicial no Inspector durante os testes. Antes de mudar de nó, verifique se `nextDefault`, `choiceAGoto` e `choiceBGoto` são índices válidos para um array de comprimento `nodes.Length`, pois o script ignora índices inválidos sem emitir aviso.
 
-Se a história seguir caminhos diferentes para cada usuário, lembre que `Player.GetUsername()` pode mudar. Para salvar o progresso por usuário, use `Player.GetUserId()` (exige a permissão `AccessUserIdentity`) ou use `FileStorage`, que já separa os dados por usuário.
+Se o rumo da história depender de quem joga, não use `Player.GetUsername()` como identificador, pois o nome de usuário pode mudar. Para salvar o progresso por usuário, use `Player.GetUserId()`, que exige a permissão `AccessUserIdentity`, ou `FileStorage`, que já separa os dados por usuário.
 
-## Validador
+## Validador [#validator]
 
-Cole `VisualNovel.cs` no [validador](../../validator.mdx) com o contexto **World**. O script não define eventos de jogo, pois o diálogo roda todo localmente.
+Cole `VisualNovel.cs` no [validador](../../validator.mdx) com o contexto **World** selecionado. Como o diálogo funciona inteiramente na cena local, o script dispensa eventos do jogo.
 
-## Como ampliar o exemplo
+## Extensões do exemplo [#extending-it]
 
 | Extensão | Como fazer |
 | --- | --- |
@@ -92,7 +92,7 @@ Cole `VisualNovel.cs` no [validador](../../validator.mdx) com o contexto **World
 | Ramificações por sinalizadores | Adicione um estado `bool[] flags` e uma lógica condicional com `goto` em `TakeChoice`. |
 | Texto formatado | O TMP aceita tags no próprio texto. Use `<color>` / `<b>` no texto do nó para formatar palavras específicas. |
 
-## Código-fonte completo
+## Código-fonte completo [#full-source]
 
 ```csharp
 using System;
@@ -209,6 +209,6 @@ public partial class VisualNovel : WasmBehaviour
 }
 ```
 
-## Veja também
+## Tópicos relacionados [#related]
 
-[Armazenamento de arquivos](../../file-storage.md) explica como salvar o progresso, e [Eventos](../../events.md) lista os eventos que você pode usar no lugar de corrotinas.
+A página [Armazenamento de arquivos](../../file-storage.md) explica como salvar o progresso, e [Eventos](../../events.md) lista os eventos que podem substituir as corrotinas.

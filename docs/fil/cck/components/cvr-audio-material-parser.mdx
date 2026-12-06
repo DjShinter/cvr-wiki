@@ -1,44 +1,44 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Kinokopya ang spectrum o output data ng AudioSource sa mga parameter ng shader para tumugon sa audio ang visuals ng world."
+description: "Kinokopya sa mga parameter ng shader ang spectrum o output data ng AudioSource upang tumugon sa audio ang mga visual ng world."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Gamitin ang Audio Material Parser kung gusto mong tumugon sa musika o sa video player ang visuals ng world mo. Kada frame, kinokopya nito ang mga sample ng output o spectrum ng AudioSource sa mga float array sa isang material. Ipinapasa rin nito ang volume, distansya, pitch, doppler at spatial blend ng source bilang magkakahiwalay na float.
+Gamitin ang CVR Audio Material Parser para tumugon sa musika o sa tunog ng video player ang mga visual ng world. Kada frame, kinokopya ng component ang mga sample ng output o spectrum ng AudioSource sa mga array ng float sa material at ipinapasa rin dito ang volume, distansya, pitch, doppler at spatial blend ng source bilang tig-iisang float.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field | Uri | Default | Paglalarawan |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Kapag naka-off, binabasa ang parehong channel ng `sourceAudio`. Kapag naka-on, binabasa ang channel 0 ng `sourceAudioL` at ng `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Source na ginagamit kapag naka-off ang `useSeparateAudioSources`. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Kaliwa at kanang source na ginagamit kapag naka-on ang `useSeparateAudioSources`. |
-| `audioDataType` | `AudioDataType` | `OutputData` | Gumagamit ang `OutputData` (0) ng `GetOutputData`. Gumagamit ang `SpectrumData` (1) ng `GetSpectrumData` na may rectangular na FFT window. |
-| `processingMaterial` | `Material` | | Material na tatanggap ng mga value. |
-| `fragmentSize` | `int` | `1024` | Haba ng bawat float array na ipinapasa sa shader. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Mga pangalan ng array para sa kaliwang channel. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Mga pangalan ng array para sa kanang channel. |
-| `volumeParameterName` | `string` | `_volume` | Volume ng source. |
-| `distanceParameterName` | `string` | `_distance` | Distansya mula sa rotation pivot ng lokal na manlalaro hanggang sa source. |
-| `pitchParameterName` | `string` | `_pitch` | Pitch ng source. |
-| `dopplerParameterName` | `string` | `_doppler` | Doppler level ng source. |
-| `spatialParameterName` | `string` | `_spatial` | Spatial blend ng source. |
+| `useSeparateAudioSources` | `bool` | `false` | Kapag naka-off, parehong channel ang binabasa mula sa `sourceAudio`. Kapag naka-on, channel 0 naman ang binabasa mula sa `sourceAudioL` at `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | AudioSource para sa parehong channel kapag naka-off ang `useSeparateAudioSources`. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Mga AudioSource para sa kaliwa at kanang channel kapag naka-on ang `useSeparateAudioSources`. |
+| `audioDataType` | `AudioDataType` | `OutputData` | Sa `OutputData` (0), ginagamit ang `GetOutputData`. Sa `SpectrumData` (1), ginagamit ang `GetSpectrumData` na may rectangular na FFT window. |
+| `processingMaterial` | `Material` | | Material kung saan inilalagay ang mga value. |
+| `fragmentSize` | `int` | `1024` | Bilang ng float sa bawat array na ipinapasa sa shader. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Mga pangalan ng mga array ng sample sa kaliwang channel. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Mga pangalan ng mga array ng sample sa kanang channel. |
+| `volumeParameterName` | `string` | `_volume` | Parameter para sa volume ng source. |
+| `distanceParameterName` | `string` | `_distance` | Parameter para sa distansya mula sa rotation pivot ng lokal na manlalaro hanggang sa source. |
+| `pitchParameterName` | `string` | `_pitch` | Parameter para sa pitch ng source. |
+| `dopplerParameterName` | `string` | `_doppler` | Parameter para sa antas ng doppler ng source. |
+| `spatialParameterName` | `string` | `_spatial` | Parameter para sa spatial blend ng source. |
 
-Lowercase ang unang letra ng mga default na pangalan ng kaliwang channel sa CCK (`_leftSamples1`). Default sa class ng laro ang `_LeftSamples1`, pero ang nilo-load ay ang value na na-serialize ng CCK. Nilalaktawan ang anumang parameter na iniwan mong walang pangalan.
+Maliit ang unang titik ng mga default na pangalan ng kaliwang channel sa CCK (`_leftSamples1`). `_LeftSamples1` naman ang default sa class ng laro, pero ang value na na-serialize ng CCK ang aktuwal na nilo-load. Nilalaktawan ang mga parameter na walang nakasaad na pangalan.
 
-## Paano ito gumagana
+## Pagproseso ng audio [#behaviour]
 
-Kada frame, kumukuha ang laro ng 4096 na sample sa bawat channel at hinahati ang mga ito sa apat na magkakasunod na array na may tig-`fragmentSize` na float (`L1`..`L4`, `R1`..`R4`). Hanggang 4096 lang dapat ang `fragmentSize * 4`. Sakto sa buong buffer ang default na `1024`.
+Kada frame, kumukuha ang laro ng 4096 na sample sa bawat channel at hinahati ang mga ito sa apat na magkakasunod na array na may tig-`fragmentSize` na float (`L1`..`L4`, `R1`..`R4`). Hindi dapat lumampas sa 4096 ang `fragmentSize * 4`, at sa default na `1024`, nagagamit ang buong buffer.
 
-Kapag magkahiwalay ang mga source, kinukuha ang average ng kanilang mga scalar na parameter at sinusukat ang distansya hanggang sa gitna ng dalawang source. Walang mag-a-update habang may kailangang source na hindi pa naka-assign.
+Kapag magkahiwalay ang dalawang source, average ng kanilang mga value ang ginagamit sa bawat scalar na parameter, at hanggang sa gitnang punto ng dalawang source sinusukat ang distansya. Walang value na naa-update hangga’t may kinakailangang source na hindi naka-assign.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) at [CVR Video Player](cvr-video-player).
+Tingnan din ang [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) at [CVR Video Player](cvr-video-player).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRAudioMaterialParser` sa `Assembly-CSharp.dll`.

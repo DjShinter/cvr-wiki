@@ -1,11 +1,11 @@
 ---
 title: "Teletransporte para fora da água"
-description: "Teletransporte o jogador local para uma posição específica quando ele ficar totalmente submerso."
+description: "O script teletransporta o jogador local para uma posição definida assim que ele fica totalmente submerso."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Este script teletransporta o jogador local para uma posição fixa assim que ele fica totalmente submerso, ou seja, quando `ImmersionDepth` chega a `1`. Use o script em um mundo. Scripts de avatar e de prop só podem mover o jogador se o mundo permitir o voo e as configurações de movimento do jogador também autorizarem a ação. Veja [PlayerAPI](../api/player-api#who-can-call-what).
+Assim que o jogador local fica totalmente submerso, o valor de `ImmersionDepth` chega a `1` e o script o teletransporta para uma posição fixa. Use o exemplo como script de mundo, pois scripts de avatares e props só podem mover o jogador se o mundo permitir o voo e as configurações de movimento do jogador autorizarem a ação, como explica a página [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

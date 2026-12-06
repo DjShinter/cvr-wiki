@@ -1,58 +1,58 @@
 ---
 title: アバターコンテキストのサンプル
-description: "現行のゲームビルドでアバター上の WASM スクリプトができることと、制約に合わせた実装方法を説明します。"
+description: "現行のゲームビルドでアバター上の WASM スクリプトから利用できる機能と制約、プロップなどを使った代替の実装方法を説明します。"
 tags: [wasm, examples, avatar]
 sourceHash: "86c3497fd889"
 ---
 
-アバタースクリプトは、装着者を含め、そのアバターを読み込むすべてのクライアントで実行されます。アバターのモジュールはプロップと同じバインディングを使うため、`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` は何もしないスタブです。現行のゲームビルドでは、さらにアバターのルートにスクリプトのコンテキスト自体が割り当てられず、アクセスチェックを行う呼び出しはすべて例外をスローします。アバター用のスクリプトを作る前に、次の節を確認してください。
+アバタースクリプトは、アバターを使用しているプレイヤーのクライアントを含め、そのアバターを読み込むすべてのクライアントで動きます。アバターのモジュールにはプロップ用のバインディングが適用されるため、`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` は空のスタブとして扱われます。さらに、現行のゲームビルドではアバターのルートにスクリプトのコンテキストが割り当てられず、アクセスチェックを行う呼び出しはすべて例外をスローします。アバター上でスクリプトを使う前に、次の節で制約を確認します。
 
-## 4.0.3-Preview.2-WASM での動作
+## 4.0.3-Preview.2-WASM での動作 [#current-state-on-403-preview2-wasm]
 
-現行のゲームビルドでは、`CVRScriptContext` がコンテキストを割り当てるのは `CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）のルートだけです。アバターのルート（`CVRAvatar`）では、オブジェクトコンテキストとオーナーコンテキストがどちらも `None` になります。`None` は `Any` も含め、要求されるどのオーナー条件にも一致しないため、アクセスチェックを行うバインディングはすべて `WasmAccessDeniedException` をスローします。
+現行のゲームビルドで `CVRScriptContext` がコンテキストを割り当てるのは、`CVRSpawnable`（プロップ）と `CVRWorld`（ワールド）のルートに限られます。アバターのルート（`CVRAvatar`）では、オブジェクトコンテキストとオーナーコンテキストがともに `None` になります。`None` は `Any` を含むどのオーナー条件も満たさないため、アクセスチェックを行うバインディングでは必ず `WasmAccessDeniedException` が発生します。
 
-Unity のメンバーは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` を除いてすべてこの制約を受けます。`transform.position`、`Time.time`、`GetComponent` も例外をスローします。`Player.GetUsername`、`LocalPlayer.Respawn`、`Avatar.SetCollisionExcludeLayers` など、アクセスチェックのある CVR の呼び出しも同様です。アバター内のオブジェクトはスコープ `Self` として認識されないため、アバター自身の子に対する `GameObject.SetActive` などの書き込みも拒否されます。`WasmUtils.GetOwnerContext()` の戻り値は `None` で、`Self` や `Other` にはなりません。
+Unity のメンバーでは `Debug.Log*`、`Object.ToString`、`Object.GetHashCode` を除いてこの制約が適用されるため、`transform.position`、`Time.time`、`GetComponent` などは例外をスローします。`Player.GetUsername`、`LocalPlayer.Respawn`、`Avatar.SetCollisionExcludeLayers` など、アクセスチェックを行う CVR の API も同様です。アバター内のオブジェクトが `Self` スコープとして認識されないため、そのアバターの子であっても `GameObject.SetActive` などによる書き込みは拒否されます。また、`WasmUtils.GetOwnerContext()` が返すのは `None` であり、`Self` と `Other` を使った判定はできません。
 
-アクセスチェックを行わない呼び出しは実行できます。該当するのは `Debug.Log`、`Networking.*`、`Avatar.GetCurrentAvatar()`、`Avatar.GetWearer()` のほか、`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` のその他のゲッター、`LocalPlayer.PlayerObject`、`LocalPlayer.CharacterController` のゲッター、`CVRInput` の読み取りです。`Avatar.GetCurrentAvatar().GetWearer()` と `LocalPlayer.PlayerObject` はどちらもアクセスチェックを行わないため、比較すれば装着者を判別できます。
+アクセスチェックなしで使えるのは、`Debug.Log`、`Networking.*`、`Avatar.GetCurrentAvatar()`、`Avatar.GetWearer()` のほか、`Player`、`Avatar`、`AvatarPoint`、`Prop`、`Portal` のその他のゲッターです。`LocalPlayer.PlayerObject` の取得、`LocalPlayer.CharacterController` のゲッター、`CVRInput` の読み取りも可能です。`Avatar.GetCurrentAvatar().GetWearer()` と `LocalPlayer.PlayerObject` はどちらもアクセスチェックを行わないため、この 2 つを比較すると、ローカルプレイヤーがそのアバターを使用しているかどうかを判定できます。
 
-`Networking` の呼び出し自体は実行できますが、通信先に制約があります。ネットワーク ID はルートオブジェクトの名前から決まります。装着者自身のクライアントではプレイヤーオブジェクトの名前が `_PLAYERLOCAL` なのに対し、ほかのクライアントでは装着者のユーザー ID が名前になるため、装着者側のアバターのコピーだけ別のネットワーク ID になります。そのため、装着者から送ったメッセージはほかのクライアントのコピーに届かず、逆方向のメッセージも届きません。ID の用途は[ネットワーク通信](/wasm/networking/#batching-and-flushing)を参照してください。
+`Networking` の呼び出しは実行できますが、ネットワーク ID をルートオブジェクトの名前から決める仕組みにより、アバターを使用しているプレイヤーとの通信が成立しません。そのプレイヤーオブジェクトの名前は、アバターを使用しているプレイヤーのクライアントでは `_PLAYERLOCAL`、ほかのクライアントではそのプレイヤーのユーザー ID です。このため、アバターを使用している側のコピーだけネットワーク ID が異なり、そのコピーとほかのクライアントのコピーの間では、どちら向きのメッセージも届きません。ネットワーク ID の用途は[ネットワーク通信](/wasm/networking/#batching-and-flushing)で確認できます。
 
-アバターで使えるメンバーは、[型リファレンス](/wasm/api/types/)の各ページで確認できます。アバタースクリプトを使う前に、現行のクライアントで動作を試してください。以下では、アバターにコンテキストが割り当てられる場合を想定した設計とサンプルを紹介します。
+[型リファレンス](/wasm/api/types/)の各ページには、アバターで実行できるメンバーが示されています。実際にアバタースクリプトを採用する前に、現行のクライアントで動作を確認します。以下の説明とサンプルは、アバターにコンテキストが割り当てられるようになった場合を想定しています。
 
-## アバタースクリプトが想定している動作
+## 設計上のアバタースクリプトの動作 [#what-avatar-scripts-are-meant-to-do]
 
-ここで説明するのは設計上の動作です。現行のゲームビルドでは、以下の階層へのアクセスは例外をスローし、`WasmUtils.GetOwnerContext()` はどのクライアントでも `None` を返します。
+この節では設計上の動作を扱います。現行のゲームビルドでは、以下で説明する階層へのアクセスで例外が発生し、`WasmUtils.GetOwnerContext()` はどのクライアントでも `None` を返します。
 
-アバタースクリプトは、自身の階層にある `transform` や子の `GameObject`、そのコンポーネントを読み書きします。Unity のライフサイクルイベント（`Awake`、`Start`、`Update`、`LateUpdate`、`FixedUpdate`、`OnEnable`、`OnDisable`）や、自身のコライダーで発生するトリガーイベントと衝突イベントに応答します。`OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、`OnInstanceOwnerChange`（インスタンスのオーナーが変わったときに発火しますが、現行のゲームビルドでは `Networking.GetInstanceOwner()` は実在するプレイヤーを返しません）、`OnInputReady` などの CVR のゲームイベントも受け取れます。
+アバタースクリプトは、スクリプトが属するアバターの階層内にある `transform`、子の `GameObject`、そのコンポーネントを読み書きします。Unity のライフサイクルイベント（`Awake`、`Start`、`Update`、`LateUpdate`、`FixedUpdate`、`OnEnable`、`OnDisable`）と、アバターのコライダーで発生するトリガーイベントや衝突イベントに応答します。受け取れる CVR のゲームイベントには、`OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、`OnInstanceOwnerChange`（インスタンスのオーナーが変わると発火しますが、現行のゲームビルドでは `Networking.GetInstanceOwner()` で実在するプレイヤーを取得できません）、`OnInputReady` などがあります。
 
-装着者は `WasmUtils.GetOwnerContext()` で判別します。設計上は装着者のクライアントで `Self`、ほかのプレイヤーのクライアントで `Other` を返します。ネットワークメッセージは `WasmScripting.Networking` で送受信しますが、現行のゲームビルドでは装着者のコピーとほかのクライアントのコピーの間で通信できません。入力は `CVR.CVRInput` で読み取ります。値は常にローカルユーザーの入力で、`CVRInput.Set*` による書き込みが反映されるのはワールドの VM だけです。
+ローカルプレイヤーがそのアバターを使用しているかどうかは、`WasmUtils.GetOwnerContext()` で判定します。設計上は、アバターを使用しているプレイヤーのクライアントで `Self`、表示する側のクライアントで `Other` を返します。メッセージの送受信には `WasmScripting.Networking` を使いますが、現行のゲームビルドでは、アバターを使用する側のコピーと表示する側のコピーの間で通信は成立しません。`CVR.CVRInput` で読み取れるのは、そのクライアントのローカルプレイヤーの入力です。`CVRInput.Set*` で書き込んだ値が反映されるのは、ワールドの VM に限られます。
 
-## アバタースクリプトでできないこと
+## アバタースクリプトで利用できない機能 [#what-avatar-scripts-cannot-do]
 
-`FileStorage`、`WorldPermissions`、`WorldSettings`、`World` はアバター向けにバインドされていないので、呼び出しても何も起こりません。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も使えません。
+アバターには `FileStorage`、`WorldPermissions`、`WorldSettings`、`World` のバインディングがなく、呼び出しても通知は出ず、処理も実行されません。ワールド専用の Unity の型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`）も利用できません。
 
-アバター自身のルートの外にあるオブジェクトは、スコープチェックに通らないため変更できません。`OnWorldPermissionsChanged` はワールドの VM だけで発火するため、アバタースクリプトでは受け取れません。
+スクリプトが属するアバターのルートの外にあるオブジェクトは、スコープチェックで拒否されるため変更できません。`OnWorldPermissionsChanged` が発火するのはワールドの VM に限られ、アバタースクリプトには配信されません。
 
-## 制約に合わせた実装
+## 制約に合わせた実装 [#working-with-these-limits]
 
-現行のゲームビルドでは、アバターで `WasmUtils.GetOwnerContext()` が `None` になるため、`== Self` の条件は成立しません。装着者を判別するには、`Start` で一度だけ `Avatar.GetCurrentAvatar().GetWearer()` と `LocalPlayer.PlayerObject` を比較し、結果を保持してください。
+現行のゲームビルドでは、アバター上で `WasmUtils.GetOwnerContext()` を呼び出すと `None` を返すため、`== Self` の条件はどのクライアントでも成立しません。ローカルプレイヤーがそのアバターを使用しているかを判定するには、`Start` で `Avatar.GetCurrentAvatar().GetWearer()` と `LocalPlayer.PlayerObject` を一度だけ比較し、結果を保持します。
 
-見た目を変えたり、ネットワークで状態を同期したりするなら、プロップを使ってください。`CVR Attachment` でアバターに取り付けたプロップは、自身の子に対して `SetActive` を呼び出せて、クライアント間でも同期できます。単にオンとオフを切り替えるだけなら、アバターの Advanced Settings で設定できます。
+見た目を変えたり、ネットワークで状態を共有したりする処理には、プロップが適しています。`CVR Attachment` でアバターに取り付けたプロップなら、そのプロップの子に対して `SetActive` を呼び出し、状態をクライアント間で同期できます。単に表示と非表示を切り替えるだけなら、アバターの Advanced Settings で設定できます。
 
-見た目を変えるコードはすべてのクライアントで動きます。１回だけ実行したい処理は装着者側で行うため、負荷の高い処理や状態の更新を担う処理は、上記の装着者判定を通った場合にだけ実行してください。入力の扱いも同様です。ほかのプレイヤーのクライアントでは `CVRInput` にそのプレイヤーの入力が入るため、入力に応じて動作させるのは装着者のクライアントだけにしてください。
+表示を変えるコードはアバターを読み込んだすべてのクライアントで動きますが、一度だけ実行する処理はアバターを使用している側で行います。負荷の高い処理や共有状態の更新は、上記の比較でローカルプレイヤーがそのアバターを使用していると判定した場合にだけ実行します。入力も同様です。表示する側のクライアントでは `CVRInput` がそのプレイヤーの入力を表すため、入力に応じた処理はアバターを使用しているプレイヤーのクライアントに限ります。
 
-UI からは、UnityEvent の永続呼び出しで `public` かつ `[ExternallyVisible]` なメソッドを指定してください。トグル状態やアクセサリーのインデックスなど、Inspector で設定する値を持つプライベートフィールドには `[WasmSerialized]` を付けてください。
+UI からは UnityEvent の永続呼び出しを使って、`public` かつ `[ExternallyVisible]` のメソッドを呼び出します。トグルの状態やアクセサリーのインデックスなど、Inspector で設定した値を保持する非公開フィールドには `[WasmSerialized]` を付けます。
 
-## よくある間違い
+## 実装時の注意点 [#common-mistakes]
 
-アバタースクリプトからワールドの状態を変更しようとしても、スコープチェックに通りません。ほかのコンテンツの Transform への参照を保持していても、同じ理由で書き込めません。読み取れるかどうかも、バインディングごとのスコープマスクで決まります。
+アバタースクリプトからワールドの状態を書き換えようとすると、スコープチェックで拒否されます。同じ理由で、ほかのコンテンツに属する Transform への参照を持っていても、その値は書き換えられません。読み取りの可否も、各バインディングのスコープマスクで決まります。
 
-アバターにはストレージ API がないため、状態が保持されるのはアバターの読み込み中だけです。`OnApplicationQuit`、`OnGUI`、`OnApplicationFocus` も配信されません。アバターで受け取れるイベントは[イベント](/wasm/events/)を参照してください。
+アバターにはストレージ API がないため、状態を保持できるのはアバターが読み込まれている間だけです。また、`OnApplicationQuit`、`OnGUI`、`OnApplicationFocus` はアバタースクリプトに配信されません。受け取れるイベントは[イベント](/wasm/events/)にまとまっています。
 
-## 収録サンプル
+## 収録サンプル [#included-in-this-book]
 
-[アクセサリーの切り替え](/wasm/examples/avatar/accessory-toggle/)では、現行のゲームビルドでアクセサリーの表示を切り替える方法を紹介します。スクリプトが不要な Advanced Settings のトグルと、全員に同じ状態を表示する、アバター装着型のスクリプト付きプロップを使います。
+[アクセサリーの切り替え](/wasm/examples/avatar/accessory-toggle/)では、現行のゲームビルドで使える 2 つの方法を紹介します。1 つは Advanced Settings のトグルを使う方法で、スクリプトは不要です。もう 1 つはアバターにスクリプト付きのプロップを取り付ける方法で、各クライアントに同じアクセサリーが表示されるように同期します。
 
-## 関連ページ
+## 関連ページ [#related]
 
-アクセスの仕組みは[権限](/wasm/permissions/)、ほかのクライアントとの通信は[ネットワーク通信](/wasm/networking/)、入力の読み書きの規則は [CVR の入力](/wasm/api/cvr-input/)を参照してください。
+各 API のアクセス条件は[権限](/wasm/permissions/)、ほかのクライアントと通信する方法は[ネットワーク通信](/wasm/networking/)、入力の読み書きの規則は [CVR の入力](/wasm/api/cvr-input/)で確認できます。

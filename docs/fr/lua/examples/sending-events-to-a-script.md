@@ -1,15 +1,15 @@
 ---
-title: "Envoyer des événements personnalisés à un script"
-description: "Appelez une fonction globale d’un autre script Lua avec CallGlobalFunction."
+title: "Envoi d’événements personnalisés à un script"
+description: "Appel d’une fonction globale d’un autre script Lua au moyen de CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Pour appeler une fonction d’un autre script, liez le composant `CVRLuaClientBehaviour` de ce script dans `BoundObjects`, puis appelez `CallGlobalFunction("Name", ...)` sur le composant. Il suffit que le script destinataire définisse une fonction globale du même nom.
+Un script peut appeler une fonction d’un autre script si le composant `CVRLuaClientBehaviour` du destinataire figure dans `BoundObjects`. L’appel à `CallGlobalFunction("Name", ...)` passe alors par cette référence. Il suffit que le script destinataire définisse une fonction globale portant le nom indiqué.
 
-## Script émetteur
+## Script émetteur [#sending-script]
 
-Dans le champ Bound Objects du script émetteur, liez le composant du script destinataire sous le nom `OtherScript`.
+Ajoutez le composant du script destinataire au champ Bound Objects du script émetteur sous le nom `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Script destinataire
+## Script destinataire [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Remarques
+## Portée des appels [#notes]
 
-Seules les fonctions globales sont accessibles de cette façon. Déclarez avec `local` les fonctions que vous voulez réserver à votre script. Les noms de fonctions d’événement comme `Update` ou `OnTriggerEnter` sont refusés.
+Comme le mécanisme donne accès aux seules fonctions globales, déclarez avec `local` celles qui doivent rester internes au script. Les noms de fonctions d’événement tels que `Update` et `OnTriggerEnter` sont refusés.
 
-Les deux scripts s’exécutent sur le même client et aucun message n’est envoyé aux autres joueurs. La page [Composant de script Lua](../api/lua-behaviour) présente les autres membres accessibles depuis une référence au composant.
+Comme les deux scripts s’exécutent sur le même client, l’appel ne transmet rien aux autres joueurs. La page sur le [composant de script Lua](../api/lua-behaviour) répertorie les autres membres accessibles par référence au composant.

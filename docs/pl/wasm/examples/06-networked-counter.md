@@ -1,18 +1,18 @@
 ---
 title: "06: Licznik sieciowy"
-description: Wspólny licznik dla wszystkich w instancji. Stanem zarządza gracz z najniższym identyfikatorem sieciowym, a aktualizacje są przesyłane w trybie Reliable. BufferWriter zapisuje dane, a BufferReader je odczytuje.
+description: Gracz o najniższym identyfikatorze sieciowym zarządza licznikiem wspólnym dla całej instancji i rozsyła aktualizacje w trybie Reliable. Dane wiadomości zapisuje BufferWriter, a odczytuje BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-Ten przykład rozbudowuje licznik kliknięć tak, by wszyscy w instancji widzieli tę samą wartość. Jeden gracz zarządza stanem: zmienia `count` i rozsyła jego wartość. Pozostali klienci stosują otrzymane od niego aktualizacje w trybie `Reliable`. Skrypt używa `Networking.SendMessage` i `Networking.OnReceiveMessage`, pakuje i odczytuje dane za pomocą `BufferWriter` i `BufferReader`, a po wyjściu gracza pozwala innemu graczowi przejąć tę rolę w `OnPlayerLeft`.
+W tym przykładzie licznik kliknięć ma wspólną wartość dla wszystkich graczy w instancji. Stanem zarządza jeden gracz, który zmienia `count` i rozsyła jego wartość, a pozostali klienci aktualizują licznik zgodnie z wiadomościami otrzymanymi od niego w trybie `Reliable`. Skrypt wysyła i odbiera wiadomości za pomocą `Networking.SendMessage` i `Networking.OnReceiveMessage`, zapisuje i odczytuje ich dane przez `BufferWriter` i `BufferReader`, a gdy gracz zarządzający stanem opuści instancję, przekazuje tę rolę w `OnPlayerLeft`.
 
-## Konfiguracja sceny (kontekst świata)
+## Konfiguracja sceny w kontekście świata [#scene-setup-world-context]
 
-Przygotuj scenę tak jak w przykładzie [02: Licznik kliknięć](02-click-counter.md). Dodaj Canvas, jeden lub dwa komponenty Button i `TextMeshProUGUI` do wyświetlania wyniku. Podepnij przyciski do `OnClicked` i `OnResetClicked`, a następnie dodaj komponent `NetworkedCounter` w miejsce `ClickCounter`.
+Przygotuj scenę tak jak w przykładzie [02: Licznik kliknięć](02-click-counter.md), z komponentem Canvas, jednym lub dwoma komponentami Button oraz komponentem `TextMeshProUGUI` do wyświetlania wartości licznika. Przypisz przyciskom metody `OnClicked` i `OnResetClicked`, a komponent `NetworkedCounter` dodaj w miejsce `ClickCounter`.
 
-## Kod
+## Kod [#code]
 
 ```csharp
 using System;
@@ -121,47 +121,47 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Plik źródłowy to `examples/06_NetworkedCounter.cs`.
+Kod przykładu znajduje się w pliku `examples/06_NetworkedCounter.cs`.
 
-## Kto zarządza stanem
+## Zarządzanie stanem licznika [#the-authority-pattern]
 
-W skryptach sieciowych najtrudniej uporać się z dwoma rodzajami błędów. Gdy wszyscy zmieniają stan, zapisy mogą ze sobą kolidować, klienci mogą widzieć różne wartości, a wynik może zależeć od tego, kto zapisze jako ostatni. Drugi problem pojawia się, gdy pozostali klienci akceptują aktualizacje od tych, którzy nie zarządzają stanem.
+W skryptach sieciowych szczególnie trudno zapobiec dwóm rodzajom błędów. Jeśli wszyscy mogą zmieniać wspólny stan, zapisy mogą ze sobą kolidować, klienci mogą widzieć różne wartości, a przy wyścigu zapisów o wyniku może decydować ten, kto zapisze jako ostatni. Drugi problem pojawia się wtedy, gdy klienci, którzy nie zarządzają stanem, rozsyłają zbędne wiadomości, a pozostali je przyjmują.
 
-Skrypt zapobiega obu problemom, powierzając zapis stanu jednemu graczowi. Naturalnym wyborem wydaje się `Networking.GetInstanceOwner()`, ale w obecnej kompilacji gry ta metoda ma pustą implementację i nie zwraca rzeczywistego gracza. Dlatego porównanie jej wyniku z `LocalPlayer.PlayerObject` u każdego klienta daje fałsz. Każdy klient sam ustala, kto zarządza stanem. `GetAuthority` przegląda listę z `Player.GetAllPlayers()` (są na niej inni gracze i ty) i zwraca gracza z najniższym identyfikatorem sieciowym. Identyfikatory przydziela serwer i wszyscy klienci widzą te same wartości, więc wybierają tego samego gracza bez wysyłania wiadomości. Kolejność graczy na liście może się różnić między klientami, dlatego skrypt porównuje identyfikatory.
+Skrypt zapobiega obu błędom, przyznając prawo zapisu jednemu graczowi. Do ustalenia, kto ma zarządzać stanem, mogłaby posłużyć metoda `Networking.GetInstanceOwner()`, ale w obecnym buildzie gry ma ona pustą implementację i nie zwraca żadnego gracza, więc porównanie wyniku z `LocalPlayer.PlayerObject` na każdym kliencie daje fałsz. Każdy klient sam dokonuje wyboru. Metoda `GetAuthority` przegląda listę zwróconą przez `Player.GetAllPlayers()`, obejmującą lokalnego gracza i pozostałych, po czym zwraca gracza o najniższym identyfikatorze sieciowym. Ponieważ identyfikatory przydziela serwer i są one jednakowe na wszystkich klientach, każdy klient wybiera tę samą osobę bez wymiany wiadomości. Kolejność graczy na liście zależy od klienta, dlatego skrypt porównuje identyfikatory, zamiast wybierać pierwszą pozycję.
 
-Od tego wyboru zależą cztery części skryptu.
+Wynik tego wyboru skrypt wykorzystuje w czterech miejscach.
 
-1. Tylko gracz zarządzający stanem może zmienić wartość. `OnClicked` i `OnResetClicked` od razu kończą działanie, jeśli `IsAuthority()` zwróci fałsz. Dzięki temu kliknięcia u pozostałych graczy niczego nie zmieniają.
-2. Skrypt sprawdza nadawcę każdej odebranej wiadomości. `HandleMessage` odrzuca wiadomość, jeśli `sender` to ktoś inny niż gracz zwrócony przez `GetAuthority()`.
-3. Nowi gracze dostają bieżącą wartość. W `OnPlayerJoined` gracz zarządzający stanem rozsyła aktualną wartość licznika, dzięki czemu otrzymuje ją też osoba, która właśnie dołączyła.
-4. Po przekazaniu roli stan jest ponownie synchronizowany. `OnPlayerLeft` wywołuje `IsAuthority(player)` i przekazuje wychodzącego gracza jako `ignore`, bo podczas obsługi zdarzenia może on nadal być na liście. Klient, który przejmuje zarządzanie stanem, od razu rozsyła swoją wartość, żeby wszyscy widzieli ten sam wynik.
+1. Metody `OnClicked` i `OnResetClicked` kończą działanie od razu, gdy `IsAuthority()` zwróci fałsz, więc kliknięcia na klientach pozostałych graczy nie zmieniają licznika.
+2. Metoda `HandleMessage` sprawdza każdą odebraną wiadomość i odrzuca ją, jeśli `sender` nie jest graczem zwróconym przez `GetAuthority()`.
+3. Gdy dołącza nowy gracz, klient zarządzający stanem rozsyła w `OnPlayerJoined` bieżącą wartość licznika, dzięki czemu nowy gracz również ją otrzymuje.
+4. Przy wyjściu gracza metoda `OnPlayerLeft` wywołuje `IsAuthority(player)`, przekazując wychodzącego gracza jako `ignore`, ponieważ podczas obsługi zdarzenia może on wciąż figurować na liście. Klient, który przejmuje zarządzanie stanem, natychmiast rozsyła własną wartość licznika, aby pozostali mogli się z nim ponownie zsynchronizować.
 
-## Serializacja za pomocą BufferWriter i BufferReader
+## Serializacja za pomocą BufferWriter i BufferReader [#serialization-with-bufferwriter-and-bufferreader]
 
-Poniżej znajdziesz format binarny wiadomości.
+Wiadomość ma następujący format binarny.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` pobiera tablicę ze wspólnej puli, a deklaracja `using var` sprawia, że tablica wraca do puli po wysłaniu wiadomości. `Networking.SendMessage(BufferWriter, ...)` przesyła tylko zapisane bajty (`writer.Span`). Po stronie odbiorcy `BufferReader` jest strukturą typu `ref struct`, która czyta bezpośrednio z przekazanego przez hosta `Span<byte>`, bez kopiowania. Format zapisu opisuje strona [Odczyt i zapis buforów](../api/buffer-reader-writer.md).
+`BufferWriter` pobiera tablicę ze wspólnej puli, a dzięki deklaracji `using var` tablica wraca do puli po wysłaniu wiadomości. Metoda `Networking.SendMessage(BufferWriter, ...)` przesyła wyłącznie zapisane dotąd bajty (`writer.Span`). Po stronie odbiorcy `BufferReader` ma postać struktury `ref struct`, która odczytuje bajty bezpośrednio z przekazanego przez hosta `Span<byte>`, bez kopiowania. Format binarny opisuje strona [Odczyt i zapis buforów](../api/buffer-reader-writer.md).
 
-Bajt znacznika pozwala rozszerzać protokół bez zmian w istniejącym kodzie odczytu. Kolejne wiadomości mogą mieć znaczniki `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` i tak dalej. Funkcja obsługi pomija nieznane znaczniki.
+Znacznik zajmuje jeden bajt i pozwala rozszerzać protokół bez zakłócania pracy istniejącego kodu odczytu. Nowym rodzajom wiadomości można przypisać kolejne znaczniki, takie jak `MSG_RESET = 2` i `MSG_SNAPSHOT = 3`, ponieważ funkcja obsługi pomija wartości, których nie rozpoznaje.
 
-## Wybór SendType
+## Wybór trybu wysyłania SendType [#sendtype-choice]
 
-Kliknięcia przycisków to osobne zdarzenia, więc skrypt używa `SendType.Reliable`, żeby każdy klient odebrał wszystkie aktualizacje we właściwej kolejności. Do ciągłego przesyłania danych, na przykład pozycji w każdej klatce, użyj `SendType.Unreliable` lub `SendType.UnreliableSequenced`.
+Każde kliknięcie przycisku jest osobnym zdarzeniem, dlatego skrypt korzysta z `SendType.Reliable`, aby każda aktualizacja dotarła do wszystkich klientów we właściwej kolejności. Do przesyłania ciągłego strumienia danych, na przykład pozycji w każdej klatce, wybierz `SendType.Unreliable` lub `SendType.UnreliableSequenced`.
 
-## Model uprawnień
+## Model uprawnień [#permission-model]
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` i `LocalPlayer.PlayerObject` nie sprawdzają dostępu i są dostępne w światach oraz rekwizytach. Każda maszyna wirtualna ma limit wysyłania. Limity, tryby wysyłania i sposoby wskazywania odbiorców opisuje strona [Komunikacja sieciowa](../networking.md).
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` i `LocalPlayer.PlayerObject` są dostępne w światach i propach bez sprawdzania dostępu. Limit ruchu wychodzącego obowiązuje osobno dla każdej maszyny wirtualnej. Zestawienie limitów, trybów wysyłania i sposobów wskazywania odbiorców zawiera strona [Komunikacja sieciowa](../networking.md).
 
-## Jak rozbudować przykład
+## Rozbudowa przykładu [#extending-it]
 
-Jeśli każdy gracz ma własny licznik, nie trzeba wybierać jednej osoby do zarządzania stanem. Użyj `Dictionary<short, int>` z kluczami z `Player.GetNetworkId()` i pozwól każdemu graczowi rozsyłać własną wartość.
+Osobne liczniki dla poszczególnych graczy nie wymagają wyznaczania gracza zarządzającego stanem. Użyj `Dictionary<short, int>`, za klucze przyjmij wyniki `Player.GetNetworkId()` i skonfiguruj skrypt tak, aby każdy gracz rozsyłał wartość własnego licznika.
 
-Gdy ktoś dołącza, skrypt rozsyła wartość do wszystkich. Przy jednej liczbie całkowitej koszt jest niewielki. Jeśli synchronizujesz więcej danych, niech gracz zarządzający stanem wysyła `MSG_COUNT` tylko do `new short[] { player.GetNetworkId() }` w `OnPlayerJoined(Player player)`. U nowego gracza świat może się wtedy jeszcze wczytywać. Pewniej jest wysłać prośbę o wartość z jego własnego `Start`.
+Gdy dołącza nowy gracz, skrypt rozsyła aktualizację do wszystkich, co przy jednej liczbie całkowitej kosztuje niewiele. Przy większej ilości danych ustaw wysyłanie tak, aby klient zarządzający stanem kierował `MSG_COUNT` tylko do `new short[] { player.GetNetworkId() }` w `OnPlayerJoined(Player player)`. Świat u nowego gracza może się wtedy jeszcze wczytywać, więc pewniejszy wariant polega na tym, że jego klient sam prosi o wartość z własnej metody `Start`.
 
-Jeśli gracze szybko klikają, użyj `Time.time`, by zebrać serię kliknięć i wysłać mniej wiadomości. Możesz też od razu pokazać przewidywany wynik w interfejsie. Pozostali klienci zgłaszają wtedy kliknięcie graczowi zarządzającemu stanem, a on uwzględnia je i rozsyła wynik.
+Jeśli kliknięcia następują szybko po sobie, użyj `Time.time`, aby grupować je w krótkich odstępach i wysyłać mniej wiadomości. Interfejs może też od razu pokazywać przewidywany wynik. W tym wariancie pozostali klienci zgłaszają kliknięcia graczowi zarządzającemu stanem, który je uwzględnia i rozsyła wynik.
 
-Strona [Zdarzenia](../events.md) opisuje `OnPlayerJoined`, `OnPlayerLeft` i delegat `Networking.OnReceiveMessage`. Więcej o zarządzaniu stanem znajdziesz na stronie [Komunikacja sieciowa](../networking.md).
+Strona [Zdarzenia](../events.md) omawia `OnPlayerJoined`, `OnPlayerLeft` oraz delegat `Networking.OnReceiveMessage`, a [Komunikacja sieciowa](../networking.md) szerzej opisuje sposób zarządzania wspólnym stanem.

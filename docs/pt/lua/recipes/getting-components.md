@@ -1,15 +1,15 @@
 ---
-title: "Como obter componentes"
-description: "Em Lua, use o nome completo do tipo para buscar componentes em um GameObject, em seus filhos ou em seus pais."
+title: "Busca de componentes"
+description: "Em Lua, a busca pelo nome completo do tipo localiza componentes em um GameObject, nos GameObjects filhos ou nos objetos acima dele na hierarquia."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Todo wrapper de GameObject ou de componente oferece `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` e `TryGetComponent`. Todos recebem o nome completo do tipo como string. O script abaixo testa esses métodos no GameObject atual, em seus filhos e em seus pais.
+Cada wrapper de GameObject ou de componente oferece `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` e `TryGetComponent`. Todos esses métodos recebem o nome completo do tipo como string, e o script abaixo demonstra cada um deles em buscas no GameObject atual, nos GameObjects filhos e nos objetos acima dele na hierarquia.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` e `GetComponentsInParent` aceitam um segundo parâmetro opcional que determina se a busca inclui componentes desativados. Se você omitir esse parâmetro, a busca ignora esses componentes.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` e `GetComponentsInParent` aceitam um segundo parâmetro opcional que controla se a busca inclui componentes desativados. Na ausência desse parâmetro, a busca ignora esses componentes.
 
-Essas buscas podem ter um custo alto. Faça-as só quando precisar e reaproveite o resultado sempre que possível.
+Como essas buscas podem ter um custo alto, execute-as apenas quando necessário e guarde o resultado para reutilizá-lo sempre que possível.
 
 ```lua
 UnityEngine = require "UnityEngine"

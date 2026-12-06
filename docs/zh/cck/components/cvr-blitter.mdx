@@ -1,49 +1,49 @@
 ---
-title: "CVR Blitter（纹理拷贝组件）"
-description: "每帧用材质执行 Graphics.Blit，可先清空输出，也可以在多目标模式下一次写入多张渲染纹理。"
+title: "CVR Blitter"
+description: "每帧通过材质执行 Graphics.Blit，支持先清空输出，也可在多目标模式下一次写入多张渲染纹理。"
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter 在每帧主摄像机开始渲染前，用 `blitMaterial` 对 `originTexture` 做一次纹理拷贝。你可以先清空输出，也可以在同一个渲染通道中写入多张渲染纹理。
+每帧主摄像机开始渲染前，CVR Blitter 都会使用 `blitMaterial` 对 `originTexture` 执行一次纹理拷贝。拷贝前可先清空输出，多目标模式下则可在同一个渲染通道中写入多张渲染纹理。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-`CVRBlitter` 继承自 `CVRRenderComponent`，因此可由 [CVR Blitter Controller](cvr-blitter-controller) 或 [CVR Render Controller](cvr-render-controller) 调度。
+由于 `CVRBlitter` 继承自 `CVRRenderComponent`，因此 [CVR Blitter Controller](cvr-blitter-controller) 和 [CVR Render Controller](cvr-render-controller) 均可调度该组件。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | 源纹理，必填。 |
-| `destinationTexture`   | `RenderTexture`   | 单目标模式的输出纹理。 |
-| `blitMaterial`         | `Material`        | 用于纹理拷贝的材质，必填。 |
-| `clearEveryFrame`      | `bool`            | 在单目标模式下，每次纹理拷贝前将 `destinationTexture` 清为透明。 |
-| `destinationTextures`  | `RenderTexture[]` | 多目标模式的输出纹理。`Start` 会移除空条目。 |
-| `_MultiTargetBlitMode` | `bool`            | 切换到多目标 GL 渲染通道。 |
+| `originTexture`        | `RenderTexture`   | 待拷贝的源纹理（必填）。 |
+| `destinationTexture`   | `RenderTexture`   | 单目标模式下接收结果的纹理。 |
+| `blitMaterial`         | `Material`        | 执行纹理拷贝所用的材质（必填）。 |
+| `clearEveryFrame`      | `bool`            | 单目标模式下启用此项，每次拷贝前都会把 `destinationTexture` 清为透明。 |
+| `destinationTextures`  | `RenderTexture[]` | 多目标模式下接收结果的纹理，组件在 `Start` 中移除其中的空条目。 |
+| `_MultiTargetBlitMode` | `bool`            | 启用后改用多目标 GL 渲染通道。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-组件被禁用、所属的 GameObject 未激活，或缺少 `originTexture` 或 `blitMaterial` 时，`Execute` 不会执行纹理拷贝。
+组件已禁用、所在的游戏对象未激活，或 `originTexture` 与 `blitMaterial` 中任一字段未指定时，`Execute` 不执行任何操作。
 
-### 单目标模式（默认）
+### 单目标模式（默认） [#single-target-mode-default]
 
-未指定 `destinationTexture` 时，组件调用 `Graphics.Blit(originTexture, blitMaterial)`，将结果写入当前渲染目标。指定后，组件会用 `blitMaterial` 将 `originTexture` 拷贝到 `destinationTexture`。如果源纹理和目标纹理是同一张，组件会先写入一张临时纹理，再把结果复制回去。
+未指定 `destinationTexture` 时，组件会调用 `Graphics.Blit(originTexture, blitMaterial)`，把结果写入当前渲染目标。指定目标后，组件使用 `blitMaterial` 将 `originTexture` 拷贝到 `destinationTexture`。若源纹理和目标纹理相同，则先拷贝到临时纹理，再将结果写回原纹理。
 
-### 多目标模式
+### 多目标模式 [#multi-target-mode]
 
-启用 `_MultiTargetBlitMode` 后，组件会同时绑定 `destinationTextures` 中所有纹理的颜色缓冲区，使用 `destinationTextures[0]` 的深度缓冲区，并用 `blitMaterial` 的第 0 个渲染通道绘制一个全屏四边形。在该通道执行期间，材质的 `_MainTex` 指向 `originTexture`，执行完毕后恢复原值。
+启用 `_MultiTargetBlitMode` 后，组件会一次绑定 `destinationTextures` 内所有纹理的颜色缓冲区，并使用 `destinationTextures[0]` 的深度缓冲区，再以 `blitMaterial` 的第 0 个渲染通道绘制全屏四边形。绘制期间，材质的 `_MainTex` 暂时指向 `originTexture`，该通道执行完毕后恢复原值。
 
-## 执行顺序
+## 执行顺序 [#execution-order]
 
-CVR Blitter 独立工作时，会在 `Camera.main` 的 `Camera.onPreRender` 回调中执行。将它加入 [CVR Blitter Controller](cvr-blitter-controller) 的列表后，控制器会调用 `SetupBlitterForExternalControl()`，使它停止自行执行，随后由控制器按列表顺序执行。
+单独使用 CVR Blitter 时，组件在主摄像机 `Camera.main` 触发 `Camera.onPreRender` 时执行。将组件加入 [CVR Blitter Controller](cvr-blitter-controller) 的列表后，控制器会调用 `SetupBlitterForExternalControl()` 接管组件，由控制器按列表顺序统一执行。
 
-如果观看者的内容过滤设置屏蔽了该内容的摄像机，游戏会移除此组件（规则 `Removable.Cameras`）。
+观看者的内容过滤设置若屏蔽了这项内容的摄像机，游戏会按 `Removable.Cameras` 规则移除该组件。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
+另见 [CVR Blitter Controller](cvr-blitter-controller)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `CVRBlitter` 和 `ABI.CCK.Components.CVRRenderComponent`。
+组件及其基类均位于 `Assembly-CSharp.dll`，分别为 `CVRBlitter` 和 `ABI.CCK.Components.CVRRenderComponent`。

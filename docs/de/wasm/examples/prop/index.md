@@ -1,44 +1,44 @@
 ---
 title: Beispiele im Prop-Kontext
-description: "Was ein WASM-Skript auf einem Prop tun kann, wo es an Grenzen stößt und welche Ansätze sich dafür eignen."
+description: "Möglichkeiten und Grenzen von WASM-Skripten auf Props und bewährte Ansätze für ihren Einsatz."
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-Ein Prop-Skript läuft auf jedem Client, der das Prop lädt. Das Skript darf die eigene Hierarchie ändern. Bei Schreibzugriffen auf die Welt, Avatare oder andere Props schlägt die Prüfung des Geltungsbereichs fehl. Der Client des Spielers, der das Prop gespawnt hat, hat den Besitzerkontext `Self` und kann das Prop zerstören. Wenn das Prop despawnt, geht der gesamte Skriptzustand verloren.
+Ein Prop-Skript läuft auf jedem Client, der das Prop lädt. Die Prüfung des Geltungsbereichs erlaubt Schreibzugriffe innerhalb der eigenen Hierarchie des Props und sperrt sie für die Welt, Avatare und andere Props. Nur der Client des Spielers, der das Prop gespawnt hat, läuft im Besitzerkontext `Self` und darf das Prop zerstören. Beim Despawnen wird der gesamte Skriptzustand verworfen.
 
-## Was Prop-Skripte können
+## Möglichkeiten von Prop-Skripten [#what-prop-scripts-can-do]
 
-Ein Prop-Skript kann seine eigene Hierarchie lesen und ändern. Es empfängt Unity-Lebenszyklus- und Physikereignisse sowie Spielereignisse wie `OnPlayerJoined`, `OnPropSpawned` und `OnPropDespawned`. An den eigenen Collidern empfängt es `OnPlayerTriggerEnter(Player)` und die übrigen Trigger- und Kollisionsereignisse für Spieler.
+Ein Prop-Skript kann die Hierarchie seines Props lesen und ändern. Es empfängt Lebenszyklus- und Physikereignisse von Unity sowie Spielereignisse wie `OnPlayerJoined`, `OnPropSpawned` und `OnPropDespawned`. An den Collidern des Props stehen `OnPlayerTriggerEnter(Player)` und die übrigen Trigger- und Kollisionsereignisse für Spieler zur Verfügung.
 
-Mit `Prop.GetCurrentProp().GetSpawner()` findest du den Spieler, der das Prop gespawnt hat. Mit `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` prüfst du, ob dieser Spieler der lokale Spieler ist. Auf dessen Client kann das Skript `Prop.Destroy()` für das eigene Prop aufrufen.
+Über `Prop.GetCurrentProp().GetSpawner()` lässt sich der Spieler ermitteln, der das Prop gespawnt hat. Mit `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` lässt sich prüfen, ob es sich dabei um den lokalen Spieler handelt. Auf dessen Client darf das Skript mit `Prop.Destroy()` das eigene Prop zerstören.
 
-Die Bindungen `LocalPlayer` und `LocalPlayer.CharacterController` stehen für Props und Welten bereit. Damit kann zum Beispiel ein Sprungbrett als Prop den lokalen Spieler in die Luft befördern. Ein Prop kann über `WasmScripting.Networking` Netzwerknachrichten senden und empfangen. Über `CVR.CVRInput` kann es die Eingaben des lokalen Spielers lesen. Der [Leitfaden für Prop-Skripting](../../prop-scripting.md) führt die verfügbaren Member auf und zeigt dir, wie du zielst, Klicks ausliest und einen Raycast ausführst.
+Da `LocalPlayer` und `LocalPlayer.CharacterController` zu den gemeinsamen API-Bindungen für Props und Welten gehören, kann etwa ein Sprungbrett als Prop den lokalen Spieler in die Luft befördern. Für den Versand und Empfang von Netzwerknachrichten steht `WasmScripting.Networking` zur Verfügung, während `CVR.CVRInput` die Eingabewerte des Benutzers am jeweiligen Client liefert. Der [Leitfaden für Prop-Skripting](../../prop-scripting.md) führt die verfügbaren API-Elemente einzeln auf und zeigt, wie sich ein Ziel anvisieren, ein Klick erfassen und ein Raycast ausführen lässt.
 
-## Grenzen von Prop-Skripten
+## Grenzen von Prop-Skripten [#what-prop-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` und `World` haben nur in Welten Bindungen. In Prop-Modulen bleiben die Aufrufe leere Stubs ohne Wirkung. Auch die Unity-Typen, die Welten vorbehalten sind, fehlen (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`). Props können außerdem keine Objekte erstellen. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` und alle Texturkonstruktoren sind in Props Stubs.
+In Prop-Modulen stehen für `FileStorage`, `WorldPermissions`, `WorldSettings` und `World` nur wirkungslose Stubs bereit, weil diese APIs ausschließlich für Welten gebunden sind. Auch die Welten vorbehaltenen Unity-Typen (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) stehen dort nicht zur Verfügung. Da Prop-Skripte keine Objekte erstellen können, sind `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` und sämtliche Texturkonstruktoren in diesem Kontext ebenfalls Stubs.
 
-Die Bindung für `Prop.Destroy()` erfordert den Besitzerkontext `Self`. Nur die VM des Spielers, der das Prop gespawnt hat, und Weltskripte dürfen sie aufrufen. Transforms außerhalb des Wurzelobjekts sind für Prop-Skripte schreibgeschützt. Eingaben kannst du ebenfalls nur lesen, weil `CVRInput.Set*` ausschließlich in Welt-VMs wirkt.
+Die Bindung für `Prop.Destroy()` setzt den Besitzerkontext `Self` voraus. Den Aufruf dürfen daher nur die VM des Spielers, der das Prop gespawnt hat, und Weltskripte ausführen. Prop-Skripte können Transforms nur innerhalb der Hierarchie ihres Wurzelobjekts ändern. Eingaben sind für sie schreibgeschützt, weil `CVRInput.Set*` ausschließlich in Welt-VMs wirksam ist.
 
-## Mit den Einschränkungen arbeiten
+## Bewährte Ansätze für Prop-Skripte [#patterns-that-work]
 
-Mit `WasmUtils.GetOwnerContext()` prüfst du, ob der lokale Spieler das Prop gespawnt hat. Auf seinem Client liefert der Aufruf `Self`, auf allen anderen `Other`. Verwende `[WasmSerialized]` für Felder des Props, deren Werte du vom Inspector in die Laufzeit übernehmen willst. `prop.GetRootTransform()` und `prop.GetRootObject()` sind Hostaufrufe. Speichere ihre Rückgabewerte deshalb in `Start`.
+`WasmUtils.GetOwnerContext()` zeigt an, ob der lokale Spieler das Prop gespawnt hat. Auf seinem Client lautet der Rückgabewert `Self`, auf allen anderen `Other`. Für Felder, deren im Inspector eingestellte Werte zur Laufzeit erhalten bleiben sollen, ist `[WasmSerialized]` vorgesehen. Da `prop.GetRootTransform()` und `prop.GetRootObject()` Hostaufrufe sind, werden ihre Rückgabewerte am besten bereits in `Start` zwischengespeichert.
 
-Lass den Spieler, der das Prop gespawnt hat, den gemeinsamen Zustand bestimmen. Die anderen Clients übernehmen eingehende Änderungen erst, nachdem sie den Absender geprüft haben. Da ihre Kopie des Props wesentlich später laden kann, lässt du sie den aktuellen Zustand in `Start` bei diesem Spieler abfragen.
+Für einen übers Netzwerk synchronisierten Zustand ist der Spieler zuständig, der das Prop gespawnt hat. Andere Clients übernehmen Änderungen erst, nachdem sie den Absender der Nachricht geprüft haben. Weil ihre Kopien des Props deutlich später geladen werden können, sollten sie den aktuellen Zustand in `Start` beim zuständigen Spieler abfragen.
 
-## Häufige Fehler
+## Häufige Fehler [#common-mistakes]
 
-Wenn ein Prop despawnt, geht sein Zustand verloren. Beim erneuten Spawnen erhält es eine neue VM. Props haben keine API zur dauerhaften Speicherung.
+Der Skriptzustand geht beim Despawnen verloren. Beim erneuten Spawnen erhält das Prop eine neue VM, und eine API zur dauerhaften Speicherung steht für Props nicht zur Verfügung.
 
-`OnPropSpawned` wird für jedes Prop ausgelöst, das auf diesem Client spawnt. Verwende `Start`, um dein eigenes Prop beim Laden zu initialisieren.
+`OnPropSpawned` wird für jedes Prop ausgelöst, das auf dem lokalen Client spawnt. Für die Initialisierung des eigenen Props ist daher `Start` vorgesehen.
 
-Aufrufe, die Welten vorbehalten sind, liefern in einem Prop stillschweigend Standardwerte. Dadurch können Fehler unbemerkt bleiben. Prüfe deshalb die Liste unter [Weltkontext](../world/index.md), bevor du Code aus einer Welt übernimmst. `[DefaultExecutionOrder]` bestimmt nur die Reihenfolge von WASM-Behaviours in derselben VM. Die Reihenfolge gegenüber Unity kannst du damit nicht ändern.
+Aufrufe, die nur in Welten verfügbar sind, lösen in einem Prop keine Ausnahme aus und liefern ohne Fehlermeldung Standardwerte. Da dies Fehler verdecken kann, empfiehlt sich vor dem Portieren der Abgleich mit der Übersicht zum [Weltkontext](../world/index.md). `[DefaultExecutionOrder]` legt lediglich die Reihenfolge von WASM-Behaviours innerhalb derselben VM fest und hat daher keinen Einfluss auf die Reihenfolge gegenüber Unity.
 
-## Beispiel auf dieser Seite
+## Beispiel [#included-in-this-book]
 
-Beim [Würfel](/wasm/examples/prop/dice-roller/) würfelt der Spieler, der das Prop gespawnt hat. Alle sehen dasselbe Ergebnis, und später hinzukommende Clients fragen die aktuelle Augenzahl ab.
+Beim [Würfel-Prop](/wasm/examples/prop/dice-roller/) würfelt der Spieler, der das Prop gespawnt hat, und alle Clients zeigen dasselbe Ergebnis an. Später hinzukommende Clients fragen die aktuelle Augenzahl ab.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Berechtigungen](/wasm/permissions/) ist das Zugriffsmodell beschrieben. [Ereignisse](/wasm/events/#prop-events) enthält die Signaturen der Prop-Ereignisse. Unter [Netzwerk](/wasm/networking/) findest du Beispiele dafür, wie der Besitzer den gemeinsamen Zustand bestimmt, und unter [CVR-Hostfunktionen](/wasm/api/cvr-bindings/#prop) die genauen Namen der Bindungen.
+Das Zugriffsmodell ist unter [Berechtigungen](/wasm/permissions/) beschrieben. Die Seite [Ereignisse](/wasm/events/#prop-events) führt die Signaturen der Prop-Ereignisse auf. Unter [Netzwerk](/wasm/networking/) stehen Beispiele für die Synchronisierung über den Besitzer, und die [CVR-Hostfunktionen](/wasm/api/cvr-bindings/#prop) dokumentieren die genauen Namen der Bindungen.

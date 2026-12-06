@@ -1,27 +1,27 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "علامة متوقّفة الدعم لعرض شخصية افتراضية، تشغّلها اللعبة الآن عبر CVR Content Placard. استخدم CVR Content Placard في العوالم الجديدة."
+description: "علامة مهملة لمنصّة عرض أفاتار تشغّلها اللعبة الآن بواسطة CVR Content Placard، وهو المكوّن المعتمد للعوالم الجديدة."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-يحدّد CVR Avatar Pickup Marker موضعًا في العالم يستطيع اللاعبون فيه معاينة شخصية افتراضية والتبديل إليها. توقّف دعم المكوّن منذ CCK 4.0.2 وحلّ محلّه [CVR Content Placard](cvr-content-placard)، وهو المكوّن الذي تستعين به اللعبة الآن لتشغيل العلامة.
+يحدّد مكوّن CVR Avatar Pickup Marker مكانًا في العالم يستطيع اللاعبون فيه معاينة أفاتار والتبديل إليه. وقد أصبح هذا المكوّن مهمَلًا منذ CCK 4.0.2 وحلّ محلّه [CVR Content Placard](cvr-content-placard)، وهو المكوّن الذي تعتمد عليه اللعبة لتشغيل العلامات القائمة أيضًا.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="مسموح به في العوالم" variant="success" /> <Badge text="مهمل" variant="caution" />
 
-## الحالة
+## الحالة [#status]
 
-يخفي CCK 4.0.2 المكوّن من قائمة Add Component مع التعليق "Deprecated, use CVRContentPlacard instead". ويعرض Inspector التحذير نفسه بجانب زر **Convert to CVRContentPlacard**. عندما تضغط الزر، يُضاف `CVRContentPlacard` أو يُعاد استخدام الموجود، وتُضبط فيه قيمة `contentType = Avatar` مع إبقاء GUID نفسه، ثم تُزال العلامة. يمكنك التراجع عن التحويل وتطبيقه على عدة كائنات دفعةً واحدة.
+يخفي CCK 4.0.2 المكوّن من قائمة Add Component، ويذكر تعليق الإخفاء أنه مهمل ويوصي باستخدام CVRContentPlacard. وتعرض لوحة Inspector التحذير نفسه بجوار زر **Convert to CVRContentPlacard**، الذي يضيف `CVRContentPlacard` أو يعيد استخدامه إن كان موجودًا، ويضبط فيه `contentType = Avatar` مع الاحتفاظ بمعرّف GUID نفسه، ثم يزيل العلامة. ويمكن التراجع عن التحويل أو تنفيذه على عدة كائنات دفعة واحدة.
 
-تظلّ العلامات التي وضعتها سابقًا تعمل. في `Start`، تضيف اللعبة `CVRContentPlacard` إلى كائن GameObject نفسه، وتضبط نوعه على `PlacardContentType.Avatar` مستخدمةً `avatarGuid`، ثم تمرّر إليه كل استدعاءات الدوال.
+تظلّ العلامات الموجودة تعمل، إذ تضيف اللعبة في `Start` مكوّن `CVRContentPlacard` إلى GameObject نفسه، وتضبط نوعه على `PlacardContentType.Avatar` وتزوّده بمعرّف `avatarGuid`، ثم تمرّر إليه جميع استدعاءات الدوال.
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | الوصف |
 |---|---|---|
 | `avatarGuid` | `string` | معرّف GUID للشخصية الافتراضية التي تريد عرضها. |
 
-## الدوال
+## الدوال [#methods]
 
 | الدالة | الوصف |
 |---|---|
@@ -30,14 +30,14 @@ sourceHash: "656fefd61d14"
 | `TrySetGuid(string)` | توجّه البطاقة التي تشغّل العلامة إلى شخصية افتراضية أخرى. تعيد نتيجة `TrySetContent`. لا تتوفّر إلا في صنف اللعبة. |
 | `SetGuid(string)` | دالة قديمة تستدعي `TrySetGuid` من دون إعادة نتيجتها. |
 
-:::tip[Details page rate limit]
-يمكن فتح صفحة التفاصيل من بطاقة مرة واحدة على الأكثر كل ثلاث ثوانٍ. ينطبق الحدّ على جميع البطاقات والعلامات مجتمعةً.
+:::tip[حدّ معدل فتح صفحة التفاصيل]
+يمكن فتح صفحة التفاصيل من بطاقة عرض مرة واحدة على الأكثر كل ثلاث ثوانٍ، وهو حدّ مشترك بين جميع بطاقات العرض والعلامات.
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Content Placard](cvr-content-placard) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
+تشمل المكوّنات ذات الصلة [CVR Content Placard](cvr-content-placard) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAvatarPickupMarker` في `Assembly-CSharp.dll` والنوع `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` في `Assembly-CSharp-Editor.dll`.
+تعريف النوع `ABI.CCK.Components.CVRAvatarPickupMarker` في تجميعة `Assembly-CSharp.dll`، وتعريف النوع `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` في تجميعة `Assembly-CSharp-Editor.dll`.

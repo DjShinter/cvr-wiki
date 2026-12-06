@@ -1,14 +1,14 @@
 ---
-title: Architecture
-description: Comment CVR intègre Wasmtime, répartit les liaisons hôtes entre un éditeur de liens pour les mondes et un autre pour les props, et utilise un Store par racine de contenu.
+title: Architecture de l’environnement WASM
+description: Intégration de Wasmtime dans CVR, répartition des liaisons hôtes entre les éditeurs de liens des mondes et des props, et utilisation d’un Store par racine de contenu.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-À chaque session, CVR crée un `Engine` Wasmtime partagé et deux `Linker`, l’un pour les mondes et l’autre pour les props. Les instances des modules de monde utilisent le premier. Celles des props et des avatars utilisent le second, qui contient les mêmes imports, à l’exception de ceux réservés aux mondes. Chaque racine de contenu qui porte un module compilé dispose de son propre `Store` et de sa propre `Instance`. Wasmtime utilise des époques pour interrompre les appels qui dépassent leur budget de calcul en millisecondes. Consultez cette page pour comprendre pourquoi un appel se comporte différemment dans un prop et dans un monde, ou ce que représente une référence d’objet.
+Au début de chaque session, CVR crée un `Engine` Wasmtime commun et deux `Linker`. Les modules sont instanciés avec l’éditeur de liens des mondes ou, pour les props et les avatars, avec celui des props, qui reprend les mêmes imports à l’exception de ceux réservés aux mondes. Chaque racine de contenu qui porte un module compilé dispose de son propre `Store` et de sa propre `Instance`. Lorsqu’un appel dépasse son budget de calcul, exprimé en millisecondes, Wasmtime l’interrompt au moyen de son mécanisme d’époques. Cette architecture explique pourquoi un appel peut se comporter différemment dans un prop et dans un monde, et comment les références aux objets sont représentées.
 
-## Couches
+## Couches de l’environnement d’exécution [#layers]
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,9 @@ flowchart LR
 | Éditeurs de liens des mondes et des props | `BindingManager.BindWorld` et `BindingManager.BindProp` y enregistrent les liaisons. Les mondes utilisent le premier, les props et les avatars utilisent le second. |
 | `WasmManager` | Les objets `Config` et `Engine` partagés, accessibles via l’enveloppe `CVR.Wasmtime`. |
 
-## Objets partagés de WasmManager
+## Objets partagés de WasmManager [#shared-objects-wasmmanager]
 
-`WasmManager` gère les objets Wasmtime que tout le processus partage.
+`WasmManager` gère les objets Wasmtime communs à l’ensemble du processus.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +38,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-`Awake()` crée la `Config` en activant l’interruption par époque, les types référence, les valeurs de retour multiples, les opérations de mémoire en bloc, les informations de débogage, SIMD et les exceptions WASM. La prise en charge des threads WASM reste désactivée. La méthode crée ensuite l’`Engine` et les deux éditeurs de liens, enregistre la table des exceptions (`BindingManager.Initialize`), configure les liaisons de chacun et lance le thread `WasmEpochTimer` en arrière-plan. Sur Windows, elle règle aussi la résolution du minuteur système à 1 ms pour mesurer précisément le budget de calcul.
+`Awake()` construit la `Config` en activant l’interruption par époque, les types référence, les valeurs de retour multiples, les opérations de mémoire en bloc, les informations de débogage, SIMD et les exceptions WASM. La prise en charge des threads WASM reste désactivée. La méthode crée ensuite l’`Engine` et les deux éditeurs de liens, puis enregistre la table des exceptions (`BindingManager.Initialize`) et les liaisons de chaque éditeur de liens avant de démarrer le thread `WasmEpochTimer` en arrière-plan. Sous Windows, elle règle aussi la résolution du minuteur système à 1 ms pour mesurer précisément le temps écoulé.
 
-L’enveloppe de Wasmtime est l’assembly `CVR.Wasmtime` de CVR (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`). Les environnements d’exécution natifs pour `win-x64` et `android-aarch64` se trouvent dans `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Les anciennes versions du CCK fournissaient le package `Wasmtime.Dotnet` 34.0.2.
+CVR fournit sa propre enveloppe de Wasmtime dans l’assembly `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`). Les environnements d’exécution natifs pour `win-x64` et `android-aarch64` se trouvent sous `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Les anciennes versions du CCK fournissaient le package `Wasmtime.Dotnet` 34.0.2.
 
-## Éditeurs de liens des mondes et des props
+## Éditeurs de liens des mondes et des props [#two-linkers-world-and-prop]
 
-`WasmScripting.BindingManager` enregistre les liaisons dans les deux éditeurs de liens. Le CCK contient la même classe.
+La classe `WasmScripting.BindingManager`, également fournie avec le CCK, enregistre les liaisons dans les deux éditeurs de liens.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,9 +61,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` se limite aux mêmes implémentations vides, à `RegisterBindings.RegisterProp` et à `BindManualShared`. C’est `BindManualShared` qui fournit `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` et les API de CVR communes aux deux éditeurs de liens. Il s’agit de Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop et des fonctions utilitaires de WasmUtils.
+`BindProp` se limite aux mêmes implémentations vides et aux appels à `RegisterBindings.RegisterProp` et à `BindManualShared`. Les liaisons enregistrées par `BindManualShared` couvrent `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` ainsi que les API de CVR communes aux deux éditeurs de liens, à savoir Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop et les fonctions utilitaires de WasmUtils.
 
-`WasmScriptingBridge` choisit l’éditeur de liens qu’utilise chaque machine virtuelle.
+`WasmScriptingBridge` détermine l’éditeur de liens à utiliser pour chaque machine virtuelle.
 
 | Contenu | Chargement | Éditeur de liens |
 | --- | --- | --- |
@@ -71,9 +71,9 @@ public static void BindWorld(Linker linker) {
 | Prop | `SetupWasmOnGameObject` (tâche de chargement du contenu) | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` (tâche de chargement du contenu) | `WasmManager.PropLinker` |
 
-Le mode de test du CCK dans l’éditeur fait le même choix à partir de `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+En mode de test dans l’éditeur, le CCK choisit lui aussi l’éditeur de liens d’après `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
-### Liaisons réservées aux mondes
+### Liaisons réservées aux mondes [#what-only-the-world-linker-has]
 
 | Groupe | Membres |
 | --- | --- |
@@ -83,41 +83,41 @@ Le mode de test du CCK dans l’éditeur fait le même choix à partir de `CVRAs
 | Rendu direct | `Camera.Render*`, tampons de commandes des caméras, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` / `GetData`. |
 | API de CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-Pour les listes par type, consultez les pages [Liaisons disponibles](api/bindings-surface.mdx) et [API UnityEngine disponible](api/unity-surface.md).
+Consultez les pages [Liaisons disponibles](api/bindings-surface.mdx) et [API UnityEngine disponible](api/unity-surface.md) pour le détail par type.
 
-Un module de prop ou d’avatar qui importe une fonction réservée aux mondes passe quand même l’édition de liens. `WasmVM.FillNonLinkedWithEmptyStubs` remplace chaque import de fonction non résolu par une implémentation vide qui met les résultats à zéro. L’appel reste sans effet et renvoie `0`, `false` ou `default`. Lorsqu’un appel doit renvoyer un objet, il renvoie la référence `0`. Comme seul `-1` représente la référence nulle, le module crée une enveloppe d’objet non nulle. C’est pourquoi, dans un prop, un appel réservé aux mondes peut vous renvoyer un objet qui ne provoquera une erreur qu’au moment où vous l’utiliserez.
+Un module de prop ou d’avatar qui importe une fonction réservée aux mondes peut tout de même être lié, car `WasmVM.FillNonLinkedWithEmptyStubs` associe chaque import de fonction non résolu à une implémentation vide qui met ses résultats à zéro. L’appel reste alors sans effet et renvoie `0`, `false` ou `default`. Lorsqu’un objet est attendu en retour, la fonction fournit la référence `0`, à partir de laquelle le module crée une enveloppe d’objet non nulle puisque seul `-1` représente la référence nulle. Dans un prop, un appel réservé aux mondes peut donc produire un objet qui ne provoquera une erreur qu’à l’usage.
 
-## Liaisons générées et liaisons écrites à la main
+## Liaisons générées et liaisons écrites à la main [#generated-and-hand-written-bindings]
 
-Les liaisons Unity générées se trouvent dans `WasmScripting.Bindings.<Namespace>`, à raison d’une classe par type, dans le fichier `Assembly-CSharp.dll` du jeu et du CCK. C’est le cas de `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` et `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Chaque classe comporte une méthode `BindWorld` et une méthode `BindProp`. `WasmScripting.Bindings.RegisterBindings` appelle l’une ou l’autre pour chaque type.
+Le jeu et le CCK disposent tous deux de liaisons Unity générées dans l’espace de noms `WasmScripting.Bindings.<Namespace>`, dans `Assembly-CSharp.dll`, à raison d’une classe par type. Parmi ces classes figurent `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` et `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Chaque classe définit les méthodes `BindWorld` et `BindProp`, dont `WasmScripting.Bindings.RegisterBindings` appelle l’une ou l’autre pour chaque type.
 
-Les appels qui nécessitent une conversion particulière des données ou des restrictions supplémentaires passent par des liaisons écrites à la main, dans les classes de `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Toutes les liaisons CVR sont écrites à la main (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` et les autres). Le CCK en contient une copie.
+Les appels qui nécessitent une conversion particulière des données ou des restrictions d’accès spécifiques passent par des liaisons écrites à la main. Ces liaisons sont définies dans l’espace de noms `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Les liaisons de CVR sont toutes écrites à la main (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` et les autres) et le CCK contient les mêmes classes.
 
-Les appels Unity qui demandent des précautions passent par des garde-fous (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) qui bornent et valident leurs arguments. La [section sur les garde-fous de la page Limites](limits.md#guards) les répertorie.
+Pour les appels Unity les plus sensibles, des garde-fous (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) vérifient les arguments et bornent leurs valeurs. La [section sur les garde-fous de la page Limites](limits.md#guards) recense ces classes.
 
-Les anciennes versions du jeu enregistraient aussi `Legacy2022Links`, une classe de liaison pour la compatibilité avec Unity 2022, dans les deux éditeurs de liens. Dans la version actuelle, les anciens noms d’import correspondent à des implémentations vides. La page [API non exposées](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds) les répertorie.
+Les anciens builds ajoutaient aux deux éditeurs de liens `Legacy2022Links`, une classe de liaison qui assurait la compatibilité avec Unity 2022. Depuis que le build actuel du jeu a cessé de l’enregistrer, les anciens noms d’import correspondent à des implémentations vides. Leur liste figure dans la page [API non exposées](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-Les noms d’import suivent le modèle `<Type>_<kind>_<Member>_<overload>`, comme `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` et `GameObject_ctor_2`. Les API de CVR utilisent le module d’importation `CVR` (`Player_fn_GetUserId_1`). Les API Unity utilisent un module du même nom que leur espace de noms (`UnityEngine`, `TMPro`, etc.).
+Le nom des imports suit le modèle `<Type>_<kind>_<Member>_<overload>`, comme dans `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` et `GameObject_ctor_2`. Les API de CVR passent par le module d’importation `CVR` (`Player_fn_GetUserId_1`), tandis que celles de Unity passent par un module qui porte le nom de leur espace de noms (`UnityEngine`, `TMPro`, etc.).
 
-## Environnement d’exécution par racine de contenu avec WasmVM
+## Environnement d’exécution par racine de contenu avec WasmVM [#per-root-runtime-wasmvm]
 
-Chaque racine qui porte un `WasmVMAnchor` reçoit un composant `WasmVM` (`WasmVM`). La machine virtuelle possède un `Module`, chargé depuis le cache sur disque si l’empreinte des octets du module correspond, et un `Store` créé à partir de l’`Engine` partagé. Elle possède également l’`Instance` créée par `linker.Instantiate(store, module)` et un `VMData` qui contient le `WasmAccessManager`, la `memory` du module invité, les exports `scripting_alloc` et `scripting_raise_exception` du module invité et une référence à la machine virtuelle.
+Chaque racine dotée d’un `WasmVMAnchor` reçoit un composant `WasmVM`. Cette instance de `WasmVM` gère un `Module`, chargé depuis le cache sur disque si l’empreinte des octets du module correspond, et un `Store` créé à partir de l’`Engine` partagé. Elle conserve aussi l’`Instance` créée par `linker.Instantiate(store, module)` et les données `VMData`, qui regroupent le `WasmAccessManager`, la mémoire `memory` du module invité, ses fonctions exportées `scripting_alloc` et `scripting_raise_exception`, ainsi qu’une référence à la machine virtuelle elle-même.
 
-`VMData.Current` est une variable statique propre à chaque thread. Chaque liaison la lit et la machine virtuelle la renseigne avant chaque appel au module invité. Une liaison appelée hors du thread principal lève `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
+La machine virtuelle renseigne `VMData.Current` avant chaque appel au module invité. Toutes les liaisons lisent cette variable statique, dont la valeur est propre à chaque thread. Une liaison appelée hors du thread principal lève une exception `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
 
-## Préemption
+## Interruption des appels par époque [#preemption]
 
-`WasmVM.StartEpochTimer` calcule un budget en millisecondes à partir de la réserve de calcul de la machine virtuelle, puis appelle `WasmManager.StartEpochTimer(store, budgetMs)`. Cet appel fixe à 1 l’échéance en époques du Store et réveille le thread du minuteur. Si l’appel au module invité est toujours en cours quand le budget est épuisé, le thread appelle `Engine.IncrementEpoch()` et Wasmtime interrompt l’exécution du module avec une erreur. Les mondes disposent d’une réserve plus grande que les props et les avatars. Consultez les valeurs dans la [section sur le budget de calcul de la page Limites](limits.md#compute-budget).
+`WasmVM.StartEpochTimer` calcule, en millisecondes, le budget disponible d’après la réserve de calcul de la machine virtuelle, puis appelle `WasmManager.StartEpochTimer(store, budgetMs)`, qui fixe à 1 l’échéance en époques du Store et réveille le thread du minuteur. Si le module invité est encore en cours d’exécution à l’expiration du budget, le thread appelle `Engine.IncrementEpoch()` et Wasmtime interrompt le module avec une erreur. La réserve de calcul est plus importante pour les mondes que pour les props et les avatars. Les valeurs figurent dans la [section sur le budget de calcul de la page Limites](limits.md#compute-budget).
 
-## Références d’objets
+## Références aux objets hôtes [#object-handles]
 
-Les objets hôtes traversent l’ABI sous forme de références sur 64 bits générées par `WasmAccessManager`. Les 32 bits de poids faible contiennent l’indice d’un emplacement, les 32 bits de poids fort contiennent une version, et `-1` représente la référence nulle. Chaque emplacement conserve aussi la portée de l’objet (`Self`, `ExternalContent`, etc.) au moment où il a été placé dans une enveloppe. Si vous utilisez la référence d’un objet détruit ou remplacé, l’appel lève `WasmInvalidHandleException` ("Handle ... is stale").
+Pour franchir l’ABI, les objets hôtes sont représentés par des références sur 64 bits que construit `WasmAccessManager`. Les 32 bits de poids faible donnent l’indice d’un emplacement et les 32 bits de poids fort indiquent une version. La valeur `-1` représente la référence nulle. Chaque emplacement mémorise également la portée de l’objet (`Self`, `ExternalContent`, etc.) au moment où l’enveloppe est créée. Tout appel qui utilise la référence d’un objet détruit ou remplacé lève une exception `WasmInvalidHandleException` (« Handle ... is stale »).
 
-## Étapes de la compilation
+## Étapes de la compilation [#build-time-summary]
 
-Quand vous compilez avec le CCK, `WasmBuildProcessor` recense tous les `WasmBehaviour` et les scripts répertoriés dans `CCKWasmProjectDescriptor`. Il génère `WasmModule.csproj`, lance `dotnet publish` et stocke `Assets/WasmModule.wasm` sur le `WasmVMAnchor` de la racine. La page [Chaîne de compilation](build-pipeline.md) détaille chaque étape.
+Lors d’une compilation avec le CCK, `WasmBuildProcessor` rassemble tous les `WasmBehaviour` et les scripts répertoriés dans `CCKWasmProjectDescriptor`, puis génère `WasmModule.csproj`, lance `dotnet publish` et stocke `Assets/WasmModule.wasm` sur le composant `WasmVMAnchor` de la racine. Chaque étape est détaillée dans la page [Chaîne de compilation](build-pipeline.md).
 
-## Source
+## Source [#source]
 
 | Type | Rôle |
 | --- | --- |
@@ -128,6 +128,6 @@ Quand vous compilez avec le CCK, `WasmBuildProcessor` recense tous les `WasmBeha
 | `WasmAccessManager` | Table des références et résolution de la portée. |
 | `WasmScriptingBridge` | Choix de l’éditeur de liens selon le type de contenu. |
 
-## Voir aussi
+## Pages associées [#related]
 
-La page [Cycle de vie à l’exécution](runtime-lifecycle.md) suit un module du chargement au déchargement. La page [Autorisations](permissions.md) explique les contrôles de propriétaire et de portée effectués dans chaque liaison. La page [Limites](limits.md) présente le budget de calcul, les garde-fous et les quotas.
+La page [Cycle de vie à l’exécution](runtime-lifecycle.md) suit le module depuis son chargement jusqu’à la libération de ses ressources. La page [Autorisations](permissions.md) détaille les contrôles de propriétaire et de portée effectués dans chaque liaison, et la page [Limites](limits.md) présente les budgets de calcul, les garde-fous et les quotas.

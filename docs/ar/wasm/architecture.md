@@ -1,14 +1,16 @@
 ---
 title: بنية WASM
-description: كيف يضمّن CVR بيئة Wasmtime، ويوزّع الربط بالمضيف بين رابط العوالم ورابط العناصر القابلة للاستدعاء، ويشغّل Store لكل كائن جذري للمحتوى.
+description: دمج Wasmtime في ChilloutVR، وتوزيع الربط بالمضيف بين أداة ربط العوالم وأداة ربط العناصر القابلة للاستدعاء، وتخصيص Store مستقل لكل جذر محتوى.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-في كل جلسة، ينشئ CVR كائن `Engine` مشتركًا من Wasmtime وكائنَي `Linker`، أحدهما للعوالم والآخر للعناصر القابلة للاستدعاء. تُنشأ مثيلات العوالم باستخدام رابط العوالم. وتُنشأ مثيلات العناصر القابلة للاستدعاء والشخصيات الافتراضية باستخدام رابط العناصر القابلة للاستدعاء، الذي يتضمّن الربط نفسه باستثناء الاستيرادات المخصّصة للعوالم. لكل كائن جذري للمحتوى يحمل وحدة مصرّفة كائنان خاصان به، هما `Store` و`Instance`. وإذا تجاوز الاستدعاء ميزانية الحوسبة المحدّدة له بالملّي ثانية، توقفه Wasmtime باستخدام عدّاد الحِقب. راجع هذه الصفحة إذا أردت أن تعرف لماذا يختلف سلوك استدعاء بين عنصر قابل للاستدعاء وعالم، أو كيف يمثّل المرجع كائنًا.
+تنشئ ChilloutVR في كل جلسة كائن `Engine` واحدًا مشتركًا من Wasmtime وكائنَي `Linker`. تستخدم اللعبة أداة ربط العوالم لإنشاء مثيلات وحدات العوالم، وأداة ربط العناصر القابلة للاستدعاء لإنشاء مثيلات وحدات الأفاتارات والعناصر القابلة للاستدعاء. وتوفّر الأداة الثانية الربط نفسه باستثناء الاستيرادات المخصّصة للعوالم.
 
-## الطبقات
+تخصّص اللعبة كائنَي `Store` و`Instance` لكل جذر محتوى يحمل وحدة مصرّفة، ويوقف Wasmtime الاستدعاء بعدّاد الحِقب إذا تجاوز ميزانية الحوسبة المحدّدة له بالملّي ثانية. وتوضّح هذه الصفحة كيف يؤثّر اختيار أداة الربط في سلوك الاستدعاءات في العوالم والعناصر القابلة للاستدعاء، وكيف يمثّل المرجع كائنًا في هذه البنية.
+
+## طبقات البنية [#layers]
 
 ```mermaid
 flowchart LR
@@ -27,9 +29,9 @@ flowchart LR
 | رابط العوالم ورابط العناصر القابلة للاستدعاء | يملؤهما `BindingManager.BindWorld` و`BindingManager.BindProp`. تستخدم العوالم الأول، وتستخدم العناصر القابلة للاستدعاء والشخصيات الافتراضية الثاني. |
 | `WasmManager` | الكائنان المشتركان `Config` و`Engine`، عبر الغلاف `CVR.Wasmtime`. |
 
-## الكائنات المشتركة في WasmManager
+## كائنات WasmManager المشتركة [#shared-objects-wasmmanager]
 
-يملك `WasmManager` كائنات Wasmtime التي تتشاركها العملية بأكملها.
+يدير `WasmManager` كائنات Wasmtime المشتركة على مستوى عملية اللعبة.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +40,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-ينشئ `Awake()` الكائن `Config` ويفعّل المقاطعة بعدّاد الحِقب وأنواع المراجع وإرجاع قيم متعدّدة وعمليات الذاكرة الكتلية ومعلومات تنقيح الأخطاء وSIMD واستثناءات WASM. وتظلّ خيوط تنفيذ WASM معطّلة دائمًا. ثم ينشئ `Engine` والرابطين، ويسجّل جدول الاستثناءات (`BindingManager.Initialize`)، ويملأ كل رابط بعمليات الربط، ويشغّل `WasmEpochTimer` في خيط تنفيذ يعمل في الخلفية. وفي Windows يرفع أيضًا دقّة مؤقّت النظام إلى 1 ملّي ثانية ليحسب المؤقّت ميزانية الحوسبة بدقّة.
+يُعِدّ `Awake()` الكائن `Config` بحيث يفعّل المقاطعة بعدّاد الحِقب، وأنواع المراجع، وإرجاع قيم متعدّدة، وعمليات الذاكرة الكتلية، ومعلومات تنقيح الأخطاء، وSIMD، واستثناءات WASM، فيما تظلّ ميزة خيوط تنفيذ WASM معطّلة دائمًا. ثم ينشئ `Engine` وأداتَي الربط، ويسجّل جدول الاستثناءات (`BindingManager.Initialize`)، ويجهّز الأداتين بالربط اللازم، ويشغّل `WasmEpochTimer` في خيط تنفيذ في الخلفية. وعلى Windows، يضبط دقّة مؤقّت النظام على 1 ملّي ثانية كي يتمكّن المؤقّت من قياس الوقت المتاح بدقّة.
 
-غلاف Wasmtime هو التجميعة `CVR.Wasmtime` الخاصة بـ CVR (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`)، مع بيئتي تشغيل أصليتين للمنصتين `win-x64` و`android-aarch64` في `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. وكانت إصدارات CCK الأقدم تأتي بحزمة `Wasmtime.Dotnet` 34.0.2 بدلًا منها.
+تغلّف ChilloutVR مكتبة Wasmtime في تجميعتها `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`)، وتوفّر بيئتَي تشغيل أصليتين للمنصّتَين `win-x64` و`android-aarch64` في `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. وكانت إصدارات CCK الأقدم تتضمّن حزمة `Wasmtime.Dotnet` بالإصدار 34.0.2 بدلًا من هذه التجميعة.
 
-## رابط للعوالم ورابط للعناصر القابلة للاستدعاء
+## أداتا ربط العوالم والعناصر القابلة للاستدعاء [#two-linkers-world-and-prop]
 
-يملأ `WasmScripting.BindingManager` الرابطين، ويتضمّن CCK الصنف نفسه.
+يتولّى `WasmScripting.BindingManager` تسجيل الربط في الأداتين، ويأتي الصنف نفسه ضمن CCK.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,9 +63,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-لا يشغّل `BindProp` سوى التنفيذات الصورية نفسها و`RegisterBindings.RegisterProp` و`BindManualShared`. يتولّى `BindManualShared` ربط `Debug.Log*` و`Object.Destroy*` و`GameObject.GetComponent*` وواجهات CVR المشتركة بين الرابطين. وواجهات CVR المشتركة هي Player وAvatar وAvatarPoint وLocalPlayer وLocalPlayer.CharacterController وNetworking وPortal وProp والدوال المساعدة في WasmUtils.
+يقتصر عمل `BindProp` على تسجيل التنفيذات الصورية نفسها واستدعاء `RegisterBindings.RegisterProp` و`BindManualShared`. ويسجّل `BindManualShared` في كلتا الأداتين ربط `Debug.Log*` و`Object.Destroy*` و`GameObject.GetComponent*`، إلى جانب واجهات CVR المشتركة، وهي Player وAvatar وAvatarPoint وLocalPlayer وLocalPlayer.CharacterController وNetworking وPortal وProp والدوال المساعدة في WasmUtils.
 
-يحدّد `WasmScriptingBridge` الرابط الذي تستخدمه الآلة الافتراضية.
+يختار `WasmScriptingBridge` أداة الربط التي تستخدمها الآلة الافتراضية بحسب نوع المحتوى.
 
 | المحتوى | آلية التحميل | الرابط |
 | --- | --- | --- |
@@ -71,9 +73,9 @@ public static void BindWorld(Linker linker) {
 | عنصر قابل للاستدعاء | `SetupWasmOnGameObject` (مهمّة تحميل المحتوى) | `WasmManager.PropLinker` |
 | شخصية افتراضية | `SetupWasmOnGameObject` (مهمّة تحميل المحتوى) | `WasmManager.PropLinker` |
 
-يعتمد وضع الاختبار في محرّر CCK على `CVRAssetInfo.type` لاختيار الرابط بالطريقة نفسها (`WasmScripting.WasmVM`).
+وفي وضع الاختبار داخل محرّر CCK، يُتّخذ القرار نفسه استنادًا إلى `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
-### ما يقتصر على رابط العوالم
+### الواجهات المخصّصة لأداة ربط العوالم [#what-only-the-world-linker-has]
 
 | الفئة | الأعضاء |
 | --- | --- |
@@ -83,41 +85,41 @@ public static void BindWorld(Linker linker) {
 | التصيير المباشر | `Camera.Render*` ومخازن أوامر الكاميرا و`ReflectionProbe.RenderProbe` و`Texture2D.ReadPixels` و`GraphicsBuffer.SetData` و`GetData`. |
 | واجهات CVR البرمجية | `World` و`WorldSettings` و`WorldPermissions` و`FileStorage`. |
 
-تجد قوائم الأعضاء لكل نوع في [الأنواع والأعضاء المربوطة](api/bindings-surface.mdx) و[الواجهات المربوطة من UnityEngine](api/unity-surface.md).
+ترد قوائم الأعضاء بحسب النوع في صفحتَي [الأنواع والأعضاء المربوطة](api/bindings-surface.mdx) و[الواجهات المربوطة من UnityEngine](api/unity-surface.md).
 
-تُربط وحدة العنصر القابل للاستدعاء أو الشخصية الافتراضية حتى إن استوردت دالة مخصّصة للعوالم. يعرّف `WasmVM.FillNonLinkedWithEmptyStubs` كل استيراد لدالة لم يجد له الرابط تعريفًا على أنه تنفيذ صوري يصفّر النتائج. لا يُحدث الاستدعاء أي أثر ويعيد `0` أو `false` أو `default`. وإذا كان يُرجع كائنًا، فالنتيجة هي المرجع `0`. وبما أن `-1` وحده يدلّ على المرجع الفارغ، تغلّف الوحدة المرجع على أنه كائن غير فارغ. لذلك قد يعيد استدعاء مخصّص للعوالم من عنصر قابل للاستدعاء كائنًا لا يتّضح خلله إلا عند استخدامه لاحقًا.
+ينجح ربط وحدة الأفاتار أو العنصر القابل للاستدعاء حتى إذا استوردت دالة مخصّصة للعوالم، لأن `WasmVM.FillNonLinkedWithEmptyStubs` يوفّر لكل استيراد دالة تعذّر ربطه تنفيذًا صوريًا يصفّر النتائج. ويُعاد عند استدعاء هذا التنفيذ `0` أو `false` أو `default` من دون أن يحدث أي أثر. وإذا كانت الدالة تُرجع كائنًا، تتلقّى الوحدة المرجع `0` وتغلّفه على أنه كائن غير فارغ، لأن `-1` وحده يدلّ على المرجع الفارغ. وهكذا قد يبدو أن استدعاء دالة مخصّصة للعوالم من عنصر قابل للاستدعاء أعاد كائنًا صالحًا، ثم يفشل استخدامه لاحقًا.
 
-## الربط المولّد والمكتوب يدويًا
+## الربط المولّد والمكتوب يدويًا [#generated-and-hand-written-bindings]
 
-يُولَّد ربط Unity في صنف واحد لكل نوع في نطاق الأسماء `WasmScripting.Bindings.<Namespace>` ضمن `Assembly-CSharp.dll` في اللعبة وCCK. من أمثلتها `WasmScripting.Bindings.UnityEngine.TransformLinks` و`WasmScripting.Bindings.UnityEngine.UI.ImageLinks` و`WasmScripting.Bindings.TMPro.TMP_TextLinks` و`WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. لكل صنف دالتان هما `BindWorld` و`BindProp`، ويستدعي `WasmScripting.Bindings.RegisterBindings` إحداهما لكل نوع.
+لكل نوع مربوط من Unity صنف ربط مولّد في نطاق الأسماء `WasmScripting.Bindings.<Namespace>` ضمن `Assembly-CSharp.dll` في كلٍّ من اللعبة وCCK. ومن هذه الأصناف `WasmScripting.Bindings.UnityEngine.TransformLinks` و`WasmScripting.Bindings.UnityEngine.UI.ImageLinks` و`WasmScripting.Bindings.TMPro.TMP_TextLinks` و`WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. ويعرّف كل صنف الدالتين `BindWorld` و`BindProp`، فيستدعي `WasmScripting.Bindings.RegisterBindings` الدالة المناسبة لكل نوع.
 
-الاستدعاءات التي تتطلّب تهيئة خاصة للبيانات عند نقلها أو شروطًا إضافية للسماح بها لها ربط يدوي في أصناف `WasmScripting.Bindings.Manual` (`DebugLinks` و`ObjectLinks` و`GameObjectLinks` و`GraphicsBufferLinks`). وكل ربط CVR مكتوب يدويًا (`WasmScripting.PlayerBindings` و`PropBindings` و`WorldBindings` وغيرها)، وله نسخ مطابقة في CCK.
+عندما يتطلّب الاستدعاء تهيئة البيانات للنقل بطريقة خاصة أو يخضع لشروط إضافية، يتولّى ربطه أحد الأصناف المكتوبة يدويًا في `WasmScripting.Bindings.Manual` (`DebugLinks` و`ObjectLinks` و`GameObjectLinks` و`GraphicsBufferLinks`). وكذلك تُكتب أصناف ربط CVR كلّها يدويًا (`WasmScripting.PlayerBindings` و`PropBindings` و`WorldBindings` وغيرها)، ويضمّ CCK نسخًا مطابقة منها.
 
-تمرّ استدعاءات Unity التي تتطلّب احتياطًا إضافيًا عبر أصناف تضبط الوسائط (`WasmEngineGuards` و`WasmGlobalStateGuards` و`WasmShaderGuards` و`WasmTextureGuards` و`WasmInputGate`). تتحقّق هذه الأصناف من صلاحية الوسائط وتحصر قيمها ضمن نطاقات محدّدة. تجدها في [قسم ضوابط الوسائط في صفحة الحدود](limits.md#guards).
+تمرّ استدعاءات Unity التي تتطلّب قيودًا إضافية عبر أصناف ضوابط الوسائط (`WasmEngineGuards` و`WasmGlobalStateGuards` و`WasmShaderGuards` و`WasmTextureGuards` و`WasmInputGate`)، فتتحقّق هذه الأصناف من صلاحية الوسائط وتحصر قيمها ضمن الحدود المقرّرة. وترد قائمتها في [قسم ضوابط الوسائط في صفحة الحدود](limits.md#guards).
 
-كانت البنى السابقة تسجّل أيضًا صنف الربط `Legacy2022Links` للتوافق مع Unity 2022 في كلا الرابطين. أوقفت بنية اللعبة الحالية تسجيله، فأصبحت أسماء الاستيراد القديمة هذه تشير إلى تنفيذات صورية فارغة. تسردها صفحة [الواجهات غير المتاحة](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+كانت نسخ اللعبة السابقة تسجّل صنف الربط `Legacy2022Links` في كلتا الأداتين للتوافق مع Unity 2022. ومع توقّف النسخة الحالية عن تسجيله، أصبحت أسماء الاستيراد القديمة تقابل تنفيذات صورية فارغة. وتسرد هذه الأسماء صفحة [الواجهات غير المتاحة](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-تتبع أسماء الاستيراد النمط `<Type>_<kind>_<Member>_<overload>`، مثل `Transform_get_position_1` و`Transform_set_position_1` و`Transform_fn_Find_1` و`GameObject_ctor_2`. تستخدم واجهات CVR وحدة الاستيراد `CVR` (`Player_fn_GetUserId_1`)، وتستخدم واجهات Unity وحدة تحمل اسم نطاق أسمائها (`UnityEngine` و`TMPro` وغيرهما).
+تأتي أسماء الاستيراد على صيغة `<Type>_<kind>_<Member>_<overload>`، كما في `Transform_get_position_1` و`Transform_set_position_1` و`Transform_fn_Find_1` و`GameObject_ctor_2`. وتندرج استيرادات واجهات CVR ضمن الوحدة `CVR` (`Player_fn_GetUserId_1`)، أما استيرادات واجهات Unity فتندرج ضمن وحدات تحمل أسماء نطاقاتها (`UnityEngine` و`TMPro` وغيرهما).
 
-## بيئة التشغيل لكل كائن جذري في WasmVM
+## بيئة تشغيل WasmVM لكل جذر محتوى [#per-root-runtime-wasmvm]
 
-يحصل كل كائن جذري يحمل `WasmVMAnchor` على مكوّن `WasmVM` واحد (`WasmVM`). تملك الآلة الافتراضية كائن `Module`، وتحمّله من ذاكرة التخزين المؤقّت على القرص إذا تطابقت قيمة تجزئة بايتات الوحدة. وتملك أيضًا كائن `Store` يُنشأ على `Engine` المشترك، وكائن `Instance` الناتج عن `linker.Instantiate(store, module)`، وكائن `VMData` الذي يحتفظ بـ `WasmAccessManager` وذاكرة الضيف `memory` وتصديرَي الضيف `scripting_alloc` و`scripting_raise_exception` ومرجع يعود إلى الآلة الافتراضية.
+يُضاف إلى كل جذر محتوى يحمل `WasmVMAnchor` مكوّن `WasmVM` واحد (من النوع `WasmVM`). وتملك الآلة الافتراضية كائن `Module`، الذي تحمّله من المخزن المؤقّت على القرص عند تطابق قيمة تجزئة بايتات الوحدة، وكائن `Store` ينشأ على `Engine` المشترك، وكائن `Instance` ينشئه `linker.Instantiate(store, module)`. وتملك أيضًا كائن `VMData` الذي يحتفظ بـ `WasmAccessManager`، وذاكرة الوحدة الضيفة `memory`، وتصديرَيها `scripting_alloc` و`scripting_raise_exception`، ومرجع إلى الآلة الافتراضية نفسها.
 
-`VMData.Current` حقل على مستوى النوع له قيمة مستقلّة لكل خيط تنفيذ. تقرأه كل دالة ربط، وتضبطه الآلة الافتراضية قبل كل استدعاء للضيف. يطرح الربط `InvalidOperationException` إذا شُغّل خارج خيط التنفيذ الرئيسي (`WasmBindingUtils.ThrowIfNotMainThread`).
+تضبط الآلة الافتراضية `VMData.Current` قبل كل استدعاء للوحدة الضيفة. وهو حقل على مستوى النوع له قيمة مستقلّة لكل خيط تنفيذ، وتقرأه كل دالة ربط. وإذا جرى استدعاء دالة ربط خارج خيط التنفيذ الرئيسي، فإنها تطرح `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
 
-## إيقاف التنفيذ عند نفاد الميزانية
+## إيقاف التنفيذ عند نفاد الميزانية [#preemption]
 
-يحسب `WasmVM.StartEpochTimer` ميزانية بالملّي ثانية من رصيد الحوسبة المخصّص للآلة الافتراضية، ثم يستدعي `WasmManager.StartEpochTimer(store, budgetMs)`، فيضبط حدّ الحِقبة للمخزن على 1 ويوقظ خيط المؤقّت. إذا ظلّ استدعاء الضيف جاريًا عند نفاد الميزانية، يستدعي الخيط `Engine.IncrementEpoch()` فيتوقّف تنفيذ الضيف بخطأ WASM. تحصل العوالم على رصيد أكبر من العناصر القابلة للاستدعاء والشخصيات الافتراضية. تجد الأرقام في [قسم ميزانية الحوسبة في صفحة الحدود](limits.md#compute-budget).
+يحسب `WasmVM.StartEpochTimer` الميزانية بالملّي ثانية استنادًا إلى رصيد الحوسبة الخاص بالآلة الافتراضية، ثم يستدعي `WasmManager.StartEpochTimer(store, budgetMs)` لضبط حدّ الحِقبة في المخزن على 1 وإيقاظ خيط المؤقّت. وإذا كان استدعاء الوحدة الضيفة لا يزال جاريًا عند نفاد الميزانية، يستدعي الخيط `Engine.IncrementEpoch()`، فيتوقّف تنفيذ WASM قسرًا. وتُخصّص للعوالم أرصدة أكبر من أرصدة الأفاتارات والعناصر القابلة للاستدعاء، كما تبيّن القيم الواردة في [قسم ميزانية الحوسبة في صفحة الحدود](limits.md#compute-budget).
 
-## مراجع الكائنات
+## مراجع الكائنات [#object-handles]
 
-تعبر كائنات المضيف الواجهة الثنائية للتطبيقات على هيئة مراجع من 64 بت ينشئها `WasmAccessManager`. تمثّل البتات الـ32 الدنيا فهرس الخانة، وتمثّل البتات الـ32 العليا رقم الإصدار، ويشير `-1` إلى المرجع الفارغ. وتسجّل كل خانة أيضًا نطاق الكائن (`Self` أو `ExternalContent` أو غيرهما) كما كان حين غُلّف الكائن. إذا استخدمت مرجعًا لكائن أُتلف أو استُبدل، يفشل الاستدعاء بالاستثناء `WasmInvalidHandleException` ("Handle ... is stale").
+تُمثَّل كائنات المضيف عبر الواجهة الثنائية للتطبيقات بمراجع من 64 بت ينشئها `WasmAccessManager`. ويُرمَّز فهرس الخانة في البتات الـ32 الدنيا، ورقم الإصدار في البتات الـ32 العليا، في حين تدلّ القيمة `-1` على المرجع الفارغ. وتحتفظ كل خانة أيضًا بنطاق الكائن (`Self` أو `ExternalContent` أو غيرهما) عند تغليفه. فإذا أُتلف الكائن أو استُبدل، يفشل أي استدعاء يستخدم مرجعه ويطرح الاستثناء `WasmInvalidHandleException` ("Handle ... is stale").
 
-## ما يجري عند البناء
+## مراحل البناء [#build-time-summary]
 
-عند البناء باستخدام CCK، يجمع `WasmBuildProcessor` كل مكوّنات `WasmBehaviour` والنصوص المدرجة في `CCKWasmProjectDescriptor`، ويولّد `WasmModule.csproj`، ويشغّل `dotnet publish`، ثم يخزّن `Assets/WasmModule.wasm` في `WasmVMAnchor` على الكائن الجذري. تشرح صفحة [عملية البناء](build-pipeline.md) كل خطوة.
+أثناء البناء باستخدام CCK، يجمع `WasmBuildProcessor` جميع مكوّنات `WasmBehaviour` والنصوص البرمجية المدرجة في `CCKWasmProjectDescriptor`، ثم يولّد `WasmModule.csproj` ويشغّل `dotnet publish` ويضع الناتج `Assets/WasmModule.wasm` في `WasmVMAnchor` على جذر المحتوى. وتفصّل صفحة [عملية البناء](build-pipeline.md) هذه الخطوات.
 
-## المصدر
+## المصدر [#source]
 
 | النوع | دوره |
 | --- | --- |
@@ -128,6 +130,6 @@ public static void BindWorld(Linker linker) {
 | `WasmAccessManager` | جدول المراجع وتحديد النطاق. |
 | `WasmScriptingBridge` | اختيار الرابط حسب نوع المحتوى. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تتتبّع صفحة [دورة حياة الوحدة في وقت التشغيل](runtime-lifecycle.md) الوحدة من تحميلها إلى إنهائها. وتشرح صفحة [الأذونات](permissions.md) فحص المالك والنطاق داخل كل ربط. وتتناول صفحة [الحدود](limits.md) ميزانية الحوسبة وضوابط الوسائط والحصص.
+تعرض صفحة [دورة حياة الوحدة في وقت التشغيل](runtime-lifecycle.md) مراحل عمل الوحدة من التحميل حتى إنهاء التشغيل، وتوضّح صفحة [الأذونات](permissions.md) كيف يتحقّق الربط من المالك والنطاق. وترد ميزانية الحوسبة وضوابط الوسائط والحصص في صفحة [الحدود](limits.md).

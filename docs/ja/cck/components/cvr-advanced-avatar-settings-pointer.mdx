@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Advanced Avatar Settings のトリガー用の旧ポインターです。CVR Pointer の空のサブクラスで、Add Component メニューには表示されません。"
+description: "Advanced Avatar Settings のトリガーに使われていた旧式のポインターです。CVR Pointer を継承するだけのクラスで、Add Component メニューには表示されません。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-これは従来のポインターで、[CVR Pointer](cvr-pointer) の空のサブクラスです。既存のポインターは引き続き動作しますが、このコンポーネントは Add Component メニューに表示されません。新しいコンテンツには CVR Pointer を使ってください。
+CVR Advanced Avatar Settings Pointer は、[CVR Pointer](cvr-pointer) を継承するだけの旧式のポインターです。設定済みのポインターは引き続き動作しますが、Add Component メニューには表示されないため、新規コンテンツには CVR Pointer を直接追加します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## 動作
+## 動作 [#behaviour]
 
-CCK とゲームのどちらでも、このクラスは `CVRPointer` を継承するだけです。
+CCK とゲームで使われるクラスの定義は同じで、どちらも `CVRPointer` を継承するだけです。
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-すべてのフィールドと実行時の動作は [CVR Pointer](cvr-pointer) から引き継ぎます。CCK 版で追加されるのはエディター用のギズモだけで、ポインターの位置に半径 `0.015` の小さなシアン色の球を描画します。
+フィールドと実行時の動作は、すべて [CVR Pointer](cvr-pointer) から引き継ぎます。CCK 版で追加されるのはエディター用のギズモだけで、ポインターの位置に半径 `0.015` の小さなシアンの球が表示されます。
 
-:::note[Legacy]
-CCK はこのコンポーネントを Add Component メニューから隠しています（`[AddComponentMenu("/")]`）。非推奨には指定していないため、既存のポインターは引き続き動作します。新しいコンテンツには [CVR Pointer](cvr-pointer) を使ってください。
+:::note[旧式のコンポーネント]
+CCK はこのコンポーネントを Add Component メニューで非表示にしていますが（`[AddComponentMenu("/")]`）、非推奨には指定していないため、設定済みのポインターは引き続き動作します。新規コンテンツには [CVR Pointer](cvr-pointer) を使います。
 :::
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Pointer](cvr-pointer) と [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を参照してください。
+ポインターとトリガーの詳細は [CVR Pointer](cvr-pointer) と [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` です。
+コンポーネントの定義は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` にあります。

@@ -1,80 +1,80 @@
 ---
 title: "CVR Pickup Object"
-description: "让玩家可以抓取 GameObject，并设置握持姿势、抢夺规则、抓取距离、吸附和投掷。"
+description: "使 GameObject 可被玩家抓取，并可设置握持方式、抢夺规则、抓取距离、吸附和投掷。"
 source: "ABI.CCK.Components.CVRPickupObject (Assembly-CSharp.dll)"
 sourceHash: "754e36a74568"
 ---
 
-如果你想让玩家用手或桌面端的光标抓起一个对象，就给它添加 CVR Pickup Object。你可以设置其他玩家能否从持有者手里抢走它、最远能从哪里抓到它，以及握在手里时的姿势、吸附位置、移动方式和投掷力度。
+给对象添加 CVR Pickup Object 后，玩家便可用手或桌面端的光标抓取它。组件的字段决定哪些玩家可以从他人手中抢取对象、最远可从多远处抓取，以及抓取后对象在手中的姿势、吸附位置、移动方式和投掷力度。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-碰撞体必须和组件在同一个 GameObject 上，玩家才能抓取该对象。游戏中的组件继承自 `Pickupable`。在 `Awake` 时，如果对象还没有 `Rigidbody`，组件就会添加一个运动学刚体，并关闭重力。如果缺少 [CVR Shared Physics Controller](cvr-shared-physics-controller)，也会一并添加。
+同一 GameObject 上必须有碰撞体，玩家才能抓取该对象。游戏端的组件继承自 `Pickupable`，在 `Awake` 时如果找不到 `Rigidbody`，就会添加一个关闭重力的运动学刚体。如果缺少 [CVR Shared Physics Controller](cvr-shared-physics-controller)，也会一并添加。
 
-## 字段
+## 字段 [#fields]
 
-Inspector 将字段分为 Rules、Grip and Snap 和 Physics 三组。
+在 Inspector 中，字段按 Rules、Grip and Snap、Physics 分组。
 
-### Rules（抓取规则）
-
-| 名称 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `autoHold` | `bool` | `false` | 松开抓取键后继续握持，直到你主动放下。 |
-| `disallowTheft` | `bool` | `false` | 有玩家握持时，其他玩家无法抢走。 |
-| `disableObjectPushPull` | `bool` | `false` | 握持时无法推远或拉近对象，仅适用于 `Free` 握持方式。 |
-| `maximumGrabDistance` | `float` | `5` | 最大抓取距离，单位为米，限制在 `0` 至 `100`。设为 `0` 时只能在近处抓取。桌面端会额外加上 `1.5 * playSpaceScale`。 |
-
-### Grip and Snap（握持与吸附）
+### Rules [#rules]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `gripType` | `GripType` | `Free` | `Free`（`1`）会让对象留在被抓住时的位置，你可以旋转、推远或拉近它。`Origin`（`2`）会让对象移动，使 `gripOrigin` 与手对齐。 |
-| `gripOrigin` | `Transform` | | `Origin` 握持方式下的手部姿势，只在选中该方式时显示。桌面端会改用其下名为 `[Desktop]` 的子对象，你可以用它单独设置桌面端的握持姿势。 |
-| `snappingReferences` | `List<SnappingReference>` | 空 | 可拾取对象上用于对齐 [CVR Snapping Point](cvr-snapping-point) 的吸附参考点。每个条目都有 `referencePoint`（`Transform`）和 `allowedType`（`string`，用于匹配吸附点的类型）。 |
-| `ikReference` | `Transform` | | 可选的 IK 目标，用于调整握持时的手部姿势。 |
+| `autoHold` | `bool` | `false` | 玩家松开抓取键后仍会握住对象，直到主动放下。 |
+| `disallowTheft` | `bool` | `false` | 对象处于握持状态时，禁止其他玩家抓取。 |
+| `disableObjectPushPull` | `bool` | `false` | 禁止将手中的对象推远或拉近，仅在握持方式为 `Free` 时有效。 |
+| `maximumGrabDistance` | `float` | `5` | 以米为单位设置抓取距离上限，取值限制在 `0` 至 `100`。设为 `0` 时只允许近身抓取，桌面端会在此距离上额外加上 `1.5 * playSpaceScale`。 |
 
-### Physics（物理）
+### Grip and Snap [#grip-and-snap]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` 在 `FixedUpdate` 的后期设置非运动学刚体的速度，或设置运动学刚体的位置和旋转，对碰撞有一定响应。`Transform (Update)` 在 `Update` 的后期直接写入变换，忽略碰撞。 |
-| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | 可选 `DisableWhileHeldAndColliding`（`0`）、`DisableWhileHeld`（`1`）或 `DontDisable`（`2`）。控制握持中的对象与玩家之间的碰撞。 |
-| `throwForceMultiplier` | `float` | `1.5` | 松手时的投掷力度倍率。 |
-| `throwForceMinVelocity` | `float` | `1` | 应用投掷倍率所需的最低速度。 |
-| `updateWithPhysics` | `bool` | `true` | 旧字段，已由 `moveMode` 取代。仅在迁移旧版可拾取对象时读取。 |
-| `version` | `int` | 新组件为 `1` | 数据版本（`LATEST_VERSION = 1`）。 |
+| `gripType` | `GripType` | `Free` | 采用 `Free`（`1`）时，对象在被抓住的瞬间保持原位，之后可以旋转、推远或拉近。采用 `Origin`（`2`）时，对象会吸附到手上，使 `gripOrigin` 与手对齐。 |
+| `gripOrigin` | `Transform` | | 指定手部位姿，仅在选中 `Origin` 握持方式时显示。桌面端改用该 Transform 下名为 `[Desktop]` 的子对象，因此可以单独设置桌面端的握持位姿。 |
+| `snappingReferences` | `List<SnappingReference>` | 空 | 指定可与 [CVR Snapping Point](cvr-snapping-point) 对齐的吸附参考点。每个条目通过 `referencePoint`（`Transform`）指定参考点，并用 `allowedType`（`string`）匹配吸附点类型。 |
+| `ikReference` | `Transform` | | 可指定 IK 目标，控制握持对象时的手部姿势。 |
 
-### 旧版可拾取对象的迁移
+### Physics [#physics]
 
-如果可拾取对象的 `version` 为 `0`，CCK 和游戏都会将它升级到版本 `1`。CCK 在 `OnValidate` 时升级，游戏在 `Start` 时升级。如果原来关闭了 `updateWithPhysics`，或者 `gripType` 为 `Origin`，就将 `moveMode` 改为 `Transform`。旧版中表示距离不限的 `maximumGrabDistance` 值 `0` 会改为 `100`。
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `moveMode` | `MoveMode` | `Rigidbody` | `Rigidbody (Physics)` 会在 `FixedUpdate` 后段设置非运动学刚体的速度，或设置运动学刚体的位置和旋转，因此在一定程度上会响应碰撞。`Transform (Update)` 会在 `Update` 后段直接写入变换，忽略碰撞。 |
+| `collisionWithPlayer` | `CollisionWithPlayer` | `DisableWhileHeldAndColliding` | 控制对象被握持时与玩家的碰撞，取值为 `DisableWhileHeldAndColliding`（`0`）、`DisableWhileHeld`（`1`）或 `DontDisable`（`2`）。 |
+| `throwForceMultiplier` | `float` | `1.5` | 放手投掷时，用此倍率调整投掷力度。 |
+| `throwForceMinVelocity` | `float` | `1` | 达到此速度后才应用投掷力度倍率。 |
+| `updateWithPhysics` | `bool` | `true` | 已由 `moveMode` 取代，仅在迁移旧版可拾取对象时读取。 |
+| `version` | `int` | 新建组件为 `1` | 组件的数据版本（`LATEST_VERSION = 1`）。 |
 
-### 仅游戏端使用的字段
+### 旧版可拾取对象的迁移 [#migration-of-old-pickups]
 
-游戏端的类还有 `disableTelepathicGrab`，但 CCK 不会序列化它，所以上传的可拾取对象始终允许隔空抓取。游戏端的 `SnappingReference` 同样有一些 CCK 不会写入的字段，包括 `target`、`distance`（默认 `9999`）和用于缓存的 `point`。
+可拾取对象的 `version` 为 `0` 时，CCK 和游戏都会将其升级到版本 `1`，分别在 `OnValidate` 和 `Start` 时执行。升级时，原先关闭 `updateWithPhysics` 或将 `gripType` 设为 `Origin` 的对象会将 `moveMode` 改为 `Transform`。在旧版中，`maximumGrabDistance` 为 `0` 表示不限制距离，迁移后该值会改为 `100`。
 
-## 运行方式
+### 仅游戏端使用的字段 [#game-only-fields]
 
-对象允许抓取、处于激活状态、组件和碰撞体均已启用时，`CanPickup` 为真。开启 `disallowTheft` 后，还要求对象没有被其他玩家握持。
+由于 CCK 不会序列化游戏端的 `disableTelepathicGrab`，已上传的可拾取对象始终允许隔空抓取。游戏端的 `SnappingReference` 也包含 CCK 不会写入的字段，分别是 `target`、`distance`（默认为 `9999`）和缓存的 `point`。
 
-在 `Start` 时，组件将当前位置和旋转保存为重生姿势，并采用世界设置的重生高度，未设置时使用 `-100`。可拾取对象落到该高度以下时会重置。
+## 运行方式 [#behaviour]
 
-游戏的运行时辅助标记视图会在握持原点画出与编辑器中相同的手形线框。
+当对象允许抓取且处于激活状态，并且组件和碰撞体均已启用时，`CanPickup` 为真。启用 `disallowTheft` 后，还要求该对象未被其他玩家握持。
 
-## 运行时 API
+组件在 `Start` 时将当前位置和旋转保存为重生位姿，同时采用世界的重生高度，未设置时取 `-100`。对象跌到重生高度以下就会重置。
+
+游戏会在运行时辅助标记视图中用手形线框标出握持原点，样式与编辑器中的辅助标记相同。
+
+## 运行时 API [#runtime-api]
 
 | 成员 | 说明 |
 |---|---|
-| `IsPickupable` | 可设置。设为假时无法抓取，已握持的对象会留在手中。 |
-| `SetAutoHold(bool)` | 更改 `autoHold`。 |
-| `ForceRelease()` | 如果你正握着对象，就将它放下。 |
-| `ForcePickup()` | 把对象抓到你手里。 |
-| `SetRespawnLocation(Vector3, Quaternion)` | 覆盖重生位置和旋转。 |
-| `SetRespawnHeight(float)` | 覆盖对象掉落后触发重置的高度。 |
-| `ResetLocation()` | 把对象移回重生位置和旋转。如果你正握着它，就将它放下。非运动学刚体的速度会清零。 |
-| `GetTimeSinceGrabStart()` | 从本次抓取开始经过的秒数（`GrabStartTime`）。 |
-| `IsTelepathicGrabbed` | 对象因隔空抓取飞向你的手时为真。 |
-| `Initialized` | `Start` 执行后为真。 |
+| `IsPickupable` | 可设为假以禁止抓取，已经握持对象的玩家可继续握持。 |
+| `SetAutoHold(bool)` | 修改自动握持设置 `autoHold`。 |
+| `ForceRelease()` | 本地玩家正握持对象时，将其放下。 |
+| `ForcePickup()` | 将对象抓到本地玩家手中。 |
+| `SetRespawnLocation(Vector3, Quaternion)` | 改用指定的位置和旋转作为重生位姿。 |
+| `SetRespawnHeight(float)` | 改用指定高度作为重置阈值，对象落到该高度以下便会重置。 |
+| `ResetLocation()` | 将对象移回重生位姿，本地玩家正握持对象时会将其放下，非运动学刚体的速度也会清零。 |
+| `GetTimeSinceGrabStart()` | 返回自本次抓取开始（`GrabStartTime`）以来经过的秒数。 |
+| `IsTelepathicGrabbed` | 隔空抓取过程中，对象飞向本地玩家手中时为真。 |
+| `Initialized` | 执行过 `Start` 后为真。 |
 
-## 相关组件
+## 相关组件 [#related]
 
-相关类型包括 `ABI.CCK.Components.CVRPickupObject`、`CollisionWithPlayer` 和 `ABI.CCK.Components.SnappingReference`，均位于 `Assembly-CSharp.dll`。另见 [CVR Interactable](cvr-interactable)、[CVR Spawnable](cvr-spawnable)、[CVR Snapping Point](cvr-snapping-point) 和 [CVR Object Sync](cvr-object-sync)。
+组件及相关类型 `ABI.CCK.Components.CVRPickupObject`、`CollisionWithPlayer` 和 `ABI.CCK.Components.SnappingReference` 均位于 `Assembly-CSharp.dll`。相关组件可参阅 [CVR Interactable](cvr-interactable)、[CVR Spawnable](cvr-spawnable)、[CVR Snapping Point](cvr-snapping-point) 和 [CVR Object Sync](cvr-object-sync)。

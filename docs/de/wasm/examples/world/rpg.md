@@ -1,22 +1,22 @@
 ---
 title: Rollenspiel im Einzelspielermodus
-description: Ein Rollenspiel für einen Spieler in einer Welt mit Lebenspunkten, Erfahrungspunkten, Stufen und Gold. Für jeden Stufenaufstieg brauchst du mehr Erfahrungspunkte. FileStorage speichert den Spielstand.
+description: Einzelspieler-Rollenspiel für Welten mit Lebenspunkten, Erfahrungspunkten, Stufen und Gold. Mit jeder Stufe sind mehr Erfahrungspunkte für den nächsten Aufstieg nötig. Spielstände werden in FileStorage gespeichert.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-Dieses Beispiel ist ein Grundgerüst für dein eigenes Rollenspiel. Es hat drei Aktionsbuttons („Attack“, „Heal“ und „Rest“), vier Anzeigen für Charakterwerte („HP“, „Level“, „XP“ und „Gold“) und automatische Stufenaufstiege, sobald genügend Erfahrungspunkte gesammelt sind. Der Spielstand wird mit `FileStorage` gespeichert. Der Speicher ist nach Welten getrennt, und der Dateiinhalt bleibt auf dem lokalen Client. So hat jeder Spieler seinen eigenen Spielstand. Auf den vorhandenen Charakterwerten kannst du Begegnungen mit Gegnern, ein Inventar und Quests aufbauen. Das Beispiel läuft in einer Welt, vor allem weil es `FileStorage` braucht.
+Das Beispiel liefert ein Grundgerüst für ein Rollenspiel mit drei Schaltflächen für Aktionen („Attack“, „Heal“ und „Rest“) und vier Anzeigen für Charakterwerte („HP“, „Level“, „XP“ und „Gold“). Sobald die Erfahrungspunkte den Schwellenwert erreichen, steigt der Charakter automatisch auf. Der Spielstand wird mit `FileStorage` gespeichert. Der Speicher ist nach Welten getrennt, wobei die Dateiinhalte jeweils auf dem lokalen Client liegen und jeder Spieler dadurch einen eigenen Spielstand hat. Der bereits erfasste Spielzustand lässt sich um Begegnungen mit Gegnern, ein Inventar und Quests erweitern. Das Beispiel läuft vor allem deshalb in einer Welt, weil es `FileStorage` benötigt.
 
-## Szene einrichten
+## Szeneneinrichtung [#scene-setup]
 
-Erstelle einen Canvas in der Welt mit vier TMP-Anzeigen (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) und einer Anzeige `statusLabel`, die Rückmeldung zu Aktionen gibt.
+Die Welt benötigt ein Canvas mit vier TMP-Anzeigen für die Charakterwerte (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) sowie eine zusätzliche Anzeige `statusLabel` für Rückmeldungen zu Aktionen.
 
-Verbinde die drei Aktionsbuttons „Attack“, „Heal“ und „Rest“ mit `OnAttackClicked`, `OnHealClicked` und `OnRestClicked`. Verbinde den Button „Reset“ mit `OnResetClicked`. Alle vier Methoden sind als `public` und `[ExternallyVisible]` deklariert.
+Die drei Schaltflächen „Attack“, „Heal“ und „Rest“ werden mit `OnAttackClicked`, `OnHealClicked` und `OnRestClicked` verknüpft. Der Schaltfläche „Reset“ wird `OnResetClicked` zugewiesen. Die vier Zielmethoden sind jeweils `public` und tragen das Attribut `[ExternallyVisible]`.
 
-Füge dem Wurzelobjekt der Welt die Komponente `RpgGame` hinzu, weise alle Anzeigen zu und lege `saveFileName` fest (standardmäßig `rpg-save.bin`).
+Die Komponente `RpgGame` wird am Wurzelobjekt der Welt hinzugefügt. Dort werden sämtliche Anzeigen zugewiesen und der Dateiname unter `saveFileName` festgelegt. Der Standardwert lautet `rpg-save.bin`.
 
-## Speicherformat
+## Format des Spielstands [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Füge dem Wurzelobjekt der Welt die Komponente `RpgGame` hinzu, weise alle Anzei
 [4 bytes ] xpForNext
 ```
 
-Ein Spielstand belegt 25 Byte. Das Skript packt die Daten mit einem `BufferWriter`, übergibt sie als `w.Span` an `FileStorage.WriteFile` und liest sie mit `new BufferReader(file.Bytes)` wieder ein. Speichern und Laden brauchen damit jeweils einen Hostaufruf an `FileStorage`.
+Der Spielstand umfasst 25 Byte. Zum Speichern schreibt das Skript die Daten in einen `BufferWriter` und übergibt sie als `w.Span` an `FileStorage.WriteFile`. Beim Laden werden die Daten mit `new BufferReader(file.Bytes)` eingelesen. Damit ist beim Speichern und beim Laden jeweils ein Hostaufruf an `FileStorage` erforderlich.
 
-## Stufenaufstiege
+## Erfahrungspunkte und Stufenaufstiege [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,34 @@ private void AddXp(int amount)
 }
 ```
 
-Bei jedem Aufstieg erhöht sich das Maximum der Lebenspunkte um 10, die Lebenspunkte werden vollständig aufgefüllt und die nächste Stufe kostet 50 Erfahrungspunkte mehr. Passe die Werte an dein Spiel an. Die `while`-Schleife sorgt dafür, dass jeder Aufstieg ausgeführt wird, wenn ein großer Bonus in einem Aufruf mehrere Schwellenwerte überschreitet.
+Bei jedem Stufenaufstieg erhöht sich das Maximum der Lebenspunkte um 10 und die Lebenspunkte werden vollständig aufgefüllt. Der Schwellenwert für den nächsten Aufstieg steigt dabei um 50 Erfahrungspunkte. Die Werte lassen sich an das jeweilige Spiel anpassen. Reicht ein hoher Bonus an Erfahrungspunkten bei einem Aufruf für mehrere Stufen, verarbeitet die `while`-Schleife jeden einzelnen Aufstieg.
 
-## Tipps und häufige Fehler
+## Hinweise zur Umsetzung und häufige Fehler [#tips-and-common-mistakes]
 
-Hier wird nach jedem Buttonklick gespeichert, weil die 25 Byte pro Klick kaum ins Gewicht fallen. Speichere im Allgemeinen nur bei wichtigen Zustandsänderungen. Wenn du in `Update` liest oder schreibst, läuft der Dateizugriff in jedem Frame. Das bringt hier nichts und erschöpft beim Schreiben schnell das Speicherkontingent. Du brauchst `FileStorage.GetTotalSize()` auch nicht bei jedem Speichern aufzurufen. Würde ein Schreibzugriff das Kontingent überschreiten, schlägt er fehl und der `catch`-Block meldet den Fehler.
+In diesem Beispiel löst jede Betätigung einer Schaltfläche einen Speichervorgang aus, da 25 Byte pro Klick kaum ins Gewicht fallen. Im Allgemeinen genügt es, bei relevanten Zustandsänderungen zu speichern. In `Update` sind Lese- und Schreibzugriffe zu vermeiden, weil Dateizugriffe in jedem Frame keinen Nutzen bringen und Schreibzugriffe das Speicherkontingent schnell erschöpfen. Eine Prüfung mit `FileStorage.GetTotalSize()` vor jedem Speichervorgang ist entbehrlich, da ein Schreibzugriff beim Überschreiten des Kontingents fehlschlägt und der `catch`-Block den Fehler meldet.
 
-`StorageReady()` prüft sowohl `FileStorageApiAllowed` als auch `FileStorageReadRawFiles`. Fehlt eines der beiden Flags, fordert das Skript die Berechtigung an, weil der aktuelle Spielbuild die Speicherdatei nur mit beiden Flags anlegen kann (siehe [Dateispeicher](../../file-storage.md#differences-in-the-current-game-build)).
+`StorageReady()` prüft die Berechtigungen `FileStorageApiAllowed` und `FileStorageReadRawFiles`. Sobald eine davon fehlt, stellt das Skript eine Berechtigungsanfrage, da sich die Speicherdatei im aktuellen Spiel-Build nur mit beiden Berechtigungen anlegen lässt (siehe [Dateispeicher](../../file-storage.md#differences-in-the-current-game-build)).
 
-Fehlt der Spielstand, ist er beschädigt oder hat er eine andere Version, beginnt das Spiel von vorn. Der bisherige Fortschritt geht verloren, aber das Spiel bleibt spielbar.
+Fehlt der Spielstand, ist er beschädigt oder hat er eine andere Formatversion, beginnt das Spiel von vorn. Damit bleibt es spielbar, auch wenn der bisherige Fortschritt verloren geht.
 
-Speichere den Zustand mit primitiven Typen. `int` und `byte` lassen sich mit `BufferWriter` platzsparend packen. Eigene serialisierbare Klassen lohnen sich hier nur, wenn sie dir die Arbeit erleichtern. Speichere Lebenspunkte als Ganzzahl. So vermeidest du Rundungsfehler, die bei einem `float` auftreten können, und kannst mit einem kleineren Ganzzahltyp Platz sparen. Speichere einen Snapshot des aktuellen Zustands. Formate, die etwa jede Aktion anhängen, wachsen sonst unbegrenzt. Wenn du einen Verlauf brauchst, leite ihn aus Ereignissen oder separaten Logs ab. Serializer wie `Newtonsoft.Json` setzen Reflection voraus, die im Modul standardmäßig deaktiviert ist. Verwende dafür üblicherweise `BufferWriter` und `BufferReader`.
+Primitive Typen wie `int` und `byte` lassen sich mit `BufferWriter` platzsparend serialisieren. Eigene serialisierbare Klassen sind nur sinnvoll, wenn sie die Arbeit am Skript wesentlich erleichtern. Werden Lebenspunkte als Ganzzahl gespeichert, lassen sich die bei einem `float` möglichen Ungenauigkeiten vermeiden und Bytes einsparen. Als Spielstand dient ein Snapshot des aktuellen Zustands, damit die Datei nicht unbegrenzt wächst, wie es etwa beim Anhängen jeder einzelnen Aktion der Fall wäre. Ein Verlauf lässt sich aus Ereignissen oder separaten Logs ableiten. Da Reflection im Modul standardmäßig deaktiviert ist, scheiden darauf angewiesene Serializer wie `Newtonsoft.Json` aus. Für die Serialisierung und das Einlesen kommen üblicherweise `BufferWriter` und `BufferReader` zum Einsatz.
 
-Schreibe für Zufallswürfe den Namensraum in `UnityEngine.Random.Range(...)` aus, weil `using System;` auch `System.Random` verfügbar macht.
+Für Zufallswürfe wird der Namensraum in `UnityEngine.Random.Range(...)` ausgeschrieben, da durch `using System;` auch `System.Random` verfügbar ist.
 
-## Validator
+## Validator [#validator]
 
-Füge `RpgGame.cs` in den [Validator](../../validator.mdx) ein und wähle den Kontext **World**. In **Avatar** oder **Prop** meldet der Validator, dass `FileStorage` und `WorldPermissions` Welten vorbehalten sind.
+Zur Prüfung wird `RpgGame.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. In den Kontexten **Avatar** und **Prop** meldet der Validator, dass `FileStorage` und `WorldPermissions` nur in Welten verfügbar sind.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |
-| Inventar | Verwende ein Array wie `int[] itemIds` oder `byte[] itemCounts`. Serialisiere zuerst die Länge und dann die Bytes. |
-| Gegner | Übernimm den Ablauf aus `TurnBasedGame`. Die Welt übernimmt die Rolle des Besitzers und die NPC-Logik steuert den Gegner. |
-| Quests | Lege ein Array `byte[] questFlags` an. Wenn der Spieler einen Gegenstand aufhebt oder einen Ort besucht, änderst du die entsprechenden Bits. |
-| Mehrspieler | Das [Mehrspieler-Rollenspiel](networked-rpg.md) zeigt, wie du das Beispiel zu einem Rollenspiel mit gemeinsamem Zustand ausbaust. |
+| Inventar | Die Inventardaten liegen in einem Array wie `int[] itemIds` oder `byte[] itemCounts`. Beim Serialisieren wird zuerst die Länge geschrieben, danach folgen die Bytes. |
+| Gegner | Die Zugverarbeitung folgt dem Muster aus `TurnBasedGame`, wobei die Welt als Besitzer fungiert und die NPC-Logik den Gegner steuert. |
+| Quests | Im Array `byte[] questFlags` ändern sich die entsprechenden Bits, sobald ein Spieler einen Gegenstand aufhebt oder einen Ort besucht. |
+| Mehrspielermodus | Das [Mehrspieler-Rollenspiel](networked-rpg.md) zeigt, wie sich das Beispiel zu einem Rollenspiel mit gemeinsamem Zustand innerhalb einer Welt erweitern lässt. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +257,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Dateispeicher](../../file-storage.md) findest du die API zum Speichern. [BufferReader und BufferWriter](../../api/buffer-reader-writer.md) erklärt, wie du Daten als Bytes packst. Das [Idle-Spiel](idle.md) verwendet einen ähnlichen Ansatz zum Speichern und Laden, bei dem die verstrichene Zeit eine Rolle spielt.
+Die Seite [Dateispeicher](../../file-storage.md) dokumentiert die API zum Speichern von Spielständen. [BufferReader und BufferWriter](../../api/buffer-reader-writer.md) erläutert die kompakte binäre Darstellung der Daten. Das [Idle-Spiel](idle.md) verwendet ein ähnliches Verfahren zum Speichern und Laden, das auf der verstrichenen Zeit beruht.

@@ -1,11 +1,11 @@
 ---
-title: "Mag-teleport Paalis sa Tubig"
-description: "I-teleport ang lokal na manlalaro sa isang tiyak na posisyon kapag lubog na lubog siya sa tubig."
+title: "Pag-teleport mula sa tubig"
+description: "Pag-teleport ng lokal na manlalaro sa nakatakdang posisyon kapag ganap na siyang nakalubog sa tubig."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Ite-teleport ng script na ito ang lokal na manlalaro sa isang nakatakdang posisyon kapag lubog na lubog na siya sa tubig, ibig sabihin, umabot na ang `ImmersionDepth` sa `1`. Gamitin ito bilang world script. Sa avatar o prop, maigalaw lang ng script ang manlalaro kung pinapayagan ang flight sa world at pinapayagan din ito ng mga setting ng manlalaro para sa paggalaw. Tingnan ang paliwanag sa [PlayerAPI](../api/player-api#who-can-call-what).
+Sa sandaling ganap na makalubog sa tubig ang lokal na manlalaro, aabot ang `ImmersionDepth` sa `1` at ite-teleport siya ng script sa nakatakdang posisyon. Gamitin ito bilang world script dahil sa avatar o prop, maaari lamang ilipat ng script ang manlalaro kung pinapayagan ng world ang flight at pinahihintulutan ng mga setting sa paggalaw ng manlalaro ang paglipat, gaya ng ipinaliliwanag sa [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 UnityEngine = require("UnityEngine")

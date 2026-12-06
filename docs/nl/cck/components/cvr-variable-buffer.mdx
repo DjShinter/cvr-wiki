@@ -1,38 +1,38 @@
 ---
 title: "CVR Variable Buffer"
-description: "Slaat één floatwaarde op die interactables, parameterstreams en scripts kunnen lezen, schrijven en vergelijken."
+description: "Buffer voor één floatwaarde die interactables, parameterstreams en scripts kunnen uitlezen, instellen en vergelijken."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 sourceHash: "e3a57097e014"
 ---
 
-Een variabelenbuffer bewaart één floatwaarde op een GameObject in een wereld. Acties en bewerkingen van [CVR Interactable](cvr-interactable), koppelingen van [CVR Parameter Stream](cvr-parameter-stream) en Lua-scripts kunnen die waarde lezen en schrijven. Iedere interactable die naar de buffer verwijst, krijgt een melding wanneer de waarde verandert.
+Een variabelenbuffer op een GameObject in een wereld bevat één floatwaarde. Acties en bewerkingen van [CVR Interactable](cvr-interactable), koppelingen van [CVR Parameter Stream](cvr-parameter-stream) en Lua-scripts kunnen die waarde uitlezen en instellen. Wanneer de waarde verandert, krijgen alle interactables die naar de buffer verwijzen een melding.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `defaultValue` | `float` | `0` | Beginwaarde van de buffer. |
+| `defaultValue` | `float` | `0` | Waarde waarmee de buffer begint. |
 
-`defaultValue` is het enige veld dat de CCK serialiseert. De klasse in het spel voegt het veld `value` toe voor de actuele waarde met `defaultValue` als beginwaarde bij `Start`.
+De CCK serialiseert alleen `defaultValue`. De klasse in het spel heeft daarnaast een veld `value` voor de actuele waarde, dat de beginwaarde uit `defaultValue` overneemt bij `Start`.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Elke `CVRInteractable` registreert zich met `AddInteracteable` bij elke buffer waarnaar de variabelenbufferslots van zijn acties of bewerkingen verwijzen. Bij een registratie ruimt de buffer ook interactables op die niet langer naar hem verwijzen.
+Elke `CVRInteractable` meldt zich met `AddInteracteable` aan bij alle buffers waarnaar de variabelenbufferslots van zijn acties of bewerkingen verwijzen. Bij zo'n aanmelding schrapt de buffer meteen de registraties van interactables die niet meer naar de buffer verwijzen.
 
-`SetValue(float)` slaat de nieuwe waarde op en roept `OnVariableBufferChange()` aan op elke geregistreerde interactable. Het spel begrenst hoe vaak die meldingen worden verstuurd. Na een meldingsronde slaan volgende aanroepen van `SetValue` alleen de waarde op totdat een geplande taak de meldingen weer vrijgeeft. Dat gebeurt elke 0,1 seconde. Schrijfbewerkingen binnen dat venster leveren ook achteraf geen melding op. Wil je dat de volgende aanroep van `SetValue` vóór het vrijgeven stil blijft, roep dan `SuppressNextUpdate()` aan. Daarmee zet je meldingen uit totdat de geplande taak ze weer inschakelt.
+`SetValue(float)` slaat de nieuwe waarde op en meldt de wijziging aan elke geregistreerde interactable via `OnVariableBufferChange()`. Na zo'n meldingsronde slaan volgende aanroepen van `SetValue` alleen de waarde op, totdat een geplande taak de meldingen weer vrijgeeft. Die taak draait om de 0,1 seconde. Voor wijzigingen die in de tussentijd worden opgeslagen, volgt ook achteraf geen melding. Als de volgende aanroep van `SetValue` vóór de vrijgave geen melding moet opleveren, roep dan `SuppressNextUpdate()` aan. Daarmee blijven meldingen uit tot de geplande taak ze weer inschakelt.
 
-Koppelingen van [CVR Parameter Stream](cvr-parameter-stream) die naar een buffer schrijven, doen dat in het langzame updateritme van de stream, ongeveer twee keer per seconde.
+Een koppeling in [CVR Parameter Stream](cvr-parameter-stream) met een buffer als doel schrijft naar die buffer bij de minder frequente updates van de stream, ongeveer twee keer per seconde.
 
-## Scripts schrijven
+## Toegang vanuit Lua [#scripting]
 
-Lua-clientscripts in wereldcontext hebben via `CVR.CCK` toegang tot de klasse, inclusief `defaultValue`, `value` en `SetValue`.
+Voor Lua-clientscripts in de wereldcontext is de klasse beschikbaar via `CVR.CCK`, met onder meer `defaultValue`, `value` en `SetValue`.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Object Sync](cvr-object-sync).
+Verwante componenten zijn [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) en [CVR Object Sync](cvr-object-sync).
 
-## Bron
+## Bron [#source]
 
-De component is `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.
+De component is geïmplementeerd als `ABI.CCK.Components.CVRVariableBuffer` in `Assembly-CSharp.dll`.

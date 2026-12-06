@@ -1,20 +1,22 @@
 ---
 title: Verkossa pelattava roolipeli
-description: Maailmassa pelattava monen pelaajan roolipeli, jossa pienimmän verkkotunnisteen pelaaja ohjaa ryhmää ja synkronoi sen tilannekuvan. Ryhmän jäsenet kerryttävät kokemuspisteitä, nousevat tasolta toiselle ja näkevät toistensa hahmoarvot.
+description: Maailmassa pelattava monen pelaajan roolipeli, jossa ryhmää ohjaa pienimmän verkkotunnisteen saanut pelaaja. Ryhmän jäsenet saavat kokemuspisteitä, nousevat uusille tasoille ja näkevät toistensa hahmoarvot synkronoidusta tilannekuvasta.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 sourceHash: "6dbf374bdd64"
 ---
 
-Tämä on [roolipelin](rpg.md) moninpeliversio, jossa samaan ryhmään voi kuulua enintään 64 pelaajaa. Ohjaava pelaaja ylläpitää ryhmän virallista tilaa (`List<PartyMember>`) ja käsittelee kaikki toiminnot. Muut pelaajat lähettävät pyyntöjä `MSG_ATTACK`, `MSG_REST` tai `MSG_JOIN_REQUEST`. Ohjaava pelaaja tarkistaa ja toteuttaa pyynnöt ja lähettää sitten koko tilannekuvan kaikille. Kukin peliasiakas etsii pienimmän verkkotunnisteen pelaajan metodilla `Player.GetAllPlayers()` ja valitsee hänet ohjaavaksi pelaajaksi. Tila säilyy vain muistissa. Se pysyy tallessa niin kauan kuin viimeisimmän tilannekuvan saanut pelaaja on instanssissa ja häviää, kun kaikki poistuvat. Jos haluat säilyttää tilan pidempään, lisää pysyvä tallennus rajapinnalla `FileStorage`. Skripti käyttää ominaisuutta `LocalPlayer.PlayerObject`, metodia `Player.GetAllPlayers()` ja rajapintaa `Networking`.
+[Roolipelin](rpg.md) moninpeliversiossa maailmaan voi koota enintään 64 pelaajan ryhmän. Ohjaava pelaaja ylläpitää ryhmän yhteistä tilaa (`List<PartyMember>`) ja käsittelee kaikki toiminnot. Kun joku muista pelaajista lähettää pyynnön `MSG_ATTACK`, `MSG_REST` tai `MSG_JOIN_REQUEST`, ohjaava pelaaja tarkistaa pyynnön, toteuttaa hyväksytyn toiminnon ja lähettää koko tilannekuvan kaikille.
 
-## Skenen asetukset
+Ohjausvastuu kuuluu pelaajalle, jonka verkkotunniste on pienin. Kukin peliasiakas selvittää tämän itsenäisesti metodilla `Player.GetAllPlayers()`. Tila säilyy vain muistissa niin kauan kuin instanssissa on joku, jonka peliasiakkaalla on viimeisin tilannekuva. Tila häviää, kun kaikki poistuvat. Jos tilan on säilyttävä pidempään, lisää pysyvä tallennus `FileStorage`-rajapinnalla. Skripti käyttää `LocalPlayer.PlayerObject`-ominaisuutta, `Player.GetAllPlayers()`-metodia ja `Networking`-rajapintaa.
 
-Lisää kaksi TMP-tekstikenttää. Näytä kentässä `partyLabel` ryhmän jäsenten hahmoarvot ja kentässä `statusLabel` palaute toiminnoista. Lisää painikkeet Attack ja Rest ja kytke ne vastaaviin `[ExternallyVisible]`-metodeihin `OnAttackClicked` ja `OnRestClicked`. Lisää `NetworkedRpg`-komponentti maailman juuriobjektiin.
+## Skenen asetukset [#scene-setup]
 
-## Ohjausvastuun valinta
+Lisää kaksi TMP-tekstikenttää, `partyLabel` kaikkien ryhmän jäsenten hahmoarvoille ja `statusLabel` toimintojen palautetekstille. Lisää Attack- ja Rest-painikkeet ja kytke ne vastaaviin `[ExternallyVisible]`-metodeihin `OnAttackClicked` ja `OnRestClicked`. Liitä `NetworkedRpg`-komponentti maailman juuriobjektiin.
 
-Instanssin omistaja olisi luonteva valinta ohjaavaksi pelaajaksi. Pelin nykyisessä koontiversiossa `Networking.GetInstanceOwner()` on kuitenkin paikkamerkki, joka ei palauta oikeaa pelaajaa. Siksi ehto `GetInstanceOwner() == LocalPlayer.PlayerObject` jää epätodeksi kaikilla peliasiakkailla. Skripti valitsee ohjaavan pelaajan itse. `GetAuthority()` palauttaa metodin `Player.GetAllPlayers()` listaamista pelaajista sen, jolla on pienin verkkotunniste. Palvelin jakaa tunnisteet, joten kaikki peliasiakkaat näkevät samat tunnisteet ja päätyvät samaan pelaajaan. Jätä metodin `GetAllPlayers()` palautusjärjestys huomiotta, sillä se vaihtelee peliasiakkaasta toiseen.
+## Ohjausvastuun valinta [#authority-model]
+
+Instanssin omistajalle olisi luontevaa antaa ohjausvastuu, mutta pelin nykyisessä buildissa `Networking.GetInstanceOwner()` on paikkamerkki eikä palauta oikeaa pelaajaa. Ehto `GetInstanceOwner() == LocalPlayer.PlayerObject` ei siksi täyty millään peliasiakkaalla, joten skripti valitsee ohjaavan pelaajan itse. Metodi `GetAuthority()` hakee pelaajalistan kutsulla `Player.GetAllPlayers()` ja palauttaa pelaajan, jonka verkkotunniste on pienin. Palvelin antaa tunnisteet, ja ne näkyvät kaikille peliasiakkaille samoina, joten jokainen peliasiakas valitsee saman pelaajan. Jätä `GetAllPlayers()`-metodin palautusjärjestys huomiotta, sillä se vaihtelee peliasiakkaasta toiseen.
 
 ```mermaid
 sequenceDiagram
@@ -28,7 +30,7 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Viestiprotokolla
+## Viestiprotokolla [#message-protocol]
 
 | Viestitunniste | Nimi | Lähettäjä → vastaanottaja | Viestin sisältö |
 | --- | --- | --- | --- |
@@ -37,7 +39,7 @@ sequenceDiagram
 | 3 | `MSG_ATTACK` | kuka tahansa → ohjaava pelaaja | (tyhjä) |
 | 4 | `MSG_REST` | kuka tahansa → ohjaava pelaaja | (tyhjä) |
 
-Yhden jäsenen tiedot vievät 18 tavua alla olevassa muodossa.
+Viestissä kullekin jäsenelle varataan 18 tavua seuraavassa muodossa.
 
 ```text
 [2 bytes] netId (short)
@@ -47,27 +49,27 @@ Yhden jäsenen tiedot vievät 18 tavua alla olevassa muodossa.
 [4 bytes] xp (int)
 ```
 
-Neljän pelaajan tilannekuva vie 77 tavua. Viestitunniste vie yhden tavun, jäsenten määrä neljä tavua ja jäsenten tiedot 4 × 18 tavua. `BufferWriter` luodaan juuri tämän kokoiseksi (`5 + party.Count * 18`), ja sen kapasiteetti kasvaa tarvittaessa.
+Neljän pelaajan tilannekuvan 77 tavusta yksi sisältää viestitunnisteen, neljä jäsenten lukumäärän ja 4 × 18 jäsenten tiedot. Kun skripti luo `BufferWriter`-objektin, se asettaa puskurin kapasiteetiksi juuri tarvittavan tavumäärän (`5 + party.Count * 18`). Puskuri kasvaa tarvittaessa.
 
-## Toteutuksessa huomioitavaa
+## Toteutusperiaatteet [#design-notes]
 
-Säilytä ryhmän tila tiiviissä tietuerakenteessa (`PartyMember`), jossa on vain synkronoitavat kentät. Jätä Unity-kahvat, kuten `Player` ja `Transform`, pois synkronoitavasta tilasta. Lähetä `netId` ja etsi tarvittaessa pelaaja paikallisesti metodilla `Player.GetAllPlayers()`. Tunnista pelaaja metodilla `GetNetworkId()` (istuntokohtainen) tai `GetUserId()` (pysyvä, vaatii käyttöoikeuden `AccessUserIdentity`). Metodin `GetUsername()` palauttama käyttäjänimi voi muuttua.
+Säilytä ryhmän tila tiiviissä tietuerakenteessa (`PartyMember`), johon kuuluvat vain synkronoitavat kentät. Jätä Unity-kahvat, kuten `Player` ja `Transform`, synkronoitavan tilan ulkopuolelle. Lähetä `netId` ja hae pelaaja tarvittaessa paikallisesti `Player.GetAllPlayers()`-metodilla. Käytä pelaajan tunnistamiseen `GetNetworkId()`-metodin istuntokohtaista tunnistetta tai `GetUserId()`-metodin pysyvää tunnistetta, joka edellyttää `AccessUserIdentity`-käyttöoikeutta. Käyttäjänimi voi muuttua, joten älä käytä tunnisteena `GetUsername()`-metodin palauttamaa arvoa.
 
-Ryhmän tila säilyy ohjausvastuun siirtyessä. Kun pelaaja poistuu, `OnPlayerLeft` kutsuu metodia `IsAuthority(player)` ja antaa sille poistuvan pelaajan ohitettavaksi, sillä pelaaja voi vielä olla listalla tapahtuman käsittelyn aikana. Jos ohjaava pelaaja poistui, tarkistuksen läpäisee nyt pelaaja, jolla on jäljellä olevista pienin verkkotunniste. Hänellä on jo viimeksi vastaanottamansa tilannekuva. Hän lisää itsensä ryhmään tarvittaessa, poistaa lähteneen jäsenen ja lähettää uuden tilannekuvan kaikille. Uusi tilannekuva saa korvata aiemman. Jos uuden pelaajan `MSG_JOIN_REQUEST` kulkee ristiin matkalla olevan `MSG_STATE`-viestin kanssa, pelaaja saa kaksi tilannekuvaa pian peräkkäin ja jälkimmäinen jää voimaan.
+Ryhmän tila säilyy, vaikka ohjausvastuu siirtyisi toiselle pelaajalle. Kun pelaaja poistuu, `OnPlayerLeft` välittää poistuvan pelaajan `IsAuthority(player)`-kutsuun, jotta tarkistus ohittaa hänet. Hän saattaa vielä näkyä pelaajalistalla tapahtuman käsittelyn aikana. Jos lähtijä oli ohjaava pelaaja, tarkistuksen läpäisee jäljelle jääneistä se, jonka verkkotunniste on pienin. Uusi ohjaava pelaaja jatkaa viimeksi saamastaan tilannekuvasta, lisää itsensä ryhmään, jos ei vielä kuulu siihen, poistaa lähteneen jäsenen ja lähettää päivitetyn tilannekuvan kaikille. Uusi tilannekuva saa korvata aiemman. Jos juuri liittyneen pelaajan `MSG_JOIN_REQUEST` lähtee, kun `MSG_STATE`-viesti on jo matkalla, pelaaja saa kaksi tilannekuvaa lähes peräkkäin, ja jälkimmäinen jää voimaan.
 
-Hyväksy `MSG_STATE` vain nykyiseltä ohjaavalta pelaajalta. Tarkista `sender == GetAuthority()` ennen muutoksia ja varmista viestiä lukiessasi, että pysyt taulukon rajojen sisällä. Haitallinen lähettäjä voi ilmoittaa määräksi `count = 2147483647`, joten aseta järkevä yläraja (tässä 64) ennen muistin varaamista.
+Hyväksy `MSG_STATE` vain senhetkiseltä ohjaavalta pelaajalta tarkistamalla ehto `sender == GetAuthority()` ennen tilan muuttamista. Tarkista viestiä lukiessa myös taulukon rajat. Koska haitallinen lähettäjä voi ilmoittaa jäsenmääräksi `count = 2147483647`, aseta jäsenmäärälle kohtuullinen yläraja ennen muistin varaamista. Tässä esimerkissä yläraja on 64.
 
-Lähetä tilannekuva vain, kun tila muuttuu, esimerkiksi kun hyökkäys osuu, pelaaja liittyy tai poistuu tai ohjausvastuu siirtyy. Jätä ruutukohtaiset lähetykset pois. Yksi koko tilannekuva on yksinkertaisempi kuin erilliset hahmoarvojen muutosviestit ja tässä mittakaavassa riittävän pieni. Pelkkien muutosten lähettäminen alkaa kannattaa, kun jäseniä on satoja tai kun synkronoit tarkkoja sijaintitietoja.
+Lähetä tilannekuva kaikille vain silloin, kun tila muuttuu, esimerkiksi hyökkäyksen osuessa, pelaajan liittyessä tai poistuessa tai ohjausvastuun siirtyessä. Älä lähetä tilannekuvaa joka ruudulla. Koko tilannekuva mahtuu tässä mittakaavassa pieneen viestiin ja on helpompi toteuttaa kuin erilliset muutosviestit jokaiselle hahmoarvolle. Muutosviesteistä alkaa olla hyötyä, kun jäseniä on satoja tai synkronointi kattaa tarkkoja sijaintitietoja.
 
-Harkitse ennen kuin tallennat `party`-listan pysyvästi rajapinnalla `FileStorage`. Jos pelisi tarvitsee pysyvää tallennusta, suunnittele ensin, miten tallennus toimii, kun ohjaava pelaaja poistuu ja tila pitää siirtää seuraavalle pelaajalle.
+Tallenna `party`-lista pysyvästi `FileStorage`-rajapinnalla vain, jos pelin suunnittelu sitä edellyttää. Ratkaise ensin, miten pysyvä tallennus toimii, kun ohjaava pelaaja poistuu ja tila on siirrettävä seuraavalle pelaajalle.
 
-## Tarkistin
+## Tarkistin [#validator]
 
-Liitä `NetworkedRpg.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skripti määrittelee pelitapahtumat `OnPlayerJoined` ja `OnPlayerLeft`.
+Liitä `NetworkedRpg.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skriptissä määritellään pelitapahtumat `OnPlayerJoined` ja `OnPlayerLeft`.
 
-`PartyMember` on `[Serializable]`-tietuerakenne, jonka kentät ovat perustyyppejä. Siksi `List<PartyMember>` voidaan merkitä attribuutilla `[WasmSerialized]`. Kuten muutkin omat serialisoitavat tyypit, se on määritelty avainsanalla `partial`, jotta CCK:n lähdekoodigeneraattori voi täydentää sitä.
+`PartyMember` on `[Serializable]`-tietuerakenne, jonka kentät ovat perustyyppisiä, joten `List<PartyMember>` voidaan merkitä `[WasmSerialized]`-attribuutilla. Tietuerakenne määritellään avainsanalla `partial`, jotta CCK:n lähdekoodigeneraattori voi täydentää sitä samalla tavoin kuin muitakin itse määriteltyjä serialisoitavia tyyppejä.
 
-## Jatkoideoita
+## Laajennusideat [#extending-it]
 
 | Laajennus | Idea |
 | --- | --- |
@@ -76,7 +78,7 @@ Liitä `NetworkedRpg.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekst
 | Esinevalikoima ja saalis | Säilytä kunkin jäsenen esineet omassa taulukossaan. Näin `PartyMember` pysyy tietuerakenteena, jonka kentät ovat perustyyppejä. Lähetä muutosviesti, kun saalista ilmestyy. |
 | Ryhmäkeskustelu | Lisää viestitunniste `MSG_CHAT`. Kirjoita viestin merkkijono metodilla `BufferWriter.Write(string)`. Ohjaava pelaaja välittää viestin kaikille ja voi samalla suodattaa roskaviestit. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using System;
@@ -337,6 +339,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Verkkoliikenne](../../networking.md) käsittelee SendType-tyyppiä, viestien osoittamista ja MTU:ta. Kohdassa [Verkkotapahtumat](../../events.md#networking-events) kuvataan ohjausvastuun siirtoon käytetyt tapahtumat `OnPlayerJoined` ja `OnPlayerLeft`. [Vuoropeli](turn-based.md) näyttää yksinkertaisemman tilakoneen, jossa ohjausvastuu on yhdellä pelaajalla.
+[Verkkoliikenne](../../networking.md)-sivulla käsitellään SendType-tyyppiä, viestien osoittamista vastaanottajille ja MTU:ta. [Verkkotapahtumat](../../events.md#networking-events)-osiossa luetellaan muun muassa `OnPlayerJoined` ja `OnPlayerLeft`, joiden varaan ohjausvastuun siirto perustuu. Yksinkertaisempi esimerkki tilakoneesta, jossa ohjausvastuu on yhdellä pelaajalla, löytyy [vuoropelin](turn-based.md) toteutuksesta.

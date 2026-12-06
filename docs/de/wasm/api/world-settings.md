@@ -1,14 +1,14 @@
 ---
 title: Welteinstellungen
-description: "Mit CVR.WorldSettings blendest du in einem Weltskript Props oder andere Spieler auf dem lokalen Client aus."
+description: "Mit CVR.WorldSettings lassen sich Props oder andere Spieler per Weltskript auf dem lokalen Client ausblenden."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
 sourceHash: "afa8fe9db9c4"
 ---
 
-Mit `CVR.WorldSettings` kannst du in einem Weltskript Props oder andere Spieler auf dem lokalen Client ausblenden, etwa für eine geskriptete Szene. Die beiden funktionsfähigen Methoden `SetPropVisibility(bool)` und `SetPlayerVisibility(bool)` ändern jeweils, was der lokale Spieler sieht und tun kann. Beide Methoden sind nur für Weltskripte gebunden. In Prop- und Avatarskripten landen die Aufrufe bei Stubs und bleiben wirkungslos.
+Mit `CVR.WorldSettings` lassen sich Props oder andere Spieler für den lokalen Spieler ausblenden, etwa während einer per Skript gesteuerten Szene. Die beiden verfügbaren Methoden `SetPropVisibility(bool)` und `SetPlayerVisibility(bool)` beeinflussen jeweils, was der lokale Spieler sieht und welche Aktionen ihm möglich sind. Die Bindungen stehen nur Weltskripten zur Verfügung. In Prop- und Avatarskripten sind die Importe durch Stubs belegt, sodass die Aufrufe dort wirkungslos bleiben.
 
-## API-Signaturen
+## API-Signaturen [#shape]
 
 ```csharp
 namespace CVR
@@ -21,50 +21,50 @@ namespace CVR
 }
 ```
 
-Im Stub stehen auch `SetPropUsability`, `SetPenVisibility` und `SetPenUsability`. Sie sind auskommentiert und haben keine Hostbindung, daher kannst du sie nicht aufrufen.
+Die im Stub ebenfalls aufgeführten Methoden `SetPropUsability`, `SetPenVisibility` und `SetPenUsability` sind auskommentiert und haben keine Hostbindung. Sie lassen sich daher nicht aufrufen.
 
-## Hostbindungen
+## Hostbindungen [#host-bindings]
 
 | Import (Modul `CVR`) | Besitzer | Geltungsbereich | Aufruf im Spiel |
 | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
 
-`BindingManager.BindWorld` registriert `WorldSettingsBindings`. `BindProp` überspringt die Registrierung. Deshalb stehen die Methoden nur Weltskripten zur Verfügung. Siehe [API-Referenz](index.md#world-linker-versus-prop-linker).
+Die Methoden sind auf Weltskripte beschränkt, weil `BindingManager.BindWorld` die Klasse `WorldSettingsBindings` registriert und dieser Schritt bei `BindProp` entfällt. Die Unterschiede zwischen den Linkern sind in der [API-Referenz](index.md#world-linker-versus-prop-linker) beschrieben.
 
-## Sichtbarkeit von Props
+## Sichtbarkeit von Props [#prop-visibility]
 
 ```csharp
 WorldSettings.SetPropVisibility(false);   // hide props, block spawning
 WorldSettings.SetPropVisibility(true);    // restore
 ```
 
-Laut Dokumentation im Stub kann der lokale Spieler bei ausgeschalteter Sichtbarkeit keine Props spawnen und sieht auch keine Props, die andere spawnen. Bereits gespawnte Props werden deaktiviert, bleiben aber geladen. Das Herunterladen und Instanziieren von Props pausiert.
+Laut Dokumentation im Stub kann der lokale Spieler bei ausgeschalteter Sichtbarkeit weder selbst Props spawnen noch die Props sehen, die andere Spieler spawnen. Bereits gespawnte Props bleiben geladen, werden jedoch deaktiviert. Solange die Sichtbarkeit ausgeschaltet ist, werden keine Props heruntergeladen oder instanziiert.
 
-Die Einstellung gilt lokal für jeden Client. Das Weltskript läuft auf allen Clients. Rufst du die Methode ohne Bedingung auf, gilt die Einstellung für alle in der Instanz, jeweils auf dem eigenen Client.
+Die Einstellung gilt jeweils nur auf dem Client, auf dem die Methode aufgerufen wird. Da das Weltskript auf allen Clients läuft, wirkt sich ein Aufruf ohne Bedingung dennoch auf alle Spieler in der Instanz aus, jeweils auf ihrem eigenen Client.
 
-## Sichtbarkeit anderer Spieler
+## Sichtbarkeit anderer Spieler [#player-visibility]
 
 ```csharp
 WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
 ```
 
-Laut Dokumentation im Stub sieht der lokale Spieler bei ausgeschalteter Sichtbarkeit keine anderen Spieler und kann den Sprachchat nicht nutzen. Die anderen Spieler können den lokalen Spieler weiterhin sehen. Props und Stifte sind davon ausgenommen.
+Laut Dokumentation im Stub sieht der lokale Spieler bei ausgeschalteter Sichtbarkeit keine anderen Spieler und kann sich nicht per Sprachchat verständigen. Für die anderen Spieler bleibt er weiterhin sichtbar. Die Einstellung hat keine Auswirkungen auf Props und Stifte.
 
-## Hinweise
+## Hinweise [#notes]
 
-Für beide Einstellungen fehlen Getter und Änderungsereignisse. Speichere deshalb die gesetzten Werte in eigenen Feldern.
+Da es für beide Einstellungen weder Getter noch Änderungsereignisse gibt, sollten die gesetzten Werte in eigenen Feldern festgehalten werden.
 
-Beim Entladen der Welt stellt `WorldLoader` die Sichtbarkeit für beides wieder her. So bleibt keine Einstellung beim Wechsel in die nächste Welt aktiv. In deiner Welt gilt der gesetzte Wert bis zur nächsten Änderung. Setz die Sichtbarkeit wieder auf `true`, sobald deine geskriptete Szene vorbei ist.
+Beim Entladen der Welt stellt `WorldLoader` die Sichtbarkeit von Props und anderen Spielern wieder her, sodass die Einstellungen nicht in die nächste Welt übernommen werden. Innerhalb der Welt bleibt der gesetzte Wert bis zur nächsten Änderung gültig. Sobald die per Skript gesteuerte Szene endet, sollte die Sichtbarkeit daher wieder auf `true` gesetzt werden.
 
-## Quelle
+## Quelle [#source]
 
 | Typ | Aufgabe |
 | --- | --- |
-| `CVR.WorldSettings` | C#-API und die auskommentierten Methoden. |
-| `WasmScripting.WorldSettingsBindings` | Hostbindung im CCK. |
-| `WorldSettingsBindings` | Hostbindung im Spiel. |
+| `CVR.WorldSettings` | C#-API einschließlich der auskommentierten Methoden |
+| `WasmScripting.WorldSettingsBindings` | Hostbindung im CCK |
+| `WorldSettingsBindings` | Hostbindung im Spiel |
 
-## Verwandte Seiten
+## Verwandte Themen [#related]
 
-Siehe [CVR-Hostfunktionen](cvr-bindings.md) und [Berechtigungen](../permissions.md).
+Weitere Informationen zu den Importen und zum Zugriff bieten [CVR-Hostfunktionen](cvr-bindings.md) und [Berechtigungen](../permissions.md).

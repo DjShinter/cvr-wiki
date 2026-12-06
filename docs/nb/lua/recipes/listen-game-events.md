@@ -1,15 +1,15 @@
 ---
-title: "Lytt etter spillhendelser"
-description: "Et skript som logger hendelser for instanser, spillere og avatarer og sjekker hvem som har på seg avataren eller satte ut rekvisitten."
+title: "Lytting etter spillhendelser"
+description: "Et skript som logger instans-, spiller- og avatarhendelser og hopper over logging på andre klienters kopier av avatarer og propper."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-For å lytte etter en spillhendelse definerer du en global funksjon med samme navn som hendelsen. Skriptet logger hendelser for instansen, spillere og avatarer. Hele lista finner du under [Hendelser](../api/events).
+Definer en global funksjon med samme navn som spillhendelsen du vil lytte etter. Eksempelskriptet logger instans-, spiller- og avatarhendelser, og [Hendelser](../api/events) gir en fullstendig oversikt over hendelsene som er tilgjengelige.
 
-Du kan legge skriptet på en verden, en rekvisitt eller en avatar. Avatar- og rekvisittskript kjører på alle klienter som laster dem inn. Derfor starter hver funksjon med en `if`-sjekk som avslutter funksjonen med én gang hvis du verken har på deg den aktuelle avataren eller har satt ut den aktuelle rekvisitten.
+Du kan knytte skriptet til en verden, en prop eller en avatar. Siden avatar- og propskript kjører på alle klienter som laster dem inn, begynner hver hendelsesfunksjon med en `if`-sjekk. På en avatar avslutter funksjonen med én gang hvis den lokale spilleren ikke bruker avataren, og på en prop hvis den lokale spilleren ikke satte ut proppen.
 
-Kommentarene `--#region` og `--#endregion` er valgfrie. Noen kodeeditorer bruker dem til å lage blokker du kan folde sammen og utvide.
+Kommentarene `--#region` og `--#endregion` er valgfrie og markerer kodeblokker som kan foldes sammen og utvides i enkelte kodeeditorer.
 
 ```lua
 

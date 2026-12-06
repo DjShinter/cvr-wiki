@@ -1,62 +1,62 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "协调 CCK 对象在被抓取、附着、通过网络同步或受物理区域影响时的 Rigidbody 状态。"
+description: "协调 CCK 对象在抓取、附着、网络同步和受物理区域影响时的 Rigidbody 状态。"
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
 sourceHash: "0025472c5cf1"
 ---
 
-抓取、附着、网络同步和 Physics Influencer 都可能临时修改 Rigidbody 的重力、运动学状态和玩家碰撞设置，之后再恢复。CVR Shared Physics Controller 记录原本的默认值，防止这些临时修改互相干扰。游戏会自动添加这个组件，通常无需你手动添加。
+抓取、附着、网络同步和 Physics Influencer 都可能需要暂时修改 Rigidbody 的重力、运动学状态以及与玩家的碰撞设置。CVR Shared Physics Controller 保存这些设置的初始默认值，协调各项临时变更及其恢复，避免它们相互干扰。游戏会自动添加该组件，因此通常无需手动添加。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
-CCK 中的这个组件没有字段，只供添加和引用，每个 GameObject 只能添加一个。Inspector 会列出同一 GameObject 上找到的受支持组件（`CVRAttachment`、`CVRPickupObject`、`PhysicsInfluencer`、`CVRObjectSync`、`CVRSpawnable`）。如果一个都没找到，Inspector 就会显示警告。
+CCK 提供此组件供添加和引用，每个 GameObject 最多可添加一个，没有可配置的字段。Inspector 会列出同一 GameObject 上检测到的受支持组件（`CVRAttachment`、`CVRPickupObject`、`PhysicsInfluencer`、`CVRObjectSync`、`CVRSpawnable`），找不到任何受支持组件时则会显示警告。
 
-:::tip[Change defaults here, not on the Rigidbody]
-按照 CCK 的 Inspector 提示，通过这个组件修改默认重力和运动学状态。每次临时覆盖结束后，控制器都会恢复自己缓存的默认值，所以直接改 Rigidbody 的设置会被还原。
+:::tip[重力和运动学状态的默认设置]
+按 CCK 的 Inspector 提示，通过此组件修改默认的重力和运动学状态。控制器会在每次临时变更结束后恢复自身缓存的默认值，因此直接在 Rigidbody 上的修改会被覆盖。
 :::
 
-常见情况下你无需手动添加这个组件。如果对象上缺少它，[CVR Pickup Object](cvr-pickup-object) 和 [CVR Object Sync](cvr-object-sync) 都会在运行时添加。
+常见用法无需手动添加控制器，因为 [CVR Pickup Object](cvr-pickup-object) 和 [CVR Object Sync](cvr-object-sync) 发现对象上缺少该组件时，都会在运行时补上。
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-控制器在 `Awake` 时缓存 Rigidbody 的 `useGravity`、`isKinematic` 和 `interpolation` 作为默认值，并向游戏的对象同步系统注册。之后，每当有系统报告变化，控制器都会按下表中第一条符合的情况重新计算状态。
+控制器在 `Awake` 时将 Rigidbody 的 `useGravity`、`isKinematic` 和 `interpolation` 缓存为默认值，并在游戏的对象同步系统中注册。此后，只要有系统报告状态变化，控制器便会从上到下查找表中首个满足的条件，并据此重新计算状态。
 
-| 状态 | 重力 | 运动学 | 与玩家碰撞 |
+| 状态 | 重力 | 运动学状态 | 与玩家的碰撞 |
 |---|---|---|---|
-| 已附着（[CVR Attachment](cvr-attachment)） | 关闭 | 开启 | 模式为 `DontDisable` 时保留，否则关闭 |
-| 已抓起 | 关闭 | 默认 | 模式为 `DontDisable` 时保留，否则关闭 |
-| 由远端玩家同步，且该玩家正握着它，或本地没有东西在推它 | 关闭 | 开启（关闭插值） | 默认 |
-| 由 [Physics Influencer](physics-influencer) 施加重力 | 关闭 | 默认 | 默认 |
-| 以上情况均不适用 | 默认 | 默认 | 默认 |
+| 处于附着状态（[CVR Attachment](cvr-attachment)） | 关闭 | 启用 | 仅在 `DontDisable` 模式下保留 |
+| 处于握持状态 | 关闭 | 默认值 | 仅在 `DontDisable` 模式下保留 |
+| 由远端玩家同步，且该玩家正在握持对象或本地没有推力作用于该对象 | 关闭 | 启用（关闭插值） | 默认值 |
+| 受到 [Physics Influencer](physics-influencer) 施加的重力 | 关闭 | 默认值 | 默认值 |
+| 其他情况 | 默认值 | 默认值 | 默认值 |
 
-由远端玩家同步的对象有一种例外。你的角色或你控制的对象推它时，它会保持非运动学状态，并留出 0.3 秒的宽限时间。你的粒子击中它后，它也会保持非运动学状态 0.5 秒，让本地碰撞及时得到响应。每次关闭运动学状态时，线速度和角速度都会清零。
+为使本地碰撞及时得到响应，远端同步的对象在受到本地玩家或其控制的对象推动时会保持非运动学状态，并额外保留 0.3 秒。对象被本地玩家发出的粒子击中后，也会保持非运动学状态 0.5 秒。每当关闭运动学状态，控制器都会将线速度和角速度清零。
 
-与玩家的碰撞何时恢复，取决于 `CollisionWithPlayer` 模式。
+控制器按 `CollisionWithPlayer` 模式决定何时恢复与玩家的碰撞。
 
-| 模式 | 运行方式 |
+| 模式 | 碰撞恢复规则 |
 |---|---|
-| `DisableWhileHeld` | 立即恢复碰撞。 |
-| `DontDisable` | 碰撞全程保持开启。 |
-| `DisableWhileHeldAndColliding` | 等到碰撞体与玩家、触发器或忽略玩家所在层的对象都不再重叠后，再恢复碰撞。如果重叠持续 0.5 秒，就把玩家推出去。 |
+| `DisableWhileHeld` | 与玩家的碰撞立即恢复。 |
+| `DontDisable` | 始终保留与玩家的碰撞。 |
+| `DisableWhileHeldAndColliding` | 碰撞体须等到与玩家、触发器以及忽略玩家所在层的对象均无重叠时，才会恢复与玩家的碰撞。如果重叠持续 0.5 秒，控制器会将玩家推出重叠区域。 |
 
-如果抓取和附着同时生效，采用两者中限制更严格的碰撞模式。
+对象同时处于握持和附着状态时，控制器会采用两者中限制更严的碰撞模式。
 
-## 运行时 API
+## 运行时 API [#runtime-api]
 
 | 成员 | 说明 |
 |---|---|
-| `CurrentUseGravity` | 实际是否启用重力，也计入 Physics Influencer 自行施加的力。 |
-| `DefaultUseGravity` | 默认是否启用重力，可设置。如果同一 GameObject 上有 Physics Influencer，设置此属性会改为切换该组件的 `enableInfluence`。 |
-| `CurrentIsKinematic` | 当前是否为运动学状态。 |
-| `DefaultIsKinematic` | 默认是否为运动学状态，可设置。 |
-| `DefaultPlayerCollisionMode` | 默认的 `CollisionWithPlayer` 模式，可设置。游戏中的初始默认值为 `DisableWhileHeld`。 |
-| `IsBeingPushed`、`IsPushedByPlayer`、`WasStruck` | 对象最近是否受到本地推挤或撞击。 |
-| `ResetToInitialState()` | 清除附着、握持、受影响和同步标志，重新启用 Physics Influencer 并恢复默认值。 |
+| `CurrentUseGravity` | 对象当前是否受重力作用，包含 Physics Influencer 自行施加的力。 |
+| `DefaultUseGravity` | 可设置对象默认是否受重力作用。同一 GameObject 上有 Physics Influencer 时，写入此属性会改为切换该组件的 `enableInfluence`。 |
+| `CurrentIsKinematic` | 对象当前是否处于运动学状态。 |
+| `DefaultIsKinematic` | 可设置对象默认是否处于运动学状态。 |
+| `DefaultPlayerCollisionMode` | 可设置默认的 `CollisionWithPlayer` 模式，游戏的初始默认值为 `DisableWhileHeld`。 |
+| `IsBeingPushed`、`IsPushedByPlayer`、`WasStruck` | 表示对象最近是否受到本地推动或撞击。 |
+| `ResetToInitialState()` | 清除附着、握持、受物理影响和同步标志，然后重新启用 Physics Influencer 并应用默认设置。 |
 
-CCK 的存根和游戏端的类还提供 `SetDefaultUseGravity`、`SetDefaultIsKinematic` 和 `SetDefaultPlayerCollisionMode`。游戏将这些方法和其他 `Get*`／`Is*` 方法标记为 `[Obsolete("Fix When Wasm")]`，请优先使用属性。
+CCK 存根和游戏端的类都提供 `SetDefaultUseGravity`、`SetDefaultIsKinematic` 和 `SetDefaultPlayerCollisionMode`。由于游戏已将这些方法以及其他 `Get*` 和 `Is*` 方法标记为 `[Obsolete("Fix When Wasm")]`，应优先使用属性。
 
-## 相关组件
+## 相关组件 [#related]
 
-相关类型包括 `ABI.CCK.Components.CVRSharedPhysicsController` 和 `ABI.CCK.Components.CollisionWithPlayer`，均位于 `Assembly-CSharp.dll`。另见 [CVR Object Sync](cvr-object-sync)、[CVR Pickup Object](cvr-pickup-object) 和 [Physics Influencer](physics-influencer)。
+控制器及其碰撞模式对应 `ABI.CCK.Components.CVRSharedPhysicsController` 和 `ABI.CCK.Components.CollisionWithPlayer`，均位于 `Assembly-CSharp.dll`。相关组件可参阅 [CVR Object Sync](cvr-object-sync)、[CVR Pickup Object](cvr-pickup-object) 和 [Physics Influencer](physics-influencer)。

@@ -1,18 +1,18 @@
 ---
-title: "06: Counter na Naka-sync sa Network"
-description: Counter na pare-pareho para sa lahat sa instance. Ang manlalarong may pinakamababang network ID ang may awtoridad at nagpapadala ng mga Reliable na update gamit ang BufferWriter at BufferReader.
+title: "06: Counter na naka-sync sa network"
+description: Counter na may iisang bilang para sa lahat ng manlalaro sa instance. Ang manlalarong may pinakamababang network ID ang may awtoridad at nagpapadala ng mga Reliable na update na naka-pack gamit ang BufferWriter at BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-Hango ito sa Click Counter, pero iisa ang bilang na nakikita ng lahat sa instance. Iisang manlalaro ang may awtoridad na magbago at mag-broadcast ng `count`. Ina-apply naman ng ibang client ang mga `Reliable` na update mula sa manlalarong iyon. Ginagamit dito ang `Networking.SendMessage`, `Networking.OnReceiveMessage`, pag-pack ng data gamit ang `BufferWriter` / `BufferReader`, at paglipat ng awtoridad sa pamamagitan ng `OnPlayerLeft`.
+Pinalalawak ng halimbawang ito ang Counter para sa mga pag-click upang iisang bilang ang makita ng lahat sa instance. Ang manlalarong may awtoridad lang ang nagbabago at nagba-broadcast ng `count`, at inilalapat ng bawat ibang client ang mga `Reliable` na update na natatanggap mula sa manlalarong iyon. Ipinapakita ng script ang pagpapadala at pagtanggap gamit ang `Networking.SendMessage` at `Networking.OnReceiveMessage`, ang pag-pack ng data gamit ang `BufferWriter` / `BufferReader` at ang paglipat ng awtoridad sa `OnPlayerLeft`.
 
-## Pag-set up ng scene (context ng world)
+## Pag-set up ng scene sa context ng world [#scene-setup-world-context]
 
-I-set up ang scene gaya ng sa [02: Click Counter](02-click-counter.md), na may Canvas, isa o dalawang Button at isang `TextMeshProUGUI` na magpapakita ng bilang. Ikabit ang mga button sa `OnClicked` at `OnResetClicked`, tapos idagdag ang component na `NetworkedCounter` kapalit ng `ClickCounter`.
+Sundin ang pag-set up ng scene sa [02: Counter para sa mga pag-click](02-click-counter.md). Maglagay ng Canvas, isa o dalawang Button at isang `TextMeshProUGUI` na magpapakita ng bilang. Ikabit ang mga button sa `OnClicked` at `OnResetClicked`, saka idagdag ang component na `NetworkedCounter` kapalit ng `ClickCounter`.
 
-## Code
+## Halimbawang code [#code]
 
 ```csharp
 using System;
@@ -121,47 +121,47 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Nasa `examples/06_NetworkedCounter.cs` ang source file.
+Makikita ang source code ng halimbawa sa `examples/06_NetworkedCounter.cs`.
 
-## Paano pinipili at ginagamit ang awtoridad
+## Modelo ng awtoridad [#the-authority-pattern]
 
-Dalawa ang pinakamahirap ayusing bug sa mga script na gumagamit ng network. Kapag lahat puwedeng magbago ng state, puwedeng magbanggaan ang mga update, puwedeng magkakaiba ang state sa bawat client o puwedeng matabunan ng huling update ang mga nauna. Puwede ring tumanggap ang ibang client ng mga di-kailangang broadcast mula sa client na walang awtoridad.
+Sa mga script na gumagamit ng networking, pinakamahirap ayusin ang dalawang bug na kaugnay ng awtoridad. Kapag puwedeng magsulat sa state ang lahat ng client, maaaring magsalungatan ang mga update, magkaiba ang state sa bawat client o mag-unahan ang mga client sa pagsulat hanggang manaig ang huling update. Ang isa pang bug ay kapag tinatanggap ng ibang client ang mga hindi kailangang mensaheng bina-broadcast ng client na walang awtoridad.
 
-Iniiwasan ng script ang dalawa sa pamamagitan ng pagbibigay ng karapatang magsulat sa iisang manlalaro. Mukhang natural na piliin ang `Networking.GetInstanceOwner()`, pero placeholder ito sa kasalukuyang build ng laro at wala itong ibinabalik na totoong manlalaro. Kaya laging false sa bawat client ang paghahambing nito sa `LocalPlayer.PlayerObject`. Sariling tinutukoy ng bawat client kung sino ang may awtoridad. Iniisa-isa ng `GetAuthority` ang nasa `Player.GetAllPlayers()` (ikaw at ang mga remote na manlalaro) at ibinabalik ang may pinakamababang network ID. Server ang nag-a-assign ng mga network ID at pare-pareho ang mga iyon sa lahat ng client, kaya iisang manlalaro ang napipili kahit walang ipinapadalang mensahe. Puwedeng magkaiba ang ayos ng listahan sa bawat client, kaya kinukumpara ng script ang mga ID imbes na kunin agad ang unang entry.
+Upang maiwasan ang dalawang bug, iisang manlalaro lang ang pinahihintulutang magsulat sa state. Mukhang angkop gamitin ang `Networking.GetInstanceOwner()`, ngunit placeholder ito sa kasalukuyang build ng laro at wala itong ibinabalik na aktuwal na manlalaro, kaya laging false ang resulta kapag inihambing ito sa `LocalPlayer.PlayerObject` sa alinmang client. Bawat client ang tumutukoy kung sino ang may awtoridad. Sinusuri ng `GetAuthority` ang listahan mula sa `Player.GetAllPlayers()`, na kinabibilangan ng mga remote na manlalaro at ng lokal na manlalaro, at ibinabalik ang may pinakamababang network ID. Ang server ang nagtatalaga ng mga network ID at pare-pareho ang mga ito sa lahat ng client, kaya iisang manlalaro ang napipili nang walang ipinadadalang mensahe. Nagkakaiba ang pagkakasunod-sunod sa listahan depende sa client, kaya mga ID ang pinaghahambing ng script sa halip na kunin ang unang entry.
 
-Apat na bahagi ng code ang umaasa rito.
+Apat na bahagi ng code ang nakadepende sa kung sino ang may awtoridad.
 
-1. May check bago magbago ng lokal na state. Agad nagre-return ang `OnClicked` at `OnResetClicked` kung false ang `IsAuthority()`, kaya walang epekto ang pagpindot sa ibang client.
-2. Sinusuri ang mga natatanggap na mensahe. Binabalewala ng `HandleMessage` ang mensahe kung iba ang `sender` sa ibinalik ng `GetAuthority()`.
-3. Natatanggap ng bagong sali ang kasalukuyang bilang. Sa `OnPlayerJoined`, bina-broadcast ito ng may awtoridad para makuha ng kakapasok na manlalaro.
-4. Nagre-resync kapag lumipat ang awtoridad. Tinatawag ng `OnPlayerLeft` ang `IsAuthority(player)` at ipinapasa bilang `ignore` ang paalis na manlalaro, dahil puwede pa siyang nasa listahan habang tumatakbo ang event. Agad na nagba-broadcast ulit ang client na nagkaroon ng awtoridad para tumugma ang bilang ng lahat sa value nito.
+1. Sa client na may awtoridad lang puwedeng baguhin ang lokal na state. Agad na natatapos ang `OnClicked` at `OnResetClicked` kapag false ang `IsAuthority()`, kaya walang epekto ang pagpindot sa ibang client.
+2. Sinusuri ng `HandleMessage` ang bawat natatanggap na mensahe at itinatapon ito kung hindi tugma ang `sender` sa manlalarong ibinalik ng `GetAuthority()`.
+3. Sa `OnPlayerJoined`, bina-broadcast ng client na may awtoridad ang kasalukuyang bilang upang matanggap ito ng bagong saling manlalaro.
+4. Muling nagsi-sync ang bilang kapag lumipat ang awtoridad. Tinatawag ng `OnPlayerLeft` ang `IsAuthority(player)` at ipinapasa bilang `ignore` ang umaalis na manlalaro dahil maaaring nasa listahan pa rin ito habang tumatakbo ang event. Agad na muling bina-broadcast ng client na nagkaroon ng awtoridad ang sarili nitong value upang iyon din ang maging bilang sa lahat ng client.
 
-## Serialization gamit ang BufferWriter at BufferReader
+## Serialization gamit ang BufferWriter at BufferReader [#serialization-with-bufferwriter-and-bufferreader]
 
-Ganito ang wire format.
+Ito ang wire format ng mensahe.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-Humihiram ang `BufferWriter` ng array mula sa shared array pool. Dahil sa deklarasyong `using var`, naibabalik ang array matapos maipadala ang mensahe. Ang mga byte lang na naisulat na (`writer.Span`) ang ipinapadala ng `Networking.SendMessage(BufferWriter, ...)`. Sa tumatanggap, ang `BufferReader` ay isang `ref struct` na direktang nagbabasa mula sa `Span<byte>` na ipinasa ng host, kaya walang kailangang kopyahin. Nasa [Buffer Reader at Writer](../api/buffer-reader-writer.md) ang format ng pag-pack ng data.
+Humihiram ang `BufferWriter` ng array mula sa shared na array pool, at ibinabalik ang array matapos maipadala ang mensahe dahil sa deklarasyong `using var`. Ang mga byte lang na naisulat na (`writer.Span`) ang ipinadadala ng `Networking.SendMessage(BufferWriter, ...)`. Sa client na tumatanggap, direktang binabasa ng `BufferReader`, isang `ref struct`, ang `Span<byte>` na ipinapasa ng host kaya walang kinokopyang data. Inilalarawan sa [BufferReader at BufferWriter](../api/buffer-reader-writer.md) ang format ng pag-pack ng data.
 
-Dahil sa byte na tag, puwede mong dagdagan ang protocol nang hindi nasisira ang mga parser. Puwedeng gumamit ang mga susunod na mensahe ng `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` at iba pang tag. Binabalewala ng handler ang mga tag na hindi nito kilala.
+Puwedeng palawakin ang protocol nang hindi nasisira ang mga parser dahil isang byte ang nagsisilbing tag. Puwedeng magtakda ng `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` at iba pang tag para sa mga susunod na uri ng mensahe, dahil nilalaktawan ng handler ang mga tag na hindi nito kilala.
 
-## Pagpili ng SendType
+## Pagpili ng SendType [#sendtype-choice]
 
-Hiwa-hiwalay na event ang bawat pindot, kaya `SendType.Reliable` ang ginagamit para matanggap ng bawat client ang lahat ng update ayon sa pagkakasunod. Para sa tuloy-tuloy na stream, gaya ng posisyon sa bawat frame, gamitin ang `SendType.Unreliable` o `SendType.UnreliableSequenced`.
+Bawat pagpindot sa button ay isang hiwalay na event, kaya ginagamit ang `SendType.Reliable` upang matanggap ng lahat ng client ang bawat update sa tamang pagkakasunod-sunod. Kung tuloy-tuloy ang stream, gaya ng pagpapadala ng posisyon sa bawat frame, gamitin ang `SendType.Unreliable` o `SendType.UnreliableSequenced`.
 
-## Modelo ng pahintulot
+## Modelo ng pahintulot [#permission-model]
 
-Walang pagsusuri ng access sa `Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` at `LocalPlayer.PlayerObject`. May mga binding ang mga ito para sa mga world at prop. May limitasyon sa dalas ng pagpapadala sa bawat VM. Nasa [Networking](../networking.md) ang mga limitasyon, uri ng pagpapadala at paraan ng pagtukoy sa mga tatanggap.
+May mga binding para sa world at prop ang `Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` at `LocalPlayer.PlayerObject`, at wala sa mga ito ang nagsasagawa ng pagsusuri ng access. May limitasyon sa dalas ng pagpapadala sa bawat VM, na nakatala sa [Networking](../networking.md) kasama ng mga uri ng pagpapadala at mga paraan ng pagtukoy sa tatanggap.
 
-## Mga puwedeng idagdag
+## Mga karagdagang gamit [#extending-it]
 
-Kung may sariling counter ang bawat manlalaro, puwede itong gumana nang walang iisang may awtoridad. Gumamit ng `Dictionary<short, int>` na may `Player.GetNetworkId()` bilang key at ipa-broadcast sa bawat manlalaro ang sarili niyang value.
+Kung may sariling counter ang bawat manlalaro, hindi kailangan ang awtoridad. Gumamit ng `Dictionary<short, int>` na ang key ay mula sa `Player.GetNetworkId()` at ipa-broadcast sa bawat manlalaro ang value ng sariling counter.
 
-Nagba-broadcast ang script sa lahat kapag may sumali. Magaan ito kung iisang integer lang ang ipinapadala. Kung mas malaki ang state, sa `OnPlayerJoined(Player player)` ipadala ng may awtoridad ang `MSG_COUNT` sa `new short[] { player.GetNetworkId() }` lang. Baka naglo-load pa ang world ng bagong sali sa puntong iyon, kaya mas maaasahan kung ang bagong sali ang hihingi ng value mula sa sarili nitong `Start`.
+Kapag may sumali, nagba-broadcast sa lahat ang script. Magaan ito kung isang integer lang ang ipinapadala. Kung mas malaki ang state, gamitin ang `OnPlayerJoined(Player player)` upang mula sa client na may awtoridad ay maipadala ang `MSG_COUNT` sa `new short[] { player.GetNetworkId() }` lamang. Maaaring naglo-load pa ang world sa client ng bagong sali sa puntong iyon, kaya mas maaasahang mula sa sariling `Start` ng client na iyon manggaling ang kahilingan para sa value.
 
-Kung sunod-sunod ang pindot, magdagdag ng debounce gamit ang `Time.time` para mapagsama ang mabilis na mga pindot at mabawasan ang mga mensahe. Para naman sa optimistic UI, hayaang magpadala ang ibang client ng request na nagsasabing pumindot sila. Ia-apply ng may awtoridad ang pindot at iba-broadcast ang resulta.
+Kung mabilis at sunod-sunod ang pagpindot, magdagdag ng debounce gamit ang `Time.time` upang mapagsama ang mga pindot sa mas kaunting mensahe. Para naman sa optimistic UI, hayaang magpadala ang ibang client ng kahilingan sa client na may awtoridad upang iproseso ang pagpindot. Ilalapat ng client na may awtoridad ang pagbabago at iba-broadcast nito ang resulta.
 
-Nasa [Mga event](../events.md) ang dokumentasyon ng `OnPlayerJoined`, `OnPlayerLeft` at delegate na `Networking.OnReceiveMessage`. Mas detalyado ang paliwanag ng awtoridad sa [Networking](../networking.md).
+Tinalakay sa [Mga Event](../events.md) ang `OnPlayerJoined`, `OnPlayerLeft` at ang delegate na `Networking.OnReceiveMessage`, habang mas detalyadong ipinaliliwanag ang modelo ng awtoridad sa [Networking](../networking.md).

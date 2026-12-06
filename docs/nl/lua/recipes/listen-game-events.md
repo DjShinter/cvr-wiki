@@ -1,15 +1,15 @@
 ---
-title: "Reageren op spelgebeurtenissen"
-description: "Schrijf gebeurtenissen rond instanties, spelers en avatars naar het logbestand en beperk de uitvoer op avatars en props tot de juiste client."
+title: "Afhandeling van spelgebeurtenissen"
+description: "Een script dat gebeurtenissen rond instanties, spelers en avatars naar het logbestand schrijft en bij avatars en props controleert of de lokale speler de eigenaar is."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Om op een spelgebeurtenis te reageren, maak je een globale functie met de naam van die gebeurtenis. Dit script schrijft gebeurtenissen rond instanties, spelers en avatars naar het logbestand. Op de pagina [Gebeurtenissen](../api/events) vind je ze allemaal.
+Definieer een globale functie met dezelfde naam als de spelgebeurtenis waarop het script moet reageren. Dit voorbeeld schrijft gebeurtenissen rond instanties, spelers en avatars naar het logbestand. De volledige lijst staat op de pagina [Gebeurtenissen](../api/events).
 
-Je kunt het script op een wereld, prop of avatar zetten. Scripts op avatars en props draaien op elke client die ze laadt. Daarom begint elke functie met een `if`-controle die de functie meteen afbreekt als je de avatar niet draagt of de prop niet zelf hebt gespawnd.
+Het script werkt op een wereld, prop of avatar. Omdat avatar- en propscripts draaien op elke client die ze laadt, begint elke afhandelingsfunctie met een `if`-controle. De functie stopt meteen als de lokale speler de gekoppelde avatar niet draagt of de gekoppelde prop niet zelf heeft gespawnd.
 
-De regels met `--#region` en `--#endregion` zijn optioneel. In sommige code-editors kun je daarmee een blok code in- en uitklappen.
+De commentaarregels `--#region` en `--#endregion` zijn optioneel. Sommige code-editors herkennen ze als de grenzen van een codeblok dat kan worden in- en uitgeklapt.
 
 ```lua
 

@@ -1,86 +1,86 @@
 ---
 title: Kompileringsfel och felsökning
-description: Så hittar du orsaken till fel i ChilloutVR:s WASM-skript med hjälp av validerarens felkoder, byggfel i Unity och rader i spelloggen.
+description: Felsökning av WASM-skript i ChilloutVR med hjälp av validerarens diagnoskoder, byggfel i Unity och meddelanden i spelloggen.
 tags: [wasm, troubleshooting, validator, debugging, ai]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "bd832f3ae8cf"
 ---
 
-Ett WASM-skript kan fallera i tre skeden. Valideraren på cvr.wiki visar C#-kompilatorns diagnoskoder (`CS` och `WASM`) och ChilloutVR:s egna koder (`CVR`). Unity Console visar vad som gick fel när CCK byggde modulen, och spelets `Player.log` visar vad som händer vid körtid. Åtgärda alla fel i valideraren först och leta sedan efter byggfel i Unity Console. Om skriptet kompileras men ändå inte fungerar, spara `Player.log` innan du startar om spelet.
+Fel i WASM-skript kan uppstå vid validering, bygge eller körning. Valideraren på cvr.wiki visar diagnoskoder från C#-kompileringen (`CS` och `WASM`) och från ChilloutVR (`CVR`), medan Unitys Console visar vad som går fel när CCK bygger modulen. Det som händer när skriptet körs hamnar i spelets `Player.log`. Åtgärda först alla fel i valideraren och leta sedan efter byggfel i Unitys Console. Om skriptet kompileras men ändå inte fungerar behöver `Player.log` sparas före nästa omstart.
 
-## Var felen uppstår
+## Felskällor och loggar [#where-errors-come-from]
 
-Skriptet kontrolleras i tre skeden på vägen in i spelet. Varje skede rapporterar problem på sitt eget ställe.
+På vägen in i spelet går skriptet igenom tre kontroller, och fel från varje skede rapporteras på olika ställen.
 
-| Skede | Var du ser det | Koder eller markörer | Vad som fångas upp |
+| Skede | Rapporteras i | Koder eller markörer | Fel och andra uppgifter |
 | --- | --- | --- | --- |
-| 1. Validering | [Skriptvalideraren](validator.mdx), `POST https://cvr.wiki/api/validate` eller MCP-verktyget `validate_script` | `CS####`, `WASM####` (källa `roslyn`) och `CVR####` (källa `cvr`) | C#-fel från en faktisk kompilering mot CCK:s WASM-modul 0.0.86 och dess kodgenerator, samt brott mot ChilloutVR:s regler. Exempel är API:er utan bindning, anrop i props och avatarer som bara fungerar i världar, komponenter som tas bort och deklarationer som saknar `partial` eller `[ExternallyVisible]`. |
-| 2. CCK-bygge i Unity | Unity Console, följd av dialogrutan ”Script Compilation Failed” | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Samma kompileringsfel för alla skript som bygget samlar in, plus problem med att hämta eller installera verktygskedjan. |
-| 3. Körtid i spelet | `Player.log` i spelets datamapp | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` med flera | Åtkomstkontroller, överskriden beräkningsbudget, skyddskontroller, saknade moduler, världsbehörigheter, nätverksfel och dina egna loggmeddelanden från `Debug.Log`. |
+| 1. Validering | [Skriptvalideraren](validator.mdx), `POST https://cvr.wiki/api/validate` eller MCP-verktyget `validate_script` | `CS####` och `WASM####` (källa `roslyn`) samt `CVR####` (källa `cvr`) | C#-fel från kompilering mot CCK:s WASM-modul 0.0.86 och dess kodgenerator. Valideringen fångar också brott mot ChilloutVR:s regler, exempelvis API:er utan bindning, anrop från props och avatarer till API:er som bara fungerar i världar, komponenter som tas bort och deklarationer som saknar `partial` eller `[ExternallyVisible]`. |
+| 2. CCK-bygge i Unity | Unitys Console, följd av dialogrutan ”Script Compilation Failed” | `error CS`, `error NETSDK`, `error WASM`, `WasmCompilationException` | Samma kompileringsfel, men för samtliga skript som CCK samlar in vid bygget, samt problem med att hämta och installera verktygskedjan. |
+| 3. Körning i spelet | `Player.log` i spelets datamapp | `WasmAccessDeniedException`, `TrapException`, `No WasmModuleAsset found` med flera | Åtkomstkontroller, överskridna beräkningsbudgetar, skyddskontroller, moduler som saknas, världsbehörigheter, nätverksfel och skriptets egna meddelanden från `Debug.Log`. |
 
-Gå igenom skedena i ordning. Skript som får fel i valideraren ger också fel i CCK-bygget. Ett skript som går att bygga kan ändå vara verkningslöst i spelet. När de två första skedena går igenom är spelloggen det enda stället att leta på.
+Felsökningen följer samma ordning, eftersom ett skript som underkänns i valideraren inte heller går att bygga med CCK. Ett skript som går att bygga kan ändå sakna effekt i spelet. Om valideringen och bygget båda går igenom är spelloggen det enda stället där felet kan spåras.
 
-## ChilloutVR:s kontroller (CVR-koder)
+## ChilloutVR:s kontroller och diagnoskoder [#chilloutvr-checks-cvr-ids]
 
-Valideraren rapporterar de här koderna med `source: "cvr"`. Varje kod har en fast betydelse. I automatiskt läge gäller den första allvarlighetsgraden i tabellen. Om du väljer en innehållstyp (`world`, `prop` eller `avatar`) gäller den andra graden för kontrollerna av innehållstyp (`CVR0101` till `CVR0104`).
+Valideraren rapporterar koderna med `source: "cvr"`, och varje kod har en fast betydelse. I automatiskt läge gäller den första allvarlighetsgraden i tabellen. När en innehållstyp väljs (`world`, `prop` eller `avatar`) höjs allvarlighetsgraden för kontrollerna av innehållstyp (`CVR0101` till `CVR0104`) till den andra angivna graden.
 
 | Kod | Allvarlighetsgrad | Betydelse | Åtgärd |
 | --- | --- | --- | --- |
-| `CVR0001` | Fel | En matchande klammer eller parentes saknas för `{` `(` `[`, eller så har en sträng, interpolerad sträng, teckenliteral eller blockkommentar inte avslutats. | Sätt dit det avslutande tecken som meddelandet pekar ut. Ofta försvinner senare fel på köpet. |
-| `CVR0002` | Fel | Ett `using`-direktiv för en namnrymd som saknas i sandlådan, till exempel `System.IO`, `System.Net` eller `System.Runtime.InteropServices`. | Ta bort `using` och koden som behöver direktivet. Se [API:er som saknas](api/not-exposed.md) för alternativ. |
-| `CVR0003` | Fel | En typ som saknas i sandlådan, till exempel `UnityEngine.Application` eller `System.IO.File`. | Välj ett alternativ som har en bindning, till exempel `FileStorage` i en värld i stället för `File`. |
-| `CVR0004` | Fel | `[DllImport]`. Modulen kan inte ladda inbyggda bibliotek. | Ta bort attributet. Modulen kan inte anropa inbyggd kod direkt. |
-| `CVR0005` | Varning | Reflektion via `Activator.CreateInstance`, `Type.GetType`, `.GetMethod(`, `Reflection.Emit` eller `dynamic`. Standardbygget sätter `IlcDisableReflection`. | Använd `switch` eller en tabell med delegater. Du kan också slå på `enableReflection` på `CCKWasmProjectDescriptor`, vilket ger en större modul. |
-| `CVR0006` | Fel | En klass ärver från `MonoBehaviour`. | Ärv från `WasmScripting.WasmBehaviour` i stället. |
-| `CVR0007` | Varning | Ingen klass i filen ärver från `WasmBehaviour`, så bygget hittar inget skript att köra där. | Om filen bara innehåller hjälpkod är det som det ska. Låt annars skriptklassen ärva från `WasmBehaviour`. |
-| `CVR0008` | Varning | En `WasmBehaviour`-klass eller en typ med `[WasmSerialized]` saknar `partial`. | Deklarera den med `public partial class`. För `WasmBehaviour` avbryts kompileringen också med `CS0260`. |
-| `CVR0009` | Varning | WASM utlöser aldrig den här Unity-händelsen, till exempel `OnGUI` eller `OnApplicationQuit`. Den finns som en tom stubb på `WasmBehaviour`. | Flytta logiken till en händelse som faktiskt utlöses. Se [Händelser](events.md). |
-| `CVR0010` | Info | Listar de Unity-händelser som skriptet implementerar. | Kontrollera att alla händelser du räknar med finns med. Felstavade namn dyker inte upp i listan. |
-| `CVR0011` | Info | Listar de spelhändelser som skriptet implementerar. | Samma som för `CVR0010`. |
-| `CVR0012` | Fel | Ett anrop till en medlem i en CVR-API-typ som CCK:s stubbar saknar. Meddelandet visar vilka metoder som finns och vilken som ligger närmast. | Använd en av metoderna i listan. Hitta inte på egna hjälpfunktioner. |
-| `CVR0013` | Varning | Spelets bindningskod gör inte den här medlemmen i en bunden Unity-typ tillgänglig. Meddelandet visar närmaste träff. | Rätta stavningen eller välj en medlem med bindning i [Bindningsöversikten](api/bindings-surface.mdx). |
-| `CVR0014` | Varning | En lokal variabel har en typ som saknar bindning och varken finns i CCK eller deklareras i skriptet. | Lägg till det `using`-direktiv som saknas eller kontrollera typen med alla dina skript tillsammans (se `CS0246` nedan). |
-| `CVR0015` | Varning | Samma problem för ett fält. | Samma som för `CVR0014`. |
-| `CVR0016` | Info | Ett privat fält utan `[WasmSerialized]`. Fältet bevaras inte vid serialisering. | Lägg till `[WasmSerialized]` om värdet ska bevaras. Annars kan du bortse från meddelandet. Se [Serialisering](serialization.md). |
-| `CVR0017` | Varning | En gränssnittstyp utan egen bindningskod, till exempel `UnityEngine.UI.Button` eller `TMP_InputField`. | Koppla gränssnittet till skriptet med beständiga UnityEvent-anrop i Inspector. Undvik att anropa gränssnittets metoder från skriptet. |
-| `CVR0018` | Info | En publik, icke-statisk `void`-metod med högst ett argument. Metoden är ingen händelsemetod. Om ett UnityEvent anropar metoden behöver den `[ExternallyVisible]`. | Lägg till `[ExternallyVisible]` på varje metod som anropas av en knapp, ett växlingsreglage eller en `CVRInteractable`. |
-| `CVR0019` | Varning | `[ExternallyVisible]` sitter på en metod som inte är publik. | Gör metoden `public`. |
-| `CVR0020` | Varning | `[ExternallyVisible]` sitter på en metod med fler än ett argument. Beständiga anrop skickar noll eller ett argument. | Låt metoden ta ett argument av typen `int`, `float`, `string`, `bool` eller `Object`. |
-| `CVR0021` | Varning | En metod som anges i `TriggerScriptEvent("Name")` eller `SendCustomEvent("Name")` saknar `[ExternallyVisible]`, så anropet hittar den inte via namnet. | Lägg till `[ExternallyVisible]`. |
-| `CVR0101` | Varning, fel | En prop eller avatar använder ett API som bara fungerar i världar. Skriptet läses in, men anropet gör ingenting och ger standardvärden. | Omslut anropet med `#if CVR_SCRIPTING_CONTEXT_WORLD` eller flytta logiken till en värld. |
-| `CVR0102` | Varning, fel | Komponenten tas bort från den här innehållstypen, så `GetComponent` hittar den aldrig. | Välj en komponent från listan över tillåtna komponenter för innehållstypen. |
-| `CVR0103` | Info, fel | Ett API kastar ett undantag i den här innehållstypen. I det aktuella spelbygget gäller det alla medlemmar med åtkomstkontroll i avatarskript. | Undvik anropet i den innehållstypen. Se [Behörigheter](permissions.md). |
-| `CVR0104` | Info, varning | Komponenten finns bara kvar på din egen avatar. | Räkna med att den saknas på andra spelares kopior. |
-| `CVR0105` | Info, varning | Bara vissa överlagringar av medlemmen har bindningar för props och avatarer. Det finns inga sådana medlemmar i det aktuella spelbygget, så du bör inte få det här meddelandet. | Använd den överlagring som typreferensen anger eller flytta anropet till ett världsskript. |
+| `CVR0001` | Fel | Bland `{` `(` `[` finns ett tecken som saknar motsvarighet, eller så är en sträng, interpolerad sträng, teckenliteral eller blockkommentar oavslutad. | Avsluta parentesen, klammern, literalen eller kommentaren som meddelandet pekar ut. Följdfelen försvinner ofta när det första felet rättas. |
+| `CVR0002` | Fel | Ett `using`-direktiv pekar på en namnrymd som saknas i sandlådan, exempelvis `System.IO`, `System.Net` eller `System.Runtime.InteropServices`. | Ta bort `using` och den kod som förutsätter direktivet. Alternativ finns under [API:er som saknas](api/not-exposed.md). |
+| `CVR0003` | Fel | Sandlådan saknar typen, till exempel `UnityEngine.Application` eller `System.IO.File`. | Byt till en typ med bindning, exempelvis `FileStorage` i en värld i stället för `File`. |
+| `CVR0004` | Fel | Modulen kan inte läsa in nativa bibliotek med `[DllImport]`. | Ta bort attributet, eftersom det inte går att anropa nativ kod från modulen. |
+| `CVR0005` | Varning | Skriptet använder reflektion via `Activator.CreateInstance`, `Type.GetType`, `.GetMethod(`, `Reflection.Emit` eller `dynamic`. Som standard sätter bygget `IlcDisableReflection`. | Ersätt reflektionen med `switch` eller en tabell med delegater, eller aktivera `enableReflection` på komponenten `CCKWasmProjectDescriptor` om den större modulen är acceptabel. |
+| `CVR0006` | Fel | En klass har `MonoBehaviour` som basklass. | Byt basklass till `WasmScripting.WasmBehaviour`. |
+| `CVR0007` | Varning | Bygget hittar inget att köra i filen eftersom ingen klass ärver från `WasmBehaviour`. | För en fil med enbart hjälpkod behövs ingen åtgärd. I annat fall ska skriptklassen ärva från `WasmBehaviour`. |
+| `CVR0008` | Varning | En klass som ärver från `WasmBehaviour` eller en typ märkt med `[WasmSerialized]` saknar `partial`. | Använd deklarationen `public partial class`. För `WasmBehaviour` leder felet också till att kompileringen avbryts med `CS0260`. |
+| `CVR0009` | Varning | En Unity-händelse som `OnGUI` eller `OnApplicationQuit` har en tom stubb i `WasmBehaviour` och skickas aldrig till WASM-skriptet. | Flytta logiken till en händelse som skickas. Se [Händelser](events.md). |
+| `CVR0010` | Information | Visar vilka Unity-händelser skriptet implementerar. | Ingen ändring krävs. Kontrollera att de avsedda händelserna finns med, eftersom en felstavad metod saknas i listan. |
+| `CVR0011` | Information | Visar vilka spelhändelser skriptet implementerar. | Samma kontroll som för `CVR0010`. |
+| `CVR0012` | Fel | Skriptet anropar en medlem i en CVR-API-typ som saknas i CCK:s stubbar. Meddelandet listar tillgängliga metoder och anger den närmaste träffen. | Välj en av de angivna metoderna och använd bara hjälpfunktioner som finns. |
+| `CVR0013` | Varning | Unity-typen har en bindning, men spelets bindningskod gör inte medlemmen tillgänglig. Meddelandet anger den närmaste träffen. | Rätta stavningen eller välj en medlem som har en bindning enligt [Bindningsöversikten](api/bindings-surface.mdx). |
+| `CVR0014` | Varning | En lokal variabel har en typ som saknar bindning, saknas i CCK och inte heller deklareras i skriptet. | Lägg till det `using`-direktiv som saknas eller kontrollera typen genom att validera samtliga skript tillsammans (se `CS0246` nedan). |
+| `CVR0015` | Varning | Samma typfel gäller ett fält. | Åtgärda på samma sätt som för `CVR0014`. |
+| `CVR0016` | Information | Värdet i ett privat fält utan `[WasmSerialized]` bevaras inte vid serialisering. | Lägg till `[WasmSerialized]` om värdet behöver bevaras. I övriga fall kan meddelandet ignoreras. Se [Serialisering](serialization.md). |
+| `CVR0017` | Varning | Typen tillhör gränssnittet men saknar egen bindningskod, som `UnityEngine.UI.Button` eller `TMP_InputField`. | Koppla gränssnittet till skriptet med beständiga anrop från Unity-händelser i Inspector och låt skriptet avstå från att anropa gränssnittets metoder. |
+| `CVR0018` | Information | En publik, icke-statisk `void`-metod tar högst ett argument och hanterar ingen händelse. Om en Unity-händelse anropar metoden måste den ha `[ExternallyVisible]`. | Lägg till `[ExternallyVisible]` på varje metod som anropas från en knapp, ett av/på-reglage eller en `CVRInteractable`. |
+| `CVR0019` | Varning | En metod med `[ExternallyVisible]` saknar publik åtkomst. | Deklarera metoden som `public`. |
+| `CVR0020` | Varning | En metod med `[ExternallyVisible]` tar fler än ett argument, men ett beständigt anrop skickar högst ett. | Begränsa metoden till ett argument av typen `int`, `float`, `string`, `bool` eller `Object`. |
+| `CVR0021` | Varning | Metoden som anges i `TriggerScriptEvent("Name")` eller `SendCustomEvent("Name")` saknar `[ExternallyVisible]` och kan därför inte hittas vid anrop med namn. | Märk metoden med `[ExternallyVisible]`. |
+| `CVR0101` | Varning, fel | Skriptet i en prop eller avatar använder ett API som bara fungerar i världar. Skriptet läses in, men anropet får ingen effekt och returnerar standardvärden. | Villkora anropet med `#if CVR_SCRIPTING_CONTEXT_WORLD` eller flytta logiken till en värld. |
+| `CVR0102` | Varning, fel | Spelet tar bort komponenter av den här typen från innehållet, så `GetComponent` kan aldrig hitta dem. | Välj en komponent som är tillåten för innehållstypen. |
+| `CVR0103` | Information, fel | Anropet kastar ett undantag i den här innehållstypen. I den aktuella spelbuilden gäller det alla medlemmar med åtkomstkontroll i avatarskript. | Undvik anropet i den aktuella innehållstypen. Se [Behörigheter](permissions.md). |
+| `CVR0104` | Information, varning | Komponenten bevaras endast på den lokala spelarens egen avatar. | Utgå från att komponenten saknas på de kopior av avataren som andra spelares klienter läser in. |
+| `CVR0105` | Information, varning | Bara vissa överlagringar av medlemmen har bindningar för props och avatarer. Eftersom ingen medlem har den uppdelningen i den aktuella spelbuilden bör meddelandet inte visas. | Välj den överlagring som anges i typreferensen eller flytta anropet till ett världsskript. |
 
-Svaret får värdet false i `success` så fort någon av källorna rapporterar en diagnos med allvarlighetsgraden fel. CVR-kontrollerna läser en fil i taget. En typ som deklareras i ett annat av dina skript kan därför ge `CVR0014` eller `CVR0015` om du inte skickar alla filer tillsammans i `files`.
+Fältet `success` i svaret får värdet false så snart någon av källorna rapporterar en diagnos med allvarlighetsgraden fel. CVR-kontrollerna läser en fil i taget, så en typ som deklareras i ett annat skript ger `CVR0014` eller `CVR0015` om filerna inte skickas tillsammans i `files`.
 
-## Kompileringsfel i C#
+## Kompileringsfel i C# [#c-compiler-errors]
 
-Diagnoserna från `roslyn` kommer från en kompilering med CCK:s WASM-modul. Det är alltså samma fel som Unity visar när CCK bygger skripten. Här är de fel som skapare oftast stöter på, med faktiska meddelanden från valideraren och orsaken till varje fel i ChilloutVR.
+Diagnoser från `roslyn` kommer från kompilering mot CCK:s WASM-modul och motsvarar därför felen som visas i Unity när CCK bygger skripten. Tabellen visar de vanligaste felen bland skapare, med faktiska meddelanden från valideraren och orsaken till varje fel i ChilloutVR.
 
 | Kod | Meddelande (förkortat) | Orsak i ChilloutVR | Åtgärd |
 | --- | --- | --- | --- |
-| `CS0260` | Missing partial modifier on declaration of type 'Hello'; another partial declaration of this type exists | CCK:s kodgenerator lägger till en andra `partial`-deklaration för varje `WasmBehaviour` som sköter serialisering och förmedlar händelser. | Skriv `public partial class Hello : WasmBehaviour`. |
-| `CS1061` | 'Transform' does not contain a definition for 'positon' | Ett stavfel eller en medlem som saknas i adapterassemblyna. Visas tillsammans med `CVR0013` och ett förslag. | Använd den föreslagna medlemmen eller slå upp typen i [Bindningsöversikten](api/bindings-surface.mdx). |
-| `CS0117` | 'Networking' does not contain a definition for 'SendMesage' | En statisk medlem som CVR:s API-typ saknar. Visas tillsammans med `CVR0012`, som listar vilka metoder som finns. | Välj en av metoderna i listan. |
-| `CS0246` | The type or namespace name 'DoorController' could not be found | Ett `using`-direktiv saknas, eller så deklareras typen i ett annat skript som inte ingick i kompileringen. | Lägg till `using`-direktivet. Skicka alla skript i `files` när du använder valideraren. I Unity ska det andra skriptet ligga på en `WasmBehaviour` i hierarkin eller finnas med i `includedScripts` på `CCKWasmProjectDescriptor`. Hjälpklasser som inte är skriptkomponenter måste finnas med där. |
-| `CS0103` | The name 'Application' does not exist in the current context | En variabel har inte deklarerats eller så saknas en Unity-typ i adaptern. Unity-redigerarens egen kompilering godtar typen, men WASM-kompileringen gör det inte. För typer som saknas i sandlådan visas också `CVR0003`. | Deklarera variabeln eller byt till en typ med bindning. |
-| `CS0029` | Cannot implicitly convert type 'string' to 'int' | Ett typfel, ofta för att du har gissat vilken typ en CVR-metod returnerar. | Kontrollera signaturen i [CVR:s värdfunktioner](api/cvr-bindings.md) och konvertera värdet uttryckligen. |
-| `CS0115` | 'Hello.Update()': no suitable method found to override | Unity-händelser på `WasmBehaviour` hittas via namnet. De åsidosätts inte. | Ta bort `override` och skriv `void Update()`. |
-| `CS7036` | There is no argument given that corresponds to the required parameter 'id' of 'MonoBehaviour.MonoBehaviour(long)' | Klassen ärver från `MonoBehaviour`, vars adapter saknar en parameterlös konstruktor. Visas tillsammans med `CVR0006`. Felet uppstår också om den enda konstruktorn på en typ med `[WasmSerialized]` tar parametrar, eftersom den genererade koden anropar `new T()`. | Ärv från `WasmBehaviour` eller lägg till en publik, parameterlös konstruktor i typen som ska serialiseras. |
-| `CS0122` | 'Data.Data()' is inaccessible due to its protection level | En typ med `[WasmSerialized]` har en privat, parameterlös konstruktor. Visas tillsammans med `WASM0001`. | Gör konstruktorn publik. |
-| `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | CCK:s kodgenerator rapporterar felet för en `WasmBehaviour` eller en typ med `[WasmSerialized]` vars parameterlösa konstruktor inte är tillgänglig. Spelet skapar skriptinstanser med `new T()`. | Ta bort konstruktorn eller gör den publik. Lägg initieringen i `Awake` eller `Start` i stället för i konstruktorn. |
+| `CS0260` | Missing partial modifier on declaration of type 'Hello'; another partial declaration of this type exists | CCK:s kodgenerator lägger till en andra `partial`-deklaration för varje `WasmBehaviour` för att sköta serialisering och vidarebefordra händelser. | Skriv `public partial class Hello : WasmBehaviour`. |
+| `CS1061` | 'Transform' does not contain a definition for 'positon' | Namnet är felstavat eller så saknas medlemmen i de assemblyn som tillhandahåller adaptern. Felet visas tillsammans med `CVR0013` och ett förslag. | Använd den föreslagna medlemmen eller slå upp typen i [Bindningsöversikten](api/bindings-surface.mdx). |
+| `CS0117` | 'Networking' does not contain a definition for 'SendMesage' | Den statiska medlemmen saknas i CVR-API-typen. Samtidigt visas `CVR0012` med de metoder som finns. | Välj en metod från listan. |
+| `CS0246` | The type or namespace name 'DoorController' could not be found | Ett `using`-direktiv saknas eller så finns typens deklaration i ett annat skript som inte ingick i kompileringen. | Lägg till `using`-direktivet och skicka alla skript i `files` till valideraren. I Unity behöver det andra skriptet sitta som en `WasmBehaviour` i hierarkin eller finnas med i `includedScripts` på `CCKWasmProjectDescriptor`. Hjälpklasser som inte är skriptkomponenter måste anges där. |
+| `CS0103` | The name 'Application' does not exist in the current context | Antingen är variabeln odeklarerad eller så saknas Unity-typen i adaptern. Typen godtas när Unity-redigeraren kompilerar men underkänns vid WASM-kompileringen. För typer som saknas i sandlådan visas även `CVR0003`. | Deklarera variabeln eller ersätt typen med en som har en bindning. |
+| `CS0029` | Cannot implicitly convert type 'string' to 'int' | Ett typfel, ofta för att koden förutsätter att en CVR-metod har en annan returtyp än den faktiskt har. | Kontrollera signaturen i [CVR:s värdfunktioner](api/cvr-bindings.md) och konvertera värdet explicit. |
+| `CS0115` | 'Hello.Update()': no suitable method found to override | När en `WasmBehaviour` hanterar Unity-händelser hittas metoderna via sina namn, så ingen metod behöver åsidosättas. | Ta bort `override` och skriv `void Update()`. |
+| `CS7036` | There is no argument given that corresponds to the required parameter 'id' of 'MonoBehaviour.MonoBehaviour(long)' | Klassen ärver från `MonoBehaviour`, vars adapter saknar en parameterlös konstruktor. Därför visas också `CVR0006`. Samma fel uppstår om en typ med `[WasmSerialized]` bara har en konstruktor som kräver parametrar, eftersom den genererade koden anropar `new T()`. | Byt basklass till `WasmBehaviour` eller lägg till en publik parameterlös konstruktor i typen som ska serialiseras. |
+| `CS0122` | 'Data.Data()' is inaccessible due to its protection level | Typen har `[WasmSerialized]` men dess parameterlösa konstruktor är privat. Samtidigt visas `WASM0001`. | Gör konstruktorn publik. |
+| `WASM0001` | Class 'Hello' must have an accessible parameterless constructor | CCK:s kodgenerator rapporterar felet när den parameterlösa konstruktorn i en `WasmBehaviour` eller en typ märkt med `[WasmSerialized]` inte går att anropa. Spelet instansierar skriptkomponenter med `new T()`. | Ta bort konstruktorn eller gör den publik och flytta initieringen till `Awake` eller `Start`. |
 
-Varningar som `CS0169` (ett fält används aldrig) stoppar inte bygget. `WASM0001` är den enda diagnoskod som kodgeneratorn i CCK:s WASM-modul 0.0.86 definierar.
+Bygget fortsätter vid varningar som `CS0169`, som anger att ett fält aldrig används. `WASM0001` är den enda diagnoskod som kodgeneratorn i CCK:s WASM-modul 0.0.86 definierar.
 
 ## Byggfel i Unity [#build-errors-in-unity]
 
-När du bygger eller laddar upp innehåll samlar CCK in skripten, installerar verktygskedjan vid behov och kör `dotnet publish`. [Byggprocessen](build-pipeline.md) beskriver stegen och det genererade projektet. Här ser du vad som visas när något går fel.
+När innehåll byggs eller laddas upp samlar CCK in skripten, installerar verktygskedjan vid behov och kör `dotnet publish`. [Byggprocessen](build-pipeline.md) beskriver stegen och projektet som genereras. Här beskrivs meddelandena som visas när något går fel.
 
-Förloppsindikatorn visar vilket steg som pågår. ”Installing .NET SDK”, ”Installing WASI SDK” och ”Installing CCK Wasm Module” innebär att CCK hämtar verktygen en gång och lägger dem i `ChilloutVR/CVRBuildTools/` under mappen för lokala programdata. ”Compiling Wasm” med ”Compiling Scripts” visas under själva kompileringen. ”Importing Compiled Wasm Module” betyder att kompileringen är klar.
+Förloppsindikatorn visar vilket steg CCK arbetar med. ”Installing .NET SDK”, ”Installing WASI SDK” och ”Installing CCK Wasm Module” visas när CCK gör engångsnedladdningar till `ChilloutVR/CVRBuildTools/` i mappen för lokala programdata. När ”Compiling Wasm” visas tillsammans med ”Compiling Scripts” pågår själva kompileringen, som är klar när ”Importing Compiled Wasm Module” visas.
 
-`WasmBuildUtility` i `Assembly-CSharp-Editor.dll` läser kompilatorns utdata rad för rad, från både standardutdata och standardfel. En rad som innehåller `: warning ` loggas som en varning. En rad som innehåller `: error ` loggas som ett fel oavsett kod. Det gäller både `error CS`, `error NETSDK` och kodgeneratorns `error WASM0001`. Bygget avbryts om någon rad innehåller ett fel eller om `dotnet publish` ger en annan avslutskod än 0. Då kastas `WasmCompilationException` med avslutskoden och alla rader som inte är varningar. Därefter visas dialogrutan ”Script Compilation Failed” med texten ”Check logs for more info.” Läs de röda raderna och undantagstexten för att hitta orsaken.
+`WasmBuildUtility` i `Assembly-CSharp-Editor.dll` läser kompilatorns standardutdata och standardfel rad för rad. Rader som innehåller `: warning ` loggas som varningar och rader med `: error ` som fel, oavsett diagnoskod. Det gäller exempelvis `error CS`, `error NETSDK` och kodgeneratorns `error WASM0001`. Bygget avbryts om en felrad har loggats eller om `dotnet publish` avslutas med en annan kod än 0. Då kastas `WasmCompilationException` med avslutskoden och alla utdatarader utom varningarna, varefter dialogrutan ”Script Compilation Failed” visas med texten ”Check logs for more info.” Orsaken framgår av de röda raderna och undantagstexten, medan dialogrutan bara hänvisar till loggarna.
 
 ```text
 <project>/Assets/Scripts/Door.cs(12,19): error CS1061: 'Transform' does not contain a definition for 'positon' and no accessible extension method 'positon' accepting a first argument of type 'Transform' could be found [<project>/Library/CCKWasmBuilds/<id>/WasmModule.csproj]
@@ -88,89 +88,89 @@ WasmCompilationException: Failed To Compile Wasm. dotnet publish exited with cod
 <every output line that is not a warning>
 ```
 
-Slå upp koden i tabellerna ovan eller klistra in skriptet i valideraren. Där ser du samma fel med rad- och kolumnnummer.
+Diagnoskoden kan slås upp i tabellerna ovan. Samma fel visas med rad- och kolumnnummer när skriptet klistras in i valideraren.
 
-Utdata som varken är varningar eller fel visas i konsolen först när du slår på ”Verbose Wasm Build” på fliken Settings i CCK:s kontrollpanel. Om bygget misslyckas finns de raderna med i undantagstexten. Om kompileringen lyckas men `Assets/WasmModule.wasm` ändå saknas eller inte går att importera, avbryts bygget med ett `FileNotFoundException` som anger filens namn.
+Utdatarader som varken är varningar eller fel visas i Console bara om ”Verbose Wasm Build” är aktiverat på fliken Settings i CCK:s kontrollpanel. Vid byggfel ingår raderna ändå i undantagstexten. Om kompileringen går igenom men `Assets/WasmModule.wasm` saknas eller inte går att importera avbryts bygget med ett `FileNotFoundException` som anger filens namn.
 
-Före CCK 4.0.3-Preview.2-WASM räknade CCK bara rader med `error CS` och `error NETSDK` som fel och ignorerade avslutskoden. Vid `WASM0001` fortsatte bygget med den `Assets/WasmModule.wasm` som redan fanns. Innehåll byggt med en äldre CCK-version kan därför ha en föråldrad modul eller sakna modul helt. Bygg om med aktuell CCK om en skriptändring saknar effekt i spelet eller om spelet loggar `No WasmModuleAsset found`.
+Före CCK 4.0.3-Preview.2-WASM behandlade CCK bara rader med `error CS` och `error NETSDK` som fel och bortsåg från avslutskoden. Med `WASM0001` fortsatte bygget alltså med den version av `Assets/WasmModule.wasm` som eventuellt redan fanns. Innehåll som byggts med en äldre CCK-version kan därför innehålla en föråldrad modul eller sakna modul helt. Om en skriptändring inte får effekt i spelet, eller om spelet loggar `No WasmModuleAsset found`, behöver innehållet byggas om med aktuell CCK.
 
-Nedladdningsproblem visas som `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` eller `Failed to install latest CCK Wasm Module`, följt av undantaget (oftast ett nätverksfel från nedladdningen) och samma dialogruta. Kontrollera att redigeraren når `dot.net`, `github.com` och `files.chilloutvr.net` och bygg sedan igen. CCK kontrollerar avslutskoden från både .NET-installationsskriptet och `tar`-anropet som packar upp WASI SDK. Om något av dem misslyckas kastas ett undantag med kommandot, avslutskoden och dess utdata. Om installationen lämnar kvar en trasig mapp, ta bort `local-dotnet` i `CVRBuildTools` och bygg igen. Gör likadant med `wasi-sdk` eller `CCKWasmModule` om det är någon av dem som är trasig. CCK installerar verktygskedjan bara i Unity-redigeraren på Windows och Linux. Om det första bygget hänger sig eller du får `NETSDK1005`, se [avsnittet om byggfel i Felsökning](troubleshooting.md#build-time).
+Om en nedladdning misslyckas visas `Failed to install .NET SDK 10.0.100-preview.5.25277.114`, `Failed to install WASI SDK 25.0` eller `Failed to install latest CCK Wasm Module`. Därefter visas undantaget, oftast ett nätverksfel från nedladdningen, och samma dialogruta som vid byggfel. Kontrollera att redigeraren kan nå `dot.net`, `github.com` och `files.chilloutvr.net` och gör sedan ett nytt bygge. CCK kontrollerar avslutskoderna från .NET-installationsskriptet och från `tar`, som packar upp WASI SDK. Om något av kommandona misslyckas kastas ett undantag med kommandot, avslutskoden och utdatan. Om installationen fortfarande lämnar en skadad verktygsmapp efter sig ta bort mappen `local-dotnet` under `CVRBuildTools` och bygg om. Detsamma gäller `wasi-sdk` och `CCKWasmModule` om någon av de mapparna är skadad. CCK installerar verktygskedjan bara i Unity-redigeraren på Windows och Linux. Om det första bygget inte går vidare eller ger `NETSDK1005` finns mer information i [avsnittet om byggfel i Felsökning](troubleshooting.md#build-time).
 
-Under bygget loggar CCK också en rad med `[RewireUnityEvents]` för varje beständigt UnityEvent-anrop som riktar sig till ett skript, till exempel `Door.Open() -> TriggerScriptEvent`. Om en knapp inte gör något, leta upp målet för anropet här. En rad som slutar med `-> no-op (disabled)` eller en varning med `Unhandled argument mode` förklarar vad som hände. [Omkoppling av Unity-händelser](unity-events-rewiring.md) beskriver hur kopplingen ändras.
+CCK loggar också en rad med `[RewireUnityEvents]` vid bygget för varje beständigt anrop från en Unity-händelse som har en skriptmetod som mål, exempelvis `Door.Open() -> TriggerScriptEvent`. Om en knapp saknar effekt går det att söka efter knappens anropsmål bland de raderna. En rad som slutar med `-> no-op (disabled)` eller en varning med `Unhandled argument mode` förklarar varför anropet uteblir. Hur kopplingen ändras beskrivs i [Omkoppling av Unity-händelser](unity-events-rewiring.md).
 
-I CCK:s testläge körs modulen i redigeraren och meddelanden från `Debug.Log` visas i Unity Console. Det räcker för en snabb kontroll. Prova också i spelet, där ägarskap och åtkomstkontroller fungerar annorlunda, särskilt för avatarskript. Se [Behörigheter](permissions.md) för detaljer.
+CCK:s testläge kör modulen direkt i redigeraren och visar meddelanden från `Debug.Log` i Unitys Console. Det lämpar sig för en snabb kontroll, men skriptet behöver också köras i spelet eftersom ägarskap och åtkomstkontroller fungerar annorlunda där, särskilt för avatarskript. Skillnaden förklaras under [Behörigheter](permissions.md).
 
-## Felsökning vid körtid i spelet
+## Felsökning i spelet [#runtime-debugging-in-the-game]
 
-När innehållet väl finns i spelet hamnar allt som värden och ditt skript rapporterar i Unitys spellogg. [Spelloggar](/logs/) beskriver loggen i stort. Här ser du vad WASM-skript lämnar efter sig i den.
+När innehållet finns i spelet hamnar allt som värden och skriptet rapporterar i Unitys spellogg. Här beskrivs de rader som kommer från WASM-skript, medan [Spelloggar](/logs/) går igenom loggen i stort.
 
-### Var loggen finns [#where-the-log-is]
+### Sökväg till spelloggen [#where-the-log-is]
 
-Det aktuella spelbygget skriver `Player.log` i Unitys mapp för beständiga data. För ChilloutVR är det mappen `ChilloutVR\ChilloutVR` under `AppData\LocalLow`. Spelets egna felmeddelanden anger sökvägen som `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
+I den aktuella spelbuilden skrivs `Player.log` till Unitys mapp för beständiga data, som för ChilloutVR är `ChilloutVR\ChilloutVR` under `AppData\LocalLow`. I spelets egna felmeddelanden anges sökvägen som `AppData\LocalLow\ChilloutVR\ChilloutVR\player.log`.
 
 | System | Mapp |
 | --- | --- |
 | Windows | `%USERPROFILE%\AppData\LocalLow\ChilloutVR\ChilloutVR\` |
-| Linux med Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` i Steam-biblioteket där spelet är installerat |
+| Linux med Proton | `steamapps/compatdata/661130/pfx/drive_c/users/steamuser/AppData/LocalLow/ChilloutVR/ChilloutVR/` under Steam-biblioteket där spelet är installerat |
 
-Unity börjar skriva en ny `Player.log` varje gång du startar spelet och döper om den förra till `Player-prev.log`. Spara därför loggen innan du startar om. Om du redan har startat om en gång finns spelsessionen där felet uppstod i `Player-prev.log`. Efter den andra omstarten är den borta.
+Varje gång spelet startar skapar Unity en ny `Player.log` och döper om den förra till `Player-prev.log`. Därför behöver loggen sparas före omstart. Efter en omstart finns loggen från sessionen där felet uppstod i `Player-prev.log`, men efter ytterligare en omstart är den borta.
 
-### Så öppnar du loggmappen
+### Åtkomst till loggmappen [#opening-the-logs-folder]
 
-Öppna Settings från huvudmenyn, välj kategorin Support och tryck på ”Open Logs Folder”. På Windows öppnas Utforskaren med `Player.log` markerad. Under Proton startar knappen Wines egen Utforskare, som kanske inte öppnar skrivbordets filhanterare. Gå i så fall direkt till mappen ovan.
+Knappen ”Open Logs Folder” finns i kategorin Support under Settings i huvudmenyn. På Windows öppnar knappen Utforskaren med `Player.log` markerad. Under Proton startar knappen i stället Wines egen Utforskare, så skrivbordets vanliga filhanterare kanske inte öppnas. Då är det enklare att gå direkt till mappen i tabellen.
 
-### Så ser loggen ut
+### Spelloggens format [#what-the-log-looks-like]
 
-Rader från spelets egen loggning har en tidsstämpel och namnet på metoden som skrev raden, till exempel `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Rader från Unitys `Debug`-klass saknar tidsstämpel och följs ofta av några rader med stackspår.
+Spelets egna loggrader innehåller en tidsstämpel och namnet på metoden som skrev raden, som i `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Rader från Unitys `Debug`-klass saknar tidsstämpel och följs ofta av några rader med stackspårning.
 
-`Debug.Log`, `Debug.LogWarning` och `Debug.LogError` har bindningar i alla innehållstyper och skickar vidare din text oförändrad till Unitys `Debug.Log`, `LogWarning` och `LogError`. Börja varje meddelande med en tagg som du kan söka på, till exempel `[Door]`, så att du ser vilket skript som skrev raden. Logga också de värden som skriptet använder (ägarkontext, spelar-ID:n och resultatet från `WorldPermissions.CurrentPermissions`). Då ser du vilka värden skriptet arbetade med när det kom dit.
+`Debug.Log`, `Debug.LogWarning` och `Debug.LogError` har bindningar för alla innehållstyper och skickar meddelandet oförändrat till Unitys `Debug.Log`, `LogWarning` respektive `LogError`. Eftersom loggraden inte anger vilket skript som skrev den behöver varje meddelande börja med en sökbar tagg, exempelvis `[Door]`. Loggen blir mer användbar om skriptet anger värdena som styr logiken, exempelvis ägarkontext, spelar-ID:n och resultatet från `WorldPermissions.CurrentPermissions`, i stället för att bara ange att en viss kodrad har nåtts.
 
-Om en bindning kastar ett undantag loggar värden `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` med hela undantaget. Sedan skickar värden undantaget till ditt skript, där du kan fånga det. Importnamnet, till exempel `FileStorage_fn_FileExists_1`, visar vilket API som gav fel. Om skriptet inte fångar undantaget skrivs meddelandet oftast ut igen direkt efteråt, med en hexadecimal adress först.
+När en bindning kastar ett undantag loggar värden `<import> threw <ExceptionType>, dispatching to the wasm module to handle.` tillsammans med hela undantaget och skickar sedan undantaget vidare så att skriptet kan fånga det. Importnamnet, exempelvis `FileStorage_fn_FileExists_1`, visar vilket API som gav upphov till felet. Om skriptet inte fångar undantaget skrivs meddelandet oftast ut en gång till direkt efter det första, nu med en hexadecimal adress i början av raden.
 
-### Loggrader att söka efter [#log-lines-to-search-for]
+### Sökbara loggmeddelanden [#log-lines-to-search-for]
 
-| Sök efter | Betydelse | Åtgärd |
+| Text i loggen | Betydelse | Åtgärd |
 | --- | --- | --- |
-| `Scene loaded, setting up Wasm scripting for all objects.` | Världens modul håller på att initieras. | Om raden saknas i en värld med skript har världen ingen `WasmVMAnchor`. Bygg om världen. |
-| `Registering wasm for` | En prop eller avatar med modul håller på att initieras. | Om raden saknas laddades propen eller avataren upp utan modul. |
-| `No WasmModuleAsset found on` | Innehållet har en `WasmVMAnchor` men ingen modul. Inget av dess skript körs. | Bygg om med aktuell CCK och åtgärda alla fel som rapporteras (se ovan). |
-| `World processing was done late, WASM will not be available for this world.` | Värden hoppade över WASM-initieringen för hela världen. | Anslut till världen igen. Felet ligger utanför skriptet. |
-| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException` betyder här att skriptet skrev till ett objekt utanför den egna innehållsroten. | Ändra bara objekt under den egna roten. Se [Behörigheter](permissions.md). |
-| `requires Self owner context, this script runs as Other` | Anropet fungerar bara på ägarens klient, till exempel hos spelaren som spawnade propen. | Kontrollera först `WasmUtils.GetOwnerContext()` eller skicka ett nätverksmeddelande till ägaren. |
-| `this script runs as None` | Ett avatarskript kom till en åtkomstkontroll. Alla sådana kontroller misslyckas i det aktuella spelbygget. | Använd bara anrop utan åtkomstkontroll i avatarskriptet eller flytta logiken till en prop eller värld. |
-| `File Storage API is currently not permitted.` | En värld anropade `FileStorage` innan användaren godkände det. | Begär behörighet med `WorldPermissions.Request` och vänta på `OnWorldPermissionsChanged`. Se [Världsbehörigheter](world-permissions.md). |
-| `only https protocol is allowed in http api` | En begäran om världsbehörighet innehöll en adress som inte använder HTTPS. | Använd bara adresser som börjar med `https://`. |
-| `WasmVM threw a trap exception:` | En WASM-trap utlöstes när värden skapade eller läste in en skriptkomponent. Den virtuella maskinen markeras som kraschad och tar inte emot fler händelser. | Läs meddelandet. Håll `Awake`, `Start` och fältinitieringen korta och fånga undantag där. |
-| `TrapException` | En WASM-trap utlöstes under en händelse. Anropet överskred sin [beräkningsbudget](limits.md#compute-budget) eller så råkade modulen ut för ett ohanterat undantag eller en ogiltig minnesåtkomst. Den virtuella maskinen kör vidare, så felet kan återkomma. | Fördela tungt arbete över flera bildrutor och fånga de undantag du räknar med. |
-| `WasmInvalidHandleException` med `is stale` | Skriptet använde ett objekt som har förstörts. | Kontrollera `obj.IsDestroyed()` innan du använder en sparad referens. |
-| `InvalidOperationException` med `capped at 1000`, `must be a finite number`, `Uninitialized texture creation is not allowed`, `Texture dimensions are out of range` eller `Global shader properties must use an id` | En skyddskontroll underkände argumenten. | Håll dig inom [skyddskontrollernas gränser](limits.md#guards). |
-| `NotImplementedException` | Bindningen finns men är inte implementerad i det här bygget. | Lös uppgiften på ett annat sätt. Se [CVR:s värdfunktioner](api/cvr-bindings.md). |
-| `Purposely crashing the WasmVM.` | Skriptet anropade `WasmUtils.CrashVM()`. | Det är väntat om du avsiktligt ville krascha den virtuella maskinen. |
-| `No WasmBehaviour Exists With Id:` | Innehållet frågade efter en skriptkomponent som saknas i modulen, oftast för att modulen är äldre än scenen. | Bygg om så att modulen och innehållet stämmer överens. |
-| `Destroying the wrapper.` | Ett objekt med skript gick inte att instansiera, så värden tog bort det. | Läs undantaget på raden efter. |
-| `Failed to stub unresolved import` | Modulen importerar en funktion som värden inte kunde tillhandahålla. | Bygg om med aktuell CCK. |
-| `Failed to load cached Wasm module` eller `Failed to cache Wasm module for asset` | Felet gäller bara modulcachen. Modulen kompileras från innehållspaketet i stället. | Meddelandet kan ignoreras om det visas ensamt. |
-| `[Outbound] Dropped` | Ett undantag kastades när en grupp nätverksmeddelanden skulle skickas. Meddelandena gick förlorade. | Skicka mindre data och se [Nätverk](networking.md). |
+| `Scene loaded, setting up Wasm scripting for all objects.` | Initieringen av världens WASM-modul pågår. | Bygg om världen om den har skript men raden saknas, eftersom världen då saknar en `WasmVMAnchor`. |
+| `Registering wasm for` | Spelet initierar en prop eller avatar som har en modul. | Saknas raden laddades propen eller avataren upp utan modul. |
+| `No WasmModuleAsset found on` | Innehållet har en `WasmVMAnchor` men saknar modul, så inga skript på det körs. | Bygg om med den aktuella versionen av CCK och åtgärda alla fel som visas enligt avsnittet ovan. |
+| `World processing was done late, WASM will not be available for this world.` | Värden hoppade över initieringen av WASM i hela världen. | Anslut till världen igen, eftersom orsaken ligger utanför skriptet. |
+| `requires Self scope, the target object is ExternalContent` | `WasmAccessDeniedException` visar att skriptet försökte skriva till ett objekt utanför rotobjektet för det egna innehållet. | Begränsa ändringarna till objekt under det egna rotobjektet. Se [Behörigheter](permissions.md). |
+| `requires Self owner context, this script runs as Other` | Anropet fungerar bara på ägarens klient, exempelvis hos spelaren som spawnade propen. | Kontrollera ägarkontexten med `WasmUtils.GetOwnerContext()` före anropet eller skicka ett nätverksmeddelande till ägaren. |
+| `this script runs as None` | Ett avatarskript nådde en åtkomstkontroll, och i den aktuella spelbuilden misslyckas alla sådana kontroller. | Begränsa avatarskriptet till anrop utan åtkomstkontroll eller flytta logiken till en prop eller värld. |
+| `File Storage API is currently not permitted.` | Ett världsskript anropade `FileStorage` innan spelaren godkände behörigheten. | Begär behörigheten med `WorldPermissions.Request` och invänta `OnWorldPermissionsChanged`. Se [Världsbehörigheter](world-permissions.md). |
+| `only https protocol is allowed in http api` | En begäran om världsbehörighet angav en adress utan HTTPS. | Begränsa begäran till adresser som börjar med `https://`. |
+| `WasmVM threw a trap exception:` | En WASM-trap utlöstes när en skriptkomponent skapades eller lästes in. Den virtuella maskinen markeras som kraschad och får inga fler händelser. | Kontrollera vad meddelandet anger. Begränsa arbetet i `Awake`, `Start` och fältinitieringen och fånga undantag där. |
+| `TrapException` | En WASM-trap utlöstes under en händelse, antingen för att anropet överskred sin [beräkningsbudget](limits.md#compute-budget) eller för att modulen nådde ett ohanterat undantag eller en ogiltig minnesåtkomst. Eftersom den virtuella maskinen fortsätter köra kan felet upprepas. | Dela upp krävande arbete över flera bildrutor och fånga förväntade undantag. |
+| `WasmInvalidHandleException` med `is stale` | Skriptet försökte använda ett objekt som redan hade förstörts. | Kontrollera objektet med `obj.IsDestroyed()` innan en sparad referens används. |
+| `InvalidOperationException` med `capped at 1000`, `must be a finite number`, `Uninitialized texture creation is not allowed`, `Texture dimensions are out of range` eller `Global shader properties must use an id` | Argumenten klarade inte en skyddskontroll. | Använd argument som uppfyller [skyddskontrollernas krav](limits.md#guards). |
+| `NotImplementedException` | Bindningen finns men saknar implementation i den här builden. | Använd en annan metod. Se [CVR:s värdfunktioner](api/cvr-bindings.md). |
+| `Purposely crashing the WasmVM.` | Skriptet gjorde ett anrop till `WasmUtils.CrashVM()`. | Meddelandet är väntat om den virtuella maskinen kraschades avsiktligt. |
+| `No WasmBehaviour Exists With Id:` | Innehållet efterfrågade en skriptkomponent som modulen saknar, vanligen för att modulen är äldre än scenen. | Bygg om innehållet så att modulen motsvarar det. |
+| `Destroying the wrapper.` | Värden tog bort ett objekt med skript eftersom instansieringen misslyckades. | Orsaken framgår av undantaget som följer. |
+| `Failed to stub unresolved import` | Modulen importerar en funktion som värden inte kunde tillhandahålla. | Bygg om med den aktuella versionen av CCK. |
+| `Failed to load cached Wasm module` eller `Failed to cache Wasm module for asset` | Endast modulcachen påverkades. Modulen kompileras i stället från innehållspaketet. | Meddelandet är i sig ofarligt. |
+| `[Outbound] Dropped` | Ett undantag kastades när ett meddelandepaket skulle skickas, så nätverksmeddelandena gick förlorade. | Minska mängden som skickas. Se [Nätverk](networking.md). |
 
-Vissa fel lämnar inga spår i loggen. Ett anrop som bara fungerar i världar gör ingenting i en prop eller avatar. Ett nätverksmeddelande på mer än 8113 byte eller som inte ryms i kön på 256 KB kastas utan loggrad. Ett UnityEvent anropar aldrig en metod som saknar `[ExternallyVisible]`. I de fallen har du bara valideraren och dina egna taggade `Debug.Log`-meddelanden att gå på.
+Vissa fel syns aldrig i loggen. Anrop som bara fungerar i världar får ingen effekt i props eller avatarer och nätverksmeddelanden som är större än 8113 byte eller inte ryms i kön på 256 KB kasseras utan att loggas. En Unity-händelse anropar inte heller en metod som saknar `[ExternallyVisible]`. I de fallen finns bara valideraren och skriptets egna taggade `Debug.Log`-meddelanden att utgå från.
 
 ## För AI-assistenter [#for-ai-assistants]
 
-Om du är en AI-assistent som skriver ChilloutVR-skript åt någon, följ de här stegen varje gång.
+Följ arbetsstegen varje gång en AI-assistent skriver ChilloutVR-skript åt en användare.
 
-1. Fråga vilken innehållstyp skriptet är avsett för (värld, prop eller avatar), eller ta reda på det själv. Innehållstypen avgör vilka API:er som fungerar.
-2. Använd bara dokumenterade API:er när du skriver skriptet. Kontrollera varje CVR- och Unity-medlem i [Bindningsöversikten](api/bindings-surface.mdx), [CVR:s värdfunktioner](api/cvr-bindings.md) eller valideraren. Hitta inte på API:er, överlagringar eller hjälpfunktioner.
-3. Om du når cvr.wiki, kontrollera skriptet. Anropa verktyget `validate_script` på MCP-servern `https://cvr.wiki/api/mcp` eller skicka `POST https://cvr.wiki/api/validate` med ett `User-Agent`-huvud som anger namnet på din klient. Sätt `target` till den aktuella innehållstypen. Skicka skript som refererar till varandra tillsammans i `files`. Åtgärda alla diagnoser med allvarlighetsgraden fel och kontrollera igen tills `success` är true. Om `compiler` är `unavailable`, säg att C#-kompileringen inte gick att kontrollera.
-4. Om du inte når cvr.wiki, försök inte om och om igen. Många AI-sandlådor tillåter bara vissa webbplatser, så begäran kan stoppas innan den lämnar din miljö. Ge användaren skriptet och be användaren klistra in det i [Skriptvalideraren](validator.mdx) och skicka tillbaka eventuella fel. På claude.ai kan användaren i stället lägga till `cvr.wiki` bland de tillåtna domänerna i inställningarna eller lägga till `https://cvr.wiki/api/mcp` som en anpassad anslutning.
-5. Läs också varningarna. `CVR0101`, `CVR0102` och `CVR0103` betyder att skriptet går att kompilera men saknar effekt eller ger fel i någon innehållstyp. `CVR0018` och `CVR0021` pekar på att `[ExternallyVisible]` saknas.
-6. Utgå från `summary` och berätta för användaren vilka innehållstyper skriptet fungerar i och vad som behöver ställas in i Inspector (UnityEvent-kopplingar, `includedScripts`, världsbehörigheter).
+1. Fråga vilken innehållstyp skriptet är avsett för eller fastställ det utifrån uppgiften. Innehållstypen, alltså värld, prop eller avatar, avgör vilka API:er som fungerar.
+2. Skriv skriptet med enbart dokumenterade API:er och kontrollera varje medlem från CVR eller Unity i [Bindningsöversikten](api/bindings-surface.mdx), [CVR:s värdfunktioner](api/cvr-bindings.md) eller valideraren. Använd bara API:er, överlagringar och hjälpfunktioner som finns.
+3. Kontrollera skriptet om cvr.wiki går att nå. Anropa verktyget `validate_script` på MCP-servern `https://cvr.wiki/api/mcp` eller skicka `POST https://cvr.wiki/api/validate` med ett `User-Agent`-huvud som identifierar klienten. Ange innehållstypen i `target` och skicka skript som refererar till varandra tillsammans i `files`. Åtgärda alla diagnoser med allvarlighetsgraden fel och kör kontrollen igen tills `success` har värdet true. Om `compiler` har värdet `unavailable`, ange att C#-kompileringen inte gick att kontrollera.
+4. Avstå från upprepade försök om cvr.wiki inte går att nå. Många AI-sandlådor ger bara åtkomst till vissa webbplatser, så begäran kan stoppas innan den lämnar körmiljön. Ge användaren skriptet och be om de felmeddelanden som visas när skriptet klistras in i [Skriptvalideraren](validator.mdx). På claude.ai kan användaren i stället lägga till `cvr.wiki` bland de tillåtna domänerna i inställningarna eller lägga till `https://cvr.wiki/api/mcp` som en anpassad anslutning.
+5. Ta även hänsyn till varningarna. `CVR0101`, `CVR0102` och `CVR0103` betyder att skriptet saknar effekt eller ger fel i en viss innehållstyp trots att det går att kompilera. `CVR0018` och `CVR0021` visar var `[ExternallyVisible]` saknas.
+6. Beskriv med stöd av `summary` vilka innehållstyper skriptet fungerar i och vilka inställningar som krävs i Inspector, till exempel kopplingar från Unity-händelser, `includedScripts` och världsbehörigheter.
 
-Om användaren säger att skriptet kompileras men inte fungerar i spelet, be om loggen innan du drar några slutsatser.
+När användaren rapporterar att skriptet går att kompilera men inte fungerar i spelet behövs loggen för att fastställa orsaken.
 
-1. Fråga vilken innehållstyp det gäller (värld, prop eller avatar), om användaren äger innehållet (spawnade propen eller laddade upp världen), vad användaren förväntade sig och vad som hände i stället.
-2. Använd meddelandet nedan för att förklara hur användaren får fram loggen.
-3. Sök i loggen efter raderna i [tabellen ovan](#log-lines-to-search-for), taggarna i dina egna `Debug.Log`-meddelanden och namnen på dina klasser och metoder.
-4. Om loggen inte visar något, lägg till taggade `Debug.Log`-meddelanden runt delen som inte fungerar. Validera skriptet igen och be om en ny logg.
+1. Be användaren ange om det gäller en värld, en prop eller en avatar och om användaren äger innehållet, exempelvis genom att ha spawnat propen eller laddat upp världen. Fråga vad som skulle hända och vad som faktiskt hände.
+2. Förklara hur spelloggen hämtas med hjälp av meddelandet nedan.
+3. Sök i loggen efter meddelandena i [tabellen ovan](#log-lines-to-search-for), taggarna i skriptets egna `Debug.Log`-meddelanden och namnen på skriptets klasser och metoder.
+4. Lägg till taggade `Debug.Log`-meddelanden runt den del som inte fungerar om loggen saknar ledtrådar. Validera skriptet på nytt och be om en ny logg.
 
 ```text
 Could you send me the game log so I can see what the script is doing?
@@ -187,8 +187,8 @@ Also tell me:
 - What did you expect to happen, and what happened instead?
 ```
 
-En lyckad kompilering räcker inte för att säga att skriptet fungerar. Valideraren ser varken scenen, kopplingarna i Inspector eller de andra spelarna. Rekommendera bara API:er som du har hittat i Bindningsöversikten eller valideraren. Citera de rader i loggen som spelar roll när du svarar användaren.
+En godkänd kompilering räcker inte som underlag för att säga att skriptet fungerar, eftersom valideraren inte har tillgång till scenen, kopplingarna i Inspector eller de andra spelarna. Begränsa rekommendationerna till API:er som går att verifiera i Bindningsöversikten eller valideraren, och citera bara relevanta rader ur loggen i svaret till användaren.
 
-## Läs också
+## Vidare läsning [#related]
 
-På sidan [Skriptvalideraren](validator.mdx) finns redigeraren och dess API-referens. [Felsökning](troubleshooting.md) tar upp vanliga fel efter symtom, och [Byggprocessen](build-pipeline.md) förklarar hur bygget går till. Reglerna som ligger bakom loggmeddelandena finns i [Begränsningar](limits.md), [Behörigheter](permissions.md), [Modulens livscykel](runtime-lifecycle.md) och [Nätverk](networking.md). I [Skriv WASM-skript med AI-stöd](ai-assisted-authoring.md) finns instruktioner för AI-verktyg.
+Sidan [Skriptvalideraren](validator.mdx) innehåller redigeraren och dess API-referens. [Felsökning](troubleshooting.md) grupperar vanliga fel efter symtom, medan [Byggprocessen](build-pipeline.md) beskriver hur bygget går till. Reglerna som styr vad som loggas vid körning beskrivs under [Begränsningar](limits.md), [Behörigheter](permissions.md), [Modulens livscykel](runtime-lifecycle.md) och [Nätverk](networking.md). På sidan [AI-stöd för WASM-skript](ai-assisted-authoring.md) finns instruktioner för AI-verktyg.

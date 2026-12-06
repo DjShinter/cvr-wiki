@@ -1,22 +1,22 @@
 ---
 title: "Synchronizacja AAS i profile"
-description: "Które parametry komponentu Animator synchronizują się przez Advanced Avatar Settings, jak wykorzystują budżet 3200 bitów, jak wygląda układ danych synchronizacji, jak menu AAS wyznacza nazwy parametrów i co trafia do profili."
+description: "Zasady synchronizacji parametrów komponentu Animator przez Advanced Avatar Settings, budżet 3200 bitów, układ danych, nazwy parametrów powiązanych z menu AAS i zapis wartości w profilach."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "01935c2abc87"
 ---
 
-Advanced Avatar Settings (AAS) pozwala przekazywać własne parametry komponentu Animator innym graczom. Własne parametry synchronizują się tylko wtedy, gdy włączysz Advanced Avatar Settings na awatarze. Wszystkie dzielą budżet 3200 bitów. Każda synchronizowana wartość zmiennoprzecinkowa lub całkowita zajmuje 32 bity, a każda grupa do ośmiu wartości logicznych zajmuje 8 bitów. Parametry, które się nie zmieszczą, pozostają lokalne. Pozycje menu do wyboru koloru i obsługi joysticka wymagają przyrostków w nazwach parametrów (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`). Do profili trafiają tylko parametry przypisane do pozycji menu.
+Gra przekazuje innym graczom wartości własnych parametrów komponentu Animator tylko wtedy, gdy avatar ma włączoną funkcję Advanced Avatar Settings (AAS). Na synchronizację tych parametrów przypada łącznie 3200 bitów. Każda wartość zmiennoprzecinkowa lub całkowita zajmuje 32 bity, a grupa do ośmiu wartości logicznych zajmuje 8 bitów. Parametry, dla których zabraknie miejsca, pozostają lokalne. Pozycje menu służące do wyboru koloru lub obsługi joysticka wymagają nazw parametrów z odpowiednimi przyrostkami (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), a w profilach gra zapisuje tylko parametry powiązane z pozycjami menu.
 
-## Które parametry się synchronizują
+## Warunki synchronizacji parametrów [#which-parameters-sync]
 
-Podczas wczytywania awatara gra wywołuje `AvatarAnimatorManager.CreateParameterDefinition` raz dla każdego parametru komponentu Animator. Parametr trafia do układu danych synchronizacji, jeśli spełnia wszystkie warunki. Komponent `CVRAvatar` musi mieć włączone Advanced Avatar Settings (`avatarUsesAdvancedSettings`), a nazwa parametru musi być poprawna i zaczynać się od znaku innego niż `#`. Parametr nie może mieć typu `Trigger`, być [parametrem podstawowym](/avatars/animator-parameters/) ani być sterowany przez krzywą animacji. Musi też mieścić się w budżecie.
+Przy wczytywaniu avatara gra wywołuje `AvatarAnimatorManager.CreateParameterDefinition` po jednym razie dla każdego parametru komponentu Animator. Aby uwzględnić parametr w układzie danych synchronizacji, gra wymaga włączenia Advanced Avatar Settings w komponencie `CVRAvatar` (`avatarUsesAdvancedSettings`) oraz poprawnej nazwy bez prefiksu `#`. Pomija wyzwalacze typu `Trigger`, [parametry podstawowe](/avatars/animator-parameters/) i parametry sterowane krzywą animacji. Uwzględnia przy tym tylko te parametry, które mieszczą się w budżecie.
 
-Synchronizacja działa niezależnie od menu AAS. Liczy się każdy parametr kontrolera, który spełnia warunki, więc parametry, których już nie używasz, nadal zajmują miejsce w budżecie. Jeśli wyłączysz Advanced Avatar Settings na awatarze, żaden własny parametr nie będzie się synchronizował.
+O synchronizacji decydują parametry kontrolera animacji, niezależnie od zawartości menu AAS. Dlatego nawet nieużywany parametr zajmuje miejsce w budżecie, jeśli spełnia warunki synchronizacji. Wyłączenie Advanced Avatar Settings dla avatara wstrzymuje synchronizację wszystkich własnych parametrów.
 
-## Budżet bitów
+## Budżet bitów [#bit-budget]
 
-`AvatarDefinitions` definiuje limity.
+Limity określa `AvatarDefinitions`.
 
 ```csharp
 public const int AAS_MAX_SYNCED_BITS = 3200;
@@ -25,59 +25,59 @@ public const int AAS_INT_BIT_USAGE = 32;
 public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 ```
 
-| Typ parametru | Koszt |
+| Typ parametru | Liczba bitów |
 | --- | --- |
 | `Float` | 32 bity |
 | `Int` | 32 bity |
-| `Bool` | 8 bitów za pierwszą wartość logiczną w każdej grupie ośmiu, po `0` za siedem kolejnych |
-| `Trigger` | 0 (zawsze lokalny) |
+| `Bool` | 8 bitów na pierwszą wartość w grupie i po `0` dodatkowych bitów na każdą z siedmiu kolejnych |
+| `Trigger` | 0 bitów (parametr zawsze jest lokalny) |
 
-Gra sprawdza parametry po kolei, w takiej kolejności jak w kontrolerze. Gdy parametr podniósłby sumę powyżej 3200 bitów, gra go pomija i pozostawia lokalnie. Kolejny parametr, który zajmuje mniej miejsca, może się jeszcze zmieścić, na przykład wartość logiczna mieszcząca się w już zajętym bajcie. Gra nie ostrzega o pominięciu parametru, więc zostaw sobie zapas.
+Gra sprawdza parametry pojedynczo, w kolejności zapisanej w kontrolerze. Jeśli uwzględnienie parametru przekroczyłoby limit 3200 bitów, parametr pozostaje lokalny, ale gra nadal może uwzględnić kolejny o mniejszym koszcie, na przykład wartość logiczną, dla której jest jeszcze miejsce w przydzielonym już bajcie. Zostaw zapas w budżecie, ponieważ gra nie ostrzega o pominięciu parametru.
 
-## Układ danych synchronizacji
+## Układ danych synchronizacji [#sync-layout]
 
-Po zakończeniu konfiguracji gra grupuje synchronizowane parametry. Najpierw umieszcza wartości zmiennoprzecinkowe, potem całkowite, a na końcu logiczne. Każdemu parametrowi przypisuje indeks synchronizacji i pakuje wartości domyślne do pakietu danych AAS. Oblicza też skrót układu na podstawie nazw i typów, żeby odbiorcy mogli sprawdzić, czy utworzyli taki sam układ dla tego samego awatara.
+Po zakończeniu konfiguracji gra porządkuje synchronizowane parametry według typu, od zmiennoprzecinkowych przez całkowite po logiczne, po czym nadaje każdemu indeks synchronizacji i umieszcza wartości domyślne w pakiecie danych AAS. Z nazw i typów parametrów oblicza też skrót układu, dzięki któremu odbiorcy mogą sprawdzić, czy utworzyli identyczny układ dla tego samego avatara.
 
-Na kliencie gracza używającego awatara każdy zapis synchronizowanego parametru aktualizuje pakiet danych AAS i oznacza wpis jako zmieniony. Klient wysyła pełny pakiet wraz ze skrótem układu albo aktualizację zawierającą tylko zmienione wpisy, wskazane przez indeksy. Odbiorca przyjmuje pełny pakiet tylko wtedy, gdy skrót układu i rozmiar zgadzają się z jego własnymi. Aktualizacje stosuje wpis po wpisie. Zdalne kopie awatara nigdy nie odsyłają zmian.
+Przy każdym zapisie synchronizowanego parametru klient gracza korzystającego z avatara aktualizuje pakiet danych AAS i oznacza odpowiedni wpis jako zmieniony. Wysyła pełny pakiet ze skrótem układu albo aktualizację obejmującą tylko zmienione wpisy, które wskazuje za pomocą indeksów. Klient odbiorcy przyjmuje pełny pakiet pod warunkiem zgodności skrótu układu i rozmiaru z lokalnymi danymi, a aktualizacje stosuje osobno dla każdego wpisu. Zdalne kopie avatara nigdy nie odsyłają zmian.
 
-:::note[Coming in public-nightly]
-Od kompilacji 27128313 (2026-12-03), gdy zdalny awatar czeka na pierwszą pozę i ustawienia gracza, który go używa, klient odbiorcy pozostawia awatar nieaktywny i odkłada jego konfigurację do czasu odebrania danych. Wcześniej klient aktywował awatar, po czym znowu go ukrywał. Jeśli w tym czasie dotrze pełny pakiet danych AAS, klient zachowa go i sprawdzi w trakcie konfiguracji, zanim zgłosi wczytanie zdalnego awatara. Zastosuje dane tylko wtedy, gdy skrót układu i rozmiar będą się zgadzać. Awatar jest aktywowany przed konfiguracją, więc `Awake` i `OnEnable` w jego komponentach i skryptach nadal wykonują się przed zastosowaniem tych wartości. Gra zgłasza wczytanie awatara również wtedy, gdy odrzuci pakiet.
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27128313 (2026-12-03) klient odbiorcy odkłada aktywację i konfigurację zdalnej kopii avatara, jeśli musi poczekać na pierwszą pozę i ustawienia gracza korzystającego z avatara. Wcześniej klient aktywował tę kopię, po czym ponownie ją ukrywał. Pełny pakiet danych AAS odebrany w czasie oczekiwania klient zachowuje do konfiguracji, kiedy przed zgłoszeniem wczytania avatara sprawdza skrót układu i rozmiar pakietu. Stosuje wartości tylko wtedy, gdy oba się zgadzają. Ponieważ aktywacja poprzedza konfigurację, `Awake` i `OnEnable` w komponentach i skryptach avatara nadal wykonują się przed zastosowaniem tych wartości. Gra zgłasza wczytanie avatara także po odrzuceniu pakietu.
 :::
 
-## Pozycje menu AAS i nazwy parametrów
+## Pozycje menu AAS i nazwy parametrów [#aas-menu-entries-and-parameter-names]
 
-Podczas konfiguracji gra odczytuje każdy wpis `CVRAdvancedSettingsEntry` i na podstawie jego `machineName` ustala, którymi parametrami komponentu Animator steruje.
+Podczas konfiguracji gra odczytuje każdą pozycję menu (`CVRAdvancedSettingsEntry`) i na podstawie pola `machineName` ustala nazwy parametrów komponentu Animator, którymi steruje ta pozycja.
 
-| Typ wpisu | Parametry komponentu Animator |
+| Typ pozycji menu | Nazwy parametrów komponentu Animator |
 | --- | --- |
 | `MaterialColor` | `<machineName>-r`, `<machineName>-g`, `<machineName>-b` |
 | `Joystick3D`, `InputVector3` | `<machineName>-x`, `<machineName>-y`, `<machineName>-z` |
 | `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
 | Pozostałe (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
 
-Jeśli pole wyboru koloru nazywa się `HairColor`, dodaj do kontrolera parametry zmiennoprzecinkowe `HairColor-r`, `HairColor-g` i `HairColor-b`. Sam parametr `HairColor` nie otrzyma z tego pola żadnych wartości.
+Jeśli pole wyboru koloru ma nazwę `HairColor`, dodaj do kontrolera trzy parametry zmiennoprzecinkowe: `HairColor-r`, `HairColor-g` i `HairColor-b`. Pole nie zapisze żadnej wartości do pojedynczego parametru o nazwie `HairColor`.
 
-Gdy pozycja menu wskazuje parametr, gra oznacza go jako `IsAAS`. Dzięki temu może go zapisać w profilu.
+Gdy pozycja menu wskazuje parametr, gra nadaje mu oznaczenie `IsAAS`, które jest jednym z warunków zapisu w profilu.
 
-## Profile
+## Profile [#profiles]
 
-`GetAdditionalSettingsCurrent()` zbiera wszystkie parametry, dla których `CanSaveToProfile` ma wartość prawdziwą.
+Metoda `GetAdditionalSettingsCurrent()` zbiera wszystkie parametry, dla których warunek `CanSaveToProfile` jest spełniony.
 
 ```csharp
 public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 ```
 
-Gra zapisuje w profilu tylko poprawne parametry przypisane do pozycji menu AAS. Pomija parametry podstawowe i te sterowane przez krzywą animacji. Parametr, którym sterujesz wyłącznie przez skrypt, sterownik lub OSC, nadal się synchronizuje, jeśli mieści się w budżecie. Jego wartość nie jest zapisywana w profilu.
+Do profilu trafiają tylko poprawne parametry powiązane z pozycją menu AAS, z wyłączeniem parametrów podstawowych i sterowanych krzywą animacji. Jeśli parametr obsługuje wyłącznie skrypt, sterownik lub OSC, może on nadal podlegać synchronizacji w granicach budżetu, ale gra nigdy nie zapisze jego wartości w profilu.
 
-Żeby wczytać profil, `ApplyAdvancedSettingsFileProfile(values)` wywołuje `SetParameter` dla każdej zapisanej wartości i powiadamia menu przez `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` w ten sam sposób stosuje wartości domyślne awatara.
+Podczas wczytywania profilu metoda `ApplyAdvancedSettingsFileProfile(values)` dla każdej zapisanej wartości wywołuje `SetParameter` i aktualizuje menu przez `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoda `ApplyDefaultAASProfile()` tak samo stosuje wartości domyślne avatara.
 
-## Sprawdzanie parametrów awatara
+## Odczyt danych synchronizacji avatara [#inspecting-an-avatar]
 
-Jeśli piszesz narzędzie albo mod, w `AvatarAnimatorManager` masz dostęp do dwóch wartości tylko do odczytu.
+Na potrzeby narzędzi i modów `AvatarAnimatorManager` udostępnia dwie właściwości tylko do odczytu.
 
 | Właściwość | Znaczenie |
 | --- | --- |
-| `SyncedParameterCount` | Liczba parametrów w układzie danych synchronizacji. |
-| `AasLayoutHash` | Skrót układu danych synchronizacji. Dwie kopie tego samego awatara na różnych klientach powinny mieć tę samą wartość. |
+| `SyncedParameterCount` | Liczba parametrów uwzględnionych w układzie danych synchronizacji. |
+| `AasLayoutHash` | Skrót układu danych synchronizacji, który u dwóch klientów z tym samym avatarem powinien mieć taką samą wartość. |
 
-Wcześniejsze kompilacje gry udostępniały osobne liczniki dla poszczególnych typów (`AASBitUsage`, `AASSyncedFloatCount` i podobne) oraz jedną flagę zmiany. Te elementy zostały usunięte.
+Z gry usunięto liczniki poszczególnych typów parametrów (`AASBitUsage`, `AASSyncedFloatCount` i podobne) oraz wspólną flagę zmiany dostępne we wcześniejszych buildach.

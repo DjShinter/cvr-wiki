@@ -1,43 +1,43 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Marcador obsoleto de pedestal de avatar que funciona mediante CVR Content Placard. Usa CVR Content Placard en mundos nuevos."
+description: "Marcador obsoleto de pedestal de avatar que el juego mantiene mediante CVR Content Placard, el componente indicado para mundos nuevos."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker marca un lugar del mundo donde los jugadores pueden previsualizar un avatar y ponérselo. Desde el CCK 4.0.2 está obsoleto y lo sustituye [CVR Content Placard](cvr-content-placard), el componente que usa el juego para que el marcador siga funcionando.
+CVR Avatar Pickup Marker define un punto del mundo donde los jugadores pueden previsualizar un avatar y cambiar a él. Desde la versión 4.0.2 del CCK, el marcador está obsoleto y se sustituye por [CVR Content Placard](cvr-content-placard), que el juego ya utiliza para mantenerlo operativo.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Permitido en mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Estado
+## Estado [#status]
 
-El CCK 4.0.2 oculta el componente del menú Add Component con el comentario «Deprecated, use CVRContentPlacard instead». El Inspector muestra el mismo aviso junto al botón **Convert to CVRContentPlacard**. Al pulsarlo, el CCK añade un `CVRContentPlacard` o reutiliza el que ya existe, le asigna `contentType = Avatar` y el mismo GUID, y elimina el marcador. Puedes deshacer la conversión y aplicarla a varios objetos a la vez.
+El CCK 4.0.2 oculta el componente del menú Add Component con el comentario «Deprecated, use CVRContentPlacard instead», que también aparece como aviso en el Inspector junto al botón **Convert to CVRContentPlacard**. Al pulsar el botón, el CCK añade un `CVRContentPlacard` o reutiliza el que ya existe, le asigna `contentType = Avatar` y conserva el GUID del marcador antes de eliminarlo. La conversión admite la edición de varios objetos a la vez y se puede deshacer.
 
-Los marcadores que ya colocaste siguen funcionando. En `Start`, el juego añade un `CVRContentPlacard` al mismo GameObject, lo configura con `PlacardContentType.Avatar` y `avatarGuid`, y le reenvía todas las llamadas a métodos.
+Los marcadores ya colocados siguen funcionando porque, en `Start`, el juego añade un `CVRContentPlacard` al mismo GameObject, lo configura con `PlacardContentType.Avatar` y `avatarGuid` y le deriva todas las llamadas a métodos.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Descripción |
 |--------------|----------|-------------|
-| `avatarGuid` | `string` | GUID del avatar que se muestra. |
+| `avatarGuid` | `string` | GUID que identifica el avatar que muestra el marcador. |
 
-## Métodos
+## Métodos [#methods]
 
 | Método | Descripción |
 |------|-------------|
-| `ShowAvatarDetailsPage()` | Abre la página de detalles del avatar en el menú principal (llama a `OpenDetails()` en la tarjeta). |
-| `ChangeAvatar()` | Le pone el avatar al jugador local (llama a `PrimaryAction()` en la tarjeta). |
-| `TrySetGuid(string)` | Hace que la tarjeta muestre otro avatar. Devuelve el resultado de `TrySetContent`. Solo existe en la clase del juego. |
-| `SetGuid(string)` | Método de compatibilidad que llama a `TrySetGuid` sin devolver su resultado. |
+| `ShowAvatarDetailsPage()` | Abre los detalles del avatar en el menú principal mediante el método `OpenDetails()` de la tarjeta. |
+| `ChangeAvatar()` | Cambia el avatar del jugador local al que indica el marcador mediante el método `PrimaryAction()` de la tarjeta. |
+| `TrySetGuid(string)` | Indica a la tarjeta que muestre otro avatar y devuelve el resultado de `TrySetContent`. Solo está disponible en la clase del juego. |
+| `SetGuid(string)` | Llama a `TrySetGuid` por compatibilidad con contenido antiguo y descarta el resultado. |
 
-:::tip[Details page rate limit]
-Solo se puede abrir una página de detalles cada tres segundos. El límite es global y lo comparten todos los marcadores y tarjetas.
+:::tip[Límite de apertura de la página de detalles]
+Entre dos aperturas de una página de detalles deben transcurrir al menos tres segundos, ya que el límite es global y se aplica al conjunto de tarjetas y marcadores.
 :::
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) y [CVR Portal Marker](cvr-portal-marker).
+[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) y [CVR Portal Marker](cvr-portal-marker).
 
-## Código fuente
+## Código fuente [#source]
 
 `ABI.CCK.Components.CVRAvatarPickupMarker` en `Assembly-CSharp.dll` y `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` en `Assembly-CSharp-Editor.dll`.

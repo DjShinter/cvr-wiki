@@ -1,30 +1,30 @@
 ---
 title: "CVR Warp Point"
-description: "Vanha siirtymispiste, jonka CCK säilyttää vanhoja skenejä varten. Se on piilotettu Add Component -valikosta, eikä peli lataa sitä."
+description: "Vanha siirtymispisteen merkintä, joka säilyy CCK:ssa vanhoja skenejä varten. Merkintä on piilotettu Add Component -valikosta, eikä peli lataa sitä."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
 sourceHash: "84cae5c57609"
 ---
 
-CVR Warp Point on vanha merkintä, jolla nimettiin teleporttauksen kohde maailmassa. Luokka on yhä mukana CCK:ssa, jotta vanhojen skenejen tallennettu sisältö voidaan lukea. Se on piilotettu Add Component -valikosta, eikä pelissä ole sille vastinetta. Jos löydät komponentin vanhasta prefabista, voit poistaa sen.
+CVR Warp Point -komponentilla annettiin aiemmin nimi maailman teleporttauskohteelle. CCK sisältää luokan yhä, jotta vanhojen skenejen tallennetut tiedot voidaan lukea, mutta komponentti on piilotettu Add Component -valikosta ja pelistä puuttuu sille ajonaikainen vastine. Vanhassa prefabissa olevan komponentin voi poistaa.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ei sallittu" variant="caution" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
 | `warpPointName` | `string` | Siirtymispisteen näyttönimi. |
 | `warpPointDescription` | `string` | Nimen yhteydessä näkyvä kuvaus. |
 
-Inspectorissa näkyy otsikko "Will teleport you to the position of this object on ui interaction."
+Inspectorin otsikkoteksti on ”Will teleport you to the position of this object on ui interaction.”
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Luokan attribuutti `[AddComponentMenu("")]` piilottaa komponentin nykyisten CCK-versioiden valikosta. `CVRWorld` sisältää yhä piilotetun taulukon `warpPoints` (`CVRWarpPoint[]`) pelkkää serialisointia varten.
+Attribuutin `[AddComponentMenu("")]` vuoksi komponenttia ei voi lisätä nykyisten CCK-versioiden valikosta. Luokassa `CVRWorld` on edelleen piilotettu taulukko `warpPoints` (`CVRWarpPoint[]`), jota tarvitaan vain serialisointiin.
 
-Pelitiedostoissa ei ole luokkaa `CVRWarpPoint`, eikä sisältösuodattimessa ole sille sääntöä. Komponentilla ei siis ole vaikutusta pelissä. Käytä [CVR World](cvr-world) -komponentin aloituspisteitä tai [CVR Portal Marker](cvr-portal-marker) -komponenttia.
+Koska pelitiedostoissa ei ole `CVRWarpPoint`-luokkaa eikä sisältösuodattimessa ole sille sääntöä, komponentilla ei ole vaikutusta pelissä. Käytä siirtymiseen [CVR World](cvr-world) -komponentin aloituspisteitä tai [CVR Portal Marker](cvr-portal-marker) -komponenttia.
 
-## Lähde
+## Lähde [#source]
 
-`CVRWarpPoint` tiedostossa `Assembly-CSharp.dll`.
+Komponentin luokka on `CVRWarpPoint` kokoonpanossa `Assembly-CSharp.dll`.

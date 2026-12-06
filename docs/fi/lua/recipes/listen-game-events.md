@@ -1,15 +1,15 @@
 ---
 title: "Pelitapahtumien kuuntelu"
-description: "Skripti kirjaa instanssin, pelaajien ja avatarien pelitapahtumat lokiin ja rajaa avatarin ja esineen skriptit paikalliseen pelaajaan."
+description: "Skripti kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin. Avatarissa tapahtumat kirjataan vain avatarin käyttäjän peliasiakkaalla, propissa sen maailmaan tuoneen pelaajan peliasiakkaalla."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Kun haluat kuunnella pelitapahtumaa, määritä sen niminen globaali funktio. Tämä skripti kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin. Löydät kaikki tapahtumat sivulta [Tapahtumat](../api/events).
+Määritä pelitapahtumalle samanniminen globaali funktio, jotta skripti voi kuunnella tapahtumaa. Esimerkkiskripti kirjaa instanssin, pelaajien ja avatarien tapahtumat lokiin. Kaikki tapahtumat on lueteltu sivulla [Tapahtumat](../api/events).
 
-Voit lisätä skriptin maailmaan, esineeseen tai avatariin. Avatarin ja esineen skripti ajetaan jokaisessa peliasiakkaassa, joka lataa sisällön. Siksi jokaisen funktion alussa on `if`-ehto, joka lopettaa kutsun heti, jos et itse käytä avataria tai ole tuonut esinettä maailmaan.
+Skriptin voi liittää maailmaan, propiin tai avatariin. Avatarin ja propin skriptin suorittaa jokainen sisällön lataava peliasiakas, joten kunkin tapahtumafunktion alussa on `if`-ehto, joka rajaa tapahtumien käsittelyä. Avatarissa funktiosta palataan heti, jos paikallinen pelaaja ei käytä avataria, ja propissa, jos paikallinen pelaaja ei tuonut propia maailmaan.
 
-Kommentit `--#region` ja `--#endregion` ovat valinnaisia. Jotkin koodieditorit tunnistavat niiden rajaamat lohkot, jotka voit piilottaa ja avata uudelleen.
+Kommentit `--#region` ja `--#endregion` voi jättää pois. Jotkin koodieditorit tunnistavat niiden rajaaman koodilohkon, jolloin lohkon voi supistaa ja laajentaa editorissa.
 
 ```lua
 

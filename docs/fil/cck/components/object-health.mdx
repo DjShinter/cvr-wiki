@@ -1,90 +1,90 @@
 ---
 title: "Object Health"
-description: "Nagbibigay ng health, armor at shield sa GameObject para makatanggap ito ng damage mula sa mga Damage component, na may regeneration, mga opsyon sa respawn at mga numerong nagpapakita ng damage."
+description: "Binibigyan ang GameObject ng health, armor at shield para makatanggap ito ng damage mula sa mga Damage component. May regeneration, mga opsyon sa respawn at mga numero ng damage."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.ObjectHealth (Assembly-CSharp.dll)"
 sourceHash: "178e2a1dfd68"
 ---
 
-Gamitin ang Object Health para makatanggap ng damage ang isang target, kahon o prop na puwedeng masira. Tumatanggap ito ng damage mula sa mga [Damage](damage) component, puwedeng mag-regenerate at napupunta sa down state kapag umabot sa zero ang health nito. Sa Down Behavior mo itatakda kung masisira ito o magre-respawn, halimbawa pagkatapos ng timer o kasabay ng round.
+Sa Object Health, maaaring makatanggap ng damage mula sa mga [Damage](damage) component ang anumang object, gaya ng target sa pagpapaputok, kahon o prop na puwedeng masira. Maaaring bumalik ang health sa pamamagitan ng regeneration, at pumapasok ang object sa down state kapag naubos ang health nito. Sa Down Behavior nakatakda kung masisira ang object, magre-respawn pagkalipas ng takdang oras o magre-respawn kasabay ng isang round.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Ang `ObjectHealth` ay subclass ng `Health` (`ABI.CCK.Scripts.Health`), ang parehong base class ng CCK na ginagamit ng [Combat System](combat-system) para sa mga manlalaro. Galing lahat sa `Health` ang mga field sa ibaba para sa mga halaga ng health, armor at shield, pati sa regeneration at UI.
+Nagmamana ang `ObjectHealth` mula sa `Health` (`ABI.CCK.Scripts.Health`), ang base class din ng CCK na ginagamit ng [Combat System](combat-system) para sa mga manlalaro. Mula sa `Health` ang lahat ng field sa ibaba para sa dami ng health, armor at shield, pati ang mga field para sa regeneration at UI.
 
-## Health, armor at shield
+## Health, armor at shield [#health-armor-and-shield]
 
 | Pangalan | Default | Paglalarawan |
 | --- | --- | --- |
-| `referenceID` | bagong GUID | Ginagawa sa `Reset()`. Sa pag-load, pinapalitan ito ng laro ng sariling ID para sa bawat instance. |
-| `healthBaseAmount` | `100` | Health sa simula at pagkatapos mag-respawn. |
-| `healthMaxAmount` | `100` | Pinakamataas na health. |
-| `healthRegenerationDelay` | `0` | Ilang segundo mula sa huling damage bago magsimula ang regeneration. |
-| `healthRegenerationRate` | `0` | Health na bumabalik kada segundo. Naka-disable ang regeneration sa `0`. |
-| `healthRegenerationCap` | `0` | Sa value na ito tumitigil ang regeneration. |
-| `armorBaseAmount`, `armorMaxAmount` | `0` | Katulad ng sa health, pero para sa armor. |
-| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Regeneration ng armor. |
-| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Katulad ng sa health, pero para sa shield. |
-| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Regeneration ng shield. |
+| `referenceID` | bagong GUID | Binubuo sa `Reset()` at pinapalitan ng laro ng sarili nitong ID para sa bawat instance sa pag-load. |
+| `healthBaseAmount` | `100` | Dami ng health sa simula at pagkaraang mag-respawn. |
+| `healthMaxAmount` | `100` | Hangganan ng health. |
+| `healthRegenerationDelay` | `0` | Bilang ng segundo mula sa huling natanggap na damage bago magsimula ang regeneration. |
+| `healthRegenerationRate` | `0` | Dami ng health na bumabalik bawat segundo. Naka-disable ang regeneration kapag `0` ang value. |
+| `healthRegenerationCap` | `0` | Value ng health kung saan hihinto ang regeneration. |
+| `armorBaseAmount`, `armorMaxAmount` | `0` | Dami ng armor sa simula at pagkatapos mag-respawn, at ang pinakamataas na dami ng armor. |
+| `armorRegenerationDelay`, `armorRegenerationRate`, `armorRegenerationCap` | `0` | Mga value para sa regeneration ng armor. |
+| `shieldBaseAmount`, `shieldMaxAmount` | `0` | Dami ng shield sa simula at pagkatapos mag-respawn, at ang pinakamataas na dami ng shield. |
+| `shieldRegenerationDelay`, `shieldRegenerationRate`, `shieldRegenerationCap` | `0` | Mga value para sa regeneration ng shield. |
 
-Lahat ng value na ito ay `float`. Gumagana lang ang regeneration habang aktibo pa ang object at wala ito sa down state.
+`float` ang lahat ng value sa talahanayan, at gumagana lamang ang regeneration habang wala sa down state ang object.
 
-## Mga numero ng damage (UI)
+## Mga numero ng damage (UI) [#damage-numbers-ui]
 
-Idinagdag sa CCK 4.0.2.
+Mula CCK 4.0.2, kasama na ang mga field na ito.
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `enableDamageNumbers` | `bool` | `false` | Nagpapakita ng lumulutang na numero sa mismong tinamaan tuwing may damage. |
-| `customDamageNumbers` | `bool` | `false` | Nag-i-spawn ng sariling particle system ng object para sa mga numero ng damage, gamit ang sprite sheet at mga kulay sa ibaba. |
-| `damageNumberSheet` | `Texture2D` | wala | Sprite sheet ng mga digit. Kasama sa CCK ang mga halimbawang `numbers.png` at `numbers_alternative.png` sa `Assets/CVR.CCK/Assets/Textures/`. |
-| `damageColor` | `Color` | pula | Kulay para sa damage. |
-| `healingColor` | `Color` | berde | Kulay para sa healing (negatibong damage). |
+| `enableDamageNumbers` | `bool` | `false` | Nagpapakita ng lumulutang na numero sa mismong punto ng tama tuwing may nalalapat na damage. |
+| `customDamageNumbers` | `bool` | `false` | Nag-i-spawn ng sariling particle system para sa bawat object upang ipakita ang mga numero ng damage gamit ang sprite sheet at mga kulay sa ibaba. |
+| `damageNumberSheet` | `Texture2D` | wala | Sprite sheet na naglalaman ng mga digit. Nasa `numbers.png` at `numbers_alternative.png` ang mga halimbawa ng CCK sa `Assets/CVR.CCK/Assets/Textures/`. |
+| `damageColor` | `Color` | pula | Kulay ng numerong nagpapakita ng damage. |
+| `healingColor` | `Color` | berde | Kulay ng numero kapag nadaragdagan ang health (negatibong damage). |
 
-## Kapag naubos ang health
+## Mga opsyon sa Down Behavior [#down-behaviour]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `downBehavior` | `DownBehavior` | `Destroy` | Mangyayari kapag umabot sa zero ang health. |
-| `respawnTime` | `float` | `10` | Ilang segundo bago mag-respawn kapag `RespawnAfterTime` ang gamit mo. |
-| `respawnPoint` | `Transform` | wala | Puwestong paglilipatan ng object kapag nag-respawn. Kapag blangko, mananatili ito sa puwesto. |
-| `connectedGameInstance` | `GameInstanceController` | wala | Kailangan para sa mga opsyong nakabatay sa round o laro. |
+| `downBehavior` | `DownBehavior` | `Destroy` | Aksiyon kapag naubos ang health. |
+| `respawnTime` | `float` | `10` | Tagal ng paghihintay sa segundo bago mag-respawn sa mode na `RespawnAfterTime`. |
+| `respawnPoint` | `Transform` | wala | Puwesto ng object sa pag-respawn. Kung walang nakatalagang puwesto, mananatili ang object sa kinaroroonan nito. |
+| `connectedGameInstance` | `GameInstanceController` | wala | Kailangang may nakatalagang controller para sa mga opsyong sumusunod sa round o sa laro. |
 
 | `DownBehavior` | Epekto |
 | --- | --- |
-| `Destroy` (0) | Sinisira ang GameObject kapag tumakbo ang `Respawn()`. Ikaw ang kailangang tumawag ng `Respawn()` sa mode na ito, halimbawa mula sa `downEvent`. |
-| `RespawnAfterTime` (1) | Magre-respawn pagkalipas ng `respawnTime` segundo mula nang maubos ang health. |
-| `RespawnOnRoundStart` (2) | Magre-respawn kapag nagsimula ng round ang nakakonektang controller. |
-| `RespawnOnRoundEnd` (3) | Magre-respawn kapag natapos ang round. |
-| `RespawnOnGameStart` (4) | Magre-respawn kapag nagsimula ang laro. |
-| `RespawnOnGameEnd` (5) | Magre-respawn kapag natapos ang laro. |
-| `Manual` (6) | Magre-respawn lang kapag tinawag mo ang `Respawn()`. |
+| `Destroy` (0) | Sinisira ang GameObject kapag tumakbo ang `Respawn()`. Kailangang tawagin nang tahasan ang `Respawn()` sa mode na ito, halimbawa mula sa `downEvent`, dahil hindi ito awtomatikong tinatawag. |
+| `RespawnAfterTime` (1) | Magre-respawn ang object kapag lumipas na ang `respawnTime` segundo mula nang maubos ang health. |
+| `RespawnOnRoundStart` (2) | Magre-respawn sa pagsisimula ng round ng nakakonektang controller. |
+| `RespawnOnRoundEnd` (3) | Magre-respawn sa pagtatapos ng round. |
+| `RespawnOnGameStart` (4) | Magre-respawn sa pagsisimula ng laro. |
+| `RespawnOnGameEnd` (5) | Magre-respawn sa pagtatapos ng laro. |
+| `Manual` (6) | Sa pagtawag lamang sa `Respawn()` magre-respawn ang object. |
 
 :::note
-Kapag naubos ang health, papasok lang ang object sa down state at iti-trigger ang `downEvent`. Sa `Respawn()` nangyayari ang iba pa. Ibinabalik nito ang health, armor at shield sa kanilang mga base value. Sa `Destroy`, sinisira nito ang GameObject. Sa mga opsyong nakabatay sa oras, round o laro, inililipat nito ang GameObject sa `respawnPoint`. Sa `Manual`, mananatili ang GameObject sa puwesto. Sa huli, iti-trigger nito ang `respawnEvent`.
+Ang tanging mangyayari pagkaubos ng health ay papasok ang object sa down state at mati-trigger ang `downEvent`. Sa `Respawn()` pa lang ibinabalik ang health, armor at shield sa kani-kanilang base value. Pagkatapos, sinisira ang GameObject sa mode na `Destroy`, inililipat ito sa `respawnPoint` sa mga opsyong sumusunod sa oras, round o laro, o iniiwan itong buo sa kinaroroonan nito sa mode na `Manual`. Sa huli, tini-trigger ang `respawnEvent`.
 :::
 
-## Mga event
+## Mga event [#events]
 
 | Pangalan | Kailan |
 | --- | --- |
-| `downEvent` | Umabot sa zero ang health. |
-| `respawnEvent` | Nag-respawn ang object. |
+| `downEvent` | Pagkaubos ng health. |
+| `respawnEvent` | Pag-respawn ng object. |
 
-May `damageReceivedEvent` din sa `Health` na nakatago sa Inspector. Tinatawag ito ng laro tuwing may tumamang damage na mas mataas sa zero. Dumadaan ang tatlong event sa mga pagsusuri ng content filter para sa UnityEvent.
+Tuwing tumatanggap ang object ng damage na higit sa zero, tinatawag ng laro ang `damageReceivedEvent` sa `Health`, na nakatago sa Inspector. Sinusuri ng content filter ang tatlong event ayon sa mga tuntunin para sa UnityEvent.
 
-## Mga method
+## Mga method [#methods]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `Respawn()` | Ire-respawn ang object gaya ng nakasaad sa itaas. Tawagin ito mula sa [CVR Interactable](cvr-interactable) o sa isang UnityEvent. |
+| `Respawn()` | Nagsasagawa ng respawn ayon sa mga opsyon sa itaas. Maaaring tawagin mula sa [CVR Interactable](cvr-interactable) o sa isang UnityEvent. |
 
-## Mga tala
+## Mga tala [#notes]
 
-Lagyan ng collider ang object dahil sa collider lang ito maaabot ng `Damage`, sa pamamagitan ng trigger contact o particle collision. Isinasama rin ng laro sa index ang sariling `Collider` ng object para matukoy ito kapag tinamaan ng raycast mula sa [CVR Damage Raycaster](cvr-damage-raycaster).
+Kailangang may collider ang object dahil doon lang makararating ang `Damage` kapag may contact sa trigger o collision ng particle. Inilalagay rin ng laro sa index ang sariling `Collider` ng object para matukoy ang object kapag tinamaan ng raycast mula sa [CVR Damage Raycaster](cvr-damage-raycaster).
 
-Lokal na nilalapat ang damage sa bawat client.
+Sa bawat client, lokal na inilalapat ang damage.
 
-## Kaugnay
+## Mga kaugnay na pahina [#related]
 
-Kailangan ng [Game Instance Controller](game-instance-controller) para sa mga opsyon sa respawn na nakabatay sa round o laro. Ang code ay nasa `ABI.CCK.Components.ObjectHealth` at `ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll`.
+Umaasa sa [Game Instance Controller](game-instance-controller) ang mga opsyon sa respawn na sumusunod sa round o sa laro. Nasa `ABI.CCK.Components.ObjectHealth` at `ABI.CCK.Scripts.Health` sa `Assembly-CSharp.dll` ang code.

@@ -1,71 +1,71 @@
 ---
 title: "CVR Movement Driver"
-description: "Mueve un Rigidbody como una criatura o un vehículo con patas mediante componentes CVR Leg y controladores PID de velocidad."
+description: "Mueve un Rigidbody con control PID de velocidad y el apoyo de componentes CVR Leg para simular una criatura o un vehículo con patas."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
 sourceHash: "b6ef8e32b8e9"
 ---
 
-CVR Movement Driver mueve un Rigidbody según las entradas de aceleración, desplazamiento lateral y dirección. Los controladores PID ajustan la velocidad de forma gradual mientras varios componentes [CVR Leg](cvr-leg) sostienen el cuerpo. Si hay un asiento con los controles bloqueados debajo del componente en la jerarquía, el jugador que se siente puede manejarlo con sus propios controles.
+CVR Movement Driver mueve un Rigidbody a partir de las entradas de aceleración, desplazamiento lateral y dirección. Los controladores PID ajustan la velocidad de forma gradual mientras los componentes [CVR Leg](cvr-leg) sostienen el cuerpo. Si debajo del componente en la jerarquía hay un asiento con los controles bloqueados, el jugador sentado puede dirigir el movimiento con sus propios controles.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Permitido en props" variant="success" />
 
-Requiere un [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) en el mismo GameObject (`[RequireComponent(typeof(Rigidbody))]`). Como no tiene una entrada en el menú **Add Component**, añádelo por su nombre.
+El componente requiere un [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) en el mismo GameObject (`[RequireComponent(typeof(Rigidbody))]`) y se añade por nombre, ya que no tiene una entrada en el menú **Add Component**.
 
-## Campos
+## Campos [#fields]
 
-### Configuración
-
-| Campo | Tipo | Valor predeterminado | Descripción |
-|-------|------|----------------------|-------------|
-| `Legs` | `List<CVRLeg>` | vacío | Patas que aplican su fuerza de apoyo a este Rigidbody en cada paso de física. |
-
-### Velocidad
+### Configuración [#setup]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `MaxForwardSpeed` | `float` | `10` | Velocidad máxima hacia delante, en m/s. |
-| `MaxBackwardSpeed` | `float` | `10` | Velocidad máxima en marcha atrás, en m/s. |
-| `MaxSidewaysSpeed` | `float` | `10` | Velocidad máxima de desplazamiento lateral (eje X local), en m/s. |
-| `timeToTopSpeed` | `float` | `2` | Segundos que tarda la velocidad objetivo en pasar de cero al máximo. |
-| `timeToZeroSpeed` | `float` | `1` | Segundos que tarda la velocidad objetivo en volver a cero al soltar el control. |
-| `steerForce` | `float` | `100` | Par de giro alrededor del eje vertical local por cada unidad de entrada de dirección. |
+| `Legs` | `List<CVRLeg>` | vacío | Patas que ejercen una fuerza de apoyo sobre el Rigidbody en cada paso de física. |
 
-### Entrada
+### Velocidad [#speed]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `inputAccelerate` | `float` | `0` | De `-1` a `1`. Un valor positivo hace que avance y uno negativo que retroceda. |
-| `inputSteering` | `float` | `0` | De `-1` a `1`. Se aplica directamente como par de giro. |
-| `inputStrafe` | `float` | `0` | De `-1` a `1`. Indica el desplazamiento lateral. |
-| `useDefaultCarControls` | `bool` | `false` | Lee las entradas del jugador local sentado (consulta la sección siguiente). |
+| `MaxForwardSpeed` | `float` | `10` | Velocidad máxima de avance en m/s. |
+| `MaxBackwardSpeed` | `float` | `10` | Velocidad máxima de retroceso en m/s. |
+| `MaxSidewaysSpeed` | `float` | `10` | Velocidad lateral máxima en m/s, medida sobre el eje X local. |
+| `timeToTopSpeed` | `float` | `2` | Tiempo que tarda la velocidad objetivo en subir de cero al máximo, en segundos. |
+| `timeToZeroSpeed` | `float` | `1` | Tiempo en segundos que tarda la velocidad objetivo en volver a cero cuando cesa la entrada. |
+| `steerForce` | `float` | `100` | Par de giro aplicado alrededor del eje vertical local por cada unidad del valor de dirección. |
 
-Puedes establecer las entradas desde una animación, un [CVR Interactable](cvr-interactable) o un script.
+### Entradas [#input]
 
-## Control desde el asiento
+| Campo | Tipo | Valor predeterminado | Descripción |
+|-------|------|----------------------|-------------|
+| `inputAccelerate` | `float` | `0` | Entrada de aceleración de `-1` a `1`. Los valores positivos hacen avanzar el cuerpo y los negativos lo hacen retroceder. |
+| `inputSteering` | `float` | `0` | Entrada de dirección de `-1` a `1` que se aplica directamente como par de giro. |
+| `inputStrafe` | `float` | `0` | Entrada de desplazamiento lateral de `-1` a `1`. |
+| `useDefaultCarControls` | `bool` | `false` | Permite leer las entradas del jugador local cuando ocupa el asiento de control, como se describe en el apartado siguiente. |
 
-Un asiento con los controles bloqueados, situado en este GameObject o en uno de sus hijos, se registra como asiento de conducción. Si hay varios, se usa el primero. Con `useDefaultCarControls` activo, las entradas se actualizan en cada fotograma mientras el jugador local está sentado en ese asiento.
+Una animación, un [CVR Interactable](cvr-interactable) o un script pueden definir los valores de entrada.
 
-| Entrada | De dónde se obtiene |
+## Control desde el asiento [#seat-control]
+
+Si hay un asiento con los controles bloqueados en el GameObject que contiene el componente o en uno de sus hijos, se registra como asiento de control. Si hay varios, se registra el primero. Con `useDefaultCarControls` activo, el componente lee las siguientes entradas en cada fotograma mientras el jugador local ocupa ese asiento.
+
+| Entrada | Origen |
 |---------|---------------------|
-| `inputAccelerate` | Entrada del acelerador menos la del freno. |
-| `inputSteering` | Entrada de dirección. |
-| `inputStrafe` | Eje X de la palanca de la cámara en VR, o `Q` (izquierda) y `E` (derecha) en modo de escritorio. |
+| `inputAccelerate` | Diferencia entre la entrada del acelerador y la del freno. |
+| `inputSteering` | Valor de la entrada de dirección. |
+| `inputStrafe` | Eje X de la palanca que controla la cámara en VR, o teclas `Q` (izquierda) y `E` (derecha) en modo de escritorio. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En cada `FixedUpdate`, el componente sigue estos pasos.
+El componente ejecuta la siguiente secuencia en cada `FixedUpdate`.
 
-1. Convierte la velocidad del Rigidbody al espacio local.
-2. Llama a `ApplyForce` con este Rigidbody en cada pata de `Legs`.
-3. Ajusta por separado la velocidad objetivo de avance y la lateral hacia `input * max speed` en un tiempo de `timeToTopSpeed`, o la lleva hacia cero en `timeToZeroSpeed` cuando la entrada correspondiente es `0`.
-4. Usa un controlador PID para convertir la diferencia entre la velocidad objetivo y la actual en una fuerza. Cada eje tiene un PID para acelerar y otro para frenar. Limita su salida a `-10..10` y la multiplica por la masa del Rigidbody.
-5. Aplica esa fuerza en el espacio del mundo y añade un par de giro de `inputSteering * steerForce` alrededor de `transform.up`.
+1. Expresa la velocidad del Rigidbody en el espacio local.
+2. Llama a `ApplyForce` en cada pata de `Legs` y le pasa el Rigidbody.
+3. Ajusta por separado las velocidades objetivo de avance y de desplazamiento lateral. Cada una se acerca a `input * max speed` a lo largo de `timeToTopSpeed` o vuelve a cero a lo largo de `timeToZeroSpeed` si la entrada correspondiente es `0`.
+4. Usa un controlador PID para obtener una fuerza a partir de la diferencia entre la velocidad objetivo y la actual. En cada eje dispone de un PID para acelerar y otro para frenar, y limita el valor de salida a `-10..10` antes de multiplicarlo por la masa del Rigidbody.
+5. Aplica la fuerza en el espacio del mundo junto con un par de giro de `inputSteering * steerForce` alrededor de `transform.up`.
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) y [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+[CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) y [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
 
-## Código fuente
+## Código fuente [#source]
 
 `ABI.CCK.Components.CVRMovementDriver` y `ABI_RC.Core.InteractionSystem.CVRSeat` en `Assembly-CSharp.dll`.

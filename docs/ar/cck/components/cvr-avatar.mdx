@@ -1,15 +1,15 @@
 ---
 title: "CVR Avatar"
-description: "المكوّن الرئيسي في جذر الشخصية الافتراضية. تضبط فيه موضعَي الرؤية والصوت وأشكال الفم الصوتية والرمش وإعدادات الشخصية الافتراضية المتقدّمة."
+description: "المكوّن الرئيسي في جذر الأفاتار، ومنه يُضبط موضعا الرؤية والصوت وأشكال الفم الصوتية والرمش وإعدادات الأفاتار المتقدّمة."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-`CVRAvatar` هو المكوّن الواصف الذي تحتاج إليه كل شخصية افتراضية. أضفه إلى كائن GameObject الجذري للشخصية لتضبط موضعَي الرؤية والصوت وحركة العينين والرمش وأشكال الفم الصوتية، ولتضبط الوسوم والإعدادات المتقدّمة للشخصية.
+`CVRAvatar` هو المكوّن الواصف المطلوب لكل أفاتار. يُضاف إلى GameObject الجذري، ويضمّ إعدادات موضعَي الرؤية والصوت وحركة العينين والرمش وأشكال الفم الصوتية، إضافةً إلى الوسم المتقدّم وإعدادات الأفاتار المتقدّمة.
 
-يتطلّب المكوّن وجود [CVR Asset Info](cvr-asset-info) على كائن GameObject نفسه (`[RequireComponent]`)، ويضيفه CCK تلقائيًا. ولأن `CVRAvatar` هو المكوّن الواصف في الجذر، فليس له بند خاص به في قواعد مرشّح المحتوى التي تُطبّق على كل مكوّن.
+يضيف CCK مكوّن [CVR Asset Info](cvr-asset-info) تلقائيًا إلى GameObject نفسه، لأن وجوده شرط تحدّده السمة `[RequireComponent]`. وبما أن `CVRAvatar` هو المكوّن الواصف في الجذر، فلا بند خاصّ به في قواعد مرشّح المحتوى المطبّقة على المكوّنات منفردةً.
 
-## إعدادات الشخصية الافتراضية العامة
+## إعدادات الأفاتار العامة [#general-avatar-settings]
 
 | الإعداد | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -24,15 +24,15 @@ sourceHash: "0c32909f1231"
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## تخصيص الشخصية الافتراضية
+## تخصيص الأفاتار [#avatar-customization]
 
-يحتوي حقل Overrides (Animation Overrides) على `AnimatorOverrideController` محفوظ بالتسلسل. استخدمه لاستبدال كل حركة افتراضية على حدة. راجع [خانات الاستبدال والطبقات](/avatars/override-slots-and-layers).
+يحتوي حقل Overrides ضمن Animation Overrides على `AnimatorOverrideController` يُخزّن بالتسلسل ويتيح استبدال الحركات الافتراضية كلًّا على حدة. وترد التفاصيل في صفحة [خانات الاستبدال والطبقات](/avatars/override-slots-and-layers).
 
-## حركة العينين
+## حركة العينين [#eye-movement]
 
-يفعّل Use Eye Movement حركة العينين تلقائيًا لتوجّها النظر نحو اللاعبين القريبين. يكون هذا الخيار مفعّلًا (`true`) افتراضيًا. يحمل Eye Movement Interval قيمة من النوع `Vector2` تحدّد الحدّين الأدنى والأقصى للفاصل بالثواني بين مرّات تغيير وجهة النظر. قيمته الافتراضية `(5, 10)`، وتبقى ضمن النطاق من `EyeMovementMinIntervalLimit` (1 ثانية) إلى `EyeMovementMaxIntervalLimit` (30 ثانية).
+يكون خيار Use Eye Movement مفعّلًا افتراضيًا (`true`)، فتتّجه عينا الأفاتار تلقائيًا نحو اللاعبين القريبين. ويحدّد حقل Eye Movement Interval، من النوع `Vector2`، الحدّين الأدنى والأقصى للفاصل بين تغييرَي اتجاه النظر، بالثواني. وقيمته الافتراضية `(5, 10)`، ويُقيَّد نطاقه بالحدّين `EyeMovementMinIntervalLimit` (ثانية واحدة) و`EyeMovementMaxIntervalLimit` (30 ثانية).
 
-يحتوي Eye Movement Info على بنية محفوظة بالتسلسل لتحديد طريقة تحريك العينين.
+يخزّن حقل Eye Movement Info بنيةً متسلسلة تحدّد آلية تحريك العينين.
 
 | الحقل | الوصف |
 |---|---|
@@ -47,11 +47,11 @@ sourceHash: "0c32909f1231"
 | `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | حدود انحراف النظرة بالدرجات لكل محور. القيم الافتراضية هي `-10` و`15` و`-20` و`20`، والقيمة الافتراضية الموحّدة هي `25`. |
 | `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | أسماء أشكال المزج المستخدمة عندما تكون قيمة `type` هي `Blendshape`. |
 
-:::tip[Toggle during runtime]
-يمكنك تعطيل حركة العينين أثناء التشغيل باستخدام مقطع حركة.
+:::tip[تعطيل حركة العينين أثناء التشغيل]
+يمكن تعطيل حركة العينين أثناء التشغيل بواسطة مقطع حركة.
 :::
 
-## الرمش
+## الرمش [#blinking]
 
 | الإعداد | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -67,10 +67,10 @@ sourceHash: "0c32909f1231"
 | `Separate` | تتحرّك أشكال المزج لكل عين على حدة. |
 
 :::caution
-يتوقّف الرمش إذا حرّكت أشكال المزج التي خصّصتها له، فخصّص للرمش أشكال مزج مستقلة عن الأشكال التي تستخدمها في حركاتك.
+يتوقّف الرمش إذا حرّكت مقاطع الحركة أشكال المزج المخصّصة له، لذا يلزم أن تكون أشكال مزج الرمش مستقلة عن الأشكال التي تستخدمها تلك المقاطع.
 :::
 
-## أشكال الفم الصوتية
+## أشكال الفم الصوتية [#visemes]
 
 | الإعداد | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -87,18 +87,18 @@ sourceHash: "0c32909f1231"
 | `JawBone` | يحرّك عظمة الفك بدلًا من أشكال المزج. |
 
 :::caution
-تتوقّف أشكال الفم الصوتية عن العمل إذا حرّكت أشكال المزج التي خصّصتها لها، فخصّص لها أشكال مزج مستقلة عن الأشكال التي تستخدمها في حركاتك.
+تتعطّل أشكال الفم الصوتية إذا حرّكت مقاطع الحركة أشكال المزج المخصّصة لها، لذا يلزم أن تكون أشكال المزج المخصّصة للفم مستقلة عن الأشكال التي تستخدمها تلك المقاطع.
 :::
 
-## الوسم المتقدّم
+## الوسم المتقدّم [#advanced-tagging]
 
-يتيح لك الوسم المتقدّم وضع وسوم محتوى على كائنات GameObject بعينها، بحيث يمكن ترشيحها كلٌّ على حدة، بمعزل عن وسم الشخصية الافتراضية ككلّ. يفعّل Enable Advanced Tagging الترشيح وفقًا لقائمة `advancedTaggingList`.
+يتيح الوسم المتقدّم إسناد وسوم المحتوى إلى كائنات بعينها من نوع GameObject، لكي يرشّحها مرشّح المحتوى كلًّا على حدة بمعزل عن الوسم المطبّق على الأفاتار ككلّ. ويتيح خيار Enable Advanced Tagging الترشيح وفق قائمة `advancedTaggingList`.
 
 :::caution
-مع الوسم المتقدّم، لا يزال عليك وسم الشخصية الافتراضية نفسها وإدراج كل كائن GameObject تريد أن يشمله الترشيح في القائمة.
+يبقى وسم الأفاتار نفسه مطلوبًا عند استخدام الوسم المتقدّم، ويلزم إدراج كل GameObject يشمله هذا الترشيح في القائمة.
 :::
 
-يحمل Advanced Tagging List قائمة من النوع `List<CVRAvatarAdvancedTaggingEntry>`. لكل إدخال فيها الحقول الآتية.
+حقل Advanced Tagging List من النوع `List<CVRAvatarAdvancedTaggingEntry>`، ويضمّ كل إدخال فيه الحقول المبيّنة في الجدول.
 
 | الحقل | الوصف |
 |---|---|
@@ -106,13 +106,13 @@ sourceHash: "0c32909f1231"
 | `gameObject` | كائن GameObject الذي تريد وسمه. |
 | `fallbackGameObject` | كائن اختياري يُفعّل عندما تستبعد إحدى قواعد الترشيح الكائن `gameObject`. |
 
-## إعدادات الشخصية الافتراضية المتقدّمة
+## إعدادات الأفاتار المتقدّمة [#advanced-avatar-settings]
 
-يفعّل Avatar Uses Advanced Settings نظام AAS لهذه الشخصية الافتراضية. ويشير Avatar Settings إلى أصل `CVRAdvancedAvatarSettings` الذي يحدّد المدخلات.
+يتيح خيار Avatar Uses Advanced Settings استخدام نظام AAS مع الأفاتار، فيما يشير حقل Avatar Settings إلى أصل `CVRAdvancedAvatarSettings` الذي يحدّد المدخلات.
 
-### أنواع المدخلات
+### أنواع المدخلات [#input-types]
 
-قيم `SettingsType` هي `Toggle` و`Dropdown` و`Color` و`Slider` و`Joystick2D` و`Joystick3D` و`InputSingle` و`InputVector2` و`InputVector3`. الأصناف التي تنفّذها هي أنواع `CVRAdvancesAvatarSetting*` ضمن `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` في `Assembly-CSharp.dll`.
+يتضمّن `SettingsType` القيم `Toggle` و`Dropdown` و`Color` و`Slider` و`Joystick2D` و`Joystick3D` و`InputSingle` و`InputVector2` و`InputVector3`، وتنفّذها الأصناف المطابقة للنمط `CVRAdvancesAvatarSetting*` ضمن `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` في تجميعة `Assembly-CSharp.dll`.
 
 | المدخل | وظيفته |
 |---|---|
@@ -124,17 +124,17 @@ sourceHash: "0c32909f1231"
 | Joystick 3D | مساحة ثنائية الأبعاد (2D) مع شريط تمرير عمودي لاختيار إحداثيات ثلاثية الأبعاد (3D). |
 | Input Single / Input Vector 2 / Input Vector 3 | حقول رقمية لإدخال 1 أو 2 أو 3 من القيم العشرية. |
 
-## إعدادات التصيير بمنظور الشخص الأول (متوقّفة الدعم)
+## إعدادات التصيير بمنظور الشخص الأول (مهملة) [#first-person-render-settings-deprecated]
 
-لا يزال CCK يتضمّن `enableCustomFPR` و`fprSettingsList` (من النوع `List<CVRAvatarFPREntry>`، وفي كل إدخال `visibility` و`transform`). يصرّفهما CCK للمحرر وحده ويصنّفهما ضمن الإعدادات التي توقّف دعمها، لذا لا يظهران في البنية. استخدم [FPR Exclusion](fpr-exclusion) بدلًا منهما.
+لا يزال CCK يتضمّن `enableCustomFPR` و`fprSettingsList`، والقائمة من النوع `List<CVRAvatarFPREntry>` وفي كل إدخال منها `visibility` و`transform`. يصنّف CCK الإعدادين على أنهما مهملان، ويقتصر تصريف شيفرتهما على المحرّر، فلا يدخلان في النسخة الناتجة عن البناء. والمكوّن المخصّص لهذا الغرض هو [FPR Exclusion](fpr-exclusion).
 
-## وضع تحديث Animator
+## وضع تحديث Animator [#animator-update-mode]
 
-منذ CCK 4.0.3-Preview.2-WASM، تتحقّق عملية البناء من `Animator` في جذر الشخصية الافتراضية وتتوقّف بخطأ إذا كان Update Mode مضبوطًا على أي قيمة غير Normal. توضّح رسالة CCK أن الأوضاع الأخرى غير مدعومة وتعطّل بعض أنظمة اللعبة. يمكنك استخدام الإصلاح التلقائي المرفق بالخطأ لإعادة الوضع إلى Normal، ثم التراجع عنه باستخدام Undo. كانت إصدارات CCK الأقدم تبني هذه الشخصيات من دون تنبيه.
+اعتبارًا من CCK 4.0.3-Preview.2-WASM، تفحص عملية البناء مكوّن `Animator` في جذر الأفاتار وتتوقّف مع ظهور رسالة خطأ إذا كان Update Mode مضبوطًا على وضع غير Normal. وتوضّح رسالة CCK أن الأوضاع الأخرى غير مدعومة وأنها تعطّل بعض أنظمة اللعبة، وتتيح إصلاحًا تلقائيًا يعيد الوضع إلى Normal ويمكن التراجع عنه باستخدام Undo. وكانت إصدارات CCK الأقدم تُكمل بناء هذه الأفاتارات من دون تنبيه.
 
-## بيانات وقت التشغيل
+## بيانات وقت التشغيل [#runtime-only-data]
 
-تملأ اللعبة هذه الحقول أثناء التشغيل. اتركها للعبة عند إعداد الشخصية في المحرر.
+تملأ اللعبة هذه البيانات أثناء التشغيل، لذا تُترك من دون ضبط في المحرّر.
 
 | العضو | الوصف |
 |---|---|
@@ -144,12 +144,12 @@ sourceHash: "0c32909f1231"
 | `boneIndex` / `boneIndexRev` | جداول البحث عن عظام الجسم البشري. |
 | `restMeasurements` | قياسات مخفية في وضعية السكون، تشمل ارتفاع العينين ومصدر الصوت وموضعَي الرؤية والصوت. |
 
-تستعلم `GetViewWorldPosition()` و`GetViewRelativePosition()` و`GetVoiceWorldPosition()` أولًا من هيكل اللاعب الذي يستخدم الشخصية، وتعود إلى `viewPosition` و`voicePosition` عند غياب الهيكل فقط.
+تستمدّ الدوال `GetViewWorldPosition()` و`GetViewRelativePosition()` و`GetVoiceWorldPosition()` المواضع أولًا من هيكل اللاعب الذي يستخدم الأفاتار، ولا تعتمد على `viewPosition` و`voicePosition` إلا عند غياب ذلك الهيكل.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Asset Info](cvr-asset-info) و[CVR Parameter Stream](cvr-parameter-stream) و[CVR Face Tracking](cvr-face-tracking).
+تشمل المكوّنات ذات الصلة [CVR Asset Info](cvr-asset-info) و[CVR Parameter Stream](cvr-parameter-stream) و[CVR Face Tracking](cvr-face-tracking).
 
-## المصدر
+## المصدر [#source]
 
-الأنواع `ABI.CCK.Components.CVRAvatar` و`ABI.CCK.Scripts.CVRAdvancedAvatarSettings` و`ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` في `Assembly-CSharp.dll`.
+تعريفات الأنواع `ABI.CCK.Components.CVRAvatar` و`ABI.CCK.Scripts.CVRAdvancedAvatarSettings` و`ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` في تجميعة `Assembly-CSharp.dll`.

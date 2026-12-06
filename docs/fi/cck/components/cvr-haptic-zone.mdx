@@ -1,18 +1,18 @@
 ---
 title: "CVR Haptic Zone"
-description: "Laukaisualue, jonka saapumis-, oleskelu- ja poistumistapahtumat ohjaavat CVR Haptic Area Chest -komponenttia."
+description: "Ohjaa CVR Haptic Area Chest -komponentin haptiikkaa, kun pelaajan rintakehä saapuu laukaisualueelle, pysyy siellä tai poistuu sieltä."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone on laatikon tai pallon muotoinen laukaisualue maailmassasi. Alue saa liivin värisemään, kun pelaajan [CVR Haptic Area Chest](cvr-haptic-area-chest) saapuu alueelle, pysyy siellä tai poistuu sieltä.
+CVR Haptic Zone määrittää maailmaan laatikon tai pallon muotoisen laukaisualueen. Alue saa liivin värisemään, kun pelaajan [CVR Haptic Area Chest](cvr-haptic-area-chest) -komponentin määrittämä laatikko saapuu alueelle, pysyy siellä tai poistuu sieltä.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
-### Muoto
+### Muoto [#shape]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |---------------|---------------|-------------|-------------|
@@ -20,7 +20,7 @@ CVR Haptic Zone on laatikon tai pallon muotoinen laukaisualue maailmassasi. Alue
 | `center` | `Vector3` | `(0, 0, 0)` | Laukaisualueen keskipiste paikallisissa koordinaateissa. |
 | `bounds` | `Vector3` | `(1, 1, 1)` | Laatikon koko. Pallon säde on `bounds.x`. |
 
-### Tapahtumat
+### Tapahtumat [#events]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------------|-----------------|--------------|-------------|
@@ -33,7 +33,7 @@ CVR Haptic Zone on laatikon tai pallon muotoinen laukaisualue maailmassasi. Alue
 | `enableOnExit` | `bool` | `false` | Laukaisee tapahtuman, kun rintakehä poistuu alueelta. |
 | `onExitIntensity` | `float` | `0.2` | Voimakkuus, joka asetetaan poistuttaessa kaikkiin 40 haptiikkapisteeseen. |
 
-### TriggerTiming
+### TriggerTiming [#triggertiming]
 
 | Arvo | Toiminta |
 |--------------|-----------|
@@ -41,18 +41,18 @@ CVR Haptic Zone on laatikon tai pallon muotoinen laukaisualue maailmassasi. Alue
 | `continuous` | Asettaa oleskeluvoimakkuuden joka fysiikka-askeleella rintakehän ollessa alueella. |
 | `random` | Asettaa oleskeluvoimakkuuden fysiikka-askeleella vain, jos arvottu luku on pienempi kuin `onStayChance`. |
 
-Oletuksena fysiikka etenee 50 askelta sekunnissa, ja rintakehä pienentää kunkin pisteen arvoa `0.05` verran joka askeleella. Jatkuva alue pitää värinän tasaisena, kun taas kertaluonteisten tapahtumien värinä vaimenee vähitellen.
+Oletusasetuksilla peli laskee 50 fysiikka-askelta sekunnissa, ja jokaisella askeleella rintakehän haptiikkapisteiden arvot pienenevät `0.05` verran. Jatkuva oleskelutapahtuma pitää siksi värinän tasaisena, kun taas kertaluonteisen tapahtuman värinä vaimenee vähitellen.
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Jos GameObjectilla ei vielä ole törmäytintä, peli lisää `Start`-metodissa laukaisutörmäyttimen `BoxCollider` tai `SphereCollider` kenttien `center` ja `bounds` perusteella. Peli tallentaa törmäyttimen ajonaikaiseen kenttään `collider`. Rintakehä käyttää tätä kenttää oleskelutapahtuman tarkistuksessa, joten anna alueen luoda oma törmäyttimensä.
+Jos GameObjectilla ei vielä ole törmäytintä, peli luo `Start`-metodissa laukaisutörmäyttimen (`BoxCollider` tai `SphereCollider`) kenttien `center` ja `bounds` perusteella ja tallentaa sen kenttään `collider`, joka on käytössä vain pelin aikana. Jätä törmäyttimen luonti alueelle, sillä rintakehän komponentti käyttää juuri tähän kenttään tallennettua törmäytintä tarkistaessaan, mitkä pisteet ovat alueella.
 
-Editorissa alue näkyy keltaisena laatikon tai pallon muotoisena rautalankagizmona.
+Editori näyttää alueen keltaisena rautalankalaatikkona tai -pallona.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Haptic Area Chest](cvr-haptic-area-chest) ja [CVR Pointer](cvr-pointer).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRHapticZone` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRHapticZone` on tiedostossa `Assembly-CSharp.dll`.

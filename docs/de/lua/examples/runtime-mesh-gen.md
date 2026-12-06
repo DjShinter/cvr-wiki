@@ -1,17 +1,17 @@
 ---
-title: "Mesh zur Laufzeit erzeugen (Wackelwürfel)"
-description: "Ein Weltskript, das ein Würfelmesh aus Code erzeugt, es einem Mesh Filter und einem Mesh Collider zuweist und seine Eckpunkte wackeln lässt."
+title: "Mesh-Erzeugung zur Laufzeit (Würfel mit beweglichen Eckpunkten)"
+description: "Ein Weltskript erzeugt ein Würfelmesh, weist es einem Mesh Filter und einem Mesh Collider zu und verschiebt die Eckpunkte."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Dieses Weltskript erzeugt ein Würfelmesh komplett aus Code, weist es einem gebundenen `MeshFilter` und `MeshCollider` zu und verschiebt dann in jedem Frame die Eckpunkte. Das Skript muss in einer Welt laufen, denn nur dort funktionieren die Mesh-Konstruktoren.
+Das Skript erzeugt das Würfelmesh vollständig aus Code, weist es den gebundenen Komponenten `MeshFilter` und `MeshCollider` zu und verschiebt seine Eckpunkte in jedem Frame. Da die Mesh-Konstruktoren nur in Welten funktionieren, muss das Beispiel als Weltskript laufen.
 
-Das Wackeln dient als Beispiel. Es kostet viel Rechenzeit, ein Mesh in jedem Frame zu aktualisieren. In deiner eigenen Welt solltest du Meshes einmal erzeugen und danach statisch lassen.
+Die Bewegung der Eckpunkte dient nur der Veranschaulichung. Da es viel Rechenzeit kostet, ein Mesh in der Update-Schleife zu ändern, sollten Meshes für den Einsatz in einer Welt einmal erzeugt und anschließend unverändert verwendet werden.
 
-Damit der Mesh Collider die neue Kollisionsform übernimmt, deaktiviert das Skript die Komponente nach jeder Änderung kurz und aktiviert sie gleich wieder.
+Der Mesh Collider übernimmt die neue Kollisionsform erst, wenn das Skript die Komponente nach jeder Änderung deaktiviert und wieder aktiviert.
 
-Füge unter Bound Objects einen Mesh Filter als `meshFilter` und einen Mesh Collider als `meshCollider` hinzu. Binde dabei direkt die Komponenten. Wenn du stattdessen ihre GameObjects bindest, passe den Code so an, dass er auf ihnen `GetComponent` aufruft.
+Unter Bound Objects werden die beiden Komponenten direkt gebunden, der Mesh Filter als `meshFilter` und der Mesh Collider als `meshCollider`. Werden die zugehörigen GameObjects gebunden, muss der Code die Komponenten mit `GetComponent` abrufen.
 
 ```lua
 

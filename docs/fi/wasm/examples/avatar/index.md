@@ -1,58 +1,58 @@
 ---
-title: Avatarin kontekstiesimerkit
-description: "Mitä avatarin WASM-skripti voi tehdä nykyisessä koontiversiossa, mitkä ovat sen rajat ja miten voit kiertää ne."
+title: Avatarin WASM-esimerkit
+description: Avatarin WASM-skriptin käytettävissä olevat toiminnot, niiden rajoitukset pelin nykyisessä buildissa ja vaihtoehtoiset toteutustavat.
 tags: [wasm, examples, avatar]
 sourceHash: "86c3497fd889"
 ---
 
-Avatarin skripti toimii jokaisella peliasiakkaalla, joka lataa avatarin, sekä käyttäjällä että katsojilla. Avatarin moduuli käyttää samoja sidontoja kuin esineet. Siksi `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` ovat avatarissa tyhjiä tynkiä. Nykyisessä koontiversiossa avatarin juuriobjekti jää lisäksi kokonaan ilman skriptikontekstia, joten jokainen käyttöoikeustarkistuksen tekevä kutsu aiheuttaa poikkeuksen. Lue seuraava osio ennen kuin toteutat skriptejä avatariin.
+Avatarin skripti suoritetaan jokaisella peliasiakkaalla, joka lataa avatarin. Tämä koskee sekä avatarin käyttäjän että katsojien peliasiakkaita. Avatarin moduuli käyttää samoja sidontoja kuin propin moduuli, joten `FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` ovat avatarissa tyhjiä tynkiä. Pelin nykyisessä buildissa avatarin juuriobjekti jää lisäksi kokonaan ilman skriptikontekstia, minkä vuoksi kaikki käyttöoikeudet tarkistavat kutsut aiheuttavat poikkeuksen. Lue seuraava osio ennen avatarin skriptin toteuttamista.
 
-## Tilanne versiossa 4.0.3-Preview.2-WASM
+## Tilanne versiossa 4.0.3-Preview.2-WASM [#current-state-on-403-preview2-wasm]
 
-Nykyisessä koontiversiossa `CVRScriptContext` määrittää kontekstit vain esineen `CVRSpawnable`-juurelle ja maailman `CVRWorld`-juurelle. Avatarin juuren (`CVRAvatar`) objektikontekstiksi ja omistajakontekstiksi tulee `None`. Jokainen käyttöoikeustarkistuksen tekevä sidonta aiheuttaa siksi poikkeuksen `WasmAccessDeniedException`. `None` ei vastaa mitään vaadittua omistajaa, ei edes arvoa `Any`.
+Pelin nykyisessä buildissa `CVRScriptContext` määrittää kontekstit vain propin `CVRSpawnable`-juuriobjektille ja maailman `CVRWorld`-juuriobjektille. Avatarin juuriobjektilla (`CVRAvatar`) sekä objekti- että omistajakontekstin arvo on `None`, joten jokainen käyttöoikeudet tarkistava sidonta aiheuttaa poikkeuksen `WasmAccessDeniedException`. Arvo `None` ei täytä mitään omistajavaatimusta, vaikka vaatimuksena olisi `Any`.
 
-Tämä koskee kaikkia Unity-jäseniä paitsi jäseniä `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode`. Esimerkiksi `transform.position`, `Time.time` ja `GetComponent` aiheuttavat kaikki poikkeuksen. Sama koskee käyttöoikeudet tarkistavia CVR-kutsuja, kuten `Player.GetUsername`, `LocalPlayer.Respawn` ja `Avatar.SetCollisionExcludeLayers`. Avatarin sisäisiä objekteja ei tunnisteta käyttöalueeseen `Self` kuuluviksi, joten esimerkiksi `GameObject.SetActive` hylätään myös avatarin omilla lapsiobjekteilla. `WasmUtils.GetOwnerContext()` palauttaa aina arvon `None`. Arvot `Self` ja `Other` jäävät tällöin käyttämättä.
+Unityn jäsenistä poikkeuksen aiheuttavat kaikki muut paitsi `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode`. Käyttö estyy siis esimerkiksi jäseniltä `transform.position`, `Time.time` ja `GetComponent` sekä käyttöoikeudet tarkistavilta CVR-kutsuilta, kuten `Player.GetUsername`, `LocalPlayer.Respawn` ja `Avatar.SetCollisionExcludeLayers`. Avatarin omia objekteja ei lueta käyttöalueeseen `Self`, joten `GameObject.SetActive` hylätään myös silloin, kun kutsu kohdistuu avatarin omaan lapsiobjektiin. Lisäksi `WasmUtils.GetOwnerContext()` palauttaa aina arvon `None`, joten skripti ei saa arvoa `Self` eikä `Other`.
 
-Kutsut, jotka ohittavat käyttöoikeustarkistuksen, toimivat edelleen. Näihin kuuluvat `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()`, tyyppien `Player`, `Avatar`, `AvatarPoint`, `Prop` ja `Portal` muut lukumetodit, `LocalPlayer.PlayerObject`, `LocalPlayer.CharacterController`-rajapinnan lukumetodit ja syötteen lukeminen rajapinnasta `CVRInput`. Voit tunnistaa avatarin käyttäjän vertaamalla arvoa `Avatar.GetCurrentAvatar().GetWearer()` arvoon `LocalPlayer.PlayerObject`, koska kumpikin kutsu ohittaa käyttöoikeustarkistuksen.
+Käyttöoikeuksia tarkistamattomat kutsut toimivat edelleen. Niitä ovat `Debug.Log`, `Networking.*`, `Avatar.GetCurrentAvatar()`, `Avatar.GetWearer()` sekä tyyppien `Player`, `Avatar`, `AvatarPoint`, `Prop` ja `Portal` muut lukumetodit. Käytettävissä ovat myös `LocalPlayer.PlayerObject`, `LocalPlayer.CharacterController`-rajapinnan lukumetodit sekä syötteen lukeminen `CVRInput`-rajapinnasta. Avatarin käyttäjän voi tunnistaa vertaamalla arvoa `Avatar.GetCurrentAvatar().GetWearer()` arvoon `LocalPlayer.PlayerObject`, sillä kumpikaan kutsu ei tarkista käyttöoikeuksia.
 
-`Networking`-kutsut toimivat, mutta verkkotunnisteet rajoittavat viestien kulkua. Tunniste muodostetaan juuriobjektin nimestä. Avatarin käyttäjän pelaajaobjektin nimi on hänen omalla peliasiakkaallaan `_PLAYERLOCAL`, kun taas muut näkevät sen hänen käyttäjätunnisteellaan. Käyttäjän kopio avatarista saa siksi eri verkkotunnisteen kuin muut kopiot. Käyttäjän lähettämät viestit eivät saavuta muita kopioita, eivätkä muut kopiot saa lähetettyä viestejä käyttäjän kopiolle. [Verkkoliikenne](/wasm/networking/#batching-and-flushing) kuvaa tunnisteen käytön.
+`Networking`-kutsut toimivat, mutta viestien kulku riippuu verkkotunnisteesta, joka muodostetaan juuriobjektin nimen perusteella. Avatarin käyttäjän pelaajaobjekti on hänen omalla peliasiakkaallaan nimeltään `_PLAYERLOCAL`, kun taas muilla peliasiakkailla objektin nimi perustuu käyttäjätunnisteeseen. Käyttäjän avatarin kopio saa siksi eri verkkotunnisteen kuin katsojien kopiot, eivätkä käyttäjän lähettämät viestit tavoita muita kopioita tai niiden viestit käyttäjän kopiota. Verkkotunnisteen käyttöä kuvataan sivulla [Verkkoliikenne](/wasm/networking/#batching-and-flushing).
 
-[Tyyppiviitteen](/wasm/api/types/) jokaisella sivulla on merkitty avatarissa toimivat jäsenet. Testaa avatarin skriptit nykyisellä peliasiakkaalla ennen kuin otat ne käyttöön. Sivun loput ohjeet ja esimerkit kuvaavat suunniteltua toimintatapaa avatarin skriptikontekstin valmistuttua.
+[Tyyppiviitteen](/wasm/api/types/) jokaiselta sivulta käy ilmi, mitkä jäsenet toimivat avatarissa. Testaa avatarin skriptit nykyisellä peliasiakkaalla ennen käyttöönottoa. Tämän sivun loput ohjeet ja esimerkit kuvaavat sitä, miten skriptien on tarkoitus toimia, kun avatarin skriptikonteksti on käytössä.
 
-## Avatarin skriptien suunniteltu toiminta
+## Avatarin skriptien suunniteltu toiminta [#what-avatar-scripts-are-meant-to-do]
 
-Alla kuvattu hierarkian käsittely kuuluu suunniteltuun toimintaan. Nykyisessä koontiversiossa hierarkiaan kohdistuvat kutsut aiheuttavat poikkeuksen ja `WasmUtils.GetOwnerContext()` palauttaa kaikilla peliasiakkailla arvon `None`.
+Alla kuvataan, miten hierarkian käsittelyn on tarkoitus toimia. Pelin nykyisessä buildissa hierarkiaan kohdistuvat kutsut aiheuttavat poikkeuksen, ja `WasmUtils.GetOwnerContext()` palauttaa arvon `None` kaikilla peliasiakkailla.
 
-Avatarin skripti lukee ja muuttaa omaa hierarkiaansa eli jäsentä `transform`, `GameObject`-lapsiobjekteja ja niiden komponentteja. Skripti reagoi Unityn elinkaaritapahtumiin (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) sekä omien törmäyttimiensä laukaisu- ja törmäystapahtumiin. Se voi myös kuunnella CVR:n pelitapahtumia, kuten `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnInstanceOwnerChange` (laukeaa instanssin omistajan vaihtuessa, vaikka `Networking.GetInstanceOwner()` ei nykyisessä koontiversiossa palauta todellista pelaajaa) ja `OnInputReady`.
+Avatarin skripti voi lukea ja muuttaa oman hierarkiansa jäsentä `transform` sekä `GameObject`-lapsiobjekteja ja niiden komponentteja. Se reagoi Unityn elinkaaritapahtumiin (`Awake`, `Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`) ja omien törmäyttimiensä laukaisu- ja törmäystapahtumiin. Skripti voi kuunnella myös CVR:n pelitapahtumia, esimerkiksi `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` ja `OnInstanceOwnerChange`. Viimeksi mainittu laukeaa instanssin omistajan vaihtuessa, vaikka `Networking.GetInstanceOwner()` ei pelin nykyisessä buildissa palauta todellista pelaajaa. Kuunneltaviin tapahtumiin kuuluu myös `OnInputReady`.
 
-Skripti erottaa avatarin käyttäjän muista metodilla `WasmUtils.GetOwnerContext()`, jonka on tarkoitus palauttaa käyttäjän peliasiakkaalla `Self` ja katsojien peliasiakkailla `Other`. Viestien lähettämiseen ja vastaanottamiseen se käyttää rajapintaa `WasmScripting.Networking`, joka nykyisessä koontiversiossa ei yhdistä käyttäjän kopiota muihin kopioihin. Skripti lukee syötteen rajapinnasta `CVR.CVRInput`. Arvot kuvaavat aina paikallisen pelaajan syötettä, ja `CVRInput.Set*`-kutsut vaikuttavat vain maailman virtuaalikoneissa.
+Skripti erottaa avatarin käyttäjän katsojista metodilla `WasmUtils.GetOwnerContext()`, jonka on tarkoitus palauttaa käyttäjän peliasiakkaalla `Self` ja katsojien peliasiakkailla `Other`. Skripti lähettää ja vastaanottaa viestejä rajapinnalla `WasmScripting.Networking`, mutta pelin nykyisessä buildissa viestit eivät kulje käyttäjän ja katsojien kopioiden välillä. `CVR.CVRInput` antaa aina paikallisen pelaajan syötteen, ja `CVRInput.Set*`-kutsut vaikuttavat vain maailman virtuaalikoneissa.
 
-## Avatarin skriptien rajoitukset
+## Avatarin skriptien rajoitukset [#what-avatar-scripts-cannot-do]
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` ovat avatarissa vailla sidontoja, joten kutsut niihin eivät tee mitään eivätkä anna virhettä. Myös vain maailmoissa käytettävät Unity-tyypit (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) ovat avatarin ulottumattomissa.
+`FileStorage`, `WorldPermissions`, `WorldSettings` ja `World` jäävät avatarissa ilman sidontoja, joten niihin kohdistuvilla kutsuilla ei ole vaikutusta eikä niistä tule virheilmoitusta. Avatarin skripti ei voi käyttää myöskään Unityn tyyppejä, jotka ovat käytettävissä vain maailmoissa (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`).
 
-Käyttöaluetarkistus estää avatarin skriptiä muuttamasta objekteja oman juuriobjektinsa ulkopuolella. `OnWorldPermissionsChanged` laukeaa vain maailman virtuaalikoneissa, joten avatarin skripti ei saa tapahtumaa.
+Jos objekti on avatarin oman juuriobjektin ulkopuolella, käyttöaluetarkistus estää skriptiä muuttamasta sitä. Avatarin skripti ei myöskään saa tapahtumaa `OnWorldPermissionsChanged`, joka laukeaa vain maailman virtuaalikoneissa.
 
-## Näin toimit rajoitusten puitteissa
+## Toteutustavat nykyisillä rajoituksilla [#working-with-these-limits]
 
-Nykyisessä koontiversiossa `WasmUtils.GetOwnerContext()` palauttaa avatarissa arvon `None`, joten ehto `== Self` ei koskaan toteudu. Selvitä, käyttääkö paikallinen pelaaja avataria, vertaamalla arvoa `Avatar.GetCurrentAvatar().GetWearer()` arvoon `LocalPlayer.PlayerObject` kerran metodissa `Start` ja tallenna tulos.
+Koska `WasmUtils.GetOwnerContext()` palauttaa pelin nykyisessä buildissa avatarille arvon `None`, ehto `== Self` ei koskaan täyty. Tunnista avatarin käyttäjä vertaamalla arvoa `Avatar.GetCurrentAvatar().GetWearer()` arvoon `LocalPlayer.PlayerObject`. Tee vertailu kerran metodissa `Start` ja säilytä tulos myöhempää käyttöä varten.
 
-Toteuta näkyvät muutokset ja verkkosynkronointi mieluummin esineessä. Kun kiinnität esineen avatariin komponentilla `CVR Attachment`, esine voi kutsua metodia `SetActive` omilla lapsiobjekteillaan ja synkronoitua peliasiakkaiden välillä. Tavalliset vaihtovalinnat voit tehdä suoraan avatarin Advanced Settings -kohdassa ilman skriptiä.
+Toteuta näkyvät muutokset ja verkkosynkronointi mieluummin propissa. Kiinnitä prop avatariin komponentilla `CVR Attachment`, jolloin propin skripti voi kutsua metodia `SetActive` omille lapsiobjekteilleen ja synkronoida tilansa peliasiakkaiden välillä. Tavalliset vaihtovalinnat voi määrittää suoraan avatarin Advanced Settings -kohdassa ilman skriptiä.
 
-Ulkonäköä päivittävä koodi ajetaan kaikilla peliasiakkailla. Jos jokin toiminto pitää tehdä vain kerran, anna se avatarin käyttäjän tehtäväksi. Tarkista yllä kuvatulla tavalla, onko paikallinen pelaaja avatarin käyttäjä, ennen kuin ajat raskasta tai yhteistä tilaa ohjaavaa koodia. Rajaa myös syötteeseen reagoiva koodi avatarin käyttäjälle, sillä katsojan peliasiakkaalla `CVRInput` kuvaa katsojan omaa syötettä.
+Peliasiakkaat suorittavat ulkonäköä muuttavan koodin kukin omalta osaltaan, mutta vain kerran tarvittavat toiminnot kuuluvat avatarin käyttäjän peliasiakkaalle. Rajaa kuormittava tai yhteistä tilaa ohjaava koodi edellä kuvatun tarkistuksen avulla avatarin käyttäjän peliasiakkaalle. Rajaa samalla tavoin myös syötteeseen reagoiva koodi, sillä katsojan peliasiakkaalla `CVRInput` kuvaa katsojan omaa syötettä.
 
-Kytke käyttöliittymä pysyvillä UnityEvent-kutsuilla `public`-metodeihin, joilla on attribuutti `[ExternallyVisible]`. Merkitse Inspectorissa määritettävää tilaa, kuten vaihtovalinnan tilaa tai asusteen indeksiä, säilyttävät yksityiset kentät attribuutilla `[WasmSerialized]`.
+Kytke käyttöliittymä pysyvillä UnityEvent-kutsuilla niihin `public`-metodeihin, joilla on attribuutti `[ExternallyVisible]`. Jos yksityinen kenttä sisältää Inspectorissa määritettävän arvon, kuten vaihtovalinnan tilan tai asusteen indeksin, merkitse kenttä attribuutilla `[WasmSerialized]`.
 
-## Yleisiä virheitä
+## Yleiset virheet [#common-mistakes]
 
-Avatarin skriptistä tehty maailman tilan muutos epäonnistuu käyttöaluetarkistuksessa. Sama tarkistus estää muutokset toisen sisällön Transform-komponenttiin, vaikka sinulla olisi siihen viite. Myös lukeminen riippuu sidonnan käyttöaluemaskista.
+Käyttöaluetarkistus estää avatarin skriptiä muuttamasta maailman tilaa tai toisen sisällön Transform-komponentteja, vaikka skriptillä olisi niihin viite. Sidonnan käyttöaluemaskista riippuu, voiko viitteen kautta edes lukea arvoja.
 
-Avatarilla ei ole tallennusrajapintaa. Skriptin tila säilyy vain niin kauan kuin avatar on ladattuna. Tapahtumia `OnApplicationQuit`, `OnGUI` ja `OnApplicationFocus` ei välitetä avatarin skriptille. Sivulla [Tapahtumat](/wasm/events/) luetellaan ne tapahtumat, joihin voit kytkeytyä avatarista.
+Koska avatarilla ei ole tallennusrajapintaa, skriptin tila säilyy vain niin kauan kuin avatar on ladattuna. Avatarin skriptille ei myöskään välitetä tapahtumia `OnApplicationQuit`, `OnGUI` eikä `OnApplicationFocus`. Avatarissa kuunneltavat tapahtumat luetellaan sivulla [Tapahtumat](/wasm/events/).
 
-## Tämän oppaan esimerkki
+## Asuste-esimerkki [#included-in-this-book]
 
-[Asusteiden vaihto](/wasm/examples/avatar/accessory-toggle/) näyttää kaksi tapaa vaihtaa asusteita nykyisessä koontiversiossa. Voit tehdä vaihtovalinnan ilman skriptiä kohdassa Advanced Settings tai kiinnittää avatariin esineen, jonka skripti synkronoi valinnan kaikille katsojille.
+Sivulla [Avatarin asusteiden vaihto](/wasm/examples/avatar/accessory-toggle/) kuvataan kaksi tapaa vaihtaa asusteita pelin nykyisessä buildissa. Advanced Settings -kohdan vaihtovalinta toimii ilman skriptiä. Avatariin kiinnitetyn propin skripti puolestaan synkronoi asustevalinnan kaikille katsojille.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
-[Käyttöoikeudet](/wasm/permissions/) kuvaa käyttöoikeusmallin, [Verkkoliikenne](/wasm/networking/) viestien lähettämisen muille peliasiakkaille ja [CVR:n syötteet](/wasm/api/cvr-input/) syötteen luku- ja kirjoitussäännöt.
+Käyttöoikeusmalli kuvataan sivulla [Käyttöoikeudet](/wasm/permissions/), ja viestien kulkua peliasiakkaiden välillä käsitellään sivulla [Verkkoliikenne](/wasm/networking/). Syötteen lukemisen ja kirjoittamisen säännöt löytyvät sivulta [CVR Input](/wasm/api/cvr-input/).

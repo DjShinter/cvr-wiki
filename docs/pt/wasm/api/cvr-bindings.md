@@ -1,28 +1,28 @@
 ---
 title: Funções do host do CVR
-description: Todas as importações do módulo WASM do CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage), com os linkers que as disponibilizam e as verificações de acesso.
+description: "Referência de todas as importações do módulo WASM do CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions e FileStorage), com a disponibilidade por linker e as verificações de acesso."
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 sourceHash: "0faae41ce16c"
 ---
 
-As chamadas a recursos específicos do CVR, como jogadores, props, rede e armazenamento de arquivos, passam pelo módulo de importação `CVR`. Ele contém 226 funções do host escritas à mão, com nomes como `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions e FileStorage só estão disponíveis em scripts de mundos. As demais funções estão disponíveis em mundos, props e avatares. A maioria dos métodos de consulta dispensa `CheckAccess`. Os métodos que alteram o estado verificam o proprietário e o escopo.
+O módulo de importação `CVR` reúne tudo o que um script pode chamar da API específica do ChilloutVR, desde funções para jogadores e props até rede e armazenamento de arquivos. São 226 funções do host escritas manualmente, com nomes como `Player_fn_GetUserId_1`. Os grupos World, WorldSettings, WorldPermissions e FileStorage são exclusivos de scripts de mundos, e os demais atendem também a scripts de props e avatares. A maioria dos métodos de consulta dispensa `CheckAccess`, enquanto os métodos que alteram o estado verificam o proprietário e o escopo.
 
-As tabelas abaixo correspondem ao CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) e à build public-scripting de 2026-11-28 (build 27001621) do jogo. O módulo do CCK importa as 226 funções com os mesmos nomes usados no jogo. Também declara 12 importações `CVRClone_*` ausentes no jogo. Por isso, `CVR.CVRClone` compila e fica com uma implementação vazia em todos os contextos (veja [APIs não expostas](not-exposed.md#in-the-module-but-not-callable)).
+As tabelas se referem ao CCK 4.0.3-Preview.2-WASM (módulo WASM 0.0.86) em conjunto com a build do jogo de 2026-11-28 na branch public-scripting (build 27001621). O módulo do CCK importa as 226 funções com os mesmos nomes usados no jogo e declara mais 12 importações `CVRClone_*` que o jogo não define. Assim, scripts que usam `CVR.CVRClone` compilam, mas só encontram uma implementação vazia em qualquer contexto. Consulte [APIs não expostas](not-exposed.md#in-the-module-but-not-callable).
 
-## Convenções
+## Convenções [#conventions]
 
-Todas as importações ficam no módulo `CVR` e seguem os padrões `<Type>_fn_<Method>_<n>` e `<Type>_get_<Property>_<n>` (veja a [Referência da API](index.md#import-naming)).
+Os nomes das importações do módulo `CVR` seguem dois padrões, `<Type>_fn_<Method>_<n>` e `<Type>_get_<Property>_<n>`, descritos na [Referência da API](index.md#import-naming).
 
-A coluna API C# mostra o membro que você usa no script, definido nas implementações vazias do CCK nos namespaces `CVR` e `WasmScripting` (`Assembly-CSharp.dll`). Proprietário e Escopo são as máscaras passadas a `CheckAccess(owner, scope, targetScope)`. O valor `none` indica que a função dispensa `CheckAccess`. Quando a verificação de escopo usa o identificador interno passado como argumento, a célula indica esse argumento, como em `Self (target)`. A linha de linkers de cada seção indica “todos” para o linker de mundos e o linker de props (props e avatares), ou “mundos” para scripts de mundos apenas. Em um script de prop ou de avatar, uma importação exclusiva de mundos recebe uma implementação vazia que retorna um valor padrão.
+A coluna API C# indica o membro que o script usa, conforme a declaração nas implementações vazias do CCK nos namespaces `CVR` e `WasmScripting` (`Assembly-CSharp.dll`). As colunas Proprietário e Escopo registram as máscaras passadas a `CheckAccess(owner, scope, targetScope)`, e `none` indica que a função não chama `CheckAccess`. Se a máscara de escopo for comparada com o escopo de um identificador interno recebido por argumento, a célula nomeia esse argumento, como em `Self (target)`. A indicação de disponibilidade no início de cada seção distingue os grupos expostos nos dois linkers, o de mundos e o de props (que também atende a avatares), dos grupos exclusivos de scripts de mundos. Em scripts de props e avatares, as importações exclusivas de mundos recebem implementações vazias que retornam valores padrão.
 
-Todas as funções também lançam `InvalidOperationException` se você as chamar fora da thread principal do Unity.
+Qualquer uma dessas funções lança `InvalidOperationException` quando a chamada ocorre fora da thread principal do Unity.
 
-Leve em conta a limitação dos scripts de avatar descrita na [Referência da API](index.md#world-linker-versus-prop-linker). Nesta build do jogo, o contexto de proprietário de um script de avatar é `None`. Qualquer chamada com máscara de proprietário lança `WasmAccessDeniedException` em um avatar, até mesmo com `Any`. Só as chamadas marcadas com `none` funcionam em scripts de avatar.
+A limitação descrita na [Referência da API](index.md#world-linker-versus-prop-linker) vale para todas as tabelas. Nesta build do jogo, os scripts de avatar têm contexto de proprietário `None`, por isso qualquer chamada com máscara de proprietário lança `WasmAccessDeniedException` em um avatar, inclusive com a máscara `Any`. Nesses scripts, só funcionam as chamadas marcadas com `none`.
 
-## Player
+## Player [#player]
 
-Disponível em todos os linkers. Tipo C# `CVR.Player`.
+O tipo C# `CVR.Player` está disponível nos dois linkers.
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -42,11 +42,11 @@ Disponível em todos os linkers. Tipo C# `CVR.Player`.
 | `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | Retorna um `CVR.Avatar` |
 | `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | Retorna `CVR.Prop[]` |
 
-Para mover o jogador local, use [LocalPlayer.CharacterController](character-controller.md), com métodos como `TeleportTo` e `SetPosition`. As funções `SetOrigin*` da tabela lançam uma exceção.
+Para mover o jogador local, use os métodos de [LocalPlayer.CharacterController](character-controller.md), como `TeleportTo` e `SetPosition`, pois as funções `SetOrigin*` da tabela lançam uma exceção.
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
-Disponível em todos os linkers. Tipo C# `CVR.LocalPlayer`. O movimento e a física do jogador local ficam na classe aninhada `LocalPlayer.CharacterController`, descrita em [LocalPlayer.CharacterController](character-controller.md).
+O tipo C# `CVR.LocalPlayer` está disponível nos dois linkers. A classe aninhada `LocalPlayer.CharacterController` reúne as funções de movimento e física do jogador local e tem uma [página de referência própria](character-controller.md).
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -56,11 +56,11 @@ Disponível em todos os linkers. Tipo C# `CVR.LocalPlayer`. O movimento e a fís
 | `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | Oculta a cabeça do avatar local nessa câmera. A câmera precisa fazer parte do seu conteúdo |
 | `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
 
-Se você estiver adaptando um script antigo, substitua as chamadas do tipo `LocalPlayer.SetPosition` / `SetVelocity` / `SetRotation` / `SetImmobilized` / `IgnoreCollision`. Esses métodos foram removidos de `LocalPlayer` e têm equivalentes em `LocalPlayer.CharacterController`.
+Ao adaptar um script antigo, atualize as chamadas a métodos como `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` e `IgnoreCollision`. Esses métodos deixaram de fazer parte de `LocalPlayer` e têm equivalentes em `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
-Disponível em todos os linkers. Tipo C# `CVR.Avatar`.
+O tipo C# `CVR.Avatar` está disponível nos dois linkers.
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ Disponível em todos os linkers. Tipo C# `CVR.Avatar`.
 | `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
-Disponível em todos os linkers. Tipo C# `CVR.AvatarPoint`, retornado por `Player.GetViewPoint()` e `GetVoicePoint()`. Todas essas funções dispensam `CheckAccess`.
+O tipo C# `CVR.AvatarPoint` está disponível nos dois linkers e é o retorno de `Player.GetViewPoint()` e `GetVoicePoint()`. Nenhuma das funções deste grupo chama `CheckAccess`.
 
 | Importação | API C# |
 | --- | --- |
@@ -92,7 +92,7 @@ Disponível em todos os linkers. Tipo C# `CVR.AvatarPoint`, retornado por `Playe
 | `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
 | `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
 
-O módulo do CCK declara as assinaturas abaixo.
+A tabela a seguir apresenta as assinaturas declaradas no módulo do CCK.
 
 | API C# | Retorno | O que o jogo retorna |
 | --- | --- | --- |
@@ -105,13 +105,13 @@ O módulo do CCK declara as assinaturas abaixo.
 | `Quaternion GetRelativePointRotation()` | `Quaternion` | Rotação do ponto em relação à rotação da raiz do avatar |
 | `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | direções no espaço do mundo | Eixos do transform de referência ou, na falta dele, do ponto alternativo |
 
-`ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` e `AvatarHeadPoint`, em `Assembly-CSharp.dll`, criam esses pontos. Ao carregar um avatar, o jogo cria um transform de referência para o ponto de vista como filho do osso da cabeça. O ponto de voz usa o osso que o avatar define como pai na configuração de voz. O jogo coloca cada transform na posição do ponto correspondente e o gira para que seu eixo para a frente coincida com o do avatar em repouso. Assim, o ponto de vista se move e gira com o osso da cabeça, acompanhando também a inclinação desse osso para cima ou para baixo. Se a mira precisar coincidir com a retícula, use `Camera.main` (veja [Câmeras do CVR](cvr-camera.md#the-players-view-cameramain)).
+`ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` e `AvatarHeadPoint`, em `Assembly-CSharp.dll`, criam os pontos de vista e de voz. Ao carregar o avatar, o jogo cria o transform de referência do ponto de vista como filho do osso da cabeça e usa, para o ponto de voz, o osso que a configuração de voz do avatar define como pai. O jogo coloca cada transform na posição do ponto correspondente e ajusta a rotação para que a direção frontal coincida com a do avatar em repouso. Assim, o ponto de vista acompanha a posição e a rotação do osso da cabeça, inclusive quando esse osso se inclina para cima ou para baixo. Como o ponto de vista é independente da câmera, use `Camera.main` quando a mira precisar coincidir com a retícula. Consulte [Câmeras do CVR](cvr-camera.md#the-players-view-cameramain).
 
-Quando o avatar não é humanoide ou o ponto está marcado como oculto, todos os métodos de consulta usam um ponto alternativo 1,6 m acima do objeto do jogador. Nada na build atual do jogo ativa esse sinalizador. O ponto alternativo usa a rotação do objeto do jogador, então o vetor para a frente fica sem inclinação vertical. Os transforms de referência e os alternativos são objetos do jogo com a tag `ABI_INTERNAL_OBJECT`. Os identificadores internos deles recebem o escopo `ExternalContent`, que permite a leitura, mas impede que você os mova.
+Quando o avatar não é humanoide ou o ponto está marcado como oculto, todos os métodos de consulta recorrem a um ponto alternativo situado 1,6 m acima do objeto do jogador. A build atual do jogo nunca ativa o sinalizador que oculta o ponto. Como o ponto alternativo assume a rotação do objeto do jogador, o vetor frontal não tem inclinação vertical. Os transforms de referência e os do ponto alternativo são objetos do jogo com a tag `ABI_INTERNAL_OBJECT`. Os identificadores internos desses objetos têm escopo `ExternalContent`, que permite consultar os transforms e impede que o script os mova.
 
-## Prop
+## Prop [#prop]
 
-Disponível em todos os linkers. O tipo C# `CVR.Prop` é um wrapper de `CVRSpawnable`.
+O tipo C# `CVR.Prop` está disponível nos dois linkers e funciona como wrapper de `CVRSpawnable`.
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -127,11 +127,11 @@ Disponível em todos os linkers. O tipo C# `CVR.Prop` é um wrapper de `CVRSpawn
 | `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
 
-A máscara “Any (target)” ainda rejeita um identificador interno com escopo `None`, como o de um recurso de prefab.
+A máscara “Any (target)” também rejeita identificadores internos com escopo `None`, como o de um asset de prefab.
 
-## Portal
+## Portal [#portal]
 
-Disponível em todos os linkers. Tipo C# `CVR.Portal`.
+O tipo C# `CVR.Portal` está disponível nos dois linkers.
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ Disponível em todos os linkers. Tipo C# `CVR.Portal`.
 | `Portal_get_RootObject_1` | `RootObject` | none | none | |
 | `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
 
-## Networking
+## Networking [#networking]
 
-Disponível em todos os linkers. Tipo C# `WasmScripting.Networking`. Todas essas funções dispensam `CheckAccess`. Veja como funcionam as mensagens e quais são os limites em [Rede](../networking.md).
+O tipo C# `WasmScripting.Networking` está disponível nos dois linkers, e nenhuma das funções deste grupo chama `CheckAccess`. O funcionamento e os limites das mensagens estão descritos em [Rede](../networking.md).
 
 | Importação | API C# | Observações |
 | --- | --- | --- |
@@ -158,11 +158,11 @@ Disponível em todos os linkers. Tipo C# `WasmScripting.Networking`. Todas essas
 | `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Retorna `0` nesta build do jogo |
 | `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Tempo Unix atual em milissegundos menos o tempo de início. Nesta build, o resultado é o próprio tempo Unix atual |
 
-As mensagens chegam pela função que o módulo exporta como `CVR_Networking_OnReceiveMessage`. No seu script, ela aparece como o delegate `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
+As mensagens recebidas passam pela função que o módulo exporta como `CVR_Networking_OnReceiveMessage` e chegam ao script por meio do delegate `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
-Disponível em todos os linkers. Tipo C# `WasmScripting.WasmUtils`. `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` e `WasmUtils_fn_CrashVM_1` não têm implementações vazias públicas em `CVR.CCK.Wasm`. Somente o módulo WASM do CCK faz essas chamadas internamente. No host, as funções ficam distribuídas entre `WasmScripting.UtilBindings` e `WasmScripting.WasmUtilsBindings`.
+O tipo C# `WasmScripting.WasmUtils` está disponível nos dois linkers. As funções `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` e `WasmUtils_fn_CrashVM_1` são de uso interno do módulo WASM do CCK, sem chamadas diretas por scripts nem implementações vazias públicas em `CVR.CCK.Wasm`. No host, essas funções se distribuem entre `WasmScripting.UtilBindings` e `WasmScripting.WasmUtilsBindings`.
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
@@ -172,11 +172,11 @@ Disponível em todos os linkers. Tipo C# `WasmScripting.WasmUtils`. `WasmUtils_f
 | `WasmUtils_fn_AddWasmBehaviour_1` | ambiente de execução | Any | Self (GameObject) | Adiciona um `WasmRuntimeBehaviour` e chama `LateInitialize` com o ID do componente |
 | `WasmUtils_fn_CrashVM_1` | ambiente de execução | none | none | Marca a máquina virtual como encerrada por falha e lança uma exceção |
 
-O próprio módulo responde a `WasmUtils.GetObjectContext()`, sem precisar importar uma função do host.
+O próprio módulo atende à chamada de `WasmUtils.GetObjectContext()` e, por isso, dispensa uma importação do host.
 
-## World
+## World [#world]
 
-Disponível no linker de mundos. Tipo C# `CVR.World`.
+O tipo C# `CVR.World` está disponível no linker de mundos.
 
 | Importação | API C# | Observações |
 | --- | --- | --- |
@@ -184,28 +184,28 @@ Disponível no linker de mundos. Tipo C# `CVR.World`.
 | `World_get_Name_1` | `Name` | Lança `NotImplementedException` |
 | `World_get_ContentId_1` | `ContentId` | Lança `NotImplementedException` |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
-Disponível no linker de mundos. Tipo C# `CVR.WorldSettings`. Veja [Configurações do mundo](world-settings.md).
+O tipo C# `CVR.WorldSettings` está disponível no linker de mundos e tem uma referência em [Configurações do mundo](world-settings.md).
 
 | Importação | API C# | Proprietário | Escopo | Chama |
 | --- | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
-Disponível no linker de mundos. Tipo C# `WasmScripting.WorldPermissions`. O binding do host é `WasmScripting.WorldPermissionsBindings` tanto no CCK quanto no jogo. Veja [Permissões do mundo](../world-permissions.md).
+O tipo C# `WasmScripting.WorldPermissions` está disponível no linker de mundos e usa o binding do host `WasmScripting.WorldPermissionsBindings` tanto no CCK quanto no jogo. Consulte [Permissões do mundo](../world-permissions.md).
 
 | Importação | API C# | Proprietário | Escopo | Observações |
 | --- | --- | --- | --- | --- |
 | `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Lê o conjunto solicitado na memória do módulo e pode abrir a janela de solicitação de permissões |
 
-O conjunto de permissões concedidas volta pela função que o módulo exporta como `CVR_WorldPermissions_OnWorldPermissionsChanged`. Consulte o conjunto em `WorldPermissions.CurrentPermissions`.
+O módulo recebe as permissões concedidas pela função que exporta como `CVR_WorldPermissions_OnWorldPermissionsChanged`, e os scripts podem consultar esse conjunto em `WorldPermissions.CurrentPermissions`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
-Disponível no linker de mundos. Tipo C# `WasmScripting.FileStorage`. Todas as funções verificam `(Any, Any)`. Em seguida, `FileStorageManager` lança uma exceção caso o mundo não tenha `FileStorageApiAllowed`. Veja [Armazenamento de arquivos](../file-storage.md).
+O tipo C# `WasmScripting.FileStorage` está disponível no linker de mundos. Em cada chamada, a função verifica `(Any, Any)` e, em seguida, `FileStorageManager` lança uma exceção se o mundo não tiver `FileStorageApiAllowed`. Consulte [Armazenamento de arquivos](../file-storage.md).
 
 | Importação | API C# |
 | --- | --- |
@@ -221,11 +221,11 @@ Disponível no linker de mundos. Tipo C# `WasmScripting.FileStorage`. Todas as f
 | `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
 | `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
 
-## APIs fora do módulo CVR
+## APIs fora do módulo CVR [#not-in-the-cvr-module]
 
-Algumas APIs do CVR ficam fora desse módulo. `CVR.CVRInput` dispensa funções do host porque lê uma estrutura que o host grava na memória do módulo (veja [Entrada do CVR](cvr-input.md)). `CVR.CVRCamera` tem implementações vazias no CCK e fica sem funções do host nesta build (veja [Câmeras do CVR](cvr-camera.md)). `Debug.Log*`, `Object.Destroy`, `Object.Instantiate` e `GameObject.GetComponent*` / `AddComponent` são bindings manuais do módulo de importação `UnityEngine`. Eles são implementados no namespace `WasmScripting.Bindings.Manual` em `Assembly-CSharp.dll` (veja [Bindings disponíveis](bindings-surface.mdx)).
+Algumas APIs ligadas ao CVR ficam fora desse módulo. `CVR.CVRInput` dispensa funções do host porque lê uma estrutura que o host grava na memória do módulo, conforme descrito em [Entrada do CVR](cvr-input.md). O CCK fornece implementações vazias de `CVR.CVRCamera`, cujas funções do host estão ausentes nesta build. Consulte [Câmeras do CVR](cvr-camera.md). As funções `Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` e `AddComponent` usam bindings manuais do módulo de importação `UnityEngine`, implementados no namespace `WasmScripting.Bindings.Manual` em `Assembly-CSharp.dll`. Consulte [Bindings disponíveis](bindings-surface.mdx).
 
-## Código-fonte
+## Código-fonte [#source]
 
 | Código | Função |
 | --- | --- |
@@ -235,6 +235,6 @@ Algumas APIs do CVR ficam fora desse módulo. `CVR.CVRInput` dispensa funções 
 | `BindingManager` | Define os grupos disponíveis em cada linker. |
 | `WasmNetworkManager` | Fila e limites das mensagens de rede. |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-A [Referência da API](index.md) explica a divisão entre os linkers e como funcionam as verificações de acesso. Veja também [LocalPlayer.CharacterController](character-controller.md) e [Permissões](../permissions.md).
+A [Referência da API](index.md) descreve quais funções ficam em cada linker e como o jogo verifica o acesso. Consulte também [LocalPlayer.CharacterController](character-controller.md) e [Permissões](../permissions.md).

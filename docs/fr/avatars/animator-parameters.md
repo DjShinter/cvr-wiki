@@ -1,16 +1,16 @@
 ---
-title: "Paramètres d’Animator"
-description: "Les 25 paramètres de base que ChilloutVR lit ou écrit dans l’Animator d’un avatar, leur transmission aux autres joueurs, le préfixe local # et l’accès depuis les scripts."
+title: "Paramètres de l’Animator"
+description: "Paramètres que ChilloutVR lit ou écrit dans l’Animator d’un avatar, dont les 25 paramètres de base, leur transmission aux autres joueurs, le préfixe # et l’accès depuis les scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 sourceHash: "627de9fda7c4"
 ---
 
-Le jeu pilote les 25 paramètres d’Animator de votre avatar répertoriés dans `AvatarDefinitions.CoreParameter`. Déclarez un paramètre avec le nom et le type correspondants, et le jeu y écrit la valeur pour vous. Les scripts, OSC et le menu AAS ne peuvent pas les modifier. Chez les autres joueurs, ces valeurs proviennent de votre paquet de mouvement ou sont calculées localement. Les autres paramètres sont synchronisés par [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
+`AvatarDefinitions.CoreParameter` répertorie les 25 paramètres de l’Animator que le jeu pilote sur un avatar. Dès qu’un paramètre est déclaré avec le nom et le type attendus, le jeu se charge d’y écrire la valeur. Les scripts, OSC et le menu AAS ne peuvent pas modifier ces paramètres. Sur les clients des autres joueurs, les valeurs proviennent du paquet de mouvement du joueur qui porte l’avatar ou sont calculées localement. La synchronisation des autres paramètres passe par [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
 
-## Paramètres de base
+## Paramètres de base [#core-parameters]
 
-Les 25 paramètres de base sont en lecture seule pour tout mécanisme d’écriture externe (voir [Écriture des paramètres](/avatars/parameter-setters/)). Le jeu les écrit lui-même via les propriétés typées d’`AvatarAnimatorManager`.
+Les 25 paramètres de base restent en lecture seule pour tous les [mécanismes d’écriture externes](/avatars/parameter-setters/). Le jeu les renseigne au moyen des propriétés typées d’`AvatarAnimatorManager`.
 
 | Nom | Type | Transmission aux autres joueurs | Remarques |
 | --- | --- | --- | --- |
@@ -40,46 +40,46 @@ Les 25 paramètres de base sont en lecture seule pour tout mécanisme d’écrit
 | `VelocityZ` | `float` | calcul local | Vitesse sur l’axe Z dans le repère du monde. |
 | `IsAnimatorEnabled` | `bool` | calcul local | Passe à `true` au chargement d’un avatar distant et à `false` quand le jeu le masque (hors champ, distance ou rang). Le jeu ne l’écrit jamais sur l’avatar local, donc donnez-lui la valeur par défaut `true`. |
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), le jeu conserve sa propre copie de chaque valeur de base et l’écrit dans l’Animator à l’initialisation de l’avatar, après le remplacement d’un clip (animation de siège ou de mort), quand l’Avatar humanoïde d’un avatar distant est remplacé et quand un avatar distant masqué redevient visible. À ces moments-là, le jeu écrase les valeurs par défaut du contrôleur pour les paramètres de base. Dans la copie, `IsAnimatorEnabled` vaut initialement `true` et `DistanceTo` vaut `-1`. Le jeu écrit donc désormais `IsAnimatorEnabled` à `true` à l’initialisation de l’avatar local, dont la valeur ne dépend plus de la valeur par défaut recommandée dans le tableau.
+:::note[À venir dans public-nightly]
+Depuis le build 27075534 (2026-12-02), le jeu conserve une copie de la valeur de chaque paramètre de base. Il réécrit ces valeurs dans l’Animator à l’initialisation de l’avatar, après un remplacement de clip (animation de siège ou de mort), lors du remplacement de l’Avatar humanoïde d’un avatar distant et lorsqu’un avatar distant masqué redevient visible. À chacune de ces occasions, les valeurs conservées remplacent les valeurs par défaut des paramètres de base du contrôleur. Dans cette copie, `IsAnimatorEnabled` vaut initialement `true` et `DistanceTo` vaut `-1`. Le jeu initialise donc désormais `IsAnimatorEnabled` à `true` sur l’avatar local sans dépendre du réglage par défaut recommandé dans le tableau.
 :::
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), le jeu suit `GestureLeftIdx` et `GestureRightIdx` même si le contrôleur ne les déclare pas. En Lua, `Player.Core` les renvoie donc toujours. Sur les avatars distants, la mise à jour à chaque image recalcule `CancelEmote` au lieu d’appliquer l’indicateur du joueur qui porte l’avatar. Elle le met à `true` uniquement si une emote est en cours et que le joueur utilise une commande de déplacement, sauf pendant une animation de mort en combat. Dans les autres cas, elle le met à `false`. Le jeu le force toujours à `true` quand un avatar distant masqué redevient visible et au début et à la fin d’une animation de mort, jusqu’à la mise à jour suivante.
+:::note[À venir dans public-nightly]
+Depuis le build 27075534 (2026-12-02), le jeu tient à jour `GestureLeftIdx` et `GestureRightIdx` même lorsque le contrôleur ne les déclare pas, de sorte que `Player.Core` les renvoie toujours en Lua. Sur un avatar distant, le jeu recalcule `CancelEmote` à chaque image, indépendamment de l’indicateur transmis par le joueur qui porte l’avatar. Hors animation de mort en combat, la valeur passe à `true` seulement si une emote est en cours et si le joueur actionne une commande de déplacement. Dans tous les autres cas, elle vaut `false`. Le jeu force toutefois la valeur à `true` lorsqu’un avatar distant masqué redevient visible, ainsi qu’au début et à la fin d’une animation de mort, jusqu’à la mise à jour suivante.
 :::
 
-### Ce qui a changé
+### Évolution des paramètres de base [#what-changed]
 
-`Swimming`, `AFK` et `IsAnimatorEnabled` font désormais partie des paramètres de base. Dans les versions précédentes du jeu, `Swimming` et `AFK` étaient modifiables et restaient locaux. Ils sont maintenant en lecture seule et transmis aux autres joueurs par les indicateurs de mouvement. `IsAnimatorEnabled` est nouveau.
+`Swimming`, `AFK` et `IsAnimatorEnabled` font désormais partie des paramètres de base. Auparavant modifiables et limités au client local, `Swimming` et `AFK` sont à présent en lecture seule et parviennent aux autres joueurs par les indicateurs de mouvement. `IsAnimatorEnabled` est un nouveau paramètre.
 
-## Comment les valeurs de base parviennent aux autres joueurs
+## Transmission des paramètres de base aux autres joueurs [#how-core-values-reach-other-players]
 
-Votre paquet de mouvement contient `MovementX`, `MovementY`, `GestureLeft` et `GestureRight` sous forme de nombres flottants, `Emote` et `Toggle` sous forme d’octets, et `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` et `AFK` sous forme de bits d’état. Chaque client distant écrit ces valeurs dans sa copie de votre avatar à chaque image.
+Dans le paquet de mouvement du joueur qui porte l’avatar, `MovementX`, `MovementY`, `GestureLeft` et `GestureRight` sont transmis sous forme de nombres flottants, `Emote` et `Toggle` sous forme d’octets, et `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` et `AFK` sous forme d’indicateurs codés sur un bit. À chaque image, les clients distants écrivent ces valeurs dans leur copie de l’avatar.
 
-Chaque client destinataire calcule les autres valeurs à partir de son propre état (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` et `IsAnimatorEnabled`).
+Les autres valeurs sont calculées par chaque client destinataire à partir de son propre état (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` et `IsAnimatorEnabled`).
 
-Pendant une animation de mort en combat, les clients distants font une exception et ignorent les valeurs de `Grounded` et `Emote` du paquet jusqu’à la fin de l’animation.
+Si une animation de mort en combat est en cours, les clients distants cessent d’appliquer les valeurs de `Grounded` et `Emote` reçues dans le paquet de mouvement jusqu’à la fin de l’animation.
 
-:::note[Coming in public-nightly]
-Depuis la version 27075534 (2026-12-02), le bit `CancelEmote` est toujours transmis dans votre paquet de mouvement, mais les destinataires ne l’appliquent plus. Chacun calcule lui-même `CancelEmote` selon que votre emote est en cours et que vous vous déplacez. Il fait donc désormais partie des valeurs calculées localement.
+:::note[À venir dans public-nightly]
+Depuis le build 27075534 (2026-12-02), le paquet de mouvement contient toujours le bit `CancelEmote`. Chaque client destinataire l’ignore et calcule lui-même `CancelEmote` selon qu’une emote est en cours sur l’avatar et que le joueur se déplace. Ce paramètre rejoint donc les valeurs calculées localement.
 :::
 
-## Préfixe `#` pour les paramètres locaux
+## Préfixe `#` des paramètres locaux [#local-only--prefix]
 
-Un paramètre dont le nom commence par `#` reste local.
+Un nom qui commence par `#` réserve le paramètre au client local.
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-Les paramètres locaux et ceux de type `Trigger` ne sont jamais synchronisés et n’utilisent aucune place dans le budget AAS. Donnez un nom commençant par `#` aux paramètres d’état du menu, aux options de débogage ou à toute autre valeur qui doit rester sur votre client.
+Les paramètres locaux et les paramètres de type `Trigger` restent propres à chaque client et ne consomment aucun bit du budget AAS. Utilisez le préfixe `#` pour l’état d’un menu, les bascules de débogage ou toute autre valeur à conserver sur le client local.
 
-## Synchronisation des autres paramètres par AAS
+## Synchronisation des autres paramètres par AAS [#everything-else-aas-sync]
 
-Advanced Avatar Settings synchronise les paramètres non locaux qui ne sont ni des déclencheurs ni des paramètres de base, et qui ne sont pas pilotés par une courbe d’animation. Pour cela, Advanced Avatar Settings doit être activé sur le `CVRAvatar` (`avatarUsesAdvancedSettings`) et le paramètre doit tenir dans le budget de 3200 bits. Voir [Synchronisation AAS](/avatars/aas-bookkeeping/).
+La synchronisation par Advanced Avatar Settings suppose que la fonctionnalité soit activée sur le composant `CVRAvatar` (`avatarUsesAdvancedSettings`) et que le paramètre tienne dans le budget de 3 200 bits. Sont exclus les paramètres locaux, les déclencheurs, les paramètres de base et ceux que pilote une courbe d’animation. La page [Synchronisation AAS](/avatars/aas-bookkeeping/) détaille ces critères.
 
-## Accès depuis les scripts
+## Accès depuis les scripts [#scripting-view]
 
-Les scripts Lua peuvent lire une partie de ces paramètres via `Player.Core` (voir [PlayerAPI](/lua/api/player-api#core-parameters)). Il s’agit de `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` et `AFK`.
+En Lua, `Player.Core` (voir [PlayerAPI](/lua/api/player-api#core-parameters)) donne accès en lecture aux paramètres de base `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` et `AFK`.
 
-`IsLocal`, `IsFriend`, `IsAnimatorEnabled` et `VelocityX/Y/Z` sont absents de `Player.Core`. Si l’avatar les déclare, lisez-les directement sur l’avatar avec `Avatar.GetParameterAsBool` ou `GetParameterAsFloat`.
+`IsLocal`, `IsFriend`, `IsAnimatorEnabled` et `VelocityX/Y/Z` ne figurent pas dans `Player.Core`. Si l’avatar les déclare, lisez leurs valeurs directement sur l’avatar avec `Avatar.GetParameterAsBool` ou `GetParameterAsFloat`.

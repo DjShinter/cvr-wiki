@@ -1,70 +1,70 @@
 ---
 title: "CVR Wheel Controller"
-description: "Steuert einen einzelnen WheelCollider und richtet die Transforms von Radmodell, Achse und Kontaktpunkt daran aus."
+description: "Steuert einen einzelnen Wheel Collider und richtet die Transforms für Radmodell, Achse und Kontaktpunkt danach aus."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelController (Assembly-CSharp.dll)"
 sourceHash: "b8e044bab300"
 ---
 
-CVR Wheel Controller benötigt einen `WheelCollider` auf demselben GameObject. Er übergibt dem Collider das Motordrehmoment, das Bremsmoment und den Lenkwinkel und passt dann Radmodell, Achse und Kontaktpunkt daran an. Diese Werte musst du normalerweise nicht selbst setzen, weil das ein [CVR Wheel Hub Controller](cvr-wheel-hub-controller) für alle von ihm verwalteten Räder übernimmt.
+Der CVR Wheel Controller wird auf demselben GameObject wie der erforderliche `WheelCollider` eingerichtet. Er übergibt dem Collider Motordrehmoment, Bremsmoment und Lenkwinkel und führt Radmodell, Achse und Kontaktpunkt entsprechend nach. In der Regel setzt ein [CVR Wheel Hub Controller](cvr-wheel-hub-controller) die Steuerwerte für alle ihm zugewiesenen Räder.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-## Steuerung
+## Steuerwerte [#control]
 
-Wenn ein CVR Wheel Hub Controller zugewiesen ist, verwaltet er diese Werte.
+Ist dem Rad ein CVR Wheel Hub Controller zugewiesen, übernimmt dieser die Steuerung der folgenden Werte.
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `motorTorque` | `float` | `0` | Wird in `WheelCollider.motorTorque` geschrieben. |
-| `brakeTorque` | `float` | `0` | Wird in `WheelCollider.brakeTorque` geschrieben. |
-| `steerAngle` | `float` | `0` | Lenkwinkel in Grad. Wird in `WheelCollider.steerAngle` geschrieben. |
-| `applyMinimalHoldingTorque` | `bool` | `false` | Liegt das Motordrehmoment nahe null, steigt das Bremsmoment auf mindestens `1`, damit das Rad stillsteht. |
-| `stopTorqueInMidAir` | `bool` | `false` | Wirkt nur in der Editor-Vorschau des CCK. Räder ohne Bodenkontakt erhalten kein Motordrehmoment. Im Spielbuild gibt es das Feld nicht, daher hat es dort keine Wirkung. |
+| `motorTorque` | `float` | `0` | Motordrehmoment, das an `WheelCollider.motorTorque` übergeben wird. |
+| `brakeTorque` | `float` | `0` | Bremsmoment, das an `WheelCollider.brakeTorque` übergeben wird. |
+| `steerAngle` | `float` | `0` | Lenkwinkel in Grad, der an `WheelCollider.steerAngle` übergeben wird. |
+| `applyMinimalHoldingTorque` | `bool` | `false` | Erhöht das Bremsmoment auf mindestens `1`, wenn das Motordrehmoment nahe null liegt, damit das Rad stillsteht. |
+| `stopTorqueInMidAir` | `bool` | `false` | Unterbindet das Motordrehmoment bei fehlendem Bodenkontakt in der Editor-Vorschau des CCK. Da das Feld im Spiel-Build fehlt, bleibt die Einstellung im Spiel ohne Wirkung. |
 
-## Transforms für die Darstellung
+## Zugeordnete Transforms für die Darstellung [#linked-display-transforms]
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
-| `viewModel` | `Transform` | Radmodell. Übernimmt Position und Rotation des Rads im Weltkoordinatensystem. |
-| `viewModelRotationOffset` | `Vector3` | Zusätzlicher Versatz als Eulerwinkel, mit dem du die Ausrichtung des Modells korrigierst. |
-| `axle` | `Transform` | Übernimmt nur die Position des Rads. |
-| `contactPoint` | `Transform` | Liegt am Kontaktpunkt auf dem Boden. Ohne Bodenkontakt übernimmt er die Position des Rads. |
+| `viewModel` | `Transform` | Radmodell, das Position und Rotation des Rads im Weltkoordinatensystem übernimmt. |
+| `viewModelRotationOffset` | `Vector3` | Zusätzliche Drehung in Eulerwinkeln zur Korrektur der Modellausrichtung. |
+| `axle` | `Transform` | Achse, die nur die Position des Rads übernimmt. |
+| `contactPoint` | `Transform` | Wird auf den Berührungspunkt am Boden gesetzt und übernimmt bei fehlendem Bodenkontakt die Position des Rads. |
 
-## Einstellungen für CVR Wheel Hub Controller
+## Einstellungen für den CVR Wheel Hub Controller [#settings-for-the-wheel-hub]
 
-CVR Wheel Hub Controller liest diese Einstellungen aus. Für sich allein ändern sie das Verhalten des Rads nicht.
+Die folgenden Einstellungen werden vom CVR Wheel Hub Controller ausgewertet und haben für sich genommen keine Wirkung auf das Rad.
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `isSteerable` | `bool` | `false` | Der Controller darf dieses Rad lenken. |
-| `steerMultiplier` | `float` | `1` | Multiplikator für den Lenkwinkel, den der Controller vorgibt. Mit negativen Werten lenkt das Rad in die Gegenrichtung, etwa an einer Hinterachse. |
-| `isMotorized` | `bool` | `false` | Der Controller überträgt Motordrehmoment auf dieses Rad. |
-| `isBraking` | `bool` | `false` | Der Controller überträgt Bremsmoment auf dieses Rad. |
-| `isOnLeftSide` | `bool` | `false` | Kennzeichnet das Rad für die Differenziallenkung als links. |
-| `sidewaysFriction` | `float` | `1` | Steifigkeit der Seitenreibung bei normaler Fahrt. |
-| `skidSteerSidewaysFriction` | `float` | `0.2` | Steifigkeit der Seitenreibung unterhalb der Geschwindigkeitsschwelle für die Differenziallenkung. |
+| `isSteerable` | `bool` | `false` | Gibt das Rad für die Lenkung durch den Controller frei. |
+| `steerMultiplier` | `float` | `1` | Faktor für den vom Controller vorgegebenen Lenkwinkel. Bei einem negativen Wert lenkt das Rad in die Gegenrichtung, etwa an der Hinterachse. |
+| `isMotorized` | `bool` | `false` | Weist das Rad dem Controller als angetriebenes Rad zu, sodass es Motordrehmoment erhält. |
+| `isBraking` | `bool` | `false` | Weist das Rad dem Controller als gebremstes Rad zu, sodass es Bremsmoment erhält. |
+| `isOnLeftSide` | `bool` | `false` | Ordnet das Rad für die Differenziallenkung der linken Fahrzeugseite zu. |
+| `sidewaysFriction` | `float` | `1` | Steifigkeitswert für die Seitenreibung bei normaler Fahrt. |
+| `skidSteerSidewaysFriction` | `float` | `0.2` | Steifigkeitswert für die Seitenreibung unterhalb der vom Controller vorgegebenen Geschwindigkeitsschwelle für die Differenziallenkung. |
 
-Zur Laufzeit hält das Spiel außerdem die Referenz `managingHub` auf den zuständigen CVR Wheel Hub Controller. Der Controller setzt sie selbst.
+Zur Laufzeit trägt der zuständige CVR Wheel Hub Controller sich selbst als Referenz in `managingHub` ein.
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei jedem Physik-Tick übernimmt der `WheelCollider` die Steuerwerte. Die Zahl der Teilschritte für die Fahrzeugphysik richtet sich nach der Physikrate. Das Spiel zielt auf etwa 250 Teilschritte pro Sekunde und begrenzt sie auf 1 bis 20 pro Physik-Tick.
+Bei jedem Physik-Tick werden die Steuerwerte in den `WheelCollider` übernommen. Wie viele Teilschritte pro Tick auf die Fahrzeugphysik entfallen, hängt von der Frequenz der Physik-Ticks ab. Das Spiel strebt etwa 250 Teilschritte pro Sekunde an und begrenzt die Anzahl pro Tick auf 1 bis 20.
 
-In jedem Frame folgen die Transforms für die Darstellung der Position und Rotation des Rads. Ist der Rigidbody des zuständigen Controllers kinematisch, aktualisiert das Spiel diese Transforms nicht, damit die Animation des Fahrzeugs die Darstellung steuern kann. Wenn Gizmos zur Laufzeit aktiv sind, zeichnet das Spiel auch das Rad und zeigt Motordrehmoment, Bremsmoment, Lenkwinkel, Drehzahl und Bodenkontakt an.
+Die zugeordneten Transforms werden in jedem Frame an die Position und Rotation des Rads angepasst. Ist der Rigidbody des zuständigen Controllers kinematisch, entfällt diese Aktualisierung, damit die Transforms bei einem animierten Fahrzeug von der Animation gesteuert bleiben. Sind Gizmos zur Laufzeit aktiv, zeichnet das Spiel das Rad und beschriftet es mit Motordrehmoment, Bremsmoment, Lenkwinkel, Drehzahl und Bodenkontaktstatus.
 
-## Methoden und Eigenschaften
+## Methoden und Eigenschaften [#methods-and-properties]
 
-| Member | Beschreibung |
+| Name | Beschreibung |
 | --- | --- |
-| `IsGrounded()` | `true`, solange das Rad eine Oberfläche berührt. |
-| `GetRPM()` | Aktuelle Drehzahl des Rads in Umdrehungen pro Minute. |
-| `sidewaysFrictionStiffness` | Eigenschaft zum Lesen und Setzen der Steifigkeit der Seitenreibung des WheelCollider. |
+| `IsGrounded()` | Gibt `true` zurück, solange das Rad eine Oberfläche berührt. |
+| `GetRPM()` | Gibt die aktuelle Raddrehzahl in Umdrehungen pro Minute zurück. |
+| `sidewaysFrictionStiffness` | Liest oder setzt den Steifigkeitswert für die Seitenreibung des Wheel Collider. |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Wheel Hub Controller](cvr-wheel-hub-controller) und [CVR Parameter Stream](cvr-parameter-stream).
+Verwandte Komponenten sind [CVR Wheel Hub Controller](cvr-wheel-hub-controller) und [CVR Parameter Stream](cvr-parameter-stream).
 
-## Quelle
+## Quelle [#source]
 
-Die Komponente ist `ABI.CCK.Components.CVRWheelController` in `Assembly-CSharp.dll`.
+Die Klasse `ABI.CCK.Components.CVRWheelController` liegt in `Assembly-CSharp.dll`.

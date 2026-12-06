@@ -1,16 +1,16 @@
 ---
 title: BufferReader と BufferWriter
-description: "WasmScripting.BufferWriter と BufferReader を使って、ネットワークメッセージやファイルストレージに保存するデータをバイト列に変換し、読み戻します。"
+description: "メッセージの送信やファイルストレージへの保存に使うデータを、WasmScripting.BufferWriter でバイト列に変換し、BufferReader で読み戻す方法を説明します。"
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-ネットワークメッセージの送信やセーブファイルへの書き込みには、データをバイト列に変換する必要があります。`WasmScripting.BufferWriter` は、プールから借りた配列を必要に応じて拡張しながら、バイトバッファーにアンマネージド型の値、配列、文字列を書き込むクラスです。`WasmScripting.BufferReader` は、それらを同じ順序で読み戻す `ref struct` です。どちらもホストを呼び出さず、モジュール内だけで動作します。`Networking.SendMessage` には `BufferWriter` を直接受け取るオーバーロードがあります。以前は読み書きを兼ねる `BufferReaderWriter` 型がありましたが、現在は廃止されています。
+ネットワークメッセージを送ったり、セーブファイルに書き込んだりするには、データをバイト列にまとめる必要があります。`WasmScripting.BufferWriter` は、プールから借りた配列を必要に応じて拡張しながら、アンマネージド型の値、配列、文字列をバッファーに書き込むクラスです。書き込んだデータは、`WasmScripting.BufferReader` という `ref struct` で、書き込んだ順に読み戻せます。読み書きはどちらもホストを呼び出さずにモジュール内で完結します。送信時には `Networking.SendMessage` のオーバーロードに `BufferWriter` を直接渡せます。読み書きを一つにまとめていた旧 `BufferReaderWriter` 型は廃止されました。
 
-## 公開メンバー
+## 公開メンバー [#shape]
 
-`WasmScripting.BufferWriter` と `WasmScripting.BufferReader` の公開メンバーは次のとおりです。
+以下に `WasmScripting.BufferWriter` と `WasmScripting.BufferReader` の公開メンバーを示します。
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,11 +53,11 @@ public ref struct BufferReader
 }
 ```
 
-バイト列を渡すときは、書き込んだ範囲だけを参照する `writer.Span` を使ってください。`writer.Buffer` や `writer.Length` が示すのは、未使用の領域を含めた配列とその容量です。`Buffer` はプールから借りた配列で、通常は書き込んだデータよりも長くなります。
+バイト列をほかの処理に渡すときは、書き込み済みの範囲だけを参照する `writer.Span` を使います。`writer.Buffer` が返すのはプールから借りた配列全体で、`writer.Length` が返すのはその容量です。通常、`Buffer` には書き込んだデータの後に未使用の領域が残ります。
 
-## バイト列の形式
+## バイト列の形式 [#wire-format]
 
-読み取り側と書き込み側は次の形式を使います。送信側と受信側で、値の型と順序を正確にそろえてください。
+値の型によってバイト列の形式が異なるため、受信側では送信側が書き込んだとおりの型と順序で読み取る必要があります。型ごとの形式は次のとおりです。
 
 | 書き込む値 | バイト列 |
 | --- | --- |
@@ -69,11 +69,11 @@ public ref struct BufferReader
 | `string[]?` | 値の有無を示す `bool` フラグ、要素数を示す `int`、各文字列の順に格納 |
 | `WriteRaw` | バイト列のみ（先頭に付加情報なし） |
 
-スパンと配列では形式が異なります。配列には値の有無を示すフラグが付きますが、スパンには付きません。`ReadOnlySpan<T>` として書き込んだデータは、同じ `ReadOnlySpan<T>` で読み取ってください。`T[]` では正しく読み取れません。
+値の有無を示すフラグが付くのは配列だけなので、スパンと配列は同じ形式として扱えません。`ReadOnlySpan<T>` として書き込んだ値は、読み取り側でも `ReadOnlySpan<T>` を使います。`T[]` では正しく読み取れません。
 
-末尾を越えて読み取ろうとすると、読み取り位置と残りのバイト数を含む `IndexOutOfRangeException` が発生します。
+データの末尾を越える読み取りでは、読み取り位置と残りのバイト数を示す `IndexOutOfRangeException` が発生します。
 
-## 書き込みと送信
+## 書き込みと送信 [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` は `writer.Span` を渡し、呼び出し中にホストがゲストメモリからバイト列をコピーします。そのため、呼び出しが戻ったらすぐに書き込み側のインスタンスを破棄できます。`Dispose` は配列を `ArrayPool<byte>.Shared` に返すため、破棄したインスタンスは使用しないでください。
+`SendMessage(BufferWriter, ...)` は `writer.Span` をホストに渡します。ホストは呼び出しが終わるまでにゲストメモリからバイト列をコピーするため、呼び出しから戻った時点で書き込みに使ったインスタンスを破棄できます。`Dispose` を呼ぶと配列が `ArrayPool<byte>.Shared` に返るので、破棄後はそのインスタンスを使ってはいけません。
 
-## 読み取り
+## 読み取り [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-`BufferReader` は `ref struct` なので、通常のフィールドとして保持したり、ボックス化したり、`await` や `yield` をまたいで使ったりすることはできません。ハンドラー内で生成し、その場で読み取りを終えてください。後でデータを使う場合は、読み取った値を通常のフィールドにコピーします。
+`BufferReader` は `ref struct` なので、フィールドに保持したりボックス化したりできず、`await` や `yield` をまたいで保持することもできません。インスタンスの生成から読み取りまでをハンドラー内で済ませ、後で必要な値は通常のフィールドにコピーします。
 
-## バッファーの拡張と容量
+## バッファーの拡張と容量 [#growth-and-capacity]
 
-初期化時にプールから `initialSize` バイト分の配列を借ります。書き込みに必要な容量が足りなくなると、必要な容量の 2 倍の配列を借り、内容をコピーしてから元の配列を返します。`initialSize` に普段送るメッセージのサイズを指定しておくと、このコピーを避けられます。
+書き込み用のインスタンスは、初期化時にプールから `initialSize` バイト分の配列を借ります。書き込みが配列の末尾に達する場合は、必要な容量の 2 倍の配列を借り、書き込み済みの内容を移してから元の配列を返します。`initialSize` を通常のメッセージのサイズに合わせておくと、拡張に伴うコピーを避けられます。
 
-ネットワークメッセージは小さく保ってください。ホストは 8113 バイトを超えるメッセージを破棄し、VM ごとのキューを 262144 バイトに制限します。詳しくは[ネットワーク通信](../networking.md)を参照してください。
+ホストは 1 件で 8113 バイトを超えるメッセージを破棄し、VM ごとのキューにも 262144 バイトの上限を設けているため、ネットワークメッセージは小さく抑えます。通信上限の詳細は[ネットワーク通信](../networking.md)で確認できます。
 
-## ファイルストレージ
+## ファイルストレージ [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` も同じスパンを受け取るため、セーブファイルの書き込みにも使えます。
+ネットワークに送るときと同じスパンを `FileStorage.WriteFile(string, Span<byte>)` に渡せば、書き込んだバイト列をセーブファイルに保存できます。
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-権限と容量制限については、[ファイルストレージ](../file-storage.md)を参照してください。
+書き込みに必要な権限と容量上限は、[ファイルストレージ](../file-storage.md)で確認できます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[ネットワーク通信](../networking.md)と[ファイルストレージ](../file-storage.md)も参照してください。Inspector のフィールドをシリアライズする仕組みについては、[シリアライズ](../serialization.md)で説明します。
+バイト列の用途については、[ネットワーク通信](../networking.md)と[ファイルストレージ](../file-storage.md)で説明しています。Inspector のフィールドを保存する[シリアライズ](../serialization.md)は、ここで扱うバイト列の読み書きとは別の仕組みです。

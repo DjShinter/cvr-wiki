@@ -1,15 +1,15 @@
 ---
 title: "CVR Nav Controller"
-description: "Unity の NavMeshAgent を指定した目的地へ向かわせたり、巡回ルートに沿って移動させたりします。"
+description: "Unity の NavMeshAgent に目的地を設定して、指定の地点へ誘導したり、ルートに沿って巡回させたりします。"
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-CVR Nav Controller は、[NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) の目的地を毎フレーム設定します。選んだ目的地にエージェントを向かわせたり、指定した巡回地点を順番に回らせたりできます。
+CVR Nav Controller は、[NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html) の目的地を毎フレーム設定するコンポーネントです。エージェントを指定の地点へ向かわせることも、複数の巡回地点を順に繰り返し回らせることもできます。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
@@ -21,18 +21,18 @@ CVR Nav Controller は、[NavMeshAgent](https://docs.unity3d.com/ScriptReference
 | `patrolPointCheckDistance` | `float` | `0.5` | 巡回地点に到着したと判定する距離です。単位はメートルです。 |
 | `patrolEnabled` | `bool` | `false` | 巡回モードを有効にします。オンの間は `navTargetList` を使いません。 |
 
-## 動作
+## 目的地の更新 [#behaviour]
 
-Patrol Enabled がオンの場合、`Update` ごとに `patrolPoints[patrolPointIndex]` を目的地に設定します。CVR Nav Controller の Transform がその地点から `patrolPointCheckDistance` 以内に入ると、インデックスが進みます。最後の地点の次は `0` に戻ります。距離はコントローラー自身の Transform から測るため、エージェントと同じゲームオブジェクトに追加してください。
+Patrol Enabled をオンにすると、CVR Nav Controller は `Update` ごとに `patrolPoints[patrolPointIndex]` を目的地に設定します。コントローラーの Transform と巡回地点の距離が `patrolPointCheckDistance` 以下になると、インデックスを次に進め、最後の地点に到達すると `0` に戻します。到達判定にはコントローラー自身の Transform の位置を使うため、エージェントと同じゲームオブジェクトに追加します。
 
-巡回モードがオフの場合、目的地は `navTargetList[navTargetIndex]` です。インデックスは自動で進まないので、アニメーション、[CVR Interactable](cvr-interactable)、スクリプトで切り替えてください。
+巡回モードがオフの場合は `navTargetList[navTargetIndex]` が目的地になり、インデックスは自動で進みません。目的地を切り替えるには、アニメーションや [CVR Interactable](cvr-interactable)、スクリプトでインデックスを変更します。
 
-現在のインデックスが範囲外にあるか、空の要素を指していると、そのフレームでは目的地を更新しません。巡回モードではインデックスも進まなくなります。どちらのリストにも空の要素を残さないでください。
+現在のインデックスがリストの範囲外にあるか、空の要素を指していると、そのフレームでは目的地が更新されず、巡回中はインデックスも進まなくなります。どちらのリストも、空の要素が残らないように設定します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Movement Driver](cvr-movement-driver) と [CVR Parameter Stream](cvr-parameter-stream) を参照してください。
+[CVR Movement Driver](cvr-movement-driver) と [CVR Parameter Stream](cvr-parameter-stream) の各ページも参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRNavController` です。
+`Assembly-CSharp.dll` に実装されている型は `ABI.CCK.Components.CVRNavController` です。

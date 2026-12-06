@@ -1,15 +1,15 @@
 ---
-title: "Skicka egna händelser till ett skript"
-description: "Anropa en global funktion i ett annat Lua-skript med CallGlobalFunction."
+title: "Egna händelser mellan skript"
+description: "Ett exempel på hur CallGlobalFunction anropar en global funktion i ett annat Lua-skript."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Ett skript kan anropa en funktion i ett annat skript. Bind det andra skriptets `CVRLuaClientBehaviour` i `BoundObjects` och anropa `CallGlobalFunction("Name", ...)` på den. Det mottagande skriptet behöver bara ha en global funktion med det namnet.
+Ett skript kan anropa en funktion i ett annat skript genom att binda mottagarens `CVRLuaClientBehaviour` i `BoundObjects` och anropa `CallGlobalFunction("Name", ...)` på den komponenten. Det räcker att mottagaren definierar en global funktion med det angivna namnet.
 
-## Sändande skript
+## Avsändarskriptet [#sending-script]
 
-Bind den mottagande skriptkomponenten som `OtherScript` under Bound Objects på det sändande skriptet.
+Ge den mottagande skriptkomponenten namnet `OtherScript` under Bound Objects på avsändarens skriptkomponent.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Mottagande skript
+## Mottagarskriptet [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Att tänka på
+## Villkor för anrop [#notes]
 
-Bara globala funktioner kan anropas på det här sättet. Använd `local` för funktioner som ska stanna i skriptet. Anrop med namn på händelsefunktioner som `Update` eller `OnTriggerEnter` nekas.
+Bara globala funktioner går att anropa på det här sättet, så deklarera funktioner med `local` om de bara ska kunna anropas inom skriptet. Anrop som anger namnet på en händelsefunktion, till exempel `Update` eller `OnTriggerEnter`, nekas.
 
-Båda skripten körs på samma klient. Inget skickas till andra spelare. I [Lua Behaviour](../api/lua-behaviour) finns övriga medlemmar som du kan använda via en referens till en skriptkomponent.
+Anropet stannar på klienten där båda skripten körs och skickas aldrig vidare till andra spelare. Sidan [Lua Behaviour](../api/lua-behaviour) listar övriga medlemmar som går att använda via en referens till en skriptkomponent.

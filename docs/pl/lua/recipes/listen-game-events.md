@@ -1,15 +1,15 @@
 ---
 title: "Nasłuchiwanie zdarzeń"
-description: "Skrypt zapisuje w logu zdarzenia gry dotyczące instancji, graczy i awatarów i pomija kopie działające u innych graczy na awatarze lub rekwizycie."
+description: "Skrypt zapisuje w logu zdarzenia instancji, graczy i avatarów, a w przypadku avatarów i propów robi to tylko na kliencie gracza, który korzysta z avatara albo przywołał prop."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Żeby nasłuchiwać zdarzenia gry, zdefiniuj funkcję globalną o jego nazwie. Ten skrypt zapisuje w logu zdarzenia dotyczące instancji, graczy i awatarów. Pełną listę znajdziesz na stronie [Zdarzenia](../api/events).
+Aby nasłuchiwać zdarzenia gry, zdefiniuj funkcję globalną o nazwie odpowiadającej temu zdarzeniu. Przykładowy skrypt zapisuje w logu zdarzenia dotyczące instancji, graczy i avatarów, a pełny wykaz zawiera strona [Zdarzenia](../api/events).
 
-Skrypt możesz umieścić w świecie, na rekwizycie lub na awatarze. Skrypty awatarów i rekwizytów działają na każdym kliencie, który je wczyta. Dlatego każda funkcja zaczyna się od warunku `if`, który od razu kończy jej działanie, jeśli skrypt działa na awatarze, którego nie używasz, albo na rekwizycie, którego nie przywołałeś.
+Skrypt może działać w świecie, propie lub avatarze. Ponieważ skrypty avatarów i propów uruchamiają się na każdym kliencie, który je wczyta, funkcje obsługi zdarzeń zaczynają się od warunku `if`. Funkcja kończy działanie od razu, gdy skrypt działa w avatarze, z którego lokalny gracz nie korzysta, albo w propie, którego lokalny gracz nie przywołał.
 
-Komentarze `--#region` i `--#endregion` są opcjonalne. Niektóre edytory kodu rozpoznają je jako granice bloków, które można zwijać i rozwijać.
+Niektóre edytory kodu rozpoznają opcjonalne komentarze `--#region` i `--#endregion` jako granice bloków, które można zwijać i rozwijać.
 
 ```lua
 

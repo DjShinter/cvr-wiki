@@ -1,16 +1,16 @@
 ---
 title: "Player Material Parser"
-description: "Vanhentunut komponentti, joka kirjoitti pelaajien sijainnit materiaaliin. Nykyään peli tarjoaa sijainnit globaaleina varjostintaulukkoina."
+description: "Pelaajien sijainnit materiaaliin kirjoittanut komponentti on vanhentunut, ja peli välittää sijainnit nykyään varjostimille globaaleissa taulukoissa."
 tags: [cck, components, rendering, deprecated]
 source: "ABI.CCK.Components.PlayerMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "fe4aaff44643"
 ---
 
-Player Material Parser on vanhentunut, eikä se tee pelissä mitään. CCK:n luokassa on edelleen kohdemateriaali ja ominaisuuksien nimet. Pelin `PlayerMaterialParser` on tyhjä, ja varjostimet saavat pelaajien sijainnit nykyään globaaleista varjostinominaisuuksista.
+Player Material Parser on vanhentunut, eikä sillä ole pelissä vaikutusta. CCK:n luokassa ovat yhä kohdemateriaali ja ominaisuuksien nimet, mutta pelin `PlayerMaterialParser`-luokka on tyhjä. Peli välittää pelaajien sijainnit nykyään globaaleilla varjostinominaisuuksilla.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" /> <Badge text="Vanhentunut" variant="caution" />
 
-## Kentät (CCK)
+## CCK:n kentät [#fields-cck]
 
 | Kenttä | Tyyppi | Oletus |
 |--------|--------|--------|
@@ -24,13 +24,13 @@ Player Material Parser on vanhentunut, eikä se tee pelissä mitään. CCK:n luo
 | `playerLeftFootPositions` | `string` | `_PlayerLeftFootPositions` |
 | `playerRightFootPositions` | `string` | `_PlayerRightFootPositions` |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-CCK merkitsee luokan attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa sen valikosta attribuutilla `[AddComponentMenu("/")]`. Pelin luokka on tyhjä. Komponentti on edelleen sallittujen luettelossa, jotta vanha sisältö latautuu.
+CCK merkitsee luokan vanhentuneeksi attribuutilla `[CVRComponent(ComponentStatus.Deprecated)]` ja piilottaa komponentin valikosta attribuutilla `[AddComponentMenu("/")]`. Pelin luokassa ei ole kenttiä eikä toiminnallisuutta, mutta sisältösuodatin sallii komponentin edelleen, jotta vanha sisältö latautuu.
 
-## Korvaava toteutus
+## Globaalit varjostinominaisuudet [#replacement]
 
-Peli asettaa nykyään globaalit `Vector4`-taulukot, joissa kussakin on 255 alkiota. Voit lukea niitä mistä tahansa varjostimesta.
+Peli tarjoaa pelaajien sijainnit kaikkien varjostimien luettavaksi globaaleina `Vector4`-taulukoina, joissa kussakin on 255 alkiota.
 
 ```hlsl
 float4 _CVR_PlayerRootPositions[255];
@@ -43,12 +43,12 @@ float4 _CVR_PlayerLeftFootPositions[255];
 float4 _CVR_PlayerRightFootPositions[255];
 ```
 
-Kun päivität vanhaa varjostinta, huomioi etuliite `_CVR_`. Ominaisuuksien vanhoissa oletusnimissä sitä ei ollut.
+Huomioi vanhan varjostimen päivityksessä etuliite `_CVR_`, joka puuttui ominaisuuksien aiemmista oletusnimistä.
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) lähtien peli ei enää ilmoita muiden pelaajien luiden todellisia sijainteja. Rintakehän, käsien ja jalkaterien XYZ-koordinaatit ovat nollia. Käsien eleen arvo säilyy komponentissa `w`. Kun toisen pelaajan avatar näkyy, pään sijainti saadaan siirtämällä juuren sijaintia juuren omassa yläsuunnassa verkosta saadun silmänkorkeuden verran. Lantion sijainti saadaan verkosta välitetystä asennosta, joten renderöidyn avatarin lantioluuta ei käytetä. Jos peli on poistanut toisen pelaajan avatarin käytöstä, vain juuren sijainti säilyy ja pään ja lantion koordinaatit ovat nollia. Muiden pelaajien raajojen sijainteja lukeva varjostin saa siis origon.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) alkaen peli ei enää anna varjostimille muiden pelaajien luiden todellisia sijainteja. Rintakehän, käsien ja jalkaterien XYZ-koordinaatit ovat nollia, mutta käsien eleen arvo säilyy `w`-komponentissa. Kun toisen pelaajan avatar näkyy, pään sijainti lasketaan siirtämällä juuren sijaintia ylöspäin juuren omaa pystyakselia pitkin verkosta saadun silmänkorkeuden verran. Lantion sijainti saadaan verkossa välitetystä asennosta renderöidyn avatarin lantioluun sijaan. Jos peli on poistanut toisen pelaajan avatarin käytöstä, vain juuren sijainti säilyy ja pään sekä lantion sijaintiarvot ovat nollia. Muiden pelaajien raajojen sijaintia lukeva varjostin saa siten sijainniksi origon.
 :::
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-Luokat ovat `ABI.CCK.Components.PlayerMaterialParser` ja `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` tiedostossa `Assembly-CSharp.dll`.
+Luokat `ABI.CCK.Components.PlayerMaterialParser` ja `ABI_RC.Systems.PlayerParser.BetterPlayerShaderPositionsProvider` ovat kokoonpanossa `Assembly-CSharp.dll`.

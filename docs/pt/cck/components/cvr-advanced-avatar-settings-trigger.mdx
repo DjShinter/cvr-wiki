@@ -1,25 +1,25 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Volume de gatilho no avatar local que altera parâmetros do Advanced Avatar Settings quando um CVR Pointer entra, permanece ou sai da área."
+description: "Volume de gatilho no avatar local que altera parâmetros das Advanced Avatar Settings na entrada, na permanência ou na saída de um CVR Pointer."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-Adicione este componente ao seu avatar para que um [CVR Pointer](cvr-pointer) altere um parâmetro do Advanced Avatar Settings ao tocar uma área. Você pode fazer uma única substituição de valor ou executar listas de tarefas distintas na entrada, na saída e durante a permanência do ponteiro.
+Adicione o componente ao avatar para que o contato de um [CVR Pointer](cvr-pointer) com o volume altere um parâmetro das Advanced Avatar Settings. O componente pode simplesmente substituir um valor ou executar listas de tarefas distintas quando o ponteiro entra, quando sai e enquanto permanece no volume.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Permitido no avatar local" variant="success" />
 
-No menu Add Component, o componente aparece como "CVR Advanced Avatar Trigger". Cada GameObject só pode ter um (`[DisallowMultipleComponent]`).
+O componente aparece como "CVR Advanced Avatar Trigger" no menu Add Component, e cada GameObject só pode ter uma instância dele (`[DisallowMultipleComponent]`).
 
-## Como o jogo executa o componente
+## Comportamento no jogo [#how-the-game-runs-it]
 
-A classe do jogo herda de `CVRTrigger`. Em `Start`, ela chama `TriggerToContact.Create`, que desativa o componente de gatilho e adiciona um `ContactReceiver` (apenas local, com gizmo ciano) ao mesmo GameObject.
+No jogo, a classe herda de `CVRTrigger`. Em `Start`, ela chama `TriggerToContact.Create`, que desativa o componente de gatilho e adiciona ao mesmo GameObject um `ContactReceiver` com gizmo ciano e atuação apenas local.
 
-Quando o GameObject tem um collider, o receptor copia sua forma. Em seguida, o jogo desativa esse collider, a menos que outro componente pareça usá-lo. Sem collider, o receptor tem a forma de uma caixa definida por `areaOffset` e `areaSize`. Nos dois casos, a área acompanha o osso ou GameObject ao qual está vinculada na hierarquia.
+Se houver um collider no GameObject, o receptor copia a forma do collider. Em seguida, o jogo o desativa, a menos que outro componente pareça usá-lo. Na ausência de collider, o receptor usa uma caixa definida por `areaOffset` e `areaSize`. Em ambos os casos, o volume acompanha o osso ou GameObject ao qual está subordinado na hierarquia.
 
-`isLocalInteractable` e `isNetworkInteractable` passam a ser `allowSelf` e `allowOthers` no receptor. Os valores de `allowedTypes` viram suas tags de colisão.
+Os valores de `isLocalInteractable` e `isNetworkInteractable` passam, respectivamente, para `allowSelf` e `allowOthers` no receptor, que usa os valores de `allowedTypes` como tags de colisão.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
@@ -37,9 +37,9 @@ Quando o GameObject tem um collider, o receptor copia sua forma. Em seguida, o j
 | `stayTasks` | lista de tarefas de permanência | vazia | Executadas a cada quadro enquanto um ponteiro estiver na área, no modo avançado. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Direção do eixo que `SetFromPosition` usa para ler a posição, entre `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` e `ZNegative`. |
 
-No jogo, `CVRTrigger` e as classes de tarefas também têm um `settingIndex`. O jogo resolve esse índice em tempo de execução e o CCK não o serializa.
+No jogo, `CVRTrigger` e as classes de tarefas também têm o campo `settingIndex`, cujo valor o jogo determina em tempo de execução. O CCK não serializa esse campo.
 
-## Tarefas de entrada e saída
+## Tarefas de entrada e saída [#enter-and-exit-tasks]
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
@@ -49,7 +49,7 @@ No jogo, `CVRTrigger` e as classes de tarefas também têm um `settingIndex`. O 
 | `holdTime` | `0` | Segundos que o ponteiro deve ficar na área antes que a tarefa seja executada. |
 | `updateMethod` | `Override` | `Override` (1) define o valor. `Add` (2) e `Subtract` (3) somam ou subtraem `settingValue`. `Toggle` (4) aplica `settingValue` ao parâmetro se ele estiver em `0`, e aplica `0` nos demais casos. `SetFromPointer` (5) usa o valor do ponteiro. |
 
-## Tarefas de permanência
+## Tarefas de permanência [#stay-tasks]
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
@@ -58,13 +58,13 @@ No jogo, `CVRTrigger` e as classes de tarefas também têm um `settingIndex`. O 
 | `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) mapeia a posição do ponteiro na direção `sampleDirection` para o intervalo de `minValue`..`maxValue`. `Add` (2) e `Subtract` (3) somam ou subtraem `minValue` por segundo. `SetFromDistance` (4) usa a proximidade do ponteiro em relação ao receptor. `SetFromPointer` (5) usa o valor do ponteiro. |
 
 :::note
-Nas tarefas de permanência com `Add` e `Subtract`, o jogo multiplica `minValue` por `Time.deltaTime` e deixa `maxValue` de fora. Coloque a taxa por segundo em `minValue`.
+Nas tarefas de permanência que usam `Add` e `Subtract`, apenas `minValue` é multiplicado por `Time.deltaTime`. Como `maxValue` não entra nesse cálculo, informe a taxa por segundo em `minValue`.
 :::
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) e [CVR Spawnable Trigger](cvr-spawnable-trigger).
+Consulte [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) e [CVR Spawnable Trigger](cvr-spawnable-trigger).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` e `NAK.Contacts.TriggerToContact`, todos em `Assembly-CSharp.dll`.

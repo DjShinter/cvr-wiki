@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "При каждом вызове LateUpdate задаёт позиции вершин LineRenderer по списку компонентов Transform."
+description: "Обновляет координаты вершин LineRenderer по списку компонентов Transform при каждом вызове LateUpdate."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper каждый кадр копирует позиции из списка компонентов Transform в [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). С его помощью вы можете провести линию через движущиеся кости или объекты без скрипта.
+CVR Line Renderer Helper позволяет без скрипта провести линию между движущимися костями или объектами. Каждый кадр компонент считывает позиции из списка Transform и передаёт их в [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) как координаты вершин линии.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |------|-----|----------|
 | `lineRenderer` | `LineRenderer` | Линия, которую нужно обновлять. Если поле пустое, компонент ничего не делает. |
 | `points` | `List<Transform>` | Компоненты Transform в порядке следования вершин линии. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-При вызове `Start` параметр линии `positionCount` получает число элементов в `points`. Затем при каждом вызове `LateUpdate` позиция из каждого заполненного элемента записывается в очередную вершину. Если LineRenderer не использует мировые координаты, позиция сначала переводится в его локальные координаты.
+В `Start` компонент задаёт число вершин `positionCount` по числу элементов в `points`. Затем при каждом вызове `LateUpdate` он последовательно записывает позиции из заполненных элементов в вершины линии. Если линия задана в локальных координатах, компонент сначала переводит каждую позицию в локальную систему координат LineRenderer.
 
-Пустые элементы пропускаются, но учитываются в `positionCount`. Из-за этого последние вершины сохраняют прежние позиции. Заполните все позиции в списке или удалите пустые элементы.
+Пустые элементы входят в `positionCount`, хотя при записи координат компонент их пропускает, поэтому последние вершины остаются на прежних местах. Заполните все элементы списка или удалите пустые.
 
-## См. также
+## См. также [#related]
 
-См. [CVR Material Updater](cvr-material-updater).
+[CVR Material Updater](cvr-material-updater).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRLineRendererHelper` в `Assembly-CSharp.dll`.
+Тип `ABI.CCK.Components.CVRLineRendererHelper` входит в сборку `Assembly-CSharp.dll`.

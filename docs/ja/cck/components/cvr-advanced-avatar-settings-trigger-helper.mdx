@@ -1,24 +1,24 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger Helper"
-description: "Advanced Avatar Settings のトリガー用の非推奨のヘルパーです。クライアントから削除された空のコンポーネントで、古いプレハブとの互換性のためだけに CCK に残っています。"
+description: "クライアントから削除された、Advanced Avatar Settings のトリガー用の非推奨ヘルパーです。CCK には旧バージョンのプレハブとの互換性を保つために、空のコンポーネントとして残っています。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper (Assembly-CSharp.dll)"
 sourceHash: "41338fcb6424"
 ---
 
-このヘルパーは非推奨の空のコンポーネントで、クライアントからは削除されています。[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を直接設定してください。
+CVR Advanced Avatar Settings Trigger Helper は、中身のない非推奨コンポーネントで、クライアントからはすでに削除されています。トリガーを使うには、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を直接設定します。
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
-## 提供状況
+## 提供状況 [#status]
 
-CCK ではこのクラスに `[CVRComponent(ComponentStatus.Deprecated)]` が付き、Add Component メニューには表示されません。コメントには、このコンポーネントがクライアントから削除されたと記されています。以前のメンバー（`triggers`、`onEnter`、`onExit`、`onStay`）はコメントアウトされているため、フィールドは一切ありません。ゲームにもこの名前のクラスはありません。
+CCK では、このクラスを `[CVRComponent(ComponentStatus.Deprecated)]` で非推奨とし、Add Component メニューに表示されないようにしています。コードのコメントにはクライアントから削除されたと記されており、ゲーム側のファイルに同名のクラスはありません。CCK でも以前のメンバー（`triggers`、`onEnter`、`onExit`、`onStay`）はコメントアウトされているため、現行のクラスにはフィールドがありません。
 
-古いプレハブにこのコンポーネントが残っている場合は、削除してトリガー本体を設定してください。
+旧バージョンのプレハブにこのコンポーネントが残っていれば、プレハブから削除し、トリガー本体を設定します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) と [CVR Pointer](cvr-pointer) を参照してください。
+トリガーとポインターの詳細は [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) と [CVR Pointer](cvr-pointer) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` です。
+コンポーネントの定義は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAdvancedAvatarSettingsTriggerHelper` にあります。

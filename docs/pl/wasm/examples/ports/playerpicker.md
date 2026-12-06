@@ -1,46 +1,46 @@
 ---
 title: Port PlayerPicker
-description: Port PickingAvatarsUp autorstwa Reimajo z VRChat Udon do CVR WASM. Podnoszony gracz podąża za chwytającym na podstawie wiadomości sieciowych.
+description: Port skryptu PickingAvatarsUp autorstwa Reimajo z VRChat Udon do CVR WASM, w którym podnoszony gracz sam podąża za chwytającym po odebraniu wiadomości sieciowej.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 sourceHash: "d088020e9d6e"
 ---
 
-Oryginalny skrypt podnosi innego gracza, sprawdzając odległość dłoni od jego kości i teleportując jego punkt odniesienia w każdej klatce. W CVR WASM klient może przesuwać tylko lokalnego gracza, więc port odwraca tę mechanikę. Klient chwytającego rozsyła wiadomość o chwycie, a skrypt na kliencie podnoszonego gracza przesuwa go w stronę chwytającego. Nadal wygląda to jak podnoszenie i mieści się w granicach uprawnień każdego klienta.
+Oryginalny skrypt podnosi innego gracza, mierząc odległość dłoni od jego kości i teleportując jego punkt odniesienia w każdej klatce. Ponieważ w CVR WASM klient może przesuwać wyłącznie lokalnego gracza, port odwraca kierunek sterowania ruchem. Klient chwytającego rozsyła wiadomość o chwycie, a skrypt na kliencie podnoszonego gracza przesuwa go w stronę chwytającego. Dla graczy efekt nadal wygląda jak podnoszenie, a cała operacja mieści się w granicach uprawnień klientów.
 
-## Co udało się przenieść
+## Zakres portu [#what-ports-and-what-doesnt]
 
-| Funkcja | Czy działa w porcie? |
+| Funkcja | Obsługa w porcie |
 | --- | --- |
-| Wyszukanie najbliższego gracza w określonym promieniu | Tak, `Player.GetRemotePlayers()` i `GetViewPoint().GetPointPosition()` |
-| Przesuwanie podniesionego gracza | Tak, po odebraniu wiadomości gracz przesuwa się na własnym kliencie przez `LocalPlayer.CharacterController.SetPosition()` |
-| Lista dozwolonych | Tak, lista identyfikatorów użytkowników oddzielonych przecinkami |
-| Sprawdzanie odległości dłoni od kości | Nie, kości innych graczy są niedostępne. Port używa punktu widoku gracza jako przybliżenia |
-| Obsługa sztucznego podłoża ze starszej wersji | Nie, w CVR jest zbędna |
-| Logowanie i nadmiar zdarzeń | Nie, pominięto je w porcie |
+| Wyszukiwanie najbliższego gracza w zadanym promieniu | Tak, za pomocą `Player.GetRemotePlayers()` i `GetViewPoint().GetPointPosition()` |
+| Przesuwanie podnoszonego gracza | Tak, po odebraniu wiadomości klient przesuwa lokalnego gracza za pomocą `LocalPlayer.CharacterController.SetPosition()` |
+| Lista dozwolonych użytkowników | Tak, w postaci identyfikatorów użytkowników oddzielonych przecinkami |
+| Pomiar odległości dłoni od kości | Kości innych graczy są niedostępne, więc port przy pomiarze używa punktu widoku gracza jako przybliżenia |
+| Obsługa zastępczego podłoża ze starszej wersji | Pominięta, ponieważ CVR jej nie potrzebuje |
+| Logowanie i masowe generowanie zdarzeń | Pominięte w porcie |
 
-## Jak działa port
+## Sposób działania portu [#port-strategy]
 
-Port korzysta z dwóch wiadomości sieciowych.
+Chwyt i zwolnienie chwytu mają osobne wiadomości sieciowe.
 
-| Znacznik | Dane wiadomości | Kierunek | Co robi odbiorca |
+| Znacznik | Dane wiadomości | Kierunek | Działanie odbiorcy |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | identyfikator sieciowy podnoszonego gracza | od chwytającego do podnoszonego | ustawia `beingHeld = true` i zaczyna przesuwać swojego gracza |
-| `MSG_RELEASE` | identyfikator sieciowy podnoszonego gracza | od chwytającego do podnoszonego | ustawia `beingHeld = false` i przestaje przesuwać swojego gracza |
+| `MSG_HOLD` | identyfikator sieciowy podnoszonego gracza | od chwytającego do podnoszonego | ustawia `beingHeld = true` i zaczyna przesuwać lokalnego gracza |
+| `MSG_RELEASE` | identyfikator sieciowy podnoszonego gracza | od chwytającego do podnoszonego | ustawia `beingHeld = false` i przestaje przesuwać lokalnego gracza |
 
-Na kliencie podnoszonego gracza `LateUpdate` w każdej klatce przesuwa go zgodnie z transformacją chwytającego. Najpierw zeruje prędkość, a potem wywołuje `SetPosition` i `SignalDiscontinuity`. Wszystko odbywa się w granicach uprawnień tego klienta.
+W każdej klatce `LateUpdate` na kliencie podnoszonego gracza zeruje jego prędkość, po czym wywołuje `SetPosition` i `SignalDiscontinuity`, aby przenieść go w pozycję określoną przez transformację chwytającego. Ruch wykonuje wyłącznie klient podnoszonego gracza, więc sterowanie nie wymaga uprawnień na cudzym kliencie.
 
-## Dlaczego podnoszony gracz przesuwa się sam
+## Sterowanie ruchem po stronie odbiorcy [#why-the-inversion-matters]
 
-W oryginale to klient chwytającego przesuwa podnoszonego gracza. W CVR `LocalPlayer.CharacterController` przesuwa tylko gracza na kliencie, który wykonuje wywołanie. Gdy jeden gracz ma przesunąć drugiego, zastosuj ten sam mechanizm. Model wiadomości opisuje strona [Komunikacja sieciowa](../../networking.md).
+W oryginale ruchem podnoszonego gracza steruje klient chwytającego, ale w CVR `LocalPlayer.CharacterController` może przesunąć tylko lokalnego gracza na kliencie wykonującym wywołanie. Dlatego każda mechanika, w której jeden gracz ma przesunąć drugiego, wymaga takiego samego odwrócenia ról. Model wymiany wiadomości szczegółowo opisuje strona [Komunikacja sieciowa](../../networking.md).
 
-## Konfiguracja
+## Konfiguracja sceny [#wiring]
 
-1. Dodaj `PlayerPicker` do strefy wyzwalacza chwytu lub do głównego obiektu rekwizytu trzymanego w dłoni.
-2. Podepnij przycisk CCK lub strefę wyzwalacza do `OnGrabClicked()` i `OnReleaseClicked()`.
-3. Skrypt świata działa na każdym kliencie, więc kopia `PlayerPicker` u podnoszonego gracza sama odbiera wiadomość i go przesuwa. Po stronie odbiorcy nie musisz nic więcej ustawiać.
-4. Zostaw `whitelist` puste, aby dopuścić wszystkich, albo wpisz identyfikatory użytkowników oddzielone przecinkami. Przy sprawdzaniu listy skrypt wywołuje `GetUserId()`. Ta metoda zwraca GUID złożony z samych zer, jeśli użytkownik nie przyznał światu uprawnienia `AccessUserIdentity`. Poproś o nie raz przy starcie (zobacz [Uprawnienia świata](../../world-permissions.md)) albo zostaw listę pustą.
+1. Dodaj `PlayerPicker` do obiektu strefy wyzwalacza chwytu albo do głównego obiektu propa trzymanego w dłoni.
+2. Skonfiguruj przycisk CCK lub strefę wyzwalacza tak, aby wywoływały `OnGrabClicked()` i `OnReleaseClicked()`.
+3. Pomiń dodatkową konfigurację po stronie odbiorcy. Skrypt świata działa na każdym kliencie, więc kopia `PlayerPicker` na kliencie podnoszonego gracza odbierze wiadomość i przesunie lokalnego gracza.
+4. Pozostaw pole `whitelist` puste, aby dopuścić wszystkich, albo wpisz identyfikatory użytkowników oddzielone przecinkami. Przy sprawdzaniu listy skrypt wywołuje `GetUserId()`, które zwraca zerowy GUID, jeśli użytkownik nie przyznał światu uprawnienia `AccessUserIdentity`. Poproś o to uprawnienie raz przy uruchomieniu (zobacz [Uprawnienia świata](../../world-permissions.md)) albo pozostaw listę pustą.
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
-Pełny skrypt znajdziesz w pliku [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).
+Pełny skrypt znajduje się w pliku [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs).

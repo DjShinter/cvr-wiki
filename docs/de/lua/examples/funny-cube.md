@@ -1,11 +1,11 @@
 ---
 title: "Wirbelwürfel"
-description: "Ein Prop-Skript, das sein GameObject um eine zufällige Achse dreht und es alle 10 Sekunden an eine zufällige Stelle in der Nähe versetzt."
+description: "Ein Prop-Skript, das ein GameObject um eine zufällig gewählte Achse dreht und es alle 10 Sekunden an eine zufällige Position in der Nähe versetzt."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Dieses Prop-Skript dreht sein GameObject um eine zufällige Achse. Alle 10 Sekunden versetzt es das Objekt an eine zufällige Stelle in der Nähe seiner Ausgangsposition und wählt eine neue Achse. Außerdem erzwingt es in jedem Frame die Synchronisierung des Props. Füge das Skript in eine `CVRLuaClientBehaviour`-Komponente im Prop ein.
+Dieses Prop-Skript dreht das GameObject, an dem es ausgeführt wird, um eine zufällig gewählte Achse. Alle 10 Sekunden versetzt es das GameObject an eine zufällige Position in der Nähe des Ausgangspunkts und wählt dabei eine neue Drehachse. In jedem Frame erzwingt das Skript außerdem die Synchronisierung des Props. Es wird in eine `CVRLuaClientBehaviour`-Komponente innerhalb des Props eingefügt.
 
 ```lua
 -- From scripting team meeting notes:

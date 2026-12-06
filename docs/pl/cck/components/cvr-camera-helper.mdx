@@ -1,15 +1,15 @@
 ---
 title: "CVR Camera Helper"
-description: "Pozwala przełączać shadery zastępcze kamery i zapisywać zrzuty ekranu, najwyżej jeden na sekundę."
+description: "Obsługuje zmianę shaderów zastępczych kamery i zapis zrzutów ekranu, najwyżej jednego na sekundę."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
 sourceHash: "a0519e30fce9"
 ---
 
-CVR Camera Helper pozwala kamerze renderować z użyciem shadera zastępczego oraz zapisywać zrzuty z jej tekstury renderowania w galerii. Komponent jest przeznaczony do kamer trzymanych w dłoni. Zapis działa tylko wtedy, gdy lokalny gracz trzyma obiekt, do którego należy kamera.
+CVR Camera Helper umożliwia renderowanie obrazu kamery z użyciem shadera zastępczego i zapisywanie w galerii zrzutów pobieranych z tekstury renderowania tej kamery. Komponent jest przeznaczony do kamer ręcznych, a zapis działa tylko wtedy, gdy lokalny gracz trzyma nadrzędny obiekt do chwytania.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------------------------|----------------|---------|-------------|
@@ -18,29 +18,29 @@ CVR Camera Helper pozwala kamerze renderować z użyciem shadera zastępczego or
 | `replacementShaders` | `List<Shader>` | pusta lista | Shadery, które możesz wybierać za pomocą `selectedShader`. |
 | `selectedShader` | `int` | `-1` | Indeks na liście `replacementShaders`. Wartość `-1` przywraca kamerze jej własne shadery. |
 
-## Metody
+## Metody [#methods]
 
 | Nazwa | Opis |
 |-------------------------------------------|-------------|
 | `TakeScreenshot()` | Zapisuje `cam.targetTexture` za pomocą `CVRPlatformGalleryHelper.TakePicture` i pokazuje na HUD komunikat „Taking screenshot”. Skrypty mogą ją wywoływać (`AvailableToScripting`, po stronie klienta, w zakresie własnej zawartości). |
 | `AnimEventTakeScreenshot(AnimationEvent)` | Metoda wywoływana przez zdarzenie animacji. `AnimationEventsHelper.CanExecute` decyduje, czy może się wykonać. |
 
-## Działanie
+## Działanie [#behaviour]
 
-`TakeScreenshot()` zapisuje zrzut tylko wtedy, gdy spełnione są wszystkie trzy warunki.
+Zapis zrzutu metodą `TakeScreenshot()` wymaga spełnienia wszystkich trzech warunków.
 
-1. Kamera przypisana w `cam` ma ustawione `targetTexture`.
-2. Od ostatniego zrzutu minęła co najmniej sekunda. Licznik czasu rośnie w `Update` i zeruje się po zapisaniu zrzutu.
-3. Na tym obiekcie GameObject lub na którymś z jego obiektów nadrzędnych jest `CVRPickupObject` (komponent wyszukuje go raz, w `Start`), a lokalny gracz go trzyma.
+1. Przypisz kamerę w polu `cam` i ustaw dla niej `targetTexture`.
+2. Zaczekaj co najmniej sekundę od ostatniego zrzutu. Licznik czasu rośnie w `Update`, a wykonanie zrzutu zeruje go.
+3. Upewnij się, że lokalny gracz trzyma obiekt z komponentem `CVRPickupObject`. Musi on znajdować się na tym samym obiekcie GameObject co CVR Camera Helper albo na obiekcie nadrzędnym. CVR Camera Helper wyszukuje go tylko raz, w `Start`.
 
-W każdym `Update` komponent stosuje `replacementShaders[selectedShader]` za pomocą `SetReplacementShader`, jeśli indeks jest prawidłowy. Wywołuje `ResetReplacementShader`, gdy `selectedShader` ma wartość `-1`.
+Jeśli indeks jest prawidłowy, w każdym `Update` komponent ustawia shader `replacementShaders[selectedShader]` metodą `SetReplacementShader`. Metodę `ResetReplacementShader` wywołuje, gdy `selectedShader` ma wartość `-1`.
 
-Cała ta logika działa w grze. Klasa w CCK zawiera tylko pola i pustą metodę `TakeScreenshot()`.
+Obsługa kamery i zrzutów działa w grze, a wersja klasy w CCK zawiera jedynie pola i pustą metodę `TakeScreenshot()`.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) i [CVR Pickup Object](cvr-pickup-object).
+[CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) i [CVR Pickup Object](cvr-pickup-object)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRCameraHelper` w `Assembly-CSharp.dll`.

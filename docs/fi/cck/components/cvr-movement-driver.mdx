@@ -1,26 +1,26 @@
 ---
 title: "CVR Movement Driver"
-description: "Liikuttaa Rigidbody-komponenttia jalkojen varassa kulkevana olentona tai ajoneuvona CVR Leg -komponenttien ja PID-nopeudensäädön avulla."
+description: "Ohjaa Rigidbody-objektia jalkojen varassa liikkuvana olentona tai ajoneuvona CVR Leg -komponenttien ja PID-säätimien avulla."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
 sourceHash: "b6ef8e32b8e9"
 ---
 
-CVR Movement Driver liikuttaa Rigidbody-komponenttia kiihdytys-, sivuttaisliike- ja ohjaussyötteiden mukaan. PID-säätimet muuttavat nopeutta asteittain, ja [CVR Leg -komponentit](cvr-leg) kannattelevat runkoa. Jos komponentin alla on ohjaimet lukitseva istuin, siinä istuva pelaaja voi ajaa omilla ohjaimillaan.
+CVR Movement Driver liikuttaa Rigidbody-objektia kiihdytys-, sivuttaisliike- ja ohjaussyötteiden perusteella. PID-säätimet muuttavat nopeutta asteittain samalla, kun [CVR Leg](cvr-leg) -komponentit kannattelevat runkoa. Jos komponentin alla hierarkiassa on istuin, jonka **Lock Controls** -asetus on käytössä, pelaaja voi ohjata liikettä istuimelta omilla ohjaimillaan.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Sallittu propeissa" variant="success" />
 
-Samassa GameObjectissa on oltava [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) (`[RequireComponent(typeof(Rigidbody))]`). Komponentilla ei ole omaa kohtaa **Add Component** -valikossa, joten lisää se nimellä.
+CVR Movement Driver edellyttää, että samassa GameObjectissa on [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html)-komponentti (`[RequireComponent(typeof(Rigidbody))]`). Lisää CVR Movement Driver hakemalla sitä nimellä, sillä **Add Component** -valikossa ei ole sille omaa kohtaa.
 
-## Kentät
+## Kentät [#fields]
 
-### Käyttöönotto
+### Käyttöönotto [#setup]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
 | `Legs` | `List<CVRLeg>` | tyhjä | Jalat, jotka kohdistavat tukivoimansa tähän Rigidbody-komponenttiin jokaisella fysiikka-askeleella. |
 
-### Nopeus
+### Nopeus [#speed]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -31,7 +31,7 @@ Samassa GameObjectissa on oltava [Rigidbody](https://docs.unity3d.com/ScriptRefe
 | `timeToZeroSpeed` | `float` | `1` | Aika sekunteina, jossa tavoitenopeus palaa nollaan, kun syöte lakkaa. |
 | `steerForce` | `float` | `100` | Vääntömomentti paikallisen pystyakselin ympäri ohjaussyötteen yksikköä kohti. |
 
-### Syöte
+### Syötteet [#input]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -40,11 +40,11 @@ Samassa GameObjectissa on oltava [Rigidbody](https://docs.unity3d.com/ScriptRefe
 | `inputStrafe` | `float` | `0` | Välillä `-1` ja `1`. Sivuttaisliike. |
 | `useDefaultCarControls` | `bool` | `false` | Lukee syötteet istuimella istuvalta paikalliselta pelaajalta. Katso seuraava osio. |
 
-Voit asettaa syötteet animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
+Syötteiden arvot voi asettaa animaatiolla, [CVR Interactable](cvr-interactable) -komponentilla tai skriptillä.
 
-## Ohjaus istuimelta
+## Ohjaus istuimelta [#seat-control]
 
-Kun ohjaimet lukitseva istuin on tässä GameObjectissa tai sen lapsiobjektissa, istuin rekisteröityy kuljettajan paikaksi. Jos istuimia on useita, ensimmäinen saa ohjauksen. Kun `useDefaultCarControls` on päällä, komponentti päivittää syötteet joka ruudulla paikallisen pelaajan istuessa sillä paikalla.
+Istuin rekisteröityy kuljettajan paikaksi, jos sen **Lock Controls** -asetus on käytössä ja se sijaitsee samassa GameObjectissa tai sen lapsiobjektissa. Jos ehdot täyttäviä istuimia on useita, ensimmäinen toimii kuljettajan paikkana. Kun `useDefaultCarControls` on käytössä ja paikallinen pelaaja istuu kuljettajan paikalla, komponentti lukee pelaajan syötteet joka ruudulla.
 
 | Syöte | Mistä arvo tulee |
 |-------|------------------|
@@ -52,20 +52,20 @@ Kun ohjaimet lukitseva istuin on tässä GameObjectissa tai sen lapsiobjektissa,
 | `inputSteering` | Ohjaussyöte. |
 | `inputStrafe` | VR:ssä katselusuuntaa ohjaavan tatin X-akseli. Työpöytätilassa `Q` vie vasemmalle ja `E` oikealle. |
 
-## Toiminta
+## Fysiikkapäivitys [#behaviour]
 
-Jokaisella `FixedUpdate`-kutsulla komponentti tekee seuraavat vaiheet.
+Komponentti etenee jokaisessa `FixedUpdate`-kutsussa seuraavassa järjestyksessä.
 
-1. Muuntaa Rigidbody-komponentin nopeuden paikalliseen koordinaatistoon.
-2. Kutsuu metodia `ApplyForce` jokaiselle listan `Legs` jalalle ja antaa metodille tämän Rigidbody-komponentin.
-3. Säätää eteenpäin- ja sivuttaisliikkeen tavoitenopeuksia erikseen kohti arvoa `input * max speed` ajassa `timeToTopSpeed`. Tavoitenopeus palaa kohti nollaa ajassa `timeToZeroSpeed`, kun kyseinen syöte on `0`.
-4. Laskee tavoitenopeuden ja nykyisen nopeuden erosta voiman PID-säätimellä ja kertoo sen Rigidbody-komponentin massalla. Kummallakin akselilla on oma säädin kiihdytykselle ja jarrutukselle. Säätimen lähtö rajataan välille `-10..10`.
-5. Kohdistaa voiman maailmakoordinaatistossa ja vääntömomentin `inputSteering * steerForce` akselin `transform.up` ympäri.
+1. Komponentti muuntaa Rigidbody-objektin nopeuden paikalliseen koordinaatistoon.
+2. Se kutsuu metodia `ApplyForce` kullekin listan `Legs` jalalle ja antaa argumentiksi kyseisen Rigidbody-komponentin.
+3. Komponentti säätää pitkittäis- ja sivuttaisliikkeen tavoitenopeuksia erikseen. Kummankin tavoitenopeus lähestyy arvoa `input * max speed` ajassa `timeToTopSpeed` ja palaa kohti nollaa ajassa `timeToZeroSpeed`, jos kyseisen suunnan syöte on `0`.
+4. PID-säädin laskee voiman tavoitenopeuden ja nykyisen nopeuden erotuksesta, minkä jälkeen komponentti kertoo tuloksen Rigidbody-objektin massalla. Kummallakin akselilla on erilliset säätimet kiihdytystä ja jarrutusta varten, ja säätimen lähtö rajataan välille `-10..10`.
+5. Komponentti kohdistaa voiman maailmakoordinaatistossa ja lisää vääntömomentin `inputSteering * steerForce` akselin `transform.up` ympäri.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) ja [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+Katso myös sivut [CVR Leg](cvr-leg), [CVR Movement Parent](cvr-movement-parent), [CVR Nav Controller](cvr-nav-controller) ja [CVR Wheel Hub Controller](cvr-wheel-hub-controller).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRMovementDriver` ja `ABI_RC.Core.InteractionSystem.CVRSeat` ovat kirjastossa `Assembly-CSharp.dll`.
+Tyypit `ABI.CCK.Components.CVRMovementDriver` ja `ABI_RC.Core.InteractionSystem.CVRSeat` on määritelty kirjastossa `Assembly-CSharp.dll`.

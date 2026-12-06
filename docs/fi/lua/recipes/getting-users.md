@@ -1,13 +1,13 @@
 ---
-title: "Pelaajien hakeminen instanssista"
-description: "Hae PlayerAPI-rajapinnalla pelaajamäärä, kaikki pelaajat, muut pelaajat, paikallinen pelaaja tai lähin pelaaja."
+title: "Instanssin pelaajien haku"
+description: "PlayerAPI-rajapinnasta saa pelaajamäärän, kaikki pelaajat, muut pelaajat, paikallisen pelaajan tai lähimmän pelaajan."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Löydät pelaajat globaalin `PlayerAPI`-rajapinnan kautta. Alla on koodikatkelmia tavallisimpiin hakuihin. Kaikki jäsenet löydät sivulta [PlayerAPI](../api/player-api).
+Globaali `PlayerAPI` sisältää pelaajien hakuun tarvittavat toiminnot, joista tavallisimmat esitellään alla olevissa koodikatkelmissa. Rajapinnan kaikki jäsenet on lueteltu sivulla [PlayerAPI](../api/player-api).
 
-## Pelaajamäärä
+## Pelaajien määrä [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Kaikki pelaajat
+## Kaikki pelaajat [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Muut pelaajat
+## Muut pelaajat [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Paikallinen pelaaja
+## Paikallinen pelaaja [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Lähin pelaaja
+## Lähin pelaaja [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

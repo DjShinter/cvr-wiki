@@ -1,33 +1,33 @@
 ---
 title: "手势"
-description: "游戏写入 GestureLeft 和 GestureRight 的值、不同 VR 手柄如何产生这些值，以及被屏蔽的角色如何使用它们。"
+description: "GestureLeft 和 GestureRight 的取值、各类 VR 手柄的手势判定方式，以及被屏蔽的 avatar 所用的手势映射。"
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 sourceHash: "da6f53ec3c80"
 ---
 
-游戏将两只手的手势分别写入 `GestureLeft` 和 `GestureRight`，取值为 `-1` 到 `6` 的浮点数。`-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 表示逐渐握紧拳头，`2` 到 `6` 依次表示竖拇指、比手枪、伸食指、比 V 字和摇滚手势。要做出某个手势，需要按哪个键或弯曲哪根手指，取决于你用的手柄。
+游戏将左右手的手势值分别写入 `GestureLeft` 和 `GestureRight`，均为 `-1` 到 `6` 的浮点数。其中 `-1` 表示张开手掌，`0` 表示中立，`0` 到 `1` 对应连续变化的握拳力度，`2` 到 `6` 则依次表示竖起拇指、手枪手势、伸出食指、V 字手势和摇滚手势。各手势值对应的按键或手指弯曲状态取决于手柄类型，下文按设备说明判定方式。
 
-## 手势值
+## 手势值 [#gesture-values]
 
-CCK 在 `ABI.CCK.Scripts.CVRCommon.GestureIndex` 中为这些手势命名。
+下表列出 CCK 的 `ABI.CCK.Scripts.CVRCommon.GestureIndex` 中各手势对应的值。
 
 | 值 | 手势 |
 | --- | --- |
 | `-1` | 张开手掌 |
 | `0` | 中立 |
-| `0` 到 `1` | 握拳，力度连续变化（`1` 为完全握紧） |
-| `2` | 竖拇指 |
-| `3` | 比手枪 |
-| `4` | 伸食指 |
-| `5` | 比 V 字 |
+| `0` 到 `1` | 握拳，力度连续变化（`1` 表示完全握紧） |
+| `2` | 竖起拇指 |
+| `3` | 手枪手势 |
+| `4` | 伸出食指 |
+| `5` | V 字手势（胜利手势） |
 | `6` | 摇滚手势 |
 
-`GestureLeftIdx` 和 `GestureRightIdx` 分别保存两只手的手势值四舍五入后的整数，参见 [Animator 参数](/avatars/animator-parameters/)。Lua 可以通过 `Player.Core` 读取它们，参见 [PlayerAPI](/lua/api/player-api#gesture-values)。
+`GestureLeftIdx` 和 `GestureRightIdx` 分别保存左右手手势值取最近整数后的结果，具体计算方式见 [Animator 参数](/avatars/animator-parameters/)。在 Lua 中，可通过 `Player.Core` 读取这两个值，参见 [PlayerAPI](/lua/api/player-api#gesture-values)。
 
-## 各设备的手势判定
+## 各设备的手势判定 [#per-device-behaviour]
 
-`CVRXRModule.Update_Gestures()` 根据手柄类型选用三套判定方式之一。
+`CVRXRModule.Update_Gestures()` 按手柄类型从以下三种规则中选择一种来判定手势。
 
 ```csharp
 case eXRControllerType.Index:
@@ -43,25 +43,25 @@ default:
     break;
 ```
 
-### 默认方式（Touch 类手柄）
+### 默认判定规则（Touch 类手柄） [#default-touch-style-controllers]
 
-除 Index、手部追踪、Vive 和 Mixed Reality 外，其他手柄都采用默认方式。游戏检查拇指是否接触（`Primary2DAxisTouch`、`PrimaryTouch` 或 `SecondaryTouch` 中任一项成立）、扳机是否有输入（`TriggerTouch` 或 `Trigger > 0`），以及握持键是否有输入（`GripTouch` 或 `Grip > 0`）。
+默认规则适用于 Index、手部追踪、Vive 和 Windows Mixed Reality 以外的输入设备。游戏根据三类输入的组合判定手势。拇指接触以 `Primary2DAxisTouch`、`PrimaryTouch` 或 `SecondaryTouch` 任一项成立为准，扳机和握持输入则分别在 `TriggerTouch` 或 `Trigger > 0`、`GripTouch` 或 `Grip > 0` 时生效。
 
-| 拇指接触 | 扳机 | 握持键 | 手势 |
+| 拇指接触 | 扳机输入 | 握持输入 | 手势 |
 | --- | --- | --- | --- |
 | 否 | 否 | 否 | `-1` 张开手掌 |
-| 是 | 是 | 是 | 握拳，力度随握持键的输入值变化 |
-| 否 | 是 | `> 0.5` | `2` 竖拇指 |
-| 否 | 否 | `> 0.5` | `3` 比手枪 |
-| 是 | 否 | `> 0.5` | `4` 伸食指 |
-| 是 | 否 | 否 | `5` 比 V 字 |
+| 是 | 是 | 是 | 握拳，力度随握持轴的值连续变化 |
+| 否 | 是 | `> 0.5` | `2` 竖起拇指 |
+| 否 | 否 | `> 0.5` | `3` 手枪手势 |
+| 是 | 否 | `> 0.5` | `4` 伸出食指 |
+| 是 | 否 | 否 | `5` V 字手势 |
 | 是 | `> 0.5` | 否 | `6` 摇滚手势 |
 
-其他组合都得到 `0`。连续握拳需要三种输入同时有效，握拳力度取决于握持轴的值。
+其余组合均返回 `0`。只有三种输入同时有效时，才会得到力度连续变化的握拳手势，此时以握持轴的值确定力度，扳机仅参与判定。
 
-### Vive 和 Windows Mixed Reality
+### Vive 和 Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
-游戏将触控板输入（`Primary2DAxis`，按住表情动作覆盖键时取覆盖输入）读成角度，按拇指所在的扇区判定手势。在 `VrViveGestureDeadZone` 范围内，握拳力度随扳机值变化。如果没按下触控板，且握持键的输入值超过 `0.5`，就会得到 `-1`。
+游戏将触控板输入（`Primary2DAxis`，按住表情动作覆盖键时取覆盖输入）换算为角度，再按拇指所在的扇区判定手势。落在 `VrViveGestureDeadZone` 死区内时，扳机输入决定连续变化的握拳力度。如果未按下触控板且握持轴的值超过 `0.5`，手势值为 `-1`。
 
 | 触控板扇区 | 左手 | 右手 |
 | --- | --- | --- |
@@ -70,36 +70,36 @@ default:
 | `(324°, 360°]` 和 `[0°, 36°]` | `4` | `4` |
 | `(36°, 108°]` | `5` | `2` |
 | `(108°, 180°]` | `6` | `3` |
-| 在死区内，未按下触控板 | 扳机值 | 扳机值 |
-| 握持键 `> 0.5`，未按下触控板 | `-1` | `-1` |
+| 位于死区内，未按下触控板 | 扳机输入值 | 扳机输入值 |
+| 握持轴 `> 0.5`，未按下触控板 | `-1` | `-1` |
 
-### Index 和 XR 手部追踪
+### Index 和 XR 手部追踪 [#index-and-xr-hand-tracking]
 
-`Update_Gestures_Index` 将五根手指归一化后的弯曲度与两个阈值比较。低于 `VrIndexLowerBound` 的手指记为低，达到或超过 `VrIndexUpperBound` 的手指记为高。
+`Update_Gestures_Index` 分别比较五根手指归一化后的弯曲度。低于 `VrIndexLowerBound` 时记为低，达到或超过 `VrIndexUpperBound` 时记为高。
 
 | 拇指 | 食指 | 中指 | 无名指 | 小指 | 手势 |
 | --- | --- | --- | --- | --- | --- |
 | 低 | 低 | 低 | 低 | 低 | `-1` 张开手掌 |
-| 任一手指为高 | | | | | 如果不匹配下方任何一行，取扳机值作为握拳力度 |
-| 低 | 高 | 高 | 高 | 高 | `2` 竖拇指 |
-| 低 | 低 | 高 | 高 | 高 | `3` 比手枪 |
-| 高 | 低 | 高 | 高 | 高 | `4` 伸食指 |
-| 高 | 低 | 低 | 高 | 高 | `5` 比 V 字 |
+| 任一手指为高 | | | | | 下方各行均不匹配时，握拳力度取扳机输入值 |
+| 低 | 高 | 高 | 高 | 高 | `2` 竖起拇指 |
+| 低 | 低 | 高 | 高 | 高 | `3` 手枪手势 |
+| 高 | 低 | 高 | 高 | 高 | `4` 伸出食指 |
+| 高 | 低 | 低 | 高 | 高 | `5` V 字手势 |
 | 高 | 高 | 低 | 高 | 高 | `6` |
 | 高 | 低于上限 | 达到或超过下限 | 高 | 低于上限 | `6` 摇滚手势 |
 
-游戏将结果存入 `GestureRaw`。使用 Index 手柄时，只要开启骨骼追踪开关或启用根据手指追踪推断手势，手势就会采用这个值。使用 XR 手部追踪时，只有开启骨骼追踪开关且手未在与按钮交互，才会采用 `GestureRaw`。
+游戏将判定结果存入 `GestureRaw`。使用 Index 手柄时，只要打开骨骼追踪开关，或启用根据手指追踪推断手势的功能，游戏就会采用该值。使用 XR 手部追踪时，则只有在骨骼追踪开关已打开且手未与按钮交互的情况下，游戏才会采用 `GestureRaw`。
 
-## 被屏蔽的角色
+## 屏蔽状态下的 avatar 手势映射 [#blocked-avatars]
 
-角色被屏蔽时，`CVRBlockedAvatarController` 会显示一个有七个 Blend Shape 的手部网格，并用 `GestureLeft` 和 `GestureRight` 驱动它。各手势值会按下表映射到 Blend Shape 索引。
+avatar 被屏蔽时，`CVRBlockedAvatarController` 会显示一个带有 7 个 Blend Shape 的手部网格。组件先按下表将 `GestureLeft` 和 `GestureRight` 的手势值换算为 Blend Shape 索引，再用对应的 Blend Shape 驱动手部网格。
 
 | 手势 | Blend Shape 索引 |
 | --- | --- |
 | `-1` 张开手掌 | `0` |
-| `4` 伸食指 | `1` |
-| `3` 比手枪 | `2` |
-| `5` 比 V 字 | `3` |
-| 其他非零值（如连续握拳的值） | `4` |
-| `2` 竖拇指 | `5` |
+| `4` 伸出食指 | `1` |
+| `3` 手枪手势 | `2` |
+| `5` V 字手势 | `3` |
+| 其余非零值（例如表示握拳力度的值） | `4` |
+| `2` 竖起拇指 | `5` |
 | `6` 摇滚手势 | `6` |

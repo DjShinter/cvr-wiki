@@ -1,69 +1,69 @@
 ---
 title: "CVR Texture Property Parser"
-description: "Nagbabasa ng isang color channel ng isang pixel sa render texture at isinusulat ang itinugmang value sa property ng ibang component."
+description: "Binabasa ang isang channel ng kulay ng pixel sa render texture, itinutugma ang value sa bagong range at isinusulat ang resulta sa property ng ibang component."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
 sourceHash: "b05cec57e3b2"
 ---
 
-Sa Texture Property Parser, puwede mong kontrolin ang mga value ng component gamit ang render texture. Binabasa nito ang isang color channel ng isang pixel, itinutugma ang value mula `0`-`1` sa range na may minimum at maximum, at isinusulat ang resulta sa isang public field o property ng anumang component. Isang pixel at isang target ang sakop ng bawat task sa listahan.
+Ginagamit ng CVR Texture Property Parser ang render texture bilang source ng mga value para sa ibang component. Binabasa nito ang isang channel ng kulay ng pixel, itinutugma ang value mula sa `0`-`1` sa range na may itinakdang minimum at maximum, saka isinusulat ang resulta sa isang public field o property ng anumang component. Tig-isang pixel at target ang sakop ng bawat task sa listahan.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Makikita mo ito sa Add Component menu bilang ChilloutVR/Texture Property Parser. Sa mga avatar at prop, kabilang ito sa kategoryang `Cameras` na puwedeng alisin. Kaya puwede itong matanggal kasama ng mga camera kapag sinala ng content filter ng tumitingin.
+Nakalista ang component bilang ChilloutVR/Texture Property Parser sa Add Component menu. Sa mga avatar at prop, kabilang ito sa kategoryang `Cameras`, kaya puwede itong alisin ng content filter ng manlalarong nakakakita sa naturang content, kasama ng mga camera.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `textureType` | `TextureType` | `LocalTexture` | Binabasa ng `LocalTexture` (`0`) ang `texture`. Binabasa naman ng `GlobalTexture` (`1`) ang global texture na may pangalang `globalTextureName`. |
-| `texture` | `RenderTexture` | | Texture na babasahin gamit ang `LocalTexture`. |
-| `globalTextureName` | `string` | walang laman | Pangalan ng global texture, gaya ng itinatakda ng [CVR Global Shader Updater](cvr-global-shader-updater). Dapat render texture ang matukoy gamit ang pangalang ito. |
-| `tasks` | `List<CVRTexturePropertyParserTask>` | walang laman | Listahan ng mga babasahin at susulatan. |
+| `textureType` | `TextureType` | `LocalTexture` | Sa `LocalTexture` (`0`), `texture` ang binabasa. Sa `GlobalTexture` (`1`), binabasa ang global na texture na tinutukoy ng `globalTextureName`. |
+| `texture` | `RenderTexture` | | Texture na pinagmumulan ng value sa mode na `LocalTexture`. |
+| `globalTextureName` | `string` | walang laman | Pangalan ng global na texture, gaya ng texture na itinakda ng [CVR Global Shader Updater](cvr-global-shader-updater). Kailangang render texture ang tinutukoy ng pangalan. |
+| `tasks` | `List<CVRTexturePropertyParserTask>` | walang laman | Mga task na tumutukoy sa babasahing pixel at pagsusulatan ng value. |
 
-### Mga field ng task
+### Mga field ng task [#task-fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `x`, `y` | `int` | `0` | Mga coordinate ng pixel. Ang `(0, 0)` ang pixel sa ibabang kaliwang sulok. |
+| `x`, `y` | `int` | `0` | Mga coordinate ng pixel. Nasa ibabang kaliwang sulok ang pixel na `(0, 0)`. |
 | `channel` | `Channel` | `r` | `r`, `g`, `b` o `a`. |
-| `minValue` | `float` | `0` | Value na isinusulat kapag `0` ang channel. |
-| `maxValue` | `float` | `1` | Value na isinusulat kapag `1` ang channel. |
-| `target` | `GameObject` | | GameObject na may hawak ng component. |
-| `component` | `Component` | | Component na susulatan. Nakalista sa Inspector ang lahat ng component sa `target`. |
-| `propertyName` | `string` | walang laman | Public field o public property na puwedeng sulatan. |
+| `minValue` | `float` | `0` | Isinusulat ang value na ito kung `0` ang value ng channel. |
+| `maxValue` | `float` | `1` | Isinusulat ang value na ito kung `1` ang value ng channel. |
+| `target` | `GameObject` | | GameObject na kinalalagyan ng component. |
+| `component` | `Component` | | Component na pagsusulatan ng value. Ipinapakita ng Inspector ang lahat ng component sa `target`. |
+| `propertyName` | `string` | walang laman | Pangalan ng public field o ng public property na puwedeng sulatan. |
 | `typeIndex` | `int` | `0` | Type ng property na tinutukoy ng laro sa `Start`. |
-| `targetIndex` | `int` | `0` | Bahagi ng vector o kulay na susulatan. |
+| `targetIndex` | `int` | `0` | Tinutukoy kung saang bahagi ng vector o kulay isusulat ang value. |
 
-## Mga sinusuportahang type ng property
+## Mga sinusuportahang type ng property [#supported-property-types]
 
-Bago magsulat, nililimitahan muna ang value ng channel sa `0` hanggang `1`, saka ito itinutugma sa pagitan ng `minValue` at `maxValue`. Wala nang karagdagang limitasyon sa pagtutugma, kaya puwede mong gawing mas mataas ang `minValue` kaysa sa `maxValue` para baligtarin ang takbo ng value.
+Bago isulat ang value ng channel, nililimitahan muna ito sa `0` hanggang `1` at saka itinutugma sa pagitan ng `minValue` at `maxValue`. Walang karagdagang limitasyon sa pagtutugma, kaya puwedeng mas mataas ang `minValue` kaysa sa `maxValue` upang bumaba ang resulta habang tumataas ang value ng channel.
 
-| Type | `targetIndex` | Paano isinusulat ang value |
+| Uri | `targetIndex` | Pagsulat ng value |
 | --- | --- | --- |
-| `float` | | Direktang isinusulat ang value. |
-| `int` | | Kino-convert ang value sa `int` bago isulat. |
-| `bool` | | `true` kapag `0.5` o mas mataas ang value. |
-| `Vector2` | `0` hanggang `1` | Sinusulatan ang X o Y. Nananatili ang value ng ibang bahagi. |
-| `Vector3` | `0` hanggang `2` | Sinusulatan ang X, Y o Z. |
-| `Vector4` | `0` hanggang `3` | Sinusulatan ang X, Y, Z o W. |
-| `Color` | `0` hanggang `3` | Sinusulatan ang R, G, B o A. |
+| `float` | | Isinusulat ang value nang direkta. |
+| `int` | | Isinusulat ang value matapos itong i-cast sa `int`. |
+| `bool` | | Isinusulat ang `true` kung `0.5` o mas mataas ang value. |
+| `Vector2` | `0` hanggang `1` | Sa X o Y isinusulat ang value habang nananatili ang value ng kabilang bahagi. |
+| `Vector3` | `0` hanggang `2` | Sa X, Y o Z isinusulat ang value. |
+| `Vector4` | `0` hanggang `3` | Sa X, Y, Z o W isinusulat ang value. |
+| `Color` | `0` hanggang `3` | Sa R, G, B o A isinusulat ang value. |
 
-:::tip[Animator parameters]
-Para kontrolin ang mga parameter ng Animator, ituro ang task sa parameter ng [CVR Animator Driver](cvr-animator-driver).
+:::tip[Mga parameter ng Animator]
+Para magtakda ng value sa parameter ng Animator, gamitin bilang target ng task ang parameter ng [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa `Start`, hinahanap ng bawat task ang `propertyName` sa component nito. Inuuna nito ang mga public instance field bago ang mga public property na puwedeng sulatan. Walang ginagawa ang task kung nawawala ang component, o kung nasa prefab na wala pang instance ang target o ang component.
+Sa `Start`, hinahanap ng bawat task ang `propertyName` sa component nito at inuuna ang paghahanap sa mga public instance field bago ang mga public property na puwedeng sulatan. Nilalaktawan ang task kung wala ang component o kung bahagi ng prefab na wala pang instance ang target o component.
 
-Ang texture parser manager ng laro ang nagbabasa ng texture mula sa GPU nang asynchronous (`AsyncGPUReadback`). Iisa lang ang readback kada texture kahit maraming parser ang gumagamit nito, kaya dumarating ang mga value pagkalipas ng isa o higit pang frame mula nang magbago ang texture. Sa mga system na walang suporta para sa asynchronous readback, gumagamit ang manager ng synchronous na kopya sa pamamagitan ng `ReadPixels`.
+Ang texture parser manager ng laro ang kumukuha ng data ng texture mula sa GPU nang asynchronous (`AsyncGPUReadback`). Iisang readback kada texture ang ginagamit ng lahat ng parser na bumabasa rito, kaya lumilipas ang isa o higit pang frame mula sa pagbabago ng texture bago makuha ang mga value. Kung walang suporta ang system para sa asynchronous readback, kinokopya ng manager ang texture nang synchronous gamit ang `ReadPixels`.
 
-Sa mode na `GlobalTexture`, hinahanap ulit ng manager ang global texture tuwing nagbabago ito. Para magpalit ng texture habang tumatakbo ang laro, tawagin ang `SwapTexture(RenderTexture)`.
+Sa mode na `GlobalTexture`, hinahanap muli ng manager ang global na texture tuwing nagbabago ito. Para magpalit ng texture sa runtime, tawagin ang `SwapTexture(RenderTexture)`.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Karaniwang ipinapares ang parser sa [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Tingnan din ang [CVR Global Material Property Updater](cvr-global-material-property-updater).
+Karaniwang ginagamit ang parser kasama ng [CVR Global Shader Updater](cvr-global-shader-updater) o [CVR Animator Driver](cvr-animator-driver). Tingnan din ang [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang code na tinutukoy sa page na ito ay `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` at `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` sa `Assembly-CSharp.dll`.
+Tinatalakay rito ang `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` at `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` sa `Assembly-CSharp.dll`.

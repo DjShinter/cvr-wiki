@@ -1,44 +1,44 @@
 ---
 title: "CVR Distance LOD"
-description: "Aktiverar eller inaktiverar spelobjekt beroende på avståndet till den lokala spelaren."
+description: "Aktiverar och inaktiverar GameObject beroende på avståndet till den lokala spelaren."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD aktiverar spelobjekt när den lokala spelaren befinner sig inom ett visst avståndsintervall och inaktiverar dem utanför intervallet. Lägg upp en grupp per spelobjekt och ange ett minsta och ett största avstånd för varje grupp.
+CVR Distance LOD håller ett GameObject aktivt när den lokala spelaren befinner sig inom ett angivet avståndsintervall och inaktiverar det utanför intervallet. Varje objekt konfigureras i en egen grupp med ett minsta och ett största avstånd.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |--------------|-----------------------------|---------|-------------|
-| `distance3D` | `bool` | `false` | När fältet är på mäts avståndet i 3D. När det är av projiceras båda positionerna på planet vinkelrätt mot den lokala spelarens uppåtriktade vektor. Avståndet mäts sedan i planet, så höjdskillnader inte räknas med. |
-| `Groups` | `List<CVRDistanceLodGroup>` | tom | Avståndsintervall. |
+| `distance3D` | `bool` | `false` | När fältet är aktiverat mäts hela avståndet i 3D. Annars projiceras båda positionerna på ett plan vinkelrätt mot den lokala spelarens uppåtriktade vektor, så att avståndet mäts i 2D utan hänsyn till höjdskillnader. |
+| `Groups` | `List<CVRDistanceLodGroup>` | tom | Grupper med avståndsintervall. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Namn | Typ | Beskrivning |
 |---------------|--------------|-------------|
-| `GameObject` | `GameObject` | Objektet som ska aktiveras eller inaktiveras. Tomma poster hoppas över. |
-| `MinDistance` | `float` | Intervallets nedre gräns. |
-| `MaxDistance` | `float` | Intervallets övre gräns. |
+| `GameObject` | `GameObject` | Objekt vars aktiva tillstånd styrs av intervallet. Poster utan objekt hoppas över. |
+| `MinDistance` | `float` | Minsta avstånd i intervallet. |
+| `MaxDistance` | `float` | Största avstånd i intervallet. |
 
-Gruppens spelobjekt är aktivt när det uppmätta avståndet är `>= MinDistance` och `<= MaxDistance`. Utanför intervallet är det inaktivt. Grupperna kontrolleras var för sig, så intervallen kan överlappa eller ha luckor mellan sig.
+Gruppens GameObject är aktivt om det uppmätta avståndet är `>= MinDistance` och `<= MaxDistance`, annars är det inaktivt. Eftersom varje grupp kontrolleras för sig kan intervallen överlappa eller lämna luckor.
 
-## Uppdateringsintervall
+## Uppdateringsintervall [#update-cadence]
 
-Avståndet kontrolleras en gång vid `Start`, sedan en gång i sekunden via spelets schemaläggare så länge komponenten är aktiverad, och dessutom varje gång den lokala spelaren teleporterar sig. När du går över en intervallgräns kan det därför dröja upp till en sekund innan ändringen syns.
+Komponenten kontrollerar avståndet vid `Start` och sedan en gång i sekunden via spelets schemaläggare så länge komponenten är aktiverad. En kontroll görs också varje gång den lokala spelaren teleporterar sig. När spelaren går över en intervallgräns kan det därför dröja upp till en sekund innan ändringen syns.
 
-## Gizmos
+## Gizmos [#gizmos]
 
-När du markerar objektet ritar komponenten en sfär i trådmodell med radien `MaxDistance` för varje grupp. De tre första grupperna visas i grönt, gult respektive rött. Från och med den fjärde är sfärerna vita. När `distance3D` är av visas cirklar i stället för sfärer.
+När objektet är markerat ritar komponenten en sfär i trådmodell med radien `MaxDistance` för varje grupp. De tre första visas i grönt, gult respektive rött och från den fjärde gruppen är sfärerna vita. När `distance3D` är avstängt plattas sfärerna ut till cirklar.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Distance Constrain](cvr-distance-constrain) och [CVR Movement Parent](cvr-movement-parent).
+[CVR Distance Constrain](cvr-distance-constrain) och [CVR Movement Parent](cvr-movement-parent).
 
-## Källa
+## Källa [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` i `Assembly-CSharp.dll`, med grupptypen `ABI.CCK.Components.CVRDistanceLodGroup` i samma assembly.
+Komponenten `ABI.CCK.Components.CVRDistanceLod` finns i `Assembly-CSharp.dll`, där även grupptypen `ABI.CCK.Components.CVRDistanceLodGroup` ingår.

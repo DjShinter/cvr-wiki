@@ -1,16 +1,16 @@
 ---
-title: "Gesichtstracking per OSC"
-description: "Wie OSC-Parameter sowohl in den Animator als auch in den Puffer fürs Gesichtstracking gelangen und welche Unified-Expressions-Parameter die OSC-Module von CVR für Augen, Brauen, Mund, Kiefer und Zunge erkennen."
+title: "Face-Tracking per OSC"
+description: "Verarbeitung von OSC-Parametern im Animator und im Puffer für das Face-Tracking sowie alle von den OSC-Modulen erkannten Unified-Expressions-Parameter für Augen, Brauen, Mund, Kiefer und Zunge."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Jeder OSC-Float, den du an `/avatar/parameters/<Name>` schickst, landet in zwei Warteschlangen. Die eine ist für die Animator-Parameter des Avatars, die andere fürs Gesichtstracking. Wenn das OSC-Modul fürs Augen- oder Mundtracking aktiv ist, steuern die hier aufgeführten Namen das Gesichtstracking auch dann, wenn dein Animator sie nicht deklariert. OSC-Werte vom Typ `int` oder `bool` aktualisieren nur den Animator-Parameter. Empfangen die OSC-Module für Augen und Mund 5 s lang keinen erkannten Parameter, melden sie keine Daten mehr.
+Jeder über OSC an `/avatar/parameters/<Name>` gesendete Float-Wert wird in zwei Warteschlangen eingereiht, eine für die Animator-Parameter des Avatars und eine für die Parameter des Face-Trackings. Ist das jeweilige OSC-Modul für Augen oder Mund als Face-Tracking-Modul aktiv, verarbeitet es die unten aufgeführten Parameter auch dann, wenn sie im Animator nicht deklariert sind. OSC-Werte vom Typ `int` oder `bool` erreichen nur den Animator. Sobald eines der beiden OSC-Module 5 s lang keinen ihm bekannten Parameter empfangen hat, meldet es keine Daten mehr.
 
-## Wie die Werte in beide Warteschlangen gelangen
+## Warteschlangen für Animator und Face-Tracking [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` wertet die Adresse und den Typ des Werts aus.
+`OSCAvatarModule.HandleIncoming` wertet die OSC-Adresse und den Datentyp aus, um den Wert den passenden Warteschlangen zuzuordnen.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,37 +28,37 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-Für den Hash der Gesichtstracking-Nutzdaten zählt nur der letzte durch `/` getrennte Abschnitt des Pfads.
+Der Hash in den Nutzdaten für das Face-Tracking wird aus dem letzten durch `/` getrennten Abschnitt des Pfads gebildet.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-`/avatar/parameters/EyeLidRight` und `/avatar/parameters/v2/EyeLidRight` ergeben daher denselben Hash fürs Gesichtstracking. Die Warteschlange für den Animator verwendet den ganzen Teilpfad (`v2/EyeLidRight`) als Parameternamen. Namen mit Präfix im VRC-Stil kommen sich also mit Namen ohne Präfix nicht in die Quere. Soll die Variante mit Präfix auch im Animator ankommen, muss der Parameter am Avatar genauso heißen, etwa `v2/Foo`.
+Für das Face-Tracking ergibt sich bei `/avatar/parameters/EyeLidRight` und `/avatar/parameters/v2/EyeLidRight` daher derselbe Hash. Die Warteschlange für den Animator übernimmt den vollständigen Namen aus dem Teilpfad (`v2/EyeLidRight`). Ein Name mit VRC-Präfix kann dadurch keinen Animator-Parameter ohne Präfix setzen. Er trifft nur dann auf einen Parameter im Animator Controller des Avatars, wenn dort der vollständige Name mit Präfix deklariert ist, etwa `v2/Foo`.
 
-Der Schreibzugriff auf den Animator läuft immer über `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. Details findest du unter [Parameter-Schreibzugriffe](/avatars/parameter-setters/).
+Der Animator-Parameter wird stets über `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)` gesetzt. Dieser Aufruf ist unter [Schreibzugriffe auf Avatar-Parameter](/avatars/parameter-setters/) beschrieben.
 
-## Parameter für Augen und Brauen
+## Parameter für Augen und Brauen [#eye-and-brow-parameters]
 
-Das OSC-Modul fürs Augentracking (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) erkennt diese Namen.
+Das OSC-Modul für Eye-Tracking (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) erkennt die folgenden Parameternamen.
 
 | Parameter | Wirkung |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Blickrichtung pro Auge, `-1` bis `1`. Das Modul führt die Werte zu einem Blickpunkt zusammen und verteilt sie je nach Vorzeichen auf die Ausdrücke für den Blick nach links, rechts, oben und unten. |
-| `EyeLidRight`, `EyeLidLeft` | Der Wert fürs Blinzeln ist `InverseLerp(0.75, 0, value)` (bei `0` ganz geschlossen), der Wert fürs Aufreißen des Auges ist `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | Zusammenkneifen der Augen. Das Modul übernimmt den Wert unverändert. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Pupillengröße pro Auge. Das Modul merkt sich den kleinsten und größten empfangenen Wert. Werte oberhalb der Mitte erweitern die Pupille, Werte darunter verengen sie. |
-| `BrowPinchRight`, `BrowPinchLeft` | Brauen zusammenziehen. |
-| `BrowLowererRight`, `BrowLowererLeft` | Brauen senken. |
-| `BrowInnerUpRight`, `BrowInnerUpLeft` | Innere Brauenpartie heben. |
-| `BrowOuterUpRight`, `BrowOuterUpLeft` | Äußere Brauenpartie heben. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Blickrichtung für jedes Auge im Bereich von `-1` bis `1`. Die Werte werden zu einem gemeinsamen Blickpunkt zusammengeführt und je nach Vorzeichen den Ausdrücken für den Blick nach links, rechts, oben oder unten zugeordnet. |
+| `EyeLidRight`, `EyeLidLeft` | `InverseLerp(0.75, 0, value)` steuert das Blinzeln (bei einem Eingabewert von `0` ist das Auge ganz geschlossen). `InverseLerp(0.75, 1, value)` steuert das weite Öffnen des Auges. |
+| `EyeSquintRight`, `EyeSquintLeft` | Zusammengekniffenes Auge, der Wert wird unverändert übernommen. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Pupillengröße für jedes Auge. Das Modul erfasst den kleinsten und größten bisher empfangenen Wert. Oberhalb der Mitte dieses Bereichs wird die Pupille erweitert, unterhalb wird sie verengt. |
+| `BrowPinchRight`, `BrowPinchLeft` | Zusammenziehen der Augenbrauen. |
+| `BrowLowererRight`, `BrowLowererLeft` | Senken der Augenbrauen. |
+| `BrowInnerUpRight`, `BrowInnerUpLeft` | Anheben der inneren Brauenpartie. |
+| `BrowOuterUpRight`, `BrowOuterUpLeft` | Anheben der äußeren Brauenpartie. |
 
-`PupilDiameterRight` und `PupilDiameterLeft` ersetzen den einzelnen Parameter `PupilDilation` aus älteren Builds. Da das Modul den Wertebereich erst zur Laufzeit ermittelt, können die ersten Werte nach dem Start ungleichmäßig abgebildet werden.
+`PupilDiameterRight` und `PupilDiameterLeft` ersetzen den gemeinsamen Parameter `PupilDilation` aus älteren Spiel-Builds. Weil das Modul den Wertebereich erst aus den empfangenen Daten ermittelt, kann es die Werte kurz nach dem Start noch ungleichmäßig auf Pupillenerweiterung und -verengung abbilden.
 
-## Mund, Kiefer und Zunge (Unified Expressions)
+## Mund, Kiefer und Zunge (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-Das OSC-Modul fürs Mundtracking (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) ordnet jedem Namen aus Unified Expressions v2 einen Mundausdruck zu. Es erkennt die folgenden Namen.
+Das OSC-Modul für den Mund (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) ordnet jedem der folgenden Namen aus Unified Expressions v2 einen Ausdruck für den Mund zu.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,31 +91,35 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` und `NeckFlexLeft` sind im aktuellen Build neu.
+Mit dem aktuellen Spiel-Build sind `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` und `NeckFlexLeft` hinzugekommen.
 
-### Bipolare Mundparameter
+### Bipolare Mundparameter [#bipolar-mouth-parameters]
 
-Bei einigen Parametern kommt ein einzelner Float mit Vorzeichen an. Das Modul schreibt ihn je nach Vorzeichen in einen von zwei Slots für Unified Expressions.
+Einige Parameter liefern jeweils einen einzelnen Float-Wert mit Vorzeichen. Anhand des Vorzeichens bestimmt das Modul, welchen der beiden zugehörigen Ausdrücke aus Unified Expressions der Wert steuert.
 
-| Parameter | Wirkung bei positivem Wert | Wirkung bei negativem Wert |
+| Parameter | Ausdruck für positive Werte | Ausdruck für negative Werte |
 |-----------|-----------------------|-----------------------|
-| `CheekPuffSuckRight` | rechte Wange aufblasen | rechte Wange einziehen |
-| `CheekPuffSuckLeft` | linke Wange aufblasen | linke Wange einziehen |
+| `CheekPuffSuckRight` | Aufgeblasene rechte Wange | Eingezogene rechte Wange |
+| `CheekPuffSuckLeft` | Aufgeblasene linke Wange | Eingezogene linke Wange |
 | `JawX` | Kiefer nach rechts | Kiefer nach links |
-| `JawZ` | Kiefer nach vorne | Kiefer nach hinten |
+| `JawZ` | Kiefer nach vorn | Kiefer nach hinten |
 | `MouthUpperX` | Oberlippe nach rechts | Oberlippe nach links |
 | `MouthLowerX` | Unterlippe nach rechts | Unterlippe nach links |
 | `TongueX` | Zunge nach rechts | Zunge nach links |
 | `TongueY` | Zunge nach oben | Zunge nach unten |
-| `TongueArchY` | Zunge nach oben wölben | Zunge nach unten wölben |
-| `TongueShape` | positive Zungenform | negative Zungenform |
+| `TongueArchY` | Nach oben gewölbte Zunge | Nach unten gewölbte Zunge |
+| `TongueShape` | Positiver Anteil der Zungenform | Negativer Anteil der Zungenform |
 
-Der Animator-Parameter erhält weiter den unveränderten Float samt Vorzeichen. Nur das Gesichtstracking teilt den Wert nach Vorzeichen auf.
+Die Zuordnung anhand des Vorzeichens gilt nur für das Face-Tracking. Der Animator übernimmt den Float-Wert einschließlich Vorzeichen unverändert.
 
-## Zeitüberschreitung
+## Zeitlimit für den Datenempfang [#timeout]
 
-Beide Module merken sich, wann sie zuletzt einen erkannten Parameter empfangen haben. Bleibt ein solcher Parameter 5 s lang aus, liefert `IsDataAvailable()` bis zum Eintreffen neuer Daten `false`. Solange der OSC-Server nicht läuft, liefert die Methode ebenfalls `false`.
+Beide Module speichern den Zeitpunkt, zu dem sie zuletzt einen ihnen bekannten Parameter empfangen haben. Bleibt ein solcher Parameter 5 s lang aus, gibt `IsDataAvailable()` bis zum nächsten Empfang `false` zurück. Bei ausgeschaltetem OSC-Server lautet der Rückgabewert ebenfalls `false`.
 
-## Über OSCQuery verfügbare Parameter
+## Über OSCQuery verfügbare Parameter [#oscquery-surface]
 
-Sobald ein OSC-Server gebunden ist, stellt `OSCAvatarModule.SetupOSCQuery` alle Parameter des Avatars unter `/avatar/parameters/...` bereit. Ist das OSC-Modul fürs Augentracking aktiv, kommen die Augenparameter mit dem Präfix `v2/` dazu (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` und weitere). Dasselbe gilt fürs Mundtracking. Diese Namen stehen selbst dann bereit, wenn der Animator des Avatars sie nicht deklariert. Ein externer OSCQuery-Client kann Gesichtstracking-Daten so über den üblichen Kanal `/avatar/parameters/` senden, ohne dass du für jeden Gesichtsausdruck einen Parameter anlegen musst.
+Sobald ein OSC-Server gebunden ist, veröffentlicht `OSCAvatarModule.SetupOSCQuery` sämtliche Parameter des Avatars unter `/avatar/parameters/...`. Ist für die Augen das OSC-Modul aktiv, ergänzt die Methode die Augenparameter mit dem Präfix `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` und weitere). Für das OSC-Modul für den Mund gilt dasselbe. Die Namen sind auch dann verfügbar, wenn der Animator des Avatars sie nicht deklariert. Ein externer OSCQuery-Client kann die Daten für das Face-Tracking daher über den üblichen Kanal `/avatar/parameters/` senden, ohne dass für jeden Gesichtsausdruck ein Animator-Parameter angelegt werden muss.
+
+:::note[Vorschau in public-nightly]
+Seit Build 27002562 (2026-11-29) kann das Spiel sämtliche Daten für das Face-Tracking auch als einzelne OSC-Nachricht unter `/tracking/face/v1` empfangen. Das einzige Argument muss ein Blob mit genau 102 Byte sein. Jedes Byte steht für einen Ausdruck aus Unified Expressions und bildet den Wertebereich von 0 bis 255 auf 0 bis 1 ab. Das OSC-Modul für die Augen liest die ersten 26 Byte, das Modul für den Mund die übrigen 76 Byte. Blobs anderer Länge werden ignoriert. OSCQuery führt außerdem `/avatar/name`, den Namen des aktuellen Avatars als schreibgeschützte Zeichenkette, und `/avatar/avatarfullfacetracking`, einen schreibgeschützten Bool-Wert. Dieser ist wahr, wenn der Avatar Face-Tracking unterstützt, kein synchronisierter Parameter einen Namen mit dem Präfix `v2/` trägt und ein OSC-Modul für Augen oder Mund aktiv ist. Eine sendende Anwendung kann anhand dieses Werts entscheiden, ob sie den Blob oder den Kanal `/avatar/parameters/` verwendet.
+:::

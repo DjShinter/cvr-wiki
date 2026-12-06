@@ -1,20 +1,20 @@
 ---
 title: "Prop: Tärningskast"
-description: En tärningsprop där spelaren som spawnade propen kastar tärningen och alla i instansen ser samma resultat.
+description: En prop där spelaren som spawnade tärningen kastar den och resultatet visas för alla i instansen.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
 sourceHash: "4611e5432470"
 ---
 
-Den här tärningspropen har ett valfritt antal sidor och visar hur du håller propens tillstånd synkroniserat för alla. Bara spelaren som spawnade propen kan kasta tärningen. Resultatet skickas med `Reliable` och övriga klienter godtar bara meddelanden från spelaren som spawnade propen. En klient som läser in propen senare frågar den spelaren vilket tal tärningen visar. Skriptet använder `WasmUtils.GetOwnerContext()` för att avgöra vem som spawnade propen.
+Tärningen är en prop med ställbart antal sidor och visar hur ett skript kan hålla propens tillstånd synkroniserat mellan klienterna. Endast spelaren som spawnade propen kan kasta tärningen. Skriptet skickar resultatet med `Reliable`, och övriga klienter godtar bara meddelanden från den spelaren. En klient som läser in propen senare begär det aktuella tärningsvärdet från samma spelare. Skriptet använder `WasmUtils.GetOwnerContext()` för att avgöra om den lokala spelaren spawnade propen.
 
-## Förbered scenen (propens rotobjekt)
+## Scenkonfiguration och propens rotobjekt [#scene-setup-prop-root]
 
-Du behöver ett GameObject som rotobjekt för propen, med en `DiceRoller`-komponent och ett barnobjekt med `TextMeshProUGUI` för `faceLabel`, som visar talet du slog. Du kan också lägga till ett TMP-fält för återkoppling i `statusLabel`.
+Propen behöver ett GameObject som rotobjekt med komponenten `DiceRoller`. Resultatet visas i ett barnobjekt med `TextMeshProUGUI` som kopplas till `faceLabel`. En extra TMP-komponent kan kopplas till `statusLabel` för återkoppling.
 
-Lägg till en `Button` vars `OnClick ()` anropar `Roll()`, eller en `CVRInteractable` som gör det via en `MethodCall`-operation. `Roll` är `public` och märkt med `[ExternallyVisible]`, vilket krävs för metoder som anropas via UnityEvent (se [Omkoppling av Unity-händelser](../../unity-events-rewiring.md)).
+En `Button` kan utlösa kastet genom att `OnClick ()` anropar `Roll()`. En `CVRInteractable` kan göra samma anrop med operationen `MethodCall`. Metoden `Roll` är `public` och märkt med `[ExternallyVisible]`, vilket krävs för anrop från en Unity-händelse. Kraven förklaras i [Omkoppling av Unity-händelser](../../unity-events-rewiring.md).
 
-## Centrala delar av koden
+## Kodens centrala delar [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +33,45 @@ private bool IsSpawner()
 }
 ```
 
-Det fullständiga namnet `UnityEngine.Random` används eftersom `using System;` också gör `System.Random` tillgängligt.
+Här skrivs `UnityEngine.Random` ut i sin helhet eftersom `using System;` även introducerar namnet `System.Random`.
 
-## Meddelandeprotokoll
+## Meddelandeprotokoll [#message-protocol]
 
-| Tagg | Namn | Från och till | Meddelandedata |
+| Tagg | Namn | Avsändare och mottagare | Meddelandedata |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | från spelaren som spawnade propen till alla eller till den som frågade | talet på tärningen som `int` |
-| 2 | `MSG_REQUEST` | från en annan spelare till den som spawnade propen | inga |
+| 1 | `MSG_RESULT` | Spelaren som spawnade propen skickar till alla eller bara till spelaren som begärde värdet | Tärningsvärdet som `int` |
+| 2 | `MSG_REQUEST` | En annan spelare skickar till den som spawnade propen | Inga |
 
-## Därför har spelaren som spawnade propen skrivrätt
+## Skrivrätt för spelaren som spawnade propen [#why-spawner-authoritative]
 
-Propen finns i scenen på varje klient som har läst in den, men bara spelaren som spawnade den ska ändra dess tillstånd. Om varje klient gjorde ett eget kast skulle spelarna se olika tal. När bara spelaren som spawnade propen kastar och sänder ut resultatet ser alla samma tal. Avsändarkontrollen hindrar andra spelare från att förfalska ett kast.
+Propen finns i scenen hos alla klienter som har läst in den, men bara spelaren som spawnade propen ska kunna ändra dess tillstånd. Om varje klient gjorde ett eget kast skulle spelarna se olika tal. När endast den spelaren kastar och sänder ut resultatet ser alla samma tal, och mottagarens avsändarkontroll hindrar andra spelare från att förfalska kast.
 
-## Synkronisera spelare som ansluter senare
+## Synkronisering för spelare som ansluter senare [#late-viewer-re-sync]
 
-När en spelare ansluter efter ett kast läser spelarens klient in propen senare än klienten som spawnade den. Utsändningen skedde alltså innan spelarens virtuella maskin (VM) fanns. I `Start` skickar den nya klienten `MSG_REQUEST` till nätverks-ID:t för spelaren som spawnade propen. Den spelarens klient svarar med `MSG_RESULT` adresserat bara till den som frågade. Eftersom begäran kommer från den nya klientens egen VM är den redo att ta emot svaret när den skickar frågan.
+När en spelare ansluter till instansen efter ett kast läser spelarens klient in propen efter klienten hos den som spawnade propen. Resultatet har då redan sänts ut innan den nya spelarens virtuella maskin (VM) fanns. För att den som kastade ska slippa avgöra när den nya klienten är redo begär den nya klienten värdet själv. I `Start` skickar klienten `MSG_REQUEST` till nätverks-ID:t för spelaren som spawnade propen, vars klient svarar med `MSG_RESULT` endast till avsändaren. Eftersom begäran kommer från den nya spelarens egen VM kan den komma fram först när samma VM kan ta emot svaret.
 
-## Tips och vanliga misstag
+## Tips och vanliga misstag [#tips-and-common-mistakes]
 
-Använd `WasmUtils.GetOwnerContext()` för att kontrollera om den lokala spelaren spawnade propen. Jämför sedan avsändaren av varje inkommande `MSG_RESULT` med värdet från `Prop.GetCurrentProp().GetSpawner()`. Om du hoppar över kontrollen för ett meddelande som ändrar tillståndet kan andra spelare ändra det. Validera också meddelandets data. Hanteraren avvisar tärningsvärden utanför `1..sides`. Använd sändningstypen `Reliable` för enskilda händelser som tärningskast. Spelaren utlöser kastet, så skicka ett meddelande per kast och undvik att skicka från varje `Update`. När du svarar på en begäran adresserar du svaret med `new short[] { sender.GetNetworkId() }` så att det bara går till den som frågade.
+Kontrollera med `WasmUtils.GetOwnerContext()` om den lokala spelaren spawnade propen och jämför avsändaren av varje inkommande `MSG_RESULT` med värdet från `Prop.GetCurrentProp().GetSpawner()`. Samma kontroll behövs för alla meddelanden som ändrar tillståndet, eftersom andra spelare annars kan ändra det. Validera också meddelandedata. Hanteraren kasserar tärningsvärden utanför `1..sides`. Sändningstypen `Reliable` passar enskilda händelser som tärningskast. Eftersom spelaren utlöser kastet räcker det med ett meddelande per kast i stället för en sändning vid varje `Update`. Adressera svaret med `new short[] { sender.GetNetworkId() }` så att det bara går till den som skickade begäran.
 
-`prop.Destroy()` kräver ägarkontexten `Self` och kastar därför ett undantag på övriga klienter. Bara den virtuella maskinen hos spelaren som spawnade propen får göra anropet.
+Endast den virtuella maskinen hos spelaren som spawnade propen får anropa `prop.Destroy()`, eftersom metoden kräver ägarkontexten `Self` och kastar ett undantag på övriga klienter.
 
-Håll koll på gränserna för `Random.Range`. Överlagringen för heltal inkluderar `min` och utesluter `max`, så `Random.Range(1, 7)` ger 1 till 6. Därför använder exemplet `sides + 1`.
+Överlagringen av `Random.Range` för heltal räknar med `min` men utesluter `max`. Det innebär att `Random.Range(1, 7)` ger värden från 1 till 6 och att exemplet därför använder `sides + 1` som övre gräns.
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
-Klistra in `DiceRoller.cs` i [Skriptvalideraren](../../validator.mdx) och välj kontexten **Prop**. Skriptet fungerar också under **World** eftersom det bara använder funktioner som finns i båda kontexterna.
+Klistra in `DiceRoller.cs` i [Skriptvalideraren](../../validator.mdx) med kontexten **Prop**. Eftersom skriptet saknar anrop som bara fungerar i världar blir det också godkänt i kontexten **World**.
 
-## Bygg vidare
+## Vidareutveckling [#extending-it]
 
-| Utbyggnad | Så gör du |
+| Funktion | Ändring |
 | --- | --- |
-| Kasta flera tärningar | Kasta N tärningar och skicka resultaten som en `byte[]`. `BufferWriter.Write(byte[])` lägger till längden åt dig. |
-| Tärning med fysik | Byt ut klickkastet mot en fysisk tärning och läs av sidan som ligger uppåt när tärningen stannat. |
-| Kastanimation | Växla talet på tärningen i 200 ms innan du visar resultatet. |
-| Kasthistorik | Spara de senaste 10 resultaten i en ringbuffert och visa dem i en separat etikett. |
+| Kast med flera tärningar | Kasta N tärningar och skicka resultaten i en `byte[]`. `BufferWriter.Write(byte[])` lägger till arrayens längd automatiskt. |
+| Tärning med fysik | Ersätt kastet via ett klick med en fysisk tärning och läs av den sida som ligger uppåt när tärningen har stannat. |
+| Kastanimation | Växla mellan tärningsvärden i textfältet i 200 ms innan resultatet visas. |
+| Kasthistorik | Behåll de tio senaste resultaten i en ringbuffert och visa dem i ett andra textfält. |
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 ```csharp
 using System;
@@ -186,6 +186,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Se även
+## Vidare läsning [#related]
 
-[Propkontexten](/wasm/examples/prop/) ger en överblick över vad du kan göra. I [Händelser](../../events.md#prop-events) hittar du prophändelsernas signaturer och i [Nätverk](../../networking.md) kan du läsa om `SendType` och adressering.
+[Propkontexten](/wasm/examples/prop/) ger en översikt över vad som är möjligt i propskript. Signaturerna för prophändelser finns i [Händelser](../../events.md#prop-events), medan [Nätverk](../../networking.md) beskriver `SendType` och hur meddelanden adresseras.

@@ -1,15 +1,15 @@
 ---
-title: "Eigen gebeurtenissen naar een script sturen"
-description: "Roep met CallGlobalFunction een globale functie in een ander Lua-script aan."
+title: "Eigen gebeurtenissen tussen scripts"
+description: "Een voorbeeld van hoe CallGlobalFunction een globale functie in een ander Lua-script aanroept."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Een script kan een functie in een ander script aanroepen. Koppel daarvoor de `CVRLuaClientBehaviour` van dat andere script in `BoundObjects` en roep daarop `CallGlobalFunction("Name", ...)` aan. In het ontvangende script volstaat een globale functie met die naam.
+Een script kan een functie in een ander script aanroepen via de `CVRLuaClientBehaviour` van het ontvangende script. Koppel die component in `BoundObjects` en roep daarop `CallGlobalFunction("Name", ...)` aan. In het ontvangende script volstaat een globale functie met de opgegeven naam.
 
-## Verzendend script
+## Verzendend script [#sending-script]
 
-Koppel de ontvangende scriptcomponent in Bound Objects van het verzendende script onder de naam `OtherScript`.
+Voeg in Bound Objects van het verzendende script de component van het ontvangende script toe als `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Ontvangend script
+## Ontvangend script [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Opmerkingen
+## Opmerkingen [#notes]
 
-Je kunt op deze manier alleen globale functies aanroepen. Declareer functies die andere scripts niet mogen aanroepen daarom als `local`. Namen van gebeurtenisfuncties zoals `Update` en `OnTriggerEnter` worden geweigerd.
+Declareer functies die alleen binnen het eigen script beschikbaar mogen zijn als `local`, want andere scripts kunnen op deze manier alleen globale functies aanroepen. Ook namen van gebeurtenisfuncties zoals `Update` of `OnTriggerEnter` worden bij zo’n aanroep geweigerd.
 
-Beide scripts draaien op dezelfde client. Andere spelers ontvangen niets. In [Lua Behaviour](../api/lua-behaviour) vind je de overige leden die je via een referentie naar de scriptcomponent kunt gebruiken.
+De aanroep blijft op de client waarop beide scripts draaien, zodat andere spelers niets ontvangen. [Lua-scriptinstantie](../api/lua-behaviour) geeft een overzicht van de overige API-elementen die via een referentie naar de scriptinstantie beschikbaar zijn.

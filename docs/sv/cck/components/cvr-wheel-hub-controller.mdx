@@ -1,112 +1,112 @@
 ---
 title: "CVR Wheel Hub Controller"
-description: "Omsätter fordonets gas-, broms- och styrsignaler till motormoment, bromsmoment och styrvinklar för flera CVR Wheel Controller-komponenter."
+description: "Tar emot insignaler för gas, broms och styrning och anger motormoment, bromsmoment och styrvinkel för flera CVR Wheel Controller-komponenter."
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
 sourceHash: "59521a06318b"
 ---
 
-Med CVR Wheel Hub Controller styr du hur fordonets hjul reagerar på gas, broms och styrning. Sätt komponenten på fordonets rotobjekt tillsammans med dess Rigidbody och lägg till fordonets [CVR Wheel Controller-komponenter](cvr-wheel-controller) i listan. Komponenten läser insignaler från sina egna fält eller från standardreglagen för bilkörning när någon sitter i förarsätet. Den fördelar sedan motormoment, bromsmoment och styrvinklar till hjulen. Du kan också aktivera differentialstyrning, som på en stridsvagn.
+CVR Wheel Hub Controller omvandlar fordonets insignaler till motormoment, bromsmoment och styrvinkel för varje hjul. Komponenten placeras på samma rotobjekt som fordonets Rigidbody, och fordonets [CVR Wheel Controller-komponenter](cvr-wheel-controller) anges i listan. Insignalerna hämtas antingen från komponentens egna fält eller från standardreglagen för bilkörning när en spelare sitter i förarsätet. Differentialstyrning kan väljas för till exempel stridsvagnar.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-## Koppla in komponenten
-
-| Namn | Typ | Beskrivning |
-| --- | --- | --- |
-| `rigidBody` | `Rigidbody` | Fordonets fysikkropp. Farten framåt är kroppens hastighetskomponent längs styrenhetens framåtaxel. |
-| `wheels` | `List<CVRWheelController>` | Hjulen som komponenten styr. Vid `Start` registrerar den sig hos varje hjul. |
-
-## Inställningar
-
-| Namn | Typ | Standardvärde | Beskrivning |
-| --- | --- | --- | --- |
-| `motorTorque` | `float` | `200` | Maximalt motormoment per hjul, skalat med `torqueCurve`. |
-| `brakeTorque` | `float` | `200` | Bromsmoment vid full bromssignal. |
-| `maxSpeedForward` | `float` | `20` | Teoretisk maxfart framåt i m/s. Bestämmer fartfaktorn. |
-| `maxSpeedReverse` | `float` | `20` | Teoretisk maxfart bakåt i m/s. |
-| `steeringRange` | `float` | `30` | Styrvinkel i grader vid stillastående. |
-| `steeringRangeAtMaxSpeed` | `float` | `10` | Styrvinkel vid maxfart. Fartfaktorn styr den linjära interpoleringen mellan vinklarna. |
-| `reverseForward` | `bool` | `false` | Använder lokal -Z som framåtriktning (den vita gizmo-pilen) för styrning och fartberäkning. |
-| `torqueCurve` | `AnimationCurve` | se nedan | Kurva för motormomentets multiplikator, avläst vid fartfaktorn (0 till 1). |
-
-Momentkurvan i CCK har som standard nyckelpunkterna (0, 0.25), (0.75, 1) och (1, 0). Det ger en fjärdedel av motormomentet från stillastående, fullt moment vid tre fjärdedelar av maxfarten och inget moment vid maxfart. Fartfaktorn som används för att läsa av kurvan är `|forwardSpeed|` delat med `maxSpeedForward` eller `maxSpeedReverse`, begränsat till intervallet 0 till 1.
-
-### Växellåda (endast CCK)
-
-Komponenten i CCK 4.0.2 serialiserar även `enableGearbox`, `gears` (varje `CVRWheelHubControllerGear` har `maxSpeed`, `torque`, `shiftUpRatio` = `0.8`, `shiftDownRatio` = `0.2`), `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) och `desiredGear`. I det aktuella bygget av spelet saknar `CVRWheelHubController` växellådsfält, så inställningarna har ännu ingen effekt i spelet.
-
-## Insignaler
+## Fordonskonfiguration [#setup]
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `inputAccelerate` | `float` | -1 till 1. Negativa värden får fordonet att backa. |
-| `inputBrake` | `float` | 0 till 1. |
-| `inputSteering` | `float` | -1 (vänster) till 1 (höger). |
-| `useDefaultCarControls` | `bool` | Läser standardreglagen för bilkörning när den lokala spelaren sitter i fordonets första förarsäte. Gas minus broms går till `inputAccelerate`, styrning till `inputSteering` och handbroms till `inputBrake`. |
+| `rigidBody` | `Rigidbody` | Fordonets fysikkropp, vars hastighet längs komponentens framåtaxel ger farten framåt. |
+| `wheels` | `List<CVRWheelController>` | Lista över hjulen som komponenten styr och registrerar sig hos vid `Start`. |
 
-Du kan också styra insignalerna utan säte via en animation, [CVR Interactable](cvr-interactable) eller ett WASM-skript som går via en Animator (se [Från ett WASM-skript](#from-a-wasm-script)).
-
-## Differentialstyrning
+## Inställningar [#config]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `useSkidSteering` | `bool` | `false` | Svänger genom att driva hjulen olika på vänster och höger sida. Styrbara hjul hålls rakt fram. |
-| `lowSkidSteeringSpeed` | `float` | `5` | Under den här farten blir styrningen mjukare, och sidofriktionen för varje hjul närmar sig värdet i dess `skidSteerSidewaysFriction`. |
-| `useBrakeTurning` | `bool` | `false` | Bromsar innerhjulen vid sväng under körning i stället för att driva dem bakåt. |
+| `motorTorque` | `float` | `200` | Högsta motormoment per hjul. Det faktiska momentet skalas med `torqueCurve`. |
+| `brakeTorque` | `float` | `200` | Bromsmoment vid maximalt bromspådrag. |
+| `maxSpeedForward` | `float` | `20` | Teoretisk maxfart framåt i m/s, som används för att bestämma fartfaktorn. |
+| `maxSpeedReverse` | `float` | `20` | Teoretisk maxfart vid backning, angiven i m/s. |
+| `steeringRange` | `float` | `30` | Styrvinkel i grader när fordonet står stilla. |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | Styrvinkel vid maxfart. Fartfaktorn används för linjär interpolering mellan styrvinkeln vid stillastående och den vid maxfart. |
+| `reverseForward` | `bool` | `false` | Räknar lokal -Z som framåt vid styrning och fartberäkning. Riktningen visas med den vita gizmo-pilen. |
+| `torqueCurve` | `AnimationCurve` | se nedan | Kurva som anger vilken faktor motormomentet multipliceras med vid en fartfaktor mellan 0 och 1. |
 
-Komponenten delar in hjulen i vänster och höger sida efter deras `isOnLeftSide`. Minsta bromssignal nollställer motormomentet och lägger fullt `brakeTorque` på alla hjul.
+CCK:s standardkurva för motormoment har nyckelpunkterna (0, 0.25), (0.75, 1) och (1, 0). Det ger en fjärdedel av motormomentet när fordonet står stilla, fullt moment vid tre fjärdedelar av maxfarten och inget moment vid maxfart. För att läsa av kurvan delas `|forwardSpeed|` med `maxSpeedForward` eller `maxSpeedReverse`, beroende på färdriktningen. Resultatet begränsas till intervallet 0 till 1 och används som fartfaktor.
 
-## Övriga inställningar
+### Växellåda (endast CCK) [#gearbox-cck-only]
+
+I CCK 4.0.2 serialiserar komponenten även `enableGearbox` och `gears`, där varje `CVRWheelHubControllerGear` innehåller `maxSpeed`, `torque`, `shiftUpRatio` med värdet `0.8` och `shiftDownRatio` med värdet `0.2`. Till växellådsfälten som serialiseras hör också `shiftTime` (`0.1`), `mirrorGearsToReverse`, `automaticShifting` (`true`) och `desiredGear`. I den aktuella spelbuilden saknar `CVRWheelHubController` fält för växellådan, så inställningarna har ännu ingen effekt i spelet.
+
+## Insignaler [#input]
+
+| Namn | Typ | Beskrivning |
+| --- | --- | --- |
+| `inputAccelerate` | `float` | Värde från -1 till 1, där negativa värden driver fordonet bakåt. |
+| `inputBrake` | `float` | Bromssignal från 0 till 1. |
+| `inputSteering` | `float` | Styrsignal från -1 för vänster till 1 för höger. |
+| `useDefaultCarControls` | `bool` | När den lokala spelaren sitter i fordonets första förarsäte läser komponenten standardreglagen för bilkörning. Då får `inputAccelerate` värdet för gas minus broms, `inputSteering` värdet för styrning och `inputBrake` värdet för handbromsen. |
+
+Utan förarsäte kan insignalerna styras från en animation, en [CVR Interactable](cvr-interactable) eller ett WASM-skript som skriver via en Animator-komponent. Se [Fordonsstyrning från WASM-skript](#from-a-wasm-script).
+
+## Differentialstyrning [#skid-steering]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `counterInputBrake` | `bool` | `false` | Gas i motsatt färdriktning bromsar när farten överstiger 0,1 m/s. |
-| `usePassiveBraking` | `bool` | `false` | Om det inte kommer några insignaler får hjul med broms momentet `passiveBrakingTorque * (1 - speedFactor)` (minst 1 %). |
-| `passiveBrakingTorque` | `float` | `200` | Moment för passiv bromsning. |
-| `debugWASDSteering` | `bool` | `false` | Kör med W, A, S, D och mellanslag i redigerarens Play-läge. Har ingen effekt i spelet. |
+| `useSkidSteering` | `bool` | `false` | Svänger fordonet genom att ge hjulen på vänster och höger sida olika drivning. Styrbara hjul hålls riktade rakt fram. |
+| `lowSkidSteeringSpeed` | `float` | `5` | Under den angivna farten mjukas styrningen upp samtidigt som varje hjuls sidofriktion gradvis närmar sig värdet i `skidSteerSidewaysFriction`. |
+| `useBrakeTurning` | `bool` | `false` | Vid sväng under körning bromsas innerhjulen i stället för att drivas bakåt. |
 
-## Vanlig styrning
+Komponenten använder `isOnLeftSide` för att avgöra vilken sida varje hjul tillhör. Så snart en bromssignal kommer in sätts motormomentet till noll och fullt `brakeTorque` läggs på samtliga hjul.
 
-När differentialstyrning är avstängd sätter komponenten följande värden vid varje fysiksteg.
+## Övriga inställningar [#extras]
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `counterInputBrake` | `bool` | `false` | När farten överstiger 0,1 m/s fungerar ett gaspådrag i motsatt färdriktning som bromsning i stället för acceleration. |
+| `usePassiveBraking` | `bool` | `false` | När alla insignaler är noll får hjul med broms momentet `passiveBrakingTorque * (1 - speedFactor)` (minst 1 %). |
+| `passiveBrakingTorque` | `float` | `200` | Vridmoment som ligger till grund för den passiva bromsningen. |
+| `debugWASDSteering` | `bool` | `false` | Körning med W, A, S, D och mellanslag är möjlig enbart i Unity-redigerarens Play Mode. Fältet har ingen effekt i spelet. |
+
+## Konventionell styrning [#normal-steering]
+
+Med differentialstyrningen avstängd beräknar komponenten värdena i tabellen för varje fysiksteg.
 
 | Hjul | Värde |
 | --- | --- |
 | Styrbart | `inputSteering * currentSteerRange * steerMultiplier` |
-| Drivet | `acceleration * torqueCurve(speedFactor) * motorTorque` vid gaspådrag |
-| Med broms | `inputBrake * brakeTorque` vid bromsning |
+| Med drivning | `acceleration * torqueCurve(speedFactor) * motorTorque` vid gaspådrag |
+| Med broms | `inputBrake * brakeTorque` vid bromspådrag |
 
-Utan insignaler är motormomentet och bromsmomentet noll om inte passiv bromsning är aktiv. Hjulen skickar genast vidare värdena till sina colliders.
+Om inga insignaler kommer in är både motor- och bromsmomentet noll, förutom när passiv bromsning används. Hjulens komponenter överför värdena direkt till respektive collider.
 
-## Metoder
+## Metoder [#methods]
 
 | Medlem | Beskrivning |
 | --- | --- |
-| `GetForwardSpeed()` | Senast uppmätta fart framåt i m/s (negativ vid backning). |
-| `GetSpeedFactor()` | Aktuell fartfaktor, 0 till 1. |
-| `GetGrounded()` | `true` om minst ett hjul har markkontakt. |
-| `TrySetControlSeat(seat)` | Anropas av ett säte som vill bli förarsäte. Det första sätet som anropar metoden får styra. |
-| `RemoveControlSeat(seat)` | Återställer valet av förarsäte om det angivna sätet är det som styr. |
+| `GetForwardSpeed()` | Den senast uppmätta farten framåt i m/s, med negativt värde vid backning. |
+| `GetSpeedFactor()` | Den aktuella fartfaktorn som ett värde mellan 0 och 1. |
+| `GetGrounded()` | Ger `true` när något av hjulen har markkontakt. |
+| `TrySetControlSeat(seat)` | Registrerar det första sätet som anropar metoden som förarsäte. |
+| `RemoveControlSeat(seat)` | Tar bort registreringen om det angivna sätet är förarsätet. |
 
-Använd [CVR Parameter Stream](cvr-parameter-stream) för att föra över komponentens fartvärden till Animator-parametrar.
+Fartvärdena kan föras över till Animator-parametrar via [CVR Parameter Stream](cvr-parameter-stream).
 
-## Från ett WASM-skript [#from-a-wasm-script]
+## Fordonsstyrning från WASM-skript [#from-a-wasm-script]
 
-Spelet har inga WASM-bindningar för `CVRWheelHubController` eller `CVRWheelController`, och CCK:s WASM-modul saknar klasserna. Ett skript som refererar till någon av typerna går därför inte att kompilera, så du kan inte sätta `inputAccelerate` eller läsa `GetForwardSpeed()` direkt. Ett skript på samma prop eller i samma värld kan ändå samverka med fordonet på följande sätt. Alla har kontrollerats mot det aktuella bygget av spelet.
+Spelet tillhandahåller inga WASM-bindningar för `CVRWheelHubController` eller `CVRWheelController`, och motsvarande klasser saknas i CCK:s WASM-modul. Därför går det varken att kompilera ett skript som använder någon av typerna, sätta `inputAccelerate` direkt eller läsa resultatet av `GetForwardSpeed()` direkt. Ett skript på samma prop eller i samma värld kan ändå samverka med fordonet på de sätt som beskrivs i tabellen. Samtliga har kontrollerats mot den aktuella spelbuilden.
 
-| Mål | Gör så här |
+| Mål | Tillvägagångssätt |
 | --- | --- |
-| Styra insignalerna | Animera `inputAccelerate`, `inputSteering` och `inputBrake` från Animator-parametrar och sätt sedan parametrarna från skriptet med `Animator.SetFloat`. Animator-komponenten måste ingå i skriptets eget innehåll. |
-| Läsa fart och markkontakt | Lägg till en post i [CVR Parameter Stream](cvr-parameter-stream), till exempel WheelHubController Current Speed, WheelHubController Speed Factor eller WheelHubController Is Grounded, som skriver till en Animator-parameter. Läs parametern med `Animator.GetFloat`. |
-| Slå på eller av styrenheten | Hämta komponenten med `GetComponent<MonoBehaviour>()` eller `GetComponents<MonoBehaviour>()` och sätt `enabled`. Spelet lämnar den till skriptet som `MonoBehaviour`, den närmaste bastypen som har en bindning. `ToString()` ger objektnamnet följt av det fullständiga typnamnet, så att du kan skilja den från andra skript. |
-| Styra hjulen själv | `WheelCollider` har fullständiga bindningar (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Stäng först av CVR Wheel Hub Controller, eftersom den annars skriver över hjulens motormoment, bromsmoment och styrvinklar vid varje fysiksteg. |
+| Styrning av insignaler | Animera `inputAccelerate`, `inputSteering` och `inputBrake` med Animator-parametrar och ändra sedan parametrarnas värden från skriptet med `Animator.SetFloat`. Animator-komponenten måste ingå i samma innehåll som skriptet. |
+| Avläsning av fart och markkontakt | Använd en post i [CVR Parameter Stream](cvr-parameter-stream), exempelvis WheelHubController Current Speed, WheelHubController Speed Factor eller WheelHubController Is Grounded, för att skriva till en Animator-parameter som sedan kan läsas med `Animator.GetFloat`. |
+| Aktivering eller inaktivering av CVR Wheel Hub Controller | Hämta komponenten med `GetComponent<MonoBehaviour>()` eller `GetComponents<MonoBehaviour>()` och ange värdet för `enabled`. Spelet lämnar komponenten till skriptet som `MonoBehaviour`, den närmaste bastypen med en bindning. Eftersom `ToString()` ger objektnamnet följt av det fullständiga typnamnet går det att skilja komponenten från andra skript. |
+| Direkt styrning av hjulen | WASM har fullständiga bindningar för `WheelCollider` (`motorTorque`, `brakeTorque`, `steerAngle`, `rpm`, `isGrounded`, `GetGroundHit`, `GetWorldPose`). Inaktivera CVR Wheel Hub Controller först, eftersom den skriver över hjulens motormoment, bromsmoment och styrvinkel vid varje fysiksteg så länge den är aktiv. |
 
-Skript kommer inte åt standardreglagen för bilkörning. Komponenten läser dem från spelets inmatningshanterare. `CVR.CVRInput` ger varken tillgång till fordonets gas-, broms- och styrvärden eller något sätt att skriva dem. Komponenten kan inte användas på avatarer, eftersom spelet bara behåller den på props och i världar.
+CVR Wheel Hub Controller läser standardreglagen för bilkörning från spelets inmatningshanterare, vars bilreglage inte är tillgängliga för skript. `CVR.CVRInput` gör det varken möjligt att läsa eller att skriva fordonets gas-, broms- och styrvärden. Spelet behåller komponenten enbart på props och i världar, så den går inte att använda på avatarer.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Wheel Controller](cvr-wheel-controller) och [CVR Parameter Stream](cvr-parameter-stream).
+Närliggande komponenter är [CVR Wheel Controller](cvr-wheel-controller) och [CVR Parameter Stream](cvr-parameter-stream).
 
-## Källa
+## Källa [#source]
 
-Komponenten är `ABI.CCK.Components.CVRWheelHubController` i `Assembly-CSharp.dll`.
+Komponentens typ är `ABI.CCK.Components.CVRWheelHubController` i `Assembly-CSharp.dll`.

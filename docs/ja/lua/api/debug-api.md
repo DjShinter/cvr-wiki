@@ -1,37 +1,37 @@
 ---
 title: "DebugAPI"
-description: "グローバル名 DebugAPI の RuntimeGizmos を使って、OnDrawRuntimeGizmos イベントで線、矢印、図形、コライダー、メッシュ、テキストを描画する方法です。"
+description: "グローバル名 DebugAPI と、OnDrawRuntimeGizmos イベントで線、矢印、図形、コライダー、メッシュ、テキストを描画する RuntimeGizmos のリファレンスです。"
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-`DebugAPI.RuntimeGizmos` は、実行中のゲーム内に線や球、テキストなどを描画します。スクリプトが何をしているかを目で確かめたいときに使います。描画メソッドは `OnDrawRuntimeGizmos()` 関数の中でのみ呼び出してください。表示するには、ゲームの実験的な設定でギズモと Lua ギズモのカテゴリを有効にしてください。
+`DebugAPI.RuntimeGizmos` を使うと、ゲーム内に線や球、テキストなどを描画して、プレイ中にスクリプトの動作を目で確認できます。描画メソッドの呼び出しは `OnDrawRuntimeGizmos()` 関数内に限ります。ギズモを表示するには、ゲームの実験的な設定でギズモと Lua ギズモのカテゴリを両方有効にします。
 
-## ギズモが描画される条件
+## ギズモの登録と描画条件 [#when-gizmos-are-drawn]
 
-スクリプトにグローバル関数 `OnDrawRuntimeGizmos()` を定義すると、コンポーネントが有効な間はランタイムギズモが登録されます。ゲームはギズモを描画するたびにこの関数を呼び出します。描画が行われるのは、プレイヤーが設定で実験的なギズモと Lua ギズモのカテゴリを両方有効にしている場合だけです。設定が無効なプレイヤーには表示されないため、ゲームプレイに必要な情報の表示には使わないでください。
+スクリプトにグローバル関数 `OnDrawRuntimeGizmos()` が定義されていると、コンポーネントが有効な間は、実行時のギズモが登録されます。ゲームはギズモを描画するたびにこの関数を呼び出しますが、実際に描画するのは、プレイヤーが実験的なギズモと Lua ギズモのカテゴリを両方有効にしている場合に限られます。設定を無効にしているプレイヤーには表示されないため、ゲームプレイに必要な処理や表示をギズモに依存させないようにします。
 
-`OnDrawRuntimeGizmos()` の外で描画メソッドを呼び出すとエラーになります。
+描画メソッドを `OnDrawRuntimeGizmos()` の外で呼び出すと、エラーが発生します。
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | プロパティ | 説明 |
 | --- | --- |
 | `RuntimeGizmos` | 以下で説明するギズモの描画機能です。 |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### プロパティ
+### プロパティ [#properties]
 
 | 名前 | 説明 |
 | --- | --- |
 | `Color : Color` | 描画時に色を指定しなかった場合に使う色です。 |
 | `Opacity : float` | 描画時に不透明度を指定しなかった場合に使う不透明度です。 |
 
-### メソッド
+### メソッド [#methods]
 
-各メソッドには、末尾の引数に `Color` を追加するオーバーロードと、`Color` と `opacity` を追加するオーバーロードがあります。
+各メソッドには 2 つのオーバーロードがあり、引数の末尾に `Color` だけを指定するものと、`Color` と `opacity` の両方を指定するものがあります。
 
 | メソッド | 説明 |
 | --- | --- |
@@ -46,7 +46,7 @@ sourceHash: "edc42c7f388d"
 | `DrawColliders(Collider[] colliders)` | 複数のコライダーの形状を描画します。 |
 | `DrawText(Vector3 position, string text, float size)` | テキストラベルを描画します。 |
 
-## 例
+## 描画のサンプル [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,27 +1,27 @@
 ---
 title: "CVR Mirror"
-description: "解像度、映すレイヤー、描画間隔、オクルージョンカリング、ピクセルライトの無効化を設定できる鏡のコンポーネントです。"
+description: "鏡像の解像度や描画間隔、映すレイヤーのほか、オクルージョンカリングの使用やピクセルライトの無効化を設定できる鏡のコンポーネントです。"
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-CVR Mirror は、取り付けたメッシュに平面の鏡像を描画します。CCK の鏡のプレハブを使うか、Inspector の **Setup Mirror** ボタンで鏡を作り、映すレイヤーを選んでください。
+CVR Mirror は、取り付け先のメッシュを鏡面として平面反射を描画します。鏡を設置するには、CCK の鏡のプレハブを使うか、Inspector の **Setup Mirror** ボタンで作成し、映すレイヤーを選択します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## 設定
+## 初期設定 [#setup]
 
-鏡と同じゲームオブジェクトに `MeshRenderer` と `MeshFilter` が必要です。どちらかがない場合、Inspector はコンポーネントを無効にし、次の 2 つのボタンを表示します。
+CVR Mirror と同じゲームオブジェクトには `MeshRenderer` と `MeshFilter` が必要で、どちらかがなければ Inspector でコンポーネントが無効になり、次の 2 つのボタンが表示されます。
 
 | ボタン | 結果 |
 |--------|------|
 | **Setup Mirror** | `Mirror` マテリアルを使う四角形を追加し、等倍のオブジェクトを幅 3、高さ 2 に拡大します。プレイヤーとワールドを映し（レイヤーマスクは `3841`）、背景にはスカイボックスを描画します。 |
 | **Setup Cutout Mirror** | 同じ手順で `Mirror_Cutout` マテリアルを使います。プレイヤーだけを映し（`3840`）、背景を透明にします。 |
 
-四角形の白い面が鏡として機能します。エディターでは、`FX/MirrorReflection` または `Alpha Blend Interactive/MirrorReflection` を使うマテリアルのシェーダーが組み込みの鏡用シェーダーに切り替わります。
+鏡像を描画するのは、四角形の白い面です。Unity エディターでは、`FX/MirrorReflection` または `Alpha Blend Interactive/MirrorReflection` を指定したマテリアルのシェーダーが、組み込みの鏡用シェーダーに置き換わります。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
@@ -36,24 +36,24 @@ CVR Mirror は、取り付けたメッシュに平面の鏡像を描画します
 | `m_framesNeededToUpdate` | `int` | `0` | 鏡像を描画し直す間隔をフレーム数で指定します。`0` または `1` なら毎フレーム、`2` なら 2 フレームに 1 回描画します。 |
 | `m_ignoreLegacyBehaviour` | `bool` | 新規コンポーネントでは `true` | オフの鏡は旧式として扱います。詳しくは次の節を参照してください。新しく追加した鏡ではオンになります。 |
 
-## 旧式の鏡
+## 旧式の鏡 [#legacy-mirrors]
 
-古いコンテンツの鏡では `m_ignoreLegacyBehaviour` がオフです。ゲームは `Start` でオクルージョンカリングを無効にし、クリップ平面のオフセットを `0.001` に戻します。さらにマスクから `UI`（5）と `CVRReserved3`（15）を外し、`PlayerLocal`（8）、`PlayerClone`（9）、`PlayerNetwork`（10）を強制的に有効にします。
+古いコンテンツに含まれる鏡は `m_ignoreLegacyBehaviour` がオフになっており、ゲームは `Start` でオクルージョンカリングを無効にし、クリップ平面のオフセットを `0.001` に戻します。反射マスクも変更し、`UI`（5）と `CVRReserved3`（15）を外したうえで、`PlayerLocal`（8）、`PlayerClone`（9）、`PlayerNetwork`（10）を強制的に含めます。
 
-旧式の鏡では、Inspector に **Legacy** の警告と **Upgrade** ボタンが表示されます。更新すると、上記のレイヤー変更が一度だけ適用され、`m_ignoreLegacyBehaviour` がオンになります。それ以降はレイヤーを自由に編集できます。
+旧式の鏡を選択すると、Inspector に **Legacy** の警告と **Upgrade** ボタンが表示されます。このボタンを押すと、上記のレイヤー変更がその場で一度だけ適用され、`m_ignoreLegacyBehaviour` がオンになるため、以降は映すレイヤーを自由に編集できます。
 
-## 実行時の動作
+## 実行時の動作 [#runtime-behaviour]
 
-ワールドの鏡はレイヤー `14`（`CVRReserved2`）に移り、互いに映り込まないよう、そのレイヤーが各鏡の反射マスクから外されます。フルボディのキャリブレーション中に表示される鏡はレイヤー `15` を使います。鏡像が描画されるのは、カメラが鏡のレイヤーを描画対象にしていて、鏡のレンダラーとマテリアルの両方が有効なときだけです。
+ゲームはワールド内の鏡をレイヤー `14`（`CVRReserved2`）に移し、鏡同士が映り込まないように各鏡の反射マスクからそのレイヤーを外します。フルボディトラッキングのキャリブレーションに使う鏡は、レイヤー `15` に配置されます。鏡像は、鏡のレイヤーを描画対象とするカメラに対して、鏡のレンダラーとマテリアルがともに有効な間だけ描画されます。
 
-鏡像は左右の目ごとに一時的な `ARGBHalf` テクスチャに描画され、`_ReflectionTexLeft` と `_ReflectionTexRight` にバインドされます。ステレオ描画をしない場合は右目を省略します。MSAA は見る側の **mirror MSAA** 設定で決まり、`0` の場合はカメラのターゲットテクスチャかプロジェクトの品質設定に従います。鏡の解像度か MSAA の設定を変えると、テクスチャが再確保されます。
+鏡像の描画には左右の目それぞれに一時的な `ARGBHalf` テクスチャを使い、左目用は `_ReflectionTexLeft`、右目用は `_ReflectionTexRight` にバインドします。ステレオ描画を行わない場合、右目用の描画は省略します。MSAA には鏡を表示する側のプレイヤーの **mirror MSAA** 設定が使われ、設定値が `0` の場合はカメラのターゲットテクスチャまたはプロジェクトの品質設定に従います。鏡の解像度と MSAA のどちらかを変更すると、ゲームはテクスチャを確保し直します。
 
-鏡は視線制御システムにも登録されるため、アバターは鏡に映ったプレイヤーに視線を向けられます。旧式ではない鏡に `Camera Only`（12）レイヤーが映る設定だと、CCK の Inspector に警告が表示されます。
+ゲームは鏡を視線制御システムにも登録し、アバターが鏡に映ったプレイヤーへ視線を向けられるようにします。旧式の設定を使わない鏡で反射マスクに `Camera Only`（12）レイヤーを含めると、CCK の Inspector に警告が表示されます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Camera Helper](cvr-camera-helper) と [CVR Skybox Manipulator](cvr-skybox-manipulator) を参照してください。
+描画に関連するコンポーネントとして、[CVR Camera Helper](cvr-camera-helper) と [CVR Skybox Manipulator](cvr-skybox-manipulator) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `CVRMirror` と、`Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMirrorEditor` です。
+コンポーネントの型は `Assembly-CSharp.dll` の `CVRMirror`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRMirrorEditor` です。

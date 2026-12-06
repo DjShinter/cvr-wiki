@@ -1,16 +1,16 @@
 ---
 title: Gebeurtenissen
-description: Welke gebeurtenissen van Unity, de fysica, de rendering en het CVR-spel een WasmBehaviour kan afhandelen, welke nooit afgaan en in welke volgorde ze worden uitgevoerd.
+description: De Unity-, fysica-, render- en spelgebeurtenissen die een WasmBehaviour kan ontvangen, de gebeurtenissen die uitblijven en de volgorde van uitvoering.
 tags: [wasm, events]
 source: "WasmScripting.Enums (Assembly-CSharp.dll)"
 sourceHash: "144d11c680da"
 ---
 
-Een WasmBehaviour ontvangt een gebeurtenis als het een instantiemethode heeft met dezelfde naam als een waarde in de enum `UnityEvents` of `GameEvents`. Tijdens de build vindt de CCK die methoden via reflectie. Je script krijgt alleen de gebeurtenissen waarvoor je een methode definieert. Zes Unity-gebeurtenissen hebben lege stubs en gaan nooit af. CVR voegt gebeurtenissen na een updatefase toe (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`). Die worden uitgevoerd zodra alle Unity- en CVR-scripts klaar zijn met de bijbehorende fase.
+Een WasmBehaviour ontvangt een gebeurtenis alleen als het script een instantiemethode definieert waarvan de naam overeenkomt met een waarde in de enum `UnityEvents` of `GameEvents`. De CCK zoekt die methoden tijdens de build via reflectie. Zes Unity-gebeurtenissen hebben alleen een lege stub en worden nooit geactiveerd. CVR voegt gebeurtenissen na een updatefase toe (`PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`). Die volgen pas als alle Unity- en CVR-scripts de bijbehorende fase hebben afgerond.
 
-## Hoe de CCK gebeurtenissen herkent
+## Detectie van gebeurtenissen [#how-detection-works]
 
-Tijdens de build lopen `WasmBuildProcessor.ScanForUnityEvents` en `ScanForGameEvents` de enums `UnityEvents` en `GameEvents` langs en zoeken ze voor elke naam een methode.
+Tijdens de build zoeken `WasmBuildProcessor.ScanForUnityEvents` en `ScanForGameEvents` voor elke waarde in de enums `UnityEvents` en `GameEvents` naar een methode met dezelfde naam.
 
 ```csharp
 foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
@@ -20,46 +20,46 @@ foreach (UnityEvents flag in Enum.GetValues(typeof(UnityEvents))) {
 }
 ```
 
-Deze code komt uit `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). Alleen de naam telt, zoals de TODO in de broncode aangeeft. De scanner vindt zowel openbare als privémethoden. De scanner controleert daarbij geen parametertypen, dus een methode met de juiste naam maar verkeerde parameters kan tijdens het uitvoeren argumenten van het verkeerde type krijgen. Gebruik precies de signaturen hieronder.
+Het fragment komt uit `WasmBuildProcessor` (`ScanForUnityEvents`, `ScanForGameEvents`). Zoals de TODO in de broncode aangeeft, herkent de CCK openbare en privémethoden uitsluitend aan hun naam. De CCK controleert de parametertypen niet, waardoor een methode met de juiste naam maar afwijkende parameters tijdens het uitvoeren argumenten van het verkeerde type kan krijgen. Neem daarom de onderstaande signaturen exact over.
 
-Het bitmasker met gevonden gebeurtenissen komt in `WasmBehaviourInfo.definedEvents` van elke behaviour. De samenvoeging van `definedGameEvents` van alle behaviours op het hoofdobject van de content komt in `WasmVMAnchor.definedGameEvents`. Bij het opzetten van de VM abonneert `WasmVM.InitializeEvents` zich alleen op de `WasmGameEvents`-delegates in die verzameling. `WasmRuntimeBehaviour` voegt alleen `BaseEventForwarder`-componenten (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, ...) toe voor de Unity-gebeurtenissen die de behaviour implementeert. Ongebruikte gebeurtenissen kosten tijdens het uitvoeren niets.
+Het bitmasker van de gevonden gebeurtenissen staat per scriptinstantie in `WasmBehaviourInfo.definedEvents`. De CCK voegt de waarden van `definedGameEvents` van alle scriptinstanties op het hoofdobject van de content samen in `WasmVMAnchor.definedGameEvents`. Bij het opzetten van de VM abonneert `WasmVM.InitializeEvents` zich alleen op de `WasmGameEvents`-delegates uit die verzameling. `WasmRuntimeBehaviour` voegt uitsluitend `BaseEventForwarder`-componenten (`OnAnimatorIKForwarder`, `OnRenderImageForwarder`, enzovoort) toe voor Unity-gebeurtenissen die de scriptinstantie afhandelt. Ongebruikte gebeurtenissen brengen tijdens het uitvoeren geen kosten met zich mee.
 
-## Levenscyclusgebeurtenissen van Unity
+## Levenscyclusgebeurtenissen van Unity [#unity-lifecycle-events]
 
 | Gebeurtenis | Signatuur | Opmerkingen |
 | --- | --- | --- |
 | `Awake` | `void Awake()` | Vóór `Start`. |
-| `Start` | `void Start()` | Nadat de geserialiseerde toestand is hersteld. |
-| `Update` | `void Update()` | Elk frame. |
-| `LateUpdate` | `void LateUpdate()` | Na de animaties. |
-| `FixedUpdate` | `void FixedUpdate()` | Simulatiestap. In CVR hangt `Time.fixedDeltaTime` af van de verversingsfrequentie van het scherm (30 tot 144 Hz). Het tempo kan daardoor verschillen, maar de tijdstap blijft bij dezelfde verversingsfrequentie constant. |
-| `OnEnable` | `void OnEnable()` | Wanneer de behaviour wordt ingeschakeld. |
-| `OnDisable` | `void OnDisable()` | Wanneer de behaviour wordt uitgeschakeld. |
-| `OnDestroy` | `void OnDestroy()` | Vóór het opruimen. |
-| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Voordat de toestand wordt vastgelegd. |
-| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Nadat de toestand is hersteld. |
+| `Start` | `void Start()` | Na het herstellen van de geserialiseerde toestand. |
+| `Update` | `void Update()` | Eenmaal per frame. |
+| `LateUpdate` | `void LateUpdate()` | Na de verwerking van de animaties. |
+| `FixedUpdate` | `void FixedUpdate()` | Bij elke simulatiestap. In CVR schaalt `Time.fixedDeltaTime` mee met de verversingsfrequentie van het scherm (30 tot 144 Hz), waardoor het aantal stappen per seconde varieert, terwijl de tijdstap bij een gegeven verversingsfrequentie constant blijft. |
+| `OnEnable` | `void OnEnable()` | Bij het inschakelen van de scriptinstantie. |
+| `OnDisable` | `void OnDisable()` | Bij het uitschakelen van de scriptinstantie. |
+| `OnDestroy` | `void OnDestroy()` | Vóór het opruimen van de scriptinstantie. |
+| `OnBeforeSerialize` | `void OnBeforeSerialize()` | Vóór het vastleggen van de toestand. |
+| `OnAfterDeserialize` | `void OnAfterDeserialize()` | Na het herstellen van de toestand. |
 
-### Gebeurtenissen na een updatefase
+### Gebeurtenissen na een updatefase [#post-phase-events]
 
 | Gebeurtenis | Signatuur | Beschrijving |
 | --- | --- | --- |
-| `PostUpdate` | `void PostUpdate()` | Nadat alle `Update`-aanroepen van Unity en de scène klaar zijn. |
-| `PostLateUpdate` | `void PostLateUpdate()` | Na alle `LateUpdate`-aanroepen, inclusief lokale Avatar IK en Network IK. Hier lees je de uiteindelijke pose van een speler uit. |
+| `PostUpdate` | `void PostUpdate()` | Zodra alle `Update`-aanroepen van Unity en de scène zijn afgehandeld. |
+| `PostLateUpdate` | `void PostLateUpdate()` | Na alle `LateUpdate`-aanroepen, inclusief lokale Avatar IK en Network IK. Dit is het beste moment om de uiteindelijke pose van een speler uit te lezen. |
 | `PostFixedUpdate` | `void PostFixedUpdate()` | Na alle `FixedUpdate`-aanroepen. |
 
-Met deze CVR-gebeurtenissen kan je WASM-script iets doen zodra de rest van de fase klaar is. Bij scènes die je additief laadt, moet je rekening houden met de [Uitvoeringsvolgorde](#execution-order).
+Deze gebeurtenissen zijn een uitbreiding van CVR waarmee een WASM-script pas aan de beurt komt als de rest van de fase is afgerond. Bij additief geladen scènes geldt een bijzonderheid die onder [Uitvoeringsvolgorde](#execution-order) wordt toegelicht.
 
-## Fysicagebeurtenissen
+## Fysicagebeurtenissen [#physics-events]
 
 | Gebeurtenis | Signatuur | Opmerkingen |
 | --- | --- | --- |
-| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | 3D-trigger. `other` is de collider die het triggergebied binnenkomt. |
-| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Elk frame zolang de collider in het triggergebied blijft. |
+| `OnTriggerEnter` | `void OnTriggerEnter(Collider other)` | Bij een 3D-trigger geeft `other` aan welke collider het triggergebied binnenkomt. |
+| `OnTriggerStay` | `void OnTriggerStay(Collider other)` | Eenmaal per frame zolang de collider zich in het triggergebied bevindt. |
 | `OnTriggerExit` | `void OnTriggerExit(Collider other)` | |
 | `OnTriggerEnter2D` | `void OnTriggerEnter2D(Collider2D other)` | 2D-variant. |
 | `OnTriggerStay2D` | `void OnTriggerStay2D(Collider2D other)` | |
 | `OnTriggerExit2D` | `void OnTriggerExit2D(Collider2D other)` | |
-| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Fysiek contact in 3D. |
+| `OnCollisionEnter` | `void OnCollisionEnter(Collision c)` | Bij fysiek contact tussen colliders in 3D. |
 | `OnCollisionStay` | `void OnCollisionStay(Collision c)` | |
 | `OnCollisionExit` | `void OnCollisionExit(Collision c)` | |
 | `OnCollisionEnter2D` | `void OnCollisionEnter2D(Collision2D c)` | 2D-variant. |
@@ -71,7 +71,7 @@ Met deze CVR-gebeurtenissen kan je WASM-script iets doen zodra de rest van de fa
 | `OnJointBreak` | `void OnJointBreak(float breakForce)` | |
 | `OnJointBreak2D` | `void OnJointBreak2D(Joint2D brokenJoint)` | |
 
-## Rendergebeurtenissen
+## Rendergebeurtenissen [#rendering-events]
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
@@ -84,7 +84,7 @@ Met deze CVR-gebeurtenissen kan je WASM-script iets doen zodra de rest van de fa
 | `OnWillRenderObject` | `void OnWillRenderObject()` |
 | `OnRenderImage` | `void OnRenderImage(RenderTexture src, RenderTexture dst)` |
 
-## Muisgebeurtenissen
+## Muisgebeurtenissen [#mouse-events]
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
@@ -96,9 +96,9 @@ Met deze CVR-gebeurtenissen kan je WASM-script iets doen zodra de rest van de fa
 | `OnMouseUpAsButton` | `void OnMouseUpAsButton()` |
 | `OnMouseDrag` | `void OnMouseDrag()` |
 
-De CCK herkent deze namen, maar in de huidige build krijgt geen enkel contenttype deze gebeurtenissen, op desktop noch in VR. Unity stuurt `OnMouse*`-berichten alleen naar componenten die ze implementeren. In het spel heeft `WasmScripting.WasmRuntimeBehaviour` (in `Assembly-CSharp.dll`) daar geen implementatie of doorstuurcomponent voor. Om klikken af te handelen, lees je `CVRInput.InteractRight` en `CVRInput.GripRight` uit en voer je vanuit het kijkpunt een raycast uit. De [Handleiding voor propscripts](prop-scripting.md#raycasting-from-a-prop) laat zien hoe. Je kunt ook een `CVRInteractable` of een UI-`Button` gebruiken die een methode met `[ExternallyVisible]` aanroept. Zie [Unity-gebeurtenissen omleiden](unity-events-rewiring.md).
+Hoewel de CCK deze namen herkent, verstuurt de huidige build van het spel deze gebeurtenissen voor geen enkel contenttype, zowel op desktop als in VR. Unity stuurt `OnMouse*`-berichten alleen naar een component die ze implementeert. De component `WasmScripting.WasmRuntimeBehaviour` in `Assembly-CSharp.dll` implementeert geen van deze berichten en heeft er ook geen doorstuurcomponent voor. Lees voor het afhandelen van klikken `CVRInput.InteractRight` en `CVRInput.GripRight` uit en voer een raycast uit vanuit het kijkpunt, zoals beschreven in de [handleiding voor propscripts](prop-scripting.md#raycasting-from-a-prop). Een `CVRInteractable` of een `Button` in de UI kan ook een methode met `[ExternallyVisible]` aanroepen. Zie [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md) voor die aanpak.
 
-## Gebeurtenissen voor animatie, audio en transforms
+## Gebeurtenissen voor animatie, audio en Transforms [#animation-audio-and-transform-events]
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
@@ -108,9 +108,9 @@ De CCK herkent deze namen, maar in de huidige build krijgt geen enkel contenttyp
 | `OnTransformChildrenChanged` | `void OnTransformChildrenChanged()` |
 | `OnTransformParentChanged` | `void OnTransformParentChanged()` |
 
-## Spelergebeurtenissen
+## Spelergebeurtenissen [#player-events]
 
-Deze gebeurtenissen gaan af voor elke speler die door triggers gaat of botst met objecten onder het hoofdobject van de content van dit script. Ze krijgen één argument, dus je kunt aan dat argument niet zien om welke trigger of collider het gaat. Heb je die informatie nodig, gebruik dan Unity's `OnTriggerEnter(Collider)` op het GameObject van de betreffende trigger en filter daar op een spelercollider.
+Het spel activeert deze gebeurtenissen voor elke speler die een triggergebied doorkruist of met een object botst onder het hoofdobject van de content waartoe het script behoort. De afhandelingsfunctie ontvangt maar één argument, waaruit niet blijkt welke trigger of collider erbij betrokken was. Gebruik voor dat onderscheid `OnTriggerEnter(Collider)` van Unity op het GameObject van de betreffende trigger en filter daar op colliders van spelers.
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
@@ -124,9 +124,9 @@ Deze gebeurtenissen gaan af voor elke speler die door triggers gaat of botst met
 | `OnPlayerCollisionStay` | `void OnPlayerCollisionStay(Player player)` |
 | `OnPlayerCollisionExit` | `void OnPlayerCollisionExit(Player player)` |
 
-## Propgebeurtenissen
+## Propgebeurtenissen [#prop-events]
 
-Propgebeurtenissen geven zowel de `Prop`-referentie als de `Collider` of `Collision` van Unity door. Zo kun je onderscheid maken als een prop door meerdere triggers in je content gaat.
+Bij triggers en botsingen geven propgebeurtenissen zowel de `Prop`-referentie als de `Collider` of `Collision` van Unity door. Die extra informatie helpt om triggergebieden uit elkaar te houden als een prop er meerdere binnen dezelfde content kan doorkruisen.
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
@@ -139,22 +139,22 @@ Propgebeurtenissen geven zowel de `Prop`-referentie als de `Collider` of `Collis
 | `OnPropCollisionStay` | `void OnPropCollisionStay(Prop prop, Collision c)` |
 | `OnPropCollisionExit` | `void OnPropCollisionExit(Prop prop, Collision c)` |
 
-## Portaalgebeurtenissen
+## Portaalgebeurtenissen [#portal-events]
 
 | Gebeurtenis | Signatuur |
 | --- | --- |
 | `OnPortalCreated` | `void OnPortalCreated(Portal portal)` |
 | `OnPortalDestroyed` | `void OnPortalDestroyed(Portal portal)` |
 
-## Netwerkgebeurtenissen
+## Netwerkgebeurtenissen [#networking-events]
 
 | Gebeurtenis | Signatuur | Opmerkingen |
 | --- | --- | --- |
-| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Gaat af als een update van de spelserver een nieuwe eigenaar meldt (`GSInfoHandler.OnGSInfoUpdate`). De aanroep loopt via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. De gebeurtenis gaat alleen af bij een wissel. In de huidige build geeft `Networking.GetInstanceOwner()` geen echte speler terug, dus vóór de eerste wissel kan een script niet achterhalen wie de eigenaar is. Wil je bepalen welke client beslist of die rol overdragen, volg dan het patroon met de laagste netwerk-ID uit [Netwerkcommunicatie](networking.md#authority-patterns). |
-| `OnInputReady` | `void OnInputReady()` | Gaat bij elk invoerframe af. De aanroep loopt via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`. Vóór die aanroep kopieert de host de huidige `CVRInputStruct` naar het gastgeheugen. Het spel leest waarden die je in deze gebeurtenis met `CVRInput.Set*` overschrijft alleen terug uit de VM van de wereld. Zie [CVR-invoer](api/cvr-input.md). |
-| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | Gaat alleen af in VM's van werelden (`gameObject.scene.buildIndex == -1`). De aanroep loopt via `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` en krijgt één argument waar de andere aanroepen een lijst met behaviours krijgen. De dispatcher in de gastmodule roept de methode aan op elke behaviour waarin die is gedefinieerd. |
+| `OnInstanceOwnerChange` | `void OnInstanceOwnerChange(Player newOwner)` | Als een update van de spelserver een wisseling van eigenaar meldt (`GSInfoHandler.OnGSInfoUpdate`), stuurt de host de gebeurtenis door via `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)`. Omdat de gebeurtenis alleen bij een wissel afgaat en `Networking.GetInstanceOwner()` in de huidige build geen echte speler teruggeeft, kan een script pas na de eerste wissel achterhalen wie de eigenaar is. Gebruik deze gebeurtenis daarom niet om de beslissende client te kiezen of die rol over te dragen. Gebruik daarvoor het patroon met het laagste netwerk-ID uit [Netwerkcommunicatie](networking.md#authority-patterns). |
+| `OnInputReady` | `void OnInputReady()` | De host activeert de gebeurtenis in elk invoerframe via `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)`, nadat de actuele `CVRInputStruct` naar het gastgeheugen is gekopieerd. Het spel neemt invoerwaarden die het script tijdens deze gebeurtenis met `CVRInput.Set*` overschrijft uitsluitend over uit de wereld-VM. Zie [CVR-invoer](api/cvr-input.md) voor de invoerverwerking. |
+| `OnWorldPermissionsChanged` | `void OnWorldPermissionsChanged()` | De host activeert de gebeurtenis alleen in wereld-VM’s (`gameObject.scene.buildIndex == -1`). Via `CVR_WorldPermissions_OnWorldPermissionsChanged(marshalStructPtr)` geeft de host één argument door, terwijl de andere aanroepen een lijst met scriptinstanties krijgen. De dispatcher in de gastmodule roept de methode vervolgens aan op elke scriptinstantie die haar definieert. |
 
-Je moet je zelf abonneren op `OnReceiveMessage`. De CCK herkent deze gebeurtenis niet op naam.
+Registreer zelf een afhandelingsfunctie voor `OnReceiveMessage`, omdat de CCK deze gebeurtenis niet op naam herkent.
 
 ```csharp
 void Start()
@@ -173,35 +173,35 @@ private void HandleNetMessage(Player sender, Span<byte> message)
 }
 ```
 
-De host geeft binnenkomende payloads door aan de gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (`WasmVM.CallOnReceiveMessage`). De shim roept daarmee de delegate hierboven aan. Meer hierover lees je bij [Netwerkcommunicatie](networking.md).
+De host levert binnenkomende payloads af bij de gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` (via `WasmVM.CallOnReceiveMessage`), waarna de shim de delegate uit het voorbeeld aanroept. [Netwerkcommunicatie](networking.md) beschrijft de verdere werking.
 
-## Expliciet uitgesloten gebeurtenissen
+## Expliciet uitgesloten gebeurtenissen [#explicitly-disallowed-events]
 
-`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` en `OnApplicationPause(bool)` zijn lege stubs in `WasmScripting.WasmBehaviour`, binnen `#if !CVR_SCRIPTING_ENVIRONMENT`. Ze compileren in Unity, maar worden tijdens het uitvoeren nooit aangeroepen. Gebruik voor de levenscyclus `OnEnable`, `OnDisable` en `OnDestroy`.
+`OnServerInitialized()`, `OnConnectedToServer()`, `OnGUI()`, `OnApplicationQuit()`, `OnApplicationFocus(bool)` en `OnApplicationPause(bool)` staan als lege stubs in `WasmScripting.WasmBehaviour`, binnen `#if !CVR_SCRIPTING_ENVIRONMENT`. Unity compileert deze methoden wel, maar het spel roept ze tijdens het uitvoeren nooit aan, zodat het geen effect heeft om ze te definiëren. Gebruik voor callbacks in de levenscyclus `OnEnable`, `OnDisable` en `OnDestroy`.
 
-## Uitvoeringsvolgorde
+## Uitvoeringsvolgorde [#execution-order]
 
-### `[DefaultExecutionOrder]`
+### `[DefaultExecutionOrder]` [#defaultexecutionorder]
 
-Dit attribuut verandert niets aan het moment waarop je scripts draaien ten opzichte van Unity of andere CVR-systemen. Per updatefase en per spelgebeurtenis die voor de hele VM geldt, doet de host één aanroep met de handles van alle actieve behaviours uit een ongeordende verzameling. De runtime van de gastmodule bepaalt dus de onderlinge volgorde van behaviours binnen één VM. Die runtime staat niet in de beschikbare broncode. Als een behaviour vóór een andere moet draaien, laat je de eerste de tweede aanroepen.
+Dit attribuut heeft geen invloed op het moment waarop scripts draaien ten opzichte van Unity of andere CVR-systemen. Voor elke updatefase en elke spelgebeurtenis die voor de hele VM geldt, verstuurt de host één aanroep met de handles van alle actieve scriptinstanties, afkomstig uit een ongeordende verzameling. De runtime van de gastmodule bepaalt daardoor zelf de onderlinge volgorde binnen één VM. Die runtime is geen onderdeel van de beschikbare broncode. Vermijd logica die ervan uitgaat dat een scriptinstantie vóór een andere draait. Laat de eerste instantie de tweede rechtstreeks aanroepen als die volgorde vereist is.
 
-### Gebeurtenissen na een updatefase bij additief geladen scènes
+### Gebeurtenissen na een updatefase bij additief geladen scènes [#post-phase-events-and-additive-scenes]
 
-Unity past de uitvoeringsvolgorde per scène toe. Als je scènes additief laadt, doorloopt elke scène de hele fase voordat de volgende begint.
+Unity hanteert de uitvoeringsvolgorde per scène, zodat bij additief geladen scènes elke scène de hele fase afrondt voordat de volgende eraan begint.
 
-| Volgorde | Scène | Wat er draait |
+| Volgorde | Scène | Uitgevoerde aanroepen |
 | --- | --- | --- |
 | 1 | Wereldscène (actief) | `FixedUpdate`, daarna `Update`, daarna `LateUpdate` |
-| 2 | Scène met avatars van andere spelers, props en portalen (additief) | `FixedUpdate`, daarna `Update`, daarna `LateUpdate` |
-| 3 | Lokale avatar en `CVRFrameDriver` | `FixedUpdate` activeert `PostFixedUpdate` voor alle abonnees (in abonnementsvolgorde), `Update` activeert `PostUpdate` en `LateUpdate` activeert `PostLateUpdate` |
+| 2 | Additief geladen scène met avatars van andere spelers, props en portalen | `FixedUpdate`, daarna `Update`, daarna `LateUpdate` |
+| 3 | Lokale avatar en `CVRFrameDriver` | `FixedUpdate` activeert `PostFixedUpdate` voor alle abonnees in volgorde van aanmelding. `Update` activeert `PostUpdate` en `LateUpdate` activeert `PostLateUpdate`. |
 
-Wil je de uiteindelijke pose van een speler uitlezen, gebruik dan `PostLateUpdate`. Alleen daar zijn zowel lokale Avatar IK als Network IK toegepast. Gebruik de gebeurtenissen na de updatefase ook wanneer je naar een gedeelde toestand schrijft die een andere scène in het volgende frame uitleest.
+Bij het uitlezen van de uiteindelijke pose van een speler is die volgorde van belang, omdat alleen bij `PostLateUpdate` zowel lokale Avatar IK als Network IK zijn toegepast. Gebeurtenissen na een updatefase zijn ook het juiste moment om de gedeelde toestand te wijzigen als een andere scène die in het volgende frame uitleest.
 
-Voor de meeste scripts speelt dit geen rol. Als de volgorde voor jouw script van belang is, lees dan ook [de Unity-documentatie over uitvoeringsvolgorde](https://docs.unity3d.com/Manual/ExecutionOrder.html).
+Voor de meeste scripts speelt de volgorde tussen scènes geen rol. Raadpleeg wanneer een script ervan afhangt ook de [Unity-documentatie over de uitvoeringsvolgorde](https://docs.unity3d.com/Manual/ExecutionOrder.html).
 
-## Scriptgebeurtenissen aanroepen via UnityEvent-koppelingen in de UI
+## Scriptgebeurtenissen via UnityEvent-koppelingen in de UI [#script-defined-events-reachable-from-unityevent-ui-bindings]
 
-Elke openbare methode op een `WasmBehaviour` kan het doel zijn van een opgeslagen Unity-aanroep via een `UnityEvent`, zoals `Button.onClick` of `Slider.onValueChanged`. Tijdens de build wordt de opgeslagen aanroep herschreven naar `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`. Die roept op zijn beurt een `scripting_call_trigger_script_event*`-export aan. Zie [Unity-gebeurtenissen omleiden](unity-events-rewiring.md) voor de details. Je kunt de volgende argumenttypen gebruiken.
+Elke openbare methode van een `WasmBehaviour` kan als doel dienen voor een opgeslagen aanroep van een `UnityEvent`, zoals `Button.onClick` of `Slider.onValueChanged`. Tijdens de build leidt de CCK de opgeslagen aanroep om naar `WasmRuntimeBehaviour.TriggerScriptEvent*(...)`, die op zijn beurt een export van de vorm `scripting_call_trigger_script_event*` aanroept. Zie [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md) voor de werking. De tabel toont de ondersteunde argumenttypen.
 
 | Type | Setter | Trigger |
 | --- | --- | --- |
@@ -211,20 +211,20 @@ Elke openbare methode op een `WasmBehaviour` kan het doel zijn van een opgeslage
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString("Method")` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool("Method")` |
 
-Een opgeslagen aanroep zonder argument wordt `TriggerScriptEvent("Method")`.
+Voor een opgeslagen aanroep zonder argument gebruikt de CCK `TriggerScriptEvent("Method")`.
 
-## Bron
+## Broncode [#source]
 
 | Bron | Inhoud |
 | --- | --- |
-| `UnityEvents` | Enum van het type long met `[Flags]` en 47 vlaggen, één bit per Unity-gebeurtenis. |
-| `GameEvents` | Enum van het type long met `[Flags]` en 22 vlaggen, één bit per CVR-spelgebeurtenis. |
-| `ScriptEvent` | Enum van het type `int` zonder vlaggen, met de waarden die naar `scripting_call_event` gaan. Unity-gebeurtenissen gebruiken ID's 0 tot en met 49, spelgebeurtenissen 200 tot en met 221. |
-| `WasmRuntimeBehaviour` | Unity-callbacks van `MonoBehaviour` die aanroepen doorsturen naar de VM. |
-| `WasmVM` | `InitializeEvents`, `Call*`-methoden per gebeurtenis, `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage`, `CallOnWorldPermissionsChanged`. |
+| `UnityEvents` | Enum van het type long met `[Flags]` en 47 vlaggen die elk één bit voor een Unity-gebeurtenis innemen. |
+| `GameEvents` | Enum van het type long met `[Flags]` en 22 vlaggen die elk één bit voor een CVR-spelgebeurtenis innemen. |
+| `ScriptEvent` | Enum van het type `int` zonder vlaggen, waarvan de waarden aan `scripting_call_event` worden doorgegeven. Unity-gebeurtenissen hebben de ID’s 0 tot en met 49 en spelgebeurtenissen de ID’s 200 tot en met 221. |
+| `WasmRuntimeBehaviour` | De callbacks van Unity op `MonoBehaviour` sturen aanroepen door naar de VM. |
+| `WasmVM` | `InitializeEvents`, de `Call*`-methoden per gebeurtenis en de methoden `CallGlobalOnPlayerEvent`, `CallOnReceiveMessage` en `CallOnWorldPermissionsChanged`. |
 
-De `*Forwarder`-klassen in `WasmScripting.Proxies` sturen vanuit de engine negen Unity-gebeurtenissen door (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` voegt die componenten toe als ze nodig zijn.
+De `*Forwarder`-klassen in `WasmScripting.Proxies` zorgen dat de engine negen Unity-gebeurtenissen kan doorgeven (`OnAnimatorIK`, `OnAnimatorMove`, `OnAudioFilterRead`, `OnCollisionStay`, `OnParticleCollision`, `OnRenderImage`, `OnRenderObject`, `OnTriggerStay`, `OnWillRenderObject`). `WasmRuntimeBehaviour` voegt de betrokken componenten alleen toe wanneer ze nodig zijn.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Bij [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) lees je waar de VM de export voor elke gebeurtenis opzoekt. [Rechten](permissions.md) legt uit waarom een aanroep via een binding vanuit elke gebeurtenisfunctie een `WasmAccessDeniedException` kan opleveren. In [Unity-gebeurtenissen omleiden](unity-events-rewiring.md) lees je hoe je UI-elementen aan scriptmethoden koppelt. Bij [Prestaties](performance.md) lees je wat aanroepen vanuit gebeurtenisfuncties kosten.
+[Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) laat zien waar de VM per gebeurtenis de export opzoekt. [Rechten](permissions.md) legt uit waarom een aanroep via een binding vanuit elke afhandelingsfunctie een `WasmAccessDeniedException` kan opleveren. De koppeling tussen UI-elementen en scriptmethoden staat beschreven bij [Omleiding van UnityEvent-aanroepen](unity-events-rewiring.md). De uitvoeringskosten van aanroepen binnen afhandelingsfuncties komen aan bod bij [Prestaties](performance.md).

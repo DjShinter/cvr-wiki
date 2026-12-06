@@ -1,15 +1,15 @@
 ---
-title: "Komponenttien hakeminen"
-description: "Hae Luasta komponentteja GameObjectista tai sen lapsi- tai ylätason objekteista täydellisellä tyyppinimellä."
+title: "Komponenttien haku Luassa"
+description: "Lua-skripti voi hakea komponentteja GameObjectista, sen lapsiobjekteista ja hierarkiassa ylempänä olevista GameObjecteista tyypin täydellisellä nimellä."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Jokaisessa GameObject- ja komponenttikääreessä ovat metodit `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` ja `TryGetComponent`. Anna täydellinen tyyppinimi merkkijonona. Alla oleva skripti näyttää, miten haet komponentteja nykyisestä GameObjectista, sen lapsiobjekteista tai hierarkiassa sen yläpuolella olevista objekteista.
+Kaikissa GameObjectien ja komponenttien kääreissä on samat hakumetodit `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` ja `TryGetComponent`. Ne kaikki ottavat vastaan tyypin täydellisen nimen merkkijonona. Esimerkkiskripti kokeilee kutakin metodia ja hakee komponentteja nykyisestä GameObjectista, sen lapsiobjekteista ja hierarkiassa ylempänä olevista GameObjecteista.
 
-Metodeilla `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` ja `GetComponentsInParent` on valinnainen toinen parametri. Sillä voit ottaa hakuun mukaan myös käytöstä poistetut komponentit. Jos jätät parametrin pois, ne jäävät haun ulkopuolelle.
+Metodeille `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` ja `GetComponentsInParent` voi antaa toisen parametrin, joka määrää, otetaanko hakuun mukaan myös käytöstä poistetut komponentit. Jos parametria ei anneta, haku ohittaa ne.
 
-Haku voi kuormittaa peliä. Tee haku vain tarvittaessa ja ota tulos talteen, jos voit käyttää sitä uudelleen.
+Komponenttien haku voi kuormittaa peliä, joten tee haku vain tarvittaessa ja säilytä tulos mahdollisuuksien mukaan myöhempää käyttöä varten.
 
 ```lua
 UnityEngine = require "UnityEngine"

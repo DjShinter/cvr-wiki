@@ -1,15 +1,15 @@
 ---
 title: "Pagpapanatili ng Data sa Pagitan ng mga Session"
-description: "I-save ang mga setting at progreso ng manlalaro gamit ang global na Storage, at gumamit ng mga version number para matukoy ang mga lumang save."
+description: "Pag-save ng mga setting at progreso ng manlalaro gamit ang global na Storage, na may mga numero ng bersiyon upang matukoy ang mga lumang save file."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Ito ang bahagi ng world script para sa pag-save at pag-load ng data sa isang halimbawang RPG. Sa `Storage.Public` nakalagay ang mga setting at sa `Storage.Private` ang progreso ng manlalaro. May version number ang bawat bin para matukoy ng script kung lumang save ang binabasa nito. Hanggang sa pag-save at pag-load lang ang halimbawang script. Nasa [Reperensiya ng Storage API](../api/storage) ang dokumentasyon ng bawat miyembro ng `Storage`.
+Ipinapakita rito ang bahagi ng script ng world na nagse-save at naglo-load ng data para sa isang halimbawang RPG. Nasa `Storage.Public` ang mga setting, samantalang nasa `Storage.Private` ang progreso ng manlalaro. Sa numero ng bersiyon ng bawat bin nalalaman ng script kung luma na ang save file. Hanggang sa pag-save at pag-load ang saklaw ng halimbawa, at nakadokumento sa [Reperensiya ng Storage API](../api/storage) ang bawat member ng `Storage`.
 
-Tandaan na naka-save ang data sa computer ng user, kaya puwede niya itong burahin o i-edit.
+Sa computer ng user naka-save ang data, kaya maaari niya itong burahin o baguhin.
 
-## Pag-save at pag-load
+## Pag-save at pag-load [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Pagbasa sa public bin ng ibang asset
+## Pagbasa sa public bin ng ibang asset [#reading-another-assets-public-bin]
 
-Puwede mo ring basahin ang public bin ng ibang content. Read-only ang access dito. Nasa [read-only na public bin](../api/storage#read-only-public-bin) ang mga detalye.
+May read-only na access din ang script sa public bin ng ibang content. Nasa seksiyong [Read-only na public bin](../api/storage#read-only-public-bin) ang mga detalye.
 
 ```lua
 CVR = require("CVR")

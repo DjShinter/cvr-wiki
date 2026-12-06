@@ -1,72 +1,72 @@
 ---
 title: "CVR Movement Parent"
-description: "Låter spelaren följa med en rörlig plattform och ärva dess hastighet och, om du vill, dess rotation."
+description: "Låter spelaren följa en rörlig plattform och ärva dess hastighet och, beroende på inställning, dess rotation."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 sourceHash: "affb63474c36"
 ---
 
-Sätt CVR Movement Parent på samma GameObject som en rörlig plattforms collider, så följer spelare som står på plattformen med. De ärver dess hastighet och kan även rotera med den.
+När komponenten CVR Movement Parent sitter på samma GameObject som en rörlig plattforms collider följer spelarna som står där med plattformen. De ärver plattformens hastighet och kan även följa dess rotation.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-På avatarer och props kan andra spelares innehållsfilter ta bort komponenten eftersom den tillhör den borttagbara kategorin `MovementParent`.
+Komponenten tillhör kategorin `MovementParent` och kan därför tas bort från avatarer och props av innehållsfiltret hos spelaren som ser innehållet.
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 |---|---|---|---|
-| `orientationMode` | `OrientationMode` | `RotateWithParent` | Om spelaren roterar med plattformen. |
-| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Hur spelaren ärver plattformens hastighet. |
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Styr om spelaren följer den rörliga plattformens rotation. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Styr hur spelaren ärver den rörliga plattformens hastighet. |
 
-CCK-komponenten serialiserar bara de två fälten. Klassen i spelet har också ett booleskt fält, `applyForcesFromPlayers` ("om spelare ska utöva kraft i rörelseriktningen och nedåt på föräldraobjektets Rigidbody om den är icke-kinematisk"). Fältet är inte tillgängligt i CCK och behåller därför standardvärdet `false` på uppladdat innehåll.
+CCK-komponenten serialiserar enbart fälten i tabellen. Spelets klass har även det booleska fältet `applyForcesFromPlayers`, som styr om en spelare ska utöva krafter på föräldraobjektets Rigidbody när den är icke-kinematisk. Det gäller krafter riktade in mot fysikkroppen och nedåt. Eftersom fältet saknas i CCK behåller det standardvärdet `false` i uppladdat innehåll.
 
-## Enumtyper
+## Uppräkningstyper [#enums]
 
-### VelocityInheritanceMode
-
-| Namn | Värde | Beskrivning |
-|---|---|---|
-| `None` | `0` | Spelaren ärver ingen hastighet. |
-| `Parent` | `1` | Hastigheten beräknas från transformkomponentens position vid `FixedUpdate`. |
-| `Reference` | `2` | Hastigheten hämtas från den punkt på plattformen där spelaren står. |
-
-### OrientationMode
+### VelocityInheritanceMode [#velocityinheritancemode]
 
 | Namn | Värde | Beskrivning |
 |---|---|---|
-| `Disabled` | `0` | Spelaren roterar inte med plattformen. |
-| `RotateWithParent` | `1` | Spelaren ärver plattformens rotation. |
+| `None` | `0` | Plattformens hastighet förs inte över till spelaren. |
+| `Parent` | `1` | Plattformens hastighet mäts utifrån transformkomponentens position vid `FixedUpdate`. |
+| `Reference` | `2` | Spelaren ärver hastigheten vid den punkt på plattformen där spelaren står. |
 
-:::tip[When to move platforms]
-Om du flyttar plattformen från ett skript, gör det i `FixedUpdate` eller ställ in Animator så att den uppdateras med fysiken. Den lokala spelarens rörelsekontroller simuleras vid fysiksteget. Om plattformen flyttas vid andra tillfällen ser rörelsen ryckig ut.
+### OrientationMode [#orientationmode]
+
+| Namn | Värde | Beskrivning |
+|---|---|---|
+| `Disabled` | `0` | Plattformens rotation påverkar inte spelarens orientering. |
+| `RotateWithParent` | `1` | Spelarens orientering följer plattformens rotation. |
+
+:::tip[Plattformsrörelse vid fysiksteget]
+Plattformar som styrs av ett skript flyttas i `FixedUpdate`. Om rörelsen styrs av en Animator ska komponenten uppdateras i takt med fysiken. Rörelsekontrollern simulerar den lokala spelarens rörelse vid fysiksteget, så om plattformen flyttas vid andra tillfällen ser rörelsen ryckig ut.
 :::
 
-:::tip[Player-relative sync]
-När en spelare står på en plattform ser andra spelare positionen i förhållande till plattformen. På så sätt hamnar spelaren inte på efterkälken när plattformen rör sig fort. Du kan också utnyttja det här för att avsiktligt få spelarpositionerna att skilja sig mellan klienterna.
+:::tip[Spelarens position relativt plattformen]
+Så länge en spelare står på en plattform ser andra spelare positionen förankrad i förhållande till plattformen. Det gör att spelaren inte hamnar efter även om plattformen rör sig snabbt. Beteendet kan också användas för att avsiktligt få spelarpositionerna att skilja sig åt mellan klienterna.
 :::
 
-## Publika egenskaper
+## Publika egenskaper [#public-properties]
 
 | Namn | Typ | Beskrivning |
 |---|---|---|
-| `fixedVelocity` | `Vector3` | Skrivskyddad. Plattformens hastighet uppmätt vid senaste `FixedUpdate`. Uppdateras bara när plattformen är spelarens aktuella föräldraobjekt och `velocityInheritance` är `Parent`. Annars är värdet noll. Tillgänglig för Lua-klientskript. |
+| `fixedVelocity` | `Vector3` | Skrivskyddad egenskap som anger plattformens hastighet uppmätt vid senaste `FixedUpdate`. Värdet uppdateras bara när plattformen är spelarens aktuella föräldraobjekt och `velocityInheritance` har värdet `Parent`. I övriga fall är det noll. Egenskapen är tillgänglig för Lua-klientskript. |
 
-## Beteende
+## Beteende [#behaviour]
 
-Klassen i spelet ärver från `RelativeSyncedBehaviour`, som synkroniserar relativa positioner. Vid `Start` sätter den `ApplyRelativeRotation` utifrån `orientationMode`, så att spelaren bara roterar med plattformen i läget `RotateWithParent`. Den sätter även `OnlyApplyRelativeHeading` till sant om det inte finns en [Gravity Zone](gravity-zone) på samma GameObject. Utan en Gravity Zone ärver du bara rotationen kring den uppåtriktade axeln (yaw). Med en Gravity Zone ärver du hela rotationen.
+Klassen i spelet ärver från `RelativeSyncedBehaviour`, som sköter synkroniseringen av relativa positioner. Vid `Start` hämtar klassen inställningen för `ApplyRelativeRotation` från `orientationMode`, så att spelaren bara ärver rotationen i läget `RotateWithParent`. Klassen sätter också `OnlyApplyRelativeHeading` till sant om det saknas en [Gravity Zone](gravity-zone) på samma GameObject. Med en Gravity Zone ärver spelaren hela rotationen och utan den bara vridningen kring den uppåtriktade axeln (yaw).
 
-:::note[Coming in public-nightly]
-Sedan bygge 27075534 (2026-12-02) lägger spelet till markörens index i objektsökvägen när det genererar ID:n för flera relativa synkmarkörer på samma GameObject. Det gäller CVR Movement Parent-komponenter och säten som skapats med åtgärden Sit At Position. Komponentordningen på objektet avgör nu vilket ID varje markör får. Tidigare hashades samma objektsökväg för alla markörer, så markörerna efter den första fick förskjutna ID:n.
+:::note[Kommer i public-nightly]
+Sedan build 27075534 (2026-12-02) lägger spelet till ett index i objektsökvägen när det genererar ID:n för flera markörer för relativ synkronisering på samma GameObject. Varje markör får indexet för sin plats bland sådana komponenter, så deras ordning på objektet avgör vilka ID:n markörerna får. Det gäller CVR Movement Parent-komponenter och säten som skapas med åtgärden Sit At Position. Tidigare användes samma objektsökväg för att beräkna hashvärdet för alla markörer, så markörerna efter den första fick förskjutna ID:n.
 :::
 
-Komponenten förstör till sist sig själv om den ligger under lokala `PlayerSetup`. Det innebär att den aldrig körs på avataren du använder. Kopior på fjärrspelare fungerar fortfarande.
+Om komponenten ligger under den lokala spelarens `PlayerSetup` förstör den till sist sig själv, vilket gör att den aldrig körs på den lokala avataren. Kopior på andra spelares avatarer fungerar fortfarande.
 
-När plattformen blir spelarens föräldraobjekt börjar komponenten mäta hastigheten om läget är `Parent`. I läget `Reference` räknar rörelsekontrollern ut hastigheten vid kontaktpunkten. Spelets gizmovy ritar plattformens colliders i grönt vid körtid.
+När plattformen blir spelarens föräldraobjekt börjar komponenten mäta hastigheten enbart i läget `Parent`. I läget `Reference` beräknar rörelsekontrollern i stället hastigheten vid kontaktpunkten. Vid körning visas plattformens colliders i grönt i spelets gizmovy.
 
-## Relaterat
+## Vidare läsning [#related]
 
-Se [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) och [Gravity Zone](gravity-zone).
+Se även [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) och [Gravity Zone](gravity-zone).
 
-## Källa
+## Källa [#source]
 
 `ABI.CCK.Components.CVRMovementParent` i `Assembly-CSharp.dll`.

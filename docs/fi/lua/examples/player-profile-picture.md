@@ -1,13 +1,13 @@
 ---
-title: "Pelaajan profiilikuva"
-description: "Pyydä paikallisen pelaajan profiilikuva ja avatarin kuva ja näytä ne kahdella tasopinnalla."
+title: "Pelaajan ja avatarin kuvat"
+description: "Skripti pyytää paikallisen pelaajan profiilikuvan ja tämän avatarin kuvan ja näyttää ne omilla tasopinnoillaan."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Tämä skripti pyytää paikallisen pelaajan profiilikuvan ja hänen nykyisen avatarinsa kuvan. Se näyttää kuvat skenessä omilla tasopinnoillaan.
+Skripti pyytää paikallisen pelaajan profiilikuvan sekä kuvan pelaajan käytössä olevasta avatarista ja näyttää kummankin omalla tasopinnallaan skenessä.
 
-Luo kaksi tasopintaa, toinen profiilikuvalle ja toinen avatarin kuvalle. Sido niiden Mesh Renderer -komponentit skriptin Bound Objects -kentässä nimillä `playerMeshRenderer` ja `avatarMeshRenderer`. Sido itse Mesh Renderer -komponentit GameObjectien sijaan. Kun sidonta on oikein, Inspector näyttää Mesh Renderer -komponentin kuvakkeen. Jos sidot GameObjectit, hae kummankin Mesh Renderer kutsumalla `GetComponent`.
+Luo skeneen erilliset tasopinnat profiilikuvalle ja avatarin kuvalle. Sido pintojen Mesh Renderer -komponentit skriptin Bound Objects -kentässä nimillä `playerMeshRenderer` ja `avatarMeshRenderer`. Kun sidonta kohdistuu suoraan komponenttiin, Inspectorissa näkyy Mesh Renderer -komponentin kuvake. GameObjectiin viittaavan sidonnan kohdalla näkyy puolestaan GameObjectin kuvake. Jos sidonnat viittaavat GameObjecteihin, hae kummankin Mesh Renderer metodilla `GetComponent`.
 
 ```lua
 UnityEngine = require "UnityEngine"

@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "Ancien composant obsolète qui contient un nom et une liste de GameObjects cibles, sans implémentation dans le client."
+description: "Composant obsolète qui stocke un nom et une liste de GameObjects cibles et dont le fonctionnement n’a jamais été implémenté dans le client."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` est un composant obsolète qui contient un nom et une liste de GameObjects. Il n’a jamais eu d’effet dans le client. Pour créer une action que les joueurs peuvent déclencher, utilisez [CVR Interactable](cvr-interactable).
+L’ébauche de composant `CVRAction`, aujourd’hui obsolète, stocke un nom et une liste de GameObjects, mais n’a jamais eu d’effet dans le client. Pour créer une action que les joueurs peuvent déclencher, utilisez le composant [CVR Interactable](cvr-interactable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Non autorisé" variant="caution" /> <Badge text="Obsolète" variant="caution" />
 
-## Statut
+## Statut [#status]
 
-Le CCK marque la classe avec `[CVRComponent(ComponentStatus.Deprecated)]` et la masque dans le menu Add Component avec `[AddComponentMenu("/")]`. Un commentaire sur cet attribut indique que le composant « n’a jamais été ajouté au client ». Le composant est absent de la liste d’autorisation du filtre de contenu du jeu et reste sans effet en jeu. Le CCK le conserve pour que les anciens prefabs puissent être désérialisés.
+Le CCK signale que la classe est obsolète avec l’attribut `[CVRComponent(ComponentStatus.Deprecated)]` et la masque dans le menu Add Component avec `[AddComponentMenu("/")]`, dont le commentaire précise que le composant « n’a jamais été ajouté au client ». Il est également absent de la liste d’autorisation du filtre de contenu, si bien qu’il reste sans effet en jeu. Le CCK le conserve pour permettre la désérialisation des anciens prefabs.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |-----------------|----------------|---------------------------------------------|
 | `actionName` | `string` | Libellé libre (en-tête « Meta »). |
 | `actionObjects` | `GameObject[]` | GameObjects ciblés par l’action (en-tête « Objects »). |
 
-## Voir aussi
+## Composant associé [#related]
 
-Voir [CVR Interactable](cvr-interactable).
+Consultez la documentation du composant [CVR Interactable](cvr-interactable).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRAction` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRAction` est défini dans `Assembly-CSharp.dll`.

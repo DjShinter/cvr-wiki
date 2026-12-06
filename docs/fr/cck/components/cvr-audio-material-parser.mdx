@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Copie le signal de sortie ou le spectre d’une AudioSource dans les paramètres d’un shader pour que le rendu du monde réagisse au son."
+description: "Transmet au shader les échantillons du signal de sortie ou du spectre d’un composant Audio Source pour que les effets visuels du monde réagissent au son."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Utilisez CVR Audio Material Parser pour faire réagir les effets visuels de votre monde à la musique ou au son d’un lecteur vidéo. À chaque image, le composant copie les échantillons du signal de sortie ou du spectre d’une AudioSource dans des tableaux de flottants sur un matériau. Il transmet aussi le volume, la distance, la hauteur tonale, le niveau de l’effet Doppler et le degré de spatialisation, à raison d’un flottant par valeur.
+Pour faire réagir les effets visuels d’un monde à la musique ou au son d’un lecteur vidéo, utilisez le composant CVR Audio Material Parser. À chaque image, il alimente les tableaux de flottants d’un matériau avec les échantillons du signal de sortie ou du spectre d’un composant Audio Source. Il transmet aussi au matériau le volume, la distance, la hauteur du son, l’intensité de l’effet Doppler et le degré de spatialisation, chacune de ces grandeurs étant représentée par un seul flottant.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -27,18 +27,18 @@ Utilisez CVR Audio Material Parser pour faire réagir les effets visuels de votr
 | `dopplerParameterName` | `string` | `_doppler` | Niveau de l’effet Doppler de la source. |
 | `spatialParameterName` | `string` | `_spatial` | Degré de spatialisation de la source. |
 
-Dans le CCK, les noms par défaut du canal gauche commencent par une minuscule (`_leftSamples1`). La valeur par défaut de la classe du jeu est `_LeftSamples1`, mais le jeu charge la valeur sérialisée par le CCK. Le composant ignore les paramètres dont vous laissez le nom vide.
+Dans les noms que le CCK attribue par défaut aux paramètres du canal gauche, le mot « left » commence par une minuscule (`_leftSamples1`). La classe du jeu utilise `_LeftSamples1` par défaut, mais c’est le nom sérialisé par le CCK qui est chargé. Le composant ignore tout paramètre dont le nom est vide.
 
-## Comportement
+## Comportement [#behaviour]
 
-À chaque image, le jeu prélève 4 096 valeurs par canal et les répartit dans quatre tableaux consécutifs de `fragmentSize` flottants (`L1`..`L4`, `R1`..`R4`). Veillez à ce que `fragmentSize * 4` ne dépasse pas 4 096. La valeur par défaut de `1024` utilise tout le tampon.
+À chaque image, le jeu prélève 4 096 échantillons par canal et les répartit, dans l’ordre, en quatre tableaux de `fragmentSize` flottants (`L1`..`L4`, `R1`..`R4`). Le produit `fragmentSize * 4` doit donc rester inférieur ou égal à 4 096. Avec la valeur par défaut de `1024`, le tampon est utilisé en entier.
 
-Avec des sources distinctes, le composant calcule la moyenne de leurs paramètres scalaires et mesure la distance jusqu’au point situé à mi-chemin entre les deux sources. Les mises à jour restent en pause tant qu’une source requise n’est pas assignée.
+Avec deux sources distinctes, le composant calcule la moyenne de leurs valeurs scalaires et mesure la distance jusqu’au milieu du segment qui les relie. Il suspend toute mise à jour tant qu’une source requise n’est pas renseignée.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) et [CVR Video Player](cvr-video-player).
+Consultez aussi [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) et [CVR Video Player](cvr-video-player).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRAudioMaterialParser` dans `Assembly-CSharp.dll`.

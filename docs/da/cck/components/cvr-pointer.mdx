@@ -1,44 +1,44 @@
 ---
 title: "CVR Pointer"
-description: "Markerer en transform som en pointer, der kan aktivere triggere til avancerede avatarindstillinger, skiftetilstande, interaktive objekter og kontakter."
+description: "Markerer en transform som en pointer til triggere for avancerede avatarindstillinger og skiftetilstande samt til interaktive objekter og kontakter."
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
 sourceHash: "9796a4c8069d"
 ---
 
-CVR Pointer markerer et GameObject, så det kan aktivere triggere. Du giver pointeren en tekststreng som `type` og en `value`. Triggere og interaktive objekter, der accepterer typen, reagerer, når pointeren kommer ind, bliver inde eller forlader området.
+Med CVR Pointer kan et GameObject aktivere triggere. Når du har angivet en streng i `type` og en værdi i `value`, reagerer de triggere og interaktive objekter, der har typen på deres liste, når pointeren bevæger sig ind i, opholder sig i eller forlader deres område.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tilladt på avatarer og props samt i verdener" variant="success" />
 
-Du kan kun have én CVR Pointer pr. GameObject (`DisallowMultipleComponent`). Editoren viser den som en lille blå kugle.
+Der kan kun sidde én CVR Pointer-komponent på hvert GameObject (`DisallowMultipleComponent`), og editoren viser den som en lille blå kugle.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standard | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` | | Betegnelse, du selv vælger. Triggere har lister over tilladte pointertyper og reagerer kun på pointere, hvis type står på listen. |
-| `value` | `float` | `0` | Værdien, som pointeren sender. Triggere og kontaktmodtagere kan læse den. Du kan animere den, og spillet opfanger ændringer fra animationen. |
+| `type` | `string` | | Frit valgt betegnelse for pointertypen. En trigger reagerer kun på pointere med en type, der står på dens liste over tilladte typer. |
+| `value` | `float` | `0` | Pointerens værdi, som triggere og kontaktmodtagere kan læse. Værdien kan styres af en animation, og spillet registrerer ændringerne. |
 
-## Sådan virker komponenten
+## Virkemåde [#behaviour]
 
-Ved `Start` omdanner spillet pointeren til en eller flere kontaktsendere (`PointerToContact.Create`). Hver sender mærkes med pointerens `type` og får dens `value`.
+I spillet fungerer pointeren som en eller flere kontaktsendere, som spillet opretter ved `Start` (`PointerToContact.Create`). Hver kontaktsender mærkes med pointerens `type` og overtager dens `value`.
 
-Senderens form afhænger af de andre komponenter på samme GameObject. Hvis der er en collider, overtager senderen colliderens form. Spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet en lille punktformet sender. Med et Particle System fungerer partiklerne som pointer via en pulje med to kugleformede sendere med radius `0.5`. Under en [CVR Spawnable](cvr-spawnable) knyttes pointerens ejer til den pågældende spawnable.
+De øvrige komponenter på samme GameObject afgør senderens form. Hvis der er en collider, overtager senderen dens form, og spillet slår collideren fra, medmindre en anden komponent kan have brug for den. Uden en collider bruger spillet en lille punktformet sender. Hvis der sidder et Particle System, fungerer partiklerne som pointer ved hjælp af en pulje på to kugleformede sendere, hver med radius `0.5`. Sidder pointeren under en [CVR Spawnable](cvr-spawnable), knytter spillet pointerens ejer til den komponent.
 
-Når pointerens `value` ændrer sig, f.eks. via en animation, sendes den nye værdi til kontaktsenderne. Spillet udfylder egenskaberne `OwnerId` og `SourceContentType` under kørsel, når det opretter pointeren, så lad dem stå.
+Hver gang pointerens `value` ændres, f.eks. af en animation, opdaterer spillet værdien på pointerens kontaktsendere. Lad egenskaberne `OwnerId` og `SourceContentType` stå urørt, da spillet udfylder dem, når det opretter pointeren under kørsel.
 
 :::caution[MagicaCloth]
-CCK viser en fejl i Inspector, hvis der sidder en MagicaCloth-komponent på pointerens GameObject eller på et overordnet objekt. Det kan forhindre pointeren i at virke som forventet.
+Hvis der sidder en MagicaCloth-komponent på pointerens GameObject eller et overordnet objekt, viser CCK en fejl i Inspector, fordi pointeren i så fald muligvis ikke fungerer som forventet.
 :::
 
-## Komponenter, der bruger pointere
+## Komponenter med pointerinteraktion [#consumers]
 
-| Komponent | Sådan bruger den pointere |
+| Komponent | Brug af pointere |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtrerer efter de tilladte pointertyper. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Bruger samme filtrering til interaktioner, der skifter tilstand. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruger samme filtrering til synkroniseringsværdier på spawnables. |
-| [CVR Interactable](cvr-interactable) | Pointertriggere kan begrænses til typerne i listen `allowedPointer`. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Reagerer kun på de tilladte pointertyper. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Bruger samme filter for pointertyper til interaktioner, der skifter tilstand. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruger det samme filter, når en pointer ændrer en props synkroniseringsværdier. |
+| [CVR Interactable](cvr-interactable) | Triggere for pointere kan begrænses til de typer, der står på listen `allowedPointer`. |
 
-## Se også
+## Relaterede sider [#related]
 
-Koden er `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se også [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Funktionen ligger i `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger) for de mest almindelige anvendelser.

@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "Globaali DebugAPI-muuttuja ja RuntimeGizmos-piirtotyökalu, jolla piirrät viivoja, nuolia, muotoja, törmäyttimiä, verkkoja ja tekstiä OnDrawRuntimeGizmos-tapahtumassa."
+description: "Globaali DebugAPI-muuttuja ja RuntimeGizmos-työkalu viivojen, nuolten, muotojen, törmäyttimien, meshien ja tekstin piirtämiseen OnDrawRuntimeGizmos-tapahtumassa."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-`DebugAPI.RuntimeGizmos` piirtää pelissä esimerkiksi viivoja, palloja ja tekstiä, kun haluat nähdä, mitä skripti tekee. Kutsu piirtometodeja vain `OnDrawRuntimeGizmos()`-funktion sisällä. Saat gizmot näkyviin ottamalla pelin kokeellisista asetuksista käyttöön sekä gizmot että Lua-gizmojen luokan.
+`DebugAPI.RuntimeGizmos` havainnollistaa skriptin toimintaa piirtämällä pelin aikana esimerkiksi viivoja, palloja ja tekstiä. Kutsu piirtometodeja vain `OnDrawRuntimeGizmos()`-funktiossa ja ota pelin kokeellisista asetuksista käyttöön sekä gizmot että Lua-gizmojen luokka, jotta piirretyt gizmot näkyvät pelissä.
 
-## Milloin gizmot piirretään
+## Gizmojen piirtäminen ja näkyvyys [#when-gizmos-are-drawn]
 
-Jos määrität skriptissäsi globaalin `OnDrawRuntimeGizmos()`-funktion, komponentti rekisteröi ajonaikaisen gizmon ollessaan käytössä. Peli kutsuu funktiota joka kerta, kun se piirtää gizmot. Piirto tapahtuu vain, jos pelaaja on ottanut asetuksissa käyttöön kokeelliset gizmot ja Lua-gizmojen luokan. Pelaajat, joilla nämä asetukset ovat pois käytöstä, eivät näe gizmojasi, joten älä rakenna pelimekaniikkaa niiden varaan.
+Jos skripti määrittelee globaalin `OnDrawRuntimeGizmos()`-funktion, käytössä oleva komponentti rekisteröi ajonaikaisen gizmon. Peli kutsuu funktiota jokaisella gizmojen piirtokerralla, mutta piirtää gizmot vain, jos pelaaja on ottanut asetuksista käyttöön sekä kokeelliset gizmot että Lua-gizmojen luokan. Älä rakenna pelimekaniikkaa gizmojen varaan, sillä ne eivät näy pelaajille, joilla nämä asetukset eivät ole käytössä.
 
-Piirtometodin kutsuminen `OnDrawRuntimeGizmos()`-funktion ulkopuolella aiheuttaa virheen.
+Piirtokutsu aiheuttaa virheen, jos se tehdään `OnDrawRuntimeGizmos()`-funktion ulkopuolella.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Ominaisuus | Kuvaus |
 | --- | --- |
-| `RuntimeGizmos` | Alla kuvattu gizmojen piirtotyökalu. |
+| `RuntimeGizmos` | Gizmojen piirtotyökalu, jonka ominaisuudet ja metodit kuvataan alla. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Ominaisuudet
+### Ominaisuudet [#properties]
 
 | Nimi | Kuvaus |
 | --- | --- |
-| `Color : Color` | Oletusväri, jos et anna väriä piirtokutsussa. |
-| `Opacity : float` | Oletuspeittävyys, jos et anna peittävyyttä piirtokutsussa. |
+| `Color : Color` | Oletusväri, jota käytetään, jos piirtokutsussa ei anneta väriä. |
+| `Opacity : float` | Oletuspeittävyys, jota käytetään, jos piirtokutsussa ei anneta peittävyyttä. |
 
-### Metodit
+### Metodit [#methods]
 
-Kullakin metodilla on myös kaksi ylikuormitusta. Voit antaa viimeiseksi argumentiksi `Color`-arvon tai kahdeksi viimeiseksi argumentiksi `Color`- ja `opacity`-arvot.
+Kullakin metodilla on lisäksi kaksi ylikuormitusta. Toinen ottaa viimeiseksi argumentiksi `Color`-arvon, toinen kahdeksi viimeiseksi argumentiksi `Color`- ja `opacity`-arvot.
 
 | Metodi | Kuvaus |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Viiva. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Nuoli pisteestä `from` pisteeseen `to`. |
-| `DrawSphere(Vector3 position, float radius)` | Pallo. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Suorakulmainen särmiö. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Lieriö. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Kartio. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Verkko. |
-| `DrawCollider(Collider collider)` | Yhden törmäyttimen muoto. |
-| `DrawColliders(Collider[] colliders)` | Usean törmäyttimen muodot. |
-| `DrawText(Vector3 position, string text, float size)` | Tekstiselite. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Piirtää viivan. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Piirtää nuolen pisteestä `from` pisteeseen `to`. |
+| `DrawSphere(Vector3 position, float radius)` | Piirtää pallon. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Piirtää suorakulmaisen särmiön. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Piirtää lieriön. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Piirtää kartion. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Piirtää meshin. |
+| `DrawCollider(Collider collider)` | Piirtää yhden törmäyttimen muodon. |
+| `DrawColliders(Collider[] colliders)` | Piirtää usean törmäyttimen muodot. |
+| `DrawText(Vector3 position, string text, float size)` | Piirtää tekstiselitteen. |
 
-## Esimerkki
+## Esimerkki [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

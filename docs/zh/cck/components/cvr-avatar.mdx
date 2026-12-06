@@ -1,21 +1,21 @@
 ---
-title: "CVR Avatar（角色主组件）"
-description: "添加到角色根对象的主组件，用于设置视点、语音发出位置、音素口型、眨眼和高级角色设置。"
+title: "CVR Avatar"
+description: "挂在 avatar 根对象上的主组件，用于设置视点、语音发声位置、音素口型、眨眼及 Advanced Avatar Settings。"
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-`CVRAvatar` 是每个角色都需要的根描述组件。将它添加到角色的根 GameObject，即可设置视点、语音发出位置、眼球转动、眨眼、音素口型、高级标签和高级角色设置。
+每个 avatar 都必须在根对象上挂载内容描述组件 `CVRAvatar`。视点和语音发声位置都在这里设置，眼球转动、眨眼、音素口型、Advanced Tagging 和 Advanced Avatar Settings 也由该组件配置。
 
-同一个 GameObject 上还必须有 [CVR Asset Info](cvr-asset-info)（`[RequireComponent]`），CCK 会自动添加。作为角色的根描述组件，`CVRAvatar` 在内容过滤器的逐组件规则中没有单独的条目。
+该组件要求同一游戏对象上具备 [CVR Asset Info](cvr-asset-info)（`[RequireComponent]`），CCK 会自动添加。由于 `CVRAvatar` 是内容根对象上的描述组件，内容过滤器针对各组件的规则中没有它的单独条目。
 
-## General Avatar Settings（角色常规设置）
+## General Avatar Settings [#general-avatar-settings]
 
 | 设置 | 类型 | 默认值 | 说明 |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | 渲染游戏内视野时使用的局部空间坐标。编辑器会用绿色球形辅助标记标出此位置。没有可用的玩家骨架时，`GetViewWorldPosition` 和 `GetViewRelativePosition` 会使用此位置。 |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | 你的语音发出位置，使用局部空间坐标。编辑器会用红色球形辅助标记标出此位置。 |
-| Voice Parent | 枚举 | `Head` | 语音音源跟随的骨骼。可选值见下表。 |
+| View Position | `Vector3` | `(0, 0.1, 0)` | 游戏渲染玩家视野所用的视点，以局部空间坐标表示，编辑器中用绿色球形辅助标记显示。没有可用的玩家骨架时，`GetViewWorldPosition` 和 `GetViewRelativePosition` 会采用此位置。 |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | 玩家语音的发声位置，以局部空间坐标表示。编辑器用红色球形辅助标记标出该位置。 |
+| Voice Parent | 枚举 | `Head` | 指定语音音源跟随哪根骨骼，可选值见下表。 |
 
 | Voice Parent 的值 | 整数值 |
 |-------|-----|
@@ -24,132 +24,132 @@ sourceHash: "0c32909f1231"
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatar Customization（角色自定义）
+## Avatar Customization [#avatar-customization]
 
-Overrides（Animation Overrides）是一个序列化的 `AnimatorOverrideController`，用来逐个替换默认动画。参见[覆盖槽位与动画层](/avatars/override-slots-and-layers)。
+Overrides（Animation Overrides）保存的是序列化的 `AnimatorOverrideController`，可用来逐项替换默认动画。另见[覆盖槽位与动画层](/avatars/override-slots-and-layers)。
 
-## Eye Movement（眼球转动）
+## Eye Movement [#eye-movement]
 
-Use Eye Movement 会让角色自动转动眼球，看向附近的玩家，默认开启（`true`）。Eye Movement Interval 是一个 `Vector2`，记录两次切换注视目标之间的最短和最长间隔，单位为秒。默认值为 `(5, 10)`，并受 `EyeMovementMinIntervalLimit`（1 秒）和 `EyeMovementMaxIntervalLimit`（30 秒）限制。
+Use Eye Movement 默认开启（`true`），使 avatar 自动转动眼球，看向附近的玩家。Eye Movement Interval 用 `Vector2` 保存切换注视目标的最短和最长间隔，单位为秒，默认值为 `(5, 10)`，下限为 `EyeMovementMinIntervalLimit`（1 秒），上限为 `EyeMovementMaxIntervalLimit`（30 秒）。
 
-Eye Movement Info 是一个序列化的结构体，用于指定眼球的驱动方式。
+Eye Movement Info 将眼球转动的驱动配置保存为序列化的结构体，字段如下。
 
 | 字段 | 说明 |
 |-------|-------------|
-| `type` | `CVRAvatarEyeLookMode` 枚举，可选 `Muscle`（0）、`None`（1）、`Transform`（2）或 `Blendshape`（3）。决定眼球的驱动方式。 |
-| `eyes` | 由 `EyeMovementInfoEye` 条目组成的数组。每个条目配置一只眼睛，字段见下表。 |
+| `type` | 选择眼球的驱动方式。`CVRAvatarEyeLookMode` 枚举的可选值为 `Muscle`（0）、`None`（1）、`Transform`（2）和 `Blendshape`（3）。 |
+| `eyes` | `EyeMovementInfoEye` 条目的数组，每个条目配置一只眼睛，字段见下表。 |
 
 | `EyeMovementInfoEye` 的字段 | 说明 |
 |----------------------------|-------------|
-| `isLeft` | 指定是左眼还是右眼。 |
-| `eyeTransform` | `type` 为 `Transform` 时要旋转的 Transform。 |
-| `eyeSkinnedMeshRenderer` | `type` 为 `Blendshape` 时使用的网格。 |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | 各方向的转动角度限制，单位为度。默认值依次为 `-10`、`15`、`-20`、`20`，统一默认值为 `25`。 |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | `type` 为 `Blendshape` 时使用的 Blend Shape 名称。 |
+| `isLeft` | 区分左眼和右眼。 |
+| `eyeTransform` | `type` 设为 `Transform` 时，组件会旋转此 Transform。 |
+| `eyeSkinnedMeshRenderer` | `type` 设为 `Blendshape` 时，组件使用此网格。 |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | 分别限定向下、向上、向内和向外看的角度，单位为度。默认值依次为 `-10`、`15`、`-20`、`20`，统一默认值为 `25`。 |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | `type` 设为 `Blendshape` 时，各方向使用的 Blend Shape 名称。 |
 
-:::tip[在运行时关闭眼球转动]
-你可以用动画在运行时关闭眼球转动。
+:::tip[运行时的眼球转动控制]
+运行时可通过动画关闭眼球转动。
 :::
 
-## Blinking（眨眼）
+## Blinking [#blinking]
 
 | 设置 | 类型 | 默认值 | 说明 |
 |---------|------|---------|-------------|
-| Use Blink Blendshapes | `bool` | | 启用由 `blinkBlendshape` 驱动的眨眼。 |
-| Blink Blendshape | `string[4]` | | 用于眨眼的 Blend Shape 名称。 |
-| Blink Gap | `Vector2` | `(3, 8)` | 两次眨眼之间的最短和最长间隔，范围为 0.1 至 30 秒。 |
-| Blink Duration | `Vector2` | `(0.25, 0.35)` | 每次眨眼保持闭眼的最短和最长时间，范围为 0.1 至 3 秒。 |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | 决定四个 Blend Shape 如何一起或分别变化。可选值见下表。 |
+| Use Blink Blendshapes | `bool` | | 启用后，组件按照 `blinkBlendshape` 的配置驱动眨眼。 |
+| Blink Blendshape | `string[4]` | | 眨眼时驱动的 Blend Shape 名称。 |
+| Blink Gap | `Vector2` | `(3, 8)` | 两次眨眼之间的最短和最长间隔，可设为 0.1 至 30 秒。 |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | 单次眨眼保持闭眼的最短和最长时间，可设为 0.1 至 3 秒。 |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | 指定四个 Blend Shape 的驱动方式，可选值见下表。 |
 
 | Blink Mode 的值 | 行为 |
 |-------|-----------|
-| `Combined (Legacy)`（`Combined`，默认） | 四个眨眼用的 Blend Shape 同时变化。 |
-| `Separate` | 左右眼的 Blend Shape 分别变化。 |
+| `Combined (Legacy)`（`Combined`，默认） | 同时驱动四个用于眨眼的 Blend Shape。 |
+| `Separate` | 分别驱动左眼和右眼的 Blend Shape。 |
 
 :::caution
-如果动画也控制了你选来眨眼的 Blend Shape，眨眼就会失效。请为眨眼单独留出一组 Blend Shape。
+眨眼所用的 Blend Shape 若由动画控制，自动眨眼就会失效，因此应为眨眼单独保留一组 Blend Shape。
 :::
 
-## Visemes（音素口型）
+## Visemes [#visemes]
 
 | 设置 | 类型 | 默认值 | 说明 |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | 包含音素口型和眨眼所用 Blend Shape 的网格。 |
-| Use Viseme Lipsync | `bool` | | 启用口型同步，发送语音时通过 Blend Shape 驱动音素口型。 |
-| Viseme Mode | `CVRAvatarVisemeMode` | | 可选值见下表。 |
-| Viseme Smoothing | `int` | `50` | 平滑程度，范围为 `1` 至 `100`。 |
-| Viseme Blendshapes | `string[15]` | | Blend Shape 名称，每个音素口型对应一个。 |
+| Body Mesh | `SkinnedMeshRenderer` | | 提供音素口型和眨眼所需 Blend Shape 的网格。 |
+| Use Viseme Lipsync | `bool` | | 启用后，玩家发送语音时会通过 Blend Shape 驱动音素口型。 |
+| Viseme Mode | `CVRAvatarVisemeMode` | | 口型的驱动模式，选项见下表。 |
+| Viseme Smoothing | `int` | `50` | 口型变化的平滑程度，可设为 `1` 至 `100`。 |
+| Viseme Blendshapes | `string[15]` | | 按音素口型分别填写对应的 Blend Shape 名称。 |
 
 | Viseme Mode 的值 | 行为 |
 |-------|-----------|
-| `Visemes` | 15 个 Blend Shape 槽位，每个音素对应一个。 |
-| `SingleBlendshape` | 根据语音音量驱动一个 Blend Shape。 |
-| `JawBone` | 通过下颌骨骼的动画驱动口型。 |
+| `Visemes` | 提供 15 个 Blend Shape 槽位，每个对应一个音素。 |
+| `SingleBlendshape` | 按语音音量驱动单个 Blend Shape。 |
+| `JawBone` | 改用下颌骨骼的动画驱动口型。 |
 
 :::caution
-如果动画也控制了你选来做音素口型的 Blend Shape，口型同步就会失效。请为口型同步单独留出一组 Blend Shape。
+音素口型所用的 Blend Shape 若由动画控制，口型同步就会失效，因此应为音素口型单独保留一组 Blend Shape。
 :::
 
-## Advanced Tagging（高级标签）
+## Advanced Tagging [#advanced-tagging]
 
-高级标签可以给特定 GameObject 添加内容标签，让这些对象独立于整个角色接受过滤。开启 Enable Advanced Tagging 后，游戏会按 `advancedTaggingList` 过滤。
+Advanced Tagging 可为指定的游戏对象设置内容标签，使这些对象独立于 avatar 整体接受过滤。启用 Enable Advanced Tagging 后，游戏会依据 `advancedTaggingList` 应用这些过滤规则。
 
 :::caution
-你仍需给角色本身添加标签，并把每个需要单独过滤的 GameObject 都加入此列表。
+avatar 本身的标签仍须照常设置，需要单独过滤的游戏对象也必须全部加入此列表。
 :::
 
-Advanced Tagging List 的类型是 `List<CVRAvatarAdvancedTaggingEntry>`，每个条目都包含下列字段。
+Advanced Tagging List 以 `List<CVRAvatarAdvancedTaggingEntry>` 保存，每个条目包含下表所列字段。
 
 | 字段 | 说明 |
 |-------|-------------|
-| `tags` | `Tags` 标志枚举。一个条目可同时带多个标签。以下为 CCK 中的名称，括号中注明不同的游戏内名称：`LoudAudio`、`LongRangeAudio`、`ScreenFx`、`FlashingColors`（`FlashingEffects`）、`FlashingLights`（`FlashingEffects2`）、`Violence`、`Gore`、`Suggestive`、`Nudity`（`Explicit`）、`Horror`。两边的数值相同，范围为 1 至 512。 |
-| `gameObject` | 要加标签的 GameObject。 |
-| `fallbackGameObject` | 可选对象，在规则过滤掉 `gameObject` 时激活。 |
+| `tags` | 标志枚举 `Tags` 允许一个条目组合多个标签。CCK 使用 `LoudAudio`、`LongRangeAudio`、`ScreenFx`、`FlashingColors`（游戏中为 `FlashingEffects`）、`FlashingLights`（游戏中为 `FlashingEffects2`）、`Violence`、`Gore`、`Suggestive`、`Nudity`（游戏中为 `Explicit`）和 `Horror`。两端的数值一致，范围为 1 至 512。 |
+| `gameObject` | 要添加内容标签的游戏对象。 |
+| `fallbackGameObject` | 可选的替代对象，规则过滤掉 `gameObject` 时会激活它。 |
 
-## Advanced Avatar Settings（AAS，高级角色设置）
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
-Avatar Uses Advanced Settings 为此角色启用 AAS。Avatar Settings 指向定义输入项的 `CVRAdvancedAvatarSettings` 资源。
+通过 Avatar Uses Advanced Settings 为当前 avatar 启用 Advanced Avatar Settings（AAS），再用 Avatar Settings 指定定义输入项的 `CVRAdvancedAvatarSettings` 资源。
 
-### 输入类型
+### 输入类型 [#input-types]
 
-`SettingsType` 的可选值为 `Toggle`、`Dropdown`、`Color`、`Slider`、`Joystick2D`、`Joystick3D`、`InputSingle`、`InputVector2` 和 `InputVector3`。对应的实现类是 `Assembly-CSharp.dll` 中 `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` 下的 `CVRAdvancesAvatarSetting*` 类型。
+`SettingsType` 支持 `Toggle`、`Dropdown`、`Color`、`Slider`、`Joystick2D`、`Joystick3D`、`InputSingle`、`InputVector2` 和 `InputVector3`。在 `Assembly-CSharp.dll` 的 `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` 下，各输入项由对应的 `CVRAdvancesAvatarSetting*` 类型实现。
 
 | 输入项 | 用途 |
 |-------|--------------|
-| Game Object Toggle | 在高级角色设置窗口添加一个复选框，用来开启或关闭一个或多个 GameObject。 |
-| Game Object Dropdown | 通过下拉菜单在列出的 GameObject 之间切换。 |
-| Material Color | 通过三个滑块控制用作颜色的 Vector3 材质属性。 |
-| Slider | 通过一个滑块写入 Animator 参数、材质属性，或同时写入两者。 |
-| Joystick 2D | 在二维平面上选择一个位置。`Range Min` 和 `Range Max` 共同决定坐标的取值范围。 |
-| Joystick 3D | 用二维平面选取两个坐标，再用竖向滑块设定第三个坐标。 |
-| Input Single / Input Vector 2 / Input Vector 3 | 输入 1、2 或 3 个浮点数。 |
+| Game Object Toggle | 在 Advanced Avatar Settings 窗口中添加复选框，以启用或停用一个或多个游戏对象。 |
+| Game Object Dropdown | 提供下拉菜单，用于在列出的游戏对象之间切换。 |
+| Material Color | 提供三个滑动条，用于调整以 Vector3 表示颜色的材质属性。 |
+| Slider | 用一个滑动条将数值写入 Animator 参数、材质属性，或同时写入两者。 |
+| Joystick 2D | 在二维平面上选取位置，坐标的取值范围由 `Range Min` 和 `Range Max` 确定。 |
+| Joystick 3D | 在二维平面上选取两个坐标分量，再用竖向滑动条指定第三个分量。 |
+| Input Single / Input Vector 2 / Input Vector 3 | 提供数值输入框，分别接受 1、2 或 3 个浮点数。 |
 
-## 第一人称渲染设置（已弃用）
+## 第一人称渲染设置（已弃用） [#first-person-render-settings-deprecated]
 
-CCK 仍保留 `enableCustomFPR` 和 `fprSettingsList`（`List<CVRAvatarFPREntry>`，每个条目包含 `visibility` 和 `transform`）。这些字段已在 CCK 中标为弃用，仅在编辑器中编译，不会进入构建产物。请使用 [FPR Exclusion](fpr-exclusion)。
+CCK 仍保留 `enableCustomFPR` 和 `fprSettingsList`（`List<CVRAvatarFPREntry>`，每项均含 `visibility` 和 `transform`）。这些设置已由 CCK 标为弃用，且只在编辑器中编译，因此不会进入构建产物。第一人称渲染排除配置改用 [FPR Exclusion](fpr-exclusion)。
 
-## Animator 更新模式
+## Animator 的 Update Mode [#animator-update-mode]
 
-自 CCK 4.0.3-Preview.2-WASM 起，构建时会检查角色根对象上的 `Animator`。如果 Update Mode 设为 Normal 以外的模式，构建会报错并停止。CCK 的报错会说明，其他模式不受支持，并会导致游戏的部分系统失效。你可以用报错附带的自动修复将模式改回 Normal，也可以撤销这次修改。更早的 CCK 会直接构建这类角色，不给出提示。
+自 CCK 4.0.3-Preview.2-WASM 起，CCK 会在构建时检查 avatar 根对象上的 `Animator`。若其 Update Mode 未设为 Normal，CCK 就会报错并中止构建，提示其他模式不受支持，且会使游戏的部分系统失效。可使用报错中提供的自动修复将该设置恢复为 Normal，也可通过 Undo 撤销这项修复。更早的 CCK 会直接构建此类 avatar，不显示任何提示。
 
-## 仅在运行时填写的数据
+## 运行时数据 [#runtime-only-data]
 
-下列数据由游戏在运行时填写，无需在编辑器中设置。
+下列数据由游戏在运行时填充，无需在编辑器中配置。
 
 | 成员 | 说明 |
 |--------|-------------|
-| `WornByMe` / `WornByFriend`、`PuppetMaster`、`Player` | 当前使用此角色的玩家信息。 |
-| `faceTrackingComponents` | 在角色上找到的 [CVR Face Tracking](cvr-face-tracking) 组件（`HasFaceTracking()`）。 |
-| `snappingPointTransforms`、`leftHandSender` / `rightHandSender` | 手部接触检测和吸附所用的隐藏数据。`SetLeftGrabPointer(bool)` 和 `SetRightGrabPointer(bool)` 切换手部发送器的抓取标签。 |
-| `boneIndex` / `boneIndexRev` | 人体骨骼的查找表。 |
-| `restMeasurements` | 静止姿势下的隐藏测量数据，包括眼睛与语音音源的高度，以及视点与语音音源的位置。 |
+| `WornByMe` / `WornByFriend`、`PuppetMaster`、`Player` | 标识使用该 avatar 的玩家。 |
+| `faceTrackingComponents` | 在 avatar 上找到的 [CVR Face Tracking](cvr-face-tracking) 组件（`HasFaceTracking()`）。 |
+| `snappingPointTransforms`、`leftHandSender` / `rightHandSender` | 用于手部接触和吸附的隐藏数据。调用 `SetLeftGrabPointer(bool)` 或 `SetRightGrabPointer(bool)` 可切换相应手部发送器的抓取标签。 |
+| `boneIndex` / `boneIndexRev` | 用于查找人体骨骼的表。 |
+| `restMeasurements` | 静止姿势下的隐藏测量数据，包括眼睛高度、语音点高度、视点和语音点位置。 |
 
-`GetViewWorldPosition()`、`GetViewRelativePosition()` 和 `GetVoiceWorldPosition()` 会先从使用该角色的玩家骨架获取位置。只有在没有玩家骨架时，才使用 `viewPosition` 和 `voicePosition`。
+`GetViewWorldPosition()`、`GetViewRelativePosition()` 和 `GetVoiceWorldPosition()` 会优先从佩戴者的玩家骨架获取位置，只有找不到玩家骨架时才改用 `viewPosition` 和 `voicePosition`。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Asset Info](cvr-asset-info)、[CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Face Tracking](cvr-face-tracking)。
+另见 [CVR Asset Info](cvr-asset-info)、[CVR Parameter Stream](cvr-parameter-stream) 和 [CVR Face Tracking](cvr-face-tracking)。
 
-## 源码
+## 源码 [#source]
 
-`Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRAvatar`、`ABI.CCK.Scripts.CVRAdvancedAvatarSettings` 和 `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry`。
+相关类型均位于 `Assembly-CSharp.dll`，包括 `ABI.CCK.Components.CVRAvatar`、`ABI.CCK.Scripts.CVRAdvancedAvatarSettings` 和 `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry`。

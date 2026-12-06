@@ -1,18 +1,18 @@
 ---
 title: "06: Verkossa synkronoitava laskuri"
-description: Instanssin yhteistä laskuria ohjaa pienimmän verkkotunnisteen pelaaja, joka lähettää Reliable-päivitykset BufferWriterin ja BufferReaderin tavumuodossa.
+description: Pienimmän verkkotunnisteen saanut pelaaja ohjaa instanssin yhteistä laskuria ja lähettää sen arvon Reliable-viesteissä, jotka pakataan BufferWriterilla ja luetaan BufferReaderilla.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-Tässä esimerkissä napsautuslaskurin arvo jaetaan kaikille instanssin pelaajille. Laskuria ohjaava pelaaja muuttaa arvoa `count` ja lähettää sen kaikille. Muut peliasiakkaat ottavat käyttöön tältä pelaajalta saamansa `Reliable`-päivitykset. Viestien lähetykseen ja vastaanottoon käytetään jäseniä `Networking.SendMessage` ja `Networking.OnReceiveMessage`, datan pakkaamiseen tyyppejä `BufferWriter` ja `BufferReader` sekä ohjausvastuun siirtoon tapahtumaa `OnPlayerLeft`.
+Tässä versiossa napsautuslaskurin arvo jaetaan kaikille instanssin pelaajille. Laskuria ohjaava pelaaja muuttaa arvoa `count` ja lähettää sen kaikille, minkä jälkeen muut peliasiakkaat päivittävät laskurinsa saamansa `Reliable`-viestin perusteella. Skripti käyttää viestintään jäseniä `Networking.SendMessage` ja `Networking.OnReceiveMessage`, tietojen pakkaamiseen ja purkamiseen tyyppejä `BufferWriter` ja `BufferReader` sekä ohjausvastuun siirtämiseen tapahtumaa `OnPlayerLeft`.
 
-## Skenen valmistelu (maailmakonteksti)
+## Maailman skenen valmistelu [#scene-setup-world-context]
 
-Valmistele skene kuten ohjeessa [02: Napsautuslaskuri](02-click-counter.md). Lisää Canvas, yksi tai kaksi Button-komponenttia ja arvon näyttävä `TextMeshProUGUI`. Kytke painikkeet metodeihin `OnClicked` ja `OnResetClicked` ja lisää komponentiksi `NetworkedCounter` komponentin `ClickCounter` tilalle.
+Valmistele skene kuten esimerkissä [02: Napsautuslaskuri](02-click-counter.md). Lisää Canvas, yksi tai kaksi Button-komponenttia sekä `TextMeshProUGUI`, joka näyttää laskurin arvon. Kytke painikkeet metodeihin `OnClicked` ja `OnResetClicked` ja lisää `NetworkedCounter`-komponentti `ClickCounter`-komponentin tilalle.
 
-## Koodi
+## Koodi [#code]
 
 ```csharp
 using System;
@@ -121,22 +121,21 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Lähdetiedosto on `examples/06_NetworkedCounter.cs`.
+Skriptin lähdekoodi on tiedostossa `examples/06_NetworkedCounter.cs`.
 
-## Ohjausvastuun jakaminen
+## Laskurin ohjausvastuu [#the-authority-pattern]
 
-Verkossa toimivissa skripteissä kaksi hankalaa virhetilannetta liittyy siihen, kuka saa päivittää tilaa. Jos kaikki muuttavat tilaa yhtä aikaa, arvot voivat eriytyä tai päivitykset voivat ylikirjoittaa toisensa satunnaisessa järjestyksessä. Virheellisiä päivityksiä voi levitä myös silloin, kun peliasiakkaat hyväksyvät viestejä pelaajilta, joilla ei ole ohjausvastuuta.
+Verkossa toimivissa skripteissä yhteisen tilan päivittäminen voi aiheuttaa kaksi erityisen hankalaa ongelmaa. Jos kaikki muuttavat tilaa yhtä aikaa, päivitykset voivat olla ristiriidassa, peliasiakkaiden arvot voivat eriytyä tai viimeisenä kirjoittava peliasiakas voi ylikirjoittaa muiden muutokset. Toinen ongelma syntyy, jos peliasiakkaat hyväksyvät perusteettomia päivityksiä pelaajilta, joilla ei ole ohjausvastuuta.
 
-Tässä skriptissä tilaa voi muuttaa vain yksi pelaaja. Metodi `Networking.GetInstanceOwner()` vaikuttaa sopivalta, mutta nykyisessä koontiversiossa se on paikkamerkki, joka ei palauta todellista pelaajaa. Vertailu arvoon `LocalPlayer.PlayerObject` ei siksi koskaan toteudu millään peliasiakkaalla. Kukin peliasiakas selvittää ohjaajan itse. `GetAuthority` käy läpi metodin `Player.GetAllPlayers()` palauttaman listan (muut pelaajat ja sinä) ja valitsee pelaajan, jolla on pienin verkkotunniste. Palvelin antaa verkkotunnisteet, ja ne ovat kaikkialla samat, joten kaikki peliasiakkaat päätyvät samaan pelaajaan ilman viestien vaihtoa. Listan järjestys vaihtelee peliasiakkaiden välillä, joten skripti vertailee tunnisteita.
+Skripti ehkäisee molemmat ongelmat antamalla ohjausvastuun yhdelle pelaajalle, joka yksin voi muuttaa yhteistä tilaa. `Networking.GetInstanceOwner()` vaikuttaa luontevalta tavalta valita ohjaava pelaaja, mutta pelin nykyisessä buildissa metodi on vasta paikkamerkki. Koska se ei palauta todellista pelaajaa, vertailu arvoon `LocalPlayer.PlayerObject` antaa kaikilla peliasiakkailla tulokseksi epätoden. Kukin peliasiakas määrittääkin ohjaavan pelaajan itse. `GetAuthority` käy läpi kaikki metodin `Player.GetAllPlayers()` palauttamat pelaajat, myös paikallisen pelaajan, ja palauttaa sen, jolla on pienin verkkotunniste. Palvelin antaa kullekin pelaajalle verkkotunnisteen, joka on sama kaikilla peliasiakkailla, joten kaikki päätyvät samaan valintaan ilman viestejä. Pelaajalistan järjestys voi vaihdella peliasiakkaiden välillä, joten skripti vertailee tunnisteita sen sijaan, että valitsisi listan ensimmäisen pelaajan.
 
-Valittua pelaajaa tarvitaan neljässä kohdassa.
+Ohjausvastuu määrää skriptin toiää kaikkialla samaa arvoa.
+1. Vain laskuria ohjaava pelaaja voi muuttaa arvoa painikkeilla. `OnClicked` ja `OnResetClicked` lopettavat heti, jos `IsAuthority()` palauttaa epätoden arvon, joten muiden pelaajien napsautuksilla ei ole vaikutusta.
+2. `HandleMessage` tarkistaa saapuvan viestin lähettäjän ja hylkää viestin, jos `sender` ei ole metodin `GetAuthority()` palauttama pelaaja.
+3. Kun `OnPlayerJoined` laukeaa, ohjaava pelaaja lähettää laskurin senhetkisen arvon kaikille, jolloin myös juuri liittynyt pelaaja saa sen.
+4. Kun ohjausvastuu siirtyy, laskuri synkronoituu uudelleen. `OnPlayerLeft` kutsuu metodia `IsAuthority(player)` ja välittää poistuvan pelaajan parametrissa `ignore`, koska pelaaja saattaa yhä olla listalla tapahtuman käsittelyn aikana. Ohjausvastuun saaneen pelaajan peliasiakas lähettää arvonsa heti kaikille, jotta laskurin arvo on taas sama kaikkialla.
 
-1. Paikalliset kirjoitukset rajataan ohjaajalle. `OnClicked` ja `OnResetClicked` palaavat heti, jos `IsAuthority()` ei toteudu, joten muiden pelaajien napsautukset eivät muuta mitään.
-2. Saapuvat viestit tarkistetaan. `HandleMessage` hylkää viestin, jos `sender` poikkeaa metodin `GetAuthority()` palauttamasta pelaajasta.
-3. Liittyvä pelaaja saa laskurin arvon. Kun `OnPlayerJoined` laukeaa, laskuria ohjaava pelaaja lähettää nykyisen arvon kaikille, myös juuri liittyneelle pelaajalle.
-4. Ohjausvastuun siirrossa laskuri synkronoidaan uudelleen. `OnPlayerLeft` kutsuu metodia `IsAuthority(player)` ja antaa poistuvan pelaajan argumentiksi `ignore`, sillä pelaaja voi vielä olla listalla tapahtuman käsittelyn aikana. Ohjausvastuun saavan pelaajan peliasiakas lähettää arvonsa heti kaikille, jotta laskuri näyttää kaikkialla samaa arvoa.
-
-## Serialisointi BufferWriterilla ja BufferReaderilla
+## Serialisointi BufferWriterilla ja BufferReaderilla [#serialization-with-bufferwriter-and-bufferreader]
 
 Viestin tavumuoto on seuraava.
 
@@ -144,24 +143,24 @@ Viestin tavumuoto on seuraava.
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` lainaa taulukkonsa yhteisestä taulukkovarannosta. `using var` -määrittely huolehtii taulukon palautuksesta viestin lähettämisen jälkeen. `Networking.SendMessage(BufferWriter, ...)` lähettää vain siihen mennessä kirjoitetut tavut (`writer.Span`). Vastaanottajan `BufferReader` on `ref struct`, joka lukee tavut suoraan isännän antamasta `Span<byte>`-näkymästä kopioimatta niitä. Tavumuoto kuvataan sivulla [BufferReader ja BufferWriter](../api/buffer-reader-writer.md).
+`BufferWriter` lainaa taulukon yhteisestä taulukkovarannosta, ja `using var` -määrittely huolehtii sen palauttamisesta viestin lähetyksen jälkeen. `Networking.SendMessage(BufferWriter, ...)` lähettää taulukosta vain siihen mennessä kirjoitetut tavut (`writer.Span`). Vastaanottopäässä `BufferReader` on `ref struct`, joka lukee tavut suoraan isännän välittämästä `Span<byte>`-näkymästä ilman kopiointia. Sivulla [BufferReader ja BufferWriter](../api/buffer-reader-writer.md) kuvataan, miten tiedot pakataan tavuiksi.
 
-Viestityypin tunnistetavun ansiosta voit laajentaa protokollaa rikkomatta nykyistä viestien käsittelyä. Voit lisätä myöhemmin viestityypit `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` ja niin edelleen. Käsittelijä ohittaa tunnisteet, joita se ei tunne.
+Viestin alussa olevan tunnistetavun ansiosta protokollaan voi lisätä uusia viestityyppejä rikkomatta nykyistä viestien käsittelyä. Uusia tunnisteita voivat olla esimerkiksi `MSG_RESET = 2` ja `MSG_SNAPSHOT = 3`, sillä käsittelijä ohittaa tunnisteet, joita se ei tunne.
 
-## SendTypen valinta
+## Toimitustavan valinta [#sendtype-choice]
 
-Painikkeen napsautukset ovat erillisiä tapahtumia, joten `SendType.Reliable` varmistaa, että kukin peliasiakas saa kaikki päivitykset järjestyksessä. Käytä jatkuvaan tietovirtaan, kuten joka ruudulla lähetettävään sijaintiin, tyyppiä `SendType.Unreliable` tai `SendType.UnreliableSequenced`.
+Koska painikkeen napsautukset ovat yksittäisiä tapahtumia, skripti käyttää toimitustapaa `SendType.Reliable`, jotta kaikki päivitykset saapuvat jokaiselle peliasiakkaalle oikeassa järjestyksessä. Käytä jatkuvaan tietovirtaan, esimerkiksi joka ruudulla lähetettävään sijaintitietoon, toimitustapaa `SendType.Unreliable` tai `SendType.UnreliableSequenced`.
 
-## Käyttöoikeusmalli
+## Käyttöoikeusmalli [#permission-model]
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` ja `LocalPlayer.PlayerObject` ovat käytettävissä maailmoissa ja esineissä ilman käyttöoikeustarkistusta. Lähtevää liikennettä rajoitetaan virtuaalikonekohtaisesti. Sivulla [Verkkoliikenne](../networking.md) kuvataan rajoitukset, lähetystyypit ja vastaanottajien osoittaminen.
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` ja `LocalPlayer.PlayerObject` on sidottu sekä maailmoille että propeille, eikä niitä käytettäessä tarkisteta käyttöoikeuksia. Lähtevän verkkoliikenteen määrää rajoitetaan virtuaalikonekohtaisesti. Sivulla [Verkkoliikenne](../networking.md) esitellään rajoitukset ja toimitustavat sekä kerrotaan, miten viestien vastaanottajat määritetään.
 
-## Esimerkin laajentaminen
+## Esimerkin laajentaminen [#extending-it]
 
-Jos jokaisella pelaajalla on oma laskurinsa, kukin voi lähettää oman arvonsa kaikille. Vaihda tietorakenteeksi `Dictionary<short, int>` ja käytä avaimena metodin `Player.GetNetworkId()` palauttamaa tunnistetta.
+Pelaajakohtaisiin laskureihin ei tarvita yhteistä ohjausvastuuta. Vaihda tietorakenteeksi `Dictionary<short, int>`, käytä avaimena metodin `Player.GetNetworkId()` palauttamaa verkkotunnistetta ja lähetä kunkin pelaajan oma laskuriarvo tämän peliasiakkaalta kaikille.
 
-Uuden pelaajan liittyessä skripti lähettää arvon kaikille. Yhden kokonaisluvun lähettäminen vie vain vähän kaistaa. Jos synkronoit enemmän tietoa, lähetä `MSG_COUNT` tapahtumassa `OnPlayerJoined(Player player)` vain osoitteeseen `new short[] { player.GetNetworkId() }`. Liittyjän maailma voi silloin olla vielä latautumassa, joten varmempi tapa on antaa liittyjän pyytää arvoa omassa `Start`-metodissaan.
+Kun instanssiin liittyy pelaaja, skripti lähettää arvon kaikille, sillä yhden kokonaisluvun lähetys kuluttaa vain vähän kaistaa. Jos synkronoitavaa tilaa on enemmän, lähetä `MSG_COUNT` ohjaavan pelaajan peliasiakkaalta tapahtumassa `OnPlayerJoined(Player player)` vain liittyneelle pelaajalle määrittämällä vastaanottajaksi `new short[] { player.GetNetworkId() }`. Maailma saattaa kuitenkin vielä latautua liittyneen pelaajan peliasiakkaalla, joten varmempi tapa on lähettää arvopyyntö kyseisellä peliasiakkaalla skriptin omasta `Start`-metodista.
 
-Jos pelaajat napsauttavat nopeasti, käytä arvoa `Time.time` ja yhdistä lähekkäiset napsautukset harvempiin viesteihin. Jos haluat käyttöliittymän reagoivan heti, anna muiden peliasiakkaiden lähettää ohjaajalle napsautuspyyntö. Ohjaaja käsittelee pyynnön ja lähettää tuloksen kaikille.
+Jos pelaajat napsauttavat painikkeita tiheään, ajoita lähetykset arvon `Time.time` avulla niin, että usean peräkkäisen napsautuksen päivitykset mahtuvat samaan viestiin. Jos käyttöliittymän on tarkoitus reagoida jo ennen vahvistusta, anna muiden peliasiakkaiden lähettää napsautuspyyntö laskuria ohjaavalle peliasiakkaalle, joka päivittää laskurin ja lähettää tuloksen kaikille.
 
-Sivulla [Tapahtumat](../events.md) kuvataan `OnPlayerJoined`, `OnPlayerLeft` ja delegaatti `Networking.OnReceiveMessage`. Sivulla [Verkkoliikenne](../networking.md) käsitellään ohjausvastuun jakamista tarkemmin.
+Sivulla [Tapahtumat](../events.md) esitellään tapahtumat `OnPlayerJoined` ja `OnPlayerLeft` sekä delegaatti `Networking.OnReceiveMessage`. Ohjausvastuun toteutuksesta kerrotaan tarkemmin sivulla [Verkkoliikenne](../networking.md).

@@ -1,18 +1,18 @@
 ---
 title: "Catalogue des liaisons"
-description: "Les enveloppes des types .NET dans ChilloutVR Lua, les types des modules _CVRSpecial, System, CVR et TextMeshPro et les fonctions communes de recherche de composants."
+description: "Fonctionnement des enveloppes .NET de ChilloutVR pour Lua, types exposés par _CVRSpecial, System, CVR et TextMeshPro et fonctions communes de recherche de composants."
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "11b2091a008b"
 ---
 
-Pour qu’un type .NET soit accessible depuis Lua, il doit avoir une enveloppe générée et être enregistré par un module. `_CVRSpecial` est enregistré pour tous les scripts. `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` et `RCC` sont enregistrés lorsque vous les chargez avec `require()`. Si un type ne figure dans aucun module, Lua ne peut pas y accéder.
+Pour qu’un script Lua puisse utiliser un type .NET, il faut qu’une enveloppe ait été générée pour ce type et qu’un module l’enregistre. ChilloutVR enregistre `_CVRSpecial` pour tous les scripts. L’enregistrement des modules `System`, `UnityEngine`, `UnityEngine.AI`, `UnityEngine.UI`, `CVR`, `CVR.CCK`, `TextMeshPro` et `RCC` intervient lorsqu’un script les charge avec `require()`. Un type qui ne figure dans aucun module reste inaccessible depuis Lua.
 
-Le catalogue des modules couvre trois pages. Vous trouverez ici le fonctionnement des enveloppes, les modules `_CVRSpecial`, `System`, `CVR` et `TextMeshPro`, les fonctions de recherche de composants et l’ancien module `CVR.Network`. Les modules `UnityEngine`, `UnityEngine.AI` et `UnityEngine.UI` sont décrits dans [Liaisons UnityEngine](./bindings-unityengine), et `CVR.CCK` et `RCC` dans [Liaisons CCK et RCC](./bindings-cck).
+Le catalogue répartit les modules sur trois pages. Celle-ci explique le fonctionnement des enveloppes et présente les modules `_CVRSpecial`, `System`, `CVR` et `TextMeshPro`, les fonctions de recherche de composants ainsi que l’ancien module `CVR.Network`. La page [Liaisons UnityEngine](./bindings-unityengine) couvre les modules `UnityEngine`, `UnityEngine.AI` et `UnityEngine.UI`, et la page [Liaisons CCK et RCC](./bindings-cck) présente `CVR.CCK` et `RCC`.
 
-## Fonctionnement des enveloppes
+## Fonctionnement des enveloppes [#how-wrappers-work]
 
-Chaque classe de module, par exemple `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` dans `Assembly-CSharp.dll`, possède un ensemble `RegisteredTypes`. Chaque type enregistré peut avoir jusqu’à trois classes d’enveloppe.
+Chaque classe de module, telle que `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule` dans `Assembly-CSharp.dll`, possède un ensemble `RegisteredTypes` qui recense les types enregistrés. À chacun de ces types correspondent jusqu’à trois classes d’enveloppe.
 
 | Enveloppe | Rôle |
 | --- | --- |
@@ -20,13 +20,13 @@ Chaque classe de module, par exemple `ABI.Scripting.CVRSTL.Common.Modules.UnityE
 | `_LUASTATIC_Scripted<Name>` | Enveloppe des membres statiques, accessibles sous la forme `Module.Name.StaticMember` après chargement avec `require`. |
 | `_LUASTRUCT_Scripted<Name>` | Enveloppe des types valeur, notamment les structures Unity comme `Vector3` ou `Bounds`. Ces structures sont passées par valeur. |
 
-Toute lecture ou écriture de propriété et tout appel de méthode sur une enveloppe passe d’abord par `CheckIfCanAccessProperty` ou `CheckIfCanAccessMethod`. Les règles appliquées sont décrites dans [Contexte et autorisations](./context-and-permissions). Pour savoir si Lua peut utiliser un membre d’un type, consultez la classe d’enveloppe de ce type. Lua ne peut accéder qu’aux membres déclarés sur cette enveloppe, même si Unity en propose d’autres.
+Avant toute lecture ou écriture de propriété ou tout appel de méthode, l’enveloppe vérifie l’accès avec `CheckIfCanAccessProperty` ou `CheckIfCanAccessMethod`, selon les règles décrites dans [Contexte et autorisations](./context-and-permissions). La classe d’enveloppe fait foi pour déterminer quels membres d’un type sont accessibles depuis Lua. Un membre absent de l’enveloppe reste inaccessible, même s’il existe dans Unity.
 
-Ces pages répertorient les membres les plus couramment utilisés dans les scripts. Certaines surcharges sont omises.
+Les listes privilégient les membres dont les scripts ont le plus souvent besoin, sans recenser toutes les surcharges.
 
-## `_CVRSpecial` (toujours chargé)
+## `_CVRSpecial` (toujours chargé) [#_cvrspecial-always-loaded]
 
-`LuaScriptFactory.ForLuaBehaviour` enregistre ce module pour tous les scripts et expose les objets d’API comme [variables globales](./globals). Vous n’avez donc jamais à appeler `require` pour ce module.
+`LuaScriptFactory.ForLuaBehaviour` enregistre ce module pour tous les scripts et expose les objets de l’API sous forme de [variables globales](./globals). Ces objets sont donc accessibles sans appel à `require`.
 
 | Type exposé | Rôle | Page |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Ces pages répertorient les membres les plus couramment utilisés dans les scrip
 | `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | Espace de stockage privé, chiffré et réservé au propriétaire. | [Storage](./storage#private-bin) |
 | `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | Accès en lecture seule à l’espace de stockage public d’une autre ressource. | [Storage](./storage#read-only-public-bin) |
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -58,7 +58,7 @@ System = require("System")
 | --- | --- |
 | `System.ValueType` | Type de base des types valeur .NET. Son enregistrement permet de passer des structures Unity à Lua puis de les récupérer. Il ne possède aucun membre propre. |
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -69,14 +69,14 @@ CVR = require("CVR")
 | `ABI_RC.Core.InteractionSystem.ControllerRay` | Rayon d’interaction d’une manette ou du mode bureau, avec son Transform, sa direction, le rayon de l’autre main et les membres habituels d’un composant. |
 | `ABI_RC.Core.CVRLayers` | Indices statiques des calques utilisés par CVR, par exemple `CVR.CVRLayers.PlayerNetwork`, `PlayerLocal`, `MirrorReflection`, `UI` et les calques `CVRContent1` à `CVRContent16`. Utilisez `bit32.lshift` pour former des masques de calques à partir de ces indices. |
 
-Le module expose aussi directement deux énumérations.
+Les deux énumérations qui suivent sont également accessibles directement depuis le module.
 
 | Énumération | Valeurs |
 | --- | --- |
 | `CVR.CVRContentType` | `Avatar`, `World`, `Spawnable`. Utilisée par `Storage.GetPublicStorage`. |
 | `CVR.CVRHand` | Main utilisée pour l’interaction. |
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")
@@ -88,11 +88,11 @@ TMP = require("TextMeshPro")
 | `TMPro.TextMeshPro` | Composant de texte dans le repère du monde. Hérite de tous les membres ci-dessus. |
 | `TextMeshProUGUI` | Composant de texte uGUI. Hérite de tous les membres ci-dessus. |
 
-`SetText(string)` n’accepte plus l’option `syncTextInputBox`. Les autres surcharges permettent d’insérer jusqu’à huit nombres formatés dans le texte ou acceptent un `StringBuilder` ou un tableau de caractères.
+La surcharge `SetText(string)` ne prend plus en charge le paramètre `syncTextInputBox`. Les autres surcharges permettent soit d’insérer dans le texte jusqu’à huit nombres après leur mise en forme, soit de passer un `StringBuilder` ou un tableau de caractères.
 
-## Fonctions de recherche de composants
+## Fonctions de recherche de composants [#component-helpers]
 
-Toutes les enveloppes de `Component` et de `GameObject` disposent des fonctions de recherche par nom fournies par `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` dans `Assembly-CSharp.dll`. Passez le nom complet du type, par exemple `"UnityEngine.Transform"` ou `"TMPro.TextMeshPro"`.
+`Component` et `GameObject` disposent dans chacune de leurs enveloppes des fonctions de recherche de composants par nom fournies par `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers` dans `Assembly-CSharp.dll`. Indiquez le nom complet du type sous forme de chaîne, par exemple `"UnityEngine.Transform"` ou `"TMPro.TextMeshPro"`.
 
 | Méthode | Valeur renvoyée |
 | --- | --- |
@@ -104,12 +104,12 @@ Toutes les enveloppes de `Component` et de `GameObject` disposent des fonctions 
 | `GetComponentsInParent(typeName, includeInactive)` | Un tableau des composants de ce type sur l’objet et parmi ses ancêtres. |
 | `TryGetComponent(typeName)` | `true` et le composant, ou `false` et `nil`. |
 
-Le paramètre `includeInactive` est facultatif et vaut `false` par défaut. Si le nom du type est inconnu, la fonction écrit un avertissement dans le journal du script et renvoie `nil` ou un tableau vide. La recette [Récupérer des composants](../recipes/getting-components) donne des exemples.
+Le paramètre facultatif `includeInactive` vaut `false` par défaut. Si le nom fourni ne correspond à aucun type, la fonction consigne un avertissement dans le journal du script et renvoie `nil` ou un tableau vide. La recette [Récupération de composants](../recipes/getting-components) illustre ces recherches.
 
-## `CVR.Network` (retiré)
+## `CVR.Network` (retiré) [#cvrnetwork-removed]
 
-Les anciennes versions du jeu proposaient le module `CVR.Network` avec `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` et `SubscribeToScriptMessages`. Dans la version actuelle, ce module n’enregistre aucun type et `require("CVR.Network")` renvoie `nil`. Lua ne dispose donc d’aucune API réseau.
+Dans les anciennes versions du jeu, le module `CVR.Network` exposait `IncomingScriptNetworkMessage`, `OutgoingScriptNetworkMessage` et `SubscribeToScriptMessages`. Le module n’enregistre plus aucun type dans la version actuelle du jeu, où l’appel à `require("CVR.Network")` renvoie `nil`. Aucune API réseau n’est donc accessible depuis Lua.
 
-## Voir aussi
+## Références complémentaires [#related]
 
-[Variables globales](./globals) répertorie ce qui est accessible sans `require`. [Contexte et autorisations](./context-and-permissions) détaille les contrôles appliqués à chaque accès à un membre. [Événements](./events) liste les événements Unity et CVR transmis à votre script.
+La page [Variables globales](./globals) indique les éléments auxquels un script accède sans `require`. La page [Contexte et autorisations](./context-and-permissions) détaille les contrôles effectués à chaque accès à un membre, et la page [Événements](./events) répertorie les événements Unity et CVR transmis aux scripts.

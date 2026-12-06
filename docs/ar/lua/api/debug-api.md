@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "الاسم العمومي DebugAPI وأداة الرسم RuntimeGizmos لرسم الخطوط والأسهم والأشكال وحدود مكوّنات Collider والمجسّمات الشبكية والنصوص من الحدث OnDrawRuntimeGizmos."
+description: "الاسم العمومي DebugAPI وأداة RuntimeGizmos لرسم الخطوط والأسهم والأشكال وحدود التصادم التي تحدّدها مكوّنات Collider، والمجسّمات الشبكية والنصوص، عبر حدث OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-يرسم `DebugAPI.RuntimeGizmos` خطوطًا وكرات ونصوصًا في أثناء اللعب لتتمكّن من رؤية ما يفعله نصك البرمجي. استدعِ دوال الرسم داخل دالة `OnDrawRuntimeGizmos()` فقط، وفعّل العلامات المرئية التجريبية وفئة علامات Lua في إعدادات اللعبة لتراها.
+ترسم أداة `DebugAPI.RuntimeGizmos` علامات مرئية داخل اللعبة، مثل الخطوط والكرات والنصوص، لتوضيح ما يفعله النص البرمجي أثناء تشغيله. يقتصر استدعاء دوال الرسم على دالة `OnDrawRuntimeGizmos()`، ويتطلّب ظهور العلامات تفعيل العلامات المرئية التجريبية وفئة علامات Lua في إعدادات اللعبة.
 
-## متى تظهر العلامات المرئية؟
+## شروط ظهور العلامات المرئية [#when-gizmos-are-drawn]
 
-إذا عرّفت دالة عمومية باسم `OnDrawRuntimeGizmos()` في نصك البرمجي، يسجّل المكوّن علامة مرئية في وقت التشغيل ما دام مفعّلًا. تستدعي اللعبة الدالة كلما رسمت العلامات، ولا ترسمها إلا إذا فعّل اللاعب العلامات المرئية التجريبية وفئة علامات Lua في إعداداته. أبقِ العلامات خارج أي جزء يعتمد عليه سير اللعب، فاللاعب الذي يترك هذه الإعدادات معطّلة لن يراها.
+إذا تضمّن النص البرمجي دالة عمومية باسم `OnDrawRuntimeGizmos()`، يسجّل المكوّن علامة مرئية في وقت التشغيل ما دام مفعّلًا، وتستدعي اللعبة الدالة كلما رسمت العلامات. ولأن اللعبة لا ترسمها إلا لدى من فعّل العلامات المرئية التجريبية وفئة علامات Lua في إعداداته، ينبغي ألّا يعتمد سير اللعب على ظهورها.
 
-يؤدي استدعاء أي دالة رسم خارج `OnDrawRuntimeGizmos()` إلى خطأ.
+يؤدّي أي استدعاء لدوال الرسم خارج `OnDrawRuntimeGizmos()` إلى خطأ.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | الخاصية | الوصف |
 | --- | --- |
-| `RuntimeGizmos` | أداة رسم العلامات المرئية الموضّحة أدناه. |
+| `RuntimeGizmos` | أداة رسم العلامات المرئية، وترد خصائصها ودوالها في القسم التالي. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### الخصائص
+### الخصائص [#properties]
 
 | الاسم | الوصف |
 | --- | --- |
-| `Color : Color` | اللون الافتراضي عند استدعاء دالة الرسم دون تحديد لون. |
-| `Opacity : float` | العتامة الافتراضية عند استدعاء دالة الرسم دون تحديد العتامة. |
+| `Color : Color` | اللون الافتراضي الذي تستخدمه دالة الرسم إذا لم يُحدّد لون في الاستدعاء. |
+| `Opacity : float` | العتامة الافتراضية التي تستخدمها دالة الرسم إذا لم تُحدّد عتامة في الاستدعاء. |
 
-### الدوال
+### الدوال [#methods]
 
-لكل دالة صيغتا تحميل زائد أيضًا. تضيف الأولى `Color` في آخر الاستدعاء، وتضيف الثانية `Color` و`opacity`.
+لكل دالة صيغتا تحميل زائد تقبلان وسائط إضافية في آخر الاستدعاء، إحداهما تقبل `Color` وحده والأخرى تقبل `Color` و`opacity`.
 
 | الدالة | الوصف |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | خط. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | سهم من `from` إلى `to`. |
-| `DrawSphere(Vector3 position, float radius)` | كرة. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | صندوق. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | أسطوانة. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | مخروط. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | مجسّم شبكي. |
-| `DrawCollider(Collider collider)` | شكل مكوّن Collider واحد. |
-| `DrawColliders(Collider[] colliders)` | أشكال عدّة مكوّنات Collider. |
-| `DrawText(Vector3 position, string text, float size)` | تسمية نصية. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | يرسم خطًا. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | يرسم سهمًا من `from` إلى `to`. |
+| `DrawSphere(Vector3 position, float radius)` | يرسم كرة. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | يرسم صندوقًا. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | يرسم أسطوانة. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | يرسم مخروطًا. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | يرسم مجسّمًا شبكيًا. |
+| `DrawCollider(Collider collider)` | يرسم شكل مكوّن Collider واحد. |
+| `DrawColliders(Collider[] colliders)` | يرسم أشكال عدّة مكوّنات Collider. |
+| `DrawText(Vector3 position, string text, float size)` | يرسم تسمية نصية. |
 
-## مثال
+## مثال [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,13 +1,13 @@
 ---
-title: "Lanzar un rayo desde el punto de vista"
-description: "Un script de avatar que lanza un rayo desde el punto de vista de quien lo lleva contra las capas de agua y de jugadores remotos."
+title: "Lanzamiento de un rayo desde el punto de vista"
+description: "Un script de avatar que lanza un rayo desde el punto de vista de quien lo lleva y detecta impactos en las capas de agua y de jugadores remotos."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Este script lanza un rayo desde el punto de vista de quien lleva el avatar y escribe en el registro contra qué choca. Solo se ejecuta en un avatar y en el cliente de quien lo lleva. En cualquier otro caso, el script se destruye.
+El script lanza un rayo desde el punto de vista de quien lleva el avatar e indica en el registro con qué colisiona. Solo funciona en un avatar y en el cliente de quien lo lleva, de modo que se destruye si se ejecuta en cualquier otro contexto.
 
-El rayo solo detecta los colisionadores de jugadores remotos y los de la capa de agua. Para lanzarlo, el parámetro básico `Toggle` debe valer `1`. Puedes ajustarlo en el Big Menu.
+La detección se limita a los colisionadores de los jugadores remotos y a los de la capa de agua. El rayo solo se lanza mientras el parámetro básico `Toggle`, que se puede ajustar en el Big Menu, vale `1`.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Salida esperada
+## Salida esperada [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

@@ -1,32 +1,32 @@
 ---
 title: "CVR Blitter Controller"
-description: "複数の CVR Blitter を指定した順序で実行します。"
+description: "複数の CVR Blitter の実行順序を指定できます。"
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 sourceHash: "00862896d278"
 ---
 
-複数の [CVR Blitter](cvr-blitter) の間に依存関係があるときは、CVR Blitter Controller を使います。メインカメラの描画直前に、各 CVR Blitter を指定された順序で実行します。
+複数の [CVR Blitter](cvr-blitter) に依存関係がある場合は、CVR Blitter Controller で実行順を指定します。各 CVR Blitter の個別実行は解除され、メインカメラが描画する前にコントローラーが指定の順に実行します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前          | 型               | 説明 |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | 実行する CVR Blitter を順に並べたリストです。空の項目はスキップされます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Awake` で、コントローラーはリスト内の各 CVR Blitter の `SetupBlitterForExternalControl()` を呼び出します。呼び出された CVR Blitter は自身の `Camera.onPreRender` ハンドラーを解除します。コントローラーは有効な間、自身のハンドラーを `Camera.onPreRender` に登録します。描画するカメラが `Camera.main` の場合に、リストの順序で各 CVR Blitter の `Execute` を呼び出します。
+コントローラーが `Awake` でリスト内の各 CVR Blitter の `SetupBlitterForExternalControl()` を呼び出すと、呼び出された側は、個別に実行するために登録していた `Camera.onPreRender` のハンドラーを解除します。コントローラーは有効な間、`Camera.onPreRender` にハンドラーを登録し、描画するカメラが `Camera.main` のときに各 CVR Blitter の `Execute` をリストの順に呼び出します。
 
-閲覧側のコンテンツフィルターが対象コンテンツのカメラをブロックすると、ゲームはこのコンポーネントも除去します（`Removable.Cameras` ルール）。
+表示する側のプレイヤーのコンテンツフィルターで、そのコンテンツのカメラが許可されていなければ、ゲームはこのコンポーネントも除去します（`Removable.Cameras` ルール）。
 
-[CVR Material Data Provider](cvr-material-data-provider) など、ほかの描画コンポーネントも含めて順序を指定する場合は、[CVR Render Controller](cvr-render-controller) を使ってください。
+[CVR Material Data Provider](cvr-material-data-provider) など、CVR Blitter 以外の描画コンポーネントも含めて実行順を指定する場合は、[CVR Render Controller](cvr-render-controller) を使います。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) を参照してください。
+描画処理に関わるほかのコンポーネントとして、[CVR Blitter](cvr-blitter)、[CVR Render Controller](cvr-render-controller)、[CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBlitterController` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRBlitterController` にあります。

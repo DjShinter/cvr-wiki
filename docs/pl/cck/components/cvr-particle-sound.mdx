@@ -1,42 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "Odtwarza losowy klip dźwiękowy w miejscu, w którym pojawia się lub znika cząstka."
+description: "Odtwarza losowo wybrany klip dźwiękowy w miejscu pojawienia się lub zniknięcia cząstki."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 sourceHash: "616a68c44156"
 ---
 
-CVR Particle Sound śledzi cząstki z komponentu Particle System i odtwarza losowo wybrany [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) w miejscu, w którym pojawia się lub znika cząstka. Użyj go, gdy dźwięk ma dochodzić z samych cząstek, na przykład iskier lub cząstek powstających przy uderzeniu, zamiast z obiektu, który je emituje.
+CVR Particle Sound śledzi cząstki emitowane przez komponent Particle System. Gdy któraś z nich się pojawi lub zniknie, odtwarza w jej położeniu losowo wybrany [klip dźwiękowy](https://docs.unity3d.com/ScriptReference/AudioClip.html). Komponent przydaje się choćby przy efektach iskier i uderzeń, gdy dźwięk ma dochodzić z poszczególnych cząstek, a nie z emitera.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-Komponent należy do kategorii `Audio`, więc gracze, których filtr zawartości usuwa dźwięk, w ogóle go nie usłyszą.
+Komponent należy do kategorii `Audio`, którą filtr zawartości może usunąć. Jeśli filtr usuwa dźwięk, gracz nie usłyszy żadnego klipu tego komponentu.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Obserwowany komponent Particle System. Pole wymagane. |
-| `spawnSound` | `AudioClip[]` | | Klipy losowane dla każdej nowej cząstki. Zostaw pole puste, jeśli pojawieniu się cząstki nie ma towarzyszyć dźwięk. |
-| `spawnPlaybackVolume` | `float` | `1` | Głośność dźwięku przy pojawieniu się cząstki. |
-| `spawnAudioSourceReference` | `AudioSource` | | Opcjonalny komponent AudioSource, z którego pochodzą ustawienia dźwięku przy pojawieniu się cząstki: tłumienie z odległością, Spatial Blend i ustawienia 3D. |
-| `minSpawnAudioPitch` | `float` | `1` | Dolna granica losowej wysokości dźwięku przy pojawieniu się cząstki. |
-| `maxSpawnAudioPitch` | `float` | `1` | Górna granica losowej wysokości dźwięku przy pojawieniu się cząstki. |
-| `dieSound` | `AudioClip[]` | | Klipy losowane przy zniknięciu cząstki. Zostaw pole puste, jeśli zniknięciu cząstki nie ma towarzyszyć dźwięk. |
-| `diePlaybackVolume` | `float` | `1` | Głośność dźwięku przy zniknięciu cząstki. |
-| `dieAudioSourceReference` | `AudioSource` | | Opcjonalny komponent AudioSource, z którego pochodzą ustawienia dźwięku przy zniknięciu cząstki. |
-| `minDieAudioPitch` | `float` | `1` | Dolna granica losowej wysokości dźwięku przy zniknięciu cząstki. |
-| `maxDieAudioPitch` | `float` | `1` | Górna granica losowej wysokości dźwięku przy zniknięciu cząstki. |
+| `particleSystem` | `ParticleSystem` | | Wymagane odwołanie do komponentu Particle System, którego cząstki są śledzone. |
+| `spawnSound` | `AudioClip[]` | | Lista, z której komponent losuje klip dla każdej nowej cząstki. Aby wyłączyć dźwięk pojawiania się cząstek, pozostaw listę pustą. |
+| `spawnPlaybackVolume` | `float` | `1` | Głośność klipu odtwarzanego po pojawieniu się cząstki. |
+| `spawnAudioSourceReference` | `AudioSource` | | Opcjonalny komponent Audio Source, z którego dźwięk pojawienia się cząstki przejmuje ustawienia tłumienia wraz z odległością, wartość Spatial Blend oraz ustawienia 3D. |
+| `minSpawnAudioPitch` | `float` | `1` | Najniższa wysokość dźwięku, jaką można wylosować przy pojawieniu się cząstki. |
+| `maxSpawnAudioPitch` | `float` | `1` | Najwyższa wysokość dźwięku, jaką można wylosować przy pojawieniu się cząstki. |
+| `dieSound` | `AudioClip[]` | | Lista, z której komponent losuje klip, gdy cząstka znika. Aby wyłączyć dźwięk znikania cząstek, pozostaw listę pustą. |
+| `diePlaybackVolume` | `float` | `1` | Głośność klipu odtwarzanego po zniknięciu cząstki. |
+| `dieAudioSourceReference` | `AudioSource` | | Opcjonalny komponent Audio Source, z którego dźwięk zniknięcia cząstki przejmuje ustawienia. |
+| `minDieAudioPitch` | `float` | `1` | Najniższa wysokość dźwięku, jaką można wylosować przy zniknięciu cząstki. |
+| `maxDieAudioPitch` | `float` | `1` | Najwyższa wysokość dźwięku, jaką można wylosować przy zniknięciu cząstki. |
 
-Klasa po stronie gry ma też pole logiczne `simulateSpeedOfSound`, które opóźnia odtworzenie dźwięku zależnie od odległości. CCK go nie serializuje, więc w przesłanej zawartości pole zawsze ma wartość `false`.
+Klasa w grze ma także pole logiczne `simulateSpeedOfSound`, które uzależnia opóźnienie odtwarzania od odległości. CCK pomija to pole przy serializacji, dlatego dla przesłanej zawartości jego wartość zawsze wynosi `false`.
 
-## Działanie
+## Działanie w grze i w edytorze [#behaviour]
 
-W `Start` gra wybiera ścieżkę dźwięku. W hierarchii [CVR Avatar](cvr-avatar) wybiera `Avatar`, w hierarchii [CVR Spawnable](cvr-spawnable) wybiera `Spawnable` (jeśli są oba, pierwszeństwo ma rekwizyt), a w pozostałych przypadkach wybiera `World`. Od tego wyboru zależą kategoria głośności oraz stosowane filtry dźwięku. Komponent usuwa się, jeśli nie ustawisz `particleSystem` albo jeśli Particle System ma przestrzeń symulacji `Custom` bez przypisanej transformacji tej przestrzeni.
+W `Start` gra wybiera kategorię głośności i filtry dźwięku na podstawie położenia komponentu w hierarchii. Jeśli komponent jest w hierarchii obiektu z [CVR Avatar](cvr-avatar), gra stosuje ustawienia `Avatar`, a jeśli jest w hierarchii obiektu z [CVR Spawnable](cvr-spawnable), stosuje `Spawnable`. Gdy w hierarchii są oba komponenty, pierwszeństwo mają ustawienia propa. W pozostałych przypadkach gra stosuje ustawienia `World`. Po tym wyborze komponent usuwa się, jeśli pole `particleSystem` jest puste albo jeśli system cząstek korzysta z przestrzeni symulacji `Custom`, dla której nie przypisano transformacji.
 
-Przy każdym `Update` komponent porównuje ziarna losowania cząstek z bieżącej i poprzedniej klatki. Gdy cząstka się pojawi lub zniknie, gra odtwarza odpowiedni dźwięk za pomocą mechanizmu jednorazowego odtwarzania, losując jego wysokość w podanym zakresie. Jeśli Particle System działa w przestrzeni `Local` lub `Custom`, źródło dźwięku staje się obiektem podrzędnym odpowiedniej transformacji i porusza się razem z cząstkami. W przestrzeni `World` dźwięk jest odtwarzany w stałym punkcie świata.
+Przy każdym wywołaniu `Update` komponent rozpoznaje nowe i brakujące cząstki, porównując ziarna losowania z bieżącej i poprzedniej klatki. Na tej podstawie mechanizm jednorazowego odtwarzania dźwięku w grze odtwarza klip pojawienia się lub zniknięcia cząstki, losując wysokość dźwięku z ustawionego zakresu. W przestrzeni `Local` lub `Custom` źródło dźwięku jest obiektem podrzędnym transformacji używanej do symulacji, porusza się więc razem z cząstkami. W przestrzeni `World` klip rozbrzmiewa w stałym punkcie świata.
 
-Możesz odsłuchać dźwięki w trybie Play, bo edytorowa wersja `Update` z CCK używa `AudioSource.PlayClipAtPoint`. Wysokość dźwięku i ustawienia przypisanych źródeł działają dopiero w grze, więc podgląd może brzmieć inaczej niż przesłana zawartość.
+W trybie Play można odsłuchać klipy, ponieważ w edytorze implementacja `Update` z CCK wywołuje `AudioSource.PlayClipAtPoint`. Wysokość dźwięku i ustawienia przypisanych źródeł są uwzględniane dopiero w grze, więc podgląd może brzmieć inaczej niż przesłana zawartość.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Komponent to `ABI.CCK.Components.CVRParticleSound` w `Assembly-CSharp.dll`. Inne sposoby sterowania dźwiękiem w zawartości opisują strony [CVR Audio Driver](cvr-audio-driver) i [CVR Audio Material Parser](cvr-audio-material-parser).
+Komponent odpowiada typowi `ABI.CCK.Components.CVRParticleSound` z biblioteki `Assembly-CSharp.dll`. Inne sposoby sterowania dźwiękiem w zawartości opisują strony [CVR Audio Driver](cvr-audio-driver) i [CVR Audio Material Parser](cvr-audio-material-parser).

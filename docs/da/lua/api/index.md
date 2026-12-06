@@ -1,37 +1,37 @@
 ---
-title: "Lua API-reference"
-description: "Oversigt over ChilloutVRs Lua API med globale værdier, hændelser, spillets API'er, lager, bindinger og tilladelser."
+title: "Lua-API-reference"
+description: "Oversigt over globale værdier og funktioner, hændelser, spillets API'er, lager, bindinger og tilladelsesmodellen i ChilloutVRs Lua-API."
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-Her kan du slå alt op, hvad et Lua-script i ChilloutVR kan kalde. Hvis du er ny, så læs først [Globale værdier](./globals) for at se, hvad alle scripts får adgang til uden `require`. Læs derefter [Hændelser](./events) for at se, hvilke funktioner spillet kalder i dit script. Hvis et kald udløser en undtagelse, kan du som regel finde årsagen under [Kontekst og tilladelser](./context-and-permissions).
+Referencen dækker alt, hvad et Lua-script i ChilloutVR kan kalde. Hvis Lua-API'et er nyt for dig, så begynd med [Globale værdier og funktioner](./globals), hvor du kan se, hvad et script har adgang til uden `require`. Fortsæt med [Hændelser](./events) for at se, hvilke funktioner spillet selv kalder i scriptet. Hvis et kald udløser en undtagelse, står forklaringen som regel under [Kontekst og tilladelser](./context-and-permissions).
 
-## Grundlæggende om scripts
+## Grundbegreber for scripts [#script-basics]
 
 | Side | Indhold |
 | --- | --- |
-| [Globale værdier](./globals) | Globale værdier, der er registreret på forhånd, moduler og hjælpefunktioner. |
-| [Hændelser](./events) | Hændelsesfunktioner i Unity og ChilloutVR. |
-| [Lua-komponenten](./lua-behaviour) | Den globale værdi `Script` og kald til andre scripts. |
+| [Globale værdier og funktioner](./globals) | Forhåndsregistrerede globale værdier samt moduler og hjælpefunktioner. |
+| [Hændelser](./events) | Funktioner, der håndterer hændelser fra Unity og ChilloutVR. |
+| [Lua-komponenten](./lua-behaviour) | Den globale værdi `Script` og kald til funktioner i andre scripts. |
 | [Kontekst og tilladelser](./context-and-permissions) | Adgangskontrol langs fire akser for hvert medlem i en wrapper. |
 
-## Spillets API'er
+## Spillets API'er [#game-apis]
 
 | Side | Indhold |
 | --- | --- |
-| [PlayerAPI](./player-api) | Spillere, kerneparametre, bevægelse og styring af IK. |
-| [AvatarAPI](./avatar-api) | Avatarer, knogler, Animator-parametre og billeder. |
-| [InstancesAPI](./instances-api) | Den aktuelle instans. |
-| [SpawnableAPI](./spawnable-api) | Props. |
-| [WorldAPI](./world-api) | Den aktuelle verden. |
-| [DebugAPI](./debug-api) | Gizmoer under kørsel. |
-| [Lager](./storage) | Lokal lagring. |
+| [PlayerAPI](./player-api) | Spilleroplysninger, kerneparametre, bevægelse og IK-styring. |
+| [AvatarAPI](./avatar-api) | Adgang til avatarer og deres knogler, Animator-parametre og billeder. |
+| [InstancesAPI](./instances-api) | Oplysninger om den aktuelle instans. |
+| [SpawnableAPI](./spawnable-api) | Adgang til props. |
+| [WorldAPI](./world-api) | Oplysninger om den aktuelle verden. |
+| [DebugAPI](./debug-api) | Visning af gizmoer under kørsel. |
+| [Lager](./storage) | Vedvarende lokal lagring. |
 
-## Bindinger
+## Bindinger [#bindings]
 
 | Side | Indhold |
 | --- | --- |
-| [Bindingskatalog](./bindings) | Sådan virker wrappere, samt en oversigt over `_CVRSpecial`, `System`, `CVR`, `TextMeshPro` og hjælpefunktionerne til komponentopslag. |
+| [Bindingskatalog](./bindings) | Gennemgang af wrappere, oversigt over `_CVRSpecial`, `System`, `CVR` og `TextMeshPro` samt hjælpefunktioner til komponentopslag. |
 | [UnityEngine-bindinger](./bindings-unityengine) | `UnityEngine`, `UnityEngine.AI` og `UnityEngine.UI`. |
 | [Bindinger til CCK og RCC](./bindings-cck) | `CVR.CCK` og `RCC`. |

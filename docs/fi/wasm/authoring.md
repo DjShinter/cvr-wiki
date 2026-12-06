@@ -1,20 +1,20 @@
 ---
 title: WASM-skriptin kirjoittaminen
-description: "Kirjoita CVR:n WASM-skripti alusta asti luomalla C#-tiedosto ja WasmBehaviour-aliluokka, kytkemällä tapahtumat ja rekisteröimällä skripti projektikuvaajaan."
+description: "CVR:n WASM-skriptin kirjoittaminen alusta asti, C#-tiedoston luomisesta ja WasmBehaviour-aliluokasta tapahtumien kytkentään ja skriptin rekisteröintiin projektikuvaajassa."
 tags: [wasm, authoring]
 source: "WasmScripting.WasmBehaviour (Assembly-CSharp.dll)"
 sourceHash: "8276eecc362d"
 ---
 
-WASM-skripti on C#-luokka, joka perii luokan `WasmBehaviour`. Luo se Unity-projektissa, jossa on CCK Wasm -paketti (`Assets > Create > CVR Wasm Behavior (C#)`), ja lisää `CCKWasmProjectDescriptor` avatarin, esineen tai maailman juuriobjektiin. Lisää sitten skriptikomponentti johonkin lapsiobjektiin tai lisää skripti projektikuvaajan `includedScripts`-luetteloon. Jos metodin nimi vastaa jotakin `UnityEvents`- tai `GameEvents`-luettelotyypin arvoa, metodi tunnistetaan automaattisesti ja sitä kutsutaan ajon aikana.
+WASM-skripti on C#-luokka, joka perii `WasmBehaviour`-luokan. Luo skripti CCK Wasm -paketin sisältävässä Unity-projektissa valitsemalla `Assets > Create > CVR Wasm Behavior (C#)` ja lisää `CCKWasmProjectDescriptor` avatarin, propin tai maailman juuriobjektiin. Liitä sitten skripti komponentiksi johonkin lapsiobjektiin tai lisää se projektikuvaajan `includedScripts`-luetteloon. Kun metodin nimi vastaa `UnityEvents`- tai `GameEvents`-luettelotyypin arvoa, CCK tunnistaa metodin automaattisesti ja peli kutsuu sitä ajon aikana.
 
-## Vaatimukset
+## Koontivaatimukset [#prerequisites]
 
-Tarvitset CVR CCK:n kanssa yhteensopivan Unity-version sekä projektiin tuodun `CVR.CCK.Wasm`-paketin. Ensimmäinen koonti vaatii myös internetyhteyden. Koontiprosessi lataa .NET 10:n esiversion SDK:n, WASI SDK 25:n ja CCK:n WASM-moduulin 0.0.86 paikallisen sovellusdatakansion alikansioon `ChilloutVR/CVRBuildTools/`. Windowsissa sovellusdatakansio on `%LOCALAPPDATA%`.
+WASM-skriptien koonti edellyttää CVR CCK:n kanssa yhteensopivaa Unity-versiota ja projektiin tuotua `CVR.CCK.Wasm`-pakettia. Ensimmäinen koonti vaatii internetyhteyden, sillä CCK lataa .NET 10:n SDK:n esiversion, WASI SDK 25:n ja CCK:n WASM-moduulin 0.0.86 paikallisten sovellustietojen alikansioon `ChilloutVR/CVRBuildTools/`. Windowsissa paikallisten sovellustietojen kansion polku on ympäristömuuttujassa `%LOCALAPPDATA%`.
 
-## Luo käyttäytymiskomponentti
+## Käyttäytymiskomponentin luominen [#create-a-behaviour]
 
-Valitse Unityssa Assets > Create > CVR Wasm Behavior (C#). Uusi tiedosto luodaan tästä mallista.
+Valitse Unityssa Assets > Create > CVR Wasm Behavior (C#), niin editori luo C#-tiedoston seuraavan mallin pohjalta.
 
 ```csharp
 using UnityEngine;
@@ -27,19 +27,19 @@ public partial class NewWasmBehavior : WasmBehaviour
 }
 ```
 
-Luokan on perittävä `WasmBehaviour` suoraan tai toisen luokan kautta. Jos haluat lisätä luokan instansseja GameObject-objekteihin, luokan on oltava konkreettinen. `WasmBuildProcessor` ohittaa projektikuvaajan luettelon abstraktit tyypit.
+Luokan on perittävä `WasmBehaviour` joko suoraan tai toisen luokan kautta. GameObjectiin voi lisätä komponentiksi vain konkreettisen luokan instanssin, ja `WasmBuildProcessor` ohittaa projektikuvaajan luettelossa olevat abstraktit tyypit.
 
-Säilytä avainsana `partial`. Sekä `WasmBehaviour`-aliluokan että jokaisen `[WasmSerialized]`-attribuutilla merkityn oman luokan on oltava osittainen luokka. Koontiprosessi generoi luokan toisen osan, jonka kautta se liitetään serialisointiin. `WasmBehaviour`-luokka kääntyy ilman avainsanaa `partial`, mutta ei serialisoidu oikein, joten virhe jää helposti huomaamatta.
+Säilytä avainsana `partial`, sillä sekä `WasmBehaviour`-aliluokan että jokaisen oman `[WasmSerialized]`-attribuutilla merkityn luokan on oltava osittainen. CCK generoi koonnissa luokan toisen osan, joka kytkee luokan serialisointiin. `WasmBehaviour`-aliluokka kääntyy myös ilman avainsanaa `partial`, joten virhe jää helposti huomaamatta, vaikka serialisointi ei toimi oikein.
 
-Voit käyttää tiedostokohtaista nimiavaruutta ja määrittää yhden ylätason tyypin tiedostoa kohti. CCK:n koontiprosessi kääntää vain keräämiensä tiedostopolkujen lähdekoodin. Kokonaista Unityn `asmdef`-kokoonpanoa ei käännetä.
+Tiedostokohtainen nimiavaruus ja yksi ylätason tyyppi tiedostoa kohti toimivat sellaisinaan. CCK kääntää vain keräämänsä lähdetiedostot, joten Unityn `asmdef`-kokoonpano ei siirry mukaan kokonaisuutena.
 
-## Kytke tapahtumat
+## Tapahtumien kytkentä [#hook-events]
 
-Koontiprosessori tunnistaa tapahtumat metodien nimistä. Anna julkiselle tai yksityiselle metodille jommankumman luettelotyypin arvon nimi, niin metodia kutsutaan automaattisesti.
+Anna julkiselle tai yksityiselle metodille sama nimi kuin jommankumman luettelotyypin arvolle. Koontikäsittelijä tunnistaa tapahtuman nimen perusteella, jolloin peli kutsuu metodia automaattisesti.
 
-### Unityn tapahtumia
+### Yleisimmät Unity-tapahtumat [#unity-events-subset]
 
-Tässä ovat yleisimmät tapahtumat. Koko luettelo on sivulla [Tapahtumat](./events.md).
+Alla ovat tavallisimmat Unityn tapahtumametodit. Kaikki tapahtumat on lueteltu sivulla [Tapahtumat](./events.md).
 
 ```csharp
 void Awake()            { }
@@ -54,7 +54,7 @@ void OnTriggerEnter(Collider other) { }
 void OnCollisionEnter(Collision hit) { }
 ```
 
-### Pelin tapahtumat
+### Pelin tapahtumat [#game-events]
 
 ```csharp
 void OnPlayerJoined(Player p) { }
@@ -64,15 +64,15 @@ void OnInstanceOwnerChange(Player newOwner) { }
 void OnWorldPermissionsChanged() { }
 ```
 
-`OnInstanceOwnerChange` laukeaa vain omistajan vaihtuessa, eikä `Networking.GetInstanceOwner()` palauta oikeaa pelaajaa pelin nykyisessä koontiversiossa. Skripti ei siis saa näillä selville, kuka omistaja on. Jos yhden pelaajan pitää päättää jaetun tilan arvosta, käytä pienimpään verkkotunnisteeseen perustuvaa mallia sivulta [Verkkotoiminnot](networking.md#authority-patterns).
+Koska `OnInstanceOwnerChange` laukeaa vain omistajan vaihtuessa eikä `Networking.GetInstanceOwner()` palauta pelin nykyisessä buildissa todellista pelaajaa, skripti ei voi selvittää kummallakaan, kuka on instanssin omistaja. Jos jaetun tilan ohjausvastuu kuuluu yhdelle pelaajalle, käytä [verkkoliikenteen ohjeessa](networking.md#authority-patterns) kuvattua mallia, jossa pelaaja valitaan pienimmän verkkotunnisteen perusteella.
 
-### Estetyt Unityn tapahtumat
+### Estetyt Unityn tapahtumat [#disallowed-unity-events]
 
-`WasmBehaviour` korvaa tapahtumat `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)` tyngillä, joten niitä ei ajeta, vaikka määrittäisit ne. Tyngät ovat lohkossa `#if !CVR_SCRIPTING_ENVIRONMENT` luokassa `WasmScripting.WasmBehaviour`.
+`WasmBehaviour` sisältää tyngät tapahtumille `OnServerInitialized`, `OnConnectedToServer`, `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus(bool)` ja `OnApplicationPause(bool)`, joten peli ei kutsu näitä metodeja, vaikka ne olisi määritelty skriptissä. Tyngät sijaitsevat `#if !CVR_SCRIPTING_ENVIRONMENT` -lohkossa luokassa `WasmScripting.WasmBehaviour`.
 
-## Serialisoi tila
+## Tilan serialisointi [#serialize-state]
 
-Julkiset kentät serialisoidaan oletusarvoisesti. Voit muuttaa käytäntöä kenttäkohtaisesti `WasmScripting`-nimiavaruuden attribuuteilla.
+Julkiset kentät serialisoidaan oletusarvoisesti, ja oletusta voi muuttaa yksittäiselle kentälle `WasmScripting`-nimiavaruuden attribuuteilla.
 
 ```csharp
 using WasmScripting;
@@ -92,11 +92,11 @@ public partial class Score : WasmBehaviour
 }
 ```
 
-Ilman attribuuttia serialisoidaan oletusarvoisesti C#:n primitiivityypit (`int`, `bool`, `string`, `float`, ...), `UnityEngine.Object`-viitteet, taulukot, `IList<T>` ja `IDictionary<K,V>` (lähde `WasmScripting.allow`). Kaikki säännöt ovat sivulla [Serialisointi](serialization.md).
+`int`, `bool`, `string`, `float` ja muut C#:n primitiivityypit sekä `UnityEngine.Object`-viitteet, taulukot, `IList<T>` ja `IDictionary<K,V>` serialisoidaan oletusarvoisesti ilman attribuuttia (lähde `WasmScripting.allow`). Tarkemmat säännöt on koottu sivulle [Serialisointi](serialization.md).
 
-## Liitä skripti sisältöjuureen
+## Skriptin liittäminen sisältöön [#attach-to-a-content-root]
 
-Avatarin, esineen tai maailman juuriobjektissa on oltava `CCKWasmProjectDescriptor`. Lisää se Inspectorissa valitsemalla `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. Projektikuvaajan kentät määritellään luokassa `WasmScripting.CCKWasmProjectDescriptor`.
+Avatarin, propin tai maailman juurena toimiva GameObject tarvitsee `CCKWasmProjectDescriptor`-komponentin. Lisää komponentti Inspector-ikkunassa valitsemalla `Add Component > ChilloutVR Editor > CCK Wasm Project Descriptor`. Alla ovat projektikuvaajan kentät, jotka määritellään luokassa `WasmScripting.CCKWasmProjectDescriptor`.
 
 | Kenttä | Käyttötarkoitus |
 | --- | --- |
@@ -106,43 +106,43 @@ Avatarin, esineen tai maailman juuriobjektissa on oltava `CCKWasmProjectDescript
 | `projectDefines[]` | Omat esikääntäjän määrittelyt (`isActive` ja `define`). Nimet muunnetaan automaattisesti kelvollisiksi tunnisteiksi. |
 | `externalProjectPath` | Oman `.csproj`-tiedostosi polku. Jos annat polun, koontiprosessi ajaa komennon `dotnet publish` suoraan kyseiselle tiedostolle, ohittaa csproj-tiedoston generoinnin ja käyttää komennon tulosta moduulina. |
 
-Koontiprosessi löytää skriptin kahdella tavalla. Tavallisesti lisäät `WasmBehaviour`-aliluokkasi komponentiksi mihin tahansa sisältöjuuren alla olevaan GameObject-objektiin, sillä koontiprosessori käy hierarkian läpi. Voit myös lisätä `MonoScript`-viitteen `includedScripts`-luetteloon. Näin voit sisällyttää aputyypit ja dynaamisesti kutsuttavat takaisinkutsut, joita et lisää komponenteiksi.
+Skriptin voi sisällyttää koontiin kahdella tavalla. Lisää tavallisesti `WasmBehaviour`-aliluokka komponentiksi mihin tahansa juuren alla olevaan GameObjectiin, sillä koontikäsittelijä käy hierarkian läpi. Lisää aputyyppejä tai dynaamisesti kutsuttavia takaisinkutsuja varten sen sijaan `MonoScript`-viite `includedScripts`-luetteloon, jos skriptiä ei lisätä komponentiksi.
 
-## Käännösaikaiset määrittelyt
+## Käännösaikaiset määrittelyt [#compile-defines]
 
-Generoitu csproj-tiedosto määrittelee koottavan sisältötyypin mukaan täsmälleen yhden tunnisteista `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` ja `CVR_SCRIPTING_CONTEXT_WORLD`. Mukaan tulevat myös kaikki omat `projectDefines`-määrittelyt.
+CCK lisää generoituun csproj-tiedostoon sisältötyypin mukaan tasan yhden tunnisteista `CVR_SCRIPTING_CONTEXT_AVATAR`, `CVR_SCRIPTING_CONTEXT_PROP` ja `CVR_SCRIPTING_CONTEXT_WORLD` sekä kaikki `projectDefines`-luettelon omat määrittelyt.
 
-Kontekstitunnisteella on nykyään aiempaa enemmän merkitystä. Versiosta CCK 4.0.2 Preview.3 alkaen maailman moduuli linkitetään maailman linkittäjällä ja esineiden ja avatarien moduulit esineen linkittäjällä. Esineen linkittäjästä puuttuvat objektien luominen, globaalit renderöinti- ja fysiikka-asetukset, `Input`, GPU-laskenta sekä `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. Esineen tai avatarin skriptistä tehdyt kutsut kääntyvät, mutta niillä ei ole ajon aikana vaikutusta. Rajaa siis vain maailmoille tarkoitettu koodi ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD`. Ero selitetään [Käyttöoikeudet-sivun linkittäjiä käsittelevässä osiossa](permissions.md#layer-1-the-linker).
+Kontekstitunnisteen merkitys kasvoi versiossa CCK 4.0.2 Preview.3, josta alkaen maailmojen moduulit linkitetään maailman linkittäjällä ja propien sekä avatarien moduulit propin linkittäjällä. Propin linkittäjästä puuttuvat objektien luonnin, globaalien renderöinti- ja fysiikka-asetusten, `Input`-rajapinnan ja GPU-laskennan sidonnat sekä rajapinnat `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. Näihin kohdistuvat kutsut kääntyvät propin ja avatarin skripteissä, mutta niillä ei ole vaikutusta ajon aikana. Rajaa siksi vain maailmoille tarkoitettu koodi ehdolla `#if CVR_SCRIPTING_CONTEXT_WORLD`. Linkittäjien ero kuvataan [käyttöoikeusohjeen linkittäjiä käsittelevässä osiossa](permissions.md#layer-1-the-linker).
 
-Skriptien ajoympäristössä on määritelty myös `CVR_SCRIPTING_ENVIRONMENT`. `WasmScripting.WasmBehaviour` käyttää sitä tiedoston alussa. Sen avulla voit erottaa Unityn editorissa käytettävät työkalut WASM-muotoon käännettävästä koodista. Voit esimerkiksi rajata vain editorissa käytettävät tyypit ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT`.
+Skriptien ajoympäristössä on määritelty myös `CVR_SCRIPTING_ENVIRONMENT`, jota `WasmScripting.WasmBehaviour` käyttää tiedoston alussa. Tunnisteella voi erottaa Unity-editorin työkalut WASM-muotoon käännettävästä koodista. Rajaa esimerkiksi vain editorissa käytettävät tyypit ehdolla `#if !CVR_SCRIPTING_ENVIRONMENT`.
 
-## Kutsu skriptin metodeja
+## Skriptin metodikutsut [#invoke-and-call]
 
-Skriptin sisällä kutsut ovat tavallisia C#-metodikutsuja. Koontiprosessori käsittelee Unityn `UnityEvent`-järjestelmästä käyttäytymiskomponenttiin tulevat kutsut, kuten `Button.onClick`. Se kirjoittaa pysyvät kutsut uudelleen, jotta ne kulkevat metodin `TriggerScriptEvent(...)` kautta. Katso [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
+Skriptin sisällä käytetään tavallisia C#-metodikutsuja. Kun käyttäytymiskomponenttia kutsutaan Unityn `UnityEvent`-järjestelmästä, esimerkiksi tapahtumasta `Button.onClick`, koontikäsittelijä kirjoittaa pysyvät kutsut automaattisesti uudelleen niin, että ne kulkevat metodin `TriggerScriptEvent(...)` kautta. Menettely kuvataan sivulla [Unity-tapahtumien uudelleenkytkentä](unity-events-rewiring.md).
 
-## Nykyiset rajoitukset
+## Nykyiset rajoitukset [#current-limitations]
 
-Jokaisen `WasmBehaviour`-aliluokan ja jokaisen oman `[WasmSerialized]`-luokan on oltava `partial`, jotta serialisointigeneraattori voi täydentää luokan.
+Kuten edellä kuvattiin, jokaisen `WasmBehaviour`-aliluokan ja jokaisen oman `[WasmSerialized]`-attribuutilla merkityn luokan on oltava `partial`, jotta serialisointigeneraattori voi tuottaa luokalle toisen osan.
 
-CCK ei sisällytä WASM-moduuliin pääskenen ulkopuolisten prefabien skriptejä. Lisää tarvitsemasi objektit pääskeneen, pidä ne pois käytöstä siihen asti kunnes tarvitset niitä ja instansoi ne sieltä. Myös skenen ulkopuolisten prefabien hierarkian läpikäynti aiheuttaa käyttöoikeusvirheitä. Käyttöalueen selvitys antaa prefabin sisällölle arvon `CVRScriptScopeContext.None`, jonka jokainen käyttöoikeustarkistus hylkää.
+CCK jättää pääskenen ulkopuolisten prefabien skriptit WASM-moduulin ulkopuolelle. Lisää tarvittavat objektit pääskeneen, pidä ne poissa käytöstä, kunnes niitä tarvitaan, ja instansoi ne sieltä. Myös skenen ulkopuolisten prefabien hierarkian läpikäynti aiheuttaa käyttöoikeusvirheitä, koska prefabin sisältö saa käyttöalueen `CVRScriptScopeContext.None`, jonka kaikki käyttöoikeustarkistukset hylkäävät.
 
-Avatarien skriptit eivät läpäise käyttöoikeustarkistuksia peliasiakkaan nykyisessä versiossa. Avatarin juuriobjektin omistajakontekstiksi tulee `None`, joten jokainen `CheckAccess`-metodia kutsuva sidonta aiheuttaa avatareille poikkeuksen. Katso [Käyttöoikeudet-sivun skriptin kontekstia käsittelevä osio](permissions.md#layer-2-the-script-context).
+Avatarien skriptit eivät läpäise peliasiakkaan nykyisessä buildissa käyttöoikeustarkistuksia. Koska avatarin juuriobjekti saa omistajakontekstin `None`, jokainen `CheckAccess`-metodia kutsuva sidonta aiheuttaa poikkeuksen avatarin skriptissä. Syy on kuvattu [Käyttöoikeudet-sivun skriptikontekstia käsittelevässä osiossa](permissions.md#layer-2-the-script-context).
 
-`ScriptableObject`-kenttiä ei tueta. Säilytä yhteiset tiedot `WasmBehaviour`-komponentin serialisoiduissa kentissä.
+Koska `ScriptableObject`-kenttiä ei tueta, säilytä jaettu tieto `WasmBehaviour`-komponentin serialisoiduissa kentissä.
 
-`[DefaultExecutionOrder]` ei muuta skriptiesi suoritusjärjestystä suhteessa Unityn tai CVR:n omiin järjestelmiin. Älä myöskään oleta, että saman virtuaalikoneen käyttäytymiskomponentit ajetaan tietyssä järjestyksessä. Kun koodin on ajettava kaiken muun jälkeen, käytä `PostUpdate`-, `PostLateUpdate`- tai `PostFixedUpdate`-tapahtumaa (katso [Tapahtumien suoritusjärjestys](events.md#execution-order)).
+`[DefaultExecutionOrder]` ei vaikuta siihen, milloin skriptit suoritetaan suhteessa Unityn tai CVR:n omiin järjestelmiin. Älä myöskään tukeudu saman virtuaalikoneen käyttäytymiskomponenttien keskinäiseen suoritusjärjestykseen. Jos koodi on suoritettava vasta kaiken muun jälkeen, käytä `PostUpdate`-, `PostLateUpdate`- tai `PostFixedUpdate`-tapahtumaa. Niiden ajoitus kuvataan [tapahtumien suoritusjärjestyksen ohjeessa](events.md#execution-order).
 
-`Animator` ei voi animoida `WasmBehaviour`-komponentin kenttiä. Ohjaa tilaa skriptistä metodikutsuilla.
+Koska `Animator` ei voi animoida `WasmBehaviour`-komponentin kenttiä, muuta tilaa kutsumalla metodeja skriptistä.
 
-`StartCoroutine` ja asynkroniset toiminnot ajetaan WASMin ainoassa säikeessä. Ne eivät palauta suoritusta Unitylle odotusten välissä. Tee toistuvat tehtävät metodissa `Update` tai `FixedUpdate`.
+`StartCoroutine` ja asynkroniset toiminnot suoritetaan WASM:n ainoassa säikeessä, eivätkä ne luovuta suoritusta takaisin Unitylle odotusten välissä. Käytä säännöllisesti toistuviin tehtäviin metodia `Update` tai `FixedUpdate`.
 
-## Tarkista ennen koontia
+## Koontia edeltävät tarkistukset [#before-you-build]
 
-Tarkista, että juuriobjektissa on `CCKWasmProjectDescriptor` ja että jokainen viitattu `MonoScript`-tyyppi perii luokan `WasmBehaviour` ja on `partial`. Jätä skriptistä pois rajapinnat, joita ei ole käytettävissä, kuten `Application`, `System.IO` ja `System.Net`. Jätä esineen tai avatarin skriptistä pois myös vain maailmoille tarkoitetut rajapinnat (katso [Puuttuvat rajapinnat](api/not-exposed.md)). Varmista myös, ettei skripti nojaa edellä mainittuihin estettyihin Unity-tapahtumiin.
+Tarkista, että juuriobjektissa on `CCKWasmProjectDescriptor` ja että jokaisella `MonoScript`-viitteellä osoitettu tyyppi perii luokan `WasmBehaviour` ja on merkitty avainsanalla `partial`. Varmista, ettei skripti käytä puuttuvia rajapintoja, kuten `Application`, `System.IO` ja `System.Net`, ja ettei propin tai avatarin skripti käytä vain maailmoille tarkoitettuja rajapintoja. Luettelo on sivulla [Puuttuvat rajapinnat](api/not-exposed.md). Tarkista myös, ettei skripti ole riippuvainen edellä kuvatuista estetyistä Unity-tapahtumista.
 
-Tallenna pelin aikana tarvittava tila kenttiin, jotka noudattavat serialisoinnin oletussääntöjä tai joissa on attribuutti `[WasmSerialized]`. Jokaisen ajon aikana instansoitavan GameObject-objektin on oltava valmiiksi pääskenessä. Objekti saa olla pois käytöstä. `WasmBehaviour`-komponentissa ei saa olla `ScriptableObject`-kenttiä.
+Säilytä peliin siirrettävä tila kentissä, jotka serialisoidaan oletussääntöjen perusteella tai jotka on merkitty `[WasmSerialized]`-attribuutilla. Jokaisen ajon aikana instansoitavan GameObjectin on oltava valmiiksi pääskenessä, jossa se voi olla poissa käytöstä. Varmista myös, ettei `WasmBehaviour`-komponentissa ole `ScriptableObject`-kenttiä.
 
-## Lähde
+## Lähde [#source]
 
 | Lähde | Sisältö |
 | --- | --- |
@@ -151,6 +151,6 @@ Tallenna pelin aikana tarvittava tila kenttiin, jotka noudattavat serialisoinnin
 | `WasmScripting.CCKWasmProjectDescriptor` | Projektikuvaajan kentät (`enableDebugging`, `enableReflection`, `includedScripts`, `projectDefines`, `externalProjectPath`). |
 | `Assets/CVR.CCK.Wasm/CCK/Editor/Templates/WasmBehaviorTemplate.cs.template` | Valinnan `Assets > Create > CVR Wasm Behavior (C#)` käyttämä malli. |
 
-## Aiheeseen liittyvää
+## Aiheesta lisää [#related]
 
-[Tapahtumat](events.md) luettelee kaikki tapahtumat ja niiden allekirjoitukset. [Käyttöoikeudet](permissions.md) kertoo, miksi kutsu voi aiheuttaa `WasmAccessDeniedException`-poikkeuksen. [Koontiprosessi](build-pipeline.md) kuvaa, mitä tapahtuu, kun aloitat koonnin CCK:n painikkeella.
+Kaikki tapahtumat ja niiden allekirjoitukset löytyvät sivulta [Tapahtumat](events.md). Syyt kutsun aiheuttamaan `WasmAccessDeniedException`-poikkeukseen kuvataan sivulla [Käyttöoikeudet](permissions.md). Sivulla [Koontiprosessi](build-pipeline.md) käydään läpi vaiheet, jotka CCK suorittaa, kun koonti käynnistetään sen painikkeella.

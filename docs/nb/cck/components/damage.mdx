@@ -1,55 +1,55 @@
 ---
 title: "Damage"
-description: "Gjør at en kolliderer eller et partikkelsystem kan påføre skade i Combat System, med multiplikatorer, avstandsavhengig demping og skade over tid."
+description: "Lar en collider eller et partikkelsystem gjøre skade i Combat System, med egne multiplikatorer, avstandsavhengig demping og skade over tid."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-Bruk `Damage` når du vil at en triggerkolliderer, et partikkelsystem med kollisjoner eller en [CVR Damage Raycaster](cvr-damage-raycaster) skal gjøre skade ved treff. CVR Damage Raycaster krever denne komponenten. Både en spiller i [Combat System](combat-system) og et objekt med [Object Health](object-health) kan ta skade.
+Legg `Damage` på en triggercollider eller et partikkelsystem med kollisjoner aktivert, eller ved siden av en [CVR Damage Raycaster](cvr-damage-raycaster), som krever komponenten. Da tar mål med helse skade ved treff, enten det er en spiller i [Combat System](combat-system) eller et objekt med [Object Health](object-health).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillatt i propper og verdener" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `damageType` | `DamageType` | `Stack` | Bestemmer om skaden rammer skjold, rustning eller helse. Se nedenfor. |
-| `damageAmount` | `float` | `10` | Skade som påføres én gang ved kontakt. En negativ verdi helbreder. |
-| `damageOverTimeAmount` | `float` | `0` | Skade per sekund. |
-| `damageOverTimeDuration` | `float` | `0` | Hvor mange sekunder skaden over tid fortsetter etter kontakt. |
-| `damageOverTimeContact` | `bool` | `false` | Påfører også skade over tid for hvert bilde så lenge triggerkollidereren er i kontakt med målet. |
-| `healthMultiplier` | `float` | `1` | Multiplikator for skade på helse. |
-| `armorMultiplier` | `float` | `1` | Multiplikator for skade på rustning. |
-| `shieldMultiplier` | `float` | `1` | Multiplikator for skade på skjold. |
-| `enableFalloff` | `bool` | `false` | Demper skaden med økende avstand. |
-| `falloffDistance` | `float` | `5` | Avstanden der dempingskurven når endepunktet. |
-| `falloffCurve` | `AnimationCurve` | lineær fra 1 til 0 | Kurve som gir multiplikatoren ved `distance / falloffDistance`. |
-| `falloffEffectDamageOverTime` | `bool` | `false` | Avstandsavhengig demping gjelder også for skade over tid. |
+| `damageType` | `DamageType` | `Stack` | Angir om skaden trekkes fra skjold, rustning, helse eller en kombinasjon av dem. Se typene nedenfor. |
+| `damageAmount` | `float` | `10` | Engangsskade ved kontakt. En negativ verdi gir helbredelse. |
+| `damageOverTimeAmount` | `float` | `0` | Mengden skade som påføres per sekund. |
+| `damageOverTimeDuration` | `float` | `0` | Antall sekunder den løpende skaden varer etter kontakt. |
+| `damageOverTimeContact` | `bool` | `false` | Gjør i tillegg skade for hvert bilde så lenge triggercollideren er i kontakt med mottakeren. |
+| `healthMultiplier` | `float` | `1` | Faktor for skaden som trekkes fra helsen. |
+| `armorMultiplier` | `float` | `1` | Faktor for skaden som trekkes fra rustningen. |
+| `shieldMultiplier` | `float` | `1` | Faktor for skaden som trekkes fra skjoldet. |
+| `enableFalloff` | `bool` | `false` | Slår på avstandsavhengig demping, slik at skaden avtar med avstanden. |
+| `falloffDistance` | `float` | `5` | Avstanden som svarer til endepunktet på dempingskurven. |
+| `falloffCurve` | `AnimationCurve` | lineær fra 1 til 0 | Gir skademultiplikatoren når kurven avleses ved `distance / falloffDistance`. |
+| `falloffEffectDamageOverTime` | `bool` | `false` | Bruker avstandsavhengig demping også på skade over tid. |
 
-### Skadetyper
+### Skadetyper [#damage-types]
 
 | Verdi | Effekt |
 | --- | --- |
-| `Stack` (0) | Treffer skjoldet først, deretter rustningen og til slutt helsen. Hver verdi har sin egen multiplikator. |
-| `Shield` (1) | Bare skjold. |
-| `Armor` (2) | Bare rustning. |
-| `Health` (3) | Bare helse. |
+| `Stack` (0) | Trekker skaden fra skjold først, så fra rustning og til slutt fra helse, med en egen multiplikator for hver av dem. |
+| `Shield` (1) | Trekker bare fra skjoldet. |
+| `Armor` (2) | Trekker bare fra rustningen. |
+| `Health` (3) | Trekker bare fra helsen. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-På egen hånd gir `Damage` bare informasjon om skaden. Mottakerens `Health`-komponent (Combat System eller Object Health) finner `Damage` på den andre kollidereren eller partikkelsystemet med `GetComponentInParent` og påfører skaden.
+`Damage` beskriver skaden som mottakerens `Health`-komponent i Combat System eller Object Health påfører. Mottakeren finner først `Damage` ved å kalle `GetComponentInParent` på den andre collideren eller partikkelsystemet.
 
 | Hendelse | Effekt |
 | --- | --- |
-| Innpassering i en triggerkolliderer | Påfører `damageAmount` én gang og starter skade over tid i `damageOverTimeDuration` sekunder hvis `damageOverTimeAmount` er ulik null. |
-| Opphold i en triggerkolliderer | Når `damageOverTimeContact` er på, påføres `damageOverTimeAmount * deltaTime` for hvert bilde. |
-| Partikkelkollisjon | Partikler som kolliderer med mottakeren, gjør skade i treffpunktet. |
+| Innpassering i en triggercollider | Mottakeren tar først `damageAmount` i engangsskade. Deretter tar den skade over tid i `damageOverTimeDuration` sekunder hvis `damageOverTimeAmount` er ulik null. |
+| Opphold i en triggercollider | Hvis `damageOverTimeContact` er på, påfører spillet `damageOverTimeAmount * deltaTime` for hvert bilde så lenge kontakten varer. |
+| Partikkelkollisjon | Når en partikkel treffer mottakeren, gjør den skade i treffpunktet. |
 
-For å beregne dempingen måler spillet avstanden fra skadekilden til mottakeren og begrenser den til `falloffDistance`. Når mottakeren er Combat System, bruker spillet posisjonen til den lokale spilleren.
+Grunnlaget for dempingen er avstanden fra skadekilden til mottakeren, med `falloffDistance` som øvre grense. For en mottaker i Combat System måler spillet avstanden til posisjonen til den lokale spilleren.
 
-En mottaker som er slått ut, tar ingen skade. I Combat System tar du bare skade fra spillere på ditt eget lag når skade på lagkamerater er slått på.
+Mottakere som er slått ut, tar ingen skade. I Combat System kan en spiller bare ta skade fra lagkamerater hvis skade på lagkamerater er slått på.
 
-## Se også
+## Relaterte komponenter [#related]
 
-Bruk vanligvis [Gun Controller](gun-controller) til å avfyre prosjektiler med denne komponenten. Koden ligger i `ABI.CCK.Components.Damage` og `ABI.CCK.Scripts.Health` i `Assembly-CSharp.dll`.
+[Gun Controller](gun-controller) brukes vanligvis til å avfyre prosjektiler med denne komponenten. Typene `ABI.CCK.Components.Damage` og `ABI.CCK.Scripts.Health` ligger i `Assembly-CSharp.dll`.

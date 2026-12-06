@@ -1,15 +1,15 @@
 ---
 title: "Stockage persistant"
-description: "Enregistrez les réglages et la progression du joueur avec la variable globale Storage et utilisez des numéros de version pour repérer les anciennes sauvegardes."
+description: "Enregistrement des réglages et de la progression du joueur avec la variable globale Storage, et détection des anciennes sauvegardes à partir de leur numéro de version."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Voici la partie d’un script de monde qui enregistre et charge les données d’un jeu de rôle fictif. Les réglages vont dans `Storage.Public` et la progression du joueur dans `Storage.Private`. Chaque espace de stockage contient un numéro de version qui permet au script de repérer les anciennes sauvegardes. Le reste du jeu de rôle est omis. La [référence de l’API de stockage](../api/storage) décrit tous les membres de `Storage`.
+Cet exemple reprend la partie d’un script de monde qui enregistre et charge les données d’un jeu de rôle fictif. Le script conserve les réglages dans `Storage.Public` et la progression du joueur dans `Storage.Private`, avec un numéro de version dans chaque espace de stockage pour repérer les anciennes sauvegardes. L’exemple se limite au stockage et laisse de côté le code du jeu de rôle. La [référence de l’API de stockage](../api/storage) décrit tous les membres de `Storage`.
 
-Les données sont stockées sur l’ordinateur de l’utilisateur. Gardez à l’esprit qu’il peut les supprimer ou les modifier.
+Comme les données sont stockées sur l’ordinateur de l’utilisateur, celui-ci peut les supprimer ou les modifier.
 
-## Enregistrement et chargement
+## Enregistrement et chargement [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Lire l’espace de stockage public d’une autre ressource
+## Lecture de l’espace de stockage public d’une autre ressource [#reading-another-assets-public-bin]
 
-Vous pouvez aussi accéder en lecture seule à l’espace public d’un autre contenu. Consultez la section [Espace de stockage public en lecture seule](../api/storage#read-only-public-bin) pour les détails.
+L’espace de stockage public d’un autre contenu est également accessible en lecture seule, selon les modalités décrites dans la section [Espace de stockage public en lecture seule](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

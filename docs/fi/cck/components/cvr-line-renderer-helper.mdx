@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Asettaa LineRendererin kärkipisteet Transform-listan perusteella jokaisella LateUpdate-kutsulla."
+description: "Päivittää LineRenderer-komponentin kärkipisteet Transform-komponenttien sijaintien mukaan jokaisella LateUpdate-kutsulla."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper kopioi listassa olevien Transform-komponenttien sijainnit [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html) -komponenttiin joka ruudulla. Voit piirtää sillä viivan liikkuvien luiden tai objektien välille ilman skriptiä.
+CVR Line Renderer Helper päivittää [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html)-komponentin kärkipisteet joka ruudulla listaan merkittyjen Transform-komponenttien sijaintien perusteella. Piirrä sen avulla viiva liikkuvien luiden tai objektien välille ilman omaa skriptiä.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
 | `lineRenderer` | `LineRenderer` | Kohdeviiva. Jos kenttä on tyhjä, komponentti ei tee mitään. |
 | `points` | `List<Transform>` | Transform-komponentit, joiden sijainneista muodostuu viivan kärkipisteet listan järjestyksessä. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Metodi `Start` asettaa viivan kenttään `positionCount` listan `points` pituuden. Jokaisella `LateUpdate`-kutsulla komponentti kirjoittaa kunkin täytetyn kohdan sijainnin viivan seuraavaksi kärkipisteeksi. Jos viiva ei käytä maailmakoordinaatistoa, komponentti muuntaa sijainnin ensin LineRendererin paikalliseen koordinaatistoon.
+Metodissa `Start` komponentti asettaa viivan kärkipisteiden määräksi (`positionCount`) listan `points` pituuden. Jokaisella `LateUpdate`-kutsulla se käy listan läpi ja kirjoittaa kunkin täytetyn kohdan sijainnin viivan seuraavaksi kärkipisteeksi. Jos viivaa ei piirretä maailmakoordinaatistossa, komponentti muuntaa sijainnin ensin LineRenderer-komponentin paikalliseen koordinaatistoon.
 
-Tyhjät kohdat ohitetaan, mutta ne lasketaan silti mukaan arvoon `positionCount`. Siksi viivan viimeiset kärkipisteet jäävät vanhoille paikoilleen. Täytä tyhjät kohdat tai poista ne listasta.
+Komponentti ohittaa tyhjät kohdat kärkipisteitä päivittäessään, vaikka ne lasketaan mukaan arvoon `positionCount`. Siksi viivan loppupään kärkipisteet jäävät aiempiin sijainteihinsa. Täytä listan jokainen kohta tai poista tyhjät kohdat.
 
-## Katso myös
+## Aiheeseen liittyvä komponentti [#related]
 
-Katso [CVR Material Updater](cvr-material-updater).
+Renderöintiin liittyy myös [CVR Material Updater](cvr-material-updater).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRLineRendererHelper` on kirjastossa `Assembly-CSharp.dll`.
+Komponentin luokka `ABI.CCK.Components.CVRLineRendererHelper` on kokoonpanossa `Assembly-CSharp.dll`.

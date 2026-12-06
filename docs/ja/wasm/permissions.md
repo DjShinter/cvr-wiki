@@ -1,16 +1,16 @@
 ---
 title: 権限とアクセス制御
-description: ワールド用またはプロップ用のリンカー、オーナーコンテキストとスコープコンテキスト、バインディングごとのアクセスチェックによって、CVR が WASM スクリプトからのアクセスを制限する仕組みを説明します。
+description: CVR がリンカーをコンテンツ種別に応じて切り替え、各バインディングでオーナーコンテキストとスコープコンテキストを確認して、WASM スクリプトのアクセス範囲を制限する仕組みを説明します。
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 sourceHash: "92bc3c43b6a5"
 ---
 
-WASM スクリプトがアクセスできる範囲は、2 段階で決まります。まず、コンテンツ種別に応じてリンカーが選ばれます。プロップとアバターが使うリンカーには、ワールド専用の API がありません。そのうえで各バインディングの `WasmAccessManager.CheckAccess` が、スクリプトのオーナーコンテキストと対象オブジェクトのスコープを、そのバインディングに定義されたマスクと照合します。マスクが許可しない場合は `WasmAccessDeniedException` をスローします。
+WASM スクリプトがアクセスできる範囲は、リンカーとバインディングの 2 段階で決まります。まずコンテンツ種別に応じてリンカーが選ばれるため、プロップとアバターにはワールド専用の API が提供されません。次に各バインディングでは、`WasmAccessManager.CheckAccess` がスクリプトのオーナーコンテキストと対象オブジェクトのスコープを、そのバインディングにハードコードされたマスクと照合し、許可された条件を満たさなければ `WasmAccessDeniedException` をスローします。
 
-## 第 1 段階：リンカー
+## 第 1 段階の制限（リンカー） [#layer-1-the-linker]
 
-CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキストをチェックしません。ワールドはワールド用リンカー、プロップとアバターはプロップ用リンカーを使ってインスタンス化されます（[アーキテクチャ](architecture.md#two-linkers-world-and-prop)を参照）。`Object.Instantiate`、`FileStorage.WriteFile`、`RenderSettings.fog = ...` などのワールド専用 API は、プロップ用リンカーには定義されていません。読み込み時にインポートが空のスタブで補われるため、プロップやアバターで呼び出しても既定値が返るだけで、例外は発生しません。
+CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキストをチェックする仕組みがなくなり、ワールドはワールド用リンカー、プロップとアバターはプロップ用リンカーでインスタンス化されます。リンカーの使い分けは[アーキテクチャ](architecture.md#two-linkers-world-and-prop)で説明しています。`Object.Instantiate`、`FileStorage.WriteFile`、`RenderSettings.fog = ...` などのワールド専用 API はプロップ用リンカーに定義されていないため、読み込み時に空のスタブでインポートが補完されます。プロップやアバターから呼び出すと、スタブは例外をスローせずに既定値を返すため、初めて呼び出したときは処理が実行されていないと気付きにくい場合があります。
 
 | コンテンツ | リンカー | ワールド専用 API を利用可能 |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキスト
 | プロップ | プロップ用リンカー | いいえ |
 | アバター | プロップ用リンカー | いいえ |
 
-コンパイル時に処理を分けるには、プリプロセッサー定義 `CVR_SCRIPTING_CONTEXT_WORLD`、`CVR_SCRIPTING_CONTEXT_PROP`、`CVR_SCRIPTING_CONTEXT_AVATAR` を使ってください（[WASM スクリプトの作成](authoring.md#compile-defines)を参照）。
+コンパイル時にコンテンツ種別で処理を分けるには、プリプロセッサー定義 `CVR_SCRIPTING_CONTEXT_WORLD`、`CVR_SCRIPTING_CONTEXT_PROP`、`CVR_SCRIPTING_CONTEXT_AVATAR` を使います。指定方法は[WASM スクリプトの作成](authoring.md#compile-defines)で確認できます。
 
-## 第 2 段階：スクリプトのコンテキスト
+## 第 2 段階の制限（スクリプトのコンテキスト） [#layer-2-the-script-context]
 
-`CVRScriptContext` はルートの `ICleanableContent` コンポーネントを見て、VM のコンテキストを決めます。
+`CVRScriptContext` は、コンテンツのルートにある `ICleanableContent` コンポーネントを基に、VM のオブジェクトコンテキストとオーナーコンテキストを判定します。
 
 | ルートのコンポーネント | `ObjectContext` | `OwnerContext` |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキスト
 | 他のプレイヤーがスポーンした `CVRSpawnable` | `Prop` | `Other` |
 | `CVRAvatar` を含むその他すべて | `None` | `None` |
 
-使われる列挙型は `CVRScriptObjectContext` と関連する列挙型です。CCK にも `WasmScripting.CVRScriptObjectContext` など、対応する列挙型があります。
+各コンテキストは `CVRScriptObjectContext` などの列挙型で表します。CCK にも、`WasmScripting.CVRScriptObjectContext` をはじめとする対応する列挙型があります。
 
 ```csharp
 [Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
@@ -40,29 +40,29 @@ CCK 4.0.2 Preview.3 以降は、実行時にオブジェクトコンテキスト
                                                     Any = Self | ExternalContent | GameInternal }
 ```
 
-`Avatar` は `CVRScriptObjectContext` の値から削除されています。計算時間の上限は引き続き、オブジェクトコンテキストで決まります（[制限](limits.md#compute-budget)を参照）。
+`Avatar` は `CVRScriptObjectContext` の値から削除されました。計算時間の上限は引き続きオブジェクトコンテキストに応じて決まります。具体的な上限は[制限](limits.md#compute-budget)で確認できます。
 
-:::caution[Avatar scripts in this build]
-アバターのルートのオーナーコンテキストは `None` になります。`None` に一致するオーナーマスクはなく、`Any` でもアクセスは許可されません。そのため、ゲームの public-scripting 2026-11-28（ビルド 27001621）では、`CheckAccess` を呼ぶバインディングはすべてアバタースクリプトで失敗します。アクセスチェックを行わないバインディングは引き続き呼び出せます。`Player.GetAllPlayers` や `Avatar.GetWearer` など、大半の CVR のゲッターやネットワーク通信の呼び出しが該当します。自動生成された Unity のバインディングは、`Transform.position` のような単純なゲッターでも `WasmAccessDeniedException` をスローします。CCK のエディター内テストモードでは常に `Self`／`Any` が使われるため、この挙動はゲームクライアントでテストしたときにだけ確認できます。
+:::caution[このビルドのアバタースクリプト]
+アバターのルートから求めたオーナーコンテキストは `None` で、`None` を許可するオーナーマスクは `Any` も含めて存在しません。そのため、ゲームの public-scripting 2026-11-28（ビルド 27001621）では、アバタースクリプトから `CheckAccess` を実行するバインディングを呼ぶと、必ず失敗します。アクセスチェックを省略するバインディングは引き続き利用でき、`Player.GetAllPlayers` や `Avatar.GetWearer` を含む大半の CVR のゲッターと、ネットワーク通信の呼び出しがこれに当たります。自動生成された Unity のバインディングでは、`Transform.position` のような単純なゲッターでも `WasmAccessDeniedException` が発生します。CCK のエディター内テストモードでは常に `Self`／`Any` が使われるので、この挙動はゲームクライアントでテストしたときに初めて確認できます。
 :::
 
-## 対象オブジェクトのスコープ
+## 対象オブジェクトのスコープ [#scope-of-a-target-object]
 
-ホストがオブジェクトをハンドルでラップするとき、`WasmAccessManager.GetWrappedObjectScope` は以下のうち、最初に当てはまる規則に従ってスコープを記録します。
+ホストがオブジェクトをハンドルで扱えるようにラップするときは、`WasmAccessManager.GetWrappedObjectScope` が次の規則を上から順に調べ、最初に当てはまった規則に従ってスコープを記録します。
 
-1. プレハブアセットの一部なら `None` です。どのマスクでもアクセスは許可されません。
-2. CVR の内部オブジェクト（`ContentTools.IsInternalObject`）なら `ExternalContent` です。
-3. プロップの VM で、オブジェクトがそのプロップのルートの子なら `Self` です。
-4. ワールドの VM で、オブジェクトがそのワールドのシーン内にあるなら（`DontDestroyOnLoad` を除く）、`Self` です。
-5. 他のプレイヤーやアバター、プロップなど、その他すべては `ExternalContent` です。
+1. オブジェクトがプレハブアセットの一部であれば `None` が割り当てられ、どのマスクでもアクセスは許可されません。
+2. CVR の内部オブジェクト（`ContentTools.IsInternalObject`）には `ExternalContent` が割り当てられます。
+3. プロップの VM では、オブジェクトがそのプロップのルートの子であれば `Self` が割り当てられます。
+4. ワールドの VM では、`DontDestroyOnLoad` を除き、そのワールドのシーン内にあるオブジェクトに `Self` が割り当てられます。
+5. いずれにも当てはまらないオブジェクトには、他のプレイヤーやアバター、プロップなども含め、`ExternalContent` が割り当てられます。
 
-スクリプトに渡されるビヘイビアーのハンドルは、常に `Self` としてラップされます。列挙型には `GameInternal` があり、エラーメッセージにも表示されますが、このビルドではどの処理もこの値を割り当てません。
+ホストは、スクリプトに渡すビヘイビアーのハンドルを常に `Self` のスコープでラップします。列挙型の `GameInternal` はエラーメッセージにも現れますが、このビルドで実際にこの値を割り当てる処理はありません。
 
-スクリプトからは、`WasmUtils.GetScopeContext(obj)` で対象オブジェクトのスコープを、`WasmUtils.GetOwnerContext()` でスクリプト自身のオーナーコンテキストを取得できます。
+スクリプト内では、`WasmUtils.GetScopeContext(obj)` で対象オブジェクトのスコープを確認でき、そのスクリプトのオーナーコンテキストは `WasmUtils.GetOwnerContext()` で取得できます。
 
-## CheckAccess
+## CheckAccess [#checkaccess]
 
-アクセスチェックは `WasmScripting.WasmAccessManager` に実装されています。
+アクセスチェックを実行するメソッドは `WasmScripting.WasmAccessManager` にあります。
 
 ```csharp
 public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
@@ -71,15 +71,15 @@ public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
                         string member = null)
 ```
 
-まずスコープをチェックし、`scopeContextMask & targetScopeContext` が 0 なら例外をスローします。次にオーナーをチェックし、`ownerContextMask & OwnerContext` が 0 なら例外をスローします。スコープのチェックに失敗すると `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` のようなメッセージが出ます。オーナーのチェックに失敗すると `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` のようなメッセージが出ます。
+メソッドはスコープから先にチェックし、`scopeContextMask & targetScopeContext` が 0 なら例外をスローします。スコープが許可されるとオーナーコンテキストのチェックに進み、`ownerContextMask & OwnerContext` が 0 なら、同様に例外をスローします。スコープのチェックで失敗した場合は `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`、オーナーコンテキストのチェックで失敗した場合は `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.` のようなメッセージが表示されます。
 
-バインディングは `WasmBindingUtils.CheckAccess` を経由してこのチェックを呼び出します。バインディングは例外を捕捉し、`WasmBindingUtils.RaiseException` でゲストに転送するため、スクリプト側では `try`／`catch` で処理できます。ホスト側でも、転送した例外をすべてエラーとしてログに記録します。
+バインディングは `WasmBindingUtils.CheckAccess` を通じてアクセスチェックを実行します。例外が発生すると、バインディングが捕捉して `WasmBindingUtils.RaiseException` でゲストへ転送するため、スクリプトでは `try`／`catch` で処理できます。ホストも、転送した例外をすべてエラーとしてログに記録します。
 
-## 具体例
+## バインディングごとの判定例 [#worked-examples]
 
-### Transform.position
+### Transform.position [#transformposition]
 
-`TransformLinks` では、ゲッターとセッターで異なるスコープマスクを使います。
+`TransformLinks` では、位置を読み取るゲッターと位置を書き換えるセッターに、それぞれ異なるスコープマスクを指定しています。
 
 ```csharp
 // Transform_get_position_1
@@ -93,19 +93,19 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
     current.AccessManager.GetScope(selfId), "Transform_set_position_1");
 ```
 
-ハンドルを取得できる Transform なら、プレハブアセットを除いて位置を読み取れます。位置を変更できるのは、自分のコンテンツ内にある Transform だけです。
+プレハブアセットを除き、ハンドルを取得できる Transform からは位置を読み取れます。位置を書き換えられるのは、スクリプトが属するコンテンツ内の Transform に限ります。
 
-### Prop.Destroy
+### Prop.Destroy [#propdestroy]
 
-`PropBindings` はオーナーに `Self` を要求し、スコープは問いません。ワールドのスクリプト（オーナーが `Any`）と、プロップをスポーンしたプレイヤーのクライアント上で動くスクリプトは呼び出せます。同じプロップでも、他のクライアントからは呼び出せません。
+`PropBindings` はオーナーコンテキストに `Self` を要求し、スコープは限定していません。呼び出せるのは、ワールドスクリプト（オーナーコンテキストが `Any`）と、プロップをスポーンしたプレイヤーのクライアントで実行されるプロップスクリプトに限ります。他のクライアントでは、同じプロップのコピーから呼び出してもアクセスが拒否されます。
 
-### LocalPlayer.Respawn
+### LocalPlayer.Respawn [#localplayerrespawn]
 
-`LocalPlayerBindings` は `(Any, Any, Any)` でチェックします。この関数は両方のリンカーにあるため、ワールドとプロップのスクリプトはいずれもローカルプレイヤーをリスポーンさせられます。
+`LocalPlayerBindings` は `(Any, Any, Any)` を使ってアクセスチェックを行います。この関数はワールド用とプロップ用の両方のリンカーにあるため、ワールドスクリプトでもプロップスクリプトでもローカルプレイヤーをリスポーンさせられます。
 
-## アクセス可否の目安
+## アクセス可否の目安 [#rules-of-thumb]
 
-この表は、自動生成されるバインディングの大半に当てはまります。個別に異なる場合もあります。
+次の表は、自動生成されるバインディングの大半に当てはまる目安です。具体的な条件はバインディングによって異なる場合があります。
 
 | 呼び出しの種類 | オーナー | スコープ |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 | CVR のゲッター（`Player`、`Avatar`、`Prop`、`Portal`、`Networking`） | ほとんどがチェックなし | ほとんどがチェックなし |
 | CVR の状態を変更する関数（`Portal.SetPosition`、`Prop.SetCollisionExcludeLayers`、`LocalPlayer.CharacterController.*`） | `Any`（`Self` が必要なのは `Prop.Destroy`） | `Any` または対象のスコープ |
 
-基本的に、読み取りは広く許可されますが、書き込めるのは自分のコンテンツ内だけです。呼び出しに失敗したときは、次の表で原因を確認してください。
+読み取りは広い範囲で許可されますが、書き込みは原則として、スクリプトが属するコンテンツ内に限ります。呼び出しが機能しないときは、例外の内容や動作から、どの制限に該当するかを次の表で確認できます。
 
 | 症状 | 原因と対処 |
 | --- | --- |
@@ -124,7 +124,7 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 | 「requires Self owner context」 | コンテンツを所有するクライアントでだけ呼び出せます。先に `WasmUtils.GetOwnerContext()` を確認してください。 |
 | 例外は出ないが、何も起こらない | プロップやアバターで、ワールド専用の関数を呼び出しています。 |
 
-## 参照元
+## 実装の参照先 [#source]
 
 | 型 | 役割 |
 | --- | --- |
@@ -134,6 +134,6 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 | `WasmAccessDeniedException` | アクセスを拒否されたときの例外型です。 |
 | `WasmScripting.CVRScriptContext` | CCK 側の実装です。エディター専用のフォールバック `Self`／`Any` を含みます。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ワールド権限](world-permissions.md)では、これらのチェックに加えてユーザーの承認が必要な機能を説明しています。リンカーが 2 種類に分かれている理由は[アーキテクチャ](architecture.md)を、関数ごとのマスクは [CVR のホスト関数](api/cvr-bindings.md)を参照してください。
+[ワールド権限](world-permissions.md)では、ここで説明したアクセスチェックに加え、ユーザーの承認が必要な機能を扱っています。リンカーの使い分けは[アーキテクチャ](architecture.md)、関数ごとに指定されたマスクは [CVR のホスト関数](api/cvr-bindings.md)で確認できます。

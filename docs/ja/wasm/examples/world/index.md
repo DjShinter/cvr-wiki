@@ -1,45 +1,45 @@
 ---
 title: ワールドコンテキストのサンプル
-description: "ワールドの WASM スクリプトでプロップに加えてできること、ワールドでもできないこと、収録しているゲームのサンプルを紹介します。"
+description: "ワールドの WASM スクリプトでプロップより広がる機能と、ワールドにも適用される制約を説明し、収録したゲームのサンプルをすべて紹介します。"
 tags: [wasm, examples, world]
 sourceHash: "a955ba124477"
 ---
 
-ワールドスクリプトは、すべてのバインディングを利用できます。プロップで使えるものに加え、`FileStorage`（権限が必要）、`WorldPermissions`、`WorldSettings`、`World`、ワールド専用の Unity 型も使えます。対象が読み込み済みのワールドシーンに含まれていれば、シーン内のオブジェクトへの書き込みはスコープのチェックを通ります。ほとんどのゲームにはデータの永続化や、更新権限を管理した共有状態が必要なので、ワールドでの実装が適しています。
+ワールドスクリプトでは、プロップ向けの機能に加え、`FileStorage`（利用には権限が必要です）、`WorldPermissions`、`WorldSettings`、`World`、ワールド専用の Unity の型まで、すべてのバインディングを利用できます。オブジェクトが読み込み済みのワールドシーンに含まれていれば、スコープのチェックで書き込みが許可されます。大半のゲームではデータを永続化し、更新権限を定めて状態を共有する必要があるため、ワールドでの実装が適しています。
 
-## ワールドスクリプトでできること
+## ワールドスクリプトで利用できる機能 [#what-world-scripts-can-do]
 
-ワールドスクリプトはプロップスクリプトの機能をすべて使えます。さらに、`LocalPlayer.CharacterController` の `TeleportTo`、`SetPosition`、`SetVelocity`、`AddForce`、`LaunchCharacter`、`SetImmobilized`、`SetJumpImpulse`、`SetMaxWalkSpeed`、`SetOverrideGravity`、`IgnoreCollision` などを使って、ローカルプレイヤーを移動させたり、動作を調整したりできます。`LocalPlayer.Respawn()` を呼ぶと、プレイヤーがリスポーンします。
+ワールドスクリプトでは、プロップスクリプトのすべての機能に加え、`LocalPlayer.CharacterController` の `TeleportTo`、`SetPosition`、`SetVelocity`、`AddForce`、`LaunchCharacter`、`SetImmobilized`、`SetJumpImpulse`、`SetMaxWalkSpeed`、`SetOverrideGravity`、`IgnoreCollision` などを使って、ローカルプレイヤーを移動させたり、動作を調整したりできます。ローカルプレイヤーをリスポーンさせるには、`LocalPlayer.Respawn()` を呼び出します。
 
-ワールドごとのセーブデータには `FileStorage` を使えます。`FileStorageApiAllowed` が必要で、現行のゲームビルドではファイルの作成に `FileStorageReadRawFiles` も必要です。`WorldPermissions.Request(...)` では、ユーザー識別情報、HTTP、ストレージへのアクセス権限をユーザーに求めます。`WorldSettings.SetPropVisibility` と `WorldSettings.SetPlayerVisibility` は利用できます。CCK のスタブに含まれるほかの `WorldSettings` メソッド（`SetPropUsability`、`SetPenVisibility`、`SetPenUsability`）にはまだホストバインディングがなく、呼び出しても何も起きません。ワールドスクリプトは `World.GetCurrentWorld().Name` と `ContentId` も読み取れます。
+ワールドごとのセーブデータは `FileStorage` で扱えます。利用には `FileStorageApiAllowed` が必要で、現行のゲームビルドでファイルを作成する場合は `FileStorageReadRawFiles` も必要です。ユーザーの識別情報へのアクセス、HTTP 通信、ストレージの利用について、ユーザーの許可を求めるには `WorldPermissions.Request(...)` を使います。表示の切り替えには `WorldSettings.SetPropVisibility` と `WorldSettings.SetPlayerVisibility` が使えます。CCK のスタブにあるほかの `WorldSettings` メソッド（`SetPropUsability`、`SetPenVisibility`、`SetPenUsability`）にはまだホストバインディングがないため、呼び出しても何も起きません。現在のワールド名は `World.GetCurrentWorld().Name` で、コンテンツ ID は `ContentId` で読み取れます。
 
-ワールドシーン内の Transform は読み書きできます（スコープは `Self`）。`Portal.SetPosition` と `SetRotation` でポータルの位置や向きを変えられます。`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` も使えます。
+ワールドシーン内の Transform はスコープ `Self` で読み書きでき、ポータルの位置と向きは `Portal.SetPosition` と `SetRotation` で変更できます。`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams` も利用できます。
 
-入力を書き換える `CVRInput.Set*` は、`OnInputReady()` メソッド内で使ってください。ワールドの VM はイベントの直後に値をゲーム側に書き戻します。このメソッドがなければ値は反映されません。
+入力を書き換えるには、`CVRInput.Set*` を `OnInputReady()` メソッド内から呼び出します。ワールドの VM はイベントの直後に値をゲーム側へ書き戻すため、このメソッドがなければ値は反映されません。
 
-## ワールドスクリプトでもできないこと
+## ワールドスクリプトの制約 [#what-world-scripts-still-cannot-do]
 
-リモートアバターは外部コンテンツにあたり、スコープのチェックを通らないため、ワールドスクリプトからその階層を変更することはできません。また、各クライアントが動かせるのは自分のローカルプレイヤーだけです。ほかのプレイヤーを動かすには、そのプレイヤーにメッセージを送り、相手のクライアントで自分を移動させてください。
+リモートアバターは外部コンテンツにあたり、スコープのチェックで書き込みが許可されないため、ワールドスクリプトからその階層を変更できません。また、各クライアントが移動させられるのはローカルプレイヤーに限られます。ほかのプレイヤーを動かす場合は、対象のクライアントにメッセージを送り、受信側でローカルプレイヤーを移動させます。
 
-ポータルを作成したり、プロップをスポーンしたりすることはできません。ファイルシステムやネットワークに直接アクセスすることもできず、`FileStorage`、`Networking`、HTTP 権限で許可された範囲に限られます。`[DefaultExecutionOrder]` は１つの VM 内のビヘイビアーだけを並べ替えるため、Unity や CVR のシステムに対するスクリプトの実行順序も変更できません。
+ポータルの作成やプロップのスポーンはできません。ファイルシステムやネットワークへの直接アクセスもできず、利用できる範囲は `FileStorage`、`Networking`、HTTP 権限で許可されたものに限られます。`[DefaultExecutionOrder]` で指定できる実行順序は 1 つの VM 内のビヘイビアーに限られるため、Unity や CVR のシステムに対するスクリプトの実行順序は変更できません。
 
-## 実装パターン
+## 実装パターン [#patterns-that-work]
 
-`Start` で権限を一度リクエストし、`OnWorldPermissionsChanged` で再確認してください。
+起動時に `Start` で権限を一度リクエストし、`OnWorldPermissionsChanged` で許可の状態を確認し直します。
 
-スコア、手番、ゲームの進行段階などを共有するときは、１人のプレイヤーに更新権限を持たせてください。現行のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さないため、この用途には使えません。各クライアントが `Player.GetAllPlayers()` からネットワーク ID が最も小さいプレイヤーを選ぶと、全員が同じプレイヤーを選べます（ヘルパーは [ネットワーク通信](/wasm/networking#authority-patterns) を参照）。メッセージを受け取るたびに、送信元が想定するプレイヤー（その方法で選んだプレイヤーか、別途指定したプレイヤー）か確認してください。メッセージは `BufferWriter` で書き込み、`BufferReader` で読み取ります。１バイトのタグに基本型の値をいくつか組み合わせると、JSON より小さく、バイト列の形式も一定に保てます。
+スコア、手番、ゲームの進行段階といった共有状態は、1 人のプレイヤーに更新権限を持たせて管理します。現行のゲームビルドでは `Networking.GetInstanceOwner()` が実際のプレイヤーを返さないため、各クライアントが `Player.GetAllPlayers()` で取得した一覧からネットワーク ID が最も小さいプレイヤーを選びます。この方法なら、どのクライアントでも同じプレイヤーが選ばれます。選出に使うヘルパーは[ネットワーク通信](/wasm/networking#authority-patterns)にあります。メッセージを受信するたびに送信元を確認し、この方法で選んだプレイヤーか、別途指定したプレイヤーからのメッセージだけを受け付けます。メッセージは `BufferWriter` で組み立て、`BufferReader` で読み取ります。1 バイトのタグといくつかの基本型の値を組み合わせると、JSON よりデータが小さくなり、同じ値を常に同じバイト列にできます。
 
-`FileStorage.WriteFile` はファイル全体を書き直します。毎フレーム保存せず、保存が必要なイベントが起きたときか、変更が落ち着くまでタイマーで待ってから保存してください。HUD も同様に、TMP のテキストは状態が変わったときだけ更新してください。ゲームプレイが終わったら、`LocalPlayer.CharacterController.Reset()` か `ResetOverrideGravity()` でプレイヤーに加えた変更を元に戻してください。
+`FileStorage.WriteFile` はファイル全体を書き直すため、毎フレームの保存は行いません。保存が必要なイベントに合わせて書き込むか、変更のたびにタイマーを起動し直し、最後の変更から一定時間が経過したときに書き込みます。HUD の TMP テキストも、状態が変わったときだけ更新します。ゲームプレイの終了時には、`LocalPlayer.CharacterController.Reset()` または `ResetOverrideGravity()` でプレイヤーに加えた変更を元に戻します。
 
-## よくあるミス
+## 実装上の注意点 [#common-mistakes]
 
-プレイヤー一覧の検索や一時オブジェクトの生成など、毎フレームの処理量に上限がない処理は避けてください。ホストからゲストへの呼び出しには毎回、エポックによる計算時間の上限があります（現行のゲームビルドのワールド VM では５０ミリ秒）。上限に達すると VM でトラップが発生します。上限内で処理を収める方法は [パフォーマンス](/wasm/performance/) を参照してください。
+プレイヤー一覧の検索や一時オブジェクトの生成など、処理量に上限を設けていない処理を毎フレーム実行するのは避けます。ホストからゲストへの呼び出しには毎回、エポックで管理する計算時間の上限があり、現行のゲームビルドではワールドの VM の上限は 50 ミリ秒です。この上限に達すると VM でトラップが発生します。処理を上限内に収める方法は[パフォーマンス](/wasm/performance/)で確認できます。
 
-`OnApplicationQuit` などの許可されていないイベントは配信されません。Unity の `[RuntimeInitializeOnLoadMethod]` を使ってもコードは実行されません。`Start` か、CCK の `[WasmRuntimeInitializeOnLoadMethod]` を使ってください。
+`OnApplicationQuit` など、許可されていないイベントは配信されず、Unity の `[RuntimeInitializeOnLoadMethod]` を付けたコードも実行されません。初期化処理には `Start` または CCK の `[WasmRuntimeInitializeOnLoadMethod]` を使います。
 
-`Time.time` はシーンが変わるとリセットされるので、実際の時刻を扱う用途には向きません。セッションをまたいで時間を計るには `DateTimeOffset.UtcNow` を使ってください。
+`Time.time` はシーンを読み込むとリセットされるため、実際の時刻を扱う用途には適しません。セッションをまたいで経過時間を求める場合は、`DateTimeOffset.UtcNow` を使います。
 
-## 収録サンプル
+## 収録サンプル [#included-in-this-book]
 
 | サンプル | 内容 |
 |---------|---------------|
@@ -50,6 +50,6 @@ sourceHash: "a955ba124477"
 | [RPG](/wasm/examples/world/rpg/) | １人用の RPG で、能力値、レベルアップ、保存と読み込みを扱います。 |
 | [ネットワーク同期 RPG](/wasm/examples/world/networked-rpg/) | 複数人向けの RPG で、更新権限を持つプレイヤーがパーティーを管理します。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-アクセスの仕組みは [権限](/wasm/permissions/)、ユーザーの許可が必要な機能は [ワールド権限](/wasm/world-permissions/) を参照してください。セーブデータは [ファイルストレージ](/wasm/file-storage/)、クライアント間のメッセージのやり取りは [ネットワーク通信](/wasm/networking/) で説明します。
+アクセス制御の仕組みは[権限](/wasm/permissions/)、ユーザーの許可が必要な機能は[ワールド権限](/wasm/world-permissions/)で確認できます。セーブデータの扱いは[ファイルストレージ](/wasm/file-storage/)、クライアント間のメッセージのやり取りは[ネットワーク通信](/wasm/networking/)に説明があります。

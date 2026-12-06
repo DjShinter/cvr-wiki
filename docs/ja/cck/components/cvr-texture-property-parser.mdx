@@ -1,17 +1,17 @@
 ---
 title: "CVR Texture Property Parser"
-description: "レンダーテクスチャの 1 ピクセルからカラーチャンネルを読み取り、範囲を変換して別のコンポーネントのプロパティに書き込みます。"
+description: "レンダーテクスチャの 1 ピクセルから 1 つのカラーチャンネルを読み取り、指定した範囲に換算した値を別のコンポーネントのプロパティに書き込みます。"
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
 sourceHash: "b05cec57e3b2"
 ---
 
-CVR Texture Property Parser を使うと、レンダーテクスチャでコンポーネントの値を制御できます。ピクセルのカラーチャンネルを 1 つ読み取り、`0` から `1` までの値を指定した最小値と最大値の間に変換して、任意のコンポーネントの公開フィールドまたは公開プロパティに書き込みます。リスト内の各タスクには、読み取るピクセルと書き込み先を 1 つずつ指定します。
+CVR Texture Property Parser を使うと、レンダーテクスチャのピクセル値でほかのコンポーネントを制御できます。リストの各タスクには、読み取るピクセルと書き込み先を 1 つずつ指定します。タスクは、そのピクセルの 1 つのカラーチャンネルから読み取った `0` から `1` の値を、指定した最小値と最大値の間に換算し、任意のコンポーネントの公開フィールドまたは公開プロパティに書き込みます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-Add Component メニューの ChilloutVR/Texture Property Parser から追加できます。アバターとプロップでは、コンテンツフィルターで除去できる `Cameras` カテゴリーに属します。このため、閲覧側のプレイヤーの設定によっては、カメラと一緒に除去されます。
+追加するには Add Component メニューで ChilloutVR/Texture Property Parser を選択します。アバターやプロップでは除去対象の `Cameras` カテゴリーに属するため、表示する側のプレイヤーのコンテンツフィルターの設定によっては、カメラとともに除去されます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Add Component メニューの ChilloutVR/Texture Property Parser から追加で
 | `globalTextureName` | `string` | 空 | グローバルテクスチャの名前です。たとえば [CVR Global Shader Updater](cvr-global-shader-updater) で設定した名前を指定できます。その名前がレンダーテクスチャを指している必要があります。 |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | 空 | 読み取りと書き込みを指定するタスクのリストです。 |
 
-### タスクのフィールド
+### タスクのフィールド [#task-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Add Component メニューの ChilloutVR/Texture Property Parser から追加で
 | `typeIndex` | `int` | `0` | プロパティの型です。ゲームが `Start` で判定します。 |
 | `targetIndex` | `int` | `0` | ベクトルまたは色のどの成分に書き込むかを指定します。 |
 
-## 対応するプロパティの型
+## 対応するプロパティの型 [#supported-property-types]
 
-書き込み前に、チャンネルの値を `0` から `1` に収めてから、`minValue` と `maxValue` の間の値に変換します。変換後の値には上下限が適用されないため、値の増減を反転させたいときは `minValue` を `maxValue` より大きくできます。
+書き込むときは、チャンネルの値をまず `0` から `1` の範囲に収め、その値を `minValue` と `maxValue` の間に換算します。換算後に値を制限する処理はないため、入力が増えるほど出力を小さくするには、`minValue` を `maxValue` より大きく設定します。
 
 | 型 | `targetIndex` | 書き込み時の動作 |
 | --- | --- | --- |
@@ -48,22 +48,22 @@ Add Component メニューの ChilloutVR/Texture Property Parser から追加で
 | `Vector4` | `0` から `3` | X、Y、Z、W のいずれかに書き込みます。 |
 | `Color` | `0` から `3` | R、G、B、A のいずれかに書き込みます。 |
 
-:::tip[Animator parameters]
-Animator パラメーターを制御するには、タスクの書き込み先に [CVR Animator Driver](cvr-animator-driver) のパラメーターを指定してください。
+:::tip[Animator パラメーター]
+Animator パラメーターの値を変えるには、各タスクの書き込み先に [CVR Animator Driver](cvr-animator-driver) のパラメーターを指定します。
 :::
 
-## 動作
+## 動作 [#behaviour]
 
-各タスクは `Start` で対象コンポーネントの `propertyName` を探します。公開インスタンスフィールドを先に探し、次に書き込み可能な公開プロパティを探します。コンポーネントが存在しない場合や、対象の GameObject またはコンポーネントがインスタンス化されていないプレハブに属する場合は、そのタスクを実行しません。
+各タスクは `Start` で、対象コンポーネントから `propertyName` に一致するメンバーを探します。まず公開インスタンスフィールドを調べ、見つからなければ書き込み可能な公開プロパティを調べます。コンポーネントが見つからない場合や、対象のゲームオブジェクトまたはコンポーネントがインスタンス化されていないプレハブに属している場合、そのタスクは何も行いません。
 
-読み取りはゲームのテクスチャ解析マネージャーが担当します。GPU からテクスチャを非同期で読み戻し（`AsyncGPUReadback`）、同じテクスチャを使うすべてのパーサーで 1 回の読み戻し結果を共有します。このため、テクスチャの変化が値に反映されるまでに 1 フレーム以上かかります。非同期の読み戻しに対応していない環境では、`ReadPixels` で同期的にコピーします。
+ゲームのテクスチャ解析マネージャーは、GPU からテクスチャを非同期で読み戻し（`AsyncGPUReadback`）、テクスチャごとに 1 回の読み戻し結果を、同じテクスチャを参照するすべてのパーサーに渡します。非同期処理のため、テクスチャの変化が書き込み先に反映されるまでに 1 フレーム以上かかります。非同期の読み戻しに対応していない環境では、マネージャーが `ReadPixels` を使って同期的にコピーします。
 
-`GlobalTexture` モードでは、グローバルテクスチャが変わるたびにマネージャーが参照を取得し直します。実行時にテクスチャを切り替えるには、`SwapTexture(RenderTexture)` を呼び出してください。
+`GlobalTexture` モードでは、グローバルテクスチャが変わるたびにマネージャーが参照先を検索し直します。実行中に読み取り元を切り替えるには、`SwapTexture(RenderTexture)` を呼び出します。
 
-## 関連項目
+## 関連ページ [#related]
 
-通常は [CVR Global Shader Updater](cvr-global-shader-updater) や [CVR Animator Driver](cvr-animator-driver) と組み合わせて使います。[CVR Global Material Property Updater](cvr-global-material-property-updater) も参照してください。
+このコンポーネントは通常、[CVR Global Shader Updater](cvr-global-shader-updater) や [CVR Animator Driver](cvr-animator-driver) と組み合わせて使います。関連する機能として、[CVR Global Material Property Updater](cvr-global-material-property-updater) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRTexturePropertyParser`、`ABI.CCK.Components.CVRTexturePropertyParserTask`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` が該当します。
+`Assembly-CSharp.dll` に、コンポーネントの `ABI.CCK.Components.CVRTexturePropertyParser`、タスクの `ABI.CCK.Components.CVRTexturePropertyParserTask`、読み戻しを管理する `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` があります。

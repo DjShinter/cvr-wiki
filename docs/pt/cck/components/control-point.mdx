@@ -1,19 +1,19 @@
 ---
 title: "Control Point"
-description: "Configurações de um ponto de captura destinado a enviar pontuação ao Game Instance Controller. A build atual do jogo ainda não usa essas configurações."
+description: "Configurações de um ponto de captura previsto para enviar pontos ao Game Instance Controller, sem lógica correspondente na build atual do jogo."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-O Control Point guarda as configurações de um ponto de captura associado a um [Game Instance Controller](game-instance-controller). Na build atual, o jogo só armazena esses valores. A captura ainda não foi implementada.
+O Control Point reúne as configurações de um ponto de captura associado a um [Game Instance Controller](game-instance-controller). Na build atual, o componente apenas armazena esses valores, que o jogo não consulta para processar capturas.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
 :::caution
-Tanto no CCK quanto no jogo, a classe só tem campos de configuração e um `Reset()` que gera `referenceID`. No restante dos arquivos do jogo, ela só aparece na lista de permissões do filtro de conteúdo e na lista de tipos do Lua. A build atual não processa capturas nem atribui pontos.
+No CCK e no jogo, a classe se resume aos campos de configuração e ao método `Reset()`, que gera `referenceID`. Como as únicas outras referências à classe nos arquivos do jogo estão na lista de permissões do filtro de conteúdo e na lista de tipos disponíveis em Lua, a build atual não processa capturas nem atribui pontos.
 :::
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------|------|---------|-------------|
@@ -24,10 +24,10 @@ Tanto no CCK quanto no jogo, a classe só tem campos de configuração e um `Res
 | `recaptureDelay` | `float` | `30` | Segundos após uma captura até que o ponto possa ser capturado de novo. |
 | `scorePerSecond` | `int` | `1` | Pontos por segundo para a equipe que controla o ponto. |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [Game Instance Controller](game-instance-controller), [Combat System](combat-system) e [Score Board Controller](score-board-controller).
+Consulte [Game Instance Controller](game-instance-controller), [Combat System](combat-system) e [Score Board Controller](score-board-controller).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.ControlPoint` em `Assembly-CSharp.dll`.

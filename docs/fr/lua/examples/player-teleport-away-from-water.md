@@ -1,11 +1,11 @@
 ---
-title: "Se téléporter hors de l’eau"
-description: "Téléportez le joueur local à une position précise dès qu’il est entièrement immergé."
+title: "Téléportation hors de l’eau"
+description: "Un script qui téléporte le joueur local à une position prédéfinie dès qu’il est entièrement immergé."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Ce script téléporte le joueur local à une position fixe dès qu’il est entièrement sous l’eau, quand `ImmersionDepth` atteint `1`. Utilisez-le comme script de monde. Les scripts d’avatar et de prop peuvent déplacer le joueur uniquement si le monde autorise le vol et si les paramètres de déplacement du joueur le permettent. Consultez la page [PlayerAPI](../api/player-api#who-can-call-what) pour plus de détails.
+Ce script téléporte le joueur local à une position fixe dès que `ImmersionDepth` atteint `1`, c’est-à-dire dès que le joueur est entièrement sous l’eau. Utilisez-le comme script de monde. Comme le précise la page [PlayerAPI](../api/player-api#who-can-call-what), un script d’avatar ou de prop ne peut déplacer le joueur que si le monde autorise le vol et que les paramètres de déplacement du joueur le permettent.
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,16 +1,16 @@
 ---
-title: 利用できる属性
-description: CVR の WASM スクリプトでシリアライズや UnityEvent の呼び出しに使う C# 属性と、ランタイムで無視される Unity の属性を説明します。
+title: WASM スクリプトの C# 属性
+description: CVR の WASM スクリプトで、シリアライズや UnityEvent からの呼び出しに使う C# の属性と、ランタイムが参照しない Unity の属性を説明します。
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-CVR は `WasmScripting` 名前空間に独自の属性を 4 つ追加しています。`[WasmSerialized]`、`[NonWasmSerialized]`、`[ExternallyVisible]` と、プレースホルダーの `[WasmRuntimeInitializeOnLoadMethod]` です。最初の 3 つで、モジュールにシリアライズするデータと、ホストが名前で呼び出せるメソッドを指定します。Unity の Inspector 用の属性はエディターで引き続き機能しますが、CVR のランタイムは参照しません。CCK 4.0.3-Preview.2-WASM でも、この動作に変更はありません。
+CVR が `WasmScripting` 名前空間に追加する 4 つの属性のうち、`[WasmSerialized]` と `[NonWasmSerialized]` はモジュールにシリアライズするデータを指定し、`[ExternallyVisible]` はホストが名前で呼び出せるメソッドを指定します。残る `[WasmRuntimeInitializeOnLoadMethod]` はプレースホルダーです。Unity の Inspector 用の属性は引き続きエディターで機能しますが、CVR のランタイムは参照しません。これらの仕様は CCK 4.0.3-Preview.2-WASM でも同じです。
 
-## CVR の属性
+## CVR の属性 [#cvr-attributes]
 
-CCK 側の定義は Assembly-CSharp.dll の `WasmScripting` 名前空間にあります。ゲーム側の `WasmScripting` 名前空間にも対応する定義があります（`WasmScripting.WasmSerializedAttribute`、`WasmScripting.NonWasmSerializedAttribute`、`WasmScripting.ExternallyVisibleAttribute`、`WasmScripting.WasmRuntimeInitializeOnLoadMethod`）。
+属性は CCK の Assembly-CSharp.dll にある `WasmScripting` 名前空間で定義されており、ゲーム側も `WasmScripting` 名前空間に対応する定義を持っています（`WasmScripting.WasmSerializedAttribute`、`WasmScripting.NonWasmSerializedAttribute`、`WasmScripting.ExternallyVisibleAttribute`、`WasmScripting.WasmRuntimeInitializeOnLoadMethod`）。
 
 | 属性 | 対象 | 用途 |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ CCK 側の定義は Assembly-CSharp.dll の `WasmScripting` 名前空間にあ�
 | `[ExternallyVisible]` | メソッド | UnityEvent やスクリプトイベントなどで、ホストがメソッドを名前で呼び出せるようにします。 |
 | `[WasmRuntimeInitializeOnLoadMethod]` | 制限なし | プレースホルダーです。ソースに TODO があり、この属性を参照する処理はありません。 |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-`WasmScripting.allow` で定義されています。ドキュメントコメントによると、C# の基本型（`int`、`bool`、`string` など）、Unity のオブジェクト、配列、`IList`、`IDictionary` は既定でシリアライズの対象です。`[WasmSerialized]` が付いていない独自クラスを型に持つフィールドは丸ごとスキップされるので、Inspector で値を設定してもモジュールには渡りません。
+この属性は `WasmScripting.allow` で定義されています。定義のドキュメントコメントによると、C# の基本型（`int`、`bool`、`string` など）、Unity のオブジェクト、配列、`IList`、`IDictionary` は既定でシリアライズされます。フィールドの型が独自クラスの場合は、そのクラスに `[WasmSerialized]` が付いていないとフィールドごと対象外になるため、Inspector で設定した値はモジュールに渡りません。
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-シリアライザー（`WasmScripting.Serialization.WasmSerializer`）はビルド時に動作し、各ビヘイビアーの値を対応する `WasmRuntimeBehaviour` に書き込みます。詳しくは[シリアライズ](../serialization.md)を参照してください。
+ビルド時には、シリアライザーの `WasmScripting.Serialization.WasmSerializer` が、ビヘイビアーごとにその値を対応する `WasmRuntimeBehaviour` へ書き込みます。対象となる値や処理の流れは、[シリアライズ](../serialization.md)で確認できます。
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-この属性も `WasmScripting.allow` にあります。デバッグ用やエディター専用の状態など、モジュールに含めたくない公開フィールドに付けてください。
+この属性も `WasmScripting.allow` で定義されています。デバッグ用やエディター専用の状態を保持するなど、モジュールに含める必要がない公開フィールドに付けます。
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-`WasmScripting.ExternallyVisibleAttribute` は `[AttributeUsage(AttributeTargets.Method)]` を指定して定義されています。
+`WasmScripting.ExternallyVisibleAttribute` の定義では、`[AttributeUsage(AttributeTargets.Method)]` で適用先をメソッドに限定しています。
 
-ホストが名前で呼び出すメソッドにはすべてこの属性が必要です。UnityEvent の永続リスナー（`Button.onClick`、`Toggle.onValueChanged`、`Slider.onValueChanged`、アニメーションイベント）や、ホストがメソッド名を指定して発火させるスクリプトイベントが該当します。ビルドプロセッサーは属性の有無にかかわらずリスナーの接続を書き換えます。属性がないとゲスト側のディスパッチャーにメソッド名が登録されず、呼び出しは何もせずに終わります。Inspector ではボタンの接続が設定済みに見えても、押しても反応しません。
+ホストが名前を指定して呼び出すメソッドには、すべてこの属性を付ける必要があります。UnityEvent の永続リスナー（`Button.onClick`、`Toggle.onValueChanged`、`Slider.onValueChanged`、アニメーションイベント）が呼び出すメソッドも、ホストがメソッド名を指定して発火させるスクリプトイベントの呼び出し先も対象です。ビルド処理はこの属性の有無にかかわらずリスナーの参照先を付け替えますが、属性を付けていないとゲスト側のディスパッチャーにメソッド名が登録されず、呼び出しても何も起きません。そのため、Inspector でボタンの呼び出し先が設定済みでも、実際に押すと反応しません。
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,13 +62,13 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unity のライフサイクルや物理演算に関するメソッド（`Start`、`Update`、`OnTriggerEnter` など）、CVR のゲームイベント（`OnPlayerJoined`、`OnPlayerLeft` など）、`Networking.OnReceiveMessage` のようなデリゲートの購読、自作のビヘイビアー同士でメソッドを直接呼び出す場合には不要です。詳しくは [UnityEvent の接続の書き換え](../unity-events-rewiring.md)を参照してください。
+Unity のライフサイクルや物理演算のコールバック（`Start`、`Update`、`OnTriggerEnter` など）や、CVR のゲームイベント（`OnPlayerJoined`、`OnPlayerLeft` など）には、この属性は不要です。`Networking.OnReceiveMessage` などのデリゲートを購読するときや、自作のビヘイビアー間でメソッドを直接呼び出すときも同様です。呼び出し先の処理は [UnityEvent の参照先の付け替え](../unity-events-rewiring.md)で確認できます。
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` にはクラス宣言と実装予定を示す TODO だけがあります。CCK のビルド処理でもゲーム内でもこの属性を参照しないため、発火しません。
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` にはクラス宣言と、実装が残っていることを示す TODO だけがあります。CCK のビルド処理もゲームもこの属性を参照しないため、付けてもメソッドは呼び出されません。
 
-## Unity の属性
+## Unity の属性 [#unity-attributes]
 
 | 属性 | WASM スクリプトでの効果 |
 | --- | --- |
@@ -81,6 +81,6 @@ Unity のライフサイクルや物理演算に関するメソッド（`Start`�
 | `[DllImport]` | 使用できません。モジュールがインポートできるのは CVR のリンカーが定義したものだけです。 |
 | `[Preserve]` | NativeAOT のトリミングには影響しません。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[スクリプトの作成](../authoring.md)では作業のどの段階でこれらの属性を使うかを説明し、[シリアライズ](../serialization.md)では何がどのようにシリアライズされるかを扱います。[UnityEvent の接続の書き換え](../unity-events-rewiring.md)では、`[ExternallyVisible]` が必要な理由を説明します。
+これらの属性を作成工程のどこで使うかは [WASM スクリプトの作成](../authoring.md)で、どの値をどのように保存するかは[シリアライズ](../serialization.md)で確認できます。[UnityEvent の参照先の付け替え](../unity-events-rewiring.md)では、`[ExternallyVisible]` が必要になる理由を説明します。

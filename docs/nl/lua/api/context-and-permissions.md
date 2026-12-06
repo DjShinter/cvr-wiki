@@ -1,18 +1,18 @@
 ---
 title: "Context en rechten"
-description: "BaseScriptedWrapper controleert op vier assen (omgeving, object, eigenaar en scope) of je een eigenschap mag lezen of schrijven of een methode mag aanroepen."
+description: "De toegangscontrole waarmee BaseScriptedWrapper het lezen en schrijven van eigenschappen en het aanroepen van methoden toetst aan vier assen (omgeving, object, eigenaar en scope)."
 tags: [lua, permissions, security]
 source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
 sourceHash: "b6ec2b0481d4"
 ---
 
-Elke gegenereerde Lua-wrappermethode voert `CheckIfCanAccess{Property,Method,Constructor}` uit voordat die het object in de wrapper gebruikt. De controle voert voor elk van de vier assen een bitsgewijze EN-bewerking uit op het vereiste masker en de actuele `CVRLuaContext`. De omgeving geeft aan of de VM op de client of server draait. Het object geeft aan of het script op een avatar of prop, in een wereld of op de toelatingslijst voor gebeurtenissen staat. De eigenaar geeft aan of de lokale speler de avatar draagt of de prop heeft gespawnd. De scope geeft aan of het object in de wrapper bij de eigen content van het script hoort, bij externe content hoort of intern is. Als de bewerking op een van de assen nul oplevert, werpt de wrapper een `ScriptRuntimeException` op met de naam van die as. Zo zie je bij een toegangsfout welke regel de aanroep blokkeert.
+Voordat een gegenereerde Lua-wrappermethode het object in de wrapper aanspreekt, roept die methode `CheckIfCanAccess{Property,Method,Constructor}` aan. Voor elk van de vier assen vergelijkt de controle het vereiste masker met de actuele `CVRLuaContext` via een bitsgewijze EN-bewerking. De omgevingscontext geeft aan of de VM op de client of de server draait, terwijl de objectcontext aangeeft of het script bij een avatar, prop, wereld of de toelatingslijst voor gebeurtenissen hoort. De eigenaarscontext geeft aan of de lokale speler de avatar draagt of de prop heeft gespawnd. De scope beschrijft de relatie tussen het script en het object in de wrapper. Dat object kan tot de eigen content van het script behoren, tot externe content of tot de interne objecten van het spel. Levert de bewerking bij een van de assen nul op, dan geeft de wrapper een `ScriptRuntimeException` met de naam van die as, zodat uit de foutmelding blijkt welke regel de aanroep blokkeert.
 
-## De vier assen
+## De vier assen van de toegangscontrole [#the-four-axes]
 
-Het zijn alle vier `[Flags]`-enums. Eén controle kan dus meerdere waarden tegelijk toestaan.
+Omdat alle vier de assen als `[Flags]`-enums zijn gedefinieerd, kan één controle meerdere waarden tegelijk toestaan.
 
-### Omgeving (waar draait de VM?)
+### Uitvoeringsomgeving van de VM [#environment-where-is-the-vm-running]
 
 ```csharp
 [Flags]
@@ -24,7 +24,7 @@ public enum CVRLuaEnvironmentContext {
 }
 ```
 
-Daarnaast is er een enum voor omgevingsvlaggen. Die bepaalt op welke gebeurtenissen het script zich *mag* abonneren. De omgevingscontext geeft aan waar het script op dat moment draait.
+Naast de omgevingscontext is er een enum met omgevingsvlaggen. De vlaggen bepalen op welke gebeurtenissen het script zich *mag* abonneren, terwijl de omgevingscontext aangeeft waar het script op dat moment draait.
 
 ```csharp
 [Flags]
@@ -35,9 +35,9 @@ public enum CVRLuaEnvironmentFlags {
 }
 ```
 
-In de huidige build van het spel staat elke `CVRLuaContextPolicy` op `allowOnClient: true, allowOnServer: false`. Scripts draaien dus alleen op de client. Dankzij deze as kun je later Lua-logica toevoegen die alleen op de server draait, zonder de wrappers opnieuw uit te brengen.
+In de huidige build draaien scripts alleen op de client, omdat voor elke `CVRLuaContextPolicy` de instelling `allowOnClient: true, allowOnServer: false` geldt. Dankzij de serverwaarde kan later Lua-logica worden toegevoegd die uitsluitend op de server draait, zonder dat de wrappers opnieuw hoeven te worden uitgebracht.
 
-### Object (in welk type content staat het script?)
+### Objectcontext van het script [#object-what-kind-of-content-hosts-the-script]
 
 ```csharp
 [Flags]
@@ -52,17 +52,17 @@ public enum CVRLuaObjectContext {
 }
 ```
 
-De objectcontext wordt één keer ingesteld. Dat gebeurt wanneer `LuaScriptFactory.ForLuaBehaviour` bij het maken van de `CVRLuaContext` kijkt bij welke content het hoofdobject hoort.
+`LuaScriptFactory.ForLuaBehaviour` bepaalt de objectcontext eenmalig bij het aanmaken van de `CVRLuaContext`, aan de hand van het hoofdobject van de content.
 
-| Content van het hoofdobject | `objContext` |
+| Hoofdobject van de content | `objContext` |
 | --- | --- |
 | `CVRAvatar` | `AVATAR` |
 | `CVRSpawnable` | `PROP` |
 | Wereldscène | `WORLD` |
 
-De engine stelt `EVENT_WHITELIST` alleen in tijdens een aanroep via een gereserveerd pad voor gebeurtenissen. Gewone wrappermethoden gebruiken het masker `ALL_BUT_EVENTS`, dat die waarde uitsluit.
+De engine gebruikt `EVENT_WHITELIST` uitsluitend tijdens aanroepen via een speciaal daarvoor gereserveerd gebeurtenispad. Voor gewone wrappermethoden geldt het masker `ALL_BUT_EVENTS`, waarin die waarde ontbreekt.
 
-### Eigenaar (heeft de lokale speler zeggenschap over de content?)
+### Eigenaarscontext van de content [#owner-does-the-local-user-control-the-content]
 
 ```csharp
 [Flags]
@@ -74,13 +74,13 @@ public enum CVRLuaOwnerContext {
 }
 ```
 
-| Content | Eigenaarswaarde |
+| Content | Waarde van de eigenaarscontext |
 | --- | --- |
-| Avatar | Alleen `LOCAL` als de lokale speler de avatar draagt. Dit komt overeen met de globale variabele `IsWornByMe`. |
-| Prop | Alleen `LOCAL` als de lokale speler de prop heeft gespawnd. Dit komt overeen met `IsSpawnedByMe`. |
-| Wereld | In de praktijk altijd `LOCAL`, omdat alleen de lokale speler zeggenschap heeft over wereldscripts. |
+| Avatar | De waarde is alleen `LOCAL` wanneer de lokale speler de avatar draagt, zoals ook de globale variabele `IsWornByMe` aangeeft. |
+| Prop | De waarde is alleen `LOCAL` wanneer de lokale speler de prop heeft gespawnd, zoals ook `IsSpawnedByMe` aangeeft. |
+| Wereld | In de praktijk is de waarde altijd `LOCAL`, omdat alleen de lokale speler de toestand van wereldscripts bepaalt. |
 
-### Scope (op welk object werkt de aanroep?)
+### Scope van het doelobject [#scope-what-object-is-the-call-touching]
 
 ```csharp
 [Flags]
@@ -95,19 +95,19 @@ public enum CVRLuaScopeContext {
 }
 ```
 
-De host geeft de wrapper een scope mee wanneer die een object doorgeeft aan Lua. De Lua-wrappers implementeren `IScriptedWrapper`, dat een `ScopeContext` bevat.
+Zodra de host een object omzet voor Lua, krijgt de wrapper een scope. Lua-wrappers implementeren daarvoor `IScriptedWrapper`, dat de `ScopeContext` bevat.
 
 | Scope | Betekenis |
 | --- | --- |
-| `SELF` | Het `GameObject` of de `Component` in de wrapper is een afstammeling van de hoofdtransform van het script. Dit komt het vaakst voor. `gameObject`, `transform`, alles wat je via `BoundObjects` bereikt en alles wat de wrapper voor het script aanmaakt, begint met `SELF`. |
-| `EXTERNAL_CONTENT` | De referentie in de wrapper komt van buiten de hiërarchie van het script. Denk aan de `Avatar` van een andere speler, een andere prop die je via `SpawnableAPI.AllSpawnables` vindt of een hulpfunctie van de wereld-API die een externe Transform teruggeeft. |
-| `INTERNAL` | Gereserveerd voor interne wrappers van de engine waartoe het script geen toegang hoort te hebben. |
-| `NONE` | Het object maakt deel uit van een prefabasset en staat buiten de scène. Alleen wereldscripts kunnen prefabs koppelen. |
-| `NOT_AVAILABLE` | Speciale waarde voor singleton-wrappers van API's (zoals `PlayerAPI` en `InstancesAPI`) waarvoor een eigen scope geen betekenis heeft. Bij `NOT_AVAILABLE` slaat de toegangscontrole de scope *over*, zoals je hieronder in de code ziet. |
+| `SELF` | Het `GameObject` of de `Component` in de wrapper is een afstammeling van de Transform aan het hoofd van de scripthiërarchie. Dit is de meest voorkomende scope. `gameObject`, `transform`, alles wat via `BoundObjects` bereikbaar is en alles wat de wrapper namens het script aanmaakt, krijgen aanvankelijk scope `SELF`. |
+| `EXTERNAL_CONTENT` | De referentie in de wrapper komt van buiten de scripthiërarchie, bijvoorbeeld van de `Avatar` van een andere speler, een andere prop die via `SpawnableAPI.AllSpawnables` is gevonden of een hulpfunctie van de wereld-API die een externe Transform teruggeeft. |
+| `INTERNAL` | Deze scope is voorbehouden aan interne wrappers van de engine waartoe scripts geen toegang horen te hebben. |
+| `NONE` | Het object hoort bij een prefabasset en is geen scèneobject. Alleen wereldscripts kunnen prefabs koppelen. |
+| `NOT_AVAILABLE` | Deze speciale waarde is bedoeld voor singleton-wrappers van API’s zoals `PlayerAPI` en `InstancesAPI`, waarvoor een eigen scope geen betekenis heeft. Bij `NOT_AVAILABLE` slaat de wrapper de scopecontrole *over*, zoals in het volgende codevoorbeeld te zien is. |
 
-## De toegangscontrole met `CheckIfCanAccess`
+## Toegangscontrole met `CheckIfCanAccess` [#the-checkifcanaccess-gate]
 
-Elke gegenereerde wrapper roept een van de drie hulpfuncties uit zijn basisklasse aan.
+De basisklasse biedt drie hulpfuncties voor toegangscontrole. Elke gegenereerde wrapper roept er één aan.
 
 ```csharp
 protected void CheckIfCanAccessMethod(
@@ -129,13 +129,13 @@ protected void CheckIfCanAccessMethod(
 }
 ```
 
-De twee andere methoden, `CheckIfCanAccessProperty` en `CheckIfCanAccessConstructor`, werken op dezelfde manier. De methode voor eigenschappen heeft daarnaast een vlag `isSet`, zodat je in de foutmelding `get` of `set` ziet.
+Dezelfde controle geldt voor `CheckIfCanAccessProperty` en `CheckIfCanAccessConstructor`. Alleen de methode voor eigenschappen heeft een extra vlag, `isSet`, zodat de foutmelding kan aangeven of het om `get` of `set` gaat.
 
-Als `ScopeContext` gelijk is aan `NOT_AVAILABLE`, slaat de controle de scope over. Daarom kun je singleton-wrappers zoals `PlayerAPI` en `InstancesAPI` ongeacht de scope aanroepen.
+Bij `ScopeContext` met de waarde `NOT_AVAILABLE` vervalt de scopecontrole, waardoor het script singleton-wrappers als `PlayerAPI` en `InstancesAPI` ongeacht de scope kan aanroepen.
 
-## Context en beleid
+## Context en contextbeleid [#context--policy]
 
-De toestand van elke VM staat in `CVRLuaContext`.
+In `CVRLuaContext` staat de toestand van de afzonderlijke VM.
 
 ```csharp
 public class CVRLuaContext {
@@ -154,7 +154,7 @@ public class CVRLuaContext {
 }
 ```
 
-`Policy` gebruikt afhankelijk van het contenttype `CVRLuaContextPolicy.AVATAR`, `...PROP` of `...WORLD`.
+Voor `Policy` kiest de objectcontext uit de beleidsregels `CVRLuaContextPolicy.AVATAR`, `...PROP` en `...WORLD`.
 
 ```csharp
 public class CVRLuaContextPolicy {
@@ -170,7 +170,7 @@ public class CVRLuaContextPolicy {
 }
 ```
 
-Momenteel zijn die drie beleidsregels gelijk en staan ze alleen uitvoering op de client toe. `CVRLuaContextTypeExtensions` koppelt de enumwaarden aan die regels.
+Alle drie de beleidsregels staan in de huidige build uitsluitend uitvoering op de client toe. In `CVRLuaContextTypeExtensions` is vastgelegd welke enumwaarde bij welke beleidsregel hoort.
 
 ```csharp
 public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
@@ -181,13 +181,13 @@ public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => 
 };
 ```
 
-Met een context van `EVENT_WHITELIST` geeft de switch een fout, omdat het beleid alleen voor de drie contenttypen geldt.
+De switch geeft een fout bij de context `EVENT_WHITELIST`, omdat er alleen beleidsregels voor de drie contenttypen zijn.
 
-## Uitgewerkte voorbeelden
+## Voorbeelden van toegangscontroles [#worked-examples]
 
-Deze voorbeelden komen uit de wrapper voor `Camera` in het spel (`_LUAINSTANCE_ScriptedCamera`).
+Alle voorbeelden zijn afkomstig uit de wrapper van `Camera` in het spel (`_LUAINSTANCE_ScriptedCamera`).
 
-### Een eigenschap lezen met `Camera.allowHDR` (get)
+### Getter voor `Camera.allowHDR` (get) [#read-a-property-cameraallowhdr-get]
 
 ```csharp
 public bool allowHDR {
@@ -202,9 +202,9 @@ public bool allowHDR {
 }
 ```
 
-Deze controle staat elke VM, elk contenttype (behalve tijdens een callback via de toelatingslijst voor gebeurtenissen) en elke eigenaar toe. De standaardscope is `ANY`. Je kunt dus ook `allowHDR` uitlezen op een camera in externe content die je via de scènehiërarchie hebt gevonden.
+De getter is beschikbaar voor elke VM, elk contenttype en elke eigenaar, behalve tijdens een callback via de toelatingslijst voor gebeurtenissen. De scope is standaard `ANY`, waardoor een script `allowHDR` ook kan uitlezen op een camera die het via de scènehiërarchie in externe content heeft gevonden.
 
-### Een eigenschap schrijven met `Camera.allowHDR` (set)
+### Setter voor `Camera.allowHDR` (set) [#write-a-property-cameraallowhdr-set]
 
 ```csharp
 set {
@@ -218,11 +218,11 @@ set {
 }
 ```
 
-Voor de eerste drie assen gelden dezelfde regels. Hier moet de scope `SELF` zijn. Je kunt de HDR-vlag van elke camera lezen. Om die vlag te *wijzigen*, moet de camera binnen je eigen content staan.
+Voor de eerste drie assen gelden dezelfde maskers als bij de getter, maar voor de setter is scope `SELF` vereist. Een script kan de HDR-vlag dus op elke camera uitlezen, maar kan die alleen *wijzigen* op camera’s binnen de hiërarchie van de eigen content.
 
-Dit patroon zie je in de hele module `UnityEngine`. Lezen kan overal, schrijven kan alleen binnen `SELF`.
+In de hele module `UnityEngine` kunnen scripts overal in de scène waarden uitlezen, maar ze kunnen alleen binnen `SELF` waarden wijzigen.
 
-### Een RenderTexture-handle lezen met `Camera.activeTexture`
+### Handle naar een rendertextuur via `Camera.activeTexture` [#read-a-rendertexture-handle-cameraactivetexture]
 
 ```csharp
 public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
@@ -238,25 +238,25 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 }
 ```
 
-Voor sommige getters geldt ook een scopecontrole. Als je `activeTexture` uitleest, krijg je een handle naar het actieve object. Daarom beperkt de wrapper de toegang tot `SELF`. De nieuwe `_LUAINSTANCE_ScriptedRenderTexture` neemt de scope over van `Context`.
+Ook sommige getters hebben een scopecontrole. Omdat `activeTexture` een handle naar een bestaand object teruggeeft, beperkt de wrapper de toegang tot `SELF`. De nieuwe `_LUAINSTANCE_ScriptedRenderTexture` erft de scope van `Context`.
 
-## Welke beperkingen gelden per context?
+## Beperkingen per context [#how-a-script-is-narrowed-in-each-context]
 
-| Het script zit op | `objContext` | Gebruikelijke `ownerContext` | Toelichting |
+| Plaats van het script | `objContext` | Gebruikelijke `ownerContext` | Toelichting |
 | --- | --- | --- | --- |
-| De avatar die je draagt | `AVATAR` | `LOCAL` | `IsWornByMe == true`. `PlayerAPI.LocalPlayer` verwijst naar jou. De wrappers voor visemen en AAS staan schrijven alleen toe binnen `SELF`. |
-| De avatar van een andere speler | `AVATAR` | `OTHER` | `IsWornByMe == false`. Aanroepen die iets wijzigen via je eigen speler-API (`SetFlight` en vergelijkbare methoden) komen niet door de eigenaarscontrole. |
-| Een prop die je hebt gespawnd | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Je kunt de Transforms en materialen van de prop wijzigen (scope `SELF`). Props van andere spelers kun je niet verplaatsen. |
-| Een prop die iemand anders heeft gespawnd | `PROP` | `OTHER` | Je kunt waarden lezen. Aanroepen die de scripttoestand van de prop wijzigen, komen niet door de eigenaarscontrole. |
-| Het hoofdobject van een wereld | `WORLD` | `LOCAL` | Altijd `LOCAL` voor de lokale speler. Deze context biedt van de vijf de meeste toegang. |
+| Avatar die de lokale speler draagt | `AVATAR` | `LOCAL` | `IsWornByMe == true`, waarbij `PlayerAPI.LocalPlayer` naar de lokale speler verwijst. De wrappers voor visemen en AAS staan wijzigingen alleen binnen `SELF` toe. |
+| Avatar van een andere speler | `AVATAR` | `OTHER` | `IsWornByMe == false`. Aanroepen die via de speler-API de lokale speler proberen te wijzigen (`SetFlight` en vergelijkbare methoden), komen niet door de eigenaarscontrole. |
+| Prop die de lokale speler heeft gespawnd | `PROP` | `LOCAL` | `IsSpawnedByMe == true`. Het script kan de Transforms en materialen van deze prop wijzigen (scope `SELF`), maar kan de prop van een andere speler niet verplaatsen. |
+| Prop die een andere speler heeft gespawnd | `PROP` | `OTHER` | Het script kan waarden uitlezen, maar aanroepen die de scripttoestand van de prop wijzigen, komen niet door de eigenaarscontrole. |
+| Hoofdobject van een wereld | `WORLD` | `LOCAL` | Voor de lokale speler geldt altijd `LOCAL`. Van de vijf situaties biedt deze de meeste toegang tot de API. |
 
-De host vult al deze waarden in `CVRLuaContext` in bij het aanmaken van de VM. Daarna blijven ze gelijk. Als je van avatar wisselt, start de VM helemaal opnieuw.
+De host legt al deze waarden bij het aanmaken van de VM vast in `CVRLuaContext` en wijzigt ze daarna niet meer. Een wissel van avatar start de volledige VM opnieuw.
 
-## Toegangsfouten
+## Toegangsfouten [#failure-mode]
 
-`ScriptRuntimeException` is een gewone uitzondering van MoonSharp. De C#-wrapper werpt die op en in Lua krijg je een runtimefout. CVR-scripts hebben geen functies voor foutafhandeling (`pcall`, `xpcall`, `error`), dus je kunt de uitzondering niet opvangen. Controleer vooraf de context met `IsWornByMe`, `IsSpawnedByMe` of `RunningIn*`. De fout komt samen met de stacktrace van het script in het logbestand.
+De C#-wrapper werpt een gewone MoonSharp-uitzondering van het type `ScriptRuntimeException` op, die in Lua als runtimefout aankomt. Omdat CVR-scripts geen functies voor foutafhandeling krijgen (`pcall`, `xpcall`, `error`), kunnen ze de uitzondering niet opvangen. Controleer daarom vóór de aanroep de context met `IsWornByMe`, `IsSpawnedByMe` of `RunningIn*`. Het logbestand bevat de foutmelding en de stacktrace van het script.
 
-De foutmelding noemt de as waarop de controle mislukte. Zo zien die meldingen eruit.
+In de foutmelding staat op welke as de controle is mislukt, zoals in deze voorbeelden.
 
 ```text
 Access to property allowHDR (set) denied in a AVATAR object context.
@@ -265,36 +265,36 @@ Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope contex
 Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
 ```
 
-Vlak voordat de wrapper de uitzondering opwerpt, voert die `Debug.Log(Context)` uit. De volledige context komt daardoor ook in het logbestand van de speler terecht.
+Vlak voordat de wrapper de uitzondering opwerpt, roept die `Debug.Log(Context)` aan, waardoor ook de volledige context in het logbestand van het spel terechtkomt.
 
-## Vuistregels
+## Vuistregels voor toegangscontroles [#rules-of-thumb]
 
-Deze patronen gelden voor ongeveer 95 procent van de bindings. Afzonderlijke wrappers kunnen strengere regels toepassen.
+Deze patronen gelden voor ongeveer 95 procent van de beschikbare bindings, al kunnen afzonderlijke wrappers strengere regels toepassen.
 
 | Soort aanroep | Gebruikelijke combinatie van omgeving × object × eigenaar × scope |
 | --- | --- |
-| Getter voor een Unity-eigenschap (bijvoorbeeld `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Lezen kan overal in de scène. |
-| Setter voor een Unity-eigenschap (bijvoorbeeld `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. Je kunt alleen je eigen content wijzigen. |
+| Getter voor een Unity-eigenschap (bijvoorbeeld `transform.position`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Het script kan overal in de scène waarden uitlezen. |
+| Setter voor een Unity-eigenschap (bijvoorbeeld `transform.position =`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. Het script kan alleen de eigen content wijzigen. |
 | Instantiemethode die de toestand wijzigt (`AudioSource:Play`, `Rigidbody:AddForce`) | `(ANY, ALL_BUT_EVENTS, ANY, SELF)`. |
-| Statische hulpfuncties (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Er is geen `this` waarop je de scope kunt controleren. |
-| Constructors voor werelden (bijvoorbeeld `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. Alleen aan te roepen vanuit een wereldscript. |
-| Singleton-API's (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | De scope is `NOT_AVAILABLE`, dus de scopecontrole vervalt. De meeste leden zijn alleen beschikbaar in `CLIENT`. |
+| Statische hulpfuncties (`UnityEngine.Mathf.Sin`, `UnityEngine.Physics.Raycast`) | `(ANY, ALL_BUT_EVENTS, ANY, ANY)`. Er is geen `this` waarvan de scope kan worden gecontroleerd. |
+| Constructors voor werelden (bijvoorbeeld `UnityEngine.NewMesh()`) | `(ANY, WORLD, ANY, SELF)`. Alleen wereldscripts kunnen deze aanroepen. |
+| Singleton-API’s (`PlayerAPI`, `InstancesAPI`, `AvatarAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) | Bij scope `NOT_AVAILABLE` vervalt de scopecontrole volledig. De meeste API-elementen zijn alleen beschikbaar in `CLIENT`. |
 
-Net als in de WASM-sandbox kun je overal in de scène gegevens uitlezen en alleen je eigen content wijzigen. Je kunt bijvoorbeeld vanuit een avatar een raycast in de wereld uitvoeren, de positie van een andere speler opvragen of de spawnables doorlopen. Schrijven naar externe content is niet toegestaan.
+Net als in de WASM-sandbox mogen scripts overal in de scène gegevens uitlezen, maar alleen de eigen content wijzigen. Zo kan een avatarscript een raycast in de wereld uitvoeren, en kunnen scripts de positie van een andere speler opvragen of de spawnables doorlopen. Schrijven naar externe content is niet toegestaan.
 
-Mislukt een aanroep van een wrapper met `ScriptRuntimeException`, zoek dan in de foutmelding welke as wordt genoemd en kijk hieronder wat je kunt doen.
+Zoek bij een `ScriptRuntimeException` na een wrapperaanroep in de foutmelding welke as de aanroep blokkeert en raadpleeg de tabel.
 
 | As in de foutmelding | Betekenis en oplossing |
 | --- | --- |
-| `environment context` | De aanroep is in de huidige omgeving (`CLIENT` of `SERVER`) niet toegestaan. Dit speelt pas als er ooit een serverruntime uitkomt. |
-| `object context` | De API is alleen beschikbaar voor werelden, avatars of props. Verplaats de logica naar een script in het juiste contenttype. |
-| `owner context` | Je bent geen eigenaar van deze content. Controleer het eigenaarschap vóór de aanroep, bijvoorbeeld met `if IsWornByMe then ...` of `if IsSpawnedByMe then ...`. |
-| `scope context` | Je probeert een object buiten je eigen content te gebruiken. Zorg dat de referentie binnen je eigen hiërarchie valt via `BoundObjects`, een onderliggende Transform of de CCK-editor. Je kunt ook een alleen-lezen API gebruiken. |
+| `environment context` | De aanroep is in de huidige omgeving niet toegestaan (`CLIENT` of `SERVER`). Dit onderscheid wordt pas relevant als er ooit een serverruntime beschikbaar komt. |
+| `object context` | De API is uitsluitend beschikbaar in werelden, uitsluitend op avatars of uitsluitend op props. Verplaats de logica naar een script bij het juiste contenttype. |
+| `owner context` | De lokale speler is geen eigenaar van de content. Controleer het eigenaarschap vóór de aanroep, bijvoorbeeld met `if IsWornByMe then ...` of `if IsSpawnedByMe then ...`. |
+| `scope context` | Het script spreekt een object buiten het hoofdobject van de eigen content aan. Gebruik via `BoundObjects`, een onderliggende Transform of de CCK-editor een referentie die binnen de eigen hiërarchie valt, of gebruik een API die alleen leest. |
 
-## Bron
+## Bron [#source]
 
-Het spel definieert dit model in `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` en de enums `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` en `CVRLuaScopeContext`. De controles zelf staan in `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
+In het spel ligt het model vast in `CVRLuaContext`, `CVRLuaContextPolicy`, `CVRLuaContextTypeExtensions` en de enums `CVRLuaEnvironmentContext`, `CVRLuaEnvironmentFlags`, `CVRLuaObjectContext`, `CVRLuaOwnerContext` en `CVRLuaScopeContext`. De toegangscontroles staan in `BaseScriptedWrapper` (`CheckIfCanAccessConstructor`, `CheckIfCanAccessMethod`, `CheckIfCanAccessProperty`).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-In het [bindingsoverzicht](./bindings) vind je per module alle typen met een wrapper. Onder [Beveiliging](../security) vind je algemene richtlijnen voor makers. De WASM-runtime gebruikt hetzelfde model met drie assen. De omgevingsas ontbreekt daar. Zie [Rechten](/wasm/permissions) bij WASM.
+Het [bindingsoverzicht](./bindings) vermeldt per module alle typen met een wrapper. [Beveiliging](../security) bevat algemene richtlijnen voor makers. De WASM-runtime gebruikt een variant van hetzelfde model met drie assen, zonder onderscheid naar uitvoeringsomgeving. Zie [Rechten](/wasm/permissions) bij WASM.

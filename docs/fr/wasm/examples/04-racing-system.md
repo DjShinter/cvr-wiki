@@ -1,22 +1,22 @@
 ---
 title: "04. Course sur plusieurs tours"
-description: "Une course dans un monde, avec des points de passage à franchir dans l’ordre, un compteur de tours, un suivi du meilleur temps au tour, un HUD et une remise à zéro."
+description: "Course dans un monde avec des points de passage à franchir dans l’ordre, un compteur de tours, un relevé du meilleur temps au tour, un affichage tête haute et une fonction de remise à zéro."
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "fa615f53d727"
 ---
 
-Cette course sur plusieurs tours repose sur deux comportements. Un `Checkpoint` placé sur le volume de déclenchement de chaque point de passage utilise l’événement de jeu `OnPlayerTriggerEnter` pour signaler le passage du joueur local à un `RaceController` unique. Le contrôleur vérifie l’ordre de passage, suit le tour en cours et le meilleur temps au tour, puis met à jour le HUD TextMeshPro.
+Dans cet exemple de course sur plusieurs tours, deux comportements se partagent la détection des franchissements et le suivi de la course. À chaque point de passage, le composant `Checkpoint` placé sur le volume de déclenchement s’appuie sur l’événement de jeu `OnPlayerTriggerEnter` pour signaler le passage du joueur local au composant `RaceController`, commun à tout le circuit. Celui-ci vérifie l’ordre de passage, suit le tour en cours, conserve le meilleur temps au tour et actualise l’affichage tête haute réalisé avec TextMeshPro.
 
-## Configuration de la scène (contexte de monde)
+## Configuration de la scène dans un monde [#scene-setup-world-context]
 
-1. Construisez la hiérarchie du circuit. Créez un GameObject racine `Race` dans le monde et ajoutez-lui `RaceController`. Créez des GameObjects enfants `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, etc., à raison d’un par point de passage sur le circuit. Sur chaque GameObject de point de passage, ajoutez un `BoxCollider` (ou un autre collider de forme simple) avec `Is Trigger = true`. Donnez-lui des dimensions qui permettent au joueur de le traverser, puis ajoutez le composant `Checkpoint`. Réglez `Race Controller` sur la racine et `Index` sur `0` pour la ligne de départ et d’arrivée, puis sur `1`, `2`, etc., dans l’ordre de passage des joueurs pendant un tour.
+1. Dans le monde, créez le GameObject racine `Race` et ajoutez-lui le composant `RaceController`. Sous cette racine, créez les GameObjects enfants `Checkpoint_Start`, `Checkpoint_1`, `Checkpoint_2`, etc., à raison d’un par point de passage du circuit. Sur chacun, ajoutez un composant `BoxCollider` ou un autre collider de forme simple avec `Is Trigger = true`, dimensionnez-le pour que le joueur le traverse, puis ajoutez le composant `Checkpoint`. Dans le champ `Race Controller`, indiquez la racine du circuit. Donnez à `Index` la valeur `0` pour la ligne de départ et d’arrivée, puis attribuez les valeurs `1`, `2`, etc., selon l’ordre dans lequel les joueurs franchissent les points de passage au cours d’un tour.
 
-2. Ajoutez le HUD. Placez un `Canvas` dans le repère du monde à la racine du circuit (ou sur un panneau près de la piste). Ajoutez des enfants `TextMeshProUGUI` pour le tour, le temps au tour et le meilleur temps, avec un libellé d’état facultatif. Reliez-les à `lapLabel`, `timeLabel`, `bestLabel` et `statusLabel` sur le `RaceController`. Remplissez `orderedCheckpoints` en faisant glisser les composants des points de passage dans l’ordre de la course, en commençant par la ligne de départ et d’arrivée, puis réglez `totalLaps` (`3` par défaut).
+2. Pour l’affichage tête haute, placez un `Canvas` dans le repère du monde à la racine du circuit ou sur un panneau près de la piste. Ajoutez-lui des GameObjects enfants munis de composants `TextMeshProUGUI` pour afficher le numéro du tour, le temps au tour, le meilleur temps au tour et, si nécessaire, un libellé d’état. Associez ces libellés aux champs `lapLabel`, `timeLabel`, `bestLabel` et `statusLabel` du composant `RaceController`. Faites glisser dans `orderedCheckpoints` les composants des points de passage dans l’ordre du parcours, en commençant par celui de la ligne de départ et d’arrivée. Indiquez ensuite le nombre de tours dans `totalLaps` (`3` par défaut).
 
-3. Placez un `CCKWasmProjectDescriptor` à la racine du monde.
+3. Ajoutez un `CCKWasmProjectDescriptor` sur le GameObject racine du monde.
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 ```csharp
 using UnityEngine;
@@ -40,9 +40,9 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-Dans un comportement WASM, les colliders des joueurs ne déclenchent jamais l’événement Unity `OnTriggerEnter(Collider)`. Lorsqu’un collider portant l’étiquette `LocalPlayer` ou `NetworkPlayer` entre dans le volume de déclenchement, `WasmRuntimeBehaviour` transmet directement l’événement de jeu `OnPlayerTriggerEnter(Player)` au comportement concerné sans passer par l’événement Unity (voir la signature dans [Événements](../events.md)). Comme l’événement est envoyé à chaque comportement concerné, `this.index` suffit pour indiquer à `RaceController` quel point a été franchi. Le script ne retient que les passages du joueur local.
+Un comportement WASM ne reçoit jamais l’événement Unity `OnTriggerEnter(Collider)` pour un collider de joueur. Lorsqu’un collider portant l’étiquette `LocalPlayer` ou `NetworkPlayer` pénètre dans le volume de déclenchement, `WasmRuntimeBehaviour` transmet directement l’événement de jeu `OnPlayerTriggerEnter(Player)` au comportement associé à ce volume, sans passer par l’événement Unity (voir la signature dans [Événements](../events.md)). Puisque chaque comportement reçoit l’événement pour son propre volume, `this.index` suffit à indiquer à `RaceController` quel point a été franchi. Le script retient uniquement les passages du joueur local.
 
-## RaceController
+## RaceController [#racecontroller]
 
 ```csharp
 using UnityEngine;
@@ -211,9 +211,9 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-Pour limiter les écritures dans TextMeshPro, `Update` actualise le libellé du temps uniquement lorsque les centièmes affichés changent.
+Pour limiter les écritures dans TextMeshPro, `Update` actualise le libellé du temps seulement lorsque les centièmes de seconde affichés changent.
 
-## Machine à états
+## Machine à états [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -233,19 +233,19 @@ stateDiagram-v2
 | Tour terminé | `currentLap` est inférieur à `totalLaps` | En course | `currentLap++`, `lapStartTime = now`, `expectedIndex = 1` |
 | Tour terminé | `currentLap` est égal à `totalLaps` | Course terminée | `raceFinished = true`, `raceActive = false` |
 
-Si le joueur franchit un point dans le désordre, le script affiche un message d’état (`"Missed checkpoint N -- go back!"`) et laisse le tour en cours. Pour des règles plus strictes, modifiez `ReportCheckpoint` pour remettre le tour à zéro ou invalider son temps.
+Si le joueur franchit un point de passage hors séquence, le script affiche le message d’état `"Missed checkpoint N -- go back!"` sans réinitialiser le tour. Pour appliquer des règles plus strictes, modifiez `ReportCheckpoint` afin de faire recommencer le tour ou d’en invalider le temps.
 
-## Modèle d’autorisation
+## Modèle d’autorisation [#permission-model]
 
-L’hôte transmet `OnPlayerTriggerEnter` directement au comportement placé sur le déclencheur sans contrôle d’accès. `LocalPlayer.PlayerObject` n’en effectue pas non plus. Pour modifier du texte dans TextMeshPro, le libellé doit faire partie de votre propre contenu (portée `Self`). Les libellés du monde répondent à cette condition.
+L’hôte transmet `OnPlayerTriggerEnter` au comportement placé sur le volume de déclenchement sans effectuer de contrôle d’accès, et `LocalPlayer.PlayerObject` ne fait pas non plus de vérification. Pour écrire du texte dans TextMeshPro, le libellé doit appartenir au même contenu que le script (portée `Self`). Les libellés du monde remplissent cette condition.
 
-## Pourquoi la course reste côté client
+## Chronométrage et validation côté client [#why-this-is-client-local]
 
-`ReportCheckpoint` est appelé uniquement pour le joueur local. Chaque client fait tourner son propre chronomètre sans l’envoyer aux autres. C’est le client du joueur qui fait foi pour déterminer si ce joueur a franchi un point. Il n’y a donc aucun problème d’ordre des événements ou d’autorité à résoudre entre clients.
+Le script appelle `ReportCheckpoint` uniquement pour le joueur local, et chaque client chronomètre sa propre course sans aucune synchronisation. Ce choix laisse au client du joueur le soin de déterminer si celui-ci a franchi le point de passage, ce qui évite d’avoir à régler des questions d’ordre des événements ou d’autorité entre clients.
 
-Pour créer un classement multijoueur, envoyez un message `Reliable` de fin de course avec `WasmScripting.Networking.SendMessage` au dernier tour. Sur chaque client, rassemblez les messages reçus et affichez le classement dans un autre libellé. La page [Réseau](../networking.md) décrit l’envoi et la réception.
+Pour obtenir un classement multijoueur, envoyez un message `Reliable` avec `WasmScripting.Networking.SendMessage` à la fin du dernier tour pour signaler que le joueur a terminé la course. Rassemblez les messages sur chaque client et affichez le classement dans un autre libellé. La page [Réseau](../networking.md) explique comment envoyer et recevoir ces messages.
 
-## Pour aller plus loin
+## Extensions de l’exemple [#extending-it]
 
 | Extension | Mise en œuvre |
 | --- | --- |
@@ -254,4 +254,4 @@ Pour créer un classement multijoueur, envoyez un message `Reliable` de fin de c
 | Temps intermédiaires | Relevez `Time.time - lapStartTime` à chaque point de passage et affichez l’écart `+/-` par rapport au meilleur tour. |
 | Bouton pour recommencer | Ajoutez un bouton d’interface dans le repère du monde dont l’événement `OnClick ()` appelle `RaceController.ResetRace()`. |
 
-Pour le bouton de redémarrage, la section [Relier un UnityEvent à une méthode de script](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) explique ce que la compilation fait de l’entrée `OnClick ()`.
+La section [Événements de script accessibles depuis l’interface avec UnityEvent](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings) décrit la redirection que le CCK applique à l’entrée `OnClick ()` du bouton de remise à zéro.

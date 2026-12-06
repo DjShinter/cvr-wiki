@@ -1,62 +1,62 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Gamit ang CVR.LocalPlayer.CharacterController, puwedeng basahin at baguhin ng WASM script ang galaw, pagtalon, gravity at posisyon ng lokal na manlalaro."
+description: "Sa CVR.LocalPlayer.CharacterController, mababasa at mababago ng WASM script ang mga value para sa paggalaw, pagtalon, gravity at posisyon ng lokal na manlalaro."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Gamitin ang `CVR.LocalPlayer.CharacterController` para baguhin ang galaw ng lokal na manlalaro, gaya ng sa mga zone na mahina ang gravity, jump pad, teleport at speed boost. Isa itong static na class na may 138 host function para sa hugis ng collider, pagsayad sa lupa, pagkontrol sa paglakad, pagbagsak, paglipad at paglangoy, pati sa pagtalon, puwersa, teleport at pag-override sa gravity.
+Sa `CVR.LocalPlayer.CharacterController` kinokontrol ang paggalaw ng lokal na manlalaro para sa mga feature gaya ng mga zone na mahina ang gravity, mga jump pad, teleport at speed boost. Saklaw ng 138 host function ng static na class na ito ang hugis ng collider, pagsayad sa lupa at mga setting sa paglakad, pagbagsak, paglipad at paglangoy, pati ang pagtalon, paglalapat ng puwersa, pag-teleport at pag-override sa gravity.
 
-May binding ito para sa mga world at prop script. Walang pagsusuri ng access ang mga getter. Owner mask na `Any` lang ang sinusuri ng bawat mutator, kaya kayang baguhin ng kahit anong prop script ang galaw ng lokal na manlalaro sa build na ito. Nare-reset ang lahat kapag na-unload ang world.
+May binding ang class para sa mga world at prop script. Hindi sinusuri ng mga getter ang access, at `Any` lamang ang mask ng may-ari na sinusuri ng bawat mutator, kaya sa build na ito, maaaring baguhin ng anumang prop script ang paggalaw ng lokal na manlalaro. Kapag na-unload ang world, nare-reset ang lahat ng pagbabago.
 
-## Saan makikita ang controller
+## Mga layer ng API [#where-it-lives]
 
 | Layer | Type |
 | --- | --- |
-| C# API na ginagamit sa pag-compile | `CVR.LocalPlayer` |
+| C# API para sa pag-compile | `CVR.LocalPlayer` |
 | Mga host binding sa CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Mga host binding sa laro | `LocalPlayerCharacterControllerBindings` |
 | Wrapper sa laro na tinatawag ng mga binding | `CVRCharacterController` |
 
-Nasa module na `CVR` ang mga import at sumusunod ang mga pangalan sa format na `CharacterController_fn_<Method>_<n>`. Ang dalawang overload ng `TeleportTo` ay `CharacterController_fn_TeleportTo_1` at `CharacterController_fn_TeleportTo_2`.
+Nasa module na `CVR` ang mga import at sumusunod ang mga pangalan sa format na `CharacterController_fn_<Method>_<n>`, kaya ang dalawang overload ng `TeleportTo` ay may mga pangalang `CharacterController_fn_TeleportTo_1` at `CharacterController_fn_TeleportTo_2`.
 
-## Access
+## Pag-access [#access]
 
 | Uri | May-ari | Saklaw | Epekto |
 | --- | --- | --- | --- |
-| Mga getter (`Get*`, `Is*`, `Was*`, `Has*`) at `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Gumagana sa lahat ng script |
-| Lahat ng iba pa (mga setter, puwersa, teleport, `Reset`) | Any | Any | Gumagana sa mga world script at sa mga prop script sa bawat client. Tinatanggihan ang mga tawag mula sa avatar script sa build na ito |
+| Mga getter (`Get*`, `Is*`, `Was*`, `Has*`) at `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Maaaring tawagin mula sa anumang script |
+| Lahat ng iba pa (mga setter, puwersa, teleport, `Reset`) | Any | Any | Maaaring tawagin mula sa mga world script at sa mga prop script sa bawat client. Sa build na ito, tinatanggihan ang mga tawag mula sa mga avatar script |
 
-May binding ang buong class sa parehong linker (`BindingManager.BindManualShared`). Puwedeng tawagin ang mga mutator kahit mula sa prop script na tumatakbo sa client ng ibang manlalaro. Kapag tumawag ng `SetMaxWalkSpeed` ang prop script, tatakbo ito sa bawat client na naka-load ang prop at babaguhin ang sariling controller ng bawat user doon. Kung gusto mong sa nag-spawn lang ito gumana, maglagay ka ng sariling kondisyon bago ang tawag, gaya ng `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Ibinibigay ng parehong linker ang mga binding para sa buong class (`BindingManager.BindManualShared`), at hindi nililimitahan ng build ng laro ang mga tawag sa mga mutator sa world o sa client ng nag-spawn ng prop. Lalo itong mahalaga sa mga prop. Kapag tinawag ng isang prop script ang `SetMaxWalkSpeed`, isinasagawa ang tawag sa bawat client kung saan naka-load ang prop at binabago ang controller ng lokal na manlalaro doon. Upang sa nag-spawn lamang ito umepekto, maglagay sa script ng kundisyong susuriin bago tumawag, gaya ng `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Tinatawag ng `WorldManager.OnWorldUnloaded` ang `CVRCharacterController.Reset()` at ibinabalik din nito ang iba pang global na state. Kaya hanggang sa kasalukuyang world lang ang mga binago mo. Puwede ring tumawag ng `Reset()` ang mga script.
+Tinatawag ng `WorldManager.OnWorldUnloaded` ang `CVRCharacterController.Reset()` at ibinabalik din ang iba pang global na state, kaya hindi nadadala sa susunod na world ang mga pagbabago sa controller. Maaari ring tawagin ng script ang `Reset()`.
 
-## Collider at pagsayad sa lupa
+## Collider at pagsayad sa lupa [#collider-and-grounding]
 
-| Mga miyembro | Mga detalye |
+| Mga member | Mga detalye |
 | --- | --- |
 | `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Read-only |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | Ibinabalik ng `Reset` ang slope limit sa 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | Ibinabalik ng `Reset` sa 0.3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | Ibinabalik ng `Reset` sa 0.5 at 0.4 |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | Sa `Reset`, bumabalik sa 70 ang slope limit |
+| `GetStepOffset()` / `SetStepOffset(float)` | Ibinabalik ng `Reset` ang step offset sa 0.3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | Ibinabalik ng `Reset` ang perch offset sa 0.5 at ang perch additional height sa 0.4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | I-pause ang constraint bago ilunsad pataas ang manlalaro |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Ang resulta ng `Was*` ay mula sa naunang step ng simulation |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Limitahan ang galaw sa isang plane |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Pansamantalang ihinto ang ground constraint bago ilunsad pataas ang manlalaro |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Tumutukoy ang `Was*` sa nakaraang hakbang ng simulation |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Paglilimita ng paggalaw sa isang plane |
 
-## Mga platform at interaksiyon sa physics
+## Mga platform at interaksiyon sa physics [#platforms-and-physics-interaction]
 
-| Mga miyembro |
+| Mga member |
 | --- |
 | `Get/SetImpartPlatformMovement(bool)`, `Get/SetImpartPlatformRotation(bool)`, `Get/SetImpartPlatformVelocity(bool)` |
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Bilis at friction
+## Bilis at friction [#speeds-and-friction]
 
-| Mode | Mga miyembro |
+| Mode | Mga member |
 | --- | --- |
 | Paglakad | `Get/SetMaxWalkSpeed`, `Get/SetMinAnalogWalkSpeed`, `Get/SetMaxAcceleration`, `Get/SetBrakingDecelerationWalking`, `Get/SetGroundFriction` |
 | Pagbagsak | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
@@ -64,17 +64,17 @@ Tinatawag ng `WorldManager.OnWorldUnloaded` ang `CVRCharacterController.Reset()`
 | Paglangoy | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
 | Mga override sa pagpreno | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
 | Puwersa habang nakatayo | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Pagbasa ng bilis | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| Kasalukuyang bilis | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Pagtalon
+## Pagtalon [#jumping]
 
-| Mga miyembro |
+| Mga member |
 | --- |
 | `Get/SetCanEverJump(bool)`, `Get/SetJumpMaxCount(int)`, `Get/SetJumpImpulse(float)` |
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Puwersa at velocity
+## Puwersa at velocity [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Ipasa ang integer na value ng `UnityEngine.ForceMode` bilang `forceMode`.
+Para sa `forceMode`, ipasa ang value ng `UnityEngine.ForceMode` bilang integer.
 
-## Posisyon, rotation at teleport
+## Posisyon, rotation at teleport [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-Itinataas ng `SignalDiscontinuity()` ang continuity version ng lokal na manlalaro para malaktawan ng ibang sistema ang interpolation kapag bigla mong pinalitan ang posisyon. Sariling teleport ng controller ang ginagamit ng `TeleportTo`.
+Dinadagdagan ng `SignalDiscontinuity()` ang continuity version ng lokal na manlalaro upang hindi mag-interpolate ang ibang sistema mula sa dating posisyon patungo sa posisyong manu-manong itinakda. Sa `TeleportTo`, ang controller mismo ang nagsasagawa ng teleport.
 
-## Gravity at pagpigil sa paggalaw
+## Gravity at pagpigil sa paggalaw [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-Ang `alignmentMode` ay ang integer na value ng `GravitySystem.PlayerAlignmentMode` sa laro. Ang `0` ay Auto, `1` ay Disabled, `2` ay Instantly, at `3` ay Custom (na gumagamit ng `customAlignmentSpeed`).
+Tumatanggap ang `alignmentMode` ng integer na value ng `GravitySystem.PlayerAlignmentMode` ng laro. Gamitin ang `0` para sa Auto, `1` para sa Disabled, `2` para sa Instantly at `3` para sa Custom, na gumagamit ng `customAlignmentSpeed`.
 
-Kumukuha ang `SetImmobilized` ng lock na may pangalan sa controller. Puwede itong gamitin kasabay ng ibang sistema na pumipigil din sa paggalaw ng manlalaro dahil may sarili itong lock.
+Kumukuha ang `SetImmobilized` ng lock na may sariling pangalan sa controller, kaya maaari itong gamitin kasabay ng ibang sistemang pumipigil sa paggalaw ng manlalaro nang hindi napapalitan ang mga lock ng mga iyon.
 
-Ibinabalik ng `Reset()` ang mga default na value para sa slope, step, perch, bilis, friction at pagtalon. Tinatanggal din nito ang gravity override at nire-release ang lock na pumipigil sa paggalaw.
+Ibinabalik ng `Reset()` ang mga default na value para sa slope, step, perch, bilis, friction at pagtalon. Inaalis din nito ang gravity override at binibitawan ang lock na pumipigil sa paggalaw.
 
-## Halimbawa
+## Halimbawa [#example]
 
-Binabago ng zone na ito ang talon at gravity ng sinumang pumasok, sa sarili lang niyang client. Bumabalik sa default ang mga value paglabas niya.
+Sa halimbawang ito, binabago ng zone na mahina ang gravity ang pagtalon at gravity ng manlalarong pumasok. Sa sariling client lamang ng manlalaro inilalapat ang mga pagbabago, at nare-reset ang mga value sa paglabas sa zone.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Host Function ng CVR](cvr-bindings.md) ang iba pang bahagi ng module na `CVR`. Sa [CVR Input](cvr-input.md), makokontrol mo ang galaw sa pamamagitan ng input. Tingnan din ang [Mga Pahintulot](../permissions.md).
+Nasa [Mga Host Function ng CVR](cvr-bindings.md) ang iba pang bahagi ng module na `CVR`. Sa [CVR Input](cvr-input.md), input ang ginagamit upang kontrolin ang paggalaw nang hindi dumaraan sa controller. Tingnan din ang [Mga Pahintulot at Pagkontrol ng Access](../permissions.md).

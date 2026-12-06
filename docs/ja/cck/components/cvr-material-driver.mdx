@@ -1,23 +1,23 @@
 ---
 title: "CVR Material Driver"
-description: "アニメーションで変化させられるスロットから、1 つ以上の Renderer のマテリアルプロパティに値を設定します。1 コンポーネントで最大 16 個のマテリアルを扱えます。"
+description: "アニメーションで値を変えられるスロットを使い、1 つ以上のレンダラーにあるマテリアルのプロパティを更新します。1 コンポーネントで扱えるマテリアルは最大 16 個です。"
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-CVR Material Driver には、アニメーションで値を変えられる 16 個のスロットがあり、各スロットは 4 個の浮動小数点値を保持します。各スロットを Renderer のマテリアル 1 個のプロパティ 1 つにバインドします。同じメッシュで複数のマテリアルが同じシェーダーを使っていても、アニメーションで特定のマテリアルだけを制御できます。
+CVR Material Driver には、浮動小数点値を 4 つずつ保持するスロットが 16 個あり、各値はアニメーションで変更できます。スロットごとに、レンダラーのマテリアルを 1 つ選び、そのプロパティを 1 つ割り当てます。同じメッシュに共通のシェーダーを使うマテリアルが複数あっても、この設定で特定のマテリアルだけをアニメーションから制御できます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |------|------|-------------|
 | `material01X` ... `material16W` | `float` | スロット `01` から `16` まで、それぞれにチャンネル `X`、`Y`、`Z`、`W` があり、計 64 個の値を持ちます。アニメーションではこれらの値を変更してください。 |
 | `tasks` | `List<CVRMaterialDriverTask>` | カスタム Inspector で編集するバインディングです。タスク 1 はスロット `01`、タスク 2 はスロット `02` と、順番に値を読み取ります。17 番目以降のタスクによる書き込みは行われません。 |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|------------|---------|-------------|
@@ -28,7 +28,7 @@ CVR Material Driver には、アニメーションで値を変えられる 16 �
 | `RendererType` | `string` | 空 | CCK 専用です。Inspector がキャッシュしたレンダラーの型名です。 |
 | `values` | `Vector4` | | CCK 専用です。Inspector の状態を保持します。ゲーム内では前回書き込んだ値を別に保持します。 |
 
-### プロパティの型
+### プロパティの型 [#property-types]
 
 | 型 | 書き込み内容 |
 |-----------|-------|
@@ -36,18 +36,22 @@ CVR Material Driver には、アニメーションで値を変えられる 16 �
 | `Vector4` | 4 チャンネルすべてを `SetVector` で書き込みます。 |
 | `Color` | 4 チャンネルすべてを RGBA として `SetColor` で書き込みます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Start` で、ゲームは各タスクのレンダラーから `Index` にある共有マテリアルを一度だけ取得します。レンダラーが未指定のタスクは、末尾のタスクをその位置に移して取り除くため、後続タスクとスロットの対応が変わります。スロット番号とタスクの対応を維持するには、すべてのタスクにレンダラーを指定してください。
+ゲームは `Start` で、各タスクに指定されたレンダラーの共有マテリアルのうち、`Index` に対応するものを一度だけ取得します。レンダラーが未指定のタスクを取り除くときは、その位置にリストの末尾のタスクを移すため、後続のタスクとスロットの対応が変わります。設定したスロット番号との対応を維持するには、すべてのタスクにレンダラーを指定します。
 
-`Update` ごとに、残った各タスクが対応するスロットの値を受け取り、値が変わったときだけ書き込みます。`Float` ではチャンネル X の変化だけが書き込みの対象です。
+残ったタスクは `Update` ごとに対応するスロットの値を受け取り、値に変化があった場合に限ってマテリアルに書き込みます。`Float` の場合、書き込みを行うのはチャンネル X が変化したときだけです。
 
-ゲームは `Renderer.materials` を経由せずレンダラーの共有マテリアルに書き込むため、制御するレンダラーごとにコピーを作成することはありません。同じコンテンツ内でそのマテリアルを使うほかのレンダラーにも変更が反映されます。
+ゲームは `Renderer.materials` を経由せず、レンダラーの共有マテリアルに直接書き込みます。レンダラーごとのコピーを作らないため、同じコンテンツ内でそのマテリアルを使うほかのレンダラーにも変更が反映されます。
 
-## 関連項目
+:::note[public-nightly での変更予定]
+ビルド 26961388（2026-11-27）以降、ゲームはアバターやプロップを読み込むたびに、すべてのマテリアルを複製する方式を取りやめました。実験的設定の `ExperimentalContentFilterMinimalInstancing` は既定で有効です。この設定が有効なとき、マテリアルが複製されるのは、そのマテリアルがレンダーテクスチャを使う場合、コンテンツに Lua または WASM スクリプトが含まれる場合、または表示する側のプレイヤーのコンテンツフィルターがシェーダーを置き換える場合に限られます。それ以外では、読み込まれた同じアバターやプロップのすべてのコピーが、バンドル内のマテリアルを共有します。CVR Material Driver はこの共有マテリアルに書き込むため、あるコピーの Animator で値を変えると、インスタンス内にある同じアバターやプロップのすべてのコピーの見た目に反映されることがあります。
+:::
 
-[CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Global Shader Updater](cvr-global-shader-updater) を参照してください。
+## 関連ページ [#related]
 
-## ソース
+マテリアルやシェーダーの値を更新する関連コンポーネントについては、[CVR Material Updater](cvr-material-updater)、[CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Global Shader Updater](cvr-global-shader-updater) の各ページで確認できます。
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDriver` と `ABI.CCK.Components.CVRMaterialDriverTask` です。
+## 実装の参照先 [#source]
+
+コンポーネントとタスクの実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRMaterialDriver` と `ABI.CCK.Components.CVRMaterialDriverTask` にあります。

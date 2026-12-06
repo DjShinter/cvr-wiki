@@ -1,16 +1,16 @@
 ---
 title: "OSC-kasvonseuranta"
-description: "Miten OSC-parametrit kirjoitetaan sekä Animatoriin että kasvonseurantapuskuriin ja mitkä Unified Expressions -parametrit ChilloutVR:n OSC-moduulit tunnistavat silmille, kulmille, suulle, leualle ja kielelle."
+description: "OSC-arvojen välitys Animatoriin ja kasvonseurantapuskuriin sekä luettelo kaikista ChilloutVR:n tunnistamista silmien, kulmakarvojen, suun, leuan ja kielen Unified Expressions -parametreista."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Jokainen osoitteeseen `/avatar/parameters/<Name>` lähetetty OSC-liukuluku menee kahteen jonoon, avatarin Animator-parametrien jonoon ja kasvonseurannan parametrien jonoon. Kun silmien tai suun OSC-seurantamoduuli on käytössä kasvonseurannassa, voit ohjata kasvonseurantaa tämän sivun parametrinimillä riippumatta siitä, onko ne määritetty Animatorissa. OSC:n `int`- ja `bool`-arvot päivittävät vain Animator-parametrin. Silmien ja suun OSC-moduulit lakkaavat ilmoittamasta dataa, jos ne eivät saa tunnistamaansa parametria viiteen sekuntiin.
+Peli lisää jokaisen osoitteeseen `/avatar/parameters/<Name>` lähetetyn OSC-liukuluvun sekä avatarin Animator-parametrien jonoon että kasvonseurannan parametrien jonoon. Kun kasvonseurantaa hoitaa silmän- tai suunseurannan OSC-moduuli, tämän sivun parametrinimet ohjaavat seurantaa silloinkin, kun avatarin Animatorissa ei ole samannimisiä parametreja. OSC:n `int`- ja `bool`-arvot päivittävät vain Animator-parametrin. Kumpikin seurantamoduuli lakkaa ilmoittamasta seurantatietoa, jos se ei saa tunnistamaansa parametria viiteen sekuntiin.
 
-## Miten arvo kirjoitetaan kahteen jonoon
+## Arvon välitys kahteen jonoon [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` tulkitsee osoitteen ja arvon tyypin.
+`OSCAvatarModule.HandleIncoming` poimii parametrin nimen OSC-viestin osoitteesta ja lisää arvon sen tyyppiä vastaavaan jonoon.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,20 +28,20 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-Kasvonseurantadataan tuleva tiiviste lasketaan polun viimeisestä osasta. Osat erotetaan merkillä `/`.
+Kasvonseurannan tiiviste lasketaan polun viimeisestä osasta, kun polku jaetaan `/`-merkkien kohdalta.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Osoitteista `/avatar/parameters/EyeLidRight` ja `/avatar/parameters/v2/EyeLidRight` saadaan siis sama kasvonseurannan tiiviste. Avatarin Animator-jono käyttää parametrin nimenä koko loppuosaa (`v2/EyeLidRight`). VRC-tyylinen etuliitteellinen nimi ei siis osu Animatorin etuliitteettomaan parametriin. Osuma on mahdollinen, jos avatarisi määrittää parametrin nimeltä `v2/Foo`.
+Osoitteet `/avatar/parameters/EyeLidRight` ja `/avatar/parameters/v2/EyeLidRight` tuottavat siksi saman tiivisteen kasvonseurannassa. Avatarin Animator-parametrien jonossa nimeksi jää koko loppuosa (`v2/EyeLidRight`), joten VRC-tyylinen etuliite erottaa nimen etuliitteettomista Animator-parametreista. Jos OSC-nimi on esimerkiksi `v2/Foo`, se osuu vain täsmälleen samannimiseen avatarin parametriin.
 
-Animatoriin arvo kirjoitetaan aina kutsulla `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`. Katso [Parametrien asettaminen](/avatars/parameter-setters/).
+Peli asettaa Animator-parametrin arvon aina kutsulla `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, jonka toimintaa kuvataan sivulla [Parametrien asettaminen](/avatars/parameter-setters/).
 
-## Silmien ja kulmakarvojen parametrit
+## Silmien ja kulmakarvojen parametrit [#eye-and-brow-parameters]
 
-Silmien OSC-moduuli (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) tunnistaa seuraavat nimet.
+Silmänseurannan OSC-moduuli (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) tunnistaa taulukossa luetellut parametrinimet.
 
 | Parametri | Vaikutus |
 | --- | --- |
@@ -54,11 +54,11 @@ Silmien OSC-moduuli (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) tu
 | `BrowInnerUpRight`, `BrowInnerUpLeft` | Kulmakarvan sisäpään nosto. |
 | `BrowOuterUpRight`, `BrowOuterUpLeft` | Kulmakarvan ulkopään nosto. |
 
-`PupilDiameterRight` ja `PupilDiameterLeft` korvaavat aiempien koontiversioiden yhteisen `PupilDilation`-parametrin. Moduuli oppii vaihteluvälin ajon aikana, joten ensimmäiset arvot voivat heti moduulin käynnistyttyä tuottaa epätasaisia muutoksia.
+`PupilDiameterRight` ja `PupilDiameterLeft` korvaavat aiemmissa buildeissa käytetyn yhteisen `PupilDilation`-parametrin. Koska moduuli määrittää vaihteluvälin sitä mukaa kuin arvoja saapuu, ensimmäiset arvot voivat käynnistyksen jälkeen vaikuttaa mustuaisen kokoon epätasaisesti.
 
-## Suu, leuka ja kieli (Unified Expressions)
+## Suu, leuka ja kieli (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-Suun OSC-moduuli (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) yhdistää jokaisen Unified Expressions v2 -nimen yhteen suun ilmeeseen. Se tunnistaa seuraavat nimet.
+Suunseurannan OSC-moduuli (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) tulkitsee jokaisen seuraavista Unified Expressions v2 -nimistä yhdeksi suun ilmeeksi.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +91,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` ja `NeckFlexLeft` ovat uusia nykyisessä koontiversiossa.
+Nykyisen buildin uusia parametreja ovat `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` ja `NeckFlexLeft`.
 
-### Kaksisuuntaiset suun parametrit
+### Suun ilmeparien parametrit [#bipolar-mouth-parameters]
 
-Joissakin parametreissa on yksi etumerkillinen liukuluku. Moduuli kirjoittaa arvon etumerkin mukaan toiseen Unified Expressions -ilmeparin arvoista.
+Osa parametreista välittää yhden etumerkillisen liukuluvun, jonka etumerkistä suunseurannan OSC-moduuli päättelee, kumpaa Unified Expressions -ilmeparin ilmettä arvo ohjaa.
 
 | Parametri | Positiivinen arvo ohjaa | Negatiivinen arvo ohjaa |
 |-----------|-----------------------|-----------------------|
@@ -110,12 +110,18 @@ Joissakin parametreissa on yksi etumerkillinen liukuluku. Moduuli kirjoittaa arv
 | `TongueArchY` | kielen kaartumista ylös | kielen kaartumista alas |
 | `TongueShape` | kielen muotoa positiiviseen suuntaan | kielen muotoa negatiiviseen suuntaan |
 
-Animator-parametri saa yhä alkuperäisen etumerkillisen liukuluvun. Jako koskee ainoastaan kasvonseurantaa.
+Animator-parametrin arvoksi jää alkuperäinen etumerkillinen liukuluku, sillä etumerkki määrää ilmeen vain kasvonseurannassa.
 
-## Aikakatkaisu
+## Aikakatkaisu [#timeout]
 
-Molemmat moduulit muistavat, milloin ne viimeksi saivat tunnistamansa parametrin. Kun siitä on kulunut viisi sekuntia, `IsDataAvailable()` palauttaa arvon `false`, kunnes uutta dataa saapuu. Se palauttaa arvon `false` myös silloin, kun OSC-palvelin ei ole käynnissä.
+Kumpikin moduuli pitää kirjaa siitä, milloin se viimeksi sai tunnistamansa parametrin. Kun siitä on kulunut viisi sekuntia, `IsDataAvailable()` palauttaa arvon `false`, kunnes uutta seurantatietoa saapuu. Paluuarvo on `false` myös silloin, kun OSC-palvelin ei ole käynnissä.
 
-## OSCQueryn kautta näkyvät parametrit
+## OSCQueryn kautta näkyvät parametrit [#oscquery-surface]
 
-Kun OSC-palvelin on sidottu osoitteeseen, `OSCAvatarModule.SetupOSCQuery` tuo kaikki avatarin parametrit näkyviin polkuun `/avatar/parameters/...`. Jos käytössä on silmien OSC-seurantamoduuli, metodi lisää myös silmäparametrit, joiden nimessä on etuliite `v2/` (esimerkiksi `v2/EyeLeftX`, `v2/EyeLidRight` ja `v2/PupilDiameterRight`). Sama koskee suun OSC-moduulia. Nimet lisätään, vaikka niitä ei olisi määritetty avatarin Animatorissa. Etäyhteydellä toimiva OSCQuery-asiakas voi näin lähettää kasvonseurantadataa tavallisen `/avatar/parameters/`-kanavan kautta ilman, että avatarin tekijän tarvitsee määrittää jokaista ilmettä.
+Kun OSC-palvelin on sidottu osoitteeseen, `OSCAvatarModule.SetupOSCQuery` julkaisee kaikki avatarin parametrit polun `/avatar/parameters/...` alla. Jos silmänseurannan OSC-moduuli on käytössä, metodi lisää myös silmäparametrien `v2/`-alkuiset nimet, kuten `v2/EyeLeftX`, `v2/EyeLidRight` ja `v2/PupilDiameterRight`. Sama koskee suunseurannan OSC-moduulia. Kummassakin tapauksessa metodi lisää nimet, vaikka niitä ei olisi määritetty avatarin Animatorissa. Etäyhteydellä toimiva OSCQuery-asiakas voi siten lähettää kasvonseurantatietoa tavallisen `/avatar/parameters/`-kanavan kautta ilman, että avatarin tekijän tarvitsee määrittää jokaista ilmettä.
+
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27002562 (2026-11-29) alkaen peli vastaanottaa kasvonseurantatiedot myös yhtenä OSC-viestinä osoitteessa `/tracking/face/v1`. Viestin ainoa argumentti on täsmälleen 102 tavun binäärilohko, jossa kutakin Unified Expressions -ilmettä vastaa yksi tavu. Peli skaalaa tavun arvon nollan ja yhden välille niin, että 0 vastaa nollaa ja 255 yhtä. Silmänseurannan OSC-moduuli lukee ensimmäiset 26 tavua ja suunseurannan OSC-moduuli loput 76. Peli hylkää muunpituiset lohkot.
+
+OSCQuery tarjoaa lisäksi kaksi vain luettavaa arvoa. Osoitteesta `/avatar/name` saa nykyisen avatarin nimen merkkijonona. Osoitteen `/avatar/avatarfullfacetracking` totuusarvo on tosi, kun avatarissa on kasvonseuranta, avatarilla ei ole `v2/`-alkuista synkronoitavaa parametria ja silmän- tai suunseurannan OSC-moduuli on käynnissä. Lähettävä sovellus voi lukea totuusarvon ja valita sen perusteella binäärilohkon tai `/avatar/parameters/`-kanavan.
+:::

@@ -1,44 +1,44 @@
 ---
 title: "CVR Distance LOD"
-description: "Activa o desactiva GameObjects según su distancia al jugador local."
+description: "Activa y desactiva GameObjects en función de la distancia que los separa del jugador local."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD activa los GameObjects mientras el jugador local está dentro de un intervalo de distancias y los desactiva cuando sale de él. Configura un grupo por cada GameObject, con su propia distancia mínima y máxima.
+CVR Distance LOD activa cada GameObject mientras su distancia al jugador local se mantiene dentro del intervalo configurado y lo desactiva fuera de él. Cada GameObject se configura en un grupo con una distancia mínima y una máxima propias.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `distance3D` | `bool` | `false` | Si lo activas, se usa la distancia en 3D. Si lo desactivas, ambas posiciones se proyectan sobre el plano perpendicular al vector vertical del jugador local. Así, la distancia se mide en 2D y se ignoran las diferencias de altura. |
-| `Groups` | `List<CVRDistanceLodGroup>` | vacío | Intervalos de distancias. |
+| `distance3D` | `bool` | `false` | Con el campo activado se usa la distancia en 3D. Si se desactiva, el componente proyecta ambas posiciones sobre el plano perpendicular al vector vertical del jugador local y mide la distancia en 2D, sin tener en cuenta las diferencias de altura. |
+| `Groups` | `List<CVRDistanceLodGroup>` | vacío | Grupos que definen los intervalos de distancias. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
-| `GameObject` | `GameObject` | Objeto que se activa o desactiva. Se omiten las entradas vacías. |
-| `MinDistance` | `float` | Límite inferior del intervalo. |
-| `MaxDistance` | `float` | Límite superior del intervalo. |
+| `GameObject` | `GameObject` | Objeto que el grupo activa o desactiva. El componente omite las entradas vacías. |
+| `MinDistance` | `float` | Distancia mínima del intervalo. |
+| `MaxDistance` | `float` | Distancia máxima del intervalo. |
 
-El GameObject de un grupo está activo si la distancia medida es `>= MinDistance` y `<= MaxDistance`. Fuera de ese intervalo queda inactivo. Cada grupo se evalúa por separado, así que los intervalos pueden solaparse o dejar huecos.
+El GameObject de cada grupo permanece activo si la distancia medida cumple las dos condiciones, `>= MinDistance` y `<= MaxDistance`, e inactivo en cualquier otro caso. Como el componente evalúa cada grupo por separado, los intervalos pueden solaparse o dejar distancias sin cubrir.
 
-## Frecuencia de actualización
+## Frecuencia de actualización [#update-cadence]
 
-El juego comprueba la distancia una vez en `Start` y luego una vez por segundo mediante su planificador de tareas mientras el componente está habilitado. También la comprueba cada vez que el jugador local se teletransporta. Si cruzas a pie el límite de un intervalo, el cambio puede tardar hasta un segundo en verse.
+El componente comprueba la distancia una vez en `Start` y repite la comprobación cada vez que el jugador local se teletransporta. Mientras el componente está habilitado, el planificador de tareas del juego también comprueba la distancia una vez por segundo, por lo que el cambio puede tardar hasta un segundo en verse cuando el jugador cruza a pie el límite de un intervalo.
 
-## Gizmos
+## Gizmos [#gizmos]
 
-Al seleccionar el objeto, el componente dibuja el contorno de una esfera a la distancia `MaxDistance` de cada grupo. Los tres primeros grupos se dibujan en verde, amarillo y rojo, respectivamente. A partir del cuarto, se dibujan en blanco. Si `distance3D` está desactivado, las esferas se aplanan hasta formar círculos.
+Cuando el objeto está seleccionado, el componente dibuja el contorno de una esfera con el radio `MaxDistance` de cada grupo. Los tres primeros contornos se muestran en verde, amarillo y rojo, respectivamente, y a partir del cuarto se muestran en blanco. Con `distance3D` desactivado, las esferas se dibujan como círculos.
 
-## Véase también
+## Documentación relacionada [#related]
 
-Consulta [CVR Distance Constrain](cvr-distance-constrain) y [CVR Movement Parent](cvr-movement-parent).
+[CVR Distance Constrain](cvr-distance-constrain) y [CVR Movement Parent](cvr-movement-parent).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` en `Assembly-CSharp.dll`, junto con su tipo de grupo `ABI.CCK.Components.CVRDistanceLodGroup` en el mismo ensamblado.
+`ABI.CCK.Components.CVRDistanceLod` se define en `Assembly-CSharp.dll`, en el mismo ensamblado que el tipo de sus grupos, `ABI.CCK.Components.CVRDistanceLodGroup`.

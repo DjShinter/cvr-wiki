@@ -1,38 +1,38 @@
 ---
 title: "CVR Render Controller"
-description: "CVR Blitter와 CVR Material Data Provider 컴포넌트를 매 프레임 정해진 순서로 한 번 실행하며, 렌더러에 전용 메시 복사본을 할당할 수 있습니다."
+description: "CVR Blitter와 CVR Material Data Provider를 목록 순서대로 프레임당 한 번씩 실행하며, 렌더러에 전용 메시 복사본을 할당할 수 있습니다."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 sourceHash: "892853bd7e4a"
 ---
 
-`CVRRenderController`는 렌더링 컴포넌트(`CVRBlitter`와 `CVRMaterialDataProvider`)를 한곳에서 관리하며, 매 프레임 목록 순서대로 한 번씩 실행합니다. 아바타나 프롭에서 블릿을 연달아 실행하거나 셰이더에 버퍼를 전달할 때처럼 실행 순서가 중요할 때 사용하세요.
+`CVRRenderController`는 렌더링 컴포넌트인 `CVRBlitter`와 `CVRMaterialDataProvider`를 한곳에서 관리하고, 목록 순서대로 프레임당 한 번씩 실행합니다. 여러 블릿을 이어서 실행하거나 셰이더에 버퍼를 전달하는 아바타와 프롭에서는 실행 순서가 중요하므로 이 컴포넌트를 사용합니다.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="아바타와 프롭에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |---|---|---|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | 실행할 렌더링 컴포넌트를 순서대로 지정합니다. `CVRBlitter`와 `CVRMaterialDataProvider`를 넣을 수 있습니다. |
-| `renderersToInstantiate` | `List<Renderer>` | 시작할 때 공유 메시를 전용 복사본으로 바꿀 Mesh Renderer 및 Skinned Mesh Renderer입니다. |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | 컨트롤러가 실행할 순서대로 `CVRBlitter`와 `CVRMaterialDataProvider`를 등록하는 목록입니다. |
+| `renderersToInstantiate` | `List<Renderer>` | 시작 시 공유 메시 대신 전용 복사본을 사용할 Mesh Renderer와 Skinned Mesh Renderer의 목록입니다. |
 
-## 동작
+## 동작 [#behaviour]
 
-시작할 때와 활성화될 때마다 컨트롤러는 `renderersToInstantiate`에 있는 각 렌더러의 공유 메시를 복사합니다. 이렇게 하면 버퍼를 변경해도 같은 메시 에셋을 사용하는 다른 오브젝트에 영향이 가지 않습니다. 같은 메시를 쓰는 렌더러끼리는 복사본 하나를 공유하며, 컨트롤러가 파괴될 때 복사본도 함께 제거됩니다.
+컨트롤러는 처음 시작할 때와 활성화될 때마다 `renderersToInstantiate`의 각 렌더러에 공유 메시의 복사본을 할당합니다. 이 덕분에 버퍼를 바꿔도 같은 메시 에셋을 사용하는 다른 오브젝트에는 영향이 없습니다. 목록에서 같은 메시를 사용하는 렌더러끼리는 복사본 하나를 공유하며, 컨트롤러가 파괴되면 복사본도 함께 제거됩니다.
 
-같은 초기화 과정에서 목록에 있는 모든 `CVRBlitter`는 외부 제어로 전환됩니다. 카메라의 렌더링 직전 훅에서는 자체 실행을 멈추고, 컨트롤러가 호출할 때만 실행됩니다. 게임에서는 이때 목록의 모든 `CVRMaterialDataProvider`에 대해 유효성 검사도 하고, `cvrRenderComponents`에서 null 항목을 제거합니다.
+이 과정에서 컨트롤러는 목록의 모든 `CVRBlitter`를 외부 제어로 전환합니다. 그러면 카메라의 렌더링 직전 훅에서 자체 실행하던 블릿이 컨트롤러가 호출할 때만 실행됩니다. 게임에서는 목록에 있는 모든 `CVRMaterialDataProvider`의 유효성도 확인하고 `cvrRenderComponents`에서 값이 null인 항목을 제거합니다.
 
-게임은 매 프레임 활성 상태인 모든 컨트롤러를 실행합니다. 각 컨트롤러는 목록 순서대로 컴포넌트의 `Execute`를 호출한 뒤, 임의 쓰기 대상(UAV)의 바인딩을 해제하고 컴포넌트가 반환한 임시 그래픽 버퍼를 정리합니다. 컨트롤러를 비활성화하면 이 반복 실행이 멈추고, 다시 활성화하면 초기화부터 다시 진행합니다.
+게임은 활성 상태인 모든 컨트롤러를 매 프레임 실행합니다. 각 컨트롤러는 목록을 따라 컴포넌트의 `Execute`를 차례로 호출한 뒤 임의 쓰기 대상(UAV)의 바인딩을 해제하고, 컴포넌트가 반환한 임시 그래픽스 버퍼의 리소스를 해제합니다. 컨트롤러를 비활성화하면 프레임마다 반복하던 실행이 중단되며, 다시 활성화하면 초기 설정부터 진행합니다.
 
-## UAV 슬롯 검사
+## UAV 슬롯 검사 [#uav-slot-check]
 
-Inspector에서는 바인딩 충돌도 확인합니다. 다중 대상 모드의 `CVRBlitter`가 쓰는 렌더 대상 수가 읽기와 쓰기를 모두 수행하는 `CVRMaterialDataProvider`의 가장 낮은 UAV 슬롯 번호보다 많으면 오류가 표시됩니다. 가장 낮은 UAV 바인딩 인덱스는 렌더 대상 수보다 커야 합니다. 오류를 해결하려면 데이터 제공 컴포넌트의 UAV Register를 더 높은 값으로 설정하거나 대상 텍스처 수를 줄이세요.
+Inspector는 렌더 대상과 UAV의 바인딩 충돌도 검사합니다. 다중 대상 모드로 동작하는 `CVRBlitter`의 렌더 대상 수가 읽기와 쓰기를 모두 수행하는 `CVRMaterialDataProvider`의 가장 낮은 UAV 슬롯 번호보다 많으면 오류를 표시합니다. 가장 낮은 UAV 바인딩 인덱스가 렌더 대상 수보다 커야 하므로, 오류가 발생하면 데이터 제공 컴포넌트의 UAV Register 값을 높이거나 출력 텍스처 수를 줄입니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-이 컨트롤러는 [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller), [CVR Material Data Provider](cvr-material-data-provider)와 함께 사용합니다.
+함께 사용할 수 있는 컴포넌트로는 [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller), [CVR Material Data Provider](cvr-material-data-provider)가 있습니다.
 
-## 소스
+## 소스 [#source]
 
-컴포넌트 코드는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRRenderController`와 `ABI.CCK.Components.CVRRenderComponent`에 있습니다. Inspector 코드는 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Components.CCK_CVRRenderController`에 있습니다.
+런타임 구현은 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRRenderController`와 `ABI.CCK.Components.CVRRenderComponent`에 있으며, Inspector 구현은 `Assembly-CSharp-Editor.dll`의 `ABI.CCK.Components.CCK_CVRRenderController`에 있습니다.

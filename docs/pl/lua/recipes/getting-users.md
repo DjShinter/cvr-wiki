@@ -1,13 +1,13 @@
 ---
-title: "Pobieranie graczy w instancji"
-description: "Użyj PlayerAPI, aby pobrać liczbę graczy, wszystkich graczy, innych graczy, lokalnego gracza albo najbliższego gracza."
+title: "Wyszukiwanie graczy w instancji"
+description: "PlayerAPI udostępnia liczbę graczy, listę wszystkich graczy i listę innych graczy w instancji. Pozwala też pobrać lokalnego lub najbliższego gracza."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Wszystko, czego potrzebujesz do wyszukiwania graczy, znajdziesz w globalnym obiekcie `PlayerAPI`. Poniższe fragmenty kodu pokazują najczęstsze zastosowania. Pełną listę składowych znajdziesz na stronie [PlayerAPI](../api/player-api).
+Globalny obiekt `PlayerAPI` udostępnia wszystkie operacje potrzebne do wyszukiwania graczy. Poniższe fragmenty pokazują typowe zastosowania, a pełny wykaz składowych zawiera strona [PlayerAPI](../api/player-api).
 
-## Liczba graczy
+## Liczba graczy [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Wszyscy gracze
+## Wszyscy gracze [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Inni gracze
+## Inni gracze [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Lokalny gracz
+## Lokalny gracz [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Najbliższy gracz
+## Najbliższy gracz [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

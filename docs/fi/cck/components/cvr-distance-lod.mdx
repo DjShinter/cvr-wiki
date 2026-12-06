@@ -1,23 +1,23 @@
 ---
 title: "CVR Distance LOD"
-description: "Aktivoi GameObjectit tai poistaa ne käytöstä sen mukaan, kuinka kaukana ne ovat paikallisesta pelaajasta."
+description: "Ohjaa GameObjectien aktiivisuutta niiden ja paikallisen pelaajan välisen etäisyyden perusteella."
 tags: [cck, components, rendering, optimization]
 source: "ABI.CCK.Components.CVRDistanceLod (Assembly-CSharp.dll)"
 sourceHash: "77cfac7be2b6"
 ---
 
-CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallinen pelaaja on määritetyllä etäisyysvälillä, ja poistaa sen käytöstä välin ulkopuolella. Luo jokaiselle GameObjectille oma ryhmä ja määritä ryhmälle vähimmäis- ja enimmäisetäisyys.
+CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallisen pelaajan etäisyys siitä on määritetyllä välillä, ja poistaa objektin käytöstä välin ulkopuolella. Luo kullekin GameObjectille oma ryhmä ja määritä ryhmän vähimmäis- ja enimmäisetäisyys.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------|-----------------------------|---------|-------------|
 | `distance3D` | `bool` | `false` | Kun asetus on päällä, käytetään koko kolmiulotteista etäisyyttä. Muuten molemmat sijainnit projisoidaan paikallisen pelaajan yläsuuntaa vastaan kohtisuoralle tasolle. Etäisyys mitataan tällä tasolla, joten korkeuserot eivät vaikuta siihen. |
 | `Groups` | `List<CVRDistanceLodGroup>` | tyhjä | Etäisyysvälit. |
 
-### CVRDistanceLodGroup
+### CVRDistanceLodGroup [#cvrdistancelodgroup]
 
 | Kenttä | Tyyppi | Kuvaus |
 |---------------|--------------|-------------|
@@ -25,20 +25,20 @@ CVR Distance LOD pitää GameObjectin aktiivisena, kun paikallinen pelaaja on m�
 | `MinDistance` | `float` | Etäisyysvälin alaraja. |
 | `MaxDistance` | `float` | Etäisyysvälin yläraja. |
 
-Ryhmän GameObject on aktiivinen, kun mitattu etäisyys on `>= MinDistance` ja `<= MaxDistance`. Muulloin se on poissa käytöstä. Ryhmät tarkistetaan erikseen, joten etäisyysvälit voivat limittyä tai niiden väliin voi jäädä aukkoja.
+Komponentti pitää ryhmän GameObjectin aktiivisena, jos mitattu etäisyys täyttää ehdot `>= MinDistance` ja `<= MaxDistance`, ja poistaa objektin muuten käytöstä. Ryhmät tarkistetaan toisistaan riippumatta, joten etäisyysvälit voivat limittyä tai niiden väliin voi jäädä aukkoja.
 
-## Päivitysväli
+## Päivitysväli [#update-cadence]
 
-Etäisyys tarkistetaan kerran `Start`-metodissa. Sen jälkeen pelin ajastin tarkistaa sen kerran sekunnissa, kun komponentti on käytössä. Etäisyys tarkistetaan myös aina, kun paikallinen pelaaja teleporttaa. Kun kävelet etäisyysvälin rajan yli, muutos voi siksi näkyä vasta sekunnin kuluttua.
+Komponentti tarkistaa etäisyyden ensin `Start`-metodissa ja sen jälkeen pelin ajastamana sekunnin välein niin kauan kuin komponentti on käytössä. Se tarkistaa etäisyyden myös aina paikallisen pelaajan teleportatessa. Kun pelaaja ylittää etäisyysvälin rajan kävellen, objektin tilan vaihtuminen voi kestää jopa sekunnin.
 
-## Gizmot
+## Gizmot [#gizmos]
 
-Kun objekti on valittuna, komponentti piirtää jokaiselle ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolme ensimmäistä palloa ovat järjestyksessä vihreä, keltainen ja punainen. Neljännestä alkaen pallot ovat valkoisia. Kun `distance3D` on pois päältä, pallot näkyvät ympyröinä.
+Kun objekti on valittuna, komponentti piirtää kullekin ryhmälle rautalankapallon, jonka säde on `MaxDistance`. Kolmen ensimmäisen ryhmän pallot ovat järjestyksessä vihreä, keltainen ja punainen, ja loput ovat valkoisia. Jos `distance3D` ei ole käytössä, pallot litistyvät ympyröiksi.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Distance Constrain](cvr-distance-constrain) ja [CVR Movement Parent](cvr-movement-parent).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRDistanceLod` on tiedostossa `Assembly-CSharp.dll`. Sen ryhmätyyppi `ABI.CCK.Components.CVRDistanceLodGroup` on samassa tiedostossa.
+Luokka `ABI.CCK.Components.CVRDistanceLod` on tiedostossa `Assembly-CSharp.dll`, samoin ryhmätyyppi `ABI.CCK.Components.CVRDistanceLodGroup`.

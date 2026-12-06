@@ -1,38 +1,38 @@
 ---
 title: "CVR Variable Buffer"
-description: "يخزّن قيمة عشرية واحدة يمكن للكائنات التفاعلية وتدفّقات المعاملات والنصوص البرمجية قراءتها وكتابتها ومقارنتها."
+description: "مخزن لعدد واحد بفاصلة عائمة، يمكن للكائنات التفاعلية وتدفّقات المعاملات والنصوص البرمجية قراءة قيمته وكتابتها ومقارنتها."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 sourceHash: "e3a57097e014"
 ---
 
-يخزّن CVR Variable Buffer قيمة عشرية واحدة على كائن GameObject في العالم. يمكنك قراءة القيمة وكتابتها من إجراءات [CVR Interactable](cvr-interactable) وعملياته، ومن إدخالات [CVR Parameter Stream](cvr-parameter-stream) ونصوص Lua البرمجية. وعندما تتغيّر القيمة، يتلقّى كل كائن تفاعلي يشير إلى المخزن إشعارًا.
+يخزّن مكوّن CVR Variable Buffer عددًا واحدًا بفاصلة عائمة على GameObject في العالم. ويمكن لإجراءات [CVR Interactable](cvr-interactable) وعملياته، وإدخالات [CVR Parameter Stream](cvr-parameter-stream)، ونصوص Lua البرمجية قراءة هذه القيمة وكتابتها. وعند تغيّرها، يُخطر المخزن كل كائن تفاعلي يشير إليه.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 | --- | --- | --- | --- |
 | `defaultValue` | `float` | `0` | القيمة التي يبدأ بها المخزن. |
 
-الحقل `defaultValue` هو الحقل الوحيد الذي يحفظه CCK بالتسلسل. يضيف صنف المكوّن في اللعبة الحقل `value` لحفظ القيمة الحالية، ويضبطه على `defaultValue` عند `Start`.
+لا يُسلسل CCK سوى الحقل `defaultValue`، بينما يضمّ صنف المكوّن في اللعبة حقلًا إضافيًا هو `value` لتخزين القيمة الحالية، ويعيّن المكوّن قيمته إلى `defaultValue` عند `Start`.
 
-## السلوك
+## السلوك [#behaviour]
 
-يسجّل كل `CVRInteractable` نفسه باستخدام `AddInteracteable` لدى كل مخزن تشير إليه خانات مخازن المتغيّرات في إجراءاته أو عملياته. وعند معالجة طلب تسجيل، يزيل المخزن أيضًا الكائنات التفاعلية التي لم تعد تشير إليه.
+يسجّل كل مكوّن من النوع `CVRInteractable` نفسه، باستدعاء `AddInteracteable`، لدى مخازن المتغيّرات المحدّدة في الخانات المخصّصة لها ضمن إجراءاته أو عملياته. وعندما يعالج المخزن طلب تسجيل، يحذف من قائمة المسجّلين كل كائن تفاعلي لم يعد يشير إليه.
 
-تحفظ `SetValue(float)` القيمة الجديدة وتستدعي `OnVariableBufferChange()` لكل كائن تفاعلي مسجّل. يحدّ المخزن من تواتر الإشعارات. بعد إرسال دفعة من الإشعارات، تكتفي الاستدعاءات التالية لـ`SetValue` بحفظ القيمة حتى تعيد مهمة مجدولة ضبط علم الإشعارات، وهو ما يحدث كل 0.1 ثانية. لا تُرسل إشعارات لاحقًا عن القيم التي كُتبت خلال تلك الفترة. إذا أردت منع الإشعار عند الاستدعاء التالي لـ`SetValue` قبل إعادة الضبط، فاستدعِ `SuppressNextUpdate()`. بذلك تتعطّل الإشعارات حتى تعيد المهمة المجدولة تفعيلها.
+تخزّن الدالة `SetValue(float)` القيمة الجديدة وتستدعي `OnVariableBufferChange()` لكل كائن تفاعلي مسجّل. وللحدّ من تواتر الإشعارات، تقتصر استدعاءات `SetValue` التي تلي دفعة الإشعارات على تخزين القيمة حتى تعيد مهمة مجدولة ضبط مؤشّر حالة الإشعارات، وهو ما تفعله كل 0.1 ثانية. ولا تُرسل لاحقًا إشعارات عن القيم المكتوبة في تلك الفترة. ويمكن منع الإشعار عند الاستدعاء التالي للدالة `SetValue` قبل إعادة الضبط باستدعاء `SuppressNextUpdate()`، الذي يعطّل الإشعارات حتى تعيد المهمة المجدولة تفعيلها.
 
-تكتب إدخالات [CVR Parameter Stream](cvr-parameter-stream) التي تستهدف مخزنًا قيمها فيه عند كل تحديث بطيء للتدفّق، أي نحو مرتين في الثانية.
+إذا كان مخزن المتغيّرات هدفًا لإدخال في [CVR Parameter Stream](cvr-parameter-stream)، كتب الإدخال قيمته فيه مع كل دورة تحديث بطيئة للتدفّق، أي نحو مرّتين في الثانية.
 
-## برمجة النصوص
+## برمجة النصوص [#scripting]
 
-يمكن لنصوص Lua التي تعمل لدى العميل في سياق العالم الوصول إلى الصنف ضمن `CVR.CCK`، بما في ذلك `defaultValue` و`value` و`SetValue`.
+تستطيع نصوص Lua البرمجية التي تعمل لدى العميل في سياق العالم الوصول إلى الصنف ضمن `CVR.CCK`، ومن أعضائه `defaultValue` و`value` و`SetValue`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Interactable](cvr-interactable) و[CVR Parameter Stream](cvr-parameter-stream) و[CVR Object Sync](cvr-object-sync).
+تشمل المكوّنات ذات الصلة [CVR Interactable](cvr-interactable) و[CVR Parameter Stream](cvr-parameter-stream) و[CVR Object Sync](cvr-object-sync).
 
-## المصدر
+## المصدر [#source]
 
-المكوّن هو `ABI.CCK.Components.CVRVariableBuffer` في `Assembly-CSharp.dll`.
+صنف المكوّن هو `ABI.CCK.Components.CVRVariableBuffer` في `Assembly-CSharp.dll`.

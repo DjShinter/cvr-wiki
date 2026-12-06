@@ -1,13 +1,13 @@
 ---
-title: "プレイヤーのプロフィール画像とアバター画像"
-description: "ローカルプレイヤーのプロフィール画像とアバター画像を取得し、2 枚の平面に表示します。"
+title: "プロフィール画像とアバター画像の表示"
+description: "ローカルプレイヤーのプロフィール画像と使用中のアバターの画像を取得し、2 枚の平面に表示します。"
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-このスクリプトは、ローカルプレイヤーのプロフィール画像と、現在装着しているアバターの画像を取得し、シーン内の別々の平面に表示します。
+ローカルプレイヤーのプロフィール画像と使用中のアバターの画像を取得し、それぞれをシーン内の平面に表示するサンプルです。
 
-プロフィール画像用とアバター画像用に平面を 1 枚ずつ作成してください。スクリプトの Bound Objects に、それぞれの Mesh Renderer を `playerMeshRenderer`、`avatarMeshRenderer` として登録します。ここで登録するのは GameObject ではなく Mesh Renderer コンポーネントそのものです。正しく登録できると、Inspector の各項目に Mesh Renderer のアイコンが表示されます。GameObject を登録する場合は、それぞれで `GetComponent` を呼び出して Mesh Renderer を取得してください。
+プロフィール画像用とアバター画像用に平面を 1 枚ずつ作成し、各平面の Mesh Renderer をスクリプトの Bound Objects に `playerMeshRenderer`、`avatarMeshRenderer` として登録します。コンポーネント自体を登録できていれば、Inspector の各項目には Mesh Renderer のアイコンが表示されます。ゲームオブジェクトを登録した場合は、各オブジェクトで `GetComponent` を呼び出し、Mesh Renderer を取得します。
 
 ```lua
 UnityEngine = require "UnityEngine"

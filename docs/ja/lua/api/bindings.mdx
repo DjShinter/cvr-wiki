@@ -1,18 +1,18 @@
 ---
 title: "バインディング一覧"
-description: "ChilloutVR が .NET の型を Lua 向けにラップする仕組みと、_CVRSpecial、System、CVR、TextMeshPro の各モジュールで使える型、共通のコンポーネントヘルパーを紹介します。"
+description: "ChilloutVR が .NET の型を Lua に公開する仕組みを説明し、_CVRSpecial、System、CVR、TextMeshPro で使える型と共通のコンポーネントヘルパーをまとめています。"
 tags: [lua, api, bindings, reference]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "11b2091a008b"
 ---
 
-Lua から使える .NET の型は、ラッパーが生成され、いずれかのモジュールに登録された型だけです。`_CVRSpecial` はすべてのスクリプトに登録されます。`System`、`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI`、`CVR`、`CVR.CCK`、`TextMeshPro`、`RCC` は、モジュールごとに `require()` で読み込んだときに登録されます。どのモジュールにも載っていない型は Lua から利用できません。
+Lua から .NET の型を使うには、その型のラッパーが生成され、いずれかのモジュールに登録されている必要があります。`_CVRSpecial` はすべてのスクリプトに登録され、`System`、`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI`、`CVR`、`CVR.CCK`、`TextMeshPro`、`RCC` は、それぞれ `require()` で読み込んだ時点で登録されます。どのモジュールの一覧にも載っていない型は Lua から使えません。
 
-モジュールの一覧は 3 ページに分かれています。このページではラッパーの仕組み、`_CVRSpecial`、`System`、`CVR`、`TextMeshPro`、コンポーネントヘルパー、廃止された `CVR.Network` モジュールを扱います。`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI` は [UnityEngine のバインディング](./bindings-unityengine)、`CVR.CCK` と `RCC` は [CCK と RCC のバインディング](./bindings-cck)を参照してください。
+バインディング一覧は 3 ページで構成されています。このページでは、ラッパーの仕組みと `_CVRSpecial`、`System`、`CVR`、`TextMeshPro` の各モジュールを取り上げ、コンポーネントヘルパーと廃止された `CVR.Network` についても説明します。`UnityEngine`、`UnityEngine.AI`、`UnityEngine.UI` は [UnityEngine のバインディング](./bindings-unityengine)に、`CVR.CCK` と `RCC` は [CCK と RCC のバインディング](./bindings-cck)に掲載しています。
 
-## ラッパーの仕組み
+## ラッパーの仕組み [#how-wrappers-work]
 
-各モジュールクラス（たとえば `ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule`、収録先は `Assembly-CSharp.dll`）には `RegisteredTypes` という集合があり、登録された型ごとに最大 3 種類のラッパークラスがあります。
+各モジュールクラスは、`ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule`（`Assembly-CSharp.dll`）のように、登録した型の集合を `RegisteredTypes` に保持します。登録された型には、それぞれ最大 3 種類のラッパークラスがあります。
 
 | ラッパー | 用途 |
 | --- | --- |
@@ -20,13 +20,13 @@ Lua から使える .NET の型は、ラッパーが生成され、いずれか�
 | `_LUASTATIC_Scripted<Name>` | 静的メンバー用のラッパーです。`Module.Name.StaticMember` の形式でアクセスするには、先に `require` でモジュールを読み込みます。 |
 | `_LUASTRUCT_Scripted<Name>` | `Vector3` や `Bounds` など、Unity の構造体を扱う値型のラッパーです。値渡しで扱われます。 |
 
-ラッパーでプロパティの読み取りや書き込み、メソッドの呼び出しを行うと、まず `CheckIfCanAccessProperty` または `CheckIfCanAccessMethod` が実行されます。これらのチェックによるアクセス制限は[実行コンテキストと権限](./context-and-permissions)で説明しています。ある型のメソッドを Lua から呼び出せるか知りたい場合は、ラッパークラスを確認してください。Unity 側にあるメンバーでも、ラッパーになければ Lua からは使えません。
+ラッパーを通じてプロパティを読み書きしたりメソッドを呼び出したりするたびに、まず `CheckIfCanAccessProperty` または `CheckIfCanAccessMethod` でアクセスの可否を判定します。どの条件でアクセスが制限されるかは、[実行コンテキストと権限](./context-and-permissions)で説明しています。特定の型のメソッドを Lua から呼び出せるかは、該当するラッパークラスで確認します。Unity にあるメンバーでも、ラッパーが公開していなければ Lua からは使えません。
 
-各ページの一覧では、スクリプトでよく使うメンバーを紹介しています。オーバーロードを含む全メンバーを確認するには、ラッパークラスを参照してください。
+各ページの表には、スクリプトでよく使うメンバーを挙げています。オーバーロードまで含めて確認する場合は、ラッパークラスを参照します。
 
-## `_CVRSpecial`（常に読み込み済み）
+## `_CVRSpecial`（常に読み込み済み） [#_cvrspecial-always-loaded]
 
-`LuaScriptFactory.ForLuaBehaviour` がすべてのスクリプトにこのモジュールを登録し、API オブジェクトを[グローバル名](./globals)として公開するため、`require` で読み込む必要はありません。
+`LuaScriptFactory.ForLuaBehaviour` は、このモジュールをすべてのスクリプトに登録し、API オブジェクトを[グローバル名](./globals)で公開します。`require` で読み込む必要はありません。
 
 | ラップされる型 | 用途 | ページ |
 | --- | --- | --- |
@@ -48,7 +48,7 @@ Lua から使える .NET の型は、ラッパーが生成され、いずれか�
 | `ABI_RC.Scripting.Persistence.PrivatePersistentStorage` | 非公開ストレージです。暗号化され、オーナーだけがアクセスできます。 | [Storage](./storage#private-bin) |
 | `ABI_RC.Scripting.Persistence.PublicPersistentStorageReadonly` | 別のアセットの公開ストレージに読み取り専用でアクセスできます。 | [Storage](./storage#read-only-public-bin) |
 
-## `System`
+## `System` [#system]
 
 ```lua
 System = require("System")
@@ -58,7 +58,7 @@ System = require("System")
 | --- | --- |
 | `System.ValueType` | .NET の値型の基底クラスです。Unity の構造体を Lua との間でやり取りできるように登録されています。このクラス固有のメンバーはありません。 |
 
-## `CVR`
+## `CVR` [#cvr]
 
 ```lua
 CVR = require("CVR")
@@ -69,14 +69,14 @@ CVR = require("CVR")
 | `ABI_RC.Core.InteractionSystem.ControllerRay` | コントローラーやデスクトップ操作で使うインタラクション用のレイです。Transform、方向、反対の手のレイ、一般的なコンポーネントのメンバーを利用できます。 |
 | `ABI_RC.Core.CVRLayers` | CVR で使う静的なレイヤーインデックスです。たとえば `CVR.CVRLayers.PlayerNetwork`、`PlayerLocal`、`MirrorReflection`、`UI`、`CVRContent1` から `CVRContent16` までのレイヤーがあります。`bit32.lshift` を使って組み合わせ、レイヤーマスクを作成できます。 |
 
-このモジュールからは、次の 2 つの列挙型にも直接アクセスできます。
+次の 2 つの列挙型も、モジュールから直接参照できます。
 
 | 列挙型 | 値 |
 | --- | --- |
 | `CVR.CVRContentType` | `Avatar`、`World`、`Spawnable`。`Storage.GetPublicStorage` が使います。 |
 | `CVR.CVRHand` | インタラクションを行った手を表します。 |
 
-## `TextMeshPro`
+## `TextMeshPro` [#textmeshpro]
 
 ```lua
 TMP = require("TextMeshPro")
@@ -88,11 +88,11 @@ TMP = require("TextMeshPro")
 | `TMPro.TextMeshPro` | ワールド空間にテキストを表示するコンポーネントです。上記のメンバーをすべて継承します。 |
 | `TextMeshProUGUI` | uGUI のテキストコンポーネントです。上記のメンバーをすべて継承します。 |
 
-`SetText(string)` では `syncTextInputBox` フラグを指定できなくなりました。ほかのオーバーロードでは、数値を最大 8 個まで書式に従ってテキストに埋め込むか、`StringBuilder` または文字配列を渡せます。
+`SetText(string)` は `syncTextInputBox` フラグを受け取らなくなりました。ほかのオーバーロードでは、書式に従って最大 8 個の数値をテキストに埋め込んだり、`StringBuilder` や文字配列を渡してテキストを設定したりできます。
 
-## コンポーネントヘルパー
+## コンポーネントヘルパー [#component-helpers]
 
-`Component` や `GameObject` の各ラッパーでは、`ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`（`Assembly-CSharp.dll` 内）が提供する、型名の文字列でコンポーネントを検索するメソッドを使えます。型名は `"UnityEngine.Transform"` や `"TMPro.TextMeshPro"` のように完全修飾名で渡してください。
+`Component` と `GameObject` の各ラッパーでは、型名を文字列で渡してコンポーネントを検索できます。検索用のメソッドは `ABI.Scripting.CVRSTL.StaticOverrides.ComponentHelpers`（`Assembly-CSharp.dll`）が提供しており、引数には `"UnityEngine.Transform"` や `"TMPro.TextMeshPro"` のような完全修飾型名を指定します。
 
 | メソッド | 戻り値 |
 | --- | --- |
@@ -104,12 +104,12 @@ TMP = require("TextMeshPro")
 | `GetComponentsInParent(typeName, includeInactive)` | オブジェクト自身とその親階層にある、一致したコンポーネントの配列です。 |
 | `TryGetComponent(typeName)` | 見つかれば `true` とコンポーネントを、見つからなければ `false` と `nil` を返します。 |
 
-`includeInactive` は省略でき、既定値は `false` です。型名を解決できない場合は、スクリプトログに警告を出して `nil` または空の配列を返します。使い方は[コンポーネントの取得](../recipes/getting-components)の実装例を参照してください。
+`includeInactive` を省略すると、既定値の `false` が使われます。指定した型名を解決できない場合、コンポーネントヘルパーはスクリプトログに警告を記録し、`nil` または空の配列を返します。呼び出し方は[コンポーネントの取得](../recipes/getting-components)の実装例で確認できます。
 
-## `CVR.Network`（廃止）
+## `CVR.Network`（廃止） [#cvrnetwork-removed]
 
-以前のゲームビルドには `CVR.Network` モジュールがあり、`IncomingScriptNetworkMessage`、`OutgoingScriptNetworkMessage`、`SubscribeToScriptMessages` を利用できました。現行のゲームビルドでは、このモジュールは型を登録せず、`require("CVR.Network")` は `nil` を返します。Lua から利用できるネットワーク API はありません。
+以前のゲームビルドでは、`CVR.Network` モジュールから `IncomingScriptNetworkMessage`、`OutgoingScriptNetworkMessage`、`SubscribeToScriptMessages` を利用できました。現行のゲームビルドではモジュールに型が一切登録されず、`require("CVR.Network")` は `nil` を返すため、Lua で利用できるネットワーク API はありません。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[グローバル名](./globals)には `require` なしで利用できる名前を掲載しています。[実行コンテキストと権限](./context-and-permissions)では、メンバーへのアクセスがどのようにチェックされるかを説明しています。[イベント](./events)には、スクリプトに通知される Unity と CVR のイベントを掲載しています。
+[グローバル名](./globals)では `require` を呼ばずに使える名前を、[実行コンテキストと権限](./context-and-permissions)ではメンバーにアクセスするたびに行われるチェックの仕組みを確認できます。[イベント](./events)には、スクリプトに配信される Unity と CVR のイベントをまとめています。

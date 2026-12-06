@@ -1,53 +1,57 @@
 ---
 title: "CVR Material Driver"
-description: "Stelt via animeerbare slots materiaaleigenschappen in op een of meer Renderers, voor maximaal zestien materialen per component."
+description: "Stelt via animeerbare slots materiaaleigenschappen in op een of meer renderers, met maximaal zestien materialen per component."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "9410722ae6a9"
+sourceHash: "832fd6a703a7"
 ---
 
-CVR Material Driver heeft 16 animeerbare slots van elk vier floats. Je koppelt elk slot aan één eigenschap van één materiaal op een Renderer. Zo kun je met een animatie één materiaal op een mesh aansturen, ook als meerdere materialen op die mesh dezelfde shader gebruiken.
+De component CVR Material Driver biedt zestien animeerbare slots met elk vier floats. Elk slot is te koppelen aan één eigenschap van één materiaal op een renderer. Zo kan een animatie een specifiek materiaal op een mesh aansturen, ook als meerdere materialen van die mesh dezelfde shader gebruiken.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `material01X` ... `material16W` | `float` | 64 waarden, verdeeld over slots `01` tot en met `16` met elk de kanalen `X`, `Y`, `Z`, `W`. Animeer deze waarden. |
-| `tasks` | `List<CVRMaterialDriverTask>` | Bindingen die je in de aangepaste Inspector instelt. Taak 1 leest slot `01`, taak 2 leest slot `02`, enzovoort. De component schrijft alleen waarden voor de eerste zestien taken. |
+| `material01X` ... `material16W` | `float` | De 64 animeerbare waarden van de slots `01` tot en met `16`, met per slot de kanalen `X`, `Y`, `Z` en `W`. |
+| `tasks` | `List<CVRMaterialDriverTask>` | Lijst met bindings die via de aangepaste Inspector te bewerken zijn. De eerste taak leest slot `01`, de tweede slot `02`, enzovoort. Alleen de eerste zestien taken schrijven waarden. |
 
-### CVRMaterialDriverTask
+### CVRMaterialDriverTask [#cvrmaterialdrivertask]
 
 | Naam           | Type       | Standaard | Beschrijving |
 |----------------|------------|-----------|--------------|
-| `Renderer`     | `Renderer` | geen      | Renderer waarop de taak werkt. |
-| `Index`        | `int`      | `0`       | Materiaalslot op de Renderer. |
-| `PropertyName` | `string`   | leeg      | Shadereigenschap waarnaar de taak schrijft. |
-| `PropertyType` | `Type`     | `Float`   | `Float` (0), `Vector4` (1) of `Color` (2). |
-| `RendererType` | `string`   | leeg      | Alleen voor de CCK. Typenaam van de Renderer die de Inspector bewaart. |
-| `values`       | `Vector4`  |           | Alleen voor de CCK. Waarden die de Inspector bijhoudt. Het spel onthoudt zelf welke waarde het als laatste heeft geschreven. |
+| `Renderer`     | `Renderer` | geen      | Renderer waarvan de taak een materiaal aanstuurt. |
+| `Index`        | `int`      | `0`       | Index van het materiaalslot op de renderer. |
+| `PropertyName` | `string`   | leeg      | Naam van de shadereigenschap waarin de taak de waarde schrijft. |
+| `PropertyType` | `Type`     | `Float`   | Type van de shadereigenschap, met als opties `Float` (0), `Vector4` (1) en `Color` (2). |
+| `RendererType` | `string`   | leeg      | Alleen voor de CCK. De Inspector houdt hier de typenaam van de renderer bij. |
+| `values`       | `Vector4`  |           | Alleen voor de CCK. Dit veld bewaart de toestand van de Inspector, terwijl het spel zelf bijhoudt welke waarde het als laatste heeft geschreven. |
 
-### Eigenschapstypen
+### Eigenschapstypen [#property-types]
 
-| Type      | Wat wordt geschreven |
+| Type      | Geschreven kanalen |
 |-----------|----------------------|
-| `Float`   | Alleen kanaal X, via `SetFloat`. |
-| `Vector4` | Alle vier de kanalen, via `SetVector`. |
-| `Color`   | Alle vier de kanalen als RGBA, via `SetColor`. |
+| `Float`   | Alleen X, via `SetFloat`. |
+| `Vector4` | De vier kanalen samen, via `SetVector`. |
+| `Color`   | De vier kanalen als RGBA-waarde, via `SetColor`. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Bij `Start` zoekt het spel voor elke taak eenmalig het gedeelde materiaal op de Renderer op, aan de hand van `Index`. Als een taak geen Renderer heeft, verwijdert het spel die taak en zet het de laatste taak op de vrijgekomen plek. Taken die achteraan stonden, kunnen daardoor een ander slot krijgen. Wijs bij elke taak een Renderer toe om de slotnummers op hun plek te houden.
+Bij `Start` zoekt het spel voor elke taak eenmalig het gedeelde materiaal op dat op de renderer bij `Index` hoort. Heeft een taak geen renderer, dan verwijdert het spel die taak door de laatste taak op de vrijgekomen plek te zetten. Taken verderop in de lijst kunnen daardoor aan een ander slot worden gekoppeld. Wijs aan elke taak een renderer toe om de slotnummers te behouden.
 
-Bij elke `Update` krijgt elke overgebleven taak de waarden uit haar slot. De taak schrijft alleen als er een waarde is veranderd. Voor `Float` telt alleen een verandering in X.
+Bij elke `Update` krijgt elke resterende taak de waarden uit het bijbehorende slot. Een taak schrijft alleen als een waarde is veranderd. Voor `Float` telt uitsluitend het kanaal X mee.
 
-Het spel schrijft naar het gedeelde materiaal van de Renderer en roept `Renderer.materials` daarbij niet aan. Daardoor is er geen aparte materiaalkopie per aangestuurde Renderer. Andere renderers binnen dezelfde content die dat materiaal gebruiken, nemen de wijziging ook over.
+Het spel schrijft rechtstreeks naar het gedeelde materiaal van de renderer. Doordat de aanroep van `Renderer.materials` achterwege blijft, ontstaat er geen aparte kopie per aangestuurde renderer. De wijziging is daardoor ook zichtbaar op andere renderers binnen dezelfde content die dat materiaal gebruiken.
 
-## Zie ook
+:::note[Vooruitblik op public-nightly]
+Sinds build 26961388 (2026-11-27) krijgt niet elke geladen avatar of prop meer een eigen kopie van elk materiaal. Als de experimentele instelling `ExperimentalContentFilterMinimalInstancing` aanstaat, wat standaard het geval is, kopieert het spel een materiaal alleen als het een rendertextuur gebruikt, als de content een Lua- of WASM-script bevat of als het contentfilter van de kijker de shaders vervangt. In alle andere gevallen gebruiken alle geladen exemplaren van dezelfde avatar of prop de gedeelde materiaalasset uit de bundel. Omdat CVR Material Driver naar dat gedeelde materiaal schrijft, kunnen de waarden zichtbaar worden op elk exemplaar van de avatar of prop in de instantie, ook als de Animator van slechts één exemplaar die waarden aanstuurt.
+:::
 
-Zie [CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) en [CVR Global Shader Updater](cvr-global-shader-updater).
+## Verwante onderwerpen [#related]
 
-## Bron
+[CVR Material Updater](cvr-material-updater), [CVR Global Material Property Updater](cvr-global-material-property-updater) en [CVR Global Shader Updater](cvr-global-shader-updater).
 
-`ABI.CCK.Components.CVRMaterialDriver` en `ABI.CCK.Components.CVRMaterialDriverTask` in `Assembly-CSharp.dll`.
+## Bron [#source]
+
+`ABI.CCK.Components.CVRMaterialDriver` en `ABI.CCK.Components.CVRMaterialDriverTask` staan in `Assembly-CSharp.dll`.

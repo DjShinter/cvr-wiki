@@ -1,17 +1,17 @@
 ---
 title: "CVR Texture Property Parser"
-description: "Lukee renderöintitekstuurin yhden pikselin värikanavan, muuntaa arvon halutulle välille ja kirjoittaa sen toisen komponentin ominaisuuteen."
+description: "Muuntaa renderöintitekstuurin pikselistä luetun värikanavan arvon määritetylle välille ja kirjoittaa tuloksen toisen komponentin ominaisuuteen."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
 sourceHash: "b05cec57e3b2"
 ---
 
-CVR Texture Property Parser ohjaa komponenttien arvoja renderöintitekstuurin perusteella. Se lukee pikselin yhden värikanavan, muuntaa arvon väliltä `0`-`1` määrittämällesi välille ja kirjoittaa sen valitsemasi komponentin julkiseen kenttään tai ominaisuuteen. Kukin tehtävä käsittelee yhtä pikseliä ja yhtä kohdetta.
+CVR Texture Property Parser -komponentilla voi ohjata muiden komponenttien arvoja renderöintitekstuurin perusteella. Kukin tehtävä lukee yhden pikselin yhdestä värikanavasta arvon, joka on `0`:n ja `1`:n välillä, ja muuntaa sen tehtävän minimi- ja maksimiarvon rajaamalle välille. Tehtävä kirjoittaa tuloksen yhteen kohteeseen, joksi voi valita minkä tahansa komponentin julkisen kentän tai ominaisuuden.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Sallittu avatareissa, propeissa ja maailmoissa" variant="success" />
 
-Löydät komponentin Add Component -valikosta kohdasta ChilloutVR/Texture Property Parser. Avatareissa ja esineissä se kuuluu poistettavaan `Cameras`-luokkaan, joten katsojan sisältösuodatin voi poistaa sen kameroiden mukana.
+Komponentti on Add Component -valikossa kohdassa ChilloutVR/Texture Property Parser. Avatareissa ja propeissa komponentti kuuluu luokkaan `Cameras`, joten pelaajan sisältösuodatin voi poistaa sen kameroiden mukana.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -20,7 +20,7 @@ Löydät komponentin Add Component -valikosta kohdasta ChilloutVR/Texture Proper
 | `globalTextureName` | `string` | tyhjä | Globaalin tekstuurin nimi. Tekstuurin voi asettaa esimerkiksi [CVR Global Shader Updater](cvr-global-shader-updater). Nimen on viitattava renderöintitekstuuriin. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | tyhjä | Tehtävät, jotka määrittävät luettavat ja kirjoitettavat arvot. |
 
-### Tehtävän kentät
+### Tehtävän kentät [#task-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -34,9 +34,9 @@ Löydät komponentin Add Component -valikosta kohdasta ChilloutVR/Texture Proper
 | `typeIndex` | `int` | `0` | Ominaisuuden tyyppi, jonka peli tunnistaa metodissa `Start`. |
 | `targetIndex` | `int` | `0` | Vektorin tai värin osa, johon arvo kirjoitetaan. |
 
-## Tuetut ominaisuustyypit
+## Tuetut ominaisuustyypit [#supported-property-types]
 
-Ennen kirjoittamista komponentti rajaa kanavan arvon välille `0` ja `1` ja muuntaa sen sitten arvojen `minValue` ja `maxValue` välille. Muunnos sallii myös käänteisen välin. Jos haluat kääntää arvon, aseta `minValue` suuremmaksi kuin `maxValue`.
+Ennen kirjoittamista komponentti rajaa kanavan arvon `0`:n ja `1`:n välille ja muuntaa sen sitten arvojen `minValue` ja `maxValue` määrittämälle välille. Muunnettua arvoa ei enää rajata, joten muunnoksen suunnan voi kääntää asettamalla arvon `minValue` suuremmaksi kuin `maxValue`.
 
 | Tyyppi | `targetIndex` | Kirjoitustapa |
 |--------|---------------|----------------|
@@ -48,22 +48,22 @@ Ennen kirjoittamista komponentti rajaa kanavan arvon välille `0` ja `1` ja muun
 | `Vector4` | Välillä `0` ja `3` | Kirjoittaa X-, Y-, Z- tai W-arvon. |
 | `Color` | Välillä `0` ja `3` | Kirjoittaa R-, G-, B- tai A-arvon. |
 
-:::tip[Animator parameters]
-Jos haluat ohjata Animator-parametreja, valitse tehtävän kohteeksi [CVR Animator Driver](cvr-animator-driver) -komponentin parametri.
+:::tip[Animator-parametrit]
+Ohjaa Animator-parametria valitsemalla tehtävän kohteeksi [CVR Animator Driver](cvr-animator-driver) -komponentin parametri.
 :::
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Kukin tehtävä etsii metodissa `Start` komponentistaan nimellä `propertyName` ensin julkista instanssikenttää ja sitten kirjoitettavaa julkista ominaisuutta. Tehtävä ohitetaan, jos komponentti puuttuu tai jos kohdeobjekti tai komponentti kuuluu prefab-resurssiin, josta ei ole luotu instanssia.
+Metodissa `Start` kukin tehtävä etsii kohdekomponentista nimellä `propertyName` ensin julkista instanssikenttää. Jos kenttää ei löydy, tehtävä etsii samalla nimellä kirjoitettavaa julkista ominaisuutta. Tehtävää ei suoriteta, jos komponentti puuttuu tai jos kohdeobjekti tai komponentti kuuluu prefabiin, josta ei ole luotu instanssia.
 
-Pelin tekstuurijäsennin lukee tekstuurit grafiikkasuorittimelta asynkronisesti (`AsyncGPUReadback`). Yksi lukuoperaatio palvelee kaikkia samaa tekstuuria käyttäviä komponentteja, joten arvot saapuvat yhden tai useamman ruudun viiveellä tekstuurin muuttumisesta. Jos järjestelmä ei tue asynkronista lukua, jäsennin kopioi tekstuurin synkronisesti metodilla `ReadPixels`.
+Pelin tekstuurien lukua hallitseva järjestelmä noutaa tekstuurit grafiikkasuorittimelta asynkronisesti (`AsyncGPUReadback`). Järjestelmä lukee kunkin tekstuurin kerralla kaikille sitä käyttäville CVR Texture Property Parser -komponenteille. Asynkronisen luvun vuoksi arvot päivittyvät aikaisintaan tekstuurin muutosta seuraavassa ruudussa. Jos asynkronista lukua ei tueta, järjestelmä kopioi tekstuurin synkronisesti metodilla `ReadPixels`.
 
-Tilassa `GlobalTexture` jäsennin hakee globaalin tekstuurin uudelleen aina, kun se vaihtuu. Voit vaihtaa tekstuuria ajon aikana kutsumalla metodia `SwapTexture(RenderTexture)`.
+Tilassa `GlobalTexture` peli hakee globaalin tekstuurin uudelleen aina, kun tekstuuri vaihtuu. Vaihda tekstuuria ajon aikana kutsumalla metodia `SwapTexture(RenderTexture)`.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-CVR Texture Property Parseria käytetään yleensä yhdessä [CVR Global Shader Updater](cvr-global-shader-updater)- tai [CVR Animator Driver](cvr-animator-driver) -komponentin kanssa. Katso myös [CVR Global Material Property Updater](cvr-global-material-property-updater).
+CVR Texture Property Parser -komponenttia käytetään yleensä yhdessä [CVR Global Shader Updater](cvr-global-shader-updater)- tai [CVR Animator Driver](cvr-animator-driver) -komponentin kanssa. Aiheeseen liittyy myös [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` ja `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` tiedostossa `Assembly-CSharp.dll`.
+Toteutus koostuu luokista `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` ja `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` kokoonpanossa `Assembly-CSharp.dll`.

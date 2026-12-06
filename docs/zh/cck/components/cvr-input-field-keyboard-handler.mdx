@@ -1,42 +1,42 @@
 ---
-title: "CVR Input Field Keyboard Handler（输入框键盘处理器）"
-description: "控制玩家点击世界中的 Input Field 或 TMP Input Field 时是否打开 CVR 内置键盘。"
+title: "CVR Input Field Keyboard Handler"
+description: "设置点击世界中的 Input Field 或 TMP Input Field 时是否打开 CVR 内置键盘。"
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-将此组件与世界中的 `InputField` 或 `TMP_InputField` 放在同一个对象上，就可以指定点击输入框时的行为。你可以打开 ChilloutVR 的屏幕键盘，也可以跳过屏幕键盘，让玩家直接在输入框中打字。
+将 CVR Input Field Keyboard Handler 添加到世界中带有 `InputField` 或 `TMP_InputField` 的游戏对象上，即可设置玩家点击输入框时是打开 ChilloutVR 的屏幕键盘，还是直接在输入框内输入。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |----------------|----------------|----------------|-------------|
-| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 决定点击输入框时是否打开内置键盘。 |
+| `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | 设置点击输入框时是否打开内置键盘。 |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | 值 | 运行方式 |
 |----------------|-----------|
-| `OpenKeyboard` | 点击输入框后，ChilloutVR 键盘会打开，并带入输入框的当前文本。在键盘上确认后，结果会写回输入框。 |
-| `Disabled` | 点击后直接编辑输入框。此时光标解锁，游戏的移动、快捷键等键盘操作被锁定，按键会交给输入框处理。结束编辑（`onEndEdit`）后，光标和游戏键盘输入恢复原状。 |
+| `OpenKeyboard` | 点击输入框时，ChilloutVR 会打开屏幕键盘并载入输入框中的现有文本。确认后，游戏会将编辑结果写回输入框。 |
+| `Disabled` | 点击后可直接编辑输入框，游戏会解锁光标并暂停响应移动、快捷键等键盘操作，让输入框接收按键。编辑结束（`onEndEdit`）后，游戏会恢复原先的光标和键盘输入状态。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-此组件仅响应直接点中自身所在 GameObject 的鼠标左键点击。
+组件只响应鼠标左键，且点击必须落在组件所在的游戏对象上。
 
-组件在 `Start` 时会把输入框的 Multi Line Newline 设置改为 Multi Line Submit，使 Enter 键提交输入内容。TMP 和旧版输入框都会执行这一转换。
+组件在 `Start` 时会将设为 Multi Line Newline 的输入框改为 Multi Line Submit，使 Enter 键由插入换行符改为提交内容。TMP 和旧版输入框均适用这一转换。
 
-在 `OpenKeyboard` 模式下，键盘会接收输入框的文本、多行标记和字符数上限。占位对象为旧版 `Text` 时，键盘还会接收占位文本。键盘打开后，输入框会取消选中。
+在 `OpenKeyboard` 模式下，屏幕键盘会接收输入框的文本、多行标记和字符数上限，占位内容由旧版 `Text` 提供时也会接收占位文本。屏幕键盘一打开，游戏就会取消选中输入框。
 
-如果同一个 GameObject 上同时有两种输入框，优先使用 `TMP_InputField`。无论使用哪种，都必须处于激活且启用的状态。
+同一游戏对象上有两种输入框时，组件优先使用 `TMP_InputField`。无论是哪种输入框，都必须处于激活且启用的状态。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Canvas Wrapper](cvr-canvas-wrapper) 和 [CVR Interactable](cvr-interactable)。
+另见 [CVR Canvas Wrapper](cvr-canvas-wrapper) 和 [CVR Interactable](cvr-interactable)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` 位于 `Assembly-CSharp.dll`。
+组件类型 `ABI.CCK.Components.CVRInputFieldKeyboardHandler` 定义在 `Assembly-CSharp.dll` 中。

@@ -1,11 +1,11 @@
 ---
-title: "Paglunsad sa Manlalaro Gamit ang Thumbs Up"
-description: "Ilunsad ang lokal na manlalaro paitaas kapag naka-thumbs up ang dalawang kamay niya."
+title: "Pagtulak paitaas gamit ang thumbs up"
+description: "Itinutulak ng script paitaas ang lokal na manlalaro kapag parehong naka-thumbs up ang dalawang kamay."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Inilulunsad ng script na ito ang lokal na manlalaro paitaas kapag naka-thumbs up ang dalawang kamay niya (galaw ng kamay na may value na `2`). Lagi itong gumagana bilang world script. Sa avatar o prop, gumagana lang ang `AddForce` kung pinapayagan ang flight sa world at pinapayagan din ito ng mga setting ng manlalaro para sa paggalaw. Tingnan ang paliwanag sa [PlayerAPI](../api/player-api#who-can-call-what).
+Itinutulak ng script paitaas ang lokal na manlalaro kapag sabay na naka-thumbs up ang dalawang kamay (galaw ng kamay na may value na `2`). Palaging gumagana ang script sa world. Sa avatar o prop, may epekto lamang ang `AddForce` kung pinapayagan ng world ang flight at pinahihintulutan ng mga setting sa paggalaw ng manlalaro ang pagtulak, gaya ng nakasaad sa [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

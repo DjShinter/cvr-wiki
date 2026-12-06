@@ -1,16 +1,18 @@
 ---
 title: Unity 事件重新绑定
-description: 介绍 CCK 如何在构建时改写 Unity 的持久化监听器，让 UI 按钮、开关和滑动条能够调用 WASM 脚本行为上的方法。
+description: CCK 在构建时改写 Unity 事件的持久化调用，使 UI 按钮、开关和滑动条能够调用 WASM 脚本行为中的方法。
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-在 Inspector（检视面板）里把按钮连到脚本时，Unity 的 `UnityEvent`（如 `Button.onClick`、`Slider.onValueChanged` 和 CCK 触发器所用的事件）会把这项配置保存为「持久化调用」，也就是指向特定 `Object` 和方法名的序列化数据。CCK 在构建时会替换每个 `WasmBehaviour`，也会改写以它为目标的所有持久化调用。目标会改为替换后的 `WasmRuntimeBehaviour`，调用的方法则换成一组固定的跳板方法之一，由它按方法名将调用分发到 WASM 模块。
+在 Inspector 窗口中将按钮绑定到脚本方法时，Unity 会将 `UnityEvent` 的监听器配置（例如 `Button.onClick`、`Slider.onValueChanged` 和 CCK 触发器使用的配置）保存为持久化调用，也就是记录目标 `Object` 和方法名的序列化数据。
 
-## 改写映射表
+CCK 在构建时会替换每个 `WasmBehaviour`，同时改写所有指向这些脚本行为的持久化调用。改写后的调用以对应的 `WasmRuntimeBehaviour` 为目标，改用一组预设跳板方法中的一个，按原方法名将调用分发到 WASM 模块。
 
-构建处理器按 `WasmBuildProcessor.RewireMap` 中的映射改写调用。
+## 调用改写映射 [#the-rewrite-map]
+
+构建处理器根据 `WasmBuildProcessor.RewireMap` 选择相应的写入方法和触发方法。
 
 | 原实参类型（`m_Mode`） | 写入方法 | 触发方法 | 序列化实参字段 |
 | --- | --- | --- | --- |
@@ -20,42 +22,42 @@ sourceHash: "7343b063ca07"
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-`m_Mode` 的取值来自 Unity 的 `PersistentListenerMode` 枚举。
+`m_Mode` 对应 Unity 的 `PersistentListenerMode` 枚举，具体改写方式取决于枚举值。
 
 | 值 | 名称 | 改写方式 |
 | --- | --- | --- |
-| 0 | EventDefined | 使用事件的泛型实参类型，改为对应的写入方法和触发方法。事件不带实参时，改为无实参的 `TriggerScriptEvent`。 |
-| 1 | Void | 无实参，改为一次 `TriggerScriptEvent("MethodName")` 调用。 |
-| 2 | Object | 改为 `set__InternalEventObjectArg` 和 `TriggerScriptEventObject`。 |
-| 3 | Int | 改为 `set__InternalEventIntArg` 和 `TriggerScriptEventInt`。 |
-| 4 | Float | 改为 `set__InternalEventFloatArg` 和 `TriggerScriptEventFloat`。 |
-| 5 | String | 改为 `set__InternalEventStringArg` 和 `TriggerScriptEventString`。 |
-| 6 | Bool | 改为 `set__InternalEventBoolArg` 和 `TriggerScriptEventBool`。 |
+| 0 | EventDefined | 按事件泛型参数所指定的类型选择对应的写入方法和触发方法。事件不传值时，只改写为 `TriggerScriptEvent` 调用。 |
+| 1 | Void | 目标方法不接收实参，只需调用一次 `TriggerScriptEvent("MethodName")`。 |
+| 2 | Object | 依次调用 `set__InternalEventObjectArg`、`TriggerScriptEventObject`。 |
+| 3 | Int | 依次调用 `set__InternalEventIntArg`、`TriggerScriptEventInt`。 |
+| 4 | Float | 依次调用 `set__InternalEventFloatArg`、`TriggerScriptEventFloat`。 |
+| 5 | String | 依次调用 `set__InternalEventStringArg`、`TriggerScriptEventString`。 |
+| 6 | Bool | 依次调用 `set__InternalEventBoolArg`、`TriggerScriptEventBool`。 |
 
-## 依次写入实参和触发调用
+## 实参写入与调用触发 [#the-two-call-pattern]
 
-只要事件模式带有实参，构建处理器就会把原本的一次序列化调用展开为两次连续调用。
+只要调用模式带有实参，构建处理器就会将原先序列化的一次调用改写为两次连续调用。
 
-1. 写入方法 `set__InternalEventXxxArg(value)` 把固定实参或事件传入的实参存到运行时行为上。
-2. 触发方法 `TriggerScriptEventXxx("MethodName")` 把调用分发到 WASM 模块，由模块取出刚存下的实参并调用相应方法。
+1. 调用写入方法 `set__InternalEventXxxArg(value)`，将固定实参或事件传入的实参保存在运行时行为中。
+2. 调用触发方法 `TriggerScriptEventXxx("MethodName")`，将调用分发到 WASM 模块，由模块取出已保存的实参并传给目标方法。
 
-写入调用的模式值（2 至 6）表示原实参的类型。触发调用一律使用模式 `5`（String），因为它的序列化实参是方法名字符串。
+写入方法的调用模式用 2 至 6 表示原实参的类型，而触发方法的序列化实参是方法名字符串，因此一律使用模式 `5`（String）。
 
-## 固定实参与事件传入的实参
+## 固定实参与事件传入的实参 [#hardcoded-vs-event-defined-arguments]
 
-固定实参直接保存在序列化的持久化调用中。例如，你在 Inspector 里为整数事件填入 `42`，此时 `isHardcoded = true`，写入方法收到的就是这个预先保存的值。
+固定实参会随持久化调用一并序列化。例如，在 Inspector 窗口中为整数事件填入 `42` 后，`isHardcoded = true`，写入方法收到的就是预先保存的这个值。
 
-事件也可以在运行时传入实参，例如 `Slider.onValueChanged(float)` 会传入滑动条的当前值。此时 `isHardcoded = false`，构建时会将写入方法的实参字段清零，运行时再填入实际值。
+事件传入的实参在触发时才确定，例如 `Slider.onValueChanged(float)` 会传入滑动条的当前值。这种情况下，`isHardcoded = false`，CCK 在构建时将写入方法的实参字段置零，实际值由运行时填入。
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-改写后的每个调用都会将此字段设为 `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`，也就是宿主侧运行时行为类型的程序集限定名。这样，即使原来的 MonoScript 已被替换，Unity 也能在运行时通过反射找到对应的方法。
+改写时，CCK 会将每个调用的这一字段设为 `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`，即宿主侧运行时行为类型的程序集限定名。这样，即使原来的 MonoScript 已不存在，Unity 也能在运行时通过反射找到对应的方法。
 
-## 必须加上 `[ExternallyVisible]`
+## `[ExternallyVisible]` 使用要求 [#externallyvisible-is-required]
 
-`WasmScripting.ExternallyVisibleAttribute`（`WasmScripting.ExternallyVisibleAttribute`）标记可从 WASM 模块外部调用的方法。宿主通过 `TriggerScriptEvent(methodName)` 发起这类调用。从 Preview.11-WASM 开始，宿主只能通过这条路径按名称调用方法。
+`WasmScripting.ExternallyVisibleAttribute` 用于标记可从 WASM 模块外部调用的方法。带有 `WasmScripting.ExternallyVisibleAttribute` 的方法可由宿主通过 `TriggerScriptEvent(methodName)` 调用，自 Preview.11-WASM 起，这也是宿主按名称调用方法的唯一途径。
 
-因此，你接到 UnityEvent 持久化监听器上的每个方法都必须是 `public`，并带有 `[ExternallyVisible]`。常见例子有 Button.onClick、Toggle.onValueChanged、Slider.onValueChanged、动画事件和 CVRInteractable。
+因此，绑定给 UnityEvent 持久化监听器的方法都必须声明为 `public` 并加上 `[ExternallyVisible]`，例如由 Button.onClick、Toggle.onValueChanged、Slider.onValueChanged、动画事件或 CVRInteractable 调用的方法。
 
 ```csharp
 using WasmScripting;
@@ -67,23 +69,23 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### 哪些方法需要加特性
+### 需要此特性的方法 [#what-needs-the-attribute]
 
-持久化 UnityEvent 监听器引用的方法都需要加，即使监听器不带实参，例如 `UnityEngine.UI.Button.onClick`。凡是由宿主按名称调用的方法也一样，包括 `CVRInteractable` 的方法调用、经 `TriggerScriptEvent` 转发的 `CVRPointer` 事件以及动画事件回调。
+只要方法由 UnityEvent 持久化监听器引用，即使监听器不传实参（例如 `UnityEngine.UI.Button.onClick`），该方法也需要此特性。宿主按名称调用的其他方法同样需要此特性，包括 `CVRInteractable` 调用的方法、经 `TriggerScriptEvent` 转发的 `CVRPointer` 事件处理方法，以及动画事件回调。
 
-### 哪些方法可以省略
+### 无需此特性的方法 [#what-doesnt]
 
-Unity 生命周期方法（`Start`、`Update`、`LateUpdate`、`FixedUpdate`、`OnEnable`、`OnDisable`、`OnDestroy` 以及 `OnTrigger*`／`OnCollision*` 系列）由 `WasmBuildProcessor.ScanForUnityEvents` 按枚举值的名称查找。游戏事件（`OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、`OnPropSpawned/Despawned`、`OnPlayerTriggerEnter/Stay/Exit`、`OnPlayerCollisionEnter/Stay/Exit`、`OnPropTrigger*`、`OnPropCollision*`、`OnPortalCreated/Destroyed`、`OnInstanceOwnerChange`、`OnInputReady`、`OnWorldPermissionsChanged`）也由 `ScanForGameEvents` 用相同方式查找。`OnInstanceOwnerChange` 同样会被识别，但当前游戏版本的 `Networking.GetInstanceOwner()` 无法返回实际的玩家。需要选出权威端时，请参照[网络通信](networking.md#authority-patterns)中的做法。
+Unity 生命周期方法（`Start`、`Update`、`LateUpdate`、`FixedUpdate`、`OnEnable`、`OnDisable`、`OnDestroy`，以及 `OnTrigger*` 和 `OnCollision*` 系列）无需此特性，因为 `WasmBuildProcessor.ScanForUnityEvents` 会按枚举成员的名称查找这些方法。游戏事件（`OnPlayerJoined`、`OnPlayerLeft`、`OnPlayerRespawned`、`OnPropSpawned/Despawned`、`OnPlayerTriggerEnter/Stay/Exit`、`OnPlayerCollisionEnter/Stay/Exit`、`OnPropTrigger*`、`OnPropCollision*`、`OnPortalCreated/Destroyed`、`OnInstanceOwnerChange`、`OnInputReady`、`OnWorldPermissionsChanged`）则由 `ScanForGameEvents` 以同样的方式识别。`OnInstanceOwnerChange` 也在识别范围内，但当前游戏版本的 `Networking.GetInstanceOwner()` 不会返回实际玩家，因此不能依赖实例所有者来确定权威端，可采用[网络通信](networking.md#authority-patterns)中适用的方案。
 
-订阅委托时也可以省略该特性，例如 `Networking.OnReceiveMessage += HandleMessage`。宿主通过委托指针调用处理方法，省去了按名称查找这一步。同一虚拟机里的脚本行为也可直接互相调用（`other.RunMethod()`），这类普通 C# 调用全程在模块内完成。
+通过委托订阅事件时（例如 `Networking.OnReceiveMessage += HandleMessage`），宿主会通过委托指针直接调用处理方法，分发器无需按名称查找，因此也可省略此特性。同一虚拟机中脚本行为之间的直接调用（`other.RunMethod()`）同样无需此特性，因为这类普通 C# 调用不会跨越模块与宿主的边界。
 
-### 漏加特性时的表现
+### 缺少特性时的运行表现 [#failure-mode]
 
-如果 UnityEvent 指向的方法漏加了特性，Unity 编辑器和 CCK 构建都不会报错。重新绑定仍会把监听器换成 `TriggerScriptEvent("YourMethod")`，但 CCK 工具链生成的模块内事件分发器缺少该方法名对应的条目，运行时会静默跳过调用。Inspector 里看起来已经连好的按钮，按下去却不会执行你的代码。
+UnityEvent 指向的方法即使缺少此特性，编辑器和构建过程也都不会报错。CCK 仍会将监听器改写为 `TriggerScriptEvent("YourMethod")`，但工具链生成的模块内事件分发器没有该方法名对应的条目，运行时会直接跳过调用。因此，按钮在 Inspector 窗口中看似已正确绑定，点击后却不会执行对应的脚本方法。
 
-## 支持的方法签名
+## 支持的方法签名 [#supported-signatures]
 
-重新绑定只支持最多带一个参数的方法。
+只有参数数量不超过一个的方法才能重新绑定。
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,39 +99,39 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unity 的持久化调用本身就只支持最多一个参数。要调用带多个参数的方法，请先用单参数处理方法接收数据，再在其中调用目标方法。
+Unity 的持久化调用本身无法绑定多参数方法，因此需要用只接收一个参数的处理方法封装调用，将所需数据放在这个参数中。
 
-## 在构建流程中的位置
+## 构建流程中的重新绑定 [#integration-in-the-build-flow]
 
-`WasmBuildProcessor.BuildScripts` 分三步执行，重新绑定在最后一步。
+`WasmBuildProcessor.BuildScripts` 分三步处理，Unity 事件的重新绑定在最后一步完成。
 
-1. 将 `WasmBehaviour` 替换为 `WasmRuntimeBehaviour`，并记下替换前后的实例 ID 对应关系。
-2. `RemapWasmBehaviourReferences(...)` 将所有指向旧脚本行为的序列化对象引用改为指向新的运行时行为。
-3. `RewireUnityEvents(...)` 递归扫描每个组件中类型为 `PersistentCall` 的 `SerializedProperty` 条目，找出目标实例 ID 已被替换的调用，再按上表改写。
+1. 将 `WasmBehaviour` 替换为 `WasmRuntimeBehaviour`，并记录新旧实例 ID 的对应关系。
+2. 调用 `RemapWasmBehaviourReferences(...)`，让原先指向旧脚本行为的所有序列化对象引用改为指向新的运行时行为。
+3. 调用 `RewireUnityEvents(...)`，递归检查每个组件中类型为 `PersistentCall` 的 `SerializedProperty` 条目，找出仍以被替换实例的 ID 为目标的调用，再按上表改写。
 
-## 调试日志
+## 调试日志 [#debug-logging]
 
-构建处理器会为每次改写输出日志，例如下面这两行。
+构建处理器会逐一记录改写结果，日志格式如下。
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-如果你怀疑某个持久化调用没有被改写，可以在 CCK 构建完成后到 Unity Console 里找对应的日志。
+如需确认某个持久化调用是否已改写，可在 CCK 构建完成后到 Unity 的 Console 窗口查找对应的日志。
 
-## 要避开的用法
+## 不支持的绑定方式 [#what-to-avoid]
 
-用 `UnityEvent.AddListener(lambda)` 动态注册的监听器只存在于 C# 运行时，WASM 运行时行为没有对应机制。请在 Inspector 中配置持久化调用，或在模块内自己实现事件分发。UI 调用要能重新绑定，方法最多只能有一个参数，参数类型也必须在改写表中。改写只支持表中 Unity 能序列化的基本类型和 `Object`，因此自定义结构体等无法用于这种调用。
+通过 `UnityEvent.AddListener(lambda)` 动态注册的监听器只存在于 C# 运行时，不属于持久化调用，WASM 运行时行为也没有对应机制。需要绑定事件时，可在 Inspector 窗口中配置持久化调用，或在 WASM 模块内自行实现事件分发。UI 调用多参数方法，或传入自定义结构体等无法序列化的实参时，CCK 无法重新绑定，因为改写表只涵盖上表所列的 Unity 可序列化基本类型和 `Object`。
 
-## 源码参考
+## 源码参考 [#source]
 
 | 类型 | 用途 |
 | --- | --- |
-| `WasmBuildProcessor` | 包含 `RewireUnityEvents`、`RecursiveRewire`、`RewireCall`、`RewireVoidTarget`、`RewireEventDefinedTarget`，以及将各模式映射到对应写入方法和触发方法的 `RewireMap` 字典。 |
-| `WasmRuntimeBehaviour` | 提供重新绑定所指向的 `_InternalEventXxxArg` 写入方法和 `TriggerScriptEvent`／`TriggerScriptEvent{String,Int,Float,Bool,Object}` 跳板方法。 |
-| `WasmScripting.ExternallyVisibleAttribute` | 模块内的事件分发器按此特性识别可由宿主调用的方法。 |
+| `WasmBuildProcessor` | 提供 `RewireUnityEvents`、`RecursiveRewire`、`RewireCall`、`RewireVoidTarget`、`RewireEventDefinedTarget`，并通过 `RewireMap` 字典将各模式映射到对应的写入方法和触发方法。 |
+| `WasmRuntimeBehaviour` | 提供改写后调用的 `_InternalEventXxxArg` 写入方法，以及 `TriggerScriptEvent` 和 `TriggerScriptEvent{String,Int,Float,Bool,Object}` 跳板方法。 |
+| `WasmScripting.ExternallyVisibleAttribute` | 供模块内的事件分发器识别宿主可调用的方法。 |
 
-## 相关文档
+## 相关文档 [#related]
 
-[事件](events.md)列出了构建处理器通过另一套机制扫描的 Unity 事件和游戏事件。[运行时生命周期](runtime-lifecycle.md)介绍接收这些调用的 `scripting_call_trigger_script_event*` 导出项，[编写 WASM 脚本](authoring.md)则列出了脚本行为推荐使用的方法签名。
+[事件](events.md)列出了构建处理器另行扫描的 Unity 事件和游戏事件。[运行时生命周期](runtime-lifecycle.md)说明 `scripting_call_trigger_script_event*` 导出项如何接收改写后的调用，[编写 WASM 脚本](authoring.md)则列出了脚本行为推荐使用的方法签名。

@@ -1,16 +1,16 @@
 ---
 title: Maailman käyttöoikeudet
-description: Lisäoikeudet, joita CVR-maailman skripti voi pyytää käyttäjältä esimerkiksi käyttäjätunnisteeseen, tiedostotallennustilaan, tallennuskiintiöön ja HTTP-verkkotunnuksiin.
+description: CVR-maailmaskripti voi pyytää käyttäjältä lisäoikeuksia esimerkiksi käyttäjätunnisteen lukemiseen, tiedostotallennukseen ja sen kiintiöön sekä HTTP-verkkotunnusten käyttöön.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Jotkin maailman skriptin toiminnot edellyttävät käyttäjän suostumusta. Skripti voi pyytää kutsulla `WorldPermissions.Request(...)` oikeutta lukea todellisen käyttäjätunnisteen, käyttää tietyn kokoista tiedostotallennustilaa, lukea raakatiedostoja tai käyttää luettelossa mainittuja HTTPS-verkkotunnuksia. Käyttäjä tarkistaa pyynnön käyttöoikeussivulla. Päätökset tallennetaan maailmakohtaisesti tiedostoon `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` paikallisen sovellusdatan kansioon. Rajapinta kuuluu vain maailman linkittäjään, joten esineet ja avatarit eivät voi käyttää sitä.
+Maailmaskripti tarvitsee joihinkin toimintoihin käyttäjän suostumuksen. Skripti voi pyytää kutsulla `WorldPermissions.Request(...)` oikeutta lukea todellinen käyttäjätunniste, käyttää tiedostotallennusta määrätyn kiintiön rajoissa, lukea raakatiedostoja tai käyttää pyynnössä lueteltuja HTTPS-verkkotunnuksia. Käyttäjä käy pyynnön läpi käyttöoikeussivulla, ja peli tallentaa päätökset kullekin maailmalle erikseen paikallisten sovellustietojen kansioon tiedostoon `ChilloutVR/WorldData/{worldId}/WasmPermissions.json`. Rajapinta on sidottu vain maailman linkittäjässä, joten sitä ei voi käyttää propeissa eikä avatareissa.
 
-## Käyttöoikeusjoukko
+## Käyttöoikeusjoukko [#the-permission-set]
 
-Vierasmoduulissa käyttöoikeusjoukon tyyppi on `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`) ja isännässä `WasmWorldPermissions`.
+Vierasmoduuli kuvaa käyttöoikeusjoukon tyypillä `WasmScripting.WorldPermissions`. Isäntä käsittelee `WasmScripting.WorldPermissions`-tyypillä pyydettyjä oikeuksia omassa `WasmWorldPermissions`-tyypissään.
 
 | Kenttä | Vierasmoduulin oletusarvo | Vaikutus |
 | --- | --- | --- |
@@ -21,22 +21,22 @@ Vierasmoduulissa käyttöoikeusjoukon tyyppi on `WasmScripting.WorldPermissions`
 | `HttpApiAllowed` | `false` | Arvo tallennetaan ja välitetään virtuaalikoneille. Tässä koontiversiossa ei ole HTTP-isäntäsidontaa. |
 | `HttpAllowedDomains` | tyhjä | Jokaisen merkinnän on alettava merkkijonolla `https://`. Muussa tapauksessa pyyntö aiheuttaa poikkeuksen, jonka viesti on "only https protocol is allowed in http api". |
 
-Yllä olevat oletusarvot koskevat vierasmoduulia. Jos maailmalle ei ole tallennettua tiedostoa, isäntä käyttää uutta `WasmWorldPermissions`-instanssia. Kaikki sen liput ovat pois käytöstä ja tallennuskiintiö on 0, kunnes käyttäjä ottaa pyydetyt asetukset käyttöön.
+Taulukon oletusarvot kuuluvat vierasmoduulille. Jos maailmalla ei vielä ole tallennettua käyttöoikeustiedostoa, isäntä luo uuden `WasmWorldPermissions`-instanssin, jossa kaikki liput ovat poissa käytöstä ja tallennuskiintiö on nolla, kunnes käyttäjä ottaa pyynnön asetukset käyttöön.
 
-## Pyynnön käsittely
+## Käyttöoikeuspyynnön käsittely [#request-flow]
 
-1. Maailman lataus. Kun käyttäjän luomasta maailmasta saadaan tapahtuma `CVRGameEventSystem.World.OnWorldLoad`, `WorldPermissionsManager` lataa tiedoston `WasmPermissions.json` tai käyttää tyhjää oletusjoukkoa. Se laukaisee tapahtuman `OnPermissionsChanged` ja nollaa istuntokohtaisen lipun, joka kertoo, onko pyyntö jo näytetty. Nykyinen tila välitetään niille maailman virtuaalikoneille, jotka määrittelevät metodin `OnWorldPermissionsChanged`.
-2. Pyyntö. Skripti kutsuu metodia `WorldPermissions.Request(permissions)`. Kutsu vastaa moduulin `CVR` isäntäfunktiota `WorldPermissions_fn_Request_1(structPtr)`, johon on sidonta vain maailman linkittäjässä. Funktio lukee tietuerakenteen `WorldPermissionsMarshalStruct` vierasmoduulin muistista ja muuntaa sen isännän muotoon.
-3. Vertailu. `RequestNewPermissions` avaa sivun vain, jos istunnon aikana ei ole vielä näytetty pyyntöä ja pyydetty käyttöoikeusjoukko poikkeaa nykyisestä (`IsContentsSame`). Maailma voi siis näyttää enintään yhden pyynnön kutakin latauskertaa kohti.
-4. Tarkistus. `WasmPermissionsPage` näyttää kytkimen jokaiselle lipulle, tallennuskiintiön liukusäätimen, pyydetyt verkkotunnukset vain luettavana tekstinä, tallennuskansion avaavan painikkeen sekä Apply-painikkeen.
-5. Tallennus. Kun käyttäjä painaa Apply, `AcceptPermissions` kirjoittaa tiedoston `WasmPermissions.json`. Jos tallennus koskee nykyistä maailmaa, se laukaisee tapahtuman `OnPermissionsChanged` ja korvaa arvon `CurrentPermissions`.
-6. Välitys. Virtuaalikone kutsuu vierasmoduulin vientiä `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Vierasmoduuli välittää tapahtuman jokaiselle käyttäytymiskomponentille, joka määrittelee metodin `OnWorldPermissionsChanged`. Vain maailman virtuaalikoneet tilaavat tapahtuman.
+1. Kun `CVRGameEventSystem.World.OnWorldLoad` laukeaa käyttäjän luoman maailman latautuessa, `WorldPermissionsManager` lukee käyttöoikeudet tiedostosta `WasmPermissions.json` tai ottaa käyttöön tyhjän oletusjoukon, jos tiedostoa ei ole. Se laukaisee `OnPermissionsChanged`-tapahtuman ja nollaa lipun, jolla seurataan, onko istunnossa jo näytetty pyyntö. Nykyinen tila välitetään niille maailman virtuaalikoneille, jotka määrittelevät metodin `OnWorldPermissionsChanged`.
+2. Kun skripti tekee kutsun `WorldPermissions.Request(permissions)`, kutsu ohjautuu moduuliin `CVR`, jonka isäntäfunktio `WorldPermissions_fn_Request_1(structPtr)` on sidottu vain maailman linkittäjässä. Funktio lukee vierasmoduulin muistista `WorldPermissionsMarshalStruct`-tietuerakenteen ja muuntaa sen isännän käyttämään muotoon.
+3. `RequestNewPermissions` avaa käyttöoikeussivun vain, jos käyttäjälle ei ole vielä näytetty pyyntöä tässä istunnossa ja pyydetyt oikeudet eroavat nykyisistä (`IsContentsSame`). Yhdellä maailman latauskerralla voidaan siksi näyttää enintään yksi pyyntö.
+4. Käyttäjä tarkistaa pyynnön `WasmPermissionsPage`-sivulla, jossa kullekin lipulle on oma kytkin ja tallennuskiintiölle liukusäädin. Pyydetyt verkkotunnukset esitetään tekstinä, jota ei voi muokata. Sivulla on myös tallennuskansion avaava painike sekä Apply-painike.
+5. Kun käyttäjä valitsee Apply, `AcceptPermissions` tallentaa päätöksen tiedostoon `WasmPermissions.json`. Jos päätös koskee parhaillaan ladattua maailmaa, metodi laukaisee `OnPermissionsChanged`-tapahtuman ja vaihtaa `CurrentPermissions`-arvoksi tallennetun käyttöoikeusjoukon.
+6. Virtuaalikone kutsuu vierasmoduulin vientiä `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, minkä jälkeen vierasmoduuli välittää tapahtuman kaikille käyttäytymiskomponenteille, joissa on määritelty `OnWorldPermissionsChanged`. Tapahtuman tilaavat vain maailman virtuaalikoneet.
 
-## Tallennuskiintiön liukusäädin
+## Tallennuskiintiön liukusäädin [#storage-slider]
 
-Sivun `WasmPermissionsPage` liukusäätimessä on 46 kiinteää arvoa yhdestä kilotavusta 16 gigatavuun (`17179869184` tavua).
+`WasmPermissionsPage`-sivun liukusäädin asettuu johonkin 46 kiinteästä arvosta, joista pienin on yksi kilotavu ja suurin 16 gigatavua (`17179869184` tavua).
 
-## Tiedostot levyllä
+## Tiedostojen sijainti levyllä [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +44,15 @@ Sivun `WasmPermissionsPage` liukusäätimessä on 46 kiinteää arvoa yhdestä k
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` on julkaistun maailman tunniste. Tallennusrakenne kuvataan sivulla [Tiedostotallennustila](file-storage.md).
+Polussa `{worldId}` tarkoittaa julkaistun maailman tunnistetta. Kansiorakenne kuvataan tarkemmin [tiedostotallennuksen ohjeessa](file-storage.md).
 
-## Suhde käyttöoikeustarkistuksiin
+## Maailman käyttöoikeudet ja muut tarkistukset [#relation-to-access-checks]
 
-Maailman käyttöoikeudet täydentävät [Käyttöoikeudet-sivulla](permissions.md) kuvattua jakoa eri linkittäjiin sekä omistajuus- ja käyttöaluetarkistuksia. Näillä oikeuksilla ei voi antaa esineelle tai avatarille tiedostotallennustilaa, koska esineen linkittäjässä ei ole `FileStorage`-funktioita.
+Maailman käyttöoikeudet täydentävät [pääsynhallinnan ohjeessa](permissions.md) kuvattuja omistajuus- ja käyttöaluetarkistuksia sekä jakoa maailman ja propin linkittäjään. Käyttöoikeuksilla ei voi ottaa tiedostotallennusta käyttöön propissa tai avatarissa, sillä propin linkittäjässä ei ole lainkaan `FileStorage`-funktioita.
 
-## Nykyisen tilan lukeminen
+## Nykyisen tilan lukeminen [#reading-the-current-state]
 
-Vierasmoduulin rajapinnasta voit lukea nykyisen käyttöoikeusjoukon ominaisuudesta `WorldPermissions.CurrentPermissions`. Lähetä pyyntö yleensä kerran ja käsittele muutokset metodissa `OnWorldPermissionsChanged`. Metodia kutsutaan myös kerran latauksen yhteydessä, jolloin voit lukea tallennetun tilan.
+Vierasmoduulin rajapinnassa voimassa oleva käyttöoikeusjoukko on luettavissa ominaisuudesta `WorldPermissions.CurrentPermissions`. Lähetä pyyntö tavallisesti vain kerran ja käsittele oikeuksien muutokset metodissa `OnWorldPermissionsChanged`, jota kutsutaan myös kerran maailman latautuessa tallennetun tilan välittämiseksi.
 
 ```csharp
 using WasmScripting;
@@ -77,7 +77,7 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Lähde
+## Lähdekoodin tyypit [#source]
 
 | Tyyppi | Tehtävä |
 |------|------|
@@ -88,6 +88,6 @@ public partial class SaveSystem : WasmBehaviour
 | `WasmPermissionsPage` | Käyttöliittymä ja liukusäätimen arvoasteikko. |
 | `WasmScripting.WorldPermissions` | Vierasmoduulin rajapinta. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Käyttöoikeudet](permissions.md) kuvaa aina tehtävät tarkistukset, ja [Tiedostotallennustila](file-storage.md) esittelee rajapinnan, jonka nämä käyttöoikeudet avaavat. Instanssin sisäinen [verkkoliikenne](networking.md) toimii ilman maailman käyttöoikeuksia.
+[Käyttöoikeuksien ja pääsynhallinnan ohjeessa](permissions.md) kuvataan tarkistukset, jotka pätevät aina. [Tiedostotallennuksen ohjeessa](file-storage.md) esitellään rajapinta, jonka maailman käyttöoikeuksilla voi ottaa käyttöön. Instanssin sisäiseen [verkkoliikenteeseen](networking.md) ei tarvita maailman käyttöoikeuksia.

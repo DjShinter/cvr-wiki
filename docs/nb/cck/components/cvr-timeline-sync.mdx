@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "Tom, eldre komponent for synkronisering av tidslinjer. Den er skjult i CCK, og spillet fjerner den."
+description: "Eldre, tom komponent for tidslinjesynkronisering som CCK skjuler og spillet fjerner ved innlasting."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-CVR Timeline Sync er en tom komponent som CCK beholder for at gamle scener fortsatt skal kunne lastes inn. Den har ingen funksjon, og spillet fjerner den når innholdet lastes inn.
+CCK beholder den tomme CVR Timeline Sync-komponenten slik at eldre scener fortsatt kan lastes inn. Komponenten gjør ingenting, og spillet fjerner den når det laster inn innhold.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tillatelseslisten" variant="caution" />
 
-## Status
+## Status [#status]
 
-Klassen i CCK har ingen felt og er registrert med `[AddComponentMenu("")]`, så den vises ikke i menyen Add Component. Den er heller ikke merket med `Deprecated`. I spillet har klassen bare en tom `Start`-metode. Siden innholdsfilteret mangler en regel for komponenten, fjernes den ved innlasting.
+Klassen i CCK har ingen felt. CCK registrerer den med `[AddComponentMenu("")]` og skjuler den dermed i menyen Add Component selv om den ikke er merket med `Deprecated`. Spillversjonen av klassen inneholder bare en tom `Start`-metode, og spillet fjerner komponenten ved innlasting fordi innholdsfilteret mangler en regel for den.
 
-Bruk [CVR Object Sync](cvr-object-sync) eller et skript hvis du vil synkronisere tilstand.
+Hvis du vil synkronisere tilstand, kan du bruke [CVR Object Sync](cvr-object-sync) eller et skript.
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` i `Assembly-CSharp.dll`.
+Typen er `ABI.CCK.Components.CVRTimelineSync` i `Assembly-CSharp.dll`.

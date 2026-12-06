@@ -1,49 +1,49 @@
 ---
 title: "CVR Blitter"
-description: "Kjører Graphics.Blit via et materiale for hvert bilde. Kan tømme målet først eller skrive til flere renderteksturer samtidig."
+description: "Kjører Graphics.Blit via et materiale for hvert bilde, med valg for å tømme målet først eller skrive til flere renderteksturer samtidig."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter kopierer `originTexture` via `blitMaterial` én gang per bilde, rett før hovedkameraet gjengir bildet. Komponenten kan tømme målet først eller tegne til flere renderteksturer i én passering.
+Rett før hovedkameraet gjengir hvert bilde, overfører CVR Blitter `originTexture` via `blitMaterial`. Komponenten kan tømme målet før overføringen eller skrive til flere renderteksturer i samme passering.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-`CVRBlitter` arver fra `CVRRenderComponent`, så både [CVR Blitter Controller](cvr-blitter-controller) og [CVR Render Controller](cvr-render-controller) kan kjøre den.
+Både [CVR Blitter Controller](cvr-blitter-controller) og [CVR Render Controller](cvr-render-controller) kan kjøre komponenten fordi `CVRBlitter` arver fra `CVRRenderComponent`.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `originTexture` | `RenderTexture` | Kildetekstur. Påkrevd. |
-| `destinationTexture` | `RenderTexture` | Måltekstur i modus med ett mål. |
-| `blitMaterial` | `Material` | Materialet som brukes ved kopieringen. Påkrevd. |
-| `clearEveryFrame` | `bool` | Gjør `destinationTexture` helt gjennomsiktig før hver kopiering (i modus med ett mål). |
-| `destinationTextures` | `RenderTexture[]` | Målteksturer i modus med flere mål. Tomme oppføringer fjernes i `Start`. |
-| `_MultiTargetBlitMode` | `bool` | Bytter til GL-passeringen som skriver til flere mål. |
+| `originTexture` | `RenderTexture` | Påkrevd kildetekstur. |
+| `destinationTexture` | `RenderTexture` | Teksturen komponenten skriver til i modus med ett mål. |
+| `blitMaterial` | `Material` | Påkrevd materiale for overføringen. |
+| `clearEveryFrame` | `bool` | Gjør `destinationTexture` helt gjennomsiktig før hver overføring i modus med ett mål. |
+| `destinationTextures` | `RenderTexture[]` | Teksturene komponenten skriver til i modus med flere mål. Komponenten fjerner tomme oppføringer i `Start`. |
+| `_MultiTargetBlitMode` | `bool` | Velger GL-passeringen som skriver til flere mål. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-`Execute` gjør ingenting hvis komponenten er deaktivert, hvis dens GameObject er inaktivt, eller hvis `originTexture` eller `blitMaterial` mangler.
+`Execute` krever at komponenten er aktivert, at GameObject-et den sitter på, er aktivt, og at både `originTexture` og `blitMaterial` er tilordnet.
 
-### Ett mål (standard)
+### Modus med ett mål (standard) [#single-target-mode-default]
 
-Hvis `destinationTexture` mangler, kaller komponenten `Graphics.Blit(originTexture, blitMaterial)`, som skriver til gjeldende rendermål. Ellers kopierer den `originTexture` til `destinationTexture` via `blitMaterial`. Hvis kilde og mål er samme tekstur, skriver den først til en midlertidig tekstur og kopierer så resultatet tilbake.
+Hvis `destinationTexture` ikke er tilordnet, skriver komponenten til gjeldende rendermål med `Graphics.Blit(originTexture, blitMaterial)`. Er feltet tilordnet, overfører komponenten `originTexture` til `destinationTexture` via `blitMaterial`. Når kilden og målet er samme tekstur, skriver komponenten først til en midlertidig tekstur og kopierer deretter resultatet tilbake.
 
-### Flere mål
+### Modus med flere mål [#multi-target-mode]
 
-Når du slår på `_MultiTargetBlitMode`, binder komponenten fargebufferne for alle teksturene i `destinationTextures` samtidig. Den bruker dybdebufferen fra `destinationTextures[0]` og tegner en firkant som dekker hele skjermen, med passering 0 i `blitMaterial`. Under passeringen peker materialets `_MainTex` på `originTexture`. Etterpå settes den tilbake til forrige verdi.
+Når du aktiverer `_MultiTargetBlitMode`, binder komponenten fargebufferne til alle teksturene i `destinationTextures` samtidig og bruker dybdebufferen fra `destinationTextures[0]`. Deretter tegner den en firkant som dekker hele skjermen, med passering 0 i `blitMaterial`. Materialets `_MainTex` peker på `originTexture` under passeringen og får tilbake den forrige verdien etterpå.
 
-## Kjørerekkefølge
+## Kjørerekkefølge [#execution-order]
 
-En frittstående Blitter-komponent kjører i `Camera.onPreRender` for `Camera.main`. Hvis den står i listen på en [CVR Blitter Controller](cvr-blitter-controller), kaller kontrolleren `SetupBlitterForExternalControl()`. Da slutter Blitter-komponenten å kjøre på egen hånd, og kontrolleren kjører den i samme rekkefølge som i listen.
+En frittstående CVR Blitter-komponent kjører i `Camera.onPreRender` for `Camera.main`. Når komponenten står i listen til en [CVR Blitter Controller](cvr-blitter-controller), kaller kontrolleren `SetupBlitterForExternalControl()` for å overta kjøringen. Kontrolleren kjører da komponentene i den rekkefølgen de står i listen.
 
-Innholdsfilteret fjerner denne komponenten (regelen `Removable.Cameras`) hvis filteret til spilleren som ser innholdet, blokkerer kameraer for det.
+Hvis innholdsfilteret til en spiller blokkerer kameraer for innholdet spilleren ser, fjerner spillet CVR Blitter etter regelen `Removable.Cameras`.
 
-## Se også
+## Relaterte emner [#related]
 
-Se [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).
+Se også [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) og [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Kilde
+## Kilde [#source]
 
-`CVRBlitter` og `ABI.CCK.Components.CVRRenderComponent` i `Assembly-CSharp.dll`.
+Typene `CVRBlitter` og `ABI.CCK.Components.CVRRenderComponent` ligger i `Assembly-CSharp.dll`.

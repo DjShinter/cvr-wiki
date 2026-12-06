@@ -1,14 +1,14 @@
 ---
 title: "PlayerAPI"
-description: "Globaali PlayerAPI-muuttuja ja Player-objekti. Lue pelaajalistat, Animatorin ydinparametrit ja sijainnit tai ohjaa paikallisen pelaajan liikkumista, teleporttausta ja IK:ta."
+description: "Globaali PlayerAPI-muuttuja ja Player-objekti Lua-skripteissä. Pelaajaluettelot, Animatorin ydinparametrien arvot ja sijaintitiedot sekä paikallisen pelaajan liikkumisen, teleporttauksen ja IK:n ohjaus."
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "29735b42b2a8"
 ---
 
-`PlayerAPI` listaa instanssin pelaajat ja antaa heistä [Player](#player)-objektit. Voit lukea kustakin pelaajasta tunnistetiedot, Animatorin ydinparametrit ja sijainnit. Paikallista pelaajaa voit lisäksi liikuttaa ja teleportata, kytkeä lennon päälle, vaihtaa avataria ja säätää IK-painoja. Useimpien toimintojen käyttö riippuu skriptin omistajasta ja pelaajan liikkumisasetuksista. Liittymisen ja poistumisen takaisinkutsut kuvataan kohdassa [Pelaajan tapahtumat](./events#player-events).
+`PlayerAPI` luettelee instanssin pelaajat ja palauttaa heitä vastaavat [Player](#player)-objektit, joista voi lukea tunnistetiedot, Animatorin ydinparametrien arvot ja sijaintitiedot. Rajapinnalla voi myös ohjata paikallisen pelaajan liikkumista, teleportata pelaajan, muuttaa lentotilaa, vaihtaa avataria ja säätää IK-painoja, mutta useimpien toimintojen käyttö riippuu omistajuudesta ja pelaajan liikkumisasetuksista. Instanssiin liittymisen ja sieltä poistumisen takaisinkutsut kuvataan kohdassa [Pelaajatapahtumat](./events#player-events).
 
-## Staattiset funktiot
+## Staattiset funktiot [#static-functions]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -17,7 +17,7 @@ sourceHash: "29735b42b2a8"
 | `GetClosestPlayer(Vector3 position) : Player` | Lähimpänä sijaintia `position` oleva pelaaja (paikallinen tai toinen pelaaja). |
 | `IsFriendsWith(string userId) : bool` | Onko kyseinen käyttäjä paikallisen pelaajan kaveri. |
 
-## Staattiset ominaisuudet
+## Staattiset ominaisuudet [#static-properties]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -26,11 +26,11 @@ sourceHash: "29735b42b2a8"
 | `RemotePlayers : List<Player>` | Kaikki muut pelaajat. |
 | `PlayerCount : int` | Pelaajamäärä, mukaan lukien paikallinen pelaaja. |
 
-## Player
+## Player [#player]
 
-`Player` voi olla paikallinen tai toinen pelaaja. Tämän osion jäsenet toimivat molemmille. Jos tallensit pelaajaobjektin aiemmin, tarkista sen kelpoisuus kutsulla `IsValid(player)` ennen käyttöä. Objekti ei ole enää kelvollinen, kun pelaaja poistuu.
+`Player` edustaa joko paikallista tai toista pelaajaa, ja tämän osion jäsenet toimivat kummassakin tapauksessa. Jos skripti käyttää aiemmin talteen otettua pelaajaobjektia, tarkista sen kelpoisuus ensin kutsulla `IsValid(player)`, sillä objekti ei enää kelpaa pelaajan poistuttua instanssista.
 
-### Ominaisuudet
+### Ominaisuudet [#properties]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -43,9 +43,9 @@ sourceHash: "29735b42b2a8"
 | `Core` | Pelaajan [ydinparametrit](#core-parameters). |
 | `IsNameplateActive : bool` | Näkyykö pelaajan nimikyltti paikallisen tai muiden pelaajien nimikylttiasetuksen mukaan. |
 
-### Ydinparametrit
+### Ydinparametrit [#core-parameters]
 
-`Player.Core` näyttää avatarin Animatorin ydinparametrit, jotka ovat vain luettavissa. Peli animoi avataria näillä arvoilla, joten ne voivat poiketa pelaajan käsittelemättömistä syötteistä. Katso [Animator-parametrit](/avatars/animator-parameters/), jos haluat tietää, miten kukin arvo muodostuu.
+`Player.Core` näyttää avatarin Animatorin ydinparametrien arvot, joita skripti voi vain lukea. Peli asettaa arvot avatarin animointia varten, joten ne eivät välttämättä vastaa suoraan pelaajan syötteitä. Kunkin arvon muodostuminen kuvataan sivulla [Animator-parametrit](/avatars/animator-parameters/).
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -69,13 +69,13 @@ sourceHash: "29735b42b2a8"
 | `Core.VisemeLoudness : float` | Viseemin äänenvoimakkuus välillä `0.0` ja `1.0`. |
 | `Core.DistanceTo : float` | Etäisyys paikalliseen pelaajaan metreinä. Paikallisella pelaajalla arvo on aina `0.0`. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) alkaen `Core.GestureLeftIdx` ja `Core.GestureRightIdx` seuraavat pyöristettyä eleen arvoa silloinkin, kun avatarin Animator-ohjaimessa ei ole samannimistä parametria. Aiemmin ne päivittyivät vain, jos parametri oli olemassa. Muilla pelaajilla `Core.CancelEmote` on yleensä `true` vain silloin, kun eleanimaatio toistuu ja pelaaja liikkuu. Muulloin se on `false`. Kun avatar tulee taas näkyviin tai taistelun kuolinanimaation yhteydessä, peli voi pakottaa arvoksi `true` seuraavaan normaaliin päivitykseen saakka.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) lähtien `Core.GestureLeftIdx` ja `Core.GestureRightIdx` saavat eleen pyöristetyn arvon, vaikka avatarin Animator-ohjaimessa ei olisi samannimistä parametria. Aiemmin arvot päivittyivät vain, jos kyseinen parametri oli määritetty. Muiden pelaajien kohdalla `Core.CancelEmote` on tavallisesti `true` vain, jos pelaaja liikkuu eleanimaation aikana, ja muulloin `false`. Kun avatar tulee uudelleen näkyviin tai kun taistelussa toistetaan kuolinanimaatio, peli voi silti pakottaa arvoksi `true` seuraavaan tavanomaiseen päivitykseen saakka.
 :::
 
-#### Eleiden arvot
+#### Eleiden arvot [#gesture-values]
 
-Arvot vastaavat CCK:n luettelotyyppiä `ABI.CCK.Scripts.CVRCommon.GestureIndex` tiedostossa `Assembly-CSharp.dll`.
+Arvot vastaavat CCK:n luettelotyyppiä `ABI.CCK.Scripts.CVRCommon.GestureIndex`, joka on määritelty `Assembly-CSharp.dll`-kokoonpanossa.
 
 | Arvo | Ele |
 | --- | --- |
@@ -88,9 +88,9 @@ Arvot vastaavat CCK:n luettelotyyppiä `ABI.CCK.Scripts.CVRCommon.GestureIndex` 
 | `5` | V-merkki (rauhanmerkki) |
 | `6` | Rock-ele |
 
-Katso [Käsieleet](/avatars/hand-gestures/), jos haluat tietää, miten kukin syötelaite tuottaa nämä arvot.
+Sivulla [Käsieleet](/avatars/hand-gestures/) kuvataan, miten arvot muodostuvat eri syötelaitteilla.
 
-#### Viseemien arvot
+#### Viseemien arvot [#viseme-values]
 
 | Indeksi | Viseemi | Indeksi | Viseemi | Indeksi | Viseemi |
 | --- | --- | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ Katso [Käsieleet](/avatars/hand-gestures/), jos haluat tietää, miten kukin sy
 | `3` | TH | `8` | nn | `13` | O |
 | `4` | DD | `9` | RR | `14` | U |
 
-### Sijainti ja suunta
+### Sijainti ja suunta [#position-and-orientation]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -108,7 +108,7 @@ Katso [Käsieleet](/avatars/hand-gestures/), jos haluat tietää, miten kukin sy
 | `GetRotation() : Quaternion` | Pelaajan nykyinen kierto maailmakoordinaatistossa. |
 | `GetForward(): Vector3` | Pelaajan etusuunnan vektori. |
 
-### Katselu- ja äänipisteet
+### Katselu- ja äänipisteet [#view-and-voice-points]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -117,41 +117,41 @@ Katso [Käsieleet](/avatars/hand-gestures/), jos haluat tietää, miten kukin sy
 | `GetVoicePointPosition() : Vector3` | Äänipisteen sijainti maailmakoordinaatistossa. |
 | `GetVoicePointRotation() : Quaternion` | Äänipisteen kierto maailmakoordinaatistossa. |
 
-### Painovoima
+### Painovoima [#gravity]
 
 | Nimi | Kuvaus |
 | --- | --- |
 | `GetGravity() : Vector3` | Pelaajaan tällä hetkellä vaikuttava painovoimavektori. |
 | `GetGravityDirection() : Vector3` | Pelaajaan vaikuttavan painovoiman suunta. |
 
-### Profiilikuva
+### Profiilikuva [#profile-picture]
 
-Kuva täytyy ensin ladata, joten `RequestProfileImage` ei palauta arvoa. Se kutsuu funktiotasi, kun pyyntö on valmis. [Pelaajaprofiili ja avatarin kuva](../examples/player-profile-picture) näyttää koko vaihesarjan.
+Koska kuva on ensin ladattava, `RequestProfileImage` ei palauta arvoa vaan kutsuu sille annettua funktiota, kun pyyntö valmistuu. Esimerkki [Pelaajan profiilikuva ja avatarin kuva](../examples/player-profile-picture) näyttää, miten pyyntö tehdään ja miten tulos käsitellään.
 
 | Nimi | Kuvaus |
 | --- | --- |
 | `RequestProfileImage(function callback, bool castToTexture = false) : void` | Pyytää pelaajan profiilikuvan. Anna toiseksi argumentiksi `true`, jos haluat kuvan `Texture`-tyyppisenä `Texture2D`-tyypin sijaan. `Material.SetTexture` vaatii tämän. |
 | `callback(texture, userId)` | Funktio saa tekstuurin (tai arvon `nil`, jos lataus epäonnistui) ja pelaajan käyttäjätunnisteen. |
 
-### Nimikyltti
+### Nimikyltti [#nameplate]
 
 | Nimi | Kuvaus |
 | --- | --- |
 | `GetNameplatePosition() : Vector3` | Nimikyltin sijainti pelaajan yläpuolella maailmakoordinaatistossa. |
 
-## Paikallinen pelaaja
+## Paikallinen pelaaja [#local-player]
 
-Alla olevat jäsenet toimivat vain paikallisella pelaajalla. Toisella pelaajalla lukumetodit palauttavat `nil` ja muut metodit eivät tee mitään.
+Tämän osion jäsenet palauttavat arvoja vain paikallisesta pelaajasta. Jos kohteena on toinen pelaaja, lukumetodit palauttavat arvon `nil` ja muut metodit eivät tee mitään.
 
-### Metodien käyttöoikeudet
+### Metodien käyttöoikeudet [#who-can-call-what]
 
-Peli tekee [kontekstisääntöjen](./context-and-permissions) lisäksi kaksi tarkistusta.
+Sivulla [Konteksti ja käyttöoikeudet](./context-and-permissions) kuvattujen sääntöjen lisäksi peli tekee kaksi tarkistusta.
 
-Omistajalle rajatut metodit (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) edellyttävät, että skriptin omistaja on paikallinen. Sallittuja ovat kaikki maailmaskriptit, paikallisen pelaajan käyttämän avatarin skriptit (`IsWornByMe`) ja paikallisen pelaajan maailmaan tuoman esineen skriptit (`IsSpawnedByMe`). Muissa skripteissä kutsu aiheuttaa käyttöoikeusvirheen.
+Vain omistajalle tarkoitetut metodit (`Respawn`, `SetFlight`, `SetImmobilized`, `SwitchAvatar`, `SetBodyControl*`) edellyttävät, että skriptin omistajakonteksti on paikallinen. Ehto täyttyy kaikissa maailmaskripteissä sekä skripteissä, jotka kuuluvat paikallisen pelaajan käyttämään avatariin (`IsWornByMe`) tai hänen maailmaan tuomaansa propiin (`IsSpawnedByMe`). Muista skripteistä tehdyt kutsut aiheuttavat käyttöoikeusvirheen.
 
-Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) mistä tahansa skriptistä. Peli toteuttaa liikkeen vain, jos pelaajan *move without user input* -asetus sallii sen kyseisestä skriptistä. Maailmaskriptit ja maailman tuomat esineet ovat aina sallittuja. Avatarien ja esineiden skripteissä asetus ratkaisee. Oletuksena se sallii paikallisen pelaajan tai hänen kaverinsa käyttämät avatarit ja maailmaan tuomat esineet. Avatarien ja esineiden skripteissä `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint` ja useimmat `TeleportPlayerTo`-ylikuormitukset toimivat lisäksi vain maailmoissa, joissa lentäminen on sallittu. Jos avatarisi skripti ei liikuta pelaajaa, tarkista ensin nämä kaksi asetusta.
+Liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `AddForce`, `LaunchCharacter`, `ResetAllForces`, `PauseGroundConstraint`, `TeleportPlayerTo`) voi kutsua mistä tahansa skriptistä, mutta peli toteuttaa liikkeen vain, jos pelaajan *move without user input* -asetus sallii skriptin ohjata liikkumista. Asetus sallii aina maailmaskriptit ja propit, jotka maailma tuo instanssiin. Muissa propeissa ja avatareissa asetus määrää, toteutuuko liike. Oletusarvoisesti sallittuja ovat paikallisen pelaajan ja hänen kavereidensa käyttämät avatarit sekä heidän maailmaan tuomansa propit. Avatarien ja propien skripteissä metodit `AddForce`, `LaunchCharacter`, `ResetAllForces` ja `PauseGroundConstraint` sekä useimmat metodin `TeleportPlayerTo` ylikuormitukset toimivat lisäksi vain, jos maailma sallii lentämisen. Jos avatarin skriptistä tehty kutsu ei näytä liikuttavan pelaajaa, tarkista ensin nämä kaksi asetusta.
 
-### Ominaisuudet
+### Ominaisuudet [#properties-1]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -163,7 +163,7 @@ Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVeloc
 | `IsFlyingWithNoClip : bool` | Lentääkö pelaaja ilman törmäyksiä (no-clip). |
 | `IsFlightAllowed : bool` | Salliiko nykyinen maailma lentämisen. |
 
-### Metodit
+### Metodit [#methods]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -172,7 +172,7 @@ Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVeloc
 | `GetPlaySpaceOffset() : Vector3` | Siirtymä pelialueen keskeltä pelaajan sijaintiin paikallisessa koordinaatistossa. |
 | `GetControllerVelocity() : Vector3` | Pelaajan liikeohjaimen nykyinen nopeusvektori. |
 
-### Liikkuminen
+### Liikkuminen [#movement]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -187,7 +187,7 @@ Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVeloc
 | `SetPosition(Vector3 worldPosition) : void` | Siirtää pelaajan ilman interpolointia, maakosketuksen päivitystä tai nopeuden säilyttämistä. Jos haluat säätää näitä, käytä [teleporttausta](#teleportation). |
 | `SetRotation(Quaternion worldRotation) : void` | Kääntää pelaajaa samalla periaatteella. |
 
-### Teleporttaus
+### Teleporttaus [#teleportation]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -196,15 +196,15 @@ Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVeloc
 | `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporttaa sijaintiin ja asettaa kierron. Tämä ylikuormitus ohittaa maailman lentorajoituksen tarkistuksen. |
 | `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | Teleporttaa Transformin sijaintiin ja kääntää pelaajan sen suuntaan. |
 
-### Avatarin hallinta
+### Avatarin hallinta [#avatar-management]
 
 | Nimi | Kuvaus |
 | --- | --- |
 | `SwitchAvatar(string avatarId) : bool` | Lataa avatarin paikalliselle pelaajalle. Palauttaa `false`, kun avatarin vaihtojen yhteinen kolmen sekunnin käyttöväli on vielä kesken. Vain omistajalle. |
 
-### IK-ohjaus
+### IK-ohjaus [#ik-control]
 
-#### Ominaisuudet
+#### Ominaisuudet [#properties-2]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -213,9 +213,9 @@ Voit kutsua liikkumismetodeja (`SetPosition`, `SetRotation`, `SetControllerVeloc
 | `IKRightWristToPalmAxis : Vector3` | Vastaava akseli oikeassa kädessä. |
 | `IKRightPalmToThumbAxis : Vector3` | Vastaava akseli oikeassa kädessä. |
 
-#### Metodit
+#### Metodit [#methods-1]
 
-Kaikki painot ovat välillä `0.0` ja `1.0`. Vain omistaja voi kutsua näitä metodeja.
+Kaikki painot ovat välillä `0.0` ja `1.0`, ja näitä metodeja voi kutsua vain skriptistä, jonka omistajakonteksti on paikallinen.
 
 | Nimi | Kuvaus |
 | --- | --- |

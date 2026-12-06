@@ -1,37 +1,37 @@
 ---
 title: "DebugAPI"
-description: "La variable globale DebugAPI et son outil de dessin RuntimeGizmos permettent de tracer des lignes, des flèches, des formes, des colliders, des maillages et du texte lors de l’événement OnDrawRuntimeGizmos."
+description: "La variable globale DebugAPI expose RuntimeGizmos pour afficher des lignes, des flèches, des formes, des colliders, des maillages et du texte lors de l’événement OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-`DebugAPI.RuntimeGizmos` trace des lignes ou des sphères et affiche du texte en jeu pour vous aider à voir ce que fait votre script. Appelez ses méthodes de dessin uniquement dans une fonction `OnDrawRuntimeGizmos()`. Pour voir les tracés, activez les gizmos expérimentaux dans les paramètres du jeu, puis la catégorie Lua.
+`DebugAPI.RuntimeGizmos` permet de visualiser ce que fait un script à l’aide de gizmos de débogage, par exemple des lignes, des sphères ou du texte affichés en jeu. Appelez ses méthodes de dessin uniquement dans une fonction `OnDrawRuntimeGizmos()`. Pour afficher les gizmos, activez les gizmos expérimentaux et la catégorie Lua dans les paramètres du jeu.
 
-## Quand les gizmos sont dessinés
+## Conditions d’affichage des gizmos [#when-gizmos-are-drawn]
 
-Si votre script définit une fonction globale `OnDrawRuntimeGizmos()`, le composant enregistre un gizmo en jeu tant qu’il est activé. Le jeu appelle cette fonction chaque fois qu’il dessine les gizmos, à condition que le joueur ait activé les gizmos expérimentaux et la catégorie Lua dans ses paramètres. Les joueurs qui laissent ces options désactivées ne verront jamais vos gizmos. Faites en sorte que le déroulement du jeu n’en dépende pas.
+Tant qu’il est activé, le composant enregistre un gizmo en jeu si le script définit la fonction globale `OnDrawRuntimeGizmos()`. Le jeu appelle cette fonction chaque fois qu’il dessine les gizmos, à condition que le joueur ait activé les gizmos expérimentaux et la catégorie Lua dans ses paramètres. Comme ces tracés restent invisibles aux joueurs qui laissent ces options désactivées, veillez à ce que le déroulement du jeu ne dépende pas de leur affichage.
 
-Tout appel à une méthode de dessin en dehors de `OnDrawRuntimeGizmos()` provoque une erreur.
+Le jeu signale une erreur si le script appelle une méthode de dessin en dehors de `OnDrawRuntimeGizmos()`.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Propriété | Description |
 | --- | --- |
 | `RuntimeGizmos` | L’outil de dessin de gizmos décrit ci-dessous. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Propriétés
+### Propriétés [#properties]
 
 | Nom | Description |
 | --- | --- |
 | `Color : Color` | Couleur utilisée lorsqu’un appel de dessin ne précise pas de couleur. |
 | `Opacity : float` | Opacité utilisée lorsqu’un appel de dessin ne précise pas d’opacité. |
 
-### Méthodes
+### Méthodes [#methods]
 
-Chaque méthode propose aussi deux surcharges. L’une ajoute un dernier argument `Color`, l’autre ajoute deux arguments, `Color` et `opacity`.
+Chaque méthode existe aussi sous deux formes surchargées, qui ajoutent en fin de liste soit un argument `Color`, soit les arguments `Color` et `opacity`.
 
 | Méthode | Description |
 | --- | --- |
@@ -46,7 +46,7 @@ Chaque méthode propose aussi deux surcharges. L’une ajoute un dernier argumen
 | `DrawColliders(Collider[] colliders)` | Dessine la forme de plusieurs colliders. |
 | `DrawText(Vector3 position, string text, float size)` | Affiche un libellé. |
 
-## Exemple
+## Exemple [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

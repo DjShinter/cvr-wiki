@@ -1,28 +1,28 @@
 ---
 title: Функции хоста CVR
-description: Все импорты модуля WASM для CVR (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) с указанием компоновщиков и проверок доступа.
+description: Справочник по всем импортам модуля CVR для WASM (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage) с указанием доступных компоновщиков и проверок доступа.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 sourceHash: "0faae41ce16c"
 ---
 
-Скрипты обращаются к API ChilloutVR через модуль импорта `CVR`. Он охватывает игроков, предметы, сетевой обмен, файловое хранилище и другие возможности. В модуле 226 функций хоста, написанных вручную, с именами вроде `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions и FileStorage привязаны только в скриптах миров. Остальные привязки доступны в мирах, предметах и аватарах. Большинство методов чтения обходятся без `CheckAccess`, а методы изменения проверяют владельца и область доступа.
+Скрипты обращаются к API ChilloutVR через модуль импорта `CVR`, куда входят 226 написанных вручную функций хоста с такими именами, как `Player_fn_GetUserId_1`. Модуль охватывает работу с игроками и предметами, сетевой обмен, файловое хранилище и другие возможности игры. Привязки World, WorldSettings, WorldPermissions и FileStorage доступны только скриптам миров, остальные доступны также скриптам предметов и аватаров. Большинство методов чтения не вызывают `CheckAccess`, а методы изменения проверяют контекст владельца и область доступа.
 
-Таблицы ниже относятся к CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86) и сборке игры из ветки public-scripting от 2026-11-28 (сборка 27001621). Модуль CCK импортирует все 226 функций под теми же именами, что и в игре. Он также объявляет 12 импортов `CVRClone_*`, которых в игре нет. Поэтому код с `CVR.CVRClone` компилируется, а при выполнении во всех случаях вызывается заглушка (см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable)).
+В таблицах приведены данные для CCK 4.0.3-Preview.2-WASM (модуль WASM 0.0.86) и сборки игры 27001621 из ветки public-scripting от 2026-11-28. Модуль CCK импортирует все 226 функций под именами, которые определены в игре, и объявляет ещё 12 импортов `CVRClone_*`, для которых в игре нет функций. Поэтому код с `CVR.CVRClone` компилируется, но при выполнении в любом скрипте работают только заглушки (см. [Недоступный API](not-exposed.md#in-the-module-but-not-callable)).
 
-## Как читать таблицы
+## Обозначения в таблицах [#conventions]
 
-Все импорты находятся в модуле `CVR`. Их имена имеют вид `<Type>_fn_<Method>_<n>` и `<Type>_get_<Property>_<n>` (см. [Справочник API](index.md#import-naming)).
+В модуле `CVR` имена импортируемых методов строятся по схеме `<Type>_fn_<Method>_<n>`, а имена импортируемых методов чтения свойств следуют схеме `<Type>_get_<Property>_<n>` (см. [Справочник API](index.md#import-naming)).
 
-В столбце «API C#» указан член, к которому вы обращаетесь в скрипте. Он объявлен в заглушках CCK в пространствах имён `CVR` и `WasmScripting` (`Assembly-CSharp.dll`). В столбцах «Владелец» и «Область доступа» приведены маски, передаваемые в `CheckAccess(owner, scope, targetScope)`. Метка `none` означает, что функция не вызывает `CheckAccess`. Если маска области доступа проверяется для дескриптора, переданного в аргументе, в ячейке указано имя аргумента, например `Self (target)`. Под заголовком каждого раздела указаны доступные компоновщики. Для функций, доступных только в компоновщике для миров, в скриптах предметов и аватаров подставляется заглушка, которая возвращает значение по умолчанию.
+В столбце «API C#» указан член, к которому обращается скрипт. Его объявление берётся из заглушек CCK в пространствах имён `CVR` и `WasmScripting` (`Assembly-CSharp.dll`). Столбцы «Владелец» и «Область доступа» показывают, какие маски функция передаёт в `CheckAccess(owner, scope, targetScope)`. Метка `none` означает, что функция не вызывает `CheckAccess`. Если область доступа проверяется у дескриптора, переданного в аргументе, в ячейке приведено имя этого аргумента, например `Self (target)`. Под каждым заголовком указано, есть ли привязки в обоих компоновщиках или только в компоновщике для миров. Компоновщиком для предметов пользуются также скрипты аватаров. Когда скрипт предмета или аватара вызывает функцию, привязанную только для миров, срабатывает заглушка, которая возвращает значение по умолчанию.
 
-Любая из этих функций вызывает `InvalidOperationException`, если её вызвать вне главного потока Unity.
+Вне главного потока Unity любая из этих функций выбрасывает `InvalidOperationException`.
 
-Учитывайте особенность аватаров, описанную в [справочнике API](index.md#world-linker-versus-prop-linker). В этой сборке игры скрипт аватара имеет контекст владельца `None`, поэтому при вызове любой функции с маской владельца возникает `WasmAccessDeniedException`, даже с маской `Any`. Из скрипта аватара работают только функции с меткой `none`.
+В этой сборке игры контекст владельца у скрипта аватара равен `None` (см. [Справочник API](index.md#world-linker-versus-prop-linker)), поэтому любая проверка владельца в таком скрипте приводит к `WasmAccessDeniedException`, даже с маской `Any`. Из скрипта аватара работают только функции с меткой `none`.
 
-## Player
+## Player [#player]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.Player`.
+Оба компоновщика привязывают функции типа C# `CVR.Player`.
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -42,11 +42,11 @@ sourceHash: "0faae41ce16c"
 | `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | Возвращает `CVR.Avatar` |
 | `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | Возвращает `CVR.Prop[]` |
 
-Для перемещения локального игрока используйте [LocalPlayer.CharacterController](character-controller.md) (`TeleportTo`, `SetPosition` и другие методы). Функции `SetOrigin*` из таблицы выше вызывают исключение.
+Чтобы переместить локального игрока, вызовите один из методов [LocalPlayer.CharacterController](character-controller.md), например `TeleportTo` или `SetPosition`, поскольку вызовы `SetOrigin*` из таблицы приводят к исключению.
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.LocalPlayer`. Движением и физикой локального игрока управляет вложенный класс `LocalPlayer.CharacterController`. Он описан на странице [LocalPlayer.CharacterController](character-controller.md).
+Оба компоновщика привязывают функции типа C# `CVR.LocalPlayer`. За движение и физику локального игрока отвечает вложенный класс `LocalPlayer.CharacterController`, методы которого описаны в [справочнике контроллера персонажа](character-controller.md).
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -56,11 +56,11 @@ sourceHash: "0faae41ce16c"
 | `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | Скрывает голову локального аватара для указанной камеры. Камера должна находиться в вашем контенте |
 | `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
 
-Если вы переносите старый скрипт, замените вызовы `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized`, `IgnoreCollision` и подобных функций. Из `LocalPlayer` они удалены, теперь их заменяют методы `LocalPlayer.CharacterController`.
+При переносе старого скрипта замените вызовы `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized`, `IgnoreCollision` и подобных функций. Этих функций больше нет в `LocalPlayer`, а соответствующие методы теперь доступны в `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.Avatar`.
+Оба компоновщика привязывают функции типа C# `CVR.Avatar`.
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -75,9 +75,9 @@ sourceHash: "0faae41ce16c"
 | `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.AvatarPoint` возвращают методы `Player.GetViewPoint()` и `GetVoicePoint()`. Ни одна из этих функций не вызывает `CheckAccess`.
+Оба компоновщика привязывают функции типа C# `CVR.AvatarPoint`, экземпляры которого возвращают методы `Player.GetViewPoint()` и `GetVoicePoint()`. Функции из этого раздела не вызывают `CheckAccess`.
 
 | Импорт | API C# |
 | --- | --- |
@@ -92,7 +92,7 @@ sourceHash: "0faae41ce16c"
 | `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
 | `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
 
-Ниже приведены сигнатуры из модуля CCK.
+В модуле CCK у этих функций следующие сигнатуры.
 
 | API C# | Возвращаемое значение | Что возвращает игра |
 | --- | --- | --- |
@@ -105,13 +105,13 @@ sourceHash: "0faae41ce16c"
 | `Quaternion GetRelativePointRotation()` | `Quaternion` | Поворот точки относительно поворота корня аватара |
 | `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Направления в мировых координатах | Оси опорного Transform или запасной точки |
 
-Эти точки создают `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` и `AvatarHeadPoint` из `Assembly-CSharp.dll`. При загрузке аватара игра создаёт опорный Transform точки обзора как дочерний объект кости головы. Для точки голоса родительская кость берётся из настройки аватара. Игра размещает Transform в точке обзора или голоса и поворачивает его так, чтобы направление вперёд совпадало с направлением аватара в состоянии покоя. Точка обзора перемещается и поворачивается вместе с костью головы, в том числе наклоняется вверх и вниз настолько, насколько наклоняется сама кость. Если направление должно точно совпадать с прицелом, используйте `Camera.main` (см. [Камеры CVR](cvr-camera.md#the-players-view-cameramain)).
+Точки обзора и голоса создают классы `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` и `AvatarHeadPoint` из `Assembly-CSharp.dll`. Когда аватар загружается, игра создаёт для точки обзора опорный Transform и делает его дочерним объектом кости головы. Для точки голоса родительская кость определяется настройкой аватара. Игра размещает опорный Transform в соответствующей точке и поворачивает его так, чтобы направление вперёд совпало с направлением аватара в состоянии покоя. Точка обзора перемещается и поворачивается вместе с костью головы, в том числе повторяет её наклон вверх и вниз. Камера может смотреть в другом направлении, поэтому для точного совпадения с прицелом используйте `Camera.main` (см. [Камеры CVR](cvr-camera.md#the-players-view-cameramain)).
 
-Если аватар негуманоидный или точка помечена как скрытая, все методы чтения используют запасную точку на 1,6 м выше объекта игрока. В текущей сборке флаг скрытия нигде не устанавливается. Запасная точка принимает поворот объекта игрока, поэтому её направление вперёд остаётся горизонтальным. Опорный Transform и Transform запасной точки принадлежат игровым объектам с тегом `ABI_INTERNAL_OBJECT`. Их дескрипторы получают область доступа `ExternalContent`. Вы можете читать их данные, но не можете перемещать эти объекты.
+Если аватар негуманоидный или точка помечена как скрытая, все методы чтения берут данные запасной точки, расположенной на 1,6 м выше объекта игрока. В текущей сборке игры флаг скрытия нигде не устанавливается. Поворот запасной точки совпадает с поворотом объекта игрока, поэтому её вектор направления вперёд остаётся горизонтальным. Опорный Transform и Transform запасной точки принадлежат игровым объектам с тегом `ABI_INTERNAL_OBJECT`. Область доступа `ExternalContent` у их дескрипторов позволяет читать данные таких объектов, а перемещать их из скрипта нельзя.
 
-## Prop
+## Prop [#prop]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.Prop` служит обёрткой для `CVRSpawnable`.
+Оба компоновщика привязывают функции типа C# `CVR.Prop`, который служит обёрткой для `CVRSpawnable`.
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -127,11 +127,11 @@ sourceHash: "0faae41ce16c"
 | `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
 
-При проверке «Any (target)» дескриптор с областью доступа `None` (ресурс префаба) по-прежнему отклоняется.
+Даже проверку «Any (target)» не проходит дескриптор с областью доступа `None`, который соответствует ресурсу префаба.
 
-## Portal
+## Portal [#portal]
 
-Функции доступны во всех компоновщиках. Тип C# `CVR.Portal`.
+Оба компоновщика привязывают функции типа C# `CVR.Portal`.
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ sourceHash: "0faae41ce16c"
 | `Portal_get_RootObject_1` | `RootObject` | none | none | |
 | `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
 
-## Networking
+## Networking [#networking]
 
-Функции доступны во всех компоновщиках. Тип C# `WasmScripting.Networking`. Ни одна из этих функций не вызывает `CheckAccess`. Порядок передачи сообщений и действующие ограничения описаны на странице [Сетевой обмен](../networking.md).
+Оба компоновщика привязывают функции типа C# `WasmScripting.Networking`, и ни одна из них не вызывает `CheckAccess`. Правила передачи сообщений и ограничения на их отправку описаны в разделе [Сетевой обмен](../networking.md).
 
 | Импорт | API C# | Примечания |
 | --- | --- | --- |
@@ -158,11 +158,11 @@ sourceHash: "0faae41ce16c"
 | `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | В этой сборке игры возвращает `0` |
 | `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Текущее время Unix в миллисекундах за вычетом времени запуска. В этой сборке результат равен текущему времени Unix |
 
-Входящие сообщения поступают через экспорт модуля WASM `CVR_Networking_OnReceiveMessage`. В скрипте вы получаете их через делегат `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
+Входящие сообщения поступают через экспорт модуля WASM `CVR_Networking_OnReceiveMessage` и доступны скрипту через делегат `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
-Функции доступны во всех компоновщиках. Тип C# `WasmScripting.WasmUtils`. У `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` и `WasmUtils_fn_CrashVM_1` нет публичных заглушек CCK в `CVR.CCK.Wasm`. Эти функции вызывает сам модуль WASM из CCK. На стороне хоста они распределены между `WasmScripting.UtilBindings` и `WasmScripting.WasmUtilsBindings`.
+Оба компоновщика привязывают функции типа C# `WasmScripting.WasmUtils`. Для `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` и `WasmUtils_fn_CrashVM_1` пакет CCK не объявляет публичных заглушек в `CVR.CCK.Wasm`. Эти три функции вызываются только внутри модуля WASM из CCK. На стороне хоста их реализации распределены между `WasmScripting.UtilBindings` и `WasmScripting.WasmUtilsBindings`.
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
@@ -172,11 +172,11 @@ sourceHash: "0faae41ce16c"
 | `WasmUtils_fn_AddWasmBehaviour_1` | Среда выполнения | Any | Self (GameObject) | Добавляет `WasmRuntimeBehaviour` и вызывает `LateInitialize`, передавая идентификатор поведения |
 | `WasmUtils_fn_CrashVM_1` | Среда выполнения | none | none | Помечает виртуальную машину как аварийно завершившуюся и выбрасывает исключение |
 
-Для `WasmUtils.GetObjectContext()` импорт хоста не нужен, поскольку модуль WASM сам вычисляет результат.
+У `WasmUtils.GetObjectContext()` нет импорта хоста, поскольку результат определяет сам модуль WASM.
 
-## World
+## World [#world]
 
-Функции доступны только в компоновщике для миров. Тип C# `CVR.World`.
+Функции типа C# `CVR.World` привязывает только компоновщик для миров.
 
 | Импорт | API C# | Примечания |
 | --- | --- | --- |
@@ -184,28 +184,28 @@ sourceHash: "0faae41ce16c"
 | `World_get_Name_1` | `Name` | Выбрасывает `NotImplementedException` |
 | `World_get_ContentId_1` | `ContentId` | Выбрасывает `NotImplementedException` |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
-Функции доступны только в компоновщике для миров. Тип C# `CVR.WorldSettings`. См. [Настройки мира](world-settings.md).
+Функции типа C# `CVR.WorldSettings` привязывает только компоновщик для миров. Их назначение описано в разделе [Настройки мира](world-settings.md).
 
 | Импорт | API C# | Владелец | Область доступа | Что вызывает |
 | --- | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
-Функция доступна только в компоновщике для миров. Тип C# `WasmScripting.WorldPermissions`. Привязка хоста называется `WasmScripting.WorldPermissionsBindings` и в CCK, и в игре. См. [Разрешения мира](../world-permissions.md).
+Функцию типа C# `WasmScripting.WorldPermissions` привязывает только компоновщик для миров. И в CCK, и в игре за привязку хоста отвечает класс `WasmScripting.WorldPermissionsBindings`. О назначении разрешений см. раздел [Разрешения мира](../world-permissions.md).
 
 | Импорт | API C# | Владелец | Область доступа | Примечания |
 | --- | --- | --- | --- | --- |
 | `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Читает набор запрошенных разрешений из памяти модуля WASM и при необходимости открывает окно запроса |
 
-Набор выданных разрешений поступает через экспорт модуля WASM `CVR_WorldPermissions_OnWorldPermissionsChanged`. Прочитать его можно через `WorldPermissions.CurrentPermissions`.
+Набор выданных разрешений поступает через экспорт модуля WASM `CVR_WorldPermissions_OnWorldPermissionsChanged` и доступен скрипту в `WorldPermissions.CurrentPermissions`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
-Функции доступны только в компоновщике для миров. Тип C# `WasmScripting.FileStorage`. Каждая функция выполняет проверку с масками `(Any, Any)`. После этого `FileStorageManager` выбрасывает исключение, если у мира нет разрешения `FileStorageApiAllowed`. См. [Файловое хранилище](../file-storage.md).
+Функции типа C# `WasmScripting.FileStorage` привязывает только компоновщик для миров. Каждая функция сначала проверяет доступ с масками `(Any, Any)`, после чего `FileStorageManager` выбрасывает исключение, если миру не выдано разрешение `FileStorageApiAllowed`. Подробнее об этом API см. в разделе [Файловое хранилище](../file-storage.md).
 
 | Импорт | API C# |
 | --- | --- |
@@ -221,11 +221,11 @@ sourceHash: "0faae41ce16c"
 | `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
 | `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
 
-## API за пределами модуля CVR
+## API за пределами модуля CVR [#not-in-the-cvr-module]
 
-Некоторые API ChilloutVR не входят в этот модуль. У `CVR.CVRInput` нет функций хоста, потому что он читает структуру, которую хост записывает в память модуля WASM (см. [CVR Input](cvr-input.md)). Для `CVR.CVRCamera` в CCK есть заглушки, но в этой сборке нет функций хоста (см. [Камеры CVR](cvr-camera.md)). Привязки для `Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` и `AddComponent` написаны вручную. Они входят в модуль импорта `UnityEngine` и реализованы в пространстве имён `WasmScripting.Bindings.Manual` в `Assembly-CSharp.dll` (см. [Каталог привязок](bindings-surface.mdx)).
+Часть API, связанного с ChilloutVR, находится за пределами этого модуля. `CVR.CVRInput` не требует функций хоста, поскольку читает структуру, которую хост записывает в память модуля WASM (см. [CVR Input](cvr-input.md)). Для `CVR.CVRCamera` в CCK объявлены заглушки, для которых в этой сборке нет функций хоста (см. [Камеры CVR](cvr-camera.md)). Вручную написанные привязки `Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` и `AddComponent` входят в модуль импорта `UnityEngine` и реализованы в пространстве имён `WasmScripting.Bindings.Manual` сборки `Assembly-CSharp.dll` (см. [Каталог привязок](bindings-surface.mdx)).
 
-## Исходный код
+## Исходный код [#source]
 
 | Код | Назначение |
 | --- | --- |
@@ -235,6 +235,6 @@ sourceHash: "0faae41ce16c"
 | `BindingManager` | Определяет, какие группы привязок получает каждый компоновщик. |
 | `WasmNetworkManager` | Сетевая очередь и её ограничения. |
 
-## Связанные страницы
+## См. также [#related]
 
-В [справочнике API](index.md) описаны различия между компоновщиками и правила проверки доступа. См. также [LocalPlayer.CharacterController](character-controller.md) и [Разрешения](../permissions.md).
+Различия между компоновщиками и порядок проверки доступа описаны в [справочнике API](index.md). О движении локального игрока и условиях доступа к API см. [LocalPlayer.CharacterController](character-controller.md) и [Разрешения](../permissions.md).

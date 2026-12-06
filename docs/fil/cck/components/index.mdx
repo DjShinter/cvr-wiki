@@ -1,157 +1,157 @@
 ---
 title: "Reperensiya ng mga component"
-description: "Lahat ng CVR component sa CCK 4.0.3, nakaayos ayon sa gamit, kasama kung saan pinapayagan ng laro ang bawat isa at kung deprecated na ito."
+description: "Mga CVR component sa CCK 4.0.3 ayon sa gamit, kasama ang mga uri ng content kung saan pinapayagan ang bawat isa at kung inirerekomenda pa itong gamitin."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Nakalista sa mga table ang lahat ng component sa Content Creation Kit (CCK 4.0.3), nakaayos ayon sa gamit at may link sa buong page ng bawat isa. Galing sa content filter ng laro ang column na Pinapayagan sa. Kung bawal ang isang component sa isang uri ng content, inaalis ito ng laro kapag nag-load ang content. Kaya puwede itong gumana sa editor pero walang mangyari sa laro.
+Pinangkat sa mga talahanayan ang lahat ng component ng Content Creation Kit (CCK 4.0.3) ayon sa gamit, kasama ang link sa pahina ng bawat isa. Batay sa content filter ng laro ang kolum na **Pinapayagan sa**. Kapag hindi pinapayagan ang isang component sa isang uri ng content, inaalis ito ng laro sa pag-load ng content. Dahil dito, maaaring gumana ang component sa editor pero walang epekto sa laro.
 
-<Aside type="tip" title="Saan ka magsisimula?">
-Kung unang beses mong mag-setup ng avatar, world o prop, unahin ang pangunahing component nito. Ito ang `CVRAvatar`, `CVRWorld` o `CVRSpawnable`. Kailangan ang katumbas na component at kasama na rito ang iba mo pang kailangan.
+<Aside type="tip" title="Mga component para sa pagsisimula">
+Sa unang pag-set up ng avatar, world o prop, unahin ang pangunahing component na tumutugma rito (`CVRAvatar`, `CVRWorld` o `CVRSpawnable`). Kailangan ang component na iyon at awtomatiko nitong isinasama ang iba pang kinakailangan.
 </Aside>
 
-Sa column na Pinapayagan sa, makikita mo ang mga value na Mga avatar, Lokal na avatar (ang avatar na suot mo lang), Mga prop at Mga world. Kapag Bawal, inaalis ng laro ang component sa pag-load. Kapag Sa editor lang, inaalis ito ng CCK habang nagbi-build.
+Kabilang sa mga value ng kolum na **Pinapayagan sa** ang **Mga avatar**, **Lokal na avatar** (ang avatar lamang na ginagamit ng lokal na manlalaro), **Mga prop** at **Mga world**. Ang mga component na may **Hindi pinapayagan** ay inaalis ng laro sa pag-load, samantalang ang may **Sa editor lamang** ay inaalis ng CCK habang nagbi-build.
 
-## Mga pangunahing component
-
-| Component | Pinapayagan sa | Gamit |
-| --- | --- | --- |
-| [CVR Avatar](cvr-avatar) | Root ng avatar | Root ng avatar na may posisyon ng view at boses, mga viseme, pagkurap at advanced avatar settings. |
-| [CVR World](cvr-world) | Mga world | Root ng world na may mga spawn point, respawn height, reference camera at mga patakaran ng world. |
-| [CVR Spawnable](cvr-spawnable) | Root ng prop, Mga world | Root ng prop na may mga naka-sync na value, sub-sync na transform at networking. |
-| [CVR Asset Info](cvr-asset-info) | Mga avatar, Mga prop, Mga world | GUID na nag-uugnay sa upload at sa record nito. Deprecated na sa CCK pero kailangan pa rin. |
-| [CVR Data Store](data-store) | Mga avatar, Mga prop, Mga world | Key-value data na may mga type. Itinatakda ito sa Inspector at binabasa sa runtime. |
-| [CVR Builder Spawnable](cvr-builder-spawnable) | Bawal | Deprecated na spawnable para sa builder mode. |
-| [CVR World Modifiers](cvr-world-modifiers) | Bawal | Lumang component na nakatago at inaalis ng laro sa pag-load. |
-
-## Interaction
+## Mga pangunahing component [#core]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CVR Pointer](cvr-pointer) | Mga avatar, Mga prop, Mga world | Pointer para sa pakikipag-interact sa mga trigger, interactable at contact. |
-| [CVR Interactable](cvr-interactable) | Mga prop, Mga world | Component na nagpapatakbo ng mga action sa paghawak, collision, pag-hover, input, timer at iba pang trigger. |
-| [CVR Pickup Object](cvr-pickup-object) | Mga prop, Mga world | Hinahayaan kang hawakan ang object, na may mga grip type, proteksyon laban sa pag-agaw at snapping. |
-| [CVR Attachment](cvr-attachment) | Mga prop, Mga world | Ikinakabit ang object sa bone, tracker o snapping point. |
-| [CVR Snapping Point](cvr-snapping-point) | Lokal na avatar, Mga prop, Mga world | Puntong pinag-snap-an ng mga pickup at attachment. |
-| [CVR Content Placard](cvr-content-placard) | Mga world | Card sa world para sa avatar, prop, world, grupo o profile. Bago sa 4.0.2. |
-| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Mga world | Deprecated na. Gamitin ang CVR Content Placard. |
-| [Spawnable Pickup Marker](spawnable-pickup-marker) | Mga world | Deprecated na. Gamitin ang CVR Content Placard. |
-| [CVR Portal Marker](cvr-portal-marker) | Mga world | Nag-i-spawn ng portal papunta sa ibang world gamit ang GUID. |
-| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Mga prop, Mga world | Kinokontrol kung bubukas ang CVR keyboard para sa isang input field. |
-| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Mga prop, Mga world | Distansya ng interaction at collider para sa mga UI canvas sa world space. |
+| [CVR Avatar](cvr-avatar) | Root ng avatar | Pangunahing component sa root ng avatar para sa posisyon ng view at boses, mga viseme, pagkurap at Advanced Avatar Settings. |
+| [CVR World](cvr-world) | Mga world | Pangunahing component sa root ng world para sa mga spawn point, respawn height, reference camera at mga patakaran ng world. |
+| [CVR Spawnable](cvr-spawnable) | Root ng prop, Mga world | Root ng prop para sa mga naka-sync na value, mga transform na gumagamit ng sub-sync at networking. |
+| [CVR Asset Info](cvr-asset-info) | Mga avatar, Mga prop, Mga world | Itinatala ang GUID na nag-uugnay sa upload at sa katumbas nitong record. Kailangan pa rin ang component kahit minarkahan na ito sa CCK bilang hindi na inirerekomendang gamitin. |
+| [CVR Data Store](data-store) | Mga avatar, Mga prop, Mga world | Sa Inspector itinatakda ang key-value data na may mga type, at sa runtime ito binabasa. |
+| [CVR Builder Spawnable](cvr-builder-spawnable) | Hindi pinapayagan | Spawnable para sa builder mode na hindi na inirerekomendang gamitin. |
+| [CVR World Modifiers](cvr-world-modifiers) | Hindi pinapayagan | Lumang component na nakatago at hindi nilo-load ng laro. |
 
-## Animation at state
+## Interaksiyon [#interaction]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CVR Animator Driver](cvr-animator-driver) | Mga avatar, Mga prop, Mga world | Nagsusulat sa hanggang 16 na parameter ng Animator mula sa mga slot na ina-animate. |
-| [CVR Parameter Stream](cvr-parameter-stream) | Lokal na avatar, Mga prop, Mga world | Nagpapadala ng state ng laro sa mga parameter ng Animator, custom float o variable buffer. |
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokal na avatar | Binabago ang mga parameter ng avatar kapag pumasok, nanatili o lumabas ang pointer. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Mga prop, Mga world | Binabago ang naka-sync na value ng prop kapag may trigger event. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokal na avatar | Pinapalitan ang toggle state ng avatar kapag pumasok ang pointer. |
-| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Mga avatar, Mga prop, Mga world | Lumang subclass ng CVR Pointer na nakatago. |
-| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Mga avatar, Mga prop, Mga world | Lumang subclass ng CVR Pointer na nakatago. |
-| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Bawal | Deprecated na helper na walang laman. |
-| [CVR Action](cvr-action) | Bawal | Deprecated na at hindi kailanman naipatupad. |
-| [CVR Translatable](cvr-translatable) | Bawal | Pinapalitan ang text, audio o object ayon sa wika. Inaalis ito ng laro. |
-| [CVR Timeline Sync](cvr-timeline-sync) | Bawal | Lumang component na walang laman. |
+| [CVR Pointer](cvr-pointer) | Mga avatar, Mga prop, Mga world | Pointer na ginagamit sa mga interaksiyon sa trigger, interactable at contact. |
+| [CVR Interactable](cvr-interactable) | Mga prop, Mga world | Nagpapatakbo ng mga action kapag na-trigger ng paghawak, collision, pag-hover, input, timer at iba pang kondisyon. |
+| [CVR Pickup Object](cvr-pickup-object) | Mga prop, Mga world | Nagpapahintulot na hawakan ang object, na may mga opsyon sa uri ng grip, proteksiyon laban sa pag-agaw at snapping. |
+| [CVR Attachment](cvr-attachment) | Mga prop, Mga world | Nagkakabit ng object sa bone, tracker o snapping point. |
+| [CVR Snapping Point](cvr-snapping-point) | Lokal na avatar, Mga prop, Mga world | Tiyak na puntong pinagkakabitan ng mga pickup at attachment kapag nag-snap ang mga ito. |
+| [CVR Content Placard](cvr-content-placard) | Mga world | Naglalagay sa world ng card para sa avatar, prop, world, grupo o profile. Idinagdag sa 4.0.2. |
+| [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) | Mga world | Hindi na inirerekomendang gamitin. CVR Content Placard ang kapalit nito. |
+| [Spawnable Pickup Marker](spawnable-pickup-marker) | Mga world | Hindi na inirerekomendang gamitin. CVR Content Placard ang kapalit nito. |
+| [CVR Portal Marker](cvr-portal-marker) | Mga world | Nag-i-spawn ng portal patungo sa world na tinutukoy ng GUID. |
+| [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Mga prop, Mga world | Nagtatakda kung magbubukas ang CVR keyboard para sa isang input field. |
+| [CVR Canvas Wrapper](cvr-canvas-wrapper) | Mga prop, Mga world | Nagtatakda ng distansiya para sa interaksiyon at ng collider para sa mga UI canvas sa world space. |
 
-## Pag-script
-
-| Component | Pinapayagan sa | Gamit |
-| --- | --- | --- |
-| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Mga avatar, Mga prop, Mga world | Nagpapatakbo ng Lua script sa client. |
-| [CVR Variable Buffer](cvr-variable-buffer) | Mga world | Isang float na pinagsasaluhan ng mga interactable, parameter stream at script. |
-
-## Audio
+## Animation at state [#animation-and-state]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CVR Audio Driver](cvr-audio-driver) | Mga avatar, Mga prop, Mga world | Nagpapalit ng mga clip sa iisang AudioSource. |
-| [CVR Audio Material Parser](cvr-audio-material-parser) | Mga world | Nagsusulat ng audio spectrum o output data sa mga parameter ng shader. |
-| [CVR Particle Sound](cvr-particle-sound) | Mga avatar, Mga prop, Mga world | Nagpe-play ng mga clip kapag lumitaw o nawala ang particle. |
+| [CVR Animator Driver](cvr-animator-driver) | Mga avatar, Mga prop, Mga world | Isinusulat ang mga value mula sa mga slot na ina-animate sa hanggang 16 na parameter ng Animator. |
+| [CVR Parameter Stream](cvr-parameter-stream) | Lokal na avatar, Mga prop, Mga world | Ipinapasa ang state ng laro sa mga parameter ng Animator, mga custom na float o mga variable buffer. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Lokal na avatar | Nagbabago ng mga parameter ng avatar sa pagpasok, pananatili o paglabas ng pointer. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Mga prop, Mga world | Nagbabago ng value ng prop na naka-sync sa tuwing may trigger event. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Lokal na avatar | Inililipat ang toggle state ng avatar sa pagpasok ng pointer. |
+| [CVR Advanced Avatar Settings Pointer](cvr-advanced-avatar-settings-pointer) | Mga avatar, Mga prop, Mga world | Nakatagong subclass ng CVR Pointer mula sa lumang sistema. |
+| [CVR Toggle State Pointer](cvr-toggle-state-pointer) | Mga avatar, Mga prop, Mga world | Nakatagong subclass ng CVR Pointer mula sa lumang sistema. |
+| [CVR Advanced Avatar Settings Trigger Helper](cvr-advanced-avatar-settings-trigger-helper) | Hindi pinapayagan | Walang laman ang helper na ito at hindi na ito inirerekomendang gamitin. |
+| [CVR Action](cvr-action) | Hindi pinapayagan | Hindi na inirerekomendang gamitin ang component na ito at hindi ito kailanman naipatupad. |
+| [CVR Translatable](cvr-translatable) | Hindi pinapayagan | Nagpapalit ng teksto, audio o object ayon sa wika. Inaalis ng laro ang component. |
+| [CVR Timeline Sync](cvr-timeline-sync) | Hindi pinapayagan | Walang laman ang lumang component na ito. |
 
-## Rendering at mga material
-
-| Component | Pinapayagan sa | Gamit |
-| --- | --- | --- |
-| [CVR Render Controller](cvr-render-controller) | Mga avatar, Mga prop | Pinapatakbo sa tamang pagkakasunod-sunod ang mga blitter at material data provider sa bawat frame. |
-| [CVR Material Data Provider](cvr-material-data-provider) | Mga avatar, Mga prop | Nagpapasa ng mga matrix, mesh buffer o render texture sa mga shader. |
-| [CVR Blitter](cvr-blitter) | Mga avatar, Mga prop, Mga world | Nagbi-blit gamit ang isang material sa bawat frame at may mode para sa maraming target. |
-| [CVR Blitter Controller](cvr-blitter-controller) | Mga avatar, Mga prop, Mga world | Nagtatakda ng permanenteng pagkakasunod-sunod ng pagpapatakbo ng isang set ng mga blitter. |
-| [CVR Material Driver](cvr-material-driver) | Mga avatar, Mga prop, Mga world | Nagtatakda ng mga material property mula sa mga slot na puwedeng i-animate. |
-| [CVR Material Updater](cvr-material-updater) | Mga avatar, Mga prop, Mga world | Nagsusulat ng velocity at angular velocity sa material ng renderer. |
-| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Mga prop, Mga world | Nagsusulat sa isang property ng material asset na ginagamit ng higit sa isang object. |
-| [CVR Global Shader Updater](cvr-global-shader-updater) | Mga world | Nagtatakda ng mga global shader vector at isang render texture. |
-| [CVR Texture Property Parser](cvr-texture-property-parser) | Mga avatar, Mga prop, Mga world | Nagbabasa ng channel ng pixel at isinusulat ito sa property ng component. |
-| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Mga avatar, Mga prop, Mga world | Nag-a-update ng CustomRenderTexture sa bawat frame. |
-| [CVR GI Material Updater](cvr-gi-material-updater) | Mga world | Nag-a-update ng realtime GI para sa mga renderer na may emission. |
-| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Mga avatar, Mga prop, Mga world | Custom na skybox material, mesh at origin para sa camera. |
-| [CVR Mirror](cvr-mirror) | Mga world | Salamin na may mga kontrol sa resolution, layer at culling. |
-| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Mga world | Ikinokonekta ang LTCGI sa world. |
-| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Mga avatar, Mga prop, Mga world | Kinokontrol ang mga point ng LineRenderer gamit ang mga transform. |
-| [CVR Distance LOD](cvr-distance-lod) | Mga world | Ino-on o ino-off ang mga object ayon sa layo mula sa lokal na manlalaro. |
-| [CVR Camera Helper](cvr-camera-helper) | Mga avatar, Mga prop, Mga world | Kumukuha ng screenshot mula sa camera gamit ang mga replacement shader. |
-| [Player Material Parser](player-material-parser) | Mga avatar, Mga prop, Mga world | Deprecated na. Nasa mga global shader array na ang mga posisyon ng manlalaro. |
-
-## Physics at mga zone
+## Pag-script [#scripting]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [Physics Influencer](physics-influencer) | Mga prop, Mga world | Pinapagana ang epekto ng mga Gravity Zone at Fluid Volume sa Rigidbody. |
-| [Gravity Zone](gravity-zone) | Mga prop, Mga world | Mga gravity field na may hugis para sa mga manlalaro at physics object. |
-| [Fluid Volume](fluid-volume) | Mga prop, Mga world | Fluid na may density at agos para sa buoyancy at paglangoy. |
-| [Force Applicator](force-applicator) | Mga prop, Mga world | Tuloy-tuloy na puwersa sa Rigidbody na puwede mong limitahan sa mga sandaling nakalubog ito. |
-| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Mga prop, Mga world | Pinamamahalaan ang state ng Rigidbody ng mga object na hawak, nakakabit o naka-sync. |
-| [CVR Distance Constrain](cvr-distance-constrain) | Mga avatar, Mga prop, Mga world | Pinapanatili ang object sa loob ng itinakdang range ng distansya mula sa target. |
-| [CVR Haptic Zone](cvr-haptic-zone) | Mga world | Trigger volume na nagpapatakbo ng haptics sa dibdib. |
-| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal na avatar, Mga world | Haptic area na may 40 point sa dibdib para sa bHaptics TactSuit X40. |
-| [FPR Exclusion](fpr-exclusion) | Lokal na avatar | Ipinapakita o itinatago ang mga bone chain sa first-person view mo. |
+| [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Mga avatar, Mga prop, Mga world | Sa client pinapatakbo ang Lua script. |
+| [CVR Variable Buffer](cvr-variable-buffer) | Mga world | Naglalaman ng iisang float na magagamit ng mga interactable, parameter stream at script. |
 
-## IK, locomotion at mga sasakyan
+## Audio [#audio]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CVR IK Angle Limit](cvr-ik-angle-limit) | Mga prop | Swing limit at twist limit para sa isang IK bone. |
-| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Mga prop | Limit sa iisang axis para sa isang IK bone. |
-| [CVR Leg](cvr-leg) | Mga avatar, Mga prop, Mga world | Binting procedural na gumagamit ng raycast sa paghakbang. |
-| [CVR Movement Driver](cvr-movement-driver) | Mga prop | Pinapakilos ang Rigidbody bilang nilalang na may mga binti o bilang sasakyan. |
-| [CVR Movement Parent](cvr-movement-parent) | Mga avatar, Mga prop, Mga world | Gumagalaw na platform na sinasabayan ng manlalaro. |
-| [CVR Nav Controller](cvr-nav-controller) | Mga prop, Mga world | Pinapadaan ang NavMeshAgent sa mga target o sa ruta ng patrol. |
-| [CVR Wheel Controller](cvr-wheel-controller) | Mga prop, Mga world | Kinokontrol ang isang WheelCollider at ang visual nito. |
-| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Mga prop, Mga world | Ginagawang torque, pagpreno at pagliko ng mga gulong ang input ng sasakyan. |
+| [CVR Audio Driver](cvr-audio-driver) | Mga avatar, Mga prop, Mga world | Pinapalitan ang clip na ginagamit ng iisang AudioSource. |
+| [CVR Audio Material Parser](cvr-audio-material-parser) | Mga world | Isinusulat sa mga parameter ng shader ang audio spectrum o ang output data. |
+| [CVR Particle Sound](cvr-particle-sound) | Mga avatar, Mga prop, Mga world | Nagpe-play ng mga clip sa paglitaw o pagkawala ng mga particle. |
 
-## Networking at media
+## Rendering at mga material [#rendering-and-materials]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CVR Object Sync](cvr-object-sync) | Mga world | Sini-sync ang transform ng object sa world at kung hawak ito. |
-| [CVR Video Player](cvr-video-player) | Mga prop, Mga world | Video player na naka-sync sa network, na may mga playlist at event. |
-| [CVR Face Tracking](cvr-face-tracking) | Mga avatar, Mga prop, Mga world | Kinokontrol ang mga blendshape gamit ang face tracking hardware. |
+| [CVR Render Controller](cvr-render-controller) | Mga avatar, Mga prop | Pinapatakbo sa takdang pagkakasunod-sunod ang mga blitter at mga provider ng data ng material sa bawat frame. |
+| [CVR Material Data Provider](cvr-material-data-provider) | Mga avatar, Mga prop | Ipinapasa sa mga shader ang mga matrix, mesh buffer o render texture. |
+| [CVR Blitter](cvr-blitter) | Mga avatar, Mga prop, Mga world | Gumagamit ng material sa pag-blit bawat frame at may mode para sa maraming target. |
+| [CVR Blitter Controller](cvr-blitter-controller) | Mga avatar, Mga prop, Mga world | Pinapatakbo ang isang set ng mga blitter sa takdang pagkakasunod-sunod. |
+| [CVR Material Driver](cvr-material-driver) | Mga avatar, Mga prop, Mga world | Ginagamit ang mga slot na maaaring i-animate para itakda ang mga material property. |
+| [CVR Material Updater](cvr-material-updater) | Mga avatar, Mga prop, Mga world | Isinusulat sa material ng renderer ang velocity at angular velocity. |
+| [CVR Global Material Property Updater](cvr-global-material-property-updater) | Mga prop, Mga world | Nagsusulat ng value sa isang property ng pinagsasaluhang material asset. |
+| [CVR Global Shader Updater](cvr-global-shader-updater) | Mga world | Itinatakda ang mga global na vector ng shader at ang isang render texture. |
+| [CVR Texture Property Parser](cvr-texture-property-parser) | Mga avatar, Mga prop, Mga world | Binabasa ang value ng isang channel ng pixel at isinusulat iyon sa property ng component. |
+| [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) | Mga avatar, Mga prop, Mga world | Ina-update ang CustomRenderTexture sa bawat frame. |
+| [CVR GI Material Updater](cvr-gi-material-updater) | Mga world | Ina-update ang realtime GI ng mga renderer na may emission. |
+| [CVR Skybox Manipulator](cvr-skybox-manipulator) | Mga avatar, Mga prop, Mga world | Nagbibigay sa camera ng custom na material, mesh at origin para sa skybox. |
+| [CVR Mirror](cvr-mirror) | Mga world | Salamin na may mga kontrol para sa resolution, mga layer at culling. |
+| [CVR LTCGI Adapter](cvr-ltcgi-adapter) | Mga world | Nag-uugnay ng LTCGI sa isang world. |
+| [CVR Line Renderer Helper](cvr-line-renderer-helper) | Mga avatar, Mga prop, Mga world | Itinatakda ang mga punto ng LineRenderer batay sa mga transform. |
+| [CVR Distance LOD](cvr-distance-lod) | Mga world | Nag-e-enable o nagdi-disable ng mga object batay sa layo ng mga ito sa lokal na manlalaro. |
+| [CVR Camera Helper](cvr-camera-helper) | Mga avatar, Mga prop, Mga world | Gumagamit ng mga replacement shader sa pagkuha ng mga screenshot mula sa camera. |
+| [Player Material Parser](player-material-parser) | Mga avatar, Mga prop, Mga world | Hindi na inirerekomendang gamitin. Nasa mga global na array para sa mga shader na ang mga posisyon ng manlalaro. |
 
-## Gameplay
+## Physics at mga zone [#physics-and-zones]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [Game Instance Controller](game-instance-controller) | Mga world | Mga mode na may team, ready timer, round at mga kondisyon para matapos ang laro. |
-| [Score Board Controller](score-board-controller) | Mga world | Ipinapakita ang state ng laro sa mga UI text label. |
-| [Combat System](combat-system) | Mga world | Health, armor, shield, respawn at mga numero ng damage para sa mga manlalaro. |
-| [Object Health](object-health) | Mga prop, Mga world | Health, armor at shield para sa mga object. |
-| [Damage](damage) | Mga prop, Mga world | Damage mula sa mga collider o particle. |
-| [CVR Damage Raycaster](cvr-damage-raycaster) | Mga prop, Mga world | Isang ray para sa damage kada particle na nai-spawn. |
-| [Gun Controller](gun-controller) | Mga world | Ranged weapon na may mga magazine at firing mode. |
-| [Control Point](control-point) | Mga world | Settings para sa capture point. Wala pang game logic na gumagamit nito. |
+| [Physics Influencer](physics-influencer) | Mga prop, Mga world | Nagbibigay-daan sa Rigidbody na tumugon sa mga Gravity Zone at Fluid Volume. |
+| [Gravity Zone](gravity-zone) | Mga prop, Mga world | Nagbibigay ng gravity sa mga manlalaro at physics object sa loob ng field na may takdang hugis. |
+| [Fluid Volume](fluid-volume) | Mga prop, Mga world | Nagbibigay ng fluid na may density at agos para sa buoyancy at paglangoy. |
+| [Force Applicator](force-applicator) | Mga prop, Mga world | Naglalapat ng pare-parehong puwersa sa Rigidbody, na maaari ding limitahan sa panahong nakalubog ang object. |
+| [CVR Shared Physics Controller](cvr-shared-physics-controller) | Mga prop, Mga world | Namamahala sa state ng Rigidbody para sa mga object na hawak, nakakabit o naka-sync. |
+| [CVR Distance Constrain](cvr-distance-constrain) | Mga avatar, Mga prop, Mga world | Nililimitahan ang lapit o layo ng object mula sa target ayon sa itinakdang range. |
+| [CVR Haptic Zone](cvr-haptic-zone) | Mga world | Trigger volume na nag-a-activate ng haptics sa dibdib. |
+| [CVR Haptic Area Chest](cvr-haptic-area-chest) | Lokal na avatar, Mga world | Lugar sa dibdib na may 40 haptic point para sa bHaptics TactSuit X40. |
+| [FPR Exclusion](fpr-exclusion) | Lokal na avatar | Nagtatakda kung aling mga bone chain ang makikita o maitatago sa first-person view ng lokal na manlalaro. |
 
-## Mga lumang component at para sa editor lang
+## IK, locomotion at mga sasakyan [#ik-locomotion-and-vehicles]
 
 | Component | Pinapayagan sa | Gamit |
 | --- | --- | --- |
-| [CCK Build Action](build-action) | Sa editor lang | Binabago ang scene habang nagbi-build ayon sa platform. |
-| [CVR Description](cvr-description) | Sa editor lang | Tala sa Inspector na may icon at link. |
-| [CVR Object Library](cvr-object-library) | Bawal | Lumang catalog ng mga object na nakatago. |
-| [CVR Warp Point](cvr-warp-point) | Bawal | Lumang warp point na nakatago. |
+| [CVR IK Angle Limit](cvr-ik-angle-limit) | Mga prop | Nagtatakda ng swing limit at twist limit ng isang IK bone. |
+| [CVR IK Hinge Limit](cvr-ik-hinge-limit) | Mga prop | Nagtatakda ng limitasyon ng isang IK bone sa iisang axis. |
+| [CVR Leg](cvr-leg) | Mga avatar, Mga prop, Mga world | Binti para sa procedural na paglakad na gumagamit ng raycast upang matukoy ang paghahakbangan. |
+| [CVR Movement Driver](cvr-movement-driver) | Mga prop | Pinagagalaw ang Rigidbody na parang nilalang na may mga binti o sasakyan. |
+| [CVR Movement Parent](cvr-movement-parent) | Mga avatar, Mga prop, Mga world | Platform na sinasabayan ng manlalaro habang gumagalaw ito. |
+| [CVR Nav Controller](cvr-nav-controller) | Mga prop, Mga world | Ginagabayan ang NavMeshAgent patungo sa mga target o sa kahabaan ng ruta ng patrol. |
+| [CVR Wheel Controller](cvr-wheel-controller) | Mga prop, Mga world | Pinapagalaw ang isang WheelCollider at ang nakikitang gulong nito. |
+| [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Mga prop, Mga world | Ginagamit ang input ng sasakyan para itakda ang torque, pagpreno at pagliko ng mga gulong. |
 
-## Source
+## Networking at media [#networking-and-media]
 
-Galing ang allowlist sa `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` sa `Assembly-CSharp.dll`. Galing naman ang deprecation status sa attribute na `CVRComponent` sa `ABI.CCK.Components.CVRComponentAttribute` sa `Assembly-CSharp.dll`.
+| Component | Pinapayagan sa | Gamit |
+| --- | --- | --- |
+| [CVR Object Sync](cvr-object-sync) | Mga world | Sini-sync ang transform ng object sa world pati ang state na nagsasaad kung may humahawak dito. |
+| [CVR Video Player](cvr-video-player) | Mga prop, Mga world | Video player na nagsi-sync sa network at sumusuporta sa mga playlist at event. |
+| [CVR Face Tracking](cvr-face-tracking) | Mga avatar, Mga prop, Mga world | Inaayon ang mga blendshape sa input mula sa hardware para sa face tracking. |
+
+## Gameplay [#gameplay]
+
+| Component | Pinapayagan sa | Gamit |
+| --- | --- | --- |
+| [Game Instance Controller](game-instance-controller) | Mga world | Namamahala sa mga mode ng larong may team, kasama ang mga ready timer, round at mga kondisyon sa pagtatapos. |
+| [Score Board Controller](score-board-controller) | Mga world | Inilalagay sa mga label ng UI ang tekstong nagsasaad ng state ng laro. |
+| [Combat System](combat-system) | Mga world | Namamahala sa health, armor, shield, respawn at mga numero ng damage ng mga manlalaro. |
+| [Object Health](object-health) | Mga prop, Mga world | Binibigyan ng health, armor at shield ang mga object. |
+| [Damage](damage) | Mga prop, Mga world | Naglalapat ng damage mula sa mga collider o particle. |
+| [CVR Damage Raycaster](cvr-damage-raycaster) | Mga prop, Mga world | Nagpapadala ng isang ray na naglalapat ng damage para sa bawat particle na nai-spawn. |
+| [Gun Controller](gun-controller) | Mga world | Pang-set up ng armas na pangmalayuan na may mga magazine at firing mode. |
+| [Control Point](control-point) | Mga world | May mga setting para sa capture point na hindi pa ginagamit ng lohika ng laro. |
+
+## Mga lumang component at mga component na para sa editor lamang [#legacy-and-editor-only]
+
+| Component | Pinapayagan sa | Gamit |
+| --- | --- | --- |
+| [CCK Build Action](build-action) | Sa editor lamang | Nagbabago ng scene sa mismong pag-build, batay sa platform. |
+| [CVR Description](cvr-description) | Sa editor lamang | Naglalagay sa Inspector ng talang may icon at link. |
+| [CVR Object Library](cvr-object-library) | Hindi pinapayagan | Nakatagong katalogo ng mga object mula sa lumang sistema. |
+| [CVR Warp Point](cvr-warp-point) | Hindi pinapayagan | Nakatagong warp point mula sa lumang sistema. |
+
+## Pinagmulan [#source]
+
+Mula sa `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` sa `Assembly-CSharp.dll` ang allowlist. Nakasaad naman sa attribute na `CVRComponent` sa `ABI.CCK.Components.CVRComponentAttribute` sa `Assembly-CSharp.dll` kung hindi na inirerekomendang gamitin ang isang component.

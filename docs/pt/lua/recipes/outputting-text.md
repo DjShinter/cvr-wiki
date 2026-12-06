@@ -1,13 +1,13 @@
 ---
-title: "Como exibir texto na interface"
-description: "Use Lua para definir o texto de um componente TextMeshPro, TextMeshProUGUI ou do componente legado UI Text."
+title: "Exibição de texto na interface"
+description: "Um script Lua pode definir o texto de um TextMeshPro, de um TextMeshProUGUI ou de um UI Text legado."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Para exibir texto com um script, vincule o GameObject de texto como `textGameObject`, obtenha pelo nome o componente `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` ou `UnityEngine.UI.Text` e defina `text`. O objeto de texto deve estar dentro do seu conteúdo, pois o jogo bloqueia alterações fora dele.
+Para exibir texto a partir de um script, vincule o GameObject de texto como `textGameObject`. Em seguida, obtenha o componente pelo nome, `TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` ou `UnityEngine.UI.Text`, e defina o valor de `text`. O GameObject de texto precisa fazer parte do mesmo conteúdo que o script, pois o jogo recusa operações de escrita fora desse conteúdo.
 
-## TextMeshPro (versão sem canvas)
+## TextMeshPro (versão sem canvas) [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (versão com canvas)
+## TextMeshPro (versão com canvas) [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Unity UI Text legado (uso desaconselhado)
+## Unity UI Text legado (uso não recomendado) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

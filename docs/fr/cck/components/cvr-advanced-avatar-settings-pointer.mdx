@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Ancien pointeur pour les déclencheurs de paramètres avancés de l’avatar. Cette sous-classe vide de CVR Pointer est masquée dans le menu Add Component."
+description: "Pointeur hérité pour les déclencheurs associés aux paramètres avancés de l’avatar, défini comme une sous-classe vide de CVR Pointer et masqué dans le menu Add Component."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-Ce pointeur hérité est une sous-classe vide de [CVR Pointer](cvr-pointer). Vos pointeurs existants continuent de fonctionner. Le composant est masqué dans le menu Add Component. Pour vos nouveaux contenus, utilisez directement CVR Pointer.
+Ce pointeur hérité est défini par une sous-classe vide du composant [CVR Pointer](cvr-pointer). Les pointeurs existants restent fonctionnels, même si le composant est masqué dans le menu Add Component. Pour tout nouveau contenu, utilisez directement le composant CVR Pointer.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Comportement
+## Comportement [#behaviour]
 
-Dans le CCK comme dans le jeu, la classe se contente d’hériter de `CVRPointer`.
+Que ce soit dans le CCK ou dans le jeu, la classe hérite de `CVRPointer` sans y ajouter de membres.
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-Les champs et le comportement en jeu viennent donc tous de [CVR Pointer](cvr-pointer). La version du CCK ajoute seulement un gizmo dans l’éditeur, sous la forme d’une petite sphère cyan de rayon `0.015` dessinée à la position du pointeur.
+Le composant [CVR Pointer](cvr-pointer) fournit donc l’ensemble des champs et du comportement en jeu. Le CCK ajoute seulement un gizmo dans l’éditeur en dessinant une petite sphère cyan de rayon `0.015` à la position du pointeur.
 
-:::note[Legacy]
-Le CCK masque ce composant dans le menu Add Component (`[AddComponentMenu("/")]`) sans le marquer comme obsolète, ce qui permet aux pointeurs existants de continuer à fonctionner. Pour vos nouveaux contenus, utilisez [CVR Pointer](cvr-pointer).
+:::note[Composant hérité]
+Le CCK masque ce composant dans le menu Add Component (`[AddComponentMenu("/")]`) sans le déclarer obsolète, de sorte que les pointeurs existants restent fonctionnels. Pour un nouveau contenu, utilisez le composant [CVR Pointer](cvr-pointer).
 :::
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [CVR Pointer](cvr-pointer) et [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Consultez la documentation des composants [CVR Pointer](cvr-pointer) et [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` est défini dans `Assembly-CSharp.dll`.

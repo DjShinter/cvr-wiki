@@ -1,17 +1,17 @@
 ---
 title: API の規約
-description: CVR の型が Get と Set のメソッドを使い、Unity の型がプロパティを使う理由と、WASM API で移動した機能を説明します。
+description: CVR の型では Get と Set のメソッドを使い、Unity の型では従来どおりプロパティを使う理由と、WASM API の移動先を説明します。
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-CVR の API は、呼び出すたびに相互運用のためのマーシャリングが発生することが分かるように、明示的な `Get*()` と `Set*()` のメソッドを使います。UnityEngine やライブラリの API では、通常どおりプロパティを使います。クローズドテスト中は API の公開範囲が変わり、破壊的変更もときどき入ります。これまでプロパティとして使っていた API がメソッドに変わったときは、このページで確認してください。
+CVR の API では、呼び出すたびに相互運用のためのマーシャリングが発生することが分かるよう、`Get*()` と `Set*()` をメソッドとして明示しています。UnityEngine やライブラリの API は、従来どおりプロパティで値にアクセスします。クローズドテスト中は公開される API が変わり、破壊的変更が入ることもあります。これまで使っていたプロパティがメソッドに変わった場合は、このページで移行先を確認できます。
 
-## CCK 4.0.3-Preview.2-WASM で使える API
+## CCK 4.0.3-Preview.2-WASM の公開 API [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### CVR の型で使うメソッド
+### CVR の型でのメソッド呼び出し [#methods-not-properties-on-cvr-types]
 
-ホストオブジェクトをラップして返す処理や、VM の境界を越える処理にはメソッドを使います。
+ラップしたホストオブジェクトを返す処理や、VM の境界を越える処理は、いずれもメソッドとして公開されています。
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-呼び出しのたびに、ホストとゲストの間でデータのマーシャリングが発生します。メソッド呼び出しにしておくと、プロパティの読み取りよりも処理が発生すると分かりやすくなります。たとえば、短い間隔で回るループ内で `player.Username` を読み取るたびにホストとの往復が発生する、といった見落としを防げます。
+呼び出すたびに、ホストとゲストの境界を越えてデータを渡すためのマーシャリングが発生します。プロパティの参照に比べ、メソッド呼び出しはその場で処理が走ると分かりやすく、たとえば短時間に何度も回るループで `player.Username` を読み取るたびにホストとの往復が発生する、といった見落としを防げます。
 
-### 残っている従来のプロパティ
+### 移行前の形式が残るプロパティ [#legacy-properties-that-remain]
 
-CVR の型は移行の途中で、`CVR.Portal` にはまだいくつかのプロパティがあります。
+メソッドへの移行は CVR のすべての型で済んでいるわけではなく、`CVR.Portal` では一部の値に引き続きプロパティでアクセスします。
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` にも `Name` と `ContentId` がプロパティとして残っており、今後のプレビュー版で `Get*()` メソッドに変わる可能性があります。ゲームの public-scripting 2026-11-28 版（ビルド 27001621）では、`World` の 3 つのホスト関数はいずれも `NotImplementedException` をスローします。
+`CVR.World` の `Name` と `ContentId` も現時点ではプロパティですが、今後のプレビュービルドで `Get*()` メソッドに変わる可能性があります。ゲームの public-scripting 2026-11-28 版（ビルド 27001621）では、`World` のホスト関数を呼び出すと、3 つのうちどれでも `NotImplementedException` が発生します。
 
-### UnityEngine と TMPro のプロパティ
+### UnityEngine と TMPro のプロパティ [#unityengine--tmpro-unchanged]
 
-Unity のコードで使うプロパティは、バインディングでもそのまま使えます。
+Unity のプロパティには、バインディング経由でも通常の Unity コードと同じ構文でアクセスできます。
 
 ```csharp
 transform.position        // property
@@ -76,11 +76,11 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-スコープによる制限がある Unity プロパティでは、バインダーがセッターへのアクセスを制御します。通常、書き込みには `CVRScriptScopeContext.Self` が必要です。詳しくは[権限の判断の目安](permissions.md#rules-of-thumb)を参照してください。
+スコープによる制限がある Unity のプロパティでは、バインダーがセッターへのアクセスをチェックするため、書き込みには通常 `CVRScriptScopeContext.Self` が必要です。スコープごとの判断基準は[権限の判断の目安](permissions.md#rules-of-thumb)で確認できます。
 
-## `WasmScripting` の静的な型
+## `WasmScripting` の静的クラス [#static-types-in-wasmscripting]
 
-補助機能は `WasmScripting` 名前空間の静的クラスにまとまっています。これらは CCK のスタブで、`Assembly-CSharp.dll` にコンパイルされます。
+補助機能を提供する静的クラスは、CCK のスタブとして `WasmScripting` 名前空間に定義され、`Assembly-CSharp.dll` にコンパイルされます。
 
 | 型 | メンバー |
 | --- | --- |
@@ -90,7 +90,7 @@ display.text              // property on TextMeshProUGUI
 | `WasmScripting.WasmUtils` | `GetObjectContext()`（ホストインポートはなく、ゲストモジュール内で値を返します）、`GetScopeContext(UnityEngine.Object)`、`GetOwnerContext()`（どちらもホストを呼び出します）。 |
 | `WasmScripting.BufferWriter`、`WasmScripting.BufferReader` | ネットワークメッセージをバイト列にまとめるための型です。[BufferReader と BufferWriter](api/buffer-reader-writer.md)を参照してください。 |
 
-`CVR` 名前空間にも静的な型があります。
+`CVR` 名前空間が提供する静的な型は次のとおりです。
 
 | 型 | メンバー |
 | --- | --- |
@@ -99,24 +99,24 @@ display.text              // property on TextMeshProUGUI
 | `CVR.WorldSettings` | `SetPropVisibility(bool)`、`SetPlayerVisibility(bool)`。ワールド専用です。 |
 | `CVR.CVRInput` | 入力値の取得と上書きを行います。[CVRInput](api/cvr-input.md)を参照してください。 |
 
-## リストと配列はコピーが返る
+## リストと配列のコピー [#lists-and-arrays-are-copies]
 
-`Dropdown.options`、`Mesh.vertices`、`Renderer.materials` など、リストや配列を返すバインド済みのプロパティやメソッドは、呼び出すたびに新しいコピーを返します。`dropdown.options.Add(...)` や `mesh.vertices[0] = ...` でコピーを変えてもゲーム側には反映されません。通常の Unity コードに慣れていると見落としやすい点です。いったん値を変数に入れて変更し、`renderer.materials = mats;` のように代入し直すか、`dropdown.AddOptions(...)` や `mesh.SetVertices(...)` など、その型の変更用メソッドを使ってください。ただし、リストの要素として返る `Dropdown.OptionData` は実際のオブジェクトを指すハンドルなので、要素自体を直接編集すれば反映されます。
+`Dropdown.options`、`Mesh.vertices`、`Renderer.materials` など、リストや配列を返すプロパティやメソッドをバインディング経由で使うと、取得するたびに新しいコピーが返ります。`dropdown.options.Add(...)` や `mesh.vertices[0] = ...` で変更しているのはコピーなので、変更はゲーム側には反映されません。通常の Unity コードと同じ感覚で書くと見落としやすい挙動です。変更を反映するには、取得した値を変数に入れて編集し、`renderer.materials = mats;` のように代入し直すか、`dropdown.AddOptions(...)` や `mesh.SetVertices(...)` のように型が用意しているメソッドを使います。一方、リストの要素である `Dropdown.OptionData` は実際のオブジェクトを指すハンドルなので、そのオブジェクトを直接編集すれば変更が反映されます。
 
-## 削除や移動が確認されている API
+## 削除・移動が確認されている API [#known-removed-surface]
 
-`BufferReaderWriter` は削除されました。書き込みには `BufferWriter`、読み取りには `BufferReader` を使ってください。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` などの移動に関する呼び出しは、`LocalPlayer.CharacterController` に移りました。
+`BufferReaderWriter` の削除に伴い、書き込みには `BufferWriter`、読み取りには `BufferReader` を使います。`LocalPlayer.SetPosition`、`SetVelocity`、`SetRotation` などの移動を扱うメソッドは、現在は `LocalPlayer.CharacterController` にあります。
 
-ユーザー名の取得に `AccessUserIdentity` は不要です。このワールド権限が必要なのは `GetUserId()` だけです。
+ユーザー名は `AccessUserIdentity` なしで取得でき、このワールド権限が必要なのは `GetUserId()` だけです。
 
-## API の移動を確認する
+## API の移行先の確認 [#how-to-tell-if-a-surface-has-moved]
 
-以前はコンパイルできた呼び出しが `error CS1061: 'Player' does not contain a definition for 'Username'` で失敗する場合は、次の順に確認してください。
+以前はコンパイルできた呼び出しで `error CS1061: 'Player' does not contain a definition for 'Username'` が出る場合は、API の移行先を次の順に確認します。
 
-1. このページで移行後の名前（`GetUsername()`）を確認してください。
-2. CCK のスタブ（`CVR.Player`、`WasmScripting.Networking` など、`Assembly-CSharp.dll` にあるスタブクラス）を確認してください。ゲストから使える API の定義はここにあります。
-3. それでも分からなければ、ゲーム側の CVR バインダークラス（`PlayerBindings`、`PropBindings` など）でホストインポートを探してください。インポート名はゲスト側の API に対応するため、`player.GetUsername()` なら `Player_fn_GetUsername_1` です。
+1. このページで移行後の名前（`GetUsername()`）を確認します。
+2. CCK のスタブクラス（`CVR.Player`、`WasmScripting.Networking` など、`Assembly-CSharp.dll` に含まれるクラス）を確認します。ゲストから利用できる API は、これらのスタブで定義されています。
+3. それでも分からなければ、ゲーム側の CVR バインダークラス（`PlayerBindings`、`PropBindings` など）でホストインポートを調べます。インポート名はゲスト側の API に対応しており、`player.GetUsername()` に対応する名前は `Player_fn_GetUsername_1` です。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[CVR のホスト関数](api/cvr-bindings.md)には、WASM モジュールがインポートするバインディング名が載っています。[WASM スクリプトの作成](authoring.md)では基本の作業手順を、[権限](permissions.md)ではプロパティの読み取りで例外が発生する理由を説明しています。
+WASM モジュールが実際にインポートする名前は [CVR のホスト関数](api/cvr-bindings.md)で確認できます。スクリプト作成の流れは [WASM スクリプトの作成](authoring.md)、プロパティの読み取りで例外が発生する条件は[権限](permissions.md)に記載しています。

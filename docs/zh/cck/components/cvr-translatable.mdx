@@ -1,56 +1,56 @@
 ---
-title: "CVR Translatable（多语言内容切换）"
-description: "按玩家的游戏语言切换文本、TextMeshPro 文本、音频片段或 GameObject，但当前游戏的内容过滤器会移除此组件。"
+title: "CVR Translatable"
+description: "按玩家的游戏语言选用对应的文本、TextMeshPro 文本、音频片段或游戏对象，目前会被游戏的内容过滤器移除。"
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-CVR Translatable 为文本、TextMeshPro 文本、音频片段或 GameObject 保存不同语言的版本，再选用与玩家游戏语言匹配的版本。当前游戏的内容过滤器没有这个组件的规则，加载内容时会将它移除，因此暂时无法使用。
+CVR Translatable 可为普通文本、TextMeshPro 文本、音频片段或游戏对象保存多个语言版本，并根据玩家的游戏语言选择对应版本。当前游戏没有为该组件配置内容过滤规则，加载内容时会将其移除，因此暂时无法使用。
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="未列入白名单" variant="caution" />
 
-:::caution[Removed on load]
-`CVRTranslatable` 未列入游戏的内容过滤规则。加载角色、道具和世界时，游戏会销毁没有对应规则的组件。它仍在 CCK 菜单中，也没有标记为 `Deprecated`，但在当前游戏构建版本中不起作用。
+:::caution[加载时移除]
+`CVRTranslatable` 未列入游戏的内容过滤规则，而游戏在加载 avatar、道具或世界时会销毁所有未匹配到规则的组件。虽然 CCK 菜单仍提供此组件，且未将其标记为 `Deprecated`，但它在当前游戏版本中不会生效。
 :::
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `Translatables` | `List<ObjectTranslatable_t>` | 每个需要本地化的目标对应一个条目。 |
+| `Translatables` | `List<ObjectTranslatable_t>` | 列出要本地化的目标，每个目标占一项。 |
 
-### ObjectTranslatable_t
-
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `Type` | `TranslatableType` | `Text` | `AudioClip`（`0`）、`Text`（`1`）、`TextMeshPro`（`2`）或 `GameObject`（`3`）。 |
-| `Translations` | `List<Translation_t>` | 空 | 每种语言对应一个条目。 |
-| `Text` | `Text` | | `Text` 使用的 Unity UI 文本目标。 |
-| `TmpText` | `TMP_Text` | | `TextMeshPro` 使用的 TextMeshPro 目标。 |
-| `Source` | `AudioSource` | | `AudioClip` 使用的音源。 |
-| `FallbackLanguage` | `string` | `en` | 找不到匹配的翻译时使用的备用语言。 |
-
-CCK 只有在设置了 `CCK_ADDIN_TRANSLATABLE_TMP` 编译符号时，才会包含 `TextMeshPro` 类型和 `TmpText` 字段。
-
-### Translation_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `Language` | `string` | `en` | ISO 639-1 语言代码。Inspector 的下拉列表取自静态的 `CVRTranslatable.Languages` 表，涵盖从 `ab`（阿布哈兹语）到 `zu`（祖鲁语）的代码。 |
-| `Text` | `string` | | `Text` 和 `TextMeshPro` 使用的文本。 |
-| `Clip` | `AudioClip` | | `AudioClip` 使用的音频片段。 |
-| `Object` | `GameObject` | | `GameObject` 使用的对象。 |
+| `Type` | `TranslatableType` | `Text` | 可选类型为 `AudioClip`（`0`）、`Text`（`1`）、`TextMeshPro`（`2`）或 `GameObject`（`3`）。 |
+| `Translations` | `List<Translation_t>` | 空 | 存放各语言版本，每种语言占一项。 |
+| `Text` | `Text` | | 选用 `Text` 类型时，指定接收译文的 Unity UI 文本组件。 |
+| `TmpText` | `TMP_Text` | | 选用 `TextMeshPro` 类型时，指定接收译文的组件。 |
+| `Source` | `AudioSource` | | 选用 `AudioClip` 类型时，指定接收音频片段的音源。 |
+| `FallbackLanguage` | `string` | `en` | 没有匹配的语言版本时改用的语言。 |
 
-## 游戏端行为
+CCK 只在定义了 `CCK_ADDIN_TRANSLATABLE_TMP` 编译常量时提供 `TextMeshPro` 类型和 `TmpText` 字段。
 
-游戏中的类仍保留切换语言的逻辑。若该逻辑运行，它会逐项查找与玩家语言匹配的版本，找不到时改用 `FallbackLanguage`，再按条目类型应用结果。
+### Translation_t [#translation_t]
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `Language` | `string` | `en` | ISO 639-1 语言代码。Inspector 的下拉菜单从静态表 `CVRTranslatable.Languages` 读取选项，范围从 `ab`（阿布哈兹语）到 `zu`（祖鲁语）。 |
+| `Text` | `string` | | 供 `Text` 和 `TextMeshPro` 写入目标组件的译文。 |
+| `Clip` | `AudioClip` | | 供 `AudioClip` 分配给目标音源的片段。 |
+| `Object` | `GameObject` | | 供 `GameObject` 激活的游戏对象。 |
+
+## 游戏端的语言切换逻辑 [#game-side-behaviour]
+
+游戏端的类仍保留语言切换逻辑。如果这段逻辑运行，就会针对每个条目查找与玩家语言匹配的版本，找不到时改用 `FallbackLanguage` 指定的语言，再按条目的类型应用所选版本。
 
 | `Type` | 操作 |
 | --- | --- |
-| `Text` 和 `TextMeshPro` | 写入匹配版本的文本。 |
-| `AudioClip` | 将匹配的音频片段赋给 `Source`，但不会播放。 |
-| `GameObject` | 激活匹配版本的对象，停用其余对象。 |
+| `Text` 和 `TextMeshPro` | 将所选语言版本的文本写入目标组件。 |
+| `AudioClip` | 将所选语言版本的音频片段赋给 `Source`，但不播放该片段。 |
+| `GameObject` | 激活所选语言版本对应的对象，同时停用其他版本的对象。 |
 
-## 源代码
+## 实现 [#source]
 
-相关代码是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRTranslatable`，以及 `Assembly-CSharp-Editor.dll` 中的 `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor`。
+游戏端的实现位于 `Assembly-CSharp.dll` 的 `ABI.CCK.Components.CVRTranslatable` 中，编辑器实现位于 `Assembly-CSharp-Editor.dll` 的 `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` 中。

@@ -1,18 +1,20 @@
 ---
 title: Omkoppling av Unity-händelser
-description: Så kopplar CCK om beständiga lyssnare i Unity vid bygget så att knappar, kryssrutor och reglage kan anropa metoder på WASM-skriptkomponenter.
+description: CCK kopplar om beständiga lyssnare i Unity när innehållet byggs, så att knappar, kryssrutor och reglage kan anropa metoder i WASM-skriptkomponenter.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-När du kopplar en knapp till ett skript i Inspector lagrar Unitys `UnityEvent` kopplingen som ett beständigt anrop. Samma mekanism används av bland annat `Button.onClick`, `Slider.onValueChanged` och utlösare i CCK. Ett beständigt anrop består av serialiserade data som pekar på ett visst `Object` och anger metodens namn. Eftersom CCK ersätter varje `WasmBehaviour` vid bygget kopplar det också om alla beständiga anrop som riktar sig till en sådan komponent. Anropet får den nya `WasmRuntimeBehaviour` som mål och använder någon av ett fåtal förmedlingsmetoder för att anropa metoden i WASM efter namn.
+När en knapp kopplas till ett skript i Inspector sparar Unitys `UnityEvent` kopplingen som ett beständigt anrop, en mekanism som även används av bland annat `Button.onClick`, `Slider.onValueChanged` och utlösare i CCK. Anropets serialiserade data anger vilket `Object` anropet gäller och vad metoden heter.
 
-## Hur anropen kopplas om
+När innehållet byggs ersätter CCK varje `WasmBehaviour` och kopplar därför om alla beständiga anrop som har komponenten som mål. Anropet riktas då till den nya `WasmRuntimeBehaviour`, där en av flera fördefinierade förmedlingsmetoder använder metodnamnet för att anropa rätt metod i WASM-modulen.
 
-Omkopplingen styrs av `WasmBuildProcessor.RewireMap`.
+## Uppslagstabell för omkoppling [#the-rewrite-map]
 
-| Ursprunglig argumenttyp (`m_Mode`) | Sättmetod | Utlösarmetod | Serialiserat argumentfält |
+Byggprocessorn slår upp rätt metoder och argumentfält för varje anrop i `WasmBuildProcessor.RewireMap`.
+
+| Ursprunglig argumenttyp (`m_Mode`) | Skrivmetod | Utlösarmetod | Serialiserat argumentfält |
 | --- | --- | --- | --- |
 | `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
 | `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
@@ -20,42 +22,42 @@ Omkopplingen styrs av `WasmBuildProcessor.RewireMap`.
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-Värdena i `m_Mode` kommer från Unitys `PersistentListenerMode`.
+Fältet `m_Mode` anger ett av lägena i Unitys uppräkningstyp `PersistentListenerMode`.
 
-| Värde | Namn | Åtgärd |
+| Värde | Läge | Omkoppling |
 | --- | --- | --- |
-| 0 | EventDefined | Använder händelsens generiska argumenttyp. Anropet ersätts med motsvarande par av sättmetod och utlösarmetod. Om argument saknas används `TriggerScriptEvent` utan händelseargument. |
-| 1 | Void | Inget argument. Anropet ersätts med ett enda anrop till `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | Ersätts med `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
+| 0 | EventDefined | Händelsens generiska argumenttyp avgör vilken skrivmetod och utlösarmetod som används. Om händelsen saknar argument används `TriggerScriptEvent` utan händelseargument. |
+| 1 | Void | Inget argument skickas, så ett enda anrop till `TriggerScriptEvent("MethodName")` räcker. |
+| 2 | Object | `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
 | 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
 | 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
 | 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
 
-## Två anrop i följd
+## Två anrop i följd [#the-two-call-pattern]
 
-I alla lägen där händelsen har ett argument delar byggprocessorn upp det serialiserade anropet i två anrop som körs i följd.
+I lägen där ett argument skickas ersätter byggprocessorn det serialiserade anropet med två anrop som körs i följd.
 
-1. Sättmetoden `set__InternalEventXxxArg(value)` lagrar argumentet på skriptkomponenten som används vid körtid. Värdet är antingen hårdkodat eller hämtat från händelsen.
-2. Utlösarmetoden `TriggerScriptEventXxx("MethodName")` skickar anropet till modulen, som hämtar det lagrade argumentet och anropar metoden.
+1. Skrivmetoden `set__InternalEventXxxArg(value)` lagrar argumentet i den skriptkomponent som används vid körning, oavsett om värdet är hårdkodat eller kommer från händelsen.
+2. Utlösarmetoden `TriggerScriptEventXxx("MethodName")` förmedlar anropet till WASM-modulen, som hämtar det lagrade värdet och skickar det som argument till metoden.
 
-Sättmetodens läge anger argumentets ursprungliga typ (2 till 6). Utlösarmetoden använder alltid läge `5` (String) eftersom dess serialiserade argument är metodnamnet.
+Läget för anropet till skrivmetoden motsvarar argumentets ursprungliga typ (2 till 6), medan anropet till utlösarmetoden alltid använder läge `5` (String) eftersom det serialiserade argumentet är metodnamnet.
 
-## Hårdkodade argument och argument från händelsen
+## Hårdkodade argument och argument från händelsen [#hardcoded-vs-event-defined-arguments]
 
-Ett hårdkodat argument lagras i det serialiserade beständiga anropet, till exempel när du skriver `42` i Inspector för en händelse som tar ett heltal. Då är `isHardcoded = true` och sättmetoden får det värde du angav.
+Om till exempel `42` anges i Inspector för en händelse som tar ett heltal, sparas värdet som ett hårdkodat argument i det serialiserade beständiga anropet. I det fallet gäller `isHardcoded = true`, och skrivmetoden får samma värde som angavs i Inspector.
 
-Ett argument från händelsen kommer med anropet vid körtid, till exempel det aktuella värde som `Slider.onValueChanged(float)` skickar. Då är `isHardcoded = false`. Sättmetodens argumentfält nollställs vid bygget och fylls i vid körtid.
+Ett argument från en händelse får sitt värde vid körning, till exempel när `Slider.onValueChanged(float)` skickar reglagets aktuella värde. När `isHardcoded = false` nollställer CCK skrivmetodens argumentfält när innehållet byggs, och körmiljön fyller sedan i värdet när anropet görs.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-Varje omkopplat anrop får värdet `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"` här. Det är det fullständiga namnet på skriptkomponentens typ på värdsidan. Unity använder namnet för att hitta metoden med reflektion vid körtid, när den ursprungliga MonoScript-resursen inte längre finns kvar.
+CCK anger `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"` i fältet för varje omkopplat anrop. Det fullständiga typnamnet på värdsidan gör att Unity kan hitta metoden med hjälp av reflektion vid körning, även efter att den ursprungliga MonoScript-resursen har försvunnit.
 
-## `[ExternallyVisible]` krävs
+## Krav på `[ExternallyVisible]` [#externallyvisible-is-required]
 
-Attributet `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) gör att värden kan anropa metoden utifrån via `TriggerScriptEvent(methodName)`. Sedan Preview.11-WASM är det den enda vägen för värden att anropa en metod efter namn.
+Attributet `WasmScripting.ExternallyVisibleAttribute` markerar att en metod får anropas från värden. Sedan Preview.11-WASM måste metoder som värden anropar via namn vara märkta med `WasmScripting.ExternallyVisibleAttribute`, och värden gör anropet via `TriggerScriptEvent(methodName)`.
 
-Varje metod du kopplar till en beständig UnityEvent-lyssnare måste därför vara `public` och ha attributet `[ExternallyVisible]`. Det gäller bland annat Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animationshändelser och CVRInteractable.
+Metoder som är kopplade till beständiga UnityEvent-lyssnare måste därför vara `public` och ha attributet `[ExternallyVisible]`, exempelvis vid anrop från Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animationshändelser och CVRInteractable.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +69,23 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### När attributet behövs
+### Metoder som kräver attributet [#what-needs-the-attribute]
 
-Alla metoder som en beständig UnityEvent-lyssnare hänvisar till behöver attributet, även om lyssnaren saknar argument (`UnityEngine.UI.Button.onClick`). Det gäller också när värden anropar en metod efter namn, till exempel vid metodanrop från `CVRInteractable`, händelser från `CVRPointer` som går via `TriggerScriptEvent` och återanrop från animationshändelser.
+Attributet krävs för alla metoder som en beständig UnityEvent-lyssnare pekar på, även när anropet saknar argument, som med `UnityEngine.UI.Button.onClick`. Kravet gäller också alla metoder som värden anropar via namn, exempelvis vid metodanrop från `CVRInteractable`, vid händelser från `CVRPointer` som förmedlas med `TriggerScriptEvent` och vid återanrop från animationshändelser.
 
-### När attributet kan utelämnas
+### Metoder som fungerar utan attributet [#what-doesnt]
 
-Unitys livscykelmetoder (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` och metoderna i grupperna `OnTrigger*` och `OnCollision*`) behöver inget attribut. `WasmBuildProcessor.ScanForUnityEvents` hittar dem genom att jämföra metodnamnen med namnen i en uppräkningstyp. Spelhändelser som `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged` hittas på samma sätt av `ScanForGameEvents`. Samma sökning hittar även `OnInstanceOwnerChange`. I det aktuella spelbygget ger `Networking.GetInstanceOwner()` ingen riktig spelare. Följ mönstret i [Nätverk](networking.md#authority-patterns) för att avgöra vem som har skrivrätt.
+Unitys livscykelmetoder (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` och metodfamiljerna `OnTrigger*` och `OnCollision*`) behöver inget attribut, eftersom `WasmBuildProcessor.ScanForUnityEvents` matchar metodnamnen mot namnen i en uppräkningstyp. För spelhändelserna `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady` och `OnWorldPermissionsChanged` gör `ScanForGameEvents` samma kontroll. Sökningen hittar alltså även `OnInstanceOwnerChange`, men i den aktuella spelbuilden returnerar `Networking.GetInstanceOwner()` ingen faktisk spelare. Instansägaren kan därför inte användas för att avgöra vem som har skrivrätt. Ett sätt som fungerar beskrivs i [Nätverk](networking.md#authority-patterns).
 
-Prenumerationer via delegater, till exempel `Networking.OnReceiveMessage += HandleMessage`, behöver heller inget attribut. Värden går direkt via delegatens pekare och behöver aldrig slå upp metodnamnet. Detsamma gäller direkta anrop mellan skriptkomponenter i samma VM (`other.RunMethod()`), som är vanliga C#-anrop inom modulen.
+Vid prenumeration via en delegat, till exempel `Networking.OnReceiveMessage += HandleMessage`, behövs heller inget attribut eftersom värden gör anropet via delegatens pekare utan att slå upp metodnamnet. Direkta anrop mellan skriptkomponenter i samma VM (`other.RunMethod()`) behöver inte heller attributet, eftersom vanliga C#-anrop inom modulen inte passerar gränsen till värden.
 
-### Vad som händer om attributet saknas
+### Anrop till metoder utan attributet [#failure-mode]
 
-Om du utelämnar attributet på en metod som ett UnityEvent pekar på får du inget felmeddelande i redigeraren eller vid bygget. CCK ersätter ändå lyssnaren med `TriggerScriptEvent("YourMethod")`. Koden som CCK:s verktygskedja genererar för att vidarebefordra anrop i modulen saknar då en post för metodnamnet, så vid körtid händer ingenting och inget fel visas. Knappen ser ut att vara kopplad i Inspector, men din kod körs aldrig.
+Om attributet saknas på en metod som ett UnityEvent pekar på visas inget fel i redigeraren eller när innehållet byggs. CCK ersätter ändå lyssnaren med `TriggerScriptEvent("YourMethod")`, men koden som verktygskedjan genererar för att förmedla anrop i modulen saknar en post för metodnamnet. Knappen ser därför ut att vara kopplad i Inspector även om den vid körning varken startar skriptkoden eller ger något felmeddelande.
 
-## Signaturer som stöds
+## Metodsignaturer med stöd för omkoppling [#supported-signatures]
 
-CCK kan koppla om anrop till metoder med högst ett argument.
+För att CCK ska kunna koppla om anropet får metoden ta högst ett argument.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,39 +99,39 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unitys beständiga anrop kan bara rikta sig till metoder med högst ett argument. Om metoden tar flera argument, anropa den från en händelsehanterare som tar emot värdena samlade i ett argument.
+Gränsen på ett argument gäller redan för Unitys beständiga anrop. En metod som tar flera argument får därför anropas från en händelsehanterare som tar emot värdena samlade i ett enda argument.
 
-## Omkopplingen i byggprocessen
+## Omkoppling i byggprocessen [#integration-in-the-build-flow]
 
-I `WasmBuildProcessor.BuildScripts` sker omkopplingen sist i en följd av tre steg.
+Byggprocessen i `WasmBuildProcessor.BuildScripts` har tre steg, där omkopplingen kommer sist.
 
-1. Ersätt `WasmBehaviour` med `WasmRuntimeBehaviour` och spara kopplingen mellan gamla och nya instans-ID:n.
-2. Kör `RemapWasmBehaviourReferences(...)` så att varje serialiserad objektreferens till den gamla skriptkomponenten pekar på den nya.
-3. Kör `RewireUnityEvents(...)` för att rekursivt söka igenom varje Component efter `SerializedProperty`-poster av typen `PersistentCall`. Koppla om de anrop som pekar på ett ersatt instans-ID enligt tabellen ovan.
+1. Ersätt `WasmBehaviour` med `WasmRuntimeBehaviour` och spara vilket nytt instans-ID som motsvarar varje gammalt ID.
+2. Kör `RemapWasmBehaviourReferences(...)` för att låta alla serialiserade objektreferenser till den ursprungliga skriptkomponenten peka på ersättaren.
+3. Kör `RewireUnityEvents(...)` för att rekursivt söka igenom varje Component efter `SerializedProperty`-poster av typen `PersistentCall`, och koppla om anrop till ersatta instans-ID:n enligt tabellen ovan.
 
-## Loggar för felsökning
+## Loggning av omkopplingar [#debug-logging]
 
-Byggprocessorn loggar varje omkoppling. Så här kan raderna se ut.
+För varje omkoppling skriver byggprocessorn rader som i följande exempel.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Om du misstänker att ett beständigt anrop aldrig kopplades om, leta efter raderna för det anropet i Unity Console efter ett CCK-bygge.
+Efter en CCK-build går det att söka efter loggraderna för ett visst beständigt anrop i Unitys Console för att se om det kopplades om.
 
-## Vad du bör undvika
+## Begränsningar för lyssnare och argument [#what-to-avoid]
 
-Dynamiska lyssnare som du lägger till med `UnityEvent.AddListener(lambda)` är tillfälliga och finns bara i C#:s körmiljö. Motsvarigheten saknas i WASM-skriptkomponenten vid körtid. Lägg upp beständiga anrop i Inspector eller skriv egen kod som skickar händelser inom modulen. CCK kan bara koppla om anrop från gränssnittet om metoden har högst ett argument. Tabellen omfattar de fem grundtyper Unity kan serialisera och `Object`. Argument som Unity inte kan serialisera, till exempel en egen struktur, går därför inte att koppla om.
+Dynamiska lyssnare som registreras med `UnityEvent.AddListener(lambda)` är tillfälliga och finns bara i C#:s körmiljö. WASM-skriptkomponenten saknar motsvarande funktion vid körning, så använd beständiga anrop som ställts in i Inspector eller förmedla händelser inom modulen med egen kod. Omkopplingstabellen omfattar bara de fem grundtyper som Unity kan serialisera samt `Object`. CCK kan därför inte koppla om gränssnittsanrop till metoder som tar flera argument eller till metoder vars argumenttyp inte går att serialisera, till exempel en egen struktur.
 
-## Källa
+## Källa [#source]
 
 | Typ | Roll |
 | --- | --- |
-| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget` och uppslagstabellen `RewireMap`, som kopplar varje läge till rätt par av sättmetod och utlösarmetod. |
-| `WasmRuntimeBehaviour` | Sättmetoderna `_InternalEventXxxArg` och förmedlingsmetoderna `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}` som de omkopplade anropen pekar på. |
-| `WasmScripting.ExternallyVisibleAttribute` | Attributet som modulens kod för att vidarebefordra anrop letar efter. |
+| `WasmBuildProcessor` | Metoderna `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget` och `RewireEventDefinedTarget` samt uppslagstabellen `RewireMap`, där varje läge kopplas till en skrivmetod och en utlösarmetod. |
+| `WasmRuntimeBehaviour` | Målet för de omkopplade anropen, med skrivmetoderna `_InternalEventXxxArg` och förmedlingsmetoderna `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}`. |
+| `WasmScripting.ExternallyVisibleAttribute` | Attribut som avgör vilka metoder modulens förmedlingskod kan anropa. |
 
-## Relaterat
+## Vidare läsning [#related]
 
-I [Händelser](events.md) finns Unity- och spelhändelserna som byggprocessorn letar efter med en separat mekanism. [Modulens livscykel](runtime-lifecycle.md) beskriver exporterna `scripting_call_trigger_script_event*` som tar emot anropen. I [Arbeta med skript](authoring.md) hittar du rekommenderade metodsignaturer för skriptkomponenten.
+[Händelser](events.md) listar de Unity- och spelhändelser som byggprocessorn identifierar med en separat mekanism. [Modulens livscykel](runtime-lifecycle.md) beskriver hur exporterna `scripting_call_trigger_script_event*` tar emot anropen, och [Skriptarbete i WASM](authoring.md) beskriver vilka metodsignaturer som rekommenderas för skriptkomponenter.

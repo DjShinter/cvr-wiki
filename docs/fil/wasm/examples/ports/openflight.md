@@ -1,37 +1,37 @@
 ---
 title: Port ng OpenFlight
-description: Port ng OpenFlight ni Mattshark89 (VRChat Udon) sa CVR WASM na pinapanatili ang logic ng flight mode at inaalis ang flap model na nakabatay sa velocity ng kamay.
+description: Pinanatili sa port sa CVR WASM ng OpenFlight ni Mattshark89 (VRChat Udon) ang logic ng flight mode, at inalis ang pag-angat sa pagaspas na nakabatay sa velocity ng kamay.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/OpenFlight/OpenFlight.cs
 sourceHash: "fce75bdfb1be"
 ---
 
-Sa OpenFlight, umaangat ang manlalaro batay sa pagbabago ng posisyon ng mga kamay. Dinedetect ng script ang flap at nagbibigay ito ng pataas na impulse na proporsyonal sa bilis ng kamay. Walang transform ng kamay na magagamit ng mga script sa CVR WASM, kaya hindi magagaya ang flap model na iyon. Pinanatili ng port ang logic na nagpapasya kung sino ang puwedeng lumipad at kung kailan (ang state machine na `FlightMode`, ang pagsusuri sa allowlist ng avatar at ang mga hook na `CanFly` / `CannotFly`). Idinagdag ang `SimpleHoverFlight` bilang pamalit na pinapagana ng mga axis ng `CVRInput`.
+Sa OpenFlight, sinusundan ng script ang pagbabago sa posisyon ng mga kamay upang matukoy ang pagaspas, saka naglalapat ng pataas na impulse na proporsyonal sa bilis ng kamay. Dahil walang magagamit na transform ng kamay ang mga script sa CVR WASM, hindi matutularan ang ganitong paraan ng pag-angat. Pinanatili sa port ang logic na nagtatakda kung sino ang maaaring lumipad at kung kailan, kasama ang state machine na `FlightMode`, ang pagsusuri sa allowlist ng mga avatar at ang mga hook na `CanFly` / `CannotFly`. Idinagdag bilang pamalit ang `SimpleHoverFlight`, na kumukuha ng input mula sa mga axis ng `CVRInput`.
 
-## Mga bahaging puwedeng i-port
+## Saklaw ng port [#what-ports-and-what-doesnt]
 
-| Bahagi | Puwedeng i-port? | Mga detalye |
+| Bahagi | Suporta sa port | Mga detalye |
 | --- | --- | --- |
-| Enum na `FlightMode` + state machine | Oo | Pareho sa orihinal |
-| Allowlist ng `AvatarDetection` | Oo | `Player.GetWornAvatar().GetContentId()` ang ginagamit kapalit ng avatar ID ng VRChat. |
-| Pag-toggle ng child na GameObject gamit ang `SwitchFlight(bool)` | Oo | Pareho ang paggamit sa `SetActive(bool)`. |
-| Pag-angat sa bawat flap gamit ang `WingFlightPlusGlide` | Hindi | Kailangan ang velocity ng kamay, na hindi mabasa ng script. |
-| Paglipad sa VR lang | Bahagya | Walang direktang katumbas ang `IsUserInVR()`. Laging `Vector3.zero` ang ibinabalik ng `LocalPlayer.GetPlaySpaceOffset()` sa desktop mode (sa VR, may playspace offset na iba sa zero), kaya puwede mo itong gamiting palatandaan. Kapag eksakto sa sentro ng tracking ang user na naka-VR, zero rin ang makukuha hanggang sa gumalaw siya. |
-| JSON na allowlist ng avatar na dina-download sa runtime | Hindi | May HTTP flag ang mga pahintulot ng world (`HttpApiAllowed`). Ikaw na ang magdagdag ng pag-download kung kailangan mo ito. |
+| Enum na `FlightMode` at state machine | Oo | Kapareho ng orihinal. |
+| Allowlist ng `AvatarDetection` | Oo | Kinukuha sa `Player.GetWornAvatar().GetContentId()` ang ID na ginagamit kapalit ng avatar ID ng VRChat. |
+| Pag-toggle sa child na GameObject gamit ang `SwitchFlight(bool)` | Oo | Ginagamit pa rin ang `SetActive(bool)` sa parehong paraan. |
+| Pag-angat sa pagaspas gamit ang `WingFlightPlusGlide` | Hindi | Kailangan ang velocity ng kamay, na hindi makukuha ng script. |
+| Paglipad sa VR lamang | Bahagya | Walang direktang katumbas ang `IsUserInVR()`, ngunit puwedeng gamiting palatandaan na laging `Vector3.zero` ang ibinabalik ng `LocalPlayer.GetPlaySpaceOffset()` sa desktop mode, samantalang karaniwang iba sa zero ang offset ng playspace sa VR. Kung eksaktong nasa sentro ng tracking ang user na nasa VR, zero rin ang ibinabalik hanggang sa gumalaw ang user. |
+| Pag-download sa runtime ng JSON na allowlist para sa mga avatar | Hindi | May HTTP flag sa mga pahintulot ng world (`HttpApiAllowed`). Kung kailangan ang pag-download, ang creator ang magdaragdag nito. |
 
-## Paraan ng pag-port
+## Paraan ng pag-port [#port-strategy]
 
-May tatlong runtime script na kailangan mo sa orihinal (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), kasama ang marami pang helper para sa UI, integration at pag-log. Tatlo rin ang script ng port. Pareho pa rin ang ayos ng state machine at mga koneksiyon sa `OpenFlight`. Nasa `AvatarDetection` pa rin ang public na entry point na `ReevaluateFlight()`, at makikita ang allowlist sa Inspector bilang static na `string[]`. Pinalitan ng `SimpleHoverFlight` ang `WingFlightPlusGlide`. Binabasa nito ang `CVRInput.Movement` at ang mga button na `Jump` / `Sprint`, tapos itinatakda ang velocity gamit ang `LocalPlayer.CharacterController.SetVelocity()` ayon sa rotation mula sa `LocalPlayer.CharacterController.GetRotation()`.
+Tatlong runtime script ang kailangan sa orihinal (`OpenFlight.cs`, `AvatarDetection.cs`, `WingFlightPlusGlide.cs`), na may kasama pang maraming helper para sa UI, integration at pag-log. Tatlo rin ang script ng port. Nasa `OpenFlight` pa rin ang state machine at mga koneksiyon sa parehong ayos. Nasa `AvatarDetection` pa rin ang public na entry point na `ReevaluateFlight()`, at nasa Inspector ang allowlist bilang static na `string[]`. Pinalitan ng `SimpleHoverFlight` ang `WingFlightPlusGlide`. Binabasa nito ang `CVRInput.Movement` at ang mga button na `Jump` / `Sprint`, saka itinatakda ang velocity gamit ang `LocalPlayer.CharacterController.SetVelocity()`. Iniikot ang velocity ayon sa rotation na ibinabalik ng `LocalPlayer.CharacterController.GetRotation()`.
 
-Nilaktawan ang lahat ng iba pa (`PoolController`, `PlayerInfoStore`, ang UI stack at ang integration ng `CyanPlayerObjectPool`). Para ang mga script na iyon sa pag-sync ng mga player pool ng VRChat at wala silang direktang katumbas sa CVR.
+Hindi na isinama ang iba pang bahagi (`PoolController`, `PlayerInfoStore`, ang UI stack at ang integration ng `CyanPlayerObjectPool`) dahil pang-sync ang mga ito sa mga player pool ng VRChat at wala silang direktang katumbas sa CVR.
 
-## Pagkabit ng mga component
+## Pagkabit ng mga component [#wiring]
 
-1. Ilagay ang `OpenFlight` sa bakanteng root object (dapat 1 ang scale nito sa world space).
-2. Ilagay ang `SimpleHoverFlight` sa isang child na GameObject at i-assign ang child na iyon sa `OpenFlight.wingedFlight`.
-3. Ilagay ang `AvatarDetection` sa ibang GameObject, ikabit ito sa `OpenFlight.avatarDetection` at punan ang `flightWhitelist` ng mga content ID ng avatar.
-4. Tawagin ang `avatarDetection.ReevaluateFlight()` kapag nagpalit ng avatar ang manlalaro. Walang natatanggap na event ang script kapag nagpalit ng avatar, kaya tawagin ito mula sa button, timer o `OnPlayerRespawned`.
+1. Idagdag ang `OpenFlight` sa isang walang lamang root object na may scale na 1 sa world space.
+2. Idagdag ang `SimpleHoverFlight` sa isang child na GameObject, saka i-assign ang child na iyon sa `OpenFlight.wingedFlight`.
+3. Sa ibang GameObject, idagdag ang `AvatarDetection` at i-assign ito sa `OpenFlight.avatarDetection`. Punan ang `flightWhitelist` ng mga content ID ng avatar.
+4. Kapag nagpalit ng avatar ang manlalaro, tawagin ang `avatarDetection.ReevaluateFlight()`. Dahil walang natatanggap na event ang script sa pagpapalit ng avatar, gamitin ang button, timer o `OnPlayerRespawned` para tawagin ang method.
 
-## Source code
+## Pinagmulan [#source]
 
-Ang mga script ng port ay [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) at [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).
+Binubuo ang port ng [`examples/ports/OpenFlight/OpenFlight.cs`](/assets/examples/ports/OpenFlight/OpenFlight.cs), [`examples/ports/OpenFlight/AvatarDetection.cs`](/assets/examples/ports/OpenFlight/AvatarDetection.cs) at [`examples/ports/OpenFlight/SimpleHoverFlight.cs`](/assets/examples/ports/OpenFlight/SimpleHoverFlight.cs).

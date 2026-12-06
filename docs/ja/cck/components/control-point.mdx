@@ -1,19 +1,19 @@
 ---
 title: "Control Point"
-description: "Game Instance Controller にスコアを渡すための占領地点の設定です。現在のゲームビルドには、この設定を使う処理がありません。"
+description: "Game Instance Controller にスコアを渡す占領地点を設定するためのコンポーネントです。現在のゲームビルドでは、この設定を利用する処理は実装されていません。"
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Control Point は、[Game Instance Controller](game-instance-controller) に属する占領地点の設定を保持します。現在のゲームビルドでは値を保存するだけで、その値を読み取って占領を処理する仕組みはありません。
+Control Point は、[Game Instance Controller](game-instance-controller) にひも付く占領地点の設定を保持します。現在のゲームビルドでできるのは設定の保存までで、設定値を読み取って占領を処理する機能はありません。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
 :::caution
-CCK とゲームのどちらでも、このクラスにあるのは設定用のフィールドと、`referenceID` を生成する `Reset()` だけです。ゲーム内でこのクラスが参照されるのはコンテンツフィルターの許可リストと Lua の型リストだけで、現在のビルドには占領や得点の処理がありません。
+CCK 版とゲーム版のどちらのクラスも、設定用のフィールドと、`referenceID` を生成する `Reset()` のみで構成されています。ゲームのほかの箇所では、コンテンツフィルターの許可リストと Lua の型リストにしかこのクラスは現れず、現在のビルドには占領や得点を処理する実装がありません。
 :::
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -24,10 +24,10 @@ CCK とゲームのどちらでも、このクラスにあるのは設定用の�
 | `recaptureDelay` | `float` | `30` | 占領後、再び占領できるようになるまでの秒数です。 |
 | `scorePerSecond` | `int` | `1` | 地点を確保しているチームが 1 秒ごとに得るスコアです。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[Game Instance Controller](game-instance-controller)、[Combat System](combat-system)、[Score Board Controller](score-board-controller) を参照してください。
+関連するコンポーネントの詳細は [Game Instance Controller](game-instance-controller)、[Combat System](combat-system)、[Score Board Controller](score-board-controller) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.ControlPoint` です。
+コンポーネントの実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.ControlPoint` にあります。

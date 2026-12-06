@@ -1,20 +1,20 @@
 ---
 title: "Composant de script Lua"
-description: "Les membres de la variable globale Script (CVRLuaClientBehaviour) permettent d’identifier ou d’arrêter un script et d’accéder aux variables et fonctions globales d’un autre script."
+description: "Membres de la variable globale Script (CVRLuaClientBehaviour) pour identifier ou arrêter un script, lire les variables globales d’un autre script ou appeler ses fonctions globales."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "a2888ed76398"
 ---
 
-La variable globale `Script` désigne le `CVRLuaClientBehaviour` en cours d’exécution. Elle vous permet d’arrêter le script (`Crash`, `Destroy`), de savoir où il s’exécute (`GetPath`, `GetOwnerID`, `GetObjectID`), ainsi que de lire les variables globales ou d’appeler les fonctions globales de tout autre script dont vous avez la référence.
+La variable globale `Script` désigne le composant `CVRLuaClientBehaviour` en cours d’exécution. Ce composant expose des méthodes pour arrêter le script (`Crash`, `Destroy`) ou déterminer où il s’exécute (`GetPath`, `GetOwnerID`, `GetObjectID`). Une référence au composant d’un autre script donne également accès, en lecture, aux variables globales de ce script et permet d’en appeler les fonctions globales.
 
-## Obtenir le composant d’un script
+## Accès au composant d’un script [#getting-a-behaviour]
 
-`Script` désigne le composant de votre propre script. Pour accéder à un autre script, liez son composant `CVRLuaClientBehaviour` dans `BoundObjects` ou recherchez-le avec `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` sur un GameObject auquel vous avez accès. Les deux méthodes donnent accès aux mêmes membres.
+`Script` donne directement accès au composant du script courant. Pour accéder aux mêmes membres sur un autre script, liez son composant `CVRLuaClientBehaviour` dans `BoundObjects` ou recherchez-le avec `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` sur un GameObject accessible au script courant.
 
-Vous disposez aussi des membres habituels d’un composant, à savoir `gameObject`, `transform`, `name`, `tag`, `enabled` (modifiable uniquement pour les composants de script de votre propre contenu), `isActiveAndEnabled`, `CompareTag` et les méthodes de la famille `GetComponent*`.
+Le composant de script expose aussi les membres habituels, dont `gameObject`, `transform`, `name`, `tag`, la propriété `enabled` (modifiable uniquement sur les composants de script du même contenu), `isActiveAndEnabled`, `CompareTag` et les méthodes de la famille `GetComponent*`.
 
-## Propriétés
+## Propriétés [#properties]
 
 | Nom | Description |
 | --- | --- |
@@ -26,7 +26,7 @@ Vous disposez aussi des membres habituels d’un composant, à savoir `gameObjec
 | `IsScriptInitialized : bool` | Indique si le script a terminé son initialisation. |
 | `Globals : Table` | Table des variables globales du script. |
 
-## Méthodes
+## Méthodes [#methods]
 
 | Méthode | Description |
 | --- | --- |
@@ -41,9 +41,9 @@ Vous disposez aussi des membres habituels d’un composant, à savoir `gameObjec
 | `GetGlobalString(string name) : string?` | Valeur de la variable globale sous forme de chaîne. |
 | `GetGlobalTable(string name) : table?` | Table de la variable globale, en lecture seule. |
 
-Seules les variables et fonctions globales sont accessibles de cette façon. Déclarez vos fonctions et variables avec `local` pour empêcher les autres scripts de les appeler ou de les lire (voir [Sécurité](../security#rule-1-scope)).
+Cet accès se limite aux variables et aux fonctions globales, car un script ne peut ni lire les variables ni appeler les fonctions qu’un autre script déclare avec `local`. Les déclarations locales sont donc le principal moyen de protéger les détails internes d’un script (voir [Sécurité](../security#rule-1-scope)).
 
-## Exemple
+## Exemple [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

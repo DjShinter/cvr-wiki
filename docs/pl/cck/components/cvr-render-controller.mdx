@@ -1,38 +1,38 @@
 ---
 title: "CVR Render Controller"
-description: "Raz na klatkę uruchamia komponenty CVR Blitter i CVR Material Data Provider w ustalonej kolejności i może przypisać rendererom kopie siatek."
+description: "Raz na klatkę uruchamia komponenty CVR Blitter i CVR Material Data Provider w kolejności z listy oraz może przypisywać rendererom kopie współdzielonych siatek."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 sourceHash: "892853bd7e4a"
 ---
 
-`CVRRenderController` uruchamia z jednego miejsca komponenty renderowania (`CVRBlitter` i `CVRMaterialDataProvider`) raz na klatkę, w kolejności z listy. Użyj go, gdy awatar lub rekwizyt wykonuje serię operacji kopiowania tekstur lub przekazuje bufory do shaderów, bo wtedy kolejność ma znaczenie.
+`CVRRenderController` koordynuje pracę komponentów renderowania (`CVRBlitter` i `CVRMaterialDataProvider`), uruchamiając je raz na klatkę w kolejności określonej na liście. Taka kolejność ma znaczenie, gdy avatar lub prop wykonuje serię zależnych od siebie operacji kopiowania tekstur lub przekazuje bufory do shaderów.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="Dozwolone w avatarach i propach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | Komponenty renderowania w kolejności uruchamiania. Przyjmuje `CVRBlitter` i `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Komponenty Mesh Renderer i Skinned Mesh Renderer, których współdzielone siatki zostaną zastąpione kopiami przy uruchomieniu. |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Lista komponentów w kolejności wykonywania. Można na niej umieścić komponenty `CVRBlitter` i `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Komponenty Mesh Renderer i Skinned Mesh Renderer, którym po uruchomieniu kontroler przypisuje kopie współdzielonych siatek. |
 
-## Działanie
+## Działanie kontrolera [#behaviour]
 
-Przy uruchomieniu i po każdym ponownym włączeniu kontroler kopiuje współdzieloną siatkę każdego renderera z `renderersToInstantiate`. Dzięki temu zmiany w buforach nie wpływają na inne obiekty korzystające z tego samego zasobu siatki. Renderery korzystające z tej samej siatki używają wspólnej kopii. Gra usuwa kopie razem z kontrolerem.
+Przy uruchomieniu i przy każdym włączeniu kontroler kopiuje współdzielone siatki rendererów z listy `renderersToInstantiate`, dzięki czemu zmiany w buforach nie wpływają na inne obiekty korzystające z tego samego zasobu siatki. Renderery, które dotąd korzystały ze wspólnej siatki, współdzielą również jej kopię. Kopie są usuwane razem z kontrolerem.
 
-Podczas tej samej inicjalizacji kontroler przejmuje sterowanie każdym `CVRBlitter` z listy. Od tego momentu komponent reaguje wyłącznie na wywołania kontrolera i przestaje sam uruchamiać się przed renderowaniem kamery. Gra sprawdza wtedy także każdy `CVRMaterialDataProvider` z listy i usuwa wpisy bez przypisanego komponentu z `cvrRenderComponents`.
+Podczas tej samej inicjalizacji kontroler przejmuje sterowanie każdym komponentem `CVRBlitter` z listy. Komponent przestaje uruchamiać się sam przed renderowaniem obrazu z kamery i działa odtąd tylko na wywołanie kontrolera. W grze kontroler sprawdza też poprawność każdego komponentu `CVRMaterialDataProvider` z listy i usuwa puste wpisy z `cvrRenderComponents`.
 
-W każdej klatce gra uruchamia wszystkie aktywne kontrolery. Kontroler wywołuje `Execute` na każdym komponencie w kolejności z listy, po czym odłącza cele zapisu z dostępem swobodnym (UAV) i zwalnia tymczasowe bufory graficzne oddane przez komponenty. Wyłączenie kontrolera zatrzymuje tę pętlę, a ponowne włączenie powtarza inicjalizację.
+Gra aktualizuje wszystkie aktywne kontrolery w każdej klatce. Każdy z nich wywołuje `Execute` na kolejnych komponentach z listy, a na końcu odłącza cele zapisu z dostępem swobodnym (UAV) i zwalnia tymczasowe bufory graficzne zwrócone przez komponenty. Po wyłączeniu kontroler przestaje wykonywać tę pętlę, a po ponownym włączeniu powtarza inicjalizację.
 
-## Sprawdzanie slotu UAV
+## Kontrola slotów UAV [#uav-slot-check]
 
-Inspector sprawdza też jeden konflikt powiązań. Jeśli `CVRBlitter` w trybie wielocelowym zapisuje do większej liczby celów renderowania niż najniższy numer slotu UAV używany przez `CVRMaterialDataProvider` w trybie odczytu i zapisu, Inspector wyświetla błąd. Najniższy indeks powiązania UAV musi być wyższy niż liczba celów renderowania. Żeby usunąć błąd, wybierz wyższy UAV Register w komponencie CVR Material Data Provider albo użyj mniejszej liczby tekstur docelowych.
+Panel Inspector wykrywa konflikt, gdy komponent `CVRBlitter` w trybie zapisu do wielu celów używa więcej celów renderowania, niż wynosi najniższy indeks slotu UAV używanego przez `CVRMaterialDataProvider` w trybie odczytu i zapisu. Panel zgłasza wtedy błąd, ponieważ najniższy indeks powiązania UAV musi być większy od liczby celów renderowania. Aby usunąć błąd, wybierz wyższą wartość w polu UAV Register komponentu CVR Material Data Provider lub zmniejsz liczbę tekstur docelowych.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Kontroler współpracuje z [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) i [CVR Material Data Provider](cvr-material-data-provider).
+Kontroler współpracuje z komponentami [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) i [CVR Material Data Provider](cvr-material-data-provider).
 
-## Źródło
+## Kod źródłowy [#source]
 
-Kod to `ABI.CCK.Components.CVRRenderController` i `ABI.CCK.Components.CVRRenderComponent` w `Assembly-CSharp.dll`. Za Inspector odpowiada `ABI.CCK.Components.CCK_CVRRenderController` w `Assembly-CSharp-Editor.dll`.
+Implementacja kontrolera obejmuje typy `ABI.CCK.Components.CVRRenderController` i `ABI.CCK.Components.CVRRenderComponent` z biblioteki `Assembly-CSharp.dll`. Panel Inspector obsługuje typ `ABI.CCK.Components.CCK_CVRRenderController` z biblioteki `Assembly-CSharp-Editor.dll`.

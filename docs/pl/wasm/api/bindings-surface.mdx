@@ -1,37 +1,37 @@
 ---
-title: "Wykaz powiązań"
-description: "Wszystkie typy i składowe Unity, TMPro i CVR powiązane w obecnej kompilacji gry, z informacjami o dostępności w światach, rekwizytach i awatarach, sprawdzaniu dostępu i listach dozwolonych komponentów."
+title: "Wykaz powiązań API"
+description: "Pełny wykaz typów i składowych Unity, TMPro i CVR udostępnianych w bieżącym buildzie gry, z regułami dostępu w światach, propach i avatarach oraz listami dozwolonych komponentów."
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-W obecnej kompilacji gry skrypty WASM mają dostęp przez powiązania do 333 typów z 4276 składowymi. Na tej stronie możesz je przeszukać lub wkleić skrypt, by sprawdzić, z których powiązań korzysta. Przy każdym typie i każdej składowej sprawdzisz, czy działa w światach, rekwizytach i awatarach, jak sprawdzany jest dostęp oraz czy gra zachowuje dany komponent we wczytanej zawartości. Skrypty mogą korzystać tylko z typów i składowych wymienionych na liście.
+W bieżącym buildzie gra udostępnia skryptom WASM 333 typy z 4276 składowymi. Wyszukiwarka obejmuje cały wykaz i pozwala wkleić skrypt, by ustalić, z których dostępnych elementów API korzysta. Przy każdym typie i każdej składowej podaje dostępność w światach, propach i avatarach, regułę sprawdzania dostępu oraz informację, czy gra zachowuje komponent we wczytanej zawartości. Skrypty mogą korzystać wyłącznie z typów i składowych ujętych w wykazie.
 
-Dane pochodzą z obecnej kompilacji gry, która działa na Unity 6000.3.26f1, oraz z CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Sprawdzono je w kompilacji gry z gałęzi public-scripting z 2026-11-28 (identyfikator kompilacji 27001621). Do kompilowania zawartości nadal używaj Unity w wersji od 2021.3.19f1 do 2022.3.61f1, bo taki zakres obsługuje CCK. Odsyłacze do dokumentacji prowadzą do dokumentacji skryptowej Unity 6000.3 i dokumentacji pakietów uGUI, TextMeshPro i AI Navigation, a przy typach CVR do strony [Funkcje hosta CVR](cvr-bindings.md).
+Dane pochodzą z bieżącego buildu gry działającego na Unity 6000.3.26f1 oraz z CCK 4.0.3-Preview.2-WASM (moduł WASM 0.0.86). Zweryfikowano je na buildzie 27001621 z gałęzi public-scripting z 28 listopada 2026 r. Do budowania zawartości nadal służą wersje Unity od 2021.3.19f1 do 2022.3.61f1, zgodnie z zakresem obsługiwanym przez CCK. Wykaz odsyła do dokumentacji API skryptowego Unity 6000.3 oraz pakietów uGUI, TextMeshPro i AI Navigation, a przy typach CVR do strony [Funkcje hosta CVR](cvr-bindings.md).
 
-Poniższa wyszukiwarka wymaga JavaScriptu. Bez niego skorzystaj z poszczególnych stron w [Dokumentacji typów](/wasm/api/types/), na przykład [Physics](/wasm/api/types/unityengine/physics/) ze wszystkimi przeciążeniami `Raycast`, `SphereCast` i `OverlapSphere`, lub z pliku JSON pod adresem `/assets/wasm-api.json`. Jeśli interesują cię tylko rekwizyty, zajrzyj do krótszego [Poradnika pisania skryptów do rekwizytów](../prop-scripting.md).
+Wyszukiwarka wymaga JavaScriptu. Bez niego można korzystać z [dokumentacji typów](/wasm/api/types/), w której każdy typ ma osobną stronę. Na przykład strona [Physics](/wasm/api/types/unityengine/physics/) obejmuje wszystkie przeciążenia metod `Raycast`, `SphereCast` i `OverlapSphere`. Dane są również dostępne w pliku JSON pod adresem `/assets/wasm-api.json`. Informacje dotyczące samych propów zbiera krótszy [poradnik pisania skryptów WASM w propach](../prop-scripting.md).
 
-## Jak czytać oznaczenia
+## Znaczenie oznaczeń [#how-to-read-the-badges]
 
-Skrypty światów korzystają z linkera światów. Skrypty rekwizytów i awatarów korzystają z linkera rekwizytów, więc wszystko, czego w nim brakuje, jest dostępne tylko w światach. W obecnej kompilacji gry skrypty awatarów działają bez kontekstu właściciela, więc każda składowa, która sprawdza dostęp, zgłasza tam wyjątek.
+Skrypty światów korzystają z linkera świata, a skrypty propów i avatarów korzystają z linkera propa. Jeśli w linkerze propa brakuje powiązania, składowa jest dostępna wyłącznie w światach. Bieżący build gry nie udostępnia skryptom avatarów kontekstu właściciela, dlatego każde wywołanie sprawdzające dostęp zgłasza w avatarze wyjątek.
 
 | Oznaczenie | Znaczenie |
 | --- | --- |
-| Works (działa) | Powiązanie jest dostępne dla tego rodzaju zawartości. Wywołanie działa, jeśli obiekt docelowy przejdzie podane sprawdzanie dostępu. |
-| Limited (ograniczone działanie) | Działa tylko część funkcji. Niektóre przeciążenia są dostępne tylko w światach (na przykład `new Texture2D(...)` jest niedostępne w rekwizycie), działa tylko odczyt lub tylko zapis albo gra zachowuje komponent wyłącznie na twoim awatarze. |
-| Does nothing (nic nie robi) | Działa tylko w światach. W rekwizycie lub awatarze wywołanie się kompiluje i wczytuje, ale gra podstawia pustą implementację. Zwraca zero, fałsz, pustą wartość albo obiekt z uchwytem `0`, który jest różny od null, lecz nie wskazuje na rzeczywisty obiekt. Nie zgłasza błędu. |
-| Throws (zgłasza wyjątek) | Wywołanie zgłasza wyjątek. W awatarach dotyczy to każdej składowej, która sprawdza dostęp. Kilka składowych zgłasza wyjątek wszędzie, gdzie ma powiązanie (`World.Name`, `Player.SetOriginPosition`). Tak oznaczono też `UnityEngine.PhysicsMaterial`, bo moduł CCK nie zawiera tej klasy i kod, który się do niej odwołuje, nie przechodzi kompilacji. |
-| Stripped (usunięty) | Komponentu nie ma na liście dozwolonych dla tego rodzaju zawartości. Gra usuwa go po wczytaniu zawartości, więc `GetComponent` go nie znajdzie. |
-| Not whitelisted (poza listą dozwolonych) | Dla tego typu komponentu nie ma żadnej reguły na liście dozwolonych. Gra usuwa go z każdego rodzaju zawartości. |
-| Base class (klasa bazowa) | Abstrakcyjna klasa bazowa komponentu. Jeśli przekażesz ją do `GetComponent`, metoda może znaleźć dowolną dozwoloną klasę pochodną. |
+| Działa | Powiązanie jest dostępne dla tego rodzaju zawartości, a wywołanie działa, jeśli cel spełnia podaną regułę dostępu. |
+| Ograniczone działanie | Część przeciążeń jest dostępna tylko w światach (na przykład `new Texture2D(...)` nie działa w propie). Ograniczenie może też dotyczyć odczytu lub zapisu, gdy działa tylko jedna z tych operacji, albo komponentu, który gra zachowuje wyłącznie na lokalnym avatarze. |
+| Brak działania | Składowa działa wyłącznie w światach. W propach i avatarach kod z takim wywołaniem się kompiluje i wczytuje, ale gra podstawia pustą implementację, która bez zgłaszania błędu zwraca zero, fałsz, pustą wartość albo obiekt z uchwytem `0`. Taki obiekt ma wartość inną niż null, choć uchwyt nie wskazuje na rzeczywisty obiekt. |
+| Zgłasza wyjątek | W avatarach dotyczy to wszystkich składowych sprawdzających dostęp. Kilka składowych zgłasza wyjątek w każdym kontekście, dla którego mają powiązanie (`World.Name`, `Player.SetOriginPosition`). To samo oznaczenie ma `UnityEngine.PhysicsMaterial`, ponieważ moduł CCK nie zawiera tej klasy, przez co odwołujący się do niej kod nie przechodzi kompilacji. |
+| Usunięty | Gra usuwa komponent przy wczytywaniu zawartości, jeśli dla jej rodzaju nie ma go na liście dozwolonych komponentów, więc `GetComponent` go nie znajdzie. |
+| Niedozwolone | Żadna reguła na liście dozwolonych komponentów nie obejmuje tego typu, więc gra usuwa go z każdego rodzaju zawartości. |
+| Klasa bazowa | Abstrakcyjna klasa bazowa komponentu. Wywołanie `GetComponent` z tym typem może znaleźć komponent dowolnej klasy pochodnej ujętej na liście dozwolonych. |
 
-Reguły sprawdzania dostępu zapisano w postaci `Owner|Scope`. Część dotycząca właściciela określa, która kopia skryptu może wywołać składową. `Any` dopuszcza każdy skrypt świata i każdą kopię skryptu rekwizytu, a `Self` dopuszcza skrypt świata lub kopię skryptu rekwizytu działającą u gracza, który go przywołał. Żadna z tych wartości nie pasuje do skryptu awatara. Część dotycząca zakresu wskazuje dozwolone obiekty docelowe. `Self` dopuszcza obiekty należące do zawartości skryptu (inne powodują wyjątek), `Self+ExternalContent` dopuszcza też inną zawartość na scenie, a `Any` dopuszcza dowolny obiekt docelowy, jak to zwykle bywa przy składowych statycznych i typach wartościowych. W awatarach działają tylko składowe, które w ogóle nie sprawdzają dostępu. Odczyt i zapis tej samej właściwości często mają osobne reguły, więc zobaczysz obie.
+Sprawdzanie dostępu opisuje zapis `Owner|Scope`. Pierwsza część określa, która kopia skryptu może wywołać składową. `Any` dopuszcza każdy skrypt świata i każdą kopię skryptu propa, a `Self` dopuszcza skrypt świata lub kopię skryptu propa u gracza, który go przywołał. Żadna z tych reguł nie obejmuje skryptów avatarów. Druga część określa zakres dostępu. Przy `Self` wywołanie działa na obiektach zawartości, do której należy skrypt, a próba dostępu do innych obiektów powoduje wyjątek. `Self+ExternalContent` obejmuje zarówno tę zawartość, jak i inną zawartość na scenie, a `Any` dopuszcza dowolny cel, zwykle w przypadku składowych statycznych i typów wartościowych. W avatarach działają wyłącznie składowe, które w ogóle nie sprawdzają dostępu. Przy tej samej właściwości wykaz podaje osobno regułę odczytu i zapisu, bo często się różnią.
 
-Lista dozwolonych komponentów określa, w których rodzajach zawartości (awatar, rekwizyt, świat) gra zachowuje dany komponent. Jeśli zachowuje go tylko na twoim awatarze, zobaczysz to w oznaczeniu.
+Lista dozwolonych komponentów określa, w których rodzajach zawartości gra pozostawia komponent po wczytaniu (w avatarze, propie lub świecie). Oznaczenie wskazuje też przypadki, w których gra zachowuje komponent tylko na lokalnym avatarze.
 
 <BindingsExplorer />
 
-## Liczba typów i składowych w modułach
+## Liczba typów i składowych według modułu [#counts-by-module]
 
 | Moduł | Typy | Składowe | Składowe dostępne tylko w światach |
 | --- | --- | --- | --- |
@@ -46,31 +46,31 @@ Lista dozwolonych komponentów określa, w których rodzajach zawartości (awata
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-Typy wyliczeniowe są przekazywane między hostem a modułem jako liczby całkowite, więc każdy typ wyliczeniowy używany przez powiązaną składową działa także wtedy, gdy nie ma go na liście. Na liście pominięto też typy wartościowe, które nie wymagają konwersji przy przekazywaniu (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` i podobne). Skrypt kopiuje je przez pamięć liniową, a środowisko uruchomieniowe modułu obsługuje ich operacje matematyczne.
+Między hostem a modułem typy wyliczeniowe są przekazywane jako liczby całkowite, dlatego wykaz je pomija. Skrypty mogą korzystać z każdego typu wyliczeniowego używanego przez składową objętą powiązaniem. Wykaz pomija również typy wartościowe, które można przekazywać bez konwersji (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` i podobne). Skrypt kopiuje je przez pamięć liniową, a operacje matematyczne na tych wartościach wykonuje środowisko uruchomieniowe modułu.
 
-Nazwy typów zagnieżdżonych zapisuje się z kropką, tak jak w C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Każdy powiązany typ ma wygenerowaną klasę powiązań `WasmScripting.Bindings.<Namespace>.<Type>Links` w `Assembly-CSharp.dll`. W nazwie tej klasy typ zagnieżdżony zapisuje się z podkreśleniem (`ParticleSystem_MainModule`).
+Nazwy typów zagnieżdżonych mają w wykazie kropkę, zgodnie ze składnią C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Dla każdego typu objętego powiązaniem generowana jest klasa powiązań `WasmScripting.Bindings.<Namespace>.<Type>Links` w bibliotece `Assembly-CSharp.dll`, przy czym w nazwie tej klasy w miejscu kropki pojawia się znak podkreślenia (`ParticleSystem_MainModule`).
 
-## Typy dostępne tylko w światach
+## Typy dostępne wyłącznie w światach [#world-only-types]
 
-Składowe tych typów mają powiązania wyłącznie w linkerze światów. W rekwizytach i awatarach ich wywołania nic nie robią.
+Tylko linker świata udostępnia powiązania składowych poniższych typów, więc w propach i avatarach żadne z tych wywołań nie ma skutku.
 
-| Typ | Działanie |
+| Typ | Zastosowanie |
 | --- | --- |
-| `UnityEngine.Input` | Odczyt klawiatury i myszy. Gdy CVR blokuje sterowanie, odczyty zwracają puste wartości. |
-| `UnityEngine.ComputeBuffer` | Bufory GPU. |
-| `UnityEngine.ComputeShader` | Uruchamianie obliczeń na GPU. |
-| `UnityEngine.GraphicsBuffer` | Bufory GPU, w tym `SetData` i `GetData`. |
-| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar` i `BuildGenericAvatar`, które podczas działania tworzą zasoby typu `Avatar`. |
-| `CVR.World` | Nazwa i identyfikator zawartości bieżącego świata. W obecnej kompilacji gry każda składowa zgłasza w świecie `NotImplementedException`. |
-| `CVR.WorldSettings` | Widoczność rekwizytów i graczy w instancji. |
-| `CVR.FileStorage` | Przechowywanie plików na potrzeby światów, osobno dla każdego użytkownika. Zobacz [Przechowywanie plików](../file-storage.md). |
+| `UnityEngine.Input` | Odczytuje sygnały z klawiatury i myszy. Gdy CVR blokuje sterowanie, odczyt zwraca puste wartości. |
+| `UnityEngine.ComputeBuffer` | Udostępnia bufory GPU. |
+| `UnityEngine.ComputeShader` | Zleca wykonanie obliczeń na GPU. |
+| `UnityEngine.GraphicsBuffer` | Udostępnia bufory GPU, w tym metody `SetData` i `GetData`. |
+| `UnityEngine.AvatarBuilder` | Udostępnia metody `BuildHumanAvatar` i `BuildGenericAvatar` do tworzenia zasobów typu `Avatar` podczas działania skryptu. |
+| `CVR.World` | Udostępnia nazwę i identyfikator zawartości bieżącego świata. W bieżącym buildzie gry wszystkie składowe zgłaszają w światach wyjątek `NotImplementedException`. |
+| `CVR.WorldSettings` | Pozwala ustawić widoczność propów i graczy w instancji. |
+| `CVR.FileStorage` | Udostępnia światom osobne miejsce na pliki dla każdego użytkownika. Szczegóły opisuje strona [Przechowywanie plików](../file-storage.md). |
 
-`WasmScripting.WorldPermissions` też działa tylko w światach. Wiele typów dostępnych dla różnych rodzajów zawartości ma składowe dostępne tylko w światach. Dotyczy to konstruktorów obiektów (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` i każdego przeciążenia `new Texture2D`), zapisu globalnych właściwości takich jak `Physics.gravity` i właściwości `RenderSettings`, bezpośredniego renderowania (`Camera.Render`, metod bufora poleceń i konstruktorów `RenderParams`) oraz wypiekania NavMesh. Konstruktory wartości, takie jak `new MaterialPropertyBlock()`, `new Keyframe(...)` i `new Gradient()`, mają powiązania także dla rekwizytów. Aby wyświetlić wszystkie składowe dostępne tylko w światach, wybierz w wyszukiwarce filtr „World-only members only”.
+`WasmScripting.WorldPermissions` również działa wyłącznie w światach. W wielu typach dostępnych także poza światami część składowych jest zarezerwowana dla skryptów światów. Obejmuje to konstruktory obiektów (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` i wszystkie przeciążenia `new Texture2D`), zapis właściwości globalnych, takich jak `Physics.gravity` i właściwości `RenderSettings`, bezpośrednie renderowanie (`Camera.Render`, metody bufora poleceń i konstruktory `RenderParams`) oraz wypiekanie NavMesh. Konstruktory wartości, takie jak `new MaterialPropertyBlock()`, `new Keyframe(...)` i `new Gradient()`, są dostępne także w propach. Aby wyświetlić wszystkie składowe dostępne wyłącznie w światach, wybierz w wyszukiwarce filtr „World-only members only”.
 
-## Typy CVR
+## Typy CVR [#cvr-types]
 
-Wiersze CVR zawierają funkcje hosta z modułu importu `CVR`. Skrypty docierają do nich przez klasy CCK z pustą implementacją, między innymi `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` i `WasmScripting.FileStorage` w `Assembly-CSharp.dll`. Niektóre funkcje pomocnicze CCK korzystają z tych wywołań i dlatego nie są tu wymienione. Pełny zakres API CVR znajdziesz na stronie [Funkcje hosta CVR](cvr-bindings.md).
+Wiersze CVR przedstawiają funkcje hosta udostępniane przez moduł importu `CVR`. Skrypty wywołują te funkcje za pośrednictwem klas CCK z pustą implementacją, m.in. `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` i `WasmScripting.FileStorage` w bibliotece `Assembly-CSharp.dll`. Wykaz pomija niektóre funkcje pomocnicze CCK, ponieważ korzystają z tych samych wywołań. Pełny zakres API CVR opisuje strona [Funkcje hosta CVR](cvr-bindings.md).
 
-## Zobacz też
+## Powiązane materiały [#related]
 
-[Zakres API UnityEngine](unity-surface.md) opisuje generowanie klas powiązań i zasady dostępu do nich. [Niedostępne API](not-exposed.md) podaje, z czego skrypty nie mogą korzystać i czym to zastąpić. [Walidator skryptów](../validator.mdx) sprawdza, czy cały skrypt mieści się w opisanym tu zakresie powiązań.
+Strona [Zakres API UnityEngine](unity-surface.md) opisuje, jak powstają klasy powiązań oraz jakie warunki dostępu i zabezpieczenia obowiązują przy ich użyciu. Strona [Niedostępne API](not-exposed.md) podaje brakujące elementy i ich zamienniki, a [walidator skryptów](../validator.mdx) sprawdza cały skrypt pod kątem opisanych tu powiązań.

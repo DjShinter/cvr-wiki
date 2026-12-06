@@ -1,32 +1,32 @@
 ---
 title: "WorldAPI"
-description: "Med den globale værdi WorldAPI og objektet World får du adgang til den aktuelle verdens id og billede."
+description: "Den globale værdi WorldAPI og objektet World giver adgang til den aktuelle verdens id og billede."
 tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 sourceHash: "f84111cdef54"
 ---
 
-`WorldAPI.CurrentWorld` giver dig den verden, du befinder dig i. Det eneste, du kan hente fra API'et, er verdens id og billede.
+`WorldAPI.CurrentWorld` repræsenterer den verden, den lokale spiller befinder sig i. API'et giver kun adgang til verdenens id og billede.
 
-## Statiske egenskaber
+## Statiske egenskaber [#static-properties]
 
 | Navn | Beskrivelse |
 | --- | --- |
-| `CurrentWorld : World` | Den aktuelle [verden](#world). |
+| `CurrentWorld : World` | Objektet for den aktuelle [verden](#world). |
 
-## World
+## World [#world]
 
-### Egenskaber
+### Egenskaber [#properties]
 
 | Egenskab | Beskrivelse |
 | --- | --- |
-| `WorldID : string` | Verdens asset-id. |
+| `WorldID : string` | Den aktuelle verdens asset-id. |
 
-### Billede af verdenen
+### Billede af verdenen [#world-picture]
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Anmoder om verdens billede. Angiv `true` for at få en `Texture` i stedet for en `Texture2D`. |
-| `callback(texture, worldId)` | Kaldes med teksturen og verdens id. Hvis billedet ikke kunne hentes, er teksturen `nil`. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Anmoder om et billede af verdenen. Angiv `true` for at modtage en `Texture`. Standardtypen er `Texture2D`. |
+| `callback(texture, worldId)` | Callbacken modtager teksturen og verdenens id. Hvis hentningen mislykkes, er teksturargumentet `nil`. |
 
-Det fungerer på samme måde som i eksemplet [Spillerprofil og avatarbillede](../examples/player-profile-picture).
+Billedet hentes på samme måde som i eksemplet [Spillerprofil og avatarbillede](../examples/player-profile-picture).

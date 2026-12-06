@@ -1,17 +1,17 @@
 ---
 title: "CVR Parameter Stream"
-description: "時刻、入力、アイトラッキング、Rigidbody の速度、ダメージなど、ゲームの状態を表す値を Animator パラメーター、カスタム浮動小数点値、変数バッファーに送ります。"
+description: "時刻や入力、アイトラッキング、Rigidbody の速度、ダメージなどの値を、Animator パラメーターやカスタム浮動小数点値、変数バッファーに書き込みます。"
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
 sourceHash: "6f73da23f48b"
 ---
 
-CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内の値をリアルタイムでコンテンツに取り込めます。各エントリーで時刻、入力、アイトラッキング、Rigidbody の速度、体力などから 1 つの値を読み取り、必要に応じて定数と演算したうえで、Animator パラメーター、変数バッファー、ローカルアバターの Animator、スポーン可能なアイテムの同期値のいずれかに書き込みます。
+CVR Parameter Stream を使うと、ゲーム内の値をスクリプトなしでコンテンツにリアルタイムで反映できます。各エントリーは時刻や入力、アイトラッキング、Rigidbody の速度、体力などから値を 1 つ読み取り、必要に応じて定数と組み合わせてから書き込みます。書き込み先には、Animator パラメーター、変数バッファー、ローカルアバターの Animator、スポーン可能なアイテムの同期値を指定できます。
 
-<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+<Badge text="許可対象：ローカルアバター、プロップ、ワールド" variant="success" />
 
-ストリームの種類によっては、同じゲームオブジェクトか親階層にあるコンポーネントから値を読み取ります。CVR Parameter Stream を配置する際は、各分類で必要なコンポーネントを確認してください。
+ストリームの種類によっては、CVR Parameter Stream と同じゲームオブジェクトやその親階層からデータソースとなるコンポーネントを探します。配置を決める際は、以下の分類ごとに参照先と必要なコンポーネントを確認します。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
@@ -22,7 +22,7 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | `onlyUpdateWhenControlled` | `bool` | `false` | 子階層の座席に自分が座っている間だけ更新します。対象は `lockControls` が有効な `CVRSeat` で、まずストリームの子階層を、次にスポーン可能なアイテムの子階層を探します。 |
 | `onlyUpdateWhenOwner` | `bool` | `false` | 親階層にある [CVR Spawnable](cvr-spawnable) のオーナーが自分の場合にも更新を許可します。 |
 
-### エントリーのフィールド
+### エントリーのフィールド [#entry-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|----|--------|------|
@@ -33,23 +33,23 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | `target` | `GameObject` | | Animator または CVR Variable Buffer が付いているゲームオブジェクトです。 |
 | `parameterName` | `string` | | Animator パラメーターまたは同期値の名前です。大文字と小文字を区別します。 |
 
-## 更新条件
+## 更新条件 [#update-rules]
 
-更新条件が適用されるのは、参照先が `Spawnable` か `World` で、オブジェクトをつかむ、取り付ける、座席で操縦するという 3 つの条件のうち、どれかにチェックが入っている場合だけです。その場合、チェックした条件のうち 1 つでも満たしていればストリームが動作します。`onlyUpdateWhenOwner` も条件の 1 つとして判定しますが、この項目だけにチェックを入れても条件による更新制限は有効になりません。
+参照先が `Spawnable` または `World` の場合は、オブジェクトをつかんでいること、オブジェクトが取り付けられていること、座席で操縦していることの 3 つのうち、少なくとも 1 つを更新条件に指定すると制限が有効になります。制限が有効な間は、選択した条件のうち 1 つでも満たせばストリームが更新されます。`onlyUpdateWhenOwner` を選択すると、オーナーであることも更新を許可する条件に加わります。この項目だけを選択した場合は、更新条件による制限はかかりません。
 
-更新条件にチェックが 1 つも入っていない場合、`CustomFloat` のエントリーは処理されません。これにより、すべてのクライアントが同じ同期値に書き込むのを防ぎます。`VariableBuffer` への書き込みは低頻度のティック（およそ 1 秒に 2 回）でのみ行い、ほかの書き込み先は毎フレーム更新します。
+すべてのクライアントが同じ同期値に書き込まないよう、`CustomFloat` のエントリーを処理するには、更新条件の項目を少なくとも 1 つ選択する必要があります。`VariableBuffer` への書き込みは低頻度の更新タイミング（1 秒に約 2 回）に限られ、ほかの書き込み先は毎フレーム更新されます。
 
-`Avatar` に設定したストリームは `CVRAvatar` の子階層にあるときだけ動作し、`Spawnable` に設定したストリームは `CVRSpawnable` の子階層にあるときだけ動作します。`AvatarAnimator` への書き込みは、自分のアバターに対してだけ行います。
+ストリームが動作するには、参照先が `Avatar` なら `CVRAvatar` の子階層に、`Spawnable` なら `CVRSpawnable` の子階層に配置する必要があります。`AvatarAnimator` に書き込む場合、対象はローカルプレイヤーのアバターに限られます。
 
-書き込み先が `Animator` の場合、Float と Int のパラメーターには値を直接設定し、Bool の値は `value >= 0.5` で判定します。Trigger やアニメーションカーブで制御されているパラメーターには書き込みません。
+書き込み先が `Animator` の場合は、Float と Int のパラメーターに値を直接設定し、Bool には `value >= 0.5` の判定結果を書き込みます。Trigger 型のパラメーターと、アニメーションカーブで制御しているパラメーターは書き込みの対象外です。
 
-手動で変更した値は、ストリームが更新されるたびに上書きされます。同じパラメーターをほかの場所から制御しないでください。
+ストリームは更新のたびに手動で変更した値を上書きするため、同じパラメーターをほかの場所から制御しないようにします。
 
-## ストリームの種類
+## ストリームの種類 [#stream-types]
 
-### 一般
+### 一般 [#general]
 
-ほかのコンポーネントは不要です。
+この分類のストリームは、ほかのコンポーネントなしで使えます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -81,11 +81,11 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 
 #### コントローラーの種類 [#controller-types]
 
-`0` None、`1` Other、`2` Vive、`3` MixedReality、`4` HpMotion、`5` Index、`6` Oculus、`7` Pico、`8` XRHand、`9` ViveCosmos。
+コントローラーの種類に対応する値は、`0` が None、`1` が Other、`2` が Vive、`3` が MixedReality、`4` が HpMotion、`5` が Index、`6` が Oculus、`7` が Pico、`8` が XRHand、`9` が ViveCosmos です。
 
-### インスタンス
+### インスタンス [#instance]
 
-ほかのコンポーネントは不要です。
+この分類のストリームは、ほかのコンポーネントなしで使えます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -94,9 +94,9 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Is Public Instance | Bool | Is Private Instance を反転した値です。 |
 | Is Group Instance | Bool | グループインスタンスかを示します。 |
 
-### アイトラッキングとリップシンク
+### アイトラッキングとリップシンク [#eye-tracking-and-lip-sync]
 
-ほかのコンポーネントは不要です。
+この分類のストリームは、ほかのコンポーネントなしで使えます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -105,9 +105,9 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Eye Blinking Left / Right | Float | まぶたの閉じ具合です。`0` で開き、`1` で閉じます。 |
 | Viseme Level | Float | ブレンドシェイプを 1 つだけ使うか、あごのボーンを使うリップシンクでは音声の大きさです。それ以外では現在のビジームのインデックスを `0` から `1` の範囲に換算した値です（sil `0.000`、PP `0.071`、FF `0.143`、TH `0.214`、DD `0.286`、kk `0.357`、CH `0.429`、SS `0.500`、nn `0.571`、RR `0.643`、aa `0.714`、E `0.786`、ih `0.857`、oh `0.929`、ou `1.000`）。 |
 
-### 入力
+### 入力 [#input]
 
-ほかのコンポーネントは不要です。
+この分類のストリームは、ほかのコンポーネントなしで使えます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -121,9 +121,9 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Input Look X / Y | Float | 視点操作の入力です。`-1` から `1` までの値を取ります。 |
 | Input Jump | Bool | ジャンプの入力です。 |
 
-### 乗り物の操作入力
+### 乗り物の操作入力 [#input-car]
 
-ほかのコンポーネントは不要です。乗り物に乗っていないときも値が設定されます。
+この分類のストリームにはほかのコンポーネントが不要で、プレイヤーが乗り物に乗っていない間も値が設定されます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -133,9 +133,9 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Input Car Handbrake | Float | `0` から `1` までの値を取ります。VR では右スティックを下に倒す操作、キーボードでは Space、ゲームパッドではフェイスボタンの下側です。 |
 | Input Car Boost | Float | `0` から `1` までの値を取ります。VR では右スティックを上に倒す操作、キーボードでは F、ゲームパッドではフェイスボタンの右側です。 |
 
-### アバターとメニュー
+### アバターとメニュー [#avatar-and-menu]
 
-ほかのコンポーネントは不要です。
+この分類のストリームは、ほかのコンポーネントなしで使えます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -145,9 +145,9 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Is Main Menu Open | Bool | メインメニューが開いているかを示します。 |
 | Is Quick Menu Open | Bool | クイックメニューが開いているかを示します。 |
 
-### シード値とユーザー
+### シード値とユーザー情報 [#seed-and-user]
 
-アバターとプロップでのみ動作します。
+この分類のストリームを使えるのは、アバターとプロップに限られます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -155,13 +155,13 @@ CVR Parameter Stream を使うと、スクリプトを書かずにゲーム内�
 | Seed Instance | Int | プロップのインスタンス ID から求めた数値です。 |
 | Is Owner | Bool | 自分がスポーンしたプロップ、または自分のアバターなら `1` です。 |
 
-:::note[Coming in public-nightly]
-ビルド 27128313（2026-12-03）以降、アバターとプロップではオーナーのプレイヤーカラーも取得できます。Owner Primary Color、Owner Secondary Color、Owner Emission Color はそれぞれ、`0` から `1` までの R、G、B の浮動小数点値として個別に取得できます。オーナーとは、アバターを着用しているプレイヤーか、プロップをスポーンしたプレイヤーです。オーナーがプライマリカラーを発光色に使う設定にしていれば、発光色にはプライマリカラーが使われます。それ以外の場合はセカンダリカラーが使われます。各ストリームの ID は[パラメーターストリーム](/avatars/parameter-streams/)を参照してください。
+:::note[public-nightly での変更予定]
+ビルド 27128313（2026-12-03）以降、アバターとプロップでは、オーナーのプレイヤーカラーも読み取れます。ここでのオーナーは、アバターを使用しているプレイヤー、またはプロップをスポーンしたプレイヤーです。Owner Primary Color、Owner Secondary Color、Owner Emission Color は、いずれも R、G、B の各成分を `0` から `1` の浮動小数点値として個別に返します。発光色として返るのは、オーナーがプライマリカラーを発光に使う設定にしていればその色、それ以外の場合はセカンダリカラーです。各ストリームの ID は[パラメーターストリーム](/avatars/parameter-streams/)で確認できます。
 :::
 
-### Transform
+### Transform [#transform]
 
-CVR Parameter Stream を付けたゲームオブジェクトの Transform を読み取ります。
+読み取り元は、CVR Parameter Stream と同じゲームオブジェクトの Transform です。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -170,9 +170,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | Transform Local Position X / Y / Z | Float | ローカル座標系での位置です。 |
 | Transform Local Rotation X / Y / Z | Float | ローカル座標系でのオイラー角です。`0` から `360` までの値を取ります。 |
 
-### 流体領域
+### 流体領域 [#fluid-volume]
 
-`Avatar` の場合は自分のプレイヤーの値です。それ以外の参照先では、同じゲームオブジェクトか親階層にある [Physics Influencer](physics-influencer) から値を取得します。
+参照先が `Avatar` の場合はローカルプレイヤーの値を取得し、それ以外の場合は、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [Physics Influencer](physics-influencer) から値を読み取ります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -181,9 +181,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | Fluid Volume Time Since Entered | Float | 流体領域に入ってからの秒数です。 |
 | Fluid Volume Time Since Exit | Float | 流体領域から出てからの秒数です。 |
 
-### Rigidbody
+### Rigidbody [#rigidbody]
 
-同じゲームオブジェクトか親階層で最初に見つかった Rigidbody の値を読み取ります。加速度は `FixedUpdate` で計算します。
+CVR Parameter Stream と同じゲームオブジェクトまたは親階層で最初に見つかる Rigidbody から値を読み取ります。加速度の計算には `FixedUpdate` を使います。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -194,9 +194,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | Acceleration X / Y / Z | Float | ワールド座標系での加速度です。 |
 | Local Acceleration X / Y / Z | Float | ローカル座標系での加速度です。 |
 
-### 車輪
+### 車輪 [#wheels]
 
-同じゲームオブジェクトか親階層にある [CVR Wheel Hub Controller](cvr-wheel-hub-controller) または [CVR Wheel Controller](cvr-wheel-controller) から値を読み取ります。
+読み取り元は、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [CVR Wheel Hub Controller](cvr-wheel-hub-controller) または [CVR Wheel Controller](cvr-wheel-controller) です。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -206,9 +206,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | WheelController Is Grounded | Bool | この車輪が接地しているかを示します。 |
 | WheelController RPM | Float | 車輪の 1 分あたりの回転数です。`0.016667` を掛けると 1 秒あたりの回転数になります。 |
 
-### ダメージシステム
+### ダメージシステム [#damage-system]
 
-アバターとプロップで動作します。`Avatar` の場合は自分のプレイヤーの [Combat System](combat-system) から値を取得し、`Spawnable` の場合は同じゲームオブジェクトか親階層にある [Object Health](object-health) から取得します。各値の上限は Combat System または Object Health で決まります。
+アバターとプロップで使えるストリームです。参照先が `Avatar` ならローカルプレイヤーの [Combat System](combat-system) から、`Spawnable` なら CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [Object Health](object-health) から値を取得します。各値の上限も、取得元の Combat System または Object Health が決めます。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -216,9 +216,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | Current Armor | Float | 現在のアーマーです。 |
 | Current Shield | Float | 現在のシールドです。 |
 
-### NavMeshAgent
+### NavMeshAgent [#navmeshagent]
 
-同じゲームオブジェクトか親階層にある NavMeshAgent から値を読み取ります。
+CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある NavMeshAgent が、読み取り元になります。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -228,9 +228,9 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | On OffMeshLink | Bool | エージェントが OffMeshLink 上にいるかを示します。 |
 | OffMeshLink Type | Int | `0` は Manual、`1` は DropDown、`2` は JumpAcross です。 |
 
-### 脚
+### 脚 [#leg]
 
-同じゲームオブジェクトか親階層にある [CVR Leg](cvr-leg) から値を読み取ります。
+値の読み取り元になるのは、CVR Parameter Stream と同じゲームオブジェクトまたは親階層にある [CVR Leg](cvr-leg) です。
 
 | ストリームの種類 | パラメーターの型 | 説明 |
 |---|---|---|
@@ -238,7 +238,7 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 
 ## 値の適用 [#value-application]
 
-次の表では、`value` はストリームから取得した値、`current` は書き込み先の現在値、`static` はエントリーの `staticValue` を表します。
+適用モードごとの計算式を次の表に示します。式中の `value` はストリームが読み取った値、`current` は書き込み先の現在値、`static` はエントリーで指定した `staticValue` です。
 
 | 適用モード | 結果 |
 |---|---|
@@ -255,15 +255,15 @@ CVR Parameter Stream を付けたゲームオブジェクトの Transform を読
 | Mod | `value % abs(static)`（シード値の場合は整数の剰余） |
 | Pow | `value ^ static` |
 
-:::caution[Current value on Animator targets]
-書き込み先が `Animator` の場合、ゲームはパラメーターを読み取ってもその結果を使わないため、名前に「Current」を含む演算ではすべて `current` が `0` として扱われます。Variable Buffer、Avatar Animator、Custom Float では、現在値を使って演算します。
+:::caution[Animator を書き込み先とする場合の現在値]
+書き込み先が `Animator` の場合、ゲームはパラメーターを読み取ったあとでその値を破棄するため、適用モード名に「Current」を含む演算では、いずれも `current` を `0` として計算します。書き込み先が Variable Buffer、Avatar Animator、Custom Float の場合、これらの演算には実際の現在値が使われます。
 :::
 
-ゲーム側のエントリーには、ストリームの種類として `DateTimeSecondsUtc`、適用モードとして `Clamp`、`Remap`、`ClampRemap`、追加のフィールドとして `staticValue2` から `staticValue4` までが用意されています。CCK 4.0.3-Preview.2-WASM はいずれもシリアライズせず、設定欄も表示しないため、現時点では CCK から指定できません。
+ゲーム側のエントリーには、ストリームの種類に `DateTimeSecondsUtc`、適用モードに `Clamp`、`Remap`、`ClampRemap`、追加フィールドに `staticValue2` から `staticValue4` までが定義されています。CCK 4.0.3-Preview.2-WASM ではいずれもシリアライズの対象になっておらず、設定欄も表示されないため、このバージョンの CCK からは利用できません。
 
-## ゲームがまだ読み取らない種類 [#types-the-game-does-not-read-yet]
+## 確認対象ビルドで未対応のストリーム [#types-the-game-does-not-read-yet]
 
-CCK 4.0.3-Preview.2-WASM では、以下のストリームの種類が Inspector に追加されました。確認対象のゲームビルド（public-scripting、ビルド 27001621）ではいずれも未対応のため、指定すると `0` が出力され、ほかの値と同じように適用されます。対応するゲームビルドが出るまでは、これらの値に依存する設定を避けてください。表の説明は CCK のヘルプテキストに基づいています。
+以下のストリームは CCK 4.0.3-Preview.2-WASM の Inspector に追加されましたが、確認対象のゲームビルド（public-scripting、ビルド 27001621）には、いずれも値を読み取る処理がありません。エントリーに指定すると `0` が返り、ほかの値と同じように、指定した適用モードで処理されます。対応するゲームビルドが出るまでは、これらのストリームに依存する設定を避けます。各項目の説明は CCK のヘルプテキストに基づきます。
 
 | ストリームの種類 | Inspector での分類 | 値（CCK のヘルプテキスト） |
 |---|---|---|
@@ -276,14 +276,14 @@ CCK 4.0.3-Preview.2-WASM では、以下のストリームの種類が Inspector
 | Owner Secondary Color R / G / B | User | スポーンしたプレイヤーのセカンダリカラーの成分です。 |
 | Owner Emission Color R / G / B | User | スポーンしたプレイヤーの発光色の成分です。 |
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降では、Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left と Input Gesture Right、Transform のスケールを取得する 6 種類に対応しています。ビルド 27128313（2026-12-03）以降では、オーナーの色を取得する 9 種類にも対応しています。このページの前半にあるオーナーの色についての補足を参照してください。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降、ゲームは Local Player Eye Tracking、Local Player Mouth Tracking、Input Gesture Left、Input Gesture Right に加え、Transform のスケールを取得する 6 種類の値を読み取ります。ビルド 27128313（2026-12-03）以降は、このページの前半で説明したオーナーのプレイヤーカラーの 9 種類にも対応しています。
 :::
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Animator Driver](cvr-animator-driver)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Leg](cvr-leg) を参照してください。
+[CVR Animator Driver](cvr-animator-driver)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Leg](cvr-leg) の各ページも参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRParameterStream` と `ABI.CCK.Components.CVRParameterStreamEntry`、および `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRParameterStreamEditor` です。
+コンポーネントとエントリーの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRParameterStream` と `ABI.CCK.Components.CVRParameterStreamEntry`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRParameterStreamEditor` です。

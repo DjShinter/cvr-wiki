@@ -1,16 +1,18 @@
 ---
 title: Autorisations des mondes
-description: Ce qu’un script de monde CVR peut demander à l’utilisateur, notamment l’accès à son identité, au stockage de fichiers, à un quota de stockage et à des domaines HTTP.
+description: Autorisations supplémentaires qu’un script de monde ChilloutVR peut demander à l’utilisateur, notamment pour accéder à son identité, stocker des fichiers dans la limite d’un quota ou accéder à des domaines HTTP.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-Certaines opérations d’un script de monde nécessitent l’accord de l’utilisateur. Avec `WorldPermissions.Request(...)`, le script peut demander à connaître l’identifiant réel de l’utilisateur, à stocker des fichiers dans la limite d’un quota, à lire des fichiers bruts ou à accéder à une liste de domaines HTTPS. L’utilisateur examine la demande sur une page d’autorisations. Le jeu enregistre ses choix pour chaque monde dans `ChilloutVR/WorldData/{worldId}/WasmPermissions.json`, sous le dossier local des données d’application. L’API est disponible uniquement dans l’éditeur de liens des mondes. Les props et les avatars ne peuvent donc pas l’utiliser.
+Un script de monde peut demander l’accord de l’utilisateur via `WorldPermissions.Request(...)` pour accéder à son identifiant réel, stocker des fichiers dans la limite d’un quota demandé, lire des fichiers bruts ou accéder à des domaines HTTPS qu’il précise dans la demande. L’utilisateur examine la demande sur la page d’autorisations et le jeu conserve les décisions propres à chaque monde dans `ChilloutVR/WorldData/{worldId}/WasmPermissions.json`, sous le dossier local des données d’application.
 
-## Autorisations disponibles
+Seul l’éditeur de liens des mondes fournit cette API, qui reste donc inaccessible aux scripts de prop et d’avatar.
 
-Le type qui regroupe les autorisations côté module invité est `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`). Côté hôte, c’est `WasmWorldPermissions`.
+## Autorisations disponibles [#the-permission-set]
+
+Le module invité utilise `WasmScripting.WorldPermissions` pour transmettre une demande. Il consulte aussi l’ensemble des autorisations en vigueur sous la forme d’un `WasmScripting.WorldPermissions`. L’hôte représente cet ensemble par un `WasmWorldPermissions`.
 
 | Champ | Valeur par défaut côté invité | Effet |
 | --- | --- | --- |
@@ -21,22 +23,22 @@ Le type qui regroupe les autorisations côté module invité est `WasmScripting.
 | `HttpApiAllowed` | `false` | Le jeu enregistre et diffuse cette valeur. Cette version ne fournit aucune liaison hôte pour HTTP. |
 | `HttpAllowedDomains` | Aucune | Chaque entrée doit commencer par `https://`. Sinon, la demande lève une exception avec le message "only https protocol is allowed in http api". |
 
-L’hôte initialise ses autorisations différemment du module invité. Si le monde n’a pas de fichier d’autorisations enregistré, l’hôte crée un `WasmWorldPermissions` dont tous les indicateurs sont désactivés et le quota de stockage vaut 0 jusqu’à ce que l’utilisateur applique une demande.
+Ces valeurs par défaut sont celles du module invité. En l’absence de fichier d’autorisations pour le monde, l’hôte crée un `WasmWorldPermissions` dont tous les indicateurs d’autorisation sont désactivés et le quota de stockage est fixé à zéro. Ces valeurs restent en vigueur jusqu’à ce que l’utilisateur applique une demande.
 
-## Traitement d’une demande
+## Traitement d’une demande [#request-flow]
 
-1. Lors de l’événement `CVRGameEventSystem.World.OnWorldLoad` pour un monde créé par un utilisateur, `WorldPermissionsManager` charge `WasmPermissions.json` ou, à défaut, les autorisations vides. Il déclenche `OnPermissionsChanged` et réinitialise l’indicateur qui limite l’affichage à une demande par session. Les VM de monde qui définissent `OnWorldPermissionsChanged` reçoivent l’état actuel.
-2. Le script appelle `WorldPermissions.Request(permissions)`. Cet appel passe par la fonction hôte `WorldPermissions_fn_Request_1(structPtr)` du module `CVR`, liée uniquement dans l’éditeur de liens des mondes. La fonction lit une structure `WorldPermissionsMarshalStruct` dans la mémoire du module invité et la convertit.
-3. `RequestNewPermissions` ouvre la page seulement si aucune demande n’a encore été affichée pendant cette session et si les autorisations demandées diffèrent des autorisations actuelles (`IsContentsSame`). Un monde peut donc afficher au plus une demande par chargement.
-4. `WasmPermissionsPage` affiche une case à cocher par autorisation, un curseur pour le quota de stockage, les domaines demandés sous forme de texte en lecture seule, un bouton qui ouvre le dossier de stockage et le bouton Apply.
-5. Quand vous cliquez sur Apply, `AcceptPermissions` enregistre `WasmPermissions.json`. Si l’enregistrement concerne le monde actuellement chargé, la méthode déclenche `OnPermissionsChanged` et remplace `CurrentPermissions`.
-6. La VM appelle l’export du module invité `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Le module invité transmet ensuite l’événement à chaque comportement qui définit `OnWorldPermissionsChanged`. Seules les VM de monde s’abonnent à cet événement.
+1. Au chargement d’un monde créé par un utilisateur, l’événement `CVRGameEventSystem.World.OnWorldLoad` amène `WorldPermissionsManager` à charger `WasmPermissions.json` ou à utiliser, à défaut, un ensemble d’autorisations vide. Le gestionnaire déclenche ensuite `OnPermissionsChanged` et réinitialise l’indicateur qui limite l’affichage des demandes à une fois par session. Les VM de monde qui définissent `OnWorldPermissionsChanged` reçoivent l’état des autorisations à ce stade.
+2. L’appel du script à `WorldPermissions.Request(permissions)` passe par la fonction hôte `WorldPermissions_fn_Request_1(structPtr)` du module `CVR`, que seul l’éditeur de liens des mondes rend accessible. Cette fonction lit la structure `WorldPermissionsMarshalStruct` dans la mémoire du module invité, puis la convertit pour l’hôte.
+3. `RequestNewPermissions` ouvre la page d’autorisations si deux conditions sont réunies. Aucune demande ne doit avoir été affichée pendant la session et la comparaison (`IsContentsSame`) doit montrer que les autorisations demandées diffèrent de celles en vigueur. La page peut donc s’ouvrir au plus une fois par chargement du monde.
+4. La page `WasmPermissionsPage` propose une case à cocher pour chaque indicateur d’autorisation et un curseur pour régler le quota de stockage. Elle affiche aussi les domaines demandés sous forme de texte en lecture seule et comporte un bouton d’ouverture du dossier de stockage ainsi que le bouton Apply.
+5. Le bouton Apply appelle `AcceptPermissions`, qui écrit les décisions dans `WasmPermissions.json`. Si le fichier concerne le monde actuellement chargé, la méthode déclenche `OnPermissionsChanged` et remplace `CurrentPermissions`.
+6. La VM appelle la fonction exportée par le module invité, `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, puis le module transmet l’événement à tous les comportements qui définissent `OnWorldPermissionsChanged`. L’abonnement à cet événement est réservé aux VM de monde.
 
-## Curseur du quota de stockage
+## Curseur du quota de stockage [#storage-slider]
 
-Le curseur de `WasmPermissionsPage` propose 46 valeurs prédéfinies de 1 Kio à 16 Gio (`17179869184` octets).
+Dans `WasmPermissionsPage`, le curseur se cale sur l’un des 46 paliers de quota, de 1 Kio à 16 Gio (`17179869184` octets).
 
-## Fichiers sur le disque
+## Organisation des fichiers sur le disque [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +46,15 @@ Le curseur de `WasmPermissionsPage` propose 46 valeurs prédéfinies de 1 Kio à
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-`{worldId}` est l’identifiant du monde publié. La page [Stockage de fichiers](file-storage.md) décrit l’organisation des fichiers.
+Le dossier nommé `{worldId}` porte l’identifiant du monde publié. Son arborescence est détaillée dans [Stockage de fichiers](file-storage.md).
 
-## Lien avec les contrôles d’accès
+## Lien avec les contrôles d’accès [#relation-to-access-checks]
 
-Les autorisations de monde s’ajoutent à la séparation entre les éditeurs de liens et aux contrôles de propriétaire et de portée décrits dans [Autorisations](permissions.md). Elles ne peuvent pas donner accès au stockage de fichiers à un prop ou à un avatar, car l’éditeur de liens des props ne fournit aucune fonction `FileStorage`.
+Les autorisations de monde complètent la séparation entre les éditeurs de liens et les contrôles de propriétaire et de portée décrits dans [Autorisations et contrôle d’accès](permissions.md). Comme aucune fonction `FileStorage` ne figure dans l’éditeur de liens des props, ces autorisations ne peuvent ouvrir l’accès au stockage de fichiers ni aux props ni aux avatars.
 
-## Lire l’état actuel
+## Consultation des autorisations en vigueur [#reading-the-current-state]
 
-L’API du module invité expose les autorisations actuelles via `WorldPermissions.CurrentPermissions`. En pratique, faites la demande une fois et réagissez dans `OnWorldPermissionsChanged`. Cet événement se déclenche aussi une fois au chargement avec l’état enregistré.
+Dans le module invité, les autorisations en vigueur sont accessibles via `WorldPermissions.CurrentPermissions`. En règle générale, envoyez la demande une seule fois et traitez les changements d’autorisations dans `OnWorldPermissionsChanged`, qui se déclenche également une fois au chargement pour communiquer l’état enregistré.
 
 ```csharp
 using WasmScripting;
@@ -77,7 +79,7 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Source
+## Source [#source]
 
 | Type | Rôle |
 |------|------|
@@ -88,6 +90,6 @@ public partial class SaveSystem : WasmBehaviour
 | `WasmPermissionsPage` | Interface et valeurs proposées par le curseur. |
 | `WasmScripting.WorldPermissions` | API du module invité. |
 
-## Voir aussi
+## Voir aussi [#related]
 
-La page [Autorisations](permissions.md) présente les contrôles qui s’appliquent dans tous les cas. La page [Stockage de fichiers](file-storage.md) décrit l’API que ces autorisations rendent accessible. Les fonctions de [réseau](networking.md) au sein d’une instance ne demandent aucune autorisation de monde.
+La page [Autorisations et contrôle d’accès](permissions.md) décrit les contrôles qui s’appliquent dans tous les cas, tandis que [Stockage de fichiers](file-storage.md) présente l’API que ces autorisations rendent accessible. Les [échanges réseau](networking.md) au sein d’une instance se passent d’autorisation de monde.

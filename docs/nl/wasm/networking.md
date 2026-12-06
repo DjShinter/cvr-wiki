@@ -1,18 +1,18 @@
 ---
 title: Netwerkcommunicatie
-description: Hoe CVR WASM-scripts berichten als bytes naar andere spelers sturen en hoe het spel die bundelt, begrenst en zo nodig laat vallen.
+description: WASM-scripts in ChilloutVR versturen bytes naar andere spelers. Het spel bundelt de berichten, bewaakt het netwerkbudget en verwerpt berichten onder bepaalde voorwaarden.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 sourceHash: "9178d37f6309"
 ---
 
-Met `Networking.SendMessage` stuurt een script berichten naar zijn kopieën op andere clients. De aanroep zet een payload van bytes in de wachtrij voor alle andere spelers of voor een lijst met netwerk-ID's. CVR verpakt de wachtrij van elke VM eenmaal per netwerktick in mod-netwerkberichten. Elke VM krijgt 8 KB/s aan doorlopende bandbreedte, een burstbudget van 32 KB en een wachtrij van 256 KB. De payload van één bericht moet kleiner zijn dan 8113 bytes.
+Met `Networking.SendMessage` kan een script berichten sturen naar kopieën van datzelfde script op andere clients. De aanroep plaatst de bytes van het bericht in de wachtrij, bestemd voor alle andere spelers of voor spelers met de opgegeven netwerk-ID's. Eenmaal per netwerktick bundelt CVR de berichten uit de wachtrij van elke VM in netwerkberichten voor mods. Per VM geldt een doorlopende verzendsnelheid van 8 KB/s, met een burstbudget van 32 KB en een wachtrij van 256 KB. Een afzonderlijke payload blijft onder de 8113 bytes.
 
-De API zit in beide linkers en is dus beschikbaar voor werelden, props en avatars. In de huidige build bereiken berichten uit de avatarkopie op de client van de speler die de avatar draagt nooit de andere kopieën (zie [Berichten bundelen en versturen](#batching-and-flushing)).
+Omdat de API in beide linkers beschikbaar is, kunnen scripts in werelden, props en avatars haar aanroepen. Bij avatars geldt in de huidige build dat berichten vanaf de client van de speler die de avatar draagt, de andere kopieën van die avatar nooit bereiken (zie [Berichtbundeling en verzending](#batching-and-flushing)).
 
-## Gast-API
+## Gast-API [#guest-api]
 
-Aan de gastkant gebruik je `WasmScripting.Networking` (`WasmScripting.Networking`):
+De gastmodule biedt de onderstaande netwerkfuncties via `WasmScripting.Networking` (`WasmScripting.Networking`).
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -31,57 +31,57 @@ public static long GetServerStartTime();
 public static long GetServerUptime();
 ```
 
-Voor het inpakken en uitlezen van payloads gebruik je meestal [BufferWriter en BufferReader](api/buffer-reader-writer.md).
+Voor het samenstellen en uitlezen van payloads zijn [BufferWriter en BufferReader](api/buffer-reader-writer.md) de gebruikelijke hulpmiddelen.
 
-## Hostimports
+## Hostimports [#host-imports]
 
-Deze imports zitten allemaal in de module `CVR` en komen uit `NetworkingBindings`. Geen ervan roept `CheckAccess` aan.
+De module `CVR` bevat de onderstaande imports uit `NetworkingBindings`. Ze werken zonder aanroep van `CheckAccess`.
 
 | Import | Signatuur | Toelichting |
 | --- | --- | --- |
-| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | `ids` is een array met netwerk-ID's van het type `short`. Bij een lengte van 0 gaat het bericht naar alle andere spelers. |
-| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | Zie [Netwerkbudget](#size-budget). |
+| `Networking_fn_SendMessage_1` | `(msgPtr, msgLen, idsPtr, idsLen, sendType)` | De array `ids` bevat netwerk-ID's van het type `short`. Bij een lege array gaat het bericht naar alle andere spelers. |
+| `Networking_fn_WillMessageBeDropped_1` | `(size) -> i32` | De voorwaarden staan onder [Netwerkbudget](#size-budget). |
 | `Networking_fn_NetworkCloggedPercentage_1` | `() -> f32` | `bytesSent / 32768` |
-| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | Geeft in deze build als tijdelijke invulling de ruwe handle `0` terug. De gast krijgt daardoor een `Player`-wrapper zonder bijbehorende speler. Zie [Wie beheert de gedeelde toestand?](#authority-patterns) voor een werkbare aanpak. |
-| `Networking_get_Ping_1` | `() -> i32` | Ping van de verbinding met de spelserver, in ms. |
-| `Networking_fn_GetServerStartTime_1` | `() -> i64` | Geeft in deze build 0 terug. |
-| `Networking_fn_GetServerUptime_1` | `() -> i64` | De huidige Unix-tijd in ms min de starttijd. In deze build krijg je dus de huidige Unix-tijd. |
+| `Networking_fn_GetInstanceOwner_1` | `() -> i64` | De voorlopige implementatie geeft in deze build de ruwe handle `0` terug, waardoor de gastmodule een `Player`-wrapper zonder bijbehorende speler ontvangt. Zie [Beheer van de gedeelde toestand](#authority-patterns) voor een aanpak die wel werkt. |
+| `Networking_get_Ping_1` | `() -> i32` | Ping van de verbinding met de spelserver, uitgedrukt in milliseconden. |
+| `Networking_fn_GetServerStartTime_1` | `() -> i64` | De functie geeft in deze build 0 terug. |
+| `Networking_fn_GetServerUptime_1` | `() -> i64` | De functie trekt de starttijd af van de huidige Unix-tijd in milliseconden. Omdat die starttijd in deze build 0 is, geeft de functie de huidige Unix-tijd terug. |
 
-De gastmodule handelt de vlag `loopback` zelf af. De host krijgt die vlag nooit te zien.
+De gastmodule handelt de vlag `loopback` volledig zelf af. De vlag bereikt de host nooit.
 
-## Verzendtypen
+## Verzendtypen [#delivery-modes]
 
-De verzendtypen komen uit de enum `SendType`:
+De enum `SendType` bevat de volgende verzendtypen.
 
 ```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-De host kent twee vormen van bezorging. Met `Reliable` wordt een bericht betrouwbaar bezorgd, bij de andere twee waarden zonder bezorggarantie. Gebruik `Reliable` voor afzonderlijke gebeurtenissen, bijvoorbeeld als een speler een ronde afrondt of een knop indrukt. Gebruik `Unreliable` voor veelvuldige updates waarvan alleen de nieuwste waarde telt. Voeg zelf een volgnummer toe als de volgorde van zulke berichten van belang is.
+Voor de host telt alleen of een bericht met of zonder aflevergarantie moet worden verstuurd. Bij `Reliable` geldt die garantie, bij de andere twee waarden ontbreekt ze. Gebruik `Reliable` voor afzonderlijke gebeurtenissen, zoals het afronden van een ronde of het indrukken van een knop, en `Unreliable` voor frequente updates waarvan alleen de nieuwste waarde telt. Voeg bij verzending zonder aflevergarantie zelf een volgnummer toe als de volgorde van belang is.
 
-## Versturen
+## Verzending [#sending]
 
-`WasmNetworkManager.SendMessage` laat een bericht in vier gevallen vallen zonder foutmelding. De client kan op dat moment niets versturen (`TempNetworkManager.CanSendMessage()` is false), de payload met 15 bytes aan headers is groter dan 8128 bytes, de wachtrij van de VM zou boven 262144 bytes uitkomen, of in de opgegeven lijst met ontvangers staat geen enkel ID van een bekende andere speler.
+`WasmNetworkManager.SendMessage` verwerpt een bericht in vier gevallen zonder foutmelding. Dat gebeurt als de client op dat moment niets kan versturen (`TempNetworkManager.CanSendMessage()` geeft onwaar terug), als de payload inclusief 15 bytes aan headers groter is dan 8128 bytes, als de wachtrij van de VM boven 262144 bytes zou uitkomen of als de opgegeven ontvangerslijst geen ID van een bekende andere speler bevat.
 
-Je eigen client-ID wordt uit de lijst met ontvangers gehaald. Een lijst met meer dan 28 spelers wordt opgesplitst, zodat er meerdere kopieën van het bericht in de wachtrij komen.
+De aanroep haalt het ID van de verzendende client uit de ontvangerslijst. Bevat de lijst meer dan 28 spelers, dan wordt die opgesplitst en komen er meerdere kopieën van het bericht in de wachtrij.
 
-## Berichten bundelen en versturen
+## Berichtbundeling en verzending [#batching-and-flushing]
 
-`FlushMessages` draait in de fase `Initialization` van de Unity-playerloop en doorloopt voor elke VM de volgende stappen:
+`FlushMessages` draait in de fase `Initialization` van de Unity-playerloop. Voor elke VM doorloopt de functie de volgende stappen.
 
-1. Verlaagt de teller van verzonden bytes met 8192 bytes per seconde.
-2. Wacht tot het volgende verzendmoment, `1 / MetaPort.SystemTickRate` seconden na het vorige.
-3. Maakt de hele wachtrij leeg als de client niets kan versturen.
-4. Voegt opeenvolgende berichten met dezelfde bezorggarantie en dezelfde ontvangers samen tot één bundel van maximaal 8128 bytes (11 bytes voor de bundelheader plus 4 bytes per bericht).
-5. Houdt de bundel tegen als de teller door verzending boven 32768 meegetelde bytes zou uitkomen en stopt voor deze tick.
+1. De teller voor verzonden bytes daalt met 8192 bytes per seconde.
+2. De functie wacht tot het volgende verzendmoment, `1 / MetaPort.SystemTickRate` seconden na het vorige.
+3. Als de client niets kan versturen, leegt de functie de volledige wachtrij.
+4. De functie voegt opeenvolgende berichten met dezelfde aflevergarantie en dezelfde ontvangers samen tot één bundel van maximaal 8128 bytes, inclusief 11 bytes voor de bundelheader en 4 bytes per bericht.
+5. Als verzending de teller boven 32768 meegetelde bytes zou brengen, stelt de functie de verzending van de bundel uit en stopt ze voor deze netwerktick.
 
-Elke bundel bevat het `NetworkId` van de VM. Op andere clients ontvangt alleen de VM met datzelfde ID de bundel. Het ID is een hash van de naam van het hoofdobject van de content (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` in `Assembly-CSharp.dll`). Bij werelden en props heeft het hoofdobject op elke client dezelfde naam. Hun kopieën krijgen daardoor hetzelfde ID.
+Elke bundel bevat het `NetworkId` van de VM en gaat op andere clients uitsluitend naar de VM met hetzelfde ID. Het spel berekent dat ID door de naam van het hoofdobject van de content te hashen (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` in `Assembly-CSharp.dll`). Bij werelden en props heeft het hoofdobject op elke client dezelfde naam, zodat alle kopieën hetzelfde ID krijgen.
 
-Bij avatars komen de ID's in de huidige build niet altijd overeen. Het hoofdobject van een avatar is het spelerobject waar de avatar onder hangt. Op andere clients is dat object vernoemd naar het gebruikers-ID van de speler die de avatar draagt. Op diens eigen client heet het `_PLAYERLOCAL`. Tegen de tijd dat de avatar laadt, is de tag al van `Player` in `LocalPlayer` veranderd. Daardoor volgt het spel nooit het pad dat het gebruikers-ID gebruikt. De eigen kopie krijgt dus een ander netwerk-ID dan alle andere kopieën. Andere clients laten berichten van die eigen kopie vallen, of leveren ze af bij het script op hun eigen avatar als dat er is. Berichten aan de kopie op de client van de speler die de avatar draagt komen nooit aan. De kopieën op de clients van twee andere spelers delen wel een ID en kunnen elkaar bereiken. Heb je netwerkcommunicatie nodig voor je avatarlogica, zet die dan in een gekoppelde prop, zoals in het voorbeeld [Accessoires aan- en uitzetten](/wasm/examples/avatar/accessory-toggle/).
+In de huidige build levert die berekening bij avatars verschillende ID's op. Het hoofdobject van een avatar is het spelerobject waaronder de avatar in de hiërarchie hangt. Op de clients van andere spelers draagt dat object het gebruikers-ID als naam, terwijl het op de client van de speler die de avatar draagt `_PLAYERLOCAL` heet. Zodra de avatar laadt, is de tag al gewijzigd van `Player` in `LocalPlayer`, waardoor het spel het gebruikers-ID op die client nooit als naam gebruikt. De lokale kopie krijgt daardoor een ander ID dan alle andere kopieën. Andere clients verwerpen berichten van de lokale kopie of leveren ze af bij het eigen avatarscript van de ontvanger, als dat bestaat. Berichten voor de kopie op de client van de speler die de avatar draagt, komen nooit aan. De avatarkopieën op de clients van twee andere spelers hebben wel hetzelfde ID en kunnen elkaar dus bereiken. Plaats avatarlogica die netwerkcommunicatie nodig heeft in een prop die aan de avatar is bevestigd, zoals in het voorbeeld [Schakelaar voor accessoires](/wasm/examples/avatar/accessory-toggle/).
 
-## Ontvangen
+## Ontvangst [#receiving]
 
-Op de ontvangende client zoekt het spel de VM op aan de hand van `NetworkId`. Het zoekt de bijbehorende `Player` voor de afzender op en roept per bericht eenmaal de gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` aan. Die activeert `Networking.OnReceiveMessage` in de gastmodule:
+Op de ontvangende client zoekt het spel eerst de VM op aan de hand van het `NetworkId` en bepaalt het welke `Player` bij de afzender hoort. Vervolgens roept het per bericht eenmaal de gastexport `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` aan, die in de gastmodule `Networking.OnReceiveMessage` activeert.
 
 ```csharp
 void Start()
@@ -93,32 +93,32 @@ void Start()
 }
 ```
 
-De ontvangende client negeert berichten van spelers die hij nog niet kent.
+Zolang de ontvangende client een speler nog niet kent, negeert die client berichten van die speler.
 
-## Netwerkbudget
+## Netwerkbudget [#size-budget]
 
-`WasmNetworkManager` gebruikt deze constanten:
+`WasmNetworkManager` hanteert de onderstaande limieten.
 
 | Constante | Waarde | Betekenis |
 | --- | --- | --- |
-| `MaxBytesPerSecond` | 8192 | Doorlopende verzendsnelheid per VM. |
-| `MaxBytesSendSpike` | 32768 | Bovengrens voor de teller van verzonden bytes bij een burst. |
-| `MaxBytesQueued` | 262144 | Maximale omvang van de wachtrij per VM. |
-| `MaxBatchBytes` | 8128 | Maximale bundelgrootte. De grootste payload van één bericht is 8113 bytes. |
+| `MaxBytesPerSecond` | 8192 | Doorlopende verzendsnelheid per VM |
+| `MaxBytesSendSpike` | 32768 | Bovengrens van de teller voor verzonden bytes bij een burst |
+| `MaxBytesQueued` | 262144 | Maximale omvang van de wachtrij per VM |
+| `MaxBatchBytes` | 8128 | Maximale bundelgrootte, met maximaal 8113 bytes aan payload per bericht |
 
-`WillMessageBeDropped(size)` geeft true terug als de wachtrij zou overlopen of als `size + 15 > 8128`. De aanroep laat de teller voor het burstbudget buiten beschouwing. Controleer daarvoor `NetworkCloggedPercentage()` en stuur minder berichten zolang de waarde hoog blijft. Die waarde kan ook boven 1 uitkomen.
+`WillMessageBeDropped(size)` geeft waar terug als de wachtrij zou overlopen of als `size + 15 > 8128`. De teller voor het burstbudget blijft bij deze controle buiten beschouwing. Raadpleeg daarvoor `NetworkCloggedPercentage()` en verstuur minder berichten zolang die waarde hoog blijft. Omdat de functie de waarde niet op 1 begrenst, kan die ook boven 1 uitkomen.
 
-Houd berichten die je vaak verstuurt klein en verstuur ze zonder bezorggarantie. Splits gegevens van meer dan ongeveer 8 KB op in delen met een tag, zodat de ontvanger ze weer kan samenvoegen. Sla updates die kunnen wachten over zolang `NetworkCloggedPercentage()` blijft stijgen.
+Houd frequente berichten klein en verstuur ze zonder aflevergarantie. Verdeel gegevens van meer dan ongeveer 8 KB over delen met een tag, zodat de ontvanger de delen weer kan samenvoegen, en sla niet-essentiële updates over zolang `NetworkCloggedPercentage()` stijgt.
 
-## Ontvangers kiezen
+## Adressering [#addressing]
 
-Je spreekt een speler aan met het netwerk-ID van het type `short` dat `Player.GetNetworkId()` teruggeeft. Gebruik `Player.GetAllPlayers()` of `Player.GetRemotePlayers()` om de spelers op te vragen. Bij een lege lijst of null gaat het bericht naar alle andere spelers in de instantie. De afzender ontvangt het eigen bericht alleen als je `loopback: true` meegeeft.
+Een bericht gebruikt het netwerk-ID van het type `short` dat `Player.GetNetworkId()` voor een speler teruggeeft. De spelerslijst is beschikbaar via `Player.GetAllPlayers()` of `Player.GetRemotePlayers()`. Als de lijst leeg of null is, gaat het bericht naar alle andere spelers in de instantie. De afzender ontvangt het eigen bericht alleen als de aanroep `loopback: true` meegeeft.
 
-## Wie beheert de gedeelde toestand?
+## Beheer van de gedeelde toestand [#authority-patterns]
 
-Het eenvoudigste patroon is één beheerder die de gedeelde toestand wijzigt, terwijl iedereen die toestand alleen uitleest. In een wereld ligt de eigenaar van de instantie voor de hand, maar `Networking.GetInstanceOwner()` heeft in de huidige build nog geen echte implementatie. De hostfunctie in `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) geeft de ruwe handle `0` terug. De gast krijgt daardoor een `Player`-wrapper zonder bijbehorende speler. De vergelijking `GetInstanceOwner() == LocalPlayer.PlayerObject` levert op elke client false op. Ook `OnInstanceOwnerChange` geeft pas informatie bij een wissel van eigenaar. Vóór die eerste wissel kan een script niet achterhalen wie de eigenaar is.
+De eenvoudigste aanpak is één speler de gedeelde toestand te laten bepalen, terwijl de anderen die alleen uitlezen. In een wereld ligt de eigenaar van de instantie voor de hand, maar `Networking.GetInstanceOwner()` heeft in de huidige build alleen een voorlopige implementatie. De hostfunctie in `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) geeft de ruwe handle `0` terug, waardoor de gastmodule een `Player`-wrapper zonder bijbehorende speler ontvangt en `GetInstanceOwner() == LocalPlayer.PlayerObject` op elke client onwaar is. Ook `OnInstanceOwnerChange` biedt geen uitkomst, omdat die gebeurtenis pas bij een wisseling van eigenaar afgaat en een script vóór die wisseling niet kan achterhalen wie de eigenaar is.
 
-Laat elke client zelf dezelfde beheerder kiezen. `Player.GetAllPlayers()` geeft zowel de andere spelers als de lokale speler terug. De server deelt de netwerk-ID's uit, dus die zijn op alle clients gelijk. Kies de speler met het laagste netwerk-ID. Zo komen alle clients bij dezelfde speler uit zonder een bericht te versturen:
+Laat elke client daarom zelfstandig dezelfde speler aanwijzen. `Player.GetAllPlayers()` neemt in het resultaat ook de lokale speler op. De server wijst de netwerk-ID's toe, zodat ze op elke client gelijk zijn. Door de speler met het laagste netwerk-ID te kiezen, komen alle clients zonder onderling berichtenverkeer bij dezelfde speler uit.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -143,37 +143,37 @@ public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
 public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
 ```
 
-Controleer `IsAuthority()` vóór elke lokale wijziging. Neem een ontvangen toestand alleen over als `sender == GetAuthority()`. Via `OnPlayerJoined` stuurt de beheerder de huidige toestand naar een speler die erbij komt. Bij `OnPlayerLeft` kan de vertrekkende speler nog in `GetAllPlayers()` staan. Geef die daarom mee als `ignore`. Was die speler de beheerder, dan voldoet de speler met het eerstvolgende netwerk-ID meteen aan de controle en stuurt die de laatst bekende toestand opnieuw naar iedereen. Zo blijven alle clients gelijklopen. `GetAllPlayers()` geeft spelers op elke client in een andere volgorde terug. Sorteer of vergelijk op netwerk-ID als je spelers over teams verdeelt of de beurtvolgorde bepaalt. De voorbeelden [Gesynchroniseerde teller](examples/06-networked-counter.md), [Beurtspel](examples/world/turn-based.md) en [RPG met netwerksynchronisatie](examples/world/networked-rpg.md) werken dit patroon volledig uit.
+Sta een lokale wijziging alleen toe als `IsAuthority()` waar is en neem een ontvangen toestand alleen over als `sender == GetAuthority()`. Via `OnPlayerJoined` stuurt de speler die de toestand bepaalt de huidige toestand naar de speler die aansluit. Bij `OnPlayerLeft` kan de vertrekkende speler nog in `GetAllPlayers()` staan, dus geef die speler mee als `ignore`. Bepaalde de vertrekkende speler de toestand, dan voldoet de speler met het op één na laagste netwerk-ID meteen aan de controle. Die stuurt de toestand die lokaal bekend is opnieuw rond, zodat alle clients dezelfde toestand houden. Omdat `GetAllPlayers()` de spelers op elke client in een andere volgorde teruggeeft, zijn lijstposities ongeschikt om spelers over teams te verdelen of de beurtvolgorde te bepalen. Sorteer of vergelijk daarvoor op netwerk-ID. De voorbeelden [Gesynchroniseerde teller](examples/06-networked-counter.md), [Beurtspel](examples/world/turn-based.md) en [RPG met netwerksynchronisatie](examples/world/networked-rpg.md) werken deze aanpak volledig uit.
 
-Bij een prop is de speler die de prop heeft gespawnd de aangewezen eigenaar. Controleer dat met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` en vergelijk bij ontvangst de afzender met `Prop.GetCurrentProp().GetSpawner()`.
+Bij een prop kan die selectie achterwege blijven, omdat de speler die de prop heeft gespawnd de aangewezen eigenaar is. Controleer het eigenaarschap met `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` en vergelijk bij ontvangst de afzender met `Prop.GetCurrentProp().GetSpawner()`.
 
-Een tweede patroon is dat elke speler alleen de eigen toestand wijzigt. Dat kost weinig, maar updates kunnen in de verkeerde volgorde aankomen. Stuur daarom een tijdstempel of volgnummer mee. Een derde patroon is om afzonderlijke acties betrouwbaar te versturen en ze op elke client toe te passen.
+Een tweede aanpak is elke speler alleen de eigen toestand te laten wijzigen. Dat kost weinig, maar updates kunnen in een andere volgorde aankomen dan ze zijn verstuurd. Neem daarom in elk bericht een tijdstempel of volgnummer op. Een derde mogelijkheid is afzonderlijke acties met aflevergarantie te versturen en elke client de acties zelf te laten toepassen.
 
-Prop- en avatarscripts draaien op elke client die de content heeft geladen. Controleer in een propscript `WasmUtils.GetOwnerContext()` als alleen de speler die de prop heeft gespawnd berichten mag sturen. In een avatarscript geeft die aanroep in de huidige build `None` terug. Vergelijk daar `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject`.
+Bij alle drie de aanpakken geldt dat prop- en avatarscripts draaien op elke client die de content heeft geladen. Mag alleen de speler die de prop heeft gespawnd berichten versturen, controleer dan in het propscript de eigenaarscontext met `WasmUtils.GetOwnerContext()`. Voor avatarscripts levert die aanroep in de huidige build `None` op. Vergelijk bij avatars daarom `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject`.
 
-## Props
+## Props [#props]
 
-Een prop-VM gebruikt in de huidige build dezelfde `WasmScripting.WasmNetworkManager` en dezelfde constanten als een wereld-VM. De imports voeren geen toegangscontrole uit. Daardoor kunnen zowel de kopie bij de speler die de prop heeft gespawnd als de kopieën bij alle andere spelers berichten versturen.
+In de huidige build verloopt netwerkcommunicatie voor props op dezelfde manier als voor werelden. Een prop-VM gebruikt dezelfde code in `WasmScripting.WasmNetworkManager` en dezelfde constanten als een wereld-VM. Omdat de imports geen toegangscontrole uitvoeren, kunnen alle kopieën berichten sturen, zowel op de client van de speler die de prop heeft gespawnd als op die van andere spelers.
 
 | Vraag | Antwoord in de huidige build |
 | --- | --- |
-| Budget | Per VM, dus per geladen instantie van een prop. Je krijgt 8192 bytes per seconde doorlopend, een burstbudget van 32768 bytes, 262144 bytes aan wachtrijruimte en 8113 bytes per bericht. |
-| Wie ontvangt het bericht? | Kopieën van dezelfde propinstantie op andere clients. De bundel bevat het `NetworkId` van de VM, een hash van de naam van het hoofdobject van de content. |
-| Spelers die later aansluiten | De host houdt geen geschiedenis bij. Een kopie die later laadt, ziet dus alleen berichten die na het laden worden verstuurd. Vraag in `Start` de huidige toestand op bij de speler die de prop heeft gespawnd. |
-| De prop verplaatsen | Het spel synchroniseert props via een eigen systeem buiten `WasmNetworkManager`. Dat systeem spreekt dit netwerkbudget niet aan. Het is nog niet bevestigd of dat systeem een hoofdobject synchroniseert dat alleen door een script wordt verplaatst. Makers melden dat het werkt als de prop ook een `CVRParameterStream` uitvoert op de client van de speler die hem heeft gespawnd. Test dit voordat je erop vertrouwt. |
-| Berichten die zonder foutmelding wegvallen | `SendMessage` keert zonder foutmelding terug als de client niets kan versturen, het bericht groter is dan 8113 bytes, de wachtrij boven 262144 bytes zou uitkomen of alle opgegeven speler-ID's van jezelf of onbekend zijn. Bij het verbreken van de verbinding wordt de wachtrij leeggemaakt. |
+| Budget | Per VM, dus per geladen propinstantie, geldt een doorlopende verzendsnelheid van 8192 bytes per seconde, een burstbudget van 32768 bytes, een wachtrij van 262144 bytes en een limiet van 8113 bytes per bericht. |
+| Ontvangers | Het bericht gaat naar kopieën van dezelfde propinstantie op andere clients. In de bundel staat het `NetworkId` van de VM, dat is afgeleid van de naam van het hoofdobject van de content door die naam te hashen. |
+| Spelers die later aansluiten | De host bewaart geen berichtgeschiedenis en verstuurt eerdere berichten dus niet opnieuw. Een kopie die later laadt, ontvangt alleen berichten die na het laden zijn verstuurd. Laat de kopie in `Start` bij de speler die de prop heeft gespawnd de huidige toestand opvragen. |
+| Verplaatsing van de prop | Het spel synchroniseert props via een afzonderlijk systeem dat buiten `WasmNetworkManager` om werkt en dit netwerkbudget niet gebruikt. Of het systeem een verplaatsing van het hoofdobject ook doorgeeft als die uitsluitend via een script gebeurt, is nog niet bevestigd. Makers melden dat de verplaatsing wordt gesynchroniseerd als de prop ook een `CVRParameterStream` uitvoert op de client van de speler die de prop heeft gespawnd. Test dit voordat de prop ervan afhankelijk wordt. |
+| Verworpen berichten zonder foutmelding | `SendMessage` keert zonder foutmelding terug als de client niets kan versturen, het bericht groter is dan 8113 bytes, de wachtrij boven 262144 bytes zou uitkomen of de opgegeven spelers-ID's alleen verwijzen naar de afzender of onbekende spelers. Bij het verbreken van de verbinding wordt de wachtrij geleegd. |
 
-Elke kopie kan berichten versturen. Verstuur een toestand die alle clients moeten overnemen daarom alleen als `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Vergelijk op de ontvangende client de afzender met `Prop.GetCurrentProp().GetSpawner()`. Het voorbeeld [Dobbelsteen](examples/prop/dice-roller.md) doet beide.
+Omdat elke kopie berichten kan sturen, mag alleen de kopie waarvoor `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` geldt berichten versturen die de gedeelde toestand bepalen. Vergelijk bij ontvangst de afzender met `Prop.GetCurrentProp().GetSpawner()`. Het voorbeeld [Dobbelsteen](examples/prop/dice-roller.md) voert beide controles uit.
 
-## Bron
+## Bron [#source]
 
 | Bron | Inhoud |
 | --- | --- |
 | `NetworkingBindings` | Hostimports |
-| `WasmNetworkManager` | Wachtrij, bundelen, budgetten en ontvangst |
+| `WasmNetworkManager` | Wachtrij, bundeling, netwerkbudgetten en ontvangst |
 | `SendType` | Verzendtypen |
 | `WasmScripting.Networking` | Gast-API |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-In [BufferWriter en BufferReader](api/buffer-reader-writer.md) lees je hoe je payloads inpakt. [Gebeurtenissen](events.md) beschrijft `OnPlayerJoined` en `OnPlayerLeft`, waarmee je de overdracht tussen beheerders regelt. In [Limieten](limits.md) staan alle budgetten bij elkaar.
+[BufferWriter en BufferReader](api/buffer-reader-writer.md) beschrijft hoe scripts payloads samenstellen en uitlezen. [Gebeurtenissen](events.md) behandelt `OnPlayerJoined` en `OnPlayerLeft`, die bepalen wanneer de huidige toestand opnieuw wordt verstuurd en de rol zo nodig overgaat op een andere speler. [Limieten](limits.md) geeft een overzicht van alle budgetten.

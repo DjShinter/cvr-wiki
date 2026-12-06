@@ -1,72 +1,72 @@
 ---
 title: "CVR Movement Parent"
-description: "Pinapasabay ang manlalaro sa gumagalaw na platform para makuha niya ang velocity nito at, kung gusto mo, pati ang rotation."
+description: "Pinananatili ang manlalaro sa ibabaw ng gumagalaw na platform at ipinapasa sa manlalaro ang velocity ng platform, pati ang rotation kung pinagana ito."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 sourceHash: "affb63474c36"
 ---
 
-Ilagay ang CVR Movement Parent sa collider ng gumagalaw na platform para sumabay dito ang mga manlalarong nakatayo sa ibabaw. Nakukuha nila ang velocity ng platform at puwede rin silang umikot kasabay nito.
+Ilagay ang CVR Movement Parent sa collider ng gumagalaw na platform upang sumabay sa galaw nito ang mga manlalarong nakatayo roon. Nakukuha ng mga manlalaro ang velocity ng platform at maaari rin silang umikot kasabay nito.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Sa mga avatar at prop, puwedeng alisin ng content filter ng tumitingin ang component na ito dahil nasa kategoryang `MovementParent` ito na puwedeng alisin.
+Dahil may tag ang component para sa naaalis na kategoryang `MovementParent`, maaari itong alisin sa mga avatar at prop ng content filter ng manlalarong nakakakita sa mga ito.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |-----------------------|---------------------------|--------------------|--------------------------------------------------------------|
-| `orientationMode` | `OrientationMode` | `RotateWithParent` | Kung iikot din ang manlalaro kasabay ng gumagalaw na platform. |
-| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Kung paano nakukuha ng manlalaro ang velocity ng gumagalaw na platform. |
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Kung iikot ang manlalaro kasabay ng platform habang gumagalaw ito. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Paraan ng pagkuha ng manlalaro sa velocity ng gumagalaw na platform. |
 
-Dalawang field lang ang sine-serialize ng CCK component. May bool din ang class sa laro na `applyForcesFromPlayers`. Itinatakda nito kung maglalapat ang manlalaro ng puwersa sa non-kinematic Rigidbody ng parent kapag gumagalaw siya papasok dito o tumutulak pababa. Wala itong setting sa CCK, kaya nananatili ito sa default na `false` sa na-upload na content.
+Ang dalawang field na ito lamang ang sine-serialize ng component sa CCK. May bool din ang class sa laro na `applyForcesFromPlayers`, na tumutukoy kung mailalapat sa non-kinematic na Rigidbody ng parent ang puwersa mula sa mga manlalarong gumagalaw papasok dito o dumidiin pababa. Dahil walang setting para rito sa CCK, nananatili sa default na `false` ang field sa na-upload na content.
 
-## Mga enum
+## Mga enum [#enums]
 
-### VelocityInheritanceMode
+### VelocityInheritanceMode [#velocityinheritancemode]
 
 | Pangalan | Value | Paglalarawan |
 |-------------|-------|-----------------------------------------------------------------------------------|
-| `None` | `0` | Walang nakukuhang velocity. |
-| `Parent` | `1` | Kinukuha ang velocity mula sa posisyon ng transform ng platform sa `FixedUpdate`. |
-| `Reference` | `2` | Kinukuha ang velocity sa mismong puntong tinatapakan ng manlalaro sa platform. |
+| `None` | `0` | Walang velocity na naipapasa mula sa platform. |
+| `Parent` | `1` | Sa `FixedUpdate`, kumukuha ng sample ng velocity batay sa posisyon ng transform ng platform. |
+| `Reference` | `2` | Batay ang velocity sa mismong punto sa platform kung saan nakatayo ang manlalaro. |
 
-### OrientationMode
+### OrientationMode [#orientationmode]
 
 | Pangalan | Value | Paglalarawan |
 |--------------------|-------|-----------------------------------------------------|
-| `Disabled` | `0` | Hindi umiikot ang manlalaro kasabay ng platform. |
-| `RotateWithParent` | `1` | Sumusunod ang manlalaro sa rotation ng platform. |
+| `Disabled` | `0` | Walang epekto sa ikot ng manlalaro ang rotation ng platform. |
+| `RotateWithParent` | `1` | Umiikot ang manlalaro kasabay ng platform. |
 
-:::tip[When to move platforms]
-Kung script ang nagpapagalaw sa platform, gawin ito sa `FixedUpdate`. Kung Animator ang gamit mo, itakda itong mag-update kasabay ng physics. Tumatakbo ang simulation ng lokal na player controller sa physics update, kaya nagmumukhang maalog ang galaw kapag gumalaw ang platform sa labas ng update na iyon.
+:::tip[Paggalaw ng platform kasabay ng physics]
+Kung script ang gamit, pagalawin ang platform sa `FixedUpdate`. Kung Animator ang gamit, itakda itong mag-update kasabay ng physics. Sa physics update tumatakbo ang simulation ng lokal na player controller, kaya mukhang maalog ang galaw kapag gumagalaw ang platform sa labas ng update na iyon.
 :::
 
-:::tip[Player-relative sync]
-Habang nakatayo ang manlalaro sa platform, nakikita siya ng mga remote na user na nakapuwesto sa parehong bahagi ng platform. Kaya kahit mabilis ang platform, hindi mukhang naiiwan ang manlalaro. Puwede mo rin itong gamitin para sadyang hindi magtugma ang mga posisyon ng manlalaro sa iba't ibang client.
+:::tip[Pag-sync ng posisyon ng manlalaro sa platform]
+Para sa mga remote na user, nakapirmi sa platform ang posisyon ng manlalarong nakatayo roon, kaya hindi mukhang naiiwan ang manlalaro kahit mabilis ang galaw ng platform. Maaari ding gamitin ang paraang ito para sadyang hindi magtugma ang mga posisyon ng manlalaro sa iba't ibang client.
 :::
 
-## Mga public property
+## Mga public property [#public-properties]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 |-----------------|-----------|-------------|
-| `fixedVelocity` | `Vector3` | Read-only. Velocity ng platform na kinuha sa huling `FixedUpdate`. Ina-update lang ito habang parent ng manlalaro ang platform at nakatakda ang `velocityInheritance` sa `Parent`. Zero ang value sa ibang pagkakataon. Puwedeng basahin ng mga Lua client script. |
+| `fixedVelocity` | `Vector3` | Read-only na velocity ng platform na kinuha sa huling `FixedUpdate`. Ina-update lamang ang value habang ang platform ang kasalukuyang parent ng manlalaro at nakatakda ang `velocityInheritance` sa `Parent`. Zero ang value kung hindi natutupad ang mga kondisyong ito. Mababasa ito ng mga Lua client script. |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Ang class sa laro ay nagmana sa `RelativeSyncedBehaviour`, na nag-si-sync ng relatibong posisyon. Sa `Start`, itinatakda nito ang `ApplyRelativeRotation` batay sa `orientationMode`, kaya susunod lang ang rotation kapag `RotateWithParent` ang pinili mo. Itinatakda rin nito sa true ang `OnlyApplyRelativeHeading` maliban kung may [Gravity Zone](gravity-zone) sa parehong GameObject. Kapag walang Gravity Zone, direksiyon lang ng harap (yaw) ang sinusunod. Kapag meron, sinusunod ang buong rotation.
+Nagmamana ang class sa laro mula sa `RelativeSyncedBehaviour`, na nangangasiwa sa pag-sync ng posisyon ng manlalaro batay sa platform. Sa `Start`, itinatakda ng class ang `ApplyRelativeRotation` ayon sa `orientationMode`, kaya sumusunod lamang ang rotation sa mode na `RotateWithParent`. Itinatakda rin nito sa true ang `OnlyApplyRelativeHeading` kung walang [Gravity Zone](gravity-zone) sa parehong GameObject. Direksiyon lang ng harap (yaw) ang namamana sa ganitong sitwasyon, samantalang buong rotation ang namamana kung may Gravity Zone.
 
-:::note[Coming in public-nightly]
-Mula sa build 27075534 (2026-12-02), kapag higit sa isa ang relative sync marker sa isang GameObject (mga Movement Parent o mga upuang ginawa ng Sit At Position na action), idinadagdag sa object path ang index ng bawat marker sa hanay ng mga component na iyon para buuin ang ID nito. Ang pagkakasunod-sunod ng mga component sa object ang nagtatakda ngayon ng ID ng bawat marker. Dati, iisang path ang hina-hash ng lahat at napipilitang gumamit ng ibang ID ang mga kasunod na marker.
+:::note[Mga paparating na pagbabago sa public-nightly]
+Mula sa build 27075534 (2026-12-02), kung may higit sa isang marker para sa relatibong pag-sync sa iisang GameObject (mga CVR Movement Parent o mga upuang ginawa ng action na Sit At Position), idinaragdag sa path ng object ang index ng bawat marker sa hanay ng mga component na iyon upang mabuo ang ID nito. Ang pagkakasunod ng mga component sa object ang nagtatakda ngayon ng ID ng bawat marker. Dati, iisang path ang hina-hash para sa lahat ng marker at gumagamit ng inusog na ID ang mga kasunod.
 :::
 
-Panghuli, kusang inaalis ng component ang sarili nito kung nasa ilalim ito ng lokal na `PlayerSetup`. Kaya hindi ito tumatakbo sa suot mong avatar. Gumagana pa rin ang mga kopya sa mga remote na manlalaro.
+Sa huli, inaalis ng component ang sarili nito kapag nasa ilalim ng lokal na `PlayerSetup`, kaya hindi ito kailanman tumatakbo sa avatar na suot ng lokal na manlalaro. Gumagana pa rin ang mga kopya nito sa mga remote na manlalaro.
 
-Kapag naging parent ng manlalaro ang platform, sa `Parent` mode lang magsisimula ang component na kumuha ng velocity. Sa `Reference` mode, sa contact point kinukuha ng player controller ang velocity. Sa runtime gizmo view ng laro, kulay berde ang mga collider ng platform.
+Kapag naging parent na ng manlalaro ang platform, sa mode na `Parent` lamang magsisimulang kumuha ng sample ng velocity ang component. Sa mode na `Reference`, ang player controller ang kumukuha ng velocity sa contact point. Ipinapakita ng laro na berde ang mga collider ng platform sa view ng mga runtime gizmo.
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) at [Gravity Zone](gravity-zone).
+Tingnan din ang [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) at [Gravity Zone](gravity-zone).
 
-## Source
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRMovementParent` sa `Assembly-CSharp.dll`.

@@ -1,67 +1,67 @@
 ---
 title: "CVR Material Data Provider"
-description: "Geeft elk frame transformatiematrices, meshbuffers, vervormde vertexbuffers of rendertexturen door aan materiaaleigenschappen of UAV-slots."
+description: "Levert elk frame transformatiematrices, meshbuffers, vervormde vertexbuffers of rendertexturen aan materiaaleigenschappen of UAV-slots."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRMaterialDataProvider (Assembly-CSharp.dll)"
 sourceHash: "f052645b63ef"
 ---
 
-`CVRMaterialDataProvider` geeft een shader toegang tot gegevens die anders niet beschikbaar zijn, zoals transformatiematrices, ruwe vertex- of indexbuffers en rendertexturen. De component gebruikt daarvoor een materiaaleigenschap of een UAV-slot met schrijftoegang op willekeurige posities. Neem de component op in een [CVR Render Controller](cvr-render-controller) om hem elk frame te laten draaien.
+De component `CVRMaterialDataProvider` geeft een shader toegang tot gegevens waarover die normaal niet beschikt, zoals transformatiematrices, ruwe vertex- of indexbuffers of een rendertextuur. Dat kan via een materiaaleigenschap of via een UAV-slot met schrijftoegang op willekeurige posities. Neem de component op in een [CVR Render Controller](cvr-render-controller), die de component vervolgens elk frame uitvoert.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="Toegestaan voor avatars en props" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam                 | Type                   | Standaard      | Beschrijving |
 |----------------------|------------------------|----------------|--------------|
-| `dataMode`           | `DataMode`             | `TransformWorldToLocal` | Gegevens die je wilt doorgeven. In de Inspector heet dit veld Data Source Type. |
-| `dataType`           | `DataType`             | `ReadOnly`     | Alleen-lezen materiaalbinding of UAV-binding met lees- en schrijftoegang. In de Inspector heet dit veld Type of Access. |
-| `uavSlot`            | `UAVslot`              | `U2`           | UAV-register voor als `dataType` op `ReadWrite` staat. In de Inspector heet dit veld UAV Register. |
-| `shaderPropertyName` | `string`               | `_ShaderData`  | Materiaaleigenschap die de gegevens ontvangt. |
-| `materials`          | `Material[]`           | leeg           | Materialen die de gegevens ontvangen. Null-items worden verwijderd. |
-| `transforms`         | `Transform[]`          | leeg           | Transforms voor de modi die matrices leveren. |
-| `Renderer`           | `Renderer`             | geen           | Bron van de mesh voor de meshbuffermodi (een `MeshRenderer` met een `MeshFilter`, of een `SkinnedMeshRenderer`). |
-| `smr`                | `SkinnedMeshRenderer`  | geen           | Bron voor de modi die vervormde vertexbuffers leveren. |
-| `rt`                 | `RenderTexture`        | geen           | Bron voor `RenderTextureData`. |
-| `BufferSize`, `StrideSize` | `int`            | `0`            | Alleen informatie voor het opsporen van fouten. |
+| `dataMode`           | `DataMode`             | `TransformWorldToLocal` | Type gegevens dat de component levert. Dit veld heet Data Source Type in de Inspector. |
+| `dataType`           | `DataType`             | `ReadOnly`     | Keuze tussen een materiaalbinding die alleen-lezen is en een UAV-binding met lees- en schrijftoegang. Dit veld heet Type of Access in de Inspector. |
+| `uavSlot`            | `UAVslot`              | `U2`           | UAV-register dat de component gebruikt als `dataType` op `ReadWrite` staat. Dit veld heet UAV Register in de Inspector. |
+| `shaderPropertyName` | `string`               | `_ShaderData`  | Materiaaleigenschap waaraan de component de gegevens koppelt. |
+| `materials`          | `Material[]`           | leeg           | Materialen die de gegevens krijgen. De component verwijdert lege verwijzingen uit de lijst. |
+| `transforms`         | `Transform[]`          | leeg           | Transforms die als bron dienen in de matrixmodi. |
+| `Renderer`           | `Renderer`             | geen           | Renderer die de mesh levert in de meshbuffermodi (een `MeshRenderer` met een `MeshFilter` of een `SkinnedMeshRenderer`). |
+| `smr`                | `SkinnedMeshRenderer`  | geen           | Renderer die de vervormde vertexbuffer levert. |
+| `rt`                 | `RenderTexture`        | geen           | Rendertextuur die als bron dient in de modus `RenderTextureData`. |
+| `BufferSize`, `StrideSize` | `int`            | `0`            | Gegevens die alleen dienen voor foutopsporing. |
 
-Voor `dataMode`, `dataType` en `uavSlot` kun je geen keyframes instellen. Je kunt deze velden dus niet animeren.
+De velden `dataMode`, `dataType` en `uavSlot` ondersteunen geen keyframes en zijn daardoor niet animeerbaar.
 
-### DataMode
+### DataMode [#datamode]
 
 | Waarde                                    | Int | Gegevens |
 |-------------------------------------------|-----|----------|
-| `TransformWorldToLocal`                   | 0   | De `worldToLocalMatrix` van elke Transform, als array van matrices. |
-| `TransformLocalToWorld`                   | 1   | De `localToWorldMatrix` van elke Transform, als array van matrices. |
-| `MeshVertexBuffer`                        | 2   | De eerste vertexbuffer van de mesh, als ruwe buffer. |
-| `MeshIndexBuffer`                         | 3   | De indexbuffer van de mesh, als ruwe buffer. |
-| `SkinnedMeshRendererVertexBuffer`         | 4   | De vervormde vertexbuffer van `smr`, elk frame bijgewerkt. |
-| `SkinnedMeshRendererPreviousVertexBuffer` | 5   | De vervormde vertexbuffer van `smr` uit het vorige frame. |
-| `RenderTextureData`                       | 6   | `rt` als textuur (alleen-lezen) of als doel met schrijftoegang op willekeurige posities (lezen en schrijven). |
-| `LastFrameTransformWorldToLocal`          | 7   | Dezelfde matrices als in modus 0, uit het vorige frame. |
-| `LastFrameTransformLocalToWorld`          | 8   | Dezelfde matrices als in modus 1, uit het vorige frame. |
+| `TransformWorldToLocal`                   | 0   | Matrixarray met de `worldToLocalMatrix` van elke Transform. |
+| `TransformLocalToWorld`                   | 1   | Matrixarray met de `localToWorldMatrix` van elke Transform. |
+| `MeshVertexBuffer`                        | 2   | Eerste vertexbuffer van de mesh, beschikbaar als ruwe buffer. |
+| `MeshIndexBuffer`                         | 3   | Indexbuffer van de mesh, beschikbaar als ruwe buffer. |
+| `SkinnedMeshRendererVertexBuffer`         | 4   | Vervormde vertexbuffer van `smr` die elk frame wordt bijgewerkt. |
+| `SkinnedMeshRendererPreviousVertexBuffer` | 5   | Vervormde vertexbuffer van `smr` uit het vorige frame. |
+| `RenderTextureData`                       | 6   | `rt` als alleen-lezen textuur of als doel met lees- en schrijftoegang waarbij op willekeurige posities kan worden geschreven. |
+| `LastFrameTransformWorldToLocal`          | 7   | Matrices zoals in modus 0, met de waarden uit het vorige frame. |
+| `LastFrameTransformLocalToWorld`          | 8   | Matrices zoals in modus 1, met de waarden uit het vorige frame. |
 
-### DataType
+### DataType [#datatype]
 
 | Waarde      | Effect |
 |-------------|--------|
-| `ReadOnly`  | Koppelt de buffer of textuur aan `shaderPropertyName` op elk materiaal. |
-| `ReadWrite` | Koppelt de buffer of textuur als doel met schrijftoegang op willekeurige posities aan `uavSlot` (`U2` tot en met `U7`). |
+| `ReadOnly`  | Koppelt op elk materiaal de buffer of textuur aan `shaderPropertyName`. |
+| `ReadWrite` | Koppelt de buffer of textuur op `uavSlot` (`U2` tot en met `U7`) als doel met schrijftoegang op willekeurige posities. |
 
-De matrixmodi en `SkinnedMeshRendererPreviousVertexBuffer` negeren `dataType` en schrijven altijd naar de materiaaleigenschap.
+Voor de matrixmodi en `SkinnedMeshRendererPreviousVertexBuffer` schrijft de component altijd naar de materiaaleigenschap, ongeacht de waarde van `dataType`.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-In het spel initialiseert en draait de `CVRRenderController` de component als die in zijn lijst staat. Bij de initialisatie controleert de component zijn bron. Als de bron voor de gekozen modus ontbreekt, bijvoorbeeld een renderer, een mesh, `smr` of `rt`, verwijdert het spel de component.
+De component heeft in het spel geen eigen updatelus en wordt uitsluitend geïnitialiseerd en uitgevoerd door een `CVRRenderController` die de component in zijn lijst heeft staan. Bij de initialisatie controleert de component of de gekozen modus over de juiste bron beschikt. Ontbreekt de vereiste renderer, mesh, `smr` of `rt`, dan verwijdert het spel de component.
 
-In de meshmodi en de modi voor vervormde vertexbuffers wordt op de mesh of renderer de vlag voor ruwe buffers gezet, zodat de buffer kan worden gekoppeld. Wil je voorkomen dat de component een gedeelde meshasset wijzigt, voeg de renderer dan toe aan `renderersToInstantiate` van de controller. `RenderTextureData` schakelt schrijftoegang op willekeurige posities voor `rt` in als die uitstaat. Daarbij wordt de textuur opnieuw aangemaakt.
+In de modi voor meshbuffers en vervormde vertexbuffers zet de component op de mesh of renderer de vlag voor ruwe buffers, zodat de buffer kan worden gekoppeld. Voeg de renderer toe aan `renderersToInstantiate` van de controller om te voorkomen dat de gedeelde meshasset verandert. Als schrijftoegang op willekeurige posities nog uitstaat, schakelt `RenderTextureData` die in voor `rt`, waardoor de textuur opnieuw wordt aangemaakt.
 
-Als de lokale speler de avatar draagt, zetten de modi voor vervormde vertexbuffers `updateWhenOffscreen` aan op `smr`. Zo wordt de buffer ook bijgewerkt wanneer de mesh buiten beeld is. De modus die het vorige frame gebruikt, kopieert de vertexbuffer elk frame naar een van twee buffers en wisselt die buffers af.
+Als de lokale speler de avatar draagt, zetten de modi voor vervormde vertexbuffers `updateWhenOffscreen` aan op `smr`, zodat de buffer ook buiten beeld wordt bijgewerkt. De modus voor de vervormde vertexbuffer uit het vorige frame kopieert de vertexbuffer elk frame en wisselt daarbij af tussen twee doelbuffers.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) en [CVR Material Driver](cvr-material-driver).
+[CVR Render Controller](cvr-render-controller), [CVR Blitter](cvr-blitter) en [CVR Material Driver](cvr-material-driver).
 
-## Bron
+## Bron [#source]
 
-`ABI.CCK.Components.CVRMaterialDataProvider` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` in `Assembly-CSharp-Editor.dll`.
+`ABI.CCK.Components.CVRMaterialDataProvider` staat in `Assembly-CSharp.dll`. De bijbehorende editorklasse `ABI.CCK.Components.CCK_CVRMaterialDataProviderEditor` staat in `Assembly-CSharp-Editor.dll`.

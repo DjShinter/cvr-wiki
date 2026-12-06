@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "Записывает свойство шейдера в общий ресурс материала, чтобы изменение применилось ко всем Renderer, которые его используют."
+description: "Меняет свойство шейдера в общем материале, поэтому новое значение получают все компоненты рендеринга, которые используют этот материал."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-CVR Global Material Property Updater меняет одно свойство шейдера прямо в ресурсе материала. Новое значение применяется ко всем Renderer, которые используют этот общий материал. Управляйте компонентом из анимации или через действие Set Property в [CVR Interactable](cvr-interactable).
+CVR Global Material Property Updater меняет значение одного свойства шейдера в самом ресурсе материала, поэтому новое значение получают все компоненты рендеринга, которые используют этот общий материал. Значение можно задавать анимацией или действием Set Property компонента [CVR Interactable](cvr-interactable).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Разрешено для предметов и миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |-----------------|----------------|--------------|-------------|
@@ -22,13 +22,13 @@ CVR Global Material Property Updater меняет одно свойство ше
 | `vector4ValueAnimatable` | `Vector4` | | Анимируемое значение для `paramVector4`. |
 | `integerValueAnimatable` | `int` | | Анимируемое значение для `paramInteger`. |
 
-В редакторе вне режима записи анимации метод `OnValidate` копирует текущее значение свойства материала в соответствующее анимируемое поле. Поэтому сначала в Inspector видно значение, уже заданное в материале.
+В окне Inspector сначала отображается значение, заданное в материале, поскольку вне режима записи анимации метод `OnValidate` копирует его в соответствующее анимируемое поле.
 
-:::tip[Finding the property name]
-Откройте исходный код шейдера или выберите ресурс шейдера в Unity. В большинстве шейдеров объявления свойств находятся в начале, в блоке `Properties`.
+:::tip[Поиск имени свойства шейдера]
+Откройте исходный код шейдера или выберите его ресурс в Unity. В большинстве шейдеров свойства объявлены в блоке `Properties` в начале кода.
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | Значение | Метод записи | Примечания |
 |----------------|------------------------|-------|
@@ -37,18 +37,18 @@ CVR Global Material Property Updater меняет одно свойство ше
 | `paramVector4` | `Material.SetVector` | Подходит и для цветов. |
 | `paramInteger` | `Material.SetInteger` | Целочисленные свойства (тип `Integer` в шейдере). |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-При вызове `Start` компонент определяет идентификатор свойства и один раз записывает текущее значение из материала. Затем при каждом обновлении компонента анимацией (`OnDidApplyAnimationProperties`) в материал записывается анимируемое поле, соответствующее `propertyType`.
+При вызове `Start` компонент определяет идентификатор свойства и один раз записывает значение, уже заданное в материале. В дальнейшем при каждом обновлении компонента анимацией (`OnDidApplyAnimationProperties`) он берёт значение из анимируемого поля, соответствующего `propertyType`, и записывает его в материал.
 
-Действие Set Property в [CVR Interactable](cvr-interactable) использует несериализуемые свойства записи `intValue`, `floatValue`, `vector4Value` или `integerValue`. Срабатывает только свойство, соответствующее `propertyType`. Поля `*Animatable` для этого действия скрыты.
+Действие Set Property компонента [CVR Interactable](cvr-interactable) задаёт значение через одно из несериализуемых свойств (`intValue`, `floatValue`, `vector4Value` или `integerValue`). Запись меняет материал, только если свойство соответствует `propertyType`. Поля `*Animatable` в этом действии скрыты.
 
-Компонент записывает значение только тогда, когда оно отличается от последнего записанного. Числа с плавающей точкой сравниваются через `Mathf.Approximately`. Запись идёт в сам ресурс `material`. Если у Renderer есть собственный экземпляр материала, например после обращения к `Renderer.material`, изменение его не затронет.
+Компонент записывает новое значение, только если оно отличается от последнего записанного, а для чисел с плавающей точкой сравнивает значения с помощью `Mathf.Approximately`. Изменение применяется к самому ресурсу `material`, поэтому оно не затрагивает компоненты рендеринга с собственным экземпляром материала, например созданным при обращении к `Renderer.material`.
 
-## См. также
+## См. также [#related]
 
-См. [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) и [CVR Texture Property Parser](cvr-texture-property-parser).
+См. документацию компонентов [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Material Driver](cvr-material-driver) и [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` в `Assembly-CSharp.dll`.
+Компонент `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` находится в `Assembly-CSharp.dll`.

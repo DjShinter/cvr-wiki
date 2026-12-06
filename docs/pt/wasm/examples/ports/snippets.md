@@ -1,16 +1,16 @@
 ---
-title: Trechos adaptados de UdonSharp
-description: "Seis exemplos curtos de UdonSharp da documentação do VRChat e suas adaptações para CVR WASM, de um cubo giratório à comunicação entre comportamentos."
+title: Exemplos de UdonSharp adaptados para CVR WASM
+description: "Seis exemplos curtos da documentação do VRChat em UdonSharp e em CVR WASM, da rotação de um cubo à comunicação entre comportamentos."
 tags: [wasm, ports, udonsharp, quickref]
 source: docs/examples/ports/Snippets
 sourceHash: "cc8a3dd4f421"
 ---
 
-Estes são seis trechos de UdonSharp que você costuma encontrar ao começar a criar scripts para mundos do VRChat. Cada trecho aparece ao lado da versão para CVR WASM, com uma explicação do que mudou.
+Estes seis trechos de UdonSharp costumam aparecer nos primeiros exemplos de criação de scripts para mundos do VRChat. Cada trecho vem acompanhado da adaptação para o CVR WASM e de uma explicação das mudanças.
 
-## 1. Cubo giratório
+## 1. Rotação de um cubo [#1-spinning-cube]
 
-O cubo gira em torno do eixo Y a 90°/s. Esta é a adaptação mais simples do conjunto, pois só muda a classe base. Veja a versão original em UdonSharp.
+O cubo gira em torno do eixo Y a 90°/s. Este é o exemplo mais simples de adaptar, pois basta trocar a classe base da versão original em UdonSharp.
 
 ```csharp
 using UnityEngine;
@@ -25,7 +25,7 @@ public class RotatingCubeBehaviour : UdonSharpBehaviour
 }
 ```
 
-Veja a versão para CVR WASM.
+Versão para o CVR WASM
 
 ```csharp
 using UnityEngine;
@@ -40,13 +40,13 @@ public partial class SpinningCube : WasmBehaviour
 }
 ```
 
-`UdonSharpBehaviour` vira `WasmBehaviour`. A classe precisa ser `partial` porque o código que registra os bindings gera a outra parte da classe.
+A versão em CVR WASM substitui `UdonSharpBehaviour` por `WasmBehaviour` e declara a classe como `partial`, pois a classe que registra os bindings gera a outra parte da definição.
 
-O código-fonte está em [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs).
+O arquivo [`examples/ports/Snippets/SpinningCube.cs`](/assets/examples/ports/Snippets/SpinningCube.cs) contém o código-fonte da adaptação.
 
-## 2. Configurações do jogador
+## 2. Configurações do jogador [#2-player-settings]
 
-Este trecho agora pode ser adaptado quase sem alterações. No VRChat, os scripts de mundo ajustam o jogador com `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` e `SetGravityStrength` de `VRCPlayerApi`. O CVR expõe o controlador de personagem local como `LocalPlayer.CharacterController`, com `SetJumpImpulse`, `SetMaxWalkSpeed` e `SetOverrideGravity`. A API não oferece um método separado para ajustar a velocidade de corrida. A adaptação também restaura o controlador em `OnDestroy`. Veja as chamadas em UdonSharp.
+Hoje, este exemplo pode ser adaptado com poucas mudanças. No VRChat, os scripts de mundo usam `SetJumpImpulse`, `SetWalkSpeed`, `SetRunSpeed` e `SetGravityStrength` de `VRCPlayerApi` para ajustar o movimento do jogador. No CVR, `LocalPlayer.CharacterController` dá acesso ao controlador de personagem do jogador local e oferece `SetJumpImpulse`, `SetMaxWalkSpeed` e `SetOverrideGravity`, sem um método específico para ajustar a velocidade de corrida. A adaptação também restaura as configurações do controlador em `OnDestroy`. O primeiro trecho mostra as chamadas em UdonSharp.
 
 ```csharp
 playerApi.SetJumpImpulse(jumpImpulse);
@@ -55,7 +55,7 @@ playerApi.SetRunSpeed(runSpeed);
 playerApi.SetGravityStrength(gravityStrengh);
 ```
 
-Este é o equivalente mais próximo em CVR WASM.
+Equivalente mais próximo no CVR WASM
 
 ```csharp
 void Start()
@@ -70,13 +70,13 @@ void Start()
 }
 ```
 
-`SetOverrideGravity` recebe o modo de alinhamento como `int`. Os valores de `GravitySystem.PlayerAlignmentMode` no jogo são `Auto` (0), `Disabled` (1), `Instantly` (2) e `Custom` (3).
+O método `SetOverrideGravity` recebe o modo de alinhamento como `int`. No jogo, `GravitySystem.PlayerAlignmentMode` define os valores `Auto` (0), `Disabled` (1), `Instantly` (2) e `Custom` (3).
 
-O código-fonte está em [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs).
+O arquivo [`examples/ports/Snippets/PlayerSettings.cs`](/assets/examples/ports/Snippets/PlayerSettings.cs) contém o código-fonte da adaptação.
 
-## 3. Interação
+## 3. Interação [#3-interact]
 
-Ao clicar em um GameObject, você o desativa. Veja como fazer isso em UdonSharp.
+O script em UdonSharp desativa o GameObject quando o jogador clica nele.
 
 ```csharp
 public override void Interact()
@@ -85,7 +85,7 @@ public override void Interact()
 }
 ```
 
-Veja a versão para CVR WASM.
+Versão para o CVR WASM
 
 ```csharp
 public partial class ClickMe : WasmBehaviour
@@ -98,13 +98,13 @@ public partial class ClickMe : WasmBehaviour
 }
 ```
 
-O CVR não oferece uma sobrescrita de `Interact()`. Adicione ao objeto um `CVRInteractable` do CCK com uma ação `OnInteractDown` e uma operação `MethodCall` cujo UnityEvent aponte para `OnInteracted`. O método precisa ser `public` e ter o atributo `[ExternallyVisible]`. A página [Redirecionamento de eventos do Unity](../../unity-events-rewiring.md) explica como as chamadas persistentes chegam ao módulo WASM.
+Como o CVR não permite sobrescrever `Interact()`, adicione ao GameObject um `CVRInteractable` do CCK com uma ação `OnInteractDown` e uma operação `MethodCall`. Configure o UnityEvent da operação para chamar `OnInteracted`, que precisa ser `public` e ter o atributo `[ExternallyVisible]`. A página [Redirecionamento de eventos do Unity](../../unity-events-rewiring.md) explica como as chamadas persistentes chegam ao módulo WASM.
 
-O código-fonte está em [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs).
+O arquivo [`examples/ports/Snippets/ClickMe.cs`](/assets/examples/ports/Snippets/ClickMe.cs) contém o código-fonte da adaptação.
 
-## 4. Teletransportar o jogador
+## 4. Teletransporte do jogador [#4-teleport-player]
 
-Um clique teletransporta o jogador local até um transform. Veja como fazer isso em UdonSharp.
+Na versão em UdonSharp, um clique teletransporta o jogador local para o destino indicado por um transform.
 
 ```csharp
 public override void Interact()
@@ -117,7 +117,7 @@ public override void Interact()
 }
 ```
 
-Veja a versão para CVR WASM.
+Versão para o CVR WASM
 
 ```csharp
 [ExternallyVisible]
@@ -133,13 +133,13 @@ public void OnInteracted()
 }
 ```
 
-`Networking.LocalPlayer.TeleportTo(...)` vira `LocalPlayer.CharacterController.TeleportTo(...)`. O CVR não tem um argumento para a orientação no destino. Você escolhe se quer interpolar o movimento, refazer a aderência ao chão e manter a velocidade atual. Conecte a chamada a um `CVRInteractable` como no exemplo de interação.
+A chamada `Networking.LocalPlayer.TeleportTo(...)` passa a ser `LocalPlayer.CharacterController.TeleportTo(...)`. A API do CVR não oferece um argumento para a orientação no ponto de entrada. Os argumentos disponíveis permitem escolher se o teletransporte interpola o movimento, restabelece o contato com o chão e preserva a velocidade atual. Vincule a chamada a um `CVRInteractable`, como no exemplo de interação.
 
-O código-fonte está em [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs).
+O arquivo [`examples/ports/Snippets/TeleportPlayer.cs`](/assets/examples/ports/Snippets/TeleportPlayer.cs) contém o código-fonte da adaptação.
 
-## 5. Listar jogadores
+## 5. Lista de jogadores [#5-get-players]
 
-Este trecho lista todos os jogadores da instância. Veja a versão em UdonSharp.
+A versão em UdonSharp lista todos os jogadores da instância.
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[20];
@@ -150,7 +150,7 @@ foreach (VRCPlayerApi player in players) {
 }
 ```
 
-Veja a versão para CVR WASM.
+Versão para o CVR WASM
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -163,7 +163,7 @@ for (int i = 0; i < players.Length; i++)
 }
 ```
 
-A tabela compara as duas versões.
+As duas APIs diferem na alocação do array, na leitura do nome e no tratamento de entradas nulas.
 
 | UdonSharp | CVR WASM |
 | --- | --- |
@@ -171,13 +171,13 @@ A tabela compara as duas versões.
 | Propriedade `.displayName` | Método `.GetUsername()` |
 | Você precisa pular entradas nulas | O array vem sem posições vazias, mas uma verificação de nulos tem baixo custo |
 
-Se você quiser listar todos os outros jogadores, use `Player.GetRemotePlayers()`.
+Para listar apenas os jogadores remotos, use `Player.GetRemotePlayers()`.
 
-O código-fonte está em [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs).
+O arquivo [`examples/ports/Snippets/GetPlayersExample.cs`](/assets/examples/ports/Snippets/GetPlayersExample.cs) contém o código-fonte da adaptação.
 
-## 6. Comunicação entre comportamentos
+## 6. Comunicação entre comportamentos [#6-cross-behaviour-communication]
 
-O exemplo em Udon mostra quatro operações comuns. Ele lê um campo de outro comportamento, chama um método desse comportamento, envia uma mensagem a todos e envia outra ao proprietário (no CVR, a autoridade que seu script escolhe). No WASM, as duas primeiras operações usam C# comum e as operações de rede continuam explícitas.
+No exemplo em Udon, o script lê um campo de outro comportamento, chama um método desse comportamento, envia uma mensagem a todos e envia outra ao proprietário, papel que, no CVR, cabe ao jogador escolhido pelo script como autoridade. No WASM, a leitura do campo e a chamada do método usam a sintaxe comum de C#, enquanto os envios continuam sendo chamadas explícitas à API de rede.
 
 | Udon | CVR WASM |
 | --- | --- |
@@ -186,8 +186,8 @@ O exemplo em Udon mostra quatro operações comuns. Ele lê um campo de outro co
 | `SendCustomNetworkEvent(NetworkEventTarget.All, "X")` | `Networking.SendMessage(..., playerIds: null, SendType.Reliable, loopback: true)` + um byte de marcador |
 | `SendCustomNetworkEvent(NetworkEventTarget.Owner, "X")` | `Networking.SendMessage(..., new short[] { owner.GetNetworkId() }, SendType.Reliable)` |
 
-A adaptação coloca dois comportamentos (`CommsExample`, `AnotherExample`) no mesmo arquivo. Cada um escuta `Networking.OnReceiveMessage` e usa o primeiro byte da mensagem para decidir que método chamar. `CommsExample.DoStuff()` envia `MSG_NETWORK_EVENT_STUFF` a todos. Ao receber a mensagem, `NetworkEventStuff()` altera `other.publicBoolean`, chama `other.RunMethod()` e envia `MSG_DO_OWNER_STUFF` à autoridade. O CVR não tem um proprietário por objeto e `Networking.GetInstanceOwner()` não retorna um jogador real na build atual do jogo. Por isso, `GetAuthority()` escolhe o jogador com o menor ID de rede em `Player.GetAllPlayers()`. Assim, todos os clientes escolhem o mesmo jogador. A página [Rede](/wasm/networking#authority-patterns) explica esse padrão.
+A adaptação reúne dois comportamentos (`CommsExample`, `AnotherExample`) no mesmo arquivo. Ambos escutam o evento `Networking.OnReceiveMessage` e usam o primeiro byte da mensagem como marcador para selecionar o método a chamar. `CommsExample.DoStuff()` envia `MSG_NETWORK_EVENT_STUFF` a todos e, no recebimento, `NetworkEventStuff()` altera `other.publicBoolean`, chama `other.RunMethod()` e envia `MSG_DO_OWNER_STUFF` à autoridade. Como o CVR não atribui um proprietário a cada objeto e `Networking.GetInstanceOwner()` não retorna um jogador real na build atual do jogo, `GetAuthority()` seleciona o jogador com o menor ID de rede na lista de `Player.GetAllPlayers()`. Esse critério faz com que todos os clientes selecionem o mesmo jogador, conforme explica a página [Rede](/wasm/networking#authority-patterns).
 
-Essa adaptação exige mais código porque o módulo vem com a reflexão desativada. Para processar uma mensagem de rede, seu código associa o byte de marcador a um método sem precisar buscar pelo nome. Monte as mensagens com `BufferWriter` e leia com `BufferReader`.
+A adaptação precisa de mais código que a versão em Udon porque a reflexão vem desativada no módulo. Assim, o código que recebe as mensagens de rede precisa associar o byte do marcador ao método correspondente, sem buscar o método pelo nome. O script monta as mensagens com `BufferWriter` e as lê com `BufferReader`.
 
-O código-fonte está em [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs).
+O arquivo [`examples/ports/Snippets/CommsExample.cs`](/assets/examples/ports/Snippets/CommsExample.cs) contém o código-fonte da adaptação.

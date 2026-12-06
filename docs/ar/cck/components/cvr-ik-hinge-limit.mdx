@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "قيد مفصلي لعظمة في منظومة الحركة العكسية (IK) يحصر دورانها حول محور واحد."
+description: "قيد مفصلي يحصر دوران عظمة في منظومة الحركيات العكسية (IK) حول محور واحد."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-يتيح CVR IK Hinge Limit للعظمة أن تدور حول محور واحد فقط، ويمكنك حصر دورانها بين زاويتين. يهيّئ المكوّن داخل اللعبة `RotationLimitHinge` من Final IK على كائن GameObject نفسه.
+يحصر مكوّن CVR IK Hinge Limit دوران العظمة حول محور واحد، مع إمكان تقييد زاوية الدوران بحدّ أدنى وحدّ أقصى. ويهيّئ في اللعبة مكوّن `RotationLimitHinge` من Final IK على GameObject نفسه.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -20,16 +20,16 @@ sourceHash: "e23214941849"
 | `maxAngle` | `float` | `45` | الحدّ الأقصى بالدرجات. |
 | `displayRotation` | `float` | `0` | يُستخدم في CCK فقط لتدوير العلامة المرئية في المحرر دون التأثير في القيد. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Awake`، تضيف اللعبة `RotationLimitHinge` من Final IK إلى كائن GameObject نفسه وتنسخ إليه القيم `axis` و`useLimits` و`minAngle` و`maxAngle`. تُنسخ القيم مجددًا عند كل `LateUpdate`، لذا يمكنك تغييرها عبر حركة.
+تضيف اللعبة عند `Awake` مكوّن `RotationLimitHinge` من Final IK إلى GameObject نفسه وتنسخ إليه قيم `axis` و`useLimits` و`minAngle` و`maxAngle`. ولأنها تعيد نسخها عند كل `LateUpdate`، يمكن تغييرها بحركة أثناء التشغيل.
 
-عندما تحدّد الكائن، يرسم المحرر المحور وقطاعًا دائريًا سماوي اللون يمثّل النطاق المسموح به وخطًا أبيض يمثّل `displayRotation`.
+عند تحديد الكائن، يرسم المحرّر محور المفصل وقطاعًا دائريًا باللون السماوي يبيّن نطاق الدوران المسموح به، إلى جانب خطّ أبيض يبيّن قيمة `displayRotation`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR IK Angle Limit](cvr-ik-angle-limit) و[CVR Leg](cvr-leg).
+[CVR IK Angle Limit](cvr-ik-angle-limit) و[CVR Leg](cvr-leg).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRIKHingeLimit` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRIKHingeLimit` في `Assembly-CSharp.dll`.

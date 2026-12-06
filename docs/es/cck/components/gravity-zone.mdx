@@ -1,77 +1,77 @@
 ---
 title: "Gravity Zone"
-description: "Añade campos gravitatorios con distintas formas que pueden sumarse, anularse e invertirse, y reorientar a los jugadores y los objetos físicos dentro del volumen."
+description: "Define campos gravitatorios de distintas formas que pueden sumarse, sustituir a otros o invertir su dirección, y reorientar a los jugadores y objetos sujetos a la física dentro del volumen."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Gravity Zone da a un volumen su propia gravedad a lo largo de un eje o hacia el centro y admite once formas. Si varias zonas se superponen, sus efectos se suman o unas prevalecen sobre otras según su prioridad. Cada zona puede afectar a los jugadores, a los objetos o a ambos, y puede girar a los jugadores para que sus pies apunten en la nueva dirección de la gravedad.
+El componente Gravity Zone define un volumen de gravedad propia con once formas posibles, en el que la atracción sigue un eje o apunta hacia el centro. Si varias zonas se superponen, sus efectos pueden sumarse, o una zona puede prevalecer sobre otra según su prioridad. Cada zona puede afectar a los jugadores, a los objetos o a ambos y, en el caso de los jugadores, puede orientarlos para que los pies apunten en la nueva dirección de la gravedad.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido en props y mundos" variant="success" />
 
-Si usas Gravity Zone en objetos generables, los jugadores pueden eliminar el componente con su filtro de contenido para esos objetos.
+El filtro de contenido de props permite a los jugadores eliminar los componentes Gravity Zone de esos props.
 
-Para que un objeto físico reaccione a Gravity Zone, necesita un [Physics Influencer](physics-influencer) con la gravedad local activada. Si un cuerpo rígido no reacciona a la zona, revisa primero ese ajuste.
+Los objetos sujetos a la física solo reaccionan a las zonas de gravedad si tienen un [Physics Influencer](physics-influencer) con la gravedad local activada. La ausencia del componente o la desactivación de ese ajuste suele explicar por qué un cuerpo rígido no reacciona a la zona.
 
-## Configuración de la zona
+## Configuración de la zona [#zone-configuration]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
-| `zoneShape` | `ZoneShape` | `Box` | Forma de la zona. Consulta las formas más abajo. |
-| `center` | `Vector3` | cero | Desplazamiento local de la forma. El campo se oculta para `Custom`. |
-| `size` | `Vector3` | `(1, 1, 1)` | Para una caja, dimensiones completas en X, Y y Z. Para una esfera, `x` es el radio. Para una cápsula o un cilindro, `x` es el radio e `y` es la altura. El Inspector muestra los campos Radius y Height según la forma. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Solo para cajas. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | ninguna | Solo para `Custom`. Malla de la zona. |
+| `zoneShape` | `ZoneShape` | `Box` | Forma del volumen, entre las opciones de la tabla siguiente. |
+| `center` | `Vector3` | cero | Desplazamiento de la forma en el espacio local. El campo se oculta en el modo `Custom`. |
+| `size` | `Vector3` | `(1, 1, 1)` | En una caja, dimensiones completas en X, Y y Z. En una esfera, `x` indica el radio. En cápsulas y cilindros, `x` indica el radio e `y`, la altura. El Inspector muestra Radius y Height según la forma. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Dirección de la gravedad, solo para cajas. Admite `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) o `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | ninguna | Malla que define el volumen en el modo `Custom`. |
 
-### Formas
+### Formas [#shapes]
 
-| `ZoneShape` | Colisionadores generados como activadores |
+| `ZoneShape` | Colisionadores de activación generados |
 |-------------|------------------------------------------|
 | `Box` (1) | `BoxCollider` de tamaño `size`. |
 | `Sphere` (2) | `SphereCollider` de radio `size.x`. |
 | `Capsule` (3) | `CapsuleCollider` de radio `size.x` y altura `size.y` de extremo a extremo. |
-| `Cylinder` (4) | `CapsuleCollider` de altura `size.y + 2 * size.x` y un `BoxCollider` que recorta los extremos redondeados. Así, `size.y` es la distancia entre las caras planas. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Esfera con un `BoxCollider` que deja solo la mitad o el cuarto superior. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Cápsula con un `BoxCollider` que la recorta. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Cápsula con un `BoxCollider` que la recorta. |
-| `Custom` (11) | `MeshCollider` convexo generado a partir de `customZoneShapeMesh` y configurado como activador. |
+| `Cylinder` (4) | `CapsuleCollider` de altura `size.y + 2 * size.x` y un `BoxCollider` que recorta los extremos redondeados para que `size.y` sea la distancia entre las caras planas. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Esfera recortada por un `BoxCollider` para conservar solo la mitad o el cuarto superior. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Cápsula recortada por un `BoxCollider`. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Cápsula recortada por un `BoxCollider`. |
+| `Custom` (11) | `MeshCollider` convexo que se genera a partir de `customZoneShapeMesh` y actúa como activador. |
 
-Los colisionadores se crean en un objeto hijo llamado `trigger`, en la capa 2. Un objeto solo cuenta como interior si toca todos los colisionadores de la zona. Así es como las cajas recortan las formas en mitades y cuartos.
+La zona genera los colisionadores en un objeto hijo llamado `trigger`, en la capa 2. Para que un objeto se considere dentro de la zona, debe tocar todos sus colisionadores. Por eso, al superponer los colisionadores de caja con los de la forma, se pueden delimitar mitades y cuartos.
 
-Si eliges `Custom` y no asignas una malla, el Inspector muestra el error "Custom Mesh cannot be null!". En el juego, la zona registra una advertencia y se destruye.
+Si se selecciona `Custom` sin asignar una malla, el Inspector muestra el error «Custom Mesh cannot be null!». En el juego, la zona registra una advertencia y se destruye.
 
-## Configuración general
+## Configuración general [#general-configuration]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
-| `gravityMix` | `GravityMix` | `Override` | Con `Override` (1), la zona reemplaza a las de menor prioridad. Con `Additive` (2), su gravedad se suma al resultado de las zonas que siguen activas. |
-| `priority` | `int` | `0` | Si se superponen zonas con Override, prevalece la de mayor prioridad. Una zona con Override también anula el efecto de las zonas con Additive de prioridad igual o inferior. |
-| `useStrictMode` | `bool` | `false` | En el Inspector aparece como Strict Collision. Usa una forma de detección más pequeña para los jugadores. Ayuda en transiciones estrechas entre superficies, como un cuarto de cilindro entre un piso y una pared. En los demás casos, déjalo desactivado. |
-| `gravityType` | `GravityType` | `Absolute` | Con `Absolute` (1), `strength` es la aceleración en m/s². Con `Relative` (2), `strength` multiplica la gravedad del mundo. |
-| `strength` | `float` | `9.81` | Aceleración. Los valores negativos invierten la dirección. Se limita al intervalo de -10000 a 10000. |
-| `gravityEffect` | indicadores de `GravityEffect` | Objects, Players | En el Inspector aparece como Effected Objects. Puedes seleccionar `Objects` (1), `Players` (2), ambos o ninguno. |
-| `gravityFalloff` | `AnimationCurve` | constante en 1 | Se serializa, pero está oculto en el Inspector y el juego aún no lo usa. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Determina cómo giran los jugadores para alinearse con la gravedad. Consulta los modos más abajo. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Solo en el modo `Custom`. En el Inspector aparece como Rotation Speed (Degrees/Second). Se limita al intervalo de 0 a 3600. |
+| `gravityMix` | `GravityMix` | `Override` | En el modo `Override` (1), la gravedad de la zona sustituye a la de las zonas de menor prioridad. En el modo `Additive` (2), se suma a la gravedad resultante de las zonas que no anula. |
+| `priority` | `int` | `0` | Si se superponen zonas en modo Override, prevalece la de mayor prioridad, que también anula el efecto de cualquier zona en modo Additive de prioridad igual o inferior. |
+| `useStrictMode` | `bool` | `false` | La opción Strict Collision del Inspector usa una forma de detección más pequeña para los jugadores. Resulta útil en transiciones estrechas entre superficies, como un cuarto de cilindro entre el suelo y una pared. En los demás casos se deja desactivada. |
+| `gravityType` | `GravityType` | `Absolute` | En el modo `Absolute` (1), `strength` indica la aceleración en m/s². En el modo `Relative` (2), `strength` es un multiplicador de la gravedad del mundo. |
+| `strength` | `float` | `9.81` | Aceleración, limitada al intervalo de -10000 a 10000. Un valor negativo invierte la dirección. |
+| `gravityEffect` | indicadores de `GravityEffect` | Objects, Players | El campo Effected Objects del Inspector permite seleccionar `Objects` (1), `Players` (2), ambas opciones o ninguna. |
+| `gravityFalloff` | `AnimationCurve` | constante en 1 | El campo se serializa aunque el Inspector lo oculta y el juego todavía no lo utiliza. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Modo de giro que alinea a los jugadores con la gravedad, entre los de la tabla siguiente. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | En el modo `Custom`, el valor del campo Rotation Speed (Degrees/Second) del Inspector se limita al intervalo de 0 a 3600. |
 
-Con `Relative`, el multiplicador se aplica a la gravedad base del mundo. Para los jugadores se usa su propia gravedad y para los objetos se usa la gravedad de objetos (9.81 de forma predeterminada). El multiplicador nunca se aplica al resultado de otras zonas.
+En el modo `Relative`, el multiplicador se aplica a la gravedad base del mundo que corresponda, sea la de los jugadores o la de los objetos sujetos a la física (9.81 de forma predeterminada para estos últimos). Nunca se aplica al resultado de otras zonas.
 
-### Modos de alineación de los jugadores
+### Modos de alineación de los jugadores [#player-alignment-modes]
 
 | Valor | Comportamiento |
 |-------|----------------|
-| `Auto` (0) | Alinea al jugador a una velocidad que depende de la intensidad de la gravedad. Los jugadores pueden cambiar la velocidad en sus ajustes para mayor comodidad. Es el modo recomendado. |
-| `Disabled` (1) | Desactiva la alineación. El jugador conserva los controles de gravedad cero. |
-| `Instantly` (2) | Alinea al jugador de inmediato con la dirección de la gravedad. |
-| `Custom` (3) | Gira al jugador a `playerGravityCustomAlignmentValue` grados por segundo. |
+| `Auto` (0) | Modo recomendado. La velocidad de alineación depende de la intensidad de la gravedad, aunque los jugadores pueden cambiarla en sus ajustes para mayor comodidad. |
+| `Disabled` (1) | Se desactiva la alineación y el jugador conserva los controles propios de la gravedad cero. |
+| `Instantly` (2) | El jugador se orienta de inmediato según la dirección de la gravedad. |
+| `Custom` (3) | La orientación del jugador cambia a razón de `playerGravityCustomAlignmentValue` grados por segundo. |
 
-`Auto` es el único modo que respeta el ajuste del jugador. Si eliges otro modo, el Inspector muestra una advertencia porque forzar la alineación puede causar mareo.
+`Auto` es el único modo que respeta el ajuste de cada jugador. Si se selecciona otro, el Inspector advierte de que la alineación forzada puede provocar mareo.
 
-## Gizmos del editor
+## Gizmos del editor [#editor-gizmos]
 
-La sección desplegable Editor Gizmos contiene opciones que solo afectan al editor y se aplican a todas las zonas a la vez. Draw Gizmos muestra u oculta los gizmos, Gravity Visual Animation activa o desactiva la animación del flujo sin ocultar el borde y Opacity ajusta su opacidad de 0 a 1.
+Las opciones de la sección desplegable Editor Gizmos solo tienen efecto en el editor y se aplican a todas las zonas a la vez. Draw Gizmos controla la visibilidad de los gizmos y Gravity Visual Animation activa o desactiva la animación del flujo, con el borde visible en ambos casos. Opacity permite ajustar la opacidad de los gizmos entre 0 y 1.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
-Para agua y flotabilidad, consulta [Fluid Volume](fluid-volume). Para empujar un solo cuerpo rígido, usa [Force Applicator](force-applicator). Configura la gravedad base del mundo en [CVR World](cvr-world). El código está en `ABI.CCK.Components.GravityZone` y `ABI_RC.Systems.Gravity.GravitySystem`, en `Assembly-CSharp.dll`, y en `ABI.CCK.Components.CCK_GravityZoneEditor`, en `Assembly-CSharp-Editor.dll`.
+El agua y la flotabilidad se configuran con [Fluid Volume](fluid-volume). Para aplicar un empuje a un solo cuerpo rígido se usa [Force Applicator](force-applicator), y la gravedad base del mundo se define en [CVR World](cvr-world). Los tipos `ABI.CCK.Components.GravityZone` y `ABI_RC.Systems.Gravity.GravitySystem` se encuentran en `Assembly-CSharp.dll`. El editor `ABI.CCK.Components.CCK_GravityZoneEditor` se encuentra en `Assembly-CSharp-Editor.dll`.

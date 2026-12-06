@@ -1,15 +1,15 @@
 ---
 title: "Permanente lokale opslag"
-description: "Bewaar instellingen en spelersvoortgang met de globale variabele Storage en gebruik versienummers om oudere opslaggegevens te herkennen."
+description: "Opslag van instellingen en spelersvoortgang met de globale variabele Storage en versienummers om oudere opslagbestanden te herkennen."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Dit voorbeeld laat zien hoe een wereldscript voor een denkbeeldige RPG gegevens opslaat en laadt. De instellingen gaan in `Storage.Public` en de voortgang van spelers in `Storage.Private`. Beide krijgen een versienummer, zodat het script oudere opgeslagen gegevens kan herkennen. Het voorbeeld bevat alleen de opslagcode. Alle leden van `Storage` staan in het [API-overzicht voor opslag](../api/storage).
+Dit voorbeeld bevat het deel van een wereldscript voor een denkbeeldige RPG dat gegevens opslaat en laadt. Het script bewaart instellingen in `Storage.Public` en spelersvoortgang in `Storage.Private`. In beide opslagobjecten staat een versienummer, zodat het script oudere opslagbestanden kan herkennen. De RPG-code zelf is weggelaten. Alle API-elementen van `Storage` staan in het [API-overzicht voor opslag](../api/storage).
 
-De gegevens staan op de computer van de gebruiker. Die kan ze dus aanpassen of verwijderen.
+Omdat de gegevens op de computer van de gebruiker staan, kan die ze wijzigen of verwijderen.
 
-## Opslaan en laden
+## Opslag en laden van spelgegevens [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## De openbare opslag van een andere asset lezen
+## Leestoegang tot de openbare opslag van een andere asset [#reading-another-assets-public-bin]
 
-Je hebt ook leestoegang tot de openbare opslag van andere content. Zie [Openbare opslag met alleen leestoegang](../api/storage#read-only-public-bin) voor de precieze werking.
+Voor de openbare opslag van andere content is uitsluitend leestoegang beschikbaar. Zie [Openbare opslag met alleen leestoegang](../api/storage#read-only-public-bin) voor de werking.
 
 ```lua
 CVR = require("CVR")

@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Shader Updater"
-description: "ワールド内のどのシェーダーからでも読み取れるグローバルなシェーダープロパティとして、4 つのベクトルと 1 つのレンダーテクスチャを設定します。"
+description: "ワールド内のどのシェーダーからでも読み取れるよう、4 つのベクトルと 1 つのレンダーテクスチャをグローバルなシェーダープロパティとして設定します。"
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 sourceHash: "47c12b68a13a"
 ---
 
-CVR Global Shader Updater は、アニメーションで変更できる 4 つの `Vector4` をグローバルプロパティとして公開します（`CVR_CCK_Global_1` から `_4` まで）。必要に応じて、任意の名前でグローバルなレンダーテクスチャも 1 つ公開できます。公開した値はどのシェーダーからでも読み取れます。
+CVR Global Shader Updater では、アニメーションで変更できる 4 つの `Vector4`（`CVR_CCK_Global_1` から `_4`）をグローバルプロパティとして公開します。必要に応じて、レンダーテクスチャも名前を指定して 1 つ公開できます。公開された値は、ワールド内のどのシェーダーからでも読み取れます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------------|-----------------|----------------|-------------|
@@ -23,34 +23,34 @@ CVR Global Shader Updater は、アニメーションで変更できる 4 つの
 | `renderTexture` | `RenderTexture` | なし | 公開するテクスチャです。 |
 | `propertyName` | `string` | 空 | シェーダーがサンプリングするときに使うグローバルテクスチャ名です。テクスチャを公開しない場合は空欄にしてください。 |
 
-## 動作
+## 動作 [#behaviour]
 
-ベクトルの書き込みは `OnDidApplyAnimationProperties` からのみ行われます。値を操作するには、アニメーションか、アニメーションの更新を発生させるスクリプトを使ってください。各ベクトルは、前回の書き込みから値が変わったときだけ書き込まれます。
+ベクトルを書き込む処理は `OnDidApplyAnimationProperties` からしか呼ばれないため、値を変えるにはアニメーションか、アニメーションの更新を起こすスクリプトを使います。各ベクトルの書き込みは、前回書き込んだ値から変わった場合に限ります。
 
-テクスチャはゲームのテクスチャパーサーのマネージャーが管理します。コンポーネントは `Start` で登録され、破棄時に登録が解除されます。マネージャーは毎フレーム、アクティブなコンポーネントのうち、`updateTexture` がオンで有効な名前が設定されたものについて、`renderTexture` を対応するグローバルプロパティにバインドします。同じ名前を複数のコンポーネントが使う場合は、毎フレーム最初に処理されたものが優先されます。現在のゲームではコンポーネントを破棄してもグローバルテクスチャが消去されないため、別のテクスチャで上書きされるまで最後にバインドしたものが残ります。
+ゲーム側では、テクスチャパーサー用のマネージャーがテクスチャを管理します。コンポーネントは `Start` でそのマネージャーに登録され、破棄時に登録が解除されます。マネージャーは毎フレーム、`updateTexture` がオンで有効な名前を持つアクティブなコンポーネントについて、`renderTexture` を指定されたグローバルプロパティにバインドします。同じ名前を使うコンポーネントが複数ある場合は、そのフレームで最初に処理されたものが優先されます。現在のゲームではコンポーネントの破棄時にグローバルテクスチャを消去しないため、別のテクスチャで上書きされるまでは最後にバインドしたテクスチャが残ります。
 
 ## 使用できるグローバルプロパティ名 [#allowed-global-names]
 
-ゲームでは、グローバルなシェーダープロパティへの書き込みをチェックし、事前に登録された名前だけを許可します。登録できる名前はブランチによって異なります。public ブランチでは空でない名前なら受け付けるため、`propertyName` に任意の名前を指定できます。public-scripting と public-nightly ブランチでは、次に示すいずれかの接頭辞が必要です。該当しない名前への書き込みは破棄され、ログに `[ShaderGlobals] Rejected set` という警告が出ます。
+ゲームは、グローバルなシェーダープロパティへの書き込みをガードに通し、事前に登録された名前への書き込みだけを許可します。登録できる名前の条件はブランチによって異なります。public ブランチでは空でない名前なら受け付けるため、`propertyName` に指定した名前でテクスチャを公開できます。public-scripting と public-nightly では、次のいずれかの接頭辞が必要で、条件に合わない名前への書き込みは破棄され、ログに `[ShaderGlobals] Rejected set` という警告が出ます。
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-`_CVR_CCK_MyTexture` のような名前なら、どのブランチでも使えます。
+どのブランチでも使えるように、テクスチャ名には `_CVR_CCK_MyTexture` のような名前を指定します。
 
-:::caution[The vector globals are never written]
-コンポーネントは 4 つのグローバルベクトルを事前登録せず、`CVR_CCK_Global_1` から `_4` までの名前で Unity に直接問い合わせます。このため、現在のすべてのブランチで、名前にかかわらずベクトルへの書き込みが拒否されます。シェーダーからこれらのベクトルを読み取っても、ゲーム内で値が変わらないのはこのためです。グローバルテクスチャは正しく登録されるので、この制限の影響を受けません。
+:::caution[グローバルベクトルに値が書き込まれないのはなぜですか？]
+コンポーネントは 4 つのグローバルベクトルをガードに登録せず、`CVR_CCK_Global_1` から `_4` までの名前で Unity に直接問い合わせます。そのため、現在のどのブランチでも名前にかかわらず書き込みが拒否され、シェーダーが読み取るベクトルの値はゲーム内で変わりません。グローバルテクスチャの名前はガードに登録されるため、この問題の影響を受けません。
 :::
 
-## Lua
+## Lua [#lua]
 
-Lua からは、スクリプト向けのラッパー（`ScriptedCVRGlobalShaderUpdater`）を通じてベクトルやフィールドにアクセスできます。スクリプトが書き込めるのは、そのスクリプト自身のコンテンツだけです。
+Lua では、スクリプト向けのラッパー（`ScriptedCVRGlobalShaderUpdater`）を通じてベクトルやフィールドにアクセスできます。書き込めるのは、そのスクリプトが属するコンテンツ内に限られます。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Texture Property Parser](cvr-texture-property-parser)、[CVR Material Driver](cvr-material-driver) を参照してください。
+関連するコンポーネントには [CVR Global Material Property Updater](cvr-global-material-property-updater)、[CVR Texture Property Parser](cvr-texture-property-parser)、[CVR Material Driver](cvr-material-driver) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRGlobalShaderUpdater`、`ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager`、`ABI_RC.Core.CVRShaderGlobals` です。
+`Assembly-CSharp.dll` に、コンポーネントの型 `ABI.CCK.Components.CVRGlobalShaderUpdater`、テクスチャを管理する `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager`、書き込みを制御する `ABI_RC.Core.CVRShaderGlobals` が定義されています。

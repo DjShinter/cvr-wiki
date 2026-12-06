@@ -1,33 +1,33 @@
 ---
 title: "Slots de substituição e camadas"
-description: "Nomes das substituições de clipes no Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), constantes com nomes de camadas e como os emotes legados desativam as camadas das mãos."
+description: "Slots de substituição de clipes no Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), constantes com os nomes das camadas e controle das camadas das mãos durante emotes legados."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-Para reproduzir emotes, alternâncias e animações de assento ou morte, o jogo procura substituições de clipe por nome no `AnimatorOverrideController` do seu avatar. O jogo também identifica quatro camadas do Animator pelo nome. Durante um emote legado, ele define o peso das camadas `LeftHand` e `RightHand` como `0` para que os movimentos das mãos não interfiram no emote.
+Para reproduzir emotes e animações de assento e de morte ou aplicar alternâncias, o jogo procura o clipe de substituição no `AnimatorOverrideController` do avatar pelo nome do slot. O jogo também identifica quatro camadas do Animator pelo nome. Enquanto um emote legado está em reprodução, o jogo atribui às camadas `LeftHand` e `RightHand` o peso `0` para que os movimentos das mãos não interfiram na animação.
 
-## Slots de emotes
+## Slots de emotes [#emote-slots]
 
 | Nome do slot | Nome do clipe padrão | Função |
 |-----------|-------------------|------|
 | `Emote1` | `Wave` | Emote padrão 1 |
 | `Emote2` | `Bow` | Emote padrão 2 |
-| `Emote3` | `Die` | Emote padrão 3, também reutilizado temporariamente para substituir a animação de morte (veja abaixo) |
+| `Emote3` | `Die` | Emote padrão 3, cujo slot também recebe temporariamente a animação de morte |
 | `Emote4` | `Backflip` | Emote padrão 4 |
 | `Emote5` | `Point` | Emote padrão 5 |
 | `Emote6` | `Sad` | Emote padrão 6 |
 | `Emote7` | `Salute` | Emote padrão 7 |
 | `Emote8` | `Dance` | Emote padrão 8 |
 
-Os nomes estão disponíveis em dois arrays. `AvatarAnimatorManager.DefaultEmoteSlotNames` guarda os nomes dos slots (que o `AnimatorOverrideController` procura) e `AvatarAnimatorManager.DefaultEmoteNames` guarda os nomes dos clipes padrão.
+Os nomes das duas colunas ficam disponíveis em arrays. `AvatarAnimatorManager.DefaultEmoteSlotNames` contém os nomes dos slots que o `AnimatorOverrideController` procura, enquanto `AvatarAnimatorManager.DefaultEmoteNames` contém os nomes dos clipes padrão.
 
-Ao configurar o avatar, `FindLegacyEmotesAndToggles()` percorre `_originalOverrides` e registra em `_legacyOverrideEmoteNames` o nome do clipe que substitui o original em cada slot. O menu mostra esses nomes como os dos emotes (`AvatarAnimatorManager.GetLegacyEmoteNames()`), então os jogadores veem o nome que você deu ao clipe.
+Durante a configuração do avatar, `FindLegacyEmotesAndToggles()` percorre `_originalOverrides` e registra em `_legacyOverrideEmoteNames` o nome do clipe de cada slot que tem uma substituição. O menu consulta essa lista com `AvatarAnimatorManager.GetLegacyEmoteNames()` e exibe como nome do emote o nome que o autor deu ao clipe.
 
-## Slots de alternância
+## Slots de alternância [#toggle-slots]
 
-| Nome do slot | Índice na lista de alternâncias |
+| Nome do slot | Índice do estado na lista de alternâncias |
 |-----------|----------------------|
 | `ToggleDefault` | `0` (Default) |
 | `ToggleState1` | `1` |
@@ -38,27 +38,27 @@ Ao configurar o avatar, `FindLegacyEmotesAndToggles()` percorre `_originalOverri
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-Os rótulos no menu também vêm dos nomes dos clipes de substituição (`AvatarAnimatorManager.GetLegacyToggleNames()`). Os rótulos padrão são `Default, State 1..State 7`. O parâmetro inteiro `Toggle` do Animator seleciona o slot ativo (veja [Parâmetros do Animator](/avatars/animator-parameters/)).
+O menu também usa os nomes dos clipes de substituição como rótulos (`AvatarAnimatorManager.GetLegacyToggleNames()`), com `Default, State 1..State 7` como valores padrão. O slot ativo é determinado pelo parâmetro inteiro `Toggle` do Animator, descrito em [Parâmetros do Animator](/avatars/animator-parameters/).
 
-## Slots especiais
+## Slots especiais [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-`CVRSeat` usa este slot quando um assento fornece uma animação personalizada para sentar. A chamada vem de `PlayerSetup.SetSittingAnimation(AnimationClip clip)`.
+Quando um assento fornece uma animação personalizada para a posição sentada, `CVRSeat` usa este slot. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` aplica a substituição com a chamada abaixo.
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-O controlador padrão não tem um clipe com esse nome. O slot existe apenas para receber uma substituição.
+O controlador padrão reserva esse slot apenas para substituições e não inclui um clipe com esse nome.
 
-:::note[Coming in public-nightly]
-A partir da build 27075534 (2026-12-02), a animação personalizada do assento vai para o slot `LocSitting` na cópia do seu avatar de cada cliente. Assim, os outros jogadores também veem a animação. O jogo também reaplica a animação se seu avatar carregar ou for trocado enquanto você continua no assento.
+:::note[Prévia na public-nightly]
+A partir da build 27075534 (2026-12-02), o jogo aplica a animação personalizada do assento ao slot `LocSitting` em todas as cópias do avatar, inclusive as remotas, para que os outros jogadores também a vejam. Se o avatar for carregado ou trocado enquanto o jogador continua sentado, o jogo reaplica a animação.
 :::
 
-### `Emote3` (animação de morte)
+### `Emote3` (animação de morte) [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` troca temporariamente o clipe no slot `Emote3`, reproduz a animação de morte e depois restaura a substituição anterior.
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` coloca temporariamente o clipe de morte no slot `Emote3` e o reproduz antes de restaurar a substituição anterior.
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-Se você criou sua própria substituição para `Emote3` ("Die"), o jogo a restaura ao fim da animação de morte. O clipe de morte é fornecido pelo sistema de combate do mundo.
+Se o avatar tiver uma substituição personalizada para `Emote3` (Die), o jogo restaura esse clipe quando a reprodução termina. O sistema de combate fornece o clipe de morte definido pelo mundo.
 
-## Constantes com os nomes das camadas do Animator
+## Constantes com os nomes das camadas do Animator [#animator-layer-name-constants]
 
-`AvatarDefinitions` declara os nomes de quatro camadas que o jogo usa.
+Em `AvatarDefinitions`, as constantes abaixo definem os nomes das quatro camadas que o jogo consulta.
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-O jogo nunca altera o peso da camada `Toggles`. A constante serve para o controlador padrão do avatar e para a configuração de substituições.
+A constante da camada `Toggles` serve ao controlador padrão do avatar e à configuração de substituições. O peso dessa camada nunca é alterado pelo jogo.
 
-## Configuração do controlador
+## Configuração do controlador [#controller-setup]
 
-Quando o avatar carrega, `AvatarAnimatorManager.SetupManager` verifica o controlador do Animator. Se for um `AnimatorOverrideController`, o jogo preenche com as animações padrão os slots que você não substituiu (`CVRAnimatorManager.ReplaceDefaultAnimations`). Se for qualquer outro controlador, o jogo o troca pelo controlador padrão de avatares.
+Ao carregar o avatar, `AvatarAnimatorManager.SetupManager` verifica o controlador do Animator. Se o controlador for um `AnimatorOverrideController`, o jogo preenche os slots sem substituição com as animações padrão (`CVRAnimatorManager.ReplaceDefaultAnimations`). Para qualquer outro tipo, o jogo usa o controlador padrão de avatares no lugar do controlador original.
 
-## Peso das camadas das mãos durante emotes legados
+## Peso das camadas das mãos durante emotes legados [#legacy-emote-layer-weight-gating]
 
-No avatar local, `PlayerBase.LegacyEmoteCheck()` roda a cada atualização tardia e passa o resultado de `AnimatorManager.IsLegacyEmotePlaying()` para `ApplyEmoteState`.
+Em cada atualização tardia do avatar local, `PlayerBase.LegacyEmoteCheck()` consulta `AnimatorManager.IsLegacyEmotePlaying()` e passa o resultado a `ApplyEmoteState`.
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` verifica o clipe atual na camada `Locomotion/Emotes` e retorna `true` se o nome contiver `Emote` ou corresponder ao nome de um clipe que substitui um emote. Qualquer emote na lista de substituições, inclusive os seus, desativa as camadas das mãos enquanto está em reprodução.
+`IsLegacyEmotePlaying()` examina o clipe em reprodução na camada `Locomotion/Emotes` e retorna `true` se o nome contiver `Emote` ou coincidir com um dos nomes da lista de substituições de emotes. Durante a reprodução de qualquer clipe dessa lista, incluindo os personalizados, as camadas das mãos ficam desativadas.
 
-Para avatares remotos, o cliente de quem usa o avatar envia o estado de IK que indica se há um emote em reprodução junto com o pacote de movimento. Cada cliente remoto chama `ApplyEmoteState` com esse valor. Assim, as mãos acompanham o estado de quem usa o avatar sem que as cópias remotas precisem verificar o clipe.
+O cliente de quem usa o avatar inclui no pacote de movimento um estado de cinemática inversa (IK) que indica se há um emote em reprodução. Cada cliente remoto usa esse estado ao chamar `ApplyEmoteState`, de modo que as mãos da cópia remota acompanhem o estado de quem usa o avatar sem precisar verificar o clipe em reprodução.
 
-Se você quiser reproduzir um clipe que não é um emote na camada `Locomotion/Emotes` sem zerar o peso das camadas das mãos, o nome do clipe não pode conter `Emote` nem coincidir com o de uma substituição. É fácil quebrar essa regra ao renomear um clipe. Usar uma camada separada evita esse problema.
+Para reproduzir um clipe que não seja um emote na camada `Locomotion/Emotes` sem zerar o peso das camadas das mãos, use um nome que não contenha `Emote` nem coincida com o de uma substituição. Como é fácil quebrar essa condição ao renomear o clipe, prefira colocá-lo em uma camada separada.

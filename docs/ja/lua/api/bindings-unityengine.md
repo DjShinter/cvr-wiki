@@ -1,26 +1,26 @@
 ---
 title: "UnityEngine のバインディング"
-description: "ChilloutVR の Lua から UnityEngine、UnityEngine.AI、UnityEngine.UI の各モジュールを通じて利用できる Unity の型です。"
+description: "ChilloutVR の Lua スクリプトで UnityEngine、UnityEngine.AI、UnityEngine.UI を読み込むと利用できる、Unity の型と主なメンバーをまとめています。"
 tags: [lua, api, bindings, unity]
 source: "ABI.Scripting.CVRSTL.Common.Modules.UnityEngineLuaModule (Assembly-CSharp.dll)"
 sourceHash: "16facd4ab164"
 ---
 
-スクリプトからシーンを操作するときは、主にこの 3 つのモジュールを使います。`require("UnityEngine")` では Unity の主要な型（数学用の構造体、GameObject、レンダリング、アニメーション、物理演算、オーディオ、パーティクル）を、`require("UnityEngine.AI")` ではナビゲーション用の型を、`require("UnityEngine.UI")` では uGUI コンポーネントを利用できます。ラッパーでもメンバー名は Unity と同じです。書き込みの対象にできるのは、通常、スクリプト自身のコンテンツ内にあるオブジェクトだけです。
+Lua スクリプトからシーンを扱うときは、主に 3 つのモジュールを使います。`require("UnityEngine")` で数学用の構造体や GameObject、レンダリング、アニメーション、物理演算、オーディオ、パーティクルなど、Unity の主要な型を利用できます。ナビゲーション用の型には `require("UnityEngine.AI")`、uGUI コンポーネントには `require("UnityEngine.UI")` を使います。メンバーは Unity と同じ名前で公開され、書き込める対象は通常、スクリプトが属するコンテンツ内のオブジェクトに限られます。
 
-ラッパーの仕組みは[バインディング一覧](./bindings)、アクセスのルールは[実行コンテキストと権限](./context-and-permissions)を参照してください。現行のゲームビルドは Unity 6 で動くため、ラッパーには `PhysicsMaterial`（従来の `PhysicMaterial`）、`transformHandle`、`GetEntityId`、`Time.timeAsRational` など、新しい Unity メンバーが含まれます。
+ラッパーの仕組みは[バインディング一覧](./bindings)、メンバーにアクセスできる条件は[実行コンテキストと権限](./context-and-permissions)で説明しています。現行のゲームビルドは Unity 6 を使用しているため、`PhysicsMaterial`（`PhysicMaterial` に代わる型）、`transformHandle`、`GetEntityId`、`Time.timeAsRational` など、Unity の新しいメンバーもラッパーから利用できます。
 
-## `UnityEngine`
+## `UnityEngine` [#unityengine]
 
 ```lua
 UnityEngine = require("UnityEngine")
 ```
 
-このモジュールには最も多くの型があるため、表にはラッパーごとに主なメンバーを挙げています。メンバーの全体を確認するには、各行に記載したゲームビルド内のラッパークラスを参照してください。
+3 つのモジュールの中で規模が最も大きいため、以下の表ではラッパーごとに主なメンバーを挙げています。ラッパークラス名を記載している行では、該当するゲームビルドのクラス定義でメンバーの全体を確認できます。
 
-### 数学とジオメトリの基本型（構造体）
+### 数学と幾何の基本型（構造体） [#core-math--geometry-structs]
 
-これらは `_LUASTRUCT_Scripted<Name>` として公開され、値渡しで扱われます。このモジュールには `UnityEngine.NewVector3(x, y, z)` や `UnityEngine.NewQuaternion(...)` など、各構造体のコンストラクターもあります。
+以下の構造体は `_LUASTRUCT_Scripted<Name>` として公開され、値渡しでやり取りします。インスタンスを作るには、`UnityEngine.NewVector3(x, y, z)` や `UnityEngine.NewQuaternion(...)` など、このモジュールのコンストラクターを使います。
 
 | ラップされる型 | メンバー |
 | --- | --- |
@@ -49,9 +49,9 @@ UnityEngine = require("UnityEngine")
 | `WheelHit` | 車輪のコライダーと地面の接触情報です。 |
 | `LayerMask` | レイヤーのビットマスクを扱うヘルパーです。 |
 
-### 静的ヘルパー
+### 静的ヘルパー [#static-helpers]
 
-モジュールのシングルトンからアクセスします。たとえば、`UnityEngine.Mathf.Sin(x)` のように呼び出せます。
+静的ヘルパーはモジュールのシングルトンを通じて利用できます。たとえば、`UnityEngine.Mathf.Sin(x)` のように呼び出します。
 
 | ラップされる型 | メンバー |
 | --- | --- |
@@ -66,7 +66,7 @@ UnityEngine = require("UnityEngine")
 | `RenderSettings` | スカイボックス、環境光、フォグの設定です。 |
 | `Compass` | モバイル端末のコンパスです。Lua から利用できますが、デスクトップでは動作しない場合があります。 |
 
-### GameObject の階層、コンポーネント、Transform
+### GameObject の階層、コンポーネント、Transform [#gameobject-tree-components-transforms]
 
 | ラップされる型 | 主なメンバー |
 | --- | --- |
@@ -76,7 +76,7 @@ UnityEngine = require("UnityEngine")
 | `RectTransform` | `anchoredPosition`、`sizeDelta`、`pivot`、`anchorMin`、`anchorMax`、`offsetMin`、`offsetMax`、`GetWorldCorners`、`GetLocalCorners` が追加されています。詳しくは `_LUAINSTANCE_ScriptedRectTransform` を参照してください。 |
 | `Component`、`Behaviour`、`MonoBehaviour`、`ScriptableObject`、`StateMachineBehaviour`、`TrackedReference` | これらの基底クラスでは主に `gameObject`、`transform`、`enabled` と等値比較を利用できます。 |
 
-### レンダリングとメッシュ
+### レンダリングとメッシュ [#rendering--mesh]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -93,7 +93,7 @@ UnityEngine = require("UnityEngine")
 | `Gradient` | `colorKeys`、`alphaKeys`、`Evaluate`、`mode`。 |
 | `ScriptableCullingParameters` | カリングパイプラインのパラメーターを表す構造体です。 |
 
-### アニメーション
+### アニメーション [#animation]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -108,9 +108,9 @@ UnityEngine = require("UnityEngine")
 | `Avatar`、`AvatarMask` | ヒューマノイドアバターのアセットとマスクです。 |
 | `Motion` | ブレンドツリーのモーションの基底クラスです。 |
 
-`AnimatorClipInfo`、`AnimatorStateInfo`、`AnimatorTransitionInfo` の各構造体にもラッパーがあります。いずれも Animator の状態を問い合わせたときに返される値型です。
+Animator の情報を取得するメソッドが返す値型のうち、`AnimatorClipInfo`、`AnimatorStateInfo`、`AnimatorTransitionInfo` の各構造体にもラッパーが用意されています。
 
-### 物理演算
+### 物理演算 [#physics]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -124,7 +124,7 @@ UnityEngine = require("UnityEngine")
 | `PhysicsMaterial2D` | 2D の物理マテリアルです。 |
 | `PhysicsUpdateBehaviour2D` | 2D エフェクターの基底クラスです。 |
 
-### 2D の物理演算
+### 2D 物理演算 [#physics-2d]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -132,7 +132,7 @@ UnityEngine = require("UnityEngine")
 | `AreaEffector2D`、`BuoyancyEffector2D`、`Effector2D` | 2D の領域に作用するエフェクターです。 |
 | `BoxCollider2D`、`CapsuleCollider2D`、`CircleCollider2D`、`CompositeCollider2D`、`Collider2D` | 2D コライダーです。`size`、`radius`、`edgeRadius`、`usedByComposite` のほか、接触状態を調べるメンバーがあります。 |
 
-### オーディオ
+### オーディオ [#audio]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -142,11 +142,11 @@ UnityEngine = require("UnityEngine")
 | `AudioReverbZone` | 領域内に適用する残響のプリセットです。 |
 | `AudioBehaviour` | 基底クラスです。 |
 
-### パーティクル
+### パーティクル [#particles]
 
-`ParticleSystem` ラッパーには、次の構造体が入れ子の型として含まれます。`Burst`、`ColliderData`、`CollisionModule`、`ColorBySpeedModule`、`ColorOverLifetimeModule`、`CustomDataModule`、`EmissionModule`、`EmitParams`、`ExternalForcesModule`、`ForceOverLifetimeModule`、`InheritVelocityModule`、`LifetimeByEmitterSpeedModule`、`LightsModule`、`LimitVelocityOverLifetimeModule`、`SubEmittersModule`、`MinMaxGradient`、`NoiseModule`、`Particle`、`PlaybackState`、`RotationBySpeedModule`、`RotationOverLifetimeModule`、`ShapeModule`、`SizeBySpeedModule`、`SizeOverLifetimeModule`、`TextureSheetAnimationModule`、`TrailModule`、`Trails`、`VelocityOverLifetimeModule`。それぞれが Unity の同名モジュールに対応し、トグルやアニメーションカーブにアクセスできます。メンバーの一覧は `_LUAINSTANCE_ScriptedParticleSystem` を参照してください。
+`ParticleSystem` ラッパーには、次の構造体が入れ子の型として用意されています。`Burst`、`ColliderData`、`CollisionModule`、`ColorBySpeedModule`、`ColorOverLifetimeModule`、`CustomDataModule`、`EmissionModule`、`EmitParams`、`ExternalForcesModule`、`ForceOverLifetimeModule`、`InheritVelocityModule`、`LifetimeByEmitterSpeedModule`、`LightsModule`、`LimitVelocityOverLifetimeModule`、`SubEmittersModule`、`MinMaxGradient`、`NoiseModule`、`Particle`、`PlaybackState`、`RotationBySpeedModule`、`RotationOverLifetimeModule`、`ShapeModule`、`SizeBySpeedModule`、`SizeOverLifetimeModule`、`TextureSheetAnimationModule`、`TrailModule`、`Trails`、`VelocityOverLifetimeModule` が該当します。各型は Unity の同名モジュールに対応しており、オン・オフの設定やアニメーションカーブを扱えます。公開されているすべてのメンバーは `_LUAINSTANCE_ScriptedParticleSystem` で確認できます。
 
-### シーン、アセット、その他
+### シーン、アセット、その他 [#misc--scene--assets]
 
 | ラップされる型 | 補足 |
 | --- | --- |
@@ -154,7 +154,7 @@ UnityEngine = require("UnityEngine")
 | `TextMesh` | 旧式の 3D テキストです。`text`、`font`、`fontSize`、`color`、`alignment` を扱えます。 |
 | `BillboardAsset` | 樹木やインポスターに使うビルボードです。 |
 
-## `UnityEngine.AI`
+## `UnityEngine.AI` [#unityengineai]
 
 ```lua
 UnityEngineAI = require("UnityEngine.AI")
@@ -167,7 +167,7 @@ UnityEngineAI = require("UnityEngine.AI")
 | `NavMeshData` | ベイク済みの NavMesh アセットです。 |
 | `NavMeshHit` | `SamplePosition` や `Raycast` の結果を表す構造体です。`position`、`normal`、`distance`、`mask`、`hit` を扱えます。 |
 
-## `UnityEngine.UI`
+## `UnityEngine.UI` [#unityengineui]
 
 ```lua
 UI = require("UnityEngine.UI")

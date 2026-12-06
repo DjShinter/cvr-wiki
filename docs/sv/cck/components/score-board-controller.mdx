@@ -1,36 +1,36 @@
 ---
 title: "Score Board Controller"
-description: "Visar rundtid, matchläge, lagpoäng och spelarlistor från Game Instance Controller i Unitys UI Text-etiketter."
+description: "Visar rundtid, matchläge, lagpoäng och spelarlistor från Game Instance Controller i Unitys textetiketter av typen Text."
 tags: [cck, components, gameplay, ui, world]
 source: "ABI.CCK.Components.ScoreBoardController (Assembly-CSharp.dll)"
 sourceHash: "96ee2794f355"
 ---
 
-Med Score Board Controller kopplar du etiketter av den äldre UI-typen `Text` till en [Game Instance Controller](game-instance-controller). Spelet fyller då i rundtid, matchläge, lagpoäng och spelarlistor i etiketterna.
+Komponenten Score Board Controller kopplar textetiketter av den äldre gränssnittstypen `Text` till komponenten [Game Instance Controller](game-instance-controller), så att spelet kan visa rundtid, matchläge, lagpoäng och spelarlistor i dem.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tillåten i världar" variant="success" />
 
-## Fält
-
-| Namn | Typ | Beskrivning |
-|------|-----|-------------|
-| `gameInstanceController` | `GameInstanceController` | Komponenten som styr resultattavlan. |
-| `roundTimers` | `List<Text>` | Etiketter som visar rundans tid som `mm:ss`. |
-| `roundStatus` | `List<Text>` | Etiketter som visar texten för det aktuella matchläget. |
-| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | En post per lag, i samma ordning som i kontrollerns lista `teams`. |
-
-Varje post av typen `ScoreBoardDisplayElementsTeam` har följande fält.
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 |------|-----|-------------|
-| `playerLists` | `List<Text>` | Lagets spelarlista, med ett namn per rad. Spelare som har markerat sig som redo får prefixet `[R] `, övriga får `[_] `. |
-| `teamScore` | `List<Text>` | Lagets aktuella poäng. |
+| `gameInstanceController` | `GameInstanceController` | Den komponent av typen Game Instance Controller som uppdaterar resultattavlan. |
+| `roundTimers` | `List<Text>` | Textetiketter för rundtid i formatet `mm:ss`. |
+| `roundStatus` | `List<Text>` | Textetiketter som visar det aktuella matchläget. |
+| `teamElements` | `List<ScoreBoardDisplayElementsTeam>` | En post för varje lag, i samma ordning som i komponentens lista `teams`. |
 
-## Beteende
+Fälten nedan ingår i varje post av typen `ScoreBoardDisplayElementsTeam`.
 
-Resultattavlan sköter inga egna uppdateringar. I `Start` lägger den till sig själv i listan `ScoreBoardControllers` hos Game Instance Controller. Därefter uppdaterar Game Instance Controller etiketterna när laglistan, poängen eller matchläget ändras.
+| Namn | Typ | Beskrivning |
+|------|-----|-------------|
+| `playerLists` | `List<Text>` | Lagets spelarlista visar ett namn per rad, med prefixet `[R] ` för klarmarkerade spelare och `[_] ` för övriga. |
+| `teamScore` | `List<Text>` | Textetiketter för lagets aktuella poäng. |
 
-Statustexten hämtas från `GameInstanceController.GameStates`.
+## Uppdatering av resultattavlan [#behaviour]
+
+Resultattavlan har ingen egen logik för uppdateringar. Vid `Start` registrerar den sig i listan `ScoreBoardControllers` hos Game Instance Controller, som därefter uppdaterar textetiketterna när laglistan, poängen eller matchläget ändras.
+
+Texten som beskriver matchläget kommer från `GameInstanceController.GameStates`.
 
 | Tillstånd | Text |
 |-----------|------|
@@ -40,9 +40,9 @@ Statustexten hämtas från `GameInstanceController.GameStates`.
 | `10` | `game in progress` |
 
 :::note
-Fälten kräver den äldre UI-typen `UnityEngine.UI.Text`. Du kan därför inte tilldela TextMeshPro-etiketter.
+Fälten kräver den äldre typen för gränssnittstext, `UnityEngine.UI.Text`, vilket innebär att TextMeshPro-etiketter inte går att tilldela.
 :::
 
-## Se även
+## Vidare läsning [#related]
 
-Se [Combat System](combat-system) och [Control Point](control-point) för resten av matchens inställningar. Koden finns i `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` och `ABI.CCK.Components.GameInstanceController` i `Assembly-CSharp.dll`.
+Övriga matchinställningar beskrivs under [Combat System](combat-system) och [Control Point](control-point). Typerna `ABI.CCK.Components.ScoreBoardController`, `ABI.CCK.Components.ScoreBoardDisplayElementsTeam` och `ABI.CCK.Components.GameInstanceController` finns i `Assembly-CSharp.dll`.

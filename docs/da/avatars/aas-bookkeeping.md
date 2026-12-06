@@ -1,22 +1,22 @@
 ---
 title: "Synkronisering og profiler i AAS"
-description: "Hvilke Animator-parametre på din avatar der synkroniseres via Advanced Avatar Settings, hvordan de bruger budgettet på 3200 bit, hvordan synkroniseringslayoutet fungerer, hvordan AAS-menuen danner parameternavne, og hvad profilerne gemmer."
+description: "Synkronisering af avatarens Animator-parametre med Advanced Avatar Settings, herunder budgettet på 3200 bit, synkroniseringslayoutet, parameternavne i AAS-menuen og reglerne for lagring i profiler."
 tags: [avatars, animator, aas, sync]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "01935c2abc87"
 ---
 
-Med Advanced Avatar Settings (AAS) kan du sende værdierne fra dine egne Animator-parametre til andre spillere. Du skal slå Advanced Avatar Settings til på avataren, før dine egne parametre kan synkroniseres. De deler et budget på 3200 bit, hvor hver synkroniseret float- eller int-parameter bruger 32 bit, og hver gruppe på op til otte bool-parametre bruger 8 bit. Parametre, der ikke er plads til, forbliver lokale. Farvevælgere og joysticks i menuen kræver suffikser på parameternavnene (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), og profiler gemmer kun parametre, der hører til et menupunkt.
+Spillet sender værdierne for avatarens egne Animator-parametre til andre spillere via Advanced Avatar Settings (AAS), når indstillingen er slået til på avataren. Parametrene deler et budget på 3200 bit, hvor hver synkroniseret float- eller int-parameter optager 32 bit, og hver gruppe på op til otte bool-parametre optager 8 bit. Hvis en parameter ikke kan rummes inden for budgettet, forbliver den lokal. Farvevælgere og joysticks i AAS-menuen kræver bestemte endelser på parameternavnene (`-r`/`-g`/`-b`, `-x`/`-y`/`-z`), og en profil gemmer kun parametre, der er knyttet til et menupunkt.
 
-## Hvilke parametre synkroniseres?
+## Krav til synkronisering [#which-parameters-sync]
 
-Når avataren indlæses, kører `AvatarAnimatorManager.CreateParameterDefinition` én gang pr. Animator-parameter. En parameter kommer kun med i synkroniseringslayoutet, hvis Advanced Avatar Settings er slået til på avatarens `CVRAvatar` (`avatarUsesAdvancedSettings`), navnet er gyldigt og ikke begynder med `#`, typen er en anden end `Trigger`, parameteren hverken er en [kerneparameter](/avatars/animator-parameters/) eller styres af en animationskurve, og der stadig er plads i budgettet.
+Når spillet indlæser avataren, kalder det `AvatarAnimatorManager.CreateParameterDefinition` for hver Animator-parameter. For at en parameter kan indgå i synkroniseringslayoutet, skal Advanced Avatar Settings være slået til på avatarens `CVRAvatar` (`avatarUsesAdvancedSettings`), og parameteren skal have et gyldigt navn, der ikke begynder med `#`. Desuden skal der være plads i budgettet, og parameteren må hverken være af typen `Trigger`, være en [kerneparameter](/avatars/animator-parameters/) eller være styret af en animationskurve.
 
-AAS-menuen afgør ikke, om en parameter synkroniseres. Alle parametre på controlleren, der opfylder kravene, tæller med. Det gælder også parametre, du ikke længere bruger. Hvis du slår Advanced Avatar Settings fra på avataren, synkroniserer den ingen af dine egne parametre.
+Alle parametre på controlleren, der opfylder kravene, tæller med i budgettet, også dem, der ikke står i AAS-menuen, eller som du ikke længere bruger. Hvis Advanced Avatar Settings er slået fra på avataren, synkroniserer spillet ingen af avatarens egne parametre.
 
-## Bitbudget
+## Bitbudget [#bit-budget]
 
-`AvatarDefinitions` angiver grænserne:
+Grænserne er fastlagt i `AvatarDefinitions`.
 
 ```csharp
 public const int AAS_MAX_SYNCED_BITS = 3200;
@@ -25,59 +25,59 @@ public const int AAS_INT_BIT_USAGE = 32;
 public const int AAS_BOOL_BYTE_BIT_USAGE = 8;
 ```
 
-| Parametertype | Forbrug |
+| Parametertype | Forbrug i bit |
 | --- | --- |
 | `Float` | 32 bit |
 | `Int` | 32 bit |
-| `Bool` | 8 bit for den første bool i hver gruppe på otte, `0` for de næste syv |
-| `Trigger` | 0 (altid lokal) |
+| `Bool` | Den første bool-parameter i hver gruppe på otte optager 8 bit, og de næste syv optager `0` ekstra bit. |
+| `Trigger` | 0 bit, da parameteren altid er lokal. |
 
-Spillet tjekker parametrene én ad gangen i den rækkefølge, de står i controlleren. Hvis en parameter ville bringe forbruget over 3200 bit, springer spillet den over, og den forbliver lokal. Parametre længere nede på listen kan stadig få plads, hvis de kræver færre bit. En bool kan for eksempel bruge en ledig bit i en byte, der allerede er taget i brug. Du får ingen advarsel, når en parameter springes over, så sørg for at have lidt plads til overs.
+Spillet gennemgår parametrene enkeltvis i controllerens rækkefølge. Hvis en parameter ville bringe forbruget over 3200 bit, lader spillet den forblive lokal, men en senere parameter kan stadig komme med, hvis den kræver færre bit. En bool-parameter kan f.eks. bruge en ledig bit i en byte, der allerede er i brug. Spillet giver ingen advarsel, når det springer en parameter over, så afsæt lidt plads i budgettet.
 
-## Synkroniseringslayout
+## Synkroniseringslayout [#sync-layout]
 
-Når opsætningen er færdig, grupperer spillet de synkroniserede parametre efter type. Float-parametre kommer først, derefter int og til sidst bool. Spillet giver hver parameter et synkroniseringsindeks og pakker standardværdierne i en datapakke. Det beregner også en hashværdi ud fra navnene og typerne, så modtagerne kan tjekke, at de har dannet det samme layout ud fra avataren.
+Efter opsætningen sorterer spillet de synkroniserede parametre, så float-parametrene ligger først, fulgt af int- og til sidst bool-parametrene. Hver parameter får et synkroniseringsindeks, og spillet pakker deres standardværdier som nyttedata til AAS-synkronisering. Ud fra navnene og typerne beregner spillet en hashværdi for layoutet, så modtagerne kan kontrollere, at de har oprettet det samme layout for den samme avatar.
 
-Hver gang spillet skriver til en synkroniseret parameter på avatarbrugerens klient, opdaterer spillet datapakken og markerer posten som ændret. Klienten sender enten hele datapakken med layoutets hashværdi eller en delopdatering med kun de ændrede poster, identificeret ved deres indeks. Modtageren accepterer kun en hel datapakke, hvis layoutets hashværdi og pakkens størrelse stemmer overens med modtagerens egne. Delopdateringer anvendes post for post. Kopier af avataren på andre klienter sender aldrig ændringer tilbage.
+Hver gang spillet skriver til en synkroniseret parameter på klienten hos den spiller, der bruger avataren, opdaterer det nyttedataene og markerer den pågældende post som ændret. Klienten sender enten de fulde nyttedata sammen med layoutets hashværdi eller en delopdatering, der kun indeholder de ændrede poster med deres indeks. Modtageren accepterer kun de fulde nyttedata, hvis layoutets hashværdi og nyttedataenes størrelse stemmer med modtagerens egne værdier. Delopdateringer anvender den post for post. Kopier af avataren på andre klienter sender aldrig ændringer tilbage.
 
-:::note[Coming in public-nightly]
-Fra build 27128313 (2026-12-03) holder modtageren en anden spillers avatar inaktiv og venter med opsætningen, hvis spillerens første positur og indstillinger endnu ikke er kommet frem. Tidligere aktiverede spillet avataren og skjulte den igen. Hvis en hel datapakke ankommer undervejs, gemmer spillet den og tjekker den under opsætningen, før det melder avataren indlæst. Spillet bruger kun pakken, hvis layoutets hashværdi og pakkens størrelse stemmer overens. Spillet aktiverer avataren før opsætningen, så `Awake` og `OnEnable` på dens komponenter og scripts stadig kører, før værdierne anvendes. Spillet melder også avataren indlæst, hvis det afviste datapakken.
+:::note[Kommende ændring i public-nightly]
+Fra build 27128313 (2026-12-03) lader den modtagende klient avataren forblive inaktiv og udskyder opsætningen, mens den venter på den anden spillers første positur og indstillinger. Før aktiverede klienten avataren og skjulte den igen. Modtager klienten de fulde nyttedata i ventetiden, gemmer den dem og kontrollerer dem under opsætningen, før spillet melder avataren indlæst. Klienten anvender kun nyttedataene, hvis hashværdien for layoutet og nyttedataenes størrelse stemmer med klientens egne værdier. Da spillet aktiverer avataren før opsætningen, kører `Awake` og `OnEnable` på avatarens komponenter og scripts stadig, inden de modtagne værdier anvendes. Spillet melder også avataren indlæst, hvis klienten har afvist nyttedataene.
 :::
 
-## Menupunkter og parameternavne i AAS
+## Menupunkter og parameternavne i AAS [#aas-menu-entries-and-parameter-names]
 
-Under opsætningen læser spillet hver `CVRAdvancedSettingsEntry` og bruger dens `machineName` til at registrere navnene på de Animator-parametre, menupunktet styrer.
+Under opsætningen læser spillet hver `CVRAdvancedSettingsEntry` og registrerer ud fra dens `machineName`, hvilke Animator-parametre menupunktet styrer.
 
-| Menupunktets type | Animator-parametre |
+| Type af menupunkt | Navne på Animator-parametre |
 | --- | --- |
 | `MaterialColor` | `<machineName>-r`, `<machineName>-g`, `<machineName>-b` |
 | `Joystick3D`, `InputVector3` | `<machineName>-x`, `<machineName>-y`, `<machineName>-z` |
 | `Joystick2D`, `InputVector2` | `<machineName>-x`, `<machineName>-y` |
-| Alle andre (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
+| Øvrige typer (`Slider`, `Dropdown`, `Toggle`, ...) | `<machineName>` |
 
-En farvevælger, der hedder `HairColor`, kræver derfor float-parametrene `HairColor-r`, `HairColor-g` og `HairColor-b` på controlleren. Farvevælgeren skriver ingen værdier til en enkelt parameter med navnet `HairColor`.
+En farvevælger med navnet `HairColor` skal derfor have float-parametrene `HairColor-r`, `HairColor-g` og `HairColor-b` på controlleren, fordi den skriver en værdi til hver farvekanal. En enkelt parameter med navnet `HairColor` modtager ingen værdi fra farvevælgeren.
 
-Spillet markerer en parameter som `IsAAS`, når et menupunkt henviser til den. Den markering er et krav for at kunne gemme parameteren i en profil.
+Spillet markerer en parameter som `IsAAS`, hvis et menupunkt henviser til den, så parameteren kan komme i betragtning til lagring i en profil.
 
-## Profiler
+## Profiler [#profiles]
 
-`GetAdditionalSettingsCurrent()` samler alle parametre, hvor `CanSaveToProfile` er sand:
+`GetAdditionalSettingsCurrent()` samler alle parametre, hvor `CanSaveToProfile` har værdien sand.
 
 ```csharp
 public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 ```
 
-Profiler gemmer kun gyldige parametre, der hører til et menupunkt i AAS, hverken er kerneparametre eller styres af en animationskurve. En parameter, du kun styrer med scripts, drivere eller OSC, synkroniseres stadig, hvis den passer ind i budgettet. Den bliver aldrig gemt i en profil.
+En profil gemmer kun gyldige parametre, der er knyttet til et menupunkt i AAS, og som hverken er kerneparametre eller styres af en animationskurve. Hvis du kun styrer en parameter via scripts, Animator-drivere eller OSC, kan spillet stadig synkronisere den, hvis der er plads i budgettet, men den gemmes aldrig i en profil.
 
-Når du indlæser en profil, kalder `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` for hver gemt værdi og giver menuen besked med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` anvender avatarens standardværdier på samme måde.
+Når en profil indlæses, bruger `ApplyAdvancedSettingsFileProfile(values)` metoden `SetParameter` til at indstille hver af de gemte værdier og opdaterer menuen med `SendAdvancedAvatarUpdate(name, value, markChange: false)`. Metoden `ApplyDefaultAASProfile()` gør det samme med avatarens standardværdier.
 
-## Undersøg en avatar
+## Opslag i avatarens synkroniseringslayout [#inspecting-an-avatar]
 
-Hvis du skriver et værktøj eller et mod, kan du læse to skrivebeskyttede værdier fra `AvatarAnimatorManager`:
+Til brug i værktøjer og mods stiller `AvatarAnimatorManager` to skrivebeskyttede værdier til rådighed.
 
 | Egenskab | Betydning |
 | --- | --- |
-| `SyncedParameterCount` | Antal parametre i synkroniseringslayoutet. |
-| `AasLayoutHash` | Hashværdien for synkroniseringslayoutet. To klienter med samme avatar bør få samme værdi. |
+| `SyncedParameterCount` | Det samlede antal parametre i synkroniseringslayoutet. |
+| `AasLayoutHash` | Synkroniseringslayoutets hashværdi, som bør være ens på to klienter med samme avatar. |
 
-I tidligere builds kunne du læse tællere for hver type (`AASBitUsage`, `AASSyncedFloatCount` og lignende) og ét fælles flag for ændringer. De er fjernet.
+Tidligere builds havde tællere pr. type (`AASBitUsage`, `AASSyncedFloatCount` og lignende) og et fælles ændringsflag, som nu er fjernet.

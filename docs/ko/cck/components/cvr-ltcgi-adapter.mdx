@@ -1,93 +1,93 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "LTCGI(선형 변환 코사인 전역 조명)를 ChilloutVR 월드에 적용하고 런타임에 제어할 수 있게 합니다."
+description: "ChilloutVR 월드에 LTCGI(선형 변환 코사인 기반 전역 조명)를 적용하고 게임 실행 중에 제어할 수 있도록 합니다."
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
 sourceHash: "8c671df73324"
 ---
 
-화면이나 동영상 플레이어를 [LTCGI](https://ltcgi.dev/) 면광원으로 쓰려면 월드에 CVR LTCGI Adapter를 추가하세요. 빌드할 때 CCK가 LTCGI Controller의 데이터를 어댑터에 복사하고, 게임은 그 복사본으로 LTCGI 런타임을 재구성합니다.
+월드에서 화면이나 동영상 플레이어를 [LTCGI](https://ltcgi.dev/) 면광원으로 사용하려면 CVR LTCGI Adapter를 추가합니다. 월드를 빌드할 때 CCK가 LTCGI Controller의 데이터를 어댑터에 복사해 두면, 게임이 그 데이터로 LTCGI 런타임을 다시 구성합니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="월드에서 사용 가능" variant="success" />
 
-:::caution[Use the compatible LTCGI fork]
-CCK 에디터는 LTCGI 포크(`https://github.com/kafeijao/ltcgi/`)를 참조하며 Inspector의 설치 버튼도 이 포크를 사용합니다. 릴리스는 [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest)에서 받을 수 있습니다.
+:::caution[호환되는 LTCGI 포크]
+CCK 에디터는 원본 패키지 대신 LTCGI 포크(`https://github.com/kafeijao/ltcgi/`)를 참조하므로 Inspector의 설치 버튼으로도 이 포크가 설치됩니다. 릴리스는 [포크의 최신 릴리스 페이지](https://github.com/kafeijao/ltcgi/releases/latest)에서 받을 수 있습니다.
 :::
 
-## 설정
+## 초기 설정 [#setup]
 
-Inspector에 단계별 안내가 표시됩니다.
+Inspector에서 각 단계에 필요한 조작을 안내합니다.
 
-1. 아무 GameObject에 **ChilloutVR/CVR LTCGI Adapter**를 추가하세요. 프로젝트에 LTCGI가 없으면 Inspector의 **Missing LTCGI** 섹션에 LTCGI를 찾을 수 없다는 오류가 표시됩니다.
-2. 아직 패키지가 설치되어 있지 않다면 **Import LTCGI via UPM**을 눌러 설치하세요. 패키지 이름은 `at.pimaker.ltcgi`입니다. git이 설치되어 있지 않은 경우처럼 설치에 실패하면 **Download Unity 2021 LTCGI UnityPackage**로 패키지를 받아 직접 임포트하세요. **Open LTCGI Repo**를 누르면 포크의 저장소가 열립니다.
-3. LTCGI 설치가 끝나면 Inspector에 씬에 LTCGI Controller가 없다는 경고가 표시됩니다.
-4. **Create LTCGI Controller**를 눌러 같은 GameObject에 컨트롤러를 추가하세요. `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`을 사용합니다.
-5. 동영상 플레이어의 텍스처를 지정하는 등 평소와 같이 LTCGI Controller를 설정하세요.
+1. 씬의 게임 오브젝트 하나에 **ChilloutVR/CVR LTCGI Adapter**를 추가합니다. 프로젝트에 LTCGI가 아직 없으면 Inspector의 **Missing LTCGI** 섹션에 LTCGI를 찾을 수 없다는 오류가 표시됩니다.
+2. 패키지가 없다면 **Import LTCGI via UPM**을 눌러 `at.pimaker.ltcgi`를 설치합니다. 예를 들어 Git이 없어 설치에 실패하면 **Download Unity 2021 LTCGI UnityPackage**로 패키지를 내려받아 직접 임포트합니다. **Open LTCGI Repo**를 누르면 포크의 저장소가 열립니다.
+3. 설치가 끝나면 Inspector에서 현재 씬에 LTCGI Controller가 없다는 경고를 확인합니다.
+4. **Create LTCGI Controller**를 눌러 같은 게임 오브젝트에 LTCGI Controller를 추가합니다. 이때 `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab`이 사용됩니다.
+5. 동영상 플레이어의 텍스처를 지정하는 등 일반적인 방법으로 LTCGI Controller를 설정합니다.
 
-씬마다 어댑터를 하나만 두세요. 두 번째 어댑터를 추가하면 새 어댑터를 삭제하고 기존 어댑터를 강조 표시할 수 있는 대화 상자가 뜹니다. 빌드할 때도 두 개 이상 발견하면 경고가 표시됩니다.
+어댑터는 씬마다 하나만 둡니다. 두 번째 어댑터를 추가하면 새로 추가한 어댑터를 삭제하고 기존 어댑터를 강조 표시할 수 있는 대화 상자가 열리며, 빌드 중에도 어댑터가 둘 이상이면 경고가 표시됩니다.
 
-## 빌드 단계
+## 빌드 단계 [#build-step]
 
-CCK 4.0.3-Preview.2-WASM부터 월드 빌드 프로세서인 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`가 월드를 빌드할 때마다 어댑터의 데이터를 채웁니다. Play Mode 테스트 빌드는 제외됩니다. CCK 4.0.2 Preview.3-Wasm.44에도 어댑터의 에디터 코드에 이 단계가 있었지만 호출하는 곳이 없었습니다. 해당 버전으로 업로드한 월드에서 LTCGI가 켜지지 않으면 CCK를 업데이트하고 다시 빌드하세요.
+CCK 4.0.3-Preview.2-WASM부터 월드 빌드 프로세서 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`가 Play Mode 테스트 빌드를 제외한 모든 월드 빌드에서 어댑터에 데이터를 기록합니다. CCK 4.0.2 Preview.3-Wasm.44에도 어댑터의 에디터 코드에 이 단계가 있었지만 실제로 호출되는 곳이 없었으므로, 해당 버전으로 업로드한 월드에서 LTCGI가 켜지지 않으면 CCK를 업데이트한 뒤 다시 빌드합니다.
 
-이 단계는 `LTCGI_INCLUDED` 심벌이 정의되어 있고 씬에 LTCGI Controller가 있을 때만 실행됩니다. LTCGI 머티리얼을 업데이트하고 컨트롤러의 `PrecomputeOnBuild`가 켜져 있으면 LOD 텍스처 배열을 만듭니다. 컨트롤러와 같은 GameObject에 `LTCGI_UdonAdapter`가 있어야 합니다. 없으면 LTCGI가 작동하지 않는다는 경고를 로그에 남기고 중단합니다. 조건을 충족하면 씬의 첫 번째 CVR LTCGI Adapter를 사용합니다. 하나도 없으면 `LTCGI_UdonAdapter`와 같은 GameObject에 추가합니다. 그런 다음 `version`을 `V1`으로 설정하고 `serializedDataV1`에 데이터를 복사한 뒤 패키지 버전을 기록합니다.
+이 단계는 `LTCGI_INCLUDED`가 정의되어 있고 씬에 LTCGI Controller가 있을 때만 실행됩니다. 빌드 프로세서는 LTCGI 머티리얼을 갱신하고, 컨트롤러의 `PrecomputeOnBuild`가 켜져 있으면 LOD 텍스처 배열도 생성합니다. 컨트롤러와 같은 게임 오브젝트에 `LTCGI_UdonAdapter`가 없으면 LTCGI가 작동하지 않는다는 경고를 로그에 남기고 처리를 중단합니다. 조건을 충족하면 씬의 첫 번째 CVR LTCGI Adapter를 사용하되, 씬에 어댑터가 없으면 `LTCGI_UdonAdapter`와 같은 게임 오브젝트에 추가합니다. 그런 다음 `version`을 `V1`로 설정하고 `serializedDataV1`에 데이터를 복사한 뒤 패키지 버전을 기록합니다.
 
-## 필드
+## 필드 [#fields]
 
-이 필드는 빌드 단계에서 자동으로 채우므로 직접 편집할 필요가 없습니다.
+빌드 프로세서가 아래 필드를 채우므로 직접 입력할 필요가 없습니다.
 
 | 이름 | 타입 | 설명 |
 |------|------|------|
-| `version` | `Versions` | 데이터 구조의 버전입니다. 빌드 단계에서 `V1`(1)로 설정할 때까지는 `Invalid`(0)입니다. |
-| `ltgciVersion` | `string` | 설치된 `at.pimaker.ltcgi` 패키지 버전입니다. 빌드할 때 기록합니다. |
-| `serializedDataV1` | `DataV1` | LTCGI Controller의 런타임 입력값을 복사한 데이터입니다. |
+| `version` | `Versions` | 데이터 구조의 버전으로, 빌드 프로세서가 `V1`(1)로 설정하기 전에는 `Invalid`(0)입니다. |
+| `ltgciVersion` | `string` | 빌드할 때 기록한 `at.pimaker.ltcgi` 패키지의 설치 버전입니다. |
+| `serializedDataV1` | `DataV1` | LTCGI Controller가 런타임에 사용할 입력값의 복사본입니다. |
 
-`DataV1`에는 런타임에 LTCGI가 쓰는 데이터가 모두 들어 있습니다. LTCGI를 사용하도록 설정한 Renderer, 기본 라이트맵과 Renderer별 라이트맵 및 각각의 ST 벡터, 아바타 및 Renderer 마스크, 라이트맵 배율, 화면의 GameObject와 Transform, 화면 개수(전체, 마스킹된 화면, 아바타에 대해 마스킹된 화면, 동적 화면), LUT 텍스처 두 개, LOD 텍스처와 정적 LOD 텍스처 배열 네 개, 화면 버텍스 배열 네 개, 추가 데이터, 정적 유니폼 텍스처, 블러에 쓰는 `CustomRenderTexture` 입력을 담습니다.
+`DataV1`에는 LTCGI 런타임에 필요한 데이터가 모두 들어 있습니다. LTCGI가 적용되는 Renderer 목록, 기본 라이트맵과 Renderer별 라이트맵, 각 라이트맵의 ST 벡터, 아바타와 Renderer의 마스크, 라이트맵 배율을 담습니다. 화면 데이터에는 각 화면의 게임 오브젝트와 Transform, 분류별 화면 수(전체, 마스킹된 화면, 아바타에 대해 마스킹된 화면, 동적 화면), 화면 버텍스 배열 네 개가 포함됩니다. 이 밖에도 LUT 텍스처 두 개, LOD 텍스처와 정적 LOD 텍스처 배열 네 개, 추가 데이터, 정적 유니폼 텍스처, 블러 처리에 쓰는 `CustomRenderTexture` 입력이 들어 있습니다.
 
-## 런타임
+## 런타임 [#runtime]
 
-월드가 로드되면 게임이 `version`을 확인합니다. `V1`이면 같은 GameObject에 LTCGI 런타임 컴포넌트를 추가하고 `serializedDataV1`에서 데이터를 채웁니다. 그 외 버전이면 로그에 경고를 남기고 어댑터를 제거합니다.
+게임은 월드를 로드할 때 `version`을 확인해 `V1`이면 같은 게임 오브젝트에 LTCGI 런타임 컴포넌트를 추가하고 `serializedDataV1`의 데이터로 채웁니다. 버전이 다르면 로그에 경고를 남긴 뒤 어댑터를 제거합니다.
 
-UI 버튼이나 [CVR Interactable](cvr-interactable)의 UnityEvent에서 호출할 수 있는 공개 메서드가 두 개 있습니다. 두 메서드 모두 필요할 때만 사용하면 됩니다. 호출하지 않아도 LTCGI는 작동합니다.
+UI 버튼이나 [CVR Interactable](cvr-interactable)의 UnityEvent에서 아래 두 공개 메서드를 호출할 수 있습니다. LTCGI는 두 메서드를 호출하지 않아도 동작하므로 필요에 따라 사용합니다.
 
 | 메서드 | 설명 |
 |--------|------|
-| `SetGlobalState(bool state)` | LTCGI를 전역으로 켜거나 끕니다. 성능을 최대한 확보하려면 끌 때 머티리얼도 LTCGI가 비활성화된 것으로 교체하세요. |
-| `SetVideoTexture(Texture texture)` | 실시간 동영상 텍스처 입력을 바꿉니다. 처리 비용이 큰 편이므로 소스가 바뀔 때만 호출하세요. |
+| `SetGlobalState(bool state)` | LTCGI를 전역에서 켜거나 끕니다. 성능을 최대한 높이려면 LTCGI를 끌 때 머티리얼도 LTCGI가 비활성화된 것으로 교체합니다. |
+| `SetVideoTexture(Texture texture)` | 실시간 동영상 입력에 쓰는 텍스처를 바꿉니다. 처리 비용이 큰 편이므로 입력 소스가 바뀔 때만 호출합니다. |
 
-LTCGI가 설치된 에디터에서는 두 메서드 모두 호출을 씬의 LTCGI Controller로 전달하므로 Play Mode에서 시험할 수 있습니다.
+에디터에 LTCGI가 설치되어 있으면 두 메서드의 호출이 씬의 LTCGI Controller로 전달되므로 Play Mode에서 동작을 확인할 수 있습니다.
 
-## 아바타에서 LTCGI 사용
+## 아바타의 LTCGI 설정 [#ltcgi-on-avatars]
 
-Poiyomi처럼 LTCGI를 지원하는 셰이더 중에는 프로젝트에 LTCGI 패키지를 설치해야 옵션이 표시되는 것이 있습니다. LTCGI는 성능에 눈에 띄는 영향을 주므로 플레이어가 아바타에서 LTCGI를 끌 수 있도록 토글을 제공하세요.
+Poiyomi를 비롯한 일부 셰이더는 LTCGI를 지원하지만 프로젝트에 LTCGI 패키지가 설치되어 있어야 관련 옵션이 표시됩니다. LTCGI를 사용하면 성능이 눈에 띄게 떨어지므로 플레이어가 아바타의 LTCGI를 끌 수 있도록 토글을 추가합니다.
 
-## LTCGI 패키지 제거
+## LTCGI 패키지 제거 [#removing-the-ltcgi-package]
 
-1. **Window > Package Manager**를 열고 LTCGI 패키지를 선택한 다음 **Remove**를 누르세요.
-2. 제거 후 컴파일 오류가 나면 **Edit > Project Settings > Player**를 열고 **Scripting Define Symbols**에서 `LTCGI_INCLUDED`를 지우세요.
+1. **Window > Package Manager**를 열어 LTCGI 패키지를 선택한 뒤 **Remove**를 누릅니다.
+2. 패키지를 제거한 뒤 컴파일 오류가 발생하면 **Edit > Project Settings > Player**를 열어 **Scripting Define Symbols**에서 `LTCGI_INCLUDED`를 삭제합니다.
 
-## 문제 해결
+## 문제 해결 [#troubleshooting]
 
-### 호환되지 않는 LTCGI 패키지
+### LTCGI 패키지에서 CS0117 컴파일 오류가 발생합니까? [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-설치된 LTCGI 버전이 CCK에서 요구하는 버전과 다릅니다. Package Manager에서 제거하고 포크의 호환 릴리스를 설치하세요.
+설치한 LTCGI 버전이 CCK와 호환되지 않을 때 발생하는 오류입니다. Package Manager에서 기존 패키지를 제거한 뒤 호환되는 포크 릴리스를 설치합니다.
 
-### 손상되었거나 불완전한 설치
+### LTCGI 어댑터 타입을 찾을 수 없다는 오류가 발생합니까? [#broken-or-incomplete-installation]
 
 ```text
 CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-`LTCGI_INCLUDED` 심벌은 정의되어 있지만 패키지가 없습니다. LTCGI를 설치하거나 위의 절차에 따라 완전히 제거하세요.
+`LTCGI_INCLUDED`는 정의되어 있지만 패키지가 없을 때 발생하는 오류입니다. LTCGI를 설치하거나 위의 제거 절차에 따라 남은 설정까지 지웁니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Video Player](cvr-video-player)도 참고하세요.
+관련 렌더링 컴포넌트는 [CVR Mirror](cvr-mirror), [CVR Global Shader Updater](cvr-global-shader-updater), [CVR Video Player](cvr-video-player) 문서에서 다룹니다.
 
-## 소스
+## 소스 [#source]
 
-`Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRLTCGIAdapter`, `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime`입니다. `ABI.CCK.Components` 네임스페이스의 에디터 코드와 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`는 `Assembly-CSharp-Editor.dll`에 있습니다.
+`Assembly-CSharp.dll`에는 어댑터 타입 `ABI.CCK.Components.CVRLTCGIAdapter`와 런타임 타입 `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime`이 있습니다. `ABI.CCK.Components` 네임스페이스의 에디터 코드와 빌드 프로세서 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Driver"
-description: "1 つの AudioSource で複数のオーディオクリップを切り替え、切り替えたクリップをその場で再生できます。"
+description: "1 つの Audio Source で複数のオーディオクリップを切り替え、切り替えと同時に再生できます。"
 source: "ABI.CCK.Components.CVRAudioDriver (Assembly-CSharp.dll)"
 sourceHash: "f4a45163300c"
 ---
 
-CVR Audio Driver は、1 つの [AudioSource](https://docs.unity3d.com/ScriptReference/AudioSource.html) で再生するクリップをリストから切り替えるコンポーネントです。同じ場所から同じオーディオ設定で複数のクリップを再生したいときに使います。インデックスをアニメーションで変えるか、アニメーションイベント、インタラクション用のコンポーネント、Lua からメソッドを呼び出してクリップを選びます。
+CVR Audio Driver を使うと、1 つの [Audio Source](https://docs.unity3d.com/ScriptReference/AudioSource.html) でリスト内のオーディオクリップを切り替えられるため、複数のクリップを同じ位置から同じ設定で再生できます。再生するクリップは、インデックスをアニメーションで変更するか、アニメーションイベント、インタラクション用のコンポーネント、Lua のいずれかからメソッドを呼び出して選択します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------|------|---------|-------------|
@@ -18,9 +18,9 @@ CVR Audio Driver は、1 つの [AudioSource](https://docs.unity3d.com/ScriptRef
 | `selectedAudioClip` | `int` | `0` | 選択中のクリップのインデックスです。アニメーションで値が変わると、`OnDidApplyAnimationProperties`（エディターでは `OnValidate` でも）で変更を検出し、クリップを切り替えます。 |
 | `playOnSwitch` | `bool` | `true` | 選択が変わったら、新しいクリップをすぐに再生します。 |
 
-## メソッド
+## メソッド [#methods]
 
-Lua からは `CVR.CCK` モジュールを通じて `PlaySound`、`PlayNext`、`PlayPrev`、`SelectRandomSound` を呼び出せます。
+Lua では、`CVR.CCK` モジュールから `PlaySound`、`PlayNext`、`PlayPrev`、`SelectRandomSound` を利用できます。
 
 | メソッド | 説明 |
 |--------|-------------|
@@ -31,14 +31,14 @@ Lua からは `CVR.CCK` モジュールを通じて `PlaySound`、`PlayNext`、`
 | `SelectRandomSound()` | クリップをランダムに選択します。`playOnSwitch` がオンなら再生します。 |
 | `SetAudioClip(int index)` | クリップの選択だけを行います。インデックスが範囲外の場合や、クリップまたは AudioSource が未設定の場合は `false` を返します。Lua からは呼び出せません。 |
 
-## アニメーションイベント
+## アニメーションイベント [#animation-events]
 
-[AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) の呼び出し先には、`AnimEventPlaySound`、`AnimEventPlayNext`、`AnimEventPlayPrev`、`AnimEventSelectRandomSound` を使ってください。ゲーム側には `AnimEventSetAudioClip` も残っていますが、`[Obsolete]` が付いており、CCK では公開されていません。従来のコンテンツとの互換性を保つためのメソッドです。
+[AnimationEvent](https://docs.unity3d.com/ScriptReference/AnimationEvent.html) から呼び出すメソッドには、操作に応じて `AnimEventPlaySound`、`AnimEventPlayNext`、`AnimEventPlayPrev`、`AnimEventSelectRandomSound` を指定します。ゲーム側の `AnimEventSetAudioClip` には `[Obsolete]` が付いており、既存のコンテンツとの互換性のためだけに残されているため、現在の CCK では公開されていません。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Audio Material Parser](cvr-audio-material-parser) と [CVR Particle Sound](cvr-particle-sound) を参照してください。
+音声に関するほかのコンポーネントとして、[CVR Audio Material Parser](cvr-audio-material-parser) と [CVR Particle Sound](cvr-particle-sound) も参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioDriver` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAudioDriver` にあります。

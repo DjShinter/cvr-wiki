@@ -1,16 +1,16 @@
 ---
 title: إعادة توصيل أحداث Unity
-description: كيف يعيد CCK أثناء البناء كتابة المستمعين الدائمين لأحداث Unity كي تستدعي أزرار الواجهة وخيارات التبديل والمنزلقات دوال مكوّنات تشغيل WASM.
+description: آلية تعديل الاستدعاءات الدائمة لأحداث Unity عند البناء باستخدام CCK، بحيث تستدعي الأزرار وخيارات التبديل والمنزلقات دوال مكوّنات تشغيل WASM.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-عندما تربط زرًا بنص برمجي في Inspector، يحفظ `UnityEvent` هذا الربط على هيئة «استدعاء دائم». وتُستخدم هذه الآلية في `Button.onClick` و`Slider.onValueChanged` ومشغّلات الأحداث في CCK وغيرها. يتألّف الاستدعاء الدائم من بيانات محفوظة بالتسلسل تشير إلى كائن معيّن من نوع `Object` وإلى اسم الدالة. ولأن CCK يستبدل كل `WasmBehaviour` أثناء البناء، فإنه يعيد أيضًا كتابة كل استدعاء دائم يستهدفه. يصبح الهدف هو مكوّن `WasmRuntimeBehaviour` البديل، وتحلّ محلّ الدالة إحدى دوال التمرير التي تستدعي دوال WASM بالاسم.
+عند ربط زر بنص برمجي في لوحة Inspector، يسجّل `UnityEvent` هذا الربط على هيئة استدعاء دائم، وهي الآلية التي تعتمد عليها أحداث مثل `Button.onClick` و`Slider.onValueChanged` ومشغّلات CCK. وتحدّد بيانات الاستدعاء بعد تسلسلها الكائن المستهدف من نوع `Object` واسم الدالة. ولأن CCK يستبدل كل مكوّن `WasmBehaviour` أثناء البناء، فإنه يعدّل كل استدعاء دائم يستهدفه، فيصبح مكوّن `WasmRuntimeBehaviour` البديل هو الهدف، ويجري الاستدعاء عبر إحدى دوال التمرير المحدّدة سلفًا، وهي تستدعي الدالة المقصودة داخل WASM باسمها.
 
-## جدول إعادة التوصيل
+## جدول إعادة التوصيل [#the-rewrite-map]
 
-يعتمد معالج البناء على `WasmBuildProcessor.RewireMap` لإعادة التوصيل وفق الجدول الآتي.
+يستند معالج البناء إلى `WasmBuildProcessor.RewireMap` في إعادة التوصيل وفق الجدول الآتي.
 
 | نوع الوسيط الأصلي (`m_Mode`) | دالة الضبط | دالة الإطلاق | حقل الوسيط المحفوظ بالتسلسل |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ sourceHash: "7343b063ca07"
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-تأتي قيم `m_Mode` من تعداد Unity المسمّى `PersistentListenerMode`.
+يعرّف Unity قيم `m_Mode` في التعداد `PersistentListenerMode`.
 
 | القيمة | الاسم | الإجراء |
 | --- | --- | --- |
@@ -32,30 +32,30 @@ sourceHash: "7343b063ca07"
 | 5 | String | `set__InternalEventStringArg` ثم `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` ثم `TriggerScriptEventBool`. |
 
-## كيف يُنفّذ الاستدعاءان
+## تسلسل الاستدعاءين [#the-two-call-pattern]
 
-في كل وضع يمرّر وسيطًا، يستبدل معالج البناء الاستدعاء الواحد المحفوظ بالتسلسل باستدعاءين متتاليين.
+يفكّك معالج البناء الاستدعاء المسجّل في بيانات التسلسل إلى استدعاءين متتاليين كلّما تضمّن الوضع وسيطًا.
 
-1. تحفظ دالة الضبط `set__InternalEventXxxArg(value)` الوسيط في مكوّن التشغيل، سواء كانت قيمته ثابتة أو يمرّرها الحدث.
-2. تمرّر دالة الإطلاق `TriggerScriptEventXxx("MethodName")` الاستدعاء إلى البيئة الضيفة، حيث تُقرأ قيمة الوسيط المحفوظة وتُستدعى الدالة المقصودة.
+1. تضع دالة الضبط `set__InternalEventXxxArg(value)` قيمة الوسيط في مكوّن التشغيل، سواء أكانت قيمة ثابتة أم قيمة يمرّرها الحدث.
+2. توجّه دالة الإطلاق `TriggerScriptEventXxx("MethodName")` الاستدعاء إلى البيئة الضيفة، فتسترجع البيئة قيمة الوسيط وتستدعي بها الدالة المقصودة.
 
-يحدّد وضع استدعاء دالة الضبط نوع الوسيط الأصلي بقيمة من 2 إلى 6. أما دالة الإطلاق فتُستدعى دائمًا بالوضع `5` (String)، لأن الوسيط المحفوظ بالتسلسل لهذا الاستدعاء هو اسم الدالة كسلسلة نصية.
+يحمل استدعاء دالة الضبط قيمة وضع من 2 إلى 6 تدلّ على نوع الوسيط الأصلي، في حين يُسجَّل استدعاء دالة الإطلاق دائمًا بالوضع `5` (String) لأن وسيطه في بيانات التسلسل هو اسم الدالة في صورة سلسلة نصية.
 
-## الوسائط الثابتة والوسائط التي يمرّرها الحدث
+## الوسائط الثابتة والوسائط التي يمرّرها الحدث [#hardcoded-vs-event-defined-arguments]
 
-تُحفَظ القيمة الثابتة ضمن بيانات الاستدعاء الدائم. يحدث ذلك مثلًا عندما تكتب `42` في Inspector لحدث يأخذ عددًا صحيحًا. في هذه الحالة تكون `isHardcoded = true` وتتلقّى دالة الضبط القيمة المحفوظة نفسها.
+يدخل الوسيط الثابت في بيانات تسلسل الاستدعاء الدائم، كما عند إدخال القيمة `42` في لوحة Inspector لحدث يقبل عددًا صحيحًا. وفي هذه الحالة تكون `isHardcoded = true`، فتتلقّى دالة الضبط القيمة نفسها من بيانات الاستدعاء.
 
-وقد تأتي قيمة الوسيط من الحدث عند إطلاقه وقت التشغيل، مثل القيمة الحالية التي يمرّرها `Slider.onValueChanged(float)`. عندئذ تكون `isHardcoded = false`، ويُصفّر حقل وسيط دالة الضبط أثناء البناء، ثم يُملأ عند التشغيل.
+وقد يحدّد الحدث قيمة الوسيط عند إطلاقه وقت التشغيل، كما يمرّر `Slider.onValueChanged(float)` القيمة الحالية للمنزلق. عندئذ تكون `isHardcoded = false`، فيصفّر معالج البناء حقل وسيط دالة الضبط وتتولّى بيئة التشغيل ملأه بالقيمة.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-يُضبط هذا الحقل في كل استدعاء يُعاد توصيله على `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`، وهو اسم نوع مكوّن التشغيل لدى المضيف مؤهّلًا باسم التجميعة. يستخدمه Unity للعثور على الدالة بالاستبطان وقت التشغيل، حتى بعد زوال MonoScript الأصلي.
+يضع معالج البناء في هذا الحقل، لكل استدعاء يُعاد توصيله، الاسم الكامل لنوع مكوّن التشغيل لدى المضيف متبوعًا باسم التجميعة، أي `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`. وبذلك يتعرّف Unity على الدالة بالاستبطان وقت التشغيل، حتى بعد إزالة MonoScript الأصلي.
 
-## السمة `[ExternallyVisible]` مطلوبة
+## اشتراط السمة `[ExternallyVisible]` [#externallyvisible-is-required]
 
-تجعل السمة `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) الدالة قابلة للاستدعاء من خارج وحدة WASM، فيستطيع المضيف استدعاءها عبر `TriggerScriptEvent(methodName)`. ومنذ Preview.11-WASM، هذه هي الطريقة الوحيدة التي يستطيع بها المضيف استدعاء دالة باسمها.
+تحدّد السمة `WasmScripting.ExternallyVisibleAttribute` الدوال التي يمكن استدعاؤها من خارج وحدة WASM. ومنذ Preview.11-WASM، يقتصر استدعاء المضيف للدوال بأسمائها على الدوال التي تحمل السمة `WasmScripting.ExternallyVisibleAttribute`، ويمرّ الاستدعاء عبر `TriggerScriptEvent(methodName)`.
 
-لذلك عرّف كل دالة تربطها بمستمع دائم لـ UnityEvent على أنها `public` وأضف إليها `[ExternallyVisible]`. ينطبق ذلك على Button.onClick وToggle.onValueChanged وSlider.onValueChanged وأحداث الحركة وCVRInteractable وغيرها.
+لذلك يجب أن تكون كل دالة مرتبطة بمستمع دائم في UnityEvent مصرّحًا بها على أنها `public` وأن تحمل السمة `[ExternallyVisible]`، سواء كان الربط عبر Button.onClick أو Toggle.onValueChanged أو Slider.onValueChanged أو أحد أحداث الحركة أو CVRInteractable، أو ما شابه ذلك.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +67,23 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### الدوال التي تحتاج إلى السمة
+### الدوال التي تحتاج إلى السمة [#what-needs-the-attribute]
 
-تحتاج إليها كل دالة يشير إليها مستمع دائم لـ UnityEvent، حتى لو كان الاستدعاء بلا وسائط (`UnityEngine.UI.Button.onClick`). وينطبق ذلك أيضًا على كل دالة يستدعيها المضيف باسمها، مثل الدوال التي يستدعيها `CVRInteractable`، وأحداث `CVRPointer` التي تمرّ عبر `TriggerScriptEvent`، والاستدعاءات الراجعة لأحداث الحركة.
+تلزم السمة للدوال التي يشير إليها مستمع دائم في UnityEvent حتى عندما لا يمرّر المستمع أي وسيط، كما في `UnityEngine.UI.Button.onClick`. وتلزم كذلك لكل دالة يستدعيها المضيف باسمها، بما في ذلك استدعاءات `CVRInteractable` ومعالجات أحداث `CVRPointer` الموجّهة عبر `TriggerScriptEvent` والاستدعاءات الراجعة لأحداث الحركة.
 
-### الدوال التي لا تحتاج إلى السمة
+### الدوال التي لا تحتاج إلى السمة [#what-doesnt]
 
-يمكنك تعريف دوال دورة حياة Unity (`Start` و`Update` و`LateUpdate` و`FixedUpdate` و`OnEnable` و`OnDisable` و`OnDestroy` ومجموعتَي `OnTrigger*` و`OnCollision*`) من دون السمة، لأن `WasmBuildProcessor.ScanForUnityEvents` يبحث عن دوال تطابق أسماء قيم التعداد. أما أحداث اللعبة (`OnPlayerJoined` و`OnPlayerLeft` و`OnPlayerRespawned` و`OnPropSpawned/Despawned` و`OnPlayerTriggerEnter/Stay/Exit` و`OnPlayerCollisionEnter/Stay/Exit` و`OnPropTrigger*` و`OnPropCollision*` و`OnPortalCreated/Destroyed` و`OnInstanceOwnerChange` و`OnInputReady` و`OnWorldPermissionsChanged`) فتكتشفها `ScanForGameEvents` بالطريقة نفسها. يُكتشف `OnInstanceOwnerChange` مثل بقية الأحداث، لكن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا في بنية اللعبة الحالية. اتّبع الطريقة الموضّحة في [الاتصال عبر الشبكة](networking.md#authority-patterns) لتحديد صاحب سلطة التحكّم.
+تعمل دوال دورة حياة Unity من دون السمة، ومنها `Start` و`Update` و`LateUpdate` و`FixedUpdate` و`OnEnable` و`OnDisable` و`OnDestroy` ومجموعتا `OnTrigger*` و`OnCollision*`، لأن `WasmBuildProcessor.ScanForUnityEvents` يكشف عنها بمطابقة أسمائها مع أسماء قيم التعداد. ويجري الكشف بالطريقة نفسها عن معالجات أحداث اللعبة `OnPlayerJoined` و`OnPlayerLeft` و`OnPlayerRespawned` و`OnPropSpawned/Despawned` و`OnPlayerTriggerEnter/Stay/Exit` و`OnPlayerCollisionEnter/Stay/Exit` و`OnPropTrigger*` و`OnPropCollision*` و`OnPortalCreated/Destroyed` و`OnInstanceOwnerChange` و`OnInputReady` و`OnWorldPermissionsChanged` عبر `ScanForGameEvents`. يُكتشف معالج `OnInstanceOwnerChange` مثل بقية المعالجات، لكن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا في النسخة الحالية من اللعبة، فلا يصلح مالك الجلسة أساسًا لتحديد صاحب سلطة التحكّم. وترد الطريقة التي تعمل في صفحة [الاتصال عبر الشبكة](networking.md#authority-patterns).
 
-يمكنك أيضًا الاشتراك عبر المفوّضات من دون السمة، كما في `Networking.OnReceiveMessage += HandleMessage`، لأن المضيف يستدعي الدالة عبر مؤشّر المفوّض من دون البحث عنها في موزّع الاستدعاءات. وينطبق ذلك على الاستدعاءات المباشرة بين مكوّنات التشغيل في الآلة الافتراضية نفسها (`other.RunMethod()`)، فهي استدعاءات C# عادية تبقى داخل البيئة الضيفة.
+لا يتطلّب الاشتراك عبر مفوّض هذه السمة أيضًا، كما في `Networking.OnReceiveMessage += HandleMessage`، إذ يصل المضيف إلى الدالة عبر مؤشّر المفوّض من دون البحث عن اسمها في موزّع الاستدعاءات. وكذلك الاستدعاءات المباشرة بين مكوّنات التشغيل في الآلة الافتراضية نفسها، مثل `other.RunMethod()`، فهي استدعاءات C# عادية لا تتجاوز حدود البيئة الضيفة إلى المضيف.
 
-### ما يحدث عند غياب السمة
+### لماذا لا يستدعي حدث Unity الدالة عند غياب السمة؟ [#failure-mode]
 
-إذا أغفلت السمة عن دالة يستهدفها UnityEvent، فلن ترى خطأ في المحرّر أو أثناء البناء. تستبدل خطوة إعادة التوصيل المستمع باستدعاء `TriggerScriptEvent("YourMethod")` كالمعتاد. لكن موزّع الاستدعاءات الذي تولّده أدوات CCK في البيئة الضيفة لا يتضمّن إدخالًا بهذا الاسم، فلا يفعل الاستدعاء شيئًا وقت التشغيل ولا يظهر أي خطأ. سيبدو الزر مرتبطًا بالدالة في Inspector، لكنه لن يشغّل شيفرتك.
+إذا غابت السمة عن دالة يستهدفها UnityEvent، فلن يظهر خطأ في المحرّر أو أثناء البناء، إذ تظلّ خطوة إعادة التوصيل تستبدل المستمع باستدعاء `TriggerScriptEvent("YourMethod")`. ومع أن الزر يبدو مرتبطًا بالدالة في لوحة Inspector، فإن موزّع الاستدعاءات الذي تولّده أدوات CCK للبيئة الضيفة لا يجد مدخلًا باسم الدالة، فيمرّ الاستدعاء وقت التشغيل من دون تنفيذ شيفرتها أو إصدار رسالة خطأ.
 
-## التواقيع المدعومة
+## التواقيع المدعومة [#supported-signatures]
 
-تقتصر إعادة التوصيل على الدوال التي تقبل وسيطًا واحدًا على الأكثر.
+يمكن إعادة توصيل الاستدعاء إذا كانت الدالة المستهدفة بلا وسائط أو تقبل وسيطًا واحدًا فقط.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,32 +97,32 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-لا يدعم نظام الاستدعاءات الدائمة في Unity الدوال متعدّدة الوسائط أصلًا. لاستدعاء إحداها، استخدم معالجًا يستقبل البيانات مجمّعة في وسيط واحد ثم يمرّرها إلى الدالة.
+لأن نظام الاستدعاءات الدائمة في Unity لا يدعم استهداف الدوال متعدّدة الوسائط مباشرةً، يمكن تمرير البيانات مجمّعة في وسيط واحد إلى معالج يستدعي الدالة المطلوبة.
 
-## موضع إعادة التوصيل في عملية البناء
+## موضع إعادة التوصيل في عملية البناء [#integration-in-the-build-flow]
 
-تجري إعادة التوصيل في آخر خطوة من ثلاث خطوات داخل `WasmBuildProcessor.BuildScripts`.
+تأتي إعادة التوصيل في ختام الخطوات الثلاث التي ينفّذها `WasmBuildProcessor.BuildScripts`.
 
-1. يستبدل المعالج `WasmBehaviour` بـ `WasmRuntimeBehaviour` ويسجّل معرّف المثيل البديل لكل معرّف أصلي.
-2. تعيد `RemapWasmBehaviourReferences(...)` توجيه كل مرجع كائن محفوظ بالتسلسل كان يشير إلى مكوّن التشغيل القديم، فيشير إلى المكوّن البديل.
-3. تفحص `RewireUnityEvents(...)` كل Component فحصًا تكراريًا بحثًا عن إدخالات `SerializedProperty` من نوع `PersistentCall`، ثم تعيد توصيل الإدخالات التي تستهدف معرّف مثيل جرى استبداله وفق الجدول أعلاه.
+1. يستبدل معالج البناء كل مثيل من `WasmBehaviour` بمثيل من `WasmRuntimeBehaviour` ويسجّل العلاقة بين معرّفَي المثيل الأصلي والبديل.
+2. تحوّل الدالة `RemapWasmBehaviourReferences(...)` كل مرجع إلى مكوّن التشغيل الأصلي في بيانات التسلسل بحيث يشير إلى المكوّن البديل.
+3. تفحص الدالة `RewireUnityEvents(...)` خصائص كل Component، بما فيها الخصائص المتداخلة، بحثًا عن عناصر `SerializedProperty` من نوع `PersistentCall`، ثم تعيد توصيل الاستدعاءات التي تستهدف معرّفات المثيلات المستبدلة وفق قواعد الجدول السابق.
 
-## رسائل سجل تنقيح الأخطاء
+## سجل إعادة التوصيل [#debug-logging]
 
-يسجّل معالج البناء كل عملية إعادة توصيل برسائل مثل الآتية.
+يكتب معالج البناء في السجل رسائل من هذا القبيل لكل عملية إعادة توصيل.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-إذا شككت في أن استدعاءً دائمًا لم يُعَد توصيله، فابحث عن سطور سجله في نافذة Console في Unity بعد البناء باستخدام CCK.
+عند الاشتباه في بقاء استدعاء دائم على حاله، يمكن البحث عن الأسطر الخاصّة به في نافذة Console في Unity بعد البناء باستخدام CCK.
 
-## ما ينبغي تجنّبه
+## حدود إعادة التوصيل [#what-to-avoid]
 
-توجد المستمعات الديناميكية المضافة عبر `UnityEvent.AddListener(lambda)` في بيئة تشغيل C# فقط. لا تُحفَظ على هيئة استدعاءات دائمة، ولا يقابلها شيء في مكوّن تشغيل WASM. اضبط الاستدعاءات الدائمة في Inspector أو تولَّ إرسال الأحداث بنفسك داخل البيئة الضيفة. يتعذّر أيضًا إعادة توصيل استدعاءات الواجهة إذا كانت الدالة تقبل أكثر من وسيط، أو إذا كان نوع الوسيط لا يُحفَظ بالتسلسل، مثل بنية عرّفتها بنفسك. يقتصر جدول إعادة التوصيل على الأنواع الأولية الخمسة التي يحفظها Unity بالتسلسل، إضافة إلى `Object`.
+تقتصر المستمعات الديناميكية المضافة عبر `UnityEvent.AddListener(lambda)` على بيئة تشغيل C#، فهي لا تُسجَّل على هيئة استدعاءات دائمة ولا ينفّذ مكوّن تشغيل WASM آلية مماثلة لها. لذلك يجري الربط إما بإعداد استدعاءات دائمة في لوحة Inspector، وإما بإرسال الأحداث من شيفرة تعمل داخل البيئة الضيفة. ويتعذّر كذلك إعادة توصيل استدعاء صادر من واجهة المستخدم إذا كانت الدالة تقبل أكثر من وسيط أو كان نوع الوسيط غير قابل للتسلسل، مثل بنية يعرّفها النص البرمجي، لأن الجدول يقتصر على الأنواع الأولية الخمسة القابلة للتسلسل في Unity، إضافةً إلى `Object`.
 
-## المصدر
+## المصدر [#source]
 
 | النوع | الدور |
 | --- | --- |
@@ -130,6 +130,6 @@ public partial class Panel : WasmBehaviour
 | `WasmRuntimeBehaviour` | يضم دوال الضبط `_InternalEventXxxArg` ودوال التمرير `TriggerScriptEvent` و`TriggerScriptEvent{String,Int,Float,Bool,Object}` التي تستهدفها الاستدعاءات بعد إعادة التوصيل. |
 | `WasmScripting.ExternallyVisibleAttribute` | السمة التي يبحث عنها موزّع الاستدعاءات في البيئة الضيفة. |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تسرد صفحة [الأحداث](events.md) أحداث Unity واللعبة التي يبحث عنها معالج البناء بآلية مستقلة عن إعادة التوصيل. وتشرح صفحة [دورة الحياة في وقت التشغيل](runtime-lifecycle.md) دوال التصدير `scripting_call_trigger_script_event*` التي تتلقّى هذه الاستدعاءات. وتجد في صفحة [كتابة نص WASM برمجي](authoring.md) تواقيع الدوال الموصى بها لمكوّن التشغيل.
+تسرد صفحة [الأحداث](events.md) أحداث Unity واللعبة التي يكتشفها معالج البناء بآلية مستقلّة عن إعادة التوصيل، وتشرح صفحة [دورة حياة النص البرمجي](runtime-lifecycle.md) دوال التصدير `scripting_call_trigger_script_event*` التي تتلقّى الاستدعاءات بعد إعادة توصيلها. وترد التواقيع الموصى بها لدوال مكوّن التشغيل في صفحة [كتابة نص برمجي لـ WASM](authoring.md).

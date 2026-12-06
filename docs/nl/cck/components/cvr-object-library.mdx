@@ -1,28 +1,28 @@
 ---
 title: "CVR Object Library"
-description: "Verouderde component voor een objectcatalogus die verborgen is in Add Component en die het spel bij het laden verwijdert."
+description: "Verouderde component voor een objectcatalogus, verborgen in Add Component en bij het laden verwijderd door het spel."
 source: "ABI.CCK.Components.CVRObjectLibrary (Assembly-CSharp.dll)"
 sourceHash: "2eb2e66d2a07"
 ---
 
-CVR Object Library is een oude component voor categorieën en vermeldingen in een objectcatalogus. Je kunt hem niet via het menu toevoegen en het spel verwijdert hem bij het laden van content. Laat hem daarom weg uit nieuwe content.
+CVR Object Library is een verouderde component die de categorieën en vermeldingen van een objectcatalogus opslaat. De component ontbreekt in het menu en het spel verwijdert die bij het laden van content. Laat de component daarom weg uit nieuwe content.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Niet toegestaan" variant="caution" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Categorieën met elk een `id` (`string`), `name` (`string`) en `image` (`Texture2D`). |
-| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Vermeldingen met elk een `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) en `guid` (`string`). |
+| `objectCatalogCategories` | `List<CVRObjectCatalogCategory>` | Lijst met categorieën, elk met de velden `id` (`string`), `name` (`string`) en `image` (`Texture2D`). |
+| `objectCatalogEntries` | `List<CVRObjectCatalogEntry>` | Lijst met vermeldingen, elk met de velden `name` (`string`), `prefab` (`GameObject`), `preview` (`Texture2D`), `categoryId` (`string`) en `guid` (`string`). |
 
-In de Inspector van de CCK kun je beide lijsten nog bewerken. Nieuwe categorieën krijgen een ID in de vorm `b~<guid>`. Je kunt pas vermeldingen toevoegen als er minstens één categorie is.
+Beide lijsten zijn nog te bewerken in de Inspector van de CCK. Elke nieuwe categorie krijgt een ID van de vorm `b~<guid>` en pas als er minstens één categorie bestaat, kunnen er vermeldingen worden toegevoegd.
 
-## Status
+## Status [#status]
 
-De klasse is geregistreerd met `[AddComponentMenu("")]` en verschijnt daardoor niet in het menu Add Component. De CCK markeert de component niet als `Deprecated`, maar het contentfilter van het spel heeft er geen regel voor. Daardoor verwijdert het spel hem bij het laden van elk contenttype.
+De registratie met `[AddComponentMenu("")]` houdt de klasse buiten het menu Add Component. De CCK markeert de component niet als `Deprecated`, maar omdat het contentfilter van het spel er geen regel voor heeft, verwijdert het spel de component bij het laden van elk contenttype.
 
-## Bron
+## Bron [#source]
 
 | Type | Assembly |
 |------|----------|

@@ -1,16 +1,16 @@
 ---
 title: "グローバル名"
-description: "ChilloutVR が Lua スクリプトに登録するグローバル名の一覧です。require、ヘルパー関数、実行コンテキストのフラグ、スクリプト自身のオブジェクト、ゲーム API を扱います。"
+description: "ChilloutVR の Lua スクリプトにあらかじめ登録される require、ヘルパー関数、実行コンテキストのフラグ、スクリプトに属するオブジェクト、ゲーム API などのグローバル名の一覧です。"
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "58d2b02271f1"
 ---
 
-`LuaScriptFactory.ForLuaBehaviour` は、すべてのスクリプトに同じ読み取り専用のグローバル名を登録します。最初から使えるのは、`require`、`cast`、`typeof`、`IsValid`、実行コンテキストを示す `Running*` 系のフラグ、`IsWornByMe` と `IsSpawnedByMe`、スクリプト自身の `gameObject`、`transform`、`BoundObjects`、`Script`、そして `Storage` と 6 つの API オブジェクトです。ほかに必要なものは `require(...)` で読み込みます。
+`LuaScriptFactory.ForLuaBehaviour` は、すべてのスクリプトに共通のグローバル名を読み取り専用で登録します。実行開始時から `require`、`cast`、`typeof`、`IsValid` の各関数を利用でき、実行コンテキストは `Running*` 系のフラグ、`IsWornByMe`、`IsSpawnedByMe` で確認できます。スクリプトに対応する `gameObject`、`transform`、`BoundObjects`、`Script` のほか、`Storage` と 6 つの API オブジェクトも登録されます。それ以外に必要な機能は `require(...)` で読み込みます。
 
-## モジュール
+## モジュール [#modules]
 
-`require(moduleName)` はモジュールオブジェクトを返し、そのモジュールがラップする型をインタープリターに登録します。同じモジュールをもう一度読み込んでも、返るのは同じオブジェクトです。
+`require(moduleName)` を呼び出すと、モジュールオブジェクトが返り、そのモジュールのラッパー型がインタープリターに登録されます。以降、同じモジュール名で呼び出すたびに同じオブジェクトが返ります。
 
 | モジュール名 | 内容 | リファレンス |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ sourceHash: "58d2b02271f1"
 | `TextMeshPro` | `TMP_Text`、`TextMeshPro`、`TextMeshProUGUI` | [バインディング一覧](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [CCK と RCC のバインディング](./bindings-cck#rcc-realistic-car-controller) |
 
-`CVR.Network` を含め、表にない名前を指定すると `nil` が返ります。`BoundObjects` のエントリーにモジュールが必要な場合（たとえば `AudioSource` をバインドした場合）、ゲームがそのモジュールを読み込みます。モジュールの静的メンバーやコンストラクターを使うには、この場合でも `require` が必要です。
+`CVR.Network` など、表にないモジュール名を指定すると `nil` が返ります。`BoundObjects` に登録したオブジェクトにモジュールが必要な場合はゲームが自動で読み込みますが、たとえば `AudioSource` の登録によってモジュールが読み込まれても、そのモジュールの静的メンバーやコンストラクターを使うには `require` が必要です。
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -32,7 +32,7 @@ CCK = require("CVR.CCK")
 local coolVector = UnityEngine.NewVector3(1, 2, 3)
 ```
 
-## ヘルパー関数
+## ヘルパー関数 [#helper-functions]
 
 | 関数 | 説明 |
 | --- | --- |
@@ -41,7 +41,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `cast(wrapper, typeName) : value` | 値を別の型としてラップし直します。たとえば `cast(component, "UnityEngine.Collider")` のように使います。`typeName` には完全修飾型名を指定します。 |
 | `print(...)` | ゲームログとスクリプトコンソールに `print: <text>` を出力します。 |
 
-## 実行コンテキストのフラグ
+## 実行コンテキストのフラグ [#context-flags]
 
 | グローバル名 | 説明 |
 | --- | --- |
@@ -53,7 +53,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `IsWornByMe` | アバター上では、装着しているプレイヤーには `true`、それ以外のプレイヤーには `false` です。アバター以外では `nil` です。 |
 | `IsSpawnedByMe` | プロップ上では、スポーンしたプレイヤーには `true`、それ以外のプレイヤーには `false` です。プロップ以外では `nil` です。 |
 
-## スクリプト自身のオブジェクト
+## スクリプトに属するオブジェクト [#the-scripts-own-objects]
 
 | グローバル名 | 説明 |
 | --- | --- |
@@ -65,11 +65,13 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | [`Script`](./lua-behaviour) | 実行中の `CVRLuaClientBehaviour` です。たとえば `Script.Destroy("done")` のように使います。 |
 | [`Storage`](./storage) | このコンテンツのデータをローカルに保存します。 |
 
-### Bound Objects
+### Bound Objects [#bound-objects]
 
-GameObject、コンポーネント、マテリアルやテクスチャなどの Unity オブジェクトを登録できます。名前が空のエントリーは警告とともにスキップされます。エントリーが `nil` になるのは、参照が空の場合、参照先がスクリプト自身のコンテンツの外にある場合（たとえば自分のアバターやプロップの外にあるオブジェクト）、参照先がプレハブでスクリプトがワールド内にない場合（プレハブをバインドできるのはワールドスクリプトだけです）、参照先の型に Lua バインディングがない場合の 4 つです。該当する理由はスクリプトログで確認できます。
+Bound Objects には GameObject やコンポーネントのほか、マテリアルやテクスチャなどの Unity オブジェクトも登録できます。名前を指定していないエントリーは、ゲームが警告を出し、読み飛ばします。
 
-## ゲーム API
+登録したエントリーの値が `nil` になる条件は 4 つあります。参照が空の場合、参照先がスクリプトの属するコンテンツの外にある場合（たとえば、そのアバターやプロップの外にあるオブジェクトを指定した場合）、参照先の型に Lua バインディングがない場合が該当します。また、プレハブの登録はワールドスクリプトに限られるため、ワールド外のスクリプトでプレハブを参照した場合も該当します。どの条件に当てはまったかは、スクリプトログで確認できます。
+
+## ゲーム API [#game-apis]
 
 | グローバル名 | 説明 | 例 |
 | --- | --- | --- |
@@ -80,6 +82,6 @@ GameObject、コンポーネント、マテリアルやテクスチャなどの 
 | [`WorldAPI`](./world-api) | 現在のワールドです。 | `print(WorldAPI.CurrentWorld.WorldID)` |
 | [`DebugAPI`](./debug-api) | ランタイムギズモです。 | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
-## 標準ライブラリ
+## 標準ライブラリ [#standard-library]
 
-スクリプトでは、MoonSharp のコアモジュールのうち、基本関数、グローバル定数、テーブルイテレーター、メタテーブル、`string`、`table`、`math`、`coroutine`、`bit32`、`os` の時刻関連関数を使えます。読み込み用の関数（`load`、`loadstring`、`dofile`）、エラー処理用の関数（`pcall`、`xpcall`、`error`）、`io`、`os` の残りの関数、`debug`、`json` は読み込まれません。標準の `require` の代わりに、上で説明した ChilloutVR のモジュールローダーを使います。
+MoonSharp のコアモジュールのうち、スクリプトで利用できるのは、基本関数、グローバル定数、テーブルイテレーター、メタテーブルと、`string`、`table`、`math`、`coroutine`、`bit32`、および `os` の時刻関連関数です。ゲームは読み込み用の関数（`load`、`loadstring`、`dofile`）とエラー処理用の関数（`pcall`、`xpcall`、`error`）に加え、`io`、`os` の残りの関数、`debug`、`json` を読み込みません。モジュールの読み込みには、標準の `require` に代わって、前述の ChilloutVR のモジュールローダーが使われます。

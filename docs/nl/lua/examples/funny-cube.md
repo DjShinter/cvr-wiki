@@ -1,11 +1,11 @@
 ---
-title: "Grappige kubus"
-description: "Een propscript dat zijn GameObject om een willekeurige as laat draaien en het elke 10 seconden naar een willekeurige plek in de buurt verplaatst."
+title: "Kubus met wisselende draaias"
+description: "Dit propscript laat een GameObject om een willekeurige as draaien en verplaatst het elke 10 seconden naar een willekeurige positie in de buurt."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Dit propscript laat zijn GameObject om een willekeurige as draaien. Elke 10 seconden verplaatst het script het GameObject naar een willekeurige plek in de buurt van de beginpositie en kiest het een nieuwe draaias. Het dwingt de prop ook om elk frame te synchroniseren. Zet het script op een `CVRLuaClientBehaviour` in een prop.
+Dit propscript laat het gekoppelde GameObject om een willekeurige as draaien. Om de 10 seconden kiest het script een nieuwe draaias en krijgt het GameObject een willekeurige positie in de buurt van het beginpunt. Verder forceert het script elk frame een synchronisatie van de prop. Voeg het script toe aan een `CVRLuaClientBehaviour` in een prop.
 
 ```lua
 -- From scripting team meeting notes:

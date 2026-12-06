@@ -1,20 +1,22 @@
 ---
 title: Idle-spel
-description: Ett idle-spel för världar som samlar resurser även när spelaren är borta och sparar tillståndet med FileStorage.
+description: Ett idle-spel för världar där resurserna fortsätter att öka när spelaren är borta och tillståndet sparas med FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-I det här idle-spelet ökar resurserna med `perSecond` per sekund, även när spelaren inte är i världen. När spelaren kommer tillbaka räknar skriptet ut vad som samlats in under frånvaron med hjälp av en sparad Unix-tidsstämpel i millisekunder. Skriptet packar och läser tillståndet som binära spardata med `BufferWriter` och `BufferReader` och sparar det med `FileStorage`. Det kräver världsbehörigheten `FileStorageApiAllowed` och i det aktuella spelbygget även `FileStorageReadRawFiles`. Skriptet kan bara köras i världar eftersom `FileStorage` och `WorldPermissions` bara har bindningar där.
+I det här idle-spelet anger `perSecond` hur mycket resursmängden ökar per sekund, även när spelaren är borta från världen. När spelaren återvänder räknar skriptet ut ökningen under frånvaron med hjälp av en sparad Unix-tidsstämpel i millisekunder.
 
-## Förbered scenen
+Skriptet använder `BufferWriter` och `BufferReader` för att skriva och läsa tillståndet i ett kompakt binärt format. Filerna sparas med `FileStorage`, vilket kräver världsbehörigheten `FileStorageApiAllowed` och i den aktuella spelbuilden även `FileStorageReadRawFiles`. Eftersom `FileStorage` och `WorldPermissions` bara har bindningar för världar kan skriptet bara köras där.
 
-Du behöver en Canvas i världen med `resourceLabel` (TMP) och `statusLabel` (TMP) samt tre knappar (Spara, Läs in och Återställ). Koppla knapparna till motsvarande metoder med attributet `[ExternallyVisible]`. De heter `OnSaveClicked`, `OnLoadClicked` och `OnResetClicked`.
+## Scenkonfiguration [#scene-setup]
 
-Lägg till en `Idle`-komponent på världens rotobjekt och koppla TMP-fälten. Ange hur många resurser per sekund du vill ha i `perSecond` och välj en sökväg i `saveFileName` som kan återanvändas varje gång du sparar (standardvärdet är `idle-save.bin`).
+Skapa en Canvas i världsscenen med TMP-texterna `resourceLabel` och `statusLabel` samt knapparna ”Spara”, ”Läs in” och ”Återställ”. Koppla knapparna till motsvarande metoder med attributet `[ExternallyVisible]`, i ordningen `OnSaveClicked`, `OnLoadClicked` och `OnResetClicked`.
 
-## Sparformat
+Placera komponenten `Idle` på världens rotobjekt och koppla TMP-fälten. Ställ in resursökningen per sekund i `perSecond` och ange en fast sökväg för sparfilen i `saveFileName`, som har standardvärdet `idle-save.bin`.
+
+## Sparformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +24,43 @@ Lägg till en `Idle`-komponent på världens rotobjekt och koppla TMP-fälten. A
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Varje sparning tar 17 byte. Packningen sker i modulen, så de enda värdanropen är ett `FileStorage.WriteFile(saveFileName, w.Span)` när du sparar och ett `FileStorage.ReadFile` när du läser in.
+Spardata tar 17 byte per sparning. Eftersom modulen själv packar uppgifterna behövs bara ett värdanrop till `FileStorage.WriteFile(saveFileName, w.Span)` vid sparning och ett till `FileStorage.ReadFile` vid inläsning.
 
-## Framsteg medan spelaren är borta
+## Framsteg under spelarens frånvaro [#offline-progress]
 
-Spara `(resources, lastTickUnixMs)` tillsammans så att skriptet vet när resursmängden senast uppdaterades. När skriptet läser in sparfilen gör det följande.
+Skriptet sparar `(resources, lastTickUnixMs)` som ett par eftersom både resursmängden och tidpunkten för den senaste uppdateringen behövs för att räkna ut ökningen under frånvaron. Vid inläsning räknas resurserna fram i följande ordning.
 
-1. Läs det sparade paret `(resources, lastTickUnixMs)`.
-2. Beräkna `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Lägg till resurserna med `resources += offlineSeconds * perSecond`.
-4. Sätt `lastTickUnixMs = now`.
+1. Läs in den sparade resursmängden och tidsstämpeln `(resources, lastTickUnixMs)`.
+2. Beräkna frånvaron i sekunder med `offlineSeconds = (now - lastTickUnixMs) / 1000`.
+3. Räkna in resurserna som tillkom under frånvaron med `resources += offlineSeconds * perSecond`.
+4. Uppdatera tidsstämpeln med `lastTickUnixMs = now`.
 
-Därefter behöver `Update` bara lägga till resurser i realtid från den senaste uppdateringen medan spelaren är i världen.
+Därefter sköter `Update` bara ökningen medan spelaren är i världen och lägger i realtid till de resurser som tillkommit sedan den senaste uppdateringen.
 
-## Tips och vanliga misstag
+## Tips och vanliga misstag [#tips-and-common-mistakes]
 
-Använd `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` för att läsa klockan. Modulen läser klockan via WASI, så UTC-tiden stämmer även i sandlådan. `Time.time` nollställs när scener läses in och räknar inte tiden medan spelaren är borta.
+Den aktuella UTC-tiden hämtas med `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Modulen läser klockan via WASI, så tiden stämmer även i sandlådan. `Time.time` är olämplig här eftersom värdet nollställs vid sceninläsning och står stilla medan spelaren är borta.
 
-Spara vid enskilda händelser, till exempel när spelaren trycker på en knapp, köper en uppgradering eller avslutar spelet. Undvik att spara varje bildruta. `FileStorage.WriteFile` är ett värdanrop som skriver om hela filen och omfattas av en lagringskvot.
+Spara bara vid enskilda händelser, till exempel när spelaren trycker på en knapp, gör en uppgradering eller avslutar spelet. Värdanropet `FileStorage.WriteFile` skriver om hela filen och omfattas av en lagringskvot, så det ska aldrig göras i varje bildruta.
 
-Lägg en versionsbyte först i sparfilen. Den räcker för att du ska kunna uppdatera gamla sparfiler automatiskt när du ändrar formatet. Undvik JSON. Serialiserare som bygger på reflektion behöver den funktion som modulen stänger av som standard, och 17 byte binärdata är mycket billigare att läsa än text. Lagra resurserna som en `double` eller en heltalstyp eftersom en `float` tappar precision över ungefär 16 miljoner.
+En byte i början av filen räcker för att ange formatversionen, så att gamla sparfiler kan konverteras automatiskt när formatet ändras och framstegen bevaras. JSON är olämpligt här eftersom reflektionsbaserade serialiserare behöver reflektion, som är avstängd som standard i modulen. Dessutom går det åt betydligt mindre arbete för att läsa 17 byte binärdata än för att tolka text. Resursmängden bör lagras som `double` eller med en heltalstyp eftersom `float` tappar precision när värdet överstiger ungefär 16 miljoner.
 
-Kontrollera `StorageReady()` vid varje filåtkomst. Den kontrollerar både `FileStorageApiAllowed` och `FileStorageReadRawFiles` så att spelet fungerar även i en ny värld eller när användaren nekar behörighet. Hantera också fallet där filen saknas. Vid första körningen finns ingen sparfil, så kontrollera `FileExists` och börja från start om filen saknas. I det aktuella spelbygget kastar `ReadFile` ett undantag när filen saknas i stället för att ge en tom `CVRFile`. Skriptet begär behörighet om någon av flaggorna saknas eftersom det aktuella spelbygget behöver båda för att skapa sparfilen (se [Fillagring](../../file-storage.md#differences-in-the-current-game-build)).
+Åtkomst till filer förutsätter att `StorageReady()` har godkänt både `FileStorageApiAllowed` och `FileStorageReadRawFiles`. Om kontrollen görs vid varje filåtkomst kan själva spelet fortsätta fungera både i en ny värld och när användaren nekar behörighet. Eftersom det saknas en sparfil första gången spelaren kör spelet behöver skriptet kontrollera `FileExists` och börja med ett nytt tillstånd om filen saknas. I den aktuella spelbuilden kastar `ReadFile` då ett undantag och returnerar alltså ingen tom `CVRFile`. Skriptet begär behörighet så snart någon av flaggorna saknas, eftersom båda krävs för att skapa sparfilen i den aktuella spelbuilden. Kravet beskrivs på sidan om [fillagring](../../file-storage.md#differences-in-the-current-game-build).
 
-## Skriptvalideraren
+## Skriptvalideraren [#validator]
 
-Klistra in `Idle.cs` i [Skriptvalideraren](../../validator.mdx) med kontexten **World**. Under **Avatar** eller **Prop** markerar valideraren att `FileStorage` och `WorldPermissions` bara fungerar i världar.
+Klistra in `Idle.cs` i [Skriptvalideraren](../../validator.mdx) och välj **World**. Med **Avatar** eller **Prop** markerar valideraren att `FileStorage` och `WorldPermissions` kräver en värld.
 
-## Bygg vidare
+## Möjliga utbyggnader [#extending-it]
 
-| Utbyggnad | Så gör du |
+| Utbyggnad | Tillvägagångssätt |
 | --- | --- |
-| Flera resurstyper | Packa antalet typer i en byte, följd av ett `(tag, value)`-par per typ. |
-| Manuella klick ger resurser | Kombinera med [Klickspel](clicker.md). `OnClicked` lägger till en fast mängd vid varje klick medan `Update` fortsätter lägga till resurser över tid. |
-| Uppgraderingar som multiplicerar `perSecond` | Spara de köpta nivåerna som en `int[]` och räkna om takten vid inläsning. |
-| Topplista | Sänd ut `resources` då och då med `Networking.SendMessage` och märk varje post med avsändarens `GetUsername()`. |
+| Flera resurstyper | Lagra antalet typer i den första byten, följd av ett `(tag, value)`-par för varje typ. |
+| Resurser vid klick | Kombinera med [Klickspel](clicker.md) så att `OnClicked` lägger till en fast mängd per klick medan `Update` fortsätter att öka resursmängden över tid. |
+| Uppgraderingar som multiplicerar `perSecond` | Lagra de köpta nivåerna i en `int[]` och räkna om ökningen per sekund när sparfilen läses in. |
+| Topplista | Sänd ut `resources` då och då med `Networking.SendMessage` och märk varje post med namnet som hämtas från avsändarens `GetUsername()`. |
 
-## Fullständig källkod
+## Fullständig källkod [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +205,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Se även
+## Vidare läsning [#related]
 
-I [Fillagring](../../file-storage.md) hittar du API:et för att spara. [Världsbehörigheter](../../world-permissions.md) visar hur du begär behörighet och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) förklarar hur du packar binärdata.
+API:et för sparfiler beskrivs på sidan om [fillagring](../../file-storage.md). Sidan om [världsbehörigheter](../../world-permissions.md) förklarar hur behörighetsförfrågan går till, och [BufferReader och BufferWriter](../../api/buffer-reader-writer.md) visar hur binärdata packas.

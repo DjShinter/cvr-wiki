@@ -1,110 +1,110 @@
 ---
 title: "CVR World"
-description: "Componente principal de todo mundo enviado, com pontos de entrada, altura de reaparecimento, câmera de referência e configurações opcionais de regras, movimento, gravidade e colisão."
+description: "Componente obrigatório para o envio de mundos. Define os pontos de entrada, a altura de reaparecimento e a câmera de referência, com opções para ajustar regras, movimento, gravidade e colisões."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
 sourceHash: "6731adc1e799"
 ---
 
-Cada mundo precisa de exatamente um `CVRWorld`. Ele define onde os jogadores entram e reaparecem e quais configurações de câmera recebem. Se você ativar Use Advanced Settings, ele também controla as regras do mundo, os valores de movimento, a gravidade e a matriz de colisão entre camadas.
+Cada mundo deve ter exatamente um `CVRWorld`, que define onde os jogadores entram e reaparecem e quais configurações são aplicadas às câmeras dos jogadores. Com a opção Use Advanced Settings ativada, o componente também define as regras do mundo, os parâmetros de movimento, a gravidade e a matriz de colisão entre camadas.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
-Quando você edita o componente, ele adiciona ao próprio GameObject um [CVR Asset Info](cvr-asset-info) do tipo World, que o jogo também exige. O `CVRWorld` roda com ordem de execução `int.MinValue` para inicializar antes dos outros scripts. Se houver um segundo componente na cena, o jogo destrói o extra.
+Ao ser editado, o componente adiciona ao mesmo GameObject um [CVR Asset Info](cvr-asset-info) do tipo World, que também é obrigatório no jogo. O `CVRWorld` tem ordem de execução `int.MinValue` e, por isso, é inicializado antes dos outros scripts. Se houver duas instâncias na cena, o jogo destrói a instância excedente.
 
-## Configurações gerais
+## Configurações gerais [#general-settings]
 
 | Nome | Tipo | Padrão (CCK) | Descrição |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | nenhuma | Câmera cujas configurações são copiadas para as câmeras dos jogadores. Os componentes de listener do Steam Audio também são copiados. Sem uma câmera de referência, o jogo usa os valores padrão. |
-| `spawns` | `GameObject[]` | vazio | Pontos de entrada (posição e rotação). O jogo remove entradas vazias ao carregar o mundo. Se não sobrar nenhuma, usa o transform do `CVRWorld`. |
+| `referenceCamera` | `GameObject` | nenhuma | Câmera da qual o jogo copia as configurações e os componentes de listener do Steam Audio para as câmeras dos jogadores. Sem uma câmera de referência, o jogo usa as configurações padrão de câmera. |
+| `spawns` | `GameObject[]` | vazio | Pontos de entrada, com posição e rotação. O jogo descarta as entradas vazias ao carregar o mundo e usa o transform do `CVRWorld` se não restar nenhum ponto de entrada. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) ou `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Deslocamento aleatório em torno do ponto de entrada. Começa em `0.5` quando você adiciona o componente e tem mínimo de 0. |
-| `respawnHeightY` | `int` | `-25` | Jogadores que caem abaixo dessa coordenada Y no mundo reaparecem, conforme descrito abaixo. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Opção prevista para objetos abaixo da altura de reaparecimento, com os valores `Respawn` (1) ou `Destroy` (2). A build atual do jogo ignora esse campo. |
+| `spawnRadius` | `float` | `0.5` | Limite do deslocamento aleatório em torno do ponto de entrada. O campo recebe o valor `0.5` quando o componente é adicionado e aceita valores a partir de 0. |
+| `respawnHeightY` | `int` | `-25` | Coordenada Y no espaço do mundo usada para determinar a altura abaixo da qual os jogadores reaparecem. O cálculo está descrito abaixo. |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Campo previsto para aplicar `Respawn` (1) ou `Destroy` (2) aos objetos abaixo da altura de reaparecimento. A build atual do jogo ignora o campo. |
 
-O campo `portalReferenceTransform` existe apenas no editor e serve para a prévia do portal. Se você deixá-lo vazio, a prévia usa o primeiro ponto de entrada. Se também não houver um ponto de entrada, usa o objeto do mundo.
+Disponível apenas no editor, `portalReferenceTransform` define a referência para a prévia do portal. Se o campo estiver vazio, a prévia usa o primeiro ponto de entrada ou, se não houver nenhum, o objeto do mundo.
 
 :::note
-A classe do jogo tem valores iniciais diferentes para esses campos (`-100` e `Destroy`). Eles só se aplicam a conteúdo em que esses campos nunca foram serializados. Conteúdo criado com o CCK atual usa os valores da tabela.
+A classe usada pelo jogo inicializa esses campos com outros valores (`-100` e `Destroy`), que só se aplicam quando os campos nunca foram serializados. O conteúdo gerado com o CCK atual usa os valores da tabela.
 :::
 
-A altura de reaparecimento usada pelo controle do jogador é o menor valor entre `respawnHeightY` e a altura de um metro abaixo do ponto de entrada mais baixo (ou um metro abaixo de `y = 0`). Posicione os pontos de entrada um pouco acima do chão.
+Para determinar a altura de reaparecimento, o controlador do jogador compara `respawnHeightY` com a altura que fica um metro abaixo do ponto de entrada mais baixo (ou um metro abaixo de `y = 0` se não houver pontos de entrada) e usa o menor dos dois valores. Posicione os pontos de entrada pouco acima do chão.
 
-## Configurações avançadas de regras do mundo
+## Configurações avançadas de regras do mundo [#advanced-settings-world-rules]
 
-Essas opções só valem quando `useAdvancedSettings` está ativo. Caso contrário, o jogo adota as configurações padrão, que permitem voo, props, portais e placas de identificação e usam o perfil de realce e a matriz de colisão padrão.
+Essas regras só entram em vigor com `useAdvancedSettings` ativado. Caso contrário, o jogo permite voo, props e portais, exibe as placas de identificação e usa os padrões para o perfil de realce e a matriz de colisão.
 
 | Nome | Tipo | Padrão | Descrição |
 | --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | Ativa as configurações avançadas. |
-| `allowSpawnables` | `bool` | `true` | Permite que os jogadores coloquem props na cena. |
-| `allowPortals` | `bool` | `true` | Permite que os jogadores coloquem portais na cena. |
-| `allowFlying` | `bool` | `true` | Permite voar. Quando desativado, os jogadores que estiverem voando voltam ao chão. |
-| `showNamePlates` | `bool` | `true` | Exibe as placas de identificação dos jogadores. |
-| `enableZoom` | `bool` | `true` | Zoom no modo desktop. Aplica-se mesmo com as configurações avançadas desativadas. |
-| `enableDepthNormals` | `bool` | `false` | Previsto para renderizar normais de profundidade para shaders. A build atual do jogo ignora esse campo. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Copia o plano de recorte distante da câmera de referência sem o limite habitual. Antes se chamava `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | nenhum | Perfil do Highlight Plus para os contornos de objetos interativos. Só aparece quando a extensão Highlight Plus está presente. Usa o perfil padrão quando o campo está vazio. |
+| `useAdvancedSettings` | `bool` | `false` | Opção geral que habilita as configurações avançadas. |
+| `allowSpawnables` | `bool` | `true` | Autoriza os jogadores a colocar props na cena. |
+| `allowPortals` | `bool` | `true` | Autoriza os jogadores a colocar portais na cena. |
+| `allowFlying` | `bool` | `true` | Permite o voo. Se a opção for desativada, o jogo traz de volta ao chão os jogadores que já estiverem voando. |
+| `showNamePlates` | `bool` | `true` | Controla a exibição das placas de identificação dos jogadores. |
+| `enableZoom` | `bool` | `true` | Controla o zoom no modo desktop, mesmo quando as configurações avançadas estão desativadas. |
+| `enableDepthNormals` | `bool` | `false` | Opção prevista para renderizar normais de profundidade para shaders, ainda ignorada pela build atual do jogo. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Permite copiar o plano de recorte distante da câmera de referência sem aplicar o limite habitual. O nome anterior do campo era `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | nenhum | Perfil do Highlight Plus que define o contorno dos objetos interativos. O campo só aparece quando a extensão Highlight Plus está presente. Se estiver vazio, o jogo usa o perfil padrão. |
 
-O menu do jogo mostra aos jogadores quais regras estão ativas, como restrições de voo, props, portais, placas de identificação, zoom e alterações na física.
+O menu do jogo informa aos jogadores quais regras estão em vigor. Ele indica se o mundo desativa o voo, os props, os portais, as placas de identificação ou o zoom, ou se altera a física.
 
-O campo `enableBuilder` ainda é serializado, mas fica oculto e sem uso. O antigo campo `fov` foi removido. Agora o campo de visão é uma configuração de acessibilidade do jogador.
+O campo `enableBuilder` continua serializado, embora esteja oculto e sem uso. O campo `fov` foi removido porque o campo de visão passou a ser uma configuração de acessibilidade do jogador.
 
-## Configurações avançadas de movimento e gravidade
+## Configurações avançadas de movimento e gravidade [#advanced-settings-movement-and-gravity]
 
 | Nome | Padrão | Descrição |
 | --- | --- | --- |
-| `baseMovementSpeed` | `2` | Velocidade de caminhada. |
-| `sprintMultiplier` | `2` | Multiplicador da velocidade de corrida. |
-| `strafeMultiplier` | `1` | Multiplicador do movimento lateral. |
-| `crouchMultiplier` | `0.5` | Multiplicador da velocidade ao andar agachado. |
-| `proneMultiplier` | `0.3` | Multiplicador da velocidade ao se mover deitado. |
-| `flyMultiplier` | `5` | Multiplicador da velocidade de voo. |
-| `inAirMovementMultiplier` | `1` | Multiplicador do controle no ar. |
-| `jumpHeight` | `1` | Impulso do salto. |
-| `airFriction` | `0.3` | Atrito no ar, durante a queda ou ao flutuar em gravidade zero. |
-| `gravity` | `18` | Gravidade dos jogadores. |
-| `objectGravity` | `9.81` | Gravidade dos objetos sujeitos à física. Também define `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Alinhamento padrão dos jogadores, com as mesmas opções de [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Graus por segundo no modo `Custom`. Limitado ao intervalo de 0 a 3600. |
+| `baseMovementSpeed` | `2` | Velocidade ao caminhar. |
+| `sprintMultiplier` | `2` | Multiplicador da velocidade ao correr. |
+| `strafeMultiplier` | `1` | Multiplicador aplicado ao movimento lateral. |
+| `crouchMultiplier` | `0.5` | Multiplicador da velocidade de deslocamento com o jogador agachado. |
+| `proneMultiplier` | `0.3` | Multiplicador da velocidade de deslocamento com o jogador deitado. |
+| `flyMultiplier` | `5` | Multiplicador da velocidade enquanto o jogador voa. |
+| `inAirMovementMultiplier` | `1` | Multiplicador aplicado ao controle do movimento no ar. |
+| `jumpHeight` | `1` | Impulso aplicado ao pular. |
+| `airFriction` | `0.3` | Atrito aplicado quando o jogador está no ar, cai ou flutua em gravidade zero. |
+| `gravity` | `18` | Gravidade aplicada aos jogadores. |
+| `objectGravity` | `9.81` | Gravidade aplicada aos objetos sujeitos à física. O mesmo valor define `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Modo padrão de alinhamento dos jogadores à gravidade, com as mesmas opções do [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0` | Velocidade de rotação no modo `Custom`, em graus por segundo, limitada ao intervalo de 0 a 3600. |
 
-Se algum desses valores for NaN ou infinito, o jogo registra um aviso no log e usa os valores padrão em todos os campos. Se algum valor diferir do padrão, o jogo marca o mundo como tendo física modificada.
+Se encontrar NaN ou infinito em qualquer um desses campos, o jogo registra um aviso no log e volta a usar o padrão em todos eles. Quando algum valor difere do padrão, o jogo sinaliza que o mundo tem física modificada.
 
-## Configurações avançadas da matriz de colisão
+## Configurações avançadas da matriz de colisão [#advanced-settings-collision-matrix]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | Aplica `collisionMatrix` no lugar da matriz padrão. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Tabela triangular que indica quais camadas colidem com as camadas de conteúdo de 16 a 31. Todas as entradas são `true` por padrão. |
+| `useCustomCollisionMatrix` | `bool` | Faz o jogo usar `collisionMatrix` no lugar da matriz padrão. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Tabela triangular que indica, para cada camada de conteúdo entre 16 e 31, com quais camadas ela colide. Por padrão, todas as entradas têm valor `true`. |
 
-`CaptureCollisionMatrix()` preenche a tabela com as configurações de física atuais do projeto. As colisões com a camada 8 (o jogador local) também atualizam as camadas de colisão do controle do jogador. Sem uma matriz personalizada, as camadas 5 e 15 ficam sem colisão com as camadas de 16 a 31.
+`CaptureCollisionMatrix()` preenche a tabela com base nas configurações de física do projeto naquele momento. Ao aplicar as regras de colisão com a camada 8 (a do jogador local), o jogo também atualiza as camadas de colisão do controlador do jogador. Sem uma matriz personalizada, as camadas 5 e 15 não colidem com as camadas de 16 a 31.
 
-## Catálogo de objetos
+## Catálogo de objetos [#object-catalog]
 
-`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) e `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) guardam os dados do catálogo do Builder. O Builder está desativado e o campo `enableBuilder` está sem uso.
+Os campos `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) e `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) armazenam os dados do catálogo do Builder, que deixou de ser habilitado. O campo `enableBuilder` já não é usado.
 
-## Métodos
+## Métodos [#methods]
 
-Cada um dos métodos abaixo altera seu valor e chama `ApplyMovementSettings()`. Assim, você pode ajustar o movimento em tempo de execução por meio de um UnityEvent, de um [CVR Interactable](cvr-interactable) ou de um script.
+Cada método da lista altera o valor correspondente e, em seguida, chama `ApplyMovementSettings()`. Isso permite ajustar o movimento em tempo de execução a partir de um UnityEvent, de um [CVR Interactable](cvr-interactable) ou de um script.
 
 `SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
 
-A build do jogo acrescenta os métodos a seguir.
+A build do jogo inclui ainda os métodos abaixo.
 
 | Método | Descrição |
 | --- | --- |
-| `ApplyMovementSettings()` | Reaplica os valores de movimento e gravidade. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Exibe ou oculta jogadores remotos. |
-| `SetPlayerPropVisibility(bool)` | Exibe ou oculta props. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Gerenciam o registro de instâncias de [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Retornam os limites de altura calculados para o reaparecimento. |
-| `GetReferenceCamera()` | Retorna o componente `Camera` em `referenceCamera`, se houver (CCK). |
+| `ApplyMovementSettings()` | Aplica novamente as configurações de movimento e gravidade. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Define se os jogadores remotos ficam visíveis. |
+| `SetPlayerPropVisibility(bool)` | Define se os props ficam visíveis. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Mantêm e consultam o registro de instâncias do [CVR Video Player](cvr-video-player). |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Retornam os limites de altura resultantes do cálculo de reaparecimento. |
+| `GetReferenceCamera()` | Retorna, no CCK, o componente `Camera` do objeto indicado em `referenceCamera`, se houver. |
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) e [CVR Warp Point](cvr-warp-point).
+Consulte também as páginas do [CVR Asset Info](cvr-asset-info), do [CVR Portal Marker](cvr-portal-marker), do [Gravity Zone](gravity-zone) e do [CVR Warp Point](cvr-warp-point).
 
-## Código-fonte
+## Código-fonte [#source]
 
-O componente é `ABI.CCK.Components.CVRWorld` em `Assembly-CSharp.dll`.
+O tipo `ABI.CCK.Components.CVRWorld` está em `Assembly-CSharp.dll`.

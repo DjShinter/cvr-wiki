@@ -1,17 +1,17 @@
 ---
 title: Portages UdonSharp
-description: Cinq packages communautaires UdonSharp pour VRChat portés vers CVR WASM, avec les choix d’adaptation pour chacun.
+description: Cinq packages UdonSharp de la communauté VRChat adaptés à CVR WASM, avec les éléments conservés et les modifications propres à chaque portage.
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-Ces cinq packages communautaires UdonSharp pour VRChat ont été portés vers CVR WASM. Pour chaque portage, vous trouverez le code source et les adaptations apportées à l’original. Si vous venez d’UdonSharp, commencez par les [correspondances entre UdonSharp et CVR WASM](/wasm/udonsharp-mapping/) pour repérer les équivalents dans l’API, puis consultez ces pages pour voir comment les utiliser.
+Chaque portage reprend un package UdonSharp de la communauté VRChat et s’accompagne de son code source, avec des explications sur les éléments conservés et les adaptations nécessaires. Pour passer d’UdonSharp à CVR WASM, consultez d’abord les [correspondances entre UdonSharp et CVR WASM](/wasm/udonsharp-mapping/) pour repérer les équivalents dans les API, puis reportez-vous aux pages des portages pour voir comment les employer.
 
-## Extraits de code
+## Extraits de code [#snippets]
 
-Pour adapter une technique précise, consultez les [portages d’extraits UdonSharp](/wasm/examples/ports/snippets/). Ils présentent côte à côte six extraits courts de la documentation de VRChat et leurs versions CVR WASM, notamment un cube qui tourne, une téléportation, la récupération de la liste des joueurs et la communication entre comportements.
+Pour transposer une technique précise sans porter tout un package, consultez les [portages d’extraits UdonSharp](/wasm/examples/ports/snippets/). Six courts exemples de la documentation de VRChat y figurent à côté de leur version CVR WASM, notamment la rotation d’un cube, la téléportation, la récupération de la liste des joueurs et la communication entre comportements.
 
-## Les packages
+## Packages portés [#the-packages]
 
 | Package | Fonction principale | Étendue du portage |
 | --- | --- | --- |
@@ -21,9 +21,9 @@ Pour adapter une technique précise, consultez les [portages d’extraits UdonSh
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | Saisie et déplacement d’autres joueurs | Adapté. CVR utilise des messages explicites. |
 | [UdonChat](/wasm/examples/ports/udonchat/) | Chat dans le monde avec clavier | Contrôleur du chat uniquement. L’interface du clavier reste à réaliser. |
 
-## Limites communes aux portages
+## Limites communes aux portages [#what-doesnt-translate-regardless-of-package]
 
-Certains mécanismes d’Udon n’ont pas d’équivalent direct dans CVR WASM. Si votre package s’appuie sur eux, prévoyez d’adapter son fonctionnement.
+Certains mécanismes d’Udon n’ont aucun équivalent direct dans CVR WASM. Les packages qui en dépendent demandent donc une adaptation de leur fonctionnement qui va au-delà du remplacement de noms.
 
 | Mécanisme Udon | Équivalent dans CVR WASM |
 | --- | --- |
@@ -34,8 +34,8 @@ Certains mécanismes d’Udon n’ont pas d’équivalent direct dans CVR WASM. 
 | `OnDeserialization` / `RequestSerialization` | Aucun équivalent. Diffusez de nouveau l’état à chaque changement. |
 | Utilitaires de téléchargement de VRChat | Les autorisations des mondes CVR comprennent un indicateur HTTP (`HttpApiAllowed` avec `HttpAllowedDomains`) que l’utilisateur doit approuver. Aucun composant ne télécharge directement de chaînes ou d’images. |
 
-La page des correspondances contient le tableau complet.
+Le tableau complet figure sur la page des correspondances.
 
-## Utiliser les portages
+## Installation des portages dans Unity [#running-the-ports]
 
-Le code source des portages se trouve sous `/assets/examples/ports/<package>/`. Copiez les fichiers `.cs` nécessaires dans le dossier `Assets/` de votre projet Unity CVR WASM et assignez les références aux GameObjects indiquées sur la page du package.
+Le code source de chaque portage est accessible sous `/assets/examples/ports/<package>/`. Copiez les fichiers `.cs` nécessaires dans le dossier `Assets/` du projet Unity configuré pour CVR WASM, puis renseignez les champs qui référencent des GameObjects comme indiqué sur la page du package.

@@ -1,18 +1,18 @@
 ---
 title: "CVR Interactable"
-description: "مكوّن عام يربط الإجراءات بأحداث مثل الإمساك والتصادم ومرور المؤشّر والإدخال، أو بالمؤقّتات وجداول cron ومؤشّرات الواجهة وآلات الحالات وAPF ومخازن المتغيّرات."
+description: "مكوّن عام لتنفيذ إجراءات استجابةً للإمساك والتصادم ومرور المؤشّر والمدخلات والمؤقّتات وجداول cron وأحداث مؤشّر الواجهة وآلات الحالات وAPF وتغيّرات مخازن المتغيّرات."
 tags: [cck, components, interaction, worlds, props]
 source: "ABI.CCK.Components.CVRInteractable (Assembly-CSharp.dll)"
 sourceHash: "18ca522b30ff"
 ---
 
-استخدم CVR Interactable لإضافة تفاعلات إلى العوالم والعناصر القابلة للاستدعاء من دون كتابة نص برمجي. تربط فيه كل مشغّل بإجراء واحد أو أكثر. عند تفعيل المشغّل، بنقرة أو إمساك أو تصادم أو انقضاء مؤقّت أو إدخال أو تغيّر متغيّر مثلًا، تُنفّذ إجراءاته. يمكنك بهذه الإجراءات تبديل حالة الكائنات أو ضبط معاملات Animator أو نقل اللاعب آنيًا أو إجلاسه أو استدعاء دوال أو تغيير مخازن المتغيّرات.
+يتيح مكوّن CVR Interactable إعداد تفاعلات في العناصر القابلة للاستدعاء والعوالم من دون نص برمجي، إذ يربط كل مشغّل في قائمته بإجراء واحد أو أكثر. وحين يتفعّل المشغّل، بسبب نقرة أو إمساك أو تصادم أو انقضاء مؤقّت أو ورود مدخل أو تغيّر متغيّر مثلًا، ينفّذ المكوّن الإجراءات المرتبطة به، ومنها تبديل حالة الكائنات وضبط معاملات مكوّن Animator ونقل اللاعب آنيًا أو إجلاسه واستدعاء الدوال وتغيير مخازن المتغيّرات.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-ينفّذ المكوّن الواجهة `IStateMachineCallbackReceiver`، لذا يمكنك تفعيله من حالات Animator عبر سلوك `StateMachineCallbackSender`.
+ينفّذ المكوّن الواجهة `IStateMachineCallbackReceiver`، ما يتيح لحالات الحركة في مكوّن Animator تفعيله عبر السلوك `StateMachineCallbackSender`.
 
-## الحقول الرئيسية
+## الحقول الرئيسية [#top-level-fields]
 
 | الاسم | النوع | الوصف |
 |-------|-------|-------|
@@ -22,11 +22,11 @@ sourceHash: "18ca522b30ff"
 | `onEnterSeat` | `UnityEvent` | يُطلَق عندما يجلس لاعب بإجراء **Sit At Position**. |
 | `onExitSeat` | `UnityEvent` | يُطلَق عندما يغادر اللاعب ذلك المقعد. |
 
-### ترقية الإصدار
+### ترقية الإصدار [#version-upgrade]
 
-تترقّى الكائنات التفاعلية من الإصدار `0` عند تحميلها إذا كانت على عنصر واجهة (عليه `RectTransform` ومن دون `Collider`). يتحوّل On Interact Down/Up إلى On Unity UI Pointer Down/Up، ويتحوّل On Pointer Enter/Exit إلى On Unity UI Pointer Enter/Exit. تعرض لوحة Inspector لهذه الكائنات تحذيرًا بشأن الواجهة القديمة مع زر **Auto Fix**.
+تُرقّى بيانات مكوّن CVR Interactable من الإصدار `0` عند تحميله إذا كان على عنصر واجهة فيه `RectTransform` من دون `Collider`. تستبدل الترقية مشغّلات On Interact Down/Up بمشغّلات On Unity UI Pointer Down/Up، ومشغّلات On Pointer Enter/Exit بمشغّلات On Unity UI Pointer Enter/Exit. وفي هذه الحالة تعرض لوحة Inspector تحذيرًا بشأن إعداد الواجهة القديم، مصحوبًا بزر **Auto Fix**.
 
-## الدوال
+## الدوال [#methods]
 
 | الدالة | الوصف |
 |--------|-------|
@@ -35,11 +35,11 @@ sourceHash: "18ca522b30ff"
 | `CancelAllDelays()` / `CancelDelayAtIndex(int)` | يلغي عمليات التنفيذ المؤجّلة التي ما زالت معلّقة. |
 | `AnimEventCustomTrigger(AnimationEvent)` | نقطة دخول لأحداث الحركة تستدعي `CustomTrigger`. |
 
-يمكنك في وقت التشغيل قراءة `IsLookedAt` و`IsHeld` و`IsAttached` و`IsSitting`. يُعامَل الكائن على أنه قابل للتفاعل وتظهر رسالة التفاعل إذا تضمّن أحد مشغّلات On Interact Down/Up أو On Input Down/Up.
+تتوفر قيم `IsLookedAt` و`IsHeld` و`IsAttached` و`IsSitting` للقراءة في وقت التشغيل. وتعدّ اللعبة الكائن تفاعليًا وتعرض رسالة التفاعل إذا كان فيه أيٌّ من مشغّلات On Interact Down/Up أو On Input Down/Up.
 
-## إعدادات المشغّل
+## إعدادات المشغّل [#trigger-settings]
 
-تتوفّر الإعدادات التالية لكل مشغّل، باستثناء مشغّلات APF التي تأخذ Key بدلًا منها.
+تنطبق الإعدادات التالية على جميع المشغّلات عدا مشغّلات APF، التي تستخدم إعداد Key بدلًا منها.
 
 | الإعداد | الحقل | الوصف |
 |---------|-------|-------|
@@ -48,7 +48,7 @@ sourceHash: "18ca522b30ff"
 | Network ID | `guid` | يظهر لأنواع البث التي تستخدم الشبكة، ويعرّف المشغّل عليها. |
 | Delay (Seconds) | `delay` | مدّة الانتظار قبل تنفيذ العمليات. |
 
-### أنواع البث
+### أنواع البث [#broadcast-types]
 
 | النوع | القيمة | السلوك |
 |------|--------|--------|
@@ -60,11 +60,11 @@ sourceHash: "18ca522b30ff"
 | `GlobalInstanceOwnerOnlyBuffered` | 5 | صيغة من `GlobalInstanceOwnerOnly` تحتفظ بعدد مرات التنفيذ للمزامنة. |
 | `GlobalNetworkedAllInstanceModeratorsBuffered` | 7 | صيغة من نوع المشرفين تحتفظ بعدد مرات التنفيذ للمزامنة. |
 
-يحتفظ الخادم بعدد مرات التنفيذ في هذه الأنواع حتى تتزامن الإجراءات مع اللاعبين الذين ينضمون لاحقًا.
+تُزامَن الإجراءات مع اللاعبين الذين ينضمّون لاحقًا في أنواع البث التي يحتفظ فيها الخادم بعدد مرّات التنفيذ.
 
-تعتمد الأنواع المخصّصة للمالك على مالك الجلسة الذي يتتبّعه خادم اللعبة. في بنية اللعبة الحالية، يتعذّر على نص WASM برمجي معرفة هذا المالك لأن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا. إذا احتاج النص المرتبط بالكائن التفاعلي إلى تحديد جهة مخوّلة باتخاذ القرار، فاستخدم نمط المعرّف الشبكي الأدنى الموضّح في صفحة [الشبكة](/wasm/networking#authority-patterns).
+إذا كان نوع البث يقصر تفعيل المشغّل على مالك الجلسة، فالمقصود هو المالك الذي يتتبّعه خادم اللعبة. ويتعذّر الحصول على هوية المالك من نص برمجي بلغة WASM في نسخة اللعبة الحالية، لأن `Networking.GetInstanceOwner()` لا يعيد لاعبًا فعليًا. فإذا احتاج النص المرتبط بالكائن التفاعلي إلى تحديد صاحب سلطة التحكّم بنفسه، يمكنه استخدام نمط اختيار صاحب أصغر معرّف شبكة الموضّح في صفحة [الاتصال عبر الشبكة](/wasm/networking#authority-patterns).
 
-## المشغّلات
+## المشغّلات [#triggers]
 
 | المشغّل | متى يتفعّل | إعدادات إضافية |
 |---------|------------|----------------|
@@ -91,11 +91,11 @@ sourceHash: "18ca522b30ff"
 | On State Machine Enter / Exit | يُبلغ `StateMachineCallbackSender` على حالة Animator أعلى من هذا الكائن في التسلسل الهرمي بدخول الحالة أو مغادرتها. | State Tag (الفراغ يطابق أي حالة) |
 | On Unity UI Pointer Down / Up / Enter / Exit | يقع أحد أحداث مؤشّر Unity UI على عنصر الواجهة هذا. | |
 
-### مقارنة مخزن المتغيّرات
+### مقارنة مخزن المتغيّرات [#variable-buffer-comparison]
 
-اضبط Type على `Buffer -> Static` إذا كانت Value 2 قيمة عشرية، أو على `Buffer -> Buffer` إذا كانت Value 2 مخزنًا آخر. اختر في Comparator أحد العوامل `==` أو `>=` أو `>` أو `<` أو `<=` أو `!=`. تُقيّم المقارنة كلما تغيّرت Value 1.
+يحدّد إعداد Type نوع القيمة في Value 2، فهي عدد بفاصلة عائمة مع `Buffer -> Static`، ومخزن آخر مع `Buffer -> Buffer`. وكلما تغيّرت Value 1، أعاد المكوّن تقييم المقارنة بالعامل المحدّد في Comparator، وهو أحد العوامل `==` أو `>=` أو `>` أو `<` أو `<=` أو `!=`.
 
-### مشغّلات الإدخال
+### مشغّلات الإدخال [#input-triggers]
 
 | الإعداد | القيم |
 |---------|-------|
@@ -103,11 +103,11 @@ sourceHash: "18ca522b30ff"
 | Interaction Input | المفاتيح من `A` إلى `Z`، ومن `Alpha0` إلى `Alpha9` (الافتراضي `Alpha0`)، والمفاتيح `LeftShift` و`RightShift` و`LeftControl` و`RightControl` و`Space`، والإدخالات المجرّدة `InputHorizontalNegative/Positive` و`InputVerticalNegative/Positive` و`InputJump` و`InputAccelerate` و`InputBrake` و`InputLeftClick` و`InputRightClick`. |
 | Interaction Input Modifier | الأعلام `LeftCtrl` و`LeftShift` و`LeftAlt` و`RightCtrl` و`RightShift` و`RightAlt`. |
 
-## الإجراءات
+## الإجراءات [#actions]
 
-ينفّذ كل مشغّل قائمة من العمليات. تعمل معظمها على كائنات GameObject المدرجة في Targets.
+ينفّذ كل مشغّل قائمة عملياته، وتعمل معظم هذه العمليات على عناصر GameObject المدرجة في قائمة Targets.
 
-### الكائنات والمكوّنات
+### الكائنات والمكوّنات [#objects-and-components]
 
 | الإجراء | الإعدادات | الأثر |
 |--------|-----------|-------|
@@ -117,24 +117,24 @@ sourceHash: "18ca522b30ff"
 | Teleport Object | Target Location | ينقل الأهداف إلى موضع الوجهة ويطابق دورانها معها. |
 | Delete Game Object | Target وTo Destroy (Target أو Children) | يحذف الكائن المستهدف أو كائناته الفرعية. |
 
-### اللاعب
+### إجراءات اللاعب [#player]
 
 | الإجراء | الإعدادات | الأثر |
 |--------|-----------|-------|
 | Teleport Player | Player Up Alignment (World Up أو Target Up أو Gravity أو None)، وTarget Location وRelative Teleport وPreserve Velocity | ينقل اللاعب آنيًا إلى موضع الوجهة ويطابق دورانه معها. |
 | Sit At Position | Sitting Location وExit Location وOverwrite Sit Animation وLock Controls وOn Enter Seat وOn Exit Seat | يُجلس اللاعب. يبدأ مقطع حركة الجلوس عند موضع الجلوس، وينتقل اللاعب إلى موضع الخروج عندما يغادر المقعد. يوجّه Lock Controls إدخالات القيادة إلى [CVR Movement Driver](cvr-movement-driver) أو إلى وحدة تحكّم محور العجلة فوق المقعد في التسلسل الهرمي. |
 
-:::note[قادم في public-nightly]
-بدءًا من البنية 27075534 (2026-12-02)، يستخدم كل إجراء Sit At Position المقعد الذي أنشأه لنفسه. سابقًا، إذا اشتركت عدة إجراءات في Sitting Location واحد، كان اللاعب يجلس دائمًا في أول مقعد على ذلك الكائن. لذلك كان موضع الخروج في Exit Location ومقطع حركة الجلوس لذلك المقعد ينطبقان على جميع الإجراءات، وكذلك أحداث المقعد إذا كانت الإجراءات موزّعة على كائنات تفاعلية مختلفة.
+:::note[قريبًا في public-nightly]
+اعتبارًا من النسخة 27075534 (2026-12-02)، يُجلس كل إجراء Sit At Position اللاعب على المقعد الذي أنشأه الإجراء نفسه. وفي النسخ السابقة، إذا اشتركت عدة إجراءات في قيمة Sitting Location نفسها، كانت كلّها تُجلس اللاعب على المقعد الأول في الكائن، فتسري عليها جميعًا قيمة Exit Location وحركة الجلوس لذلك المقعد، وتسري عليها أيضًا أحداثه إذا كانت الإجراءات موزّعة على كائنات تفاعلية مختلفة.
 :::
 
-:::note[قادم في public-nightly]
-بدءًا من البنية 27075534 (2026-12-02)، يرى اللاعبون الآخرون حركة الجلوس التي عيّنتها في Overwrite Sit Animation. يضع عميل كل منهم مقطع حركة المقعد في خانة `LocSitting` لشخصيتك الافتراضية، ويعيد تطبيقه إذا حُمّلت شخصيتك أو تغيّرت وأنت جالس. إذا كنت جالسًا وتؤدّي حركة تعبيرية، وتعذّر على عميل أحد اللاعبين إيجاد مقعد فعّال لك لأن المقعد مفقود أو غير صالح أو معطّل، تتبع شخصيتك الوضعية التي ترسلها بدل أن تظلّ في حالة تعتمد على الحركة وحدها.
+:::note[قريبًا في public-nightly]
+اعتبارًا من النسخة 27075534 (2026-12-02)، تظهر حركة الجلوس المحدّدة في Overwrite Sit Animation للاعبين الآخرين أيضًا، إذ يطبّق عميل كلٍّ منهم مقطع حركة المقعد على خانة `LocSitting` في أفاتار اللاعب الجالس، ويعيد تطبيقه إذا حُمّل الأفاتار أو تغيّر واللاعب لا يزال جالسًا. وإذا أدّى اللاعب الجالس حركة تعبيرية، ولم يجد عميل أحد اللاعبين الآخرين مقعدًا نشطًا له لأن المقعد مفقود أو غير صالح أو معطّل، خرج الأفاتار لدى ذلك العميل من الحالة التي تعتمد على الحركة وحدها واتّبع الوضعية التي يرسلها اللاعب الجالس.
 :::
 
-### Animator
+### Animator [#animator]
 
-يستخدم كل إجراء خاص بـ Animator أول مكوّن Animator على كل هدف، ويأخذ اسم المعامل من Parameter Name.
+يعمل كل إجراء من هذه المجموعة على أول مكوّن Animator في كل هدف، ويحدّد حقل Parameter Name المعامل الذي يغيّره.
 
 | الإجراء | الإعدادات | الأثر |
 |--------|-----------|-------|
@@ -146,7 +146,7 @@ sourceHash: "18ca522b30ff"
 | Set Animator Float / Int By Var | Variable Buffer Value | ينسخ قيمة مخزن متغيّرات. |
 | Set Animator Bool / Int / Float By APF | | يضبط المعامل استنادًا إلى قيمة APF التي فعّلت المشغّل. |
 
-### المتغيّرات وAPF والخصائص
+### المتغيّرات وAPF والخصائص [#variables-apf-and-properties]
 
 | الإجراء | الإعدادات | الأثر |
 |--------|-----------|-------|
@@ -159,7 +159,7 @@ sourceHash: "18ca522b30ff"
 | Set Property By Value | Variable Buffer وTarget وComponent وProperty | يكتب قيمة المخزن في خاصية أو حقل عام في المكوّن. لا تظهر الحقول المخفية عن هذا الإجراء، مثل الحقول القابلة للتحريك في [CVR Global Material Property Updater](cvr-global-material-property-updater). |
 | Set Spawnable Sync Value | Parameter وValue وUpdate Method (Override أو Add أو Subtract أو Toggle) | يغيّر قيمة متزامنة في المكوّن الأب [CVR Spawnable](cvr-spawnable). |
 
-### الصوت والاستدعاءات والصفحات
+### الصوت والاستدعاءات والصفحات [#audio-calls-and-pages]
 
 | الإجراء | الإعدادات | الأثر |
 |--------|-----------|-------|
@@ -168,18 +168,18 @@ sourceHash: "18ca522b30ff"
 | Lua Function Call | Lua Behaviour وGlobal Function Name | يستدعي دالة عمومية في نص برمجي تابع لمكوّن [CVR Lua Client Behaviour](cvr-lua-client-behaviour). |
 | Display World / Avatar / Spawnable / Group Detail Page | ID | يفتح صفحة التفاصيل للمعرّف المحدّد. تشترك هذه الإجراءات في مهلة انتظار عامة قدرها 3 ثوانٍ بين الاستدعاءات. |
 
-لا يزال إجراء Display Instance Detail Page موجودًا في اللعبة، لكن CCK لم يعد يتيحه.
+أزال CCK إجراء Display Instance Detail Page من الخيارات المتاحة فيه، ولا يزال الإجراء موجودًا في اللعبة.
 
-## العناصر القابلة للاستدعاء والعوالم
+## العناصر القابلة للاستدعاء والعوالم [#props-versus-worlds]
 
-يحدّد CCK لكل مشغّل وإجراء ما إذا كان مسموحًا به في العوالم أو في العناصر القابلة للاستدعاء أو في كليهما، وتنبّهك لوحة Inspector إلى الخيارات غير المناسبة. وتطبّق اللعبة هذا الترشيح أيضًا عند تحميل عنصر قابل للاستدعاء.
+يحدّد CCK لكل مشغّل وإجراء أنواع المحتوى التي يجوز استخدامه فيها، سواء كانت العوالم أو العناصر القابلة للاستدعاء أو كليهما، وتعرض لوحة Inspector تنبيهًا عند اختيار ما لا يلائم نوع المحتوى. وتطبّق اللعبة القيود نفسها عند تحميل عنصر قابل للاستدعاء.
 
-لا يحتفظ العنصر القابل للاستدعاء إلا بمشغّلات On Interact Down/Up وOn Pickup Grab/Drop وOn Pickup Use Down/Up وOn Custom Trigger وOn Input Down/Up ومشغّلات APF الخمسة وOn State Machine Enter/Exit. تُزال بقية المشغّلات، بما فيها التصادمات والمؤقّتات ومرور المؤشّر فوق الكائن وأحداث CVR Pointer وأحداث مؤشّر Unity UI. كذلك يُضبط نوع بث كل مشغّل على Local Not Networked، وتُزال إجراءات Spawn Object.
+تُبقي اللعبة في العنصر القابل للاستدعاء مشغّلات On Interact Down/Up وOn Pickup Grab/Drop وOn Pickup Use Down/Up وOn Custom Trigger وOn Input Down/Up ومشغّلات APF الخمسة وOn State Machine Enter/Exit فقط، وتزيل ما عداها، بما في ذلك مشغّلات التصادم والمؤقّتات ومرور المؤشّر فوق الكائن وأحداث مكوّن CVR Pointer وأحداث مؤشّر Unity UI. كما تضبط نوع بث كل مشغّل على Local Not Networked وتحذف إجراءات Spawn Object.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pointer](cvr-pointer) و[CVR Variable Buffer](cvr-variable-buffer) و[CVR Spawnable Trigger](cvr-spawnable-trigger) و[CVR Pickup Object](cvr-pickup-object).
+[CVR Pointer](cvr-pointer)، و[CVR Variable Buffer](cvr-variable-buffer)، و[CVR Spawnable Trigger](cvr-spawnable-trigger)، و[CVR Pickup Object](cvr-pickup-object).
 
-## المصدر
+## المصدر [#source]
 
-الأنواع `ABI.CCK.Components.CVRInteractable` و`ABI.CCK.Components.CVRInteractableAction` و`ABI.CCK.Components.CVRInteractableActionOperation` و`ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` في `Assembly-CSharp.dll`، ونوع لوحة Inspector `ABI.CCK.Components.CCK_CVRInteractableEditor` في `Assembly-CSharp-Editor.dll`.
+ترد الأنواع `ABI.CCK.Components.CVRInteractable` و`ABI.CCK.Components.CVRInteractableAction` و`ABI.CCK.Components.CVRInteractableActionOperation` و`ABI_RC.Core.Util.ContentFiltering.ComponentHandlers` في `Assembly-CSharp.dll`، ويرد النوع المسؤول عن لوحة Inspector، `ABI.CCK.Components.CCK_CVRInteractableEditor`، في `Assembly-CSharp-Editor.dll`.

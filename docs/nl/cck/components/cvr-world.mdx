@@ -1,110 +1,110 @@
 ---
 title: "CVR World"
-description: "Hoofdcomponent van elke wereldupload, met spawnpunten, respawnhoogte, een referentiecamera en optionele instellingen voor wereldregels, beweging, zwaartekracht en botsingen."
+description: "Verplichte component voor elke wereldupload, met spawnpunten, een respawnhoogte, een referentiecamera en optionele instellingen voor wereldregels, beweging, zwaartekracht en botsingen."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
 sourceHash: "6731adc1e799"
 ---
 
-Elke wereld heeft precies één `CVRWorld` nodig. De component bepaalt waar spelers spawnen en respawnen en welke camera-instellingen ze krijgen. Zet Use Advanced Settings aan om ook de wereldregels, bewegingswaarden, zwaartekracht en botsingsmatrix voor lagen in te stellen.
+Elke wereld heeft precies één `CVRWorld` nodig, die vastlegt waar spelers spawnen en respawnen en welke camera-instellingen voor hen gelden. Schakel Use Advanced Settings in om ook de wereldregels, de instellingen voor beweging en zwaartekracht en de botsingsmatrix voor lagen te bepalen.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-Als je de component bewerkt, voegt hij een [CVR Asset Info](cvr-asset-info) van het type World toe aan zijn GameObject. Het spel vereist die component ook. `CVRWorld` heeft uitvoeringsvolgorde `int.MinValue` en initialiseert daardoor vóór andere scripts. Als er een tweede exemplaar in de scène staat, vernietigt het spel dat.
+Bij het bewerken voegt de component de eveneens verplichte [CVR Asset Info](cvr-asset-info) van het type World toe aan hetzelfde GameObject. `CVRWorld` initialiseert vóór de andere scripts doordat de uitvoeringsvolgorde op `int.MinValue` staat. Bevat een scène een tweede exemplaar, dan vernietigt het spel het overtollige exemplaar.
 
-## Algemene instellingen
+## Algemene instellingen [#general-settings]
 
 | Naam | Type | Standaard (CCK) | Beschrijving |
 |------|------|-----------------|--------------|
-| `referenceCamera` | `GameObject` | geen | Het spel kopieert de instellingen van deze camera en de bijbehorende listenercomponenten van Steam Audio naar de spelerscamera's. Zonder referentiecamera gelden de standaardwaarden. |
-| `spawns` | `GameObject[]` | leeg | Spawnpunten met positie en rotatie. Bij het laden verwijdert het spel lege vermeldingen. Zijn er geen spawnpunten, dan gebruikt het de Transform van `CVRWorld`. |
+| `referenceCamera` | `GameObject` | geen | De spelerscamera's nemen de instellingen en de listenercomponenten van Steam Audio over van deze camera. Zonder referentiecamera gebruikt het spel de standaardwaarden voor de camera. |
+| `spawns` | `GameObject[]` | leeg | Positie en rotatie van de spawnpunten. Het spel verwijdert bij het laden alle lege vermeldingen en gebruikt de Transform van `CVRWorld` als er geen spawnpunten overblijven. |
 | `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) of `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Willekeurige afwijking rond het spawnpunt. Bij het toevoegen van de component staat dit op `0.5`. De minimumwaarde is 0. |
-| `respawnHeightY` | `int` | `-25` | Spelers respawnen zodra ze onder deze Y-hoogte in wereldruimte vallen. Zie de uitleg hieronder. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Bedoeld voor objecten onder de respawnhoogte, met als opties `Respawn` (1) en `Destroy` (2). De huidige build van het spel leest dit veld niet uit. |
+| `spawnRadius` | `float` | `0.5` | Willekeurige verschuiving ten opzichte van het spawnpunt. Bij het toevoegen van de component krijgt dit veld de waarde `0.5`, met 0 als ondergrens. |
+| `respawnHeightY` | `int` | `-25` | Y-coördinaat in het wereldcoördinatenstelsel waaronder spelers respawnen. De uitleg onder de tabel geeft aan hoe het spel de uiteindelijke respawnhoogte bepaalt. |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | De opties `Respawn` (1) en `Destroy` (2) zijn bedoeld voor objecten die onder de respawnhoogte komen. In de huidige build leest het spel dit veld niet uit. |
 
-De editor heeft ook een `portalReferenceTransform` die alleen dient voor het portaalvoorbeeld in de editor. Als het veld leeg is, gebruikt het voorbeeld het eerste spawnpunt. Zonder spawnpunt gebruikt het het wereldobject.
+Het veld `portalReferenceTransform` dient alleen voor de portaalweergave in de editor. Is het veld leeg, dan gebruikt de editor het eerste spawnpunt voor die weergave of, als er geen spawnpunt is, het wereldobject.
 
 :::note
-De klasse in het spel zelf initialiseert de velden met andere waarden (`-100` en `Destroy`). Die gelden alleen voor content waarin deze velden nooit zijn geserialiseerd. Content die je met de huidige CCK bouwt, gebruikt de waarden hierboven.
+De klasse in het spel initialiseert deze velden met `-100` en `Destroy`, maar die waarden gelden alleen als de velden voor die content nooit zijn geserialiseerd. Voor content die met de huidige CCK is gebouwd, gelden de waarden uit de tabel.
 :::
 
-De spelercontroller gebruikt de laagste van twee hoogtes. Hij vergelijkt `respawnHeightY` met een punt één meter onder het laagste spawnpunt, of één meter onder `y = 0` als er geen spawnpunt is. Plaats spawnpunten net boven de grond.
+De spelercontroller vergelijkt `respawnHeightY` met de hoogte één meter onder het laagste spawnpunt en gebruikt de laagste van die twee waarden. Als er geen spawnpunt is, meet de controller die meter vanaf `y = 0`. Plaats de spawnpunten net boven de grond.
 
-## Geavanceerde instellingen voor wereldregels
+## Geavanceerde instellingen voor wereldregels [#advanced-settings-world-rules]
 
-Deze instellingen gelden alleen als `useAdvancedSettings` aanstaat. Anders gebruikt het spel de standaardinstellingen. Die staan vliegen, props, portalen en naamplaatjes toe en gebruiken het standaardprofiel voor markeringen en de standaardbotsingsmatrix.
+De geavanceerde instellingen gelden alleen als `useAdvancedSettings` aanstaat. Als die schakelaar uitstaat, staat het spel standaard vliegen, props, portalen en naamplaatjes toe en gelden het standaardprofiel voor contourmarkering en de standaardbotsingsmatrix.
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `useAdvancedSettings` | `bool` | `false` | Hoofdschakelaar. |
-| `allowSpawnables` | `bool` | `true` | Spelers mogen props spawnen. |
-| `allowPortals` | `bool` | `true` | Spelers mogen portalen plaatsen. |
-| `allowFlying` | `bool` | `true` | Spelers mogen vliegen. Zet je dit uit, dan komen vliegende spelers weer op de grond terecht. |
-| `showNamePlates` | `bool` | `true` | Toont de naamplaatjes van spelers. |
-| `enableZoom` | `bool` | `true` | Zoomen in desktopmodus. Geldt ook als de geavanceerde instellingen uitstaan. |
-| `enableDepthNormals` | `bool` | `false` | Bedoeld om dieptenormalen voor shaders te renderen. De huidige build van het spel leest dit veld niet uit. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Neemt het verre clipvlak van de referentiecamera over zonder de gebruikelijke bovengrens. Heette eerder `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | geen | Highlight Plus-profiel voor de contouren van interactables. Alleen zichtbaar als de Highlight Plus-uitbreiding aanwezig is. Zonder eigen profiel geldt het standaardprofiel. |
+| `useAdvancedSettings` | `bool` | `false` | Schakelaar voor de geavanceerde instellingen. |
+| `allowSpawnables` | `bool` | `true` | Staat toe dat spelers props spawnen. |
+| `allowPortals` | `bool` | `true` | Staat toe dat spelers portalen plaatsen. |
+| `allowFlying` | `bool` | `true` | Staat vliegen toe. Als deze instelling uitstaat, zet het spel vliegende spelers weer op de grond. |
+| `showNamePlates` | `bool` | `true` | Maakt de naamplaatjes van spelers zichtbaar. |
+| `enableZoom` | `bool` | `true` | Maakt zoomen in desktopmodus mogelijk, ook als de geavanceerde instellingen uitstaan. |
+| `enableDepthNormals` | `bool` | `false` | Bestemd voor het renderen van dieptenormalen voor shaders. In de huidige build leest het spel dit veld niet uit. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Neemt het verre clipvlak van de referentiecamera over zonder de gebruikelijke bovengrens. De vorige veldnaam was `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | geen | Highlight Plus-profiel dat de contouren van interactables markeert. Het veld verschijnt alleen als de Highlight Plus-uitbreiding aanwezig is. Is er geen profiel ingesteld, dan geldt het standaardprofiel. |
 
-Spelers zien de actieve regels in het spelmenu (vliegen, props, portalen, naamplaatjes of zoomen uitgeschakeld, of aangepaste fysica).
+Spelers zien in het spelmenu of vliegen, props, portalen, naamplaatjes of zoomen zijn uitgeschakeld en of de wereld aangepaste fysica gebruikt.
 
-Het spel serialiseert `enableBuilder` nog steeds. Het veld is verborgen en wordt nergens gebruikt. Het oude veld `fov` is vervallen omdat spelers hun gezichtsveld nu zelf kunnen instellen bij de toegankelijkheidsopties.
+Het verborgen veld `enableBuilder` wordt nog geserialiseerd, maar heeft geen functie meer. Het veld `fov` is vervallen omdat de beeldhoek nu een toegankelijkheidsinstelling van de speler is.
 
-## Geavanceerde instellingen voor beweging en zwaartekracht
+## Geavanceerde instellingen voor beweging en zwaartekracht [#advanced-settings-movement-and-gravity]
 
 | Naam | Standaard | Beschrijving |
 |------|-----------|--------------|
 | `baseMovementSpeed` | `2` | Loopsnelheid. |
 | `sprintMultiplier` | `2` | Factor voor de sprintsnelheid. |
-| `strafeMultiplier` | `1` | Factor voor de snelheid bij zijwaarts bewegen. |
-| `crouchMultiplier` | `0.5` | Factor voor de snelheid bij gehurkt bewegen. |
-| `proneMultiplier` | `0.3` | Factor voor de snelheid bij liggend bewegen. |
+| `strafeMultiplier` | `1` | Snelheidsfactor voor zijwaartse beweging. |
+| `crouchMultiplier` | `0.5` | Snelheidsfactor voor gehurkt bewegen. |
+| `proneMultiplier` | `0.3` | Snelheidsfactor voor liggend bewegen. |
 | `flyMultiplier` | `5` | Factor voor de vliegsnelheid. |
-| `inAirMovementMultiplier` | `1` | Factor voor de bewegingssturing in de lucht. |
+| `inAirMovementMultiplier` | `1` | Factor die bepaalt hoe sterk spelers hun beweging in de lucht kunnen bijsturen. |
 | `jumpHeight` | `1` | Sprongimpuls. |
-| `airFriction` | `0.3` | Wrijving in de lucht, tijdens het vallen of bij gewichtloos zweven. |
-| `gravity` | `18` | Zwaartekracht voor spelers. |
-| `objectGravity` | `9.81` | Zwaartekracht voor fysicaobjecten. Stelt ook `Physics.gravity` in. |
-| `playerGravityAlignmentMode` | `Auto` | Standaarduitlijning van spelers met de zwaartekracht, met dezelfde opties als [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Graden per seconde voor `Custom`, begrensd tot 0 tot en met 3600. |
+| `airFriction` | `0.3` | Wrijving zolang de speler in de lucht is, valt of bij afwezigheid van zwaartekracht zweeft. |
+| `gravity` | `18` | Zwaartekracht die op spelers werkt. |
+| `objectGravity` | `9.81` | Zwaartekracht die op fysicaobjecten werkt. Deze waarde bepaalt ook `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Standaardmodus voor de uitlijning van spelers met de zwaartekracht, met dezelfde opties als bij [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0` | Draaisnelheid in graden per seconde in de stand `Custom`. Het spel begrenst de waarde tussen 0 en 3600. |
 
-Is een van deze waarden NaN of oneindig, dan schrijft het spel een waarschuwing naar het logbestand en gebruikt het voor alle velden de standaardwaarden. Wijkt een waarde af van de standaard, dan markeert het spel de wereld als een wereld met aangepaste fysica.
+Zodra een van deze waarden NaN of oneindig is, schrijft het spel een waarschuwing naar het logbestand en valt het voor al deze velden terug op de standaardwaarden. Een waarde die afwijkt van de standaardwaarde, zorgt ervoor dat het spel de wereld aanmerkt als een wereld met aangepaste fysica.
 
-## Geavanceerde instellingen voor de botsingsmatrix
+## Geavanceerde instellingen voor de botsingsmatrix [#advanced-settings-collision-matrix]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `useCustomCollisionMatrix` | `bool` | Gebruikt `collisionMatrix` in plaats van de standaardmatrix. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Driehoekige tabel die aangeeft welke lagen met de contentlagen 16 tot en met 31 botsen. Standaard staat alles op `true`. |
+| `useCustomCollisionMatrix` | `bool` | Schakelt over van de standaardmatrix op `collisionMatrix`. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Driehoekige tabel waarin staat welke lagen botsen met de contentlagen 16 tot en met 31. Standaard heeft elke vermelding de waarde `true`. |
 
-`CaptureCollisionMatrix()` vult de tabel met de huidige fysica-instellingen van het project. De instellingen voor botsingen met laag 8 (de lokale speler) werken ook de botsingslagen van de spelercontroller bij. Zonder aangepaste matrix botsen lagen 5 en 15 niet met lagen 16 tot en met 31.
+`CaptureCollisionMatrix()` neemt de huidige fysica-instellingen van het project over in de tabel. De botsingsinstellingen voor laag 8, die van de lokale speler, bepalen ook met welke lagen de spelercontroller botst. Met de standaardmatrix zijn botsingen van laag 5 en laag 15 met de lagen 16 tot en met 31 uitgeschakeld.
 
-## Objectcatalogus
+## Objectcatalogus [#object-catalog]
 
-`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) en `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) bevatten de catalogusgegevens voor de builder. De builder zelf is niet meer ingeschakeld (`enableBuilder` wordt niet gebruikt).
+De catalogusgegevens voor de builder staan in `objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) en `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`), hoewel de builder niet meer actief is (`enableBuilder` wordt niet gebruikt).
 
-## Methoden
+## Methoden [#methods]
 
-Elk van deze methoden past zijn waarde aan en roept daarna `ApplyMovementSettings()` aan. Zo kun je de beweging tijdens het uitvoeren aanpassen via een UnityEvent, een [CVR Interactable](cvr-interactable) of een script.
+De volgende methoden stellen elk één waarde in en roepen vervolgens `ApplyMovementSettings()` aan, zodat de bewegingsinstellingen tijdens het spelen aan te passen zijn via een UnityEvent, een [CVR Interactable](cvr-interactable) of een script.
 
 `SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
 
-De build van het spel voegt deze methoden toe.
+De build van het spel bevat daarnaast de volgende methoden.
 
 | Methode | Beschrijving |
 |---------|--------------|
-| `ApplyMovementSettings()` | Past de waarden voor beweging en zwaartekracht opnieuw toe. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Toont of verbergt andere spelers. |
-| `SetPlayerPropVisibility(bool)` | Toont of verbergt props. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Houden instanties van [CVR Video Player](cvr-video-player) bij. |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Geven de berekende respawngrenzen terug. |
-| `GetReferenceCamera()` | Geeft de `Camera` op `referenceCamera` terug als die aanwezig is (CCK). |
+| `ApplyMovementSettings()` | Past de instellingen voor beweging en zwaartekracht opnieuw toe. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Stelt in of andere spelers zichtbaar zijn. |
+| `SetPlayerPropVisibility(bool)` | Stelt in of props zichtbaar zijn. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Beheren de registratie van instanties van [CVR Video Player](cvr-video-player). |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Leveren de berekende grenswaarden voor respawn op. |
+| `GetReferenceCamera()` | Geeft in de CCK de `Camera` op `referenceCamera` terug als daar een camera aanwezig is. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) en [CVR Warp Point](cvr-warp-point).
+Verwante componenten zijn [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) en [CVR Warp Point](cvr-warp-point).
 
-## Bron
+## Bron [#source]
 
-De component is `ABI.CCK.Components.CVRWorld` in `Assembly-CSharp.dll`.
+De component is gedefinieerd als `ABI.CCK.Components.CVRWorld` in `Assembly-CSharp.dll`.

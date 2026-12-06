@@ -1,45 +1,45 @@
 ---
 title: "FPR Exclusion"
-description: "Controla qué cadenas de huesos se muestran u ocultan en tu propia vista en primera persona con avatares Humanoid y Generic."
+description: "Controla qué cadenas de huesos de los avatares Humanoid y Generic se muestran u ocultan en la vista en primera persona de quien lleva el avatar."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR oculta la cabeza de tu avatar en primera persona. Con FPR Exclusion puedes decidir si quieres ver u ocultar una cadena de huesos. Úsalo, por ejemplo, para mantener visible un casco o el pelo, o para ocultar otras partes.
+ChilloutVR oculta la cabeza del avatar en primera persona. El componente FPR Exclusion permite controlar la visibilidad de cualquier cadena de huesos en esa vista, por ejemplo, para que un casco o el pelo sigan visibles o para ocultar otras partes del avatar.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Permitido en el avatar local" variant="success" />
 
-Solo afecta al avatar que llevas y únicamente en tu propia vista. Los demás jugadores siempre ven tu avatar completo.
+El componente solo afecta al avatar local en la vista de quien lo lleva. Los demás jugadores siempre lo ven completo.
 
-## Campos
+## Campos [#fields]
 
 | Nombre | Tipo | Valor predeterminado | Descripción |
 |--------|------|----------------------|-------------|
-| `isShown` | `bool` | `true` | Muestra (`true`) u oculta (`false`) la cadena en primera persona. Se puede animar. |
-| `target` | `Transform` | ninguno | Raíz de la cadena de huesos. Incluye todos los descendientes hasta el siguiente FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Modo de ocultación. El Inspector muestra Shrink (`true`, reduce a cero la escala de las transformaciones) o Cut (`false`, oculta los vértices de la malla). |
+| `isShown` | `bool` | `true` | Ajuste animable que muestra (`true`) u oculta (`false`) la cadena en primera persona. |
+| `target` | `Transform` | ninguno | Raíz de la cadena de huesos, que abarca todos los descendientes hasta el siguiente FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Modo de ocultación que figura en el Inspector como Shrink (`true`, reduce a cero la escala de las transformaciones) o Cut (`false`, oculta los vértices de la malla). |
 
-Puedes tener un FPR Exclusion por GameObject (`DisallowMultipleComponent`). El Inspector enumera las transformaciones afectadas y dibuja sus gizmos.
+Cada GameObject admite un solo FPR Exclusion (`DisallowMultipleComponent`). El Inspector enumera las transformaciones a las que afecta el componente y dibuja un gizmo para cada una.
 
-## Ocultación automática de la cabeza
+## Ocultación automática de la cabeza [#automatic-head-hiding]
 
-El juego también usa FPR Exclusion para ocultar la cabeza de forma predeterminada. Si un avatar Humanoid válido no tiene el componente en el hueso de la cabeza, el juego lo añade al cargar el avatar, con `target` apuntando a la cabeza y `isShown = false`. Si quieres cambiar ese comportamiento, añade tu propio FPR Exclusion al hueso de la cabeza.
+La ocultación predeterminada de la cabeza también se realiza mediante un FPR Exclusion. Si el hueso de la cabeza de un avatar Humanoid válido carece del componente, el juego lo añade al cargar el avatar, con `target` asignado a ese hueso y `isShown = false`. Para sustituir ese comportamiento predeterminado, se añade un FPR Exclusion al hueso de la cabeza.
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-Al cargar el avatar, el juego adjunta el comportamiento de exclusión que reduce la escala u oculta los vértices. El estado inicial se aplica una sola vez y solo si `isShown` es `false`.
+Al cargar el avatar, el juego incorpora el comportamiento de exclusión que reduce la escala u oculta los vértices, según el modo elegido. Aplica el estado inicial una sola vez y únicamente si `isShown` vale `false`.
 
-Puedes cambiar la visibilidad desde el Animator sin escribir código. Cuando una animación cambia `isShown`, el juego detecta el cambio mediante `OnDidApplyAnimationProperties` y actualiza la exclusión. `UpdateExclusions()` vuelve a aplicar el estado actual.
+La visibilidad se puede controlar desde el Animator sin escribir código, ya que, cuando una animación modifica `isShown`, el juego detecta el cambio mediante `OnDidApplyAnimationProperties` y actualiza la exclusión. `UpdateExclusions()` aplica de nuevo el estado vigente.
 
-## Etiqueta antigua `[FPR]` en el nombre
+## Etiqueta antigua `[FPR]` en el nombre [#legacy-fpr-name-tag]
 
-El método anterior sigue funcionando. Al recopilar los renderizadores de la vista en primera persona, el juego omite los componentes Renderer de los GameObjects cuyo nombre contiene `[FPR]`. Así, la ocultación de la cabeza no les afecta.
+El método anterior sigue siendo compatible. Cuando el juego reúne los renderizadores para la vista en primera persona, omite por completo cualquier Renderer de un GameObject cuyo nombre contenga `[FPR]`, de modo que la ocultación de la cabeza nunca afecta a ese renderizador.
 
-## Depuración en el juego
+## Depuración en el juego [#debugging-in-game]
 
-Los ajustes de Portable Camera tienen una sección First Person Render Debug con la opción Display FPR Exclusions. Actívala y apunta la cámara hacia ti para ver cómo se renderiza tu avatar en primera persona.
+En los ajustes de Portable Camera, la casilla Display FPR Exclusions se encuentra en la sección First Person Render Debug. Al marcarla y apuntar la cámara hacia el propio avatar, se ve tal como se renderiza en primera persona.
 
-## Componentes relacionados
+## Componentes relacionados [#related]
 
-FPR Exclusion se coloca en los huesos de un [CVR Avatar](cvr-avatar). El código está en `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` y `ABI_RC.Core.Player.AvatarClone`, en `Assembly-CSharp.dll`.
+El componente FPR Exclusion se añade a los huesos de la jerarquía de un [CVR Avatar](cvr-avatar). Los tipos `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` y `ABI_RC.Core.Player.AvatarClone` se encuentran en `Assembly-CSharp.dll`.

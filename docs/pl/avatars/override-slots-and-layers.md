@@ -1,33 +1,33 @@
 ---
 title: "Sloty podmiany klipów i warstwy"
-description: "Nazwy slotów podmiany klipów (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), stałe z nazwami warstw i wyłączanie warstw dłoni podczas odtwarzania emotek starszego typu."
+description: "Sloty podmiany klipów (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), stałe określające nazwy warstw używanych przez grę i wpływ emotek starszego typu na wagi warstw dłoni."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-Przy odtwarzaniu emotek, zmianie stanu przełącznika, siadaniu i odtwarzaniu animacji śmierci gra wyszukuje sloty podmiany klipów pod określonymi nazwami w `AnimatorOverrideController` twojego awatara. Gra odwołuje się też po nazwie do czterech warstw komponentu Animator. Podczas odtwarzania emotki starszego typu ustawia wagi warstw `LeftHand` i `RightHand` na `0`, żeby gesty dłoni nie zakłócały animacji emotki.
+Gra obsługuje emotki, przełączniki oraz animacje siedzenia i śmierci, wyszukując w `AnimatorOverrideController` avatara sloty podmiany klipów o określonych nazwach. Po nazwie odwołuje się też do czterech warstw komponentu Animator. Na czas odtwarzania emotki starszego typu gra ustawia wagi warstw `LeftHand` i `RightHand` na `0`, żeby animacje dłoni nie zakłócały emotki.
 
-## Sloty emotek
+## Sloty emotek [#emote-slots]
 
 | Nazwa slotu | Nazwa domyślnego klipu | Rola |
 |-----------|-------------------|------|
 | `Emote1` | `Wave` | Domyślna emotka 1 |
 | `Emote2` | `Bow` | Domyślna emotka 2 |
-| `Emote3` | `Die` | Domyślna emotka 3. Gra używa tego slotu również do tymczasowej podmiany animacji śmierci (zobacz niżej). |
+| `Emote3` | `Die` | Domyślna emotka 3. Gra tymczasowo podmienia ten klip także na potrzeby animacji śmierci (opis poniżej). |
 | `Emote4` | `Backflip` | Domyślna emotka 4 |
 | `Emote5` | `Point` | Domyślna emotka 5 |
 | `Emote6` | `Sad` | Domyślna emotka 6 |
 | `Emote7` | `Salute` | Domyślna emotka 7 |
 | `Emote8` | `Dance` | Domyślna emotka 8 |
 
-Obie kolumny są dostępne jako tablice. `AvatarAnimatorManager.DefaultEmoteSlotNames` zawiera nazwy slotów, których szuka `AnimatorOverrideController`, a `AvatarAnimatorManager.DefaultEmoteNames` zawiera nazwy domyślnych klipów.
+Nazwy z dwóch pierwszych kolumn są dostępne w tablicach. `AvatarAnimatorManager.DefaultEmoteSlotNames` zawiera nazwy slotów wyszukiwanych przez `AnimatorOverrideController`, a `AvatarAnimatorManager.DefaultEmoteNames` nazwy domyślnych klipów.
 
-Podczas konfiguracji awatara `FindLegacyEmotesAndToggles()` przegląda `_originalOverrides` i zapisuje w `_legacyOverrideEmoteNames` nazwę klipu zastępczego dla każdego slotu, w którym podmieniono klip. Menu wyświetla potem tę listę jako nazwy emotek (`AvatarAnimatorManager.GetLegacyEmoteNames()`). Gracze zobaczą więc nazwę, którą nadasz swojemu klipowi.
+Przy konfiguracji avatara metoda `FindLegacyEmotesAndToggles()` przegląda `_originalOverrides` i dla każdego slotu z podmienionym klipem zapisuje jego nazwę w `_legacyOverrideEmoteNames`. Menu pobiera nazwy emotek z tej listy (`AvatarAnimatorManager.GetLegacyEmoteNames()`), dzięki czemu gracze widzą w nim nazwy nadane klipom przez twórcę.
 
-## Sloty przełączników
+## Sloty przełączników [#toggle-slots]
 
-| Nazwa slotu | Indeks na liście przełącznika |
+| Nazwa slotu | Indeks na liście stanów przełącznika |
 |-----------|----------------------|
 | `ToggleDefault` | `0` (Default) |
 | `ToggleState1` | `1` |
@@ -38,27 +38,27 @@ Podczas konfiguracji awatara `FindLegacyEmotesAndToggles()` przegląda `_origina
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-Etykiety w menu również pochodzą z nazw klipów zastępczych (`AvatarAnimatorManager.GetLegacyToggleNames()`). Domyślne etykiety to `Default, State 1..State 7`. Parametr całkowity `Toggle` w komponencie Animator wybiera aktywny slot (zobacz [Parametry komponentu Animator](/avatars/animator-parameters/)).
+Menu podobnie pobiera etykiety przełącznika z nazw klipów zastępczych (`AvatarAnimatorManager.GetLegacyToggleNames()`). Domyślnie wyświetla `Default, State 1..State 7`. O tym, który slot jest aktywny, decyduje parametr całkowity `Toggle`, opisany na stronie [Parametry komponentu Animator](/avatars/animator-parameters/).
 
-## Sloty specjalne
+## Sloty specjalne [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-`CVRSeat` używa tego slotu, gdy siedzisko ma własną animację siedzenia. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` wykonuje to wywołanie.
+Komponent `CVRSeat` korzysta z tego slotu, gdy do siedzenia przypisano własną animację. Metoda `PlayerSetup.SetSittingAnimation(AnimationClip clip)` przypisuje klip poniższym wywołaniem.
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-Standardowy kontroler nie ma domyślnego klipu o tej nazwie. Slot służy wyłącznie do przypisania klipu zastępczego.
+W standardowym kontrolerze slot służy wyłącznie do podmiany, ponieważ nie ma domyślnego klipu o tej nazwie.
 
-:::note[Coming in public-nightly]
-Od kompilacji 27075534 (2026-12-02) własna animacja siedzenia przypisana do siedziska trafia do slotu `LocSitting` we wszystkich kopiach twojego awatara, więc widzą ją też inni gracze. Gra ponownie przypisuje tę animację, jeśli awatar wczyta się albo zostanie zmieniony, gdy nadal siedzisz.
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27075534 (2026-12-02) niestandardowa animacja przypisana do siedzenia trafia do slotu `LocSitting` w każdej kopii avatara, dzięki czemu widzą ją też inni gracze. Jeśli avatar wczyta się lub gracz zmieni go podczas siedzenia, gra ponownie przypisuje animację.
 :::
 
-### `Emote3` (animacja śmierci)
+### `Emote3` (animacja śmierci) [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` tymczasowo podmienia klip w slocie `Emote3`, odtwarza go i przywraca poprzedni klip.
+Metoda `PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` podmienia klip w slocie `Emote3` na czas odtwarzania animacji śmierci, po czym przywraca poprzedni klip.
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-Jeśli masz własny klip zastępczy `Emote3` („Die”), gra przywróci go po zakończeniu animacji śmierci. Klip samej animacji śmierci dostarcza system walki świata.
+Jeśli do slotu `Emote3` („Die”) przypisano własny klip zastępczy, gra przywróci go po zakończeniu animacji śmierci. Klip animacji śmierci pochodzi z systemu walki skonfigurowanego w świecie, niezależnie od avatara.
 
-## Stałe z nazwami warstw komponentu Animator
+## Stałe z nazwami warstw komponentu Animator [#animator-layer-name-constants]
 
-`AvatarDefinitions` deklaruje cztery nazwy warstw, do których odwołuje się gra.
+Cztery nazwy warstw używanych przez grę są zapisane jako stałe w `AvatarDefinitions`.
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-Gra nigdy nie zmienia wagi warstwy `Toggles`. Ta stała służy do obsługi domyślnego kontrolera awatara i podmian klipów.
+Gra nigdy nie zmienia wagi warstwy `Toggles`. Stała z nazwą tej warstwy jest używana w domyślnym kontrolerze avatara i przy podmianie klipów.
 
-## Konfiguracja kontrolera
+## Konfiguracja kontrolera [#controller-setup]
 
-Podczas wczytywania awatara `AvatarAnimatorManager.SetupManager` sprawdza kontroler przypisany do komponentu Animator. Jeśli to `AnimatorOverrideController`, gra uzupełnia domyślnymi animacjami wszystkie sloty, w których nie podmieniono klipów (`CVRAnimatorManager.ReplaceDefaultAnimations`). W każdym innym przypadku zastępuje kontroler domyślnym kontrolerem awatara.
+Gdy avatar się wczytuje, `AvatarAnimatorManager.SetupManager` sprawdza typ kontrolera animacji przypisanego do komponentu Animator. W kontrolerze typu `AnimatorOverrideController` gra wstawia domyślne animacje do wszystkich slotów bez klipów zastępczych (`CVRAnimatorManager.ReplaceDefaultAnimations`). Kontroler innego typu zastępuje domyślnym kontrolerem avatara z gry.
 
-## Wagi warstw dłoni podczas odtwarzania emotek starszego typu
+## Wagi warstw dłoni podczas odtwarzania emotek starszego typu [#legacy-emote-layer-weight-gating]
 
-Na lokalnym awatarze `PlayerBase.LegacyEmoteCheck()` wykonuje się w każdej późnej aktualizacji i przekazuje wynik `AnimatorManager.IsLegacyEmotePlaying()` do `ApplyEmoteState`.
+W każdej późnej aktualizacji lokalnego avatara metoda `PlayerBase.LegacyEmoteCheck()` przekazuje wynik `AnimatorManager.IsLegacyEmotePlaying()` do `ApplyEmoteState`.
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` sprawdza bieżący klip w warstwie `Locomotion/Emotes` i zwraca `true`, jeśli jego nazwa zawiera `Emote` albo odpowiada nazwie jednej z emotek zastępczych. Odtwarzanie emotki z listy podmian, również twojej własnej, wyłącza więc na ten czas warstwy dłoni.
+Metoda `IsLegacyEmotePlaying()` sprawdza klip odtwarzany na warstwie `Locomotion/Emotes`. Zwraca `true`, jeśli w nazwie klipu występuje `Emote` lub nazwa pokrywa się z jedną z nazw emotek na liście podmian. Każda emotka z tej listy, w tym klip dodany przez twórcę, wyłącza więc warstwy dłoni na czas odtwarzania.
 
-W przypadku zdalnego awatara klient gracza używającego awatara przesyła w pakiecie ruchu stan IK informujący o odtwarzaniu emotki. Każdy klient odbiorcy przekazuje ten stan do `ApplyEmoteState`, dzięki czemu dłonie zdalnego awatara zachowują się tak jak u gracza, który go używa.
+W zdalnych kopiach avatara gra pomija to sprawdzenie. Klient gracza korzystającego z avatara wysyła w pakiecie ruchu stan IK informujący o odtwarzaniu emotki, a każdy klient, który odbierze pakiet, przekazuje ten stan do `ApplyEmoteState`. Dzięki temu inni gracze widzą taki sam stan dłoni avatara jak gracz, który z niego korzysta.
 
-Jeśli chcesz odtworzyć na warstwie `Locomotion/Emotes` klip, który nie jest emotką, i zachować wagi warstw dłoni, nazwa klipu nie może zawierać `Emote` ani pokrywać się z nazwą klipu zastępczego. Łatwo przypadkiem złamać ten warunek przy zmianie nazwy, więc najprościej umieścić taki klip na osobnej warstwie.
+Odtwarzanie klipu spoza emotek na warstwie `Locomotion/Emotes` nie zeruje wag warstw dłoni, o ile jego nazwa nie zawiera `Emote` i nie pokrywa się z nazwą klipu zastępczego. Ponieważ zmiana nazwy może przypadkiem naruszyć ten warunek, prostszym rozwiązaniem jest umieszczenie klipu na osobnej warstwie.

@@ -1,16 +1,16 @@
 ---
-title: Käytettävissä olevat attribuutit
-description: CVR:n WASM-skriptien C#-attribuutit serialisointiin ja UnityEvent-kutsuihin sekä Unityn attribuutit, jotka ajoympäristö sivuuttaa.
+title: WASM-skriptien C#-attribuutit
+description: CVR:n attribuutit, jotka ohjaavat serialisointia ja UnityEvent-kutsuja, sekä Unityn attribuutit, jotka ajoympäristö sivuuttaa.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-CVR lisää `WasmScripting`-nimiavaruuteen neljä omaa attribuuttia. Ne ovat `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` ja paikkamerkiksi jätetty `[WasmRuntimeInitializeOnLoadMethod]`. Kolmella ensimmäisellä päätät, mitä moduuliin serialisoidaan ja mitä metodeja isäntä voi kutsua nimellä. Unityn Inspector-attribuutit toimivat edelleen editorissa. CVR:n ajoympäristö sivuuttaa ne. Toiminta pysyi samana versiossa CCK 4.0.3-Preview.2-WASM.
+CVR lisää `WasmScripting`-nimiavaruuteen neljä attribuuttia. Attribuutit `[WasmSerialized]`, `[NonWasmSerialized]` ja `[ExternallyVisible]` määrittävät, mitä moduuliin serialisoidaan ja mitä metodeja isäntä voi kutsua nimeltä. Neljäs attribuutti, `[WasmRuntimeInitializeOnLoadMethod]`, on paikkamerkki. Unityn Inspector-attribuutit toimivat edelleen editorissa, mutta CVR:n ajoympäristö ei lue niitä. CCK 4.0.3-Preview.2-WASM ei muuttanut näiden attribuuttien toimintaa.
 
-## CVR:n attribuutit
+## CVR:n attribuutit [#cvr-attributes]
 
-CCK määrittelee attribuutit `WasmScripting`-nimiavaruudessa (Assembly-CSharp.dll). Pelin omassa `WasmScripting`-nimiavaruudessa on samat määrittelyt (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+CCK:ssa attribuutit määritellään Assembly-CSharp.dll-kokoonpanon `WasmScripting`-nimiavaruudessa, ja pelin omassa `WasmScripting`-nimiavaruudessa on kutakin vastaava määrittely (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
 | Attribuutti | Kohteet | Käyttötarkoitus |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ CCK määrittelee attribuutit `WasmScripting`-nimiavaruudessa (Assembly-CSharp.d
 | `[ExternallyVisible]` | metodi | Sallii isännän kutsua metodia nimellä (UnityEvent-tapahtumat ja skriptitapahtumat). |
 | `[WasmRuntimeInitializeOnLoadMethod]` | ei rajoitusta | Paikkamerkki. Määrittelyssä on TODO-merkintä, eikä mikään lue attribuuttia. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-Attribuutti määritellään kohteessa `WasmScripting.allow`. Dokumentaatiokommentin mukaan C#:n perustyypit (`int`, `bool`, `string`, ...), Unity-objektit, taulukot, `IList` ja `IDictionary` serialisoidaan oletuksena. Jos kentän tyyppinä on oma luokka, jolta puuttuu `[WasmSerialized]`, koko kenttä ohitetaan. Inspectorissa asettamasi arvo jää silloin moduulin ulkopuolelle.
+Attribuutin määrittely on kohteessa `WasmScripting.allow`. Määrittelyn dokumentaatiokommentin mukaan serialisointi kattaa oletusarvoisesti C#:n perustyypit (`int`, `bool`, `string`, ...), Unity-objektit, taulukot sekä tyypit `IList` ja `IDictionary`. Jos kentän tyyppinä on itse määritelty luokka ilman attribuuttia `[WasmSerialized]`, serialisointi ohittaa koko kentän, jolloin Inspectorissa asetettu arvo ei päädy moduuliin.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-Serialisoija (`WasmScripting.Serialization.WasmSerializer`) kirjoittaa koonnin aikana kunkin käyttäytymiskomponentin arvot sen `WasmRuntimeBehaviour`-objektiin. Katso [Serialisointi](../serialization.md).
+Koonnin aikana serialisoinnista huolehtii `WasmScripting.Serialization.WasmSerializer`, joka kirjoittaa kunkin käyttäytymiskomponentin arvot sitä vastaavaan `WasmRuntimeBehaviour`-objektiin. Tarkempi kuvaus on sivulla [Serialisointi](../serialization.md).
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Myös tämä attribuutti on kohteessa `WasmScripting.allow`. Lisää se julkiseen kenttään, jonka haluat jättää moduulin ulkopuolelle. Tällainen kenttä voi sisältää esimerkiksi virheenkorjaukseen tai pelkästään editorissa käytettävää tilatietoa.
+Myös tämän attribuutin määrittely on kohteessa `WasmScripting.allow`. Merkitse sillä julkinen kenttä, joka on tarkoitus jättää moduulin ulkopuolelle esimerkiksi siksi, että kentässä säilytetään virheenkorjaukseen tai vain editorissa tarvittavaa tilatietoa.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-Attribuutti määritellään luokassa `WasmScripting.ExternallyVisibleAttribute` muodossa `[AttributeUsage(AttributeTargets.Method)]`.
+Luokan `WasmScripting.ExternallyVisibleAttribute` määrittely rajaa attribuutin metodeihin merkinnällä `[AttributeUsage(AttributeTargets.Method)]`.
 
-Lisää attribuutti jokaiseen metodiin, jota isäntä kutsuu nimellä. Näitä kutsuja tekevät pysyvät UnityEvent-kuuntelijat (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` ja animaatiotapahtumat) sekä kaikki skriptitapahtumat, jotka isäntä laukaisee metodin nimellä. Koonti kytkee kuuntelijan uudelleen joka tapauksessa. Jos attribuutti puuttuu, WASM-moduulin kutsunvälittäjä ei löydä metodia sen nimellä ja kutsu jää vaikutuksetta. Painike näyttää Inspectorissa olevan kytketty oikein, mutta painallus ei tee mitään.
+Lisää attribuutti jokaiseen metodiin, jota isäntä kutsuu nimeltä. Sitä tarvitsevat pysyvien UnityEvent-kuuntelijoiden kohdemetodit (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` ja animaatiotapahtumat) sekä kaikkien niiden skriptitapahtumien metodit, jotka isäntä laukaisee metodin nimen perusteella. Koontikäsittelijä kytkee kuuntelijan uudelleen, vaikka attribuutti puuttuisi. Ilman attribuuttia WASM-moduulin kutsunvälittäjä ei kuitenkaan löydä metodia nimeltä, joten kutsulla ei ole vaikutusta. Esimerkiksi painike näyttää Inspectorissa olevan kytketty oikein, mutta painallus ei käynnistä metodia.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,13 +62,13 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Attribuuttia ei tarvita Unityn elinkaari- ja fysiikkametodeissa (`Start`, `Update`, `OnTriggerEnter`, ...), CVR:n pelitapahtumissa (`OnPlayerJoined`, `OnPlayerLeft`, ...), delegaattien tilauksissa, kuten `Networking.OnReceiveMessage`, eikä omien käyttäytymiskomponenttiesi välisissä suorissa kutsuissa. Katso [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md).
+Attribuuttia ei tarvita Unityn elinkaari- ja fysiikkametodeissa (`Start`, `Update`, `OnTriggerEnter`, ...) eikä CVR:n pelitapahtumien metodeissa (`OnPlayerJoined`, `OnPlayerLeft`, ...). Sitä ei myöskään tarvita, kun metodi liitetään esimerkiksi delegaattiin `Networking.OnReceiveMessage` tai kun itse kirjoitettu käyttäytymiskomponentti kutsuu toisen käyttäytymiskomponentin metodia suoraan. Lisätietoja on sivulla [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` sisältää pelkän luokkamäärittelyn ja TODO-merkinnän toteutuksesta. CCK:n koonti ja peli sivuuttavat attribuutin, joten se ei koskaan laukaise kutsua.
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` sisältää vasta luokkamäärittelyn ja TODO-merkinnän puuttuvasta toteutuksesta. CCK ei lue attribuuttia koonnin aikana eikä peli ajon aikana, joten attribuutti ei käynnistä metodikutsua.
 
-## Unityn attribuutit
+## Unityn attribuutit [#unity-attributes]
 
 | Attribuutti | Vaikutus WASM-skriptissä |
 | --- | --- |
@@ -81,6 +81,6 @@ Attribuuttia ei tarvita Unityn elinkaari- ja fysiikkametodeissa (`Start`, `Updat
 | `[DllImport]` | Ei toimi. Moduuli voi tuoda vain CVR:n linkittäjän määrittelemiä toimintoja. |
 | `[Preserve]` | Ei vaikuta NativeAOT:n karsintaan. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Skriptien kirjoittaminen](../authoring.md) näyttää, missä vaiheessa näitä attribuutteja käytetään. [Serialisointi](../serialization.md) kertoo, mitä serialisoidaan ja miten. [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md) selittää, miksi `[ExternallyVisible]` tarvitaan.
+Sivulla [Skriptien kirjoittaminen](../authoring.md) kuvataan, missä työvaiheessa attribuutteja käytetään, ja sivulla [Serialisointi](../serialization.md) kerrotaan, mitä tietoja serialisoidaan ja miten. Sivu [Unity-tapahtumien uudelleenkytkentä](../unity-events-rewiring.md) selittää, miksi attribuuttia `[ExternallyVisible]` tarvitaan.

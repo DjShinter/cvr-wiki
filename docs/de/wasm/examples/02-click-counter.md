@@ -1,22 +1,22 @@
 ---
 title: "02: Klickzähler"
-description: Ein UI-Button erhöht einen Zähler in einer TextMeshPro-Anzeige. Die Verbindung entsteht durch die Umleitung persistenter UnityEvent-Aufrufe.
+description: Über einen umgeleiteten persistenten UnityEvent-Aufruf erhöht eine Schaltfläche den in TextMeshPro angezeigten Zählerstand.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-Dieses Beispiel zeigt, wie ein UI-Button ein WASM-Skript aufruft. Der persistente Aufruf `UnityEngine.UI.Button.onClick` verweist auf eine mit `public` und `[ExternallyVisible]` deklarierte Methode im Behaviour `ClickCounter`. Beim CCK-Build wird der Aufruf so umgeleitet, dass der Klick als `TriggerScriptEvent("OnClicked")` beim WASM-Gast ankommt. Der Zählerstand erscheint in einer `TextMeshProUGUI`-Anzeige.
+Dieses Beispiel zeigt, wie eine Schaltfläche ein WASM-Skript aufruft. Für `UnityEngine.UI.Button.onClick` ist ein persistenter Aufruf hinterlegt, dessen Ziel eine mit `public` deklarierte und mit `[ExternallyVisible]` gekennzeichnete Methode des Behaviours `ClickCounter` ist. Der CCK-Build leitet den Aufruf so um, dass ein Klick den WASM-Gast über `TriggerScriptEvent("OnClicked")` erreicht. Der Zählerstand erscheint in einer Textanzeige vom Typ `TextMeshProUGUI`.
 
-## Szene einrichten (Weltkontext)
+## Einrichtung der Szene im Weltkontext [#scene-setup-world-context]
 
-Erstelle einen `Canvas` im Weltkoordinatensystem mit zwei Kindobjekten, einem `Button` (`UnityEngine.UI.Button`) und einem `TextMeshProUGUI` für die Anzeige. Ein zweiter `Button` zum Zurücksetzen ist optional.
+Die Oberfläche besteht aus einem `Canvas` im Weltkoordinatensystem mit zwei untergeordneten GameObjects, einem `Button` (`UnityEngine.UI.Button`) und einem `TextMeshProUGUI` für die Textanzeige. Bei Bedarf lässt sich ein zweiter `Button` zum Zurücksetzen ergänzen.
 
-Füge einem GameObject die Komponente `ClickCounter` hinzu und ziehe die Textanzeige in das Feld `Display`. Wähle in der Liste **OnClick ()** des Buttons die Komponente `ClickCounter` als Ziel und dann `OnClicked` als Methode. Wähle in der Liste des Buttons zum Zurücksetzen `OnResetClicked`. Füge dem Wurzelobjekt der Welt einen `CCKWasmProjectDescriptor` hinzu.
+Für den Zähler wird ein GameObject mit der Komponente `ClickCounter` angelegt. Die Textanzeige wird per Drag-and-drop dem Feld `Display` zugewiesen. In der Liste **OnClick ()** der Schaltfläche wird die Komponente `ClickCounter` als Ziel eingetragen und `OnClicked` als Methode ausgewählt. In der entsprechenden Liste der Schaltfläche zum Zurücksetzen wird `OnResetClicked` ausgewählt. Am Wurzelobjekt der Welt wird ein `CCKWasmProjectDescriptor` hinzugefügt.
 
-Das Skript selbst braucht keine Referenz auf den Button. Für `UnityEngine.UI.Button` gibt es keine Unity-Bindung. Die Verbindung läuft vollständig über persistente Aufrufe.
+Das Skript hält keine Referenz auf die Schaltfläche. Da `UnityEngine.UI.Button` nicht zum gebundenen Teil der Unity-API gehört, wird die Verbindung ausschließlich über persistente Aufrufe hergestellt.
 
-## Code
+## Code [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Quelldatei `examples/02_ClickCounter.cs`.
+Das vollständige Beispiel steht in `examples/02_ClickCounter.cs`.
 
-## Was beim Build passiert
+## Umleitung beim Build und Aufruf zur Laufzeit [#what-happens-at-build-time]
 
-Bei jedem `PersistentCall` in `Button.onClick`, der auf ein `WasmBehaviour` zeigt, verweist `m_Target` anschließend auf das ersetzende `WasmRuntimeBehaviour` am selben GameObject. Der Build-Prozessor setzt `m_MethodName` auf `TriggerScriptEvent`, wenn der Rückruf keinen Rückgabewert hat, wie bei `OnClicked`. Den ursprünglichen Methodennamen `"OnClicked"` speichert er in `m_StringArgument`.
+Für jeden `PersistentCall` in `Button.onClick`, dessen Ziel ein `WasmBehaviour` ist, ändert der Build-Prozessor `m_Target`, sodass es auf das als Ersatz hinzugefügte `WasmRuntimeBehaviour` am selben GameObject verweist. Bei Callbacks ohne Rückgabewert setzt er `m_MethodName` auf `TriggerScriptEvent`, wie im Beispiel mit `OnClicked`. Der ursprüngliche Methodenname `"OnClicked"` wird in `m_StringArgument` gespeichert.
 
-Zur Laufzeit ruft der Klick `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` auf. Der Methodenname gelangt an den Gastexport `scripting_call_trigger_script_event`. Der generierte Dispatcher sucht `OnClicked` in diesem Behaviour und ruft die Methode auf. Der Dispatcher stellt nur Methoden mit `[ExternallyVisible]` bereit. Setze das Attribut deshalb auf jede Methode, die ein UnityEvent aufrufen soll.
+Ein Klick löst zur Laufzeit `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")` aus, wodurch der Methodenname an den Gastexport `scripting_call_trigger_script_event` gelangt. Der generierte Dispatcher sucht daraufhin `OnClicked` im betreffenden Behaviour und ruft die Methode auf. Da der Dispatcher nur Methoden mit `[ExternallyVisible]` bereitstellt, muss jede Methode, die als Ziel eines UnityEvents dient, dieses Attribut tragen.
 
-Unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) findest du den gesamten Ablauf, einschließlich der Variante mit zwei Aufrufen für typisierte Argumente.
+Unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) ist der gesamte Ablauf beschrieben, einschließlich der Variante mit zwei Aufrufen für typisierte Argumente.
 
-## Beispiele für typisierte Argumente
+## Beispiele für typisierte Argumente [#typed-argument-examples]
 
 | Methode | Umleitung |
 | --- | --- |
-| `AddAmount(int)` | Hinterlege im Inspector ein festes Argument vom Typ int. Der Build-Prozessor fügt die beiden Aufrufe `set__InternalEventIntArg(42)` und `TriggerScriptEventInt("AddAmount")` ein. |
-| `SetLabel(string)` | Das funktioniert genauso mit `set__InternalEventStringArg` und `TriggerScriptEventString`. |
+| `AddAmount(int)` | Wird im Inspector ein festes Argument vom Typ int hinterlegt, fügt der Build-Prozessor die beiden Aufrufe `set__InternalEventIntArg(42)` und `TriggerScriptEventInt("AddAmount")` ein. |
+| `SetLabel(string)` | Die Umleitung erfolgt entsprechend über `set__InternalEventStringArg` und `TriggerScriptEventString`. |
 
-Bei Methoden mit Argumenten lässt sich nur ein einzelnes Argument umleiten. Die Regeln stehen unter [Ereignisse](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
+Wenn eine Methode Argumente erwartet, lässt sie sich nur bei genau einem Argument umleiten. Die Regeln stehen unter [Ereignisse](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## Berechtigungsmodell
+## Berechtigungsmodell [#permission-model]
 
-Die Eingabe in Unity löst `Button.onClick` aus und erreicht deine Methode über den persistenten Aufruf, `WasmRuntimeBehaviour` und den Gastexport. Du darfst `TextMeshProUGUI.text` nur für eine Anzeige im eigenen Inhalt schreiben (Geltungsbereich `Self`). Eine Anzeige in derselben Welt erfüllt diese Bedingung.
+Wenn Unity auf eine Eingabe mit `Button.onClick` reagiert, führt der persistente Aufruf über `WasmRuntimeBehaviour` und den Gastexport zur Skriptmethode. Schreibzugriffe auf `TextMeshProUGUI.text` sind nur zulässig, wenn die Anzeige zum selben Inhalt gehört wie das Skript (Geltungsbereich `Self`). Eine Anzeige in derselben Welt erfüllt diese Bedingung.
 
-## Zum Ausprobieren
+## Varianten des Beispiels [#things-to-try]
 
-Du kannst mit einem zweiten `TextMeshProUGUI` anzeigen, wie viel Zeit seit dem letzten Klick vergangen ist. Berechne dazu die Differenz zwischen `Time.time` und dem Zeitpunkt des letzten Klicks in `Update`. Auch ein Slider funktioniert. Verbinde `onValueChanged(float)` mit einer als `public` und `[ExternallyVisible]` deklarierten Methode `void SetStep(float)`. Ein einzelnes float-Argument lässt sich umleiten. Wenn du den Zählerstand über mehrere Sitzungen behalten willst, kombiniere das Beispiel mit [05: Notizblock mit Dateispeicher](05-file-storage-notepad.md).
+Ein zweites `TextMeshProUGUI` kann die seit dem letzten Klick verstrichene Zeit anzeigen. Dazu wird die Differenz zwischen `Time.time` und dem Zeitpunkt des letzten Klicks in `Update` berechnet. Auch ein Schieberegler lässt sich anbinden, indem `onValueChanged(float)` mit einer als `public` deklarierten und mit `[ExternallyVisible]` gekennzeichneten Methode `void SetStep(float)` verknüpft wird. Die Umleitung unterstützt ein einzelnes Float-Argument. Soll der Zählerstand über mehrere Sitzungen erhalten bleiben, lässt sich das Beispiel mit [05: Notizblock mit Dateispeicher](05-file-storage-notepad.md) kombinieren.
 
-Unter [Ereignisse](../events.md) findest du die Argumenttypen, die eine Skriptmethode entgegennehmen kann.
+Die zulässigen Argumenttypen für Skriptmethoden sind unter [Ereignisse](../events.md) aufgeführt.

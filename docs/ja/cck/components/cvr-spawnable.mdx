@@ -1,17 +1,17 @@
 ---
 title: "CVR Spawnable"
-description: "プロップのルートに置くコンポーネントです。スポーンする高さ、操作できるプレイヤーの範囲、同期値、同期する子の Transform を設定します。"
+description: "プロップのルートで、スポーン時の高さ、操作を許可するプレイヤー、ネットワークで同期する値と子の Transform を設定します。"
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
 sourceHash: "60014696e11b"
 ---
 
-どのプロップにも、ルートに CVR Spawnable が付いています。プロップがスポーンする高さと操作できるプレイヤーの範囲を指定し、ネットワークで同期する浮動小数点値や子の Transform を設定します。
+CVR Spawnable は、すべてのプロップのルートにあるコンポーネントです。スポーン時の高さや操作を許可するプレイヤーを指定するほか、ネットワークで同期する浮動小数点値と子の Transform を登録します。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-上の表示は、プロップ用のコンポーネントには意外に見えるかもしれません。プロップのルートにあるものは、コンテンツのディスクリプターなので常に残ります。コンテンツフィルターの対象は追加の `CVRSpawnable` で、ワールド内のスポーン可能なアイテムとして使う場合だけ許可され、ほかのコンテンツからは除去されます。このコンポーネントを追加すると、まだなければタイプが `Spawnable` の [CVR Asset Info](cvr-asset-info) も追加されます。
+バッジに表示される「許可対象：ワールド」は、追加の `CVRSpawnable` に適用されるコンテンツフィルターのルールです。プロップのルートにある CVR Spawnable はコンテンツのディスクリプターとして常に保持されますが、追加したものはワールドに組み込まれたスポーン可能なアイテムとしてのみ許可され、ほかのコンテンツからは除去されます。このコンポーネントを追加する際、既存の CVR Asset Info がなければ、タイプが `Spawnable` の [CVR Asset Info](cvr-asset-info) も追加されます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |--------------------------|-----------------------------|-----------------------|-------------|
@@ -23,15 +23,15 @@ sourceHash: "60014696e11b"
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | 非表示です。`StandaloneSpawnable`（`0`）と、ワールドに組み込まれたプロップ用の `WorldSpawnable`（`1`）があります。 |
 | `preGeneratedInstanceId` | `string` | 空 | 非表示です。ワールドに組み込まれたスポーン可能なアイテムが使う固定のインスタンス ID です。 |
 
-## 同期上限
+## 同期上限 [#sync-budget]
 
-CCK の Inspector で設定できる同期容量の上限は合計 40 です（`CVRCommon.SPAWNABLE_BIT_LIMIT`）。同期値は 1 つにつき 1 を消費し、子の Transform は同期する軸ごとに `precision / 4` を消費します。`Full` は 1、`Half` は 0.5、`Quarter` は 0.25 です。子の同期の消費量は合計してから切り上げ、全体の合計が 39 を超えると追加ボタンが表示されなくなります。子の同期精度を下げれば、同じ同期容量でより多くの軸を同期できます。
+CCK の Inspector では、同期の消費量を合計 40 までに収める必要があります（`CVRCommon.SPAWNABLE_BIT_LIMIT`）。同期値は 1 件につき 1、子の Transform は同期する軸 1 つにつき `precision / 4` を消費するので、軸ごとの消費量は `Full` なら 1、`Half` なら 0.5、`Quarter` なら 0.25 になります。子の同期は消費量を合計してから切り上げ、同期値の分も加えた合計が 39 を超えると、追加ボタンが非表示になります。子の同期精度を下げると、同じ上限の範囲でより多くの軸を同期できます。
 
-ゲーム側では、同期値と子の同期はそれぞれ 160 件までです。どちらかのリストがこの上限を超えると、そのリストは全件破棄されます。精度の設定が無効な子の同期は行われません。
+ゲーム側では同期値、子の同期ともに 160 件が上限で、上限を超えたリストは項目がすべて破棄されます。また、子の同期は、有効な精度が設定されている項目に限って行われます。
 
-## 同期値
+## 同期値 [#sync-values]
 
-`syncValues` の各エントリーは `CVRSpawnableValue` です。
+同期する値は、`syncValues` に `CVRSpawnableValue` として登録します。
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------------|----------------|------------|-------------|
@@ -42,7 +42,7 @@ CCK の Inspector で設定できる同期容量の上限は合計 40 です（`
 | `animator` | `Animator` | | 値を書き込む Animator です。 |
 | `animatorParameterName` | `string` | | 書き込み先のパラメーターです。空または `-none-` にすると書き込みは無効になります。ゲームは `Start` でパラメーターの型（Float、Int、Bool、Trigger）を判別します。 |
 
-`updatedBy` には次のデータソースを指定できます。
+自動更新に使うデータソースは、次の表から `updatedBy` に指定します。
 
 | グループ | 値 |
 |---|---|
@@ -52,11 +52,11 @@ CCK の Inspector で設定できる同期容量の上限は合計 40 です（`
 | スポーンしたプレイヤーの入力 | `SpawnerLeftGrip`（16）、`SpawnerRightGrip`（17）、`SpawnerLeftTrigger`（18）、`SpawnerRightTrigger`（19） |
 | 持っているプレイヤーの入力 | `OwnerLeftGrip`（20）、`OwnerRightGrip`（21）、`OwnerLeftTrigger`（22）、`OwnerRightTrigger`（23）、`OwnerCurrentGrip`（24）、`OwnerCurrentTrigger`（25）、`OwnerOppositeGrip`（26）、`OwnerOppositeTrigger`（27） |
 
-時刻と `Spawner*` のデータソースは、プロップをスポーンしたプレイヤー側でのみ評価されます。`Owner*` のデータソースを使うには、プロップのルートに [CVR Pickup Object](cvr-pickup-object) が必要です。ほかのプレイヤーが持っていない間は、自分のクライアントで評価します。プロップを手放すと、`OwnerCurrentGrip` のうち適用方法が `Override` の値は `0` に戻ります。
+時刻と `Spawner*` のデータソースを評価するのは、プロップをスポーンしたプレイヤーのクライアントだけです。`Owner*` のデータソースでは、プロップのルートに [CVR Pickup Object](cvr-pickup-object) が必要で、ほかのプレイヤーがそのプロップを持っていない間は、ローカルクライアントが値を評価します。ローカルプレイヤーがプロップを手放すと、`OwnerCurrentGrip` をデータソースとし、適用方法が `Override` の同期値は `0` に戻ります。
 
-## 子の同期
+## 子の同期 [#sub-syncs]
 
-`subSyncs` の各エントリーは `CVRSpawnableSubSync` です。
+同期する子の Transform は、`subSyncs` に `CVRSpawnableSubSync` として登録します。
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|-----------------|-----------------|-------------|
@@ -65,13 +65,13 @@ CCK の Inspector で設定できる同期容量の上限は合計 40 です（`
 | `precision` | `SyncPrecision` | `Full` | 軸ごとに `Quarter`（1 バイト）、`Half`（2 バイト）、`Full`（4 バイト）のいずれかを使います。 |
 | `syncBoundary` | `float` | `0.5` | `Half` と `Quarter` では、ローカル座標の各成分がこの値の負値から正値までの範囲に制限されます。 |
 
-プロップを選択すると、精度を下げた子の同期ごとに、同期範囲が親を囲む立方体のギズモで表示されます。対象の Transform が範囲内にある間は青、外に出ると赤になります。
+プロップを選択すると、精度を下げた子の同期それぞれについて、同期範囲を示す立方体のギズモが親の周囲に表示されます。ギズモは、対象の Transform が同期範囲内にあれば青、範囲の外に出ると赤になります。
 
-## 実行時の動作
+## 実行時の動作 [#runtime-behaviour]
 
-`Start` で、ゲームは [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加し、プロップを登録します。続いて、すべての同期値を `startValue` に戻し、ルートにあるつかめるオブジェクトと、子にある取り付け用のコンポーネントを探して、ネットワーク同期の初期状態を適用します。
+`Start` でゲームは、[CVR Shared Physics Controller](cvr-shared-physics-controller) を必要に応じて追加したうえで、プロップを登録します。次に、すべての同期値を `startValue` に戻し、ルートの CVR Pickup Object と子の CVR Attachment を探してから、ネットワーク同期の初期状態を適用します。
 
-実行時には `ownerId`、`guid`、`instanceId`、`customData`、`SpawnedByMe`、`SpawnedByFriend`、`ContentType`（常に `Spawnable`）に加え、次のメソッドも使えます。
+このコンポーネントが実行時に公開するメンバーには、`ownerId`、`guid`、`instanceId`、`customData`、`SpawnedByMe`、`SpawnedByFriend`、`ContentType`（値は常に `Spawnable`）に加え、次のメソッドがあります。
 
 | メソッド | 説明 |
 |---|---|
@@ -84,10 +84,10 @@ CCK の Inspector で設定できる同期容量の上限は合計 40 です（`
 | `Delete()` | プロップの削除を要求します。 |
 | `AnimEventDestroyProp`、`AnimEventDestroyThis` | プロップを削除するアニメーションイベントです。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Asset Info](cvr-asset-info)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object)、[Spawnable Pickup Marker](spawnable-pickup-marker) も参照してください。
+関連する設定については、[CVR Asset Info](cvr-asset-info)、[CVR Spawnable Trigger](cvr-spawnable-trigger)、[CVR Pickup Object](cvr-pickup-object)、[Spawnable Pickup Marker](spawnable-pickup-marker) で確認できます。
 
-## 実装
+## 実装の参照先 [#source]
 
-対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSpawnable`、`ABI.CCK.Components.CVRSpawnableValue`、`ABI.CCK.Components.CVRSpawnableSubSync` です。Inspector は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRSpawnableEditor` にあります。
+本体は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSpawnable`、`ABI.CCK.Components.CVRSpawnableValue`、`ABI.CCK.Components.CVRSpawnableSubSync`、Inspector の実装は `Assembly-CSharp-Editor.dll` の `ABI.CCK.Components.CCK_CVRSpawnableEditor` にあります。

@@ -1,11 +1,11 @@
 ---
-title: "Speler lanceren met twee duimen omhoog"
-description: "Lanceer de lokale speler omhoog zodra die beide duimen opsteekt."
+title: "Lancering met twee opgestoken duimen"
+description: "Een Lua-script dat de lokale speler omhoog lanceert zodra die beide duimen opsteekt."
 tags: [lua, example]
 sourceHash: "51a183292d1f"
 ---
 
-Dit script lanceert de lokale speler omhoog zodra die beide duimen opsteekt (gebaar `2`). Als wereldscript werkt het altijd. Op een avatar of prop heeft `AddForce` alleen effect als zowel de wereld als de bewegingsinstellingen van de speler vliegen toestaan. Zie [PlayerAPI](../api/player-api#who-can-call-what).
+Zodra de lokale speler beide duimen opsteekt (gebaar `2`), lanceert het script de speler omhoog. Als wereldscript werkt het altijd. Op een avatar of prop heeft `AddForce` alleen effect als zowel de wereld als de bewegingsinstellingen van de speler vliegen toestaan. Die voorwaarden staan bij [PlayerAPI](../api/player-api#who-can-call-what).
 
 ```lua
 

@@ -1,112 +1,112 @@
 ---
-title: "CVR Wheel Hub Controller（车轮总控制器）"
-description: "将加速、制动和转向输入转换为一组 CVR Wheel Controller 使用的驱动扭矩、制动扭矩和转向值。"
+title: "CVR Wheel Hub Controller"
+description: "根据加速、制动和转向输入，为一组 CVR Wheel Controller 设置驱动扭矩、制动扭矩和转向角。"
 tags: [cck, components, vehicles, physics]
 source: "ABI.CCK.Components.CVRWheelHubController (Assembly-CSharp.dll)"
 sourceHash: "59521a06318b"
 ---
 
-CVR Wheel Hub Controller 根据输入控制整辆车。把它挂到车辆的根对象上，与 Rigidbody 放在一起，再把各个 [CVR Wheel Controller](cvr-wheel-controller) 加入列表。它可以读取自身字段里的输入，也可以在有玩家坐进座位时读取默认车辆控制输入，再向各个车轮分配驱动扭矩、制动扭矩和转向值。如果你在做坦克，也可以启用差速转向。
+CVR Wheel Hub Controller 根据输入控制整辆车。将组件与 Rigidbody 一同添加到车辆根对象上，再将各车轮的 [CVR Wheel Controller](cvr-wheel-controller) 加入列表。组件可从自身字段读取输入，或在有玩家入座时读取默认车辆控制输入，再为各车轮设置驱动扭矩、制动扭矩和转向角。制作坦克时可选用差速转向。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 安装
-
-| 名称 | 类型 | 说明 |
-| --- | --- | --- |
-| `rigidBody` | `Rigidbody` | 车身刚体。前向速度是刚体速度在控制器前向轴上的分量。 |
-| `wheels` | `List<CVRWheelController>` | 由该控制器驱动的车轮。在 `Start` 时，控制器会向每个车轮注册自己。 |
-
-## 设置
-
-| 名称 | 类型 | 默认值 | 说明 |
-| --- | --- | --- | --- |
-| `motorTorque` | `float` | `200` | 每个车轮的峰值驱动扭矩，实际扭矩按 `torqueCurve` 缩放。 |
-| `brakeTorque` | `float` | `200` | 制动输入达到最大值时施加的制动扭矩。 |
-| `maxSpeedForward` | `float` | `20` | 理论最高前进速度，单位为 m/s。用于计算速度系数。 |
-| `maxSpeedReverse` | `float` | `20` | 理论最高倒车速度，单位为 m/s。 |
-| `steeringRange` | `float` | `30` | 静止时的转向角，单位为度。 |
-| `steeringRangeAtMaxSpeed` | `float` | `10` | 达到最高速度时的转向角。实际转向范围根据速度系数在静止值与此值之间做线性插值。 |
-| `reverseForward` | `bool` | `false` | 将局部 -Z 方向（白色辅助箭头所指的方向）用作控制和计算速度时的前方。 |
-| `torqueCurve` | `AnimationCurve` | 见下文 | 用速度系数（0 到 1）在曲线上取样，得到扭矩倍率。 |
-
-CCK 默认扭矩曲线的关键帧为（0，0.25）、（0.75，1）和（1，0）。所以车辆起步时使用四分之一的扭矩，达到最高速度的四分之三时使用全扭矩，达到最高速度时扭矩为零。取样时使用的速度系数等于 `|forwardSpeed|` 除以 `maxSpeedForward` 或 `maxSpeedReverse`，结果限制在 0 到 1 之间。
-
-### 变速箱（仅 CCK）
-
-CCK 4.0.2 的组件还会序列化 `enableGearbox`、`gears`（每个 `CVRWheelHubControllerGear` 包含 `maxSpeed`、`torque`、`shiftUpRatio`，其值为 `0.8`，以及 `shiftDownRatio`，其值为 `0.2`）、`shiftTime`（`0.1`）、`mirrorGearsToReverse`、`automaticShifting`（`true`）和 `desiredGear`。当前游戏构建版本中的 `CVRWheelHubController` 没有变速箱字段，这些设置在游戏里暂时不生效。
-
-## 输入
+## 组件配置 [#setup]
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `inputAccelerate` | `float` | 范围为 -1 到 1。负值使车辆倒车。 |
-| `inputBrake` | `float` | 范围为 0 到 1。 |
-| `inputSteering` | `float` | 范围为 -1（左）到 1（右）。 |
-| `useDefaultCarControls` | `bool` | 本地玩家坐在车辆的第一个驾驶座时，读取默认车辆控制输入。加速输入减去制动输入的结果写入 `inputAccelerate`，转向输入写入 `inputSteering`，手刹输入写入 `inputBrake`。 |
+| `rigidBody` | `Rigidbody` | 车身的刚体，其速度在 CVR Wheel Hub Controller 前向轴上的分量即为前向速度。 |
+| `wheels` | `List<CVRWheelController>` | CVR Wheel Hub Controller 管理的车轮列表。控制器会在 `Start` 时向列表中的每个车轮注册自身。 |
 
-除了使用座位，你也可以用动画、[CVR Interactable](cvr-interactable) 或通过 Animator 间接操作的 WASM 脚本来驱动这些输入。参见[通过 WASM 脚本控制](#from-a-wasm-script)。
-
-## 差速转向
+## 行驶参数 [#config]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `useSkidSteering` | `bool` | `false` | 通过分别驱动左右两侧的车轮来转弯，可转向的车轮保持朝前。 |
-| `lowSkidSteeringSpeed` | `float` | `5` | 低于此速度时，转向幅度会减小，各车轮的侧向摩擦刚度会逐渐向各自的 `skidSteerSidewaysFriction` 过渡。 |
-| `useBrakeTurning` | `bool` | `false` | 行驶中转弯时，对内侧车轮施加制动，取代令其反转的做法。 |
+| `motorTorque` | `float` | `200` | 单个车轮可获得的峰值驱动扭矩，实际输出按 `torqueCurve` 缩放。 |
+| `brakeTorque` | `float` | `200` | 制动输入达到最大值时的制动扭矩。 |
+| `maxSpeedForward` | `float` | `20` | 前进时的理论最高速度，单位为 m/s，用于计算速度系数。 |
+| `maxSpeedReverse` | `float` | `20` | 倒车时的理论最高速度，单位为 m/s。 |
+| `steeringRange` | `float` | `30` | 车辆静止时的转向角，单位为度。 |
+| `steeringRangeAtMaxSpeed` | `float` | `10` | 车辆达到最高速度时的转向角。实际转向范围按速度系数在静止时与最高速度时的转向角之间线性插值。 |
+| `reverseForward` | `bool` | `false` | 在处理车辆控制和计算速度时，将局部 -Z 轴（白色辅助箭头所指的方向）作为前方。 |
+| `torqueCurve` | `AnimationCurve` | 见下文 | 以速度系数（0 至 1）为输入，通过曲线取样得到扭矩倍率。 |
 
-控制器根据 `isOnLeftSide` 标记区分左右车轮。只要有制动输入，控制器就会停掉所有驱动扭矩，并对每个车轮施加完整的 `brakeTorque`。
+CCK 默认扭矩曲线在（0，0.25）、（0.75，1）和（1，0）各有一个关键帧。因此，车辆起步时输出峰值扭矩的四分之一，达到最高速度的四分之三时达到峰值扭矩，到达最高速度时则不再输出驱动扭矩。曲线按速度系数取样，计算时将 `|forwardSpeed|` 除以 `maxSpeedForward` 或 `maxSpeedReverse`，再将结果限制在 0 至 1。
 
-## 其他设置
+### 变速箱（仅限 CCK） [#gearbox-cck-only]
+
+CCK 4.0.2 的组件还会序列化 `enableGearbox`、`gears`（每个 `CVRWheelHubControllerGear` 都包含 `maxSpeed`、`torque`、`shiftUpRatio`（`0.8`）和 `shiftDownRatio`（`0.2`））、`shiftTime`（`0.1`）、`mirrorGearsToReverse`、`automaticShifting`（`true`）和 `desiredGear`。当前游戏版本的 `CVRWheelHubController` 尚无变速箱字段，因此这些设置暂时不会在游戏中生效。
+
+## 车辆输入 [#input]
+
+| 名称 | 类型 | 说明 |
+| --- | --- | --- |
+| `inputAccelerate` | `float` | 取值为 -1 至 1，其中负值使车辆倒车。 |
+| `inputBrake` | `float` | 制动输入的取值为 0 至 1。 |
+| `inputSteering` | `float` | 取值从 -1（向左）到 1（向右）。 |
+| `useDefaultCarControls` | `bool` | 本地玩家坐在车辆的第一个驾驶座时，读取默认车辆控制输入，将加速输入减去制动输入的结果写入 `inputAccelerate`，将转向输入写入 `inputSteering`，并将手刹输入写入 `inputBrake`。 |
+
+也可用动画、[CVR Interactable](cvr-interactable) 或经由 Animator 的 WASM 脚本控制这些输入，无需使用驾驶座。有关脚本的用法，参见 [WASM 脚本控制](#from-a-wasm-script)。
+
+## 差速转向 [#skid-steering]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `counterInputBrake` | `bool` | `false` | 当车速超过 0.1 m/s 时，朝行驶方向的反方向输入会触发制动。 |
-| `usePassiveBraking` | `bool` | `false` | 没有任何输入时，支持制动的车轮会得到 `passiveBrakingTorque * (1 - speedFactor)`（最低为设定扭矩的 1%）。 |
-| `passiveBrakingTorque` | `float` | `200` | 被动制动使用的扭矩。 |
-| `debugWASDSteering` | `bool` | `false` | 仅在编辑器的播放模式下有效，可用 W、A、S、D 和 Space 键驾驶。游戏中不生效。 |
+| `useSkidSteering` | `bool` | `false` | 通过对左右两侧车轮施加不同的驱动来转弯，转向轮始终朝正前方。 |
+| `lowSkidSteeringSpeed` | `float` | `5` | 车速低于此值时，车辆的转向响应会减弱，各车轮的侧向摩擦刚度也会向该车轮的 `skidSteerSidewaysFriction` 过渡。 |
+| `useBrakeTurning` | `bool` | `false` | 行驶中转弯时，将内侧车轮的反向驱动改为制动。 |
 
-## 普通转向
+CVR Wheel Hub Controller 根据 `isOnLeftSide` 标记区分左右车轮。只要收到制动输入，控制器就会停止施加驱动扭矩，并以 `brakeTorque` 设定的最大扭矩制动所有车轮。
 
-未启用差速转向时，控制器会在每个物理步设置以下数值。
+## 其他行驶设置 [#extras]
+
+| 名称 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `counterInputBrake` | `bool` | `false` | 车速超过 0.1 m/s 时，将与行驶方向相反的加速输入按制动输入处理。 |
+| `usePassiveBraking` | `bool` | `false` | 完全没有输入时，对支持制动的车轮施加 `passiveBrakingTorque * (1 - speedFactor)`，最少施加设定扭矩的 1%。 |
+| `passiveBrakingTorque` | `float` | `200` | 被动制动的扭矩设定值。 |
+| `debugWASDSteering` | `bool` | `false` | 仅在编辑器的 Play Mode 下生效，可用 W、A、S、D 和 Space 键驾驶。游戏中不生效。 |
+
+## 常规转向 [#normal-steering]
+
+未启用差速转向时，CVR Wheel Hub Controller 在每个物理步按下表为各类车轮设置控制值。
 
 | 车轮 | 数值 |
 | --- | --- |
 | 转向轮 | `inputSteering * currentSteerRange * steerMultiplier` |
-| 驱动轮 | 加速时为 `acceleration * torqueCurve(speedFactor) * motorTorque` |
-| 制动轮 | 制动时为 `inputBrake * brakeTorque` |
+| 驱动轮 | 加速期间施加 `acceleration * torqueCurve(speedFactor) * motorTorque` |
+| 制动轮 | 制动期间施加 `inputBrake * brakeTorque` |
 
-没有输入时，驱动扭矩和制动扭矩均为零，启用被动制动时则会施加相应的制动扭矩。车轮会立即把这些数值传给各自的碰撞体。
+没有输入时，驱动扭矩和制动扭矩均为零，被动制动生效时则会施加相应的制动扭矩。各车轮会立即将这些控制值传给各自的碰撞体。
 
-## 方法
+## 方法 [#methods]
 
 | 成员 | 说明 |
 | --- | --- |
-| `GetForwardSpeed()` | 最近一次计算出的前向速度，单位为 m/s。倒车时为负值。 |
-| `GetSpeedFactor()` | 当前速度系数，范围为 0 到 1。 |
-| `GetGrounded()` | 只要有一个车轮接地，就返回 `true`。 |
-| `TrySetControlSeat(seat)` | 座位调用此方法来注册为驾驶座。先注册的座位会成为驾驶座。 |
-| `RemoveControlSeat(seat)` | 如果传入的座位就是当前驾驶座，则清除驾驶座设置。 |
+| `GetForwardSpeed()` | 返回最近一次计算的前向速度，单位为 m/s，倒车时为负。 |
+| `GetSpeedFactor()` | 返回当前的速度系数，取值为 0 至 1。 |
+| `GetGrounded()` | 任意车轮接地即返回 `true`。 |
+| `TrySetControlSeat(seat)` | 座位可通过此方法注册为驾驶座，以最先注册的座位为准。 |
+| `RemoveControlSeat(seat)` | 如果传入的座位就是当前驾驶座，则清除该登记。 |
 
-要把控制器的速度数值写入 Animator 参数，请使用 [CVR Parameter Stream](cvr-parameter-stream)。
+可通过 [CVR Parameter Stream](cvr-parameter-stream) 将 CVR Wheel Hub Controller 的速度数据写入 Animator 参数。
 
-## 通过 WASM 脚本控制 [#from-a-wasm-script]
+## WASM 脚本控制 [#from-a-wasm-script]
 
-游戏没有为 `CVRWheelHubController` 或 `CVRWheelController` 绑定 WASM 函数，CCK 的 WASM 模块里也没有对应的类。因此，引用任一类型的脚本都无法通过编译，你也无法直接设置 `inputAccelerate` 或调用 `GetForwardSpeed()` 读取速度。与车辆位于同一道具或世界中的脚本，仍可用下表中的方法操作车辆。这些方法均已在当前游戏构建版本中核对。
+游戏没有为 `CVRWheelHubController` 或 `CVRWheelController` 提供 WASM 函数绑定，CCK 的 WASM 模块也未定义对应的类。因此，引用任一类型的脚本都无法编译，也无法直接设置 `inputAccelerate` 或调用 `GetForwardSpeed()`。脚本与车辆处于同一个道具或世界中时，仍可按下表所示的方式操作车辆。这些方式均已按当前游戏版本核对。
 
 | 目标 | 操作方法 |
 | --- | --- |
-| 驱动输入 | 用 Animator 参数通过动画驱动 `inputAccelerate`、`inputSteering` 和 `inputBrake`，再在脚本里用 `Animator.SetFloat` 设置参数。Animator 必须属于脚本所在的内容。 |
-| 读取速度和接地状态 | 在 [CVR Parameter Stream](cvr-parameter-stream) 中添加 WheelHubController Current Speed、WheelHubController Speed Factor 或 WheelHubController Is Grounded 等条目，将值写入 Animator 参数，再用 `Animator.GetFloat` 读取。 |
-| 启用或禁用控制器 | 用 `GetComponent<MonoBehaviour>()` 或 `GetComponents<MonoBehaviour>()` 把它当作普通组件获取，再设置 `enabled`。游戏会将它作为最近的已绑定基类 `MonoBehaviour` 交给脚本。`ToString()` 返回对象名，后面跟着完整类型名，你可以据此区分它和其他脚本。 |
-| 自行驱动车轮 | `WheelCollider` 已完整绑定（`motorTorque`、`brakeTorque`、`steerAngle`、`rpm`、`isGrounded`、`GetGroundHit`、`GetWorldPose`）。控制器启用时，每个物理步都会覆盖这些车轮上的驱动扭矩、制动扭矩和转向角，所以请先禁用控制器。 |
+| 控制车辆输入 | 通过动画让 Animator 参数驱动 `inputAccelerate`、`inputSteering` 和 `inputBrake`，再在脚本中调用 `Animator.SetFloat` 设置这些参数。Animator 必须与脚本属于同一内容。 |
+| 读取速度和接地状态 | 在 [CVR Parameter Stream](cvr-parameter-stream) 中添加 WheelHubController Current Speed、WheelHubController Speed Factor 或 WheelHubController Is Grounded 等条目，将所需数值写入 Animator 参数，再调用 `Animator.GetFloat` 读取。 |
+| 启用或禁用控制器 | 用 `GetComponent<MonoBehaviour>()` 或 `GetComponents<MonoBehaviour>()` 将 CVR Wheel Hub Controller 作为普通组件获取，再设置 `enabled`。游戏会将组件作为 `MonoBehaviour` 提供给脚本，这是继承链上离该组件类型最近的已绑定基类。`ToString()` 依次返回对象名和完整类型名，便于将该组件与其他脚本区分。 |
+| 直接驱动车轮 | `WheelCollider` 的绑定完整可用（`motorTorque`、`brakeTorque`、`steerAngle`、`rpm`、`isGrounded`、`GetGroundHit`、`GetWorldPose`）。启用 CVR Wheel Hub Controller 时，它会在每个物理步覆盖各受控车轮的驱动扭矩、制动扭矩和转向角，因此直接驱动前须先禁用该控制器。 |
 
-脚本无法访问默认车辆控制输入。控制器从游戏的输入管理器读取这些值，`CVR.CVRInput` 既不公开车辆的加速、制动和转向输入，也没有写入这些值的接口。游戏只在道具和世界上保留该控制器，因此角色无法使用它。
+CVR Wheel Hub Controller 从游戏的输入管理器读取默认车辆控制输入。`CVR.CVRInput` 未公开车辆的加速、制动或转向输入，也没有接口可写入这些值，因此脚本无法访问默认车辆控制输入。游戏只在道具和世界上保留该组件，avatar 无法使用。
 
-## 相关组件
+## 相关组件 [#related]
 
-另见 [CVR Wheel Controller](cvr-wheel-controller) 和 [CVR Parameter Stream](cvr-parameter-stream)。
+另可参阅 [CVR Wheel Controller](cvr-wheel-controller) 和 [CVR Parameter Stream](cvr-parameter-stream)。
 
-## 源代码
+## 实现 [#source]
 
-该组件是 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWheelHubController`。
+类型为 `Assembly-CSharp.dll` 中的 `ABI.CCK.Components.CVRWheelHubController`。

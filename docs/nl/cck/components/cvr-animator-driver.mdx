@@ -1,33 +1,33 @@
 ---
 title: "CVR Animator Driver"
-description: "Schrijft vanuit geanimeerde floatslots naar maximaal 16 Animator-parameters, zodat je met je hoofdanimator andere Animators kunt aansturen."
+description: "Geeft waarden uit geanimeerde floatslots door aan maximaal 16 Animator-parameters, zodat de hoofdanimator een of meer andere Animators kan aansturen."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-De Animator Driver kopieert waarden uit 16 floatslots naar parameters van andere [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Je animeert de slots vanuit je hoofdanimator en de component geeft de waarden door. Zo stuur je doorgaans onderliggende Animators aan.
+De CVR Animator Driver kopieert de waarden van 16 floatslots naar parameters van andere [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Onderliggende Animators worden doorgaans aangestuurd door de slots vanuit de hoofdanimator te animeren en de component de waarden te laten doorgeven.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Beschrijving |
 |------|------|--------------|
-| `animatorParameter01` ... `animatorParameter16` | `float` | Geanimeerde slots, één per item in `animators`. |
-| `animators` | `List<Animator>` | Animator die door het slot wordt aangestuurd. De CCK beperkt de lijst in `OnValidate` tot 16 items. |
-| `animatorParameters` | `List<string>` | Parameternaam per slot. Bij `-none-` of een lege naam wordt het slot overgeslagen. De lijst blijft even lang als `animators`. |
-| `animatorParameterType` | `List<int>` | Parametertype per slot. De editor vult het in op basis van de controller van de aangestuurde Animator. `0` is Float, `1` is Int (afgerond met `Mathf.RoundToInt`), `2` is Bool (`value > 0.5`) en `3` is Trigger (vuurt als `value > 0.5`). `-1` geeft aan dat het slot ongeldig is. |
+| `animatorParameter01` ... `animatorParameter16` | `float` | Geanimeerde slots, met één slot per vermelding in `animators`. |
+| `animators` | `List<Animator>` | Animator waarnaar elk slot schrijft. In `OnValidate` begrenst de CCK de lijst op 16 vermeldingen. |
+| `animatorParameters` | `List<string>` | Naam van de doelparameter per slot. Het spel slaat een slot over bij `-none-` of een lege naam. De lijst blijft even lang als `animators`. |
+| `animatorParameterType` | `List<int>` | De editor bepaalt per slot het parametertype aan de hand van de controller van de aangestuurde Animator. De waarden zijn `0` voor Float, `1` voor Int (afgerond met `Mathf.RoundToInt`), `2` voor Bool (waar als `value > 0.5`) en `3` voor Trigger (geactiveerd als `value > 0.5`). Bij `-1` is het slot ongeldig. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Het spel controleert alle slots in zowel `Update` als `OnDidApplyAnimationProperties`. Het schrijft een waarde alleen als die verschilt van de laatst toegepaste waarde voor dat slot. Het spel slaat een slot over als de Animator ontbreekt, uitstaat of geen controller heeft, of als de parameternaam leeg is of op `-none-` staat.
+Het spel controleert alle slots in zowel `Update` als `OnDidApplyAnimationProperties` en schrijft per slot alleen een waarde als die afwijkt van de waarde die het voor dat slot het laatst heeft toegepast. Het slaat een slot over als de Animator ontbreekt, uitgeschakeld is of geen controller heeft, of als de parameternaam leeg is of op `-none-` staat.
 
-Als het doel de Animator van de lokale avatar is, gaat de waarde via `PlayerSetup.Instance.AnimatorManager.SetParameter` en behandelt het spel die zoals elke andere avatarparameter. Voor elke andere Animator schrijft het spel rechtstreeks met `SetFloat`, `SetInteger`, `SetBool` of `SetTrigger`. Bij die andere Animators slaat het spel Float en Int over als een animatiecurve de parameter aanstuurt (`IsParameterControlledByCurve`).
+Voor de Animator van de lokale avatar loopt de waarde via `PlayerSetup.Instance.AnimatorManager.SetParameter`, zodat het spel die als een gewone avatarparameter verwerkt. Naar alle andere Animators schrijft het spel rechtstreeks met `SetFloat`, `SetInteger`, `SetBool` of `SetTrigger`. Bij die Animators blijft een Float- of Int-parameter ongewijzigd als een animatiecurve de waarde ervan bepaalt (`IsParameterControlledByCurve`).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Parameter Stream](cvr-parameter-stream) en [CVR Texture Property Parser](cvr-texture-property-parser).
+Zie ook [CVR Parameter Stream](cvr-parameter-stream) en [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAnimatorDriver` in `Assembly-CSharp.dll`.

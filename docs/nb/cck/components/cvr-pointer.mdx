@@ -1,44 +1,44 @@
 ---
 title: "CVR Pointer"
-description: "Merker en Transform som en peker som kan aktivere utløsere for avanserte avatarinnstillinger, utløsere for vekslevalg, interaktive objekter og kontakter."
+description: "Merker en Transform som peker for kontakter, interaktive objekter og utløsere for Advanced Avatar Settings og vekslevalg."
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
 sourceHash: "9796a4c8069d"
 ---
 
-En CVR Pointer merker et GameObject som en peker som kan aktivere utløsere. Du gir pekeren en tekststreng i `type` og en verdi i `value`. Utløsere og interaktive objekter som har denne typen i listen sin, reagerer når pekeren kommer inn, blir værende eller går ut.
+Med en CVR Pointer-komponent kan et GameObject aktivere utløsere. Du angir pekertypen som tekst i `type` og gir pekeren en verdi i `value`. Utløsere og interaktive objekter som tillater denne typen, reagerer når pekeren kommer inn i området deres, blir værende der eller forlater det.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-Du kan bare ha én CVR Pointer per GameObject (`DisallowMultipleComponent`). Editoren viser den som en liten blå kule.
+Hvert GameObject kan ha høyst én CVR Pointer-komponent (`DisallowMultipleComponent`), som Unity-editoren viser som en liten blå kule.
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 |---|---|---|---|
-| `type` | `string` | | Navn du bestemmer selv. Utløsere har en liste over tillatte pekertyper og reagerer bare på typene i listen. |
-| `value` | `float` | `0` | Verdien pekeren sender. Utløsere og kontaktmottakere kan lese den. Du kan animere verdien, og spillet fanger opp endringene. |
+| `type` | `string` | | Fritekst som identifiserer pekertypen. En utløser reagerer bare på pekere med en type som står på listen over tillatte typer. |
+| `value` | `float` | `0` | Verdien som følger med pekeren, og som utløsere og kontaktmottakere kan lese. Hvis du animerer verdien, fanger spillet opp endringene. |
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-I `Start` gjør spillet pekeren om til én eller flere kontaktsendere med `PointerToContact.Create`. Hver sender får pekerens `type` som merke og sender verdien i `value`.
+Spillet bruker kontaktsendere i stedet for selve pekeren. I `Start` oppretter det én eller flere sendere med `PointerToContact.Create`, merker hver av dem med pekerens `type` og gir dem verdien i `value`.
 
-Senderens form avhenger av hvilke andre komponenter som ligger på samme GameObject. Hvis objektet har en kolliderer, overtar senderen formen, og kollidereren deaktiveres med mindre en annen komponent kan trenge den. Ellers brukes en liten punktsender. Med et Particle System fungerer partiklene som pekere via en gruppe på to kuleformede sendere (radius `0.5`). Under en [CVR Spawnable](cvr-spawnable) knyttes pekerens eier til objektet som kan settes ut.
+Hvilken form senderen får, avhenger av de andre komponentene på GameObject-et. Hvis objektet har en collider, overtar senderen formen, og spillet deaktiverer collideren med mindre en annen komponent kan ha bruk for den. Uten en collider bruker spillet en liten punktformet sender. Med en Particle System-komponent fungerer partiklene som pekere ved hjelp av to kuleformede sendere som gjenbrukes (radius `0.5`). Hvis pekeren ligger under en [CVR Spawnable](cvr-spawnable), knytter spillet pekerens eier til objektet som kan settes ut.
 
-Når pekerens `value` endres, for eksempel av en animasjon, får senderne den nye verdien. Spillet fyller ut `OwnerId` og `SourceContentType` når det oppretter pekeren i kjøremiljøet. La de egenskapene stå urørt.
+Endringer i pekerens `value`, for eksempel fra en animasjon, overføres til alle senderne. La `OwnerId` og `SourceContentType` stå urørt, siden spillet fyller ut disse egenskapene når det oppretter pekeren under kjøring.
 
 :::caution[MagicaCloth]
-Inspector i CCK viser en feilmelding hvis det ligger en MagicaCloth-komponent på pekerens GameObject eller på et overordnet objekt, fordi det kan hindre pekeren i å fungere som den skal.
+En MagicaCloth-komponent på pekerens GameObject eller et overordnet objekt kan føre til at pekeren ikke virker som den skal. Derfor viser Inspector i CCK en feilmelding for dette oppsettet.
 :::
 
-## Komponenter som bruker pekere
+## Komponenter som bruker pekere [#consumers]
 
-| Komponent | Hvordan den bruker pekere |
+| Komponent | Bruk av pekere |
 |---|---|
-| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Filtrerer etter tillatte pekertyper. |
-| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Bruker samme filter for interaksjoner med vekslevalg. |
-| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruker samme filter for synkroniserte verdier på objekter som kan settes ut. |
-| [CVR Interactable](cvr-interactable) | Pekerutløsere kan begrenses til typene i listen `allowedPointer`. |
+| [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) | Godtar bare pekertyper som står på listen over tillatte typer. |
+| [CVR Toggle State Trigger](cvr-toggle-state-trigger) | Filtrerer pekere på samme måte ved interaksjoner med vekslevalg. |
+| [CVR Spawnable Trigger](cvr-spawnable-trigger) | Bruker samme typefilter når en peker skal endre en synkronisert verdi på et objekt som kan settes ut. |
+| [CVR Interactable](cvr-interactable) | Kan begrense hvilke pekertyper som aktiverer pekerutløserne, med listen `allowedPointer`. |
 
-## Relatert
+## Relaterte komponenter [#related]
 
-Koden er `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` i `Assembly-CSharp.dll`. Se også [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger).
+Typene `ABI.CCK.Components.CVRPointer` og `NAK.Contacts.PointerToContact` ligger i `Assembly-CSharp.dll`. [CVR Interactable](cvr-interactable), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) og [CVR Toggle State Trigger](cvr-toggle-state-trigger) er de mest aktuelle komponentene for videre oppsett.

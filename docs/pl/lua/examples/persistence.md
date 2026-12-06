@@ -1,15 +1,15 @@
 ---
 title: "Trwały zapis lokalny"
-description: "Zapisuj ustawienia i postępy gracza za pomocą globalnego obiektu Storage. Użyj numerów wersji do wykrywania starszych zapisów."
+description: "Zapis ustawień i postępów gracza przez globalny obiekt Storage oraz rozpoznawanie starszych zapisów po numerze wersji."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Ten fragment skryptu świata pokazuje zapis i odczyt danych na przykładzie gry RPG. Ustawienia trafiają do `Storage.Public`, a postępy gracza do `Storage.Private`. Każdy magazyn przechowuje numer wersji, dzięki któremu skrypt rozpoznaje starszy zapis. Przykład pomija kod samej gry RPG. Opis wszystkich składowych `Storage` znajdziesz w [dokumentacji API Storage](../api/storage).
+Przykład obejmuje część skryptu świata odpowiedzialną za zapis i wczytywanie danych w hipotetycznej grze RPG. Ustawienia trafiają do `Storage.Public`, a postępy gracza do `Storage.Private`. Skrypt rozpoznaje starsze zapisy po numerze wersji przechowywanym w każdym z magazynów. Kod samej gry RPG pominięto, a wszystkie składowe `Storage` opisano w [dokumentacji API Storage](../api/storage).
 
-Pamiętaj, że dane są przechowywane na komputerze użytkownika, więc użytkownik może je usunąć lub zmienić.
+Dane są przechowywane na komputerze użytkownika, więc może on je edytować lub usunąć.
 
-## Zapis i wczytywanie
+## Zapis i wczytywanie danych [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Odczyt publicznego magazynu danych innego zasobu
+## Odczyt publicznego magazynu danych innego zasobu [#reading-another-assets-public-bin]
 
-Dane z publicznego magazynu innego zasobu możesz tylko odczytać. Szczegóły znajdziesz w sekcji [Publiczny magazyn danych tylko do odczytu](../api/storage#read-only-public-bin).
+Skrypt może również odczytywać publiczny magazyn danych innego zasobu, do którego nie ma uprawnień zapisu. Szczegóły opisano w sekcji [Publiczny magazyn danych tylko do odczytu](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

@@ -1,17 +1,17 @@
 ---
 title: Adaptações de UdonSharp
-description: Cinco pacotes de UdonSharp da comunidade do VRChat adaptados para CVR WASM, com notas sobre o que foi mantido e o que precisou mudar em cada um.
+description: Adaptações para CVR WASM de cinco pacotes de UdonSharp da comunidade do VRChat, com detalhes sobre os recursos preservados e as mudanças necessárias em cada pacote.
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-Estes cinco pacotes de UdonSharp da comunidade do VRChat foram adaptados para CVR WASM. Cada adaptação inclui o código-fonte e explica o que foi mantido e o que precisou mudar. Se você vem do UdonSharp, comece pelas [Correspondências entre UdonSharp e CVR WASM](/wasm/udonsharp-mapping/) para consultar as APIs. Depois, use estas páginas para ver como aplicar as correspondências na prática.
+Esta seção reúne cinco pacotes de UdonSharp da comunidade do VRChat adaptados para CVR WASM. Cada página traz o código-fonte da adaptação e explica quais recursos foram aproveitados e quais exigiram mudanças. Para quem já trabalha com UdonSharp, a referência de [correspondências entre UdonSharp e CVR WASM](/wasm/udonsharp-mapping/) é o ponto de partida para consultar as APIs. Em seguida, use os exemplos desta seção para ver como aplicar essas correspondências na prática.
 
-## Trechos de código
+## Trechos de código [#snippets]
 
-Se você quer adaptar um padrão específico, consulte os [trechos adaptados de UdonSharp](/wasm/examples/ports/snippets/). A página compara seis trechos curtos da documentação do VRChat com suas versões para CVR WASM, incluindo um cubo giratório, teletransporte, consulta de jogadores e comunicação entre comportamentos.
+Para adaptar um trecho específico sem precisar migrar um pacote inteiro, consulte os [trechos adaptados de UdonSharp](/wasm/examples/ports/snippets/). A página apresenta seis exemplos curtos da documentação do VRChat ao lado das versões para CVR WASM, entre eles um cubo giratório, teletransporte, consulta à lista de jogadores e comunicação entre comportamentos.
 
-## Pacotes
+## Pacotes [#the-packages]
 
 | Pacote | Mecânica principal | Como ficou a adaptação |
 | --- | --- | --- |
@@ -21,9 +21,9 @@ Se você quer adaptar um padrão específico, consulte os [trechos adaptados de 
 | [PlayerPicker](/wasm/examples/ports/playerpicker/) | Pegar e mover outros jogadores | Adaptado para usar mensagens explícitas no CVR. |
 | [UdonChat](/wasm/examples/ports/udonchat/) | Chat no mundo com teclado | Só o controlador. A interface do teclado fica como exercício. |
 
-## O que exige mudanças em qualquer pacote
+## Conceitos de Udon sem equivalente direto [#what-doesnt-translate-regardless-of-package]
 
-Alguns conceitos de Udon não têm equivalente direto em CVR WASM. Se um pacote depende deles, você vai precisar adaptar seu funcionamento.
+Alguns conceitos de Udon não têm equivalente direto em CVR WASM. Quando um pacote depende deles, é preciso adaptar a lógica, pois trocar os nomes das chamadas não é suficiente.
 
 | Conceito de Udon | O que fazer em CVR WASM |
 | --- | --- |
@@ -34,8 +34,8 @@ Alguns conceitos de Udon não têm equivalente direto em CVR WASM. Se um pacote 
 | `OnDeserialization` / `RequestSerialization` | Não há equivalente. Reenvie o estado a todos quando ele mudar. |
 | Funções auxiliares de download do VRChat | As permissões de mundo do CVR incluem um sinalizador de HTTP (`HttpApiAllowed` com `HttpAllowedDomains`) que o usuário precisa aprovar. Não há um componente para baixar strings ou imagens. |
 
-Consulte a tabela completa na página de correspondências.
+A página de correspondências reúne a tabela completa.
 
-## Como usar as adaptações
+## Configuração das adaptações [#running-the-ports]
 
-O código-fonte das adaptações fica em `/assets/examples/ports/<package>/`. Copie os arquivos `.cs` que você precisa para a pasta `Assets/` do seu projeto CVR WASM no Unity e atribua os GameObjects aos campos descritos na página do pacote.
+O código-fonte de todas as adaptações está disponível em `/assets/examples/ports/<package>/`. Copie os arquivos `.cs` da adaptação para a pasta `Assets/` do projeto do Unity com CVR WASM e atribua as referências aos GameObjects nos campos indicados na página do pacote.

@@ -1,15 +1,15 @@
 ---
-title: "Écouter les événements du jeu"
-description: "Consignez les événements liés aux instances, aux joueurs et aux avatars en vérifiant sur quelle copie de l’avatar ou du prop le script s’exécute."
+title: "Écoute des événements de jeu"
+description: "Un script qui consigne les événements liés aux instances, aux joueurs et aux avatars, avec un contrôle pour écarter les copies distantes des avatars et des props."
 tags: [lua, recipes]
 sourceHash: "db39363a1477"
 ---
 
-Pour écouter un événement du jeu, définissez une fonction globale qui porte son nom. Ce script consigne les événements liés aux instances, aux joueurs et aux avatars. La page [Événements](../api/events) donne la liste complète.
+Pour écouter un événement de jeu, définissez une fonction globale qui porte son nom. Cet exemple consigne les événements liés aux instances, aux joueurs et aux avatars. La page [Événements](../api/events) répertorie tous les événements disponibles.
 
-Vous pouvez placer le script sur un monde, un prop ou un avatar. Les scripts d’avatar et de prop s’exécutent sur chaque client qui les charge. Chaque fonction d’événement commence donc par une condition `if` qui interrompt son exécution si vous êtes sur une copie distante de l’avatar ou du prop.
+Le script peut être associé à un monde, à un prop ou à un avatar. Comme les scripts d’avatar et de prop s’exécutent sur chaque client qui les charge, chaque fonction commence par une condition `if` qui vérifie, selon le type de contenu, que le joueur local porte l’avatar ou qu’il a fait apparaître le prop. Dans le cas contraire, la fonction s’arrête aussitôt.
 
-Les commentaires `--#region` et `--#endregion` sont facultatifs. Certains éditeurs de code les reconnaissent et vous permettent de replier et de déplier le bloc qu’ils délimitent.
+Les commentaires `--#region` et `--#endregion` sont facultatifs et délimitent un bloc de code que certains éditeurs permettent de replier ou de déplier.
 
 ```lua
 

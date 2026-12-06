@@ -1,13 +1,13 @@
 ---
 title: cvr.wiki
-description: Un guide de référence non officiel pour créer du contenu dans ChilloutVR, des composants du CCK et des avatars aux scripts WASM et Lua.
+description: Guide indépendant de la création de contenu pour ChilloutVR, consacré aux composants du CCK, aux avatars et aux scripts WASM et Lua.
 tags: [cvr, overview]
 sourceHash: "a633c58d0920"
 ---
 
-cvr.wiki est un guide de référence non officiel pour créer du contenu dans ChilloutVR, que vous prépariez un avatar, un prop, un monde ou un script. Les pages sont vérifiées avec le CCK actuel (4.0.3) et la version actuelle du jeu. Choisissez la rubrique qui correspond à votre projet.
+cvr.wiki est une référence non officielle consacrée à la création d’avatars, de props, de mondes et de scripts pour ChilloutVR. Le contenu des pages est vérifié avec la version actuelle du CCK (4.0.3) et celle du jeu. Ouvrez la rubrique qui correspond au projet en cours.
 
-## Rubriques
+## Rubriques [#sections]
 
 | Rubrique | Contenu |
 |---------|--------|
@@ -18,8 +18,8 @@ cvr.wiki est un guide de référence non officiel pour créer du contenu dans Ch
 | [Scripts Lua](/lua/) | L’environnement d’exécution Lua MoonSharp, avec ses variables globales, ses événements, ses liaisons, ses autorisations, des exemples et l’historique des modifications. |
 | [Scripts WASM](/wasm/) | L’environnement d’exécution WASM en bac à sable, avec la référence de l’API, des exemples, des portages UdonSharp et le validateur. |
 
-## Sources
+## Sources [#sources]
 
-Les pages sont vérifiées avec les paquets CCK et WASM CCK tels qu’ils sont distribués, ainsi qu’avec la version actuelle du jeu. Lorsque cela vous aide à retrouver la classe documentée, la page indique son nom dans le champ `source:`, par exemple `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`.
+La vérification s’appuie sur les paquets CCK et WASM CCK tels qu’ils sont distribués, ainsi que sur la version actuelle du jeu. Lorsqu’il est utile de pouvoir retrouver la classe décrite, la page en indique le nom dans son champ `source:`, par exemple `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`.
 
-Ce site est indépendant d’Alpha Blend Interactive.
+cvr.wiki est indépendant d’Alpha Blend Interactive.

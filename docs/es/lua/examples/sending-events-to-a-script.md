@@ -1,15 +1,15 @@
 ---
-title: "Enviar eventos personalizados a un script"
-description: "Llama a una función global de otro script de Lua con CallGlobalFunction."
+title: "Envío de eventos personalizados a un script"
+description: "Llamadas a funciones globales de otro script de Lua mediante CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Para que un script llame a una función de otro, vincula el `CVRLuaClientBehaviour` del otro script en `BoundObjects` y llama a `CallGlobalFunction("Name", ...)` en ese componente. Al script receptor le basta con definir una función global con ese nombre.
+Para invocar una función de otro script, el emisor necesita una referencia al `CVRLuaClientBehaviour` del receptor en `BoundObjects`. Con esa referencia puede llamar a `CallGlobalFunction("Name", ...)`, siempre que el script receptor defina una función global con el nombre indicado.
 
-## Script emisor
+## Script emisor [#sending-script]
 
-En Bound Objects del emisor, vincula el componente del script receptor con el nombre `OtherScript`.
+En el campo Bound Objects del emisor se vincula el comportamiento que aloja el script receptor con el nombre `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Script receptor
+## Script receptor [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Notas
+## Alcance de las llamadas [#notes]
 
-Solo puedes llamar a funciones globales de esta forma. Declara con `local` las funciones que quieras reservar para el propio script. La llamada también rechaza nombres de funciones de evento como `Update` u `OnTriggerEnter`.
+Este mecanismo admite únicamente funciones globales, por lo que las funciones reservadas al propio script se declaran con `local`. También se rechazan los nombres de funciones de evento, como `Update` u `OnTriggerEnter`.
 
-Ambos scripts se ejecutan en el mismo cliente. Estas llamadas se quedan ahí. En [Comportamiento de Lua](../api/lua-behaviour) puedes consultar los demás miembros disponibles cuando tienes una referencia al componente.
+Como los dos scripts se ejecutan en el mismo cliente, la llamada queda en ese cliente y no se envía nada a los demás jugadores. La página [Comportamiento de Lua](../api/lua-behaviour) recoge los demás miembros accesibles mediante una referencia al comportamiento.

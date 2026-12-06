@@ -1,16 +1,16 @@
 ---
 title: "Variables globales"
-description: "Toutes les variables globales que ChilloutVR fournit aux scripts Lua, dont require, les fonctions utilitaires, les indicateurs de contexte, les objets propres au script et les API du jeu."
+description: "Variables globales enregistrées par ChilloutVR pour chaque script Lua, dont require, les fonctions utilitaires, les indicateurs de contexte, les objets propres au script et les API du jeu."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "58d2b02271f1"
 ---
 
-`LuaScriptFactory.ForLuaBehaviour` fournit à chaque script les mêmes variables globales en lecture seule. Vous disposez de `require`, `cast`, `typeof` et `IsValid`, des indicateurs de contexte `Running*`, de `IsWornByMe` et `IsSpawnedByMe`, des objets propres au script (`gameObject`, `transform`, `BoundObjects` et `Script`), de `Storage` et de six objets d’API. Pour accéder au reste, utilisez `require(...)`.
+Au démarrage de chaque script, `LuaScriptFactory.ForLuaBehaviour` enregistre le même ensemble de variables globales en lecture seule. Le script dispose ainsi d’emblée de `require`, `cast`, `typeof` et `IsValid`, des indicateurs de contexte `Running*`, de `IsWornByMe` et `IsSpawnedByMe`, de ses propres objets (`gameObject`, `transform`, `BoundObjects` et `Script`), de `Storage` et de six objets d’API. Pour accéder aux autres éléments de l’API, utilisez `require(...)`.
 
-## Modules
+## Modules [#modules]
 
-`require(moduleName)` renvoie un objet de module et enregistre auprès de l’interpréteur les types exposés par ses enveloppes. Si vous l’appelez une deuxième fois, vous récupérez le même objet.
+`require(moduleName)` enregistre auprès de l’interpréteur les types que le module expose par des enveloppes et renvoie l’objet qui représente ce module. Un deuxième appel pour le même module renvoie le même objet.
 
 | Nom du module | Contenu | Référence |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ sourceHash: "58d2b02271f1"
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Catalogue des liaisons](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [Liaisons CCK et RCC](./bindings-cck#rcc-realistic-car-controller) |
 
-Tout autre nom renvoie `nil`, y compris `CVR.Network`. Le jeu charge automatiquement le module dont une entrée de `BoundObjects` a besoin, par exemple si vous liez un `AudioSource`. Utilisez tout de même `require` pour accéder aux membres statiques et aux constructeurs du module.
+La fonction renvoie `nil` pour tout nom absent du tableau, y compris `CVR.Network`. Le jeu charge automatiquement le module nécessaire à une entrée de `BoundObjects`, par exemple lorsque l’entrée désigne un composant `AudioSource`. Appelez tout de même `require` pour accéder aux membres statiques et aux constructeurs de ce module.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -32,7 +32,7 @@ CCK = require("CVR.CCK")
 local coolVector = UnityEngine.NewVector3(1, 2, 3)
 ```
 
-## Fonctions utilitaires
+## Fonctions utilitaires [#helper-functions]
 
 | Fonction | Description |
 | --- | --- |
@@ -41,7 +41,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `cast(wrapper, typeName) : value` | Crée une nouvelle enveloppe pour la même valeur avec un autre type, par exemple `cast(component, "UnityEngine.Collider")`. `typeName` est le nom complet du type. |
 | `print(...)` | Écrit `print: <text>` dans le journal du jeu et dans la console du script. |
 
-## Indicateurs de contexte
+## Indicateurs de contexte [#context-flags]
 
 | Variable globale | Description |
 | --- | --- |
@@ -53,7 +53,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `IsWornByMe` | Sur un avatar, vaut `true` pour le joueur qui le porte et `false` pour les autres. Vaut `nil` hors d’un avatar. |
 | `IsSpawnedByMe` | Sur un prop, vaut `true` pour le joueur qui l’a fait apparaître et `false` pour les autres. Vaut `nil` hors d’un prop. |
 
-## Objets propres au script
+## Objets propres au script [#the-scripts-own-objects]
 
 | Variable globale | Description |
 | --- | --- |
@@ -65,11 +65,13 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | [`Script`](./lua-behaviour) | Le `CVRLuaClientBehaviour` en cours d’exécution. Vous pouvez par exemple appeler `Script.Destroy("done")`. |
 | [`Storage`](./storage) | Le stockage persistant local de ce contenu. |
 
-### Bound Objects
+### Bound Objects [#bound-objects]
 
-Une entrée peut désigner un GameObject, un composant ou un autre objet Unity, comme un matériau ou une texture. Le jeu ignore les entrées sans nom et émet un avertissement. Une entrée vaut `nil` dans quatre cas. La référence est vide, elle pointe hors du contenu auquel appartient le script (hors de votre avatar ou de votre prop, par exemple), elle désigne un prefab alors que le script ne se trouve pas dans un monde (seuls les scripts de monde peuvent lier des prefabs), ou son type n’a pas de liaison Lua. Le journal du script vous indique de quel cas il s’agit.
+Une entrée peut désigner un GameObject, un composant ou un autre objet Unity, par exemple un matériau ou une texture. Si une entrée n’a pas de nom, le jeu l’ignore et émet un avertissement.
 
-## API du jeu
+Une entrée vaut `nil` si la référence est vide, si elle désigne un objet situé hors du contenu auquel appartient le script (par exemple hors de son avatar ou de son prop), ou si le type de l’objet ne dispose d’aucune liaison Lua. Il en va de même si l’entrée désigne un prefab alors que le script ne se trouve pas dans un monde, puisque seuls les scripts de monde peuvent lier des prefabs. Dans chacun de ces quatre cas, le journal du script précise pourquoi la référence est indisponible.
+
+## API du jeu [#game-apis]
 
 | Variable globale | Description | Exemple |
 | --- | --- | --- |
@@ -80,6 +82,6 @@ Une entrée peut désigner un GameObject, un composant ou un autre objet Unity, 
 | [`WorldAPI`](./world-api) | Le monde actuel. | `print(WorldAPI.CurrentWorld.WorldID)` |
 | [`DebugAPI`](./debug-api) | Les gizmos en jeu. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
-## Bibliothèque standard
+## Bibliothèque standard [#standard-library]
 
-Les modules de base de MoonSharp donnent aux scripts accès aux fonctions de base, aux constantes globales, aux itérateurs de tables, aux métatables, à `string`, `table`, `math`, `coroutine`, `bit32` et aux fonctions de gestion du temps de `os`. Les fonctions de chargement (`load`, `loadstring`, `dofile`), les fonctions de gestion des erreurs (`pcall`, `xpcall`, `error`), `io`, le reste de `os`, `debug` et `json` ne sont pas chargés. Le chargeur de modules de CVR décrit plus haut remplace le `require` standard.
+Les modules de base de MoonSharp chargés pour les scripts donnent accès aux fonctions élémentaires, aux constantes globales, aux itérateurs de tables et aux métatables, ainsi qu’à `string`, `table`, `math`, `coroutine`, `bit32` et aux fonctions de `os` liées au temps. L’interpréteur laisse de côté les fonctions de chargement (`load`, `loadstring`, `dofile`) et de gestion des erreurs (`pcall`, `xpcall`, `error`), ainsi que `io`, les autres fonctions de `os`, `debug` et `json`. Le chargeur de modules propre à CVR, présenté plus haut, tient lieu de `require` standard.

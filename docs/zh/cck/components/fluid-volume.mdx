@@ -1,53 +1,53 @@
 ---
 title: "Fluid Volume"
-description: "定义盒形或球形流体区域，可设置密度和水流，配合 Physics Influencer 提供浮力，也能让玩家游泳。"
+description: "配置盒形或球形流体区域的密度和可选水流，配合 Physics Influencer 实现浮力，并让玩家在区域内游泳。"
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-Fluid Volume 可以在盒形或球形区域中填入水，也可以用自定义密度模拟其他流体。带有 [Physics Influencer](physics-influencer) 的刚体会浮起来并随水流移动，玩家进入区域后可以游泳。
+Fluid Volume 用于在盒形或球形区域内模拟水体，也可通过指定密度模拟其他流体。带有 [Physics Influencer](physics-influencer) 的刚体可在区域内浮起并随水流移动，进入区域的玩家则可在其中游泳。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-用于道具时，玩家可以通过道具的内容过滤设置移除 Fluid Volume。
+道具上的 Fluid Volume 可由玩家通过道具的内容过滤设置移除。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `volumeType` | `VolumeType` | `Box` | `Box`（1）或 `Sphere`（2）。 |
-| `extend` | `Vector2` | `(10, 10)` | 仅用于盒形。分别表示沿局部 X 轴的宽度和沿局部 Z 轴的长度。 |
-| `depth` | `float` | `5` | 盒形时表示沿局部 Y 轴的高度，球形时表示半径。 |
-| `placeFromCenter` | `bool` | `false` | 仅用于盒形。设为 `false` 时，盒体的顶面位于 GameObject 的位置，流体向下延伸。设为 `true` 时，盒体以该位置为中心。 |
-| `density` | `float` | `1` | 流体密度，单位为 kg/L（`1` 表示水）。计算浮力时会乘以 1000。 |
-| `streamType` | `StreamType` | `Directional` | `Directional`（1）让整个区域的水流朝同一方向流动。`Outwards`（2）让水流从 GameObject 所在位置向外流动。 |
-| `streamAngle` | `float` | `0` | 仅用于 Directional 模式。表示绕局部 Y 轴旋转的角度，以度为单位，`0` 表示局部 +Z 方向。 |
-| `streamStrength` | `float` | `0` | 水流施加的力。对带有 Physics Influencer 的对象，计算时会乘以浸没体积。负值会反转水流方向。 |
-| `splashParticleSystem` | `ParticleSystem` | 无 | 对象进入时，在该对象的位置发射一个粒子，`startSize` 由对象的包围盒决定。 |
+| `volumeType` | `VolumeType` | `Box` | 区域形状，可选 `Box`（1）或 `Sphere`（2）。 |
+| `extend` | `Vector2` | `(10, 10)` | 仅用于盒形区域，两项数值分别为局部 X 轴方向的宽度和局部 Z 轴方向的长度。 |
+| `depth` | `float` | `5` | 对盒形区域表示沿局部 Y 轴的高度，对球形区域则表示半径。 |
+| `placeFromCenter` | `bool` | `false` | 仅用于盒形区域。设为 `false` 时，GameObject 的位置落在盒体顶面，流体从顶面向下延伸。设为 `true` 时，盒体以该位置为中心。 |
+| `density` | `float` | `1` | 流体密度，以 kg/L 为单位（`1` 为水的密度）。计算浮力时，该值会乘以 1000。 |
+| `streamType` | `StreamType` | `Directional` | `Directional`（1）使区域内的水流方向一致，`Outwards`（2）使水流从 GameObject 的位置向外流动。 |
+| `streamAngle` | `float` | `0` | 仅用于 Directional 模式，表示水流绕局部 Y 轴旋转的角度，单位为度，`0` 对应局部 +Z 方向。 |
+| `streamStrength` | `float` | `0` | 水流施加的力，作用于带有 Physics Influencer 的对象时会乘以该对象的浸没体积。设为负值可反转水流方向。 |
+| `splashParticleSystem` | `ParticleSystem` | 无 | 对象进入区域时，粒子系统会在该对象的位置发射一个粒子，并根据其包围盒设置 `startSize`。 |
 
-## 运行行为
+## 运行行为 [#behaviour]
 
-组件会自动生成碰撞体。`Start` 执行时，组件会在第 4 层（Water）创建名为 `FluidTrigger` 的子 GameObject，并添加触发器碰撞体。盒形区域使用大小为 `(extend.x, depth, extend.y)` 的 `BoxCollider`，根据 `placeFromCenter` 的设置，碰撞体会居中放置或向下偏移一半深度。球形区域使用半径为 `depth` 的 `SphereCollider`，并以父对象缩放值最大的轴为准对整个子对象做等比缩放，使球体保持圆形。
+组件会在 `Start` 时自动创建名为 `FluidTrigger` 的子 GameObject，将其放在第 4 层（Water），并添加触发器碰撞体。盒形区域使用尺寸为 `(extend.x, depth, extend.y)` 的 `BoxCollider`，根据 `placeFromCenter` 的设置居中放置或向下偏移一半深度。球形区域使用半径为 `depth` 的 `SphereCollider`，子对象各轴统一采用父对象各轴中最大的缩放值，使碰撞体保持球形。
 
-只有自动生成的碰撞体会作为区域的触发器（`IsMainTrigger`）。组件会忽略该 GameObject 上的其他碰撞体。若某个对象所在的层或它的碰撞体设置为忽略与此区域的碰撞，该对象就不会受到此区域的影响。
+区域只将自动生成的碰撞体视为主触发器（`IsMainTrigger`），同一 GameObject 上的其他碰撞体均不参与触发检测。对象所在的层或其碰撞体若设为忽略与该区域的碰撞，对象就完全不受该区域影响。
 
-`IsInside(point)` 判断一个点是否位于区域内。对于关闭了 `placeFromCenter` 的盒形区域，只要点在顶面以下，且 X 和 Z 坐标在边界内，无论有多深都算在区域内。对定向水流，`GetStreamForce(position)` 返回流向乘以 `streamStrength`。对向外流动的水流，它会先将从区域位置指向该点的向量归一化，再乘以 `streamStrength`。
+`IsInside(point)` 根据区域的形状判断给定点是否位于区域内。对于关闭了 `placeFromCenter` 的盒形区域，只要点在顶面以下，且 X、Z 坐标均在边界内，就会判定为在区域内，深度不受限制。定向水流中，`GetStreamForce(position)` 返回流向向量乘以 `streamStrength` 的结果。水流向外流动时，则取从区域位置指向给定点的偏移向量，归一化后再乘以 `streamStrength`。
 
-禁用区域时，游戏会把其中的玩家视为已离开。如果你想制作只在水下工作的推进器或螺旋桨，可以把 [Force Applicator](force-applicator) 限制在 Fluid Volume 内生效。
+禁用区域时，游戏会将其中的玩家视为已离开。制作仅在水下工作的推进器或螺旋桨时，可将 [Force Applicator](force-applicator) 设为只在 Fluid Volume 内施力。
 
-## 着色器属性
+## 着色器属性 [#shader-properties]
 
-如果 GameObject 上有 Renderer，游戏每帧都会通过 `MaterialPropertyBlock` 向它写入以下属性，让水面着色器随水流播放动画。
+如果 GameObject 上有 Renderer，游戏就会每帧通过 `MaterialPropertyBlock` 向它写入以下属性，使水面着色器能按水流驱动动画。
 
 | 属性 | 类型 | 值 |
 | --- | --- | --- |
-| `_StreamDirection` | `Vector` | 世界空间中的水流方向，适用于定向水流。 |
-| `_StreamStrength` | `Float` | `streamStrength`。 |
-| `_StreamTime` | `Float` | 累加 `streamStrength * deltaTime`，用于滚动纹理。 |
+| `_StreamDirection` | `Vector` | 定向水流在世界空间中的流向。 |
+| `_StreamStrength` | `Float` | 取 `streamStrength` 的值。 |
+| `_StreamTime` | `Float` | 逐帧累加 `streamStrength * deltaTime`，供纹理滚动使用。 |
 
-在编辑器中绘制辅助标记时，组件会把相同的值写入 Renderer 的共享材质，因此你无需进入播放模式就能预览水流。辅助标记用半透明的盒体或球体表示区域，`streamStrength` 非零时还会用箭头标出水流方向。
+组件在编辑器中绘制辅助标记时，也会将这些值写入 Renderer 的共享材质，因此可直接预览水流，无需进入 Play Mode。辅助标记以半透明的盒体或球体标示区域，`streamStrength` 非零时，还会用箭头标出流向。
 
-## 相关内容
+## 相关内容 [#related]
 
-如果你要改变区域内的重力，参见 [Gravity Zone](gravity-zone)。组件类型为 `ABI.CCK.Components.FluidVolume`，位于 `Assembly-CSharp.dll` 中。
+如需调整区域内的重力，参见 [Gravity Zone](gravity-zone)。`ABI.CCK.Components.FluidVolume` 定义于 `Assembly-CSharp.dll`。

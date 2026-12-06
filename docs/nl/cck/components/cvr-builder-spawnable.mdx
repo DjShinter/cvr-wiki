@@ -1,36 +1,36 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Verouderde spawnable uit de bouwmodus die alleen zijn renderers kleurt. De client heeft de component nooit ondersteund en hij ontbreekt in de toelatingslijst."
+description: "Verouderde spawnable uit de bouwmodus die alleen de renderers kleurt. Deze component is nooit in de client geïmplementeerd en staat niet op de toelatingslijst."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-CVR Builder Spawnable is een verouderd overblijfsel van een bouwmodus die nooit is uitgebracht. Gebruik [CVR Spawnable](cvr-spawnable) voor props.
+De component CVR Builder Spawnable is een verouderd onderdeel van een bouwmodus die nooit is uitgebracht. Gebruik voor props [CVR Spawnable](cvr-spawnable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Niet toegestaan" variant="caution" /> <Badge text="Verouderd" variant="caution" />
 
-## Status
+## Status [#status]
 
-De CCK markeert de klasse met `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt haar in het menu Add Component met de opmerking "Not implemented". De klasse heeft geen geserialiseerde velden. De enige logica zit in `Reset()`, waar de component zichzelf verwijdert als het GameObject al een `CVRSpawnable` heeft. De component ontbreekt in de toelatingslijst van het contentfilter in het spel.
+De CCK markeert de klasse als `[CVRComponent(ComponentStatus.Deprecated)]` en verbergt de component in het menu Add Component met de opmerking ‘Not implemented’. De klasse heeft geen geserialiseerde velden en bevat alleen logica in `Reset()`, waar de component zichzelf verwijdert als het GameObject al een `CVRSpawnable` heeft. De toelatingslijst van het contentfilter in het spel bevat deze component niet.
 
-## Velden in het spel
+## Velden in het spel [#game-side-fields]
 
-De klasse in het spel bevat nog de onderstaande velden. De CCK-versie serialiseert ze niet, dus je kunt ze niet vanuit de CCK instellen.
+De klasse in het spel declareert de velden in de tabel nog steeds. Omdat de CCK-versie ze niet serialiseert, zijn ze in de CCK niet in te stellen.
 
 | Naam                   | Type     | Standaard  | Beschrijving |
 |------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool`   | `true`     | Vlag voor de bouwmodus. De klasse leest dit veld nergens uit. |
-| `PrimaryColour`        | `string` | `#E100FF`  | HTML-kleur die naar `_PrimaryColor` en `_Color` wordt geschreven. |
-| `SecondaryColour`      | `string` | `#E100FF`  | HTML-kleur die naar `_SecondaryColor` en `_EmissionColor` wordt geschreven. |
-| `guid`                 | `string` | `""`       | Asset-ID. De klasse leest dit veld nergens uit. |
-| `instanceId`           | `string` | `""`       | Instantie-ID. De klasse leest dit veld nergens uit. |
+| `allowGenerateTrigger` | `bool`   | `true`     | Vlag voor de bouwmodus die nergens anders in de klasse wordt uitgelezen. |
+| `PrimaryColour`        | `string` | `#E100FF`  | HTML-kleur die de component naar `_PrimaryColor` en `_Color` schrijft. |
+| `SecondaryColour`      | `string` | `#E100FF`  | HTML-kleur die de component naar `_SecondaryColor` en `_EmissionColor` schrijft. |
+| `guid`                 | `string` | `""`       | Asset-ID dat nergens anders in de klasse wordt uitgelezen. |
+| `instanceId`           | `string` | `""`       | Instantie-ID dat nergens anders in de klasse wordt uitgelezen. |
 
-`SetColours(string primary, string secondary)` leest beide tekenreeksen in met `ColorUtility.TryParseHtmlString`, werpt een uitzondering op als een van beide ongeldig is en past een `MaterialPropertyBlock` toe op elke onderliggende renderer. `Start()` roept de methode aan met de opgeslagen kleuren. De klasse in het spel bevat geen netwerk- of synchronisatiecode meer.
+`SetColours(string primary, string secondary)` zet beide tekenreeksen met `ColorUtility.TryParseHtmlString` om naar kleuren. Als een van de waarden ongeldig is, leidt de aanroep tot een uitzondering. Zijn beide geldig, dan past de methode een `MaterialPropertyBlock` toe op elke onderliggende renderer. In `Start()` roept de component de methode aan met de opgeslagen kleuren. De klasse in het spel bevat geen code meer voor netwerkcommunicatie of synchronisatie.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Spawnable](cvr-spawnable).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` in `Assembly-CSharp.dll`.

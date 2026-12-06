@@ -1,16 +1,16 @@
 ---
-title: Доступные атрибуты
-description: Атрибуты C# для сериализации и вызовов через UnityEvent в скриптах WASM, а также атрибуты Unity, которые среда выполнения CVR игнорирует.
+title: Атрибуты скриптов WASM
+description: Атрибуты C#, которые управляют сериализацией и вызовами через UnityEvent в скриптах WASM, и атрибуты Unity, которые среда выполнения CVR не учитывает.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-В пространстве имён `WasmScripting` у CVR есть четыре собственных атрибута: `[WasmSerialized]`, `[NonWasmSerialized]`, `[ExternallyVisible]` и заглушка `[WasmRuntimeInitializeOnLoadMethod]`. С помощью первых трёх вы указываете, какие данные попадут в модуль при сериализации и какие методы хост сможет вызывать по имени. Атрибуты Unity для Inspector по-прежнему работают в редакторе. Среда выполнения CVR их не читает. В CCK 4.0.3-Preview.2-WASM это поведение сохранилось.
+В пространстве имён `WasmScripting` у CVR есть четыре собственных атрибута. Первые три, `[WasmSerialized]`, `[NonWasmSerialized]` и `[ExternallyVisible]`, определяют, какие данные сериализуются в модуль и какие методы хост может вызывать по имени. Четвёртый, `[WasmRuntimeInitializeOnLoadMethod]`, пока служит заглушкой. Атрибуты Unity для окна Inspector по-прежнему действуют в редакторе, а среда выполнения CVR их не учитывает. В CCK 4.0.3-Preview.2-WASM эти правила остались прежними.
 
-## Атрибуты CVR
+## Атрибуты CVR [#cvr-attributes]
 
-Типы CCK находятся в пространстве имён `WasmScripting` в Assembly-CSharp.dll. В игре в пространстве имён `WasmScripting` есть такие же типы (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+В CCK атрибуты объявлены в пространстве имён `WasmScripting` в сборке Assembly-CSharp.dll. В игре им соответствуют типы из пространства имён `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute` и `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
 | Атрибут | К чему применяется | Назначение |
 | --- | --- | --- |
@@ -19,9 +19,9 @@ sourceHash: "5273d362909f"
 | `[ExternallyVisible]` | Метод | Позволяет хосту вызвать метод по имени через UnityEvent или событие скрипта. |
 | `[WasmRuntimeInitializeOnLoadMethod]` | Без ограничений | Заглушка с пометкой TODO в исходном коде. Атрибут нигде не читается. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-Определён в `WasmScripting.allow`. Согласно комментарию к атрибуту, по умолчанию сериализуются базовые типы C# (`int`, `bool`, `string` и другие), объекты Unity, массивы, `IList` и `IDictionary`. Если тип поля объявлен вашим классом без `[WasmSerialized]`, сериализатор пропустит поле целиком. Заданные в Inspector значения в модуль не попадут.
+Атрибут объявлен в `WasmScripting.allow`. Согласно комментарию к нему, по умолчанию сериализуются значения базовых типов C# (`int`, `bool`, `string` и других), объекты Unity, массивы, `IList` и `IDictionary`. Если поле имеет тип пользовательского класса без атрибута `[WasmSerialized]`, сериализатор пропустит его целиком, и заданные в Inspector значения в модуль не попадут.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-Сериализатор `WasmScripting.Serialization.WasmSerializer` запускается при сборке и записывает значения каждого компонента скрипта в соответствующий `WasmRuntimeBehaviour`. См. [Сериализация](../serialization.md).
+При сборке сериализатор `WasmScripting.Serialization.WasmSerializer` записывает значения полей каждого компонента WASM в соответствующий `WasmRuntimeBehaviour`. Порядок записи описан на странице [«Сериализация»](../serialization.md).
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Этот атрибут тоже определён в `WasmScripting.allow`. Поставьте его на открытое поле, значение которого не должно попасть в модуль. Это может быть поле для отладки или данные, которые нужны только в редакторе.
+Этот атрибут также объявлен в `WasmScripting.allow`. Пометьте им публичное поле, если его значение не должно попадать в модуль, например если поле нужно только для отладки или работы в редакторе.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-Для типа `WasmScripting.ExternallyVisibleAttribute` указано ограничение `[AttributeUsage(AttributeTargets.Method)]`.
+В объявлении `WasmScripting.ExternallyVisibleAttribute` ограничение `[AttributeUsage(AttributeTargets.Method)]` разрешает применять атрибут только к методам.
 
-Атрибут нужен каждому методу, который хост вызывает по имени. Это относится к методам, назначенным постоянными обработчиками UnityEvent (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged` и события анимации), а также к методам, которые хост вызывает по имени при событиях скрипта. При сборке CCK перенастраивает обработчик независимо от наличия атрибута. Без него в таблице вызовов модуля нет записи для этого имени, поэтому вызов ничего не делает. В Inspector кнопка выглядит настроенной, но на нажатие не реагирует.
+Атрибут обязателен для всех методов, которые хост вызывает по имени. Это касается методов, назначенных через постоянные обработчики UnityEvent (например, `Button.onClick`, `Toggle.onValueChanged` и `Slider.onValueChanged`), обработчиков событий анимации и методов, которые хост вызывает по имени при событиях скрипта. При сборке CCK перенастраивает обработчик даже без атрибута, однако в таком случае в таблице вызовов модуля нет записи с нужным именем и метод не выполняется. Из-за этого кнопка в Inspector выглядит настроенной, но на нажатие не реагирует.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,13 +62,13 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Атрибут не нужен для методов жизненного цикла и физики Unity (`Start`, `Update`, `OnTriggerEnter` и других), игровых событий CVR (`OnPlayerJoined`, `OnPlayerLeft` и других), подписок через делегаты вроде `Networking.OnReceiveMessage` и прямых вызовов между вашими компонентами скриптов. См. [Перенастройка событий Unity](../unity-events-rewiring.md).
+Методы жизненного цикла и обработчики событий физики Unity (`Start`, `Update`, `OnTriggerEnter` и другие), обработчики игровых событий CVR (`OnPlayerJoined`, `OnPlayerLeft` и другие), подписки через делегаты вроде `Networking.OnReceiveMessage` и прямые вызовы между собственными компонентами WASM работают и без этого атрибута. Механизм вызова по имени описан на странице [«Перенастройка событий Unity»](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-В `WasmScripting.WasmRuntimeInitializeOnLoadMethod` есть только объявление класса с пометкой TODO о будущей реализации. При сборке в CCK и во время игры атрибут нигде не читается, поэтому помеченный им метод не вызывается.
+Для `WasmScripting.WasmRuntimeInitializeOnLoadMethod` пока есть лишь объявление класса с пометкой TODO о будущей реализации. Атрибут не учитывается ни при сборке в CCK, ни в игре, поэтому помеченные им методы автоматически не вызываются.
 
-## Атрибуты Unity
+## Атрибуты Unity [#unity-attributes]
 
 | Атрибут | Действие в скрипте WASM |
 | --- | --- |
@@ -81,6 +81,6 @@ public partial class Panel : WasmBehaviour
 | `[DllImport]` | Не работает. Модуль может импортировать только то, что определено компоновщиком CVR. |
 | `[Preserve]` | Не влияет на удаление неиспользуемого кода в NativeAOT. |
 
-## Связанные страницы
+## См. также [#related]
 
-В разделе [Создание скриптов](../authoring.md) описано, когда использовать эти атрибуты. В разделе [Сериализация](../serialization.md) объясняется, какие данные сериализуются и как это происходит. В разделе [Перенастройка событий Unity](../unity-events-rewiring.md) описано, зачем нужен `[ExternallyVisible]`.
+В руководстве [по созданию скрипта WASM](../authoring.md) показано, когда нужны эти атрибуты, а на странице [«Сериализация»](../serialization.md) объясняется, какие данные попадают в модуль и как они записываются. Страница [«Перенастройка событий Unity»](../unity-events-rewiring.md) объясняет, зачем нужен `[ExternallyVisible]`.

@@ -1,20 +1,20 @@
 ---
 title: Idle-Spiel
-description: Ein Idle-Spiel für Welten, das auch in Abwesenheit des Spielers Ressourcen erzeugt und seinen Zustand mit FileStorage speichert.
+description: In diesem Idle-Spiel für Welten sammeln sich auch in Abwesenheit des Spielers Ressourcen an. Das Skript speichert den Spielstand mit FileStorage.
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-In diesem Idle-Spiel kommen pro Sekunde `perSecond` Ressourcen hinzu, auch wenn der Spieler die Welt verlassen hat. Bei seiner Rückkehr berechnet das Skript den Offline-Fortschritt aus einem gespeicherten Unix-Zeitstempel in Millisekunden. Es schreibt und liest den Zustand mit `BufferWriter` und `BufferReader` in einem kompakten Binärformat. Zum Speichern über `FileStorage` braucht es die Weltberechtigung `FileStorageApiAllowed` und im aktuellen Spielbuild zusätzlich `FileStorageReadRawFiles`. Das Beispiel läuft nur in Welten, weil es die Bindungen für `FileStorage` und `WorldPermissions` braucht.
+Pro Sekunde erhöht sich der Ressourcenvorrat um `perSecond`, auch wenn sich der Spieler gerade nicht in der Welt befindet. Sobald er zurückkehrt, berechnet das Skript den Offline-Fortschritt anhand eines gespeicherten Unix-Zeitstempels in Millisekunden. Mit `BufferWriter` und `BufferReader` schreibt und liest das Skript den Spielstand in einem kompakten Binärformat. Die Speicherung über `FileStorage` setzt die Weltberechtigung `FileStorageApiAllowed` voraus, im aktuellen Spiel-Build zusätzlich `FileStorageReadRawFiles`. Das Skript läuft ausschließlich in Welten, da die Bindungen für `FileStorage` und `WorldPermissions` nur dort verfügbar sind.
 
-## Szene einrichten
+## Aufbau der Szene [#scene-setup]
 
-Du brauchst einen Canvas in der Welt mit `resourceLabel` (TMP), `statusLabel` (TMP) und drei Buttons zum Speichern, Laden und Zurücksetzen. Verbinde die Buttons mit den als `[ExternallyVisible]` deklarierten Methoden `OnSaveClicked`, `OnLoadClicked` und `OnResetClicked`.
+In der Welt wird ein Canvas mit den TMP-Textanzeigen `resourceLabel` und `statusLabel` sowie je einer Schaltfläche zum Speichern, Laden und Zurücksetzen eingerichtet. Die Schaltflächen werden in dieser Reihenfolge mit den als `[ExternallyVisible]` gekennzeichneten Methoden `OnSaveClicked`, `OnLoadClicked` und `OnResetClicked` verbunden.
 
-Füge die Komponente `Idle` dem Wurzelobjekt der Welt hinzu und weise die TMP-Anzeigen zu. Lege in `perSecond` fest, wie viele Ressourcen pro Sekunde hinzukommen. Verwende für `saveFileName` einen festen Pfad (standardmäßig `idle-save.bin`).
+Die Komponente `Idle` sitzt am Wurzelobjekt der Welt und erhält Verweise auf beide TMP-Textanzeigen. `perSecond` legt fest, wie viele Ressourcen pro Sekunde hinzukommen, und `saveFileName` gibt einen festen Pfad für die Speicherdatei vor (Standardwert `idle-save.bin`).
 
-## Speicherformat
+## Speicherformat [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ Füge die Komponente `Idle` dem Wurzelobjekt der Welt hinzu und weise die TMP-An
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-Pro Spielstand sind das 17 Byte. Das Packen und Auslesen läuft im Gast. Nur das Speichern mit `FileStorage.WriteFile(saveFileName, w.Span)` und das Laden mit `FileStorage.ReadFile` brauchen jeweils einen Hostaufruf.
+Ein Spielstand belegt 17 Byte. Das Schreiben und Lesen des Binärformats erfolgt vollständig im Gast. Daher genügt beim Speichern ein Hostaufruf von `FileStorage.WriteFile(saveFileName, w.Span)` und beim Laden einer von `FileStorage.ReadFile`.
 
-## Offline-Fortschritt
+## Offline-Fortschritt [#offline-progress]
 
-Speichere `(resources, lastTickUnixMs)` zusammen. So weiß das Skript beim Laden, wann der Ressourcenstand zuletzt berechnet wurde. Beim Laden läuft es so ab.
+Das Skript speichert `(resources, lastTickUnixMs)` als Wertepaar, damit beim Laden neben dem Ressourcenstand auch der Zeitpunkt der letzten Berechnung bekannt ist. Daraus ergibt sich der Offline-Fortschritt in vier Schritten.
 
-1. Lies das gespeicherte Wertepaar `(resources, lastTickUnixMs)`.
-2. Berechne `offlineSeconds = (now - lastTickUnixMs) / 1000`.
-3. Rechne den Zuwachs mit `resources += offlineSeconds * perSecond` an.
-4. Setze `lastTickUnixMs = now`.
+1. Das gespeicherte Wertepaar `(resources, lastTickUnixMs)` lesen.
+2. Mit `offlineSeconds = (now - lastTickUnixMs) / 1000` die verstrichene Zeit in Sekunden berechnen.
+3. Den Zuwachs mit `resources += offlineSeconds * perSecond` zum Ressourcenstand addieren.
+4. Den Zeitstempel mit `lastTickUnixMs = now` aktualisieren.
 
-Danach berechnet `Update` nur noch den Zuwachs seit dem letzten Tick, solange der Spieler online ist.
+Anschließend berücksichtigt `Update` nur noch den Fortschritt während der Online-Zeit. Die Ressourcen werden in Echtzeit ab dem jeweils letzten Tick gutgeschrieben.
 
-## Tipps und häufige Fehler
+## Hinweise und häufige Fehler [#tips-and-common-mistakes]
 
-Verwende für die tatsächliche Uhrzeit `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Das Modul liest die Uhr über WASI. So stimmt die UTC-Zeit auch in der Sandbox. `Time.time` setzt sich beim Laden einer Szene zurück und läuft in Abwesenheit des Spielers nicht weiter.
+Die tatsächliche Uhrzeit liefert `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`. Da das Modul die Systemuhr über WASI abfragt, steht ihm auch in der Sandbox die korrekte UTC-Zeit zur Verfügung. `Time.time` eignet sich dafür nicht, weil der Wert beim Laden einer Szene zurückgesetzt wird und während der Abwesenheit des Spielers nicht weiterläuft.
 
-Speichere bei einzelnen Ereignissen wie einem Buttonklick, einer Verbesserung oder beim Beenden. Pro Frame zu speichern wäre zu häufig. `FileStorage.WriteFile` ist ein Hostaufruf, der die ganze Datei neu schreibt und einem Speicherkontingent unterliegt.
+Gespeichert wird nur bei einzelnen Ereignissen wie dem Betätigen einer Schaltfläche, einer Verbesserung oder beim Beenden des Spiels. Für eine Speicherung in jedem Frame eignet sich `FileStorage.WriteFile` nicht, weil der Hostaufruf jedes Mal die gesamte Datei neu schreibt und einem Speicherkontingent unterliegt.
 
-Setze ein Versionsbyte an den Anfang des Spielstands. Dadurch kannst du alte Spielstände beim Ändern des Formats im Hintergrund umwandeln und erhalten. Lass JSON weg. Serializer, die Reflection nutzen, brauchen eine Funktion, die das Modul standardmäßig deaktiviert. Ein Binärblock mit 17 Byte lässt sich außerdem mit deutlich weniger Aufwand lesen als Text. Speichere Ressourcen als `double` oder als Ganzzahl, weil ein `float` ab ungefähr 16 Millionen an Genauigkeit verliert.
+Ein Versionsbyte am Anfang des Spielstands erlaubt es, ältere Spielstände bei einer Formatänderung im Hintergrund zu konvertieren und so zu erhalten. Das Beispiel verwendet ein Binärformat, weil JSON-Serializer, die Reflection verwenden, im Modul standardmäßig nicht funktionieren und sich ein Binärblock von 17 Byte mit erheblich weniger Aufwand lesen lässt als Text. Für den Ressourcenstand empfiehlt sich ein `double` oder ein Ganzzahltyp, weil `float` jenseits von etwa 16 Millionen an Genauigkeit verliert.
 
-Prüfe vor jedem Dateizugriff mit `StorageReady()`, ob sowohl `FileStorageApiAllowed` als auch `FileStorageReadRawFiles` gesetzt sind. So bleibt das Spiel spielbar, wenn die Welt frisch geladen wurde oder der Spieler den Zugriff abgelehnt hat. Berücksichtige auch den Fall, dass die Datei fehlt. Prüfe mit `FileExists`, ob ein Spielstand vorliegt, und starte andernfalls mit einem leeren Spielstand. Im aktuellen Spielbuild löst `ReadFile` bei einer fehlenden Datei eine Ausnahme aus. Ein leeres `CVRFile` bekommst du dabei nicht. Fehlt eines der Flags, fordert das Skript die Berechtigung an, denn das Spiel kann die Speicherdatei nur mit beiden anlegen (siehe [Dateispeicher](../../file-storage.md#differences-in-the-current-game-build)).
+Vor jedem Dateizugriff prüft `StorageReady()`, ob sowohl `FileStorageApiAllowed` als auch `FileStorageReadRawFiles` vorliegen. So bleibt das Spiel auch dann spielbar, wenn die Welt gerade erst geladen wurde oder der Spieler den Zugriff abgelehnt hat. Beim ersten Start liegt noch kein Spielstand vor, deshalb prüft das Skript zunächst mit `FileExists`, ob die Datei existiert. Fehlt sie, beginnt das Spiel ohne gespeicherte Daten, da `ReadFile` im aktuellen Spiel-Build in diesem Fall eine Ausnahme auslöst und kein leeres `CVRFile` zurückgibt. Fehlt eine der beiden Berechtigungen, fordert das Skript sie an, weil sich die Speicherdatei in diesem Build nur mit beiden anlegen lässt (siehe [Dateispeicher](../../file-storage.md#differences-in-the-current-game-build)).
 
-## Validator
+## Validator [#validator]
 
-Füge `Idle.cs` in den [Validator](../../validator.mdx) ein und wähle den Kontext **World**. In **Avatar** oder **Prop** meldet der Validator, dass `FileStorage` und `WorldPermissions` Welten vorbehalten sind.
+`Idle.cs` lässt sich im [Validator](../../validator.mdx) im Kontext **World** prüfen. Bei **Avatar** oder **Prop** meldet der Validator, dass `FileStorage` und `WorldPermissions` nur in Welten verfügbar sind.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
 | Erweiterung | Umsetzung |
 | --- | --- |
-| Mehrere Ressourcenarten | Schreibe die Anzahl der Arten in ein Byte, gefolgt von einem `(tag, value)`-Paar pro Art. |
-| Zusätzliche Ressourcen durch Klicks | Kombiniere das Beispiel mit dem [Clicker](clicker.md). `OnClicked` rechnet pro Klick einen festen Betrag hinzu, während `Update` den passiven Zuwachs weiter berechnet. |
-| Verbesserungen, die `perSecond` vervielfachen | Speichere die gekauften Stufen als `int[]` und berechne die Rate beim Laden neu. |
-| Rangliste | Sende `resources` gelegentlich mit `Networking.SendMessage` an alle. Verwende `GetUsername()` des Absenders als Namen für den Eintrag. |
+| Mehrere Ressourcenarten | Die Anzahl der Arten in einem Byte speichern und für jede Art ein `(tag, value)`-Paar folgen lassen. |
+| Zusätzliche Ressourcen durch Klicks | Das Beispiel mit dem [Clicker-Spiel](clicker.md) kombinieren, sodass `OnClicked` pro Klick einen festen Betrag addiert, während `Update` den zeitabhängigen Zuwachs weiter berechnet. |
+| Verbesserungen mit Multiplikator für `perSecond` | Die gekauften Stufen als `int[]` speichern und beim Laden den Zuwachs pro Sekunde neu berechnen. |
+| Rangliste | `resources` gelegentlich über `Networking.SendMessage` an alle senden und für jeden Eintrag den Namen des Absenders über `GetUsername()` ermitteln. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Dateispeicher](../../file-storage.md) findest du die API zum Speichern und unter [Weltberechtigungen](../../world-permissions.md) den Ablauf der Berechtigungsabfrage. [BufferReader und BufferWriter](../../api/buffer-reader-writer.md) zeigt, wie du Binärdaten packst.
+Die API zum Speichern ist unter [Dateispeicher](../../file-storage.md) beschrieben, der Ablauf des Berechtigungsdialogs unter [Weltberechtigungen](../../world-permissions.md). Das Schreiben und Lesen von Binärdaten behandelt die Seite [BufferReader und BufferWriter](../../api/buffer-reader-writer.md).

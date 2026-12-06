@@ -1,22 +1,22 @@
 ---
 title: "02. Compteur de clics"
-description: Un bouton incrémente un compteur affiché dans un libellé TextMeshPro grâce à la redirection des appels persistants de Unity.
+description: Redirection des appels persistants de Unity pour augmenter un compteur TextMeshPro à chaque clic sur un bouton.
 tags: [wasm, examples, ui]
 source: docs/examples/02_ClickCounter.cs
 sourceHash: "878594afcfe8"
 ---
 
-Cet exemple montre comment un bouton d’interface appelle un script WASM. L’appel persistant `UnityEngine.UI.Button.onClick` cible une méthode `public` marquée `[ExternallyVisible]` sur le comportement `ClickCounter`. À la compilation, le CCK redirige l’appel pour que le clic parvienne au module invité WASM sous la forme `TriggerScriptEvent("OnClicked")`. Le compteur s’affiche dans un libellé `TextMeshProUGUI`.
+Dans cet exemple, un bouton d’interface appelle un script WASM pour incrémenter un compteur. L’appel persistant `UnityEngine.UI.Button.onClick` cible une méthode `public` marquée `[ExternallyVisible]` dans le comportement `ClickCounter`. Le CCK redirige cet appel à la compilation pour que le clic atteigne le module invité WASM par l’intermédiaire de `TriggerScriptEvent("OnClicked")`. La valeur du compteur s’affiche dans un libellé `TextMeshProUGUI`.
 
-## Configuration de la scène (contexte de monde)
+## Configuration de la scène dans un monde [#scene-setup-world-context]
 
-Créez un `Canvas` avec un rendu dans le repère du monde. Ajoutez-lui deux enfants, un `Button` (`UnityEngine.UI.Button`) et un `TextMeshProUGUI` pour l’affichage. Vous pouvez ajouter un deuxième `Button` pour remettre le compteur à zéro.
+Créez un `Canvas` dont le rendu se fait dans le repère du monde, puis ajoutez deux GameObjects enfants, l’un avec un composant `Button` (`UnityEngine.UI.Button`), l’autre avec un composant `TextMeshProUGUI` pour afficher le compteur. Ajoutez au besoin un second `Button` pour la remise à zéro.
 
-Ajoutez un GameObject avec le composant `ClickCounter` et faites glisser le texte d’affichage dans le champ `Display`. Dans la liste **OnClick ()** du bouton, ciblez le composant `ClickCounter` et sélectionnez `OnClicked`. Dans la liste du bouton de remise à zéro, sélectionnez `OnResetClicked`. Placez un `CCKWasmProjectDescriptor` à la racine du contenu (le monde).
+Créez un GameObject muni du composant `ClickCounter`, puis faites glisser le libellé du compteur dans le champ `Display`. Dans la liste **OnClick ()** du bouton, choisissez le composant `ClickCounter` comme cible et sélectionnez `OnClicked`. Sélectionnez `OnResetClicked` dans la liste du bouton de remise à zéro. Ajoutez un `CCKWasmProjectDescriptor` à la racine du monde, qui est ici la racine de contenu.
 
-Le script ne conserve aucune référence au bouton. `UnityEngine.UI.Button` ne fait pas partie de l’API Unity exposée, donc le branchement repose entièrement sur les appels persistants.
+Le lien entre le bouton et le script repose entièrement sur les appels persistants. Le script ne détient aucune référence au bouton, puisque `UnityEngine.UI.Button` ne fait pas partie de l’API Unity exposée.
 
-## Code
+## Code [#code]
 
 ```csharp
 using TMPro;
@@ -68,31 +68,31 @@ public partial class ClickCounter : WasmBehaviour
 }
 ```
 
-Le fichier source est `examples/02_ClickCounter.cs`.
+L’exemple complet figure dans `examples/02_ClickCounter.cs`.
 
-## À la compilation
+## Redirection des appels à la compilation [#what-happens-at-build-time]
 
-Pour chaque `PersistentCall` sur `Button.onClick` qui cible un `WasmBehaviour`, le CCK redirige `m_Target` vers le `WasmRuntimeBehaviour` de remplacement sur le même GameObject. Il remplace `m_MethodName` par `TriggerScriptEvent` pour les rappels sans valeur de retour comme `OnClicked`, puis stocke le nom de méthode d’origine `"OnClicked"` dans `m_StringArgument`.
+Lorsqu’un `PersistentCall` associé à `Button.onClick` cible un `WasmBehaviour`, le CCK fait pointer `m_Target` vers le composant `WasmRuntimeBehaviour` qui le remplace sur le même GameObject. Pour une fonction de rappel sans valeur de retour comme `OnClicked`, il remplace `m_MethodName` par `TriggerScriptEvent` et conserve le nom de la méthode d’origine, `"OnClicked"`, dans `m_StringArgument`.
 
-En jeu, le clic appelle `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, qui transmet le nom de la méthode à l’export `scripting_call_trigger_script_event` du module invité. Le code de distribution généré recherche alors `OnClicked` sur ce comportement et l’appelle. Comme il expose uniquement les méthodes marquées `[ExternallyVisible]`, ajoutez cet attribut à toutes les méthodes ciblées par un UnityEvent.
+En jeu, un clic déclenche `WasmRuntimeBehaviour.TriggerScriptEvent("OnClicked")`, qui transmet le nom de la méthode à l’export `scripting_call_trigger_script_event` du module invité. Le code généré se sert alors de ce nom pour retrouver et appeler `OnClicked` sur le comportement concerné. Comme ce code expose uniquement les méthodes marquées `[ExternallyVisible]`, appliquez cet attribut à chaque méthode ciblée par un UnityEvent.
 
-La page [Redirection des événements Unity](../unity-events-rewiring.md) détaille le mécanisme, y compris la forme à deux appels utilisée pour les arguments typés.
+La page [Redirection des événements Unity](../unity-events-rewiring.md) décrit l’ensemble du mécanisme, notamment la séquence de deux appels qui transmet les arguments typés.
 
-## Exemples d’arguments typés
+## Exemples d’arguments typés [#typed-argument-examples]
 
 | Méthode | Redirection |
 | --- | --- |
 | `AddAmount(int)` | Reliez la méthode dans l’Inspector avec un argument entier statique. Le processeur insère deux appels, `set__InternalEventIntArg(42)` puis `TriggerScriptEventInt("AddAmount")`. |
 | `SetLabel(string)` | Même principe avec `set__InternalEventStringArg` puis `TriggerScriptEventString`. |
 
-La redirection accepte au plus un argument par méthode (voir les règles dans [Événements](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings)).
+Pour une méthode qui prend des arguments, la redirection est limitée à un seul argument. Les règles figurent dans la page [Événements](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings).
 
-## Modèle d’autorisation
+## Modèle d’autorisation [#permission-model]
 
-Unity reçoit la commande et déclenche `Button.onClick`. L’appel persistant passe ensuite par `WasmRuntimeBehaviour` et l’export du module invité avant d’atteindre votre méthode. Pour écrire dans `TextMeshProUGUI.text`, le libellé doit faire partie de votre propre contenu (portée `Self`). Un libellé du même monde remplit cette condition.
+Quand Unity reçoit la commande du joueur, il déclenche `Button.onClick`, puis l’appel persistant passe par `WasmRuntimeBehaviour` et l’export du module invité avant d’atteindre la méthode du script. L’écriture dans `TextMeshProUGUI.text` est autorisée si le libellé appartient au même contenu que le script (portée `Self`), comme c’est le cas d’un libellé du même monde.
 
-## À essayer
+## Variantes de l’exemple [#things-to-try]
 
-Ajoutez un deuxième `TextMeshProUGUI` pour afficher le temps écoulé depuis le dernier clic en soustrayant de `Time.time` dans `Update` la valeur relevée au dernier clic. Vous pouvez aussi utiliser un curseur. Reliez son `onValueChanged(float)` à une méthode `public`, `[ExternallyVisible]`, de signature `void SetStep(float)`. Un seul argument flottant peut être redirigé. Pour conserver le compteur d’une session à l’autre, combinez cet exemple avec [05. Bloc-notes avec stockage de fichiers](05-file-storage-notepad.md).
+Ajoutez un second composant `TextMeshProUGUI` pour afficher le temps écoulé depuis le dernier clic. Calculez la différence entre la valeur courante de `Time.time` et celle relevée au dernier clic, en renouvelant le calcul dans `Update`. Pour utiliser un curseur, reliez son événement `onValueChanged(float)` à une méthode `public` marquée `[ExternallyVisible]` dont la signature est `void SetStep(float)`. L’appel peut être redirigé parce qu’il ne transmet qu’un argument, de type flottant. Pour conserver la valeur du compteur d’une session à l’autre, reprenez le mécanisme de l’exemple [05. Bloc-notes avec stockage de fichiers](05-file-storage-notepad.md).
 
-La page [Événements](../events.md) répertorie les types d’arguments acceptés par les méthodes de script.
+Les types d’arguments pris en charge par les méthodes de script sont répertoriés dans [Événements](../events.md).

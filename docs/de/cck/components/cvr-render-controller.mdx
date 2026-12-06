@@ -1,38 +1,38 @@
 ---
 title: "CVR Render Controller"
-description: "Führt CVR Blitter und CVR Material Data Provider einmal pro Frame in fester Reihenfolge aus und kann Renderern eigene Mesh-Kopien zuweisen."
+description: "Führt CVR Blitter und CVR Material Data Provider pro Frame in einer festgelegten Reihenfolge aus und kann Renderern eigene Mesh-Kopien zuweisen."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRRenderController (Assembly-CSharp.dll)"
 sourceHash: "892853bd7e4a"
 ---
 
-`CVRRenderController` führt deine Render-Komponenten (`CVRBlitter` und `CVRMaterialDataProvider`) einmal pro Frame in der Reihenfolge aus, in der du sie einträgst. Verwende ihn, wenn dein Avatar oder Prop mehrere Blits hintereinander ausführt oder Shader mit Puffern versorgt und es dabei auf die Reihenfolge ankommt.
+Der `CVRRenderController` steuert die Render-Komponenten (`CVRBlitter` und `CVRMaterialDataProvider`) zentral und führt sie einmal pro Frame in der Reihenfolge ihrer Listeneinträge aus. Damit lässt sich die Reihenfolge festlegen, wenn ein Avatar oder Prop mehrere Blits verkettet oder Shader mit Puffern versorgt.
 
-<Badge text="Whitelisted: Avatars, Props" variant="success" />
+<Badge text="Freigegeben für Avatare und Props" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `cvrRenderComponents` | `List<CVRRenderComponent>` | Render-Komponenten in Ausführungsreihenfolge. Akzeptiert `CVRBlitter` und `CVRMaterialDataProvider`. |
-| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer und Skinned Mesh Renderer, deren gemeinsames Mesh beim Start durch eine eigene Kopie ersetzt wird. |
+| `cvrRenderComponents` | `List<CVRRenderComponent>` | Liste der auszuführenden Render-Komponenten in der gewünschten Reihenfolge. Zulässige Typen sind `CVRBlitter` und `CVRMaterialDataProvider`. |
+| `renderersToInstantiate` | `List<Renderer>` | Mesh Renderer und Skinned Mesh Renderer, denen der Controller beim Start Kopien ihrer gemeinsam genutzten Meshes zuweist. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Beim Start und bei jeder erneuten Aktivierung kopiert der Controller das gemeinsame Mesh jedes Renderers in `renderersToInstantiate`. So wirken sich Änderungen an Puffern nicht auf andere Objekte aus, die dasselbe Mesh-Asset nutzen. Renderer mit demselben Mesh teilen sich eine Kopie. Beim Zerstören des Controllers werden auch die Kopien zerstört.
+Beim Start und bei jeder erneuten Aktivierung erstellt der Controller für die Renderer in `renderersToInstantiate` Kopien der gemeinsam genutzten Meshes. Dadurch bleiben Änderungen an Puffern auf diese Renderer beschränkt, auch wenn andere Objekte dasselbe Mesh-Asset verwenden. Renderer mit demselben Mesh erhalten dieselbe Kopie. Wird der Controller zerstört, werden seine Kopien ebenfalls zerstört.
 
-Bei der Einrichtung übernimmt der Controller die Steuerung jedes eingetragenen `CVRBlitter`. Der Blitter läuft nur noch auf Aufruf des Controllers und hängt sich nicht mehr selbst vor das Rendern der Kamera. Im Spiel prüft der Controller dabei auch jeden eingetragenen `CVRMaterialDataProvider` und entfernt Null-Einträge aus `cvrRenderComponents`.
+Bei derselben Einrichtung stellt der Controller jeden eingetragenen `CVRBlitter` auf externe Steuerung um. Damit läuft der Blitter nur noch auf Aufruf des Controllers, und sein eigener Callback vor dem Rendern der Kamera wird nicht mehr genutzt. Im Spiel prüft der Controller bei diesem Schritt auch jeden eingetragenen `CVRMaterialDataProvider` und entfernt Null-Einträge aus `cvrRenderComponents`.
 
-Das Spiel ruft alle aktiven Controller in jedem Frame auf. Jeder Controller ruft der Reihe nach `Execute` für alle eingetragenen Komponenten auf. Danach hebt er die Bindungen für Ziele mit wahlfreiem Schreibzugriff (UAVs) auf und gibt die temporären Grafikpuffer frei, die die Komponenten nicht mehr benötigen. Beim Deaktivieren endet die Schleife. Beim erneuten Aktivieren läuft die Einrichtung wieder.
+In jedem Frame ruft das Spiel alle aktiven Controller auf. Jeder Controller führt für die eingetragenen Komponenten der Reihe nach `Execute` aus, löst anschließend die Bindungen der Ziele für wahlfreien Schreibzugriff (UAVs) und räumt die von den Komponenten freigegebenen temporären Grafikpuffer auf. Die Schleife endet, wenn der Controller deaktiviert wird. Bei erneuter Aktivierung durchläuft er die Einrichtung erneut.
 
-## Prüfung der UAV-Slots
+## Prüfung der UAV-Slots [#uav-slot-check]
 
-Der Inspector prüft außerdem, ob sich Bindungen überschneiden. Schreibt ein `CVRBlitter` im Modus mit mehreren Render-Zielen auf mehr Ziele, als der niedrigste UAV-Slot eines lesend und schreibend zugreifenden `CVRMaterialDataProvider` angibt, zeigt der Inspector einen Fehler. Der niedrigste UAV-Bindungsindex muss größer sein als die Anzahl der Render-Ziele. Wähle beim Data Provider ein höheres UAV Register oder verwende weniger Zieltexturen.
+Der Inspector meldet einen Bindungskonflikt, wenn ein `CVRBlitter` im Modus mit mehreren Render-Zielen auf mehr Ziele schreibt, als der niedrigste UAV-Slot eines `CVRMaterialDataProvider` mit Lese- und Schreibzugriff angibt. Der niedrigste UAV-Bindungsindex muss über der Anzahl der Render-Ziele liegen. Der Konflikt lässt sich durch ein höheres UAV Register im CVR Material Data Provider oder durch weniger Zieltexturen beheben.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Der Controller arbeitet mit [CVR Blitter](cvr-blitter), [CVR Blitter Controller](cvr-blitter-controller) und [CVR Material Data Provider](cvr-material-data-provider) zusammen.
+Der Controller lässt sich mit dem [CVR Blitter](cvr-blitter), dem [CVR Blitter Controller](cvr-blitter-controller) und dem [CVR Material Data Provider](cvr-material-data-provider) kombinieren.
 
-## Quellcode
+## Quellcode [#source]
 
-Der Code steckt in `ABI.CCK.Components.CVRRenderController` und `ABI.CCK.Components.CVRRenderComponent` in `Assembly-CSharp.dll`. Der Inspector steckt in `ABI.CCK.Components.CCK_CVRRenderController` in `Assembly-CSharp-Editor.dll`.
+Die Typen `ABI.CCK.Components.CVRRenderController` und `ABI.CCK.Components.CVRRenderComponent` sind in `Assembly-CSharp.dll` definiert. Der zugehörige Inspector ist in `ABI.CCK.Components.CCK_CVRRenderController` in `Assembly-CSharp-Editor.dll` implementiert.

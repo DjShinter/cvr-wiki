@@ -1,18 +1,18 @@
 ---
 title: "01. Bonjour le monde"
-description: "Un script WASM minimal qui écrit dans le journal dans Start, compte les images dans Update et écrit de nouveau dans OnDestroy."
+description: "Un premier script WASM qui compte les images dans Update et consigne son démarrage dans Start, puis son arrêt dans OnDestroy."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-Compilez d’abord ce script pour vérifier que votre chaîne d’outils fonctionne avant d’écrire le vôtre. Il hérite de `WasmBehaviour`, écrit dans le journal via `Debug.Log`, lit `Time.time` et sérialise un `int` privé. Toutes ces opérations sont autorisées dans les scripts de monde et de prop.
+Avant de développer un script plus complet, compilez cet exemple pour vérifier le fonctionnement de la chaîne d’outils. Dérivé de `WasmBehaviour`, le script écrit dans le journal avec `Debug.Log`, lit `Time.time` et sérialise un champ `int` privé. Ces opérations sont toutes autorisées dans les scripts de monde et de prop.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
-Placez un GameObject sous la racine de votre contenu et ajoutez un `CCKWasmProjectDescriptor` à la racine. Ajoutez le script `HelloWorld` au GameObject ou inscrivez-le dans `includedScripts` sur le descripteur.
+Créez un GameObject sous la racine de contenu et ajoutez un `CCKWasmProjectDescriptor` sur cette racine. Associez le script `HelloWorld` au GameObject ou ajoutez-le à la liste `includedScripts` du descripteur.
 
-## Code
+## Code [#code]
 
 ```csharp
 using UnityEngine;
@@ -46,26 +46,26 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Le fichier source est `examples/01_HelloWorld.cs`.
+L’exemple complet figure dans `examples/01_HelloWorld.cs`.
 
-## Résultat attendu
+## Résultat attendu [#what-to-look-for]
 
-Une fois le contenu chargé, la console de scripts affiche `HelloWorld: script started.`, puis une ligne toutes les `logEveryNFrames` images (60 par défaut, soit environ une fois par seconde à 60 images par seconde). Réglez cette valeur sur `0` ou moins pour désactiver les messages périodiques. Lorsque l’instance est libérée, par exemple si vous vous téléportez ailleurs ou si le monde se décharge, la console affiche `HelloWorld: script stopped.`
+Au chargement du contenu, la console de scripts affiche `HelloWorld: script started.`, puis une nouvelle ligne toutes les `logEveryNFrames` images. Par défaut, l’intervalle est de 60 images, soit environ une seconde à 60 images par seconde. Pour désactiver les messages périodiques, réglez l’intervalle sur `0` ou sur une valeur négative. Lorsque l’instance est libérée, par exemple à la suite d’une téléportation ou du déchargement du monde, la console affiche `HelloWorld: script stopped.`
 
-## Fonctionnement
+## Fonctionnement [#walkthrough]
 
-`public int logEveryNFrames = 60;` déclare un champ public. Il est donc sérialisé par défaut et modifiable dans l’Inspector de Unity.
+Le champ déclaré par `public int logEveryNFrames = 60;` est public, ce qui suffit pour qu’il soit sérialisé par défaut et modifiable dans l’Inspector de Unity.
 
-`[WasmSerialized] private int frames;` déclare un champ privé. Seul l’attribut permet de le sérialiser. La valeur au moment de la compilation est intégrée au module. Si le contenu est rechargé, le compteur repart de cette valeur.
+Dans la déclaration `[WasmSerialized] private int frames;`, c’est l’attribut qui permet de sérialiser le champ malgré sa visibilité privée. Le module intègre la valeur du champ à la compilation, puis le compteur reprend cette valeur à chaque rechargement du contenu.
 
-`Debug.Log` est une liaison écrite à la main dans le jeu (`DebugLinks`) qui écrit dans le journal de CVR. `Time.time` est une propriété exposée en lecture seule qui renvoie le nombre de secondes écoulées depuis le chargement de la scène.
+Dans le jeu, la liaison `Debug.Log` est écrite à la main (`DebugLinks`) et alimente le journal de CVR. La propriété `Time.time`, exposée en lecture seule par une liaison, renvoie le temps écoulé en secondes depuis le chargement de la scène.
 
-## Modèle d’autorisation
+## Modèle d’autorisation [#permission-model]
 
-`Debug.Log` ne fait aucun contrôle d’accès. Le contrôle effectué par `Time.time` accepte tous les propriétaires et toutes les cibles. `HelloWorld` fonctionne donc dans les mondes et les props. Pour connaître l’état actuel de la prise en charge des scripts d’avatar, consultez [Contexte d’avatar](avatar/index.md).
+`Debug.Log` s’exécute sans contrôle d’accès, tandis que `Time.time` effectue un contrôle qui accepte tous les propriétaires et toutes les cibles. Le script `HelloWorld` fonctionne donc aussi bien dans les mondes que dans les props. La page [Contexte d’avatar](avatar/index.md) présente les conditions de prise en charge propres aux scripts d’avatar dans la version actuelle.
 
-## À essayer
+## Variantes de l’exemple [#things-to-try]
 
-Une fois que le script fonctionne, modifiez `logEveryNFrames` dans l’Inspector et vérifiez que la nouvelle compilation prend la valeur en compte. Vous pouvez aussi ajouter `void OnEnable() => Debug.Log("Enabled");` et `void OnDisable() => Debug.Log("Disabled");` pour observer l’activation et la désactivation. Si vous marquez ensuite `logEveryNFrames` avec `[NonWasmSerialized]`, les modifications faites dans l’Inspector ne se répercutent plus en jeu.
+Une fois le script opérationnel, modifiez `logEveryNFrames` dans l’Inspector, puis recompilez le contenu pour vérifier que la nouvelle valeur est prise en compte. Pour suivre les activations et les désactivations, ajoutez `void OnEnable() => Debug.Log("Enabled");` et `void OnDisable() => Debug.Log("Disabled");`. Si le champ `logEveryNFrames` porte ensuite l’attribut `[NonWasmSerialized]`, les changements effectués dans l’Inspector cessent de se répercuter en jeu.
 
-La page [Événements](../events.md) répertorie les autres événements Unity que vous pouvez ajouter. La page [Sérialisation](../serialization.md) décrit les règles des attributs.
+Les autres événements Unity utilisables dans le script sont répertoriés dans [Événements](../events.md), et les règles d’utilisation des attributs figurent dans [Sérialisation](../serialization.md).

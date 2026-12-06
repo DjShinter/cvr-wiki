@@ -1,26 +1,26 @@
 ---
 title: ランタイムのライフサイクル
-description: CVR の WASM スクリプトが WasmVMAnchor 上のモジュールから起動し、ホストからイベントを受け取り、終了するまでの流れを説明します。
+description: CVR の WASM スクリプトが WasmVMAnchor のモジュールから起動し、ホストによるイベント配信を経て終了するまでの処理を解説します。
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-スクリプトの実行は、コンテンツのルートにある `WasmVMAnchor` から始まります。ここにはコンパイル済みの `WasmModuleAsset` が格納されています。コンテンツを読み込むと、CVR は `WasmVM` を追加し、モジュールを読み込むかコンパイルして、ワールド用またはプロップ用のリンカーでインスタンス化します。続いて、ビヘイビアーごとに `scripting_create_instance` と `scripting_deserialize_instance` を呼び出します。以降、ホストは `scripting_call_*` エクスポートを呼び出し、Unity、物理、ゲームの各イベントをスクリプトに配信します。
+WASM スクリプトの実行は、コンテンツのルートにある `WasmVMAnchor` に格納された、コンパイル済みの `WasmModuleAsset` を起点とします。コンテンツを読み込むと、CVR は `WasmVM` を追加し、モジュールを読み込むかコンパイルしたうえで、ワールド用またはプロップ用のリンカーでインスタンス化します。続いて、ビヘイビアーごとに `scripting_create_instance` と `scripting_deserialize_instance` を呼び出します。初期化が済むと、ホストは `scripting_call_*` エクスポートを介して Unity、物理、ゲームのイベントをスクリプトに配信します。
 
-## 実行の流れ
+## ビルドから終了までの流れ [#stages]
 
-1. ビルド時に、[ビルドパイプライン](build-pipeline.md)が C# を `Assets/WasmModule.wasm` にコンパイルします。各 `WasmBehaviour` を `WasmRuntimeBehaviour` に置き換え、`WasmVMAnchor` に `behaviourInfos`、`moduleAsset`、`definedGameEvents`、`bindingVersion` を設定します。
-2. コンテンツの読み込み時は、`WasmScriptingBridge` が 2 つの経路で処理します。プロップとアバターはコンテンツローダーのタスク（`SetupWasmOnGameObject`）を経由し、`WasmManager.PropLinker` を使って `WasmVM.Setup` を実行します。ワールドはシーン読み込みイベントの後で、フィルタリング時に集めたすべての `WasmRuntimeBehaviour` を対象に、`WasmManager.WorldLinker` を使って `SetupWasmInScene` を実行します。
-3. VM のセットアップでは、モジュールを読み込み、Store を作成してモジュールをインスタンス化します。初期化用のエクスポートを実行し、すべてのビヘイビアーを作成してデシリアライズします。
-4. イベントの配信時は、`WasmVM` と `WasmRuntimeBehaviour` の Unity コールバック、および CVR のゲームイベントからゲストを呼び出します。
-5. 終了処理では、`WasmVM.OnDestroy` が Store と Module を破棄します。ゲームを終了するときは、`WasmManager.OnDestroy` がリンカー、Engine、Config を破棄します。
+1. ビルド時は、[ビルドパイプライン](build-pipeline.md)が C# をコンパイルして `Assets/WasmModule.wasm` を生成し、各 `WasmBehaviour` を `WasmRuntimeBehaviour` に差し替えます。さらに、`WasmVMAnchor` の `behaviourInfos`、`moduleAsset`、`definedGameEvents`、`bindingVersion` にビルド結果を設定します。
+2. コンテンツの読み込み時は、`WasmScriptingBridge` がコンテンツの種類に応じて処理を分けます。プロップとアバターでは、コンテンツローダーのタスク（`SetupWasmOnGameObject`）が `WasmManager.PropLinker` を使って `WasmVM.Setup` を実行します。ワールドでは、シーン読み込みイベントの後に、ワールドのフィルタリング時に集めたすべての `WasmRuntimeBehaviour` を対象として、`WasmManager.WorldLinker` を使う `SetupWasmInScene` が実行されます。
+3. VM のセットアップでは、モジュールを読み込んで Store を作成し、モジュールをインスタンス化します。その後、初期化用のエクスポートを呼び出してすべてのビヘイビアーを作成し、それぞれの状態をデシリアライズします。
+4. イベントの配信では、`WasmVM` と `WasmRuntimeBehaviour` の Unity コールバックや、CVR のゲームイベントを受けて、ホストがゲストを呼び出します。
+5. VM の終了時には `WasmVM.OnDestroy` が Store と Module を破棄し、ゲームの終了時には `WasmManager.OnDestroy` がリンカーと Engine、Config を破棄します。
 
-ワールドの処理が遅れた場合（`FilteredInCVRWorldAwake` が false の場合）、ブリッジは「World processing was done late, WASM will not be available for this world.」とログに出力し、セットアップを行いません。
+ワールドの処理が遅れて `FilteredInCVRWorldAwake` が false の場合、ブリッジは「World processing was done late, WASM will not be available for this world.」とログに記録し、そのワールドのセットアップをすべて省略します。
 
-## VM ごとのセットアップ
+## VM ごとのセットアップ [#setup-per-vm]
 
-以下は `WasmVM` の `WasmVM.Setup` を抜粋したものです。
+次のコードは、`WasmVM` のセットアップ処理である `WasmVM.Setup` を抜粋したものです。
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-プロップとアバターの場合、モジュールの読み込みとスタブの補完はコンテンツローダーのワーカータスクで行います。インスタンス化とゲストへの呼び出しはすべてメインスレッドで実行します。セットアップ中に例外が発生すると、ログに記録され、VM の `IsCrashed` がセットされます。
+プロップとアバターでは、コンテンツローダーのワーカータスクがモジュールの読み込みとスタブの補完を担当し、インスタンス化とゲストへの呼び出しはすべてメインスレッドで行われます。セットアップの途中で例外が発生すると、ランタイムが例外をログに記録し、VM の `IsCrashed` をセットします。
 
-### モジュールのキャッシュ
+### モジュールキャッシュ [#module-cache]
 
-`LoadCachedWasmModule` は FNV-1a でモジュールのバイト列をハッシュ化し、コンテンツのキャッシュ先にシリアライズ済みのモジュールがあるかを調べます。キャッシュが見つかると `Module.DeserializeFile` で読み込みます。クライアントが Wine または Proton 上で動いている場合は、バイト配列から `Module.Deserialize` で読み込みます。キャッシュがなければ `Module.FromBytes` でコンパイルし、`module.Serialize()` の結果をキャッシュに書き込みます。キャッシュの読み込みに失敗した場合もコンパイルし直します。
+`LoadCachedWasmModule` は、モジュールのバイト列から FNV-1a ハッシュを求め、コンテンツのキャッシュ先に対応するシリアライズ済みのモジュールがあるか調べます。キャッシュが見つかれば `Module.DeserializeFile` で読み込みますが、クライアントが Wine または Proton 上で動作している場合は、バイト配列を `Module.Deserialize` に渡して読み込みます。キャッシュがなければ `Module.FromBytes` でコンパイルして `module.Serialize()` の結果をキャッシュに保存し、読み込みに失敗した場合もコンパイルに切り替えます。
 
-### スタブの補完
+### スタブの補完 [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` はモジュールがインポートする関数を順に調べ、リンカーに定義のない関数に、戻り値を格納する領域をゼロで埋めるスタブを割り当てます。このため、ワールド専用の関数をインポートするプロップのモジュールも読み込めます。新しい CCK でビルドしたモジュールが古いクライアントでも動くのも、この仕組みによるものです。
+`FillNonLinkedWithEmptyStubs` はモジュールがインポートする関数を調べ、リンカーに定義が見つからない関数には、戻り値の領域をゼロで埋めるスタブを割り当てます。不足している関数がスタブで補われるため、プロップがワールド専用の関数をインポートしていてもモジュールを読み込め、新しい CCK でビルドしたモジュールも古いクライアントで動作します。
 
-## ビヘイビアーごとのインスタンス化
+## ビヘイビアーごとのインスタンス化 [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,19 +64,19 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` は、ビルド内でのビヘイビアーのクラスのインデックスです。`WasmBuildProcessor` がクラス名の FNV-1a ハッシュでクラスを並べ替え、0 から順に ID を振ります。ゲストはその ID から対応する派生クラスを生成します。どちらかの呼び出しでトラップが発生すると、「WasmVM threw a trap exception」とログに出力し、`IsCrashed` をセットして `WasmVM` コンポーネントを無効にします。
+`behaviourId` は、ビルド内のクラス一覧でビヘイビアーのクラスを指すインデックスです。`WasmBuildProcessor` がクラス名の FNV-1a ハッシュ順にクラスを並べて 0 から ID を割り当て、ゲストがその ID に対応する派生クラスをインスタンス化します。インスタンスの作成とデシリアライズのどちらかでトラップが発生すると、ランタイムは「WasmVM threw a trap exception」とログに記録し、`IsCrashed` をセットして `WasmVM` コンポーネントを無効にします。
 
-実行時に `WasmUtils.AddWasmBehaviour` で追加したビヘイビアーは、`WasmRuntimeBehaviour.LateInitialize` を経由して初期化されます。
+実行時に `WasmUtils.AddWasmBehaviour` でビヘイビアーを追加した場合は、`WasmRuntimeBehaviour.LateInitialize` を通じて初期化されます。
 
-## イベントのエクスポート一覧
+## イベントのエクスポート一覧 [#event-export-table]
 
-`WasmVM.InitializeEvents` は、以下のゲストエクスポートを一度だけ検索してキャッシュします。
+`WasmVM.InitializeEvents` が次のゲストエクスポートを検索するのは初期化時の一度だけで、以降の呼び出しにはキャッシュした結果を使います。
 
-### Unity のライフサイクル
+### Unity のライフサイクル [#unity-lifecycle]
 
-ビヘイビアーごとのイベント（`Awake`、`Start`、`OnEnable`、`OnDisable`、`OnDestroy`、描画やマウスのイベントなど）はすべて、単一のエクスポート `scripting_call_event(handle, scriptEventId)` を経由します。`scriptEventId` には `WasmScripting.Enums.ScriptEvent` の値を使います。
+ビヘイビアーごとの `Awake`、`Start`、`OnEnable`、`OnDisable`、`OnDestroy` や、描画、マウスなどのイベントは、共通のエクスポート `scripting_call_event(handle, scriptEventId)` で配信します。イベントの種類を示す `scriptEventId` には、`WasmScripting.Enums.ScriptEvent` の値を渡します。
 
-更新系のイベントは、1 回の呼び出しですべてのアクティブなビヘイビアーに配信されます。
+更新系のイベントでは、ホストがエクスポートを 1 回呼び出すと、すべてのアクティブなビヘイビアーにまとめて配信されます。
 
 | ゲストエクスポート | 呼び出し元 |
 | --- | --- |
@@ -87,9 +87,9 @@ _deserializeInstance(handle, state);
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-`behavioursPtr` は、ビヘイビアーのハンドルを並べた `long[count]` を指します。ホストは呼び出しのたびに、この配列をゲストメモリに確保します。
+`behavioursPtr` が指すのはビヘイビアーのハンドルを並べた `long[count]` で、この配列はホストが呼び出しのたびにゲストメモリに確保します。
 
-### 物理
+### 物理イベント [#physics]
 
 | ゲストエクスポート | 対応するイベント |
 | --- | --- |
@@ -100,11 +100,11 @@ _deserializeInstance(handle, state);
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` は `TypeMap` から取得します。ゲストはこの ID を使い、実際のコライダーの型に合わせてオブジェクトをラップします。
+ホストが `colliderTypeId` を `TypeMap` から取得して渡すため、ゲストは個々のコライダーを実際の型に対応するラッパーで扱えます。
 
-### スクリプトイベント
+### スクリプトイベント [#script-events]
 
-参照先を付け替えた UnityEvents と `TriggerScriptEvent` は、次のエクスポートを使います。
+UnityEvent の参照先を付け替えた場合や `TriggerScriptEvent` を呼び出した場合は、次のエクスポートを介してイベントが配信されます。
 
 | ゲストエクスポート | 引数 |
 | --- | --- |
@@ -116,7 +116,7 @@ _deserializeInstance(handle, state);
 | `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | ラップ済みのオブジェクト |
 | `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | ホスト側で購読しているイベント |
 
-### ゲームイベント
+### ゲームイベント [#game-events]
 
 | ゲストエクスポート | 用途 |
 | --- | --- |
@@ -131,22 +131,22 @@ _deserializeInstance(handle, state);
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | ワールドの VM のみ |
 | `CVR_Input_GetInputPointer() -> i32` | ホストが `CVRInputStruct` を書き込む位置を、初期化時に一度だけ読み取ります。 |
 
-ゲームイベントを購読するのは、モジュール内のいずれかのビヘイビアーがそのイベントを定義している場合だけです（`WasmVMAnchor.definedGameEvents`）。スクリプトで使えるイベントは、[イベント](events.md)で一覧にしています。
+ホストは、モジュール内のビヘイビアーが一つでも定義しているゲームイベントだけを購読します（`WasmVMAnchor.definedGameEvents`）。スクリプトから扱えるイベントの全一覧は、[イベント](events.md)で確認できます。
 
-## 呼び出しごとの処理
+## 呼び出しごとの処理 [#per-call-sequence]
 
-イベントを配信するたびに、次の 4 ステップを実行します。
+ホストはイベントを配信するたびに、次の順序で処理します。
 
-1. `IsCrashed` がセットされていれば、ここで処理を終えます。更新系イベントとゲームイベントでは、アクティブなビヘイビアーがない場合も処理を終えます。
-2. `StartEpochTimer()` を呼び出します。このメソッドは `VMData.Current` を設定し、計算時間バケットを補充して、計算時間の上限を有効にします（[制限](limits.md#compute-budget)を参照）。
-3. 引数をゲストメモリにマーシャリングして、エクスポートを呼び出します。
-4. `StopEpochTimer()` を呼び出します。このメソッドは消費した時間をバケットから差し引き、タイマースレッドを待機状態にします。
+1. `IsCrashed` がセットされていれば配信を打ち切ります。更新系イベントとゲームイベントでは、アクティブなビヘイビアーが一つもない場合もここで終了します。
+2. `StartEpochTimer()` を呼び出します。これにより `VMData.Current` が設定され、計算時間バケットが補充されて、計算時間の上限が有効になります（[制限](limits.md#compute-budget)を参照）。
+3. 引数をゲストメモリにマーシャリングしたうえで、対応するエクスポートを呼び出します。
+4. `StopEpochTimer()` を呼び出し、処理にかかった時間をバケットから差し引いて、タイマースレッドを待機状態に戻します。
 
-現行ビルドでは、`TrapException` を捕捉するのはセットアップ、インスタンスの作成、デシリアライズの処理だけです。通常のイベント中にトラップが発生した場合は Unity のログに記録され、VM はクラッシュ状態になりません。
+現行ビルドで `TrapException` を捕捉するのは、セットアップ、インスタンスの作成、デシリアライズのときに限られます。通常のイベント処理でトラップが発生しても、エラーは Unity のログに記録されるだけで、VM はクラッシュ状態になりません。
 
-## 例外の伝わり方
+## 例外の伝達 [#exception-flow]
 
-すべてのバインディングは処理本体を `try`／`catch` で囲み、例外を `WasmBindingUtils.RaiseException` に渡します。
+どのバインディングでも、処理本体を `try` と `catch` で囲み、捕捉した例外を `WasmBindingUtils.RaiseException` に渡します。
 
 ```csharp
 catch (Exception exception) {
@@ -154,15 +154,15 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` は例外をエラーとしてログに記録し、その型の数値 ID を基底型までたどって探します。続いて `scripting_alloc` で確保したゲストメモリに UTF-8 のメッセージを書き込み、`scripting_raise_exception(id, msgPtr, msgLen)` を呼び出します。現行ビルドの `BindingManager.Initialize` は `System.Exception` だけを ID 1 として登録します。そのため、スクリプトが受け取るのは常にホストのメッセージを持つ汎用の例外です。捕捉した例外を判別するときは、メッセージを確認してください。
+`RaiseException` は例外をエラーとしてログに記録した後、例外の型を起点に、基底型をたどりながら登録済みの数値 ID を探します。次に、`scripting_alloc` で確保したゲストメモリにメッセージを UTF-8 で書き込み、`scripting_raise_exception(id, msgPtr, msgLen)` を呼び出します。現行ビルドの `BindingManager.Initialize` が例外の型として登録するのは ID 1 の `System.Exception` だけなので、スクリプトには常にホストのメッセージを含んだ汎用の例外が届きます。型は共通のため、スクリプト側で例外を捕捉して処理を分ける場合は、メッセージで判別します。
 
-## 終了処理
+## 終了処理 [#teardown]
 
-ビヘイビアーが `OnDestroy` を定義していれば、`WasmRuntimeBehaviour` がそのイベントをゲストに転送します。その後、`WasmVM.OnDestroy` は `Disposed` をセットし、フレームドライバー、ゲームイベント、入力、ワールド権限の購読を解除します。さらに、ホスト側のイベントハンドラーを取り外し、`VMData.Current` をクリアして Store と Module を破棄し、`WasmNetworkManager.UnregisterVM` を呼び出します。ゲーム終了時は、`WasmManager.OnDestroy` が両方のリンカーと Engine、Config を破棄し、タイマースレッドを停止します。
+ビヘイビアーに `OnDestroy` が定義されている場合は、`WasmRuntimeBehaviour` がそのイベントをゲストに配信します。続く `WasmVM.OnDestroy` は `Disposed` をセットしてから、フレームドライバー、ゲームイベント、入力、ワールド権限の購読を解除し、ホスト側のイベントハンドラーを取り外します。その後、`VMData.Current` をクリアし、Store と Module を破棄してから `WasmNetworkManager.UnregisterVM` を呼び出します。ゲームが終了すると、`WasmManager.OnDestroy` が両方のリンカーと Engine、Config を破棄し、タイマースレッドを停止します。
 
-ワールドのアンロード時には、`WasmGlobalStateGuards.RestoreAll()` がワールドスクリプトによって変更されたグローバル状態を元に戻します（[制限](limits.md#guards)を参照）。
+ワールドをアンロードする際には、ワールドスクリプトが変更したグローバル状態も `WasmGlobalStateGuards.RestoreAll()` によって復元されます（[制限](limits.md#guards)を参照）。
 
-## 参照元
+## 実装の参照先 [#source]
 
 | 参照元 | 内容 |
 | --- | --- |
@@ -172,6 +172,6 @@ catch (Exception exception) {
 | `WasmBindingUtils` | `RaiseException` |
 | `WasmScriptingBridge` | コンテンツ読み込み時の処理とリンカーの選択 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[イベント](events.md)ではスクリプトで使えるイベントの一覧を、[アーキテクチャ](architecture.md)では各要素の構成を、[権限](permissions.md)ではバインディングがスローする例外を確認できます。
+[イベント](events.md)にはスクリプトで使えるイベントの一覧、[アーキテクチャ](architecture.md)には各要素の構成と接続関係、[権限](permissions.md)にはバインディングがスローすることのある例外がまとまっています。

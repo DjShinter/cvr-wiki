@@ -1,27 +1,27 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Устаревший маркер аватара, который игра теперь обслуживает через CVR Content Placard. В новых мирах используйте CVR Content Placard."
+description: "Устаревший маркер подставки для аватара, работу которого игра передаёт компоненту CVR Content Placard. В новых мирах используйте CVR Content Placard."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker отмечает место в мире, где игроки могут посмотреть аватар и переключиться на него. Начиная с CCK 4.0.2 компонент считается устаревшим. В новых мирах используйте [CVR Content Placard](cvr-content-placard), через который игра уже обслуживает такие маркеры.
+CVR Avatar Pickup Marker отмечает место в мире, где игроки могут предварительно осмотреть аватар и переключиться на него. Начиная с CCK 4.0.2 компонент считается устаревшим. Его заменяет [CVR Content Placard](cvr-content-placard), которому игра уже передаёт работу с такими маркерами.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Разрешено только для миров" variant="success" /> <Badge text="Устарело" variant="caution" />
 
-## Статус
+## Статус [#status]
 
-В CCK 4.0.2 компонент скрыт из меню Add Component с комментарием «Deprecated, use CVRContentPlacard instead». В Inspector это же предупреждение показано рядом с кнопкой **Convert to CVRContentPlacard**. При нажатии CCK добавляет `CVRContentPlacard` или использует уже имеющийся, задаёт `contentType = Avatar` и переносит тот же GUID, а затем удаляет маркер. Преобразование можно отменить. Оно работает и при выборе нескольких объектов.
+В CCK 4.0.2 компонент убрали из меню Add Component с комментарием «Deprecated, use CVRContentPlacard instead». То же предупреждение выводится в окне Inspector рядом с кнопкой **Convert to CVRContentPlacard**. По нажатию кнопки CCK добавляет `CVRContentPlacard` или использует уже имеющийся компонент, задаёт `contentType = Avatar`, переносит GUID аватара и удаляет маркер. Преобразование можно отменить, а выполнить его можно сразу для нескольких выбранных объектов.
 
-Уже размещённые маркеры продолжают работать. В `Start` игра добавляет `CVRContentPlacard` на тот же GameObject, задаёт тип `PlacardContentType.Avatar` и GUID из `avatarGuid`, а затем передаёт ему все вызовы методов.
+Ранее размещённые маркеры продолжают работать за счёт того, что в `Start` игра добавляет `CVRContentPlacard` на тот же игровой объект. Игра задаёт карточке тип `PlacardContentType.Avatar` и GUID из `avatarGuid`, после чего перенаправляет ей все вызовы методов маркера.
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID аватара, который будет показан. |
 
-## Методы
+## Методы [#methods]
 
 | Метод | Описание |
 |------|-------------|
@@ -30,14 +30,14 @@ CVR Avatar Pickup Marker отмечает место в мире, где игр�
 | `TrySetGuid(string)` | Переключает связанную карточку на другой аватар. Возвращает результат `TrySetContent`. Доступен только в игровом классе. |
 | `SetGuid(string)` | Обёртка над `TrySetGuid` для старого контента. Результат вызова не возвращает. |
 
-:::tip[Details page rate limit]
-Страницу с подробностями можно открывать не чаще одного раза в три секунды. Ограничение общее для всех карточек и маркеров.
+:::tip[Ограничение частоты открытия страницы]
+Карточка может открыть страницу с подробностями не чаще одного раза в три секунды. После открытия страницы пауза действует для всех карточек и маркеров.
 :::
 
-## См. также
+## См. также [#related]
 
-См. [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) и [CVR Portal Marker](cvr-portal-marker).
+[CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) и [CVR Portal Marker](cvr-portal-marker)
 
-## Исходный код
+## Исходный код [#source]
 
 `ABI.CCK.Components.CVRAvatarPickupMarker` в `Assembly-CSharp.dll` и `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` в `Assembly-CSharp-Editor.dll`.

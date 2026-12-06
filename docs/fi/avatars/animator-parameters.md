@@ -1,16 +1,16 @@
 ---
 title: "Animator-parametrit"
-description: "Avatarin Animatorin parametrit, joita ChilloutVR lukee tai kirjoittaa. Kaikki 25 ydinparametria, niiden välittyminen muille, paikallisten parametrien #-etuliite ja käyttö skripteissä."
+description: "Avatarin Animator-parametrit, joita ChilloutVR lukee tai joihin se kirjoittaa. Kaikki 25 ydinparametria, niiden arvojen välittyminen muille pelaajille, paikallisten parametrien #-etuliite ja käyttö skripteissä."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 sourceHash: "627de9fda7c4"
 ---
 
-Peli ohjaa avatarisi Animatorissa 25 parametria, jotka on lueteltu tyypissä `AvatarDefinitions.CoreParameter`. Kun määrität parametrin oikealla nimellä ja tyypillä, peli kirjoittaa sen arvon puolestasi. Skriptit, OSC ja AAS-valikko eivät voi kirjoittaa näihin parametreihin. Muiden pelaajien pelissä arvot saadaan joko liikepaketistasi tai laskemalla ne paikallisesti. Muut parametrit synkronoituvat [Advanced Avatar Settingsin](/avatars/aas-bookkeeping/) kautta.
+Peli ohjaa avatarin Animator-komponentissa 25 ydinparametria, jotka on lueteltu tyypissä `AvatarDefinitions.CoreParameter`. Peli kirjoittaa ydinparametrin arvon, kun parametri on määritetty oikealla nimellä ja tyypillä. Ydinparametreihin ei voi kirjoittaa skripteillä, OSC:n kautta tai AAS-valikosta. Muiden pelaajien peliasiakkaat saavat ydinparametrien arvot avatarin käyttäjän liikepaketista tai laskevat ne itse. Muut parametrit synkronoituvat [Advanced Avatar Settingsin](/avatars/aas-bookkeeping/) kautta.
 
-## Ydinparametrit
+## Ydinparametrit [#core-parameters]
 
-Kaikki 25 ydinparametria ovat ulkopuolisille kirjoittajille vain luettavissa (katso [Parametrien asettaminen](/avatars/parameter-setters/)). Peli kirjoittaa niihin `AvatarAnimatorManager`-luokan tyypitettyjen ominaisuuksien kautta.
+Kaikki 25 ydinparametria ovat vain luettavissa pelin oman käsittelyn ulkopuolella (katso [Parametrien asettaminen](/avatars/parameter-setters/)). Peli asettaa ydinparametrien arvot `AvatarAnimatorManager`-luokan tyypitettyjen ominaisuuksien kautta.
 
 | Nimi | Tyyppi | Miten muut pelaajat saavat arvon | Huomioita |
 | --- | --- | --- | --- |
@@ -40,46 +40,46 @@ Kaikki 25 ydinparametria ovat ulkopuolisille kirjoittajille vain luettavissa (ka
 | `VelocityZ` | `float` | lasketaan paikallisesti | Z-suunnan nopeus maailmankoordinaatistossa. |
 | `IsAnimatorEnabled` | `bool` | lasketaan paikallisesti | Arvoksi tulee `true`, kun toisen pelaajan avatar latautuu, ja `false`, kun peli rajaa avatarin pois näkymän, etäisyyden tai arvoluokan perusteella. Peli ei kirjoita arvoa paikallisella avatarilla, joten aseta sen oletusarvoksi `true`. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) lähtien peli pitää oman kopion jokaisesta ydinparametrin arvosta. Peli kirjoittaa sen Animatoriin, kun se alustaa avatarin, ottaa käyttöön korvaavan animaatioleikkeen (istumis- tai kuolema-animaation), vaihtaa toisen pelaajan avatarin humanoidimäärityksen tai tuo piilotetun avatarin taas näkyviin. Näissä tilanteissa arvot korvaavat ohjaimen oletusarvot. Kopiossa parametrin `IsAnimatorEnabled` alkuarvo on `true` ja parametrin `DistanceTo` alkuarvo on `-1`. Paikallisen avatarin alustuksessa peli kirjoittaa nyt parametrin `IsAnimatorEnabled` arvoksi `true`, joten yllä olevassa taulukossa suositeltua ohjaimen oletusarvoa ei enää tarvita.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) alkaen peli säilyttää oman kopion kunkin ydinparametrin arvosta. Peli kirjoittaa nämä arvot Animatoriin avatarin alustuksessa ja korvaavan animaatioleikkeen (istumis- tai kuolema-animaation) käyttöönoton jälkeen. Samoin käy, kun toisen pelaajan avatarin humanoidimääritys vaihtuu tai piilotettu avatar tulee jälleen näkyviin. Näissä tilanteissa pelin tallentamat arvot korvaavat ohjaimen oletusarvot. Pelin kopiossa parametrin `IsAnimatorEnabled` alkuarvo on `true` ja parametrin `DistanceTo` alkuarvo on `-1`. Koska peli kirjoittaa paikallisen avatarin alustuksessa parametrin `IsAnimatorEnabled` arvoksi `true`, taulukossa suositeltua oletusarvoa ei enää tarvita ohjaimessa.
 :::
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) lähtien peli seuraa parametreja `GestureLeftIdx` ja `GestureRightIdx`, vaikka ohjain ei määrittäisi niitä. Luassa `Player.Core` palauttaa siis aina niiden arvot. Toisten pelaajien avatareilla tavallinen kuvakohtainen päivitys asettaa parametrin `CancelEmote` arvoksi `true` vain, jos eleanimaatio on käynnissä ja pelaajalta tulee liikesyötettä eikä taistelun kuolema-animaatio ole käynnissä. Muulloin se asettaa arvoksi `false`. Aiemmin päivitys käytti avatarin käyttäjän lähettämää lippua. Peli asettaa arvoksi edelleen itse `true`, kun piilotettu avatar tulee jälleen näkyviin tai kuolema-animaatio alkaa tai päättyy. Arvo pysyy voimassa seuraavaan kuvakohtaiseen päivitykseen asti.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) alkaen peli seuraa parametrien `GestureLeftIdx` ja `GestureRightIdx` arvoja silloinkin, kun niitä ei ole määritetty ohjaimessa. Näin `Player.Core` palauttaa arvot Luassa aina. Toisen pelaajan avatarille peliasiakas laskee parametrin `CancelEmote` arvon jokaisen ruudun päivityksessä käyttämättä avatarin käyttäjän lähettämää lippubittiä. Arvoksi tulee `true` vain, jos eleanimaatio on käynnissä ja pelaajalta tulee liikesyötettä eikä taistelun kuolema-animaatio ole käynnissä. Muulloin arvo on `false`. Peli asettaa arvoksi edelleen `true`, kun piilotettu avatar tulee jälleen näkyviin tai kuolema-animaatio alkaa tai päättyy. Tämä arvo jää voimaan seuraavaan ruutukohtaiseen päivitykseen asti.
 :::
 
-### Muutokset aiempiin koontiversioihin
+### Ydinparametrien muutokset [#what-changed]
 
-`Swimming`, `AFK` ja `IsAnimatorEnabled` ovat nyt ydinparametreja. Aiemmissa koontiversioissa parametreihin `Swimming` ja `AFK` pystyi kirjoittamaan, ja ne olivat vain paikallisia. Nyt ne ovat vain luettavissa ja välittyvät muille pelaajille liikelippuina. `IsAnimatorEnabled` on uusi parametri.
+`Swimming`, `AFK` ja `IsAnimatorEnabled` kuuluvat nyt ydinparametreihin. Aiemmissa buildeissa `Swimming` ja `AFK` olivat paikallisia parametreja, joihin sai kirjoittaa. Nyt ne ovat vain luettavissa ja niiden arvot välittyvät muille pelaajille liikelippuina. `IsAnimatorEnabled` on kokonaan uusi parametri.
 
-## Miten ydinparametrien arvot välittyvät muille pelaajille
+## Ydinparametrien arvojen välittyminen muille pelaajille [#how-core-values-reach-other-players]
 
-Liikepakettisi sisältää parametrit `MovementX`, `MovementY`, `GestureLeft` ja `GestureRight` liukulukuina, parametrit `Emote` ja `Toggle` tavuina sekä parametrit `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` ja `AFK` lippubitteinä. Jokaisen muun pelaajan peli kirjoittaa nämä arvot avatarisi kopioon jokaisessa kuvassa.
+Avatarin käyttäjän peliasiakas lähettää liikepaketissa arvot `MovementX`, `MovementY`, `GestureLeft` ja `GestureRight` liukulukuina, arvot `Emote` ja `Toggle` tavuina sekä arvot `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` ja `AFK` lippubitteinä. Kukin vastaanottava peliasiakas kirjoittaa arvot kyseisen avatarin paikalliseen kopioon joka ruudun päivityksessä.
 
-Kukin vastaanottaja laskee loput arvot oman tilansa perusteella. Näitä ovat `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` ja `IsAnimatorEnabled`.
+Kukin vastaanottaja laskee oman tilansa perusteella loput arvot (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` ja `IsAnimatorEnabled`).
 
-Taistelun kuolema-animaatio on poikkeus. Toisten pelaajien avatarit ohittavat paketista tulevat `Grounded`- ja `Emote`-arvot, kunnes animaatio päättyy.
+Jos toisen pelaajan avatar toistaa taistelun kuolema-animaatiota, peliasiakas ohittaa liikepaketin `Grounded`- ja `Emote`-arvot animaation loppuun asti.
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) lähtien `CancelEmote`-bitti kulkee yhä liikepaketissasi, mutta vastaanottajat ohittavat sen. Kukin vastaanottaja laskee arvon `CancelEmote` sen mukaan, onko eleanimaatiosi käynnissä ja liikutko. Se kuuluu siis yllä lueteltuihin paikallisesti laskettaviin arvoihin.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) alkaen vastaanottaja ohittaa liikepaketin `CancelEmote`-bitin, vaikka bitti lähetetään edelleen. Vastaanottaja laskee parametrin `CancelEmote` arvon sen mukaan, onko avatarin eleanimaatio käynnissä ja liikkuuko pelaaja, joten arvo kuuluu edellä lueteltuihin paikallisesti laskettaviin arvoihin.
 :::
 
-## Paikallisen parametrin etuliite `#`
+## Paikallisten parametrien etuliite `#` [#local-only--prefix]
 
-Parametri on paikallinen, jos sen nimi alkaa merkillä `#`.
+Nimen alussa oleva `#` tekee parametrista paikallisen.
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-Paikalliset parametrit ja `Trigger`-parametrit eivät synkronoidu eivätkä vie tilaa AAS-budjetista. Aloita nimi merkillä `#`, jos parametri kuvaa esimerkiksi valikon tilaa, kytkee päälle virheenkorjaustoiminnon tai sen pitää muuten jäädä vain omaan peliisi.
+Paikalliset parametrit ja `Trigger`-parametrit eivät synkronoidu, joten ne eivät vie tilaa AAS:n bittibudjetista. Aloita parametrin nimi merkillä `#`, jos parametri kuvaa esimerkiksi valikon tilaa tai virheenkorjauksen vaihtovalintaa tai jos arvo on muusta syystä rajattava paikalliseen peliasiakkaaseen.
 
-## Muiden parametrien AAS-synkronointi
+## Muiden parametrien AAS-synkronointi [#everything-else-aas-sync]
 
-Advanced Avatar Settings voi synkronoida parametrin, jos se ei ole paikallinen, laukaisin tai ydinparametri eikä animaatiokäyrä ohjaa sitä. Lisäksi Advanced Avatar Settingsin on oltava käytössä `CVRAvatar`-komponentissa (`avatarUsesAdvancedSettings`), ja parametrin on mahduttava 3200 bitin budjettiin. Katso [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
+Parametri voi synkronoitua AAS:n kautta, jos se ei ole paikallinen, laukaisin tai ydinparametri eikä animaatiokäyrä ohjaa sitä. Synkronointi edellyttää lisäksi, että AAS on käytössä `CVRAvatar`-komponentissa (`avatarUsesAdvancedSettings`) ja että parametri mahtuu 3 200 bitin budjettiin. Katso [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
 
-## Käyttö skripteissä
+## Käyttö skripteissä [#scripting-view]
 
-Lua-skriptit voivat lukea osan ydinparametreista `Player.Core`-rajapinnan kautta (katso [PlayerAPI](/lua/api/player-api#core-parameters)): `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` ja `AFK`.
+Lua-skriptit voivat lukea `Player.Core`-rajapinnasta (katso [PlayerAPI](/lua/api/player-api#core-parameters)) ydinparametrit `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` ja `AFK`.
 
-`IsLocal`, `IsFriend`, `IsAnimatorEnabled` ja `VelocityX/Y/Z` eivät kuulu `Player.Core`-rajapintaan. Jos avatar määrittää ne, lue ne avatarilta metodeilla `Avatar.GetParameterAsBool` tai `GetParameterAsFloat`.
+Parametrit `IsLocal`, `IsFriend`, `IsAnimatorEnabled` ja `VelocityX/Y/Z` puuttuvat `Player.Core`-rajapinnasta. Lue niiden arvot suoraan avatarilta metodilla `Avatar.GetParameterAsBool` tai `GetParameterAsFloat`, jos parametrit on määritetty avatarissa.

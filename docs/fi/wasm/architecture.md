@@ -1,14 +1,14 @@
 ---
-title: Arkkitehtuuri
-description: Miten CVR käyttää Wasmtimea, jakaa isäntäsidonnat maailman ja esineen linkittäjiin ja käyttää yhtä Store-instanssia sisältöjuurta kohti.
+title: WASM-ajoympäristön arkkitehtuuri
+description: Wasmtime CVR:ssä, isäntäsidontojen jako maailman ja propin linkittäjiin sekä sisällön juuriobjektien omat Store-instanssit.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-CVR luo joka istunnossa yhden yhteisen Wasmtime-`Engine`-instanssin ja kaksi `Linker`-instanssia, yhden maailmoille ja toisen esineille. Maailmat instansoidaan maailman linkittäjällä. Esineet ja avatarit instansoidaan esineen linkittäjällä, josta puuttuvat vain maailmoille tarkoitetut tuonnit. Jokainen käännetyn moduulin sisältävä sisältöjuuri saa oman `Store`- ja `Instance`-instanssinsa. Jos kutsu ylittää millisekunteina mitattavan laskentabudjettinsa, se keskeytetään Wasmtimen epookkien avulla. Tässä kuvataan, miksi kutsu voi toimia esineessä eri tavalla kuin maailmassa ja mihin kahvoja käytetään.
+CVR luo jokaiseen istuntoon yhden yhteisen Wasmtimen `Engine`-instanssin ja kaksi `Linker`-instanssia. Maailman moduuli instansoidaan maailman linkittäjällä. Propien ja avatarien moduulit instansoidaan propin linkittäjällä, jossa on samat tuonnit maailmoille varattuja tuonteja lukuun ottamatta. Jokaiselle sisällön juuriobjektille, jolla on käännetty moduuli, luodaan omat `Store`- ja `Instance`-instanssit. Jos kutsu ylittää millisekunteina mitattavan laskentabudjetin, Wasmtime keskeyttää sen epookkien avulla. Sivulla kuvataan, miksi sama kutsu voi käyttäytyä propissa toisin kuin maailmassa ja miten kahva edustaa isännän objektia.
 
-## Kerrokset
+## Ajoympäristön kerrokset [#layers]
 
 ```mermaid
 flowchart LR
@@ -27,9 +27,9 @@ flowchart LR
 | Maailman ja esineen linkittäjät | `BindingManager.BindWorld` ja `BindingManager.BindProp` täyttävät linkittäjät. Maailmat linkitetään ensimmäisellä, esineet ja avatarit jälkimmäisellä. |
 | `WasmManager` | Yhteiset `Config` ja `Engine` kääreen `CVR.Wasmtime` kautta. |
 
-## Yhteiset objektit ja WasmManager
+## WasmManager ja yhteiset Wasmtime-objektit [#shared-objects-wasmmanager]
 
-`WasmManager` hallinnoi koko prosessin yhteisiä Wasmtime-objekteja.
+Koko prosessin yhteiset Wasmtime-objektit ovat `WasmManager`-luokan hallinnassa.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +38,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-`Awake()` luo `Config`-asetukset ja ottaa käyttöön epookkeihin perustuvan keskeytyksen, viitetyypit, useat paluuarvot, muistialueoperaatiot, virheenkorjaustiedot, SIMD:n ja WASM-poikkeukset. WASM-säikeet ovat aina pois käytöstä. Sen jälkeen metodi luo `Engine`-instanssin ja molemmat linkittäjät, rekisteröi poikkeustaulukon (`BindingManager.Initialize`), rekisteröi kummankin linkittäjän sidonnat ja käynnistää `WasmEpochTimer`-taustasäikeen. Windowsissa metodi asettaa myös järjestelmäajastimen tarkkuudeksi 1 ms, jotta laskentabudjetin ajastin toimii tarkasti.
+`Awake()` luo `Config`-asetukset, joissa ovat käytössä epookkikeskeytys, viitetyypit, useat paluuarvot, muistialueoperaatiot, virheenkorjaustiedot, SIMD ja WASM-poikkeukset. WASM-säikeet ovat aina poissa käytöstä. Asetusten pohjalta metodi luo `Engine`-instanssin ja molemmat linkittäjät, minkä jälkeen se rekisteröi poikkeustaulukon (`BindingManager.Initialize`) ja kummankin linkittäjän sidonnat sekä käynnistää `WasmEpochTimer`-taustasäikeen. Windowsissa metodi säätää lisäksi järjestelmäajastimen erottelukyvyksi yhden millisekunnin, jotta laskentabudjetin ajastin mittaa ajan tarkasti.
 
-Wasmtimen kääre on CVR:n oma `CVR.Wasmtime`-kokoonpano (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`). Alustojen `win-x64` ja `android-aarch64` natiivit ajoympäristöt ovat kansiossa `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Vanhemmissa CCK-versioissa käytettiin pakettia `Wasmtime.Dotnet` 34.0.2.
+CVR käyttää Wasmtimen kääreenä omaa `CVR.Wasmtime`-kokoonpanoaan (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), jonka alustakohtaiset ajoympäristöt kohteille `win-x64` ja `android-aarch64` ovat kansiossa `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Vanhempien CCK-versioiden mukana toimitettiin `Wasmtime.Dotnet`-paketin versio 34.0.2.
 
-## Maailman ja esineen linkittäjät
+## Maailman ja propin linkittäjät [#two-linkers-world-and-prop]
 
-`WasmScripting.BindingManager` täyttää linkittäjät. Sama luokka on mukana CCK:ssa.
+Linkittäjien sidonnat rekisteröi `WasmScripting.BindingManager`, joka sisältyy myös CCK:hon.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,9 +61,9 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` rekisteröi vain samat tyngät ja kutsuu metodeja `RegisterBindings.RegisterProp` ja `BindManualShared`. `BindManualShared` lisää sidonnat `Debug.Log*`, `Object.Destroy*` ja `GameObject.GetComponent*` sekä molempien linkittäjien yhteiset CVR-rajapinnat. Nämä ovat Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop ja WasmUtils-apumetodit.
+`BindProp` rekisteröi samat tyngät ja kutsuu niiden lisäksi vain metodeja `RegisterBindings.RegisterProp` ja `BindManualShared`. `BindManualShared` lisää kummallekin linkittäjälle sidonnat kutsuihin `Debug.Log*`, `Object.Destroy*` ja `GameObject.GetComponent*` sekä yhteiset CVR-rajapinnat. Niihin kuuluvat Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal ja Prop sekä WasmUtils-apumetodit.
 
-`WasmScriptingBridge` valitsee, mitä linkittäjää virtuaalikone käyttää.
+`WasmScriptingBridge` valitsee virtuaalikoneelle linkittäjän sisältötyypin perusteella.
 
 | Sisältö | Lataava metodi | Linkittäjä |
 | --- | --- | --- |
@@ -71,9 +71,9 @@ public static void BindWorld(Linker linker) {
 | Esine | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` (sisällön lataustehtävä) | `WasmManager.PropLinker` |
 
-CCK:n editorin testitilassa valinta tehdään samalla tavalla arvon `CVRAssetInfo.type` perusteella (`WasmScripting.WasmVM`).
+CCK:n testitilassa linkittäjä valitaan editorissa samoin arvon `CVRAssetInfo.type` perusteella (`WasmScripting.WasmVM`).
 
-### Vain maailman linkittäjän tarjoamat jäsenet
+### Vain maailman linkittäjään rekisteröitävät sidonnat [#what-only-the-world-linker-has]
 
 | Ryhmä | Jäsenet |
 | --- | --- |
@@ -83,41 +83,41 @@ CCK:n editorin testitilassa valinta tehdään samalla tavalla arvon `CVRAssetInf
 | Suora renderöinti | `Camera.Render*`, kameran komentopuskurit, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` ja `GraphicsBuffer.SetData` / `GetData`. |
 | CVR-rajapinnat | `World`, `WorldSettings`, `WorldPermissions` ja `FileStorage`. |
 
-Tyyppikohtaiset luettelot ovat sivuilla [Rajapinnan sidonnat](api/bindings-surface.mdx) ja [UnityEngine-rajapinta](api/unity-surface.md).
+Sidonnat on eritelty tyypeittäin sivuilla [Rajapinnan sidonnat](api/bindings-surface.mdx) ja [UnityEngine-rajapinta](api/unity-surface.md).
 
-Esineen tai avatarin moduuli linkittyy, vaikka se toisi vain maailmoille tarkoitetun funktion. `WasmVM.FillNonLinkedWithEmptyStubs` määrittää jokaiselle ilman sidontaa jääneelle funktiotuonnille tyngän, joka nollaa tulokset. Kutsulla ei ole vaikutusta, ja se palauttaa `0`, `false` tai `default`. Jos paluuarvon pitäisi olla objekti, moduuli saa kahvan `0` ja käärii sen objektiksi, sillä vain `-1` tarkoittaa null-arvoa. Esineestä tehty vain maailmoille tarkoitettu kutsu voi siis palauttaa objektin, jonka käyttäminen epäonnistuu vasta myöhemmin.
+Propin tai avatarin moduuli linkittyy, vaikka se toisi vain maailmoille tarkoitetun funktion, sillä `WasmVM.FillNonLinkedWithEmptyStubs` lisää jokaiselle ilman sidontaa jääneelle funktiotuonnille tuloksen nollaavan tyngän. Tyngän kutsu palauttaa arvon `0`, `false` tai `default` ilman muuta vaikutusta. Jos paluuarvon pitäisi olla objekti, moduuli saa kahvan `0` ja luo sille kääreen, sillä vain `-1` tarkoittaa null-arvoa. Kun propin skripti kutsuu vain maailmoille tarkoitettua funktiota, näin saatu objekti voi näyttää kelvolliselta, kunnes sitä yritetään käyttää.
 
-## Generoidut ja käsin kirjoitetut sidonnat
+## Generoidut ja käsin kirjoitetut sidonnat [#generated-and-hand-written-bindings]
 
-Unitylle generoidaan yksi sidontaluokka tyyppiä kohti nimiavaruuteen `WasmScripting.Bindings.<Namespace>`, sekä pelin että CCK:n DLL:ään `Assembly-CSharp.dll`. Esimerkkejä ovat `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` ja `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Jokaisessa on metodit `BindWorld` ja `BindProp`. `WasmScripting.Bindings.RegisterBindings` kutsuu jompaakumpaa jokaiselle tyypille.
+Kutakin sidottua Unity-tyyppiä varten generoidaan yksi luokka nimiavaruuteen `WasmScripting.Bindings.<Namespace>` sekä pelin että CCK:n `Assembly-CSharp.dll`-kokoonpanoon. Tällaisia luokkia ovat esimerkiksi `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` ja `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Jokaisessa luokassa on metodit `BindWorld` ja `BindProp`, joista `WasmScripting.Bindings.RegisterBindings` kutsuu kullekin tyypille sitä, joka vastaa linkittäjää.
 
-Erityistä tiedonmuunnosta tai käyttörajoituksia tarvitseville kutsuille on käsin kirjoitetut sidonnat nimiavaruuden `WasmScripting.Bindings.Manual` luokissa (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Kaikki CVR-sidonnat on kirjoitettu käsin (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` ja niin edelleen). CCK:ssa on niistä vastaavat kopiot.
+Jos kutsu edellyttää erityistä tietojen muuntamista tai pääsyn rajaamista, sen sidonta on kirjoitettu käsin johonkin nimiavaruuden `WasmScripting.Bindings.Manual` luokista (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Kaikki CVR-sidonnat on kirjoitettu käsin, ja CCK:ssa on vastaavat luokat, kuten `WasmScripting.PlayerBindings`, `PropBindings` ja `WorldBindings`.
 
-Riskialttiit Unity-kutsut kulkevat argumentteja tarkistavien ja rajaavien suojaluokkien kautta (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`). Ne luetellaan [Rajoitukset-sivun suojauksia käsittelevässä osiossa](limits.md#guards).
+Suojaluokat tarkistavat riskialttiiden Unity-kutsujen argumentit ja rajaavat tarvittaessa niiden arvoja. Luokat `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` ja `WasmInputGate` on lueteltu [Rajoitukset-sivun suojausosiossa](limits.md#guards).
 
-Aiemmat koontiversiot rekisteröivät myös Unity 2022:n yhteensopivuussidontaluokan `Legacy2022Links` molempiin linkittäjiin. Nykyisessä pelin koontiversiossa nämä vanhat tuontinimet johtavat tyhjiin tynkiin. Nimet luetellaan sivulla [Puuttuvat rajapinnat](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Aiemmat buildit rekisteröivät kumpaankin linkittäjään myös Unity 2022:n yhteensopivuussidontaluokan `Legacy2022Links`. Pelin nykyinen build jättää sen rekisteröimättä, joten vanhat tuontinimet ohjautuvat tyhjiin tynkiin. Nimet on koottu sivulle [Puuttuvat rajapinnat](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-Tuontinimet noudattavat kaavaa `<Type>_<kind>_<Member>_<overload>`, kuten `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` ja `GameObject_ctor_2`. CVR-rajapinnat käyttävät tuontimoduulia `CVR` (`Player_fn_GetUserId_1`). Unity-rajapinnat käyttävät nimiavaruutensa mukaan nimettyä moduulia (`UnityEngine`, `TMPro`, ...).
+Tuonnin nimi muodostuu kaavan `<Type>_<kind>_<Member>_<overload>` mukaan. Esimerkkejä ovat `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` ja `GameObject_ctor_2`. CVR-rajapintojen tuonnit tulevat moduulista `CVR` (esimerkiksi `Player_fn_GetUserId_1`), kun taas Unity-rajapintojen tuontimoduulit noudattavat nimiavaruuksien nimiä, kuten `UnityEngine` ja `TMPro`.
 
-## Sisältöjuuren ajoympäristö ja WasmVM
+## WasmVM sisällön juuriobjektissa [#per-root-runtime-wasmvm]
 
-Jokainen juuriobjekti, jolla on `WasmVMAnchor`, saa yhden `WasmVM`-komponentin (`WasmVM`). Virtuaalikoneella on oma `Module`, joka ladataan levyllä olevasta välimuistista, jos moduulin tavujen tiiviste täsmää, sekä oma `Store`, joka luodaan yhteisellä `Engine`-instanssilla. Virtuaalikoneella on myös `Instance`, jonka luo kutsu `linker.Instantiate(store, module)`, sekä `VMData`, joka sisältää `WasmAccessManager`-instanssin, vierasmoduulin `memory`-muistin, vierasmoduulin viennit `scripting_alloc` ja `scripting_raise_exception` sekä viitteen takaisin virtuaalikoneeseen.
+Peli lisää kunkin `WasmVMAnchor`-komponentin sisältävään juuriobjektiin yhden `WasmVM`-komponentin. Jos moduulin tavujen tiiviste täsmää, `WasmVM` lataa `Module`-instanssin levyvälimuistista. Virtuaalikoneella on oma `Store`-instanssi, joka luodaan yhteisen `Engine`-instanssin avulla, sekä `Instance`-instanssi, jonka palauttaa kutsu `linker.Instantiate(store, module)`. Virtuaalikoneen `VMData` sisältää `WasmAccessManager`-instanssin, vierasmoduulin muistin (`memory`), sen viennit `scripting_alloc` ja `scripting_raise_exception` sekä viitteen takaisin virtuaalikoneeseen.
 
-`VMData.Current` on säiekohtainen staattinen kenttä, jota kaikki sidonnat lukevat. Virtuaalikone asettaa sen ennen jokaista kutsua vierasmoduuliin. Pääsäikeen ulkopuolella ajettava sidonta aiheuttaa `InvalidOperationException`-poikkeuksen (`WasmBindingUtils.ThrowIfNotMainThread`).
+Virtuaalikone asettaa ennen jokaista vierasmoduulin kutsua säiekohtaisen staattisen kentän `VMData.Current`, jota jokainen sidonta lukee. Jos sidontaa kutsutaan muussa kuin pääsäikeessä, se aiheuttaa `InvalidOperationException`-poikkeuksen (`WasmBindingUtils.ThrowIfNotMainThread`).
 
-## Suorituksen keskeytys
+## Suorituksen keskeytys [#preemption]
 
-`WasmVM.StartEpochTimer` laskee virtuaalikoneen jäljellä olevasta laskenta-ajasta millisekunteina ilmaistun budjetin. Se kutsuu `WasmManager.StartEpochTimer(store, budgetMs)`, joka asettaa Storen epookkirajaksi 1 ja herättää ajastinsäikeen. Jos vierasmoduulin kutsu on yhä käynnissä budjetin loputtua, säie kutsuu `Engine.IncrementEpoch()` ja vierasmoduulin suoritus keskeytyy. Maailmat saavat enemmän laskenta-aikaa kuin esineet ja avatarit. Tarkat arvot ovat [Rajoitukset-sivun laskentabudjettia käsittelevässä osiossa](limits.md#compute-budget).
+`WasmVM.StartEpochTimer` laskee kutsun budjetin millisekunteina virtuaalikoneen täydentyvästä aikavarannosta ja kutsuu `WasmManager.StartEpochTimer(store, budgetMs)`-metodia, joka asettaa Store-instanssin epookkirajaksi 1 ja herättää ajastinsäikeen. Jos laskenta-aika loppuu kesken vierasmoduulin kutsun, säie kutsuu `Engine.IncrementEpoch()`-metodia, jolloin vierasmoduulin suoritus päättyy WASM-suoritusvirheeseen. Maailmojen aikavaranto on suurempi kuin propien ja avatarien. Tarkat arvot ovat [Rajoitukset-sivun laskentabudjettia käsittelevässä osiossa](limits.md#compute-budget).
 
-## Objektikahvat
+## Objektikahvat [#object-handles]
 
-Isännän objektit kulkevat ABI:n yli 64-bittisinä kahvoina, jotka `WasmAccessManager` luo. Alimmat 32 bittiä ilmoittavat paikan indeksin ja ylimmät 32 bittiä version. `-1` on null-kahva. Kuhunkin paikkaan tallennetaan myös objektin käyttöalue (`Self`, `ExternalContent`, ...) sellaisena kuin se oli, kun objekti käärittiin. Tuhotun tai korvatun objektin kahvan käyttö aiheuttaa `WasmInvalidHandleException`-poikkeuksen ("Handle ... is stale").
+ABI:n kautta isännän objekteihin viitataan 64-bittisillä kahvoilla, jotka `WasmAccessManager` luo. Kahvan 32 vähiten merkitsevää bittiä ilmaisevat paikan indeksin ja 32 eniten merkitsevää bittiä version. Arvo `-1` tarkoittaa tyhjää kahvaa. Kuhunkin paikkaan tallennetaan myös se käyttöalue (`Self`, `ExternalContent`, ...), joka objektilla oli kahvan luontihetkellä. Jos objekti on tuhottu tai korvattu, kahvan käyttö aiheuttaa `WasmInvalidHandleException`-poikkeuksen ja ilmoituksen "Handle ... is stale".
 
-## Koontivaihe
+## Koontivaihe [#build-time-summary]
 
-Kun kokoat CCK:lla, `WasmBuildProcessor` kerää kaikki `WasmBehaviour`-komponentit ja `CCKWasmProjectDescriptor`-luettelossa mainitut skriptit, luo tiedoston `WasmModule.csproj`, ajaa komennon `dotnet publish` ja tallentaa tiedoston `Assets/WasmModule.wasm` juuriobjektin `WasmVMAnchor`-komponenttiin. [Koontiprosessi](build-pipeline.md) käy läpi jokaisen vaiheen.
+CCK:n koonnissa `WasmBuildProcessor` kerää kaikki `WasmBehaviour`-komponentit sekä `CCKWasmProjectDescriptor`-komponentissa luetellut skriptit. Niiden pohjalta se luo `WasmModule.csproj`-tiedoston, ajaa komennon `dotnet publish` ja tallentaa `Assets/WasmModule.wasm`-tiedoston juuriobjektin `WasmVMAnchor`-komponenttiin. Kaikki vaiheet kuvataan sivulla [Koontiprosessi](build-pipeline.md).
 
-## Lähde
+## Lähde [#source]
 
 | Tyyppi | Vastuu |
 | --- | --- |
@@ -128,6 +128,6 @@ Kun kokoat CCK:lla, `WasmBuildProcessor` kerää kaikki `WasmBehaviour`-komponen
 | `WasmAccessManager` | Kahvataulukko ja käyttöalueen selvittäminen. |
 | `WasmScriptingBridge` | Linkittäjän valinta sisältötyypin mukaan. |
 
-## Aiheeseen liittyvää
+## Aiheesta lisää [#related]
 
-[Ajonaikainen elinkaari](runtime-lifecycle.md) seuraa moduulia lataamisesta purkamiseen. [Käyttöoikeudet](permissions.md) kertoo, miten kukin sidonta tarkistaa omistajuuden ja käyttöalueen. [Rajoitukset](limits.md) käsittelee laskentabudjettia, suojauksia ja kiintiöitä.
+Moduulin vaiheet latauksesta purkamiseen on kuvattu sivulla [Ajonaikainen elinkaari](runtime-lifecycle.md). Sidontojen omistajuus- ja käyttöaluetarkistukset esitellään sivulla [Käyttöoikeudet](permissions.md), ja laskentabudjetti, suojaukset ja kiintiöt sivulla [Rajoitukset](limits.md).

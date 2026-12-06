@@ -1,36 +1,36 @@
 ---
 title: "CVR Pointer"
-description: "Transform を操作用のポインターにし、Advanced Avatar Settings のトリガー、トグル用のトリガー、CVR Interactable、コンタクトを反応させます。"
+description: "Transform を操作用のポインターとして使い、Advanced Avatar Settings のトリガー、トグル用のトリガー、CVR Interactable、コンタクトを作動させます。"
 source: "ABI.CCK.Components.CVRPointer (Assembly-CSharp.dll)"
 sourceHash: "9796a4c8069d"
 ---
 
-CVR Pointer は、ゲームオブジェクトからトリガーを発火できるようにするコンポーネントです。文字列の `type` と `value` を設定すると、そのタイプを許可しているトリガーや CVR Interactable が、ポインターの進入時、滞在時、退出時に反応します。
+ゲームオブジェクトに CVR Pointer を追加すると、そのオブジェクトでトリガーを発火できるようになります。ポインターにタイプを表す文字列 `type` と渡す値 `value` を設定すると、そのタイプを許可しているトリガーや CVR Interactable は、ポインターが領域に入ったとき、中にいる間、外に出たときに反応します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-CVR Pointer は、ゲームオブジェクトごとに 1 つだけ追加できます（`DisallowMultipleComponent`）。エディターでは小さな青い球で表示されます。
+同じゲームオブジェクトに追加できる CVR Pointer は 1 つまでです（`DisallowMultipleComponent`）。Unity エディターでは、ポインターの位置に小さな青い球が表示されます。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------|----------|---------|-------------|
 | `type` | `string` | | 自由に付けられるラベルです。トリガーは許可するポインターのタイプを指定し、一致するポインターにだけ反応します。 |
 | `value` | `float` | `0` | ポインターが渡す値です。トリガーやコンタクト受信側が読み取れます。アニメーションで値を変えると、ゲーム内でもその変化が反映されます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-ゲームは `Start` でポインターを 1 つ以上のコンタクト送信側に変換します（`PointerToContact.Create`）。それぞれにポインターの `type` がタグとして付き、`value` が渡されます。
+ゲーム内ではポインターがコンタクト送信側として動作します。ゲームは `Start` でポインターを 1 つ以上のコンタクト送信側に変換し（`PointerToContact.Create`）、それぞれにポインターの `type` をタグとして付け、`value` を渡します。
 
-送信側の形状は、同じゲームオブジェクトにあるほかのコンポーネントで決まります。コライダーがあればその形状を使い、ほかにそのコライダーを必要とするコンポーネントがなければ無効にします。コライダーがなければ小さな点として扱います。Particle System がある場合は、半径 `0.5` の球形の送信側を 2 つ使い回し、パーティクルをポインターとして扱います。[CVR Spawnable](cvr-spawnable) の配下では、ポインターのオーナーがそのスポーン可能なアイテムにひも付きます。
+コンタクト送信側の形状は、ポインターと同じゲームオブジェクトにあるコンポーネントによって変わります。コライダーがあればその形状を引き継ぎ、ほかのコンポーネントが使う可能性がある場合を除いて、元のコライダーを無効にします。コライダーがなければ、送信側には小さな点を使います。Particle System がある場合は、半径 `0.5` の球形の送信側を 2 つ使い回すことで、パーティクルがポインターとして機能します。ポインターが [CVR Spawnable](cvr-spawnable) の配下にあれば、ポインターのオーナーはそのスポーン可能なアイテムに関連付けられます。
 
-アニメーションなどでポインターの `value` が変わるたびに、新しい値が送信側に渡されます。`OwnerId` と `SourceContentType` はゲームがポインターの作成時に設定するランタイムプロパティなので、そのままにしてください。
+アニメーションなどでポインターの `value` が変わると、そのたびにコンタクト送信側にも新しい値が反映されます。`OwnerId` と `SourceContentType` はポインターの作成時にゲームが設定するランタイムプロパティなので、その値を手動で変更することはありません。
 
-:::caution[MagicaCloth]
-ポインターと同じゲームオブジェクトかその親に MagicaCloth コンポーネントがあると、ポインターが意図どおりに動かない場合があります。この構成では CCK の Inspector にエラーが表示されます。
+:::caution[MagicaCloth 使用時の注意]
+ポインターと同じゲームオブジェクト、またはその親に MagicaCloth コンポーネントがあると、ポインターが意図どおりに動作しないことがあるため、CCK の Inspector にエラーが表示されます。
 :::
 
-## ポインターを使うコンポーネント
+## ポインターに反応するコンポーネント [#consumers]
 
 | コンポーネント | ポインターの使い方 |
 |-----------|----------------------|
@@ -39,6 +39,6 @@ CVR Pointer は、ゲームオブジェクトごとに 1 つだけ追加でき�
 | [CVR Spawnable Trigger](cvr-spawnable-trigger) | スポーン可能なアイテムの同期値を変更するときに、同じ方法でポインターを絞り込みます。 |
 | [CVR Interactable](cvr-interactable) | ポインターで発火するトリガーは、`allowedPointer` のリストで反応するポインターを絞り込めます。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPointer` と `NAK.Contacts.PointerToContact` です。ポインターを受け取る側の設定については、[CVR Interactable](cvr-interactable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Toggle State Trigger](cvr-toggle-state-trigger) を参照してください。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPointer` と `NAK.Contacts.PointerToContact` にあります。ポインターに反応する側の設定は、[CVR Interactable](cvr-interactable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)、[CVR Toggle State Trigger](cvr-toggle-state-trigger) で確認できます。

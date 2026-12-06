@@ -1,18 +1,18 @@
 ---
 title: "03. Animation périodique"
-description: Un Transform oscille le long d’un axe configurable et se commande en jeu par des méthodes publiques.
+description: Oscillation d’un Transform selon un axe réglable, avec des méthodes publiques pour piloter le mouvement en jeu.
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-Ce script fait osciller un `Transform` autour de sa position de départ suivant une sinusoïde. Vous pouvez vous en servir pour animer des objets saisissables qui flottent, des plateformes qui montent et descendent ou d’autres objets au repos. L’amplitude, la fréquence et l’axe sont des champs publics. Vous pouvez relier les méthodes `Play`, `Stop`, `SetAmplitude` et `SetFrequency`, marquées `[ExternallyVisible]`, à des boutons d’interface ou à des déclencheurs, ou les appeler depuis d’autres scripts. Vous pouvez modifier la position si la cible fait partie de votre propre contenu (portée `Self`).
+Ce script déplace un composant `Transform` de part et d’autre de sa position initiale selon un mouvement sinusoïdal, suffisant pour faire flotter des objets saisissables, animer des plateformes qui montent et descendent ou donner un mouvement similaire à d’autres objets au repos. Des champs publics règlent l’amplitude, la fréquence et l’axe. Les méthodes `Play`, `Stop`, `SetAmplitude` et `SetFrequency` portent l’attribut `[ExternallyVisible]` et peuvent être associées à des boutons d’interface ou à des déclencheurs, ou être appelées par d’autres scripts. La position ne peut être modifiée que si la cible appartient au même contenu que le script (portée `Self`).
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
-Ajoutez le script `TimedAnimator` à un GameObject et placez un `CCKWasmProjectDescriptor` à la racine du contenu. Laissez le champ `Target` vide pour utiliser le Transform du GameObject qui porte le script, ou faites-y glisser le Transform d’un enfant de la racine de contenu.
+Associez le script `TimedAnimator` à un GameObject et ajoutez un `CCKWasmProjectDescriptor` sur la racine de contenu. Pour animer le GameObject qui porte le script, laissez le champ `Target` vide. Pour animer un GameObject enfant de la racine de contenu, faites glisser son composant Transform dans le champ.
 
-## Code
+## Code [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-Le champ `cachedAxis` évite le calcul de `sqrt` dans `axis.normalized` à chaque image. `axis` reste public pour que vous puissiez le régler dans l’Inspector. La modification prend effet au prochain appel à `Play()`.
+Le champ `cachedAxis` évite de recalculer à chaque image la racine carrée (`sqrt`) utilisée par `axis.normalized`. Le champ `axis` reste public pour permettre son réglage dans l’Inspector, mais les modifications ne prennent effet qu’au prochain appel à `Play()`.
 
-Le fichier source est `examples/03_TimedAnimator.cs`.
+L’exemple complet figure dans `examples/03_TimedAnimator.cs`.
 
-## Modèle d’autorisation
+## Modèle d’autorisation [#permission-model]
 
 | Appel | Propriétaire | Portée |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ Le fichier source est `examples/03_TimedAnimator.cs`.
 | `Transform.localPosition` (écriture) | Tous | `Self` uniquement |
 | `Time.time` | Tous | Toutes |
 
-`Mathf.Sin` et `Vector3.normalized` s’exécutent en C# dans le module invité, sans appel à l’hôte. Si vous faites glisser dans `Target` un Transform appartenant à un autre contenu (un autre prop, un joueur), la première affectation lève `WasmAccessDeniedException`. La page [Autorisations](../permissions.md) explique pourquoi les écritures exigent la portée `Self`.
+Les calculs de `Mathf.Sin` et de `Vector3.normalized` se font directement en C# dans le module invité, sans appel à l’hôte. Si le champ `Target` désigne un composant Transform extérieur au contenu du script, par exemple celui d’un autre prop ou d’un joueur, la première affectation lève l’exception `WasmAccessDeniedException`. La page [Autorisations](../permissions.md) explique pourquoi l’écriture est limitée à la portée `Self`.
 
-## Pourquoi mémoriser `originLocalPosition`
+## Position de référence dans `originLocalPosition` [#why-store-originlocalposition]
 
-Ce champ permet de faire osciller l’objet autour de la position où vous l’avez placé dans l’éditeur. Sans lui, le mouvement serait centré sur `(0,0,0)` dans le repère local. Le premier appel à `Start` relève la position initiale. `[WasmSerialized]` conserve ce champ privé dans l’état sérialisé (voir la raison dans [Sérialisation](../serialization.md)).
+Sans ce champ, l’objet oscillerait autour de `(0,0,0)` dans le repère local. Le premier appel à `Start` mémorise la position définie dans l’éditeur pour qu’elle serve de centre au mouvement. L’attribut `[WasmSerialized]` permet de conserver cette position dans l’état sérialisé même si le champ est privé (voir [Sérialisation](../serialization.md)).
 
-## À essayer
+## Variantes de l’exemple [#things-to-try]
 
-Réglez `axis` sur `new Vector3(1f, 0f, 1f)` pour obtenir un déplacement en diagonale. Vous pouvez aussi remplacer l’écriture dans `target.localPosition` par une rotation avec `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Ajoutez `[Range(0.1f, 5f)]` à `frequencyHz` pour obtenir un curseur dans l’Inspector. Cet attribut agit uniquement dans l’éditeur. Reliez `SetAmplitude(float)` à un curseur de l’interface pour ajuster le mouvement en jeu.
+Pour déplacer l’objet en diagonale, donnez à `axis` la valeur `new Vector3(1f, 0f, 1f)`. Pour le faire pivoter, remplacez l’écriture dans `target.localPosition` par l’affectation `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)`. Ajoutez l’attribut `[Range(0.1f, 5f)]` au champ `frequencyHz` pour le régler avec un curseur dans l’Inspector. L’attribut agit uniquement dans l’éditeur. Pour ajuster le mouvement pendant l’animation en jeu, reliez `SetAmplitude(float)` à un curseur de l’interface.

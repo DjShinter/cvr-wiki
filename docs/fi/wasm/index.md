@@ -1,18 +1,18 @@
 ---
 title: WASM-skriptaus
-description: Miten ChilloutVR ajaa C#-skriptejä WebAssembly-moduuleina Wasmtimen hiekkalaatikossa ja mistä löydät ohjeet arkkitehtuurista, skriptien kirjoittamisesta ja käyttöoikeuksista sekä rajapintaviitteen ja esimerkit.
+description: ChilloutVR:n C#-skriptien suoritus Wasmtimen hiekkalaatikossa sekä arkkitehtuurin, skriptien kirjoittamisen ja käyttöoikeuksien ohjeet, rajapintaviite ja esimerkit.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
-CVR ajaa C#-skriptisi WebAssembly-moduuleina sisäisessä Wasmtime-ajoympäristössä. CCK kääntää ne .NET 10:n esiversion NativeAOT-työkaluketjulla ja WASI SDK 25:llä. Peliasiakas lataa yhden moduulin sisältöjuurta kohti eli yhden kullekin maailmalle, esineelle tai avatarille. Maailmoilla on käytössään koko rajapinta. Esineiden ja avatarien suppeammasta rajapinnasta puuttuvat objektien luonti, globaalit asetukset ja maailman palvelut.
+ChilloutVR suorittaa C#-skriptit WebAssembly-moduuleina peliin integroidussa Wasmtime-ajoympäristössä. CCK kääntää skriptit .NET 10:n esiversion NativeAOT-työkaluketjulla ja WASI SDK 25:llä, minkä jälkeen peliasiakas lataa yhden moduulin kutakin sisällön juuriobjektia kohti. Näin kullakin maailmalla, propilla ja avatarilla on oma moduulinsa. Maailmaskripteillä on käytössään koko rajapinta, kun taas propien ja avatarien skriptit eivät voi luoda objekteja, käyttää globaaleja asetuksia tai hyödyntää maailman palveluja.
 
-Tämä osio käsittelee CCK-versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-koontiversiota 2026-11-28 (koontitunnus 27001621).
+Osio perustuu CCK-versioon 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-haaran buildiin, joka on päivätty 28.11.2026 (koontitunnus 27001621).
 
-> WASM-sisältö toimii jo public-scripting-haarassa. Sen kokoamiseen käytettävä WASM CCK on yhä suljetussa testauksessa. Suunnitelmana on korvata CVR:n Lua-skriptaus WASMilla. Sekä rajapinta että työkaluketju muuttuvat vielä CCK-julkaisujen välillä.
+> WASM-sisältö toimii jo vakaata julkaisua seuraavassa public-scripting-haarassa sekä public-nightly-haarassa, mutta WASM-sisällön koontiin tarvittava CCK-versio on edelleen suljetussa testauksessa. WASM on tarkoitus ottaa käyttöön CVR:n Lua-skriptauksen tilalle, ja sekä rajapinta että työkaluketju muuttuvat yhä CCK-julkaisusta toiseen.
 
-## Maailman, esineen ja avatarin skriptit
+## Maailmojen, propien ja avatarien skriptit [#world-prop-and-avatar-scripts]
 
 | | Maailma | Esine | Avatar |
 | --- | --- | --- | --- |
@@ -26,13 +26,13 @@ Tämä osio käsittelee CCK-versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) 
 | Käyttöoikeustarkistuksen tekevät Unityn jäsenet (lähes kaikki, mukaan lukien `transform.position`) | Kyllä | Kyllä, jos tarkistus sallii kohteen | Ei, kutsut aiheuttavat poikkeuksen |
 | Omistajakonteksti | `Any` | `Self` esineen maailmaan tuoneella pelaajalla, `Other` muualla | `None` tässä koontiversiossa |
 
-Jos esineen tai avatarin skripti kutsuu vain maailmoissa käytettävää jäsentä, skripti kääntyy ja latautuu, mutta kutsu ei tee mitään. Avatarien säännöt ovat tiukemmat. Nykyisessä peliversiossa avatarin skripti saa poikkeuksen jokaisesta käyttöoikeustarkistuksen tekevästä jäsenestä. Unityn jäsenistä tarkistuksen ohittavat vain `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode`. Avatarissa toimii noin 137 sidottua jäsentä, joista suurin osa on CVR:n lukumetodeja. Katso [Arkkitehtuuri](architecture.md) ja [Käyttöoikeudet](permissions.md).
+Jos propin tai avatarin skripti kutsuu vain maailmoissa käytettävää jäsentä, skripti kääntyy ja latautuu, mutta kutsulla ei ole vaikutusta. Avatarien käyttöoikeudet ovat vielä rajatummat, sillä nykyisessä peliversiossa avatarin skripti saa poikkeuksen jokaisesta jäsenestä, jonka käyttöoikeus tarkistetaan. Unityn jäsenistä ainoastaan `Debug.Log*`, `Object.ToString` ja `Object.GetHashCode` eivät tee tällaista tarkistusta. Avatarissa toimii noin 137 sidottua jäsentä, joista valtaosa on CVR:n lukumetodeja. Tarkempi kuvaus on sivuilla [Arkkitehtuuri](architecture.md) ja [Käyttöoikeudet](permissions.md).
 
-Jos kirjoitat skriptiä esineelle, aloita [esineiden skriptausoppaasta](/wasm/prop-scripting/). Siinä kerrotaan, mitä esine voi kutsua, miten tähtäät ja teet sädetestin pelaajan näkymästä, miten luet napsautukset ja mitkä kutsut eivät tee mitään eivätkä ilmoita siitä.
+Lue propin skriptiä varten ensin [propien skriptausopas](/wasm/prop-scripting/). Oppaassa kuvataan, mitä skripti voi kutsua, miten pelaajan näkymästä tähdätään ja tehdään sädetesti, miten hiiren napsautukset luetaan ja mitkä kutsut eivät tee mitään eivätkä anna virheilmoitusta.
 
-## Ennen kuin kirjoitat koodia
+## Rajapinnan käytettävyys [#before-you-write-code]
 
-Kaikille Unityn jäsenille ei ole sidontaa. Skripti kääntyy, vaikka käyttäisit puuttuvaa tai vain maailmoissa käytettävää jäsentä. Kutsu palauttaa arvon `0`, arvon `false`, nollavektorin tai kahvan, jonka ensimmäinen käyttökerta epäonnistuu, vaikka kahva ei ole `null`. Näistä ei tule virhettä lokiin. Ennen kuin käytät jäsentä, tarkista sen tiedot [tyyppiviitteestä](/wasm/api/types/) tai sivulta [Rajapinnan sidonnat](/wasm/api/bindings-surface/). Lue myös omaa sisältötyyppiäsi käsittelevä sivu, sillä Unity ei aina käyttäydy tässä kuten tavallisesti. Alla ovat asiat, joissa ihmiset ja tekoälyavustajat erehtyvät useimmin.
+Kaikkia Unityn jäseniä ei ole sidottu, mutta skripti kääntyy, vaikka se kutsuisi puuttuvaa tai vain maailmoissa käytettävää jäsentä. Kutsu palauttaa tällöin arvon `0` tai `false`, nollavektorin tai kahvan, joka ei ole `null` mutta jonka käyttö epäonnistuu heti ensimmäisellä kerralla. Näistä tilanteista ei tule virhemerkintää lokiin. Tarkista kunkin jäsenen tiedot [tyyppiviitteestä](/wasm/api/types/) tai sivulta [Rajapinnan sidonnat](/wasm/api/bindings-surface/) ennen kuin otat sen käyttöön. Tutustu myös kyseisen sisältötyypin ohjeeseen, sillä Unity ei tässä ympäristössä aina toimi tavalliseen tapaan. Taulukossa ovat asiat, joissa lukijat ja tekoälyavustajat erehtyvät useimmin.
 
 | Kysymys | Vastaus nykyisessä peliversiossa |
 | --- | --- |
@@ -48,17 +48,17 @@ Kaikille Unityn jäsenille ei ole sidontaa. Skripti kääntyy, vaikka käyttäis
 | Voiko maailma tallentaa tiedostoja? | Kyllä, `FileStorage`-rajapinnalla, kun käyttäjä on myöntänyt käyttöoikeuden `FileStorageApiAllowed`. Tiedoston luomiseen tarvitaan nykyisessä peliversiossa myös `FileStorageReadRawFiles`. Editorin testitila käyttää uudempaa tallennustoteutusta, joten ongelma ei näy siellä. Katso [Tiedostotallennustila](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Saavatko myöhemmin liittyvät pelaajat aiemmat verkkoviestit? | Eivät. Pyydä nykyinen tila omistajalta metodissa `Start`. Katso [Verkkoliikenne](/wasm/networking/). |
 
-## Sivujen lukeminen tekstimuodossa
+## Sivujen Markdown-versiot [#reading-these-pages-as-plain-text]
 
-Jokaisesta sivusta on Markdown-versio, jonka saat lisäämällä osoitteen loppuun `.md`, esimerkiksi https://cvr.wiki/wasm/events.md tai https://cvr.wiki/wasm/prop-scripting.md. Saat saman version, kun pyydät tavallista osoitetta otsakkeella `Accept: text/markdown`. Osoitteessa https://cvr.wiki/llms.txt on luettelo kaikista sivuista, ja osoitteissa https://cvr.wiki/wasm/llms-full.txt ja https://cvr.wiki/wasm/api/llms-full.txt on kokonaisia osioita yhdessä tiedostossa. Käytä näitä, jos työkalu palauttaa sivusta vain tiivistelmän tai jättää koodilohkot pois.
+Jokaisesta sivusta on Markdown-versio osoitteessa, jonka lopussa on `.md`, esimerkiksi https://cvr.wiki/wasm/events.md tai https://cvr.wiki/wasm/prop-scripting.md. Tavallinen sivuosoite palauttaa saman version, kun pyynnössä on otsake `Accept: text/markdown`. Osoitteessa https://cvr.wiki/llms.txt on luettelo kaikista sivuista, ja osoitteissa https://cvr.wiki/wasm/llms-full.txt ja https://cvr.wiki/wasm/api/llms-full.txt on kussakin kokonainen osio samassa tiedostossa. Käytä näitä versioita, jos työkalu palauttaa sivusta pelkän tiivistelmän tai jättää koodilohkot pois.
 
-## Osion sisältö
+## WASM-ohjeiden sisältö [#how-this-section-is-organized]
 
-### Aloita tästä
+### Käyttöönotto [#start-here]
 
-[Pikaoppaalla](/wasm/quickstart/) saat "Hello, world!" -skriptin toimimaan viidessä minuutissa. Jos haluat käyttää tekoälytyökalua apuna, lue opas [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/) ja käytä [kehotteen koostajaa](/wasm/prompt-builder/).
+[Pikaoppaan](/wasm/quickstart/) avulla ”Hello, world!” -skriptin saa toimimaan viidessä minuutissa. Tekoälyn käytöstä skriptin kirjoittamisen apuna kerrotaan oppaassa [Skriptien kirjoittaminen tekoälyn avulla](/wasm/ai-assisted-authoring/). Käytä silloin myös [kehotteen koostajaa](/wasm/prompt-builder/).
 
-### Käsitteet
+### Käsitteet [#concepts]
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -73,23 +73,23 @@ Jokaisesta sivusta on Markdown-versio, jonka saat lisäämällä osoitteen loppu
 | [Rajoitukset](/wasm/limits/) | Laskentabudjetti, suojaukset ja kiintiöt. |
 | [Unity-tapahtumien uudelleenkytkentä](/wasm/unity-events-rewiring/) | Miten `Button.onClick` välittyy skriptillesi. |
 
-Jos jokin menee pieleen, lue [Vianmääritys](/wasm/troubleshooting/) ja [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) tai käytä [tarkistinta](/wasm/validator/). Jos siirryt VRChatista, lue [UdonSharp-vastaavuudet](/wasm/udonsharp-mapping/).
+Ongelmatilanteessa tutustu sivuihin [Vianmääritys](/wasm/troubleshooting/) ja [Kääntäjän virheet ja virheenkorjaus](/wasm/errors-and-debugging/) tai käytä [tarkistinta](/wasm/validator/). Tutustu VRChatista siirtyessäsi myös [UdonSharp-vastaavuuksiin](/wasm/udonsharp-mapping/).
 
-### Koonti
+### Koonti [#build]
 
-[Koontiprosessi](/wasm/build-pipeline/) kertoo luodusta `WasmModule.csproj`-tiedostosta, `dotnet publish` -vaiheesta ja työkalujen asentamisesta tarpeen mukaan.
+[Koontiprosessi](/wasm/build-pipeline/) kuvaa, miten `WasmModule.csproj` muodostuu, mitä `dotnet publish` -vaiheessa tapahtuu ja miten työkalut asennetaan tarvittaessa.
 
-### Syöttö ja tulostus
+### Verkkoliikenne ja tiedostotallennus [#io]
 
-[Verkkoliikenne](/wasm/networking/) käsittelee `SendType`-tyyppiä, erälähetystä, verkkoliikenteen budjetteja ja testikutsuja. [Tiedostotallennustila](/wasm/file-storage/) kuvaa maailman omat avaimilla haettavat tiedostot ja niiden tallennuskiintiöt.
+[Verkkoliikenne](/wasm/networking/) käsittelee `SendType`-tyyppiä, erälähetystä, verkkoliikenteen budjetteja ja testikutsuja. [Tiedostotallennus](/wasm/file-storage/) kuvaa, miten kukin maailma tallentaa tiedostoja ja hakee niitä avaimella sekä millaiset kiintiöt tallennusta koskevat.
 
-### Suorituskyky
+### Suorituskyky [#performance]
 
-[Suorituskyky](/wasm/performance/) käsittelee rajapinnan ylittämisen kustannuksia, välimuistin käyttöä, työn jakamista eriin ja muistivarausten vähentämistä.
+[Suorituskyky](/wasm/performance/) käsittelee vierasmoduulin ja isännän välisten kutsujen kustannuksia sekä keinoja hyödyntää välimuistia, jakaa työtä eriin ja vähentää muistivarauksia.
 
-### Rajapintaviite
+### Rajapintaviite [#api-reference]
 
-Aloita [rajapinnan yleiskatsauksesta](/wasm/api/).
+Tutustu ensin [rajapinnan yleiskatsaukseen](/wasm/api/).
 
 | Sivu | Sisältö |
 | --- | --- |
@@ -99,14 +99,14 @@ Aloita [rajapinnan yleiskatsauksesta](/wasm/api/).
 | [UnityEngine-rajapinta](/wasm/api/unity-surface/) | Miten Unity-sidonnat luodaan, jaetaan ja suojataan. |
 | [Puuttuvat rajapinnat](/wasm/api/not-exposed/) | Mitä hiekkalaatikosta puuttuu ja mitä voit käyttää tilalla. |
 
-### Esimerkit
+### Esimerkit [#examples]
 
-[Esimerkkisivulta](/wasm/examples/) löydät kontekstikohtaiset esimerkit [avatareille](/wasm/examples/avatar/), [esineille](/wasm/examples/prop/) ja [maailmoille](/wasm/examples/world/) sekä [UdonSharp-sovitukset](/wasm/examples/ports/). Muiden sisällöntuottajien skriptit löydät sivulta [Yhteisön esimerkit](/wasm/community-examples/).
+[Esimerkkihakemistoon](/wasm/examples/) on koottu omat esimerkkikokonaisuudet [avatareille](/wasm/examples/avatar/), [propeille](/wasm/examples/prop/) ja [maailmoille](/wasm/examples/world/) sekä [UdonSharp-sovitukset](/wasm/examples/ports/). Muiden sisällöntuottajien skriptejä on sivulla [Yhteisön esimerkit](/wasm/community-examples/).
 
-## Lähteet
+## Lähteet [#reference-sources]
 
-Pelissä isännän ajoympäristö on nimiavaruudessa `WasmScripting`, DLL:ssä `Assembly-CSharp.dll` (virtuaalikone, sidonnat ja suojaukset), ja nimiavaruudessa `ABI_RC.Systems.WasmScripting` (sisällön latauksen sovite ja käyttöoikeussivu). Luodut Unity-sidonnat ovat nimiavaruuksissa `WasmScripting.Bindings.*`.
+Pelin ajoympäristössä virtuaalikone, sidonnat ja suojaukset ovat `WasmScripting`-nimiavaruudessa kokoonpanossa `Assembly-CSharp.dll`. Sisällön latauksen sovite ja käyttöoikeussivu kuuluvat `ABI_RC.Systems.WasmScripting`-nimiavaruuteen, ja generoidut Unity-sidonnat ovat `WasmScripting.Bindings.*`-nimiavaruuksissa.
 
-CCK:ssa editorin ja koonnin koodi kääntyy DLL:ään `Assembly-CSharp-Editor.dll` (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). Ajoympäristön vastine sekä attribuutit, luettelotyypit, tyngät ja sidonnat kääntyvät DLL:ään `Assembly-CSharp.dll`, pääosin nimiavaruuksiin `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` ja `CVR`.
+CCK:n editori- ja koontikoodi kääntyy `Assembly-CSharp-Editor.dll`-kokoonpanoon (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). Pelin ajoympäristöä vastaava toteutus kääntyy attribuuttien, luettelotyyppien, tynkien ja sidontojen kanssa `Assembly-CSharp.dll`-kokoonpanoon, pääosin nimiavaruuksiin `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` ja `CVR`.
 
-Wasmtime tulee CCK:n mukana kansiossa `Assets/CVR.CCK.Wasm/Wasmtime/`. Kansiossa on `CVR.Wasmtime.dll` sekä natiivit ajoympäristöt alustoille `win-x64` ja `android-aarch64`.
+CCK toimittaa Wasmtimen kansiossa `Assets/CVR.CCK.Wasm/Wasmtime/`, jossa ovat `CVR.Wasmtime.dll` ja alustojen `win-x64` ja `android-aarch64` natiivit ajoympäristöt.

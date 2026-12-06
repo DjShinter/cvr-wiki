@@ -1,35 +1,35 @@
 ---
-title: "Kom igång med Lua"
-description: "Ställ in ett CCK-projekt så att du kan redigera Lua-skript för ChilloutVR i VSCode med tillägget LuaLS."
+title: "Lua-konfiguration"
+description: "Konfiguration av CCK-projekt för redigering av ChilloutVR:s Lua-skript i VSCode med LuaLS."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "84d9b465fa2f"
 ---
 
-Lua-skript för ChilloutVR är vanliga textfiler. CCK stöder redigering i VSCode med tillägget `sumneko.lua` (LuaLS). Installera båda och kör sedan *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity en gång per projekt.
+ChilloutVR:s Lua-skript sparas som vanliga textfiler, och CCK har stöd för att redigera dem i VSCode med tillägget `sumneko.lua` (LuaLS). Installera redigeraren och tillägget och välj sedan *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity en gång per projekt.
 
-## Installera verktygen
+## Förutsättningar [#install-the-tools]
 
-1. Se till att du har ett fungerande CCK-projekt i Unity.
-2. Installera [Visual Studio Code](https://code.visualstudio.com/) och tillägget [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
+1. Utgå från ett fungerande CCK-projekt i Unity.
+2. Installera [Visual Studio Code](https://code.visualstudio.com/) med tillägget [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
 
-## Ställ in projektet
+## Projektkonfiguration [#configure-the-project]
 
-Du behöver bara göra det här en gång per projekt.
+Det räcker att konfigurera varje projekt en gång.
 
-1. Stäng alla VSCode-fönster så att VSCode inte skriver över inställningsfilen medan den är öppen.
-2. Välj *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity.
+1. Stäng alla fönster i VSCode så att redigeraren inte kan skriva över inställningsfilen om den är öppen.
+2. Välj *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* i Unity-redigeraren.
 
-Menyvalet lägger till CCK-mappen `LuaStubs/Common` i `Lua.workspace.library` i projektets `.vscode/settings.json`. Välj samma alternativ igen om du vill ta bort posten. Så länge projektet är inställt visas en bock vid alternativet. Efter inställningen erbjuder CCK dig att öppna tilläggets sida och Lua-dokumentationen.
+Menyvalet registrerar CCK:s mapp `LuaStubs/Common` under `Lua.workspace.library` i projektets `.vscode/settings.json`. En bock vid menyvalet visar att projektet är konfigurerat. Om samma alternativ väljs igen tas posten bort. När konfigurationen är klar kan tilläggets sida och Lua-dokumentationen öppnas direkt från CCK.
 
 :::note
-I CCK 4.0.2 Preview.3 innehåller `LuaStubs/Common` bara filen `config.json` och en tom `library`-mapp. LuaLS hittar därför mappen men får få eller inga API-definitioner. Vilka funktioner och typer du kan använda framgår av [API-referensen](/lua/api/) och [Bindningskatalogen](/lua/api/bindings/).
+I CCK 4.0.2 Preview.3 levereras `LuaStubs/Common` med bara filen `config.json` och en tom mapp med namnet `library`. LuaLS får därför tillgång till mappen, men där finns få eller inga API-definitioner att läsa in. Vilka funktioner och typer som faktiskt är tillgängliga framgår av [API-referensen](/lua/api/) och [Bindningskatalogen](/lua/api/bindings/).
 :::
 
-## Öppna hela projektmappen
+## Projektmappen i VSCode [#open-the-project-not-the-file]
 
-Öppna projektmappen (mappen ovanför `Assets`) i VSCode. LuaLS läser arbetsytans inställningar från den mappen. Om du bara öppnar enskilda `*.lua`-filer saknas inställningarna som behövs för automatisk komplettering och kodkontroll.
+Öppna projektmappen i VSCode, alltså mappen som innehåller `Assets`, så att LuaLS kan läsa arbetsytans inställningar. Om enskilda `*.lua`-filer öppnas direkt kommer LuaLS inte åt de inställningar som krävs för kodförslag och kodkontroll.
 
-## Skapa ett skript
+## Nytt Lua-skript [#create-a-script]
 
-Högerklicka på en mapp i fönstret Project och välj *Create* > *CVR Lua Script*. Den nya filen utgår från CCK:s mall och innehåller de tomma funktionerna `Start()` och `Update()`. Fortsätt med [Ditt första skript](/lua/hello-world/).
+Högerklicka i fönstret Project på mappen där skriptet ska ligga och välj *Create* > *CVR Lua Script*. CCK skapar då en fil från sin mall med de tomma funktionerna `Start()` och `Update()`. Nästa steg beskrivs i [Det första Lua-skriptet](/lua/hello-world/).

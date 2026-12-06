@@ -1,33 +1,33 @@
 ---
 title: "Control Point"
-description: "Valtauspisteen asetukset on tarkoitettu pisteiden välittämiseen Game Instance Controllerille, mutta nykyinen pelin koontiversio ei käytä niitä."
+description: "Control Point määrittää valtauspisteen asetukset, joiden perusteella Game Instance Controller -komponentille on tarkoitus välittää pistetiedot. Nykyinen build ei käytä asetuksia."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Control Point sisältää [Game Instance Controller](game-instance-controller) -komponenttiin kuuluvan valtauspisteen asetukset. Nykyisessä pelin koontiversiossa komponentti tallentaa asetukset, mutta peli ei käytä niitä valtauksiin.
+Control Point tallentaa [Game Instance Controller](game-instance-controller) -komponenttiin kuuluvan valtauspisteen asetukset, mutta nykyisessä buildissa peli ei lue niitä valtausten käsittelyyn.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
 :::caution
-Sekä CCK:ssa että pelissä luokka sisältää vain asetuskentät ja `Reset()`-metodin, joka luo tunnisteen `referenceID`. Muualla pelitiedostoissa luokka esiintyy vain sisältösuodattimen sallittujen luettelossa ja Luan tyyppiluettelossa. Nykyinen koontiversio ei siis toteuta valtausta tai pisteytystä.
+Luokassa on sekä CCK:ssa että pelissä pelkät asetuskentät ja `Reset()`-metodi, joka luo tunnisteen `referenceID`. Muualla pelitiedostoissa luokkaan viitataan vain sisältösuodattimen sallimien komponenttien luettelossa ja Luan tyyppiluettelossa, joten nykyinen build ei toteuta valtausta eikä pisteytystä.
 :::
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
-| `gameInstanceController` | `GameInstanceController` | ei asetettu | Ohjain, jolle valtaus- ja pistetapahtumat on tarkoitus välittää. |
-| `referenceID` | `string` | `Reset()` luo GUID-tunnisteen | Tunniste, jolla peliasiakkaat tunnistavat saman valtauspisteen. Älä muokkaa sitä. |
-| `captureTime` | `float` | `10` | Aika sekunteina, joka yhden pelaajan täytyy pysyä alueella vallatakseen pisteen. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Tarkoitus on lyhentää valtausaikaa, kun alueella on useita pelaajia. |
-| `recaptureDelay` | `float` | `30` | Aika sekunteina ennen kuin pisteen voi vallata uudelleen. |
-| `scorePerSecond` | `int` | `1` | Pistemäärä, jonka pistettä hallitseva joukkue saa sekunnissa. |
+| `gameInstanceController` | `GameInstanceController` | ei asetettu | Ohjain, jonka on tarkoitus vastaanottaa valtaus- ja pistetapahtumat. |
+| `referenceID` | `string` | `Reset()` luo GUID-tunnisteen | Peliasiakkaat tunnistavat tämän avulla saman valtauspisteen. Älä muuta tunnistetta. |
+| `captureTime` | `float` | `10` | Aika sekunteina, jonka yhden pelaajan on pysyttävä alueella vallatakseen pisteen. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Asetuksen on tarkoitus lyhentää valtaukseen kuluvaa aikaa, kun alueella on useita pelaajia. |
+| `recaptureDelay` | `float` | `30` | Valtauksen jälkeinen viive sekunteina, ennen kuin pisteen voi vallata uudelleen. |
+| `scorePerSecond` | `int` | `1` | Pistettä hallitsevan joukkueen sekunnissa saamat pisteet. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [Game Instance Controller](game-instance-controller), [Combat System](combat-system) ja [Score Board Controller](score-board-controller).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.ControlPoint` tiedostossa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.ControlPoint` on kokoonpanossa `Assembly-CSharp.dll`.

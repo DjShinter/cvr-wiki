@@ -1,40 +1,40 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "Marcador obsoleto de pedestal de prop que hoje cria um CVR Content Placard configurado para o prop em tempo de execução."
+description: "Marcador obsoleto de pedestal para props que, em tempo de execução, cria um CVR Content Placard para o prop configurado."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 sourceHash: "e297e29c2d23"
 ---
 
-O Spawnable Pickup Marker marca um ponto no mundo onde os jogadores podem ver uma prévia de um prop e colocá-lo na cena. Desde o CCK 4.0.2, ele deu lugar ao [CVR Content Placard](cvr-content-placard). Para manter os mundos antigos funcionando, o jogo converte cada marcador em um cartão ao carregar o mundo.
+O Spawnable Pickup Marker define um ponto no mundo em que os jogadores podem ver uma prévia de um prop e colocá-lo na cena. O [CVR Content Placard](cvr-content-placard) substitui o marcador desde o CCK 4.0.2, e o jogo converte cada marcador em um cartão de conteúdo ao carregar o mundo, preservando o funcionamento dos mundos antigos.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Permitido em mundos" variant="success" /> <Badge text="Obsoleto" variant="caution" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 | --- | --- | --- |
-| `spawnableGuid` | `string` | GUID do objeto que você quer exibir. |
+| `spawnableGuid` | `string` | GUID do prop exibido no pedestal. |
 
-## Obsolescência
+## Obsolescência e conversão [#deprecation]
 
-O CCK oculta o componente do menu Add Component (`[AddComponentMenu("/")]`, com o comentário "Deprecated, use CVRContentPlacard instead"). Os marcadores existentes ainda aparecem no Inspector.
+O CCK usa `[AddComponentMenu("/")]` para ocultar o componente do menu Add Component, com o comentário "Deprecated, use CVRContentPlacard instead". Os marcadores que já fazem parte da cena continuam visíveis no Inspector.
 
-O Inspector mostra "This component is deprecated. Use CVRContentPlacard instead." ao lado do botão Convert to CVRContentPlacard. O botão adiciona um `CVRContentPlacard` ao mesmo GameObject (ou reutiliza um que já esteja lá), define `contentType` como `Prop`, copia o GUID e remove o marcador. Você pode converter uma fileira inteira de pedestais de uma vez selecionando vários objetos, e pode desfazer a conversão. O Inspector também sinaliza um GUID vazio ("GUID is empty") ou inválido ("Invalid GUID").
+No Inspector, a mensagem "This component is deprecated. Use CVRContentPlacard instead." aparece junto do botão Convert to CVRContentPlacard. Ao converter o marcador, o CCK adiciona um `CVRContentPlacard` ao mesmo GameObject ou reutiliza o que já estiver ali, define `contentType` como `Prop`, copia o GUID e remove o marcador. A conversão funciona com vários objetos selecionados e pode ser desfeita, o que permite converter uma fileira inteira de pedestais de uma só vez. O Inspector também sinaliza quando o GUID está vazio ("GUID is empty") ou quando não consegue interpretá-lo ("Invalid GUID").
 
-## Comportamento em tempo de execução
+## Comportamento em tempo de execução [#runtime-behaviour]
 
-Em `Start`, o jogo adiciona um `CVRContentPlacard` ao GameObject com `contentType = Prop` e `guid = spawnableGuid`. Todos os métodos públicos do marcador encaminham as chamadas para esse cartão.
+Em `Start`, o jogo adiciona ao GameObject um `CVRContentPlacard` com `contentType = Prop` e `guid = spawnableGuid`, e todos os métodos públicos do marcador passam a encaminhar as chamadas ao cartão.
 
 | Método | Encaminha para |
 | --- | --- |
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`. Retorna `false` enquanto o cartão ainda está buscando o conteúdo anterior. |
-| `SetGuid(string)` | Chama `TrySetGuid` e descarta o resultado. |
+| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`, que retorna `false` enquanto o cartão ainda busca o conteúdo anterior. |
+| `SetGuid(string)` | Chama `TrySetGuid` sem usar o resultado. |
 
-No editor, o marcador aparece como o contorno de um pedestal em linhas magenta.
+O editor representa o marcador com o contorno magenta de um pedestal em wireframe.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-O [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) é a versão para avatares e está obsoleto pelo mesmo motivo. O prop em si é um [CVR Spawnable](cvr-spawnable). O código fica em `ABI.CCK.Components.SpawnablePickupMarker`, em `Assembly-CSharp.dll`, e em `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor`, em `Assembly-CSharp-Editor.dll`.
+O [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) é o equivalente para avatares e passou pelo mesmo processo de substituição. O prop que o marcador referencia é um [CVR Spawnable](cvr-spawnable). O código do marcador está em `ABI.CCK.Components.SpawnablePickupMarker`, em `Assembly-CSharp.dll`, e o do editor em `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor`, em `Assembly-CSharp-Editor.dll`.

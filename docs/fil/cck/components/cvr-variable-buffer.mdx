@@ -1,38 +1,38 @@
 ---
 title: "CVR Variable Buffer"
-description: "Nag-iimbak ng isang float na puwedeng basahin, baguhin at ikumpara ng mga interactable, parameter stream at script."
+description: "Nag-iimbak ng iisang float na value na puwedeng basahin, palitan at ihambing ng mga interactable, parameter stream at script."
 source: "ABI.CCK.Components.CVRVariableBuffer (Assembly-CSharp.dll)"
 sourceHash: "e3a57097e014"
 ---
 
-Ang Variable Buffer ay isang float na value na nakaimbak sa isang GameObject sa world. Puwede itong basahin at sulatan ng mga action at operation ng [CVR Interactable](cvr-interactable), ng mga entry ng [CVR Parameter Stream](cvr-parameter-stream), at ng mga Lua script. Kapag nagbago ang value, inaabisuhan ang mga interactable na tumutukoy sa buffer.
+Nag-iimbak ang CVR Variable Buffer ng iisang float na value sa isang GameObject sa world. Puwedeng magbasa at magsulat ng value sa buffer ang mga action at operation ng [CVR Interactable](cvr-interactable), mga entry ng [CVR Parameter Stream](cvr-parameter-stream) at mga Lua script. Kapag nagbago ang value, inaabisuhan ang bawat interactable na tumutukoy sa buffer.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `defaultValue` | `float` | `0` | Panimulang value ng buffer. |
+| `defaultValue` | `float` | `0` | Value ng buffer sa pagsisimula. |
 
-`defaultValue` lang ang field na sine-serialize ng CCK. May dagdag na field na `value` ang class sa laro para sa kasalukuyang value. Itinatakda ito sa `defaultValue` sa `Start`.
+Tanging `defaultValue` ang sine-serialize ng CCK. May karagdagang field na `value` sa class ng laro para sa kasalukuyang value, at itinatakda ito sa `defaultValue` sa `Start`.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Nirerehistro ng bawat `CVRInteractable` ang sarili nito (`AddInteracteable`) sa lahat ng buffer na tinutukoy ng mga Variable Buffer slot ng mga action o operation nito. Habang nagrerehistro, inaalis din ng buffer sa listahan nito ang mga interactable na hindi na tumutukoy rito.
+Nirerehistro ng bawat `CVRInteractable` ang sarili nito (`AddInteracteable`) sa bawat buffer na tinutukoy ng mga Variable Buffer slot ng mga action o operation nito. Sa bawat pagpaparehistro, inaalis din ng buffer sa listahan ang mga interactable na hindi na tumutukoy rito.
 
-Iniimbak ng `SetValue(float)` ang bagong value at tinatawag ang `OnVariableBufferChange()` sa bawat nakarehistrong interactable. May limitasyon ang dalas ng mga abiso. Pagkapadala ng isang batch ng abiso, ang mga susunod na tawag sa `SetValue` ay nag-iimbak lang ng value hanggang sa i-reset ng nakaiskedyul na job ang flag kada 0.1 segundo. Wala ring ipapadalang abiso pagkatapos ng reset para sa mga value na isinulat sa panahong iyon. Kung gusto mong walang abiso sa susunod na `SetValue` bago ang reset, tawagin ang `SuppressNextUpdate()`. Papatayin nito ang mga abiso hanggang sa muling buksan ang mga ito sa nakaiskedyul na reset.
+Iniimbak ng `SetValue(float)` ang bagong value at tinatawag ang `OnVariableBufferChange()` upang abisuhan ang bawat nakarehistrong interactable. Matapos maabisuhan ang mga interactable, nag-iimbak lamang ng value ang mga kasunod na tawag sa `SetValue` hanggang sa i-reset ng nakaiskedyul na job ang flag. Nire-reset ang flag kada 0.1 segundo, at pagkatapos ng reset ay wala nang abiso para sa mga value na isinulat habang naka-disable ang mga abiso. Para walang abiso sa susunod na tawag sa `SetValue` bago ang reset, tawagin ang `SuppressNextUpdate()`. Ihihinto nito ang mga abiso hanggang sa maibalik ang mga ito sa nakaiskedyul na reset.
 
-Ang mga entry ng [CVR Parameter Stream](cvr-parameter-stream) na nakaturo sa buffer ay nagsusulat dito sa slow tick ng stream, halos dalawang beses kada segundo.
+Kung buffer ang target ng isang entry sa [CVR Parameter Stream](cvr-parameter-stream), nagsusulat ang entry sa buffer tuwing slow tick ng stream, humigit-kumulang dalawang beses kada segundo.
 
-## Pag-script
+## Pag-script [#scripting]
 
-Maa-access ng mga Lua client script sa context ng world ang class sa ilalim ng `CVR.CCK`, kasama ang `defaultValue`, `value` at `SetValue`.
+Sa context ng world, may access ang mga Lua client script sa class sa ilalim ng `CVR.CCK`, pati sa `defaultValue`, `value` at `SetValue`.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Object Sync](cvr-object-sync).
+Tingnan din ang [CVR Interactable](cvr-interactable), [CVR Parameter Stream](cvr-parameter-stream) at [CVR Object Sync](cvr-object-sync).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRVariableBuffer` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRVariableBuffer` sa `Assembly-CSharp.dll`.

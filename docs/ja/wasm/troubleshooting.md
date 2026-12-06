@@ -1,55 +1,55 @@
 ---
 title: トラブルシューティング
-description: CVR の WASM スクリプトでよく起こるビルド時と実行時の問題を症状から見分け、対処する方法です。
+description: CVR の WASM スクリプトでよくあるビルド時や実行時の問題を、症状から見分けて解決するためのガイドです。
 tags: [wasm, troubleshooting]
 sourceHash: "9e8248ab9852"
 ---
 
-CVR の WASM スクリプトを作るときによく起こる問題を、症状、原因、対処方法の順に説明します。Unity や CCK の発行処理で起こるビルド時の問題、CVR での実行時の問題、権限、シリアライズ、ネットワーク通信、ファイルストレージに関わる処理の問題を扱います。
+CVR の WASM スクリプトの作成中によく起きる問題を、症状から見分けて解決する方法を説明します。Unity でのコンパイルや CCK の発行処理で起きるビルド時の問題、CVR での実行時の問題、権限、シリアライズ、ネットワーク通信、ファイルストレージを扱う処理の問題に分けて取り上げます。
 
-バリデーターの診断 ID 一覧、C# コンパイラーエラーが ChilloutVR で起こる原因、ゲームログの場所と探すべき行は、[コンパイルエラーとデバッグ](errors-and-debugging.md)を参照してください。
+バリデーターの診断 ID の全一覧や C# のコンパイルエラーが ChilloutVR で起きる原因、ゲームログの保存先と検索すべき行は、[コンパイルエラーとデバッグ](errors-and-debugging.md)で確認できます。
 
-## ビルド時の問題
+## ビルド時の問題 [#build-time]
 
-### 初回の CCK ビルドが「Installing...」で止まる
+### 初回の CCK ビルドが「Installing...」で止まるのはなぜですか？ [#first-cck-build-hangs-at-installing]
 
-初めてビルドするとき、進捗バーが「Installing .NET SDK」や「Installing WASI SDK」のまま数分以上進まないことがあります。初回はローカルのアプリケーションデータフォルダーにある `ChilloutVR/CVRBuildTools/` に .NET SDK、WASI SDK、CCK WASM モジュールをダウンロードするため、しばらくかかります。一度完了すれば、次回からはキャッシュが使われます。ダウンロードが実際に止まっている場合は、ダウンロード途中の `local-dotnet/` と `wasi-sdk/` を削除してからビルドし直してください。`WasmBuildUtility.EnsureDotnetInstalled` が再度ダウンロードします。
+初回のビルドでは、.NET SDK、WASI SDK、CCK WASM モジュールをローカルのアプリケーションデータフォルダーにある `ChilloutVR/CVRBuildTools/` にダウンロードするため、進捗表示が「Installing .NET SDK」や「Installing WASI SDK」のまま数分以上変わらないことがあります。一度ダウンロードが完了すれば、以降のビルドではキャッシュが使われます。ダウンロード自体が止まっている場合は、途中まで作成された `local-dotnet/` と `wasi-sdk/` を削除してビルドし直すと、`WasmBuildUtility.EnsureDotnetInstalled` が再度ダウンロードします。
 
-### WasmBehaviour の派生クラスで `error CS0103` が出る
+### WasmBehaviour の派生クラスで `error CS0103` が発生するのはなぜですか？ [#error-cs0103-inside-a-wasmbehaviour-subclass]
 
-型をインポートしていても、Unity の Console に `The name 'Foo' does not exist in the current context` と表示されます。WASM の発行処理は `Microsoft.NET.Sdk` と CCK WASM モジュールのシムアセンブリを使います。Unity の完全な `UnityEngine` DLL は使わないため、シムに含まれない型（たとえば `UnityEngine.Application`）は Unity エディター内でコンパイルできても、dotnet publish でエラーになります。その型を使う処理を削除するか、バインディングのある API に置き換えてください。使えない API は[公開されていない API](api/not-exposed.md)で確認できます。
+型をインポートしていても、Unity の Console に `The name 'Foo' does not exist in the current context` と表示されることがあります。WASM の発行処理では `Microsoft.NET.Sdk` と CCK WASM モジュールのシムアセンブリを使い、Unity が提供する完全な `UnityEngine` DLL は使いません。このため、シムに含まれない型（たとえば `UnityEngine.Application`）を使うと、Unity エディターでのコンパイルが通っても dotnet publish の段階で失敗します。その型を使う箇所を削除するか、バインディングのある API に置き換えます。対象外の API は[公開されていない API](api/not-exposed.md)で確認できます。
 
-### `error NETSDK1005`：No matching frameworks
+### `error NETSDK1005`（「No matching frameworks」）が発生するのはなぜですか？ [#error-netsdk1005-no-matching-frameworks]
 
-dotnet publish でターゲットフレームワークに関するエラーが出る場合、インストール済みの dotnet のバージョンが `WasmBuildUtility.DotnetVersion` の固定バージョン（現行の CCK では `10.0.100-preview.5.25277.114`）と一致していません。`CVRBuildTools` 内の `local-dotnet` フォルダーを削除し、ビルドをやり直して指定のバージョンを再インストールしてください。
+dotnet publish でターゲットフレームワークのエラーが出るのは、インストールされている dotnet と `WasmBuildUtility.DotnetVersion` で指定されたバージョン（現行の CCK では `10.0.100-preview.5.25277.114`）が一致していないためです。`CVRBuildTools` 内の `local-dotnet` フォルダーを削除してビルドし直すと、指定のバージョンが再インストールされます。
 
-### `WasmCompilationException: Failed To Compile Wasm`
+### ビルドで `WasmCompilationException: Failed To Compile Wasm` が発生するのはなぜですか？ [#wasmcompilationexception-failed-to-compile-wasm]
 
-CCK のビルドがこの例外で失敗すると、直前に `error` で始まる行が 1 行以上あります。多くの場合は `error CS*` です。例外メッセージには `dotnet publish` の終了コードと、警告以外の出力行がすべて含まれます。WASM 側でコンパイルエラーが起きているので、Unity の Console を上にスクロールして、該当するエラーを直してください。よくある原因は、上で説明したバインディングのない API、`IlcDisableReflection=true` の設定でリフレクションが必要になり解決できないジェネリックメソッド、`Update` やイベントハンドラーのスコープ外に `Task` を返す `async void` メソッドです。
+この例外は、CCK のビルド中に WASM 側のコンパイルが失敗したことを示します。Unity の Console で例外の直前までさかのぼると、原因を示す `error` 行が少なくとも 1 行あり、多くは `error CS*` です。該当する行をもとにコードを修正します。例外メッセージにも `dotnet publish` の終了コードと、警告を除くすべての出力行が記載されます。よくある原因は、前述のバインディングがない API の使用、`IlcDisableReflection=true` の設定下でリフレクションが必要なために解決できないジェネリックメソッド、`Update` やイベントハンドラーのスコープ外に `Task` を返す `async void` メソッドです。
 
-### ILC でリフレクションのエラーが出る
+### ILC でリフレクションに関する警告がエラーになるのはなぜですか？ [#ilc-complains-about-reflection]
 
-「Using dynamic code」に関する `IL2026`、`IL3050`、`IL3002` の警告がエラーとして扱われます。コードのどこかで実行時のリフレクションが必要になっていますが、既定の csproj には `<IlcDisableReflection>true</IlcDisableReflection>` が設定されています。Unity のバインディングでリフレクションが必要なことはほとんどないため、まずリフレクションを使う処理を取り除いてください。`CCKWasmProjectDescriptor.enableReflection = true` と設定する方法もありますが、モジュールのサイズが大幅に増えます。
+「Using dynamic code」に関する `IL2026`、`IL3050`、`IL3002` の警告がエラーになるのは、コードの一部が実行時にリフレクションを必要とする一方で、既定の csproj では `<IlcDisableReflection>true</IlcDisableReflection>` に設定されているためです。Unity の公開 API を使ううえでリフレクションが必要になる場面はほとんどないため、まずは該当する処理を取り除きます。`CCKWasmProjectDescriptor.enableReflection = true` でリフレクションを有効にする方法もありますが、モジュールのサイズは大幅に増えます。
 
-## 実行時に CVR のログに出るエラー
+## CVR のログに記録される実行時エラー [#runtime-errors-visible-in-the-cvr-log]
 
-バインディングがスクリプトに渡す例外はすべて、ホストが `<import> threw <Type>, dispatching to the wasm module to handle.` の形式で出力します。CVR のログで `Transform_set_position_1` などのインポート名を確認できます。
+バインディングが例外をスクリプトに渡すたびに、ホストは `<import> threw <Type>, dispatching to the wasm module to handle.` という形式でログを出力します。この行を調べると、`Transform_set_position_1` など、例外が発生したインポートの名前が分かります。
 
-### `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.`
+### ログに `WasmAccessDeniedException: X requires Self scope, the target object is ExternalContent.` が出るのはなぜですか？ [#wasmaccessdeniedexception-x-requires-self-scope-the-target-object-is-externalcontent]
 
-別のプレイヤーのアバターや、プロップから見たワールドのオブジェクトなど、自分のコンテンツのルートの外にあるオブジェクトに書き込むと、この例外が出ます。自分のコンテンツのルートの外にあるオブジェクトは読み取れますが、書き込むには自分のルート配下のオブジェクトへの参照が必要です。対象のスコープが `None` なら、そのオブジェクトはプレハブアセットの一部です。シーン内のインスタンスを使ってください。
+スクリプトが属するコンテンツのルート外に書き込むと、この例外が発生します。別のプレイヤーのアバターや、プロップのスクリプトから見たワールドのオブジェクトがその例です。ルート外のオブジェクトは読み取れますが、書き込みに使う参照は同じルート配下のオブジェクトを指している必要があります。対象のスコープが `None` なら、参照しているのはプレハブアセットに含まれるオブジェクトなので、シーン上のインスタンスを使います。
 
-### `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.`
+### ログに `WasmAccessDeniedException: X requires Self owner context, this script runs as Other.` が出るのはなぜですか？ [#wasmaccessdeniedexception-x-requires-self-owner-context-this-script-runs-as-other]
 
-`Prop.Destroy` など、一部の呼び出しはコンテンツのオーナー側のクライアントでしか実行できません。プロップのオーナーは、スポーンしたプレイヤーです。呼び出す前に `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を確認するか、オーナーにネットワークメッセージを送り、オーナー側で呼び出してください。
+`Prop.Destroy` などの呼び出しを実行できるのは、コンテンツのオーナーのクライアントに限られます。プロップの場合はスポーンしたプレイヤーがオーナーにあたるため、呼び出しの前に `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` が成り立つか確認します。オーナーにネットワークメッセージを送り、そのクライアントで呼び出す方法もあります。
 
-### アバタースクリプトで Unity の呼び出しがすべて例外になる
+### アバタースクリプトから Unity API を呼び出すと、すべて例外になるのはなぜですか？ [#every-unity-call-throws-in-an-avatar-script]
 
-CCK のエディター内テストモードやプロップでは動くスクリプトでも、アバターでは `transform.position` のようなゲッターまで「this script runs as None」という `WasmAccessDeniedException` が出ます。クライアントはアバターのルートのオブジェクトコンテキストとオーナーコンテキストを `None` と判定し、どのアクセスマスクも `None` を許可しません（[権限](permissions.md#layer-2-the-script-context)を参照）。このビルドではスクリプトからこの判定を変えられません。アバターではアクセスチェックのない呼び出しだけを使うか、処理をプロップやワールドに移してください。
+CCK のエディター内テストモードやプロップで動くスクリプトでも、アバターでは `transform.position` のようなゲッターを使うだけで、「this script runs as None」というメッセージを伴う `WasmAccessDeniedException` が発生します。クライアントはアバターのルートのオブジェクトコンテキストとオーナーコンテキストをともに `None` と判定しますが、どのアクセスマスクも `None` を許可しません（[権限](permissions.md#layer-2-the-script-context)を参照）。このビルドではスクリプト側で解消できないため、アバターではアクセスチェックのない API だけを呼び出すか、処理をプロップやワールドに移します。
 
-### スクリプトが反応せず、ログにも何も出ない
+### スクリプトが反応せず、ログも出ない場合はどう対処しますか？ [#the-script-silently-does-nothing]
 
-呼び出しても何も起きず、ログも出ない場合は、次の点を確認してください。
+呼び出しても動作が変わらず、ログも出ない場合は、まず表にある原因を確認します。
 
 | 原因 | 確認すること |
 | --- | --- |
@@ -62,71 +62,71 @@ CCK のエディター内テストモードやプロップでは動くスクリ�
 | UnityEvent の永続呼び出しの参照先が付け替えられていません。 | 呼び出し先が `WasmBehaviour` の派生クラスであることを確認して、ビルドし直してください。 |
 | ガードが値を制限しています。たとえば `Light.cullingMask` からはレイヤー 13 から 15 が除外され、影の描画距離には上限が適用されます。 | [制限](limits.md#guards)を参照してください。 |
 
-イベント名は `WasmScripting.Enums.UnityEvents` と `GameEvents` の列挙型で、呼び出せる API はバインディング一覧で確認してください。ワールド専用のコードは `#if CVR_SCRIPTING_CONTEXT_WORLD` で囲んでください。
+イベント名は `WasmScripting.Enums.UnityEvents` と `GameEvents` の列挙値に、API の呼び出しはバインディング一覧に照らして確認します。ワールドでしか使えないコードは `#if CVR_SCRIPTING_CONTEXT_WORLD` で囲みます。
 
-### ログに `TrapException` が出る
+### ログに `TrapException` が記録されるのはなぜですか？ [#trapexception-in-the-log]
 
-呼び出しが計算時間の上限を超えたか、ゲストでトラップが発生しています。範囲外のメモリアクセス、到達不能命令、ゲスト側で捕捉されなかった例外などがトラップの原因になります。読み込み時やビヘイビアーの生成時にトラップすると、VM はクラッシュしたとみなされ、その後のイベントは実行されません。後続のイベントでトラップした場合は、ログを出して VM は処理を続けます。このため、`Update` が上限を超えると毎フレーム繰り返します。
+呼び出しが計算時間の上限を超えるか、範囲外のメモリアクセス、到達不能命令、捕捉されなかった例外などによりゲストでトラップが発生すると、この例外が記録されます。その後の動作は発生した時点によって異なります。読み込み時やビヘイビアーの生成時にトラップが発生すると、VM はクラッシュしたとみなされ、以降のイベントは実行されません。後続のイベントで起きた場合は、トラップがログに記録されるだけで VM は動き続けるため、`Update` が上限を超えると毎フレーム発生します。
 
-負荷の高い処理は複数フレームに分け、プレイヤーやシーンのオブジェクトを長いループで処理するのは避けてください。想定できる例外はイベントハンドラー内で捕捉してください。計算時間の上限は、プロップとアバターでは 1 回の呼び出しあたり 50 ms、1 秒あたり 50 ms です。ワールドではそれぞれ 200 ms です（[制限](limits.md#compute-budget)を参照）。
+処理負荷が高い場合は複数のフレームに分け、プレイヤーやシーン上のオブジェクトを長いループで処理することは避けます。想定される例外はイベントハンドラー内で捕捉します。計算時間の上限は、プロップとアバターでは 1 回の呼び出しにつき 50 ms、1 秒につき合計 50 ms で、ワールドではそれぞれ 200 ms です（[制限](limits.md#compute-budget)を参照）。
 
-### テクスチャ、シェーダー、物理演算の呼び出しで `InvalidOperationException` が出る
+### テクスチャ、シェーダー、物理演算の API を呼び出すと `InvalidOperationException` が発生するのはなぜですか？ [#invalidoperationexception-from-a-texture-shader-or-physics-call]
 
-ガードが引数を拒否しています。16384 ピクセルまたは 1 GiB を超えるテクスチャ、初期化されていないテクスチャ、`_CCK`、`_AudioTexture`、`_Udon` のいずれでも始まらないグローバルシェーダープロパティ、1000 を超える重力、有限でない値は拒否されます。[制限](limits.md#guards)に記載の範囲内に収めてください。
+この例外は、ガードが引数を拒否したことを示します。16384 ピクセルまたは 1 GiB を超えるテクスチャや未初期化のテクスチャ、`_CCK`、`_AudioTexture`、`_Udon` のいずれの接頭辞も持たないグローバルシェーダープロパティ、1000 を超える重力、有限でない値は指定できません。引数は[制限](limits.md#guards)に示す範囲に収めます。
 
-### `OnWorldPermissionsChanged` が発火しない
+### `OnWorldPermissionsChanged` が発火しないのはなぜですか？ [#onworldpermissionschanged-never-fires]
 
-ユーザーが CVR の UI で権限を切り替えてもスクリプトが反応しない場合、メソッド名が列挙値と完全に一致していないか、メソッドが static になっているか、パラメーターを取っています。検索には `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` が使われるため、private でも問題ありません。このイベントにはパラメーターがないので、シグネチャが `void OnWorldPermissionsChanged()` と完全に一致することを確認してください。
+プレイヤーが CVR の画面で権限を切り替えてもスクリプトが反応しない場合は、名前が列挙値と完全に一致し、パラメーターのないインスタンスメソッドとして定義されているかを確認します。検索には `BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic` が使われるため、private でも問題ありません。シグネチャが `void OnWorldPermissionsChanged()` と完全に一致するようにします。
 
-## ビルドし直すと実行時の動作が変わる
+## 再ビルド後の動作の変化（エラー表示なし） [#runtime-silent-behaviour-changes-after-rebuild]
 
-### 公開フィールドの値がビルド後にリセットされる
+### 公開フィールドの値がビルド後にリセットされるのはなぜですか？ [#public-field-reset-after-rebuild]
 
-Unity の Inspector で設定した値が、CCK でビルドすると既定値に戻ります。フィールドは `public` でも型がサポートされていないか、フィールドを含むクラスに `[WasmSerialized]` が付いていません。[シリアライズ](serialization.md)を参照してサポート対象の型に変更するか、独自の型ならクラスに `[WasmSerialized]` を追加してください。
+Unity の Inspector で設定した値が CCK でビルドしたあとに既定値に戻る場合、フィールドを `public` にしていても、その型がサポートされていないか、フィールドを定義したクラスに `[WasmSerialized]` が付いていません。[シリアライズ](serialization.md)で対応する型を確認してフィールドの型を変更するか、独自の型を使う場合はクラスに `[WasmSerialized]` を付けます。
 
-### 非公開フィールドの値が読み込みのたびにリセットされる
+### 非公開フィールドの値が読み込みのたびにリセットされるのはなぜですか？ [#private-field-resets-on-every-load]
 
-スクリプトの再読み込み後も残したい 非公開のカウンターやキャッシュの値が 0 に戻ります。既定では非公開フィールドはシリアライズされません。フィールドに `[WasmSerialized]` を追加してください。
+既定では非公開フィールドをシリアライズしないため、保持しておきたいカウンターやキャッシュの値も、スクリプトを読み込み直すと 0 に戻ります。再読み込み後も値を保持するには、そのフィールドに `[WasmSerialized]` を付けます。
 
-### 公開フィールドの値がリセットされない
+### 公開フィールドの値がリセットされないのはなぜですか？ [#public-field-unexpectedly-persists]
 
-UI の状態やデバッグ用のカウンターをリセットしたくても、公開フィールドは既定でシリアライズされるため、値が残ります。フィールドに `[NonWasmSerialized]` を追加してください。
+公開フィールドは逆に既定でシリアライズされるため、UI の状態やデバッグ用カウンターのようにリセットしたい値も残ります。そのようなフィールドには `[NonWasmSerialized]` を付けます。
 
-## ネットワーク通信
+## ネットワーク通信 [#networking]
 
-### `Networking.SendMessage` がエラーを出さずに失敗する
+### `Networking.SendMessage` で送信してもエラーが出ず、メッセージも届かない場合はどう対処しますか？ [#networkingsendmessage-silently-fails]
 
-`Networking.SendMessage(...)` を呼んでもどのリモートクライアントにも届かない場合は、いくつかの原因が考えられます。ペイロードが 8113 バイトを超えるか、キューが 256 KB を超えると、どちらの場合も `Networking.WillMessageBeDropped(size)` が true を返します。バースト上限に達している場合もあります。`Networking.NetworkCloggedPercentage()` の値を確認し、高い間は送信を控えてください。`playerIds` の ID がすべて退出済みのプレイヤーのものか、自分の ID だけになっていることもあります。自分が配信したメッセージを自分でも受信するには、`loopback: true` が必要です。
+`Networking.SendMessage(...)` を呼び出してもどのリモートクライアントにも届かない場合は、まずペイロードのサイズとキューの使用量を確認します。ペイロードが 8113 バイト、またはキューが 256 KB を超えると、どちらの場合も `Networking.WillMessageBeDropped(size)` が true を返します。短時間に送れる通信量を使い切った可能性もあるため、`Networking.NetworkCloggedPercentage()` の値が高い間は送信を控えます。送信先の `playerIds` に退出済みのプレイヤーの ID しかないか、ローカルプレイヤーの ID しかない場合にも届きません。一斉配信したメッセージを送信元のクライアントでも受信するには、`loopback: true` を指定します。
 
-原因に応じて、ペイロードを分割するか、送信頻度を落とすか、プレイヤー一覧を取り直してください。メッセージが破棄される条件は[ネットワーク通信](networking.md)で確認できます。
+原因に応じて、ペイロードを分割する、送信間隔を空ける、プレイヤー一覧を取得し直すなどの対処を取ります。メッセージが破棄される条件は[ネットワーク通信](networking.md)にまとまっています。
 
-### 意図したクライアントでハンドラーが実行されない
+### ハンドラーが全クライアントで実行されたり、どのクライアントでも実行されなかったりするのはなぜですか？ [#handlers-fire-on-the-wrong-client]
 
-1 台でだけ実行するつもりの処理が、全クライアントで実行されたり、どこでも実行されなかったりします。全クライアントが同じスクリプトを実行するため、どのクライアントに更新権限を持たせるかはコードで決めます。`Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` を条件にすると、処理はどこでも実行されません。現行のゲームビルドでは `GetInstanceOwner()` はプレースホルダーで、実在するプレイヤーを返さないため、どのクライアントでも比較結果が false になります。
+特定のクライアントだけで実行するはずの処理が、全クライアントで実行されたり、どのクライアントでも実行されなかったりすることがあります。全クライアントが同じスクリプトを動かすため、どのクライアントに更新権限を持たせるかはスクリプトで決める必要があります。ただし、`Networking.GetInstanceOwner() == LocalPlayer.PlayerObject` を条件にすると、現行のゲームビルドでは `GetInstanceOwner()` が実在するプレイヤーを返さないプレースホルダーであるため、比較結果は全クライアントで false になり、処理は実行されません。
 
-各クライアントで `Player.GetAllPlayers()` から最小のネットワーク ID を持つプレイヤーを選んでください。どのクライアントでも結果は同じです。選ばれたプレイヤーが `LocalPlayer.PlayerObject` と一致しなければ、その時点で処理を終了してください。受信時は、そのプレイヤーから届いた状態だけを受け入れます。[ネットワーク通信](networking.md#authority-patterns)に、判定用のヘルパーと参加・退出時の処理があります。プロップでは `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を条件にして、スポーンしたプレイヤーに更新権限を持たせてください。
+各クライアントで `Player.GetAllPlayers()` の結果からネットワーク ID が最も小さいプレイヤーを選び、更新権限を持たせます。この方法なら、全クライアントで同じプレイヤーが選ばれます。状態を更新する処理では、選ばれたプレイヤーが `LocalPlayer.PlayerObject` と一致しなければ、その場で処理を終了します。受信側では、選ばれたプレイヤーから届いた状態だけを受け入れます。判定用のヘルパーと参加・退出時の処理は[ネットワーク通信](networking.md#authority-patterns)にあります。プロップでは `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` を実行条件にし、スポーンしたプレイヤーに更新権限を持たせます。
 
-## ファイルストレージ
+## ファイルストレージ [#file-storage]
 
-### `FileStorage` を呼ぶと例外が出るか、何も起きない
+### `FileStorage` の呼び出しで例外が発生するか、何も起きないのはなぜですか？ [#filestorage-calls-throw-or-do-nothing]
 
-プロップとアバターでは関数が空のスタブなので、呼び出しても何も起きず、例外も出ません。ワールドでは、ユーザーが `FileStorageApiAllowed` を許可するまで「File Storage API is currently not permitted.」という例外が出ます。
+プロップとアバターには実際に処理を行う関数がなく、空のスタブが呼ばれるだけなので、何も起きず、例外も発生しません。ワールドの場合は、プレイヤーが `FileStorageApiAllowed` を承認するまで「File Storage API is currently not permitted.」という例外が発生します。
 
-アバターやプロップから保存したい場合は、ファイルストレージを使う処理をワールドスクリプトに移し、どのクライアントが保存するかをそこで決めてください。ワールドスクリプトでは `Start` で `WorldPermissions.Request(...)` を 1 回呼び出し、`CurrentPermissions.FileStorageApiAllowed` が有効な場合にだけ `FileStorage` を呼び出してください。
+アバターやプロップからファイルを保存する必要がある場合は、保存処理をワールドスクリプトに移し、どのクライアントが保存するかもそのスクリプトで決めます。ワールドスクリプトでは `Start` で `WorldPermissions.Request(...)` を 1 回呼び出して権限をリクエストし、`CurrentPermissions.FileStorageApiAllowed` が有効な場合に限って `FileStorage` を呼び出します。
 
-### 初回の保存で `ArgumentNullException` が出る
+### 初回の保存で `ArgumentNullException` が発生するのはなぜですか？ [#the-first-save-throws-argumentnullexception]
 
-ユーザーがファイルストレージを許可していても、まだ存在しないファイルへの書き込みで `ArgumentNullException` が出ます。存在しないファイル名で `ReadFile`、`GetFileSize`、`DeleteFile` を呼び出した場合も同じです。現行のゲームビルドでは、`FileStorageReadRawFiles` も許可されていないと、存在しないファイル名を検索したときに結果が空になります。`FileStorageApiAllowed` と一緒に `FileStorageReadRawFiles = true` をリクエストし、読み込む前に `FileExists` を確認してください。CCK 4.0.3-Preview.2-WASM のストレージ処理はゲームビルドより新しいため、エディター内テストモードでは再現しません。差異の一覧は[ファイルストレージ](file-storage.md#differences-in-the-current-game-build)を参照してください。
+プレイヤーがファイルストレージの使用を承認していても、新規ファイルへの書き込みで `ArgumentNullException` が発生します。存在しないファイル名を `ReadFile`、`GetFileSize`、`DeleteFile` に渡した場合も同様です。現行のゲームビルドでは、`FileStorageReadRawFiles` も承認されていなければ、存在しないファイル名を検索したときに結果が空になるためです。`FileStorageApiAllowed` とあわせて `FileStorageReadRawFiles = true` をリクエストし、読み込み前に `FileExists` でファイルの有無を確認します。CCK 4.0.3-Preview.2-WASM にはゲームビルドより新しいストレージの実装が含まれているため、エディター内テストモードではこの問題は起きません。差異の一覧は[ファイルストレージ](file-storage.md#differences-in-the-current-game-build)で確認できます。
 
-### 容量上限を超える
+### ファイルストレージの上限に達して書き込めない場合はどう対処しますか？ [#quota-exceeded]
 
-ワールドの容量上限に近づくと、書き込みに失敗するようになります。書き込んだ結果、ワールドの `LocalStorage` フォルダーの合計サイズが `FileStorageStorageLimit` を超えるか、すでにワールドに 1000 個のファイルがあります。書き込む前にファイルを削除するか、`FileStorageStorageLimit` を引き上げて `WorldPermissions.Request` をもう一度呼び出し、容量の追加をリクエストしてください。
+ワールドのファイルストレージが上限に近づくと、書き込みに失敗することがあります。書き込みによってワールドの `LocalStorage` フォルダーの合計サイズが `FileStorageStorageLimit` を超えるか、そのワールドにすでにファイルが 1000 個ある場合です。書き込む前にファイルを削除するか、`FileStorageStorageLimit` に大きい値を指定して `WorldPermissions.Request` を呼び直し、容量上限の引き上げをリクエストします。
 
-## UnityEvent の接続の書き換え
+## UnityEvent の参照先の付け替え [#unityevent-rewiring]
 
-### 永続呼び出しがスクリプトに届かない
+### 永続呼び出しでスクリプトのメソッドが実行されない場合はどう対処しますか？ [#persistent-call-doesnt-reach-the-script]
 
-Unity の Button を押してイベントが発火しても、WASM 内でメソッドが実行されない場合は、次の点を確認してください。
+Unity の Button でイベントが発火しても WASM 内のメソッドが実行されないときは、表にある原因を確認します。
 
 | 原因 | 対処方法 |
 | --- | --- |
@@ -134,10 +134,10 @@ Unity の Button を押してイベントが発火しても、WASM 内でメソ�
 | スクリプトのメソッドに `public` が付いていません。書き換え処理は public メソッドを前提にしています。 | メソッドを public にしてください。 |
 | メソッドに複数のパラメーターがあります。参照先を付け替えられるのは、引数が 1 つか引数なしのメソッドです。 | 複数の引数を構造体にまとめ、文字列またはバイト列の引数 1 つで渡してください。 |
 
-## 問題を報告するとき
+## 問題の報告 [#asking-for-help]
 
-問題を報告するときは、CCK と Unity のバージョン、`CCKWasmProjectDescriptor` の各トグルの設定、エラーメッセージの該当行をそのまま添えてください。ビルド時のエラーは Unity の Console、実行時のエラーは `Player.log` で確認できます（ログの場所は[コンパイルエラーとデバッグ](errors-and-debugging.md#where-the-log-is)を参照）。最小限の再現スクリプトがあると原因を調べやすくなります。できれば[サンプル](/wasm/examples/)のいずれかをもとに、どこを変えたか分かる差分を添えてください。
+問題の報告には、CCK と Unity のバージョン、`CCKWasmProjectDescriptor` で指定した各設定のオン・オフ、エラーの該当行を原文のまま添えます。ビルド時の問題なら Unity の Console から、実行時の問題なら `Player.log` から該当行を取得します（ログの保存先は[コンパイルエラーとデバッグ](errors-and-debugging.md#where-the-log-is)を参照）。問題が再現する最小限のスクリプトがあると原因を調べやすくなります。できれば[サンプル](/wasm/examples/)のいずれかをもとに、変更箇所が分かる差分も添えます。
 
-## 関連ページ
+## 関連ページ [#related]
 
-リンカーの違いとアクセスチェックは[権限](permissions.md)、権限のリクエストと承認の流れは[ワールド権限](world-permissions.md)、永続呼び出しの参照先を付け替える仕組みは [UnityEvent の接続の書き換え](unity-events-rewiring.md)を参照してください。
+リンカーの違いとアクセスチェックの仕組みは[権限](permissions.md)、権限をリクエストして承認を得るまでの流れは[ワールド権限](world-permissions.md)で確認できます。永続呼び出しの参照先がどのように切り替わるかは、[UnityEvent の参照先の付け替え](unity-events-rewiring.md)で説明しています。

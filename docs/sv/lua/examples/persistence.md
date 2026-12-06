@@ -1,15 +1,15 @@
 ---
 title: "Lokal lagring mellan körningar"
-description: "Spara inställningar och spelarens framsteg med den globala variabeln Storage. Använd versionsnummer för att känna igen äldre sparfiler."
+description: "Ett Lua-exempel som sparar inställningar och spelarnas framsteg med den globala variabeln Storage och använder versionsnummer för att känna igen äldre sparfiler."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Det här exemplet visar hur ett världsskript för ett tänkt rollspel kan spara och läsa in data. Inställningar ligger i `Storage.Public`, spelarnas framsteg i `Storage.Private`. Varje lagringsutrymme har ett versionsnummer så att skriptet kan känna igen äldre sparfiler. Exemplet innehåller bara koden för lagring. Alla medlemmar i `Storage` beskrivs i [API-referensen för Storage](../api/storage).
+Exemplet visar den del av ett världsskript för ett fiktivt rollspel som sparar och läser in data. Skriptet sparar inställningarna i `Storage.Public` och spelarnas framsteg i `Storage.Private`. Vartdera lagringsutrymmet innehåller ett versionsnummer, så att skriptet kan känna igen en äldre sparfil. Själva rollspelskoden ingår inte. Samtliga medlemmar i `Storage` beskrivs i [API-referensen för Storage](../api/storage).
 
-Data sparas på användarens dator, där användaren kan ta bort eller redigera dem.
+Eftersom data sparas på användarens dator kan användaren ändra eller ta bort dem.
 
-## Spara och läsa in data
+## Sparning och inläsning [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Läsa en annan resurs offentliga lagringsutrymme
+## Läsåtkomst till en annan resurs offentliga lagringsutrymme [#reading-another-assets-public-bin]
 
-Du kan också läsa andra resursers offentliga lagringsutrymmen. Åtkomsten är skrivskyddad och beskrivs under [Skrivskyddat offentligt lagringsutrymme](../api/storage#read-only-public-bin).
+Skript kan även läsa från andra resursers offentliga lagringsutrymmen, som då är skrivskyddade. Villkoren för åtkomsten beskrivs under [Skrivskyddat offentligt lagringsutrymme](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

@@ -1,52 +1,52 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController pozwala skryptowi WASM odczytywać i zmieniać parametry ruchu, skoku i grawitacji oraz pozycję lokalnego gracza."
+description: "Odczyt i zmiana pozycji lokalnego gracza oraz parametrów jego ruchu, skoku i grawitacji w skryptach WASM za pomocą CVR.LocalPlayer.CharacterController."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Użyj `CVR.LocalPlayer.CharacterController`, żeby zmienić sposób poruszania się lokalnego gracza, na przykład w strefie słabej grawitacji, na platformie wybijającej, przy teleportacji lub przyspieszeniu. Ta statyczna klasa udostępnia 138 funkcji hosta. Obejmują one kształt kolidera, kontakt z podłożem, parametry chodzenia, spadania, latania i pływania, a także skoki, siły, teleportację i zmianę grawitacji.
+Statyczna klasa `CVR.LocalPlayer.CharacterController` pozwala zmieniać sposób poruszania się lokalnego gracza, na przykład w strefach o obniżonej grawitacji, na platformach wybijających, przy teleportacji lub w celu chwilowego zwiększenia prędkości. Jej 138 funkcji hosta obejmuje obsługę kształtu kolidera i kontaktu z podłożem, ustawienia chodzenia, spadania, lotu i pływania, a także skoki, siły, teleportację i zastępowanie grawitacji świata.
 
-Powiązania są dostępne zarówno w skryptach światów, jak i rekwizytów. Gettery nie sprawdzają dostępu, a każda metoda zmieniająca stan sprawdza tylko maskę właściciela `Any`. W tej kompilacji dowolny skrypt rekwizytu może więc zmienić sposób poruszania się lokalnego gracza. Po wyładowaniu świata gra przywraca wszystkie ustawienia.
+Z powiązań mogą korzystać skrypty światów i propów. Metody odczytu pomijają sprawdzanie dostępu, a metody zmieniające stan sprawdzają jedynie właściciela z maską `Any`, więc w tym buildzie dowolny skrypt propa może zmienić sposób poruszania się lokalnego gracza. Przy wyładowaniu świata gra przywraca wszystkie ustawienia.
 
-## Gdzie znaleźć implementację
+## Implementacja i nazwy importów [#where-it-lives]
 
 | Warstwa | Typ |
 | --- | --- |
-| API C#, względem którego kompilujesz skrypt | `CVR.LocalPlayer` |
+| API C# używane przy kompilacji skryptu | `CVR.LocalPlayer` |
 | Powiązania hosta w CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Powiązania hosta w grze | `LocalPlayerCharacterControllerBindings` |
-| Klasa opakowująca w grze wywoływana przez powiązania | `CVRCharacterController` |
+| Klasa opakowująca, z której korzystają powiązania w grze | `CVRCharacterController` |
 
-Importy w module `CVR` mają nazwy w formacie `CharacterController_fn_<Method>_<n>`. Dwa przeciążenia `TeleportTo` to `CharacterController_fn_TeleportTo_1` i `CharacterController_fn_TeleportTo_2`.
+Nazwy importów w module `CVR` mają postać `CharacterController_fn_<Method>_<n>`, więc dwóm przeciążeniom `TeleportTo` odpowiadają `CharacterController_fn_TeleportTo_1` i `CharacterController_fn_TeleportTo_2`.
 
-## Dostęp
+## Dostęp [#access]
 
-| Rodzaj | Właściciel | Zakres | Działanie |
+| Rodzaj | Właściciel | Zakres dostępu | Dostępność |
 | --- | --- | --- | --- |
-| Gettery (`Get*`, `Is*`, `Was*`, `Has*`) oraz `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Działają w każdym skrypcie |
-| Pozostałe (settery, siły, teleportacja, `Reset`) | Any | Any | Działają w skryptach światów i w skryptach rekwizytów na każdym kliencie. W tej kompilacji gra odmawia dostępu skryptom awatarów |
+| Metody odczytu (`Get*`, `Is*`, `Was*`, `Has*`) oraz `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Dostępne we wszystkich skryptach |
+| Pozostałe metody (zapis ustawień, siły, teleportacja, `Reset`) | Any | Any | Dostępne dla skryptów światów i propów na każdym kliencie. W tym buildzie gra odmawia dostępu skryptom avatarów |
 
-Oba linkery rejestrują powiązania dla całej klasy (`BindingManager.BindManualShared`). W tej kompilacji metody zmieniające stan są dostępne również w skryptach rekwizytów na klientach graczy, którzy ich nie przywołali. Gdy skrypt rekwizytu wywołuje `SetMaxWalkSpeed`, robi to na każdym kliencie, który ma załadowany rekwizyt, i zmienia kontroler lokalnego gracza na każdym z nich. Jeśli zmiana ma dotyczyć tylko gracza, który przywołał rekwizyt, dodaj warunek przed wywołaniem, na przykład `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Oba linkery rejestrują powiązania dla całej klasy (`BindingManager.BindManualShared`). W tym buildzie metody zmieniające stan są dostępne dla skryptów światów i propów, niezależnie od tego, kto przywołał prop. Ma to znaczenie zwłaszcza w przypadku propów. Gdy skrypt propa wywołuje `SetMaxWalkSpeed`, zmienia ustawienia kontrolera ruchu lokalnego gracza na każdym kliencie, który wczytał prop. Aby ograniczyć zmianę do gracza, który przywołał prop, dodaj warunek przed wywołaniem, na przykład `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Przy wyładowywaniu świata `WorldManager.OnWorldUnloaded` wywołuje `CVRCharacterController.Reset()` i przywraca także pozostały stan globalny. Dzięki temu ustawienia nie przechodzą do następnego świata. Możesz też wywołać `Reset()` w skrypcie.
+Przy wyładowaniu świata `WorldManager.OnWorldUnloaded` wywołuje `CVRCharacterController.Reset()` i przywraca pozostały stan globalny, dzięki czemu zmiany ustawień ruchu nie przenoszą się do następnego świata. Metodę `Reset()` można też wywołać ze skryptu.
 
-## Kolider i kontakt z podłożem
+## Kolider i kontakt z podłożem [#collider-and-grounding]
 
 | Składowe | Uwagi |
 | --- | --- |
 | `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Tylko do odczytu |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` przywraca limit nachylenia wynoszący 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` przywraca wartość 0,3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` przywraca wartości 0,5 i 0,4 |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` ustawia limit nachylenia z powrotem na 70 |
+| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` przywraca domyślną wysokość stopnia, 0,3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` przywraca odpowiednio wartości 0,5 i 0,4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Wstrzymaj ograniczenie do podłoża przed wybiciem gracza w górę |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` dotyczy poprzedniego kroku symulacji |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Ograniczają ruch do płaszczyzny |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Przed wybiciem gracza w górę wstrzymaj działanie ograniczenia, które utrzymuje go przy podłożu |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Metody `Was*` zwracają stan z poprzedniego kroku symulacji |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Obsługa ograniczenia ruchu do jednej płaszczyzny |
 
-## Platformy i interakcje fizyczne
+## Platformy i interakcje z fizyką sceny [#platforms-and-physics-interaction]
 
 | Składowe |
 | --- |
@@ -54,7 +54,7 @@ Przy wyładowywaniu świata `WorldManager.OnWorldUnloaded` wywołuje `CVRCharact
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Prędkość i tarcie
+## Prędkość, tarcie i hamowanie [#speeds-and-friction]
 
 | Tryb | Składowe |
 | --- | --- |
@@ -62,11 +62,11 @@ Przy wyładowywaniu świata `WorldManager.OnWorldUnloaded` wywołuje `CVRCharact
 | Spadanie | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
 | Latanie | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
 | Pływanie | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Osobne ustawienia hamowania | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
+| Niezależne ustawienia hamowania | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
 | Siła nacisku na podłoże | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
 | Odczyt prędkości | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Skoki
+## Skoki [#jumping]
 
 | Składowe |
 | --- |
@@ -74,7 +74,7 @@ Przy wyładowywaniu świata `WorldManager.OnWorldUnloaded` wywołuje `CVRCharact
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Siły i wektor prędkości
+## Siły i wektor prędkości [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Jako `forceMode` przekaż wartość całkowitą typu `UnityEngine.ForceMode`.
+W argumencie `forceMode` przekaż wartość typu wyliczeniowego `UnityEngine.ForceMode` po konwersji na liczbę całkowitą.
 
-## Pozycja, obrót i teleportacja
+## Pozycja, obrót i teleportacja [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` zwiększa licznik ciągłości ruchu lokalnego gracza. Dzięki temu inne systemy nie interpolują ruchu przez skok pozycji, który wywołasz ręcznie. `TeleportTo` korzysta z mechanizmu teleportacji samego kontrolera.
+`SignalDiscontinuity()` zwiększa licznik ciągłości ruchu lokalnego gracza, dzięki czemu inne systemy pomijają interpolację, gdy skrypt ręcznie zmieni jego pozycję. `TeleportTo` korzysta z mechanizmu teleportacji wbudowanego w kontroler.
 
-## Grawitacja i unieruchomienie
+## Grawitacja i unieruchomienie [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` przyjmuje wartość całkowitą typu `GravitySystem.PlayerAlignmentMode` z gry. Dostępne wartości to `0` Auto, `1` Disabled, `2` Instantly i `3` Custom (używa `customAlignmentSpeed`).
+Parametr `alignmentMode` odpowiada wartości całkowitej elementu typu wyliczeniowego `GravitySystem.PlayerAlignmentMode` z gry. Dostępne wartości to `0` (Auto), `1` (Disabled), `2` (Instantly) i `3` (Custom, z prędkością określoną przez `customAlignmentSpeed`).
 
-`SetImmobilized` zakłada na kontrolerze blokadę o określonej nazwie. Blokady innych systemów, które też mogą unieruchomić gracza, działają niezależnie.
+`SetImmobilized` zakłada na kontrolerze blokadę o określonej nazwie, dzięki czemu inne systemy mogą niezależnie utrzymywać własne blokady ruchu gracza.
 
-`Reset()` przywraca domyślne ustawienia nachylenia, wysokości kroku, stania na krawędzi, prędkości, tarcia i skoku. Usuwa też zmianę grawitacji i zwalnia blokadę ruchu.
+`Reset()` przywraca domyślne ustawienia nachylenia, wysokości stopnia, stania na krawędzi, prędkości, tarcia i skoku, a także wyłącza zastępowanie grawitacji świata i zwalnia blokadę ruchu.
 
-## Przykład
+## Przykład [#example]
 
-W tej strefie słabej grawitacji parametry skoku i grawitacji zmieniają się tylko na kliencie gracza, który do niej wejdzie. Po wyjściu ze strefy wracają do wartości domyślnych.
+Po wejściu do strefy o obniżonej grawitacji skrypt zmienia ustawienia skoku i grawitacji wyłącznie na kliencie gracza, który do niej wszedł, a po jego wyjściu przywraca wartości domyślne.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Zobacz też
+## Powiązane tematy [#related]
 
-Na stronie [Funkcje hosta CVR](cvr-bindings.md) znajdziesz resztę modułu `CVR`. Strona [Sterowanie w CVR](cvr-input.md) opisuje sterowanie ruchem za pomocą sygnałów sterowania, z pominięciem kontrolera. Zobacz też [Uprawnienia i kontrola dostępu](../permissions.md).
+Strona [Funkcje hosta CVR](cvr-bindings.md) opisuje pozostałe funkcje modułu `CVR`, a [Sterowanie w CVR](cvr-input.md) omawia ruch wywoływany przez sygnały sterowania, z pominięciem tego API kontrolera. Zasady dostępu do tych funkcji opisuje strona [Uprawnienia i kontrola dostępu](../permissions.md).

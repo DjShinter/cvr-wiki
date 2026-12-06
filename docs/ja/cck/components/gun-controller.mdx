@@ -1,16 +1,16 @@
 ---
 title: "Gun Controller"
-description: "弾倉、射撃モード、パーティクルやレイキャストによる命中判定、効果音、Animator パラメーターを備えた遠距離武器を手軽に設定できます。"
+description: "弾倉と射撃モードを備えた遠距離武器を手軽に作成し、パーティクルまたはレイキャストによる命中判定、効果音、Animator パラメーターを設定できます。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Gun Controller を使うと、パーティクルシステムをネットワークで同期する [Combat System](combat-system) 用の武器にできます。弾倉と予備弾薬を管理し、射撃モードに従って発射します。発射音やリロード音を再生し、武器のアニメーションに使える Animator パラメーターも書き込みます。ダメージを与えるのは、パーティクルシステムに付けた [Damage](damage) コンポーネントです。
+Gun Controller は、パーティクルシステムを使って、射撃をネットワークで同期できる [Combat System](combat-system) 用の武器を作るコンポーネントです。弾倉の残弾と予備弾薬を管理して射撃モードに応じた発射を制御するほか、発射音とリロード音を再生し、武器のアニメーションに使う Animator パラメーターに値を書き込みます。命中時のダメージは、パーティクルシステムに追加した [Damage](damage) コンポーネントが与えます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Gun Controller を使うと、パーティクルシステムをネットワー�
 | `hitDetection` | `HitDetection` | `Particle` | `Particle`（0）または `Raycast`（1）です。下の「命中判定」を参照してください。 |
 | `hitMask` | `LayerMask` | レイヤー 0 と 8 | レイキャストの対象となるレイヤーです。 |
 
-### 射撃モード
+### 射撃モード [#firing-modes]
 
 | 値 | `ShootDown()` を呼び出したときの動作 |
 | --- | --- |
@@ -35,17 +35,17 @@ Gun Controller を使うと、パーティクルシステムをネットワー�
 | `HalfAuto`（1） | 前回の発射から必要な間隔が空いていれば 1 発撃ちます。次の弾を撃つには、もう一度 `ShootDown()` を呼び出してください。 |
 | `FullAuto`（2） | `ShootUp()` を呼び出すか弾倉が空になるまで、`1 / firingRate` 秒ごとに発射します。 |
 
-### 命中判定
+### 命中判定 [#hit-detection]
 
-`Particle` では、ゲームがパーティクルシステムの衝突判定を有効にし、衝突対象にレイヤー 8 を追加して衝突メッセージを有効にします。パーティクルがプレイヤーや [Object Health](object-health) に当たると、衝突時にダメージを与えます。
+`Particle` を選ぶと、ゲームはパーティクルシステムの衝突判定と衝突メッセージを有効にし、衝突対象のレイヤーに 8 を加えます。プレイヤーや [Object Health](object-health) を持つオブジェクトには、パーティクルが衝突した時点でダメージが入ります。
 
-`Raycast` では、発射するたびにパーティクルシステムの Transform の前方へ、`hitMask` を対象にレイを飛ばします。マスクには常にレイヤー 8 が加わり、トリガーコライダーは判定から除外されます。プレイヤーや Object Health に当たると、命中した位置でダメージを与えます。パーティクルの放出は見た目の演出に使われ、衝突メッセージは無効になります。
+`Raycast` を選ぶと、発射のたびにパーティクルシステムの Transform を起点として前方へレイを飛ばし、`hitMask` で指定されたレイヤーを判定対象にします。レイヤー 8 は常にマスクに加わりますが、トリガーコライダーは判定の対象外です。レイがプレイヤーや Object Health を持つオブジェクトに当たると、命中地点でダメージを与えます。パーティクルは演出用に引き続き放出され、衝突メッセージは無効になります。
 
-どちらの方式でも、パーティクルの放出は Gun Controller が制御します。パーティクルシステム側の Rate over Time、Rate over Distance、Bursts は無効になり、発射時にだけパーティクルが出ます。
+どちらの方式でも、Gun Controller が放出を制御するため、パーティクルシステムの Rate over Time、Rate over Distance、Bursts は無効になり、パーティクルが放出されるのは発射時に限られます。
 
-## メソッド
+## メソッド [#methods]
 
-これらのメソッドは、[CVR Interactable](cvr-interactable)、つかめるオブジェクトの入力イベント、任意の UnityEvent から呼び出せます。
+呼び出し元には、[CVR Interactable](cvr-interactable) やつかめるオブジェクトの入力イベントのほか、任意の UnityEvent を使えます。
 
 | メソッド | 説明 |
 | --- | --- |
@@ -56,11 +56,11 @@ Gun Controller を使うと、パーティクルシステムをネットワー�
 | `GrantMagazineAmmo(int)` | 弾倉に弾を追加します。上限は `magazineSize` です。 |
 | `GrantReserveAmmo(int)` | 予備弾薬を追加します。上限は `ammoCapacity` です。 |
 
-リロード中でなく、弾倉が空の状態で撃とうとすると、空撃ち音のいずれかを再生し、`dryFire` を設定します。発射、空撃ち、リロードはネットワークで配信されるため、ほかのプレイヤーにも動作と音が伝わります。
+リロードしていないときに弾倉が空のまま発射しようとすると、ゲームは空撃ち音を 1 つ再生し、`dryFire` を設定します。発射、空撃ち、リロードはいずれもネットワークで配信されるため、ほかのプレイヤーにも動作が見え、音が聞こえます。
 
-## Animator パラメーター
+## Animator パラメーター [#animator-parameters]
 
-Gun Controller と同じ GameObject にコントローラーを割り当てた `Animator` があると、ゲームは次のパラメーターに値を書き込みます。パラメーター名では大文字と小文字が区別されます。
+Gun Controller が付いた GameObject 上に、アニメーターコントローラーを割り当てた `Animator` がある場合、ゲームは次のパラメーターに値を書き込みます。パラメーター名は、大文字と小文字まで一致させる必要があります。
 
 | パラメーター | 型 | 値 |
 | --- | --- | --- |
@@ -72,8 +72,8 @@ Gun Controller と同じ GameObject にコントローラーを割り当てた `
 | `fire` | `bool` | 発射するたびに `true` になります。 |
 | `dryFire` | `bool` | 弾薬がない状態で撃とうとすると `true` になります。 |
 
-ゲームは `fire` と `dryFire` を `true` に設定しますが、`false` には戻しません。最初の射撃で `true` のままにならないように、トリガーパラメーターにするか、Animator 側で値をリセットしてください。
+ゲームは `fire` と `dryFire` を `true` に設定したあと、`false` には戻しません。最初の射撃以降も `true` のままになるのを防ぐには、トリガーパラメーターとして設定するか、Animator 側で値をリセットします。
 
-## 関連項目
+## 関連ページ [#related]
 
-弾薬や射撃の制御が不要で、パーティクル 1 個につきダメージ判定用のレイを 1 本飛ばすだけなら、[CVR Damage Raycaster](cvr-damage-raycaster) の方が簡単です。コンポーネントの型は `Assembly-CSharp.dll` の `ABI.CCK.Components.GunController` です。
+パーティクル 1 個につきダメージ判定用のレイを 1 本飛ばせればよく、弾薬の管理や射撃の制御が不要な場合は、[CVR Damage Raycaster](cvr-damage-raycaster) のほうが簡単に設定できます。Gun Controller の実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.GunController` にあります。

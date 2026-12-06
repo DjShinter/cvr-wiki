@@ -1,17 +1,17 @@
 ---
 title: "CVR Parameter Stream"
-description: "Repassa valores do jogo, como tempo, entradas, rastreamento ocular, velocidade do Rigidbody e dano, para parâmetros do Animator, valores de ponto flutuante personalizados ou buffers de variáveis."
+description: "Usa dados do jogo, como tempo, entradas de controle, rastreamento ocular, velocidade do Rigidbody e dano, para atualizar parâmetros do Animator, valores personalizados de ponto flutuante ou buffers de variáveis."
 source: "ABI.CCK.Components.CVRParameterStream (Assembly-CSharp.dll)"
 sourceHash: "6f73da23f48b"
 ---
 
-Com o CVR Parameter Stream, você pode usar valores do jogo em tempo real no seu conteúdo sem escrever scripts. Cada entrada lê um valor, como tempo, entrada de controle, rastreamento ocular, velocidade do Rigidbody ou vida, pode combiná-lo com uma constante e grava o resultado em um parâmetro do Animator, em um CVR Variable Buffer, no Animator do avatar local ou em um valor sincronizado de um objeto que pode ser colocado na cena.
+O CVR Parameter Stream transmite valores do jogo para o conteúdo em tempo real, sem exigir scripts. Cada entrada lê um valor, como tempo, entrada de controle, rastreamento ocular, velocidade do Rigidbody ou vida, e pode combiná-lo com uma constante antes de gravar o resultado. O destino pode ser um parâmetro do Animator, um CVR Variable Buffer, o Animator do avatar local ou um valor sincronizado de um objeto que pode ser colocado na cena.
 
-<Badge text="Whitelisted: Local avatar, Props, Worlds" variant="success" />
+<Badge text="Permitido no avatar local, em props e em mundos" variant="success" />
 
-Alguns tipos de fluxo leem dados de um componente no mesmo GameObject ou em um GameObject pai. Confira o que cada categoria exige antes de escolher onde colocar o CVR Parameter Stream.
+A posição do CVR Parameter Stream na hierarquia importa porque alguns tipos de fluxo leem dados de um componente no mesmo GameObject ou em um GameObject pai. Cada categoria abaixo indica os componentes de que depende.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
@@ -22,7 +22,7 @@ Alguns tipos de fluxo leem dados de um componente no mesmo GameObject ou em um G
 | `onlyUpdateWhenControlled` | `bool` | `false` | Atualiza apenas enquanto você ocupa um assento em um objeto filho (um `CVRSeat` com `lockControls`, procurado primeiro abaixo do fluxo e depois abaixo do CVR Spawnable). |
 | `onlyUpdateWhenOwner` | `bool` | `false` | Também permite atualizações enquanto você é o proprietário do [CVR Spawnable](cvr-spawnable) na hierarquia acima. |
 
-### Campos da entrada
+### Campos da entrada [#entry-fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |---|---|---|---|
@@ -33,23 +33,23 @@ Alguns tipos de fluxo leem dados de um componente no mesmo GameObject ou em um G
 | `target` | `GameObject` | | GameObject que contém o Animator ou o CVR Variable Buffer. |
 | `parameterName` | `string` | | Nome do parâmetro do Animator ou do valor sincronizado. Diferencia maiúsculas de minúsculas. |
 
-## Regras de atualização
+## Regras de atualização [#update-rules]
 
-As condições de atualização só se aplicam às referências `Spawnable` e `World` quando você marca pelo menos uma das opções de segurar, encaixar ou controlar. A partir daí, o fluxo atualiza sempre que qualquer condição marcada for atendida. `onlyUpdateWhenOwner` acrescenta uma condição que pode ser atendida, mas por si só não ativa a verificação.
+O componente só verifica as condições de atualização nas referências `Spawnable` e `World` e apenas quando está marcada alguma opção de atualização por objeto segurado, encaixe ativo ou controle pelo assento. Com a verificação ativa, basta que uma das condições marcadas seja atendida para que o fluxo seja atualizado. A opção `onlyUpdateWhenOwner` acrescenta como condição alternativa que o jogador local seja o proprietário do prop, mas sozinha não ativa a verificação.
 
-O jogo só processa entradas `CustomFloat` quando há pelo menos uma condição de atualização marcada. Assim, evita que todos os clientes gravem o mesmo valor sincronizado. O jogo grava as entradas `VariableBuffer` apenas no ciclo mais lento, cerca de duas vezes por segundo. Os demais destinos são atualizados a cada quadro.
+Para evitar que todos os clientes gravem o mesmo valor sincronizado, o jogo só processa entradas `CustomFloat` se pelo menos uma condição de atualização estiver marcada. O jogo só grava as entradas `VariableBuffer` no ciclo de atualização mais lento, cerca de duas vezes por segundo, enquanto atualiza os demais destinos a cada quadro.
 
-Um fluxo configurado como `Avatar` só funciona abaixo de um `CVRAvatar`. Um fluxo configurado como `Spawnable` só funciona abaixo de um `CVRSpawnable`. Destinos `AvatarAnimator` só recebem valores no seu próprio avatar.
+Na hierarquia, um fluxo configurado como `Avatar` só funciona abaixo de um `CVRAvatar`, e um fluxo configurado como `Spawnable`, abaixo de um `CVRSpawnable`. O jogo só grava valores em destinos `AvatarAnimator` no avatar do jogador local.
 
-Em destinos `Animator`, o jogo define os parâmetros Float e Int diretamente e atribui o resultado de `value >= 0.5` aos parâmetros Bool. O jogo ignora parâmetros Trigger e os que são controlados por uma curva de animação.
+Quando o destino é `Animator`, o jogo atribui o valor diretamente a parâmetros Float e Int e atribui o resultado de `value >= 0.5` a parâmetros Bool. Parâmetros Trigger e parâmetros controlados por uma curva de animação ficam fora da atualização.
 
-A cada atualização, o fluxo sobrescreve qualquer alteração manual. Use uma única fonte para controlar cada parâmetro.
+Como o fluxo sobrescreve qualquer alteração manual a cada atualização, mantenha o fluxo como única fonte dos parâmetros que ele atualiza.
 
-## Tipos de fluxo
+## Tipos de fluxo [#stream-types]
 
-### Geral
+### Tipos gerais [#general]
 
-Esses tipos funcionam sem outros componentes.
+Esses tipos dispensam componentes adicionais.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -83,9 +83,9 @@ Esses tipos funcionam sem outros componentes.
 
 `0` None, `1` Other, `2` Vive, `3` MixedReality, `4` HpMotion, `5` Index, `6` Oculus, `7` Pico, `8` XRHand, `9` ViveCosmos.
 
-### Instância
+### Instância [#instance]
 
-Esses tipos funcionam sem outros componentes.
+Esses tipos dispensam componentes adicionais.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -94,9 +94,9 @@ Esses tipos funcionam sem outros componentes.
 | Is Public Instance | Bool | Inverso de Is Private Instance. |
 | Is Group Instance | Bool | Indica se a instância é de um grupo. |
 
-### Rastreamento ocular e sincronização labial
+### Rastreamento ocular e sincronização labial [#eye-tracking-and-lip-sync]
 
-Esses tipos funcionam sem outros componentes.
+Esses tipos dispensam componentes adicionais.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -105,9 +105,9 @@ Esses tipos funcionam sem outros componentes.
 | Eye Blinking Left / Right | Float | Fechamento do olho durante a piscada, com `0` para aberto e `1` para fechado. |
 | Viseme Level | Float | Intensidade da voz quando a sincronização labial usa um único blendshape ou o osso da mandíbula. Nos demais casos, é o índice do visema atual mapeado no intervalo de `0` a `1` (sil `0.000`, PP `0.071`, FF `0.143`, TH `0.214`, DD `0.286`, kk `0.357`, CH `0.429`, SS `0.500`, nn `0.571`, RR `0.643`, aa `0.714`, E `0.786`, ih `0.857`, oh `0.929`, ou `1.000`). |
 
-### Entrada
+### Entradas de controle [#input]
 
-Esses tipos funcionam sem outros componentes.
+Esses tipos dispensam componentes adicionais.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -121,9 +121,9 @@ Esses tipos funcionam sem outros componentes.
 | Input Look X / Y | Float | Entrada de controle da visão, de `-1` a `1`. |
 | Input Jump | Bool | Entrada de salto. |
 
-### Entrada de veículo
+### Entradas de controle de veículos [#input-car]
 
-Esses tipos funcionam sem outros componentes e recebem valores mesmo quando você está fora de um veículo.
+Esses tipos dispensam componentes adicionais e recebem valores mesmo quando o jogador está fora de um veículo.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -133,9 +133,9 @@ Esses tipos funcionam sem outros componentes e recebem valores mesmo quando voc�
 | Input Car Handbrake | Float | De `0` a `1`. Em VR, mova o analógico direito para baixo. No teclado, use a barra de espaço. No gamepad, use o botão inferior do grupo de quatro botões frontais. |
 | Input Car Boost | Float | De `0` a `1`. Em VR, mova o analógico direito para cima. No teclado, use F. No gamepad, use o botão direito do grupo de quatro botões frontais. |
 
-### Avatar e menu
+### Avatar e menus [#avatar-and-menu]
 
-Esses tipos funcionam sem outros componentes.
+Esses tipos dispensam componentes adicionais.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -145,9 +145,9 @@ Esses tipos funcionam sem outros componentes.
 | Is Main Menu Open | Bool | Indica se o menu principal está aberto. |
 | Is Quick Menu Open | Bool | Indica se o menu rápido está aberto. |
 
-### Semente e usuário
+### Semente e usuário [#seed-and-user]
 
-Esses tipos só funcionam em avatares e props.
+Esses tipos são exclusivos de avatares e props.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -155,13 +155,13 @@ Esses tipos só funcionam em avatares e props.
 | Seed Instance | Int | Número derivado do ID de instância do prop. |
 | Is Owner | Bool | `1` se você colocou o prop na cena ou se o avatar é seu. |
 
-:::note[Coming in public-nightly]
-Desde a build 27128313 (2026-12-03), o jogo também fornece as cores de jogador do proprietário em avatares e props. Owner Primary Color, Owner Secondary Color e Owner Emission Color têm, cada uma, valores de ponto flutuante separados para R, G e B, de `0` a `1`. O proprietário é quem usa o avatar ou quem colocou o prop na cena. A cor de emissão é a primária se o proprietário escolheu usá-la para emissão. Caso contrário, vale a secundária. Veja os IDs em [Fluxos de parâmetros](/avatars/parameter-streams/).
+:::note[Prévia na public-nightly]
+Desde a build 27128313 (2026-12-03), o jogo também disponibiliza em avatares e props as cores do jogador que é proprietário do conteúdo. Owner Primary Color, Owner Secondary Color e Owner Emission Color fornecem, cada uma, um valor de ponto flutuante de `0` a `1` para cada canal R, G e B. O proprietário é quem usa o avatar ou quem colocou o prop na cena. A cor de emissão corresponde à cor primária do proprietário quando ele a seleciona para emissão e à cor secundária nos demais casos. Os IDs constam em [Fluxos de parâmetros](/avatars/parameter-streams/).
 :::
 
-### Transform
+### Transform [#transform]
 
-Esses tipos leem o transform do GameObject que contém o CVR Parameter Stream.
+Esses tipos leem os dados do transform do GameObject em que está o CVR Parameter Stream.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -170,9 +170,9 @@ Esses tipos leem o transform do GameObject que contém o CVR Parameter Stream.
 | Transform Local Position X / Y / Z | Float | Posição local. |
 | Transform Local Rotation X / Y / Z | Float | Ângulos de Euler locais, de `0` a `360`. |
 
-### Volume de fluido
+### Volume de fluido [#fluid-volume]
 
-Com `Avatar`, os valores descrevem o seu jogador. Com outra referência, eles vêm de um [Physics Influencer](physics-influencer) no mesmo GameObject ou em um GameObject pai.
+Com a referência `Avatar`, os valores descrevem o jogador local. Para as demais referências, o fluxo lê os dados de um [Physics Influencer](physics-influencer) no mesmo GameObject ou em um GameObject pai.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -181,9 +181,9 @@ Com `Avatar`, os valores descrevem o seu jogador. Com outra referência, eles v�
 | Fluid Volume Time Since Entered | Float | Segundos desde a entrada em um volume de fluido. |
 | Fluid Volume Time Since Exit | Float | Segundos desde a saída de um volume de fluido. |
 
-### Rigidbody
+### Rigidbody [#rigidbody]
 
-Esses tipos leem o primeiro Rigidbody que encontrarem no mesmo GameObject ou em um GameObject pai. O jogo calcula a aceleração em `FixedUpdate`.
+Para esses tipos, o fluxo lê o primeiro Rigidbody que encontra no mesmo GameObject ou em um GameObject pai. O jogo calcula a aceleração em `FixedUpdate`.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -194,9 +194,9 @@ Esses tipos leem o primeiro Rigidbody que encontrarem no mesmo GameObject ou em 
 | Acceleration X / Y / Z | Float | Aceleração no espaço do mundo. |
 | Local Acceleration X / Y / Z | Float | Aceleração no espaço local. |
 
-### Rodas
+### Rodas [#wheels]
 
-Esses tipos leem um [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ou [CVR Wheel Controller](cvr-wheel-controller) no mesmo GameObject ou em um GameObject pai.
+Esses tipos obtêm os valores de um [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ou de um [CVR Wheel Controller](cvr-wheel-controller) no mesmo GameObject ou em um GameObject pai.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -206,9 +206,9 @@ Esses tipos leem um [CVR Wheel Hub Controller](cvr-wheel-hub-controller) ou [CVR
 | WheelController Is Grounded | Bool | Indica se esta roda toca o chão. |
 | WheelController RPM | Float | RPM da roda. Multiplique por `0.016667` para obter o número de rotações por segundo. |
 
-### Sistema de dano
+### Sistema de dano [#damage-system]
 
-Esses tipos funcionam em avatares e props. Com `Avatar`, os valores vêm do [Combat System](combat-system) do seu jogador. Com `Spawnable`, vêm de um [Object Health](object-health) no mesmo GameObject ou em um GameObject pai. O Combat System ou o Object Health define os valores máximos.
+Esses tipos funcionam em avatares e props. Com `Avatar`, os valores vêm do [Combat System](combat-system) do jogador local. Com `Spawnable`, o fluxo lê os dados de um [Object Health](object-health) no mesmo GameObject ou em um GameObject pai. Em ambos os casos, o sistema que fornece os valores também define os máximos.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -216,9 +216,9 @@ Esses tipos funcionam em avatares e props. Com `Avatar`, os valores vêm do [Com
 | Current Armor | Float | Armadura. |
 | Current Shield | Float | Escudo. |
 
-### NavMeshAgent
+### NavMeshAgent [#navmeshagent]
 
-Esses tipos leem um NavMeshAgent no mesmo GameObject ou em um GameObject pai.
+Para esses tipos, o fluxo consulta um NavMeshAgent no mesmo GameObject ou em um GameObject pai.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -228,9 +228,9 @@ Esses tipos leem um NavMeshAgent no mesmo GameObject ou em um GameObject pai.
 | On OffMeshLink | Bool | Indica se o agente está em um OffMeshLink. |
 | OffMeshLink Type | Int | `0` Manual, `1` DropDown, `2` JumpAcross. |
 
-### Perna
+### CVR Leg [#leg]
 
-Esse tipo lê um [CVR Leg](cvr-leg) no mesmo GameObject ou em um GameObject pai.
+Para esse tipo, o fluxo consulta um [CVR Leg](cvr-leg) no mesmo GameObject ou em um GameObject pai.
 
 | Tipo de fluxo | Tipo do parâmetro | Descrição |
 |---|---|---|
@@ -238,7 +238,7 @@ Esse tipo lê um [CVR Leg](cvr-leg) no mesmo GameObject ou em um GameObject pai.
 
 ## Aplicação do valor [#value-application]
 
-Na tabela abaixo, `value` é o valor recebido pelo fluxo, `current` é o valor atual do destino e `static` é o `staticValue` da entrada.
+Nas operações da tabela, `value` representa o valor que o fluxo lê, `current` representa o valor atual no destino e `static` corresponde ao campo `staticValue` da entrada.
 
 | Modo de aplicação | Resultado |
 |---|---|
@@ -255,15 +255,15 @@ Na tabela abaixo, `value` é o valor recebido pelo fluxo, `current` é o valor a
 | Mod | `value % abs(static)` (resto da divisão inteira para valores de semente) |
 | Pow | `value ^ static` |
 
-:::caution[Current value on Animator targets]
-Em destinos `Animator`, o jogo lê o parâmetro e descarta o resultado. Por isso, todas as operações com «Current» tratam `current` como `0`. Elas funcionam como esperado nos destinos Variable Buffer, Avatar Animator e Custom Float.
+:::caution[Valor atual em destinos do tipo Animator]
+Quando o destino é `Animator`, o jogo descarta o valor que lê do parâmetro, por isso todas as operações com «Current» usam `current` como se valesse `0`. Nos destinos Variable Buffer, Avatar Animator e Custom Float, essas operações usam o valor atual normalmente.
 :::
 
-A entrada do lado do jogo também reconhece o tipo de fluxo `DateTimeSecondsUtc`, os modos de aplicação `Clamp`, `Remap` e `ClampRemap` e os campos extras de `staticValue2` a `staticValue4`. Como o CCK 4.0.3-Preview.2-WASM ainda não os exibe nem os serializa, eles ainda estão indisponíveis pelo CCK.
+No jogo, a entrada também reconhece o tipo de fluxo `DateTimeSecondsUtc`, os modos de aplicação `Clamp`, `Remap` e `ClampRemap` e os campos adicionais de `staticValue2` a `staticValue4`. Esses recursos ainda não estão disponíveis pelo CCK 4.0.3-Preview.2-WASM, que não os exibe nem os serializa.
 
-## Tipos que o jogo ainda não lê [#types-the-game-does-not-read-yet]
+## Tipos ainda sem suporte no jogo [#types-the-game-does-not-read-yet]
 
-O CCK 4.0.3-Preview.2-WASM acrescenta ao Inspector os tipos de fluxo abaixo. Na build do jogo que esta página acompanha (public-scripting, build 27001621), uma entrada de qualquer um desses tipos fornece `0`, que o jogo aplica como qualquer outro valor. Só conte com esses tipos quando uma build do jogo oferecer suporte a eles. As descrições vêm dos textos de ajuda do CCK.
+Os tipos abaixo aparecem no Inspector a partir do CCK 4.0.3-Preview.2-WASM, mas a build de referência do jogo (public-scripting, build 27001621) ainda não os reconhece. Nessa build, uma entrada de qualquer um desses tipos produz `0`, que o jogo aplica da mesma forma que os demais valores. Use esses tipos somente em builds do jogo que ofereçam suporte a eles. As descrições da tabela vêm dos textos de ajuda do CCK.
 
 | Tipo de fluxo | Grupo no Inspector | Valor (texto de ajuda do CCK) |
 |---|---|---|
@@ -276,14 +276,14 @@ O CCK 4.0.3-Preview.2-WASM acrescenta ao Inspector os tipos de fluxo abaixo. Na 
 | Owner Secondary Color R / G / B | User | Um canal da cor secundária de quem colocou o prop na cena. |
 | Owner Emission Color R / G / B | User | Um canal da cor de emissão de quem colocou o prop na cena. |
 
-:::note[Coming in public-nightly]
-Desde a build 27075534 (2026-12-02), o jogo lê Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left e Right e os seis tipos de escala em Transform. Desde a build 27128313 (2026-12-03), também lê os nove tipos de cor do proprietário (veja a nota sobre as cores do proprietário acima).
+:::note[Prévia na public-nightly]
+Desde a build 27075534 (2026-12-02), o jogo reconhece Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left, Input Gesture Right e os seis tipos de escala de Transform. A build 27128313 (2026-12-03) acrescenta suporte aos nove tipos de cor do proprietário descritos na nota acima.
 :::
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Leg](cvr-leg).
+Consulte também [CVR Animator Driver](cvr-animator-driver), [CVR Variable Buffer](cvr-variable-buffer) e [CVR Leg](cvr-leg).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRParameterStream` e `ABI.CCK.Components.CVRParameterStreamEntry` em `Assembly-CSharp.dll` e `ABI.CCK.Components.CCK_CVRParameterStreamEditor` em `Assembly-CSharp-Editor.dll`.

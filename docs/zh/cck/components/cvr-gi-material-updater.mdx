@@ -1,29 +1,29 @@
 ---
-title: "CVR GI Material Updater（全局光照材质更新器）"
-description: "在同一对象的 Renderer 上调用 UpdateGIMaterials，让实时全局光照反映材质自发光在运行时的变化。"
+title: "CVR GI Material Updater"
+description: "在同一游戏对象的 Renderer 上调用 UpdateGIMaterials，使实时全局光照反映材质在运行时的自发光变化。"
 tags: [cck, components, rendering, lighting]
 source: "ABI.CCK.Components.CVRGIMaterialUpdater (Assembly-CSharp.dll)"
 sourceHash: "be8137ec343f"
 ---
 
-CVR GI Material Updater 每帧为同一 GameObject 上的 Renderer 刷新实时全局光照，让你在运行时更改的自发光效果反映到 Enlighten GI 中。
+CVR GI Material Updater 可逐帧更新同一游戏对象上 Renderer 的实时全局光照，使 Enlighten 的全局光照反映材质在运行时的自发光变化。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-该组件要求同一 GameObject 上有一个 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)（`[RequireComponent(typeof(Renderer))]`）。如果没有该组件，动画或 [CVR Material Driver](cvr-material-driver) 等在运行时对材质自发光所做的更改不会反映到 Unity 的实时全局光照中。
+同一游戏对象上必须有 [Renderer](https://docs.unity3d.com/ScriptReference/Renderer.html)（`[RequireComponent(typeof(Renderer))]`）。如果未添加 CVR GI Material Updater，即使动画或 [CVR Material Driver](cvr-material-driver) 在运行时改变了材质的自发光，Unity 的实时全局光照也不会随之更新。
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |--------------------|--------|---------|-------------|
-| `updateEveryFrame` | `bool` | `false` | 开启后，[`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html) 会在每次 `Update` 时调用。关闭后，组件不执行更新。 |
+| `updateEveryFrame` | `bool` | `false` | 开启时，组件逐帧调用 [`Renderer.UpdateGIMaterials`](https://docs.unity3d.com/ScriptReference/RendererExtensions.UpdateGIMaterials.html)（在 `Update` 中）。关闭时，组件不执行任何操作。 |
 
-这是一个私有的序列化字段，你可以在 Inspector 中设置它。每帧调用都有开销，自发光始终不变时请保持关闭。
+这是一个私有的序列化字段，可在 Inspector 中设置。逐帧调用会产生开销，因此材质的自发光保持不变时，将该字段保持为关闭状态即可。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Material Driver](cvr-material-driver) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
+另见 [CVR Material Driver](cvr-material-driver) 和 [CVR Global Shader Updater](cvr-global-shader-updater)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRGIMaterialUpdater` 位于 `Assembly-CSharp.dll`。
+组件类型 `ABI.CCK.Components.CVRGIMaterialUpdater` 定义在 `Assembly-CSharp.dll` 中。

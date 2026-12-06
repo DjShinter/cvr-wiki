@@ -1,94 +1,94 @@
 ---
 title: "Speicher"
-description: "Storage stellt pro Inhalt einen öffentlichen JSON-Speicher und einen verschlüsselten privaten Speicher auf dem Rechner des lokalen Spielers bereit. Die öffentlichen Speicher anderer Inhalte sind lesbar."
+description: "Die globale Variable Storage stellt je Inhalt einen öffentlichen JSON-Speicher und einen verschlüsselten privaten Speicher auf dem Rechner des lokalen Spielers bereit. Der öffentliche Speicher anderer Inhalte lässt sich auslesen."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-Mit `Storage` kann dein Skript Daten über mehrere Sitzungen hinweg behalten. `Storage.Public` und `Storage.Private` speichern Schlüssel-Wert-Paare auf dem Rechner des lokalen Spielers, jeweils für einen Avatar, ein Prop oder eine Welt. Schreibzugriff hat nur der Besitzer des Inhalts. Das Spiel schreibt Änderungen selbstständig auf die Festplatte. Eine Methode `Save()` gibt es nicht.
+Mit `Storage` bleiben Skriptdaten über mehrere Sitzungen hinweg erhalten. `Storage.Public` und `Storage.Private` speichern Schlüssel-Wert-Paare für den jeweiligen Avatar, das jeweilige Prop oder die jeweilige Welt auf dem Rechner des lokalen Spielers. Nur der Besitzer des Inhalts hat Schreibzugriff. Da das Spiel Änderungen selbst auf die Festplatte schreibt, gibt es keine Methode `Save()`.
 
-## So funktioniert der Speicher
+## Lokale Speicherdateien [#how-storage-works]
 
-Jeder Client verwaltet seine eigenen Dateien. Ein Speicherbereich ist einem lokalen Benutzer und einer Asset-ID zugeordnet. Dadurch hat jeder Spieler seine eigene Kopie deiner Daten. Denk bei Avataren daran, dass ein Skript auf einem fremden Avatar die Datei liest, die der lokale Spieler für diesen Avatar hat. Die Datei des Spielers, der den Avatar trägt, ist davon unabhängig.
+Jeder Client verwaltet seine eigenen Dateien. Da ein Speicherbereich dem lokalen Benutzer und einer bestimmten Asset-ID zugeordnet ist, hat jeder Spieler eine eigene Kopie der Daten. Ein Skript auf dem Avatar eines anderen Spielers liest daher die Datei, die für diesen Avatar beim lokalen Spieler gespeichert ist, und greift dabei nicht auf die Datei des Avatarträgers zu.
 
-Die Dateien liegen im Verzeichnis für dauerhafte Spieldaten unter `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Der öffentliche Speicher liegt in `public.json`, der private in `private.dat`.
+Im Verzeichnis für dauerhafte Spieldaten liegen die Dateien unter `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Der öffentliche Speicher wird in `public.json` abgelegt, der private in `private.dat`.
 
-| Inhalt | Größenlimit pro Speicherbereich |
+| Inhaltstyp | Maximale Größe je Speicherbereich |
 | --- | --- |
 | Avatar | 100 KiB (102400 Byte) |
 | Prop | 100 KiB (102400 Byte) |
 | Welt | 4 MiB (4194304 Byte) |
 
-Für das Limit zählen nur deine Daten. Dateikopf und zusätzlicher Platzbedarf durch die Verschlüsselung bleiben außen vor.
+Nur die eigentlichen Daten werden auf die Obergrenze angerechnet. Der Dateikopf und der zusätzliche Speicherbedarf durch die Verschlüsselung zählen dabei nicht mit.
 
-### Speichern
+### Speichervorgang [#saving]
 
-Änderungen bleiben im Arbeitsspeicher, bis das Spiel sie auf die Festplatte schreibt. Es prüft alle 5 Sekunden, ob Änderungen anstehen, und schreibt pro Speicherbereich höchstens einmal in 30 Sekunden. Es speichert auch, wenn das letzte Skript, das den Speicherbereich nutzt, beendet wird oder wenn du das Spiel schließt.
+Bis das Spiel die Änderungen auf die Festplatte schreibt, bleiben sie im Arbeitsspeicher. Das Spiel prüft alle 5 Sekunden auf ausstehende Änderungen und schreibt einen geänderten Speicherbereich höchstens einmal alle 30 Sekunden. Es speichert außerdem beim Beenden des letzten Skripts, das den Speicherbereich nutzt, sowie beim Schließen des Spiels.
 
-### Zugriffsregeln
+### Zugriffsregeln [#who-can-do-what]
 
-| Vorgang | Erlaubt, wenn |
+| Zugriff | Voraussetzung |
 | --- | --- |
-| `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Immer. |
-| `Set*`, `Clear()` | Der Besitzerkontext des Skripts ist lokal (jedes Weltskript, dein eigener Avatar oder dein eigenes Prop). |
-| `Storage.Private` | Es gilt dieselbe Regel wie beim Schreiben. Beim Lesen des privaten Speichers aus einem fremden Avatar oder Prop löst das Spiel daher eine Ausnahme aus. |
-| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Das Speicherobjekt gehört zum selben Inhalt wie das Skript. |
+| `Get*`, `HasValue`, `CurrentSize`, `IsEncrypted` | Immer zulässig. |
+| `Set*`, `Clear()` | Das Skript hat einen lokalen Besitzerkontext. Das gilt für jedes Weltskript und für Skripte auf Avataren oder Props des lokalen Spielers. |
+| `Storage.Private` | Wie beim Schreibzugriff muss der Besitzerkontext lokal sein. Der Lesezugriff aus einem Avatar oder Prop eines anderen Spielers löst daher eine Ausnahme aus. |
+| `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Speicherobjekt und Skript gehören zum selben Inhalt. |
 
-## Globale Variable Storage
+## Globale Variable Storage [#storage-global]
 
-| Member | Beschreibung |
+| API-Element | Beschreibung |
 | --- | --- |
 | `Storage.Public` | Der [öffentliche Speicher](#public-bin). |
 | `Storage.Private` | Der [private Speicher](#private-bin). |
-| `Storage.GetPublicStorage(contentType, assetGuid)` | Der [schreibgeschützte öffentliche Speicher](#read-only-public-bin) eines anderen Inhalts. |
+| `Storage.GetPublicStorage(contentType, assetGuid)` | Liefert den [schreibgeschützten öffentlichen Speicher](#read-only-public-bin) eines anderen Inhalts. |
 
-## Member der Speicherbereiche [#bin-members]
+## Eigenschaften und Methoden der Speicherbereiche [#bin-members]
 
-Beide Speicherbereiche haben dieselben Member.
+Für beide Speicherbereiche gelten dieselben Eigenschaften und Methoden.
 
-### Eigenschaften
+### Eigenschaften [#properties]
 
 | Name | Typ | Beschreibung |
 | --- | --- | --- |
-| `HasData` | `bool` | Gibt an, ob eine Datei gefunden und geladen wurde. |
-| `SizeAllowed` | `int` | Maximale Größe dieses Speicherbereichs in Byte (siehe Tabelle oben). |
-| `CurrentSize` | `int` | Aktuell belegte Größe in Byte. |
-| `Path` | `string` | Vollständiger Pfad zur Datei. |
-| `IsEncrypted` | `bool` | `true` beim privaten Speicher, `false` beim öffentlichen Speicher. |
+| `HasData` | `bool` | Gibt an, ob eine Speicherdatei gefunden und geladen wurde. |
+| `SizeAllowed` | `int` | Zulässige Größe des Speicherbereichs in Byte gemäß der Tabelle oben. |
+| `CurrentSize` | `int` | Anzahl der derzeit belegten Bytes. |
+| `Path` | `string` | Vollständiger Dateipfad. |
+| `IsEncrypted` | `bool` | Der Wert lautet `true` für den privaten und `false` für den öffentlichen Speicher. |
 
-### Methoden
+### Methoden [#methods]
 
 | Name | Beschreibung |
 | --- | --- |
-| `GetBoolean(string key) : bool?` | Der Wert als Wahrheitswert oder `nil`, wenn er fehlt. |
-| `GetNumber(string key) : number?` | Der Wert als Zahl oder `nil`, wenn er fehlt. |
-| `GetString(string key) : string?` | Der Wert als Zeichenkette oder `nil`, wenn er fehlt. |
-| `GetTable(string key) : table?` | Der Wert als Tabelle oder `nil`, wenn er fehlt. |
-| `HasValue(string key) : bool` | Gibt an, ob der Schlüssel vorhanden ist. |
-| `SetBoolean(string key, bool? value) : void` | Setzt einen Wahrheitswert. Übergib `nil`, um den Schlüssel zu entfernen. |
-| `SetNumber(string key, number? value) : void` | Setzt eine Zahl. Übergib `nil`, um den Schlüssel zu entfernen. |
-| `SetString(string key, string? value) : void` | Setzt eine Zeichenkette. Übergib `nil`, um den Schlüssel zu entfernen. |
-| `SetTable(string key, table? value) : void` | Setzt eine Tabelle. Übergib `nil`, um den Schlüssel zu entfernen. |
-| `Clear() : void` | Entfernt alle Schlüssel. |
+| `GetBoolean(string key) : bool?` | Liest den Eintrag als booleschen Wert und liefert bei fehlendem Schlüssel `nil`. |
+| `GetNumber(string key) : number?` | Liest den Eintrag als Zahl und liefert bei fehlendem Schlüssel `nil`. |
+| `GetString(string key) : string?` | Liest den Eintrag als Zeichenkette und liefert bei fehlendem Schlüssel `nil`. |
+| `GetTable(string key) : table?` | Liest den Eintrag als Tabelle und liefert bei fehlendem Schlüssel `nil`. |
+| `HasValue(string key) : bool` | Prüft, ob der Schlüssel vorhanden ist. |
+| `SetBoolean(string key, bool? value) : void` | Speichert einen booleschen Wert oder entfernt bei Übergabe von `nil` den Schlüssel. |
+| `SetNumber(string key, number? value) : void` | Speichert eine Zahl oder entfernt bei Übergabe von `nil` den Schlüssel. |
+| `SetString(string key, string? value) : void` | Speichert eine Zeichenkette oder entfernt bei Übergabe von `nil` den Schlüssel. |
+| `SetTable(string key, table? value) : void` | Speichert eine Tabelle oder entfernt bei Übergabe von `nil` den Schlüssel. |
+| `Clear() : void` | Löscht sämtliche Schlüssel aus dem Speicherbereich. |
 
 :::caution
-`SetTable` übernimmt nur `nil`, Zahlen, Wahrheitswerte, Zeichenketten und Tabellen. Das gilt auch für verschachtelte Tabellen. Funktionen, Coroutines und Userdata werden ohne Meldung verworfen.
+`SetTable` lässt auch in verschachtelten Tabellen nur `nil`, Zahlen, boolesche Werte, Zeichenketten und Tabellen zu. Funktionen, Coroutines und Userdata werden ohne Meldung ausgelassen.
 :::
 
 ## Öffentlicher Speicher [#public-bin]
 
-`Storage.Public` speichert Daten als JSON im Klartext. Nutze ihn für Einstellungen, die der Benutzer von Hand ändern können soll, und für Daten, die andere Inhalte lesen sollen.
+Die Daten in `Storage.Public` werden als JSON im Klartext gespeichert. Der Speicher eignet sich daher für Einstellungen, die der Benutzer von Hand bearbeiten können soll, und für Daten, die andere Inhalte auslesen sollen.
 
 ## Privater Speicher [#private-bin]
 
-`Storage.Private` speichert die Daten verschlüsselt in einem Binärformat. Er eignet sich für Daten wie Punktestände und Fortschritte, die der Benutzer nur mit zusätzlichem Aufwand ändern können soll. Die Datei liegt auf seinem Rechner und kann daher manipuliert werden (siehe [Sicherheit](../security#persistence)).
+Die Daten in `Storage.Private` werden verschlüsselt im Binärformat gespeichert. Der Speicher ist für Punktestände, Spielfortschritte und andere Zustandsdaten vorgesehen, die sich nicht ohne Weiteres bearbeiten lassen sollen. Da die Datei auf dem Rechner des Benutzers liegt, ist sie nicht vor Manipulation geschützt (siehe [Sicherheit](../security#persistence)).
 
 ## Schreibgeschützter öffentlicher Speicher [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` öffnet den öffentlichen Speicher eines anderen Assets zum Lesen. Der zurückgegebene Speicherbereich bietet nur `HasData`, `HasValue` und die `Get*`-Methoden. Fehlt die Datei, ist `HasData` gleich `false`. Eine ungültige GUID-Zeichenkette löst einen Fehler aus.
+`Storage.GetPublicStorage(contentType, assetGuid)` öffnet den öffentlichen Speicher eines anderen Assets schreibgeschützt. Der zurückgegebene Speicherbereich bietet lediglich `HasData`, `HasValue` und die Methoden `Get*`. Fehlt die Datei, liefert `HasData` den Wert `false`, während eine ungültige GUID-Zeichenkette einen Fehler auslöst.
 
-Da `contentType` ein Wert vom Typ `CVR.CVRContentType` ist, lade zuerst das Modul `CVR`.
+Für `contentType` wird ein Wert vom Typ `CVR.CVRContentType` benötigt. Deshalb wird zuerst das Modul `CVR` geladen.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Die möglichen Werte sind `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` und `CVR.CVRContentType.World`.
+Zulässig sind die Werte `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` und `CVR.CVRContentType.World`.
 
-Ein vollständiges Skript findest du im [Beispiel zum dauerhaften Speichern](../examples/persistence).
+Das [Beispiel zur dauerhaften Speicherung](../examples/persistence) zeigt ein vollständiges Skript.

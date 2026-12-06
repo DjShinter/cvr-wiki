@@ -1,46 +1,46 @@
 ---
 title: "CVR Camera Helper"
-description: "Wrapper para sa camera na puwedeng magpalit ng replacement shader at mag-save ng hanggang isang screenshot kada segundo."
+description: "Wrapper ng camera na nagpapalit ng replacement shader at nakakapag-save ng hanggang isang screenshot kada segundo."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
 sourceHash: "a0519e30fce9"
 ---
 
-Sa Camera Helper, puwedeng mag-render ang camera gamit ang replacement shader at mag-save ng screenshot mula sa render texture nito papunta sa gallery. Para ito sa handheld camera. Makakapag-save lang habang hawak ng lokal na manlalaro ang parent pickup.
+Sa tulong ng CVR Camera Helper, maaaring gumamit ang camera ng replacement shader sa pag-render at mag-save sa gallery ng screenshot mula sa render texture ng camera. Para ito sa mga camera na hawak ng manlalaro, kaya maaari lamang mag-save habang hawak ng lokal na manlalaro ang parent na pickup.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
 | Field                  | Uri            | Default      | Paglalarawan |
 |------------------------|----------------|--------------|-------------|
-| `cam`                  | `Camera`       |              | Camera na ginagamit sa pag-render at pagkuha ng screenshot. Kailangan ito. |
-| `setAsMirroringCamera` | `bool`         | `false`      | Minamarkahan ang camera bilang mirroring camera. Walang bahagi ng class na nagbabasa nito. |
-| `replacementShaders`   | `List<Shader>` | walang laman | Mga shader na mapagpipilian gamit ang `selectedShader`. |
-| `selectedShader`       | `int`          | `-1`         | Index sa `replacementShaders`. Ibinabalik ng `-1` ang sariling mga shader ng camera. |
+| `cam`                  | `Camera`       |              | Kinakailangang camera para sa pag-render at pagkuha ng screenshot. |
+| `setAsMirroringCamera` | `bool`         | `false`      | Minamarkahan ang camera bilang mirroring camera, bagaman walang bahaging nagbabasa sa field na ito sa class. |
+| `replacementShaders`   | `List<Shader>` | walang laman | Listahan ng mga shader na mapipili sa pamamagitan ng `selectedShader`. |
+| `selectedShader`       | `int`          | `-1`         | Index ng shader sa `replacementShaders`. Kapag `-1` ang value, ginagamit muli ng camera ang sarili nitong mga shader. |
 
-## Mga method
+## Mga method [#methods]
 
 | Method                                    | Paglalarawan |
 |-------------------------------------------|-------------|
-| `TakeScreenshot()`                        | Sine-save ang `cam.targetTexture` gamit ang `CVRPlatformGalleryHelper.TakePicture` at ipinapakita ang mensaheng "Taking screenshot" sa HUD. Puwede itong tawagin ng mga script (`AvailableToScripting`, sa client, na may self scope). |
-| `AnimEventTakeScreenshot(AnimationEvent)` | Entry point para sa animation event. Pinapadaan ito sa `AnimationEventsHelper.CanExecute`. |
+| `TakeScreenshot()`                        | Sine-save ang `cam.targetTexture` gamit ang `CVRPlatformGalleryHelper.TakePicture` at ipinapakita sa HUD ang mensaheng "Taking screenshot". Maaaring tawagin ng mga script ang method (`AvailableToScripting`, sa client, na may saklaw na self). |
+| `AnimEventTakeScreenshot(AnimationEvent)` | Entry point ng animation event na gagana lamang kung pinapayagan ng `AnimationEventsHelper.CanExecute`. |
 
-## Paano ito gumagana
+## Mga kondisyon at pagpapatakbo [#behaviour]
 
-Gagana lang ang `TakeScreenshot()` kapag natugunan ang lahat ng kundisyong ito.
+Gumagana lamang ang `TakeScreenshot()` kapag natugunan ang lahat ng sumusunod na kondisyon.
 
-1. Naka-assign ang `cam` at may `targetTexture` ito.
-2. Lumipas na ang kahit isang segundo mula noong huling screenshot. Umuusad ang cooldown timer sa `Update` at nare-reset ito kapag kumuha ng screenshot.
-3. May `CVRPickupObject` sa GameObject na ito o sa isang parent (isang beses itong hinahanap sa `Start`), at hawak ito ng lokal na manlalaro.
+1. Naka-assign ang `cam` at mayroon itong `targetTexture`.
+2. Lumipas na ang hindi bababa sa isang segundo mula sa huling screenshot. Binibilang ng cooldown timer ang lumilipas na oras sa `Update`, at nire-reset ang timer sa bawat kuha.
+3. May `CVRPickupObject` sa GameObject na ito o sa isa sa mga parent nito, at hawak iyon ng lokal na manlalaro. Isang beses lang hinahanap ang pickup sa `Start`.
 
-Sa bawat `Update`, inilalapat ng component ang `replacementShaders[selectedShader]` gamit ang `SetReplacementShader` kung valid ang index. Kapag `-1` ang `selectedShader`, tinatawag nito ang `ResetReplacementShader`.
+Sa bawat `Update`, inilalapat ng component ang `replacementShaders[selectedShader]` gamit ang `SetReplacementShader` kung valid ang index. Kapag `-1` ang `selectedShader`, `ResetReplacementShader` ang tinatawag.
 
-Sa laro tumatakbo ang lahat ng logic na ito. Mga field at isang walang lamang `TakeScreenshot()` lang ang nasa kopya ng class sa CCK.
+Nasa laro ang implementasyon ng lahat ng ito. Mga field at isang walang lamang `TakeScreenshot()` lang ang nasa kopya ng class sa CCK.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) at [CVR Pickup Object](cvr-pickup-object).
+Tingnan din ang [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) at [CVR Pickup Object](cvr-pickup-object).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRCameraHelper` sa `Assembly-CSharp.dll`.

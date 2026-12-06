@@ -1,25 +1,25 @@
 ---
 title: "CVR Content Placard"
-description: "يضيف إلى عالمك بطاقة داخل اللعبة تعرض شخصية افتراضية أو عنصرًا قابلًا للاستدعاء أو عالمًا أو مجموعة أو ملفًا شخصيًا بحسب معرّف GUID."
+description: "مكوّن للعوالم ينشئ داخل اللعبة بطاقة عرض لأفاتار أو عنصر قابل للاستدعاء أو عالم أو مجموعة أو ملف شخصي بحسب معرّف GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-يضع CVR Content Placard في عالمك بطاقة تعرض شخصية افتراضية أو عنصرًا قابلًا للاستدعاء أو عالمًا أو مجموعة أو ملفًا شخصيًا وتتيح للاعبين التفاعل مع المعروض. ضع `CVRContentPlacard` في المشهد، واختر نوع المحتوى والصق معرّف GUID. عند التشغيل، تنشئ اللعبة بطاقة العرض بوصفها كائنًا تابعًا لكائن GameObject هذا.
+يعرض مكوّن CVR Content Placard أفاتارًا أو عنصرًا قابلًا للاستدعاء أو عالمًا أو مجموعة أو ملفًا شخصيًا على بطاقة عرض داخل العالم، تتيح للاعبين التفاعل مع المحتوى المعروض. ولإعدادها، يُضاف `CVRContentPlacard` في المشهد ويُحدّد نوع المحتوى ويُلصق معرّف GUID، فتُنشئ اللعبة عند التشغيل بطاقة العرض الخاصة بها تحت GameObject الذي يحمل المكوّن.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-ظهر المكوّن في CCK 4.0.2 ليحلّ محلّ [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker) بعد توقّف دعمهما. ستجد في Inspector لكلٍّ منهما زرًا يحوّله إلى بطاقة عرض. البطاقة نفسها أصل من نوع Prefab في اللعبة. يحدّد كائن GameObject موضع البطاقة وما تعرضه، وتبيّن العلامة المرئية في المشهد المساحة التي تشغلها على هيئة إطار أرجواني أبعاده 1 x 1.5 وحدة ونقطة ارتكازه في منتصف الحافة السفلية.
+ظهر المكوّن في CCK 4.0.2 ليحلّ محلّ المكوّنين المهملين [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker)، وتضمّ لوحة Inspector لكلٍّ منهما زرًّا لتحويله إلى بطاقة عرض. والبطاقة نفسها أصل من نوع Prefab في اللعبة، إذ يقتصر دور GameObject على تحديد موضعها والمحتوى الذي تعرضه. أمّا العلامة المرئية في المشهد فتبيّن المساحة التي تشغلها البطاقة بإطار أرجواني أبعاده 1 x 1.5 وحدة، ونقطة ارتكازه في منتصف الحافة السفلية.
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `contentType` | `PlacardContentType` | `Avatar` | نوع المحتوى الذي يشير إليه `guid`. يظهر في Inspector باسم Content Type. |
 | `guid` | `string` | فارغة | معرّف GUID للمحتوى الذي تريد عرضه. يعرض Inspector خطأً إذا كانت القيمة غير صالحة كمعرّف GUID. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | القيمة | المعنى |
 |---|---|
@@ -29,9 +29,9 @@ sourceHash: "4b273a74650d"
 | `Group` | مجموعة |
 | `Profile` | ملف شخصي لمستخدم |
 
-## الدوال العامة
+## الدوال العامة [#public-methods]
 
-جميع هذه الدوال عامة في المكوّن، لذا يمكنك استدعاؤها من UnityEvents والنصوص البرمجية.
+يتيح المكوّن استدعاء جميع الدوال العامة الواردة في الجدول من أحداث UnityEvents ومن النصوص البرمجية.
 
 | الدالة | الوصف |
 |---|---|
@@ -45,20 +45,20 @@ sourceHash: "4b273a74650d"
 | `PrimaryAction()` | تنفّذ الإجراء الرئيسي للبطاقة كما لو أن اللاعب ضغط زرّها الرئيسي. |
 | `OpenDetails()` | تفتح عرض التفاصيل للمحتوى المعروض. |
 
-## السلوك
+## السلوك [#behaviour]
 
-في `Start`، تنشئ اللعبة نسخة من أصل بطاقة العرض من نوع Prefab وتجعلها تابعة لكائن GameObject، ثم تطبّق `contentType` و`guid`.
+عند `Start`، تنشئ اللعبة مثيلًا من أصل بطاقة العرض من نوع Prefab تحت GameObject الذي يحمل المكوّن، ثم تطبّق قيمتَي `contentType` و`guid` عليه.
 
-إذا كانت البطاقة لا تزال تجلب المحتوى السابق، تعيد `TrySetContent` القيمة `false` وتسجّل تحذيرًا، فاترك فاصلًا بين التغييرات المتتالية. إذا نجح تحليل معرّف GUID، تحوّله اللعبة إلى صيغة تستخدم الأحرف الصغيرة والواصلات قبل تخزينه.
+يُفضّل ترك فاصل بين تغييرات المحتوى المتتالية، لأن الدالة `TrySetContent` تعيد القيمة `false` وتسجّل تحذيرًا ما دامت البطاقة تجلب المحتوى السابق. وإذا نجح تحليل معرّف GUID، توحّد اللعبة صيغته قبل تخزينه باستخدام أحرف صغيرة وواصلات.
 
-إذا ظلّ كائن GameObject معطّلًا نحو 67 ثانية، تفرغ اللعبة البطاقة لتحرير بياناتها. وعندما تعيد تفعيله، تملؤها من النوع ومعرّف GUID المخزّنين.
+إذا ظلّ GameObject معطّلًا نحو 67 ثانية، تفرغ اللعبة بطاقة العرض لتحرير بياناتها، فإذا أُعيد تفعيله ملأتها مجددًا استنادًا إلى نوع المحتوى ومعرّف GUID المخزّنَين.
 
-تأتي الدوال في محرر CCK بتنفيذ صوري، ولا تعمل إلا داخل اللعبة.
+تقتصر دوال المكوّن في محرّر CCK على تنفيذ صوري، إذ لا تؤدّي وظائفها إلا داخل اللعبة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
+تشمل المكوّنات ذات الصلة [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) و[Spawnable Pickup Marker](spawnable-pickup-marker) و[CVR Portal Marker](cvr-portal-marker).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRContentPlacard` في `Assembly-CSharp.dll`، والنوع `ABI.CCK.Components.CCK_CVRContentPlacardEditor` في `Assembly-CSharp-Editor.dll`.
+تعريف النوع `ABI.CCK.Components.CVRContentPlacard` في تجميعة `Assembly-CSharp.dll`، وتعريف النوع `ABI.CCK.Components.CCK_CVRContentPlacardEditor` في تجميعة `Assembly-CSharp-Editor.dll`.

@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Material Property Updater"
-description: "يضبط خاصية مظلّل في أصل خامة مشتركة كي يسري التغيير على كل Renderer يستخدمها."
+description: "يكتب قيمة خاصية المظلّل في أصل الخامة المشتركة، فيسري التغيير على جميع مكوّنات Renderer التي تستخدمها."
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-يضبط هذا المكوّن خاصية واحدة من خصائص المظلّل في أصل الخامة المشتركة، فتصل القيمة الجديدة إلى كل Renderer يستخدم الأصل. يمكنك ضبط القيمة بحركة أو بإجراء Set Property في [CVR Interactable](cvr-interactable).
+يكتب مكوّن CVR Global Material Property Updater قيمة إحدى خصائص المظلّل مباشرةً في أصل الخامة، فيسري التغيير على جميع مكوّنات Renderer التي تشترك فيه. وتُضبط القيمة بحركة أو بإجراء Set Property في مكوّن [CVR Interactable](cvr-interactable).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -22,13 +22,13 @@ sourceHash: "aed41ab65de7"
 | `vector4ValueAnimatable` | `Vector4` | | قيمة `paramVector4` التي يمكنك تغييرها عبر حركة. |
 | `integerValueAnimatable` | `int` | | قيمة `paramInteger` التي يمكنك تغييرها عبر حركة. |
 
-خارج وضع تسجيل الحركة، تنسخ `OnValidate` القيمة الحالية للخاصية في الخامة إلى الحقل المقابل القابل للتحريك في المحرر. لذلك ترى في Inspector قيمة الخامة الحالية عند البدء.
+تبدأ لوحة Inspector بعرض القيمة الموجودة في الخامة نفسها، إذ تنسخ الدالة `OnValidate` قيمة الخاصية الحالية إلى الحقل المقابل القابل للتحريك في المحرّر ما دام وضع تسجيل الحركة غير نشط.
 
-:::tip[Finding the property name]
-افتح الشيفرة المصدرية للمظلّل أو حدّد أصله في Unity. في معظم المظلّلات تجد تعريفات الخصائص في الأعلى، داخل الكتلة `Properties`.
+:::tip[اسم الخاصية في المظلّل]
+يمكن معرفة اسم الخاصية من الشيفرة المصدرية للمظلّل أو بتحديد أصل المظلّل في Unity. وفي معظم المظلّلات ترد تعريفات الخصائص في أعلى الشيفرة، ضمن الكتلة `Properties`.
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | القيمة | دالة الضبط | ملاحظات |
 |---|---|---|
@@ -37,18 +37,18 @@ sourceHash: "aed41ab65de7"
 | `paramVector4` | `Material.SetVector` | يُستخدم للألوان أيضًا. |
 | `paramInteger` | `Material.SetInteger` | للخصائص الصحيحة فعلًا، أي من نوع `Integer` في المظلّل. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Start`، يُحدّد معرّف الخاصية وتُمرّر القيمة الحالية للخامة مرة واحدة. بعد ذلك، كلما حدّثت حركة المكوّن (`OnDidApplyAnimationProperties`)، تُكتب في الخامة قيمة الحقل القابل للتحريك المطابق لـ `propertyType`.
+يحدّد المكوّن معرّف الخاصية عند `Start` ويمرّر القيمة الحالية للخامة مرة واحدة. وبعد ذلك، كلما حدّثت حركة المكوّن (`OnDidApplyAnimationProperties`)، يكتب المكوّن في الخامة قيمة الحقل القابل للتحريك الذي يطابق `propertyType`.
 
-يستخدم إجراء Set Property في [CVR Interactable](cvr-interactable) إحدى خصائص الضبط التي لا تُحفظ بالتسلسل، وهي `intValue` و`floatValue` و`vector4Value` و`integerValue`. لا يؤثّر منها سوى ما يطابق `propertyType`. حقول `*Animatable` مخفية عن هذا الإجراء.
+يمرّ إجراء Set Property في مكوّن [CVR Interactable](cvr-interactable) عبر دوال ضبط الخصائص `intValue` أو `floatValue` أو `vector4Value` أو `integerValue`، وهي خصائص لا تخضع للتسلسل. ولا تؤثّر في الخامة سوى دالة الضبط المطابقة لـ `propertyType`، ولا تظهر حقول `*Animatable` ضمن خيارات الإجراء.
 
-تُكتب القيمة فقط إذا اختلفت عن آخر قيمة كُتبت. وتُقارن القيم العشرية عبر `Mathf.Approximately`. تُكتب القيمة في أصل الخامة `material` نفسه، لذا لا يتأثّر أي Renderer لديه مثيل مستقل من الخامة، كما يحدث عند الوصول إلى `Renderer.material`.
+لا يكتب المكوّن القيمة إلا إذا اختلفت عن آخر قيمة كتبها، ويستخدم `Mathf.Approximately` لمقارنة الأعداد ذات الفاصلة العائمة. ولأن الكتابة تتمّ في أصل الخامة `material` نفسه، يظلّ مكوّن Renderer الذي يستخدم مثيلًا مستقلًا خارج نطاق التغيير، كما في حالة الحصول على المثيل بالوصول إلى `Renderer.material`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Global Shader Updater](cvr-global-shader-updater) و[CVR Material Driver](cvr-material-driver) و[CVR Texture Property Parser](cvr-texture-property-parser).
+[CVR Global Shader Updater](cvr-global-shader-updater) و[CVR Material Driver](cvr-material-driver) و[CVR Texture Property Parser](cvr-texture-property-parser).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` في `Assembly-CSharp.dll`.
+يُعرَّف النوع `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` في `Assembly-CSharp.dll`.

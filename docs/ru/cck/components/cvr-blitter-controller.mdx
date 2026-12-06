@@ -1,32 +1,32 @@
 ---
 title: "CVR Blitter Controller"
-description: "Запускает несколько компонентов CVR Blitter в заданном вами порядке."
+description: "Запускает компоненты CVR Blitter в заданном порядке."
 source: "ABI.CCK.Components.CVRBlitterController (Assembly-CSharp.dll)"
 sourceHash: "00862896d278"
 ---
 
-Если несколько компонентов [CVR Blitter](cvr-blitter) зависят друг от друга, поручите их запуск CVR Blitter Controller. Он выполнит их в заданном порядке перед отрисовкой основной камеры.
+Если несколько компонентов [CVR Blitter](cvr-blitter) зависят друг от друга, CVR Blitter Controller берёт их запуск на себя, чтобы выполнить их в заданном порядке перед отрисовкой основной камеры.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Разрешено для аватаров, предметов и миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | Описание |
 |---------------|--------------------|-------------|
 | `cvrBlitters` | `List<CVRBlitter>` | Компоненты CVR Blitter в порядке выполнения. Пустые записи пропускаются. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-В `Awake` контроллер вызывает `SetupBlitterForExternalControl()` у каждого компонента из списка, после чего каждый компонент снимает свой обработчик `Camera.onPreRender`. Пока контроллер включён, он сам подписан на `Camera.onPreRender`. Для камеры `Camera.main` он вызывает `Execute` у каждого компонента в порядке списка.
+В `Awake` контроллер вызывает `SetupBlitterForExternalControl()` у каждого компонента из списка, чтобы тот отписался от `Camera.onPreRender`. Пока контроллер включён, он сам обрабатывает `Camera.onPreRender` и, если событие пришло от `Camera.main`, вызывает `Execute` у компонентов по порядку в списке.
 
-Если фильтр контента у зрителя блокирует камеры для этого контента, игра также удаляет этот компонент (правило `Removable.Cameras`).
+Если настройки фильтра контента у зрителя запрещают камеры в этом контенте, игра также удаляет компонент по правилу `Removable.Cameras`.
 
-Чтобы задать общий порядок выполнения для CVR Blitter и других компонентов отрисовки, например [CVR Material Data Provider](cvr-material-data-provider), используйте [CVR Render Controller](cvr-render-controller).
+Если порядок выполнения нужно задать и для CVR Blitter, и для других компонентов рендеринга, например [CVR Material Data Provider](cvr-material-data-provider), используйте [CVR Render Controller](cvr-render-controller).
 
-## См. также
+## См. также [#related]
 
-См. [CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) и [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater).
+[CVR Blitter](cvr-blitter), [CVR Render Controller](cvr-render-controller) и [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater)
 
-## Исходный код
+## Исходный код [#source]
 
 `ABI.CCK.Components.CVRBlitterController` в `Assembly-CSharp.dll`.

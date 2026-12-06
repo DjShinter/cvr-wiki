@@ -1,45 +1,45 @@
 ---
 title: "FPR Exclusion"
-description: "Styrer, hvilke knoglekæder du kan se i din egen førstepersonsvisning på Humanoid- og Generic-avatarer."
+description: "Bestemmer, hvilke knoglekæder der vises eller skjules, når spilleren ser sin egen Humanoid- eller Generic-avatar i førsteperson."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR skjuler hovedet på din avatar i førstepersonsvisningen. Med FPR Exclusion kan du selv vælge, hvilke knoglekæder der er synlige. Du kan for eksempel lade en hjelm eller håret være synligt eller skjule flere dele.
+ChilloutVR skjuler som udgangspunkt avatarens hoved i førstepersonsvisningen, men med FPR Exclusion kan du selv vælge, om den enkelte knoglekæde skal vises. Du kan for eksempel bevare visningen af en hjelm eller af håret eller vælge at skjule flere dele.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Tilladt på den lokale avatar" variant="success" />
 
-Komponenten påvirker kun din egen visning af den avatar, du bruger. Andre spillere ser altid hele din avatar.
+Komponenten påvirker kun førstepersonsvisningen af den avatar, du bruger, så alle andre spillere stadig ser hele avataren.
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `isShown` | `bool` | `true` | Viser (`true`) eller skjuler (`false`) kæden i førstepersonsvisningen. Feltet kan animeres. |
-| `target` | `Transform` | ingen | Knoglekædens rod. Omfatter alle underobjekter frem til den næste FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Bestemmer, hvordan kæden skjules. I Inspector hedder valgene Shrink (`true`, skalerer transformerne til nul) og Cut (`false`, skjuler meshens toppunkter). |
+| `isShown` | `bool` | `true` | Styrer, om knoglekæden vises (`true`) eller skjules (`false`) i førstepersonsvisningen. Værdien kan styres af en animation. |
+| `target` | `Transform` | ingen | Knoglen, hvor kæden begynder. Komponenten omfatter alle underobjekter frem til næste FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Angiver, hvordan knoglekæden skjules. I Inspector skalerer Shrink (`true`) transformerne til nul, mens Cut (`false`) skjuler meshets toppunkter. |
 
-Du kan have én FPR Exclusion pr. GameObject (`DisallowMultipleComponent`). Inspector viser, hvilke transformer komponenten påvirker, og tegner gizmoer for dem.
+Hvert GameObject kan have én FPR Exclusion (`DisallowMultipleComponent`). Inspector viser listen over berørte transformer og tegner gizmoer for dem.
 
-## Skjul hovedet automatisk
+## Automatisk skjulning af hovedet [#automatic-head-hiding]
 
-Spillet bruger selv FPR Exclusion til at skjule hovedet som standard. Når en gyldig Humanoid-avatar indlæses, tilføjer spillet komponenten, hvis hovedknoglen mangler den. Spillet sætter `target` til hovedet og bruger `isShown = false`. Tilføj din egen FPR Exclusion på hovedknoglen for at ændre standardindstillingen.
+Spillet skjuler som standard hovedet med FPR Exclusion. Hvis hovedknoglen på en gyldig Humanoid-avatar mangler komponenten, tilføjer spillet den ved indlæsning med hovedet som `target` og med `isShown = false`. Du kan ændre standarden ved at tilføje din egen FPR Exclusion på hovedknoglen.
 
-## Virkemåde
+## Virkemåde [#behaviour]
 
-Ved indlæsning tilføjer spillet den funktion, der skalerer transformerne eller skjuler toppunkterne. Spillet anvender kun starttilstanden én gang og kun, hvis `isShown` er `false`.
+Ved indlæsning tilføjer spillet den komponent, som står for at skalere transformerne eller skjule meshets toppunkter. Spillet anvender kun starttilstanden, hvis `isShown` er `false`, og gør det i så fald én gang.
 
-Du kan slå synligheden til og fra i Animator. Når en animation ændrer `isShown`, registrerer spillet ændringen gennem `OnDidApplyAnimationProperties` og opdaterer visningen. `UpdateExclusions()` anvender den aktuelle tilstand igen.
+Animator kan styre, om knoglekæden vises, uden at der skal skrives kode. Når en animation ændrer `isShown`, registrerer spillet ændringen via `OnDidApplyAnimationProperties` og opdaterer, hvad førstepersonsvisningen skjuler. Metoden `UpdateExclusions()` anvender den gældende tilstand på ny.
 
-## Det ældre navnemærke `[FPR]`
+## Det ældre navnemærke `[FPR]` [#legacy-fpr-name-tag]
 
-Den ældre metode virker stadig. Når spillet samler de Renderer-komponenter, der bruges til førstepersonsvisningen, springer det en Renderer over, hvis dens GameObject har `[FPR]` i navnet. Den bliver derfor aldrig påvirket af, at hovedet skjules.
+Navnemærket virker stadig. Når spillet samler de Renderer-komponenter, der bruges til førstepersonsvisningen, udelader det enhver Renderer på et GameObject med `[FPR]` i navnet. Spillet ændrer derfor aldrig den pågældende Renderer, når hovedet skjules.
 
-## Fejlfinding i spillet
+## Kontrol af førstepersonsvisningen i spillet [#debugging-in-game]
 
-Under First Person Render Debug i indstillingerne for Portable Camera finder du Display FPR Exclusions. Slå indstillingen til, og ret kameraet mod dig selv for at se din avatar, som den vises i førsteperson.
+Åbn indstillingerne for Portable Camera, og slå Display FPR Exclusions til under First Person Render Debug. Ret derefter kameraet mod dig selv for at se, hvordan din avatar renderes i førstepersonsvisningen.
 
-## Relaterede komponenter
+## Relaterede sider [#related]
 
-Sæt FPR Exclusion på knogler under en [CVR Avatar](cvr-avatar). Koden findes i `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` og `ABI_RC.Core.Player.AvatarClone` i `Assembly-CSharp.dll`.
+FPR Exclusion placeres på knogler under en [CVR Avatar](cvr-avatar). Implementeringen ligger i `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` og `ABI_RC.Core.Player.AvatarClone` i `Assembly-CSharp.dll`.

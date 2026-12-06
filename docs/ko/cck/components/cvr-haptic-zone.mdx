@@ -1,58 +1,58 @@
 ---
 title: "CVR Haptic Zone"
-description: "진입, 체류, 이탈 이벤트로 CVR Haptic Area Chest를 구동하는 트리거 영역입니다."
+description: "CVR Haptic Area Chest에 진입, 체류, 이탈 이벤트를 적용해 조끼를 진동시키는 트리거 영역입니다."
 tags: [cck, components, haptics, worlds]
 source: "ABI.CCK.Components.CVRHapticZone (Assembly-CSharp.dll)"
 sourceHash: "b269a88031cb"
 ---
 
-CVR Haptic Zone은 월드에 배치하는 상자형 또는 구형 트리거입니다. 플레이어의 [CVR Haptic Area Chest](cvr-haptic-area-chest)가 이 영역에 들어오거나, 안에 머물거나, 밖으로 나갈 때 조끼를 진동시킬 수 있습니다.
+CVR Haptic Zone은 월드에 배치하는 상자형 또는 구형 트리거로, 플레이어의 [CVR Haptic Area Chest](cvr-haptic-area-chest)가 영역에 들어오거나 안에 머물거나 밖으로 나갈 때 조끼를 진동시킵니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="월드에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
-### 모양
-
-| 이름 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `triggerForm` | `TriggerForm` | `Box` | `Box`(1) 또는 `Sphere`(2)입니다. |
-| `center` | `Vector3` | `(0, 0, 0)` | 로컬 좌표계에서의 트리거 중심입니다. |
-| `bounds` | `Vector3` | `(1, 1, 1)` | 상자의 크기입니다. 구에서는 `bounds.x`가 반지름입니다. |
-
-### 이벤트
+### 모양 [#shape]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |------|------|--------|------|
-| `enableOnEnter` | `bool` | `false` | 가슴 영역이 진입할 때 이벤트를 발생시킵니다. |
-| `onEnterIntensity` | `float` | `0.2` | 진입 시 가슴 지점 40개 모두에 적용할 값입니다. |
-| `enableOnStay` | `bool` | `false` | 가슴 영역이 안에 머무는 동안 이벤트를 발생시킵니다. |
-| `onStayIntensity` | `float` | `0.2` | 트리거 안에 있는 가슴 지점에 적용할 값입니다. |
-| `onStayTiming` | `TriggerTiming` | `continuous` | `once`(1), `continuous`(2), `random`(3) 중 하나입니다. |
-| `onStayChance` | `float` | `0.1` | `random`에서 물리 틱마다 체류 이벤트가 적용될 확률입니다(0~1). |
-| `enableOnExit` | `bool` | `false` | 가슴 영역이 밖으로 나갈 때 이벤트를 발생시킵니다. |
-| `onExitIntensity` | `float` | `0.2` | 이탈 시 가슴 지점 40개 모두에 적용할 값입니다. |
+| `triggerForm` | `TriggerForm` | `Box` | 트리거 모양으로 `Box`(1) 또는 `Sphere`(2)를 선택합니다. |
+| `center` | `Vector3` | `(0, 0, 0)` | 트리거 중심의 로컬 좌표 |
+| `bounds` | `Vector3` | `(1, 1, 1)` | 상자형 트리거의 크기를 지정하며, 구형 트리거에서는 `bounds.x`가 반지름이 됩니다. |
 
-### TriggerTiming
+### 이벤트 [#events]
+
+| 이름 | 타입 | 기본값 | 설명 |
+|------|------|--------|------|
+| `enableOnEnter` | `bool` | `false` | 켜면 가슴 영역이 트리거에 들어올 때 진입 이벤트가 발생합니다. |
+| `onEnterIntensity` | `float` | `0.2` | 진입할 때 햅틱 지점 40개 모두에 적용할 강도 |
+| `enableOnStay` | `bool` | `false` | 켜면 가슴 영역이 트리거 안에 머무를 때 체류 이벤트가 발생합니다. |
+| `onStayIntensity` | `float` | `0.2` | 트리거 안에 있는 햅틱 지점에 적용할 강도 |
+| `onStayTiming` | `TriggerTiming` | `continuous` | 체류 이벤트의 타이밍으로 `once`(1), `continuous`(2), `random`(3) 중 하나를 선택합니다. |
+| `onStayChance` | `float` | `0.1` | `random` 모드에서 매 물리 틱에 체류 이벤트가 적용될 확률(0~1) |
+| `enableOnExit` | `bool` | `false` | 켜면 가슴 영역이 트리거에서 나갈 때 이탈 이벤트가 발생합니다. |
+| `onExitIntensity` | `float` | `0.2` | 이탈할 때 햅틱 지점 40개 모두에 적용할 강도 |
+
+### TriggerTiming [#triggertiming]
 
 | 값 | 동작 |
 |----|------|
-| `once` | 가슴 영역이 진입하는 순간 모든 지점에 체류 강도를 한 번 적용합니다. |
-| `continuous` | 영역 안에 머무는 동안 물리 틱마다 체류 강도를 적용합니다. |
-| `random` | 해당 틱에서 뽑은 난수가 `onStayChance`보다 작을 때만 체류 강도를 적용합니다. |
+| `once` | 가슴 영역이 트리거에 들어올 때 모든 햅틱 지점에 체류 강도를 한 번 적용합니다. |
+| `continuous` | 가슴 영역이 트리거 안에 있는 동안 물리 틱마다 체류 강도를 적용합니다. |
+| `random` | 물리 틱마다 난수를 뽑아 `onStayChance`보다 작은 경우에만 체류 강도를 적용합니다. |
 
-물리 업데이트는 기본적으로 초당 50틱이며, 가슴 영역에서 각 지점의 값은 한 틱에 `0.05`씩 줄어듭니다. 연속 모드에서는 진동이 일정하게 유지되고, 한 번만 발생하는 이벤트의 진동은 서서히 잦아듭니다.
+물리 연산은 기본적으로 초당 50틱으로 진행되며, 틱마다 가슴 영역의 각 햅틱 지점에서 값이 `0.05`씩 줄어듭니다. 연속 모드에서는 강도를 계속 적용하므로 진동이 일정하게 유지되지만, 한 번만 발생하는 이벤트의 진동은 서서히 약해집니다.
 
-## 동작
+## 동작 [#behaviour]
 
-`Start`에서 GameObject에 콜라이더가 없으면 게임이 `center`와 `bounds`를 바탕으로 트리거 `BoxCollider` 또는 `SphereCollider`를 추가하고 런타임 전용 `collider` 필드에 저장합니다. 가슴 영역은 체류 여부를 판단할 때 이 필드에 저장된 콜라이더를 사용하므로 CVR Haptic Zone이 자체 콜라이더를 만들도록 두세요.
+`Start`에서 같은 게임 오브젝트에 콜라이더가 없으면 게임이 `center`와 `bounds`를 바탕으로 `BoxCollider` 또는 `SphereCollider`를 트리거로 추가하고 런타임 전용 `collider` 필드에 저장합니다. 가슴 영역은 체류 여부를 검사할 때 이 필드에 저장된 콜라이더를 사용하므로, 콜라이더는 CVR Haptic Zone이 생성하도록 둡니다.
 
-에디터에서는 영역을 노란색 상자형 또는 구형 와이어프레임 기즈모로 표시합니다.
+에디터에서는 트리거의 모양에 따라 노란색 와이어프레임 상자 또는 구를 기즈모로 표시합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Haptic Area Chest](cvr-haptic-area-chest)와 [CVR Pointer](cvr-pointer)를 참고하세요.
+[CVR Haptic Area Chest](cvr-haptic-area-chest)와 [CVR Pointer](cvr-pointer)도 함께 참고할 수 있습니다.
 
-## 소스
+## 소스 [#source]
 
-`ABI.CCK.Components.CVRHapticZone`은 `Assembly-CSharp.dll`에 있습니다.
+`ABI.CCK.Components.CVRHapticZone` 타입은 `Assembly-CSharp.dll`에 정의되어 있습니다.

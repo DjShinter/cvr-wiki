@@ -1,13 +1,13 @@
 ---
-title: "الحصول على اللاعبين في الجلسة"
-description: "استخدم PlayerAPI لمعرفة عدد اللاعبين أو الحصول على جميع اللاعبين أو اللاعبين البعيدين أو اللاعب المحلي أو أقرب لاعب."
+title: "البحث عن اللاعبين في الجلسة"
+description: "استخدام PlayerAPI لمعرفة عدد اللاعبين والوصول إلى جميع اللاعبين أو اللاعبين البعيدين أو اللاعب المحلي أو اللاعب الأقرب."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-يمنحك الاسم العمومي `PlayerAPI` كل ما تحتاج إليه للعثور على اللاعبين. تغطّي هذه المقتطفات الحالات الشائعة، وتجد قائمة الأعضاء الكاملة في صفحة [PlayerAPI](../api/player-api).
+يتيح الاسم العمومي `PlayerAPI` جميع عمليات البحث عن اللاعبين، وتبيّن هذه المقتطفات كيفية استخدامه في الحالات الشائعة. أما القائمة الكاملة لأعضائه فترد في صفحة [PlayerAPI](../api/player-api).
 
-## عدد اللاعبين
+## عدد اللاعبين [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## جميع اللاعبين
+## جميع اللاعبين [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## اللاعبون البعيدون
+## اللاعبون البعيدون [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## اللاعب المحلي
+## اللاعب المحلي [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## أقرب لاعب
+## اللاعب الأقرب [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

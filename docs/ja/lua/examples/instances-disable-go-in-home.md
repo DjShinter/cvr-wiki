@@ -1,11 +1,11 @@
 ---
-title: "ホームで GameObject を無効にする"
-description: "現在のインスタンスがプレイヤーのホームインスタンスなら、GameObject を無効にします。"
+title: "ホームインスタンスでの GameObject の無効化"
+description: "プレイヤーのホームインスタンスでのみ、指定した GameObject を無効にするスクリプトです。"
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-このスクリプトは、自分のホームインスタンスにいるときに GameObject を無効にします。コンポーネントの Bound Objects で、対象のオブジェクトを `TargetGameObject` としてバインドしてください。スクリプトの開始時に `InstancesAPI.IsHomeInstance` が真なら、そのオブジェクトを無効にします。
+ローカルプレイヤーのホームインスタンスで GameObject を無効にするスクリプトです。対象のオブジェクトを、コンポーネントの Bound Objects に `TargetGameObject` として登録します。スクリプトは起動時に `InstancesAPI.IsHomeInstance` を確認し、真なら登録したオブジェクトを無効にします。
 
 ```lua
 

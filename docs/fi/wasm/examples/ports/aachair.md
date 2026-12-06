@@ -1,21 +1,21 @@
 ---
 title: AAChair-sovitus
-description: Kamishiron VRChat Udonille tekemän AAChairin CVR WASM -sovitus käyttää CCK:n istuinta ja sovittaa istumakorkeuden avatarin pituuden mukaan.
+description: Kamishiron AAChairin CVR WASM -sovituksessa VRChat Udonin aseman korvaa CCK:n istuin. Sovitus laskee istuimen korkeuden avatarin pituudesta, kun alkuperäinen versio käyttää luiden sijainteja.
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/AAChair/AutoAdjustSeat.cs
 sourceHash: "292ecea62430"
 ---
 
-AAChair on VRChat-tuoli, joka säätää istuinkorkeuden avatarin jalan luiden sijainnin perusteella (jalkaterä, sääri ja reisi). CVR WASMissa ei ole VRChatin asemarajapintaa eikä pääsyä muiden avatarien luihin. Sovituksessa aseman tilalla on CCK:n `CVRSeat`, joka kytketään UnityEvent-tapahtumilla. Istumakorkeuden siirtymä lasketaan lineaarisesti paikallisen pelaajan metodista `Player.GetCurrentHeight()` saadun pituuden perusteella.
+VRChatissa AAChair-tuoli säätää istuinkorkeutensa avatarin jalkaterän, säären ja reiden luiden sijainnin perusteella. CVR WASMissa ei ole asemarajapintaa eikä pääsyä muiden pelaajien avatarien luihin, joten aseman korvaa CCK:n `CVRSeat`, joka kytketään skriptiin UnityEvent-tapahtumilla. Skripti laskee istuimen siirtymän lineaarisesti paikallisen pelaajan pituudesta, jonka se lukee metodilla `Player.GetCurrentHeight()`.
 
-## Alkuperäisen toiminta
+## Alkuperäisen toteutuksen toiminta [#what-the-original-does]
 
-1. Pelaaja napsauttaa tuolia, ja `Interact()` käynnistää kutsun `UseAttachedStation()`.
-2. `OnStationEntered` ottaa omistajuuden, lähettää kaikille viestin törmäyttimen poistamisesta käytöstä ja asettaa `Animator`-totuusarvon päälle.
-3. Istumisen aikana skripti etsii jokaisella `LateUpdate`-kutsulla pienimmän arvon `y` neljästä sääriluusta ja pienimmän arvon `z` neljästä jalkaterän luusta. Se laskee niistä istuimen siirtymän ja asettaa aseman istumispisteen.
-4. `[UdonSynced]` välittää siirtymän muille pelaajille, jotta istuimen sijainti näkyy heille samana.
+1. Kun pelaaja napsauttaa tuolia, `Interact()` kutsuu metodia `UseAttachedStation()`.
+2. `OnStationEntered` ottaa omistajuuden, lähettää kaikille viestin törmäyttimen poistamisesta käytöstä ja asettaa `Animator`-komponentin totuusarvoparametrin todeksi.
+3. Kun pelaaja istuu, skripti hakee jokaisella `LateUpdate`-kutsulla neljän sääriluun `y`-arvoista ja neljän jalkaterän luun `z`-arvoista pienimmät. Näiden arvojen perusteella skripti laskee istuimen siirtymän ja asettaa aseman istumispisteen.
+4. `[UdonSynced]` synkronoi siirtymän muille peliasiakkaille, jotta istuin näkyy kaikilla samassa kohdassa.
 
-## Sovituksen toteutus
+## Sovituksen toteutus [#port-strategy]
 
 | Alkuperäinen | Sovitus |
 | --- | --- |
@@ -25,13 +25,13 @@ AAChair on VRChat-tuoli, joka säätää istuinkorkeuden avatarin jalan luiden s
 | `[UdonSynced]` ja `RequestSerialization` | `BufferWriter` ja `BufferReader` sekä `Networking.SendMessage(..., Reliable)` |
 | Uudelleensynkronointi tapahtumassa `OnPlayerJoined` | WASMissa on samanniminen tapahtuma (tavallinen metodi) |
 
-## Kytkentä
+## Kytkentä [#wiring]
 
-1. Lisää `AutoAdjustSeat` tuolin juuriobjektiin.
-2. Lisää samaan GameObjectiin CCK:n `CVRSeat`. Kytke sen UnityEvent-tapahtuma **On Enter Seat** metodiin `AutoAdjustSeat.OnSitClicked` ja **On Exit Seat** metodiin `OnStandClicked`. `CVRSeat` kutsuu niitä vain istuvan tai nousevan pelaajan peliasiakkaalla. Tämä peliasiakas laskee siirtymän ja lähettää sen kaikille.
-3. Määritä `Animator` ja `enterPoint`-viite lapsiobjektin Transform-komponenttiin, jota istuin käyttää ankkuripisteenä.
-4. Aseta `referenceHeight` vastaamaan tavoittelemaasi istuvan avatarin pituutta. `verticalGain` määrää, kuinka paljon istuin laskee lyhyillä avatareilla.
+1. Lisää tuolin juuriobjektiin `AutoAdjustSeat`-komponentti.
+2. Lisää samaan GameObjectiin CCK:n `CVRSeat` ja kytke sen UnityEvent-tapahtuma **On Enter Seat** metodiin `AutoAdjustSeat.OnSitClicked` ja **On Exit Seat** metodiin `OnStandClicked`. `CVRSeat` kutsuu näitä metodeja vain sen pelaajan peliasiakkaalla, joka istuutuu tai nousee. Siksi juuri kyseinen peliasiakas laskee siirtymän ja lähettää sen kaikille.
+3. Aseta `Animator`-viite ja valitse kenttään `enterPoint` lapsiobjektin Transform-komponentti, jota istuin käyttää ankkurina.
+4. Aseta `referenceHeight` vastaamaan istuvan avatarin tavoitepituutta. `verticalGain` määrää, kuinka alas istuin laskee lyhyillä avatareilla.
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-Skripti on tiedostossa [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Istuinta ohjaava pelaaja lähettää nykyisen tilan uudelleen tapahtumassa `OnPlayerJoined`, jotta myöhemmin liittyvät pelaajat saavat saman tilan. `Networking.GetInstanceOwner()` ei nykyisessä koontiversiossa palauta todellista pelaajaa, joten jokainen peliasiakas valitsee ohjaajan itse. Ohjaaja on metodin `Player.GetAllPlayers()` palauttamasta listasta pienimmän verkkotunnisteen pelaaja, joka on kaikilla sama.
+Sovituksen lähdekoodi on tiedostossa [`examples/ports/AAChair/AutoAdjustSeat.cs`](/assets/examples/ports/AAChair/AutoAdjustSeat.cs). Istuinta ohjaava pelaaja lähettää istuimen senhetkisen tilan uudelleen tapahtumassa `OnPlayerJoined`, jotta istuin on samassa kohdassa myös myöhemmin liittyvillä pelaajilla. Koska `Networking.GetInstanceOwner()` ei pelin nykyisessä buildissa palauta todellista pelaajaa, kukin peliasiakas valitsee ohjaavan pelaajan itse. Kaikki päätyvät samaan pelaajaan valitsemalla metodin `Player.GetAllPlayers()` palauttamasta joukosta sen, jolla on pienin verkkotunniste.

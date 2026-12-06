@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "مؤشّر قديم لمشغّلات إعدادات الشخصية الافتراضية المتقدّمة، وهو صنف فرعي فارغ من CVR Pointer ومخفي من قائمة Add Component."
+description: "مؤشّر قديم لحيّز تشغيل إعدادات الأفاتار المتقدّمة، وهو صنف فرعي فارغ من CVR Pointer لا يظهر في قائمة Add Component."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-هذا مؤشّر قديم وصنف فرعي فارغ من [CVR Pointer](cvr-pointer). تظلّ مؤشّراتك الحالية تعمل، لكن المكوّن مخفي من قائمة Add Component. استخدم CVR Pointer مباشرةً في المحتوى الجديد.
+هذا المؤشّر القديم صنف فرعي فارغ من [CVR Pointer](cvr-pointer). وتظلّ المؤشّرات الموجودة في المحتوى تعمل رغم إخفاء المكوّن من قائمة Add Component، أما في المحتوى الجديد فيُفضّل استخدام CVR Pointer مباشرةً.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## السلوك
+## السلوك [#behaviour]
 
-يقتصر هذا الصنف في CCK واللعبة على الوراثة من `CVRPointer`.
+في CCK وفي اللعبة، يقتصر تعريف الصنف على الوراثة من `CVRPointer` كما يظهر في الشيفرة التالية.
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-تأتي كل الحقول وكل السلوك وقت التشغيل من [CVR Pointer](cvr-pointer). وتضيف نسخة CCK علامة مرئية (gizmo) في المحرر، على هيئة كرة صغيرة بلون سماوي نصف قطرها `0.015` تُرسم عند موضع المؤشّر.
+يرث المكوّن جميع حقوله وسلوكه وقت التشغيل من [CVR Pointer](cvr-pointer)، وكل ما تضيفه نسخة CCK هو علامة مرئية تظهر في المحرّر عند موضع المؤشّر على هيئة كرة سماوية صغيرة نصف قطرها `0.015`.
 
-:::note[Legacy]
-يخفي CCK هذا المكوّن من قائمة Add Component (`[AddComponentMenu("/")]`) من دون أن يَسِمه بأنه متوقّف الدعم، لذا تظلّ المؤشّرات الحالية تعمل. استخدم [CVR Pointer](cvr-pointer) في المحتوى الجديد.
+:::note[المؤشّرات القديمة]
+يخفي CCK هذا المكوّن من قائمة Add Component (`[AddComponentMenu("/")]`) من دون تصنيفه على أنه مهمل، ولذلك تبقى المؤشّرات الموجودة قيد العمل. وفي المحتوى الجديد يُستخدم مكوّن [CVR Pointer](cvr-pointer).
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pointer](cvr-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+المكوّنان ذوا الصلة هما [CVR Pointer](cvr-pointer) و[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` في `Assembly-CSharp.dll`.
+يَرِد النوع `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` في `Assembly-CSharp.dll`.

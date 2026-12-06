@@ -1,79 +1,79 @@
 ---
 title: "Gun Controller"
-description: "快速配置远程武器，包括弹匣、射击模式、粒子或射线命中检测、音效和 Animator 参数。"
+description: "快速配置远程武器的弹匣、射击模式、粒子或射线命中检测、音效及 Animator 参数。"
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Gun Controller 将粒子系统变成可联网同步的武器，供 [Combat System](combat-system) 使用。它记录弹匣弹量和备用弹药，控制射击模式，播放射击和换弹音效，还会写入 Animator 参数供枪械动画使用。实际伤害由粒子系统上的 [Damage](damage) 组件决定。
+Gun Controller 以粒子系统为基础，为 [Combat System](combat-system) 提供支持网络同步的武器。组件管理弹匣余量和备用弹药，按设定的模式射击、播放射击与换弹音效，并写入驱动枪械动画所需的 Animator 参数，实际伤害则由粒子系统上的 [Damage](damage) 组件造成。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |
-| `referenceID` | `string` | 新 GUID | 在 `Reset()` 中生成，用于在网络同步射击时识别这把枪。请勿修改。 |
-| `particleSystem` | `ParticleSystem` | 无 | 用来发射投射物的粒子系统。此项必填，留空时枪械不会工作。 |
-| `shootSounds` | `List<AudioClip>` | 空 | 每次射击时随机播放其中一个音效。 |
-| `reloadSounds` | `List<AudioClip>` | 空 | 开始换弹时随机播放其中一个音效。 |
-| `emptyShootSounds` | `List<AudioClip>` | 空 | 弹匣为空时尝试射击，会随机播放其中一个音效。 |
-| `magazineSize` | `int` | `1` | 每个弹匣的弹药数。 |
-| `ammoCapacity` | `int` | `10` | 备用弹药容量。 |
-| `firingMode` | `FiringMode` | `HalfAuto` | 见下文。 |
-| `firingRate` | `float` | `1` | 每秒发射的弹药数。两次射击至少间隔 `1 / firingRate` 秒。 |
-| `reloadTime` | `float` | `1` | 换弹所需的秒数。 |
-| `hitDetection` | `HitDetection` | `Particle` | 可选 `Particle`（0）或 `Raycast`（1），见下文。 |
-| `hitMask` | `LayerMask` | 第 0 层和第 8 层 | 射线检测可命中的层。 |
+| `referenceID` | `string` | 新 GUID | 由 `Reset()` 生成，供各客户端在同步射击事件时识别枪械。保留生成的值。 |
+| `particleSystem` | `ParticleSystem` | 无 | 用于发射投射物的粒子系统，Gun Controller 必须指定此项才能工作。 |
+| `shootSounds` | `List<AudioClip>` | 空 | 每次开火时从列表中随机选取一个音效播放。 |
+| `reloadSounds` | `List<AudioClip>` | 空 | 换弹开始时从列表中随机选取一个音效播放。 |
+| `emptyShootSounds` | `List<AudioClip>` | 空 | 弹匣已空时尝试开火，会从列表中随机选取一个音效播放。 |
+| `magazineSize` | `int` | `1` | 弹匣可装填的弹药数。 |
+| `ammoCapacity` | `int` | `10` | 可携带的备用弹药数。 |
+| `firingMode` | `FiringMode` | `HalfAuto` | 各模式的行为见下方「射击模式」。 |
+| `firingRate` | `float` | `1` | 每秒发射的弹药数，前后两次射击至少相隔 `1 / firingRate` 秒。 |
+| `reloadTime` | `float` | `1` | 换弹耗时，单位为秒。 |
+| `hitDetection` | `HitDetection` | `Particle` | 可选 `Particle`（0）或 `Raycast`（1），两者的区别见下方「命中检测」。 |
+| `hitMask` | `LayerMask` | 第 0 层和第 8 层 | 限定射线检测可命中的层。 |
 
-### 射击模式
+### 射击模式 [#firing-modes]
 
 | 值 | 调用 `ShootDown()` 时的行为 |
 | --- | --- |
-| `Single`（0） | 如果已过最短射击间隔，就发射一发并立即开始换弹。 |
-| `HalfAuto`（1） | 如果已过最短射击间隔，就发射一发。要再发射一发，重新调用 `ShootDown()`。 |
-| `FullAuto`（2） | 每隔 `1 / firingRate` 秒发射一发，直到调用 `ShootUp()` 或弹匣打空。 |
+| `Single`（0） | 若已达到最短射击间隔，则发射一发并立即开始换弹。 |
+| `HalfAuto`（1） | 若已达到最短射击间隔，则发射一发。下一发须再次调用 `ShootDown()`。 |
+| `FullAuto`（2） | 每隔 `1 / firingRate` 秒发射一发，直至调用 `ShootUp()` 或耗尽弹匣内的弹药。 |
 
-### 命中检测
+### 命中检测 [#hit-detection]
 
-使用 `Particle` 时，游戏会启用粒子系统的碰撞功能，把第 8 层加入碰撞层，并开启碰撞消息。粒子撞到玩家或带有 [Object Health](object-health) 的对象时会造成伤害。
+选择 `Particle` 后，游戏会启用粒子系统的碰撞功能和碰撞消息，并将第 8 层纳入碰撞检测范围。粒子与玩家或挂有 [Object Health](object-health) 的对象发生碰撞时便会造成伤害。
 
-使用 `Raycast` 时，每次射击都会从粒子系统的 Transform 向前发射一条射线，检测 `hitMask` 中的层。第 8 层始终会加入遮罩，触发器碰撞体会被忽略。射线命中玩家或带有 Object Health 的对象时，会在命中点造成伤害。粒子系统仍会发射粒子作为视觉效果，此时碰撞消息关闭。
+选择 `Raycast` 后，每次开火都沿粒子系统的 Transform 正前方发射射线，在 `hitMask` 指定的层中检测命中。层遮罩始终包含第 8 层，检测时会忽略触发器碰撞体。射线击中玩家或挂有 Object Health 的对象时，会在命中点造成伤害。粒子仍会发射，但只提供视觉效果，碰撞消息保持关闭。
 
-两种模式下都由枪械接管粒子发射。粒子系统自身的 Rate over Time、Rate over Distance 和 Bursts 都会关闭，只有枪械开火时才会发射粒子。
+两种模式都由 Gun Controller 控制粒子发射，粒子系统自身的 Rate over Time、Rate over Distance 和 Bursts 均会停用，因此只有开火时才会发射粒子。
 
-## 方法
+## 方法 [#methods]
 
-你可以从 [CVR Interactable](cvr-interactable)、可拾取对象的输入事件或任意 UnityEvent 调用这些方法。
+这些方法可由 [CVR Interactable](cvr-interactable)、可拾取对象的输入事件或任意 UnityEvent 调用。
 
 | 方法 | 说明 |
 | --- | --- |
-| `Shoot()` | 立即发射一发，无视射击模式和射击间隔，照常消耗弹药。 |
-| `ShootDown()` | 按下扳机，按 `firingMode` 开始射击。在 VR 中，弹匣为空时也会开始换弹。 |
-| `ShootUp()` | 松开扳机，停止全自动射击。 |
-| `Reload()` | 开始换弹。从备用弹药中取出最多 `magazineSize - current` 发补入弹匣，耗时 `reloadTime`。开火会中断正在进行的换弹。 |
-| `GrantMagazineAmmo(int)` | 向弹匣补充弹药，上限为 `magazineSize`。 |
-| `GrantReserveAmmo(int)` | 补充备用弹药，上限为 `ammoCapacity`。 |
+| `Shoot()` | 立即发射一发，不受射击模式和最短射击间隔限制，弹药照常消耗。 |
+| `ShootDown()` | 对应按下扳机，按 `firingMode` 指定的模式开始射击。在 VR 中，若弹匣已空，按下扳机也会启动换弹。 |
+| `ShootUp()` | 对应松开扳机，结束全自动射击。 |
+| `Reload()` | 开始换弹，最多可补充 `magazineSize - current` 发，弹药在 `reloadTime` 后从备用弹药转入弹匣。期间若成功开火，便取消本次换弹。 |
+| `GrantMagazineAmmo(int)` | 为弹匣补充弹药，补充后不超过 `magazineSize`。 |
+| `GrantReserveAmmo(int)` | 增加备用弹药，补充后不超过 `ammoCapacity`。 |
 
-弹匣为空且没有在换弹时，尝试射击会播放一个空仓音效并设置 `dryFire`。射击、空仓击发和换弹都会通过网络广播，其他玩家也能看到对应的动作并听到音效。
+弹匣已空且未在换弹时，尝试开火会播放一个空仓击发音效，并设置 `dryFire`。游戏会通过网络广播射击、空仓击发和换弹事件，让其他玩家也能看到相应效果并听到音效。
 
-## Animator 参数
+## Animator 参数 [#animator-parameters]
 
-如果 Gun Controller 所在的 GameObject 上有一个配置了控制器的 `Animator`，游戏就会向它写入以下参数。名称区分大小写。
+Gun Controller 所在的游戏对象如果挂有配置了 Animator 控制器的 `Animator`，游戏就会向该组件写入下列参数。参数名区分大小写。
 
 | 参数 | 类型 | 值 |
 | --- | --- | --- |
-| `clipAmmoMax` | `int` | 弹匣容量，只在启动时设置一次。 |
-| `clipAmmo` | `int` | 弹匣中的弹药数。 |
-| `reserveAmmoMax` | `int` | 备用弹药容量，只在启动时设置一次。 |
-| `reserveAmmo` | `int` | 剩余的备用弹药数。 |
-| `reloading` | `bool` | 换弹期间为 `true`。 |
-| `fire` | `bool` | 每次射击时设为 `true`。 |
-| `dryFire` | `bool` | 没有弹药时尝试射击会设为 `true`。 |
+| `clipAmmoMax` | `int` | 弹匣容量，仅在启动时写入一次。 |
+| `clipAmmo` | `int` | 弹匣内剩余的弹药数。 |
+| `reserveAmmoMax` | `int` | 备用弹药容量，仅在启动时写入一次。 |
+| `reserveAmmo` | `int` | 当前的备用弹药数。 |
+| `reloading` | `bool` | 正在换弹时为 `true`。 |
+| `fire` | `bool` | 每发射一发就设为 `true`。 |
+| `dryFire` | `bool` | 弹药耗尽后尝试开火时设为 `true`。 |
 
-游戏会将 `fire` 和 `dryFire` 设为 `true`，但不会将它们恢复为 `false`。把它们设为 Trigger 参数，或在 Animator 中自行重置，否则这些参数首次置位后会一直保持 `true`。
+游戏会将 `fire` 和 `dryFire` 设为 `true`，但不会自动改回 `false`。将它们设为 Trigger 参数，或在 Animator 中自行重置，否则它们在首次触发后会一直保持 `true`。
 
-## 相关内容
+## 相关内容 [#related]
 
-如果你只需要每个粒子发出一条伤害射线，用不到弹药和射击逻辑，可以用更简单的 [CVR Damage Raycaster](cvr-damage-raycaster)。组件类型为 `ABI.CCK.Components.GunController`，位于 `Assembly-CSharp.dll` 中。
+如果只需让每个粒子发射一条伤害射线，无须管理弹药或射击逻辑，可使用更简单的 [CVR Damage Raycaster](cvr-damage-raycaster)。Gun Controller 的对应类型 `ABI.CCK.Components.GunController` 定义在 `Assembly-CSharp.dll` 中。

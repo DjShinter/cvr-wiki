@@ -1,82 +1,82 @@
 ---
 title: "Combat System"
-description: "Komponent świata, który daje lokalnemu graczowi punkty zdrowia, pancerz i tarczę w trybach PvP i PvE oraz obsługuje regenerację, odradzanie, liczby obrażeń i zdarzenia walki."
+description: "Komponent świata, który zapewnia lokalnemu graczowi zdrowie, pancerz i tarczę w trybach PvP i PvE oraz obsługuje regenerację, odradzanie, liczby obrażeń i zdarzenia związane z walką."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-Dodaj do świata jeden komponent Combat System, jeśli chcesz, żeby gracze mieli punkty zdrowia, pancerz i tarczę. Komponent obsługuje regenerację, odradzanie, wyświetlanie liczb obrażeń i zdarzenia walki. Współpracuje z [Damage](damage) i [Game Instance Controller](game-instance-controller).
+Aby gracze w świecie mieli punkty zdrowia, pancerz i tarczę, dodaj do niego jeden komponent Combat System. Obsługuje on regenerację, odradzanie, wyświetlanie liczb obrażeń i zdarzenia związane z walką, współpracując z komponentami [Damage](damage) i [Game Instance Controller](game-instance-controller).
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-## Zdrowie, pancerz i tarcza
+## Zdrowie, pancerz i tarcza [#health-armor-and-shield]
 
-`CombatSystem` dziedziczy po klasie `Health` (`ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`), z której korzysta także [Object Health](object-health). Wszystkie pola w tabeli pochodzą z tej klasy.
+`CombatSystem` i [Object Health](object-health) dziedziczą po tej samej klasie bazowej `Health` (`ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`). Wszystkie pola w tabeli pochodzą z tej klasy.
 
-| Pole | Domyślnie | Opis |
+| Pole | Wartość domyślna | Opis |
 |------|-----------|------|
-| `referenceID` | GUID przy `Reset()` | Identyfikator tylko do odczytu. Zostaw go bez zmian. Podczas działania gra zastępuje go identyfikatorem lokalnego gracza. |
-| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Punkty zdrowia na początku rozgrywki lub rundy oraz ich maksymalna liczba. |
-| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Czas w sekundach do rozpoczęcia regeneracji, liczba odzyskiwanych punktów zdrowia na sekundę i wartość, przy której regeneracja się kończy. |
-| `armorBaseAmount` / `armorMaxAmount` | `0` | Początkowa i maksymalna wartość pancerza. |
-| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Działają jak pola regeneracji zdrowia, ale dotyczą pancerza. |
-| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Początkowa i maksymalna wartość tarczy. |
-| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Działają jak pola regeneracji zdrowia, ale dotyczą tarczy. |
+| `referenceID` | GUID generowany przez `Reset()` | Identyfikator tylko do odczytu. Pozostaw go bez zmian, ponieważ w grze zastępuje go identyfikator lokalnego gracza. |
+| `healthBaseAmount` / `healthMaxAmount` | `100` / `100` | Liczba punktów zdrowia na początku rozgrywki lub rundy i maksymalna liczba tych punktów. |
+| `healthRegenerationDelay` / `Rate` / `Cap` | `0` | Opóźnienie rozpoczęcia regeneracji w sekundach, liczba punktów zdrowia odzyskiwanych na sekundę oraz próg, po którego osiągnięciu regeneracja ustaje. |
+| `armorBaseAmount` / `armorMaxAmount` | `0` | Wartość początkowa i limit pancerza. |
+| `armorRegenerationDelay` / `Rate` / `Cap` | `0` | Opóźnienie, tempo i próg zakończenia regeneracji pancerza, na tych samych zasadach co w przypadku zdrowia. |
+| `shieldBaseAmount` / `shieldMaxAmount` | `0` | Wartość początkowa i limit tarczy. |
+| `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Opóźnienie, tempo i próg zakończenia regeneracji tarczy, na tych samych zasadach co w przypadku zdrowia. |
 
-Regeneracja zaczyna się po upływie `delay` sekund od ostatnich obrażeń. Działa tylko wtedy, gdy gracz nie jest powalony, a tempo regeneracji jest różne od zera.
+Regeneracja rozpoczyna się po upływie `delay` sekund od otrzymania ostatnich obrażeń i działa tylko wtedy, gdy gracz nie jest powalony, a tempo regeneracji jest różne od zera.
 
-## Liczby obrażeń
+## Liczby obrażeń [#damage-numbers]
 
-Te pola znajdziesz pod nagłówkiem `UI`, który dodano do `Health` w CCK 4.0.2.
+Pola widnieją pod nagłówkiem `UI`, który pojawił się w klasie `Health` w wersji CCK 4.0.2.
 
-| Pole | Typ | Domyślnie | Opis |
+| Pole | Typ | Wartość domyślna | Opis |
 |------|-----|-----------|------|
-| `enableDamageNumbers` | `bool` | `false` | Przy zadaniu obrażeń wyświetla unoszącą się liczbę w miejscu trafienia. |
-| `customDamageNumbers` | `bool` | `false` | Tworzy osobny system cząsteczek dla liczb obrażeń tego komponentu, dzięki czemu może on używać własnego arkusza cyfr i kolorów. |
-| `damageNumberSheet` | `Texture2D` | brak | Arkusz cyfr przekazywany do materiału cząsteczek jako `_DamageNumberSheet`. Przykładowe arkusze znajdziesz w `Assets/CVR.CCK/Assets/Textures/` (`numbers.png`, `numbers_alternative.png`). |
-| `damageColor` | `Color` | czerwony | Przekazywany jako `_DamageColor`. |
-| `healingColor` | `Color` | zielony | Przekazywany jako `_HealingColor`. |
+| `enableDamageNumbers` | `bool` | `false` | Po każdym zadaniu obrażeń wyświetla ich wartość jako liczbę unoszącą się w miejscu trafienia. |
+| `customDamageNumbers` | `bool` | `false` | Tworzy osobny system cząstek do wyświetlania liczb obrażeń, dzięki czemu komponent może korzystać z własnego arkusza cyfr i własnych kolorów. |
+| `damageNumberSheet` | `Texture2D` | brak | Arkusz cyfr, który gra przekazuje do materiału systemu cząstek jako `_DamageNumberSheet`. CCK zawiera przykładowe arkusze w `Assets/CVR.CCK/Assets/Textures/` (`numbers.png` i `numbers_alternative.png`). |
+| `damageColor` | `Color` | czerwony | Kolor obrażeń przekazywany jako `_DamageColor`. |
+| `healingColor` | `Color` | zielony | Kolor leczenia przekazywany jako `_HealingColor`. |
 
-Gra używa arkusza i obu kolorów tylko wtedy, gdy włączysz `customDamageNumbers`.
+Gra korzysta z arkusza cyfr i obu kolorów wyłącznie po włączeniu `customDamageNumbers`.
 
-## Ustawienia ogólne i odradzanie
+## Ustawienia ogólne i odradzanie [#general-and-respawn]
 
-| Pole | Typ | Domyślnie | Opis |
+| Pole | Typ | Wartość domyślna | Opis |
 |------|-----|-----------|------|
-| `friendlyFire` | `bool` | `false` | Pozwala graczom zadawać obrażenia członkom własnej drużyny. |
-| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Określa, co się dzieje po powaleniu gracza. Możliwe wartości znajdziesz niżej. |
-| `respawnPoint` | `Transform` | brak | Punkt docelowy dla `RespawnOnPoint`. |
-| `respawnTime` | `float` | `10` | Czas od powalenia do odrodzenia gracza w sekundach. Wartość ujemna wyłącza automatyczne odradzanie. |
+| `friendlyFire` | `bool` | `false` | Zezwala na zadawanie obrażeń graczom z tej samej drużyny. |
+| `respawnBehavior` | `RespawnBehavior` | `RespawnOnWorld` | Sposób obsługi powalonego gracza. Dostępne tryby opisano poniżej. |
+| `respawnPoint` | `Transform` | brak | Punkt, w którym gra odradza gracza w trybie `RespawnOnPoint`. |
+| `respawnTime` | `float` | `10` | Czas oczekiwania na odrodzenie, liczony w sekundach od powalenia gracza. Wartość ujemna wyłącza automatyczne odradzanie. |
 
-`RespawnBehavior` ma cztery wartości:
+Typ `RespawnBehavior` obejmuje cztery tryby.
 
 | Wartość | Działanie |
 |---------|-----------|
-| `RespawnOnWorld` (0) | Gracz odradza się w punkcie startowym komponentu [CVR World](cvr-world). |
-| `RespawnOnPoint` (1) | Przenosi gracza do `respawnPoint`. |
-| `RespawnInPlace` (2) | Gracz odzyskuje przytomność w miejscu, w którym został powalony. |
-| `None` (3) | Wyłącza automatyczne odradzanie. Wywołaj `RespawnIfNecessary()` samodzielnie. |
+| `RespawnOnWorld` (0) | Gra odradza gracza w punkcie pojawiania się zdefiniowanym w komponencie [CVR World](cvr-world). |
+| `RespawnOnPoint` (1) | Gra teleportuje gracza do punktu `respawnPoint`. |
+| `RespawnInPlace` (2) | Gra przywraca gracza do życia w miejscu powalenia. |
+| `None` (3) | Gra nie odradza gracza automatycznie. Wywołaj metodę `RespawnIfNecessary()`. |
 
-Powalony gracz upuszcza trzymane przedmioty i do odrodzenia nie może się ruszać ani korzystać z obiektów interaktywnych.
+Po powaleniu gracz upuszcza wszystko, co trzyma, a do chwili odrodzenia nie może się poruszać ani korzystać z obiektów interaktywnych.
 
-## Zdarzenia
+## Zdarzenia [#events]
 
-| Zdarzenie | Kiedy występuje |
+| Zdarzenie | Warunek wywołania |
 |-----------|-----------------|
-| `playerDownEvent` | Zdrowie lokalnego gracza spada do zera. |
-| `playerHitEvent` | Komponent [Damage](damage) trafia lokalnego gracza. |
-| `playerRespawnEvent` | Gracz odradza się po powaleniu. |
-| `playerRevitalizeEvent` | Gracz odzyskuje punkty zdrowia z innego źródła niż regeneracja. |
-| `playerDownedEvent` (PVP) | Inny gracz sprowadza zdrowie lokalnego gracza do zera. |
-| `downedAnotherPlayerEvent` (PVP) | Lokalny gracz sprowadza zdrowie innego gracza do zera. |
-| `playerGotHitEvent` (PVP) | Komponent Damage innego gracza trafia lokalnego gracza. |
-| `hitAnotherPlayerEvent` (PVP) | Lokalny gracz trafia innego gracza za pomocą komponentu Damage. |
+| `playerDownEvent` | Liczba punktów zdrowia lokalnego gracza spada do zera. |
+| `playerHitEvent` | Trafienie lokalnego gracza zostało zarejestrowane przez komponent [Damage](damage). |
+| `playerRespawnEvent` | Powalony gracz odradza się. |
+| `playerRevitalizeEvent` | Gracz odzyskuje punkty zdrowia poza mechanizmem regeneracji. |
+| `playerDownedEvent` (PVP) | Obrażenia zadane przez innego gracza obniżają zdrowie lokalnego gracza do zera. |
+| `downedAnotherPlayerEvent` (PVP) | Obrażenia zadane przez lokalnego gracza obniżają zdrowie innego gracza do zera. |
+| `playerGotHitEvent` (PVP) | Lokalny gracz otrzymuje trafienie z komponentu Damage innego gracza. |
+| `hitAnotherPlayerEvent` (PVP) | Lokalny gracz trafia innego gracza za pośrednictwem komponentu Damage. |
 
-Klasa bazowa ma też `damageReceivedEvent`. Inspector go nie pokazuje, ale gra nadal go filtruje. Przy wczytywaniu świata gra przepuszcza wszystkie te zdarzenia przez swój filtr, tak jak każde serializowane zdarzenie UnityEvent.
+Klasa bazowa zawiera również zdarzenie `damageReceivedEvent`, które gra filtruje mimo ukrycia go w panelu Inspector. Podczas wczytywania świata gra stosuje filtr zdarzeń do wszystkich wymienionych zdarzeń, tak samo jak do pozostałych serializowanych zdarzeń UnityEvent.
 
-## Globalne parametry shaderów
+## Globalne parametry shaderów [#shader-globals]
 
-Gra ustawia te wartości co klatkę:
+Gra ustawia wartości poniższych parametrów w każdej klatce.
 
 | Parametr globalny | Wartość |
 |-------------------|---------|
@@ -84,18 +84,18 @@ Gra ustawia te wartości co klatkę:
 | `_CVRCombatSystemArmor`  | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## Uwagi
+## Uwagi [#notes]
 
-Tylko jeden komponent Combat System może działać naraz, ponieważ gra ustawia statyczną składową `CombatSystem.Instance` w `Start`.
+W danej chwili działa tylko jeden komponent Combat System, ponieważ gra przypisuje go do statycznej składowej `CombatSystem.Instance` w metodzie `Start`.
 
-Klasa `Health` po stronie gry ma także pole `controlMode` (`Local` lub `Server`). Regeneracja i obrażenia rozłożone w czasie działają tylko w trybie `Local`. CCK nie serializuje tego pola.
+W grze klasa `Health` zawiera dodatkowo pole `controlMode` z trybami `Local` i `Server`. Gra nalicza regenerację i obrażenia w czasie tylko w trybie `Local`, a CCK nie serializuje pola sterującego tym wyborem.
 
-Metoda `RespawnIfNecessary()` jest publiczna, więc możesz ją wywołać, żeby wymusić odrodzenie powalonego gracza.
+Publiczna metoda `RespawnIfNecessary()` pozwala wymusić odrodzenie powalonego gracza.
 
-## Zobacz też
+## Powiązane strony [#related]
 
-Zobacz [Damage](damage), [Object Health](object-health) i [Game Instance Controller](game-instance-controller).
+[Damage](damage), [Object Health](object-health) i [Game Instance Controller](game-instance-controller).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CombatSystem` i `ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`.
+Typy `ABI.CCK.Components.CombatSystem` i `ABI.CCK.Scripts.Health` w `Assembly-CSharp.dll`.

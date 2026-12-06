@@ -1,14 +1,14 @@
 ---
 title: Verdensinnstillinger
-description: "Med CVR.WorldSettings kan et verdensskript skjule rekvisitter eller andre spillere for den lokale brukeren."
+description: "CVR.WorldSettings lar verdensskript skjule propper eller andre spillere på den lokale spillerens klient."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
 sourceHash: "afa8fe9db9c4"
 ---
 
-Med `CVR.WorldSettings` kan et verdensskript skjule rekvisitter eller andre spillere for den lokale brukeren, for eksempel under en sekvens som styres av skriptet. To metoder fungerer, `SetPropVisibility(bool)` og `SetPlayerVisibility(bool)`. Begge endrer hva den lokale brukeren kan se og gjøre. Metodene har bare bindinger i verdensskript. I rekvisitt- og avatarskript går kallene til stubber som ikke gjør noe.
+Et verdensskript kan bruke `CVR.WorldSettings` til å skjule propper eller andre spillere for den lokale spilleren, for eksempel under en sekvens som skriptet styrer. Begge de virksomme metodene, `SetPropVisibility(bool)` og `SetPlayerVisibility(bool)`, påvirker hva den lokale spilleren ser og kan gjøre. Bare verdensskript har bindinger til dem, så i prop- og avatarskript går kallene til stubber uten virkning.
 
-## Deklarasjon
+## Deklarasjon [#shape]
 
 ```csharp
 namespace CVR
@@ -21,50 +21,50 @@ namespace CVR
 }
 ```
 
-Stubben inneholder også `SetPropUsability`, `SetPenVisibility` og `SetPenUsability`. De er kommentert ut og mangler vertsbindinger, så du kan ikke kalle dem.
+I stubben står også `SetPropUsability`, `SetPenVisibility` og `SetPenUsability`, men metodene er kommentert ut og har ingen vertsbindinger. De kan derfor ikke kalles.
 
-## Vertsbindinger
+## Vertsbindinger [#host-bindings]
 
-| Import (modulen `CVR`) | Eier | Tilgangsområde | Kall i spillet |
+| Import fra modulen `CVR` | Eier | Tilgangsområde | Kall i spillet |
 | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
 
-`BindingManager.BindWorld` registrerer `WorldSettingsBindings`, mens `BindProp` hopper over dem. Dermed får bare verdensskript disse bindingene. Se [API-referansen](index.md#world-linker-versus-prop-linker).
+`BindingManager.BindWorld` registrerer `WorldSettingsBindings`, mens `BindProp` utelater dem. Det er derfor bare verdensskript som kan bruke metodene. Se [API-referansen](index.md#world-linker-versus-prop-linker).
 
-## Synlighet for rekvisitter
+## Synlighet for propper [#prop-visibility]
 
 ```csharp
 WorldSettings.SetPropVisibility(false);   // hide props, block spawning
 WorldSettings.SetPropVisibility(true);    // restore
 ```
 
-Ifølge dokumentasjonen til stubben kan den lokale brukeren verken sette ut rekvisitter eller se rekvisitter som andre har satt ut, så lenge synligheten er slått av. Rekvisitter som allerede er satt ut, deaktiveres, men forblir lastet inn. Nedlasting og instansiering av rekvisitter settes på pause.
+Ifølge dokumentasjonen i stubben kan den lokale spilleren verken sette ut propper eller se dem andre har satt ut så lenge synligheten er slått av. Spillet deaktiverer propper som allerede er satt ut, uten å laste dem ut, og setter nedlasting og instansiering av propper på pause.
 
-Innstillingen gjelder lokalt på hver klient. Verdensskriptet kjører på alle klienter, så hvis du kaller metoden uten en betingelse, gjelder innstillingen for alle i instansen, hver på sin egen maskin.
+Innstillingen gjelder bare på klienten der kallet skjer. Siden verdensskriptet kjører på alle klienter, får alle i instansen likevel innstillingen på sin egen maskin hvis du kaller metoden uten vilkår.
 
-## Synlighet for spillere
+## Synlighet for spillere [#player-visibility]
 
 ```csharp
 WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
 ```
 
-Ifølge dokumentasjonen til stubben kan den lokale brukeren verken se andre spillere eller bruke talechat mens synligheten er slått av. Andre spillere kan fortsatt se den lokale brukeren. Rekvisitter og penner påvirkes ikke.
+Ifølge dokumentasjonen i stubben kan den lokale spilleren verken se andre spillere eller bruke talechat mens synligheten er slått av. De andre spillerne kan fortsatt se den lokale spilleren, og innstillingen påvirker ikke propper eller penner.
 
-## Merknader
+## Merknader [#notes]
 
-Ingen av innstillingene har en lesemetode eller en hendelse som varsler om endringer, så hold oversikt over verdiene du setter, i dine egne felt.
+Innstillingene har verken lesemetoder eller endringshendelser. Bruk derfor egne felt til å holde rede på verdiene du setter.
 
-`WorldLoader` gjør både rekvisitter og spillere synlige igjen når verdenen lastes ut. Dermed følger ingen av innstillingene med til neste verden. I din verden gjelder innstillingen til du endrer den, så husk å sette synligheten tilbake til `true` når sekvensen er over.
+Når verdenen lastes ut, gjør `WorldLoader` både propper og spillere synlige igjen, slik at innstillingene ikke følger med til neste verden. Så lenge verdenen er lastet inn, gjelder verdiene til du endrer dem. Sett derfor synligheten tilbake til `true` når den skriptstyrte sekvensen er over.
 
-## Kilde
+## Kilde [#source]
 
 | Type | Rolle |
 | --- | --- |
-| `CVR.WorldSettings` | C#-API-et og de utkommenterte metodene. |
-| `WasmScripting.WorldSettingsBindings` | Vertsbinding i CCK. |
-| `WorldSettingsBindings` | Vertsbinding i spillet. |
+| `CVR.WorldSettings` | C#-API-et, inkludert metodene som er kommentert ut. |
+| `WasmScripting.WorldSettingsBindings` | CCKs vertsbindinger. |
+| `WorldSettingsBindings` | Spillets vertsbindinger. |
 
-## Relatert
+## Relaterte sider [#related]
 
 Se [Vertsfunksjoner i CVR](cvr-bindings.md) og [Tillatelser](../permissions.md).

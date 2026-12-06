@@ -1,23 +1,23 @@
 ---
-title: Esimerkit
-description: Kuusi toisiaan täydentävää WASM-esimerkkiä lokituksesta tilan synkronointiin verkossa, kontekstikohtaisia esimerkkejä avatareille, esineille ja maailmoille sekä UdonSharp-sovituksia.
+title: WASM-esimerkit
+description: Kuusi toisiaan täydentävää WASM-esimerkkiä lokituksesta verkkosynkronointiin, omat esimerkit avatareille, propeille ja maailmoille sekä UdonSharp-sovituksia.
 tags: [wasm, examples]
 sourceHash: "dd08f47778bc"
 ---
 
-Näissä kuudessa itsenäisessä esimerkissä näet, miten tavallisimmat CVR WASM -skriptit toimivat yksinkertaisesta lokituksesta tilan synkronointiin verkossa. Voit tutustua myös avatarien, esineiden ja maailmojen kontekstikohtaisiin esimerkkeihin sekä [UdonSharp-sovituksiin](/wasm/examples/ports/), jos siirrät sisältöä VRChatista. Kaikki esimerkit on tehty CCK-versiolle 4.0.3-Preview.2-WASM.
+Kuusi itsenäistä esimerkkiskriptiä havainnollistaa CVR WASM -skriptauksen tavallisimpia toteutustapoja yksinkertaisesta lokituksesta jaetun tilan synkronointiin verkossa. Lisäksi sivustolla on omat esimerkit avatareille, propeille ja maailmoille sekä [UdonSharp-sovituksia](/wasm/examples/ports/) VRChatista siirtyville sisällöntuottajille. Kaikki esimerkit on tehty CCK-versiolle 4.0.3-Preview.2-WASM.
 
-## Käyttöönotto
+## Käyttöönotto [#how-to-use]
 
-1. Lisää `CCKWasmProjectDescriptor` sisältöjuureen (maailman tai esineen juuriobjektiin) Unity-projektissa, johon olet tuonut paketin `CVR.CCK.Wasm`.
-2. Kopioi esimerkin `.cs`-tiedosto projektisi `Assets/`-kansioon.
-3. Lisää komponentti sisällön GameObjectiin tai lisää skripti projektikuvaajan `includedScripts`-luetteloon.
-4. Määritä serialisoidut viitteet Inspectorissa (TMP-teksti, painikkeet, Transform-komponentit ja tarkistuspisteiden taulukko).
-5. Kokoa sisältö CCK:lla. Se kääntää mukaan otetut skriptit yhdeksi sisältökohtaiseksi moduuliksi ja sitoo moduulin ajon aikana.
+1. Lisää `CCKWasmProjectDescriptor` maailman tai propin juuriobjektiin Unity-projektissa, jossa on käytössä paketti `CVR.CCK.Wasm`.
+2. Kopioi esimerkkiä vastaava `.cs`-tiedosto Unity-projektin `Assets/`-kansioon.
+3. Lisää komponentti samaan sisältöön kuuluvaan GameObjectiin tai lisää skripti projektikuvaajan `includedScripts`-luetteloon.
+4. Aseta Inspectorissa serialisoitavat viitteet TMP-tekstiin, painikkeisiin, Transform-komponentteihin ja tarkistuspisteiden taulukkoon.
+5. Käynnistä koonti CCK:lla. CCK kääntää kaikki mukaan otetut skriptit yhdeksi sisältökohtaiseksi moduuliksi, joka sidotaan ajon aikana.
 
-## Esimerkit
+## Esimerkit [#the-examples]
 
-Jokainen esimerkki jatkaa edellisestä. Jos olet vasta aloittamassa WASM-skriptausta, käy ne läpi järjestyksessä.
+Kukin esimerkki täydentää edellistä, joten käy ne läpi järjestyksessä, jos WASM-skriptaus on uutta.
 
 | Nro | Esimerkki | Konteksti | Mitä opit |
 | --- | --- | --- | --- |
@@ -28,22 +28,22 @@ Jokainen esimerkki jatkaa edellisestä. Jos olet vasta aloittamassa WASM-skripta
 | 05 | [Tiedostoon tallentava muistio](/wasm/examples/05-file-storage-notepad/) | maailma | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField` ja toiminta rajatuilla käyttöoikeuksilla |
 | 06 | [Verkossa synkronoitava laskuri](/wasm/examples/06-networked-counter/) | maailma | `Networking.SendMessage` ja `OnReceiveMessage`, `BufferWriter` ja `BufferReader`, pienimmän verkkotunnisteen pelaajan ohjausvastuu sekä sen siirto tapahtumilla `OnPlayerJoined` ja `OnPlayerLeft` |
 
-## Kontekstikohtaiset esimerkit
+## Kontekstikohtaiset esimerkit [#context-packs]
 
-Pienemmät skriptit on ryhmitelty sisältötyypin mukaan. Valitse [Avatar](/wasm/examples/avatar/), [Esine](/wasm/examples/prop/) tai [Maailma](/wasm/examples/world/).
+Lyhyet skriptiesimerkit on ryhmitelty sisältötyypin mukaan, sillä skriptin toiminta riippuu siitä, käytetäänkö sitä [avatarissa](/wasm/examples/avatar/), [propissa](/wasm/examples/prop/) vai [maailmassa](/wasm/examples/world/).
 
-## UdonSharp-sovitukset
+## UdonSharp-sovitukset [#udonsharp-ports]
 
-Jos siirrät projektia VRChatista, [sovitusten hakemisto](/wasm/examples/ports/) esittelee viisi yhteisön pakettia (AAChair, OpenFlight, HnFClimbing, PlayerPicker ja UdonChat) sekä [kuusi VRChatin dokumentaation koodikatkelmaa](/wasm/examples/ports/snippets/). Esimerkeistä näet, mitkä osat siirtyivät CVR WASMiin sellaisinaan ja mitkä vaativat muutoksia.
+VRChat-projektin siirron tueksi [sovitusten hakemistossa](/wasm/examples/ports/) esitellään viisi yhteisön pakettia (AAChair, OpenFlight, HnFClimbing, PlayerPicker ja UdonChat) sekä [kuusi VRChatin dokumentaation koodikatkelmaa](/wasm/examples/ports/snippets/). Kaikki on sovitettu CVR WASMille, ja esimerkeissä kerrotaan, mitkä osat toimivat sellaisinaan ja mitkä vaativat muutoksia.
 
-## Ennen koontia
+## Koonnin edellytykset [#before-you-build]
 
-Varmista, että olet tuonut paketin `CVR.CCK.Wasm` projektiisi. Ensimmäinen koonti lataa koontityökalut välimuistiin kansioon `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, joten seuraavat koonnit sujuvat nopeammin.
+Varmista, että paketti `CVR.CCK.Wasm` on tuotu Unity-projektiin. Ensimmäisellä koontikerralla CCK lataa koontityökalut ja tallentaa ne välimuistiin kansioon `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, joten seuraavat koonnit valmistuvat nopeammin.
 
-Maailmoilla ja esineillä on eri sidonnat. Avatarit käyttävät esineiden sidontoja. Maailmojen sidontoihin kuuluvat lisäksi `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` ja vain maailmoissa käytettävät Unity-tyypit (`Graphics`, `ComputeShader`, `Input` ja muut). Jos esineen tai avatarin moduuli kutsuu vain maailmoissa käytettävää jäsentä, kutsu ohjataan tyhjään tynkään, joka palauttaa oletusarvon. Nykyisessä koontiversiossa avatarin kohdalla jokainen käyttöoikeustarkistuksen tekevä jäsen aiheuttaa lisäksi poikkeuksen, joten useimmat Unity-kutsut epäonnistuvat. Katso tarkemmin sivulta [Avatarin kontekstiesimerkit](/wasm/examples/avatar/).
+Avatarit ja propit käyttävät propien sidontoja, kun taas maailmojen sidontoihin kuuluvat lisäksi `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` sekä vain maailmoissa käytettävät Unity-tyypit, kuten `Graphics`, `ComputeShader` ja `Input`. Jos propin tai avatarin moduuli kutsuu vain maailmoille tarkoitettua jäsentä, kutsun korvaa tyhjä tynkä, joka palauttaa oletusarvon tekemättä muuta. Pelin nykyisessä buildissa kaikki käyttöoikeudet tarkistavat jäsenet aiheuttavat avatarissa poikkeuksen, minkä vuoksi useimmat Unity-kutsut epäonnistuvat. Rajoituksista kerrotaan tarkemmin sivulla [Avatarin WASM-esimerkit](/wasm/examples/avatar/).
 
-Kaikki esimerkit noudattavat [käyttöoikeusmallia](/wasm/permissions/). Voit kirjoittaa kohteeseen vain omassa sisällössäsi, ja jotkin kutsut edellyttävät tiettyä omistajakontekstia.
+Kaikissa esimerkeissä sovelletaan samaa [käyttöoikeusmallia](/wasm/permissions/). Skripti voi muuttaa vain omaan sisältöönsä kuuluvia kohteita, ja osa kutsuista edellyttää lisäksi tiettyä omistajakontekstia.
 
-## Aiheesta lisää
+## Aiheesta lisää [#related]
 
-[WASM-skriptin kirjoittaminen](/wasm/authoring/) kuvaa työnkulun, [Tapahtumat](/wasm/events/) luettelee koonnissa etsittävät metodien nimet ja [Rajapintaviite](/wasm/api/) ohjaa kunkin esimerkin käyttämien tyyppien kuvauksiin.
+Työnkulku kuvataan sivulla [WASM-skriptin kirjoittaminen](/wasm/authoring/), ja koonnissa etsittävien metodien nimet luetellaan sivulla [Tapahtumat](/wasm/events/). Esimerkkien käyttämien tyyppien kuvaukset löytyvät [rajapintaviitteen yleiskatsauksen](/wasm/api/) kautta.

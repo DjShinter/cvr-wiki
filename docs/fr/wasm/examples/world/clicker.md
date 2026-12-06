@@ -1,20 +1,20 @@
 ---
 title: Jeu de clics
-description: Un jeu de clics solo pour les mondes, dans lequel chaque seuil atteint débloque un objet de la scène.
+description: Dans ce jeu de clics solo pour les mondes, les clics s’accumulent et débloquent des objets de la scène à mesure que le compteur franchit les seuils fixés.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-Un bouton incrémente un compteur. Quand le compteur atteint un seuil configuré, le `GameObject` correspondant devient visible, par exemple un présentoir, une décoration ou une porte. L’état reste local, donc chaque joueur a son propre compteur. Configurez les paliers dans l’Inspector. Le script conserve l’état dans des champs `[WasmSerialized]` et ne rafraîchit l’affichage tête haute que lorsque l’état change.
+Chaque clic sur le bouton fait avancer le compteur. Lorsqu’un seuil est atteint, le `GameObject` associé devient visible, qu’il s’agisse d’un présentoir, d’une décoration ou d’une porte. Comme le script n’échange aucune donnée sur le réseau, chaque joueur a son propre compteur. Le tableau des paliers se configure dans l’Inspector, et le script conserve son état dans des champs `[WasmSerialized]`. L’affichage tête haute se met à jour uniquement lorsque cet état change.
 
-## Configuration de la scène
+## Configuration de la scène [#scene-setup]
 
-Créez un Canvas dans le monde avec deux boutons, « Click » (`onClick` → `OnClicked`) et « Reset » (`onClick` → `OnResetClicked`). Ajoutez deux composants `TextMeshProUGUI` nommés `countLabel` et `hintLabel`.
+Sur un Canvas dans le monde, créez deux boutons intitulés « Cliquer » (`onClick` → `OnClicked`) et « Réinitialiser » (`onClick` → `OnResetClicked`), ainsi que deux composants `TextMeshProUGUI` nommés `countLabel` et `hintLabel`.
 
-Placez un composant `Clicker` à la racine du monde, assignez les deux champs TMP et renseignez le tableau `tiers[]` dans l’Inspector. Chaque palier référence un `GameObject` à activer et contient un seuil et un libellé lisible par le joueur. Laissez les GameObjects des paliers désactivés au départ. Le script les active à mesure que le compteur atteint leurs seuils.
+Ajoutez un composant `Clicker` à la racine du monde et affectez les deux composants TMP aux champs correspondants. Dans l’Inspector, renseignez le tableau `tiers[]` avec, pour chaque palier, le `GameObject` à activer, le seuil à atteindre et le libellé destiné au joueur. Désactivez ces GameObjects au départ pour que le script les active à mesure que le compteur atteint les seuils correspondants.
 
-## Code
+## Code [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Le fichier source est `examples/world/Clicker.cs`.
+Le code figure dans `examples/world/Clicker.cs`.
 
-`Tier` est une structure `[Serializable]` qui contient un `GameObject` et une `string`. Le générateur de code source du CCK produit donc le code de sérialisation correspondant. Déclarez ces types imbriqués `partial` pour que le générateur puisse y ajouter sa partie.
+Comme `Tier` est une structure `[Serializable]` qui contient un `GameObject` et une `string`, le générateur de code source du CCK produit le code nécessaire à sa sérialisation. Déclarez ces types imbriqués `partial` pour que la partie générée puisse compléter leur déclaration.
 
-## Conseils et erreurs courantes
+## Conseils et erreurs courantes [#tips-and-common-mistakes]
 
-Sur `count`, conservez l’attribut `[WasmSerialized]` afin que sa valeur initiale, réglée dans l’Inspector, soit disponible à l’exécution. Configurez les paliers dans l’Inspector pour profiter du glisser-déposer des références, sans créer les entrées par code en jeu.
+Conservez l’attribut de sérialisation sur `count` (`[WasmSerialized]`) afin que le script retrouve à l’exécution la valeur de départ définie dans l’Inspector. L’intérêt du tableau des paliers tient au glisser-déposer des références. Renseignez-le donc dans l’Inspector et laissez le script utiliser les entrées déjà configurées.
 
-Modifiez la scène uniquement quand le palier change. Parcourir le tableau des paliers à chaque clic est peu coûteux dans le module invité. Les appels à `SetActive` s’exécutent uniquement quand `newUnlocked` diffère de `unlockedIndex`. Vous effectuez ainsi un appel à `SetActive(...)` par changement de palier. Une interpolation de chaîne par événement suffit, même avec des milliers de clics par seconde. Vous pouvez vous passer d’un `StringBuilder` à chaque clic.
+Limitez les modifications de la scène aux changements de palier. À chaque clic, le module invité parcourt le tableau à peu de frais et le script appelle `SetActive` uniquement lorsque `newUnlocked` diffère de `unlockedIndex`. Chaque objet renseigné dans le tableau reçoit donc un appel à `SetActive(...)` au changement de palier. L’affichage peut également se passer d’un `StringBuilder` à chaque clic, puisqu’une interpolation de chaîne par événement suffit, même à plusieurs milliers de clics par seconde.
 
-Pour conserver la progression, évitez d’écrire `count` dans `FileStorage` à chaque clic. Enregistrez lors d’une remise à zéro, d’un déblocage ou après un court délai d’inactivité, comme dans l’exemple de [jeu à progression passive](idle.md). Réservez la synchronisation du compteur aux modes multijoueurs. Dans un jeu de clics, la progression est généralement individuelle et le réseau vous obligerait à déterminer qui contrôle le compteur.
+Pour conserver la progression, enregistrez `count` avec `FileStorage` à la remise à zéro, au déblocage d’un objet ou après un court délai d’inactivité, sans écrire à chaque clic. Cette technique est illustrée dans le [jeu à progression passive](idle.md). En dehors d’un mode multijoueur, gardez le compteur local. La progression d’un jeu de clics est généralement individuelle, et une synchronisation sur le réseau impose de déterminer qui contrôle le compteur.
 
-## Validateur
+## Validateur [#validator]
 
-Collez `Clicker.cs` dans le [validateur](../../validator.mdx) avec le contexte **World**. Le script peut aussi s’exécuter dans un prop, car il n’utilise aucune API réservée aux mondes.
+Dans le [validateur](../../validator.mdx), sélectionnez le contexte **World** et collez le contenu de `Clicker.cs`. Le script peut aussi s’exécuter dans un prop puisqu’il se limite aux API communes aux deux contextes.
 
-## Pistes d’extension
+## Pistes d’extension [#extending-it]
 
-Pour augmenter le compteur automatiquement au fil du temps, reprenez l’exemple de [jeu à progression passive](idle.md). Pour rendre une amélioration payante, déduisez son coût de `count` quand elle est débloquée et remboursez-le lors d’une remise à zéro. Pour donner un retour sonore, ajoutez un `AudioSource` sur un enfant et jouez un clip dans `OnClicked` (la liaison `AudioSource.Play()` est disponible).
+Un compteur qui augmente automatiquement avec le temps reprend le principe du [jeu à progression passive](idle.md). Pour rendre une amélioration payante, déduisez son coût de `count` au moment de la débloquer, puis remboursez-le à la remise à zéro. Pour signaler le clic par un son, ajoutez un composant `AudioSource` à un GameObject enfant et lancez la lecture d’un clip dans `OnClicked` à l’aide de la liaison `AudioSource.Play()`.
 
-## Code source complet
+## Code source complet [#full-source]
 
 ```csharp
 using TMPro;

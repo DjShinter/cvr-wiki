@@ -1,186 +1,186 @@
 ---
 title: "Tapahtumat"
-description: "Lua-takaisinkutsut Unityn MonoBehaviour-tapahtumille ja CVR:n pelitapahtumille."
+description: "Unityn MonoBehaviour-tapahtumista ja CVR:n pelitapahtumista välitettävät Lua-takaisinkutsut."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "e488b9d20509"
 ---
 
-Kun haluat käsitellä tapahtuman, määritä sen niminen globaali funktio. Peli kutsuu sitä, kun tapahtuma ilmenee. Tapahtumia on kahta ryhmää. Pelitapahtumat koskevat pelaajia, avatareja, instanssiyhteyttä, esineitä ja VR-tilan vaihtoa. Unityn tapahtumat välitetään `CVRLuaClientBehaviour`-komponentista vain, kun komponentti on aktiivinen ja käytössä.
+Määritä tapahtuman käsittelyä varten tapahtuman niminen globaali funktio, jota peli kutsuu tapahtuman lauetessa. Pelitapahtumat koskevat pelaajia, avatareja, yhteyttä instanssiin, propeja ja VR-tilan vaihtoa. Toisen ryhmän muodostavat Unityn tapahtumat, jotka `CVRLuaClientBehaviour` välittää vain, kun komponentti on sekä aktiivinen että käytössä.
 
-Tapahtumafunktioiden täytyy olla globaaleja. Toinen skripti ei voi kutsua niitä `CallGlobalFunction`-metodilla.
+Tapahtumafunktioiden on oltava globaaleja, eikä toinen skripti voi kutsua niitä `CallGlobalFunction`-metodilla.
 
-## Peli
+## Pelitapahtumat [#game]
 
-### Pelaajan tapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnPlayerJoined(remotePlayer)` <br>(Argumentit [Pelaaja](player-api#player)) | Kutsutaan, kun toinen pelaaja liittyy instanssiin. |
-| `OnPlayerLeft(remotePlayer)`  <br>(Argumentit [Pelaaja](player-api#player)) | Kutsutaan, kun toinen pelaaja poistuu instanssista. |
-
-### Avatarin tapahtumat
+### Pelaajatapahtumat [#player-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Kutsutaan, kun paikallisen pelaajan avatar latautuu. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Kutsutaan, kun paikallisen pelaajan avatar tyhjennetään. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Kutsutaan, kun toisen pelaajan avatar latautuu. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Kutsutaan, kun toisen pelaajan avatar tyhjennetään. |
+| `OnPlayerJoined(remotePlayer)` <br>(Argumentti [Pelaaja](player-api#player)) | Toinen pelaaja liittyy instanssiin. |
+| `OnPlayerLeft(remotePlayer)`  <br>(Argumentti [Pelaaja](player-api#player)) | Toinen pelaaja poistuu instanssista. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27128313 (2026-12-03) alkaen toisen pelaajan avatar pysyy passiivisena, niin kauan kuin peli odottaa pelaajan ensimmäisen asennon ja avatarin asetusten saapumista. `OnRemotePlayerAvatarLoaded` laukeaa vasta odotuksen päätyttyä. Jos pelille saapui odotuksen aikana täydellinen joukko synkronointiparametreja, peli tarkistaa ennen tapahtumaa, että joukko vastaa avatarin parametrirakennetta. Peli ottaa parametrit käyttöön vain, jos ne vastaavat rakennetta. Pelkästä tapahtumasta et siis voi päätellä, ovatko parametrit synkronoituneet.
+### Avatarien lataus ja poistaminen [#avatar-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Paikallisen pelaajan avatar on latautunut. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Paikallisen pelaajan ladattu avatar poistetaan pelistä. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Toisen pelaajan avatar on latautunut. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(Argumentit [Avatar](avatar-api#avatar), [Pelaaja](player-api#player)) | Toisen pelaajan ladattu avatar poistetaan pelistä. |
+
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27128313 (2026-12-03) alkaen toisen pelaajan avatar pysyy epäaktiivisena niin kauan kuin peli odottaa avatarin käyttäjän ensimmäistä asentoa ja avatarin asetuksia. `OnRemotePlayerAvatarLoaded` laukeaa vasta odotuksen päätyttyä. Jos peli saa odotuksen aikana synkronoitavat parametrit kokonaisuudessaan, se vertaa saapunutta joukkoa avatarin parametrirakenteeseen ennen tapahtuman laukeamista ja ottaa parametrit käyttöön vain, jos joukko vastaa rakennetta. Tapahtumasta ei siis voi päätellä, ovatko parametrit synkronoituneet.
 :::
 
-### Instanssin tapahtumat
+### Instanssin yhteystapahtumat [#instances-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnInstanceConnected()` | Kutsutaan, kun muodostat yhteyden verkossa olevaan instanssiin. |
-| `OnInstanceDisconnected()` | Kutsutaan, kun katkaiset yhteyden verkossa olevaan instanssiin. |
-| `OnInstanceConnectionLost()` | Kutsutaan, kun yhteys verkossa olevaan instanssiin katkeaa. |
-| `OnInstanceConnectionRecovered()` | Kutsutaan, kun yhteys instanssiin palautuu. |
+| `OnInstanceConnected()` | Peliasiakas muodostaa yhteyden verkkoinstanssiin. |
+| `OnInstanceDisconnected()` | Paikallinen pelaaja katkaisee yhteyden verkkoinstanssiin. |
+| `OnInstanceConnectionLost()` | Yhteys verkkoinstanssiin katkeaa. |
+| `OnInstanceConnectionRecovered()` | Katkennut yhteys instanssiin palautuu. |
 
-### Esineen tapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumentit [Maailmaan tuotava esine](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Kutsutaan, kun esine tuodaan maailmaan. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumentit [Maailmaan tuotava esine](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Kutsutaan, kun esine poistetaan. |
-
-### VR-tilan vaihdon tapahtumat
+### Propien tapahtumat [#spawnable-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnPreVRModeSwitch(switchingToXR : bool)` | Kutsutaan XR-lataajien alustusta edeltävällä ruudulla. Vaihto voi vielä epäonnistua. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | Kutsutaan XR-lataajien alustusta seuraavalla ruudulla. Vaihto on silloin onnistunut. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | Kutsutaan vaihdon epäonnistumista seuraavalla ruudulla. |
+| `OnSpawnableCreated(spawnable, spawner)` <br>(Argumentit [Prop](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Pelaaja tuo propin maailmaan. |
+| `OnSpawnableDestroyed(spawnable, spawner)` <br>(Argumentit [Prop](spawnable-api#spawnable), [Pelaaja](player-api#player)) | Prop poistetaan maailmasta. |
 
-## Unity
-
-Useimmat Unityn MonoBehaviour-tapahtumat välitetään Lua-skriptillesi. Käsittele ne määrittämällä seuraavien nimien mukaiset funktiot.
-
-### Yleiset tapahtumat
+### VR-tilan vaihdon tapahtumat [#vr-mode-switch-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `Awake()` | Kutsutaan, kun käytössä olevaa skripti-instanssia ladataan. |
-| `Start()` | Kutsutaan samalla ruudulla, jolla skripti otetaan käyttöön, ennen ensimmäistäkään `Update`-kutsua. |
-| `Update()` | Kutsutaan joka ruudulla, jos skripti on käytössä. |
-| `FixedUpdate()` | Kutsutaan fysiikkalaskentaa varten. |
-| `LateUpdate()` | Kutsutaan joka ruudulla, jos skripti on käytössä. |
-| `OnEnable()` | Kutsutaan, kun objekti on sekä käytössä että aktiivinen. |
-| `OnDisable()` | Kutsutaan, kun skripti poistetaan käytöstä. |
-| `OnDestroy()` | Kutsutaan, kun skripti tuhotaan. |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | Peli kutsuu funktiota XR-lataajien alustusta edeltävässä ruudussa, jolloin vaihto voi vielä epäonnistua. |
+| `OnPostVRModeSwitch(switchingToXR: bool)` | Peli kutsuu funktiota XR-lataajien alustusta seuraavassa ruudussa, kun vaihto on onnistunut. |
+| `OnFailedVRModeSwitch(switchingToXR: bool)` | Peli kutsuu funktiota vaihdon epäonnistumista seuraavassa ruudussa. |
+
+## Unityn tapahtumat [#unity]
+
+Useimmat Unityn MonoBehaviour-tapahtumat välitetään Lua-skriptille. Määritä käsiteltäville tapahtumille seuraavissa taulukoissa annettujen nimien mukaiset funktiot.
+
+### Yleiset tapahtumat [#general-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `Awake()` | Käytössä olevan skripti-instanssin latauksen aikana. |
+| `Start()` | Samassa ruudussa, jossa skripti otetaan käyttöön, ennen ensimmäistä `Update`-kutsua. |
+| `Update()` | Joka ruudussa, kun skripti on käytössä. |
+| `FixedUpdate()` | Fysiikan laskentaa varten. |
+| `LateUpdate()` | Joka ruudussa, kun skripti on käytössä. |
+| `OnEnable()` | Kun objekti siirtyy tilaan, jossa se on sekä aktiivinen että käytössä. |
+| `OnDisable()` | Kun skripti poistetaan käytöstä. |
+| `OnDestroy()` | Kun skripti tuhotaan. |
 
 :::note
-ChilloutVR asettaa arvon `UnityEngine.Time.fixedDeltaTime` tavoitevirkistystaajuuden mukaan. OpenXR-tilassa käytetään VR-lasien virkistystaajuutta ja muulloin tavoitekuvataajuutta. Taajuus rajataan 30 Hz:n ja 144 Hz:n väliin, joten fysiikkapäivitysten taajuus riippuu pelaajan kokoonpanosta.
+ChilloutVR määrittää arvon `UnityEngine.Time.fixedDeltaTime` tavoitetaajuuden perusteella. OpenXR-tilassa tavoite on VR-lasien virkistystaajuus ja muulloin pelin tavoitekuvataajuus. Peli rajaa taajuuden vähintään 30 Hz:iin ja enintään 144 Hz:iin, joten fysiikan päivitystaajuus riippuu pelaajan kokoonpanosta.
 :::
 
-### Suoritusjärjestyksen lopussa ajettavat tapahtumat
+### Päivitysvaiheiden lopussa kutsuttavat tapahtumafunktiot [#special-execution-order-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnPostFixedUpdate()` | Toimii kuten `FixedUpdate()`, mutta ajetaan kaikkien muiden Unityn `FixedUpdate()`-tapahtumien jälkeen. |
-| `OnPostUpdate()` | Toimii kuten `Update()`, mutta ajetaan kaikkien muiden Unityn `Update()`-tapahtumien jälkeen. |
-| `OnPostLateUpdate()` | Toimii kuten `LateUpdate()`, mutta ajetaan kaikkien muiden Unityn `LateUpdate()`-tapahtumien jälkeen. |
+| `OnPostFixedUpdate()` | Vastaa funktiota `FixedUpdate()`, mutta suoritetaan vasta Unityn kaikkien muiden `FixedUpdate()`-tapahtumien jälkeen. |
+| `OnPostUpdate()` | Vastaa funktiota `Update()`, mutta suoritetaan vasta Unityn kaikkien muiden `Update()`-tapahtumien jälkeen. |
+| `OnPostLateUpdate()` | Vastaa funktiota `LateUpdate()`, mutta suoritetaan vasta Unityn kaikkien muiden `LateUpdate()`-tapahtumien jälkeen. |
 
-### Törmäystapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnCollisionEnter(collision)` | Kutsutaan, kun tämän objektin törmäytin tai Rigidbody koskettaa toista törmäytintä tai Rigidbody-objektia ensimmäisen kerran. |
-| `OnCollisionStay(collision)` | Kutsutaan kerran ruudussa jokaista törmäytintä tai Rigidbody-objektia kohti, joka koskettaa toista törmäytintä tai Rigidbody-objektia. |
-| `OnCollisionExit(collision)` | Kutsutaan, kun tämän objektin törmäyttimen tai Rigidbody-objektin kosketus toiseen törmäyttimeen tai Rigidbody-objektiin päättyy. |
-| `OnCollisionEnter2D(collision)` | Kutsutaan, kun toinen törmäytin koskettaa tämän objektin törmäytintä (vain 2D-fysiikassa). |
-| `OnCollisionStay2D(collision)` | Kutsutaan joka ruudulla, jolla toisen objektin törmäytin koskettaa tämän objektin törmäytintä (vain 2D-fysiikassa). |
-| `OnCollisionExit2D(collision)` | Kutsutaan, kun toisen objektin törmäyttimen kosketus tämän objektin törmäyttimeen päättyy (vain 2D-fysiikassa). |
-| `OnControllerColliderHit(hit)` | Kutsutaan, kun tämän objektin `CharacterController` osuu liikkuessaan törmäyttimeen. |
-
-### Laukaisutapahtumat
+### Törmäystapahtumat [#collision-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnTriggerEnter(other)` | Kutsutaan, kun GameObject törmää toiseen GameObjectiin. |
-| `OnTriggerStay(other)` | Kutsutaan kerran fysiikka-askeleella jokaista laukaisutörmäytintä koskettavaa toista törmäytintä kohti. |
-| `OnTriggerExit(other)` | Kutsutaan, kun toisen törmäyttimen kosketus laukaisutörmäyttimeen päättyy. |
-| `OnTriggerEnter2D(collision)` | Kutsutaan, kun toinen objekti saapuu tähän objektiin liitetyn laukaisutörmäyttimen alueelle (vain 2D-fysiikassa). |
-| `OnTriggerStay2D(collision)` | Kutsutaan joka ruudulla, jolla toinen objekti on tähän objektiin liitetyn laukaisutörmäyttimen alueella (vain 2D-fysiikassa). |
-| `OnTriggerExit2D(collision)` | Kutsutaan, kun toinen objekti poistuu tähän objektiin liitetyn laukaisutörmäyttimen alueelta (vain 2D-fysiikassa). |
+| `OnCollisionEnter(collision)` | Objektin törmäytin tai Rigidbody-objekti tulee kosketuksiin toisen törmäyttimen tai Rigidbody-objektin kanssa. |
+| `OnCollisionStay(collision)` | Kerran ruudussa kutakin sellaista törmäytintä tai Rigidbody-objektia kohden, joka on kosketuksissa toiseen törmäyttimeen tai Rigidbody-objektiin. |
+| `OnCollisionExit(collision)` | Objektin törmäyttimen tai Rigidbody-objektin kosketus toiseen törmäyttimeen tai Rigidbody-objektiin päättyy. |
+| `OnCollisionEnter2D(collision)` | Toisen objektin törmäytin osuu tämän objektin törmäyttimeen (vain 2D-fysiikassa). |
+| `OnCollisionStay2D(collision)` | Jokaisessa ruudussa, jossa toisen objektin törmäytin on kosketuksissa tämän objektin törmäyttimeen (vain 2D-fysiikassa). |
+| `OnCollisionExit2D(collision)` | Toisen objektin törmäytin lakkaa koskettamasta tämän objektin törmäytintä (vain 2D-fysiikassa). |
+| `OnControllerColliderHit(hit)` | Objektin `CharacterController` osuu liikkeen aikana törmäyttimeen. |
 
-### Hiiritapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnMouseDown()` | Kutsutaan, kun käyttäjä painaa hiiren painiketta osoittimen ollessa Colliderin kohdalla. |
-| `OnMouseDrag()` | Kutsutaan, kun käyttäjä napsauttaa Collideria ja pitää hiiren painiketta edelleen painettuna. |
-| `OnMouseEnter()` | Kutsutaan, kun hiiren osoitin siirtyy Colliderin kohdalle. |
-| `OnMouseExit()` | Kutsutaan, kun hiiren osoitin poistuu Colliderin kohdalta. |
-| `OnMouseOver()` | Kutsutaan joka ruudulla, jolla hiiren osoitin on Colliderin kohdalla. |
-| `OnMouseUp()` | Kutsutaan, kun käyttäjä vapauttaa hiiren painikkeen. |
-| `OnMouseUpAsButton()` | Kutsutaan, kun käyttäjä vapauttaa hiiren painikkeen saman Colliderin kohdalla, jonka kohdalla hän painoi sitä. |
-
-### Sovelluksen tapahtumat
+### Laukaisutapahtumat [#trigger-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnApplicationQuit()` | Kutsutaan ennen sovelluksen sulkeutumista. |
-| `OnApplicationPause(pause)` | Kutsutaan, kun sovellus keskeytyy kohdistuksen siirtyessä pois tai jatkaa sen palatessa. |
-| `OnApplicationFocus(focus)` | Kutsutaan, kun kohdistus siirtyy pelisovellukseen tai pois siitä. |
+| `OnTriggerEnter(other)` | GameObject törmää toiseen GameObjectiin. |
+| `OnTriggerStay(other)` | Kerran fysiikka-askeleessa kutakin laukaisutörmäytintä koskettavaa muuta törmäytintä kohden. |
+| `OnTriggerExit(other)` | Toinen törmäytin lakkaa koskettamasta laukaisutörmäytintä. |
+| `OnTriggerEnter2D(collision)` | Toinen objekti saapuu tähän objektiin liitetyn laukaisutörmäyttimen alueelle (vain 2D-fysiikassa). |
+| `OnTriggerStay2D(collision)` | Jokaisessa ruudussa, jossa toinen objekti on tähän objektiin liitetyn laukaisutörmäyttimen alueella (vain 2D-fysiikassa). |
+| `OnTriggerExit2D(collision)` | Toinen objekti poistuu tähän objektiin liitetyn laukaisutörmäyttimen alueelta (vain 2D-fysiikassa). |
 
-### Animator-tapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnAnimatorMove()` | Kutsutaan, kun `Animator` käsittelee animaation liikettä. |
-| `OnAnimatorIK(layerIndex)` | Kutsutaan animaation IK:n (käänteisen kinematiikan) määrittämistä varten. |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Kutsutaan, kun Animator siirtyy tilaan, jossa on CCK:n `StateMachineCallbackSender`, ja lähettäjä osoittaa tähän skriptiin. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Kutsutaan, kun kyseisestä tilasta poistutaan. |
-
-`StateMachineCallbackSender` etsii vastaanottavan skriptin Animatorista alkavan suhteellisen polun perusteella. Toisten pelaajien avatareissa tai esineissä, jotka joku muu toi maailmaan, se välittää takaisinkutsun vain, kun `localOnly`-asetus on pois käytöstä.
-
-### Hiukkastapahtumat
+### Hiiritapahtumat [#mouse-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnParticleCollision(other)` | Kutsutaan, kun hiukkanen osuu Collideriin. |
-| `OnParticleSystemStopped()` | Kutsutaan, kun järjestelmän kaikki hiukkaset ovat kadonneet eikä uusia enää synny. |
-| `OnParticleTrigger()` | Kutsutaan, kun yksi tai useampi Particle Systemin hiukkanen täyttää Trigger-moduulissa määritetyt ehdot. |
-| `OnParticleUpdateJobScheduled()` | Kutsutaan, kun Particle Systemin sisäinen päivitystehtävä on ajoitettu. |
+| `OnMouseDown()` | Käyttäjä painaa hiiren painiketta, kun osoitin on törmäyttimen kohdalla. |
+| `OnMouseDrag()` | Käyttäjä on painanut hiiren painiketta törmäyttimen kohdalla ja pitää sen edelleen painettuna. |
+| `OnMouseEnter()` | Hiiren osoitin siirtyy törmäyttimen kohdalle. |
+| `OnMouseExit()` | Hiiren osoitin siirtyy pois törmäyttimen kohdalta. |
+| `OnMouseOver()` | Jokaisessa ruudussa, jossa hiiren osoitin on törmäyttimen kohdalla. |
+| `OnMouseUp()` | Käyttäjä vapauttaa hiiren painikkeen. |
+| `OnMouseUpAsButton()` | Käyttäjä vapauttaa hiiren painikkeen saman törmäyttimen kohdalla, jossa painallus alkoi. |
 
-### Transform-tapahtumat
-
-| Tapahtuma | Kuvaus |
-| --- | --- |
-| `OnTransformParentChanged()` | Kutsutaan, kun Transformin suora tai epäsuora ylätason objekti vaihtuu. |
-| `OnTransformChildrenChanged()` | Kutsutaan, kun Transformin lapsiobjektien luettelo muuttuu. |
-| `OnBeforeTransformParentChanged()` | Kutsutaan ennen kuin Transformin ylätason objekti vaihtuu. |
-
-### Renderöintitapahtumat
+### Sovelluksen tapahtumat [#application-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnBecameVisible()` | Kutsutaan, kun Renderer tulee näkyviin jossakin kamerassa. |
-| `OnBecameInvisible()` | Kutsutaan, kun Renderer ei enää näy yhdessäkään kamerassa. |
-| `OnWillRenderObject()` | Kutsutaan jokaiselle kameralle, jossa objekti näkyy, jos objekti ei ole käyttöliittymäelementti. |
-| `OnRenderObject()` | Kutsutaan sen jälkeen, kun kamera on renderöinyt skenen. |
-| `OnPreCull()` | Kutsutaan ennen kuin kamera karsii skenestä näkymättömät kohteet. |
-| `OnPreRender()` | Kutsutaan ennen kuin kamera renderöi skenen. |
-| `OnPostRender()` | Kutsutaan, kun kamera on saanut skenen renderöinnin valmiiksi. |
-| `OnRenderImage(source, destination)` | Kutsutaan, kun kamera on saanut renderöinnin valmiiksi. Voit muokata Camera-komponentin lopullista kuvaa tässä funktiossa. |
-| `OnDrawRuntimeGizmos()` | Kutsutaan, kun peli piirtää ajonaikaiset gizmot. [DebugAPI](./debug-api)-rajapinnan piirtokutsut toimivat vain tässä funktiossa. |
+| `OnApplicationQuit()` | Ennen sovelluksen sulkeutumista. |
+| `OnApplicationPause(pause)` | Sovelluksen toiminta keskeytyy, kun kohdistus siirtyy pois sovelluksesta, tai jatkuu, kun kohdistus palaa. |
+| `OnApplicationFocus(focus)` | Pelisovellus saa tai menettää kohdistuksen. |
 
-### Canvas-tapahtumat
+### Animator-tapahtumat [#animator-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnCanvasGroupChanged()` | Kutsutaan, kun CanvasGroup muuttuu. |
-| `OnRectTransformRemoved()` | Kutsutaan, kun RectTransform poistetaan. |
-| `OnRectTransformDimensionsChange()` | Kutsutaan, kun RectTransformin mitat muuttuvat. |
+| `OnAnimatorMove()` | `Animator` käsittelee animaation liikettä. |
+| `OnAnimatorIK(layerIndex)` | Kun animaatiolle määritetään käänteinen kinematiikka (IK). |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | Animator siirtyy tilaan, jonka CCK:n `StateMachineCallbackSender` viittaa tähän skriptiin. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | Animator poistuu kyseisestä tilasta. |
 
-### Niveltapahtumat
+`StateMachineCallbackSender` etsii vastaanottavan skriptin polusta, jonka lähtökohtana on Animator-komponentti. Toisten pelaajien avatareissa ja heidän maailmaan tuomissaan propeissa lähettäjä välittää takaisinkutsun vain, jos `localOnly`-asetus on pois käytöstä.
+
+### Hiukkastapahtumat [#particle-events]
 
 | Tapahtuma | Kuvaus |
 | --- | --- |
-| `OnJointBreak(breakForce)` | Kutsutaan, kun samaan GameObjectiin liitetty nivel rikkoutuu. |
-| `OnJointBreak2D(joint)` | Kutsutaan, kun samaan GameObjectiin liitetty `Joint2D` rikkoutuu. |
+| `OnParticleCollision(other)` | Hiukkanen osuu törmäyttimeen. |
+| `OnParticleSystemStopped()` | Kaikkien hiukkasjärjestelmän hiukkasten elinaika on päättynyt, eikä järjestelmä enää luo uusia. |
+| `OnParticleTrigger()` | Vähintään yksi Particle System -komponentin hiukkanen täyttää Trigger-moduulin ehdot. |
+| `OnParticleUpdateJobScheduled()` | Particle System -komponentin sisäinen päivitystehtävä on ajoitettu suoritettavaksi. |
+
+### Transform-tapahtumat [#transform-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `OnTransformParentChanged()` | Transform-komponentin välitön tai kauempana hierarkiassa oleva ylätason objekti vaihtuu. |
+| `OnTransformChildrenChanged()` | Transform-komponentin lapsiobjektien luettelo muuttuu. |
+| `OnBeforeTransformParentChanged()` | Ennen Transform-komponentin ylätason objektin vaihtumista. |
+
+### Renderöintitapahtumat [#rendering-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `OnBecameVisible()` | Renderöijä tulee näkyviin jonkin kameran kuvassa. |
+| `OnBecameInvisible()` | Renderöijä ei enää näy minkään kameran kuvassa. |
+| `OnWillRenderObject()` | Kullekin kameralle, jonka kuvassa objekti näkyy, jos objekti ei ole käyttöliittymäelementti. |
+| `OnRenderObject()` | Sen jälkeen, kun kamera on renderöinyt skenen. |
+| `OnPreCull()` | Ennen kuin kamera karsii skenestä kohteet, jotka eivät näy sen kuvassa. |
+| `OnPreRender()` | Ennen kuin kamera aloittaa skenen renderöinnin. |
+| `OnPostRender()` | Kameran saatua skenen renderöinnin valmiiksi. |
+| `OnRenderImage(source, destination)` | Kun kamera on saanut renderöinnin valmiiksi. Funktiossa voi muokata kameran lopullista kuvaa. |
+| `OnDrawRuntimeGizmos()` | Kun peli piirtää ajonaikaiset gizmot. [DebugAPI](./debug-api)-rajapinnan piirtokutsut toimivat vain tässä funktiossa. |
+
+### Canvas-tapahtumat [#canvas-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `OnCanvasGroupChanged()` | CanvasGroup-komponentti muuttuu. |
+| `OnRectTransformRemoved()` | RectTransform-komponentti poistetaan. |
+| `OnRectTransformDimensionsChange()` | RectTransform-komponentin mitat muuttuvat. |
+
+### Niveltapahtumat [#joint-events]
+
+| Tapahtuma | Kuvaus |
+| --- | --- |
+| `OnJointBreak(breakForce)` | Samaan GameObjectiin liitetty nivel rikkoutuu. |
+| `OnJointBreak2D(joint)` | Samaan GameObjectiin liitetty `Joint2D`-komponentti rikkoutuu. |

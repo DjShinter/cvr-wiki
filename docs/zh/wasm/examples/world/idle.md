@@ -1,20 +1,20 @@
 ---
 title: 放置游戏
-description: 一个在世界中运行的放置游戏，玩家离开后仍能积累资源，并通过 FileStorage 保存状态。
+description: 适用于世界的放置游戏。玩家离开世界期间仍可获得资源，游戏状态通过 FileStorage 存档。
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-在这个放置游戏里，即使玩家离开世界，资源也会按每秒 `perSecond` 的速率积累。玩家回来时，脚本根据存档中的 Unix 毫秒时间戳补算离线进度。脚本用 `BufferWriter` 和 `BufferReader` 打包和读取紧凑的二进制存档，并通过 `FileStorage` 保存，因此需要 `FileStorageApiAllowed` 世界权限，当前游戏版本还需要 `FileStorageReadRawFiles`。`FileStorage` 和 `WorldPermissions` 只为世界绑定，所以这个脚本只能在世界中运行。
+这个放置游戏的资源每秒增加 `perSecond`，玩家离开世界期间也会获得资源。玩家重新进入世界时，脚本会根据存档中的 Unix 毫秒时间戳补算离线进度。脚本用 `BufferWriter` 和 `BufferReader` 编解码紧凑的二进制存档，并通过 `FileStorage` 保存，因此需要 `FileStorageApiAllowed` 世界权限，当前游戏版本还需要 `FileStorageReadRawFiles`。由于 `FileStorage` 和 `WorldPermissions` 仅对世界脚本提供绑定，此示例只能在世界中运行。
 
-## 场景配置
+## 场景配置 [#scene-setup]
 
-在世界场景中创建一个 Canvas，添加 `resourceLabel` 和 `statusLabel` 两个 TMP 文本组件，以及「保存」「读取」「重置」三个按钮，分别接到标注了 `[ExternallyVisible]` 的 `OnSaveClicked`、`OnLoadClicked` 和 `OnResetClicked` 方法。
+在世界场景中创建 Canvas，添加供 `resourceLabel` 和 `statusLabel` 引用的两个 TMP 文本组件，再添加「保存」「加载」「重置」三个按钮，依次绑定到带有 `[ExternallyVisible]` 特性的 `OnSaveClicked`、`OnLoadClicked` 和 `OnResetClicked` 方法。
 
-把 `Idle` 组件挂到世界根对象上，为 TMP 字段赋值，把 `perSecond` 设为所需的资源生成速率，并将 `saveFileName` 设为固定路径（默认为 `idle-save.bin`）。
+将 `Idle` 组件添加到世界根对象，给两个 TMP 字段指定对应的文本组件，再将 `perSecond` 设为所需的资源累积速率，并为 `saveFileName` 指定固定路径（默认为 `idle-save.bin`）。
 
-## 存档格式
+## 存档格式 [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,43 +22,43 @@ sourceHash: "7da250cdb21e"
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-每个存档占 17 字节。数据打包完全在模块内完成，只有实际读写文件时才调用宿主：保存时调用一次 `FileStorage.WriteFile(saveFileName, w.Span)`，读取时调用一次 `FileStorage.ReadFile`。
+每份存档共占 17 字节，数据打包在模块内完成，因此实际读写存档数据各需一次宿主调用，保存时调用 `FileStorage.WriteFile(saveFileName, w.Span)`，加载时调用 `FileStorage.ReadFile`。
 
-## 离线进度
+## 离线进度 [#offline-progress]
 
-将资源总量和上次更新时间一起保存为 `(resources, lastTickUnixMs)`。加载存档时按以下步骤计算。
+保存时将资源总量与上次更新时间一并记为 `(resources, lastTickUnixMs)`，这样加载存档时就有时间基准来补算离线收益。补算步骤如下。
 
-1. 读取存档中的 `(resources, lastTickUnixMs)`。
-2. 计算 `offlineSeconds = (now - lastTickUnixMs) / 1000`。
-3. 用 `resources += offlineSeconds * perSecond` 加上离线期间获得的资源。
-4. 设置 `lastTickUnixMs = now`。
+1. 从存档读出 `(resources, lastTickUnixMs)`。
+2. 按 `offlineSeconds = (now - lastTickUnixMs) / 1000` 算出离线时长（秒）。
+3. 执行 `resources += offlineSeconds * perSecond`，将离线期间的收益计入资源总量。
+4. 执行 `lastTickUnixMs = now`，将计时基准更新为当前时间。
 
-之后，`Update` 循环只需处理在线进度，以上次更新时间为起点实时累积资源。
+补算完成后，`Update` 循环只需处理在线进度，按距上次更新的时间实时累积资源。
 
-## 实用技巧与常见错误
+## 实现要点与常见错误 [#tips-and-common-mistakes]
 
-要读取实际时间，使用 `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`。模块通过 WASI 读取时钟，因此在沙箱里也能获取正确的 UTC 时间。`Time.time` 会在场景重新加载时重置，玩家离开时也不会继续计时。
+取实际时间时，使用 `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()`。模块通过 WASI 访问时钟，因此即使在沙箱中也能读到正确的 UTC 时间。`Time.time` 在重新加载场景时会重置，玩家离开世界期间也不会继续计时，因此不适用于补算离线进度。
 
-在按下按钮、升级或退出等离散事件发生时保存，别每帧都写。`FileStorage.WriteFile` 是会重写整个文件的宿主调用，并受存储配额限制。
+在按下按钮、升级或退出等离散事件发生时保存即可。宿主调用 `FileStorage.WriteFile` 每次都会重写整个文件，且受存储配额限制，因此不要每帧写入。
 
-在存档开头写入一个版本字节。以后变更数据格式时，凭这一个字节就能自动迁移旧存档，避免丢失进度。这里可以省去 JSON：模块默认关闭反射，依赖反射的序列化器需要额外启用它，读写 17 字节的二进制数据也比解析文本省得多。用 `double` 或整数类型保存资源量，因为数值超过约 1600 万后，`float` 会开始丢失精度。
+在存档开头留一个字节记录格式版本，日后调整存档结构时，就能在不打扰玩家的情况下迁移旧存档，避免丢失进度。这里适合直接使用二进制存档，因为依赖反射的 JSON 序列化器要求启用模块默认关闭的反射功能，而处理 17 字节的二进制数据也比解析文本开销小得多。资源总量应使用 `double` 或整数类型保存，因为数值超过约 1600 万时，`float` 就会丢失精度。
 
-每次访问文件前，都用 `StorageReady()` 检查 `FileStorageApiAllowed` 和 `FileStorageReadRawFiles`，这样新世界里还没授权或用户拒绝授权时，游戏仍能运行。也要处理文件不存在的情况。首次游玩的玩家没有存档，先用 `FileExists` 检查，没有文件就从初始状态开始。当前游戏版本对不存在的文件调用 `ReadFile` 会抛出异常，不会返回空的 `CVRFile`。缺少任一权限标志时就发起请求，因为当前游戏版本必须同时具备这两个权限才能创建存档文件，详见[文件存储](../../file-storage.md#differences-in-the-current-game-build)。
+每次访问文件前，先用 `StorageReady()` 确认 `FileStorageApiAllowed` 和 `FileStorageReadRawFiles` 均已获准，这样即使是尚未授权的新世界，或玩家拒绝了授权，游戏也能正常运行。首次游玩的玩家还没有存档，因此应先用 `FileExists` 检查文件是否存在，没有文件就从初始状态开始。当前游戏版本对不存在的文件调用 `ReadFile` 时会抛出异常，而不会返回空的 `CVRFile`。由于当前版本必须同时具备这两项权限才能创建存档文件，缺少其中任何一项都要发起权限请求。具体差异见[文件存储](../../file-storage.md#differences-in-the-current-game-build)。
 
-## 验证器
+## 脚本验证 [#validator]
 
-将 `Idle.cs` 粘贴到[验证器](../../validator.mdx)中，选择 **World** 上下文。选择 **Avatar** 或 **Prop** 时，验证器会指出 `FileStorage` 和 `WorldPermissions` 仅限世界使用。
+将 `Idle.cs` 粘贴到[脚本验证器](../../validator.mdx)中，并选择 **World** 上下文。如果改选 **Avatar** 或 **Prop**，验证器会将 `FileStorage` 和 `WorldPermissions` 标记为仅限世界的接口。
 
-## 扩展玩法
+## 玩法扩展 [#extending-it]
 
-| 扩展 | 做法 |
+| 扩展功能 | 实现方式 |
 | --- | --- |
-| 多种资源 | 先用一个字节记录资源种类数，再为每种资源依次写入一组 `(tag, value)`。 |
-| 手动点击获取资源 | 结合[点击游戏](clicker.md)。`OnClicked` 一次增加一笔资源，`Update` 则照常随时间累积资源。 |
-| 让升级按倍率提高 `perSecond` | 用 `int[]` 记录已购买的等级，加载存档时重新计算速率。 |
-| 排行榜 | 偶尔广播一次 `resources`，通过 `Networking.SendMessage` 发送，再用发送者的 `GetUsername()` 给各条记录标注玩家名。 |
+| 多种资源 | 用一个字节记录资源种类数，随后按种类各写入一组 `(tag, value)`。 |
+| 点击获取资源 | 结合[点击游戏](clicker.md)的写法，由 `OnClicked` 在每次点击时增加一笔资源，`Update` 仍按时间自动累积资源。 |
+| 按倍率提高 `perSecond` 的升级 | 将已购买的等级存为 `int[]`，加载存档时据此重新计算资源累积速率。 |
+| 排行榜 | 适时广播 `resources`，用 `Networking.SendMessage` 发送资源量，并通过发送者的 `GetUsername()` 为每条记录标注玩家名。 |
 
-## 完整源码
+## 完整源码 [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## 相关文档
+## 相关文档 [#related]
 
-[文件存储](../../file-storage.md)介绍了存档 API，[世界权限](../../world-permissions.md)说明了如何发起授权请求，[BufferReader 与 BufferWriter](../../api/buffer-reader-writer.md)介绍了二进制数据的读写。
+存档 API 见[文件存储](../../file-storage.md)，权限请求流程见[世界权限](../../world-permissions.md)，二进制数据的打包和读取见[BufferReader 与 BufferWriter](../../api/buffer-reader-writer.md)。

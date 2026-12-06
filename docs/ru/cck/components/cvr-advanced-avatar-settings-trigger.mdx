@@ -1,25 +1,25 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Зона срабатывания на локальном аватаре. Меняет параметры расширенных настроек аватара, когда CVR Pointer входит в зону, остаётся в ней или выходит из неё."
+description: "Триггер на локальном аватаре, который меняет параметры расширенных настроек аватара при входе CVR Pointer в заданную зону, выходе из неё или пребывании в ней."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-Добавьте этот компонент на аватар, чтобы [CVR Pointer](cvr-pointer) при контакте с заданной зоной менял параметр расширенных настроек аватара. Можно настроить одно переопределение значения или отдельные списки задач для входа, выхода и нахождения указателя внутри зоны.
+Компонент CVR Advanced Avatar Settings Trigger меняет параметр расширенных настроек аватара, когда [CVR Pointer](cvr-pointer) касается заданной зоны. Чтобы настроить такое взаимодействие, добавьте компонент на аватар. В простом режиме триггер задаёт новое значение параметра, а в расширенном выполняет отдельные списки задач при входе указателя, при выходе и пока указатель находится в зоне.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Разрешено только для локального аватара" variant="success" />
 
-В меню Add Component он называется CVR Advanced Avatar Trigger. На одном объекте GameObject может быть только один такой компонент (`[DisallowMultipleComponent]`).
+В меню Add Component компонент называется CVR Advanced Avatar Trigger. На каждом игровом объекте допускается только один такой компонент (`[DisallowMultipleComponent]`).
 
-## Как игра запускает триггер
+## Работа триггера в игре [#how-the-game-runs-it]
 
-В игре класс наследует `CVRTrigger`. В `Start` он вызывает `TriggerToContact.Create`, который отключает триггер и добавляет на тот же GameObject компонент `ContactReceiver`. Приёмник контактов работает только локально и обозначен бирюзовым гизмо.
+Игровая версия класса наследует `CVRTrigger`. В методе `Start` она вызывает `TriggerToContact.Create`, чтобы отключить триггер и добавить на тот же игровой объект компонент `ContactReceiver`. Этот приёмник контактов работает только локально и обозначается голубым гизмо.
 
-Если на GameObject есть коллайдер, приёмник копирует его форму. Затем игра отключает коллайдер, если не обнаружит признаков того, что его использует другой компонент. Если коллайдера нет, приёмник создаёт прямоугольную зону по `areaOffset` и `areaSize`. В обоих случаях зона движется вместе с родительской костью или объектом GameObject.
+Если на игровом объекте есть коллайдер, приёмник копирует его форму. Затем игра отключает коллайдер, если не обнаружит признаков того, что его использует другой компонент. Без коллайдера приёмник использует зону в форме параллелепипеда со смещением `areaOffset` и размерами `areaSize`. В обоих случаях зона движется вместе с родительской костью или родительским игровым объектом.
 
-Из `isLocalInteractable` и `isNetworkInteractable` игра заполняет `allowSelf` и `allowOthers` приёмника, а из `allowedTypes` берёт теги столкновений.
+Настройки `isLocalInteractable` и `isNetworkInteractable` определяют значения `allowSelf` и `allowOthers` соответственно, а список `allowedTypes` задаёт теги столкновений приёмника.
 
-## Поля
+## Поля [#fields]
 
 | Имя | Тип | По умолчанию | Описание |
 |-----|-----|--------------|----------|
@@ -37,9 +37,9 @@ sourceHash: "0eb2b888ba3c"
 | `stayTasks` | список задач для нахождения в зоне | пусто | В расширенном режиме выполняются каждый кадр, пока указатель в зоне. |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Направление, вдоль которого `SetFromPosition` считывает позицию (`XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`). |
 
-В игре у `CVRTrigger` и классов задач также есть поле `settingIndex`. Игра определяет его во время выполнения, а CCK это поле не сериализует.
+В игре у `CVRTrigger` и классов задач есть дополнительное поле `settingIndex`. Его значение игра определяет во время выполнения, поскольку CCK это поле не сериализует.
 
-## Задачи при входе и выходе
+## Задачи при входе в зону и выходе из неё [#enter-and-exit-tasks]
 
 | Поле | По умолчанию | Описание |
 |------|--------------|----------|
@@ -49,7 +49,7 @@ sourceHash: "0eb2b888ba3c"
 | `holdTime` | `0` | Сколько секунд указатель должен оставаться внутри, прежде чем задача выполнится. |
 | `updateMethod` | `Override` | `Override` (1) записывает значение. `Add` (2) и `Subtract` (3) изменяют его на величину `settingValue`. `Toggle` (4) записывает `settingValue`, если параметр равен `0`, иначе записывает `0`. `SetFromPointer` (5) берёт значение указателя. |
 
-## Задачи, пока указатель в зоне
+## Задачи для указателя внутри зоны [#stay-tasks]
 
 | Поле | По умолчанию | Описание |
 |------|--------------|----------|
@@ -58,13 +58,13 @@ sourceHash: "0eb2b888ba3c"
 | `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) переводит позицию указателя вдоль `sampleDirection` в диапазон от `minValue` до `maxValue`. `Add` (2) и `Subtract` (3) меняют значение на `minValue` в секунду. `SetFromDistance` (4) учитывает близость указателя к приёмнику. `SetFromPointer` (5) берёт значение указателя. |
 
 :::note
-Пока указатель в зоне, в задачах `Add` и `Subtract` игра умножает `minValue` на `Time.deltaTime`. Поле `maxValue` в этом расчёте не участвует. Задайте изменение за секунду в `minValue`.
+В задачах `Add` и `Subtract`, которые выполняются, пока указатель находится в зоне, игра умножает `minValue` на `Time.deltaTime`. Поле `maxValue` в этом расчёте не используется, поэтому величину изменения за секунду укажите в `minValue`.
 :::
 
-## См. также
+## См. также [#related]
 
-См. [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) и [CVR Spawnable Trigger](cvr-spawnable-trigger).
+[CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) и [CVR Spawnable Trigger](cvr-spawnable-trigger)
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` и `NAK.Contacts.TriggerToContact` в `Assembly-CSharp.dll`.
+Типы `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` и `NAK.Contacts.TriggerToContact` находятся в `Assembly-CSharp.dll`.

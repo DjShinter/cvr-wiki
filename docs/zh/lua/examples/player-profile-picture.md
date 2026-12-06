@@ -1,13 +1,13 @@
 ---
-title: "玩家个人资料与角色图片"
-description: "请求本地玩家的个人资料图片和角色图片，并分别显示在两个平面上。"
+title: "玩家个人资料图片与 avatar 图片"
+description: "获取本地玩家的个人资料图片和 avatar 图片，并在两个平面上各显示一张。"
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-这个脚本请求本地玩家的个人资料图片和当前角色的图片，再把两张图片分别显示在场景中的两个平面上。
+脚本会请求本地玩家的个人资料图片和当前 avatar 的图片，并在场景中的两个平面上各显示一张。
 
-先创建两个平面，一个用来显示个人资料图片，另一个用来显示角色图片。将它们的 Mesh Renderer 组件添加到脚本的 Bound Objects，分别命名为 `playerMeshRenderer` 和 `avatarMeshRenderer`。绑定时拖入 Mesh Renderer 组件本身。绑定正确时，Inspector 中的条目会显示 Mesh Renderer 的组件图标。如果你绑定的是 GameObject，就在每个对象上调用 `GetComponent` 来获取 Mesh Renderer。
+创建两个平面，分别用于显示个人资料图片和 avatar 图片，再将两个平面的 Mesh Renderer 组件直接绑定到脚本的 Bound Objects，依次命名为 `playerMeshRenderer` 和 `avatarMeshRenderer`。绑定正确时，Inspector 中的条目会显示 Mesh Renderer 组件的图标。如果条目显示的是 GameObject 图标，说明绑定了游戏对象，此时需要在每个对象上调用 `GetComponent` 来获取 Mesh Renderer。
 
 ```lua
 UnityEngine = require "UnityEngine"

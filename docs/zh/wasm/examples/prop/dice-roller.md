@@ -1,20 +1,20 @@
 ---
 title: "道具：掷骰子"
-description: 这个道具由生成者掷骰子，实例中的所有玩家都会看到相同的结果。
+description: 只有生成道具的玩家可以掷骰子，掷出的点数会同步给实例中的所有玩家。
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
 sourceHash: "4611e5432470"
 ---
 
-这个骰子道具的面数可配置，用它可以了解如何让每个人看到同一个道具状态。只有生成者能掷骰子。结果通过 `Reliable` 发出，每个观看者只接受道具生成者发来的结果。道具加载得较晚的观看者会向生成者请求当前点数。脚本通过 `WasmUtils.GetOwnerContext()` 判断自己是否是生成者。
+这个面数可配置的骰子道具演示了如何让所有玩家看到一致的道具状态。只有生成者可以掷骰子，结果以 `Reliable` 方式发出，而观看者的客户端只接受来自道具生成者的结果消息。如果某个客户端较晚才加载该道具，就会向生成者请求当前点数。脚本通过 `WasmUtils.GetOwnerContext()` 判断当前客户端是否为生成者的客户端。
 
-## 场景配置（道具根对象）
+## 场景配置（道具根对象） [#scene-setup-prop-root]
 
-在道具根 GameObject 上添加 `DiceRoller` 组件，再创建一个带 `TextMeshProUGUI` 的子对象，将其文本组件赋给 `faceLabel` 来显示掷出的点数。你也可以给 `statusLabel` 配置一个 TMP 文本组件来显示状态反馈。
+在道具根对象上添加 `DiceRoller` 组件，再创建一个带 `TextMeshProUGUI` 的子对象，将该文本组件指定给 `faceLabel` 以显示点数。如需显示操作反馈，可为 `statusLabel` 指定一个 TMP 文本组件。
 
-添加一个 `Button`，让它的 `OnClick ()` 调用 `Roll()`，或添加一个 `CVRInteractable`，通过其 `MethodCall` 操作调用同一方法。作为 UnityEvent 的调用目标，`Roll` 必须声明为 `public` 并标注 `[ExternallyVisible]`。原因见 [Unity 事件重新绑定](../../unity-events-rewiring.md)。
+可以添加 `Button`，将其 `OnClick ()` 事件绑定到 `Roll()`，也可以添加 `CVRInteractable`，通过 `MethodCall` 操作调用同一方法。UnityEvent 要求作为调用目标的 `Roll` 声明为 `public`，并带有 `[ExternallyVisible]` 特性。具体机制见[Unity 事件重新绑定](../../unity-events-rewiring.md)。
 
-## 代码要点
+## 代码要点 [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +33,45 @@ private bool IsSpawner()
 }
 ```
 
-这里写出 `UnityEngine.Random` 的完整名称，因为 `using System;` 也会将 `System.Random` 引入作用域。
+代码使用完整类型名 `UnityEngine.Random`，以免与 `using System;` 引入的 `System.Random` 混淆。
 
-## 消息协议
+## 消息协议 [#message-protocol]
 
-| 标签 | 名称 | 发送方与接收方 | 载荷 |
+| 消息标签 | 消息名称 | 发送方与接收方 | 载荷 |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | 生成者发给所有人，或只发给请求者 | `int` 类型的点数 |
-| 2 | `MSG_REQUEST` | 观看者发给生成者 | 无 |
+| 1 | `MSG_RESULT` | 生成者向所有玩家广播，或单独回复请求者 | `int` 类型的点数 |
+| 2 | `MSG_REQUEST` | 观看者向生成者发送请求 | 无载荷 |
 
-## 为什么由生成者担任权威端
+## 以生成者为权威端的状态同步 [#why-spawner-authoritative]
 
-每个观看者的场景里都有一份道具，但只有生成者应当修改它的状态。如果各客户端各掷各的，每个人就可能看到不同的点数。让生成者掷骰子并广播结果，所有人就能看到相同的点数。接收时检查发送者，还能防止其他玩家伪造结果。
+每个观看者的场景中都有一份道具副本，但道具状态应由生成者统一修改，否则各客户端分别掷骰子时，玩家看到的点数就可能不同。由生成者掷骰子并广播结果，既能让所有玩家看到同一个点数，也能让接收端通过核对发送者来识别其他玩家伪造的结果。
 
-## 为较晚加载道具的观看者同步状态
+## 观看者加入后的状态同步 [#late-viewer-re-sync]
 
-如果观看者在掷骰之后才加入实例，广播发出时，观看者的虚拟机还没创建。为此，让观看者准备好后主动请求。在 `Start` 中，生成者以外的客户端将 `MSG_REQUEST` 发往生成者的网络 ID，生成者通过 `MSG_RESULT` 单独回复请求者。请求由观看者自己的虚拟机发出，因此请求到达时，观看者已经可以接收回复。
+如果观看者在掷骰子之后才加入实例，该客户端会比生成者晚加载道具，结果广播发出时，观看者端的虚拟机尚未创建。观看者端可在 `Start` 中主动将 `MSG_REQUEST` 发往生成者的网络 ID，由生成者通过 `MSG_RESULT` 单独回复请求者。由于请求是从观看者端的虚拟机发出的，请求抵达时，该虚拟机就已经能接收回复，无需生成者另行判断何时发送。
 
-## 实用技巧与常见错误
+## 实现要点与常见错误 [#tips-and-common-mistakes]
 
-用 `WasmUtils.GetOwnerContext()` 判断自己是否是生成者。每次收到 `MSG_RESULT` 时，都要确认发送者与 `Prop.GetCurrentProp().GetSpawner()` 返回的玩家一致。任何会改变状态的消息只要漏了这项检查，其他玩家就能修改状态。也要验证载荷，处理逻辑会丢弃超出 `1..sides` 范围的点数。掷骰子是离散事件，适合用 `Reliable` 发送。既然由玩家触发，每掷一次就发送一次，无需在每次 `Update` 中发送。回复请求时，用 `new short[] { sender.GetNetworkId() }` 指定接收者，只发给请求者。
+调用 `WasmUtils.GetOwnerContext()` 判断本地玩家是否为道具生成者。每次收到 `MSG_RESULT`，都必须核对发送者是否为 `Prop.GetCurrentProp().GetSpawner()` 返回的玩家，否则其他玩家就能借任何未校验的状态更新消息修改道具状态。还要检查载荷，示例会丢弃点数超出 `1..sides` 范围的结果。掷骰子这类由玩家触发的离散事件适合使用 `Reliable` 投递，每掷一次只发送一次结果，无需在每次 `Update` 中发送。回复请求时，用 `new short[] { sender.GetNetworkId() }` 将接收者限定为请求者。
 
-`prop.Destroy()` 要求所有者上下文为 `Self`，所以观看者的客户端调用它会抛出异常。只有生成者的虚拟机可以调用它。
+在道具脚本中，`prop.Destroy()` 要求所有者上下文为 `Self`，因此只有生成者的虚拟机能成功调用该方法，观看者的客户端调用时会抛出异常。
 
-注意 `Random.Range` 的上下限。整数重载包含 `min`，不包含 `max`，所以 `Random.Range(1, 7)` 会返回 1 到 6。这就是示例使用 `sides + 1` 的原因。
+`Random.Range` 的整数重载包含下限 `min`，但不包含上限 `max`。例如，`Random.Range(1, 7)` 只可能返回 1 到 6，因此示例用 `sides + 1` 作为上限。
 
-## 验证器
+## 脚本验证 [#validator]
 
-将 `DiceRoller.cs` 粘贴到[验证器](../../validator.mdx)中，选择 **Prop** 上下文。脚本没有用到世界专用接口，所以在 **World** 上下文中也能通过验证。
+将 `DiceRoller.cs` 粘贴到[脚本验证器](../../validator.mdx)中，并选择 **Prop** 上下文。由于脚本未调用仅限世界的接口，选择 **World** 也能通过验证。
 
-## 扩展玩法
+## 玩法扩展 [#extending-it]
 
-| 扩展 | 做法 |
+| 扩展功能 | 实现方式 |
 | --- | --- |
-| 一次掷多个骰子 | 掷 N 个骰子，将结果作为 `byte[]` 发送。`BufferWriter.Write(byte[])` 会自动写入长度。 |
-| 物理骰子 | 用受物理模拟驱动的骰子替代点击掷骰，等骰子静止后读取朝上一面的点数。 |
-| 翻滚动画 | 先让点数标签循环变化 200 毫秒，再显示结果。 |
-| 掷骰记录 | 用环形缓冲区保存最近 10 次结果，并在另一个文本标签中显示。 |
+| 同时掷多个骰子 | 掷 N 个骰子，以 `byte[]` 发送各自的点数，`BufferWriter.Write(byte[])` 会自动写入数组长度。 |
+| 物理骰子 | 用物理模拟代替点击直接出点数，待骰子停稳后读取朝上一面的点数。 |
+| 翻滚动画 | 让点数标签轮流显示不同点数，200 毫秒后再显示结果。 |
+| 掷骰记录 | 将最近 10 次结果存入环形缓冲区，再用第二个文本标签显示。 |
 
-## 完整源码
+## 完整源码 [#full-source]
 
 ```csharp
 using System;
@@ -186,6 +186,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## 相关文档
+## 相关文档 [#related]
 
-[道具上下文](/wasm/examples/prop/)概述了可用功能，[事件](../../events.md#prop-events)列出了道具事件的签名，[网络通信](../../networking.md)说明了 `SendType` 和指定接收者的方式。
+道具脚本的可用功能见[道具脚本示例](/wasm/examples/prop/)，回调签名见[道具事件](../../events.md#prop-events)。有关 `SendType` 及指定接收者的方法，参见[网络通信](../../networking.md)。

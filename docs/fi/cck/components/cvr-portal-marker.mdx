@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Luo maailman latautuessa pysyvän portaalin GUID-tunnisteella valittuun maailmaan."
+description: "Määrittää pysyvän portaalin, joka avautuu maailman latautuessa GUID-tunnisteella valittuun kohdemaailmaan."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Lisää maailmaasi CVR Portal Marker ja anna sille toisen maailman GUID-tunniste. Kun maailmasi latautuu, peli avaa merkin kohdalle pysyvän portaalin valitsemaasi maailmaan.
+Lisää maailmaan CVR Portal Marker -komponentti ja määritä sille toisen maailman GUID-tunniste. Kun merkin sisältävä maailma latautuu, peli avaa merkin kohdalle pysyvän portaalin valittuun kohteeseen.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Kuvaus |
 |---|---|---|
 | `worldGUID` | `string` | Kohdemaailman GUID-tunniste. Löydät sen maailman [CVR Asset Info](cvr-asset-info) -komponentista. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Metodissa `Start` peli kutsuu metodia `CVRPortalManager.CreateWorldPortal` ja antaa sille merkin Transformin ja kentän `worldGUID` arvon. Peli käyttää portaalin oletustyyppiä ja -versiota, ja portaali saa merkin sijainnin ja kierron.
+Peli luo portaalin `Start`-metodissa kutsumalla metodia `CVRPortalManager.CreateWorldPortal`, jolle se antaa merkin Transform-komponentin ja kentän `worldGUID` arvon. Peli käyttää portaalin oletustyyppiä ja -versiota ja antaa portaalille merkin sijainnin ja kierron.
 
-Sijoittamisen helpottamiseksi editori piirtää merkin juureen magentan rautalankakuution ja metrin sen yläpuolelle rautalankapallon. Molemmat skaalautuvat Transformin mukana.
+Merkin sijoittelua varten editori näyttää magentanvärisen rautalankakuution merkin tyvessä ja rautalankapallon metrin sen yläpuolella. Molempien koko määräytyy Transform-komponentin skaalan mukaan.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Komponentti on `ABI.CCK.Components.CVRPortalMarker` tiedostossa `Assembly-CSharp.dll`. Katso myös [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) ja [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), vanhempi avatarien esittelypisteiden merkki.
+Komponentin toteuttaa `ABI.CCK.Components.CVRPortalMarker` kokoonpanossa `Assembly-CSharp.dll`. Maailmoihin liittyvät myös [CVR Asset Info](cvr-asset-info) ja [CVR World](cvr-world) sekä avatarien esittelypisteille tarkoitettu vanhempi merkki [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker).

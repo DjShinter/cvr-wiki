@@ -1,28 +1,28 @@
 ---
-title: "Twój pierwszy skrypt Lua"
-description: "Napisz pierwszy skrypt Lua do ChilloutVR, który wypisuje \"Hello, world!\" z rekwizytu, i poznaj przy tym podstawowe pojęcia."
+title: "Pierwszy skrypt Lua"
+description: "Podstawy Lua na przykładzie skryptu dla ChilloutVR, który po przywołaniu propa wypisuje komunikat „Hello, world!”."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Twój pierwszy skrypt wypisze "Hello, world!" po przywołaniu sześcianu. Dodasz do sześcianu komponent `CVRLuaClientBehaviour`, przypiszesz mu nowy CVR Lua Script, który wywołuje `print("Hello, world!")` w `Start()`, a potem prześlesz sześcian jako rekwizyt. Po drodze poznasz podstawy Lua potrzebne do napisania skryptu.
+Sześcian z przykładu wypisuje komunikat „Hello, world!” po przywołaniu w grze. Dodaj do niego komponent `CVRLuaClientBehaviour`, przypisz mu nowy plik typu CVR Lua Script z wywołaniem `print("Hello, world!")` w `Start()`, a następnie prześlij sześcian jako prop. Przykład objaśnia podstawowe pojęcia Lua potrzebne do napisania skryptu.
 
-## Komponent
+## Komponent skryptu [#the-component]
 
-Komponent `CVRLuaClientBehaviour` przechowuje i uruchamia skrypt.
+Za przypisanie skryptu do obiektu i jego uruchamianie odpowiada komponent `CVRLuaClientBehaviour`.
 
-1. W edytorze Unity utwórz sześcian, wybierając *GameObject* > *3D Object* > *Cube*.
-2. Zaznacz sześcian.
-3. Kliknij *Add Component* na dole panelu Inspector, wyszukaj `cvrlua` i wybierz *CVR Lua Client Behaviour*.
+1. W edytorze Unity wybierz *GameObject* > *3D Object* > *Cube*, aby utworzyć sześcian.
+2. Zaznacz nowy sześcian.
+3. U dołu panelu Inspector kliknij *Add Component*, wpisz `cvrlua` w polu wyszukiwania i wybierz *CVR Lua Client Behaviour*.
 
-## Skrypt
+## Plik skryptu [#the-script]
 
-1. Jeśli chcesz trzymać skrypty razem, utwórz dla nich folder, na przykład `Lua/Hello World`.
-2. Kliknij folder prawym przyciskiem myszy i wybierz *Create* > *CVR Lua Script*.
-3. Nadaj plikowi nazwę `helloworld.lua` i przypisz go w polu Script w komponencie.
-4. Otwórz w VSCode folder projektu (ten, który zawiera `Assets`), a w nim plik `helloworld.lua`. Jeśli potrzebujesz skonfigurować VSCode, zajrzyj do [Pierwszych kroków z Lua](/lua/getting-started/).
+1. Utwórz osobny folder na skrypty, na przykład `Lua/Hello World`, aby zachować porządek w projekcie. Ten krok jest opcjonalny.
+2. Z menu kontekstowego folderu wybierz *Create* > *CVR Lua Script*.
+3. Nadaj plikowi nazwę `helloworld.lua` i przypisz go w polu Script komponentu.
+4. W VSCode otwórz folder projektu zawierający `Assets`, a następnie plik `helloworld.lua`. Jeśli edytor wymaga jeszcze konfiguracji, wykonaj kroki z poradnika [Pierwsze kroki z Lua](/lua/getting-started/).
 
-## Co jest w szablonie
+## Zawartość szablonu [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-W szablonie od razu zobaczysz dwie rzeczy typowe dla kodu Lua, funkcje i komentarze.
+Szablon pokazuje już, jak w Lua zapisuje się funkcje i komentarze.
 
-Definicję *funkcji* zacznij od słowa kluczowego `function` i nazwy. Nazwa nie może zawierać spacji ani zaczynać się od cyfry. Po nazwie podaj w nawiasach zero lub więcej *argumentów*, potem zapisz *instrukcje* do wykonania, a na końcu wpisz `end`. Funkcje mogą przyjmować argumenty różnych typów, na przykład *liczby*, *ciągi znaków* (tekst) i *tablice* (listy lub struktury z parami klucz i wartość). Mogą też *zwracać* wartość.
+Definicja *funkcji* zaczyna się od słowa kluczowego `function`, po którym następuje nazwa bez spacji i bez cyfry na początku. Po nazwie podaje się w nawiasach listę *argumentów* (może być pusta), potem *instrukcje* do wykonania, a na końcu słowo `end`. Funkcja może przyjmować argumenty różnych typów, takie jak *liczby*, *ciągi znaków* (tekst) czy *tablice* (listy lub struktury z parami klucz i wartość), a także *zwracać* wartość.
 
-Dwa łączniki (`--`) rozpoczynają *komentarz*. Interpreter pomija komentarze, więc służą one osobom czytającym kod.
+Dwa łączniki (`--`) otwierają *komentarz*. Interpreter pomija jego treść, która służy osobom czytającym kod.
 
-Podobnie jak `MonoBehaviour` w Unity, komponent Lua zaczyna działać, gdy CVR tworzy instancję twojego awatara, rekwizytu lub obiektu świata, i istnieje do chwili zniszczenia tego obiektu. CVR wywołuje `Start()` raz przy uruchomieniu skryptu, a potem wywołuje `Update()` w każdej klatce, gdy komponent jest aktywny. Na stronie [Zdarzenia](/lua/api/events/) znajdziesz wszystkie funkcje, które CVR może wywołać.
+Tak jak komponent `MonoBehaviour` w Unity, komponent skryptu Lua zaczyna działać, gdy CVR tworzy instancję avatara, propa lub obiektu świata, i działa aż do zniszczenia tej instancji. Przy uruchomieniu skryptu CVR wywołuje `Start()` jednorazowo, a następnie wywołuje `Update()` w każdej klatce, w której komponent jest aktywny. Wszystkie funkcje, które CVR może wywołać, opisuje strona [Zdarzenia](/lua/api/events/).
 
-## Wypisz komunikat
+## Wypisywanie komunikatu [#print-the-message]
 
-Dodaj wywołanie `print` wewnątrz `Start()`.
+Umieść wywołanie funkcji `print` w funkcji `Start()`.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` to wbudowana funkcja. W CVR zapisuje komunikat w logu gry i wyświetla go w konsoli skryptów w grze.
+W CVR wbudowana funkcja `print` zapisuje komunikat w logu gry i wyświetla go w konsoli skryptów.
 
-Gdy jedynym argumentem jest literał tekstowy, Lua pozwala pominąć nawiasy. Zapis `print "Hello, world!"` oznacza więc to samo wywołanie. Takie skróty nazywa się *cukrem składniowym*.
+Jeśli jedynym argumentem jest literał tekstowy, Lua pozwala pominąć nawiasy, więc `print "Hello, world!"` oznacza to samo wywołanie. Takie uproszczenie zapisu to *cukier składniowy*.
 
-Argumenty są *pozycyjne*. Pierwsza przekazana wartość trafia do pierwszego parametru funkcji, druga do drugiego i tak dalej.
+Argumenty są *pozycyjne*, więc pierwsza przekazana wartość trafia do pierwszego parametru funkcji, druga do drugiego i tak dalej.
 
-## Prześlij rekwizyt
+## Przesyłanie propa [#upload]
 
-Dodaj do sześcianu komponent `CVRSpawnable` i prześlij go jako rekwizyt. Gdy przywołasz rekwizyt w grze, "Hello, world!" pojawi się w logu gry i w konsoli skryptów.
+Dodaj do sześcianu komponent `CVRSpawnable` i prześlij sześcian jako prop. Po przywołaniu propa w grze komunikat „Hello, world!” pojawi się w logu gry i w konsoli skryptów.

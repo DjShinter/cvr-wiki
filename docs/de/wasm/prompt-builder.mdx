@@ -1,20 +1,20 @@
 ---
 title: "Prompt-Generator"
-description: "Erstelle für deinen KI-Assistenten einen Prompt zum Schreiben von CVR-WASM-Code. Wähle das Ziel, die Vorgaben für das Skriptverhalten und dein Tool aus und kopiere den fertigen Prompt."
+description: "Der Prompt-Generator erstellt für jedes CVR-WASM-Skript einen kopierbaren Prompt aus dem gewählten Ziel, den Vorgaben für das Skriptverhalten und dem KI-Werkzeug."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Füll das Formular aus und füge den erzeugten Prompt in Claude, Gemini, ChatGPT oder dein lokales Modell ein. Der Prompt enthält immer die URL der Doku, damit die KI weiß, wo sie aktuelle Informationen zur API findet.
+Aus den Angaben im Formular entsteht ein Prompt, der sich in Claude, Gemini, ChatGPT oder einem lokalen Modell einfügen lässt. Er enthält stets die URL der Dokumentation, über die der KI-Assistent aktuelle API-Informationen abrufen kann.
 
 <Aside type="tip">
-Den Systemprompt findest du unter [Skripte mit KI-Unterstützung schreiben](/wasm/ai-assisted-authoring/). Hinterlege ihn einmal pro Projekt oder Gem oder in deinen benutzerdefinierten Anweisungen. Hier erstellst du die Benutzernachricht für eine einzelne Aufgabe, sobald der Systemprompt eingerichtet ist.
+Der Systemprompt ist unter [KI-gestützte Skripterstellung](/wasm/ai-assisted-authoring/) dokumentiert und wird einmalig im jeweiligen Projekt, im Gem oder in den benutzerdefinierten Anweisungen hinterlegt. Sobald der Systemprompt eingerichtet ist, erzeugt das Formular die Benutzernachricht für die jeweilige Aufgabe.
 </Aside>
 
 <PromptBuilder />
 
-## Wie das Formular zur restlichen Doku passt
+## Zusammenspiel mit Systemprompt und API-Referenz [#how-this-fits-with-the-rest-of-the-docs]
 
-Richte den Systemprompt einmal für dein Tool ein, etwa als Projektanweisungen, benutzerdefinierte Anweisungen oder über `SYSTEM` in einem Modelfile. Folge dazu der Anleitung unter [Skripte mit KI-Unterstützung schreiben](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Danach erzeugst du mit dem Formular für jedes Skript die Benutzernachricht, die du an die KI schickst.
+Für das jeweilige KI-Werkzeug wird der Systemprompt einmalig eingerichtet, etwa in den Projektanweisungen, in den benutzerdefinierten Anweisungen oder über `SYSTEM` in einem Modelfile. Die [Anleitung zur KI-gestützten Skripterstellung](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line) beschreibt diese Einrichtung. Anschließend erzeugt das Formular für jedes Skript die Benutzernachricht, die an den KI-Assistenten gesendet wird.
 
-Wenn die KI bei einem Member unsicher ist, ruft sie die [Bindungsübersicht](/wasm/api/bindings-surface/) ab. Die Referenz ist versioniert und entspricht derzeit CCK 4.0.3-Preview.2-WASM. Für alles außerhalb der Standard-APIs von Unity verwendet sie den Abschnitt [Übersicht der CVR-spezifischen Bindungen](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) aus der Anleitung.
+Bestehen bei einem API-Element Unklarheiten, ruft der KI-Assistent die versionierte [Bindungsübersicht](/wasm/api/bindings-surface/) ab, die derzeit CCK 4.0.3-Preview.2-WASM abbildet. Für Funktionen außerhalb der Unity-Standard-APIs nutzt der Assistent den Abschnitt [CVR-spezifische Bindungen im Überblick](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) der Anleitung.

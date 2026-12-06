@@ -1,42 +1,42 @@
 ---
 title: "CVR Input Field Keyboard Handler"
-description: "Détermine si le clavier intégré de ChilloutVR s’ouvre lorsqu’un joueur clique sur un Input Field ou un TMP Input Field dans un monde."
+description: "Contrôle l’ouverture du clavier intégré de ChilloutVR au clic sur un champ Input Field ou TMP Input Field dans un monde."
 tags: [cck, components, ui]
 source: "ABI.CCK.Components.CVRInputFieldKeyboardHandler (Assembly-CSharp.dll)"
 sourceHash: "a402ad7a3ef6"
 ---
 
-Ajoutez CVR Input Field Keyboard Handler sur le même GameObject qu’un `InputField` ou un `TMP_InputField` de votre monde pour choisir ce qui se passe au clic. Le joueur peut saisir du texte dans le clavier à l’écran de ChilloutVR ou directement dans le champ.
+Pour configurer le comportement d’un champ de saisie dans un monde, ajoutez le composant CVR Input Field Keyboard Handler au même GameObject que l’`InputField` ou le `TMP_InputField`. Selon le réglage, un clic ouvre le clavier à l’écran de ChilloutVR ou permet au joueur de saisir son texte directement dans le champ.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
 | `keyboardMode` | `KeyboardMode` | `OpenKeyboard` | Détermine si le clavier intégré s’ouvre au clic sur le champ. |
 
-### KeyboardMode
+### KeyboardMode [#keyboardmode]
 
 | Valeur | Comportement |
 | --- | --- |
 | `OpenKeyboard` | Un clic sur le champ ouvre le clavier de ChilloutVR avec le texte actuel du champ. Quand le joueur valide la saisie, le nouveau texte est copié dans le champ. |
 | `Disabled` | Le clavier à l’écran reste fermé. Le jeu libère le curseur et bloque ses commandes au clavier (déplacements et raccourcis) pour que les frappes soient reçues par le champ. À la fin de la saisie (`onEndEdit`), le jeu rétablit l’état du curseur et des commandes. |
 
-## Comportement
+## Comportement en jeu [#behaviour]
 
-Le composant réagit uniquement aux clics gauches sur son propre GameObject.
+Le composant réagit uniquement lorsque le joueur clique avec le bouton gauche sur le GameObject qui le porte.
 
-Dans `Start`, un champ configuré sur Multi Line Newline passe à Multi Line Submit. La touche Entrée valide alors la saisie au lieu d’insérer un saut de ligne. Cela vaut aussi bien pour les champs TMP que pour les anciens champs de saisie.
+Dans `Start`, le composant remplace le réglage Multi Line Newline par Multi Line Submit, de sorte que la touche Entrée valide la saisie au lieu d’insérer un saut de ligne. Ce changement s’applique aussi bien aux champs de saisie TMP qu’aux champs de saisie classiques.
 
-En mode `OpenKeyboard`, le clavier reçoit le texte du champ, son réglage multiligne et son nombre maximal de caractères. Il reçoit aussi le texte indicatif si celui-ci utilise l’ancien composant `Text`. Le champ perd le focus à l’ouverture du clavier.
+En mode `OpenKeyboard`, le clavier reprend le texte du champ, son réglage multiligne et la limite de caractères, ainsi que le texte indicatif si celui-ci est affiché par un composant `Text` classique. À l’ouverture du clavier, le champ perd le focus.
 
-Si le GameObject possède les deux types de champs, le `TMP_InputField` est prioritaire. Dans les deux cas, le champ doit être actif et activé.
+Lorsque les deux types de champs se trouvent sur le même GameObject, le composant donne la priorité au `TMP_InputField`. Quel que soit son type, le champ doit être activé et se trouver sur un GameObject actif.
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez [CVR Canvas Wrapper](cvr-canvas-wrapper) et [CVR Interactable](cvr-interactable).
+Consultez les fiches des composants [CVR Canvas Wrapper](cvr-canvas-wrapper) et [CVR Interactable](cvr-interactable).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRInputFieldKeyboardHandler` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRInputFieldKeyboardHandler` est défini dans `Assembly-CSharp.dll`.

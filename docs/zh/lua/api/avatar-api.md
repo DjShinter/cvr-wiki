@@ -1,74 +1,74 @@
 ---
 title: "AvatarAPI"
-description: "通过全局对象 AvatarAPI 和 Avatar 对象访问角色的标识、身高、骨骼、Animator 参数和图片。"
+description: "全局对象 AvatarAPI 与 Avatar 对象的用法，包括读取 avatar 的标识、身高、骨骼和 Animator 参数，以及请求 avatar 图片。"
 tags: [lua, api, avatar]
 source: "ABI_RC.API.Avatar (Assembly-CSharp.dll)"
 sourceHash: "09544e088ea5"
 ---
 
-`AvatarAPI` 提供两个角色对象。`AvatarAPI.LocalAvatar` 指向本地玩家的角色，`AvatarAPI.CurrentAvatar` 指向运行此脚本的角色。你可以通过 [Avatar](#avatar) 读取角色的 ID、身高、人形骨骼和 Animator 参数，也可以请求角色图片。加载和清除角色时触发的回调见[角色事件](./events#avatar-events)。
+通过全局对象 `AvatarAPI` 可访问两个 avatar 对象，其中 `AvatarAPI.LocalAvatar` 对应本地玩家的 avatar，`AvatarAPI.CurrentAvatar` 则对应当前脚本所在的 avatar。[Avatar](#avatar) 对象提供 ID、身高、人形骨骼和 Animator 参数，也可用来请求 avatar 图片。avatar 加载或清除时触发的回调见 [avatar 事件](./events#avatar-events)。
 
 ## 静态属性 [#static-properties]
 
-| 名称 | 说明 |
+| 属性 | 说明 |
 | --- | --- |
-| `LocalAvatar : Avatar` | 本地玩家的角色。 |
-| `CurrentAvatar : Avatar` | 运行此脚本的角色。仅角色脚本可以访问，其他脚本访问时会遇到权限错误。 |
+| `LocalAvatar : Avatar` | 本地玩家当前使用的 avatar。 |
+| `CurrentAvatar : Avatar` | 当前脚本所在的 avatar。此属性仅供 avatar 脚本访问，其他脚本访问时会报权限错误。 |
 
-## Avatar
+## Avatar [#avatar]
 
-要获取 `Avatar`，你可以使用 `AvatarAPI`，也可以读取 [Player](./player-api#player) 对象上的 `Player.Avatar`。
+需要 `Avatar` 对象时，可通过 `AvatarAPI` 获取，也可读取 [Player](./player-api#player) 对象的 `Player.Avatar` 属性。
 
-### 属性
+### 属性 [#properties]
 
 | 属性 | 说明 |
 | --- | --- |
-| `AvatarID : string` | 角色资源的 ID。 |
-| `Wearer : Player` | 正在使用此角色的 [Player](./player-api#player)。 |
-| `IsLoaded : bool` | 是否已加载角色。 |
-| `IsHuman : bool` | 角色的 Animator 是否使用人形骨架。 |
+| `AvatarID : string` | avatar 的资源 ID。 |
+| `Wearer : Player` | 使用该 avatar 的玩家，类型为 [Player](./player-api#player)。 |
+| `IsLoaded : bool` | avatar 是否已加载。 |
+| `IsHuman : bool` | avatar 的 Animator 是否使用人形骨架。 |
 
-### 身高
-
-| 方法 | 说明 |
-| --- | --- |
-| `GetHeight() : float` | 角色身高。没有加载角色时，返回视点高度。 |
-| `GetInitialHeight() : float` | 角色的初始身高。没有加载角色时，返回 `1.6`。 |
-
-### 骨骼
+### 身高 [#height]
 
 | 方法 | 说明 |
 | --- | --- |
-| `HasBone(HumanBodyBones humanBone) : bool` | 角色是否有指定的人形骨骼。 |
-| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | 骨骼在世界空间中的位置。没有这根骨骼时返回 `nil`。 |
-| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | 骨骼在世界空间中的旋转。没有这根骨骼时返回 `nil`。 |
-| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | 同时返回位置和旋转。没有这根骨骼时返回 `nil`。 |
+| `GetHeight() : float` | 返回 avatar 的身高，未加载 avatar 时返回视点高度。 |
+| `GetInitialHeight() : float` | 返回 avatar 的初始身高，未加载 avatar 时返回 `1.6`。 |
 
-`HumanBodyBones` 来自 `UnityEngine` 模块，例如 `UnityEngine.HumanBodyBones.Head`。
+### 骨骼 [#bones]
+
+| 方法 | 说明 |
+| --- | --- |
+| `HasBone(HumanBodyBones humanBone) : bool` | 判断 avatar 是否具有指定的人形骨骼。 |
+| `GetBonePosition(HumanBodyBones humanBone) : Vector3` | 返回骨骼在世界空间中的位置，骨骼不存在时返回 `nil`。 |
+| `GetBoneRotation(HumanBodyBones humanBone) : Quaternion` | 返回骨骼在世界空间中的旋转，骨骼不存在时返回 `nil`。 |
+| `GetBonePositionAndRotation(HumanBodyBones humanBone) : Vector3, Quaternion` | 同时返回上述位置和旋转，骨骼不存在时返回 `nil`。 |
+
+`HumanBodyBones` 是 `UnityEngine` 模块中的枚举，例如用 `UnityEngine.HumanBodyBones.Head` 表示头部骨骼。
 
 ### Animator 参数 [#animator-parameters]
 
 | 方法 | 说明 |
 | --- | --- |
-| `HasParameter(string parameterName) : bool` | 角色的 Animator 是否有指定的参数。 |
-| `GetParameterAsBool(string parameterName) : bool` | 以布尔值读取参数。参数不存在时返回 `nil`。 |
-| `GetParameterAsInt(string parameterName) : int` | 以整数读取参数。参数不存在时返回 `nil`。 |
-| `GetParameterAsFloat(string parameterName) : float` | 以浮点数读取参数。参数不存在时返回 `nil`。 |
-| `SetParameter(string parameterName, bool/int/float value) : void` | 写入参数。传入的值会转换为参数的实际类型。 |
+| `HasParameter(string parameterName) : bool` | 判断 avatar 的 Animator 是否包含指定参数。 |
+| `GetParameterAsBool(string parameterName) : bool` | 返回布尔类型的参数值，参数不存在时返回 `nil`。 |
+| `GetParameterAsInt(string parameterName) : int` | 返回整数类型的参数值，参数不存在时返回 `nil`。 |
+| `GetParameterAsFloat(string parameterName) : float` | 返回浮点类型的参数值，参数不存在时返回 `nil`。 |
+| `SetParameter(string parameterName, bool/int/float value) : void` | 将传入的值转换为参数的实际类型后写入。 |
 
-`SetParameter` 遵循其他[参数写入方式](/avatars/parameter-setters/)的规则。`MovementX`、`GestureLeft` 等[核心参数](/avatars/animator-parameters/)是只读的，写入会被直接忽略，也不会报错。对本地角色写入时，调用会经过 `PlayerSetup.ChangeAnimatorParam`，同步参数会传给其他玩家，AAS 菜单也会刷新。对远端角色写入时，参数值只在你的客户端上改变。
+`SetParameter` 与其他[参数写入方式](/avatars/parameter-setters/)遵循相同的规则，因此写入 `MovementX`、`GestureLeft` 等只读[核心参数](/avatars/animator-parameters/)时，游戏会忽略写入且不报错。写入本地 avatar 时，调用经由 `PlayerSetup.ChangeAnimatorParam`，游戏会将同步参数发给其他玩家，并更新 AAS 菜单。写入远端 avatar 时，变化只在执行脚本的客户端生效。
 
-:::note[Coming in public-nightly]
-从构建版本 27075534（2026-12-02）起，对浮点数、整数或布尔参数调用 `SetParameter` 时，如果传入值和游戏上次写入该参数的值相同，这次写入就会被跳过。即使期间直接改过 Animator（例如通过 Lua 中 `Animator` 的写入方法），行为也是如此。Trigger 参数每次调用都会再次触发。如果你需要重复写入同一个值也能生效，就别对同一个参数混用这两种写入方式。详情见[参数写入方式](/avatars/parameter-setters/)。
+:::note[public-nightly 即将推出的变更]
+自构建版本 27075534（2026-12-02）起，用 `SetParameter` 写入浮点、整数或布尔类型的参数时，只要传入值与游戏上次写入该参数的值相同，就会跳过写入，即使其间曾直接修改 Animator（例如通过 Lua 中 `Animator` 的参数写入方法）也一样。Trigger 参数不受此规则限制，每次调用都会重新触发。如果需要让重复写入的同一个值也能生效，应避免对同一个参数混用这两种写入方式。具体规则见[参数写入方式](/avatars/parameter-setters/)。
 :::
 
-权限检查允许任何类型、任何所有者的脚本调用这个方法，所以世界或道具上的脚本也可以设置本地角色的参数。
+此方法的权限检查不限制脚本类型或所有者，因此世界脚本和道具脚本也能设置本地 avatar 的参数。
 
-### 角色图片 [#avatar-picture]
+### avatar 图片 [#avatar-picture]
 
-图片需要先下载。`RequestImage` 没有返回值，请求结束后会调用你传入的函数。具体用法见[玩家个人资料与角色图片示例](../examples/player-profile-picture)。
+由于需要先下载图片，`RequestImage` 不返回值，而是在请求结束后调用传入的回调函数。用法见[玩家个人资料与 avatar 图片示例](../examples/player-profile-picture)。
 
 | 方法 | 说明 |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | 请求角色图片。传入 `true` 时，收到的是 `Texture`，否则是 `Texture2D`。 |
-| `callback(texture, avatarId)` | 调用时传入纹理和角色 ID。下载失败时，纹理参数为 `nil`。 |
+| `RequestImage(function callback, bool castToTexture = false) : void` | 请求 avatar 图片。传入 `true` 时，回调收到的纹理类型为 `Texture`，否则为 `Texture2D`。 |
+| `callback(texture, avatarId)` | 回调接收纹理和 avatar 的 ID。若下载失败，传入的纹理为 `nil`。 |

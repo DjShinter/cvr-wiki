@@ -1,33 +1,33 @@
 ---
 title: "覆盖槽位与动画层"
-description: "Animator 动画片段覆盖名（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）、游戏使用的动画层名称常量，以及旧版表情动作如何控制手部动画层。"
+description: "Animator 动画片段的覆盖槽位（Emote1..Emote8、ToggleDefault..ToggleState7、LocSitting）、游戏引用的动画层名称常量，以及旧版表情动作对手部动画层权重的影响。"
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-播放表情动作、切换状态、坐下或播放死亡动画时，游戏会在你角色的 `AnimatorOverrideController` 上按指定名称查找动画片段覆盖。游戏还会按名称访问四个 Animator 动画层。播放旧版表情动作时，游戏会把 `LeftHand` 和 `RightHand` 层的权重设为 `0`，避免手势动画干扰表情动作。
+播放表情动作、切换状态、就座或播放死亡动画时，游戏会按指定槽位名在 avatar 的 `AnimatorOverrideController` 中查找覆盖动画片段。游戏还会按名称引用四个动画层。旧版表情动作播放期间，游戏会将 `LeftHand` 和 `RightHand` 层的权重设为 `0`，以免手部动画干扰表情动作。
 
-## 表情动作槽位
+## 表情动作槽位 [#emote-slots]
 
 | 槽位名 | 默认动画片段名 | 用途 |
 |-----------|-------------------|------|
 | `Emote1` | `Wave` | 默认表情动作 1 |
 | `Emote2` | `Bow` | 默认表情动作 2 |
-| `Emote3` | `Die` | 默认表情动作 3，也会临时用于覆盖死亡动画，见下文 |
+| `Emote3` | `Die` | 默认表情动作 3，战斗死亡动画会临时占用此槽位（见下文） |
 | `Emote4` | `Backflip` | 默认表情动作 4 |
 | `Emote5` | `Point` | 默认表情动作 5 |
 | `Emote6` | `Sad` | 默认表情动作 6 |
 | `Emote7` | `Salute` | 默认表情动作 7 |
 | `Emote8` | `Dance` | 默认表情动作 8 |
 
-这两列各有一个对应的数组。`AvatarAnimatorManager.DefaultEmoteSlotNames` 保存槽位名，供 `AnimatorOverrideController` 查找。`AvatarAnimatorManager.DefaultEmoteNames` 保存默认动画片段名。
+槽位名和默认动画片段名分别存放在两个数组中。`AvatarAnimatorManager.DefaultEmoteSlotNames` 保存槽位名，供 `AnimatorOverrideController` 查找，`AvatarAnimatorManager.DefaultEmoteNames` 则保存默认动画片段名。
 
-初始化角色时，`FindLegacyEmotesAndToggles()` 会遍历 `_originalOverrides`，把每个已覆盖槽位的替换片段名记到 `_legacyOverrideEmoteNames`。菜单通过 `AvatarAnimatorManager.GetLegacyEmoteNames()` 取出这份列表作为表情动作名称，所以玩家看到的就是你给动画片段起的名字。
+初始化 avatar 时，`FindLegacyEmotesAndToggles()` 会遍历 `_originalOverrides`，将各个已覆盖槽位中的替换片段名写入 `_legacyOverrideEmoteNames`。菜单通过 `AvatarAnimatorManager.GetLegacyEmoteNames()` 读取这份列表，因此菜单上的表情动作名称就是对应的动画片段名。
 
-## 切换槽位
+## 切换槽位 [#toggle-slots]
 
-| 槽位名 | 在切换列表中的索引 |
+| 槽位名 | 切换状态列表中的索引 |
 |-----------|----------------------|
 | `ToggleDefault` | `0`（Default） |
 | `ToggleState1` | `1` |
@@ -38,27 +38,27 @@ sourceHash: "3271920252fd"
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-菜单标签同样来自替换片段名（`AvatarAnimatorManager.GetLegacyToggleNames()`），默认使用 `Default, State 1..State 7`。整数 Animator 参数 `Toggle` 用来选择当前槽位，参见 [Animator 参数](/avatars/animator-parameters/)。
+菜单上的切换状态名称也取自替换片段名，由 `AvatarAnimatorManager.GetLegacyToggleNames()` 提供，默认名称为 `Default, State 1..State 7`。当前启用的槽位由 Animator 的整数参数 `Toggle` 决定，参见 [Animator 参数](/avatars/animator-parameters/)。
 
-## 特殊槽位
+## 特殊槽位 [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-座位提供自定义坐姿动画时，`CVRSeat` 会使用此槽位。`PlayerSetup.SetSittingAnimation(AnimationClip clip)` 会执行以下调用。
+如果座位提供了自定义坐姿动画，`CVRSeat` 会使用这个槽位，由 `PlayerSetup.SetSittingAnimation(AnimationClip clip)` 执行以下调用。
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-游戏自带的控制器中没有这个名称的默认片段。该槽位只用作覆盖目标。
+游戏自带的控制器没有同名的默认动画片段，此槽位只用于接收覆盖动画。
 
-:::note[Coming in public-nightly]
-从构建版本 27075534（2026-12-02）起，每个客户端都会在自己的角色副本上，把座位的自定义坐姿动画写入 `LocSitting` 槽位，所以其他玩家也能看到。如果你在保持坐姿时加载或更换角色，游戏也会重新写入该动画。
+:::note[public-nightly 分支更新]
+从构建版本 27075534（2026-12-02）起，各客户端都会在就座玩家的 avatar 上将座位提供的自定义坐姿动画写入 `LocSitting`，因此其他玩家也能在各自的客户端看到该动画。如果玩家保持就座时 avatar 完成加载或被更换，游戏还会重新应用此动画。
 :::
 
-### `Emote3`（死亡动画）
+### `Emote3`（死亡动画） [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` 会临时替换 `Emote3` 的覆盖片段，播放结束后再恢复原来的片段。
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` 会将死亡动画临时设为 `Emote3` 的覆盖片段，播放完毕后恢复原来的覆盖配置。
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-如果你给 `Emote3`（「Die」）设了自定义覆盖，死亡动画播完后就会恢复成你的版本。死亡动画片段由世界通过战斗系统提供。
+如果 avatar 为 `Emote3`（「Die」）配置了自定义覆盖片段，死亡动画播放结束后，游戏会恢复该自定义片段。死亡动画片段由世界通过战斗系统提供，来源与 avatar 的覆盖配置无关。
 
-## Animator 动画层名称常量
+## Animator 动画层名称常量 [#animator-layer-name-constants]
 
-`AvatarDefinitions` 声明了游戏会引用的四个动画层名称。
+游戏引用的四个动画层名称定义在 `AvatarDefinitions` 中。
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-游戏不会调整 `Toggles` 层的权重。这个常量供默认角色控制器和配置覆盖动画时使用。
+`Toggles` 的名称常量供默认 avatar 控制器和动画覆盖配置使用，游戏运行时不会修改该层的权重。
 
-## 控制器初始化
+## 控制器初始化 [#controller-setup]
 
-角色加载时，`AvatarAnimatorManager.SetupManager` 会检查 Animator 的控制器。如果它是 `AnimatorOverrideController`，游戏就会用 `CVRAnimatorManager.ReplaceDefaultAnimations` 给你没有覆盖的槽位补上默认动画。其他类型的控制器都会被替换成游戏的默认角色控制器。
+加载 avatar 时，`AvatarAnimatorManager.SetupManager` 会检查 Animator 使用的控制器。如果是 `AnimatorOverrideController`，游戏会通过 `CVRAnimatorManager.ReplaceDefaultAnimations` 为尚未覆盖的槽位填入默认动画。如果是其他类型，游戏会换用默认的 avatar 控制器。
 
-## 旧版表情动作对手部动画层权重的控制
+## 旧版表情动作与手部动画层权重 [#legacy-emote-layer-weight-gating]
 
-对本地角色，`PlayerBase.LegacyEmoteCheck()` 会在每次延迟更新时运行，并把 `AnimatorManager.IsLegacyEmotePlaying()` 的结果传给 `ApplyEmoteState`。
+在每次后期更新中，游戏都会为本地 avatar 运行 `PlayerBase.LegacyEmoteCheck()`，并将 `AnimatorManager.IsLegacyEmotePlaying()` 的结果交给 `ApplyEmoteState`。
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` 会检查 `Locomotion/Emotes` 层当前播放的动画片段。返回 `true` 的条件是片段名包含 `Emote`，或与任一覆盖后的表情动作同名。因此，覆盖列表里的任何表情动作在播放时都会关闭手部动画层，包括你自己制作的动作。
+`IsLegacyEmotePlaying()` 根据 `Locomotion/Emotes` 层当前播放的片段名判断是否返回 `true`，条件是片段名包含 `Emote` 或与任一覆盖后的表情动作同名。因此，覆盖列表中的表情动作都会在播放时关闭手部动画层，自定义动作也不例外。
 
-远端角色不会运行这项检查。使用角色的玩家客户端会在移动数据包中发送表示表情动作正在播放的 IK 状态。各远端客户端用收到的状态调用 `ApplyEmoteState`，从而让远端的手部表现与角色使用者一致。
+远端 avatar 的手部动画层状态由佩戴者的客户端决定。发送端在移动数据包中附带表示表情动作是否在播放的 IK 状态，各接收端据此调用 `ApplyEmoteState`，使远端副本的手部表现与佩戴者一致，无需在远端再次检查动画片段。
 
-如果你想在 `Locomotion/Emotes` 层播放普通片段，并让手部动画层继续生效，片段名就不能包含 `Emote`，也不能与任何覆盖片段同名。以后给片段改名时很容易打破这个条件，放到单独的动画层更稳妥。
+在 `Locomotion/Emotes` 层播放非表情动作片段时，如需保留手部动画层的效果，片段名须避开 `Emote`，也不得与任何覆盖片段同名。重命名时容易破坏这一条件，因此更稳妥的做法是将该片段放到单独的动画层。

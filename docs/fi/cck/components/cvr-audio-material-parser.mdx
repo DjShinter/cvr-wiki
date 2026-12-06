@@ -1,44 +1,44 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Kopioi AudioSource-komponentin lähtösignaalin tai taajuusspektrin varjostimen parametreihin, jotta maailman grafiikka voi reagoida ääneen."
+description: "Kopioi äänilähteen lähtösignaalin tai taajuusspektrin näytteet varjostimen parametreihin, jotta maailman grafiikka voi reagoida ääneen."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Käytä CVR Audio Material Parser -komponenttia, kun haluat maailman grafiikan reagoivan musiikkiin tai videosoittimen ääneen. Komponentti kopioi joka ruudulla AudioSource-komponentin lähtösignaalin tai taajuusspektrin näytteet materiaalin liukulukutaulukoihin. Äänenvoimakkuus, etäisyys, sävelkorkeus, Doppler-tehosteen voimakkuus sekä 2D- ja 3D-äänen sekoitussuhde välitetään kukin yhtenä liukulukuna.
+CVR Audio Material Parser välittää materiaalille äänidataa, jotta maailman grafiikka voi reagoida musiikkiin tai videosoittimen ääneen. Komponentti kopioi jokaisella ruudulla äänilähteen lähtösignaalin tai taajuusspektrin näytteet materiaalin liukulukutaulukoihin. Äänilähteen äänenvoimakkuuden, etäisyyden, äänenkorkeuden, Doppler-tehosteen voimakkuuden sekä 2D- ja 3D-äänen sekoitussuhteen komponentti välittää samalla erillisinä liukulukuina.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Kun asetus on pois käytöstä, lukee molemmat kanavat lähteestä `sourceAudio`. Kun asetus on käytössä, lukee kanavan 0 kummastakin lähteestä `sourceAudioL` ja `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Äänilähde, jota käytetään, kun `useSeparateAudioSources` on pois käytöstä. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Vasemman ja oikean kanavan äänilähteet, kun `useSeparateAudioSources` on käytössä. |
-| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) käyttää metodia `GetOutputData`. `SpectrumData` (1) käyttää metodia `GetSpectrumData` suorakaiteen muotoisella FFT-ikkunalla. |
-| `processingMaterial` | `Material` | | Materiaali, johon arvot kirjoitetaan. |
-| `fragmentSize` | `int` | `1024` | Varjostimelle lähetettävän liukulukutaulukon pituus. |
+| `useSeparateAudioSources` | `bool` | `false` | Kun asetus on pois käytöstä, komponentti lukee molemmat kanavat lähteestä `sourceAudio`. Asetuksen ollessa käytössä komponentti lukee kanavan 0 kummastakin lähteestä, `sourceAudioL` ja `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Molempien kanavien yhteinen äänilähde, kun `useSeparateAudioSources` on pois käytöstä. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Vasemmalle ja oikealle kanavalle erikseen määritetyt äänilähteet, joita komponentti käyttää, kun `useSeparateAudioSources` on käytössä. |
+| `audioDataType` | `AudioDataType` | `OutputData` | Tilassa `OutputData` (0) komponentti lukee lähtösignaalin metodilla `GetOutputData`. Tilassa `SpectrumData` (1) se lukee taajuusspektrin metodilla `GetSpectrumData` käyttäen suorakaiteen muotoista FFT-ikkunaa. |
+| `processingMaterial` | `Material` | | Arvot vastaanottava materiaali. |
+| `fragmentSize` | `int` | `1024` | Kunkin varjostimelle lähetettävän liukulukutaulukon pituus. |
 | `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Vasemman kanavan taulukoiden nimet. |
 | `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Oikean kanavan taulukoiden nimet. |
 | `volumeParameterName` | `string` | `_volume` | Äänilähteen äänenvoimakkuus. |
 | `distanceParameterName` | `string` | `_distance` | Etäisyys paikallisen pelaajan kiertopisteestä äänilähteeseen. |
-| `pitchParameterName` | `string` | `_pitch` | Äänilähteen sävelkorkeus. |
+| `pitchParameterName` | `string` | `_pitch` | Äänilähteen äänenkorkeus. |
 | `dopplerParameterName` | `string` | `_doppler` | Äänilähteen Doppler-tehosteen voimakkuus. |
 | `spatialParameterName` | `string` | `_spatial` | Äänilähteen 2D- ja 3D-äänen sekoitussuhde. |
 
-CCK:ssa vasemman kanavan oletusnimet alkavat pienellä l-kirjaimella (`_leftSamples1`). Pelin luokan oletus on `_LeftSamples1`, mutta peli lataa CCK:n serialisoiman arvon. Jos jätät parametrin nimen tyhjäksi, komponentti ohittaa sen.
+CCK käyttää vasemman kanavan oletusnimissä pientä l-kirjainta (`_leftSamples1`), kun taas pelin luokan oletusarvo on `_LeftSamples1`. Peli lataa kuitenkin CCK:n serialisoiman arvon ja ohittaa parametrit, joiden nimi on tyhjä.
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Peli ottaa joka ruudulla 4096 näytettä kanavaa kohti ja jakaa ne neljään peräkkäiseen `fragmentSize` liukuluvun taulukkoon (`L1`..`L4`, `R1`..`R4`). Pidä siis `fragmentSize * 4` enintään arvossa 4096. Oletusarvo `1024` käyttää koko puskurin.
+Peli ottaa jokaisella ruudulla kummastakin kanavasta 4 096 näytettä ja jakaa ne järjestyksessä neljään taulukkoon, joissa kussakin on `fragmentSize` liukulukua (`L1`..`L4`, `R1`..`R4`). Pidä siksi tulo `fragmentSize * 4` enintään arvossa 4 096. Oletusarvolla `1024` koko puskuri on käytössä.
 
-Kun kanavilla on erilliset äänilähteet, yksittäisiksi liukuluvuiksi välitettävät parametrit lasketaan lähteiden keskiarvona ja etäisyys mitataan niiden puoliväliin. Päivitykset odottavat, kunnes kaikki tarvittavat äänilähteet on asetettu.
+Jos kanavilla on erilliset äänilähteet, peli laskee yksittäisinä liukulukuina välitettävät arvot lähteiden keskiarvoina ja mittaa etäisyyden lähteiden puoliväliin. Komponentti päivittää arvoja vain, jos kaikki tarvittavat äänilähteet on asetettu.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) ja [CVR Video Player](cvr-video-player).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRAudioMaterialParser` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRAudioMaterialParser` on kokoonpanossa `Assembly-CSharp.dll`.

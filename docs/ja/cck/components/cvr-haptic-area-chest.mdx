@@ -1,18 +1,18 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "接触やハプティックゾーンに応じて bHaptics TactSuit X40 を振動させる、胸部の 40 点の振動エリアを定義します。"
+description: "アバターの胸部に 40 点の振動ポイントを定義し、接触やハプティックゾーンに応じて bHaptics TactSuit X40 を振動させます。"
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-CVR Haptic Area Chest は、アバターの胸部に配置するボックスです。bHaptics TactSuit X40 に合わせ、前面と背面に 20 点ずつ、計 40 点の振動ポイントを持ちます。コライダーや [CVR Haptic Zone](cvr-haptic-zone) がボックスに触れると、対応するモーターが振動します。
+CVR Haptic Area Chest は、アバターの胸部に振動判定用のボックスを設定します。ボックスには bHaptics TactSuit X40 のモーター配置に合わせて、前面と背面に 20 点ずつ、計 40 点の振動ポイントがあり、コライダーや [CVR Haptic Zone](cvr-haptic-zone) が触れると、対応するモーターが振動します。
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="許可対象：ローカルアバター、ワールド" variant="success" />
 
-40 点の振動ポイントは、[bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) の 40 個のモーターに 1 対 1 で対応します。振動を使うには、ユーザー設定で bHaptics を有効にしてください。VR とデスクトップにはそれぞれ個別の切り替えがあります。bHaptics のソフトウェアでは、まず振動の強さを 20％ 程度に設定すると調整しやすくなります。
+40 点の振動ポイントは、[bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) の 40 個のモーターと 1 対 1 で対応します。振動を使うにはプレイヤーの設定で bHaptics を有効にする必要があり、VR とデスクトップでは切り替えが分かれています。bHaptics ソフトウェアでは、まず振動の強さを 20％ 程度に設定すると調整しやすくなります。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |------------------|-------------|----------------------|-------------|
@@ -20,26 +20,26 @@ CVR Haptic Area Chest は、アバターの胸部に配置するボックスで�
 | `HapticPoints40` | `Vector3[]` | 固定配置 | 非表示です。40 点の正規化座標で、前面（`z = 1`）と背面（`z = -1`）にそれぞれ 4 × 5 の格子状に並びます。各軸の座標は `chestAreaSize` の対応する成分の半分でスケーリングされます。 |
 | `selectedPoint` | `int` | `-1` | 非表示です。エディター専用の選択状態です。 |
 
-:::note[Component location]
-胸のボーンの下に専用のゲームオブジェクトを作り、このコンポーネントを付けてください。胸部に合うようにボックスの位置、回転、スケールを調整できます。
+:::note[コンポーネントの配置]
+胸部のボーンの下に専用のゲームオブジェクトを作り、そこにコンポーネントを追加します。この配置なら、胴体に合わせてボックスの位置、回転、スケールを調整できます。
 :::
 
-## 動作
+## 動作 [#behaviour]
 
-ボックスの大きさが有効な場合、`Start` で `chestAreaSize` の各軸を順に 110％、110％、120％ にしたトリガー用の `BoxCollider` と、重力を使わないキネマティックな `Rigidbody` が追加されます。これでトリガーイベントを受け取れるようになります。
+ボックスのサイズが有効なら、コンポーネントは `Start` で `chestAreaSize` の各軸を順に 110％、110％、120％ に拡大した `BoxCollider` をトリガーとして追加します。トリガーイベントを受け取れるよう、キネマティック状態で重力を無効にした `Rigidbody` も追加します。
 
-コライダーがボックス内にある間（`OnTriggerStay`）、`PlayerLocal`（8）と `PlayerClone`（9）のレイヤーにあるコライダーは無視されます。形状で対象になるのはボックス、球、カプセル、凸メッシュのコライダーだけです。`PuppetMaster`、[CVR Interactable](cvr-interactable)、または型が `mouth` の [CVR Pointer](cvr-pointer) を持つオブジェクトも無視されます。
+コライダーがボックス内にある間（`OnTriggerStay`）、`PlayerLocal`（8）と `PlayerClone`（9）のレイヤーに属するコライダーは処理の対象外です。対象となる形状はボックス、球、カプセル、凸メッシュに限られ、`PuppetMaster`、[CVR Interactable](cvr-interactable)、または型が `mouth` の [CVR Pointer](cvr-pointer) を持つオブジェクトは除外されます。
 
-通常のコライダーでは、コライダー上の最近接点と胸部の各振動ポイントとの距離を比べます。接触位置に近いポイントには、距離に応じて重み付けし、ローカル側の振動の強さ `0.2` を掛けた値を適用します。滞在時イベントが有効な [CVR Haptic Zone](cvr-haptic-zone) では、ゾーンのコライダー内にあるすべての振動ポイントに、滞在時の強さを適用します。通常は継続して適用され、ランダムモードでは各物理ティックで確率に応じて適用されます。
+通常のコライダーの場合は、コライダー上の最近接点から胸部の各振動ポイントまでの距離を求めます。接触位置に近いポイントには、距離で重み付けしてからローカル側の振動の強さ `0.2` を掛けた値を適用します。滞在時イベントが有効な [CVR Haptic Zone](cvr-haptic-zone) の場合は、ゾーンのコライダー内にあるすべての振動ポイントに滞在時の強さを設定します。継続モードではその値を適用し続け、ランダムモードでは物理ティックごとに確率で適用するかどうかを決めます。
 
-進入時や退出時のイベントが有効なゾーンでは、そのタイミングに対応する強さを 40 点すべてに適用します。滞在時イベントのタイミングが `once` の場合も、進入時に発生します。
+ゾーンへの進入時または退出時に対応するイベントが有効なら、そのイベントの振動の強さを 40 点すべてに適用します。タイミングが `once` の滞在時イベントも、ゾーンに入った時点で発火します。
 
-`FixedUpdate` ごとに、各ポイントの値はゼロに向かって `0.05` ずつ減衰します。コルーチンが 50 ms ごとに現在値をベストの前面と背面の 2 パターンに分け、bHaptics SDK に送ります。
+振動ポイントの値は `FixedUpdate` ごとに `0.05` ずつ下がり、ゼロに近づきます。コルーチンは 50 ms ごとに、その時点の値をベストの前面と背面の 2 つのパターンに分けて bHaptics SDK に送ります。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Haptic Zone](cvr-haptic-zone) と [CVR Avatar](cvr-avatar) を参照してください。
+関連するコンポーネントには [CVR Haptic Zone](cvr-haptic-zone) と [CVR Avatar](cvr-avatar) があります。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticAreaChest` です。
+対応する型は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRHapticAreaChest` です。

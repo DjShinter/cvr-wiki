@@ -1,57 +1,57 @@
 ---
-title: "Sicherheitshinweise für Skripte"
-description: "Bedrohungsmodell und Regeln für Lua-Skripte in ChilloutVR. Prüfe, wem du vertraust, begrenze den Zugriff und halte Geheimnisse aus dem Skript heraus."
+title: "Sicherheitshinweise für Lua-Skripte"
+description: "Bedrohungsmodell für Lua-Skripte in ChilloutVR mit drei Grundregeln. Clientdaten gelten als manipulierbar, Geltungsbereiche bleiben klein und Geheimnisse gehören nicht ins Skript."
 tags: [lua, security]
 sourceHash: "597a856c13e2"
 ---
 
-Jeder Client erhält dein Skript als Klartext und führt es auf einem Gerät aus, das der Spieler kontrolliert. Ein Skript kann darum weder Geheimnisse schützen noch seinem eigenen Zustand trauen. Die Laufzeitumgebung hält Skripte in der Sandbox. Welche Daten dein Skript preisgibt, hängt von deinem Entwurf ab.
+Jeder Client erhält das Skript im Klartext und führt es auf einem Gerät aus, das der Spieler kontrolliert. Deshalb kann das Skript weder Geheimnisse schützen noch sich auf seinen eigenen Zustand verlassen. Die Laufzeitumgebung beschränkt das Skript auf die Sandbox, kann aber nicht verhindern, dass es aufgrund seines Entwurfs Daten preisgibt.
 
-## Bedrohungsmodell
+## Bedrohungsmodell [#threat-model]
 
-CVR führt Lua mit [MoonSharp](https://moonsharp.org) auf dem Client aus. Die Zugriffsprüfung folgt den vier Achsen aus [Kontext und Berechtigungen](/lua/api/context-and-permissions/). Jeder Client, der deine Inhalte lädt, erhält das gesamte Skript. Seine Variablen liegen im Arbeitsspeicher des Spielers. Der Spieler kann sie lesen und ändern oder gleich das ganze Skript austauschen. Im aktuellen Spiel-Build gibt es außerdem kein Lua-Netzwerkmodul. Damit fehlt auch ein Kanal, über den Skripte auf verschiedenen Clients miteinander kommunizieren könnten.
+CVR führt Lua mit [MoonSharp](https://moonsharp.org) auf dem Client aus. Bei der Zugriffsprüfung gilt das unter [Kontext und Berechtigungen](/lua/api/context-and-permissions/) beschriebene Berechtigungsmodell mit vier Achsen. Jeder Client, der den Inhalt lädt, erhält das vollständige Skript. Da alle Variablen auf dem Rechner des Spielers im Arbeitsspeicher liegen, kann der Spieler sie lesen und ändern oder das gesamte Skript ersetzen. Der aktuelle Spiel-Build enthält außerdem kein Lua-Netzwerkmodul, über das Skripte auf verschiedenen Clients miteinander kommunizieren könnten.
 
-Daraus ergeben sich drei Regeln.
+Für den Entwurf eines Skripts gelten deshalb drei Regeln.
 
-1. Vertraue dem Client nie. Geh davon aus, dass sich alles fälschen lässt, was er meldet, etwa Eingaben, Animator-Parameter oder der Inhalt des Speichers. [Regel 0](#rule-0-never-trust-the-client) zeigt dir ein Beispiel.
-2. Halte den Geltungsbereich so klein wie möglich. Andere Skripte können deine globalen Variablen lesen und deine globalen Funktionen über `CallGlobalFunction` aufrufen. Verwende deshalb `local`. Mehr dazu steht in [Regel 1](#rule-1-scope).
-3. Stimme die Prüfung darauf ab, was die Aktion bewirkt. Ein rein kosmetischer Effekt braucht keine Prüfung. Vergibst du etwas von Wert, brauchst du eine verlässliche Datenquelle außerhalb des Skripts. Lua auf dem Client bietet dir keine solche Quelle.
+1. Dem Client grundsätzlich misstrauen und alle Angaben des Clients als manipulierbar behandeln, etwa Eingaben, Animator-Parameter und Speicherinhalte. [Regel 0](#rule-0-never-trust-the-client) veranschaulicht das an einem Beispiel.
+2. Den Geltungsbereich so klein wie möglich halten. Da andere Skripte globale Variablen lesen und globale Funktionen über `CallGlobalFunction` aufrufen können, werden interne Variablen und Funktionen mit `local` deklariert. Einzelheiten stehen in [Regel 1](#rule-1-scope).
+3. Die Prüfung an die Folgen der Aktion anpassen. Rein kosmetische Effekte erfordern keine Prüfung. Sobald etwas von Wert vergeben wird, ist eine verlässliche Datenquelle außerhalb des Skripts nötig, die clientseitiges Lua nicht bietet.
 
-## Identität und Besitz
+## Identität und Besitz [#identity-and-ownership]
 
-Nutze für Positivlisten und Prüfungen, die bestimmte Aktionen dem Besitzer vorbehalten, `Player.UserID` anstelle von `Player.Username`. Ein Benutzername kann sich ändern und lässt sich leichter verwechseln.
+Positivlisten und Prüfungen, die eine Aktion dem Besitzer vorbehalten, stützen sich auf `Player.UserID`. `Player.Username` eignet sich dafür weniger gut, weil Benutzernamen sich ändern können und leichter zu verwechseln sind.
 
-Prüfe auf Avataren und Props die globalen Variablen `IsWornByMe` und `IsSpawnedByMe`, wenn nur der Besitzer einen Teil des Skripts ausführen soll. Aufrufe, die dem Besitzer vorbehalten sind, etwa `SetFlight`, `Respawn`, `SwitchAvatar` und Schreibzugriffe auf den Speicher, lösen bei anderen Spielern bereits eine Ausnahme aus. Jeder Client führt diese Prüfungen lokal durch. Ein veränderter Client kann sie überspringen.
+Für Skriptteile, die nur vom Besitzer ausgeführt werden sollen, werden auf Avataren und Props die globalen Variablen `IsWornByMe` und `IsSpawnedByMe` geprüft. Versucht ein anderer Spieler, `SetFlight`, `Respawn` oder `SwitchAvatar` aufzurufen oder in den Speicher zu schreiben, löst die API bereits eine Ausnahme aus. Da jeder Client die Prüfungen lokal durchführt, kann ein modifizierter Client sie überspringen.
 
-## Daten dauerhaft speichern
+## Dauerhafte Speicherung [#persistence]
 
-`Storage.Public` ist eine normale JSON-Datei, die der Benutzer bearbeiten kann. `Storage.Private` ist verschlüsselt und liegt ebenfalls auf dem Rechner des Benutzers. Schreibzugriff hat nur der lokale Spieler, dem der Inhalt gehört (siehe [Speicher](/lua/api/storage/)). Ein Spieler kann seine Dateien löschen, kopieren oder wiederherstellen. Verlass dich deshalb bei keinem der beiden Speicherbereiche darauf, dass die Daten als Nachweis taugen.
+`Storage.Public` ist eine unverschlüsselte JSON-Datei, die sich vom Spieler bearbeiten lässt. `Storage.Private` ist zwar verschlüsselt, liegt aber ebenfalls auf dem Rechner des Spielers. Schreibzugriffe sind nur zulässig, wenn der lokale Spieler den Inhalt besitzt (siehe [Speicher](/lua/api/storage/)). Keiner der beiden Speicherbereiche eignet sich als Nachweis, weil der Spieler seine Dateien löschen, kopieren oder wiederherstellen kann.
 
-## Was nie ins Skript gehört
+## Ungeeignete Skriptinhalte [#what-never-goes-in-a-script]
 
-Fest eingetragene Schlüssel, Tokens und Passwörter gehören nie ins Skript. Wer das Inhaltspaket entpackt, kann sie lesen. Auch wenn du sie verschleierst, bleiben sie auffindbar. [Regel 0](#rule-0-never-trust-the-client) zeigt, warum.
+Schlüssel, Tokens und Passwörter dürfen niemals fest im Skript hinterlegt werden, da sie sich aus dem entpackten Inhaltspaket auslesen lassen. Weshalb auch eine Verschleierung sie nicht schützt, zeigt [Regel 0](#rule-0-never-trust-the-client).
 
-Lass auch alles weg, was dir unangenehm wäre, wenn es öffentlich würde, etwa Debug-Flags, versteckte Testmodi oder Kommentare über andere Leute.
+Auch Inhalte, deren Veröffentlichung unangenehm wäre, sollten aus dem Skript entfernt werden, etwa Debug-Flags, versteckte Testmodi oder Kommentare über andere Personen.
 
-## Was funktioniert
+## Eingabeprüfung und Aufrufbegrenzung [#what-does-work]
 
-Wenn du prüfen willst, ob der Spieler den richtigen Code eingegeben hat, verwende Hashes. Vergleiche den Hash der Eingabe mit einem gespeicherten Hash. So taucht der Code selbst im Skript nirgends auf.
+Ob der Spieler den richtigen Code eingegeben hat, lässt sich prüfen, indem der Hashwert der Eingabe mit einem gespeicherten Hashwert verglichen wird. Dadurch braucht das Skript den Code selbst nicht zu enthalten.
 
-Halte Eingaben klein und beschränke ihre Formate. Je weniger Datenformate eine Funktion annimmt, desto leichter kannst du sie prüfen.
+Eingaben sollten klein bleiben und auf festgelegte Formate beschränkt sein. Je weniger Datenformate eine Funktion akzeptiert, desto leichter lassen sich die Eingaben prüfen.
 
-Begrenze außerdem, wie oft aufwendige Arbeit ausgeführt werden darf. Andere Skripte können jede globale Funktion aufrufen.
+Da andere Skripte jede globale Funktion aufrufen können, sollte begrenzt werden, wie häufig rechenaufwendige Vorgänge ausgeführt werden dürfen.
 
-## Regel 0. Vertraue dem Client nie
+## Regel 0. Der Client als nicht vertrauenswürdige Umgebung [#rule-0-never-trust-the-client]
 
 :::caution
-Wer genug Aufwand betreibt, kann seinen Client verändern. Geh immer davon aus, dass andere Spieler die Skripte auf ihrem Client lesen und verändern können.
+Ein Angreifer kann den eigenen Client mit genügend Aufwand verändern. Daher ist stets davon auszugehen, dass Spieler clientseitige Skripte lesen und verändern können.
 :::
 
-Ein Tastenfeld zum Öffnen einer Tür ist ein typisches Beispiel.
+Ein typischer Anwendungsfall ist eine Tür, die sich über ein Tastenfeld öffnen lässt.
 
-### Den Code direkt hinterlegen
+### Code als Konstante im Skript [#the-wrong-way]
 
-Die einfachste Variante hinterlegt den Code als Konstante im Skript.
+Bei der direkten Umsetzung steht der Code als Konstante im Skript.
 
 ```lua
 KEYCODE = "1234"
@@ -77,21 +77,21 @@ function Receive(key)
 end
 ```
 
-Wer den Inhalt entpackt, kann `KEYCODE` lesen.
+Aus dem entpackten Inhalt lässt sich `KEYCODE` auslesen.
 
-### Den Code verschleiern
+### Verschleierung des Codes [#slightly-less-wrong]
 
-Die Konstante zu verschleiern, indem du etwa `1234` aus einer langen Kette von Rechenoperationen zusammensetzt, bringt nur scheinbar mehr Sicherheit. Wer das Skript ändern kann, braucht nach dem verschleierten Ausdruck nur eine Zeile einzufügen.
+Eine Verschleierung, etwa indem `1234` über eine lange Folge von Rechenoperationen erzeugt wird, erhöht die Sicherheit nur scheinbar. Lässt sich das Skript ändern, genügt eine zusätzliche Zeile nach dem verschleierten Ausdruck, um den Code auszulesen.
 
 ```lua
 print("KEYCODE=" .. tostring(KEYCODE))
 ```
 
-Bei Verschlüsselung hast du dasselbe Problem, denn auch der Schlüssel muss im Skript stehen.
+Verschlüsselung löst das Problem ebenfalls nicht, weil der Schlüssel im Skript stehen müsste.
 
-### Besser Hashes vergleichen
+### Vergleich kryptografischer Hashwerte [#better-compare-hashes]
 
-Speichere einen kryptografischen Hash des Codes und bilde vor dem Vergleich den Hash der Eingabe. Da `require` nur CVR-Module lädt, musst du eine Hash-Bibliothek in reinem Lua direkt in dein Skript kopieren, etwa eines der Hash-Module aus [plc](https://github.com/philanc/plc/tree/master).
+Für den Vergleich wird ein kryptografischer Hashwert des Codes hinterlegt und der Hashwert der Eingabe berechnet. Weil `require` nur CVR-Module lädt, muss eine in reinem Lua geschriebene Hash-Bibliothek direkt in das Skript kopiert werden, etwa eines der Hash-Module aus [plc](https://github.com/philanc/plc/tree/master).
 
 ```lua
 -- Blake2b, 64 bytes, hex encoded
@@ -102,11 +102,11 @@ local function checkCode(input)
 end
 ```
 
-Damit ist der Code beim Lesen des Skripts nicht sichtbar. Ein veränderter Client kann die Prüfung trotzdem überspringen und die Tür lokal öffnen. Mach deshalb nichts von Wert allein von einer Prüfung auf dem Client abhängig.
+Der Code ist damit aus dem Skript nicht direkt ablesbar. Da ein modifizierter Client die Prüfung weiterhin überspringen und die Tür lokal öffnen kann, darf nichts von Wert allein von einer clientseitigen Prüfung abhängen.
 
-## Regel 1. Geltungsbereich
+## Regel 1. Geltungsbereich von Funktionen und Variablen [#rule-1-scope]
 
-Andere Skripte können deine globalen Funktionen aufrufen und deine globalen Variablen lesen. Einzelheiten stehen unter [Lua Behaviour](/lua/api/lua-behaviour/). Deklariere alles mit `local`, was innerhalb deines Skripts bleiben soll.
+Andere Skripte können globale Funktionen aufrufen und globale Variablen lesen, wie unter [Lua Behaviour](/lua/api/lua-behaviour/) beschrieben. Alles, was nur innerhalb des Skripts zugänglich sein soll, wird mit `local` deklariert.
 
 ```lua
 -- Any script that has a reference to this behaviour can call this:
@@ -120,4 +120,4 @@ local function SaferIncrementMoney(amount)
 end
 ```
 
-Gib jeder Funktion und jeder Variablen nur den Geltungsbereich, den sie tatsächlich braucht.
+Für jede Funktion und jede Variable sollte der kleinstmögliche Geltungsbereich gewählt werden.

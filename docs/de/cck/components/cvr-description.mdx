@@ -1,35 +1,35 @@
 ---
 title: "CVR Description"
-description: "Zeigt im Inspector eine Rich-Text-Notiz mit Symbol und optionalem Link an. Die Komponente ist nur im Editor verfügbar."
+description: "Zeigt ausschließlich im Editor eine formatierte Notiz mit Symbol und optionalem Link im Inspector an."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-Mit `CVRDescription` hinterlässt du eine Notiz an einem Spielobjekt, für dich selbst oder für andere, die dein Prefab verwenden. Die Notiz gibt es nur im Editor. Beim Build wird sie vor dem Upload entfernt.
+Mit `CVRDescription` lässt sich eine Notiz an einem GameObject hinterlegen, etwa zur eigenen Dokumentation oder für andere Personen, die das Prefab verwenden. Die Komponente ist nur im Editor vorhanden und wird beim Build vor dem Upload entfernt.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Nur im Editor" variant="note" />
 
-## Felder
+## Felder [#fields]
 
-| Name          | Typ     | Beschreibung                                                                         |
+| Name          | Typ      | Beschreibung |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Text der Notiz. Rich-Text-Tags werden als Formatierung dargestellt. |
-| `url`         | `string` | Optionaler Link. Das Feld heißt im Inspector Documentation Url. |
-| `type`        | `int`    | Symbol neben der Notiz. Zur Auswahl stehen `0` None, `1` Info, `2` Warning und `3` Error. Das Feld heißt im Inspector Icon Type. |
-| `locked`      | `bool`   | Bei `true` zeigt der Inspector die fertige Notiz an und blendet die Eingabefelder aus. |
+| `description` | `string` | Text der Notiz. Der Inspector setzt Rich-Text-Tags als Formatierung um. |
+| `url`         | `string` | Optionaler Link. Im Inspector heißt das Feld Documentation Url. |
+| `type`        | `int`    | Symbol neben der Notiz. Das Inspector-Feld Icon Type bietet die Werte `0` None, `1` Info, `2` Warning und `3` Error. |
+| `locked`      | `bool`   | Bei `true` zeigt der Inspector die fertige Notiz anstelle der Eingabefelder. |
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Solange die Notiz entsperrt ist, zeigt der Inspector ein Textfeld für die Beschreibung, das URL-Feld, die Symbolauswahl und die Schaltfläche **Lock info**. Nach dem Sperren erscheint die Beschreibung in einem Hinweisfeld mit dem gewählten Symbol. Ist `url` gesetzt, öffnet die Schaltfläche **Read more about this topic** den Link. Um `locked` wieder zu ändern, schalte den Inspector auf Debug um. Eine Schaltfläche zum Entsperren gibt es nicht.
+Solange die Notiz bearbeitbar ist, zeigt der Inspector das Textfeld für die Beschreibung, das URL-Feld, das Auswahlmenü für das Symbol und die Schaltfläche **Lock info**. Nach dem Sperren erscheint die Beschreibung zusammen mit dem ausgewählten Symbol in einem Hinweisfeld. Ist `url` gesetzt, öffnet **Read more about this topic** den hinterlegten Link. Da der Inspector keine Schaltfläche zum Entsperren anbietet, lässt sich `locked` nur im Modus Debug erneut ändern.
 
-Die Komponente implementiert die CCK-Markierungsschnittstelle für reine Editor-Komponenten (`ICCKEditorOnly`). Die Validierung überspringt sie, und der Build entfernt sie vor dem Upload. Sie gelangt daher nie ins Spiel.
+Weil die Komponente die CCK-Markerschnittstelle für reine Editor-Komponenten (`ICCKEditorOnly`) implementiert, überspringt die Validierung sie und der Build entfernt sie vor dem Upload. Dadurch ist sie im Spiel nicht vorhanden.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CCK Build Action](build-action).
+[CCK Build Action](build-action)
 
-## Quelle
+## Quelle [#source]
 
 | Typ | Assembly |
 |------|----------|

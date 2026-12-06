@@ -1,18 +1,18 @@
 ---
 title: CVR-camera’s
-description: "De CCK-stubs voor de camera’s die CVR beheert (CVR.CVRCamera, CVRPlayerCamera en CVRPortableCamera), waarom ze in de huidige build niets doen en welke API je wel kunt gebruiken."
+description: "De CCK-stubs voor de camera’s die CVR beheert (CVR.CVRCamera, CVRPlayerCamera en CVRPortableCamera), het ontbreken van camerabindings in deze build en de beschikbare camera-API."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-Gebruik `UnityEngine.Camera.main` om het camerabeeld van de speler op te vragen. Die eigenschap heeft een binding voor props en werelden (zie [het camerabeeld van de speler](#the-players-view-cameramain)). Voor camera’s in je eigen content gebruik je het gebonden type `UnityEngine.Camera`.
+Gebruik `UnityEngine.Camera.main` voor [het camerabeeld van de speler](#the-players-view-cameramain). Die eigenschap is beschikbaar voor props en werelden. Gebruik voor camera’s in de eigen content van het script het type `UnityEngine.Camera`, waarvoor bindings beschikbaar zijn.
 
-De CCK levert nog steeds `CVR.CVRCamera` met `PlayerCamera` en `PortableCamera`. CCK 4.0.3-Preview.2-WASM heeft er geen hostbindings voor en de build van het spel (public-scripting 2026-11-28, build 27001621) registreert er ook geen. Scripts die deze typen gebruiken compileren wel, maar de host koppelt ze niet aan de daadwerkelijke camera’s. Wacht met het bouwen van functies die ervan afhangen tot de bindings terug zijn.
+De CCK levert nog steeds `CVR.CVRCamera` met `PlayerCamera` en `PortableCamera`, hoewel CCK 4.0.3-Preview.2-WASM en het spel (public-scripting, 28 november 2026, build 27001621) hiervoor geen hostbindings registreren. Scripts met deze typen compileren wel, maar de host heeft geen koppeling met de daadwerkelijke camera’s. Wacht met het ontwikkelen van functies die deze typen nodig hebben totdat de bindings terug zijn.
 
-## Declaraties in de stubs
+## Declaraties in de CCK-stubs [#what-the-stub-declares]
 
-Hieronder staan de CCK-stubs uit de naamruimte `CVR` voor `CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` en de enum `CVR.CVRCameraRenderingMode`. Ze staan in `Assembly-CSharp.dll` van de CCK.
+De stubs in de naamruimte `CVR` declareren `CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` en de enum `CVR.CVRCameraRenderingMode`, zoals hieronder weergegeven. Ze staan in `Assembly-CSharp.dll` van de CCK.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,30 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Al deze declaraties staan binnen `#if !CVR_CLIENT` en zijn alleen beschikbaar bij het compileren voor de editor. De functies die je module aanroept, komen uit de WASM-module van de CCK.
+Omdat deze declaraties binnen `#if !CVR_CLIENT` staan, dienen ze uitsluitend voor compilatie in de editor. De functies die de module aanroept, komen uit de WASM-module van de CCK.
 
-## Status in deze build
+## Beschikbaarheid in deze build [#status-in-this-build]
 
-De bindingklassen van de CCK en het spel bevatten geen functies voor `CVRCamera`. De module `CVR` heeft dan ook geen hostfuncties voor camera’s. Eerdere previews hadden handgeschreven camerabindings in de oude opzet. Toen de bindings voor Preview.3 werden herschreven, zijn die camerabindings niet overgenomen.
+Zowel in de CCK als in het spel ontbreken functies voor `CVRCamera` in de bindingklassen, en de module `CVR` bevat geen hostfuncties voor camera’s. Eerdere previews hadden handgeschreven camerabindings in de oude opzet van de bindingklassen. Die bindings zijn bij de herziening voor Preview.3 vervallen.
 
-De wrapperklassen bestaan nog in de naamruimte `CVR.Wrappers` van het spel (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Bij de initialisatie van de lokale speler stelt `CVRWrappersHelper` de waarden van `CVRCamera.PlayerCamera` (desktop- en VR-camera’s) en `CVRCamera.PortableCamera` in. De bindings van `LocalPlayer.CharacterController` gebruiken wrappers uit dezelfde naamruimte. Een toekomstige build kan bindings voor de camerawrappers toevoegen. In de huidige build zijn die wrappers niet beschikbaar voor WASM.
+De wrapperklassen bestaan nog in de naamruimte `CVR.Wrappers` van het spel (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Bij het initialiseren van de lokale speler wijst `CVRWrappersHelper` de camera’s toe aan `CVRCamera.PlayerCamera` (desktop en VR) en `CVRCamera.PortableCamera`. De bindings voor `LocalPlayer.CharacterController` gebruiken wrappers uit dezelfde naamruimte. Een toekomstige build kan op dezelfde manier camerabindings aanbieden, maar in deze build heeft WASM geen toegang tot de camerawrappers.
 
-Als een module een camerafunctie importeert die het spel niet definieert, maakt `WasmVM.FillNonLinkedWithEmptyStubs` er een stub voor die nullen teruggeeft. Ga er in de praktijk van uit dat `PlayerCamera` en `PortableCamera` `null` zijn en dat hun setters niets doen.
+Importeert een module een camerafunctie waarvoor het spel geen definitie heeft, dan maakt `WasmVM.FillNonLinkedWithEmptyStubs` een stub die nullen teruggeeft. Ga er in de praktijk van uit dat `PlayerCamera` en `PortableCamera` de waarde `null` hebben en dat hun setters geen effect hebben.
 
-## Welke camera-API je kunt gebruiken
+## Camera-API voor eigen content [#what-to-use-instead]
 
-Plaats voor je eigen camera’s een `Camera` in je content en stuur die aan via de gebonden leden van `UnityEngine.Camera`, zoals Clipping Planes (Near en Far), Culling Mask, Clear Flags en `targetTexture`. Setters werken alleen als de camera in je eigen scope valt. `Camera.Render`, `RenderWithShader`, de methoden voor commandobuffers en `RenderToCubemap` werken alleen in werelden. Zie [Beschikbare bindings](bindings-surface.mdx).
+Plaats een `Camera` in de content en stuur die aan via de beschikbare bindings van `UnityEngine.Camera`, bijvoorbeeld voor Clipping Planes (Near en Far), Culling Mask, Clear Flags en `targetTexture`. Setters werken alleen als de camera binnen de eigen scope van het script valt. Voor `Camera.Render`, `RenderWithShader`, de methoden voor commandobuffers en `RenderToCubemap` zijn er alleen bindings voor werelden. Zie [Beschikbare bindings](bindings-surface.mdx).
 
-Wil je het hoofd van de lokale speler verbergen voor een camera in je eigen content, roep dan `LocalPlayer.SetHeadHiddenCamera(camera, true)` aan (zie [CVR-hostfuncties](cvr-bindings.md#localplayer)).
+Roep `LocalPlayer.SetHeadHiddenCamera(camera, true)` aan om het hoofd van de lokale speler te verbergen voor een camera in de eigen content (zie [CVR-hostfuncties](cvr-bindings.md#localplayer)).
 
 ## Camerabeeld van de speler via Camera.main [#the-players-view-cameramain]
 
-`UnityEngine.Camera.main` heeft een binding in beide linkers, dus je kunt deze eigenschap vanuit wereldscripts en propscripts gebruiken. Je krijgt de hoofdcamera van het spel, die bepaalt wat de lokale speler op desktop en in VR ziet. Het spel richt de desktopaanwijzer ook vanuit die camera (`ABI_RC.Core.InteractionSystem.ControllerRay` in `Assembly-CSharp.dll`). De binding controleert eigenaar `Any` voor een statisch doelobject. In werelden en props slaagt die controle. In avatarscripts mislukt ze, net als elke aanroep met toegangscontrole. Zie [Rechten](../permissions.md) voor de beperking van de eigenaarscontext bij avatars.
+Omdat beide linkers een binding voor `UnityEngine.Camera.main` hebben, kunnen zowel wereldscripts als propscripts de hoofdcamera van het spel opvragen. Die bepaalt wat de lokale speler in desktopmodus en in VR ziet. Het spel gebruikt die camera ook om de desktopaanwijzer te richten (`ABI_RC.Core.InteractionSystem.ControllerRay` in `Assembly-CSharp.dll`). De binding toetst de eigenaarscontext voor een statisch doelobject aan het masker `Any`, wat bij werelden en props slaagt. Bij avatarscripts mislukt deze controle, net als bij elke andere aanroep met een toegangscontrole, door de beperking van de eigenaarscontext die onder [Rechten](../permissions.md) staat beschreven.
 
-De camera valt buiten je content en de referentie heeft daarom scope `ExternalContent`. Vanuit een prop kun je `transform.position`, `transform.forward` en `fieldOfView` uitlezen of `ScreenPointToRay` en `ViewportPointToRay` aanroepen. Elke setter geeft een `WasmAccessDeniedException`, want setters vereisen scope `Self`. Controleer de waarde van `Camera.main` op `null`. Dat krijg je als er geen ingeschakelde camera als hoofdcamera is gemarkeerd. Het is nog onduidelijk of het spel het cameraobject vervangt als de speler tussen desktop en VR wisselt. Haal de referentie daarom om de één à twee seconden opnieuw op als je die bewaart.
+De camera valt buiten de eigen content van het script, waardoor de referentie scope `ExternalContent` heeft. Een propscript kan `transform.position`, `transform.forward` en `fieldOfView` uitlezen en `ScreenPointToRay` en `ViewportPointToRay` aanroepen. Elke setter leidt tot een `WasmAccessDeniedException`, omdat setters scope `Self` vereisen. Controleer of `Camera.main` de waarde `null` teruggeeft, wat gebeurt als er geen ingeschakelde camera als hoofdcamera is gemarkeerd. Het is nog niet bevestigd of het spel het cameraobject vervangt bij een wissel tussen desktopmodus en VR. Haal een bewaarde referentie daarom om de één à twee seconden opnieuw op.
 
-Je kunt ook `Player.GetViewPoint()` aanroepen op `LocalPlayer.PlayerObject`. Dat kijkpunt volgt de bone van het hoofd van de avatar. Gebruik `Camera.main` als je precies langs het richtkruis in desktopmodus wilt mikken en gebruik het kijkpunt als terugvaloptie. Zie [Scripts voor props](../prop-scripting.md#aim-from-the-players-view) en [CVR-hostfuncties](cvr-bindings.md#avatarpoint).
+Een andere mogelijkheid is `Player.GetViewPoint()` op `LocalPlayer.PlayerObject`. Dat kijkpunt volgt de bone van het hoofd van de avatar in plaats van de camera. Gebruik `Camera.main` als de richting moet overeenkomen met het richtkruis in desktopmodus en gebruik het kijkpunt als terugvaloptie. Zie [Handleiding voor propscripts](../prop-scripting.md#aim-from-the-players-view) en [CVR-hostfuncties](cvr-bindings.md#avatarpoint).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR-hostfuncties](cvr-bindings.md), [Beschikbare UnityEngine-API](unity-surface.md) en [Niet beschikbaar](not-exposed.md).

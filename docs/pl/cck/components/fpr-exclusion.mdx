@@ -1,45 +1,45 @@
 ---
 title: "FPR Exclusion"
-description: "Określa widoczność łańcuchów kości awatarów Humanoid i Generic w widoku pierwszoosobowym."
+description: "Pozwala ustalić, które łańcuchy kości lokalnego avatara typu Humanoid lub Generic są widoczne w widoku pierwszoosobowym."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR ukrywa głowę twojego awatara w widoku pierwszoosobowym. Za pomocą FPR Exclusion możesz samodzielnie ustawić widoczność dowolnego łańcucha kości, na przykład zostawić widoczne włosy lub hełm albo ukryć dodatkowe części awatara.
+W widoku pierwszoosobowym ChilloutVR domyślnie ukrywa głowę avatara. Komponent FPR Exclusion pozwala ustawić widoczność dowolnego łańcucha kości, aby na przykład zachować widoczne włosy lub hełm albo ukryć dodatkowe części avatara.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Dozwolone w lokalnym avatarze" variant="success" />
 
-Komponent wpływa tylko na awatara, którego używasz, i tylko na to, jak widzisz go z własnej perspektywy. Inni gracze zawsze widzą całego awatara.
+Komponent zmienia wyłącznie widok pierwszoosobowy avatara, z którego korzysta lokalny gracz. Inni gracze zawsze widzą tego avatara w całości.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `isShown` | `bool` | `true` | Pokazuje (`true`) lub ukrywa (`false`) łańcuch w widoku pierwszoosobowym. Możesz animować tę wartość. |
-| `target` | `Transform` | brak | Kość u nasady łańcucha. Komponent obejmuje wszystkie kości potomne aż do następnego FPR Exclusion. |
-| `shrinkToZero` | `bool` | `true` | Tryb ukrywania. W panelu Inspector możesz wybrać Shrink (`true`, zeruje skalę transformacji) lub Cut (`false`, ukrywa wierzchołki siatki). |
+| `isShown` | `bool` | `true` | Wartość, którą można animować, aby pokazać (`true`) lub ukryć (`false`) łańcuch w widoku pierwszoosobowym. |
+| `target` | `Transform` | brak | Kość u nasady łańcucha. Komponent obejmuje wszystkie elementy podrzędne aż do kolejnego komponentu FPR Exclusion. |
+| `shrinkToZero` | `bool` | `true` | Tryb ukrywania widoczny w panelu Inspector jako Shrink (`true`, zeruje skalę transformacji) albo Cut (`false`, ukrywa wierzchołki siatki). |
 
-Na jednym obiekcie GameObject możesz mieć tylko jeden komponent FPR Exclusion (`DisallowMultipleComponent`). Panel Inspector pokazuje listę transformacji objętych działaniem komponentu i rysuje dla nich gizma.
+Na danym obiekcie GameObject może znajdować się tylko jeden komponent FPR Exclusion (`DisallowMultipleComponent`). Panel Inspector wyświetla listę transformacji, na które działa komponent, i rysuje ich gizma.
 
-## Automatyczne ukrywanie głowy
+## Automatyczne ukrywanie głowy [#automatic-head-hiding]
 
-Za domyślne ukrywanie głowy odpowiada FPR Exclusion. Jeśli kość głowy poprawnie skonfigurowanego awatara Humanoid nie ma tego komponentu, gra dodaje go przy wczytywaniu. Przypisuje głowę do `target` i ustawia `isShown = false`. Żeby zmienić to zachowanie, dodaj własny komponent do kości głowy.
+Za domyślne ukrywanie głowy odpowiada komponent FPR Exclusion. Jeśli na kości głowy poprawnie skonfigurowanego avatara typu Humanoid brakuje tego komponentu, gra dodaje go przy wczytywaniu, wskazuje głowę w polu `target` i ustawia `isShown = false`. Aby zmienić to zachowanie, dodaj do kości głowy komponent FPR Exclusion z wybranymi ustawieniami.
 
-## Działanie
+## Działanie [#behaviour]
 
-Przy wczytywaniu gra dołącza skrypt, który faktycznie zeruje skalę albo ukrywa wierzchołki. Gra stosuje stan początkowy raz, tylko jeśli `isShown` ma wartość `false`.
+Przy wczytywaniu gra dołącza komponent skryptu, który zeruje skalę lub ukrywa wierzchołki. Stan początkowy stosuje jednokrotnie i tylko wtedy, gdy `isShown` ma wartość `false`.
 
-Możesz zmieniać widoczność z poziomu komponentu Animator bez pisania kodu. Gdy animacja zmienia `isShown`, gra wykrywa zmianę przez `OnDidApplyAnimationProperties` i aktualizuje widoczność. Metoda `UpdateExclusions()` ponownie stosuje bieżący stan.
+Widoczność można przełączać za pomocą komponentu Animator bez pisania kodu. Gdy animacja zmienia `isShown`, gra wykrywa zmianę przez `OnDidApplyAnimationProperties` i odpowiednio aktualizuje wykluczenie. Metoda `UpdateExclusions()` ponownie stosuje bieżący stan widoczności.
 
-## Znacznik `[FPR]` w nazwie (starsza metoda)
+## Starszy znacznik `[FPR]` w nazwie obiektu [#legacy-fpr-name-tag]
 
-Starsza metoda nadal działa. Podczas zbierania komponentów Renderer do widoku pierwszoosobowego gra całkowicie pomija Renderer na obiekcie GameObject, którego nazwa zawiera `[FPR]`. Dzięki temu ukrywanie głowy go nie obejmuje.
+Gra nadal obsługuje starszą metodę. Gdy zbiera komponenty Renderer na potrzeby widoku pierwszoosobowego, całkowicie pomija komponent Renderer na obiekcie GameObject ze znacznikiem `[FPR]` w nazwie, dlatego mechanizm ukrywania głowy nie wpływa na ten komponent.
 
-## Sprawdzanie w grze
+## Debugowanie w grze [#debugging-in-game]
 
-W ustawieniach Portable Camera znajdziesz sekcję First Person Render Debug z przełącznikiem Display FPR Exclusions. Włącz go i skieruj kamerę na siebie, żeby zobaczyć awatara w takiej postaci, w jakiej gra wyświetla go w widoku pierwszoosobowym.
+W sekcji First Person Render Debug w ustawieniach kamery Portable Camera włącz opcję Display FPR Exclusions. Następnie skieruj kamerę na lokalnego avatara, aby zobaczyć, jak gra renderuje go w widoku pierwszoosobowym.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-FPR Exclusion dodajesz do kości w hierarchii [CVR Avatar](cvr-avatar). Kod znajdziesz w `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` i `ABI_RC.Core.Player.AvatarClone` w `Assembly-CSharp.dll`.
+Komponent FPR Exclusion dodaje się do kości w hierarchii avatara z komponentem [CVR Avatar](cvr-avatar). Typy `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` i `ABI_RC.Core.Player.AvatarClone` znajdują się w `Assembly-CSharp.dll`.

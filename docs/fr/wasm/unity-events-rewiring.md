@@ -1,16 +1,18 @@
 ---
 title: Redirection des événements Unity
-description: Comment le CCK redirige les gestionnaires persistants des événements Unity à la compilation pour que les boutons, les cases à cocher et les curseurs puissent appeler des méthodes WASM.
+description: Redirection à la compilation des appels persistants de Unity, qui permet aux boutons, aux bascules et aux curseurs de l’interface d’appeler des méthodes sur les comportements WASM.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-Quand vous reliez un bouton à un script dans l’inspecteur, Unity enregistre ce lien sous forme d’appel persistant dans son `UnityEvent`. Ce mécanisme sert notamment à `Button.onClick`, à `Slider.onValueChanged` et aux déclencheurs du CCK. Les données sérialisées de l’appel désignent un `Object` précis et une méthode par son nom. Comme chaque `WasmBehaviour` est remplacé à la compilation, le CCK réécrit aussi chaque appel persistant qui le cible. L’appel cible alors le `WasmRuntimeBehaviour` de remplacement et utilise l’une des méthodes relais prévues pour appeler une méthode WASM par son nom.
+Lorsqu’un bouton est relié à un script dans la fenêtre Inspector, le `UnityEvent` de Unity, utilisé notamment pour `Button.onClick`, `Slider.onValueChanged` et les déclencheurs du CCK, enregistre le lien sous forme d’appel persistant. Les données sérialisées de l’appel désignent un `Object` précis et indiquent le nom de la méthode à appeler.
 
-## Table de redirection
+À la compilation, le CCK remplace chaque `WasmBehaviour` et réécrit tous les appels persistants qui le ciblent. Chaque appel redirigé vise alors le `WasmRuntimeBehaviour` de remplacement et passe par l’une des méthodes relais prévues pour appeler une méthode WASM par son nom.
 
-Le processeur de compilation s’appuie sur `WasmBuildProcessor.RewireMap` pour rediriger les appels.
+## Table de redirection [#the-rewrite-map]
+
+Les règles de redirection des appels sont définies dans `WasmBuildProcessor.RewireMap`.
 
 | Type de l’argument d’origine (`m_Mode`) | Méthode d’écriture | Méthode de déclenchement | Champ de l’argument sérialisé |
 | --- | --- | --- | --- |
@@ -20,7 +22,7 @@ Le processeur de compilation s’appuie sur `WasmBuildProcessor.RewireMap` pour 
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-Les valeurs de `m_Mode` correspondent à l’énumération `PersistentListenerMode` de Unity.
+Le champ `m_Mode` prend ses valeurs dans l’énumération `PersistentListenerMode` de Unity.
 
 | Valeur | Nom | Action |
 | --- | --- | --- |
@@ -32,30 +34,30 @@ Les valeurs de `m_Mode` correspondent à l’énumération `PersistentListenerMo
 | 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
 
-## Les deux appels successifs
+## Redirection en deux appels [#the-two-call-pattern]
 
-Pour chaque mode qui transmet un argument, le processeur de compilation remplace l’appel sérialisé par deux appels successifs.
+Lorsqu’un mode transmet un argument, le processeur de compilation scinde l’appel sérialisé en deux appels consécutifs.
 
-1. La méthode d’écriture, `set__InternalEventXxxArg(value)`, stocke l’argument saisi en dur ou fourni par l’événement dans le comportement d’exécution.
-2. La méthode de déclenchement, `TriggerScriptEventXxx("MethodName")`, transmet l’appel au module invité, qui récupère l’argument stocké et appelle sa méthode.
+1. La méthode d’écriture `set__InternalEventXxxArg(value)` mémorise dans le comportement de remplacement l’argument saisi en dur ou fourni par l’événement.
+2. La méthode de déclenchement `TriggerScriptEventXxx("MethodName")` transmet l’appel au module invité, qui récupère l’argument mémorisé et le passe à la méthode cible.
 
-Le mode du premier appel correspond au type de l’argument d’origine (de 2 à 6). Le second appel utilise toujours le mode `5` (String), car son argument sérialisé est le nom de la méthode sous forme de chaîne.
+Le mode de l’appel à la méthode d’écriture dépend du type de l’argument d’origine (modes 2 à 6). L’appel à la méthode de déclenchement utilise toujours le mode `5` (String), puisque son argument sérialisé contient le nom de la méthode sous forme de chaîne.
 
-## Arguments saisis en dur ou fournis par l’événement
+## Arguments saisis en dur ou fournis par l’événement [#hardcoded-vs-event-defined-arguments]
 
-Un argument saisi en dur est enregistré dans l’appel persistant sérialisé. C’est le cas, par exemple, si vous saisissez `42` dans l’inspecteur pour un événement qui attend un entier. Dans ce cas, `isHardcoded = true` et la méthode d’écriture reçoit la valeur enregistrée.
+Unity sérialise les arguments saisis en dur avec l’appel persistant, par exemple la valeur `42` saisie dans la fenêtre Inspector pour un événement qui attend un entier. Avec `isHardcoded = true`, la méthode d’écriture reçoit cette même valeur.
 
-Un argument fourni par l’événement est déterminé au moment de l’appel, comme la valeur courante transmise par `Slider.onValueChanged(float)`. Dans ce cas, `isHardcoded = false`. Le CCK met à zéro le champ de l’argument de la méthode d’écriture à la compilation, puis le jeu le renseigne à l’exécution.
+Un argument fourni par l’événement prend sa valeur au moment de l’appel, comme lorsque `Slider.onValueChanged(float)` transmet la valeur courante du curseur. Avec `isHardcoded = false`, le CCK met à zéro le champ de l’argument de la méthode d’écriture à la compilation, puis le jeu le renseigne à l’exécution.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-Pour chaque appel réécrit, le CCK donne à ce champ la valeur `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, le nom complet du type hôte du comportement d’exécution. Unity s’en sert pour retrouver la méthode par réflexion à l’exécution, même si le MonoScript d’origine n’existe plus.
+Dans chaque appel redirigé, le CCK inscrit dans ce champ `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, le nom complet du type du comportement côté hôte. Unity peut ainsi résoudre la méthode par réflexion à l’exécution, même après la disparition du MonoScript d’origine.
 
-## L’attribut `[ExternallyVisible]` est obligatoire
+## Attribut obligatoire `[ExternallyVisible]` [#externallyvisible-is-required]
 
-L’attribut `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) permet à l’hôte d’appeler une méthode depuis l’extérieur du module WASM via `TriggerScriptEvent(methodName)`. Depuis Preview.11-WASM, c’est le seul moyen pour l’hôte d’appeler une méthode par son nom.
+L’attribut `WasmScripting.ExternallyVisibleAttribute` rend une méthode accessible depuis l’extérieur du module WASM. Depuis Preview.11-WASM, l’hôte exige `WasmScripting.ExternallyVisibleAttribute` pour tout appel de méthode par son nom via `TriggerScriptEvent(methodName)`, le seul mécanisme dont il dispose pour ce type d’appel.
 
-Toute méthode que vous reliez à un gestionnaire persistant de UnityEvent (Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, événements d’animation, CVRInteractable, etc.) doit donc être `public` et porter l’attribut `[ExternallyVisible]`.
+Toute méthode associée à un gestionnaire persistant de UnityEvent doit donc être `public` et porter l’attribut `[ExternallyVisible]`. Cette règle vaut notamment pour Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, les événements d’animation et le composant CVRInteractable.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +69,25 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### Méthodes qui exigent l’attribut
+### Méthodes qui exigent l’attribut [#what-needs-the-attribute]
 
-Toute méthode référencée par un gestionnaire persistant de UnityEvent a besoin de l’attribut, même si le gestionnaire ne prend aucun argument (`UnityEngine.UI.Button.onClick`). Il en va de même pour les méthodes que l’hôte appelle par leur nom, notamment les appels de méthode de `CVRInteractable`, les événements de `CVRPointer` transmis via `TriggerScriptEvent` et les rappels d’événements d’animation.
+L’attribut est requis même lorsqu’un gestionnaire persistant de UnityEvent ne prend aucun argument, comme dans le cas de `UnityEngine.UI.Button.onClick`. Il est également nécessaire pour toutes les méthodes que l’hôte appelle par leur nom. C’est le cas des méthodes appelées par `CVRInteractable`, des gestionnaires d’événements de `CVRPointer` sollicités via `TriggerScriptEvent` et des fonctions de rappel d’événements d’animation.
 
-### Méthodes dispensées de l’attribut
+### Méthodes dispensées de l’attribut [#what-doesnt]
 
-Les méthodes du cycle de vie Unity (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` et les familles `OnTrigger*` et `OnCollision*`) n’en ont pas besoin. `WasmBuildProcessor.ScanForUnityEvents` les repère grâce aux noms d’une énumération. Les événements de jeu (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) sont repérés de la même façon par `ScanForGameEvents`. Le CCK détecte aussi `OnInstanceOwnerChange`, mais `Networking.GetInstanceOwner()` ne renvoie aucun joueur réel dans la version actuelle du jeu. Pour désigner le joueur qui fait autorité, suivez le modèle décrit dans [Réseau](networking.md#authority-patterns).
+Les méthodes du cycle de vie de Unity (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` et les familles `OnTrigger*` et `OnCollision*`) se passent de cet attribut, car `WasmBuildProcessor.ScanForUnityEvents` les reconnaît d’après les noms d’une énumération. Il en va de même des événements de jeu (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`), que `ScanForGameEvents` repère de la même manière.
 
-Les abonnements par délégué, comme `Networking.OnReceiveMessage += HandleMessage`, se passent aussi de l’attribut. L’hôte appelle la méthode via le pointeur du délégué, sans recherche par nom. Les appels directs entre comportements dans la même VM (`other.RunMethod()`) sont de simples appels C# qui ne passent pas par l’hôte.
+Le CCK détecte donc `OnInstanceOwnerChange` comme les autres événements. Dans la version actuelle du jeu, `Networking.GetInstanceOwner()` ne renvoie toutefois aucun joueur réel. Pour désigner le joueur qui fait autorité, appliquez le modèle décrit dans [Échanges réseau](networking.md#authority-patterns), sans faire intervenir le propriétaire de l’instance.
 
-### Si l’attribut manque
+L’attribut est également superflu pour les abonnements par délégué, comme `Networking.OnReceiveMessage += HandleMessage`, puisque l’hôte utilise le pointeur du délégué sans rechercher la méthode par son nom. Quant aux appels directs entre comportements d’une même VM (`other.RunMethod()`), ils restent de simples appels C# internes au module invité.
 
-Si vous oubliez l’attribut sur une méthode ciblée par un UnityEvent, aucune erreur ne s’affiche dans l’éditeur ni à la compilation. Le CCK remplace quand même le gestionnaire par `TriggerScriptEvent("YourMethod")`, mais le code de transmission généré par la chaîne d’outils du CCK dans le module invité ne contient aucune entrée à ce nom. En jeu, l’appel reste donc sans effet et ne signale aucune erreur. Le bouton semble bien relié dans l’inspecteur, mais il ne déclenche jamais votre code.
+### Pourquoi un appel persistant reste-t-il sans effet en jeu ? [#failure-mode]
 
-## Signatures prises en charge
+Lorsqu’il manque l’attribut sur une méthode ciblée par un UnityEvent, ni l’éditeur ni la compilation ne signalent d’erreur. Le CCK remplace bien le gestionnaire par `TriggerScriptEvent("YourMethod")`, mais le mécanisme de transmission que sa chaîne d’outils génère dans le module invité ne comporte aucune entrée pour ce nom. L’appel reste donc sans effet et sans message d’erreur en jeu, même si le bouton paraît correctement configuré dans la fenêtre Inspector.
 
-Le CCK ne peut rediriger que les appels vers des méthodes à un argument au maximum.
+## Signatures prises en charge [#supported-signatures]
+
+La redirection prend en charge les méthodes qui acceptent zéro ou un argument.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,32 +101,34 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Les appels persistants de Unity ne peuvent pas cibler de méthodes à plusieurs arguments. Appelez ces méthodes depuis un gestionnaire qui reçoit les données regroupées dans un seul argument.
+Comme les appels persistants de Unity ne peuvent pas cibler directement une méthode à plusieurs arguments, regroupez les données dans un seul argument et appelez la méthode depuis le gestionnaire qui le reçoit.
 
-## Place dans la chaîne de compilation
+## Intégration à la compilation [#integration-in-the-build-flow]
 
-Dans `WasmBuildProcessor.BuildScripts`, la redirection intervient à la dernière de ces trois étapes.
+La redirection des événements clôt le traitement en trois étapes de `WasmBuildProcessor.BuildScripts`.
 
-1. Le processeur remplace chaque `WasmBehaviour` par un `WasmRuntimeBehaviour` et mémorise la correspondance entre les identifiants d’instance.
-2. `RemapWasmBehaviourReferences(...)` redirige vers le nouveau comportement d’exécution chaque référence sérialisée qui pointait vers l’ancien comportement.
-3. `RewireUnityEvents(...)` parcourt récursivement chaque Component à la recherche de propriétés `SerializedProperty` de type `PersistentCall`. La méthode repère celles qui ciblent un identifiant d’instance remplacé et les réécrit selon la table ci-dessus.
+1. Chaque `WasmBehaviour` cède la place à un `WasmRuntimeBehaviour`, et le processeur conserve la correspondance entre les anciens et les nouveaux identifiants d’instance.
+2. `RemapWasmBehaviourReferences(...)` fait pointer vers le comportement de remplacement toutes les références sérialisées à l’ancien comportement.
+3. `RewireUnityEvents(...)` parcourt récursivement les propriétés de chaque Component à la recherche d’entrées `SerializedProperty` de type `PersistentCall`. La méthode réécrit, selon la table de redirection, les appels qui ciblent l’un des anciens identifiants d’instance.
 
-## Journal de débogage
+## Journal de débogage [#debug-logging]
 
-Le processeur de compilation consigne chaque redirection dans le journal, comme dans cet exemple.
+Pour chaque redirection, le processeur de compilation écrit dans le journal des lignes comme celles de cet exemple.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Si vous pensez qu’un appel persistant n’a pas été redirigé, cherchez les lignes correspondantes dans la console Unity après la compilation avec le CCK.
+Si un appel persistant semble avoir échappé à la redirection, recherchez les lignes qui le concernent dans la fenêtre Console de Unity après la compilation avec le CCK.
 
-## Cas à éviter
+## Limites de la redirection [#what-to-avoid]
 
-Les gestionnaires ajoutés à la volée avec `UnityEvent.AddListener(lambda)` n’existent que dans l’environnement d’exécution C#. Le comportement d’exécution WASM ne prenant pas en charge ces gestionnaires, configurez des appels persistants dans l’inspecteur ou transmettez vous-même les événements dans le module invité. La redirection ne fonctionne ni pour les méthodes à plusieurs arguments appelées depuis l’interface ni pour les arguments de type non sérialisable, comme une structure que vous avez définie. La table de redirection couvre seulement les types sérialisables par Unity qui y figurent, dont `Object`.
+Les gestionnaires ajoutés à la volée avec `UnityEvent.AddListener(lambda)` existent uniquement dans l’environnement d’exécution C# et ne constituent donc pas des appels persistants. Comme les comportements WASM utilisés en jeu ne proposent aucun équivalent, configurez les appels persistants dans la fenêtre Inspector ou gérez la transmission des événements dans le module invité.
 
-## Source
+La redirection exclut aussi les méthodes à plusieurs arguments appelées depuis l’interface et les arguments de type non sérialisable, comme les structures personnalisées. Elle couvre uniquement les cinq types d’arguments sérialisables par Unity qui figurent dans la table de redirection, dont `Object`.
+
+## Source [#source]
 
 | Type | Rôle |
 | --- | --- |
@@ -130,6 +136,6 @@ Les gestionnaires ajoutés à la volée avec `UnityEvent.AddListener(lambda)` n�
 | `WasmRuntimeBehaviour` | Les méthodes d’écriture `_InternalEventXxxArg` et les méthodes relais `TriggerScriptEvent` et `TriggerScriptEvent{String,Int,Float,Bool,Object}` vers lesquelles les appels sont redirigés. |
 | `WasmScripting.ExternallyVisibleAttribute` | L’attribut recherché par le mécanisme de transmission du module invité. |
 
-## Voir aussi
+## Voir aussi [#related]
 
-La page [Événements](events.md) répertorie les événements Unity et les événements de jeu que le processeur de compilation détecte par un autre mécanisme. La page [Cycle de vie à l’exécution](runtime-lifecycle.md) décrit les exports `scripting_call_trigger_script_event*` qui reçoivent ces appels. La page [Écrire un script WASM](authoring.md) indique les signatures de méthode recommandées pour vos comportements.
+La page [Événements](events.md) répertorie les événements Unity et les événements de jeu que le processeur de compilation détecte indépendamment de la redirection. Les exports `scripting_call_trigger_script_event*` qui reçoivent les appels redirigés sont décrits dans [Cycle de vie à l’exécution](runtime-lifecycle.md). Les signatures de méthode recommandées pour les comportements figurent dans [Écriture d’un script WASM](authoring.md).

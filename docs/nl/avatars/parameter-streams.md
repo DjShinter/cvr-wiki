@@ -1,197 +1,197 @@
 ---
 title: "Parameterstreams"
-description: "Overzicht van alle waarden van CVRParameterStreamEntry.Type. Dit zijn de gegevensbronnen die CVRParameterStream tijdens het uitvoeren kan doorgeven aan een Animator-parameter, een variabelenbuffer, een eigen float of de Animator van een avatar."
+description: "Overzicht van alle bronnen in CVRParameterStreamEntry.Type. Tijdens het spelen kan de component CVR Parameter Stream waarden uit die bronnen doorgeven aan een Animator-parameter, een variabelenbuffer, een eigen float van een spawnable of een parameter in de Animator van een avatar."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 sourceHash: "52b56a6678ba"
 ---
 
-Een `CVRParameterStream`-component geeft spelgegevens zoals de tijd, headsetstatus, ping, snelheid of gezondheid door aan je content. Elk item leest een van de onderstaande bronnen en schrijft het resultaat naar een Animator-parameter, een `CVRVariableBuffer`, een eigen float van een spawnable of een parameter van de Animator van een avatar. De tabellen bevatten alle waarden van de enum `CVRParameterStreamEntry.Type` met hun numerieke ID. Unity serialiseert die ID's. Daarom staan ze niet allemaal direct achter elkaar.
+De component `CVRParameterStream` maakt spelgegevens zoals de tijd, de status van de headset, de ping, de snelheid en de gezondheid beschikbaar in de content. Elke koppeling leest een waarde uit een van de bronnen hieronder en schrijft het resultaat naar een Animator-parameter, een `CVRVariableBuffer`, een eigen float van een spawnable of een parameter van de Animator van een avatar. De tabellen tonen alle waarden van de enum `CVRParameterStreamEntry.Type` met hun numerieke ID's. Omdat Unity die ID's serialiseert, vertoont de nummering sprongen.
 
-## Hoe een item in een parameterstream werkt
+## Opbouw en werking van een koppeling [#how-a-stream-entry-works]
 
-Elk item heeft de volgende velden.
+Een koppeling bestaat uit de volgende velden.
 
 | Veld | Functie |
 |------|---------|
-| `type` | Gegevensbron die je wilt lezen (zie de tabellen hieronder). |
+| `type` | Bron die de koppeling uitleest (zie de tabellen hieronder). |
 | `targetType` | `Animator`, `VariableBuffer`, `AvatarAnimator` of `CustomFloat`. |
 | `applicationType` | `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap`, `CompareEquals`, enzovoort. |
-| `staticValue` (tot en met `staticValue4`) | Operanden voor optellen, vermenigvuldigen, vergelijken, begrenzen en omrekenen naar een ander bereik. |
-| `parameterName`, `target` | Bestemming van het resultaat. |
+| `staticValue` (zo nodig tot en met `staticValue4`) | Operanden voor bewerkingen zoals optellen, vermenigvuldigen, vergelijken, begrenzen en omrekenen naar een ander bereik. |
+| `parameterName`, `target` | Doel waarnaar de koppeling het resultaat schrijft. |
 
-`CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` draait bij elke Unity-update, of bij elke langzame update als het doel `VariableBuffer` is. De methode leest de bronwaarde in een lokale `value` (of `intValue` bij een bron die een seed levert), voert de gekozen bewerking uit en schrijft het resultaat.
+De methode `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` draait bij elke Unity-update of, als het doel `VariableBuffer` is, bij elke langzame update. De methode leest de bronwaarde in de lokale variabele `value` (of `intValue` als de bron een seed levert), past de gekozen bewerking toe en schrijft het resultaat naar het doel.
 
-Hoe het resultaat wordt geschreven, hangt af van het doel. `AvatarAnimator` schrijft alleen als de parameterstream bij de eigen avatar van de lokale speler hoort. Dat loopt via `PlayerSetup.ChangeAnimatorParam`, waardoor het spel kernparameters overslaat en gesynchroniseerde parameters ook andere spelers bereiken (zie [Parameters schrijven](/avatars/parameter-setters/)). `Animator` schrijft rechtstreeks naar een Unity-`Animator` en `CustomFloat` schrijft naar een waarde in `syncValues` van de spawnable.
+Een parameterstream met `AvatarAnimator` als doel schrijft alleen waarden als de stream bij de avatar van de lokale speler hoort. De wijziging loopt dan via `PlayerSetup.ChangeAnimatorParam`, waardoor het spel kernparameters ongemoeid laat en wijzigingen aan gesynchroniseerde parameters ook bij andere spelers terechtkomen (zie [Schrijfmogelijkheden voor avatarparameters](/avatars/parameter-setters/)). Met `Animator` gaat het resultaat rechtstreeks naar een Unity-`Animator`, terwijl `CustomFloat` een waarde in `syncValues` van de spawnable bijwerkt.
 
-## Gegevensbronnen
+## Gegevensbronnen [#source-catalogue]
 
-### Tijd
-
-| ID | Bron | Beschrijving |
-|----|------|--------------|
-| `0` | `TimeSeconds` | Lokale tijd in seconden sinds middernacht. |
-| `10` | `TimeSecondsUtc` | UTC-tijd in seconden sinds middernacht. |
-| `11` | `DateTimeSecondsUtc` | Seconden sinds 1970-01-01 UTC, zoals bij Unix-tijd. |
-
-### Headset, vensterfocus en zoom
+### Tijd [#time]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `20` | `DeviceMode` | `1` in VR, `0` in desktopmodus. |
+| `0` | `TimeSeconds` | Lokale tijd, uitgedrukt in seconden sinds middernacht. |
+| `10` | `TimeSecondsUtc` | Tijd in UTC, uitgedrukt in seconden sinds middernacht. |
+| `11` | `DateTimeSecondsUtc` | Unix-tijd in seconden sinds 1970-01-01 (UTC). |
+
+### Headset, vensterfocus en zoom [#headset-focus-zoom]
+
+| ID | Bron | Beschrijving |
+|----|------|--------------|
+| `20` | `DeviceMode` | `1` in VR en `0` in desktopmodus. |
 | `30` | `HeadsetOnHead` | `1` zolang de nabijheidssensor van de headset iets detecteert. |
-| `31` | `GameFocused` | `1` zolang het spelvenster de focus heeft. |
-| `40` | `ZoomFactor` | Huidige zoomfactor, bijvoorbeeld van het vizier. |
-| `50` | `ZoomFactorCurve` | Variant van `ZoomFactor` die via een curve wordt omgerekend. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` in seconden. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` in seconden. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` zolang je AFK bent, anders `0`. |
+| `31` | `GameFocused` | `1` zolang het spelvenster focus heeft. |
+| `40` | `ZoomFactor` | Actuele vergrotingsfactor van het vizier of de zoomfunctie. |
+| `50` | `ZoomFactorCurve` | Waarde van `ZoomFactor` na toepassing van een curve. |
+| `130` | `TimeSinceHeadsetRemoved` | Verstreken tijd in seconden volgens `Time.time - HeadsetLastOnHead`. |
+| `131` | `TimeSinceGameUnfocused` | Verstreken tijd in seconden volgens `Time.time - LastFocusChangeTime`. |
+| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted` zolang de speler AFK is, en anders `0`. |
 
-### Ogen en visemen
+### Oogbewegingen, knipperen en visemen [#vision-eye--viseme]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
 | `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | `EyeAngleInOut` / `EyeAngleDownUp` voor het linkeroog. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Hetzelfde voor het rechteroog. |
+| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Overeenkomstige waarden voor het rechteroog. |
 | `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
 | `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
 
-### Hoogte en stand van de avatar
+### Avatargegevens [#avatar-metrics]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `400` | `AvatarHeight` | Automatisch gekalibreerde hoogte van de avatar. |
-| `401` | `AvatarUpright` | Inwendig product van de opwaartse vector van de avatar en die van de wereld. |
+| `400` | `AvatarHeight` | Hoogte van de avatar na automatische kalibratie. |
+| `401` | `AvatarUpright` | Inwendig product van de omhoog gerichte vector van de avatar en die van de wereld. |
 | `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
 
-### Status van de lokale speler
+### Status van de lokale speler [#local-player-state]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `150` | `LocalWorldDownloadPercentage` | Voortgang van de download (`0..1`) tijdens het laden. |
+| `150` | `LocalWorldDownloadPercentage` | Voortgang van de werelddownload tijdens het laden, uitgedrukt als fractie (`0..1`). |
 | `160` | `LocalFPS` | `1f / Time.deltaTime`. |
 | `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (je telt zelf mee). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Seconden sinds je de eerste wereld van de sessie bent binnengegaan, respectievelijk sinds je de huidige wereld bent binnengegaan. |
-| `210` | `LocalPlayerMuted` | Geeft aan of je microfoon gedempt is. Houdt rekening met tekst-naar-spraak die wordt afgespeeld. |
-| `220` | `LocalPlayerHudEnabled` | Instelling `GeneralShowHud`. |
+| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1`, inclusief de lokale speler. |
+| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Aantal seconden sinds de lokale speler de eerste wereld van de sessie betrad, respectievelijk de huidige wereld. |
+| `210` | `LocalPlayerMuted` | Geeft aan of de microfoon van de lokale speler gedempt is en houdt daarbij rekening met het afspelen van tekst-naar-spraak. |
+| `220` | `LocalPlayerHudEnabled` | Waarde van de instelling `GeneralShowHud`. |
 | `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
 | `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Waarde uit de enum `eXRControllerType`. |
+| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Type van de linker- of rechtercontroller, als waarde uit de enum `eXRControllerType`. |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
 
-### Trekker, greepknop en vastgehouden object
+### Trekkers, greepknoppen en vastgehouden objecten [#trigger-grip-grabbed-object]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (linkerwaarde alleen in VR). |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (linkerwaarde alleen in VR). |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` als je met die hand een opgepakt object vasthoudt. |
+| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (de waarde voor links is alleen beschikbaar in VR). |
+| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (de waarde voor links is alleen beschikbaar in VR). |
+| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1` zolang de speler in die hand een opgepakt object vasthoudt. |
 
-### Transform
+### Transform [#transform]
 
-Deze bronnen lezen de Transform van het GameObject dat je bij `target` instelt.
-
-| ID | Bron | Beschrijving |
-|----|------|--------------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Positie in wereldcoördinaten. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Eulerhoeken in wereldcoördinaten. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Lokale positie. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Lokale Eulerhoeken. |
-
-### Vloeistofvolume
-
-Bij een verwijzing naar `Avatar` lezen deze bronnen uit `BetterBetterCharacterController`. Bij een verwijzing naar `Spawnable` lezen ze uit de gekoppelde `FluidInfluencer`.
+De gegevens komen uit de Transform van het GameObject dat bij `target` is ingesteld.
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `600` | `FluidVolumeSubmerged` | `1` als de avatar tot de schouders ondergedompeld is of als de FluidInfluencer zich in de vloeistof bevindt. |
+| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Positie in het wereldcoördinatenstelsel. |
+| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Eulerhoeken in het wereldcoördinatenstelsel. |
+| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Positie in het lokale coördinatenstelsel. |
+| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Eulerhoeken in het lokale coördinatenstelsel. |
+
+### Vloeistofvolume [#fluid-volume]
+
+Met een verwijzing naar `Avatar` halen deze bronnen de gegevens uit `BetterBetterCharacterController`. Met een verwijzing naar `Spawnable` gebruiken ze de gekoppelde `FluidInfluencer`.
+
+| ID | Bron | Beschrijving |
+|----|------|--------------|
+| `600` | `FluidVolumeSubmerged` | `1` als de avatar tot aan de schouders is ondergedompeld of als de FluidInfluencer zich in de vloeistof bevindt. |
 | `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Seconden sinds de gebeurtenis bij het binnengaan. |
-| `603` | `FluidVolumeTimeSinceExit` | Seconden sinds de gebeurtenis bij het verlaten. |
+| `602` | `FluidVolumeTimeSinceEntered` | Verstreken tijd in seconden sinds de gebeurtenis bij het betreden van het vloeistofvolume. |
+| `603` | `FluidVolumeTimeSinceExit` | Verstreken tijd in seconden sinds de gebeurtenis bij het verlaten van het vloeistofvolume. |
 
-### Invoer
-
-| ID | Bron | Beschrijving |
-|----|------|--------------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Invoer voor voertuigbesturing. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Onbewerkte waarden van `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Onbewerkte invoer voor de betreffende kijkas. |
-| `1120` | `InputJump` | `1` zolang je de springknop ingedrukt houdt. |
-
-### Instantie
+### Invoer [#input]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `1400` | `CurrentInstanceType` | Waarde uit de enum `InstancePrivacyType`. |
-| `1401` | `IsPrivateInstance` | `1` als de instantie privé is. |
-| `1402` | `IsPublicInstance` | `1` als de instantie niet privé is. |
-| `1403` | `IsGroupInstance` | `1` als het een groepsinstantie is. |
+| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Invoer voor de bediening van het voertuig. |
+| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Onbewerkte invoer uit `movementVector.x` / `.z`. |
+| `1110` / `1111` | `InputLookX` / `InputLookY` | Onbewerkte invoer op de betreffende as voor de kijkrichting. |
+| `1120` | `InputJump` | `1` zolang de springknop ingedrukt is. |
 
-### Rigidbody
+### Instantie [#instance]
 
-Deze bronnen lezen de Rigidbody die aan `stream.rigidBody` is gekoppeld.
+| ID | Bron | Beschrijving |
+|----|------|--------------|
+| `1400` | `CurrentInstanceType` | Instancetype als waarde uit de enum `InstancePrivacyType`. |
+| `1401` | `IsPrivateInstance` | `1` voor een privé-instantie. |
+| `1402` | `IsPublicInstance` | `1` voor een instantie die niet privé is. |
+| `1403` | `IsGroupInstance` | `1` voor een groepsinstantie. |
+
+### Rigidbody [#rigidbody]
+
+Deze bronnen halen hun waarden uit de Rigidbody die in `stream.rigidBody` is gekoppeld.
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
 | `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Snelheidscomponenten langs de wereldassen. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Snelheid langs de lokale assen (`InverseTransformDirection`). |
+| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Snelheidscomponenten langs de assen van het wereldcoördinatenstelsel. |
+| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Snelheid in het lokale coördinatenstelsel (`InverseTransformDirection`). |
 | `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Versnellingscomponenten langs de wereldassen. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Versnelling langs de lokale assen. |
+| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Versnellingscomponenten langs de assen van het wereldcoördinatenstelsel. |
+| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Versnelling in het lokale coördinatenstelsel. |
 
-### Wielcontrollers
+### Wielcontrollers [#wheel-controllers]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
 | `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
 | `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1` als minstens één wiel de grond raakt. |
-| `1720` | `WheelControllerGrounded` | Geeft per wiel aan of het de grond raakt. |
-| `1721` | `WheelControllerRPM` | Toerental per wiel in omwentelingen per minuut. |
+| `1710` | `WheelHubControllerGrounded` | `1` als minstens één wiel grondcontact heeft. |
+| `1720` | `WheelControllerGrounded` | Grondcontact per wiel. |
+| `1721` | `WheelControllerRPM` | Toerental van elk wiel, uitgedrukt in omwentelingen per minuut. |
 
-### Gevechten
+### Gevechten [#combat]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
 | `1800` | `CurrentHealth` | `CombatSystem.currentHealth` (avatar) of `objectHealth.currentHealth` (spawnable). |
-| `1801` | `CurrentArmor` | Werkt zoals de bron voor gezondheid, maar leest de huidige pantserwaarde. |
-| `1802` | `CurrentShield` | Werkt zoals de bron voor gezondheid, maar leest de huidige schildwaarde. |
+| `1801` | `CurrentArmor` | Huidige pantserwaarde, op dezelfde manier uitgelezen als de gezondheid. |
+| `1802` | `CurrentShield` | Huidige schildwaarde, op dezelfde manier uitgelezen als de gezondheid. |
 
-### NavMesh Agent
+### NavMesh Agent [#navmesh-agent]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
 | `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
 | `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1` als `hasPath` waar is. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1` als de agent op een Off Mesh Link zit. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Type van de actieve link, als die geldig is. |
+| `1902` | `NavMeshAgentHasPath` | `1` wanneer `hasPath` waar is. |
+| `1903` | `NavMeshAgentOnOffMeshLink` | `1` zolang de agent zich op een Off Mesh Link bevindt. |
+| `1904` | `NavMeshAgentOffMeshLinkType` | Type van de actieve link, voor zover die geldig is. |
 
-### Overige bronnen
+### Overige bronnen [#misc]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `2000` | `LegIsOnGround` | Geeft via `CVRLeg.IsFootOnGround()` per voet aan of die de grond raakt. |
+| `2000` | `LegIsOnGround` | Grondcontact per voet, bepaald met `CVRLeg.IsFootOnGround()`. |
 | `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
 | `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
 | `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
 | `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
 
-### Stabiele seeds en eigendom
+### Stabiele seeds en eigenaarschap [#stable-seeds--ownership]
 
 | ID | Bron | Beschrijving |
 |----|------|--------------|
-| `90000` | `SeedOwner` | CRC32 van de gebruikers-ID van de eigenaar. Bij de avatar van een andere speler is dat `PlayerDescriptor.ownerId`, bij je eigen avatar de lokale `ownerId` en bij een spawnable de `ownerId` van de spawnable. De waarde wordt opgeslagen als `intValue`, zodat `Mod` met gehele getallen rekent. |
-| `90001` | `SeedInstance` | CRC32 van de `instanceId` van de spawnable. Alleen voor spawnables. |
-| `90010` | `IsOwner` | `1` als de speler die kijkt de eigenaar van de avatar of spawnable is. |
+| `90000` | `SeedOwner` | CRC32 van de gebruikers-ID van de eigenaar. Voor de avatar van een andere speler komt de ID uit `PlayerDescriptor.ownerId`, voor de lokale avatar uit de lokale `ownerId` en voor een spawnable uit de `ownerId` van die spawnable. De stream bewaart de uitkomst als `intValue`, zodat `Mod` met gehele getallen kan rekenen. |
+| `90001` | `SeedInstance` | CRC32 van de `instanceId`, uitsluitend beschikbaar voor spawnables. |
+| `90010` | `IsOwner` | `1` als de speler die de avatar of spawnable bekijkt ook de eigenaar ervan is. |
 
-:::note[Coming in public-nightly]
-Sinds build 27128313 (2026-12-03) lezen negen extra bronnen de spelerskleuren van de eigenaar als kanaalwaarden van `0` tot `1`. Dat zijn `OwnerPrimaryColorR`, `G` en `B` (`90100` tot `90102`), `OwnerSecondaryColorR`, `G` en `B` (`90103` tot `90105`) en `OwnerEmissionColorR`, `G` en `B` (`90106` tot `90108`). De eigenaar volgt uit `PlayerDescriptor.ownerId` van de avatar (of de lokale `ownerId` als die ontbreekt) of uit `ownerId` van de spawnable. De emissiekleur is de primaire kleur als de eigenaar die als emissiekleur heeft ingesteld, anders de secundaire kleur. Bij een verwijzing naar `World` blijven deze bronnen op `0` staan. Als de eigenaar niet in de instantie is, geven ze de standaardkleuren van ChilloutVR terug.
+:::note[Vooruitblik op public-nightly]
+Sinds build 27128313 (2026-12-03) lezen negen extra bronnen de spelerskleuren van de eigenaar uit, met waarden van `0` tot `1` per kleurkanaal. Het gaat om `OwnerPrimaryColorR`, `G` en `B` (`90100` tot `90102`), `OwnerSecondaryColorR`, `G` en `B` (`90103` tot `90105`) en `OwnerEmissionColorR`, `G` en `B` (`90106` tot `90108`). Bij een avatar bepalen de bronnen de eigenaar aan de hand van `PlayerDescriptor.ownerId` of, als die ontbreekt, de lokale `ownerId`. Bij een spawnable gebruiken ze de `ownerId` van de spawnable. De emissiekleur komt overeen met de primaire kleur als de eigenaar die als emissiekleur heeft ingesteld, en anders met de secundaire kleur. Bij een verwijzing naar `World` geven de bronnen altijd `0` terug. Is de eigenaar afwezig in de instantie, dan geven ze de standaardkleuren van ChilloutVR terug.
 :::
 
-## Bewerkingen
+## Bewerkingen [#application-modes]
 
 | ID | Bewerking | Effect |
 |----|-----------|--------|
@@ -205,8 +205,8 @@ Sinds build 27128313 (2026-12-03) lezen negen extra bronnen de spelerskleuren va
 | `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
 | `81` | `MultiplyWithStatic` | `output = value * staticValue` |
 | `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (rekent met gehele getallen voor seeds) |
+| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (bij seeds met gehele getallen) |
 | `151` | `Pow` | `output = pow(value, staticValue)` |
 | `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
 | `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Begrenst de waarde en rekent die vervolgens om naar een ander bereik met alle vier de `staticValue*`-operanden. |
+| `202` | `ClampRemap` | Begrenst de waarde en rekent het resultaat vervolgens om naar een ander bereik met alle vier de `staticValue*`-operanden. |

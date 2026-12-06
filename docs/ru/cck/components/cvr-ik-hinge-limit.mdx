@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Hinge Limit"
-description: "Задаёт шарнирное ограничение для кости в системе обратной кинематики, оставляя ей одну ось вращения."
+description: "Задаёт шарнирное ограничение, при котором кость в системе обратной кинематики вращается только вокруг одной оси."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKHingeLimit (Assembly-CSharp.dll)"
 sourceHash: "e23214941849"
 ---
 
-CVR IK Hinge Limit позволяет кости вращаться только вокруг одной оси. При необходимости задайте минимальный и максимальный углы вращения. В игре компонент настраивает Final IK `RotationLimitHinge` на том же GameObject.
+CVR IK Hinge Limit ограничивает вращение кости одной осью, при этом для угла вращения можно задать нижнюю и верхнюю границы. В игре компонент настраивает на том же игровом объекте `RotationLimitHinge` из Final IK.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Разрешено только для предметов" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |-------------------|-----------|-------------------|-------------|
@@ -20,16 +20,16 @@ CVR IK Hinge Limit позволяет кости вращаться только
 | `maxAngle` | `float` | `45` | Верхняя граница в градусах. |
 | `displayRotation` | `float` | `0` | Только для CCK. Поворачивает гизмо в редакторе. Само ограничение при этом не меняется. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-При вызове `Awake` игра добавляет компонент Final IK `RotationLimitHinge` на тот же GameObject и копирует в него `axis`, `useLimits`, `minAngle` и `maxAngle`. При каждом вызове `LateUpdate` значения копируются заново, поэтому их можно анимировать.
+При вызове `Awake` игра добавляет на тот же игровой объект компонент `RotationLimitHinge` из Final IK и передаёт ему значения `axis`, `useLimits`, `minAngle` и `maxAngle`. Эти значения копируются при каждом вызове `LateUpdate`, поэтому поля можно анимировать.
 
-Когда объект выбран, редактор рисует ось, голубой сектор допустимого диапазона и белую линию для `displayRotation`.
+При выборе объекта редактор показывает ось вращения и голубой сектор допустимых углов, а белая линия обозначает угол `displayRotation`.
 
-## См. также
+## См. также [#related]
 
-См. [CVR IK Angle Limit](cvr-ik-angle-limit) и [CVR Leg](cvr-leg).
+См. документацию компонентов [CVR IK Angle Limit](cvr-ik-angle-limit) и [CVR Leg](cvr-leg).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRIKHingeLimit` в `Assembly-CSharp.dll`.
+Компонент `ABI.CCK.Components.CVRIKHingeLimit` находится в `Assembly-CSharp.dll`.

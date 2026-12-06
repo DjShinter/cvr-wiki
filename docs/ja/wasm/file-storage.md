@@ -1,24 +1,24 @@
 ---
 title: ファイルストレージ
-description: CVR のワールドスクリプトがセッションをまたいで使うファイルの保存形式、ユーザーが許可する容量上限、現行のゲームビルドの不具合を説明します。
+description: CVR のワールドスクリプトでセッションをまたいでデータを保存する方法と、ディスク上の保存形式、ユーザーが許可する容量上限、現行のゲームビルドで起きる不具合を説明します。
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
 sourceHash: "1c1571744847"
 ---
 
-ワールドスクリプトは、セッションをまたいでデータを保存できます。プロップやアバターでは使えません。ファイルは、ローカルのアプリケーションデータフォルダーにあるワールドごとの `ChilloutVR/WorldData/{worldId}/LocalStorage/` に保存されます。ファイルごとにランダムな 128 バイトのキーでデータを XOR マスクします。スクリプトからは名前を指定し、ディスク上ではその名前のハッシュで保存されるため、キーバリューストアとして扱えます。容量上限はワールド権限で決まり、リクエストで増量を求めない限り 4 MB です。
+ワールドスクリプトでは、セッションをまたいで使うデータをファイルに保存できますが、プロップやアバターのスクリプトにはこの機能がありません。ゲームはファイルごとにランダムな 128 バイトのキーでデータを XOR マスクし、ローカルのアプリケーションデータフォルダー内にあるワールド別の `ChilloutVR/WorldData/{worldId}/LocalStorage/` に保存します。スクリプトで指定した名前のハッシュがディスク上のファイル名になるため、キーバリューストアと同じように扱えます。容量上限はワールド権限で決まり、権限をリクエストするときに増量を指定しなければ 4 MB です。
 
-## 前提条件
+## 前提条件 [#prerequisites]
 
-ワールドスクリプトで使ってください。`FileStorage` の関数はワールド用リンカーにだけ存在します。プロップやアバターでは、どの呼び出しも既定値を返すだけのスタブです。
+利用にはワールドスクリプトが必要です。`FileStorage` の関数がバインドされているのはワールド用リンカーだけで、プロップやアバターから呼び出しても、スタブが既定値を返すだけです。
 
-ユーザーがワールド権限の `FileStorageApiAllowed` を許可する必要もあります。許可されるまでは、どの呼び出しも "File Storage API is currently not permitted." というメッセージの `WasmAccessDeniedException` をスローします（[ワールド権限](world-permissions.md)を参照）。書き込むデータは、許可された `FileStorageStorageLimit` の範囲内に収めてください。
+ワールド用リンカーを使う場合も、ユーザーがワールド権限の `FileStorageApiAllowed` を許可するまでは、すべての呼び出しで "File Storage API is currently not permitted." というメッセージを伴う `WasmAccessDeniedException` が発生します。権限の仕組みは[ワールド権限](world-permissions.md)で確認できます。書き込むデータは、許可された `FileStorageStorageLimit` を超えない範囲に収める必要があります。
 
-現行のゲームビルドでファイルを作成するには、`FileStorageReadRawFiles` も必要です。この権限がないと、まだ存在しない名前を検索してもファイルが見つからず、その名前への最初の `WriteFile` が `ArgumentNullException` をスローします。詳しくは[現行のゲームビルドでの違い](#differences-in-the-current-game-build)を参照してください。
+現行のゲームビルドでファイルを新規作成する場合は、`FileStorageReadRawFiles` の許可も必要です。未作成のファイル名を指定したとき、この権限がなければ検索結果が空になり、その名前で初めて `WriteFile` を呼び出すと `ArgumentNullException` が発生します。詳しい挙動は[現行のゲームビルドでの違い](#differences-in-the-current-game-build)にまとめています。
 
-## 権限のリクエスト
+## 権限のリクエスト [#permission-request]
 
-現行の CCK スタブでは、`WasmScripting.FileStorage` はすべての呼び出しをそのまま `FileStorageManager` に渡すラッパーです。`CanUseFileStorage` や `RequestUseFileStorage` といったヘルパーはないため、スクリプトから `WorldPermissions.Request` を呼び出してください。現行のゲームビルドで新規ファイルを作成できるように、生ファイルの読み取り権限もリクエストしてください。
+現行の CCK スタブにある `WasmScripting.FileStorage` は、呼び出しをすべて `FileStorageManager` にそのまま渡すだけのラッパーで、`CanUseFileStorage` や `RequestUseFileStorage` に相当するヘルパーはありません。そのため、スクリプトから `WorldPermissions.Request` を直接呼び出し、現行のゲームビルドでもファイルを新規作成できるよう、生ファイルの読み取り権限もあわせてリクエストします。
 
 ```csharp
 var granted = WorldPermissions.CurrentPermissions;
@@ -38,7 +38,7 @@ byte[] save = FileStorage.FileExists("save.dat")
     : null; // no save yet, start from the initial state
 ```
 
-続いて `OnWorldPermissionsChanged` を処理し、ユーザーの許可後に中断した処理を再開します。ユーザーはストレージを許可しても生ファイルの読み取りを拒否できるため、両方のフラグを確認してください。
+ユーザーの許可を待って中断した処理は、`OnWorldPermissionsChanged` を受け取ってから再開します。ユーザーがファイルストレージを許可しても、生ファイルの読み取りは拒否する場合があるため、再開前に両方のフラグを確認します。
 
 ```csharp
 void OnWorldPermissionsChanged()
@@ -48,9 +48,9 @@ void OnWorldPermissionsChanged()
 }
 ```
 
-## 公開 API
+## 公開 API [#api-surface]
 
-`FileStorageBindings`（CCK 側では `WasmScripting.FileStorageBindings`）は、`CVR` インポートモジュールに 11 個のホスト関数を定義します。これらはワールド用リンカーにだけバインドされます。各関数は `(Any, Any, Any)` でアクセスチェックを行い、続けて `FileStorageManager.CheckAPIAccess` を呼び出します。
+`FileStorageBindings`（CCK 側の型は `WasmScripting.FileStorageBindings`）が `CVR` インポートモジュールに定義する 11 個のホスト関数は、ワールド用リンカーにだけバインドされます。どの関数も、まず `(Any, Any, Any)` でアクセスチェックを行い、次に `FileStorageManager.CheckAPIAccess` を呼び出します。
 
 | ゲスト API（`WasmScripting.FileStorage`） | ホストインポート | 補足 |
 | --- | --- | --- |
@@ -66,9 +66,9 @@ void OnWorldPermissionsChanged()
 | `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | このワールドの使用量をバイト単位で返します。 |
 | `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | 現在の容量上限を返します。 |
 
-ファイル名は、ゲストとホストの間で UTF-8 として受け渡されます（`WasmBindingUtils.ReadString`）。
+ゲストとホストの間では、ファイル名を UTF-8 で受け渡します（`WasmBindingUtils.ReadString`）。
 
-## ディスク上の保存形式
+## ディスク上の保存形式 [#on-disk-layout]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -78,7 +78,7 @@ void OnWorldPermissionsChanged()
     {hash}.wasmdata          one committed file per entry
 ```
 
-`FileStorageManager` は各 `.wasmdata` ファイルを次の形式で書き込みます。
+`FileStorageManager` が書き込む各 `.wasmdata` ファイルの構成は、次のとおりです。
 
 ```text
 [ 1 byte      ] filename length (N), limit 100 chars
@@ -87,29 +87,29 @@ void OnWorldPermissionsChanged()
 [ remaining   ] data XOR-masked with the 128-byte key (repeating)
 ```
 
-書き込み先はまず `{hash}.part.wasmdata` です。書き込みが終わると、ゲームは古い `{hash}.wasmdata` を削除し、その場所に一時ファイルを移動します。書き込みの途中で例外が発生した場合もこの処理が行われるため、失敗するとデータが途中で切れたファイルが残ることがあります。
+ゲームはまず `{hash}.part.wasmdata` に書き込み、処理を終えると古い `{hash}.wasmdata` を削除して、その場所に一時ファイルを移動します。書き込みの途中で例外が発生しても置き換えは行われるため、元のファイルの代わりに、データが途中までしか入っていないファイルが残ることがあります。
 
-`index.wasmdata` も、他の `.wasmdata` ファイルと同様に容量上限と 1000 ファイルの上限に含まれます。現行のゲームビルドでは、インデックスに一致するレコードがあってもファイルを特定せずに検索を打ち切り、フォルダーの走査に切り替えます。走査でファイルが見つかると、ゲームはインデックスの読み取りを止めた位置に（32 ＋名前の長さ）× 2 ＋ 2 バイトのレコードを書き込みます。インデックスが小さい場合、その位置はファイル末尾なので、インデックスが大きくなります。インデックスが読み取りバッファーより大きい場合や、途中で一致するレコードが見つかって検索を打ち切った場合は、既存のデータを上書きすることがあります。そのため、インデックスからファイルを正確に把握することはできません。インデックスのサイズはそのまま使用量に加算されます。
+`index.wasmdata` も他の `.wasmdata` ファイルと同様に、容量上限と 1000 ファイルの上限を判定する際の集計に含まれます。現行のゲームビルドではインデックスからファイルを特定できず、一致するレコードがあっても、その時点で検索を打ち切ってフォルダーの走査に切り替えます。走査でファイルが見つかると、ゲームはインデックスの読み取りを止めた位置に、（32 ＋ 名前の長さ）× 2 ＋ 2 バイト分のレコードを新たに書き込みます。インデックスが小さければ通常は末尾への書き込みとなってサイズが増えますが、インデックスが読み取りバッファーより大きい場合や、途中で一致するレコードが見つかった場合は、既存のデータを上書きすることがあります。こうした挙動のため、インデックスからファイルを正確に特定することはできませんが、インデックスのサイズはそのまま使用量に含まれます。
 
-## ファイル名の指定
+## ファイル名の指定 [#addressing]
 
-`"player_stats.bin"` や `"session/last-run.json"` のような論理名を渡します。名前はハッシュ化されるため、スラッシュを含めてもサブフォルダーは作られず、ディスク上では常に 1 つのハッシュで識別されます。名前空間は階層のない 1 つの領域として扱い、ファイルを分類したいときは名前自体にその情報を含めてください。
+ファイルを指定するときは、`"player_stats.bin"` や `"session/last-run.json"` のような論理名を渡します。ディスク上のファイル名は論理名から求めた 1 つのハッシュになるため、名前にスラッシュを入れてもサブフォルダーは作られません。名前空間は階層を持たないので、ファイルを分類する場合は、分類が分かるように論理名を付けます。
 
-## 容量上限
+## 容量上限 [#quota]
 
-リクエストの既定値は 4 MB です（`WorldPermissions` と CCK スタブの `FileStorageStorageLimit = 4194304`）。リクエストが一度も適用されていないワールドの上限は 0 です。ユーザーは、最初の権限の確認ダイアログや、その後の CVR の UI で、1 KB から 16 GB までの 46 段階から上限を選べます。
+リクエストで指定する容量上限の既定値は 4 MB です（`WorldPermissions` と CCK スタブでは `FileStorageStorageLimit = 4194304`）。一度もリクエストが適用されていないワールドでは上限が 0 で、ユーザーは最初に表示される権限の確認ダイアログでも、その後の CVR の画面でも、1 KB から 16 GB までの 46 段階から上限を選べます。
 
-書き込みによって `sum(file sizes) + bufferSize` が `_maxSizeLimit` を超える場合、`FileStorageManager.CheckCanWrite` がフォルダー内のファイルを調べて書き込みを拒否し、例外が発生します。すでに 1000 個の `.wasmdata` がある状態で新規作成した場合も例外が発生します（`MaxFileLimit = 1000`）。`GetTotalCapacity()` は現在の上限を、`GetTotalSize()` はヘッダーとインデックスを含む現在の使用量を返します。
+書き込み時に `sum(file sizes) + bufferSize` が `_maxSizeLimit` を超えると、フォルダー内のファイルを確認する `FileStorageManager.CheckCanWrite` が書き込みを拒否し、例外が発生します。`.wasmdata` ファイルがすでに 1000 個ある場合も、新たに作成しようとすると例外が発生します（`MaxFileLimit = 1000`）。現在の容量上限は `GetTotalCapacity()` で、ヘッダーとインデックスを含めた使用量は `GetTotalSize()` で取得できます。
 
-## 生ファイル
+## 生ファイル [#raw-files]
 
-もう一方のフラグ `FileStorageReadRawFiles` を使うと、ユーザー自身が置いた生ファイル（スクリプトが書き込んでいないファイル）を、容量上限の対象外としてワールドから読み取れます。ユーザーが明示的にフォルダーに入れた、大容量の読み取り専用コンテンツパックを想定しています。書き込みには引き続き容量上限が適用されます。
+もう一つの権限フラグ `FileStorageReadRawFiles` が許可されていると、ワールドスクリプトは、ユーザーがフォルダーに置いた生ファイル（スクリプトが書き込んでいないファイル）を容量上限の対象外として読み取れます。ユーザーが意図的にフォルダーに入れた大容量の読み取り専用コンテンツパックを想定した機能で、書き込みには引き続き容量上限が適用されます。
 
-現行のゲームビルドでは、この権限の有無にかかわらず、`GetFiles` は `LocalStorage/` にある、末尾が `.wasmdata` でないファイルをすべて一覧に含めます。名前で読み取るには権限が必要です。これらのファイルは `IsUserFile` として扱われ、XOR マスクも容量上限も適用されません。`DeleteFile` や `RenameFile` を呼び出すと、ユーザーのファイル自体が削除または移動されます。
+現行のゲームビルドでは、`GetFiles` の一覧に `LocalStorage/` 内の名前が `.wasmdata` で終わらないファイルがすべて含まれます。一覧には権限の有無にかかわらず表示されますが、名前を指定して読み取るには権限が必要です。これらのファイルは `IsUserFile` として扱われるので、XOR マスクも容量上限も適用されません。対象のファイルに `DeleteFile` や `RenameFile` を使うと、ユーザーが置いた元のファイルが削除または移動されます。
 
-## 現行のゲームビルドでの違い
+## 現行のゲームビルドでの違い [#differences-in-the-current-game-build]
 
-ゲームビルド（public-scripting、ビルド 27001621）の `FileStorageManager` は、CCK 4.0.3-Preview.2-WASM に含まれるものより古い実装です。エディター内テストモードでは CCK 側の実装が動くため、Play Mode で保存できるスクリプトでも、ゲーム内では失敗することがあります。スクリプトは現行のゲームビルドの列に合わせて書いてください。
+現行のゲームビルド（public-scripting、ビルド 27001621）に含まれる `FileStorageManager` は、CCK 4.0.3-Preview.2-WASM のものより古い実装です。エディター内テストモードでは CCK の実装が使われるため、Play Mode で保存できるスクリプトでも、ゲーム内では保存に失敗することがあります。スクリプトは、下の表の「現行のゲームビルド」列に示す挙動に合わせて記述します。
 
 | 呼び出し | 現行のゲームビルド | エディター上の CCK 4.0.3-Preview.2-WASM |
 | --- | --- | --- |
@@ -127,21 +127,21 @@ void OnWorldPermissionsChanged()
 | ASCII 以外の文字を含む名前 | 保存はできますが、検索では見つかりません。ヘッダーに記録した文字数を検索時に UTF-8 のバイト数と比較するためです。 | 使用できます。 |
 | `index.wasmdata` | ファイルを見つけるためには使われません。既存ファイルを見つけた呼び出しが書き込むため、サイズが増えたり、既存のレコードが上書きされたりします。 | 使用しません。 |
 
-新しい実装がゲームビルドに入るまでは、`FileStorageReadRawFiles` と `FileStorageApiAllowed` を一緒にリクエストし、ファイル名は ASCII に限定してください。`ReadFile`、`GetFileSize`、`DeleteFile` の前に `FileExists` を呼んでください（`FileExists` を一度呼ぶと、`GetTotalSize` に必要なフォルダーも作られます）。ファイルを作成する前に両方のフラグを確認し、一部だけを書き換えたい場合も `WriteFile(name, bytes)` でファイル全体を書き直してください。追記するには、まず `WriteFile(name, bytes)` でファイルを作成し、ファイルが存在してから `WriteFile(name, bytes, GetFileSize(name))` を使ってください。ゲームビルドでは、オフセットが 0 より大きければ必ず末尾に追記されます。
+新しい実装がゲームビルドに取り込まれるまでは、`FileStorageReadRawFiles` と `FileStorageApiAllowed` をまとめてリクエストし、ファイル名には ASCII 文字だけを使います。`ReadFile`、`GetFileSize`、`DeleteFile` を呼ぶ前には `FileExists` でファイルの有無を確認します（`FileExists` を一度呼び出すと、`GetTotalSize` に必要なフォルダーも作成されます）。新規作成の前には両方のフラグを確認し、ファイルの一部を変更する場合も、オフセットを指定して書き込む代わりに `WriteFile(name, bytes)` でファイル全体を書き直します。追記する場合は、まず `WriteFile(name, bytes)` でファイルを作成しておき、ファイルが存在する場合に限って `WriteFile(name, bytes, GetFileSize(name))` を使います。現行のゲームビルドでは、オフセットが 0 より大きければ、指定した位置にかかわらず末尾に追記されます。
 
-## 書き込みのアトミック性
+## 書き込みのアトミック性 [#atomicity]
 
-全体を書き込むときは一時ファイルを経由します。現行のゲームビルドでは、一時ファイルを所定の位置に移動する前に古いファイルを削除し、書き込みが失敗した後でも移動を行います。セーブデータの消失を避けたい場合は、別のコピーを残すか、データにバージョンを表す 1 バイトを含めてください。部分書き込みにもアトミック性はありません。
+ファイル全体を書き込む場合は一時ファイルを経由しますが、現行のゲームビルドでは、ゲームが元のファイルを先に削除し、書き込みが失敗していても一時ファイルを元の場所に移動します。セーブデータが失われると困る場合は、別にコピーを残すか、データにバージョンを示す 1 バイトを持たせます。部分書き込みもアトミックには行われません。
 
-## セキュリティ
+## セキュリティ [#security]
 
-このストレージには暗号学的な安全性がありません。ファイル内の決まった位置にあるキーで XOR を取るだけなので、データは見えにくくなるだけで、ファイルシステムにアクセスできる人なら誰でも読み取れます。認証情報やトークンなどの機密情報は入れず、通常のセーブデータの保存に使ってください。
+ファイル内の決まった位置にあるキーで XOR マスクしても、データの内容が見えにくくなるだけで、暗号学的な安全性は得られません。ファイルシステムにアクセスできれば誰でも内容を読み取れるため、認証情報やトークンなどの機密情報は置かず、通常のセーブデータの保存に使います。
 
-保存内容は `{worldId}` フォルダーに属します。ワールドごとに容量上限と名前空間が分かれています。
+データは `{worldId}` フォルダーごとに管理されるため、容量上限もファイルの名前空間もワールド単位で分かれています。
 
-## バイナリデータの扱い
+## バイナリデータの扱い [#working-with-binary-data]
 
-ファイルには型情報のないバイト列が入ります。シリアライズ形式は自分で選んでください。
+ファイルに保存されるのは型情報を持たないバイト列なので、シリアライズ形式は用途に合わせて選びます。
 
 | データ | 形式 |
 |------|--------|
@@ -149,7 +149,7 @@ void OnWorldPermissionsChanged()
 | 固定レイアウトのバイナリ | `BinaryWriter`／`BinaryReader`、または `MemoryMarshal.AsBytes`。 |
 | プリミティブ型の配列 | 高速に再利用するには `MemoryMarshal.AsBytes` を単独で使います。 |
 
-## 実装の参照先
+## 実装の参照先 [#source]
 
 | 型 | 役割 |
 |------|------|
@@ -158,6 +158,6 @@ void OnWorldPermissionsChanged()
 | `CVRFile` | ゲストに返す値のラッパー（`byte[] Bytes`、`int Length`）。 |
 | `WasmScripting.FileStorage` | ゲスト向けのシム。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ワールド権限](world-permissions.md)では権限フラグと容量上限のスライダーについて、[権限](permissions.md)ではワールド以外でこの API が使えない理由について説明しています。[ファイルストレージを使ったメモ帳のサンプル](examples/05-file-storage-notepad.md)では、これらを組み合わせた使い方を確認できます。
+[ワールド権限](world-permissions.md)では権限フラグと容量上限を設定するスライダーを、[権限](permissions.md)ではこの API がワールド専用の理由を説明しています。機能を組み合わせた実装は、[ファイルストレージを使ったメモ帳のサンプル](examples/05-file-storage-notepad.md)で確認できます。

@@ -1,33 +1,33 @@
 ---
 title: "Control Point"
-description: "Instellingen voor een veroveringspunt dat bedoeld is om punten door te geven aan een Game Instance Controller. De huidige build van het spel gebruikt deze instellingen niet."
+description: "Instellingen voor een veroveringspunt dat punten moet doorgeven aan een Game Instance Controller. De huidige build van het spel gebruikt deze instellingen niet."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Een Control Point bevat de instellingen voor een veroveringspunt dat bij een [Game Instance Controller](game-instance-controller) hoort. In de huidige build slaat het spel deze waarden alleen op. Het veroveren van een punt is nog niet geïmplementeerd.
+Een Control Point legt vast hoe een veroveringspunt van een [Game Instance Controller](game-instance-controller) hoort te werken. In de huidige build van het spel dient het alleen om de instellingen op te slaan. Het spel leest ze nergens uit om een verovering af te handelen.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
 :::caution
-In zowel de CCK als het spel bevat de klasse alleen configuratievelden en een `Reset()` die `referenceID` genereert. Verder komt de klasse in de spelbestanden alleen voor op de toelatingslijst van het contentfilter en in de lijst met Lua-typen. De huidige build handelt dus geen veroveringen of puntentelling af.
+Zowel in de CCK als in het spel beperkt de klasse zich tot configuratievelden en een `Reset()` die `referenceID` genereert. In de overige spelbestanden komt de klasse alleen voor op de toelatingslijst van het contentfilter en in de lijst met Lua-typen. De huidige build verwerkt daardoor geen veroveringen of scores voor het punt.
 :::
 
-## Velden
+## Velden [#fields]
 
-| Naam | Type | Standaard | Beschrijving |
-|------|------|-----------|--------------|
-| `gameInstanceController` | `GameInstanceController` | geen | Controller die meldingen over veroveringen en scores zou moeten ontvangen. |
-| `referenceID` | `string` | GUID bij `Reset()` | Identificatiecode waarmee clients hetzelfde veroveringspunt herkennen. Laat deze staan. |
-| `captureTime` | `float` | `10` | Aantal seconden dat één speler in het gebied moet blijven om het punt te veroveren. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Bedoeld om de verovering te versnellen als er meerdere spelers in het gebied staan. |
-| `recaptureDelay` | `float` | `30` | Aantal seconden na een verovering voordat het punt opnieuw kan worden veroverd. |
-| `scorePerSecond` | `int` | `1` | Punten per seconde voor het team dat het punt in handen heeft. |
+| Naam | Type | Standaardwaarde | Beschrijving |
+|------|------|---------|-------------|
+| `gameInstanceController` | `GameInstanceController` | geen | Controller die de gebeurtenissen voor veroveringen en scores moet ontvangen. |
+| `referenceID` | `string` | GUID bij `Reset()` | ID waarmee de clients hetzelfde veroveringspunt herkennen. Laat de waarde ongemoeid. |
+| `captureTime` | `float` | `10` | Tijd in seconden dat één speler in het gebied moet blijven om het punt te veroveren. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Bedoeld om de veroveringstijd te verkorten wanneer er meerdere spelers in het gebied zijn. |
+| `recaptureDelay` | `float` | `30` | Wachttijd in seconden na een verovering voordat het punt opnieuw kan worden veroverd. |
+| `scorePerSecond` | `int` | `1` | Aantal punten dat het team per seconde krijgt zolang het dit punt in handen heeft. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [Game Instance Controller](game-instance-controller), [Combat System](combat-system) en [Score Board Controller](score-board-controller).
+Zie ook [Game Instance Controller](game-instance-controller), [Combat System](combat-system) en [Score Board Controller](score-board-controller).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.ControlPoint` in `Assembly-CSharp.dll`.

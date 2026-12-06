@@ -1,112 +1,112 @@
 ---
-title: Pag-script gamit ang WASM
-description: Paano pinapatakbo ng ChilloutVR ang mga C# script bilang WebAssembly sa sandbox ng Wasmtime, at saan makikita ang arkitektura, gabay sa pagsulat ng script, mga pahintulot, reperensiya ng API at mga halimbawa.
+title: Pag-script sa WASM
+description: Pagpapatakbo ng mga C# script sa ChilloutVR bilang WebAssembly sa sandbox ng Wasmtime, kasama ang mga gabay sa arkitektura, pagsulat ng script at mga pahintulot, pati ang reperensiya ng API at mga halimbawa.
 tags: [wasm, scripting]
 source: "WasmScripting (Assembly-CSharp.dll)"
-sourceHash: "9d900d0b3b43"
+sourceHash: "8315589578f0"
 ---
 
-Pinapatakbo ng CVR ang mga C# script mo bilang mga WebAssembly module sa loob ng Wasmtime runtime na kasama sa laro. Kino-compile ng CCK ang mga ito gamit ang .NET 10 preview NativeAOT toolchain at WASI SDK 25. Naglo-load ang client ng isang module bawat root ng content, kaya tig-isa ang bawat world, prop o avatar. Magagamit ng mga world ang buong API. Mas limitado ang API para sa mga prop at avatar. Wala rito ang paggawa ng object, mga global na setting at mga serbisyo ng world.
+Pinapatakbo ng CVR ang mga C# script bilang mga WebAssembly module sa Wasmtime runtime na kasama sa laro. Kino-compile ng CCK ang mga script gamit ang NativeAOT toolchain ng .NET 10 preview at ang WASI SDK 25, at naglo-load ang client ng isang module sa bawat root ng content, kaya tig-isa ang bawat world, prop o avatar. Buong API ang magagamit sa world. Sa prop at avatar, hindi kasama sa API ang paggawa ng object, mga global na setting at mga serbisyo ng world.
 
-Ang buong seksiyong ito ay batay sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) at sa public-scripting na build ng laro noong 2026-11-28 (build 27001621).
+Batay ang seksiyong ito sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) at sa build 27001621 ng public-scripting branch ng laro noong 2026-11-28.
 
-> Gumagana na ang WASM content sa public-scripting branch. Nasa closed testing pa ang WASM CCK na ginagamit para i-build ito. Planong palitan ng WASM ang pag-script sa Lua sa CVR. Nagbabago pa ang saklaw ng API at ang toolchain sa bawat release ng CCK.
+> Gumagana na ang WASM content sa public-scripting branch, na sumusunod sa stable release, at sa public-nightly. Nasa closed testing pa ang WASM CCK na ginagamit sa pag-build ng content na ito. Planong palitan ng WASM ang pag-script sa Lua sa CVR, at nagbabago pa ang saklaw ng API at ang toolchain sa pagitan ng mga release ng CCK.
 
-## Mga script ng world, prop at avatar
+## Mga script ng world, prop at avatar [#world-prop-and-avatar-scripts]
 
 | | World | Prop | Avatar |
 | --- | --- | --- | --- |
-| Host linker | World linker | Prop linker | Prop linker |
+| Linker sa host | World linker | Prop linker | Prop linker |
 | Compute budget bawat tawag | 10 hanggang 200 ms | 2 hanggang 50 ms | 2 hanggang 50 ms |
 | Paggawa ng object (`Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`) | Oo | Hindi | Hindi |
-| Mga global na setting sa pag-render, physics, oras at quality | Oo | Hindi | Hindi |
+| Mga global na setting para sa rendering, physics, oras at quality | Oo | Hindi | Hindi |
 | `Input`, mga compute shader, `Graphics` | Oo | Hindi | Hindi |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Oo | Hindi | Hindi |
-| Mga API ng Player, Prop, Portal, Networking at LocalPlayer | Oo | Oo | Mga miyembro lang na walang pagsusuri ng access (mga getter at `Networking`) |
-| Mga miyembro ng Unity na may pagsusuri ng access (halos lahat, kasama ang `transform.position`) | Oo | Oo, kung pinapayagan ng pagsusuri ang target | Hindi, nagto-throw ang mga ito |
-| Context ng may-ari | `Any` | `Self` para sa nag-spawn, `Other` sa iba | `None` sa build na ito |
+| Mga API ng Player, Prop, Portal, Networking at LocalPlayer | Oo | Oo | Mga member lamang na walang pagsusuri ng access (mga getter at `Networking`) |
+| Mga member ng Unity na may pagsusuri ng access (halos lahat, kabilang ang `transform.position`) | Oo | Oo, kung pumasa ang target sa pagsusuri | Hindi, naglalabas ng exception ang tawag |
+| Context ng may-ari | `Any` | `Self` sa client ng nag-spawn, `Other` sa ibang client | `None` sa build na ito |
 
-Kahit mag-compile at mag-load ang tawag mula sa prop o avatar na para lang sa world, wala itong gagawin. Mas mahigpit pa sa avatar. Sa kasalukuyang build ng laro, magto-throw ang avatar script sa bawat miyembrong nagsusuri ng access. Sakop nito ang lahat ng miyembro ng Unity maliban sa `Debug.Log*`, `Object.ToString` at `Object.GetHashCode`. Humigit-kumulang 137 miyembrong may binding ang gumagana sa avatar, at karamihan ay mga getter ng CVR. Nasa [Arkitektura ng WASM](architecture.md) at [Mga Pahintulot](permissions.md) ang mga detalye.
+Kapag galing sa prop o avatar ang tawag na para lamang sa world, maiko-compile at malo-load pa rin ang code, pero walang epekto ang tawag. Mas mahigpit ang limitasyon sa avatar sa kasalukuyang build ng laro dahil naglalabas ng exception ang avatar script sa pagtawag sa anumang member na may pagsusuri ng access. Kabilang dito ang lahat ng member ng Unity maliban sa `Debug.Log*`, `Object.ToString` at `Object.GetHashCode`. Humigit-kumulang 137 member na may binding ang gumagana sa avatar, at karamihan sa mga ito ay getter ng CVR. Tinalakay ang mga detalye sa [Arkitektura ng WASM](architecture.md) at [Mga Pahintulot at Pagkontrol ng Access](permissions.md).
 
-Kung gagawa ka ng prop script, magsimula sa [Gabay sa Pag-script ng Prop](/wasm/prop-scripting/). Saklaw nito kung ano ang puwedeng tawagin ng prop, kung paano tumutok at mag-raycast mula sa view ng manlalaro, kung paano basahin ang mga click, at kung aling mga tawag ang walang ginagawa at walang error.
+Para sa pagsulat ng script ng prop, magsimula sa [Gabay sa pag-script ng prop](/wasm/prop-scripting/). Tinatalakay doon kung ano ang maaaring tawagin ng prop, kung paano tumutok at mag-raycast mula sa view ng manlalaro, kung paano basahin ang mga click, at kung aling mga tawag ang walang epekto o abiso.
 
-## Bago ka magsulat ng code
+## Mga dapat suriin bago magsulat ng code [#before-you-write-code]
 
-May mga miyembro ng Unity na walang binding. Tuloy pa rin ang build kung gumamit ka ng miyembrong wala o para lang sa world. Puwede itong magbalik ng `0`, `false`, vector na puro zero o handle na hindi `null` pero papalya sa unang paggamit. Walang error sa log sa mga kasong ito. Bago ka umasa sa isang miyembro, tingnan ang page nito sa [Reperensiya ng mga Type](/wasm/api/types/) o sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/). Basahin din ang page para sa uri ng content mo, dahil puwedeng iba ang kilos nito sa nakasanayan mo sa Unity. Nasa table ang mga tanong na madalas masagot nang mali ng mga tao at AI assistant.
+May mga member ng Unity na walang binding, pero magtatagumpay pa rin ang build kung tatawag sa member na walang binding o para lamang sa world. Sa runtime, maaaring ibalik ng tawag ang `0`, `false`, vector na zero ang bawat component o handle na hindi `null` ngunit hindi gagana sa unang paggamit. Walang isinusulat na error sa log sa alinman sa mga kasong ito. Bago umasa sa isang member, suriin ang pahina nito sa [Reperensiya ng mga type](/wasm/api/types/) o sa [Saklaw ng mga Binding](/wasm/api/bindings-surface/). Basahin din ang pahina para sa kaukulang uri ng content dahil maaaring iba ang kilos ng member kaysa sa karaniwang kilos nito sa Unity. Nasa talahanayan ang mga tanong na madalas masagot nang mali ng mga tao at ng mga AI assistant.
 
 | Tanong | Sagot sa kasalukuyang build ng laro |
 | --- | --- |
-| Puwede bang basahin ng prop ang input ng mouse o keyboard? | Para lang sa world ang `UnityEngine.Input`. Gamitin ang `CVR.CVRInput`. Sa desktop, `InteractRight` ang kaliwang button ng mouse at `GripRight` ang kanan. Tingnan ang [CVR Input](/wasm/api/cvr-input/). |
-| Tumatakbo ba ang `OnMouseDown` at ang iba pang `OnMouse*` event? | Hindi, sa anumang uri ng content. Tingnan ang [Mga Event](/wasm/events/). |
-| Puwede bang mag-raycast ang prop? | Oo. May binding sa prop ang lahat ng query ng `Physics`, kasama ang mga overload na gumagamit ng `Ray` at `QueryTriggerInteraction`. Ang pag-set lang ng `Physics.gravity` ang para lang sa world. |
-| Saan dapat ibatay ang pagtutok ng prop? | Sa `Camera.main`, na puwede mong basahin lang, o sa `LocalPlayer.PlayerObject.GetViewPoint()` bilang fallback. |
-| Sino ang nagpapatakbo ng code para sa input? | Pinapatakbo ng bawat client ang script. Iproseso lang ang input kapag true ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, na nangyayari lang para sa nag-spawn. |
-| Puwede bang gumawa ng object o magdagdag ng component ang prop? | Hindi. Mga stub lang sa prop ang `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at lahat ng constructor ng texture. Isama ang lahat ng kailangan mo sa prop at i-toggle ang mga ito. Gumagana ang maliliit na value object gaya ng `new MaterialPropertyBlock()` at `new Keyframe(...)`. |
-| Ano ang puwedeng tawagin ng avatar script? | Mga miyembro lang na walang pagsusuri ng access ang puwede. Kasama rito ang mga getter ng CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, at mga getter ng `CharacterController`), `Networking`, `WasmUtils.GetOwnerContext` at `Debug.Log*`. Magto-throw ng `WasmAccessDeniedException` ang iba pa, kasama ang `transform.position` at `SetActive`, sa kasalukuyang build ng laro. `None` ang ibinabalik ng `GetOwnerContext()`, at hindi nakakarating sa ibang client ang mga mensahe mula sa kopya ng nagsusuot. Ilagay sa nakakabit na prop ang logic na dapat makita ng iba o gumagamit ng network. Tingnan ang [Pag-toggle ng Accessory](/wasm/examples/avatar/accessory-toggle/). |
-| Gumagana ba ang `Rigidbody.velocity`? | Hindi. Inalis ng kasalukuyang build ng laro ang mga pangalan sa Unity 2022 na nasa CCK module pa rin (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` at humigit-kumulang 110 pa). Wala ring binding ang mga pangalan sa Unity 6 gaya ng `linearVelocity`. Nagko-compile ang mga tawag, pero wala silang ginagawa at nagbabalik lang ng mga default na value, kahit sa world. Basahin ang velocity gamit ang `rb.GetPointVelocity(rb.worldCenterOfMass)` at baguhin ito gamit ang `AddForce(..., ForceMode.VelocityChange)`. Tingnan ang [Mga API na Hindi Available](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
-| Puwede bang kontrolin ng script ang CVR Wheel Hub Controller? | Hindi direkta dahil walang WASM binding ang mga component ng CCK para sa sasakyan. Kontrolin ang mga input nito sa pamamagitan ng Animator, basahin ang bilis gamit ang CVR Parameter Stream, o ikaw mismo ang kumontrol sa `WheelCollider`. Tingnan ang [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
-| Puwede bang mag-save ng file ang world? | Oo, gamit ang `FileStorage` kapag ibinigay na ng user ang pahintulot na `FileStorageApiAllowed`. Sa kasalukuyang build ng laro, kailangan din ng `FileStorageReadRawFiles` para gumawa ng file. Mas bagong storage code ang pinapatakbo ng test mode sa editor, kaya hindi mo makikita roon ang problema. Tingnan ang [Storage ng File](/wasm/file-storage/#differences-in-the-current-game-build). |
-| Natatanggap ba ng mga nahuling sumali ang mga naunang mensahe sa network? | Hindi. Hingin sa may-ari ang kasalukuyang state sa `Start`. Tingnan ang [Networking](/wasm/networking/). |
+| Mababasa ba ng prop ang input mula sa mouse o keyboard? | Sa world lamang magagamit ang `UnityEngine.Input`. Para sa prop, basahin ang `CVR.CVRInput`. Sa desktop, katumbas ng `InteractRight` ang kaliwang button ng mouse at katumbas ng `GripRight` ang kanan. Tingnan ang [CVR Input](/wasm/api/cvr-input/). |
+| Nati-trigger ba ang `OnMouseDown` at ang iba pang event na `OnMouse*`? | Walang uri ng content na nakatatanggap ng mga event na ito. Tingnan ang [Mga Event](/wasm/events/). |
+| Makakapag-raycast ba ang prop? | Oo, dahil may binding sa prop ang bawat query ng `Physics`, kabilang ang mga overload na gumagamit ng `Ray` at `QueryTriggerInteraction`. Sa world lamang maaaring itakda ang `Physics.gravity`. |
+| Ano ang pinagmumulan ng pagtutok ng prop? | Read-only ang `Camera.main` at maaari itong gamiting batayan ng pagtutok. Kung hindi ito magagamit, gamitin ang `LocalPlayer.PlayerObject.GetViewPoint()`. |
+| Aling client ang nagpapatakbo ng code para sa input? | Tumatakbo ang script sa bawat client, kaya iproseso lamang ang input kung natutupad ang `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Natutupad lamang ito sa client ng nag-spawn. |
+| Makakagawa ba ang prop ng object o makapagdaragdag ng component? | Sa prop, walang ginagawa ang mga stub na `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` at ang lahat ng constructor ng texture. Ilagay na sa prop ang lahat ng kailangan at i-toggle lamang ang mga ito. Gumagana pa rin ang maliliit na value object gaya ng `new MaterialPropertyBlock()` at `new Keyframe(...)`. |
+| Aling mga member ang maaaring tawagin ng script ng avatar? | Maaaring tawagin ang mga member na walang pagsusuri ng access, kabilang ang mga getter ng CVR (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` at mga getter ng `CharacterController`), `Networking`, `WasmUtils.GetOwnerContext` at `Debug.Log*`. Sa iba pang member, kabilang ang `transform.position` at `SetActive`, naglalabas ang tawag ng `WasmAccessDeniedException` sa kasalukuyang build ng laro. `None` ang ibinabalik ng `GetOwnerContext()` at hindi nakararating sa ibang client ang mga mensahe mula sa kopya ng script ng gumagamit ng avatar, kaya ilagay sa nakakabit na prop ang logic na may resultang makikita ng iba o gumagamit ng networking. Tingnan ang [Pag-toggle ng mga accessory](/wasm/examples/avatar/accessory-toggle/). |
+| Magagamit ba ang `Rigidbody.velocity`? | Wala na sa kasalukuyang build ng laro ang mga pangalan mula sa Unity 2022 na iniaalok pa ng module ng CCK (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` at humigit-kumulang 110 pa). Wala ring binding para sa mga pangalan sa Unity 6, gaya ng `linearVelocity`. Nako-compile pa rin ang mga tawag, pero kahit sa world, wala silang epekto at default na value lamang ang ibinabalik. Basahin ang velocity gamit ang `rb.GetPointVelocity(rb.worldCenterOfMass)` at baguhin ito gamit ang `AddForce(..., ForceMode.VelocityChange)`. Tingnan ang [Mga API na Hindi Available](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
+| Makokontrol ba ng script ang CVR Wheel Hub Controller? | Walang WASM binding ang mga component ng CCK para sa sasakyan, kaya hindi direktang makokontrol ng script ang component. Gamitin ang Animator upang kontrolin ang mga input nito, ang CVR Parameter Stream upang basahin ang bilis, o direktang kontrolin ang `WheelCollider`. Tingnan ang [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
+| Makakapag-save ba ng file ang world? | Magagamit ang `FileStorage` kapag inaprubahan na ng user ang `FileStorageApiAllowed`. Kailangan din ang `FileStorageReadRawFiles` para lumikha ng file sa kasalukuyang build ng laro. Gumagamit ang test mode sa editor ng mas bagong code para sa storage, kaya hindi lumilitaw roon ang problemang ito. Tingnan ang [Storage ng file](/wasm/file-storage/#differences-in-the-current-game-build). |
+| Natatanggap ba ng mga manlalarong sumali kalaunan ang mga naunang mensahe sa network? | Hindi ipinadadala sa kanila ang mga naunang mensahe, kaya hingin sa may-ari ang kasalukuyang state sa `Start`. Tingnan ang [Networking](/wasm/networking/). |
 
-## Pagbasa ng mga page bilang plain text
+## Mga pahina sa plain text [#reading-these-pages-as-plain-text]
 
-May Markdown na kopya ang bawat page sa address nito na dinagdagan ng `.md`, gaya ng https://cvr.wiki/wasm/events.md o https://cvr.wiki/wasm/prop-scripting.md. Makukuha mo ang parehong kopya kapag ni-request mo ang regular na address gamit ang `Accept: text/markdown`. Nakalista ang lahat ng page sa https://cvr.wiki/llms.txt at makukuha mo ang buong seksiyon sa iisang file sa https://cvr.wiki/wasm/llms-full.txt at https://cvr.wiki/wasm/api/llms-full.txt. Magagamit mo ang mga ito kapag buod lang ng page ang ibinibigay ng tool o kapag inaalis nito ang mga code block.
+Makukuha ang kopya ng bawat pahina sa Markdown sa pamamagitan ng pagdaragdag ng `.md` sa address nito, gaya ng https://cvr.wiki/wasm/events.md o https://cvr.wiki/wasm/prop-scripting.md. Pareho ang makukuhang kopya kung gagamitin ang karaniwang address na may `Accept: text/markdown` sa request. Nasa https://cvr.wiki/llms.txt ang talaan ng lahat ng pahina, habang pinagsasama sa tig-isang file sa https://cvr.wiki/wasm/llms-full.txt at https://cvr.wiki/wasm/api/llms-full.txt ang buong nilalaman ng kani-kanilang seksiyon. Magagamit ang mga kopyang ito kapag buod lamang ng nakikitang pahina ang ibinabalik ng isang tool o kapag nawawala sa ibinabalik nito ang mga code block.
 
-## Nilalaman ng seksiyong ito
+## Nilalaman ng seksiyon [#how-this-section-is-organized]
 
-### Magsimula rito
+### Pagsisimula [#start-here]
 
-Sa [Mabilis na Pagsisimula](/wasm/quickstart/), mapapatakbo mo ang isang "Hello, world!" script sa loob ng limang minuto. Kung gusto mong gumamit ng AI tool, basahin ang [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) at gamitin ang [Tool sa Pagbuo ng Prompt](/wasm/prompt-builder/).
+Sundin ang [Mabilisang pagsisimula](/wasm/quickstart/) upang makapagpatakbo ng script na "Hello, world!" sa loob ng limang minuto. Para sa pagsulat ng script gamit ang AI tool, basahin ang [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) at gamitin ang [Paggawa ng Prompt](/wasm/prompt-builder/).
 
-### Mga konsepto
+### Mga konsepto [#concepts]
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Mga Convention ng API](/wasm/api-conventions/) | API na gumagamit ng mga method, mga namespace at pagpapangalan. |
-| [Arkitektura ng WASM](/wasm/architecture/) | Pagkakabit ng Wasmtime, mga linker ng world at prop, at tig-isang Store bawat root ng content. |
-| [Lifecycle ng Runtime](/wasm/runtime-lifecycle/) | Pag-load, paggawa ng instance, pag-dispatch ng event at paglilinis. |
-| [Pagsulat ng WASM Script](/wasm/authoring/) | Paggawa ng subclass ng `WasmBehaviour`, pagtukoy ng event at `CCKWasmProjectDescriptor`. |
-| [Mga Event](/wasm/events/) | Mga event ng Unity, physics at laro. |
-| [Mga Pahintulot](/wasm/permissions/) | Pagkakahati ng mga linker at pagsusuri ng may-ari at saklaw. |
-| [Mga Pahintulot ng World](/wasm/world-permissions/) | Mga kakayahang aprubado ng user (identity, storage, mga HTTP domain). |
+| [Mga Convention ng API](/wasm/api-conventions/) | Mga method sa API, mga namespace at mga tuntunin sa pagpapangalan. |
+| [Arkitektura ng WASM](/wasm/architecture/) | Integrasyon ng Wasmtime, mga linker para sa world at prop, at tig-isang Store sa bawat root ng content. |
+| [Lifecycle ng runtime](/wasm/runtime-lifecycle/) | Pag-load at paggawa ng instance, kasunod ang pag-dispatch ng mga event at paglilinis. |
+| [Pagsulat ng WASM Script](/wasm/authoring/) | Pagbuo ng subclass mula sa `WasmBehaviour`, pagtukoy sa mga event at paggamit ng `CCKWasmProjectDescriptor`. |
+| [Mga Event](/wasm/events/) | Mga event mula sa Unity, physics at mismong laro. |
+| [Mga Pahintulot at Pagkontrol ng Access](/wasm/permissions/) | Pagkakahati sa mga linker at mga pagsusuri sa may-ari at saklaw. |
+| [Mga pahintulot sa world](/wasm/world-permissions/) | Mga kakayahang kailangan ng pahintulot ng user (pagkakakilanlan, storage at mga HTTP domain). |
 | [Serialization](/wasm/serialization/) | `[WasmSerialized]`, `[NonWasmSerialized]` at mga default na value. |
-| [Mga Limitasyon](/wasm/limits/) | Compute budget, mga guard at mga quota. |
-| [Pag-redirect ng mga Event ng Unity](/wasm/unity-events-rewiring/) | Paano nakakarating sa script mo ang `Button.onClick`. |
+| [Mga limitasyon](/wasm/limits/) | Compute budget, mga guard at mga quota. |
+| [Pag-redirect ng mga Event ng Unity](/wasm/unity-events-rewiring/) | Paraan ng pagpapasa ng `Button.onClick` sa script. |
 
-Kapag may pumalya, tingnan ang [Pag-aayos ng Problema](/wasm/troubleshooting/), [Mga Error sa Pag-compile at Pag-debug](/wasm/errors-and-debugging/) at ang [Validator](/wasm/validator/). Kung galing ka sa VRChat, basahin ang [Pagtutumbas mula sa UdonSharp](/wasm/udonsharp-mapping/).
+Para matukoy ang sanhi ng problema, sangguniin ang [Pag-aayos ng problema](/wasm/troubleshooting/), [Mga error ng compiler at pag-debug ng mga script](/wasm/errors-and-debugging/) at [Validator ng Script](/wasm/validator/). Para sa paglipat mula sa VRChat, basahin ang [Pagtutugma ng UdonSharp at CVR WASM](/wasm/udonsharp-mapping/).
 
-### Pag-build
+### Pag-build [#build]
 
-Sa [Build Pipeline](/wasm/build-pipeline/), makikita mo ang paliwanag sa awtomatikong ginagawang `WasmModule.csproj`, sa hakbang na `dotnet publish` at sa pag-install ng mga tool kapag kailangan na ang mga ito.
+Ipinapaliwanag sa [Build pipeline ng WASM](/wasm/build-pipeline/) kung paano nalilikha ang `WasmModule.csproj`, ano ang ginagawa ng hakbang na `dotnet publish` at paano ini-install ang mga tool kapag kailangan na ang mga ito.
 
-### Input at output
+### Input at output [#io]
 
-Nasa [Networking](/wasm/networking/) ang paliwanag sa `SendType`, batching, mga budget at mga probe. Nasa [Storage ng File](/wasm/file-storage/) naman ang paliwanag sa mga key-value file at quota ng bawat world.
+Tinalakay sa [Networking](/wasm/networking/) ang `SendType`, batching, mga budget at mga probe. Nasa [Storage ng file](/wasm/file-storage/) ang paliwanag sa mga file na nagsisilbing key-value store at sa quota ng bawat world.
 
-### Performance
+### Performance [#performance]
 
-Saklaw ng [Performance](/wasm/performance/) ang gastos ng interop, caching, batching at pagbabawas ng mga allocation.
+Tinalakay sa [Performance](/wasm/performance/) ang gastos ng interop at kung paano mag-cache, gumamit ng batching at magbawas ng mga allocation.
 
-### Reperensiya ng API
+### Reperensiya ng API [#api-reference]
 
-Magsimula sa [Pangkalahatang Paliwanag sa API](/wasm/api/).
+Nasa [Reperensiya ng API](/wasm/api/) ang pangkalahatang paliwanag.
 
-| Page | Saklaw |
+| Pahina | Saklaw |
 | --- | --- |
-| [Saklaw ng mga Binding](/wasm/api/bindings-surface/) | Lahat ng type ng Unity na may binding, na may marka ang mga para lang sa world. |
-| [Mga Host Function ng CVR](/wasm/api/cvr-bindings/) | Ang import module na `CVR` (`Player_fn_GetUserId_1` at iba pa). |
-| [LocalPlayer.CharacterController](/wasm/api/character-controller/) | Paggalaw at physics ng lokal na manlalaro. |
-| [Saklaw ng mga Binding ng UnityEngine](/wasm/api/unity-surface/) | Paano ginagawa, hinahati at binabantayan ng mga guard ang mga binding ng Unity. |
-| [Mga API na Hindi Available](/wasm/api/not-exposed/) | Ano ang wala sa sandbox at ano ang puwede mong gamitin bilang kapalit. |
+| [Saklaw ng mga Binding](/wasm/api/bindings-surface/) | Talaan ng lahat ng type ng Unity na may binding, kasama ang mga markang tumutukoy kung alin ang para lamang sa world. |
+| [Mga Host Function ng CVR](/wasm/api/cvr-bindings/) | Mga function sa import module na `CVR` (`Player_fn_GetUserId_1` at iba pa). |
+| [LocalPlayer.CharacterController](/wasm/api/character-controller/) | Paggalaw ng lokal na manlalaro at ang physics na namamahala rito. |
+| [Saklaw ng mga Binding ng UnityEngine](/wasm/api/unity-surface/) | Pagbuo at paghahati sa mga binding ng Unity, at ang mga limitasyong ipinapatupad ng mga guard. |
+| [Mga API na Hindi Available](/wasm/api/not-exposed/) | Mga API na wala sa sandbox at ang mga maaaring gamitin bilang kapalit. |
 
-### Mga halimbawa
+### Mga halimbawa [#examples]
 
-Nasa [Talaan ng mga Halimbawa](/wasm/examples/) ang mga context pack para sa mga [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) at [world](/wasm/examples/world/), pati ang mga [port mula sa UdonSharp](/wasm/examples/ports/). Nasa [Mga Halimbawa mula sa Komunidad](/wasm/community-examples/) ang mga script na isinulat ng ibang creator.
+Makikita sa [Mga halimbawa ng WASM](/wasm/examples/) ang mga context pack para sa [avatar](/wasm/examples/avatar/), [prop](/wasm/examples/prop/) at [world](/wasm/examples/world/), pati ang mga [port mula sa UdonSharp](/wasm/examples/ports/). Tinipon sa [Mga halimbawa mula sa komunidad](/wasm/community-examples/) ang mga script na isinulat ng ibang creator.
 
-## Mga pinagkunan
+## Mga pinagmulan ng reperensiya [#reference-sources]
 
-Sa laro, nasa namespace na `WasmScripting` ng `Assembly-CSharp.dll` ang host runtime (ang VM, mga binding at mga guard). Nasa `ABI_RC.Systems.WasmScripting` ang bahaging nag-uugnay sa pag-load ng content at ang page ng mga pahintulot. Nasa `WasmScripting.Bindings.*` ang mga awtomatikong ginawang binding ng Unity.
+Sa laro, nasa namespace na `WasmScripting` ng `Assembly-CSharp.dll` ang VM, mga binding at mga guard ng host runtime, habang nasa `ABI_RC.Systems.WasmScripting` ang bahaging nag-uugnay sa pag-load ng content at ang pahina ng mga pahintulot. Nakapaloob sa `WasmScripting.Bindings.*` ang mga awtomatikong binuong binding ng Unity.
 
-Sa CCK, kino-compile ang code ng editor at build sa `Assembly-CSharp-Editor.dll` (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). Ang katumbas na runtime, mga attribute, enum, stub at binding ay kino-compile sa `Assembly-CSharp.dll`, karamihan sa mga namespace na `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` at `CVR`.
+Sa CCK, napupunta sa `Assembly-CSharp-Editor.dll` ang na-compile na code ng editor at build (`WasmBuildProcessor`, `WasmBuildUtility`, `CCKWasmProjectDescriptorEditor`). Sa `Assembly-CSharp.dll` naman napupunta ang katumbas na runtime, mga attribute, enum, stub at binding, na karamihan ay nasa mga namespace na `WasmScripting`, `WasmScripting.Bindings.*`, `WasmScripting.Enums` at `CVR`.
 
-Kasama ang Wasmtime sa CCK sa `Assets/CVR.CCK.Wasm/Wasmtime/` bilang `CVR.Wasmtime.dll` at mga native runtime para sa `win-x64` at `android-aarch64`.
+Kasama sa CCK ang Wasmtime. Nasa `Assets/CVR.CCK.Wasm/Wasmtime/` ang `CVR.Wasmtime.dll` at ang mga native runtime para sa `win-x64` at `android-aarch64`.

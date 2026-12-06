@@ -1,13 +1,13 @@
 ---
 title: "Lua API リファレンス"
-description: "ChilloutVR の Lua API のリファレンスです。グローバル名、イベント、ゲーム API、ストレージ、バインディング、権限モデルを扱います。"
+description: "ChilloutVR の Lua API を引くための索引です。グローバル名、イベント、ゲーム API、ストレージ、バインディング、権限モデルの各ページを案内します。"
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-ChilloutVR の Lua スクリプトから呼び出せる API のリファレンスです。初めて使う場合は、まず [グローバル名](./globals)で `require` なしで使える機能を確認し、[イベント](./events)で ChilloutVR がスクリプトを呼び出す仕組みを確認してください。呼び出しで例外が発生した理由が分からないときは、[実行コンテキストと権限](./context-and-permissions)を参照してください。
+ChilloutVR の Lua スクリプトから呼び出せる API をまとめたリファレンスです。初めて使う場合は、まず [グローバル名](./globals)で `require` を使わずに利用できる機能を確認し、次に [イベント](./events)でゲームが呼び出すスクリプトの関数を確認します。API の呼び出しで例外が発生して理由が分からないときは、多くの場合、[実行コンテキストと権限](./context-and-permissions)で原因を確認できます。
 
-## スクリプトの基本
+## スクリプトの基本 [#script-basics]
 
 | ページ | 内容 |
 | --- | --- |
@@ -16,7 +16,7 @@ ChilloutVR の Lua スクリプトから呼び出せる API のリファレン�
 | [Lua Behaviour](./lua-behaviour) | グローバル名 `Script` と、別のスクリプトを呼び出す方法です。 |
 | [実行コンテキストと権限](./context-and-permissions) | ラップされたすべてのメンバーに適用される、4 つの軸によるアクセスチェックです。 |
 
-## ゲーム API
+## ゲーム API [#game-apis]
 
 | ページ | 内容 |
 | --- | --- |
@@ -28,7 +28,7 @@ ChilloutVR の Lua スクリプトから呼び出せる API のリファレン�
 | [DebugAPI](./debug-api) | ランタイムギズモです。 |
 | [Storage](./storage) | ローカルでのデータの永続化です。 |
 
-## バインディング
+## バインディング [#bindings]
 
 | ページ | 内容 |
 | --- | --- |

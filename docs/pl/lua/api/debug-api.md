@@ -1,37 +1,37 @@
 ---
 title: "DebugAPI"
-description: "Globalny obiekt DebugAPI i rysowanie linii, strzałek, brył, colliderów, siatek i tekstu przez RuntimeGizmos w zdarzeniu OnDrawRuntimeGizmos."
+description: "Globalny obiekt DebugAPI udostępnia RuntimeGizmos do rysowania linii, strzałek, brył, koliderów, siatek i tekstu podczas obsługi zdarzenia OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-`DebugAPI.RuntimeGizmos` rysuje w grze linie, kule, tekst i inne elementy pomocne przy debugowaniu. Dzięki nim zobaczysz, co robi skrypt. Metody rysujące wywołuj tylko wewnątrz funkcji `OnDrawRuntimeGizmos()`. Żeby zobaczyć efekt, włącz w ustawieniach gry eksperymentalne gizma i kategorię gizmo Lua.
+`DebugAPI.RuntimeGizmos` rysuje podczas działania gry między innymi linie, kule i tekst, dzięki czemu można obserwować działanie skryptu podczas debugowania. Wywołuj metody rysujące wyłącznie wewnątrz funkcji `OnDrawRuntimeGizmos()`. Aby zobaczyć wynik, włącz w ustawieniach gry zarówno eksperymentalne gizma, jak i kategorię Lua.
 
-## Kiedy gra rysuje gizma
+## Warunki rysowania gizm [#when-gizmos-are-drawn]
 
-Jeśli w skrypcie zdefiniujesz globalną funkcję `OnDrawRuntimeGizmos()`, komponent rejestruje gizmo na czas, gdy jest włączony. Gra wywołuje tę funkcję przy każdym rysowaniu gizm, a rysuje je tylko wtedy, gdy gracz włączył eksperymentalne gizma i kategorię Lua. Gracze z wyłączonymi ustawieniami nie zobaczą twoich gizm, więc nie uzależniaj od nich rozgrywki.
+Jeśli skrypt definiuje globalną funkcję `OnDrawRuntimeGizmos()`, komponent rejestruje gizmo na czas, w którym pozostaje włączony. Gra wywołuje tę funkcję za każdym razem, gdy rysuje gizma, czyli tylko u graczy, którzy włączyli eksperymentalne gizma i kategorię Lua. Rozgrywka powinna więc działać niezależnie od gizm, ponieważ przy wyłączonych ustawieniach gracze ich nie widzą.
 
-Wywołanie metody rysującej poza `OnDrawRuntimeGizmos()` powoduje błąd.
+Każda próba wywołania metody rysującej poza `OnDrawRuntimeGizmos()` kończy się błędem.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Właściwość | Opis |
 | --- | --- |
-| `RuntimeGizmos` | Opisany poniżej obiekt do rysowania gizm. |
+| `RuntimeGizmos` | Obiekt do rysowania gizm, opisany w następnej sekcji. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Właściwości
+### Właściwości [#properties]
 
 | Nazwa | Opis |
 | --- | --- |
-| `Color : Color` | Domyślny kolor, gdy nie podasz go w wywołaniu. |
-| `Opacity : float` | Domyślna nieprzezroczystość, gdy nie podasz jej w wywołaniu. |
+| `Color : Color` | Kolor używany, gdy wywołanie nie podaje koloru. |
+| `Opacity : float` | Nieprzezroczystość używana, gdy wywołanie jej nie podaje. |
 
-### Metody
+### Metody [#methods]
 
-Każda metoda ma też dwa przeciążenia. Na końcu listy argumentów przyjmują samo `Color` albo `Color` i `opacity`.
+Każda metoda ma także dwa przeciążenia, które na końcu listy argumentów przyjmują samo `Color` albo parę `Color` i `opacity`.
 
 | Metoda | Opis |
 | --- | --- |
@@ -42,11 +42,11 @@ Każda metoda ma też dwa przeciążenia. Na końcu listy argumentów przyjmują
 | `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Walec. |
 | `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Stożek. |
 | `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Siatka. |
-| `DrawCollider(Collider collider)` | Kształt jednego collidera. |
-| `DrawColliders(Collider[] colliders)` | Kształty kilku colliderów. |
+| `DrawCollider(Collider collider)` | Kształt pojedynczego kolidera. |
+| `DrawColliders(Collider[] colliders)` | Kształty wielu koliderów. |
 | `DrawText(Vector3 position, string text, float size)` | Etykieta tekstowa. |
 
-## Przykład
+## Przykład [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

@@ -1,56 +1,56 @@
 ---
 title: "CVR Translatable"
-description: "Nagpapalit ng text, TextMeshPro text, audio clip o GameObject ayon sa wika ng manlalaro, pero inaalis ito ng content filter sa kasalukuyang build ng laro."
+description: "Nagpapalit ng teksto sa Unity UI o TextMeshPro, audio clip o GameObject ayon sa wika ng manlalaro. Inaalis ito ng content filter sa kasalukuyang build ng laro."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-Puwede kang maglagay sa CVR Translatable ng bersiyon ng text, TextMeshPro text, audio clip o GameObject para sa bawat wika. Pinipili ng component ang bersiyong katugma ng wika ng laro ng manlalaro. Sa kasalukuyang build, inaalis ito kapag naglo-load ang content dahil wala itong rule sa content filter.
+Nag-iimbak ang CVR Translatable ng mga bersiyon ng teksto sa Unity UI o TextMeshPro, audio clip o GameObject para sa iba't ibang wika upang magamit ang bersiyong tugma sa wikang nakatakda sa laro ng manlalaro. Sa kasalukuyan, hindi magagamit ang component dahil wala itong rule sa content filter ng laro, kaya inaalis ito sa pag-load ng content.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Hindi pinapayagan" variant="caution" />
 
-:::caution[Removed on load]
-Wala ang `CVRTranslatable` sa mga rule ng content filter ng laro. Tinatanggal ang mga component na walang rule kapag naglo-load ang mga avatar, prop at world. Nasa menu pa rin ito ng CCK at wala itong flag na `Deprecated`, pero wala itong epekto sa kasalukuyang build ng laro.
+:::caution[Pag-alis sa pag-load ng content]
+Walang rule para sa `CVRTranslatable` sa content filter ng laro, kaya kasama ito sa mga component na inaalis kapag naglo-load ang mga avatar, prop at world. Nasa menu pa rin ito ng CCK at wala itong flag na `Deprecated`, bagaman wala itong epekto sa kasalukuyang build ng laro.
 :::
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Paglalarawan |
+| Pangalan | Uri | Paglalarawan |
 | --- | --- | --- |
-| `Translatables` | `List<ObjectTranslatable_t>` | Isang entry para sa bawat target na isasalin. |
+| `Translatables` | `List<ObjectTranslatable_t>` | May tig-isang entry para sa bawat target ng pagsasalin. |
 
-### ObjectTranslatable_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
 | `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) o `GameObject` (`3`). |
-| `Translations` | `List<Translation_t>` | walang laman | Isang entry kada wika. |
-| `Text` | `Text` | | Target na text sa Unity UI para sa `Text`. |
-| `TmpText` | `TMP_Text` | | Target na TextMeshPro para sa `TextMeshPro`. |
-| `Source` | `AudioSource` | | Target na AudioSource para sa `AudioClip`. |
-| `FallbackLanguage` | `string` | `en` | Wikang gagamitin kapag walang katugmang salin. |
+| `Translations` | `List<Translation_t>` | walang laman | May tig-isang entry para sa bawat wika. |
+| `Text` | `Text` | | Target na teksto sa Unity UI kapag `Text` ang type. |
+| `TmpText` | `TMP_Text` | | Target na teksto sa TextMeshPro kapag `TextMeshPro` ang type. |
+| `Source` | `AudioSource` | | AudioSource na paglalagyan ng clip kapag `AudioClip` ang type. |
+| `FallbackLanguage` | `string` | `en` | Wikang gagamitin kung walang salin para sa wika ng manlalaro. |
 
-Available lang sa CCK ang type na `TextMeshPro` at field na `TmpText` kapag nakatakda ang define na `CCK_ADDIN_TRANSLATABLE_TMP`.
+Kasama lamang sa CCK ang type na `TextMeshPro` at ang field na `TmpText` kung nakatakda ang define na `CCK_ADDIN_TRANSLATABLE_TMP`.
 
-### Translation_t
+### Translation_t [#translation_t]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `Language` | `string` | `en` | ISO 639-1 code. May dropdown sa Inspector na galing sa static table na `CVRTranslatable.Languages` (mula `ab` para sa Abkhazian hanggang `zu` para sa Zulu). |
-| `Text` | `string` | | Text para sa `Text` at `TextMeshPro`. |
-| `Clip` | `AudioClip` | | Clip para sa `AudioClip`. |
-| `Object` | `GameObject` | | Object para sa `GameObject`. |
+| `Language` | `string` | `en` | Code ng wika ayon sa ISO 639-1. Nasa dropdown ng Inspector ang mga pagpipilian mula sa static na table na `CVRTranslatable.Languages` (mula `ab` para sa Abkhazian hanggang `zu` para sa Zulu). |
+| `Text` | `string` | | Tekstong ipapalit para sa `Text` at `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Audio clip na gagamitin para sa `AudioClip`. |
+| `Object` | `GameObject` | | Object na gagamitin para sa `GameObject`. |
 
-## Paano ito gagana sa laro
+## Pag-andar sa laro [#game-side-behaviour]
 
-Nasa class ng laro pa rin ang logic para sa pagsasalin. Sa bawat entry, hinahanap nito ang salin para sa wika ng manlalaro at ginagamit ang `FallbackLanguage` kapag walang tugma. Inilalapat nito ang resulta ayon sa type ng entry.
+Nananatili sa class ng laro ang logic na gagamitin sana sa pagsasalin. Sa bawat entry, hahanapin ng component ang salin para sa wika ng manlalaro at gagamitin ang `FallbackLanguage` kung walang tugma. Nakabatay sa type ng entry kung paano ilalapat ang napiling salin.
 
-| `Type` | Aksyon |
+| `Type` | Resulta |
 | --- | --- |
-| `Text` at `TextMeshPro` | Isinusulat ang text ng katugmang salin. |
-| `AudioClip` | Ina-assign ang katugmang clip sa `Source` nang hindi ito pine-play. |
-| `GameObject` | Ina-activate ang object ng katugmang salin at dine-deactivate ang iba. |
+| `Text` at `TextMeshPro` | Isinusulat ang teksto mula sa saling tumugma sa wika. |
+| `AudioClip` | Ina-assign sa `Source` ang clip ng katugmang salin nang hindi ito pinapatugtog. |
+| `GameObject` | Ina-activate ang object ng saling tumugma sa wika at dine-deactivate ang lahat ng iba pa. |
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang code na tinutukoy sa page na ito ay `ABI.CCK.Components.CVRTranslatable` sa `Assembly-CSharp.dll` at `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` sa `Assembly-CSharp-Editor.dll`.
+Saklaw ng pahinang ito ang `ABI.CCK.Components.CVRTranslatable` sa `Assembly-CSharp.dll` at ang `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` sa `Assembly-CSharp-Editor.dll`.

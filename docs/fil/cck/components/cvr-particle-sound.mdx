@@ -1,42 +1,42 @@
 ---
 title: "CVR Particle Sound"
-description: "Nagpapatugtog ng random na audio clip sa posisyon ng particle kapag lumitaw o nawala ito."
+description: "Pumipili ng random na audio clip at pine-play ito sa mismong posisyon ng particle sa paglitaw o pagkawala nito."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 sourceHash: "616a68c44156"
 ---
 
-Sinusubaybayan ng CVR Particle Sound ang isang Particle System. Tuwing may particle na lumilitaw o nawawala, nagpapatugtog ito ng random na [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) sa posisyon ng particle. Gamitin ito kapag gusto mong sa particle mismo manggaling ang tunog, gaya ng sa mga tilamsik ng apoy o sa pagtama ng particle.
+Sa tuwing may lumilitaw o nawawalang particle sa Particle System, pumipili ang CVR Particle Sound ng random na [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) at pine-play ito sa posisyon ng particle. Gamitin ang component kapag sa particle mismo dapat manggaling ang tunog, gaya ng tunog ng tilamsik ng apoy o ng pagtama. Sa ganitong setup, sa posisyon ng particle maririnig ang tunog kahit nasa ibang puwesto ang object na naglalabas nito.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-Kasama ang component sa kategoryang `Audio` na puwedeng alisin ng content filter. Kung inaalis ng filter ng isang manlalaro ang audio, wala siyang maririnig mula rito.
+Nasa kategoryang `Audio` ang component, kaya walang maririnig mula rito ang manlalarong may content filter na nag-aalis ng audio.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 |---|---|---|---|
-| `particleSystem` | `ParticleSystem` | | Particle System na susubaybayan. Kailangan ito. |
-| `spawnSound` | `AudioClip[]` | | Mga clip na pagpipilian nang random sa bawat bagong particle. Iwanang walang laman kung ayaw mong may tunog kapag lumitaw ang particle. |
-| `spawnPlaybackVolume` | `float` | `1` | Volume ng tunog sa paglitaw ng particle. |
-| `spawnAudioSourceReference` | `AudioSource` | | Opsyonal na AudioSource na pagkukunan ng settings (rolloff, spatial blend, 3D settings) para sa tunog sa paglitaw ng particle. |
-| `minSpawnAudioPitch` | `float` | `1` | Pinakamababang pitch na puwedeng mapili para sa tunog sa paglitaw ng particle. |
-| `maxSpawnAudioPitch` | `float` | `1` | Pinakamataas na pitch na puwedeng mapili para sa tunog sa paglitaw ng particle. |
-| `dieSound` | `AudioClip[]` | | Mga clip na pagpipilian nang random kapag nawala ang particle. Iwanang walang laman kung ayaw mong may tunog kapag nawala ang particle. |
-| `diePlaybackVolume` | `float` | `1` | Volume ng tunog sa pagkawala ng particle. |
-| `dieAudioSourceReference` | `AudioSource` | | Opsyonal na reference na AudioSource para sa tunog sa pagkawala ng particle. |
-| `minDieAudioPitch` | `float` | `1` | Pinakamababang pitch na puwedeng mapili para sa tunog sa pagkawala ng particle. |
-| `maxDieAudioPitch` | `float` | `1` | Pinakamataas na pitch na puwedeng mapili para sa tunog sa pagkawala ng particle. |
+| `particleSystem` | `ParticleSystem` | | Kailangang tukuyin ang Particle System na susubaybayan. |
+| `spawnSound` | `AudioClip[]` | | Mga clip na sapalarang pinipili para sa bawat bagong particle. Iwanang walang laman para walang tunog sa paglitaw. |
+| `spawnPlaybackVolume` | `float` | `1` | Volume ng mga tunog na pini-play sa paglitaw ng particle. |
+| `spawnAudioSourceReference` | `AudioSource` | | Opsyonal na AudioSource na pinagmumulan ng mga setting para sa tunog sa paglitaw, kabilang ang rolloff, spatial blend at mga setting ng 3D audio. |
+| `minSpawnAudioPitch` | `float` | `1` | Pinakamababang pitch na maaaring mapili para sa tunog sa paglitaw. |
+| `maxSpawnAudioPitch` | `float` | `1` | Pinakamataas na pitch na maaaring mapili para sa tunog sa paglitaw. |
+| `dieSound` | `AudioClip[]` | | Mga clip na sapalarang pinipili kapag nawawala ang particle. Iwanang walang laman para walang tunog sa pagkawala. |
+| `diePlaybackVolume` | `float` | `1` | Volume ng mga tunog na pini-play sa pagkawala ng particle. |
+| `dieAudioSourceReference` | `AudioSource` | | Opsyonal na AudioSource na pinagbabatayan ng tunog sa pagkawala. |
+| `minDieAudioPitch` | `float` | `1` | Pinakamababang pitch na maaaring mapili para sa tunog sa pagkawala. |
+| `maxDieAudioPitch` | `float` | `1` | Pinakamataas na pitch na maaaring mapili para sa tunog sa pagkawala. |
 
-May bool ding `simulateSpeedOfSound` sa class sa laro na nagdadagdag ng delay sa tunog ayon sa distansya. Hindi ito sine-serialize ng CCK kaya laging `false` ito sa anumang i-upload mo.
+May bool na `simulateSpeedOfSound` sa class ng laro na nagpapaantala sa playback ayon sa distansya. Dahil hindi ito sine-serialize ng CCK, nananatili itong `false` sa anumang in-upload na content.
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa `Start`, pinipili ng laro kung saan dadaan ang audio. Ginagamit nito ang `Avatar` sa ilalim ng [CVR Avatar](cvr-avatar), ang `Spawnable` sa ilalim ng [CVR Spawnable](cvr-spawnable), at ang `World` sa ibang lugar. Kung pareho silang naroon, ang spawnable ang masusunod. Dito nakabatay kung anong kategorya ng volume at mga audio filter ang gagamitin. Pagkatapos, inaalis ng component ang sarili nito kung walang naka-assign na `particleSystem`, o kung `Custom` ang simulation space ng Particle System pero wala itong transform para sa custom simulation space.
+Sa `Start`, tinutukoy ng laro kung saan dadaan ang audio. Ginagamit nito ang `Avatar` kung nasa ilalim ng [CVR Avatar](cvr-avatar) ang component, ang `Spawnable` kung nasa ilalim ng [CVR Spawnable](cvr-spawnable), at ang `World` sa ibang kaso. Kapag parehong naroon ang avatar at spawnable, ang spawnable ang nasusunod. Ito ang batayan ng kategorya ng volume at ng mga audio filter na ilalapat. Pagkatapos, inaalis ng component ang sarili nito kung walang nakatakdang `particleSystem` o kung `Custom` ang simulation space ng Particle System at walang nakatalagang transform para rito.
 
-Sa bawat `Update`, ginagamit ng laro ang random seed para itugma ang mga particle ngayon sa mga particle noong nakaraang frame. May tunog kapag may bagong particle o may nawala. Pinapatugtog ang bawat tunog sa one-shot audio manager ng laro na may random na pitch sa pagitan ng minimum at maximum. Kung nasa `Local` o `Custom` space ang simulation, nakakabit ang tunog sa transform na iyon at sumusunod sa mga particle. Sa `World` space, tumutunog ito sa isang nakapirming posisyon sa world.
+Sa bawat `Update`, inihahambing ng component ang mga particle sa kasalukuyan at nakaraang frame batay sa random seed. Pini-play ng one-shot audio manager ng laro ang tunog na nakalaan sa paglitaw para sa bagong particle, at ang tunog na nakalaan sa pagkawala para sa particle na wala na. Sa bawat playback, sapalarang pumipili ng pitch mula sa itinakdang minimum hanggang sa maximum. Kapag `Local` o `Custom` ang simulation space, sumusunod ang tunog sa mga particle dahil nakakabit ito sa transform ng simulation. Sa `World` space, nakapirmi ang posisyon ng tunog sa world.
 
-Puwede mong i-preview ang mga tunog sa play mode dahil gumagamit ang `Update` ng CCK sa editor ng `AudioSource.PlayClipAtPoint`. Sa laro lang ginagamit ang pitch at ang mga reference na AudioSource, kaya may pagkakaiba ang tunog ng preview at ng in-upload mo.
+Puwedeng i-preview ang mga tunog sa Play Mode dahil gumagamit ang `Update` ng CCK sa editor ng `AudioSource.PlayClipAtPoint`. Sa laro lamang inilalapat ang pitch at ang mga setting mula sa mga reference na AudioSource, kaya hindi eksaktong katulad ng tunog sa in-upload na content ang maririnig sa preview.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Ang component ay `ABI.CCK.Components.CVRParticleSound` sa `Assembly-CSharp.dll`. Para sa iba pang paraan ng pagkontrol ng audio mula sa content mo, tingnan ang [CVR Audio Driver](cvr-audio-driver) at [CVR Audio Material Parser](cvr-audio-material-parser).
+Ang `ABI.CCK.Components.CVRParticleSound` ay nasa `Assembly-CSharp.dll`. Para sa iba pang paraan ng pagkontrol sa audio mula sa content, tingnan ang [CVR Audio Driver](cvr-audio-driver) at [CVR Audio Material Parser](cvr-audio-material-parser).

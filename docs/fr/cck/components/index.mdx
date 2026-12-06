@@ -1,19 +1,19 @@
 ---
 title: "Référence des composants"
-description: "Tous les composants CVR du CCK 4.0.3, regroupés par usage, avec les types de contenu autorisés et leur statut d’obsolescence."
+description: "Répertoire des composants CVR du CCK 4.0.3 par fonction, avec les types de contenu pour lesquels ils sont autorisés et leur statut d’obsolescence."
 tags: [cck, components, reference]
 sourceHash: "fa88a4dfb204"
 ---
 
-Ces tableaux regroupent tous les composants du Content Creation Kit (CCK 4.0.3) par fonction, avec un lien vers la fiche de chacun. La colonne Autorisé dans reprend les règles du filtre de contenu du jeu. Si un composant est interdit pour un type de contenu, le jeu le retire au chargement. Il peut donc fonctionner dans l’éditeur et rester sans effet en jeu.
+Les tableaux recensent tous les composants du Content Creation Kit (CCK 4.0.3) par fonction et renvoient à la documentation détaillée de chacun. La colonne « Autorisé dans » reprend les règles du filtre de contenu. Lorsqu’un composant est interdit pour un type de contenu, le jeu le retire au chargement, ce qui explique qu’il puisse fonctionner dans l’éditeur et rester sans effet en jeu.
 
-<Aside type="tip" title="Par où commencer ?">
-Si vous configurez un avatar, un monde ou un prop pour la première fois, commencez par son composant de base, `CVRAvatar`, `CVRWorld` ou `CVRSpawnable`. Chacun est obligatoire pour son type de contenu et rassemble les autres éléments nécessaires.
+<Aside type="tip" title="Première configuration">
+Lors de la première configuration d’un avatar, d’un monde ou d’un prop, commencez par le composant de base correspondant, `CVRAvatar`, `CVRWorld` ou `CVRSpawnable`. Obligatoire pour le type de contenu concerné, ce composant rassemble les autres éléments nécessaires.
 </Aside>
 
-La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar que vous portez), Props ou Mondes. Avec « Non autorisé », le jeu retire le composant au chargement. Avec « Éditeur uniquement », le CCK le retire à la compilation.
+La colonne « Autorisé dans » indique les catégories « Avatars », « Avatar local » (limité à l’avatar que porte le joueur local), « Props » et « Mondes ». La mention « Non autorisé » indique que le jeu retire le composant au chargement et « Éditeur uniquement » que le CCK le retire à la compilation.
 
-## Composants de base
+## Composants de base [#core]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -25,7 +25,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Builder Spawnable](cvr-builder-spawnable) | Non autorisé | Objet à faire apparaître en mode de construction. Ce composant est obsolète. |
 | [CVR World Modifiers](cvr-world-modifiers) | Non autorisé | Composant hérité et masqué que le jeu ignore au chargement. |
 
-## Interaction
+## Interaction [#interaction]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -41,7 +41,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) | Props, Mondes | Détermine si le clavier de ChilloutVR s’ouvre pour un champ de saisie. |
 | [CVR Canvas Wrapper](cvr-canvas-wrapper) | Props, Mondes | Définit la distance d’interaction et le collider des Canvas d’interface dans le repère du monde. |
 
-## Animation et états
+## Animation et états [#animation-and-state]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -57,14 +57,14 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Translatable](cvr-translatable) | Non autorisé | Change le texte, le son ou les objets selon la langue. Le jeu retire ce composant au chargement. |
 | [CVR Timeline Sync](cvr-timeline-sync) | Non autorisé | Composant hérité et vide. |
 
-## Écriture de scripts
+## Écriture de scripts [#scripting]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
 | [CVR Lua Client Behaviour](cvr-lua-client-behaviour) | Avatars, Props, Mondes | Exécute un script Lua sur le client. |
 | [CVR Variable Buffer](cvr-variable-buffer) | Mondes | Valeur flottante unique partagée entre les éléments interactifs, les flux de paramètres et les scripts. |
 
-## Audio
+## Audio [#audio]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -72,7 +72,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Audio Material Parser](cvr-audio-material-parser) | Mondes | Envoie le spectre audio ou les données de sortie à des paramètres de shader. |
 | [CVR Particle Sound](cvr-particle-sound) | Avatars, Props, Mondes | Joue des clips à l’apparition ou à la disparition des particules. |
 
-## Rendu et matériaux
+## Rendu et matériaux [#rendering-and-materials]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -95,7 +95,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Camera Helper](cvr-camera-helper) | Avatars, Props, Mondes | Prend des captures d’écran à l’aide d’une caméra et de shaders de remplacement. |
 | [Player Material Parser](player-material-parser) | Avatars, Props, Mondes | Composant obsolète. Les positions des joueurs sont désormais dans des tableaux globaux accessibles aux shaders. |
 
-## Physique et zones
+## Physique et zones [#physics-and-zones]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -109,7 +109,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Haptic Area Chest](cvr-haptic-area-chest) | Avatar local, Mondes | Zone haptique de 40 points sur le torse pour le bHaptics TactSuit X40. |
 | [FPR Exclusion](fpr-exclusion) | Avatar local | Affiche ou masque des chaînes d’os dans votre vue à la première personne. |
 
-## Cinématique inverse, locomotion et véhicules
+## Cinématique inverse, locomotion et véhicules [#ik-locomotion-and-vehicles]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -122,7 +122,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Wheel Controller](cvr-wheel-controller) | Props, Mondes | Pilote un WheelCollider et les éléments visuels de sa roue. |
 | [CVR Wheel Hub Controller](cvr-wheel-hub-controller) | Props, Mondes | Convertit les commandes du véhicule en couple moteur, en freinage et en braquage des roues. |
 
-## Réseau et médias
+## Réseau et médias [#networking-and-media]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -130,7 +130,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Video Player](cvr-video-player) | Props, Mondes | Lecteur vidéo synchronisé sur le réseau avec des listes de lecture et des événements. |
 | [CVR Face Tracking](cvr-face-tracking) | Avatars, Props, Mondes | Pilote des blendshapes à partir du matériel de suivi du visage. |
 
-## Mécaniques de jeu
+## Mécaniques de jeu [#gameplay]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -143,7 +143,7 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [Gun Controller](gun-controller) | Mondes | Arme à distance avec chargeurs et modes de tir. |
 | [Control Point](control-point) | Mondes | Paramètres d’un point de capture. La logique du jeu ne les utilise pas encore. |
 
-## Composants hérités et réservés à l’éditeur
+## Composants hérités et réservés à l’éditeur [#legacy-and-editor-only]
 
 | Composant | Autorisé dans | Rôle |
 |-----------|------------|---------|
@@ -152,6 +152,6 @@ La colonne Autorisé dans indique Avatars, Avatar local (uniquement l’avatar q
 | [CVR Object Library](cvr-object-library) | Non autorisé | Ancien catalogue d’objets masqué. |
 | [CVR Warp Point](cvr-warp-point) | Non autorisé | Ancien point de téléportation masqué. |
 
-## Source
+## Source [#source]
 
-La liste d’autorisation provient de `ABI_RC.Core.Util.ContentFiltering.ContentProfiles` dans `Assembly-CSharp.dll`. Le statut d’obsolescence provient de l’attribut `CVRComponent` dans `ABI.CCK.Components.CVRComponentAttribute`, également dans `Assembly-CSharp.dll`.
+La liste d’autorisation est tirée de `ABI_RC.Core.Util.ContentFiltering.ContentProfiles`, dans `Assembly-CSharp.dll`. Le statut d’obsolescence repose sur l’attribut `CVRComponent`, défini par `ABI.CCK.Components.CVRComponentAttribute` dans la même assembly, `Assembly-CSharp.dll`.

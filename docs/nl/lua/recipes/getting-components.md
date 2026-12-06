@@ -1,15 +1,15 @@
 ---
-title: "Componenten opzoeken"
-description: "Zoek vanuit Lua op volledige typenaam naar componenten op een GameObject, zijn onderliggende objecten of zijn bovenliggende objecten."
+title: "Componenten op typenaam"
+description: "Componenten vanuit Lua opzoeken aan de hand van de volledige typenaam, op een GameObject of op onder- en bovenliggende objecten."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Elke wrapper voor een GameObject of component heeft `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` en `TryGetComponent`. Je geeft aan al deze functies de volledige typenaam mee als tekenreeks. Het script hieronder probeert ze allemaal uit op het huidige GameObject, zijn onderliggende objecten en zijn bovenliggende objecten.
+Elke wrapper voor een GameObject of component biedt de functies `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` en `TryGetComponent`. Elke functie verwacht de volledige typenaam als tekenreeks. Het voorbeeld gebruikt al deze functies om te zoeken op het huidige GameObject en de onder- en bovenliggende objecten.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` en `GetComponentsInParent` hebben een optionele tweede parameter. Daarmee bepaal je of de zoekopdracht ook uitgeschakelde componenten meeneemt. Laat je die parameter weg, dan slaat de functie uitgeschakelde componenten over.
+Bij `GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` en `GetComponentsInParent` bepaalt een optionele tweede parameter of de functie ook uitgeschakelde componenten meeneemt. Zonder die parameter laat de functie uitgeschakelde componenten buiten beschouwing.
 
-Deze zoekopdrachten kunnen veel rekenkracht kosten. Voer ze alleen uit als dat nodig is en bewaar het resultaat als je het opnieuw kunt gebruiken.
+Voer zulke zoekopdrachten alleen uit als dat nodig is, omdat ze veel rekenkracht kunnen kosten. Bewaar het resultaat voor hergebruik waar dat mogelijk is.
 
 ```lua
 UnityEngine = require "UnityEngine"

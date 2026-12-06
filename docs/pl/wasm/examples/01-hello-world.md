@@ -1,18 +1,18 @@
 ---
-title: "01: Witaj, świecie!"
-description: "Minimalny skrypt WASM, który zlicza klatki w Update i zapisuje komunikaty do logu przy wywołaniach Start i OnDestroy."
+title: "01: Skrypt „Witaj, świecie!”"
+description: "Minimalny skrypt WASM z licznikiem klatek w Update i wpisami w logu przy wywołaniach Start i OnDestroy."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-Zacznij od skompilowania tego skryptu, żeby sprawdzić, czy twoje narzędzia działają. Skrypt dziedziczy po `WasmBehaviour`, zapisuje komunikaty przez `Debug.Log`, odczytuje `Time.time` i serializuje jedno prywatne pole typu `int`. Wszystkie te operacje są dostępne dla skryptów światów i rekwizytów.
+Zbuduj najpierw ten przykład, aby sprawdzić narzędzia kompilacji przed pracą nad właściwym skryptem. Skrypt dziedziczy po `WasmBehaviour`, zapisuje komunikaty do logu przez `Debug.Log`, odczytuje `Time.time` i serializuje jedno prywatne pole typu `int`. Wszystkie te operacje są dostępne zarówno w świecie, jak i w propie.
 
-## Konfiguracja sceny
+## Konfiguracja sceny [#scene-setup]
 
-Potrzebujesz jednego obiektu GameObject w hierarchii zawartości oraz komponentu `CCKWasmProjectDescriptor` na jej głównym obiekcie. Dodaj skrypt `HelloWorld` do obiektu GameObject lub do listy `includedScripts` w deskryptorze.
+Przygotuj obiekt GameObject w hierarchii zawartości i umieść komponent `CCKWasmProjectDescriptor` na jej głównym obiekcie. Dołącz skrypt `HelloWorld` do przygotowanego obiektu albo dodaj go do listy `includedScripts` w deskryptorze.
 
-## Kod
+## Kod [#code]
 
 ```csharp
 using UnityEngine;
@@ -46,26 +46,26 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-Plik źródłowy to `examples/01_HelloWorld.cs`.
+Kod źródłowy znajduje się w pliku `examples/01_HelloWorld.cs`.
 
-## Co zobaczysz w konsoli
+## Komunikaty w konsoli [#what-to-look-for]
 
-Po wczytaniu zawartości w konsoli pojawia się `HelloWorld: script started.`, a potem jeden wpis co `logEveryNFrames` klatek. Domyślna wartość to 60, czyli mniej więcej jeden wpis na sekundę przy 60 klatkach na sekundę. Ustaw `0` lub mniej, żeby wyłączyć cykliczne wpisy. Gdy gra zwalnia instancję skryptu, na przykład po teleportacji poza świat lub po zwolnieniu sceny świata, zobaczysz `HelloWorld: script stopped.`
+Po wczytaniu zawartości konsola pokazuje `HelloWorld: script started.`, a następnie wyświetla wpis co `logEveryNFrames` klatek (domyślnie co 60 klatek, czyli mniej więcej raz na sekundę przy 60 fps). Aby wyłączyć okresowe wpisy, ustaw wartość `0` lub mniejszą. Przy zwalnianiu instancji skryptu, na przykład po teleportacji do innego świata lub wyładowaniu sceny świata, w konsoli pojawia się `HelloWorld: script stopped.`
 
-## Jak działa skrypt
+## Działanie skryptu [#walkthrough]
 
-`public int logEveryNFrames = 60;` to pole publiczne, więc podlega domyślnej serializacji i możesz je zmienić w panelu Inspector w Unity.
+Ponieważ `public int logEveryNFrames = 60;` deklaruje pole publiczne, podlega ono domyślnie serializacji i można je edytować w panelu Inspector w Unity.
 
-`[WasmSerialized] private int frames;` to pole prywatne, które podlega serializacji dzięki temu atrybutowi. Wartość z chwili kompilacji trafia do modułu. Po ponownym wczytaniu zawartości pole znów przyjmuje tę wartość.
+Prywatne pole zadeklarowane jako `[WasmSerialized] private int frames;` podlega serializacji wyłącznie dzięki temu atrybutowi. Podczas budowania wartość pola trafia do modułu, więc po ponownym wczytaniu zawartości skrypt zaczyna od tej samej wartości.
 
-`Debug.Log` to powiązanie zaimplementowane ręcznie w grze (`DebugLinks`). Zapisuje komunikaty do logu CVR. `Time.time` to udostępniona właściwość tylko do odczytu, która zwraca liczbę sekund od wczytania sceny.
+Za zapis komunikatów do logu CVR odpowiada `Debug.Log`, którego powiązanie zaimplementowano ręcznie w grze (`DebugLinks`). Przez powiązanie `Time.time` można odczytać, ile sekund upłynęło od wczytania sceny. Właściwość jest dostępna wyłącznie do odczytu.
 
-## Model uprawnień
+## Model uprawnień [#permission-model]
 
-`Debug.Log` pomija sprawdzanie dostępu, a przy `Time.time` sprawdzenie przechodzi dla dowolnego właściciela i obiektu docelowego. Dzięki temu `HelloWorld` działa w światach i rekwizytach. Bieżące zasady dla skryptów awatarów opisuje strona [Kontekst awatara](avatar/index.md).
+`Debug.Log` nie sprawdza dostępu, a `Time.time` dopuszcza dowolnego właściciela i dowolny obiekt docelowy, dlatego `HelloWorld` działa w światach i propach. Obecne zasady działania skryptów w avatarach opisuje strona [Kontekst avatara](avatar/index.md).
 
-## Co możesz wypróbować
+## Warianty przykładu [#things-to-try]
 
-Gdy skrypt zadziała, zmień `logEveryNFrames` w panelu Inspector i sprawdź, czy po ponownej kompilacji skrypt używa nowej wartości. Możesz też dopisać `void OnEnable() => Debug.Log("Enabled");` oraz `void OnDisable() => Debug.Log("Disabled");`, żeby zobaczyć, kiedy komponent się włącza i wyłącza. Jeśli potem oznaczysz `logEveryNFrames` atrybutem `[NonWasmSerialized]`, zmiany z panelu Inspector nie będą trafiać do działającego skryptu.
+Gdy skrypt już działa, zmień `logEveryNFrames` w panelu Inspector i sprawdź, czy kolejny build uwzględnia nową wartość. Aby rejestrować moment włączenia i wyłączenia komponentu, dodaj `void OnEnable() => Debug.Log("Enabled");` i `void OnDisable() => Debug.Log("Disabled");`. Po oznaczeniu pola `logEveryNFrames` atrybutem `[NonWasmSerialized]` zmiany w panelu Inspector przestaną trafiać do skryptu uruchamianego w grze.
 
-Na stronie [Zdarzenia](../events.md) znajdziesz inne zdarzenia Unity, które możesz obsłużyć. Zasady używania atrybutów opisuje [Serializacja](../serialization.md).
+Strona [Zdarzenia](../events.md) wymienia pozostałe zdarzenia Unity, które może obsłużyć skrypt, a [Serializacja](../serialization.md) opisuje zasady stosowania atrybutów.

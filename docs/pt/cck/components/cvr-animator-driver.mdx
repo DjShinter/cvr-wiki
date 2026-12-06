@@ -1,15 +1,15 @@
 ---
 title: "CVR Animator Driver"
-description: "Escreve até 16 parâmetros do Animator a partir de slots animados do tipo float, permitindo que o Animator principal controle um ou mais Animators."
+description: "Permite que o Animator principal controle um ou mais componentes Animator, atualizando até 16 parâmetros a partir de slots de ponto flutuante animados."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-O CVR Animator Driver copia valores de 16 slots do tipo float para parâmetros de outros [Animators](https://docs.unity3d.com/ScriptReference/Animator.html). Você anima os slots no Animator principal e o componente repassa os valores. Essa é a forma mais comum de controlar Animators secundários.
+O CVR Animator Driver copia os valores de 16 slots de ponto flutuante para parâmetros de outros componentes [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). O procedimento usual para controlar esses componentes secundários é animar os slots no Animator principal e deixar que o CVR Animator Driver repasse os valores.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Permitido em avatares, props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Descrição |
 |-------------------------|------------------|-------------|
@@ -18,16 +18,16 @@ O CVR Animator Driver copia valores de 16 slots do tipo float para parâmetros d
 | `animatorParameters` | `List<string>` | Nome do parâmetro de cada slot. Se estiver vazio ou for `-none-`, o componente ignora o slot. A lista tem o mesmo tamanho que `animators`. |
 | `animatorParameterType` | `List<int>` | Tipo de parâmetro de cada slot, preenchido pelo editor com base no controlador do Animator de destino. `0` Float, `1` Int (arredondado com `Mathf.RoundToInt`), `2` Bool (`value > 0.5`) e `3` Trigger (disparado quando `value > 0.5`). `-1` indica um slot inválido. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-O jogo verifica cada slot em `Update` e em `OnDidApplyAnimationProperties`. Só escreve um valor quando ele é diferente do último aplicado ao slot. O jogo ignora o slot se o Animator estiver ausente, desativado ou sem controlador, ou se o nome do parâmetro estiver vazio ou for `-none-`.
+Em `Update` e em `OnDidApplyAnimationProperties`, o jogo verifica cada slot e só escreve o valor se ele tiver mudado desde a última aplicação naquele slot. O jogo ignora o slot caso o Animator esteja ausente, desativado ou sem controlador, assim como quando o nome do parâmetro está vazio ou é `-none-`.
 
-Se o destino for o Animator do avatar do jogador local, o valor passa por `PlayerSetup.Instance.AnimatorManager.SetParameter` e segue as mesmas regras dos outros parâmetros do avatar. Nos demais Animators, o jogo escreve diretamente com `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Neles, se uma curva de animação controlar um parâmetro Float ou Int, o jogo ignora a escrita nesse parâmetro (`IsParameterControlledByCurve`).
+Quando o destino é o Animator do avatar do jogador local, o jogo aplica o valor por meio de `PlayerSetup.Instance.AnimatorManager.SetParameter`, seguindo as mesmas regras dos demais parâmetros do avatar. Para qualquer outro Animator, o jogo escreve diretamente com `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Nesses componentes, o jogo só escreve em parâmetros Float e Int quando nenhuma curva de animação os controla (`IsParameterControlledByCurve`).
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Parameter Stream](cvr-parameter-stream) e [CVR Texture Property Parser](cvr-texture-property-parser).
+Consulte [CVR Parameter Stream](cvr-parameter-stream) e [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRAnimatorDriver` em `Assembly-CSharp.dll`.

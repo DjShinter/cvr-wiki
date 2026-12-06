@@ -1,17 +1,17 @@
 ---
-title: "Generér et mesh under kørsel (en vaklende terning)"
-description: "Et verdensscript, der bygger et mesh til en terning i kode, tildeler det til MeshFilter og MeshCollider og flytter toppunkterne frem og tilbage."
+title: "Meshgenerering under kørsel (terning med bevægelige toppunkter)"
+description: "Et verdensscript, der opretter et mesh til en terning i kode, tildeler meshet til Mesh Filter og Mesh Collider og sætter toppunkterne i bevægelse."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Dette verdensscript bygger et mesh til en terning direkte i koden og tildeler det til de bundne komponenter `MeshFilter` og `MeshCollider`. Derefter flytter det toppunkterne frem og tilbage for hvert billede. Meshkonstruktører virker kun i verdensscripts.
+Scriptet opretter hele terningens mesh i kode, tildeler det til de bundne komponenter `MeshFilter` og `MeshCollider` og forskyder derefter toppunkterne frem og tilbage for hvert billede. Meshkonstruktører virker kun i verdensscripts, så eksemplet skal køre i en verden.
 
-Bevægelsen viser, hvad der sker, når du ændrer et mesh efter oprettelsen. Det er krævende at opdatere et mesh for hvert billede. I en verden, du vil udgive, bør du oprette hvert mesh én gang og lade det forblive statisk.
+Bevægelsen er kun med for at vise, hvordan meshet kan ændres under kørsel. Det kræver mange ressourcer at opdatere meshet for hvert billede, så i en verden, der skal bruges i praksis, bør du oprette hvert mesh én gang og derefter lade det være statisk.
 
-Efter hver ændring slår scriptet MeshCollider fra og til igen for at få den nye kollisionsform til at træde i kraft.
+Efter hver ændring slår scriptet Mesh Collider fra og til igen, da Unity ellers ikke registrerer den nye kollisionsform.
 
-Tilføj en MeshFilter som `meshFilter` og en MeshCollider som `meshCollider` i Bound Objects. Bind selve komponenterne. Hvis du binder de tilhørende GameObjects, skal du ændre koden, så den kalder `GetComponent` på dem.
+Bind en Mesh Filter-komponent som `meshFilter` og en Mesh Collider-komponent som `meshCollider` i Bound Objects. Hvis du vælger at binde de GameObjects, som komponenterne sidder på, skal du ændre koden, så den henter komponenterne ved at kalde `GetComponent` på objekterne.
 
 ```lua
 

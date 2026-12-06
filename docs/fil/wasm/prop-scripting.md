@@ -1,24 +1,24 @@
 ---
-title: "Gabay sa pag-script ng prop"
-description: "Mga tawag na puwedeng gamitin sa CVR WASM prop script, kasama ang mga halimbawa ng pagpuntirya mula sa tanaw ng manlalaro, pagbasa ng click, pag-raycast, pagpapatakbo ng logic sa client ng may-ari lang, at pag-sync."
+title: "Gabay sa pag-script para sa mga prop"
+description: "Mga tawag na magagamit at hindi magagamit sa CVR WASM script para sa prop, kasama ang mga halimbawa ng pagpuntirya mula sa view ng manlalaro, pagbasa ng mga click, pag-raycast, pagpapatakbo ng logic sa client lamang ng may-ari at pag-sync."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "3d8b09ce8629"
 ---
 
-Gamit ng mga prop script ang prop linker, na nagbibigay ng mga physics query, `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` at `Networking`. Madalas sa input sumasablay ang script. Nagbabalik lang ng `0` o `false` ang pagbasa gamit ang `UnityEngine.Input`, walang error, at hindi nagpapadala ang laro ng mga event na `OnMouse*` sa mga script. Para gumana, gamitin ang `Camera.main` sa pagpuntirya at ang `GetViewPoint()` bilang fallback. Basahin ang mga click sa `CVRInput.InteractRight` (kaliwang button ng mouse sa desktop) at `CVRInput.GripRight` (kanang button). Asikasuhin lang ang input kapag `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Sa prop linker dumaraan ang mga script para sa prop, kaya magagamit ng mga ito ang mga physics query, `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` at `Networking`. Karaniwang sa pagbasa ng input nagkakaproblema, dahil `0` o `false` lamang ang ibinabalik ng `UnityEngine.Input` nang walang error, at hindi rin ipinapadala ng laro sa mga script ang mga event na `OnMouse*`. Sa pagpuntirya, gamitin ang `Camera.main`, na may `GetViewPoint()` bilang fallback. Basahin ang mga click gamit ang `CVRInput.InteractRight` (kaliwang button ng mouse sa desktop) at `CVRInput.GripRight` (kanang button), at iproseso lamang ang input kapag `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Sinuri ang lahat ng nasa page na ito sa kasalukuyang build ng laro (public-scripting 2026-11-28 (build 27001621)) at CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Pareho ang prop linker na ginagamit ng mga avatar script, kaya para rin sa mga ito ang column na para lang sa world. Halos walang gumagana sa avatar sa column na "Gumagana sa prop" dahil walang context ng may-ari ang mga avatar script sa kasalukuyang build. Nagti-throw ng exception ang bawat miyembrong may pagsusuri ng access. Saklaw nito ang lahat ng miyembro ng Unity maliban sa `Debug.Log*`, `Object.ToString` at `Object.GetHashCode`. Sa avatar, gumagana lang ang mga getter ng CVR na walang pagsusuri ng access, ang `Networking`, at ang `WasmUtils.GetOwnerContext` (tingnan ang paliwanag tungkol sa may-ari ng avatar sa [Mga pahintulot](/wasm/permissions/)).
+Sinuri ang lahat ng nasa pahinang ito sa kasalukuyang build ng laro (public-scripting 2026-11-28, build 27001621) at sa CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86). Prop linker din ang gamit ng mga avatar script, kaya nalalapat din sa mga ito ang kolum ng mga tawag na para lamang sa world. Gayunman, halos walang magagamit sa avatar mula sa kolum na "Gumagana sa prop". Sa kasalukuyang build, walang context ng may-ari ang mga avatar script, kaya naglalabas ng exception ang bawat member na may pagsusuri ng access. Saklaw nito ang lahat ng member ng Unity maliban sa `Debug.Log*`, `Object.ToString` at `Object.GetHashCode`. Sa avatar, ang mga getter ng CVR na walang pagsusuri ng access, ang `Networking` at ang `WasmUtils.GetOwnerContext` lamang ang gumagana (tingnan ang paliwanag tungkol sa context ng may-ari sa avatar sa [Mga Pahintulot at Pagkontrol sa Access](/wasm/permissions/)).
 
-## Ano ang ibig sabihin ng "walang ginagawa"
+## Mga tawag na walang nakikitang epekto [#what-does-nothing-means]
 
-Nirerehistro ng `WasmScripting.BindingManager.BindProp` ang mga binding para sa prop. Bago magsimula ang module, pinupunan ng `WasmScripting.WasmVM` ng mga stub ang bawat import na hindi dinefine ng prop linker. Zero ang resulta ng stub: `0`, `false`, isang zero vector, isang string na walang laman, o ang raw na handle na `0` kung object ang ibinabalik ng tawag. Handle na `-1` lang ang itinuturing ng guest na `null`, kaya hindi `null` ang object na ibinalik ng stub. Papalya ito sa unang paggamit mo. Walang exception na tina-throw o anumang nila-log ang mismong stub, kaya kapag tumawag ka mula sa prop ng function na para lang sa world, parang walang nangyari.
+Nirerehistro ng `WasmScripting.BindingManager.BindProp` ang mga binding para sa prop. Bago tumakbo ang module, nilalagyan ng `WasmScripting.WasmVM` ng stub na walang ginagawa ang bawat import na walang depinisyon sa prop linker. Nagbabalik ang stub ng resultang naka-zero, gaya ng `0`, `false`, zero vector, string na walang laman, o raw na handle na `0` kung object ang karaniwang ibinabalik ng tawag. Handle na `-1` lamang ang itinuturing ng guest na `null`, kaya hindi `null` ang object na ibinalik ng stub at mabibigo ang unang paggamit dito. Walang exception na inilalabas ang stub at wala rin itong isinusulat sa log, kaya mukhang walang nangyayari kapag tumawag ang prop script ng function na para lamang sa world.
 
-Iba ang kilos ng miyembrong may binding kapag tinanggihan ito ng pagsusuri ng access. Nagti-throw ito ng `WasmAccessDeniedException` sa loob ng script mo at nila-log ng host ang error sa `Player.log` (tingnan ang [Mga error at pag-debug](/wasm/errors-and-debugging/)).
+Kapag may binding ang member ngunit tinanggihan ang tawag sa pagsusuri ng access, naglalabas ang binding ng `WasmAccessDeniedException` sa loob ng script at itinatala ng host ang error sa `Player.log` (tingnan ang [Mga error ng compiler at pag-debug ng mga script](/wasm/errors-and-debugging/)).
 
-## Mga puwedeng tawagin mula sa prop
+## Mga tawag na magagamit sa prop [#capability-matrix-for-props]
 
-Sa talahanayan, ang pagbasa ay gumagamit ng mga getter at read-only na method. Tumatanggap ang mga ito ng anumang object sa scene bukod sa mga prefab asset (saklaw na `Self` o `ExternalContent`). Ang pagsulat ay gumagamit ng mga setter at mga method na nagbabago ng data. Mga object lang sa loob ng sarili mong prop ang tinatanggap ng mga ito (saklaw na `Self`). Para sa mga badge ng bawat miyembro, tingnan ang mga page ng bawat type sa [Reperensiya ng mga type](/wasm/api/types/).
+Sa talahanayan, ang mga tawag para sa pagbasa ay mga getter at read-only na method na tumatanggap ng anumang object sa scene maliban sa mga prefab asset (saklaw na `Self` o `ExternalContent`). Ang mga tawag para sa pagsulat ay mga setter at method na nagbabago ng data. Mga object lamang sa loob ng prop na nagpapatakbo ng script ang tinatanggap ng mga ito (saklaw na `Self`). Makikita ang mga badge ng mga member sa kani-kanilang pahina sa [Reperensiya ng mga type](/wasm/api/types/).
 
 | Type | Gumagana sa prop | Para lang sa world (may stub sa prop) | Walang binding kahit saan |
 | --- | --- | --- | --- |
@@ -37,13 +37,13 @@ Sa talahanayan, ang pagbasa ay gumagamit ng mga getter at read-only na method. T
 | Mga event ng Unity | `Start`, `Update`, `FixedUpdate`, mga trigger, mga collision, `OnInputReady`, at mga event ng manlalaro at prop | | Hindi ipinapadala ang `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` at iba pang event na `OnMouse*` (tingnan ang [Mga event](/wasm/events/#mouse-events)) |
 | `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Lahat ng miyembro | |
 
-Gumagana rin ang mga overload para sa ray. Parehong magagamit ang `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` at ang mga overload na tumatanggap ng origin at direction. Mga plain na struct ang `Ray` at `RaycastHit` na kinokopya sa pamamagitan ng linear memory. Tinatanggap din dito ang `QueryTriggerInteraction` ng bawat query na tumatanggap nito sa Unity, at ipinapasa iyon nang walang pagbabago.
+Magagamit ang mga overload na kumukuha ng ray, gaya ng `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)`, pati ang mga anyong tumatanggap ng origin at direction. Ang `Ray` at `RaycastHit` ay mga simpleng struct na kinokopya sa linear memory. Tinatanggap din sa WASM ang `QueryTriggerInteraction` sa bawat query na tumatanggap nito sa Unity, at ipinapasa ang value nang walang pagbabago.
 
-## Pumuntirya mula sa tanaw ng manlalaro
+## Pagpuntirya mula sa view ng manlalaro [#aim-from-the-players-view]
 
-May binding ang `Camera.main` para sa prop at ibinabalik nito ang pangunahing camera ng laro, na siyang tanaw ng lokal na manlalaro. Ginagamit ng laro ang `Camera.main` para itutok ang sarili nitong pointer sa desktop (`ABI_RC.Core.InteractionSystem.ControllerRay`). Sa desktop, dumaraan sa crosshair ang forward vector ng camera. Nasa labas ng prop mo ang camera kaya `ExternalContent` ang saklaw nito. Puwede mong basahin ang `transform.position` at `transform.forward`, pero magti-throw ng exception kung may babaguhin ka sa camera.
+May binding para sa prop ang `Camera.main`, na nagbabalik ng pangunahing camera ng laro kung saan nagmumula ang view ng lokal na manlalaro. Sa desktop, ginagamit ng laro ang `Camera.main` sa pagpuntirya ng sarili nitong pointer (`ABI_RC.Core.InteractionSystem.ControllerRay`), at dumaraan sa crosshair ang forward vector ng camera. Dahil nasa labas ng prop ang camera, `ExternalContent` ang saklaw nito. Maaaring basahin ang `transform.position` at `transform.forward`, ngunit maglalabas ng exception ang anumang tawag na nagtatakda ng value sa camera.
 
-Ang fallback ay `LocalPlayer.PlayerObject.GetViewPoint()`. Transform ito na child ng head bone ng avatar at nakapuwesto sa viewpoint ng avatar, kaya sumusunod sa ikot ng head bone ang forward vector nito. Depende sa avatar at sa IK kung eksaktong katapat ng pitch ng camera sa desktop ang pitch ng head bone. Hindi pa ito kumpirmado. Kung walang humanoid na avatar, nasa 1.6 m sa itaas ng root ng manlalaro ang viewpoint. Nakaharap ito sa direksiyon ng root at walang pitch. Kapag kailangang tumapat ang puntirya sa crosshair, gamitin ang `Camera.main`.
+Bilang fallback, ibinabalik ng `LocalPlayer.PlayerObject.GetViewPoint()` ang transform na nasa viewpoint ng avatar at naka-parent sa head bone, kaya umiikot ang forward vector ng viewpoint kasabay ng head bone. Hindi pa kumpirmado kung eksaktong magkatugma ang pitch ng head bone at ng camera sa desktop, dahil depende ito sa avatar at sa IK. Kung walang humanoid na avatar, ang viewpoint ay nasa puntong 1.6 m sa itaas ng root ng manlalaro at nakaharap sa direksiyon ng forward vector ng root nang walang pitch. Gamitin ang `Camera.main` kung kailangang tumapat sa crosshair ang puntirya.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -69,11 +69,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Magbasa ng mga click sa desktop at sa VR
+## Pagbasa ng mga click sa desktop at sa VR [#read-clicks-on-desktop-and-in-vr]
 
-Sa desktop, naka-map bilang default sa Interact ang kaliwang button ng mouse at sa Grab ang kanang button (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, gamit ang mga action mula sa `DesktopControls`). Dito nanggagaling ang `CVRInput.InteractRight` at `CVRInput.GripRight`, pati ang mga bit na `CVRButton.InteractRight` at `CVRButton.GripRight`. Sa VR, galing ang mga value ng parehong field sa trigger at grip ng kanang controller. Isinusulat ang `CVRInput` sa bawat VM, pati sa mga prop, nang isang beses sa bawat input frame.
+Sa mga default na kontrol sa desktop, Interact ang aksiyon ng kaliwang button ng mouse at Grab ang sa kanan (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, gamit ang mga action mula sa `DesktopControls`). Sa mga aksiyong ito nagmumula ang mga value ng `CVRInput.InteractRight` at `CVRInput.GripRight`, pati ng mga bit na `CVRButton.InteractRight` at `CVRButton.GripRight`. Sa VR, sa trigger at grip ng kanang controller nagmumula ang mga value ng parehong field. Sa bawat input frame, isang beses isinusulat ang `CVRInput` sa lahat ng VM, kasama ang mga VM ng prop.
 
-Para malaman kung kailan pinindot ang button, ikumpara ang kasalukuyang frame sa nakaraan. Sa kasalukuyang CCK module, parehong nagbabalik ng true ang `WasPressedThisFrame` at `WasReleasedThisFrame` sa anumang pagbabago, kaya hindi mo matutukoy kung pagpindot o pagbitaw ang nangyari (tingnan ang [CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086)).
+Para matukoy ng script kung bagong pindot ang button, ihambing ang state nito sa kasalukuyang frame at sa naunang frame. Sa kasalukuyang CCK module, nagbabalik ng true ang parehong `WasPressedThisFrame` at `WasReleasedThisFrame` sa anumang pagbabago ng state, kaya hindi matutukoy sa mga ito kung pinindot o binitiwan ang button (tingnan ang [CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -81,13 +81,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-Walang flag ang `CVRInput` para sa bukas na menu o kasalukuyang pagta-type ng user. Kung kailangan mong balewalain ang mga click na para sa menu, maglagay ng `CVRParameterStream` sa loob ng prop. Gamitin ito para isulat ang `IsAnyMenuOpen`, `ChatBoxIsTyping` at `GrippedObjectRight` sa Animator, at basahin ang mga iyon mula sa script gamit ang `Animator.GetFloat`. Puwede ring isulat ng stream na iyon ang `TriggerRightValue` at `GripRightValue`. Binabasa ng laro ang mga ito mula sa parehong mga field ng input manager na pinagmumulan ng `CVRInput.InteractRight` at `CVRInput.GripRight`. Hindi pa kumpirmado kung ginagawa nang zero ng laro ang mga input na ito habang nasa menu ang focus.
+Walang flag ang `CVRInput` na nagsasaad kung may bukas na menu o kung kasalukuyang nagta-type ang user. Para hindi iproseso ng script ang mga click na nakalaan sa menu, maglagay sa prop ng `CVRParameterStream` na magsusulat ng `IsAnyMenuOpen`, `ChatBoxIsTyping` at `GrippedObjectRight` sa Animator, saka basahin ang mga value sa script gamit ang `Animator.GetFloat`. Maaari ding isulat ng parehong stream ang `TriggerRightValue` at `GripRightValue`, na binabasa ng laro mula sa mga field ng input manager na pinagmumulan din ng `CVRInput.InteractRight` at `CVRInput.GripRight`. Hindi pa kumpirmado kung awtomatikong nagiging zero ang mga input na ito sa laro habang nasa menu ang focus.
 
-Walang ginagawa sa prop ang `UnityEngine.Input.GetMouseButton`. Walang bina-bind na miyembro ng `Input` ang prop linker, kaya lagi itong nagbabalik ng `false`.
+Walang epekto sa prop ang `UnityEngine.Input.GetMouseButton`. Dahil walang bina-bind na member ng `Input` ang prop linker, laging `false` ang ibinabalik ng tawag.
 
-## Mag-raycast mula sa prop
+## Pag-raycast mula sa prop [#raycasting-from-a-prop]
 
-Pinagsasama ng halimbawang ito ang mga hakbang. Kopya lang sa client ng nag-spawn ang nagpoproseso ng input, galing sa tanaw ng manlalaro ang puntirya, at sinusuri ang bawat hit bago sundan ng script ang hierarchy.
+Sa halimbawang pinagsasama ang mga hakbang na ito, sa kopya lamang sa client ng nag-spawn ng prop pinoproseso ang input. Mula sa view ng manlalaro kinukuha ang direksiyon ng puntirya, at sinusuri ng script ang bawat hit bago sundan ang hierarchy.
 
 ```csharp
 using CVR;
@@ -135,38 +135,38 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-Para sa mga pambihirang kaso ang pagsusuri ng saklaw. Sa kasalukuyang build ng laro, `ExternalContent` ang saklaw ng bawat aktibong object sa scene, kasama ang mga manlalaro at sariling object ng laro na may tag na `ABI_INTERNAL_OBJECT` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Kaya puwedeng basahin ang transform ng mga iyon. Tinatanggihan sa bawat pagbasa ang handle na may saklaw na `None` (isang prefab asset). Kapag na-destroy ang collider matapos mong makuha ang hit, magti-throw ng `WasmInvalidHandleException` ang susunod na tawag dito at `None` ang ibabalik ng `GetScopeContext` para rito. Isang tawag sa host ang dagdag ng pagsusuri. Pinipigilan nitong mag-throw ng exception sa gitna ng input code ang pagtama sa hindi inaasahang object. Kailangan pa rin ang saklaw na `Self` sa pagsulat, kaya suriin ang bit na iyon bago mo igalaw o i-toggle ang tinamaan.
+Para sa mga di-karaniwang kaso ang pagsusuri ng saklaw. Sa kasalukuyang build ng laro, `ExternalContent` ang saklaw ng bawat umiiral na object sa scene, kabilang ang mga manlalaro at mga object ng laro na may tag na `ABI_INTERNAL_OBJECT` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`), kaya maaaring basahin ang transform ng mga ito. Tinatanggihan naman sa lahat ng tawag para sa pagbasa ang handle na may saklaw na `None`, gaya ng handle ng prefab asset. Kung na-destroy ang collider matapos makuha ang hit, maglalabas ng `WasmInvalidHandleException` ang susunod na tawag sa collider at `None` ang ibabalik ng `GetScopeContext` para rito. Isang tawag sa host ang kailangan para suriin ang saklaw at maiwasang magkaroon ng exception habang pinoproseso ang input kung may hindi inaasahang tinamaan. Para sa pagsulat, kailangan pa rin ang saklaw na `Self`, kaya suriin muna ang bit na iyon bago igalaw o i-toggle ang tinamaang object.
 
-May `GameInternal` (value na 4) din sa enum ng laro para sa saklaw, pero walang bahagi ng code sa kasalukuyang build ng laro na nag-a-assign nito at wala ang pangalang ito sa kopya ng enum sa CCK module. May ilang gumagawa ng prop na nakaranas ng error sa access nang gamitin nila ang transform ng manlalaro o ng object ng laro na tinamaan ng raycast. Sa kasalukuyang build ng laro, walang ganyang error sa pagbasa. Kung makita mo ito, tingnan kung nagsusulat ang tawag o kung na-destroy na ang object.
+Nakalista rin ang `GameInternal` (value na 4) sa enum ng laro para sa saklaw, ngunit walang bahagi ng code sa kasalukuyang build na nag-a-assign ng value na ito, at wala rin ang pangalan nito sa kopya ng enum sa CCK module. May mga creator ng prop na nag-ulat ng error sa access kapag ginagamit ang transform ng manlalaro o ng GameObject na tinamaan ng raycast. Dahil walang ganitong error sa pagbasa sa kasalukuyang build ng laro, kung lumabas ang error, suriin kung tawag para sa pagsulat ang ginawa o kung na-destroy na ang object.
 
-## Logic para lang sa may-ari
+## Logic para lamang sa may-ari [#owner-only-logic]
 
-Tumatakbo ang prop script sa bawat client na naka-load ang prop. Nagbabalik ang `WasmUtils.GetOwnerContext()` ng `CVRScriptOwnerContext.Self` sa client ng nag-spawn at `Other` sa lahat ng iba. Kaya basahin lang ang input, igalaw ang prop at magpadala ng mga mensaheng may awtoridad kapag `Self` ang resulta. Tinatanggihan ang `Prop.Destroy()` sa mga client na `Other`. Nasa [Mga pahintulot](/wasm/permissions/) ang lahat ng pagsusuri.
+Tumatakbo ang script para sa prop sa bawat client kung saan naka-load ang prop. Ibinabalik ng `WasmUtils.GetOwnerContext()` ang `CVRScriptOwnerContext.Self` sa client ng nag-spawn at `Other` sa lahat ng ibang client. Kapag `Self` ang resulta, saka lamang magbasa ng input, magpagalaw ng prop at magpadala ng mga mensaheng may awtoridad. Tinatanggihan din ang `Prop.Destroy()` sa mga client na `Other`. Nakalista sa [Mga Pahintulot at Pagkontrol sa Access](/wasm/permissions/) ang lahat ng pagsusuri ng access.
 
-## Pag-sync ng state at mga manlalarong sumali nang huli
+## Pag-sync ng state para sa mga manlalarong sumali kalaunan [#syncing-state-and-late-joiners]
 
-Hiwalay sa networking ng script ang sariling pag-sync ng prop ng laro at wala itong gastos sa script mo. Hindi pa nakumpirma sa code kung nasasama rito ang root na script mo lang ang gumagalaw. Ayon sa ilang creator, nasi-sync ito kapag nagpapatakbo rin ang prop ng `CVRParameterStream` sa client ng nag-spawn. Subukan sa isang instance bago ka umasa rito.
+May sariling sistema ang laro para sa pag-sync ng prop na hiwalay sa networking ng script at walang dagdag na gastos sa script. Hindi pa kumpirmado sa code kung nasi-sync ng laro ang root kapag ang script lamang ang nagpapagalaw rito. Ayon sa mga creator, nasi-sync ang root kung nagpapatakbo rin ang prop ng `CVRParameterStream` sa client ng nag-spawn, kaya subukan muna sa isang instance bago umasa sa ganitong pag-sync.
 
-Mananatiling lokal ang iba pang pinipili o kinukuwenta ng script mo (halimbawa, kung anong object ang napili, ang score o ang pagkakasunod-sunod) hanggang ipadala mo ito gamit ang `Networking.SendMessage`. May sariling budget ang bawat VM ng prop, na 8 KB/s na tuloy-tuloy na rate, 32 KB na burst at 256 KB na queue. Walang iniimbak na history ang host, kaya walang matatanggap na naunang mensahe ang client na huling nag-load ng prop. Sa `Start`, ipahingi sa kopya nito ang kasalukuyang state sa client ng nag-spawn, gaya ng ginagawa sa halimbawang [Dice Roller](/wasm/examples/prop/dice-roller/). Nasa [Networking](/wasm/networking/#props) ang mga detalye at mga tuntunin kung kailan dini-drop ang mensahe nang walang error.
+Mananatiling lokal ang iba pang state na tinutukoy ng script (halimbawa, ang napiling object, ang score o ang pagkakasunod-sunod) hanggang maipadala ito gamit ang `Networking.SendMessage`. May sariling budget ang bawat VM ng prop na 8 KB/s sa tuloy-tuloy na pagpapadala, 32 KB para sa burst at 256 KB para sa queue. Dahil walang iniimbak na kasaysayan ng mga mensahe ang host, walang matatanggap na naunang mensahe ang client na kalaunan pa nag-load ng prop. Sa `Start`, hayaang humingi ang kopya sa client na iyon ng kasalukuyang state mula sa client ng nag-spawn, gaya ng ginagawa sa halimbawang [Prop na Dice Roller](/wasm/examples/prop/dice-roller/). Nasa [Networking](/wasm/networking/#props) ang mga detalye at ang mga tuntunin sa pagtatapon ng mga mensahe nang walang abiso.
 
-## Bakit walang nangyayari at walang error sa isang tawag
+## Bakit walang epekto ang tawag at walang lumalabas na error? [#why-a-call-silently-does-nothing]
 
-Suriin ang mga posibleng dahilan sa ganitong pagkakasunod.
+Isa-isang suriin ang mga posibleng dahilan ayon sa sumusunod na pagkakasunod-sunod.
 
-1. Para lang sa world ang tawag kaya may stub ito sa prop linker (`Input`, setter ng `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
-2. Hindi ipinapadala ang event (`OnMouse*`).
-3. Nakaturo ang setter sa object sa labas ng prop mo. Magti-throw ito ng exception, kaya tingnan ang `Player.log`.
-4. Na-drop ang mensahe dahil sa budget ng network (malalaman mo ito nang maaga gamit ang `Networking.WillMessageBeDropped`).
-5. Tumatakbo ang code sa kopya ng nakakakita sa prop. Doon, pinatitigil ito agad ng pagsusuri kung sino ang may-ari.
+1. Para lamang sa world ang tawag, kaya stub lamang ang magagamit ng prop (`Input`, setter ng `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
+2. Hindi kailanman ipinapadala ng laro ang event (`OnMouse*`).
+3. Isang object sa labas ng prop ang tinatangkang baguhin ng setter. Naglalabas ito ng exception, kaya tingnan ang `Player.log`.
+4. Itinapon ang mensahe dahil sa budget ng network (matutukoy ito bago magpadala gamit ang `Networking.WillMessageBeDropped`).
+5. Tumatakbo ang code sa kopya sa client ng manlalarong nakakakita sa prop, kaya nagtatapos agad ang tawag sa pagsusuri ng context ng may-ari.
 
-Para sa mga problema habang nagbi-build, tingnan ang [Pag-aayos ng problema](/wasm/troubleshooting/).
+Nasa [Pag-aayos ng problema](/wasm/troubleshooting/) ang mga posibleng dahilan ng mga problema sa build.
 
-## Gastos sa bawat frame
+## Gastos bawat frame [#cost-per-frame]
 
-May 2 hanggang 50 ms ang VM ng prop sa bawat tawag mula sa 500 ms na bucket na nadaragdagan ng 50 ms bawat segundo (tingnan ang [Mga limitasyon](/wasm/limits/)). Bawat miyembro ng Unity ay tawag sa host, pati ang bawat getter ng `RaycastHit`, kaya basahin nang isang beses ang `hit.point` at ilagay sa lokal na variable. Nag-a-allocate ng bagong array sa bawat tawag ang `Physics.OverlapSphere`, `OverlapBox` at `OverlapCapsule`. Walang NonAlloc na variant para sa mga overlap, kaya patakbuhin ang mga ito sa timer kapag puwede para maiwasan ang pagtawag sa bawat frame. Kung kailangan mo ng maraming hit bawat frame, may binding ang `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` at `CapsuleCastNonAlloc`.
+May 2 hanggang 50 ms ang VM ng prop sa bawat tawag mula sa compute bucket na may kapasidad na 500 ms at nadaragdagan ng 50 ms bawat segundo (tingnan ang [Mga limitasyon](/wasm/limits/)). Dahil dumaraan sa host ang bawat tawag sa member ng Unity, pati ang bawat getter ng `RaycastHit`, basahin nang minsan lang ang `hit.point` at itago ang value sa lokal na variable. Gumagawa ng bagong array ang `Physics.OverlapSphere`, `OverlapBox` at `OverlapCapsule` sa bawat tawag. Walang NonAlloc na variant para sa mga overlap, kaya kung maaari, gumamit ng timer upang maiwasang tawagin ang mga ito sa bawat frame. Kung maraming hit ang kailangan sa bawat frame, may binding ang `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` at `CapsuleCastNonAlloc`.
 
-I-cache ang `Camera.main`, `LocalPlayer.PlayerObject` at ang viewpoint. I-refresh ang mga ito bawat isa o dalawang segundo dahil puwedeng magbago ang pangunahing camera kapag lumipat ang manlalaro sa pagitan ng desktop at VR. Nasa [Performance](/wasm/performance/) ang buong paliwanag sa gastos ng mga tawag.
+I-cache ang `Camera.main`, `LocalPlayer.PlayerObject` at ang viewpoint, at i-refresh ang mga ito kada isa o dalawang segundo dahil maaaring magbago ang pangunahing camera kapag lumipat ang manlalaro mula desktop patungong VR o pabalik. Nasa [Bilis ng mga WASM script](/wasm/performance/) ang buong paliwanag kung paano sinusukat ang gastos ng pagpapatakbo ng script.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Ipinapakita sa [Mga halimbawa sa context ng prop](/wasm/examples/prop/) ang mga dapat gawin at iwasan. Puwede mong hanapin ang bawat miyembro sa [Saklaw ng mga binding](/wasm/api/bindings-surface/). Nasa [Paggawa ng script sa tulong ng AI](/wasm/ai-assisted-authoring/) ang mga tagubilin para sa mga assistant na nagsusulat ng code.
+May mga halimbawa ng dapat gawin at iwasan sa [Mga halimbawa sa context ng prop](/wasm/examples/prop/), at mahahanap ang bawat member sa [Saklaw ng mga binding](/wasm/api/bindings-surface/). Nasa [Paggawa ng Script sa Tulong ng AI](/wasm/ai-assisted-authoring/) ang gabay para sa mga assistant na nagsusulat ng code.

@@ -1,17 +1,17 @@
 ---
 title: Convenciones de la API
-description: Por qué los tipos de CVR usan métodos Get y Set, por qué los tipos de Unity conservan sus propiedades y qué partes de la API de WASM han cambiado.
+description: Motivo del uso de métodos Get y Set en CVR, conservación de las propiedades de Unity y cambios en la API de WASM.
 tags: [wasm, api, conventions]
 sourceHash: "a50cd7b5125a"
 ---
 
-Las API de CVR usan métodos explícitos `Get*()` y `Set*()` para hacer visible el costo de convertir y transferir datos entre entornos en cada llamada. Las API de UnityEngine y de las bibliotecas conservan el acceso habitual mediante propiedades. La API disponible sigue cambiando durante las pruebas cerradas y, de vez en cuando, aparecen cambios incompatibles. Consulta esta página si una propiedad que usabas ha pasado a ser un método.
+Las API de CVR usan métodos explícitos `Get*()` y `Set*()` para hacer visible el costo que supone convertir y transferir datos en cada llamada, mientras que UnityEngine y las bibliotecas mantienen el acceso habitual mediante propiedades. Durante las pruebas cerradas, la API disponible sigue evolucionando e introduce cambios incompatibles de vez en cuando. Esta página permite comprobar si una propiedad ha pasado a ser un método.
 
-## API disponible para creadores en CCK 4.0.3-Preview.2-WASM
+## API para creadores en CCK 4.0.3-Preview.2-WASM [#author-facing-surface-as-of-cck-403-preview2-wasm]
 
-### Acceso mediante métodos en los tipos de CVR
+### Acceso mediante métodos en los tipos de CVR [#methods-not-properties-on-cvr-types]
 
-Todo acceso que devuelva una referencia a un objeto del anfitrión o que cruce el límite de la máquina virtual se hace mediante un método.
+En CVR, se accede mediante un método siempre que la operación devuelva una referencia a un objeto del anfitrión o requiera cruzar el límite de la máquina virtual.
 
 ```csharp
 // Player
@@ -48,11 +48,11 @@ string wName = world.Name;          // one of the few remaining property accesso
 string wId   = world.ContentId;
 ```
 
-Cada llamada convierte y transfiere datos entre el anfitrión y el módulo. Una llamada a un método hace más evidente ese trabajo. Así es más fácil evitar que un bucle lea `player.Username` repetidamente sin tener en cuenta que cada lectura implica una ida y vuelta al anfitrión.
+La conversión y la transferencia de datos entre el anfitrión y el módulo se hacen más evidentes en una llamada a un método que en la lectura de una propiedad. Así resulta más fácil advertir el costo de leer `player.Username` repetidamente dentro de un bucle, ya que cada lectura implica una llamada al anfitrión y la recepción de su respuesta.
 
-### Propiedades que aún se conservan
+### Propiedades heredadas [#legacy-properties-that-remain]
 
-La migración de los tipos de CVR sigue en curso y `CVR.Portal` todavía expone algunas propiedades.
+Aún quedan tipos de CVR por migrar, como `CVR.Portal`, que todavía expone algunas propiedades.
 
 ```csharp
 Player   pSpawner = portal.Spawner;       // still a property
@@ -63,11 +63,11 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` también conserva `Name` y `ContentId` como propiedades. Podrían pasar a ser métodos `Get*()` en una futura versión preliminar. En la versión public-scripting 2026-11-28 del juego (ID de compilación 27001621), las tres funciones del anfitrión de `World` lanzan `NotImplementedException`.
+`CVR.World` también conserva las propiedades `Name` y `ContentId`, que podrían convertirse en métodos `Get*()` en una futura versión preliminar. En la versión de public-scripting del 28 de noviembre de 2026 (ID de compilación 27001621), las tres funciones del anfitrión de `World` lanzan `NotImplementedException`.
 
-### UnityEngine y TMPro conservan sus propiedades
+### Propiedades de UnityEngine y TMPro [#unityengine--tmpro-unchanged]
 
-El código de Unity usa propiedades y los enlaces las conservan tal como están.
+Los enlaces conservan el acceso mediante propiedades tal como se usa habitualmente en el código de Unity.
 
 ```csharp
 transform.position        // property
@@ -76,47 +76,47 @@ rigidbody.mass            // property
 display.text              // property on TextMeshProUGUI
 ```
 
-La clase de enlace comprueba el alcance al escribir en las propiedades de Unity sujetas a esa restricción. Por lo general, la escritura requiere `CVRScriptScopeContext.Self`. Consulta las [reglas prácticas de Permisos](permissions.md#rules-of-thumb).
+Cuando una propiedad de Unity está sujeta a restricciones de alcance, la clase de enlace comprueba si se permite la escritura. Por lo general, se requiere `CVRScriptScopeContext.Self`, tal como se detalla en las [reglas prácticas de la página de permisos](permissions.md#rules-of-thumb).
 
-## Tipos estáticos en `WasmScripting`
+## Tipos estáticos en `WasmScripting` [#static-types-in-wasmscripting]
 
-Las funciones auxiliares se agrupan en clases estáticas del espacio de nombres `WasmScripting`. Son implementaciones vacías del CCK que se compilan en `Assembly-CSharp.dll`.
+El CCK proporciona los subsistemas auxiliares como clases estáticas de `WasmScripting` con implementaciones vacías, que se compilan en `Assembly-CSharp.dll`.
 
 | Tipo | Miembros |
 | --- | --- |
-| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (implementación provisional que no devuelve un jugador real en la versión actual del juego, consulta [Red](networking.md#authority-patterns)), `Ping` (propiedad), `GetServerStartTime()`, `GetServerUptime()` y el delegado `OnReceiveMessage`. |
-| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Las funciones auxiliares `CanUseFileStorage` y `RequestUseFileStorage` no están disponibles. Para solicitar acceso, llama directamente a `WorldPermissions.Request`. |
+| `WasmScripting.Networking` | `SendMessage(Span<byte>, short[], SendType, bool)`, `SendMessage(BufferWriter, ...)`, `WillMessageBeDropped(int)`, `NetworkCloggedPercentage()`, `GetInstanceOwner()` (implementación provisional que no devuelve un jugador real en la versión actual del juego, como se explica en [Red](networking.md#authority-patterns)), la propiedad `Ping`, `GetServerStartTime()`, `GetServerUptime()` y el delegado `OnReceiveMessage`. |
+| `WasmScripting.FileStorage` | `ReadFile`, `WriteFile`, `DeleteFile`, `RenameFile`, `FileExists`, `GetFiles`, `GetFileSize`, `GetTotalSize`, `GetTotalCapacity`. Como no hay funciones auxiliares `CanUseFileStorage` ni `RequestUseFileStorage`, el acceso se solicita directamente con `WorldPermissions.Request`. |
 | `WasmScripting.WorldPermissions` | `Request(WorldPermissions)` y la propiedad estática `CurrentPermissions`. |
-| `WasmScripting.WasmUtils` | `GetObjectContext()` (se resuelve dentro del módulo, sin importación del anfitrión), `GetScopeContext(UnityEngine.Object)` y `GetOwnerContext()` (ambos llaman al anfitrión). |
-| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Empaquetado binario para mensajes de red. Consulta [BufferReader y BufferWriter](api/buffer-reader-writer.md). |
+| `WasmScripting.WasmUtils` | `GetObjectContext()` se resuelve dentro del módulo sin importar una función del anfitrión, mientras que `GetScopeContext(UnityEngine.Object)` y `GetOwnerContext()` sí llaman al anfitrión. |
+| `WasmScripting.BufferWriter`, `WasmScripting.BufferReader` | Clases para empaquetar datos binarios en mensajes de red. La referencia de [BufferReader y BufferWriter](api/buffer-reader-writer.md) describe ambas. |
 
-El espacio de nombres `CVR` tiene sus propios tipos estáticos.
+En el espacio de nombres `CVR` se definen otros tipos estáticos.
 
 | Tipo | Miembros |
 | --- | --- |
 | `CVR.LocalPlayer` | `PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera(Camera, bool)`, `Respawn()`. |
-| `CVR.LocalPlayer.CharacterController` | Movimiento, gravedad, salto, teletransporte y velocidad del jugador local. Las llamadas de movimiento como `TeleportTo`, `SetPosition` y `SetVelocity` ahora están aquí. Consulta [LocalPlayer.CharacterController](api/character-controller.md). |
-| `CVR.WorldSettings` | `SetPropVisibility(bool)`, `SetPlayerVisibility(bool)`. Solo disponible en mundos. |
-| `CVR.CVRInput` | Valores de entrada y sus sustituciones. Consulta [CVRInput](api/cvr-input.md). |
+| `CVR.LocalPlayer.CharacterController` | Movimiento, gravedad, salto, teletransporte y velocidad del jugador local. Los métodos de movimiento como `TeleportTo`, `SetPosition` y `SetVelocity` se agrupan ahora en este tipo. La referencia de [LocalPlayer.CharacterController](api/character-controller.md) detalla sus miembros. |
+| `CVR.WorldSettings` | `SetPropVisibility(bool)` y `SetPlayerVisibility(bool)`, exclusivos de los mundos. |
+| `CVR.CVRInput` | Lectura y sustitución de valores de entrada, descritas en la referencia de [CVRInput](api/cvr-input.md). |
 
-## Las listas y los arreglos son copias
+## Copias de listas y arreglos [#lists-and-arrays-are-copies]
 
-Cada vez que lees una propiedad enlazada o llamas a un método enlazado que devuelve una lista o un arreglo, tu script recibe una copia nueva. Es el caso de `Dropdown.options`, `Mesh.vertices` y `Renderer.materials`. Modificar la copia (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) no cambia nada en el juego, algo fácil de pasar por alto si vienes de programar directamente en Unity. Guarda el valor en una variable, modifícalo y vuelve a asignarlo (`renderer.materials = mats;`). También puedes usar el método que ofrece el tipo para hacer el cambio (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Los objetos de la lista sí pueden modificarse directamente. Por ejemplo, un `Dropdown.OptionData` es una referencia al objeto original, así que los cambios se aplican al objeto.
+Cuando una propiedad o un método enlazado devuelve una lista o un arreglo, el script recibe una copia nueva en cada acceso, como ocurre con `Dropdown.options`, `Mesh.vertices` y `Renderer.materials`. Cambiar esa copia (`dropdown.options.Add(...)`, `mesh.vertices[0] = ...`) no produce ningún cambio en el juego, una diferencia fácil de pasar por alto al trasladar código habitual de Unity. Para aplicar el cambio, se guarda el valor en una variable, se modifica y se vuelve a asignar (`renderer.materials = mats;`), o se usa el método que ofrece el tipo (`dropdown.AddOptions(...)`, `mesh.SetVertices(...)`). Los objetos que contiene la lista sí pueden modificarse directamente. Por ejemplo, con un `Dropdown.OptionData` se obtiene una referencia al objeto original, de modo que los cambios se aplican a ese objeto.
 
-## API que se han retirado
+## API retiradas y métodos trasladados [#known-removed-surface]
 
-Se retiró `BufferReaderWriter`. Usa `BufferWriter` para escribir y `BufferReader` para leer. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` y las demás llamadas de movimiento de ese tipo pasaron a `LocalPlayer.CharacterController`.
+Tras retirarse `BufferReaderWriter`, la escritura se hace con `BufferWriter` y la lectura, con `BufferReader`. `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation` y los demás métodos de movimiento similares se trasladaron a `LocalPlayer.CharacterController`.
 
-Puedes leer el nombre de usuario sin `AccessUserIdentity`. Solo `GetUserId()` requiere ese permiso de mundo.
+La lectura del nombre de usuario no requiere `AccessUserIdentity`. Ese permiso del mundo solo es necesario para llamar a `GetUserId()`.
 
-## Cómo comprobar si una API cambió de lugar
+## Localización de miembros que han cambiado de lugar [#how-to-tell-if-a-surface-has-moved]
 
-Si una llamada que antes compilaba ahora falla con `error CS1061: 'Player' does not contain a definition for 'Username'`, sigue estos pasos en orden.
+Si una llamada que antes compilaba ahora falla con `error CS1061: 'Player' does not contain a definition for 'Username'`, el nombre vigente se puede comprobar siguiendo estos pasos en orden.
 
-1. Busca en esta página el nombre nuevo (`GetUsername()`).
-2. Consulta las implementaciones vacías del CCK (`CVR.Player`, `WasmScripting.Networking` y las demás clases de este tipo en `Assembly-CSharp.dll`). Ahí puedes comprobar qué expone el CCK al módulo.
-3. Si aún tienes dudas, busca la importación del anfitrión en las clases de enlace de CVR del juego (`PlayerBindings`, `PropBindings`, ...). Los nombres de las importaciones corresponden a los de la API del módulo. Por ejemplo, a `player.GetUsername()` le corresponde `Player_fn_GetUsername_1`.
+1. Buscar en esta página el nombre al que se ha migrado el miembro (`GetUsername()`).
+2. Consultar las implementaciones vacías del CCK (`CVR.Player`, `WasmScripting.Networking` y las demás clases de este tipo en `Assembly-CSharp.dll`), que son la referencia para determinar qué API ve el módulo.
+3. Buscar, si los pasos anteriores no bastan, la importación del anfitrión en las clases de enlace de CVR del juego, como `PlayerBindings` y `PropBindings`. Los nombres de importación siguen los de la API del módulo, de modo que a `player.GetUsername()` le corresponde `Player_fn_GetUsername_1`.
 
-## Temas relacionados
+## Temas relacionados [#related]
 
-[Funciones del anfitrión de CVR](api/cvr-bindings.md) enumera los nombres exactos de las funciones que importa el módulo de WASM, [Creación de un script de WASM](authoring.md) recorre el proceso de creación y [Permisos](permissions.md) explica por qué leer una propiedad puede lanzar una excepción.
+La referencia de [funciones del anfitrión de CVR](api/cvr-bindings.md) enumera los nombres exactos que importa el módulo WASM. La guía de [creación de un script de WASM](authoring.md) describe el proceso de principio a fin, y la página de [permisos](permissions.md) explica por qué la lectura de una propiedad puede lanzar una excepción.

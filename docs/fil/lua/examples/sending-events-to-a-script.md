@@ -1,15 +1,15 @@
 ---
-title: "Pagpapadala ng mga Custom Event sa Script"
-description: "Tumawag ng global na function sa ibang Lua script gamit ang CallGlobalFunction."
+title: "Mga custom event sa pagitan ng mga script"
+description: "Pagtawag sa global na function ng ibang Lua script gamit ang CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Para makatawag ang isang script ng function sa ibang script, i-bind ang `CVRLuaClientBehaviour` ng kabilang script sa `BoundObjects`, saka tawagin ang `CallGlobalFunction("Name", ...)` sa behaviour na iyon. Kailangan lang ng tatanggap na script ng global na function na may ganoong pangalan.
+Para makatawag ang isang script sa function ng iba, i-bind ang `CVRLuaClientBehaviour` ng tatanggap na script sa `BoundObjects` at gamitin ang `CallGlobalFunction("Name", ...)` sa behaviour na iyon. Sapat nang may global na function ang tatanggap na script na tumutugma sa ipinasang pangalan.
 
-## Script na nagpapadala
+## Nagpapadalang script [#sending-script]
 
-Sa Bound Objects ng nagpapadalang script, i-bind ang behaviour na tatanggap bilang `OtherScript`.
+Sa Bound Objects ng nagpapadalang script, i-bind ang behaviour ng tatanggap bilang `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Script na tumatanggap
+## Tumatanggap na script [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Mga tala
+## Mga limitasyon at kaugnay na reperensiya [#notes]
 
-Mga global na function lang ang puwede mong tawagin sa ganitong paraan. Gawing `local` ang mga function na ayaw mong ipatawag sa ibang script. Hindi rin tinatanggap ang mga pangalan ng event function gaya ng `Update` at `OnTriggerEnter`.
+Mga global na function lamang ang maaaring tawagin sa paraang ito, kaya ideklara bilang `local` ang mga function na dapat manatili sa loob ng script. Tinatanggihan ang mga pangalan ng function ng event gaya ng `Update` at `OnTriggerEnter`.
 
-Parehong tumatakbo ang dalawang script sa iisang client. Walang ipinapadala sa ibang manlalaro. Nasa [Lua Behaviour](../api/lua-behaviour) ang iba pang miyembrong magagamit mo sa reference sa isang behaviour.
+Dahil sa iisang client tumatakbo ang dalawang script, walang ipinapadala sa ibang manlalaro. Nakalista sa [Lua Behaviour](../api/lua-behaviour) ang iba pang member na magagamit sa reference sa isang behaviour.

@@ -1,16 +1,16 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Rajoittaa IK-luun kallistusta ja kiertoa."
+description: "Määrittää IK-luun kallistus- ja kiertorajat."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-CVR IK Angle Limit pitää luun suunnan akselin ympärille muodostuvan kartion sisällä. Voit lisäksi rajoittaa luun kiertoa akselin ympäri. Pelissä komponentti lisää samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin.
+CVR IK Angle Limit rajaa luun kallistuksen akselia ympäröivään kartioon ja voi lisäksi rajoittaa kiertoa saman akselin ympäri. Pelissä rajoituksen toteuttaa samaan GameObjectiin lisättävä Final IK:n `RotationLimitAngle`-komponentti.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Sallittu propeissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Arvoväli | Kuvaus |
 |--------------|-----------|------------------|----------|-------------|
@@ -18,16 +18,16 @@ CVR IK Angle Limit pitää luun suunnan akselin ympärille muodostuvan kartion s
 | `limit` | `float` | `45` | 0:sta 180:een | Kallistusraja asteina. Määrittää, kuinka paljon luu voi kallistua poispäin akselista `axis`. |
 | `twistLimit` | `float` | `180` | 0:sta 180:een | Kiertoraja asteina akselin `axis` ympäri. Arvo `180` sallii vapaan kierron. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-`Awake`-metodissa peli lisää samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin ja kopioi siihen kaikki kolme arvoa. Peli kopioi arvot uudelleen joka `LateUpdate`-kerralla, joten voit animoida niitä.
+Peli lisää `Awake`-metodissa samaan GameObjectiin Final IK:n `RotationLimitAngle`-komponentin ja kopioi siihen kaikki kolme kenttäarvoa. Arvoja voi animoida, sillä peli kopioi ne uudelleen jokaisella `LateUpdate`-kutsulla.
 
-Kun objekti on valittuna, editori piirtää akselin ja syaanin kartion, joka näyttää kallistusrajan.
+Editori näyttää valitun objektin akselin ja piirtää kallistusrajan syaanina kartiona.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR IK Hinge Limit](cvr-ik-hinge-limit) ja [CVR Leg](cvr-leg).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRIKAngleLimit` on tiedostossa `Assembly-CSharp.dll`.

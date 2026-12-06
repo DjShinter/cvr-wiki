@@ -1,18 +1,18 @@
 ---
 title: "FPR Exclusion"
-description: "Määrittää, mitkä Humanoid- tai Generic-avatarin luuketjut näkyvät omassa ensimmäisen persoonan näkymässäsi."
+description: "Määrittää Humanoid- ja Generic-avatarien luuketjujen näkyvyyden avatarin käyttäjän ensimmäisen persoonan näkymässä."
 tags: [cck, components, avatar]
 source: "ABI.CCK.Components.FPRExclusion (Assembly-CSharp.dll)"
 sourceHash: "503201d1023f"
 ---
 
-ChilloutVR piilottaa avatarisi pään ensimmäisen persoonan näkymässä. FPR Exclusionilla voit valita minkä tahansa luuketjun näkyvyyden itse. Voit esimerkiksi pitää kypärän tai hiukset näkyvissä tai piilottaa ylimääräisiä osia.
+ChilloutVR piilottaa avatarin pään ensimmäisen persoonan näkymästä. FPR Exclusion -komponentilla voi määrittää erikseen minkä tahansa luuketjun näkyvyyden, jotta esimerkiksi kypärä tai hiukset pysyvät näkyvissä tai ylimääräiset osat jäävät piiloon.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Sallittu paikallisessa avatarissa" variant="success" />
 
-Komponentti vaikuttaa vain käyttämääsi avatariin ja vain omassa näkymässäsi. Muut pelaajat näkevät aina avatarisi kokonaan.
+Komponentti vaikuttaa vain käytössä olevan avatarin näkyvyyteen sen käyttäjän omassa näkymässä, joten muut pelaajat näkevät avatarin aina kokonaan.
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -20,26 +20,26 @@ Komponentti vaikuttaa vain käyttämääsi avatariin ja vain omassa näkymässä
 | `target` | `Transform` | ei mitään | Luuketjun juuri. Mukaan tulevat kaikki lapsiobjektit seuraavaan FPR Exclusion -komponenttiin asti. |
 | `shrinkToZero` | `bool` | `true` | Piilotustapa. Inspectorin Shrink-valinta (`true`) skaalaa Transformit nollaan. Cut-valinta (`false`) piilottaa verkon kärkipisteet. |
 
-Kussakin GameObjectissa voi olla vain yksi FPR Exclusion (`DisallowMultipleComponent`). Inspector luettelee Transformit, joihin se vaikuttaa, ja piirtää niille gizmot.
+Samassa GameObjectissa voi olla enintään yksi FPR Exclusion -komponentti (`DisallowMultipleComponent`). Inspector näyttää, mihin Transform-komponentteihin se vaikuttaa, ja piirtää niille gizmot.
 
-## Pään automaattinen piilotus
+## Pään automaattinen piilotus [#automatic-head-hiding]
 
-Myös pään oletuspiilotus tehdään FPR Exclusionilla. Kun kelvollinen Humanoid-avatar ladataan eikä sen pään luussa vielä ole komponenttia, peli lisää sen ja asettaa kentän `target` osoittamaan päähän sekä arvon `isShown = false`. Jos haluat muuttaa oletusta, lisää oma komponenttisi pään luuhun.
+Peli piilottaa pään oletusarvoisesti FPR Exclusion -komponentilla, jonka se lisää kelvollisen Humanoid-avatarin pääluuhun latauksen yhteydessä, jos luussa ei vielä ole sellaista. Peli asettaa kentän `target` osoittamaan päähän ja piilottaa luuketjun asetuksella `isShown = false`. Muuta oletustoimintaa lisäämällä pääluuhun oma FPR Exclusion -komponentti.
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Latauksen yhteydessä peli liittää komponenttiin toiminnon, joka skaalaa luut tai piilottaa kärkipisteet. Alkuarvo otetaan käyttöön kerran ja vain, jos `isShown` on `false`.
+Avatarin latautuessa peli liittää komponenttiin toiminnon, joka toteuttaa piilotuksen skaalaamalla luut tai piilottamalla meshin kärkipisteet. Alkutila otetaan käyttöön vain kerran ja vain, jos `isShown` on `false`.
 
-Voit vaihtaa näkyvyyttä Animatorilla ilman koodia. Kun animaatio muuttaa kenttää `isShown`, peli huomaa muutoksen metodissa `OnDidApplyAnimationProperties` ja päivittää näkyvyyden. `UpdateExclusions()` ottaa nykyisen tilan uudelleen käyttöön.
+Näkyvyyttä voi ohjata Animator-komponentilla ilman koodia. Jos animaatio muuttaa kentän `isShown` arvoa, peli käsittelee muutoksen metodissa `OnDidApplyAnimationProperties` ja päivittää näkyvyyden. `UpdateExclusions()` asettaa näkyvyyden uudelleen voimassa olevan tilan mukaiseksi.
 
-## Vanha `[FPR]`-nimimerkintä
+## Vanha `[FPR]`-nimimerkintä [#legacy-fpr-name-tag]
 
-Vanha tapa toimii edelleen. Jos GameObjectin nimessä on `[FPR]`, sen Renderer ohitetaan, kun peli kerää ensimmäisen persoonan näkymän Renderer-komponentit. Pään piilotus ei silloin vaikuta siihen.
+Aiempi nimimerkintä toimii yhä. Jos GameObjectin nimessä on `[FPR]`, peli jättää sen Renderer-komponentin kokonaan pois ensimmäisen persoonan näkymää varten kerättävien Renderer-komponenttien joukosta, jolloin pään piilotus ei vaikuta siihen.
 
-## Virheenkorjaus pelissä
+## Virheenkorjaus pelissä [#debugging-in-game]
 
-Portable Camera -kameran asetusten First Person Render Debug -osiossa on Display FPR Exclusions -valinta. Ota se käyttöön ja suuntaa kamera itseesi, niin näet avatarisi sellaisena kuin se renderöidään ensimmäisen persoonan näkymässä.
+Display FPR Exclusions -valinta on Portable Camera -kameran asetuksissa kohdassa First Person Render Debug. Ota valinta käyttöön ja suuntaa kamera itseesi. Kameran kuva näyttää silloin avatarin sellaisena kuin peli renderöi sen ensimmäisen persoonan näkymässä.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Lisää FPR Exclusion [CVR Avatar](cvr-avatar) -komponentin alla oleviin luihin. Luokat ovat `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` ja `ABI_RC.Core.Player.AvatarClone` tiedostossa `Assembly-CSharp.dll`.
+Sijoita FPR Exclusion luihin, jotka ovat hierarkiassa [CVR Avatar](cvr-avatar) -komponentin alapuolella. Tyypit `ABI.CCK.Components.FPRExclusion`, `ABI.CCK.Components.IExclusionBehaviour` ja `ABI_RC.Core.Player.AvatarClone` ovat kokoonpanossa `Assembly-CSharp.dll`.

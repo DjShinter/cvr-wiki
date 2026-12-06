@@ -1,28 +1,28 @@
 ---
 title: "Olá, mundo em Lua"
-description: "Escreva seu primeiro script Lua do ChilloutVR, que imprime \"Hello, world!\" a partir de um prop, e conheça os termos básicos de Lua."
+description: "O primeiro script Lua no ChilloutVR apresenta os termos básicos da linguagem com um prop que imprime \"Hello, world!\"."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Seu primeiro script vai rodar em um cubo e imprimir "Hello, world!" quando você colocar o cubo na cena. Você vai adicionar um `CVRLuaClientBehaviour` ao cubo, atribuir a ele um novo CVR Lua Script que chama `print("Hello, world!")` em `Start()` e enviar o cubo como prop. Ao longo do exemplo, você vai conhecer os termos de Lua usados no script.
+O primeiro script do tutorial imprime "Hello, world!" quando um cubo é colocado na cena. Para montar o exemplo, adicione ao cubo um `CVRLuaClientBehaviour`, atribua ao componente um novo CVR Lua Script que chama `print("Hello, world!")` em `Start()` e envie o cubo como prop. O tutorial apresenta os termos de Lua à medida que aparecem no script.
 
-## O componente
+## Componente Lua [#the-component]
 
-O componente `CVRLuaClientBehaviour` recebe e executa o script.
+O `CVRLuaClientBehaviour` é o componente que recebe e executa o script.
 
 1. No editor do Unity, selecione *GameObject* > *3D Object* > *Cube* para criar um cubo.
 2. Selecione o cubo.
-3. Clique em *Add Component* na parte inferior do Inspector, busque por `cvrlua` e selecione *CVR Lua Client Behaviour*.
+3. Na parte inferior do Inspector, clique em *Add Component*, busque `cvrlua` e selecione *CVR Lua Client Behaviour*.
 
-## O script
+## Criação do script [#the-script]
 
-1. Crie uma pasta para organizar seus scripts, por exemplo `Lua/Hello World`. Essa pasta é opcional.
-2. Clique com o botão direito na pasta e selecione *Create* > *CVR Lua Script*.
-3. Dê ao arquivo o nome `helloworld.lua` e atribua-o ao campo de script do componente.
-4. Abra a pasta do projeto (a pasta que contém `Assets`) no VSCode e abra `helloworld.lua`. Se você ainda não configurou o VSCode, consulte [Primeiros passos](/lua/getting-started/).
+1. Para manter os scripts organizados, crie uma pasta opcional, como `Lua/Hello World`.
+2. Na pasta, clique com o botão direito e selecione *Create* > *CVR Lua Script*.
+3. Nomeie o arquivo `helloworld.lua` e atribua-o ao campo de script do componente.
+4. No VSCode, abra a pasta do projeto que contém `Assets` e, em seguida, abra `helloworld.lua`. Se o editor ainda precisar de configuração, consulte [Primeiros passos com Lua](/lua/getting-started/).
 
-## O que vem no modelo
+## Estrutura do modelo [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-O modelo já usa dois recursos de Lua, as funções e os comentários.
+O modelo já traz funções e comentários, dois recursos da linguagem Lua.
 
-Uma *função* começa com a palavra-chave `function`, seguida de um nome sem espaços e que não comece com um algarismo. Depois do nome, vêm zero ou mais *argumentos* entre parênteses, as *instruções* que a função executa e, por fim, `end`. Uma função pode receber argumentos de vários tipos, como *números*, *strings* (texto) e *tabelas* (listas ou estruturas de chave e valor). Ela também pode *retornar* um valor.
+Na declaração de uma *função*, a palavra-chave `function` vem antes do nome, que não pode conter espaços nem começar com um algarismo. Após o nome, aparecem os parênteses, com ou sem *argumentos*, seguidos das *instruções* a executar e da palavra-chave `end`, que encerra a função. A função pode receber argumentos de vários tipos, como *números*, *strings* (texto) e *tabelas* (listas ou estruturas de chave e valor), e pode *retornar* um valor.
 
-Dois hifens (`--`) iniciam um *comentário*. O interpretador ignora comentários. Eles servem para quem lê o código.
+Os dois hifens (`--`) marcam o início de um *comentário*, que o interpretador ignora e que serve apenas para quem lê o código.
 
-Assim como um `MonoBehaviour` do Unity, um componente Lua começa a rodar quando o CVR instancia seu avatar, prop ou objeto de mundo e só deixa de existir quando esse objeto é destruído. O CVR chama `Start()` uma vez quando o script começa e depois chama `Update()` a cada quadro enquanto o componente está ativo. A página [Eventos](/lua/api/events/) lista todas as funções que o CVR pode chamar.
+Assim como um `MonoBehaviour` do Unity, o componente Lua inicia a execução quando o CVR instancia o avatar, prop ou objeto do mundo ao qual ele pertence e continua a existir até a destruição desse objeto. O CVR chama `Start()` uma vez, no início da execução do script, e depois chama `Update()` a cada quadro enquanto o componente está ativo. A referência de [eventos](/lua/api/events/) lista todas as funções que o CVR pode chamar.
 
-## Imprima a mensagem
+## Impressão da mensagem [#print-the-message]
 
-Adicione uma chamada a `print` dentro de `Start()`.
+Inclua uma chamada a `print` no corpo de `Start()`.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` é uma função nativa de Lua. No CVR, ela escreve a mensagem no log do jogo e no console de scripts dentro do jogo.
+`print` é uma função nativa de Lua que, no CVR, registra a mensagem tanto no log do jogo quanto no console de scripts do próprio jogo.
 
-Quando o único argumento é um literal de string, Lua permite omitir os parênteses. Assim, `print "Hello, world!"` faz a mesma chamada. Atalhos como esse são conhecidos como *açúcar sintático*.
+Lua permite omitir os parênteses quando a chamada tem um único argumento e esse argumento é um literal de string. A forma `print "Hello, world!"` faz a mesma chamada e exemplifica o que se chama de *açúcar sintático*.
 
-Os argumentos são *posicionais*. O primeiro valor que você passa vai para o primeiro parâmetro da função, o segundo vai para o segundo, e assim por diante.
+Os argumentos são *posicionais*, ou seja, o primeiro valor da chamada corresponde ao primeiro parâmetro da função, o segundo corresponde ao segundo, e assim por diante.
 
-## Envie o prop
+## Envio do prop [#upload]
 
-Adicione um `CVRSpawnable` ao cubo e envie-o como prop. Ao colocar o cubo na cena dentro do jogo, você verá "Hello, world!" no log do jogo e no console de scripts.
+Adicione um `CVRSpawnable` ao cubo e envie o cubo como prop. Quando o prop for colocado na cena dentro do jogo, a mensagem "Hello, world!" aparecerá no log do jogo e no console de scripts.

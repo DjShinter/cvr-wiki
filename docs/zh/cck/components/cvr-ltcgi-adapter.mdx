@@ -1,93 +1,93 @@
 ---
 title: "CVR LTCGI Adapter"
-description: "为 ChilloutVR 世界接入 LTCGI（基于线性变换余弦的全局光照），并提供运行时控制。"
+description: "让 ChilloutVR 世界使用 LTCGI（基于线性变换余弦的全局光照），并提供运行时控制接口。"
 tags: [cck, components, rendering, lighting, worlds]
 source: "ABI.CCK.Components.CVRLTCGIAdapter (Assembly-CSharp.dll)"
 sourceHash: "8c671df73324"
 ---
 
-如果你想让世界里的屏幕和视频播放器通过 [LTCGI](https://ltcgi.dev/) 提供面光源照明，可以添加 CVR LTCGI Adapter。构建时，CCK 将 LTCGI Controller 的数据复制到适配器中。进入游戏后，游戏会用这份数据重建 LTCGI 运行时组件。
+CVR LTCGI Adapter 让世界中的屏幕和视频播放器通过 [LTCGI](https://ltcgi.dev/) 提供面光源照明。构建世界时，CCK 会将 LTCGI Controller 的数据复制到适配器，供游戏重建 LTCGI 运行时组件。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="已列入白名单（世界）" variant="success" />
 
-:::caution[Use the compatible LTCGI fork]
-CCK 编辑器指向 LTCGI 的一个分支（`https://github.com/kafeijao/ltcgi/`），Inspector 中的安装按钮也会使用这个分支。发布版本见 [github.com/kafeijao/ltcgi/releases/latest](https://github.com/kafeijao/ltcgi/releases/latest)。
+:::caution[兼容的 LTCGI 版本]
+CCK 编辑器与 Inspector 中的安装按钮使用的是从原项目派生的 LTCGI 版本（`https://github.com/kafeijao/ltcgi/`）。安装包可从[该项目的发布页面](https://github.com/kafeijao/ltcgi/releases/latest)获取。
 :::
 
-## 设置
+## 设置 [#setup]
 
-Inspector 会提示你完成每一步。
+Inspector 会按配置进度给出相应提示。
 
-1. 将 **ChilloutVR/CVR LTCGI Adapter** 添加到任意 GameObject。如果项目还没有安装 LTCGI，Inspector 会在 **Missing LTCGI** 区域显示找不到 LTCGI 的错误。
-2. 如果尚未安装，点击 **Import LTCGI via UPM** 安装软件包（包名为 `at.pimaker.ltcgi`）。如果因为未安装 git 等原因导致安装失败，使用 **Download Unity 2021 LTCGI UnityPackage** 下载安装包，再手动导入。**Open LTCGI Repo** 会打开该分支的仓库。
-3. 安装 LTCGI 后，Inspector 会提示场景里还没有 LTCGI Controller。
-4. 点击 **Create LTCGI Controller**，将 `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab` 中的控制器添加到同一个 GameObject。
-5. 按常规方式配置 LTCGI Controller，例如为它指定视频播放器的纹理。
+1. 将 **ChilloutVR/CVR LTCGI Adapter** 添加到任意 GameObject。项目尚未安装 LTCGI 时，Inspector 会在 **Missing LTCGI** 区域报错，说明找不到该软件包。
+2. 点击 **Import LTCGI via UPM** 安装软件包 `at.pimaker.ltcgi`，已安装时可跳过此步。若因未安装 git 等原因导致安装失败，点击 **Download Unity 2021 LTCGI UnityPackage** 下载安装包，再手动导入。点击 **Open LTCGI Repo** 可打开上面提到的派生仓库。
+3. 确认 LTCGI 已安装。此时若场景中尚无 LTCGI Controller，Inspector 会显示相应警告。
+4. 点击 **Create LTCGI Controller**，以 `Packages/at.pimaker.ltcgi/LTCGI Controller.prefab` 为预制件，在同一 GameObject 上添加控制器。
+5. 照常配置 LTCGI Controller，例如为控制器指定视频播放器的纹理。
 
-每个场景只留一个适配器。如果你添加了第二个，弹窗会提供删除新适配器并定位已有适配器的选项。构建时发现多个适配器也会发出警告。
+每个场景只应保留一个 CVR LTCGI Adapter。添加第二个时，对话框会提供删除新组件并定位现有组件的选项，构建时检测到多个适配器也会发出警告。
 
-## 构建步骤
+## 构建步骤 [#build-step]
 
-从 CCK 4.0.3-Preview.2-WASM 起，世界构建处理器 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` 会在每次构建世界时填充适配器，Play Mode 测试构建除外。CCK 4.0.2 Preview.3-Wasm.44 的适配器编辑器代码已经包含这一步，但没有调用入口。如果你用该版本上传的世界始终无法启用 LTCGI，请更新 CCK 并重新构建。
+从 CCK 4.0.3-Preview.2-WASM 起，世界构建处理器 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` 会在每次构建世界时将数据写入适配器，Play Mode 下的测试构建除外。CCK 4.0.2 Preview.3-Wasm.44 已在适配器的编辑器代码中实现这一步，但构建时并未调用。因此，若用该版本上传的世界始终无法启用 LTCGI，请更新 CCK 后重新构建。
 
-只有定义了 `LTCGI_INCLUDED` 且场景里有 LTCGI Controller，这一步才会运行。它会更新 LTCGI 材质。如果控制器启用了 `PrecomputeOnBuild`，还会生成 LOD 纹理数组。控制器所在的 GameObject 必须带有 `LTCGI_UdonAdapter`。若缺少该组件，构建步骤会记录 LTCGI 无法运行的警告，并停止处理。满足条件后，它会使用场景中的第一个 CVR LTCGI Adapter。如果场景里没有，就在 `LTCGI_UdonAdapter` 所在对象上添加一个。随后将 `version` 设为 `V1`，把数据复制到 `serializedDataV1` 并记录软件包版本。
+只有项目定义了 `LTCGI_INCLUDED`，且场景中有 LTCGI Controller，构建处理器才会执行这一步。处理器先更新 LTCGI 材质，若控制器启用了 `PrecomputeOnBuild`，还会生成 LOD 纹理数组。如果控制器所在的 GameObject 缺少 `LTCGI_UdonAdapter`，处理器会记录警告，说明 LTCGI 无法运行，并停止这一步。满足条件时，处理器使用场景中的第一个 CVR LTCGI Adapter，场景中没有时则在 `LTCGI_UdonAdapter` 所在对象上添加一个。随后，处理器将 `version` 设为 `V1`，把数据复制到 `serializedDataV1`，并记录软件包版本。
 
-## 字段
+## 字段 [#fields]
 
-这些字段由构建步骤填充，无需手动修改。
+以下字段在构建时自动填写，无需手动编辑。
 
 | 名称 | 类型 | 说明 |
 | --- | --- | --- |
-| `version` | `Versions` | 数据布局版本。初始为 `Invalid`（0），构建步骤会将其设为 `V1`（1）。 |
-| `ltgciVersion` | `string` | 构建时记录的已安装 `at.pimaker.ltcgi` 软件包版本。 |
-| `serializedDataV1` | `DataV1` | LTCGI Controller 运行时输入的快照。 |
+| `version` | `Versions` | 数据布局的版本，构建前为 `Invalid`（0），由构建处理器设为 `V1`（1）。 |
+| `ltgciVersion` | `string` | 记录构建时项目中所安装的 `at.pimaker.ltcgi` 软件包版本。 |
+| `serializedDataV1` | `DataV1` | 保存 LTCGI Controller 运行时所用输入的快照。 |
 
-`DataV1` 保存 LTCGI 运行时所需的全部数据，包括参与光照的 Renderer、默认光照贴图、各 Renderer 的光照贴图及其各自的 ST 向量、角色与 Renderer 的遮罩、光照贴图乘数、屏幕的 GameObject 和 Transform、各类屏幕的数量（总数、带遮罩、对角色应用遮罩、动态）、两张 LUT 纹理、LOD 纹理与四组静态 LOD 纹理数组、四组屏幕顶点数组、附加数据、静态 uniform 参数纹理，以及用于模糊处理的 `CustomRenderTexture` 输入。
+`DataV1` 包含 LTCGI 运行所需的全部数据。光照相关数据包括参与光照的 Renderer、默认和各 Renderer 专用的光照贴图及其 ST 向量、avatar 和 Renderer 各自的遮罩，以及光照贴图的倍率。屏幕数据包括各屏幕的 GameObject 和 Transform、屏幕总数、带遮罩的屏幕数、对 avatar 应用遮罩的屏幕数、动态屏幕数及四组屏幕顶点数组。其余数据包括两张 LUT 纹理、LOD 纹理及四组静态 LOD 纹理数组、附加数据、存放静态 uniform 参数的纹理，以及供模糊处理使用的 `CustomRenderTexture` 输入。
 
-## 运行时
+## 运行时 [#runtime]
 
-世界加载时，游戏会检查 `version`。如果是 `V1`，游戏会在同一个 GameObject 上添加 LTCGI 运行时组件，并用 `serializedDataV1` 填充。遇到其他版本时，游戏会记录警告并移除适配器。
+加载世界时，游戏先检查 `version`。若其值为 `V1`，就在适配器所在的 GameObject 上添加 LTCGI 运行时组件，并用 `serializedDataV1` 初始化该组件。若为其他值，游戏会记录警告并移除适配器。
 
-你可以通过 UnityEvent 调用下面两个公开方法，例如从 UI 按钮或 [CVR Interactable](cvr-interactable) 调用。两者均为可选，LTCGI 无需调用它们也能正常工作。
+下表中的两个公开方法都可通过 UnityEvent 调用，例如绑定到 UI 按钮或 [CVR Interactable](cvr-interactable)。这些调用均为可选，LTCGI 无需调用任何一个也能正常运行。
 
 | 方法 | 说明 |
 | --- | --- |
-| `SetGlobalState(bool state)` | 全局开启或关闭 LTCGI。关闭时一并切换到禁用了 LTCGI 的材质，可获得最佳性能。 |
-| `SetVideoTexture(Texture texture)` | 更换实时视频纹理输入。调用开销较大，只在来源变化时调用。 |
+| `SetGlobalState(bool state)` | 在全局启用或停用 LTCGI。停用时一并换用禁用了 LTCGI 的材质，性能最佳。 |
+| `SetVideoTexture(Texture texture)` | 切换实时视频所用的输入纹理。此操作开销较大，仅在纹理来源变化时调用。 |
 
-编辑器安装了 LTCGI 后，这两个方法都会转调场景中的 LTCGI Controller，因此你可以在 Play Mode 下试用。
+项目安装 LTCGI 后，在编辑器中调用这两个方法时，调用会转发给场景中的 LTCGI Controller，因此可直接在 Play Mode 下试用。
 
-## 在角色上使用 LTCGI
+## avatar 上的 LTCGI [#ltcgi-on-avatars]
 
-部分着色器支持 LTCGI，例如 Poiyomi。它们只有在项目装好 LTCGI 软件包后才会显示该选项。LTCGI 的性能开销较明显，建议给玩家提供开关，让他们能关闭你角色上的 LTCGI 效果。
+Poiyomi 等着色器支持 LTCGI，但只有项目安装了 LTCGI 软件包才会显示相应选项。启用 LTCGI 会带来明显的性能开销，因此应为玩家提供开关，以便关闭该 avatar 上的 LTCGI 效果。
 
-## 移除 LTCGI 软件包
+## 移除 LTCGI 软件包 [#removing-the-ltcgi-package]
 
-1. 打开 **Window > Package Manager**，选中 LTCGI 软件包并点击 **Remove**。
-2. 如果移除后出现编译错误，打开 **Edit > Project Settings > Player**，找到 **Scripting Define Symbols**，删除 `LTCGI_INCLUDED`。
+1. 打开 **Window > Package Manager**，选择 LTCGI 软件包，再点击 **Remove**。
+2. 若移除后出现编译错误，打开 **Edit > Project Settings > Player**，在 **Scripting Define Symbols** 中删除 `LTCGI_INCLUDED`。
 
-## 故障排查
+## 故障排查 [#troubleshooting]
 
-### LTCGI 软件包不兼容
+### 为什么编译时找不到 SceneManager 的 loadedSceneCount？ [#incompatible-ltcgi-package]
 
 ```text
 LTCGI_Controller.cs(151,58): error CS0117: 'SceneManager' does not contain a definition for 'loadedSceneCount'
 ```
 
-这个错误表示你安装的 LTCGI 版本与 CCK 不兼容。在 Package Manager 中移除它，再安装该分支中兼容的发布版本。
+出现此错误时，项目所装的 LTCGI 版本与 CCK 不兼容。先在 Package Manager 中移除现有软件包，再从上文所指的仓库安装与 CCK 兼容的版本。
 
-### 安装损坏或不完整
+### 为什么编译时找不到 LTCGI_UdonAdapter？ [#broken-or-incomplete-installation]
 
 ```text
 CVRLTCGIAdapter.cs(103,27): error CS0246: The type or namespace name 'LTCGI_UdonAdapter' could not be found
 ```
 
-这表示项目定义了 `LTCGI_INCLUDED`，但缺少软件包。你可以安装 LTCGI，或按上面的步骤彻底移除它。
+出现此错误时，项目仍定义着 `LTCGI_INCLUDED`，但缺少 LTCGI 软件包。可安装 LTCGI，也可按上节步骤将其彻底移除。
 
-## 相关组件
+## 相关组件 [#related]
 
-另请参阅 [CVR Mirror](cvr-mirror)、[CVR Global Shader Updater](cvr-global-shader-updater) 和 [CVR Video Player](cvr-video-player)。
+相关组件包括 [CVR Mirror](cvr-mirror)、[CVR Global Shader Updater](cvr-global-shader-updater) 和 [CVR Video Player](cvr-video-player)。
 
-## 来源
+## 来源 [#source]
 
-`ABI.CCK.Components.CVRLTCGIAdapter` 和 `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` 位于 `Assembly-CSharp.dll`。命名空间 `ABI.CCK.Components` 中的编辑器代码以及 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` 位于 `Assembly-CSharp-Editor.dll`。
+`ABI.CCK.Components.CVRLTCGIAdapter` 和 `ABI_RC.Systems.LTCGI.CVRLTCGIAdapterRuntime` 均位于 `Assembly-CSharp.dll`，命名空间 `ABI.CCK.Components` 中的编辑器代码及 `CVR.CCKEditor.ContentBuilder.Processors.LTCGIAdapterProcessor` 则位于 `Assembly-CSharp-Editor.dll`。

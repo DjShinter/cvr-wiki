@@ -1,11 +1,11 @@
 ---
 title: "Wirujący sześcian"
-description: "Skrypt rekwizytu, który obraca jego obiekt GameObject wokół losowej osi i co 10 sekund przesuwa go w losowe miejsce w pobliżu."
+description: "Skrypt obraca obiekt GameObject propa wokół losowo wybranej osi i co 10 sekund przenosi go w losowe miejsce w pobliżu."
 tags: [lua, example]
 sourceHash: "9e7a76fed3c6"
 ---
 
-Ten skrypt obraca obiekt GameObject rekwizytu wokół losowej osi. Co 10 sekund przesuwa go w losowe miejsce w pobliżu pozycji początkowej i losuje nową oś. Wymusza też synchronizację rekwizytu w każdej klatce. Umieść skrypt w komponencie `CVRLuaClientBehaviour` w rekwizycie.
+Skrypt obraca obiekt GameObject propa wokół losowo wybranej osi. Co 10 sekund losuje nową oś oraz pozycję w pobliżu punktu początkowego, po czym przenosi tam obiekt. W każdej klatce wymusza również synchronizację propa. Dodaj skrypt do komponentu `CVRLuaClientBehaviour` w propie.
 
 ```lua
 -- From scripting team meeting notes:

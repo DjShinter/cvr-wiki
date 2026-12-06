@@ -1,16 +1,16 @@
 ---
 title: "Force Applicator"
-description: "يطبّق قوة ثابتة على جسم من نوع Rigidbody في اتجاه متّجه محلي، ويمكنك قصر تأثيره على وقت الغمر في Fluid Volume."
+description: "يطبّق قوة ثابتة على مكوّن Rigidbody على امتداد متّجه محلي، مع خيار قصر الدفع على وجود مكوّن Force Applicator داخل حيّز يحدّده مكوّن Fluid Volume."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.ForceApplicator (Assembly-CSharp.dll)"
 sourceHash: "610e3d2947d0"
 ---
 
-يدفع Force Applicator جسمًا من نوع Rigidbody في اتجاه محلي عند كل خطوة محاكاة فيزيائية. استخدمه للدافعات النفاثة والمراوح. إذا فعّلت Only While Submerged، فلن يعمل الدفع إلا داخل [Fluid Volume](fluid-volume).
+يُستخدم مكوّن Force Applicator في الدافعات والنفّاثات والمراوح، إذ يدفع الجسم المزود بمكوّن Rigidbody في اتجاه محدّد بالإحداثيات المحلية عند كل خطوة من المحاكاة الفيزيائية. وعند تفعيل خيار Only While Submerged، يقتصر الدفع على وجود مكوّن Force Applicator داخل حيّز يحدّده مكوّن [Fluid Volume](fluid-volume).
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 | --- | --- | --- |
@@ -19,18 +19,18 @@ sourceHash: "610e3d2947d0"
 | `strength` | `float` | معامل ضرب `forceVector`. تعكس القيمة السالبة اتجاه الدفع. |
 | `onlyWhenSubmerged` | `bool` | يقتصر تطبيق القوة على وجود هذا الـ GameObject داخل Fluid Volume. |
 
-## السلوك
+## السلوك [#behaviour]
 
-في كل استدعاء لـ `FixedUpdate`، إذا عيّنت `target` وتحقّق شرط الغمر أو عطّلت `onlyWhenSubmerged`، يستدعي المكوّن `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. تؤثّر القوة عند موضع الـ GameObject الذي يحمل المكوّن، لذلك يدور الجسم المستهدف أيضًا إذا وضعت المكوّن بعيدًا عن خط مركز كتلته. ضعه على خط المركز إذا أردت دفعًا مستقيمًا فقط.
+في كل استدعاء لـ `FixedUpdate`، يشترط المكوّن تعيين `target`، ويشترط أيضًا أن يكون الكائن مغمورًا إذا كان `onlyWhenSubmerged` مفعّلًا. وعند استيفاء الشروط، يستدعي `target.AddForceAtPosition(transform.TransformDirection(forceVector) * strength, transform.position)`. وبما أن القوة تؤثّر عند موضع GameObject الذي يحمل المكوّن، فإن الجسم المستهدف يدور أيضًا إذا كان خطّ تأثير القوة لا يمرّ بمركز كتلته. وللحصول على دفع مستقيم فقط، يُوضع المكوّن على الخطّ المارّ بمركز الكتلة في اتجاه الدفع.
 
-يتتبّع المكوّن أحياز Fluid Volume التي يوجد فيها الكائن عبر أحداث الدخول والخروج. يُحتسب حيّز التشغيل الرئيسي لكل حيّز سائل فقط (`FluidVolume.IsMainTrigger`)، ويزيل المكوّن الأحياز التي دُمّرت من سجل التتبّع عند كل خطوة. إذا فعّلت `onlyWhenSubmerged` ولم يكن للـ GameObject مكوّن Collider، تضيف `Start` مكوّن `SphereCollider` بحالة التشغيل ونصف قطر `0.0125` لكي تصدر هذه الأحداث.
+يتتبّع المكوّن أحياز السوائل التي يوجد فيها GameObject عبر أحداث دخول أحياز التشغيل والخروج منها. ولا يعتدّ إلا بحيّز التشغيل الرئيسي لكل حيّز سائل (`FluidVolume.IsMainTrigger`)، ويحذف من التتبّع في كل خطوة الأحياز التي دُمّرت. وإذا كان `onlyWhenSubmerged` مفعّلًا ولم يحمل GameObject مكوّن Collider، يضيف `Start` مكوّن `SphereCollider` مضبوطًا كحيّز تشغيل بنصف قطر `0.0125` حتى تصدر هذه الأحداث.
 
-يقتصر تأثير هذا المكوّن على الدفع. لإضافة الطفو، استخدم [Physics Influencer](physics-influencer).
+يقتصر تأثير المكوّن على الدفع، ويُستخدم مكوّن [Physics Influencer](physics-influencer) لإتاحة الطفو.
 
-## العلامات المرئية
+## العلامات المرئية في المحرّر واللعبة [#gizmos]
 
-يظهر في المحرر خط أصفر يمثّل `forceVector` بعد ضربه في `max(strength * 0.001, 0.25)`. وأثناء اللعب يظهر سهم أصفر يشير إلى اتجاه القوة وينعكس عندما تكون `strength` سالبة.
+يمثّل الخطّ الأصفر في المحرّر المتّجه `forceVector` بعد ضربه في `max(strength * 0.001, 0.25)`، أمّا في اللعبة فيشير سهم أصفر إلى اتجاه القوة وينعكس عندما تكون `strength` سالبة.
 
-## مواضيع ذات صلة
+## المكوّنات ذات الصلة [#related]
 
-لتغيير الجاذبية لكل ما يقع داخل منطقة، راجع [Gravity Zone](gravity-zone). النوع هو `ABI.CCK.Components.ForceApplicator` في `Assembly-CSharp.dll`.
+يُستخدم مكوّن [Gravity Zone](gravity-zone) لتغيير الجاذبية لكل ما يقع داخل منطقة محدّدة. ويرد تعريف `ABI.CCK.Components.ForceApplicator` في `Assembly-CSharp.dll`.

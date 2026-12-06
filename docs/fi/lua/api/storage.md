@@ -1,18 +1,18 @@
 ---
 title: "Storage"
-description: "Globaali Storage-muuttuja. Jokaisella sisällöllä on paikallisen pelaajan koneella julkinen JSON-tallennustila ja salattu yksityinen tallennustila. Voit myös lukea muiden sisältöjen julkisia tallennustiloja."
+description: "Globaali Storage-muuttuja tarjoaa kullekin sisällölle julkisen JSON-tallennustilan ja salatun yksityisen tallennustilan paikallisen pelaajan tietokoneella. Muun sisällön julkista tallennustilaa voi vain lukea."
 tags: [lua, api, persistence]
 source: "ABI_RC.Scripting.Persistence.PersistenceCollection (Assembly-CSharp.dll)"
 sourceHash: "563efb600b54"
 ---
 
-`Storage` säilyttää skriptin tiedot pelisessioiden välillä. `Storage.Public` ja `Storage.Private` ovat tämän avatarin, esineen tai maailman tallennustiloja, jotka säilyttävät avain-arvoparit paikallisen pelaajan tietokoneella. Vain sisällön omistaja voi kirjoittaa niihin. Peli tallentaa muutokset levylle automaattisesti, joten rajapinnassa ei ole `Save()`-metodia.
+`Storage` säilyttää skriptin tiedot peli-istuntojen välillä. Avatarin, propin tai maailman avain-arvoparit tallentuvat paikallisen pelaajan tietokoneelle tallennustiloihin `Storage.Public` ja `Storage.Private`, joihin vain sisällön omistaja voi kirjoittaa. Peli kirjoittaa muutokset levylle automaattisesti, joten rajapinnassa ei ole erillistä `Save()`-metodia.
 
-## Näin tallennustila toimii
+## Tallennustilan toiminta [#how-storage-works]
 
-Jokainen peliasiakas ylläpitää omia tiedostojaan. Tallennustila kuuluu paikalliselle käyttäjälle ja yhdelle resurssitunnisteelle, joten jokaisella pelaajalla on oma kopionsa tiedoista. Muista tämä avatareissa. Toisen pelaajan avatarissa ajettava skripti lukee kyseisen avatarin tiedot paikallisen pelaajan tiedostosta.
+Kukin peliasiakas ylläpitää omia tallennustiedostojaan. Tallennustila on sidottu paikalliseen käyttäjään ja yhteen resurssitunnisteeseen, joten kullakin pelaajalla on oma kopionsa sisällön tiedoista. Tämä on tärkeää avatarien kohdalla, sillä toisen pelaajan avatarissa oleva skripti lukee kyseisen avatarin tiedot paikallisen pelaajan tiedostosta, ei avatarin käyttäjän tiedostosta.
 
-Tiedostot ovat pelin pysyvien tietojen kansiossa polussa `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Julkinen tallennustila on tiedostossa `public.json` ja yksityinen tiedostossa `private.dat`.
+Peli tallentaa tiedostot pysyvien tietojen kansioon polkuun `Persistence/<your user id>/<Avatars|Props|Worlds>/<asset id>/`. Julkisen tallennustilan tiedot ovat tiedostossa `public.json` ja yksityisen tiedostossa `private.dat`.
 
 | Sisältö | Tallennustilan kokoraja |
 | --- | --- |
@@ -20,13 +20,13 @@ Tiedostot ovat pelin pysyvien tietojen kansiossa polussa `Persistence/<your user
 | Esine | 100 KiB (102400 tavua) |
 | Maailma | 4 MiB (4194304 tavua) |
 
-Rajaan lasketaan vain omat tietosi. Otsaketiedot ja salauksen lisätavut jäävät sen ulkopuolelle.
+Kokorajaan lasketaan vain tallennustilan sisältämät tiedot. Tiedoston otsakkeet ja salauksesta aiheutuvat lisätavut eivät vie tilaa kiintiöstä.
 
-### Tallentaminen
+### Tallentaminen [#saving]
 
-Muutokset pysyvät muistissa, kunnes peli kirjoittaa ne levylle. Peli tarkistaa viiden sekunnin välein, odottaako muutoksia tallennusta, ja kirjoittaa muuttuneen tallennustilan levylle korkeintaan kerran 30 sekunnissa. Peli tallentaa muutokset myös, kun tallennustilaa käyttävä viimeinen skripti poistuu käytöstä tai peli suljetaan.
+Muutokset pysyvät muistissa, kunnes peli kirjoittaa ne levylle. Peli tarkistaa viiden sekunnin välein, onko tallennettavia muutoksia, ja tallentaa saman tallennustilan muutokset enintään kerran 30 sekunnissa. Peli tallentaa muutokset myös, kun tallennustilaa käyttävistä skripteistä viimeinen poistuu käytöstä tai kun peli suljetaan.
 
-### Käyttöoikeudet
+### Käyttöoikeudet [#who-can-do-what]
 
 | Toiminto | Milloin sallittu |
 | --- | --- |
@@ -35,7 +35,7 @@ Muutokset pysyvät muistissa, kunnes peli kirjoittaa ne levylle. Peli tarkistaa 
 | `Storage.Private` | Sama sääntö kuin kirjoittamisessa. Yksityisen tallennustilan lukeminen toisen pelaajan avatarista tai esineestä aiheuttaa poikkeuksen. |
 | `HasData`, `Path`, `SizeAllowed`, `GetPublicStorage` | Tallennusobjekti kuuluu samaan sisältöön kuin skripti. |
 
-## Globaali Storage-muuttuja
+## Globaali Storage-muuttuja [#storage-global]
 
 | Jäsen | Kuvaus |
 | --- | --- |
@@ -43,11 +43,11 @@ Muutokset pysyvät muistissa, kunnes peli kirjoittaa ne levylle. Peli tarkistaa 
 | `Storage.Private` | [Yksityinen tallennustila](#private-bin). |
 | `Storage.GetPublicStorage(contentType, assetGuid)` | Toisen sisällön [vain luettavissa oleva julkinen tallennustila](#read-only-public-bin). |
 
-## Tallennustilan jäsenet
+## Tallennustilan jäsenet [#bin-members]
 
-Molemmissa tallennustiloissa on samat jäsenet.
+Julkisella ja yksityisellä tallennustilalla on samat jäsenet.
 
-### Ominaisuudet
+### Ominaisuudet [#properties]
 
 | Nimi | Tyyppi | Kuvaus |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Molemmissa tallennustiloissa on samat jäsenet.
 | `Path` | `string` | Tiedoston koko polku. |
 | `IsEncrypted` | `bool` | Yksityiselle tallennustilalle `true`, julkiselle `false`. |
 
-### Metodit
+### Metodit [#methods]
 
 | Nimi | Kuvaus |
 | --- | --- |
@@ -73,22 +73,22 @@ Molemmissa tallennustiloissa on samat jäsenet.
 | `Clear() : void` | Poistaa kaikki avaimet. |
 
 :::caution
-`SetTable` säilyttää tauluissa ja niiden sisäkkäisissä tauluissa vain sallitut arvot, joita ovat `nil`, luvut, totuusarvot, merkkijonot ja taulut. Funktiot, korutiinit ja käyttäjädata (userdata) jäävät tallentamatta ilman ilmoitusta.
+Kun `SetTable` käsittelee taulun ja sen sisäkkäiset taulut, se hyväksyy vain arvon `nil`, luvut, totuusarvot, merkkijonot ja taulut. Muut arvot, kuten funktiot, korutiinit ja käyttäjädata, jäävät tallentamatta ilman ilmoitusta.
 :::
 
-## Julkinen tallennustila
+## Julkinen tallennustila [#public-bin]
 
-`Storage.Public` tallennetaan salaamattomana JSON-tiedostona. Käytä sitä asetuksille, joita käyttäjä voi haluta muokata käsin, ja tiedoille, jotka haluat muiden sisältöjen voivan lukea.
+Peli tallentaa `Storage.Public`-tallennustilan sisällön salaamattomana JSON-tiedostona. Käytä julkista tallennustilaa asetuksille, joita käyttäjä saattaa haluta muokata käsin, sekä tiedoille, joiden on tarkoitus olla muiden sisältöjen luettavissa.
 
-## Yksityinen tallennustila
+## Yksityinen tallennustila [#private-bin]
 
-`Storage.Private` tallennetaan salattuna binääritiedostona. Käytä sitä esimerkiksi pisteille tai etenemistiedoille, joiden muokkaamista haluat vaikeuttaa. Tiedosto on silti käyttäjän koneella, joten käyttäjä voi yrittää muuttaa sitä. Katso [Tietoturva](../security#persistence).
+Peli tallentaa `Storage.Private`-tallennustilan sisällön salattuna binääritiedostona. Käytä yksityistä tallennustilaa esimerkiksi pisteille tai etenemistiedoille, joita käyttäjän ei ole tarkoitus päästä helposti muokkaamaan. Tiedosto on kuitenkin käyttäjän tietokoneella, joten älä luota siihen, että salaus estää tietojen muuttamisen. Katso [Tietoturva](../security#persistence).
 
-## Vain luettavissa oleva julkinen tallennustila
+## Vain luettavissa oleva julkinen tallennustila [#read-only-public-bin]
 
-`Storage.GetPublicStorage(contentType, assetGuid)` avaa toisen resurssin julkisen tallennustilan luettavaksi. Palautetussa tallennustilassa on vain `HasData`, `HasValue` ja `Get*`-metodit. Jos tiedostoa ei ole, `HasData` on `false`. Virheellinen GUID-merkkijono aiheuttaa virheen.
+`Storage.GetPublicStorage(contentType, assetGuid)` avaa toisen resurssin julkisen tallennustilan luettavaksi. Palautetussa tallennustilassa ovat käytettävissä vain `HasData`, `HasValue` ja `Get*`-metodit. Jos tiedostoa ei ole, `HasData` on `false`. Virheellinen GUID-merkkijono puolestaan aiheuttaa virheen.
 
-`contentType` on tyyppiä `CVR.CVRContentType`, joten lataa ensin `CVR`-moduuli.
+Koska `contentType` on `CVR.CVRContentType`-tyyppinen arvo, lataa ensin `CVR`-moduuli.
 
 ```lua
 CVR = require("CVR")
@@ -99,6 +99,6 @@ if bin.HasData then
 end
 ```
 
-Mahdolliset arvot ovat `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` ja `CVR.CVRContentType.World`.
+Tyypin arvot ovat `CVR.CVRContentType.Avatar`, `CVR.CVRContentType.Spawnable` ja `CVR.CVRContentType.World`.
 
-Kokonaisen skriptin löydät esimerkistä [Pysyvä tallennus](../examples/persistence).
+Kokonainen skripti on esimerkissä [Pysyvä tallennus](../examples/persistence).

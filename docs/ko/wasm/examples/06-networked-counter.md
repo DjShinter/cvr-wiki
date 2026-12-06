@@ -1,18 +1,18 @@
 ---
 title: "06: 네트워크 카운터"
-description: 인스턴스의 모든 플레이어가 공유하는 카운터입니다. 네트워크 ID가 가장 낮은 플레이어가 처리 권한을 갖고, BufferWriter와 BufferReader로 다루는 갱신 데이터를 Reliable로 전송합니다.
+description: 인스턴스 전체가 공유하는 카운터로, 네트워크 ID가 가장 작은 플레이어가 처리 권한을 맡아 Reliable로 변경된 값을 전송합니다. 전송할 값은 BufferWriter로 쓰고 BufferReader로 읽습니다.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-이 예제는 클릭 카운터의 값을 인스턴스의 모든 플레이어와 공유합니다. 처리 권한을 가진 플레이어 한 명이 `count`를 바꿔 브로드캐스트하면, 다른 클라이언트는 그 플레이어가 `Reliable`로 보낸 갱신을 적용합니다. `Networking.SendMessage`와 `Networking.OnReceiveMessage`로 메시지를 주고받고, `BufferWriter`와 `BufferReader`로 데이터를 쓰고 읽으며, `OnPlayerLeft`에서 처리 권한을 넘깁니다.
+클릭 카운터를 확장해 인스턴스에 있는 모든 플레이어가 같은 값을 보도록 구성한 예제입니다. 처리 권한을 가진 플레이어 한 명이 `count`를 변경해 브로드캐스트하면, 나머지 클라이언트는 그 플레이어에게서 `Reliable`로 받은 값을 반영합니다. 메시지는 `Networking.SendMessage`와 `Networking.OnReceiveMessage`로 주고받으며, 전송할 데이터는 `BufferWriter`로 쓰고 `BufferReader`로 읽습니다. 처리 권한은 `OnPlayerLeft`에서 인계합니다.
 
-## 씬 설정(월드 컨텍스트)
+## 씬 설정 (월드 컨텍스트) [#scene-setup-world-context]
 
-[02: 클릭 카운터](02-click-counter.md)와 같은 방식으로 씬을 구성하세요. Canvas에 Button을 하나 또는 두 개 배치하고, 값을 표시할 `TextMeshProUGUI`를 추가하세요. 버튼을 `OnClicked`와 `OnResetClicked`에 연결하세요. 이번에는 `NetworkedCounter` 컴포넌트를 `ClickCounter` 자리에 추가하세요.
+[02: 클릭 카운터](02-click-counter.md)와 마찬가지로 Canvas, Button 한두 개, 값을 표시할 `TextMeshProUGUI`를 배치합니다. 버튼은 `OnClicked`와 `OnResetClicked`에 연결하고, 컴포넌트는 `NetworkedCounter`를 `ClickCounter` 대신 추가합니다.
 
-## 코드
+## 코드 [#code]
 
 ```csharp
 using System;
@@ -121,47 +121,47 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-소스 파일은 `examples/06_NetworkedCounter.cs`입니다.
+위 코드는 `examples/06_NetworkedCounter.cs`에 있습니다.
 
-## 처리 권한을 한 플레이어에게 맡기기
+## 처리 권한을 한 플레이어에게 맡기는 방식 [#the-authority-pattern]
 
-네트워크 스크립트에서 특히 다루기 어려운 문제는 두 가지입니다. 여러 클라이언트가 동시에 상태를 바꾸면 값이 충돌하거나 서로 달라지고, 갱신 순서에 따라 마지막으로 쓴 값만 남을 수 있습니다. 또 처리 권한이 없는 클라이언트가 보낸 메시지를 다른 클라이언트가 받아들일 수도 있습니다.
+네트워크 스크립트에서 특히 까다로운 문제는 여러 클라이언트가 같은 상태를 동시에 변경하거나 처리 권한이 없는 클라이언트의 메시지를 다른 클라이언트가 받아들이는 경우입니다. 상태를 동시에 변경하면 값이 충돌하거나 클라이언트마다 달라질 수 있으며, 경쟁이 일어나 마지막으로 쓴 값만 남기도 합니다.
 
-이 스크립트에서는 한 플레이어에게만 상태를 변경할 권한을 줍니다. 현재 게임 빌드에서 `Networking.GetInstanceOwner()`는 자리 표시자이며 실제 플레이어를 반환하지 않습니다. 어느 클라이언트에서든 이 결과를 `LocalPlayer.PlayerObject`와 비교하면 거짓이 나옵니다. 그래서 각 클라이언트가 직접 처리 권한을 가진 플레이어를 정합니다. `GetAuthority`는 자신과 원격 플레이어를 모두 포함하는 `Player.GetAllPlayers()`를 순회해 네트워크 ID가 가장 낮은 플레이어를 반환합니다. 네트워크 ID는 서버가 할당하고 모든 클라이언트에서 동일하므로, 메시지를 보내지 않아도 모두 같은 플레이어를 선택합니다. 목록의 순서는 클라이언트마다 다를 수 있으므로 첫 번째 항목을 고르는 대신 ID를 비교합니다.
+두 문제를 막기 위해 상태를 변경할 수 있는 플레이어를 한 명으로 제한합니다. 인스턴스 소유자를 찾는 데는 `Networking.GetInstanceOwner()`가 적합해 보이지만, 현재 게임 빌드에서는 자리표시자여서 실제 플레이어를 반환하지 않으므로 어느 클라이언트에서든 반환값을 `LocalPlayer.PlayerObject`와 비교하면 결과가 거짓입니다. 따라서 각 클라이언트가 처리 권한을 맡을 플레이어를 직접 정합니다. `GetAuthority`는 `Player.GetAllPlayers()`가 반환하는 로컬 및 원격 플레이어 목록을 훑어 네트워크 ID가 가장 작은 플레이어를 반환합니다. 서버가 할당한 네트워크 ID는 모든 클라이언트에서 같으므로 메시지를 주고받지 않아도 같은 플레이어가 선택됩니다. 목록의 순서는 클라이언트마다 다를 수 있어 첫 번째 항목 대신 ID를 기준으로 삼습니다.
 
-코드에서는 네 곳에 이 방식을 적용합니다.
+코드에서 이 판단 결과를 사용하는 곳은 네 군데입니다.
 
-1. 로컬에서 값을 쓰기 전에 처리 권한을 확인합니다. `OnClicked`와 `OnResetClicked`는 `IsAuthority()`가 참일 때만 계속 실행되므로 다른 클라이언트에서 버튼을 눌러도 값이 바뀌지 않습니다.
-2. 수신 메시지를 검증합니다. `HandleMessage`는 `sender`가 `GetAuthority()`의 반환값과 다르면 메시지를 버립니다.
-3. 새로 들어온 플레이어에게 값을 보냅니다. `OnPlayerJoined`에서 처리 권한을 가진 플레이어가 현재 카운트 값을 브로드캐스트하면 새로 들어온 플레이어도 그 값을 받습니다.
-4. 처리 권한을 넘길 때 다시 동기화합니다. `OnPlayerLeft`가 실행되는 동안 나가는 플레이어가 아직 목록에 남아 있을 수 있으므로 `IsAuthority(player)`를 호출해 그 플레이어를 `ignore` 인수로 넘깁니다. 처리 권한을 넘겨받은 클라이언트가 즉시 값을 다시 브로드캐스트하면 모두 그 값을 따릅니다.
+1. 로컬에서 값을 쓰기 전에 처리 권한을 확인합니다. `OnClicked`와 `OnResetClicked`는 `IsAuthority()`가 거짓이면 즉시 종료되므로, 처리 권한이 없는 클라이언트에서 버튼을 눌러도 아무 동작도 하지 않습니다.
+2. 수신 메시지의 송신자를 확인합니다. `HandleMessage`는 `sender`가 `GetAuthority()`가 반환한 플레이어와 다르면 메시지를 폐기합니다.
+3. 플레이어가 들어오면 현재 값을 전송합니다. `OnPlayerJoined`에서 처리 권한을 가진 플레이어가 카운터 값을 브로드캐스트하므로 나중에 들어온 플레이어도 같은 값을 받습니다.
+4. 처리 권한을 인계할 때 값을 다시 동기화합니다. `OnPlayerLeft`가 실행되는 동안 퇴장하는 플레이어가 아직 목록에 남아 있을 수 있으므로 `IsAuthority(player)`를 호출할 때 그 플레이어를 `ignore` 인수로 넘깁니다. 처리 권한을 인계받은 클라이언트가 즉시 값을 다시 브로드캐스트하면 모든 클라이언트가 그 값으로 맞춰집니다.
 
-## BufferWriter와 BufferReader로 직렬화하기
+## BufferWriter와 BufferReader를 이용한 직렬화 [#serialization-with-bufferwriter-and-bufferreader]
 
-전송 형식은 다음과 같습니다.
+메시지는 아래 형식으로 전송합니다.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter`는 공유 배열 풀에서 내부 배열을 빌리고, `using var`로 선언한 덕분에 메시지를 보낸 뒤 배열을 반환합니다. `Networking.SendMessage(BufferWriter, ...)`는 실제로 쓴 바이트(`writer.Span`)만 보냅니다. 수신 측의 `BufferReader`는 `ref struct`로, 호스트가 넘긴 `Span<byte>`을 복사 없이 바로 읽습니다. 데이터 형식은 [BufferReader와 BufferWriter](../api/buffer-reader-writer.md)에서 확인할 수 있습니다.
+`BufferWriter`는 데이터를 담을 배열을 공유 배열 풀에서 빌리며, `using var`로 선언하므로 전송이 끝나면 배열을 풀에 돌려줍니다. `Networking.SendMessage(BufferWriter, ...)`는 배열 전체에서 실제로 기록한 바이트(`writer.Span`)만 보냅니다. 수신 측에서는 `BufferReader`가 `ref struct`이므로 호스트가 건넨 `Span<byte>`에서 데이터를 복사 없이 바로 읽습니다. 데이터의 전송 형식은 [BufferReader와 BufferWriter](../api/buffer-reader-writer.md)에 나와 있습니다.
 
-태그 바이트가 있으면 기존 파서를 그대로 두고 프로토콜을 확장할 수 있습니다. 새 메시지에 `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` 같은 태그를 정의하면 기존 핸들러는 모르는 태그를 무시합니다.
+핸들러는 인식하지 못하는 태그를 무시하므로, 태그 바이트에 `MSG_RESET = 2`, `MSG_SNAPSHOT = 3`처럼 새 메시지의 값을 정의하면 기존 파서를 유지하면서 프로토콜을 확장할 수 있습니다.
 
-## SendType 선택
+## SendType 선택 [#sendtype-choice]
 
-버튼 클릭은 하나씩 발생하는 이벤트입니다. 모든 클라이언트가 모든 갱신을 순서대로 받도록 `SendType.Reliable`을 사용합니다. 매 프레임의 위치처럼 연속해서 들어오는 값에는 `SendType.Unreliable`이나 `SendType.UnreliableSequenced`를 사용하세요.
+버튼 클릭은 각각의 입력이 별도 이벤트이므로 모든 클라이언트가 모든 갱신을 순서대로 받도록 `SendType.Reliable`을 사용합니다. 매 프레임의 위치처럼 값이 계속 들어오는 경우에는 `SendType.Unreliable`이나 `SendType.UnreliableSequenced`를 사용합니다.
 
-## 권한 모델
+## 권한 모델 [#permission-model]
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId`, `LocalPlayer.PlayerObject`는 접근 검사를 거치지 않으며 월드와 프롭 모두에 바인딩됩니다. 송신량은 VM별로 제한됩니다. 한도와 전송 유형, 수신 대상을 지정하는 방법은 [네트워킹](../networking.md)에서 확인하세요.
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId`, `LocalPlayer.PlayerObject`는 월드와 프롭에 모두 바인딩되며 접근 검사를 거치지 않습니다. VM별 전송량 한도와 전송 유형, 수신 대상을 지정하는 방법은 [네트워킹](../networking.md)에 나와 있습니다.
 
-## 기능 확장하기
+## 기능 확장 [#extending-it]
 
-플레이어마다 카운터를 따로 두면 처리 권한을 한 명에게 맡길 필요가 없습니다. `Dictionary<short, int>`로 바꾸고 키로 `Player.GetNetworkId()`를 쓰세요. 각 플레이어가 자기 값을 브로드캐스트하게 하세요.
+플레이어별 카운터에는 별도의 처리 권한이 필요하지 않습니다. `Dictionary<short, int>`에 `Player.GetNetworkId()`를 키로 사용해 값을 저장하고, 각 플레이어가 자신의 카운터 값을 브로드캐스트하도록 구성합니다.
 
-이 스크립트는 누군가 들어올 때 모두에게 값을 브로드캐스트합니다. 정수 하나를 보낼 때는 부담이 적습니다. 상태 데이터가 크다면 처리 권한을 가진 플레이어가 `MSG_COUNT`를 `new short[] { player.GetNetworkId() }`에만 보내도록 `OnPlayerJoined(Player player)`를 수정하세요. 이 시점에 새로 들어온 플레이어의 월드가 아직 로드 중일 수 있습니다. 더 확실하게 값을 받으려면 새로 들어온 플레이어가 자기 쪽 `Start`에서 값을 요청하게 하세요.
+플레이어가 들어올 때마다 모두에게 브로드캐스트해도 전송하는 값이 정수 하나라면 부담이 작습니다. 상태 데이터가 크다면 처리 권한을 가진 플레이어가 `MSG_COUNT`를 `new short[] { player.GetNetworkId() }`에만 보내도록 `OnPlayerJoined(Player player)`를 수정합니다. 이벤트가 발생할 때 새로 들어온 플레이어의 클라이언트에서는 월드를 아직 로드하고 있을 수 있으므로, 값을 더 확실하게 받으려면 해당 클라이언트의 `Start`에서 값을 요청하도록 합니다.
 
-플레이어가 버튼을 빠르게 연달아 누른다면 `Time.time`으로 디바운스를 적용해 여러 클릭을 묶어 전송 횟수를 줄이세요. 결과를 미리 반영하는 UI를 만들려면 다른 클라이언트도 클릭을 처리 권한을 가진 플레이어에게 요청할 수 있게 하세요. 그 플레이어가 요청을 적용한 뒤 결과를 브로드캐스트합니다.
+버튼 입력이 빠르게 이어진다면 `Time.time`을 기준으로 디바운스를 적용해 연속 클릭을 묶고 메시지 수를 줄입니다. UI에 결과를 미리 반영하려면 다른 클라이언트에서 처리 권한을 가진 플레이어에게 클릭 요청을 보낼 수 있게 구성합니다. 요청을 받은 플레이어는 클릭을 반영한 뒤 결과를 브로드캐스트합니다.
 
-[이벤트](../events.md)에서 `OnPlayerJoined`와 `OnPlayerLeft`, `Networking.OnReceiveMessage` 델리게이트를 다룹니다. 처리 권한을 정하는 방식은 [네트워킹](../networking.md)에서 자세히 설명합니다.
+[이벤트](../events.md)에는 `OnPlayerJoined`, `OnPlayerLeft`와 `Networking.OnReceiveMessage` 델리게이트가 정리되어 있으며, 처리 권한을 정하는 방식은 [네트워킹](../networking.md)에서 자세히 다룹니다.

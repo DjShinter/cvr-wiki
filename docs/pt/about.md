@@ -1,30 +1,30 @@
 ---
 title: Sobre a cvr.wiki
-description: O que é este site, quem o mantém e qual é nosso compromisso com a equipe do ChilloutVR.
+description: Apresentação da cvr.wiki, de quem mantém o site e do compromisso com a equipe do ChilloutVR.
 gameContent: false
 sourceHash: "d2becba7ddcd"
 ---
 
-cvr.wiki é um guia de ChilloutVR feito por fãs, escrito em linguagem direta para quem está começando a jogar ou a criar conteúdo. O guia é independente. A documentação oficial sempre tem prioridade.
+A cvr.wiki é um guia não oficial de ChilloutVR, escrito por fãs em linguagem simples para quem está começando a jogar ou a criar conteúdo. A documentação oficial tem sempre prioridade.
 
-## Este guia é independente
+## Guia não oficial [#this-site-is-unofficial]
 
-O site não é criado, endossado, patrocinado nem administrado pela equipe do ChilloutVR ou pela publicadora do jogo. Também não usa seus logotipos nem suas artes. ChilloutVR e os nomes relacionados pertencem a seus proprietários e aparecem aqui apenas para identificar o assunto do guia.
+A equipe do ChilloutVR e a publicadora do jogo não produzem, endossam, patrocinam nem administram a cvr.wiki, que também não usa logotipos nem materiais gráficos dessas organizações. O nome ChilloutVR e os nomes relacionados pertencem aos respectivos titulares e aparecem aqui apenas para identificar o assunto do guia.
 
-A [documentação oficial](https://docs.chilloutvr.net/) é sempre a referência principal. Se houver divergências entre a wiki e a documentação oficial, siga a documentação oficial.
+A [documentação oficial](https://docs.chilloutvr.net/) é sempre a referência. Em caso de divergência entre ela e a wiki, siga a orientação oficial.
 
-## Nosso compromisso com a equipe do ChilloutVR
+## Compromisso com a equipe do ChilloutVR [#our-pledge-to-the-chilloutvr-team]
 
-Se a equipe do ChilloutVR pedir, entregaremos de graça o domínio cvr.wiki e tudo o que está escrito aqui, ou tiraremos o site do ar, conforme a equipe preferir. Também faremos as alterações que ela solicitar.
+Se a equipe do ChilloutVR solicitar, transferiremos gratuitamente o domínio cvr.wiki e todo o conteúdo escrito do site ou retiraremos o site do ar, conforme a equipe preferir. Também faremos as alterações solicitadas pela equipe.
 
-## O que publicamos aqui
+## Escopo do guia [#what-we-write-and-what-we-dont]
 
-Partimos da documentação oficial, acrescentamos o que a comunidade descobriu na prática e apontamos para as páginas oficiais sempre que elas tratam do assunto. Se a comunidade ou a equipe do ChilloutVR apontar algum erro aqui, corrigimos assim que recebermos o aviso. Cada página informa a última vez em que foi conferida com o jogo.
+A documentação oficial serve de base para o guia, que incorpora o que a comunidade descobriu na prática e indica as páginas oficiais sempre que elas tratam do mesmo assunto. Corrigimos os erros assim que a comunidade ou a equipe do ChilloutVR os aponta. Cada página indica quando o conteúdo foi conferido pela última vez no jogo.
 
-Não hospedamos arquivos do jogo nem os arquivos de instalação do CCK e não publicamos nada que permita contornar as regras do jogo.
+Não hospedamos arquivos do jogo nem oferecemos o download do CCK, e não publicamos material que permita contornar as regras do jogo.
 
-## Como contribuir
+## Contribuições [#contributing]
 
-As páginas da cvr.wiki ficam em um repositório público, [DjShinter/cvr-wiki no GitHub](https://github.com/DjShinter/cvr-wiki), onde você pode contribuir. Abra uma issue para apontar um erro ou sugerir um assunto que falta, ou envie um pull request com a correção ou um guia novo. O arquivo CONTRIBUTING.md do repositório explica o formato das páginas e as regras de escrita. O inglês é o idioma de origem. Faça as alterações na página em inglês, e as traduções serão atualizadas a partir dela.
+As páginas ficam no repositório público [DjShinter/cvr-wiki no GitHub](https://github.com/DjShinter/cvr-wiki), que está aberto a contribuições. Para apontar um erro ou sugerir um assunto que ainda não foi abordado, abra uma issue. Para enviar uma correção ou um novo guia, abra um pull request. O arquivo CONTRIBUTING.md explica o formato das páginas e as regras de redação. Como o inglês é o idioma de origem, faça a alteração na página em inglês para que as traduções sejam atualizadas a partir dela.
 
-Se você preferir não usar o GitHub, mande um e-mail para quem mantém o site em [shin@cvr.wiki](mailto:shin@cvr.wiki). Se a correção for para a documentação oficial, você pode enviá-la ao [repositório da documentação oficial no GitHub](https://github.com/ChilloutVR-Team/docs), que também aceita contribuições.
+Para contribuir sem usar o GitHub, escreva para quem mantém o site no endereço [shin@cvr.wiki](mailto:shin@cvr.wiki). Para propor uma correção à documentação oficial, use o [repositório da documentação oficial no GitHub](https://github.com/ChilloutVR-Team/docs), que também recebe contribuições.

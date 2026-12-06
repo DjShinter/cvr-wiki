@@ -1,11 +1,11 @@
 ---
-title: "GameObject pois käytöstä koti-instanssissa"
-description: "Poista GameObject käytöstä, kun pelaaja on koti-instanssissaan."
+title: "GameObjectin poistaminen käytöstä koti-instanssissa"
+description: "Skripti poistaa GameObjectin käytöstä, kun nykyinen instanssi on pelaajan koti-instanssi."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Tämä skripti poistaa GameObjectin käytöstä, kun olet koti-instanssissasi. Sido objekti komponentin Bound Objects -kentässä nimellä `TargetGameObject`. Skripti poistaa objektin käytöstä käynnistyessään, jos `InstancesAPI.IsHomeInstance` on tosi.
+Skripti poistaa GameObjectin käytöstä pelaajan koti-instanssissa. Lisää objekti komponentin Bound Objects -kenttään nimellä `TargetGameObject`, niin skripti poistaa objektin käytöstä käynnistyessään, jos `InstancesAPI.IsHomeInstance` on tosi.
 
 ```lua
 

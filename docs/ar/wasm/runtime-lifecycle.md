@@ -1,26 +1,26 @@
 ---
-title: دورة الحياة في وقت التشغيل
-description: كيف يبدأ نص WASM البرمجي في CVR من الوحدة المرتبطة بمكوّن WasmVMAnchor، وكيف يتلقّى الأحداث من المضيف حتى إنهاء التشغيل.
+title: دورة حياة النص البرمجي
+description: مراحل تشغيل نص WASM في ChilloutVR، من تحميل الوحدة المرتبطة بمكوّن WasmVMAnchor وتمرير أحداث المضيف إليها إلى إنهاء التشغيل.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-تبدأ دورة حياة النص البرمجي من مكوّن `WasmVMAnchor` على جذر المحتوى، فهو يحمل أصل `WasmModuleAsset` المصرّف. عند تحميل المحتوى، تضيف CVR مكوّن `WasmVM`، وتحمّل الوحدة أو تصرّفها، ثم تنشئ مثيلًا منها باستخدام رابط العوالم أو رابط العناصر القابلة للاستدعاء. بعدها تستدعي `scripting_create_instance` و`scripting_deserialize_instance` لكل مكوّن تشغيل. ومن تلك اللحظة، يمرّر المضيف أحداث Unity والفيزياء واللعبة إلى النص البرمجي عبر الدوال المصدّرة `scripting_call_*`.
+تبدأ دورة حياة النص البرمجي عند مكوّن `WasmVMAnchor` على جذر المحتوى، حيث يوجد أصل الوحدة المصرّفة `WasmModuleAsset`. وعند تحميل المحتوى، تضيف لعبة ChilloutVR مكوّن `WasmVM`، وتحمّل الوحدة أو تصرّفها، ثم تنشئ مثيلًا منها باستخدام أداة ربط العوالم أو أداة ربط العناصر القابلة للاستدعاء. وبعد أن تستدعي اللعبة `scripting_create_instance` و`scripting_deserialize_instance` لكل مكوّن تشغيل، يتولّى المضيف تمرير أحداث Unity والفيزياء واللعبة إلى النص البرمجي باستدعاء الدوال المصدّرة `scripting_call_*`.
 
-## المراحل
+## مراحل دورة الحياة [#stages]
 
-1. أثناء البناء، تصرّف [عملية البناء](build-pipeline.md) شيفرة C# إلى `Assets/WasmModule.wasm`، وتستبدل كل مكوّن `WasmBehaviour` بمكوّن `WasmRuntimeBehaviour`، وتملأ حقول `WasmVMAnchor` (`behaviourInfos` و`moduleAsset` و`definedGameEvents` و`bindingVersion`).
-2. عند تحميل المحتوى، يربط `WasmScriptingBridge` مسارَين للتهيئة. تمرّ العناصر القابلة للاستدعاء والشخصيات الافتراضية بمهمّة تحميل المحتوى (`SetupWasmOnGameObject`)، التي تستدعي `WasmVM.Setup` باستخدام `WasmManager.PropLinker`. أمّا في العالم، فتعمل `SetupWasmInScene` بعد حدث تحميل المشهد، وتستخدم `WasmManager.WorldLinker` لإعداد كل مكوّنات `WasmRuntimeBehaviour` التي جُمعت أثناء تصفية العالم.
-3. عند إعداد الآلة الافتراضية، تُحمّل الوحدة ويُنشأ كائن Store ومثيل للوحدة. ثم تُستدعى دوال التهيئة المصدّرة، ويُنشأ كل مكوّن تشغيل وتُستعاد بياناته المحفوظة بالتسلسل.
-4. عند إرسال الأحداث، تصل الاستدعاءات الراجعة من Unity على `WasmVM` و`WasmRuntimeBehaviour` وأحداث لعبة CVR إلى الدوال المقابلة في البيئة الضيفة.
-5. عند إنهاء التشغيل، تحرّر `WasmVM.OnDestroy` موارد Store وModule. وعند الخروج من اللعبة، تحرّر `WasmManager.OnDestroy` موارد الرابطين وEngine وConfig.
+1. تُصرَّف شيفرة C# خلال [عملية البناء](build-pipeline.md) لإنتاج `Assets/WasmModule.wasm`، ويُزال كل مكوّن `WasmBehaviour` ليحلّ محلّه مكوّن `WasmRuntimeBehaviour`، وتُملأ حقول `WasmVMAnchor` (`behaviourInfos` و`moduleAsset` و`definedGameEvents` و`bindingVersion`).
+2. يربط `WasmScriptingBridge` تهيئة WASM بمسارين لتحميل المحتوى. فالعناصر القابلة للاستدعاء والأفاتارات تمرّ بمهمّة تحميل المحتوى (`SetupWasmOnGameObject`) التي تستدعي `WasmVM.Setup` باستخدام أداة الربط `WasmManager.PropLinker`. أمّا في العوالم، فتعمل `SetupWasmInScene` بعد حدث تحميل المشهد، وتستخدم أداة الربط `WasmManager.WorldLinker` لإعداد مكوّنات `WasmRuntimeBehaviour` التي جُمعت أثناء تصفية العالم.
+3. يبدأ إعداد الآلة الافتراضية بتحميل الوحدة وإنشاء كائن Store ومثيل من الوحدة، ثم تُستدعى دوال التهيئة المصدّرة، ويُنشأ كل مكوّن تشغيل وتُستعاد بياناته المتسلسلة.
+4. تنتقل الأحداث إلى البيئة الضيفة باستدعاءات Unity الراجعة على `WasmVM` و`WasmRuntimeBehaviour`، وكذلك عند إرسال أحداث اللعبة.
+5. ينتهي التشغيل بتحرير موارد Store وModule في `WasmVM.OnDestroy`، وعند الخروج من اللعبة تحرّر `WasmManager.OnDestroy` موارد أداتَي الربط وEngine وConfig.
 
-إذا تأخّرت معالجة العالم وكانت `FilteredInCVRWorldAwake` تساوي false، يتخطّى الوسيط الإعداد بالكامل ويسجّل الرسالة "World processing was done late, WASM will not be available for this world."
+إذا تأخّرت معالجة العالم، أي إذا كانت قيمة `FilteredInCVRWorldAwake` تساوي false، فإنّ وسيط الربط يسجّل الرسالة «World processing was done late, WASM will not be available for this world.» ويتجاوز الإعداد بالكامل.
 
-## إعداد كل آلة افتراضية
+## إعداد كل آلة افتراضية [#setup-per-vm]
 
-إليك نسخة مختصرة من `WasmVM.Setup` في `WasmVM`.
+تتولّى الدالة `WasmVM.Setup` إعداد مكوّن `WasmVM`، كما يبيّن هذا المقتطف المختصر منها.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-بالنسبة إلى العناصر القابلة للاستدعاء والشخصيات الافتراضية، يجري تحميل الوحدة وإضافة التنفيذات الصورية في مهمة تعمل على خيط تحميل المحتوى. ويجري إنشاء المثيل وكل استدعاء للبيئة الضيفة على خيط التنفيذ الرئيسي. يُسجَّل أي استثناء يقع أثناء الإعداد وتُضبط علامة `IsCrashed` على الآلة الافتراضية.
+في حالة العناصر القابلة للاستدعاء والأفاتارات، تتولّى مهمّة تعمل في الخلفية ضمن محمّل المحتوى تحميل الوحدة وإضافة التنفيذات الصورية، بينما يجري إنشاء المثيل وتنفيذ جميع الاستدعاءات إلى البيئة الضيفة على خيط التنفيذ الرئيسي. وإذا وقع استثناء أثناء الإعداد، يُسجَّل وتُضبط على الآلة الافتراضية حالة التعطّل `IsCrashed`.
 
-### المخزن المؤقّت للوحدات
+### التخزين المؤقّت للوحدات [#module-cache]
 
-تحسب `LoadCachedWasmModule` قيمة تجزئة لبايتات الوحدة باستخدام FNV-1a، ثم تبحث عن وحدة محفوظة بالتسلسل في مسار المخزن المؤقّت للمحتوى. إذا وجدتها، تحمّلها باستخدام `Module.DeserializeFile`، أو تقرؤها من مصفوفة بايتات باستخدام `Module.Deserialize` إذا كان العميل يعمل عبر Wine أو Proton. إذا لم تجدها، تصرّفها باستخدام `Module.FromBytes` وتكتب ناتج `module.Serialize()` في المخزن المؤقّت. وإذا تعذّرت قراءة المخزن، تلجأ إلى التصريف.
+تحسب `LoadCachedWasmModule` قيمة تجزئة لبايتات الوحدة بخوارزمية FNV-1a لتبحث عن النسخة المتسلسلة من الوحدة في مسار التخزين المؤقّت للمحتوى. فإن وجدتها حمّلتها باستخدام `Module.DeserializeFile`، أو حمّلتها من مصفوفة بايتات باستخدام `Module.Deserialize` إذا كان العميل يعمل عبر Wine أو Proton. وإن غابت النسخة المتسلسلة، تصرّف الدالة الوحدة باستخدام `Module.FromBytes` وتكتب ناتج `module.Serialize()` في المخزن المؤقّت، وتلجأ إلى التصريف أيضًا إذا تعذّرت القراءة من المخزن.
 
-### إضافة التنفيذات الصورية
+### إضافة التنفيذات الصورية [#stub-filling]
 
-تمرّ `FillNonLinkedWithEmptyStubs` على الدوال التي تستوردها الوحدة وتضيف تنفيذًا صوريًا لكل استيراد لا يعرّفه الرابط. يصفّر هذا التنفيذ خانات النتيجة. بذلك يمكن تحميل وحدة لعنصر قابل للاستدعاء حتى إذا استوردت دالة مخصّصة للعوالم فقط، ويمكن أيضًا تشغيل وحدة مبنية بإصدار أحدث من CCK على عميل أقدم.
+تفحص `FillNonLinkedWithEmptyStubs` الدوال التي تستوردها الوحدة، وتضيف لكل استيراد لا تعرّفه أداة الربط تنفيذًا صوريًا يصفّر الخانات المخصّصة للنتيجة. وبذلك تُحمَّل وحدة العنصر القابل للاستدعاء حتى لو استوردت دالة لا تتوفّر إلا في العوالم، ويمكن كذلك تشغيل وحدة بُنيت بإصدار أحدث من CCK على نسخة أقدم من العميل.
 
-## إنشاء مثيل لكل مكوّن تشغيل
+## إنشاء مثيل لكل مكوّن تشغيل [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,19 +64,19 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-تمثّل `behaviourId` فهرس صنف مكوّن التشغيل في البنية. ترتّب `WasmBuildProcessor` الأصناف حسب قيمة تجزئة أسمائها باستخدام FNV-1a وترقّمها بدءًا من 0، ثم تستخدم البيئة الضيفة المعرّف لإنشاء مثيل من الصنف الفرعي المناسب. إذا حدث توقّف قسري لتنفيذ WASM أثناء أيّ من الاستدعاءين، يُسجَّل السطر "WasmVM threw a trap exception"، وتُضبط علامة `IsCrashed` ويُعطَّل مكوّن `WasmVM`.
+تحدّد قيمة `behaviourId` ترتيب صنف مكوّن التشغيل ضمن الأصناف الناتجة عن البناء. فمعالج البناء `WasmBuildProcessor` يرتّب الأصناف بحسب تجزئة أسمائها بخوارزمية FNV-1a، ويرقّمها بدءًا من 0 كي تستخدم البيئة الضيفة المعرّف لإنشاء مثيل من الصنف الفرعي المناسب. وإذا توقّف تنفيذ WASM قسرًا في أحد الاستدعاءين، تُسجَّل رسالة «WasmVM threw a trap exception»، وتُضبط حالة التعطّل `IsCrashed`، ويُعطَّل مكوّن `WasmVM`.
 
-تمرّ مكوّنات التشغيل التي تضيفها في وقت التشغيل باستخدام `WasmUtils.AddWasmBehaviour` عبر مسار آخر يستدعي `WasmRuntimeBehaviour.LateInitialize`.
+تُهيَّأ مكوّنات التشغيل المضافة في وقت التشغيل باستخدام `WasmUtils.AddWasmBehaviour` عبر مسار آخر يمرّ بالدالة `WasmRuntimeBehaviour.LateInitialize`.
 
-## جدول الدوال المصدّرة للأحداث
+## جدول الدوال المصدّرة للأحداث [#event-export-table]
 
-تبحث `WasmVM.InitializeEvents` عن الدوال التالية التي تصدّرها البيئة الضيفة مرةً واحدةً وتحتفظ بمراجعها لإعادة استخدامها.
+تبحث `WasmVM.InitializeEvents` مرّة واحدة عن الدوال التالية التي تصدّرها البيئة الضيفة، ثم تحتفظ بمراجعها لإعادة استخدامها عند إرسال الأحداث.
 
-### دورة حياة Unity
+### دورة حياة Unity [#unity-lifecycle]
 
-تمرّ الأحداث التي تُرسل إلى كل مكوّن تشغيل على حدة، مثل `Awake` و`Start` و`OnEnable` و`OnDisable` و`OnDestroy` وأحداث التصيير والفأرة، عبر دالة مصدّرة واحدة هي `scripting_call_event(handle, scriptEventId)`. وتأتي قيمة `scriptEventId` من التعداد `WasmScripting.Enums.ScriptEvent`.
+تُرسَل بعض الأحداث إلى كل مكوّن تشغيل على حدة، ومنها `Awake` و`Start` و`OnEnable` و`OnDisable` و`OnDestroy` وأحداث التصيير والفأرة. وتمرّ هذه الأحداث كلّها عبر دالة مصدّرة واحدة، هي `scripting_call_event(handle, scriptEventId)`، ويُمرَّر إليها معرّف الحدث `scriptEventId` بقيمة من التعداد `WasmScripting.Enums.ScriptEvent`.
 
-أمّا أحداث التحديث، فيصل كل استدعاء منها إلى جميع مكوّنات التشغيل النشطة.
+أمّا في أحداث التحديث، فيمرّر استدعاء واحد الحدث إلى جميع مكوّنات التشغيل النشطة.
 
 | الدالة المصدّرة من البيئة الضيفة | موضع الاستدعاء |
 | --- | --- |
@@ -87,9 +87,9 @@ _deserializeInstance(handle, state);
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-يشير `behavioursPtr` هنا إلى مصفوفة `long[count]` تضمّ مراجع مكوّنات التشغيل. يخصّص المضيف هذه المصفوفة في ذاكرة البيئة الضيفة عند كل استدعاء.
+يشير `behavioursPtr` إلى مصفوفة `long[count]` تضمّ مراجع مكوّنات التشغيل، ويخصّصها المضيف في ذاكرة البيئة الضيفة لكل استدعاء.
 
-### الفيزياء
+### الفيزياء [#physics]
 
 | الدالة المصدّرة من البيئة الضيفة | الحدث المقابل |
 | --- | --- |
@@ -100,11 +100,11 @@ _deserializeInstance(handle, state);
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-تأتي قيمة `colliderTypeId` من `TypeMap` حتى تتمكّن البيئة الضيفة من تغليف نوع Collider الفعلي.
+تُستمدّ قيمة `colliderTypeId` من `TypeMap` ليتسنّى للبيئة الضيفة استخدام النوع المغلّف المطابق للنوع الفعلي لمكوّن Collider.
 
-### أحداث النصوص البرمجية
+### أحداث النصوص البرمجية [#script-events]
 
-تستخدم أحداث UnityEvents التي أُعيد توصيلها، وكذلك `TriggerScriptEvent`، الدوال التالية.
+تُستدعى الدوال التالية عند إطلاق UnityEvents بعد إعادة توصيلها، وكذلك عند استخدام `TriggerScriptEvent`.
 
 | الدالة المصدّرة من البيئة الضيفة | الوسيط |
 | --- | --- |
@@ -116,7 +116,7 @@ _deserializeInstance(handle, state);
 | `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | كائن مغلّف |
 | `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | اشتراكات الأحداث لدى المضيف |
 
-### أحداث اللعبة
+### أحداث اللعبة [#game-events]
 
 | الدالة المصدّرة من البيئة الضيفة | الحدث أو الغرض |
 | --- | --- |
@@ -131,22 +131,22 @@ _deserializeInstance(handle, state);
 | `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | للآلات الافتراضية الخاصة بالعوالم فقط |
 | `CVR_Input_GetInputPointer() -> i32` | تُقرأ عند التهيئة مرة واحدة لمعرفة موضع كتابة المضيف لبنية `CVRInputStruct` |
 
-لا يجري الاشتراك في حدث من أحداث اللعبة إلا إذا عرّفه أحد مكوّنات التشغيل في الوحدة (`WasmVMAnchor.definedGameEvents`). تجد القائمة الكاملة للأحداث المتاحة لك في صفحة [الأحداث](events.md).
+يشترك المضيف في حدث من أحداث اللعبة إذا عرّفه مكوّن تشغيل واحد على الأقل في الوحدة، بحسب `WasmVMAnchor.definedGameEvents`. وترد القائمة الكاملة للأحداث التي يمكن معالجتها في النصوص البرمجية في صفحة [الأحداث](events.md).
 
-## تسلسل كل استدعاء
+## خطوات إرسال الأحداث [#per-call-sequence]
 
-يمرّ إرسال كل حدث بأربع خطوات.
+يتّبع المضيف الخطوات الأربع نفسها كلّما أرسل حدثًا.
 
-1. ينتهي الاستدعاء مبكرًا إذا ضُبطت علامة `IsCrashed`، أو إذا لم يكن أي مكوّن تشغيل نشطًا عند إرسال حدث تحديث أو حدث من أحداث اللعبة.
-2. تُستدعى `StartEpochTimer()` لضبط `VMData.Current` وتجديد رصيد الحوسبة وتفعيل حدّ الميزانية (انظر [الحدود](limits.md#compute-budget)).
-3. تُهيّأ الوسائط وتُنقل إلى ذاكرة البيئة الضيفة، ثم تُستدعى الدالة المصدّرة.
-4. تُستدعى `StopEpochTimer()` لخصم الوقت المستغرق من الرصيد وتعليق خيط المؤقّت.
+1. يتوقّف المضيف قبل إرسال الحدث إذا كانت حالة التعطّل `IsCrashed` مضبوطة، أو إذا كان الحدث من أحداث التحديث أو اللعبة ولم يكن أيّ مكوّن تشغيل نشطًا.
+2. يستدعي المضيف `StartEpochTimer()`، فتضبط `VMData.Current` وتجدّد رصيد الحوسبة وتفعّل العمل بحدّ الميزانية (ترد التفاصيل في [الحدود](limits.md#compute-budget)).
+3. يهيّئ المضيف الوسائط وينقلها إلى ذاكرة البيئة الضيفة، ثم يستدعي الدالة المصدّرة.
+4. يستدعي المضيف `StopEpochTimer()`، فتخصم الزمن المستغرق من الرصيد وتعلّق خيط المؤقّت.
 
-في هذه البنية، لا يُلتقط `TrapException` إلا أثناء الإعداد أو إنشاء المثيل أو استعادة البيانات المحفوظة بالتسلسل. وإذا حدث توقّف قسري أثناء حدث عادي، يظهر في سجل Unity من دون ضبط علامة تعطّل الآلة الافتراضية.
+في هذه النسخة، لا يلتقط المضيف `TrapException` إلا أثناء الإعداد أو إنشاء المثيل أو استعادة البيانات المتسلسلة. أمّا إذا توقّف تنفيذ WASM قسرًا أثناء معالجة حدث عادي، فيظهر الخطأ في سجلّ Unity من دون أن تدخل الآلة الافتراضية في حالة التعطّل.
 
-## مسار الاستثناءات
+## مسار الاستثناءات [#exception-flow]
 
-يغلّف كل ربط جسم دالته بكتلة `try`/`catch` ويمرّر الاستثناءات إلى `WasmBindingUtils.RaiseException`.
+تضع كل دالة ربط شيفرتها داخل كتلة `try`/`catch` لتمرير الاستثناءات إلى `WasmBindingUtils.RaiseException` كما في المثال.
 
 ```csharp
 catch (Exception exception) {
@@ -154,15 +154,15 @@ catch (Exception exception) {
 }
 ```
 
-تسجّل `RaiseException` الاستثناء على أنه خطأ، وتبحث عن معرّف رقمي لنوعه بالمرور على الأنواع الأساسية، وتكتب الرسالة بترميز UTF-8 في ذاكرة البيئة الضيفة باستخدام `scripting_alloc`، ثم تستدعي `scripting_raise_exception(id, msgPtr, msgLen)`. في هذه البنية، لا تسجّل `BindingManager.Initialize` سوى `System.Exception` بالمعرّف 1، لذلك يتلقّى نصك البرمجي دائمًا استثناءً عامًا يحمل رسالة المضيف. إذا التقطت هذه الاستثناءات، فاستخدم نص الرسالة للتعرّف عليها.
+تسجّل `RaiseException` الاستثناء بصفته خطأ، وتبحث عن المعرّف الرقمي لنوعه عبر سلسلة الأنواع الأساسية. ثم تستخدم `scripting_alloc` لكتابة الرسالة بترميز UTF-8 في ذاكرة البيئة الضيفة وتستدعي `scripting_raise_exception(id, msgPtr, msgLen)`. وفي هذه النسخة، لا تسجّل `BindingManager.Initialize` سوى النوع `System.Exception` بالمعرّف 1، ولذلك يتلقّى النص البرمجي دائمًا استثناءً عامًا يحمل رسالة المضيف. وعند التقاط هذه الاستثناءات، يكون نصّ الرسالة هو أساس التمييز بينها، لأن النوع واحد.
 
-## إنهاء التشغيل
+## إنهاء التشغيل [#teardown]
 
-يمرّر `WasmRuntimeBehaviour` حدث `OnDestroy` إلى البيئة الضيفة إذا عرّفه مكوّن التشغيل. ثم تضبط `WasmVM.OnDestroy` علامة `Disposed`، وتلغي الاشتراكات في أحداث الإطارات واللعبة والمدخلات وأذونات العالم، وتفصل معالجات أحداث المضيف، وتمسح `VMData.Current`، وتحرّر موارد Store وModule، وتستدعي `WasmNetworkManager.UnregisterVM`. وعند الخروج من اللعبة، تحرّر `WasmManager.OnDestroy` موارد الرابطين وEngine وConfig وتوقف خيط المؤقّت.
+يمرّر `WasmRuntimeBehaviour` الحدث `OnDestroy` إلى البيئة الضيفة إذا كان مكوّن التشغيل قد عرّفه. ثم تضبط الدالة `WasmVM.OnDestroy` المؤشّر `Disposed`، وتلغي الاشتراك في أحداث الإطارات وأحداث اللعبة والمدخلات وأذونات العالم، وتفصل معالجات أحداث المضيف. وتُفرغ الدالة `VMData.Current` قبل تحرير موارد Store وModule واستدعاء `WasmNetworkManager.UnregisterVM`. وعند الخروج من اللعبة، تحرّر `WasmManager.OnDestroy` موارد أداتَي الربط وEngine وConfig، وتوقف خيط المؤقّت.
 
-عند إلغاء تحميل العالم، تعيد `WasmGlobalStateGuards.RestoreAll()` أيضًا الحالة العمومية التي غيّرتها نصوص العالم البرمجية إلى قيمها السابقة (انظر [الحدود](limits.md#guards)).
+وعند إلغاء تحميل العالم، تستعيد `WasmGlobalStateGuards.RestoreAll()` أيضًا القيم السابقة للحالة العمومية التي غيّرتها نصوص العالم البرمجية، كما توضّح صفحة [الحدود](limits.md#guards).
 
-## المصدر
+## مراجع الشيفرة [#source]
 
 | المصدر | المحتوى |
 | --- | --- |
@@ -172,6 +172,6 @@ catch (Exception exception) {
 | `WasmBindingUtils` | `RaiseException` |
 | `WasmScriptingBridge` | إعداد الربط عند تحميل المحتوى واختيار الرابط |
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تسرد صفحة [الأحداث](events.md) الأحداث المتاحة لك، وتوضّح صفحة [بنية WASM](architecture.md) كيفية ارتباط المكوّنات ببعضها، وتبيّن صفحة [الأذونات والتحكّم في الوصول](permissions.md) الاستثناءات التي قد تطرحها دوال الربط.
+تجمع صفحة [الأحداث](events.md) الأحداث المتاحة لمؤلّفي النصوص البرمجية، وتوضّح صفحة [بنية WASM](architecture.md) علاقات الربط الثابتة بين المكوّنات. وتبيّن صفحة [الأذونات والتحكّم في الوصول](permissions.md) الاستثناءات التي قد تطرحها دوال الربط.

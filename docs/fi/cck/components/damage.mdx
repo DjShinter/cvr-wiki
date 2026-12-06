@@ -1,16 +1,16 @@
 ---
 title: "Damage"
-description: "Lisää törmäyttimeen tai hiukkasjärjestelmään Combat Systemin käyttämän vahingon, jolle voit määrittää kertoimet, etäisyysvaimennuksen ja jatkuvan vahingon."
+description: "Säätää törmäyttimen tai hiukkasjärjestelmän Combat Systemissä aiheuttaman vahingon määrää, kertoimia, etäisyysvaimennusta ja jatkuvaa vahinkoa."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.Damage (Assembly-CSharp.dll)"
 sourceHash: "635423b43261"
 ---
 
-Lisää `Damage`, kun haluat kosketuksen aiheuttavan vahinkoa. Laita se laukaisutörmäyttimen tai törmäyksiä käsittelevän hiukkasjärjestelmän yhteyteen tai lisää se [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin pariksi, sillä sädetesti tarvitsee sen. Vahinkoa ottaa osuman saanut kohde, jolla on terveyttä, olipa se [Combat System](combat-system) -järjestelmän pelaaja tai [Object Health](object-health) -komponentilla varustettu objekti.
+`Damage` määrittää, kuinka paljon vahinkoa kosketus aiheuttaa. Lisää se laukaisutörmäyttimen tai törmäyksiä käsittelevän hiukkasjärjestelmän yhteyteen tai [CVR Damage Raycaster](cvr-damage-raycaster) -komponentin pariksi, sillä jälkimmäinen tarvitsee sitä toimiakseen. Osuma vahingoittaa kohteita, joiden terveyttä peli seuraa, kuten [Combat System](combat-system) -järjestelmän pelaajia ja [Object Health](object-health) -komponenttia käyttäviä objekteja.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Lisää `Damage`, kun haluat kosketuksen aiheuttavan vahinkoa. Laita se laukaisu
 | `falloffCurve` | `AnimationCurve` | lineaarinen, arvosta 1 arvoon 0 | Kerroin luetaan käyrältä kohdasta `distance / falloffDistance`. |
 | `falloffEffectDamageOverTime` | `bool` | `false` | Vaimennus koskee myös jatkuvaa vahinkoa. |
 
-### Vahinkotyypit
+### Vahinkotyypit [#damage-types]
 
 | Arvo | Vaikutus |
 | --- | --- |
@@ -36,9 +36,9 @@ Lisää `Damage`, kun haluat kosketuksen aiheuttavan vahinkoa. Laita se laukaisu
 | `Armor` (2) | Vain panssariin. |
 | `Health` (3) | Vain terveyteen. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-`Damage` määrittää vahingon asetukset. Vahingon käsittelee vastaanottajan `Health`-komponentti eli Combat System tai Object Health. Se etsii `Damage`-komponentin toisesta törmäyttimestä tai hiukkasjärjestelmästä metodilla `GetComponentInParent` ja laskee vahingon sen asetuksista.
+`Damage` sisältää vahingon asetukset, mutta vahingon käsittelee osuman vastaanottajan `Health`-komponentti, joko Combat System tai Object Health. Se aloittaa `Damage`-komponentin haun osuman aiheuttaneen törmäyttimen tai hiukkasjärjestelmän GameObjectista ja etsii sitten tarvittaessa ylempää hierarkiasta metodilla `GetComponentInParent`. Löydetyn komponentin asetukset määräävät vastaanottajalle aiheutuvan vahingon.
 
 | Tapahtuma | Vaikutus |
 | --- | --- |
@@ -46,10 +46,10 @@ Lisää `Damage`, kun haluat kosketuksen aiheuttavan vahinkoa. Laita se laukaisu
 | Kosketus laukaisutörmäyttimeen jatkuu | Kun `damageOverTimeContact` on käytössä, aiheuttaa joka ruudulla vahingon `damageOverTimeAmount * deltaTime`. |
 | Hiukkanen törmää | Vastaanottajaan osuvat hiukkaset aiheuttavat vahinkoa törmäyskohdassa. |
 
-Vaimennusta varten etäisyys mitataan vahingon lähteestä vastaanottajaan ja rajataan enintään arvoon `falloffDistance`. Kun vastaanottaja on Combat System, mittauksessa käytetään paikallisen pelaajan sijaintia.
+Etäisyysvaimennus perustuu vahingon lähteen ja vastaanottajan väliseen etäisyyteen, jonka ylärajana käytetään arvoa `falloffDistance`. Combat Systemissä etäisyys mitataan paikallisen pelaajan sijaintiin.
 
-Kaatunut kohde ei ota vahinkoa. Combat Systemissä oman joukkueen pelaajien vahinko ohitetaan, ellei omien vahingoittamista ole sallittu.
+Kaatunut kohde ei kärsi vahinkoa. Combat Systemissä oman joukkueen pelaajat voivat vahingoittaa toisiaan vain, jos omien vahingoittaminen on sallittu.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Kun haluat ampua ammuksia, joissa on tämä komponentti, käytä yleensä [Gun Controller](gun-controller) -komponenttia. Luokat ovat `ABI.CCK.Components.Damage` ja `ABI.CCK.Scripts.Health` tiedostossa `Assembly-CSharp.dll`.
+Tätä komponenttia käyttävät ammukset laukaistaan yleensä [Gun Controller](gun-controller) -komponentilla. Luokat `ABI.CCK.Components.Damage` ja `ABI.CCK.Scripts.Health` ovat kokoonpanossa `Assembly-CSharp.dll`.

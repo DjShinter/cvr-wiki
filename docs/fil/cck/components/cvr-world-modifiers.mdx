@@ -1,39 +1,39 @@
 ---
 title: "CVR World Modifiers"
-description: "Lumang component para sa mga modifier ng world na nasa CCK pa para sa mga lumang scene. Nakatago ito sa Add Component menu at hindi ito nilo-load ng laro."
+description: "Lumang component para sa mga override ng world na kasama pa sa CCK para sa mga lumang scene, nakatago sa Add Component menu at hindi nilo-load ng laro."
 tags: [cck, components, world, legacy]
 source: "ABI.CCK.Components.CVRWorldModifiers (Assembly-CSharp.dll)"
 sourceHash: "9e7b6331c854"
 ---
 
-Ang CVR World Modifiers ay lumang component para sa mga override sa layo ng abot ng boses, galaw at pahintulot sa isang world. Kasama pa rin ang class sa CCK para ma-deserialize ang mga lumang scene. Nakatago ito sa Add Component menu at wala itong katumbas na component sa runtime ng laro. Itakda sa [CVR World](cvr-world) ang mga katumbas na opsyon.
+Ginagamit noon ang CVR World Modifiers para i-override ang abot ng boses, mga setting ng paggalaw at mga pahintulot sa world. Kasama pa rin sa CCK ang class upang ma-deserialize ang mga lumang scene, bagaman nakatago na ito sa Add Component menu at wala itong katumbas sa runtime ng laro. Sa [CVR World](cvr-world) itakda ang mga katumbas na opsyon.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Hindi pinapayagan" variant="caution" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `voiceCommsMinDistance` | `float` | `1.5` | Distansya kung saan nagsisimulang humina ang boses. Mula 1 hanggang 5 ang range. |
-| `voiceCommsMaxDistance` | `float` | `10` | Distansya kung saan nagtatapos ang paghina ng boses. Mula 3 hanggang 50 ang range. |
-| `baseMovementSpeed` | `float` | `2` | Batayang bilis ng paglakad. |
-| `jumpHeight` | `float` | `1` | Taas ng talon. |
+| `voiceCommsMinDistance` | `float` | `1.5` | Distansya kung saan nagsisimulang humina ang boses, mula 1 hanggang 5. |
+| `voiceCommsMaxDistance` | `float` | `10` | Distansya kung saan nagtatapos ang paghina ng boses, mula 3 hanggang 50. |
+| `baseMovementSpeed` | `float` | `2` | Batayang bilis sa paglalakad. |
+| `jumpHeight` | `float` | `1` | Taas na naaabot sa pagtalon. |
 | `disableJumping` | `bool` | `false` | Dini-disable ang pagtalon. |
-| `disableFlight` | `bool` | `false` | Dini-disable ang paglipad. |
-| `disableTeleportRequests` | `bool` | `false` | Dini-disable ang mga request na mag-teleport. |
+| `disableFlight` | `bool` | `false` | Dini-disable ang flight. |
+| `disableTeleportRequests` | `bool` | `false` | Dini-disable ang mga kahilingang mag-teleport. |
 | `disableProps` | `bool` | `false` | Dini-disable ang mga prop. |
-| `newtonEnabled` | `bool` | `false` | Header na "Newton Runtime". |
-| `autoRegisterFlavors` | `bool` | `false` | Header na "Newton Runtime". |
-| `useGameObjectRegistry` | `bool` | `false` | Header na "Newton Runtime". |
+| `newtonEnabled` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
+| `autoRegisterFlavors` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
+| `useGameObjectRegistry` | `bool` | `false` | Nasa ilalim ng header na "Newton Runtime". |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-May `[AddComponentMenu("")]` ang class, kaya hindi mo ito maidadagdag mula sa menu sa mga kasalukuyang bersiyon ng CCK. Walang `CVRWorldModifiers` sa mga file ng laro at wala rin itong rule sa content filter, kaya walang epekto sa laro ang mga value na ito.
+Dahil may `[AddComponentMenu("")]` ang class, hindi na ito maidaragdag mula sa menu sa mga kasalukuyang bersiyon ng CCK. Wala sa mga file ng laro ang `CVRWorldModifiers` at walang rule para rito sa content filter, kaya walang value mula sa component na nailalapat sa laro.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR World](cvr-world), [Gravity Zone](gravity-zone) at [Fluid Volume](fluid-volume).
+Tingnan din ang [CVR World](cvr-world), [Gravity Zone](gravity-zone) at [Fluid Volume](fluid-volume).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRWorldModifiers` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRWorldModifiers` sa `Assembly-CSharp.dll`.

@@ -1,56 +1,56 @@
 ---
 title: "CVR Translatable"
-description: "Byter text, TextMeshPro-text, ljudklipp eller GameObject efter spelarens språk, men stoppas av innehållsfiltret i det aktuella spelet."
+description: "Väljer text, TextMeshPro-text, ljudklipp eller GameObject efter spelarens spelspråk, men filtreras bort i den aktuella spelbuilden."
 source: "ABI.CCK.Components.CVRTranslatable (Assembly-CSharp.dll)"
 sourceHash: "b133a6c6b4cb"
 ---
 
-CVR Translatable håller olika språkversioner av en text, en TextMeshPro-text, ett ljudklipp eller ett GameObject och väljer den version som motsvarar spelarens spelspråk. Spelet saknar en regel för komponenten i innehållsfiltret och tar därför bort den när innehåll läses in.
+CVR Translatable samlar språkversioner av en text, en TextMeshPro-text, ett ljudklipp eller ett GameObject och väljer den version som motsvarar spelarens spelspråk. Komponenten går inte att använda i den aktuella spelbuilden eftersom innehållsfiltret saknar en regel för den och därför tar bort den vid inläsning.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Inte tillåten" variant="caution" />
 
-:::caution[Removed on load]
-`CVRTranslatable` saknar en regel i spelets innehållsfilter. Komponenter utan regel tas bort när avatarer, props och världar läses in. Komponenten finns kvar i CCK-menyn och saknar markeringen `Deprecated`, men har ingen effekt i det aktuella bygget av spelet.
+:::caution[Borttagning vid inläsning]
+Eftersom `CVRTranslatable` saknar en regel i innehållsfiltret tas komponenten bort när avatarer, props och världar läses in, precis som andra komponenter utan filterregel. Komponenten finns kvar i CCK-menyn och saknar markeringen `Deprecated`, men har ingen effekt i den aktuella spelbuilden.
 :::
 
-## Fält
+## Fält [#fields]
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `Translatables` | `List<ObjectTranslatable_t>` | En post per mål som ska översättas. |
+| `Translatables` | `List<ObjectTranslatable_t>` | En post för varje mål som ska få språkversioner. |
 
-### ObjectTranslatable_t
-
-| Namn | Typ | Standardvärde | Beskrivning |
-| --- | --- | --- | --- |
-| `Type` | `TranslatableType` | `Text` | `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) eller `GameObject` (`3`). |
-| `Translations` | `List<Translation_t>` | tom lista | En post per språk. |
-| `Text` | `Text` | | Textkomponenten i Unitys gränssnitt för typen `Text`. |
-| `TmpText` | `TMP_Text` | | TextMeshPro-komponenten för typen `TextMeshPro`. |
-| `Source` | `AudioSource` | | AudioSource-komponenten för typen `AudioClip`. |
-| `FallbackLanguage` | `string` | `en` | Språk som används om ingen översättning matchar. |
-
-Typen `TextMeshPro` och fältet `TmpText` finns bara i CCK när kompileringssymbolen `CCK_ADDIN_TRANSLATABLE_TMP` är definierad.
-
-### Translation_t
+### ObjectTranslatable_t [#objecttranslatable_t]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `Language` | `string` | `en` | Kod enligt ISO 639-1. I Inspector finns en rullgardinsmeny med språk från den statiska tabellen `CVRTranslatable.Languages` (från `ab` för abchaziska till `zu` för zulu). |
-| `Text` | `string` | | Text för `Text` och `TextMeshPro`. |
-| `Clip` | `AudioClip` | | Ljudklipp för `AudioClip`. |
-| `Object` | `GameObject` | | Objekt för `GameObject`. |
+| `Type` | `TranslatableType` | `Text` | Måltyp. De möjliga värdena är `AudioClip` (`0`), `Text` (`1`), `TextMeshPro` (`2`) och `GameObject` (`3`). |
+| `Translations` | `List<Translation_t>` | tom lista | En post för varje språkversion. |
+| `Text` | `Text` | | Textkomponent i Unitys gränssnitt som uppdateras när typen är `Text`. |
+| `TmpText` | `TMP_Text` | | TextMeshPro-komponent som uppdateras när typen är `TextMeshPro`. |
+| `Source` | `AudioSource` | | Audio Source-komponent som tar emot ljudklippet när typen är `AudioClip`. |
+| `FallbackLanguage` | `string` | `en` | Språk som används om det saknas en version för spelarens spelspråk. |
 
-## Beteende i spelet
+CCK innehåller typen `TextMeshPro` och fältet `TmpText` bara om preprocessorsymbolen `CCK_ADDIN_TRANSLATABLE_TMP` är definierad.
 
-Logiken för språkvalet finns kvar i spelets klass. För varje post skulle den slå upp spelarens språk, använda `FallbackLanguage` om språket saknas och tillämpa resultatet enligt postens typ.
+### Translation_t [#translation_t]
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `Language` | `string` | `en` | Språkkod enligt ISO 639-1. Rullgardinsmenyn i Inspector hämtar språken från den statiska tabellen `CVRTranslatable.Languages`, med koder från `ab` för abchaziska till `zu` för zulu. |
+| `Text` | `string` | | Översatt text för `Text` och `TextMeshPro`. |
+| `Clip` | `AudioClip` | | Språkversionens ljudklipp för `AudioClip`. |
+| `Object` | `GameObject` | | Språkversionens objekt för `GameObject`. |
+
+## Beteende i spelet [#game-side-behaviour]
+
+Koden för språkvalet finns kvar i spelets klass. För varje post skulle den välja den version som motsvarar spelarens språk eller använda `FallbackLanguage` om det saknas en version på det språket. Vad som sedan händer med den valda versionen beror på postens typ.
 
 | `Type` | Åtgärd |
 | --- | --- |
-| `Text` och `TextMeshPro` | Skriver texten för det valda språket. |
-| `AudioClip` | Tilldelar ljudklippet för det valda språket till `Source` utan att spela upp det. |
-| `GameObject` | Aktiverar objektet för det valda språket och inaktiverar de andra. |
+| `Text` och `TextMeshPro` | Skriver den text som hör till den valda språkversionen. |
+| `AudioClip` | Tilldelar språkversionens klipp till `Source` utan att starta uppspelningen. |
+| `GameObject` | Aktiverar språkversionens objekt och inaktiverar objekten för övriga språk. |
 
-## Källa
+## Källa [#source]
 
-Koden finns i `ABI.CCK.Components.CVRTranslatable` i `Assembly-CSharp.dll` och i `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` i `Assembly-CSharp-Editor.dll`.
+Spelets typ är `ABI.CCK.Components.CVRTranslatable` i `Assembly-CSharp.dll`, och redigerarens typ är `ABI.CCK.Scripts.Editor.CCK_CVRTranslatableEditor` i `Assembly-CSharp-Editor.dll`.

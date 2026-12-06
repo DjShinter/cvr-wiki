@@ -1,15 +1,15 @@
 ---
 title: Wydajność
-description: "Przyspiesz skrypty WASM w ChilloutVR. Ogranicz wywołania między gościem a hostem, zachowuj odczytane wartości i unikaj alokacji w każdej klatce."
+description: "Sposoby na przyspieszenie skryptów WASM w ChilloutVR przez ograniczenie wywołań hosta, ponowne użycie odczytanych wartości i unikanie alokacji w każdej klatce."
 tags: [wasm, performance]
 sourceHash: "bca39a300405"
 ---
 
-Skrypty WASM w ChilloutVR najwięcej czasu tracą na wywołania między gościem a hostem, bo każde wywołanie Unity lub CVR przechodzi przez warstwę powiązań, która przygotowuje i przekazuje dane. Obliczenia po stronie gościa, na przykład z użyciem `Mathf`, `Vector3` lub LINQ na lokalnych kolekcjach, są w porównaniu z tym tanie. Zachowuj odczytane wartości do ponownego użycia, korzystaj z operacji zbiorczych API i unikaj alokacji w kodzie wykonywanym w każdej klatce.
+Największym obciążeniem dla skryptu WASM w ChilloutVR są wywołania hosta, ponieważ przy każdym wywołaniu API Unity lub CVR warstwa powiązań przygotowuje dane do przekazania między modułem a grą. Obliczenia w samym module, na przykład z użyciem `Mathf`, `Vector3` lub zapytań LINQ na kolekcjach modułu, kosztują znacznie mniej. Aby ograniczyć narzut, zachowuj pobrane wartości do ponownego użycia, korzystaj z operacji zbiorczych, gdy API je udostępnia, i unikaj alokacji pamięci w kodzie wykonywanym co klatkę.
 
-## Koszt wywołań między gościem a hostem
+## Koszt wywołań między modułem WASM a hostem [#the-interop-cost-model]
 
-Każde wywołanie API Unity lub CVR przez skrypt przebiega mniej więcej tak.
+Poniższy schemat przedstawia typowy przebieg wywołania API Unity lub CVR ze skryptu.
 
 ```text
 1. Guest C# calls a method on a shimmed type (e.g. Transform.position)
@@ -23,13 +23,13 @@ Każde wywołanie API Unity lub CVR przez skrypt przebiega mniej więcej tak.
    VM -> CVR Links -> Unity -> CVR Links -> VM
 ```
 
-Każde takie wywołanie w obie strony zużywa budżet czasu wykonywania maszyny wirtualnej. Dla rekwizytów i awatarów limit wynosi 50 ms na wywołanie i 50 ms na sekundę, a dla światów 200 ms na wywołanie i 200 ms na sekundę. Jeśli skrypt zużywa budżet szybciej, niż ten się odnawia, po jego wyczerpaniu obowiązuje minimalny limit na wywołanie (2 ms lub 10 ms). Szczegóły znajdziesz w sekcji [Limity czasu wykonywania](limits.md#compute-budget).
+Do budżetu czasu obliczeń maszyny wirtualnej wlicza się cały czas od wywołania hosta do odebrania wyniku. W propach i avatarach obowiązują limity 50 ms na wywołanie i 50 ms na sekundę, a w światach 200 ms na wywołanie i 200 ms na sekundę. Gdy skrypt zużywa czas szybciej, niż odnawia się budżet, po jego wyczerpaniu na każde wywołanie przypada jedynie minimalny przydział czasu (2 ms lub 10 ms). Szczegóły zawiera [sekcja o budżecie czasu obliczeń](limits.md#compute-budget).
 
-## Zachowuj odczytane wartości
+## Ponowne użycie odczytanych wartości [#cache-what-you-fetched]
 
-Gdy za każdym razem odczytujesz właściwość z hosta, za każdym razem ponosisz koszt pełnego wywołania. Odczytaj ją raz do zmiennej lokalnej i używaj tej zmiennej.
+Każdy odczyt właściwości z hosta wiąże się z pełnym kosztem wywołania. Odczytaj wartość raz i zapisz ją w zmiennej lokalnej, aby móc z niej korzystać bez kolejnych wywołań hosta.
 
-### Wielokrotny odczyt
+### Wielokrotny odczyt [#bad]
 
 ```csharp
 void Update()
@@ -40,7 +40,7 @@ void Update()
 }
 ```
 
-### Jeden odczyt transformacji
+### Ponowne użycie transformacji kamery [#good]
 
 ```csharp
 void Update()
@@ -50,7 +50,7 @@ void Update()
 }
 ```
 
-Przechowuj odczytane wartości tak długo, jak są aktualne i przydatne.
+Przechowuj odczytane wartości w najszerszym zakresie, w którym ich ponowne użycie ma sens.
 
 | Kiedy | Co zachować |
 |-------|---------------|
@@ -58,9 +58,9 @@ Przechowuj odczytane wartości tak długo, jak są aktualne i przydatne.
 | Raz na zdarzenie | Obiekty potrzebne tylko do obsługi danego zdarzenia, na przykład `gameObject` kolidera lub uchwyt awatara gracza. |
 | Nigdy w Update | Unikaj wyszukiwania obiektów za pomocą metod takich jak `GameObject.Find` w każdej klatce. |
 
-## Używaj operacji zbiorczych API
+## Operacje zbiorcze API [#use-batched-apis]
 
-Taniej przekazać wszystkie dane w jednym wywołaniu niż osobno przekazywać każdą wartość przez granicę między gościem a hostem.
+Przekazanie wszystkich danych w jednym wywołaniu kosztuje mniej niż osobne wywołanie hosta dla każdej wartości.
 
 | Zamiast | Użyj |
 | --- | --- |
@@ -69,11 +69,11 @@ Taniej przekazać wszystkie dane w jednym wywołaniu niż osobno przekazywać ka
 | osobnego odczytu lub zapisu każdego elementu dużej tablicy | jednego wywołania `ReadBlock` / `WriteBlock` z `Span<T>` |
 | `a.position.x`, `a.position.y`, `a.position.z` | odczytaj `a.position` raz do lokalnej zmiennej typu `Vector3` |
 
-Zanim zaczniesz odczytywać każdą właściwość z osobna, sprawdź w [Dokumentacji API](/wasm/api/), czy jest dostępna operacja zbiorcza.
+Przed użyciem właściwości udostępniających pojedyncze wartości sprawdź w [dokumentacji API](/wasm/api/), czy istnieje odpowiednia operacja zbiorcza.
 
-## Wykonuj obliczenia po stronie gościa
+## Obliczenia w module WASM [#push-computation-into-the-guest]
 
-Operacje w samym C#, takie jak obliczenia, operacje na napisach, sortowanie, parsowanie i LINQ na kolekcjach gościa, wykonują się w całości w module WASM. Nie wymagają wywołań hosta i działają tak szybko jak .NET skompilowany w trybie AOT. Odczytaj potrzebne wartości raz, wykonaj obliczenia po stronie gościa i zapisz wynik jednym wywołaniem.
+Moduł WASM wykonuje operacje napisane w samym C# z szybkością kodu .NET skompilowanego w trybie AOT. Obliczenia, przetwarzanie ciągów znaków, sortowanie, parsowanie czy zapytania LINQ na kolekcjach modułu nie wymagają żadnego wywołania hosta. Odczytaj potrzebne wartości raz, wykonaj operacje w module i przekaż wynik hostowi jednym zapisem.
 
 ```csharp
 // Fast: one host read, one host write per frame.
@@ -85,7 +85,7 @@ Vector3 p2 = new Vector3(                       // guest math, no host call
 transform.localPosition = p2;                    // host write
 ```
 
-Porównaj to z wersją, która odwołuje się do hosta przy każdej składowej.
+W poniższym wariancie skrypt odwołuje się do hosta osobno dla każdej składowej.
 
 ```csharp
 // Slow: three host reads and three host writes via separate property accesses.
@@ -95,11 +95,11 @@ transform.localPosition = new Vector3(
     transform.localPosition.z);
 ```
 
-## Uważaj na alokacje w każdej klatce
+## Alokacje pamięci w każdej klatce [#watch-per-frame-allocations]
 
-Każde `new T[]`, interpolacja napisu typu `string` czy wywołanie LINQ `.ToArray()` alokuje pamięć. Mechanizm odśmiecania pamięci działa na jedynym wątku gościa. Jeśli odśmiecanie potrwa zbyt długo, wywołanie może przekroczyć limit czasu wyznaczony przez epokę.
+Wyrażenie `new T[]`, interpolacja ciągu znaków typu `string` i wywołanie `.ToArray()` z LINQ za każdym razem alokują pamięć. Mechanizm odśmiecania pamięci działa na jedynym wątku modułu WASM, więc dłuższe odśmiecanie może sprawić, że wywołanie osiągnie limit czasu wyznaczony przez epokę.
 
-### Alokacje, których warto unikać w `Update` i `FixedUpdate`
+### Alokacje do ograniczenia w `Update` i `FixedUpdate` [#allocation-offenders-to-avoid-in-update--fixedupdate]
 
 | Kod | Koszt |
 |------|------|
@@ -108,7 +108,7 @@ Każde `new T[]`, interpolacja napisu typu `string` czy wywołanie LINQ `.ToArra
 | `new` dla typu referencyjnego | Alokuje pamięć. Używaj struktur, które są typami wartościowymi. |
 | Domknięcie przechwytujące zmienne lokalne (`() => localVar`) | Alokuje instancję domknięcia. |
 
-Jeśli co klatkę potrzebujesz pamięci roboczej, zaalokuj bufor raz i zachowaj go w komponencie skryptu.
+Jeśli skrypt w każdej klatce korzysta z pamięci roboczej, zaalokuj bufor jednorazowo i przechowuj go w komponencie skryptu.
 
 ```csharp
 [WasmSerialized] private readonly Vector3[] buffer = new Vector3[128];
@@ -120,11 +120,11 @@ void Update()
 }
 ```
 
-## Subskrybuj tylko potrzebne zdarzenia
+## Koszt subskrypcji zdarzeń [#dont-subscribe-what-you-dont-need]
 
-Podczas kompilacji mechanizm skanujący ustawia bit dla każdej znalezionej nazwy metody obsługi zdarzenia. Każdy ustawiony bit oznacza, że host przekazuje dane zdarzenie do twojej maszyny wirtualnej. Jeśli zdefiniujesz `OnPlayerTriggerEnter(Player)` w komponencie skryptu niezwiązanym z triggerami, nadal poniesiesz koszt przekazania zdarzenia za każdym razem, gdy gracz wejdzie w dowolny trigger w obrębie głównego obiektu twojej zawartości. Puste lub pozostawione po zmianach metody też kosztują podczas działania skryptu, więc usuń te, których nie używasz.
+Podczas budowania projektu mechanizm skanujący ustawia bit dla każdej znalezionej nazwy funkcji obsługi zdarzenia. Ustawienie bitu sprawia, że host przekazuje odpowiadające mu zdarzenie do maszyny wirtualnej skryptu. Sama obecność `OnPlayerTriggerEnter(Player)` wystarczy, aby host przekazał zdarzenie za każdym razem, gdy którykolwiek gracz wejdzie w dowolną strefę wyzwalacza w hierarchii obiektu głównego zawartości, nawet jeśli komponent skryptu nie korzysta z wyzwalaczy. Usuń nieużywane funkcje obsługi zdarzeń, ponieważ nawet pusta funkcja albo pozostałość po wcześniejszej wersji skryptu nadal generuje narzut podczas działania gry.
 
-## Odczytuj dane we właściwej fazie
+## Dobór fazy aktualizacji do operacji [#sample-at-the-right-phase]
 
 | Faza | Zastosowanie |
 |-------|---------|
@@ -132,15 +132,15 @@ Podczas kompilacji mechanizm skanujący ustawia bit dla każdej znalezionej nazw
 | `FixedUpdate` | Operacje zależne od fizyki. W CVR `Time.fixedDeltaTime` zależy od częstotliwości odświeżania ekranu (od 30 Hz do 144 Hz), więc nie zakładaj 50 Hz. |
 | `Update` | Aktualizowanie wyglądu, obsługa sterowania i reagowanie na zmiany niezwiązane z fizyką. |
 
-Dwadzieścia prostych komponentów skryptu, z których każdy przy 60 Hz wykonuje w `Update` dwa wywołania hosta, daje 2400 wywołań na sekundę. Z takim obciążeniem gra radzi sobie bez problemu. Dwieście komponentów po 20 wywołań hosta w `Update` daje 240 000 wywołań na sekundę. To obciążenie da się już zmierzyć.
+Przy częstotliwości 60 Hz dwadzieścia prostych komponentów skryptu, z których każdy wykonuje po dwa wywołania hosta w `Update`, daje łącznie 2400 wywołań na sekundę. Gra bez problemu radzi sobie z takim obciążeniem, a przy dwustu komponentach wykonujących po 20 wywołań w `Update` liczba rośnie do 240 000 na sekundę i obciążenie staje się mierzalne.
 
-## Profilowanie
+## Profilowanie [#profiling]
 
-Po stronie gościa nie ma jeszcze profilera, więc mierz czas pośrednio. Odczyt `Time.realtimeSinceStartup` na początku i końcu bloku kodu kosztuje jedno wywołanie hosta na odczyt. Ten koszt jest zwykle pomijalny wobec tego, co mierzysz. Możesz też użyć `System.Diagnostics.Stopwatch` po stronie gościa do pomiaru czasu w obrębie jednego wywołania. Korzysta z zegara WASI (`clock_time_get`, zdefiniowanego w `WasmStubs`). Podczas profilowania ogranicz użycie `Debug.Log`, bo zapis do logu też jest wywołaniem hosta.
+Moduł WASM nie ma jeszcze własnego profilera, więc czas wykonania mierzy się pośrednio. Odczyt `Time.realtimeSinceStartup` przed blokiem kodu i po nim wymaga po jednym wywołaniu hosta, ale w porównaniu z czasem wykonania mierzonego bloku jest to pomijalny narzut. Do pomiaru względnego w obrębie jednego wywołania można też użyć `System.Diagnostics.Stopwatch` w module WASM, ponieważ korzysta on z zegara WASI (`clock_time_get`, zdefiniowanego w `WasmStubs`). Podczas profilowania ogranicz wywołania `Debug.Log`, ponieważ zapis do logu również wymaga wywołania hosta.
 
-## Przykład z zaleceń zespołu CVR
+## Przykład z zaleceń zespołu CVR [#worked-example-official-pattern]
 
-Tak wygląda wzorzec zalecany przez zespół CVR.
+Poniższy wzorzec pochodzi z zaleceń zespołu CVR.
 
 ```csharp
 private void OnWillRenderObject()
@@ -157,8 +157,8 @@ private void OnWillRenderObject()
 }
 ```
 
-Kod wykonuje cztery wywołania hosta. Osobne odczyty i zapisy wymagałyby co najmniej sześciu, a całość trudniej byłoby przeczytać.
+Ten zapis jest czytelniejszy i wymaga czterech wywołań hosta, podczas gdy osobne odczyty i zapisy wymagałyby co najmniej sześciu.
 
-## Zobacz też
+## Powiązane strony [#related]
 
-[Limity](limits.md) opisują budżet czasu wykonywania i warunki jego przekroczenia. [Cykl życia skryptu](runtime-lifecycle.md) wyjaśnia, w którym momencie host przekazuje zdarzenia, a [Zdarzenia](events.md) opisują zdarzenia wykonywane po poszczególnych fazach i kolejność wykonywania.
+[Limity](limits.md) omawiają budżet czasu obliczeń i warunki jego przekroczenia, a [Cykl życia skryptu](runtime-lifecycle.md) wskazuje, kiedy host przekazuje zdarzenia. Strona [Zdarzenia](events.md) opisuje zdarzenia po zakończeniu fazy oraz kolejność wykonywania.

@@ -1,13 +1,13 @@
 ---
-title: "Как получить игроков в экземпляре мира"
-description: "Узнайте число игроков и получите список всех или только удалённых игроков, локального или ближайшего игрока через PlayerAPI."
+title: "Поиск игроков в экземпляре мира"
+description: "Подсчёт игроков, получение списка всех или только удалённых игроков, поиск локального и ближайшего игрока через PlayerAPI."
 tags: [lua, recipes, players]
 sourceHash: "9f73bd4fd0e2"
 ---
 
-Глобальный объект `PlayerAPI` даёт доступ к игрокам в экземпляре мира. Ниже приведены фрагменты кода для типовых задач. Полный список членов типа есть на странице [PlayerAPI](../api/player-api).
+Сведения об игроках в экземпляре мира доступны через глобальный объект `PlayerAPI`. Ниже собраны примеры для типовых задач, а все члены этого объекта перечислены в [справочнике PlayerAPI](../api/player-api).
 
-## Число игроков
+## Количество игроков [#player-count]
 
 ```lua
 -- Includes the local player
@@ -16,7 +16,7 @@ local count = PlayerAPI.PlayerCount
 local count2 = #PlayerAPI.AllPlayers
 ```
 
-## Все игроки
+## Все игроки [#all-players]
 
 ```lua
 -- Everyone in the instance, including you
@@ -25,20 +25,20 @@ for _, player in ipairs(PlayerAPI.AllPlayers) do
 end
 ```
 
-## Удалённые игроки
+## Удалённые игроки [#remote-players]
 
 ```lua
 -- Everyone except you
 local others = PlayerAPI.RemotePlayers
 ```
 
-## Локальный игрок
+## Локальный игрок [#local-player]
 
 ```lua
 local me = PlayerAPI.LocalPlayer
 ```
 
-## Ближайший игрок
+## Ближайший игрок [#closest-player]
 
 ```lua
 -- Can return the local player if they are closest

@@ -1,28 +1,28 @@
 ---
-title: "Dein erstes Lua-Skript"
-description: "Schreibe dein erstes Lua-Skript für ChilloutVR, das von einem Prop aus \"Hello, world!\" ausgibt, und lerne dabei die Grundbegriffe."
+title: "Das erste Lua-Skript"
+description: "Ein Prop gibt \"Hello, world!\" aus und dient als Beispiel für die Grundbegriffe von Lua in ChilloutVR."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Für dein erstes Skript baust du einen Würfel, der beim Spawnen „Hello, world!“ ausgibt. Füge dem Würfel ein `CVRLuaClientBehaviour` hinzu und weise ihm ein neues CVR Lua Script zu. Das Skript führt `print("Hello, world!")` in `Start()` aus. Lade den Würfel anschließend als Prop hoch. Dabei lernst du die Lua-Grundbegriffe kennen, die du dafür brauchst.
+Das erste Lua-Skript gibt beim Spawnen eines Würfels „Hello, world!“ aus. Der Würfel erhält dazu ein `CVRLuaClientBehaviour` mit einem neuen CVR Lua Script, das `print("Hello, world!")` in `Start()` ausführt, und wird anschließend als Prop hochgeladen. Das Beispiel führt die dafür nötigen Lua-Grundbegriffe ein.
 
-## Die Komponente
+## Komponente am Würfel [#the-component]
 
-Die Komponente `CVRLuaClientBehaviour` nimmt das Skript auf und führt es aus.
+Das `CVRLuaClientBehaviour` führt das Skript aus, das der Komponente zugewiesen ist.
 
-1. Erstelle im Unity Editor einen Würfel über *GameObject* > *3D Object* > *Cube*.
-2. Wähle den Würfel aus.
-3. Klicke unten im Inspector auf *Add Component*, suche nach `cvrlua` und wähle *CVR Lua Client Behaviour*.
+1. Im Unity-Editor über *GameObject* > *3D Object* > *Cube* einen Würfel anlegen.
+2. Den Würfel auswählen.
+3. Unten im Inspector *Add Component* auswählen, nach `cvrlua` suchen und *CVR Lua Client Behaviour* hinzufügen.
 
-## Das Skript
+## Skriptdatei und Zuweisung [#the-script]
 
-1. Lege einen Ordner für deine Skripte an, zum Beispiel `Lua/Hello World`. Der Ordner ist optional und hilft dir, den Überblick zu behalten.
-2. Klicke mit der rechten Maustaste auf den Ordner und wähle *Create* > *CVR Lua Script*.
-3. Nenne die Datei `helloworld.lua` und weise sie dem Skriptfeld der Komponente zu.
-4. Öffne deinen Projektordner (den Ordner über `Assets`) in VSCode und öffne dann `helloworld.lua`. Falls VSCode noch eingerichtet werden muss, folge der Anleitung unter [Einstieg in Lua](/lua/getting-started/).
+1. Optional einen eigenen Ordner für die Skripte anlegen, etwa `Lua/Hello World`. Ein separater Ordner hält das Projekt übersichtlich.
+2. Den Ordner mit der rechten Maustaste anklicken und *Create* > *CVR Lua Script* auswählen.
+3. Die Datei `helloworld.lua` nennen und dem Skriptfeld der Komponente zuweisen.
+4. In VSCode zuerst den Projektordner öffnen, der `Assets` enthält, und anschließend `helloworld.lua` öffnen. Falls VSCode noch eingerichtet werden muss, die Schritte unter [Erste Schritte mit Lua](/lua/getting-started/) ausführen.
 
-## Was in der Vorlage steht
+## Inhalt der Skriptvorlage [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-Die Vorlage verwendet bereits zwei Lua-Konzepte, Funktionen und Kommentare.
+Die Vorlage enthält bereits Funktionen und Kommentare, zwei Grundelemente von Lua.
 
-Eine *Funktion* beginnt mit dem Schlüsselwort `function` und einem Namen. Der Name enthält keine Leerzeichen und darf nicht mit einer Ziffer anfangen. Nach dem Namen folgen die Klammern mit null oder mehr *Argumenten*, dann die auszuführenden *Anweisungen* und zum Schluss `end`. Eine Funktion kann Argumente verschiedener Typen annehmen, etwa *Zahlen*, *Zeichenketten* (Text) und *Tabellen* (Listen oder Zuordnungen von Schlüsseln zu Werten). Sie kann auch einen Wert *zurückgeben*.
+Eine *Funktion* beginnt mit dem Schlüsselwort `function`, gefolgt vom Namen. Dieser darf weder Leerzeichen enthalten noch mit einer Ziffer beginnen. In den Klammern hinter dem Namen steht, welche *Argumente* die Funktion entgegennimmt. Nimmt sie keine entgegen, bleiben die Klammern leer. Auf die Klammern folgen die auszuführenden *Anweisungen* und schließlich `end`. Funktionen können Argumente unterschiedlicher Typen entgegennehmen, etwa *Zahlen*, *Zeichenketten* (Text) oder *Tabellen* (Listen oder Zuordnungen von Schlüsseln zu Werten), und einen Wert *zurückgeben*.
 
-Zwei Bindestriche (`--`) leiten einen *Kommentar* ein. Der Interpreter überspringt Kommentare. Sie helfen den Leuten, die den Code lesen.
+Zwei Bindestriche (`--`) leiten einen *Kommentar* ein. Da der Interpreter Kommentare ignoriert, dienen sie ausschließlich dazu, den Code beim Lesen verständlicher zu machen.
 
-Wie ein `MonoBehaviour` in Unity startet ein Lua Behaviour, wenn CVR deinen Avatar, dein Prop oder dein Weltobjekt instanziiert. Es bleibt bestehen, bis das Objekt zerstört wird. CVR ruft `Start()` einmal beim Start des Skripts auf. Danach ruft es `Update()` in jedem Frame auf, solange die Komponente aktiv ist. Unter [Ereignisse](/lua/api/events/) stehen alle Funktionen, die CVR aufrufen kann.
+Wie bei einem `MonoBehaviour` in Unity beginnt der Lebenszyklus eines Lua-Behaviours, sobald CVR den zugehörigen Avatar, das Prop oder das Objekt in der Welt instanziiert, und endet, wenn das Objekt zerstört wird. CVR ruft beim Start des Skripts einmal `Start()` auf und führt danach `Update()` in jedem Frame aus, solange die Komponente aktiv ist. Die vollständige Liste der Funktionen, die CVR aufrufen kann, steht unter [Ereignisse](/lua/api/events/).
 
-## Die Meldung ausgeben
+## Ausgabe der Meldung [#print-the-message]
 
-Füge diesen `print`-Aufruf in `Start()` ein.
+Der folgende `print`-Aufruf wird in `Start()` eingefügt.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` ist eine eingebaute Funktion. In CVR schreibt sie die Meldung ins Spiellog und in die Skriptkonsole im Spiel.
+Die eingebaute Funktion `print` schreibt die Meldung in CVR sowohl ins Spiellog als auch in die Skriptkonsole im Spiel.
 
-Wenn das einzige Argument ein Zeichenkettenliteral ist, darfst du in Lua die Klammern weglassen. `print "Hello, world!"` führt also denselben Aufruf aus. Solche Kurzschreibweisen nennt man *syntaktischen Zucker*.
+Besteht die Argumentliste aus einem einzigen Zeichenkettenliteral, können die Klammern in Lua entfallen. `print "Hello, world!"` bezeichnet daher denselben Aufruf. Solche Kurzschreibweisen heißen *Syntax Sugar*.
 
-Lua ordnet Argumente *nach ihrer Reihenfolge* zu. Der erste übergebene Wert landet im ersten Parameter der Funktion, der zweite im zweiten und so weiter.
+Lua ordnet Argumente den Parametern *nach ihrer Position* zu. Der erste übergebene Wert gehört zum ersten Parameter der Funktion, der zweite zum zweiten und so weiter.
 
-## Hochladen
+## Upload des Props [#upload]
 
-Füge dem Würfel ein `CVRSpawnable` hinzu und lade ihn als Prop hoch. Wenn du ihn im Spiel spawnst, erscheint „Hello, world!“ im Spiellog und in der Skriptkonsole.
+Für den Upload als Prop wird der Würfel um ein `CVRSpawnable` ergänzt. Sobald das hochgeladene Prop im Spiel gespawnt wird, erscheint „Hello, world!“ im Spiellog und in der Skriptkonsole.

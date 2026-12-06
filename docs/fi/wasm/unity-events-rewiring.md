@@ -1,16 +1,16 @@
 ---
 title: Unity-tapahtumien uudelleenkytkentä
-description: Näin CCK muuttaa Unityn pysyvät tapahtumakuuntelijat koonnissa, jotta painikkeet, valintakytkimet ja liukusäätimet voivat kutsua WASM-käyttäytymiskomponenttien metodeja.
+description: CCK kytkee Unityn pysyvät tapahtumakuuntelijat koonnissa uudelleen, jotta käyttöliittymän painikkeet, kytkimet ja liukusäätimet voivat kutsua WASM-käyttäytymiskomponenttien metodeja.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-Kun kytket painikkeen skriptiin Inspectorissa, Unityn `UnityEvent` tallentaa kytkennän pysyvänä kutsuna eli serialisoituna tietona, joka viittaa tiettyyn `Object`-objektiin ja metodin nimeen. Samaa mekanismia käyttävät esimerkiksi `Button.onClick`, `Slider.onValueChanged` ja CCK:n laukaisimet. CCK korvaa jokaisen `WasmBehaviour`-komponentin koonnissa ja kirjoittaa samalla uudelleen siihen kohdistuvat pysyvät kutsut. Kutsun uudeksi kohteeksi tulee korvaava `WasmRuntimeBehaviour`. Alkuperäisen metodin tilalle tulee jokin ennalta määritellyistä välitysmetodeista, jotka kutsuvat WASM-moduulin metodia nimen perusteella.
+Kun painike kytketään Inspectorissa skriptiin, Unityn `UnityEvent` tallentaa kytkennän pysyvänä kutsuna, johon serialisoidaan viite tiettyyn `Object`-tyyppiseen objektiin sekä kutsuttavan metodin nimi. Pysyviä kutsuja käyttävät esimerkiksi `Button.onClick`, `Slider.onValueChanged` ja CCK:n laukaisimet. Koska CCK korvaa koonnissa kaikki `WasmBehaviour`-komponentit, se päivittää myös niihin kohdistuvat pysyvät kutsut. Uusi kohde on korvaava `WasmRuntimeBehaviour`, jonka ennalta määritellyistä välitysmetodeista CCK valitsee kutsuun sopivan. Välitysmetodi kutsuu alkuperäistä metodia WASM-moduulissa nimen perusteella.
 
-## Uudelleenkytkentätaulukko
+## Uudelleenkytkentätaulukko [#the-rewrite-map]
 
-`WasmBuildProcessor.RewireMap` määrittää, miten kutsu kirjoitetaan uudelleen.
+Koontikäsittelijä valitsee korvaavat metodit `WasmBuildProcessor.RewireMap`-sanakirjan perusteella.
 
 | Alkuperäisen argumentin tyyppi (`m_Mode`) | Kirjoitusmetodi | Laukaisumetodi | Serialisoitu argumenttikenttä |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Kun kytket painikkeen skriptiin Inspectorissa, Unityn `UnityEvent` tallentaa kyt
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-Kentän `m_Mode` arvot tulevat Unityn `PersistentListenerMode`-luettelotyypistä.
+Kutsutilan ilmaiseva `m_Mode`-kenttä saa arvonsa Unityn `PersistentListenerMode`-luettelotyypistä.
 
 | Arvo | Nimi | Toiminta |
 | --- | --- | --- |
@@ -32,30 +32,30 @@ Kentän `m_Mode` arvot tulevat Unityn `PersistentListenerMode`-luettelotyypistä
 | 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
 
-## Kaksi peräkkäistä kutsua
+## Argumentin tallennus ja metodikutsu [#the-two-call-pattern]
 
-Kun kutsulla on argumentti, CCK:n koontikäsittelijä korvaa yhden serialisoidun kutsun kahdella peräkkäisellä kutsulla.
+Jos serialisoidussa kutsussa on argumentti, koontikäsittelijä jakaa kutsun kahdeksi peräkkäiseksi metodikutsuksi.
 
-1. Kirjoitusmetodi `set__InternalEventXxxArg(value)` tallentaa kiinteän tai tapahtuman antaman argumentin ajonaikaiseen käyttäytymiskomponenttiin.
-2. Laukaisumetodi `TriggerScriptEventXxx("MethodName")` välittää kutsun vierasmoduuliin. Vierasmoduuli lukee tallennetun argumentin ja kutsuu metodia.
+1. Kirjoitusmetodi `set__InternalEventXxxArg(value)` ottaa vastaan kiinteän tai tapahtuman antaman argumentin ja tallentaa sen ajonaikaiseen käyttäytymiskomponenttiin.
+2. Laukaisumetodi `TriggerScriptEventXxx("MethodName")` välittää kutsun vierasmoduuliin, joka lukee tallennetun argumentin ja antaa sen kohdemetodille kutsun yhteydessä.
 
-Kirjoitusmetodin kutsutila (2, 3, 4, 5 tai 6) kertoo alkuperäisen argumentin tyypin. Laukaisumetodin kutsutila on aina `5` (String), koska sen serialisoitu argumentti on metodin nimi merkkijonona.
+Kirjoitusmetodin kutsutila ilmaisee alkuperäisen argumentin tyypin yhdellä arvoista 2, 3, 4, 5 ja 6. Laukaisumetodin kutsutila on aina `5` (String), sillä sen argumentiksi serialisoidaan kohdemetodin nimi merkkijonona.
 
-## Kiinteät ja tapahtuman antamat argumentit
+## Kiinteät ja tapahtuman antamat argumentit [#hardcoded-vs-event-defined-arguments]
 
-Kiinteä argumentti tallennetaan osaksi serialisoitua pysyvää kutsua. Näin käy esimerkiksi, kun kirjoitat Inspectorissa kokonaislukutapahtuman arvoksi `42`. Tällöin `isHardcoded = true`, ja kirjoitusmetodi saa tallennetun arvon.
+Jos Inspectorissa annetaan kokonaislukuargumentin arvoksi esimerkiksi `42`, arvo tallentuu suoraan serialisoituun pysyvään kutsuun. Kiinteällä argumentilla `isHardcoded = true`, ja kirjoitusmetodi saa juuri sen arvon, joka kutsuun on tallennettu.
 
-Tapahtuman antama argumentti saadaan kutsun yhteydessä ajon aikana. Esimerkiksi `Slider.onValueChanged(float)` välittää liukusäätimen senhetkisen arvon. Tällöin `isHardcoded = false`. Koonti nollaa kirjoitusmetodin argumenttikentän, ja ajoympäristö täyttää sen.
+Tapahtuman antama argumentti määräytyy vasta, kun tapahtuma laukeaa. Esimerkiksi `Slider.onValueChanged(float)` välittää liukusäätimen senhetkisen arvon. Tällöin `isHardcoded = false`, joten koontikäsittelijä nollaa kirjoitusmetodin argumenttikentän ja ajoympäristö asettaa siihen tapahtuman antaman arvon.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-Jokaisessa uudelleen kirjoitetussa kutsussa tämän kentän arvoksi tulee `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, eli isäntäpuolen ajonaikaisen käyttäytymiskomponentin tyypin täydellinen nimi. Sen avulla Unity löytää metodin ajon aikana reflektiolla, vaikka alkuperäistä MonoScript-resurssia ei enää ole.
+Koontikäsittelijä asettaa kentän arvoksi jokaisessa uudelleenkytketyssä kutsussa `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, joka on isännän ajonaikaisen käyttäytymiskomponentin täydellinen tyyppinimi. Tämän nimen perusteella Unity löytää metodin ajon aikana reflektiolla, vaikka alkuperäistä MonoScript-resurssia ei enää ole.
 
-## `[ExternallyVisible]` on pakollinen
+## `[ExternallyVisible]`-attribuutin käyttövaatimus [#externallyvisible-is-required]
 
-Attribuutti `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) merkitsee metodin kutsuttavaksi WASM-moduulin ulkopuolelta. Isäntä voi silloin kutsua metodia kutsulla `TriggerScriptEvent(methodName)`. Versiosta Preview.11-WASM lähtien isäntä on voinut kutsua metodia nimellä vain tämän attribuutin kautta.
+Attribuutti `WasmScripting.ExternallyVisibleAttribute` merkitsee metodin kutsuttavaksi WASM-moduulin ulkopuolelta. Versiosta Preview.11-WASM lähtien isäntä on voinut kutsua nimeltä vain `WasmScripting.ExternallyVisibleAttribute`-attribuutilla merkittyjä metodeja. Kutsun välittää `TriggerScriptEvent(methodName)`.
 
-Jokaisen metodin, jonka kytket UnityEventin pysyvään kuuntelijaan, täytyy siis olla `public` ja sisältää attribuutti `[ExternallyVisible]`. Tämä koskee esimerkiksi kytkentöjä kohteisiin Button.onClick, Toggle.onValueChanged, Slider.onValueChanged ja CVRInteractable sekä animaatiotapahtumia.
+Kun metodi kytketään UnityEventin pysyvään kuuntelijaan, metodin on oltava `public` ja sillä on oltava attribuutti `[ExternallyVisible]`. Vaatimus koskee esimerkiksi tapahtumiin Button.onClick, Toggle.onValueChanged ja Slider.onValueChanged sekä animaatiotapahtumiin ja CVRInteractable-komponenttiin kytkettyjä metodeja.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +67,25 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### Attribuuttia tarvitsevat metodit
+### Attribuuttia edellyttävät metodit [#what-needs-the-attribute]
 
-Lisää attribuutti jokaiseen metodiin, johon UnityEventin pysyvä kuuntelija viittaa, vaikka kuuntelijalla ei olisi argumentteja (`UnityEngine.UI.Button.onClick`). Lisää se myös jokaiseen metodiin, jota isäntä kutsuu nimellä. Tällaisia kutsuja ovat esimerkiksi `CVRInteractable`-metodikutsut, `TriggerScriptEvent`-metodin kautta välitetyt `CVRPointer`-tapahtumat ja animaatiotapahtumien takaisinkutsut.
+Lisää attribuutti kaikkiin UnityEventin pysyvien kuuntelijoiden kohdemetodeihin, myös silloin, kun kutsussa ei ole argumenttia (`UnityEngine.UI.Button.onClick`). Merkitse attribuutilla myös kaikki muut metodit, joita isäntä kutsuu nimeltä, kuten `CVRInteractable`-komponentin kutsumat metodit, `TriggerScriptEvent`-metodin kautta välitettävien `CVRPointer`-tapahtumien käsittelijät ja animaatiotapahtumien takaisinkutsut.
 
-### Metodit, joille attribuuttia ei tarvita
+### Ilman attribuuttia toimivat kutsut [#what-doesnt]
 
-Unityn elinkaarimetodit (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` sekä `OnTrigger*`- ja `OnCollision*`-metodit) toimivat ilman attribuuttia, koska `WasmBuildProcessor.ScanForUnityEvents` tunnistaa ne luettelotyypin nimien perusteella. `ScanForGameEvents` tunnistaa samalla tavalla pelitapahtumat (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`). Myös `OnInstanceOwnerChange` tunnistetaan, mutta nykyisessä koontiversiossa `Networking.GetInstanceOwner()` ei palauta oikeaa pelaajaa. Katso toimiva tapa jakaa ohjausvastuu [Verkkoliikenne-sivulta](networking.md#authority-patterns).
+Unityn elinkaarimetodit (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` sekä `OnTrigger*`- ja `OnCollision*`-metodit) eivät tarvitse attribuuttia, sillä `WasmBuildProcessor.ScanForUnityEvents` löytää ne vertaamalla metodien nimiä luettelotyypin nimiin. Samalla periaatteella `ScanForGameEvents` löytää pelitapahtumien käsittelijät (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`).
 
-Myös delegaatilla tehdyt tilaukset (esimerkiksi `Networking.OnReceiveMessage += HandleMessage`) toimivat ilman attribuuttia. Isäntä kutsuu metodia delegaatin osoittimen kautta, joten metodia ei tarvitse etsiä nimellä. Samassa virtuaalikoneessa olevien käyttäytymiskomponenttien väliset suorat kutsut (`other.RunMethod()`) ovat tavallisia C#-kutsuja ja pysyvät vierasmoduulin sisällä.
+Koontikäsittelijä tunnistaa myös metodin `OnInstanceOwnerChange`, mutta pelin nykyisessä buildissa `Networking.GetInstanceOwner()` ei palauta todellista pelaajaa. Älä siis perusta ohjausvastuuta instanssin omistajuuteen. Valitse tilasta vastaava pelaaja [verkkoliikenneohjeessa kuvatulla tavalla](networking.md#authority-patterns).
 
-### Kun attribuutti puuttuu
+Delegaatilla tehty tapahtumatilaus (esimerkiksi `Networking.OnReceiveMessage += HandleMessage`) toimii ilman attribuuttia, koska isäntä kutsuu metodia delegaatin osoittimen kautta, jolloin kutsunvälittäjän ei tarvitse etsiä metodia nimeltä. Attribuuttia ei tarvita myöskään saman virtuaalikoneen käyttäytymiskomponenttien välisiin suoriin kutsuihin (`other.RunMethod()`), sillä ne ovat tavallisia C#-kutsuja, jotka pysyvät vierasmoduulin sisällä.
 
-Jos UnityEventin kohdemetodista puuttuu attribuutti, editori ja koonti eivät ilmoita virhettä. Uudelleenkytkentä korvaa silti kuuntelijan kutsulla `TriggerScriptEvent("YourMethod")`. CCK:n työkaluketjun luoma vierasmoduulin kutsunvälittäjä ei löydä metodia sillä nimellä, joten kutsu ei tee ajon aikana mitään eikä ilmoita virheestä. Painikkeen kytkentä näyttää Inspectorissa olevan kunnossa, mutta painike ei käynnistä koodiasi.
+### Miksi painike ei kutsu metodia, vaikka kytkentä näkyy Inspectorissa? [#failure-mode]
 
-## Tuetut allekirjoitukset
+Jos UnityEventin kohdemetodista puuttuu attribuutti, siitä ei tule virheilmoitusta editorissa eikä koonnissa. Koontikäsittelijä korvaa kuuntelijan silti kutsulla `TriggerScriptEvent("YourMethod")`, mutta CCK:n työkaluketjun luoma vierasmoduulin kutsunvälittäjä ei tunnista metodin nimeä. Siksi kytkentä näyttää Inspectorissa olevan kunnossa, vaikka painikkeen painaminen ei ajon aikana suorita metodia eikä aiheuta virheilmoitusta.
 
-Uudelleenkytkentä tukee metodeja, joilla on enintään yksi argumentti.
+## Tuetut allekirjoitukset [#supported-signatures]
+
+Vain metodit, jotka ottavat enintään yhden argumentin, voidaan kytkeä uudelleen.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,32 +99,32 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unityn pysyvän kutsun kohteeksi voi asettaa vain metodin, jolla on enintään yksi argumentti. Jos haluat kutsua metodia usealla argumentilla, välitä tarvittavat tiedot yhtenä argumenttina tapahtumankäsittelijälle ja tee varsinainen kutsu siinä.
+Rajoitus tulee Unitysta, jossa pysyvän kutsun kohteeksi voi valita vain metodin, joka ottaa enintään yhden argumentin. Jos kohdemetodi tarvitsee useita argumentteja, kokoa tarvittavat tiedot yhdeksi argumentiksi ja välitä se tapahtumankäsittelijälle, joka kutsuu kohdemetodia.
 
-## Uudelleenkytkentä koonnissa
+## Uudelleenkytkentä koonnissa [#integration-in-the-build-flow]
 
-`WasmBuildProcessor.BuildScripts` tekee uudelleenkytkennän viimeisenä kolmesta vaiheesta.
+Metodissa `WasmBuildProcessor.BuildScripts` tapahtumien uudelleenkytkentä on kolmivaiheisen käsittelyn viimeinen vaihe.
 
-1. Korvaa `WasmBehaviour` komponentilla `WasmRuntimeBehaviour` ja tallenna vanhan ja uuden instanssitunnisteen vastaavuus.
-2. `RemapWasmBehaviourReferences(...)` ohjaa vanhaan käyttäytymiskomponenttiin osoittavat serialisoidut objektiviitteet uuteen ajonaikaiseen käyttäytymiskomponenttiin.
-3. `RewireUnityEvents(...)` käy rekursiivisesti läpi jokaisen Component-tyyppisen komponentin `SerializedProperty`-merkinnät, joiden tyyppi on `PersistentCall`. Se etsii kutsut, joiden kohteena on korvatun komponentin instanssitunniste, ja kirjoittaa ne uudelleen yllä olevan taulukon mukaan.
+1. Koontikäsittelijä korvaa `WasmBehaviour`-komponentin `WasmRuntimeBehaviour`-komponentilla ja tallentaa tiedon siitä, mikä uusi instanssitunniste vastaa vanhaa.
+2. `RemapWasmBehaviourReferences(...)` vaihtaa serialisoitujen objektiviitteiden kohteeksi uuden ajonaikaisen käyttäytymiskomponentin, jos viite osoitti vanhaan komponenttiin.
+3. `RewireUnityEvents(...)` käy rekursiivisesti läpi jokaisen Component-tyyppisen objektin `SerializedProperty`-merkinnät ja etsii `PersistentCall`-tyyppiset kutsut, joiden kohteena on korvatun komponentin instanssitunniste. Metodi kirjoittaa löytämänsä kutsut uudelleen uudelleenkytkentätaulukon mukaan.
 
-## Virheenkorjaus lokin avulla
+## Uudelleenkytkennän lokimerkinnät [#debug-logging]
 
-Koontikäsittelijä kirjaa jokaisen uudelleenkytkennän lokiin esimerkiksi seuraavasti.
+Jokaisesta uudelleenkytkennästä jää koontilokiin merkintä. Tässä on esimerkki kahdesta peräkkäisestä kutsusta.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Jos epäilet, että pysyvä kutsu jäi kytkemättä uudelleen, etsi sitä vastaavat lokirivit Unityn konsolista CCK-koonnin jälkeen.
+Jos pysyvä kutsu näyttää jääneen kytkemättä uudelleen, etsi kutsua vastaavat lokirivit Unityn Console-ikkunasta CCK-koonnin jälkeen.
 
-## Mitä kannattaa välttää
+## Kuuntelijoiden ja argumenttien rajoitukset [#what-to-avoid]
 
-Dynaamiset `UnityEvent.AddListener(lambda)`-kuuntelijat ovat olemassa vain C#:n ajoympäristössä. WASM:n ajonaikaisessa käyttäytymiskomponentissa niille ei ole vastinetta. Määritä siis pysyvät kutsut Inspectorissa tai toteuta tapahtumien välitys itse vierasmoduulissa. Käyttöliittymään kytkettyä metodia ei voi kytkeä uudelleen, jos sillä on useita argumentteja tai jos argumentin tyyppiä ei voi serialisoida. Esimerkiksi itse määritelty tietuerakenne ei käy. Taulukko kattaa vain viisi Unityn serialisoitavaa perustyyppiä sekä tyypin `Object`.
+Dynaamiset `UnityEvent.AddListener(lambda)`-kuuntelijat eivät kuulu pysyviin kutsuihin, sillä ne ovat olemassa vain C#:n ajoympäristössä eikä WASM:n ajonaikaisessa käyttäytymiskomponentissa ole niille vastinetta. Määritä siksi pysyvät kutsut Inspectorissa tai toteuta tapahtumien välitys vierasmoduulissa. Käyttöliittymästä kutsuttavaa metodia ei voi kytkeä uudelleen, jos se ottaa useita argumentteja tai sen argumenttityyppiä ei voi serialisoida. Esimerkiksi itse määritelty tietuerakenne jää uudelleenkytkennän ulkopuolelle, koska taulukko kattaa vain viisi Unityn serialisoitavaa perustyyppiä sekä tyypin `Object`.
 
-## Lähde
+## Lähdekoodin tyypit [#source]
 
 | Tyyppi | Tehtävä |
 | --- | --- |
@@ -130,6 +132,6 @@ Dynaamiset `UnityEvent.AddListener(lambda)`-kuuntelijat ovat olemassa vain C#:n 
 | `WasmRuntimeBehaviour` | Kirjoitusmetodit `_InternalEventXxxArg` ja välitysmetodit `TriggerScriptEvent` / `TriggerScriptEvent{String,Int,Float,Bool,Object}`, joihin uudelleenkytketyt kutsut osoittavat. |
 | `WasmScripting.ExternallyVisibleAttribute` | Attribuutti, jonka perusteella vierasmoduulin kutsunvälittäjä tunnistaa kutsuttavat metodit. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Tapahtumat](events.md) luettelee Unityn tapahtumat ja pelitapahtumat, jotka koontikäsittelijä tunnistaa pysyvistä kutsuista erillisellä mekanismilla. [Ajonaikainen elinkaari](runtime-lifecycle.md) kuvaa nämä kutsut vastaanottavat `scripting_call_trigger_script_event*`-viennit. [Skriptien kirjoittaminen](authoring.md) kertoo, millaisia metodien allekirjoituksia käyttäytymiskomponenteille suositellaan.
+[Tapahtumat-sivulla](events.md) luetellaan Unityn tapahtumat ja pelitapahtumat, joiden käsittelijät koontikäsittelijä etsii erillään pysyvien kutsujen uudelleenkytkennästä. [Ajonaikaisen elinkaaren ohjeessa](runtime-lifecycle.md) kuvataan `scripting_call_trigger_script_event*`-viennit, jotka vastaanottavat uudelleenkytketyt kutsut. Käyttäytymiskomponenttien metodien suositellut allekirjoitukset löytyvät [WASM-skriptin kirjoitusohjeesta](authoring.md).

@@ -1,20 +1,22 @@
 ---
 title: Vuoropeli
-description: Maailmassa pelattava kahden pelaajan ristinolla, jossa pienimmän verkkotunnisteen pelaaja tarkistaa jokaisen siirron ja lähettää pelilaudan tilan kaikille.
+description: Maailmassa pelattava kahden pelaajan ristinolla, jossa jokaisen siirron tarkistaa pelaaja, jonka verkkotunniste on pienin. Hän lähettää myös pelilaudan tilan kaikille.
 tags: [wasm, examples, world, game, turn-based, networking]
 source: docs/examples/world/TurnBasedGame.cs
 sourceHash: "40b644388889"
 ---
 
-Tässä 3×3-ruudukossa pelattavassa ristinollassa kaksi pienimmän verkkotunnisteen pelaajaa saavat merkit X ja O. Pienimmän tunnisteen pelaaja tarkistaa jokaisen siirron. Ohjausvastuu on siis X:llä niin kauan kuin hän on instanssissa. Kun pelaaja napsauttaa ruutua, hänen peliasiakkaansa lähettää `MSG_MOVE`-viestin ohjaavalle pelaajalle. Jos siirto on sallittu, ohjaava pelaaja tekee sen ja lähettää uuden tilan kaikille. Tämä on pieni mutta kokonainen esimerkki vuoropelistä, jossa yhdellä pelaajalla on ohjausvastuu. Skripti käyttää vain kutsuja, jotka toimivat myös esineissä, mutta yhteinen pelilauta kuuluu maailmaan.
+Tässä pienessä mutta kokonaisessa vuoropeliesimerkissä pelataan ristinollaa 3×3-ruudukolla, ja ohjausvastuu on yhdellä pelaajalla. Kaksi pelaajaa, joiden verkkotunnisteet ovat pienimmät, saavat merkit X ja O. Ohjausvastuu kuuluu heistä sille, jonka tunniste on pienempi, joten X tarkistaa jokaisen siirron niin kauan kuin hän on instanssissa.
 
-## Skenen asetukset
+Kun pelaaja, jolla ei ole ohjausvastuuta, napsauttaa ruutua, hänen peliasiakkaansa lähettää ohjaavalle pelaajalle `MSG_MOVE`-viestin. Jos siirto on sääntöjen mukainen, ohjaava pelaaja tekee sen ja lähettää uuden tilan kaikille. Kaikki skriptin käyttämät kutsut toimivat myös propeissa, mutta yhteinen pelilauta sijoitetaan maailmaan.
 
-Luo maailmaan Canvas-objekti, jossa on 3×3 painikkeen ruudukko. Kytke jokaisen painikkeen `onClick` kutsumaan metodia `OnCellClicked(int)` komponentissa `TurnBasedGame`. Anna argumentiksi kiinteä kokonaisluku. Käytä vasemmassa yläkulmassa arvoa `0` ja etene riveittäin oikean alakulman arvoon `8`. Koonti vaihtaa kytkennän käyttämään kutsua `TriggerScriptEventInt`.
+## Skenen asetukset [#scene-setup]
 
-Lisää jokaiselle ruudulle `TextMeshProUGUI`-lapsiobjekti ja täytä `cellLabels[]`-taulukko järjestyksessä 0..8. Lisää `statusLabel` (TMP) vuoro- ja voittoviesteille sekä Reset-painike, joka kutsuu metodia `OnResetClicked`. Kumpikin painikkeiden kutsuma metodi on `public` ja merkitty attribuutilla `[ExternallyVisible]`.
+Luo maailmaan Canvas-objekti ja asettele painikkeet 3×3-ruudukoksi. Kytke kunkin painikkeen `onClick` kutsumaan metodia `OnCellClicked(int)` komponentissa `TurnBasedGame` ja anna argumentiksi kiinteä kokonaisluku. Anna vasemman yläkulman painikkeelle arvo `0` ja kasvata arvoa riveittäin oikean alakulman arvoon `8` saakka. Koonti muuttaa kytkennän käyttämään `TriggerScriptEventInt`-kutsua.
 
-## Viestiprotokolla
+Lisää kullekin ruudulle lapsiobjekti, jossa on `TextMeshProUGUI`-komponentti, ja täytä `cellLabels[]`-taulukko samassa järjestyksessä indeksistä 0 indeksiin 8. Lisää `statusLabel` (TMP), jossa kerrotaan, kenen vuoro on ja kuka voitti, sekä Reset-painike, joka kutsuu metodia `OnResetClicked`. Molemmat painikkeiden kutsumat metodit ovat `public`, ja ne on merkitty `[ExternallyVisible]`-attribuutilla.
+
+## Viestiprotokolla [#message-protocol]
 
 ```text
 MSG_MOVE  = 1   [1 byte tag][4 bytes cellIdx]
@@ -22,9 +24,9 @@ MSG_STATE = 2   [1 byte tag][9 bytes board][1 byte currentTurn][1 byte winner]
 MSG_RESET = 3   [1 byte tag]
 ```
 
-Kaikki viestit käyttävät lähetystapaa `SendType.Reliable`. Muiden pelaajien siirto- ja nollauspyynnöt menevät vain ohjaavalle pelaajalle (`new short[] { owner.GetNetworkId() }`, jossa `owner` on metodin `GetAuthority()` palauttama pelaaja). Ohjaava pelaaja lähettää tilannekuvat kaikille (`playerIds: null`). Skripti kirjoittaa jokaisen viestin luokalla `BufferWriter` ja lukee sen luokalla `BufferReader`.
+Skripti käyttää kaikissa viesteissä `SendType.Reliable`-lähetystapaa. Muut pelaajat lähettävät siirto- ja nollauspyynnöt vain ohjaavalle pelaajalle (`new short[] { owner.GetNetworkId() }`, jossa `owner` on `GetAuthority()`-metodin palauttama pelaaja). Ohjaava pelaaja puolestaan lähettää tilannekuvat kaikille (`playerIds: null`). Skripti käyttää viestien kirjoittamiseen `BufferWriter`-luokkaa ja lukemiseen `BufferReader`-tyyppiä.
 
-## Siirtojen käsittely
+## Siirtojen käsittely [#the-authority-loop]
 
 ```mermaid
 sequenceDiagram
@@ -37,25 +39,29 @@ sequenceDiagram
   Note over O: The authority's own click is applied directly, then MSG_STATE goes out
 ```
 
-Muiden pelaajien napsautukset lähettävät vain siirtopyynnön. Pelilauta päivittyy ohjaavan pelaajan tekemästä muutoksesta tai tältä saadusta `MSG_STATE`-viestistä. Näin pelin tila pysyy yhtenäisenä, vaikka toisen pelaajan näkymä olisi ruudun jäljessä.
+Muiden pelaajien napsautuksista lähtee vain siirtopyyntö. Pelilauta päivittyy ainoastaan ohjaavan pelaajan tekemästä muutoksesta tai tämän lähettämästä `MSG_STATE`-viestistä. Pelin tila pysyy näin yhtenäisenä, vaikka toisen pelaajan näkymä olisi yhden ruudun jäljessä.
 
-## Toteutuksessa huomioitavaa
+## Toteutusperiaatteet [#design-notes]
 
-Vain ohjaava pelaaja voi muuttaa yhteistä tilaa. Pelin nykyisessä koontiversiossa `Networking.GetInstanceOwner()` on paikkamerkki, joka ei palauta oikeaa pelaajaa. Siksi kukin peliasiakas kutsuu metodia `GetAuthority()`, joka valitsee metodin `Player.GetAllPlayers()` listaamista pelaajista sen, jolla on pienin verkkotunniste. Tunnisteet tulevat palvelimelta ja ovat kaikilla peliasiakkailla samat, joten kaikki valitsevat saman pelaajan. Pelilautaa muuttavia metodeja (`ApplyMove`, `ResetLocal`) kutsutaan vain `IsAuthority()`-ehdon läpäisevässä haarassa tai ohjaavan pelaajan vastaanottaman viestin käsittelijässä. `OnCellClicked` muuttaa `board[]`-taulukkoa suoraan vain ohjaavan pelaajan napsautuksesta. Pidä tämä reitti vain hänen käytössään.
+Yhteistä tilaa saa muuttaa vain ohjaava pelaaja. Pelin nykyisessä buildissa `Networking.GetInstanceOwner()` on paikkamerkki eikä palauta oikeaa pelaajaa. Siksi kukin peliasiakas kutsuu metodia `GetAuthority()`, joka hakee pelaajalistan kutsulla `Player.GetAllPlayers()` ja valitsee pelaajan, jonka verkkotunniste on pienin. Koska palvelimelta tulevat tunnisteet näkyvät samoina kaikille peliasiakkaille, kaikki valitsevat saman pelaajan.
 
-Tarkista saapuvien viestien lähettäjä. Estä toista peliasiakasta väärentämästä `MSG_STATE`-viestiä ja kirjoittamasta pelilautaa uusiksi. Hyväksy tilaviesti vain metodin `GetAuthority()` palauttamalta pelaajalta. Kun saat `MSG_MOVE`-viestin, päättele merkki (X tai O) viestin lähettäneen Player-olion perusteella ja jätä asiakkaan ilmoittama merkki huomiotta.
+Pelilautaa muuttavia metodeja (`ApplyMove`, `ResetLocal`) kutsutaan vain haarassa, jossa `IsAuthority()`-ehto täyttyy, tai ohjaavan pelaajan vastaanottaman viestin käsittelijässä. `OnCellClicked` muuttaa `board[]`-taulukkoa suoraan vain silloin, kun ohjaava pelaaja itse napsauttaa ruutua. Säilytä tämä rajaus.
 
-Skripti lähettää `MSG_STATE`-viestin kerran kutakin sallittua siirtoa kohti. Kahden pelaajan tavallisella pelitahdilla viestejä kertyy muutama minuutissa. Ohjaava pelaaja lähettää tilan kaikille myös tapahtumassa `OnPlayerJoined`, jotta uudet pelaajat näkevät sen heti. Kun pelaaja poistuu, `OnPlayerLeft` antaa hänet metodille `IsAuthority(player)` ohitettavaksi, sillä hän voi vielä olla listalla tapahtumaa käsiteltäessä. Jos ohjaava pelaaja poistui, pienimmän jäljellä olevan verkkotunnisteen pelaaja ottaa vastuun ja lähettää pelilaudan heti kaikille. Lähetä siirrot luotettavasti lähetystavalla `SendType.Reliable`. Lähetystavalla `SendType.Unreliable` siirto voi kadota, jolloin pelaaja menettää vuoronsa.
+Tarkista jokaisen saapuvan viestin lähettäjä. Hyväksy `MSG_STATE`-viesti vain `GetAuthority()`-metodin palauttamalta pelaajalta, jotta toinen peliasiakas ei voi väärentää viestiä ja korvata pelilaudan tilaa. Päättele `MSG_MOVE`-viestin merkki (X tai O) lähettäjän Player-objektista ja jätä peliasiakkaan mahdollisesti ilmoittama merkki huomiotta.
 
-Käsittele samanaikaiset siirrot ohjaavan pelaajan paikallisessa saapumisjärjestyksessä. Tarkista myöhässä saapuva siirto sen saapuessa pelilaudan senhetkistä tilaa vasten. `Player.GetAllPlayers()` palauttaa pelaajat eri järjestyksessä eri peliasiakkailla, joten jaa roolit verkkotunnisteen perusteella. `BindPlayers()` järjestää pelaajat verkkotunnisteen mukaan ja suoritetaan uudelleen tapahtumissa `OnPlayerJoined` ja `OnPlayerLeft`.
+Skripti lähettää `MSG_STATE`-viestin kerran kunkin sallitun siirron jälkeen. Tilannekuvia ei lähetetä joka ruudulla, joten kahden pelaajan tavallisella pelitahdilla viestejä kertyy muutama minuutissa. Ohjaava pelaaja lähettää pelilaudan tilan kaikille myös `OnPlayerJoined`-tapahtumassa, jotta myöhemmin liittyvät pelaajat saavat sen heti.
 
-Kun pelilautataulukko on merkitty attribuutilla `[WasmSerialized]`, Inspectorissa täyttämäsi testitila siirtyy ajoympäristöön.
+Kun pelaaja poistuu, `OnPlayerLeft` välittää poistuvan pelaajan `IsAuthority(player)`-kutsuun, jotta tarkistus ohittaa hänet. Hän saattaa vielä näkyä pelaajalistalla tapahtuman käsittelyn aikana. Jos lähtijä oli ohjaava pelaaja, vastuun ottaa jäljelle jääneistä se, jonka verkkotunniste on pienin, ja hän lähettää pelilaudan tilan heti kaikille. Lähetä siirrot `SendType.Reliable`-lähetystavalla, sillä `SendType.Unreliable`-lähetystavalla viesti voi kadota, jolloin pelaaja menettää vuoronsa ja voi turhautua.
 
-## Tarkistin
+Älä järjestä samanaikaisia siirtoja aikaleiman mukaan. Käsittele siirrot siinä järjestyksessä, jossa ne saapuvat ohjaavan pelaajan peliasiakkaalle, ja tarkista myöhässä saapuva siirto pelilaudan senhetkisen tilan perusteella. Koska `Player.GetAllPlayers()` palauttaa pelaajat eri järjestyksessä eri peliasiakkailla, jaa roolit verkkotunnisteen perusteella. `BindPlayers()` järjestää pelaajat verkkotunnisteen mukaan, ja skripti kutsuu metodia uudelleen tapahtumissa `OnPlayerJoined` ja `OnPlayerLeft`.
 
-Liitä `TurnBasedGame.cs` [tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skripti määrittelee pelitapahtumat `OnPlayerJoined` ja `OnPlayerLeft`.
+Merkitse pelilautataulukko `[WasmSerialized]`-attribuutilla, niin Inspectorissa määritetty testitila välittyy ajoympäristöön.
 
-## Jatkoideoita
+## Tarkistin [#validator]
+
+Liitä `TurnBasedGame.cs` [skriptien tarkistimeen](../../validator.mdx) ja valitse kontekstiksi **World**. Skriptissä määritellään pelitapahtumat `OnPlayerJoined` ja `OnPlayerLeft`.
+
+## Laajennusideat [#extending-it]
 
 | Laajennus | Idea |
 | --- | --- |
@@ -65,7 +71,7 @@ Liitä `TurnBasedGame.cs` [tarkistimeen](../../validator.mdx) ja valitse konteks
 | Yhteyden katkeaminen | Jos X poistuu kesken pelin, nosta jonon seuraava pelaaja hänen tilalleen ja lähetä uusi tila kaikille. |
 | Vuoroajastin | Anna ohjaavan pelaajan valvoa 30 sekunnin aikarajaa. Aikarajan umpeutuessa vuorossa oleva pelaaja häviää, jos hän ei ole tehnyt siirtoa. |
 
-## Koko lähdekoodi
+## Koko lähdekoodi [#full-source]
 
 ```csharp
 using System;
@@ -312,6 +318,6 @@ public partial class TurnBasedGame : WasmBehaviour
 }
 ```
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Verkkoliikenne](../../networking.md) kuvaa mallin, jossa pienimmän verkkotunnisteen pelaaja saa ohjausvastuun. Kohdassa [Verkkotapahtumat](../../events.md#networking-events) esitellään `OnPlayerJoined` ja `OnPlayerLeft`. Jos tarvitset yksinkertaisemman esimerkin yhden arvon synkronoinnista, katso [Esimerkki 06, verkossa synkronoitava laskuri](../06-networked-counter.md).
+[Verkkoliikenne](../../networking.md)-sivu kuvaa mallin, jossa ohjausvastuun saa pelaaja, jonka verkkotunniste on pienin. [Verkkotapahtumat](../../events.md#networking-events)-osiossa luetellaan muun muassa `OnPlayerJoined` ja `OnPlayerLeft`. [Verkossa synkronoitavan laskurin esimerkki 06](../06-networked-counter.md) näyttää yksinkertaisemman tavan synkronoida yksi arvo verkossa.

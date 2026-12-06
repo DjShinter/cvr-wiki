@@ -1,17 +1,17 @@
 ---
 title: "CVR Texture Property Parser"
-description: "Lit un canal de couleur d’un pixel dans une texture de rendu, convertit la valeur dans la plage voulue et l’écrit dans une propriété d’un autre composant."
+description: "Lit la valeur d’un canal de couleur sur un pixel d’une texture de rendu, la convertit à l’échelle voulue et l’écrit dans une propriété d’un autre composant."
 source: "ABI.CCK.Components.CVRTexturePropertyParser (Assembly-CSharp.dll)"
 sourceHash: "b05cec57e3b2"
 ---
 
-CVR Texture Property Parser permet de piloter les valeurs d’autres composants à partir d’une texture de rendu. Il lit un canal de couleur d’un pixel, convertit la valeur comprise entre `0` et `1` dans une plage définie par un minimum et un maximum, puis écrit le résultat dans un champ public ou une propriété publique de n’importe quel composant. Chaque tâche de la liste porte sur un pixel et une cible.
+Le composant CVR Texture Property Parser permet de piloter des champs et des propriétés à partir d’une texture de rendu. Pour chaque tâche de la liste, il lit un canal de couleur sur un seul pixel, convertit la valeur de la plage `0` à `1` dans l’intervalle défini par les bornes, puis écrit le résultat dans un champ public ou une propriété publique du composant cible, quel que soit son type.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Dans le menu Add Component, vous le trouverez sous ChilloutVR/Texture Property Parser. Sur les avatars et les props, il appartient à la catégorie `Cameras`. Le filtre de contenu des autres joueurs peut donc le retirer avec les caméras.
+Le composant figure dans le menu Add Component sous ChilloutVR/Texture Property Parser. Sur les avatars et les props, il relève de la catégorie `Cameras`, ce qui permet au filtre de contenu des autres joueurs de le retirer en même temps que les caméras.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Dans le menu Add Component, vous le trouverez sous ChilloutVR/Texture Property P
 | `globalTextureName` | `string` | vide | Nom d’une texture globale, par exemple une texture définie par un [CVR Global Shader Updater](cvr-global-shader-updater). Ce nom doit désigner une texture de rendu. |
 | `tasks` | `List<CVRTexturePropertyParserTask>` | vide | Opérations de lecture et d’écriture à effectuer. |
 
-### Champs d’une tâche
+### Champs d’une tâche [#task-fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Dans le menu Add Component, vous le trouverez sous ChilloutVR/Texture Property P
 | `typeIndex` | `int` | `0` | Type de la propriété, déterminé par le jeu dans `Start`. |
 | `targetIndex` | `int` | `0` | Composante du vecteur ou de la couleur à modifier. |
 
-## Types de propriétés pris en charge
+## Types de propriétés pris en charge [#supported-property-types]
 
-Avant l’écriture, le composant ramène la valeur du canal entre `0` et `1`, puis la convertit dans la plage délimitée par `minValue` et `maxValue`. La conversion accepte les bornes dans les deux ordres. Pour inverser la valeur, donnez à `minValue` une valeur supérieure à `maxValue`.
+Le composant borne d’abord la valeur du canal entre `0` et `1`, puis la transpose dans l’intervalle délimité par `minValue` et `maxValue`. Le résultat n’est pas borné après cette conversion, si bien qu’une borne `minValue` supérieure à `maxValue` inverse la correspondance.
 
 | Type | `targetIndex` | Écriture |
 | --- | --- | --- |
@@ -48,22 +48,22 @@ Avant l’écriture, le composant ramène la valeur du canal entre `0` et `1`, p
 | `Vector4` | `0` à `3` | Écrit X, Y, Z ou W. |
 | `Color` | `0` à `3` | Écrit R, G, B ou A. |
 
-:::tip[Paramètres d’Animator]
-Pour piloter des paramètres d’Animator, choisissez un paramètre de [CVR Animator Driver](cvr-animator-driver) comme cible de la tâche.
+:::tip[Paramètres de l’Animator]
+Pour piloter un paramètre de l’Animator, choisissez comme cible de la tâche un paramètre du composant [CVR Animator Driver](cvr-animator-driver).
 :::
 
-## Comportement
+## Comportement [#behaviour]
 
-Dans `Start`, chaque tâche cherche `propertyName` sur son composant, d’abord parmi les champs publics d’instance, puis parmi les propriétés publiques accessibles en écriture. Le jeu ignore la tâche si son composant manque ou si sa cible ou son composant appartient à un prefab qui n’a pas été instancié.
+À l’appel de `Start`, chaque tâche recherche le membre nommé par `propertyName` dans le composant cible, en donnant la priorité aux champs d’instance publics sur les propriétés publiques accessibles en écriture. La tâche reste sans effet si le composant est absent ou si le GameObject cible ou son composant appartient à un prefab non instancié.
 
-Le gestionnaire de lecture des textures récupère les données du GPU de façon asynchrone (`AsyncGPUReadback`). Tous les composants qui lisent la même texture partagent une seule lecture, et les valeurs arrivent avec au moins une image de retard. Sur les systèmes qui ne prennent pas en charge cette lecture asynchrone, le gestionnaire utilise une copie synchrone avec `ReadPixels`.
+Le gestionnaire du jeu effectue une seule lecture asynchrone depuis le GPU par texture (`AsyncGPUReadback`) et en transmet le résultat à tous les composants qui utilisent cette texture. Après une modification de la texture, les valeurs arrivent donc avec au moins une image de retard. Si le système ne prend pas en charge la lecture asynchrone depuis le GPU, le gestionnaire effectue une copie synchrone avec `ReadPixels`.
 
-En mode `GlobalTexture`, le gestionnaire recherche à nouveau la texture globale chaque fois qu’elle change. Pour changer de texture en jeu, appelez `SwapTexture(RenderTexture)`.
+En mode `GlobalTexture`, le gestionnaire relance la recherche de la texture globale chaque fois qu’elle change. Pour remplacer la texture en jeu, appelez `SwapTexture(RenderTexture)`.
 
-## Voir aussi
+## Composants associés [#related]
 
-Le composant s’utilise généralement avec [CVR Global Shader Updater](cvr-global-shader-updater) ou [CVR Animator Driver](cvr-animator-driver). Consultez aussi [CVR Global Material Property Updater](cvr-global-material-property-updater).
+Les composants [CVR Global Shader Updater](cvr-global-shader-updater) et [CVR Animator Driver](cvr-animator-driver) sont les plus couramment associés à ce composant. Consultez également la page [CVR Global Material Property Updater](cvr-global-material-property-updater).
 
-## Source
+## Source [#source]
 
-Le code se trouve dans `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` et `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` dans `Assembly-CSharp.dll`.
+L’implémentation repose sur les types `ABI.CCK.Components.CVRTexturePropertyParser`, `ABI.CCK.Components.CVRTexturePropertyParserTask` et `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` de l’assembly `Assembly-CSharp.dll`.

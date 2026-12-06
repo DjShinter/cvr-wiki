@@ -1,36 +1,36 @@
 ---
 title: "CVR Builder Spawnable"
-description: "Componente obsoleto de um modo de construção, que só aplica cor aos renderizadores. O componente nunca foi implementado no cliente e está fora da lista de permissões."
+description: "Componente obsoleto de um modo de construção. Sua única função é mudar a cor dos renderizadores. Nunca foi implementado no cliente e está fora da lista de permissões."
 source: "ABI.CCK.Components.CVRBuilderSpawnable (Assembly-CSharp.dll)"
 sourceHash: "fe7b888283e4"
 ---
 
-O CVR Builder Spawnable é um componente obsoleto de um modo de construção que nunca foi lançado. Para props, use [CVR Spawnable](cvr-spawnable).
+Hoje obsoleto, o CVR Builder Spawnable é o que restou de um modo de construção que nunca chegou a ser lançado. Para colocar props na cena, use o [CVR Spawnable](cvr-spawnable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Fora da lista de permissões" variant="caution" /> <Badge text="Obsoleto" variant="caution" />
 
-## Status
+## Status do componente [#status]
 
-O CCK marca a classe com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculta do menu Add Component com o comentário "Not implemented". A classe não tem campos serializados e só executa código em `Reset()`, quando o componente se destrói se o GameObject já tiver um `CVRSpawnable`. O componente fica fora da lista de permissões do filtro de conteúdo do jogo.
+O CCK marca a classe com `[CVRComponent(ComponentStatus.Deprecated)]` e a oculta no menu Add Component com o comentário "Not implemented". A classe não tem campos serializados e a única lógica da versão do CCK está em `Reset()`, que destrói o próprio componente se já houver um `CVRSpawnable` no GameObject. O filtro de conteúdo do jogo deixa esse componente fora da lista de permissões.
 
-## Campos na classe do jogo
+## Campos na classe do jogo [#game-side-fields]
 
-A classe do jogo ainda declara os campos a seguir. A versão do CCK não os serializa, então você não consegue defini-los pelo CCK.
+A classe do jogo ainda declara os campos abaixo, mas eles não podem ser configurados pelo CCK, cuja versão da classe não os serializa.
 
 | Nome | Tipo | Padrão | Descrição |
 |------------------------|----------|------------|-------------|
-| `allowGenerateTrigger` | `bool` | `true` | Sinalizador do modo de construção. Nenhum outro trecho da classe lê esse valor. |
-| `PrimaryColour` | `string` | `#E100FF` | Cor em formato HTML gravada em `_PrimaryColor` e `_Color`. |
-| `SecondaryColour` | `string` | `#E100FF` | Cor em formato HTML gravada em `_SecondaryColor` e `_EmissionColor`. |
-| `guid` | `string` | `""` | ID do recurso. Nenhum outro trecho da classe lê esse valor. |
-| `instanceId` | `string` | `""` | ID da instância. Nenhum outro trecho da classe lê esse valor. |
+| `allowGenerateTrigger` | `bool` | `true` | Sinalizador do modo de construção que nenhuma outra parte da classe consulta. |
+| `PrimaryColour` | `string` | `#E100FF` | Cor em formato HTML que a classe grava em `_PrimaryColor` e `_Color`. |
+| `SecondaryColour` | `string` | `#E100FF` | Cor em formato HTML que a classe grava em `_SecondaryColor` e `_EmissionColor`. |
+| `guid` | `string` | `""` | ID do recurso que nenhuma outra parte da classe consulta. |
+| `instanceId` | `string` | `""` | ID da instância que nenhuma outra parte da classe consulta. |
 
-`SetColours(string primary, string secondary)` interpreta as duas strings com `ColorUtility.TryParseHtmlString`, lança uma exceção se alguma for inválida e aplica um `MaterialPropertyBlock` a cada renderizador filho. `Start()` chama o método com as cores armazenadas. A classe do jogo já não contém código de rede ou de sincronização.
+`SetColours(string primary, string secondary)` interpreta as duas strings com `ColorUtility.TryParseHtmlString` e lança uma exceção se alguma for inválida. Se ambas forem válidas, aplica um `MaterialPropertyBlock` a cada renderizador filho. `Start()` chama esse método com as cores armazenadas. A classe do jogo já não contém código de rede nem de sincronização.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Spawnable](cvr-spawnable).
+Consulte [CVR Spawnable](cvr-spawnable).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRBuilderSpawnable` em `Assembly-CSharp.dll`.

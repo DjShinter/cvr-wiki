@@ -1,42 +1,42 @@
 ---
-title: Mga Pahintulot ng World
-description: Mga karagdagang pahintulot na puwedeng hingin ng CVR world script sa user, gaya ng access sa pagkakakilanlan ng user, storage ng file, quota at mga HTTP domain.
+title: Mga pahintulot sa world
+description: Mga karagdagang pahintulot na maaaring hingin ng CVR world script sa user, gaya ng access sa pagkakakilanlan at storage ng file, quota sa storage at pagpapahintulot sa mga HTTP domain.
 tags: [wasm, permissions, world]
 source: "WasmScripting.WorldPermissionsManager (Assembly-CSharp.dll)"
 sourceHash: "8ccc267f9785"
 ---
 
-May mga bagay na magagawa lang ng world script kapag pumayag ang user. Gamit ang `WorldPermissions.Request(...)`, humihingi ang script ng access sa totoong user ID, storage ng file at quota nito, pagbasa ng mga raw file, o pagpayag sa isang listahan ng mga HTTPS domain. Sinusuri ng user ang request sa page ng mga pahintulot. Sine-save ang mga desisyon para sa bawat world sa `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` sa loob ng lokal na folder ng application data. Sa world linker lang available ang API, kaya pang-world lang ito.
+Kailangan muna ang pahintulot ng user para sa ilang gawain ng world script. Sa `WorldPermissions.Request(...)`, maaaring hingin ng script ang aktuwal na user ID, ang access sa storage ng file at ang quota nito, ang pahintulot na basahin ang mga raw file, o ang access sa mga HTTPS domain na nakalista sa kahilingan. Sinusuri ng user ang kahilingan sa pahina ng mga pahintulot, at sine-save ng laro ang pasya para sa bawat world sa `ChilloutVR/WorldData/{worldId}/WasmPermissions.json` sa lokal na folder ng application data. Sa world linker lamang kasama ang API, kaya hindi ito magagamit ng mga prop o avatar.
 
-## Ang set ng mga pahintulot
+## Set ng mga pahintulot [#the-permission-set]
 
-Sa guest, ang set ay `WasmScripting.WorldPermissions` (`WasmScripting.WorldPermissions`). Sa host, `WasmWorldPermissions` ito.
+Sa guest, nasa `WasmScripting.WorldPermissions` ang set ng mga pahintulot. Ang katumbas ng `WasmScripting.WorldPermissions` sa host ay `WasmWorldPermissions`.
 
 | Field | Default na value sa guest | Epekto |
 | --- | --- | --- |
-| `AccessUserIdentity` | `false` | Kapag wala ang pahintulot, ibinabalik ng `Player.GetUserId()` ang `Guid.Empty` bilang string. Puwedeng tawagin ang `GetUsername()` kahit walang pahintulot na ito. |
-| `FileStorageApiAllowed` | `false` | Kapag wala ang pahintulot, nagto-throw ng exception ang bawat tawag sa `FileStorage`. |
-| `FileStorageReadRawFiles` | `false` | Kapag walang mahanap na naka-save na data, puwedeng basahin ang mga ordinaryong file na inilagay ng user sa folder na `LocalStorage` ng world. Sa kasalukuyang build ng laro, kailangan din ito para makagawa ng bagong file. Tingnan ang [Storage ng File](file-storage.md#differences-in-the-current-game-build). |
-| `FileStorageStorageLimit` | `4194304` (4 MB) | Quota sa bilang ng byte. |
-| `HttpApiAllowed` | `false` | Sine-save at bina-broadcast. Wala pang HTTP host binding sa build na ito. |
-| `HttpAllowedDomains` | wala | Dapat magsimula ang bawat entry sa `https://`. Kapag may entry na hindi pasok dito, magto-throw ng exception ang request na may mensaheng "only https protocol is allowed in http api". |
+| `AccessUserIdentity` | `false` | Kung walang pahintulot, `Player.GetUserId()` ang nagbabalik ng `Guid.Empty` bilang string. Puwedeng tawagin ang `GetUsername()` kahit walang ganitong pahintulot. |
+| `FileStorageApiAllowed` | `false` | Naglalabas ng exception ang bawat tawag sa `FileStorage` kapag walang pahintulot. |
+| `FileStorageReadRawFiles` | `false` | Kung walang katugmang naka-save na data, puwedeng basahin ang mga ordinaryong file na inilagay ng user sa folder na `LocalStorage` ng world. Sa kasalukuyang build ng laro, kailangan din ang pahintulot na ito upang makagawa ng bagong file. Tingnan ang [Storage ng file](file-storage.md#differences-in-the-current-game-build). |
+| `FileStorageStorageLimit` | `4194304` (4 MB) | Quota sa storage, sa byte. |
+| `HttpApiAllowed` | `false` | Sine-save at bina-broadcast ang value, pero wala pang host binding para sa HTTP sa build na ito. |
+| `HttpAllowedDomains` | wala | Kailangang magsimula sa `https://` ang bawat entry. Kung may entry na iba ang simula, naglalabas ng exception ang kahilingan na may mensaheng "only https protocol is allowed in http api". |
 
-Iba ang panimulang value sa host. Para sa world na wala pang naka-save na file, gumagamit ang host ng bagong `WasmWorldPermissions` na naka-off ang lahat ng flag at may limit sa storage na 0 hanggang sa i-apply ng user ang request.
+Iba ang mga panimulang value sa host. Kung wala pang naka-save na file para sa world, gumagamit ang host ng bagong `WasmWorldPermissions`, kung saan naka-off ang lahat ng flag at 0 ang limitasyon sa storage hanggang sa ilapat ng user ang kahilingan.
 
-## Daloy ng request
+## Daloy ng kahilingan sa pahintulot [#request-flow]
 
-1. Sa pag-load ng world na ginawa ng user, nagfi-fire ang `CVRGameEventSystem.World.OnWorldLoad`. Dito nilo-load ng `WorldPermissionsManager` ang `WasmPermissions.json` o ang bakanteng default. Tina-trigger nito ang `OnPermissionsChanged` at nire-reset ang flag na naglilimita sa prompt sa isang beses kada session. Natatanggap ng mga world VM na may `OnWorldPermissionsChanged` ang kasalukuyang state.
-2. Para mag-request, tinatawag ng script ang `WorldPermissions.Request(permissions)`. Ito ang host function na `WorldPermissions_fn_Request_1(structPtr)` sa module na `CVR`, na may binding lang sa world linker. Binabasa at kino-convert nito ang `WorldPermissionsMarshalStruct` mula sa guest memory.
-3. Binubuksan lang ng `RequestNewPermissions` ang page kung wala pang naipakitang prompt para sa pahintulot sa session at naiiba ang request sa kasalukuyang set ayon sa `IsContentsSame`. Kaya hanggang isang prompt lang ang maipapakita ng world sa bawat pag-load.
-4. Para masuri mo ang request, ipinapakita ng `WasmPermissionsPage` ang isang toggle para sa bawat flag, slider para sa storage, read-only na text para sa mga hinihinging domain, button para buksan ang folder ng storage, at Apply.
-5. Kapag pinindot mo ang Apply, isinusulat ng `AcceptPermissions` ang `WasmPermissions.json`. Kung ang sine-save ay para sa kasalukuyang world, pinapaandar nito ang `OnPermissionsChanged` at pinapalitan ang `CurrentPermissions`.
-6. Para i-broadcast ang pagbabago, tinatawag ng VM ang guest export na `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`. Idi-dispatch ito ng guest sa bawat behaviour na may `OnWorldPermissionsChanged`. Mga world VM lang ang nagsa-subscribe.
+1. Kapag nangyari ang `CVRGameEventSystem.World.OnWorldLoad` sa pag-load ng world na ginawa ng user, binabasa ng `WorldPermissionsManager` ang `WasmPermissions.json` o ginagamit ang default na set na walang laman. Tina-trigger nito ang `OnPermissionsChanged` at nire-reset ang flag na naglilimita sa prompt para sa pahintulot sa isang beses kada session. Natatanggap ng mga world VM na nagdedeklara ng `OnWorldPermissionsChanged` ang kasalukuyang state.
+2. Humihingi ng pahintulot ang script sa pagtawag sa `WorldPermissions.Request(permissions)`. Sa host, ang tawag na ito ay dumaraan sa `WorldPermissions_fn_Request_1(structPtr)` sa module na `CVR`, na may binding lamang sa world linker. Binabasa ng function ang `WorldPermissionsMarshalStruct` mula sa guest memory at kino-convert ito.
+3. Binubuksan lamang ng `RequestNewPermissions` ang pahina kung wala pang naipakitang prompt para sa pahintulot sa session at iba ang hinihinging set sa kasalukuyang set ayon sa paghahambing ng `IsContentsSame`. Kaya hanggang isang prompt lamang ang maaaring ipakita ng world sa bawat pag-load.
+4. Upang masuri ng user ang kahilingan, ipinapakita ng `WasmPermissionsPage` ang isang toggle para sa bawat flag, ang slider para sa storage, ang mga domain na hinihinging payagan bilang read-only na teksto, ang button na nagbubukas sa folder ng storage, at ang Apply.
+5. Kapag pinindot ang Apply, isinusulat ng `AcceptPermissions` ang `WasmPermissions.json`. Kung para sa kasalukuyang world ang file na isinulat, tini-trigger ng function ang `OnPermissionsChanged` at pinapalitan ang `CurrentPermissions`.
+6. Bina-broadcast ng VM ang pagbabago sa pagtawag sa guest export na `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)`, at ipinapasa ng guest ang event sa bawat behaviour na nagdedeklara ng `OnWorldPermissionsChanged`. Mga world VM lamang ang nagsa-subscribe sa event na ito.
 
-## Slider ng storage
+## Slider para sa storage [#storage-slider]
 
-May 46 na nakatakdang value ang slider sa `WasmPermissionsPage`, mula 1 KB hanggang 16 GB (`17179869184` byte).
+Sa slider ng `WasmPermissionsPage`, isa lamang sa 46 na nakatakdang value ang maaaring piliin, mula 1 KB hanggang 16 GB (`17179869184` byte).
 
-## Mga file sa disk
+## Mga file sa disk [#files-on-disk]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -44,15 +44,15 @@ May 46 na nakatakdang value ang slider sa `WasmPermissionsPage`, mula 1 KB hangg
   LocalStorage/             FileStorage data (*.wasmdata) and raw user files
 ```
 
-Ang `{worldId}` ay ang ID ng na-publish na world. Makikita sa [Storage ng File](file-storage.md) kung paano nakaayos ang storage.
+Tinutukoy ng `{worldId}` ang ID ng na-publish na world. Inilalarawan sa [Storage ng file](file-storage.md) ang ayos ng mga file at folder sa storage.
 
-## Kaugnayan sa mga pagsusuri ng access
+## Kaugnayan sa mga pagsusuri ng access [#relation-to-access-checks]
 
-Karagdagan ang mga pahintulot ng world sa paghihiwalay ng mga linker at sa mga pagsusuri ng may-ari at saklaw na ipinaliwanag sa [Mga Pahintulot](permissions.md). Para lang sa world ang storage ng file dahil walang function ng `FileStorage` sa prop linker.
+Karagdagang kondisyon ang mga pahintulot sa world, bukod sa paghihiwalay ng mga linker at sa mga pagsusuri sa may-ari at saklaw na inilalarawan sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md). Kahit may ganitong pahintulot, hindi magkakaroon ng storage ng file ang prop o avatar dahil walang anumang function ng `FileStorage` sa prop linker.
 
-## Pagbasa ng kasalukuyang state
+## Pagbasa ng kasalukuyang state [#reading-the-current-state]
 
-Mababasa mo ang kasalukuyang set sa guest API na `WorldPermissions.CurrentPermissions`. Karaniwan, isang beses ka lang magre-request at hahawakan mo ang pagbabago sa `OnWorldPermissionsChanged`. Tinatawag din ito nang isang beses sa pag-load at ginagamit ang naka-save na state.
+Nasa `WorldPermissions.CurrentPermissions` ng guest API ang kasalukuyang set ng mga pahintulot. Karaniwan, isang beses lamang humihingi ng pahintulot ang script at sa `OnWorldPermissionsChanged` ito tumutugon sa mga pagbabago. Tinatawag din ang handler nang isang beses sa pag-load, gamit ang naka-save na state.
 
 ```csharp
 using WasmScripting;
@@ -77,17 +77,17 @@ public partial class SaveSystem : WasmBehaviour
 }
 ```
 
-## Source
+## Pinagmulan [#source]
 
-| Type | Gamit |
+| Uri | Gamit |
 |------|------|
-| `WasmWorldPermissions` | Set ng mga pahintulot sa host. |
-| `WorldPermissionsManager` | Pag-load, pag-save at pagpapakita ng prompt nang isang beses kada session. |
+| `WasmWorldPermissions` | Naglalaman ng set ng mga pahintulot sa host. |
+| `WorldPermissionsManager` | Naglo-load at nagsa-save ng mga pahintulot at nagpapakita ng prompt nang hanggang isang beses kada session. |
 | `WorldPermissionsBindings` | `WorldPermissions_fn_Request_1`. |
-| `WorldPermissionsMarshalStruct` | Struct na ginagamit ng guest at host, kasama ang pagsusuri para sa `https://`. |
-| `WasmPermissionsPage` | UI at mga nakatakdang value ng slider. |
-| `WasmScripting.WorldPermissions` | API ng guest. |
+| `WorldPermissionsMarshalStruct` | Struct para sa palitan ng data ng guest at host, na may pagsusuri sa prefix na `https://`. |
+| `WasmPermissionsPage` | Nagpapakita ng UI para sa mga pahintulot at nagtatakda ng mga value ng slider. |
+| `WasmScripting.WorldPermissions` | Nagbibigay ng API sa guest. |
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Mga Pahintulot](permissions.md) ang mga pagsusuring laging ginagawa, at nasa [Storage ng File](file-storage.md) ang API na nagagamit sa mga pahintulot na ito. Puwede ang [Networking](networking.md) sa loob ng instance kahit walang pahintulot ng world.
+Inilalarawan sa [Mga Pahintulot at Pagkontrol sa Access](permissions.md) ang mga pagsusuring laging isinasagawa, at nasa [Storage ng file](file-storage.md) ang API na magagamit kapag ibinigay ang mga pahintulot na ito. Hindi kailangan ng pahintulot sa world para sa [Networking](networking.md) sa loob ng instance.

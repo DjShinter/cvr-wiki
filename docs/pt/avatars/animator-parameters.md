@@ -1,85 +1,85 @@
 ---
 title: "Parâmetros do Animator"
-description: "Os 25 parâmetros principais que a build do ChilloutVR lê ou escreve no Animator de um avatar, como eles chegam aos outros jogadores, o prefixo local # e o acesso por scripts."
+description: "Parâmetros que o ChilloutVR lê ou escreve no Animator do avatar, com os 25 parâmetros principais, a transmissão dos valores, o prefixo # para uso local e o acesso por scripts."
 tags: [avatars, animator, parameters, runtime]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions (Assembly-CSharp.dll)"
 sourceHash: "627de9fda7c4"
 ---
 
-O jogo controla 25 parâmetros no Animator do seu avatar, listados em `AvatarDefinitions.CoreParameter`. Declare um parâmetro com o nome e o tipo correspondentes para que o jogo escreva o valor. Scripts, OSC e o menu AAS não podem alterá-los. Nos clientes dos outros jogadores, os valores vêm do seu pacote de movimento ou de cálculos feitos localmente. Os demais parâmetros são sincronizados por [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
+O jogo controla os 25 parâmetros do Animator do avatar listados em `AvatarDefinitions.CoreParameter`. Para que o jogo preencha os valores, declare os parâmetros com o nome e o tipo correspondentes. Scripts, OSC e o menu AAS não podem alterá-los. Nos clientes dos outros jogadores, os valores vêm do pacote de movimento de quem usa o avatar ou são calculados pelo próprio cliente receptor. A sincronização dos demais parâmetros fica a cargo das [Advanced Avatar Settings](/avatars/aas-bookkeeping/).
 
-## Parâmetros principais
+## Parâmetros principais [#core-parameters]
 
-Os 25 parâmetros principais são de somente leitura para mecanismos externos de escrita (veja [Escrita de parâmetros](/avatars/parameter-setters/)). O próprio jogo os escreve por meio de propriedades tipadas de `AvatarAnimatorManager`.
+O jogo preenche os 25 parâmetros principais por meio de propriedades tipadas de `AvatarAnimatorManager`. Para qualquer mecanismo externo, os parâmetros ficam disponíveis apenas para leitura, conforme descrito em [Escrita de parâmetros](/avatars/parameter-setters/).
 
-| Nome | Tipo | Como chega aos jogadores remotos | Observações |
+| Nome | Tipo | Origem do valor no cliente remoto | Observações |
 | --- | --- | --- | --- |
-| `MovementX` | `float` | pacote de movimento | Entrada de movimento lateral. No jogador local, o jogo multiplica a entrada pelo multiplicador de corrida e divide pelo multiplicador de corrida do mundo. Assim, andar fica abaixo de `1.0` e correr chega a `1.0`. |
-| `MovementY` | `float` | pacote de movimento | Entrada de movimento para frente, com o mesmo cálculo. |
-| `Grounded` | `bool` | sinalizador de movimento | Verdadeiro enquanto o jogador está no chão, nadando, sentado ou com o jogo pausado. |
-| `Crouching` | `bool` | sinalizador de movimento | Indica se o jogador está agachado. |
-| `Prone` | `bool` | sinalizador de movimento | Indica se o jogador está deitado de bruços. |
-| `Flying` | `bool` | sinalizador de movimento | Verdadeiro enquanto o jogador está voando ou usando os controles de gravidade zero. |
-| `Sitting` | `bool` | sinalizador de movimento | Verdadeiro enquanto o jogador está em um assento. |
-| `Swimming` | `bool` | sinalizador de movimento | Verdadeiro enquanto o controlador usa a animação de nado. |
-| `GestureLeft` | `float` | pacote de movimento | Gesto da mão esquerda. Veja [Gestos das mãos](/avatars/hand-gestures/). |
-| `GestureRight` | `float` | pacote de movimento | Gesto da mão direita. |
-| `GestureLeftIdx` | `int` | calculado localmente | `Mathf.RoundToInt(GestureLeft)`, escrito a cada escrita em `GestureLeft`. |
-| `GestureRightIdx` | `int` | calculado localmente | O mesmo para a mão direita. |
-| `Toggle` | `int` | pacote de movimento (byte) | Estado de alternância selecionado, de `0` a `7`. |
-| `Emote` | `int` | pacote de movimento (byte) | `0` indica que não há emote. De `1` a `8`, reproduz de `Emote1` a `Emote8`. No jogador local, volta a `0` após 0,1 s. |
-| `CancelEmote` | `bool` | sinalizador de movimento | Ativado quando um emote precisa parar. Os avatares remotos também o ativam sempre que o jogador se move. |
-| `AFK` | `bool` | sinalizador de movimento | Verdadeiro quando a detecção de AFK em VR está ativa e o jogador está sem o headset, ou quando ele ativa o modo AFK manualmente. |
+| `MovementX` | `float` | pacote de movimento | Comando de movimento lateral. Para o jogador local, o jogo multiplica o valor de entrada pelo multiplicador de corrida e divide o resultado pelo multiplicador de corrida do mundo. Com isso, o valor fica abaixo de `1.0` ao caminhar e chega a `1.0` ao correr. |
+| `MovementY` | `float` | pacote de movimento | Comando de movimento para a frente, com o mesmo ajuste aplicado ao movimento lateral. |
+| `Grounded` | `bool` | sinalizador de movimento | Fica ativo enquanto o jogador está no chão, nadando, sentado ou com o jogo pausado. |
+| `Crouching` | `bool` | sinalizador de movimento | Estado de agachamento do jogador. |
+| `Prone` | `bool` | sinalizador de movimento | Fica ativo quando o jogador está deitado de bruços. |
+| `Flying` | `bool` | sinalizador de movimento | Fica ativo durante o voo ou o uso dos controles de gravidade zero. |
+| `Sitting` | `bool` | sinalizador de movimento | Fica ativo enquanto o jogador ocupa um assento. |
+| `Swimming` | `bool` | sinalizador de movimento | Fica ativo enquanto o controlador reproduz a animação de nado. |
+| `GestureLeft` | `float` | pacote de movimento | Valor do gesto da mão esquerda, descrito em [Gestos das mãos](/avatars/hand-gestures/). |
+| `GestureRight` | `float` | pacote de movimento | Valor do gesto da mão direita. |
+| `GestureLeftIdx` | `int` | calculado localmente | Resultado de `Mathf.RoundToInt(GestureLeft)`, gravado sempre que o jogo escreve em `GestureLeft`. |
+| `GestureRightIdx` | `int` | calculado localmente | Mesmo arredondamento, aplicado ao gesto da mão direita. |
+| `Toggle` | `int` | pacote de movimento (byte) | Estado de alternância ativo, de `0` a `7`. |
+| `Emote` | `int` | pacote de movimento (byte) | `0` indica ausência de emote, enquanto os valores de `1` a `8` reproduzem os clipes de `Emote1` a `Emote8`, respectivamente. Para o jogador local, o valor volta a `0` após 0,1 s. |
+| `CancelEmote` | `bool` | sinalizador de movimento | Fica ativo quando é preciso interromper um emote. Em avatares remotos, também é ativado sempre que o jogador se move. |
+| `AFK` | `bool` | sinalizador de movimento | Fica ativo quando o jogador está sem o headset com a detecção de AFK em VR habilitada ou quando ativa manualmente o modo AFK. |
 | `IsLocal` | `bool` | calculado localmente | `true` no avatar local e `false` em todas as cópias remotas. |
-| `IsFriend` | `bool` | calculado localmente | Indica se quem vê o avatar tem quem o usa na lista de amigos. Sempre `false` no avatar local. |
-| `DistanceTo` | `float` | calculado localmente | Distância do jogador local até este avatar, em metros. Vale `0` no avatar local. |
-| `VisemeIdx` | `int` | calculado localmente | Visema atual, de `0` a `14`, calculado pela sincronização labial do próprio receptor. |
-| `VisemeLoudness` | `float` | calculado localmente | Intensidade do visema. No modo de sincronização labial por visemas, vale `1 - peak` enquanto o visema é `0` (silêncio). Inverta o valor se você quiser uma curva que indique fala. Nos modos com uma única blendshape ou com o osso da mandíbula, o valor é o peso bruto. |
-| `VelocityX` | `float` | calculado localmente | Velocidade no eixo X do mundo. No avatar local, vem do controlador. Nos remotos, vem da velocidade da raiz recebida pela rede. |
-| `VelocityY` | `float` | calculado localmente | Velocidade no eixo Y (vertical) do mundo. |
-| `VelocityZ` | `float` | calculado localmente | Velocidade no eixo Z do mundo. |
-| `IsAnimatorEnabled` | `bool` | calculado localmente | Recebe `true` quando um avatar remoto carrega e `false` quando o jogo o oculta por estar fora do campo de visão, por distância ou por classificação. O avatar local nunca escreve esse parâmetro, então defina `true` como valor padrão. |
+| `IsFriend` | `bool` | calculado localmente | Indica se quem usa o avatar está na lista de amigos de quem o vê. No avatar local, o valor é sempre `false`. |
+| `DistanceTo` | `float` | calculado localmente | Distância, em metros, entre o jogador local e o avatar avaliado. No avatar local, o valor é `0`. |
+| `VisemeIdx` | `int` | calculado localmente | Índice do visema atual, de `0` a `14`, obtido da sincronização labial do cliente receptor. |
+| `VisemeLoudness` | `float` | calculado localmente | Intensidade do visema. Na sincronização labial por visemas, o valor é `1 - peak` enquanto o visema vale `0` (silêncio). Para obter uma curva que indique a fala, inverta o valor. Nos modos que usam um único blendshape ou o osso da mandíbula, o parâmetro recebe o peso bruto. |
+| `VelocityX` | `float` | calculado localmente | Componente da velocidade no eixo X do espaço do mundo. No avatar local, a velocidade vem do controlador, enquanto nos avatares remotos ela vem da velocidade da raiz recebida pela rede. |
+| `VelocityY` | `float` | calculado localmente | Componente vertical da velocidade, no eixo Y do espaço do mundo. |
+| `VelocityZ` | `float` | calculado localmente | Componente da velocidade no eixo Z do espaço do mundo. |
+| `IsAnimatorEnabled` | `bool` | calculado localmente | Recebe `true` ao carregar um avatar remoto e fica em `false` enquanto o jogo o oculta por distância, por classificação ou por estar fora do campo de visão. Defina `true` como valor padrão, pois o jogo não escreve nesse parâmetro no avatar local. |
 
-:::note[Coming in public-nightly]
-A partir da build 27075534 (2026-12-02), o jogo guarda uma cópia de cada valor principal e a escreve no Animator quando configura o avatar, após aplicar uma substituição de clipe (animações de assento ou de morte), quando troca a definição humanoide de um avatar remoto e quando um avatar remoto oculto volta a aparecer. Nesses momentos, o jogo sobrescreve os valores padrão dos parâmetros principais no controlador. A cópia começa com `IsAnimatorEnabled` em `true` e `DistanceTo` em `-1`. Assim, o avatar local passa a receber `IsAnimatorEnabled` como `true` na configuração, sem depender do valor padrão recomendado na tabela.
+:::note[Prévia na public-nightly]
+A partir da build 27075534 (2026-12-02), o jogo guarda uma cópia do valor de cada parâmetro principal. O jogo grava esses valores no Animator ao configurar o avatar, após aplicar uma substituição de clipe (animação de assento ou de morte), ao trocar a definição humanoide de um avatar remoto e quando um avatar remoto oculto volta a ficar visível. Em cada um desses casos, os valores armazenados substituem os padrões do controlador. Como a cópia começa com `IsAnimatorEnabled` em `true` e `DistanceTo` em `-1`, o jogo inicializa `IsAnimatorEnabled` com `true` no avatar local e dispensa o valor padrão recomendado na tabela.
 :::
 
-:::note[Coming in public-nightly]
-A partir da build 27075534 (2026-12-02), o jogo acompanha `GestureLeftIdx` e `GestureRightIdx` mesmo quando o controlador não os declara, então `Player.Core` sempre informa os dois no Lua. Em avatares remotos, a atualização de cada quadro passa a calcular `CancelEmote` no cliente receptor. O valor é `true` apenas se houver um emote em reprodução, o jogador der algum comando de movimento e nenhuma animação de morte em combate estiver em curso. Nos demais casos, o valor é `false`. O jogo ainda força `true` quando volta a exibir um avatar remoto oculto e no início e no fim de uma animação de morte, até a próxima atualização normal.
+:::note[Prévia na public-nightly]
+A partir da build 27075534 (2026-12-02), o jogo mantém `GestureLeftIdx` e `GestureRightIdx` mesmo quando o controlador não os declara, de modo que `Player.Core` sempre disponibiliza os dois valores em Lua. Nos avatares remotos, o cliente receptor passa a calcular `CancelEmote` a cada quadro sem usar o sinalizador de quem usa o avatar. O resultado é `true` apenas quando há um emote em reprodução e o jogador aciona um controle de movimento, desde que nenhuma animação de morte em combate esteja em curso. Nos demais casos, o valor é `false`. Ao voltar a exibir um avatar remoto oculto, ou no início e no fim de uma animação de morte, o jogo ainda força o valor `true` até a próxima atualização normal.
 :::
 
-### O que mudou
+### Mudanças nos parâmetros principais [#what-changed]
 
-`Swimming`, `AFK` e `IsAnimatorEnabled` agora são parâmetros principais. Em builds anteriores, `Swimming` e `AFK` podiam ser alterados e ficavam apenas no cliente local. Agora são de somente leitura e chegam aos outros jogadores pelos sinalizadores de movimento. `IsAnimatorEnabled` é novo.
+O conjunto de parâmetros principais agora inclui `Swimming`, `AFK` e `IsAnimatorEnabled`. Em builds anteriores, era possível escrever em `Swimming` e `AFK`, e os valores ficavam restritos ao cliente local. Os dois passaram a ser de somente leitura e chegam aos outros jogadores pelos sinalizadores de movimento. O parâmetro `IsAnimatorEnabled` é novo.
 
-## Como os valores principais chegam aos outros jogadores
+## Transmissão dos parâmetros principais [#how-core-values-reach-other-players]
 
-Seu pacote de movimento leva `MovementX`, `MovementY`, `GestureLeft` e `GestureRight` como floats, `Emote` e `Toggle` como bytes e `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` e `AFK` como bits sinalizadores. A cada quadro, cada cliente remoto escreve esses valores na cópia do seu avatar.
+O pacote de movimento de quem usa o avatar inclui `MovementX`, `MovementY`, `GestureLeft` e `GestureRight` como valores de ponto flutuante, `Emote` e `Toggle` como bytes e `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` e `AFK` como sinalizadores de um bit. A cada quadro, os clientes remotos aplicam esses valores à própria cópia do avatar.
 
-Cada receptor calcula os demais valores a partir do próprio estado (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` e `IsAnimatorEnabled`).
+Os demais valores são calculados no cliente receptor com base no estado local (`GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` e `IsAnimatorEnabled`).
 
-Durante uma animação de morte em combate, os avatares remotos deixam de aplicar `Grounded` e `Emote` do pacote até ela terminar.
+Durante uma animação de morte em combate, os clientes remotos suspendem a aplicação de `Grounded` e `Emote` recebidos no pacote de movimento até que a animação termine.
 
-:::note[Coming in public-nightly]
-A partir da build 27075534 (2026-12-02), seu pacote de movimento ainda leva o bit de `CancelEmote`, mas os receptores deixam de aplicá-lo. Cada receptor calcula `CancelEmote` com base na reprodução do seu emote e no seu movimento, então o parâmetro passa a fazer parte dos valores calculados localmente.
+:::note[Prévia na public-nightly]
+A partir da build 27075534 (2026-12-02), o pacote de movimento ainda inclui o bit de `CancelEmote`, mas o cliente receptor passa a calcular `CancelEmote` localmente com base no movimento de quem usa o avatar e na presença de um emote em reprodução.
 :::
 
-## Prefixo `#` para parâmetros locais
+## Prefixo `#` para parâmetros locais [#local-only--prefix]
 
-Um parâmetro cujo nome começa com `#` fica no cliente local.
+O prefixo `#` no nome restringe o parâmetro ao cliente local.
 
 ```csharp
 public static bool IsLocalParameter(string name) => name.StartsWith("#");
 ```
 
-Parâmetros locais e parâmetros do tipo `Trigger` nunca são sincronizados e não ocupam espaço no limite do AAS. Comece o nome com `#` para estados de menu, opções de depuração ou qualquer outro valor que deva ficar só no seu cliente.
+Parâmetros locais e parâmetros do tipo `Trigger` sempre ficam fora da sincronização e, portanto, não consomem bits do limite do AAS. Use o prefixo `#` nos nomes de parâmetros de estado do menu, opções de depuração e outros valores que devam ficar restritos ao cliente local.
 
-## Sincronização dos demais parâmetros por AAS
+## Sincronização dos demais parâmetros por AAS [#everything-else-aas-sync]
 
-Para sincronizar um parâmetro por Advanced Avatar Settings, habilite o recurso no `CVRAvatar` (`avatarUsesAdvancedSettings`) e verifique se o parâmetro cabe no limite de 3200 bits. Ficam de fora os parâmetros locais, os triggers, os parâmetros principais e os controlados por curvas de animação. Veja [Sincronização e perfis do AAS](/avatars/aas-bookkeeping/) para os detalhes.
+Com a opção Avatar Uses Advanced Settings ativa no `CVRAvatar` (`avatarUsesAdvancedSettings`), o jogo sincroniza os parâmetros que couberem no limite de 3200 bits, com exceção dos locais, dos que são do tipo Trigger, dos principais e dos controlados por curvas de animação. Os critérios estão detalhados em [Sincronização e perfis do AAS](/avatars/aas-bookkeeping/).
 
-## Acesso por scripts
+## Acesso por scripts [#scripting-view]
 
-Scripts Lua podem ler parte desses parâmetros em `Player.Core` (veja [PlayerAPI](/lua/api/player-api#core-parameters)). São eles `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` e `AFK`.
+Em scripts Lua, a interface `Player.Core` descrita na [PlayerAPI](/lua/api/player-api#core-parameters) dá acesso de leitura a `MovementX`, `MovementY`, `Grounded`, `Crouching`, `Prone`, `Flying`, `Sitting`, `Swimming`, `GestureLeft`, `GestureLeftIdx`, `GestureRight`, `GestureRightIdx`, `Toggle`, `Emote`, `CancelEmote`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness` e `AFK`.
 
-`IsLocal`, `IsFriend`, `IsAnimatorEnabled` e `VelocityX/Y/Z` não estão em `Player.Core`. Se o avatar declarar esses parâmetros, leia os valores com `Avatar.GetParameterAsBool` ou `GetParameterAsFloat`.
+Os parâmetros `IsLocal`, `IsFriend`, `IsAnimatorEnabled` e `VelocityX/Y/Z` ficam fora de `Player.Core`. Quando o avatar os declara, leia os valores diretamente no avatar com `Avatar.GetParameterAsBool` ou `GetParameterAsFloat`.

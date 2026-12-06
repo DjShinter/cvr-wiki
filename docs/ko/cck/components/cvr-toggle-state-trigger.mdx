@@ -1,32 +1,32 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "CVR Pointer가 들어오면 아바타의 토글 상태를 바꾸도록 설계된 트리거 영역입니다."
+description: "CVR Pointer가 영역에 들어올 때 아바타의 토글 상태를 전환하도록 만든 트리거입니다."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-CVR Toggle State Trigger는 아바타에 배치하는 상자 모양의 트리거 영역으로, 토글 상태 ID를 지정할 수 있습니다. CCK 설명에 따르면 [CVR Pointer](cvr-pointer)가 들어올 때 아바타의 토글 상태를 설정하는 용도입니다. 현재 게임에서는 이 동작이 구현되어 있지 않습니다.
+CVR Toggle State Trigger는 아바타에 배치하는 상자 모양의 트리거 영역으로, 전환 대상인 토글 상태의 ID를 지정할 수 있습니다. CCK에서는 [CVR Pointer](cvr-pointer)가 영역에 들어오면 아바타를 지정한 상태로 전환하는 용도로 설명하지만, 현재 게임에서는 영역에 진입해도 토글 상태가 바뀌지 않습니다.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="로컬 아바타에서 사용 가능" variant="success" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 트리거 상자의 크기입니다. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject를 기준으로 한 상자의 오프셋입니다. |
-| `toggleStateID` | `int` | `0` | 활성화할 토글 상태입니다. `0`은 기본 상태, `1`은 첫 번째 토글 상태이며, 이후에는 순서대로 번호가 올라갑니다. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 상자 모양 트리거 영역의 크기입니다. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 트리거 영역을 게임 오브젝트의 위치에서 얼마나 옮길지 지정하는 오프셋입니다. |
+| `toggleStateID` | `int` | `0` | 전환할 토글 상태의 ID입니다. `0`은 기본 상태, `1`은 첫 번째 토글 상태에 해당하며, 그 이후 번호도 토글 상태의 순서를 따릅니다. |
 
-에디터에서는 이 상자가 속이 채워진 초록색 정육면체로 표시됩니다.
+트리거 영역은 에디터에서 면이 채워진 초록색 정육면체로 표시됩니다.
 
-## 현재 상태
+## 현재 상태 [#status]
 
-Add Component 메뉴에서 여전히 추가할 수 있고 `Deprecated`로 표시되어 있지 않습니다. 게임에서도 자신의 아바타에는 이 컴포넌트가 남습니다. 게임 쪽 클래스에는 세 필드만 있고, 그중 `toggleStateID`만 Lua 바인딩을 통해 노출됩니다. 게임 코드에는 이 필드들을 읽는 다른 곳이 없습니다. 현재 게임에서 작동하는 아바타 상호작용을 만들려면 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 사용하세요.
+Add Component 메뉴에서 계속 추가할 수 있고 `Deprecated` 표시도 없으며, 게임은 로컬 아바타에서 이 컴포넌트를 유지합니다. 다만 게임의 클래스에는 위 세 필드만 있고, `toggleStateID`를 노출하는 Lua 바인딩 외에는 이 필드들을 읽는 게임 코드가 없습니다. 현재 게임에서 동작하는 아바타 상호작용을 구성할 때는 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 사용합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)를 참고하세요.
+[CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer), [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)
 
-## 소스
+## 소스 [#source]
 
-이 컴포넌트는 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRToggleStateTrigger`입니다.
+컴포넌트 타입은 `Assembly-CSharp.dll`의 `ABI.CCK.Components.CVRToggleStateTrigger`입니다.

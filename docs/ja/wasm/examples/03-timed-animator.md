@@ -1,18 +1,18 @@
 ---
-title: "03：時間に合わせて動くアニメーター"
-description: 設定した軸に沿って Transform を往復させ、実行中にパブリックメソッドで動きを制御します。
+title: "03：時間に応じた往復アニメーション"
+description: 指定した軸に沿って Transform を往復させ、公開メソッドで実行中の動きを制御するサンプルです。
 tags: [wasm, examples, animation]
 source: docs/examples/03_TimedAnimator.cs
 sourceHash: "3cbe304007e8"
 ---
 
-このスクリプトは、`Transform` を開始位置の前後で正弦波に沿って往復させます。拾えるアイテムを浮かせたり、足場を上下に揺らしたりといった、繰り返しの動きに使えます。振幅、周波数、軸はパブリックフィールドです。`Play`、`Stop`、`SetAmplitude`、`SetFrequency` は `[ExternallyVisible]` メソッドで、UI ボタンやトリガーに割り当てたり、ほかのスクリプトから呼び出したりできます。位置を書き換えられるのは、自分のコンテンツ内にある対象（スコープ `Self`）です。
+つかめるオブジェクトを浮かせたり、足場を上下に揺らしたりするような、繰り返しの動きに使うスクリプトです。開始位置を基準に、正弦波で変位を求めて `Transform` を往復させます。振幅、周波数、移動軸は公開フィールドで指定し、`Play`、`Stop`、`SetAmplitude`、`SetFrequency` は `[ExternallyVisible]` を付けたメソッドなので、UI ボタンやトリガーに割り当てることも、ほかのスクリプトから呼び出すこともできます。位置を書き換えるには、対象がスクリプトの属するコンテンツ内（スコープ `Self`）にある必要があります。
 
-## シーンの設定
+## シーンの設定 [#scene-setup]
 
-１つのゲームオブジェクトに `TimedAnimator` スクリプトを追加し、コンテンツのルートに `CCKWasmProjectDescriptor` を追加してください。`Target` を空欄のままにすると、スクリプトを追加したゲームオブジェクト自身の Transform が対象になります。別の対象を動かすには、コンテンツのルートの子にある Transform を指定してください。
+ゲームオブジェクト 1 つに `TimedAnimator` スクリプトを、コンテンツのルートに `CCKWasmProjectDescriptor` を追加します。`Target` を空欄にすると、スクリプトを付けたゲームオブジェクトの Transform が使われます。別のオブジェクトを動かす場合は、コンテンツのルートの子にある Transform を指定します。
 
-## コード
+## コード [#code]
 
 ```csharp
 using UnityEngine;
@@ -71,11 +71,11 @@ public partial class TimedAnimator : WasmBehaviour
 }
 ```
 
-`cachedAxis` に正規化済みの軸を保持することで、`axis.normalized` 内の `sqrt` を毎フレーム計算せずに済みます。`axis` はパブリックフィールドなので Inspector で調整できます。変更が反映されるのは、次に `Play()` が呼ばれたときです。
+`cachedAxis` に正規化した軸をキャッシュしておくと、`axis.normalized` の処理で使う `sqrt` を毎フレーム計算する必要がありません。`axis` は公開フィールドなので Inspector で調整できますが、新しい値が反映されるのは次の `Play()` からです。
 
-ソースファイルは `examples/03_TimedAnimator.cs` です。
+サンプルのソースは `examples/03_TimedAnimator.cs` にあります。
 
-## 権限モデル
+## 権限モデル [#permission-model]
 
 | 呼び出し | オーナー | スコープ |
 | --- | --- | --- |
@@ -83,12 +83,12 @@ public partial class TimedAnimator : WasmBehaviour
 | `Transform.localPosition`（書き込み） | 制限なし | `Self` のみ |
 | `Time.time` | 制限なし | 制限なし |
 
-`Mathf.Sin` と `Vector3.normalized` はゲスト側の C# だけで処理されるため、ホストを呼び出しません。別のプロップやプレイヤーなど、ほかのコンテンツの Transform を `Target` にドラッグすると、最初の代入で `WasmAccessDeniedException` が発生します。書き込みに `Self` スコープが必要な理由は[権限](../permissions.md)を参照してください。
+`Mathf.Sin` と `Vector3.normalized` はどちらもゲスト側の C# だけで処理でき、ホスト呼び出しは発生しません。別のプロップやプレイヤーなど、スクリプトが属するコンテンツの外にある Transform を `Target` にドラッグして指定した場合は、位置を最初に代入する時点で `WasmAccessDeniedException` が発生します。書き込み先のスコープが `Self` に限られる理由は、[権限とアクセス制御](../permissions.md)で説明しています。
 
-## `originLocalPosition` を保存する理由
+## `originLocalPosition` による開始位置の保持 [#why-store-originlocalposition]
 
-開始位置を保存しないと、エディターで配置した位置から外れ、ローカル座標の `(0,0,0)` を中心に往復します。最初の `Start` で開始位置を記録すれば、配置した位置を中心に動かせます。`[WasmSerialized]` を付けると、このプライベートフィールドがシリアライズされる状態に含まれます（プライベートフィールドにこの属性が必要な理由は[シリアライズ](../serialization.md)を参照）。
+開始位置を記録しない場合、往復運動の中心はローカル座標の `(0,0,0)` になります。最初の `Start` で開始位置を記録しておけば、Unity エディターで配置した位置を中心に動かせます。このフィールドは非公開なので、シリアライズの対象に含めるために `[WasmSerialized]` を付けています。非公開フィールドにこの属性が必要な理由は、[シリアライズ](../serialization.md)で確認できます。
 
-## 試してみること
+## 応用例 [#things-to-try]
 
-`axis` を `new Vector3(1f, 0f, 1f)` に設定すると斜めに動きます。`target.localPosition` への書き込みを `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` に置き換えると、移動の代わりに回転させられます。`frequencyHz` に `[Range(0.1f, 5f)]` を付けると、Inspector にスライダーが表示されます。この属性が影響するのはエディター上の表示だけです。UI のスライダーに `SetAmplitude(float)` を割り当てると、実行中に動きを調整できます。
+`axis` を `new Vector3(1f, 0f, 1f)` に設定すれば、対象が斜めに往復します。位置を動かす代わりに回転させるには、`target.localPosition` への書き込みを `target.localRotation = Quaternion.Euler(0f, offset * 90f, 0f)` に置き換えます。`frequencyHz` に `[Range(0.1f, 5f)]` を付ければ Inspector にスライダーが表示されますが、この属性はエディター用で、実行時の動作には影響しません。UI のスライダーに `SetAmplitude(float)` を割り当てれば、実行中に振幅を調整できます。

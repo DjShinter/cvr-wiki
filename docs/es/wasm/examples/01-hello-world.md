@@ -1,18 +1,18 @@
 ---
 title: "01: Hola, mundo"
-description: "Un script mínimo de WASM que escribe en el registro en Start, cuenta fotogramas en Update y vuelve a escribir en OnDestroy."
+description: "Script mínimo de WASM que escribe un mensaje en Start, cuenta fotogramas en Update y registra otro mensaje en OnDestroy."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-Compila este script primero para comprobar que tus herramientas de compilación funcionan antes de empezar a escribir tus propios scripts. Hereda de `WasmBehaviour`, escribe en el registro con `Debug.Log`, lee `Time.time` y serializa un `int` privado. Los scripts de mundos y de objetos generables tienen acceso a todas estas operaciones.
+Este es el primer script que conviene compilar, ya que permite comprobar que las herramientas funcionan antes de escribir un script de uso real. La clase hereda de `WasmBehaviour`, escribe en el registro mediante `Debug.Log`, lee `Time.time` y serializa un `int` privado. Todas estas operaciones están permitidas en scripts de mundos y de props.
 
-## Configuración de la escena
+## Configuración de la escena [#scene-setup]
 
-Necesitas un GameObject dentro de la raíz de contenido y un `CCKWasmProjectDescriptor` en la propia raíz. Agrega el script `HelloWorld` al GameObject o inclúyelo en `includedScripts` en el descriptor.
+Hace falta un GameObject dentro de la raíz de contenido y un `CCKWasmProjectDescriptor` en la propia raíz. El script `HelloWorld` se puede añadir como componente al GameObject o incluir en la lista `includedScripts` del descriptor.
 
-## Código
+## Código [#code]
 
 ```csharp
 using UnityEngine;
@@ -46,26 +46,26 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-El código está en `examples/01_HelloWorld.cs`.
+Archivo fuente `examples/01_HelloWorld.cs`.
 
-## Qué verás en la consola
+## Resultado esperado [#what-to-look-for]
 
-Cuando se carga el contenido, la consola muestra `HelloWorld: script started.` y luego escribe una línea cada `logEveryNFrames` fotogramas. El valor predeterminado es 60, aproximadamente una vez por segundo a 60 fps. Asigna `0` o un valor menor para desactivar los mensajes periódicos. Cuando se elimina la instancia, por ejemplo, al teletransportarte a otro lugar o al descargar el mundo, aparece `HelloWorld: script stopped.`
+Al cargarse el contenido, la consola muestra `HelloWorld: script started.` y, a partir de ese momento, registra un mensaje cada `logEveryNFrames` fotogramas. El valor predeterminado es 60, lo que equivale aproximadamente a un mensaje por segundo a 60 fps. Con un valor de `0` o inferior se desactivan los mensajes periódicos. Cuando se libera la instancia, por ejemplo, al teletransportarse fuera de ella o al descargarse el mundo, aparece `HelloWorld: script stopped.`
 
-## Cómo funciona
+## Funcionamiento del script [#walkthrough]
 
-`public int logEveryNFrames = 60;` es un campo público, así que se serializa de forma predeterminada y puedes editarlo en el Inspector de Unity.
+Como `public int logEveryNFrames = 60;` declara un campo público, el campo se serializa de forma predeterminada y se puede editar en el Inspector de Unity.
 
-`[WasmSerialized] private int frames;` es privado y solo se serializa porque tiene el atributo. El módulo guarda el valor que tenía al compilar y, al volver a cargar el contenido, el campo parte de ese valor.
+El campo `[WasmSerialized] private int frames;` es privado, por lo que solo se serializa si lleva el atributo. El módulo conserva el valor que tenía el campo al compilar. Al volver a cargar el contenido, el contador parte de ese valor.
 
-`Debug.Log` es un enlace de la API escrito a mano en el juego (`DebugLinks`) que escribe en el registro de CVR. `Time.time` es una propiedad de solo lectura enlazada a la API que devuelve los segundos transcurridos desde que se cargó la escena.
+La llamada a `Debug.Log` escribe en el registro de CVR a través de un enlace de la API implementado a mano en el juego (`DebugLinks`). Por su parte, `Time.time` es una propiedad de solo lectura expuesta por la API que devuelve los segundos transcurridos desde la carga de la escena.
 
-## Modelo de permisos
+## Modelo de permisos [#permission-model]
 
-`Debug.Log` no hace comprobaciones de acceso y la de `Time.time` permite cualquier propietario y destino. Por eso `HelloWorld` funciona en mundos y objetos generables. Consulta [Contexto de avatar](avatar/index.md) para saber qué admiten actualmente los scripts de avatar.
+`Debug.Log` no comprueba el acceso y cualquier propietario y destino superan la comprobación de `Time.time`, por lo que `HelloWorld` funciona tanto en mundos como en props. Las condiciones actuales para los scripts de avatar se describen en [Contexto de avatar](avatar/index.md).
 
-## Qué puedes probar
+## Pruebas con el ejemplo [#things-to-try]
 
-Cuando el script funcione, cambia `logEveryNFrames` en el Inspector y comprueba que se aplique el cambio al volver a compilar. También puedes añadir `void OnEnable() => Debug.Log("Enabled");` y `void OnDisable() => Debug.Log("Disabled");` para ver cuándo se habilita y se deshabilita el comportamiento. Si luego marcas `logEveryNFrames` con `[NonWasmSerialized]`, los cambios del Inspector dejan de aplicarse durante la ejecución.
+Una vez que el script funcione, se puede cambiar `logEveryNFrames` en el Inspector y comprobar que la nueva compilación incorpore el valor. Con `void OnEnable() => Debug.Log("Enabled");` y `void OnDisable() => Debug.Log("Disabled");` también se puede observar cuándo se habilita y se deshabilita el comportamiento. Si después se marca `logEveryNFrames` con `[NonWasmSerialized]`, los cambios del Inspector dejan de aplicarse durante la ejecución.
 
-En [Eventos](../events.md) tienes los demás eventos de Unity que puedes añadir. En [Serialización](../serialization.md) se explican las reglas de los atributos.
+[Eventos](../events.md) recoge los demás eventos de Unity que se pueden añadir al script, y [Serialización](../serialization.md) detalla las reglas de los atributos.

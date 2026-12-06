@@ -1,22 +1,24 @@
 ---
-title: RPG（１人用）
-description: HP、XP、レベル、所持金を管理する、ワールド向けの１人用 RPG です。レベルごとに必要な XP が増え、FileStorage に進行状況を保存します。
+title: RPG（1 人用）
+description: HP、XP、レベル、所持金を管理するワールド向けの 1 人用 RPG です。レベルが上がるにつれて次のレベルに必要な XP が増え、進行状況は FileStorage に保存できます。
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-RPG の土台として使える、小さなサンプルです。「Attack」「Heal」「Rest」の３つの行動ボタンと、「HP」「Level」「XP」「Gold」の４つの能力値ラベルがあります。XP がしきい値に達すると自動でレベルアップし、進行状況は `FileStorage` に保存します。ファイルの保存領域はワールドごとに分かれ、ファイルの中身はローカルクライアントごとに独立しているため、プレイヤーごとにセーブデータを持てます。すでに管理している状態をもとに、敵との遭遇、所持品、クエストを追加できます。主に `FileStorage` が必要なため、このスクリプトはワールドで実行します。
+RPG の土台として使える最小構成のサンプルです。操作には「Attack」「Heal」「Rest」の 3 つのボタンを使い、能力値は「HP」「Level」「XP」「Gold」の 4 つのラベルに表示します。XP がしきい値に達すると自動でレベルアップし、進行状況は `FileStorage` に保存されます。
 
-## シーンの設定
+保存領域はワールド単位で分かれ、ファイルの内容はローカルクライアントごとに独立しているため、プレイヤーごとにセーブデータを持てます。このサンプルが管理する状態をもとに、敵との遭遇や所持品、クエストを追加できます。スクリプトをワールドで実行するのは、主に `FileStorage` を使うためです。
 
-ワールド内に Canvas を作成し、４つの TMP ラベル（`hpLabel`、`levelLabel`、`xpLabel`、`goldLabel`）と、行動の結果を表示する `statusLabel` を用意してください。
+## シーンの設定 [#scene-setup]
 
-「Attack」「Heal」「Rest」の３つのボタンを追加し、それぞれ `OnAttackClicked`、`OnHealClicked`、`OnRestClicked` に接続してください。「Reset」ボタンも追加し、`OnResetClicked` に接続します。４つのメソッドはすべて `public` で、`[ExternallyVisible]` が付いています。
+ワールド内に Canvas を作成し、能力値を表示する 4 つの TMP ラベル（`hpLabel`、`levelLabel`、`xpLabel`、`goldLabel`）に加え、行動の結果を表示する `statusLabel` を用意します。
 
-ワールドのルートに `RpgGame` コンポーネントを追加し、各ラベルを対応するフィールドに割り当ててください。`saveFileName` にはセーブファイル名を指定します。既定値は `rpg-save.bin` です。
+「Attack」「Heal」「Rest」の各ボタンを追加し、クリックするとそれぞれ `OnAttackClicked`、`OnHealClicked`、`OnRestClicked` が呼ばれるように設定します。「Reset」ボタンの呼び出し先は `OnResetClicked` です。4 つのメソッドはいずれも `public` で、`[ExternallyVisible]` が付いています。
 
-## セーブデータの形式
+ワールドのルートに `RpgGame` コンポーネントを追加して、すべてのラベルを対応するフィールドに割り当てます。セーブファイル名は `saveFileName` で指定し、既定値は `rpg-save.bin` です。
+
+## セーブデータの形式 [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +30,9 @@ RPG の土台として使える、小さなサンプルです。「Attack」「H
 [4 bytes ] xpForNext
 ```
 
-セーブデータは２５バイトです。`BufferWriter` に書き込んだデータを `w.Span` として `FileStorage.WriteFile` に渡し、読み込んだファイルの内容は `new BufferReader(file.Bytes)` で取り出します。保存と読み込みに必要な `FileStorage` のホスト呼び出しは、それぞれ１回です。
+セーブデータのサイズは 25 バイトです。保存時は `BufferWriter` でデータを組み立て、`w.Span` として `FileStorage.WriteFile` に渡します。読み込み時は、取得したファイルの内容を `new BufferReader(file.Bytes)` で取り出します。セーブデータ本体の読み書きに必要な `FileStorage` のホスト呼び出しは、それぞれ 1 回です。
 
-## レベルアップに必要な XP
+## レベルアップに必要な XP [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,25 +49,27 @@ private void AddXp(int amount)
 }
 ```
 
-レベルが１つ上がるたびに最大 HP が１０増え、HP が全回復し、次のレベルに必要な XP が５０増えます。数値はゲームに合わせて調整してください。１回の処理で大量の XP を獲得して複数のしきい値を超えた場合も、`while` ループですべてのレベルアップを順に適用します。
+レベルが上がるたびに、最大 HP が 10 増えて HP が全回復し、次のレベルに必要な XP も 50 増えます。これらの数値はゲームに合わせて調整できます。一度に大量の XP を獲得して複数のしきい値に達しても、`while` ループで到達したレベルごとにレベルアップの処理を行います。
 
-## ヒントとよくあるミス
+## 実装上の注意点 [#tips-and-common-mistakes]
 
-この例では１クリックにつき２５バイトしか書き込まないため、ボタンを押すたびに保存します。通常は、保存する意味のある状態の変化が起きたときにだけ保存してください。`Update` でファイルを読み書きすると毎フレーム処理が走り、毎フレーム保存すればすぐに容量上限に達します。保存のたびに `FileStorage.GetTotalSize()` で容量を確認する必要もありません。上限を超える書き込みは失敗し、`catch` で報告されます。
+このサンプルでは 1 回の書き込みが 25 バイトと小さいため、ボタンを押すたびに保存します。通常は、保存が必要な状態の変化があったときにだけ書き込み、`Update` ではファイルを読み書きしません。毎フレーム保存しても利点がなく、すぐに容量上限を超えるためです。保存のたびに `FileStorage.GetTotalSize()` で容量を確認する必要もありません。上限を超えると書き込みが失敗し、`catch` で失敗したことを通知します。
 
-`StorageReady()` は `FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方を確認し、どちらかが欠けていれば権限をリクエストします。現行のゲームビルドでは、両方がそろわないとセーブファイルを作成できないためです（[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)を参照）。
+`StorageReady()` は、`FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方が有効かどうかを確認します。現行のゲームビルドでセーブファイルを作成するには両方が必要なため、どちらかが欠けていれば権限をリクエストします。現行ビルドでの権限の扱いは [ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build) で確認できます。
 
-セーブデータが壊れている場合、見つからない場合、バージョンが異なる場合は、初期状態から始めてください。それまでの進行状況は失われますが、ゲームは引き続き遊べます。
+セーブデータに破損やバージョンの不一致がある場合や、ファイルが見つからない場合は、初期状態からゲームを始めます。それまでの進行状況は失われますが、プレイは可能です。
 
-状態は基本型で保持してください。`int` や `byte` は `BufferWriter` で小さく詰めて保存できるので、制作作業が楽になる場合にだけシリアライズ可能な独自クラスを使ってください。HP は整数値で保持すると、`float` の精度に起因する不具合を避け、保存サイズも抑えられます。行動を逐一追記するような際限なく大きくなる形式は避け、セーブデータには現在の状態のスナップショットを保存してください。履歴が必要なら、イベントや別のログから取得します。モジュールではリフレクションが既定で無効なので、`Newtonsoft.Json` のようなリフレクションに依存するシリアライザーは使えません。通常は `BufferWriter` と `BufferReader` を使います。
+状態の保持には基本型を使います。`int` や `byte` なら `BufferWriter` でデータを小さくまとめられるため、シリアライズ可能な独自クラスは、制作の手間を減らせる場合に限って使います。HP を整数で持たせると、`float` の精度に起因する不具合を避けながら、データ量も抑えられます。
 
-乱数を使うときは、名前空間まで書いて `UnityEngine.Random.Range(...)` を呼び出してください。`using System;` を書くと `System.Random` も参照できるようになるためです。
+セーブデータには現在の状態のスナップショットを保存します。行動のたびに追記するとファイルが際限なく大きくなるため、履歴はイベントや別のログから取得します。モジュールではリフレクションが既定で無効なので、`Newtonsoft.Json` のようにリフレクションに依存するシリアライザーは使えません。通常は `BufferWriter` と `BufferReader` で読み書きします。
 
-## バリデーター
+乱数を生成するときは `UnityEngine.Random.Range(...)` のように名前空間まで指定します。`using System;` があると `System.Random` も参照できるためです。
 
-[バリデーター](../../validator.mdx) に `RpgGame.cs` を貼り付け、**World** コンテキストを選択してください。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` がワールド専用だと指摘されます。
+## バリデーター [#validator]
 
-## 応用
+[バリデーター](../../validator.mdx) では、コンテキストに **World** を選び、`RpgGame.cs` を貼り付けます。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` はワールド専用であるという診断が表示されます。
+
+## 拡張例 [#extending-it]
 
 | 拡張 | 実装方法 |
 | --- | --- |
@@ -74,7 +78,7 @@ private void AddXp(int amount)
 | クエスト | `byte[] questFlags` 配列を使い、アイテムを拾ったときや特定の場所を訪れたときに、対応するビットを切り替えます。 |
 | マルチプレイヤー | 同じワールドで複数人が遊べるようにする方法は [ネットワーク同期 RPG](networked-rpg.md) を参照してください。 |
 
-## ソースコード全文
+## ソースコード全文 [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +261,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## 関連ページ
+## 関連ページ [#related]
 
-保存用 API は [ファイルストレージ](../../file-storage.md)、データをバイナリ形式に詰める方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) を参照してください。[放置ゲーム](idle.md) でも同様の方法で保存と読み込みを行い、経過時間を使って進行状況を更新します。
+保存用の API は [ファイルストレージ](../../file-storage.md)、データをバイナリ形式でまとめる方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) で確認できます。[放置ゲーム](idle.md) では、経過時間を使うゲームに同様の保存・読み込みの仕組みを組み込んでいます。

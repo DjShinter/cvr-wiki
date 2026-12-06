@@ -1,23 +1,23 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "يضبط مسافة التفاعل مع واجهات المستخدم في إحداثيات العالم ويهيّئ لها Collider يعمل كحيّز تشغيل."
+description: "يحدّد مدى التفاعل مع مكوّنات Canvas في إحداثيات العالم ويضبط لها مكوّن Collider ليعمل كحيّز تشغيل."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
 sourceHash: "23ddb9073ac2"
 ---
 
-أضف CVR Canvas Wrapper بجوار `Canvas` لتضبط أقصى مسافة يمكن للاعبين التفاعل منها مع الواجهة، ولتجهّز Collider يعمل كحيّز تشغيل بأبعادها. تضيف اللعبة هذا المكوّن بإعداداته الافتراضية إلى كل واجهة Canvas تخلو منه.
+يُضاف مكوّن CVR Canvas Wrapper إلى جانب `Canvas` لتحديد أقصى مسافة يستطيع اللاعبون منها التفاعل مع الواجهة، وتهيئة مكوّن Collider يعمل كحيّز تشغيل يطابق أبعادها. وتتولّى اللعبة إضافة المكوّن بإعداداته الافتراضية إلى كل Canvas يخلو منه.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
 | `interactionDistance` | `float` | `100` | أقصى مسافة للتفاعل، تُقاس بين نقطة الإصابة ومنشأ الشعاع. يقيّدها CCK ضمن النطاق من `0` إلى `100`. |
 
-تحتوي نسخة اللعبة على حقل إضافي هو `doNotTouchCollider`. إذا كانت قيمته صحيحة، يمتنع المكوّن عن تعديل Collider في `Start`. لا يحفظه CCK بالتسلسل، لذا لا يمكنك ضبطه من CCK.
+تضمّ نسخة اللعبة الحقل الإضافي `doNotTouchCollider`، الذي يمنع المكوّن من تعديل Collider في `Start` عند تفعيله. ويتعذّر ضبط الحقل من CCK لأنه لا يخضع فيه للتسلسل.
 
-## الخصائص والدوال
+## الخصائص والدوال [#properties-and-methods]
 
 | الاسم | الوصف |
 |---|---|
@@ -25,26 +25,26 @@ sourceHash: "23ddb9073ac2"
 | `UpdateColliderForRenderMode()` | تفعّل `BoxCollider` في وضع `RenderMode.WorldSpace` وحده وتضبط أبعاده لتطابق `RectTransform`. استدعها بعد تبديل وضع التصيير أثناء التشغيل. |
 | `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | دالة على مستوى النوع. تضيف المكوّن إلى واجهة Canvas تخلو منه وتوسمه بأنه من الإعداد القديم، فتُضاف إليها أيضًا `GraphicRaycaster`. |
 
-## السلوك
+## السلوك [#behaviour]
 
-يحتاج المكوّن إلى `Canvas` على كائن GameObject نفسه. إذا لم يجده، يسجّل خطأً ويزيل نفسه.
+يشترط المكوّن وجود `Canvas` على GameObject نفسه، فإذا لم يجده سجّل خطأً وأزال نفسه.
 
-في `Start`، يضيف المكوّن `BoxCollider` إذا لم يكن موجودًا. لا يُضاف `GraphicRaycaster` إلا إذا أضافت اللعبة CVR Canvas Wrapper تلقائيًا للتوافق مع الإعداد القديم. عند إعداد الواجهة بالطريقة الحالية، أضف Graphic Raycaster بنفسك. يُضبط Collider ليعمل كحيّز تشغيل بأبعاد المستطيل `sizeDelta` وبعمق `0.0125 / lossyScale.z`، ويُزاح مركزه بحسب نقطة الارتكاز. تُستبدل الأبعاد غير العددية (NaN) أو اللانهائية بالقيمة `0.0125`.
+في `Start`، يضيف المكوّن `BoxCollider` إن لم يكن موجودًا. ويضيف `GraphicRaycaster` أيضًا إذا كانت اللعبة قد أضافت CVR Canvas Wrapper تلقائيًا للتوافق مع الإعداد القديم، لذا يلزم في الإعداد الحالي إضافة مكوّن Graphic Raycaster يدويًا. ويُضبط مكوّن Collider ليعمل كحيّز تشغيل بأبعاد المستطيل `sizeDelta` وبعمق `0.0125 / lossyScale.z`، مع إزاحة مركزه تبعًا لنقطة الارتكاز. وإذا كان أحد الأبعاد غير عددي (NaN) أو غير متناهٍ، تُستخدم القيمة `0.0125` عوضًا عنه.
 
-تُضبط `worldCamera` في واجهة Canvas على كاميرا اللاعب النشطة في `Start`، ثم يُعاد ضبطها كلما بدّل اللاعب بين وضع سطح المكتب والواقع الافتراضي.
+يُسنِد المكوّن إلى `worldCamera` في Canvas كاميرا اللاعب النشطة عند `Start`، ويكرّر ذلك كلّما انتقل اللاعب بين وضع سطح المكتب ووضع الواقع الافتراضي.
 
-:::tip[Out-of-bounds UI elements]
-لا يغطي Collider الذي يولّده المكوّن سوى مستطيل واجهة Canvas. أضف Collider مستقلًا لكل عنصر تفاعلي يقع خارج عرض `Canvas` وارتفاعها.
+:::tip[عناصر الواجهة خارج حدود Canvas]
+يقتصر نطاق مكوّن Collider الذي يُنشأ تلقائيًا على مستطيل الواجهة، ولذلك يحتاج كل عنصر تفاعلي يقع خارج المستطيل الذي يحدّده عرض `Canvas` وارتفاعه إلى مكوّن Collider خاصّ به.
 :::
 
-:::tip[Disable interaction]
-لمنع اللاعبين من التفاعل مع واجهة Canvas في إحداثيات العالم، أضف هذا المكوّن ثم عطّله.
+:::tip[تعطيل التفاعل]
+يمكن منع تفاعل اللاعبين مع Canvas في إحداثيات العالم بإضافة هذا المكوّن ثم تعطيله.
 :::
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) و[CVR Interactable](cvr-interactable).
+تشمل المكوّنات ذات الصلة [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) و[CVR Interactable](cvr-interactable).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRCanvasWrapper` في `Assembly-CSharp.dll`.
+تعريف النوع `ABI.CCK.Components.CVRCanvasWrapper` في تجميعة `Assembly-CSharp.dll`.

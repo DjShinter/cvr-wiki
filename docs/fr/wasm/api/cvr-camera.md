@@ -1,18 +1,18 @@
 ---
 title: Caméras de CVR
-description: "Les implémentations vides du CCK pour les caméras gérées par CVR (CVR.CVRCamera, CVRPlayerCamera et CVRPortableCamera), les raisons pour lesquelles elles restent sans effet dans la version actuelle et les API à utiliser à la place."
+description: "Les API d’accès aux caméras gérées par CVR dans la version actuelle, où les implémentations vides du CCK (CVR.CVRCamera, CVRPlayerCamera et CVRPortableCamera) sont dépourvues de liaisons hôtes."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-Pour obtenir la vue du joueur, utilisez `UnityEngine.Camera.main`, qui dispose d’une liaison pour les props et les mondes (voir [ci-dessous](#the-players-view-cameramain)). Pour les caméras de votre propre contenu, utilisez les membres exposés du type `UnityEngine.Camera`.
+Pour accéder à la vue du joueur, utilisez `UnityEngine.Camera.main`, accessible aux scripts de monde et de prop (voir la [section sur la vue du joueur](#the-players-view-cameramain)). Les caméras qui font partie du contenu se pilotent au moyen des membres exposés du type `UnityEngine.Camera`.
 
-Le CCK fournit toujours `CVR.CVRCamera` avec `PlayerCamera` et `PortableCamera`. Ni le CCK 4.0.3-Preview.2-WASM ni le jeu (branche public-scripting du 2026-11-28, build 27001621) n’enregistrent de liaisons hôtes pour ces types. Les scripts qui les utilisent compilent, mais aucun appel ne parvient aux caméras du jeu. Attendez le retour des liaisons avant d’utiliser ces types dans vos scripts.
+Le CCK fournit encore `CVR.CVRCamera` avec les propriétés `PlayerCamera` et `PortableCamera`. En l’absence de liaisons hôtes dans le CCK 4.0.3-Preview.2-WASM comme dans le jeu (build 27001621 du 28 novembre 2026, branche public-scripting), les scripts qui utilisent ces types compilent, mais leurs appels n’atteignent pas les caméras du jeu. Attendez que ces liaisons soient rétablies avant de développer des fonctionnalités qui en dépendent.
 
-## Déclarations du CCK
+## Déclarations du CCK [#what-the-stub-declares]
 
-Dans le CCK, les implémentations vides de l’espace de noms `CVR` (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` et l’énumération `CVR.CVRCameraRenderingMode`, dans `Assembly-CSharp.dll`) contiennent les déclarations suivantes.
+Dans l’espace de noms `CVR` du CCK, les classes `CVR.CVRCamera`, `CVR.CVRPlayerCamera` et `CVR.CVRPortableCamera` ont des implémentations vides. Leurs déclarations, ainsi que celle de l’énumération `CVR.CVRCameraRenderingMode`, figurent dans `Assembly-CSharp.dll`.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,32 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-La condition `#if !CVR_CLIENT` réserve ces déclarations à la compilation dans l’éditeur. Votre module appelle les fonctions fournies par le module WASM du CCK.
+Ces déclarations figurent toutes sous la condition `#if !CVR_CLIENT`, qui les réserve à la compilation dans l’éditeur. À l’exécution, le module du script appelle les fonctions fournies par le module WASM du CCK.
 
-## État dans cette version
+## Disponibilité dans cette version [#status-in-this-build]
 
-Les classes de liaison du CCK et du jeu ne contiennent aucune fonction `CVRCamera`, et le module `CVR` n’expose aucune fonction hôte pour ces caméras. Des versions antérieures contenaient des liaisons de caméra écrites à la main. La réécriture des liaisons pour Preview.3 ne les a pas reprises.
+Les classes de liaison du CCK et du jeu sont dépourvues de fonctions `CVRCamera`, et le module `CVR` n’expose aucune fonction hôte pour ces caméras. Les anciennes versions de prévisualisation comportaient des liaisons de caméra écrites à la main que la réécriture des classes de liaison pour Preview.3 n’a pas reprises.
 
-Le jeu contient toujours des classes d’enveloppe dans l’espace de noms `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Lors de l’initialisation du joueur local, `CVRWrappersHelper` affecte `CVRCamera.PlayerCamera` (caméras en mode bureau et en VR) et `CVRCamera.PortableCamera`. Les liaisons de `LocalPlayer.CharacterController` utilisent des enveloppes du même espace de noms. Une prochaine version pourrait exposer les enveloppes de caméra à WASM, mais la version actuelle ne le fait pas.
+Le jeu conserve les enveloppes de caméra de l’espace de noms `CVR.Wrappers` (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Lorsque le jeu initialise le joueur local, `CVRWrappersHelper` renseigne les propriétés `CVRCamera.PlayerCamera` pour le mode bureau et la VR, ainsi que `CVRCamera.PortableCamera`. Les liaisons de `LocalPlayer.CharacterController` s’appuient sur des enveloppes du même espace de noms. Une version ultérieure pourrait aussi s’appuyer sur les enveloppes de caméra pour exposer ces fonctions à WASM, qui n’y a actuellement pas accès.
 
-Si un module importe une fonction de caméra absente du jeu, `WasmVM.FillNonLinkedWithEmptyStubs` la remplace par une implémentation vide qui renvoie des zéros. En pratique, considérez `PlayerCamera` et `PortableCamera` comme `null` et leurs méthodes d’écriture comme sans effet.
+Lorsqu’un module importe une fonction de caméra que le jeu ne définit pas, `WasmVM.FillNonLinkedWithEmptyStubs` fournit à sa place une implémentation vide qui renvoie des zéros. En pratique, considérez que `PlayerCamera` et `PortableCamera` valent `null` et que les appels à leurs méthodes d’écriture restent sans effet.
 
-## API à utiliser
+## Caméras du contenu [#what-to-use-instead]
 
-Pour piloter vos propres caméras, ajoutez un composant `Camera` à votre contenu et utilisez les membres exposés de `UnityEngine.Camera`, notamment ceux qui règlent les plans de découpage, le masque de calques, le mode d’effacement et `targetTexture`. Les méthodes d’écriture exigent que la caméra appartienne à votre contenu. `Camera.Render`, `RenderWithShader`, les méthodes de gestion des tampons de commandes et `RenderToCubemap` sont réservés aux mondes. Consultez la page [Liaisons disponibles](bindings-surface.mdx).
+Ajoutez un composant `Camera` au contenu et pilotez-le avec les membres exposés de `UnityEngine.Camera`, notamment pour régler les plans de découpage, le masque de calques, le mode d’effacement et `targetTexture`. Les accesseurs en écriture exigent que la caméra appartienne au contenu où s’exécute le script. Les appels à `Camera.Render`, à `RenderWithShader`, aux méthodes de gestion des tampons de commandes et à `RenderToCubemap` sont réservés aux mondes. La page [Liaisons disponibles](bindings-surface.mdx) répertorie les membres exposés.
 
-Pour masquer la tête du joueur local dans une caméra de votre contenu, appelez `LocalPlayer.SetHeadHiddenCamera(camera, true)`. Consultez la page [Fonctions hôtes de CVR](cvr-bindings.md#localplayer).
+Pour que la tête du joueur local n’apparaisse pas dans l’image d’une caméra du même contenu que le script, appelez `LocalPlayer.SetHeadHiddenCamera(camera, true)`, décrit sur la page [Fonctions hôtes de CVR](cvr-bindings.md#localplayer).
 
-## Vue du joueur avec Camera.main
+## Vue du joueur avec Camera.main [#the-players-view-cameramain]
 
-Les deux éditeurs de liens exposent `UnityEngine.Camera.main` aux scripts de monde et de prop. Cette propriété renvoie la caméra principale du jeu, qui correspond à la vue du joueur local en mode bureau et en VR. En mode bureau, le jeu utilise aussi cette caméra pour orienter son pointeur (`ABI_RC.Core.InteractionSystem.ControllerRay` dans `Assembly-CSharp.dll`). La liaison vérifie le masque de propriétaire `Any` pour une cible statique. Les scripts de monde et de prop passent ce contrôle. Les scripts d’avatar échouent à ce contrôle, comme à tout contrôle d’accès, en raison de leur contexte de propriétaire décrit dans la page [Autorisations](../permissions.md).
+Les deux éditeurs de liens exposent `UnityEngine.Camera.main` aux scripts de monde et de prop. Cette propriété renvoie la caméra principale du jeu, qui correspond à la vue du joueur local en mode bureau comme en VR. En mode bureau, cette caméra sert aussi de point de départ à la visée du pointeur du jeu (`ABI_RC.Core.InteractionSystem.ControllerRay` dans `Assembly-CSharp.dll`). La liaison contrôle le masque de propriétaire `Any` sur une cible statique, ce qui autorise les appels des scripts de monde et de prop. Comme pour tout appel soumis à un contrôle d’accès, le contexte de propriétaire des scripts d’avatar entraîne un refus, selon la règle décrite dans la page [Autorisations](../permissions.md).
 
-La caméra est extérieure à votre contenu, donc sa référence a la portée `ExternalContent`. Depuis un prop, vous pouvez lire `transform.position`, `transform.forward` et `fieldOfView`, ou appeler `ScreenPointToRay` et `ViewportPointToRay`. Toute méthode d’écriture sur cette caméra lève une exception `WasmAccessDeniedException`, car elle exige la portée `Self`. Vérifiez la valeur renvoyée par `Camera.main`. Elle vaut `null` si aucune caméra active ne porte le tag de caméra principale. On ignore si le jeu remplace la caméra principale quand le joueur passe du mode bureau à la VR ou inversement. Si vous gardez sa référence en cache, actualisez-la toutes les secondes ou toutes les deux secondes.
+La référence de la caméra a la portée `ExternalContent`, car la caméra ne fait pas partie du contenu où s’exécute le script. Un script de prop peut lire `transform.position`, `transform.forward` et `fieldOfView`, ou appeler `ScreenPointToRay` et `ViewportPointToRay`. Toute écriture sur cette caméra par un accesseur lève une exception `WasmAccessDeniedException`, car ces accesseurs exigent la portée `Self`.
 
-Vous pouvez aussi appeler `Player.GetViewPoint()` sur `LocalPlayer.PlayerObject`. Le point de vue suit l’os de la tête de l’avatar. Pour aligner précisément la visée sur le réticule en mode bureau, utilisez `Camera.main` et gardez le point de vue comme solution de secours. Consultez le [Guide des scripts de props](../prop-scripting.md#aim-from-the-players-view) et la page [Fonctions hôtes de CVR](cvr-bindings.md#avatarpoint).
+Vérifiez si `Camera.main` renvoie `null`, ce qui arrive lorsqu’aucune caméra activée ne porte le tag de caméra principale. Il reste à confirmer si le jeu remplace l’objet de la caméra principale au passage du mode bureau à la VR ou inversement. Si la référence est mise en cache, actualisez-la toutes les secondes ou toutes les deux secondes.
 
-## Voir aussi
+Un script peut aussi appeler `Player.GetViewPoint()` sur `LocalPlayer.PlayerObject`. Le point de vue obtenu suit l’os de la tête de l’avatar, indépendamment de la caméra. Si la visée doit coïncider avec le réticule en mode bureau, privilégiez `Camera.main` et gardez le point de vue comme solution de secours. Le [Guide des scripts de props](../prop-scripting.md#aim-from-the-players-view) et la page [Fonctions hôtes de CVR](cvr-bindings.md#avatarpoint) détaillent ces possibilités.
 
-Consultez les pages [Fonctions hôtes de CVR](cvr-bindings.md), [API UnityEngine disponible](unity-surface.md) et [API non exposées](not-exposed.md).
+## Pages associées [#related]
+
+Les pages [Fonctions hôtes de CVR](cvr-bindings.md), [API UnityEngine disponible](unity-surface.md) et [API non exposées](not-exposed.md) complètent cette référence.

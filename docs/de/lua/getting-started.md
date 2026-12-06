@@ -1,35 +1,35 @@
 ---
-title: "Einstieg in Lua"
-description: "Richte ein CCK-Projekt ein, damit du Lua-Skripte für ChilloutVR mit VSCode und der LuaLS-Erweiterung bearbeiten kannst."
+title: "Erste Schritte mit Lua"
+description: "Einrichtung eines CCK-Projekts zur Bearbeitung von Lua-Skripten für ChilloutVR mit VSCode und LuaLS."
 tags: [lua, setup, vscode]
 source: "ABI.CCK.Scripting.LuaMenuItems (Assembly-CSharp-Editor.dll)"
 sourceHash: "84d9b465fa2f"
 ---
 
-Lua-Skripte für ChilloutVR sind einfache Textdateien. Das CCK unterstützt VSCode mit der Erweiterung `sumneko.lua` (LuaLS). Installiere VSCode und die Erweiterung und wähle dann in Unity einmal pro Projekt *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
+Lua-Skripte für ChilloutVR sind reine Textdateien, die sich mit dem vom CCK unterstützten Editor VSCode und der Erweiterung `sumneko.lua` (LuaLS) bearbeiten lassen. Nach der Installation von VSCode und der Erweiterung wird das Projekt in Unity einmalig über *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* eingerichtet.
 
-## Werkzeuge installieren
+## Voraussetzungen [#install-the-tools]
 
-1. Richte ein funktionsfähiges CCK-Projekt in Unity ein.
-2. Installiere [Visual Studio Code](https://code.visualstudio.com/) mit der Erweiterung [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
+1. Ein funktionsfähiges CCK-Projekt in Unity einrichten.
+2. [Visual Studio Code](https://code.visualstudio.com/) mit der Erweiterung [sumneko.lua](https://marketplace.visualstudio.com/items?itemName=sumneko.lua) installieren.
 
-## Projekt konfigurieren
+## Projektkonfiguration [#configure-the-project]
 
-Diese Einrichtung ist nur einmal pro Projekt nötig.
+Die folgenden Schritte sind pro Projekt nur einmal erforderlich.
 
-1. Schließe alle VSCode-Fenster. Solange VSCode die Einstellungsdatei geöffnet hat, kann es sie überschreiben.
-2. Wähle im Unity Editor *ChilloutVR CCK* > *Scripting* > *Set Up VSCode*.
+1. Alle VSCode-Fenster schließen. Solange die Einstellungsdatei in VSCode geöffnet ist, kann der Editor sie überschreiben.
+2. Im Unity-Editor *ChilloutVR CCK* > *Scripting* > *Set Up VSCode* auswählen.
 
-Der Menüeintrag trägt den CCK-Ordner `LuaStubs/Common` in die Einstellung `Lua.workspace.library` in der Datei `.vscode/settings.json` des Projekts ein. Wenn du den Menüeintrag erneut auswählst, entfernt er den Eintrag wieder. Ein Häkchen im Menü zeigt an, dass das Projekt eingerichtet ist. Nach der Einrichtung bietet dir das CCK an, die Seite der Erweiterung und die Lua-Dokumentation zu öffnen.
+Der Menüeintrag ergänzt den CCK-Ordner `LuaStubs/Common` in der Einstellung `Lua.workspace.library` der Projektdatei `.vscode/settings.json`. Ein Häkchen im Menü zeigt an, dass das Projekt eingerichtet ist. Bei erneuter Auswahl wird der Ordner wieder aus der Einstellung entfernt. Nach der Einrichtung bietet das CCK an, die Seite der Erweiterung und die Lua-Dokumentation zu öffnen.
 
 :::note
-In CCK 4.0.2 Preview.3 enthält `LuaStubs/Common` nur die Datei `config.json` und einen leeren Ordner `library`. LuaLS findet also den Ordner, erhält aber kaum oder gar keine API-Definitionen. Welche APIs verfügbar sind, steht in der [API-Referenz](/lua/api/) und der [Bindungsübersicht](/lua/api/bindings/).
+CCK 4.0.2 Preview.3 liefert in `LuaStubs/Common` nur die Datei `config.json` und den leeren Ordner `library` mit. LuaLS findet dadurch zwar den Ordner, erhält daraus jedoch kaum oder gar keine API-Definitionen. Den tatsächlich verfügbaren API-Umfang dokumentieren die [API-Referenz](/lua/api/) und die [Bindungsübersicht](/lua/api/bindings/).
 :::
 
-## Den Projektordner öffnen
+## Projektordner als Arbeitsbereich [#open-the-project-not-the-file]
 
-Öffne in VSCode den gesamten Projektordner (den Ordner über `Assets`). Wenn du nur einzelne `*.lua`-Dateien öffnest, fehlen LuaLS die Arbeitsbereichseinstellungen aus dem Projektordner. Ohne sie funktionieren die Autovervollständigung und die Codeprüfung nicht.
+In VSCode wird der gesamte Projektordner geöffnet, also der Ordner, der `Assets` enthält. Werden nur einzelne `*.lua`-Dateien geöffnet, fehlen LuaLS die Arbeitsbereichseinstellungen aus dem Projektordner, die für Autovervollständigung und Codeprüfung erforderlich sind.
 
-## Ein Skript erstellen
+## Erstellung eines Skripts [#create-a-script]
 
-Klicke im Project-Fenster mit der rechten Maustaste auf einen Ordner und wähle *Create* > *CVR Lua Script*. Das CCK erstellt die Datei aus einer Vorlage mit den beiden leeren Funktionen `Start()` und `Update()`. Mach dann mit [Dein erstes Skript](/lua/hello-world/) weiter.
+Im Project-Fenster lässt sich über das Kontextmenü eines Ordners mit *Create* > *CVR Lua Script* eine Skriptdatei anlegen. Das CCK verwendet dafür eine Vorlage mit den leeren Funktionen `Start()` und `Update()`. Die nächsten Schritte beschreibt die Anleitung [Das erste Lua-Skript](/lua/hello-world/).

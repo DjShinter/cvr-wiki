@@ -1,80 +1,80 @@
 ---
 title: "CVR Leg"
-description: "Procedural na binting gumagamit ng Final IK, na humahakbang gamit ang raycast, umaayon sa lupa at sumusuporta sa nakakabit na Rigidbody."
+description: "Binting gumagamit ng Final IK upang awtomatikong humakbang batay sa raycast, umayon sa lupa at maglapat ng puwersang sumusuporta sa nakakabit na Rigidbody."
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-Ang CVR Leg ay procedural na binti para sa mga nilalang at sasakyang naglalakad. Ginagamit nito ang Final IK para kalkulahin ang posisyon ng magkakaugnay na bone at ang raycast para hanapin ang tatapakan ng paa. Humahakbang ito kapag napalayo na ang katawan at kaya nitong suportahan ang isang Rigidbody sa tulong ng [CVR Movement Driver](cvr-movement-driver).
+Kinokontrol ng CVR Leg ang awtomatikong paghakbang ng isang binti para sa mga nilalang at sasakyang naglalakad. Ginagamit nito ang Final IK upang kalkulahin ang ayos ng magkakaugnay na bone at ang raycast upang matukoy ang tatapakan. Humahakbang ang binti kapag napalayo na ang katawan sa kinaroroonan ng paa, at maaari rin nitong alalayan ang isang Rigidbody sa tulong ng [CVR Movement Driver](cvr-movement-driver).
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" />
 
-## Mga field para sa setup
+## Mga field para sa pag-set up ng binti [#setup-fields]
 
-| Pangalan          | Type              | Default | Paglalarawan |
+| Pangalan          | Uri               | Default | Paglalarawan |
 |-------------------|-------------------|---------|-------------|
-| `Segments`        | `List<Transform>` | walang laman | Mga bone sa IK chain, mula balakang hanggang paa. Idinadagdag ang mga ito sa `CCDIK` solver sa `Awake`. |
-| `HasFoot`         | `bool`            | `false` | Itinuturing na paa ang huling segment at iniaayon ito sa lupa pagkatapos ng IK. |
-| `FootThickness`   | `float`           | `0`     | Itinataas ang IK target mula sa tinamaang punto, kasunod ng up axis ng paa. |
-| `layerMask`       | `LayerMask`       | wala    | Mga layer na puwedeng tamaan ng mga raycast para sa hakbang at suporta. Nilalaktawan ang mga trigger collider. |
-| `LinkedRigidBody` | `Rigidbody`       | wala    | Body na pinagbabasehan ng velocity para maipuwesto ang susunod na hakbang sa unahan. |
+| `Segments`        | `List<Transform>` | walang laman | Mga segment ng IK chain na nakahanay mula balakang hanggang paa. Idinadagdag ang mga ito sa solver na `CCDIK` sa `Awake`. |
+| `HasFoot`         | `bool`            | `false` | Ginagamit na paa ang huling segment at iniaayon ito sa lupa matapos kalkulahin ang IK. |
+| `FootThickness`   | `float`           | `0`     | Iniaangat ang IK target mula sa puntong tinamaan ng raycast, sa direksiyon ng up axis ng paa. |
+| `layerMask`       | `LayerMask`       | wala    | Mga layer na maaaring tamaan ng raycast para sa paghakbang at pagsuporta, maliban sa mga trigger collider. |
+| `LinkedRigidBody` | `Rigidbody`       | wala    | Katawang pinagbabatayan ng velocity para matukoy kung saan sa unahan ilalapag ang paa. |
 
-## Mga field para sa paghakbang
+## Mga field para sa paghakbang [#stepping-fields]
 
-| Pangalan                   | Type             | Default         | Paglalarawan |
+| Pangalan                   | Uri              | Default         | Paglalarawan |
 |---------------------------|------------------|-----------------|-------------|
-| `LegForce`                | `float`          | `10000`         | Pinakamalaking puwersang paitaas sa kinokontrol na Rigidbody habang nakatapak at hindi humahakbang ang binti. |
-| `StepAreaOffset`          | `Vector3`        | `Vector3.down`  | Lokal na offset mula sa root ng binti hanggang sa karaniwang tapakan ng paa. Ito rin ang direksiyon ng raycast. Ang haba nito ang nagtatakda ng taas ng katawan mula sa lupa. |
-| `StepAreaRadius`          | `float`          | `0.5`           | Layo na puwedeng abutin ng paa mula sa karaniwan nitong tapakan bago magsimula ang susunod na hakbang. |
-| `StepSpeed`               | `float`          | `5`             | Usad ng hakbang kada segundo. Mas mabilis ang hakbang kapag mas mataas ang value. |
-| `StepHeight`              | `float`          | `0.25`          | Pinakamataas na abot ng hakbang, sa metro. |
-| `YOffset`                 | `AnimationCurve` | tingnan sa ibaba | Arko ng hakbang. Pinapalitan ito sa `Awake` ng `(0,0) (0.5,1) (1,0)`, kaya walang epekto ang na-serialize na curve. |
-| `minDelay`                | `float`          | `0.2`           | Pinakamaikling pagitan ng dalawang hakbang ng binting ito, sa segundo. |
-| `footRotationSpeed`       | `float`          | `10`            | Bilis ng pag-ikot ng paa papunta sa normal ng lupa. |
-| `SpeedCompensationFactor` | `float`          | `0.1`           | Multiplier ng velocity ng `LinkedRigidBody` kapag tinutukoy ang susunod na tapakan. |
-| `BipedalMode`             | `bool`           | `false`         | Humahakbang din kapag ang layo ng paa sa bagong tatapakan ay lampas sa 25% ng `StepAreaRadius`, para mas kontrolado ang lakad na dalawang binti. |
+| `LegForce`                | `float`          | `10000`         | Pinakamalaking puwersang paitaas na inilalapat sa kinokontrol na Rigidbody habang nakasayad sa lupa ang paa at hindi humahakbang ang binti. |
+| `StepAreaOffset`          | `Vector3`        | `Vector3.down`  | Offset sa local space mula sa root ng binti hanggang sa karaniwang tapakan. Ito rin ang direksiyon ng raycast, at ang haba nito ang nagtatakda ng taas ng katawan mula sa lupa. |
+| `StepAreaRadius`          | `float`          | `0.5`           | Hangganan ng layo ng paa mula sa karaniwang tapakan bago muling humakbang ang binti. |
+| `StepSpeed`               | `float`          | `5`             | Bahagi ng hakbang na nakukumpleto kada segundo. Mas mataas ang value, mas mabilis ang hakbang. |
+| `StepHeight`              | `float`          | `0.25`          | Taas ng paa sa tuktok ng hakbang, sa metro. |
+| `YOffset`                 | `AnimationCurve` | tingnan sa ibaba | Kurba ng hakbang. Sa `Awake`, pinapalitan ito ng `(0,0) (0.5,1) (1,0)` kaya walang epekto ang naka-serialize na curve. |
+| `minDelay`                | `float`          | `0.2`           | Pinakamaikling pagitan, sa segundo, ng magkasunod na hakbang ng binti. |
+| `footRotationSpeed`       | `float`          | `10`            | Bilis ng pag-ikot ng paa upang umayon sa normal ng lupa. |
+| `SpeedCompensationFactor` | `float`          | `0.1`           | Multiplier na inilalapat sa velocity ng `LinkedRigidBody` upang matukoy ang susunod na tapakan. |
+| `BipedalMode`             | `bool`           | `false`         | Para mas eksakto ang pagtapak kapag dalawang binti ang gamit, humahakbang din ang binti kapag lampas sa 25% ng `StepAreaRadius` ang layo ng paa sa bagong tapakan. |
 
-## Mga field para sa koordinasyon ng mga binti
+## Mga field para sa koordinasyon ng mga binti [#coordination-fields]
 
-| Pangalan      | Type     | Paglalarawan |
+| Pangalan      | Uri      | Paglalarawan |
 |---------------|----------|-------------|
-| `OppositSide` | `CVRLeg` | Maghihintay ang binting ito hanggang matapos humakbang ang nasa kabila. |
-| `NeighbourA`  | `CVRLeg` | Ganoon din para sa katabing binti. |
-| `NeighbourB`  | `CVRLeg` | Ganoon din para sa pangalawang katabing binti. |
+| `OppositSide` | `CVRLeg` | Binti sa kabilang panig na kailangang matapos humakbang bago makapagsimula ang binting ito. |
+| `NeighbourA`  | `CVRLeg` | Unang katabing binti na kailangan ding hintaying matapos humakbang. |
+| `NeighbourB`  | `CVRLeg` | Ikalawang katabing binti na kailangan ding hintaying matapos humakbang. |
 
-## Mga field para sa external na target
+## Mga field para sa external na target [#external-target-fields]
 
-| Pangalan               | Type        | Paglalarawan |
+| Pangalan               | Uri         | Paglalarawan |
 |------------------------|-------------|-------------|
-| `useTargetLocation`    | `bool`      | I-off ang awtomatikong paghakbang at sundan ang `inputTargetLocation`. |
-| `inputTargetLocation`  | `Transform` | IK target kapag naka-on ang `useTargetLocation`. Puwede itong transform na ina-animate mo. |
-| `outputTargetLocation` | `Transform` | Inililipat sa kasalukuyang IK target sa bawat physics tick kapag awtomatiko ang paghakbang, kaya puwede kang magkabit ng effects sa paa. |
+| `useTargetLocation`    | `bool`      | Pinapatigil ang awtomatikong paghakbang upang sundan ng binti ang `inputTargetLocation`. |
+| `inputTargetLocation`  | `Transform` | IK target habang naka-enable ang `useTargetLocation`. Maaaring gumamit, halimbawa, ng transform na ina-animate. |
+| `outputTargetLocation` | `Transform` | Inililipat sa kasalukuyang IK target sa bawat physics tick habang awtomatikong humahakbang ang binti, kaya maaaring gamitin ang transform na ito upang magkabit ng mga effect sa paa. |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Sa bawat `FixedUpdate`, nagka-cast ng ray ang binti mula sa root nito, sa direksiyon ng `StepAreaOffset` na dinagdagan ng velocity na may multiplier. Umaabot ang ray nang hanggang apat na beses sa haba ng offset. Kapag lampas na sa `StepAreaRadius` ang layo ng kasalukuyang target ng paa sa dapat nitong tapakan, magsisimulang humakbang ang binti papunta sa tinamaang punto. Maghihintay ito kung humahakbang na ito, kung wala pang `minDelay` mula sa huling hakbang o kung may nakakonektang binti na nasa kalagitnaan ng hakbang.
+Sa bawat `FixedUpdate`, nagka-cast ng ray mula sa root ng binti sa direksiyong itinatakda ng `StepAreaOffset` na dinagdagan ng velocity na nilapatan ng multiplier. Umaabot ang ray hanggang sa apat na ulit ng haba ng offset. Kapag lumampas sa `StepAreaRadius` ang layo ng kasalukuyang target ng paa mula sa dapat nitong tapakan, humahakbang ang binti patungo sa puntong tinamaan ng raycast. Hindi nagsisimula ang bagong hakbang kung humahakbang na ang binti, kung wala pang `minDelay` mula sa huling hakbang, o kung humahakbang pa ang isa sa mga nakakabit na binti.
 
-Habang humahakbang ang binti, gumagamit ito ng linear interpolation para ilipat ang target mula sa dating tapakan papunta sa bago. Idinadagdag ang produkto ng `YOffset` at `StepHeight` para mabuo ang arko. Kapag naka-on ang `HasFoot`, iniikot ang paa pagkatapos ng IK para iayon ito sa normal ng lupa. Pinapakinis ang pagbabago ng direksiyon para maayos ang pag-ikot.
+Habang humahakbang ang binti, lumilipat ang target mula sa dating tapakan patungo sa bago gamit ang linear interpolation, at idinaragdag ang produkto ng `YOffset` at `StepHeight` upang mabuo ang kurba ng hakbang. Kapag naka-enable ang `HasFoot`, iniikot ang paa pagkatapos ng IK upang umayon sa normal ng lupa, na dumaan muna sa smoothing.
 
-Tinatawag ng [CVR Movement Driver](cvr-movement-driver) ang `ApplyForce` sa bawat binti nito. Kapag nakatapak at hindi humahakbang ang binti, itinutulak nito paitaas ang katawan nang hanggang `LegForce`. Gumagamit ito ng PID controller para mapantay ang distansya ng tama ng raycast sa haba ng `StepAreaOffset`.
+Tinatawag ng [CVR Movement Driver](cvr-movement-driver) ang `ApplyForce` sa bawat binting nakakabit dito. Kapag nakasayad ang paa sa lupa at hindi humahakbang ang binti, itinutulak nito paitaas ang katawan gamit ang puwersang hanggang `LegForce`. Inaayos ng PID controller ang puwersa upang mapantay ang distansiya hanggang sa puntong tinamaan ng raycast sa haba ng `StepAreaOffset`.
 
-Kayang basahin ng [CVR Parameter Stream](cvr-parameter-stream) ang `LegIsOnGround` mula sa isang binti sa hanay ng mga parent nito.
+Maaaring basahin ng [CVR Parameter Stream](cvr-parameter-stream) ang `LegIsOnGround` mula sa isang binti sa hierarchy ng mga parent nito.
 
-## Mga method
+## Mga method [#methods]
 
-| Miyembro                   | Paglalarawan |
+| Member                     | Paglalarawan |
 |----------------------------|-------------|
-| `isStepping`               | True habang humahakbang. |
-| `IsFootOnGround()`         | True kapag tapos na ang hakbang at nakatapak na ang paa. |
-| `SetUseTargetLocation(bool)` | I-toggle ang `useTargetLocation`, halimbawa mula sa isang UnityEvent. |
-| `ApplyForce(Rigidbody)`    | Inilalapat ang puwersang sumusuporta sa katawan. Tinatawag ito ng CVR Movement Driver. |
-| `UpdateIK(Vector3)`        | Pinapatakbo ang logic ng paghakbang sa bawat `FixedUpdate`. |
+| `isStepping`               | True habang isinasagawa ang isang hakbang. |
+| `IsFootOnGround()`         | Nagbabalik ng true kapag tapos na ang hakbang at nakalapag na ang paa. |
+| `SetUseTargetLocation(bool)` | Binabago kung naka-enable ang `useTargetLocation`, halimbawa kapag tinawag mula sa isang UnityEvent. |
+| `ApplyForce(Rigidbody)`    | Naglalapat ng puwersang sumusuporta sa katawan kapag tinawag ng movement driver. |
+| `UpdateIK(Vector3)`        | Nagpapatakbo ng logic sa paghakbang at tinatawag sa bawat `FixedUpdate`. |
 
-## Mga kaugnay na component
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) at [CVR IK Hinge Limit](cvr-ik-hinge-limit).
+Kaugnay ng paghakbang at IK ang [CVR Movement Driver](cvr-movement-driver), [CVR Parameter Stream](cvr-parameter-stream), [CVR IK Angle Limit](cvr-ik-angle-limit) at [CVR IK Hinge Limit](cvr-ik-hinge-limit).
 
-## Source
+## Pinagmulan [#source]
 
 `ABI.CCK.Components.CVRLeg` sa `Assembly-CSharp.dll`.

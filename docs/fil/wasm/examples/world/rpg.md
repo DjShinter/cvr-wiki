@@ -1,22 +1,22 @@
 ---
-title: Larong RPG (single-player)
-description: Single-player na RPG sa world na may HP, XP, mga level at gold, papataas na XP na kailangan sa bawat level at mga save gamit ang FileStorage.
+title: Single-player na RPG
+description: Single-player na RPG para sa mga world na may HP, XP, mga level at gold. Tumataas sa bawat level ang kailangang XP, at nase-save ang progreso gamit ang FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-Puwede mong gawing pundasyon ng sarili mong RPG ang halimbawang ito. May tatlong button para sa aksiyon (Attack, Heal, Rest), apat na label ng stats (HP, Level, XP, Gold), awtomatikong pag-level up kapag umabot sa takdang XP, at mga save gamit ang `FileStorage`. May sariling storage ang bawat world, pero hiwalay ang laman ng mga file sa bawat lokal na client, kaya may sariling save ang bawat manlalaro. Puwede kang magdagdag ng mga laban sa kalaban, inventory at mga quest gamit ang state na sinusubaybayan na ng script. Tumatakbo ito sa world, pangunahin dahil kailangan nito ang `FileStorage`.
+Panimulang balangkas para sa isang RPG ang halimbawang ito. May tatlong button para sa mga aksiyon (Attack, Heal, Rest) at apat na label para sa mga stat (HP, Level, XP, Gold). Awtomatikong nagle-level up ang manlalaro kapag naabot ang kailangang XP, at ginagamit ang `FileStorage` sa pag-save ng progreso. May sariling storage ang bawat world, pero hiwalay para sa bawat lokal na client ang laman ng mga file, kaya may sariling save ang bawat manlalaro. Magagamit ang state na sinusubaybayan ng script bilang batayan ng mga sagupaan sa mga kalaban, inventory at mga quest. Sa world tumatakbo ang script, pangunahin dahil kailangan nito ang `FileStorage`.
 
-## Pag-set up ng scene
+## Pag-set up ng scene [#scene-setup]
 
-Gumawa ng Canvas sa world na may apat na TMP label (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) at isang `statusLabel` para ipakita ang resulta ng aksiyon.
+Gumawa ng Canvas sa world na may apat na TMP label (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) at isang `statusLabel` na magpapakita ng resulta ng bawat aksiyon.
 
-Magdagdag ng tatlong button para sa laro (Attack, Heal at Rest) at ikabit ang mga ito sa `OnAttackClicked`, `OnHealClicked` at `OnRestClicked`. Magdagdag din ng Reset button na nakakabit sa `OnResetClicked`. Lahat ng apat na method ay `public` at may `[ExternallyVisible]`.
+Magdagdag ng mga button na Attack, Heal at Rest, at ikabit ang mga ito sa `OnAttackClicked`, `OnHealClicked` at `OnRestClicked`, ayon sa pagkakasunod. Ikabit naman ang button na Reset sa `OnResetClicked`. Ang apat na method na ito ay `public` at may `[ExternallyVisible]`.
 
-Idagdag ang `RpgGame` component sa root ng world, ikabit ang lahat ng label at itakda ang `saveFileName` (ang default ay `rpg-save.bin`).
+Sa root ng world, idagdag ang component na `RpgGame`, ikabit ang lahat ng label, at itakda ang `saveFileName` (ang default na value ay `rpg-save.bin`).
 
-## Format ng save
+## Format ng save file [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +28,9 @@ Idagdag ang `RpgGame` component sa root ng world, ikabit ang lahat ng label at i
 [4 bytes ] xpForNext
 ```
 
-25 byte ang save. Isinusulat ito gamit ang `BufferWriter`, ipinapasa bilang `w.Span` sa `FileStorage.WriteFile` at binabasa gamit ang `new BufferReader(file.Bytes)`. Kaya tig-isang tawag lang sa host ang kailangan ng `FileStorage` sa bawat pag-save o pag-load.
+Gumagamit ang script ng `BufferWriter` upang buuin ang 25 byte ng save, saka ipinapasa ang data bilang `w.Span` sa `FileStorage.WriteFile`. Binabasa naman ang data gamit ang `new BufferReader(file.Bytes)`, kaya iisang tawag sa host ang kailangan ng `FileStorage` sa bawat pag-save o pag-load.
 
-## Curve ng pag-level up
+## Pagtaas ng kailangang XP sa bawat level [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +47,34 @@ private void AddXp(int amount)
 }
 ```
 
-Sa bawat pag-level up, tataas nang 10 ang max HP, mapupuno ulit ang HP at madaragdagan nang 50 ang XP na kailangan para sa susunod na level. Baguhin ang mga bilang ayon sa laro mo. Kapag sapat ang isang malaking bonus na XP para sa sunod-sunod na pag-level up sa isang tawag lang, tinitiyak ng loop na `while` na walang malalaktawang level.
+Sa bawat pag-level up, nadaragdagan nang 10 ang max HP, napupuno ang HP, at tumataas nang 50 ang XP na kailangan para sa susunod na level. Iangkop ang mga bilang sa disenyo ng laro. Tinitiyak ng loop na `while` na mailalapat ang mga pagbabago sa bawat level kapag sapat ang malaking bonus na XP para umabot sa ilang magkakasunod na level sa iisang tawag.
 
-## Mga tip at karaniwang pagkakamali
+## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
-Nagse-save sa bawat pindot ng button dahil maliit lang ang isinusulat, 25 byte bawat click. Sa pangkalahatan, mag-save lang kapag may mahalagang pagbabago sa state. Iwasang magbasa o magsulat sa `Update` dahil mabilis maubos ang quota kung magsa-save ka sa bawat frame, kahit walang kailangang i-save. Hindi mo rin kailangang tawagin ang `FileStorage.GetTotalSize()` para tingnan ang quota sa bawat save. Kapag lalampas sa quota ang isusulat, mabibigo ang write at iuulat iyon ng `catch`.
+Sa halimbawang ito, nagse-save ang script sa bawat pindot ng button dahil 25 byte lamang ang isinusulat kada pindot. Sa pangkalahatan, mag-save lamang kapag may mahalagang pagbabago sa state. Huwag magbasa o magsulat sa `Update`, dahil mabilis lalampas sa quota ang pag-save sa bawat frame at wala namang pakinabang ang ganoong kadalas na pag-save. Hindi rin kailangang tawagin ang `FileStorage.GetTotalSize()` sa bawat pag-save para suriin ang quota. Kapag lalampas sa quota ang isusulat, mabibigo ang pagsulat at iuulat ng `catch` ang error.
 
-Parehong sinusuri ng `StorageReady()` ang `FileStorageApiAllowed` at `FileStorageReadRawFiles`. Humihingi ito ng pahintulot kapag may kulang na kahit isa, dahil kailangan ang dalawa para makagawa ng save file ang kasalukuyang build ng laro (tingnan ang [Storage ng File](../../file-storage.md#differences-in-the-current-game-build)).
+Parehong sinusuri ng `StorageReady()` ang `FileStorageApiAllowed` at `FileStorageReadRawFiles`. Humihingi ito ng pahintulot kapag kulang ang alinman sa dalawa, dahil kailangan pareho para makagawa ng save file sa kasalukuyang build ng laro. Tingnan ang [Storage ng File](../../file-storage.md#differences-in-the-current-game-build).
 
-Kapag sira, nawawala o iba ang bersyon ng save, magsimula ulit sa umpisa. Mawawala ang progreso ng user, pero makakapaglaro pa rin siya.
+Kung sira o nawawala ang save file, o kung iba ang bersiyon nito, magsimula muli sa umpisa. Mawawala ang progreso ng user, pero malalaro pa rin ang laro.
 
-Gumamit ng mga primitive na type para sa state. Kaunting byte lang ang kailangan para i-pack ang `int` at `byte` gamit ang `BufferWriter`. Gumamit lang ng custom na class na puwedeng i-serialize kung talagang mas madali itong gamitin sa paggawa ng laro. Gumamit ng integer para sa HP para makatipid sa bytes at maiwasan ang mga bug sa precision ng `float`. I-save ang kasalukuyang snapshot para hindi patuloy na lumaki ang file gaya ng mangyayari kung idaragdag mo rito ang bawat aksiyon. Kung kailangan mo ang history, kunin iyon mula sa mga event o hiwalay na log. Naka-disable bilang default ang reflection sa module, kaya hindi magagamit ang mga serializer na umaasa rito gaya ng `Newtonsoft.Json`. Karaniwang ginagamit ang `BufferWriter` at `BufferReader`.
+Gumamit ng mga primitive na type para sa state. Kaunting espasyo ang kailangan para sa `int` at `byte` kapag pino-pack gamit ang `BufferWriter`, kaya gumamit lamang ng custom na class na puwedeng i-serialize kung talagang napapadali nito ang pagbuo ng laro. Itago ang HP bilang integer upang makatipid sa espasyo at maiwasan ang mga bug sa precision ng `float`. I-save ang kasalukuyang snapshot upang hindi lumaki nang walang hanggan ang file, gaya ng mangyayari kung idinaragdag dito ang bawat aksiyon. Mula sa mga event o hiwalay na log kunin ang history. Naka-disable bilang default ang reflection sa module, kaya hindi magagamit ang mga serializer na umaasa rito, gaya ng `Newtonsoft.Json`. Karaniwang ginagamit ang `BufferWriter` at `BufferReader`.
 
-Kapag kailangan mong mag-roll ng random na value, gamitin ang `UnityEngine.Random.Range(...)` kasama ang buong namespace. Isinasama rin kasi ng `using System;` ang `System.Random`.
+Para sa random na roll, gamitin ang `UnityEngine.Random.Range(...)` na nakasulat ang buong namespace, dahil kasama rin sa `using System;` ang `System.Random`.
 
-## Validator
+## Validator ng Script [#validator]
 
-I-paste ang `RpgGame.cs` sa [validator](../../validator.mdx) gamit ang context na **World**. Kung **Avatar** o **Prop** ang pipiliin mo, ifa-flag nito ang `FileStorage` at `WorldPermissions` bilang para lang sa world.
+I-paste ang `RpgGame.cs` sa [Validator ng Script](../../validator.mdx) sa context na **World**. Sa context na **Avatar** o **Prop**, ipa-flag ng validator ang `FileStorage` at `WorldPermissions` bilang para lamang sa world.
 
-## Mga puwedeng idagdag
+## Mga posibleng dagdag [#extending-it]
 
-| Puwedeng idagdag | Paano |
+| Dagdag | Paraan |
 | --- | --- |
-| Inventory | Gumamit ng array na `int[] itemIds` o `byte[] itemCounts`. I-serialize muna ang haba, saka ang mga byte. |
-| Mga kalaban | Gumamit ng loop ng may awtoridad gaya ng nasa `TurnBasedGame`. Ang world ang gaganap na may-ari at ang logic ng NPC ang gaganap na kalaban. |
-| Mga quest | Gumamit ng array na `byte[] questFlags`. Baguhin ang mga kaukulang bit kapag pumulot ng item o pumunta sa isang lokasyon ang manlalaro. |
-| Multiplayer | Ipinapakita sa [RPG na Naka-sync sa Network](networked-rpg.md) kung paano ito gawing multiplayer na RPG sa iisang world. |
+| Inventory | Gumamit ng array na `int[] itemIds` o `byte[] itemCounts`. I-serialize ang haba ng array, saka ang mga byte. |
+| Mga kalaban | Gumamit ng loop ng may awtoridad gaya ng nasa `TurnBasedGame`. Magsisilbing may-ari ang world, at ang logic ng NPC ang magsisilbing kalaban. |
+| Mga quest | Gumamit ng array na `byte[] questFlags` at baligtarin ang mga kaukulang bit kapag pumulot ng item o bumisita sa isang lokasyon ang manlalaro. |
+| Multiplayer | Ipinapakita sa [RPG na naka-sync sa network](networked-rpg.md) kung paano gawing multiplayer ang RPG sa iisang world na pinagsasaluhan ng mga manlalaro. |
 
-## Buong source code
+## Buong source code [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +257,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Storage ng File](../../file-storage.md) ang API para sa pag-save. Tingnan ang [BufferReader at BufferWriter](../../api/buffer-reader-writer.md) para sa pag-pack ng binary data. Gumagamit ang [Larong Idle](idle.md) ng kahawig na paraan ng pag-save at pag-load na nakabatay sa oras.
+Nasa [Storage ng File](../../file-storage.md) ang dokumentasyon ng API para sa pag-save, at nasa [BufferReader at BufferWriter](../../api/buffer-reader-writer.md) ang paliwanag sa pag-pack ng binary data. Gumagamit ang [Larong idle](idle.md) ng katulad na paraan ng pag-save at pag-load na nakabatay sa oras.

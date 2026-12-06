@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "يضع بوابة دائمة إلى عالم آخر تختاره بمعرّف GUID عند تحميل عالمك."
+description: "يفتح عند تحميل العالم بوابة دائمة إلى عالم آخر يُحدَّد بمعرّف GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-ضع CVR Portal Marker في عالمك وعيّن له معرّف GUID لعالم آخر. عند تحميل عالمك تفتح اللعبة بوابة دائمة إلى ذلك العالم في موضع العلامة.
+عند تحميل عالم يحتوي على مكوّن CVR Portal Marker، تفتح اللعبة بوابة دائمة في موضع العلامة، وتؤدّي البوابة إلى العالم الذي عُيّن معرّف GUID الخاص به في المكوّن.
 
 <Badge text="مسموح به في العوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |---|---|---|
 | `worldGUID` | `string` | معرّف GUID للعالم الوجهة. تجده في [CVR Asset Info](cvr-asset-info) الخاص بذلك العالم. |
 
-## السلوك
+## السلوك [#behaviour]
 
-عند `Start` تستدعي اللعبة `CVRPortalManager.CreateWorldPortal` ببيانات Transform للعلامة وبقيمة `worldGUID`، وتستخدم نوع البوابة وإصدارها الافتراضيَّين. تظهر البوابة في موضع العلامة وبالاتجاه نفسه.
+تستدعي اللعبة عند `Start` الدالة `CVRPortalManager.CreateWorldPortal` وتمرّر إليها بيانات مكوّن Transform للعلامة وقيمة `worldGUID`، فتظهر البوابة في موضع العلامة وباتجاهها، بالنوع والإصدار الافتراضيَّين.
 
-لمساعدتك في وضع العلامة، يرسم المحرر هيكل مكعّب أرجواني عند قاعدتها وهيكل كرة على ارتفاع متر واحد فوقها. يتغيّر حجم الشكلين بحسب مقياس Transform.
+لتسهيل وضع العلامة، يرسم المحرّر مكعّبًا أرجوانيًا عند قاعدتها وكرة على ارتفاع متر واحد فوق القاعدة. ويظهر الشكلان بخطوط هيكلية ويتغيّر حجمهما بحسب مقياس مكوّن Transform.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-المكوّن هو `ABI.CCK.Components.CVRPortalMarker` في `Assembly-CSharp.dll`. راجع أيضًا [CVR Asset Info](cvr-asset-info) و[CVR World](cvr-world) و[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)، وهي العلامة الأقدم لمنصّات عرض الشخصيات الافتراضية.
+يُعرَّف المكوّن بالنوع `ABI.CCK.Components.CVRPortalMarker` في `Assembly-CSharp.dll`. ومن المكوّنات ذات الصلة [CVR Asset Info](cvr-asset-info) و[CVR World](cvr-world) و[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)، وهو مكوّن العلامة الأقدم لمنصّات عرض الأفاتارات.

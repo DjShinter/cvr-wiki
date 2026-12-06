@@ -1,109 +1,109 @@
 ---
 title: "CVR Video Player"
-description: "Nätverkssynkroniserad videospelare för världar och props med spellistor, inbyggt gränssnitt, flera ljudlägen och uppspelningshändelser."
+description: "Synkroniserar videouppspelning över nätverket i världar och på props, med spellistor, inbyggt gränssnitt, flera ljudlägen och händelser för uppspelningen."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-CVR Video Player är en synkroniserad videospelare för världar och props. Den renderar videon till en RenderTexture och kan visa det inbyggda biblioteksgränssnittet. Ljudet kan spelas upp direkt, via Audio Source eller med separata högtalare i rummet. Spelaren utlöser UnityEvents när uppspelningen startar, tar slut eller pausas och när URL:en ändras.
+CVR Video Player synkroniserar videouppspelning i världar och på props, renderar bilden till en renderingstextur och kan visa videobibliotekets inbyggda gränssnitt. Ljudet kan spelas upp direkt, via Audio Source eller via separata högtalare i Room Scale-läget. Komponenten utlöser Unity-händelser när uppspelningen startar, tar slut eller pausas, och när URL:en ändras.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Tillåten på props och i världar" variant="success" />
 
-En prop får innehålla högst en videospelare. Om det finns fler tas de bort när propen läses in. Spelare kan också använda innehållsfiltret för props för att ta bort videospelare från dem.
+En prop kan innehålla högst en videospelare, och spelet tar bort eventuella extra videospelare när propen läses in. Spelare kan också filtrera bort videospelaren med innehållsfiltret för props.
 
-## Allmänt
-
-| Namn | Typ | Standardvärde | Beskrivning |
-| --- | --- | --- | --- |
-| `playerId` | `string` | ny GUID | Dolt fält. Genereras i `Reset()` och identifierar videospelaren vid synkronisering. |
-| `syncEnabled` | `bool` | `true` | Heter Network Sync i Inspector. Synkroniserar URL, uppspelningsläge och tid med instansen. |
-| `autoplay` | `bool` | `false` | Heter Play On Awake i Inspector. Spelar upp `playOnAwakeObject` vid start om inget redan spelas upp. Om fältet saknar värde spelas den första videon i den första spellistan upp. |
-| `interactiveUI` | `bool` | `true` | Visar det inbyggda biblioteksgränssnittet. Kräver `videoPlayerUIPosition`. |
-| `videoPlayerUIPosition` | `Transform` | inget | Gränssnittets föräldraobjekt. Placera gränssnittet genom att flytta eller skala objektet. Ett tomt GameObject räcker. Redigeraren ritar gränssnittets kontur här. |
-| `localPlaybackSpeed` | `float` | `1` | Uppspelningsfart, 0,5 till 2. `2` spelar upp två sekunder video per sekund. |
-| `ProjectionTexture` | `RenderTexture` | ingen | Utmatningstextur. Skapa en med knappen Create Sample Render Texture i Inspector. Videon anpassas till texturens bildförhållande med svarta kanter där det behövs. |
-| `subtitleTextComponents` | `List<Text>` | tom lista | CCK-fält för undertextetiketter. Det aktuella bygget av spelet saknar ett motsvarande fält och visar undertexterna i sitt eget gränssnitt. |
-
-:::note[Coming in public-nightly]
-Sedan bygge 27128313 (2026-12-03) gäller `localPlaybackSpeed` även för spelare som använder VLC-avkodaren. Tidigare godtog VLC bara en fart som redan matchade den aktuella, så uppspelningen fortsatte i normal fart. Båda avkodarna hoppar nu över ändringen om den begärda farten ligger inom 0,005 från den aktuella. VLC använder också exakt tidssökning i stället för snabb tidssökning.
-:::
-
-:::note[Coming in public-nightly]
-Sedan bygge 27128313 (2026-12-03) väntar videospelaren med att spela upp sin befintliga URL när en spelare börjar titta med Network Sync på. Den inväntar spelserverns svar på synkroniseringsbegäran. Om servern nekar begäran spelas URL:en upp lokalt. När du pausar en video som inte är en livesändning skickas uppspelningstiden direkt till instansen. Detsamma gäller när videospelaren hoppar till en ny tid för att synkronisera medan uppspelningen är pausad. När videospelaren hoppar för att korrigera en tidsavvikelse väntar den fem sekunder innan den gör en likadan korrigering igen.
-:::
-
-## Ljud
+## Allmänna inställningar [#general]
 
 | Namn | Typ | Standardvärde | Beskrivning |
 | --- | --- | --- | --- |
-| `playbackVolume` | `float` | `1` | Startvolym, 0 till 1. |
-| `audioPlaybackMode` | `AudioMode` | `Direct` | Se nästa tabell. Kan ändras vid körtid med `SetAudioMode`. |
-| `customAudioSource` | `AudioSource` | ingen | Mall för läget `AudioSource`. |
-| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | tom lista | Högtalare för `RoomScale`. Varje post har en `type` (kanal) och en `audioSource`. |
+| `playerId` | `string` | ny GUID | Dold identifierare som skapas i `Reset()` och används för att känna igen videospelaren vid synkronisering. |
+| `syncEnabled` | `bool` | `true` | Visas som Network Sync i Inspector och synkroniserar URL, uppspelningsstatus och uppspelningstid med instansen. |
+| `autoplay` | `bool` | `false` | Visas som Play On Awake i Inspector. Om inget redan spelas upp vid start börjar uppspelningen med videon i `playOnAwakeObject` eller, om fältet är tomt, den första videon i den första spellistan. |
+| `interactiveUI` | `bool` | `true` | Visar videobibliotekets inbyggda gränssnitt om `videoPlayerUIPosition` har angetts. |
+| `videoPlayerUIPosition` | `Transform` | inget | Gränssnittets föräldraobjekt. Ett tomt GameObject räcker och kan flyttas eller skalas för att placera gränssnittet. Unity-redigeraren visar gränssnittets kontur vid objektet. |
+| `localPlaybackSpeed` | `float` | `1` | Uppspelningshastighet från 0,5 till 2, där `2` motsvarar två sekunder video per sekund. |
+| `ProjectionTexture` | `RenderTexture` | ingen | Textur som videon renderas till. Knappen Create Sample Render Texture i Inspector skapar en textur, och videon passas in i texturens bildförhållande med svarta kanter där det behövs. |
+| `subtitleTextComponents` | `List<Text>` | tom lista | CCK-fält för textkomponenter som visar undertexter. Den aktuella spelbuilden saknar ett motsvarande fält och visar i stället undertexterna i sitt eget gränssnitt. |
+
+:::note[Kommer i public-nightly]
+Från och med build 27128313 (2026-12-03) påverkar `localPlaybackSpeed` även uppspelningen för spelare som använder VLC-avkodaren. Tidigare godtog VLC bara den hastighet som redan gällde, så videon fortsatte att spelas upp i normal hastighet. Båda avkodarna hoppar nu över hastighetsändringen om skillnaden mellan det begärda och det aktuella värdet är högst 0,005. Vid spolning använder VLC nu exakt tidssökning i stället för snabb tidssökning.
+:::
+
+:::note[Kommer i public-nightly]
+Från och med build 27128313 (2026-12-03) inväntar videospelaren spelserverns svar på synkroniseringsbegäran när en spelare börjar titta med Network Sync aktiverat. Om servern nekar begäran spelas den URL som redan fanns i videospelaren upp lokalt. Uppspelningstiden skickas direkt till instansen när en video som inte är en direktsändning pausas, och även när synkroniseringen flyttar uppspelningen till en annan tidpunkt under pausen. Efter ett hopp som korrigerar en tidsavvikelse väntar videospelaren fem sekunder innan den gör en ny sådan korrigering.
+:::
+
+## Ljud [#audio]
+
+| Namn | Typ | Standardvärde | Beskrivning |
+| --- | --- | --- | --- |
+| `playbackVolume` | `float` | `1` | Volym vid start, från 0 till 1. |
+| `audioPlaybackMode` | `AudioMode` | `Direct` | Ljudläge enligt tabellen nedan. Läget kan bytas vid körning med `SetAudioMode`. |
+| `customAudioSource` | `AudioSource` | ingen | Ljudkälla som används som mall i läget `AudioSource`. |
+| `roomScaleAudioSources` | `List<VideoPlayerAudioSource>` | tom lista | Högtalare i läget `RoomScale`, med kanal i `type` och ljudkälla i `audioSource` för varje post. |
 
 | `AudioMode` | Beteende |
 | --- | --- |
-| `Direct` (2) | Vanligt 2D-ljud som fungerar direkt. (Värdet 1 var det gamla läget Direct2D.) |
-| `AudioSource` (3) | Vid körtid skapar spelet ett barnobjekt med en AudioSource och kopierar inställningarna från `customAudioSource` (avtoning, räckvidd med mera). Själva mallen kan därför vara inaktiverad. |
-| `RoomScale` (4) | Experimentellt. En högtalare per kanal för 5.1- eller 7.1-ljud. Stereoljud låter sämre i det här läget. Utgå från exemplet `VideoPlayerRoomScaleAudioPrefab` i `Assets/CVR.CCK/Samples/VideoPlayer/`. |
+| `Direct` (2) | Vanligt 2D-ljud som inte behöver konfigureras. Värdet 1 betecknade tidigare läget Direct2D. |
+| `AudioSource` (3) | När spelet körs skapar det en Audio Source-komponent på ett barnobjekt som får inställningarna från `customAudioSource`, däribland avtoning och räckvidd. Därför kan mallen vara inaktiverad. |
+| `RoomScale` (4) | Experimentellt läge med en högtalare per kanal för 5.1- eller 7.1-ljud. Stereoljud återges sämre i det här läget. Exemplet `VideoPlayerRoomScaleAudioPrefab` i `Assets/CVR.CCK/Samples/VideoPlayer/` kan användas som utgångspunkt. |
 
-Högtalarna i Room Scale använder följande kanaltyper (`AudioChannelMaskFlags`): `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft`, `SideRight`.
+Högtalarna i Room Scale-läget använder kanaltyperna i `AudioChannelMaskFlags`, nämligen `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` och `SideRight`.
 
-## Spellistor
+## Spellistor [#playlists]
 
-`entities` är en `List<CVRVideoPlayerPlaylist>`. Varje spellista har en `playlistTitle`, en `playlistThumbnailUrl` och sina `playlistVideos`. Varje video i listan (`CVRVideoPlayerPlaylistEntity`) har följande fält.
+Fältet `entities` innehåller spellistor i en `List<CVRVideoPlayerPlaylist>`. Titel, miniatyrbildens URL och videor anges för varje spellista i `playlistTitle`, `playlistThumbnailUrl` respektive `playlistVideos`. Varje video är en post av typen `CVRVideoPlayerPlaylistEntity` med fälten i tabellen.
 
 | Namn | Typ | Beskrivning |
 | --- | --- | --- |
-| `videoTitle` | `string` | Titel som visas i gränssnittet. |
-| `videoUrl` | `string` | Videons URL. |
-| `thumbnailUrl` | `string` | Miniatyrbildens URL. |
-| `introEndInSeconds` | `int` | Tidpunkt då introt slutar. |
-| `creditsStartInSeconds` | `int` | Tidpunkt då eftertexterna börjar. |
+| `videoTitle` | `string` | Videons titel i gränssnittet. |
+| `videoUrl` | `string` | URL för videon. |
+| `thumbnailUrl` | `string` | URL för miniatyrbilden. |
+| `introEndInSeconds` | `int` | Uppspelningstid då introt tar slut. |
+| `creditsStartInSeconds` | `int` | Uppspelningstid då eftertexterna börjar. |
 
-Välj Set as Play On Awake Object på den video du vill spela upp vid start. Då sparas den i `playOnAwakeObject`. Remove Play On Awake Object tömmer fältet igen.
+Alternativet Set as Play On Awake Object anger vilken video som ska spelas upp vid start genom att spara den i `playOnAwakeObject`. Alternativet Remove Play On Awake Object tömmer fältet.
 
-## Händelser
+## Händelser [#events]
 
-| Namn | När |
+| Namn | Tidpunkt |
 | --- | --- |
-| `startedPlayback` | Uppspelningen startar. |
-| `finishedPlayback` | En video tar slut. |
-| `pausedPlayback` | Uppspelningen pausas. |
-| `setUrl` | En ny URL ställs in. |
+| `startedPlayback` | När uppspelningen börjar. |
+| `finishedPlayback` | När videon tar slut. |
+| `pausedPlayback` | När uppspelningen pausas. |
+| `setUrl` | När en ny URL anges. |
 
-:::note[Coming in public-nightly]
-Sedan bygge 27128313 (2026-12-03) förblir en video pausad om den laddas färdigt medan videospelaren är pausad. Då utlöses `pausedPlayback` i stället för `startedPlayback`. Med VLC-avkodaren hörs heller inget ljud förrän du startar uppspelningen.
+:::note[Kommer i public-nightly]
+Från och med build 27128313 (2026-12-03) förblir en video pausad om den läses in färdigt medan uppspelningen är pausad. Då utlöses `pausedPlayback` i stället för `startedPlayback`, och med VLC-avkodaren spelas inget ljud förrän uppspelningen startar.
 :::
 
-Spelet har också händelsen `subtitleChange`, som utlöses när undertextraden ändras. CCK-komponenten gör den ännu inte tillgänglig. Alla händelser går igenom innehållsfiltrets UnityEvent-kontroller.
+Händelsen `subtitleChange` utlöses i spelet när undertextraden ändras, men är ännu inte tillgänglig i CCK-komponenten. Innehållsfiltret granskar alla händelser enligt sina regler för Unity-händelser.
 
-## Metoder
+## Metoder [#methods]
 
-Från UnityEvents kan du anropa CCK-metoderna `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` och `SetAudioMode(int)`. I spelet finns fler metoder och egenskaper, bland annat de här.
+CCK-metoderna `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` och `SetAudioMode(int)` kan anropas från Unity-händelser. Fler metoder och egenskaper finns i spelbuilden, bland annat de som beskrivs i tabellen.
 
 | Medlem | Beskrivning |
 | --- | --- |
-| `SetVolume(float)` | Ändrar volymen. |
-| `SetTime(double)` | Hoppar till en annan tidpunkt i videon. |
-| `SetVideo(playlist, video)` | Väljer en post i en spellista. |
-| `SetMaxResolution(int)` | Begränsar strömmens upplösning (144 till 1440 och högre, standardvärde 720p). |
-| `SetYTAudioOnly(bool)` | Spelar bara upp ljud från strömmen. |
-| `SetBuiltinWhitelistUrl(string)` | Ställer in en URL om den finns i den inbyggda listan över tillåtna URL:er. Annars misslyckas anropet. |
-| `SetControlPermission(permission)` | Ändrar vem som får styra videospelaren (`ControlPermission`). |
-| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Läser videospelarens tillstånd. De flesta returnerar `null` tills videospelaren har initierats. |
+| `SetVolume(float)` | Ställer in ljudvolymen. |
+| `SetTime(double)` | Flyttar uppspelningen till en angiven tidpunkt. |
+| `SetVideo(playlist, video)` | Väljer en video ur en spellista. |
+| `SetMaxResolution(int)` | Sätter en övre gräns för strömmens upplösning, från 144 till 1440 och högre, med 720p som standard. |
+| `SetYTAudioOnly(bool)` | Styr om enbart ljudet i strömmen ska spelas upp. |
+| `SetBuiltinWhitelistUrl(string)` | Ställer in URL:en om den finns med i den inbyggda listan över tillåtna URL:er. För övriga URL:er misslyckas anropet. |
+| `SetControlPermission(permission)` | Anger vem som har behörighet att styra videospelaren (`ControlPermission`). |
+| `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Läser olika delar av videospelarens tillstånd. De flesta ger `null` fram till att videospelaren har initierats. |
 
-Du kan ställa in URL:en lokalt högst 10 gånger per 20 sekunder. Om en URL inte är betrodd enligt URL-reglerna måste spelaren bekräfta den innan uppspelningen startar.
+Det går att ange en URL lokalt högst 10 gånger per 20 sekunder. Om URL:en inte är betrodd enligt URL-reglerna måste spelaren bekräfta den innan videon spelas upp.
 
-## Medier som stöds
+## Medieformat och kodekar [#supported-media]
 
-Uppspelningen använder AVPro Video. Se [AVPros lista över medier som stöds](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) för format och kodekar.
+Videospelaren använder AVPro Video för uppspelning. Vilka format och kodekar som fungerar framgår av [AVPros lista över medier som stöds](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) och [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+Närliggande komponenter är [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) och [CVR LTCGI Adapter](cvr-ltcgi-adapter).
 
-## Källa
+## Källa [#source]
 
-Koden finns i `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` och `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.
+Implementationen finns i `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` och `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` i `Assembly-CSharp.dll`.

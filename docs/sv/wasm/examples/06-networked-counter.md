@@ -1,18 +1,18 @@
 ---
 title: "06: Nätverkssynkroniserad räknare"
-description: En räknare som delas av alla i instansen. Spelaren med lägst nätverks-ID bestämmer värdet och skickar Reliable-uppdateringar som packas med BufferWriter och läses med BufferReader.
+description: En gemensam räknare för alla i instansen, där spelaren med lägst nätverks-ID har skrivrätt och skickar Reliable-uppdateringar som packas med BufferWriter och läses med BufferReader.
 tags: [wasm, examples, networking]
 source: docs/examples/06_NetworkedCounter.cs
 sourceHash: "b8708690e529"
 ---
 
-Det här exemplet bygger vidare på klickräknaren och delar värdet med alla i instansen. En enda spelare har skrivrätt. Den spelaren ändrar `count` och sänder ut värdet, och de andra klienterna använder de `Reliable`-uppdateringar de får från spelaren. Skriptet använder `Networking.SendMessage` och `Networking.OnReceiveMessage`, packar och läser data med `BufferWriter` / `BufferReader` och överlåter skrivrätten med `OnPlayerLeft`.
+Det här exemplet bygger vidare på klickräknaren genom att synkronisera värdet för alla i instansen. En enda spelare har skrivrätt och kan ändra `count` och sända ut det nya värdet. De andra klienterna uppdaterar sina räknare när de får ett meddelande av typen `Reliable` från den spelaren. Skriptet skickar och tar emot meddelanden via `Networking.SendMessage` och `Networking.OnReceiveMessage`, använder `BufferWriter` och `BufferReader` för att packa och läsa meddelandedata och överlåter skrivrätten via `OnPlayerLeft`.
 
-## Förbered scenen (världskontext)
+## Scenkonfiguration (världskontext) [#scene-setup-world-context]
 
-Förbered scenen som i [02: Klickräknare](02-click-counter.md), med en Canvas, en eller två Button-komponenter och en `TextMeshProUGUI` som visar värdet. Koppla knapparna till `OnClicked` och `OnResetClicked` och lägg till komponenten `NetworkedCounter` i stället för `ClickCounter`.
+Utgå från scenen i [02: Klickräknare](02-click-counter.md) med en Canvas-komponent, en eller två Button-komponenter och en komponent av typen `TextMeshProUGUI` som visar värdet. Koppla knapparna till `OnClicked` och `OnResetClicked` och lägg till komponenten `NetworkedCounter` där det tidigare exemplet använder `ClickCounter`.
 
-## Kod
+## Kod [#code]
 
 ```csharp
 using System;
@@ -121,47 +121,47 @@ public partial class NetworkedCounter : WasmBehaviour
 }
 ```
 
-Källfilen är `examples/06_NetworkedCounter.cs`.
+Källkoden finns i `examples/06_NetworkedCounter.cs`.
 
-## Så fungerar skrivrätten
+## Tilldelning och överlåtelse av skrivrätt [#the-authority-pattern]
 
-Två särskilt besvärliga fel kan uppstå i nätverksskript. Om alla ändrar tillståndet kan ändringarna krocka, klienterna få olika värden eller den sista skrivningen vinna av ren slump. Klienter utan skrivrätt kan också sända ovidkommande uppdateringar som andra klienter godtar.
+Två av de svåraste felen i nätverksskript gäller vem som får ändra det gemensamma tillståndet. Om alla skriver till samma tillstånd kan ändringarna krocka, klienterna hamna i olika tillstånd eller utfallet bero på vilken skrivning som råkar komma sist. Ett annat fel uppstår när klienter utan skrivrätt sänder ut ovidkommande meddelanden som andra klienter godtar.
 
-Skriptet undviker båda problemen genom att bara låta en spelare skriva. `Networking.GetInstanceOwner()` verkar vara ett naturligt val, men i det aktuella spelbygget är metoden en platshållare som aldrig returnerar en verklig spelare. Jämförelsen med `LocalPlayer.PlayerObject` blir därför aldrig sann. Varje klient räknar i stället själv ut vem som har skrivrätt. `GetAuthority` går igenom `Player.GetAllPlayers()` (fjärrspelarna och du) och returnerar spelaren med lägst nätverks-ID. Servern tilldelar samma nätverks-ID på alla klienter, så alla väljer samma spelare utan att skicka ett meddelande. Ordningen i listan kan däremot skilja sig mellan klienter, så skriptet jämför ID:n.
+Skriptet undviker båda felen genom att ge en enda spelare skrivrätt. `Networking.GetInstanceOwner()` kan verka som ett naturligt sätt att välja den spelaren, men i den aktuella spelbuilden fungerar metoden som en platshållare och returnerar ingen verklig spelare. Därför är jämförelsen med `LocalPlayer.PlayerObject` falsk på alla klienter. Varje klient avgör själv vem som har skrivrätt genom att låta `GetAuthority` gå igenom `Player.GetAllPlayers()`, som omfattar både den lokala spelaren och alla andra, och returnera spelaren med lägst nätverks-ID. Eftersom servern tilldelar varje spelare ett ID som är detsamma på alla klienter kommer alla fram till samma val utan att något meddelande behöver skickas. Listordningen kan skilja sig mellan klienterna, så skriptet jämför ID:n i stället för att välja den första posten.
 
-Fyra delar av koden använder skrivrätten.
+Skrivrätten styr fyra delar av skriptet.
 
-1. Lokala skrivningar kontrolleras. `OnClicked` och `OnResetClicked` avslutas direkt om `IsAuthority()` är falskt, så klick på andra klienter får ingen effekt.
-2. Inkommande meddelanden kontrolleras. `HandleMessage` ignorerar alla meddelanden där `sender` skiljer sig från `GetAuthority()`.
-3. Spelare som ansluter får värdet. I `OnPlayerJoined` sänder spelaren med skrivrätt ut räknarens aktuella värde så att den som precis anslöt får det.
-4. Vid ett byte synkroniseras värdet på nytt. `OnPlayerLeft` anropar `IsAuthority(player)` med spelaren som lämnar som `ignore`, eftersom spelaren fortfarande kan finnas i listan medan händelsen körs. Klienten som tar över skrivrätten sänder genast ut sitt värde så att alla får samma värde.
+1. Både `OnClicked` och `OnResetClicked` avslutas direkt om `IsAuthority()` är falskt, så klick på klienter utan skrivrätt får ingen effekt.
+2. För varje inkommande meddelande kontrollerar `HandleMessage` avsändaren och kasserar meddelandet om `sender` skiljer sig från `GetAuthority()`.
+3. När en spelare ansluter sänder klienten med skrivrätt ut räknarens aktuella värde i `OnPlayerJoined`, så att även den nya klienten får det.
+4. Vid en överlåtelse synkroniseras räknaren på nytt. Eftersom spelaren som lämnar fortfarande kan finnas kvar i listan när händelsen hanteras anropar `OnPlayerLeft` metoden `IsAuthority(player)` med den spelaren som `ignore`. Den klient som tar över skrivrätten sänder genast ut sitt räknarvärde så att alla får samma värde.
 
-## Serialisering med BufferWriter och BufferReader
+## Serialisering med BufferWriter och BufferReader [#serialization-with-bufferwriter-and-bufferreader]
 
-Meddelandet har följande överföringsformat.
+Meddelandets byte skickas i den här ordningen.
 
 ```text
 [1 byte tag][4 bytes int count]
 ```
 
-`BufferWriter` lånar sin underliggande array ur den gemensamma arraypoolen. Deklarationen `using var` gör att arrayen lämnas tillbaka efter att meddelandet har skickats. `Networking.SendMessage(BufferWriter, ...)` skickar bara de byte som har skrivits (`writer.Span`). Hos mottagaren läser `BufferReader`, en `ref struct`, direkt från den `Span<byte>` som värden lämnar över, utan att kopiera data. [Läsa och skriva buffertar](../api/buffer-reader-writer.md) beskriver hur data packas.
+`BufferWriter` lånar sin underliggande array ur den gemensamma arraypoolen, och med deklarationen `using var` lämnas arrayen tillbaka när meddelandet har skickats. `Networking.SendMessage(BufferWriter, ...)` skickar bara de byte som har skrivits till bufferten (`writer.Span`). Hos mottagaren läser `BufferReader`, som är en `ref struct`, direkt från den `Span<byte>` som värden lämnar över, så att inga data behöver kopieras. Överföringsformatet beskrivs i [BufferReader och BufferWriter](../api/buffer-reader-writer.md).
 
-Den byte som anger meddelandetypen gör att du kan utöka protokollet utan att äldre kod slutar kunna läsa det. Nya meddelanden kan använda `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` och så vidare. Händelsehanteraren ignorerar okända typvärden.
+Den byte som anger meddelandetypen gör att protokollet kan utökas utan att befintliga läsare slutar fungera. Nya meddelandetyper kan till exempel definieras som `MSG_RESET = 2`, `MSG_SNAPSHOT = 3` och så vidare, eftersom händelsehanteraren ignorerar okända typvärden.
 
-## Välj sändningstyp
+## Val av sändningstyp [#sendtype-choice]
 
-Varje knapptryckning är en enskild händelse. Med `SendType.Reliable` får alla klienter alla uppdateringar i ordning. För kontinuerliga strömmar, som en position per bildruta, använder du i stället `SendType.Unreliable` eller `SendType.UnreliableSequenced`.
+Eftersom varje knapptryckning är en enskild händelse använder skriptet `SendType.Reliable`, så att alla klienter får varje uppdatering i rätt ordning. För en kontinuerlig dataström, till exempel en position som skickas varje bildruta, passar `SendType.Unreliable` eller `SendType.UnreliableSequenced`.
 
-## Behörighetsmodell
+## Behörighetsmodell [#permission-model]
 
-`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` och `LocalPlayer.PlayerObject` gör ingen åtkomstkontroll och har bindningar för världar och props. Mängden utgående trafik begränsas per VM. [Nätverk](../networking.md) beskriver gränserna, sändningstyperna och hur du anger mottagare.
+`Networking.SendMessage`, `Networking.OnReceiveMessage`, `Player.GetAllPlayers`, `Player.GetNetworkId` och `LocalPlayer.PlayerObject` har bindningar för både världar och props och gör inga åtkomstkontroller. Sändningstakten begränsas per virtuell maskin (VM). Gränserna, sändningstyperna och sätten att ange mottagare beskrivs i [Nätverk](../networking.md).
 
-## Bygg vidare
+## Utbyggnad av räknaren [#extending-it]
 
-Med en räknare per spelare behövs ingen gemensam skrivrätt. Byt till en `Dictionary<short, int>` med `Player.GetNetworkId()` som nyckel och låt varje spelare sända ut sitt eget värde.
+Med en räknare per spelare behövs ingen särskild spelare med skrivrätt. Värdena kan lagras i en `Dictionary<short, int>` där `Player.GetNetworkId()` ger nyckeln och varje spelare sänder ut sitt eget värde.
 
-Skriptet sänder till alla när någon ansluter. Det kostar lite för ett enda heltal. Om tillståndet tar mer plats kan du låta spelaren med skrivrätt skicka `MSG_COUNT` enbart till `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Världen kan fortfarande hålla på att laddas hos den som ansluter. En säkrare lösning är att låta den klienten begära värdet från sitt eget `Start`.
+När en spelare ansluter sänder skriptet till alla. Eftersom meddelandet bara innehåller ett heltal blir det lite trafik. Om tillståndet tar mer plats kan klienten med skrivrätt skicka `MSG_COUNT` enbart till `new short[] { player.GetNetworkId() }` i `OnPlayerJoined(Player player)`. Den nya klienten kan fortfarande hålla på att läsa in världen då, så det är mer tillförlitligt att låta den begära värdet från sitt eget `Start`.
 
-Om spelarna klickar snabbt kan du använda `Time.time` för att slå ihop täta klick och skicka färre meddelanden. För ett gränssnitt som visar ändringen direkt kan du låta andra klienter skicka en begäran om att räkna deras klick. Spelaren med skrivrätt räknar klicket och sänder ut resultatet.
+Om spelarna klickar snabbt kan skriptet använda `Time.time` för att slå ihop klick som ligger tätt och därmed skicka färre meddelanden. Om gränssnittet ska visa ändringen direkt kan övriga klienter skicka en begäran om att registrera klicket till klienten med skrivrätt, som räknar klicket och sänder ut resultatet.
 
-[Händelser](../events.md) beskriver `OnPlayerJoined`, `OnPlayerLeft` och delegaten `Networking.OnReceiveMessage`. [Nätverk](../networking.md) går närmare in på hur skrivrätten fungerar.
+`OnPlayerJoined`, `OnPlayerLeft` och delegaten `Networking.OnReceiveMessage` beskrivs i [Händelser](../events.md). I [Nätverk](../networking.md) finns en närmare förklaring av hur skrivrätten fungerar.

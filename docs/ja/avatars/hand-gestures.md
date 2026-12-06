@@ -1,16 +1,16 @@
 ---
 title: "ハンドジェスチャー"
-description: "ゲームが GestureLeft と GestureRight に書き込む値と、VR コントローラーごとの入力方法、ブロック済みアバターでの使われ方を解説します。"
+description: "GestureLeft と GestureRight の値の意味、VR コントローラーの種類ごとの判定方法、ブロック済みアバターでの表示との対応を解説します。"
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 sourceHash: "da6f53ec3c80"
 ---
 
-ゲームは左右の手のジェスチャーを、それぞれ `GestureLeft` と `GestureRight` に `-1` から `6` までの浮動小数点値で書き込みます。`-1` は開いた手、`0` はニュートラル、`0` から `1` は握り具合に応じたアナログ値です。`2` から `6` は順に、サムズアップ、指鉄砲、指差し、ピース、ロックンロールです。どのボタンや指の曲げ方が各値に対応するかは、コントローラーの種類によって異なります。
+ゲームは、左手と右手のジェスチャーをそれぞれ `GestureLeft` と `GestureRight` に、`-1` から `6` までの浮動小数点値として書き込みます。手を開いた状態は `-1`、ニュートラルは `0` で、手を握るときは握り具合に応じて `0` から `1` まで連続的に変化します。残りの `2` から `6` は、サムズアップ、指鉄砲、指差し、ピース、ロックンロールの順です。こうした値を出すためのボタン操作や指の曲げ方は、コントローラーの種類によって異なります。
 
-## ジェスチャー値
+## ジェスチャー値 [#gesture-values]
 
-CCK では、各ジェスチャーを `ABI.CCK.Scripts.CVRCommon.GestureIndex` で定義しています。
+CCK でのジェスチャー名と値の対応は、`ABI.CCK.Scripts.CVRCommon.GestureIndex` に定義されています。
 
 | 値 | ジェスチャー |
 | --- | --- |
@@ -23,11 +23,11 @@ CCK では、各ジェスチャーを `ABI.CCK.Scripts.CVRCommon.GestureIndex` �
 | `5` | V サイン（ピース） |
 | `6` | ロックンロール |
 
-`GestureLeftIdx` と `GestureRightIdx` には、それぞれの値を整数に丸めた結果が入ります。詳しくは [Animator パラメーター](/avatars/animator-parameters/)を参照してください。Lua では `Player.Core` から読み取れます。詳しくは [PlayerAPI](/lua/api/player-api#gesture-values) を参照してください。
+`GestureLeftIdx` と `GestureRightIdx` には、左右それぞれのジェスチャー値を整数に丸めた値が入ります。型や更新のタイミングは [Animator パラメーター](/avatars/animator-parameters/)で確認できます。Lua でこの値を読み取るには、`Player.Core` を使います（[PlayerAPI](/lua/api/player-api#gesture-values)）。
 
-## デバイスごとの動作
+## デバイス別のジェスチャー判定 [#per-device-behaviour]
 
-`CVRXRModule.Update_Gestures()` はコントローラーの種類に応じて、3 つの判定方式のいずれかを選びます。
+`CVRXRModule.Update_Gestures()` では、コントローラーの種類によって次の 3 通りの判定方式を使い分けます。
 
 ```csharp
 case eXRControllerType.Index:
@@ -43,9 +43,9 @@ default:
     break;
 ```
 
-### 既定の方式（Touch 系コントローラー）
+### 既定の方式（Touch 系コントローラー） [#default-touch-style-controllers]
 
-Index、ハンドトラッキング、Vive、Mixed Reality に該当しないコントローラーでは、既定の方式を使います。親指が触れているか（`Primary2DAxisTouch`、`PrimaryTouch`、`SecondaryTouch` のいずれか）、トリガーに入力があるか（`TriggerTouch` または `Trigger > 0`）、グリップに入力があるか（`GripTouch` または `Grip > 0`）で判定します。
+Index、ハンドトラッキング、Vive、Mixed Reality のいずれにも該当しないコントローラーでは、親指の接触（`Primary2DAxisTouch`、`PrimaryTouch`、`SecondaryTouch` のいずれか）、トリガーの入力（`TriggerTouch` または `Trigger > 0`）、グリップの入力（`GripTouch` または `Grip > 0`）の組み合わせでジェスチャーを決めます。
 
 | 親指の接触 | トリガー | グリップ | ジェスチャー |
 | --- | --- | --- | --- |
@@ -57,11 +57,11 @@ Index、ハンドトラッキング、Vive、Mixed Reality に該当しないコ
 | あり | なし | なし | `5`、ピース |
 | あり | `> 0.5` | なし | `6`、ロックンロール |
 
-それ以外の組み合わせでは `0` になります。握りこぶしのアナログ値には 3 つすべての入力が必要で、握り具合はグリップ軸の値で決まります。
+表にない組み合わせの値は `0` です。握りこぶしのアナログ値を出すには 3 つすべての入力が必要ですが、握り具合を決めるのはトリガーではなくグリップ軸の値です。
 
-### Vive と Windows Mixed Reality
+### Vive と Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
-トラックパッドの入力（`Primary2DAxis`、エモート用のオーバーライドを押している間はその値）を角度として読み取り、親指がある範囲に応じてジェスチャーを決めます。`VrViveGestureDeadZone` の範囲内では、トリガーの値に応じた握り具合になります。トラックパッドをクリックせずにグリップを `0.5` より深く握ると、`-1` になります。
+トラックパッドでは、親指の位置がどの角度範囲に入るかでジェスチャーが決まります。角度は `Primary2DAxis` から求めますが、エモート用のオーバーライドを押している間はその入力を使います。`VrViveGestureDeadZone` の内側では、トリガーの入力に応じて握りこぶしのアナログ値が変化します。また、トラックパッドをクリックせずにグリップを握り、入力値が `0.5` を超えると、ジェスチャー値は `-1` になります。
 
 | トラックパッドの範囲 | 左手 | 右手 |
 | --- | --- | --- |
@@ -73,9 +73,9 @@ Index、ハンドトラッキング、Vive、Mixed Reality に該当しないコ
 | デッドゾーン内でクリックなし | トリガー値 | トリガー値 |
 | グリップが `> 0.5` でクリックなし | `-1` | `-1` |
 
-### Index と XR ハンドトラッキング
+### Index と XR ハンドトラッキング [#index-and-xr-hand-tracking]
 
-`Update_Gestures_Index` は、5 本の指それぞれについて、正規化した曲げ具合を 2 つのしきい値と比較します。`VrIndexLowerBound` 未満を「低」、`VrIndexUpperBound` 以上を「高」と判定します。
+`Update_Gestures_Index` は 5 本の指それぞれの曲げ具合を正規化した値で判定し、`VrIndexLowerBound` 未満なら「低」、`VrIndexUpperBound` 以上なら「高」として扱います。
 
 | 親指 | 人差し指 | 中指 | 薬指 | 小指 | ジェスチャー |
 | --- | --- | --- | --- | --- | --- |
@@ -88,11 +88,11 @@ Index、ハンドトラッキング、Vive、Mixed Reality に該当しないコ
 | 高 | 高 | 低 | 高 | 高 | `6` |
 | 高 | 上側のしきい値未満 | 下側のしきい値以上 | 高 | 上側のしきい値未満 | `6`、ロックンロール |
 
-判定結果は `GestureRaw` に入ります。Index コントローラーでは、スケルトン入力か、フィンガートラッキングによるジェスチャー推定が有効な間、この値がジェスチャーに反映されます。XR ハンドトラッキングでは、スケルトン入力が有効で、手でボタンを操作していない間に `GestureRaw` が反映されます。
+判定結果は `GestureRaw` に格納されます。Index コントローラーでこの値がジェスチャーに反映されるのは、スケルトン入力がオンか、フィンガートラッキングによるジェスチャー推定が有効なときです。XR ハンドトラッキングでは、スケルトン入力がオンで、その手でボタンを操作していない場合に `GestureRaw` を使います。
 
-## ブロック済みアバター
+## ブロック済みアバター [#blocked-avatars]
 
-アバターがブロックされている場合、`CVRBlockedAvatarController` は 7 個のブレンドシェイプを持つ手のメッシュを表示し、`GestureLeft` と `GestureRight` で動かします。ジェスチャー値は次の対応表に従って、ブレンドシェイプのインデックスに変換されます。
+ブロック済みアバターでは、`CVRBlockedAvatarController` がブレンドシェイプを 7 個持つ手のメッシュを表示します。手を動かす際は、`GestureLeft` と `GestureRight` の値を表に従ってブレンドシェイプのインデックスに変換してから使います。
 
 | ジェスチャー | ブレンドシェイプのインデックス |
 | --- | --- |

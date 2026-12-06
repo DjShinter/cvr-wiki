@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "Устаревший компонент, который хранит имя и список целевых объектов GameObject. Его поведение так и не реализовали в клиенте."
+description: "Устаревший компонент для хранения имени и списка целевых игровых объектов, поддержку которого в клиенте так и не реализовали."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` представляет собой устаревшую заглушку, в которой хранятся имя и список объектов GameObject. В клиенте этот компонент никогда ничего не делал. Чтобы настроить действие, которое могут запускать игроки, используйте [CVR Interactable](cvr-interactable).
+Устаревший компонент `CVRAction` служит заглушкой для хранения имени и списка игровых объектов. Поддержки этого компонента в клиенте никогда не было. Для действий, которые могут запускать игроки, используйте компонент [CVR Interactable](cvr-interactable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Не входит в список разрешённых компонентов" variant="caution" /> <Badge text="Устарело" variant="caution" />
 
-## Статус
+## Статус [#status]
 
-В CCK класс помечен атрибутом `[CVRComponent(ComponentStatus.Deprecated)]` и скрыт из меню Add Component с помощью `[AddComponentMenu("/")]`. В комментарии к этому атрибуту сказано, что компонент так и не добавили в клиент. Его также нет в списке разрешённых компонентов фильтра контента игры, поэтому во время выполнения он ничего не делает. В CCK он нужен для десериализации старых префабов.
+В CCK атрибут `[CVRComponent(ComponentStatus.Deprecated)]` помечает класс как устаревший, а `[AddComponentMenu("/")]` скрывает его в меню Add Component. В комментарии ко второму атрибуту указано, что компонент никогда не входил в клиент. Его нет и в списке разрешённых компонентов фильтра контента, поэтому в игре он не выполняет никаких действий. CCK сохраняет класс для десериализации старых префабов.
 
-## Поля
+## Поля [#fields]
 
 | Имя | Тип | Описание |
 |-----|-----|----------|
 | `actionName` | `string` | Произвольное название в разделе Meta. |
 | `actionObjects` | `GameObject[]` | Объекты GameObject, на которые нацелено действие, в разделе Objects. |
 
-## См. также
+## См. также [#related]
 
-См. [CVR Interactable](cvr-interactable).
+[CVR Interactable](cvr-interactable)
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRAction` в `Assembly-CSharp.dll`.
+Тип `ABI.CCK.Components.CVRAction` находится в `Assembly-CSharp.dll`.

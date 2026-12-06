@@ -1,47 +1,47 @@
 ---
 title: "CVR Distance Constrain"
-description: "Begrenst de afstand tussen een object en een doeltransform."
+description: "Begrenst de positie van een object tot een minimum- en maximumafstand van de Transform van het doel."
 tags: [cck, components, constraints]
 source: "ABI.CCK.Components.CVRDistanceConstrain (Assembly-CSharp.dll)"
 sourceHash: "b3a8ada9efd8"
 ---
 
-Distance Constrain houdt een GameObject binnen een ingesteld afstandsbereik ten opzichte van een doeltransform. Zet een grens op `0` om die grens uit te schakelen.
+De component CVR Distance Constrain houdt de afstand tussen een GameObject en de Transform van het doel binnen de ingestelde grenzen. Stel de minimum- of maximumafstand in op `0` om de betreffende grens uit te schakelen.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-In het menu van de Inspector vind je de component als **ChilloutVR/CVR Distance Constraint**. De klassenaam gebruikt nog de oudere spelling `Constrain`.
+In het menu van de Inspector heet de component **ChilloutVR/CVR Distance Constraint**. In de klassenaam is de oudere schrijfwijze `Constrain` behouden.
 
-## Velden
+## Velden [#fields]
 
 | Naam           | Type        | Standaard | Beschrijving |
 |---------------|-------------|---------|------------------------------------------------------------|
-| `target`      | `Transform` | geen    | Transform van waaruit de afstand wordt gemeten. |
-| `minDistance` | `float`     | `0`     | Kleinste toegestane afstand tot het doel. Met `0` vervalt de ondergrens. |
-| `maxDistance` | `float`     | `0`     | Grootste toegestane afstand tot het doel. Met `0` vervalt de bovengrens. |
+| `target`      | `Transform` | geen    | Transform die als referentie voor de afstand dient. |
+| `minDistance` | `float`     | `0`     | Ondergrens voor de afstand tot het doel. Bij `0` is er geen ondergrens. |
+| `maxDistance` | `float`     | `0`     | Bovengrens voor de afstand tot het doel. Bij `0` is er geen bovengrens. |
 
-De CCK-versie serialiseert ook een privéveld, `currentDistance`. In de bewerkingsmodus werkt de component dit veld elk frame bij, zodat je de actuele afstand in de Inspector kunt volgen. Het spel gebruikt het veld niet.
+De CCK-versie serialiseert ook het privéveld `currentDistance`. De component werkt het veld in de bewerkingsmodus elk frame bij, zodat de Inspector de actuele afstand toont. Het spel gebruikt dit veld niet.
 
-## Gedrag
+## Gedrag [#behaviour]
 
-In het spel registreert `OnEnable` bij het constraintsysteem een afstandsbeperking tussen de transform van dit object en `target`. `OnDisable` verwijdert die registratie.
+`OnEnable` registreert een afstandsbeperking tussen de Transform van dit object en `target` bij het constraintsysteem van het spel. `OnDisable` heft die registratie weer op.
 
-Je kunt het afstandsbereik animeren. Als een animatie `minDistance` of `maxDistance` wijzigt, geeft `OnDidApplyAnimationProperties` de nieuwe waarden door aan de afstandsbeperking. Bij de avatar van een andere speler valt de afstandsbeperking onder dezelfde culling als die speler.
+Het afstandsbereik is animeerbaar. Zodra een animatie `minDistance` of `maxDistance` wijzigt, geeft `OnDidApplyAnimationProperties` de nieuwe waarden door aan de afstandsbeperking. Bij de avatar van een andere speler slaat het spel de afstandsbeperking over wanneer het die speler door culling buiten beschouwing laat.
 
-De afstandsbeperking wordt aangemaakt zodra de component wordt ingeschakeld. Wijs `target` dus toe voordat het object actief wordt. Als je `target` tijdens het spelen wijzigt, moet je de component eerst uit- en weer aanzetten voordat het nieuwe doel wordt gebruikt.
+Wijs `target` toe voordat het object actief wordt, want de component legt de afstandsbeperking vast zodra die wordt ingeschakeld. Een wijziging van `target` tijdens het spelen heeft pas effect nadat de component is uitgeschakeld en weer ingeschakeld. Die extra stap is gemakkelijk over het hoofd te zien.
 
-:::caution[Usage with physics]
-De afstandsbeperking verplaatst de transform rechtstreeks en werkt daardoor slecht samen met Rigidbody-componenten en andere objecten die door de fysicasimulatie worden aangestuurd. Gebruik de component op objecten die door animatie of via een bovenliggend object worden verplaatst.
+:::caution[Gebruik met de fysicasimulatie]
+Doordat de afstandsbeperking de Transform rechtstreeks verplaatst, werkt deze slecht samen met objecten met een Rigidbody of met andere objecten die de fysicasimulatie aanstuurt. Gebruik de component op objecten die door animatie of via hun bovenliggende object bewegen.
 :::
 
-## Gizmo's
+## Gizmo's [#gizmos]
 
-Als je het object selecteert, tekent de component een lijn vanaf het doel in de richting van het object. De lijn is rood tot `minDistance` en groen over het toegestane bereik tot `maxDistance`. Zonder bovengrens zie je een lange groene straal. Als `maxDistance` ongelijk is aan nul en kleiner is dan `minDistance`, tekent de component niets.
+Bij selectie van het object tekent de component een lijn vanaf het doel naar het object toe. De lijn is rood tot `minDistance` en groen over het toegestane bereik tot `maxDistance`. Zonder bovengrens loopt de groene lijn als een lange straal door. De component tekent niets als `maxDistance` ongelijk is aan nul en onder `minDistance` ligt.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
 Zie [CVR Distance LOD](cvr-distance-lod) en [CVR Movement Parent](cvr-movement-parent).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRDistanceConstrain` in `Assembly-CSharp.dll`.

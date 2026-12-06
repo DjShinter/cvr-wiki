@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "ワールドの読み込み時に、GUID で指定した別のワールドへの常設ポータルを配置します。"
+description: "ワールドの読み込み時に、GUID で指定した別のワールドへ移動できる常設ポータルを開きます。"
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-別のワールドへの常設ポータルを作るには、ワールド内に CVR Portal Marker を置き、行き先のワールドの GUID を設定してください。ワールドが読み込まれると、マーカーの位置にポータルが開きます。
+ワールド内に CVR Portal Marker を配置して別のワールドの GUID を指定すると、ワールドの読み込み時に、マーカーの位置に指定先への常設ポータルが開きます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |-------------|----------|-------------|
 | `worldGUID` | `string` | 行き先のワールドの GUID です。そのワールドの [CVR Asset Info](cvr-asset-info) で確認できます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`Start` で、ゲームは `CVRPortalManager.CreateWorldPortal` を呼び出し、マーカーの Transform と `worldGUID` を渡します。ポータルには既定のタイプとバージョンが使われ、マーカーと同じ位置と向きで表示されます。
+ゲームは `Start` で `CVRPortalManager.CreateWorldPortal` にマーカーの Transform と `worldGUID` を渡し、既定のタイプとバージョンでポータルを作成します。ポータルの位置と向きは、マーカーの位置と向きにそろいます。
 
-配置の目安として、エディターはマーカーの根元にマゼンタのワイヤーフレームの立方体を、その 1 メートル上にワイヤーフレームの球を描きます。どちらも Transform のスケールに合わせて大きさが変わります。
+Unity エディターでは、マーカーの配置位置が分かるよう、根元にマゼンタの立方体、その 1 メートル上に球をワイヤーフレームで表示します。立方体と球の大きさは、どちらもマーカーの Transform のスケールに連動します。
 
-## 関連項目
+## 関連ページ [#related]
 
-対応するコンポーネントは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPortalMarker` です。[CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world)、アバター台座用の旧式のマーカーである [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) も参照してください。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRPortalMarker` にあります。関連するコンポーネントには、[CVR Asset Info](cvr-asset-info)、[CVR World](cvr-world)、アバター台座用の旧式マーカーである [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) があります。

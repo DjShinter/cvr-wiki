@@ -1,33 +1,33 @@
 ---
 title: "Control Point"
-description: "Ustawienia punktu przejęcia, który ma przekazywać wynik do Game Instance Controller. Aktualna kompilacja gry nie korzysta z tych ustawień."
+description: "Ustawienia punktu przejęcia, który ma przekazywać wynik do komponentu Game Instance Controller. Bieżący build gry nie korzysta z tych ustawień."
 source: "ABI.CCK.Components.ControlPoint (Assembly-CSharp.dll)"
 sourceHash: "354892348e24"
 ---
 
-Control Point przechowuje ustawienia punktu przejęcia przypisanego do [Game Instance Controller](game-instance-controller). W aktualnej kompilacji gry te wartości są tylko przechowywane, a gra nie odczytuje ich w celu obsługi przejmowania punktu.
+Komponent Control Point przechowuje ustawienia punktu przejęcia powiązanego z komponentem [Game Instance Controller](game-instance-controller). W bieżącym buildzie na tym kończy się jego rola, ponieważ gra nie odczytuje tych wartości na potrzeby przejmowania punktu.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
 :::caution
-Zarówno w CCK, jak i w grze klasa zawiera tylko pola konfiguracji i metodę `Reset()`, która generuje `referenceID`. W pozostałych plikach gry występuje wyłącznie na liście dozwolonych typów w filtrze zawartości oraz na liście typów Lua. Aktualna kompilacja gry nie obsługuje więc przejmowania punktu ani naliczania za niego wyniku.
+Zarówno w CCK, jak i w grze klasa zawiera wyłącznie pola konfiguracji oraz metodę `Reset()`, która generuje `referenceID`. Poza definicją klasa występuje w plikach gry tylko na liście dozwolonych typów filtra zawartości oraz na liście typów Lua. Bieżący build gry nie obsługuje więc ani przejmowania punktów, ani naliczania za nie wyniku.
 :::
 
-## Pola
+## Pola [#fields]
 
-| Nazwa | Typ | Domyślnie | Opis |
+| Nazwa | Typ | Wartość domyślna | Opis |
 |-------|-----|-----------|------|
-| `gameInstanceController` | `GameInstanceController` | brak | Kontroler, do którego mają trafiać zdarzenia przejęcia i naliczania wyniku. |
-| `referenceID` | `string` | GUID przy `Reset()` | Identyfikator punktu wspólny dla klientów. Zostaw go bez zmian. |
-| `captureTime` | `float` | `10` | Liczba sekund, przez które pojedynczy gracz musi pozostać w strefie, żeby przejąć punkt. |
-| `captureBonusForMultiplePeople` | `bool` | `false` | Ma skracać czas przejęcia, gdy w strefie jest kilku graczy. |
-| `recaptureDelay` | `float` | `30` | Liczba sekund od przejęcia do chwili, gdy punkt można przejąć ponownie. |
-| `scorePerSecond` | `int` | `1` | Liczba punktów na sekundę dla drużyny, która kontroluje punkt. |
+| `gameInstanceController` | `GameInstanceController` | brak | Kontroler, który ma otrzymywać zdarzenia przejęcia punktu i naliczania wyniku. |
+| `referenceID` | `string` | GUID generowany przez `Reset()` | Identyfikator, po którym poszczególni klienci rozpoznają ten sam punkt. Pozostaw go bez zmian. |
+| `captureTime` | `float` | `10` | Czas w sekundach, jaki pojedynczy gracz musi spędzić w strefie, aby przejąć punkt. |
+| `captureBonusForMultiplePeople` | `bool` | `false` | Opcja przewidziana do skrócenia czasu przejęcia punktu, gdy w strefie znajduje się kilku graczy. |
+| `recaptureDelay` | `float` | `30` | Czas w sekundach od przejęcia punktu do chwili, gdy można go ponownie przejąć. |
+| `scorePerSecond` | `int` | `1` | Liczba punktów przyznawanych co sekundę drużynie, która kontroluje punkt przejęcia. |
 
-## Zobacz też
+## Powiązane strony [#related]
 
-Zobacz [Game Instance Controller](game-instance-controller), [Combat System](combat-system) i [Score Board Controller](score-board-controller).
+[Game Instance Controller](game-instance-controller), [Combat System](combat-system) i [Score Board Controller](score-board-controller).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.ControlPoint` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.ControlPoint` w `Assembly-CSharp.dll`.

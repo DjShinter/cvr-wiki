@@ -1,22 +1,22 @@
 ---
 title: 公開されていない API
-description: CCK 4.0.3-Preview.2-WASM で CVR の WASM スクリプトから使えない API と、呼び出したときの動作、代わりに使える機能を説明します。
+description: CCK 4.0.3-Preview.2-WASM の CVR 用 WASM スクリプトで利用できない API を、呼び出した場合の動作や代替手段とあわせて解説します。
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 sourceHash: "e901ebcda76f"
 ---
 
-WASM スクリプトから利用できるのは、バインダーのある Unity の型、`CVR` のホスト関数、一部の WASI スタブに限られます。それ以外の API を使うと、ゲストランタイムを参照したコンパイルが失敗するか、呼び出しがゼロ値を返すだけの空のスタブに解決されます。ここでは、よく遭遇する制限と代替手段を紹介します。
+WASM スクリプトから利用できる API は、バインダーが用意されている Unity の型、`CVR` のホスト関数、一部の WASI スタブに限られます。この範囲に含まれない API を使うと、ゲストランタイムを参照してコンパイルする段階で失敗するか、呼び出し先がゼロ値を返すだけの空のスタブになります。ここでは、よく遭遇する制限と、それぞれの代替手段を取り上げます。
 
-## 利用できない API の動作
+## 未公開 API の呼び出し時の動作 [#how-a-missing-api-behaves]
 
-API は許可リスト方式で公開されています。コンテンツが使うリンカーにインポートが定義されている場合だけ、呼び出しが機能します。定義は、`WasmScripting.Bindings.*` にある自動生成の Unity バインダー（[バインディング一覧](bindings-surface.mdx)を参照）、`CVR` のホスト関数（[CVR のホスト関数](cvr-bindings.md)を参照）、`WasmStubs` にある WASI とランタイムのスタブにあります。
+公開 API は許可リスト方式で、コンテンツに割り当てられたリンカーに対応するインポートが定義されている場合に限り、呼び出しが機能します。インポートを定義するのは、`WasmScripting.Bindings.*` にある自動生成の Unity バインダー（[バインディング一覧](bindings-surface.mdx)）、`CVR` のホスト関数（[CVR のホスト関数](cvr-bindings.md)）、`WasmStubs` にある WASI とランタイムのスタブです。
 
-モジュールが必要とするインポートがリンカーにない場合、インスタンス化の前に空のスタブが補われます（`WasmVM.FillNonLinkedWithEmptyStubs`）。スタブは結果をゼロで初期化するので、呼び出すと `0`、`false`、各フィールドがゼロの構造体、または空文字列が返ります。例外は発生しません。オブジェクトの戻り値はハンドル `0` です。null を表すのは `-1` だけなので、モジュールはそのハンドルを null ではないオブジェクトに包みます。そのため、null チェックではスタブの結果を見分けられません。プロップ用リンカーにはワールド専用の関数が定義されていないため、アバターやプロップのスクリプトから呼び出したときも同じ動作になります。[UnityEngine の公開 API にある 2 つのリンカーの説明](unity-surface.md#two-linkers)を参照してください。
+モジュールが必要とするインポートがリンカーにない場合は、インスタンス化の前に `WasmVM.FillNonLinkedWithEmptyStubs` が空のスタブで補います。スタブは戻り値をゼロで初期化するため、呼び出しても例外は発生せず、`0`、`false`、各フィールドがゼロの構造体、または空文字列が返ります。オブジェクトを返す呼び出しではハンドル `0` が返りますが、null を表すハンドルは `-1` だけなので、モジュールはこの戻り値を非 null のオブジェクトとしてラップします。そのため、null チェックではスタブの戻り値を検出できません。ワールド専用の関数はプロップ用リンカーに定義されていないので、アバターやプロップのスクリプトから呼び出した場合も同様です。リンカーの違いは、[UnityEngine の公開 API の「2 つのリンカー」](unity-surface.md#two-linkers)で確認できます。
 
-## UnityEngine.Application
+## UnityEngine.Application [#unityengineapplication]
 
-バインドされていません。
+この型のバインディングはありません。
 
 | メンバー | 代替手段 |
 | --- | --- |
@@ -24,15 +24,15 @@ API は許可リスト方式で公開されています。コンテンツが使�
 | `Application.Quit`、`OpenURL` | 利用できません。プロセスは CVR が管理します。 |
 | `Application.persistentDataPath`、`streamingAssetsPath` | 利用できません。[ファイルストレージ](../file-storage.md)を使ってください。 |
 
-## UnityEngine.Input（アバターとプロップ）
+## UnityEngine.Input（アバターとプロップ） [#unityengineinput-avatars-and-props]
 
-`Input` はワールド専用です。ワールドスクリプトでは `GetKey`、`GetKeyDown`、`GetAxis`、`GetButton`、`GetMouseButton`、`anyKey`、`inputString` とその関連メンバーを呼び出せます。メニューにフォーカスがあるときなど、CVR が入力を遮断している間は、いずれも `0`、`false`、または空文字列を返します。
+`Input` がバインドされているのはワールドだけです。ワールドスクリプトからは `GetKey`、`GetKeyDown`、`GetAxis`、`GetButton`、`GetMouseButton`、`anyKey`、`inputString` とその関連メンバーを利用できますが、メニューにフォーカスがあるときなど、CVR が入力を遮断している間は、いずれも `0`、`false`、または空文字列を返します。
 
-アバターとプロップのスクリプトには `Input` のバインディングがありません。代わりに CVR の入力 API（[CVR の入力](cvr-input.md)を参照）か、永続リスナーを設定した UnityEvent を持つインタラクション用コンポーネント（[UnityEvent の接続の書き換え](../unity-events-rewiring.md)を参照）を使ってください。`Input` では VR コントローラーのボタンの状態をうまく取得できないため、ワールドでも CVR の入力 API が向いています。
+アバターとプロップでは `Input` がバインドされていないため、[CVR の入力 API](cvr-input.md) か、永続リスナーを設定した UnityEvent を備えるインタラクション用コンポーネントを使います。後者の設定方法は、[UnityEvent の参照先の付け替え](../unity-events-rewiring.md)で確認できます。また、`Input` では VR コントローラーのボタンの状態を適切に取得できないため、ワールドでも CVR の入力 API のほうが適しています。
 
-## UnityEngine.Screen、PlayerPrefs、Resources、AssetBundle
+## UnityEngine.Screen、PlayerPrefs、Resources、AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
 
-いずれもバインドされていません。
+これらの型のバインディングはありません。
 
 | 型 | 補足 |
 | --- | --- |
@@ -40,25 +40,25 @@ API は許可リスト方式で公開されています。コンテンツが使�
 | `PlayerPrefs` | ワールドでは[ファイルストレージ](../file-storage.md)を使ってください。アバターとプロップには永続ストレージがありません。 |
 | `Resources.Load`、`AssetBundle` | コンテンツは、アップロード時に含めなかったアセットを読み込めません。シリアライズされるフィールドからアセットを参照してください。 |
 
-## UnityEngine.SceneManagement
+## UnityEngine.SceneManagement [#unityenginescenemanagement]
 
-以前のビルドで公開されていた `Scene` 構造体も含め、バインドされていません。ワールドのシーンは CVR が読み込みます。
+この名前空間にはバインディングがなく、以前のビルドで公開されていた `Scene` 構造体も利用できません。ワールドのシーンは CVR が読み込みます。
 
-## オーディオミキサーと AudioListener
+## オーディオミキサーと AudioListener [#audio-mixers-and-audiolistener]
 
-`AudioMixer`、`AudioMixerSnapshot`、`AudioListener` のバインディングはなくなりました。`AudioMixerGroup` は `AudioSource.outputAudioMixerGroup` の値としてのみ使えます。この値を設定するには、AudioSource と AudioMixerGroup の両方が自分のコンテンツに含まれている必要があります。実行時に追加した `AudioSource` や、`AudioSource.PlayClipAtPoint` で再生した音は、自動的にワールドのミキサーグループへ送られます。
+現在のビルドでは、`AudioMixer`、`AudioMixerSnapshot`、`AudioListener` のバインディングが削除されています。`AudioMixerGroup` を使えるのは `AudioSource.outputAudioMixerGroup` の値としてだけで、値を設定できるのは、音源とミキサーグループの両方がスクリプトの属するコンテンツに含まれている場合に限ります。実行時に追加した `AudioSource` の音声や、`AudioSource.PlayClipAtPoint` で再生する音声は、自動的にワールドのミキサーグループに送られます。
 
-## コルーチンと yield 命令
+## コルーチンと yield 命令 [#coroutines-and-yield-instructions]
 
-`Coroutine`、`MonoBehaviour.StartCoroutine`、`WaitFor*` 系の型にはバインダーがありません。時間を指定して処理を実行するには、`Update` 内でタイマーを管理するか、小さなステートマシンを作って自分で更新してください。
+`Coroutine`、`MonoBehaviour.StartCoroutine`、`WaitFor*` 系の型に対応するバインダーはありません。タイミングを指定して処理を実行するには、`Update` でタイマーを管理するか、簡単なステートマシンを用意し、スクリプトで更新します。
 
-## UnityEngine.Rendering の大半
+## UnityEngine.Rendering の公開範囲 [#most-of-unityenginerendering]
 
-バインドされている Rendering の型は、`CommandBuffer`、`RenderTargetIdentifier`、`RenderTargetBinding`、`ShaderTagId`、`GlobalKeyword`、`LocalKeyword`、`LocalKeywordSpace`、`SortingGroup`、`SphericalHarmonicsL2` の 9 種類だけです。以前のビルドにあった `AsyncGPUReadbackRequest`、`GraphicsFence`、`RendererList`、`ScriptableCullingParameters`、`UnityEngine.Experimental.Rendering` のレイトレーシング関連の型などは公開されなくなりました。カメラにコマンドバッファーを追加できるのはワールドだけです。
+バインディングがある Rendering の型は、`CommandBuffer`、`RenderTargetIdentifier`、`RenderTargetBinding`、`ShaderTagId`、`GlobalKeyword`、`LocalKeyword`、`LocalKeywordSpace`、`SortingGroup`、`SphericalHarmonicsL2` の 9 種類に限られます。以前のビルドで利用できた `AsyncGPUReadbackRequest`、`GraphicsFence`、`RendererList`、`ScriptableCullingParameters` や、`UnityEngine.Experimental.Rendering` のレイトレーシング関連の型などは、公開対象から外れています。カメラにコマンドバッファーを追加できるのはワールドに限られます。
 
-## ワールド専用 API
+## ワールド専用 API [#world-only-apis]
 
-これらの API はワールド用リンカーでのみ定義されています。アバターやプロップから呼び出すと、空のスタブに解決されます。
+次の API はワールド用リンカーにしか定義されていないため、アバターやプロップからの呼び出しは、空のスタブに解決されます。
 
 | 分類 | API |
 | --- | --- |
@@ -68,11 +68,11 @@ API は許可リスト方式で公開されています。コンテンツが使�
 | 入力とアバター | `Input`、`AvatarBuilder` |
 | CVR のワールド API | `World`、`WorldSettings`、`WorldPermissions`、`FileStorage` |
 
-すべてのメンバーは、UnityEngine の公開 API の[ワールド専用メンバー](unity-surface.md#world-only-members)で確認できます。
+該当するメンバーの一覧は、UnityEngine の公開 API の[ワールド専用メンバー](unity-surface.md#world-only-members)にあります。
 
-## モジュールにあるものの呼び出せない API
+## モジュールに宣言がある API が動作しないのはなぜですか？ [#in-the-module-but-not-callable]
 
-CCK の WASM モジュールとゲームビルドで定義が一致していないため、コンパイルは通っても、どのコンテンツ種別でも機能しない API がいくつかあります。
+CCK の WASM モジュールとゲームビルドで API の定義が食い違っているため、一部の API はコンパイルできても、ワールド、プロップ、アバターのいずれでも機能しません。
 
 | API | 現在のゲームビルドでの動作 |
 | --- | --- |
@@ -81,9 +81,9 @@ CCK の WASM モジュールとゲームビルドで定義が一致していな�
 | `Player.SetOriginPosition`、`Player.SetOriginRotation` | バインドされていますが、常に `NotImplementedException` が発生します。`LocalPlayer.CharacterController.SetPosition` と `SetRotation` を使ってください。 |
 | `World.GetCurrentWorld`、`World.Name`、`World.ContentId` | ワールド用にバインドされていますが、常に `NotImplementedException` が発生します。プロップとアバターではスタブになります。 |
 
-## バインディングがなくなった Unity 2022 の API
+## ゲーム側でバインディングが削除された Unity 2022 の API [#unity-2022-names-the-game-no-longer-binds]
 
-CCK の WASM モジュールは、Unity 2022 を使っていた頃のゲームのバインディングをもとに生成されており、当時の名前が残っています。現在のゲームビルドではそのバインディングが廃止され、該当するホスト関数のうち 125 個が両方のリンカーからなくなりました。これらの関数を使ったスクリプトもコンパイルでき、読み込めます。ただし、ワールド、プロップ、アバターのいずれでも、呼び出しは空のスタブになります。処理は行われず、エラーも出ずに `0`、`false`、ゼロベクトル、またはハンドル `0` のオブジェクトが返ります。一部の名前を置き換えた Unity 6 の `linearVelocity`、`linearDamping`、`angularDamping`、`textWrappingMode` にもバインディングはありません。[型リファレンス](/wasm/api/types/)では、該当するメンバーを呼び出しても処理が行われないことを示しています。[バリデーター](../validator.mdx)でも検出されます。
+CCK の WASM モジュールは、ゲームが Unity 2022 を使用していた時期のバインディングをもとに生成されているため、当時の API 名が残っています。現在のゲームビルドではそれらのバインディングが削除され、該当するホスト関数のうち 125 個がどちらのリンカーにも定義されていません。これらの関数を使うスクリプトはコンパイルも読み込みもできますが、ワールド、プロップ、アバターのどこで呼び出しても空のスタブに解決されます。実際の処理は行われず、エラーも出ないまま `0`、`false`、ゼロベクトル、またはハンドル `0` のオブジェクトが返ります。一部の API は Unity 6 で `linearVelocity`、`linearDamping`、`angularDamping`、`textWrappingMode` などに置き換わりましたが、こちらにもバインディングはありません。呼び出しても処理が行われないメンバーは、[型リファレンス](/wasm/api/types/)の各ページに明記されており、[バリデーター](../validator.mdx)でも検出できます。
 
 | 廃止された API | 代替手段 |
 | --- | --- |
@@ -103,21 +103,21 @@ CCK の WASM モジュールは、Unity 2022 を使っていた頃のゲーム�
 | `TMP_Asset` の `hashCode`、`instanceID`、`materialHashCode`、および `TMP_FontAsset.version`、`TMP_SpriteAsset.version`、`TMP_CharacterInfo` の `spriteAsset` と `spriteIndex`、`TMP_TextInfo.Clear`、`ClearLineInfo` | バインドされている代替 API はありません。 |
 | `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`、`TMP_Dropdown.OptionData(string, Sprite)`、`Graphics.DrawMeshInstanced` のうち `LightProbeProxyVolume` を受け取るもの、`BaseMeshEffect.ModifyMesh(Mesh)` | 同じメンバーのほかのオーバーロードを使ってください。 |
 
-## 利用に制限がある API
+## スコープによって制限される API [#things-that-exist-but-are-restricted]
 
-以下の API はバインドされていますが、スコープのチェックで操作が制限されます。
+次の API はバインドされていますが、操作できる範囲はスコープのチェックで決まります。
 
-`GameObject.Find` はどのコンテンツ種別にもバインドされており、他のコンテンツに属するオブジェクトも返すことがあります。その場合、スコープは `ExternalContent` になるため、読み取ることはできますが、変更はできません。`Object.Destroy` と `DestroyImmediate` を使えるのは、対象が自分のコンテンツに含まれている場合だけです。
+`GameObject.Find` はどのコンテンツ種別でも利用でき、ほかのコンテンツのオブジェクトを返すこともあります。その場合、対象のスコープは `ExternalContent` となり、読み取りはできますが変更はできません。`Object.Destroy` と `DestroyImmediate` で削除できるのは、スクリプトが属するコンテンツ内のオブジェクトに限られます。
 
-プレハブアセットのスコープは `None` です。プレハブアセットのハンドルに対する呼び出しは、読み取りも含めてすべて拒否されます。使うには `Instantiate` が必要で、ワールドでのみ呼び出せます。
+プレハブアセットのスコープは `None` なので、そのハンドルを使った呼び出しは読み取りも含めてすべて拒否されます。プレハブアセットを利用するには `Instantiate` が必要で、この呼び出しができるのはワールドだけです。
 
-## ScriptableObject
+## ScriptableObject [#scriptableobject]
 
-対応していません。`ScriptableObject` は参照される基底クラスとしてのみ登場し、バインダーはありません。`ScriptableObject` を保持するフィールドも、モジュールには渡されません。共有データは `WasmBehaviour` のフィールドで参照する `[WasmSerialized]` クラスか、設定用のビヘイビアーの通常のフィールドに入れてください。詳しくは[シリアライズ](../serialization.md)を参照してください。
+`ScriptableObject` は基底型として参照されるだけで、専用のバインダーはなく、WASM ではサポートされていません。`ScriptableObject` を保持するフィールドもモジュールには渡らないため、共有データは `WasmBehaviour` のフィールドから参照する `[WasmSerialized]` 付きのクラスか、設定用ビヘイビアーの通常のフィールドに格納します。フィールドの扱いは[シリアライズ](../serialization.md)で確認できます。
 
-## System.IO
+## System.IO [#systemio]
 
-ファイルシステムは利用できません。WASI のインポートは `WasmStubs` のスタブで、次のように動作します。
+ファイルシステムは利用できず、WASI のインポートは `WasmStubs` にあるスタブに解決されます。それぞれの動作は次のとおりです。
 
 | インポート | 動作 |
 | --- | --- |
@@ -128,13 +128,13 @@ CCK の WASM モジュールは、Unity 2022 を使っていた頃のゲーム�
 | `random_get`、`mono_wasm_browser_entropy` | `System.Random` でバッファーを埋めます。 |
 | `sched_yield`、`poll_oneoff` | `0` を返します。 |
 
-ワールドでデータを永続化するには、[ファイルストレージ](../file-storage.md)を使ってください。`random_get` は `System.Random` を使っているため、暗号用途に安全な乱数は得られません。
+ワールドでデータを永続化する場合は、[ファイルストレージ](../file-storage.md)を使います。なお、`random_get` の乱数は `System.Random` で生成するため、暗号用途に必要な安全性はありません。
 
-## System.Net とソケット
+## System.Net とソケット [#systemnet-and-sockets]
 
-TCP、UDP、HTTP で直接通信することはできません。同じインスタンスの他のプレイヤーと通信するには、[ネットワーク通信](../networking.md)を使ってください。`HttpApiAllowed` と `HttpAllowedDomains` のワールド権限はありますが、このビルドには対応する HTTP ホスト関数がありません。詳しくは[ワールド権限](../world-permissions.md)を参照してください。
+TCP、UDP、HTTP による直接通信はできないため、同じインスタンスのほかのプレイヤーとデータをやり取りするには、[ネットワーク通信](../networking.md)を使います。`HttpApiAllowed` と `HttpAllowedDomains` のワールド権限は定義されていますが、このビルドには対応する HTTP ホスト関数がありません。各権限の詳細は[ワールド権限](../world-permissions.md)で確認できます。
 
-## プロセス、P/Invoke、Reflection.Emit
+## プロセス、P/Invoke、Reflection.Emit [#processes-pinvoke-and-reflectionemit]
 
 | API | 対応状況 |
 | --- | --- |
@@ -142,15 +142,15 @@ TCP、UDP、HTTP で直接通信することはできません。同じインス
 | `[DllImport]` | モジュールがインポートできるのは、CVR のリンカーに定義されている関数だけです。それ以外は空のスタブになります。 |
 | `System.Reflection.Emit` | NativeAOT ツールチェーンには対応していません。生成されるプロジェクトでは、`CCKWasmProjectDescriptor` でリフレクションを有効にしない限り、`IlcDisableReflection` が設定されます。リフレクションを有効にすると、モジュールのサイズが大幅に増えます。 |
 
-## スレッドと非同期処理
+## スレッドと非同期処理 [#threads-and-async]
 
-Wasmtime の設定では WASM のスレッドが有効になっておらず、`System.Threading.Thread` で実際にスレッドを起動することはできません。`Task` と `async` はコンパイルできますが、すべての処理は、起点となったイベントの呼び出し中に VM の単一スレッドで実行されます。また、Unity と CVR のバインディングをメインスレッド以外から呼び出すと、どれも `InvalidOperationException` が発生します。
+Wasmtime の設定で WASM のスレッドが無効になっているため、`System.Threading.Thread` で実際にスレッドを起動することはできません。`Task` と `async` を使うコードはコンパイルできますが、処理はすべて、起点となったイベントの呼び出し中に、VM の単一スレッドで実行されます。Unity と CVR のバインディングは、メインスレッド以外から呼び出すと、どれも `InvalidOperationException` をスローします。
 
-## 呼び出されないイベント
+## ホストが配信しないイベント [#disallowed-events]
 
-ホストは `OnGUI`、`OnApplicationQuit`、`OnApplicationFocus`、`OnApplicationPause`、`OnServerInitialized`、`OnConnectedToServer` を呼び出しません。詳しくは[イベント](../events.md)を参照してください。
+ホストが配信しないのは、`OnGUI`、`OnApplicationQuit`、`OnApplicationFocus`、`OnApplicationPause`、`OnServerInitialized`、`OnConnectedToServer` です。イベントの扱いは[イベント](../events.md)で確認できます。
 
-## 用途別の代替手段
+## 用途別の代替手段 [#summary]
 
 | やりたいこと | 使う機能 |
 | --- | --- |
@@ -162,6 +162,6 @@ Wasmtime の設定では WASM のスレッドが有効になっておらず、`S
 | 実行時にアセットを読み込む | ビルド時にアセットを参照してください。 |
 | 別のスレッドで処理を実行する | できません。 |
 
-## 関連ページ
+## 関連ページ [#related]
 
-[バインディング一覧](bindings-surface.mdx)には、バインドされているすべての API が載っています。[UnityEngine の公開 API](unity-surface.md)ではワールド専用メンバーと利用制限を、[権限](../permissions.md)ではバインド済みの呼び出しでも例外が発生する理由を説明します。
+バインドされている API は、[バインディング一覧](bindings-surface.mdx)でまとめて確認できます。ワールド専用のメンバーとアクセス制限を確認するには [UnityEngine の公開 API](unity-surface.md)を、バインドされている API の呼び出しで例外が発生する理由を確認するには[権限](../permissions.md)を参照します。

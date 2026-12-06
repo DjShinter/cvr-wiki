@@ -1,27 +1,27 @@
 ---
 title: Verfügbare Attribute
-description: Welche C#-Attribute die Serialisierung und UnityEvent-Aufrufe in CVR-WASM-Skripten steuern und welche Inspector-Attribute nur im Unity-Editor wirken.
+description: C#-Attribute für die Serialisierung und für UnityEvent-Aufrufe in CVR-WASM-Skripten sowie Unity-Attribute, die zur Laufzeit ohne Wirkung bleiben.
 tags: [wasm, api, attributes]
 source: "WasmScripting (Assembly-CSharp.dll)"
 sourceHash: "5273d362909f"
 ---
 
-CVR ergänzt im Namensraum `WasmScripting` vier eigene Attribute. Mit `[WasmSerialized]`, `[NonWasmSerialized]` und `[ExternallyVisible]` legst du fest, welche Werte ins Modul serialisiert werden und welche Methoden der Host per Namen aufrufen kann. `[WasmRuntimeInitializeOnLoadMethod]` ist ein Platzhalter. Die Inspector-Attribute von Unity funktionieren weiterhin im Editor. Die Laufzeitumgebung von CVR wertet sie nicht aus. Das gilt unverändert in CCK 4.0.3-Preview.2-WASM.
+CVR stellt im Namensraum `WasmScripting` vier eigene Attribute bereit. `[WasmSerialized]` und `[NonWasmSerialized]` steuern, welche Feldwerte beim Build ins Modul übernommen werden, und `[ExternallyVisible]` gibt Methoden für den Aufruf durch den Host anhand ihres Namens frei. `[WasmRuntimeInitializeOnLoadMethod]` dient als Platzhalter. Die Inspector-Attribute von Unity wirken weiterhin im Editor und werden von der CVR-Laufzeitumgebung ignoriert. Das Verhalten der Attribute ist mit CCK 4.0.3-Preview.2-WASM unverändert.
 
-## CVR-Attribute
+## CVR-Attribute [#cvr-attributes]
 
-Im CCK liegen die Attribute im Namensraum `WasmScripting` (Assembly-CSharp.dll). Das Spiel hat die entsprechenden Typen in seinem eigenen Namensraum `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
+Im CCK sind die Attribute im Namensraum `WasmScripting` in Assembly-CSharp.dll definiert. Das Spiel enthält die entsprechenden Definitionen in seinem eigenen Namensraum `WasmScripting` (`WasmScripting.WasmSerializedAttribute`, `WasmScripting.NonWasmSerializedAttribute`, `WasmScripting.ExternallyVisibleAttribute`, `WasmScripting.WasmRuntimeInitializeOnLoadMethod`).
 
 | Attribut | Anwendbar auf | Wirkung |
 | --- | --- | --- |
-| `[WasmSerialized]` | Feld, Klasse | Nimmt ein privates Feld in die Serialisierung auf. An einer Klasse erlaubt das Attribut die Serialisierung von Feldern dieses Klassentyps. |
-| `[NonWasmSerialized]` | Feld | Schließt ein öffentliches Feld von der Serialisierung aus. |
-| `[ExternallyVisible]` | Methode | Erlaubt dem Host, eine Methode per Namen aufzurufen, etwa für UnityEvents oder Skriptereignisse. |
-| `[WasmRuntimeInitializeOnLoadMethod]` | ohne Einschränkung | Platzhalter. Im Quellcode steht ein TODO, und das Attribut wird nirgends ausgewertet. |
+| `[WasmSerialized]` | Feld, Klasse | Kennzeichnet ein privates Feld für die Serialisierung. An einer Klasse bewirkt das Attribut, dass sich Felder dieses Klassentyps serialisieren lassen. |
+| `[NonWasmSerialized]` | Feld | Bewirkt, dass ein öffentliches Feld bei der Serialisierung übergangen wird. |
+| `[ExternallyVisible]` | Methode | Gibt eine Methode für den Aufruf anhand ihres Namens durch den Host frei, etwa bei UnityEvents oder Skriptereignissen. |
+| `[WasmRuntimeInitializeOnLoadMethod]` | Ohne Einschränkung | Platzhalter mit einem TODO im Quellcode. Das Attribut bleibt bei der Verarbeitung unberücksichtigt. |
 
-### `[WasmSerialized]`
+### `[WasmSerialized]` [#wasmserialized]
 
-Das Attribut ist in `WasmScripting.allow` definiert. Laut Dokumentationskommentar werden C#-Basistypen (`int`, `bool`, `string`, ...), Unity-Objekte, Arrays, `IList` und `IDictionary` standardmäßig serialisiert. Hat ein Feld den Typ einer eigenen Klasse ohne `[WasmSerialized]`, überspringt der Serializer das ganze Feld. Der Wert, den du dafür im Inspector einstellst, gelangt also nie ins Modul.
+Die Definition steht in `WasmScripting.allow`. Laut Dokumentationskommentar werden C#-Basistypen (`int`, `bool`, `string`, ...), Unity-Objekte, Arrays, `IList` und `IDictionary` standardmäßig serialisiert. Ist ein Feld mit einer eigenen Klasse typisiert, die kein `[WasmSerialized]` trägt, überspringt der Serializer das gesamte Feld. Der im Inspector eingestellte Wert gelangt dadurch nicht ins Modul.
 
 ```csharp
 [WasmSerialized]
@@ -38,21 +38,21 @@ public partial class Track : WasmBehaviour
 }
 ```
 
-Beim Build schreibt der Serializer (`WasmScripting.Serialization.WasmSerializer`) die Werte jedes Behaviours in dessen `WasmRuntimeBehaviour`. Mehr dazu findest du unter [Serialisierung](../serialization.md).
+Der Serializer (`WasmScripting.Serialization.WasmSerializer`) übernimmt beim Build die Werte aus jedem Behaviour in das zugehörige `WasmRuntimeBehaviour`. Weitere Einzelheiten stehen unter [Serialisierung](../serialization.md).
 
-### `[NonWasmSerialized]`
+### `[NonWasmSerialized]` [#nonwasmserialized]
 
-Dieses Attribut steht ebenfalls in `WasmScripting.allow`. Setz es auf ein öffentliches Feld, dessen Wert nicht ins Modul gelangen soll, etwa wenn du ihn nur zum Debugging oder im Editor brauchst.
+Auch dieses Attribut ist in `WasmScripting.allow` definiert. Damit lässt sich verhindern, dass der Wert eines öffentlichen Felds ins Modul gelangt, wenn er beispielsweise nur für das Debugging oder im Editor benötigt wird.
 
 ```csharp
 [NonWasmSerialized] public float debugTimer;
 ```
 
-### `[ExternallyVisible]`
+### `[ExternallyVisible]` [#externallyvisible]
 
-In `WasmScripting.ExternallyVisibleAttribute` ist das Attribut als `[AttributeUsage(AttributeTargets.Method)]` definiert.
+Die Definition in `WasmScripting.ExternallyVisibleAttribute` beschränkt das Attribut mit `[AttributeUsage(AttributeTargets.Method)]` auf Methoden.
 
-Jede Methode, die der Host per Namen aufruft, braucht das Attribut. Dazu zählen persistente Listener von UnityEvents (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, Animationsereignisse) sowie Skriptereignisse, die der Host über den Methodennamen auslöst. Beim Build wird der Listener in jedem Fall umverdrahtet. Fehlt das Attribut, kann die Gastlaufzeit den Namen keiner Methode zuordnen. Im Inspector sieht der Button richtig eingerichtet aus, doch beim Drücken passiert nichts.
+Das Attribut ist für alle Methoden erforderlich, die der Host anhand ihres Namens aufruft. Dazu gehören Zielmethoden persistenter UnityEvent-Listener (`Button.onClick`, `Toggle.onValueChanged`, `Slider.onValueChanged`, Animationsereignisse) sowie Methoden, deren Namen der Host zum Auslösen eines Skriptereignisses verwendet. Der Build-Prozessor leitet den Listener unabhängig vom Attribut um. Fehlt es, kann die Gastlaufzeit den Namen keiner Methode zuordnen, und der Aufruf bleibt ohne Wirkung. Eine Schaltfläche kann deshalb im Inspector korrekt zugewiesen sein und beim Betätigen dennoch keinen Methodenaufruf auslösen.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -62,25 +62,25 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Für Unity-Methoden für Lebenszyklus und Physik (`Start`, `Update`, `OnTriggerEnter`, ...), CVR-Spielereignisse (`OnPlayerJoined`, `OnPlayerLeft`, ...), Delegates, die du abonnierst, wie `Networking.OnReceiveMessage` und direkte Aufrufe zwischen deinen eigenen Behaviours brauchst du das Attribut nicht. Mehr dazu findest du unter [Umverdrahtung von Unity-Events](../unity-events-rewiring.md).
+Bei Unity-Methoden für Lebenszyklus und Physik (`Start`, `Update`, `OnTriggerEnter`, ...), Spielereignissen von CVR (`OnPlayerJoined`, `OnPlayerLeft`, ...), der Registrierung von Delegates wie `Networking.OnReceiveMessage` und direkten Aufrufen zwischen eigenen Behaviours ist das Attribut nicht erforderlich. Weitere Einzelheiten stehen unter [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md).
 
-### `[WasmRuntimeInitializeOnLoadMethod]`
+### `[WasmRuntimeInitializeOnLoadMethod]` [#wasmruntimeinitializeonloadmethod]
 
-`WasmScripting.WasmRuntimeInitializeOnLoadMethod` deklariert nur die Klasse und enthält ein TODO für die Implementierung. Weder der CCK-Build noch das Spiel wertet das Attribut aus. Es löst daher keinen Aufruf aus.
+`WasmScripting.WasmRuntimeInitializeOnLoadMethod` besteht aus einer Klassendeklaration und einem TODO für die spätere Implementierung. Da das Attribut beim CCK-Build und im Spiel unberücksichtigt bleibt, löst es keinen Aufruf aus.
 
-## Unity-Attribute
+## Unity-Attribute [#unity-attributes]
 
 | Attribut | Wirkung im WASM-Skript |
 | --- | --- |
-| `[SerializeField]` | Zeigt ein privates Feld im Inspector an. Damit sein Wert ins Modul gelangt, brauchst du zusätzlich `[WasmSerialized]`. Standardmäßig werden nur öffentliche Felder serialisiert. |
-| `[Serializable]` | Macht eine eigene Klasse im Inspector bearbeitbar. Verwende zusätzlich `[WasmSerialized]`, damit die Werte serialisiert werden. |
-| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Wirken nur im Editor und bestimmen, wie der Inspector beim Bearbeiten des `WasmBehaviour` aussieht. |
-| `[ContextMenu]` | Wird nur im Editor ausgeführt. |
-| `[DefaultExecutionOrder]` | Ändert die Ausführungsreihenfolge der VM gegenüber Unity- oder CVR-Systemen nicht. Der Host sendet für `Update`, `LateUpdate` und `FixedUpdate` jeweils einen Aufruf pro VM mit den Handles aller aktiven Behaviours. Die Gastlaufzeit bestimmt daher die Reihenfolge zwischen den Behaviours. Ihr Quellcode ist in den Referenzquellen nicht enthalten. Verlass dich auf keine bestimmte Reihenfolge. |
-| `[RuntimeInitializeOnLoadMethod]` | Die WASM-Laufzeitumgebung ruft die Unity-Variante nie auf. |
-| `[DllImport]` | Ein Modul kann nur importieren, was der CVR-Linker definiert. Dieses Attribut funktioniert daher nicht. |
-| `[Preserve]` | Hat keinen Einfluss auf das Trimming durch NativeAOT. |
+| `[SerializeField]` | Zeigt ein privates Feld im Inspector an. Da standardmäßig nur öffentliche Felder serialisiert werden, gelangt der Wert erst mit dem zusätzlichen Attribut `[WasmSerialized]` ins Modul. |
+| `[Serializable]` | Ermöglicht es, eine eigene Klasse im Inspector zu bearbeiten. Damit ihre Werte serialisiert werden, ist zusätzlich `[WasmSerialized]` erforderlich. |
+| `[Header]`, `[Tooltip]`, `[Range]`, `[Space]`, `[TextArea]`, `[ColorUsage]`, `[HideInInspector]`, `[FormerlySerializedAs]` | Bestimmen die Darstellung des `WasmBehaviour` im Inspector und wirken ausschließlich im Editor. |
+| `[ContextMenu]` | Der zugehörige Aufruf ist nur im Editor möglich. In CVR bleibt das Attribut ohne Wirkung. |
+| `[DefaultExecutionOrder]` | Lässt den Ausführungszeitpunkt der VM im Verhältnis zu Unity- und CVR-Systemen unverändert. Für `Update`, `LateUpdate` und `FixedUpdate` übergibt der Host jeweils in einem einzigen Aufruf pro VM die Handles aller aktiven Behaviours. Damit legt allein die Gastlaufzeit die Reihenfolge unter den Behaviours fest. Da ihr Quellcode in den Referenzquellen fehlt, darf keine bestimmte Reihenfolge vorausgesetzt werden. |
+| `[RuntimeInitializeOnLoadMethod]` | Die WASM-Laufzeitumgebung führt Unity-Initialisierungsmethoden mit diesem Attribut nicht aus. |
+| `[DllImport]` | Bleibt wirkungslos, weil das Modul ausschließlich die vom CVR-Linker definierten Importe nutzen kann. |
+| `[Preserve]` | Beeinflusst das Trimming durch NativeAOT nicht. |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Skripte schreiben](../authoring.md) siehst du, wo du die Attribute beim Entwickeln einsetzt. [Serialisierung](../serialization.md) beschreibt, welche Werte wie serialisiert werden. [Umverdrahtung von Unity-Events](../unity-events-rewiring.md) erklärt, warum du `[ExternallyVisible]` brauchst.
+Der Leitfaden zur [Skripterstellung](../authoring.md) ordnet die Attribute in den Entwicklungsablauf ein, während die Seite zur [Serialisierung](../serialization.md) erläutert, welche Werte in welcher Form gespeichert werden. Die [Umleitung von Unity-Ereignissen](../unity-events-rewiring.md) erklärt, warum `[ExternallyVisible]` für diese Aufrufe erforderlich ist.

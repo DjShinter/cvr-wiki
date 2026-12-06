@@ -1,59 +1,59 @@
 ---
 title: "CVR Mirror"
-description: "Spiegelcomponent met instellingen voor resolutie, gespiegelde lagen, frame-interval, occlusion culling en het uitschakelen van pixellichten."
+description: "Vlakke spiegel met instellingen voor resolutie, lagen in de spiegeling, renderfrequentie, occlusion culling en het uitschakelen van verlichting per pixel."
 tags: [cck, components, rendering, worlds]
 source: "CVRMirror (Assembly-CSharp.dll)"
 sourceHash: "0735d6245a67"
 ---
 
-CVR Mirror rendert een vlakke spiegeling op de mesh waarop de component staat. Begin met een spiegelprefab uit de CCK of gebruik de knop **Setup Mirror** in de Inspector. Kies daarna welke lagen de spiegel weergeeft.
+CVR Mirror rendert een vlakke spiegeling op de mesh waarop de component is geplaatst. Gebruik een spiegelprefab uit de CCK of de knop **Setup Mirror** in de Inspector en kies vervolgens welke lagen in de spiegel zichtbaar zijn.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-## Instellen
+## Spiegelconfiguratie [#setup]
 
-De spiegel heeft op hetzelfde GameObject een `MeshRenderer` en een `MeshFilter` nodig. Als die ontbreken, schakelt de Inspector de component uit en krijg je twee knoppen.
+Voor de spiegel zijn een `MeshRenderer` en een `MeshFilter` op hetzelfde GameObject nodig. Als die ontbreken, schakelt de Inspector de spiegelcomponent uit en toont die de volgende knoppen.
 
 | Knop | Resultaat |
 |------|-----------|
-| **Setup Mirror** | Voegt een quad met het materiaal `Mirror` toe, schaalt een object van 1 bij 1 naar 3 bij 2, spiegelt spelers en de wereld (laagmasker `3841`) en gebruikt de skybox als achtergrond. |
-| **Setup Cutout Mirror** | Hetzelfde met het materiaal `Mirror_Cutout`, maar spiegelt alleen spelers (`3840`). De achtergrond is transparant, zodat je alleen de spelers ziet. |
+| **Setup Mirror** | Voegt een vierhoek toe met het materiaal `Mirror` en schaalt een object van 1 bij 1 naar 3 bij 2. De spiegel geeft spelers en de wereld weer (laagmasker `3841`) met de skybox als achtergrond. |
+| **Setup Cutout Mirror** | Voert dezelfde stappen uit met het materiaal `Mirror_Cutout`. De spiegel rendert alleen de spelerslagen (`3840`) en gebruikt een transparante achtergrond, zodat alleen de spelers zichtbaar zijn. |
 
-De witte kant van de quad is de spiegelende kant. In de editor krijgen materialen met de shader `FX/MirrorReflection` of `Alpha Blend Interactive/MirrorReflection` automatisch de ingebouwde spiegelshader.
+De witte zijde van de vierhoek geeft de spiegeling weer. In de editor krijgen materialen die `FX/MirrorReflection` of `Alpha Blend Interactive/MirrorReflection` gebruiken de ingebouwde spiegelshader toegewezen.
 
-## Velden
+## Velden [#fields]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `m_DisablePixelLights` | `bool` | `true` | Schakelt realtimeverlichting per pixel uit tijdens het renderen van de spiegeling. |
-| `m_TextureSize` | `int` | `4096` | Maximale grootte van de spiegeltextuur. De schermgrootte van de speler en diens instelling **max mirror resolution** begrenzen de grootte ook. |
-| `m_ReflectLayers` | `LayerMask` | Everything | Lagen die de spiegelcamera rendert. **Reflect Players** selecteert `PlayerLocal`, `PlayerClone`, `PlayerNetwork` en `MirrorReflection`. **Reflect Players & World** voegt `Default` toe. |
-| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Gebruikt Unity's occlusion culling voor de spiegelcamera. Bij oude spiegels staat dit altijd uit. |
-| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | `Skybox` (1) of `Color` (2). |
-| `m_CustomSkybox` | `Material` | geen | Skybox voor de modus `Skybox`. Laat je dit veld leeg, dan wordt de skyboxcomponent van de spiegelcamera uitgeschakeld. |
-| `m_CustomColor` | `Color` | `(19, 30, 47)` | Achtergrond in de modus `Color`. Kies een volledig transparante kleur voor een spiegel die alleen spelers toont. |
-| `m_ClipPlaneOffset` | `float` | `0.001` | Verschuift het clipvlak van de spiegeling ten opzichte van het spiegeloppervlak. |
-| `m_framesNeededToUpdate` | `int` | `0` | Frame-interval voor het renderen. Bij `0` of `1` rendert de spiegel elk frame, bij `2` om de twee frames, enzovoort. |
-| `m_ignoreLegacyBehaviour` | `bool` | `true` bij nieuwe componenten | Als dit uitstaat, behandelt het spel de spiegel als een oude spiegel (zie hieronder). Bij nieuw toegevoegde spiegels staat het aan. |
+| `m_DisablePixelLights` | `bool` | `true` | Schakelt realtimeverlichting per pixel uit zolang de spiegeling wordt gerenderd. |
+| `m_TextureSize` | `int` | `4096` | Maximale grootte van de spiegeltextuur. De schermgrootte en de instelling **max mirror resolution** van de speler kunnen de textuur verder begrenzen. |
+| `m_ReflectLayers` | `LayerMask` | Everything | Lagen die de spiegelcamera rendert. **Reflect Players** selecteert `PlayerLocal`, `PlayerClone`, `PlayerNetwork` en `MirrorReflection`, terwijl **Reflect Players & World** ook `Default` opneemt. |
+| `m_UseOcclusionCulling` | `bool` | `false` (CCK) | Bepaalt of de spiegelcamera Unity’s occlusion culling gebruikt. Voor spiegels met legacygedrag staat dit altijd uit. |
+| `m_ClearFlags` | `MirrorClearFlags` | `Skybox` | Achtergrondmodus `Skybox` (1) of `Color` (2). |
+| `m_CustomSkybox` | `Material` | geen | Skybox voor de modus `Skybox`. Als het veld leeg is, wordt de eigen skyboxcomponent van de spiegelcamera uitgeschakeld. |
+| `m_CustomColor` | `Color` | `(19, 30, 47)` | Achtergrondkleur in de modus `Color`. Gebruik een volledig transparante kleur voor een spiegel die alleen spelers toont. |
+| `m_ClipPlaneOffset` | `float` | `0.001` | Verplaatst het clipvlak van de spiegeling ten opzichte van het spiegeloppervlak. |
+| `m_framesNeededToUpdate` | `int` | `0` | Aantal frames tussen renderbeurten. Met `0` of `1` rendert de spiegel elk frame, met `2` om de twee frames, enzovoort. |
+| `m_ignoreLegacyBehaviour` | `bool` | `true` bij nieuwe componenten | Bij nieuwe spiegels staat deze optie aan. Als de optie uitstaat, gebruikt de spiegel het hieronder beschreven legacygedrag. |
 
-## Oude spiegels
+## Spiegels met legacygedrag [#legacy-mirrors]
 
-Bij spiegels uit oudere content staat `m_ignoreLegacyBehaviour` uit. Bij `Start` schakelt het spel occlusion culling uit en zet het de afstand van het clipvlak terug op `0.001`. Het haalt de lagen `UI` (5) en `CVRReserved3` (15) uit het laagmasker en voegt `PlayerLocal` (8), `PlayerClone` (9) en `PlayerNetwork` (10) altijd toe.
+Bij spiegels uit oudere content staat `m_ignoreLegacyBehaviour` uit. Tijdens `Start` schakelt het spel occlusion culling uit, zet het de afstand van het clipvlak terug op `0.001` en verwijdert het de lagen `UI` (5) en `CVRReserved3` (15) uit het laagmasker. De lagen `PlayerLocal` (8), `PlayerClone` (9) en `PlayerNetwork` (10) worden altijd opgenomen.
 
-Bij deze spiegels toont de Inspector een waarschuwing **Legacy** met de knop **Upgrade**. Die past dezelfde wijzigingen aan de lagen eenmalig toe en zet `m_ignoreLegacyBehaviour` aan. Daarna kun je de lagen vrij aanpassen.
+Voor deze spiegels toont de Inspector de waarschuwing **Legacy** met de knop **Upgrade**. Die knop past dezelfde laagwijzigingen eenmalig toe en zet `m_ignoreLegacyBehaviour` aan, waarna de lagen vrij kunnen worden aangepast.
 
-## Gedrag tijdens het spelen
+## Gedrag tijdens het spelen [#runtime-behaviour]
 
-Spiegels in werelden gaan naar laag `14` (`CVRReserved2`). Het spel haalt die laag uit hun laagmasker, zodat spiegels elkaar niet weerspiegelen. De spiegel voor full-bodykalibratie gebruikt laag `15`. Een spiegel rendert alleen voor camera's die zijn laag zien en alleen zolang zijn Renderer en materiaal actief zijn.
+Het spel plaatst spiegels in werelden op laag `14` (`CVRReserved2`) en haalt die laag uit hun laagmasker, zodat de spiegels elkaar niet weerspiegelen. De spiegel die tijdens full-bodykalibratie verschijnt, gebruikt laag `15`. Een spiegel rendert alleen voor camera’s die de spiegellaag weergeven en zolang de renderer en het materiaal van de spiegel actief zijn.
 
-De spiegeling wordt per oog gerenderd naar tijdelijke `ARGBHalf`-texturen en gebonden als `_ReflectionTexLeft` en `_ReflectionTexRight`. Zonder stereoweergave slaat de spiegel het rechteroog over. MSAA volgt de instelling **mirror MSAA** van de speler. Bij `0` volgt het de doeltextuur van de camera of de kwaliteitsinstellingen van het project. Als je de resolutie of MSAA wijzigt, maakt het spel de texturen opnieuw aan.
+De spiegel rendert per oog naar tijdelijke `ARGBHalf`-texturen, die als `_ReflectionTexLeft` en `_ReflectionTexRight` worden gebonden. Zonder stereoweergave vervalt de weergave voor het rechteroog. De instelling **mirror MSAA** van de speler bepaalt de MSAA-waarde. Bij `0` geldt de instelling van de doeltextuur van de camera of die van de projectkwaliteit. Bij een wijziging van de resolutie of MSAA maakt het spel de texturen opnieuw aan.
 
-De spiegel meldt zich ook aan bij het systeem voor oogbewegingen. Daardoor kunnen avatars kijken naar spelers die ze in de spiegel zien. De Inspector van de CCK waarschuwt als een spiegel met het nieuwe gedrag de laag `Camera Only` (12) weerspiegelt.
+De spiegel registreert zich ook bij het systeem voor oogbewegingen, zodat avatars kunnen kijken naar spelers die in de weerspiegeling zichtbaar zijn. Als een spiegel zonder legacygedrag de laag `Camera Only` (12) weerspiegelt, toont de CCK een waarschuwing in de Inspector.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Camera Helper](cvr-camera-helper) en [CVR Skybox Manipulator](cvr-skybox-manipulator).
+Zie ook [CVR Camera Helper](cvr-camera-helper) en [CVR Skybox Manipulator](cvr-skybox-manipulator).
 
-## Bron
+## Bron [#source]
 
 `CVRMirror` in `Assembly-CSharp.dll` en `ABI.CCK.Components.CCK_CVRMirrorEditor` in `Assembly-CSharp-Editor.dll`.

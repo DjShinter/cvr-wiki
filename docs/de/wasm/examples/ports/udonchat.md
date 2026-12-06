@@ -1,29 +1,29 @@
 ---
-title: UdonChat-Portierung
-description: Die Portierung des zentralen Controllers und des Ereignishandlers von UdonChat für CVR WASM. Direkte Methodenaufrufe und explizite Netzwerknachrichten ersetzen die Weiterleitung über Ereignisnamen im EventReceiver.
+title: Portierung von UdonChat
+description: "Portierung des zentralen Controllers und des Ereignishandlers von UdonChat auf CVR WASM mit direkten Methodenaufrufen und expliziter Netzwerkübertragung anstelle des namensbasierten Ereignisaufrufs über EventReceiver."
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/UdonChat/ChatController.cs
 sourceHash: "511b855dd8df"
 ---
 
-Das Grundprinzip von UdonChat lässt sich direkt auf CVR WASM übertragen. Das Skript liest ein `InputField` aus, sendet die Chatnachricht an alle und zeigt sie im Chatlog an. WASM-Skripte können die Methoden anderer Skripte direkt aufrufen. Deshalb ersetzt die Portierung den UdonStringEvent-Ereignisbus des Pakets (`EventReceiver.SendEvent(name, payload)`) durch eine Referenz und einen Methodenaufruf. Die Tastatur in der Welt entfällt. CVR hat eine eigene Texteingabe, sodass die 13 Skripte zur Tastenerfassung überflüssig sind.
+Der Kern von UdonChat lässt sich direkt auf CVR WASM übertragen. Das Skript liest den Text aus einem `InputField`, sendet die Chatnachricht an alle Clients und zeigt sie im Chatlog an. Da WASM-Skripte Methoden anderer Skripte direkt aufrufen können, genügt in der Portierung eine Referenz mit anschließendem Methodenaufruf, um den UdonStringEvent-Ereignisbus des Pakets (`EventReceiver.SendEvent(name, payload)`) zu ersetzen. Die Tastatur innerhalb der Welt entfällt, weil CVR bereits eine integrierte Texteingabe bietet und die Portierung der 13 Skripte zur Tastenerfassung damit keinen zusätzlichen Nutzen hätte.
 
-## Welche Funktionen sich übertragen lassen
+## Umfang der Portierung [#what-ports-and-what-doesnt]
 
 | Skript aus UdonChat | Stand der Portierung |
 | --- | --- |
 | `ChatController` | Portiert (`ChatController.cs`) |
-| `ChatEventHandler` | Portiert (`ChatEventHandler.cs`). Das Skript wird direkt aufgerufen und braucht keinen Ereignisbus. |
-| `UdonLogger` und `LoggerButtons` | Als `UdonChatLog.cs` portiert, mit einem einfacheren Puffer, der die ältesten Einträge verwirft. |
-| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Direkte Aufrufe ersetzen den Ereignisbus. |
-| `InWorldKeyboardManager` und 12 Tastaturskripte | Verwende die in CVR integrierte Tastatur. |
-| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Entfallen, da sie nur die Tastatur-UI anbinden. |
+| `ChatEventHandler` | Als `ChatEventHandler.cs` portiert, mit direktem Aufruf ohne Ereignisbus |
+| `UdonLogger` und `LoggerButtons` | Als `UdonChatLog.cs` portiert, mit einem einfacheren Ringpuffer |
+| `EventEmitter` / `EventReceiver` (UdonStringEvent) | Entfallen, da direkte Aufrufe den Ereignisbus ersetzen |
+| `InWorldKeyboardManager` und 12 Tastaturskripte | Nicht portiert, da die integrierte Tastatur von CVR verwendet wird |
+| `PlayerTracker`, `GenericButton*`, `KeyEventListener` | Nicht portiert, da sie ausschließlich die Oberfläche der Tastatur anbinden |
 
-## Umsetzung in WASM
+## Umsetzung in WASM [#port-strategy]
 
-### Direkte Aufrufe statt Ereignisnamen im EventReceiver
+### Direkte Methodenaufrufe als Ersatz für EventReceiver [#from-eventreceiver-string-dispatch-to-direct-calls]
 
-UdonSharp stellt für Aufrufe zwischen Behaviours keine allgemeinen Funktionszeiger oder Delegates bereit. UdonChat wählt daher anhand eines als Zeichenkette übergebenen Namens aus, welches Ereignis es auslöst.
+Da UdonSharp keine allgemeinen Funktionszeiger oder Delegates für Aufrufe zwischen Behaviours anbietet, löst UdonChat das Ereignis anhand seines als Zeichenkette übergebenen Namens aus.
 
 ```csharp
 // Udon original — broadcast
@@ -36,7 +36,7 @@ switch (e[0])
 }
 ```
 
-In WASM hältst du eine Referenz und rufst die Methode auf.
+In WASM lässt sich die Methode direkt über eine Referenz auf das andere Skript aufrufen.
 
 ```csharp
 // WASM port — broadcast over the network + deliver to the local handler
@@ -45,22 +45,22 @@ Networking.SendMessage(writer, null, SendType.Reliable, loopback: true);
 receiver.Handle(sender.GetUsername(), text);
 ```
 
-### Netzwerk
+### Netzwerk [#networking]
 
-Der Aufruf `Networking.SendMessage` verwendet `loopback: true`. So empfängt auch der Absender seine eigene Nachricht und zeigt sie im Chatlog an. Die Nutzdaten haben das Format `[byte tag, string text]`. `BufferWriter.Write(string)` ergänzt das Null-Flag und stellt die Länge voran. `BufferReader.Read(out string)` liest beides wieder aus. Der Name des Absenders stammt aus dem Argument `sender` des Empfangsrückrufs. Damit kann niemand über die Nutzdaten einen fremden Namen angeben. Beim Empfang wird der Text außerdem auf `maxMessageLength` gekürzt.
+Der Versand an alle Clients erfolgt über einen expliziten Aufruf von `Networking.SendMessage` mit `loopback: true`, sodass auch der Absender die eigene Nachricht empfängt und im Chatlog anzeigt. Die Nachricht hat das Format `[byte tag, string text]`. Beim Schreiben stellt `BufferWriter.Write(string)` der Zeichenkette ein Null-Flag und die Längenangabe voran, die `BufferReader.Read(out string)` beim Lesen auswertet. Da der Name des Absenders aus dem Argument `sender` des Empfangscallbacks stammt und nicht aus den Nutzdaten, kann niemand unter fremdem Namen schreiben. Die empfangenden Clients kürzen den Text außerdem auf `maxMessageLength`.
 
-### Wortfilter
+### Wortfilter [#bad-word-filter]
 
-Der Filter bleibt erhalten. Er macht übliche Leetspeak-Ersetzungen rückgängig (`1→i`, `3→e` usw.), wandelt den Text in Kleinbuchstaben um und sucht mit `IndexOf(..., OrdinalIgnoreCase)` nach jedem gesperrten Wort. Das passiert vor dem Senden auf dem Client des Absenders.
+Der Wortfilter bleibt erhalten und prüft den Text auf dem Client des Absenders, bevor die Nachricht an alle Clients gesendet wird. Dabei macht er gängige Leetspeak-Ersetzungen rückgängig (`1→i`, `3→e` usw.), wandelt den Text in Kleinbuchstaben um und sucht mit `IndexOf(..., OrdinalIgnoreCase)` nach jedem gesperrten Wort.
 
-## Komponenten verbinden
+## Einrichtung der Komponenten [#wiring]
 
-1. Erstelle einen Canvas mit einem `InputField` im Weltkoordinatensystem, einem `Text` für das Chatlog und einem `Button` zum Senden.
-2. Füge `ChatController` neben dem `InputField` hinzu. Weise `input` das `InputField` und `receiver` den `ChatEventHandler` aus Schritt 4 zu. Fülle das Array `badWords` im Inspector.
-3. Wähle für OnClick am Sende-Button die Methode `ChatController.OnSendClicked`.
-4. Füge `ChatEventHandler` einem GameObject auf derselben Hierarchieebene hinzu und weise dem Feld `logger` ein `UdonChatLog` zu.
-5. Weise im `UdonChatLog` dem Feld `output` den `Text` für das Chatlog zu.
+1. Ein Canvas mit einem `InputField` im Weltkoordinatensystem für die Texteingabe, einem `Text` für das Chatlog und einem `Button` zum Senden erstellen.
+2. `ChatController` neben dem `InputField` hinzufügen, dem Feld `input` das `InputField` und dem Feld `receiver` den `ChatEventHandler` aus Schritt 4 zuweisen. Das Array `badWords` im Inspector befüllen.
+3. Unter OnClick an der Schaltfläche zum Senden die Methode `ChatController.OnSendClicked` auswählen.
+4. `ChatEventHandler` einem GameObject mit demselben übergeordneten Objekt hinzufügen und dem Feld `logger` ein `UdonChatLog` zuweisen.
+5. In `UdonChatLog` dem Feld `output` den `Text` für das Chatlog zuweisen.
 
-## Quellcode
+## Quellcode [#source]
 
 Die Portierung besteht aus [`examples/ports/UdonChat/ChatController.cs`](/assets/examples/ports/UdonChat/ChatController.cs), [`examples/ports/UdonChat/ChatEventHandler.cs`](/assets/examples/ports/UdonChat/ChatEventHandler.cs) und [`examples/ports/UdonChat/UdonChatLog.cs`](/assets/examples/ports/UdonChat/UdonChatLog.cs).

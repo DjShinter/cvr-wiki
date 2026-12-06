@@ -1,46 +1,46 @@
 ---
 title: PlayerPicker 移植版
-description: 将 Reimajo 的 VRChat Udon 脚本 PickingAvatarsUp 移植到 CVR WASM，让被抓起的玩家收到网络消息后主动跟随抓取者。
+description: Reimajo 的 PickingAvatarsUp 由 VRChat Udon 移植至 CVR WASM，被抓起的玩家收到网络消息后，由本地脚本控制其跟随抓取者。
 tags: [wasm, ports, udonsharp]
 source: docs/examples/ports/PlayerPicker/PlayerPicker.cs
 sourceHash: "d088020e9d6e"
 ---
 
-原版会检测手与其他玩家骨骼之间的距离，抓住玩家后每帧传送其原点。CVR WASM 中每个客户端只能移动自己的本地玩家，因此移植版把移动逻辑放到了被抓取的一端。抓取者广播一条「你被抓住了」的消息，目标客户端上的脚本收到后，就把本地玩家移到抓取者身边。这样既符合客户端的权限限制，也保留了抓起玩家的效果。
+原版根据抓取者的手与另一名玩家的骨骼之间的距离判断能否抓取，抓住后每帧传送对方的原点。由于 CVR WASM 只允许客户端移动本地玩家，移植版由抓取者广播抓取消息，再由目标客户端上的脚本将本地玩家移向抓取者，在权限允许的范围内保留抓起玩家的效果。
 
-## 功能移植情况
+## 功能移植对照 [#what-ports-and-what-doesnt]
 
-| 功能 | 移植情况 |
+| 原版功能 | 移植情况 |
 | --- | --- |
-| 查找指定半径内最近的玩家 | 已移植，使用 `Player.GetRemotePlayers()` 和 `GetViewPoint().GetPointPosition()` |
-| 移动被抓起的玩家 | 已移植，目标收到消息后通过 `LocalPlayer.CharacterController.SetPosition()` 移动自己 |
-| 白名单 | 已移植，使用以逗号分隔的用户 ID 列表 |
-| 检测手与骨骼之间的距离 | 未直接移植，远端玩家的骨骼未开放，改用视点近似 |
-| 旧版虚拟地面支持 | 未移植，CVR 无需此功能 |
-| 日志和高频事件 | 未移植 |
+| 在指定半径内查找距离最近的玩家 | 已移植，结合 `Player.GetRemotePlayers()` 和 `GetViewPoint().GetPointPosition()` 查找 |
+| 移动被抓取的玩家 | 已移植，目标客户端收到消息后调用 `LocalPlayer.CharacterController.SetPosition()` 移动本地玩家 |
+| 白名单 | 已移植，列表中的用户 ID 以逗号分隔 |
+| 手与骨骼的距离检测 | CVR WASM 不提供远端玩家的骨骼数据，改用视点估算距离 |
+| 旧版虚拟地面支持 | CVR 不需要虚拟地面，因此未移植 |
+| 日志输出与高频事件 | 均未移植 |
 
-## 移植方案
+## 移植方案 [#port-strategy]
 
-移植版使用两种网络消息。
+抓取者通过两种网络消息控制抓取的开始和结束。
 
-| 标签 | 载荷 | 发送方向 | 接收端行为 |
+| 消息标签 | 载荷 | 发送方向 | 接收端行为 |
 | --- | --- | --- | --- |
-| `MSG_HOLD` | 目标的网络 ID | 从抓取者发给目标 | 目标设置 `beingHeld = true`，开始自行移动 |
-| `MSG_RELEASE` | 目标的网络 ID | 从抓取者发给目标 | 目标设置 `beingHeld = false`，停止自行移动 |
+| `MSG_HOLD` | 被抓取玩家的网络 ID | 抓取者发给目标玩家 | 目标客户端设置 `beingHeld = true`，开始移动本地玩家 |
+| `MSG_RELEASE` | 被抓取玩家的网络 ID | 抓取者发给目标玩家 | 目标客户端设置 `beingHeld = false`，停止移动本地玩家 |
 
-在目标客户端上，`LateUpdate` 每帧将本地玩家移到抓取者的 Transform 所在位置。它先清零速度，再调用 `SetPosition` 和 `SignalDiscontinuity`。这些操作全在目标客户端执行，无需把移动权限交给其他客户端。
+目标客户端在每帧的 `LateUpdate` 中先将本地玩家的速度清零，再调用 `SetPosition` 和 `SignalDiscontinuity`，将本地玩家移到抓取者的 Transform 所在位置。整套移动流程仅在目标客户端执行，无需跨客户端控制玩家。
 
-## 为什么由目标自行移动
+## 移动操作的执行端 [#why-the-inversion-matters]
 
-原版在抓取者一端移动被抓起的玩家。在 CVR 中，`LocalPlayer.CharacterController` 只能移动发起调用的客户端上的本地玩家。凡是让一个玩家移动另一个玩家的玩法，都要改由目标客户端执行移动。[网络通信](../../networking.md) 详细介绍了这种消息模型。
+原版由抓取者的客户端移动被抓起的玩家，而在 CVR 中，`LocalPlayer.CharacterController` 只能移动调用方的本地玩家。因此，凡是由一名玩家触发另一名玩家移动的玩法，都需要像这个移植版一样，由目标客户端执行移动。消息模型详见[网络通信](../../networking.md)。
 
-## 配置方法
+## 配置方法 [#wiring]
 
-1. 把 `PlayerPicker` 挂到用于抓取的触发器区域或手持道具的根对象上。
-2. 把 CCK 按钮或触发器区域的事件接到 `OnGrabClicked()` 和 `OnReleaseClicked()`。
-3. 接收端无需额外配置。世界脚本在每个客户端上运行，目标客户端上的 `PlayerPicker` 会收到消息并移动自己的本地玩家。
-4. 将 `whitelist` 留空以允许所有玩家，或者填入以半角逗号分隔的用户 ID。白名单检查会调用 `GetUserId()`。如果用户未授予 `AccessUserIdentity` 世界权限，该方法会返回全零 GUID。使用白名单时，在启动时请求一次该权限，详见 [世界权限](../../world-permissions.md)。
+1. 将 `PlayerPicker` 添加到用于抓取的触发区域或手持道具的根对象上。
+2. 将 CCK 按钮或触发区域的相应事件分别绑定到 `OnGrabClicked()` 和 `OnReleaseClicked()`。
+3. 沿用同一世界脚本即可，无需单独配置接收端。脚本会在每个客户端上运行，目标客户端上的 `PlayerPicker` 会接收消息并移动本地玩家。
+4. 将 `whitelist` 留空以允许所有玩家，或填入以半角逗号分隔的用户 ID。白名单检查通过 `GetUserId()` 获取用户 ID，而在用户尚未授予 `AccessUserIdentity` 世界权限时，该方法只会返回全零 GUID。因此，要么在启动时请求一次该权限（见[世界权限](../../world-permissions.md)），要么将白名单留空。
 
-## 源码
+## 源码 [#source]
 
-完整脚本见 [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs)。
+移植版的完整脚本见 [`examples/ports/PlayerPicker/PlayerPicker.cs`](/assets/examples/ports/PlayerPicker/PlayerPicker.cs)。

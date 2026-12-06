@@ -1,32 +1,32 @@
 ---
-title: "CVR Advanced Avatar Settings Pointer（旧版角色设置指针）"
-description: "用于高级角色设置触发器的旧版指针，是 CVR Pointer 的空子类，在 Add Component 菜单中隐藏。"
+title: "CVR Advanced Avatar Settings Pointer"
+description: "用于 Advanced Avatar Settings（AAS）触发器的旧版指针，继承自 CVR Pointer，无自身实现，在 Add Component 菜单中隐藏。"
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-这是一个旧版指针，也是 [CVR Pointer](cvr-pointer) 的空子类。你已有的指针仍可使用，但 Add Component 菜单里找不到这个组件。制作新内容时，直接使用 CVR Pointer。
+CVR Advanced Avatar Settings Pointer 是一个旧版指针，直接继承 [CVR Pointer](cvr-pointer)，没有额外实现。已添加的指针仍能正常工作，但该组件已从 Add Component 菜单中隐藏。制作新内容时，直接使用 CVR Pointer。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="已列入白名单（avatar、道具、世界）" variant="success" />
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-在 CCK 和游戏中，该类直接继承 `CVRPointer`，没有自己的实现。
+该类在 CCK 和游戏中的定义相同，均只继承 `CVRPointer`。
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-因此，所有字段和运行时行为都来自 [CVR Pointer](cvr-pointer)。CCK 版本只额外提供一个编辑器辅助标记，在指针所在位置绘制一个半径为 `0.015` 的青色小球。
+该组件的字段和运行时行为均沿用 [CVR Pointer](cvr-pointer)。CCK 只在编辑器中增加了一个辅助标记，在指针位置绘制半径为 `0.015` 的青色小球。
 
-:::note[Legacy]
-CCK 将此组件从 Add Component 菜单中隐藏（`[AddComponentMenu("/")]`），并保留对现有指针的支持，组件也未标记为弃用。制作新内容时，请用 [CVR Pointer](cvr-pointer)。
+:::note[旧版组件]
+CCK 在 Add Component 菜单中隐藏此组件（`[AddComponentMenu("/")]`），但未将其标记为弃用，因此现有指针仍可使用。制作新内容时，使用 [CVR Pointer](cvr-pointer)。
 :::
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Pointer](cvr-pointer) 和 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
+另见 [CVR Pointer](cvr-pointer) 和 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)。
 
-## 源码
+## 类型与程序集 [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` 位于 `Assembly-CSharp.dll`。
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` 定义在 `Assembly-CSharp.dll`。

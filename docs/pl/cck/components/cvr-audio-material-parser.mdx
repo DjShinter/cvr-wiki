@@ -1,15 +1,15 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Kopiuje próbki widma lub sygnału wyjściowego z AudioSource do parametrów shadera, aby efekty wizualne w świecie reagowały na dźwięk."
+description: "Przekazuje próbki sygnału wyjściowego lub widma z komponentu AudioSource do parametrów shadera, dzięki czemu obraz w świecie może reagować na dźwięk."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Użyj CVR Audio Material Parser, jeśli chcesz, by efekty wizualne w świecie reagowały na muzykę lub dźwięk z odtwarzacza wideo. W każdej klatce komponent kopiuje próbki sygnału wyjściowego lub widma z AudioSource do tablic liczb zmiennoprzecinkowych w materiale. Przekazuje też głośność, odległość, wysokość dźwięku, natężenie efektu Dopplera i stopień uprzestrzennienia dźwięku jako pojedyncze liczby zmiennoprzecinkowe.
+CVR Audio Material Parser pozwala powiązać efekty wizualne w świecie z muzyką lub dźwiękiem z odtwarzacza wideo. W każdej klatce przepisuje próbki sygnału wyjściowego lub widma z komponentu AudioSource do tablic liczb zmiennoprzecinkowych w materiale, a głośność, odległość, wysokość dźwięku, natężenie efektu Dopplera i stopień uprzestrzennienia dźwięku przekazuje jako pojedyncze wartości zmiennoprzecinkowe.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Dozwolone w światach" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |------|------|---------|-------------|
@@ -27,18 +27,18 @@ Użyj CVR Audio Material Parser, jeśli chcesz, by efekty wizualne w świecie re
 | `dopplerParameterName` | `string` | `_doppler` | Natężenie efektu Dopplera źródła. |
 | `spatialParameterName` | `string` | `_spatial` | Stopień uprzestrzennienia dźwięku źródła. |
 
-Domyślne nazwy parametrów lewego kanału w CCK zaczynają się małą literą (`_leftSamples1`). Domyślna wartość w klasie gry to `_LeftSamples1`, ale gra wczytuje wartość zapisaną przez CCK. Jeśli zostawisz pustą nazwę parametru, komponent go pominie.
+W CCK nazwy parametrów lewego kanału mają domyślnie małą literę po podkreśleniu (`_leftSamples1`). Klasa w grze ma inną wartość domyślną, `_LeftSamples1`, ale gra wczytuje nazwę zapisaną przez CCK i pomija parametry, którym nie nadano nazwy.
 
-## Działanie
+## Działanie [#behaviour]
 
-W każdej klatce gra pobiera 4096 próbek na kanał i dzieli je na cztery kolejne tablice po `fragmentSize` liczb zmiennoprzecinkowych (`L1`..`L4`, `R1`..`R4`). Wartość `fragmentSize * 4` nie powinna przekraczać 4096. Domyślne `1024` wykorzystuje cały bufor.
+W każdej klatce gra pobiera po 4096 próbek z każdego kanału i rozdziela je między cztery tablice, zapisując w każdej po `fragmentSize` kolejnych wartości zmiennoprzecinkowych (`L1`..`L4`, `R1`..`R4`). Łączna długość tablic, czyli `fragmentSize * 4`, nie powinna przekraczać 4096. Przy domyślnej wartości `1024` gra wykorzystuje cały bufor.
 
-Przy osobnych źródłach parametry skalarne to średnie wartości z obu źródeł, a odległość jest mierzona do punktu w połowie drogi między nimi. Brak któregokolwiek wymaganego źródła wstrzymuje aktualizację wszystkich parametrów.
+Gdy kanały korzystają z osobnych źródeł, komponent uśrednia ich wartości skalarne, a odległość mierzy do punktu położonego dokładnie między źródłami. Dopóki którekolwiek z wymaganych źródeł pozostaje nieprzypisane, komponent nie aktualizuje żadnego parametru.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) i [CVR Video Player](cvr-video-player).
+[CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) i [CVR Video Player](cvr-video-player)
 
-## Kod źródłowy
+## Kod źródłowy [#source]
 
 `ABI.CCK.Components.CVRAudioMaterialParser` w `Assembly-CSharp.dll`.

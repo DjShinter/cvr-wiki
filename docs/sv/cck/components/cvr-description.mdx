@@ -1,37 +1,37 @@
 ---
 title: "CVR Description"
-description: "Anteckningskomponent för redigeraren som visar formaterad text, en ikon och en valfri länk i Inspector."
+description: "Anteckningskomponent som bara finns i redigeraren och visar formaterad text, en ikon och en valfri länk i Inspector."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-Med `CVRDescription` kan du lämna en anteckning på ett GameObject åt dig själv eller åt den som använder din prefab. Komponenten finns bara i redigeraren och tas bort från bygget före uppladdning.
+Med `CVRDescription` kan ett GameObject förses med en anteckning för eget bruk eller för andra som använder prefaben. Komponenten finns bara i redigeraren och tas bort när innehållet byggs inför uppladdning.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Bara i redigeraren" variant="note" />
 
-## Fält
+## Fält [#fields]
 
 | Namn          | Typ      | Beskrivning |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | Anteckningens text. Taggar för textformatering återges i anteckningen. |
-| `url`         | `string` | Valfri länk. Fältet heter Documentation Url i Inspector. |
-| `type`        | `int`    | Ikonen bredvid anteckningen. Välj `0` för None, `1` för Info, `2` för Warning eller `3` för Error. Fältet heter Icon Type i Inspector. |
-| `locked`      | `bool`   | Vid `true` döljer Inspector redigeringsfälten och visar den färdiga anteckningen. |
+| `description` | `string` | Anteckningstext. Taggar för formaterad text styr hur anteckningen visas. |
+| `url`         | `string` | Valfri länk som anges i fältet Documentation Url i Inspector. |
+| `type`        | `int`    | Ikon bredvid anteckningen, vald i fältet Icon Type i Inspector. Värdena är `0` för None, `1` för Info, `2` för Warning och `3` för Error. |
+| `locked`      | `bool`   | När värdet är `true` ersätter Inspector redigeringsfälten med den färdiga anteckningen. |
 
-## Beteende
+## Beteende [#behaviour]
 
-När anteckningen är olåst visar Inspector ett textfält för beskrivningen, ett fält för webbadressen, en meny för att välja ikon och knappen **Lock info**. När du låser anteckningen visas beskrivningen i en hjälpruta med ikonen du valde. Om `url` är ifyllt visas också knappen **Read more about this topic**, som öppnar länken. Du behöver växla Inspector till läget Debug för att ändra `locked` och låsa upp anteckningen.
+Så länge anteckningen är olåst visas ett textfält för beskrivningen, ett fält för webbadressen, en meny för ikonval och knappen **Lock info** i Inspector. När anteckningen låses visas beskrivningen i en hjälpruta med den valda ikonen. Om `url` har angetts visas också knappen **Read more about this topic**, som öppnar länken. Eftersom det saknas en knapp för att låsa upp anteckningen måste Inspector ställas om till läget Debug för att `locked` ska kunna ändras igen.
 
-Komponenten implementerar CCK:s markörgränssnitt för komponenter som bara används i redigeraren (`ICCKEditorOnly`). Därför hoppar valideringen över den och bygget tar bort den före uppladdning. Komponenten följer aldrig med in i spelet.
+Komponenten implementerar CCK:s markörgränssnitt för komponenter som bara används i redigeraren (`ICCKEditorOnly`). Därför hoppas den över vid valideringen och tas bort under bygget före uppladdningen, så att den aldrig följer med in i spelet.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CCK Build Action](build-action).
+Se även [CCK Build Action](build-action).
 
-## Källa
+## Källa [#source]
 
-| Typ | Sammansättning |
+| Typ | Assembly |
 |------|----------|
 | `ABI.CCK.Components.CVRDescription` | `Assembly-CSharp.dll` |
 | `ABI.CCK.Scripts.Editor.CCK_CVRDescriptionEditor` | `Assembly-CSharp-Editor.dll` |

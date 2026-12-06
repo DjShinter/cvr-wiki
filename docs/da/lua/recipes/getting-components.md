@@ -1,15 +1,15 @@
 ---
-title: "Find komponenter"
-description: "Slå komponenter op fra Lua via det fulde typenavn på et GameObject, dets underobjekter eller dets overordnede objekter."
+title: "Komponentopslag"
+description: "Find komponenter på et GameObject, dets underobjekter eller dets overordnede objekter ved at angive det fulde typenavn i Lua."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-Alle wrappere til GameObject og komponenter har metoderne `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` og `TryGetComponent`. De tager alle det fulde typenavn som en streng. Scriptet her afprøver metoderne på det aktuelle GameObject, dets underobjekter og dets overordnede objekter.
+Wrappere til GameObjects og komponenter har alle metoderne `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent` og `TryGetComponent`, som hver tager det fulde typenavn som en streng. Eksemplet bruger metoderne til opslag på det aktuelle GameObject, blandt dets underobjekter og blandt dets overordnede objekter.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` og `GetComponentsInParent` tager en valgfri anden parameter, der afgør, om deaktiverede komponenter skal med. Udelader du den, springes deaktiverede komponenter over.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren` og `GetComponentsInParent` har en valgfri anden parameter, der afgør, om deaktiverede komponenter skal med. Hvis parameteren udelades, springer metoden dem over.
 
-Komponentopslag kan være krævende. Slå derfor kun op, når det er nødvendigt, og gem resultatet, hvis du kan genbruge det.
+Da opslagene kan koste mange ressourcer, bør du begrænse antallet af kald og gemme resultatet, når det kan genbruges.
 
 ```lua
 UnityEngine = require "UnityEngine"

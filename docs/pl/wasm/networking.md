@@ -1,18 +1,18 @@
 ---
 title: Komunikacja sieciowa
-description: Jak skrypty WASM w ChilloutVR wysyłają wiadomości bajtowe do innych graczy oraz jak gra grupuje wiadomości, stosuje limity i odrzuca dane.
+description: Przesyłanie danych w postaci bajtów między kopiami skryptu WASM w ChilloutVR, grupowanie wiadomości przez grę, limity wysyłania i przyczyny odrzucania wiadomości.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 sourceHash: "9178d37f6309"
 ---
 
-Za pomocą `Networking.SendMessage` skrypt może komunikować się ze swoimi kopiami na innych klientach. Metoda dodaje dane w postaci bajtów do kolejki dla wszystkich pozostałych graczy lub dla graczy wskazanych przez listę identyfikatorów sieciowych. Raz na krok sieciowy CVR pakuje kolejkę każdej maszyny wirtualnej do wiadomości sieciowych modów. Maszyna ma do dyspozycji stałe tempo wysyłania 8 KB/s, chwilowy limit 32 KB i kolejkę o pojemności 256 KB. Limit danych w pojedynczej wiadomości to 8113 bajtów.
+Skrypt używa `Networking.SendMessage`, aby przesłać dane do swoich kopii działających na innych klientach. Wywołanie umieszcza dane w kolejce w postaci bajtów i kieruje je do wszystkich pozostałych graczy albo do graczy o podanych identyfikatorach sieciowych. W każdym kroku sieciowym CVR grupuje zawartość kolejki danej maszyny wirtualnej w wiadomości sieciowe modów. Każda maszyna wirtualna może stale wysyłać 8 KB/s i chwilowo wysłać do 32 KB, a jej kolejka mieści 256 KB. W pojedynczej wiadomości mieści się do 8113 bajtów danych.
 
-API jest dostępne w obu linkerach, więc mogą z niego korzystać światy, rekwizyty i awatary. W bieżącej kompilacji gry wiadomości z kopii awatara działającej u gracza, który go używa, nie docierają do pozostałych kopii (zobacz [Grupowanie i wysyłanie wiadomości z kolejki](#batching-and-flushing)).
+Oba linkery udostępniają ten interfejs, więc mogą z niego korzystać skrypty światów, propów i avatarów. W bieżącym buildzie gry wiadomości wysłane z kopii avatara na kliencie gracza, który go używa, nie docierają jednak do pozostałych kopii. Przyczynę opisuje [sekcja o grupowaniu i wysyłaniu wiadomości z kolejki](#batching-and-flushing).
 
-## API gościa
+## API modułu WASM [#guest-api]
 
-Interfejs po stronie gościa udostępnia `WasmScripting.Networking` (`WasmScripting.Networking`).
+Interfejs modułu WASM to `WasmScripting.Networking` (`WasmScripting.Networking`).
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -31,11 +31,11 @@ public static long GetServerStartTime();
 public static long GetServerUptime();
 ```
 
-Dane wiadomości zwykle pakuje się za pomocą narzędzi opisanych na stronie [BufferWriter i BufferReader](api/buffer-reader-writer.md).
+Do pakowania danych wiadomości zwykle służą narzędzia opisane na stronie [BufferWriter i BufferReader](api/buffer-reader-writer.md).
 
-## Importy hosta
+## Importy hosta [#host-imports]
 
-Wszystkie te importy są w module `CVR` i pochodzą z `NetworkingBindings`. Żaden nie wywołuje `CheckAccess`.
+W module `CVR` poniższe importy udostępnia `NetworkingBindings`. Żaden z nich nie wywołuje `CheckAccess`.
 
 | Import | Sygnatura | Uwagi |
 | --- | --- | --- |
@@ -47,41 +47,43 @@ Wszystkie te importy są w module `CVR` i pochodzą z `NetworkingBindings`. Żad
 | `Networking_fn_GetServerStartTime_1` | `() -> i64` | W tej kompilacji zwraca 0 |
 | `Networking_fn_GetServerUptime_1` | `() -> i64` | Bieżący czas uniksowy w milisekundach pomniejszony o czas uruchomienia serwera. W tej kompilacji zwraca więc bieżący czas |
 
-Host nie otrzymuje flagi `loopback`. Obsługuje ją moduł gościa.
+Flagę `loopback` obsługuje sam moduł WASM, więc jej wartość nigdy nie trafia do hosta.
 
-## Tryby dostarczania
+## Tryby dostarczania [#delivery-modes]
 
-Tryby określa typ wyliczeniowy `SendType`.
+Dostępne tryby dostarczania określa typ wyliczeniowy `SendType`.
 
 ```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-Host rozróżnia tylko dostarczanie niezawodne i zawodne. `Reliable` włącza niezawodne dostarczanie, a dwa pozostałe tryby go nie zapewniają. Używaj `Reliable` do pojedynczych zdarzeń, takich jak ukończenie okrążenia czy naciśnięcie przycisku. Do częstych aktualizacji stanu, w których liczy się tylko najnowsza wartość, używaj `Unreliable`. Jeśli zależy ci na kolejności w trybie zawodnym, dodaj własny numer sekwencyjny.
+Host rozróżnia tylko dwa przypadki. W trybie `Reliable` wysyła wiadomości z gwarancją dostarczenia, a w obu pozostałych trybach bez tej gwarancji. Do odrębnych zdarzeń, takich jak ukończenie okrążenia czy naciśnięcie przycisku, użyj `Reliable`, a do częstych aktualizacji stanu, w których liczy się tylko najnowsza wartość, wybierz `Unreliable`. Jeśli kolejność wiadomości przesyłanych bez gwarancji dostarczenia ma znaczenie, dyjny.
 
-## Wysyłanie
+## Wysyłanie wiadomości [#sending]
 
-`WasmNetworkManager.SendMessage` odrzuca wiadomość bez błędu w czterech przypadkach. Dzieje się tak, gdy klient nie może teraz wysyłać (`TempNetworkManager.CanSendMessage()` zwraca fałsz), dane z 15 bajtami nagłówków przekraczają 8128 bajtów, kolejka maszyny wirtualnej przekroczyłaby 262144 bajty albo żaden identyfikator z podanej listy adresatów nie należy do innego gracza znanego klientowi.
+`WasmNetworkManager.SendMessage` odrzuca wiadomość bez zgłaszania błędu, gdy klient nie może w danej chwili wysyłać (`TempNetworkManager.CanSendMessage()` zwraca fałsz), gdy dane wraz z 15 bajtami nagłówków przekraczają 8128 bajtów lub gdy dodanie wiadomości zwiększyłoby rozmiar kolejki maszyny wirtualnej ponad 262144 bajty. Wiadomość przepada również wtedy, gdy podano listę adresatów, ale nadawca nie rozpoznaje na niej identyfikatora żadnego innego gracza.
 
-Gra usuwa identyfikator twojego klienta z listy adresatów. Jeśli lista obejmuje ponad 28 graczy, gra dzieli ją na części i dopisuje do kolejki po jednej kopii wiadomości na część.
+Gra usuwa z listy adresatów identyfikator klienta wysyłającego wiadomość. Gdy lista obejmuje ponad 28 graczy, dzieli ją na części i umieszcza w kolejce osobną kopię wiadomości dla każdej części.
 
 ## Grupowanie i wysyłanie wiadomości z kolejki [#batching-and-flushing]
 
-`FlushMessages` działa w fazie `Initialization` pętli Unity. Dla każdej maszyny wirtualnej wykonuje następujące kroki.
+`FlushMessages` działa w fazie `Initialization` głównej pętli Unity i wykonuje po kolei następujące operacje dla każdej maszyny wirtualnej.
 
-1. Zmniejsza licznik wysłanych bajtów w tempie 8192 bajtów na sekundę.
-2. Czeka na kolejny termin wysyłki, który przypada po `1 / MetaPort.SystemTickRate` sekundy od poprzedniego.
-3. Czyści całą kolejkę, jeśli klient nie może wysyłać.
-4. Łączy kolejne wiadomości z tym samym trybem niezawodności i tymi samymi adresatami w jedną partię o rozmiarze do 8128 bajtów. Nagłówek partii zajmuje 11 bajtów, a każda wiadomość ma dodatkowe 4 bajty nagłówka.
-5. Wstrzymuje partię i kończy pracę w tym kroku, jeśli wysyłka podniosłaby licznik powyżej 32768 bajtów.
+1. Obniża stan licznika wysłanych bajtów o 8192 bajty na sekundę.
+2. Czeka, aż od poprzedniej wysyłki upłynie `1 / MetaPort.SystemTickRate` sekundy.
+3. Opróżnia całą kolejkę, jeśli klient nie może wysłać wiadomości.
+4. Łączy kolejne wiadomości o tych samych adresatach, jeśli wszystkie mają być dostarczone na tych samych zasadach (z gwarancją dostarczenia albo bez niej). Partia mieści do 8128 bajtów, w tym 11 bajtów nagłówka partii i po 4 bajty nagłówka na wiadomość.
+5. Odkłada wysyłkę partii i kończy obsługę kolejki w tym kroku sieciowym, jeśli po doliczeniu jej rozmiaru licznik przekroczyłby 32768 bajtów.
 
-Każda partia zawiera `NetworkId` maszyny wirtualnej i trafia na innych klientach wyłącznie do maszyn o tym samym identyfikatorze. Identyfikator to skrót nazwy głównego obiektu zawartości (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` w `Assembly-CSharp.dll`). Nazwy głównych obiektów światów i rekwizytów są takie same na wszystkich klientach, więc identyfikatory kopii się zgadzają.
+Każda partia zawiera `NetworkId` maszyny wirtualnej, dzięki któremu inni klienci kierują ją wyłącznie do maszyny o tym samym identyfikatorze. Identyfikator powstaje jako skrót nazwy obiektu głównego zawartości (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` w `Assembly-CSharp.dll`). W przypadku światów i propów nazwa tego obiektu jest identyczna na wszystkich klientach, więc ich kopie otrzymują ten sam identyfikator.
 
-W bieżącej kompilacji gry identyfikatory awatarów mogą się różnić. Za główny obiekt awatara służy obiekt gracza, pod którym awatar znajduje się w hierarchii. U innych graczy obiekt nosi nazwę odpowiadającą identyfikatorowi użytkownika awatara. Na jego własnym kliencie obiekt nazywa się `_PLAYERLOCAL`. Zanim awatar się załaduje, tag obiektu zmienia się już z `Player` na `LocalPlayer`, więc gra pomija gałąź kodu korzystającą z identyfikatora użytkownika. Lokalna kopia awatara ma przez to inny identyfikator niż wszystkie pozostałe. Inni klienci odrzucają wiadomości od tej kopii lub przekazują je skryptowi własnego awatara odbiorcy, jeśli taki skrypt istnieje. Wiadomości kierowane do lokalnej kopii także nie docierają. Kopie tego samego awatara u dwóch obserwujących graczy mają wspólny identyfikator i mogą się komunikować. Jeśli logika awatara wymaga komunikacji sieciowej, umieść ją w dołączonym rekwizycie, tak jak w przykładzie [Przełącznik akcesorium](/wasm/examples/avatar/accessory-toggle/).
+W bieżącym buildzie gry kopia avatara u gracza, który z niego korzysta, otrzymuje inny identyfikator niż wszystkie pozostałe kopie. Za obiekt główny avatara służy obiekt gracza, pod którym avatar znajduje się w hierarchii. Na klientach innych graczy obiekt ten nosi nazwę odpowiadającą identyfikatorowi użytkownika, a na kliencie gracza używającego avatara nazywa się `_PLAYERLOCAL`. Zanim gra wczyta avatar, tag obiektu zmienia się z `Player` na `LocalPlayer`, dlatego gra pomija gałąź kodu, która korzysta z identyfikatora użytkownika.
 
-## Odbieranie
+Wiadomość wysłana z lokalnej kopii nie dociera do pozostałych kopii tego avatara. Klient odbiorcy ją odrzuca albo przekazuje skryptowi avatara, którego używa sam odbiorca, jeśli taki skrypt istnieje. Wiadomości kierowane do lokalnej kopdocierają, ale kopie tego samego avatara na klientach dwóch innych graczy mają wspólny identyfikator i mogą się ze sobą komunikować. Jeśli logika avatara wymaga komunikacji sieciowej, umieść ją w dołączonym propie, jak w przykładzie [Przełącznik akcesorium](/wasm/examples/avatar/accessory-toggle/).
 
-Na kliencie odbiorcy gra odszukuje maszynę wirtualną po `NetworkId`, ustala, który obiekt `Player` odpowiada nadawcy, i dla każdej wiadomości raz wywołuje funkcję eksportowaną przez gościa `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`. Ta funkcja wyzwala zdarzenie `Networking.OnReceiveMessage` po stronie gościa.
+## Odbiór wiadomości [#receiving]
+
+Klient odbiorcy wyszukuje maszynę wirtualną na podstawie `NetworkId` i ustala, który obiekt typu `Player` reprezentuje nadawcę. Dla każdej wiadomości wywołuje raz eksportowaną przez moduł WASM funkcję `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)`. Funkcja ta wyzwala w module zdarzenie `Networking.OnReceiveMessage`.
 
 ```csharp
 void Start()
@@ -93,11 +95,11 @@ void Start()
 }
 ```
 
-Gra pomija wiadomości od gracza, którego klient odbiorcy jeszcze nie zna.
+Klient odbiorcy pomija wiadomości od graczy, których jeszcze nie rozpoznaje.
 
 ## Limity rozmiaru i wysyłania [#size-budget]
 
-Limity w `WasmNetworkManager` określają poniższe stałe.
+Wartości limitów określają stałe zdefiniowane w `WasmNetworkManager`.
 
 | Stała | Wartość | Znaczenie |
 | --- | --- | --- |
@@ -106,19 +108,19 @@ Limity w `WasmNetworkManager` określają poniższe stałe.
 | `MaxBytesQueued` | 262144 | Maksymalna pojemność kolejki na maszynę wirtualną |
 | `MaxBatchBytes` | 8128 | Maksymalny rozmiar partii. Dane pojedynczej wiadomości mogą mieć najwyżej 8113 bajtów |
 
-`WillMessageBeDropped(size)` zwraca prawdę, gdy kolejka by się przepełniła lub gdy zachodzi `size + 15 > 8128`. Aby uwzględnić chwilowe obciążenie, sprawdzaj `NetworkCloggedPercentage()` i ograniczaj wysyłanie, dopóki wynik jest wysoki. Wynik może przekroczyć 1.
+`WillMessageBeDropped(size)` zwraca prawdę, jeśli dodanie wiadomości przepełniłoby kolejkę lub jeśli `size + 15 > 8128`. Funkcja nie uwzględnia licznika wysłanych bajtów, od którego zależy chwiltopień wykorzystania tego limitu sprawdzaj przez `NetworkCloggedPercentage()` i ograniczaj wysyłanie, dopóki wynik jest wysoki. Wynik może przekroczyć 1, ponieważ funkcja nie ogranicza go do tej wartości.
 
-Częste wiadomości wysyłaj w niewielkim rozmiarze i w trybie zawodnym. Dane większe niż około 8 KB dziel na oznaczone fragmenty, które odbiorca poskłada. Pomijaj zbędne aktualizacje, gdy wynik `NetworkCloggedPercentage()` rośnie.
+Przy częstych aktualizacjach wysyłaj krótkie wiadomości bez gwarancji dostarczenia, a dane większe niż około 8 KB dziel na oznaczone fragmenty, aby odbiorca mógł je złożyć w całość. Gdy wynik `NetworkCloggedPercentage()` rośnie, pomijaj aktualizacje, które nie są konieczne.
 
-## Adresowanie
+## Adresowanie wiadomości [#addressing]
 
-Adresatem jest gracz o identyfikatorze sieciowym typu `short`, który otrzymasz z `Player.GetNetworkId()`. Listę graczy pobierzesz przez `Player.GetAllPlayers()` lub `Player.GetRemotePlayers()`. Pusta lista identyfikatorów lub wartość null oznacza wysyłkę do wszystkich pozostałych graczy w instancji. Jeśli chcesz, by nadawca też dostał własną wiadomość, przekaż `loopback: true`.
+Adresata wskazuje identyfikator sieciowy typu `short`, który zwraca `Player.GetNetworkId()`. Listę graczy zwraca `Player.GetAllPlayers()` lub `Player.GetRemotePlayers()`. Gdy lista identyfikatorów jest pusta lub ma wartość null, gra rozsyła wiadomość do wszystkich pozostałych graczy w instancji. Nadawca otrzymuje własną wiadomość tylko po przekazaniu `loopback: true`.
 
-## Kto może zmieniać wspólny stan [#authority-patterns]
+## Zarządzanie wspólnym stanem [#authority-patterns]
 
-W najprostszym podejściu tylko jeden wyznaczony gracz zapisuje wspólny stan, a pozostali go odczytują. W świecie naturalnym kandydatem jest właściciel instancji, ale `Networking.GetInstanceOwner()` w bieżącej kompilacji gry zwraca wartość zastępczą. Funkcja hosta w `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) zwraca surowy uchwyt `0`. Gość dostaje więc obiekt opakowujący `Player`, który nie wskazuje żadnego gracza, a porównanie `GetInstanceOwner() == LocalPlayer.PlayerObject` jest fałszywe na każdym kliencie. `OnInstanceOwnerChange` uruchamia się dopiero przy zmianie właściciela. Do tego momentu skrypt nie ma jak ustalić, kto nim jest.
+W najprostszym wariancie wspólny stan zapisuje jeden wyznaczony gracz, a pozostali mogą go tylko odczytać. W świecie tę rolę naturalnie przejąłby właściciel instancji, ale w bieżącym buildzie gry `Networking.GetInstanceOwner()` ma jedynie tymczasową implementację. Funkcja hosta w `WasmScripting.NetworkingBindings` (`Assembly-CSharp.dll`) zwraca bezpośrednio uchwyt `0`, więc obiekt opakowujący typu `Player`, który otrzymuje moduł WASM, nie wskazuje rzeczywistego gracza, a wyrażenie `GetInstanceOwner() == LocalPlayer.PlayerObject` ma wartość fałszywą na każdym kliencie. Zdarzenie `OnInstanceOwnerChange` występuje wyłącznie przy zmianie właściciela, więc do pierwszej zmiany skrypt nie otrzymuje informacji o tym, kto nim jest.
 
-Każdy klient może sam wyznaczyć tego samego gracza. `Player.GetAllPlayers()` zwraca innych graczy i gracza lokalnego. Identyfikatory sieciowe nadaje serwer, więc są takie same na wszystkich klientach. Wybierz gracza z najniższym identyfikatorem sieciowym, a każdy klient uzyska ten sam wynik bez wysyłania wiadomości.
+Każdy klient może samodzielnie wyznaczyć tego samego gracza do zarządzania stanem. `Player.GetAllPlayers()` zwraca gracza lokalnego i pozostałych graczy, a ponieważ identyfikatory sieciowe nadaje serwer, na każdym kliencie mają one te same wartości. Wystarczy więc, aby każdy klient wybrał gracza o najniższym identyfikatorze sieciowym. Wybór będzie wszędzie taki sam, bez wymiany wiadomości.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -143,17 +145,19 @@ public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
 public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
 ```
 
-Przed każdym lokalnym zapisem sprawdź `IsAuthority()`. Po stronie odbiorcy przyjmij stan tylko wtedy, gdy zachodzi `sender == GetAuthority()`. W `OnPlayerJoined` wyznaczony gracz wysyła bieżący stan nowemu graczowi. W `OnPlayerLeft` gracz opuszczający instancję może wciąż figurować w wyniku `GetAllPlayers()`, więc przekaż go jako `ignore`. Jeśli to on rozsyłał stan, gracz z następnym najniższym identyfikatorem od razu przejdzie sprawdzenie i roześle stan swojej kopii. Dzięki temu wszyscy zachowają wspólny stan. `GetAllPlayers()` zwraca graczy w różnej kolejności na różnych klientach. Przy ustalaniu ról, na przykład przydziału do drużyn czy kolejności tur, sortuj lub porównuj graczy według identyfikatora sieciowego. Pełne zastosowanie tego podejścia pokazują przykłady [Licznik sieciowy](examples/06-networked-counter.md), [Gra turowa](examples/world/turn-based.md) i [Sieciowe RPG](examples/world/networked-rpg.md).
+Zapisuj stan lokalnie tylko wtedy, gdy `IsAuthority()` zwraca prawdę, a przy odbiorze przyjmuj stan wyłącznie, gdy `sender == GetAuthority()`. W obsłudze `OnPlayerJoined` gracz zarządzający stanem wysyła aktualny stan osobie, która właśnie dołączyła. W `OnPlayerLeft` odchodzący gracz może jeszcze występować w wyniku `GetAllPlayers()`, więc przekaż go jako argument `ignore`. Jeśli zarządzał stanem, sprawdzenie od razu wskaże gracza o najniższym identyfikatorze spośród pozostałych.ześle stan ze swojej kopii, dzięki czemu wszyscy gracze nadal będą mieli ten sam stan.
 
-W rekwizycie zapis możesz powierzyć graczowi, który go przywołał. Sprawdź to przez `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, a po stronie odbiorcy porównaj nadawcę z wynikiem `Prop.GetCurrentProp().GetSpawner()`.
+`GetAllPlayers()` zwraca graczy w różnej kolejności na poszczególnych klientach, więc przy przydzielaniu ról, na przykład przy podziale na drużyny lub ustalaniu kolejności tur, zawsze sortuj lub porównuj graczy według identyfikatorów sieciowych. Pełny wzorzec stosują przykłady [Licznik sieciowy](examples/06-networked-counter.md), [Gra turowa](examples/world/turn-based.md) i [Sieciowe RPG](examples/world/networked-rpg.md).
 
-W drugim podejściu każdy gracz zapisuje tylko własny stan. To tanie rozwiązanie, ale wynik może zależeć od kolejności operacji, więc dodaj znacznik czasu lub numer sekwencyjny. Trzecie podejście polega na wysyłaniu poszczególnych akcji w trybie niezawodnym i wykonywaniu ich osobno na każdym kliencie.
+W przypadku propa nie trzeba wybierać gracza, bo jego naturalnym właścicielem jest gracz, który go przywołał. Ustal, czy to gracz lokalny, za pomocą `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, a przy odbiorze porównaj nadawcę z graczem zwróconym przez `Prop.GetCurrentProp().GetSpawner()`.
 
-Skrypty rekwizytów i awatarów działają na każdym kliencie, na którym wczytano zawartość. Jeśli wiadomości ma wysyłać tylko gracz, który przywołał rekwizyt, sprawdź w jego skrypcie `WasmUtils.GetOwnerContext()`. W awatarze ta metoda zwraca `None` w bieżącej kompilacji gry. Tam porównaj wynik `Avatar.GetCurrentAvatar().GetWearer()` z `LocalPlayer.PlayerObject`.
+W drugim wariancie każdy gracz zapisuje wyłącznie swój stan. Taki zapis ma niski koszt, ale wynik może zależeć od kolejności operacji, więc dodaj znacznik czasu lub numer sekwencyjny. W trzecim wariancie skrypty wysyłają poszczególne akcje z gwarancją dostarczenia, a każdy klient wykonuje je lokalnie.
 
-## Rekwizyty [#props]
+Niezależnie od wybranego wariantu skrypty propów i avatarów działają na każdym kliencie, który wczytał daną zawartość. Jeśli w propie wiadomości ma wysyłać wyłącznie gracz, który go przywołał, sprawdź w skrypcie `WasmUtils.GetOwnerContext()`. W skrypcie avatara ta metoda zwraca w bieżącym buildzie gry `None`, więc porównaj wynik `Avatar.GetCurrentAvatar().GetWearer()` z `LocalPlayer.PlayerObject`.
 
-W bieżącej kompilacji gry rekwizyty korzystają z tego samego mechanizmu komunikacji co światy. Maszyna wirtualna rekwizytu używa tego samego kodu `WasmScripting.WasmNetworkManager` i tych samych stałych co maszyna świata. Żaden import nie sprawdza dostępu, więc wysyłać może i kopia gracza, który przywołał rekwizyt, i kopie pozostałych graczy.
+## Komunikacja sieciowa propów [#props]
+
+W bieżącym buildzie gry komunikacja sieciowa propów przebiega tak samo jak w światach. Maszyny wirtualne korzystają z tego samego kodu `WasmScripting.WasmNetworkManager` i tych samych stałych. Ponieważ żaden z importów sieciowych nie sprawdza dostępu, wiadomości może wysyłać zarówno kopia propa na kliencie gracza, który go przywołał, jak i kopie na klientach pozostałych graczy.
 
 | Pytanie | Odpowiedź dla bieżącej kompilacji gry |
 | --- | --- |
@@ -163,9 +167,9 @@ W bieżącej kompilacji gry rekwizyty korzystają z tego samego mechanizmu komun
 | Przesuwanie rekwizytu | Gra synchronizuje rekwizyty osobnym mechanizmem, poza `WasmNetworkManager` i jego limitami. Nie wiadomo, czy obejmuje to główny obiekt przesuwany wyłącznie przez skrypt. Twórcy zgłaszają, że synchronizacja działa, jeśli na kliencie gracza, który przywołał rekwizyt, działa na nim też `CVRParameterStream`. Sprawdź to u siebie przed użyciem |
 | Odrzucanie bez błędu | `SendMessage` kończy się bez błędu, gdy klient nie może wysyłać, wiadomość przekracza 8113 bajtów, kolejka przekroczyłaby 262144 bajty albo lista zawiera wyłącznie twój identyfikator lub nieznane identyfikatory. Rozłączenie czyści kolejkę |
 
-Każda kopia może wysyłać wiadomości. Jeśli wiadomość ma ustalać wspólny stan, wysyłaj ją tylko po spełnieniu warunku `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Przy odbiorze porównaj nadawcę z wynikiem `Prop.GetCurrentProp().GetSpawner()`. Oba sprawdzenia pokazuje przykład [Rzut kością](examples/prop/dice-roller.md).
+Ponieważ każda kopia propa może wysyłać wiadomości, uzależnij wysłanie wiadomości ustalającej wspólny stan od warunku `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Przy odbiorze porównuj nadawcę z graczem zwróconym przez `Prop.GetCurrentProp().GetSpawner()`. Przykład [Rzut kością](examples/prop/dice-roller.md) wykorzystuje oba sprawdzenia.
 
-## Źródła
+## Źródła [#source]
 
 | Źródło | Zakres |
 | --- | --- |
@@ -174,6 +178,6 @@ Każda kopia może wysyłać wiadomości. Jeśli wiadomość ma ustalać wspóln
 | `SendType` | Tryby dostarczania |
 | `WasmScripting.Networking` | API gościa |
 
-## Zobacz też
+## Powiązane strony [#related]
 
-[BufferWriter i BufferReader](api/buffer-reader-writer.md) opisuje pakowanie danych wiadomości. Strona [Zdarzenia](events.md) opisuje `OnPlayerJoined` i `OnPlayerLeft`, które służą do przekazania odpowiedzialności za wspólny stan. Wszystkie limity zbiera strona [Limity](limits.md).
+Strona [BufferWriter i BufferReader](api/buffer-reader-writer.md) wyjaśnia, jak pakować dane wiadomości, a [Zdarzenia](events.md) omawiają `OnPlayerJoined` i `OnPlayerLeft`, które służą do przekazywania roli gracza zarządzającego wspólnym stanem. Zestawienie wszystkich limitów zawiera strona [Limity](limits.md).

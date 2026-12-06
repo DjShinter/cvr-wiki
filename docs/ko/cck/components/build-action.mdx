@@ -1,59 +1,59 @@
 ---
 title: "CCK Build Action"
-description: "CCK가 콘텐츠를 빌드할 때 오브젝트를 켜거나 끄고, 수정하거나 삭제하고, 프리팹을 인스턴스화하는 에디터 전용 컴포넌트입니다. 빌드 대상 플랫폼별로 설정할 수 있습니다."
+description: "CCK 빌드 중에 오브젝트의 활성 상태를 바꾸거나 오브젝트를 수정, 삭제, 생성하는 에디터 전용 컴포넌트입니다. 빌드 대상 플랫폼마다 적용할 작업을 따로 설정할 수 있습니다."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-`CCKBuildAction`은 CCK가 씬이나 프리팹을 빌드하는 동안 지정한 변경 작업을 실행합니다. 같은 프로젝트에서 Windows 빌드와 Android 빌드의 구성을 다르게 하려면 이 컴포넌트를 사용하세요. 업로드 전에는 컴포넌트 자체가 제거됩니다.
+`CCKBuildAction`은 CCK가 씬이나 프리팹을 빌드할 때 지정된 변경 작업을 순서대로 적용하므로, 같은 프로젝트에서 Windows용과 Android용 콘텐츠를 서로 다르게 구성해 배포할 수 있습니다. 컴포넌트 자체는 업로드 전에 제거됩니다.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="에디터 전용" variant="note" />
 
-**Add Component > ChilloutVR Editor > CCK Build Action**에서 추가하세요. 변경 사항은 모두 빌드용 복사본에 적용되므로 작업 중인 씬은 그대로 유지됩니다.
+컴포넌트는 **Add Component > ChilloutVR Editor > CCK Build Action**에서 추가합니다. 모든 변경 사항은 빌드용 복사본에만 적용되므로 편집 중인 씬에는 영향을 주지 않습니다.
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 기본값 | 설명 |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | 작업을 실행할 빌드 대상을 지정하는 플래그입니다. |
-| `buildActions` | `BuildAction[]` | 비어 있음 | 실행할 작업을 순서대로 담습니다. |
+| `platformType` | `PlatformType` | `Windows, Android` | 어느 빌드 대상에서 작업을 실행할지 정하는 플래그입니다. |
+| `buildActions` | `BuildAction[]` | 비어 있음 | 빌드 중에 적용할 작업을 실행 순서대로 나열합니다. |
 
-### PlatformType(플래그)
+### PlatformType 플래그 [#platformtype-flags]
 
 | 값 | 빌드 대상 |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-각 항목에는 `actionType`과 `targetObject`가 있습니다. 나머지 필드는 작업 유형에 따라 쓰이며, Inspector에는 선택한 유형에 해당하는 필드만 표시됩니다.
+모든 항목에는 `actionType`과 `targetObject`가 있으며, 나머지 필드는 선택한 작업 유형에 필요한 경우에만 Inspector에 표시됩니다.
 
 | 작업 유형 | 대상 | 사용하는 필드 | 동작 |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` 또는 `Behaviour` | `boolValue`(Enabled) | GameObject의 `SetActive`를 호출하거나 Behaviour의 `enabled`를 설정합니다. |
-| `SetPropertyValue` | 모든 오브젝트 | `propertyName`과 값 필드 하나 | 이름으로 쓰기 가능한 public 속성이나 public 필드를 찾아 값을 설정합니다. |
-| `DestroyObject` | 씬의 `GameObject` 또는 `Component` | 없음 | 대상을 삭제합니다. 씬 밖에 있는 에셋은 대상으로 지정할 수 없습니다. |
-| `InstantiateObject` | 프리팹 `GameObject` | 없음 | 프리팹을 인스턴스화한 뒤 새 인스턴스의 루트에서 빌드 작업을 실행합니다. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue`(Layer), `boolValue`(Include Children) | 레이어를 설정합니다. Include Children이 켜져 있으면 바로 아래 자식에도 적용합니다. |
+| `SetGameObjectOrBehaviourState` | `GameObject` 또는 `Behaviour` | `boolValue` (Enabled) | 대상이 GameObject이면 `SetActive`를 호출하고, Behaviour이면 `enabled`를 설정합니다. |
+| `SetPropertyValue` | 모든 오브젝트 | `propertyName`과 값 필드 하나 | 이름이 일치하는 공개 필드나 쓰기 가능한 공개 속성에 값을 씁니다. |
+| `DestroyObject` | 씬의 `GameObject` 또는 `Component` | 없음 | 지정한 대상을 삭제하며, 씬에 없는 에셋은 대상으로 받지 않습니다. |
+| `InstantiateObject` | 프리팹 `GameObject` | 없음 | 프리팹의 인스턴스를 생성한 뒤 그 루트에 지정된 빌드 작업을 실행합니다. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | 대상의 레이어를 설정하며, Include Children을 켜면 바로 아래 자식에도 같은 레이어를 적용합니다. |
 
-`SetPropertyValue`는 속성 타입에 맞는 필드에서 값을 읽습니다. 사용할 수 있는 필드는 `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value`, `colorValue`입니다. 그 밖의 타입은 지원하지 않으며 Inspector에 안내가 표시됩니다.
+`SetPropertyValue`는 속성의 타입에 따라 `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value`, `colorValue` 중 알맞은 필드에서 값을 읽습니다. 그 밖의 타입을 지정하면 Inspector에 지원하지 않는 타입이라는 안내가 표시됩니다.
 
-## 동작
+## 동작 [#behaviour]
 
-아바타, 소환 가능 오브젝트, 월드를 전처리할 때 콘텐츠에 있는 모든 `CCKBuildAction`을 확인합니다. 현재 빌드 대상이 `platformType`과 일치할 때만 작업을 실행합니다. Inspector에서 컴포넌트의 체크를 해제하면 실행을 건너뛰며, 비활성화된 동안에는 필드가 회색으로 표시됩니다.
+CCK는 아바타, 프롭, 월드를 전처리하면서 콘텐츠에 포함된 모든 `CCKBuildAction`을 확인하고, 현재 빌드 대상이 `platformType`에 포함되어 있을 때만 작업을 실행합니다. Inspector에서 컴포넌트의 체크를 해제하면 CCK가 해당 작업을 건너뛰며, 컴포넌트가 비활성화된 동안에는 필드가 회색으로 표시됩니다.
 
-`InstantiateObject` 작업은 여러 단계로 이어질 수 있습니다. 중첩 깊이가 10에 이르면 오류가 발생하고 실행이 멈춥니다. 실행 대상은 생성된 인스턴스의 루트에 있는 작업으로 한정됩니다.
+`InstantiateObject` 작업은 여러 단계로 이어질 수 있지만, 중첩 깊이가 10에 이르면 오류가 발생해 실행이 멈춥니다. 새 인스턴스에서는 루트에 지정된 작업만 실행하므로 자식 오브젝트의 작업은 건너뜁니다.
 
-예외가 발생하면 로그에 기록하고 해당 컴포넌트에 남은 작업을 중단합니다.
+작업 중 예외가 발생하면 CCK는 예외를 로그에 남기고 해당 컴포넌트의 나머지 작업을 중단합니다.
 
-이 컴포넌트는 CCK의 에디터 전용 마커 인터페이스(`ICCKEditorOnly`)를 구현하므로 빌드 과정에서 업로드 전에 제거됩니다.
+CCK는 에디터 전용임을 나타내는 인터페이스인 `ICCKEditorOnly`를 구현한 이 컴포넌트를 빌드 과정에서 제거한 뒤 콘텐츠를 업로드합니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Description](cvr-description)을 참고하세요.
+관련 컴포넌트는 [CVR Description](cvr-description)에서 확인할 수 있습니다.
 
-## 소스
+## 소스 [#source]
 
-`CCK.CE.Runtime.BuildActions.CCKBuildAction`은 `Assembly-CSharp.dll`에, `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor`는 `Assembly-CSharp-Editor.dll`에 있습니다.
+컴포넌트 `CCK.CE.Runtime.BuildActions.CCKBuildAction`은 `Assembly-CSharp.dll`에, 빌드 프로세서 `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor`는 `Assembly-CSharp-Editor.dll`에 있습니다.

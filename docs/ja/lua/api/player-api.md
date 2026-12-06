@@ -1,14 +1,14 @@
 ---
 title: "PlayerAPI"
-description: "グローバル変数 PlayerAPI と Player オブジェクトを使って、プレイヤー一覧や Animator のコアパラメーター、位置を取得し、ローカルプレイヤーの移動、テレポート、IK を制御する方法です。"
+description: "グローバル変数 PlayerAPI と Player オブジェクトでプレイヤー一覧、Animator のコアパラメーター、位置を取得し、ローカルプレイヤーの移動、テレポート、IK を制御する方法です。"
 tags: [lua, api, player]
 source: "ABI_RC.API.Player (Assembly-CSharp.dll)"
 sourceHash: "29735b42b2a8"
 ---
 
-`PlayerAPI` では、インスタンス内のプレイヤー一覧を [Player](#player) オブジェクトとして取得できます。どのプレイヤーからも識別情報、Animator のコアパラメーター、位置を取得できます。ローカルプレイヤーでは、移動、テレポート、飛行、アバターの切り替え、IK のウェイトも制御できます。その多くは、スクリプトのオーナーやプレイヤー自身の移動設定によって利用可否が決まります。参加時と退出時のコールバックについては、[プレイヤーのイベント](./events#player-events)を参照してください。
+`PlayerAPI` でインスタンス内のプレイヤー一覧を取得でき、各 [Player](#player) オブジェクトからは識別情報や Animator のコアパラメーター、位置を調べられます。ローカルプレイヤーに対しては、移動やテレポート、飛行、アバターの切り替え、IK のウェイトの調整も可能ですが、これらの操作の多くはスクリプトのオーナーとローカルプレイヤーの移動設定によって制限されます。プレイヤーの参加や退出に応じて処理を実行するには、[プレイヤーのイベント](./events#player-events)にあるコールバックを使います。
 
-## 静的関数
+## 静的関数 [#static-functions]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -17,7 +17,7 @@ sourceHash: "29735b42b2a8"
 | `GetClosestPlayer(Vector3 position) : Player` | `position` に最も近いプレイヤーです。ローカルとリモートの両方が対象です。 |
 | `IsFriendsWith(string userId) : bool` | ローカルプレイヤーが指定したユーザーとフレンドかどうかです。 |
 
-## 静的プロパティ
+## 静的プロパティ [#static-properties]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -26,11 +26,11 @@ sourceHash: "29735b42b2a8"
 | `RemotePlayers : List<Player>` | すべてのリモートプレイヤーです。 |
 | `PlayerCount : int` | ローカルプレイヤーを含むプレイヤー数です。 |
 
-## Player
+## Player [#player]
 
-`Player` はローカルプレイヤーまたはリモートプレイヤーを表します。この節のメンバーはどちらにも使えます。プレイヤーへの参照を保持している場合は、使う前に `IsValid(player)` で確認してください。プレイヤーが退出すると、その参照は無効になります。
+`Player` はローカルプレイヤーとリモートプレイヤーのどちらも表せます。この節のメンバーは両方に共通です。プレイヤーが退出すると保持していた参照は無効になるため、以前に取得した参照を使う前に `IsValid(player)` で有効かどうかを確認します。
 
-### プロパティ
+### プロパティ [#properties]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -43,9 +43,9 @@ sourceHash: "29735b42b2a8"
 | `Core` | プレイヤーの[コアパラメーター](#core-parameters)です。 |
 | `IsNameplateActive : bool` | このプレイヤーのネームプレートが表示されるかどうかです。ローカルまたはリモートのネームプレート設定に従います。 |
 
-### コアパラメーター
+### コアパラメーター [#core-parameters]
 
-`Player.Core` から、アバターの Animator のコアパラメーターを読み取れます。アバターを動かすためにゲームが設定する値なので、プレイヤーの生の入力とは異なる場合があります。各値がどのように決まるかは、[Animator パラメーター](/avatars/animator-parameters/)を参照してください。
+`Player.Core` では、アバターの Animator のコアパラメーターを読み取り専用で参照できます。ゲームがアバターを動かすために設定する値なので、プレイヤーの入力そのものとは一致しない場合があります。各パラメーターの値が決まる仕組みは、[Animator パラメーター](/avatars/animator-parameters/)で説明しています。
 
 | 名前 | 説明 |
 | --- | --- |
@@ -69,13 +69,13 @@ sourceHash: "29735b42b2a8"
 | `Core.VisemeLoudness : float` | ビジームの音量です。範囲は `0.0` から `1.0` です。 |
 | `Core.DistanceTo : float` | ローカルプレイヤーまでの距離です。単位はメートルで、ローカルプレイヤー自身では常に `0.0` です。 |
 
-:::note[Coming in public-nightly]
-ビルド 27075534（2026-12-02）以降、`Core.GestureLeftIdx` と `Core.GestureRightIdx` は、アバターのコントローラーに同名のパラメーターがなくても、ハンドジェスチャーを丸めた値に更新されます。以前は、同名のパラメーターがある場合にだけ更新されていました。リモートプレイヤーの `Core.CancelEmote` は通常、エモートを再生しながら移動している間だけ `true` になり、それ以外では `false` です。ただし、ゲームが次の通常更新まで `true` にすることもあります。たとえば、アバターが再表示されたときや、戦闘での死亡アニメーションの前後です。
+:::note[public-nightly での変更予定]
+ビルド 27075534（2026-12-02）以降は、アバターのコントローラーに同名のパラメーターがあるかどうかにかかわらず、`Core.GestureLeftIdx` と `Core.GestureRightIdx` にハンドジェスチャーを丸めた値が反映されます。以前は、同名のパラメーターがあるときに限って更新されていました。リモートプレイヤーの `Core.CancelEmote` は通常、エモートの再生中にプレイヤーが移動している間だけ `true` になり、それ以外では `false` です。ただし、アバターが再び表示されたときや戦闘時の死亡アニメーションの前後には、ゲームが次の通常更新まで強制的に `true` にすることがあります。
 :::
 
-#### ハンドジェスチャーの値
+#### ハンドジェスチャーの値 [#gesture-values]
 
-これらの値は、CCK の列挙型 `ABI.CCK.Scripts.CVRCommon.GestureIndex`（`Assembly-CSharp.dll`）に対応します。
+値の割り当ては、CCK の列挙型 `ABI.CCK.Scripts.CVRCommon.GestureIndex`（`Assembly-CSharp.dll`）と同じです。
 
 | 値 | ハンドジェスチャー |
 | --- | --- |
@@ -88,9 +88,9 @@ sourceHash: "29735b42b2a8"
 | `5` | ピースサイン |
 | `6` | ロックサイン |
 
-入力デバイスごとにこれらの値がどのように決まるかは、[ハンドジェスチャー](/avatars/hand-gestures/)を参照してください。
+入力デバイスの操作がどの値に対応するかは、[ハンドジェスチャー](/avatars/hand-gestures/)でデバイスごとに確認できます。
 
-#### ビジームの値
+#### ビジームの値 [#viseme-values]
 
 | インデックス | ビジーム | インデックス | ビジーム | インデックス | ビジーム |
 | --- | --- | --- | --- | --- | --- |
@@ -100,7 +100,7 @@ sourceHash: "29735b42b2a8"
 | `3` | TH | `8` | nn | `13` | O |
 | `4` | DD | `9` | RR | `14` | U |
 
-### 位置と向き
+### 位置と向き [#position-and-orientation]
 
 | 名前 | 説明 |
 |------------------------------|------------------------------------------------|
@@ -108,7 +108,7 @@ sourceHash: "29735b42b2a8"
 | `GetRotation() : Quaternion` | ワールド座標系でのプレイヤーの現在の回転です。 |
 | `GetForward(): Vector3` | プレイヤーの前方を指す方向ベクトルです。 |
 
-### 視点と音声の発信点
+### 視点と音声の発信点 [#view-and-voice-points]
 
 | 名前 | 説明 |
 |----------------------------------------|-------------------------------------------|
@@ -117,41 +117,41 @@ sourceHash: "29735b42b2a8"
 | `GetVoicePointPosition() : Vector3` | ワールド座標系での音声の発信点の位置です。 |
 | `GetVoicePointRotation() : Quaternion` | ワールド座標系での音声の発信点の回転です。 |
 
-### 重力
+### 重力 [#gravity]
 
 | 名前 | 説明 |
 |-----------------------------------|------------------------------------------------|
 | `GetGravity() : Vector3` | 現在プレイヤーにかかっている重力のベクトルです。 |
 | `GetGravityDirection() : Vector3` | プレイヤーにかかっている重力の方向です。 |
 
-### プロフィール画像
+### プロフィール画像 [#profile-picture]
 
-画像は先にダウンロードする必要があります。`RequestProfileImage` に戻り値はなく、リクエストが完了すると指定した関数が呼ばれます。一連の流れは、[プレイヤーのプロフィール画像とアバター画像のサンプル](../examples/player-profile-picture)を参照してください。
+画像を取得するにはダウンロードが必要なため、`RequestProfileImage` は値を返さず、リクエストが完了した時点で指定のコールバックを呼び出します。リクエストから画像を受け取るまでの流れは、[プレイヤーのプロフィール画像とアバター画像のサンプル](../examples/player-profile-picture)で確認できます。
 
 | 名前 | 説明 |
 | --- | --- |
 | `RequestProfileImage(function callback, bool castToTexture = false) : void` | プレイヤーのプロフィール画像をリクエストします。第 2 引数に `true` を渡すと `Texture`、既定では `Texture2D` を受け取れます。`Material.SetTexture` に渡すときは、この指定が必要です。 |
 | `callback(texture, userId)` | テクスチャとプレイヤーのユーザー ID を受け取ります。ダウンロードに失敗した場合、テクスチャの引数は `nil` です。 |
 
-### ネームプレート
+### ネームプレート [#nameplate]
 
 | 名前 | 説明 |
 | --- | --- |
 | `GetNameplatePosition() : Vector3` | プレイヤーの頭上にあるネームプレートのワールド座標です。 |
 
-## ローカルプレイヤー
+## ローカルプレイヤー [#local-player]
 
-以下のメンバーが機能するのはローカルプレイヤーに対してだけです。リモートプレイヤーに使うと、ゲッターは `nil` を返し、メソッドは何も実行しません。
+この節のメンバーはローカルプレイヤー専用です。リモートプレイヤーに対して使った場合、ゲッターは `nil` を返し、メソッドは何も処理しません。
 
-### 呼び出し条件
+### 呼び出し条件 [#who-can-call-what]
 
-[実行コンテキストのルール](./context-and-permissions)に加え、次の 2 つの条件があります。
+[実行コンテキストのルール](./context-and-permissions)に加え、メソッドの種類に応じて次の 2 つの制限が適用されます。
 
-オーナー限定のメソッド（`Respawn`、`SetFlight`、`SetImmobilized`、`SwitchAvatar`、`SetBodyControl*`）は、スクリプトのオーナーがローカルの場合に使えます。対象は、すべてのワールドスクリプト、アバターを装着した本人が実行するスクリプト（`IsWornByMe`）、スポーンしたプレイヤー本人が実行するプロップのスクリプト（`IsSpawnedByMe`）です。ほかのスクリプトから呼ぶと、アクセスエラーになります。
+オーナー限定のメソッド（`Respawn`、`SetFlight`、`SetImmobilized`、`SwitchAvatar`、`SetBodyControl*`）を呼び出せるのは、スクリプトのオーナーがローカルの場合に限ります。すべてのワールドスクリプトに加え、ローカルプレイヤーが装着しているアバターのスクリプト（`IsWornByMe`）と、ローカルプレイヤーがスポーンしたプロップのスクリプト（`IsSpawnedByMe`）がこの条件を満たします。対象外のスクリプトから呼び出すと、アクセスエラーが発生します。
 
-移動用メソッド（`SetPosition`、`SetRotation`、`SetControllerVelocity`、`AddForce`、`LaunchCharacter`、`ResetAllForces`、`PauseGroundConstraint`、`TeleportPlayerTo`）はどのスクリプトからでも呼び出せます。ゲームが移動を反映するのは、プレイヤーの「ユーザー入力なしでの移動」の設定で、そのスクリプトの出所が許可されている場合だけです。ワールドスクリプトと、ワールドがスポーンしたプロップは常に許可されます。アバターやプロップのスクリプトは設定に従います。既定では、ローカルプレイヤーまたはフレンドが装着したアバターや、スポーンしたプロップが許可されます。さらに、アバターやプロップから `AddForce`、`LaunchCharacter`、`ResetAllForces`、`PauseGroundConstraint`、および `TeleportPlayerTo` の大半のオーバーロードが機能するのは、ワールドが飛行を許可している場合だけです。アバターから移動用メソッドを呼んでも動かないときは、まずこの 2 つの設定を確認してください。
+移動用メソッド（`SetPosition`、`SetRotation`、`SetControllerVelocity`、`AddForce`、`LaunchCharacter`、`ResetAllForces`、`PauseGroundConstraint`、`TeleportPlayerTo`）はどのスクリプトからでも呼び出せます。ただし、ゲームが呼び出しを反映するのは、ユーザー入力を伴わない移動について、プレイヤーの設定で呼び出し元のコンテンツが許可されている場合に限ります。ワールドスクリプトとワールドがスポーンしたプロップは常に許可されます。アバターやプロップのスクリプトはプレイヤーの設定に従い、既定ではローカルプレイヤーかフレンドが装着したアバターと、ローカルプレイヤーかフレンドがスポーンしたプロップからの操作が許可されます。さらに、アバターやプロップから `AddForce`、`LaunchCharacter`、`ResetAllForces`、`PauseGroundConstraint` や、大半の `TeleportPlayerTo` オーバーロードを呼び出した場合、ワールドが飛行を許可しているときに限り機能します。アバタースクリプトから移動用メソッドを呼び出しても効果がない場合は、まずプレイヤーの移動設定とワールドの飛行設定を確認します。
 
-### プロパティ
+### プロパティ [#properties-1]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -163,7 +163,7 @@ sourceHash: "29735b42b2a8"
 | `IsFlyingWithNoClip : bool` | プレイヤーが衝突判定を無視して飛行しているかどうかです。 |
 | `IsFlightAllowed : bool` | 現在のワールドで飛行が許可されているかどうかです。 |
 
-### メソッド
+### メソッド [#methods]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -172,7 +172,7 @@ sourceHash: "29735b42b2a8"
 | `GetPlaySpaceOffset() : Vector3` | プレイスペースの中心からプレイヤーの位置までのローカル座標系でのオフセットです。 |
 | `GetControllerVelocity() : Vector3` | プレイヤーコントローラーの現在の速度です。 |
 
-### 移動
+### 移動 [#movement]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -187,7 +187,7 @@ sourceHash: "29735b42b2a8"
 | `SetPosition(Vector3 worldPosition) : void` | プレイヤーを指定位置へ移動します。補間、接地処理、速度の維持は行いません。細かく制御するには、[テレポート](#teleportation)を使ってください。 |
 | `SetRotation(Quaternion worldRotation) : void` | 同じ方式でプレイヤーを回転させます。 |
 
-### テレポート
+### テレポート [#teleportation]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -196,15 +196,15 @@ sourceHash: "29735b42b2a8"
 | `TeleportPlayerTo(Vector3 targetPos, Quaternion targetRot, bool interpolate, bool updateGround, bool preserveVelocity = false)` | 指定位置にテレポートし、指定した向きに回転します。このオーバーロードはワールドで飛行が許可されているかを確認しません。 |
 | `TeleportPlayerTo(Transform targetTransform, bool interpolate, bool updateGround, bool preserveVelocity = false)` | 指定した Transform の位置と向きにテレポートします。 |
 
-### アバターの管理
+### アバターの管理 [#avatar-management]
 
 | 名前 | 説明 |
 | --- | --- |
 | `SwitchAvatar(string avatarId) : bool` | ローカルプレイヤーのアバターを読み込みます。アバター切り替えに共通の 3 秒間のクールダウン中は `false` を返します。オーナー限定です。 |
 
-### IK の制御
+### IK の制御 [#ik-control]
 
-#### プロパティ
+#### プロパティ [#properties-2]
 
 | 名前 | 説明 |
 | --- | --- |
@@ -213,9 +213,9 @@ sourceHash: "29735b42b2a8"
 | `IKRightWristToPalmAxis : Vector3` | 右手のボーンのローカル軸で、手首から手のひらに向かう方向です。 |
 | `IKRightPalmToThumbAxis : Vector3` | 右手のボーンのローカル軸で、手のひらから親指に向かう方向です。 |
 
-#### メソッド
+#### メソッド [#methods-1]
 
-ウェイトはすべて `0.0` から `1.0` の範囲です。以下のメソッドはすべてオーナー限定です。
+どのウェイトも範囲は `0.0` から `1.0` で、以下のメソッドはいずれもオーナーに限って呼び出せます。
 
 | 名前 | 説明 |
 | --- | --- |

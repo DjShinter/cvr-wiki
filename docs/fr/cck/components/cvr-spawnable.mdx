@@ -1,17 +1,17 @@
 ---
 title: "CVR Spawnable"
-description: "Composant racine d’un prop qui définit sa hauteur d’apparition, ses droits d’interaction, ses valeurs synchronisées et les Transform enfants à synchroniser."
+description: "Composant placé à la racine d’un prop pour régler sa hauteur d’apparition, les droits d’interaction et la synchronisation de ses valeurs et de ses Transform enfants."
 source: "ABI.CCK.Components.CVRSpawnable (Assembly-CSharp.dll)"
 sourceHash: "60014696e11b"
 ---
 
-Chaque prop porte un CVR Spawnable à sa racine. Ce composant définit la hauteur d’apparition du prop et qui peut interagir avec lui. Il contient aussi les valeurs flottantes et les Transform enfants à synchroniser sur le réseau.
+À la racine de chaque prop, le composant CVR Spawnable définit à quelle hauteur le prop apparaît et qui peut interagir avec lui. Il contient également les valeurs à virgule flottante et les références aux Transform enfants que le jeu synchronise sur le réseau.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-La mention ci-dessus concerne les composants `CVRSpawnable` supplémentaires. À la racine d’un prop, le composant sert de descripteur de contenu et le jeu le conserve toujours. Le filtre de contenu autorise les composants supplémentaires dans les mondes (pour les props intégrés au monde) et les retire partout ailleurs. Ajouter le composant ajoute aussi un [CVR Asset Info](cvr-asset-info) de type `Spawnable` si le GameObject n’en possède pas déjà un.
+La mention « Autorisé pour les mondes » s’applique aux composants `CVRSpawnable` supplémentaires. Le composant à la racine d’un prop sert de descripteur de contenu, ce qui lui vaut d’être toujours conservé. Le filtre de contenu autorise les composants supplémentaires dans les mondes pour les props qui y sont intégrés et les retire partout ailleurs. Lors de l’ajout du composant, le CCK ajoute également un composant [CVR Asset Info](cvr-asset-info) de type `Spawnable` si le GameObject n’en possède pas déjà un.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -23,15 +23,15 @@ La mention ci-dessus concerne les composants `CVRSpawnable` supplémentaires. À
 | `spawnableType` | `SpawnableType` | `StandaloneSpawnable` | Champ masqué. `StandaloneSpawnable` (`0`) ou `WorldSpawnable` (`1`) pour un prop intégré à un monde. |
 | `preGeneratedInstanceId` | `string` | vide | Champ masqué. Identifiant d’instance fixe utilisé par les props intégrés à un monde. |
 
-## Budget de synchronisation
+## Budget de synchronisation [#sync-budget]
 
-L’Inspector du CCK autorise au total 40 valeurs synchronisées (`CVRCommon.SPAWNABLE_BIT_LIMIT`). Une valeur synchronisée coûte 1 et chaque axe d’une synchronisation secondaire coûte `precision / 4`, soit 1 pour `Full`, 0,5 pour `Half` et 0,25 pour `Quarter`. Le coût total des synchronisations secondaires est arrondi à l’entier supérieur et les boutons d’ajout disparaissent dès que le total général dépasse 39. Vous pouvez donc synchroniser davantage d’axes dans le même budget en réduisant leur précision.
+Dans la fenêtre Inspector du CCK, la limite de 40 valeurs synchronisées (`CVRCommon.SPAWNABLE_BIT_LIMIT`) tient compte aussi des axes synchronisés. Chaque valeur compte pour 1, et chaque axe pris en compte dans une synchronisation secondaire pour `precision / 4`, soit 1 en précision `Full`, 0,5 en précision `Half` et 0,25 en précision `Quarter`. Le coût des synchronisations secondaires est arrondi à l’entier supérieur après addition, et les boutons d’ajout disparaissent dès que le total général dépasse 39. Une précision moindre permet donc de synchroniser davantage d’axes dans le même budget.
 
-Le jeu refuse les listes qui contiennent plus de 160 valeurs synchronisées ou plus de 160 synchronisations secondaires. Si l’une des listes dépasse ce seuil, le jeu ignore toutes les entrées de cette liste. Il ignore aussi les synchronisations secondaires dont la précision est invalide.
+En jeu, chacune des deux listes, valeurs synchronisées et synchronisations secondaires, est limitée à 160 entrées. Dès qu’une liste dépasse cette limite, le jeu l’écarte en entier. Il ne prend pas non plus en compte les synchronisations secondaires dont la précision est invalide.
 
-## Valeurs synchronisées
+## Valeurs synchronisées [#sync-values]
 
-Chaque entrée de `syncValues` est un `CVRSpawnableValue`.
+La liste `syncValues` contient des entrées de type `CVRSpawnableValue`.
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ Chaque entrée de `syncValues` est un `CVRSpawnableValue`.
 | `animator` | `Animator` | | Animator qui reçoit la valeur. |
 | `animatorParameterName` | `string` | | Paramètre dans lequel écrire la valeur. Un champ vide ou la valeur `-none-` désactive l’écriture. Le jeu détecte le type du paramètre (Float, Int, Bool ou Trigger) dans `Start`. |
 
-`updatedBy` accepte les sources suivantes.
+Le tableau suivant répertorie les sources possibles pour `updatedBy`.
 
 | Groupe | Valeurs |
 | --- | --- |
@@ -52,11 +52,11 @@ Chaque entrée de `syncValues` est un `CVRSpawnableValue`.
 | Commandes du joueur qui a fait apparaître le prop | `SpawnerLeftGrip` (16), `SpawnerRightGrip` (17), `SpawnerLeftTrigger` (18), `SpawnerRightTrigger` (19) |
 | Commandes du joueur qui tient le prop | `OwnerLeftGrip` (20), `OwnerRightGrip` (21), `OwnerLeftTrigger` (22), `OwnerRightTrigger` (23), `OwnerCurrentGrip` (24), `OwnerCurrentTrigger` (25), `OwnerOppositeGrip` (26), `OwnerOppositeTrigger` (27) |
 
-Seul le client du joueur qui a fait apparaître le prop évalue les sources de temps et les sources `Spawner*`. Les sources `Owner*` nécessitent un [CVR Pickup Object](cvr-pickup-object) à la racine du prop. Votre client les évalue tant que personne d’autre ne tient le prop. Quand vous le lâchez, les valeurs `OwnerCurrentGrip` qui utilisent `Override` repassent à `0`.
+Les sources de temps et les sources `Spawner*` sont évaluées uniquement par le client du joueur qui a fait apparaître le prop. Pour les sources `Owner*`, le prop doit porter un composant [CVR Pickup Object](cvr-pickup-object) à sa racine. Le client local évalue ces sources tant qu’aucun autre joueur ne tient le prop. Lorsque le joueur local le lâche, les valeurs alimentées par `OwnerCurrentGrip` et mises à jour en mode `Override` reviennent à `0`.
 
-## Synchronisations secondaires
+## Synchronisations secondaires [#sub-syncs]
 
-Chaque entrée de `subSyncs` est un `CVRSpawnableSubSync`.
+La liste `subSyncs` contient des entrées de type `CVRSpawnableSubSync`.
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -65,13 +65,13 @@ Chaque entrée de `subSyncs` est un `CVRSpawnableSubSync`.
 | `precision` | `SyncPrecision` | `Full` | `Quarter` (1 octet), `Half` (2 octets) ou `Full` (4 octets) par axe. |
 | `syncBoundary` | `float` | `0.5` | Avec `Half` et `Quarter`, les positions locales sont bornées par cette valeur et son opposé. |
 
-Quand vous sélectionnez le prop, le gizmo dessine les limites de chaque synchronisation secondaire à précision réduite sous la forme d’un cube autour du parent. Le cube est bleu tant que le Transform se trouve à l’intérieur, puis devient rouge s’il en sort.
+Lorsque le prop est sélectionné, le gizmo matérialise les limites de chaque synchronisation secondaire à précision réduite par un cube autour du parent. Le cube est bleu tant que le Transform reste dans ces limites et devient rouge lorsqu’il en sort.
 
-## Fonctionnement en jeu
+## Fonctionnement en jeu [#runtime-behaviour]
 
-Dans `Start`, le jeu ajoute un [CVR Shared Physics Controller](cvr-shared-physics-controller) s’il est absent, puis enregistre le prop. Il ramène ensuite chaque valeur synchronisée à `startValue`, cherche un objet saisissable à la racine et des fixations dans les enfants, puis applique l’état réseau initial.
+Dans `Start`, le jeu ajoute un composant [CVR Shared Physics Controller](cvr-shared-physics-controller) si nécessaire, puis enregistre le prop. Avant d’appliquer l’état initial synchronisé sur le réseau, il réinitialise les valeurs synchronisées à leur valeur `startValue` et recherche un objet saisissable à la racine ainsi que des fixations dans les GameObjects enfants.
 
-En jeu, le composant expose aussi `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` et `ContentType` (toujours `Spawnable`), ainsi que les méthodes suivantes.
+En jeu, le composant donne également accès à `ownerId`, `guid`, `instanceId`, `customData`, `SpawnedByMe`, `SpawnedByFriend` et `ContentType`, dont la valeur est toujours `Spawnable`. Il expose aussi les méthodes du tableau suivant.
 
 | Méthode | Description |
 | --- | --- |
@@ -84,10 +84,10 @@ En jeu, le composant expose aussi `ownerId`, `guid`, `instanceId`, `customData`,
 | `Delete()` | Demande le retrait du prop. |
 | `AnimEventDestroyProp`, `AnimEventDestroyThis` | Événements d’animation qui retirent le prop. |
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) et [Spawnable Pickup Marker](spawnable-pickup-marker).
+Pour compléter la configuration d’un prop, consultez les pages [CVR Asset Info](cvr-asset-info), [CVR Spawnable Trigger](cvr-spawnable-trigger), [CVR Pickup Object](cvr-pickup-object) et [Spawnable Pickup Marker](spawnable-pickup-marker).
 
-## Source
+## Source [#source]
 
-Le code se trouve dans `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` et `ABI.CCK.Components.CVRSpawnableSubSync` dans `Assembly-CSharp.dll`. L’Inspector est dans `ABI.CCK.Components.CCK_CVRSpawnableEditor` dans `Assembly-CSharp-Editor.dll`.
+Les types `ABI.CCK.Components.CVRSpawnable`, `ABI.CCK.Components.CVRSpawnableValue` et `ABI.CCK.Components.CVRSpawnableSubSync` se trouvent dans `Assembly-CSharp.dll`. La fenêtre Inspector s’appuie sur `ABI.CCK.Components.CCK_CVRSpawnableEditor` dans `Assembly-CSharp-Editor.dll`.

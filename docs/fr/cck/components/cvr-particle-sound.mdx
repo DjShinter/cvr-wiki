@@ -1,17 +1,17 @@
 ---
 title: "CVR Particle Sound"
-description: "Joue un clip audio choisi au hasard à la position d’une particule lorsqu’elle apparaît ou disparaît."
+description: "À l’apparition ou à la disparition d’une particule, joue un clip audio choisi au hasard à l’endroit où elle se trouve."
 source: "ABI.CCK.Components.CVRParticleSound (Assembly-CSharp.dll)"
 sourceHash: "616a68c44156"
 ---
 
-CVR Particle Sound surveille un Particle System et joue un [Audio Clip](https://docs.unity3d.com/ScriptReference/AudioClip.html) choisi au hasard à la position de chaque particule qui apparaît ou disparaît. Utilisez-le pour faire venir le son des particules elles-mêmes, par exemple des étincelles ou des impacts.
+Le composant CVR Particle Sound surveille un composant Particle System pour jouer un [clip audio](https://docs.unity3d.com/ScriptReference/AudioClip.html) choisi au hasard à l’endroit où chaque particule apparaît ou disparaît. Utilisez-le pour que le son d’une étincelle ou d’un impact provienne de la particule elle-même, indépendamment de la position de l’objet émetteur.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-Le composant appartient à la catégorie de contenu filtrable `Audio`. Si le filtre de contenu d’un joueur retire l’audio, ce joueur ne l’entend pas.
+Comme le composant relève de la catégorie filtrable `Audio`, ses sons sont inaudibles pour les joueurs dont le filtre de contenu retire l’audio.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -27,16 +27,16 @@ Le composant appartient à la catégorie de contenu filtrable `Audio`. Si le fil
 | `minDieAudioPitch` | `float` | `1` | Borne inférieure du tirage aléatoire de la hauteur des sons de disparition. |
 | `maxDieAudioPitch` | `float` | `1` | Borne supérieure du tirage aléatoire de la hauteur des sons de disparition. |
 
-La classe du jeu contient aussi le booléen `simulateSpeedOfSound`, qui retarde la lecture en fonction de la distance. Comme le CCK ne le sérialise pas, il reste à `false` dans tout contenu que vous envoyez.
+La classe du jeu comprend aussi le booléen `simulateSpeedOfSound`, qui permet de retarder la lecture en fonction de la distance. Le CCK ne le sérialisant pas, sa valeur reste à `false` dans le contenu envoyé.
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Dans `Start`, le jeu choisit le routage audio. Sous un [CVR Avatar](cvr-avatar), il utilise `Avatar`. Sous un [CVR Spawnable](cvr-spawnable), il utilise `Spawnable`, qui a la priorité si les deux composants sont présents. Dans les autres cas, il utilise `World`. Ce choix détermine la catégorie de volume et les filtres audio appliqués. Le composant se détruit ensuite si `particleSystem` n’est pas renseigné ou si le système de particules utilise le repère de simulation `Custom` sans Transform associé.
+Dans `Start`, le jeu choisit le routage qui détermine la catégorie de volume et les filtres audio à appliquer. Il sélectionne `Avatar` si le composant se trouve sous un composant [CVR Avatar](cvr-avatar), ou `Spawnable` s’il se trouve sous un composant [CVR Spawnable](cvr-spawnable). Si les deux sont présents, ce dernier routage est prioritaire. En leur absence, le jeu utilise `World`. Une fois le routage choisi, le composant se détruit si `particleSystem` n’est pas renseigné ou si la simulation utilise le repère `Custom` sans Transform associé.
 
-À chaque `Update`, le composant compare les particules présentes à celles de l’image précédente à partir de leur graine aléatoire. Le gestionnaire des sons ponctuels du jeu joue un son d’apparition pour chaque nouvelle particule et un son de disparition pour chaque particule manquante, avec une hauteur tirée au hasard entre les bornes minimale et maximale. En repère `Local` ou `Custom`, le son est rattaché au Transform de simulation et suit les particules. En repère `World`, il est joué à une position fixe dans le monde.
+À chaque `Update`, le composant compare les graines aléatoires des particules à celles de l’image précédente pour repérer les apparitions et les disparitions. Pour chacune d’elles, le gestionnaire de sons ponctuels joue le son correspondant à une hauteur choisie au hasard entre les deux bornes configurées. Si la simulation se déroule dans le repère `Local` ou `Custom`, le son est rattaché au Transform de simulation pour suivre les particules. Dans le repère `World`, il reste à une position fixe.
 
-Vous pouvez écouter les sons en mode Play, car la méthode `Update` du CCK utilise `AudioSource.PlayClipAtPoint` dans l’éditeur. La hauteur et les sources audio de référence prennent effet uniquement en jeu. Le son peut donc différer entre l’aperçu et le contenu envoyé.
+L’écoute en Play Mode est possible grâce à la méthode `Update` du CCK, qui appelle `AudioSource.PlayClipAtPoint` dans l’éditeur. Comme les réglages de hauteur et les sources audio de référence ne s’appliquent qu’en jeu, le rendu sonore de l’aperçu peut différer de celui du contenu envoyé.
 
-## Voir aussi
+## Composants associés [#related]
 
-Le composant est `ABI.CCK.Components.CVRParticleSound` dans `Assembly-CSharp.dll`. Pour d’autres façons de piloter le son depuis votre contenu, consultez [CVR Audio Driver](cvr-audio-driver) et [CVR Audio Material Parser](cvr-audio-material-parser).
+Le type du composant est `ABI.CCK.Components.CVRParticleSound` dans `Assembly-CSharp.dll`. Les composants [CVR Audio Driver](cvr-audio-driver) et [CVR Audio Material Parser](cvr-audio-material-parser) offrent d’autres façons de piloter le son depuis le contenu.

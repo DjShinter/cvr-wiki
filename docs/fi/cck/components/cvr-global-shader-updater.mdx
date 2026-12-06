@@ -1,16 +1,16 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Asettaa globaaleja varjostinominaisuuksia, joita kaikki maailmasi varjostimet voivat lukea. Ominaisuuksiin kuuluu neljä vektoria ja yksi renderöintitekstuuri."
+description: "Asettaa neljä globaalia vektoria ja yhden globaalin renderöintitekstuurin, jotka ovat maailman kaikkien varjostimien luettavissa."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 sourceHash: "47c12b68a13a"
 ---
 
-CVR Global Shader Updater tarjoaa varjostimille neljä animoitavaa globaalia `Vector4`-arvoa (nimillä `CVR_CCK_Global_1` alkaen ja `_4` päättyen) ja halutessasi yhden globaalin renderöintitekstuurin valitsemallasi nimellä. Kaikki varjostimet voivat lukea näitä arvoja.
+CVR Global Shader Updater tarjoaa varjostimille neljä animoitavaa globaalia `Vector4`-arvoa (`CVR_CCK_Global_1`:stä `_4`:ään) sekä valinnaisen globaalin renderöintitekstuurin, jolle voi antaa nimen. Ominaisuudet ovat kaikkien maailman varjostimien luettavissa.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |--------------------|-----------------|----------------|-------------|
@@ -23,34 +23,34 @@ CVR Global Shader Updater tarjoaa varjostimille neljä animoitavaa globaalia `Ve
 | `renderTexture` | `RenderTexture` | ei asetettu | Julkaistava tekstuuri. |
 | `propertyName` | `string` | tyhjä | Globaalin tekstuurin nimi, jolla varjostimet lukevat tekstuuria. Jätä tyhjäksi, jos et käytä tekstuuria. |
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Vektorit kirjoitetaan vain `OnDidApplyAnimationProperties`-metodista, joten ohjaa niitä animaatiolla tai skriptillä, joka käynnistää animaatiopäivityksen. Kukin vektori kirjoitetaan vain, jos se on muuttunut edellisen kirjoituksen jälkeen.
+Komponentti yrittää kirjoittaa vektoriarvot vain `OnDidApplyAnimationProperties`-metodissa ja silloinkin vain, jos kyseinen arvo on muuttunut edellisen kirjoituksen jälkeen. Ohjaa vektoreita siksi animaatiolla tai skriptillä, joka käynnistää animaatiopäivityksen.
 
-Pelin tekstuurien hallinta huolehtii tekstuurista. Komponentti rekisteröityy siihen `Start`-metodissa ja poistuu rekisteristä, kun se tuhotaan. Joka ruudulla hallinta sitoo tekstuurin `renderTexture` globaaliksi tekstuuriksi jokaiselle aktiiviselle päivittäjälle, jolla `updateTexture` on päällä ja nimi on kelvollinen. Jos usea päivittäjä käyttää samaa nimeä, ensimmäisen tekstuuri jää voimaan kyseisellä ruudulla. Komponentin tuhoaminen jättää viimeksi sidotun globaalin tekstuurin voimaan, kunnes jokin kirjoittaa sen tilalle toisen.
+Komponentti rekisteröityy pelin tekstuurien hallintaan `Start`-metodissa ja poistuu rekisteristä, kun se tuhotaan. Hallinta sitoo joka ruudulla globaaliksi tekstuuriksi kentässä `renderTexture` olevan tekstuurin, jos komponentti on aktiivinen, `updateTexture` on käytössä ja nimi on kelvollinen. Jos usealla komponentilla on sama nimi, hallinta valitsee joka ruudulla ensimmäisen tekstuurin. Komponentin tuhoutuminen ei enää poista globaalia tekstuuria, joten viimeksi sidottu tekstuuri säilyy, kunnes jokin muu kirjoittaa sen tilalle toisen.
 
 ## Sallitut globaalit nimet [#allowed-global-names]
 
-Peli tarkistaa globaalien varjostinominaisuuksien kirjoitukset ja hyväksyy vain nimet, jotka on ensin rekisteröity tarkistusta varten. Sallitut nimet riippuvat haarasta. Haara public hyväksyy kaikki nimet, jotka eivät ole tyhjiä, joten voit antaa tekstuurille haluamasi nimen kentässä `propertyName`. Haarat public-scripting ja public-nightly hyväksyvät vain alla luetellut etuliitteet. Jos nimi alkaa muulla tavalla, kirjoitus hylätään ja lokiin tulee varoitus `[ShaderGlobals] Rejected set`.
+Peli hyväksyy globaalien varjostinominaisuuksien kirjoitukset vain, jos nimi on rekisteröity tarkistusta varten. Rekisteröinnin ehdot riippuvat pelin haarasta. Pelin public-haarassa riittää, että kentän `propertyName` arvo ei ole tyhjä. Haaroissa public-scripting ja public-nightly nimen on alettava jollakin alla luetelluista etuliitteistä, tai peli hylkää kirjoituksen ja kirjaa lokiin varoituksen `[ShaderGlobals] Rejected set`.
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Käytä tekstuurille esimerkiksi nimeä `_CVR_CCK_MyTexture`, joka toimii kaikissa haaroissa.
+Anna tekstuurille esimerkiksi nimi `_CVR_CCK_MyTexture`, joka kelpaa kaikissa haaroissa.
 
-:::caution[The vector globals are never written]
-Komponentti hakee neljä globaalia vektoriaan suoraan Unitystä (nimillä `CVR_CCK_Global_1` alkaen ja `_4` päättyen). Koska se ohittaa nimien rekisteröinnin, tarkistus hylkää kaikki vektorien kirjoitukset nykyisissä haaroissa nimestä riippumatta. Jos varjostimesi lukee näitä vektoreita, niiden arvot pysyvät siksi pelissä samoina. Globaali tekstuuri rekisteröidään, joten sen kirjoittaminen toimii.
+:::caution[Miksi globaalien vektorien arvot eivät muutu pelissä?]
+Komponentti hakee neljä globaalia vektoriaan (nimet `CVR_CCK_Global_1`:stä `_4`:ään) suoraan Unitystä rekisteröimättä nimiä tarkistukseen. Siksi tarkistus hylkää jokaisen kirjoituksen nykyisissä haaroissa nimestä riippumatta, ja varjostimen lukemat vektoriarvot pysyvät pelissä ennallaan. Komponentti rekisteröi globaalin tekstuurin nimen asianmukaisesti, joten sama rajoitus ei koske tekstuuria.
 :::
 
-## Lua
+## Lua [#lua]
 
-Lua pääsee käsiksi vektoreihin ja kenttiin rajapintaluokan (`ScriptedCVRGlobalShaderUpdater`) kautta. Skripti voi kirjoittaa vain omaan sisältöönsä.
+Lua-skripti pääsee vektoreihin ja kenttiin kääreluokan (`ScriptedCVRGlobalShaderUpdater`) kautta, ja se voi kirjoittaa arvoja vain omaan sisältöönsä.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) ja [CVR Material Driver](cvr-material-driver).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` ja `ABI_RC.Core.CVRShaderGlobals` tiedostossa `Assembly-CSharp.dll`.
+Luokat `ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` ja `ABI_RC.Core.CVRShaderGlobals` ovat tiedostossa `Assembly-CSharp.dll`.

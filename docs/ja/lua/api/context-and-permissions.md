@@ -1,18 +1,22 @@
 ---
 title: "実行コンテキストと権限"
-description: "BaseScriptedWrapper は、プロパティの読み取りや書き込み、メソッドの呼び出しのたびに、実行環境、コンテンツ種別、オーナー、スコープの 4 つの軸でアクセスを制御します。"
+description: "BaseScriptedWrapper がプロパティの読み書きやメソッドの呼び出しを、実行環境、コンテンツ種別、オーナー、スコープの 4 つの軸で判定する仕組みです。"
 tags: [lua, permissions, security]
 source: "ABI.Scripting.CVRSTL.Common.BaseScriptedWrapper (Assembly-CSharp.dll)"
 sourceHash: "b6ec2b0481d4"
 ---
 
-自動生成された Lua ラッパーのメソッドは、ラップしたオブジェクトにアクセスする前に `CheckIfCanAccess{Property,Method,Constructor}` を実行します。このチェックでは、呼び出しに必要なマスクと現在の `CVRLuaContext` の値とのビット単位の AND を、4 つの軸それぞれで取ります。実行環境は仮想マシン（VM）がクライアントとサーバーのどちらで動作しているか、コンテンツ種別はスクリプトがアバター、プロップ、ワールド、イベントの許可リストのどれに属しているかを表します。オーナーはローカルユーザーがアバターを装着した本人またはプロップをスポーンした本人かどうか、スコープはラップされたオブジェクトがスクリプト自身のコンテンツ、外部コンテンツ、エンジン内部のどれに属しているかを表します。いずれかの軸で演算結果が 0 になると、ラッパーは `ScriptRuntimeException` を投げます。どの軸でアクセスが拒否されたかは、エラーメッセージで確認できます。
+自動生成された Lua ラッパーの各メソッドは、対象のオブジェクトにアクセスする前に `CheckIfCanAccess{Property,Method,Constructor}` を呼び出します。アクセスの可否は、呼び出しに必要なアクセスマスクと現在の `CVRLuaContext` の値について、4 つの軸それぞれでビット単位の論理積を取って判定します。
 
-## 4 つの軸
+実行環境は仮想マシン（VM）がクライアントとサーバーのどちらで動いているかを示し、コンテンツ種別はスクリプトが属するアバター、プロップ、ワールド、またはイベントの許可リストを区別します。オーナーの判定では、ローカルプレイヤーがそのアバターを使用しているか、またはそのプロップをスポーンしたかを確認します。スコープでは、アクセス先のオブジェクトがスクリプトの属するコンテンツ、外部コンテンツ、エンジン内部のどこにあるかを区別します。
 
-4 つとも `[Flags]` 列挙型なので、1 回のチェックで複数の値を許可できます。
+いずれかの軸で論理積が 0 になると、ラッパーは `ScriptRuntimeException` をスローし、アクセスを拒否した軸をエラーメッセージに示します。
 
-### 実行環境：VM が動作する場所
+## アクセスチェックの 4 つの軸 [#the-four-axes]
+
+各軸は `[Flags]` 列挙型で定義されているため、1 回のチェックで複数の値を許可できます。
+
+### 実行環境と VM の動作場所 [#environment-where-is-the-vm-running]
 
 ```csharp
 [Flags]
@@ -24,7 +28,7 @@ public enum CVRLuaEnvironmentContext {
 }
 ```
 
-これに対応する実行環境フラグの列挙型もあります。こちらは、スクリプトが実際にどこで動いているかにかかわらず、どの環境のイベントを購読できるかを制御します。
+これに対応する実行環境フラグの列挙型は、実際の実行場所とは別に、スクリプトがどの環境のイベントを購読できるかを定めます。
 
 ```csharp
 [Flags]
@@ -35,9 +39,9 @@ public enum CVRLuaEnvironmentFlags {
 }
 ```
 
-現在のゲームビルドでは、すべての `CVRLuaContextPolicy` が `allowOnClient: true, allowOnServer: false` なので、スクリプトはクライアントでのみ動作します。実行環境にサーバーの値が用意されているため、将来サーバー専用の Lua 処理を追加する場合も、ラッパーを再配布せずに済みます。
+現在のゲームビルドでは、どの `CVRLuaContextPolicy` も `allowOnClient: true, allowOnServer: false` に設定されているため、スクリプトが動くのはクライアントだけです。実行環境にあらかじめサーバーの値を設けておくことで、将来サーバー専用の Lua 処理を追加しても、ラッパーを再配布する必要がありません。
 
-### コンテンツ種別：スクリプトが属するコンテンツ
+### スクリプトのコンテンツ種別 [#object-what-kind-of-content-hosts-the-script]
 
 ```csharp
 [Flags]
@@ -52,7 +56,7 @@ public enum CVRLuaObjectContext {
 }
 ```
 
-`LuaScriptFactory.ForLuaBehaviour` が `CVRLuaContext` を組み立てる際にルートのコンテンツを調べ、コンテンツ種別を一度だけ設定します。
+`LuaScriptFactory.ForLuaBehaviour` は `CVRLuaContext` を作成するときにルートのコンテンツを調べ、種別を次のように一度だけ設定します。
 
 | ルートのコンテンツ | `objContext` |
 | --- | --- |
@@ -60,9 +64,9 @@ public enum CVRLuaObjectContext {
 | `CVRSpawnable` | `PROP` |
 | ワールドのシーン | `WORLD` |
 
-エンジンは、予約されたイベントの呼び出し経路に入っている間だけ `EVENT_WHITELIST` を設定します。通常のラッパーメソッドは `ALL_BUT_EVENTS` をマスクに使うため、この値は除外されます。
+エンジンが `EVENT_WHITELIST` を設定するのは、イベント専用の経路でスクリプトを呼び出している間だけです。通常のラッパーメソッドが使う `ALL_BUT_EVENTS` のマスクには、この値が含まれません。
 
-### オーナー：ローカルユーザーがコンテンツを操作する立場か
+### ローカルプレイヤーとコンテンツのオーナー [#owner-does-the-local-user-control-the-content]
 
 ```csharp
 [Flags]
@@ -80,7 +84,7 @@ public enum CVRLuaOwnerContext {
 | プロップ | ローカルプレイヤーがそのプロップをスポーンした場合に限り `LOCAL` です。`IsSpawnedByMe` に対応します。 |
 | ワールド | ワールドスクリプトの実行を判断するのはローカルプレイヤーだけなので、実際には常に `LOCAL` です。 |
 
-### スコープ：呼び出しがアクセスするオブジェクト
+### アクセス先オブジェクトのスコープ [#scope-what-object-is-the-call-touching]
 
 ```csharp
 [Flags]
@@ -95,7 +99,7 @@ public enum CVRLuaScopeContext {
 }
 ```
 
-ホストがオブジェクトを Lua に渡すときに、ラッパーにスコープを設定します。Lua ラッパーは `IScriptedWrapper` を実装し、`ScopeContext` を保持します。
+ホストはオブジェクトを Lua に渡すときに、そのラッパーにスコープを設定します。Lua ラッパーは `IScriptedWrapper` を実装しており、設定された値を `ScopeContext` に保持します。
 
 | スコープ | 意味 |
 | --- | --- |
@@ -105,9 +109,9 @@ public enum CVRLuaScopeContext {
 | `NONE` | オブジェクトはシーン内のオブジェクトではなく、プレハブアセットの一部です。プレハブをバインドできるのはワールドスクリプトだけです。 |
 | `NOT_AVAILABLE` | 固有のスコープを持たないシングルトン形式の API ラッパー（`PlayerAPI`、`InstancesAPI` など）に使う特別な値です。下のコードのとおり、ラッパーが `NOT_AVAILABLE` を持つ場合はスコープのチェックをスキップします。 |
 
-## `CheckIfCanAccess` によるアクセスチェック
+## `CheckIfCanAccess` によるアクセスチェック [#the-checkifcanaccess-gate]
 
-自動生成されたラッパーは、基底クラスにある 3 つのヘルパーのいずれかを呼び出します。
+自動生成されたラッパーは、呼び出しの種類に応じて基底クラスの 3 つのヘルパーメソッドを使い分けます。
 
 ```csharp
 protected void CheckIfCanAccessMethod(
@@ -129,13 +133,13 @@ protected void CheckIfCanAccessMethod(
 }
 ```
 
-ほかの 2 つのメソッド、`CheckIfCanAccessProperty` と `CheckIfCanAccessConstructor` も同じように動作します。プロパティ用のメソッドだけは `isSet` フラグも受け取り、エラーメッセージで `get` と `set` を区別します。
+`CheckIfCanAccessProperty` と `CheckIfCanAccessConstructor` も同じ仕組みでアクセスを判定します。唯一の違いは、プロパティ用のメソッドが `isSet` フラグも受け取り、エラーメッセージに `get` と `set` のどちらを表示するかを決める点です。
 
-`ScopeContext` が `NOT_AVAILABLE` の場合はスコープを比較せずに先へ進むため、`PlayerAPI` や `InstancesAPI` などのシングルトン API ラッパーはスコープにかかわらず呼び出せます。
+`ScopeContext` が `NOT_AVAILABLE` ならスコープのチェックを省略するため、`PlayerAPI` や `InstancesAPI` などのシングルトン API ラッパーは、スコープに左右されずに呼び出せます。
 
-## 実行コンテキストとポリシー
+## 実行コンテキストとポリシー [#context--policy]
 
-VM ごとの状態は `CVRLuaContext` に保持されます。
+各 VM は、実行コンテキストの状態を `CVRLuaContext` に保持します。
 
 ```csharp
 public class CVRLuaContext {
@@ -154,7 +158,7 @@ public class CVRLuaContext {
 }
 ```
 
-`Policy` には `CVRLuaContextPolicy.AVATAR`、`...PROP`、`...WORLD` のいずれかが割り当てられます。
+`Policy` はコンテンツ種別に応じて `CVRLuaContextPolicy.AVATAR`、`...PROP`、`...WORLD` のいずれかを返します。
 
 ```csharp
 public class CVRLuaContextPolicy {
@@ -170,7 +174,7 @@ public class CVRLuaContextPolicy {
 }
 ```
 
-現在、3 つのポリシーの設定はすべて同じで、クライアントでのみ実行できます。列挙値とポリシーの対応は `CVRLuaContextTypeExtensions` に定義されています。
+現在は 3 つのポリシーがいずれも同じ設定で、クライアントでの実行だけを許可します。コンテンツ種別の列挙値をどのポリシーに対応付けるかは、`CVRLuaContextTypeExtensions` が定めています。
 
 ```csharp
 public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => ctxType switch {
@@ -181,13 +185,13 @@ public static CVRLuaContextPolicy toPolicy(this CVRLuaObjectContext ctxType) => 
 };
 ```
 
-ポリシーが定義されているのは 3 種類のコンテンツだけなので、`EVENT_WHITELIST` を渡すと、この分岐では例外になります。
+ポリシーがあるのは 3 種類のコンテンツだけなので、`EVENT_WHITELIST` を渡すと、この分岐で例外が発生します。
 
-## アクセスチェックの例
+## アクセスチェックの例 [#worked-examples]
 
-以下の例はいずれも、ゲームの `Camera` ラッパー（`_LUAINSTANCE_ScriptedCamera`）にある処理です。
+ゲームの `Camera` をラップする `_LUAINSTANCE_ScriptedCamera` を例に、読み取りと書き込みでアクセスチェックがどう変わるかを示します。
 
-### プロパティの読み取り：`Camera.allowHDR`（get）
+### `Camera.allowHDR` プロパティの読み取り（get） [#read-a-property-cameraallowhdr-get]
 
 ```csharp
 public bool allowHDR {
@@ -202,9 +206,9 @@ public bool allowHDR {
 }
 ```
 
-VM やオーナーを問わず、すべてのコンテンツ種別で読み取れます。ただし、イベントの許可リスト経由のコールバック中は除きます。スコープの既定値は `ANY` なので、シーンの階層をたどって見つけた外部コンテンツのカメラでも、`allowHDR` を読み取れます。
+イベントの許可リスト経由でコールバックが実行されている間を除き、VM の実行環境やコンテンツ種別、オーナーを問わず読み取れます。スコープの既定値は `ANY` のため、シーンの階層をたどって取得した外部コンテンツのカメラからも `allowHDR` を読み取れます。
 
-### プロパティの書き込み：`Camera.allowHDR`（set）
+### `Camera.allowHDR` プロパティへの書き込み（set） [#write-a-property-cameraallowhdr-set]
 
 ```csharp
 set {
@@ -218,11 +222,11 @@ set {
 }
 ```
 
-最初の 3 つの軸は読み取りと同じで、スコープだけが `SELF` に限られます。カメラの HDR フラグはどのカメラでも読み取れますが、変更できるのは自分のコンテンツのルート内にあるカメラだけです。
+書き込み時の最初の 3 つの軸は読み取り時と共通で、スコープは `SELF` に限られます。そのため、HDR フラグはどのカメラからでも読み取れますが、その値を書き換えられるのはスクリプトと同じコンテンツのルート内にあるカメラだけです。
 
-どのスコープでも読み取れて、書き込みは `SELF` に限られるというパターンは、`UnityEngine` モジュール全体で使われています。
+読み取りはスコープを問わず許可し、書き込みは `SELF` に限定するこの方式は、`UnityEngine` モジュール全体で使われています。
 
-### RenderTexture のハンドルの取得：`Camera.activeTexture`
+### `Camera.activeTexture` による RenderTexture ハンドルの取得 [#read-a-rendertexture-handle-cameraactivetexture]
 
 ```csharp
 public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
@@ -238,9 +242,9 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 }
 ```
 
-読み取りにもスコープの制限があるプロパティがあります。`activeTexture` の読み取りでは実体を参照できるハンドルが返るため、ラッパーはアクセスを `SELF` に制限します。新しい `_LUAINSTANCE_ScriptedRenderTexture` は `Context` からスコープを引き継ぎます。
+プロパティによっては、読み取りにもスコープの制限がかかります。たとえば `activeTexture` を読み取ると RenderTexture の実体を参照できるハンドルが返るため、ラッパーはアクセスを `SELF` に限定します。ここで作成される `_LUAINSTANCE_ScriptedRenderTexture` は、`Context` からスコープを引き継ぎます。
 
-## 実行コンテキストごとのスクリプトの制限
+## 実行コンテキスト別のアクセス制限 [#how-a-script-is-narrowed-in-each-context]
 
 | スクリプトの取り付け先 | `objContext` | 通常の `ownerContext` | 補足 |
 | --- | --- | --- | --- |
@@ -250,13 +254,13 @@ public _LUAINSTANCE_ScriptedRenderTexture activeTexture {
 | ほかのプレイヤーがスポーンしたプロップ | `PROP` | `OTHER` | 読み取りはできます。スクリプトでプロップの状態に書き込もうとすると、オーナーのチェックで拒否されます。 |
 | ワールドのルート | `WORLD` | `LOCAL` | ローカルプレイヤーにとっては常に `LOCAL` で、この 5 つの中でアクセスできる範囲が最も広くなります。 |
 
-ホストは VM を作成する際にこれらの値をすべて `CVRLuaContext` に渡し、そのあとは変更しません。アバターを切り替えると VM 自体が再起動します。
+ホストは VM の作成時にこれらの値をすべて `CVRLuaContext` に渡し、その後は値を変更しません。アバターを切り替えた場合は、VM 自体が再起動します。
 
-## チェックに失敗したとき
+## アクセスチェック失敗時の動作 [#failure-mode]
 
-`ScriptRuntimeException` は MoonSharp の例外で、C# ラッパーが投げると Lua には実行時エラーとして届きます。ChilloutVR のスクリプトにはエラー処理用の関数（`pcall`、`xpcall`、`error`）が提供されないので、この例外を捕捉することはできません。呼び出す前に `IsWornByMe`、`IsSpawnedByMe`、`RunningIn*` などで実行コンテキストを確認してください。エラーはスクリプトのスタックとともにログに記録されます。
+C# ラッパーが MoonSharp の例外である `ScriptRuntimeException` をスローすると、Lua では実行時エラーになります。ChilloutVR のスクリプトではエラー処理用の関数（`pcall`、`xpcall`、`error`）を使えず、この例外を捕捉できないため、`IsWornByMe`、`IsSpawnedByMe`、`RunningIn*` などで実行コンテキストを確かめてから呼び出します。エラーが発生すると、スクリプトのスタックとともにログに記録されます。
 
-メッセージには、次のようにチェックに失敗した軸が表示されます。
+どの軸でアクセスを拒否されたかは、次のようにエラーメッセージに表示されます。
 
 ```text
 Access to property allowHDR (set) denied in a AVATAR object context.
@@ -265,11 +269,11 @@ Access to property activeTexture (get) denied in a EXTERNAL_CONTENT scope contex
 Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environment context.
 ```
 
-例外を投げる直前に `Debug.Log(Context)` が実行されるため、実行コンテキストの値一式もプレイヤーログに記録されます。
+ラッパーは例外をスローする直前に `Debug.Log(Context)` を実行するため、そのときの実行コンテキストの値もすべてプレイヤーログで確認できます。
 
-## よくあるアクセス制限
+## よくあるアクセス制限 [#rules-of-thumb]
 
-バインディングの約 95％ は次のパターンに当てはまります。個別のラッパーでは、さらに厳しい制限がかかることもあります。
+バインディングの約 95% は次のいずれかに当てはまりますが、ラッパーによっては制限がさらに厳しくなります。
 
 | 呼び出しの種類 | 一般的な実行環境 × コンテンツ種別 × オーナー × スコープ |
 | --- | --- |
@@ -280,9 +284,9 @@ Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environm
 | ワールド専用のコンストラクター（例：`UnityEngine.NewMesh()`） | `(ANY, WORLD, ANY, SELF)`。ワールドスクリプトからのみ呼び出せます。 |
 | シングルトン API（`PlayerAPI`、`InstancesAPI`、`AvatarAPI`、`SpawnableAPI`、`WorldAPI`、`DebugAPI`） | スコープは `NOT_AVAILABLE` なので、スコープのチェックは省略されます。メンバーの大半は `CLIENT` 専用です。 |
 
-読み取りは幅広く許可し、書き込みは制限するという考え方は、WASM のサンドボックスと共通です。アバターからワールドにレイキャストしたり、リモートプレイヤーの位置を取得したり、スポーン可能なアイテムを列挙したりと、シーン全体を読み取れます。外部コンテンツへの書き込みはできません。
+WASM のサンドボックスと同じく、読み取りは幅広く許可し、書き込みは制限する設計です。たとえば、アバターからワールドにレイキャストを行う、リモートプレイヤーの位置を取得する、スポーン可能なアイテムを列挙するといったシーン全体の読み取りは可能ですが、外部コンテンツには書き込めません。
 
-ラッパーの呼び出しで `ScriptRuntimeException` が発生したら、メッセージにある軸を次の表で確認してください。
+ラッパーを呼び出して `ScriptRuntimeException` が発生した場合は、メッセージに示された軸をもとに、次の表で原因と対処方法を確認します。
 
 | メッセージに表示される軸 | 意味と対処方法 |
 | --- | --- |
@@ -291,10 +295,10 @@ Access to constructor (static) UnityEngine.Texture2D denied in a SERVER environm
 | `owner context` | ローカルプレイヤーはこのコンテンツのオーナーではありません。`if IsWornByMe then ...` や `if IsSpawnedByMe then ...` などで確認し、条件を満たす場合だけ呼び出してください。 |
 | `scope context` | 自分のコンテンツのルート外にあるものにアクセスしています。`BoundObjects`、子の Transform、CCK エディターなどを使ってルート内の参照に切り替えるか、読み取り専用の API を使ってください。 |
 
-## ソース
+## 実装の参照先 [#source]
 
-このモデルは、ゲームの `CVRLuaContext`、`CVRLuaContextPolicy`、`CVRLuaContextTypeExtensions` と、列挙型 `CVRLuaEnvironmentContext`、`CVRLuaEnvironmentFlags`、`CVRLuaObjectContext`、`CVRLuaOwnerContext`、`CVRLuaScopeContext` で定義されています。チェック自体は `BaseScriptedWrapper`（`CheckIfCanAccessConstructor`、`CheckIfCanAccessMethod`、`CheckIfCanAccessProperty`）で行います。
+この権限モデルを定義するのは、ゲームの `CVRLuaContext`、`CVRLuaContextPolicy`、`CVRLuaContextTypeExtensions` と、列挙型の `CVRLuaEnvironmentContext`、`CVRLuaEnvironmentFlags`、`CVRLuaObjectContext`、`CVRLuaOwnerContext`、`CVRLuaScopeContext` です。実際のアクセスチェックは `BaseScriptedWrapper` の `CheckIfCanAccessConstructor`、`CheckIfCanAccessMethod`、`CheckIfCanAccessProperty` が担当します。
 
-## 関連ページ
+## 関連ページ [#related]
 
-[バインディング一覧](./bindings)には、ラップされたすべての型がモジュール別に載っています。[セキュリティ](../security)には、スクリプトを書くときの指針が載っています。WASM ランタイムでも同じモデルを使いますが、実行環境の区別がないため 3 軸です。詳しくは WASM の[権限](/wasm/permissions)を参照してください。
+[バインディング一覧](./bindings)ではラップされたすべての型をモジュール別に確認でき、[セキュリティ](../security)ではスクリプト作成時の指針を確認できます。WASM ランタイムでは、同じモデルから実行環境の区別を省いた 3 軸でアクセスを判定します。その仕組みは WASM の[権限](/wasm/permissions)で確認できます。

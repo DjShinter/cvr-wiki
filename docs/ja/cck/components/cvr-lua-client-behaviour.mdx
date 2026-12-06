@@ -1,22 +1,22 @@
 ---
 title: "CVR Lua Client Behaviour"
-description: "プロップ、アバター、ワールドに Lua スクリプトを割り当て、クライアント側で実行します。Unity のライフサイクルや入力、CVR API のイベントを受け取れます。"
+description: "プロップ、アバター、ワールドに割り当てた Lua スクリプトをクライアント側で実行し、Unity のライフサイクルや入力、CVR API のイベントをスクリプトに渡します。"
 tags: [cck, components, lua, scripting]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "d3df66cb1742"
 ---
 
-CVR Lua Client Behaviour は、アバター、プロップ、ワールドに割り当てた Lua スクリプトのアセットをクライアント側で実行します。ゲームは、スクリプトに定義された `Start`、`Update`、`OnPlayerJoined` などの Unity や ChilloutVR のイベント関数を呼び出します。
+アバター、プロップ、ワールドに CVR Lua Client Behaviour を追加すると、割り当てた Lua スクリプトのアセットをクライアント側で実行できます。Unity や ChilloutVR でイベントが発生すると、ゲームは `Start`、`Update`、`OnPlayerJoined` など、対応する関数がスクリプトに定義されている場合にその関数を呼び出します。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-コンポーネントメニューでは **ChilloutVR/CVR Lua ClientBehaviour** と表示されます。`CVRBaseLuaBehaviour` を継承し、`IStateMachineCallbackReceiver` を実装しているため、Animator のステートマシンからのコールバックもスクリプトに届きます。
+コンポーネントメニューの **ChilloutVR/CVR Lua ClientBehaviour** から追加します。このコンポーネントは `CVRBaseLuaBehaviour` を継承しており、`IStateMachineCallbackReceiver` を実装しているため、Animator のステートマシンからのコールバックもスクリプトに渡ります。
 
 :::note
-このページでは、コンポーネントのフィールドと、スクリプトで実装できるイベントを扱います。スクリプトの書き方は、[Lua の解説](/lua)の [Hello World](/lua/hello-world) から読み進めてください。
+このページでは、コンポーネントのフィールドと、スクリプトで実装できるイベント関数を説明します。スクリプトの書き方は、[Lua の解説](/lua)にある [Hello World](/lua/hello-world) から確認できます。
 :::
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |----------------|-----------------|---------|-------------|
@@ -24,16 +24,16 @@ CVR Lua Client Behaviour は、アバター、プロップ、ワールドに割�
 | `localOnly` | `bool` | `true` | 基底クラスで宣言されています。アニメーションのキーは設定できません。有効にすると、アバターでは着用者、プロップではスポーンしたプレイヤーのクライアントでのみスクリプトが実行されます。現時点ではワールドでこの設定は無視されます。 |
 | `boundObjects` | `BoundObject[]` | 空 | 基底クラスで宣言されています。スクリプトの起動時に渡される名前とオブジェクトの組です。 |
 
-### BoundObject
+### BoundObject [#boundobject]
 
 | 名前 | 型 | 説明 |
 |--------------|----------------------|-------------|
 | `name` | `string` | スクリプトからオブジェクトを参照するときに使うキーです。 |
 | `boundThing` | `UnityEngine.Object` | GameObject、コンポーネント、Animator、AudioSource など、任意の Unity オブジェクトです。 |
 
-## 対応するイベント関数
+## 対応するイベント関数 [#supported-event-functions]
 
-スクリプトでは、以下の Lua 関数を必要に応じて実装できます。関数名は Unity のメッセージに準じており、CVR 固有の関数もあります。
+スクリプトには、Unity のメッセージと同じ名前の関数に加え、CVR 固有のイベント関数も定義できます。使える Lua 関数は次のとおりです。
 
 | 分類 | 関数 |
 |-------|-----------|
@@ -52,20 +52,20 @@ CVR Lua Client Behaviour は、アバター、プロップ、ワールドに割�
 | ステートマシン | `OnStateMachineEnter`、`OnStateMachineExit` |
 | 実行時のギズモ | `OnDrawRuntimeGizmos` を定義すると、コンポーネントが `RuntimeGizmo` を追加します。ギズモを描画できるコンテキストで、`LateUpdate` からこの関数が呼ばれます。 |
 
-CVR API と衝突のイベントには、Unity の型をラップした `_LUAINSTANCE_*` オブジェクトが渡されます。たとえば `_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision`、`_LUAINSTANCE_ScriptedRenderTexture` です。それぞれのオブジェクトで使える機能は Lua API のドキュメントを参照してください。
+CVR API のイベントや衝突イベントでは、Unity のオブジェクトがそのまま渡るのではなく、Lua 用の `_LUAINSTANCE_*` オブジェクトとして渡ります。`_LUAINSTANCE_ScriptedPlayer`、`_LUAINSTANCE_ScriptedCollision`、`_LUAINSTANCE_ScriptedRenderTexture` など、それぞれのラッパーで使える機能は Lua API のドキュメントで確認できます。
 
-## 実行時の注意点
+## 実行時の動作 [#execution-notes]
 
-リスナーは `Start` で登録され、`OnDestroy` で解除されます。登録されるのは、スクリプトに対応する関数が定義されている場合だけです。
+コンポーネントは `Start` で、スクリプトに対応する関数が定義されているイベントに限ってリスナーを登録し、`OnDestroy` でその登録を解除します。
 
-タイムアウトはイベントの呼び出し 1 回につき 1000 ms です。スクリプトの読み込みと初回の実行には 5000 ms が割り当てられます。いずれかの制限を超えたスクリプトはクラッシュしたとみなされます。
+タイムアウトは、イベント関数の呼び出し 1 回につき 1000 ms、スクリプトの読み込みと初回実行には 5000 ms です。どちらかの制限時間を超えると、ゲームはそのスクリプトをクラッシュしたものとして扱います。
 
-Unity のイベント関数を自分で呼び出すことはできません。たとえば、Lua から `Update()` を呼び出すと、エラー「Game Event function, and can't be manually called!」が発生します。
+Unity のイベント関数は、スクリプトから直接呼び出せません。たとえば Lua のコードで `Update()` を呼び出すと、「Game Event function, and can't be manually called!」というエラーが発生します。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)、[CVR Avatar](cvr-avatar) を参照してください。
+プロップ、ワールド、アバターのコンポーネントについては、それぞれ [CVR Spawnable](cvr-spawnable)、[CVR World](cvr-world)、[CVR Avatar](cvr-avatar) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour`、`ABI.CCK.Components.ScriptableObjects.CVRLuaScript` です。
+コンポーネントとスクリプトアセットの実装は、`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLuaClientBehaviour`、`ABI.CCK.Components.CVRBaseLuaBehaviour`、`ABI.CCK.Components.ScriptableObjects.CVRLuaScript` にあります。

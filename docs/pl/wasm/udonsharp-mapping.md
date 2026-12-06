@@ -1,31 +1,31 @@
 ---
-title: Odpowiedniki UdonSharp w CVR WASM
-description: "Ściąga dla twórców z VRChat, którzy przenoszą skrypty do CVR WASM. Obejmuje klasy bazowe, zdarzenia, komunikację sieciową, własność i sterowanie."
+title: Przenoszenie skryptów z UdonSharp do CVR WASM
+description: "Zestawienie klas bazowych, zdarzeń, komunikacji sieciowej, własności i sterowania dla twórców przenoszących skrypty z VRChat do CVR WASM."
 tags: [wasm, udonsharp, porting, mapping]
 sourceHash: "73453739e0e9"
 ---
 
-Jeśli znasz VRChat, większość tego, co wiesz o UdonSharp, przyda ci się też w ChilloutVR. UdonSharp kompiluje ograniczony podzbiór C# do kodu bajtowego Udon dla VRChat. CVR WASM obsługuje więcej elementów C#, kompiluje kod do WebAssembly przez NativeAOT i uruchamia go w Wasmtime. W obu przypadkach tworzysz klasę pochodną wspólnej klasy bazowej i masz do dyspozycji API w rodzaju `Player`, zdarzenia graczy, rekwizytów i świata oraz wiadomości sieciowe.
+Znaczna część doświadczenia z UdonSharp w VRChat przydaje się także przy pisaniu skryptów dla ChilloutVR. UdonSharp kompiluje ograniczony podzbiór C# do kodu bajtowego Udon dla VRChat. CVR WASM obsługuje więcej konstrukcji C#, kompiluje skrypty do WebAssembly za pomocą NativeAOT i wykonuje wynikowy kod w Wasmtime. Oba środowiska wymagają dziedziczenia po klasie bazowej i udostępniają API na wzór `Player`, zdarzenia graczy, propów i światów oraz wiadomości sieciowe.
 
-Są dwie ważne różnice. Udon synchronizuje pola automatycznie, a w WASM każdy współdzielony stan przesyłasz samodzielnie w wiadomościach. WASM obsługuje też typy i metody generyczne, LINQ, dziedziczenie, try/catch oraz serializację binarną. W Udon tych możliwości brakuje. W tabelach znajdziesz odpowiedniki, dzięki którym możesz przenosić skrypt po kawałku.
+Największe różnice dotyczą synchronizacji i obsługi C#. Udon automatycznie synchronizuje pola, podczas gdy w WASM za synchronizację wspólnego stanu odpowiada skrypt, który wymienia wiadomości sieciowe. WASM zapewnia też pełną obsługę typów i metod generycznych, LINQ, swobodnego dziedziczenia, try/catch i serializacji binarnej. Udon nie oferuje tych możliwości. Zestawienia pozwalają przenosić kolejne części skryptu, dobierając odpowiedniki dla każdej z nich.
 
-Porównanie opiera się na UdonSharp (https://github.com/vrchat-community/UdonSharp), a po stronie CVR na klasach zastępczych `CVR` i `WasmScripting` (`Assembly-CSharp.dll`) dostarczanych w pakiecie CCK Wasm.
+Podstawą porównania są UdonSharp (https://github.com/vrchat-community/UdonSharp) oraz, po stronie CVR, deklaracje API w klasach `CVR` i `WasmScripting` (`Assembly-CSharp.dll`) z pakietu CCK Wasm.
 
-## Architektura w skrócie
+## Zarys architektury [#high-level-architecture]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Klasa bazowa | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (klasa musi mieć modyfikator `partial`) |
-| Środowisko uruchomieniowe | Maszyna wirtualna Udon (własna, oparta na stosie) | Wasmtime 34 z wywłaszczaniem według epok |
-| Zakres języka | Podzbiór C# bez elementów generycznych, LINQ i try/catch, w większości także bez delegatów | Pełny C# przez NativeAOT (elementy generyczne, LINQ, try/catch, async na jednym wątku) |
-| Wynik kompilacji | Kod asemblera Udon zapisany w zasobie `UdonSharpProgramAsset` (`.asset`) | `Assets/WasmModule.wasm` |
-| Liczba skryptów na obiekt | Jeden `UdonSharpBehaviour` na komponent | Jedna maszyna wirtualna na główny obiekt zawartości (awatar, rekwizyt lub świat), wspólna dla wielu skryptów |
-| Refleksja | Emulowana przez kod zastępczy generowany przez kompilator | Domyślnie wyłączona (`<IlcDisableReflection>true</IlcDisableReflection>`). Możesz ją włączyć dla projektu |
-| Obsługa wątków | Jeden wątek | Jeden wątek (wątki WASM są wyłączone) |
+| Klasa bazowa | `UdonSharpBehaviour : MonoBehaviour` | `WasmBehaviour : MonoBehaviour` (wymagany modyfikator `partial`) |
+| Środowisko uruchomieniowe | Własna maszyna wirtualna Udon, oparta na stosie | Wasmtime 34 z mechanizmem przerywania wykonania na podstawie epok |
+| Zakres obsługi C# | Podzbiór C# bez typów i metod generycznych, LINQ i try/catch. Delegaty są niedostępne w większości przypadków | Pełny C# dzięki NativeAOT, w tym typy i metody generyczne, LINQ, try/catch i operacje asynchroniczne wykonywane w jednym wątku |
+| Wynik kompilacji | Kod w języku asemblera Udon zapisany w zasobie `UdonSharpProgramAsset` (`.asset`) | `Assets/WasmModule.wasm` |
+| Liczba skryptów na obiekt | Jeden `UdonSharpBehaviour` na komponent | Jedna maszyna wirtualna na obiekt główny zawartości (avatara, propa lub świata), współdzielona przez wiele komponentów skryptów |
+| Refleksja | Kompilator emuluje ją za pomocą generowanego kodu zastępczego | Domyślnie wyłączona (`<IlcDisableReflection>true</IlcDisableReflection>`), z możliwością włączenia w ustawieniach projektu |
+| Model wątków | Jeden wątek | Jeden wątek, ponieważ wątki WASM są wyłączone |
 
-Szczegóły po stronie CVR znajdziesz w artykułach [Architektura](architecture.md), [Cykl życia skryptu](runtime-lifecycle.md) i [Pisanie skryptów](authoring.md).
+Działanie tych mechanizmów po stronie CVR opisują artykuły [Architektura](architecture.md), [Cykl życia skryptu](runtime-lifecycle.md) i [Pisanie skryptów](authoring.md).
 
-## Odpowiedniki klas bazowych
+## Odpowiedniki klas bazowych [#base-class-mapping]
 
 ```csharp
 // UdonSharp (VRChat)
@@ -53,51 +53,51 @@ public partial class Foo : WasmBehaviour
 }
 ```
 
-Łatwo zapomnieć o modyfikatorze `partial`. Klasy pochodne `WasmBehaviour` go wymagają, bo generator kodu źródłowego tworzy drugą część klasy z kodem odpowiedzialnym za serializację (zobacz [Pisanie skryptów](authoring.md#create-a-behaviour)).
+Łatwo pominąć modyfikator `partial`, którego wymagają klasy pochodne `WasmBehaviour`. Dzięki niemu generator kodu źródłowego może dodać drugą część klasy z obsługą serializacji (szczegóły w artykule [Pisanie skryptów](authoring.md#create-a-behaviour)).
 
-## Pojęcia
+## Odpowiedniki podstawowych pojęć [#concepts]
 
 | Pojęcie | UdonSharp | CVR WASM |
 | --- | --- | --- |
 | Lokalny gracz | `Networking.LocalPlayer` → `VRCPlayerApi` | `CVR.LocalPlayer.PlayerObject` → `CVR.Player` |
 | Inni gracze | `VRCPlayerApi.GetPlayers(array)` | `CVR.Player.GetAllPlayers()` / `GetRemotePlayers()` |
 | Wyświetlana nazwa gracza | `player.displayName` | `player.GetUsername()` |
-| Trwały identyfikator użytkownika | `player.userId` (wycofany w wersji publicznej, może się zmieniać między sesjami) | `player.GetUserId()` wymaga uprawnienia świata `AccessUserIdentity` |
+| Trwały identyfikator użytkownika | `player.userId` (przestarzały w wersji publicznej, może się zmieniać między sesjami) | `player.GetUserId()` wymaga przyznania światu uprawnienia `AccessUserIdentity` |
 | Identyfikator sieciowy | `player.playerId` (int) | `player.GetNetworkId()` (short) |
-| Świat / scena | `VRC.SDKBase.Utilities.IsValid(...)` | Scena zawsze ma zakres „Self” z poziomu skryptu świata. Metody odczytu danych świata są w `CVR.World` |
-| Czy gracz jest właścicielem? | `Networking.IsOwner(gameObject)` lub `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | Poszczególne obiekty GameObject nie mają właścicieli. W świecie każdy klient sam wybiera tego samego gracza, który ma rozstrzygać o stanie. Jest nim gracz o najniższym identyfikatorze sieciowym (zobacz [Sposoby wyboru klienta rozstrzygającego o stanie](networking.md#authority-patterns)). `Networking.GetInstanceOwner()` w obecnej kompilacji gry nie zwraca żadnego gracza. W rekwizycie użyj `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` (gracz, który przywołał rekwizyt) |
-| Przekazanie własności | `Networking.SetOwner(player, gameObject)` | Brak wbudowanego odpowiednika. Jeśli o stanie rozstrzyga gracz o najniższym identyfikatorze sieciowym, po jego wyjściu wywołanie `OnPlayerLeft` powoduje automatyczne przekazanie tej roli. |
-| Log | `Debug.Log(...)` | `Debug.Log(...)` (powiązanie zdefiniowane ręcznie w `WasmScripting.Bindings.Manual.DebugLinks`) |
+| Świat i scena | `VRC.SDKBase.Utilities.IsValid(...)` | Dla skryptu świata scena zawsze ma zakres „Self”, a metody odczytu danych świata udostępnia `CVR.World` |
+| Sprawdzanie własności | `Networking.IsOwner(gameObject)` lub `Networking.GetOwner(gameObject) == Networking.LocalPlayer` | CVR WASM nie przypisuje właścicieli poszczególnym obiektom GameObject. W świecie każdy klient sam wyznacza tego samego gracza do zarządzania stanem, wybierając osobę o najniższym identyfikatorze sieciowym (szczegóły w sekcji [Zarządzanie wspólnym stanem](networking.md#authority-patterns)). W bieżącym buildzie gry `Networking.GetInstanceOwner()` nie zwraca żadnego gracza. W skrypcie propa warunek `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` jest spełniony na kliencie gracza, który przywołał propa |
+| Przekazanie własności | `Networking.SetOwner(player, gameObject)` | Brak wbudowanego odpowiednika. Jeśli stanem zarządza gracz o najniższym identyfikatorze sieciowym, obsługa `OnPlayerLeft` automatycznie przekazuje tę rolę po jego wyjściu |
+| Zapis do logu | `Debug.Log(...)` | `Debug.Log(...)` (powiązanie zdefiniowane ręcznie w `WasmScripting.Bindings.Manual.DebugLinks`) |
 
-Pełne API gracza znajdziesz w sekcji [Player w funkcjach hosta CVR](api/cvr-bindings.md#player), a reguły własności i zakresu w artykule [Uprawnienia](permissions.md).
+Pełne API gracza opisuje [sekcja Player w wykazie funkcji hosta CVR](api/cvr-bindings.md#player), a reguły sprawdzania właściciela i zakresu omawia artykuł [Uprawnienia i kontrola dostępu](permissions.md).
 
-## Funkcje obsługi zdarzeń
+## Funkcje obsługi zdarzeń [#event-callbacks]
 
 | Zdarzenie UdonSharp | Odpowiednik w CVR WASM | Uwagi |
 | --- | --- | --- |
-| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Te same nazwy | WASM udostępnia też `PostUpdate`, `PostLateUpdate`, `PostFixedUpdate`, które uruchamiają się po systemach Unity i CVR (zobacz [Kolejność wykonywania](events.md#execution-order)) |
-| `OnEnable`, `OnDisable`, `OnDestroy` | Te same nazwy | |
-| `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Inny typ parametru |
+| `Start`, `Update`, `LateUpdate`, `FixedUpdate` | Nazwy bez zmian | WASM udostępnia też `PostUpdate`, `PostLateUpdate` i `PostFixedUpdate`, które pozwalają wykonać kod po systemach Unity i CVR (szczegóły w sekcji [Kolejność wykonywania](events.md#execution-order)) |
+| `OnEnable`, `OnDisable`, `OnDestroy` | Nazwy bez zmian | |
+| `OnPlayerJoined(VRCPlayerApi)` | `OnPlayerJoined(CVR.Player)` | Zmienia się typ parametru |
 | `OnPlayerLeft(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | |
-| `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Zwróć uwagę na końcówkę `-ed` |
-| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | CVR przekazuje tylko jeden argument, więc nie dowiesz się, którego triggera dotyczy zdarzenie. Jeśli chcesz obsłużyć każdy trigger osobno, użyj zdarzenia Unity `OnTriggerEnter(Collider)` (zobacz [Zdarzenia graczy](events.md#player-events)). |
-| `OnTriggerEnter(Collider)` | Tak samo | Zdarzenie fizyki Unity, działa tak samo |
-| `OnCollisionEnter(Collision)` | Tak samo | |
-| `OnPickup`, `OnDrop` (VRCPickup) | Brak bezpośredniego odpowiednika | W CVR interakcje działają przez `CVRPointer` lub `CVRInteractable` i trwałe wywołania UnityEvent |
-| `OnPreSerialization`, `OnDeserialization` | Brak odpowiednika | Udon synchronizuje pola automatycznie. W CVR wysyłasz i odbierasz dane przez `Networking.SendMessage` / `OnReceiveMessage` |
-| `OnOwnershipTransferred(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | Zdarzenie `OnInstanceOwnerChange(CVR.Player)` istnieje, ale `Networking.GetInstanceOwner()` w obecnej kompilacji gry nie zwraca żadnego gracza. Powierz rozstrzyganie o stanie graczowi z najniższym identyfikatorem sieciowym i przekaż tę rolę w `OnPlayerLeft` |
-| `OnInputJump(bool, UdonInputEventArgs)` | `CVRInput`: odczytaj `CVRInput.GetButtonDown(CVRButton.Jump)` w `Update` albo zasubskrybuj `OnInputReady` |
-| `OnAvatarEyeHeightChanged` | Brak bezpośredniego odpowiednika | Odczytaj `LocalPlayer.PlayerObject.GetCurrentHeight()` i samodzielnie oblicz różnicę |
-| `OnStationEntered(VRCPlayerApi)` | Brak bezpośredniego odpowiednika | W CVR użyj komponentu siedzenia. Wbudowanego API stacji tu nie ma |
-| `VRCPlayerApi.IsUserInVR()` | Brak bezpośredniego powiązania. `LocalPlayer.GetPlaySpaceOffset()` pozwala oszacować, czy gracz używa VR, bo `PlayerSetup.GetPlayerPlaySpaceOffset` zwraca `Vector3.zero`, gdy `isUsingVr == false`. W trybie desktopowym wynik zawsze wynosi zero. W VR wynik przestaje być zerowy, gdy gracz przemieści się w obszarze gry. Nieruchomy gracz VR stojący dokładnie w środku obszaru śledzenia też daje wynik zerowy. |
+| `OnPlayerRespawn(VRCPlayerApi)` | `OnPlayerRespawned(CVR.Player)` | Nazwa w CVR ma końcówkę `-ed` |
+| `OnPlayerTriggerEnter(VRCPlayerApi)` | `OnPlayerTriggerEnter(CVR.Player)` | CVR przekazuje tylko gracza, więc nie wskazuje, którego kolidera w trybie Is Trigger dotyczy zdarzenie. Do obsługi poszczególnych koliderów użyj zdarzenia Unity `OnTriggerEnter(Collider)` (szczegóły w sekcji [Zdarzenia graczy](events.md#player-events)). |
+| `OnTriggerEnter(Collider)` | Bez zmian | Zdarzenie silnika fizyki Unity o tym samym działaniu |
+| `OnCollisionEnter(Collision)` | Bez zmian | |
+| `OnPickup`, `OnDrop` (VRCPickup) | Brak bezpośredniego odpowiednika | Interakcje w CVR obsługują komponenty `CVRPointer` lub `CVRInteractable` połączone ze skryptem przez trwałe wywołania UnityEvent |
+| `OnPreSerialization`, `OnDeserialization` | Brak odpowiednika | Udon synchronizuje stan automatycznie, a w CVR skrypt sam obsługuje wysyłanie i odbiór za pomocą `Networking.SendMessage` / `OnReceiveMessage` |
+| `OnOwnershipTransferred(VRCPlayerApi)` | `OnPlayerLeft(CVR.Player)` | CVR udostępnia zdarzenie `OnInstanceOwnerChange(CVR.Player)`, ale w bieżącym buildzie gry `Networking.GetInstanceOwner()` nie zwraca żadnego gracza. Wyznacz do zarządzania stanem gracza o najniższym identyfikatorze sieciowym i przekaż tę rolę w `OnPlayerLeft` |
+| `OnInputJump(bool, UdonInputEventArgs)` | W API `CVRInput` odczytaj wynik `CVRInput.GetButtonDown(CVRButton.Jump)` w `Update` albo zasubskrybuj zdarzenie `OnInputReady` |
+| `OnAvatarEyeHeightChanged` | Brak bezpośredniego odpowiednika | Pobierz bieżącą wysokość przez `LocalPlayer.PlayerObject.GetCurrentHeight()` i oblicz różnicę względem poprzedniej wartości |
+| `OnStationEntered(VRCPlayerApi)` | Brak bezpośredniego odpowiednika | CVR korzysta z komponentów siedzeń i nie udostępnia wbudowanego API stacji |
+| `VRCPlayerApi.IsUserInVR()` | Brak bezpośredniego powiązania, ale `LocalPlayer.GetPlaySpaceOffset()` pozwala w przybliżeniu rozpoznać tryb VR. Ponieważ `PlayerSetup.GetPlayerPlaySpaceOffset` zwraca `Vector3.zero` przy `isUsingVr == false`, w trybie desktopowym wynik zawsze wynosi zero, a w VR staje się niezerowy po przemieszczeniu się gracza w przestrzeni gry. Jeśli gracz VR stoi nieruchomo dokładnie w środku obszaru śledzenia, wynik również wynosi zero. |
 
-Pełną listę zdarzeń CVR znajdziesz w artykule [Zdarzenia](events.md).
+Pełny wykaz zdarzeń CVR zawiera artykuł [Zdarzenia](events.md).
 
-## Komunikacja sieciowa
+## Komunikacja sieciowa [#networking]
 
-Komunikacja sieciowa to obszar, w którym UdonSharp i CVR WASM różnią się najbardziej.
+Największa różnica między UdonSharp a CVR WASM dotyczy komunikacji sieciowej.
 
-### Synchronizacja stanu w Udon
+### Synchronizacja stanu w Udon [#networked-state-udons-approach]
 
 ```csharp
 // UdonSharp
@@ -122,9 +122,9 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-Udon sam ustala format danych przesyłanych przez sieć i moment serializacji. Synchronizuje też stan dla graczy, którzy dołączyli później. W CVR piszesz tę część samodzielnie.
+Udon określa format danych przesyłanych przez sieć i moment serializacji oraz synchronizuje stan z graczami, którzy dołączają w trakcie sesji. W CVR za każdy z tych mechanizmów odpowiada kod skryptu.
 
-### Synchronizacja stanu w CVR
+### Synchronizacja stanu w CVR [#networked-state-cvrs-approach]
 
 ```csharp
 // CVR WASM — explicit messaging
@@ -194,23 +194,23 @@ public partial class Counter : WasmBehaviour
 }
 ```
 
-Projektujesz protokół, wybierasz SendType i sprawdzasz, czy nadawca jest graczem wyznaczonym do rozstrzygania o stanie. Zespół CVR uważa to za zaletę, bo zużycie pasma jest przewidywalne i masz kontrolę nad tym, co dzieje się w sieci. Wymaga to jednak więcej kodu. Pełną wersję znajdziesz w przykładzie [Licznik synchronizowany przez sieć](examples/06-networked-counter.md). Sposób pakowania danych opisuje artykuł [BufferReader i BufferWriter](api/buffer-reader-writer.md), a limity i reguły odrzucania wiadomości znajdziesz w artykule [Komunikacja sieciowa](networking.md).
+Implementacja wymaga zaprojektowania protokołu, wyboru wartości SendType i sprawdzenia, czy nadawca jest graczem zarządzającym stanem. Zespół CVR uważa to za zaletę, ponieważ zużycie pasma można przewidzieć, a ruch sieciowy wynika z operacji jawnie zapisanych w skrypcie. Takie rozwiązanie wymaga jednak więcej kodu pomocniczego. Przykład [Licznik sieciowy](examples/06-networked-counter.md) zawiera kompletną implementację. Artykuł [BufferReader i BufferWriter](api/buffer-reader-writer.md) opisuje pakowanie danych, a [Komunikacja sieciowa](networking.md) podaje limity i warunki odrzucania wiadomości.
 
-### Model własności
+### Model własności [#ownership-model]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Poziom własności | Osobno dla każdego `GameObject` | Brak wbudowanej własności. Twój skrypt wybiera gracza, który ma rozstrzygać o stanie całej instancji |
-| Przejęcie własności | `Networking.SetOwner(player, gameObject)` | Nie można jej przejąć. O stanie rozstrzyga gracz z najniższym identyfikatorem sieciowym |
-| Oddanie własności | Automatycznie po rozłączeniu | Automatycznie po rozłączeniu. W `OnPlayerLeft` rolę przejmuje gracz z kolejnym najniższym identyfikatorem sieciowym |
-| Sprawdzanie własności | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | Własna funkcja `GetAuthority()` / `IsAuthority()`, która korzysta z `Player.GetAllPlayers()` |
-| Zdarzenie przekazania roli | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | `OnPlayerLeft(Player player)`. Przy wyborze następcy pomiń gracza, który wychodzi |
+| Zakres własności | Osobno dla każdego obiektu `GameObject` | Brak wbudowanego mechanizmu. Skrypt wyznacza jednego gracza do zarządzania stanem całej instancji |
+| Przejęcie własności | `Networking.SetOwner(player, gameObject)` | Roli nie można przejąć, ponieważ przypada ona graczowi o najniższym identyfikatorze sieciowym |
+| Utrata własności | Wraz z rozłączeniem, bez dodatkowego wywołania | Wraz z rozłączeniem. W `OnPlayerLeft` rolę przejmuje gracz o kolejnym najniższym identyfikatorze sieciowym |
+| Sprawdzanie własności | `Networking.GetOwner(gameObject)` / `IsOwner(gameObject)` | Funkcja pomocnicza skryptu `GetAuthority()` / `IsAuthority()`, która korzysta z `Player.GetAllPlayers()` |
+| Zdarzenie przekazania roli | `OnOwnershipTransferred(VRCPlayerApi newOwner)` | W obsłudze `OnPlayerLeft(Player player)` przekaż wychodzącego gracza jako osobę, którą należy pominąć przy wyborze następcy |
 
-CVR ma właściciela instancji, ale w obecnej kompilacji gry skrypt nie może go odczytać przez API. `Networking.GetInstanceOwner()` to tymczasowa implementacja, która nie zwraca żadnego gracza. Z kolei `OnInstanceOwnerChange` uruchamia się tylko przy zmianie właściciela. Żaden z tych mechanizmów nie nadaje się do wyboru gracza, który ma rozstrzygać o stanie. Funkcję wybierającą gracza o najniższym identyfikatorze sieciowym znajdziesz w sekcji [Sposoby wyboru klienta rozstrzygającego o stanie](networking.md#authority-patterns). Identyfikatory sieciowe są takie same na każdym kliencie, ale kolejność wyników `Player.GetAllPlayers()` może się różnić. Nie przydzielaj ról według pozycji na liście.
+Instancja CVR ma właściciela, ale w bieżącym buildzie gry API nie pozwala skryptowi go odczytać. Metoda `Networking.GetInstanceOwner()` ma pustą implementację i nie zwraca żadnego gracza, a zdarzenie `OnInstanceOwnerChange` występuje tylko przy zmianie właściciela. Żaden z tych mechanizmów nie nadaje się więc do wyboru gracza zarządzającego stanem. Sekcja [Zarządzanie wspólnym stanem](networking.md#authority-patterns) opisuje funkcję pomocniczą, która zamiast nich wybiera gracza o najniższym identyfikatorze sieciowym. Identyfikatory są takie same na wszystkich klientach, lecz `Player.GetAllPlayers()` może zwracać graczy w różnej kolejności. Nigdy nie przydzielaj ról na podstawie pozycji na liście.
 
-Jeśli chcesz sprawdzić, czy rekwizyt jest twój, użyj `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Warunek jest spełniony, jeśli to ty go przywołałeś. W obecnym kliencie skrypty awatarów mają kontekst właściciela `None` (zobacz [Uprawnienia](permissions.md)).
+Aby ustalić, czy prop należy do lokalnego gracza, sprawdź warunek `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, który jest spełniony, gdy ten gracz przywołał propa. W bieżącej wersji klienta skrypty avatarów otrzymują kontekst właściciela `None` (szczegóły w artykule [Uprawnienia i kontrola dostępu](permissions.md)).
 
-### Własne zdarzenia przesyłane między klientami
+### Własne zdarzenia między klientami [#custom-events-across-clients]
 
 ```csharp
 // UdonSharp
@@ -228,72 +228,72 @@ Networking.SendMessage(w,
     sendType: SendType.Reliable);
 ```
 
-Jeśli chcesz wysłać wiadomość tylko do gracza, który rozstrzyga o stanie, pobierz go przez własną funkcję `GetAuthority()` i przekaż `new short[] { owner.GetNetworkId() }` jako `playerIds`.
+Aby wysłać wiadomość wyłącznie do gracza zarządzającego stanem, pobierz go za pomocą funkcji pomocniczej `GetAuthority()` i przekaż `new short[] { owner.GetNetworkId() }` jako argument `playerIds`.
 
-## Sterowanie
+## Sterowanie [#input]
 
 | UdonSharp | CVR WASM |
 | --- | --- |
-| `Input.GetKey(KeyCode.Space)` (działa w U#, choć VRC ogranicza użycie) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)` / `.WasPressedThisFrame(...)` |
-| Zdarzenia sterowania VRC (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Odczytuj `CVRInput.Movement`, `CVRInput.Look`, `CVRInput.InteractRight` i inne w `Update` |
-| Ustawianie sygnału sterowania przez `UdonInputEventArgs.floatValue` | Zapisuj przez `CVRInput.SetMovement(...)`. Zapis działa tylko w skryptach świata |
+| `Input.GetKey(KeyCode.Space)` (działa w U# mimo ograniczeń VRChat) | `CVR.CVRInput.GetButtonDown(CVRButton.Jump)` / `.WasPressedThisFrame(...)` |
+| Zdarzenia sterowania w VRChat (`OnInputJump`, `OnInputMoveHorizontal`, ...) | Odczytuj sygnały takie jak `CVRInput.Movement`, `CVRInput.Look` i `CVRInput.InteractRight` w metodzie `Update` |
+| Zapis sygnału sterowania przez `UdonInputEventArgs.floatValue` | Zapisuj sygnał za pomocą `CVRInput.SetMovement(...)`. Zmiana ma skutek tylko w skrypcie świata |
 
-Artykuł [Sterowanie w CVR](api/cvr-input.md) opisuje podwójne buforowanie pamięci i wskazuje, które skrypty mogą zapisywać sygnały sterowania.
+Artykuł [Sterowanie w CVR](api/cvr-input.md) wyjaśnia, jak działa model pamięci z podwójnym buforowaniem i które skrypty mogą zapisywać sygnały sterowania.
 
-## Zapis danych
-
-| | UdonSharp | CVR WASM |
-| --- | --- | --- |
-| Trwały zapis danych świata | Brak wbudowanego mechanizmu. Obejście polega na użyciu URL/VRCString w połączeniu z zewnętrzną usługą | `WasmScripting.FileStorage`: tylko w skryptach świata, osobny limit dla każdego świata, szyfrowanie na dysku |
-| Trwały zapis danych poszczególnych graczy | Brak wbudowanego mechanizmu | Jak wyżej. Podziel dane w pliku zapisu według `Player.GetUserId()` |
-| Stan w trakcie sesji | Pola z atrybutem `[UdonSynced]` | `[WasmSerialized]` na polach prywatnych oraz `Networking.SendMessage` do synchronizacji między klientami |
-
-W CVR możesz zapisywać dane na stałe w obrębie jednego świata. Zobacz [Zapis plików](file-storage.md) oraz przykłady [Idle](examples/world/idle.md) i [RPG](examples/world/rpg.md).
-
-## HTTP i zewnętrzne operacje wejścia/wyjścia
+## Przechowywanie danych [#storage]
 
 | | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Żądania sieciowe | `VRCImageDownloader` / `VRCStringDownloader`, z ograniczeniami i tylko dla dozwolonych domen | W tej kompilacji host nie udostępnia funkcji HTTP. Uprawnienia świata `HttpApiAllowed` i `HttpAllowedDomains` są już zapisywane. Zobacz [Uprawnienia światów](world-permissions.md). |
-| Wczytywanie tekstur z adresu URL | `VRCImageDownloader.DownloadImage` | Na razie dołącz tekstury do świata |
+| Trwały zapis danych świata | Brak wbudowanego mechanizmu. Obejściem jest użycie URL lub VRCString w połączeniu z zewnętrzną usługą | `WasmScripting.FileStorage` działa tylko w skryptach świata. Każdy świat ma własny limit miejsca, a dane na dysku są zaszyfrowane |
+| Trwały zapis danych osobno dla każdego gracza | Brak wbudowanego mechanizmu | Obowiązują te same zasady co przy zapisie danych świata. W pliku zapisu rozdziel dane według identyfikatora zwracanego przez `Player.GetUserId()` |
+| Stan podczas sesji | Pola z atrybutem `[UdonSynced]` | Atrybut `[WasmSerialized]` na polach prywatnych oraz `Networking.SendMessage` do synchronizacji między klientami |
+
+Zaletą mechanizmu CVR jest trwały zapis danych w obrębie jednego świata. Jego działanie opisuje artykuł [Przechowywanie plików](file-storage.md), a zastosowanie pokazują przykłady [Idle](examples/world/idle.md) i [RPG](examples/world/rpg.md).
+
+## HTTP i zewnętrzne operacje wejścia i wyjścia [#http--external-io]
+
+| | UdonSharp | CVR WASM |
+| --- | --- | --- |
+| Żądania sieciowe | `VRCImageDownloader` / `VRCStringDownloader`, z ograniczeniami i wyłącznie dla dozwolonych domen | Bieżący build nie udostępnia funkcji hosta do obsługi HTTP, choć zapisuje już uprawnienia świata `HttpApiAllowed` i `HttpAllowedDomains`. Szczegóły w artykule [Uprawnienia świata](world-permissions.md). |
+| Wczytywanie tekstur z adresu URL | `VRCImageDownloader.DownloadImage` | Funkcja jeszcze niedostępna. Na razie dołącz tekstury do świata |
 | Surowe gniazda sieciowe | Niedostępne | Niedostępne |
 
-## Możliwości języka
+## Zakres obsługi C# [#language-features]
 
 | Funkcja | UdonSharp | CVR WASM |
 | --- | --- | --- |
-| Typy i metody generyczne (`List<T>`, `Dictionary<K,V>`) | Częściowa obsługa, tylko wbudowane typy generyczne | Pełna obsługa przez NativeAOT |
+| Typy i metody generyczne (`List<T>`, `Dictionary<K,V>`) | Obsługa częściowa, tylko elementy wbudowane, bez możliwości definiowania własnych | Pełna obsługa dzięki NativeAOT |
 | LINQ | Brak obsługi | Pełna obsługa |
-| `try` / `catch` / `finally` | Ograniczone lub wyłączone | Pełna obsługa. Wyjątki przechodzą przez granicę WASM z powrotem do hosta |
-| `async` / `await` | Brak obsługi | Obsługiwane w C#, ale jednowątkowo. Wznowienie następuje w tym samym wywołaniu |
-| Własne klasy poza klasami zachowań | Przez `[System.Serializable]`, zgodnie z określonymi regułami | Przez `[WasmSerialized]` na klasie. Pola podlegają zwykłym regułom serializacji |
-| Interfejsy | Brak obsługi | Obsługiwane |
-| Dziedziczenie | Tylko bezpośrednio po `UdonSharpBehaviour`, bez pośrednich klas abstrakcyjnych | Dowolny łańcuch dziedziczenia, także z pośrednimi klasami abstrakcyjnymi |
-| `struct` | Częściowa obsługa | Pełna obsługa, w tym struktur tylko do odczytu i struktur rekordowych |
-| Delegaty / `Action` / `Func` | Brak obsługi | Obsługiwane |
-| Kod unsafe i wskaźniki | Brak obsługi | Brak obsługi. WASM blokuje kod unsafe i nie udostępnia surowych wskaźników |
-| Refleksja | Emulowana tylko dla `GetProgramVariable` / `SendCustomEvent` | Domyślnie wyłączona (`IlcDisableReflection=true`). Możesz ją włączyć dla projektu |
-| `Span<T>` / `ReadOnlySpan<T>` | Brak obsługi | Pełna obsługa. Oba typy są powszechnie używane w piaskownicy |
+| `try` / `catch` / `finally` | Obsługa ograniczona lub wyłączona | Pełna obsługa, w tym przekazywanie wyjątków z modułu WASM z powrotem do hosta |
+| `async` / `await` | Brak obsługi | C# obsługuje te konstrukcje w jednym wątku, a wznowienie następuje w ramach tego samego wywołania |
+| Własne klasy inne niż klasy komponentów skryptów | Atrybut `[System.Serializable]` z dodatkowymi regułami | Atrybut `[WasmSerialized]` na klasie, ze standardowymi regułami serializacji pól |
+| Interfejsy | Brak obsługi | Dostępne |
+| Dziedziczenie | Wyłącznie bezpośrednio po `UdonSharpBehaviour`, bez pośrednich klas abstrakcyjnych | Dowolny łańcuch dziedziczenia, także z pośrednimi klasami abstrakcyjnymi |
+| `struct` | Obsługa częściowa | Pełna obsługa, łącznie ze strukturami tylko do odczytu i strukturami rekordowymi |
+| Delegaty / `Action` / `Func` | Brak obsługi | Dostępne |
+| Kod unsafe i wskaźniki | Brak obsługi | Brak obsługi, ponieważ WASM blokuje kod unsafe i nie udostępnia surowych wskaźników |
+| Refleksja | Emulowana wyłącznie na potrzeby `GetProgramVariable` / `SendCustomEvent` | Domyślnie wyłączona (`IlcDisableReflection=true`), z możliwością włączenia w ustawieniach projektu |
+| `Span<T>` / `ReadOnlySpan<T>` | Brak obsługi | Pełna obsługa. Oba typy są powszechnie stosowane w środowisku izolowanym |
 
-Jeśli trafisz na ograniczenie w UdonSharp, w WASM prawdopodobnie zadziała zwykły kod C#. W drugą stronę zdarza się to rzadziej.
+Kod w standardowym C#, który w UdonSharp napotyka ograniczenia, zwykle działa w WASM. Odwrotna sytuacja zdarza się rzadziej.
 
-## Atrybuty
+## Atrybuty [#attributes]
 
 | Atrybut UdonSharp | Odpowiednik w CVR WASM |
 | --- | --- |
-| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | Brak odpowiednika. Synchronizuj wartości przez wiadomości sieciowe |
+| `[UdonSynced]` / `[UdonSynced(UdonSyncMode.Linear)]` / `[UdonSynced(UdonSyncMode.Smooth)]` | Brak odpowiednika. Przesyłaj wartości jawnie w wiadomościach sieciowych |
 | `[UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]` | Nie dotyczy |
-| `[FieldChangeCallback("PropertyName")]` | Dodaj właściwość, której metoda zapisu zmienia pole i wykonuje dodatkowe operacje |
-| `[RecursiveMethod]` | Zbędny, bo WASM obsługuje zwykłą rekurencję |
-| `[SerializeField]` | Działa tak samo jak w Unity |
-| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Obsługiwane, ale usuwane z modułu WASM, jeśli nie dodasz symbolu `UNITY_EDITOR_ATTRIBUTES` do definicji projektu. Zobacz [Dostępne atrybuty](api/available-attributes.md). |
-| `[ExternallyVisible]` | Wymagany na każdej metodzie, którą host wywołuje po nazwie. Dotyczy to trwałych wywołań UnityEvent (Button.onClick i podobnych), `CVRInteractable` i zdarzeń animacji. Bez atrybutu wywołanie nic nie zrobi i nie zgłosi błędu. Funkcje obsługi zdarzeń cyklu życia (`Start`, `Update`, ...) i zdarzeń gry (`OnPlayerJoined`, `OnPlayerLeft`, ...) są wyszukiwane po nazwach z typu wyliczeniowego i nie wymagają atrybutu. Zobacz [Przepinanie wywołań UnityEvent](unity-events-rewiring.md#externallyvisible-is-required). |
+| `[FieldChangeCallback("PropertyName")]` | Udostępnij pole przez właściwość, której metoda zapisu przypisuje wartość do pola i wykonuje dodatkowe operacje |
+| `[RecursiveMethod]` | Atrybut jest zbędny, ponieważ WASM obsługuje zwykłą rekurencję |
+| `[SerializeField]` | Zachowuje się tak samo jak w Unity |
+| `[HideInInspector]`, `[Header]`, `[Tooltip]`, `[Range]`, `[Space]` | Atrybuty są obsługiwane, lecz pozostają w module WASM tylko wtedy, gdy projekt definiuje symbol preprocesora `UNITY_EDITOR_ATTRIBUTES`. Szczegóły w artykule [Dostępne atrybuty](api/available-attributes.md). |
+| `[ExternallyVisible]` | Wymagany dla każdej metody wywoływanej przez hosta po nazwie. Dotyczy to metod trwale przypisanych do UnityEvent (Button.onClick i podobnych) oraz metod uruchamianych przez `CVRInteractable` lub zdarzenia animacji. Bez tego atrybutu wywołanie nie przynosi efektu ani nie zgłasza błędu. Funkcje obsługi zdarzeń cyklu życia (`Start`, `Update`, ...) i zdarzeń gry (`OnPlayerJoined`, `OnPlayerLeft`, ...) nie potrzebują atrybutu, ponieważ mechanizm wyszukuje je według nazw z typu wyliczeniowego. Szczegóły w artykule [Przepinanie zdarzeń Unity](unity-events-rewiring.md#externallyvisible-is-required). |
 
-## Typowe sposoby przenoszenia skryptów
+## Przykłady przenoszenia skryptów [#common-porting-patterns]
 
-### Licznik z ręczną synchronizacją
+### Licznik z ręczną synchronizacją [#manual-sync-counter]
 
-Wersja Udon
+Implementacja w Udon
 
 ```csharp
 [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
@@ -311,7 +311,7 @@ public class Counter : UdonSharpBehaviour
 }
 ```
 
-Wersja CVR, w której stan ustala jeden gracz o najniższym identyfikatorze sieciowym
+Implementacja w CVR, w której stanem zarządza jeden gracz o najniższym identyfikatorze sieciowym
 
 ```csharp
 public partial class Counter : WasmBehaviour
@@ -338,11 +338,11 @@ public partial class Counter : WasmBehaviour
 }
 ```
 
-Pełną wersję CVR do porównania znajdziesz w przykładzie [Licznik synchronizowany przez sieć](examples/06-networked-counter.md).
+Przykład [Licznik sieciowy](examples/06-networked-counter.md) zawiera pełną implementację w CVR do porównania z wersją Udon.
 
-### Tablica wyników z listą graczy
+### Tablica wyników z listą graczy [#player-list-scoreboard]
 
-Wersja Udon
+Implementacja w Udon
 
 ```csharp
 VRCPlayerApi[] players = new VRCPlayerApi[80];
@@ -350,7 +350,7 @@ int n = VRCPlayerApi.GetPlayers(players).Length;
 for (int i = 0; i < n; i++) Debug.Log(players[i].displayName);
 ```
 
-Wersja CVR
+Implementacja w CVR
 
 ```csharp
 Player[] players = Player.GetAllPlayers();
@@ -359,42 +359,42 @@ if (players != null)
         Debug.Log(players[i].GetUsername());
 ```
 
-`Player.GetAllPlayers()` działa w światach, rekwizytach i awatarach. Jeśli przechowujesz listę, aktualizuj ją przy zdarzeniach gry `OnPlayerJoined` / `OnPlayerLeft` i unikaj ciągłego odpytywania.
+Z `Player.GetAllPlayers()` można korzystać w światach, propach i avatarach. Jeśli skrypt przechowuje listę graczy, aktualizuj ją w odpowiedzi na zdarzenia gry `OnPlayerJoined` / `OnPlayerLeft`, zamiast stale odpytywać API.
 
-### Stacja / siedzenie
+### Stacje i siedzenia [#station--chair]
 
-Udon ma wbudowane stacje (`VRCStation`). W CVR użyj komponentu siedzenia z CCK (`CVRSeat`) i połącz go z `WasmBehaviour` przez UnityEvents. Komponent obsługuje samo siadanie, a twój skrypt WASM nasłuchuje UnityEvent.
+Udon udostępnia wbudowane stacje (`VRCStation`), dla których w CVR nie ma bezpośredniego odpowiednika. Użyj komponentu siedzenia z CCK (`CVRSeat`) i połącz go z `WasmBehaviour` przez zdarzenia UnityEvent. Komponent siedzenia obsługuje zajmowanie miejsca, a skrypt WASM tylko nasłuchuje zdarzenia UnityEvent.
 
-## Co wymaga przeróbek
+## Funkcje wymagające dostosowania [#things-that-dont-port-cleanly]
 
 | Funkcja Udon | Rozwiązanie w CVR |
 | --- | --- |
-| Wygładzanie synchronizacji w Udon | `[UdonSynced(UdonSyncMode.Linear)]` i `Smooth` interpolują synchronizowane wartości zmiennoprzecinkowe. W CVR oblicz interpolację samodzielnie na podstawie lokalnego czasu i odebranego stanu. |
-| Mechanizm interakcji VRChat (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | CVR korzysta z komponentów CCK `CVRPointer` / `CVRInteractable`, połączonych przez trwałe wywołania UnityEvent. |
-| Stacje | CVR nie ma odpowiednika stacji. Użyj komponentów siedzeń z CCK. |
-| Zgodność z Questem w VRChat | Na każdą platformę trafia ten sam skrypt WASM. |
-| Wczytywanie z adresu URL | CVR ma już flagi uprawnień świata związane z HTTP, ale nie udostępnia jeszcze powiązań HTTP. Na razie dołącz pobierane zasoby do zawartości. |
+| Wygładzanie synchronizowanych wartości w Udon | `[UdonSynced(UdonSyncMode.Linear)]` i `Smooth` interpolują synchronizowane wartości zmiennoprzecinkowe. CVR nie ma odpowiednika tego mechanizmu, więc oblicz interpolację w skrypcie na podstawie lokalnego czasu i odebranego stanu. |
+| Obsługa interakcji w VRChat (`OnInteract`, `OnPickup`, `OnPickupUseDown`) | Interakcje w CVR obsługują komponenty CCK `CVRPointer` / `CVRInteractable` połączone ze skryptem przez trwałe wywołania UnityEvent. |
+| Stacje | CVR nie udostępnia wbudowanej obsługi stacji. Użyj komponentów siedzeń z CCK. |
+| Zgodność z urządzeniami Quest w VRChat | Skrypty WASM trafiają na wszystkie platformy w tej samej postaci, bez osobnych wariantów. |
+| Wczytywanie zasobów z adresu URL | CVR ma flagi uprawnień świata związane z HTTP, ale nie udostępnia jeszcze powiązań HTTP. Na razie dołącz zasoby do pakietu zawartości, aby skrypt nie musiał ich pobierać. |
 | `OnPlayerHeldItemPickupDrop` | Brak odpowiednika. |
 
-## Co daje CVR, czego nie ma w Udon
+## Funkcje dostępne tylko w CVR [#things-cvr-has-that-udon-doesnt]
 
-| Funkcja | Do czego służy |
+| Funkcja | Zastosowanie |
 | --- | --- |
 | `FileStorage` | Trwały zapis danych osobno dla każdego świata. |
-| Szeroka obsługa C# | Typy i metody generyczne, LINQ, async i pełna obsługa try/catch. |
-| Zdarzenia z dokładniejszą kontrolą kolejności | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate` wykonują się po wszystkich systemach Unity i CVR. |
-| `BufferWriter` / `BufferReader` | Zapisywanie danych wiadomości sieciowych w zwartym formacie binarnym. |
-| API `WorldPermissions` | Gracz zatwierdza uprawnienia, takie jak dostęp do tożsamości, HTTP i limit zapisu. |
-| `CVRInput` z dostępem do zapisu (tylko skrypty świata) | Programowe sterowanie lokalnym graczem. |
-| Jedna maszyna wirtualna na główny obiekt zawartości | Setki skryptów w świecie mogą współdzielić stan bez kosztu utrzymywania osobnej maszyny wirtualnej dla każdego komponentu. |
-| Serializacja z kodem generowanym na podstawie źródła | Ma mniejszy narzut niż synchronizacja wykorzystująca refleksję w Udon. |
+| Szerszy zakres obsługi C# | Typy i metody generyczne, LINQ, operacje asynchroniczne i pełna obsługa try/catch. |
+| Zdarzenia pozwalające precyzyjniej ustalić kolejność wykonania | `PostUpdate` / `PostLateUpdate` / `PostFixedUpdate` uruchamiają kod po wykonaniu wszystkich systemów Unity i CVR. |
+| `BufferWriter` / `BufferReader` | Pakowanie danych wiadomości sieciowych w zwartym formacie binarnym. |
+| API `WorldPermissions` | Użytkownik zatwierdza dodatkowe uprawnienia, takie jak dostęp do identyfikatora użytkownika, dostęp do HTTP i limit miejsca na pliki. |
+| `CVRInput` z dostępem do zapisu (tylko w skryptach świata) | Programowe ustawianie sygnałów sterowania lokalnego gracza. |
+| Jedna maszyna wirtualna na obiekt główny zawartości | Setki współpracujących komponentów skryptów w świecie mogą dzielić stan bez narzutu utrzymywania osobnej maszyny wirtualnej dla każdego komponentu. |
+| Serializacja obsługiwana przez generator kodu źródłowego | Mniejszy narzut niż w przypadku synchronizacji wykorzystującej refleksję w Udon. |
 
-## Czy da się automatycznie tłumaczyć kod?
+## Możliwości automatycznej konwersji kodu [#is-a-translation-layer-feasible]
 
-Bezpośredni konwerter kodu z UdonSharp na WASM jest mało praktyczny, bo te środowiska uruchomieniowe działają inaczej. Własność poszczególnych obiektów GameObject z Udon nie ma prostego odpowiednika w WASM. Zależnie od potrzeb możesz powierzyć rozstrzyganie o stanie graczowi z najniższym identyfikatorem sieciowym lub graczowi, który przywołał rekwizyt. Możesz też rozdzielić tę rolę między klientów w modelu peer-to-peer. Dla każdego pola `[UdonSynced]` musisz zdecydować, jak często rozsyłać dane, czy wysyłać same zmiany, czy pełny stan, i jak obsłużyć graczy dołączających w trakcie. Konwerter sam tego nie ustali. Udon nie obsługuje elementów generycznych, LINQ ani try/catch, więc kod Udon z nich nie korzysta. Przy przenoszeniu skryptu w drugą stronę te konstrukcje mogą sprawić problemy.
+Bezpośrednia konwersja kodu z UdonSharp na WASM jest mało praktyczna, ponieważ oba środowiska uruchomieniowe różnią się pod względem podstawowych mechanizmów. Własność poszczególnych obiektów GameObject w Udon nie ma prostego odpowiednika w WASM. Dobór rozwiązania zależy od tego, czy stanem ma zarządzać gracz o najniższym identyfikatorze sieciowym, gracz, który przywołał propa, czy też klienci mają dzielić tę rolę w modelu peer-to-peer. W przypadku każdego pola `[UdonSynced]` trzeba określić, jak często rozsyłać dane, czy wysyłać pojedyncze zmiany, czy migawki stanu i jak obsłużyć graczy dołączających w trakcie sesji. Konwerter nie może rozstrzygnąć tych kwestii samodzielnie. Kod Udon nie korzysta z typów i metod generycznych, LINQ ani try/catch, ponieważ środowisko ich nie obsługuje. Użycie tych konstrukcji może więc spowodować błędy przy przenoszeniu skryptu w odwrotnym kierunku.
 
-Przenoś kod ręcznie, korzystając z tej strony i przykładów. W [przykładach](/wasm/examples/) znajdziesz rozwiązania znane z Udon, takie jak licznik kliknięć, rozgrywka turowa, synchronizacja stanu i zapis plików. [Walidator skryptów](validator.mdx) wykrywa typowe pomyłki przy przenoszeniu kodu z UdonSharp, takie jak dostęp do niewłaściwej właściwości (`player.displayName` zamiast `player.GetUsername()`), wywołania związane z własnością i użycie typów bez powiązań.
+Przenoś skrypty ręcznie, korzystając z powyższych zestawień i [przykładów](/wasm/examples/), które pokazują rozwiązania znane z Udon, w tym licznik kliknięć, rozgrywkę turową, synchronizację stanu i przechowywanie plików. [Walidator skryptów](validator.mdx) wykrywa typowe błędy przy przenoszeniu z UdonSharp, między innymi odwołania do niewłaściwej właściwości (`player.displayName` zamiast `player.GetUsername()`), wywołania związane z własnością oraz użycie typów bez powiązań.
 
-## Zobacz też
+## Powiązane artykuły [#related]
 
-Artykuł [Architektura](architecture.md) opisuje budowę środowiska uruchomieniowego WASM. W artykule [Uprawnienia](permissions.md) znajdziesz podział linkerów oraz zasady sprawdzania właściciela i zakresu. Artykuł [Zdarzenia](events.md) zawiera pełną listę zdarzeń z sygnaturami, a [Komunikacja sieciowa](networking.md) opisuje wysyłanie i odbieranie wiadomości. W [przykładach](/wasm/examples/) znajdziesz gotowe do wypróbowania rozwiązania typowych problemów z rozgrywką. Artykuł [Niedostępne API](api/not-exposed.md) opisuje ograniczenia piaskownicy w CVR.
+[Architektura](architecture.md) opisuje budowę środowiska uruchomieniowego WASM, a [Uprawnienia i kontrola dostępu](permissions.md) omawiają podział linkerów oraz sprawdzanie właściciela i zakresu. Artykuł [Zdarzenia](events.md) zawiera pełny wykaz zdarzeń wraz z sygnaturami, a [Komunikacja sieciowa](networking.md) wyjaśnia, jak wysyłać i odbierać wiadomości. Artykuł z [przykładowymi skryptami](/wasm/examples/) zawiera gotowe do wypróbowania rozwiązania często potrzebne podczas tworzenia rozgrywki, a [Niedostępne API](api/not-exposed.md) wymienia ograniczenia środowiska izolowanego w CVR.

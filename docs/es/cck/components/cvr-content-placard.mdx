@@ -1,64 +1,64 @@
 ---
 title: "CVR Content Placard"
-description: "Componente de mundo que genera una tarjeta para mostrar un avatar, un objeto generable, un mundo, un grupo o un perfil a partir de su GUID."
+description: "Componente de mundo que genera una tarjeta para mostrar un avatar, un prop, un mundo, un grupo o un perfil identificado por su GUID."
 tags: [cck, components, world, ui]
 source: "ABI.CCK.Components.CVRContentPlacard (Assembly-CSharp.dll)"
 sourceHash: "4b273a74650d"
 ---
 
-CVR Content Placard coloca en tu mundo una tarjeta que muestra un avatar, un objeto generable, un mundo, un grupo o un perfil. Los jugadores pueden interactuar con el contenido desde la tarjeta. Añade un `CVRContentPlacard`, elige un tipo de contenido y pega su GUID. Durante la ejecución, el juego genera la tarjeta como hija de ese GameObject.
+CVR Content Placard incorpora al mundo una tarjeta desde la que los jugadores pueden ver un avatar, un prop, un mundo, un grupo o un perfil e interactuar con el contenido que se muestra. Para configurarla, se añade un `CVRContentPlacard`, se elige el tipo de contenido y se pega su GUID. Durante la ejecución, el juego genera la tarjeta como hija del GameObject que lleva el componente.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-El componente llegó en el CCK 4.0.2 para sustituir a [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) y [Spawnable Pickup Marker](spawnable-pickup-marker), que quedaron obsoletos. En el Inspector de ambos marcadores hay un botón para convertirlos a CVR Content Placard. La tarjeta es un prefab del juego. Tu GameObject solo determina dónde aparece y qué muestra. El gizmo de la escena, un marco magenta de 1 × 1,5 unidades con el pivote en el centro del borde inferior, indica el espacio que ocupa la tarjeta.
+El CCK incorporó este componente en la versión 4.0.2 para sustituir a [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) y [Spawnable Pickup Marker](spawnable-pickup-marker), dos marcadores ya obsoletos cuyo Inspector incluye un botón de conversión. El juego aporta el prefab de la tarjeta, y el GameObject del componente solo determina dónde aparece y qué contenido muestra. En la escena, un gizmo en forma de marco magenta de 1 × 1,5 unidades, con el pivote en el centro del borde inferior, delimita el espacio que ocupa la tarjeta.
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |---------------|-----------------------|----------|----------------------------------------------------------------------|
-| `contentType` | `PlacardContentType`  | `Avatar` | Tipo de contenido al que se refiere `guid`. En el Inspector aparece como Content Type. |
-| `guid`        | `string`              | vacío    | GUID del contenido que se muestra. El Inspector muestra un error si el GUID no es válido. |
+| `contentType` | `PlacardContentType`  | `Avatar` | Tipo del contenido al que corresponde `guid`. La etiqueta del campo en el Inspector es Content Type. |
+| `guid`        | `string`              | vacío    | GUID que identifica el contenido de la tarjeta. Si el valor no es un GUID válido, el Inspector indica un error. |
 
-### PlacardContentType
+### PlacardContentType [#placardcontenttype]
 
 | Valor | Significado |
 |-----------|----------------------|
-| `Avatar`  | Un avatar |
-| `Prop`    | Un objeto generable |
-| `World`   | Un mundo |
-| `Group`   | Un grupo |
-| `Profile` | Un perfil de usuario |
+| `Avatar`  | Avatar |
+| `Prop`    | Prop |
+| `World`   | Mundo |
+| `Group`   | Grupo |
+| `Profile` | Perfil de usuario |
 
-## Métodos públicos
+## Métodos públicos [#public-methods]
 
-Todos estos métodos son públicos. Puedes llamarlos desde UnityEvents y scripts.
+Como estos métodos son públicos, se pueden llamar tanto desde eventos de Unity como desde scripts.
 
 | Método | Descripción |
 |-------------------------------------------------------|---------------------------------------------------------------------------|
-| `SetAvatar(string guid)`                              | Muestra un avatar. |
-| `SetProp(string guid)`                                | Muestra un objeto generable. |
-| `SetWorld(string guid)`                               | Muestra un mundo. |
-| `SetGroup(string guid)`                               | Muestra un grupo. |
-| `SetProfile(string guid)`                             | Muestra un perfil de usuario. |
-| `TrySetContent(PlacardContentType type, string guid)` | Cambia el tipo y el GUID a la vez. Devuelve `false` si no puede aplicar el cambio. |
-| `Clear()`                                             | Borra el GUID y vacía la tarjeta. |
-| `PrimaryAction()`                                     | Ejecuta la acción principal de la tarjeta, como si el jugador pulsara su botón principal. |
-| `OpenDetails()`                                       | Abre la vista de detalles del contenido que muestra la tarjeta. |
+| `SetAvatar(string guid)`                              | Configura la tarjeta para mostrar un avatar. |
+| `SetProp(string guid)`                                | Configura la tarjeta para mostrar un prop. |
+| `SetWorld(string guid)`                               | Configura la tarjeta para mostrar un mundo. |
+| `SetGroup(string guid)`                               | Configura la tarjeta para mostrar un grupo. |
+| `SetProfile(string guid)`                             | Configura la tarjeta para mostrar un perfil de usuario. |
+| `TrySetContent(PlacardContentType type, string guid)` | Asigna el tipo y el GUID en una sola operación y devuelve `false` si el cambio no se puede aplicar. |
+| `Clear()`                                             | Elimina el GUID y deja la tarjeta vacía. |
+| `PrimaryAction()`                                     | Ejecuta la misma acción que el jugador al pulsar el botón principal de la tarjeta. |
+| `OpenDetails()`                                       | Abre los detalles del contenido visible en la tarjeta. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-En `Start`, el juego crea una instancia del prefab de la tarjeta como hija de tu GameObject y le aplica `contentType` y `guid`.
+En `Start`, el juego instancia el prefab de la tarjeta como hijo del GameObject que contiene el componente y, a continuación, aplica `contentType` y `guid`.
 
-Mientras la tarjeta sigue cargando el contenido anterior, `TrySetContent` devuelve `false` y registra un aviso. Deja tiempo entre cambios sucesivos. Si se puede interpretar el GUID, el juego lo convierte al formato con guiones y letras minúsculas antes de guardarlo.
+Conviene espaciar los cambios de contenido, ya que `TrySetContent` devuelve `false` y registra una advertencia si la tarjeta aún está cargando el contenido anterior. Si se puede interpretar el GUID, el juego lo normaliza al formato con guiones y letras minúsculas antes de guardarlo.
 
-Si el GameObject permanece desactivado durante unos 67 segundos, la tarjeta se vacía para liberar sus datos. Al reactivarlo, la tarjeta vuelve a llenarse con el tipo y el GUID guardados.
+Si el GameObject permanece inactivo unos 67 segundos, el juego vacía la tarjeta para liberar los datos. Al reactivarse el objeto, el juego vuelve a mostrar el contenido correspondiente al tipo y al GUID guardados.
 
-En el CCK, los métodos tienen implementaciones vacías para el editor. Solo surten efecto dentro del juego.
+Los métodos solo tienen efecto en el juego. En el CCK se declaran como implementaciones vacías para el editor.
 
-## Véase también
+## Componentes relacionados [#related]
 
-Consulta [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) y [CVR Portal Marker](cvr-portal-marker).
+[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), [Spawnable Pickup Marker](spawnable-pickup-marker) y [CVR Portal Marker](cvr-portal-marker).
 
-## Código fuente
+## Código fuente [#source]
 
 `ABI.CCK.Components.CVRContentPlacard` en `Assembly-CSharp.dll` y `ABI.CCK.Components.CCK_CVRContentPlacardEditor` en `Assembly-CSharp-Editor.dll`.

@@ -1,11 +1,11 @@
 ---
-title: "Desativar um GameObject no mundo inicial"
-description: "Desative um GameObject quando a instância atual for a do mundo inicial do jogador."
+title: "Desativação de um GameObject no mundo inicial"
+description: "Script que desativa um GameObject na instância do mundo inicial do jogador."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Este script desativa um GameObject quando você está na instância do seu mundo inicial. Vincule o objeto com o nome `TargetGameObject` em Bound Objects no componente. Ao iniciar, o script desativa o objeto se `InstancesAPI.IsHomeInstance` for verdadeiro.
+Este script desativa um GameObject quando o jogador está na instância do mundo inicial. Em Bound Objects do componente, vincule o objeto como `TargetGameObject` para que o script o desative ao iniciar, caso `InstancesAPI.IsHomeInstance` seja verdadeiro.
 
 ```lua
 

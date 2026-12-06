@@ -1,15 +1,15 @@
 ---
 title: "CVR Camera Helper"
-description: "يتيح للكاميرا التبديل بين مظلّلات بديلة وحفظ لقطة شاشة واحدة في الثانية على الأكثر."
+description: "مكوّن يتيح للكاميرا التبديل بين المظلّلات البديلة وحفظ لقطات الشاشة بمعدل لا يتجاوز لقطة واحدة في الثانية."
 source: "ABI.CCK.Components.CVRCameraHelper (Assembly-CSharp.dll)"
 sourceHash: "a0519e30fce9"
 ---
 
-يتيح CVR Camera Helper للكاميرا التصيير باستخدام مظلّل بديل وحفظ لقطات من نسيج التصيير الخاص بها في المعرض. استخدمه للكاميرات المحمولة باليد، إذ لا يمكنك حفظ اللقطات إلا عندما يمسك اللاعب المحلي الكائن الأب القابل للإمساك.
+يعمل مكوّن CVR Camera Helper وسيطًا للكاميرا، إذ يتيح لها التصيير بمظلّل بديل ويحفظ لقطات الشاشة من نسيج تصييرها في المعرض. وهو مخصّص للكاميرات المحمولة باليد، لأن حفظ اللقطات مشروط بإمساك اللاعب المحلي بالكائن الأب القابل للإمساك.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="مسموح به في الأفاتارات والعناصر القابلة للاستدعاء والعوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الحقل | النوع | القيمة الافتراضية | الوصف |
 |---|---|---|---|
@@ -18,29 +18,29 @@ sourceHash: "a0519e30fce9"
 | `replacementShaders` | `List<Shader>` | فارغة | المظلّلات التي يمكنك التبديل إليها عن طريق `selectedShader`. |
 | `selectedShader` | `int` | `-1` | فهرس في `replacementShaders`. تعيد القيمة `-1` الكاميرا إلى مظلّلاتها الأصلية. |
 
-## الدوال
+## الدوال [#methods]
 
 | الدالة | الوصف |
 |---|---|
 | `TakeScreenshot()` | تحفظ `cam.targetTexture` باستخدام `CVRPlatformGalleryHelper.TakePicture` وتعرض رسالة "Taking screenshot" في واجهة اللعب. يمكنك استدعاؤها من النصوص البرمجية (`AvailableToScripting`، على العميل وفي نطاق المكوّن نفسه). |
 | `AnimEventTakeScreenshot(AnimationEvent)` | نقطة استدعاء من أحداث الحركة. تتحقّق `AnimationEventsHelper.CanExecute` من السماح بتنفيذها. |
 
-## السلوك
+## السلوك [#behaviour]
 
-تعمل `TakeScreenshot()` عند تحقّق الشروط الثلاثة معًا.
+لا تحفظ الدالة `TakeScreenshot()` لقطةً إلا عند تحقّق الشروط الثلاثة معًا.
 
-1. عيّنت `cam` ولها قيمة `targetTexture`.
-2. مرّت ثانية واحدة على الأقل منذ آخر لقطة شاشة. يزداد عدّاد الانتظار في `Update` ويعود إلى الصفر عند التقاط الصورة.
-3. يوجد `CVRPickupObject` على كائن GameObject هذا أو أحد آبائه، ويمسكه اللاعب المحلي. يبحث المكوّن عنه مرة واحدة في `Start`.
+1. تكون الكاميرا `cam` معيّنة ولها `targetTexture`.
+2. تكون قد مرّت ثانية واحدة على الأقل منذ التقاط آخر لقطة شاشة، إذ يزداد عدّاد مهلة الانتظار في `Update` ويُصفّر عند الالتقاط.
+3. يكون اللاعب المحلي ممسكًا بالكائن القابل للإمساك الذي يعرّفه `CVRPickupObject` على GameObject نفسه أو على أحد الكائنات الأعلى منه في التسلسل الهرمي. يبحث المكوّن عنه مرة واحدة في `Start`.
 
-في كل استدعاء لـ `Update`، يطبّق المكوّن `replacementShaders[selectedShader]` باستخدام `SetReplacementShader` إذا كان الفهرس صالحًا، أو يستدعي `ResetReplacementShader` عندما تكون قيمة `selectedShader` هي `-1`.
+عند كل استدعاء لـ`Update`، يطبّق المكوّن المظلّل `replacementShaders[selectedShader]` باستدعاء `SetReplacementShader` متى كان الفهرس صالحًا، ويستدعي `ResetReplacementShader` إذا كانت قيمة `selectedShader` تساوي `-1`.
 
-تنفّذ اللعبة هذا السلوك كله. لا يحتوي الصنف في CCK سوى الحقول ودالة `TakeScreenshot()` فارغة.
+يُنفَّذ هذا السلوك كله داخل اللعبة، إذ يقتصر صنف CCK على الحقول ودالة `TakeScreenshot()` فارغة.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Mirror](cvr-mirror) و[CVR Skybox Manipulator](cvr-skybox-manipulator) و[CVR Pickup Object](cvr-pickup-object).
+تشمل المكوّنات ذات الصلة [CVR Mirror](cvr-mirror) و[CVR Skybox Manipulator](cvr-skybox-manipulator) و[CVR Pickup Object](cvr-pickup-object).
 
-## المصدر
+## المصدر [#source]
 
-النوع `ABI.CCK.Components.CVRCameraHelper` في `Assembly-CSharp.dll`.
+تعريف النوع `ABI.CCK.Components.CVRCameraHelper` في تجميعة `Assembly-CSharp.dll`.

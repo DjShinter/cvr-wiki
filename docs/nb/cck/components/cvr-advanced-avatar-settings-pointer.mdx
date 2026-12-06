@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Eldre peker for triggere i Advanced Avatar Settings. Den er en tom underklasse av CVR Pointer og er skjult i menyen Add Component."
+description: "Eldre peker for utløsere i Advanced Avatar Settings. Komponenten arver alt fra CVR Pointer og vises ikke i menyen Add Component."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-Denne eldre pekeren er en tom underklasse av [CVR Pointer](cvr-pointer). Pekere du allerede har, fungerer fortsatt. Komponenten er skjult i menyen Add Component, så bruk CVR Pointer direkte i nytt innhold.
+Denne eldre pekeren er en tom underklasse av [CVR Pointer](cvr-pointer). Pekere som allerede er satt opp, fungerer fortsatt. Bruk CVR Pointer direkte i nytt innhold, siden Add Component skjuler den eldre komponenten.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillatt i avatarer, propper og verdener" variant="success" />
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Både i CCK og i spillet arver klassen alt fra `CVRPointer`.
+Klassen har ingen egen implementasjon utover arven fra `CVRPointer`, verken i CCK eller i spillet.
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-Alle feltene og all funksjonalitet i kjøremiljøet kommer derfor fra [CVR Pointer](cvr-pointer). CCK-versjonen legger bare til en gizmo i editoren, en liten cyanfarget kule med radius `0.015` som vises der pekeren er.
+Både feltene og virkemåten under kjøring er dermed arvet fra [CVR Pointer](cvr-pointer). Det eneste tillegget i CCK er en gizmo i Unity-editoren, som viser pekerens posisjon med en liten cyanfarget kule med radius `0.015`.
 
-:::note[Legacy]
-CCK skjuler komponenten i menyen Add Component (`[AddComponentMenu("/")]`) uten å merke den som utfaset. Eksisterende pekere fungerer derfor fortsatt. Bruk [CVR Pointer](cvr-pointer) i nytt innhold.
+:::note[Eldre komponent]
+CCK skjuler komponenten fra menyen Add Component (`[AddComponentMenu("/")]`), men lar den stå uten utfasingsmerking, slik at eksisterende pekere fortsatt fungerer. Bruk [CVR Pointer](cvr-pointer) i nytt innhold.
 :::
 
-## Se også
+## Relaterte komponenter [#related]
 
-Se [CVR Pointer](cvr-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Se også [CVR Pointer](cvr-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Kilde
+## Kilde [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` i `Assembly-CSharp.dll`.
+Komponenten `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` ligger i `Assembly-CSharp.dll`.

@@ -1,20 +1,20 @@
 ---
 title: "InstancesAPI"
-description: "Die globale Variable InstancesAPI liefert Ping, Verbindungsstatus, das Kennzeichen für die Heimatinstanz sowie ID, Name und Privatsphäre der aktuellen Instanz."
+description: "Die globale Variable InstancesAPI liefert Ping und Verbindungsstatus sowie Angaben zur aktuellen Instanz, darunter ID, Name, Privatsphäre und das Kennzeichen für die Heimatinstanz."
 tags: [lua, api, instances]
 source: "ABI_RC.API.InstancesAPI (Assembly-CSharp.dll)"
 sourceHash: "a00b4619659b"
 ---
 
-Mit `InstancesAPI` fragst du Ping, Verbindungsstatus, ID, Name und Privatsphäre der Instanz ab, mit der du verbunden bist. Du erfährst auch, ob es deine Heimatinstanz ist. Verwende die [Instanzereignisse](./events#instances-events), wenn dein Skript auf Änderungen der Verbindung reagieren soll.
+Mit `InstancesAPI` lassen sich Ping und Verbindungsstatus sowie ID, Name und Privatsphäre der Instanz abfragen, mit der der lokale Spieler verbunden ist. Die API gibt außerdem an, ob es sich um seine Heimatinstanz handelt. In Verbindung mit den [Instanzereignissen](./events#instances-events) kann das Skript auf Änderungen der Verbindung reagieren.
 
-## Statische Eigenschaften
+## Statische Eigenschaften [#static-properties]
 
 | Name | Beschreibung |
 | --- | --- |
-| `Ping : int` | Ping zum Spielserver. |
-| `IsConnected : bool` | Gibt an, ob der lokale Spieler mit dem Spielserver verbunden ist. |
-| `IsHomeInstance : bool` | Gibt an, ob dies die Instanz der Heimatwelt des lokalen Spielers ist. |
-| `InstanceID : string` | ID der aktuellen Instanz. |
-| `InstanceName : string` | Name der aktuellen Instanz (Anzeigename und ID). |
-| `InstancePrivacy : string` | Privatsphäre der Instanz als Zeichenkette. Mögliche Werte sind `Public`, `FriendsOfFriends`, `Friends`, `Group`, `EveryoneCanInvite`, `OwnerMustInvite`, `GroupPlus` oder `GroupPublic` (bei unbekannter Privatsphäre `Invalid`). |
+| `Ping : int` | Ping zum Spielserver |
+| `IsConnected : bool` | Gibt an, ob eine Verbindung zwischen dem lokalen Spieler und dem Spielserver besteht. |
+| `IsHomeInstance : bool` | Gibt an, ob die aktuelle Instanz die Heimatinstanz des lokalen Spielers ist. |
+| `InstanceID : string` | ID der aktuellen Instanz |
+| `InstanceName : string` | Name der aktuellen Instanz, bestehend aus Anzeigename und ID |
+| `InstancePrivacy : string` | Privatsphäre der Instanz als Zeichenkette mit einem der Werte `Public`, `FriendsOfFriends`, `Friends`, `Group`, `EveryoneCanInvite`, `OwnerMustInvite`, `GroupPlus` oder `GroupPublic`. Ist die Privatsphäre unbekannt, lautet der Wert `Invalid`. |

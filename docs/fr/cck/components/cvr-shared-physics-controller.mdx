@@ -1,27 +1,27 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "Coordonne l’état du Rigidbody des objets du CCK que vous pouvez saisir, fixer ou synchroniser sur le réseau, ou qui sont soumis à des zones physiques."
+description: "Coordonne l’état du composant Rigidbody des objets du CCK soumis à la saisie, à une fixation, à la synchronisation réseau ou à l’influence d’une zone physique."
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
 sourceHash: "0025472c5cf1"
 ---
 
-La saisie d’objets, les fixations, la synchronisation réseau et les composants Physics Influencer peuvent modifier temporairement la gravité, l’état cinématique et les collisions avec les joueurs d’un Rigidbody. CVR Shared Physics Controller conserve les valeurs par défaut et coordonne ces changements pour éviter les conflits. Le jeu l’ajoute automatiquement dans la plupart des cas.
+Le composant CVR Shared Physics Controller coordonne les changements temporaires de gravité, de mode cinématique et de collisions avec les joueurs sur un composant Rigidbody. Il mémorise les valeurs par défaut pour que la saisie, les fixations, la synchronisation réseau et les composants Physics Influencer puissent modifier ces réglages, puis les rétablir sans conflit. Le jeu ajoute automatiquement le contrôleur dans les cas les plus courants.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
-Ce composant n’a aucun champ. Sa version CCK permet simplement de l’ajouter une fois par GameObject et de le référencer. L’Inspector affiche les composants compatibles qu’il trouve sur le GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) et vous avertit s’il n’en trouve aucun.
+La version CCK du contrôleur ne comporte aucun champ. Elle sert à placer le composant, à raison d’un seul par GameObject, et à le référencer. La fenêtre Inspector répertorie les composants compatibles présents sur le GameObject (`CVRAttachment`, `CVRPickupObject`, `PhysicsInfluencer`, `CVRObjectSync`, `CVRSpawnable`) et affiche un avertissement si la liste est vide.
 
-:::tip[Change defaults here, not on the Rigidbody]
-Comme l’indique l’Inspector du CCK, réglez la gravité et l’état cinématique sur ce composant. Après chaque modification temporaire, le contrôleur rétablit les valeurs par défaut qu’il a mémorisées. Les changements effectués directement sur le Rigidbody sont donc annulés.
+:::tip[Modification des réglages par défaut sur le contrôleur]
+Comme l’indique la fenêtre Inspector du CCK, réglez la gravité et le mode cinématique sur le contrôleur. Celui-ci rétablit les valeurs par défaut qu’il a mémorisées après chaque modification temporaire, ce qui annule les changements apportés directement au composant Rigidbody.
 :::
 
-En jeu, [CVR Pickup Object](cvr-pickup-object) et [CVR Object Sync](cvr-object-sync) ajoutent le contrôleur s’il est absent. Ils couvrent ainsi les cas d’usage les plus courants.
+Dans les cas les plus courants, les composants [CVR Pickup Object](cvr-pickup-object) et [CVR Object Sync](cvr-object-sync) se chargent d’ajouter le contrôleur en jeu s’il manque, ce qui évite de l’ajouter à la main.
 
-## Fonctionnement
+## Fonctionnement [#behaviour]
 
-Dans `Awake`, le contrôleur mémorise les valeurs `useGravity`, `isKinematic` et `interpolation` du Rigidbody comme valeurs par défaut et s’inscrit auprès du système d’objets synchronisés du jeu. Chaque fois qu’un système signale un changement, le contrôleur recalcule l’état selon la première ligne applicable du tableau.
+Dans `Awake`, le contrôleur enregistre les valeurs de `useGravity`, `isKinematic` et `interpolation` du composant Rigidbody comme valeurs par défaut, puis s’inscrit auprès du système d’objets synchronisés du jeu. Chaque fois qu’un système lui signale un changement, il recalcule l’état de l’objet selon la première ligne du tableau qui correspond à sa situation.
 
 | État | Gravité | Cinématique | Collision avec le joueur |
 | --- | --- | --- | --- |
@@ -31,9 +31,9 @@ Dans `Awake`, le contrôleur mémorise les valeurs `useGravity`, `isKinematic` e
 | Sous l’effet de la gravité d’un [Physics Influencer](physics-influencer) | désactivée | par défaut | par défaut |
 | Aucun des cas précédents | par défaut | par défaut | par défaut |
 
-Les objets synchronisés à distance font exception. Ils restent non cinématiques tant que votre joueur ou un objet que vous pilotez les pousse, puis pendant 0,3 seconde. Ils le restent aussi pendant 0,5 seconde après un impact de particule provenant de votre contenu. Les collisions locales restent ainsi réactives. Chaque fois que le mode cinématique est désactivé, les vitesses linéaire et angulaire sont remises à zéro.
+Pour que les collisions locales restent réactives, les objets synchronisés à distance font exception. Le mode cinématique reste désactivé tant que le joueur local ou un objet qu’il pilote les pousse, puis pendant 0,3 seconde. Il reste également désactivé pendant 0,5 seconde après l’impact d’une particule émise par le contenu de ce joueur. À chaque désactivation du mode cinématique, le contrôleur remet les vitesses linéaire et angulaire à zéro.
 
-Le rétablissement des collisions avec le joueur dépend du mode `CollisionWithPlayer`.
+Le mode `CollisionWithPlayer` détermine à quel moment les collisions avec le joueur sont rétablies.
 
 | Mode | Comportement |
 | --- | --- |
@@ -41,9 +41,9 @@ Le rétablissement des collisions avec le joueur dépend du mode `CollisionWithP
 | `DontDisable` | Laisse les collisions actives en permanence. |
 | `DisableWhileHeldAndColliding` | Attend que le collider cesse de chevaucher le joueur, un déclencheur ou un objet sur un calque qui ignore le calque du joueur. Après 0,5 seconde de chevauchement, repousse le joueur hors du collider. |
 
-Si un objet saisissable et une fixation sont actifs en même temps, le mode de collision le plus restrictif des deux s’applique.
+Lorsque la saisie et la fixation sont actives en même temps, le contrôleur applique le plus restrictif de leurs deux modes de collision.
 
-## API en jeu
+## API en jeu [#runtime-api]
 
 | Membre | Description |
 | --- | --- |
@@ -55,8 +55,8 @@ Si un objet saisissable et une fixation sont actifs en même temps, le mode de c
 | `IsBeingPushed`, `IsPushedByPlayer`, `WasStruck` | Indiquent si quelque chose a récemment poussé ou heurté l’objet localement. |
 | `ResetToInitialState()` | Efface les indicateurs de fixation, de saisie, d’influence physique et de synchronisation. Réactive le Physics Influencer et rétablit les valeurs par défaut. |
 
-L’implémentation vide du CCK et la classe du jeu exposent aussi `SetDefaultUseGravity`, `SetDefaultIsKinematic` et `SetDefaultPlayerCollisionMode`. Le jeu marque ces méthodes et les autres méthodes `Get*` et `Is*` avec `[Obsolete("Fix When Wasm")]`. Utilisez de préférence les propriétés.
+L’implémentation vide du CCK et la classe du jeu exposent aussi les méthodes `SetDefaultUseGravity`, `SetDefaultIsKinematic` et `SetDefaultPlayerCollisionMode`. Privilégiez les propriétés, car le jeu marque ces méthodes ainsi que les autres méthodes `Get*` et `Is*` avec l’attribut `[Obsolete("Fix When Wasm")]`.
 
-## Voir aussi
+## Composants associés [#related]
 
-Le code se trouve dans `ABI.CCK.Components.CVRSharedPhysicsController` et `ABI.CCK.Components.CollisionWithPlayer` dans `Assembly-CSharp.dll`. Consultez aussi [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) et [Physics Influencer](physics-influencer).
+Les types `ABI.CCK.Components.CVRSharedPhysicsController` et `ABI.CCK.Components.CollisionWithPlayer` se trouvent dans `Assembly-CSharp.dll`. Pour les interactions avec le contrôleur, consultez les pages [CVR Object Sync](cvr-object-sync), [CVR Pickup Object](cvr-pickup-object) et [Physics Influencer](physics-influencer).

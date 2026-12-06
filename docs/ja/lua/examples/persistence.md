@@ -1,15 +1,15 @@
 ---
 title: "データの永続化"
-description: "グローバル変数 Storage で設定やプレイヤーの進行状況を保存し、バージョン番号から古いセーブデータを見分けます。"
+description: "グローバル変数 Storage で設定とプレイヤーの進行状況を保存し、バージョン番号で古いセーブデータを判別するサンプルです。"
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-このサンプルは、架空の RPG のワールドスクリプトから、セーブとロードの処理を取り出したものです。設定は `Storage.Public` に、プレイヤーの進行状況は `Storage.Private` に保存します。それぞれのストレージにバージョン番号を記録するので、読み込んだセーブデータが古い形式かどうかを判定できます。RPG 本体の処理は省いています。`Storage` の各メンバーについては、[Storage API リファレンス](../api/storage)を参照してください。
+架空の RPG を題材に、ワールドスクリプトでデータを保存し、読み込む処理を示します。設定は `Storage.Public` に、プレイヤーの進行状況は `Storage.Private` に保存し、両方のストレージにバージョン番号を記録して、読み込んだセーブデータが古いかどうかを判定します。サンプルでは RPG 本体のコードを省いています。`Storage` の各メンバーの仕様は [Storage API リファレンス](../api/storage) で確認できます。
 
-データはユーザーの PC に保存されるため、ユーザー自身が削除したり編集したりできます。
+保存先はユーザーの PC なので、ユーザーは保存したデータを削除したり編集したりできます。
 
-## セーブとロード
+## データの保存と読み込み [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## 別のアセットの公開ストレージを読み取る
+## 別のアセットの公開ストレージの読み取り [#reading-another-assets-public-bin]
 
-ほかのコンテンツの公開ストレージにも読み取り専用でアクセスできます。詳しくは[読み取り専用の公開ストレージ](../api/storage#read-only-public-bin)を参照してください。
+スクリプトが属するコンテンツ以外の公開ストレージにもアクセスできますが、その場合は読み取り専用です。利用できるメンバーなどの詳細は、[読み取り専用の公開ストレージ](../api/storage#read-only-public-bin)で確認できます。
 
 ```lua
 CVR = require("CVR")

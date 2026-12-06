@@ -1,15 +1,15 @@
 ---
 title: "Wysyłanie własnych zdarzeń do skryptu"
-description: "Wywołaj funkcję globalną innego skryptu Lua za pomocą CallGlobalFunction."
+description: "Wywoływanie funkcji globalnej innego skryptu Lua za pomocą metody CallGlobalFunction."
 tags: [lua, example]
 sourceHash: "49bc4d97a199"
 ---
 
-Żeby wywołać funkcję innego skryptu, powiąż jego komponent `CVRLuaClientBehaviour` w `BoundObjects` i wywołaj na nim `CallGlobalFunction("Name", ...)`. W skrypcie odbierającym wystarczy zdefiniować funkcję globalną o podanej nazwie.
+Aby wywołać funkcję innego skryptu, powiąż jego komponent `CVRLuaClientBehaviour` w `BoundObjects`, a następnie wywołaj na tym komponencie metodę `CallGlobalFunction("Name", ...)`. W skrypcie odbierającym wystarczy zdefiniować funkcję globalną o podanej nazwie.
 
-## Skrypt wysyłający
+## Skrypt wysyłający [#sending-script]
 
-W polu Bound Objects skryptu wysyłającego powiąż komponent skryptu odbierającego pod nazwą `OtherScript`.
+Na liście Bound Objects skryptu wysyłającego powiąż komponent skryptu odbierającego pod nazwą `OtherScript`.
 
 ```lua
 -- Called when the player clicks this object's collider
@@ -21,7 +21,7 @@ function OnMouseDown()
 end
 ```
 
-## Skrypt odbierający
+## Skrypt odbierający [#receiving-script]
 
 ```lua
 function RECEIVE_Click(senderHash)
@@ -29,8 +29,8 @@ function RECEIVE_Click(senderHash)
 end
 ```
 
-## Uwagi
+## Uwagi [#notes]
 
-W ten sposób możesz wywołać tylko funkcje globalne. Jeśli chcesz ograniczyć dostęp do funkcji do własnego skryptu, zadeklaruj ją jako `local`. Próby wywołania funkcji obsługi zdarzeń o nazwach takich jak `Update` czy `OnTriggerEnter` są odrzucane.
+Ponieważ ta metoda udostępnia tylko funkcje globalne, oznacz funkcje przeznaczone do użytku wyłącznie w obrębie skryptu jako `local`. Metoda odrzuca też nazwy funkcji obsługi zdarzeń, takie jak `Update` czy `OnTriggerEnter`.
 
-Oba skrypty działają na tym samym kliencie i żadne dane nie trafiają do innych graczy. Pozostałe składowe dostępne za pośrednictwem odwołania do komponentu opisuje strona [Lua Behaviour](../api/lua-behaviour).
+Oba skrypty działają na tym samym kliencie, więc wywołanie nie przesyła danych innym graczom. Pozostałe składowe dostępne przez odwołanie do komponentu opisuje strona [Komponent skryptu Lua](../api/lua-behaviour).

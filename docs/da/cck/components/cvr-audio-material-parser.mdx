@@ -1,44 +1,44 @@
 ---
 title: "CVR Audio Material Parser"
-description: "Kopierer spektrum- eller outputdata fra en AudioSource til shaderparametre, så det visuelle i verdenen kan reagere på lyd."
+description: "Overfører lydsignal eller frekvensspektrum fra en Audio Source til shaderparametre, så visuelle effekter i verdenen kan reagere på lyden."
 source: "ABI.CCK.Components.CVRAudioMaterialParser (Assembly-CSharp.dll)"
 sourceHash: "4ac45ad5f268"
 ---
 
-Brug CVR Audio Material Parser, når du vil have visuelle effekter i din verden til at reagere på musik eller en videoafspiller. For hvert billede kopierer komponenten output- eller spektrumværdier fra en AudioSource til arrays af float-værdier på et materiale. Lydkildens lydstyrke, afstand, tonehøjde, dopplerniveau og blandingsforhold mellem 2D- og 3D-lyd overføres som hver sin float-værdi.
+CVR Audio Material Parser gør det muligt at lade visuelle effekter i en verden reagere på musik eller på lyden fra en videoafspiller. For hvert billede kopierer komponenten samples af lydsignalet eller frekvensspektret fra en Audio Source til arrays af float-værdier på et materiale. Den skriver også lydkildens lydstyrke, afstand, tonehøjde, dopplerniveau og blandingsforhold mellem 2D- og 3D-lyd som hver sin float-værdi.
 
 <Badge text="Tilladt i verdener" variant="success" />
 
-## Felter
+## Felter [#fields]
 
 | Navn | Type | Standardværdi | Beskrivelse |
 |------|------|---------|-------------|
-| `useSeparateAudioSources` | `bool` | `false` | Når feltet er slået fra, læses begge kanaler fra `sourceAudio`. Når det er slået til, læses kanal 0 fra både `sourceAudioL` og `sourceAudioR`. |
-| `sourceAudio` | `AudioSource` | | Lydkilde, når `useSeparateAudioSources` er slået fra. |
-| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | Lydkilder til venstre og højre kanal, når `useSeparateAudioSources` er slået til. |
-| `audioDataType` | `AudioDataType` | `OutputData` | `OutputData` (0) bruger `GetOutputData`. `SpectrumData` (1) bruger `GetSpectrumData` med et rektangulært FFT-vindue. |
-| `processingMaterial` | `Material` | | Materiale, der modtager værdierne. |
-| `fragmentSize` | `int` | `1024` | Antal float-værdier i hvert array, der sendes til shaderen. |
-| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Arraynavne for venstre kanal. |
-| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Arraynavne for højre kanal. |
-| `volumeParameterName` | `string` | `_volume` | Lydkildens lydstyrke. |
-| `distanceParameterName` | `string` | `_distance` | Afstanden fra den lokale spillers rotationspunkt til lydkilden. |
-| `pitchParameterName` | `string` | `_pitch` | Lydkildens tonehøjde. |
-| `dopplerParameterName` | `string` | `_doppler` | Lydkildens dopplerniveau. |
-| `spatialParameterName` | `string` | `_spatial` | Lydkildens blandingsforhold mellem 2D- og 3D-lyd. |
+| `useSeparateAudioSources` | `bool` | `false` | Når indstillingen er slået fra, læser komponenten begge kanaler fra `sourceAudio`. Når den er slået til, bruger komponenten kanal 0 fra hver af kilderne `sourceAudioL` og `sourceAudioR`. |
+| `sourceAudio` | `AudioSource` | | Den fælles lydkilde for begge kanaler, når `useSeparateAudioSources` er slået fra. |
+| `sourceAudioL` / `sourceAudioR` | `AudioSource` | | De separate lydkilder til henholdsvis venstre og højre kanal, når `useSeparateAudioSources` er slået til. |
+| `audioDataType` | `AudioDataType` | `OutputData` | Med `OutputData` (0) læser komponenten lydsignalet via `GetOutputData`, mens den med `SpectrumData` (1) læser frekvensspektret via `GetSpectrumData` med et rektangulært FFT-vindue. |
+| `processingMaterial` | `Material` | | Det materiale, som komponenten skriver værdierne til. |
+| `fragmentSize` | `int` | `1024` | Længden på hvert array af float-værdier, som komponenten sender til shaderen. |
+| `fragmentParameterNameL1`..`L4` | `string` | `_leftSamples1`..`4` | Navne på de arrays, der indeholder venstre kanal. |
+| `fragmentParameterNameR1`..`R4` | `string` | `_rightSamples1`..`4` | Navne på de arrays, der indeholder højre kanal. |
+| `volumeParameterName` | `string` | `_volume` | Parameter for lydkildens lydstyrke. |
+| `distanceParameterName` | `string` | `_distance` | Parameter for afstanden mellem lydkilden og den lokale spillers rotationspunkt. |
+| `pitchParameterName` | `string` | `_pitch` | Parameter for lydkildens tonehøjde. |
+| `dopplerParameterName` | `string` | `_doppler` | Parameter for lydkildens dopplerniveau. |
+| `spatialParameterName` | `string` | `_spatial` | Parameter for lydkildens blanding af 2D- og 3D-lyd. |
 
-CCK bruger som standard små bogstaver først i navnene for venstre kanal (`_leftSamples1`). Spilklassens standard er `_LeftSamples1`, men spillet indlæser den værdi, som CCK har serialiseret. Hvis du lader et parameternavn stå tomt, springer spillet parameteren over.
+I CCK begynder standardnavnene for venstre kanal med lille l (`_leftSamples1`). Spilklassens standard er `_LeftSamples1`, men spillet indlæser den værdi, CCK har serialiseret. Står et parameternavn tomt, springer spillet parameteren over.
 
-## Sådan virker komponenten
+## Overførsel af lyddata [#behaviour]
 
-For hvert billede aflæser spillet 4096 værdier pr. kanal og deler dem op i fire fortløbende arrays med hver `fragmentSize` float-værdier (`L1`..`L4`, `R1`..`R4`). Hold derfor `fragmentSize * 4` på højst 4096. Standardværdien `1024` udnytter hele bufferen.
+Spillet aflæser 4096 samples pr. kanal for hvert billede og fordeler dem i rækkefølge på fire arrays med hver `fragmentSize` float-værdier (`L1`..`L4`, `R1`..`R4`). Derfor bør `fragmentSize * 4` højst være 4096. Med standardværdien `1024` udnytter spillet hele bufferen.
 
-Med separate lydkilder bruger komponenten gennemsnittet af de to kilder til parametrene med enkeltværdier og måler afstanden til punktet midt imellem dem. Opdateringerne går i stå, hvis en påkrævet lydkilde mangler.
+Med separate lydkilder bruger komponenten gennemsnittet af de to kilder til parametrene med enkeltværdier, mens den måler afstanden til punktet midt mellem de to kilder. Komponenten opdaterer ingen værdier, så længe en påkrævet lydkilde ikke er tilknyttet.
 
-## Se også
+## Relaterede sider [#related]
 
-Se [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).
+Se også [CVR Audio Driver](cvr-audio-driver), [CVR Material Driver](cvr-material-driver) og [CVR Video Player](cvr-video-player).
 
-## Kilde
+## Kilde [#source]
 
 `ABI.CCK.Components.CVRAudioMaterialParser` i `Assembly-CSharp.dll`.

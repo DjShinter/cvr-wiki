@@ -1,18 +1,18 @@
 ---
-title: Unity-gebeurtenissen omleiden
-description: Hoe de CCK tijdens de build opgeslagen Unity-listeners omleidt, zodat knoppen, schakelaars en schuifregelaars methoden op WASM-behaviours kunnen aanroepen.
+title: Omleiding van UnityEvent-aanroepen
+description: De CCK past opgeslagen UnityEvent-listeners tijdens de build aan, zodat knoppen, schakelaars en schuifregelaars methoden van WASM-scriptinstanties kunnen aanroepen.
 tags: [wasm, unity-events]
 source: "WasmBuildProcessor (Assembly-CSharp-Editor.dll)"
 sourceHash: "7343b063ca07"
 ---
 
-Als je in de Inspector een knop aan een script koppelt, legt Unity's `UnityEvent` de koppeling vast als een opgeslagen aanroep. Dat gebeurt onder meer bij `Button.onClick`, `Slider.onValueChanged` en CCK-triggers. De geserialiseerde gegevens verwijzen naar een specifiek `Object` en een methodenaam. Omdat de CCK tijdens de build elke `WasmBehaviour` vervangt, leidt hij ook alle opgeslagen aanroepen om die erop gericht zijn. De vervangende `WasmRuntimeBehaviour` wordt het doel. Een van de vaste doorgeefmethoden neemt de plaats van de oorspronkelijke methode in en roept die binnen WASM bij naam aan.
+Als in de Inspector een knop aan een script wordt gekoppeld, legt Unity die koppeling vast als een opgeslagen aanroep in een `UnityEvent`. Bij onder meer `Button.onClick`, `Slider.onValueChanged` en CCK-triggers bevat zo'n geserialiseerde aanroep een verwijzing naar een specifiek `Object` en de naam van de methode. Omdat elke `WasmBehaviour` tijdens de build wordt vervangen, leidt de CCK ook de opgeslagen aanroepen naar die component om. Die verwijzen voortaan naar de vervangende `WasmRuntimeBehaviour` en gebruiken een van de vaste doorgeefmethoden, die de oorspronkelijke methode binnen WASM bij naam aanroept.
 
-## Omleiding per argumenttype
+## Omleiding per argumenttype [#the-rewrite-map]
 
-`WasmBuildProcessor.RewireMap` bepaalt hoe de CCK elke aanroep omleidt.
+In `WasmBuildProcessor.RewireMap` staat welke setter en triggermethode de CCK per argumenttype gebruikt.
 
-| Oorspronkelijk argumenttype (`m_Mode`) | Setter | Triggermethode | Geserialiseerd argumentveld |
+| Oorspronkelijk argumenttype (`m_Mode`) | Setter | Triggermethode | Veld voor het geserialiseerde argument |
 | --- | --- | --- | --- |
 | `UnityEngine.Object` | `set__InternalEventObjectArg` | `TriggerScriptEventObject` | `m_ObjectArgument` |
 | `int` | `set__InternalEventIntArg` | `TriggerScriptEventInt` | `m_IntArgument` |
@@ -20,42 +20,42 @@ Als je in de Inspector een knop aan een script koppelt, legt Unity's `UnityEvent
 | `string` | `set__InternalEventStringArg` | `TriggerScriptEventString` | `m_StringArgument` |
 | `bool` | `set__InternalEventBoolArg` | `TriggerScriptEventBool` | `m_BoolArgument` |
 
-De waarden van `m_Mode` komen uit Unity's `PersistentListenerMode`.
+Voor `m_Mode` gebruikt Unity de volgende waarden uit `PersistentListenerMode`.
 
 | Waarde | Naam | Bewerking |
 | --- | --- | --- |
-| 0 | EventDefined | Gebruikt het generieke argumenttype van de gebeurtenis. De CCK kiest de bijbehorende setter en triggermethode. Zonder argument gebruikt hij een `TriggerScriptEvent` van het type void. |
-| 1 | Void | Geen argument. Wordt één aanroep van `TriggerScriptEvent("MethodName")`. |
-| 2 | Object | Wordt `set__InternalEventObjectArg` + `TriggerScriptEventObject`. |
+| 0 | EventDefined | De CCK gebruikt het generieke argumenttype van de gebeurtenis om de setter en triggermethode te kiezen. Geeft de gebeurtenis geen argument door, dan kiest de CCK de void-modus met `TriggerScriptEvent`. |
+| 1 | Void | Bij een aanroep zonder argument volstaat `TriggerScriptEvent("MethodName")`. |
+| 2 | Object | De CCK gebruikt `set__InternalEventObjectArg` en daarna `TriggerScriptEventObject`. |
 | 3 | Int | `set__InternalEventIntArg` + `TriggerScriptEventInt`. |
 | 4 | Float | `set__InternalEventFloatArg` + `TriggerScriptEventFloat`. |
 | 5 | String | `set__InternalEventStringArg` + `TriggerScriptEventString`. |
 | 6 | Bool | `set__InternalEventBoolArg` + `TriggerScriptEventBool`. |
 
-## Twee opeenvolgende aanroepen
+## Twee opeenvolgende aanroepen [#the-two-call-pattern]
 
-Als een modus een argument doorgeeft, maakt de buildprocessor van de ene geserialiseerde aanroep twee opeenvolgende aanroepen.
+Voor elke modus met een argument vervangt de buildprocessor de geserialiseerde aanroep door twee opeenvolgende aanroepen.
 
-1. De setter `set__InternalEventXxxArg(value)` slaat het vaste argument of het argument van de gebeurtenis op in de runtimebehaviour.
-2. De triggermethode `TriggerScriptEventXxx("MethodName")` stuurt de aanroep door naar de gastmodule. Die haalt het opgeslagen argument op en roept de methode aan.
+1. Sla het vaste argument of het argument van de gebeurtenis met de setter `set__InternalEventXxxArg(value)` op in de vervangende scriptinstantie.
+2. Geef de aanroep met de triggermethode `TriggerScriptEventXxx("MethodName")` door aan de gastmodule, die het opgeslagen argument ophaalt en de methode aanroept.
 
-De modus van de setter geeft het oorspronkelijke argumenttype aan (2 tot en met 6). De triggermethode gebruikt altijd modus `5` (String), omdat de methodenaam als tekenreeks in het geserialiseerde argument staat.
+De modus van de setter (2 tot en met 6) geeft aan welk type het oorspronkelijke argument heeft. Voor de triggermethode geldt altijd modus `5` (String), omdat die de methodenaam als geserialiseerd argument krijgt.
 
-## Vaste argumenten en argumenten van de gebeurtenis
+## Vaste argumenten en argumenten van de gebeurtenis [#hardcoded-vs-event-defined-arguments]
 
-Een vast argument wordt in de geserialiseerde aanroep opgeslagen, bijvoorbeeld als je in de Inspector `42` invult voor een gebeurtenis met een int als argument. Dan geldt `isHardcoded = true` en krijgt de setter diezelfde waarde.
+Een vast argument, bijvoorbeeld `42` in de Inspector bij een gebeurtenis met een int als argument, wordt samen met de opgeslagen aanroep geserialiseerd. In dat geval geldt `isHardcoded = true` en krijgt de setter de opgeslagen waarde.
 
-Een argument van de gebeurtenis krijgt zijn waarde pas bij de aanroep. Denk aan de actuele waarde die `Slider.onValueChanged(float)` doorgeeft. Dan geldt `isHardcoded = false`. Tijdens de build wordt het argumentveld van de setter op nul gezet. Tijdens het uitvoeren krijgt het veld zijn waarde.
+Een argument van de gebeurtenis krijgt pas tijdens het uitvoeren een waarde, zoals de actuele waarde die `Slider.onValueChanged(float)` bij de aanroep doorgeeft. In dat geval geldt `isHardcoded = false` en zet de CCK het argumentveld van de setter tijdens de build op nul, waarna de runtime het bij de aanroep invult.
 
-## `m_TargetAssemblyTypeName`
+## `m_TargetAssemblyTypeName` [#m_targetassemblytypename]
 
-Bij elke omgeleide aanroep krijgt dit veld de waarde `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"`, de volledig gekwalificeerde naam van het hosttype van de runtimebehaviour. Unity gebruikt die naam om de methode tijdens het uitvoeren via reflectie te vinden, ook als het oorspronkelijke MonoScript al verdwenen is.
+Voor elke omgeleide aanroep vult de CCK hier `"WasmScripting.WasmRuntimeBehaviour, Assembly-CSharp"` in, de volledig gekwalificeerde naam van het hosttype voor de vervangende scriptinstantie. Met die naam kan Unity de methode tijdens het uitvoeren via reflectie vinden, hoewel het oorspronkelijke MonoScript niet meer bestaat.
 
-## `[ExternallyVisible]` is vereist
+## Verplicht attribuut `[ExternallyVisible]` [#externallyvisible-is-required]
 
-Het attribuut `WasmScripting.ExternallyVisibleAttribute` (`WasmScripting.ExternallyVisibleAttribute`) maakt een methode aanroepbaar van buiten de WASM-module. De host gebruikt daarvoor `TriggerScriptEvent(methodName)`. Sinds Preview.11-WASM is dit de enige manier waarop de host een methode bij naam kan aanroepen.
+Het attribuut `WasmScripting.ExternallyVisibleAttribute` stelt een methode beschikbaar voor aanroepen van buiten de WASM-module. De host kan een met `WasmScripting.ExternallyVisibleAttribute` gemarkeerde methode via `TriggerScriptEvent(methodName)` aanroepen. Sinds Preview.11-WASM is dat voor de host de enige manier om een methode bij naam aan te roepen.
 
-Elke methode die je koppelt aan een opgeslagen UnityEvent-listener moet dus `public` zijn en `[ExternallyVisible]` hebben. Dat geldt bijvoorbeeld voor Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animatiegebeurtenissen en CVRInteractable.
+Een methode die aan een opgeslagen UnityEvent-listener is gekoppeld, moet daarom `public` zijn en het attribuut `[ExternallyVisible]` hebben. Dat geldt onder meer voor koppelingen via Button.onClick, Toggle.onValueChanged, Slider.onValueChanged, animatiegebeurtenissen en CVR Interactable.
 
 ```csharp
 using WasmScripting;
@@ -67,23 +67,23 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-### Wanneer je het attribuut nodig hebt
+### Methoden die het attribuut vereisen [#what-needs-the-attribute]
 
-Voeg het attribuut toe aan elke methode waarnaar een opgeslagen UnityEvent-listener verwijst, ook als de listener geen argumenten doorgeeft (`UnityEngine.UI.Button.onClick`). Hetzelfde geldt voor elke methode die de host bij naam aanroept. Denk aan methodeaanroepen van `CVRInteractable`, gebeurtenissen van `CVRPointer` die via `TriggerScriptEvent` lopen en callbacks voor animatiegebeurtenissen.
+Het attribuut is vereist voor elke methode waarnaar een opgeslagen UnityEvent-listener verwijst, ook als de listener geen argument doorgeeft (`UnityEngine.UI.Button.onClick`). Dezelfde eis geldt voor methoden die de host bij naam aanroept, onder meer bij methodeaanroepen vanuit `CVRInteractable`, gebeurtenissen van `CVRPointer` die via `TriggerScriptEvent` worden doorgegeven en callbacks voor animatiegebeurtenissen.
 
-### Wanneer je het attribuut kunt weglaten
+### Methoden zonder verplicht attribuut [#what-doesnt]
 
-Voor methoden uit de Unity-levenscyclus (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` en de groepen `OnTrigger*` en `OnCollision*`) kun je het attribuut weglaten. `WasmBuildProcessor.ScanForUnityEvents` vindt die methoden aan de hand van de namen in een enum. Voor spelgebeurtenissen (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) doet `ScanForGameEvents` hetzelfde. Die vindt ook `OnInstanceOwnerChange`. In de huidige build geeft `Networking.GetInstanceOwner()` echter geen echte speler terug. Hoe je in die build bepaalt welke speler de toestand beheert, lees je in [Netwerkcommunicatie](networking.md#authority-patterns).
+Bij methoden uit de Unity-levenscyclus (`Start`, `Update`, `LateUpdate`, `FixedUpdate`, `OnEnable`, `OnDisable`, `OnDestroy` en de groepen `OnTrigger*` en `OnCollision*`) is het attribuut niet nodig, omdat `WasmBuildProcessor.ScanForUnityEvents` ze herkent aan de namen in een enum. Voor spelgebeurtenissen (`OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, `OnPropSpawned/Despawned`, `OnPlayerTriggerEnter/Stay/Exit`, `OnPlayerCollisionEnter/Stay/Exit`, `OnPropTrigger*`, `OnPropCollision*`, `OnPortalCreated/Destroyed`, `OnInstanceOwnerChange`, `OnInputReady`, `OnWorldPermissionsChanged`) gebruikt `ScanForGameEvents` dezelfde aanpak. Die herkent ook `OnInstanceOwnerChange`, maar `Networking.GetInstanceOwner()` geeft in de huidige build geen echte speler terug. Gebruik de instantie-eigenaar daarom niet om te bepalen welke speler de toestand beheert. [Netwerkcommunicatie](networking.md#authority-patterns) beschrijft een aanpak die in deze build werkt.
 
-Als je je via een delegate op een gebeurtenis abonneert, bijvoorbeeld met `Networking.OnReceiveMessage += HandleMessage`, kun je het attribuut ook weglaten. De host roept de methode rechtstreeks aan via de delegatepointer en hoeft niets op te zoeken in de dispatcher. Directe aanroepen tussen behaviours in dezelfde VM (`other.RunMethod()`) zijn gewone C#-aanroepen en blijven volledig buiten de host.
+Bij een abonnement via een delegate, zoals `Networking.OnReceiveMessage += HandleMessage`, is het attribuut evenmin nodig. De host roept de methode via de delegatepointer aan, zodat de dispatcher geen naam hoeft op te zoeken. Ook directe aanroepen tussen scriptinstanties in dezelfde VM (`other.RunMethod()`) hebben het attribuut niet nodig, omdat het gewone C#-aanroepen zijn die de hostgrens niet passeren.
 
-### Wat er misgaat zonder attribuut
+### Gevolgen van een ontbrekend attribuut [#failure-mode]
 
-Laat je het attribuut weg op een methode waarnaar een UnityEvent verwijst, dan krijg je geen fout in de editor of tijdens de build. De CCK vervangt de listener nog steeds door `TriggerScriptEvent("YourMethod")`, maar de dispatcher die hij voor de gastmodule genereert, kent die naam niet. Bij het uitvoeren doet de aanroep daardoor niets en verschijnt er geen foutmelding. In de Inspector lijkt de knop gekoppeld, maar je code wordt nooit uitgevoerd.
+Als het attribuut ontbreekt op een methode waarnaar een UnityEvent verwijst, verschijnt er geen foutmelding in de editor of tijdens de build. De CCK vervangt de listener nog steeds door `TriggerScriptEvent("YourMethod")`, maar in de dispatcher die de CCK-toolchain voor de gastmodule genereert, ontbreekt de naam van de methode. Daardoor doet de aanroep tijdens het uitvoeren niets en blijft een foutmelding uit. De knop lijkt in de Inspector correct gekoppeld, maar voert de methode nooit uit.
 
-## Ondersteunde methodesignaturen
+## Ondersteunde methodesignaturen [#supported-signatures]
 
-De CCK kan alleen methoden met hooguit één argument omleiden.
+De CCK kan een aanroep alleen omleiden als de methode hooguit één argument accepteert.
 
 ```csharp
 public partial class Panel : WasmBehaviour
@@ -97,39 +97,39 @@ public partial class Panel : WasmBehaviour
 }
 ```
 
-Unity ondersteunt geen opgeslagen aanroepen naar methoden met meerdere argumenten. Roep zulke methoden aan vanuit een afhandelingsfunctie die de payload in één argument verpakt.
+Unity ondersteunt zelf geen opgeslagen aanroepen naar methoden met meerdere argumenten. Roep zulke methoden daarom aan vanuit een afhandelingsfunctie die de payload in één argument verpakt.
 
-## Omleiding tijdens de build
+## Omleiding tijdens de build [#integration-in-the-build-flow]
 
-In `WasmBuildProcessor.BuildScripts` is het omleiden de laatste van drie stappen.
+In `WasmBuildProcessor.BuildScripts` voert de buildprocessor drie stappen uit, waarvan de omleiding de laatste is.
 
-1. Vervang `WasmBehaviour` door `WasmRuntimeBehaviour` en leg vast welke oude instantie-ID bij welke nieuwe instantie hoort.
-2. `RemapWasmBehaviourReferences(...)` laat elke geserialiseerde objectverwijzing naar de oude behaviour voortaan naar de nieuwe runtimebehaviour wijzen.
-3. `RewireUnityEvents(...)` doorzoekt elke Component recursief op `SerializedProperty`-vermeldingen van het type `PersistentCall`. Aanroepen naar een vervangen instantie-ID worden omgeleid volgens de tabel hierboven.
+1. Vervang `WasmBehaviour` door `WasmRuntimeBehaviour` en leg de koppeling tussen de oude en de nieuwe instantie-ID vast.
+2. Laat met `RemapWasmBehaviourReferences(...)` alle geserialiseerde objectverwijzingen naar de oude scriptinstantie voortaan naar de vervangende instantie wijzen.
+3. Doorzoek met `RewireUnityEvents(...)` elke Component recursief op `SerializedProperty`-vermeldingen van het type `PersistentCall` en leid de aanroepen die naar een vervangen instantie-ID verwijzen om volgens de tabel hierboven.
 
-## Logregels bij het debuggen
+## Logregels in de Unity Console [#debug-logging]
 
-De buildprocessor schrijft voor elke omleiding logregels zoals deze.
+De buildprocessor legt elke omleiding vast in logregels zoals de volgende.
 
 ```text
 [RerouteUnityEvents] -> Step 1: Panel.set__InternalEventIntArg
 [RerouteUnityEvents] -> Step 2: Panel.TriggerScriptEventInt("OnCountSet")
 ```
 
-Vermoed je dat een opgeslagen aanroep niet is omgeleid? Zoek de bijbehorende regels in de Unity Console na een CCK-build.
+Zoek na een CCK-build in de Unity Console naar de bijbehorende logregels als een opgeslagen aanroep niet lijkt te zijn omgeleid.
 
-## Wat je moet vermijden
+## Beperkingen van de omleiding [#what-to-avoid]
 
-Dynamische listeners die je toevoegt met `UnityEvent.AddListener(lambda)` bestaan alleen in de C#-runtime. De WASM-runtimebehaviour heeft daar geen equivalent voor. Stel opgeslagen aanroepen in via de Inspector of handel gebeurtenissen zelf af in de gastmodule. Aanroepen vanuit de UI naar methoden met meerdere argumenten komen niet in aanmerking voor omleiding. Hetzelfde geldt voor argumenttypen die Unity niet kan serialiseren, zoals een eigen struct. De omleidingstabel ondersteunt alleen de vijf primitieve typen die Unity kan serialiseren, plus `Object`.
+Dynamische listeners die via `UnityEvent.AddListener(lambda)` worden toegevoegd, zijn geen opgeslagen aanroepen. Ze bestaan alleen in de C#-runtime en hebben geen equivalent in de WASM-scriptinstantie. Stel daarom opgeslagen aanroepen in via de Inspector of stuur gebeurtenissen binnen de gastmodule zelf door. De CCK kan UI-aanroepen naar methoden met meerdere argumenten niet omleiden en ondersteunt evenmin argumenttypen die Unity niet kan serialiseren, zoals een zelfgedefinieerde struct. De tabel omvat alleen de vijf primitieve typen die Unity kan serialiseren, plus `Object`.
 
-## Bron
+## Bron [#source]
 
 | Type | Rol |
 | --- | --- |
-| `WasmBuildProcessor` | `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget`, `RewireEventDefinedTarget` en de dictionary `RewireMap`, die elke modus aan een setter en een triggermethode koppelt. |
-| `WasmRuntimeBehaviour` | De setters `_InternalEventXxxArg` en de doorgeefmethoden `TriggerScriptEvent` en `TriggerScriptEvent{String,Int,Float,Bool,Object}` waarnaar de CCK de aanroepen omleidt. |
-| `WasmScripting.ExternallyVisibleAttribute` | Het attribuut waarnaar de dispatcher in de gastmodule zoekt. |
+| `WasmBuildProcessor` | Leidt aanroepen om met `RewireUnityEvents`, `RecursiveRewire`, `RewireCall`, `RewireVoidTarget` en `RewireEventDefinedTarget`. De dictionary `RewireMap` koppelt elke modus aan de bijbehorende setter en triggermethode. |
+| `WasmRuntimeBehaviour` | Bevat de setters `_InternalEventXxxArg` en de doorgeefmethoden `TriggerScriptEvent` en `TriggerScriptEvent{String,Int,Float,Bool,Object}`, die na de omleiding worden aangeroepen. |
+| `WasmScripting.ExternallyVisibleAttribute` | Markeert methoden voor de dispatcher in de gastmodule. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-In [Gebeurtenissen](events.md) staan de Unity- en spelgebeurtenissen die de buildprocessor apart opspoort. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft de exports `scripting_call_trigger_script_event*` die deze aanroepen ontvangen. In [Een WASM-script schrijven](authoring.md) vind je de aanbevolen methodesignaturen voor je behaviour.
+[Gebeurtenissen](events.md) vermeldt de Unity- en spelgebeurtenissen die de buildprocessor via een afzonderlijk mechanisme opspoort. [Levenscyclus tijdens het uitvoeren](runtime-lifecycle.md) beschrijft de exports `scripting_call_trigger_script_event*` die de omgeleide aanroepen ontvangen. De aanbevolen methodesignaturen voor scripts staan in [Ontwikkeling van WASM-scripts](authoring.md).

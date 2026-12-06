@@ -1,26 +1,26 @@
 ---
-title: Livssyklusen til skript
-description: Slik laster CVR inn WASM-modulen på WasmVMAnchor, sender hendelser fra verten til skriptet og rydder opp til slutt.
+title: Livssyklusen til et WASM-skript
+description: Hvordan ChilloutVR tar i bruk WASM-modulen på WasmVMAnchor, sender hendelser til skriptet og frigjør ressursene ved avslutning.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-Livssyklusen til et skript begynner med `WasmVMAnchor` på innholdsroten, som inneholder den kompilerte modulen som et `WasmModuleAsset`. Når innholdet lastes inn, legger CVR til en `WasmVM`, laster inn eller kompilerer modulen og instansierer den med verdens- eller rekvisittlenkeren. Deretter kaller CVR `scripting_create_instance` og `scripting_deserialize_instance` for hver skriptkomponent. Verten driver så skriptet ved å kalle eksportene `scripting_call_*` for Unity-, fysikk- og spillhendelser.
+Utgangspunktet for et WASM-skript er `WasmVMAnchor` på innholdets rotobjekt, der den kompilerte modulen ligger som et `WasmModuleAsset`. Når innholdet lastes inn, legger CVR til en `WasmVM`, laster inn eller kompilerer modulen og instansierer den med verdenslenkeren eller proplenkeren. CVR kaller så `scripting_create_instance` og `scripting_deserialize_instance` for hver skriptkomponent. Deretter sender verten Unity-, fysikk- og spillhendelser til skriptet ved å kalle `scripting_call_*`-eksportene.
 
-## Faser
+## Livssyklusens faser [#stages]
 
-1. Under bygging kompilerer [byggeprosessen](build-pipeline.md) C#-koden din til `Assets/WasmModule.wasm`, erstatter hver `WasmBehaviour` med en `WasmRuntimeBehaviour` og fyller ut `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Når innholdet lastes inn, kobler `WasmScriptingBridge` seg inn på to steder. For rekvisitter og avatarer kjører innlastingsoppgaven `SetupWasmOnGameObject`, som bruker `WasmVM.Setup` med `WasmManager.PropLinker`. For en verden kjøres `SetupWasmInScene` etter hendelsen for innlasting av scenen. Den bruker `WasmManager.WorldLinker` for alle `WasmRuntimeBehaviour`-komponentene som ble samlet inn da verdenen ble filtrert.
-3. Når den virtuelle maskinen settes opp, lastes modulen inn, Wasmtime-lageret opprettes og modulen instansieres. Deretter kjøres initialiseringseksportene, og hver skriptkomponent opprettes og deserialiseres.
-4. Når hendelser sendes ut, kaller Unity-tilbakekall på `WasmVM` og `WasmRuntimeBehaviour` inn i gjesten. Det samme skjer ved spillhendelser i CVR.
-5. Under oppryddingen frigjør `WasmVM.OnDestroy` Wasmtime-lageret og modulen. Når spillet avsluttes, frigjør `WasmManager.OnDestroy` lenkerne, Engine og Config.
+1. Under bygging kompilerer [byggeprosessen](build-pipeline.md) C#-koden til `Assets/WasmModule.wasm`. Den erstatter hver `WasmBehaviour` med en `WasmRuntimeBehaviour` og fyller ut opplysningene i `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
+2. Ved innlasting kobler `WasmScriptingBridge` WASM-oppsettet inn på to steder. For propper og avatarer kaller innlastingsoppgaven `SetupWasmOnGameObject` metoden `WasmVM.Setup` med `WasmManager.PropLinker`. For verdener kjører `SetupWasmInScene` etter hendelsen for fullført sceneinnlasting. Metoden bruker `WasmManager.WorldLinker` for alle `WasmRuntimeBehaviour`-komponentene som ble samlet inn under filtreringen av verdenen.
+3. Under VM-oppsettet laster kjøremiljøet inn modulen, oppretter Wasmtime-lageret og instansierer modulen. Det kjører så eksportene for initialisering og oppretter og deserialiserer hver skriptkomponent.
+4. Unity-callbackene på `WasmVM` og `WasmRuntimeBehaviour` og spillhendelsene i CVR utløser kall til gjesten.
+5. `WasmVM.OnDestroy` rydder opp ved å frigjøre Wasmtime-lageret og modulen, mens `WasmManager.OnDestroy` frigjør lenkerne, Engine og Config når spillet avsluttes.
 
-Hvis verdenen behandles for sent (`FilteredInCVRWorldAwake` er usann), logger broen "World processing was done late, WASM will not be available for this world." og hopper over hele oppsettet.
+Hvis en verden blir behandlet for sent (`FilteredInCVRWorldAwake` er usann), logger broen «World processing was done late, WASM will not be available for this world.» og hopper over hele oppsettet.
 
-## Oppsett per virtuell maskin
+## Oppsett av hver virtuell maskin [#setup-per-vm]
 
-Her er en forkortet utgave av `WasmVM.Setup` i `WasmVM`.
+Kodeutdraget viser en forkortet versjon av `WasmVM.Setup` i `WasmVM`.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-For rekvisitter og avatarer lastes modulen inn og stubbene fylles ut i en bakgrunnsoppgave under innlastingen. Instansieringen og alle gjestekall skjer på hovedtråden. Hvis et unntak oppstår under oppsettet, logges det, og den virtuelle maskinen merkes med `IsCrashed`.
+For propper og avatarer bruker innlasteren en bakgrunnsoppgave til å laste inn modulen og fylle inn stubber, mens instansieringen og alle gjestekall skjer på hovedtråden. Hvis det oppstår et unntak under oppsettet, logger kjøremiljøet det og setter flagget `IsCrashed` på den virtuelle maskinen.
 
-### Modulbuffer
+### Mellomlager for moduler [#module-cache]
 
-`LoadCachedWasmModule` beregner FNV-1a-hashen for modulens byte og leter etter en serialisert modul på bufferstien for innholdet. Hvis den finner modulen, laster den den inn med `Module.DeserializeFile`. Kjører klienten under Wine eller Proton, brukes `Module.Deserialize` på en tabell med byte. Hvis modulen mangler i bufferen, kompilerer metoden den med `Module.FromBytes` og lagrer resultatet av `module.Serialize()` i bufferen. Hvis lesing fra bufferen mislykkes, kompilerer metoden modulen på nytt.
+`LoadCachedWasmModule` beregner en FNV-1a-hash av modulens byte og leter etter en serialisert modul i innholdets mellomlager. Ved treff laster metoden inn den serialiserte modulen med `Module.DeserializeFile`, eller med `Module.Deserialize` fra en tabell med byte hvis klienten kjører under Wine eller Proton. Hvis modulen mangler i mellomlageret, kompilerer metoden den med `Module.FromBytes` og lagrer resultatet av `module.Serialize()` i mellomlageret. Metoden kompilerer også hvis den ikke får lest fra mellomlageret.
 
-### Utfylling med stubber
+### Stubber for funksjonsimporter [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` går gjennom funksjonsimportene til modulen. Hver import lenkeren mangler en definisjon for, får en stub som nullstiller plassene for returverdier. Slik kan en rekvisittmodul lastes inn selv om den importerer en funksjon som bare finnes i verdener. En modul som er bygd med en nyere CCK, kan dermed også kjøres på en eldre klient.
+`FillNonLinkedWithEmptyStubs` går gjennom funksjonsimportene i modulen. For hver import som lenkeren ikke definerer, legger metoden inn en stub som nullstiller plassene for returverdier. Dermed kan kjøremiljøet laste inn en modul for en prop selv om den importerer en funksjon som bare finnes i verdener. Av samme grunn kan en modul som er bygd med en nyere CCK, fortsatt kjøre på en eldre klient.
 
-## Instansiering av hver skriptkomponent
+## Instansiering per skriptkomponent [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,21 +64,21 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` er indeksen til klassen som skriptkomponenten tilhører i bygget. `WasmBuildProcessor` sorterer klassene etter FNV-1a-hashen av klassenavnet og nummererer dem fra 0. Gjesten bruker ID-en til å opprette riktig underklasse. Et WASM-avbrudd i et av kallene logger "WasmVM threw a trap exception", setter `IsCrashed` og deaktiverer `WasmVM`-komponenten.
+`behaviourId` angir hvilken indeks klassen til skriptkomponenten har i builden. `WasmBuildProcessor` sorterer klassene etter FNV-1a-hashen av klassenavnet og nummererer dem fra 0, slik at gjesten kan bruke ID-en til å opprette riktig underklasse. Hvis et av kallene gir et WASM-avbrudd, logger kjøremiljøet «WasmVM threw a trap exception», setter `IsCrashed` og deaktiverer `WasmVM`-komponenten.
 
-Skriptkomponenter som legges til under kjøring med `WasmUtils.AddWasmBehaviour`, initialiseres via `WasmRuntimeBehaviour.LateInitialize`.
+Når `WasmUtils.AddWasmBehaviour` legger til en skriptkomponent under kjøring, går initialiseringen via `WasmRuntimeBehaviour.LateInitialize`.
 
-## Eksporter for hendelser
+## Gjesteeksporter for hendelser [#event-export-table]
 
-`WasmVM.InitializeEvents` slår opp disse gjesteeksportene én gang og lagrer dem i en buffer.
+`WasmVM.InitializeEvents` slår opp gjesteeksportene nedenfor én gang og legger dem i mellomlageret.
 
-### Livssyklus i Unity
+### Livssyklushendelser i Unity [#unity-lifecycle]
 
-Hendelser for hver skriptkomponent (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, gjengivelses- og musehendelser og lignende) går alle gjennom én eksport, `scripting_call_event(handle, scriptEventId)`, der `scriptEventId` kommer fra `WasmScripting.Enums.ScriptEvent`.
+Unity-hendelser for den enkelte skriptkomponenten, som `Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy` og hendelser for gjengivelse og mus, går gjennom én felles eksport, `scripting_call_event(handle, scriptEventId)`. Verdien for `scriptEventId` kommer fra `WasmScripting.Enums.ScriptEvent`.
 
-Ved oppdateringshendelser går ett kall til alle aktive skriptkomponenter.
+Ved oppdateringshendelser når ett kall alle aktive skriptkomponenter.
 
-| Gjesteeksport | Kalles fra |
+| Gjesteeksport | Kallested |
 | --- | --- |
 | `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
 | `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
@@ -87,11 +87,11 @@ Ved oppdateringshendelser går ett kall til alle aktive skriptkomponenter.
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-Her peker `behavioursPtr` på en `long[count]` med håndtak til skriptkomponentene. Verten tildeler plass til tabellen i gjesteminnet for hvert kall.
+Argumentet `behavioursPtr` peker på en `long[count]`-tabell med håndtak til skriptkomponentene. Verten setter av plass til tabellen i gjesteminnet ved hvert kall.
 
-### Fysikk
+### Fysikkhendelser [#physics]
 
-| Gjesteeksport | Betydning |
+| Gjesteeksport | Unity-hendelse |
 | --- | --- |
 | `scripting_call_on_collision_enter(handle, collisionHandle)` | `OnCollisionEnter` |
 | `scripting_call_on_collision_stay(handle, collisionHandle)` | `OnCollisionStay` |
@@ -100,53 +100,53 @@ Her peker `behavioursPtr` på en `long[count]` med håndtak til skriptkomponente
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` kommer fra `TypeMap`, slik at gjesten kan pakke inn den konkrete typen kolliderer.
+Verdien `colliderTypeId` kommer fra `TypeMap`, slik at gjesten kan pakke inn collideren som riktig konkret type.
 
-### Skripthendelser
+### Skripthendelser [#script-events]
 
-Omkoblede UnityEvents og `TriggerScriptEvent` bruker disse eksportene.
+UnityEvents som er koblet om, og kall til `TriggerScriptEvent` bruker eksportene i tabellen.
 
-| Gjesteeksport | Argument |
+| Gjesteeksport | Argument eller bruk |
 | --- | --- |
-| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | ingen |
-| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | streng |
-| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
-| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
-| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool som i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | innpakket objekt |
-| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | hendelsesabonnementer hos verten |
+| `scripting_call_trigger_script_event(handle, namePtr, nameLen)` | Uten argument |
+| `scripting_call_trigger_script_event_string(handle, namePtr, nameLen, argPtr, argLen)` | Streng |
+| `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | Heltall |
+| `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | Flyttall |
+| `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | Boolsk verdi som i32 |
+| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Innpakket objekt |
+| `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Hendelser verten abonnerer på |
 
-### Spillhendelser
+### Spillhendelser [#game-events]
 
-| Gjesteeksport | Betydning |
+| Gjesteeksport | Hendelser og bruk |
 | --- | --- |
-| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned`, trigger- og kollisjonshendelser for spillere |
+| `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` og trigger- og kollisjonshendelser for spillere |
 | `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | triggerhendelser for rekvisitter |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | kollisjonshendelser for rekvisitter |
+| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Triggerhendelser for propper |
+| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Kollisjonshendelser for propper |
 | `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, bare når eieren endres. `Networking.GetInstanceOwner()` returnerer ingen faktisk spiller i det nåværende spillbygget, så du kan ikke bruke det til å avgjøre hvem som har autoritet (se [Nettverk](networking.md#authority-patterns)). |
+| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange` utløses bare når instansen får en ny eier. I gjeldende spillbuild returnerer `Networking.GetInstanceOwner()` ingen faktisk spiller, så kallet kan ikke brukes til å avgjøre hvem som har styringsrett (se [Nettverk](networking.md#authority-patterns)). |
 | `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
-| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | innkommende nettverksmelding |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | bare virtuelle maskiner for verdener |
-| `CVR_Input_GetInputPointer() -> i32` | leses én gang ved initialisering og peker til stedet der verten skriver `CVRInputStruct` |
+| `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Mottak av nettverksmeldinger |
+| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Gjelder bare virtuelle maskiner for verdener |
+| `CVR_Input_GetInputPointer() -> i32` | Verten leser pekeren én gang ved initialisering, slik at den vet hvor den skal skrive `CVRInputStruct`. |
 
-Verten abonnerer på en spillhendelse bare hvis minst én skriptkomponent i modulen definerer den (`WasmVMAnchor.definedGameEvents`). Hele lista over hendelser du kan bruke, står under [Hendelser](events.md).
+Verten abonnerer bare på spillhendelser som minst én skriptkomponent i modulen definerer (`WasmVMAnchor.definedGameEvents`). [Hendelser](events.md) gir en fullstendig oversikt over hendelsene som er tilgjengelige for skript.
 
-## Rekkefølge for hvert kall
+## Rekkefølge for hvert hendelseskall [#per-call-sequence]
 
-Alle hendelseskall følger de samme fire trinnene.
+Verten følger fire faste trinn hver gang den sender en hendelse.
 
-1. Avslutt kallet tidlig hvis `IsCrashed` er satt. For oppdaterings- og spillhendelser avsluttes kallet også hvis ingen skriptkomponenter er aktive.
-2. Kall `StartEpochTimer()`, som setter `VMData.Current`, fyller opp beregningspotten og aktiverer tidsgrensa (se [Grenser](limits.md#compute-budget)).
-3. Overfør argumentene til gjesteminnet og kall eksporten.
-4. Kall `StopEpochTimer()`, som trekker medgått tid fra potten og setter tråden til tidsuret på vent.
+1. Gå ut av kallet med en gang hvis `IsCrashed` er satt, eller hvis det gjelder en oppdaterings- eller spillhendelse og ingen skriptkomponenter er aktive.
+2. Kall `StartEpochTimer()`, som setter `VMData.Current`, fyller opp beregningspotten og aktiverer beregningsbudsjettet (se [Grenser](limits.md#compute-budget)).
+3. Klargjør argumentene for overføring til gjesteminnet, overfør dem og kall gjesteeksporten.
+4. Kall `StopEpochTimer()`, som trekker den brukte tiden fra beregningspotten og setter tråden som kjører tidsuret, på vent.
 
-I dette bygget fanges `TrapException` bare under oppsett, oppretting og deserialisering. Et WASM-avbrudd under en vanlig hendelse havner i Unity-loggen uten at den virtuelle maskinen merkes som krasjet.
+I denne spillbuilden fanger kjøremiljøet bare `TrapException` under oppsett, oppretting og deserialisering. Hvis det oppstår et WASM-avbrudd mens skriptet behandler en vanlig hendelse, går feilen til loggen i Unity uten at den virtuelle maskinen merkes som krasjet.
 
-## Håndtering av unntak
+## Håndtering av unntak [#exception-flow]
 
-Hver binding pakker inn koden sin i `try`/`catch` og sender unntak videre til `WasmBindingUtils.RaiseException`.
+Alle bindingene bruker `try`/`catch` rundt metodekoden og gir eventuelle unntak videre til `WasmBindingUtils.RaiseException`.
 
 ```csharp
 catch (Exception exception) {
@@ -154,24 +154,24 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` logger unntaket som en feil, slår opp en numerisk ID for unntakstypen ved å gå gjennom basistypene, skriver UTF-8-meldingen til gjesteminnet med `scripting_alloc` og kaller `scripting_raise_exception(id, msgPtr, msgLen)`. I dette bygget registrerer `BindingManager.Initialize` bare `System.Exception`, med ID 1. Skriptet ditt får derfor alltid et generelt unntak med meldingen fra verten. Hvis du fanger slike unntak, kan du bruke meldingsteksten til å skille dem fra hverandre.
+`RaiseException` logger unntaket som en feil og finner den numeriske ID-en for unntakstypen ved å gå gjennom basistypene. Metoden skriver meldingen som UTF-8 til gjesteminnet med `scripting_alloc` og kaller `scripting_raise_exception(id, msgPtr, msgLen)`. Fordi `BindingManager.Initialize` bare registrerer `System.Exception` med ID 1 i denne spillbuilden, får skriptet alltid et generelt unntak med meldingen fra verten. Bruk derfor meldingsteksten til å skille unntakene fra hverandre hvis du fanger dem i skriptet.
 
-## Opprydding
+## Opprydding [#teardown]
 
-`WasmRuntimeBehaviour` videresender `OnDestroy` til gjesten hvis skriptkomponenten har definert hendelsen. Deretter setter `WasmVM.OnDestroy` flagget `Disposed`, melder seg av hendelser fra bildeoppdateringen, spillet, inndatasystemet og verdenstillatelsene, kobler fra vertens hendelsesbehandlere, nullstiller `VMData.Current`, frigjør Wasmtime-lageret og modulen og kaller `WasmNetworkManager.UnregisterVM`. Når spillet avsluttes, frigjør `WasmManager.OnDestroy` begge lenkerne, Engine og Config, og stopper tråden til tidsuret.
+`WasmRuntimeBehaviour` videresender `OnDestroy` til gjesten hvis skriptkomponenten har definert hendelsen. Deretter setter `WasmVM.OnDestroy` flagget `Disposed`, avslutter abonnementene på bildeoppdateringer, spillhendelser, inndata og endringer i verdenstillatelser og kobler fra vertens hendelsesbehandlere. Metoden nullstiller så `VMData.Current`, frigjør Wasmtime-lageret og modulen og kaller `WasmNetworkManager.UnregisterVM`. Når spillet avsluttes, frigjør `WasmManager.OnDestroy` begge lenkerne, Engine og Config og stopper tidsurets tråd.
 
-Når en verden lastes ut, gjenoppretter `WasmGlobalStateGuards.RestoreAll()` også den globale tilstanden som verdensskriptene endret (se [Grenser](limits.md#guards)).
+Når spillet laster ut en verden, gjenoppretter `WasmGlobalStateGuards.RestoreAll()` også den globale tilstanden fra før verdensskriptene gjorde endringer (se [Grenser](limits.md#guards)).
 
-## Kilde
+## Kildereferanser [#source]
 
-| Kilde | Innhold |
+| Kilde | Ansvar |
 | --- | --- |
-| `WasmVM` | Oppsett, modulbuffer, hendelser, beregningspott, opprydding |
-| `WasmRuntimeBehaviour` | Unity-tilbakekall for hver skriptkomponent |
-| `VMData` | Data som bindingene leser for hver virtuelle maskin |
+| `WasmVM` | Oppsett, mellomlagring av moduler, hendelser, beregningspott og opprydding |
+| `WasmRuntimeBehaviour` | Unity-callbacker for hver skriptkomponent |
+| `VMData` | Data som bindingene leser for den enkelte virtuelle maskinen |
 | `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Kobling til innlasting av innhold og valg av lenker |
+| `WasmScriptingBridge` | Oppsett ved innlasting av innhold og valg av lenker |
 
-## Relatert
+## Videre lesing [#related]
 
-[Hendelser](events.md) viser hvilke hendelser du kan håndtere i skript. [Arkitektur](architecture.md) beskriver hvordan delene er koblet sammen, og [Tillatelser](permissions.md) forklarer hvilke unntak en binding kan kaste.
+[Hendelser](events.md) viser hvilke hendelser som er tilgjengelige for skript. [Arkitektur](architecture.md) beskriver de faste koblingene mellom delene av kjøremiljøet, mens [Tillatelser](permissions.md) forklarer hvilke unntak en binding kan kaste.

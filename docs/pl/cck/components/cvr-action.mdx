@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "Wycofany komponent z nazwą i listą docelowych obiektów GameObject, którego nigdy nie zaimplementowano w kliencie gry."
+description: "Przestarzały komponent z nazwą i listą docelowych obiektów GameObject, którego nigdy nie zaimplementowano w kliencie gry."
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` to wycofany komponent zastępczy, który przechowuje nazwę i listę obiektów GameObject. W kliencie gry nigdy nie miał żadnego działania. Jeśli chcesz dodać akcję, którą gracze mogą uruchomić, użyj [CVR Interactable](cvr-interactable).
+Przestarzały komponent `CVRAction` to definicja z nazwą i listą obiektów GameObject, która nigdy nie doczekała się implementacji w kliencie gry. Aby dodać akcję, którą mogą uruchamiać gracze, użyj komponentu [CVR Interactable](cvr-interactable).
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Niedozwolony" variant="caution" /> <Badge text="Przestarzały" variant="caution" />
 
-## Stan komponentu
+## Stan komponentu [#status]
 
-CCK oznacza klasę atrybutem `[CVRComponent(ComponentStatus.Deprecated)]` i ukrywa ją w menu Add Component za pomocą `[AddComponentMenu("/")]`. Komentarz przy tym atrybucie mówi, że komponentu nigdy nie dodano do klienta. Nie ma go też na liście dozwolonych typów w filtrze zawartości, więc podczas działania gry nic nie robi. CCK nadal zawiera tę klasę, żeby można było odczytać starsze prefaby.
+CCK oznacza klasę jako przestarzałą atrybutem `[CVRComponent(ComponentStatus.Deprecated)]`, a za pomocą `[AddComponentMenu("/")]` ukrywa komponent w menu Add Component. Komentarz przy tym drugim atrybucie informuje, że komponentu nigdy nie dodano do klienta. Filtr zawartości gry nie uwzględnia go na liście dozwolonych typów, więc komponent nie działa w grze. CCK zachowuje klasę, aby można było nadal deserializować starsze prefaby.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Opis |
 |-------|-----|------|
-| `actionName` | `string` | Dowolna etykieta (nagłówek „Meta”). |
-| `actionObjects` | `GameObject[]` | Obiekty GameObject, których dotyczy akcja (nagłówek „Objects”). |
+| `actionName` | `string` | Etykieta o dowolnej treści pod nagłówkiem Meta. |
+| `actionObjects` | `GameObject[]` | Lista obiektów GameObject, na które wskazuje akcja, pod nagłówkiem Objects. |
 
-## Zobacz też
+## Powiązana strona [#related]
 
-Zobacz [CVR Interactable](cvr-interactable).
+[CVR Interactable](cvr-interactable)
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRAction` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRAction` w `Assembly-CSharp.dll`.

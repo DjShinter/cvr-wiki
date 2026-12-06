@@ -1,16 +1,16 @@
 ---
 title: "Seguimiento facial por OSC"
-description: "Cómo se escriben los parámetros OSC tanto en el Animator como en el búfer de seguimiento facial y qué parámetros de Unified Expressions reconocen los módulos OSC de ChilloutVR para los ojos, las cejas, la boca, la mandíbula y la lengua."
+description: "Escritura de parámetros OSC en el Animator y en el búfer de seguimiento facial, con la lista completa de parámetros de Unified Expressions que reconocen los módulos OSC de ChilloutVR para los ojos, las cejas, la boca, la mandíbula y la lengua."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Cada valor de tipo float que envías por OSC a `/avatar/parameters/<Name>` entra en la cola de parámetros del Animator del avatar y en la cola de seguimiento facial. Si está activo el módulo OSC de seguimiento de ojos o de boca, los nombres de esta página controlan el seguimiento facial aunque tu Animator no los declare. Los valores OSC de tipo `int` y `bool` solo actualizan el parámetro del Animator. Los módulos OSC de ojos y boca dejan de proporcionar datos cuando pasan 5 s sin recibir un parámetro reconocido.
+Cada valor de coma flotante que llega por OSC a `/avatar/parameters/<Name>` se añade tanto a la cola de parámetros del Animator del avatar como a la de seguimiento facial. Si el seguimiento facial está a cargo de un módulo OSC de seguimiento ocular o de la boca, los parámetros descritos en esta página controlan las expresiones aunque sus nombres no figuren en el Animator. Los valores OSC de tipo `int` y `bool` solo actualizan el parámetro del Animator. Los módulos OSC de seguimiento ocular y de la boca dejan de proporcionar datos si pasan 5 s sin recibir un parámetro reconocido.
 
-## Cómo se escribe en ambas colas
+## Escritura en ambas colas [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` interpreta la dirección y el tipo de valor.
+`OSCAvatarModule.HandleIncoming` interpreta la dirección y distingue el tipo de valor recibido.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -35,30 +35,30 @@ ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Así, `/avatar/parameters/EyeLidRight` y `/avatar/parameters/v2/EyeLidRight` dan el mismo hash para el seguimiento facial. La cola del Animator del avatar usa la parte completa que sigue a la ruta base (`v2/EyeLidRight`) como nombre de parámetro. Por eso, los nombres con prefijo al estilo de VRC apuntan a parámetros distintos de los que no llevan prefijo. Para que un nombre con prefijo coincida con un parámetro del Animator, el avatar tiene que declarar el nombre completo, por ejemplo `v2/Foo`.
+Por eso, `/avatar/parameters/EyeLidRight` y `/avatar/parameters/v2/EyeLidRight` producen el mismo hash para el seguimiento facial. La cola del Animator, en cambio, toma todo lo que sigue a la ruta base (`v2/EyeLidRight`) como nombre del parámetro. Así, los nombres con prefijo al estilo de VRC se mantienen separados de los parámetros sin prefijo del Animator. Para que un mensaje con prefijo afecte al Animator, el avatar debe declarar el nombre completo, por ejemplo, `v2/Foo`.
 
-La escritura en el Animator siempre pasa por `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, como se describe en [Escritura de parámetros](/avatars/parameter-setters/).
+En el Animator, el valor siempre se escribe mediante `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, tal como se describe en [Escritura de parámetros](/avatars/parameter-setters/).
 
-## Parámetros de ojos y cejas
+## Parámetros de ojos y cejas [#eye-and-brow-parameters]
 
-El módulo OSC de ojos (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) reconoce estos nombres.
+El módulo OSC de seguimiento ocular (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) reconoce los parámetros de la tabla.
 
 | Parámetro | Efecto |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Dirección de la mirada de cada ojo, de `-1` a `1`. Los valores se combinan para calcular el punto de mirada y se separan según su signo para controlar las expresiones de mirar a izquierda o derecha y arriba o abajo. |
-| `EyeLidRight`, `EyeLidLeft` | El parpadeo se calcula con `InverseLerp(0.75, 0, value)` (el ojo está completamente cerrado en `0`) y la apertura amplia con `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | Entrecierra los ojos. El valor se escribe tal cual. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Tamaño de la pupila de cada ojo. El módulo guarda el menor y el mayor valor que ha recibido. Los valores por encima del punto medio dilatan la pupila y los que quedan por debajo la contraen. |
-| `BrowPinchRight`, `BrowPinchLeft` | Acerca las cejas entre sí. |
-| `BrowLowererRight`, `BrowLowererLeft` | Baja las cejas. |
-| `BrowInnerUpRight`, `BrowInnerUpLeft` | Eleva la parte interna de la ceja. |
-| `BrowOuterUpRight`, `BrowOuterUpLeft` | Eleva la parte externa de la ceja. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Dirección de la mirada de cada ojo, de `-1` a `1`. El módulo combina los valores para calcular el punto hacia el que se dirige la mirada y los separa según el signo para controlar las expresiones de mirar a la izquierda, a la derecha, arriba o abajo. |
+| `EyeLidRight`, `EyeLidLeft` | El módulo calcula el parpadeo con `InverseLerp(0.75, 0, value)` (el ojo se cierra por completo en `0`) y la apertura amplia del ojo con `InverseLerp(0.75, 1, value)`. |
+| `EyeSquintRight`, `EyeSquintLeft` | Grado en que se entrecierra cada ojo. Se escribe el valor recibido sin modificarlo. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Tamaño de la pupila de cada ojo. El módulo lleva un registro del valor mínimo y máximo que ha recibido. Los valores por encima del punto medio entre ambos controlan la dilatación de la pupila, y los que quedan por debajo controlan la contracción. |
+| `BrowPinchRight`, `BrowPinchLeft` | Acercamiento de las cejas. |
+| `BrowLowererRight`, `BrowLowererLeft` | Descenso de las cejas. |
+| `BrowInnerUpRight`, `BrowInnerUpLeft` | Elevación de la parte interna de cada ceja. |
+| `BrowOuterUpRight`, `BrowOuterUpLeft` | Elevación de la parte externa de cada ceja. |
 
-`PupilDiameterRight` y `PupilDiameterLeft` sustituyen el parámetro único `PupilDilation` de versiones anteriores del juego. El módulo aprende el intervalo durante la ejecución, así que los primeros valores que recibe pueden producir cambios desiguales.
+`PupilDiameterRight` y `PupilDiameterLeft` sustituyen al parámetro único `PupilDilation` de versiones anteriores del juego. Como el módulo determina el intervalo durante la ejecución, los primeros valores que recibe tras iniciarse pueden producir cambios desiguales en el tamaño de la pupila.
 
-## Boca, mandíbula y lengua (Unified Expressions)
+## Boca, mandíbula y lengua (Unified Expressions) [#mouth-jaw-tongue-unified-expressions]
 
-El módulo OSC de boca (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) asocia cada nombre de Unified Expressions v2 con una expresión de la boca. Reconoce estos nombres.
+El módulo OSC de seguimiento de la boca (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) reconoce los siguientes nombres de Unified Expressions v2 y asigna cada uno a una expresión de la boca.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,31 +91,35 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` y `NeckFlexLeft` son nuevos en la versión actual del juego.
+La versión actual del juego incorpora `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` y `NeckFlexLeft`.
 
-### Parámetros bipolares de la boca
+### Parámetros bucales con signo [#bipolar-mouth-parameters]
 
-Algunos parámetros son un único valor de tipo float con signo. El módulo usa el signo para decidir en cuál de las dos entradas de Unified Expressions escribe.
+Algunos parámetros contienen un único valor de coma flotante con signo. El módulo elige en cuál de las dos entradas de Unified Expressions escribe el valor según el signo de ese valor.
 
 | Parámetro | Efecto con un valor positivo | Efecto con un valor negativo |
 |-----------|-----------------------|-----------------------|
-| `CheekPuffSuckRight` | infla la mejilla derecha | hunde la mejilla derecha |
-| `CheekPuffSuckLeft` | infla la mejilla izquierda | hunde la mejilla izquierda |
-| `JawX` | mandíbula a la derecha | mandíbula a la izquierda |
+| `CheekPuffSuckRight` | mejilla derecha inflada | mejilla derecha hundida |
+| `CheekPuffSuckLeft` | mejilla izquierda inflada | mejilla izquierda hundida |
+| `JawX` | mandíbula hacia la derecha | mandíbula hacia la izquierda |
 | `JawZ` | mandíbula hacia delante | mandíbula hacia atrás |
-| `MouthUpperX` | labio superior a la derecha | labio superior a la izquierda |
-| `MouthLowerX` | labio inferior a la derecha | labio inferior a la izquierda |
-| `TongueX` | lengua a la derecha | lengua a la izquierda |
+| `MouthUpperX` | labio superior hacia la derecha | labio superior hacia la izquierda |
+| `MouthLowerX` | labio inferior hacia la derecha | labio inferior hacia la izquierda |
+| `TongueX` | lengua hacia la derecha | lengua hacia la izquierda |
 | `TongueY` | lengua hacia arriba | lengua hacia abajo |
-| `TongueArchY` | arco de la lengua hacia arriba | arco de la lengua hacia abajo |
+| `TongueArchY` | curvatura de la lengua hacia arriba | curvatura de la lengua hacia abajo |
 | `TongueShape` | forma positiva de la lengua | forma negativa de la lengua |
 
-El Animator recibe el valor de tipo float con signo tal como llegó. Solo el seguimiento facial lo divide en dos expresiones.
+El desdoblamiento en dos expresiones solo se aplica al seguimiento facial. El Animator recibe el valor de coma flotante con su signo tal como llegó.
 
-## Tiempo de espera
+## Tiempo de espera [#timeout]
 
-Ambos módulos recuerdan cuándo recibieron por última vez un parámetro reconocido. Si pasan 5 s sin recibir otro, `IsDataAvailable()` devuelve `false` hasta que llegan nuevos datos. También devuelve `false` mientras el servidor OSC esté detenido.
+Los dos módulos registran cuándo recibieron por última vez un parámetro reconocido. Si pasan 5 s sin recibir otro, `IsDataAvailable()` devuelve `false` hasta que llegan nuevos datos. El método también devuelve `false` mientras el servidor OSC está detenido.
 
-## Parámetros disponibles en OSCQuery
+## Parámetros disponibles en OSCQuery [#oscquery-surface]
 
-Al enlazar un servidor OSC, `OSCAvatarModule.SetupOSCQuery` publica todos los parámetros del avatar en `/avatar/parameters/...`. Si el módulo de ojos activo es el de OSC, también añade los nombres de ojos con el prefijo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` y otros), aunque el Animator del avatar no los declare. El módulo de boca funciona igual. Así, un cliente OSCQuery remoto puede enviar datos de seguimiento facial por el canal estándar `/avatar/parameters/` sin que tengas que declarar cada forma en tu avatar.
+Cuando el servidor OSC se vincula a una dirección, `OSCAvatarModule.SetupOSCQuery` publica todos los parámetros del avatar en `/avatar/parameters/...`. Si el módulo OSC de seguimiento ocular es el que está activo, añade también los nombres de los parámetros oculares con el prefijo `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` y otros), aunque el Animator del avatar no los declare. Lo mismo ocurre con el módulo OSC de la boca cuando está activo. Así, un cliente OSCQuery remoto puede enviar datos de seguimiento facial por el canal estándar `/avatar/parameters/` sin que el creador del avatar tenga que declarar cada forma.
+
+:::note[Próximamente en public-nightly]
+Desde la compilación 27002562 (2026-11-29), el juego admite datos de seguimiento facial en un solo mensaje OSC dirigido a `/tracking/face/v1`. El único argumento es un bloque binario de exactamente 102 bytes, uno por cada forma de Unified Expressions, con valores de 0 a 255 que se convierten al intervalo de 0 a 1. El módulo OSC de seguimiento ocular lee los primeros 26 bytes y el de la boca, los 76 restantes. El juego descarta los bloques de cualquier otro tamaño. OSCQuery también incluye `/avatar/name`, una cadena de solo lectura con el nombre del avatar actual, y `/avatar/avatarfullfacetracking`, un booleano de solo lectura. Este último es verdadero cuando el avatar tiene seguimiento facial, ninguno de sus parámetros sincronizados lleva un nombre con el prefijo `v2/` y está activo un módulo OSC de seguimiento ocular o de la boca. La aplicación emisora puede consultar ese indicador para elegir entre el bloque binario y el canal `/avatar/parameters/`.
+:::

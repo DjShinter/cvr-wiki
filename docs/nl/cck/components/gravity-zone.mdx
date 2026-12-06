@@ -1,77 +1,77 @@
 ---
 title: "Gravity Zone"
-description: "Geeft een volume een eigen zwaartekrachtveld dat andere velden kan vervangen of aanvullen. Je kunt de richting omkeren, fysicaobjecten beïnvloeden en spelers met de zwaartekracht laten meedraaien."
+description: "Geeft een afgebakend volume een eigen zwaartekrachtveld dat andere velden kan vervangen of aanvullen. De richting is omkeerbaar en het veld kan fysicaobjecten beïnvloeden en spelers opnieuw uitlijnen."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.GravityZone (Assembly-CSharp.dll)"
 sourceHash: "40efe98ff7e9"
 ---
 
-Met een Gravity Zone geef je een gebied zijn eigen zwaartekracht. Je kiest uit elf vormen en laat de zwaartekracht langs een as of naar het middelpunt trekken. Bij overlap tellen zones bij elkaar op of krijgen ze voorrang op basis van prioriteit. Elke zone kan op spelers, objecten of allebei werken. Je kunt spelers zo laten draaien dat hun voeten wijzen in de richting waarin de zwaartekracht trekt.
+De component Gravity Zone geeft een volume een eigen zwaartekracht, die langs een as of naar het middelpunt trekt. Het volume kan een van elf vormen hebben. Bij overlap tellen de krachten van verschillende zones bij elkaar op of krijgt een zone voorrang op grond van haar prioriteit. Elke zone kan invloed hebben op spelers, objecten of beide en kan spelers zo draaien dat hun voeten in de nieuwe richting van de zwaartekracht wijzen.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor props en werelden" variant="success" />
 
-Op props kunnen spelers Gravity Zone-componenten verwijderen met hun contentfilter voor props.
+Spelers kunnen de component Gravity Zone op props laten verwijderen via het contentfilter voor props.
 
-Fysicaobjecten reageren pas op een Gravity Zone als ze een [Physics Influencer](physics-influencer) hebben waarop lokale zwaartekracht aanstaat. Als een Rigidbody niet op een zone reageert, ligt het daar meestal aan.
+Fysicaobjecten reageren alleen op een Gravity Zone als ze een [Physics Influencer](physics-influencer) hebben waarop lokale zwaartekracht aanstaat. Als een Rigidbody niet reageert op een zone, ligt dat meestal aan deze configuratie.
 
-## Zone-instellingen
+## Configuratie van de zone [#zone-configuration]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `zoneShape` | `ZoneShape` | `Box` | Vorm van de zone. Zie de tabel hieronder. |
-| `center` | `Vector3` | nul | Lokale verschuiving van de vorm. Verborgen bij `Custom`. |
-| `size` | `Vector3` | `(1, 1, 1)` | Bij een balk zijn dit de volledige afmetingen langs X, Y en Z. Bij een bol is `x` de straal. Bij een capsule of cilinder is `x` de straal en `y` de hoogte. Voor die vormen toont de Inspector de velden Radius en Height. |
-| `gravityDirection` | `GravityDirection` | `DirectionY` | Alleen voor balken. `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) of `TowardsCenter` (4). |
-| `customZoneShapeMesh` | `Mesh` | geen | Alleen bij `Custom`. Mesh voor de zone. |
+| `zoneShape` | `ZoneShape` | `Box` | Vorm die de zone krijgt. De opties staan in de volgende tabel. |
+| `center` | `Vector3` | nul | Verschuiving van de vorm in het lokale coördinatenstelsel. Bij `Custom` blijft het veld verborgen. |
+| `size` | `Vector3` | `(1, 1, 1)` | Voor een balk zijn dit de volledige afmetingen langs X, Y en Z. Bij een bol staat `x` voor de straal. Bij een capsule of cilinder staat `x` voor de straal en `y` voor de hoogte. De Inspector toont voor die vormen de velden Radius en Height. |
+| `gravityDirection` | `GravityDirection` | `DirectionY` | Krachtrichting, alleen bij een balk. De opties zijn `DirectionX` (1), `DirectionY` (2), `DirectionZ` (3) en `TowardsCenter` (4). |
+| `customZoneShapeMesh` | `Mesh` | geen | Mesh die bij `Custom` de vorm van de zone bepaalt. |
 
-### Vormen
+### Vormen [#shapes]
 
 | `ZoneShape` | Gegenereerde triggercolliders |
 |-------------|-----------------------------|
-| `Box` (1) | `BoxCollider` met afmetingen `size`. |
-| `Sphere` (2) | `SphereCollider` met straal `size.x`. |
-| `Capsule` (3) | `CapsuleCollider` met straal `size.x` en hoogte `size.y`, gemeten van uiteinde tot uiteinde. |
-| `Cylinder` (4) | `CapsuleCollider` met hoogte `size.y + 2 * size.x`, plus een `BoxCollider` die de afgeronde uiteinden afsnijdt. Zo is `size.y` de afstand tussen de vlakke uiteinden. |
-| `HalfSphere` (5), `QuarterSphere` (6) | Bol met een `BoxCollider` die alleen de bovenste helft of het bovenste kwart overlaat. |
-| `HalfCapsule` (7), `QuarterCapsule` (8) | Capsule met een `BoxCollider` die de vorm afsnijdt. |
-| `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule met een `BoxCollider` die de vorm afsnijdt. |
-| `Custom` (11) | Convexe `MeshCollider` als trigger, op basis van `customZoneShapeMesh`. |
+| `Box` (1) | `BoxCollider` met `size` als afmetingen. |
+| `Sphere` (2) | `SphereCollider` waarvan `size.x` de straal bepaalt. |
+| `Capsule` (3) | `CapsuleCollider` met `size.x` als straal en `size.y` als totale hoogte tussen de uiterste punten. |
+| `Cylinder` (4) | `CapsuleCollider` van `size.y + 2 * size.x` hoog, met een `BoxCollider` die de afgeronde uiteinden afsnijdt, zodat `size.y` de afstand tussen de vlakke uiteinden is. |
+| `HalfSphere` (5), `QuarterSphere` (6) | Bol die door een `BoxCollider` wordt beperkt tot de bovenste helft of het bovenste kwart. |
+| `HalfCapsule` (7), `QuarterCapsule` (8) | Capsule waarvan een `BoxCollider` een deel afsnijdt. |
+| `HalfCylinder` (9), `QuarterCylinder` (10) | Capsule waarvan een `BoxCollider` een deel afsnijdt. |
+| `Custom` (11) | Convexe `MeshCollider` die als trigger dient en uit `customZoneShapeMesh` wordt opgebouwd. |
 
-De colliders staan op een gegenereerd onderliggend object met de naam `trigger` op laag 2. Een object bevindt zich pas binnen de zone als het elke collider raakt. Zo kunnen de balkvormige maskers vormen in helften en kwarten snijden.
+De zone plaatst de colliders op een onderliggend object dat ze zelf aanmaakt op laag 2, met de naam `trigger`. Een object telt alleen mee als het alle colliders van de zone raakt. Daardoor kunnen de balkvormige colliders alleen de gewenste helft of het gewenste kwart van een vorm doorlaten.
 
-Als `Custom` geen mesh heeft, toont de Inspector de foutmelding "Custom Mesh cannot be null!". In het spel schrijft de zone een waarschuwing naar het logbestand en vernietigt zichzelf.
+Als er bij `Custom` geen mesh is opgegeven, meldt de Inspector "Custom Mesh cannot be null!". In het spel schrijft de zone in dat geval een waarschuwing naar het logbestand voordat ze zichzelf vernietigt.
 
-## Algemene instellingen
+## Algemene instellingen [#general-configuration]
 
 | Naam | Type | Standaard | Beschrijving |
 |------|------|-----------|--------------|
-| `gravityMix` | `GravityMix` | `Override` | `Override` (1) vervangt zones met een lagere prioriteit. `Additive` (2) telt de zwaartekracht van deze zone op bij het resultaat van de zones die ze niet vervangt. |
-| `priority` | `int` | `0` | Bij overlappende zones in de stand Override krijgt de hoogste waarde voorrang. Zo'n zone verdringt ook zones in de stand Additive met dezelfde of een lagere prioriteit. |
-| `useStrictMode` | `bool` | `false` | Heet Strict Collision in de Inspector. Gebruikt een kleinere detectievorm voor spelers. Zet dit aan bij krappe overgangen, zoals een kwartcilinder tussen vloer en muur. Laat het in andere gevallen uit. |
-| `gravityType` | `GravityType` | `Absolute` | Bij `Absolute` (1) is `strength` de versnelling in m/s². Bij `Relative` (2) is `strength` een factor voor de wereldzwaartekracht. |
-| `strength` | `float` | `9.81` | Versnelling. Negatieve waarden keren de richting om. Begrensd van -10000 tot en met 10000. |
-| `gravityEffect` | `GravityEffect`-vlaggen | Objects, Players | Heet Effected Objects in de Inspector. Kies `Objects` (1), `Players` (2), beide of geen van beide. |
-| `gravityFalloff` | `AnimationCurve` | constant 1 | Het veld wordt geserialiseerd, is verborgen in de Inspector en wordt nog niet gebruikt door het spel. |
-| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Bepaalt hoe spelers met de zwaartekracht meedraaien. Zie de tabel hieronder. |
-| `playerGravityCustomAlignmentValue` | `float` | `0` | Alleen in de stand `Custom`. Heet Rotation Speed (Degrees/Second) in de Inspector. Begrensd van 0 tot en met 3600. |
+| `gravityMix` | `GravityMix` | `Override` | Met `Override` (1) verdringt de zone andere zones met een lagere prioriteit. Met `Additive` (2) telt de zwaartekracht van de zone mee bij die van de overige zones die van kracht blijven. |
+| `priority` | `int` | `0` | Bij overlap tussen zones in de stand Override gaat de zone met de hoogste prioriteit voor. Die zone schakelt ook zones in de stand Additive met een gelijke of lagere prioriteit uit. |
+| `useStrictMode` | `bool` | `false` | Met Strict Collision in de Inspector gebruikt de zone een kleinere vorm om spelers te detecteren. Schakel deze instelling in bij krappe overgangen tussen oppervlakken, zoals een kwartcilinder tussen vloer en muur, en laat de instelling in andere gevallen uit. |
+| `gravityType` | `GravityType` | `Absolute` | Bij `Absolute` (1) geeft `strength` de versnelling in m/s² aan. Bij `Relative` (2) vermenigvuldigt `strength` de basiszwaartekracht van de wereld. |
+| `strength` | `float` | `9.81` | Versnelling, begrensd tussen -10000 en 10000. Een negatieve waarde keert de richting om. |
+| `gravityEffect` | `GravityEffect`-vlaggen | Objects, Players | Het veld Effected Objects in de Inspector bepaalt of de zone op `Objects` (1), `Players` (2), beide of geen van beide werkt. |
+| `gravityFalloff` | `AnimationCurve` | constant 1 | Het spel gebruikt dit geserialiseerde veld nog niet en de Inspector toont het niet. |
+| `playerGravityAlignmentMode` | `PlayerAlignmentMode` | `Auto` | Modus voor de uitlijning van spelers met de zwaartekracht. De opties staan in de volgende tabel. |
+| `playerGravityCustomAlignmentValue` | `float` | `0` | Draaisnelheid voor de stand `Custom`, in de Inspector aangeduid als Rotation Speed (Degrees/Second). De waarde is begrensd tussen 0 en 3600. |
 
-Bij `Relative` werkt de factor op de basiszwaartekracht van de wereld. Voor spelers gebruikt het spel de wereldinstelling voor de zwaartekracht van spelers. Voor objecten gebruikt het spel de wereldinstelling voor objecten, die standaard op 9,81 staat. De factor werkt nooit op het resultaat van andere zones.
+In de stand `Relative` geldt de factor uitsluitend voor de basiszwaartekracht van de wereld. Voor spelers gebruikt de zone daarvoor de wereldinstelling voor de zwaartekracht van spelers, en voor objecten de overeenkomstige instelling voor objecten, die standaard op 9,81 staat. Het resultaat van andere zones telt niet mee in die vermenigvuldiging.
 
-### Uitlijning van spelers
+### Uitlijning van spelers [#player-alignment-modes]
 
 | Waarde | Gedrag |
 |--------|--------|
-| `Auto` (0) | Draait spelers met een snelheid die afhangt van de sterkte van de zwaartekracht. Spelers kunnen die snelheid voor hun comfort aanpassen in hun instellingen. Aanbevolen. |
-| `Disabled` (1) | Geen uitlijning. De speler houdt de bediening voor gewichtloosheid. |
-| `Instantly` (2) | Lijnt de speler onmiddellijk uit met de richting van de zwaartekracht. |
-| `Custom` (3) | Draait de speler met `playerGravityCustomAlignmentValue` graden per seconde. |
+| `Auto` (0) | Aanbevolen stand. De sterkte van de zwaartekracht bepaalt de draaisnelheid, die spelers voor hun comfort in hun eigen instellingen kunnen aanpassen. |
+| `Disabled` (1) | De speler wordt niet uitgelijnd en behoudt de bediening voor gewichtloosheid. |
+| `Instantly` (2) | De speler wordt onmiddellijk uitgelijnd met de richting van de zwaartekracht. |
+| `Custom` (3) | De speler draait met een snelheid van `playerGravityCustomAlignmentValue` graden per seconde. |
 
-Alleen `Auto` houdt rekening met de instelling van de speler. Bij elke andere stand waarschuwt de Inspector dat geforceerde uitlijning bewegingsziekte kan veroorzaken.
+De voorkeursinstelling van de speler geldt uitsluitend in de stand `Auto`. Voor elke andere stand toont de Inspector een waarschuwing, omdat geforceerde uitlijning bewegingsziekte kan veroorzaken.
 
-## Gizmo's in de editor
+## Gizmo's in de editor [#editor-gizmos]
 
-Onder Editor Gizmos staan opties die alleen in de editor gelden en alle zones tegelijk beïnvloeden. Met Draw Gizmos zet je de gizmo's aan of uit. Gravity Visual Animation schakelt de stromingsanimatie aan of uit en laat de rand zichtbaar. Met Opacity stel je de dekking in van 0 tot 1.
+De uitklapsectie Editor Gizmos bevat instellingen die alleen in de editor gelden en op alle zones tegelijk werken. Draw Gizmos zet de gizmo's aan of uit. Gravity Visual Animation schakelt de stromingsanimatie aan of uit, waarbij de rand in beide standen zichtbaar blijft. Opacity bepaalt de dekking op een schaal van 0 tot 1.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [Fluid Volume](fluid-volume) voor water en drijfkracht, en [Force Applicator](force-applicator) om één Rigidbody te duwen. Op [CVR World](cvr-world) stel je de basiszwaartekracht van de wereld in. De code staat in `ABI.CCK.Components.GravityZone` en `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`, en in `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.
+Gebruik een [Fluid Volume](fluid-volume) voor water en drijfkracht of de component [Force Applicator](force-applicator) om kracht uit te oefenen op één Rigidbody. De basiszwaartekracht van de wereld staat op de [CVR World](cvr-world). De spelcode staat in `ABI.CCK.Components.GravityZone` en `ABI_RC.Systems.Gravity.GravitySystem` in `Assembly-CSharp.dll`. De editorcode staat in `ABI.CCK.Components.CCK_GravityZoneEditor` in `Assembly-CSharp-Editor.dll`.

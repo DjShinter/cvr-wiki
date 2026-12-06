@@ -1,18 +1,18 @@
 ---
 title: "01: Hallo wereld"
-description: "Een minimaal WASM-script dat bij Start een logregel schrijft, in Update frames telt en bij OnDestroy opnieuw een logregel schrijft."
+description: "Een kort WASM-script met logmeldingen bij Start en OnDestroy en een frameteller in Update."
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-Bouw dit script als eerste om te controleren of je toolchain werkt voordat je je eigen script schrijft. Het erft van `WasmBehaviour`, schrijft logregels via `Debug.Log`, leest `Time.time` en serialiseert één privéveld van het type `int`. Dat mag zowel in een wereldscript als in een propscript.
+Begin met een build van dit voorbeeld om te controleren of de toolchain klaar is voor de ontwikkeling van een eigen script. Het script erft van `WasmBehaviour`, schrijft via `Debug.Log` naar het logbestand, leest `Time.time` uit en serialiseert één privéveld van het type `int`. Voor deze handelingen gelden geen toegangsbeperkingen voor wereldscripts of propscripts.
 
-## Scène instellen
+## Scèneconfiguratie [#scene-setup]
 
-Maak één GameObject onder het hoofdobject van je content en zet een `CCKWasmProjectDescriptor` op dat hoofdobject. Voeg het script `HelloWorld` toe aan het GameObject of zet het bij `includedScripts` op de descriptor.
+Maak onder het hoofdobject van de content één GameObject aan en voeg aan het hoofdobject een `CCKWasmProjectDescriptor` toe. Koppel het script `HelloWorld` aan het GameObject of voeg het bij de descriptor toe aan `includedScripts`.
 
-## Code
+## Code [#code]
 
 ```csharp
 using UnityEngine;
@@ -48,24 +48,24 @@ public partial class HelloWorld : WasmBehaviour
 
 Het bronbestand is `examples/01_HelloWorld.cs`.
 
-## Wat je te zien krijgt
+## Logmeldingen [#what-to-look-for]
 
-Zodra de content is geladen, toont de console `HelloWorld: script started.`. Daarna volgt elke `logEveryNFrames` frames een logregel. Standaard is dat om de 60 frames, dus ongeveer één keer per seconde bij 60 fps. Stel de waarde in op `0` of lager om die herhaalde logregels uit te zetten. Als de instantie wordt opgeruimd, bijvoorbeeld als je wegteleporteert of als het spel de wereld uit het geheugen haalt, verschijnt `HelloWorld: script stopped.`.
+Zodra de content is geladen, toont de console `HelloWorld: script started.`. Daarna verschijnt er om de `logEveryNFrames` frames een logregel. Standaard zijn dat 60 frames, wat bij 60 fps neerkomt op ongeveer één melding per seconde. Schakel de periodieke melding uit door de waarde op `0` of lager in te stellen. Bij het opruimen van de scriptinstantie, bijvoorbeeld als de speler wegteleporteert of het spel de wereld uit het geheugen haalt, verschijnt `HelloWorld: script stopped.`.
 
-## Hoe het script werkt
+## Werking van het script [#walkthrough]
 
-`public int logEveryNFrames = 60;` declareert een openbaar veld. Unity serialiseert het standaard en je kunt het in de Inspector aanpassen.
+`public int logEveryNFrames = 60;` declareert een openbaar veld dat standaard wordt geserialiseerd en in de Inspector kan worden aangepast.
 
-`[WasmSerialized] private int frames;` declareert een privéveld. Door het attribuut wordt het toch geserialiseerd. De build neemt de waarde op in de module. Bij het herladen van de content begint het script weer met die waarde.
+`[WasmSerialized] private int frames;` declareert een privéveld dat alleen dankzij het attribuut wordt geserialiseerd. De CCK legt de waarde tijdens de build vast in de module, zodat het script bij het herladen van de content weer met die waarde begint.
 
-`Debug.Log` is een met de hand geschreven binding in het spel (`DebugLinks`) die naar het CVR-logbestand schrijft. `Time.time` is een gebonden eigenschap die je alleen kunt lezen en die het aantal seconden sinds het laden van de scène teruggeeft.
+`Debug.Log` schrijft via een handgeschreven binding in het spel (`DebugLinks`) naar het CVR-logbestand. De binding voor `Time.time` geeft alleen leestoegang tot het aantal seconden sinds het laden van de scène.
 
-## Rechtenmodel
+## Rechtenmodel [#permission-model]
 
-`Debug.Log` voert geen toegangscontrole uit. De controle bij `Time.time` laat elke eigenaar en elk doelobject toe. Daardoor werkt `HelloWorld` in werelden en props. Voor avatarscripts gelden momenteel andere voorwaarden, die je vindt bij [Avatarcontext](avatar/index.md).
+`Debug.Log` voert geen toegangscontrole uit en de controle bij `Time.time` laat elke eigenaar en elk doelobject toe, waardoor `HelloWorld` zowel in werelden als in props werkt. De pagina [Avatarcontext](avatar/index.md) beschrijft de huidige stand van zaken voor avatarscripts.
 
-## Zelf proberen
+## Varianten en controles [#things-to-try]
 
-Als het script draait, wijzig dan `logEveryNFrames` in de Inspector en controleer na een nieuwe build of de wijziging is overgenomen. Voeg eventueel `void OnEnable() => Debug.Log("Enabled");` en `void OnDisable() => Debug.Log("Disabled");` toe om te zien wanneer het script wordt in- en uitgeschakeld. Geef je `logEveryNFrames` daarna het attribuut `[NonWasmSerialized]`, dan komen wijzigingen uit de Inspector niet meer in de runtime terecht.
+Wijzig zodra het script werkt `logEveryNFrames` in de Inspector en controleer na een nieuwe build of de wijziging doorwerkt. Voeg desgewenst `void OnEnable() => Debug.Log("Enabled");` en `void OnDisable() => Debug.Log("Disabled");` toe om het in- en uitschakelen van het script in het logbestand te volgen. Zodra `logEveryNFrames` het attribuut `[NonWasmSerialized]` krijgt, bereiken wijzigingen uit de Inspector de runtime niet meer.
 
-Bij [Gebeurtenissen](../events.md) staan de andere Unity-gebeurtenissen die je kunt toevoegen. [Serialisatie](../serialization.md) legt de regels voor attributen uit.
+De overige Unity-gebeurtenissen die het script kan afhandelen staan bij [Gebeurtenissen](../events.md). De regels voor attributen staan bij [Serialisatie](../serialization.md).

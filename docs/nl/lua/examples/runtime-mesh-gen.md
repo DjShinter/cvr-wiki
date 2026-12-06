@@ -1,17 +1,17 @@
 ---
-title: "Een mesh maken tijdens het uitvoeren (wiebelende kubus)"
-description: "Een wereldscript dat een kubusmesh opbouwt uit code, die aan een Mesh Filter en een Mesh Collider toewijst en de hoekpunten laat wiebelen."
+title: "Meshgeneratie tijdens het uitvoeren (wiebelende kubus)"
+description: "Een wereldscript dat in code een kubusmesh opbouwt en aan een Mesh Filter en een Mesh Collider toewijst, waarna het de hoekpunten laat wiebelen."
 tags: [lua, example]
 sourceHash: "940a81539602"
 ---
 
-Dit wereldscript bouwt een kubusmesh volledig uit code op en wijst die toe aan een gekoppelde `MeshFilter` en `MeshCollider`. Daarna laat het de hoekpunten elk frame wiebelen. Meshconstructors werken alleen in wereldscripts.
+Dit script bouwt de kubusmesh volledig in code op, wijst die toe aan de gekoppelde componenten `MeshFilter` en `MeshCollider` en verplaatst vervolgens elk frame de hoekpunten, waardoor de kubus wiebelt. Het moet een wereldscript zijn, omdat meshconstructors alleen in die context werken.
 
-Het wiebelen dient als demonstratie. Een mesh elk frame bijwerken kost veel rekenkracht. Maak de meshes in je eigen wereld één keer aan en laat ze daarna ongemoeid.
+De beweging dient alleen ter demonstratie. Het kost veel rekenkracht om een mesh in de updatelus bij te werken, dus maak meshes voor gebruik in een wereld één keer aan en laat ze daarna ongewijzigd.
 
-Om de nieuwe botsingsvorm te laten registreren, schakelt het script na elke wijziging de Mesh Collider uit en meteen weer in.
+Na elke wijziging schakelt het script de Mesh Collider kort uit en weer in. Die omweg is nodig om de nieuwe botsingsvorm te registreren.
 
-Voeg in Bound Objects een MeshFilter toe als `meshFilter` en een MeshCollider als `meshCollider`. Koppel de componenten zelf. Koppel je de GameObjects, pas dan de code aan zodat die op elk object `GetComponent` aanroept.
+Koppel de componenten rechtstreeks in Bound Objects. Gebruik `meshFilter` voor de Mesh Filter en `meshCollider` voor de Mesh Collider. Pas bij een koppeling met de GameObjects de code aan, zodat het script op elk object `GetComponent` aanroept.
 
 ```lua
 

@@ -1,16 +1,16 @@
 ---
 title: "CVR Description"
-description: "Affiche dans l’inspecteur une note en texte enrichi, une icône et un lien facultatif. Ce composant est réservé à l’éditeur."
+description: "Composant réservé à l’éditeur, qui affiche dans la fenêtre Inspector une description en texte enrichi, une icône et, si nécessaire, un lien."
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-`CVRDescription` vous permet de laisser une note sur un GameObject pour vous-même ou pour les personnes qui utiliseront votre prefab. Le composant existe uniquement dans l’éditeur et la compilation le retire du contenu à envoyer.
+`CVRDescription` sert à annoter un GameObject, pour garder un aide-mémoire ou transmettre des informations aux personnes qui utiliseront le prefab. La note est réservée à l’éditeur, car la compilation la retire du contenu à envoyer.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Réservé à l’éditeur" variant="note" />
 
-## Champs
+## Champs [#fields]
 
 | Nom           | Type     | Description |
 |---------------|----------|-------------------------------------------------------------------------------------|
@@ -19,17 +19,17 @@ sourceHash: "cdc9b67631e6"
 | `type`        | `int`    | Icône affichée à côté de la note (`0` None, `1` Info, `2` Warning, `3` Error). Ce champ s’affiche sous le nom Icon Type dans l’inspecteur. |
 | `locked`      | `bool`   | Quand la valeur est `true`, l’inspecteur remplace les champs de saisie par la note mise en forme. |
 
-## Comportement
+## Comportement [#behaviour]
 
-Tant que la note est déverrouillée, l’inspecteur affiche une zone de texte pour la description, le champ d’URL, le menu de choix de l’icône et un bouton **Lock info**. Une fois la note verrouillée, l’inspecteur affiche la description et l’icône choisie dans un encadré d’aide. Si `url` est renseigné, le bouton **Read more about this topic** ouvre le lien. Pour modifier à nouveau `locked`, passez l’inspecteur en mode Debug. L’inspecteur ne propose aucun bouton de déverrouillage.
+Tant que la note est déverrouillée, la fenêtre Inspector affiche une zone de saisie pour la description, un champ d’URL, un menu de sélection de l’icône et le bouton **Lock info**. Après le verrouillage, la description et l’icône choisie apparaissent dans un encadré d’aide. Si `url` est renseigné, le bouton **Read more about this topic** permet d’ouvrir le lien. Comme aucun bouton ne permet de déverrouiller la note, passez la fenêtre Inspector en mode Debug pour modifier à nouveau `locked`.
 
-Comme le composant implémente l’interface de marquage du CCK réservée à l’éditeur (`ICCKEditorOnly`), la compilation le retire avant l’envoi et la validation l’ignore. Il reste donc limité à l’éditeur.
+Le composant implémente l’interface de marquage du CCK réservée à l’éditeur (`ICCKEditorOnly`), de sorte que la validation l’ignore et que la compilation le retire avant l’envoi. Le composant n’est donc jamais chargé en jeu.
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CCK Build Action](build-action).
+Consultez aussi [CCK Build Action](build-action).
 
-## Source
+## Source [#source]
 
 | Type | Assemblage |
 |------|----------|

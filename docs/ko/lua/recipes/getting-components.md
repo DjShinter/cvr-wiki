@@ -1,15 +1,15 @@
 ---
-title: "컴포넌트 가져오기"
-description: "Lua에서 전체 타입 이름으로 GameObject와 그 자식 또는 부모의 컴포넌트를 찾습니다."
+title: "컴포넌트 조회"
+description: "Lua에서 전체 타입 이름으로 게임 오브젝트와 그 자식 또는 부모에 붙은 컴포넌트를 조회하는 방법입니다."
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-모든 GameObject와 컴포넌트 래퍼는 `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent`, `TryGetComponent`를 제공합니다. 모두 전체 타입 이름을 문자열로 받습니다. 아래 스크립트는 현재 GameObject와 그 자식 및 부모를 대상으로 각 메서드를 호출합니다.
+게임 오브젝트 래퍼와 컴포넌트 래퍼는 모두 `GetComponent`, `GetComponentInChildren`, `GetComponentInParent`, `GetComponents`, `GetComponentsInChildren`, `GetComponentsInParent`, `TryGetComponent`를 제공합니다. 각 메서드에는 네임스페이스를 포함한 전체 타입 이름을 문자열로 넘깁니다. 아래 스크립트는 현재 게임 오브젝트와 그 자식 및 부모의 컴포넌트를 각 메서드로 조회하는 예를 보여 줍니다.
 
-`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren`, `GetComponentsInParent`는 비활성화된 컴포넌트를 포함할지 정하는 선택적 두 번째 파라미터를 받습니다. 이 값을 생략하면 비활성화된 컴포넌트는 검색에서 제외됩니다.
+`GetComponentInChildren`, `GetComponentInParent`, `GetComponentsInChildren`, `GetComponentsInParent`에서는 두 번째 매개변수로 비활성화된 컴포넌트까지 찾을지 지정할 수 있습니다. 해당 인수를 생략하면 비활성화된 컴포넌트는 검색 대상에서 빠집니다.
 
-컴포넌트를 찾는 작업은 비용이 클 수 있습니다. 필요한 때만 검색하고, 가능하면 결과를 보관해 다시 사용하세요.
+컴포넌트 조회에는 처리 비용이 많이 들 수 있으므로 필요할 때만 조회하고, 가능하면 조회 결과를 보관해 재사용합니다.
 
 ```lua
 UnityEngine = require "UnityEngine"

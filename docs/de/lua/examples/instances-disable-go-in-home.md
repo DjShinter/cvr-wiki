@@ -1,11 +1,11 @@
 ---
-title: "GameObject in der Heimatinstanz deaktivieren"
-description: "Deaktiviere ein GameObject, wenn der Spieler in seiner Heimatinstanz ist."
+title: "Deaktivierung eines GameObjects in der Heimatinstanz"
+description: "Ein Lua-Skript, das ein GameObject deaktiviert, wenn die aktuelle Instanz die Heimatinstanz des Spielers ist."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Dieses Skript schaltet ein GameObject aus, wenn du in deiner Heimatinstanz bist. Binde das Objekt als `TargetGameObject` unter Bound Objects in der Komponente. Beim Start deaktiviert das Skript das Objekt, wenn `InstancesAPI.IsHomeInstance` wahr ist.
+Das Skript deaktiviert ein GameObject, wenn sich der Spieler in seiner Heimatinstanz befindet. Dazu wird das Objekt in der Komponente unter Bound Objects als `TargetGameObject` gebunden. Ist `InstancesAPI.IsHomeInstance` beim Start wahr, deaktiviert das Skript das gebundene Objekt.
 
 ```lua
 

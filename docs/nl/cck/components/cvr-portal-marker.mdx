@@ -1,26 +1,26 @@
 ---
 title: "CVR Portal Marker"
-description: "Plaatst bij het laden van je wereld een permanent portaal naar een andere wereld die je met een GUID opgeeft."
+description: "Opent bij het laden van een wereld een permanent portaal naar de wereld met de opgegeven GUID."
 source: "ABI.CCK.Components.CVRPortalMarker (Assembly-CSharp.dll)"
 sourceHash: "09df69ef6297"
 ---
 
-Plaats een CVR Portal Marker in je wereld en geef de GUID van een andere wereld op. Zodra je wereld laadt, opent het spel op die plek een permanent portaal naar de opgegeven wereld.
+Plaats in de wereld een CVR Portal Marker en vul de GUID van de bestemmingswereld in. Bij het laden van de wereld opent het spel op de gemarkeerde plek een permanent portaal naar die bestemming.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Toegestaan voor werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam        | Type     | Beschrijving |
 |-------------|----------|-------------|
-| `worldGUID` | `string` | GUID van de bestemmingswereld. Je vindt de GUID van een wereld in de bijbehorende [CVR Asset Info](cvr-asset-info). |
+| `worldGUID` | `string` | GUID van de bestemmingswereld, te vinden in de [CVR Asset Info](cvr-asset-info) van die wereld. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Bij `Start` roept het spel `CVRPortalManager.CreateWorldPortal` aan met de Transform en `worldGUID` van de markering. Het gebruikt het standaardtype en de standaardversie voor het portaal. Het portaal neemt de positie en rotatie van de markering over.
+Tijdens `Start` maakt het spel het portaal aan via `CVRPortalManager.CreateWorldPortal`, met de Transform van de markering en de ingevulde `worldGUID`. Het portaal krijgt het standaardtype en de standaardversie en neemt de positie en rotatie van de markering over.
 
-Als hulpmiddel bij het plaatsen tekent de editor een magenta draadkubus aan de voet van de markering en een draadbol één meter daarboven. Beide schalen mee met de Transform.
+De editor helpt bij het plaatsen met een magenta kubus in draadmodel aan de voet van de markering en een bol in draadmodel één meter daarboven. Beide vormen schalen mee met de Transform.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-De component is `ABI.CCK.Components.CVRPortalMarker` in `Assembly-CSharp.dll`. Zie ook [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) en [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), de oudere markering voor avatarsokkels.
+`ABI.CCK.Components.CVRPortalMarker` staat in `Assembly-CSharp.dll`. Zie ook [CVR Asset Info](cvr-asset-info), [CVR World](cvr-world) en [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker), de oudere markering voor avatarsokkels.

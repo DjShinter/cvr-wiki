@@ -1,11 +1,11 @@
 ---
-title: "물에서 텔레포트"
-description: "로컬 플레이어가 물에 완전히 잠기면 지정된 위치로 텔레포트합니다."
+title: "물에 잠긴 플레이어의 텔레포트"
+description: "물에 완전히 잠긴 로컬 플레이어를 지정한 위치로 텔레포트시키는 스크립트입니다."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-이 스크립트는 로컬 플레이어가 물에 완전히 잠겨 `ImmersionDepth`가 `1`이 되면 미리 정한 위치로 텔레포트시킵니다. 월드 스크립트로 사용하세요. 아바타나 프롭의 스크립트가 플레이어를 이동시키려면 월드에서 비행을 허용하고 플레이어의 이동 설정에서도 이를 허용해야 합니다. 자세한 조건은 [PlayerAPI](../api/player-api#who-can-call-what)를 참고하세요.
+이 스크립트는 로컬 플레이어가 물에 완전히 잠겨 `ImmersionDepth`가 `1`에 도달하면 플레이어를 미리 정한 위치로 텔레포트시킵니다. 아바타나 프롭의 스크립트로 플레이어를 옮기려면 월드에서 비행을 허용하고 플레이어의 이동 설정에서도 스크립트에 의한 이동을 허용해야 하므로, 이 예제는 월드에 연결합니다. 자세한 권한 조건은 [PlayerAPI](../api/player-api#who-can-call-what)에 나와 있습니다.
 
 ```lua
 UnityEngine = require("UnityEngine")

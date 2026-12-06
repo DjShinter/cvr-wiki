@@ -1,33 +1,33 @@
 ---
-title: "Platser för åsidosättning och lager"
-description: "Namnen på klipp som kan ersättas i Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), spelmotorns konstanter för lagernamn och hur äldre emotes styr vikten för handlagren."
+title: "Animator-lager och platser för ersättningsklipp"
+description: "Namnen på platserna för ersättningsklipp i Animator (Emote1..Emote8, ToggleDefault..ToggleState7, LocSitting), spelets konstanter för lagernamn och hur äldre emotes styr handlagrens vikter."
 tags: [avatars, animator, emotes, layers]
 source: "ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager (Assembly-CSharp.dll)"
 sourceHash: "3271920252fd"
 ---
 
-För emotes, växlingslägen, sittande och dödsanimationen letar spelet efter klipp med bestämda namn i avatarens `AnimatorOverrideController`. Spelet använder också fyra Animator-lager som det slår upp med namn. När en äldre emote spelas upp sätter spelet vikten för lagren `LeftHand` och `RightHand` till `0` så att handlagren inte påverkar animationen.
+Spelet hämtar klippen för emotes, växlingslägen, sittanimationer och dödsanimationen från namngivna platser i avatarens `AnimatorOverrideController`. Det använder också fyra Animator-lager som det slår upp efter namn. När en äldre emote spelas upp sätter spelet lagervikten för både `LeftHand` och `RightHand` till `0` så att lagrens handanimationer inte påverkar emoten.
 
-## Platser för emotes
+## Platser för emotes [#emote-slots]
 
-| Platsnamn | Standardklippets namn | Funktion |
+| Plats för ersättningsklipp | Standardklipp | Funktion |
 |-----------|-------------------|------|
-| `Emote1` | `Wave` | Standardemote 1 |
-| `Emote2` | `Bow` | Standardemote 2 |
-| `Emote3` | `Die` | Standardemote 3. Platsen återanvänds tillfälligt för att lägga in dödsanimationen (se nedan). |
-| `Emote4` | `Backflip` | Standardemote 4 |
-| `Emote5` | `Point` | Standardemote 5 |
-| `Emote6` | `Sad` | Standardemote 6 |
-| `Emote7` | `Salute` | Standardemote 7 |
-| `Emote8` | `Dance` | Standardemote 8 |
+| `Emote1` | `Wave` | Standardklipp för emote 1 |
+| `Emote2` | `Bow` | Standardklipp för emote 2 |
+| `Emote3` | `Die` | Standardklipp för emote 3. Spelet använder tillfälligt samma plats för dödsanimationens ersättningsklipp (se nedan). |
+| `Emote4` | `Backflip` | Standardklipp för emote 4 |
+| `Emote5` | `Point` | Standardklipp för emote 5 |
+| `Emote6` | `Sad` | Standardklipp för emote 6 |
+| `Emote7` | `Salute` | Standardklipp för emote 7 |
+| `Emote8` | `Dance` | Standardklipp för emote 8 |
 
-Båda namnkolumnerna finns som arrayer. `AvatarAnimatorManager.DefaultEmoteSlotNames` innehåller platsnamnen (de som `AnimatorOverrideController` slår upp) och `AvatarAnimatorManager.DefaultEmoteNames` innehåller standardklippens namn.
+De två namnkolumnerna motsvarar varsin array. `AvatarAnimatorManager.DefaultEmoteSlotNames` innehåller de platsnamn som `AnimatorOverrideController` slår upp, medan `AvatarAnimatorManager.DefaultEmoteNames` innehåller namnen på standardklippen.
 
-När avataren ställs in går `FindLegacyEmotesAndToggles()` igenom `_originalOverrides` och sparar namnet på ersättningsklippet för varje åsidosatt plats i `_legacyOverrideEmoteNames`. Menyn hämtar sedan listan med `AvatarAnimatorManager.GetLegacyEmoteNames()` och visar klippnamnen som namn på emotes. Det är alltså namnet du ger klippet som spelarna ser.
+När avataren konfigureras går `FindLegacyEmotesAndToggles()` igenom `_originalOverrides`. För varje plats med ett ersättningsklipp sparar metoden klippets namn i `_legacyOverrideEmoteNames`. Menyn hämtar sedan listan via `AvatarAnimatorManager.GetLegacyEmoteNames()`, så spelarna ser ersättningsklippets namn i menyn för emotes.
 
-## Platser för växlingslägen
+## Platser för växlingslägen [#toggle-slots]
 
-| Platsnamn | Index i listan över växlingslägen |
+| Plats för ersättningsklipp | Index i listan över växlingslägen |
 |-----------|----------------------|
 | `ToggleDefault` | `0` (Default) |
 | `ToggleState1` | `1` |
@@ -38,27 +38,27 @@ När avataren ställs in går `FindLegacyEmotesAndToggles()` igenom `_originalOv
 | `ToggleState6` | `6` |
 | `ToggleState7` | `7` |
 
-Även växlingslägena i menyn får sina namn från ersättningsklippen (`AvatarAnimatorManager.GetLegacyToggleNames()`). Standardnamnen är `Default, State 1..State 7`. Heltalsparametern `Toggle` i Animator väljer vilken plats som är aktiv (se [Animator-parametrar](/avatars/animator-parameters/)).
+Menyn hämtar även namnen på växlingslägena från ersättningsklippen (`AvatarAnimatorManager.GetLegacyToggleNames()`). Som standard visas `Default, State 1..State 7`. Heltalsparametern `Toggle` i Animator anger vilken plats som är aktiv (se [Animator-parametrar](/avatars/animator-parameters/)).
 
-## Särskilda platser
+## Särskilda platser för ersättningsklipp [#special-slots]
 
-### `LocSitting`
+### `LocSitting` [#locsitting]
 
-`CVRSeat` använder den här platsen när en sittplats har en egen sittanimation. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` gör följande anrop.
+När en sittplats tillhandahåller en egen sittanimation använder `CVRSeat` den här platsen. Metoden `PlayerSetup.SetSittingAnimation(AnimationClip clip)` vidarebefordrar animationsklippet med följande anrop.
 
 ```csharp
 base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 ```
 
-Standardkontrollern saknar ett standardklipp med det här namnet. Platsen finns bara som mål för en åsidosättning.
+Standardkontrollern har inget klipp med det här namnet. Platsen är enbart avsedd för ett ersättningsklipp.
 
-:::note[Coming in public-nightly]
-Sedan bygge 27075534 (2026-12-02) läggs sittplatsens anpassade animation in på platsen `LocSitting` i allas kopior av din avatar. Andra spelare ser alltså också animationen. Den tillämpas igen om din avatar laddas eller byts ut medan du sitter kvar.
+:::note[Kommer i public-nightly]
+Sedan build 27075534 (2026-12-02) använder alla kopior av en sittande spelares avatar sittplatsens anpassade sittanimation på platsen `LocSitting`, så att även andra spelare ser animationen. Om avataren läses in eller byts ut medan spelaren sitter kvar lägger spelet tillbaka sittanimationen.
 :::
 
-### `Emote3` (dödsanimation)
+### `Emote3` (dödsanimation) [#emote3-death-animation]
 
-`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` byter tillfälligt ut ersättningsklippet för `Emote3`, spelar upp dödsanimationen och återställer sedan det tidigare klippet.
+`PuppetMaster.PlayDeathAnimation(AnimationClip deathAnimation, float time)` spelar upp dödsanimationen genom att tillfälligt ersätta klippet på platsen `Emote3`. Efter uppspelningen återställer metoden det tidigare ersättningsklippet.
 
 ```csharp
 PlayDeathAnimation(deathAnimation, time):
@@ -84,11 +84,11 @@ ResetDeathAnimation:
     AnimatorManager.CancelEmote = true;         // belt-and-braces
 ```
 
-Om du har gjort ett eget ersättningsklipp för `Emote3` ("Die") återställs det klippet när dödsanimationen är klar. Klippet för själva dödsanimationen kommer från världens stridssystem.
+Om avataren har ett eget ersättningsklipp för `Emote3` (”Die”) återställs det när dödsanimationen är klar. Själva dödsanimationen tillhandahålls av världen via stridssystemet, oberoende av avatarens klipp.
 
-## Konstanter för lagernamn i Animator
+## Konstanter för Animator-lagrens namn [#animator-layer-name-constants]
 
-I `AvatarDefinitions` finns de fyra lagernamn som spelet använder.
+`AvatarDefinitions` anger de fyra lagernamn som spelet använder.
 
 ```csharp
 public const string LOCOMOTION_EMOTES_LAYER_NAME = "Locomotion/Emotes";
@@ -97,15 +97,15 @@ public const string HAND_RIGHT_LAYER_NAME        = "RightHand";
 public const string TOGGLES_LAYER_NAME           = "Toggles";
 ```
 
-Spelet ändrar aldrig vikten för lagret `Toggles`. Konstanten finns för avatarens standardkontroller och för arbetet med att ersätta klipp.
+Spelet ändrar aldrig lagervikten för `Toggles`. Konstanten är avsedd för avatarens standardkontroller och används vid arbete med ersättningsklipp.
 
-## Så ställs kontrollern in
+## Konfiguration av kontrollern [#controller-setup]
 
-När avataren laddas kontrollerar `AvatarAnimatorManager.SetupManager` vilken kontroller Animator använder. Om det är en `AnimatorOverrideController` fyller spelet i sina standardanimationer på de platser du lämnat orörda (`CVRAnimatorManager.ReplaceDefaultAnimations`). Övriga typer av kontroller ersätts med spelets standardkontroller för avatarer.
+När avataren läses in kontrollerar `AvatarAnimatorManager.SetupManager` vilken typ av kontroller som används i Animator. Om det är en `AnimatorOverrideController` fyller spelet i sina standardanimationer på alla platser där klippet inte har ersatts (`CVRAnimatorManager.ReplaceDefaultAnimations`). En kontroller av någon annan typ byts ut mot spelets standardkontroller för avatarer.
 
-## Så påverkar äldre emotes handlagrens vikt
+## Handlagrens vikt vid äldre emotes [#legacy-emote-layer-weight-gating]
 
-På den lokala avataren körs `PlayerBase.LegacyEmoteCheck()` i varje sen uppdatering och skickar resultatet från `AnimatorManager.IsLegacyEmotePlaying()` till `ApplyEmoteState`.
+Vid varje sen uppdatering av den lokala avataren skickar `PlayerBase.LegacyEmoteCheck()` resultatet från `AnimatorManager.IsLegacyEmotePlaying()` till `ApplyEmoteState`.
 
 ```csharp
 public void ApplyEmoteState(bool isEmotePlaying)
@@ -125,8 +125,8 @@ public void ApplyEmoteState(bool isEmotePlaying)
 }
 ```
 
-`IsLegacyEmotePlaying()` tittar på det aktuella klippet i lagret `Locomotion/Emotes` och returnerar `true` om klippets namn innehåller `Emote` eller stämmer överens med namnet på en av de emotes som har ersatts. Alla emotes i listan över ersättningsklipp, även dina egna, stänger därför av handlagren medan de spelas upp.
+`IsLegacyEmotePlaying()` läser av vilket klipp som är aktivt på lagret `Locomotion/Emotes` och returnerar `true` om klippnamnet innehåller `Emote` eller motsvarar namnet på ett ersättningsklipp för en emote. Så länge en emote från listan över ersättningsklipp spelas upp är handlagren därför avstängda, även när emoten är anpassad.
 
-För andra spelares avatarer skickar bärarens klient ett IK-tillstånd i rörelsepaketet som anger om en emote spelas upp. Varje mottagare anropar `ApplyEmoteState` med det tillståndet, så händerna på kopian följer bärarens tillstånd.
+Mottagaren gör ingen egen kontroll för andra spelares avatarer. Bärarens klient anger i stället i rörelsepaketets IK-tillstånd om en emote spelas upp, och varje mottagare anropar `ApplyEmoteState` med det tillståndet så att händerna på kopian följer bärarens tillstånd.
 
-Om du vill spela ett annat slags klipp på lagret `Locomotion/Emotes` och behålla handlagrens vikt måste klippets namn vara fritt från `Emote` och skilja sig från namnen på ersättningsklippen. Ett namnbyte kan lätt ändra det beteendet. Lägg klippet i ett eget lager om du vill slippa bero på namnet.
+För att handlagren ska behålla sin vikt när ett klipp som inte är en emote spelas upp på `Locomotion/Emotes` får klippets namn varken innehålla `Emote` eller sammanfalla med namnet på ett ersättningsklipp. Eftersom ett namnbyte lätt kan ändra beteendet är det enklare att lägga klippet på ett separat lager.

@@ -1,35 +1,35 @@
 ---
 title: "CVR Object Sync"
-description: "يزامن موضع كائن في العالم ودورانه وحالة الإمساك به أو تثبيته بين عملاء الجلسة."
+description: "يزامن بين عملاء الجلسة موضع كائن في العالم ودورانه وحالة الإمساك به أو تثبيته."
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 sourceHash: "72949239d5ef"
 ---
 
-أضف CVR Object Sync إلى كائن في العالم لا يحمل مكوّن [CVR Spawnable](cvr-spawnable) إذا أردت مزامنة بيانات Transform الخاصة به عبر الشبكة. وإذا كان للكائن مكوّن للإمساك أو التثبيت، يُزامن أيضًا من يمسك به أو يرتديه.
+يُضاف مكوّن CVR Object Sync إلى كائن في العالم لا يحمل مكوّن [CVR Spawnable](cvr-spawnable) لمزامنة بيانات Transform الخاصة به عبر الشبكة. وإذا كان الكائن مجهّزًا بمكوّن للإمساك أو التثبيت، شملت المزامنة أيضًا هوية اللاعب الذي يمسك به أو يرتديه.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="مسموح به في العوالم" variant="success" />
 
-## الحقول
+## الحقول [#fields]
 
 | الاسم | النوع | الوصف |
 |-------------|----------|-------------|
 | `guid` | `string` | معرّف الكائن على الشبكة، ويُولّد عند إضافة المكوّن (`Reset`). تعرضه لوحة Inspector في حقل معرّف الشبكة. احرص على أن يكون فريدًا داخل العالم. |
 | `syncOwner` | `string` | مخفي في لوحة Inspector. لا يستخدمه الصنف الحالي في اللعبة. |
 
-تعرض لوحة Inspector معرّف الشبكة وملاحظة تفيد بأن موضع الكائن ودورانه يخضعان للمزامنة.
+يقتصر ما تعرضه لوحة Inspector على معرّف الشبكة وملاحظة توضّح أن المزامنة تشمل موضع الكائن ودورانه.
 
-## السلوك
+## السلوك [#behaviour]
 
-تنفّذ اللعبة خطوتين عند `Start`:
+تهيّئ اللعبة مزامنة الكائن عند `Start` على مرحلتين.
 
-1. تضيف مكوّن [CVR Shared Physics Controller](cvr-shared-physics-controller) إلى GameObject إذا لم يكن موجودًا عليه.
-2. تسجّل الكائن لدى `SyncedObjectManager` في اللعبة. تتخطّى التسجيل إذا كان `guid` فارغًا.
+1. تتحقّق من وجود مكوّن [CVR Shared Physics Controller](cvr-shared-physics-controller) على GameObject وتضيفه عند غيابه.
+2. تسجّل الكائن لدى `SyncedObjectManager` في اللعبة، وتتخطّى هذه الخطوة إذا كان `guid` فارغًا.
 
-يشمل تخطيط المزامنة لمكوّن CVR Object Sync بيانات Transform للكائن الذي يحمل المكوّن وحده، وتبقى كائناته الفرعية خارج هذا التخطيط. إذا كان على GameObject نفسه مكوّن [CVR Pickup Object](cvr-pickup-object) أو [CVR Attachment](cvr-attachment)، تُضاف خانة لمزامنة هوية من يمسك بالكائن أو يرتديه. إذا تعذّر إنشاء التخطيط، تسجّل اللعبة الرسالة `<name> cannot be synced: <reason>` ويبقى الكائن محليًا.
+يقتصر تخطيط المزامنة في مكوّن CVR Object Sync على بيانات Transform للكائن الذي يحمله، فلا يشمل كائناته الفرعية. وإذا كان على GameObject نفسه مكوّن [CVR Pickup Object](cvr-pickup-object) أو مكوّن [CVR Attachment](cvr-attachment)، تُضاف إلى التخطيط خانة لمزامنة هوية اللاعب الذي يمسك بالكائن أو يرتديه. وإذا تعذّر إنشاء التخطيط، تسجّل اللعبة الرسالة `<name> cannot be synced: <reason>` ويظلّ الكائن محليًا.
 
-يُلغي الكائن تسجيله عند إزالته.
+يُلغي الكائن تسجيله عند تدميره.
 
-## الأعضاء المتاحة وقت التشغيل
+## الأعضاء المتاحة وقت التشغيل [#runtime-members]
 
 | الاسم | النوع | الوصف |
 |--------------|----------|-------------|
@@ -37,12 +37,12 @@ sourceHash: "72949239d5ef"
 | `SyncedBy` | `string` | معرّف المستخدم الذي يتحكّم في الكائن حاليًا، أو قيمة فارغة. تضبطه اللعبة. |
 | `tasks` | `List<CVRObjectSyncTask>` | قائمة مهام مزامنة إضافية على جانب اللعبة. لا يحفظها مكوّن CCK بالتسلسل، لذا تكون فارغة في المحتوى المرفوع. |
 
-قيم `CVRObjectSyncTask.TaskType` هي `Position` (1) و`Rotation` (2) و`ActivityState` (3) و`PickupOwner` (4) و`AnimatorParameter` (5) و`AnimatorAnimationProgress` (6) و`VariableBufferValue` (7).
+يحدّد التعداد `CVRObjectSyncTask.TaskType` نوع المهمّة بالقيم `Position` (1)، و`Rotation` (2)، و`ActivityState` (3)، و`PickupOwner` (4)، و`AnimatorParameter` (5)، و`AnimatorAnimationProgress` (6)، و`VariableBufferValue` (7).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Pickup Object](cvr-pickup-object) و[CVR Shared Physics Controller](cvr-shared-physics-controller) و[CVR Variable Buffer](cvr-variable-buffer) و[CVR Movement Parent](cvr-movement-parent).
+تشمل المكوّنات ذات الصلة [CVR Pickup Object](cvr-pickup-object) و[CVR Shared Physics Controller](cvr-shared-physics-controller) و[CVR Variable Buffer](cvr-variable-buffer) و[CVR Movement Parent](cvr-movement-parent).
 
-## المصدر
+## المصدر [#source]
 
-الأنواع `ABI.CCK.Components.CVRObjectSync` و`ABI.CCK.Components.CVRObjectSyncTask` و`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` في `Assembly-CSharp.dll`.
+تضمّ تجميعة اللعبة الأنواع `ABI.CCK.Components.CVRObjectSync` و`ABI.CCK.Components.CVRObjectSyncTask` و`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder`، وكلّها ضمن `Assembly-CSharp.dll`.

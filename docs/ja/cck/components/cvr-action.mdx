@@ -1,29 +1,29 @@
 ---
 title: "CVR Action"
-description: "名前と対象の GameObject のリストを保持する、非推奨の旧コンポーネントです。クライアントには実装されたことがありません。"
+description: "アクション名と対象ゲームオブジェクトのリストを保持する旧式の非推奨コンポーネントです。クライアントには一度も実装されていません。"
 source: "ABI.CCK.Components.CVRAction (Assembly-CSharp.dll)"
 sourceHash: "28b86a933df7"
 ---
 
-`CVRAction` は、名前と GameObject のリストを保持する非推奨のプレースホルダーです。クライアントで動作したことはありません。プレイヤーが操作して何かを実行できるようにするには、[CVR Interactable](cvr-interactable) を使ってください。
+`CVRAction` は、名前とゲームオブジェクトのリストだけを持つ非推奨のプレースホルダーで、クライアントでは一度も機能していません。プレイヤーの操作で処理を実行するには、[CVR Interactable](cvr-interactable) を使います。
 
-<Badge text="Not whitelisted" variant="caution" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="許可リスト未登録" variant="caution" /> <Badge text="非推奨" variant="caution" />
 
-## 提供状況
+## 提供状況 [#status]
 
-CCK はこのクラスに `[CVRComponent(ComponentStatus.Deprecated)]` を付け、`[AddComponentMenu("/")]` で Add Component メニューから隠しています。この属性のコメントには、コンポーネントがクライアントに追加されたことはないと記されています。ゲームのコンテンツフィルターの許可リストにも含まれていないため、実行時には何も起こりません。古いプレハブをデシリアライズできるよう、CCK には残っています。
+CCK では、このクラスを `[CVRComponent(ComponentStatus.Deprecated)]` で非推奨とし、`[AddComponentMenu("/")]` で Add Component メニューに表示されないようにしています。この属性のコメントによると、クライアントに組み込まれたことはありません。ゲームのコンテンツフィルターの許可リストにも登録されていないため、実行時には機能しませんが、旧バージョンのプレハブをデシリアライズできるよう CCK には残されています。
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |-----------------|----------------|---------------------------------------------|
 | `actionName` | `string` | 自由に入力できるラベルです。見出しは「Meta」です。 |
 | `actionObjects` | `GameObject[]` | アクションの対象となる GameObject です。見出しは「Objects」です。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Interactable](cvr-interactable) を参照してください。
+プレイヤーの操作に応じてアクションを実行する方法は [CVR Interactable](cvr-interactable) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAction` です。
+コンポーネントの定義は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRAction` にあります。

@@ -1,35 +1,35 @@
 ---
 title: "CVR Object Sync"
-description: "ワールド内のオブジェクトの位置、回転、誰がつかんでいるか、誰が取り付けているかを、インスタンス内のクライアント間で同期します。"
+description: "ワールド内のオブジェクトの位置と回転に加え、そのオブジェクトをつかんでいるプレイヤーや身に付けているプレイヤーの情報を、同じインスタンス内のクライアント間で同期します。"
 source: "ABI.CCK.Components.CVRObjectSync (Assembly-CSharp.dll)"
 sourceHash: "72949239d5ef"
 ---
 
-[CVR Spawnable](cvr-spawnable) ではないワールド内のオブジェクトの Transform をネットワークで同期するには、CVR Object Sync を追加してください。つかんだり取り付けたりできるオブジェクトなら、誰が保持しているかも同期します。
+ワールド内で [CVR Spawnable](cvr-spawnable) が付いていないオブジェクトの Transform をネットワークで同期するには、CVR Object Sync を追加します。そのオブジェクトをつかんだり身に付けたりできる場合は、どのプレイヤーが保持しているかも同期されます。
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="許可対象：ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 説明 |
 |------|----|------|
 | `guid` | `string` | このオブジェクトのネットワーク ID です。コンポーネントを追加したときに `Reset` で生成され、Inspector ではネットワーク ID の欄に表示されます。ワールド内で重複しない値にしてください。 |
 | `syncOwner` | `string` | Inspector には表示されません。現在のゲーム側のクラスでは使われていません。 |
 
-Inspector に表示されるのは、ネットワーク ID と、オブジェクトの位置と回転が同期されることを示す説明だけです。
+Inspector には、ネットワーク ID と、同期の対象がオブジェクトの位置と回転であることを示す説明のみが表示されます。
 
-## 動作
+## 登録と同期処理 [#behaviour]
 
-ゲームは `Start` で次の 2 つの処理を行います。
+ゲームは `Start` で、オブジェクトを同期するために次の処理を順に実行します。
 
-1. ゲームオブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。
-2. ゲームの `SyncedObjectManager` にオブジェクトを登録します。`guid` が空の場合は登録しません。
+1. 同じゲームオブジェクトに [CVR Shared Physics Controller](cvr-shared-physics-controller) がなければ追加します。
+2. `SyncedObjectManager` にオブジェクトを登録します。`guid` が空の場合、この登録は省略します。
 
-CVR Object Sync の同期レイアウトには、コンポーネントが付いているオブジェクト自身の Transform だけが含まれ、子オブジェクトは対象外です。同じゲームオブジェクトに [CVR Pickup Object](cvr-pickup-object) または [CVR Attachment](cvr-attachment) があれば、保持用のスロットが追加され、誰がつかんでいるか、誰が身に付けているかも同期されます。同期レイアウトを作成できない場合、ゲームは `<name> cannot be synced: <reason>` をログに出力し、そのオブジェクトはローカルのままになります。
+CVR Object Sync の同期レイアウトで対象となる Transform は、コンポーネントを付けたゲームオブジェクトのものに限られます。同じゲームオブジェクトに [CVR Pickup Object](cvr-pickup-object) または [CVR Attachment](cvr-attachment) があると、どのプレイヤーがそのオブジェクトをつかんでいるか、または身に付けているかを同期するスロットも追加されます。同期レイアウトを作成できなければ、ゲームは `<name> cannot be synced: <reason>` をログに記録し、そのオブジェクトの状態をほかのクライアントに同期しません。
 
-オブジェクトが破棄されると、登録が解除されます。
+オブジェクトは、破棄される際に登録を解除します。
 
-## 実行時のメンバー
+## 実行時のメンバー [#runtime-members]
 
 | 名前 | 型 | 説明 |
 |------|----|------|
@@ -37,12 +37,12 @@ CVR Object Sync の同期レイアウトには、コンポーネントが付い�
 | `SyncedBy` | `string` | 現在このオブジェクトを制御しているユーザーの ID です。該当するユーザーがいなければ空になります。値はゲームが設定します。 |
 | `tasks` | `List<CVRObjectSyncTask>` | ゲーム側で使う追加の同期タスクのリストです。CCK のコンポーネントはシリアライズしないため、アップロードしたコンテンツでは空です。 |
 
-`CVRObjectSyncTask.TaskType` の値は、`Position`（1）、`Rotation`（2）、`ActivityState`（3）、`PickupOwner`（4）、`AnimatorParameter`（5）、`AnimatorAnimationProgress`（6）、`VariableBufferValue`（7）です。
+`CVRObjectSyncTask.TaskType` には、`Position`（1）、`Rotation`（2）、`ActivityState`（3）、`PickupOwner`（4）、`AnimatorParameter`（5）、`AnimatorAnimationProgress`（6）、`VariableBufferValue`（7）が定義されています。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Movement Parent](cvr-movement-parent) を参照してください。
+関連するコンポーネントは、[CVR Pickup Object](cvr-pickup-object)、[CVR Shared Physics Controller](cvr-shared-physics-controller)、[CVR Variable Buffer](cvr-variable-buffer)、[CVR Movement Parent](cvr-movement-parent) の各ページで確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRObjectSync`、`ABI.CCK.Components.CVRObjectSyncTask`、`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` です。
+`Assembly-CSharp.dll` に実装されている関連型は、`ABI.CCK.Components.CVRObjectSync`、`ABI.CCK.Components.CVRObjectSyncTask`、`ABI_RC.Systems.SyncedObjects.SyncLayoutBuilder` です。

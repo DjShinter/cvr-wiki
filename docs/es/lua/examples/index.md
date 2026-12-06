@@ -1,20 +1,20 @@
 ---
-title: "Scripts de ejemplo en Lua"
-description: "Scripts completos de ejemplo para usar Lua en ChilloutVR."
+title: "Ejemplos de scripts en Lua"
+description: "Ejemplos completos de scripts en Lua para ChilloutVR."
 tags: [lua, example]
 sourceHash: "b6f1a29fc7b7"
 ---
 
-Cada ejemplo es un script completo que puedes añadir a un componente `CVRLuaClientBehaviour`. Cada uno está pensado para un tipo de contenido concreto (objeto generable, avatar o mundo), así que revisa las indicaciones de su página antes de reutilizarlo en otro tipo de contenido.
+Los ejemplos son scripts completos que se pueden añadir a un componente `CVRLuaClientBehaviour`. Como cada script está pensado para un tipo de contenido concreto (prop, avatar o mundo), conviene consultar las indicaciones de su página antes de reutilizarlo con otro tipo de contenido.
 
-| Ejemplo | Qué hace |
+| Ejemplo | Función |
 |---------|--------------|
-| [Cubo juguetón](/lua/examples/funny-cube/) | Hace girar un objeto generable alrededor de un eje aleatorio y lo desplaza. |
-| [Desactivar un GameObject en tu instancia de inicio](/lua/examples/instances-disable-go-in-home/) | Desactiva un GameObject en tu instancia de inicio. |
-| [Salir del agua por teletransporte](/lua/examples/player-teleport-away-from-water/) | Te teletransporta cuando te sumerges por completo. |
-| [Impulso con los dos pulgares arriba](/lua/examples/player-thumbs-up-launch/) | Te impulsa hacia arriba cuando levantas los dos pulgares. |
-| [Lanzar un rayo desde el punto de vista](/lua/examples/viewpoint-raycast/) | Lanza un rayo desde el punto de vista del jugador. |
-| [Perfil de jugador e imagen de avatar](/lua/examples/player-profile-picture/) | Muestra imágenes de perfil y de avatar. |
-| [Persistencia](/lua/examples/persistence/) | Guarda y carga datos en la computadora del usuario. |
-| [Generar una malla durante la ejecución (cubo tambaleante)](/lua/examples/runtime-mesh-gen/) | Crea y anima una malla en un mundo. |
-| [Enviar eventos personalizados a un script](/lua/examples/sending-events-to-a-script/) | Llama a una función de otro script. |
+| [Cubo inquieto](/lua/examples/funny-cube/) | Desplaza un prop y lo hace girar en torno a un eje aleatorio. |
+| [Desactivación de un GameObject en la instancia de inicio](/lua/examples/instances-disable-go-in-home/) | Desactiva un GameObject en la instancia de inicio del jugador. |
+| [Salir del agua por teletransporte](/lua/examples/player-teleport-away-from-water/) | Teletransporta al jugador cuando se sumerge por completo en el agua. |
+| [Impulso con los dos pulgares arriba](/lua/examples/player-thumbs-up-launch/) | Lanza al jugador hacia arriba cuando levanta ambos pulgares. |
+| [Lanzar un rayo desde el punto de vista](/lua/examples/viewpoint-raycast/) | Lanza un rayo a partir del punto de vista del jugador. |
+| [Perfil de jugador e imagen de avatar](/lua/examples/player-profile-picture/) | Muestra tanto la imagen de perfil como la del avatar. |
+| [Persistencia](/lua/examples/persistence/) | Guarda los datos en el equipo del usuario y los carga desde allí. |
+| [Generar una malla durante la ejecución (cubo tambaleante)](/lua/examples/runtime-mesh-gen/) | Genera y anima una malla en un mundo. |
+| [Enviar eventos personalizados a un script](/lua/examples/sending-events-to-a-script/) | Invoca una función de otro script. |

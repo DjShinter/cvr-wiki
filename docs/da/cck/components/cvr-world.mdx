@@ -1,110 +1,110 @@
 ---
 title: "CVR World"
-description: "Hovedkomponenten i enhver upload af en verden. Den styrer spawnpunkter, respawnhøjde, referencekamera og valgfrie indstillinger for regler, bevægelse, tyngdekraft og kollisioner."
+description: "Hovedkomponenten ved upload af en verden med indstillinger for spawnpunkter, respawnhøjde og referencekamera samt valgfrie indstillinger for regler, bevægelse, tyngdekraft og kollisioner."
 tags: [cck, components, world]
 source: "ABI.CCK.Components.CVRWorld (Assembly-CSharp.dll)"
 sourceHash: "6731adc1e799"
 ---
 
-Hver verden skal have præcis én `CVRWorld`. Den bestemmer, hvor spillerne spawner og respawner, og hvilke kameraindstillinger de får. Slå Use Advanced Settings til, hvis du også vil styre verdens regler, bevægelsesværdier, tyngdekraft og kollisionsmatrix for lagene.
+Hver verden skal have præcis én `CVRWorld`, som bestemmer, hvor spillerne spawner og respawner, og hvilke indstillinger deres kameraer bruger. Med Use Advanced Settings slået til kan du også fastlægge reglerne for verdenen, justere bevægelse og tyngdekraft og vælge, hvilke lag der kan kollidere.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Tilladt i verdener" variant="success" />
 
-Når du redigerer komponenten, føjer den en [CVR Asset Info](cvr-asset-info) af typen World til sit GameObject. Spillet kræver også den komponent. `CVRWorld` har kørselsrækkefølgen `int.MinValue`, så den initialiseres før andre scripts. Hvis scenen indeholder to, fjerner spillet den ekstra.
+Når du redigerer komponenten, føjer den en [CVR Asset Info](cvr-asset-info) af typen World til samme GameObject, fordi spillet kræver begge komponenter. `CVRWorld` har kørselsrækkefølgen `int.MinValue` og initialiseres derfor før de øvrige scripts. Hvis scenen indeholder en ekstra CVR World, fjerner spillet den.
 
-## Generelle indstillinger
+## Generelle indstillinger [#general-settings]
 
 | Navn | Type | Standardværdi (CCK) | Beskrivelse |
 | --- | --- | --- | --- |
-| `referenceCamera` | `GameObject` | ingen | Kamera, hvis indstillinger kopieres til spillerkameraerne. Kameraets Steam Audio-lytterkomponenter kopieres også. Uden et referencekamera bruges standardindstillingerne. |
-| `spawns` | `GameObject[]` | tom | Spawnpunkter med position og rotation. Tomme poster fjernes ved indlæsning. Hvis der ingen spawnpunkter er, bruges transformen på `CVRWorld`. |
-| `spawnRule` | `SpawnRule` | `Random` | `Sequential` (1) eller `Random` (2). |
-| `spawnRadius` | `float` | `0.5` | Tilfældig forskydning omkring spawnpunktet. Sættes til `0.5`, når du tilføjer komponenten. Værdien kan ikke være mindre end 0. |
-| `respawnHeightY` | `int` | `-25` | Spillere, der falder under denne Y-koordinat i verdensrummet, respawner. Se nedenfor. |
-| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Beregnet til objekter under respawnhøjden. Vælg mellem `Respawn` (1) og `Destroy` (2). Det aktuelle build af spillet læser ikke feltet. |
+| `referenceCamera` | `GameObject` | ingen | Spillet kopierer indstillingerne og Steam Audio-lytterkomponenterne fra referencekameraet til spillernes kameraer. Hvis der ikke er et referencekamera, bruger spillet standardindstillingerne for kameraet. |
+| `spawns` | `GameObject[]` | tom | Listen angiver spawnpunkternes position og rotation. Spillet fjerner tomme poster ved indlæsning og bruger transformen på `CVRWorld`, hvis listen derefter er tom. |
+| `spawnRule` | `SpawnRule` | `Random` | Vælger spawnpunkterne i rækkefølge med `Sequential` (1) eller tilfældigt med `Random` (2). |
+| `spawnRadius` | `float` | `0.5` | Angiver, hvor langt spawnpositionen kan forskydes tilfældigt fra spawnpunktet. Værdien starter på `0.5`, når komponenten tilføjes, og kan ikke sættes lavere end 0. |
+| `respawnHeightY` | `int` | `-25` | Y-koordinat i verdensrummet, som bruges til at fastlægge grænsen for, hvor langt en spiller kan falde før respawn. Beregningen er beskrevet nedenfor. |
+| `objectRespawnBehaviour` | `RespawnBehaviour` | `Respawn` | Feltet er beregnet til at styre, om objekter under respawnhøjden skal respawne med `Respawn` (1) eller fjernes med `Destroy` (2), men spillet læser det ikke i det aktuelle build. |
 
-Feltet `portalReferenceTransform` findes kun i editoren og bruges til forhåndsvisningen af portalen. Hvis feltet er tomt, bruger forhåndsvisningen det første spawnpunkt og ellers verdens objekt.
+Feltet `portalReferenceTransform` bruges kun til forhåndsvisning af portalen i editoren. Uden en reference i feltet bruger editoren det første spawnpunkt. Hvis der heller ikke er et spawnpunkt, bruger den det GameObject, hvor CVR World sidder.
 
 :::note
-Spillets egen klasse initialiserer felterne med andre værdier (`-100` og `Destroy`). De har kun betydning for indhold, hvor felterne aldrig er blevet serialiseret. Alt indhold, der bygges med den aktuelle CCK, bruger værdierne ovenfor.
+Spillets egen klasse bruger startværdierne `-100` og `Destroy`, som kun har betydning for indhold, hvor felterne aldrig er blevet serialiseret. Indhold, der bygges med den aktuelle CCK, får værdierne ovenfor.
 :::
 
-Spillercontrolleren bruger den laveste af to højder til respawn. Den ene er `respawnHeightY`, og den anden ligger en meter under det laveste spawnpunkt (eller under `y = 0`, hvis der ingen spawnpunkter er). Placér spawnpunkterne lidt over jorden.
+Spillercontrolleren sætter respawngrænsen til den laveste af to højder, nemlig `respawnHeightY` og højden én meter under det laveste spawnpunkt (én meter under `y = 0`, hvis der ingen spawnpunkter er). Placér spawnpunkterne lidt over jorden.
 
-## Avancerede indstillinger for verdens regler
+## Avancerede indstillinger for verdens regler [#advanced-settings-world-rules]
 
-Disse indstillinger gælder kun, når `useAdvancedSettings` er slået til. Ellers bruger spillet standardindstillingerne, som tillader flyvning, props, portaler og navneskilte og bruger standardprofilen til fremhævning samt standardkollisionsmatrixen.
+Disse regler gælder kun med `useAdvancedSettings` slået til. Når indstillingen er slået fra, tillader spillet som standard flyvning, props og portaler, viser navneskilte og bruger standardprofilen til fremhævning og standardmatrixen til kollisioner.
 
 | Navn | Type | Standardværdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `useAdvancedSettings` | `bool` | `false` | Slår de avancerede indstillinger til. |
-| `allowSpawnables` | `bool` | `true` | Spillere kan spawne props. |
-| `allowPortals` | `bool` | `true` | Spillere kan placere portaler. |
-| `allowFlying` | `bool` | `true` | Spillere kan flyve. Slår du det fra, sættes spillere, der flyver, tilbage på jorden. |
-| `showNamePlates` | `bool` | `true` | Viser spillernes navneskilte. |
-| `enableZoom` | `bool` | `true` | Zoom i desktoptilstand. Gælder også, når de avancerede indstillinger er slået fra. |
-| `enableDepthNormals` | `bool` | `false` | Beregnet til at rendere dybdenormaler til shadere. Det aktuelle build af spillet læser ikke feltet. |
-| `allowExtremeFarClippingPlane` | `bool` | `false` | Kopierer referencekameraets fjerne klippeplan uden den sædvanlige øvre grænse. Hed tidligere `allowCustomFarClippingPlane`. |
-| `highlightProfile` | `HighlightProfile` | ingen | Highlight Plus-profil til konturer omkring interaktive objekter. Feltet vises kun, hvis Highlight Plus-tilføjelsen er installeret. Uden en valgt profil bruges standardprofilen. |
+| `useAdvancedSettings` | `bool` | `false` | Slår de avancerede indstillinger samlet til eller fra. |
+| `allowSpawnables` | `bool` | `true` | Giver spillerne mulighed for at spawne props. |
+| `allowPortals` | `bool` | `true` | Giver spillerne mulighed for at placere portaler. |
+| `allowFlying` | `bool` | `true` | Giver spillerne lov til at flyve. Hvis indstillingen slås fra, sætter spillet de spillere, der allerede flyver, ned på jorden igen. |
+| `showNamePlates` | `bool` | `true` | Bestemmer, om spillet viser spillernes navneskilte. |
+| `enableZoom` | `bool` | `true` | Styrer zoom i skrivebordstilstand, også når de avancerede indstillinger er slået fra. |
+| `enableDepthNormals` | `bool` | `false` | Feltet er beregnet til at styre, om spillet renderer dybdenormaler til brug i shadere, men spillet læser det ikke i det aktuelle build. |
+| `allowExtremeFarClippingPlane` | `bool` | `false` | Lader spillet kopiere referencekameraets fjerneste klippeplan uden den sædvanlige øvre grænse. Feltet hed tidligere `allowCustomFarClippingPlane`. |
+| `highlightProfile` | `HighlightProfile` | ingen | Highlight Plus-profil til konturerne omkring interaktive objekter. Feltet vises kun med tilføjelsen Highlight Plus, og spillet bruger standardprofilen, hvis der ikke er valgt en anden. |
 
-Spillerne kan se de aktive regler i spilmenuen. Her står det, hvis flyvning, props, portaler, navneskilte eller zoom er slået fra, eller hvis fysikken er ændret.
+Spillet viser de gældende regler i spilmenuen, hvor spillerne kan se, om flyvning, props, portaler, navneskilte eller zoom er slået fra, eller om fysikken er ændret.
 
-`enableBuilder` serialiseres stadig, men feltet er skjult og bruges ikke. Det gamle felt `fov` er fjernet, fordi synsfeltet nu er en tilgængelighedsindstilling, som spilleren selv styrer.
+Komponenten serialiserer stadig `enableBuilder`, selv om feltet er skjult og ikke længere er i brug. Feltet `fov` er fjernet, fordi spilleren nu selv indstiller synsfeltet under tilgængelighed.
 
-## Avancerede indstillinger for bevægelse og tyngdekraft
+## Avancerede indstillinger for bevægelse og tyngdekraft [#advanced-settings-movement-and-gravity]
 
 | Navn | Standardværdi | Beskrivelse |
 | --- | --- | --- |
-| `baseMovementSpeed` | `2` | Ganghastighed. |
-| `sprintMultiplier` | `2` | Faktor for sprinthastighed. |
-| `strafeMultiplier` | `1` | Faktor for hastighed ved sidebevægelse. |
-| `crouchMultiplier` | `0.5` | Hastighedsfaktor, når spilleren sidder på hug. |
-| `proneMultiplier` | `0.3` | Hastighedsfaktor, når spilleren ligger ned. |
-| `flyMultiplier` | `5` | Faktor for flyvehastighed. |
-| `inAirMovementMultiplier` | `1` | Faktor for, hvor meget spilleren kan styre sin bevægelse i luften. |
-| `jumpHeight` | `1` | Impuls ved hop. |
-| `airFriction` | `0.3` | Friktion i luften, under fald eller ved svævning uden tyngdekraft. |
-| `gravity` | `18` | Tyngdekraft for spillere. |
-| `objectGravity` | `9.81` | Tyngdekraft for fysikobjekter. Sætter også `Physics.gravity`. |
-| `playerGravityAlignmentMode` | `Auto` | Standardindstilling for spillerens orientering efter tyngdekraften. Samme valgmuligheder som i [Gravity Zone](gravity-zone). |
-| `playerGravityCustomAlignmentValue` | `0` | Grader pr. sekund i tilstanden `Custom`. Begrænset til intervallet 0 til 3600. |
+| `baseMovementSpeed` | `2` | Spillerens ganghastighed. |
+| `sprintMultiplier` | `2` | Hastighedsfaktor ved sprint. |
+| `strafeMultiplier` | `1` | Hastighedsfaktor ved sidebevægelse. |
+| `crouchMultiplier` | `0.5` | Hastighedsfaktor for en spiller på hug. |
+| `proneMultiplier` | `0.3` | Hastighedsfaktor for en liggende spiller. |
+| `flyMultiplier` | `5` | Hastighedsfaktor under flyvning. |
+| `inAirMovementMultiplier` | `1` | Faktor for spillerens kontrol over bevægelsen i luften. |
+| `jumpHeight` | `1` | Impulsen, der sætter et hop i gang. |
+| `airFriction` | `0.3` | Friktion, når spilleren er i luften, falder eller svæver uden tyngdekraft. |
+| `gravity` | `18` | Den tyngdekraft, der påvirker spillerne. |
+| `objectGravity` | `9.81` | Tyngdekraften for fysikobjekter, som også skrives til `Physics.gravity`. |
+| `playerGravityAlignmentMode` | `Auto` | Standardindstilling for, hvordan spilleren orienteres efter tyngdekraften, med de samme valgmuligheder som for [Gravity Zone](gravity-zone). |
+| `playerGravityCustomAlignmentValue` | `0` | Rotationshastighed i grader pr. sekund med `Custom`, begrænset til mellem 0 og 3600. |
 
-Hvis en af værdierne er NaN eller uendelig, skriver spillet en advarsel i loggen og bruger standardværdierne for dem alle. Hvis en værdi afviger fra sin standardværdi, markeres verden som en verden med ændret fysik.
+Hvis en af værdierne er NaN eller uendelig, skriver spillet en advarsel i loggen og falder tilbage på standardværdierne for alle felterne. Spillet markerer verdenen som en verden med ændret fysik, hvis mindst én værdi afviger fra sin standardværdi.
 
-## Avancerede indstillinger for kollisionsmatrixen
+## Avancerede indstillinger for kollisionsmatrixen [#advanced-settings-collision-matrix]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `useCustomCollisionMatrix` | `bool` | Bruger `collisionMatrix` i stedet for standardmatrixen. |
-| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Trekantet tabel over, hvilke lag der kolliderer med indholdslagene 16 til 31. Alle værdier er som standard `true`. |
+| `useCustomCollisionMatrix` | `bool` | Får spillet til at bruge den brugerdefinerede `collisionMatrix` frem for standardmatrixen. |
+| `collisionMatrix` | `List<CVRCollisionListWrapper>` | Trekantet tabel, der angiver, hvilke lag der kolliderer med indholdslagene 16 til 31. Alle felter starter med værdien `true`. |
 
-`CaptureCollisionMatrix()` udfylder tabellen ud fra projektets aktuelle fysikindstillinger. Indstillingerne for kollision med lag 8 (den lokale spiller) opdaterer også spillercontrollerens kollisionslag. Uden en brugerdefineret matrix kolliderer lag 5 og 15 ikke med lag 16 til 31.
+`CaptureCollisionMatrix()` udfylder tabellen med projektets aktuelle fysikindstillinger. Indstillingerne for kollision med lag 8, der bruges til den lokale spiller, opdaterer også spillercontrollerens kollisionslag. Med standardmatrixen kan hverken lag 5 eller lag 15 kollidere med lagene 16 til 31.
 
-## Objektkatalog
+## Objektkatalog [#object-catalog]
 
-`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) og `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) indeholder katalogdata til Builder. Selve Builder-funktionen er ikke længere aktiv (`enableBuilder` bruges ikke).
+`objectCatalogCategories` (`List<CVRObjectCatalogCategory>`) og `objectCatalogEntries` (`List<CVRObjectCatalogEntry>`) rummer kataloget til Builder, selv om funktionen er deaktiveret og `enableBuilder` ikke længere bruges.
 
-## Metoder
+## Metoder [#methods]
 
-Hver af disse metoder ændrer sin værdi og kalder derefter `ApplyMovementSettings()`. Du kan derfor ændre bevægelsesindstillingerne under kørsel fra en UnityEvent, en [CVR Interactable](cvr-interactable) eller et script.
+Hver metode ændrer den tilhørende værdi, før den kalder `ApplyMovementSettings()`, så bevægelsesindstillingerne kan justeres under kørsel via en UnityEvent, en [CVR Interactable](cvr-interactable) eller et script.
 
 `SetBaseMovementSpeed`, `SetSprintMultiplier`, `SetStrafeMultiplier`, `SetCrouchMultiplier`, `SetProneMultiplier`, `SetFlyMultiplier`, `SetInAirMovementMultiplier`, `SetJumpHeight`, `SetAirFriction`, `SetGravity`, `SetObjectGravity`, `SetPlayerGravityAlignmentMode(int)`, `SetPlayerGravityCustomAlignmentValue`.
 
-Spillets build tilføjer disse metoder.
+I spillets build findes også følgende metoder.
 
 | Metode | Beskrivelse |
 | --- | --- |
-| `ApplyMovementSettings()` | Anvender værdierne for bevægelse og tyngdekraft igen. |
-| `SetPlayerRemotePlayerVisibility(bool)` | Viser eller skjuler andre spillere. |
-| `SetPlayerPropVisibility(bool)` | Viser eller skjuler props. |
-| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Holder styr på instanser af [CVR Video Player](cvr-video-player). |
-| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Returnerer de beregnede højdegrænser for respawn. |
-| `GetReferenceCamera()` | Returnerer `Camera` på `referenceCamera`, hvis komponenten findes (CCK). |
+| `ApplyMovementSettings()` | Anvender de aktuelle værdier for bevægelse og tyngdekraft på ny. |
+| `SetPlayerRemotePlayerVisibility(bool)` | Bestemmer, om andre spillere vises eller skjules. |
+| `SetPlayerPropVisibility(bool)` | Bestemmer, om props vises eller skjules. |
+| `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Vedligeholder oversigten over instanser af [CVR Video Player](cvr-video-player). |
+| `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Returnerer de beregnede respawngrænser. |
+| `GetReferenceCamera()` | Returnerer den `Camera`, der sidder på `referenceCamera`, hvis den findes (CCK). |
 
-## Relaterede komponenter
+## Relaterede sider [#related]
 
-Se [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) og [CVR Warp Point](cvr-warp-point).
+Se også [CVR Asset Info](cvr-asset-info), [CVR Portal Marker](cvr-portal-marker), [Gravity Zone](gravity-zone) og [CVR Warp Point](cvr-warp-point).
 
-## Kilde
+## Kilde [#source]
 
-Komponenten er `ABI.CCK.Components.CVRWorld` i `Assembly-CSharp.dll`.
+Typen `ABI.CCK.Components.CVRWorld` ligger i `Assembly-CSharp.dll`.

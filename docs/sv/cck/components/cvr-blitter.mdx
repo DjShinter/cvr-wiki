@@ -1,49 +1,49 @@
 ---
 title: "CVR Blitter"
-description: "Kör Graphics.Blit med ett material varje bildruta. Du kan rensa utdata före körningen eller skriva till flera renderingstexturer samtidigt."
+description: "Anropar Graphics.Blit med ett material för varje bildruta, med valfri rensning och ett läge som skriver till flera renderingstexturer samtidigt."
 source: "CVRBlitter (Assembly-CSharp.dll)"
 sourceHash: "e3191202d1f8"
 ---
 
-CVR Blitter kopierar `originTexture` med hjälp av `blitMaterial` en gång per bildruta, precis innan huvudkameran renderar. Komponenten kan rensa utdata först eller rita till flera renderingstexturer i ett enda pass.
+CVR Blitter kopierar `originTexture` via `blitMaterial` en gång per bildruta, precis innan huvudkameran renderar. Komponenten kan rensa renderingsmålet före kopieringen eller skriva till flera renderingstexturer i samma pass.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Tillåten på avatarer och props samt i världar" variant="success" />
 
-`CVRBlitter` ärver från `CVRRenderComponent`, så du kan köra den via en [CVR Blitter Controller](cvr-blitter-controller) eller en [CVR Render Controller](cvr-render-controller).
+Eftersom `CVRBlitter` ärver från `CVRRenderComponent` kan den köras av [CVR Blitter Controller](cvr-blitter-controller) eller [CVR Render Controller](cvr-render-controller).
 
-## Fält
+## Fält [#fields]
 
 | Namn                   | Typ               | Beskrivning |
 |------------------------|-------------------|-------------|
-| `originTexture`        | `RenderTexture`   | Källtextur. Krävs. |
-| `destinationTexture`   | `RenderTexture`   | Utdatatextur i läget med ett mål. |
-| `blitMaterial`         | `Material`        | Material som används när texturen kopieras. Krävs. |
-| `clearEveryFrame`      | `bool`            | Rensar `destinationTexture` till genomskinligt före varje kopiering i läget med ett mål. |
-| `destinationTextures`  | `RenderTexture[]` | Utdatatexturer i läget med flera mål. Tomma poster tas bort i `Start`. |
-| `_MultiTargetBlitMode` | `bool`            | Växlar till GL-passet som använder flera mål. |
+| `originTexture`        | `RenderTexture`   | Obligatorisk källtextur. |
+| `destinationTexture`   | `RenderTexture`   | Renderingstextur som tar emot resultatet i läget med ett mål. |
+| `blitMaterial`         | `Material`        | Obligatoriskt material som används vid kopieringen. |
+| `clearEveryFrame`      | `bool`            | Rensar `destinationTexture` med genomskinlig färg före varje kopiering i läget med ett mål. |
+| `destinationTextures`  | `RenderTexture[]` | Texturer som tar emot resultatet i läget med flera mål. Komponenten tar bort tomma poster i `Start`. |
+| `_MultiTargetBlitMode` | `bool`            | Växlar till GL-passet för flera renderingsmål. |
 
-## Beteende
+## Beteende [#behaviour]
 
-`Execute` hoppar över körningen om komponenten är avstängd, om dess GameObject är inaktivt eller om `originTexture` eller `blitMaterial` saknas.
+`Execute` har ingen effekt om komponenten är inaktiverad, om dess GameObject är inaktivt eller om `originTexture` eller `blitMaterial` saknas.
 
-### Ett mål (standard)
+### Ett renderingsmål (standardläge) [#single-target-mode-default]
 
-Om `destinationTexture` saknas anropar komponenten `Graphics.Blit(originTexture, blitMaterial)`, som skriver till det aktuella renderingsmålet. Annars kopierar den `originTexture` till `destinationTexture` med hjälp av `blitMaterial`. Om källan och målet är samma textur skriver den först till en tillfällig textur och kopierar sedan tillbaka resultatet.
+Om `destinationTexture` saknas skriver komponenten till det aktuella renderingsmålet med `Graphics.Blit(originTexture, blitMaterial)`. Om ett mål är angivet kopieras `originTexture` till `destinationTexture` med `blitMaterial`. När källan och målet är samma textur skriver komponenten först till en tillfällig textur och kopierar sedan tillbaka resultatet.
 
-### Flera mål
+### Flera renderingsmål [#multi-target-mode]
 
-När du aktiverar `_MultiTargetBlitMode` binder komponenten färgbuffertarna för alla texturer i `destinationTextures` samtidigt. Den använder djupbufferten från `destinationTextures[0]` och ritar en rektangel som täcker hela skärmen med pass 0 i `blitMaterial`. Under passet pekar materialets `_MainTex` på `originTexture`. Efteråt återställs värdet.
+När `_MultiTargetBlitMode` är aktiverat binder komponenten samtidigt färgbuffertarna för alla texturer i `destinationTextures` och använder djupbufferten från `destinationTextures[0]`. Därefter ritar den en fyrhörning som täcker hela skärmen med pass 0 i `blitMaterial`. Materialets `_MainTex` pekar på `originTexture` under passet och återställs efteråt.
 
-## Körordning
+## Körordning [#execution-order]
 
-En fristående CVR Blitter körs i `Camera.onPreRender` för `Camera.main`. Om en [CVR Blitter Controller](cvr-blitter-controller) har komponenten i sin lista anropar kontrollern `SetupBlitterForExternalControl()`. Komponenten slutar då köra på egen hand och kontrollern kör den i listans ordning.
+En fristående CVR Blitter-komponent körs i `Camera.onPreRender` för `Camera.main`. När komponenten finns med i listan på en [CVR Blitter Controller](cvr-blitter-controller) anropar kontrollern `SetupBlitterForExternalControl()` så att komponenten slutar köra på egen hand. Därefter sköter kontrollern körningen i listans ordning.
 
-Om spelarens innehållsfilter blockerar kameror för innehållet tar spelet bort komponenten enligt regeln `Removable.Cameras`.
+När en spelares innehållsfilter blockerar kameror i det aktuella innehållet tar spelet bort komponenten enligt regeln `Removable.Cameras`.
 
-## Se även
+## Vidare läsning [#related]
 
-Se [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) och [CVR Global Shader Updater](cvr-global-shader-updater).
+Se även [CVR Blitter Controller](cvr-blitter-controller), [CVR Render Controller](cvr-render-controller), [CVR Custom Render Texture Updater](cvr-custom-render-texture-updater) och [CVR Global Shader Updater](cvr-global-shader-updater).
 
-## Källa
+## Källa [#source]
 
 `CVRBlitter` och `ABI.CCK.Components.CVRRenderComponent` i `Assembly-CSharp.dll`.

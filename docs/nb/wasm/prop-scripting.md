@@ -1,49 +1,49 @@
 ---
-title: "Veiledning i rekvisittskripting"
-description: "Hvilke kall du kan gjøre fra et CVR WASM-skript på en rekvisitt, og hvordan du sikter fra spillerens synspunkt, leser klikk, gjør strålekast, kjører kode bare hos eieren og synkroniserer tilstand."
+title: "Veiledning i propskripting"
+description: "Hvilke kall et WASM-skript på en prop kan bruke, med eksempler på sikting fra spillerens synspunkt, lesing av knappetrykk, raycast, kode på eierens klient og synkronisering av tilstand."
 tags: [wasm, prop, guide, physics, input, camera]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "3d8b09ce8629"
 ---
 
-Rekvisittskript bruker rekvisittlenkeren, som gir tilgang til fysikkspørringer, `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` og `Networking`. Inndata er det som oftest skaper problemer. Lesekall via `UnityEngine.Input` returnerer `0` eller `false` uten feilmelding, og spillet sender aldri `OnMouse*`-hendelser til skriptene. Sikt med `Camera.main` og bruk `GetViewPoint()` som reserve. Les klikk fra `CVRInput.InteractRight` (venstre museknapp i skrivebordsmodus) og `CVRInput.GripRight` (høyre museknapp), og håndter bare inndata når `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Propskript får tilgang til fysikkspørringer, `Camera.main`, `Player.GetViewPoint()`, `CVR.CVRInput` og `Networking` gjennom proplenkeren. Det er oftest inndata som skaper problemer, fordi lesekall via `UnityEngine.Input` returnerer `0` eller `false` uten feilmelding, og spillet aldri sender `OnMouse*`-hendelser til skriptene. Bruk `Camera.main` til å bestemme sikteretningen, med `GetViewPoint()` som reserve. Les av museknappene med `CVRInput.InteractRight` (venstre museknapp i skrivebordsmodus) og `CVRInput.GripRight` (høyre museknapp), og la skriptet håndtere inndata bare når `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-Alt på denne siden er kontrollert mot det nåværende spillbygget (public-scripting 2026-11-28 (bygg 27001621)) og CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86). Avatarskript bruker samme rekvisittlenker, så kolonnen for kall som bare fungerer i verdener, gjelder også for dem. Likevel fungerer nesten ingenting i kolonnen «Fungerer på rekvisitter» på en avatar. Avatarskript har ingen eierkontekst i dette spillbygget, så alle medlemmer med tilgangskontroll kaster unntak. Det gjelder alle Unity-medlemmer med unntak av `Debug.Log*`, `Object.ToString` og `Object.GetHashCode`. I tillegg til disse Unity-medlemmene fungerer bare CVRs lesemetoder uten tilgangskontroll, `Networking` og `WasmUtils.GetOwnerContext` på avatarer (se merknaden om eierkontekst for avatarer under [Tillatelser](/wasm/permissions/)).
+Opplysningene på siden er kontrollert mot gjeldende spillbuild, public-scripting fra 2026-11-28 (build-ID 27001621), og CCK 4.0.3-Preview.2-WASM med WASM-modul 0.0.86. Kolonnen «Bare i verdener» gjelder også for avatarskript, siden de bruker samme proplenker. Nesten ingenting i kolonnen «Fungerer på propper» fungerer på en avatar, fordi denne spillbuilden ikke gir avatarskript noen eierkontekst. Dermed kaster hvert medlem med tilgangskontroll et unntak. Det gjelder alle Unity-medlemmer unntatt `Debug.Log*`, `Object.ToString` og `Object.GetHashCode`. Utover disse unntakene kan avatarskript bare bruke CVRs lesemetoder uten tilgangskontroll, `Networking` og `WasmUtils.GetOwnerContext` (se merknaden om eierkontekst for avatarer under [Tillatelser](/wasm/permissions/)).
 
-## Hva det betyr at et kall ikke gjør noe
+## Stubber og tilgangsfeil [#what-does-nothing-means]
 
-`WasmScripting.BindingManager.BindProp` registrerer API-et for rekvisitter. Før modulen starter, fyller `WasmScripting.WasmVM` ut hver import rekvisittlenkeren ikke definerer, med en tom stub. Den gir en nullstilt returverdi som `0`, `false`, en nullvektor eller en tom streng. Hvis kallet skal returnere et objekt, får du det rå håndtaket `0`. Gjesten behandler bare håndtaket `-1` som `null`, så et objekt fra en stub er ulikt `null` og feiler første gang du bruker det. Stubben kaster ingen unntak og skriver ingenting til loggen. Derfor ser det ut som ingenting skjer når en rekvisitt gjør et kall som bare er tilgjengelig i verdener.
+`WasmScripting.BindingManager.BindProp` registrerer API-et som er tilgjengelig for propper. Før modulen starter, setter `WasmScripting.WasmVM` inn en tom stub for hver import proplenkeren ikke definerer. Stubben returnerer en nullstilt verdi som `0`, `false`, en nullvektor eller en tom streng, eller det rå håndtaket `0` hvis kallet skal gi et objekt. Gjesten tolker bare håndtaket `-1` som `null`, så et objekt fra en stub er ulikt `null`, og første forsøk på å bruke objektet mislykkes. Stubben selv kaster verken unntak eller skriver til loggen, så et kall som bare er tilgjengelig i verdener, kan se ut til å være virkningsløst på en prop.
 
-Hvis et medlem er bundet, men stoppes av tilgangskontrollen, kastes `WasmAccessDeniedException` i skriptet ditt, og verten logger feilen i `Player.log` (se [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/)).
+Hvis tilgangskontrollen avviser et kall til et medlem med binding, kaster kallet `WasmAccessDeniedException` i skriptet, og verten skriver feilen til `Player.log` (se [Kompileringsfeil og feilsøking](/wasm/errors-and-debugging/)).
 
-## Tilgjengelige kall på rekvisitter
+## Tilgjengelige kall for propper [#capability-matrix-for-props]
 
-Lesekall i tabellen betyr lesemetoder og skrivebeskyttede metoder. De godtar alle objekter i scenen unntatt prefab-ressurser (tilgangsområde `Self` eller `ExternalContent`). Skrivekall betyr settere og metoder som endrer tilstanden. De godtar bare objekter i din egen rekvisitt (tilgangsområde `Self`). Se sidene for hver type under [Typereferanse](/wasm/api/types/) for å finne medlemmer med eget merke.
+Lesekallene i tabellen omfatter både lesemetoder og andre metoder som ikke endrer tilstanden. De godtar alle objekter i scenen unntatt prefab-ressurser (tilgangsområde `Self` eller `ExternalContent`). Skrivekall omfatter settere og andre metoder som endrer tilstanden, og kan bare brukes på objekter i proppen skriptet tilhører (tilgangsområde `Self`). Hvert medlem med eget merke er beskrevet på den aktuelle typesiden i [Typereferanse](/wasm/api/types/).
 
-| Type | Fungerer på rekvisitter | Bare i verdener (stubber på rekvisitter) | Mangler binding |
+| Type | Fungerer på propper | Bare i verdener (stubber på propper) | Ingen binding |
 | --- | --- | --- | --- |
-| `UnityEngine.Physics` | Alle spørringene `Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision`, `BakeMesh`. For `IgnoreCollision` må begge kollidererne ligge i rekvisitten din. Du kan lese `gravity` og de andre innstillingene | Endring av `Physics.gravity` | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate`, `SyncTransforms` (mangler i CCK-modulen, så kompileringen feiler) |
-| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2`, `lightmapCoord`. Hver av dem krever et vertskall | | |
-| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, alle lesemetodene, `ScreenPointToRay`, `ViewportPointToRay`, `WorldToScreenPoint` og de andre konverteringene. Du kan bare bruke settere på et kamera i rekvisitten din | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom`, kommandobuffere | `CVR.CVRCamera` (se [CVR-kameraer](/wasm/api/cvr-camera/)) |
-| `UnityEngine.Transform`, `GameObject` | Lesekall på alle sceneobjekter (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). Skrivekall i rekvisitten din (`position`, `SetActive`, `SetParent`) | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
-| Konstruktører | Verdier og hjelpeobjekter som `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()`, `new NavMeshPath()` | `new Material(...)`, `new Mesh()`, alle varianter av `new Texture2D(...)`, `new PhysicMaterial(...)` (har ikke lenger noen binding), `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()`, `new GameObject()`. En konstruktør som er erstattet med en stub, returnerer et objekt med håndtaket `0`. Verdien er ulik null, men håndtaket viser ikke til noe faktisk objekt | |
-| `UnityEngine.Animator` | `GetFloat`, `GetBool`, `GetInteger` på alle Animator-komponenter i scenen. `SetFloat`, `SetBool`, `SetTrigger` på Animator-komponenter i rekvisitten din | | |
-| `UnityEngine.Input` | | Alle medlemmer. Returnerer `0`, `false` eller en tom streng | |
-| `CVR.CVRInput` | Alle lesekall, som `InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown`, `WasButtonDown`. Se merknadene på siden om [CVR Input](/wasm/api/cvr-input/) | `Set*`-metodene endrer bare din egen kopi | |
-| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn`, `LocalPlayer.CharacterController` | | `SetOriginPosition` og `SetOriginRotation` er bundet, men kaster `NotImplementedException` |
-| `CVR.AvatarPoint` | Alle ti lesemetodene (se [Vertsfunksjoner i CVR](/wasm/api/cvr-bindings/#avatarpoint)) | | |
-| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform`, `SetCollisionExcludeLayers`. `Destroy` fungerer bare på klienten til spilleren som satte ut rekvisitten | | |
+| `UnityEngine.Physics` | Alle spørringer, blant annet `Raycast`, `RaycastAll`, `RaycastNonAlloc`, `SphereCast*`, `BoxCast*`, `CapsuleCast*`, `Linecast`, `CheckSphere`, `CheckBox`, `CheckCapsule`, `OverlapSphere`, `OverlapBox`, `OverlapCapsule`, `ClosestPoint`, `ComputePenetration`, `GetIgnoreCollision`, `GetIgnoreLayerCollision` og `BakeMesh`. `IgnoreCollision` krever at begge colliderne tilhører samme prop som skriptet. Lesing av `gravity` og de øvrige innstillingene er også tilgjengelig | Endring av `Physics.gravity` | `OverlapSphereNonAlloc`, `OverlapBoxNonAlloc`, `OverlapCapsuleNonAlloc`, `IgnoreLayerCollision`, `Simulate` og `SyncTransforms` mangler i CCK-modulen, så kall til dem gir kompileringsfeil |
+| `UnityEngine.RaycastHit` | `point`, `normal`, `distance`, `collider`, `transform`, `rigidbody`, `articulationBody`, `triangleIndex`, `barycentricCoordinate`, `textureCoord`, `textureCoord2` og `lightmapCoord`. Hver verdi leses med et eget vertskall | | |
+| `UnityEngine.Camera` | `Camera.main`, `Camera.current`, `Camera.allCameras`, alle lesemetoder og konverteringer som `ScreenPointToRay`, `ViewportPointToRay` og `WorldToScreenPoint`. Settere kan bare brukes på kameraer i samme prop som skriptet | `Render`, `RenderWithShader`, `RenderToCubemap`, `CopyFrom` og kommandobuffere | `CVR.CVRCamera` (se [CVR-kameraer](/wasm/api/cvr-camera/)) |
+| `UnityEngine.Transform`, `GameObject` | Lesekall for alle objekter i scenen (`position`, `rotation`, `forward`, `parent`, `Find`, `activeSelf`, `GetComponent`). Skrivekall for objekter i samme prop som skriptet (`position`, `SetActive`, `SetParent`) | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()` | |
+| Konstruktører | Verdier og hjelpeobjekter som `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new AnimationCurve(...)`, `new Gradient()` og `new NavMeshPath()` | `new Material(...)`, `new Mesh()`, alle varianter av `new Texture2D(...)`, `new PhysicMaterial(...)` (nå helt uten binding), `new RenderTexture(...)`, `new Texture3D(...)`, `new Cubemap(...)`, `new AnimationClip()` og `new GameObject()`. Når en stub erstatter konstruktøren, får skriptet et objekt med håndtaket `0`. Objektet er ulikt null selv om håndtaket ikke viser til noe faktisk objekt | |
+| `UnityEngine.Animator` | For alle Animator-komponenter i scenen kan skriptet bruke `GetFloat`, `GetBool` og `GetInteger`. For Animator-komponenter i samme prop som skriptet er også `SetFloat`, `SetBool` og `SetTrigger` tilgjengelige | | |
+| `UnityEngine.Input` | | Hvert medlem returnerer `0`, `false` eller en tom streng | |
+| `CVR.CVRInput` | Alle lesekall, blant annet `InteractRight`, `GripRight`, `Movement`, `Look`, `GetButtonDown` og `WasButtonDown`. Se merknadene under [CVR Input](/wasm/api/cvr-input/) | `Set*`-metodene endrer bare kopien på egen klient | |
+| `CVR.Player`, `CVR.LocalPlayer` | `LocalPlayer.PlayerObject`, `GetViewPoint`, `GetVoicePoint`, `GetNetworkId`, `GetUsername`, `GetCurrentHeight`, `GetSpawnedProps`, `LocalPlayer.Respawn` og `LocalPlayer.CharacterController` | | Både `SetOriginPosition` og `SetOriginRotation` har binding, men kaster `NotImplementedException` |
+| `CVR.AvatarPoint` | Samtlige ti lesemetoder (se [Vertsfunksjoner i CVR](/wasm/api/cvr-bindings/#avatarpoint)) | | |
+| `CVR.Prop` | `GetCurrentProp`, `GetSpawner`, `GetRootTransform` og `SetCollisionExcludeLayers`. Bare klienten til spilleren som satte ut proppen, kan bruke `Destroy` | | |
 | `WasmScripting.Networking` | `SendMessage`, `OnReceiveMessage`, `WillMessageBeDropped`, `NetworkCloggedPercentage`, `Ping` | | |
-| Unity-hendelser | `Start`, `Update`, `FixedUpdate`, triggerhendelser, kollisjonshendelser, `OnInputReady`, spiller- og rekvisitthendelser | | `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` og de andre `OnMouse*`-hendelsene sendes aldri (se [Hendelser](/wasm/events/#mouse-events)) |
+| Unity-hendelser | `Start`, `Update`, `FixedUpdate`, trigger- og kollisjonshendelser, `OnInputReady` samt hendelser for spillere og propper | | Spillet sender aldri `OnMouseDown`, `OnMouseUp`, `OnMouseEnter` eller andre `OnMouse*`-hendelser (se [Hendelser](/wasm/events/#mouse-events)) |
 | `CVR.World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | | Alle medlemmer | |
 
-Overlastingene som bruker en stråle, fungerer også. Både `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)` og variantene med startpunkt og retning er tilgjengelige. `Ray` og `RaycastHit` er vanlige strukturer som kopieres via lineært minne. Alle spørringer som tar `QueryTriggerInteraction` i Unity, godtar argumentet her og sender det videre uendret.
+Skriptet kan bruke både den overlastede varianten `Physics.Raycast(Ray, out RaycastHit, float, int, QueryTriggerInteraction)`, som tar en stråle, og variantene som tar startpunkt og retning hver for seg. `Ray` og `RaycastHit` er vanlige strukturer som kopieres via lineært minne. Når en spørring i Unity tar `QueryTriggerInteraction`, godtar også WASM-bindingen argumentet og sender det videre uendret.
 
-## Sikt fra spillerens synspunkt
+## Sikting fra spillerens synspunkt [#aim-from-the-players-view]
 
-`Camera.main` er bundet for rekvisitter og returnerer spillets hovedkamera, som viser den lokale spillerens synsfelt. Spillet bruker `Camera.main` til å sikte med pekeren i skrivebordsmodus (`ABI_RC.Core.InteractionSystem.ControllerRay`). I den modusen går kameraets framovervektor gjennom trådkorset. Kameraet ligger utenfor rekvisitten din og har derfor tilgangsområdet `ExternalContent`. Du kan lese `transform.position` og `transform.forward`, men hvis du prøver å endre noe på kameraet, kastes et unntak.
+På propper returnerer bindingen for `Camera.main` spillets hovedkamera, som viser scenen fra den lokale spillerens synspunkt. Spillet bruker `Camera.main` til å sikte med pekeren i skrivebordsmodus (`ABI_RC.Core.InteractionSystem.ControllerRay`), slik at en stråle rett frem fra kameraet går gjennom trådkorset. Siden kameraet ligger utenfor proppen, har det tilgangsområdet `ExternalContent`. Skriptet kan derfor lese `transform.position` og `transform.forward`, mens forsøk på å endre kameraet kaster et unntak.
 
-Bruk `LocalPlayer.PlayerObject.GetViewPoint()` som reserve. Det gir en transform som ligger i avatarens synspunkt, med avatarens hodebein som forelder. Framovervektoren følger dermed hodebeinet. Om hodebeinet vipper opp og ned med nøyaktig samme vinkel som skrivebordskameraet, avhenger av avataren og IK. Det er ikke bekreftet. Hvis spilleren ikke har en humanoid avatar, brukes et punkt 1,6 m over spillerens rotobjekt. Det peker rett fram i rotobjektets retning uten å vippe opp eller ned. Bruk `Camera.main` når du må sikte nøyaktig etter trådkorset.
+Som reserve gir `LocalPlayer.PlayerObject.GetViewPoint()` tilgang til en Transform ved avatarens synspunkt. Den er underordnet hodebeinet, så retningen følger hodebeinet. Om hodebeinets helning opp eller ned følger kameraet nøyaktig i skrivebordsmodus, avhenger av avataren og IK. Det er ikke bekreftet at de samsvarer. Hvis spilleren ikke har en humanoid avatar, ligger synspunktet 1,6 m over spillerens rotobjekt og peker rett frem i rotobjektets retning uten helning opp eller ned. Bruk `Camera.main` hvis siktet må stemme nøyaktig med trådkorset.
 
 ```csharp
 bool GetAim(out Vector3 origin, out Vector3 forward)
@@ -69,11 +69,11 @@ bool GetAim(out Vector3 origin, out Vector3 forward)
 }
 ```
 
-## Les klikk i skrivebordsmodus og VR
+## Knappetrykk i skrivebordsmodus og VR [#read-clicks-on-desktop-and-in-vr]
 
-Med spillets standardbindinger i skrivebordsmodus er venstre museknapp knyttet til Interact og høyre museknapp til Grab (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, med handlingene fra `DesktopControls`). De oppdaterer `CVRInput.InteractRight` og `CVRInput.GripRight` samt bitene `CVRButton.InteractRight` og `CVRButton.GripRight`. I VR får de samme feltene verdier fra avtrekkeren og grepet på høyre kontroller. `CVRInput` skrives til hver virtuelle maskin én gang per inndatabilde, også for rekvisitter.
+Med standardbindingene i skrivebordsmodus utløser venstre museknapp Interact og høyre museknapp Grab (`ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`, med handlingene fra `DesktopControls`). Handlingene oppdaterer `CVRInput.InteractRight` og `CVRInput.GripRight` samt bitene `CVRButton.InteractRight` og `CVRButton.GripRight`. I VR kommer verdiene i de samme feltene fra avtrekkeren og grepet på høyre kontroller. Spillet skriver `CVRInput` til hver virtuelle maskin én gang per inndatabilde, også til VM-ene for propper.
 
-Finn knappetrykk ved å sammenligne det gjeldende bildet med det forrige. I den nåværende CCK-modulen returnerer både `WasPressedThisFrame` og `WasReleasedThisFrame` sann ved alle endringer. De skiller derfor ikke mellom at knappen trykkes inn og at den slippes (se [CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086)).
+Sammenlign knappetilstanden i dette bildet med tilstanden i det forrige for å se når knappen trykkes inn. I gjeldende CCK-modul gir både `WasPressedThisFrame` og `WasReleasedThisFrame` sann verdi ved enhver endring, så de skiller ikke mellom at knappen trykkes inn og at den slippes (se [CVR Input](/wasm/api/cvr-input/#caveats-in-module-0086)).
 
 ```csharp
 bool leftDown  = CVRInput.GetButtonDown(CVRButton.InteractRight);   // held now
@@ -81,13 +81,13 @@ bool leftPress = leftDown && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool rightDown = CVRInput.GetButtonDown(CVRButton.GripRight);
 ```
 
-`CVRInput` har ingen flagg som forteller om en meny er åpen eller om brukeren skriver. Hvis du må ignorere klikk som er ment for en meny, kan du legge en `CVRParameterStream` i rekvisitten som skriver `IsAnyMenuOpen`, `ChatBoxIsTyping` og `GrippedObjectRight` til en Animator. Les dem fra skriptet med `Animator.GetFloat`. Den samme parameterstrømmen kan også skrive `TriggerRightValue` og `GripRightValue`, som spillet leser fra de samme feltene i inndatabehandleren som `CVRInput.InteractRight` og `CVRInput.GripRight`. Det er ikke bekreftet om spillet allerede nullstiller disse inndataene når en meny har fokus.
+`CVRInput` har ingen flagg som viser om en meny er åpen eller om spilleren skriver. Hvis skriptet skal se bort fra klikk som er ment for en meny, kan du legge til en `CVRParameterStream` i proppen og la den skrive `IsAnyMenuOpen`, `ChatBoxIsTyping` og `GrippedObjectRight` til en Animator-komponent. Skriptet kan da lese verdiene med `Animator.GetFloat`. Den samme parameterstrømmen kan også skrive `TriggerRightValue` og `GripRightValue`. Spillet henter disse verdiene og `CVRInput.InteractRight` og `CVRInput.GripRight` fra de samme feltene i inndatabehandleren. Det er fortsatt uavklart om spillet allerede nullstiller disse inndataene når en meny har fokus.
 
-`UnityEngine.Input.GetMouseButton` gjør ingenting på en rekvisitt. Rekvisittlenkeren binder ingen `Input`-medlemmer, så kallet returnerer alltid `false`.
+På propper er `UnityEngine.Input.GetMouseButton` erstattet med en stub. Proplenkeren binder ingen medlemmer av `Input`, så kallet returnerer alltid `false`.
 
-## Strålekast fra en rekvisitt
+## Raycast fra en prop [#raycasting-from-a-prop]
 
-I dette eksemplet er delene satt sammen. Bare kopien hos spilleren som satte ut rekvisitten, håndterer inndata. Skriptet sikter fra synspunktet og sjekker hvert treff før det går videre i hierarkiet.
+Eksemplet viser hvordan delene virker sammen. Bare kopien på klienten til spilleren som satte ut proppen, håndterer inndata, og skriptet sikter fra synspunktet og kontrollerer hvert treff før det følger objekthierarkiet videre.
 
 ```csharp
 using CVR;
@@ -135,38 +135,38 @@ public partial class ClickPicker : WasmBehaviour
 }
 ```
 
-Sjekken av tilgangsområdet fanger opp uvanlige treff. I det nåværende spillbygget får alle objekter som finnes i scenen, også spillere og spillets egne objekter med merket `ABI_INTERNAL_OBJECT`, tilgangsområdet `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Dermed kan du lese transformen deres. Alle lesekall avviser håndtak med tilgangsområdet `None` (en prefab-ressurs). Hvis en kolliderer blir ødelagt etter at du fikk treffet, kaster neste kall på den `WasmInvalidHandleException`, og `GetScopeContext` returnerer `None` for den. Sjekken koster ett vertskall og hindrer at et uventet treff kaster et unntak midt i koden som håndterer inndata. Skrivekall krever fortsatt `Self`, så sjekk den biten før du flytter eller endrer aktiv tilstand på objektet du traff.
+Kontrollen av tilgangsområdet fanger opp uventede treff. I gjeldende spillbuild får alle objekter som finnes i scenen, også spillere og spillets egne objekter merket `ABI_INTERNAL_OBJECT`, tilgangsområdet `ExternalContent` (`WasmScripting.WasmAccessManager.GetWrappedObjectScope`). Skriptet kan dermed lese verdiene i Transform på disse objektene. Alle lesekall avviser håndtak med tilgangsområdet `None`, slik som for en prefab-ressurs. Hvis en collider blir ødelagt etter at strålen har truffet den, kaster neste kall på collideren `WasmInvalidHandleException`, og `GetScopeContext` returnerer `None` for den. Kontrollen koster ett vertskall og hindrer at et uventet treff fører til et unntak midt i håndteringen av inndata. Skrivekall krever fortsatt `Self`, så kontroller den biten før skriptet flytter objektet som ble truffet, eller endrer om det er aktivt.
 
-Spillets enum for tilgangsområder har også `GameInternal` (verdi 4). Ingen kodevei i det nåværende spillbygget tildeler denne verdien, og CCK-modulens utgave av enumen har ikke noe navn på den. Noen innholdsskapere har meldt om tilgangsfeil når de bruker transformen til en spiller eller et spillobjekt som ble truffet av et strålekast. Det nåværende spillbygget gir ingen slik feil ved lesekall. Hvis du får den, sjekk om du gjorde et skrivekall eller om objektet allerede var ødelagt.
+Enumen for tilgangsområder i spillet definerer også `GameInternal` (verdi 4), men gjeldende spillbuild tildeler aldri denne verdien, og CCK-modulens utgave av enumen har ikke noe navn for den. Enkelte innholdsskapere har meldt om tilgangsfeil ved bruk av Transform på en spiller eller et spillobjekt som er truffet av en raycast. Siden lesekall ikke gir denne feilen i gjeldende spillbuild, bør du ved en slik feil sjekke om kallet var et skrivekall eller om objektet allerede var ødelagt.
 
-## Kode som bare kjøres hos eieren
+## Kode for eierens klient [#owner-only-logic]
 
-Et rekvisittskript kjører på alle klienter som har lastet inn rekvisitten. `WasmUtils.GetOwnerContext()` returnerer `CVRScriptOwnerContext.Self` hos spilleren som satte ut rekvisitten, og `Other` på alle andre klienter. Les derfor bare inndata, flytt rekvisitten og send meldinger som bestemmer den felles tilstanden når verdien er `Self`. Kallet `Prop.Destroy()` avvises uansett på klienter med `Other`. Du finner alle tilgangskontrollene under [Tillatelser](/wasm/permissions/).
+Et propskript kjører på alle klienter som har lastet inn proppen. `WasmUtils.GetOwnerContext()` returnerer `CVRScriptOwnerContext.Self` bare på klienten til spilleren som satte den ut, og `Other` på alle andre klienter. La derfor skriptet lese inndata, flytte proppen og sende meldinger som fastsetter den delte tilstanden, bare når verdien er `Self`. Spillet avviser uansett `Prop.Destroy()` på klienter med `Other`. Den fullstendige oversikten over tilgangskontroller står under [Tillatelser](/wasm/permissions/).
 
-## Synkronisering av tilstand, også for spillere som kommer inn senere
+## Synkronisering av tilstand, også ved senere innlasting [#syncing-state-and-late-joiners]
 
-Spillets egen synkronisering av rekvisitter er uavhengig av skriptets nettverkstrafikk og bruker ingenting av skriptets budsjett. Det er ikke bekreftet i koden om synkroniseringen fanger opp at bare skriptet flytter rotobjektet. Innholdsskapere sier at det fungerer når rekvisitten også kjører en `CVRParameterStream` hos spilleren som satte den ut. Prøv det i en instans før du baserer deg på det.
+Spillet synkroniserer propper uavhengig av skriptets nettverkstrafikk, så denne synkroniseringen belaster ikke skriptets budsjett. Det er ikke bekreftet i koden om synkroniseringen fanger opp endringen når det bare er skriptet som flytter rotobjektet. Innholdsskapere melder at det fungerer når proppen også kjører en `CVRParameterStream` på klienten til spilleren som satte den ut. Prøv derfor oppsettet i en instans før du tar det i bruk.
 
-Andre avgjørelser skriptet tar, for eksempel et valg, en poengsum eller en rekkefølge, forblir lokale til du sender dem med `Networking.SendMessage`. Hver virtuelle maskin for en rekvisitt har sitt eget budsjett på 8 KB/s ved jevn sending, 32 KB ved en sendetopp og 256 KB i meldingskø. Verten lagrer ingen meldingshistorikk, så klienter som laster inn rekvisitten senere, får ingen tidligere meldinger. La kopien som lastes inn senere, be spilleren som satte ut rekvisitten, om gjeldende tilstand i `Start`, slik eksemplet [Terningkast](/wasm/examples/prop/dice-roller/) gjør. Se [Nettverk](/wasm/networking/#props) for detaljer og reglene for når meldinger forkastes uten varsel.
+Annen tilstand som skriptet fastsetter, for eksempel et valg, en poengsum eller en rekkefølge, forblir på den lokale klienten til skriptet sender den med `Networking.SendMessage`. Hver VM for en prop har sitt eget nettverksbudsjett med 8 KB/s ved jevn sending, 32 KB ved en sendetopp og en meldingskø på 256 KB. Fordi verten ikke lagrer meldingshistorikk, får en klient som laster inn proppen senere, ingen av meldingene som allerede er sendt. La en slik kopi be spilleren som satte ut proppen, om gjeldende tilstand i `Start`, slik eksemplet [Terningkast](/wasm/examples/prop/dice-roller/) gjør. Du finner detaljene, blant annet reglene for når meldinger forkastes uten varsel, under [Nettverk](/wasm/networking/#props).
 
-## Hvorfor et kall ikke gjør noe
+## Hvorfor har kallet ingen synlig virkning? [#why-a-call-silently-does-nothing]
 
-Gå gjennom de vanligste årsakene i denne rekkefølgen.
+Undersøk de mest sannsynlige årsakene i rekkefølgen nedenfor.
 
-1. Kallet er bare tilgjengelig i verdener, så rekvisittlenkeren erstatter det med en stub (`Input`, setteren for `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
-2. Hendelsen sendes aldri (`OnMouse*`).
-3. Setteren prøver å endre et objekt utenfor rekvisitten din. Da kastes et unntak, så se i `Player.log`.
-4. Meldingen ble forkastet på grunn av nettverksbudsjettet (`Networking.WillMessageBeDropped` sier fra på forhånd).
-5. Koden kjører på en annen spillers kopi, der eierkontrollen avslutter kallet tidlig.
+1. Sjekk om kallet bare er tilgjengelig i verdener. I så fall bruker proplenkeren en stub (`Input`, setteren for `Physics.gravity`, `Instantiate`, `new Material(...)`, `FileStorage`).
+2. Kontroller om koden venter på en hendelse spillet aldri sender (`OnMouse*`).
+3. Se etter et unntak i `Player.log`. Hvis setteren prøver å endre et objekt utenfor proppen, kaster den et unntak.
+4. Undersøk om nettverksbudsjettet førte til at meldingen ble forkastet (`Networking.WillMessageBeDropped` viser på forhånd om det vil skje).
+5. Sjekk om koden kjører på en kopi hos en annen spiller enn den som satte ut proppen. På den kopien avslutter eierkontrollen kallet tidlig.
 
-Se [Feilsøking](/wasm/troubleshooting/) for problemer som oppstår under bygging.
+Feil som oppstår under bygging, er beskrevet under [Feilsøking](/wasm/troubleshooting/).
 
-## Kostnad per bilde
+## Kostnad per bilde [#cost-per-frame]
 
-En virtuell maskin for en rekvisitt får 2 til 50 ms per kall fra en beregningspott på 500 ms som fylles opp med 50 ms per sekund (se [Grenser](/wasm/limits/)). Hvert Unity-medlem krever et vertskall. Det gjelder også hver lesemetode på `RaycastHit`, så les `hit.point` én gang og lagre verdien i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` og `OverlapCapsule` tildeler minne til en ny tabell for hvert kall. Overlappsøk har ingen NonAlloc-varianter, så kjør dem med et tidsur når du kan, i stedet for for hvert bilde. Hvis du trenger mange treff per bilde, er `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` og `CapsuleCastNonAlloc` bundet.
+En VM for en prop får fra 2 til 50 ms per kall fra en beregningspott på 500 ms som fylles opp med 50 ms per sekund (se [Grenser](/wasm/limits/)). Hver bruk av et Unity-medlem innebærer et vertskall, også når skriptet leser en verdi fra `RaycastHit`. Les derfor `hit.point` én gang og ta vare på verdien i en lokal variabel. `Physics.OverlapSphere`, `OverlapBox` og `OverlapCapsule` tildeler minne til en ny tabell ved hvert kall, og overlappsøk har ingen NonAlloc-varianter. Bruk derfor et tidsur til å kjøre søkene med mellomrom hvis skriptet ikke trenger dem for hvert bilde. Hvis du trenger mange treff per bilde, kan du bruke bindingene for `RaycastNonAlloc`, `SphereCastNonAlloc`, `BoxCastNonAlloc` og `CapsuleCastNonAlloc`.
 
-Mellomlagre `Camera.main`, `LocalPlayer.PlayerObject` og synspunktet, men oppdater dem hvert sekund eller annethvert sekund. Hovedkameraet kan endre seg når spilleren bytter mellom skrivebordsmodus og VR. Hele kostnadsmodellen er beskrevet under [Ytelse](/wasm/performance/).
+Mellomlagre `Camera.main`, `LocalPlayer.PlayerObject` og synspunktet, og oppdater dem med ett til to sekunders mellomrom, siden hovedkameraet kan skifte når spilleren bytter mellom skrivebordsmodus og VR. Se [Ytelse](/wasm/performance/) for en fullstendig oversikt over hva som koster tid.
 
-## Relatert
+## Relatert [#related]
 
-[Eksempler for rekvisitter](/wasm/examples/prop/) viser hva som fungerer i en rekvisitt. Du kan søke etter alle medlemmer i [bindingsoversikten](/wasm/api/bindings-surface/). [Skriptskriving med AI](/wasm/ai-assisted-authoring/) har en innføring for kodeassistenter.
+[Eksempler for propper](/wasm/examples/prop/) viser både hva som fungerer, og hva du bør unngå. I [bindingsoversikten](/wasm/api/bindings-surface/) kan du søke etter hvert enkelt medlem, og under [Skriptskriving med AI](/wasm/ai-assisted-authoring/) finner du en innføring for kodeassistenter.

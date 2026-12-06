@@ -1,30 +1,32 @@
 ---
 title: "Lua-Skripting"
-description: "ChilloutVR führt Lua-Skripte auf Avataren, Props und Welten mit einem angepassten MoonSharp-Interpreter aus. Du bindest sie über die Komponente CVRLuaClientBehaviour ein."
+description: "Lua-Skripte werden über CVR Lua Client Behaviour an Avatare, Props und Welten gebunden und laufen in einem angepassten MoonSharp-Interpreter."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR führt [Lua](https://lua.org/about.html) mit einem angepassten [MoonSharp](https://moonsharp.org)-Interpreter aus. Mit der Komponente `CVRLuaClientBehaviour` fügst du einem Avatar, Prop oder einer Welt ein Skript hinzu. Jeder Client, der den Inhalt lädt, führt das Skript aus.
+ChilloutVR führt [Lua](https://lua.org/about.html) mit einer angepassten Version des Interpreters [MoonSharp](https://moonsharp.org) aus. Das Skript wird über die Komponente `CVRLuaClientBehaviour` an einen Avatar, ein Prop oder eine Welt gebunden. Jeder Client, der den Inhalt lädt, führt das Skript aus.
 
-## Was ein Skript kann
+Skripte laufen nur bei Spielern, die in Steam einen der optionalen Branches public-scripting oder public-nightly ausgewählt haben. Der Branch public-scripting folgt der stabilen Version. Der Standardbranch public führt weder Lua- noch WASM-Skripte aus.
 
-Ein Skript empfängt Ereignisse nach dem Vorbild von Unity (`Start`, `Update`, Kollisionen und weitere) sowie Spielereignisse von CVR, etwa wenn Spieler beitreten, Avatare geladen werden oder sich der Verbindungsstatus einer Instanz ändert. Außerdem stehen dir globale APIs (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), die dauerhafte lokale Speicherung mit `Storage` und Wrapper für Unity- und CCK-Typen zur Verfügung, die du mit `require(...)` lädst. Für jeden Member eines Wrappers gelten die vier Berechtigungsachsen aus [Kontext und Berechtigungen](/lua/api/context-and-permissions/).
+## Funktionsumfang von Lua-Skripten [#what-a-script-can-do]
 
-Skripte laufen ausschließlich auf dem Client. Jeder Spieler führt seine eigene Kopie aus. Der aktuelle Spiel-Build enthält kein Lua-Netzwerkmodul.
+Ein Skript empfängt Ereignisse nach dem Muster von Unity (`Start`, `Update`, Kollisionen und weitere) sowie CVR-Spielereignisse, etwa beim Beitritt eines Spielers, beim Laden eines Avatars oder bei Änderungen am Verbindungsstatus einer Instanz. Es kann auf globale APIs (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`) zugreifen, mit `Storage` Daten dauerhaft lokal speichern und mit `require(...)` Wrapper für Unity- und CCK-Typen laden. Für den Zugriff auf jedes API-Element eines Wrappers gilt das in [Kontext und Berechtigungen](/lua/api/context-and-permissions/) beschriebene Berechtigungsmodell mit vier Achsen.
 
-Der Name wird *Lua* geschrieben und ist das portugiesische Wort für Mond. Er ist keine Abkürzung.
+Skripte laufen ausschließlich auf den Clients, wobei jeder Spieler eine eigene Kopie ausführt. Der aktuelle Spiel-Build enthält kein Lua-Netzwerkmodul.
 
-## Erste Schritte
+Der Name *Lua* stammt aus dem Portugiesischen und bedeutet „Mond“. Da der Name keine Abkürzung ist, wird nur der Anfangsbuchstabe großgeschrieben.
+
+## Erste Schritte [#start-here]
 
 | Seite | Inhalt |
 | --- | --- |
-| [Einstieg in Lua](/lua/getting-started/) | Richte VSCode für ein CCK-Projekt ein. |
-| [Dein erstes Skript](/lua/hello-world/) | Schreibe ein Prop-Skript, das „Hello, world!“ ausgibt, und lade das Prop hoch. |
-| [API-Referenz](/lua/api/) | Globale Variablen, Ereignisse, Bindungen und Berechtigungen. |
-| [Sicherheit](/lua/security/) | Welche Daten ein Skript auf dem Client schützen kann und wo die Grenzen liegen. |
-| [Skripte mit KI schreiben](/lua/ai-assisted-authoring/) | Beschränke Skripte aus Sprachmodellen auf die tatsächlich verfügbare API. |
+| [Erste Schritte mit Lua](/lua/getting-started/) | Einrichtung von VSCode für ein CCK-Projekt. |
+| [Das erste Lua-Skript](/lua/hello-world/) | Erstellung und Upload eines Props, dessen Skript „Hello, world!“ ausgibt. |
+| [API-Referenz](/lua/api/) | Globale Variablen, Ereignisse, API-Bindungen und Berechtigungen. |
+| [Sicherheitshinweise für Lua-Skripte](/lua/security/) | Möglichkeiten und Grenzen beim Schutz von Daten durch clientseitige Skripte. |
+| [Lua-Skripte mit KI-Unterstützung](/lua/ai-assisted-authoring/) | Eingrenzung der von Sprachmodellen erzeugten Skripte auf die tatsächlich verfügbare API. |
 
-## Beispiele und Rezepte
+## Beispiele und Rezepte [#examples-and-recipes]
 
-Die [Beispiele](/lua/examples/) sind vollständige Skripte für Raycasts, dauerhafte Speicherung und Meshes, die du zur Laufzeit erzeugst. Die [Rezepte](/lua/recipes/) sind kurze Codeausschnitte für häufige Aufgaben. Änderungen an der API zwischen Spielversionen findest du im [Versionsverlauf](/lua/changelog/).
+Die [Beispiele](/lua/examples/) enthalten vollständige Skripte für Themen von Raycasts und dauerhafter Speicherung bis zur Mesh-Erzeugung zur Laufzeit. Die [Rezepte](/lua/recipes/) bieten kurze Codeausschnitte für häufige Aufgaben. Der [Versionsverlauf](/lua/changelog/) dokumentiert, wie sich die API von einer Spielversion zur nächsten geändert hat.

@@ -1,45 +1,45 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Define uma área háptica de 40 pontos no tórax que aciona o bHaptics TactSuit X40 em resposta a contatos e zonas hápticas."
+description: "Aciona os 40 motores do colete bHaptics TactSuit X40 conforme os contatos e as zonas hápticas que atingem a área do tórax."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-O CVR Haptic Area Chest é uma caixa no tórax do seu avatar com 40 pontos hápticos, 20 na frente e 20 atrás, dispostos como no bHaptics TactSuit X40. Quando colliders ou componentes [CVR Haptic Zone](cvr-haptic-zone) tocam a caixa, os motores correspondentes vibram.
+O CVR Haptic Area Chest delimita uma caixa no tórax do avatar com 40 pontos hápticos, 20 na frente e 20 atrás, dispostos como os motores do bHaptics TactSuit X40. Quando colliders ou zonas definidas pelo [CVR Haptic Zone](cvr-haptic-zone) tocam a caixa, vibram os motores correspondentes aos pontos atingidos.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Permitido no avatar local e em mundos" variant="success" />
 
-Cada um dos 40 pontos corresponde a um dos 40 motores do [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). A resposta háptica só funciona quando o jogador ativa o bHaptics nas configurações, que têm opções separadas para VR e modo desktop. No software da bHaptics, experimente começar com cerca de 20% de intensidade.
+Cada um dos 40 pontos aciona um dos 40 motores do [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40). Para que a resposta háptica funcione, o bHaptics precisa estar habilitado nas configurações do jogador, que oferecem opções independentes para VR e modo desktop. Cerca de 20% de intensidade no software da bHaptics é um bom ponto de partida.
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |------------------|-------------|----------------------|-------------|
-| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Dimensões da caixa do tórax em unidades locais. Se qualquer eixo tiver valor menor ou igual a `0`, o componente não funciona no jogo. |
-| `HapticPoints40` | `Vector3[]` | disposição fixa | Oculto. Os 40 pontos têm posições normalizadas, em uma grade de 4 por 5 na face frontal (`z = 1`) e outra na face traseira (`z = -1`). As posições são multiplicadas pela metade de `chestAreaSize`. |
-| `selectedPoint` | `int` | `-1` | Oculto. Guarda a seleção apenas no editor. |
+| `chestAreaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Tamanho da caixa do tórax em unidades locais. O componente só funciona no jogo se a dimensão em cada eixo for maior que `0`. |
+| `HapticPoints40` | `Vector3[]` | disposição fixa | Campo oculto com as posições normalizadas dos 40 pontos, distribuídos em uma grade de 4 por 5 na face frontal (`z = 1`) e outra na traseira (`z = -1`). O componente multiplica as posições pela metade de `chestAreaSize`. |
+| `selectedPoint` | `int` | `-1` | Campo oculto que registra a seleção apenas no editor. |
 
-:::note[Component location]
-Coloque este componente em um GameObject próprio, como filho do osso do tórax. Assim você pode mover, girar e redimensionar a caixa para ajustá-la ao tronco.
+:::note[Posição do componente na hierarquia]
+Adicione o componente a um GameObject próprio, filho do osso do tórax, para poder mover, girar e redimensionar a caixa até ajustá-la ao tronco.
 :::
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Start`, se as dimensões forem válidas, o componente adiciona um `BoxCollider` configurado como gatilho, com dimensões de 110%, 110% e 120% dos valores de `chestAreaSize`. Ele também adiciona um `Rigidbody` cinemático sem gravidade para receber os eventos de gatilho.
+Em `Start`, se as dimensões forem válidas, o componente adiciona um `BoxCollider` configurado como gatilho, com 110%, 110% e 120% das dimensões correspondentes em `chestAreaSize`. Também adiciona um `Rigidbody` cinemático sem gravidade para que o objeto receba eventos de gatilho.
 
-Enquanto um collider permanece dentro da caixa (`OnTriggerStay`), o componente ignora colliders nas camadas `PlayerLocal` (8) e `PlayerClone` (9) e aceita apenas colliders de caixa, esfera, cápsula ou malha convexa. Também ignora objetos com `PuppetMaster`, [CVR Interactable](cvr-interactable) ou [CVR Pointer](cvr-pointer) do tipo `mouth`.
+Ao processar a permanência de um collider na caixa (`OnTriggerStay`), o componente ignora as camadas `PlayerLocal` (8) e `PlayerClone` (9) e só considera colliders de caixa, esfera, cápsula ou malha convexa. Também ficam de fora os objetos com `PuppetMaster`, [CVR Interactable](cvr-interactable) ou [CVR Pointer](cvr-pointer) do tipo `mouth`.
 
-Para um collider comum, o componente calcula a distância entre o ponto mais próximo na superfície do collider e cada ponto do tórax. Os pontos perto do contato recebem um valor ponderado pela distância e multiplicado pela intensidade local de `0.2`. Com o evento de permanência habilitado em um [CVR Haptic Zone](cvr-haptic-zone), cada ponto do tórax dentro do collider da zona recebe a intensidade de permanência da zona. Isso acontece continuamente ou, no modo aleatório, conforme um sorteio a cada passo da física.
+No caso de um collider comum, o componente compara o ponto mais próximo do collider com cada ponto do tórax e atribui aos pontos próximos do contato um valor ponderado pela distância e multiplicado pela intensidade local de `0.2`. Se o evento de permanência de um [CVR Haptic Zone](cvr-haptic-zone) estiver habilitado, todos os pontos do tórax dentro do collider da zona recebem a intensidade de permanência da zona, seja continuamente ou, no modo aleatório, conforme um sorteio a cada passo da física.
 
-Se os eventos de entrada e saída estiverem habilitados na zona háptica, cada um aplica sua intensidade aos 40 pontos. Um evento de permanência no modo `once` também dispara na entrada.
+Quando a caixa do tórax entra na zona ou sai dela, os 40 pontos recebem a intensidade do evento correspondente, se ele estiver habilitado. No modo `once`, o evento de permanência também é disparado na entrada.
 
-A cada `FixedUpdate`, o valor de cada ponto diminui em `0.05` até chegar a zero. A cada 50 ms, uma corrotina envia os valores atuais ao SDK da bHaptics em dois padrões, um para a frente do colete e outro para as costas.
+A cada `FixedUpdate`, a intensidade de cada ponto diminui em `0.05` até chegar a zero. Uma corrotina envia as intensidades atuais ao SDK da bHaptics a cada 50 ms, em dois padrões de vibração, um para a frente do colete e outro para as costas.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Haptic Zone](cvr-haptic-zone) e [CVR Avatar](cvr-avatar).
+Consulte também [CVR Haptic Zone](cvr-haptic-zone) e [CVR Avatar](cvr-avatar).
 
-## Código-fonte
+## Código-fonte [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` em `Assembly-CSharp.dll`.
+O tipo `ABI.CCK.Components.CVRHapticAreaChest` está em `Assembly-CSharp.dll`.

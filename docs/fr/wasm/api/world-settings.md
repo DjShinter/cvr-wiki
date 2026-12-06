@@ -1,14 +1,14 @@
 ---
 title: Paramètres du monde
-description: "CVR.WorldSettings permet à un script de monde de masquer les props ou les joueurs distants pour le joueur local."
+description: "Un script de monde peut utiliser CVR.WorldSettings pour masquer les props ou les joueurs distants sur le client local."
 tags: [wasm, api, world]
 source: "CVR.WorldSettings (Assembly-CSharp.dll)"
 sourceHash: "afa8fe9db9c4"
 ---
 
-Avec `CVR.WorldSettings`, un script de monde peut masquer les props ou les autres joueurs pour le joueur local, par exemple pendant une séquence scriptée. Les deux méthodes disponibles, `SetPropVisibility(bool)` et `SetPlayerVisibility(bool)`, modifient ce que le joueur local voit et ce qu’il peut faire. Ces liaisons sont réservées aux scripts de monde. Dans un prop ou un avatar, les imports pointent vers des implémentations vides et les appels restent sans effet.
+`CVR.WorldSettings` permet à un script de monde de masquer les props ou les autres joueurs sur le client local, par exemple le temps d’une séquence. Les deux méthodes disponibles, `SetPropVisibility(bool)` et `SetPlayerVisibility(bool)`, modifient à la fois ce que le joueur local voit et les actions qu’il peut effectuer. Leurs liaisons sont réservées aux scripts de monde, de sorte que les imports correspondants aboutissent à des implémentations vides dans les scripts de prop ou d’avatar, où les appels restent sans effet.
 
-## Signature de l’API
+## Déclaration de l’API [#shape]
 
 ```csharp
 namespace CVR
@@ -21,43 +21,43 @@ namespace CVR
 }
 ```
 
-L’implémentation du CCK contient aussi `SetPropUsability`, `SetPenVisibility` et `SetPenUsability`. Ces méthodes sont en commentaire et n’ont aucune liaison hôte, vous ne pouvez donc pas les appeler.
+L’implémentation vide fournie dans le CCK contient aussi `SetPropUsability`, `SetPenVisibility` et `SetPenUsability`. Ces trois méthodes figurent en commentaire et sont dépourvues de liaison hôte, ce qui les rend inaccessibles.
 
-## Liaisons hôtes
+## Liaisons hôtes [#host-bindings]
 
 | Import (module `CVR`) | Propriétaire | Portée | Appel dans le jeu |
 | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | Any | Any | `SpawnableManager.SetSpawnableVisibility(visible)` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | Any | Any | `CVRPlayerManager.Instance.SetRemotePlayerVisibility(visible)` |
 
-Seul `BindingManager.BindWorld` enregistre `WorldSettingsBindings`. Les scripts qui passent par `BindProp` n’ont donc pas accès à ces méthodes. Consultez la [Référence de l’API](index.md#world-linker-versus-prop-linker).
+Seul `BindingManager.BindWorld` enregistre `WorldSettingsBindings`. Ces liaisons sont absentes de `BindProp`, ce qui réserve les deux méthodes aux scripts de monde. Consultez la [Référence de l’API](index.md#world-linker-versus-prop-linker) pour le détail.
 
-## Visibilité des props
+## Visibilité des props [#prop-visibility]
 
 ```csharp
 WorldSettings.SetPropVisibility(false);   // hide props, block spawning
 WorldSettings.SetPropVisibility(true);    // restore
 ```
 
-D’après la documentation de l’implémentation du CCK, quand la visibilité des props est désactivée, le joueur local ne peut plus en faire apparaître et ne voit plus ceux que les autres joueurs font apparaître. Les props déjà présents sont désactivés et restent chargés. Le téléchargement et l’instanciation des props sont suspendus.
+D’après la documentation de l’implémentation du CCK, lorsque les props sont masqués, le joueur local ne peut plus en faire apparaître et ne voit plus ceux que les autres joueurs font apparaître. Les props déjà présents restent chargés, mais sont désactivés. Le téléchargement et l’instanciation des props sont suspendus.
 
-Ce réglage est propre à chaque client. Le script du monde s’exécute sur tous les clients. Si vous faites cet appel sans condition, le réglage s’applique donc à tous les joueurs de l’instance, chacun sur sa machine.
+Ce réglage s’applique séparément sur chaque client. Comme le script du monde s’exécute sur tous les clients, un appel effectué sans condition applique le réglage à tous les joueurs de l’instance, chacun sur sa machine.
 
-## Visibilité des joueurs
+## Visibilité des joueurs [#player-visibility]
 
 ```csharp
 WorldSettings.SetPlayerVisibility(false); // hide remote players and their voice
 ```
 
-D’après la documentation de l’implémentation du CCK, quand la visibilité des joueurs est désactivée, le joueur local ne voit plus les autres joueurs et ne peut plus communiquer par la voix. Les autres joueurs peuvent encore le voir. Les props et les stylos continuent de fonctionner normalement.
+D’après la documentation de l’implémentation du CCK, le joueur local cesse de voir les autres joueurs et ne peut plus communiquer par la voix lorsque la visibilité des joueurs est désactivée. Les autres joueurs le voient toujours, et le réglage n’a aucun effet sur les props ni sur les stylos.
 
-## Remarques
+## Suivi et rétablissement de la visibilité [#notes]
 
-Ces deux réglages sont dépourvus de méthode de lecture et d’événement de changement. Conservez dans vos propres champs les valeurs que vous avez définies.
+Conservez dans des champs du script les valeurs attribuées à ces réglages, car aucune méthode de lecture ni aucun événement de changement ne permet de les suivre.
 
-Au déchargement du monde, `WorldLoader` rétablit la visibilité des props et des joueurs. Dans votre monde, le réglage reste en vigueur jusqu’à ce que vous le modifiiez. Remettez donc la visibilité à `true` à la fin de votre séquence.
+Au déchargement du monde, `WorldLoader` rétablit la visibilité des props et des joueurs, ce qui évite que les réglages persistent dans le monde suivant. Ils restent cependant en vigueur dans le monde courant tant qu’aucun appel ne les modifie. Rétablissez donc la visibilité à `true` à la fin de la séquence.
 
-## Source
+## Source [#source]
 
 | Type | Rôle |
 | --- | --- |
@@ -65,6 +65,6 @@ Au déchargement du monde, `WorldLoader` rétablit la visibilité des props et d
 | `WasmScripting.WorldSettingsBindings` | Liaison hôte du CCK. |
 | `WorldSettingsBindings` | Liaison hôte du jeu. |
 
-## Voir aussi
+## Pages associées [#related]
 
-Consultez les pages [Fonctions hôtes de CVR](cvr-bindings.md) et [Autorisations](../permissions.md).
+Pour en savoir plus sur ces liaisons et leurs conditions d’accès, consultez les pages [Fonctions hôtes de CVR](cvr-bindings.md) et [Autorisations](../permissions.md).

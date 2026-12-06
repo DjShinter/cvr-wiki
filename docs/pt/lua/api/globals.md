@@ -1,16 +1,16 @@
 ---
 title: "Variáveis globais"
-description: "Tudo que o ChilloutVR registra para um script Lua no escopo global, incluindo require, funções auxiliares, sinalizadores de contexto, objetos do script e APIs do jogo."
+description: "Referência das variáveis globais que o ChilloutVR registra para scripts Lua, incluindo require, funções auxiliares, sinalizadores de contexto, objetos do script e APIs do jogo."
 tags: [lua, api, globals]
 source: "ABI.Scripting.CVRSTL.Client.LuaScriptFactory (Assembly-CSharp.dll)"
 sourceHash: "58d2b02271f1"
 ---
 
-Todo script começa com o mesmo conjunto de variáveis globais de somente leitura, configurado por `LuaScriptFactory.ForLuaBehaviour`. Você tem acesso a `require`, `cast`, `typeof` e `IsValid`, aos sinalizadores de contexto `Running*`, a `IsWornByMe` e `IsSpawnedByMe`, aos objetos do próprio script (`gameObject`, `transform`, `BoundObjects` e `Script`), a `Storage` e a seis objetos de API. Para acessar os demais recursos, use `require(...)`.
+Ao inicializar cada script, `LuaScriptFactory.ForLuaBehaviour` configura o mesmo conjunto de variáveis globais de somente leitura. Fazem parte desse conjunto as funções `require`, `cast`, `typeof` e `IsValid`, os sinalizadores de contexto `Running*`, `IsWornByMe` e `IsSpawnedByMe`, os objetos do próprio script (`gameObject`, `transform`, `BoundObjects` e `Script`), `Storage` e seis objetos de API. Para obter os demais recursos, use `require(...)`.
 
-## Módulos
+## Módulos [#modules]
 
-`require(moduleName)` retorna o objeto do módulo e registra no interpretador os tipos que ele expõe. Se você chamar a função de novo para o mesmo módulo, ela retorna o mesmo objeto.
+`require(moduleName)` registra no interpretador os tipos expostos pelo módulo e retorna o objeto correspondente. Se a função for chamada novamente para o mesmo módulo, retorna o mesmo objeto.
 
 | Nome do módulo | Conteúdo | Referência |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ Todo script começa com o mesmo conjunto de variáveis globais de somente leitur
 | `TextMeshPro` | `TMP_Text`, `TextMeshPro`, `TextMeshProUGUI` | [Catálogo de bindings](./bindings#textmeshpro) |
 | `RCC` | Realistic Car Controller | [Bindings do CCK e do RCC](./bindings-cck#rcc-realistic-car-controller) |
 
-Qualquer outro nome retorna `nil`, inclusive `CVR.Network`. Quando uma entrada em `BoundObjects` precisa de um módulo, como no caso de um `AudioSource` vinculado, o jogo carrega esse módulo para você. Para acessar os membros estáticos e os construtores do módulo, ainda é preciso usar `require`.
+O retorno é `nil` para qualquer outro nome de módulo, inclusive `CVR.Network`. O jogo carrega automaticamente o módulo de que uma entrada em `BoundObjects` depende, como no caso de um `AudioSource` vinculado. Para acessar os membros estáticos e os construtores do módulo, ainda é preciso chamar `require`.
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -32,7 +32,7 @@ CCK = require("CVR.CCK")
 local coolVector = UnityEngine.NewVector3(1, 2, 3)
 ```
 
-## Funções auxiliares
+## Funções auxiliares [#helper-functions]
 
 | Função | Descrição |
 | --- | --- |
@@ -41,7 +41,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `cast(wrapper, typeName) : value` | Expõe um valor em um novo wrapper com outro tipo, como em `cast(component, "UnityEngine.Collider")`. `typeName` é o nome completo do tipo. |
 | `print(...)` | Escreve `print: <text>` no log do jogo e no console do script. |
 
-## Sinalizadores de contexto
+## Sinalizadores de contexto [#context-flags]
 
 | Variável global | Descrição |
 | --- | --- |
@@ -53,7 +53,7 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | `IsWornByMe` | Em avatares, vale `true` para quem usa o avatar e `false` para os demais jogadores. Fora de avatares, vale `nil`. |
 | `IsSpawnedByMe` | Em props, vale `true` para quem colocou o prop na cena e `false` para os demais jogadores. Fora de props, vale `nil`. |
 
-## Objetos do próprio script
+## Objetos do próprio script [#the-scripts-own-objects]
 
 | Variável global | Descrição |
 | --- | --- |
@@ -65,11 +65,11 @@ local coolVector = UnityEngine.NewVector3(1, 2, 3)
 | [`Script`](./lua-behaviour) | O `CVRLuaClientBehaviour` em execução. Um exemplo de uso é `Script.Destroy("done")`. |
 | [`Storage`](./storage) | Persistência local de dados do conteúdo. |
 
-### Bound Objects
+### Bound Objects [#bound-objects]
 
-Uma entrada pode ser um GameObject, um componente ou outro objeto do Unity, como um material ou uma textura. O jogo ignora entradas sem nome e registra um aviso. Uma entrada fica como `nil` em quatro casos. A referência está vazia, aponta para fora do conteúdo do script (por exemplo, para algo fora do seu avatar ou prop), aponta para um prefab e o script está fora de um mundo (só scripts de mundo podem vincular prefabs), ou o tipo da referência não tem bindings para Lua. Se isso acontecer, o log do script informa o motivo.
+Cada entrada pode apontar para um GameObject, um componente ou outro objeto do Unity, como um material ou uma textura. O jogo ignora as entradas sem nome e emite um aviso. O valor da entrada é `nil` quando a referência está vazia ou aponta para fora do conteúdo do próprio script (por exemplo, para um objeto fora do avatar ou do prop em que o script está). O mesmo vale quando o objeto é um prefab e o script está fora de um mundo, pois só scripts de mundo podem vincular prefabs, ou quando o tipo de objeto não tem bindings para Lua. Nos quatro casos, o log do script indica a causa.
 
-## APIs do jogo
+## APIs do jogo [#game-apis]
 
 | Variável global | Descrição | Exemplo |
 | --- | --- | --- |
@@ -80,6 +80,6 @@ Uma entrada pode ser um GameObject, um componente ou outro objeto do Unity, como
 | [`WorldAPI`](./world-api) | O mundo atual. | `print(WorldAPI.CurrentWorld.WorldID)` |
 | [`DebugAPI`](./debug-api) | Gizmos em tempo de execução. | `DebugAPI.RuntimeGizmos.DrawSphere(pos, 0.1)` |
 
-## Biblioteca padrão
+## Biblioteca padrão [#standard-library]
 
-Entre os módulos básicos do MoonSharp, os scripts recebem funções básicas, constantes globais, iteradores de tabela, metatabelas, `string`, `table`, `math`, `coroutine`, `bit32` e as funções de tempo de `os`. O jogo deixa de fora as funções de carregamento (`load`, `loadstring`, `dofile`), as funções de tratamento de erros (`pcall`, `xpcall`, `error`), `io`, o restante de `os`, `debug` e `json`. O `require` do CVR carrega os módulos conforme descrito acima.
+Dos módulos básicos do MoonSharp, o jogo disponibiliza aos scripts as funções básicas, as constantes globais, os iteradores de tabela, as metatabelas, `string`, `table`, `math`, `coroutine`, `bit32` e as funções de `os` para operações com data e hora. O jogo não carrega as funções de carregamento (`load`, `loadstring`, `dofile`), as funções de tratamento de erros (`pcall`, `xpcall`, `error`), `io`, o restante de `os`, `debug` nem `json`. O carregador de módulos do CVR, descrito acima, substitui o `require` padrão.

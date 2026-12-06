@@ -1,18 +1,18 @@
 ---
 title: Verkkoliikenne
-description: Miten CVR:n WASM-skriptit lähettävät tavumuotoisia viestejä muille pelaajille ja miten peli kokoaa viestejä eriin, rajoittaa liikennettä ja hylkää viestejä.
+description: CVR:n WASM-skriptien tavumuotoisten viestien lähetys muille pelaajille sekä viestien eräkäsittely, lähetysrajat ja hylkäysperusteet.
 tags: [wasm, networking]
 source: "WasmScripting.WasmNetworkManager (Assembly-CSharp.dll)"
 sourceHash: "9178d37f6309"
 ---
 
-Skripti viestii muilla peliasiakkailla ajettavien kopioidensa kanssa metodilla `Networking.SendMessage`. Metodi lisää viestin tavut jonoon joko kaikille muille pelaajille tai annetuille pelaajien verkkotunnisteille. CVR kokoaa kunkin virtuaalikoneen jonosta modien verkkoviestejä joka verkkoaskeleella. Virtuaalikonetta kohti jatkuva lähetysnopeus on 8 kt/s, lähetyspiikin raja 32 kt ja jonon koko enintään 256 kt. Yhden viestin sisältö saa olla enintään 8113 tavua.
+Skripti viestii metodilla `Networking.SendMessage` muilla peliasiakkailla toimivien kopioidensa kanssa. Metodi lisää viestin tavut lähetysjonoon joko kaikille muille pelaajille tai verkkotunnisteiden perusteella valituille vastaanottajille. CVR kokoaa jokaisen virtuaalikoneen jonossa olevat viestit modien verkkoviesteiksi kerran kullakin verkkoaskeleella. Virtuaalikonetta kohti jatkuva lähetysnopeus on 8 kt/s, lähetyspiikin raja 32 kt ja jonon enimmäiskoko 256 kt. Yhteen viestiin mahtuu enintään 8 113 tavua sisältöä.
 
-Rajapinta on molemmissa linkittäjissä, joten sitä voi käyttää maailmoissa, esineissä ja avatareissa. Nykyisessä peliversiossa avatarin käyttäjän kopion lähettämät viestit eivät koskaan saavu muille saman avatarin kopioille. Katso [Erälähetys ja jonon käsittely](#batching-and-flushing).
+Koska rajapinta on käytettävissä kummassakin linkittäjässä, sitä voivat kutsua niin maailman, propin kuin avatarinkin skriptit. Nykyisessä buildissa saman avatarin muut kopiot eivät kuitenkaan saa avatarin käyttäjän peliasiakkaalta lähetettyjä viestejä. Rajoitus selitetään kohdassa [Lähetysjonon käsittely ja viestien erälähetys](#batching-and-flushing).
 
-## Vierasmoduulin rajapinta
+## Vierasmoduulin rajapinta [#guest-api]
 
-Vierasmoduulin rajapinta on `WasmScripting.Networking` (`WasmScripting.Networking`).
+Vierasmoduuli käyttää verkkoliikenteeseen luokkaa `WasmScripting.Networking`. Seuraavassa ovat `WasmScripting.Networking`-luokan julkiset jäsenet.
 
 ```csharp
 public delegate void OnReceiveMessageEvent(Player sender, Span<byte> message);
@@ -31,11 +31,11 @@ public static long GetServerStartTime();
 public static long GetServerUptime();
 ```
 
-Viestin sisältö pakataan yleensä sivulla [BufferReader ja BufferWriter](api/buffer-reader-writer.md) kuvatuilla työkaluilla.
+Viestin sisältö pakataan yleensä sivulla [BufferWriter ja BufferReader](api/buffer-reader-writer.md) kuvatuilla tyypeillä.
 
-## Isännän tuonnit
+## Isännän tuonnit [#host-imports]
 
-Kaikki alla olevat tuonnit ovat moduulissa `CVR`, ja ne tulevat luokasta `NetworkingBindings`. Yksikään niistä ei kutsu metodia `CheckAccess`.
+Moduulin `CVR` seuraavat tuonnit tulevat luokasta `NetworkingBindings`, eikä yksikään niistä kutsu metodia `CheckAccess`.
 
 | Tuonti | Allekirjoitus | Huomautukset |
 | --- | --- | --- |
@@ -47,41 +47,41 @@ Kaikki alla olevat tuonnit ovat moduulissa `CVR`, ja ne tulevat luokasta `Networ
 | `Networking_fn_GetServerStartTime_1` | `() -> i64` | Palauttaa tässä koontiversiossa arvon 0. |
 | `Networking_fn_GetServerUptime_1` | `() -> i64` | Nykyinen Unix-aika millisekunteina vähennettynä käynnistysajalla. Tässä koontiversiossa tulos on siis nykyinen Unix-aika. |
 
-Vierasmoduuli käsittelee `loopback`-lipun itse. Lippua ei välitetä isännälle.
+`loopback`-lippu käsitellään kokonaan vierasmoduulissa, joten se ei välity isännälle.
 
-## Toimitustavat
+## Toimitustavat [#delivery-modes]
 
-Toimitustavat määritellään luettelotyypissä `SendType`.
+Viestin toimitustapa valitaan luettelotyypin `SendType` arvoista.
 
 ```csharp
 public enum SendType { Unreliable, UnreliableSequenced, Reliable }
 ```
 
-Isäntä erottaa vain luotettavan ja epäluotettavan toimituksen. `Reliable` käyttää luotettavaa toimitusta, ja molemmat muut arvot käyttävät epäluotettavaa toimitusta. Käytä `Reliable`-toimitustapaa yksittäisiin tapahtumiin, kuten kierroksen päättymiseen tai painikkeen painallukseen. Käytä `Unreliable`-toimitustapaa usein päivittyvään tilaan, josta vain uusin arvo merkitsee. Lisää oma järjestysnumero, jos epäluotettavasti lähetetyn datan järjestyksellä on väliä.
+Isäntä käsittelee arvon `Reliable` luotettavana toimituksena ja molemmat muut arvot epäluotettavana toimituksena. Valitse `Reliable` yksittäisille tapahtumille, kuten kierroksen päättymiselle tai painikkeen painallukselle, ja `Unreliable` usein päivittyvälle tilalle, josta tarvitaan vain uusin arvo. Lisää viestiin oma järjestysnumero, jos käytössä on epäluotettava toimitustapa ja viestien järjestyksellä on merkitystä.
 
-## Lähettäminen
+## Viestien lähetys [#sending]
 
-`WasmNetworkManager.SendMessage` hylkää viestin ilmoittamatta siitä, jos peliasiakas ei voi juuri nyt lähettää (`TempNetworkManager.CanSendMessage()` palauttaa epätoden), viestin sisältö ja 15 tavua otsakkeita ylittävät yhteensä 8128 tavua tai virtuaalikoneen jono kasvaisi yli 262144 tavuun. Viesti hylätään myös, jos annoit vastaanottajaluettelon eikä yksikään sen tunnisteista kuulu peliasiakkaan tuntemalle toiselle pelaajalle.
+`WasmNetworkManager.SendMessage` hylkää viestin ilman virheilmoitusta neljässä tilanteessa. Lähetys voi sillä hetkellä olla estynyt (`TempNetworkManager.CanSendMessage()` palauttaa epätoden), viestin sisältö ja 15 tavun otsakkeet voivat yhdessä ylittää 8 128 tavua tai viesti voi kasvattaa virtuaalikoneen jonon yli 262 144 tavuun. Viesti hylätään myös, jos vastaanottajaluettelo on annettu mutta yksikään sen tunnisteista ei vastaa peliasiakkaan tuntemaa toista pelaajaa.
 
-Peliasiakkaasi oma tunniste poistetaan vastaanottajaluettelosta. Jos listalla on yli 28 pelaajaa, viesti jaetaan useaan kopioon ja kopiot lisätään jonoon.
+Lähettävän peliasiakkaan tunniste poistetaan vastaanottajaluettelosta. Jos luettelossa on yli 28 pelaajaa, jonoon lisätään viestistä useita kopioita, joista kukin osoitetaan osalle vastaanottajista.
 
-## Erälähetys ja jonon käsittely
+## Lähetysjonon käsittely ja viestien erälähetys [#batching-and-flushing]
 
-`FlushMessages` ajetaan Unityn päivityssilmukan `Initialization`-vaiheessa. Metodi käsittelee kunkin virtuaalikoneen näin.
+Unity suorittaa metodin `FlushMessages` päivityssilmukan `Initialization`-vaiheessa. Metodi käy seuraavat vaiheet läpi kullekin virtuaalikoneelle.
 
-1. Vähentää lähetettyjen tavujen laskurista 8192 tavua sekunnissa.
-2. Odottaa seuraavaa lähetyshetkeä, joka on `1 / MetaPort.SystemTickRate` sekuntia edellisen lähetyshetken jälkeen.
-3. Tyhjentää koko jonon, jos peliasiakas ei voi lähettää.
-4. Kokoaa peräkkäiset jonossa olevat viestit samaan lähetyserään, jos niillä on sama toimitusluotettavuus ja samat vastaanottajat. Erä saa olla enintään 8128 tavua, ja siihen kuuluu 11 tavun eräotsake sekä 4 tavua viestiä kohti.
-5. Jättää erän jonoon ja lopettaa käsittelyn tältä verkkoaskeleelta, jos erä nostaisi laskurin yli 32768 tavuun.
+1. Lähetettyjen tavujen laskurista vähennetään 8 192 tavua sekunnissa.
+2. Jonon käsittely jatkuu aikaisintaan `1 / MetaPort.SystemTickRate` sekuntia edellisen käsittelykerran jälkeen.
+3. Jos peliasiakas ei voi lähettää viestejä, metodi tyhjentää koko jonon.
+4. Metodi kokoaa jonossa peräkkäin olevat viestit samaan lähetyserään, jos sekä vastaanottajat että toimitustavan luotettavuus ovat samat. Erän 8 128 tavun enimmäiskokoon lasketaan mukaan 11 tavua erän otsakkeesta ja 4 tavua kutakin viestiä kohti.
+5. Jos erä nostaisi laskurin yli 32 768 tavuun, metodi jättää erän jonoon ja lopettaa käsittelyn tältä verkkoaskeleelta.
 
-Jokainen lähetyserä sisältää virtuaalikoneen `NetworkId`-tunnisteen. Muilla peliasiakkailla erä toimitetaan vain virtuaalikoneelle, jolla on sama tunniste. Tunniste on sisällön juuriobjektin nimen tiiviste (`ABI_RC.Systems.WasmScripting.WasmScriptingBridge` DLL:ssä `Assembly-CSharp.dll`). Maailman ja esineen juuriobjektilla on sama nimi kaikilla peliasiakkailla, joten niiden kopioiden tunnisteet täsmäävät.
+Lähetyserän mukana kulkee virtuaalikoneen `NetworkId`-tunniste, ja muilla peliasiakkailla peli toimittaa erän vain samalla tunnisteella toimivalle virtuaalikoneelle. Tunniste lasketaan tiivisteenä sisällön juuriobjektin nimestä (luokka `ABI_RC.Systems.WasmScripting.WasmScriptingBridge` tiedostossa `Assembly-CSharp.dll`). Koska saman maailman tai propin juuriobjektilla on kaikilla peliasiakkailla sama nimi, myös kopioiden tunnisteet täsmäävät.
 
-Avatarin kopioiden tunnisteet voivat erota nykyisessä peliversiossa. Avatarin juuri on pelaajaobjekti, jonka alla avatar on. Muilla peliasiakkailla objektin nimenä on avatarin käyttäjän käyttäjätunniste. Käyttäjän omalla peliasiakkaalla objektin nimi on `_PLAYERLOCAL`, ja kun avatar latautuu, objektin tagi on jo vaihtunut arvosta `Player` arvoon `LocalPlayer`. Käyttäjätunnisteen valitseva koodihaara jää siksi ajamatta. Käyttäjän kopio saa eri verkkotunnisteen kuin kaikki muut kopiot. Muut peliasiakkaat hylkäävät käyttäjän avatarin lähettämät viestit, tai viestit päätyvät vastaanottajan oman avatarin skriptille, jos sellainen on. Käyttäjän kopiolle osoitetut viestit eivät saavu perille. Kahden katsojan peliasiakkailla olevilla kopioilla on keskenään sama tunniste, joten ne voivat viestiä keskenään. Jos tarvitset avatarille verkkoliikennettä, sijoita sitä hoitava koodi avatariin kiinnitettävään esineeseen kuten esimerkissä [Asusteiden vaihto](/wasm/examples/avatar/accessory-toggle/).
+Nykyisessä buildissa avatarin verkkotunniste on käyttäjän omalla peliasiakkaalla eri kuin muilla. Avatarin juuriobjektina toimii hierarkiassa sen yläpuolella oleva pelaajaobjekti, joka on muilla peliasiakkailla nimetty avataria käyttävän pelaajan käyttäjätunnisteen mukaan. Käyttäjän omalla peliasiakkaalla objektin nimi on `_PLAYERLOCAL`, ja avatarin latautuessa objektin tagi on jo vaihtunut arvosta `Player` arvoon `LocalPlayer`. Siksi verkkotunnistetta laskettaessa ei suoriteta koodihaaraa, joka käyttäisi pelaajan käyttäjätunnistetta. Muut peliasiakkaat joko hylkäävät avatarin käyttäjän kopion lähettämät viestit tai toimittavat ne vastaanottajan oman avatarin skriptille, jos sellainen on. Käyttäjän kopiolle osoitetut viestit eivät saavu perille. Kahden muun pelaajan peliasiakkailla olevat kopiot voivat viestiä keskenään, koska niillä on sama verkkotunniste. Jos avatarin toiminta edellyttää verkkoviestintää, sijoita siitä vastaava koodi avatariin kiinnitettyyn propiin esimerkin [Asusteen kytkeminen](/wasm/examples/avatar/accessory-toggle/) tapaan.
 
-## Vastaanottaminen
+## Viestien vastaanotto [#receiving]
 
-Vastaanottavalla peliasiakkaalla peli etsii virtuaalikoneen `NetworkId`-tunnisteen perusteella, hakee lähettäjän `Player`-objektin ja kutsuu vierasmoduulin vientiä `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` kerran viestiä kohti. Vienti laukaisee vierasmoduulissa tapahtuman `Networking.OnReceiveMessage`.
+Vastaanottava peliasiakas etsii virtuaalikoneen `NetworkId`-tunnisteen perusteella ja hakee lähettäjää vastaavan `Player`-objektin. Sen jälkeen se kutsuu vierasmoduulin vientifunktiota `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` kerran kutakin viestiä kohti, jolloin vierasmoduulissa laukeaa tapahtuma `Networking.OnReceiveMessage`.
 
 ```csharp
 void Start()
@@ -93,11 +93,11 @@ void Start()
 }
 ```
 
-Peliasiakas ohittaa viestit pelaajilta, joita se ei vielä tunne.
+Vastaanottava peliasiakas sivuuttaa viestin, jos lähettäjä ei vielä ole sen tiedossa.
 
-## Tavurajat
+## Tavurajat [#size-budget]
 
-Luokan `WasmNetworkManager` vakiot määrittävät seuraavat rajat.
+Luokan `WasmNetworkManager` vakiot määrittävät lähetysnopeuden sekä jonon, lähetyserän ja yksittäisen viestin kokorajat.
 
 | Vakio | Arvo | Merkitys |
 | --- | --- | --- |
@@ -106,19 +106,19 @@ Luokan `WasmNetworkManager` vakiot määrittävät seuraavat rajat.
 | `MaxBytesQueued` | 262144 | Jonon enimmäiskoko virtuaalikonetta kohti. |
 | `MaxBatchBytes` | 8128 | Lähetyserän enimmäiskoko. Yhden viestin sisältö saa olla enintään 8113 tavua. |
 
-`WillMessageBeDropped(size)` palauttaa toden, jos jono kasvaisi yli rajansa tai jos `size + 15 > 8128`. Lähetyspiikin tilanteen näet kutsulla `NetworkCloggedPercentage()`. Harvenna lähetyksiä niin kauan kuin arvo pysyy korkeana. Arvoa ei rajata yhteen, joten se voi ylittää sen.
+`WillMessageBeDropped(size)` palauttaa toden, jos viesti kasvattaisi jonon yli enimmäiskoon tai jos `size + 15 > 8128`. Metodi ei tarkista lähetettyjen tavujen laskuria. Tarkista laskurin tilanne kutsulla `NetworkCloggedPercentage()` ja harvenna lähetyksiä niin kauan kuin arvo on korkea. Paluuarvo voi ylittää yhden, sillä sitä ei rajata arvoon 1.
 
-Pidä usein toistuvat viestit pieninä ja käytä niille epäluotettavaa toimitusta. Jaa yli noin 8 kt:n viestit tunnisteilla merkittyihin osiin, jotka vastaanottaja kokoaa uudelleen. Jätä vähemmän tärkeät päivitykset väliin, kun `NetworkCloggedPercentage()` kasvaa.
+Pidä usein lähetettävät viestit pieninä ja valitse niille epäluotettava toimitustapa. Jaa noin 8 kt:n rajan ylittävät viestit tunnisteilla merkittyihin osiin, jotta vastaanottaja voi koota viestin uudelleen. Jätä vähemmän tärkeät päivitykset lähettämättä, kun `NetworkCloggedPercentage()` kasvaa.
 
-## Vastaanottajien valinta
+## Vastaanottajien valinta [#addressing]
 
-Osoita viesti pelaajalle metodin `Player.GetNetworkId()` palauttamalla `short`-verkkotunnisteella. Saat pelaajat lueteltua metodilla `Player.GetAllPlayers()` tai `Player.GetRemotePlayers()`. Kun tunnisteluettelo on tyhjä tai null, viesti lähetetään instanssin kaikille muille pelaajille. Lähettäjä saa oman viestinsä takaisin vain, jos annat argumentin `loopback: true`.
+Käytä viestin osoittamiseen metodin `Player.GetNetworkId()` palauttamaa `short`-tyyppistä verkkotunnistetta. Hae pelaajat kutsulla `Player.GetAllPlayers()` tai `Player.GetRemotePlayers()`. Tyhjä tai null-arvoinen tunnisteluettelo osoittaa viestin instanssin kaikille muille pelaajille. Anna argumentti `loopback: true`, jos myös lähettäjän kuuluu saada oma viestinsä. Muuten viestiä ei palauteta lähettäjälle.
 
-## Ohjausvastuun jakaminen
+## Vastuu jaetusta tilasta [#authority-patterns]
 
-Yksinkertaisimmassa mallissa yksi pelaaja vastaa jaetun tilan kirjoittamisesta ja muut vain lukevat sitä. Maailmassa luonteva valinta olisi instanssin omistaja, mutta `Networking.GetInstanceOwner()` on nykyisessä peliversiossa pelkkä paikkamerkki. Isäntäfunktio luokassa `WasmScripting.NetworkingBindings` (DLL `Assembly-CSharp.dll`) palauttaa kahvan `0` sellaisenaan. Vierasmoduuli saa siten `Player`-kääreen, joka ei viittaa oikeaan pelaajaan, ja `GetInstanceOwner() == LocalPlayer.PlayerObject` on epätosi kaikilla peliasiakkailla. `OnInstanceOwnerChange` laukeaa vasta omistajan vaihtuessa, eikä skripti saa tietoa aiemmasta omistajasta.
+Yksinkertaisimmassa mallissa yksi pelaaja päivittää jaettua tilaa ja muut vain lukevat sitä. Maailmassa luontevin valinta olisi instanssin omistaja, mutta `Networking.GetInstanceOwner()` on nykyisessä buildissa vasta paikkamerkki. Luokassa `WasmScripting.NetworkingBindings` (tiedosto `Assembly-CSharp.dll`) oleva isäntäfunktio palauttaa sellaisenaan kahvan `0`, joten vierasmoduulin saama `Player`-kääre ei viittaa pelaajaan eikä `GetInstanceOwner() == LocalPlayer.PlayerObject` toteudu millään peliasiakkaalla. Tapahtuma `OnInstanceOwnerChange` laukeaa vasta omistajan vaihtuessa, eikä skripti saa sitä ennen tietoa omistajasta.
 
-Anna jokaisen peliasiakkaan valita sama ohjaava pelaaja itsenäisesti. `Player.GetAllPlayers()` luettelee muut pelaajat sekä paikallisen pelaajan. Palvelin antaa pelaajille verkkotunnisteet, joten ne ovat samat kaikilla peliasiakkailla. Valitse pelaaja, jonka verkkotunniste on pienin. Näin kaikki peliasiakkaat päätyvät samaan valintaan ilman viestejä.
+Kukin peliasiakas voi valita tilasta vastaavan pelaajan itsenäisesti, kun kaikki käyttävät samaa sääntöä. `Player.GetAllPlayers()` palauttaa sekä paikallisen pelaajan että muut pelaajat, ja palvelimen antamat verkkotunnisteet ovat samat kaikilla peliasiakkailla. Valitse tilasta vastaavaksi se pelaaja, jonka verkkotunniste on pienin. Näin kaikki peliasiakkaat päätyvät samaan tulokseen ilman viestinvaihtoa.
 
 ```csharp
 static Player GetAuthority(Player ignore = null)
@@ -143,17 +143,17 @@ public void OnPlayerJoined(Player player) { if (IsAuthority()) Broadcast(); }
 public void OnPlayerLeft(Player player) { if (IsAuthority(player)) Broadcast(); }
 ```
 
-Tarkista `IsAuthority()` ennen jokaista paikallista kirjoitusta ja hyväksy vastaanotettu tila vain, kun `sender == GetAuthority()`. Ohjaava pelaaja lähettää nykyisen tilan uudelle pelaajalle tapahtumassa `OnPlayerJoined`. Tapahtumassa `OnPlayerLeft` poistuva pelaaja voi vielä olla mukana `GetAllPlayers()`-luettelossa, joten anna poistuva pelaaja argumenttina `ignore`. Jos ohjaava pelaaja poistui, seuraavaksi pienimmän tunnisteen pelaaja läpäisee tarkistuksen heti ja lähettää hallussaan olevan tilan uudelleen. Näin kaikilla säilyy sama tila. `GetAllPlayers()` palauttaa pelaajat eri järjestyksessä eri peliasiakkailla. Kun jaat pelaajat joukkueisiin tai päätät vuorojärjestyksen, lajittele tai vertaa pelaajia verkkotunnisteen perusteella. Koko malli on käytössä esimerkeissä [Verkossa synkronoitava laskuri](examples/06-networked-counter.md), [Vuoropeli](examples/world/turn-based.md) ja [Verkossa pelattava roolipeli](examples/world/networked-rpg.md).
+Salli paikallinen tilan päivitys vain, jos `IsAuthority()` palauttaa toden, ja hyväksy vastaanotettu tila vain, jos `sender == GetAuthority()`. Tilasta vastaavan pelaajan peliasiakas lähettää nykyisen tilan uudelle pelaajalle tapahtuman `OnPlayerJoined` yhteydessä. Kun `OnPlayerLeft` laukeaa, poistuva pelaaja saattaa vielä olla mukana kutsun `GetAllPlayers()` palauttamassa luettelossa, joten anna poistuva pelaaja argumenttina `ignore`. Jos poistuva pelaaja vastasi tilasta, seuraavaksi pienimmän verkkotunnisteen saaneen pelaajan peliasiakas läpäisee tarkistuksen heti ja lähettää hallussaan olevan tilan muille. Näin tila pysyy samana kaikilla peliasiakkailla. `GetAllPlayers()` palauttaa pelaajat eri järjestyksessä eri peliasiakkailla, joten älä perusta esimerkiksi joukkuejakoa tai vuorojärjestystä pelaajien paikkaan luettelossa. Lajittele pelaajat verkkotunnisteen mukaan tai vertaa heidän verkkotunnisteitaan suoraan. Koko malli on käytössä esimerkeissä [Verkossa synkronoitava laskuri](examples/06-networked-counter.md), [Vuoropeli](examples/world/turn-based.md) ja [Verkossa pelattava roolipeli](examples/world/networked-rpg.md).
 
-Esineessä ohjausvastuu kuuluu luontevasti pelaajalle, joka toi esineen maailmaan. Tunnista hänet tarkistuksella `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` ja vertaa vastaanottavassa päässä lähettäjää kutsun `Prop.GetCurrentProp().GetSpawner()` tulokseen.
+Propissa tilasta vastaa luontevasti sen maailmaan tuonut pelaaja, joten erillistä valintaa ei tarvita. Tunnista kyseisen pelaajan peliasiakas ehdolla `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` ja vertaa vastaanotetun viestin lähettäjää kutsun `Prop.GetCurrentProp().GetSpawner()` paluuarvoon.
 
-Toisessa mallissa kukin pelaaja kirjoittaa vain omaa tilaansa. Malli on kevyt, mutta päivitykset voivat saapua väärässä järjestyksessä, joten lisää aikaleima tai järjestysnumero. Kolmannessa mallissa lähetät yksittäiset toiminnot luotettavasti ja annat kunkin peliasiakkaan toteuttaa ne itse.
+Toisessa mallissa peliasiakas päivittää vain paikallisen pelaajan tilaa. Malli on kevyt, mutta päivitysten käsittelyjärjestys voi vaihdella, joten liitä kuhunkin päivitykseen aikaleima tai järjestysnumero. Kolmannessa mallissa yksittäiset toiminnot lähetetään luotettavasti, ja kukin peliasiakas toteuttaa ne itse.
 
-Mallista riippumatta esineiden ja avatarien skriptit ajetaan jokaisella peliasiakkaalla, jolle sisältö on ladattu. Jos haluat, että vain esineen maailmaan tuonut pelaaja lähettää viestejä, tarkista esineessä `WasmUtils.GetOwnerContext()`. Avatarissa kutsu palauttaa nykyisessä peliversiossa arvon `None`, joten vertaa avatarissa kutsun `Avatar.GetCurrentAvatar().GetWearer()` tulosta arvoon `LocalPlayer.PlayerObject`.
+Valitusta mallista riippumatta propin tai avatarin skripti toimii kaikilla peliasiakkailla, joilla sisältö on ladattu. Jos vain propin maailmaan tuoneen pelaajan peliasiakas saa lähettää viestejä, tarkista propin omistajakonteksti kutsulla `WasmUtils.GetOwnerContext()`. Avatarissa kutsu palauttaa nykyisessä buildissa arvon `None`, joten tunnista avatarin käyttäjän peliasiakas vertaamalla kutsun `Avatar.GetCurrentAvatar().GetWearer()` paluuarvoa arvoon `LocalPlayer.PlayerObject`.
 
-## Esineet
+## Propit [#props]
 
-Nykyisessä peliversiossa esineen verkkoliikenne kulkee samaa reittiä kuin maailman verkkoliikenne. Esineen virtuaalikone käyttää samaa `WasmScripting.WasmNetworkManager`-koodia ja samoja vakioita kuin maailman virtuaalikone. Koska tuonneissa ei tehdä käyttöoikeustarkistusta, sekä esineen maailmaan tuoneen pelaajan kopio että jokainen katsojan kopio voivat lähettää viestejä.
+Nykyisessä buildissa propin verkkoliikenne toimii samoin kuin maailman, sillä molempien virtuaalikoneet käyttävät samaa luokkaa `WasmScripting.WasmNetworkManager` ja samoja vakioita. Koska tuonneissa ei tarkisteta käyttöoikeuksia, viestejä voi lähettää sekä propin maailmaan tuoneen pelaajan kopio että mikä tahansa muilla peliasiakkailla toimiva kopio.
 
 | Kysymys | Vastaus nykyisessä peliversiossa |
 | --- | --- |
@@ -163,9 +163,9 @@ Nykyisessä peliversiossa esineen verkkoliikenne kulkee samaa reittiä kuin maai
 | Esineen siirtäminen | Pelin oma esineiden synkronointi toimii erillään luokasta `WasmNetworkManager` ja sen budjetista. Vielä ei ole varmistettu, synkronoiko peli juuriobjektin liikkeen, jos sitä siirretään pelkällä skriptillä. Sisällöntuottajien mukaan liike synkronoituu, kun esineessä on myös `CVRParameterStream` käytössä esineen maailmaan tuoneen pelaajan peliasiakkaalla. Testaa tämä ennen kuin luotat synkronointiin. |
 | Hylkäys ilman ilmoitusta | `SendMessage` palaa ilman virhettä, jos peliasiakas ei voi lähettää, viesti ylittää 8113 tavua, jono kasvaisi yli 262144 tavuun tai vastaanottajaluettelossa on vain oma tunnisteesi tai tuntemattomia pelaajatunnisteita. Yhteyden katketessa jono tyhjennetään. |
 
-Koska jokainen kopio voi lähettää, lähetä jaetun tilan päivitykset vain, kun `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Vertaa vastaanottavassa päässä lähettäjää kutsun `Prop.GetCurrentProp().GetSpawner()` tulokseen. Esimerkki [Nopanheitin](examples/prop/dice-roller.md) tekee molemmat.
+Koska mikä tahansa kopio voi lähettää viestejä, salli jaetun tilan päivitysten lähetys vain, kun `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`. Tarkista vastaanotetun viestin lähettäjä vertaamalla sitä kutsun `Prop.GetCurrentProp().GetSpawner()` paluuarvoon. Esimerkki [Nopanheitin](examples/prop/dice-roller.md) sisältää molemmat tarkistukset.
 
-## Lähde
+## Lähde [#source]
 
 | Lähde | Sisältö |
 | --- | --- |
@@ -174,6 +174,6 @@ Koska jokainen kopio voi lähettää, lähetä jaetun tilan päivitykset vain, k
 | `SendType` | Toimitustavat |
 | `WasmScripting.Networking` | Vierasmoduulin rajapinta |
 
-## Aiheeseen liittyvää
+## Aiheeseen liittyvät sivut [#related]
 
-[BufferReader ja BufferWriter](api/buffer-reader-writer.md) kertoo, miten pakkaat viestin sisällön. [Tapahtumat](events.md) luettelee ohjausvastuun siirrossa käytettävät tapahtumat `OnPlayerJoined` ja `OnPlayerLeft`. Kaikki budjetit löytyvät sivulta [Rajoitukset](limits.md).
+Viestin sisällön pakkaaminen kuvataan sivulla [BufferWriter ja BufferReader](api/buffer-reader-writer.md). Sivulla [Tapahtumat](events.md) luetellaan jaetusta tilasta vastaavan pelaajan valinnassa ja vastuun siirrossa käytettävät tapahtumat `OnPlayerJoined` ja `OnPlayerLeft`. Kaikki budjetit on koottu sivulle [Rajoitukset](limits.md).

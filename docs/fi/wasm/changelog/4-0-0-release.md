@@ -1,17 +1,19 @@
 ---
-title: Version 4.0.0 julkaisuversiot
-description: CCK:n WASM-koontiversiot versiosta 4.0.0 Release-WASM.28 versioon Release-WASM.34.
+title: CCK 4.0.0:n WASM-julkaisuversiot
+description: CCK:n WASM-julkaisuversiot buildista 4.0.0 Release-WASM.28 buildiin Release-WASM.34.
 tags: [wasm, changelog, history]
 sourceHash: "e03ccdc838fc"
 ---
 
-Tällä sivulla ovat CCK 4.0.0:n `Release-WASM.N`-koontiversiot. Suurin muutos tehtiin versiossa Release-WASM.32, jossa serialisointi uudistettiin.
+Sivu kattaa CCK 4.0.0:n `Release-WASM.N`-buildit. Jakson merkittävin muutos oli serialisoinnin uudistus buildissa Release-WASM.32.
 
-## 4.0.0-Release-WASM.28
+## 4.0.0-Release-WASM.28 [#400-release-wasm28]
 
-Ensimmäinen koontiversio, joka julkaistiin tiedostonimellä `CCK_4.0.0_Release-WASM.28.unitypackage` (ilman `Preview.N`-etuliitettä). Ilmoituksessa ei kerrottu haaraa eikä koontitunnusta.
+Tämä oli ensimmäinen build, joka julkaistiin nimellä `CCK_4.0.0_Release-WASM.28.unitypackage` ilman `Preview.N`-etuliitettä. Julkaisuilmoituksessa ei kerrottu haaraa eikä koontitunnusta.
 
-**Kehittäjän ilmoitus:** Poikkeusilmoituksista saattaa nyt saada selvää. Kaikki poikkeukset kääritään nyt `ScriptException`-poikkeukseen, jonka `ToString` antaa tarkemmat tiedot. Tulosteessa näkyvät lähdetiedoston polku, rivinumero, virheen aiheuttanut lähdekoodirivi ja kutsupinon kehykset:
+**Kehittäjän ilmoitus**
+
+Poikkeusilmoitusten pitäisi nyt olla helpompia tulkita. Ajoympäristö käärii jokaisen poikkeuksen `ScriptException`-poikkeukseen, jonka `ToString` tuottaa aiempaa tarkemman tulosteen. Siitä käyvät ilmi lähdetiedoston polku, rivinumero, poikkeuksen aiheuttanut koodirivi ja kutsupinon kehykset.
 
 ```text
 KeyNotFoundException: Given key was not present in the dictionary
@@ -21,62 +23,68 @@ KeyNotFoundException: Given key was not present in the dictionary
     'DoUpdate();'
 ```
 
-**[varmistettu]** Pakettien `CCK_4.0.0_Preview.27-WASM.27.unitypackage` ja `CCK_4.0.0_Release-WASM.28.unitypackage` vertailussa ainoa toimintaan vaikuttava muutos CCK:n lähdekoodissa löytyi luokasta `WasmBuildUtility`:
+**[varmistettu]** Kun paketteja `CCK_4.0.0_Preview.27-WASM.27.unitypackage` ja `CCK_4.0.0_Release-WASM.28.unitypackage` verrataan, CCK:n lähdekoodin ainoa toimintaan vaikuttava muutos löytyy luokasta `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.65";
 + private const string CCKWasmModuleVersion = "0.0.66";
 ```
 
-CCK kiinnittää uuden ajoympäristön moduuliversion. Poikkeusten kääriminen tapahtuu automaattisesti ladattavassa WASM-moduulissa (`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`), joten CCK-paketin lähdekoodista ei löydy `ScriptException`-toteutusta.
+CCK-paketissa päivitetään vain kiinnitetty ajoympäristön moduuliversio. Poikkeukset kääritään automaattisesti ladattavassa WASM-moduulissa (`%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`), joten `ScriptException`-toteutusta ei ole CCK-paketin lähdekoodissa.
 
-Muut sisältötiivisteiden erot (noin 194 `*Links`-tiedostoa sekä `RegisterLinks.TMPro`) syntyivät, kun sidonnat luotiin uudelleen. Rivit ovat samoja kuin WASM.27:ssä, ja ainoastaan tiedostojen metatiedot muuttuivat. WASM.27:n ja WASM.28:n välillä ei lisätty eikä poistettu tiedostoja. Kummassakin paketissa on 1135 kohdetta.
+Muut tiiviste-erot syntyivät sidontojen uudelleenluonnissa, joka koski noin 194:ää `*Links`-tiedostoa sekä tiedostoa `RegisterLinks.TMPro`. Tiedostojen metatiedot muuttuivat, mutta niiden sisältö vastaa rivi riviltä WASM.27:ää. Kummassakin paketissa on edelleen samat 1 135 kohdetta, koska tiedostoja ei lisätty eikä poistettu.
 
-**[ei ilmoitettu]** Paketin nimi vaihtui nimestä `CCK_4.0.0_Preview.27-WASM.27.unitypackage` nimeen `CCK_4.0.0_Release-WASM.28.unitypackage`. Kehittäjän ilmoituksessa ei mainittu muutosta, mutta tämä on arkiston ensimmäinen koontiversio ilman `Preview.N`-etuliitettä.
+**[ei ilmoitettu]** Paketin nimeämistapa muuttui muodosta `CCK_4.0.0_Preview.27-WASM.27.unitypackage` muotoon `CCK_4.0.0_Release-WASM.28.unitypackage`. Tämä on arkiston ensimmäinen build ilman `Preview.N`-etuliitettä, vaikka kehittäjä ei maininnut muutosta ilmoituksessa.
 
-## 4.0.0-Release-WASM.29
+## 4.0.0-Release-WASM.29 [#400-release-wasm29]
 
-Exterrata julkaisi ilmoituksen 2026-05-12. Haaraa tai koontitunnusta ei ilmoitettu.
+Exterrata julkaisi ilmoituksen 12.5.2026 mainitsematta haaraa tai koontitunnusta.
 
-**Kehittäjän ilmoitus:** Korjattiin poikkeusten käsittely, joka hajosi, jos projektissa oli liikaa koodia.
+**Kehittäjän ilmoitus**
 
-Korjaus jatkoi WASM.28:ssa aloitettua `ScriptException`-työtä. Suuret vierasmoduulit aiheuttivat virheen uudessa poikkeuskääreessä.
+Poikkeusten käsittely korjattiin toimimaan myös projekteissa, joissa on paljon koodia.
 
-**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.28.unitypackage` ja `CCK_4.0.0_Release-WASM.29.unitypackage` vertailussa ainoa muuttunut tiedosto on `WasmBuildUtility`:
+Korjaus täydentää WASM.28:ssa käyttöön otettua `ScriptException`-toteutusta, jonka poikkeuskääre ei käsitellyt suuria vierasmoduuleja oikein.
+
+**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.28.unitypackage` ja `CCK_4.0.0_Release-WASM.29.unitypackage` vertailussa ainoa muuttunut tiedosto oli `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.66";
 + private const string CCKWasmModuleVersion = "0.0.67";
 ```
 
-Tällä kertaa `*Links`-tiedostoja **ei luotu uudelleen lainkaan**. Sidonnat ovat tavu tavulta samat kuin WASM.28:ssa. Esimerkiksi `AnimatorLinks`-tiedoston tiiviste on ennallaan. Tiedostoja ei lisätty eikä poistettu, ja kummassakin paketissa on 1135 kohdetta. Koko korjaus on ajoympäristön moduulissa `0.0.67`. CCK käyttää nimenomaan tätä versiota.
+Tällä kertaa yhtäkään `*Links`-tiedostoa ei luotu uudelleen. Sidonnat vastaavat tavu tavulta WASM.28:aa, ja esimerkiksi `AnimatorLinks`-tiedoston tiiviste pysyi samana. Tiedostoja ei lisätty eikä poistettu, joten kummassakin paketissa on 1 135 kohdetta. Korjaus sisältyy kokonaisuudessaan ajoympäristön moduuliin `0.0.67`, jonka CCK määrittää käytettäväksi versioksi.
 
-## 4.0.0-Release-WASM.30
+## 4.0.0-Release-WASM.30 [#400-release-wasm30]
 
-Exterrata julkaisi ilmoituksen 2026-05-12, noin kolme tuntia WASM.29:n jälkeen. Haaraa tai koontitunnusta ei ilmoitettu.
+Exterrata julkaisi ilmoituksen 12.5.2026 noin kolme tuntia WASM.29:n jälkeen. Ilmoituksessa ei annettu haaraa eikä koontitunnusta.
 
-**Kehittäjän ilmoitus:** Korjattiin useita Unityn matematiikkatyyppien toiminnassa olleita virheitä.
+**Kehittäjän ilmoitus**
 
-Korjaus koskee versiossa Preview.16-WASM.19 lisättyjä `Unity.Mathematics`-tyyppejä, kuten `float3` ja `quaternion`. Näiden tyyppien tietojen muuntaminen vierasmoduulin ja isännän välillä oli lakannut toimimasta oikein.
+Unityn matematiikkatyyppien käsittelystä korjattiin useita virheitä.
 
-**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.29.unitypackage` ja `CCK_4.0.0_Release-WASM.30.unitypackage` vertailu näyttää samalta kuin siirtymä versiosta .28 versioon .29. Ainoa muutos on luokassa `WasmBuildUtility`:
+Korjaus koskee buildissa Preview.16-WASM.19 lisättyjä `Unity.Mathematics`-tyyppejä, kuten `float3` ja `quaternion`, joiden tietojen muuntaminen vierasmoduulin ja isännän välillä oli lakannut toimimasta oikein.
+
+**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.29.unitypackage` ja `CCK_4.0.0_Release-WASM.30.unitypackage` vertailusta näkyy sama kuin siirryttäessä buildista .28 buildiin .29. Ainoa muutos on luokassa `WasmBuildUtility`.
 
 ```diff
 - private const string CCKWasmModuleVersion = "0.0.67";
 + private const string CCKWasmModuleVersion = "0.0.68";
 ```
 
-Sidontaluokkia ei luotu uudelleen eikä tiedostoja lisätty tai poistettu. Paketissa on 1135 kohdetta. Korjaus on ajoympäristön moduulissa `0.0.68`.
+Sidontoja ei luotu uudelleen eikä tiedostoja lisätty tai poistettu, joten kohteita on edelleen 1 135. Korjaus on ajoympäristön moduulissa `0.0.68`.
 
-**[havaittu]** WASM.28, .29 ja .30 päivittävät kukin vain ajoympäristön moduulin (versiosta `0.0.66` versioon `0.0.67` ja sitten versioon `0.0.68`). CCK-paketin lähdekoodissa vaihtuu vain kiinnitetyn version ilmoittava rivi, joten WASM.28:n [rajapinnan sidonnat](/wasm/api/bindings-surface/) pätevät myös versioihin .29 ja .30. Alla käsiteltävä WASM.31 on ensimmäinen versio .28:n jälkeen, jossa sidonnat muuttuivat.
+**[havaittu]** Ajoympäristön moduuli vaihtui buildeissa WASM.28, .29 ja .30 ensin versioon `0.0.66`, sitten versioon `0.0.67` ja lopuksi versioon `0.0.68`. CCK-paketin toimintaan vaikuttaa näissä buildeissa vain moduuliversion määrittävän rivin muutos, joten WASM.28:n [rajapinnan sidonnat](/wasm/api/bindings-surface/) pätevät myös buildeihin .29 ja .30. Alla käsiteltävä WASM.31 on ensimmäinen build .28:n jälkeen, jossa itse sidonnat muuttuivat.
 
-## 4.0.0-Release-WASM.31
+## 4.0.0-Release-WASM.31 [#400-release-wasm31]
 
-Haara `feature_wasm`, koontitunnus **23402374**. Ilmoituksen julkaisi NotAKid.
+NotAKidin ilmoittama `feature_wasm`-haaran koontitunnus oli **23402374**.
 
-**Kehittäjän ilmoitus:** Lisättiin sidonnat tyypeille `UnityEngine.JointSpring`, `UnityEngine.WheelFrictionCurve` ja `UnityEngine.WheelCollider` sekä attribuutille `UnityEngine.RequireComponent`. Unity-tapahtumien uudelleenkytkentä korjattiin toimimaan myös silloin, kun kohdeominaisuus on itse `Behaviour`-komponentissa. Käytännössä muutos koski ominaisuutta `enabled`. Useat tapahtumat, joille ei ole tukea, ohitetaan nyt, jotta virheellistä kytkentää ei synny.
+**Kehittäjän ilmoitus**
 
-**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.30.unitypackage` ja `CCK_4.0.0_Release-WASM.31.unitypackage` vertailussa löytyi **3 uutta tiedostoa**:
+Tyypit `UnityEngine.JointSpring`, `UnityEngine.WheelFrictionCurve` ja `UnityEngine.WheelCollider` sekä attribuutti `UnityEngine.RequireComponent` saivat sidonnat. Unity-tapahtumat kytketään nyt oikein myös silloin, kun ominaisuus kuuluu suoraan kohteena olevalle `Behaviour`-komponentille. Käytännössä tämä koski ominaisuutta `enabled`. Useita tapahtumia, joille ei ole tukea, ei enää kytketä virheellisesti, vaan ne jäävät vaille vaikutusta.
+
+**[varmistettu]** Pakettien `CCK_4.0.0_Release-WASM.30.unitypackage` ja `CCK_4.0.0_Release-WASM.31.unitypackage` vertailussa löytyi kolme lisättyä tiedostoa.
 
 | Tiedosto | Huomautukset |
 | --- | --- |
@@ -84,21 +92,21 @@ Haara `feature_wasm`, koontitunnus **23402374**. Ilmoituksen julkaisi NotAKid.
 | `WheelColliderLinksManual` | Kirjoitettu käsin. Tässä tiedostossa sidotaan myös `WheelFrictionCurve`, joten erillistä `WheelFrictionCurve`-tiedostoa ei ole. |
 | `WheelHitLinksManual` | Kirjoitettu käsin. Sisältää metodin `WheelCollider.GetGroundHit` palauttaman tietuerakenteen sidonnat. Tyyppiä **ei mainittu** kehittäjän ilmoituksessa, mutta se lisättiin samalla. |
 
-Sidonnat saivat siis **4** uutta tyyppiä (`JointSpring`, `WheelCollider`, `WheelFrictionCurve`, `WheelHit`), vaikka ilmoituksessa mainittiin kolme. [Rajapinnan sidontojen](/wasm/api/bindings-surface/) tyyppimäärä nousi 285:stä 289:ään.
+Sidonnat kattavat nyt neljä uutta tyyppiä (`JointSpring`, `WheelCollider`, `WheelFrictionCurve` ja `WheelHit`), vaikka ilmoituksessa mainittiin vain kolme. [Rajapinnan sidontojen](/wasm/api/bindings-surface/) tyyppimäärä kasvoi 285:stä 289:ään.
 
-**Toimintaan vaikuttavat lähdekoodimuutokset** uudelleenluotujen tiedostojen lisäksi olivat `WasmBuildProcessor` (tapahtumien uudelleenkytkentä), `BindingManager`, `TypeMap` ja `WasmAccessManager` (uusien tyyppien ja `RequireComponent`-attribuutin rekisteröinti ja käyttöoikeudet) sekä `RegisterLinks.UnityEngine` ja `RegisterLinks.CVR`. Lisäksi kokoonpanoon `Assembly-CSharp.dll` lisättiin CCK-komponentti `ABI.CCK.Components.CVRWheelController`, joka käyttää tyyppiä `WheelFrictionCurve`.
+Sidontojen uudelleenluonnin lisäksi lähdekoodin toimintaan tehtiin muutoksia. `WasmBuildProcessor` muuttui Unity-tapahtumien uudelleenkytkennän myötä. Luokissa `BindingManager`, `TypeMap` ja `WasmAccessManager` muutettiin uusien tyyppien ja `RequireComponent`-attribuutin rekisteröintiä ja käyttöoikeuksia. Myös `RegisterLinks.UnityEngine` ja `RegisterLinks.CVR` muuttuivat. Kokoonpanoon `Assembly-CSharp.dll` lisättiin CCK-komponentti `ABI.CCK.Components.CVRWheelController`, joka käyttää tyyppiä `WheelFrictionCurve`.
 
-126 `*Links`-tiedostoa luotiin uudelleen. Uudet tyypit muuttavat tyyppitunnisteita, joten sidontaluokat on luotava uudelleen. Tiedostoja ei poistettu, ja kohteiden määrä nousi 1135:stä 1138:aan. Ajoympäristön moduuliversio vaihtui versiosta `0.0.68` versioon **`0.0.71`** (kehityksen sisäisten versioiden `0.0.69` ja `0.0.70` yli).
+Kun uusia tyyppejä lisätään, tyyppitunnisteet muuttuvat. Siksi sidontageneraattori loi uudelleen 126 `*Links`-tiedostoa. Tiedostoja ei poistettu, ja kohteiden määrä kasvoi 1 135:stä 1 138:aan. CCK vaihtoi ajoympäristön moduulin versiosta `0.0.68` suoraan versioon **`0.0.71`**, sillä `0.0.69` ja `0.0.70` olivat sisäisiä kehitysversioita.
 
-**[havaittu]** `WheelCollider` ja `WheelHit` sidotaan **käsin kirjoitetuilla** sovitteilla (`*LinksManual`), samoin kuin `Debug`, `GameObject`, `GraphicsBuffer` ja `Object`. Lähdekoodigeneraattori ei voi luoda näitä sidontoja automaattisesti. WheelColliderissa on ylikuormitettuja metodeja ja `out`-parametreja, kuten metodissa `GetGroundHit(out WheelHit)`. `RequireComponent` on attribuutti, joten sitä ei näy kutsuttavien tyyppien luettelossa. Koonti tunnistaa sen nyt tarkistaessaan komponenttivaatimuksia.
+**[havaittu]** `WheelCollider` ja `WheelHit` käyttävät käsin kirjoitettuja sovitteita (`*LinksManual`), samoin kuin `Debug`, `GameObject`, `GraphicsBuffer` ja `Object`. Lähdekoodigeneraattori ei pysty luomaan näitä sidontoja automaattisesti. WheelColliderissa on esimerkiksi ylikuormitettuja metodeja ja `out`-parametreja, kuten metodissa `GetGroundHit(out WheelHit)`. Koska `RequireComponent` on attribuutti, se puuttuu kutsuttavien tyyppien luettelosta, mutta CCK tunnistaa sen nyt koonnin komponenttivaatimusten tarkistuksessa.
 
-## 4.0.0-Release-WASM.32
+## 4.0.0-Release-WASM.32 [#400-release-wasm32]
 
-Ilmoituksessa ei ollut `Build ID` -tunnusta. Kehittäjän ilmoitusta ei ole tallessa sanatarkasti, joten tämä osio perustuu paketin vertailuun WASM.31:n kanssa.
+Ilmoituksessa ei annettu `Build ID` -tunnusta. Koska ilmoituksen tarkka sanamuoto ei ole tallessa, osio perustuu WASM.31:n ja WASM.32:n pakettien vertailuun.
 
-**Havaitut muutokset** (koko luettelo perustuu pakettien `CCK_4.0.0_Release-WASM.31.unitypackage` ja `CCK_4.0.0_Release-WASM.32.unitypackage` vertailuun):
+**Havaitut muutokset** perustuvat kokonaisuudessaan pakettien `CCK_4.0.0_Release-WASM.31.unitypackage` ja `CCK_4.0.0_Release-WASM.32.unitypackage` vertailuun.
 
-**CCK:n perusversio vaihtui versiosta `4.0.0` versioon `4.0.1`.** Muutos luokassa `CVRCommon`:
+**CCK:n perusversio vaihtui versiosta `4.0.0` versioon `4.0.1`** luokassa `CVRCommon`.
 
 ```diff
 - public const string BaseVersion = "4.0.0";
@@ -108,9 +116,9 @@ Ilmoituksessa ei ollut `Build ID` -tunnusta. Kehittäjän ilmoitusta ei ole tall
 + public const int PreviewNumber = 1;
 ```
 
-Vanha staattinen ominaisuus `CCK_UNITYPACKAGE_NAME` korvattiin metodilla `GetUnityPackageName(bool isWasm = false)`. Se lisää päätteen `_WASM`, kun WASM-työkalut kutsuvat sitä, ja päätteen `.<PreviewNumber>`, kun julkaisutyyppi on `Preview`. **Seuraava esiversio** voisi siksi saada nimeksi `CCK_WASM_4.0.1_Preview.1.unitypackage` aiemman `CCK_4.0.0_Preview.N-WASM.M.unitypackage`-muodon sijaan. Nykyiset `Release`-koontiversiot säilyttävät tiedostonimen `CCK_4.0.0_Release-WASM.<n>.unitypackage`, koska ehto `ReleaseType == Release` valitsee muodon ilman esiversion numeroa.
+Staattisen ominaisuuden `CCK_UNITYPACKAGE_NAME` korvaa metodi `GetUnityPackageName(bool isWasm = false)`. Kun WASM-työkalut kutsuvat metodia, se lisää päätteen `_WASM`, ja se lisää päätteen `.<PreviewNumber>`, kun julkaisutyyppi on `Preview`. Seuraavan esiversion tiedostonimi voisi siis olla `CCK_WASM_4.0.1_Preview.1.unitypackage`, kun aiemmissa esiversioissa käytettiin muotoa `CCK_4.0.0_Preview.N-WASM.M.unitypackage`. Nykyiset `Release`-buildit noudattavat edelleen muotoa `CCK_4.0.0_Release-WASM.<n>.unitypackage`, koska ehdolla `ReleaseType == Release` käytetään tiedostonimeä ilman esiversion numeroa.
 
-**`WasmSerializer` kirjoitettiin uudelleen** Unityn null-vertailun mukaiseksi. Objektityyppiset kentät käsitellään nyt näin:
+**`WasmSerializer` uudistettiin** noudattamaan Unityn tapaa verrata objektiviitteitä null-arvoon. Serialisoija käsittelee objektityyppiset kentät nyt seuraavasti.
 
 ```csharp
 bool isNull = obj is UnityEngine.Object unityObj ? unityObj == null : obj == null;
@@ -118,11 +126,11 @@ data.AddRange(BitConverter.GetBytes(isNull));
 if (isNull) return;
 ```
 
-(Huomaa tässä `return`. Alla käsiteltävä WASM.33 vaihtaa sen muotoon `continue`.) Aiempi toteutus muunsi objektin suoraan tyypiksi `UnityEngine.Object` ja käytti vertailua `obj == null`. Näin Unityn tuhoutunutta mutta edelleen olemassa olevaa viitettä edustava arvo päätyi huomaamatta serialisointiin.
+Alla käsiteltävä WASM.33 korvaa lauseen `return` lauseella `continue`. Aiempi toteutus käytti suoraa tyyppimuunnosta tyyppiin `UnityEngine.Object` ja vertailua `obj == null`. Tällöin Unityn käyttämä, tuhottua mutta yhä viitattua objektia edustava arvo pääsi serialisointiin virhettä ilmoittamatta.
 
-**`WasmSerializedObject` rakennettiin uudelleen** (noin 40 muuttunutta riviä). Viitteet ovat nyt kääreissä, kuten alla olevasta koontiprosessorin muutoksesta näkyy.
+**`WasmSerializedObject`-luokan rakenne uudistettiin** noin 40 rivin osalta. Viitteet ovat nyt kääreissä, kuten seuraava koontikäsittelijän muutos osoittaa.
 
-**`WasmBuildProcessor` ohjaa viitteet uudelleen.** Taulukon `serializedObject.references[i]` alkiot ovat nyt kääreitä, joiden ominaisuus on `.Value`. Viitteen uudelleenkytkentä muuttui näin:
+**Viitteiden uudelleenkohdistus luokassa `WasmBuildProcessor`.** Taulukon `serializedObject.references[i]` alkiot ovat nyt kääreitä, jotka tarjoavat ominaisuuden `.Value`. Seuraava vertailu näyttää, miten koontikäsittelijä kohdistaa viitteen uudelleen.
 
 ```diff
 - Object reference = serializedObject.references[i];
@@ -133,32 +141,32 @@ if (isNull) return;
 +     serializedObject.references[i].Value = runtimeBehaviour.Item2;
 ```
 
-Viite luetaan yleisempänä tyyppinä `object`, instanssitunniste haetaan tunnistetusta `WasmBehaviour b` -komponentista ja sijoitus tehdään ominaisuuden `.Value` kautta. Myös kentän lukijan eli serialisoidun objektin lataavan ajoympäristön on käytettävä ominaisuutta `.Value`.
+Viite luetaan nyt laajempana tyyppinä `object`, minkä jälkeen koontikäsittelijä lukee instanssitunnisteen löydetystä `WasmBehaviour b` -komponentista ja asettaa viitteen ominaisuuden `.Value` kautta. Myös serialisoidun objektin lataavan ajoympäristön on luettava kenttä ominaisuuden `.Value` kautta.
 
-**`CVRLineRendererHelper`-komponentin nimi valikossa korjattiin:**
+**`CVRLineRendererHelper`-komponentin valikkoteksti korjattiin.**
 
 ```diff
 - [AddComponentMenu("ChilloutVR/CVR Leg")]
 + [AddComponentMenu("ChilloutVR/CVR Line Renderer Helper")]
 ```
 
-Aiemmassa julkaisussa valikon nimi oli jäänyt kopioitaessa samaksi kuin komponentilla `CVRLeg`.
+Valikkoteksti oli aiemmassa julkaisussa jäänyt kopioinnin jäljiltä samaksi kuin komponentilla `CVRLeg`.
 
-**`WasmSourceGenerator.dll`** päivitettiin. Binääritiedoston muutosta ei voi vertailla tekstinä. Päivitys liittyy todennäköisesti uuteen `.Value`-kääreeseen ja serialisoinnin muutoksiin.
+**`WasmSourceGenerator.dll` päivitettiin.** Koska kyseessä on binääritiedosto, muutoksia ei voi tarkastella tekstivertailulla. Päivitys liittyy todennäköisesti uuteen `.Value`-ominaisuudella varustettuun kääreeseen ja serialisoinnin muutoksiin.
 
-Seuraavien uudelleen luotujen tiedostojen tiivisteet muuttuivat, vaikka niiden rivit pysyivät samoina: `RegisterLinks.UnityEngine`, `RegisterLinks.CVR`, `TypeMap`, `WheelColliderLinksManual`, `WheelHitLinksManual`, `CVRParameterStream`, `CCK_CVRParameterStreamEditorEntries`.
+Uudelleenluonti muutti seuraavien tiedostojen tiivisteitä, vaikka yksikään koodirivi ei muuttunut. Tiedostot ovat `RegisterLinks.UnityEngine`, `RegisterLinks.CVR`, `TypeMap`, `WheelColliderLinksManual`, `WheelHitLinksManual`, `CVRParameterStream` ja `CCK_CVRParameterStreamEditorEntries`.
 
-Ajoympäristön moduuliversio vaihtui versiosta `0.0.71` versioon **`0.0.72`**, tällä kertaa yhden version verran. 127 `*Links`-tiedostoa luotiin uudelleen. Tiedostoja ei lisätty eikä poistettu, ja kohteita on edelleen 1138.
+CCK päivitti ajoympäristön moduulin versiosta `0.0.71` seuraavaan versioon **`0.0.72`**. Uudelleen luotiin 127 `*Links`-tiedostoa. Koska tiedostoja ei lisätty eikä poistettu, kohteita on yhä 1 138.
 
-**[havaittu]** Rajapinnan sidonnat pysyivät samoina kuin WASM.31:ssä, eikä `*Links`-tiedostoja lisätty tai poistettu. WASM.31:n [rajapinnan sidonnat](/wasm/api/bindings-surface/) (289 tyyppiä) pätevät edelleen.
+**[havaittu]** Uudelleenluonti ei lisännyt eikä poistanut `*Links`-tiedostoja, ja rajapinnan sidonnat vastaavat WASM.31:tä. WASM.31:n [rajapinnan sidontoja](/wasm/api/bindings-surface/) koskeva kuvaus kattaa edelleen samat 289 tyyppiä.
 
-## 4.0.0-Release-WASM.33
+## 4.0.0-Release-WASM.33 [#400-release-wasm33]
 
-WASM.32:n pikakorjaus. `Build ID` -tunnusta ei ilmoitettu, eikä kehittäjän ilmoitusta ole tallessa sanatarkasti.
+WASM.32 sai pikakorjauksen. Ilmoituksessa ei annettu `Build ID` -tunnusta, eikä ilmoituksen tarkka sanamuoto ole tallessa.
 
-**Havaitut muutokset** (kahden tiedoston rivivertailu):
+**Havaitut muutokset** käyvät ilmi kahden tiedoston rivivertailusta.
 
-**`WasmSerializer`-virhekorjaus, jossa `return` vaihtuu muotoon `continue`.** WASM.32:n null-käsittely käytti taulukoiden ja listojen serialisointisilmukoissa alkion kohdalla lausetta `return`:
+**`WasmSerializer`-korjaus korvaa lauseen `return` lauseella `continue`.** Kun WASM.32 serialisoi taulukoita ja listoja, se käsitteli null-arvot silmukassa alkio kerrallaan lauseella `return`.
 
 ```diff
 - if (isNull) return;
@@ -167,16 +175,16 @@ WASM.32:n pikakorjaus. `Build ID` -tunnusta ei ilmoitettu, eikä kehittäjän il
 + if (element == null) continue;
 ```
 
-Lause `return` keskeytti *koko* serialisoinnin listan ensimmäisen null-alkion kohdalla, joten yhtäkään myöhempää alkiota ei kirjoitettu eikä virheestä ilmoitettu. Tallennusdata katkesi, jos taulukossa oli null-alkio. `continue` ohittaa vain kyseisen alkion. **Tämä on käyttäjille näkyvin muutos** versioissa .32 ja .33. Jos tallennusdatastasi näytti katoavan alkioita .32:een päivittämisen jälkeen, kyse oli tästä virheestä.
+`return` keskeytti koko listan serialisoinnin heti ensimmäisen null-alkion kohdalla, joten kaikki myöhemmät alkiot jäivät kirjoittamatta ilman virheilmoitusta. Jos taulukossa oli null-alkio, tallennusdata katkesi sen kohdalta. `continue` ohittaa vain kyseisen alkion. Tämä on käyttäjille näkyvin muutos buildeissa .32 ja .33, sillä juuri tämä virhe sai tallennusdatasta katoamaan alkioita .32-päivityksen jälkeen.
 
-**`WasmBuildProcessor` serialisoi ensin kaikki käyttäytymiskomponentit kerran ja hakee tulokset tarpeen mukaan.** Aiemmin jokaisen kohteen kohdalla ajettiin:
+**`WasmBuildProcessor` serialisoi kaikki käyttäytymiskomponentit etukäteen ja hakee tallennetun tuloksen kullekin kohteelle.** Aiemmin serialisointikutsu tehtiin erikseen jokaiselle kohteelle.
 
 ```csharp
 // Pass eventContext to serializer
 dst.serializationData = WasmSerializer.SerializeBehaviour(src as IWasmSerialized, eventContext);
 ```
 
-Uusi toteutus:
+Nyt koontikäsittelijä hakee tuloksen komponentin instanssitunnisteella.
 
 ```csharp
 Dictionary<int, WasmSerializedObject> serializedData = new();
@@ -186,20 +194,22 @@ foreach (WasmBehaviour behaviour in GetAllComponents<WasmBehaviour>())
 dst.serializationData = serializedData[src.GetInstanceID()];
 ```
 
-Kukin käyttäytymiskomponentti serialisoidaan kerran, ja tulos käytetään uudelleen. Ylimääräinen työ jää pois, ja eri kohteet saavat saman tuloksen, vaikka serialisoijan tila voisi tuottaa eri kerroilla eri tuloksen.
+Koontikäsittelijä serialisoi kunkin käyttäytymiskomponentin täsmälleen kerran ja käyttää samaa tulosta uudelleen. Näin ylimääräinen työ jää pois ja tulos on kaikille kohteille sama, vaikka serialisoijan tila voisi muuten tuottaa eri kerroilla eri tuloksen.
 
-**[varmistettu]** Ajoympäristön moduuli **pysyy versiossa `0.0.72`**, sillä `WasmBuildUtility` ei muuttunut. WASM.33 korjaa vain CCK:n editoritoimintoja, joten korjauksiin ei tarvita uutta ajoympäristön koontiversiota.
+**[varmistettu]** Ajoympäristön moduuliversioksi jäi **`0.0.72`**, sillä `WasmBuildUtility` ei muuttunut. WASM.33 korjaa vain CCK:n editoritoimintoja, joten korjausten käyttöön ei tarvita uutta ajoympäristön buildia.
 
-**[havaittu]** Rajapinnan sidonnat ovat samat kuin versioissa WASM.31 ja .32. Rajapinnan sidonnat -sivun tiedot pätevät edelleen.
+**[havaittu]** Rajapinnan sidonnat vastaavat buildeja WASM.31 ja .32, joten Rajapinnan sidonnat -sivun kuvaus pätee edelleen.
 
-## 4.0.0-Release-WASM.34
+## 4.0.0-Release-WASM.34 [#400-release-wasm34]
 
-Exterrata julkaisi ilmoituksen 2026-06-13. Koontitunnusta ei ilmoitettu.
+Exterrata julkaisi ilmoituksen 13.6.2026 mainitsematta koontitunnusta.
 
-**Kehittäjän ilmoitus:** Tyypin `UnityEngine.AnimationCurve` serialisointi on nyt korjattu. Muutos rikkoo yhteensopivuuden, joten kaikki WASM-sisältö on koottava uudelleen.
+**Kehittäjän ilmoitus**
 
-Kaksi tiedostoa muuttui.
+`UnityEngine.AnimationCurve` serialisoituu nyt oikein. Muutos rikkoo yhteensopivuuden, joten kaikki WASM-sisältö on koottava uudelleen.
 
-**[varmistettu]** **`AnimationCurve`- ja `Gradient`-viitteet serialisoituvat oikein.** `WasmSerializedObject.ReferenceEntry` saa omat `[SerializeField]`-kentät tyypeille `AnimationCurve` ja `Gradient` sekä kaksi uutta `ReferenceKind`-arvoa. Aiemmin arvot päätyivät `[SerializeReference]`-kenttään, joka on tarkoitettu hallituille objekteille. Unity ei tallenna näitä tyyppejä kyseiseen kenttään (lähdekoodin kommentin mukaan kyse on taas Unityn erikoistapauksista). Tämä korjaa tilanteen, jossa `WasmBehaviour`-komponentin animaatiokäyrä- tai liukuvärikentät olivat ajon aikana tyhjiä.
+Päivitys muutti kahta tiedostoa.
 
-Ajoympäristön moduuliversio vaihtui versiosta `0.0.72` versioon **`0.0.73`**.
+**[varmistettu]** **`AnimationCurve`- ja `Gradient`-viitteiden serialisointi toimii nyt oikein.** `WasmSerializedObject.ReferenceEntry` sisältää omat `[SerializeField]`-kentät tyypeille `AnimationCurve` ja `Gradient` sekä kaksi uutta `ReferenceKind`-arvoa. Aiemmin nämä arvot menivät hallituille objekteille tarkoitettuun `[SerializeReference]`-kenttään, johon Unity ei tallenna kyseisiä tyyppejä. Lähdekoodin kommentissa puhutaan jälleen Unityn erikoistapauksista. Korjaus estää `WasmBehaviour`-komponentin animaatiokäyrä- ja liukuvärikenttiä jäämästä tyhjiksi ajon aikana.
+
+CCK päivitti ajoympäristön moduulin versiosta `0.0.72` versioon **`0.0.73`**.

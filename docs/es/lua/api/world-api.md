@@ -1,32 +1,32 @@
 ---
 title: "WorldAPI"
-description: "La variable global WorldAPI y el objeto World permiten consultar el ID del mundo actual y solicitar su imagen."
+description: "Consulta del ID y de la imagen del mundo actual mediante la variable global WorldAPI y el objeto World."
 tags: [lua, api, world]
 source: "ABI_RC.API.World (Assembly-CSharp.dll)"
 sourceHash: "f84111cdef54"
 ---
 
-`WorldAPI.CurrentWorld` representa el mundo en el que estás. Esta API solo permite consultar el ID del mundo y solicitar su imagen.
+`WorldAPI.CurrentWorld` representa el mundo en el que se encuentra el jugador local. La API se limita a proporcionar el ID de ese mundo y a permitir que se solicite su imagen.
 
-## Propiedades estáticas
+## Propiedades estáticas [#static-properties]
 
 | Nombre | Descripción |
 | --- | --- |
-| `CurrentWorld : World` | El [World](#world) actual. |
+| `CurrentWorld : World` | Objeto [World](#world) que representa el mundo actual. |
 
-## World
+## World [#world]
 
-### Propiedades
+### Propiedades [#properties]
 
 | Propiedad | Descripción |
 | --- | --- |
-| `WorldID : string` | ID del recurso del mundo. |
+| `WorldID : string` | ID del recurso que corresponde al mundo. |
 
-### Imagen del mundo
+### Imagen del mundo [#world-picture]
 
 | Método | Descripción |
 | --- | --- |
-| `RequestImage(function callback, bool castToTexture = false) : void` | Solicita la imagen del mundo. Pasa `true` para recibir una `Texture` en lugar de una `Texture2D`. |
-| `callback(texture, worldId)` | Recibe la textura (o `nil` si la descarga falla) y el ID del mundo. |
+| `RequestImage(function callback, bool castToTexture = false) : void` | Solicita la imagen del mundo. Si el segundo argumento es `true`, el callback recibe una `Texture` en vez de una `Texture2D`. |
+| `callback(texture, worldId)` | Recibe la textura (o `nil` si falla la descarga) y el ID del mundo. |
 
-La solicitud funciona igual que en el [ejemplo de perfil de jugador e imagen de avatar](../examples/player-profile-picture).
+La imagen se solicita del mismo modo que en el [ejemplo de perfil de jugador e imagen de avatar](../examples/player-profile-picture).

@@ -1,11 +1,11 @@
 ---
-title: "Désactiver un GameObject dans l’instance d’accueil"
-description: "Désactive un GameObject lorsque le joueur se trouve dans son instance d’accueil."
+title: "Désactivation d’un GameObject dans l’instance d’accueil"
+description: "Un script qui désactive un GameObject lorsque l’instance actuelle est celle d’accueil du joueur."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Ce script désactive un GameObject lorsque vous êtes dans votre instance d’accueil. Associez l’objet à la clé `TargetGameObject` dans la liste Bound Objects du composant. Au démarrage, le script désactive l’objet si `InstancesAPI.IsHomeInstance` est vrai.
+Ce script désactive un GameObject dans l’instance d’accueil du joueur. Dans la liste Bound Objects du composant, associez le GameObject à la clé `TargetGameObject` pour que le script puisse le désactiver au démarrage si `InstancesAPI.IsHomeInstance` vaut vrai.
 
 ```lua
 

@@ -1,15 +1,15 @@
 ---
-title: "Skriptien kirjoittaminen tekoälyn avulla"
-description: "Pidä Claude, Gemini, ChatGPT ja paikalliset mallit ChilloutVR:n Lua-rajapinnan rajoissa järjestelmäkehotteen, viitesivujen ja julkaisua edeltävän tarkistuslistan avulla."
+title: "Tekoäly apuna Lua-skriptien kirjoittamisessa"
+description: "Järjestelmäkehote, viitesivut ja julkaisua edeltävä tarkistuslista auttavat varmistamaan, että Claude, Gemini, ChatGPT ja paikalliset mallit käyttävät ChilloutVR:n Lua-rajapintaa oikein."
 tags: [lua, ai, workflow]
 sourceHash: "3f5853db64f6"
 ---
 
-Kielimallit kirjoittavat oletuksena vakio-Luaa. Jos malli ei tunne CVR:n rajapintaa, se saattaa keksiä oman tai yrittää käyttää esimerkiksi kutsuja `io.open`, `socket.http` tai `os.execute`. Kopioi alla olevat rajoitukset järjestelmäkehotteeseen, ohjaa malli viitesivuille ja tarkista ennen julkaisua jokainen kutsu [sidontaluettelosta](/lua/api/bindings/).
+Kielimallit kirjoittavat oletuksena vakio-Luaa. Jos malli ei tunne CVR:n rajapintaa, se voi keksiä omia rajapintakutsuja tai turvautua esimerkiksi kutsuihin `io.open`, `socket.http` tai `os.execute`. Lisää alla olevat rajoitukset järjestelmäkehotteeseen ja ohjaa malli viitesivuille, jotta se tietää, mitä rajapinta tarjoaa. Tarkista ennen julkaisua jokainen kutsu [sidontaluettelosta](/lua/api/bindings/).
 
-## Järjestelmäkehote
+## Järjestelmäkehote [#system-prompt]
 
-Lisää alla oleva tekstilohko työkalusi järjestelmäkehotteeseen. Käytä esimerkiksi Clauden projektiohjeita, Geminin Gemiä, ChatGPT:n mukautettuja ohjeita tai Ollaman Modelfilen `SYSTEM`-riviä. Nämä tiedot riittävät karsimaan useimmat mallin keksimät ominaisuudet.
+Lisää alla oleva tekstilohko siihen kohtaan, jota työkalu käyttää järjestelmäkehotteena. Se voi olla Clauden projektiohje, Geminin Gem, ChatGPT:n mukautetut ohjeet tai Ollaman Modelfilen `SYSTEM`-rivi. Tekstilohko sisältää vain olennaiset taustatiedot, mutta ne riittävät torjumaan useimmat keksityt ominaisuudet.
 
 ```text
 You are helping write a Lua script for ChilloutVR (CVR). It runs in the CVR
@@ -43,32 +43,32 @@ client under a modified MoonSharp interpreter. Constraints you MUST respect:
 When you are unsure whether a function exists, say so instead of inventing it.
 ```
 
-## Mallille annettavat sivut
+## Mallin viiteaineisto [#pages-to-give-the-model]
 
-Pyydä mallia hakemaan nämä sivut tai kopioi niiden sisältö itse keskusteluun.
+Pyydä mallia avaamaan alla mainitut sivut tai liitä niiden sisältö keskusteluun.
 
-| Sivu | Mitä malli saa sivulta |
+| Sivu | Sivun sisältö ja käyttötarkoitus |
 | --- | --- |
-| `/lua/api/bindings/` ja sivulla linkitetyt moduulisivut | Kaikki Luan käytettävissä olevat tyypit `require()`-kutsulla ladattavan moduulin mukaan. |
-| `/lua/api/context-and-permissions/` | Käyttöoikeusmalli. Ilman sitä malli kirjoittaa kutsuja, jotka aiheuttavat poikkeuksen ajon aikana. |
-| `/lua/api/globals/` | Käytettävissä olevien globaalien muuttujien ja funktioiden nimet. |
-| `/lua/api/events/` | Tapahtumafunktioiden nimet ja argumentit. |
-| `/lua/api/storage/` | Tietojen pysyvä tallennus, jotta malli osaa välttää `io.open`-kutsua. |
-| `/lua/security/` | Kopioi tämä sivu keskusteluun, jos malli yrittää ”salata” koodiin kirjoitetun salasanan. |
-| `/lua/examples/` ja `/lua/recipes/` | Käytännön esimerkkejä. |
+| `/lua/api/bindings/` ja sieltä linkitetyt moduulisivut | Kaikki Luan käytettävissä olevat tyypit moduuleittain, mukaan lukien `require()`-kutsulla ladattavat moduulit. |
+| `/lua/api/context-and-permissions/` | Käyttöoikeusmalli, jonka tunteminen auttaa mallia välttämään kutsuja, jotka aiheuttavat poikkeuksen ajon aikana. |
+| `/lua/api/globals/` | Globaalien muuttujien ja funktioiden oikeat nimet. |
+| `/lua/api/events/` | Tapahtumafunktiot nimineen ja argumentteineen. |
+| `/lua/api/storage/` | Pysyvän tallennuksen rajapinta, jonka avulla malli osaa tallentaa tiedot ilman `io.open`-kutsua. |
+| `/lua/security/` | Liitä tämä sivu keskusteluun, jos malli yrittää ”salata” suoraan koodiin kirjoitetun salasanan. |
+| `/lua/examples/` ja `/lua/recipes/` | Esimerkkejä valmiista toteutustavoista. |
 
-Jos työkalusi pääsee verkkoon esimerkiksi Clauden verkkohaulla, Geminin verkkolähteillä tai ChatGPT:n selauksella, pyydä sitä avaamaan nämä osoitteet. Näin se voi tarkistaa tiedot suoraan sivuilta.
+Pyydä mallia avaamaan osoitteet suoraan, jos työkalu voi hakea sivuja verkosta, kuten Clauden verkkohaulla, Geminin verkkolähteillä tai ChatGPT:n selauksella. Näin vastaukset voivat perustua viitesivuihin koulutusaineistosta opittujen tietojen sijaan.
 
-## Työkalukohtaiset ohjeet
+## Työkalukohtaiset ohjeet [#tool-notes]
 
 | Työkalu | Ohjeet |
 | --- | --- |
-| Claude | Lisää tekstilohko projektin ohjeisiin. Pyydä mallia avaamaan viitesivut ennen koodin kirjoittamista ja lisäämään kommentteja vain, jos koodin ratkaisun syy kaipaa selitystä. |
-| Gemini | Lisää tekstilohko Gemiin. Gemini palaa muita herkemmin vakio-Luaan, joten toista rajoitukset pitkissä keskusteluissa. |
-| ChatGPT | Käytä mukautettuja ohjeita tai projektia. Päättelymallit toimivat hyvin, kun pyydät niitä ensin luettelemaan käyttämänsä sidonnat. |
-| Paikalliset mallit | Kirjaa rajoitukset Modelfileen lyhyinä, suorina lauseina. Pienet mallit keksivät herkästi omia rajapintoja. Pyydä mallia tekemään ensin suunnitelma ja kirjoittamaan koodi vasta sen jälkeen. |
+| Claude | Lisää tekstilohko projektiohjeisiin. Pyydä mallia avaamaan viitesivut ennen kirjoittamista ja kommentoimaan koodia vain, jos ratkaisun peruste jää muuten epäselväksi. |
+| Gemini | Lisää tekstilohko Gemiin ja toista rajoitukset pitkissä keskusteluissa, sillä Gemini palaa vakio-Luaan muita malleja nopeammin. |
+| ChatGPT | Lisää tekstilohko mukautettuihin ohjeisiin tai projektiin. Päättelymalli toimii hyvin, kun se ensin luettelee sidonnat, joita se aikoo käyttää. |
+| Paikalliset mallit | Muotoile Modelfileen kirjattavat rajoitukset lyhyiksi ja yksiselitteisiksi lauseiksi. Pienet mallit keksivät herkästi rajapintoja, joten pyydä mallia ensin suunnittelemaan toteutus ja vasta sitten kirjoittamaan koodi. |
 
-## Pyyntöpohja
+## Pyyntöpohja [#request-template]
 
 ```text
 Goal: <one sentence, for example "a button that teleports the local player to a spot when clicked">
@@ -88,35 +88,35 @@ Before writing, list the modules you will require() and the events you will
 define, and wait for me to confirm.
 ```
 
-Pyydä mallia luettelemaan ensin moduulit ja tapahtumat ja odottamaan vahvistustasi. Näin huomaat useimmat keksityt rajapinnat ennen kuin ne päätyvät koodiin.
+Pyydä mallia luettelemaan ensin moduulit ja tapahtumat sekä odottamaan vahvistusta ennen kirjoittamista, jotta useimmat keksityt rajapinnat voi havaita ennen kuin ne päätyvät koodiin.
 
-## Yleiset virheet
+## Tavallisia virheitä mallin tuottamassa koodissa [#common-mistakes]
 
-| Virhe | Miten Lua toimii |
+| Virhe | Seuraus tai toimiva toteutustapa |
 | --- | --- |
-| `require("socket")`, `require("http")`, `require("CVR.Network")` | Luassa ei ole verkkorajapintaa, joten yksikään näistä moduuleista ei lataudu. |
-| `io.open`, `os.execute` | Kumpikaan kutsu ei ole käytettävissä. Käytä pysyvään tallennukseen `Storage`-rajapintaa ja ajan lukemiseen `UnityEngine.Time`-tyyppiä tai `os.time()`-funktiota. |
-| `pcall` / `error` | Virheenkäsittelykirjasto ei ole käytössä. Tarkista arvot ennen kutsua esimerkiksi `IsValid`-funktiolla. |
-| `debug.*`, `load`, `loadstring` | Nämä eivät ole käytettävissä. |
-| Pienellä alkukirjaimella kirjoitetut tai keksityt globaalit nimet (`players`, `boundObjects`, `PublicBin`) | Käytössä olevat nimet löydät sivulta [Globaalit muuttujat ja funktiot](/lua/api/globals/). |
-| Viiveiden toteuttaminen pitkillä korutiineilla | Skripti toimii tapahtumien varassa, joten ajastimet sopivat paremmin `Update()`-funktioon. |
-| Sidottujen tyyppien muuttaminen ajon aikana | Käärityt Unity- ja CVR-objektit ovat userdata-arvoja, joten `setmetatable`-kutsu epäonnistuu niillä. |
+| `require("socket")`, `require("http")`, `require("CVR.Network")` | Moduulit eivät lataudu, koska ChilloutVR:n Lua-ympäristössä ei ole verkkorajapintaa. |
+| `io.open`, `os.execute` | Kutsut puuttuvat Lua-ympäristöstä. Tallenna tiedot pysyvästi `Storage`-rajapinnan kautta ja lue aika `UnityEngine.Time`-tyypin tai `os.time()`-funktion avulla. |
+| `pcall` / `error` | Virheenkäsittelykirjastoa ei ladata, joten tarkista arvot ennen kutsua esimerkiksi `IsValid`-funktiolla. |
+| `debug.*`, `load`, `loadstring` | ChilloutVR:n Lua-ympäristö ei tarjoa näitä toimintoja. |
+| Pienellä alkukirjaimella kirjoitetut tai keksityt globaalit nimet (`players`, `boundObjects`, `PublicBin`) | Oikeat nimet ovat sivulla [Globaalit muuttujat ja funktiot](/lua/api/globals/). |
+| Ajoitus pitkillä korutiineilla | Koska skripti toimii tapahtumien ohjaamana, ajastimet sopivat paremmin `Update()`-funktioon. |
+| Sidottujen tyyppien käyttäytymisen muuttaminen ajon aikana | Kääreiden kautta käytettävät Unity- ja CVR-objektit ovat userdata-arvoja, joten niille ei voi asettaa metataulua `setmetatable`-kutsulla. |
 
-## Tarkistuslista ennen julkaisua
+## Julkaisua edeltävä tarkistuslista [#checklist-before-you-ship]
 
-1. Tarkista, että jokainen `require(...)`-kutsu lataa yhden kahdeksasta tuetusta moduulista.
-2. Varmista, että jokainen metodikutsu löytyy sidontojen viitesivuilta. Anna skripti ja sidontasivu mallille ja pyydä sitä merkitsemään kutsut, joille se ei löydä vastinetta.
-3. Tarkista, että ylimmällä tasolla ajetaan vain määrittelyjä ja tapahtumafunktioita.
-4. Tarkista, ettei koodiin ole kirjoitettu salaisuuksia. Katso [Tietoturva](/lua/security/).
-5. Rajaa omistajalle tarkoitetut kutsut tarkistamalla `IsWornByMe` tai `IsSpawnedByMe` ennen kutsua.
-6. Tarkista, että skripti kirjoittaa vain niihin tallennusavaimiin, joihin sen on tarkoitus kirjoittaa. Yksityisen tallennustilan tiedot säilyvät istuntojen välillä.
+1. Tarkista, että jokainen `require(...)`-kutsu kohdistuu johonkin kahdeksasta ladattavasta moduulista.
+2. Varmista, että jokainen metodikutsu löytyy sidontojen viitesivuilta. Anna skripti uudelleen mallille yhdessä sidontasivun kanssa ja pyydä mallia osoittamaan kutsut, joille se ei löydä vastinetta.
+3. Varmista, että skriptin ylimmällä tasolla suoritetaan vain määrittelyt ja tapahtumafunktiot.
+4. Varmista, ettei koodiin ole kirjoitettu suoraan salaisuuksia. Katso [Tietoturva](/lua/security/).
+5. Suojaa vain omistajalle sallitut kutsut tarkistamalla ensin `IsWornByMe` tai `IsSpawnedByMe`.
+6. Varmista, että skripti kirjoittaa vain tarkoitettuihin tallennusavaimiin, sillä yksityisen tallennustilan tiedot säilyvät istunnosta toiseen.
 
-## Kun malli jää jumiin
+## Miksi malli ei pääse skriptin kirjoittamisessa eteenpäin? [#when-the-model-is-stuck]
 
-Anna mallille kääreluokan nimi. Sidontasivuilta löydät esimerkiksi luokan `_LUAINSTANCE_ScriptedCamera`. Tarkka nimi auttaa mallia löytämään oikean tyypin pelkkää kuvausta paremmin.
+Anna mallille oikean kääreluokan nimi, sillä pelkkä kuvaus ei ohjaa mallia yhtä tarkasti. Sidontasivuilla on esimerkiksi luokka `_LUAINSTANCE_ScriptedCamera`.
 
-Pyydä mallia ennen skriptin kirjoittamista kertomaan, miten testaisit skriptin pelissä. Jos sekään ei auta, kokeile toista mallia. Mallit kompastuvat eri asioihin.
+Pyydä mallia kuvaamaan ennen koodin kirjoittamista, miten skriptin toiminnan voi todeta pelissä. Jos tämäkään ei auta, kokeile toista mallia, sillä mallien puutteet vaihtelevat.
 
-## Katso myös
+## Aiheesta lisää [#see-also]
 
-[Aloittaminen](/lua/getting-started/), [Rajapintaviite](/lua/api/), [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/) ja [Tietoturvaohjeet](/lua/security/).
+[Käyttöönotto](/lua/getting-started/), [Rajapintaviite](/lua/api/), [Konteksti ja käyttöoikeudet](/lua/api/context-and-permissions/) ja [Tietoturvaohjeet](/lua/security/).

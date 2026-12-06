@@ -1,52 +1,52 @@
 ---
 title: "DebugAPI"
-description: "Ang global na DebugAPI at ang RuntimeGizmos nito para gumuhit ng mga linya, arrow, hugis, collider, mesh at text mula sa event na OnDrawRuntimeGizmos."
+description: "Pagguhit ng mga linya, arrow, hugis, collider, mesh at teksto gamit ang RuntimeGizmos ng global na DebugAPI sa event na OnDrawRuntimeGizmos."
 tags: [lua, api, debug, gizmos]
 source: "ABI_RC.API.RuntimeGizmosAPI (Assembly-CSharp.dll)"
 sourceHash: "edc42c7f388d"
 ---
 
-Gumuguhit ang `DebugAPI.RuntimeGizmos` ng mga linya, sphere, text at iba pang debug visual habang tumatakbo ang laro para makita mo kung ano ang ginagawa ng script mo. Tawagin lang ang mga draw method nito sa loob ng function na `OnDrawRuntimeGizmos()`. Para makita ang mga guhit, i-enable ang experimental na gizmo settings ng laro pati ang kategorya ng Lua gizmo.
+Habang tumatakbo ang laro, gumuguhit ang `DebugAPI.RuntimeGizmos` ng mga linya, sphere, teksto at iba pang pantulong sa pag-debug upang makita ang ginagawa ng script. Sa loob lamang ng function na `OnDrawRuntimeGizmos()` maaaring tawagin ang mga method sa pagguhit. Lilitaw ang mga guhit kapag naka-enable ang mga experimental na gizmo ng laro pati ang kategorya para sa mga gizmo ng Lua.
 
-## Kailan iginuguhit ang mga gizmo
+## Mga kondisyon sa pagguhit ng gizmo [#when-gizmos-are-drawn]
 
-Kapag may global function na `OnDrawRuntimeGizmos()` ang script mo, nagrerehistro ang behaviour ng runtime gizmo habang naka-enable ito. Tinatawag ng laro ang function tuwing gumuguhit ito ng gizmo, at ginagawa lang ito kapag naka-enable ang experimental gizmos at ang kategorya ng Lua gizmo sa settings ng manlalaro. Kapag naka-off ang mga setting na iyon, walang makikitang gizmo ang manlalaro. Siguraduhing gumagana ang gameplay kahit wala ang mga gizmo.
+Kung may global na function na `OnDrawRuntimeGizmos()` ang script, nagrerehistro ang behaviour ng runtime gizmo habang naka-enable ito. Tinatawag ng laro ang function tuwing gumuguhit ito ng mga gizmo, na nangyayari lamang kapag naka-enable sa mga setting ng manlalaro ang mga experimental na gizmo at ang kategorya para sa mga gizmo ng Lua. Kapag naka-off ang mga setting na iyon, walang makikitang mga gizmo ang manlalaro, kaya kailangang gumana ang gameplay kahit wala ang mga guhit.
 
-Magkaka-error kung tatawag ka ng draw method sa labas ng `OnDrawRuntimeGizmos()`.
+Naglalabas ng error ang laro kapag tinawag ang isang method sa pagguhit sa labas ng `OnDrawRuntimeGizmos()`.
 
-## DebugAPI
+## DebugAPI [#debugapi]
 
 | Property | Paglalarawan |
 | --- | --- |
-| `RuntimeGizmos` | Ang object na ginagamit para gumuhit ng mga gizmo na inilalarawan sa ibaba. |
+| `RuntimeGizmos` | Object para sa pagguhit ng mga gizmo. Nasa ibaba ang mga property at method nito. |
 
-## RuntimeGizmos
+## RuntimeGizmos [#runtimegizmos]
 
-### Mga property
+### Mga property [#properties]
 
 | Pangalan | Paglalarawan |
 | --- | --- |
-| `Color : Color` | Default na kulay kapag walang ipinasa sa draw call. |
-| `Opacity : float` | Default na opacity kapag walang ipinasa sa draw call. |
+| `Color : Color` | Default na kulay kapag walang kulay na ipinasa sa draw call. |
+| `Opacity : float` | Default na opacity kapag walang opacity na ipinasa sa draw call. |
 
-### Mga method
+### Mga method [#methods]
 
-May dalawa pang overload ang bawat method. Ang isa ay nagdaragdag ng `Color` sa dulo ng mga argument. Ang isa naman ay nagdaragdag ng `Color` at `opacity`.
+May dalawa pang overload ang bawat method. Sa isa, `Color` ang huling argument, at sa isa pa, `Color` at `opacity` ang huling dalawang argument.
 
 | Method | Paglalarawan |
 | --- | --- |
-| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Isang linya. |
-| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Arrow mula sa `from` papuntang `to`. |
-| `DrawSphere(Vector3 position, float radius)` | Isang sphere. |
-| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Isang kahon. |
-| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Isang cylinder. |
-| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Isang cone. |
-| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Isang mesh. |
-| `DrawCollider(Collider collider)` | Hugis ng isang collider. |
-| `DrawColliders(Collider[] colliders)` | Mga hugis ng ilang collider. |
-| `DrawText(Vector3 position, string text, float size)` | Isang text label. |
+| `DrawLine(Vector3 from, Vector3 to, float thickness)` | Gumuguhit ng linya. |
+| `DrawArrow(Vector3 from, Vector3 to, float thickness)` | Gumuguhit ng arrow mula sa `from` hanggang sa `to`. |
+| `DrawSphere(Vector3 position, float radius)` | Gumuguhit ng sphere. |
+| `DrawCube(Vector3 position, Quaternion rotation, Vector3 size)` | Gumuguhit ng kahon. |
+| `DrawCylinder(Vector3 position, Quaternion rotation, float height, float radius)` | Gumuguhit ng cylinder. |
+| `DrawCone(Vector3 position, Quaternion rotation, float height, float radius)` | Gumuguhit ng cone. |
+| `DrawMesh(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale)` | Gumuguhit ng mesh. |
+| `DrawCollider(Collider collider)` | Iginuguhit ang hugis ng isang collider. |
+| `DrawColliders(Collider[] colliders)` | Iginuguhit ang mga hugis ng ilang collider. |
+| `DrawText(Vector3 position, string text, float size)` | Gumuguhit ng teksto bilang label. |
 
-## Halimbawa
+## Halimbawa [#example]
 
 ```lua
 UnityEngine = require("UnityEngine")

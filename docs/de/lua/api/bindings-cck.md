@@ -1,161 +1,161 @@
 ---
 title: "CCK- und RCC-Bindungen"
-description: "CCK-Komponenten und Typen des Realistic Car Controller, auf die du in ChilloutVR Lua über die Module CVR.CCK und RCC zugreifen kannst."
+description: "Lua-Zugriff auf CCK-Komponenten und Typen des Realistic Car Controller in ChilloutVR über die Module CVR.CCK und RCC."
 tags: [lua, api, bindings, cck]
 source: "ABI.Scripting.CVRSTL.Common.Modules.CVR_CCKLuaModule (Assembly-CSharp.dll)"
 sourceHash: "3e9728a02135"
 ---
 
-Zwei Module geben Lua Zugriff auf CCK-Komponenten und Fahrzeuge. Mit `require("CVR.CCK")` erhältst du 83 Typen von CCK-Komponenten samt Enums und einigen Konstruktoren. `require("RCC")` stellt 20 Typen des Realistic Car Controller bereit. Wenn du ein älteres Skript portierst, beachte, dass `CVRAvatarPickupMarker`, `SpawnablePickupMarker` und `ControlPermission` des Videoplayers im aktuellen Build nicht mehr verfügbar sind.
+Für den Zugriff auf CCK-Komponenten und Fahrzeuge stehen in Lua zwei Module zur Verfügung. `require("CVR.CCK")` stellt 83 CCK-Komponententypen mit den zugehörigen Enums und einigen Konstruktoren bereit, `require("RCC")` weitere 20 Typen des Realistic Car Controller. Beim Portieren älterer Skripte ist zu beachten, dass `CVRAvatarPickupMarker`, `SpawnablePickupMarker` und `ControlPermission` des Videoplayers im aktuellen Spiel-Build nicht mehr aus Lua zugänglich sind.
 
-Wie Wrapper funktionieren, steht in der [Bindungsübersicht](./bindings). Was die einzelnen Komponenten tun, erfährst du auf den [Seiten zu den CCK-Komponenten](/cck/).
+Die [Bindungsübersicht](./bindings) beschreibt die Funktionsweise der Wrapper. Die [Referenz der CCK-Komponenten](/cck/) erläutert das Verhalten der einzelnen Komponenten.
 
-## `CVR.CCK`
+## `CVR.CCK` [#cvrcck]
 
 ```lua
 CCK = require("CVR.CCK")
 ```
 
-Das Modul registriert 83 CCK-Typen. Die Tabellen gruppieren sie nach ihrem Einsatzbereich.
+Die folgenden Tabellen führen die 83 vom Modul registrierten CCK-Typen nach Einsatzbereich auf.
 
-### Avatar und Pickups
-
-| Bereitgestellter Typ | Kurzbeschreibung |
-| --- | --- |
-| `CVRAvatar` | Komponente am Wurzelobjekt des Avatars mit `voicePitch`, `voiceGain`, Visem-Einstellungen, `CVRAvatarVisemeMode` und `CVRAvatarVoiceParent`. |
-| `CVRAvatarAdvancedTaggingEntry` | Ein Eintrag im Advanced Tagging des Avatars mit Tag-Typ und Tag-Maske. |
-| `CVRPickupObject` | Pickup-Komponente mit `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther` und `IsGrabbedByMe`. |
-| `CVRAttachment` | Befestigt ein Objekt an einem Knochen oder Tracker. Verwendet `AttachmentType`, `BoneType` und `TrackerType`. |
-| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Damit lassen sich Props greifen und an einem Snapping Point einrasten. |
-
-### Advanced Avatar Settings (AAS)
+### Avatare und Pickups [#avatar--pickup]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `CVRAdvancedAvatarSettingsPointer` | Instanz des Pointers für das Menü. |
-| `CVRAdvancedAvatarSettingsTrigger` | Triggerbereich der AAS, der als Ziel für den Pointer dient. |
+| `CVRAvatar` | Komponente am Wurzelobjekt des Avatars. Sie stellt `voicePitch`, `voiceGain`, die Einstellungen für Viseme, `CVRAvatarVisemeMode` und `CVRAvatarVoiceParent` bereit. |
+| `CVRAvatarAdvancedTaggingEntry` | Einzelner Eintrag unter Advanced Tagging am Avatar mit Tag-Typ und Tag-Maske. |
+| `CVRPickupObject` | Komponente für Pickups mit `gripType`, `maximumGrabDistance`, `autoHold`, `disallowTheft`, `IsPickedUp`, `GrabbedBy`, `HeldBy`, `IsHeldByOther` und `IsGrabbedByMe`. |
+| `CVRAttachment` | Befestigung eines Objekts an einem Knochen oder Tracker über `AttachmentType`, `BoneType` und `TrackerType`. |
+| `Pickupable`, `SnappingReference`, `CVRSnappingPoint` | Unterstützung für das Greifen und Einrasten von Props. |
 
-### Spawnables und synchronisierter Zustand
-
-| Bereitgestellter Typ | Kurzbeschreibung |
-| --- | --- |
-| `CVRSpawnable` | Komponente am Wurzelobjekt des Props mit `props`, `subSyncs`, Metadaten zum Spawn sowie `SpawnableType` und `PropPrivacy`. |
-| `CVRSpawnableValue` | Ein synchronisierter Wert eines Spawnables. |
-| `CVRSpawnableMenuValue` | An das Menü gebundener Wert eines Spawnables, den du mit `CCK.NewCVRSpawnableMenuValue()` erzeugst. |
-| `CVRSpawnableSubSync` | Synchronisiert einen untergeordneten Transform eines Spawnables. Du erzeugst den Sub-Sync mit `CCK.NewCVRSpawnableSubSync()`. |
-| `CVRSpawnableTrigger` | Triggerbereich eines Spawnables. |
-| `CVRObjectSync`, `CVRObjectSyncTask` | Allgemeine Synchronisierung von Objekten über das Netzwerk und die zugehörige Aufgabe vom Typ `TaskType`. |
-| `CVRParameterStream`, `CVRParameterStreamEntry` | Parameter, die über das Netzwerk gestreamt werden. Verwendet `ReferenceType`. |
-| `CVRVariableBuffer` | Gemeinsamer Variablenpuffer für mehrere Skripte. |
-
-### Driver
+### Advanced Avatar Settings (AAS) [#advanced-avatar-settings]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Steuern Animator-Parameter anhand von Werten aus dem CCK (`AnimatorType`). |
-| `BodyControl`, `BodyControlTask` | Bereiche, die die Körper-IK für bestimmte Körperteile ein- oder ausschalten (`BodyMask`). |
-| `CVRAudioDriver`, `CVRAudioMaterialParser` | Steuern Materialien anhand von Audiodaten (`AudioDataType`). |
-| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Steuern Materialien und Shader zur Laufzeit (`Type`). |
-| `CVRCustomRenderTextureUpdater` | Aktualisiert eine Custom Render Texture (CRT). |
+| `CVRAdvancedAvatarSettingsPointer` | Pointer-Instanz für das AAS-Menü. |
+| `CVRAdvancedAvatarSettingsTrigger` | Triggerbereich für die Advanced Avatar Settings, der dem Pointer als Ziel dient. |
 
-:::note[Coming in public-nightly]
-Seit Build 27128313 (2026-12-03) hat der Wrapper `CVRCustomRenderTextureUpdater` die Eigenschaft `updatePeriod : float`. Sie gibt an, wie viele Sekunden zwischen Aktualisierungen liegen. Mit `0` wird in jedem Frame aktualisiert. Avatar-, Prop- und Weltskripte können den Wert unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Du kannst den Wert nur auf einer Komponente in deinen eigenen Inhalten setzen (Geltungsbereich `SELF`). Siehe [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
+### Spawnables und Netzwerksynchronisierung [#spawnable--networked-state]
+
+| Bereitgestellter Typ | Kurzbeschreibung |
+| --- | --- |
+| `CVRSpawnable` | Komponente am Wurzelobjekt des Props. Sie stellt `props`, `subSyncs`, Metadaten zum Spawnen, `SpawnableType` und `PropPrivacy` bereit. |
+| `CVRSpawnableValue` | Einzelner Synchronisierungswert eines Spawnables. |
+| `CVRSpawnableMenuValue` | Mit dem Menü verknüpfter Wert eines Spawnables, der sich mit `CCK.NewCVRSpawnableMenuValue()` erzeugen lässt. |
+| `CVRSpawnableSubSync` | Sub-Sync für einen untergeordneten Transform eines Spawnables, erzeugt mit `CCK.NewCVRSpawnableSubSync()`. |
+| `CVRSpawnableTrigger` | Triggerbereich an einem Spawnable. |
+| `CVRObjectSync`, `CVRObjectSyncTask` | Allgemeine Objektsynchronisierung über das Netzwerk mit der zugehörigen Steuerungsaufgabe (`TaskType`). |
+| `CVRParameterStream`, `CVRParameterStreamEntry` | Parameter, deren Werte über das Netzwerk gestreamt werden (`ReferenceType`). |
+| `CVRVariableBuffer` | Variablenpuffer, den mehrere Skripte gemeinsam nutzen. |
+
+### Driver [#drivers]
+
+| Bereitgestellter Typ | Kurzbeschreibung |
+| --- | --- |
+| `AnimatorDriver`, `AnimatorDriverTask`, `CVRAnimatorDriver` | Steuerung von Animator-Parametern über Datenquellen des CCK (`AnimatorType`). |
+| `BodyControl`, `BodyControlTask` | Bereiche zum Ein- oder Ausschalten der Körper-IK (`BodyMask`). |
+| `CVRAudioDriver`, `CVRAudioMaterialParser` | Audiogesteuerte Materialeigenschaften (`AudioDataType`). |
+| `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Steuerung von Materialien und Shadern zur Laufzeit (`Type`). |
+| `CVRCustomRenderTextureUpdater` | Aktualisierung einer Custom Render Texture (CRT). |
+
+:::note[Vorschau in public-nightly]
+Seit Build 27128313 (2026-12-03) gibt der Wrapper `CVRCustomRenderTextureUpdater` über die Eigenschaft `updatePeriod : float` an, wie viele Sekunden zwischen zwei Aktualisierungen liegen (`0` für eine Aktualisierung in jedem Frame). Avatar-, Prop- und Weltskripte können den Wert unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Der Wert lässt sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Weitere Angaben stehen unter [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 :::
 
-### Interaktion
+### Interaktion [#interaction]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `CVRInteractable` | Macht ein Objekt interaktiv. `CustomTrigger()` löst die Aktionen des benutzerdefinierten Triggers aus. Mit `CustomTriggerAtIndex(int)` löst du eine einzelne Aktion anhand ihres Index aus. |
-| `CVRInteractableAction` | Eine Aktion, die du binden kannst (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
-| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Typisierte Nutzdaten einer Operation innerhalb einer Aktion (`ActionType`). |
-| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Bereiche für Toggle-Zustände. |
-| `CVRAction` | Markiert eine Aktion. |
-| `CVRPointer` | Pointer-Komponente für Menüs und Interaktionen. |
-| `Interactable` | Basisklasse für interaktive Objekte aus `ABI_RC.Core.InteractionSystem.Base`. |
+| `CVRInteractable` | Kennzeichnet ein Objekt als interaktiv. `CustomTrigger()` löst alle Aktionen des benutzerdefinierten Triggers aus, `CustomTriggerAtIndex(int)` die Aktion am angegebenen Index. |
+| `CVRInteractableAction` | Einzelne Aktion, die sich binden lässt (`ActionRegister`, `ExecutionType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`). |
+| `CVRInteractableActionData`, `CVRInteractableActionOperation` | Typisierte Nutzdaten der Operation einer Aktion (`ActionType`). |
+| `CVRToggleStatePointer`, `CVRToggleStateTrigger` | Interaktionsbereiche für Toggle-Zustände. |
+| `CVRAction` | Komponente zur Kennzeichnung einer Aktion. |
+| `CVRPointer` | Komponente für Pointer in Menüs und bei Interaktionen. |
+| `Interactable` | Basisklasse interaktiver Objekte aus `ABI_RC.Core.InteractionSystem.Base`. |
 
-### Welt und Instanz
-
-| Bereitgestellter Typ | Kurzbeschreibung |
-| --- | --- |
-| `CVRBuilderSpawnable` | Registriert ein Spawnable in der Welt. |
-| `CVRDataStore` | Datenspeicher der Welt. |
-| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Entfernungsabhängige Einschränkungen und Detailstufen (LOD). |
-| `CVRMovementParent` | Legt einen Transform als übergeordnetes Objekt für die Spielerbewegung fest. |
-| `CVRNavController` | Steuert die KI-Navigation über das NavMesh. |
-| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Kataloge und Bibliotheken für Weltobjekte. |
-| `CVRMirror` | Spiegelkomponente. |
-| `CVRPortalMarker` | Markiert das Ziel eines Portals. |
-| `CVRSkyboxManipulator` | Steuert die Skybox zur Laufzeit. |
-| `CVRCameraHelper` | Hilfsfunktionen für den Sichtbereich der Kamera. |
-| `CVRBlitter` | Führt Blit-Operationen mit Render-Texturen aus. |
-| `CVRSharedPhysicsController` | Steuert die gemeinsam genutzte Physikszene. |
-| `FluidVolume` | Bereich, in dem du schwimmen kannst. |
-| `GravityZone` | Überschreibt die Schwerkraft innerhalb eines Bereichs. |
-| `GameInstanceController` | Steuert eine Spielinstanz. |
-| `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Oberfläche für die Spielstandsanzeige. |
-| `ControlPoint` | Eroberungspunkt als Spielziel. |
-
-### Haptik und Gesichtstracking
+### Welten und Instanzen [#world--instance]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `CVRHapticZone`, `CVRHapticAreaChest` | Haptikzonen. |
-| `CVRFaceTracking` | Zugriff auf Parameter für das Gesichtstracking. |
-| `CVRParticleSound` | Spielt bei Partikelkollisionen einen Ton ab. |
+| `CVRBuilderSpawnable` | Registrierung eines Spawnables in der Welt. |
+| `CVRDataStore` | Komponente für den Datenspeicher der Welt. |
+| `CVRDistanceConstrain`, `CVRDistanceLod`, `CVRDistanceLodGroup` | Beschränkungen und Detailstufen (LOD), die von der Entfernung abhängen. |
+| `CVRMovementParent` | Legt den Transform fest, auf den sich die Bewegung des Spielers beziehen soll. |
+| `CVRNavController` | KI-Navigation auf dem NavMesh. |
+| `CVRObjectCatalogCategory`, `CVRObjectCatalogEntry`, `CVRObjectLibrary` | Objektkataloge und -bibliotheken für Welten. |
+| `CVRMirror` | Komponente für Spiegel. |
+| `CVRPortalMarker` | Markierung für ein Portalziel. |
+| `CVRSkyboxManipulator` | Steuerung der Skybox zur Laufzeit. |
+| `CVRCameraHelper` | Hilfsfunktionen für das Sichtvolumen einer Kamera. |
+| `CVRBlitter` | Führt Blits mit Render-Texturen aus. |
+| `CVRSharedPhysicsController` | Steuerung der gemeinsam genutzten Physikszene. |
+| `FluidVolume` | Flüssigkeitsbereich, in dem Spieler schwimmen können. |
+| `GravityZone` | Überschreibt die Schwerkraft innerhalb der Zone. |
+| `GameInstanceController` | Controller für eine einzelne Spielinstanz. |
+| `ScoreBoardController`, `ScoreBoardDisplayElementsTeam` | Benutzeroberfläche der Spielstandsanzeige. |
+| `ControlPoint` | Spielziel in Form eines Eroberungspunkts. |
 
-:::note[Coming in public-nightly]
-Seit Build 27075534 (2026-12-02) stellt der Wrapper `CVRFaceTracking` die folgenden Member bereit. Wie bei den vorhandenen Eigenschaften des Wrappers können Avatar-, Prop- und Weltskripte sie unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Die beiden Eigenschaften mit dem Präfix `PauseBuiltIn` kannst du nur auf Komponenten in deinen eigenen Inhalten setzen (Geltungsbereich `SELF`). Die statische Hilfsfunktion erreichst du über `CCK.CVRFaceTracking`. Was die Member steuern, steht unter [CVR Face Tracking](/cck/components/cvr-face-tracking).
+### Haptik und Face-Tracking [#haptics--face-tracking]
 
-| Member | Beschreibung |
+| Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `PauseBuiltInBlinking : bool` | Lese- und Schreibzugriff. Gibt an, ob die Komponente das eingebaute Blinzeln pausieren darf, wenn sie einen Ausdruck für ein geschlossenes Auge zuordnet. |
-| `PauseBuiltInGaze : bool` | Lese- und Schreibzugriff. Gibt an, ob die Komponente die eingebaute Augenbewegung pausieren darf, wenn sie einen Ausdruck für die Blickrichtung zuordnet. |
-| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statische Methode. Gibt true zurück, wenn mindestens eine aktive Komponente in der Liste bei eingeschaltetem Gesichtstracking im letzten lokalen Update Augen- oder Mundausdrücke verarbeitet hat. Die Augenverarbeitung setzt voraus, dass `FaceMesh` gesetzt ist, der Modus Unified Expressions aktiv ist und Augentrackingdaten vorliegen. Für die Mundverarbeitung müssen Mundtrackingdaten vorliegen. Sie kann in beiden Modi laufen. `eyes` und `mouth` geben an, welcher Teil verarbeitet wurde. Avatar-Kopien auf anderen Clients zählen dabei nie. |
+| `CVRHapticZone`, `CVRHapticAreaChest` | Komponenten für Haptikzonen. |
+| `CVRFaceTracking` | Zugriff auf die Parameter des Face-Trackings. |
+| `CVRParticleSound` | Löst bei der Kollision eines Partikels die Tonwiedergabe aus. |
 
-Build 27128313 (2026-12-03) entfernt die übrigen Member, die mit Build 27075534 hinzugekommen sind. Dazu gehören `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sowie die statischen Methoden `AnyBlinkingOverride` und `AnyGazeOverride`. Wenn dein Skript sie im früheren Nightly-Build verwendet, musst du sie daraus entfernen.
+:::note[Vorschau in public-nightly]
+Seit Build 27075534 (2026-12-02) stellt der Wrapper `CVRFaceTracking` die folgenden API-Elemente bereit. Wie bei den bisherigen Eigenschaften können Avatar-, Prop- und Weltskripte die neuen Werte unabhängig vom Besitzer der Komponente lesen. Ereignisskripte haben keinen Lesezugriff. Die beiden Eigenschaften mit dem Präfix `PauseBuiltIn` lassen sich nur an einer Komponente setzen, die zum selben Inhalt wie das Skript gehört (Geltungsbereich `SELF`). Die statische Hilfsfunktion ist über `CCK.CVRFaceTracking` zugänglich. Die Seite [CVR Face Tracking](/cck/components/cvr-face-tracking) beschreibt die Wirkung dieser API-Elemente.
+
+| API-Element | Beschreibung |
+| --- | --- |
+| `PauseBuiltInBlinking : bool` | Lese- und Schreibzugriff. Legt fest, ob die Komponente das eingebaute Blinzeln aussetzen darf, wenn sie einen Gesichtsausdruck für ein geschlossenes Auge zuordnet. |
+| `PauseBuiltInGaze : bool` | Lese- und Schreibzugriff. Legt fest, ob die Komponente die eingebaute Augenbewegung aussetzen darf, wenn sie einen Gesichtsausdruck für eine Blickrichtung zuordnet. |
+| `AnySyncExpressions(components, out eyes, out mouth) : bool` | Statische Methode. Der Rückgabewert ist true, wenn mindestens eine aktive Komponente aus der Liste mit eingeschaltetem Face-Tracking beim letzten lokalen Update Augen- oder Mundausdrücke verarbeitet hat und dabei die jeweiligen Tracking-Daten vorlagen. Die Verarbeitung der Augenausdrücke setzt voraus, dass `FaceMesh` gesetzt und Unified Expressions aktiv ist. Die Mundausdrücke lassen sich in beiden Modi verarbeiten. `eyes` und `mouth` geben an, welche Verarbeitung stattgefunden hat. Kopien auf anderen Clients bleiben unberücksichtigt. |
+
+Mit Build 27128313 (2026-12-03) entfallen die übrigen API-Elemente aus Build 27075534. Betroffen sind `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` sowie die statischen Methoden `AnyBlinkingOverride` und `AnyGazeOverride`. In Skripten für den älteren Nightly-Build müssen die Zugriffe auf diese API-Elemente entfernt werden.
 :::
 
-### Kampf und Schaden
+### Kampf und Schadensverarbeitung [#combat--damage]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `CombatSystem` | Kampfregeln (`RespawnBehavior`). |
-| `Damage`, `DamageHit` | Schadensereignisse. |
-| `Health`, `ObjectHealth` | Komponenten für Lebenspunkte. |
-| `GunController` | Steuert eine Schusswaffe. |
-| `ForceApplicator` | Quelle für Schub und Rückstoß. |
-| `PhysicsInfluencer` | Beeinflusst die Physik einzelner Objekte. |
+| `CombatSystem` | Regelsatz des Kampfsystems (`RespawnBehavior`). |
+| `Damage`, `DamageHit` | Typen für Schadensereignisse. |
+| `Health`, `ObjectHealth` | Komponenten zur Verwaltung von Lebenspunkten. |
+| `GunController` | Steuerung einer Schusswaffe. |
+| `ForceApplicator` | Erzeugt Schub oder Rückstoß. |
+| `PhysicsInfluencer` | Physikeinwirkung auf einzelne Objekte. |
 
-### Video
-
-| Bereitgestellter Typ | Kurzbeschreibung |
-| --- | --- |
-| `CVRVideoPlayer` | Videoplayer mit `Play`, `Pause`, `Next`, `Previous`, `SetVideo`, `SetTime`, `IsPlaying`, `CurrentPlaylist` und `CurrentPlaylistVideo` (`PlayerState`). |
-| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Wiedergabe von Playlists. |
-
-### Shader
+### Videowiedergabe [#video]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `PlayerMaterialParser` | Liest die Werte globaler Shader-Eigenschaften für einzelne Spieler ein. |
+| `CVRVideoPlayer` | Videoplayer mit den Methoden `Play`, `Pause`, `Next`, `Previous`, `SetVideo` und `SetTime` sowie `IsPlaying`, `CurrentPlaylist` und `CurrentPlaylistVideo` (`PlayerState`). |
+| `CVRVideoPlayerPlaylist`, `CVRVideoPlayerPlaylistEntity` | Typen für die Wiedergabe von Playlists. |
 
-### Anbindung von Lua-Skripten
+### Shader [#shaders]
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `CVRBaseLuaBehaviour` | Basisklasse aller Lua-Behaviours in CVR. Siehe [Lua Behaviour](./lua-behaviour). |
-| `CVRLuaClientBehaviour` | Führt Lua-Skripte auf Props und Avataren im Client aus. |
-| `CVRBaseLuaBehaviour.BoundObject` | Struct für eine Zeile in `BoundObjects` mit Name und Referenz. |
-| `CVRAssetInfo` | `AssetType`, GUID und Upload-Informationen am Wurzelobjekt des Assets. |
+| `PlayerMaterialParser` | Liest pro Spieler die Werte globaler Shader-Eigenschaften ein. |
 
-### Enums des CCK-Moduls (Zugriff ohne Wrapperinstanz)
+### Lua-Anbindung [#scripting-bridge]
 
-`CVR_CCKLuaModule` registriert die Enums mit `UserData.CreateStatic`. So kannst du `CCK.PropPrivacy.Private` direkt verwenden. Registriert sind `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType`, `Type` (`CVRMaterialDriverTask.Type`).
+| Bereitgestellter Typ | Kurzbeschreibung |
+| --- | --- |
+| `CVRBaseLuaBehaviour` | Gemeinsame Basisklasse der Lua-Behaviours in CVR (siehe [Lua Behaviour](./lua-behaviour)). |
+| `CVRLuaClientBehaviour` | Lua-Behaviour für die clientseitige Skriptausführung auf Props und Avataren. |
+| `CVRBaseLuaBehaviour.BoundObject` | Struct für einen einzelnen Eintrag in `BoundObjects` mit Name und Referenz. |
+| `CVRAssetInfo` | Daten am Wurzelobjekt des Assets mit `AssetType`, GUID und Angaben zum Upload. |
 
-### Konstruktoren des CCK-Moduls
+### Statische Enums des CCK-Moduls [#cck-module-enums-accessed-without-a-wrapper-instance]
 
-Die meisten CCK-Typen bekommst du aus der Szene. Einige kannst du direkt in Lua erzeugen.
+Da `CVR_CCKLuaModule` die Enums mit `UserData.CreateStatic` registriert, lässt sich etwa `CCK.PropPrivacy.Private` direkt ohne Wrapperinstanz verwenden. Registriert werden `ActionRegister`, `ActionType`, `AnimatorType`, `AssetType`, `AttachmentType`, `AudioDataType`, `BodyMask`, `BoneType`, `CVRAvatarVisemeMode`, `CVRAvatarVoiceParent`, `ExecutionType`, `GripType`, `InteractionFilter`, `InteractionInput`, `InteractionInputModifier`, `PlayerState`, `PropPrivacy`, `ReferenceType`, `RespawnBehavior`, `SpawnableType`, `Tags`, `TaskType`, `TrackerType` und `Type` (`CVRMaterialDriverTask.Type`).
+
+### Konstruktoren des CCK-Moduls [#cck-module-constructors]
+
+Instanzen der meisten CCK-Typen stammen aus der Szene. Für einige Typen lassen sich Instanzen direkt in Lua erzeugen.
 
 ```lua
 CCK.NewCVRDistanceLodGroup()
@@ -166,7 +166,7 @@ CCK.NewCVRSpawnableSubSync()
 CCK.NewCVRSpawnableValue()
 ```
 
-## `RCC` (Realistic Car Controller)
+## `RCC` (Realistic Car Controller) [#rcc-realistic-car-controller]
 
 ```lua
 RCC = require("RCC")
@@ -174,14 +174,14 @@ RCC = require("RCC")
 
 | Bereitgestellter Typ | Kurzbeschreibung |
 | --- | --- |
-| `RCC` | Zentraler Einstiegspunkt. |
-| `RCC_CarControllerV3` | Fahrzeugsteuerung mit Gas, Bremse, Lenkung, Gangwahl, Audioeinstellungen und Radschäden. |
-| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Struct zur Konfiguration der Physik-Teilschritte. |
-| `RCC_CarControllerV3.Gear` | Struct mit dem Übersetzungsverhältnis eines Gangs. |
-| `RCC_Camera`, `RCC_CinematicCamera` | Kamerasysteme für Fahrzeuge. |
-| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Optische Fahrzeugteile. |
-| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | Globaler Zustand und Konfiguration von RCC. |
-| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Komponenten, die du in der Welt platzierst, um Fahrzeugfunktionen bereitzustellen. |
-| `RCC_Inputs` | Struct für Eingaben wie Gas, Bremse, Lenkung, Handbremse und Kupplung. |
+| `RCC` | Zentraler Zugang zur RCC-API. |
+| `RCC_CarControllerV3` | Fahrzeugcontroller für Gas, Bremse, Lenkung, Gangwahl, Audioeinstellungen und Radschäden. |
+| `RCC_CarControllerV3.ConfigureVehicleSubsteps` | Struct mit Einstellungen für die Teilschritte der Physiksimulation. |
+| `RCC_CarControllerV3.Gear` | Struct für das Übersetzungsverhältnis eines einzelnen Gangs. |
+| `RCC_Camera`, `RCC_CinematicCamera` | Kamera-Rigs für Fahrzeuge. |
+| `RCC_Caliper`, `RCC_Exhaust`, `RCC_Light`, `RCC_Mirror` | Teile für das Erscheinungsbild eines Fahrzeugs. |
+| `RCC_Core`, `RCC_Settings`, `RCC_Version`, `RCC_AssetPaths` | Globaler Zustand und zentrale Einstellungen von RCC. |
+| `RCC_FuelStation`, `RCC_RepairStation`, `RCC_Teleporter`, `RCC_Waypoint`, `RCC_SceneManager` | Komponenten, die sich für Fahrzeugfunktionen in der Welt platzieren lassen. |
+| `RCC_Inputs` | Struct für die Eingaben für Gas, Bremse, Lenkung, Handbremse und Kupplung. |
 
-Das Modul stellt die Enums `AudioType`, `IndicatorsOn`, `WheelDamage` und `WheelType` bereit. Sie sind alle in `RCC_CarControllerV3` definiert.
+Die Enums des Moduls (`AudioType`, `IndicatorsOn`, `WheelDamage` und `WheelType`) sind sämtlich in `RCC_CarControllerV3` definiert.

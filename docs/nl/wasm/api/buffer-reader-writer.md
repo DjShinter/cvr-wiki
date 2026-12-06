@@ -1,16 +1,16 @@
 ---
 title: BufferReader en BufferWriter
-description: "Met WasmScripting.BufferWriter en BufferReader zet je waarden om in bytes en lees je ze terug, bijvoorbeeld voor netwerkberichten of gegevens die je in een bestand opslaat."
+description: "WasmScripting.BufferWriter zet waarden om in bytes voor netwerkberichten en binaire bestandsgegevens, waarna BufferReader ze weer kan uitlezen."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Om een netwerkbericht te versturen of een opslagbestand te schrijven, heb je je gegevens als bytes nodig. `WasmScripting.BufferWriter` zet unmanaged waarden, arrays en tekenreeksen in een bytebuffer die uit een pool komt en kan meegroeien. `WasmScripting.BufferReader` is een `ref struct` die ze in dezelfde volgorde terugleest. Beide draaien volledig binnen je module, zonder hostfuncties aan te roepen. `Networking.SendMessage` heeft een overload waaraan je rechtstreeks een `BufferWriter` kunt doorgeven. Het oude gecombineerde type `BufferReaderWriter` bestaat niet meer.
+Voor netwerkberichten en opslagbestanden moeten gegevens eerst worden omgezet in bytes. `WasmScripting.BufferWriter` schrijft unmanaged waarden, arrays en tekenreeksen naar een bytebuffer die uit een pool komt en zo nodig groeit. `WasmScripting.BufferReader` is een `ref struct` die de waarden in dezelfde volgorde weer uitleest. Beide typen werken volledig binnen de WASM-module, zonder hostaanroepen. Een van de overloads van `Networking.SendMessage` accepteert rechtstreeks een `BufferWriter`. Het vroegere type `BufferReaderWriter`, dat lezen en schrijven combineerde, is vervallen.
 
-## Publieke leden
+## Publieke API [#shape]
 
-Dit zijn de publieke leden van `WasmScripting.BufferWriter` en `WasmScripting.BufferReader`.
+De onderstaande declaraties tonen de publieke API van `WasmScripting.BufferWriter` en `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,27 +53,27 @@ public ref struct BufferReader
 }
 ```
 
-Geef de bytes door via `writer.Span`. Met `writer.Buffer` krijg je de hele array en met `writer.Length` de capaciteit daarvan. De array in `Buffer` komt uit een pool en is meestal langer dan de gegevens die je hebt geschreven.
+Geef alleen de geschreven bytes door via `writer.Span`. `writer.Buffer` verwijst naar de volledige array en `writer.Length` geeft de capaciteit daarvan aan. De array achter `Buffer` komt uit een pool en is doorgaans groter dan het geschreven deel.
 
-## Byte-indeling
+## Byte-indeling [#wire-format]
 
-De reader en writer gebruiken de indelingen hieronder. Lees de waarden aan de ontvangende kant terug met precies dezelfde typen en in dezelfde volgorde.
+De reader hanteert dezelfde byte-indeling als de writer. Daarom moeten de typen en hun volgorde bij het schrijven en lezen exact overeenkomen.
 
-| Geschreven waarde | Bytes |
+| Waardetype | Indeling in bytes |
 | --- | --- |
-| `T` (unmanaged) | `sizeof(T)` ruwe bytes in de bytevolgorde van de host (little-endian in WASM) |
-| `T?` | Een `bool` die aangeeft of er een waarde is, gevolgd door `T` als die aanwezig is |
-| `ReadOnlySpan<T>` | Het aantal bytes als `int`, gevolgd door de ruwe bytes |
-| `T[]?` | Een `bool` die aangeeft of er een waarde is, gevolgd door de indeling van een span als die aanwezig is |
-| `string?` | Een `bool` die aangeeft of er een waarde is, het aantal bytes als `int` en de gecodeerde bytes (standaard UTF-8) |
-| `string[]?` | Een `bool` die aangeeft of er een waarde is, het aantal elementen als `int` en daarna elke tekenreeks |
-| `WriteRaw` | Alleen de bytes, zonder voorvoegsel |
+| `T` (unmanaged) | `sizeof(T)` bytes zonder omzetting, in de bytevolgorde van de host (little-endian in WASM) |
+| `T?` | Een `bool` die aangeeft of er een waarde is. Zo ja, dan volgt `T` |
+| `ReadOnlySpan<T>` | Eerst het aantal bytes als `int`, daarna de ruwe bytes |
+| `T[]?` | Een `bool` die aangeeft of er een array is. Zo ja, dan volgen de gegevens in de indeling van een span |
+| `string?` | Een `bool` die aangeeft of er een tekenreeks is. Zo ja, dan volgen het aantal bytes als `int` en de gecodeerde bytes (standaard UTF-8) |
+| `string[]?` | Een `bool` die aangeeft of er een array is. Zo ja, dan volgen het aantal elementen als `int` en de afzonderlijke tekenreeksen |
+| `WriteRaw` | Ruwe bytes zonder voorvoegsel |
 
-Bij een array geeft een vlag aan of er een waarde is. Bij een span ontbreekt die vlag. Schrijf je een `ReadOnlySpan<T>`, lees die dan ook terug als `ReadOnlySpan<T>`. Een `T[]` gebruikt een andere byte-indeling.
+De twee indelingen zijn niet uitwisselbaar, omdat alleen een array een vlag bevat die aangeeft of er een waarde is. Lees gegevens die als `ReadOnlySpan<T>` zijn geschreven ook weer uit als `ReadOnlySpan<T>`, want `T[]` verwacht die vlag.
 
-Als je voorbij het einde leest, krijg je een `IndexOutOfRangeException` met de positie en het aantal resterende bytes.
+Als een leesbewerking voorbij het einde van de gegevens komt, volgt een `IndexOutOfRangeException` met de leespositie en het aantal resterende bytes.
 
-## Schrijven en versturen
+## Schrijf- en verzendvoorbeeld [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` geeft `writer.Span` door. De host kopieert de bytes tijdens de aanroep uit het gastgeheugen, dus je kunt de writer meteen daarna vrijgeven. `Dispose` geeft de array terug aan `ArrayPool<byte>.Shared`. Vanaf dat moment mag je de writer niet meer gebruiken.
+`SendMessage(BufferWriter, ...)` geeft `writer.Span` door aan de host, die de bytes tijdens de aanroep uit het gastgeheugen kopieert. De writer kan dus direct na de aanroep worden vrijgegeven. Gebruik de writer na `Dispose` niet meer, omdat de array dan is teruggegeven aan `ArrayPool<byte>.Shared`.
 
-## Lezen
+## Leesvoorbeeld [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Omdat `BufferReader` een `ref struct` is, kun je die niet in een veld opslaan, boxen of over een `await` of `yield` heen gebruiken. Maak de reader aan in de handler en lees daar alle gegevens die je nodig hebt. Kopieer de gelezen waarden naar gewone velden als je ze later nog nodig hebt.
+Omdat `BufferReader` een `ref struct` is, kan een script de reader niet in een veld bewaren, boxen of over een `await` of `yield` heen gebruiken. Maak de reader aan in de afhandelingsfunctie, rond het lezen daar af en kopieer waarden die later nodig zijn naar gewone velden.
 
-## Groei en capaciteit
+## Groei en capaciteit [#growth-and-capacity]
 
-De writer leent eerst `initialSize` bytes uit de pool. Als een schrijfbewerking het einde van de buffer zou bereiken, leent de writer een array die twee keer zo groot is als nodig, kopieert de bestaande gegevens en geeft de oude array terug. Stel `initialSize` in op de grootte van een doorsnee bericht om die kopieerbewerkingen te voorkomen.
+De writer vraagt bij het aanmaken een buffer van `initialSize` bytes op uit de pool. Zodra een schrijfbewerking het einde van de buffer zou bereiken, haalt de writer een array met tweemaal de benodigde capaciteit uit de pool, zet de bestaande gegevens over en geeft de oude array terug. Stem `initialSize` af op de gebruikelijke berichtgrootte om dit kopiëren te voorkomen.
 
-Houd netwerkberichten klein. De host laat berichten van meer dan 8113 bytes vallen en beperkt de wachtrij per VM tot 262144 bytes. Zie [Netwerkcommunicatie](../networking.md).
+Houd netwerkberichten klein, want de host laat afzonderlijke berichten van meer dan 8113 bytes vallen en hanteert een wachtrijlimiet van 262144 bytes per VM. Zie [Netwerkcommunicatie](../networking.md).
 
-## Bestandsopslag
+## Bestandsopslag [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` neemt dezelfde span aan. Je kunt de writer dus ook gebruiken voor opslagbestanden.
+Omdat `FileStorage.WriteFile(string, Span<byte>)` dezelfde span accepteert, is de writer ook geschikt voor opslagbestanden.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Zie [Bestandsopslag](../file-storage.md) voor toegangsrechten en quota.
+De geldende toegangsrechten en quota staan bij [Bestandsopslag](../file-storage.md).
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [Netwerkcommunicatie](../networking.md) en [Bestandsopslag](../file-storage.md). [Serialisatie](../serialization.md) gaat over het afzonderlijke systeem voor serialisatie van Inspector-velden.
+Aanvullende informatie staat bij [Netwerkcommunicatie](../networking.md) en [Bestandsopslag](../file-storage.md). Onder [Serialisatie](../serialization.md) staat hoe het afzonderlijke systeem voor de serialisatie van velden in de Inspector werkt.

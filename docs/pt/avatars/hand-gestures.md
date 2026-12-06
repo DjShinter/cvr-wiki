@@ -1,33 +1,33 @@
 ---
 title: "Gestos das mãos"
-description: "Os valores que o jogo escreve em GestureLeft e GestureRight, como cada tipo de controle de VR os gera e como os avatares bloqueados os usam."
+description: "Valores de GestureLeft e GestureRight por tipo de controle de VR e correspondência entre gestos e blendshapes em avatares bloqueados."
 tags: [avatars, animator, gestures, input]
 source: "ABI_RC.Systems.InputManagement.XR.CVRXRModule (Assembly-CSharp.dll)"
 sourceHash: "da6f53ec3c80"
 ---
 
-O jogo escreve o gesto de cada mão em `GestureLeft` e `GestureRight` como um float de `-1` a `6`. O valor `-1` indica mão aberta, `0` é neutro, de `0` a `1` representa o fechamento gradual do punho, e de `2` a `6` correspondem a polegar para cima, pistola, apontar, vitória e gesto do rock. Os botões e as formas de dobrar os dedos que produzem esses gestos variam conforme o tipo de controle.
+O jogo registra o gesto de cada mão em `GestureLeft` e `GestureRight` com um valor de ponto flutuante entre `-1` e `6`. O valor `-1` indica a mão aberta, `0` corresponde à posição neutra e o intervalo de `0` a `1` representa o fechamento gradual do punho. Os valores de `2` a `6` representam, nessa ordem, polegar para cima, gesto de pistola, dedo indicador apontado, sinal de vitória e gesto do rock. Os botões e o grau de flexão dos dedos que produzem cada valor dependem do tipo de controle, conforme detalhado nas seções a seguir.
 
-## Valores dos gestos
+## Valores dos gestos [#gesture-values]
 
-O CCK dá nome a esses valores em `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
+No CCK, os nomes dos gestos correspondentes a esses valores estão em `ABI.CCK.Scripts.CVRCommon.GestureIndex`.
 
 | Valor | Gesto |
 | --- | --- |
 | `-1` | Mão aberta |
-| `0` | Neutro |
-| `0` a `1` | Fechamento gradual do punho (`1` é o punho totalmente fechado) |
+| `0` | Posição neutra |
+| `0` a `1` | Fechamento gradual do punho, totalmente fechado em `1` |
 | `2` | Polegar para cima |
-| `3` | Pistola |
-| `4` | Apontar com o indicador |
-| `5` | Vitória (sinal de paz) |
+| `3` | Gesto de pistola |
+| `4` | Dedo indicador apontado |
+| `5` | Sinal de vitória (sinal de paz) |
 | `6` | Gesto do rock |
 
-`GestureLeftIdx` e `GestureRightIdx` guardam os mesmos valores arredondados para inteiros (veja [Parâmetros do Animator](/avatars/animator-parameters/)). No Lua, você pode lê-los em `Player.Core` (veja [PlayerAPI](/lua/api/player-api#gesture-values)).
+`GestureLeftIdx` e `GestureRightIdx` armazenam os valores de gesto arredondados para o inteiro mais próximo, conforme descrito em [Parâmetros do Animator](/avatars/animator-parameters/). Em Lua, esses valores ficam disponíveis em `Player.Core`, na [PlayerAPI](/lua/api/player-api#gesture-values).
 
-## Comportamento por dispositivo
+## Detecção de gestos por dispositivo [#per-device-behaviour]
 
-`CVRXRModule.Update_Gestures()` escolhe um de três esquemas conforme o tipo de controle.
+`CVRXRModule.Update_Gestures()` seleciona um dos três esquemas de detecção de acordo com o tipo de controle.
 
 ```csharp
 case eXRControllerType.Index:
@@ -43,25 +43,25 @@ default:
     break;
 ```
 
-### Padrão (controles do tipo Touch)
+### Esquema padrão (controles do tipo Touch) [#default-touch-style-controllers]
 
-O esquema padrão atende a controles que não se encaixam nas categorias Index, rastreamento de mãos, Vive ou Mixed Reality. O jogo verifica se o polegar está em contato com uma superfície (qualquer um entre `Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`), se o gatilho está ativo (`TriggerTouch` ou `Trigger > 0`) e se o botão de empunhadura está ativo (`GripTouch` ou `Grip > 0`).
+O esquema padrão vale para dispositivos fora das categorias Index, rastreamento de mãos, Vive e Mixed Reality. Para identificar o gesto, o jogo verifica se algum dos sensores de toque do polegar está ativo (`Primary2DAxisTouch`, `PrimaryTouch`, `SecondaryTouch`) e se há toque ou pressão no gatilho (`TriggerTouch` ou `Trigger > 0`) e no botão de empunhadura (`GripTouch` ou `Grip > 0`).
 
 | Toque do polegar | Gatilho | Empunhadura | Gesto |
 | --- | --- | --- | --- |
 | não | não | não | `-1` mão aberta |
-| sim | sim | sim | fechamento gradual do punho, conforme o valor da empunhadura |
+| sim | sim | sim | fechamento gradual do punho, determinado pelo valor da empunhadura |
 | não | sim | `> 0.5` | `2` polegar para cima |
-| não | não | `> 0.5` | `3` pistola |
-| sim | não | `> 0.5` | `4` apontar com o indicador |
-| sim | não | não | `5` vitória |
+| não | não | `> 0.5` | `3` gesto de pistola |
+| sim | não | `> 0.5` | `4` dedo indicador apontado |
+| sim | não | não | `5` sinal de vitória |
 | sim | `> 0.5` | não | `6` gesto do rock |
 
-Qualquer outra combinação dá `0`. Para fechar o punho gradualmente, as três entradas precisam estar ativas, e o grau de fechamento acompanha o eixo da empunhadura.
+Nas demais combinações, o resultado é `0`. O fechamento gradual do punho exige que as três entradas estejam ativas, e o grau de fechamento acompanha o eixo da empunhadura, independentemente do valor do gatilho depois de acionado.
 
-### Vive e Windows Mixed Reality
+### Vive e Windows Mixed Reality [#vive-and-windows-mixed-reality]
 
-O jogo lê a posição no trackpad (`Primary2DAxis` ou o valor que a substitui enquanto você mantém um emote pressionado) como um ângulo. O gesto depende do setor em que está seu polegar. Dentro da zona morta `VrViveGestureDeadZone`, o gatilho controla o fechamento gradual do punho. Apertar a empunhadura além de `0.5` sem clicar no trackpad dá `-1`.
+O jogo interpreta a posição no trackpad como um ângulo e escolhe o gesto conforme o setor em que o polegar está. A posição vem de `Primary2DAxis` ou do valor que o substitui enquanto o comando de emote é mantido pressionado. Dentro da zona morta `VrViveGestureDeadZone`, o gatilho controla o fechamento gradual do punho. Se a empunhadura passar de `0.5` sem um clique no trackpad, o valor do gesto será `-1`.
 
 | Setor do trackpad | Mão esquerda | Mão direita |
 | --- | --- | --- |
@@ -73,33 +73,33 @@ O jogo lê a posição no trackpad (`Primary2DAxis` ou o valor que a substitui e
 | dentro da zona morta, sem clique | valor do gatilho | valor do gatilho |
 | empunhadura `> 0.5`, sem clique | `-1` | `-1` |
 
-### Index e rastreamento de mãos em XR
+### Index e rastreamento de mãos em XR [#index-and-xr-hand-tracking]
 
-`Update_Gestures_Index` compara o grau de flexão normalizado dos cinco dedos com dois limiares. A flexão conta como baixa abaixo de `VrIndexLowerBound` e como alta a partir de `VrIndexUpperBound`.
+`Update_Gestures_Index` compara o grau de flexão normalizado de cada um dos cinco dedos com dois limiares. Valores abaixo de `VrIndexLowerBound` indicam flexão baixa, e valores iguais ou superiores a `VrIndexUpperBound` indicam flexão alta.
 
 | Polegar | Indicador | Médio | Anelar | Mindinho | Gesto |
 | --- | --- | --- | --- | --- | --- |
 | baixa | baixa | baixa | baixa | baixa | `-1` mão aberta |
-| qualquer dedo com flexão alta | | | | | valor do gatilho (fechamento gradual do punho), salvo se uma das linhas abaixo se aplicar |
+| qualquer dedo com flexão alta | | | | | valor do gatilho (fechamento gradual do punho), exceto nas combinações das linhas seguintes |
 | baixa | alta | alta | alta | alta | `2` polegar para cima |
-| baixa | baixa | alta | alta | alta | `3` pistola |
-| alta | baixa | alta | alta | alta | `4` apontar com o indicador |
-| alta | baixa | baixa | alta | alta | `5` vitória |
+| baixa | baixa | alta | alta | alta | `3` gesto de pistola |
+| alta | baixa | alta | alta | alta | `4` dedo indicador apontado |
+| alta | baixa | baixa | alta | alta | `5` sinal de vitória |
 | alta | alta | baixa | alta | alta | `6` |
 | alta | abaixo do limiar superior | no limiar inferior ou acima dele | alta | abaixo do limiar superior | `6` gesto do rock |
 
-O jogo guarda o resultado em `GestureRaw`. Nos controles Index, o gesto segue esse valor quando a opção de rastreamento esquelético está ativa ou quando a inferência de gestos pelo rastreamento dos dedos está habilitada. Com o rastreamento de mãos em XR, o gesto segue `GestureRaw` enquanto a opção de rastreamento esquelético está ativa e a mão não interage com um botão.
+O jogo armazena o resultado em `GestureRaw`. Nos controles Index, o jogo usa esse valor como gesto se a opção de rastreamento esquelético estiver ativa ou se a detecção de gestos a partir do rastreamento dos dedos estiver habilitada. No rastreamento de mãos em XR, o jogo usa `GestureRaw` enquanto a opção de rastreamento esquelético está ativa e a mão não está interagindo com um botão.
 
-## Avatares bloqueados
+## Avatares bloqueados [#blocked-avatars]
 
-Quando um avatar é bloqueado, `CVRBlockedAvatarController` exibe uma malha de mão com sete blendshapes e a controla com `GestureLeft` e `GestureRight`. Cada valor de gesto é convertido em um índice de blendshape conforme a tabela.
+Quando um avatar está bloqueado, `CVRBlockedAvatarController` exibe uma malha de mão com sete blendshapes. Para animá-la, o componente converte os valores de `GestureLeft` e `GestureRight` nos índices de blendshape indicados na tabela.
 
-| Gesto | Índice da blendshape |
+| Gesto | Índice do blendshape |
 | --- | --- |
 | `-1` mão aberta | `0` |
-| `4` apontar com o indicador | `1` |
-| `3` pistola | `2` |
-| `5` vitória | `3` |
-| qualquer outro valor diferente de zero (por exemplo, o fechamento gradual do punho) | `4` |
+| `4` dedo indicador apontado | `1` |
+| `3` gesto de pistola | `2` |
+| `5` sinal de vitória | `3` |
+| outro valor diferente de zero, como o fechamento gradual do punho | `4` |
 | `2` polegar para cima | `5` |
 | `6` gesto do rock | `6` |

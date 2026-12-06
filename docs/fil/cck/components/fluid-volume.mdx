@@ -1,53 +1,53 @@
 ---
 title: "Fluid Volume"
-description: "Nagtatakda ng box o sphere na puno ng fluid na may density at opsyonal na agos. Gamitin ito para lumutang ang mga object na may Physics Influencer at makalangoy ang mga manlalaro."
+description: "Nagtatakda ng box o sphere na puno ng fluid na may density at opsyonal na agos, upang lumutang ang mga object na may Physics Influencer at makalangoy ang mga manlalaro."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.FluidVolume (Assembly-CSharp.dll)"
 sourceHash: "72edf24a98e4"
 ---
 
-Pinupuno ng Fluid Volume ang isang box o sphere ng tubig o ibang fluid na puwede mong bigyan ng density. Lumulutang dito ang mga Rigidbody na may [Physics Influencer](physics-influencer) at tinatangay sila ng agos. Lumalangoy naman ang mga manlalarong pumapasok dito.
+Sa Fluid Volume, puwedeng punuin ang isang box o sphere ng tubig o ibang fluid na may itinakdang density. Lumulutang dito at natatangay ng agos ang mga Rigidbody na may [Physics Influencer](physics-influencer), samantalang lumalangoy ang mga manlalarong pumapasok sa volume.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Pinapayagan sa mga prop at world" variant="success" />
 
-Kung gagamit ka nito sa prop, tandaan na puwedeng alisin ng mga manlalaro ang mga Fluid Volume gamit ang content filter nila para sa mga prop.
+Kapag nasa prop ang mga Fluid Volume, maaaring alisin ng mga manlalaro ang mga ito gamit ang content filter para sa mga prop.
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
 | `volumeType` | `VolumeType` | `Box` | `Box` (1) o `Sphere` (2). |
-| `extend` | `Vector2` | `(10, 10)` | Para lang sa box. Lapad sa lokal na X at haba sa lokal na Z. |
-| `depth` | `float` | `5` | Taas sa lokal na Y para sa box at radius para sa sphere. |
-| `placeFromCenter` | `bool` | `false` | Para lang sa box. Kapag `false`, nasa posisyon ng GameObject ang itaas na face, kaya pababa ang sakop ng fluid. Kapag `true`, nasa posisyong iyon ang gitna ng box. |
-| `density` | `float` | `1` | Density ng fluid sa kg/L (`1` para sa tubig). Minumultiply sa 1000 para sa buoyancy. |
-| `streamType` | `StreamType` | `Directional` | Sa `Directional` (1), iisa ang direksyon sa buong volume. Sa `Outwards` (2), papalayo ang agos mula sa posisyon ng GameObject. |
-| `streamAngle` | `float` | `0` | Para lang sa Directional. Anggulo sa degrees paikot sa lokal na Y. Ang `0` ay lokal na +Z. |
-| `streamStrength` | `float` | `0` | Puwersa ng agos. Para sa mga Physics Influencer, mina-multiply ito sa volume ng bahaging nakalubog. Bumabaling sa kabilang direksyon ang agos kapag negatibo ang value. |
-| `splashParticleSystem` | `ParticleSystem` | wala | Naglalabas ng isang particle sa posisyon ng object kapag pumasok ito. Itinatakda ang `startSize` batay sa bounds ng object. |
+| `extend` | `Vector2` | `(10, 10)` | Para lamang sa box. Lapad sa lokal na X axis at haba sa lokal na Z axis. |
+| `depth` | `float` | `5` | Taas sa lokal na Y axis ng box, o radius ng sphere. |
+| `placeFromCenter` | `bool` | `false` | Para lamang sa box. Sa `false`, nasa posisyon ng GameObject ang itaas na face, kaya pababa ang sakop ng fluid mula roon. Sa `true`, nasa posisyon ng GameObject ang gitna ng box. |
+| `density` | `float` | `1` | Density ng fluid sa kg/L (`1` para sa tubig), na mina-multiply sa 1000 sa pagkalkula ng buoyancy. |
+| `streamType` | `StreamType` | `Directional` | Sa `Directional` (1), iisa ang direksiyon ng agos sa buong volume. Sa `Outwards` (2), umaagos ito palayo sa posisyon ng GameObject. |
+| `streamAngle` | `float` | `0` | Para lamang sa Directional na agos. Anggulo sa digri ng pag-ikot sa lokal na Y axis, kung saan ang `0` ay nakaturo sa lokal na +Z. |
+| `streamStrength` | `float` | `0` | Puwersa ng agos. Para sa Physics Influencer, mina-multiply ang puwersa sa volume ng bahaging nakalubog. Binabaligtad ng negatibong value ang direksiyon ng agos. |
+| `splashParticleSystem` | `ParticleSystem` | wala | Naglalabas ng isang particle sa mismong posisyon ng object sa pagpasok nito sa volume, at itinatakda ang `startSize` batay sa bounds ng object. |
 
-## Paano ito gumagana
+## Pag-andar ng component [#behaviour]
 
-Awtomatikong ginagawa ang collider para sa volume. Sa `Start`, gumagawa ang volume ng child GameObject na `FluidTrigger` sa layer 4 (Water) at nilalagyan ito ng trigger collider. Para sa box, gumagawa ito ng `BoxCollider` na may sukat na `(extend.x, depth, extend.y)`. Nakasentro ito o ibinababa nang kalahati ng lalim depende sa `placeFromCenter`. Para sa sphere, gumagawa ito ng `SphereCollider` na may radius na `depth`. Ginagamit sa child ang pinakamalaking value sa mga scale axis ng parent para manatiling bilog ang sphere.
+Awtomatikong ginagawa ng volume ang collider, kaya hindi kailangang magdagdag nito. Sa `Start`, gumagawa ang volume ng child na GameObject na may pangalang `FluidTrigger` sa layer 4 (Water) at nilalagyan ito ng trigger collider. Kung box ang hugis, ang sukat ng `BoxCollider` ay `(extend.x, depth, extend.y)`. Nakasentro ang collider o ibinababa ito nang kalahati ng lalim, depende sa `placeFromCenter`. Kung sphere ang hugis, `SphereCollider` na may radius na `depth` ang ginagamit. Upang manatiling bilog ang sphere, ginagamit sa child ang pinakamalaking value sa mga scale axis ng parent.
 
-Ang awtomatikong ginawang collider lang ang kinikilalang trigger ng volume (`IsMainTrigger`). Hindi kasama ang ibang collider sa GameObject. Walang epekto ang volume sa mga object na ang layer o mga collider ay nakatakdang balewalain ang mga collision dito.
+Ang awtomatikong ginawang collider lamang ang kinikilalang trigger ng volume (`IsMainTrigger`). Binabalewala ang iba pang collider sa GameObject. Wala ring epekto ang volume sa mga object na may layer o mga collider na nakatakdang balewalain ang mga collision sa volume.
 
-Sinusuri ng `IsInside(point)` kung nasa loob ng hugis ang isang punto. Kung box ang hugis at naka-off ang `placeFromCenter`, pasok ang anumang puntong nasa ibaba ng itaas na face at nasa loob ng X at Z bounds, gaano man ito kalalim. Para sa directional na agos, ibinabalik ng `GetStreamForce(position)` ang direksyon ng agos na minultiply sa `streamStrength`. Para sa agos na palabas, ibinabalik nito ang normalized na offset mula sa posisyon ng volume na minultiply sa `streamStrength`.
+Sinusuri ng `IsInside(point)` kung nasa loob ng hugis ang isang punto. Kung box ang hugis at naka-off ang `placeFromCenter`, itinuturing na nasa loob ang anumang puntong mas mababa sa itaas na face basta pasok ito sa bounds sa X at Z, gaano man ito kababa. Para sa directional na agos, ibinabalik ng `GetStreamForce(position)` ang direksiyon ng agos na minultiply sa `streamStrength`. Para sa agos na papalayo, ang ibinabalik nito ay ang normalized na offset mula sa posisyon ng volume na minultiply sa `streamStrength`.
 
-Kapag dini-disable mo ang volume, itinuturing na lumabas dito ang manlalaro. Kung gusto mong gumana lang sa ilalim ng tubig ang isang thruster o propeller, puwede mong limitahan ang [Force Applicator](force-applicator) sa loob ng Fluid Volume.
+Kapag na-disable ang volume, itinuturing na nakalabas na rito ang manlalaro. Para sa thruster o propeller na dapat gumana sa ilalim lamang ng tubig, maaaring limitahan ang [Force Applicator](force-applicator) sa loob ng Fluid Volume.
 
-## Mga shader property
+## Mga shader property [#shader-properties]
 
-Kung may Renderer ang GameObject, isinusulat ng laro rito ang mga property na ito kada frame gamit ang `MaterialPropertyBlock`. Sa ganitong paraan, puwedeng sumabay sa agos ang animation ng water shader.
+Kung may Renderer ang GameObject, isinusulat ng laro sa Renderer ang mga property na nakalista rito sa bawat frame gamit ang `MaterialPropertyBlock`, upang makasabay sa agos ang animation ng water shader.
 
-| Property | Type | Value |
+| Property | Uri | Value |
 | --- | --- | --- |
-| `_StreamDirection` | `Vector` | Direksyon ng agos sa world space (para sa directional na agos). |
+| `_StreamDirection` | `Vector` | Direksiyon ng agos sa world space, para sa directional na agos. |
 | `_StreamStrength` | `Float` | `streamStrength`. |
-| `_StreamTime` | `Float` | Iniipon ang `streamStrength * deltaTime` para sa mga nag-i-scroll na texture. |
+| `_StreamTime` | `Float` | Naiipong `streamStrength * deltaTime` para sa pag-scroll ng mga texture. |
 
-Habang iginuguhit ang gizmo sa editor, isinusulat din ang parehong mga value sa shared material ng Renderer. Mapi-preview mo ang agos kahit wala ka sa play mode. Makikita sa gizmo ang bahagyang transparent na box o sphere para sa volume at isang arrow na nakaturo sa direksyon ng agos kapag hindi zero ang `streamStrength`.
+Sa pagguhit ng gizmo sa editor, isinusulat din ang parehong mga value sa shared material ng Renderer, kaya nakikita ang preview ng agos kahit hindi pumasok sa Play Mode. Ipinapakita ng gizmo ang volume bilang bahagyang transparent na box o sphere, kasama ang isang palasong nakaturo sa direksiyon ng agos kung hindi zero ang `streamStrength`.
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Para baguhin ang gravity sa loob ng isang lugar, tingnan ang [Gravity Zone](gravity-zone). Ang code ay `ABI.CCK.Components.FluidVolume` sa `Assembly-CSharp.dll`.
+Para naman sa pagbabago ng gravity sa loob ng isang lugar, tingnan ang [Gravity Zone](gravity-zone). Ang `ABI.CCK.Components.FluidVolume` ay nasa `Assembly-CSharp.dll`.

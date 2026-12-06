@@ -1,16 +1,16 @@
 ---
 title: "CVR Leg"
-description: "Final IK で歩行を制御する脚です。レイキャストで足の置き場を決め、足を地面に合わせ、連動する Rigidbody を支えます。"
+description: "Final IK で脚の動きを生成し、レイキャストで接地点を求めて足の向きを地面に合わせ、連動する Rigidbody を支えます。"
 tags: [cck, components, ik, locomotion]
 source: "ABI.CCK.Components.CVRLeg (Assembly-CSharp.dll)"
 sourceHash: "1f3e1aeccb43"
 ---
 
-CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに動かすコンポーネントです。Final IK でボーンチェーンを解き、レイキャストで足の置き場を探します。胴体が足から離れすぎると踏み出し、[CVR Movement Driver](cvr-movement-driver) を通じて Rigidbody を支えることもできます。
+CVR Leg は、クリーチャーや歩行機械の足運びを自動で生成するコンポーネントです。Final IK でボーンチェーンの姿勢を求め、胴体が足から離れすぎると、レイキャストで見つけた接地点へ足を運びます。[CVR Movement Driver](cvr-movement-driver) と組み合わせれば、脚の力で Rigidbody を支えることもできます。
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="許可対象：アバター、プロップ、ワールド" variant="success" />
 
-## 基本設定のフィールド
+## 基本設定のフィールド [#setup-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |-------------------|-------------------|---------|-------------|
@@ -20,7 +20,7 @@ CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに
 | `layerMask` | `LayerMask` | なし | 足の置き場と支える力を求めるレイキャストの対象レイヤーです。トリガーとして設定されたコライダーは無視されます。 |
 | `LinkedRigidBody` | `Rigidbody` | なし | 次の足の置き場を進行方向にずらす際、速度を参照する Rigidbody です。 |
 
-## 足運びのフィールド
+## 足運びのフィールド [#stepping-fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 |---------------------------|------------------|-----------------|-------------|
@@ -35,7 +35,7 @@ CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに
 | `SpeedCompensationFactor` | `float` | `0.1` | 次の足の置き場を決めるときに `LinkedRigidBody` の速度に掛ける係数です。 |
 | `BipedalMode` | `bool` | `false` | 足と次の接地点の距離が `StepAreaRadius` の 25％ を超えたときにも一歩踏み出します。二足歩行で歩幅を抑えられます。 |
 
-## 脚同士の連携フィールド
+## 脚同士の連携フィールド [#coordination-fields]
 
 | 名前 | 型 | 説明 |
 |---------------|----------|-------------|
@@ -43,7 +43,7 @@ CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに
 | `NeighbourA` | `CVRLeg` | 隣の脚を指定し、同じように踏み出しを抑えます。 |
 | `NeighbourB` | `CVRLeg` | もう一方の隣の脚を指定し、同じように踏み出しを抑えます。 |
 
-## 外部ターゲットのフィールド
+## 外部ターゲットのフィールド [#external-target-fields]
 
 | 名前 | 型 | 説明 |
 |------------------------|-------------|-------------|
@@ -51,17 +51,17 @@ CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに
 | `inputTargetLocation` | `Transform` | `useTargetLocation` が有効なときの IK ターゲットです。たとえば、アニメーションで動かす Transform を指定できます。 |
 | `outputTargetLocation` | `Transform` | 自動モードでは物理ティックごとに現在の IK ターゲットに移動します。足にエフェクトを取り付けるときに使えます。 |
 
-## 動作
+## 動作 [#behaviour]
 
-`FixedUpdate` ごとに、脚の付け根から `StepAreaOffset` に係数を掛けた速度を足した方向へレイを飛ばします。レイが届く距離はオフセットの長さの最大 4 倍です。現在の足のターゲットが本来の位置から `StepAreaRadius` より離れると、レイが当たった点に向けて一歩踏み出します。すでに足を運んでいる場合、前の一歩から `minDelay` が経過していない場合、または連動する脚が足を運んでいる場合は待機します。
+`FixedUpdate` ごとに、脚の付け根を起点として、`StepAreaOffset` に補正後の速度を加えた方向へ、オフセットの長さの最大 4 倍までレイを飛ばします。足の現在のターゲットと本来の接地位置との距離が `StepAreaRadius` を超えると、レイが当たった点に向かって一歩踏み出します。ただし、この脚がすでに足を運んでいる間、前の一歩から `minDelay` が経過するまでの間、連動する脚が足を運んでいる間は、新たに踏み出しません。
 
-足を運ぶ間、ターゲットは元の位置から新しい位置へ線形補間され、`YOffset` と `StepHeight` を掛け合わせた分だけ持ち上がります。`HasFoot` が有効なら、IK の計算後に、平滑化した地面の法線に向けて足を回転させます。
+足を運ぶ間は、元の位置と新しい接地点を線形補間した位置に `YOffset` と `StepHeight` の積を高さとして加え、足のターゲットを弧に沿って動かします。`HasFoot` が有効な場合は、IK の計算後に、地面の法線を平滑化した方向へ足を回転させます。
 
-[CVR Movement Driver](cvr-movement-driver) は各脚の `ApplyForce` を呼び出します。足を運んでいない接地中の脚は、`LegForce` を上限に胴体を押し上げます。PID コントローラーで、レイが当たるまでの距離が `StepAreaOffset` の長さと等しくなるように力を調整します。
+[CVR Movement Driver](cvr-movement-driver) が各脚の `ApplyForce` を呼び出すと、接地していて足を運んでいない脚が、`LegForce` を上限とする力で胴体を押し上げます。PID コントローラーは、レイの起点から当たった点までの距離が `StepAreaOffset` の長さに近づくように、その力を調整します。
 
-[CVR Parameter Stream](cvr-parameter-stream) では、親階層にある脚から `LegIsOnGround` を読み取れます。
+[CVR Parameter Stream](cvr-parameter-stream) は、親側の階層に CVR Leg があれば、その脚の `LegIsOnGround` を読み取れます。
 
-## メソッド
+## メソッド [#methods]
 
 | メンバー | 説明 |
 |----------------------------|-------------|
@@ -71,10 +71,10 @@ CVR Leg は、クリーチャーや歩行機械の脚をプロシージャルに
 | `ApplyForce(Rigidbody)` | 胴体を支える力を加えます。CVR Movement Driver から呼ばれます。 |
 | `UpdateIK(Vector3)` | 足運びを処理します。`FixedUpdate` ごとに呼ばれます。 |
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Movement Driver](cvr-movement-driver)、[CVR Parameter Stream](cvr-parameter-stream)、[CVR IK Angle Limit](cvr-ik-angle-limit)、[CVR IK Hinge Limit](cvr-ik-hinge-limit) を参照してください。
+移動やパラメーターの連携については [CVR Movement Driver](cvr-movement-driver) と [CVR Parameter Stream](cvr-parameter-stream)、IK の角度制限については [CVR IK Angle Limit](cvr-ik-angle-limit) と [CVR IK Hinge Limit](cvr-ik-hinge-limit) で確認できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLeg` です。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRLeg` にあります。

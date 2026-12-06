@@ -1,16 +1,16 @@
 ---
 title: LocalPlayer.CharacterController
-description: "CVR.LocalPlayer.CharacterController permet à un script WASM de lire et de modifier les paramètres de déplacement, de saut, de gravité et de position du joueur local."
+description: "Avec CVR.LocalPlayer.CharacterController, un script WASM peut consulter et modifier les réglages de déplacement, de saut et de gravité du joueur local, ainsi que sa position."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Utilisez `CVR.LocalPlayer.CharacterController` pour modifier les déplacements du joueur local, par exemple dans une zone de faible gravité, sur un tremplin, lors d’une téléportation ou pour lui donner un coup d’accélération. Cette classe statique fournit 138 fonctions hôtes qui couvrent la forme du collider, le contact avec le sol, les réglages de marche, de chute, de vol et de nage, les sauts, les forces, les téléportations et le remplacement de la gravité.
+La classe statique `CVR.LocalPlayer.CharacterController` permet de régler les déplacements du joueur local, par exemple pour créer une zone de faible gravité ou un tremplin, téléporter le joueur ou augmenter sa vitesse. Ses 138 fonctions hôtes couvrent la forme du collider et le contact avec le sol, les réglages de marche, de chute, de vol et de nage, ainsi que les sauts, l’application de forces, la téléportation et le remplacement de la gravité.
 
-Ces liaisons sont disponibles dans les scripts de monde et de prop. Les méthodes de lecture ne font aucun contrôle d’accès. Les méthodes de modification vérifient uniquement le masque de propriétaire `Any`. Dans cette version, tout script de prop peut donc modifier les déplacements du joueur local. Le jeu rétablit les réglages lorsque le monde se décharge.
+Les scripts de monde comme les scripts de prop disposent de ces liaisons. Les méthodes de lecture sont accessibles sans contrôle d’accès. Les méthodes de modification vérifient seulement le masque de propriétaire `Any`, si bien que, dans cette version, tout script de prop peut agir sur les déplacements du joueur local. Le jeu réinitialise l’ensemble au déchargement du monde.
 
-## Où trouver cette API
+## Types associés [#where-it-lives]
 
 | Couche | Type |
 | --- | --- |
@@ -19,20 +19,20 @@ Ces liaisons sont disponibles dans les scripts de monde et de prop. Les méthode
 | Liaisons hôtes du jeu | `LocalPlayerCharacterControllerBindings` |
 | Classe d’enveloppe appelée par les liaisons du jeu | `CVRCharacterController` |
 
-Les imports se trouvent dans le module `CVR` et suivent la forme `CharacterController_fn_<Method>_<n>`. Les deux surcharges de `TeleportTo` sont donc `CharacterController_fn_TeleportTo_1` et `CharacterController_fn_TeleportTo_2`.
+Dans le module `CVR`, les noms d’import suivent le modèle `CharacterController_fn_<Method>_<n>`. Les deux surcharges de `TeleportTo` correspondent ainsi aux imports `CharacterController_fn_TeleportTo_1` et `CharacterController_fn_TeleportTo_2`.
 
-## Accès
+## Accès [#access]
 
 | Type d’appel | Propriétaire | Portée | Effet |
 | --- | --- | --- | --- |
 | Méthodes de lecture (`Get*`, `Is*`, `Was*`, `Has*`) et `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | aucun | aucune | Disponibles dans tous les scripts |
 | Autres appels (méthodes d’écriture, forces, téléportations, `Reset`) | Any | Any | Disponibles dans les scripts de monde et de prop sur tous les clients. Accès refusé aux scripts d’avatar dans cette version |
 
-Les deux éditeurs de liens exposent la classe entière (`BindingManager.BindManualShared`). Le jeu autorise les modifications depuis un script de monde ou depuis toute copie d’un script de prop. Si un prop appelle `SetMaxWalkSpeed`, l’appel s’exécute sur chaque client où le prop est chargé et modifie le contrôleur de chacun de ces joueurs. Pour limiter l’effet au joueur qui a fait apparaître le prop, ajoutez votre propre vérification, par exemple `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Les deux éditeurs de liens exposent toute la classe (`BindingManager.BindManualShared`), et cette version du jeu autorise les scripts de prop à modifier le contrôleur même sur les clients autres que celui du joueur qui a fait apparaître le prop. Ainsi, lorsqu’un script de prop appelle `SetMaxWalkSpeed`, chaque client où le prop est chargé applique la modification au contrôleur de son joueur local. Pour limiter l’effet au joueur qui a fait apparaître le prop, faites précéder l’appel d’une vérification comme `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-`WorldManager.OnWorldUnloaded` appelle `CVRCharacterController.Reset()` et restaure d’autres éléments de l’état global. Vos réglages sont donc effacés au changement de monde. Vous pouvez également appeler `Reset()` depuis un script.
+Au déchargement du monde, `WorldManager.OnWorldUnloaded` appelle `CVRCharacterController.Reset()` et rétablit d’autres éléments de l’état global, de sorte que les réglages du contrôleur ne se conservent pas d’un monde à l’autre. Un script peut également appeler `Reset()`.
 
-## Collider et contact avec le sol
+## Collider et contact avec le sol [#collider-and-grounding]
 
 | Membres | Notes |
 | --- | --- |
@@ -46,7 +46,7 @@ Les deux éditeurs de liens exposent la classe entière (`BindingManager.BindMan
 | `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` renvoie l’état au pas de simulation précédent |
 | `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Limitent les déplacements à un plan |
 
-## Plateformes et interactions physiques
+## Plateformes et interactions physiques [#platforms-and-physics-interaction]
 
 | Membres |
 | --- |
@@ -54,7 +54,7 @@ Les deux éditeurs de liens exposent la classe entière (`BindingManager.BindMan
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Vitesses et frottements
+## Vitesses et frottements [#speeds-and-friction]
 
 | Mode | Membres |
 | --- | --- |
@@ -66,7 +66,7 @@ Les deux éditeurs de liens exposent la classe entière (`BindingManager.BindMan
 | Force d’appui au sol | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
 | Lecture de la vitesse | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Sauts
+## Sauts [#jumping]
 
 | Membres |
 | --- |
@@ -74,7 +74,7 @@ Les deux éditeurs de liens exposent la classe entière (`BindingManager.BindMan
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Forces et vitesse
+## Forces et vitesse [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Passez dans `forceMode` la valeur entière de `UnityEngine.ForceMode`.
+Pour `forceMode`, passez la valeur entière du mode choisi dans `UnityEngine.ForceMode`.
 
-## Position, rotation et téléportation
+## Position, rotation et téléportation [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` incrémente le compteur de continuité du joueur local pour empêcher les autres systèmes d’interpoler la position lors d’un déplacement brusque effectué par votre script. `TeleportTo` passe par le mécanisme de téléportation du contrôleur.
+`SignalDiscontinuity()` incrémente le compteur de continuité du joueur local pour que les autres systèmes n’interpolent pas la position de part et d’autre d’un déplacement instantané que le script effectue lui-même. `TeleportTo` utilise le mécanisme de téléportation propre au contrôleur.
 
-## Gravité et immobilisation
+## Gravité et immobilisation [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` est la valeur entière du mode `GravitySystem.PlayerAlignmentMode` du jeu. Les valeurs sont `0` pour Auto, `1` pour Disabled, `2` pour Instantly et `3` pour Custom, qui utilise `customAlignmentSpeed`.
+`alignmentMode` prend la valeur entière du mode choisi dans `GravitySystem.PlayerAlignmentMode`. Dans le jeu, `0` correspond à Auto, `1` à Disabled, `2` à Instantly et `3` à Custom, qui utilise `customAlignmentSpeed`.
 
-`SetImmobilized` pose un verrou nommé sur le contrôleur. Les autres systèmes qui immobilisent le joueur conservent ainsi leurs propres verrous.
+`SetImmobilized` utilise un verrou nommé sur le contrôleur, ce qui permet aux autres systèmes qui immobilisent le joueur de conserver leurs propres verrous.
 
-`Reset()` restaure les valeurs par défaut pour la pente, le franchissement des marches, l’appui sur les rebords, les vitesses, les frottements et les sauts. Il rétablit la gravité et libère le verrou d’immobilisation.
+`Reset()` rétablit les réglages par défaut de la pente, du franchissement des marches, de l’appui sur les rebords, des vitesses, des frottements et des sauts. La méthode annule aussi le remplacement de la gravité et libère le verrou d’immobilisation.
 
-## Exemple
+## Exemple de zone de faible gravité [#example]
 
-Cette zone de faible gravité modifie le saut et la gravité du joueur qui y entre, uniquement sur son propre client. Elle rétablit les réglages à sa sortie.
+Lorsqu’un joueur entre dans cette zone de faible gravité, le script modifie les réglages de saut et de gravité sur le seul client de ce joueur, puis les rétablit à sa sortie.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Voir aussi
+## Pages associées [#related]
 
-La page [Fonctions hôtes de CVR](cvr-bindings.md) couvre le reste du module `CVR`. La page [Commandes de CVR](cvr-input.md) explique comment piloter les déplacements à l’aide des commandes. Consultez aussi la page [Autorisations](../permissions.md).
+La page [Fonctions hôtes de CVR](cvr-bindings.md) présente le reste du module `CVR`. La page [Commandes de CVR](cvr-input.md) décrit le pilotage des déplacements par les commandes, qui permet de passer par un autre mécanisme que le contrôleur. La page [Autorisations](../permissions.md) détaille les règles d’accès.

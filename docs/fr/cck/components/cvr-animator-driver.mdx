@@ -1,15 +1,15 @@
 ---
 title: "CVR Animator Driver"
-description: "Écrit dans un maximum de 16 paramètres d’Animator à partir de valeurs flottantes animées, pour que votre Animator principal puisse piloter un ou plusieurs autres Animator."
+description: "Composant qui permet à un Animator principal de piloter un ou plusieurs autres composants Animator en écrivant des valeurs flottantes animées dans un maximum de 16 paramètres."
 source: "ABI.CCK.Components.CVRAnimatorDriver (Assembly-CSharp.dll)"
 sourceHash: "ce556e963f80"
 ---
 
-CVR Animator Driver copie les valeurs de 16 emplacements de type float dans les paramètres d’autres composants [Animator](https://docs.unity3d.com/ScriptReference/Animator.html). Animez ces emplacements depuis votre Animator principal et le composant transmet les valeurs. C’est la méthode habituelle pour piloter des Animator secondaires.
+Pour piloter des composants [Animator](https://docs.unity3d.com/ScriptReference/Animator.html) secondaires, la méthode habituelle consiste à animer les 16 emplacements de type float du composant CVR Animator Driver depuis l’Animator principal. Le composant recopie ensuite leurs valeurs dans les paramètres des Animator cibles.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Autorisé pour les avatars, les props et les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Description |
 |-------------------------|------------------|-------------|
@@ -18,16 +18,16 @@ CVR Animator Driver copie les valeurs de 16 emplacements de type float dans les 
 | `animatorParameters` | `List<string>` | Nom du paramètre par emplacement. Une valeur `-none-` ou vide fait ignorer l’emplacement. La liste garde la même longueur que `animators`. |
 | `animatorParameterType` | `List<int>` | Type de paramètre par emplacement, renseigné par l’éditeur à partir du contrôleur cible. `0` désigne Float, `1` désigne Int (arrondi avec `Mathf.RoundToInt`), `2` désigne Bool (`value > 0.5`) et `3` désigne Trigger (activé quand `value > 0.5`). `-1` signale un emplacement invalide. |
 
-## Comportement
+## Comportement [#behaviour]
 
-Le jeu vérifie chaque emplacement dans `Update` et `OnDidApplyAnimationProperties`. Il écrit la valeur uniquement si elle diffère de la dernière appliquée à cet emplacement. Il ignore un emplacement si son Animator est absent, désactivé ou sans contrôleur, ou si le nom du paramètre est vide ou vaut `-none-`.
+Le jeu examine chaque emplacement dans `Update` et dans `OnDidApplyAnimationProperties`, puis écrit la valeur uniquement si elle diffère de celle qu’il a appliquée en dernier à cet emplacement. Il passe à l’emplacement suivant si l’Animator cible est absent, désactivé ou dépourvu de contrôleur d’animation, ou encore si le nom du paramètre est vide ou vaut `-none-`.
 
-Si la cible est l’Animator de l’avatar du joueur local, la valeur passe par `PlayerSetup.Instance.AnimatorManager.SetParameter` et suit le même traitement que les autres paramètres d’avatar. Pour tout autre Animator, le jeu écrit directement avec `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Sur ces Animator, le jeu ignore les écritures de type Float et Int lorsqu’une courbe d’animation pilote le paramètre (`IsParameterControlledByCurve`).
+Lorsque la cible est l’Animator de l’avatar du joueur local, `PlayerSetup.Instance.AnimatorManager.SetParameter` traite la valeur comme celle de n’importe quel autre paramètre de l’avatar. Si la cible est un autre Animator, le jeu écrit directement la valeur au moyen de `SetFloat`, `SetInteger`, `SetBool` ou `SetTrigger`. Dans ce second cas, le jeu n’écrit pas dans les paramètres de type Float ou Int qu’une courbe d’animation pilote (`IsParameterControlledByCurve`).
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [CVR Parameter Stream](cvr-parameter-stream) et [CVR Texture Property Parser](cvr-texture-property-parser).
+Consultez la documentation des composants [CVR Parameter Stream](cvr-parameter-stream) et [CVR Texture Property Parser](cvr-texture-property-parser).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRAnimatorDriver` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRAnimatorDriver` est défini dans `Assembly-CSharp.dll`.

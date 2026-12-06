@@ -1,55 +1,55 @@
 ---
-title: Eksempler i verdenskontekst
-description: "Hvad et WASM-script i en verden kan ud over det, et prop-script kan, hvilke begrænsninger der stadig gælder, og hvilke spileksempler du kan bruge."
+title: WASM-eksempler i verdenskontekst
+description: "Oversigt over de ekstra muligheder og de resterende begrænsninger for WASM-scripts i verdener samt alle spileksemplerne."
 tags: [wasm, examples, world]
 sourceHash: "a955ba124477"
 ---
 
-Verdensscripts har det fulde sæt bindinger. De har alle bindingerne til props samt `FileStorage` (med tilladelse), `WorldPermissions`, `WorldSettings`, `World` og de Unity-typer, der kun virker i verdener. Adgangskontrollen tillader skrivning til sceneobjekter i den indlæste verdensscene. De fleste spil hører hjemme i en verden, fordi de har brug for vedvarende lagring og en fælles tilstand, som én spiller styrer.
+Verdensscripts har adgang til alle de bindinger, som propscripts bruger, og desuden til `FileStorage` (med tilladelse), `WorldPermissions`, `WorldSettings`, `World` og de Unity-typer, der er forbeholdt verdener. Adgangskontrollen tillader skrivning til sceneobjekter, der hører til den indlæste verdensscene. Spil har som regel brug for vedvarende lagring og en fælles tilstand, som én spiller styrer, så de fleste hører hjemme i en verden.
 
-## Hvad verdensscripts kan gøre
+## Muligheder for verdensscripts [#what-world-scripts-can-do]
 
-Et verdensscript kan alt det samme som et prop-script. Det kan også flytte den lokale spiller og ændre spillerens bevægelsesindstillinger via `LocalPlayer.CharacterController`, f.eks. med `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` og `IgnoreCollision`. `LocalPlayer.Respawn()` får spilleren til at respawne.
+Et verdensscript kan det samme som et propscript og kan desuden flytte den lokale spiller og ændre spillerens bevægelsesindstillinger via `LocalPlayer.CharacterController`. Metoderne omfatter blandt andet `TeleportTo`, `SetPosition`, `SetVelocity`, `AddForce`, `LaunchCharacter`, `SetImmobilized`, `SetJumpImpulse`, `SetMaxWalkSpeed`, `SetOverrideGravity` og `IgnoreCollision`. Kaldet `LocalPlayer.Respawn()` får den lokale spiller til at respawne.
 
-Brug `FileStorage` til at gemme data for den enkelte verden. Det kræver `FileStorageApiAllowed` og i det aktuelle klientbuild også `FileStorageReadRawFiles` for at oprette filer. Med `WorldPermissions.Request(...)` kan du bede brugeren om adgang til identitet, HTTP eller fillager. `WorldSettings.SetPropVisibility` og `WorldSettings.SetPlayerVisibility` virker. De øvrige `WorldSettings`-metoder i CCK's stubber (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) har endnu ingen værtsbinding og gør ingenting. Et verdensscript kan også læse `World.GetCurrentWorld().Name` og `ContentId`.
+Verdensscriptet kan gemme data for den enkelte verden med `FileStorage`, som kræver `FileStorageApiAllowed` og i det aktuelle klientbuild også `FileStorageReadRawFiles` for at oprette filer. Med `WorldPermissions.Request(...)` kan scriptet bede brugeren om tilladelse til at læse identitetsoplysninger, bruge HTTP eller tilgå fillageret. `WorldSettings.SetPropVisibility` og `WorldSettings.SetPlayerVisibility` ændrer synligheden, mens de øvrige `WorldSettings`-metoder i CCK's stubbe (`SetPropUsability`, `SetPenVisibility`, `SetPenUsability`) endnu ikke har værtsbindinger og derfor er uden virkning. Scriptet kan også læse verdens navn og indholds-id via `World.GetCurrentWorld().Name` og `ContentId`.
 
-Scriptet kan læse og skrive transformer i verdensscenen (adgangsområdet `Self`), flytte portaler med `Portal.SetPosition` / `SetRotation` og bruge `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` og `RenderParams`.
+Scriptet kan læse og ændre transformer i verdensscenen (adgangsområdet `Self`), flytte portaler med `Portal.SetPosition` og `SetRotation` samt bruge `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader` og `RenderParams`.
 
-Du kan skrive input med `CVRInput.Set*` i en `OnInputReady()`-metode. Verdens virtuelle maskine kopierer værdierne tilbage til spillet lige efter hændelsen. Uden metoden bliver værdierne ikke kopieret.
+Et verdensscript kan skrive inputværdier med `CVRInput.Set*` i metoden `OnInputReady()`. Den virtuelle maskine kopierer værdierne tilbage til spillet umiddelbart efter hændelsen, og det sker kun, hvis scriptet har metoden.
 
-## Hvad verdensscripts stadig ikke kan gøre
+## Begrænsninger for verdensscripts [#what-world-scripts-still-cannot-do]
 
-Et verdensscript kan ikke ændre hierarkiet i en anden spillers avatar, fordi avatarer er eksternt indhold, som adgangskontrollen afviser. Hver klient kan kun flytte sin egen lokale spiller. Hvis du vil flytte en anden spiller, så send en besked og lad spillerens egen klient udføre flytningen.
+Adgangskontrollen behandler avatarer som eksternt indhold, så verdensscriptet ikke kan ændre en anden spillers avatarhierarki. Da hver klient kun kan flytte sin egen lokale spiller, skal scriptet sende en besked til den anden spillers klient og lade den flytte spilleren.
 
-Scriptet kan ikke oprette portaler eller spawne props. Det har kun adgang til filsystem og netværk via `FileStorage`, `Networking` og HTTP-tilladelsen. Du kan heller ikke ændre, hvornår dine scripts kører i forhold til Unitys eller CVR's systemer, fordi `[DefaultExecutionOrder]` kun styrer rækkefølgen af scriptkomponenter i samme virtuelle maskine.
+Scriptet kan hverken oprette portaler eller spawne props, og adgangen til filsystem og netværk er begrænset til `FileStorage`, `Networking` og HTTP-tilladelsen. Attributten `[DefaultExecutionOrder]` styrer kun rækkefølgen af scriptkomponenter i samme virtuelle maskine, så den kan ikke ændre, hvornår de kører i forhold til Unitys eller CVR's systemer.
 
-## Fremgangsmåder, der virker
+## Anbefalede fremgangsmåder [#patterns-that-work]
 
-Bed om tilladelser én gang i `Start`, og tjek dem igen i `OnWorldPermissionsChanged`.
+Bed om tilladelser én gang i `Start`, og kontrollér dem på ny i `OnWorldPermissionsChanged`.
 
-Lad én spiller styre fælles tilstand som point, tur eller spilfase. `Networking.GetInstanceOwner()` returnerer ingen spiller i det aktuelle klientbuild. Lad i stedet hver klient vælge spilleren med det laveste netværks-id fra `Player.GetAllPlayers()`. Så vælger alle samme spiller. Siden om [netværk](/wasm/networking#authority-patterns) har en hjælpefunktion til det. Kontrollér for hver besked, du modtager, at afsenderen er den spiller, der skal styre tilstanden, uanset om det er den spiller, klienterne har valgt, eller en bestemt anden spiller. Pak beskeder med `BufferWriter`, og læs dem med `BufferReader`. En mærkebyte og nogle få primitive værdier fylder mindre end JSON og giver et entydigt binært format.
+Lad én spiller styre de fælles værdier for point, tur eller spilfase. Da `Networking.GetInstanceOwner()` ikke returnerer en egentlig spiller i det aktuelle klientbuild, vælger hver klient spilleren med det laveste netværks-id fra `Player.GetAllPlayers()`. Dermed når alle klienter frem til samme spiller. Siden om [netværk](/wasm/networking#authority-patterns) viser en hjælpefunktion til det. Kontrollér ved hver modtaget besked, at afsenderen er den spiller, der skal styre tilstanden, uanset om klienterne har valgt spilleren, eller scriptet angiver en bestemt spiller. Pak beskederne med `BufferWriter`, og læs dem med `BufferReader`. En mærkebyte efterfulgt af nogle få primitive værdier fylder mindre end JSON og giver et entydigt binært format.
 
-`FileStorage.WriteFile` skriver hele filen om. Gem ved relevante hændelser, eller brug en timer, der først gemmer efter en kort pause i ændringerne. Opdatér også kun HUD'ens TMP-tekst, når tilstanden ændrer sig. Når spillet slutter, kan du nulstille det, du har ændret på spilleren, med `LocalPlayer.CharacterController.Reset()` eller `ResetOverrideGravity()`.
+Da `FileStorage.WriteFile` skriver hele filen om, bør scriptet kun gemme ved relevante hændelser eller bruge en timer, der først gemmer efter en periode uden ændringer. Lad på samme måde kun scriptet opdatere HUD'ens TMP-tekst, når tilstanden ændrer sig. Nulstil ændringerne på spilleren med `LocalPlayer.CharacterController.Reset()` eller `ResetOverrideGravity()`, når spillet slutter.
 
-## Almindelige fejl
+## Typiske fejl [#common-mistakes]
 
-Undgå arbejde for hvert billede, hvis omfanget kan vokse frit, f.eks. søgning i spillerlister eller oprettelse af midlertidige objekter. Hvert kald fra vært til gæst har et epokebudget (50 ms for virtuelle maskiner til verdener i det aktuelle klientbuild). Overskrider kaldet budgettet, stopper den virtuelle maskine med en WASM-trap. Siden om [ydeevne](/wasm/performance/) viser, hvordan du holder dig inden for budgettet.
+Undgå arbejde, der kan vokse uden en fast grænse for hvert billede, f.eks. søgning i spillerlister eller oprettelse af midlertidige objekter. Hvert kald fra vært til gæst har et epokebudget, som i det aktuelle klientbuild er 50 ms pr. kald for virtuelle maskiner til verdener. Hvis kaldet overskrider budgettet, afbryder den virtuelle maskine kørslen med en WASM-trap. Siden om [ydeevne](/wasm/performance/) viser, hvordan scriptet kan holde sig inden for budgettet.
 
-`OnApplicationQuit` og de øvrige hændelser, der ikke er tilladt, bliver aldrig sendt til scriptet. Unitys `[RuntimeInitializeOnLoadMethod]` kører heller ikke din kode. Brug `Start` eller CCK's `[WasmRuntimeInitializeOnLoadMethod]`.
+Scriptet modtager aldrig `OnApplicationQuit` eller de øvrige hændelser, der ikke er tilladt, og Unitys attribut `[RuntimeInitializeOnLoadMethod]` får heller ikke koden til at køre. Brug `Start` eller CCK's `[WasmRuntimeInitializeOnLoadMethod]` til kode, der skal køre ved opstart.
 
-`Time.time` nulstilles, når scenen skifter. Brug `DateTimeOffset.UtcNow` til at måle faktisk forløbet tid på tværs af sessioner.
+Brug `DateTimeOffset.UtcNow` til at måle forløbet tid på tværs af sessioner, da `Time.time` nulstilles ved indlæsning af scenen.
 
-## Eksempler i denne vejledning
+## Spileksempler [#included-in-this-book]
 
-| Eksempel | Det viser eksemplet |
+| Eksempel | Indhold |
 |---------|---------------|
-| [Klikspil](/wasm/examples/world/clicker/) | Spil med én knap, hvor flere klik låser objekter op ved bestemte grænser. |
-| [Passivt spil](/wasm/examples/world/idle/) | Ressourcer optjenes over tid, også når du er offline. |
-| [Visuel roman](/wasm/examples/world/visual-novel/) | Forgrenet dialog, hvor teksten vises gradvist. |
-| [Turbaseret spil](/wasm/examples/world/turn-based/) | Spil på et gitter for to spillere, hvor den styrende spiller godkender hvert træk. |
-| [Rollespil](/wasm/examples/world/rpg/) | Spillerstatistik, niveaustigning samt lagring og indlæsning for én spiller. |
-| [Rollespil over netværket](/wasm/examples/world/networked-rpg/) | Flerspillerversion, hvor én spiller styrer gruppen. |
+| [Klikspil](/wasm/examples/world/clicker/) | Spil med én knap, hvor tælleren låser objekter op ved bestemte oplåsningsgrænser. |
+| [Passivt spil](/wasm/examples/world/idle/) | Løbende optjening af ressourcer med fremskridt offline. |
+| [Visuel roman](/wasm/examples/world/visual-novel/) | Forgrenet dialog med gradvis visning af teksten. |
+| [Turbaseret spil](/wasm/examples/world/turn-based/) | Spil på et gitter for to spillere, hvor den styrende spiller kontrollerer hvert træk. |
+| [Rollespil](/wasm/examples/world/rpg/) | Figurens egenskaber, niveaustigning samt lagring og indlæsning i et spil for én spiller. |
+| [Rollespil over netværket](/wasm/examples/world/networked-rpg/) | Version til flere spillere, hvor én spiller styrer gruppen. |
 
-## Relaterede sider
+## Relaterede sider [#related]
 
-Se [tilladelser](/wasm/permissions/) for adgangsmodellen og [verdenstilladelser](/wasm/world-permissions/) for de funktioner, brugeren kan godkende. Se [fillager](/wasm/file-storage/) for lagring af spildata og [netværk](/wasm/networking/) for beskeder mellem klienter.
+Siden om [tilladelser](/wasm/permissions/) beskriver adgangsmodellen, og siden om [verdenstilladelser](/wasm/world-permissions/) gennemgår de funktioner, brugeren kan give adgang til. Siden om [fillager](/wasm/file-storage/) dækker lagring af spildata, mens [netværk](/wasm/networking/) beskriver, hvordan klienterne sender beskeder til hinanden.

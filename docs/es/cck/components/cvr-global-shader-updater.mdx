@@ -1,56 +1,56 @@
 ---
 title: "CVR Global Shader Updater"
-description: "Define propiedades globales de shader, cuatro vectores y una textura de renderizado, que puede leer cualquier shader de tu mundo."
+description: "Publica cuatro vectores y una textura de renderizado como propiedades globales que puede leer cualquier shader del mundo."
 tags: [cck, components, rendering, shaders]
 source: "ABI.CCK.Components.CVRGlobalShaderUpdater (Assembly-CSharp.dll)"
 sourceHash: "47c12b68a13a"
 ---
 
-CVR Global Shader Updater expone cuatro vectores globales animables de tipo `Vector4` (de `CVR_CCK_Global_1` a `_4`). Si quieres, también puedes exponer una textura de renderizado global con el nombre que elijas. Cualquier shader puede leer estos valores.
+CVR Global Shader Updater publica cuatro vectores globales animables de tipo `Vector4` (de `CVR_CCK_Global_1` a `_4`) y, opcionalmente, una textura de renderizado global con un nombre configurable. Cualquier shader puede leer las propiedades publicadas.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido en mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Campo | Tipo | Valor predeterminado | Descripción |
 |-------|------|----------------------|-------------|
-| `updateValues` | `bool` | `true` | Si lo activas, el componente intenta escribir los vectores que hayan cambiado como variables globales cada vez que una animación lo actualiza. La versión actual del juego rechaza esas escrituras. Consulta [Nombres globales permitidos](#allowed-global-names). |
+| `updateValues` | `bool` | `true` | Con el campo activado, cada vez que una animación actualiza el componente, este intenta escribir como propiedades globales los vectores que hayan cambiado. La versión actual del juego rechaza esas escrituras por las reglas descritas en [Nombres permitidos para las propiedades globales](#allowed-global-names). |
 | `CVR_CCK_Global_1` | `Vector4` | `(0, 0, 0, 0)` | Vector global `CVR_CCK_Global_1`. |
 | `CVR_CCK_Global_2` | `Vector4` | `(0, 0, 0, 0)` | Vector global `CVR_CCK_Global_2`. |
 | `CVR_CCK_Global_3` | `Vector4` | `(0, 0, 0, 0)` | Vector global `CVR_CCK_Global_3`. |
 | `CVR_CCK_Global_4` | `Vector4` | `(0, 0, 0, 0)` | Vector global `CVR_CCK_Global_4`. |
-| `updateTexture` | `bool` | `false` | Si lo activas, en cada fotograma se vincula `renderTexture` como textura global. |
-| `renderTexture` | `RenderTexture` | ninguna | Textura que se va a exponer. |
-| `propertyName` | `string` | vacío | Nombre de la textura global que consultan los shaders. Déjalo vacío para omitir la textura. |
+| `updateTexture` | `bool` | `false` | Con el campo activado, `renderTexture` se vincula como textura global en cada fotograma. |
+| `renderTexture` | `RenderTexture` | ninguna | Textura de renderizado que se publica. |
+| `propertyName` | `string` | vacío | Nombre con el que los shaders leen la textura global. Si el campo queda vacío, la textura se omite. |
 
-## Comportamiento
+## Comportamiento [#behaviour]
 
-El componente solo intenta escribir los vectores desde `OnDidApplyAnimationProperties`. Para controlarlos, usa una animación o un script que provoque una actualización de la animación. Solo intenta escribir los vectores que hayan cambiado desde la última escritura.
+El componente solo intenta escribir los vectores desde `OnDidApplyAnimationProperties`, por lo que se controlan mediante una animación o un script que provoque una actualización de la animación. Cada intento de escritura se limita a los vectores cuyo valor ha cambiado desde la última escritura.
 
-El juego gestiona la textura mediante su sistema de propiedades de textura. El componente se registra en ese sistema en `Start` y se da de baja cuando se destruye. En cada fotograma, el sistema vincula `renderTexture` al nombre global de cada componente activo que tenga `updateTexture` activado y un nombre válido. Si varios componentes usan el mismo nombre, el primero tiene prioridad en cada fotograma. El juego ya no borra la textura global cuando se destruye el componente. La última textura vinculada se conserva hasta que algo la sobrescriba.
+El componente se registra en el gestor de propiedades de textura del juego en `Start` y se da de baja al destruirse. En cada fotograma, el gestor vincula `renderTexture` al nombre global indicado por cada componente activo que tenga `updateTexture` activado y un nombre válido. Si varios componentes comparten el mismo nombre, prevalece el primero en cada fotograma. Como el juego ya no borra la textura global al destruir el componente, la última textura vinculada se conserva hasta que otra escritura la sustituya.
 
-## Nombres globales permitidos [#allowed-global-names]
+## Nombres permitidos para las propiedades globales [#allowed-global-names]
 
-El juego comprueba que los nombres de las propiedades globales de shader estén registrados antes de permitir una escritura. Los nombres que acepta dependen de la rama. En la rama pública se admite cualquier nombre que no esté vacío, así que la textura funciona con el nombre que elijas en `propertyName`. Las ramas public-scripting y public-nightly solo admiten los prefijos del bloque siguiente. Si se intenta escribir con otro nombre, se descarta la escritura y aparece la advertencia `[ShaderGlobals] Rejected set` en el registro.
+Las escrituras en propiedades globales de shader pasan por una protección del juego que solo admite nombres registrados de antemano. Los nombres que se pueden registrar dependen de la rama. En la rama pública, cualquier nombre no vacío en `propertyName` sirve para publicar la textura. En public-scripting y public-nightly, si un nombre no empieza por uno de los prefijos siguientes, el juego descarta la escritura y deja la advertencia `[ShaderGlobals] Rejected set` en el registro.
 
 ```text
 _CVR_CCK  _AudioTexture  _VideoTexture  _Udon  _IsAVProInput
 ```
 
-Usa un nombre como `_CVR_CCK_MyTexture` para que la textura funcione en todas las ramas.
+Para publicar la textura en todas las ramas, se puede usar un nombre como `_CVR_CCK_MyTexture`.
 
-:::caution[The vector globals are never written]
-El componente busca sus cuatro vectores globales, de `CVR_CCK_Global_1` a `_4`, directamente en Unity y omite el paso de registrarlos. Por eso, en todas las ramas actuales el juego rechaza cualquier escritura en esos vectores, sea cual sea su nombre. Si tu shader los lee, sus valores se mantienen fijos en el juego. La textura global sí se registra y puede actualizarse.
+:::caution[Rechazo de las escrituras en los vectores globales]
+El componente busca los cuatro vectores globales, de `CVR_CCK_Global_1` a `_4`, directamente en Unity, por lo que los nombres no se registran en la protección. En todas las ramas actuales, el juego rechaza por ese motivo cualquier escritura en los vectores, con independencia de su nombre, y los shaders que los leen reciben siempre los mismos valores. Como la textura global se registra correctamente, sus escrituras se pueden aplicar.
 :::
 
-## Lua
+## Lua [#lua]
 
-Lua accede a los vectores y los campos mediante una interfaz para scripts (`ScriptedCVRGlobalShaderUpdater`). Un script solo puede escribir en su propio contenido.
+Lua accede a los vectores y los campos a través de la clase envolvente `ScriptedCVRGlobalShaderUpdater`, y cada script solo puede escribir en su propio contenido.
 
-## Véase también
+## Documentación relacionada [#related]
 
-Consulta [CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) y [CVR Material Driver](cvr-material-driver).
+[CVR Global Material Property Updater](cvr-global-material-property-updater), [CVR Texture Property Parser](cvr-texture-property-parser) y [CVR Material Driver](cvr-material-driver).
 
-## Código fuente
+## Código fuente [#source]
 
-`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` y `ABI_RC.Core.CVRShaderGlobals` en `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRGlobalShaderUpdater`, `ABI_RC.Core.InteractionSystem.CVRTexturePropertyParserManager` y `ABI_RC.Core.CVRShaderGlobals` se definen en `Assembly-CSharp.dll`.

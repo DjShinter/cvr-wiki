@@ -1,20 +1,20 @@
 ---
 title: "Gerador de prompts"
-description: "Monte um prompt para o assistente de IA escrever código WASM no CVR. Escolha o objetivo, os comportamentos que o código deve respeitar e a ferramenta, depois copie o resultado."
+description: "Crie um prompt para cada tarefa de programação WASM no CVR. Defina o objetivo e os comportamentos que o assistente de IA deve implementar, selecione a ferramenta e copie o prompt."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Preencha o formulário abaixo e cole o prompt gerado no Claude, no Gemini, no ChatGPT ou no seu modelo local. O resultado sempre inclui a URL da documentação para que a IA possa consultar as informações mais recentes da API.
+Preencha o formulário abaixo e cole o prompt resultante no Claude, no Gemini, no ChatGPT ou em um modelo local. O gerador sempre inclui a URL da documentação no prompt para que a IA saiba onde consultar as informações atualizadas da API.
 
 <Aside type="tip">
-O prompt de sistema fica na página [Criação de scripts com ajuda de IA](/wasm/ai-assisted-authoring/). Você o configura uma vez por projeto, Gem ou conjunto de instruções personalizadas. Depois disso, use esta página para montar a mensagem que você envia à IA a cada tarefa.
+O prompt de sistema está na página [Criação de scripts com ajuda de IA](/wasm/ai-assisted-authoring/) e precisa ser configurado uma única vez por projeto, Gem ou conjunto de instruções personalizadas. Feita essa configuração, use o gerador para preparar a mensagem do usuário que será enviada à IA a cada tarefa.
 </Aside>
 
 <PromptBuilder />
 
-## Como usar o gerador com o restante da documentação
+## Configuração do assistente e referências da API [#how-this-fits-with-the-rest-of-the-docs]
 
-Configure uma vez o prompt de sistema na sua ferramenta, nas instruções do projeto, nas instruções personalizadas ou com a diretiva `SYSTEM` de um Modelfile. Siga a página [Criação de scripts com ajuda de IA](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Depois, use o formulário acima para gerar a mensagem que você envia para cada script.
+Configure o prompt de sistema uma única vez na ferramenta, seja nas instruções do projeto, nas instruções personalizadas ou na diretiva `SYSTEM` de um Modelfile, conforme o guia [Criação de scripts com ajuda de IA](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). A partir daí, o formulário acima gera a mensagem do usuário para cada script.
 
-Quando a IA tem dúvida sobre um membro da API, ela consulta a referência de [bindings disponíveis](/wasm/api/bindings-surface/), que é mantida por versão e atualmente corresponde ao CCK 4.0.3-Preview.2-WASM. Para o que fica fora da API padrão do Unity, ela consulta a seção [Bindings específicos do CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) na página de criação de scripts.
+Quando precisa confirmar informações sobre um membro da API, a IA consulta a referência de [bindings disponíveis](/wasm/api/bindings-surface/), que é mantida por versão e atualmente acompanha o CCK 4.0.3-Preview.2-WASM. Para recursos que ficam fora da API padrão do Unity, a IA consulta a seção [Bindings específicos do CVR](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) do guia de criação de scripts.

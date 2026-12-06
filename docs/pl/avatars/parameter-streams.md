@@ -1,197 +1,197 @@
 ---
 title: "Strumienie parametrów"
-description: "Katalog źródeł danych z CVRParameterStreamEntry.Type, które komponent CVRParameterStream może odczytywać podczas gry i zapisywać w parametrze komponentu Animator, buforze zmiennych, własnej zmiennej typu float lub parametrze komponentu Animator awatara."
+description: "Pełny wykaz źródeł CVRParameterStreamEntry.Type, z których komponent CVRParameterStream pobiera dane w grze i zapisuje je w parametrze komponentu Animator, buforze zmiennych, własnej zmiennej typu float propa lub parametrze komponentu Animator avatara."
 tags: [avatars, animator, parameter-stream, runtime]
 source: "ABI.CCK.Components.CVRParameterStreamEntry (Assembly-CSharp.dll)"
 sourceHash: "52b56a6678ba"
 ---
 
-Komponent `CVRParameterStream` przekazuje do twojej zawartości dane z gry, takie jak czas, stan gogli, ping, prędkość czy zdrowie. Każdy wpis odczytuje dane z jednego z poniższych źródeł i zapisuje wynik w parametrze komponentu Animator, buforze `CVRVariableBuffer`, własnej zmiennej typu float rekwizytu lub parametrze komponentu Animator awatara. W tabelach znajdziesz wszystkie wartości typu wyliczeniowego `CVRParameterStreamEntry.Type` wraz z ich identyfikatorami liczbowymi. Unity serializuje te identyfikatory, dlatego w numeracji są przerwy.
+Komponent `CVRParameterStream` przekazuje do zawartości dane z gry, między innymi czas, stan gogli, ping, prędkość i punkty zdrowia. Każdy wpis strumienia pobiera dane z jednego ze źródeł i zapisuje wynik w parametrze komponentu Animator, buforze `CVRVariableBuffer`, własnej zmiennej typu float propa lub parametrze komponentu Animator avatara. Tabele obejmują wszystkie wartości typu wyliczeniowego `CVRParameterStreamEntry.Type` wraz z identyfikatorami liczbowymi. W numeracji występują przerwy, ponieważ tabele podają identyfikatory w postaci serializowanej przez Unity.
 
-## Jak działa wpis strumienia
+## Działanie wpisu strumienia [#how-a-stream-entry-works]
 
-Każdy wpis ma następujące pola:
+Pola wpisu określają źródło danych, sposób ich przetworzenia i miejsce zapisu.
 
 | Pole | Zastosowanie |
 |------|--------------|
-| `type` | Źródło danych do odczytu (patrz tabele poniżej). |
-| `targetType` | `Animator`, `VariableBuffer`, `AvatarAnimator` lub `CustomFloat`. |
-| `applicationType` | `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap`, `CompareEquals` itd. |
-| `staticValue` (do `staticValue4` włącznie) | Argumenty trybów dodawania, mnożenia, porównywania, ograniczania i przeliczania zakresu. |
-| `parameterName`, `target` | Miejsce zapisu wyniku. |
+| `type` | Wybór źródła z katalogu poniżej. |
+| `targetType` | Typ celu. Dostępne wartości to `Animator`, `VariableBuffer`, `AvatarAnimator` i `CustomFloat`. |
+| `applicationType` | Tryb zapisu, na przykład `Override`, `AddToCurrent`, `MultiplyWithStatic`, `Clamp`, `Remap` lub `CompareEquals`. |
+| `staticValue` (do `staticValue4` włącznie) | Argumenty używane przy dodawaniu, mnożeniu, porównywaniu, ograniczaniu wartości i przeliczaniu jej na inny zakres. |
+| `parameterName`, `target` | Cel, w którym strumień zapisuje wynik. |
 
-Metoda `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` działa przy każdej aktualizacji Unity, a dla celów typu `VariableBuffer` przy każdej rzadszej aktualizacji. Odczytuje dane ze źródła do lokalnej zmiennej `value` (lub `intValue`, jeśli źródło zwraca ziarno), przetwarza je według wybranego trybu i zapisuje wynik.
+Metoda `CVRParameterStreamEntry.CheckUpdate(stream, slowUpdate)` działa przy każdej aktualizacji Unity, a dla celów typu `VariableBuffer` tylko w cyklu aktualizacji wykonywanym rzadziej. Umieszcza odczytaną wartość w lokalnej zmiennej `value` lub w `intValue`, jeśli źródło zwraca ziarno, po czym przetwarza ją zgodnie z wybranym trybem i zapisuje wynik.
 
-Sposób zapisu zależy od celu. `AvatarAnimator` zapisuje wartość tylko wtedy, gdy strumień należy do awatara lokalnego gracza. Korzysta przy tym z `PlayerSetup.ChangeAnimatorParam`, więc pomija parametry podstawowe, a parametry synchronizowane trafiają do innych graczy (patrz [Ustawianie parametrów](/avatars/parameter-setters/)). `Animator` zapisuje wartość bezpośrednio w komponencie Unity `Animator`, a `CustomFloat` zapisuje ją w `syncValues` rekwizytu.
+Dla celu typu `AvatarAnimator` zapis jest możliwy tylko wtedy, gdy strumień należy do avatara lokalnego gracza. Gra korzysta wówczas z `PlayerSetup.ChangeAnimatorParam`, więc pomija parametry podstawowe, a wartości parametrów synchronizowanych przekazuje innym graczom (zob. [Mechanizmy zapisu parametrów](/avatars/parameter-setters/)). Dla celu typu `Animator` strumień zapisuje wartość bezpośrednio w komponencie `Animator` w Unity, a dla `CustomFloat` zapisuje ją w `syncValues` propa.
 
-## Katalog źródeł
+## Katalog źródeł danych [#source-catalogue]
 
-### Czas
-
-| ID | Źródło | Opis |
-|----|--------|------|
-| `0` | `TimeSeconds` | Lokalny czas od północy w sekundach. |
-| `10` | `TimeSecondsUtc` | Czas od północy UTC w sekundach. |
-| `11` | `DateTimeSecondsUtc` | Sekundy od 1970-01-01 UTC (czas uniksowy). |
-
-### Gogle, aktywność okna i przybliżenie
+### Czas [#time]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `20` | `DeviceMode` | `1` w trybie VR, `0` w trybie desktopowym. |
-| `30` | `HeadsetOnHead` | `1`, gdy czujnik zbliżeniowy wykrywa założone gogle. |
-| `31` | `GameFocused` | `1`, gdy okno gry jest aktywne. |
-| `40` | `ZoomFactor` | Bieżący współczynnik przybliżenia celownika lub widoku. |
-| `50` | `ZoomFactorCurve` | Wartość `ZoomFactor` przeliczona według krzywej. |
-| `130` | `TimeSinceHeadsetRemoved` | `Time.time - HeadsetLastOnHead` w sekundach. |
-| `131` | `TimeSinceGameUnfocused` | `Time.time - LastFocusChangeTime` w sekundach. |
-| `132` | `TimeSinceAFK` | `Time.time - TimeAFKStarted`, gdy gracz jest AFK, w przeciwnym razie `0`. |
+| `0` | `TimeSeconds` | Liczba sekund od północy według czasu lokalnego. |
+| `10` | `TimeSecondsUtc` | Liczba sekund od północy według czasu UTC. |
+| `11` | `DateTimeSecondsUtc` | Liczba sekund od początku 1 stycznia 1970 r. czasu UTC (czas uniksowy). |
 
-### Oczy i wizemy
+### Gogle, aktywność okna i przybliżenie [#headset-focus-zoom]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | `EyeAngleInOut` / `EyeAngleDownUp` dla lewego oka. |
-| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | To samo dla prawego oka. |
-| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | `blinkProgressLeft` / `blinkProgressRight`. |
+| `20` | `DeviceMode` | W trybie VR zwraca `1`, a w trybie desktopowym `0`. |
+| `30` | `HeadsetOnHead` | Zwraca `1`, dopóki czujnik zbliżeniowy wykrywa założone gogle. |
+| `31` | `GameFocused` | Zwraca `1`, dopóki okno gry jest aktywne. |
+| `40` | `ZoomFactor` | Aktualny współczynnik przybliżenia celownika lub widoku. |
+| `50` | `ZoomFactorCurve` | Wynik przeliczenia `ZoomFactor` według krzywej. |
+| `130` | `TimeSinceHeadsetRemoved` | Czas od zdjęcia gogli w sekundach (`Time.time - HeadsetLastOnHead`). |
+| `131` | `TimeSinceGameUnfocused` | Czas od ostatniej zmiany aktywności okna gry, w sekundach (`Time.time - LastFocusChangeTime`). |
+| `132` | `TimeSinceAFK` | Zwraca `Time.time - TimeAFKStarted` pod nieobecność gracza (AFK), a w pozostałych przypadkach `0`. |
+
+### Ruch oczu, mruganie i wizemy [#vision-eye--viseme]
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `60` / `70` | `EyeMovementLeftX` / `EyeMovementLeftY` | Kąty ruchu lewego oka (`EyeAngleInOut` i `EyeAngleDownUp`). |
+| `80` / `90` | `EyeMovementRightX` / `EyeMovementRightY` | Odpowiednie kąty ruchu prawego oka. |
+| `100` / `110` | `EyeBlinkingLeft` / `EyeBlinkingRight` | Postęp mrugnięcia lewego i prawego oka (`blinkProgressLeft` i `blinkProgressRight`). |
 | `120` | `VisemeLevel` | `LipSyncManager._visemeLoudness`. |
 
-### Wysokość i pochylenie awatara
+### Pomiary avatara i czas od wczytania [#avatar-metrics]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `400` | `AvatarHeight` | Wysokość awatara ustalona podczas automatycznej kalibracji. |
-| `401` | `AvatarUpright` | Iloczyn skalarny wektora „w górę” awatara i wektora „w górę” świata. |
-| `140` | `TimeSinceLocalAvatarLoaded` | `Time.time - timeAvatarLoaded`. |
+| `400` | `AvatarHeight` | Wysokość avatara z automatycznej kalibracji. |
+| `401` | `AvatarUpright` | Iloczyn skalarny wektorów wskazujących kierunek w górę dla avatara i świata. |
+| `140` | `TimeSinceLocalAvatarLoaded` | Czas od wczytania lokalnego avatara (`Time.time - timeAvatarLoaded`). |
 
-### Stan lokalnego gracza
-
-| ID | Źródło | Opis |
-|----|--------|------|
-| `150` | `LocalWorldDownloadPercentage` | Postęp pobierania podczas wczytywania świata (`0..1`). |
-| `160` | `LocalFPS` | `1f / Time.deltaTime`. |
-| `170` | `LocalPing` | `NetworkManager.GameNetworkPing`. |
-| `180` | `LocalPlayerCount` | `NetworkPlayers.Count + 1` (wlicza ciebie). |
-| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Czas w sekundach od wejścia do pierwszego świata w sesji lub do bieżącego świata. |
-| `210` | `LocalPlayerMuted` | Stan wyciszenia mikrofonu, z uwzględnieniem odtwarzania mowy z TTS. |
-| `220` | `LocalPlayerHudEnabled` | Ustawienie `GeneralShowHud`. |
-| `230` | `LocalPlayerNameplatesEnabled` | `ShouldDisplayRemoteNameplate()`. |
-| `240` | `LocalPlayerHeight` | `playerHeight`. |
-| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Wartość typu wyliczeniowego `eXRControllerType`. |
-| `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
-
-### Spust, chwyt i trzymany obiekt
+### Stan lokalnego gracza [#local-player-state]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | `interactLeftValue` / `interactRightValue` (lewa wartość tylko w VR). |
-| `290` / `300` | `GripLeftValue` / `GripRightValue` | `gripLeftValue` / `gripRightValue` (lewa wartość tylko w VR). |
-| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | `1`, gdy gracz trzyma obiekt w danej ręce. |
+| `150` | `LocalWorldDownloadPercentage` | Podczas wczytywania świata podaje postęp pobierania jako ułamek z zakresu `0..1`. |
+| `160` | `LocalFPS` | Liczba klatek na sekundę obliczana jako `1f / Time.deltaTime`. |
+| `170` | `LocalPing` | Ping odczytany z `NetworkManager.GameNetworkPing`. |
+| `180` | `LocalPlayerCount` | Liczba graczy łącznie z lokalnym graczem (`NetworkPlayers.Count + 1`). |
+| `190` / `200` | `LocalTimeSinceFirstWorldJoin` / `LocalTimeSinceWorldJoin` | Liczba sekund od dołączenia odpowiednio do pierwszego świata w sesji i do bieżącego świata. |
+| `210` | `LocalPlayerMuted` | Stan wyciszenia mikrofonu uwzględniający odtwarzanie mowy syntetycznej. |
+| `220` | `LocalPlayerHudEnabled` | Wartość ustawienia `GeneralShowHud`. |
+| `230` | `LocalPlayerNameplatesEnabled` | Wynik metody `ShouldDisplayRemoteNameplate()`. |
+| `240` | `LocalPlayerHeight` | Wysokość gracza zapisana w `playerHeight`. |
+| `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | Typ lewego lub prawego kontrolera zapisany jako wartość typu wyliczeniowego `eXRControllerType`. |
+| `260` | `LocalPlayerFullBodyEnabled` | Stan śledzenia całego ciała według `BodySystem.FullBodyActive`. |
 
-### Transform
-
-Te źródła odczytują dane z komponentu Transform obiektu GameObject ustawionego w `target`.
-
-| ID | Źródło | Opis |
-|----|--------|------|
-| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Pozycja w układzie współrzędnych świata. |
-| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Kąty Eulera w układzie współrzędnych świata. |
-| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Pozycja w lokalnym układzie współrzędnych. |
-| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Kąty Eulera w lokalnym układzie współrzędnych. |
-
-### Obszar cieczy
-
-Jeśli odwołanie wskazuje `Avatar`, te źródła odczytują dane z `BetterBetterCharacterController`. Jeśli wskazuje `Spawnable`, odczytują je z powiązanego `FluidInfluencer`.
+### Spust, chwyt i trzymane obiekty [#trigger-grip-grabbed-object]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `600` | `FluidVolumeSubmerged` | `1`, gdy awatar jest zanurzony po ramiona lub gdy obiekt z FluidInfluencer znajduje się w cieczy. |
-| `601` | `FluidVolumeDepth` | `GetImmersionDepth()` / `GetDepth()`. |
-| `602` | `FluidVolumeTimeSinceEntered` | Czas w sekundach od zdarzenia wejścia do cieczy. |
-| `603` | `FluidVolumeTimeSinceExit` | Czas w sekundach od zdarzenia wyjścia z cieczy. |
+| `270` / `280` | `TriggerLeftValue` / `TriggerRightValue` | Wartości `interactLeftValue` i `interactRightValue`. Odczyt po lewej stronie jest dostępny tylko w VR. |
+| `290` / `300` | `GripLeftValue` / `GripRightValue` | Wartości `gripLeftValue` i `gripRightValue`. Odczyt po lewej stronie jest dostępny tylko w VR. |
+| `310` / `320` | `GrippedObjectLeft` / `GrippedObjectRight` | Zwraca `1`, jeśli gracz trzyma obiekt lewą lub prawą ręką, zależnie od źródła. |
 
-### Dane wejściowe
+### Transform [#transform]
 
-| ID | Źródło | Opis |
-|----|--------|------|
-| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Dane wejściowe sterowania pojazdem. |
-| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Surowe wartości `movementVector.x` / `.z`. |
-| `1110` / `1111` | `InputLookX` / `InputLookY` | Surowa wartość osi rozglądania się. |
-| `1120` | `InputJump` | `1`, gdy przycisk skoku jest wciśnięty. |
-
-### Instancja
+Źródłem danych jest komponent Transform obiektu GameObject wskazanego w polu `target`.
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `1400` | `CurrentInstanceType` | Wartość typu wyliczeniowego `InstancePrivacyType`. |
-| `1401` | `IsPrivateInstance` | `1`, gdy instancja jest prywatna. |
-| `1402` | `IsPublicInstance` | `1`, gdy instancja nie jest prywatna. |
-| `1403` | `IsGroupInstance` | `1`, gdy jest to instancja grupowa. |
+| `500` / `501` / `502` | `TransformGlobalPositionX/Y/Z` | Współrzędne pozycji w układzie świata. |
+| `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | Obrót w układzie współrzędnych świata, wyrażony kątami Eulera. |
+| `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Współrzędne pozycji w układzie lokalnym. |
+| `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Obrót w lokalnym układzie współrzędnych, wyrażony kątami Eulera. |
 
-### Rigidbody
+### Obszar cieczy [#fluid-volume]
 
-Te źródła odczytują dane z komponentu Rigidbody przypisanego do `stream.rigidBody`.
+Przy odwołaniu typu `Avatar` dane pochodzą z `BetterBetterCharacterController`, a przy odwołaniu typu `Spawnable` z powiązanego komponentu `FluidInfluencer`.
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `1600` | `RigidBodySpeed` | `velocity.magnitude`. |
-| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Składowe prędkości w układzie współrzędnych świata. |
-| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Prędkość w lokalnym układzie współrzędnych (`InverseTransformDirection`). |
+| `600` | `FluidVolumeSubmerged` | Zwraca `1`, jeśli avatar jest zanurzony po ramiona lub obiekt z komponentem FluidInfluencer znajduje się w cieczy. |
+| `601` | `FluidVolumeDepth` | Głębokość zwracana przez `GetImmersionDepth()` lub `GetDepth()`. |
+| `602` | `FluidVolumeTimeSinceEntered` | Liczba sekund od zdarzenia wejścia do cieczy. |
+| `603` | `FluidVolumeTimeSinceExit` | Liczba sekund od zdarzenia wyjścia z cieczy. |
+
+### Sygnały sterowania [#input]
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `1000` / `1001` / `1002` / `1003` / `1004` | `InputCarSteering` / `Accelerate` / `Brake` / `Handbrake` / `Boost` | Sygnały sterowania pojazdem. |
+| `1100` / `1101` | `InputMovementX` / `InputMovementY` | Wartości `movementVector.x` i `.z` przed przetworzeniem. |
+| `1110` / `1111` | `InputLookX` / `InputLookY` | Nieprzetworzona wartość odpowiedniej osi rozglądania się. |
+| `1120` | `InputJump` | Zwraca `1`, dopóki gracz trzyma wciśnięty przycisk skoku. |
+
+### Instancja [#instance]
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `1400` | `CurrentInstanceType` | Poziom prywatności instancji jako wartość typu wyliczeniowego `InstancePrivacyType`. |
+| `1401` | `IsPrivateInstance` | Zwraca `1` dla instancji prywatnej. |
+| `1402` | `IsPublicInstance` | Zwraca `1`, jeśli instancja nie jest prywatna. |
+| `1403` | `IsGroupInstance` | Zwraca `1` dla instancji grupowej. |
+
+### Rigidbody [#rigidbody]
+
+Źródła korzystają z komponentu Rigidbody wskazanego w `stream.rigidBody`.
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `1600` | `RigidBodySpeed` | Długość wektora prędkości (`velocity.magnitude`). |
+| `1601` / `1602` / `1603` | `RigidBodyVelocityX/Y/Z` | Składowe wektora prędkości w układzie współrzędnych świata. |
+| `1604` / `1605` / `1606` | `RigidBodyLocalVelocityX/Y/Z` | Składowe prędkości po przeliczeniu na lokalny układ współrzędnych (`InverseTransformDirection`). |
 | `1610` | `RigidBodyAcceleration` | `deltaVelocity.magnitude`. |
-| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Składowe przyspieszenia w układzie współrzędnych świata. |
-| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Przyspieszenie w lokalnym układzie współrzędnych. |
+| `1611` / `1612` / `1613` | `RigidBodyAccelerationX/Y/Z` | Składowe wektora przyspieszenia w układzie współrzędnych świata. |
+| `1614` / `1615` / `1616` | `RigidBodyLocalAccelerationX/Y/Z` | Składowe wektora przyspieszenia w lokalnym układzie współrzędnych. |
 
-### Kontrolery kół
-
-| ID | Źródło | Opis |
-|----|--------|------|
-| `1700` | `WheelHubControllerForwardSpeed` | `GetForwardSpeed()`. |
-| `1701` | `WheelHubControllerSpeedFactor` | `GetSpeedFactor()`. |
-| `1710` | `WheelHubControllerGrounded` | `1`, gdy co najmniej jedno koło dotyka podłoża. |
-| `1720` | `WheelControllerGrounded` | Informacja, czy dane koło dotyka podłoża. |
-| `1721` | `WheelControllerRPM` | Liczba obrotów na minutę dla danego koła. |
-
-### Walka
+### Kontrolery kół [#wheel-controllers]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `1800` | `CurrentHealth` | `CombatSystem.currentHealth` (awatar) lub `objectHealth.currentHealth` (rekwizyt). |
-| `1801` | `CurrentArmor` | Odczyt jak dla zdrowia, ale zwraca bieżącą wartość pancerza. |
-| `1802` | `CurrentShield` | Odczyt jak dla zdrowia, ale zwraca bieżącą wartość tarczy. |
+| `1700` | `WheelHubControllerForwardSpeed` | Prędkość w kierunku jazdy do przodu, zwracana przez `GetForwardSpeed()`. |
+| `1701` | `WheelHubControllerSpeedFactor` | Współczynnik prędkości zwracany przez `GetSpeedFactor()`. |
+| `1710` | `WheelHubControllerGrounded` | Zwraca `1`, jeśli którekolwiek koło ma kontakt z podłożem. |
+| `1720` | `WheelControllerGrounded` | Stan kontaktu danego koła z podłożem. |
+| `1721` | `WheelControllerRPM` | Prędkość obrotowa danego koła w obrotach na minutę. |
 
-### Agent NavMesh
-
-| ID | Źródło | Opis |
-|----|--------|------|
-| `1900` | `NavMeshAgentSpeed` | `velocity.magnitude`. |
-| `1901` | `NavMeshAgentRemainingDistance` | `remainingDistance`. |
-| `1902` | `NavMeshAgentHasPath` | `1`, gdy `hasPath` jest prawdą. |
-| `1903` | `NavMeshAgentOnOffMeshLink` | `1`, gdy agent znajduje się na połączeniu poza siatką nawigacji. |
-| `1904` | `NavMeshAgentOffMeshLinkType` | Typ aktywnego połączenia, jeśli jest prawidłowe. |
-
-### Pozostałe źródła
+### Walka [#combat]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `2000` | `LegIsOnGround` | Informacja o kontakcie danej stopy z podłożem z `CVRLeg.IsFootOnGround()`. |
-| `3000` | `IsAnyMenuOpen` | `ViewManager.IsAnyMenuOpen`. |
-| `3001` | `IsMainMenuOpen` | `ViewManager.IsViewShown`. |
-| `3002` | `IsQuickMenuOpen` | `CVR_MenuManager.IsViewShown`. |
-| `10000` | `ChatBoxIsTyping` | `LocalPlayerBubble.IsTypingIndicatorActive`. |
+| `1800` | `CurrentHealth` | Bieżące punkty zdrowia z `CombatSystem.currentHealth` dla avatara lub z `objectHealth.currentHealth` dla propa. |
+| `1801` | `CurrentArmor` | Bieżąca wartość pancerza, odczytywana na tej samej zasadzie co punkty zdrowia. |
+| `1802` | `CurrentShield` | Bieżąca wartość tarczy, odczytywana na tej samej zasadzie co punkty zdrowia. |
 
-### Stałe ziarna i własność
+### Agent NavMesh [#navmesh-agent]
 
 | ID | Źródło | Opis |
 |----|--------|------|
-| `90000` | `SeedOwner` | Suma CRC32 identyfikatora użytkownika będącego właścicielem. Dla awatara innego gracza używa `PlayerDescriptor.ownerId` awatara, dla lokalnego awatara lokalnego `ownerId`, a dla rekwizytu jego `ownerId`. Wartość jest przechowywana jako `intValue`, żeby tryb `Mod` mógł wykonać operację na liczbach całkowitych. |
-| `90001` | `SeedInstance` | Suma CRC32 identyfikatora `instanceId` rekwizytu. Tylko dla rekwizytów. |
-| `90010` | `IsOwner` | `1`, gdy gracz oglądający awatara lub rekwizyt jest jego właścicielem. |
+| `1900` | `NavMeshAgentSpeed` | Długość wektora prędkości agenta (`velocity.magnitude`). |
+| `1901` | `NavMeshAgentRemainingDistance` | Odległość pozostała do pokonania (`remainingDistance`). |
+| `1902` | `NavMeshAgentHasPath` | Zwraca `1`, jeśli agent ma wyznaczoną ścieżkę (`hasPath`). |
+| `1903` | `NavMeshAgentOnOffMeshLink` | Zwraca `1`, gdy agent znajduje się na połączeniu poza siatką nawigacji. |
+| `1904` | `NavMeshAgentOffMeshLinkType` | Typ aktualnie używanego połączenia, o ile jest ono prawidłowe. |
 
-:::note[Coming in public-nightly]
-Od kompilacji 27128313 (2026-12-03) dziewięć dodatkowych źródeł odczytuje kolory gracza będącego właścicielem. Wartości kanałów mieszczą się w zakresie od `0` do `1`. Są to `OwnerPrimaryColorR`, `G` i `B` (od `90100` do `90102`), `OwnerSecondaryColorR`, `G` i `B` (od `90103` do `90105`) oraz `OwnerEmissionColorR`, `G` i `B` (od `90106` do `90108`). Identyfikator właściciela pochodzi z `PlayerDescriptor.ownerId` awatara (jeśli go brak, z lokalnego `ownerId`) lub z `ownerId` rekwizytu. Kolor emisji jest taki jak kolor podstawowy, jeśli właściciel wybrał go jako kolor emisji. W przeciwnym razie używany jest kolor dodatkowy. Dla odwołania do `World` te źródła nadal zwracają `0`. Gdy właściciela nie ma w instancji, zwracają domyślne kolory ChilloutVR.
+### Pozostałe źródła [#misc]
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `2000` | `LegIsOnGround` | Stan kontaktu danej stopy z podłożem, odczytywany za pomocą `CVRLeg.IsFootOnGround()`. |
+| `3000` | `IsAnyMenuOpen` | Stan otwarcia dowolnego menu według `ViewManager.IsAnyMenuOpen`. |
+| `3001` | `IsMainMenuOpen` | Stan otwarcia menu głównego według `ViewManager.IsViewShown`. |
+| `3002` | `IsQuickMenuOpen` | Stan otwarcia menu podręcznego według `CVR_MenuManager.IsViewShown`. |
+| `10000` | `ChatBoxIsTyping` | Stan wskaźnika pisania w czacie według `LocalPlayerBubble.IsTypingIndicatorActive`. |
+
+### Stałe ziarna i identyfikacja właściciela [#stable-seeds--ownership]
+
+| ID | Źródło | Opis |
+|----|--------|------|
+| `90000` | `SeedOwner` | Suma kontrolna CRC32 identyfikatora użytkownika będącego właścicielem. Dla avatara innego gracza źródło odczytuje `PlayerDescriptor.ownerId`, dla lokalnego avatara wybiera lokalny `ownerId`, a dla propa używa jego `ownerId`. Źródło zapisuje wynik w `intValue`, dzięki czemu tryb `Mod` może wykonać obliczenie na liczbach całkowitych. |
+| `90001` | `SeedInstance` | Suma kontrolna CRC32 identyfikatora instancji `instanceId` propa. Źródło dostępne tylko dla propów. |
+| `90010` | `IsOwner` | Zwraca `1`, jeśli gracz oglądający avatara lub propa jest jego właścicielem. |
+
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27128313 (2026-12-03) dziewięć dodatkowych źródeł odczytuje ustawienia kolorów właściciela. Wartości kanałów mieszczą się w zakresie od `0` do `1`. Dostępne są `OwnerPrimaryColorR`, `G` i `B` (od `90100` do `90102`), `OwnerSecondaryColorR`, `G` i `B` (od `90103` do `90105`) oraz `OwnerEmissionColorR`, `G` i `B` (od `90106` do `90108`). Źródła ustalają właściciela na podstawie `PlayerDescriptor.ownerId` avatara (w razie braku tej wartości używają lokalnego `ownerId`) lub `ownerId` propa. Kolor emisji odpowiada kolorowi podstawowemu, jeśli właściciel wybrał go do emisji, a w przeciwnym razie odpowiada kolorowi dodatkowemu. Przy odwołaniu typu `World` źródła nadal zwracają `0`, a jeśli właściciel jest nieobecny w instancji, zwracają domyślne kolory ChilloutVR.
 :::
 
-## Tryby zapisu
+## Tryby zapisu [#application-modes]
 
 | ID | Tryb | Działanie |
 |----|------|-----------|
@@ -205,8 +205,8 @@ Od kompilacji 27128313 (2026-12-03) dziewięć dodatkowych źródeł odczytuje k
 | `70` | `MultiplyWithCurrent` | `output = value * currentTargetValue` |
 | `81` | `MultiplyWithStatic` | `output = value * staticValue` |
 | `91` / `101` / `111` / `121` / `131` | `CompareLessThen` / `CompareLessThenEquals` / `CompareEquals` / `CompareMoreThenEquals` / `CompareMoreThen` | `output = (value <op> staticValue) ? 1 : 0` |
-| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (dla ziaren działa na liczbach całkowitych) |
+| `141` | `Mod` | `output = value % max(abs(staticValue), 0.0001)` (w przypadku ziaren oblicza wynik na liczbach całkowitych) |
 | `151` | `Pow` | `output = pow(value, staticValue)` |
 | `200` | `Clamp` | `output = clamp(value, staticValue, staticValue2)` |
 | `201` | `Remap` | `output = remap(value, 0, 1, staticValue, staticValue2)` |
-| `202` | `ClampRemap` | Najpierw ogranicza wartość, potem przelicza ją na nowy zakres, korzystając ze wszystkich czterech argumentów `staticValue*`. |
+| `202` | `ClampRemap` | Ogranicza wartość, po czym przelicza ją na inny zakres, używając w obu operacjach łącznie czterech argumentów `staticValue*`. |

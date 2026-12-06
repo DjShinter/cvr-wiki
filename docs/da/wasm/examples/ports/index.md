@@ -1,41 +1,41 @@
 ---
 title: UdonSharp-porteringer
-description: Fem UdonSharp-pakker fra VRChat-fællesskabet overført til CVR WASM med forklaringer på, hvad der kunne genbruges, og hvad der måtte ændres.
+description: Fem UdonSharp-pakker fra VRChat-fællesskabet med en gennemgang af, hvilke dele der kunne genbruges eller skulle tilpasses ved porteringen til CVR WASM.
 tags: [wasm, ports, udonsharp, examples]
 sourceHash: "5292c6fe3e4b"
 ---
 
-Her finder du fem UdonSharp-pakker fra VRChat-fællesskabet, som er overført til CVR WASM. Hver pakke har kildekode og en gennemgang af, hvad der kunne genbruges, og hvad der måtte ændres. Hvis du kommer fra UdonSharp, kan du starte med [API-sammenligningen mellem UdonSharp og CVR WASM](/wasm/udonsharp-mapping/) og derefter bruge siderne her til at se, hvordan det virker i praksis.
+Samlingen rummer fem UdonSharp-pakker fra VRChat-fællesskabet, som er porteret til CVR WASM. Hver pakke har kildekode og en gennemgang af, hvilke dele der kunne overføres direkte, og hvilke der skulle tilpasses. Hvis du kender UdonSharp, så start med [API-sammenligningen mellem UdonSharp og CVR WASM](/wasm/udonsharp-mapping/), og brug derefter pakkerne til at se, hvordan løsningerne fungerer i praksis.
 
-## Kodeeksempler
+## Kodeeksempler [#snippets]
 
-Hvis du kun skal overføre et lille stykke kode, kan du bruge [de porterede UdonSharp-eksempler](/wasm/examples/ports/snippets/). Her står seks korte eksempler fra VRChat-dokumentationen side om side med deres CVR WASM-versioner. De viser bl.a., hvordan du roterer en terning, teleporterer, henter spillere og sender beskeder mellem scriptkomponenter.
+Hvis du kun skal overføre et enkelt kodemønster, viser [de porterede UdonSharp-eksempler](/wasm/examples/ports/snippets/) seks korte uddrag fra VRChat-dokumentationen side om side med deres CVR WASM-versioner. Eksemplerne dækker bl.a. rotation af en terning, teleportering, opslag af spillere og kommunikation mellem scriptkomponenter.
 
-## Pakkerne
+## Pakkeoversigt [#the-packages]
 
-| Pakke | Hovedfunktion | Kan overføres direkte? |
+| Pakke | Hovedfunktion | Omfang af porteringen |
 | --- | --- | --- |
-| [AAChair](/wasm/examples/ports/aachair/) | Stol, der tilpasser sig avataren | Delvist. Stationen er udeladt, og beregningen bruger avatarens højde frem for knoglepositioner. |
-| [OpenFlight](/wasm/examples/ports/openflight/) | Flyvning med vinger, der registrerer vingeslag | Kun grundfunktionerne. Flyvning med vingeslag kræver håndsporing. |
-| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Klatring ved at gribe fat i vægge | Delvist. Hovedets synspunkt bruges som erstatning for håndens transform. |
-| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Saml andre spillere op, og flyt dem | Tilpasset. I CVR skal scriptet selv sende beskederne. |
-| [UdonChat](/wasm/examples/ports/udonchat/) | Chat med tastatur i verdenen | Kun controlleren. Du kan selv lave tastaturets brugerflade. |
+| [AAChair](/wasm/examples/ports/aachair/) | Stol med automatisk tilpasning til avataren | Delvis portering. Stationen er udeladt, og sædehøjden beregnes ud fra avatarens højde i stedet for knoglepositionerne. |
+| [OpenFlight](/wasm/examples/ports/openflight/) | Flyvning med vinger og registrering af vingeslag | Kun grundlogikken er bevaret, fordi flyvning med vingeslag kræver håndsporing. |
+| [HnFClimbing](/wasm/examples/ports/hnfclimbing/) | Klatring med greb om vægge | Delvis portering, hvor hovedets synspunkt bruges til at anslå håndens bevægelse. |
+| [PlayerPicker](/wasm/examples/ports/playerpicker/) | Mulighed for at løfte og flytte andre spillere | Tilpasset til CVR, hvor scriptet selv skal sende beskederne. |
+| [UdonChat](/wasm/examples/ports/udonchat/) | Chat med tastatur i en verden | Kun controlleren er porteret. Tastaturets brugerflade er overladt til dig. |
 
-## Funktioner, der altid kræver tilpasning
+## Funktioner, der altid kræver tilpasning [#what-doesnt-translate-regardless-of-package]
 
-Nogle Udon-funktioner har ingen direkte pendant i CVR WASM. Pakker, der bruger dem, kræver derfor ændringer i selve logikken.
+Når en pakke bygger på Udon-funktioner, som CVR WASM ikke har direkte alternativer til, er det nødvendigt at ændre selve logikken. Det er ikke nok at udskifte navnene i koden.
 
-| Udon-funktion | Sådan gør du i CVR WASM |
+| Udon-funktion | Løsning i CVR WASM |
 | --- | --- |
-| VRChat-stationer | WASM har ingen API til stationer. Brug CCK-komponenten `CVRSeat` og dens UnityEvents `onEnterSeat` / `onExitSeat`. |
-| Hændernes transformer og sporingsdata | `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)` har ingen pendant. Brug hovedets synspunkt fra `Player.GetViewPoint()`, eller styr bevægelsen med akser fra `CVRInput`. |
-| Knoglepositioner | `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)` har ingen pendant. Brug højden fra `Player.GetCurrentHeight()`, eller udelad funktionen. |
-| Felter med `UdonSynced` | I WASM står du selv for al synkronisering. Brug `Networking.SendMessage` og `Networking.OnReceiveMessage`, og pak data med `BufferWriter` / `BufferReader`. |
-| `OnDeserialization` / `RequestSerialization` | Der er ingen tilsvarende funktioner. Send tilstanden til alle igen, når den ændrer sig. |
-| VRChats funktioner til hentning af data | CVR har en HTTP-indstilling under verdenstilladelser (`HttpApiAllowed` med `HttpAllowedDomains`), som brugeren skal godkende. Der findes ingen komponent til at hente strenge eller billeder. |
+| VRChat-stationer | Brug CCK-komponenten `CVRSeat` og dens Unity-hændelser `onEnterSeat` / `onExitSeat`, da WASM ikke har en API til stationer. |
+| Hændernes transformer og sporingsdata | CVR WASM har ingen funktion, der svarer til `VRCPlayerApi.GetTrackingData(LeftHand\|RightHand)`. Brug hovedets synspunkt fra `Player.GetViewPoint()`, eller styr bevægelsen med akserne fra `CVRInput`. |
+| Knoglepositioner | Der er ingen funktion, der svarer til `VRCPlayerApi.GetBonePosition(HumanBodyBones.X)`. Brug talværdien for højden fra `Player.GetCurrentHeight()`, eller udelad funktionen. |
+| Felter med `UdonSynced` | Scripts i WASM skal selv synkronisere alle værdier. Send og modtag med `Networking.SendMessage` og `Networking.OnReceiveMessage`, og brug `BufferWriter` / `BufferReader` til at pakke og læse dataene. |
+| `OnDeserialization` / `RequestSerialization` | WASM har ingen tilsvarende funktioner, så send den nye tilstand til alle, hver gang den ændrer sig. |
+| VRChats hjælpefunktioner til hentning af data | Brugeren skal godkende HTTP-tilladelsen for verdenen (`HttpApiAllowed` med `HttpAllowedDomains`). CVR har ingen komponent til at hente tekststrenge eller billeder. |
 
-Du finder hele oversigten på siden med API-sammenligningen.
+API-sammenligningen indeholder den fulde oversigt.
 
-## Sådan bruger du porteringerne
+## Opsætning af porteringerne [#running-the-ports]
 
-Alle porteringernes kildefiler ligger under `/assets/examples/ports/<package>/`. Læg de relevante `.cs`-filer i `Assets/`-mappen i dit Unity-projekt til CVR WASM, og tildel referencerne til GameObjects i de felter, pakkens side beskriver.
+Kildekoden til hver pakke ligger under `/assets/examples/ports/<package>/`. Kopiér de relevante `.cs`-filer til `Assets/`-mappen i dit Unity-projekt til CVR WASM, og tildel de GameObjects, som felterne på pakkens side henviser til.

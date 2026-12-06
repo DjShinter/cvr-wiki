@@ -1,15 +1,15 @@
 ---
 title: "Vedvarende lagring"
-description: "Gem indstillinger og spillerens fremskridt med den globale værdi Storage, og brug versionsnumre til at genkende ældre gemte data."
+description: "Et verdensscript, der gemmer indstillinger og spillerens fremskridt med den globale værdi Storage og genkender ældre data ud fra versionsnumre."
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-Eksemplet viser den del af et verdensscript, der gemmer og indlæser data til et tænkt rollespil. Indstillinger ligger i `Storage.Public`, og spillerens fremskridt ligger i `Storage.Private`. Hvert lager har et versionsnummer, så scriptet kan genkende ældre gemte data. Selve rollespilskoden er udeladt. Du kan slå alle medlemmer af `Storage` op i [API-referencen for lager](../api/storage).
+Eksemplet viser, hvordan et verdensscript til et tænkt rollespil gemmer og indlæser data. Scriptet gemmer indstillinger i `Storage.Public` og spillerens fremskridt i `Storage.Private`, og hvert lager får et versionsnummer, så scriptet kan genkende data fra en ældre version. Selve rollespilskoden er udeladt. Alle medlemmer af `Storage` er beskrevet i [API-referencen for lager](../api/storage).
 
-Dataene ligger på brugerens computer, så brugeren kan slette eller redigere dem.
+Fordi dataene ligger på brugerens computer, kan brugeren selv slette eller redigere dem.
 
-## Gem og indlæs data
+## Lagring og indlæsning [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## Læs et andet assets offentlige lager
+## Læseadgang til et andet assets offentlige lager [#reading-another-assets-public-bin]
 
-Du har også læseadgang til andet indholds offentlige lager. Se detaljerne under [Skrivebeskyttet offentligt lager](../api/storage#read-only-public-bin).
+Scripts har også læseadgang til andre assets offentlige lagre, som i den sammenhæng er skrivebeskyttede. Reglerne er beskrevet under [Skrivebeskyttet offentligt lager](../api/storage#read-only-public-bin).
 
 ```lua
 CVR = require("CVR")

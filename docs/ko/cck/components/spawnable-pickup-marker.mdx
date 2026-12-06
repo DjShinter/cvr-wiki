@@ -1,40 +1,40 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "사용이 중단된 프롭 전시용 마커입니다. 런타임에는 해당 프롭을 표시하는 CVR Content Placard를 생성합니다."
+description: "프롭 전시대에 쓰던 사용 비권장 마커로, 런타임에는 지정된 프롭을 표시하는 CVR Content Placard를 생성합니다."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 sourceHash: "e297e29c2d23"
 ---
 
-Spawnable Pickup Marker는 플레이어가 프롭을 미리 보고 소환할 수 있는 위치를 월드에 표시합니다. CCK 4.0.2부터는 [CVR Content Placard](cvr-content-placard)가 이 역할을 맡습니다. 게임은 월드를 불러올 때 마커를 하나씩 콘텐츠 카드로 바꿔 예전에 제작한 월드도 계속 동작하게 합니다.
+Spawnable Pickup Marker는 월드에서 플레이어가 프롭을 미리 보고 소환할 수 있는 자리를 지정합니다. CCK 4.0.2부터는 [CVR Content Placard](cvr-content-placard)가 이 역할을 맡으며, 게임은 월드를 불러올 때 각 마커를 콘텐츠 카드로 바꿔 기존 월드도 계속 동작하게 합니다.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="월드에서 사용 가능" variant="success" /> <Badge text="사용 비권장" variant="caution" />
 
-## 필드
+## 필드 [#fields]
 
 | 이름 | 타입 | 설명 |
 |-----------------|----------|-----------------------------------|
-| `spawnableGuid` | `string` | 표시할 소환 가능 오브젝트의 GUID입니다. |
+| `spawnableGuid` | `string` | 전시대에 표시할 프롭의 GUID |
 
-## 사용 중단
+## 사용 비권장 및 전환 [#deprecation]
 
-CCK는 이 컴포넌트를 Add Component 메뉴에서 숨깁니다(`[AddComponentMenu("/")]`, 주석은 "Deprecated, use CVRContentPlacard instead"). 이미 배치된 마커는 Inspector에 계속 표시됩니다.
+CCK는 `[AddComponentMenu("/")]`로 이 컴포넌트를 Add Component 메뉴에서 숨기며, 주석에는 CVRContentPlacard로 전환하라는 안내("Deprecated, use CVRContentPlacard instead")가 있습니다. 기존 마커는 Inspector에 계속 표시됩니다.
 
-Inspector에는 "This component is deprecated. Use CVRContentPlacard instead." 경고와 Convert to CVRContentPlacard 버튼이 표시됩니다. 이 버튼을 누르면 같은 GameObject에 `CVRContentPlacard`를 추가합니다. 이미 붙어 있으면 재사용합니다. 이어서 `contentType`을 `Prop`으로 설정하고 GUID를 복사한 뒤 기존 마커를 제거합니다. 여러 오브젝트를 선택한 상태에서도 동작하고 실행 취소를 지원하므로, 줄지어 배치한 전시대도 한꺼번에 변환할 수 있습니다. GUID가 비어 있거나 형식이 잘못되면 Inspector에 각각 "GUID is empty", "Invalid GUID"가 표시됩니다.
+Inspector에는 이 컴포넌트가 사용 비권장 상태임을 알리는 "This component is deprecated. Use CVRContentPlacard instead." 문구와 Convert to CVRContentPlacard 버튼이 표시됩니다. 버튼을 누르면 CCK가 같은 게임 오브젝트에 `CVRContentPlacard`를 추가하거나 이미 붙어 있는 것을 재사용하고, `contentType`을 `Prop`으로 설정한 뒤 GUID를 복사하고 기존 마커를 제거합니다. 여러 오브젝트를 선택한 상태에서도 버튼이 동작하고 실행 취소도 지원하므로, 한 줄로 배치한 전시대를 한꺼번에 변환할 수 있습니다. GUID가 비어 있으면 Inspector에 "GUID is empty", 값을 해석할 수 없으면 "Invalid GUID"가 표시됩니다.
 
-## 런타임 동작
+## 런타임 동작 [#runtime-behaviour]
 
-`Start`에서 게임은 같은 GameObject에 `CVRContentPlacard`를 추가하고 `contentType = Prop`과 `guid = spawnableGuid`로 설정합니다. 이후 마커의 모든 공개 메서드 호출은 이 콘텐츠 카드에 전달됩니다.
+게임은 `Start`에서 게임 오브젝트에 `CVRContentPlacard`를 추가해 `contentType = Prop`과 `guid = spawnableGuid`를 설정한 뒤, 마커의 모든 공개 메서드 호출을 이 콘텐츠 카드로 전달합니다.
 
 | 메서드 | 호출하는 메서드 |
 |------------------------------|----------------------------------------------|
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`를 호출합니다. 카드가 이전 콘텐츠를 아직 가져오는 중이면 `false`를 반환합니다. |
-| `SetGuid(string)` | `TrySetGuid`를 호출하고 결과는 반환하지 않습니다. |
+| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`를 호출하며, 카드가 아직 이전 콘텐츠를 가져오는 중이면 `false`를 반환합니다. |
+| `SetGuid(string)` | `TrySetGuid`를 호출하고 반환값은 버립니다. |
 
-에디터에서는 마커가 자홍색 와이어프레임 전시대 윤곽으로 보입니다.
+에디터에서 마커는 전시대의 윤곽을 그린 자홍색 와이어프레임으로 표시됩니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)는 아바타용 마커이며 같은 방식으로 사용이 중단되었습니다. 프롭 자체에는 [CVR Spawnable](cvr-spawnable)을 사용합니다. `ABI.CCK.Components.SpawnablePickupMarker`는 `Assembly-CSharp.dll`에, `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor`는 `Assembly-CSharp-Editor.dll`에 있습니다.
+아바타용 마커인 [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker)도 같은 방식으로 사용 비권장 처리되었으며, 프롭 자체는 [CVR Spawnable](cvr-spawnable)로 구성합니다. 런타임 타입 `ABI.CCK.Components.SpawnablePickupMarker`는 `Assembly-CSharp.dll`에, 에디터 타입 `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor`는 `Assembly-CSharp-Editor.dll`에 정의되어 있습니다.

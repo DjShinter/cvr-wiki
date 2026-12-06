@@ -1,32 +1,32 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Triggerbereich, der den Toggle-Zustand deines Avatars wechseln soll, wenn ein CVR Pointer ihn betritt."
+description: "Triggerbereich, der beim Eintritt eines CVR Pointer den Toggle-Zustand des Avatars ändern soll."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-CVR Toggle State Trigger legt auf deinem Avatar einen quaderförmigen Triggerbereich mit einer ID für den Toggle-Zustand fest. Laut CCK soll die Komponente den Toggle-Zustand deines Avatars setzen, wenn ein [CVR Pointer](cvr-pointer) den Bereich betritt. Im aktuellen Spiel löst das nichts aus.
+Der CVR Toggle State Trigger definiert auf einem Avatar einen quaderförmigen Triggerbereich und ordnet ihm die ID eines Toggle-Zustands zu. Laut CCK soll der Avatar in diesen Zustand wechseln, sobald ein [CVR Pointer](cvr-pointer) in den Bereich gelangt. Im aktuellen Spiel bleibt der Trigger ohne Wirkung.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Freigegeben für den lokalen Avatar" variant="success" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Standardwert | Beschreibung |
 | --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Größe des quaderförmigen Triggerbereichs. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Versatz des Bereichs gegenüber dem GameObject. |
-| `toggleStateID` | `int` | `0` | Toggle-Zustand, der aktiviert werden soll. `0` ist der Standardzustand, `1` der erste Toggle-Zustand und so weiter. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Abmessungen des quaderförmigen Triggerbereichs. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Versatz des Triggerbereichs relativ zum GameObject. |
+| `toggleStateID` | `int` | `0` | Zu aktivierender Toggle-Zustand. `0` steht für den Standardzustand, ab `1` folgen die Toggle-Zustände in ihrer Reihenfolge. |
 
-Der Editor stellt den Bereich als ausgefüllten grünen Würfel dar.
+Im Editor erscheint der Triggerbereich als ausgefüllter grüner Würfel.
 
-## Status
+## Kompatibilitätsstatus [#status]
 
-Du kannst die Komponente weiterhin über das Menü Add Component hinzufügen. Sie ist nicht als `Deprecated` markiert und das Spiel behält sie auf deinem eigenen Avatar. Die Klasse im Spiel enthält allerdings nur die drei Felder. Im Spielcode greifen nur die Lua-Bindungen darauf zu und stellen `toggleStateID` bereit. Verwende für Avatar-Interaktionen im aktuellen Spiel einen [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Der Trigger lässt sich weiterhin über Add Component hinzufügen, trägt keine Kennzeichnung als `Deprecated` und bleibt auf dem lokalen Avatar erhalten. Die Klasse im Spiel enthält lediglich die drei Felder, auf die nur die Lua-Bindungen zugreifen. Diese stellen `toggleStateID` bereit. Für funktionsfähige Avatar-Interaktionen im aktuellen Spiel eignet sich der [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Siehe [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) und [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Verwandte Komponenten sind der [CVR Pointer](cvr-pointer), der [CVR Toggle State Pointer](cvr-toggle-state-pointer) und der [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Quelle
+## Quelle [#source]
 
-Die Komponente ist `ABI.CCK.Components.CVRToggleStateTrigger` in `Assembly-CSharp.dll`.
+Die Klasse `ABI.CCK.Components.CVRToggleStateTrigger` liegt in `Assembly-CSharp.dll`.

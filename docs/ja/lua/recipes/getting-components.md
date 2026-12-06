@@ -1,15 +1,15 @@
 ---
-title: "コンポーネントを取得する"
-description: "Lua から完全修飾型名を指定して、GameObject とその子や親のコンポーネントを取得します。"
+title: "コンポーネントの取得"
+description: "完全修飾型名を使い、ゲームオブジェクト本体やその子、親に付いたコンポーネントを Lua から取得します。"
 tags: [lua, recipes]
 sourceHash: "6715805c5c31"
 ---
 
-GameObject とコンポーネントのラッパーでは、`GetComponent`、`GetComponentInChildren`、`GetComponentInParent`、`GetComponents`、`GetComponentsInChildren`、`GetComponentsInParent`、`TryGetComponent` を使えます。いずれのメソッドにも、完全修飾型名を文字列で渡します。次のスクリプトでは、現在の GameObject とその子や親を対象に、各メソッドを試します。
+ゲームオブジェクトとコンポーネントのどのラッパーでも、`GetComponent`、`GetComponentInChildren`、`GetComponentInParent`、`GetComponents`、`GetComponentsInChildren`、`GetComponentsInParent`、`TryGetComponent` を利用できます。いずれも、探すコンポーネントの完全修飾型名を文字列で指定します。次のサンプルでは、スクリプトを設定したゲームオブジェクトと、その子や親を対象に、これらのメソッドを順に呼び出します。
 
-`GetComponentInChildren`、`GetComponentInParent`、`GetComponentsInChildren`、`GetComponentsInParent` には、無効なコンポーネントも検索に含めるかどうかを第 2 引数で指定できます。省略すると、無効なコンポーネントは対象外になります。
+`GetComponentInChildren`、`GetComponentInParent`、`GetComponentsInChildren`、`GetComponentsInParent` では、第 2 引数で無効なコンポーネントを検索対象に含めるかどうかを指定できます。第 2 引数を省略した場合、無効なコンポーネントは検索の対象外です。
 
-コンポーネントの検索は負荷が高くなることがあります。必要なときだけ検索し、再利用できる場合は取得結果を保持してください。
+コンポーネントの検索は負荷が高くなることがあるため、呼び出しは必要なときに絞り、再利用できる結果は保持しておきます。
 
 ```lua
 UnityEngine = require "UnityEngine"

@@ -1,11 +1,11 @@
 ---
-title: "Aus dem Wasser teleportieren"
-description: "Teleportiere den lokalen Spieler an eine feste Position, sobald er vollständig unter Wasser ist."
+title: "Teleport aus dem Wasser"
+description: "Ein Weltskript teleportiert den lokalen Spieler an eine festgelegte Position, sobald er vollständig untergetaucht ist."
 tags: [lua, example]
 sourceHash: "214eefdd5db9"
 ---
 
-Dieses Skript teleportiert den lokalen Spieler an eine feste Position, sobald er vollständig unter Wasser ist und `ImmersionDepth` den Wert `1` erreicht. Verwende es als Weltskript. Avatar- und Prop-Skripte können den Spieler nur bewegen, wenn die Welt das Fliegen erlaubt und die Bewegungseinstellungen des Spielers es zulassen. Einzelheiten findest du unter [PlayerAPI](../api/player-api#who-can-call-what).
+Dieses Beispiel ist für den Einsatz als Weltskript vorgesehen. Es teleportiert den lokalen Spieler an eine festgelegte Position, sobald er vollständig unter Wasser ist, also wenn `ImmersionDepth` den Wert `1` erreicht. Avatar- und Prop-Skripte können den Spieler nur bewegen, wenn sowohl die Welt als auch die Bewegungseinstellungen des Spielers das Fliegen zulassen. Die Voraussetzungen sind unter [PlayerAPI](../api/player-api#who-can-call-what) beschrieben.
 
 ```lua
 UnityEngine = require("UnityEngine")

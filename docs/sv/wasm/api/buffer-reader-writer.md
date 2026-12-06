@@ -1,16 +1,16 @@
 ---
 title: BufferReader och BufferWriter
-description: "Med WasmScripting.BufferWriter och BufferReader kan du packa värden som byte och läsa tillbaka dem, till exempel för nätverksmeddelanden och datablock i fillagringen."
+description: "WasmScripting.BufferWriter och BufferReader omvandlar värden till byte och läser tillbaka dem, exempelvis i nätverksmeddelanden och datablock för fillagring."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-När du skickar ett nätverksmeddelande eller skriver en sparfil behöver du göra om dina data till byte. `WasmScripting.BufferWriter` packar ohanterade värden, arrayer och strängar i en bytebuffert. Bufferten hämtas från en pool och växer vid behov. `WasmScripting.BufferReader` är en `ref struct` som läser tillbaka värdena i samma ordning. Båda körs helt i din modul utan värdanrop, och `Networking.SendMessage` har en överlagring som tar en `BufferWriter` direkt. Den gamla kombinerade typen `BufferReaderWriter` har tagits bort.
+När ett nätverksmeddelande ska skickas eller en sparfil skrivas behöver data först omvandlas till byte. Klassen `WasmScripting.BufferWriter` packar ohanterade värden, arrayer och strängar i en bytebuffert som lånas ur en pool och växer vid behov. `WasmScripting.BufferReader` är en `ref struct` som läser tillbaka värdena i den ordning de skrevs. Båda typerna används helt inom WASM-modulen utan värdanrop, och `Networking.SendMessage` har en överlagring som tar emot en `BufferWriter` direkt. Den tidigare typen `BufferReaderWriter`, som kombinerade läsning och skrivning, har tagits bort.
 
-## Publikt gränssnitt
+## Publika medlemmar [#shape]
 
-Här är de publika medlemmarna i `WasmScripting.BufferWriter` och `WasmScripting.BufferReader`.
+Signaturerna nedan visar det publika gränssnittet för `WasmScripting.BufferWriter` och `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,27 +53,27 @@ public ref struct BufferReader
 }
 ```
 
-Skicka vidare `writer.Span`, som omfattar precis de byte du har skrivit. `writer.Buffer` och `writer.Length` avser hela den lånade arrayen `Buffer`, som oftast är större än datamängden du skrev.
+När data skickas vidare används `writer.Span`, som omfattar precis de byte som skrivits. `writer.Buffer` och `writer.Length` ger hela den lånade arrayen `Buffer` respektive dess kapacitet, som vanligtvis är större än datamängden.
 
-## Överföringsformat
+## Överföringsformat [#wire-format]
 
-Läsaren och skrivaren använder formaten nedan. När du läser måste typerna och ordningen vara exakt desamma som när du skrev.
+Läsaren och skrivaren använder formaten i tabellen, så den mottagande koden måste läsa exakt samma typer i samma ordning som den sändande koden skrev dem.
 
 | Skrivet värde | Byte |
 | --- | --- |
-| `T` (ohanterad typ) | `sizeof(T)` råa byte i värdens byteordning (little-endian i WASM) |
-| `T?` | `bool` som anger om värdet finns, följt av `T` om det finns |
-| `ReadOnlySpan<T>` | Antal byte som `int`, följt av de råa byten |
-| `T[]?` | `bool` som anger om ett värde finns, följt av samma format som för ett span |
-| `string?` | `bool` som anger om ett värde finns, antal byte som `int` och de kodade byten (UTF-8 som standard) |
-| `string[]?` | `bool` som anger om ett värde finns, antal element som `int` och sedan varje sträng |
-| `WriteRaw` | Bara de råa byten, utan prefix |
+| `T` (ohanterad typ) | `sizeof(T)` byte direkt i värdens byteordning (little-endian i WASM) |
+| `T?` | En `bool` som anger om värdet finns. I så fall följer värdet som `T` |
+| `ReadOnlySpan<T>` | Antalet byte anges som `int` och följs av rådata |
+| `T[]?` | En `bool` anger om arrayen finns. I så fall följer innehållet i samma format som för ett span |
+| `string?` | En `bool` anger om strängen finns. I så fall följer antalet byte som `int` och strängen i kodad form (UTF-8 som standard) |
+| `string[]?` | En `bool` anger om arrayen finns. I så fall följer antalet element som `int` och därefter varje sträng |
+| `WriteRaw` | Rådata utan prefix |
 
-En array har en flagga som anger om värdet finns, medan ett span saknar den flaggan. Om du skriver ett `ReadOnlySpan<T>` måste du läsa tillbaka det som `ReadOnlySpan<T>`. Läser du det som `T[]` blir formatet fel.
+Arrayformatet inleds med en flagga som anger om arrayen finns. Ett span saknar den flaggan, så data som skrivs som `ReadOnlySpan<T>` måste också läsas som `ReadOnlySpan<T>`. Vid läsning som `T[]` förväntas flaggan finnas.
 
-Om du läser förbi slutet kastas `IndexOutOfRangeException` med positionen och antalet återstående byte.
+Om läsningen går förbi buffertens slut kastas `IndexOutOfRangeException`, som anger läspositionen och antalet återstående byte.
 
-## Skriv och skicka
+## Skrivning och sändning [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` skickar vidare `writer.Span`. Värden kopierar byten från modulens minne under anropet, så du kan frigöra skrivaren direkt efteråt. `Dispose` lämnar tillbaka arrayen till `ArrayPool<byte>.Shared`. Efter det får du inte använda skrivaren igen.
+`SendMessage(BufferWriter, ...)` skickar vidare `writer.Span`, och värden kopierar dessa data från modulens minne redan under anropet. Skrivaren kan därför frigöras så snart anropet är klart. Eftersom `Dispose` lämnar tillbaka arrayen till `ArrayPool<byte>.Shared` får skrivaren sedan inte användas igen.
 
-## Läs
+## Läsning [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Eftersom `BufferReader` är en `ref struct` kan den inte lagras i ett vanligt fält, boxas eller finnas kvar över `await` eller `yield`. Skapa läsaren i hanteraren och läs klart där. Om du behöver uppgifterna senare kopierar du dem till vanliga fält.
+Eftersom `BufferReader` är en `ref struct` går det inte att lagra läsaren i ett fält, boxa den eller behålla den över `await` eller `yield`. Läsaren skapas i händelsehanteraren, där också läsningen slutförs. Värden som behövs senare kopieras till vanliga fält.
 
-## Tillväxt och kapacitet
+## Tillväxt och kapacitet [#growth-and-capacity]
 
-Skrivaren börjar med att låna `initialSize` byte. Om en skrivning skulle nå buffertens slut lånar skrivaren en array som är dubbelt så stor som det utrymme som behövs. Den kopierar innehållet dit och lämnar tillbaka den gamla arrayen. Om du sätter `initialSize` till storleken på ett typiskt meddelande slipper du de kopieringarna.
+Skrivaren lånar först `initialSize` byte ur poolen. Om en skrivning skulle nå buffertens slut lånar skrivaren en array som är dubbelt så stor som det utrymme som krävs och kopierar över innehållet innan den lämnar tillbaka den gamla arrayen. Kopieringen kan undvikas genom att sätta `initialSize` till storleken på ett typiskt meddelande.
 
-Håll nätverksmeddelandena små. Värden slänger enskilda meddelanden som är större än 8113 byte och begränsar kön till 262144 byte per virtuell maskin. Se [Nätverk](../networking.md).
+Nätverksmeddelanden behöver hållas små eftersom värden kasserar enskilda meddelanden som överstiger 8113 byte och kön rymmer högst 262144 byte per virtuell maskin. Se [Nätverk](../networking.md).
 
-## Fillagring
+## Fillagring [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` tar samma span, så du kan också använda skrivaren för sparfiler.
+Eftersom `FileStorage.WriteFile(string, Span<byte>)` tar emot samma span fungerar skrivaren även för sparfiler.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Se [Fillagring](../file-storage.md) för behörigheter och kvoter.
+Behörigheter och kvoter beskrivs i [Fillagring](../file-storage.md).
 
-## Relaterat
+## Vidare läsning [#related]
 
-Se [Nätverk](../networking.md) och [Fillagring](../file-storage.md). [Serialisering](../serialization.md) beskriver det separata systemet för att serialisera fält i Inspector.
+[Nätverk](../networking.md) och [Fillagring](../file-storage.md) beskriver användningen av nätverksmeddelanden och sparfiler. Fält i Inspector serialiseras med ett separat system, som beskrivs i [Serialisering](../serialization.md).

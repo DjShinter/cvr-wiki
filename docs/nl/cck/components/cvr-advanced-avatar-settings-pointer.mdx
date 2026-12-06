@@ -1,32 +1,32 @@
 ---
 title: "CVR Advanced Avatar Settings Pointer"
-description: "Oude pointer voor triggers van Advanced Avatar Settings. Het is een lege subklasse van CVR Pointer die verborgen is in het menu Add Component."
+description: "Oud type pointer voor triggers van Advanced Avatar Settings, uitgevoerd als lege subklasse van CVR Pointer en verborgen in het menu Add Component."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer (Assembly-CSharp.dll)"
 sourceHash: "3b32c18bc315"
 ---
 
-Deze oude pointer is een lege subklasse van [CVR Pointer](cvr-pointer). Bestaande pointers blijven werken. De component is verborgen in het menu Add Component. Gebruik voor nieuwe content CVR Pointer rechtstreeks.
+De CVR Advanced Avatar Settings Pointer is een ouder type pointer dat als lege subklasse van [CVR Pointer](cvr-pointer) is uitgevoerd. Bestaande pointers blijven werken, hoewel de component in het menu Add Component verborgen is. Gebruik voor nieuwe content rechtstreeks CVR Pointer.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Zowel in de CCK als in het spel erft de klasse al haar gedrag van `CVRPointer`.
+Zowel in de CCK als in het spel bestaat de klasse alleen uit een declaratie die van `CVRPointer` erft.
 
 ```csharp
 public class CVRAdvancedAvatarSettingsPointer : CVRPointer
 ```
 
-Alle velden en al het gedrag tijdens het spelen komen dus van [CVR Pointer](cvr-pointer). De CCK-versie voegt alleen een gizmo toe in de editor, een klein cyaan bolletje met een straal van `0.015` op de positie van de pointer.
+De klasse ontleent dus alle velden en al het gedrag tijdens het spelen aan [CVR Pointer](cvr-pointer). De enige toevoeging in de CCK is een gizmo in de editor, in de vorm van een kleine cyaankleurige bol met een straal van `0.015` op de positie van de pointer.
 
-:::note[Legacy]
-De CCK verbergt deze component in het menu Add Component (`[AddComponentMenu("/")]`) zonder die als verouderd te markeren. Bestaande pointers blijven daardoor werken. Gebruik voor nieuwe content [CVR Pointer](cvr-pointer).
+:::note[Compatibiliteit met bestaande content]
+De CCK verbergt de component via `[AddComponentMenu("/")]` in het menu Add Component, zonder die als verouderd te markeren, zodat bestaande pointers blijven werken. Gebruik voor nieuwe content [CVR Pointer](cvr-pointer).
 :::
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Pointer](cvr-pointer) en [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Raadpleeg ook [CVR Pointer](cvr-pointer) en [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRAdvancedAvatarSettingsPointer` in `Assembly-CSharp.dll`.

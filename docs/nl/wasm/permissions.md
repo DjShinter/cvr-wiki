@@ -1,37 +1,37 @@
 ---
 title: Rechten en toegangscontrole
-description: Hoe CVR de toegang van WASM-scripts beperkt via de wereldlinker of proplinker, de eigenaarscontext, de scopecontext en toegangscontroles per binding.
+description: De wereldlinker of proplinker bepaalt welke API's beschikbaar zijn. Per binding controleert CVR de eigenaarscontext van het WASM-script en de scope van het doelobject.
 tags: [wasm, permissions, security]
 source: "WasmScripting.WasmAccessManager (Assembly-CSharp.dll)"
 sourceHash: "92bc3c43b6a5"
 ---
 
-Wat een WASM-script kan benaderen, wordt op twee niveaus bepaald. Het contenttype bepaalt eerst de linker. API's die alleen voor werelden beschikbaar zijn, ontbreken daardoor bij props en avatars. Daarna vergelijkt `WasmAccessManager.CheckAccess` in elke binding de eigenaarscontext van het script en de scope van het doelobject met de maskers die in die binding zijn vastgelegd. Voldoet een van beide controles niet, dan volgt een `WasmAccessDeniedException`.
+CVR bepaalt op twee niveaus waartoe een WASM-script toegang heeft. Het contenttype bepaalt eerst welke linker het script gebruikt, waardoor API's die uitsluitend voor werelden bedoeld zijn bij props en avatars ontbreken. Vervolgens toetst `WasmAccessManager.CheckAccess` in elke binding de eigenaarscontext van het script en de scope van het doelobject aan de maskers die in de binding zijn vastgelegd. Valt de eigenaarscontext of de scope buiten het bijbehorende masker, dan leidt de aanroep tot een `WasmAccessDeniedException`.
 
-## Laag 1: de linker
+## Eerste laag (linker) [#layer-1-the-linker]
 
-Sinds CCK 4.0.2 Preview.3 wordt de objectcontext tijdens het uitvoeren niet meer gecontroleerd. Werelden worden geïnstantieerd met de wereldlinker, props en avatars met de proplinker (zie [Architectuur](architecture.md#two-linkers-world-and-prop)). Een aanroep die alleen in werelden beschikbaar is, zoals `Object.Instantiate`, `FileStorage.WriteFile` of `RenderSettings.fog = ...`, is in de proplinker nergens gedefinieerd. Bij het laden komt er een lege stub voor die import in de plaats. Roep je die aan in een prop of avatar, dan krijg je een standaardwaarde terug zonder uitzondering. Dat kan de eerste keer verwarrend zijn.
+Sinds CCK 4.0.2 Preview.3 voert CVR tijdens het uitvoeren geen controle van de objectcontext meer uit. Voor wereldscripts maakt CVR een instantie van de module met de wereldlinker. Voor props en avatars gebruikt CVR de proplinker (zie [Architectuur](architecture.md#two-linkers-world-and-prop)). De proplinker bevat geen definities voor API's die uitsluitend voor werelden beschikbaar zijn, zoals `Object.Instantiate`, `FileStorage.WriteFile` of `RenderSettings.fog = ...`. Bij het laden vult CVR de import in met een lege stub, waardoor de aanroep in een prop of avatar een standaardwaarde teruggeeft zonder uitzondering. Dat gedrag kan bij het eerste gebruik onverwacht zijn.
 
-| Content | Linker | API's die alleen in werelden beschikbaar zijn |
+| Contenttype | Linker | Toegang tot API's voor werelden |
 | --- | --- | --- |
 | Wereld | Wereldlinker | Ja |
 | Prop | Proplinker | Nee |
 | Avatar | Proplinker | Nee |
 
-Gebruik de definitiesymbolen `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` en `CVR_SCRIPTING_CONTEXT_AVATAR` om bij het compileren per context andere code op te nemen (zie [Een WASM-script schrijven](authoring.md#compile-defines)).
+Gebruik de preprocessorsymbolen `CVR_SCRIPTING_CONTEXT_WORLD`, `CVR_SCRIPTING_CONTEXT_PROP` en `CVR_SCRIPTING_CONTEXT_AVATAR` om per context andere code te compileren (zie [Ontwikkeling van WASM-scripts](authoring.md#compile-defines)).
 
-## Laag 2: de scriptcontext
+## Tweede laag (scriptcontext) [#layer-2-the-script-context]
 
-`CVRScriptContext` bepaalt de context van de VM aan de hand van de component `ICleanableContent` op het hoofdobject:
+`CVRScriptContext` leidt de context van de VM af uit de component `ICleanableContent` op het hoofdobject.
 
 | Component op het hoofdobject | `ObjectContext` | `OwnerContext` |
 | --- | --- | --- |
 | `CVRWorld` | `World` | `Any` |
-| `CVRSpawnable` gespawnd door de lokale speler | `Prop` | `Self` |
-| `CVRSpawnable` gespawnd door een andere speler | `Prop` | `Other` |
-| Al het overige, waaronder `CVRAvatar` | `None` | `None` |
+| `CVRSpawnable` die de lokale speler heeft gespawnd | `Prop` | `Self` |
+| `CVRSpawnable` die een andere speler heeft gespawnd | `Prop` | `Other` |
+| Alle andere gevallen, waaronder `CVRAvatar` | `None` | `None` |
 
-Dit zijn de enums `CVRScriptObjectContext` en de bijbehorende contextenums. In de CCK vind je kopieën, zoals `WasmScripting.CVRScriptObjectContext`:
+Voor deze contexten gebruikt de runtime `CVRScriptObjectContext` en de bijbehorende enums. De CCK bevat kopieën van die enums, waaronder `WasmScripting.CVRScriptObjectContext`.
 
 ```csharp
 [Flags] public enum CVRScriptObjectContext : byte { None = 0, World = 1, Prop = 2, Any = World | Prop }
@@ -40,29 +40,29 @@ Dit zijn de enums `CVRScriptObjectContext` en de bijbehorende contextenums. In d
                                                     Any = Self | ExternalContent | GameInternal }
 ```
 
-`Avatar` is geen waarde meer van `CVRScriptObjectContext`. De objectcontext bepaalt nog wel het rekenbudget (zie [Limieten](limits.md#compute-budget)).
+De waarde `Avatar` is uit `CVRScriptObjectContext` verdwenen. De objectcontext bepaalt nog steeds het rekenbudget (zie [Limieten](limits.md#compute-budget)).
 
-:::caution[Avatar scripts in this build]
-Een hoofdobject van een avatar krijgt eigenaarscontext `None`. Geen enkel eigenaarsmasker accepteert `None`, ook `Any` niet. In public-scripting 2026-11-28 (build 27001621) mislukt daarom in avatarscripts elke aanroep van een binding die `CheckAccess` gebruikt. Bindings die de controle overslaan blijven beschikbaar. Daaronder vallen de meeste CVR-getters, zoals `Player.GetAllPlayers` en `Avatar.GetWearer`, en de netwerkaanroepen. Gegenereerde Unity-bindings, ook eenvoudige getters als `Transform.position`, geven een `WasmAccessDeniedException`. De testmodus in de CCK-editor gebruikt altijd `Self` / `Any`. Je merkt het verschil dus pas als je in de client test.
+:::caution[Avatarscripts in deze build]
+Het hoofdobject van een avatar krijgt de eigenaarscontext `None`. Geen enkel eigenaarsmasker laat `None` toe, ook `Any` niet. In public-scripting 2026-11-28 (build 27001621) kan een avatarscript daarom geen bindings gebruiken die `CheckAccess` aanroepen. Bindings die deze controle overslaan, blijven beschikbaar, waaronder de meeste CVR-getters, zoals `Player.GetAllPlayers` en `Avatar.GetWearer`, en de netwerkaanroepen. Bij de gegenereerde Unity-bindings leidt zelfs een aanroep van een eenvoudige getter als `Transform.position` tot een `WasmAccessDeniedException`. Omdat de testmodus van de CCK-editor altijd `Self` / `Any` gebruikt, wordt dit gedrag pas zichtbaar bij een test in de gameclient.
 :::
 
-## Scope van een doelobject
+## Scope van een doelobject [#scope-of-a-target-object]
 
-Wanneer de host een object in een handle verpakt, legt `WasmAccessManager.GetWrappedObjectScope` de scope vast volgens de eerste regel die van toepassing is:
+Wanneer de host een object in een handle verpakt, legt `WasmAccessManager.GetWrappedObjectScope` de relatie tussen het script en dat object vast als scope. De eerste toepasselijke regel bepaalt de waarde.
 
-1. Het object is onderdeel van een prefabasset. De scope is `None`, die door geen enkele controle wordt geaccepteerd.
-2. Het is een intern CVR-object (`ContentTools.IsInternalObject`). De scope is `ExternalContent`.
-3. De VM hoort bij een prop en het object hangt onder het hoofdobject van de prop. De scope is `Self`.
-4. De VM hoort bij een wereld en het object staat in de wereldscène, buiten `DontDestroyOnLoad`. De scope is `Self`.
-5. Voor alle overige objecten, zoals andere spelers, avatars en props, is de scope `ExternalContent`.
+1. Een onderdeel van een prefabasset krijgt `None`, een scope die geen enkele controle accepteert.
+2. Een intern CVR-object (`ContentTools.IsInternalObject`) krijgt `ExternalContent`.
+3. Bij een prop-VM krijgt een object onder het hoofdobject van die prop de scope `Self`.
+4. Bij een wereld-VM krijgt een object in de wereldscène, buiten `DontDestroyOnLoad`, de scope `Self`.
+5. Voor alle overige objecten, zoals andere spelers, avatars en props, geldt `ExternalContent`.
 
-De handles van behaviours die je script binnenkrijgt, worden altijd verpakt met scope `Self`. `GameInternal` staat in de enum en kan in foutmeldingen verschijnen. In deze build kent geen enkel codepad die waarde toe.
+Handles van scriptinstanties die een script ontvangt, krijgen bij het verpakken altijd de scope `Self`. De waarde `GameInternal` staat in de enum en komt voor in foutmeldingen, maar wordt in deze build nergens toegekend.
 
-Met `WasmUtils.GetScopeContext(obj)` vraag je in je script de scope van een object op. Met `WasmUtils.GetOwnerContext()` vraag je de eigenaarscontext van je script op.
+Vanuit een script is de scope van een object op te vragen met `WasmUtils.GetScopeContext(obj)`. De eigen eigenaarscontext van het script is beschikbaar via `WasmUtils.GetOwnerContext()`.
 
-## CheckAccess
+## CheckAccess [#checkaccess]
 
-De controle staat in `WasmScripting.WasmAccessManager`:
+De toegangscontrole is gedefinieerd in `WasmScripting.WasmAccessManager`.
 
 ```csharp
 public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
@@ -71,15 +71,15 @@ public void CheckAccess(CVRScriptOwnerContext ownerContextMask,
                         string member = null)
 ```
 
-De methode controleert eerst de scope en werpt een uitzondering op als `scopeContextMask & targetScopeContext` nul is. Daarna controleert de methode de eigenaarscontext en volgt een uitzondering als `ownerContextMask & OwnerContext` nul is. Bij een mislukte scopecontrole krijg je bijvoorbeeld `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`. Bij een mislukte controle van de eigenaarscontext ziet de melding eruit als `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`.
+De methode toetst eerst de scope. Als `scopeContextMask & targetScopeContext` nul oplevert, volgt een uitzondering. Daarna toetst de methode de eigenaarscontext en volgt een uitzondering als `ownerContextMask & OwnerContext` nul oplevert. Een fout bij de scopecontrole geeft bijvoorbeeld de melding `Transform_set_position_1 requires Self scope, the target object is ExternalContent.`. Bij een fout in de eigenaarscontrole verschijnt bijvoorbeeld `Prop_fn_Destroy_1 requires Self owner context, this script runs as Other.`.
 
-Bindings roepen de controle aan via `WasmBindingUtils.CheckAccess`. De binding vangt de uitzondering af en stuurt die via `WasmBindingUtils.RaiseException` door naar de gast. Daar kun je de uitzondering met `try`/`catch` afhandelen. De host schrijft elke doorgestuurde uitzondering ook als fout naar het logbestand.
+Een binding voert de controle uit via `WasmBindingUtils.CheckAccess`. De binding vangt de uitzondering af en stuurt die via `WasmBindingUtils.RaiseException` door naar de gastmodule, waar het script die met `try`/`catch` kan afhandelen. Bij elke doorgestuurde uitzondering neemt de host bovendien een foutmelding op in het logbestand.
 
-## Uitgewerkte voorbeelden
+## Uitgewerkte voorbeelden [#worked-examples]
 
-### Transform.position
+### Transform.position [#transformposition]
 
-In `TransformLinks` gebruiken de getter en de setter verschillende scopemaskers:
+De getter en de setter in `TransformLinks` gebruiken elk een eigen scopemasker.
 
 ```csharp
 // Transform_get_position_1
@@ -93,47 +93,47 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
     current.AccessManager.GetScope(selfId), "Transform_set_position_1");
 ```
 
-Je kunt dus de positie uitlezen van elke Transform waarvoor je een handle hebt, met uitzondering van prefabassets. Een Transform verplaatsen kan alleen binnen je eigen content.
+Een script kan de positie van een Transform uitlezen zodra het over een bijbehorende handle beschikt, behalve bij prefabassets. Voor het verplaatsen van een Transform blijft de toegang beperkt tot de eigen content van het script.
 
-### Prop.Destroy
+### Prop.Destroy [#propdestroy]
 
-`PropBindings` vereist eigenaarscontext `Self` en staat elke scope toe. Wereldscripts (met eigenaarscontext `Any`) mogen deze methode aanroepen. Voor een prop mag dat alleen op de client van de speler die de prop heeft gespawnd.
+`PropBindings` vereist de eigenaarscontext `Self` en laat elke scope toe. De methode is beschikbaar voor wereldscripts (met eigenaarscontext `Any`) en voor een propscript op de client van de speler die de prop heeft gespawnd. Op andere clients heeft het script van diezelfde prop geen toegang tot de methode.
 
-### LocalPlayer.Respawn
+### LocalPlayer.Respawn [#localplayerrespawn]
 
-`LocalPlayerBindings` controleert met `(Any, Any, Any)`. De functie staat in beide linkers, dus zowel wereldscripts als propscripts kunnen de lokale speler laten respawnen.
+`LocalPlayerBindings` toetst met `(Any, Any, Any)`. Aangezien de functie in beide linkers beschikbaar is, kunnen zowel wereldscripts als propscripts de lokale speler laten respawnen.
 
-## Vuistregels
+## Vuistregels [#rules-of-thumb]
 
-De tabel geldt voor de meeste gegenereerde bindings. Een afzonderlijke binding kan afwijken.
+De onderstaande regels gelden voor de meeste gegenereerde bindings. Afzonderlijke bindings kunnen andere maskers gebruiken.
 
 | Soort aanroep | Eigenaarscontext | Scope |
 | --- | --- | --- |
 | Getters van een instantie | `Any` | `Self` of `ExternalContent` |
-| Setters en wijzigende methoden van een instantie | `Any` | `Self` |
-| Parameters met verpakte objecten | `Any` | Meestal gecontroleerd met hetzelfde masker als het doelobject. |
-| Statische hulpfuncties op waardetypen (`Vector3`, `Mathf`, `Quaternion`) | Geen controle | Geen controle. Ze draaien in de gastmodule. |
-| CVR-getters (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Meestal geen controle | Meestal geen controle |
-| CVR-methoden die iets wijzigen (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, `Self` voor `Prop.Destroy` | `Any` of de scope van het doelobject |
+| Setters en methoden die de toestand van een instantie wijzigen | `Any` | `Self` |
+| Parameters met verpakte objecten | `Any` | De binding toetst doorgaans aan hetzelfde masker als bij het doelobject. |
+| Statische hulpfuncties op waardetypen (`Vector3`, `Mathf`, `Quaternion`) | Geen controle | Geen controle, omdat de functies in de gastmodule draaien. |
+| CVR-getters (`Player`, `Avatar`, `Prop`, `Portal`, `Networking`) | Doorgaans geen controle | Doorgaans geen controle |
+| CVR-methoden die de toestand wijzigen (`Portal.SetPosition`, `Prop.SetCollisionExcludeLayers`, `LocalPlayer.CharacterController.*`) | `Any`, of `Self` bij `Prop.Destroy` | `Any` of de scope van het doelobject |
 
-Je kunt doorgaans overal lezen, maar je mag alleen binnen je eigen content schrijven. Als een aanroep mislukt, kun je aan het gedrag aflezen welke controle hem tegenhield:
+Een script kan doorgaans overal waarden uitlezen, terwijl het alleen binnen de eigen content waarden mag wijzigen. Mislukt een aanroep, dan is aan het gedrag te zien welke toegangsregel de aanroep tegenhoudt.
 
 | Symptoom | Oorzaak en oplossing |
 | --- | --- |
-| "requires Self scope" | Je hebt een object buiten het hoofdobject van je content aangesproken. Gebruik een object dat onder je eigen hoofdobject hangt. |
-| "requires Self owner context" | De aanroep werkt alleen op de client van de eigenaar van de content. Controleer eerst `WasmUtils.GetOwnerContext()`. |
-| Geen uitzondering, maar er gebeurt niets | De functie is alleen beschikbaar in werelden en je roept haar aan in een prop of avatar. |
+| "requires Self scope" | De aanroep gebruikt een object buiten het hoofdobject van de eigen content. Gebruik een object dat onder dat hoofdobject hangt. |
+| "requires Self owner context" | De aanroep werkt uitsluitend op de client van de eigenaar van de content. Roep eerst `WasmUtils.GetOwnerContext()` aan om de eigenaarscontext te controleren. |
+| Aanroep zonder effect en zonder uitzondering | Een script in een prop of avatar roept een functie aan die alleen voor werelden beschikbaar is. |
 
-## Bron
+## Bron [#source]
 
 | Type | Rol |
 | --- | --- |
-| `CVRScriptContext` | Bepaalt de objectcontext en eigenaarscontext aan de hand van de component op het hoofdobject. |
-| `WasmAccessManager` | Tabel met handles, `GetWrappedObjectScope`, `CheckAccess`. |
-| `WasmBindingUtils` | Wrapper voor `CheckAccess`, `RaiseException` en de namen van scopes en eigenaarscontexten. |
-| `WasmAccessDeniedException` | Het type van de uitzondering. |
-| `WasmScripting.CVRScriptContext` | De CCK-kopie, met `Self` / `Any` als terugvalwaarden in de editor. |
+| `CVRScriptContext` | Leidt de objectcontext en eigenaarscontext af uit de component op het hoofdobject. |
+| `WasmAccessManager` | Bevat de tabel met handles en de methoden `GetWrappedObjectScope` en `CheckAccess`. |
+| `WasmBindingUtils` | Levert de wrapper voor `CheckAccess`, de methode `RaiseException` en de namen van scopes en eigenaarscontexten. |
+| `WasmAccessDeniedException` | Uitzondering bij geweigerde toegang. |
+| `WasmScripting.CVRScriptContext` | CCK-kopie met terugvalwaarden `Self` / `Any`, die alleen in de editor gelden. |
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Wereldrechten](world-permissions.md) beschrijft de mogelijkheden waarvoor de gebruiker boven op deze controles toestemming moet geven. [Architectuur](architecture.md) legt de verdeling over de twee linkers uit. In [CVR-hostfuncties](api/cvr-bindings.md) staan de maskers per functie.
+[Wereldrechten](world-permissions.md) behandelt de mogelijkheden waarvoor gebruikers naast deze controles toestemming moeten geven. [Architectuur](architecture.md) legt uit hoe de API over de twee linkers is verdeeld. [CVR-hostfuncties](api/cvr-bindings.md) vermeldt de maskers per functie.

@@ -1,26 +1,26 @@
 ---
 title: "CVR Movement Driver"
-description: "يحرّك مكوّن Rigidbody على هيئة مخلوق أو مركبة تمشي على سيقان باستخدام CVR Legs ووحدات تحكّم PID لضبط السرعة."
+description: "يحرّك مخلوقًا أو مركبة على سيقان، إذ تُسند مكوّنات CVR Leg الجسم وتضبط وحدات تحكّم PID سرعة مكوّن Rigidbody."
 tags: [cck, components, locomotion, physics]
 source: "ABI.CCK.Components.CVRMovementDriver (Assembly-CSharp.dll)"
 sourceHash: "b6ef8e32b8e9"
 ---
 
-يحرّك CVR Movement Driver مكوّن Rigidbody بحسب مدخلات التسارع والحركة الجانبية والتوجيه. تضبط وحدات تحكّم PID تغيّر السرعة تدريجيًا، بينما تسند مجموعة من سيقان [CVR Leg](cvr-leg) الجسم. إذا أضفت في تسلسله الهرمي مقعدًا يقفل أدوات التحكّم، فيمكن للاعب الجالس قيادة الجسم بمدخلاته.
+يحرّك مكوّن CVR Movement Driver الجسم عبر مكوّن Rigidbody وفق مدخلات التسارع والحركة الجانبية والتوجيه، فتضبط وحدات تحكّم PID تغيّر سرعته تدريجيًا بينما تسنده مجموعة من مكوّنات [CVR Leg](cvr-leg). وإذا وُجد ضمن تسلسله الهرمي مقعد مفعّل فيه قفل أدوات التحكّم، أمكن للاعب الجالس عليه قيادة الجسم بمدخلاته.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="مسموح به في العناصر القابلة للاستدعاء" variant="success" />
 
-يتطلّب المكوّن وجود [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) على GameObject نفسه (`[RequireComponent(typeof(Rigidbody))]`). ابحث عنه باسمه لإضافته، إذ لا يوجد له إدخال في قائمة **Add Component**.
+من متطلّباته وجود مكوّن [Rigidbody](https://docs.unity3d.com/ScriptReference/Rigidbody.html) على GameObject نفسه (`[RequireComponent(typeof(Rigidbody))]`). ويُضاف مكوّن CVR Movement Driver بالبحث باسمه، إذ لا يظهر له بند في قائمة **Add Component**.
 
-## الحقول
+## الحقول [#fields]
 
-### الإعداد
+### الإعداد [#setup]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |--------|----------------|---------|-------------|
 | `Legs` | `List<CVRLeg>` | فارغ | السيقان التي تطبّق قوة الإسناد على Rigidbody عند كل خطوة محاكاة فيزيائية. |
 
-### السرعة
+### السرعة [#speed]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |--------------------|---------|---------|-------------|
@@ -31,7 +31,7 @@ sourceHash: "b6ef8e32b8e9"
 | `timeToZeroSpeed` | `float` | `1` | الزمن بالثواني لعودة السرعة المستهدفة تدريجيًا إلى الصفر بعد توقّف الإدخال. |
 | `steerForce` | `float` | `100` | عزم الدوران حول المحور العلوي المحلي لكل وحدة من إدخال التوجيه. |
 
-### الإدخال
+### المدخلات [#input]
 
 | الاسم | النوع | القيمة الافتراضية | الوصف |
 |-------------------------|---------|---------|-------------|
@@ -40,11 +40,11 @@ sourceHash: "b6ef8e32b8e9"
 | `inputStrafe` | `float` | `0` | من `-1` إلى `1`. يتحكّم في الحركة الجانبية. |
 | `useDefaultCarControls` | `bool` | `false` | يقرأ مدخلات اللاعب المحلي الجالس، كما هو موضّح أدناه. |
 
-يمكنك ضبط المدخلات بحركة أو بمكوّن [CVR Interactable](cvr-interactable) أو بنص برمجي.
+يمكن ضبط هذه المدخلات من حركة أو من مكوّن [CVR Interactable](cvr-interactable) أو من نص برمجي.
 
-## التحكّم من المقعد
+## التحكّم من المقعد [#seat-control]
 
-أضف مقعدًا مع تفعيل قفل أدوات التحكّم على GameObject نفسه أو على أحد كائناته الفرعية. يسجّل المقعد نفسه للتحكّم في القيادة. إذا أضفت عدة مقاعد، يُستخدم أولها. عندما تفعّل `useDefaultCarControls`، تُضبط المدخلات في كل إطار ما دام اللاعب المحلي جالسًا على المقعد:
+يسجّل المقعد نفسه بوصفه مقعد القيادة إذا كان قفل أدوات التحكّم مفعّلًا فيه وكان على GameObject نفسه أو أحد كائناته الفرعية، وإذا استوفى الشرط أكثر من مقعد، يُعتمَد أوّلها. وعند تفعيل `useDefaultCarControls`، يضبط المكوّن المدخلات الآتية كل إطار ما دام اللاعب المحلي جالسًا في مقعد القيادة.
 
 | المدخل | مصدر القيمة |
 |-------|----------|
@@ -52,20 +52,20 @@ sourceHash: "b6ef8e32b8e9"
 | `inputSteering` | إدخال التوجيه. |
 | `inputStrafe` | المحور X لعصا توجيه النظر في الواقع الافتراضي، أو المفتاح `Q` (يسار) والمفتاح `E` (يمين) في وضع سطح المكتب. |
 
-## السلوك
+## السلوك [#behaviour]
 
-تُنفّذ الخطوات التالية عند كل `FixedUpdate`:
+يتّبع المكوّن هذا التسلسل في كل استدعاء لـ `FixedUpdate`.
 
-1. حوّل سرعة Rigidbody إلى الإحداثيات المحلية.
-2. استدعِ `ApplyForce` مع تمرير Rigidbody هذا لكل ساق في `Legs`.
-3. لكلّ من الحركة الأمامية والجانبية على حدة، قرّب السرعة المستهدفة من `input * max speed` على مدى `timeToTopSpeed`، أو أعِدها نحو الصفر على مدى `timeToZeroSpeed` إذا كان الإدخال `0`.
-4. حوّل الفرق بين السرعتين المستهدفة والحالية إلى قوة باستخدام وحدة تحكّم PID. لكل محور وحدة للتسارع وأخرى للكبح، ويُقيّد الخرج ضمن `-10..10`، ثم يُضرب في كتلة Rigidbody.
-5. طبّق القوة بإحداثيات العالم، وأضف عزم دوران مقداره `inputSteering * steerForce` حول `transform.up`.
+1. حوّل متّجه سرعة مكوّن Rigidbody إلى الإحداثيات المحلية.
+2. استدعِ `ApplyForce` على كل ساق في `Legs`، مع تمرير مكوّن Rigidbody نفسه.
+3. عدّل السرعة المستهدفة للحركة الأمامية والجانبية كلًّا على حدة، بحيث تقترب من `input * max speed` على مدى `timeToTopSpeed`، أو تعود تدريجيًا نحو الصفر على مدى `timeToZeroSpeed` إذا كانت قيمة المدخل المقابل `0`.
+4. احسب القوة من الفرق بين السرعتين المستهدفة والحالية بوحدة تحكّم PID، مع تخصيص وحدة للتسارع وأخرى للكبح على كل محور. قيّد خرج الوحدة بالنطاق `-10..10`، ثم اضربه في كتلة مكوّن Rigidbody.
+5. طبّق القوة في إحداثيات العالم، إلى جانب عزم دوران مقداره `inputSteering * steerForce` حول `transform.up`.
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-راجع [CVR Leg](cvr-leg) و[CVR Movement Parent](cvr-movement-parent) و[CVR Nav Controller](cvr-nav-controller) و[CVR Wheel Hub Controller](cvr-wheel-hub-controller).
+تشمل المكوّنات ذات الصلة [CVR Leg](cvr-leg) و[CVR Movement Parent](cvr-movement-parent) و[CVR Nav Controller](cvr-nav-controller) و[CVR Wheel Hub Controller](cvr-wheel-hub-controller).
 
-## المصدر
+## المصدر [#source]
 
-النوعان `ABI.CCK.Components.CVRMovementDriver` و`ABI_RC.Core.InteractionSystem.CVRSeat` في `Assembly-CSharp.dll`.
+نوعا المكوّن ومقعد القيادة، `ABI.CCK.Components.CVRMovementDriver` و`ABI_RC.Core.InteractionSystem.CVRSeat`، ضمن تجميعة `Assembly-CSharp.dll`.

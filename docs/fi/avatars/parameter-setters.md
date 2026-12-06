@@ -1,14 +1,14 @@
 ---
 title: "Parametrien asettaminen"
-description: "Kaikki tavat kirjoittaa avatarin Animator-parametreja pelin aikana (OSC, AAS-valikko, profiilit, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) sekä tieto siitä, mitkä kirjoitukset synkronoituvat."
+description: "Avatarin Animator-parametrien ajonaikaiset kirjoitustavat (OSC, AAS-valikko, profiilit, parametrivirrat, parametriohjaimet, kontaktit, anturit, Lua ja WASM) ja niiden vaikutus synkronointiin."
 tags: [avatars, animator, runtime, scripting]
 source: "ABI_RC.Core.Player.PlayerSetup (Assembly-CSharp.dll)"
 sourceHash: "5d923478d984"
 ---
 
-Avatarin parametreja voi kirjoittaa monella tavalla, ja kirjoitustapa ratkaisee, synkronoituuko arvo. Useimmat kirjoitukset kulkevat metodin `AvatarAnimatorManager.SetParameter` kautta. Se ohittaa ydinparametrit ja animaatiokäyrien ohjaamat parametrit ja päivittää avatarin käyttäjän pelissä AAS-synkronointidatan. Paikallisella avatarilla `PlayerSetup.ChangeAnimatorParam` kutsuu tätä metodia ja päivittää myös valikot. Suoraan Unityn `Animator`-komponenttia käyttävät kirjoitukset (kontaktit, anturit ja WASM) muuttavat vain paikallista Animatoria.
+Kirjoitustapa ratkaisee, synkronoituuko avatarin Animator-parametrin uusi arvo. Useimmat kirjoitukset kulkevat metodin `AvatarAnimatorManager.SetParameter` kautta. Metodi ohittaa ydinparametrit ja animaatiokäyrien ohjaamat parametrit sekä päivittää AAS-synkronointidatan avatarin käyttäjän peliasiakkaassa. Paikallisella avatarilla `PlayerSetup.ChangeAnimatorParam` kutsuu tätä metodia ja päivittää myös valikot. Kontaktit, anturit ja WASM-skriptit asettavat arvot suoraan Unityn `Animator`-komponenttiin, jolloin muutos jää paikalliseksi.
 
-## Kirjoitustavat
+## Kirjoitustavat [#mechanisms]
 
 | Kirjoitustapa | Pelin koodi | Miten arvo kirjoitetaan | Synkronoituuko? |
 | --- | --- | --- | --- |
@@ -22,9 +22,9 @@ Avatarin parametreja voi kirjoittaa monella tavalla, ja kirjoitustapa ratkaisee,
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter` kutsuu paikallisella avatarilla metodia `ChangeAnimatorParam` ja muiden pelaajien avatarien kopioilla metodia `AvatarAnimatorManager.SetParameter` (muutos jää paikalliseksi). Katso [AvatarAPI](/lua/api/avatar-api#animator-parameters). | paikallisella avatarilla |
 | WASM | nimiavaruus `WasmScripting.Bindings.UnityEngine` | Skriptit kutsuvat Unityn metodeja `Animator.SetBool`/`SetFloat`/`SetInteger`/`SetTrigger` Animator-komponenteilla, joihin niillä on pääsy. | ei |
 
-Taulukossa ”ei” tarkoittaa, että kirjoitus ei kulje AAS-synkronointidatan kautta. Tämä sopii yleensä kontakteille ja antureille, koska ne toimivat tavallisesti jokaisen pelaajan pelissä ja kukin peliasiakas laskee oman arvonsa.
+Taulukon vastaus ”ei” tarkoittaa, ettei arvoa viedä AAS-synkronointidataan. Kontakteille ja antureille tästä ei yleensä ole haittaa, sillä ne toimivat tavallisesti kaikilla peliasiakkailla, joista kukin laskee arvonsa itse.
 
-## Yhteinen kirjoitusmetodi
+## Parametrimuutosten välitys [#the-central-dispatcher]
 
 ```csharp
 public void ChangeAnimatorParam(string parameterName, float value,
@@ -41,11 +41,11 @@ public void ChangeAnimatorParam(string parameterName, float value,
 }
 ```
 
-`ParameterChangeSource` on `Default`, `QuickMenu`, `MainMenu` tai `OSC`. Se määrää ainoastaan, mille valikoille muutoksesta ilmoitetaan. Näin valikko ei saa takaisin omaa muutostaan. Itse kirjoitus kulkee aina metodin `AvatarAnimatorManager.SetParameter` kautta.
+`ParameterChangeSource` voi saada arvon `Default`, `QuickMenu`, `MainMenu` tai `OSC`. Arvo määrää vain sen, mille valikoille muutoksesta ilmoitetaan, jotta valikko ei saa ilmoitusta omasta muutoksestaan. Parametrin arvon kirjoittaa aina `AvatarAnimatorManager.SetParameter`.
 
-## Vain luettavien parametrien suojaus
+## Vain luettavien parametrien suojaus [#read-only-protection]
 
-Animatorin hallinnassa `SetParameter(name, value)` kirjoittaa arvon vain, jos parametri on olemassa, kelvollinen ja kirjoitettavissa.
+Animator-parametreja käsittelevä `SetParameter(name, value)` kirjoittaa arvon vain olemassa olevaan, kelvolliseen ja kirjoitettavissa olevaan parametriin.
 
 ```csharp
 if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
@@ -55,19 +55,23 @@ if (Parameters.TryGetValue(name, out var p) && p.isValid && !p.IsReadOnly)
 }
 ```
 
-Parametri on vain luettavissa, jos animaatiokäyrä ohjaa sitä tai jos se kuuluu 25 [ydinparametrin](/avatars/animator-parameters/) joukkoon. Siihen kuuluvat nykyään myös `Swimming`, `AFK` ja `IsAnimatorEnabled` (aiemmissa koontiversioissa ne olivat kirjoitettavissa). Peli kirjoittaa ydinparametrit `AvatarAnimatorManager`-luokan tyypitettyjen ominaisuuksien kautta (esimerkiksi `MovementX = 1f`). Nämä kirjoitukset ohittavat tarkistuksen.
+Parametri on vain luettavissa, jos sitä ohjaa animaatiokäyrä tai se on yksi 25 [ydinparametrista](/avatars/animator-parameters/). Niihin kuuluvat nykyään myös `Swimming`, `AFK` ja `IsAnimatorEnabled`, joiden arvoja pystyi aiemmissa buildeissa muuttamaan. Peli asettaa ydinparametrien arvot `AvatarAnimatorManager`-luokan tyypitettyjen ominaisuuksien kautta, esimerkiksi lauseella `MovementX = 1f`, jolloin tämä tarkistus ohitetaan.
 
-## Mitä synkronoinnissa tapahtuu
+## Kirjoituksen vaikutus synkronointiin [#sync-side-effects]
 
-`AvatarAnimatorManager` määrittelee liuku- ja kokonaislukujen sekä totuusarvojen kirjoitusmetodit uudelleen. Kun se on kirjoittanut arvon Animatoriin, se laukaisee tapahtuman `OnParameterChangedFloat`/`Int`/`Bool`, jota OSC käyttää lähtevien arvojen lähettämiseen. Avatarin käyttäjän pelissä se myös päivittää parametrin paikan AAS-synkronointidatassa ja merkitsee parametrin muuttuneeksi. Synkronointidata päivittyy vain, jos parametrilla on siinä paikka. Paikka puuttuu paikallisilta `#`-alkuisilta parametreilta, laukaisimilta, budjettiin mahtumattomilta parametreilta ja kaikilta avatarin parametreilta, jos Advanced Avatar Settings ei ole käytössä. Laukaisimet eivät koskaan muuta synkronointidataa. Katso synkronointirakenteen kuvaus sivulta [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
+`AvatarAnimatorManager` määrittelee uudelleen liukulukujen, kokonaislukujen ja totuusarvojen kirjoitusmetodit. Kun arvo on kirjoitettu Animatoriin, luokka laukaisee arvon tyyppiä vastaavan tapahtuman `OnParameterChangedFloat`/`Int`/`Bool`, jonka perusteella OSC lähettää arvon eteenpäin. Avatarin käyttäjän peliasiakkaassa luokka kirjoittaa arvon myös parametrille varattuun kohtaan AAS-synkronointidatassa ja merkitsee parametrin muuttuneeksi.
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27075534 (2026-12-02) lähtien peli muistaa viimeisimmän kuhunkin parametriin kirjoittamansa liukuluvun, kokonaisluvun tai totuusarvon. Se ohittaa saman arvon uudet kirjoitukset tarkistamatta Animatorin nykyistä arvoa, kunnes peli itse nollaa Animatorin esimerkiksi animaatioleikkeen korvaamisen jälkeen. Jos kontakti, anturi tai Luan `Animator`-kirjoitusmetodi muuttaa arvon sillä välin, aiemman arvon kirjoittaminen uudelleen metodilla `SetParameter` tai `ChangeAnimatorParam` tai parametriohjaimella ei vaikuta. Laukaisimet ovat poikkeus ja laukeavat jokaisella kirjoituksella.
+Synkronointidataan kirjoitetaan parametriarvo vain, jos parametrille on varattu paikka. Paikkaa ei ole paikallisilla `#`-alkuisilla parametreilla, laukaisimilla eikä bittibudjetin ylittävillä parametreilla. Laukaisimet eivät siis koskaan muuta synkronointidataa, ja jos Advanced Avatar Settings ei ole käytössä, avatarin yhdelläkään parametrilla ei ole paikkaa synkronointidatassa. Synkronointirakenne kuvataan sivulla [AAS-synkronointi ja profiilit](/avatars/aas-bookkeeping/).
+
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27075534 (2026-12-02) alkaen peli muistaa, minkä liukuluvun, kokonaisluvun tai totuusarvon se viimeksi kirjoitti kuhunkin parametriin. Peli ohittaa saman arvon toistuvat kirjoitukset tarkistamatta Animatorin nykyistä arvoa, kunnes se itse nollaa Animatorin esimerkiksi animaatioleikkeen korvaamisen jälkeen.
+
+Jos kontakti, anturi tai Luan `Animator`-kirjoitusmetodi muuttaa parametrin arvoa sillä välin, aiempi arvo ei palaudu, vaikka se kirjoitettaisiin uudelleen metodilla `SetParameter` tai `ChangeAnimatorParam` tai parametriohjaimen kautta. Laukaisin kuitenkin aktivoituu jokaisella siihen kohdistuvalla kirjoituksella.
 :::
 
-## OSC-kirjoitusten käsittely
+## OSC-kirjoitusten käsittely [#osc-dispatch]
 
-`OSCAvatarModule` rekisteröi kullekin arvotyypille oman jonon. Kukin jono hakee parametrin nimen tiivisteen perusteella ja kutsuu metodia `ChangeAnimatorParam` käyttäen lähteenä arvoa `ParameterChangeSource.OSC`.
+`OSCAvatarModule` rekisteröi jokaiselle arvotyypille oman jonon. Jonoa käsiteltäessä moduuli hakee parametrin nimen tiivisteen perusteella ja kutsuu metodia `ChangeAnimatorParam` niin, että muutoksen lähteenä on `ParameterChangeSource.OSC`.
 
 ```csharp
 _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
@@ -77,4 +81,4 @@ _avatarFloatParamQueue = OSCJobSystem.RegisterQueue(8192, payload =>
 });
 ```
 
-Totuusarvot lähetetään lukuina `1` ja `0`. Jos teet modia, joka seuraa saapuvia OSC-kirjoituksia, voit käyttää staattisia takaisinkutsuja `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` ja `OnIncomingAvatarNullOSCParameter`.
+Totuusarvo välitetään lukuna `1` tai `0`. Modi voi seurata saapuvia OSC-kirjoituksia staattisilla takaisinkutsuilla `OnIncomingAvatarFloatOSCParameter`, `OnIncomingAvatarIntOSCParameter`, `OnIncomingAvatarBoolOSCParameter` ja `OnIncomingAvatarNullOSCParameter`.

@@ -1,33 +1,33 @@
 ---
 title: "CVR IK Angle Limit"
-description: "Restrição angular para um osso de IK que limita sua inclinação e sua torção."
+description: "Limita os ângulos de inclinação e torção de um osso controlado por cinemática inversa (IK)."
 tags: [cck, components, ik]
 source: "ABI.CCK.Components.CVRIKAngleLimit (Assembly-CSharp.dll)"
 sourceHash: "4e1c83a0811a"
 ---
 
-O CVR IK Angle Limit mantém a rotação de um osso dentro de um cone em torno de um eixo e permite limitar a torção. No jogo, ele configura um `RotationLimitAngle` do Final IK no mesmo GameObject.
+O CVR IK Angle Limit restringe a inclinação de um osso a um cone em torno de um eixo e pode limitar também a torção. Para aplicar essa restrição no jogo, o componente configura um `RotationLimitAngle` do Final IK no mesmo GameObject.
 
-<Badge text="Whitelisted: Props" variant="success" />
+<Badge text="Permitido em props" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Faixa | Descrição |
 |--------------|-----------|------------------|----------|-------------|
-| `axis` | `Vector3` | `Vector3.down` | | Eixo local em torno do qual o cone se abre. |
-| `limit` | `float` | `45` | 0 a 180 | Ângulo máximo, em graus, que o osso pode inclinar em relação a `axis`. |
-| `twistLimit` | `float` | `180` | 0 a 180 | Limite de torção em graus em torno de `axis`. Com `180`, a torção é livre. |
+| `axis` | `Vector3` | `Vector3.down` | | Eixo local que orienta a abertura do cone. |
+| `limit` | `float` | `45` | 0 a 180 | Inclinação máxima do osso em relação a `axis`, em graus. |
+| `twistLimit` | `float` | `180` | 0 a 180 | Torção máxima em torno de `axis`, em graus. O valor `180` deixa a torção livre. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-Em `Awake`, o jogo adiciona um `RotationLimitAngle` do Final IK ao mesmo GameObject e copia os três valores para ele. O jogo volta a copiá-los a cada `LateUpdate`, então você pode animá-los.
+Em `Awake`, o jogo adiciona um `RotationLimitAngle` do Final IK ao mesmo GameObject e copia os três valores para o novo componente. Os valores podem ser animados, pois o jogo repete a cópia a cada `LateUpdate`.
 
-Com o objeto selecionado, o editor desenha o eixo e um cone ciano que mostra o limite de inclinação.
+Quando o objeto está selecionado, o editor mostra o eixo e representa o limite de inclinação com um cone ciano.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR IK Hinge Limit](cvr-ik-hinge-limit) e [CVR Leg](cvr-leg).
+Consulte também [CVR IK Hinge Limit](cvr-ik-hinge-limit) e [CVR Leg](cvr-leg).
 
-## Código-fonte
+## Código-fonte [#source]
 
-`ABI.CCK.Components.CVRIKAngleLimit` em `Assembly-CSharp.dll`.
+O tipo `ABI.CCK.Components.CVRIKAngleLimit` está em `Assembly-CSharp.dll`.

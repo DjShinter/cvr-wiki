@@ -1,27 +1,27 @@
 ---
 title: "CVR Shared Physics Controller"
-description: "つかむ操作、取り付け、ネットワーク同期、物理領域の影響を受ける CCK オブジェクトの Rigidbody の状態を調整します。"
+description: "つかむ操作、取り付け、ネットワーク同期、物理領域の影響に応じて、CCK オブジェクトの Rigidbody の状態を調整します。"
 source: "ABI.CCK.Components.CVRSharedPhysicsController (Assembly-CSharp.dll)"
 sourceHash: "0025472c5cf1"
 ---
 
-つかむ操作や取り付け、ネットワーク同期、Physics Influencer は、いずれも Rigidbody の重力、キネマティック状態、プレイヤーとの衝突設定を一時的に変えてから元に戻します。CVR Shared Physics Controller が本来の既定値を保持するため、これらの上書き処理が互いに干渉しません。ゲームが自動で追加するので、手動で追加する機会はほとんどありません。
+CVR Shared Physics Controller は、Rigidbody の重力、キネマティック状態、プレイヤーとの衝突設定を一元管理します。つかむ操作、取り付け、ネットワーク同期、Physics Influencer はいずれもこれらの設定を一時的に変更して元に戻すため、コントローラーが復元先の既定値を保持し、それぞれの上書きが干渉しないようにします。通常はゲームが自動で追加するため、手動で追加する場面はほとんどありません。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="許可対象：プロップ、ワールド" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
-フィールドはありません。CCK 側のコンポーネントは、ゲームオブジェクトごとに 1 つ追加して参照できるようにするためのものです。Inspector には、同じゲームオブジェクト上で見つかった対応コンポーネント（`CVRAttachment`、`CVRPickupObject`、`PhysicsInfluencer`、`CVRObjectSync`、`CVRSpawnable`）が表示されます。どれもなければ警告が出ます。
+CCK 側のコンポーネントにはフィールドがなく、ゲームオブジェクトごとに 1 つ追加して参照するために用意されています。Inspector には、同じゲームオブジェクトにある対応コンポーネント（`CVRAttachment`、`CVRPickupObject`、`PhysicsInfluencer`、`CVRObjectSync`、`CVRSpawnable`）が一覧表示され、該当するものが 1 つもなければ警告が表示されます。
 
-:::tip[Change defaults here, not on the Rigidbody]
-CCK の Inspector の案内どおり、重力やキネマティック状態はこのコンポーネントを通して変更してください。上書きが終わるたびに、コントローラーが保持している既定値に戻るため、Rigidbody を直接変更しても元に戻ります。
+:::tip[コントローラーでの既定値の変更]
+CCK の Inspector が案内するように、重力やキネマティック状態の既定値はこのコントローラーを通じて変更します。一時的な上書きが終わるたびにコントローラーが保存済みの既定値を復元するため、Rigidbody を直接変更しても、その変更は元に戻ります。
 :::
 
-よくある構成では手動での追加は不要です。[CVR Pickup Object](cvr-pickup-object) と [CVR Object Sync](cvr-object-sync) はどちらも、コントローラーがなければ実行時に追加します。
+[CVR Pickup Object](cvr-pickup-object) と [CVR Object Sync](cvr-object-sync) は、コントローラーがなければ実行時に追加するため、こうした一般的な構成では手動で追加する必要はありません。
 
-## 動作
+## 動作 [#behaviour]
 
-`Awake` で、コントローラーは Rigidbody の `useGravity`、`isKinematic`、`interpolation` を既定値として保存し、ゲームのオブジェクト同期システムに登録されます。以降は各システムから変更の通知を受けるたびに、次の表を上から見て、最初に当てはまる行の設定を使います。
+コントローラーは `Awake` で Rigidbody の `useGravity`、`isKinematic`、`interpolation` を既定値として保存し、ゲームのオブジェクト同期システムに自身を登録します。その後は、いずれかのシステムから変更の通知を受けるたびに、次の表で最初に当てはまる行を上から探し、その設定で状態を更新します。
 
 | 状態 | 重力 | キネマティック | プレイヤーとの衝突 |
 |---|---|---|---|
@@ -31,9 +31,9 @@ CCK の Inspector の案内どおり、重力やキネマティック状態は�
 | [Physics Influencer](physics-influencer) が重力を適用している | 無効 | 既定値 | 既定値 |
 | いずれにも該当しない | 既定値 | 既定値 | 既定値 |
 
-リモートで同期されるオブジェクトには例外があります。ローカルプレイヤーやそのプレイヤーが動かしているオブジェクトに押されている間と、その後 0.3 秒間は非キネマティックのままです。ローカルプレイヤーのパーティクルが当たった後も、0.5 秒間は非キネマティックのままです。こうすることで、ローカルの衝突にもすぐ反応します。キネマティック状態が無効になるたびに、並進速度と角速度はゼロになります。
+リモートで同期中のオブジェクトでも、ローカルプレイヤーやそのプレイヤーが動かすオブジェクトに押されている間は、衝突にすぐ反応できるよう非キネマティックのままになります。押されなくなった後も 0.3 秒間はその状態が続き、ローカルプレイヤーが出したパーティクルが当たった場合も、当たってから 0.5 秒間は同じ状態になります。キネマティック状態を解除するたびに、コントローラーは並進速度と角速度をゼロにします。
 
-プレイヤーとの衝突を戻すタイミングは、`CollisionWithPlayer` のモードで決まります。
+プレイヤーとの衝突判定をいつ再開するかは、`CollisionWithPlayer` のモードによって変わります。
 
 | モード | 動作 |
 |------|-----------|
@@ -41,9 +41,9 @@ CCK の Inspector の案内どおり、重力やキネマティック状態は�
 | `DontDisable` | 衝突は常に有効です。 |
 | `DisableWhileHeldAndColliding` | コライダーがプレイヤーやトリガー、またはプレイヤーのレイヤーを無視するレイヤー上のコライダーと重ならなくなるまで待ちます。重なりが 0.5 秒続くと、プレイヤーを押し出します。 |
 
-つかむ操作と取り付けが同時に有効なときは、より制限の厳しい方の衝突モードが優先されます。
+オブジェクトがつかまれている状態と取り付けられている状態が重なった場合は、プレイヤーとの衝突をより厳しく制限するほうのモードが優先されます。
 
-## ランタイム API
+## ランタイム API [#runtime-api]
 
 | メンバー | 説明 |
 |---|---|
@@ -55,8 +55,8 @@ CCK の Inspector の案内どおり、重力やキネマティック状態は�
 | `IsBeingPushed`、`IsPushedByPlayer`、`WasStruck` | 直近にローカルで押されたか、何かが当たったかを示します。 |
 | `ResetToInitialState()` | 取り付け、保持、物理の影響、同期を表すフラグをクリアします。Physics Influencer を再度有効にし、既定値を適用し直します。 |
 
-CCK のスタブとゲーム側のクラスには、`SetDefaultUseGravity`、`SetDefaultIsKinematic`、`SetDefaultPlayerCollisionMode` もあります。ゲームでは、これらに加えてほかの `Get*`／`Is*` メソッドにも `[Obsolete("Fix When Wasm")]` が付いているため、プロパティを使ってください。
+CCK のスタブとゲーム側のクラスには、`SetDefaultUseGravity`、`SetDefaultIsKinematic`、`SetDefaultPlayerCollisionMode` も用意されています。ゲーム側では、これらとほかの `Get*`／`Is*` メソッドに `[Obsolete("Fix When Wasm")]` が付いているため、対応するプロパティを使います。
 
-## 関連項目
+## 関連ページ [#related]
 
-対応するコードは `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSharedPhysicsController` と `ABI.CCK.Components.CollisionWithPlayer` です。[CVR Object Sync](cvr-object-sync)、[CVR Pickup Object](cvr-pickup-object)、[Physics Influencer](physics-influencer) も参照してください。
+実装は `Assembly-CSharp.dll` の `ABI.CCK.Components.CVRSharedPhysicsController` と `ABI.CCK.Components.CollisionWithPlayer` にあります。関連するコンポーネントは、[CVR Object Sync](cvr-object-sync)、[CVR Pickup Object](cvr-pickup-object)、[Physics Influencer](physics-influencer) です。

@@ -1,114 +1,114 @@
 ---
 title: API-referanse
-description: Hva et WASM-skript i CVR kan kalle, hvordan importene får navn, og hvilke bindinger som er tilgjengelige i verdensskript, rekvisittskript og avatarskript.
+description: Oversikt over hvilke kall WASM-skript i CVR kan gjøre, hvordan importene navngis, og hvilke ekstra bindinger verdensskript har sammenlignet med propskript og avatarskript.
 tags: [wasm, api, reference]
 source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 sourceHash: "a2f8c283798a"
 ---
 
-Fra C#-skriptet ditt kan du bruke Unity-typer og et lite utvalg CVR-typer (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Kompilatoren gjør hvert kall om til en WASM-import, og spillet slår opp importen i verdenslenkeren for verdensskript eller i rekvisittlenkeren for rekvisitter og avatarer. Verdenslenkeren har alle bindingene i rekvisittlenkeren og støtter i tillegg objektoppretting, global tilstand for gjengivelse og fysikk, GPU-beregninger, `Input` og API-ene World, WorldSettings, WorldPermissions og FileStorage.
+C#-skript kan kalle medlemmer av Unity-typer og et lite utvalg CVR-typer (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Kompilatoren oversetter hvert kall til en WASM-import som spillet slår opp i én av to lenkere. Verdensskript bruker verdenslenkeren, mens propskript og avatarskript bruker proplenkeren. Verdenslenkeren har alle bindingene i proplenkeren og gir i tillegg tilgang til objektoppretting, global tilstand for gjengivelse og fysikk, GPU-beregninger, `Input` og API-ene World, WorldSettings, WorldPermissions og FileStorage.
 
-Denne delen gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) i kombinasjon med spillbygget public-scripting 2026-11-28 (bygg 27001621).
+Referansen gjelder CCK 4.0.3-Preview.2-WASM (WASM-modul 0.0.86) brukt med spillbuilden public-scripting fra 2026-11-28 (build-ID 27001621).
 
-## Sider i denne delen
+## Referansesider [#pages-in-this-section]
 
 | Side | Innhold |
 | --- | --- |
-| [Bindingsoversikt](bindings-surface.mdx) | Alle bundne Unity-typer etter navnerom, med tilgjengelighet i verdener og rekvisitter |
-| [Vertsfunksjoner i CVR](cvr-bindings.md) | Alle importene i `CVR`-modulen, gruppert etter API, med tilgangskontroller |
-| [LocalPlayer.CharacterController](character-controller.md) | Bevegelse, tyngdekraft, hopping og teleportering for den lokale spilleren |
-| [Oversikt over UnityEngine](unity-surface.md) | Praktisk veiledning til Unity-typene du kommer til å bruke |
-| [API-er som ikke er tilgjengelige](not-exposed.md) | Hva sandkassen utelater, og hva du kan bruke i stedet |
-| [Tilgjengelige attributter](available-attributes.md) | Attributtene som WASM-verktøykjeden støtter |
-| [BufferReader og BufferWriter](buffer-reader-writer.md) | Hjelpeklasser for å pakke binærdata til nettverksmeldinger og filer |
-| [Inndata i CVR](cvr-input.md) | Les og overstyr den lokale spillerens inndata med `CVR.CVRInput` |
-| [CVR-kameraer](cvr-camera.md) | Stubbene for `CVR.CVRCamera` og statusen deres i dette bygget |
-| [Verdensinnstillinger](world-settings.md) | Lokal synlighet for rekvisitter og spillere med `CVR.WorldSettings` |
+| [Bindingsoversikt for WASM](bindings-surface.mdx) | Alle Unity-typer med binding, ordnet etter navnerom, med oversikt over hvilke som er tilgjengelige i verdener og propper |
+| [Vertsfunksjoner i CVR](cvr-bindings.md) | Alle importene i `CVR`-modulen, ordnet etter API, med tilhørende tilgangskontroller |
+| [LocalPlayer.CharacterController](character-controller.md) | Den lokale spillerens bevegelse, tyngdekraft, hopp og teleportering |
+| [Oversikt over UnityEngine](unity-surface.md) | Praktisk bruk av de mest relevante Unity-typene |
+| [Utilgjengelige API-er](not-exposed.md) | API-er utenfor skriptsandkassen og mulige erstatninger |
+| [Attributter i WASM-skript](available-attributes.md) | Attributter med støtte i WASM-verktøykjeden |
+| [BufferReader og BufferWriter](buffer-reader-writer.md) | Hjelpeklasser for å pakke data som byte til nettverksmeldinger og datablokker i filer |
+| [Inndata i CVR](cvr-input.md) | Lesing og overstyring av den lokale spillerens inndata med `CVR.CVRInput` |
+| [CVR-kameraer](cvr-camera.md) | Status for stubbene til `CVR.CVRCamera` i denne spillbuilden |
+| [Verdensinnstillinger](world-settings.md) | Lokal synlighet for propper og spillere gjennom `CVR.WorldSettings` |
 
-## Slik når et kall fram til spillet
+## Kall fra C# til spillet [#how-a-call-reaches-the-game]
 
 ```mermaid
 flowchart LR
   script["Your C# call"] --> imp["WASM import"] --> host["Linker delegate<br/>and access check"] --> call["Unity or CVR"]
 ```
 
-Du kompilerer mot mellomlagene i CCKs WASM-modul. De gjør hvert Unity- eller CVR-medlem om til en WASM-import, for eksempel med modulen `UnityEngine` og navnet `Transform_set_position_1`. I spillet håndterer en vertsdelegat i verdenslenkeren eller rekvisittlenkeren importen. Delegaten kjører `WasmAccessManager.CheckAccess` (eier, tilgangsområde og målets tilgangsområde) og utfører så selve Unity- eller CVR-kallet.
+Når du kompilerer skriptet, bruker kompilatoren mellomlagene i CCKs WASM-modul til å gjøre hvert Unity- eller CVR-medlem om til en WASM-import, for eksempel i modulen `UnityEngine` med navnet `Transform_set_position_1`. På spillsiden tar en vertsdelegat i verdenslenkeren eller proplenkeren imot kallet. Delegaten kjører `WasmAccessManager.CheckAccess` med eiermaske, maske for tilgangsområde og målobjektets tilgangsområde før den kaller selve Unity- eller CVR-medlemmet.
 
-Mellomlagene på gjestesiden følger med WASM-modulen som CCK laster ned når du bygger. På vertssiden genereres det en `WasmScripting.Bindings.<Namespace>.<Type>Links`-klasse per type (for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`) i `Assembly-CSharp.dll`. Både CCK og spillet har hver sin kopi. Noen Unity-bindinger er skrevet for hånd i `WasmScripting.Bindings.Manual`, og CVR-API-ene ligger i bindingsklasser som `WasmScripting.PlayerBindings`.
+Gjestens mellomlag følger med WASM-modulen som CCK laster ned under bygging. På vertssiden får hver type en generert klasse etter mønsteret `WasmScripting.Bindings.<Namespace>.<Type>Links` (for eksempel `WasmScripting.Bindings.UnityEngine.TransformLinks`) i `Assembly-CSharp.dll`, og både CCK og spillet har en kopi. Noen håndskrevne Unity-bindinger ligger i `WasmScripting.Bindings.Manual`, mens CVR-API-ene ligger i bindingsklasser som `WasmScripting.PlayerBindings`.
 
-## Navn på importer
+## Navngiving av importer [#import-naming]
 
-Hver import ligger i en WASM-modul som har navn etter C#-navnerommet til den bundne typen. Modulene heter `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation`, `TMPro` og `CVR` for CVR-API-ene. Importnavnene følger mønstrene i tabellen.
+WASM-modulen for en import har navn etter C#-navnerommet til typen bindingen gjelder, som `UnityEngine`, `UnityEngine.AI`, `UnityEngine.Animations`, `UnityEngine.EventSystems`, `UnityEngine.Playables`, `UnityEngine.Rendering`, `UnityEngine.UI`, `Unity.AI.Navigation` eller `TMPro`. For CVR-API-ene heter modulen `CVR`. Selve importnavnet følger mønsteret i tabellen.
 
 | Mønster | Eksempel | Betydning |
 | --- | --- | --- |
-| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metode, der `<n>` nummererer overlastingene |
-| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Lesemetode for en egenskap |
-| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Setter for en egenskap |
+| `<Type>_fn_<Method>_<n>` | `Player_fn_GetUserId_1` | Metode der `<n>` angir nummeret på den overlastede varianten |
+| `<Type>_get_<Property>_<n>` | `World_get_Name_1` | Lesemetode som henter verdien til en egenskap |
+| `<Type>_set_<Property>_<n>` | `Transform_set_position_1` | Setter som gir en egenskap en ny verdi |
 | `<Type>_ctor_<n>` | `GameObject_ctor_1` | Konstruktør |
 
-Nestede typer bruker understrek (`ParticleSystem_MainModule`). Mellomlagene skriver navnene for deg, så du ser dem bare når du leser en byggelogg, en WASM-feilmelding eller [bindingsdataene](bindings-surface.mdx).
+For nestede typer skiller en understrek typenavnene, som i `ParticleSystem_MainModule`. Mellomlagene setter sammen importnavnene, så du ser dem bare i byggeloggen, i meldinger om WASM-avbrudd eller i [bindingsdataene](bindings-surface.mdx).
 
-## Verdenslenkeren og rekvisittlenkeren
+## Verdenslenkeren og proplenkeren [#world-linker-versus-prop-linker]
 
-Ved oppstart oppretter `WasmManager` to `Linker`-objekter som deler én `Engine`. `BindingManager.BindWorld` fyller verdenslenkeren, og `BindingManager.BindProp` fyller rekvisittlenkeren. Når innholdet lastes, instansierer `WasmScriptingBridge` verdensmodulen med `WasmManager.WorldLinker` og hver avatar- og rekvisittmodul med `WasmManager.PropLinker`.
+Ved oppstart oppretter `WasmManager` to `Linker`-objekter med felles `Engine`. `BindingManager.BindWorld` registrerer bindingene i verdenslenkeren, mens `BindingManager.BindProp` registrerer dem i proplenkeren. Når spillet laster innhold, bruker `WasmScriptingBridge` `WasmManager.WorldLinker` til å instansiere verdensmodulen og `WasmManager.PropLinker` til å instansiere hver modul for en avatar eller prop.
 
-| Gruppe av bindinger | Verdensskript | Rekvisittskript | Avatarskript |
+| Bindingsgruppe | Verdensskript | Propskript | Avatarskript |
 | --- | --- | --- | --- |
-| Genererte Unity-bindinger (de fleste typer) | Ja | Ja, hvis tilgangskontrollen tillater det | Kaster unntak (se merknaden nedenfor) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktørene for `RenderParams` og alle kall til `Graphics` | Ja | Nei (stubber) | Nei (stubber) |
-| Medlemmer av delte typer som bare er tilgjengelige i verdener (objektkonstruktører, globale settere, direkte gjengivelse) | Ja | Nei (stubber) | Nei (stubber) |
-| `Object.Instantiate`, `GameObject.AddComponent` (håndskrevet) | Ja | Nei (stubber) | Nei (stubber) |
-| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (håndskrevet, uten tilgangskontroll) | Ja | Ja | Ja |
-| `Object.Destroy`, `GameObject.GetComponent*` (håndskrevet) | Ja | Ja, hvis tilgangskontrollen tillater det | Kaster unntak |
-| `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Ja | Ja | Ja (se merknaden nedenfor) |
-| `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Ja (alle medlemmer av `World` kaster `NotImplementedException`) | Nei (stubber) | Nei (stubber) |
+| Genererte Unity-bindinger (de fleste typene) | Ja | Ja, med tilgangskontroll | Kaster unntak (se forklaringen nedenfor) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, konstruktørene for `RenderParams` og alle kall til `Graphics` | Ja | Bare stubber | Bare stubber |
+| Medlemmer som bare er tilgjengelige i verdener, på typer som ellers er felles (objektkonstruktører, settere for global tilstand og direkte gjengivelse) | Ja | Bare stubber | Bare stubber |
+| `Object.Instantiate`, `GameObject.AddComponent` (håndskrevne bindinger) | Ja | Bare stubber | Bare stubber |
+| `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (håndskrevne bindinger uten tilgangskontroll) | Ja | Ja | Ja |
+| `Object.Destroy`, `GameObject.GetComponent*` (håndskrevne bindinger) | Ja | Ja, med tilgangskontroll | Kaster unntak |
+| `CVR` (Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils) | Ja | Ja | Ja (se forklaringen nedenfor) |
+| `CVR` (World, WorldSettings, WorldPermissions, FileStorage) | Ja (alle medlemmer av `World` kaster `NotImplementedException`) | Bare stubber | Bare stubber |
 
-Medlemmene av delte typer som bare er tilgjengelige i verdener, er Unity-medlemmer som oppretter objekter eller endrer global tilstand. Eksempler er `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle settere i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, settermetodene for skygger i `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` og metodene for kommandobuffere. I [bindingsoversikten](bindings-surface.mdx) finner du dem under hver type.
+På Unity-typer som begge lenkerne støtter, er medlemmer som oppretter objekter eller endrer global tilstand, forbeholdt verdener. Gruppen omfatter for eksempel `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, alle setterne i `RenderSettings`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, setterne for skyggeinnstillingene i `QualitySettings`, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` og metodene for kommandobuffere. [Bindingsoversikten](bindings-surface.mdx) viser hvilke medlemmer dette gjelder for hver type.
 
-En rekvisitt- eller avatarmodul kan fortsatt lastes når den importerer en funksjon som bare er tilgjengelig i verdener. Før instansiering erstatter `WasmVM.FillNonLinkedWithEmptyStubs` hver import som mangler en binding, med en stub som nullstiller resultatet. Kallet gjør ingenting og returnerer `0`, `false`, en nullstilt struktur eller en tom streng, uten å kaste unntak. Vær særlig oppmerksom på kall som returnerer et objekt. De får håndtaket `0`, som modulen pakker inn som et objekt som ikke er null (bare `-1` betyr null). Objektet passerer dermed nullsjekken, selv om det er et annet objekt enn det du ba om.
+Spillet kan fortsatt laste en modul for en prop eller avatar selv om modulen importerer en funksjon som bare finnes i verdenslenkeren. Før spillet instansierer modulen, kobler `WasmVM.FillNonLinkedWithEmptyStubs` hver import lenkeren mangler, til en tom stub som nullstiller resultatet. Kallet har ingen virkning utover at det returnerer `0`, `false`, en nullstilt struktur eller en tom streng uten å kaste unntak. Ved kall som skal returnere et objekt, pakker modulen håndtaket `0` inn som et objekt som passerer nullsjekken, siden bare `-1` betyr null. En vellykket nullsjekk betyr derfor ikke at kallet ga deg objektet du ba om.
 
-I dette spillbygget gjenkjenner `CVRScriptContext` bare rotobjekter av typene `CVRSpawnable` (Prop) og `CVRWorld` (World). For en avatar blir både objektkonteksten og eierkonteksten derfor `None`. `CheckAccess` krever at eiermasken overlapper med skriptets eierkontekst, og `None` overlapper ikke med noen maske. I et avatarskript vil derfor alle bindinger med tilgangskontroll kaste `WasmAccessDeniedException`, også når de godtar alle målobjekter. Dette gjelder alle Unity-medlemmer bortsett fra `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` og `Object.ToString`, og alle CVR-medlemmer som endrer tilstand. Medlemmer uten tilgangskontroll fungerer fortsatt. Det gjelder lesemetodene i `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` og `LocalPlayer.CharacterController`, samt `Networking.SendMessage`, de andre kallene i `Networking` og `WasmUtils.GetOwnerContext`. Omtrent 137 bundne medlemmer fungerer i avatarskript. De er merket i [typereferansen](types/). Kode uten vertskall, som regneoperasjoner med `Vector3`, `Quaternion` og `Mathf`, kjører inne i modulen og fungerer for alle innholdstyper.
+I denne spillbuilden gjenkjenner `CVRScriptContext` bare rotobjekter av typen `CVRSpawnable`, som får objektkonteksten Prop, og `CVRWorld`, som får World. Rotobjektet til en avatar får derfor `None` som både objektkontekst og eierkontekst. `CheckAccess` krever at eiermasken overlapper med skriptets eierkontekst. Siden `None` ikke overlapper med noen maske, kaster alle bindinger med tilgangskontroll `WasmAccessDeniedException` i avatarskript, også når tilgangskontrollen godtar alle målobjekter. Det gjelder alle Unity-medlemmer med unntak av `Debug.Log`, `Debug.LogWarning`, `Debug.LogError`, `Object.GetHashCode` og `Object.ToString`. Det gjelder dessuten alle CVR-medlemmer som endrer tilstand. Medlemmer uten tilgangskontroll fungerer fortsatt. Det omfatter lesemetodene i `Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal` og `LocalPlayer.CharacterController`, i tillegg til `Networking.SendMessage`, de øvrige kallene i `Networking` og `WasmUtils.GetOwnerContext`. [Typereferansen](types/) markerer hvert av de omtrent 137 medlemmene med binding som fungerer i avatarskript. Regneoperasjoner med `Vector3`, `Quaternion` og `Mathf` er eksempler på kode som kjører direkte i modulen uten vertskall og dermed fungerer i alle innholdstyper.
 
-## Tilgangskontroller
+## Tilgangskontroll [#access-checks]
 
-`CheckAccess` tar tre argumenter som angir påkrevd eiermaske, påkrevd maske for tilgangsområde og målobjektets tilgangsområde. Valget av lenker tar allerede hensyn til objektkonteksten, så den inngår ikke i kontrollen.
+De tre argumentene til `CheckAccess` angir hvilken eiermaske og maske for tilgangsområde kallet krever, og hvilket tilgangsområde målobjektet har. Objektkonteksten avgjør hvilken lenker skriptet bruker, så den trenger ikke å inngå i denne kontrollen.
 
-| Hva som sjekkes | Verdier | Hvor verdien kommer fra |
+| Kontrollgrunnlag | Verdier | Grunnlag for verdien |
 | --- | --- | --- |
-| Eier | `Self`, `Other`, `Any` | Rekvisitter får `Self` på klienten til spilleren som satte dem ut, og `Other` på andre klienter. Verdener får `Any`. Avatarer får `None`. |
-| Tilgangsområde | `Self`, `ExternalContent`, `GameInternal`, `Any` | Avgjøres per håndtak. `Self` gjelder eget innhold, `ExternalContent` gjelder annet innhold, og `None` gjelder prefab-ressurser. |
+| Eier | `Self`, `Other`, `Any` | For en prop er verdien `Self` på klienten til spilleren som satte den ut, og `Other` på andre klienter. For verdener er den `Any`, mens avatarer får `None`. |
+| Tilgangsområde | `Self`, `ExternalContent`, `GameInternal`, `Any` | Hvert håndtak har sitt eget tilgangsområde. Verdien er `Self` for eget innhold, `ExternalContent` for annet innhold og `None` for prefab-ressurser. |
 
-Lesemetoder i Unity krever som regel `Self | ExternalContent`, mens settere som regel krever `Self`. Du kan dermed lese andres innhold og endre ditt eget. Statiske medlemmer og medlemmer av verdityper har vanligvis ikke noe målobjekt. Kontrollen sjekker da bare eierkonteksten, så den slipper gjennom alle verdens- og rekvisittskript og kaster unntak i avatarskript. Typesidene merker slike medlemmer med «alle mål». Se [tillatelser](../permissions.md).
+Lesemetodene i Unity krever vanligvis tilgangsområdet `Self | ExternalContent`, mens setterne som regel krever `Self`. Dermed kan et skript lese andres innhold, men bare endre sitt eget. Statiske medlemmer og medlemmer av verdityper har som regel ikke noe målobjekt, så tilgangskontrollen vurderer bare eierkonteksten. Den godtar da kall fra alle verdensskript og propskript, men kaster unntak i avatarskript. Typesidene merker slike medlemmer med «alle mål». Se [tillatelser](../permissions.md).
 
-## Slik leser du tabellene
+## Tabellkolonner og signaturer [#reading-the-tables]
 
 | Kolonne | Betydning |
 | --- | --- |
-| Import | Navnet i `CVR`-modulen, uten modulprefiks. |
-| Eier / tilgangsområde | Maskene som sendes til `CheckAccess`. `none` betyr at bindingen hopper over `CheckAccess`. |
+| Import | Importnavnet i `CVR`-modulen uten modulprefiks. |
+| Eier / tilgangsområde | Maskene bindingen sender til `CheckAccess`. Verdien `none` angir at bindingen ikke kaller `CheckAccess`. |
 
-Signaturene bruker WASM-typer. `i32` er en 32-bitsverdi som også brukes for pekere til gjesteminnet og for lengder. `i64` er en 64-bitsverdi som brukes for objekthåndtak, og `f32` og `f64` er flyttall.
+Signaturene bruker WASM-typer. Typen `i32` har 32 biter og brukes også til pekere til gjesteminnet og lengder. Objekthåndtak bruker `i64`, som har 64 biter, mens `f32` og `f64` er flyttallstyper.
 
-## Håndtak og minne
+## Håndtak og minne [#handles-and-memory]
 
-Vertsobjekter passerer grensen mellom vert og gjest som 64-bitshåndtak. Et håndtak har en plassindeks i de 32 laveste bitene og et versjonsnummer i de 32 høyeste. Tabellen som knytter håndtakene til objektene, ligger i `WasmAccessManager`.
+Vert og gjest utveksler referanser til vertsobjekter som 64-biters håndtak. De 32 nederste bitene angir plassen i tabellen, mens de 32 øverste angir versjonsnummeret. Tabellen som kobler håndtakene til objektene, ligger i `WasmAccessManager`.
 
-Unngå å regne på et håndtak eller lagre det for senere bruk. Håndtaket viser til en plass i tabellen, og versjonen endres når plassen frigjøres. Bruker du det gamle håndtaket, kastes `WasmInvalidHandleException` («Handle ... is stale»). `-1` er nullhåndtaket.
+Et håndtak er ingen peker, så unngå å gjøre regneoperasjoner med det eller å lagre det for senere bruk. Når plassen i tabellen frigjøres, endres versjonsnummeret. Hvis du bruker det gamle håndtaket, kaster kjøremiljøet `WasmInvalidHandleException` («Handle ... is stale»). Verdien `-1` angir nullhåndtaket.
 
-For resultater med variabel lengde, som strenger og tabeller, kaller verten gjesteeksporten `scripting_alloc(size)`, skriver til bufferen den får tilbake, og returnerer en peker og en lengde. Verten sender unntak videre til gjesten via `scripting_raise_exception`, så du kan fange dem med `try`/`catch` i C#.
+Når et resultat har variabel lengde, som en streng eller en tabell, kaller verten gjesteeksporten `scripting_alloc(size)` og skriver resultatet til bufferen den får tilbake. Verten returnerer deretter en peker og en lengde. Hvis verten kaster et unntak, formidler den det til gjesten gjennom `scripting_raise_exception`, slik at du kan fange det med `try`/`catch` i C#.
 
-## Kilde
+## Kilde [#source]
 
 | Type | Relevante medlemmer |
 | --- | --- |
 | `WasmScripting.BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
 | `WasmManager` | `WorldLinker`, `PropLinker`. |
-| `WasmScriptingBridge` | Valg av lenker for hver innholdstype. |
-| `CVRScriptContext` | Bestemmer objekt- og eierkontekst. |
-| `WasmAccessManager` | Håndtak, fastsettelse av tilgangsområde og `CheckAccess`. |
+| `WasmScriptingBridge` | Velger lenker etter innholdstype. |
+| `CVRScriptContext` | Fastsetter objektkontekst og eierkontekst. |
+| `WasmAccessManager` | Håndterer håndtak, fastsetter tilgangsområde og tilbyr `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` og `RegisterProp`. |
 
-## Se også
+## Se også [#related]
 
-Se [arkitektur](../architecture.md), [tillatelser](../permissions.md) og [grenser](../limits.md).
+Se også [arkitektur](../architecture.md), [tillatelser](../permissions.md) og [grenser](../limits.md).

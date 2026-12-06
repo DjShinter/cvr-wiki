@@ -1,13 +1,13 @@
 ---
 title: "Référence de l’API Lua"
-description: "Index de l’API Lua de ChilloutVR, avec les variables globales, les événements, les API du jeu, le stockage, les liaisons et le modèle d’autorisations."
+description: "Répertoire des variables globales, des événements, des API du jeu, du stockage et des liaisons Lua de ChilloutVR, avec le modèle d’autorisation."
 tags: [lua, api]
 sourceHash: "a82eeb5ff4b9"
 ---
 
-Cette référence couvre les fonctions accessibles depuis un script Lua dans ChilloutVR. Si vous débutez, consultez d’abord les [variables globales](./globals) pour savoir ce que chaque script reçoit sans appeler `require`, puis les [événements](./events) pour connaître les fonctions que le jeu appelle dans votre script. Si un appel lève une exception et que vous cherchez à comprendre pourquoi, consultez [Contexte et autorisations](./context-and-permissions).
+Cette référence recense tout ce qu’un script Lua peut appeler dans ChilloutVR. Pour prendre en main l’API, consultez d’abord la page [Variables globales](./globals) pour repérer les éléments dont chaque script dispose sans appel à `require`, puis la page [Événements](./events) pour connaître les fonctions que le jeu appelle dans le script. Lorsqu’un appel lève une exception dont la cause n’est pas claire, la page [Contexte et autorisations](./context-and-permissions) permet généralement d’en trouver l’origine.
 
-## Bases des scripts
+## Principes de base des scripts [#script-basics]
 
 | Page | Contenu |
 | --- | --- |
@@ -16,7 +16,7 @@ Cette référence couvre les fonctions accessibles depuis un script Lua dans Chi
 | [Composant de script Lua](./lua-behaviour) | La variable globale `Script` et les appels à d’autres scripts. |
 | [Contexte et autorisations](./context-and-permissions) | Le contrôle d’accès selon quatre axes pour chaque membre exposé par une enveloppe. |
 
-## API du jeu
+## API du jeu [#game-apis]
 
 | Page | Contenu |
 | --- | --- |
@@ -28,7 +28,7 @@ Cette référence couvre les fonctions accessibles depuis un script Lua dans Chi
 | [DebugAPI](./debug-api) | Les gizmos en jeu. |
 | [Storage](./storage) | Le stockage persistant local. |
 
-## Liaisons
+## Liaisons [#bindings]
 
 | Page | Contenu |
 | --- | --- |

@@ -1,35 +1,35 @@
 ---
-title: "CVR Description（编辑器备注）"
-description: "仅在编辑器中使用的备注组件，可在 Inspector 中显示富文本说明、图标和可选链接。"
+title: "CVR Description"
+description: "仅限编辑器的备注组件，可在 Inspector 中显示富文本说明、图标和可选链接。"
 tags: [cck, components, editor]
 source: "ABI.CCK.Components.CVRDescription (Assembly-CSharp.dll)"
 sourceHash: "cdc9b67631e6"
 ---
 
-用 `CVRDescription` 可以在 GameObject 上留一条备注，供你自己或使用你的预制件的人查看。它只存在于编辑器中，构建时会从上传内容中移除。
+`CVRDescription` 用于给游戏对象添加备注，供制作者日后查阅，也方便使用该预制件的人参考。该组件仅在编辑器中使用，构建时会从待上传的内容中移除。
 
-<Badge text="Editor only" variant="note" />
+<Badge text="仅限编辑器" variant="note" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 说明 |
 |---------------|----------|-------------------------------------------------------------------------------------|
-| `description` | `string` | 备注文字，支持富文本标签。 |
-| `url`         | `string` | 可选链接。在 Inspector 中显示为 Documentation Url。 |
-| `type`        | `int`    | 备注旁的图标：`0` 为 None，`1` 为 Info，`2` 为 Warning，`3` 为 Error。在 Inspector 中显示为 Icon Type。 |
-| `locked`      | `bool`   | 为 `true` 时，Inspector 会显示完成的备注，并隐藏编辑字段。 |
+| `description` | `string` | 备注正文，其中的富文本标签会按相应样式渲染。 |
+| `url`         | `string` | 可选的链接地址，Inspector 中的标签为 Documentation Url。 |
+| `type`        | `int`    | 控制备注旁的图标，`0` 对应 None，`1` 对应 Info，`2` 对应 Warning，`3` 对应 Error。Inspector 中的标签为 Icon Type。 |
+| `locked`      | `bool`   | 为 `true` 时，Inspector 会显示排版后的备注并隐藏编辑字段。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-未锁定时，Inspector 会显示说明文本框、URL 字段、图标下拉菜单和 **Lock info** 按钮。锁定后，Inspector 会在提示框中显示说明和你选的图标。如果设置了 `url`，还会显示 **Read more about this topic** 按钮，点击即可打开链接。Inspector 没有解锁按钮。要再次编辑 `locked`，请将 Inspector 切换到 Debug 模式。
+未锁定时，可在 Inspector 中编辑说明文本和 URL、选择图标，再点击 **Lock info** 锁定备注。锁定后，Inspector 会在提示框里显示说明和所选图标。如果已填写 `url`，还会显示 **Read more about this topic** 按钮，点击即可打开链接。Inspector 未提供解锁按钮，如需再次编辑 `locked`，须将 Inspector 切换到 Debug 模式。
 
-此组件实现了 CCK 的仅编辑器标记接口（`ICCKEditorOnly`），因此构建会在上传前移除它，验证时也会跳过它。游戏中不会出现此组件。
+由于实现了 CCK 的编辑器专用标记接口 `ICCKEditorOnly`，组件会被验证流程跳过，并在上传前从构建内容中剔除，因此不会进入游戏。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CCK Build Action](build-action)。
+另见 [CCK Build Action](build-action)。
 
-## 源码
+## 源码 [#source]
 
 | 类型 | 程序集 |
 |------|----------|

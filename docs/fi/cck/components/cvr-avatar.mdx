@@ -1,21 +1,21 @@
 ---
 title: "CVR Avatar"
-description: "Avatarin juurikomponentti, jossa määrität näkymän ja äänen sijainnit, viseemit, silmien räpyttelyn ja avatarin lisäasetukset."
+description: "Avatarin pakollinen juurikomponentti, joka määrittää näkymän ja puheäänen paikan, viseemit, silmien räpyttelyn ja avatarin lisäasetukset."
 source: "ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)"
 sourceHash: "0c32909f1231"
 ---
 
-Lisää jokaisen avatarin ylimpään GameObjectiin `CVRAvatar`-komponentti. Siinä määrität näkymän ja puheäänen sijainnit, silmien liikkeet ja räpyttelyn, viseemit, tarkennetut sisältötunnisteet sekä avatarin lisäasetukset.
+Lisää jokaisen avatarin juuriobjektiin `CVRAvatar`-komponentti. Siinä määritetään näkymän ja puheäänen sijainnit, silmien liikkeen ja räpyttelyn asetukset, viseemit, tarkennetut sisältötunnisteet sekä avatarin lisäasetukset.
 
-Komponentti vaatii samalle GameObjectille [CVR Asset Info](cvr-asset-info) -komponentin (`[RequireComponent]`). CCK lisää sen automaattisesti. Koska `CVRAvatar` on avatarin juurikomponentti, sisältösuodattimessa ei ole sille komponenttikohtaista sääntöä.
+CCK lisää samaan GameObjectiin automaattisesti vaaditun [CVR Asset Info](cvr-asset-info) -komponentin (`[RequireComponent]`). Sisältösuodattimessa ei ole erillistä komponenttikohtaista sääntöä `CVRAvatar`-komponentille, koska se on avatarin juurikomponentti.
 
-## Avatarin yleiset asetukset
+## Avatarin yleiset asetukset [#general-avatar-settings]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
-| View Position | `Vector3` | `(0, 0.1, 0)` | Sijainti paikallisessa koordinaatistossa, josta pelin näkymä piirretään. Editorissa kohta näkyy vihreänä gizmo-pallona. `GetViewWorldPosition` ja `GetViewRelativePosition` käyttävät tätä sijaintia, jos pelaajan rigiä ei ole saatavilla. |
-| Voice Position | `Vector3` | `(0, 0.15, 0)` | Sijainti paikallisessa koordinaatistossa, josta puheäänesi kuuluu. Editorissa kohta näkyy punaisena gizmo-pallona. |
-| Voice Parent | luettelotyyppi | `Head` | Luu, jota puheäänen lähde seuraa. Arvot ovat seuraavassa taulukossa. |
+| View Position | `Vector3` | `(0, 0.1, 0)` | Paikallisen koordinaatiston piste, josta peli renderöi näkymän ja joka näkyy editorissa vihreänä, pallon muotoisena gizmona. `GetViewWorldPosition` ja `GetViewRelativePosition` käyttävät tätä sijaintia, jos pelaajan rigi ei ole käytettävissä. |
+| Voice Position | `Vector3` | `(0, 0.15, 0)` | Puheäänen lähtöpiste paikallisessa koordinaatistossa. Editorissa piste näkyy punaisena, pallon muotoisena gizmona. |
+| Voice Parent | luettelotyyppi | `Head` | Luu, jonka mukana puheäänen lähde liikkuu. Mahdolliset arvot ovat alla. |
 
 | Voice Parent -arvo | Kokonaisluku |
 |-------|-----|
@@ -24,132 +24,132 @@ Komponentti vaatii samalle GameObjectille [CVR Asset Info](cvr-asset-info) -komp
 | `RightHand` | 3 |
 | `Hips` | 4 |
 
-## Avatarin mukauttaminen
+## Avatarin mukautus [#avatar-customization]
 
-Overrides (Animation Overrides) on serialisoitu `AnimatorOverrideController`, jolla voit korvata yksittäisiä oletusanimaatioita. Katso [Korvauspaikat ja tasot](/avatars/override-slots-and-layers).
+Overrides (Animation Overrides) sisältää serialisoidun `AnimatorOverrideController`-ohjaimen, jolla voi korvata yksittäisiä oletusanimaatioita. Katso [animaatioiden korvauspaikat ja tasot](/avatars/override-slots-and-layers).
 
-## Silmien liike
+## Silmien liike [#eye-movement]
 
-Use Eye Movement ottaa käyttöön automaattisen silmien liikkeen, joka kohdistaa katseen lähellä oleviin pelaajiin. Asetus on oletuksena käytössä (`true`). Eye Movement Interval on `Vector2`, jossa määrität katseen vaihtojen välisen lyhimmän ja pisimmän ajan sekunteina. Oletus on `(5, 10)`. Väliä rajaavat `EyeMovementMinIntervalLimit` (1 s) ja `EyeMovementMaxIntervalLimit` (30 s).
+Kun Use Eye Movement on käytössä, avatar kohdistaa katseensa automaattisesti lähellä oleviin pelaajiin. Asetus on oletuksena käytössä (`true`). Eye Movement Interval on `Vector2`, jonka kaksi arvoa ilmaisevat sekunteina, kuinka pian ja kuinka myöhään katse voi vaihtaa kohdetta. Oletusarvo on `(5, 10)`, ja sallittua väliä rajaavat `EyeMovementMinIntervalLimit` (1 s) ja `EyeMovementMaxIntervalLimit` (30 s).
 
-Eye Movement Info on serialisoitu tietue, joka määrittää silmien ohjaustavan.
+Silmien ohjaustapa määritellään serialisoidussa Eye Movement Info -tietuerakenteessa.
 
 | Kenttä | Kuvaus |
 |-------|-------------|
-| `type` | Luettelotyypin `CVRAvatarEyeLookMode` arvo `Muscle` (0), `None` (1), `Transform` (2) tai `Blendshape` (3). Valitsee, miten silmien liikettä ohjataan. |
-| `eyes` | Taulukko `EyeMovementInfoEye`-tietueita. Kukin tietue määrittää yhden silmän asetukset seuraavan taulukon mukaan. |
+| `type` | Silmien ohjaustapa luettelotyypin `CVRAvatarEyeLookMode` arvona. Vaihtoehdot ovat `Muscle` (0), `None` (1), `Transform` (2) ja `Blendshape` (3). |
+| `eyes` | Silmäkohtaiset asetukset `EyeMovementInfoEye`-taulukkona. Kunkin alkion kentät ovat alla. |
 
 | `EyeMovementInfoEye`-kenttä | Kuvaus |
 |----------------------------|-------------|
-| `isLeft` | Kertoo, onko kyseessä vasen vai oikea silmä. |
-| `eyeTransform` | Transform, jota kierretään, kun `type` on `Transform`. |
-| `eyeSkinnedMeshRenderer` | Mesh, jota käytetään, kun `type` on `Blendshape`. |
-| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Katseen suuntakohtaiset rajakulmat asteina (oletukset `-10`, `15`, `-20` ja `20`, yhteinen oletusarvo `25`). |
-| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Blendshapejen nimet, kun `type` on `Blendshape`. |
+| `isLeft` | Tieto siitä, kumman silmän asetukset ovat kyseessä. |
+| `eyeTransform` | Silmän Transform-komponentti, jota peli kiertää, kun `type` on `Transform`. |
+| `eyeSkinnedMeshRenderer` | Käytettävä mesh, kun `type` on `Blendshape`. |
+| `eyeAngleLimitDown` / `eyeAngleLimitUp` / `eyeAngleLimitIn` / `eyeAngleLimitOut` | Kunkin katselusuunnan raja asteina. Suuntakohtaiset oletusarvot ovat `-10`, `15`, `-20` ja `20`, ja yhteinen oletusarvo on `25`. |
+| `eyeBlendShapeUp` / `eyeBlendShapeDown` / `eyeBlendShapeIn` / `eyeBlendShapeOut` | Katsetta ohjaavien blendshapejen nimet, kun `type` on `Blendshape`. |
 
-:::tip[Silmien liikkeen ohjaus pelissä]
-Voit kytkeä silmien liikkeen pelissä pois käytöstä animaatiolla.
+:::tip[Silmien liikkeen poiskytkentä ajon aikana]
+Automaattisen silmien liikkeen voi kytkeä pois käytöstä ajon aikana animaatiolla.
 :::
 
-## Silmien räpyttely
+## Silmien räpyttely [#blinking]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
-| Use Blink Blendshapes | `bool` | | Ottaa käyttöön räpyttelyn, jota `blinkBlendshape` ohjaa. |
-| Blink Blendshape | `string[4]` | | Räpyttelyyn käytettävien blendshapejen nimet. |
-| Blink Gap | `Vector2` | `(3, 8)` | Lyhin ja pisin aika räpäytysten välillä sekunteina. Sallittu väli on 0,1 sekunnista 30 sekuntiin. |
-| Blink Duration | `Vector2` | `(0.25, 0.35)` | Lyhin ja pisin aika, jonka silmät pysyvät kiinni räpäytyksessä. Sallittu väli on 0,1 sekunnista 3 sekuntiin. |
-| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Määrittää, miten neljä blendshapea liikkuvat. Arvot ovat seuraavassa taulukossa. |
+| Use Blink Blendshapes | `bool` | | Ottaa käyttöön räpyttelyn, jota kentän `blinkBlendshape` blendshapet ohjaavat. |
+| Blink Blendshape | `string[4]` | | Niiden blendshapejen nimet, joilla silmät räpäytetään. |
+| Blink Gap | `Vector2` | `(3, 8)` | Räpäytysten lyhin ja pisin väli sekunteina. Sallitut arvot ovat 0,1 sekunnista 30 sekuntiin. |
+| Blink Duration | `Vector2` | `(0.25, 0.35)` | Lyhin ja pisin aika, jonka silmät ovat kiinni räpäytyksen aikana. Sallitut arvot ovat 0,1 sekunnista 3 sekuntiin. |
+| Blink Mode | `CVRAvatarEyeBlinkMode` | `Combined` | Neljän blendshapen ohjaustapa. Mahdolliset arvot ovat alla. |
 
 | Blink Mode -arvo | Toiminta |
 |-------|-----------|
-| `Combined (Legacy)` (`Combined`, oletus) | Kaikki neljä blendshapea liikkuvat yhdessä. |
-| `Separate` | Vasemman ja oikean silmän blendshapet liikkuvat erikseen. |
+| `Combined (Legacy)` (`Combined`, oletus) | Peli ohjaa kaikkia neljää blendshapea yhdessä. |
+| `Separate` | Peli ohjaa vasemman ja oikean silmän blendshapeja erikseen. |
 
 :::caution
-Räpyttely lakkaa toimimasta, jos animoit siihen valitsemiasi blendshapeja. Varaa räpyttelylle omat blendshapet, joita animaatiosi eivät käytä.
+Varaa räpyttelyyn omat blendshapet, sillä räpyttely lakkaa toimimasta, jos animaatio ohjaa samoja blendshapeja.
 :::
 
-## Viseemit
+## Viseemit [#visemes]
 
 | Asetus | Tyyppi | Oletus | Kuvaus |
 |---------|------|---------|-------------|
-| Body Mesh | `SkinnedMeshRenderer` | | Mesh, joka sisältää viseemien ja räpyttelyn blendshapet. |
-| Use Viseme Lipsync | `bool` | | Ottaa käyttöön blendshapeilla ohjattavat viseemit, kun lähetät puheääntä. |
-| Viseme Mode | `CVRAvatarVisemeMode` | | Arvot ovat seuraavassa taulukossa. |
-| Viseme Smoothing | `int` | `50` | Pehmennyksen määrä. Sallitut arvot ovat `1`:stä `100`:aan. |
-| Viseme Blendshapes | `string[15]` | | Blendshapejen nimet, yksi kullekin viseemille. |
+| Body Mesh | `SkinnedMeshRenderer` | | Viseemeihin ja räpyttelyyn käytettävät blendshapet sisältävä mesh. |
+| Use Viseme Lipsync | `bool` | | Ottaa käyttöön blendshapeilla toteutetut viseemit, kun peli välittää pelaajan puheääntä. |
+| Viseme Mode | `CVRAvatarVisemeMode` | | Viseemien ohjaustapa. Mahdolliset arvot ovat alla. |
+| Viseme Smoothing | `int` | `50` | Pehmennyksen määrä, jonka voi asettaa välille `1` ja `100`. |
+| Viseme Blendshapes | `string[15]` | | Kullekin viseemille määritetyn blendshapen nimi. |
 
 | Viseme Mode -arvo | Toiminta |
 |-------|-----------|
-| `Visemes` | 15 blendshape-paikkaa, yksi kullekin foneemille. |
-| `SingleBlendshape` | Puheäänen voimakkuus ohjaa yhtä blendshapea. |
-| `JawBone` | Animoi leukaluuta blendshapejen sijaan. |
+| `Visemes` | Kullekin foneemille on oma blendshape-paikkansa, yhteensä 15. |
+| `SingleBlendshape` | Yhden blendshapen arvo määräytyy puheäänen voimakkuuden mukaan. |
+| `JawBone` | Peli tuottaa suun liikkeen animoimalla leukaluuta blendshapejen asemesta. |
 
 :::caution
-Viseemit lakkaavat toimimasta, jos animoit niihin valitsemiasi blendshapeja. Varaa viseemeille omat blendshapet, joita animaatiosi eivät käytä.
+Varaa viseemeille omat blendshapet, sillä viseemit lakkaavat toimimasta, jos animaatio ohjaa samoja blendshapeja.
 :::
 
-## Tarkennetut sisältötunnisteet
+## Tarkennetut sisältötunnisteet [#advanced-tagging]
 
-Tarkennetuilla sisältötunnisteilla voit merkitä yksittäisiä GameObjecteja ja suodattaa niitä erillään koko avatarista. Enable Advanced Tagging ottaa käyttöön suodatuksen listan `advancedTaggingList` perusteella.
+Tarkennetut sisältötunnisteet liitetään yksittäisiin GameObjecteihin, jotta peli voi suodattaa niitä koko avatarin tunnisteesta riippumatta. Enable Advanced Tagging ottaa käyttöön listaan `advancedTaggingList` perustuvan suodatuksen.
 
 :::caution
-Merkitse tunnisteilla myös avatar itse. Lisää tähän listaan jokainen GameObject, jonka haluat suodattaa erikseen.
+Merkitse myös koko avatar sisältötunnisteilla, vaikka Advanced Tagging olisi käytössä, ja lisää listaan jokainen GameObject, jota erillinen suodatus koskee.
 :::
 
-Advanced Tagging List on `List<CVRAvatarAdvancedTaggingEntry>`, jonka jokaisessa merkinnässä on seuraavat kentät.
+Advanced Tagging List on tyypiltään `List<CVRAvatarAdvancedTaggingEntry>`. Alla olevat kentät kuuluvat listan jokaiseen merkintään.
 
 | Kenttä | Kuvaus |
 |-------|-------------|
-| `tags` | Lippuluettelotyyppi `Tags`. Yhdessä merkinnässä voi olla useita tunnisteita. CCK:n nimet ovat `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) ja `Horror`. Jos pelin nimi poikkeaa CCK:n nimestä, se on sulkeissa. Arvot 1:stä 512:een ovat samat CCK:ssa ja pelissä. |
-| `gameObject` | GameObject, jolle tunnisteet asetetaan. |
-| `fallbackGameObject` | Valinnainen objekti, joka aktivoituu, kun sääntö suodattaa objektin `gameObject` pois. |
+| `tags` | Lippuluettelotyypin `Tags` kenttä, johon voi yhdistää useita sisältötunnisteita. CCK:n nimet ovat `LoudAudio`, `LongRangeAudio`, `ScreenFx`, `FlashingColors` (`FlashingEffects`), `FlashingLights` (`FlashingEffects2`), `Violence`, `Gore`, `Suggestive`, `Nudity` (`Explicit`) ja `Horror`. Sulkeissa on pelin käyttämä nimi, jos se poikkeaa CCK:n nimestä. Tunnisteiden numeroarvot 1:stä 512:een ovat samat CCK:ssa ja pelissä. |
+| `gameObject` | GameObject, jota sisältötunnisteet koskevat. |
+| `fallbackGameObject` | Valinnainen varaobjekti, jonka peli aktivoi, jos suodatussääntö piilottaa objektin `gameObject`. |
 
-## Avatarin lisäasetukset
+## Advanced Avatar Settings [#advanced-avatar-settings]
 
-Avatar Uses Advanced Settings ottaa avatarin lisäasetukset (AAS) käyttöön. Avatar Settings viittaa resurssiin `CVRAdvancedAvatarSettings`, jossa määrität käytettävissä olevat syötteet.
+Avatar Uses Advanced Settings ottaa Advanced Avatar Settings -järjestelmän (AAS) käyttöön kyseiselle avatarille, ja Avatar Settings viittaa syötteet määrittävään `CVRAdvancedAvatarSettings`-resurssiin.
 
-### Syötetyypit
+### Syötetyypit [#input-types]
 
-`SettingsType`-arvot ovat `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` ja `InputVector3`. Niitä vastaavat `CVRAdvancesAvatarSetting*`-tyypit ovat tyypissä `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` tiedostossa `Assembly-CSharp.dll`.
+Luettelotyyppiin `SettingsType` kuuluvat `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick2D`, `Joystick3D`, `InputSingle`, `InputVector2` ja `InputVector3`. Arvoja vastaavat `CVRAdvancesAvatarSetting*`-tyypit ovat tyypissä `ABI.CCK.Scripts.CVRAdvancedAvatarSettings`, joka kuuluu kokoonpanoon `Assembly-CSharp.dll`.
 
 | Syöte | Toiminta |
 |-------|--------------|
-| Game Object Toggle | Lisää avatarin lisäasetusten ikkunaan valintaruudun, jolla voi ottaa käyttöön tai poistaa käytöstä yhden tai useamman GameObjectin. |
-| Game Object Dropdown | Pudotusvalikko, josta voi vaihtaa listattujen GameObjectien välillä. |
-| Material Color | Kolme liukusäädintä ohjaavat materiaalin värinä käytettävää Vector3-ominaisuutta. |
-| Slider | Yksi liukusäädin kirjoittaa arvon Animator-parametriin, materiaalin ominaisuuteen tai molempiin. |
-| Joystick 2D | Kaksiulotteinen taso sijainnin valintaan. `Range Min` ja `Range Max` määrittävät asteikon. |
-| Joystick 3D | Kaksiulotteinen taso ja pystysuuntainen liukusäädin kolmiulotteisen koordinaatin valintaan. |
-| Input Single / Input Vector 2 / Input Vector 3 | Syöttökentät yhdelle, kahdelle tai kolmelle liukuluvulle. |
+| Game Object Toggle | Lisää AAS-ikkunaan valintaruudun, jolla saa käyttöön tai pois käytöstä yhden tai useamman GameObjectin. |
+| Game Object Dropdown | Pudotusvalikko, jolla vaihdetaan listan GameObjectien välillä. |
+| Material Color | Kolmella liukusäätimellä säädetään materiaalin Vector3-ominaisuutta, jota käytetään värinä. |
+| Slider | Yhden liukusäätimen arvo kirjoitetaan Animator-parametriin, materiaalin ominaisuuteen tai molempiin. |
+| Joystick 2D | Sijainti valitaan kaksiulotteiselta tasolta, jonka asteikon `Range Min` ja `Range Max` määrittävät. |
+| Joystick 3D | Kolmiulotteinen koordinaatti valitaan kaksiulotteisen tason ja pystysuuntaisen liukusäätimen avulla. |
+| Input Single / Input Vector 2 / Input Vector 3 | Numerokentät yhden, kahden tai kolmen liukuluvun syöttämiseen. |
 
-## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet)
+## Ensimmäisen persoonan näkymän renderöintiasetukset (vanhentuneet) [#first-person-render-settings-deprecated]
 
-CCK:ssa ovat yhä `enableCustomFPR` ja `fprSettingsList` (`List<CVRAvatarFPREntry>`, jonka jokaisessa merkinnässä ovat `visibility` ja `transform`). CCK merkitsee ne vanhentuneiksi. Ne käännetään vain editoria varten, joten ne eivät päädy koontiin. Käytä [FPR Exclusion](fpr-exclusion) -komponenttia.
+CCK:ssa on edelleen kentät `enableCustomFPR` ja `fprSettingsList` (`List<CVRAvatarFPREntry>`, jonka jokaisessa merkinnässä ovat kentät `visibility` ja `transform`). CCK merkitsee asetukset vanhentuneiksi ja kääntää ne vain editoria varten, joten ne eivät päädy buildiin. Käytä niiden tilalla [FPR Exclusion](fpr-exclusion) -komponenttia.
 
-## Animatorin päivitystila
+## Animatorin päivitystila [#animator-update-mode]
 
-Versiosta CCK 4.0.3-Preview.2-WASM alkaen CCK tarkistaa avatarin juuren `Animator`-komponentin koonnin aikana. Koonti pysähtyy virheeseen, jos Update Mode -asetuksen arvo on muu kuin Normal. Virheilmoituksen mukaan muita tiloja ei tueta, ja ne rikkovat osan pelin järjestelmistä. Automaattinen korjaus palauttaa tilaksi Normal, ja voit kumota korjauksen Undo-toiminnolla. Aiemmat CCK-versiot kokosivat tällaiset avatarit ilman ilmoitusta.
+CCK tarkistaa versiosta 4.0.3-Preview.2-WASM alkaen koonnin yhteydessä avatarin juuriobjektin `Animator`-komponentin Update Mode -asetuksen. Jos arvona on muu kuin Normal, koonti keskeytyy. CCK:n virheilmoituksen mukaan muita tiloja ei tueta, koska ne estävät osaa pelin järjestelmistä toimimasta oikein. Automaattinen korjaus palauttaa arvoksi Normal, ja korjauksen voi kumota Undo-toiminnolla. Aiemmat CCK-versiot kokosivat tällaiset avatarit ilmoittamatta asiasta.
 
-## Pelin ajonaikaiset tiedot
+## Pelin ajonaikaiset tiedot [#runtime-only-data]
 
-Peli täyttää seuraavat tiedot ajon aikana. Niitä ei ole tarkoitettu asetettaviksi editorissa.
+Peli asettaa alla olevat arvot ajon aikana, eikä niitä ole tarkoitus asettaa editorissa.
 
 | Jäsen | Kuvaus |
 |--------|-------------|
-| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Kuka käyttää avataria. |
-| `faceTrackingComponents` | Avatarista löytyvät [CVR Face Tracking](cvr-face-tracking) -komponentit (`HasFaceTracking()`). |
-| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Käsikontaktien ja kiinnityspisteisiin kiinnittymisen piilotiedot. `SetLeftGrabPointer(bool)` ja `SetRightGrabPointer(bool)` kytkevät käsien lähettimien tarttumistunnisteen päälle tai pois. |
-| `boneIndex` / `boneIndexRev` | Ihmiskehon luiden hakutaulukot. |
-| `restMeasurements` | Piilotetut lepoasennon mitat (silmien ja puheäänen korkeus sekä näkymän ja puheäänen sijainnit levossa). |
+| `WornByMe` / `WornByFriend`, `PuppetMaster`, `Player` | Tiedot siitä, kuka avataria käyttää. |
+| `faceTrackingComponents` | Peliin ladatusta avatarista löydetyt [CVR Face Tracking](cvr-face-tracking) -komponentit (`HasFaceTracking()`). |
+| `snappingPointTransforms`, `leftHandSender` / `rightHandSender` | Käsien kosketusten ja kiinnitysten piilotetut tiedot. Metodit `SetLeftGrabPointer(bool)` ja `SetRightGrabPointer(bool)` lisäävät tarttumistunnisteen käden lähettimeen tai poistavat sen. |
+| `boneIndex` / `boneIndexRev` | Hakutaulukot ihmiskehon luita varten. |
+| `restMeasurements` | Piilotetut lepoasennon mitat, joihin kuuluvat silmien ja puheäänen korkeus sekä näkymän ja puheäänen sijainnit lepoasennossa. |
 
-`GetViewWorldPosition()`, `GetViewRelativePosition()` ja `GetVoiceWorldPosition()` hakevat tiedot ensin avataria käyttävän pelaajan rigistä. Jos rigi puuttuu, ne käyttävät arvoja `viewPosition` ja `voicePosition`.
+`GetViewWorldPosition()`, `GetViewRelativePosition()` ja `GetVoiceWorldPosition()` hakevat sijainnin ensisijaisesti avatarin käyttäjän rigistä ja turvautuvat kenttien `viewPosition` ja `voicePosition` arvoihin vain, jos rigi puuttuu.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Asset Info](cvr-asset-info), [CVR Parameter Stream](cvr-parameter-stream) ja [CVR Face Tracking](cvr-face-tracking).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` ja `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` tiedostossa `Assembly-CSharp.dll`.
+Tyypit `ABI.CCK.Components.CVRAvatar`, `ABI.CCK.Scripts.CVRAdvancedAvatarSettings` ja `ABI.CCK.Components.CVRAvatarAdvancedTaggingEntry` ovat kokoonpanossa `Assembly-CSharp.dll`.

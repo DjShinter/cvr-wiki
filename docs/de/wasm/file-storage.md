@@ -1,24 +1,24 @@
 ---
 title: Dateispeicher
-description: Wie Weltskripte Dateien über mehrere Sitzungen hinweg speichern, wie die Dateien abgelegt werden, wie das freigegebene Speicherkontingent funktioniert und wo der aktuelle Spielbuild Fehler hat.
+description: Dauerhafte Dateispeicherung für Weltskripte, Dateiformat auf dem Datenträger, Freigabe des Speicherkontingents und Fehler im aktuellen Spiel-Build.
 tags: [wasm, storage]
 source: "WasmScripting.FileStorageManager (Assembly-CSharp.dll)"
 sourceHash: "1c1571744847"
 ---
 
-Weltskripte können Daten über mehrere Sitzungen hinweg speichern. Props und Avatare haben keinen Dateispeicher. Jede Welt hat ihren eigenen Ordner `ChilloutVR/WorldData/{worldId}/LocalStorage/` unter den lokalen Anwendungsdaten. Das Spiel maskiert jede Datei per XOR mit einem zufälligen Schlüssel von 128 Byte. Du sprichst Dateien über ihren Namen an, das Spiel legt sie unter einem Hashwert ab. Damit funktioniert der Dateispeicher wie ein Schlüssel-Wert-Speicher. Das Speicherkontingent ergibt sich aus den Weltberechtigungen und beträgt 4 MB, sofern die Anfrage keinen höheren Wert angibt.
+Mit dem Dateispeicher können ausschließlich Weltskripte Daten so speichern, dass sie über das Ende einer Sitzung hinaus erhalten bleiben. Pro Welt legt das Spiel die Dateien unterhalb der lokalen Anwendungsdaten in `ChilloutVR/WorldData/{worldId}/LocalStorage/` ab und maskiert jede Datei per XOR mit einem zufälligen Schlüssel von 128 Byte. Da die API Dateien über ihren Namen anspricht und das Spiel sie unter dem daraus berechneten Hashwert ablegt, verhält sich der Dateispeicher wie ein Schlüssel-Wert-Speicher. Das Speicherkontingent richtet sich nach den Weltberechtigungen und beträgt 4 MB, sofern bei der Anfrage kein höherer Wert angegeben wird.
 
-## Voraussetzungen
+## Voraussetzungen [#prerequisites]
 
-Du brauchst ein Weltskript. Die Funktionen von `FileStorage` sind nur im Welt-Linker gebunden. In einem Prop oder Avatar landet jeder Aufruf deshalb bei einem Stub, der lediglich einen Standardwert zurückgibt.
+Da die Funktionen von `FileStorage` nur im Welt-Linker gebunden sind, lassen sie sich ausschließlich in Weltskripten nutzen. In Props und Avataren führt jeder Aufruf zu einem wirkungslosen Stub, der einen Standardwert zurückgibt.
 
-Außerdem muss der Benutzer der Weltberechtigung `FileStorageApiAllowed` zugestimmt haben. Bis dahin löst jeder Aufruf eine `WasmAccessDeniedException` mit der Meldung "File Storage API is currently not permitted." aus (siehe [Weltberechtigungen](world-permissions.md)). Alles, was du schreibst, muss in das mit `FileStorageStorageLimit` freigegebene Speicherkontingent passen.
+Solange der Benutzer die Weltberechtigung `FileStorageApiAllowed` nicht erteilt hat, löst jeder Aufruf eine `WasmAccessDeniedException` mit der Meldung "File Storage API is currently not permitted." aus (siehe [Weltberechtigungen](world-permissions.md)). Beim Schreiben darf das mit `FileStorageStorageLimit` freigegebene Speicherkontingent nicht überschritten werden.
 
-Im aktuellen Spielbuild brauchst du zum Anlegen einer Datei außerdem `FileStorageReadRawFiles`. Ohne diese Berechtigung bleibt die Suche nach einem noch nicht vorhandenen Dateinamen ergebnislos, und der erste Aufruf von `WriteFile` mit diesem Namen löst eine `ArgumentNullException` aus. Unter [Unterschiede im aktuellen Spielbuild](#differences-in-the-current-game-build) findest du die Details.
+Zum Anlegen einer Datei ist im aktuellen Spiel-Build zusätzlich `FileStorageReadRawFiles` erforderlich. Fehlt diese Berechtigung, liefert die Suche nach einem noch nicht vergebenen Dateinamen kein Ergebnis, sodass der erste Aufruf von `WriteFile` mit diesem Namen eine `ArgumentNullException` auslöst. Der [Vergleich zwischen Spiel und Editor](#differences-in-the-current-game-build) zeigt, welche Aufrufe davon betroffen sind.
 
-## Berechtigungen anfragen
+## Berechtigungsanfrage [#permission-request]
 
-Im aktuellen CCK-Stub leitet `WasmScripting.FileStorage` jeden Aufruf direkt an `FileStorageManager` weiter. Die Hilfsfunktionen `CanUseFileStorage` und `RequestUseFileStorage` fehlen, also rufst du `WorldPermissions.Request` selbst auf. Frage auch den Lesezugriff auf Rohdateien an, damit du im aktuellen Spielbuild neue Dateien anlegen kannst.
+Der Stub `WasmScripting.FileStorage` leitet in der aktuellen CCK-Fassung sämtliche Aufrufe direkt an `FileStorageManager` weiter. Da die Hilfsfunktionen `CanUseFileStorage` und `RequestUseFileStorage` fehlen, muss das Skript `WorldPermissions.Request` selbst aufrufen. Die Anfrage sollte auch den Lesezugriff auf Rohdateien umfassen, damit sich im aktuellen Spiel-Build neue Dateien anlegen lassen.
 
 ```csharp
 var granted = WorldPermissions.CurrentPermissions;
@@ -38,7 +38,7 @@ byte[] save = FileStorage.FileExists("save.dat")
     : null; // no save yet, start from the initial state
 ```
 
-Setze die Arbeit in `OnWorldPermissionsChanged` fort, sobald der Benutzer zugestimmt hat. Er kann den Dateispeicher freigeben und den Lesezugriff auf Rohdateien ablehnen. Prüfe deshalb beide Flags.
+Sobald der Benutzer zugestimmt hat, lässt sich der unterbrochene Vorgang in `OnWorldPermissionsChanged` fortsetzen. Da der Benutzer den Dateispeicher freigeben und zugleich den Lesezugriff auf Rohdateien verweigern kann, prüft der Ereignishandler beide Berechtigungen.
 
 ```csharp
 void OnWorldPermissionsChanged()
@@ -48,27 +48,27 @@ void OnWorldPermissionsChanged()
 }
 ```
 
-## Umfang der API
+## API-Umfang [#api-surface]
 
-`FileStorageBindings` (im CCK heißt die Kopie `WasmScripting.FileStorageBindings`) definiert elf Hostfunktionen im Importmodul `CVR`, die nur im Welt-Linker gebunden sind. Jede Funktion prüft den Zugriff mit `(Any, Any, Any)` und ruft anschließend `FileStorageManager.CheckAPIAccess` auf.
+`FileStorageBindings`, im CCK als `WasmScripting.FileStorageBindings` enthalten, definiert im Importmodul `CVR` elf Hostfunktionen, die ausschließlich im Welt-Linker gebunden sind. Bei jedem Aufruf prüft die Funktion zunächst den Zugriff mit `(Any, Any, Any)` und ruft dann `FileStorageManager.CheckAPIAccess` auf.
 
 | Gast-API (`WasmScripting.FileStorage`) | Hostimport | Hinweise |
 | --- | --- | --- |
-| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Liest die ganze Datei. Der Host reserviert Platz für das Ergebnis im Gastspeicher. |
-| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Liest einen Bereich. Reicht der Bereich über das Dateiende hinaus, ist das Ergebnis leer. |
-| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Ersetzt die Datei. Dabei gilt das Speicherkontingent. |
-| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Soll ab einem Offset schreiben. Im aktuellen Spielbuild hängt der Aufruf die Daten an (siehe unten). |
+| `CVRFile ReadFile(string name)` | `FileStorage_fn_ReadFile_1` | Liest die gesamte Datei, wobei der Host Gastspeicher für das Ergebnis reserviert. |
+| `CVRFile ReadFile(string name, int offset, int length)` | `FileStorage_fn_ReadFile_2` | Liest den angegebenen Bereich und liefert ein leeres Ergebnis, falls der Bereich über das Dateiende hinausreicht. |
+| `void WriteFile(string name, Span<byte> bytes)` | `FileStorage_fn_WriteFile_1` | Ersetzt die Datei, sofern das Speicherkontingent eingehalten wird. |
+| `void WriteFile(string name, Span<byte> bytes, int offset)` | `FileStorage_fn_WriteFile_2` | Ist für Schreibvorgänge an einem Offset vorgesehen, hängt die Daten im aktuellen Spiel-Build aber an das Dateiende an (siehe unten). |
 | `void DeleteFile(string name)` | `FileStorage_fn_DeleteFile_1` | |
-| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Benennt die Datei innerhalb derselben Welt um. Löst eine `IOException` aus, wenn der Zielname schon vergeben ist. |
+| `void RenameFile(string oldName, string newName)` | `FileStorage_fn_RenameFile_1` | Benennt die Datei innerhalb derselben Welt um und löst eine `IOException` aus, wenn der Zielname bereits vergeben ist. |
 | `bool FileExists(string name)` | `FileStorage_fn_FileExists_1` | |
-| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Gibt alle Namen zurück. |
-| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Gibt im aktuellen Spielbuild die Dateigröße auf dem Datenträger in Byte einschließlich Header zurück. |
-| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Gibt den belegten Speicherplatz dieser Welt in Byte zurück. |
-| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Gibt das aktuelle Speicherkontingent zurück. |
+| `string[] GetFiles()` | `FileStorage_fn_GetFiles_1` | Liefert sämtliche Dateinamen. |
+| `int GetFileSize(string name)` | `FileStorage_fn_GetFileSize_1` | Liefert im aktuellen Spiel-Build die Größe der Datei auf dem Datenträger in Byte, einschließlich des Headers. |
+| `long GetTotalSize()` | `FileStorage_fn_GetTotalSize_1` | Liefert die Anzahl der von dieser Welt belegten Bytes. |
+| `long GetTotalCapacity()` | `FileStorage_fn_GetTotalCapacity_1` | Liefert das derzeitige Speicherkontingent. |
 
-Namen werden als UTF-8 vom Gast an den Host übergeben (`WasmBindingUtils.ReadString`).
+Die Übergabe der Dateinamen vom Gast an den Host erfolgt UTF-8-kodiert (`WasmBindingUtils.ReadString`).
 
-## Ablage auf dem Datenträger
+## Ablage auf dem Datenträger [#on-disk-layout]
 
 ```text
 <LocalApplicationData>/ChilloutVR/WorldData/{worldId}/
@@ -78,7 +78,7 @@ Namen werden als UTF-8 vom Gast an den Host übergeben (`WasmBindingUtils.ReadSt
     {hash}.wasmdata          one committed file per entry
 ```
 
-`FileStorageManager` legt jede `.wasmdata`-Datei im folgenden Format ab.
+`FileStorageManager` speichert jede `.wasmdata`-Datei mit dem folgenden Aufbau.
 
 ```text
 [ 1 byte      ] filename length (N), limit 100 chars
@@ -87,77 +87,77 @@ Namen werden als UTF-8 vom Gast an den Host übergeben (`WasmBindingUtils.ReadSt
 [ remaining   ] data XOR-masked with the 128-byte key (repeating)
 ```
 
-Das Spiel schreibt zuerst in `{hash}.part.wasmdata`. Danach löscht es die alte `{hash}.wasmdata` und verschiebt die temporäre Datei an ihre Stelle. Das passiert auch, wenn der Schreibvorgang mit einer Ausnahme abbricht. Nach einem Schreibfehler kann deshalb eine gekürzte Datei übrig bleiben.
+Das Spiel schreibt zunächst in `{hash}.part.wasmdata`, bevor es die alte Datei `{hash}.wasmdata` löscht und die temporäre Datei an ihre Stelle verschiebt. Da das Spiel die Datei auch ersetzt, wenn der Schreibvorgang mit einer Ausnahme abbricht, kann nach einem Schreibfehler eine unvollständige Datei zurückbleiben.
 
-`index.wasmdata` zählt wie jede andere `.wasmdata`-Datei zum Speicherkontingent und zur Grenze von 1000 Dateien. Im aktuellen Spielbuild findet die Indexsuche nie eine Datei. Ein passender Indexeintrag beendet die Suche, ohne die Datei zu liefern. Das Spiel durchsucht daraufhin den Ordner. Findet es die Datei dort, schreibt es an der Stelle, an der es zu lesen aufgehört hat, einen weiteren Eintrag von (32 + Namenslänge) × 2 + 2 Byte in den Index. Bei einem kleinen Index ist das das Dateiende, der Index wächst also. Sobald der Index größer als der Lesepuffer ist oder die Suche früh auf einen passenden Eintrag stößt, kann der neue Eintrag vorhandene Bytes überschreiben. Der Index bildet deine Dateien daher in beiden Fällen unzuverlässig ab. Seine Größe wird vollständig auf dein Speicherkontingent angerechnet.
+Für `index.wasmdata` gelten wie für jede andere `.wasmdata`-Datei das Speicherkontingent und die Obergrenze von 1000 Dateien. Im aktuellen Spiel-Build liefert die Indexsuche nie eine Datei, weil sie selbst bei einem passenden Eintrag endet, ohne die Datei zurückzugeben. Das Spiel durchsucht deshalb den Ordner. Findet es dort die Datei, schreibt es einen weiteren Eintrag von (32 + Namenslänge) × 2 + 2 Byte an die Stelle im Index, an der die Suche aufgehört hat. Bei einem kleinen Index liegt diese Stelle am Dateiende, sodass der Index wächst. Ist der Index größer als der Lesepuffer oder ist die Suche zuvor schon auf einen passenden Eintrag gestoßen, kann der neue Eintrag stattdessen vorhandene Bytes überschreiben. In beiden Fällen ist der Index als Verzeichnis der gespeicherten Dateien unzuverlässig, seine volle Größe wird aber auf das Speicherkontingent angerechnet.
 
-## Dateinamen
+## Dateinamen [#addressing]
 
-Du übergibst logische Namen wie `"player_stats.bin"` oder `"session/last-run.json"`. Das Spiel bildet aus dem Namen einen Hashwert. Ein Schrägstrich erzeugt deshalb keinen Unterordner, und als Dateiname auf dem Datenträger dient immer ein einzelner Hashwert. Alle Namen liegen im selben flachen Namensraum. Wenn du Dateien gruppieren willst, bring die Gruppierung im Namen selbst unter.
+Die API erhält logische Dateinamen wie `"player_stats.bin"` oder `"session/last-run.json"`. Da auf dem Datenträger stets ein einzelner Hashwert als Dateiname dient, erzeugt ein Schrägstrich im übergebenen Namen keinen Unterordner. Alle Namen liegen damit in einem flachen Namensraum, in dem sich die Gruppierung nur im Namen selbst abbilden lässt.
 
-## Speicherkontingent
+## Speicherkontingent [#quota]
 
-Der Standardwert für eine Anfrage beträgt 4 MB (`FileStorageStorageLimit = 4194304` in `WorldPermissions` und im CCK-Stub). Solange für eine Welt noch keine Anfrage übernommen wurde, liegt das Limit bei 0. Der Benutzer kann das Limit bei der ersten Berechtigungsabfrage oder später in der CVR-Oberfläche ändern. Dort stehen 46 Stufen von 1 KB bis 16 GB zur Wahl.
+Eine Berechtigungsanfrage sieht standardmäßig 4 MB vor (`FileStorageStorageLimit = 4194304` in `WorldPermissions` und im CCK-Stub). Solange die Welt noch kein Kontingent aus einer Berechtigungsanfrage übernommen hat, beträgt es 0. Der Benutzer kann es schon bei der ersten Berechtigungsabfrage oder später in der CVR-Oberfläche ändern, wo 46 Stufen von 1 KB bis 16 GB zur Wahl stehen.
 
-Würde `sum(file sizes) + bufferSize` beim Schreiben über `_maxSizeLimit` steigen, löst der Schreibaufruf eine Ausnahme aus. `FileStorageManager.CheckCanWrite` prüft dazu den Ordnerinhalt und weist den Aufruf ab. Das gilt auch beim Anlegen einer neuen `.wasmdata`-Datei, wenn bereits 1000 vorhanden sind (die Obergrenze `MaxFileLimit = 1000`). `GetTotalCapacity()` gibt das aktuelle Speicherkontingent zurück und `GetTotalSize()` den belegten Speicherplatz einschließlich Headern und Index.
+Wenn `sum(file sizes) + bufferSize` beim Schreiben den Wert `_maxSizeLimit` überschreiten würde, weist `FileStorageManager.CheckCanWrite` den Aufruf nach Prüfung des Ordnerinhalts mit einer Ausnahme ab. Auch das Anlegen einer weiteren `.wasmdata`-Datei löst eine Ausnahme aus, sobald 1000 solcher Dateien vorhanden sind (Obergrenze `MaxFileLimit = 1000`). Das aktuelle Speicherkontingent liefert `GetTotalCapacity()`, den belegten Speicherplatz einschließlich der Header und des Index liefert `GetTotalSize()`.
 
-## Rohdateien
+## Rohdateien [#raw-files]
 
-Mit dem zweiten Flag `FileStorageReadRawFiles` kann die Welt Rohdateien außerhalb des Speicherkontingents lesen. Das sind Dateien, die der Benutzer selbst im Ordner abgelegt hat und die dieses Skript nicht geschrieben hat. Gedacht ist das für große Inhaltspakete, die der Benutzer gezielt dort ablegt und auf die du nur lesend zugreifst. Beim Schreiben gilt weiterhin das Speicherkontingent.
+Mit der zusätzlichen Berechtigung `FileStorageReadRawFiles` lassen sich in der Welt auch Dateien lesen, die der Benutzer selbst im Ordner abgelegt hat und die nicht von diesem Skript stammen. Solche Rohdateien fallen nicht unter das Speicherkontingent. Die Berechtigung ist für große Inhaltspakete vorgesehen, die der Benutzer eigens dort ablegt und die das Skript nur lesen soll. Für Schreibvorgänge gilt das Speicherkontingent weiterhin.
 
-Im aktuellen Spielbuild listet `GetFiles` alle Dateien in `LocalStorage/` auf, die nicht auf `.wasmdata` enden, auch ohne diese Berechtigung. Zum Lesen einer solchen Datei über ihren Namen brauchst du das Flag. Solche Dateien gelten als `IsUserFile`. Für sie gelten weder XOR-Maskierung noch Speicherkontingent. `DeleteFile` löscht die Datei des Benutzers und `RenameFile` verschiebt sie.
+Im aktuellen Spiel-Build listet `GetFiles` unabhängig von der Berechtigung sämtliche Dateien in `LocalStorage/` ohne die Endung `.wasmdata` auf. Lesbar sind sie über ihren Namen aber nur mit erteilter Berechtigung. Diese Dateien gelten als `IsUserFile`, werden nicht per XOR maskiert und zählen nicht zum Speicherkontingent. Aufrufe von `DeleteFile` und `RenameFile` löschen beziehungsweise verschieben dabei die Originaldatei des Benutzers.
 
-## Unterschiede im aktuellen Spielbuild
+## Vergleich zwischen Spiel und Editor [#differences-in-the-current-game-build]
 
-Der `FileStorageManager` im Spiel (public-scripting, Build 27001621) ist älter als der in CCK 4.0.3-Preview.2-WASM. Der Testmodus im Editor verwendet die Kopie aus dem CCK. Ein Skript, das im Play Mode problemlos speichert, kann also im Spiel scheitern. Richte dein Skript nach der Spalte für den Spielbuild aus.
+Der `FileStorageManager` im Spiel (public-scripting, Build 27001621) stammt aus einer älteren Fassung als der in CCK 4.0.3-Preview.2-WASM. Weil der Testmodus im Editor die Fassung aus dem CCK verwendet, kann ein Skript beim Speichern im Play Mode funktionieren und im Spiel dennoch scheitern. Für die Skripterstellung ist deshalb die Spalte zum Spiel-Build maßgeblich.
 
-| Aufruf | Aktueller Spielbuild | CCK 4.0.3-Preview.2-WASM im Editor |
+| Aufruf | Aktueller Spiel-Build | CCK 4.0.3-Preview.2-WASM im Editor |
 | --- | --- | --- |
-| `WriteFile(name, bytes)` oder `RenameFile` mit einem noch nicht vergebenen Zielnamen | Löst eine `ArgumentNullException` aus, wenn `FileStorageReadRawFiles` fehlt | Legt die Datei an |
-| `WriteFile(name, bytes, offset)` mit einem noch nicht vergebenen Dateinamen | Löst unabhängig vom Zugriff auf Rohdateien eine Ausnahme aus (`ArgumentNullException` oder `FileNotFoundException`) | Legt die Datei an |
-| `ReadFile(name)` oder `GetFileSize(name)` für eine nicht vorhandene Datei | Löst eine Ausnahme aus (`ArgumentNullException` ohne Zugriff auf Rohdateien, `FileNotFoundException` mit Zugriff) | Gibt eine leere Datei oder `0` zurück |
-| `DeleteFile(name)` für eine nicht vorhandene Datei | Löst ohne Berechtigung für Rohdateien eine `ArgumentNullException` aus | Tut nichts |
-| `WriteFile(name, bytes, offset)` mit `offset` größer als 0 | Behält den gesamten bisherigen Inhalt und hängt `bytes` unabhängig vom Offset an | Kopiert die ersten `offset` Byte (füllt über das Dateiende hinaus mit Nullen auf), schreibt `bytes` und behält danach den Rest des bisherigen Inhalts |
-| `ReadFile(name, offset, 0)` mit `offset` größer als 0 | Gibt eine leere Datei zurück | Liest ab `offset` bis zum Dateiende |
-| `GetFileSize(name)` | Größe auf dem Datenträger einschließlich Header (129 Byte plus Dateiname) | Nur die Länge der Nutzdaten |
-| `GetFiles()` | Listet auch jede Datei ohne die Endung `.wasmdata` auf, unabhängig vom Zugriff auf Rohdateien | Listet Benutzerdateien nur mit Zugriff auf Rohdateien auf |
-| `GetTotalSize()`, bevor ein anderer Aufruf `LocalStorage/` angelegt hat | Löst eine `DirectoryNotFoundException` aus | Gibt `0` zurück |
-| `DeleteFile` oder `RenameFile` für eine Rohdatei des Benutzers | Löscht oder verschiebt die Datei | Löst eine `UnauthorizedAccessException` aus |
-| Negative Werte für `offset` oder `length` | Keine Prüfung | Löst eine `ArgumentOutOfRangeException` aus |
-| Namen mit Zeichen außerhalb von ASCII | Das Spiel speichert die Dateien, findet sie aber nie wieder. Der Header enthält die Anzahl der Zeichen und die Suche vergleicht sie mit der Anzahl der UTF-8-Bytes. | Funktionieren |
-| `index.wasmdata` | Die Suche findet darüber keine Datei. Aufrufe, die eine vorhandene Datei finden, schreiben aber in den Index. Dadurch kann er wachsen oder vorhandene Einträge können überschrieben werden. | Bleibt ungenutzt |
+| `WriteFile(name, bytes)` oder `RenameFile` mit freiem Zielnamen | Löst eine `ArgumentNullException` aus, sofern `FileStorageReadRawFiles` fehlt | Legt eine Datei mit dem Zielnamen an |
+| `WriteFile(name, bytes, offset)` mit freiem Dateinamen | Löst mit und ohne Berechtigung für Rohdateien eine Ausnahme aus (`ArgumentNullException` oder `FileNotFoundException`) | Legt eine neue Datei an |
+| `ReadFile(name)` oder `GetFileSize(name)` bei fehlender Datei | Löst eine Ausnahme aus (ohne Rohdateizugriff `ArgumentNullException`, mit Rohdateizugriff `FileNotFoundException`) | Liefert eine leere Datei beziehungsweise `0` |
+| `DeleteFile(name)` bei fehlender Datei | Löst eine `ArgumentNullException` aus, sofern die Berechtigung für Rohdateien fehlt | Bleibt ohne Wirkung |
+| `WriteFile(name, bytes, offset)` bei `offset` größer als 0 | Belässt den bisherigen Dateiinhalt vollständig und hängt `bytes` unabhängig vom angegebenen Offset an | Kopiert die ersten `offset` Byte, füllt bei Bedarf über das Dateiende hinaus mit Nullen auf, schreibt dann `bytes` und übernimmt anschließend den übrigen bisherigen Inhalt |
+| `ReadFile(name, offset, 0)` bei `offset` größer als 0 | Liefert eine leere Datei | Liest den Inhalt ab `offset` bis zum Dateiende |
+| `GetFileSize(name)` | Dateigröße auf dem Datenträger samt Header, der 129 Byte zuzüglich des Dateinamens umfasst | Ausschließlich die Länge der Nutzdaten |
+| `GetFiles()` | Erfasst auch sämtliche Dateien ohne die Endung `.wasmdata`, unabhängig von der Berechtigung für Rohdateien | Erfasst Benutzerdateien nur bei erteilter Berechtigung für Rohdateien |
+| `GetTotalSize()` vor dem ersten Anlegen von `LocalStorage/` durch einen anderen Aufruf | Löst bei fehlendem Ordner eine `DirectoryNotFoundException` aus | Liefert `0` |
+| `DeleteFile` oder `RenameFile` bei einer Rohdatei des Benutzers | Löscht beziehungsweise verschiebt die Datei | Bricht mit einer `UnauthorizedAccessException` ab |
+| Negative Werte für `offset` oder `length` | Keine Prüfung auf negative Werte | Löst bei negativen Werten eine `ArgumentOutOfRangeException` aus |
+| Dateinamen mit Nicht-ASCII-Zeichen | Die Dateien werden gespeichert, lassen sich aber nicht wiederfinden, weil die Suche die im Header gespeicherte Zeichenanzahl mit der Anzahl der UTF-8-Bytes vergleicht | Namen lassen sich beim Speichern und Suchen verwenden |
+| `index.wasmdata` | Über den Index lässt sich keine Datei finden. Aufrufe, die eine vorhandene Datei finden, schreiben jedoch in den Index, sodass er wachsen kann oder vorhandene Einträge überschrieben werden können | Der Index wird nicht verwendet |
 
-Bis ein Spielbuild den neueren Code übernimmt, frage `FileStorageReadRawFiles` zusammen mit `FileStorageApiAllowed` an und verwende nur ASCII-Zeichen in Dateinamen. Rufe zuerst `FileExists` auf und dann erst `ReadFile`, `GetFileSize` oder `DeleteFile`. Ein Aufruf von `FileExists` legt auch den Ordner an, den `GetTotalSize` braucht. Prüfe beide Flags, bevor du eine Datei anlegst. Zum Ändern der Datei schreibst du sie mit `WriteFile(name, bytes)` komplett neu. Um Daten anzuhängen, legst du die Datei erst mit `WriteFile(name, bytes)` an. Verwende `WriteFile(name, bytes, GetFileSize(name))` erst, wenn sie bereits existiert. Das funktioniert im Spielbuild, weil er bei jedem Offset größer als 0 die Daten anhängt.
+Bis ein Spiel-Build die neuere Implementierung übernimmt, sollte das Skript `FileStorageReadRawFiles` zusammen mit `FileStorageApiAllowed` anfordern und Dateinamen auf ASCII-Zeichen beschränken. Der Aufruf von `FileExists` prüft, ob die Datei vorhanden ist, bevor `ReadFile`, `GetFileSize` oder `DeleteFile` ausgeführt werden. Ein Aufruf von `FileExists` legt zugleich den Ordner an, den `GetTotalSize` voraussetzt. Vor dem Anlegen einer Datei sind beide Berechtigungen zu prüfen. Für Änderungen am Dateiinhalt wird die Datei mit `WriteFile(name, bytes)` vollständig neu geschrieben. Sollen Daten angehängt werden, wird die Datei zunächst mit `WriteFile(name, bytes)` angelegt. Erst wenn sie vorhanden ist, lassen sich mit `WriteFile(name, bytes, GetFileSize(name))` Daten anhängen, da der Spiel-Build bei jedem Offset größer als 0 am Dateiende weiterschreibt.
 
-## Atomarität
+## Atomarität [#atomicity]
 
-Beim vollständigen Schreiben verwendet das Spiel eine temporäre Datei. Im aktuellen Spielbuild löscht es jedoch die alte Datei, bevor es die temporäre an ihre Stelle verschiebt. Das Verschieben passiert auch nach einem Schreibfehler. Wenn der Verlust eines Spielstands problematisch wäre, behalte eine zweite Kopie oder speichere ein Versionsbyte in den Daten. Auch partielle Schreibvorgänge sind nicht atomar.
+Bei vollständigen Schreibvorgängen verwendet das Spiel eine temporäre Datei. Der aktuelle Spiel-Build löscht die alte Datei, bevor er die temporäre Datei an ihre Stelle verschiebt, und führt diesen Schritt auch nach einem Schreibfehler aus. Wenn der Verlust eines Spielstands problematisch wäre, empfiehlt sich eine zweite Kopie oder ein Versionsbyte in den Daten. Auch Schreibvorgänge, die nur einen Teil der Datei betreffen, sind nicht atomar.
 
-## Sicherheit
+## Sicherheit [#security]
 
-Der Dateispeicher bietet keinen kryptografischen Schutz. Die XOR-Maskierung verschleiert die Daten nur, weil der Schlüssel an einer bekannten Stelle in der Datei steht. Jeder mit Zugriff auf das Dateisystem kann die Daten lesen. Nutze den Speicher für gewöhnliche Spielstände und halte Zugangsdaten, Tokens und andere Geheimnisse daraus fern.
+Die XOR-Maskierung verschleiert den Dateiinhalt lediglich und bietet keinen kryptografischen Schutz. Da der Schlüssel an einer bekannten Stelle in der Datei steht, lässt sich der Inhalt mit Zugriff auf das Dateisystem lesen. Der Dateispeicher eignet sich für gewöhnliche Spielstände. Zugangsdaten, Tokens und andere Geheimnisse gehören dort nicht hinein.
 
-Die Inhalte gehören zum Verzeichnis `{worldId}`. Jede andere Welt bekommt damit ihr eigenes Speicherkontingent und ihren eigenen Namensraum.
+Die gespeicherten Inhalte sind dem Verzeichnis `{worldId}` zugeordnet, sodass jede Welt ein eigenes Speicherkontingent und einen eigenen Namensraum hat.
 
-## Mit Binärdaten arbeiten
+## Serialisierung von Binärdaten [#working-with-binary-data]
 
-Dateien enthalten Bytes ohne Typinformationen. Du legst das Serialisierungsformat selbst fest.
+Da die Dateien lediglich eine Folge von Bytes ohne Typinformationen enthalten, legt das Skript das Serialisierungsformat fest.
 
 | Daten | Format |
 |------|--------|
-| Kleine, strukturierte Zustandsdaten | JSON (in .NET über `System.Text.Json` verfügbar). |
-| Binärdaten mit festem Format | `BinaryWriter` / `BinaryReader` oder `MemoryMarshal.AsBytes`. |
-| Arrays primitiver Typen | Für die schnelle Wiederverwendung reicht `MemoryMarshal.AsBytes` allein. |
+| Kleine strukturierte Zustandsdaten | JSON über `System.Text.Json` in .NET |
+| Binärdaten mit festem Format | `BinaryWriter` und `BinaryReader` oder `MemoryMarshal.AsBytes` |
+| Arrays mit Elementen primitiver Typen | Für eine schnelle Wiederverwendung genügt `MemoryMarshal.AsBytes`. |
 
-## Quelle
+## Referenztypen [#source]
 
 | Typ | Aufgabe |
 |------|------|
-| `FileStorageManager` | XOR-Dateiformat, Prüfung des Speicherkontingents, höchstens 1000 Dateien und 100 Zeichen pro Dateiname. |
-| `FileStorageBindings` | Hostbindungen (11 Funktionen). |
-| `CVRFile` | Wrapper für den Rückgabewert im Gast (`byte[] Bytes`, `int Length`). |
-| `WasmScripting.FileStorage` | Shim für den Gast. |
+| `FileStorageManager` | XOR-Dateiformat auf dem Datenträger und Prüfung der Obergrenzen für Speicherplatz, Anzahl der Dateien (1000) und Länge der Dateinamen (100 Zeichen) |
+| `FileStorageBindings` | Hostbindungen für elf Funktionen |
+| `CVRFile` | Kapselt die Rückgabedaten für den Gast (`byte[] Bytes`, `int Length`). |
+| `WasmScripting.FileStorage` | Schnittstelle, über die der Gast seine Aufrufe weiterleitet |
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Weltberechtigungen](world-permissions.md) findest du das Berechtigungsflag und den Schieberegler für das Speicherkontingent. [Berechtigungen](permissions.md) erklärt, warum die API nur in Welten verfügbar ist. Das [Notizblock-Beispiel zum Dateispeicher](examples/05-file-storage-notepad.md) zeigt das Zusammenspiel.
+Die Seite [Weltberechtigungen](world-permissions.md) beschreibt die Berechtigung für den Dateispeicher und den Schieberegler für das Speicherkontingent. Warum die API ausschließlich in Welten verfügbar ist, erläutert die Seite [Berechtigungen](permissions.md). Das [Notizblock-Beispiel zum Dateispeicher](examples/05-file-storage-notepad.md) zeigt, wie diese Funktionen zusammenspielen.

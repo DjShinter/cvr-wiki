@@ -1,22 +1,24 @@
 ---
 title: RPG para un jugador
-description: RPG para un jugador en un mundo, con HP, XP, niveles, oro, una curva de subida de nivel y guardado mediante FileStorage.
+description: RPG para un jugador diseñado para mundos, con HP, XP, niveles, oro, una curva de subida de nivel y partidas guardadas mediante FileStorage.
 tags: [wasm, examples, world, game, rpg]
 source: docs/examples/world/RpgGame.cs
 sourceHash: "de9fd1ab41fd"
 ---
 
-Este es un RPG básico que puedes tomar como punto de partida. Tiene tres botones de acción (Attack, Heal y Rest), cuatro etiquetas de estadísticas (HP, Level, XP y Gold), subida de nivel automática al alcanzar un umbral de XP y guardado mediante `FileStorage`. El almacenamiento es específico de cada mundo y cada cliente local conserva sus propios archivos, así que cada jugador tiene su propia partida guardada. Puedes aprovechar el estado que ya mantiene el script para añadir encuentros con enemigos, un inventario y misiones. El script se ejecuta en un mundo porque necesita `FileStorage`.
+Este ejemplo sirve de base para crear un RPG. Incluye tres botones de acción («Atacar», «Curarse» y «Descansar») y cuatro etiquetas de estadísticas («HP», «Nivel», «XP» y «Oro»). El jugador sube de nivel automáticamente al alcanzar el umbral de XP y la partida se guarda mediante `FileStorage`.
 
-## Configuración de la escena
+El almacenamiento se organiza por mundo, pero el contenido de los archivos es local a cada cliente, por lo que cada jugador conserva su propia partida. El estado que ya mantiene el script sirve para incorporar encuentros con enemigos, un inventario y misiones. El script se ejecuta en un mundo, principalmente porque necesita `FileStorage`.
 
-Crea un Canvas en el mundo con cuatro etiquetas de TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) y una etiqueta `statusLabel` para indicar el resultado de las acciones.
+## Configuración de la escena [#scene-setup]
 
-Agrega tres botones de acción (Attack, Heal y Rest) y conéctalos a `OnAttackClicked`, `OnHealClicked` y `OnRestClicked`, respectivamente. Agrega también un botón Reset conectado a `OnResetClicked`. Los cuatro métodos son `public` y llevan el atributo `[ExternallyVisible]`.
+La interfaz se monta en un Canvas del mundo con cuatro etiquetas de TMP (`hpLabel`, `levelLabel`, `xpLabel`, `goldLabel`) y una etiqueta `statusLabel` que muestra el resultado de las acciones.
 
-Coloca el componente `RpgGame` en la raíz del mundo, asigna todas las etiquetas y configura `saveFileName` (el valor predeterminado es `rpg-save.bin`).
+Los botones «Atacar», «Curarse» y «Descansar» se conectan, respectivamente, a `OnAttackClicked`, `OnHealClicked` y `OnRestClicked`, y el botón «Reiniciar» se conecta a `OnResetClicked`. Los cuatro métodos son `public` y llevan el atributo `[ExternallyVisible]`.
 
-## Formato de guardado
+El componente `RpgGame` se añade a la raíz del mundo. En él se asignan todas las etiquetas y se configura `saveFileName` (el valor predeterminado es `rpg-save.bin`).
+
+## Formato de guardado [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -28,9 +30,9 @@ Coloca el componente `RpgGame` en la raíz del mundo, asigna todas las etiquetas
 [4 bytes ] xpForNext
 ```
 
-El archivo de guardado ocupa 25 bytes. Los datos se escriben con un `BufferWriter`, se pasan como `w.Span` a `FileStorage.WriteFile` y se recuperan con `new BufferReader(file.Bytes)`. Cada guardado y cada carga requiere una sola llamada al anfitrión mediante `FileStorage`.
+Para escribir el archivo de guardado de 25 bytes, el script empaqueta los datos con un `BufferWriter` y los pasa como `w.Span` a `FileStorage.WriteFile`. Al cargar la partida, el script lee los datos con `new BufferReader(file.Bytes)`. Tanto al guardar como al cargar basta una llamada al anfitrión mediante `FileStorage`.
 
-## Curva de subida de nivel
+## Curva de subida de nivel [#level-up-curve]
 
 ```csharp
 private void AddXp(int amount)
@@ -47,34 +49,36 @@ private void AddXp(int amount)
 }
 ```
 
-Cada subida de nivel aumenta en 10 los HP máximos, restaura todos los HP y aumenta en 50 los XP necesarios para el siguiente nivel. Ajusta esos números a tu juego. Si una bonificación de XP permite superar varios umbrales en una sola llamada, el bucle `while` aplica cada subida de nivel.
+Al subir de nivel, el máximo de HP aumenta en 10, la salud se recupera por completo y el siguiente nivel cuesta 50 XP más. Estas cifras se pueden ajustar al diseño del juego. El bucle `while` permite aplicar todas las subidas de nivel si una bonificación grande de XP supera varios umbrales en una sola llamada.
 
-## Consejos y errores comunes
+## Consejos y errores comunes [#tips-and-common-mistakes]
 
-En este ejemplo se guarda cada vez que pulsas un botón, porque el costo es mínimo (25 bytes por pulsación). En general, guarda solo cuando haya cambios importantes en el estado. Evita leer o escribir en `Update`, ya que guardar en cada fotograma agota enseguida la cuota sin aportar nada. Evita también llamar a `FileStorage.GetTotalSize()` en cada guardado para comprobar la cuota. Cuando una escritura excede la cuota, falla y el bloque `catch` informa del error.
+En este ejemplo, cada pulsación guarda la partida porque escribir solo 25 bytes apenas tiene costo. Por lo general, el guardado se reserva para cambios importantes en el estado y las lecturas y escrituras deben quedar fuera de `Update`, ya que guardar la partida en cada fotograma agota rápidamente la cuota sin aportar ninguna ventaja. Tampoco hace falta llamar a `FileStorage.GetTotalSize()` cada vez que se guarda la partida para comprobar la cuota. Si una escritura rebasa el límite, la operación falla y el bloque `catch` informa del error.
 
-`StorageReady()` comprueba `FileStorageApiAllowed` y `FileStorageReadRawFiles`. Si falta cualquiera de los dos, el script solicita permiso, porque la versión actual del juego requiere ambos para crear el archivo de guardado (consulta [Almacenamiento de archivos](../../file-storage.md#differences-in-the-current-game-build)).
+`StorageReady()` comprueba los permisos `FileStorageApiAllowed` y `FileStorageReadRawFiles`. Si falta alguno, el script envía la solicitud, ya que en la versión actual del juego hacen falta ambos para crear el archivo de guardado. Esta condición se detalla en [Almacenamiento de archivos](../../file-storage.md#differences-in-the-current-game-build).
 
-Si el archivo de guardado está dañado, falta o tiene una versión distinta, empieza una partida nueva. El jugador pierde su progreso, pero puede seguir jugando.
+Si el archivo de guardado falta, está dañado o corresponde a otra versión, el script inicia una partida nueva. Así se puede seguir jugando aunque se pierda el progreso anterior.
 
-Guarda el estado en tipos primitivos. `int` y `byte` ocupan poco al empaquetarlos con `BufferWriter`. Usa clases serializables personalizadas solo si te facilitan la creación del juego y guarda los HP como entero en vez de como `float` para evitar errores de precisión y ahorrar bytes. Guarda una instantánea del estado del juego para que el archivo no crezca sin límite, como ocurriría si agregaras cada acción. Si necesitas un historial, usa los eventos o registros separados. El módulo desactiva la reflexión de forma predeterminada, así que evita los serializadores que dependen de ella, como `Newtonsoft.Json`. Lo habitual es usar `BufferWriter` y `BufferReader`.
+El estado se representa con tipos primitivos, ya que los valores `int` y `byte` se empaquetan de forma compacta con `BufferWriter`. Las clases serializables personalizadas solo se justifican si facilitan la creación del juego. Para evitar errores de precisión y ahorrar bytes, los HP se guardan como un entero en lugar de un `float`.
 
-Para generar valores aleatorios, usa `UnityEngine.Random.Range(...)` con el espacio de nombres completo, porque `using System;` también deja disponible `System.Random`.
+El archivo de guardado contiene una instantánea del estado. Si registrara cada acción, por ejemplo, el archivo crecería sin límite. El historial se puede reconstruir a partir de los eventos o de registros separados. Los serializadores que dependen de la reflexión, como `Newtonsoft.Json`, quedan descartados porque el módulo desactiva la reflexión de forma predeterminada. El método habitual es usar `BufferWriter` y `BufferReader`.
 
-## Validador de scripts
+Para las tiradas aleatorias, se usa `UnityEngine.Random.Range(...)` con el espacio de nombres completo, ya que `using System;` también pone `System.Random` al alcance del script.
 
-Pega `RpgGame.cs` en el [validador de scripts](../../validator.mdx) y selecciona el contexto **World**. En **Avatar** o **Prop**, el validador marca `FileStorage` y `WorldPermissions` como funciones exclusivas de mundos.
+## Validador de scripts [#validator]
 
-## Cómo ampliar el ejemplo
+Para validar el script, se pega el contenido de `RpgGame.cs` en el [validador de scripts](../../validator.mdx) con el contexto **World**. En los contextos **Avatar** y **Prop**, el validador indica que `FileStorage` y `WorldPermissions` solo están disponibles para mundos.
 
-| Ampliación | Cómo hacerla |
+## Ampliaciones del ejemplo [#extending-it]
+
+| Ampliación | Implementación |
 | --- | --- |
-| Inventario | Usa un arreglo `int[] itemIds` o `byte[] itemCounts`. Serializa primero la longitud y luego los bytes. |
-| Enemigos | Usa un bucle como el de `TurnBasedGame`, con el mundo como propietario y la lógica de los PNJ en el papel del enemigo. |
-| Misiones | Usa un arreglo `byte[] questFlags` y cambia bits concretos cuando el jugador recoja un objeto o visite un lugar. |
-| Multijugador | El [RPG sincronizado en red](networked-rpg.md) muestra cómo ampliar este ejemplo para que varios jugadores jueguen en un mundo compartido. |
+| Inventario | Se usa un arreglo `int[] itemIds` o `byte[] itemCounts` y se serializan la longitud y los bytes, en ese orden. |
+| Enemigos | Se usa un bucle de autoridad como el de `TurnBasedGame`, con el mundo como propietario y la lógica de los PNJ a cargo de los enemigos. |
+| Misiones | En un arreglo `byte[] questFlags`, se cambian bits concretos cuando el jugador recoge un objeto o visita un lugar. |
+| Multijugador | El [RPG sincronizado en red](networked-rpg.md) adapta este ejemplo a una partida multijugador en un mundo compartido. |
 
-## Código fuente completo
+## Código fuente completo [#full-source]
 
 ```csharp
 using System;
@@ -257,6 +261,6 @@ public partial class RpgGame : WasmBehaviour
 }
 ```
 
-## Páginas relacionadas
+## Páginas relacionadas [#related]
 
-En [Almacenamiento de archivos](../../file-storage.md) se describe la API de guardado. En [BufferReader y BufferWriter](../../api/buffer-reader-writer.md) se explica cómo empaquetar datos binarios. El [juego incremental pasivo](idle.md) usa un patrón de guardado y carga similar, basado en el tiempo.
+[Almacenamiento de archivos](../../file-storage.md) documenta la API de guardado y [BufferReader y BufferWriter](../../api/buffer-reader-writer.md) explica cómo empaquetar datos binarios. El [juego incremental pasivo](idle.md) sigue un patrón parecido de guardado y carga basado en el tiempo.

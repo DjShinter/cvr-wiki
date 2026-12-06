@@ -1,54 +1,54 @@
 ---
-title: "CVR Global Material Property Updater（全局材质属性更新器）"
-description: "修改共享材质资源上的着色器属性，让使用该材质的所有 Renderer 都应用这一变化。"
+title: "CVR Global Material Property Updater"
+description: "写入共享材质资源的着色器属性，使使用该材质的所有 Renderer 都应用新值。"
 tags: [cck, components, rendering, materials]
 source: "ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater (Assembly-CSharp.dll)"
 sourceHash: "aed41ab65de7"
 ---
 
-CVR Global Material Property Updater 直接修改材质资源上的一项着色器属性，所有共享该材质的 Renderer 都会使用新值。你可以用动画或 [CVR Interactable](cvr-interactable) 的 Set Property 动作驱动它。
+CVR Global Material Property Updater 将一项着色器属性直接写入共享的材质资源，因此所有使用该资源的 Renderer 都会读到新值，各 Renderer 单独持有的材质实例则不受影响。该组件可由动画或 [CVR Interactable](cvr-interactable) 的 Set Property 动作驱动。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-## 字段
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |-----------------|----------------|--------------|-------------|
-| `material` | `Material` | 无 | 要修改的材质。运行时如果未指定材质，组件会在 `Start` 时销毁自身。无法设置关键帧。 |
-| `propertyName` | `string` | 空 | 着色器属性名，例如 `_EmissionStrength`。无法设置关键帧。 |
-| `propertyType` | `PropertyType` | `paramFloat` | 决定使用哪个写入方法。无法设置关键帧。 |
-| `intValueAnimatable` | `int` | | 由动画驱动的 `paramInt` 值。 |
-| `floatValueAnimatable` | `float` | | 由动画驱动的 `paramFloat` 值。 |
-| `vector4ValueAnimatable` | `Vector4` | | 由动画驱动的 `paramVector4` 值。 |
-| `integerValueAnimatable` | `int` | | 由动画驱动的 `paramInteger` 值。 |
+| `material` | `Material` | 无 | 要修改的材质。运行时若留空，组件会在 `Start` 时销毁自身。无法设置关键帧。 |
+| `propertyName` | `string` | 空 | 要写入的着色器属性名，如 `_EmissionStrength`。无法设置关键帧。 |
+| `propertyType` | `PropertyType` | `paramFloat` | 指定写入属性时调用的方法。无法设置关键帧。 |
+| `intValueAnimatable` | `int` | | 使用 `paramInt` 时由动画驱动的值。 |
+| `floatValueAnimatable` | `float` | | 使用 `paramFloat` 时由动画驱动的值。 |
+| `vector4ValueAnimatable` | `Vector4` | | 使用 `paramVector4` 时由动画驱动的值。 |
+| `integerValueAnimatable` | `int` | | 使用 `paramInteger` 时由动画驱动的值。 |
 
-在编辑器中，只要没有在录制动画，`OnValidate` 就会将材质属性的当前值复制到对应的可动画化字段，因此 Inspector 中显示的初始值就是材质已有的值。
+只要编辑器未进入动画录制模式，`OnValidate` 就会把材质属性的当前值复制到对应的可设关键帧字段，使 Inspector 显示的初始值与材质一致。
 
-:::tip[查找属性名]
-打开着色器源码，或在 Unity 中选中着色器资源。多数着色器会在开头的 `Properties` 块中声明属性。
+:::tip[着色器属性声明]
+打开着色器源码，或在 Unity 中选中着色器资源查看属性名。大多数着色器都在靠近开头的 `Properties` 块中声明属性。
 :::
 
-### PropertyType
+### PropertyType [#propertytype]
 
 | 值 | 写入方法 | 说明 |
 |----------------|------------------------|-------|
-| `paramInt` | `Material.SetInt` | 为旧内容保留。Unity 的 `Int` 着色器属性实际是浮点数，新内容用 `paramFloat` 写入这类属性。 |
-| `paramFloat` | `Material.SetFloat` | 默认类型。 |
-| `paramVector4` | `Material.SetVector` | 也用于颜色。 |
-| `paramInteger` | `Material.SetInteger` | 用于真正的整数属性（着色器中的 `Integer`）。 |
+| `paramInt` | `Material.SetInt` | 为兼容旧内容而保留。Unity 的 `Int` 着色器属性实际存储的是浮点数，新内容用 `paramFloat` 写入这类属性。 |
+| `paramFloat` | `Material.SetFloat` | 默认选项。 |
+| `paramVector4` | `Material.SetVector` | 也可写入颜色属性。 |
+| `paramInteger` | `Material.SetInteger` | 写入以整数存储的属性（着色器中的 `Integer`）。 |
 
-## 运行方式
+## 运行方式 [#behaviour]
 
-组件在 `Start` 时查找属性 ID，并将材质的当前值写入一次。之后，每当动画更新组件（`OnDidApplyAnimationProperties`），组件就会将与 `propertyType` 对应的可动画化字段写入材质。
+组件在 `Start` 时解析属性 ID，并先写入一次材质上已有的属性值。此后，每当动画更新组件并触发 `OnDidApplyAnimationProperties`，组件就会按 `propertyType` 选用由动画驱动的对应字段，将字段值写入材质。
 
-[CVR Interactable](cvr-interactable) 的 Set Property 动作使用未序列化的 `intValue`、`floatValue`、`vector4Value` 或 `integerValue` 写入属性，只有与 `propertyType` 匹配的一项会生效。该动作中看不到 `*Animatable` 字段。
+[CVR Interactable](cvr-interactable) 的 Set Property 动作通过不参与序列化的 `intValue`、`floatValue`、`vector4Value` 或 `integerValue` 写入属性，只有与 `propertyType` 对应的写入方法会生效。该动作不会显示 `*Animatable` 字段。
 
-只有值与上次写入的值不同时才会再次写入，浮点数使用 `Mathf.Approximately` 比较。写入直接作用于 `material` 资源。如果某个 Renderer 持有自己的材质实例，例如因为有代码访问了 `Renderer.material`，它使用的材质就不会随共享资源一起更新。
+只有新值与上次写入的值不同时，组件才会再次写入，浮点数用 `Mathf.Approximately` 比较。写入只作用于 `material` 指定的共享资源。如果 Renderer 持有独立材质实例，例如此前有代码访问过 `Renderer.material`，它就不会随共享资源更新。
 
-## 相关组件
+## 相关组件 [#related]
 
-参见 [CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Material Driver](cvr-material-driver) 和 [CVR Texture Property Parser](cvr-texture-property-parser)。
+另见 [CVR Global Shader Updater](cvr-global-shader-updater)、[CVR Material Driver](cvr-material-driver) 和 [CVR Texture Property Parser](cvr-texture-property-parser)。
 
-## 源码
+## 源码 [#source]
 
-`ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` 位于 `Assembly-CSharp.dll`。
+组件类型 `ABI.CCK.Components.CVRGlobalMaterialPropertyUpdater` 定义在 `Assembly-CSharp.dll` 中。

@@ -1,44 +1,44 @@
 ---
-title: "Avatar: accessoires aan- en uitzetten"
-description: "Zo zet je in de huidige build avataraccessoires aan en uit met een Toggle in Advanced Settings of met een draagbare prop waarvan het script tussen accessoires wisselt en de keuze met andere spelers synchroniseert."
+title: "Avatar: schakelaar voor accessoires"
+description: "Avataraccessoires aan- en uitzetten in de huidige build kan zonder script met een Toggle in Advanced Settings, of met een draagbare prop waarvan het script tussen accessoires wisselt en de keuze met alle andere spelers synchroniseert."
 tags: [wasm, examples, avatar]
 source: docs/examples/avatar/AccessoryToggle.cs
 sourceHash: "50a9e356ae9d"
 ---
 
-In de huidige build kan een script op de avatar zelf niets zichtbaar maken of verbergen. Dit voorbeeld laat twee manieren zien die wel werken. Met een Toggle onder Advanced Settings op de component `CVR Avatar` zet je het accessoire aan of uit en synchroniseert het spel de keuze. Gebruik je een script, dan plaats je de accessoires in een prop die je aan je avatar vastmaakt. De speler die de prop heeft gespawnd, wisselt van accessoire met de sprintknop. Het script verstuurt de keuze via `Reliable`. Als een andere speler de prop later laadt, vraagt diens client de huidige schakelstand op bij de speler die de prop gespawnd heeft.
+Een script op de avatar zelf kan in de huidige build geen objecten tonen of verbergen. Het voorbeeld toont twee manieren om accessoires toch aan en uit te zetten. Zonder script volstaat een Toggle in Advanced Settings van de component `CVR Avatar`, waarmee het accessoire aan of uit gaat en het spel de gekozen stand synchroniseert. Bij de variant met script zitten de accessoires in een prop die aan de avatar wordt bevestigd. Met de sprintknop schakelt de speler die de prop heeft gespawnd telkens naar het volgende accessoire, waarna het script de keuze via `Reliable` verstuurt. Laadt een andere client zijn kopie van de prop later, dan vraagt die de huidige schakelstand op bij de speler die de prop heeft gespawnd.
 
-## Waarom het script op een prop staat
+## Beperkingen van een script op de avatar [#why-the-script-is-not-on-the-avatar]
 
-Een avatarscript loopt in de huidige build tegen drie beperkingen aan. Elk daarvan is op zichzelf al genoeg om het wisselen van accessoires te blokkeren.
+In de huidige build zijn er drie beperkingen die elk op zichzelf al verhinderen dat een avatarscript accessoires aan- of uitzet.
 
-Ten eerste heeft het hoofdobject van de avatar geen eigenaarscontext. Daardoor geeft elk lid dat een toegangscontrole uitvoert een `WasmAccessDeniedException`. De toegangscontrole geldt voor `GameObject.SetActive`, `Renderer.enabled` en `transform`, dus het script kan de eigen onderliggende objecten niet wijzigen.
+Omdat het hoofdobject van een avatar geen eigenaarscontext krijgt, leidt elke aanroep met een toegangscontrole tot `WasmAccessDeniedException`. Die controle geldt onder meer voor `GameObject.SetActive`, `Renderer.enabled` en `transform`, waardoor het script zelfs de onderliggende objecten van de eigen avatar niet kan wijzigen.
 
-Ten tweede geeft `WasmUtils.GetOwnerContext()` op elke client `None` terug. Daarmee kan het script de speler die de avatar draagt niet onderscheiden van andere spelers. Vergelijk `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject`. Die aanroepen werken allebei zonder toegangscontrole.
+Verder geeft `WasmUtils.GetOwnerContext()` op elke client `None` terug, zodat die methode geen onderscheid maakt tussen de speler die de avatar draagt en andere spelers. Vergelijk daarvoor `Avatar.GetCurrentAvatar().GetWearer()` met `LocalPlayer.PlayerObject`, want die twee aanroepen voeren geen toegangscontrole uit.
 
-Ten derde bereiken berichten van de speler die de avatar draagt de andere kopieën van die avatar niet. Elke VM krijgt een netwerk-ID op basis van de naam van het hoofdobject. Op je eigen client hangt je avatar onder `_PLAYERLOCAL`, terwijl dat spelerobject op andere clients naar je gebruikers-ID is genoemd. Jouw kopie krijgt daardoor een ander netwerk-ID. Als jouw client een bundel berichten met dat ID verstuurt, negeren andere clients die of levert de ontvanger de bundel af bij het script van zijn eigen avatar, als daarop een script draait. Andere spelers kunnen elkaar wel bereiken, omdat hun kopieën van je avatar hetzelfde ID delen.
+Ook berichten van de speler die de avatar draagt, bereiken de andere kopieën van die avatar niet. Elke VM krijgt een netwerk-ID op basis van de naam van het hoofdobject. Op de eigen client hangt de avatar onder `_PLAYERLOCAL`, terwijl het spelerobject op alle andere clients naar het gebruikers-ID van de speler is genoemd. Daardoor krijgt de eigen kopie een ander netwerk-ID dan de overige kopieën. Als de client van de speler een bundel berichten met dat ID verstuurt, verwerpen de overige clients de bundel of leveren ze die af bij het script op hun eigen avatar, als daar een script op draait. Via hun kopieën kunnen die clients elkaar wel bereiken, omdat die kopieën hetzelfde netwerk-ID hebben.
 
-In [Voorbeelden voor avatars](index.md#current-state-on-402-preview3-wasm44) staan de aanroepen die op een avatar werken.
+[Voorbeelden voor avatars](index.md#current-state-on-402-preview3-wasm44) geeft een overzicht van alle aanroepen die op een avatar werken.
 
-## Zonder script: een Toggle in Advanced Settings
+## Schakelaar in Advanced Settings [#without-a-script-advanced-settings-toggle]
 
-Wil je accessoires alleen tonen of verbergen, gebruik dan Advanced Settings. Dat kan met zoveel accessoires als je wilt, zonder code.
+Voor accessoires die alleen zichtbaar of onzichtbaar hoeven te worden, volstaat Advanced Settings. Deze aanpak vereist geen code en werkt voor elk aantal accessoires.
 
-Selecteer het hoofdobject van de avatar en open de component `CVR Avatar`. Klap **Advanced Settings** open en voeg een item toe. Stel het type in op **Toggle** en geef het een naam, bijvoorbeeld `Hat`. Laat **Default Value** uit als de hoed aan het begin verborgen moet zijn. Voeg de hoed onder **Autogeneration Options** toe aan **GameObject Targets**. Herhaal dit voor elk accessoire en klik vervolgens op **Create Controller**. De CCK maakt dan de Animator-lagen en Animator-parameters aan.
+Selecteer het hoofdobject van de avatar en open de component `CVR Avatar`. Klap **Advanced Settings** open, voeg een item toe en kies **Toggle** als type. Geef het item een naam, bijvoorbeeld `Hat`, en laat **Default Value** uit als de hoed aanvankelijk verborgen moet blijven. Voeg de hoed onder **Autogeneration Options** toe aan **GameObject Targets**. Herhaal dit voor elk accessoire en klik daarna op **Create Controller**, zodat de CCK de Animator-lagen en Animator-parameters aanmaakt.
 
-In het spel verschijnt de schakelaar onder Advanced Settings van de avatar in het Quick Menu. Het spel synchroniseert de parameter, zodat iedereen dezelfde stand ziet, ook spelers die later binnenkomen. Wil je hooguit één accessoire tegelijk tonen, gebruik dan een **Dropdown** met één optie per accessoire.
+In het spel staat de schakelaar bij Advanced Settings van de avatar in het Quick Menu. Het spel synchroniseert de parameter, zodat alle spelers dezelfde schakelstand zien, ook als ze later aansluiten. Gebruik een **Dropdown** met één optie per accessoire als er telkens maar één accessoire zichtbaar mag zijn.
 
-## Met een script: een draagbare prop met accessoires
+## Draagbare prop met een script [#with-a-script-a-wearable-accessory-prop]
 
-Gebruik een script als je bijvoorbeeld met een knop of timer tussen accessoires wilt wisselen of op andere spelers wilt reageren. Op de client die de prop heeft gespawnd, heeft de prop de eigenaarscontext `Self`. Op andere clients is die `Other`. `SetActive` werkt op elke client voor de onderliggende objecten van de prop en alle kopieën delen hetzelfde netwerk-ID.
+Gebruik een script voor extra logica, bijvoorbeeld om met een knop of timer telkens het volgende accessoire te tonen of om op andere spelers te reageren. Een prop biedt daarvoor de mogelijkheden die op de avatar ontbreken. De eigenaarscontext is `Self` op de client van de speler die de prop heeft gespawnd en `Other` op de overige clients. Bovendien kan `SetActive` op elke client de onderliggende objecten van de prop aan- of uitzetten en hebben alle kopieën hetzelfde netwerk-ID.
 
-### Scène instellen (hiërarchie van de prop)
+### Scèneconfiguratie (hiërarchie van de prop) [#scene-setup-prop-hierarchy]
 
-Maak een leeg hoofdobject met een component `CVR Spawnable` en zet de accessoires (hoeden, brillen of een staart) eronder. Laat de accessoires bij het uploaden uitgeschakeld. Het script activeert het accessoire met de gekozen index. Voeg een `CVR Attachment` toe aan het hoofdobject, zet **Attachment Type** op Bone en **Bone Type** op Head (of op de bone waar de accessoires thuishoren). Voeg een collider en een `CVR Pickup Object` toe zodat je de prop kunt vastpakken en bij die bone kunt loslaten. Zet ten slotte de component `AccessoryToggle` op het hoofdobject en vul `accessories[]` in.
+Maak een leeg hoofdobject met de component `CVR Spawnable` en plaats de accessoires, bijvoorbeeld hoeden, brillen of een staart, als onderliggende objecten. Laat de accessoires bij het uploaden uitgeschakeld. Het script activeert het accessoire met de gekozen index. Voeg de component `CVR Attachment` toe aan het hoofdobject en stel **Attachment Type** in op Bone en **Bone Type** op Head of op de bone waarvoor de accessoires bedoeld zijn. Voeg een collider en de component `CVR Pickup Object` toe om de prop te kunnen vastpakken en bij de gekozen bone los te laten. Voeg tot slot de component `AccessoryToggle` toe aan het hoofdobject en vul `accessories[]` in.
 
-Pak de prop na het spawnen vast en houd hem bij de bone om hem vast te maken. Vanaf dat moment volgt hij je avatar op elke client.
+Pak de prop na het spawnen vast en houd die bij de bone om de prop te bevestigen. Vanaf dat moment volgt de prop de avatar op alle clients.
 
-### Belangrijkste deel van de code
+### Uitgelichte code [#code-highlights]
 
 ```csharp
 void Update()
@@ -68,37 +68,37 @@ private void HandleMessage(Player sender, Span<byte> message)
 }
 ```
 
-### Waarom het script zelf een druk op de knop detecteert
+### Detectie van het indrukken van de knop [#why-the-press-is-detected-by-hand]
 
-In de huidige CCK-module geven `WasPressedThisFrame` en `WasReleasedThisFrame` beide true terug bij elke verandering van de knop, zowel bij indrukken als bij loslaten. Eén keer drukken zou daardoor twee keer van accessoire wisselen. Het script bewaart de stand van het vorige frame in `_wasDown` en wisselt alleen in het frame waarin je de knop indrukt. Zie de [kanttekeningen bij CVR-invoer](/wasm/api/cvr-input/#caveats-in-module-0086) voor meer details.
+In de huidige CCK-module geven `WasPressedThisFrame` en `WasReleasedThisFrame` allebei true terug zodra de knop van stand verandert, zowel bij indrukken als bij loslaten. Eén druk op de knop zou daardoor twee wisselingen veroorzaken. Het script bewaart de stand van het vorige frame in `_wasDown`, zodat het alleen wisselt in het frame waarin de knop wordt ingedrukt. De [kanttekeningen bij CVR-invoer](/wasm/api/cvr-input/#caveats-in-module-0086) beschrijven dit gedrag in meer detail.
 
-### Waarom alleen de speler die de prop spawnt invoer uitleest
+### Invoerverwerking op de client die de prop heeft gespawnd [#why-only-the-spawner-reads-input]
 
-In elke VM bevat `CVRInput` de invoer van de lokale speler. Op de client van iemand die je prop ziet, hoort een druk op de sprintknop dus bij die andere speler. `Update` gaat alleen verder als de eigenaarscontext `Self` is. Dat geldt alleen op de client van de speler die de prop heeft gespawnd, zodat alleen jij je accessoires kunt bedienen als je de prop zelf hebt gespawnd.
+In elke VM bevat `CVRInput` de invoer van de lokale speler. Als een andere speler op de sprintknop drukt, ziet de kopie van de prop op die client dus de invoer van die speler. `Update` keert direct terug tenzij de eigenaarscontext `Self` is, zodat alleen de speler die de prop heeft gespawnd de accessoires kan bedienen.
 
-### Waarom het script de afzender controleert
+### Controle van de afzender [#why-verify-the-sender]
 
-Elke client kan `MSG_SET_INDEX` versturen. Elke kopie van de prop accepteert het bericht alleen van `Prop.GetCurrentProp().GetSpawner()`. Zo kunnen andere spelers je accessoires niet wijzigen.
+Elke client kan `MSG_SET_INDEX` versturen, maar een kopie van de prop accepteert het bericht alleen van de speler die `Prop.GetCurrentProp().GetSpawner()` teruggeeft. Andere spelers kunnen de accessoires daardoor niet wijzigen.
 
-### Waarom andere clients de schakelstand opvragen
+### Synchronisatie op verzoek [#why-viewers-ask-for-the-state]
 
-Een speler die later binnenkomt, laadt de prop pas nadat je laatste update al is verstuurd. De kopie van die speler stuurt daarom vanuit `Start` een `MSG_REQUEST` naar de speler die de prop heeft gespawnd. Het antwoord gaat alleen naar de aanvrager. Omdat het verzoek uit de eigen VM van de aanvrager komt, kan het pas aankomen zodra die VM het antwoord kan ontvangen.
+Een speler die later aansluit, laadt de prop pas na de laatste update en heeft die dus gemist. De kopie op die client vraagt de schakelstand daarom vanuit `Start` met `MSG_REQUEST` op bij de speler die de prop heeft gespawnd, zodat die niet hoeft te bepalen wanneer de nieuwe client klaar is. Het antwoord gaat alleen naar de aanvrager. Omdat het verzoek uit de eigen VM van de aanvrager komt, kan het pas aankomen wanneer die VM ook het antwoord kan ontvangen.
 
-## Tips en veelgemaakte fouten
+## Tips en veelgemaakte fouten [#tips-and-common-mistakes]
 
-Lees de eigenaarscontext één keer in `Start` en gebruik die om te bepalen of je de invoer verwerkt. Verstuur updates met `Reliable`. Als een update verloren gaat, valt dat op aan het accessoire, terwijl opnieuw versturen weinig kost. Controleer de afzender bij elk `MSG_SET_INDEX` en begrens de index vóór gebruik. Met `[WasmSerialized]` op `activeIndex` neemt de runtime het startaccessoire over dat je in de Inspector kiest. `Cycle` heeft het attribuut `[ExternallyVisible]`, dus ook een `CVR Interactable` of een UI-knop op de prop kan de methode aanroepen. De aanroep heeft alleen effect bij de speler die de prop heeft gespawnd.
+Lees de eigenaarscontext één keer uit in `Start` en gebruik die om te bepalen of het script invoer mag verwerken. Gebruik `Reliable` voor de updates, omdat het direct opvalt als een accessoire niet wisselt en opnieuw versturen weinig kost. Controleer de afzender bij elk `MSG_SET_INDEX` en begrens de index vóór gebruik. Dankzij `[WasmSerialized]` op `activeIndex` gebruikt het script bij het starten het accessoire dat in de Inspector is ingesteld. Doordat `Cycle` het attribuut `[ExternallyVisible]` heeft, kan ook een `CVR Interactable` of een UI-knop op de prop de methode aanroepen. Die aanroep heeft alleen effect op de client van de speler die de prop heeft gespawnd.
 
-Laat het script in de huidige build op het hoofdobject van de prop staan. Op de avatar geeft `SetActive` een uitzondering, faalt de controle op de eigenaarscontext en komen de berichten van de speler die de avatar draagt niet aan. De scopecontrole blokkeert ook wijzigingen aan objecten buiten de prop. Verstuur alleen berichten wanneer dat nodig is. Het script verstuurt alleen vanuit `Cycle` en als antwoord op een verzoek, dus niet bij elke `Update`. Gebruik `Debug.Log` zo min mogelijk in code die vaak draait, want elke logregel kost een hostaanroep.
+Laat het script in de huidige build op het hoofdobject van de prop staan. Op een avatar leidt `SetActive` tot een uitzondering, slaagt de controle op de eigenaarscontext nooit en bereiken berichten van de speler die de avatar draagt de andere kopieën niet. Ook objecten buiten de prop zijn niet te wijzigen, omdat de scopecontrole die aanroepen weigert. Verstuur zo min mogelijk berichten. Het voorbeeld verstuurt ze alleen vanuit `Cycle` en als antwoord op een verzoek, dus niet bij elke `Update`. Vermijd `Debug.Log` in code die vaak draait, want elke logregel vereist een hostaanroep.
 
-## Validator
+## Scriptvalidator [#validator]
 
-Plak het script in de [scriptvalidator](../../validator.mdx) en kies de context **Prop**. Alle gebruikte aanroepen zijn beschikbaar buiten wereldscripts. Als je **Avatar** kiest, meldt de validator dat `GameObject.SetActive` een uitzondering geeft. Daarom draait het script op een prop.
+Plak het script in de [scriptvalidator](../../validator.mdx) en selecteer de context **Prop**, want geen van de aanroepen is voorbehouden aan werelden. Bij de context **Avatar** meldt de validator dat `GameObject.SetActive` tot een uitzondering leidt. Om die reden staat het script op een prop.
 
-## Het voorbeeld uitbreiden
+## Mogelijke uitbreidingen [#extending-it]
 
-Wil je outfits een naam geven, vervang `int activeIndex` dan door een outfitnummer dat bij een groep onderliggende objecten hoort. Wil je wisselen met een gebaar, lees dan `CVRInput.GripLeft` en `CVRInput.GripRight` uit en roep `Cycle` aan bij een combinatie die je zelf kiest. Wil je per accessoire een geluid afspelen, speel dan in `Apply` één keer het geluid van een onderliggende `AudioSource` af.
+Vervang voor outfits met een naam `int activeIndex` door een outfitnummer dat naar een groep onderliggende objecten verwijst. Lees voor bediening met een gebaar `CVRInput.GripLeft` en `CVRInput.GripRight` uit en roep `Cycle` aan bij een zelfgekozen combinatie. Speel voor een afzonderlijk geluid per accessoire in `Apply` eenmalig het geluid van een onderliggende `AudioSource` af.
 
-## Volledige broncode
+## Volledige broncode [#full-source]
 
 ```csharp
 using System;
@@ -211,6 +211,6 @@ public partial class AccessoryToggle : WasmBehaviour
 }
 ```
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Voorbeelden voor avatars](/wasm/examples/avatar/) geeft aan welke aanroepen vandaag op avatars werken. De [handleiding voor propscripts](/wasm/prop-scripting/) gaat over invoer en eigendom bij props. Het voorbeeld [Dobbelsteen](/wasm/examples/prop/dice-roller/) vraagt op dezelfde manier de huidige toestand op. Zie [CVR-invoer](../../api/cvr-input.md) voor de regels voor het lezen en schrijven van invoer en [Rechten](../../permissions.md) voor het toegangsmodel.
+[Voorbeelden voor avatars](/wasm/examples/avatar/) vermeldt welke aanroepen op avatars werken in de huidige build. De [handleiding voor propscripts](/wasm/prop-scripting/) behandelt invoer en eigenaarschap bij props. Het voorbeeld [Dobbelsteen](/wasm/examples/prop/dice-roller/) synchroniseert de toestand op dezelfde manier, door die op te vragen. Raadpleeg [CVR-invoer](../../api/cvr-input.md) voor de regels voor het lezen en schrijven van invoer en [Rechten](../../permissions.md) voor het toegangsmodel.

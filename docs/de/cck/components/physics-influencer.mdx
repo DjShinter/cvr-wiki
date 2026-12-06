@@ -1,90 +1,90 @@
 ---
 title: "Physics Influencer"
-description: "Lässt einen Rigidbody auf Gravity Zones und Fluid Volumes reagieren. Du kannst Schwerpunkt, Auftrieb, Dämpfung und Aufrichtung einstellen."
+description: "Lässt einen Rigidbody auf die Schwerkraft einer Gravity Zone reagieren und erzeugt Auftrieb in einem Fluid Volume. Schwerpunkt, Auftrieb, Dämpfung und Aufrichtung sind einstellbar."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
 sourceHash: "ff6ae9345260"
 ---
 
-Mit Physics Influencer reagiert ein Rigidbody in einer Welt oder einem Prop auf die Schwerkraft einer [Gravity Zone](gravity-zone) und bekommt Auftrieb im Wasser eines [Fluid Volume](fluid-volume). Die Komponente kann außerdem den Schwerpunkt verlagern und das Objekt aufrecht halten, etwa bei einem Boot.
+Erst mit einem Physics Influencer reagiert ein Rigidbody in einer Welt oder einem Prop auf die Schwerkraft einer [Gravity Zone](gravity-zone) und erfährt in einem mit Wasser gefüllten [Fluid Volume](fluid-volume) Auftrieb. Die Komponente kann außerdem den Schwerpunkt verlagern und das Objekt aufrecht halten, was beispielsweise bei einem Boot hilfreich ist.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Freigegeben für Props und Welten" variant="success" />
 
-Die Komponente braucht einen `Rigidbody` und einen `Collider` (`RequireComponent`). Unity fügt einen Rigidbody hinzu, falls er fehlt. Über das Kontrollkästchen in der Überschrift kannst du den jeweiligen Abschnitt im Inspector ein- oder ausschalten.
+Die Komponente setzt einen `Rigidbody` und einen `Collider` voraus (`RequireComponent`), weshalb Unity einen fehlenden Rigidbody automatisch hinzufügt. Jeder Abschnitt im Inspector lässt sich über das Kontrollkästchen in seiner Überschrift ein- oder ausschalten.
 
-## Schwerpunkt ändern
-
-| Name | Typ | Beschreibung |
-|------|-----|--------------|
-| `changeCenterOfMass` | `bool` | Schaltet diesen Abschnitt ein oder aus. |
-| `centerOfMass` | `Transform` | Ein untergeordneter Transform. Bei `Start` wird der Schwerpunkt des Rigidbody auf dessen Position verlegt. Das ändert die Stabilität, den Drehpunkt und indirekt den Auftriebsmittelpunkt. |
-| `updateContinuously` | `bool` | Aktualisiert den Schwerpunkt bei jedem Physik-Tick, damit er dem Transform folgt. |
-
-Wenn `centerOfMass` gesetzt ist, greift die Schwerkraft an der angegebenen Position an. Sonst greift sie in der Mitte des Rigidbody an.
-
-## Auftrieb
-
-| Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `enableBuoyancy` | `bool` | `false` | Schaltet diesen Abschnitt ein oder aus. |
-| `density` | `float` | | Der Inspector zeigt hier die Dichte des Objekts in kg/L an (`mass / 1000 / volume`). Der Wert dient zur Information. |
-| `volume` | `float` | | Volumen aller Collider in m³. Daraus berechnet die Komponente die Auftriebskraft. |
-| `airDrag` | `float` | `0` | Lineare Dämpfung außerhalb der Flüssigkeit. |
-| `airAngularDrag` | `float` | `0.05` | Rotationsdämpfung außerhalb der Flüssigkeit. |
-| `fluidDrag` | `float` | `3` | Lineare Dämpfung im eingetauchten Zustand. |
-| `fluidAngularDrag` | `float` | `1` | Rotationsdämpfung im eingetauchten Zustand. |
-
-Die Schaltfläche Recalculate Density and Volume im Inspector ermittelt das Volumen, indem sie die Dichte des Rigidbody vorübergehend auf 1 setzt und danach die ursprüngliche Masse wiederherstellt. Dasselbe passiert bei `Reset`. Klicke erneut auf die Schaltfläche, wenn du die Collider oder die Masse änderst. In einem Fluid Volume entspricht eine Dichte von `1` Wasser. Ein Objekt mit einer Dichte unter `1` schwimmt darin.
-
-## Lokale Schwerkraft
-
-| Name | Typ | Standardwert | Beschreibung |
-|------|-----|--------------|--------------|
-| `enableLocalGravity` | `bool` | `false` | Schaltet diesen Abschnitt ein oder aus. Aktiviert die Schwerkraft aus Gravity Zone und den Faktor `gravityFactor`. |
-| `gravityFactor` | `float` | `1` | Faktor für die Schwerkraft, die auf das Objekt wirkt. |
-| `forceAlignUpright` | `bool` | `false` | Richtet das Objekt bei jedem Physik-Tick sofort entgegen der Schwerkraft auf. |
-| `gentleAlignUpright` | `bool` | `false` | Richtet das Objekt über ein Drehmoment auf. |
-| `gentleAlignSpeed` | `float` | `2` | Stärke des aufrichtenden Drehmoments. Die Geschwindigkeit geht quadratisch ein. |
-| `gentleAlignStability` | `float` | `0.3` | Dämpfung. Der Wert wird durch `gentleAlignSpeed` (mindestens 0,01) geteilt, um die aktuelle Drehung vorauszuberechnen und ihr entgegenzuwirken. |
-| `gentleAlignAxis` | `Vector3` | Nullvektor | Lokale Achse, auf die das Drehmoment beschränkt wird. Beim Nullvektor wirkt es um alle Achsen. |
-
-## Movement Parent
+## Verlagerung des Schwerpunkts [#change-center-of-mass]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `enableMovementParent` | `bool` | Soll das Objekt als Fläche für [CVR Movement Parent](cvr-movement-parent) nutzbar machen. |
-| `ignoreForcesWhileParented` | `bool` | Soll die Kräfte dieser Komponente aussetzen, solange das Objekt einem Movement Parent zugeordnet ist. |
+| `changeCenterOfMass` | `bool` | Schalter für die Verlagerung des Schwerpunkts. |
+| `centerOfMass` | `Transform` | Untergeordneter Transform, dessen Position bei `Start` als Schwerpunkt für den Rigidbody übernommen wird. Dadurch ändern sich die Stabilität, der Drehpunkt und indirekt der Auftriebsmittelpunkt. |
+| `updateContinuously` | `bool` | Setzt den Schwerpunkt bei jedem Physik-Tick neu, damit er der Position des Transforms folgt. |
+
+Ist `centerOfMass` gesetzt, wirkt die Schwerkraft an der angegebenen Position statt in der Mitte des Rigidbodys.
+
+## Auftrieb [#buoyancy]
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `enableBuoyancy` | `bool` | `false` | Schalter für den Auftrieb. |
+| `density` | `float` | | Dichte des Objekts in kg/L (`mass / 1000 / volume`), die der Inspector zur Information anzeigt. |
+| `volume` | `float` | | Gesamtvolumen der Collider in m³, das in die Berechnung der Auftriebskraft eingeht. |
+| `airDrag` | `float` | `0` | Lineare Dämpfung, solange sich das Objekt außerhalb der Flüssigkeit befindet. |
+| `airAngularDrag` | `float` | `0.05` | Rotationsdämpfung, solange sich das Objekt außerhalb der Flüssigkeit befindet. |
+| `fluidDrag` | `float` | `3` | Lineare Dämpfung, solange das Objekt eingetaucht ist. |
+| `fluidAngularDrag` | `float` | `1` | Rotationsdämpfung, solange das Objekt eingetaucht ist. |
+
+Über die Schaltfläche Recalculate Density and Volume im Inspector lässt sich das Volumen nach demselben Verfahren wie bei `Reset` bestimmen. Dazu wird am Rigidbody die Dichte kurz auf 1 gesetzt und anschließend die ursprüngliche Masse wiederhergestellt. Nach jeder Änderung an den Collidern oder der Masse muss die Berechnung erneut ausgeführt werden. In einem Fluid Volume entspricht eine Dichte von `1` der von Wasser, sodass darin Objekte mit einer Dichte unter `1` schwimmen.
+
+## Lokale Schwerkraft [#local-gravity]
+
+| Name | Typ | Standardwert | Beschreibung |
+|------|-----|--------------|--------------|
+| `enableLocalGravity` | `bool` | `false` | Schalter für diesen Abschnitt. Aktiviert die Schwerkraft aus der Gravity Zone und die Anwendung von `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Multiplikator für die am Objekt wirkende Schwerkraft. |
+| `forceAlignUpright` | `bool` | `false` | Setzt die Ausrichtung des Objekts bei jedem Physik-Tick unmittelbar so, dass es entgegen der Schwerkraft aufrecht steht. |
+| `gentleAlignUpright` | `bool` | `false` | Erzeugt ein Drehmoment, das das Objekt aufrichtet. |
+| `gentleAlignSpeed` | `float` | `2` | Bestimmt die Stärke des aufrichtenden Drehmoments. Der Geschwindigkeitswert geht quadratisch ein. |
+| `gentleAlignStability` | `float` | `0.3` | Dämpfungswert, der durch `gentleAlignSpeed` (mindestens 0,01) geteilt wird, um den Verlauf der aktuellen Drehung abzuschätzen und ihr entgegenzuwirken. |
+| `gentleAlignAxis` | `Vector3` | Nullvektor | Achse im lokalen Koordinatensystem, auf die das Drehmoment begrenzt ist. Ein Nullvektor gibt alle Achsen frei. |
+
+## Movement Parent [#movement-parent]
+
+| Name | Typ | Beschreibung |
+|------|-----|--------------|
+| `enableMovementParent` | `bool` | Vorgesehen, damit das Objekt als Fläche für ein [CVR Movement Parent](cvr-movement-parent) dienen kann. |
+| `ignoreForcesWhileParented` | `bool` | Vorgesehen, um die Kräfte der Komponente auszusetzen, solange das Objekt einem CVR Movement Parent zugeordnet ist. |
 
 :::note
-Beide Felder werden serialisiert. Der aktuelle Spielbuild liest sie noch nicht aus, daher haben sie keine Wirkung.
+Der aktuelle Spiel-Build wertet die beiden serialisierten Felder noch nicht aus, sodass sie wirkungslos bleiben.
 :::
 
-## Verhalten
+## Verhalten [#behaviour]
 
-Bei `Start` fügt Physics Influencer einen [CVR Shared Physics Controller](cvr-shared-physics-controller) hinzu, falls noch keiner vorhanden ist, und markiert ihn als beeinflusst. Ab dann wendet Physics Influencer die Schwerkraft bei jedem Physik-Tick selbst an. Ist lokale Schwerkraft aktiv und befindet sich das Objekt in einer Gravity Zone, multipliziert die Komponente deren Ergebnis mit `gravityFactor`. Sonst verwendet sie die Schwerkraft der Welt für Objekte und multipliziert sie nur bei aktiver lokaler Schwerkraft mit `gravityFactor`.
+Bei `Start` fügt der Physics Influencer einen [CVR Shared Physics Controller](cvr-shared-physics-controller) hinzu, falls noch keiner vorhanden ist, und markiert den Controller als beeinflusst. Von da an wendet der Physics Influencer die Schwerkraft bei jedem Physik-Tick selbst an. Ist die lokale Schwerkraft aktiviert und befindet sich das Objekt in einer Gravity Zone, wird die dort ermittelte Schwerkraft mit `gravityFactor` multipliziert. Andernfalls gilt die Schwerkraft der Welt für Physikobjekte, auf die `gravityFactor` nur bei aktivierter lokaler Schwerkraft angewendet wird.
 
-Für den Auftrieb verteilt die Komponente ein Raster aus Referenzpunkten über die Begrenzungsbox der Collider und setzt die Punkte dann auf die Collider. Das Raster hat fünf Punkte je Achse und ist bei großen Objekten etwas dichter. Solange das Objekt ein Fluid Volume berührt, läuft bei jedem Physik-Tick dieselbe Abfolge.
+Für die Auftriebsberechnung verteilt die Komponente Referenzpunkte in einem Raster über die Begrenzungsbox der Collider und legt sie anschließend auf die Collider. Das Raster umfasst fünf Punkte pro Achse und fällt bei großen Objekten etwas dichter aus. Solange das Objekt ein Fluid Volume berührt, führt die Komponente bei jedem Physik-Tick die folgenden Schritte in dieser Reihenfolge aus.
 
-1. `Depth` ist der Anteil der Referenzpunkte innerhalb eines berührten Fluid Volume. Ihre mittlere Position ist der Auftriebsmittelpunkt.
-2. Die eingetauchte Masse beträgt `volume * Depth * fluidDensity * 1000`. Hinzu kommt die Strömungskraft des ersten berührten Fluid Volume, multipliziert mit dem eingetauchten Volumen.
-3. Die Dämpfung wird mit `Depth + 0.5` als Faktor zwischen den Werten für Luft und Flüssigkeit interpoliert. Sobald das Objekt zur Hälfte eingetaucht ist, gilt die volle Flüssigkeitsdämpfung.
-4. Weicht die eingetauchte Masse um mehr als 2,5 % von der Masse des Rigidbody ab, greift die Schwerkraft am Schwerpunkt an und die Auftriebskraft am Auftriebsmittelpunkt. Bei einer Abweichung von höchstens 2,5 % setzt die Komponente beide Kräfte aus und das Objekt schwebt.
+1. `Depth` als Anteil der Referenzpunkte innerhalb eines berührten Flüssigkeitsbereichs bestimmen und den Mittelwert ihrer Positionen als Auftriebsmittelpunkt verwenden.
+2. Die Masse der verdrängten Flüssigkeit als `volume * Depth * fluidDensity * 1000` berechnen. Zusätzlich die Strömungskraft des ersten berührten Flüssigkeitsbereichs mit dem eingetauchten Volumen multiplizieren und anwenden.
+3. Mit `Depth + 0.5` als Faktor zwischen den Dämpfungswerten für Luft und Flüssigkeit interpolieren. Die volle Flüssigkeitsdämpfung ist erreicht, sobald das Objekt zur Hälfte eingetaucht ist.
+4. Weicht die Masse der verdrängten Flüssigkeit um mehr als 2,5 % von der Masse des Rigidbodys ab, die Schwerkraft am Schwerpunkt und die Auftriebskraft am Auftriebsmittelpunkt ansetzen. Bei höchstens 2,5 % Abweichung beide Kräfte aussetzen, sodass das Objekt schwebt.
 
-Beim Eintritt in ein Fluid Volume erscheint dessen Spritzpartikel. Seine Größe richtet sich nach der Begrenzungsbox des Objekts. Wenn die Netzwerksynchronisierung die Physik einem anderen Besitzer übergeben hat (`applyForces` ist aus), wendet die Komponente keine Kräfte an. Im Spiel zeigen die Gizmos den Schwerpunkt, Richtung und Stärke der Schwerkraft sowie die Referenzpunkte an. Eingetauchte Punkte sind grün, alle anderen rot.
+Beim Eintritt in einen Flüssigkeitsbereich wird dessen Spritzpartikel erzeugt, dessen Größe sich nach der Begrenzungsbox des Objekts richtet. Hat die Netzwerksynchronisierung die Zuständigkeit für die Physik an einen anderen Besitzer übergeben (`applyForces` ist deaktiviert), wendet die Komponente keine Kräfte an. Im Spiel zeigen die Laufzeit-Gizmos den Schwerpunkt, den Richtungspfeil der Schwerkraft samt ihrer Stärke und die Referenzpunkte an. Eingetauchte Referenzpunkte erscheinen grün, die übrigen rot.
 
-## Schreibgeschützte Eigenschaften
+## Schreibgeschützte Eigenschaften [#read-only-properties]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `Depth` | `float` | Eingetauchter Anteil von 0 bis 1. |
-| `Submerged` | `bool` | `true`, solange das Objekt mindestens ein Fluid Volume berührt. |
-| `AppliedGravity` | `Vector3` | Schwerkraft, die gerade angewendet wird. |
-| `AppliedGravityDirection` | `Vector3` | Normalisiertes `AppliedGravity`. |
-| `TimeSinceEnter` | `float` | Sekunden seit dem Eintritt des Objekts in die Flüssigkeit. |
-| `TimeSinceExit` | `float` | Sekunden, seit das Objekt keine Flüssigkeit mehr berührt. |
+| `Depth` | `float` | Anteil des eingetauchten Objekts auf einer Skala von 0 bis 1. |
+| `Submerged` | `bool` | `true` bei Kontakt mit mindestens einem Flüssigkeitsbereich. |
+| `AppliedGravity` | `Vector3` | Aktuell auf das Objekt wirkende Schwerkraft. |
+| `AppliedGravityDirection` | `Vector3` | Richtung der Schwerkraft als normalisierter Vektor `AppliedGravity`. |
+| `TimeSinceEnter` | `float` | Seit dem Eintritt in die Flüssigkeit vergangene Sekunden. |
+| `TimeSinceExit` | `float` | Sekunden, die seit dem Verlassen sämtlicher Flüssigkeitsbereiche vergangen sind. |
 
-Die Methoden `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` und `GetTimeSinceExit()` geben dieselben Werte zurück.
+Dieselben Werte lassen sich mit den Methoden `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` und `GetTimeSinceExit()` abrufen.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Wenn ein Motor oder Propeller das Objekt antreiben soll, füge einen [Force Applicator](force-applicator) hinzu. Die Komponente heißt `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.
+Für den Antrieb des Objekts durch einen Motor oder Propeller lässt sich ein [Force Applicator](force-applicator) hinzufügen. Der Physics Influencer entspricht dem Typ `ABI.CCK.Components.PhysicsInfluencer` in `Assembly-CSharp.dll`.

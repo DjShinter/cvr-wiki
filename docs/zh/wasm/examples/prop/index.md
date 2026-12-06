@@ -1,44 +1,44 @@
 ---
-title: 道具上下文示例
-description: "介绍道具上的 WASM 脚本可以做什么、有哪些限制，以及适合道具的写法。"
+title: 道具脚本示例
+description: "介绍道具上的 WASM 脚本可以使用哪些接口、会受到哪些限制，以及常用的实现方式。"
 tags: [wasm, examples, prop]
 sourceHash: "e6a9eda3d479"
 ---
 
-道具脚本会在每个加载该道具的客户端上运行。写入道具自身层级中的对象可以通过作用域检查，写入世界、角色或其他道具中的对象则无法通过。生成者客户端的所有者上下文为 `Self`，只有它能销毁该道具。道具消失时，脚本的所有状态都会重置。
+每个加载了道具的客户端都会运行该道具的脚本。写入对象时，只有道具自身层级内的对象能通过作用域检查，世界、avatar 和其他道具中的对象均不在此范围内。只有生成者的客户端以所有者上下文 `Self` 运行该脚本，因此也只有这一端能通过道具脚本销毁道具。道具消失时，脚本状态全部重置。
 
-## 道具脚本能做什么
+## 道具脚本的可用功能 [#what-prop-scripts-can-do]
 
-道具脚本可以读写自身层级中的对象。它会收到 Unity 的生命周期事件和物理事件，也会收到 `OnPlayerJoined`、`OnPropSpawned` 和 `OnPropDespawned` 等游戏事件。道具自身碰撞体上的 `OnPlayerTriggerEnter(Player)` 以及其他玩家触发和碰撞事件也会传给脚本。
+道具脚本既能读取也能修改道具自身层级内的对象，并可接收 Unity 生命周期事件、物理事件，以及 `OnPlayerJoined`、`OnPropSpawned` 和 `OnPropDespawned` 等游戏事件。玩家与该道具的碰撞体发生交互时，脚本还能接收 `OnPlayerTriggerEnter(Player)` 及其他玩家触发和碰撞事件。
 
-调用 `Prop.GetCurrentProp().GetSpawner()` 可以获取生成者。要判断本地客户端是否属于生成者，可以检查 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`。在生成者的客户端上，脚本可以对自己的道具调用 `Prop.Destroy()`。
+调用 `Prop.GetCurrentProp().GetSpawner()` 可获取生成者，检查 `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self` 则可判断当前客户端的本地玩家是否就是生成者。若在生成者的客户端运行，脚本可调用 `Prop.Destroy()` 销毁所在的道具。
 
-`LocalPlayer` 和 `LocalPlayer.CharacterController` 在道具和世界共用的绑定集合中，因此你可以用跳板之类的道具弹飞本地玩家。道具也可以通过 `WasmScripting.Networking` 收发网络消息，并读取 `CVR.CVRInput` 来获取本地用户在当前客户端上的输入。[道具脚本指南](../../prop-scripting.md)逐个列出了道具可用的 API 成员，并演示如何瞄准、读取点击和进行射线检测。
+道具和世界共用的绑定包含 `LocalPlayer` 和 `LocalPlayer.CharacterController`，因此跳板之类的道具可以将本地玩家弹起。道具脚本还可以通过 `WasmScripting.Networking` 收发消息，并读取 `CVR.CVRInput` 获取本地玩家的输入。各项可用功能对应的 API 成员，以及瞄准、检测点击和执行射线检测的示例，见[道具脚本指南](../../prop-scripting.md)。
 
-## 道具脚本的限制
+## 道具脚本的限制 [#what-prop-scripts-cannot-do]
 
-`FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 仅为世界绑定，在道具模块中调用这些接口时，执行的是空存根。道具也无法使用世界专用的 Unity 类型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`），也无法创建对象。`Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和所有纹理构造函数在道具中都是存根。
+`FileStorage`、`WorldPermissions`、`WorldSettings` 和 `World` 只对世界脚本提供绑定，因此在道具模块中调用这些接口时，只会执行无实际效果的存根。道具脚本也不能使用仅限世界的 Unity 类型（`Graphics`、`GraphicsBuffer`、`ComputeBuffer`、`ComputeShader`、`RenderParams`、`AvatarBuilder`、`Input`），也不能创建对象，因为 `Instantiate`、`AddComponent`、`new GameObject()`、`new Material(...)`、`new Mesh()` 和所有纹理构造函数在道具模块中都只提供存根。
 
-`Prop.Destroy()` 的绑定要求所有者上下文为 `Self`，所以观看者的客户端无法调用它。只有生成者的虚拟机和世界脚本能调用。道具脚本也无法修改道具根对象之外的 Transform 或写入输入，因为 `CVRInput.Set*` 只在世界虚拟机中生效。
+`Prop.Destroy()` 的绑定要求所有者上下文为 `Self`，所以能调用该方法的是生成者的虚拟机和世界脚本，观看者端的道具脚本无权调用。道具脚本也不能修改道具根对象层级之外的 Transform，且 `CVRInput.Set*` 只在世界虚拟机中生效，因此道具脚本无法写入输入值。
 
-## 常用写法
+## 常用实现方式 [#patterns-that-work]
 
-用 `WasmUtils.GetOwnerContext()` 判断自己是否是生成者。生成者的客户端得到 `Self`，其他客户端得到 `Other`。给需要从 Inspector 带入运行时的道具状态标注 `[WasmSerialized]`。`prop.GetRootTransform()` 和 `prop.GetRootObject()` 都需要调用宿主，在 `Start` 中缓存它们的返回值。
+用 `WasmUtils.GetOwnerContext()` 区分生成者与观看者，该方法在生成者的客户端上返回 `Self`，在其他客户端上返回 `Other`。如果需要让 Inspector 中设置的道具状态在运行时生效，为相应字段标注 `[WasmSerialized]`。由于 `prop.GetRootTransform()` 和 `prop.GetRootObject()` 都是宿主调用，可在 `Start` 中获取并缓存返回值。
 
-同步状态时，让生成者担任权威端，其他客户端先验证消息的发送者，再应用收到的状态。观看者可能比生成者晚很久才加载道具，因此应在 `Start` 中向生成者请求当前状态。
+通过网络同步状态时，由生成者担任权威端，其他客户端只有在确认消息来自生成者后才应用收到的状态。观看者的道具副本可能在生成者加载很久后才加载，因此应在 `Start` 中主动向生成者请求当前状态。
 
-## 常见错误
+## 常见错误 [#common-mistakes]
 
-道具消失后，状态不会保留。重新生成的道具会获得一个新的虚拟机，而且道具没有存储 API。
+道具消失时，状态随之丢失。重新生成道具会创建新的虚拟机，而道具脚本没有可用于保留状态的存储 API。
 
-当前客户端上每生成一个道具，都会触发 `OnPropSpawned`。要在当前道具启动时执行初始化，请使用 `Start`。
+只要有道具在当前客户端生成，就会触发 `OnPropSpawned`，触发范围涵盖脚本所在道具以外的道具。需要在该脚本所在道具启动时执行初始化，应使用 `Start`。
 
-在道具中调用世界专用接口时，这些调用会直接返回默认值，不会抛出异常，因此错误可能不易察觉。移植世界代码前，先查阅[世界上下文](../world/index.md)的接口列表。`[DefaultExecutionOrder]` 只决定同一个虚拟机中 WASM 脚本行为的顺序，无法改变它们与 Unity 系统的相对执行顺序。
+道具脚本调用仅限世界的接口时，调用会直接返回默认值，不会抛出异常，因而可能掩盖错误。移植世界脚本前，先核对[世界脚本示例](../world/index.md)中的接口列表。`[DefaultExecutionOrder]` 的作用范围仅限同一虚拟机内的 WASM 脚本行为，无法调整脚本相对于 Unity 系统的执行顺序。
 
-## 本节示例
+## 道具示例 [#included-in-this-book]
 
-在[掷骰子](/wasm/examples/prop/dice-roller/)示例中，生成者负责掷骰，所有人看到相同的结果，较晚加载道具的观看者会请求当前点数。
+[掷骰子](/wasm/examples/prop/dice-roller/)由生成者掷出点数并同步给所有玩家，较晚加载道具的观看者则会主动请求当前点数。
 
-## 相关文档
+## 相关文档 [#related]
 
-[权限](/wasm/permissions/)介绍了访问模型，[事件](/wasm/events/#prop-events)列出了道具事件的签名，[网络通信](/wasm/networking/)介绍了由所有者担任权威端的写法，[CVR 宿主函数](/wasm/api/cvr-bindings/#prop)列出了确切的绑定名称。
+脚本的访问模型见[权限](/wasm/permissions/)，道具回调的签名见[道具事件](/wasm/events/#prop-events)。由所有者担任权威端的做法详见[网络通信](/wasm/networking/)，各项绑定的具体名称可查阅[CVR 宿主函数](/wasm/api/cvr-bindings/#prop)。

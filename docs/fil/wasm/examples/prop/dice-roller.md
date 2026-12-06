@@ -1,20 +1,20 @@
 ---
 title: "Prop na Dice Roller"
-description: Dice roller na prop na ang nag-spawn lang ang puwedeng mag-roll at iisa ang resultang nakikita ng lahat sa instance.
+description: Sa prop na ito, ang nag-spawn lamang ang maaaring mag-roll ng dado at iisa ang resultang nakikita ng lahat sa instance.
 tags: [wasm, examples, prop]
 source: docs/examples/prop/DiceRoller.cs
 sourceHash: "4611e5432470"
 ---
 
-Isa itong prop na dice na puwede mong baguhin ang bilang ng side. Ipinapakita nito kung paano panatilihing pareho ang state ng prop para sa lahat. Ang nag-spawn lang ang puwedeng mag-roll. Ipinapadala ang resulta gamit ang `Reliable`, at tinatanggap lang ng mga nakakakita sa prop ang mga mensahe mula sa nag-spawn nito. Kapag nahuling mag-load ang kopya ng prop sa isang client, hinihingi nito sa nag-spawn ang kasalukuyang numero sa ibabaw ng dice. Gamitin ang `WasmUtils.GetOwnerContext()` para matukoy kung sino ang nag-spawn.
+Maaaring baguhin ang bilang ng mga mukha ng dado sa prop na ito. Isa itong maikling halimbawa ng pagpapanatili ng iisang state ng prop para sa lahat. Ang nag-spawn lamang ang maaaring mag-roll, at sa `Reliable` ipinapadala ang resulta. Mga mensahe lamang mula sa nag-spawn ang tinatanggap ng client ng bawat manlalarong nakakakita sa prop. Kapag mas huling nag-load ang kopya ng prop sa isang client, hinihingi nito sa nag-spawn ang kasalukuyang numerong nasa ibabaw ng dado. Tinutukoy ng script kung ang lokal na manlalaro ang nag-spawn gamit ang `WasmUtils.GetOwnerContext()`.
 
-## Pag-set up ng scene (root ng prop)
+## Pag-set up ng scene (root ng prop) [#scene-setup-prop-root]
 
-Kailangan mo ng root na GameObject ng prop na may `DiceRoller` component at child na `TextMeshProUGUI` para sa `faceLabel`, na nagpapakita ng numerong lumabas sa roll. Puwede ka ring magdagdag ng TMP para sa `statusLabel` na magpapakita ng status.
+Sa root na GameObject ng prop, idagdag ang component na `DiceRoller` at gumamit ng child na may `TextMeshProUGUI` para sa `faceLabel`, kung saan lilitaw ang numerong lumabas sa roll. Kung kailangan ng feedback sa manlalaro, maaari ring gumamit ng hiwalay na TMP para sa `statusLabel`.
 
-Magdagdag ng `Button` na ang `OnClick ()` ay tumatawag sa `Roll()`, o ng `CVRInteractable` na tumatawag dito sa operation na `MethodCall`. Ang `Roll` ay `public` at `[ExternallyVisible]`, gaya ng kailangan ng mga target ng UnityEvent (ipinapaliwanag ito sa [Pag-redirect ng mga Event ng Unity](../../unity-events-rewiring.md)).
+Magdagdag ng `Button` na ang `OnClick ()` ay tumatawag sa `Roll()`, o gumamit ng `CVRInteractable` at ipadaan ang tawag sa operation na `MethodCall`. Ang method na `Roll` ay kailangang `public` at may `[ExternallyVisible]` upang magamit bilang target ng UnityEvent. Ipinaliliwanag ang kinakailangang ito sa [Pag-redirect ng mga Event ng Unity](../../unity-events-rewiring.md).
 
-## Mahahalagang bahagi ng code
+## Mahahalagang bahagi ng code [#code-highlights]
 
 ```csharp
 [ExternallyVisible]
@@ -33,45 +33,45 @@ private bool IsSpawner()
 }
 ```
 
-Buong pangalan ang gamit sa `UnityEngine.Random` dahil isinasama rin ng `using System;` ang `System.Random` sa saklaw.
+Buong pangalan ng type ang ginagamit sa `UnityEngine.Random` dahil sakop din ng `using System;` ang `System.Random`.
 
-## Protocol ng mensahe
+## Protocol ng mga mensahe [#message-protocol]
 
-| Tag | Pangalan | Mula kanino, para kanino | Payload |
+| Tag | Pangalan | Nagpapadala at tumatanggap | Payload |
 | --- | --- | --- | --- |
-| 1 | `MSG_RESULT` | Mula sa nag-spawn, para sa lahat o sa isang humiling | Numero sa ibabaw ng dice bilang `int` |
-| 2 | `MSG_REQUEST` | Mula sa nakakakita sa prop, para sa nag-spawn | Wala |
+| 1 | `MSG_RESULT` | Mula sa nag-spawn papunta sa lahat o sa isang humiling | Numero sa ibabaw ng dado bilang `int` |
+| 2 | `MSG_REQUEST` | Mula sa manlalarong nakakakita sa prop papunta sa nag-spawn | Walang payload |
 
-## Bakit ang nag-spawn ang may awtoridad
+## Awtoridad ng nag-spawn [#why-spawner-authoritative]
 
-May kopya ng prop sa scene ng bawat nakakakita rito, pero ang nag-spawn lang ang dapat magbago ng state nito. Kung kanya-kanyang magro-roll ang mga client, iba-iba ang numerong makikita nila. Kapag ang nag-spawn lang ang nag-roll at nag-broadcast ng resulta, iisa ang makikita ng lahat. Sa pagtanggap, suriin kung sino ang nagpadala para hindi makapagpanggap ang ibang manlalaro na sila ang nag-roll.
+May kopya ng prop sa scene ng bawat manlalarong nakakakita rito, pero ang nag-spawn lamang ang dapat magbago ng state. Kung magkakanya-kanya ng roll ang mga client, magkakaiba ang makikita nilang numero. Kapag ang nag-spawn lamang ang nagro-roll at nagbo-broadcast ng resulta, iisa ang numerong nakikita ng lahat. Pinipigilan ng pagsusuri sa nagpadala ang ibang manlalaro na magpadala ng pekeng resulta.
 
-## Pag-sync kapag nahuling mag-load ang prop
+## Muling pag-sync para sa mga manlalarong sumali kalaunan [#late-viewer-re-sync]
 
-Kapag may pumasok sa instance pagkatapos ng roll, saka pa lang maglo-load ang kopya niya ng prop. Naipadala na ang resulta bago pa nagkaroon ng VM ang kopyang iyon. Sa `Start`, nagpapadala ang client na hindi nag-spawn ng `MSG_REQUEST` sa network ID ng nag-spawn. Sumasagot ang nag-spawn ng `MSG_RESULT` para lang sa nagpadala ng request. Mismong VM ng humiling ang nagpapadala ng request, kaya handa na itong tumanggap ng sagot pagdating ng request sa nag-spawn.
+Kapag may sumali sa instance pagkatapos ng roll, mas huling naglo-load ang kopya ng prop sa client nito kaysa sa client ng nag-spawn. Na-broadcast na ang resulta bago pa umandar ang VM ng bagong kopya, kaya ang client na nangangailangan ng resulta ang humihingi nito kapag handa nang tumanggap ang VM. Sa `Start`, nagpapadala ang client na hindi nag-spawn ng `MSG_REQUEST` sa network ID ng nag-spawn ng prop. Sumasagot ang nag-spawn ng `MSG_RESULT` sa nagpadala lamang. Dahil sa VM ng humihiling nagmumula ang mensahe, darating lamang ito sa nag-spawn kapag handa nang tumanggap ng sagot ang VM na iyon.
 
-## Mga tip at karaniwang pagkakamali
+## Mga tip at karaniwang pagkakamali [#tips-and-common-mistakes]
 
-Gamitin ang `WasmUtils.GetOwnerContext()` para malaman kung ang client na ito ang nag-spawn. Sa bawat natanggap na `MSG_RESULT`, tiyaking tugma ang nagpadala sa `Prop.GetCurrentProp().GetSpawner()`. Kapag nilaktawan mo ang check sa kahit anong mensaheng nagbabago ng state, mababago ito ng ibang manlalaro. I-validate rin ang payload. Binabalewala ng handler ang mga numerong wala sa `1..sides`. Angkop ang send type na `Reliable` sa mga event na paisa-isa, gaya ng mga roll. Dahil mismong user ang nagti-trigger ng roll, magpadala lang sa mismong roll at iwasang magpadala sa bawat `Update`. Kapag sumasagot ka sa request, gamitin ang `new short[] { sender.GetNetworkId() }` para sa humiling lang mapunta ang sagot.
+Gamitin ang `WasmUtils.GetOwnerContext()` upang matukoy kung ang lokal na manlalaro ang nag-spawn. Sa bawat natatanggap na `MSG_RESULT`, tiyaking ang manlalarong ibinabalik ng `Prop.GetCurrentProp().GetSpawner()` ang nagpadala. Kapag may mensaheng nakapagbabago ng state nang hindi sinusuri ang nagpadala, maaari itong gamitin ng ibang manlalaro upang baguhin ang state ng prop. Suriin din ang payload dahil itinatapon ng handler ang resultang wala sa `1..sides`. Angkop ang send type na `Reliable` para sa mga event na paisa-isang nangyayari, gaya ng roll. Dahil manlalaro ang nagpapasimula ng roll, magpadala ng isang mensahe sa bawat roll. Iwasang magpadala sa bawat `Update`. Sa pagsagot sa kahilingan, gamitin ang `new short[] { sender.GetNetworkId() }` upang sa humiling lamang ipadala ang tugon.
 
-Kailangan ng `prop.Destroy()` ang context ng may-ari na `Self`. Sa VM ng nag-spawn lang puwedeng tawagin ito. Magti-throw ito ng exception sa client ng ibang nakakakita sa prop.
+Kailangan ng `prop.Destroy()` ang context ng may-ari na `Self`, kaya VM lamang ng nag-spawn ang maaaring tumawag dito. Naglalabas ito ng exception sa client ng ibang manlalarong nakakakita sa prop.
 
-Tingnan ang mga hangganan ng `Random.Range`. Sa int na overload, kasama ang `min` at hindi kasama ang `max`. Kaya 1 hanggang 6 ang ibinabalik ng `Random.Range(1, 7)`, at `sides + 1` ang gamit sa halimbawa.
+Suriin ang mga hangganan ng `Random.Range`. Kasama ang `min` at hindi kasama ang `max` sa overload para sa integer, kaya mula 1 hanggang 6 ang ibinabalik ng `Random.Range(1, 7)`. Ito ang dahilan kung bakit `sides + 1` ang ginagamit sa halimbawa.
 
-## Validator
+## Validator ng Script [#validator]
 
-I-paste ang `DiceRoller.cs` sa [validator](../../validator.mdx) at piliin ang context na **Prop**. Pumapasa rin ang script sa **World** dahil wala itong ginagamit na para lang sa world.
+I-paste ang `DiceRoller.cs` sa [Validator ng Script](../../validator.mdx) at piliin ang context na **Prop**. Pumapasa rin ang script sa **World** dahil wala itong ginagamit na binding na para lamang sa world.
 
-## Mga puwedeng idagdag
+## Mga posibleng dagdag [#extending-it]
 
-| Puwedeng idagdag | Paano |
+| Dagdag | Paraan |
 | --- | --- |
-| Roller para sa maraming dice | Mag-roll ng N na dice at ipadala ang mga resulta bilang `byte[]`. Idinadagdag na ng `BufferWriter.Write(byte[])` ang haba. |
-| Dice na may physics | Gumamit ng pisikal na dice para sa roll at basahin ang numero sa ibabaw kapag tumigil na ito. |
-| Animation ng pag-ikot | Pagpalit-palitin ang numero sa label sa loob ng 200 ms bago ipakita ang resulta. |
-| History ng mga roll | Itago ang huling 10 resulta sa ring buffer at ipakita ang mga ito sa pangalawang label. |
+| Pag-roll ng maraming dado | Mag-roll ng N na dado at ipadala ang mga resulta bilang `byte[]`. Awtomatikong idinadagdag ng `BufferWriter.Write(byte[])` ang haba ng array. |
+| Dadong gumagamit ng physics | Gumamit ng pisikal na dado sa halip na mag-roll sa isang click, at basahin ang numero sa ibabaw kapag tumigil na ang dado. |
+| Animation ng pag-ikot | Pagpalit-palitin ang numerong nasa label sa loob ng 200 ms bago ipakita ang resulta. |
+| Tala ng mga roll | Itago sa ring buffer ang huling 10 resulta at ipakita ang mga ito sa ikalawang label. |
 
-## Buong source code
+## Buong source code [#full-source]
 
 ```csharp
 using System;
@@ -186,6 +186,6 @@ public partial class DiceRoller : WasmBehaviour
 }
 ```
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Nasa [Context ng Prop](/wasm/examples/prop/) ang kabuuang listahan ng mga kayang gawin ng script at nasa [Mga Event](../../events.md#prop-events) ang mga signature ng prop event. Nasa [Networking](../../networking.md) ang detalye ng `SendType` at kung paano tukuyin ang tatanggap.
+Nasa [Mga halimbawa sa context ng prop](/wasm/examples/prop/) ang pangkalahatang saklaw ng prop script, at nasa [Mga Event](../../events.md#prop-events) ang mga signature ng mga event ng prop. Inilalarawan sa [Networking](../../networking.md) ang `SendType` at kung paano tukuyin ang mga tatanggap.

@@ -1,30 +1,30 @@
 ---
 title: UnityEngine-grænsefladen
-description: Hvordan spillet genererer og navngiver bindinger til Unity og TMPro, hvilke bindinger der kun er til verdensscripts, og hvordan adgangskontrol og ekstra kontroller begrænser dem.
+description: Automatisk generering og navngivning af bindinger til Unity og TMPro, bindinger forbeholdt verdensscripts samt adgangskontrol og ekstra kontroller.
 tags: [wasm, api, unity]
 sourceHash: "a862361b513a"
 ---
 
-Når dit script bruger en Unity-type, går kaldet gennem en genereret bindingsklasse. Hver bundet type har én `<Type>Links`-klasse med metoderne `BindWorld` og `BindProp`, som registrerer bindingerne i hver sin linker. Verdensscripts har adgang til ca. 6.970 Unity-funktioner, mens avatar- og prop-scripts har ca. 6.640. Kun verdener kan oprette objekter, ændre global tilstand, køre GPU-beregninger og rendere direkte. Alle kald kontrolleres for adgangsområde. Kald, der kræver ekstra sikkerhedskontrol, går også gennem kontrolklasser, som begrænser eller afviser værdier.
+Når et script bruger en Unity-type, går kaldet gennem en genereret bindingsklasse. For hver bundet type findes der én `<Type>Links`-klasse med metoderne `BindWorld` og `BindProp`, som registrerer bindingerne i hver sin linker. Verdensscripts har adgang til ca. 6.970 Unity-funktioner, mens avatarscripts og propscripts har adgang til ca. 6.640. Forskellen skyldes, at oprettelse af objekter, ændring af global tilstand, GPU-beregninger og direkte rendering er forbeholdt verdener. Ved hvert kald kontrollerer spillet adgangsområdet, og kald, som kræver ekstra kontrol, går gennem kontrolklasser, der begrænser eller afviser værdierne.
 
-[Bindingskatalog](bindings-surface.mdx) viser alle bundne typer. Her kan du se, hvordan bindingerne virker.
+[Bindingskataloget](bindings-surface.mdx) viser alle bundne typer, mens denne side beskriver, hvordan bindingerne fungerer.
 
-## Hvor bindingsklasserne ligger
+## Bindingsklasser i CCK og spillet [#where-the-binders-live]
 
-| Hvor | Navnerum (alle i `Assembly-CSharp.dll`) | Indhold |
+| Placering | Navnerum (alle i `Assembly-CSharp.dll`) | Indhold |
 | --- | --- | --- |
-| CCK og spillet | `WasmScripting.Bindings.<Namespace>` (f.eks. `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Én genereret bindingsklasse pr. type |
-| CCK og spillet | `WasmScripting.Bindings.Manual` | Håndskrevne klasser `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
+| CCK og spillet | `WasmScripting.Bindings.<Namespace>` (f.eks. `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | Én genereret bindingsklasse for hver type |
+| CCK og spillet | `WasmScripting.Bindings.Manual` | De håndskrevne bindingsklasser `DebugLinks`, `ObjectLinks`, `GameObjectLinks` og `GraphicsBufferLinks` |
 | CCK og spillet | `WasmScripting` | Kontrolklasser |
-| Kun spillet, public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Importer til kompatibilitet med Unity 2022, som public-scripting-buildet udelader |
+| Kun spillet, public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Kompatibilitetsimporter til Unity 2022, som public-scripting-buildet ikke registrerer |
 
-`WasmScripting.Bindings.RegisterBindings` kalder hver bindingsklasse, og kildekodens indledning angiver, at koden er genereret automatisk. CCK har sin egen kopi til at køre scripts i editorens testtilstand. Spilklienten bruger spillets kopi.
+`WasmScripting.Bindings.RegisterBindings` kalder hver bindingsklasse, og øverst i kildekoden står der, at den er genereret automatisk. CCK har sin egen kopi, så scripts kan køre i editorens testtilstand, mens spilklienten bruger spillets kopi.
 
-## Importmoduler og navne
+## Importmoduler og funktionsnavne [#import-modules-and-names]
 
-Unity-bindingerne ligger i WASM-importmoduler med navn efter .NET-navnerummet.
+Hvert WASM-importmodul til Unity-bindinger har navn efter det tilsvarende .NET-navnerum.
 
-| Importmodul | Funktioner (linker til verdener) |
+| Importmodul | Funktioner i verdenslinkeren |
 | --- | --- |
 | `UnityEngine` | ca. 5.110 |
 | `TMPro` | 620 |
@@ -36,22 +36,22 @@ Unity-bindingerne ligger i WASM-importmoduler med navn efter .NET-navnerummet.
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-Tallene dækker de genererede funktioner i spilbuildet. De håndskrevne bindingsklasser tilføjer et par stykker mere (`Debug_fn_Log_1`, `Object_fn_Instantiate_1` osv.).
+Tallene gælder de funktioner, der genereres i klientbuildet. De håndskrevne bindingsklasser tilføjer enkelte funktioner som `Debug_fn_Log_1` og `Object_fn_Instantiate_1`.
 
-Funktionsnavnene følger mønstret `<Type>_<kind>_<Member>_<overload>`.
+Funktionerne navngives efter mønstret `<Type>_<kind>_<Member>_<overload>`.
 
-| Art | Eksempel | Betydning |
+| Kategori | Eksempel | Betydning |
 | --- | --- | --- |
-| `get` | `Transform_get_position_1` | Læsemetode for en egenskab |
-| `set` | `Transform_set_position_1` | Skrivemetode for en egenskab |
-| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Metode, hvor det sidste tal angiver overbelastningen |
+| `get` | `Transform_get_position_1` | Læsemetode til en egenskab |
+| `set` | `Transform_set_position_1` | Skrivemetode til en egenskab |
+| `fn` | `Transform_fn_Find_1`, `RenderTexture_fn_GetTemporary_3` | Metode med et tal til sidst, der identificerer overbelastningen |
 | `ctor` | `GameObject_ctor_1`, `Material_ctor_2` | Konstruktør |
 
-Indlejrede typer bruger en understregning i typedelen (`ParticleSystem_MainModule_get_duration_1`). Du bruger det almindelige Unity-API, fordi gæstens kørselsmiljø, som CCK henter (modul 0.0.86), pakker importerne ind for dig.
+For indlejrede typer adskilles navnene i typedelen med en understregning (`ParticleSystem_MainModule_get_duration_1`). Du behøver aldrig skrive importnavnene selv, for gæstens kørselsmiljø, som CCK henter (modul 0.0.86), gør funktionerne tilgængelige gennem det almindelige Unity-API.
 
-## De to linkere
+## Verdenslinkeren og proplinkeren [#two-linkers]
 
-`BindingManager` opretter linkerne én gang pr. session.
+`BindingManager` opretter de to linkere én gang pr. session.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -65,24 +65,24 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` kalder kun `RegisterBindings.RegisterProp` og de fælles håndskrevne bindingsklasser. Verdensindhold linkes med `WasmManager.WorldLinker`, og både avatarer og props linkes med `WasmManager.PropLinker` (`WasmScriptingBridge`). Avatarscripts har dermed adgang til de samme importer som prop-scripts.
+`BindProp` kalder kun `RegisterBindings.RegisterProp` og de fælles håndskrevne bindingsklasser. `WasmManager.WorldLinker` bruges til verdener og `WasmManager.PropLinker` til både avatarer og props (`WasmScriptingBridge`). Da avatarer og props deler linker, ser deres scripts præcis de samme importer.
 
-En manglende funktion i linkeren giver ingen fejl ved indlæsning. Før modulet instansieres, udfylder `WasmVM` hver manglende import med en stub, der nulstiller resultatet. Et prop-script, der kalder en funktion kun til verdener, får derfor `0`, `false`, en nulstillet struct eller en tom streng uden en undtagelse. Hvis kaldet skal returnere et objekt, får det referencen `0`. Kun `-1` betyder null, så modulet pakker referencen ind som et objekt. Det indpakkede objekt svarer ikke til det, du bad om. Hvis fælles kode kan køre i en prop, så tjek indholdstypen, før du bruger resultatet af et kald, der kun virker i verdener.
+En funktion uden binding forhindrer ikke modulet i at blive indlæst, fordi `WasmVM` inden instansieringen indsætter en stub, der nulstiller resultatet, for hver manglende import. Når et propscript kalder en funktion, som er forbeholdt verdener, får det derfor `0`, `false`, en nulstillet struct eller en tom streng, uden at der udløses en undtagelse. Skal kaldet returnere et objekt, er resultatet referencen `0`. Da kun `-1` betyder null, laver modulet en wrapper, der ikke er null, selv om referencen ikke peger på det ønskede objekt. Kontrollér indholdstypen, hvis den samme kode kan køre på en prop, og koden afhænger af et kald, der kun virker i verdener.
 
-## Typer kun til verdener
+## Typer forbeholdt verdener [#world-only-types]
 
-Syv bindingsklasser har en tom `BindProp`. Det gælder `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` og `AvatarBuilder`. De håndskrevne bindinger til `GraphicsBuffer.SetData` og `GetData` er også kun til verdener. Tidligere builds gjorde to medlemmer tilgængelige for props via bindingsklassen til kompatibilitet med Unity 2022. Det var overbelastningen af `Graphics.DrawMeshInstanced` med tolv argumenter (den, der ender med `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) og `RenderParams.lightProbeProxyVolume`. Det aktuelle spilbuild registrerer ikke længere den bindingsklasse. Begge medlemmer mangler derfor en binding til props, og alle `Graphics`-kald i props ender i stubs.
+Metoden `BindProp` er tom i syv bindingsklasser, nemlig `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` og `AvatarBuilder`. Det er også kun verdensscripts, der har adgang til de håndskrevne bindinger til `GraphicsBuffer.SetData` og `GetData`. I tidligere builds gav kompatibilitetsbindingerne til Unity 2022 props adgang til overbelastningen af `Graphics.DrawMeshInstanced` med tolv argumenter (den, der ender med `Camera`, `LightProbeUsage` og `LightProbeProxyVolume`) samt `RenderParams.lightProbeProxyVolume`. Det aktuelle klientbuild registrerer ikke længere kompatibilitetsbindingerne, så begge medlemmer mangler nu en binding til props, og alle `Graphics`-kald fra propscripts ender i stubbe.
 
-## Medlemmer kun til verdener
+## Medlemmer forbeholdt verdener [#world-only-members]
 
-Også i de fælles bindingsklasser udelader linkeren til props nogle medlemmer. Det gælder oprettelse af objekter, global tilstand og direkte rendering.
+Proplinkeren udelader også nogle medlemmer af de fælles bindingsklasser, nemlig dem, der vedrører oprettelse af objekter, global tilstand eller direkte rendering.
 
 | Gruppe | Medlemmer |
 | --- | --- |
-| Oprettelse af objekter | `Object.Instantiate` (alle fire overbelastninger) og `GameObject.AddComponent` (håndskrevne bindinger, `BindWorldOnly`) |
-| Oprettelse af objekter | Konstruktørerne til `GameObject`, `Material`, `Mesh`, `Texture2D` (alle overbelastninger), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. Tidligere havde props adgang til `new PhysicMaterial(...)` via kompatibilitetsbindingen. I det aktuelle spilbuild er den konstruktør slet ikke bundet. |
-| Oprettelse af objekter | Fabriksmetoderne `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
-| Global tilstand | Alle skrivemetoder i `RenderSettings` (tåge, omgivelseslys, skybox, sol, refleksioner) |
+| Oprettelse af objekter | `Object.Instantiate` (alle fire overbelastninger) og `GameObject.AddComponent` med håndskrevne bindinger (`BindWorldOnly`) |
+| Oprettelse af objekter | Konstruktører for `GameObject`, `Material`, `Mesh`, `Texture2D` (alle overbelastninger), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer` og `RenderParams`. Tidligere havde props adgang til `new PhysicMaterial(...)` via kompatibilitetsbindingerne, men i det aktuelle klientbuild findes der ingen binding til konstruktøren. |
+| Oprettelse af objekter | Fabriksmetoderne `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` og `ReleaseTemporary`, `Texture2D.PackTextures` samt `Collider2D.CreateMesh` |
+| Global tilstand | Alle skrivemetoder for `RenderSettings` (tåge, omgivelseslys, skybox, sol og refleksioner) |
 | Global tilstand | `Shader.SetGlobal*` |
 | Global tilstand | `Physics.gravity`, `Physics2D.gravity`, `Physics2D.SetLayerCollisionMask` |
 | Global tilstand | `Time.timeScale`, `Random.InitState` |
@@ -90,15 +90,15 @@ Også i de fælles bindingsklasser udelader linkeren til props nogle medlemmer. 
 | Global tilstand | `NavMesh.AddNavMeshData`, `AddLink`, `RemoveNavMeshData`, `RemoveLink`, `RemoveAllNavMeshData`, `CreateSettings`, `RemoveSettings`, `SetAreaCost`, `CalculateTriangulation`, `avoidancePredictionTime` |
 | Global tilstand | `NavMeshSurface.BuildNavMesh`, `UpdateNavMesh`, `AddData`, `RemoveData` |
 | Global tilstand | `Canvas.ForceUpdateCanvases`, `ParticleSystem.SetMaximumPreMappedBufferCounts` |
-| Direkte rendering | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` og metoderne i gruppen `AddCommandBuffer` / `RemoveCommandBuffer` |
+| Direkte rendering | `Camera.Render`, `RenderWithShader`, `RenderToCubemap`, `RenderDontRestore`, `SetTargetBuffers`, `SetupCurrent`, `CopyFrom` samt varianterne af `AddCommandBuffer` og `RemoveCommandBuffer` |
 | Direkte rendering | `ReflectionProbe.RenderProbe`, `BlendCubemap`, `UpdateCachedState` |
 | Direkte rendering | `Texture2D.ReadPixels` |
 
-Alle indholdstyper kan stadig læse disse egenskaber, f.eks. `RenderSettings.fogColor` eller `Time.timeScale`. Kun verdener kan ændre dem.
+Scripts kan stadig læse egenskaber som `RenderSettings.fogColor` eller `Time.timeScale` på alle indholdstyper, mens skriveadgangen er forbeholdt verdener.
 
-## Adgangskontrol
+## Adgangskontrol [#access-checks]
 
-Hver genereret funktion slår sine referencer op og kalder `CheckAccess`, før den bruger Unity.
+Inden en genereret funktion kalder Unity, slår den sine referencer op og kalder `CheckAccess` som vist her.
 
 ```csharp
 WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
@@ -107,51 +107,51 @@ WasmBindingUtils.CheckAccess(current, CVRScriptOwnerContext.Any,
 val.position = position;
 ```
 
-Linkeren har allerede afgjort, hvad scriptet kan kalde, så kontrollen behøver ikke længere indholdstypen som argument. Den tjekker disse to værdier.
+Selve kontrollen behøver ikke længere indholdstypen som argument, fordi linkeren allerede har fastlagt, hvad scriptet kan kalde. Kontrollen tager højde for både referencernes adgangsområde og scriptets ejer.
 
 | Kontrol | Værdier |
 | --- | --- |
-| Adgangsområdet for hver reference i kaldet | `Self` (i dit eget indhold), `ExternalContent` (alt andet i scenen, herunder CVR-objekter) eller `None` (prefab-assets, som aldrig er tilgængelige) |
-| Ejeren af det kørende script | `Self` eller `Other` for props, `Any` for verdener |
+| Adgangsområde for hver reference, kaldet bruger | `Self` (i scriptets eget indhold), `ExternalContent` (alt andet i scenen, også CVR-objekter) eller `None` (prefabassets, som aldrig er tilgængelige) |
+| Ejer af det script, der kører | `Self` eller `Other` for props og `Any` for verdener |
 
-De genererede bindingsklasser bruger disse masker.
+Masken i en genereret bindingsklasse afhænger af, hvilken slags medlem der er tale om.
 
 | Medlemstype | Maske for adgangsområde | Virkning |
 | --- | --- | --- |
-| Læsemetoder og metoder, der kun læser | `Self` eller `ExternalContent` | Du kan læse alt i scenen, også spillere og spillets egne objekter. Prefab-assets er undtaget. |
-| Skrivemetoder og metoder, der ændrer tilstand | `Self` | Du kan kun ændre objekter i dit eget indhold. Kontrollen gælder også objekter, du sender med som argumenter. |
-| Statiske medlemmer | `Self` eller `Self` / `ExternalContent` | Målets adgangsområde sendes som `Any`, så kontrollen af adgangsområdet altid går igennem. Kun ejerkontrollen gælder. |
+| Læsemetoder og metoder uden skriveadgang | `Self` eller `ExternalContent` | Scriptet kan læse data fra alt i scenen, inklusive spillere og spillets egne objekter, mens prefabassets er undtaget. |
+| Skrivemetoder og metoder, der ændrer tilstand | `Self` | Scriptet kan kun ændre objekter i sit eget indhold, og kontrollen omfatter også objekter, der sendes med som argumenter. |
+| Statiske medlemmer | `Self` eller `Self` / `ExternalContent` | Kontrollen af adgangsområdet lykkes altid, fordi bindingen angiver målets adgangsområde som `Any`. Derfor er det kun ejerkontrollen, der har betydning. |
 
-Alle genererede bindingsklasser bruger `Any` som ejermaske. I dette spilbuild genkender `CVRScriptContext` kun `CVRSpawnable` (prop) og `CVRWorld` (verden). En avatars rodobjekt får derfor ejerkonteksten `None`, som afvises selv med ejermasken `Any`. Alle Unity-kald fra avatarscripts afvises derfor, hvis de kører `CheckAccess`. Se [Tilladelser](../permissions.md).
+Alle genererede bindingsklasser bruger `Any` som ejermaske, men `CVRScriptContext` genkender i det aktuelle klientbuild kun `CVRSpawnable` (prop) og `CVRWorld` (verden). Avatarens rodobjekt får derfor ejerkonteksten `None`, som selv ejermasken `Any` afviser. Det betyder, at alle Unity-kald fra avatarscripts, der går gennem `CheckAccess`, bliver afvist. Se [Tilladelser](../permissions.md).
 
-En afvist adgangskontrol udløser `WasmAccessDeniedException` i gæsten med en besked som `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Alle bindinger kaster også `InvalidOperationException`, hvis de kaldes uden for hovedtråden.
+Afvises et kald ved adgangskontrollen, udløses `WasmAccessDeniedException` i gæsten med en fejlmeddelelse som `Transform_set_position_1 requires Self scope, the target object is ExternalContent.` Alle bindinger kaster desuden `InvalidOperationException`, hvis de kaldes fra en anden tråd end hovedtråden.
 
-### Objekter fra raycasts og overlapforespørgsler
+### Objekter fra raycasts og overlaptest [#objects-returned-by-raycasts-and-overlaps]
 
-`Physics.Raycast`, `OverlapSphere` og de øvrige forespørgsler kan returnere collidere fra spillere, avatarer, andre props og selve spillet. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` giver hvert eksisterende objekt i scenen adgangsområdet `Self` (i dit eget indhold) eller `ExternalContent` (alt andet, herunder objekter mærket med `ABI_INTERNAL_OBJECT`). I det aktuelle spilbuild går kontrollen derfor igennem, når du læser colliderens `transform`, `gameObject`, `parent` eller `position`. Spillets enumtype definerer også `GameInternal`, men det tildeles aldrig.
+`Physics.Raycast`, `OverlapSphere` og de øvrige fysikforespørgsler kan returnere collidere, der tilhører spillere, avatarer, andre props eller selve spillet. `WasmScripting.WasmAccessManager.GetWrappedObjectScope` tildeler alle eksisterende objekter i scenen enten `Self` (objekter i scriptets eget indhold) eller `ExternalContent` (alle øvrige objekter, også dem, der er mærket med `ABI_INTERNAL_OBJECT`). I det aktuelle klientbuild godkender adgangskontrollen derfor læsning af colliderens `transform`, `gameObject`, `parent` eller `position`. Spillets enumtype indeholder også `GameInternal`, som aldrig tildeles.
 
-Et kald kaster en undtagelse i tre tilfælde. Det sker, hvis referencen har adgangsområdet `None` (et prefab-asset), hvis objektet er blevet destrueret, siden du fik referencen (`WasmInvalidHandleException`, forældet reference), eller hvis du kalder en skrivemetode på objektet (kræver `Self`). Du kan gardere dig mod alle tre tilfælde ved at tjekke `WasmUtils.GetScopeContext(obj)`, før du følger hierarkiet fra et objekt, du har ramt. Se [Guide til scripting på props](../prop-scripting.md#raycasting-from-a-prop).
+Et kald udløser en undtagelse, hvis referencen har adgangsområdet `None` (et prefabasset), hvis objektet er destrueret, siden referencen blev oprettet (`WasmInvalidHandleException` på grund af en forældet reference), eller hvis scriptet kalder en skrivemetode på objektet (kræver `Self`). Et opslag med `WasmUtils.GetScopeContext(obj)` er en enkel måde at gardere sig mod alle tre tilfælde, inden scriptet følger hierarkiet fra det ramte objekt. Se [vejledningen til udvikling af propscripts](../prop-scripting.md#raycasting-from-a-prop).
 
-## Ekstra kontroller
+## Ekstra kontroller [#guards]
 
-Nogle bindinger går gennem en kontrolklasse, før de når Unity. Klasserne er `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` og `WasmScripting.WasmInputGate`. CCK har tilsvarende kopier i sit eget `WasmScripting`-navnerum (Assembly-CSharp.dll).
+Nogle bindinger bruger en kontrolklasse som mellemled til Unity. Det drejer sig om `WasmScripting.WasmEngineGuards`, `WasmScripting.WasmGlobalStateGuards`, `WasmScripting.WasmShaderGuards`, `WasmScripting.WasmTextureGuards` og `WasmScripting.WasmInputGate`. CCK leverer tilsvarende klasser i sit eget navnerum `WasmScripting` (Assembly-CSharp.dll).
 
-| Kontrolklasse | Hvad den håndhæver |
+| Kontrolklasse | Regler |
 | --- | --- |
-| `WasmTextureGuards` | Teksturkonstruktører og `RenderTexture.GetTemporary` afviser dimensioner over 16.384 og teksturer over 1 GiB. Forsøg på at oprette en tekstur uden initialisering (`createUninitialized: true`) kaster en undtagelse. Når verdenen fjernes fra hukommelsen, frigives midlertidige teksturer, som scriptet endnu ikke har frigivet. |
-| `WasmShaderGuards` | `Shader.SetGlobal*` accepterer kun et id fra `Shader.PropertyToID` for et navn, der begynder med `_CCK`, `_AudioTexture` eller `_Udon`. De globale værdier, scriptet har ændret, nulstilles, når verdenen fjernes fra hukommelsen. |
-| `WasmGlobalStateGuards` | Tyngdekraftens størrelse skal være endelig og må højst være 1.000. Skyggeafstanden begrænses til intervallet fra 0 til 10.000, og kaskadegrænserne til intervallet fra 0 til 1. Indekser for lag og områder skal ligge fra 0 til 31. Klassen holder styr på de NavMesh-data, forbindelser og agentindstillinger, som scripts tilføjer. `RemoveSettings` fjerner kun indstillinger, som denne verden har oprettet. |
-| `WasmEngineGuards` | Ved skrivning til `Light.cullingMask` fjernes lag 13 til 15 (masken `57344`). `AudioClip.Create` kræver 1 til 8 kanaler, 1.000 til 192.000 Hz og højst 48.000.000 samples i alt. `AudioSource.PlayClipAtPoint` og `GameObject.AddComponent<AudioSource>` sender lyden til verdens mixergruppe. `Destroy` fjerner også objektet fra indholdets oprydningsliste. |
-| `WasmInputGate` | Læsninger fra `Input` returnerer `0`, `false` eller en tom streng, mens CVR blokerer input, f.eks. når en menu har fokus. |
+| `WasmTextureGuards` | Teksturkonstruktører og `RenderTexture.GetTemporary` afviser teksturer, hvis en dimension overstiger 16.384, eller hvis teksturen fylder mere end 1 GiB. Forsøg på at oprette en tekstur uden initialisering (`createUninitialized: true`) udløser en undtagelse. Midlertidige teksturer, som scriptet endnu ikke har frigivet, frigives, når klienten fjerner verdenen fra hukommelsen. |
+| `WasmShaderGuards` | `Shader.SetGlobal*` accepterer kun id'er, som `Shader.PropertyToID` har givet til navne, der begynder med `_CCK`, `_AudioTexture` eller `_Udon`. Når klienten fjerner verdenen fra hukommelsen, nulstilles de globale værdier, som scriptet har skrevet. |
+| `WasmGlobalStateGuards` | Tyngdekraftens størrelse skal være endelig og må højst være 1.000. Klassen holder skyggeafstanden inden for intervallet fra 0 til 10.000 og kaskadegrænserne inden for intervallet fra 0 til 1. Indekser for lag og områder skal ligge fra 0 til 31. Klassen registrerer de NavMesh-data, forbindelser og agentindstillinger, som scripts tilføjer, så `RemoveSettings` kun fjerner indstillinger, der blev oprettet i den aktuelle verden. |
+| `WasmEngineGuards` | Ved skrivning til `Light.cullingMask` udelader klassen lag 13 til 15 (masken `57344`). `AudioClip.Create` kræver 1 til 8 kanaler, en samplefrekvens på 1.000 til 192.000 Hz og højst 48.000.000 samples i alt. `AudioSource.PlayClipAtPoint` og `GameObject.AddComponent<AudioSource>` sender lyden til verdenens lydmixergruppe, og `Destroy` fjerner også objektet fra indholdets oprydningsliste. |
+| `WasmInputGate` | Så længe CVR blokerer input, f.eks. mens en menu har fokus, returnerer læsning fra `Input` værdien `0`, `false` eller en tom streng. |
 
-Når verdenen fjernes fra hukommelsen, gendanner `WasmGlobalStateGuards.RestoreAll` den globale tilstand. Den sætter tidsskalaen til 1 (`Time.timeScale = 1`) og tyngdekraften tilbage til `(0, -9.81, 0)`, gendanner alle kollisionsmasker for 2D-lag, skyggeafstanden og kaskaderne og rydder op i shadere, teksturer og NavMesh som beskrevet ovenfor.
+Når klienten fjerner verdenen fra hukommelsen, gendanner `WasmGlobalStateGuards.RestoreAll` den globale tilstand ved at sætte tidsskalaen tilbage til 1 (`Time.timeScale = 1`) og tyngdekraften til `(0, -9.81, 0)`. Metoden gendanner også alle kollisionsmasker for 2D-lag, skyggeafstanden og kaskaderne og rydder op i shadere, teksturer og NavMesh som beskrevet ovenfor.
 
-## Importer til kompatibilitet
+## Kompatibilitetsimporter til Unity 2022 [#compatibility-imports]
 
-Tidligere spilbuilds kaldte `Legacy2022Links.Register` til sidst i både `RegisterWorld` og `RegisterProp`, og linkerne lod nye definitioner få forrang for de eksisterende. Registreringen tilføjede ca. 130 importnavne fra den gamle Unity 2022-bindingsklasse, så moduler bygget mod den tidligere API-grænseflade stadig kunne linkes. Det omfattede navnene på formen `PhysicMaterial_*` (Unity 6 kalder typen `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, ældre medlemmer af `Physics2D` og `Rigidbody2D` samt flere medlemmer af `TMP_Text`. Bindingsklassen fandtes kun i spillet og fulgte aldrig med CCK.
+I tidligere klientbuilds kørte `Legacy2022Links.Register` til sidst i både `RegisterWorld` og `RegisterProp`, og linkerne tillod, at de nye definitioner fik forrang for de eksisterende. Registreringen tilføjede ca. 130 importnavne fra de ældre Unity 2022-bindinger, så moduler bygget mod det tidligere API stadig kunne linkes. Det gjaldt navne på formen `PhysicMaterial_*` (i Unity 6 hedder typen `PhysicsMaterial`), `OffMeshLink_*` og `NavMeshLinkInstance_*` samt ældre medlemmer af `Physics2D` og `Rigidbody2D` og flere medlemmer af `TMP_Text`. Bindingsklassen har kun været en del af spillet.
 
-Det public-scripting-build, som denne guide dækker, registrerer ikke længere bindingsklassen. Den registreres stadig på public-nightly. CCK's WASM-modul importerer stadig de navne, så spillet udfylder dem med tomme stubs. Dit script kan kompileres og indlæses, men kaldet gør ingenting og returnerer en standardværdi. Se [API'er uden bindinger](not-exposed.md#unity-2022-names-the-game-no-longer-binds) for navnene og deres erstatninger.
+Det public-scripting-build, som denne wiki følger, registrerer ikke længere kompatibilitetsbindingerne, mens public-nightly stadig gør det. CCK's WASM-modul importerer stadig de gamle navne, så spillet indsætter tomme stubbe for dem. Et script, der bruger et af navnene, kan derfor kompileres og indlæses, men selve kaldet har ingen virkning og returnerer en standardværdi. Under [API'er uden bindinger](not-exposed.md#unity-2022-names-the-game-no-longer-binds) står navnene og deres erstatninger.
 
-## Se også
+## Relaterede sider [#related]
 
-[Bindingskatalog](bindings-surface.mdx) viser alle bundne typer og markerer dem, der kun findes til verdener. [API'er uden bindinger](not-exposed.md) gennemgår dem, der mangler. [Tilladelser](../permissions.md) gennemgår alle regler for adgangsområder og ejere, og [CVR-værtsfunktioner](cvr-bindings.md) dokumenterer importmodulet `CVR`.
+[Bindingskataloget](bindings-surface.mdx) viser alle bundne typer og markerer dem, der er forbeholdt verdener, mens [API'er uden bindinger](not-exposed.md) beskriver de dele af API'et, der mangler bindinger. De fulde regler for adgangsområder og ejere står under [Tilladelser](../permissions.md), og [CVR-værtsfunktioner](cvr-bindings.md) dokumenterer importmodulet `CVR`.

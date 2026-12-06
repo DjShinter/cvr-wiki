@@ -1,49 +1,49 @@
 ---
-title: Voorbeelden
-description: Zes WASM-voorbeelden die op elkaar voortbouwen, van logregels tot gesynchroniseerde toestand, met voorbeelden voor avatars, props en werelden en ports van UdonSharp-pakketten.
+title: WASM-voorbeelden
+description: Zes opeenvolgende WASM-voorbeelden, van logberichten tot een gedeelde toestand via het netwerk, aangevuld met voorbeelden voor avatars, props en werelden en met UdonSharp-ports.
 tags: [wasm, examples]
 sourceHash: "dd08f47778bc"
 ---
 
-Deze zes zelfstandige scripts laten zien wat je met CVR WASM kunt bouwen, van een script dat logregels schrijft tot een teller die zijn toestand via het netwerk deelt. Er zijn ook voorbeelden voor avatars, props en werelden, en [UdonSharp-ports](/wasm/examples/ports/) voor makers die uit VRChat komen. Alle voorbeelden zijn bedoeld voor CCK 4.0.3-Preview.2-WASM.
+De zes zelfstandige scripts op deze pagina laten gangbare toepassingen van CVR WASM zien, van een eenvoudig script dat logberichten schrijft tot een teller met netwerksynchronisatie. Daarnaast zijn er voorbeelden voor avatars, props en werelden en [UdonSharp-ports](/wasm/examples/ports/) voor makers die eerder in VRChat werkten. Alle voorbeelden zijn bedoeld voor CCK 4.0.3-Preview.2-WASM.
 
-## Aan de slag
+## Installatie en configuratie [#how-to-use]
 
-1. Voeg in je Unity-project met het pakket `CVR.CCK.Wasm` een `CCKWasmProjectDescriptor` toe aan het hoofdobject van je wereld of prop.
-2. Kopieer het `.cs`-bestand van het voorbeeld naar de map `Assets/` van je project.
-3. Voeg de component toe aan een GameObject in je content of zet het script in de lijst `includedScripts` van de descriptor.
-4. Koppel de geserialiseerde referenties in de Inspector (TMP-tekst, knoppen, transforms en de array met checkpoints).
-5. Bouw via de CCK. De build compileert alle opgenomen scripts tot één module voor de content en koppelt die module tijdens het uitvoeren.
+1. Open het Unity-project met het pakket `CVR.CCK.Wasm` en voeg een `CCKWasmProjectDescriptor` toe aan het hoofdobject van de wereld of prop.
+2. Kopieer het `.cs`-bestand van het voorbeeld naar de map `Assets/` van het project.
+3. Voeg de component toe aan een GameObject in de content of neem het script op in de lijst `includedScripts` van de descriptor.
+4. Wijs in de Inspector de geserialiseerde referenties toe voor de TMP-tekst, de knoppen, de Transforms en de array met checkpoints.
+5. Bouw de content via de CCK, die alle opgenomen scripts voor de content tot één module compileert. De module wordt tijdens het uitvoeren gebonden.
 
-## De voorbeelden
+## Voorbeeldscripts [#the-examples]
 
-Elk voorbeeld bouwt voort op het vorige. Als je voor het eerst WASM-scripts schrijft, doorloop je ze het best in deze volgorde.
+De voorbeelden bouwen op elkaar voort. Doorloop ze in de aangegeven volgorde bij een eerste kennismaking met WASM-scripts.
 
-| Nr. | Voorbeeld | Context | Wat je leert |
+| Nr. | Voorbeeld | Context | Onderwerpen |
 | --- | --- | --- | --- |
 | 01 | [Hallo wereld](/wasm/examples/01-hello-world/) | wereld, prop | `Start`, `Update`, `OnDestroy`, `Debug.Log`, `Time.time`, `[WasmSerialized]` |
-| 02 | [Klikteller](/wasm/examples/02-click-counter/) | wereld | `Button.onClick` omleiden, `[ExternallyVisible]`, `TextMeshProUGUI` |
-| 03 | [Animeren op basis van tijd](/wasm/examples/03-timed-animator/) | wereld, prop | Een transform animeren via `Update`, methoden voor aansturing tijdens het uitvoeren, schrijven binnen de scope `Self` |
-| 04 | [Racesysteem met rondes](/wasm/examples/04-racing-system/) | wereld | Samenwerkende scripts, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, rondes valideren, HUD |
-| 05 | [Kladblok met bestandsopslag](/wasm/examples/05-file-storage-notepad/) | wereld | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField`, blijven werken met beperkte functionaliteit |
-| 06 | [Gesynchroniseerde teller](/wasm/examples/06-networked-counter/) | wereld | `Networking.SendMessage` + `OnReceiveMessage`, `BufferWriter` / `BufferReader`, beheer door de speler met het laagste netwerk-ID, overdracht via `OnPlayerJoined` / `OnPlayerLeft` |
+| 02 | [Klikteller](/wasm/examples/02-click-counter/) | wereld | Omleiding van `Button.onClick`, `[ExternallyVisible]` en `TextMeshProUGUI` |
+| 03 | [Tijdgestuurde animatie](/wasm/examples/03-timed-animator/) | wereld, prop | Animatie van een Transform via `Update`, aansturing tijdens het uitvoeren en schrijfacties binnen de scope `Self` |
+| 04 | [Racesysteem voor meerdere rondes](/wasm/examples/04-racing-system/) | wereld | Samenwerking tussen scripts, `OnPlayerTriggerEnter`, `LocalPlayer.PlayerObject`, validatie van rondes en een HUD |
+| 05 | [Kladblok met bestandsopslag](/wasm/examples/05-file-storage-notepad/) | wereld | `WorldPermissions.Request`, `FileStorage`, `TMP_InputField` en werking met beperkte functionaliteit |
+| 06 | [Gesynchroniseerde teller](/wasm/examples/06-networked-counter/) | wereld | `Networking.SendMessage` en `OnReceiveMessage`, `BufferWriter` en `BufferReader`, de speler met het laagste netwerk-ID als beheerder, en `OnPlayerJoined` en `OnPlayerLeft` voor synchronisatie bij aankomst en overdracht bij vertrek |
 
-## Voorbeelden per context
+## Voorbeelden per context [#context-packs]
 
-Deze kortere scripts zijn ingedeeld naar het contenttype waarop ze draaien. Kies [Avatar](/wasm/examples/avatar/), [Prop](/wasm/examples/prop/) of [Wereld](/wasm/examples/world/).
+De kortere scripts zijn gegroepeerd op het contenttype waarop ze draaien. Ze staan bij [Avatar](/wasm/examples/avatar/), [Prop](/wasm/examples/prop/) en [Wereld](/wasm/examples/world/).
 
-## UdonSharp-ports
+## UdonSharp-ports [#udonsharp-ports]
 
-Als je een project uit VRChat overzet, vind je in het [overzicht van de ports](/wasm/examples/ports/) vijf pakketten uit de community (AAChair, OpenFlight, HnFClimbing, PlayerPicker en UdonChat) en [zes codefragmenten uit de VRChat-documentatie](/wasm/examples/ports/snippets/) die naar CVR WASM zijn overgezet. Bij elk voorbeeld staat wat je kunt overnemen en wat je moet aanpassen.
+Voor projecten die uit VRChat worden overgezet, bevat het [overzicht van de ports](/wasm/examples/ports/) vijf communitypakketten (AAChair, OpenFlight, HnFClimbing, PlayerPicker en UdonChat) en [zes codefragmenten uit de VRChat-documentatie](/wasm/examples/ports/snippets/), allemaal overgezet naar CVR WASM. De toelichting vermeldt wat bij het overzetten behouden bleef en wat moest veranderen.
 
-## Voordat je bouwt
+## Vereisten voor de build [#before-you-build]
 
-Controleer of het pakket `CVR.CCK.Wasm` is geïmporteerd. Bij de eerste build worden de bouwtools gedownload en in `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/` opgeslagen. Daardoor gaan volgende builds sneller.
+Controleer of het pakket `CVR.CCK.Wasm` is geïmporteerd. Bij de eerste build downloadt de CCK de hulpmiddelen voor het bouwen en slaat die op onder `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, zodat volgende builds sneller verlopen.
 
-Werelden en props hebben verschillende bindings. Avatars gebruiken dezelfde bindings als props. Voor werelden komen daar `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` en Unity-typen voor werelden bij (`Graphics`, `ComputeShader`, `Input`, ...). Roept een prop- of avatarmodule iets aan dat alleen voor werelden beschikbaar is, dan neemt een lege stub de aanroep over en geeft die een standaardwaarde terug. Bij avatars komt daar in de huidige build nog bij dat elk lid dat een toegangscontrole uitvoert een uitzondering geeft. Daardoor mislukken de meeste Unity-aanroepen. Zie [Voorbeelden voor avatars](/wasm/examples/avatar/) voor de details.
+Avatars en props gebruiken dezelfde bindings, terwijl werelden ook bindings hebben voor `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` en Unity-typen die alleen in werelden beschikbaar zijn (`Graphics`, `ComputeShader`, `Input`, enzovoort). Bij een aanroep die alleen in werelden beschikbaar is, krijgt een prop- of avatarmodule in plaats daarvan een lege stub die uitsluitend een standaardwaarde teruggeeft. Op avatars leidt in de huidige build bovendien elke aanroep van een API-element met een toegangscontrole tot een uitzondering, waardoor de meeste Unity-aanroepen mislukken. De beperkingen staan uitgewerkt in [Voorbeelden voor avatars](/wasm/examples/avatar/).
 
-Hetzelfde [rechtenmodel](/wasm/permissions/) geldt voor alle voorbeelden. Bij schrijfacties moet het doelobject binnen je eigen content vallen. Sommige aanroepen vereisen ook een specifieke eigenaarscontext.
+Voor alle voorbeelden geldt hetzelfde [rechtenmodel](/wasm/permissions/). Bij schrijfacties moet het doelobject tot dezelfde content behoren als het script en sommige aanroepen vereisen daarnaast een specifieke eigenaarscontext.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-[Een WASM-script schrijven](/wasm/authoring/) behandelt de werkwijze. In [Gebeurtenissen](/wasm/events/) staan de methodenamen waar het buildproces naar zoekt. In de [API-naslag](/wasm/api/) vind je de typen die elk voorbeeld gebruikt.
+[Ontwikkeling van WASM-scripts](/wasm/authoring/) beschrijft de werkwijze, [Gebeurtenissen](/wasm/events/) vermeldt de methodenamen waarnaar het buildproces zoekt en de [API-naslag](/wasm/api/) verwijst naar de typen uit de voorbeelden.

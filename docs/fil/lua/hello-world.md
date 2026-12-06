@@ -1,28 +1,28 @@
 ---
 title: "Hello World sa Lua"
-description: "Gawin ang una mong ChilloutVR Lua script na nagpi-print ng \"Hello, world!\" mula sa prop habang inaaral mo ang mga batayang termino."
+description: "Panimula sa mga batayang termino ng Lua habang gumagawa ng unang script para sa prop ng ChilloutVR na nagpi-print ng \"Hello, world!\"."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-Para sa una mong script, gagawa ka ng cube na nagpi-print ng "Hello, world!" kapag nag-spawn ito. Magdadagdag ka ng `CVRLuaClientBehaviour` sa cube at bibigyan mo ito ng bagong CVR Lua Script na tumatawag sa `print("Hello, world!")` sa loob ng `Start()`. Pagkatapos, ia-upload mo ang cube bilang prop. Makikilala mo rin ang ilang batayang termino sa Lua habang ginagawa mo ito.
+Sa unang halimbawa, nagpi-print ang isang cube ng "Hello, world!" sa sandaling mag-spawn ito. Idagdag ang `CVRLuaClientBehaviour` sa cube, i-assign dito ang bagong CVR Lua Script na tumatawag sa `print("Hello, world!")` sa loob ng `Start()`, at i-upload ang cube bilang prop. Ipinapaliwanag din sa mga hakbang ang mga batayang termino sa Lua na kailangan sa halimbawang ito.
 
-## Ang component
+## Component ng script [#the-component]
 
-Sa component na `CVRLuaClientBehaviour` mo ilalagay ang script, at ito rin ang magpapatakbo nito.
+Pinapatakbo ng `CVRLuaClientBehaviour` ang script na nakalagay rito.
 
-1. Sa Unity Editor, gumawa ng cube gamit ang *GameObject* > *3D Object* > *Cube*.
-2. Piliin ang cube.
-3. Pindutin ang *Add Component* sa ibaba ng Inspector, hanapin ang `cvrlua` at piliin ang *CVR Lua Client Behaviour*.
+1. Gumawa ng cube sa Unity Editor gamit ang *GameObject* > *3D Object* > *Cube*.
+2. Piliin ang bagong cube.
+3. Sa ibaba ng Inspector, piliin ang *Add Component*. Hanapin ang `cvrlua` at piliin ang *CVR Lua Client Behaviour*.
 
-## Ang script
+## Paggawa at pag-assign ng script [#the-script]
 
-1. Gumawa ng folder para sa mga script mo, halimbawa, `Lua/Hello World`. Opsyonal ito, pero mas madaling ayusin ang mga file kung may sariling folder ang mga script.
-2. I-right-click ang folder at piliin ang *Create* > *CVR Lua Script*.
-3. Pangalanan itong `helloworld.lua` at i-assign ito sa script field ng component.
-4. Buksan sa VSCode ang folder ng project mo (ang folder sa itaas ng `Assets`), saka buksan ang `helloworld.lua`. Kung di mo pa nase-set up ang VSCode, tingnan ang [Pagsisimula sa Lua](/lua/getting-started/).
+1. Para madaling maayos ang mga script, gumawa ng folder gaya ng `Lua/Hello World`. Opsyonal ang pagkakaroon ng hiwalay na folder.
+2. Piliin ang *Create* > *CVR Lua Script* mula sa menu na lalabas kapag ni-right-click ang folder.
+3. Pangalanang `helloworld.lua` ang file at i-assign ito sa field para sa script sa component.
+4. Sa VSCode, buksan ang folder ng project (ang folder na naglalaman ng `Assets`) at saka buksan ang `helloworld.lua`. Kung hindi pa naka-set up ang VSCode, sundin ang [Pagsisimula sa Lua](/lua/getting-started/).
 
-## Laman ng template
+## Mga bahagi ng template [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-May dalawang feature na ng Lua sa template, ang mga function at mga comment.
+May dalawang feature na ng Lua na makikita sa template, ang mga function at mga comment.
 
-Nagsisimula ang isang *function* sa keyword na `function` at sa pangalan nito. Bawal ang space sa pangalan at bawal itong magsimula sa digit. Kasunod ng pangalan ang mga parenthesis na puwedeng lagyan ng isa o higit pang *argument* o hayaang walang laman. Sunod ang mga *statement* na patatakbuhin, at sa huli ang `end`. Puwedeng tumanggap ang function ng iba't ibang type ng argument, gaya ng *number*, *string* (text) at *table* (listahan o mga pares ng key at value). Puwede rin itong mag-*return* ng value.
+Sa pagdeklara ng *function*, nauuna ang keyword na `function` at kasunod nito ang pangalan, na hindi maaaring maglaman ng espasyo o magsimula sa digit. Pagkatapos ng pangalan, nasa loob ng panaklong ang mga *argument*, kung mayroon, kasunod ang mga *statement* na tatakbo at ang pangwakas na `end`. Maaaring tumanggap ang function ng iba't ibang type ng argument, gaya ng *number*, *string* (text) at *table* (listahan o istrukturang binubuo ng mga pares ng key at value), at maaari rin itong *magbalik* ng value.
 
-Dalawang gitling (`--`) ang simula ng isang *comment*. Binabalewala ng interpreter ang mga comment, kaya para lang ang mga ito sa mga nagbabasa ng code.
+Nagsisimula ang *comment* sa dalawang gitling (`--`). Para lamang ito sa nagbabasa ng code dahil nilalaktawan ng interpreter ang mga comment.
 
-Gaya ng `MonoBehaviour` ng Unity, nagsisimula ang Lua behaviour kapag gumawa ang CVR ng instance ng avatar, prop o world object mo, at tumatagal ito hanggang sa ma-destroy ang object. Isang beses tinatawag ng CVR ang `Start()` sa pagsisimula ng script, tapos tinatawag nito ang `Update()` sa bawat frame habang aktibo ang component. Nasa [Mga Event](/lua/api/events/) ang lahat ng function na puwedeng tawagin ng CVR.
+Gaya ng `MonoBehaviour` sa Unity, nagsisimula ang lifecycle ng Lua behaviour sa paglikha ng CVR ng instance ng avatar, prop o object sa world at nagtatapos kapag na-destroy ang object. Tumatawag ang CVR sa `Start()` nang isang beses sa pagsisimula ng script at sa `Update()` sa bawat frame habang aktibo ang component. Nakalista sa [Mga Event](/lua/api/events/) ang lahat ng function na maaaring tawagin ng CVR.
 
-## I-print ang mensahe
+## Pag-print ng mensahe [#print-the-message]
 
-Tumawag sa `print` sa loob ng `Start()`.
+Magdagdag ng tawag sa `print` sa loob ng `Start()`.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-Built-in na function ang `print`. Sa CVR, isinusulat nito ang mensahe sa log ng laro at sa script console sa loob ng laro.
+Sa CVR, isinusulat ng built-in na function na `print` ang mensahe sa log ng laro at sa console ng script sa loob ng laro.
 
-Kapag string literal lang ang argument, puwede mong alisin ang mga parenthesis sa Lua, kaya pareho lang ang tawag na `print "Hello, world!"`. *Syntax sugar* ang tawag sa mga ganitong shortcut.
+Kapag iisang string literal ang argument, pinapayagan ng Lua ang pagtawag nang walang panaklong, kaya katumbas ng naunang tawag ang `print "Hello, world!"`. Tinatawag na *syntax sugar* ang ganitong mga pinaikling paraan ng pagsulat.
 
-*Positional* ang mga argument. Ang una mong ipinapasang value ay mapupunta sa unang parameter ng function, ang pangalawa sa pangalawang parameter, at ganoon din ang mga kasunod.
+*Positional* ang mga argument, kaya napupunta sa unang parameter ng function ang unang value na ipinapasa, sa pangalawang parameter ang pangalawang value, at gayon din sa mga kasunod.
 
-## I-upload ang prop
+## Pag-upload ng prop [#upload]
 
-Magdagdag ng `CVRSpawnable` sa cube at i-upload ito bilang prop. Kapag ini-spawn mo ito sa laro, lalabas ang "Hello, world!" sa log ng laro at sa script console.
+Idagdag ang `CVRSpawnable` sa cube at i-upload ang cube bilang prop. Sa pag-spawn ng prop sa laro, lilitaw ang "Hello, world!" sa log ng laro at sa console ng script.

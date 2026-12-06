@@ -1,30 +1,32 @@
 ---
 title: "Scripts de Lua"
-description: "ChilloutVR ejecuta scripts de Lua en avatares, objetos generables y mundos con un intérprete modificado de MoonSharp. Los scripts se añaden con el componente CVRLuaClientBehaviour."
+description: "ChilloutVR ejecuta scripts de Lua en avatares, props y mundos mediante una versión modificada del intérprete MoonSharp. Los scripts se añaden con el componente CVR Lua Client Behaviour."
 tags: [lua, overview]
-sourceHash: "7ae2b3412eb7"
+sourceHash: "9eb49572f3dd"
 ---
 
-ChilloutVR ejecuta [Lua](https://lua.org/about.html) con una versión modificada del intérprete [MoonSharp](https://moonsharp.org). Usa el componente `CVRLuaClientBehaviour` para añadir un script a un avatar, un objeto generable o un mundo. Cada cliente que carga ese contenido ejecuta el script.
+ChilloutVR ejecuta [Lua](https://lua.org/about.html) mediante una versión modificada del intérprete [MoonSharp](https://moonsharp.org). El componente `CVRLuaClientBehaviour` permite añadir scripts a avatares, props y mundos. Cada cliente ejecuta los scripts del contenido que carga.
 
-## Qué puede hacer un script
+Los scripts solo se ejecutan para quienes seleccionan en Steam una de las dos ramas opcionales, public-scripting (que sigue la versión estable) o public-nightly. La rama pública predeterminada funciona sin ejecutar scripts de Lua ni de WASM.
 
-Un script recibe eventos de Unity (`Start`, `Update`, colisiones y otros) y eventos de CVR, como la llegada de jugadores, la carga de avatares y los cambios en la conexión a una instancia. También dispone de API globales (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), persistencia local con `Storage` y tipos expuestos de Unity y del CCK que puedes cargar con `require(...)`. El acceso a cada miembro de una clase envolvente depende del modelo de permisos de cuatro ejes que se describe en [Contexto y permisos](/lua/api/context-and-permissions/).
+## Funciones y acceso de los scripts [#what-a-script-can-do]
 
-Los scripts solo se ejecutan en el cliente. Cada jugador ejecuta su propia copia y la versión actual del juego carece de un módulo de red para Lua.
+Un script recibe eventos del estilo de Unity (`Start`, `Update`, colisiones y otros), además de eventos de CVR como la entrada de jugadores, la carga de avatares y los cambios en la conexión a una instancia. Dispone de API globales (`PlayerAPI`, `AvatarAPI`, `InstancesAPI`, `SpawnableAPI`, `WorldAPI`, `DebugAPI`), puede guardar datos de forma local y persistente con `Storage` y cargar con `require(...)` los tipos expuestos de Unity y del CCK. El modelo de permisos de cuatro ejes que se describe en [Contexto y permisos](/lua/api/context-and-permissions/) determina si el script puede acceder a cada miembro de esos tipos.
 
-El nombre se escribe *Lua*, la palabra portuguesa que significa «luna». La inicial va en mayúscula porque se escribe como nombre propio.
+La ejecución tiene lugar únicamente en el cliente, con una copia independiente del script para cada jugador. La versión actual del juego carece de un módulo de red para Lua.
 
-## Por dónde empezar
+El nombre *Lua* se escribe con mayúscula inicial porque corresponde a una palabra completa en portugués, la que significa «luna».
 
-| Página | Qué encontrarás |
+## Primeros pasos y documentación [#start-here]
+
+| Página | Contenido |
 | --- | --- |
-| [Primeros pasos con Lua](/lua/getting-started/) | Configura VSCode para un proyecto del CCK. |
-| [Tu primer script](/lua/hello-world/) | Crea y sube un objeto generable que escriba «Hello, world!». |
-| [Referencia de la API de Lua](/lua/api/) | Variables globales, eventos, enlaces de la API y permisos. |
-| [Seguridad para creadores](/lua/security/) | Qué puedes proteger con un script que se ejecuta en el cliente y cuáles son sus límites. |
-| [Escribir scripts con ayuda de la IA](/lua/ai-assisted-authoring/) | Haz que los scripts escritos por modelos de lenguaje usen las API que existen en el juego. |
+| [Primeros pasos con Lua](/lua/getting-started/) | Configuración de VSCode para un proyecto del CCK. |
+| [Primer script de Lua](/lua/hello-world/) | Creación y subida de un prop que escribe «Hello, world!». |
+| [Referencia de la API de Lua](/lua/api/) | Variables globales, eventos, enlaces de la API y permisos de acceso. |
+| [Seguridad para creadores](/lua/security/) | Alcance y límites de la protección que ofrece un script ejecutado en el cliente. |
+| [Creación de scripts con ayuda de IA](/lua/ai-assisted-authoring/) | Uso de las API disponibles en el juego al generar scripts con modelos de lenguaje. |
 
-## Ejemplos y recetas
+## Ejemplos y recetas [#examples-and-recipes]
 
-En [Ejemplos](/lua/examples/) tienes scripts completos para tareas como lanzar rayos, guardar datos de forma persistente o generar mallas durante la ejecución. En [Recetas](/lua/recipes/) encontrarás fragmentos de código para tareas comunes. Consulta el [Historial de cambios](/lua/changelog/) para ver cómo cambia la API entre versiones del juego.
+La sección de [ejemplos](/lua/examples/) reúne scripts completos para tareas como lanzar rayos, guardar datos de forma persistente o generar mallas durante la ejecución. Las [recetas](/lua/recipes/) ofrecen fragmentos de código para tareas habituales, y el [historial de cambios](/lua/changelog/) recoge los cambios de la API entre versiones del juego.

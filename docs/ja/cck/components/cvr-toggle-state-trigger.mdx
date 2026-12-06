@@ -1,15 +1,15 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "CVR Pointer が入ったときにアバターのトグル状態を切り替えるためのトリガー領域です。"
+description: "CVR Pointer が領域に入るとアバターのトグル状態を切り替えることを想定したトリガーです。"
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-CVR Toggle State Trigger は、トグル状態の ID を持つ、アバター上の箱形の領域です。CCK では [CVR Pointer](cvr-pointer) が入るとアバターのトグル状態を切り替えると説明されていますが、現在のゲームでは領域に入っても何も起きません。
+CVR Toggle State Trigger は、アバター上に箱形のトリガー領域を設け、切り替え先のトグル状態を ID で指定するコンポーネントです。CCK の説明では、[CVR Pointer](cvr-pointer) が領域に入るとそのアバターのトグル状態が切り替わる仕様ですが、現在のゲームではポインターが入っても反応しません。
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="許可対象：ローカルアバター" variant="success" />
 
-## フィールド
+## フィールド [#fields]
 
 | 名前 | 型 | 既定値 | 説明 |
 | --- | --- | --- | --- |
@@ -17,16 +17,16 @@ CVR Toggle State Trigger は、トグル状態の ID を持つ、アバター上
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | GameObject から見た領域の位置オフセットです。 |
 | `toggleStateID` | `int` | `0` | 切り替え先のトグル状態です。`0` は既定の状態、`1` は最初のトグル状態で、以降も順に番号が付きます。 |
 
-エディターでは、領域が緑色で塗りつぶされた立方体として表示されます。
+エディターでは、トリガー領域が緑色に塗りつぶされた立方体として表示されます。
 
-## 現在の状態
+## CCK とゲームでの扱い [#status]
 
-現在も Add Component メニューから追加でき、`Deprecated` は指定されていません。ゲームでも、自分のアバターからは除去されません。ただし、ゲーム側のクラスは 3 つのフィールドを保持するだけです。ゲーム内でこれらのフィールドを参照するのは、`toggleStateID` を公開する Lua バインディングだけです。現在のゲームでアバターのインタラクションを作るには、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を使ってください。
+Add Component メニューから引き続き追加でき、`Deprecated` の指定もありません。ゲームはローカルプレイヤーのアバターにこのコンポーネントを残しますが、ゲーム側のクラスは 3 つのフィールドを保持するだけです。これらのフィールドを参照するゲームコードは、`toggleStateID` を公開する Lua バインディングに限られます。現在のゲームでアバターにインタラクションを設定するには、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を使います。
 
-## 関連項目
+## 関連ページ [#related]
 
-[CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を参照してください。
+関連するポインターやトリガーの詳細は、[CVR Pointer](cvr-pointer)、[CVR Toggle State Pointer](cvr-toggle-state-pointer)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) を参照できます。
 
-## ソース
+## 実装の参照先 [#source]
 
-`Assembly-CSharp.dll` の `ABI.CCK.Components.CVRToggleStateTrigger` が該当します。
+`Assembly-CSharp.dll` に `ABI.CCK.Components.CVRToggleStateTrigger` があります。

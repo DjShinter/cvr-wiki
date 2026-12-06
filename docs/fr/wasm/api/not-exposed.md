@@ -1,22 +1,22 @@
 ---
 title: API non exposées
-description: Les API inaccessibles aux scripts WASM de CVR dans le CCK 4.0.3-Preview.2-WASM, le comportement des appels à ces API et les solutions de remplacement.
+description: Les API hors de portée des scripts WASM de CVR avec le CCK 4.0.3-Preview.2-WASM, les effets d’un appel à ces API et les solutions de remplacement.
 tags: [wasm, api, security]
 source: "WasmScripting.WasmStubs (Assembly-CSharp.dll)"
 sourceHash: "e901ebcda76f"
 ---
 
-Un script WASM a seulement accès aux types Unity qui disposent d’une classe de liaison, aux fonctions hôtes de `CVR` et à quelques implémentations vides de WASI. Tout autre appel échoue à la compilation avec l’environnement d’exécution du module invité ou aboutit à une implémentation vide qui renvoie des zéros. Vous trouverez ici les cas les plus courants et les solutions de remplacement.
+L’accès depuis un script WASM se limite aux types Unity dotés d’une classe de liaison, aux fonctions hôtes de `CVR` et à quelques implémentations vides de WASI. En dehors de ce périmètre, soit l’environnement d’exécution du module invité ne fournit pas le membre et la compilation échoue, soit l’appel aboutit à une implémentation vide qui renvoie des valeurs à zéro. Les cas les plus courants et leurs solutions de remplacement figurent ci-dessous.
 
-## Comportement des API indisponibles
+## Comportement des API indisponibles [#how-a-missing-api-behaves]
 
-L’API disponible suit une liste d’autorisation. Un appel fonctionne uniquement si son import est défini dans l’éditeur de liens utilisé par votre contenu. Les définitions proviennent des classes de liaison Unity générées dans `WasmScripting.Bindings.*` (voir [Liaisons disponibles](bindings-surface.mdx)), des fonctions hôtes de `CVR` (voir [Fonctions hôtes de CVR](cvr-bindings.md)) et des implémentations vides de WASI et de l’environnement d’exécution dans `WasmStubs`.
+L’API repose sur une liste d’autorisation. Pour qu’un appel ait l’effet attendu, l’éditeur de liens associé au contenu doit définir l’import correspondant. Ces définitions proviennent des classes de liaison Unity générées dans `WasmScripting.Bindings.*` (voir [Liaisons disponibles](bindings-surface.mdx)), des fonctions hôtes de `CVR` (voir [Fonctions hôtes de CVR](cvr-bindings.md)) et des implémentations vides de WASI et de l’environnement d’exécution dans `WasmStubs`.
 
-Avant l’instanciation, le jeu fournit une implémentation vide pour chaque import dont le module a besoin et que l’éditeur de liens ne définit pas (`WasmVM.FillNonLinkedWithEmptyStubs`). Elle remet le résultat à zéro. L’appel renvoie donc `0`, `false`, une structure remplie de zéros ou une chaîne vide, sans jamais lever d’exception. Si le résultat est un objet, le module reçoit la référence `0` et l’enveloppe dans un objet non nul. Seule la référence `-1` représente une valeur nulle. Un test de nullité ne détecte donc pas ce cas. Il en va de même quand un script d’avatar ou de prop appelle une fonction réservée aux mondes, car l’éditeur de liens des props ne la définit pas. Consultez la section [Les deux éditeurs de liens dans la page API UnityEngine disponible](unity-surface.md#two-linkers).
+Avant d’instancier le module, le jeu remplace chaque import que l’éditeur de liens ne définit pas par une implémentation vide (`WasmVM.FillNonLinkedWithEmptyStubs`). Celle-ci remet les résultats à zéro, si bien que l’appel renvoie `0`, `false`, une structure dont les champs sont à zéro ou une chaîne vide, sans jamais lever d’exception. Lorsque l’appel doit renvoyer un objet, le module reçoit la référence `0` et l’encapsule dans un objet non nul. Comme seule la référence `-1` représente la valeur nulle, un test de nullité ne détecte pas l’absence de l’objet demandé. Il en va de même lorsqu’un script d’avatar ou de prop appelle une fonction réservée aux mondes, puisque l’éditeur de liens des props ne la définit pas. Consultez la section [Deux éditeurs de liens](unity-surface.md#two-linkers) de la page API UnityEngine disponible.
 
-## UnityEngine.Application
+## UnityEngine.Application [#unityengineapplication]
 
-Ce type n’a pas de liaison.
+Aucun membre de ce type ne dispose d’une liaison.
 
 | Membre | Solution de remplacement |
 | --- | --- |
@@ -24,15 +24,15 @@ Ce type n’a pas de liaison.
 | `Application.Quit`, `OpenURL` | Indisponibles. CVR contrôle le processus. |
 | `Application.persistentDataPath`, `streamingAssetsPath` | Indisponibles. Utilisez le [stockage de fichiers](../file-storage.md). |
 
-## UnityEngine.Input (avatars et props)
+## UnityEngine.Input (avatars et props) [#unityengineinput-avatars-and-props]
 
-Les liaisons de `Input` sont réservées aux mondes. Un script de monde peut utiliser `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` et les membres associés. Quand CVR bloque les commandes, par exemple lorsqu’un menu a le focus, ces membres renvoient tous `0`, `false` ou une chaîne vide.
+Dans les mondes, la liaison de `Input` donne accès à `GetKey`, `GetKeyDown`, `GetAxis`, `GetButton`, `GetMouseButton`, `anyKey`, `inputString` et aux membres associés. Lorsque CVR bloque les commandes, par exemple si un menu a le focus, tous ces membres renvoient `0`, `false` ou une chaîne vide, selon le type de résultat.
 
-Les scripts d’avatar et de prop n’ont pas de liaison pour `Input`. Utilisez l’API des commandes de CVR (voir [Commandes de CVR](cvr-input.md)) ou des composants d’interaction avec des UnityEvents persistants (voir [Redirection des événements Unity](../unity-events-rewiring.md)). Comme `Input` ne restitue pas correctement l’état des boutons des manettes VR, l’API des commandes de CVR est aussi préférable dans les mondes.
+Les scripts d’avatar et de prop ne disposent d’aucune liaison pour `Input`. Dans ces scripts, utilisez l’API des commandes de CVR (voir [Commandes de CVR](cvr-input.md)) ou des composants d’interaction associés à des UnityEvents persistants (voir [Redirection des événements Unity](../unity-events-rewiring.md)). L’API des commandes de CVR est également préférable dans les mondes, car `Input` ne fournit pas d’état exploitable pour les boutons des manettes VR.
 
-## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle
+## UnityEngine.Screen, PlayerPrefs, Resources, AssetBundle [#unityenginescreen-playerprefs-resources-assetbundle]
 
-Aucun de ces types n’a de liaison.
+Ces types sont tous absents des liaisons WASM.
 
 | Type | Remarques |
 | --- | --- |
@@ -40,25 +40,25 @@ Aucun de ces types n’a de liaison.
 | `PlayerPrefs` | Utilisez le [stockage de fichiers](../file-storage.md) dans les mondes. Les avatars et les props n’ont pas de stockage persistant. |
 | `Resources.Load`, `AssetBundle` | Un contenu peut uniquement charger des ressources incluses lors de son envoi. Référencez vos ressources dans des champs sérialisés. |
 
-## UnityEngine.SceneManagement
+## UnityEngine.SceneManagement [#unityenginescenemanagement]
 
-Cet espace de noms n’a pas de liaison. Cela inclut la structure `Scene`, exposée dans les versions précédentes. CVR charge lui-même les scènes des mondes.
+L’API WASM n’expose aucun type de cet espace de noms, y compris la structure `Scene`, qui était disponible dans les versions précédentes. CVR prend directement en charge le chargement des scènes des mondes.
 
-## Mixeurs audio et AudioListener
+## Mixeurs audio et AudioListener [#audio-mixers-and-audiolistener]
 
-`AudioMixer`, `AudioMixerSnapshot` et `AudioListener` n’ont plus de liaison. `AudioMixerGroup` apparaît uniquement comme valeur de `AudioSource.outputAudioMixerGroup`. Vous pouvez modifier cette propriété si la source et le groupe appartiennent tous deux à votre propre contenu. Si vous ajoutez un `AudioSource` en jeu ou lancez un son avec `AudioSource.PlayClipAtPoint`, le son est automatiquement dirigé vers le groupe de mixage du monde.
+`AudioMixer`, `AudioMixerSnapshot` et `AudioListener` ne sont plus exposés. Le seul accès à `AudioMixerGroup` passe par la propriété `AudioSource.outputAudioMixerGroup`, qu’un script peut modifier uniquement si la source et le groupe appartiennent tous deux au même contenu que lui. Le jeu achemine automatiquement vers le groupe de mixage du monde les sons joués par un composant de type `AudioSource` ajouté en jeu ou déclenchés avec `AudioSource.PlayClipAtPoint`.
 
-## Coroutines et instructions yield
+## Coroutines et instructions yield [#coroutines-and-yield-instructions]
 
-`Coroutine`, `MonoBehaviour.StartCoroutine` et les types `WaitFor*` n’ont aucune classe de liaison. Pour exécuter une action après un délai, utilisez vos propres minuteurs dans `Update` ou faites avancer vous-même une petite machine à états.
+En l’absence de liaisons pour `Coroutine`, `MonoBehaviour.StartCoroutine` et les types `WaitFor*`, les traitements qui dépendent du temps doivent être gérés par le script. Utilisez des minuteurs dans `Update` ou faites avancer une petite machine à états depuis le script.
 
-## Types disponibles dans UnityEngine.Rendering
+## Types disponibles dans UnityEngine.Rendering [#most-of-unityenginerendering]
 
-Seuls neuf types de Rendering disposent d’une liaison. Il s’agit de `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` et `SphericalHarmonicsL2`. Depuis les versions précédentes, `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters`, les types de lancer de rayons de `UnityEngine.Experimental.Rendering` et d’autres types ont perdu leur liaison. Seuls les scripts de monde peuvent associer un tampon de commandes à une caméra.
+Dans cet espace de noms, seuls neuf types disposent d’une liaison, à savoir `CommandBuffer`, `RenderTargetIdentifier`, `RenderTargetBinding`, `ShaderTagId`, `GlobalKeyword`, `LocalKeyword`, `LocalKeywordSpace`, `SortingGroup` et `SphericalHarmonicsL2`. Le jeu a retiré plusieurs liaisons présentes dans les versions précédentes, dont celles de `AsyncGPUReadbackRequest`, `GraphicsFence`, `RendererList`, `ScriptableCullingParameters` et des types de tracé de rayons de `UnityEngine.Experimental.Rendering`. L’ajout d’un tampon de commandes à une caméra est réservé aux scripts de monde.
 
-## API réservées aux mondes
+## API réservées aux mondes [#world-only-apis]
 
-Ces API ne sont définies que dans l’éditeur de liens des mondes. Un appel depuis un avatar ou un prop aboutit donc à une implémentation vide.
+L’éditeur de liens des mondes est le seul à définir ces API, de sorte qu’un appel depuis un avatar ou un prop aboutit à une implémentation vide.
 
 | Groupe | API |
 | --- | --- |
@@ -68,11 +68,11 @@ Ces API ne sont définies que dans l’éditeur de liens des mondes. Un appel de
 | Commandes et avatars | `Input`, `AvatarBuilder` |
 | API de monde de CVR | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
-La section [Membres réservés aux mondes](unity-surface.md#world-only-members) de la page API UnityEngine disponible contient la liste complète.
+La liste complète figure dans la section [Membres réservés aux mondes](unity-surface.md#world-only-members) de la page API UnityEngine disponible.
 
-## API présentes dans le module et inutilisables en jeu
+## API déclarées dans le module et indisponibles en jeu [#in-the-module-but-not-callable]
 
-Certains noms sont acceptés à la compilation, mais les appels correspondants ne fonctionnent dans aucun contexte. Le module WASM du CCK et la version du jeu ne concordent pas sur ces API.
+Certains noms déclarés dans le module WASM du CCK sont acceptés à la compilation. En jeu, les appels correspondants restent inutilisables dans tous les contextes, car les API du module et celles de la version du jeu diffèrent sur ces points.
 
 | API | Comportement dans la version actuelle du jeu |
 | --- | --- |
@@ -81,9 +81,9 @@ Certains noms sont acceptés à la compilation, mais les appels correspondants n
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Ces membres ont une liaison, mais lèvent toujours une exception `NotImplementedException`. Utilisez `LocalPlayer.CharacterController.SetPosition` et `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Ces membres ont une liaison pour les mondes, mais lèvent toujours une exception `NotImplementedException`. Dans les props et les avatars, ils aboutissent à des implémentations vides. |
 
-## Noms de Unity 2022 dont le jeu a retiré les liaisons
+## Liaisons de Unity 2022 retirées du jeu [#unity-2022-names-the-game-no-longer-binds]
 
-Le module WASM du CCK a été généré à partir des anciennes liaisons Unity 2022 du jeu. Il propose toujours les noms correspondants. Le jeu a retiré ces liaisons dans sa version actuelle, si bien que 125 de ces fonctions hôtes ont disparu des deux éditeurs de liens. Un script qui utilise l’une de ces fonctions compile et se charge quand même. Dans les mondes, les props et les avatars, l’appel aboutit à une implémentation vide. Il est sans effet et renvoie `0`, `false`, un vecteur nul ou un objet de référence `0`, sans erreur. Les noms qui en remplacent certains dans Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) n’ont pas de liaison non plus. La page de chaque membre dans la [Référence des types](/wasm/api/types/) indique qu’il est sans effet et le [validateur](../validator.mdx) le signale.
+Le module WASM du CCK conserve les noms des anciennes liaisons Unity 2022 du jeu à partir desquelles il a été généré. En retirant ces liaisons, la version actuelle du jeu a supprimé 125 fonctions hôtes des deux éditeurs de liens. Les scripts qui les utilisent continuent de se compiler et de se charger, mais dans un monde, un prop ou un avatar, chaque appel aboutit à une implémentation vide. Sans effet ni erreur, il renvoie `0`, `false`, un vecteur nul ou un objet de référence `0`. Certains de ces membres ont un nouveau nom dans Unity 6 (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`), lui aussi dépourvu de liaison. La [référence des types](/wasm/api/types/) indique sur la page de chaque membre concerné que l’appel reste sans effet, ce que signale également le [validateur](../validator.mdx).
 
 | Membre retiré | Solution de remplacement |
 | --- | --- |
@@ -103,21 +103,21 @@ Le module WASM du CCK a été généré à partir des anciennes liaisons Unity 2
 | `TMP_Asset` (`hashCode`, `instanceID`, `materialHashCode`), `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` (`spriteAsset` et `spriteIndex`), `TMP_TextInfo.Clear`, `ClearLineInfo` | Aucun équivalent ne dispose d’une liaison. |
 | `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` avec un `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | Utilisez les autres surcharges du même membre. |
 
-## API soumises à un contrôle de portée
+## API soumises à un contrôle de portée [#things-that-exist-but-are-restricted]
 
-Ces API disposent de liaisons. Le contrôle de portée limite les opérations autorisées.
+Pour ces API, la présence d’une liaison donne accès à des opérations que le contrôle de portée peut restreindre.
 
-`GameObject.Find` dispose d’une liaison pour chaque type de contenu et peut renvoyer des objets d’autres contenus. La portée de ces objets vaut `ExternalContent`. Vous pouvez les lire, mais pas les modifier. Avec `Object.Destroy` et `DestroyImmediate`, la cible doit appartenir à votre propre contenu.
+`GameObject.Find` dispose d’une liaison pour chaque type de contenu et peut renvoyer des objets qui appartiennent à d’autres contenus. Leur portée `ExternalContent` autorise la lecture seule. Pour `Object.Destroy` et `DestroyImmediate`, la cible doit appartenir au même contenu que le script.
 
-Les ressources de type prefab ont la portée `None`. Tout appel sur une référence à l’une de ces ressources est refusé, y compris en lecture. Pour utiliser un prefab, vous devez appeler `Instantiate` dans un script de monde.
+Les ressources de type prefab ont la portée `None`, qui interdit tout appel sur une référence à ces ressources, y compris en lecture. Le seul moyen d’utiliser un prefab consiste à appeler `Instantiate`, une opération réservée aux scripts de monde.
 
-## ScriptableObject
+## ScriptableObject [#scriptableobject]
 
-Ce type n’est pas pris en charge. `ScriptableObject` figure uniquement comme type de base référencé et ne possède aucune classe de liaison. Un champ contenant un `ScriptableObject` n’est pas transmis au module. Placez les données partagées dans des classes marquées `[WasmSerialized]` sur un `WasmBehaviour`, ou dans de simples champs sur un comportement qui sert à la configuration. Consultez la page [Sérialisation](../serialization.md).
+`ScriptableObject` n’apparaît que comme type de base référencé et ne dispose d’aucune classe de liaison. Les champs qui contiennent un `ScriptableObject` ne sont pas transmis au module. Pour partager des données, placez-les dans des classes marquées `[WasmSerialized]` sur un `WasmBehaviour` ou dans des champs ordinaires sur un comportement chargé de la configuration. Consultez la page [Sérialisation](../serialization.md).
 
-## System.IO
+## System.IO [#systemio]
 
-Le module n’a pas de système de fichiers. Les imports WASI correspondent à des implémentations vides dans `WasmStubs` dont voici le comportement.
+Les scripts n’ont pas accès à un système de fichiers. Le tableau détaille le comportement des implémentations vides que `WasmStubs` fournit pour les imports WASI.
 
 | Import | Comportement |
 | --- | --- |
@@ -128,13 +128,13 @@ Le module n’a pas de système de fichiers. Les imports WASI correspondent à d
 | `random_get`, `mono_wasm_browser_entropy` | Remplissent le tampon avec des valeurs de `System.Random` |
 | `sched_yield`, `poll_oneoff` | Renvoient `0` |
 
-Pour conserver des données dans les mondes, utilisez le [stockage de fichiers](../file-storage.md). Comme `random_get` tire ses valeurs de `System.Random`, l’entropie obtenue ne convient pas à un usage cryptographique.
+Dans un monde, utilisez le [stockage de fichiers](../file-storage.md) pour conserver des données d’une exécution à l’autre. Les valeurs que `random_get` tire de `System.Random` ne constituent pas une source d’aléa sûre pour un usage cryptographique.
 
-## System.Net et sockets
+## System.Net et sockets [#systemnet-and-sockets]
 
-Les scripts n’ont pas d’accès direct à TCP, UDP ou HTTP. Pour communiquer avec les autres joueurs de l’instance, utilisez le [réseau](../networking.md). Les autorisations de monde `HttpApiAllowed` et `HttpAllowedDomains` existent, mais aucune fonction hôte HTTP ne les accompagne dans cette version. Consultez les [Autorisations des mondes](../world-permissions.md).
+Les scripts ne disposent d’aucun accès direct à TCP, UDP ou HTTP. Pour communiquer avec les autres joueurs de l’instance, utilisez l’[API réseau](../networking.md). Cette version reconnaît les autorisations de monde `HttpApiAllowed` et `HttpAllowedDomains` sans fournir de fonction hôte pour les appels HTTP. Consultez la page [Autorisations des mondes](../world-permissions.md).
 
-## Processus, P/Invoke et Reflection.Emit
+## Processus, P/Invoke et Reflection.Emit [#processes-pinvoke-and-reflectionemit]
 
 | API | État |
 | --- | --- |
@@ -142,15 +142,15 @@ Les scripts n’ont pas d’accès direct à TCP, UDP ou HTTP. Pour communiquer 
 | `[DllImport]` | Le module peut uniquement importer les fonctions définies par l’éditeur de liens de CVR. Tout autre import aboutit à une implémentation vide. |
 | `System.Reflection.Emit` | Incompatible avec la chaîne d’outils NativeAOT. Le projet généré définit aussi `IlcDisableReflection`, sauf si vous activez la réflexion sur `CCKWasmProjectDescriptor`. Cette option augmente fortement la taille du module. |
 
-## Threads et async
+## Threads et exécution asynchrone [#threads-and-async]
 
-La configuration de Wasmtime désactive les threads WASM et `System.Threading.Thread` ne peut pas démarrer de véritable thread. `Task` et `async` compilent, mais tout s’exécute sur l’unique thread de la machine virtuelle pendant l’appel à l’événement qui a lancé le traitement. De plus, toute liaison Unity ou CVR lève une exception `InvalidOperationException` si vous l’appelez en dehors du thread principal.
+Les threads WASM sont désactivés dans la configuration de Wasmtime, de sorte que `System.Threading.Thread` ne peut pas lancer de thread. Le code qui utilise `Task` ou `async` se compile, mais le traitement s’exécute sur l’unique thread de la machine virtuelle, pendant l’appel à l’événement qui l’a déclenché. Toute liaison Unity ou CVR appelée en dehors du thread principal lève par ailleurs une exception `InvalidOperationException`.
 
-## Événements indisponibles
+## Événements indisponibles [#disallowed-events]
 
-L’hôte ne transmet jamais les événements `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` ou `OnConnectedToServer`. Consultez la page [Événements](../events.md).
+Les événements `OnGUI`, `OnApplicationQuit`, `OnApplicationFocus`, `OnApplicationPause`, `OnServerInitialized` et `OnConnectedToServer` ne sont jamais transmis par l’hôte. Consultez la page [Événements](../events.md).
 
-## Résumé
+## Solutions par opération [#summary]
 
 | Vous voulez | Solution |
 | --- | --- |
@@ -162,6 +162,6 @@ L’hôte ne transmet jamais les événements `OnGUI`, `OnApplicationQuit`, `OnA
 | Charger une ressource en jeu | Référencez-la à la compilation |
 | Exécuter un traitement sur un autre thread | Impossible |
 
-## Voir aussi
+## Pages associées [#related]
 
-La page [Liaisons disponibles](bindings-surface.mdx) répertorie toutes les liaisons. La page [API UnityEngine disponible](unity-surface.md) couvre les membres réservés aux mondes et leurs contrôles. La page [Autorisations](../permissions.md) explique pourquoi un appel peut lever une exception même si sa liaison existe.
+La page [Liaisons disponibles](bindings-surface.mdx) réunit l’ensemble des liaisons, tandis que la page [API UnityEngine disponible](unity-surface.md) présente les membres réservés aux mondes et les garde-fous. La page [Autorisations](../permissions.md) décrit les conditions dans lesquelles un appel peut lever une exception même s’il dispose d’une liaison.

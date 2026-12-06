@@ -1,19 +1,19 @@
 ---
 title: "Liaisons disponibles"
-description: "Tous les types et membres de Unity, TMPro et CVR accessibles dans la version actuelle du jeu, avec leur disponibilité dans les mondes, les props et les avatars, les contrôles d’accès et les listes d’autorisation des composants."
+description: "Liste complète des types et membres de Unity, TMPro et CVR exposés dans la version actuelle du jeu, avec leur disponibilité dans les mondes, les props et les avatars, leurs contrôles d’accès et les règles de conservation des composants."
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-La version actuelle du jeu expose 333 types et 4 276 membres aux scripts WASM. Utilisez cette page pour les rechercher ou collez un script pour voir quelles API il utilise. Pour chaque type et membre, vous pouvez vérifier sa disponibilité dans les mondes, les props et les avatars, le contrôle d’accès appliqué et si le jeu conserve le composant au chargement du contenu. Les scripts peuvent uniquement appeler les types et membres répertoriés ici.
+La version actuelle du jeu met 333 types et 4 276 membres à la disposition des scripts WASM. Recherchez-les dans cette page ou collez un script pour repérer les liaisons qu’il utilise. Pour chaque type ou membre, la référence indique les contextes où il est disponible (monde, prop ou avatar), le contrôle d’accès appliqué et, dans le cas d’un composant, si le jeu le conserve au chargement du contenu. Seuls les types et membres répertoriés ici sont accessibles aux scripts.
 
-Les données proviennent de la version actuelle du jeu, qui utilise Unity 6000.3.26f1, et du CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Elles ont été vérifiées sur la branche public-scripting du 2026-11-28 (build 27001621). Pour compiler votre contenu, utilisez toujours une version de Unity comprise entre 2021.3.19f1 et 2022.3.61f1, la plage prise en charge par le CCK. Les liens de documentation renvoient à la référence des scripts de Unity 6000.3, aux références des packages uGUI et TextMeshPro et à celle du package AI Navigation. Les types de CVR renvoient aux [Fonctions hôtes de CVR](cvr-bindings.md).
+Les données proviennent de la version actuelle du jeu, qui utilise Unity 6000.3.26f1, et du CCK 4.0.3-Preview.2-WASM (module WASM 0.0.86). Elles ont été vérifiées avec le build 27001621 de la branche public-scripting, daté du 28 novembre 2026. Le contenu se compile toujours avec une version de Unity comprise entre 2021.3.19f1 et 2022.3.61f1, la plage prise en charge par le CCK. Les liens de documentation pointent vers la référence de l’API de script de Unity 6000.3 et les références des packages uGUI, TextMeshPro et AI Navigation. Pour les types propres à CVR, ils mènent à la page [Fonctions hôtes de CVR](cvr-bindings.md).
 
-L’explorateur ci-dessous nécessite JavaScript. Sans JavaScript, consultez la [Référence des types](/wasm/api/types/), qui contient une page par type, comme [Physics](/wasm/api/types/unityengine/physics/) avec toutes les surcharges de `Raycast`, `SphereCast` et `OverlapSphere`, ou utilisez le fichier JSON `/assets/wasm-api.json`. Si vous travaillez uniquement sur des props, le [Guide des scripts de props](../prop-scripting.md) donne un aperçu plus court.
+L’explorateur ci-dessous repose sur JavaScript. Si JavaScript est désactivé, consultez la [Référence des types](/wasm/api/types/), qui consacre une page à chaque type. La page [Physics](/wasm/api/types/unityengine/physics/) recense par exemple toutes les surcharges de `Raycast`, `SphereCast` et `OverlapSphere`. Les mêmes données sont disponibles au format JSON dans `/assets/wasm-api.json`. Pour les props, le [Guide des scripts de props](../prop-scripting.md) propose une synthèse plus courte.
 
-## Lire les indicateurs
+## Signification des indicateurs de disponibilité [#how-to-read-the-badges]
 
-Les scripts de monde utilisent leur propre éditeur de liens. Les scripts de prop et d’avatar utilisent tous deux l’éditeur de liens des props. Tout ce qui manque à ce dernier est réservé aux mondes. Dans la version actuelle du jeu, les scripts d’avatar n’ont aucun contexte de propriétaire. Tout membre qui effectue un contrôle d’accès y lève donc une exception.
+Les scripts de monde passent par l’éditeur de liens des mondes, tandis que les scripts de prop et d’avatar se partagent celui des props. Les liaisons que ce dernier ne fournit pas sont donc réservées aux mondes. La version actuelle du jeu n’attribue par ailleurs aucun contexte de propriétaire aux scripts d’avatar, si bien que tout membre soumis à un contrôle d’accès y lève une exception.
 
 | Indicateur | Signification |
 | --- | --- |
@@ -25,13 +25,15 @@ Les scripts de monde utilisent leur propre éditeur de liens. Les scripts de pro
 | Non autorisé (Not whitelisted) | Aucune règle n’autorise ce type de composant. Le jeu le retire de tous les types de contenu. |
 | Classe de base (Base class) | Classe de base abstraite de composants. `GetComponent` peut trouver toute sous-classe autorisée à partir de ce type. |
 
-Le contrôle d’accès s’affiche sous la forme `Owner|Scope`. La partie propriétaire indique quelle copie du script peut appeler le membre. `Any` autorise tout script de monde et toutes les copies d’un script de prop. `Self` autorise un script de monde ou seulement la copie du joueur qui a fait apparaître le prop. Aucune de ces valeurs ne correspond à un script d’avatar. La partie portée indique quelles cibles sont autorisées. `Self` limite l’accès aux objets du contenu auquel appartient le script et lève une exception pour toute autre cible. `Self+ExternalContent` inclut aussi les autres contenus présents dans la scène. `Any` accepte toute cible, ce qui est en général le cas des membres statiques et des types valeur. Seuls les membres qui n’effectuent aucun contrôle fonctionnent sur les avatars. La lecture et l’écriture d’une même propriété font souvent l’objet de contrôles différents, affichés tous les deux.
+Le contrôle d’accès s’affiche sous la forme `Owner|Scope`. Le premier terme indique quelle copie du script peut appeler le membre. Avec `Any`, l’appel est ouvert aux scripts de monde ainsi qu’à toutes les copies d’un script de prop. Avec `Self`, dans le cas d’un prop, seule la copie du joueur qui l’a fait apparaître peut faire l’appel. Les scripts de monde restent autorisés, tandis qu’aucune de ces deux valeurs n’autorise les scripts d’avatar.
 
-La liste d’autorisation des composants indique sur quels types de contenu (avatar, prop, monde) le jeu conserve chaque composant au chargement. Si le jeu le conserve uniquement sur votre propre avatar, l’indicateur le précise.
+Le second terme définit la portée du contrôle. Avec `Self`, seuls les objets du contenu auquel appartient le script sont accessibles et toute autre cible provoque une exception. Avec `Self+ExternalContent`, les autres contenus présents dans la scène sont également accessibles. `Any` accepte toutes les cibles, ce qui est généralement le cas pour les membres statiques et les types valeur. Dans un avatar, seuls les membres dépourvus de contrôle d’accès fonctionnent. Comme la lecture et l’écriture d’une même propriété sont souvent soumises à des contrôles différents, l’explorateur affiche les deux.
+
+La liste d’autorisation des composants indique sur quels types de contenu (avatar, prop ou monde) le jeu conserve un composant au chargement. L’indicateur précise le cas où le composant est conservé uniquement sur l’avatar local.
 
 <BindingsExplorer />
 
-## Nombre de types et de membres par module
+## Répartition des types et des membres par module [#counts-by-module]
 
 | Module | Types | Membres | Membres réservés aux mondes |
 | --- | --- | --- | --- |
@@ -46,13 +48,13 @@ La liste d’autorisation des composants indique sur quels types de contenu (ava
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-Toute énumération utilisée par un membre exposé fonctionne, car elle passe entre l’hôte et le module sous forme d’entier. Les énumérations ne figurent donc pas ici. Les types valeur copiables tels quels (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` et types similaires) sont également absents. Le script les copie via la mémoire linéaire et l’environnement d’exécution du module invité assure leurs opérations mathématiques.
+Les énumérations passent de l’hôte au module invité et inversement sous forme d’entiers. Toute énumération utilisée par un membre exposé fonctionne donc sans qu’il soit nécessaire de la répertorier ici. La référence omet aussi les types valeur copiables sans conversion (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` et types similaires), que le script copie par l’intermédiaire de la mémoire linéaire et dont l’environnement d’exécution du module invité assure les opérations mathématiques.
 
-Les noms des types imbriqués s’écrivent avec un point, comme en C# (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Pour chaque type exposé, une classe de liaison `WasmScripting.Bindings.<Namespace>.<Type>Links` est générée dans `Assembly-CSharp.dll`. Dans ce nom de classe, les types imbriqués s’écrivent avec un tiret bas (`ParticleSystem_MainModule`).
+Comme en C#, le nom d’un type imbriqué s’écrit avec un point (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). Chaque type exposé donne lieu à la génération d’une classe de liaison `WasmScripting.Bindings.<Namespace>.<Type>Links` dans `Assembly-CSharp.dll`. Dans le nom de cette classe, le point qui marque l’imbrication cède la place au trait de soulignement (`ParticleSystem_MainModule`).
 
-## Types réservés aux mondes
+## Types réservés aux mondes [#world-only-types]
 
-Seul l’éditeur de liens des mondes expose les membres de ces types. Dans les props et les avatars, leurs appels restent sans effet.
+L’éditeur de liens des mondes est le seul à exposer les membres de ces types, si bien que tout appel à l’un d’eux reste sans effet dans un prop ou un avatar.
 
 | Type | Rôle |
 | --- | --- |
@@ -65,12 +67,12 @@ Seul l’éditeur de liens des mondes expose les membres de ces types. Dans les 
 | `CVR.WorldSettings` | Visibilité des props et des joueurs dans l’instance. |
 | `CVR.FileStorage` | Stockage de fichiers par utilisateur pour les mondes. Consultez la page [Stockage de fichiers](../file-storage.md). |
 
-`WasmScripting.WorldPermissions` est également réservé aux mondes. De nombreux types partagés ont aussi des membres réservés aux mondes. Cela concerne les constructeurs d’objets (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` et toutes les surcharges de `new Texture2D`), l’écriture de propriétés globales comme `Physics.gravity` et celles de `RenderSettings`, le rendu direct (`Camera.Render`, les méthodes des tampons de commandes et les constructeurs de `RenderParams`) et le calcul du NavMesh. Les constructeurs de valeurs comme `new MaterialPropertyBlock()`, `new Keyframe(...)` et `new Gradient()` sont disponibles dans les props. Pour afficher tous les membres réservés aux mondes, sélectionnez le filtre « World-only members only » dans l’explorateur.
+`WasmScripting.WorldPermissions` est également réservé aux mondes, tout comme certains membres de nombreux types partagés. C’est le cas des constructeurs d’objets (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture` et toutes les surcharges de `new Texture2D`), des accesseurs en écriture de propriétés globales comme `Physics.gravity` ou celles de `RenderSettings`, du rendu direct (`Camera.Render`, les méthodes des tampons de commandes et les constructeurs de `RenderParams`) et du calcul du NavMesh. Les props ont en revanche accès aux constructeurs de valeurs comme `new MaterialPropertyBlock()`, `new Keyframe(...)` et `new Gradient()`. Pour obtenir la liste complète des membres réservés aux mondes, sélectionnez le filtre « World-only members only » dans l’explorateur.
 
-## Types de CVR
+## Types de CVR [#cvr-types]
 
-Les lignes de CVR correspondent aux fonctions hôtes du module d’importation `CVR`. Les scripts les appellent via les classes du CCK qui déclarent leurs signatures, dont `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` et `WasmScripting.FileStorage`, dans `Assembly-CSharp.dll`. Certaines fonctions utilitaires du CCK s’appuient sur ces appels et ne figurent donc pas ici. La page [Fonctions hôtes de CVR](cvr-bindings.md) présente toute l’API de CVR.
+Les entrées de CVR recensent les fonctions hôtes du module d’importation `CVR`. Les scripts y accèdent par les classes du CCK qui en déclarent les signatures, notamment `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking` et `WasmScripting.FileStorage`, toutes définies dans `Assembly-CSharp.dll`. Certaines fonctions utilitaires du CCK ne figurent pas ici, car elles s’appuient sur ces appels. La page [Fonctions hôtes de CVR](cvr-bindings.md) décrit l’ensemble de l’API de CVR.
 
-## Voir aussi
+## Références complémentaires [#related]
 
-La page [API UnityEngine disponible](unity-surface.md) décrit la génération des classes de liaison, les conditions de disponibilité des membres et leurs contrôles d’accès. La page [API non exposées](not-exposed.md) recense les éléments indisponibles et leurs alternatives. Le [Validateur de scripts](../validator.mdx) vérifie que les appels d’un script entier font partie de l’API disponible.
+La page [API UnityEngine disponible](unity-surface.md) explique comment sont générées les classes de liaison, dans quels contextes les membres sont disponibles et quels contrôles protègent leur accès. La page [API non exposées](not-exposed.md) recense les membres indisponibles et indique lesquels employer à leur place. Le [Validateur de scripts](../validator.mdx) vérifie sur l’ensemble d’un script que chaque appel correspond à une liaison disponible.

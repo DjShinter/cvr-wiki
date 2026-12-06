@@ -1,27 +1,27 @@
 ---
 title: "CVR Avatar Pickup Marker"
-description: "Ancien marqueur de présentation d’avatar désormais pris en charge par CVR Content Placard. Utilisez CVR Content Placard dans vos nouveaux mondes."
+description: "Marqueur de présentoir d’avatar obsolète. Dans les nouveaux mondes, utilisez le composant CVR Content Placard, qui assure désormais le fonctionnement des anciens marqueurs en jeu."
 source: "ABI.CCK.Components.CVRAvatarPickupMarker (Assembly-CSharp.dll)"
 sourceHash: "656fefd61d14"
 ---
 
-CVR Avatar Pickup Marker indique un emplacement dans un monde où les joueurs peuvent prévisualiser un avatar puis l’adopter. Depuis le CCK 4.0.2, ce composant est obsolète et le jeu s’appuie sur [CVR Content Placard](cvr-content-placard) pour en assurer le fonctionnement.
+Le composant CVR Avatar Pickup Marker marque dans un monde l’emplacement d’un présentoir où les joueurs peuvent prévisualiser un avatar et choisir de le porter. Depuis le CCK 4.0.2, il est obsolète au profit du composant [CVR Content Placard](cvr-content-placard), sur lequel le jeu s’appuie déjà pour faire fonctionner les marqueurs existants.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Autorisé pour les mondes" variant="success" /> <Badge text="Obsolète" variant="caution" />
 
-## Statut
+## Statut [#status]
 
-Le CCK 4.0.2 masque le composant dans le menu Add Component avec le commentaire « Deprecated, use CVRContentPlacard instead ». L’inspecteur affiche le même avertissement à côté du bouton **Convert to CVRContentPlacard**. Cliquez sur ce bouton pour ajouter un `CVRContentPlacard` ou réutiliser celui qui est déjà présent. La conversion lui affecte `contentType = Avatar` et le même GUID, puis retire le marqueur. Vous pouvez annuler la conversion et l’appliquer à plusieurs objets à la fois.
+Depuis la version 4.0.2, le CCK masque le composant dans le menu Add Component avec le commentaire « Deprecated, use CVRContentPlacard instead ». La fenêtre Inspector affiche le même avertissement à côté du bouton **Convert to CVRContentPlacard**. Ce bouton ajoute un `CVRContentPlacard` ou réutilise celui qui se trouve déjà sur le GameObject, lui affecte `contentType = Avatar` et lui transmet le GUID du marqueur avant de retirer celui-ci. La conversion peut s’appliquer à plusieurs objets à la fois et la commande d’annulation permet de revenir en arrière.
 
-Les marqueurs déjà placés continuent de fonctionner. Dans `Start`, le jeu ajoute un `CVRContentPlacard` au même GameObject, lui affecte le type `PlacardContentType.Avatar` et le GUID `avatarGuid`, puis lui transmet tous les appels de méthodes.
+Les marqueurs déjà en place restent utilisables, car dans `Start`, le jeu ajoute un `CVRContentPlacard` au même GameObject, lui affecte le type `PlacardContentType.Avatar` et le GUID `avatarGuid`, puis lui relaie tous les appels de méthode.
 
-## Champs
+## Champs [#fields]
 
 | Nom          | Type     | Description |
 |--------------|----------|-------------|
 | `avatarGuid` | `string` | GUID de l’avatar à afficher. |
 
-## Méthodes
+## Méthodes [#methods]
 
 | Nom | Description |
 |------|-------------|
@@ -30,14 +30,14 @@ Les marqueurs déjà placés continuent de fonctionner. Dans `Start`, le jeu ajo
 | `TrySetGuid(string)` | Associe la fiche à un autre avatar. Renvoie le résultat de `TrySetContent`. Disponible uniquement dans la classe du jeu. |
 | `SetGuid(string)` | Ancienne méthode qui appelle `TrySetGuid` sans en renvoyer le résultat. |
 
-:::tip[Details page rate limit]
-Il faut attendre au moins trois secondes entre deux ouvertures d’une fiche détaillée. Ce délai est commun à tous les marqueurs et à toutes les fiches.
+:::tip[Délai entre les ouvertures de fiches détaillées]
+Un délai d’au moins trois secondes sépare deux ouvertures de fiches détaillées. Cette limite globale s’applique à l’ensemble des fiches et des marqueurs.
 :::
 
-## Voir aussi
+## Composants associés [#related]
 
-Consultez [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
+Consultez aussi [CVR Content Placard](cvr-content-placard), [Spawnable Pickup Marker](spawnable-pickup-marker) et [CVR Portal Marker](cvr-portal-marker).
 
-## Source
+## Source [#source]
 
 `ABI.CCK.Components.CVRAvatarPickupMarker` dans `Assembly-CSharp.dll` et `ABI.CCK.Components.CCK_CVRAvatarPickupMarkerEditor` dans `Assembly-CSharp-Editor.dll`.

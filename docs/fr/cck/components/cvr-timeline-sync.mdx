@@ -1,20 +1,20 @@
 ---
 title: "CVR Timeline Sync"
-description: "Ancien composant vide de synchronisation de Timeline, masqué dans le CCK et retiré par le jeu."
+description: "Ancien composant de synchronisation de Timeline, désormais vide, masqué dans le CCK et retiré au chargement par le jeu."
 source: "ABI.CCK.Components.CVRTimelineSync (Assembly-CSharp.dll)"
 sourceHash: "30a79c9e44f9"
 ---
 
-CVR Timeline Sync est un ancien composant que le CCK conserve pour permettre le chargement des anciennes scènes. Le composant est vide et le jeu le retire au chargement du contenu.
+Le CCK conserve le composant CVR Timeline Sync pour que les anciennes scènes puissent encore se charger. Ce composant vide n’a plus de fonction et le jeu le retire lorsqu’il charge le contenu.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Non autorisé" variant="caution" />
 
-## Statut
+## Statut [#status]
 
-La classe du CCK ne contient aucun champ. Elle porte l’attribut `[AddComponentMenu("")]`, qui la masque dans le menu Add Component, et ne porte pas la mention `Deprecated`. Côté jeu, la classe contient seulement une méthode `Start` vide. Comme le filtre de contenu n’a aucune règle pour ce composant, le jeu le détruit au chargement.
+Dans le CCK, la classe ne déclare aucun champ et l’attribut `[AddComponentMenu("")]` la masque dans le menu Add Component, même si elle ne porte pas la mention `Deprecated`. Dans le jeu, la classe se résume à une méthode `Start` vide. En l’absence de règle pour ce composant dans le filtre de contenu, le jeu le détruit au chargement.
 
-Pour synchroniser un état, utilisez [CVR Object Sync](cvr-object-sync) ou un script.
+Pour synchroniser un état, utilisez le composant [CVR Object Sync](cvr-object-sync) ou passez par un script.
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRTimelineSync` dans `Assembly-CSharp.dll`.
+Le type `ABI.CCK.Components.CVRTimelineSync` appartient à l’assembly `Assembly-CSharp.dll`.

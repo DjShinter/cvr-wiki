@@ -1,18 +1,18 @@
 ---
 title: "01：Hello World"
-description: "Start でログを出し、Update でフレームを数え、OnDestroy でもう一度ログを出す最小限の WASM スクリプトです。"
+description: "Start と OnDestroy でログを出力し、その間のフレーム数を Update で数える最小限の WASM スクリプトです。"
 tags: [wasm, examples]
 source: docs/examples/01_HelloWorld.cs
 sourceHash: "09fe27c5dbea"
 ---
 
-本格的なスクリプトを書く前に、まずこれをビルドしてツールチェーンが動くことを確かめてください。`WasmBehaviour` を継承し、`Debug.Log` でログを出して `Time.time` を読み取り、プライベートな `int` フィールドを１つシリアライズします。いずれの処理もワールドやプロップのスクリプトから使えます。
+WASM スクリプトを書き始める前に、このサンプルをビルドしてツールチェーンの動作を確認します。`WasmBehaviour` を継承したスクリプトで、`Debug.Log` によるログ出力、`Time.time` の読み取り、非公開の `int` フィールド 1 つのシリアライズを試せます。いずれもワールドスクリプトとプロップスクリプトの両方に許可されている処理です。
 
-## シーンの設定
+## シーンの設定 [#scene-setup]
 
-コンテンツのルート内にゲームオブジェクトを１つ用意し、ルートに `CCKWasmProjectDescriptor` を追加してください。ゲームオブジェクトに `HelloWorld` スクリプトを追加するか、ディスクリプターの `includedScripts` に登録してください。
+コンテンツのルート内にゲームオブジェクトを 1 つ作り、ルートに `CCKWasmProjectDescriptor` を追加します。`HelloWorld` スクリプトは、作成したゲームオブジェクトに追加するか、ディスクリプターの `includedScripts` に登録します。
 
-## コード
+## コード [#code]
 
 ```csharp
 using UnityEngine;
@@ -46,26 +46,26 @@ public partial class HelloWorld : WasmBehaviour
 }
 ```
 
-ソースファイルは `examples/01_HelloWorld.cs` です。
+サンプルのソースは `examples/01_HelloWorld.cs` にあります。
 
-## 確認すること
+## ログ出力の確認 [#what-to-look-for]
 
-コンテンツが読み込まれると、コンソールに `HelloWorld: script started.` と表示され、その後は `logEveryNFrames` フレームごとにログが出ます。既定値は 60 で、60 fps なら約１秒に１回です。定期的なログ出力を止めるには、値を `0` 以下にしてください。別の場所にテレポートしたり、ワールドがアンロードされたりしてインスタンスが破棄されると、`HelloWorld: script stopped.` と表示されます。
+コンテンツの読み込みが完了すると、コンソールに `HelloWorld: script started.` と表示され、以降は `logEveryNFrames` で指定したフレーム数ごとにログが出力されます。既定値の 60 なら、60 fps での出力間隔は約 1 秒です。定期出力を止めるには、値を `0` 以下に設定します。別の場所へのテレポートやワールドのアンロードなどでインスタンスが破棄されると、`HelloWorld: script stopped.` と表示されます。
 
-## コードの解説
+## コードの解説 [#walkthrough]
 
-`public int logEveryNFrames = 60;` はパブリックフィールドなので、既定でシリアライズされ、Unity の Inspector で編集できます。
+`public int logEveryNFrames = 60;` は公開フィールドの宣言です。Unity の Inspector で値を編集でき、既定でシリアライズの対象になります。
 
-`[WasmSerialized] private int frames;` はプライベートフィールドなので、この属性を付けることでシリアライズされます。ビルド時の値がモジュールに書き込まれ、コンテンツを再読み込みするとその値から数え直します。
+`[WasmSerialized] private int frames;` のように非公開フィールドをシリアライズするには、ここで使っている属性が必要です。ビルド時の値はモジュールに書き込まれるため、コンテンツを再読み込みすると、その値からフレームを数え直します。
 
-`Debug.Log` はゲーム内の手書きのバインディング（`DebugLinks`）で、CVR のゲームログに書き込みます。`Time.time` はバインドされている読み取り専用プロパティで、シーンの読み込みからの経過秒数を返します。
+`Debug.Log` はゲーム側で手書きのバインディング（`DebugLinks`）として実装されており、CVR のゲームログに書き込みます。`Time.time` はバインド済みの読み取り専用プロパティで、シーンを読み込んでからの経過時間を秒単位で返します。
 
-## 権限モデル
+## 権限モデル [#permission-model]
 
-`Debug.Log` はアクセスチェックを行いません。`Time.time` のアクセスチェックはどのオーナーと対象でも通過するため、`HelloWorld` はワールドとプロップの両方で動きます。アバターのスクリプトが現在どこまで対応しているかは、[アバターコンテキスト](avatar/index.md)を参照してください。
+`Debug.Log` にはアクセスチェックがなく、`Time.time` のアクセスチェックもオーナーや対象を問わず通過するため、`HelloWorld` はワールドとプロップの両方で動作します。アバタースクリプトの現時点での対応状況は、[アバターコンテキストのサンプル](avatar/index.md)で確認できます。
 
-## 試してみること
+## 応用例 [#things-to-try]
 
-スクリプトが動いたら、Inspector で `logEveryNFrames` を変更し、再ビルドで反映されることを確かめてください。`void OnEnable() => Debug.Log("Enabled");` と `void OnDisable() => Debug.Log("Disabled");` を追加すると、有効化と無効化のタイミングを確認できます。`logEveryNFrames` に `[NonWasmSerialized]` を付けると、Inspector で編集した値が実行時に反映されなくなります。
+スクリプトの動作を確認できたら、Inspector で `logEveryNFrames` の値を変えて再ビルドし、変更が反映されることを確認します。有効化と無効化のタイミングは、`void OnEnable() => Debug.Log("Enabled");` と `void OnDisable() => Debug.Log("Disabled");` を追加するとログで確認できます。また、`logEveryNFrames` に `[NonWasmSerialized]` を付けると、Inspector で値を変えても実行時には反映されなくなります。
 
-追加できるほかの Unity イベントは[イベント](../events.md)、属性の規則は[シリアライズ](../serialization.md)を参照してください。
+追加できる Unity イベントは[イベント](../events.md)に、シリアライズを制御する属性の規則は[シリアライズ](../serialization.md)にまとめています。

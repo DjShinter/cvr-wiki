@@ -1,17 +1,17 @@
 ---
 title: "Combat System"
-description: "Componente de mundo que dá vida, armadura e escudo ao jogador local em modos PvP e PvE, com regeneração, reaparecimento, números de dano e eventos de combate."
+description: "Componente de mundo que gerencia a vida, a armadura e o escudo do jogador local em modos PvP e PvE, com regeneração, reaparecimento, números de dano e eventos de combate."
 source: "ABI.CCK.Components.CombatSystem (Assembly-CSharp.dll)"
 sourceHash: "272184f40bf7"
 ---
 
-Adicione um Combat System ao seu mundo para dar vida, armadura e escudo aos jogadores. Ele cuida da regeneração, do reaparecimento, dos números de dano e dos eventos de combate, e funciona em conjunto com [Damage](damage) e [Game Instance Controller](game-instance-controller).
+Adicione um único Combat System ao mundo para atribuir aos jogadores valores de vida, armadura e escudo. O componente gerencia a regeneração, o reaparecimento, os números de dano e os eventos de combate e funciona em conjunto com o [Damage](damage) e o [Game Instance Controller](game-instance-controller).
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Permitido em mundos" variant="success" />
 
-## Vida, armadura e escudo
+## Vida, armadura e escudo [#health-armor-and-shield]
 
-`CombatSystem` herda de `Health` (`ABI.CCK.Scripts.Health` em `Assembly-CSharp.dll`), a mesma classe base usada por [Object Health](object-health). Todos os campos da tabela vêm dessa classe.
+O `CombatSystem` deriva de `Health` (`ABI.CCK.Scripts.Health` em `Assembly-CSharp.dll`), assim como o [Object Health](object-health). Todos os campos da tabela vêm dessa classe base.
 
 | Campo | Padrão | Descrição |
 |-------|---------|-------------|
@@ -23,11 +23,11 @@ Adicione um Combat System ao seu mundo para dar vida, armadura e escudo aos joga
 | `shieldBaseAmount` / `shieldMaxAmount` | `0` | Escudo inicial e máximo. |
 | `shieldRegenerationDelay` / `Rate` / `Cap` | `0` | Segue as mesmas regras da regeneração de vida, mas para o escudo. |
 
-A regeneração começa `delay` segundos após o último dano. Ela só ocorre enquanto o jogador não estiver caído e a taxa for diferente de zero.
+A regeneração começa `delay` segundos após o último dano e só ocorre enquanto o jogador não estiver caído e a taxa de regeneração for diferente de zero.
 
-## Números de dano
+## Números de dano [#damage-numbers]
 
-Esses campos ficam na seção `UI`, adicionada a `Health` no CCK 4.0.2.
+Os campos de números de dano ficam na seção `UI`, que o CCK acrescentou a `Health` na versão 4.0.2.
 
 | Campo | Tipo | Padrão | Descrição |
 |-------|------|---------|-------------|
@@ -37,9 +37,9 @@ Esses campos ficam na seção `UI`, adicionada a `Health` no CCK 4.0.2.
 | `damageColor` | `Color` | vermelho | Passada como `_DamageColor`. |
 | `healingColor` | `Color` | verde | Passada como `_HealingColor`. |
 
-O componente só usa a textura e as duas cores quando `customDamageNumbers` está ativado.
+A textura e as duas cores só têm efeito com `customDamageNumbers` ativado.
 
-## Configurações gerais e reaparecimento
+## Configurações gerais e reaparecimento [#general-and-respawn]
 
 | Campo | Tipo | Padrão | Descrição |
 |-------|------|---------|-------------|
@@ -48,7 +48,7 @@ O componente só usa a textura e as duas cores quando `customDamageNumbers` est�
 | `respawnPoint` | `Transform` | nenhum | Alvo usado por `RespawnOnPoint`. |
 | `respawnTime` | `float` | `10` | Segundos entre a queda e o reaparecimento do jogador. Um valor negativo desativa o reaparecimento automático. |
 
-`RespawnBehavior` tem quatro valores.
+O tipo `RespawnBehavior` tem quatro valores.
 
 | Valor | Comportamento |
 |-------|-----------|
@@ -57,9 +57,9 @@ O componente só usa a textura e as duas cores quando `customDamageNumbers` est�
 | `RespawnInPlace` (2) | Revive o jogador onde ele caiu. |
 | `None` (3) | Desativa o reaparecimento automático. Chame `RespawnIfNecessary()` por conta própria. |
 
-Ao cair, o jogador solta tudo o que estava segurando e fica sem poder se mover ou usar objetos interativos até reaparecer.
+Quando é derrubado, o jogador solta tudo o que estiver segurando e só volta a se mover ou a usar objetos interativos depois de reaparecer.
 
-## Eventos
+## Eventos [#events]
 
 | Evento | Dispara quando |
 |-------|-----------|
@@ -72,11 +72,11 @@ Ao cair, o jogador solta tudo o que estava segurando e fica sem poder se mover o
 | `playerGotHitEvent` (PVP) | O jogador local é atingido por um componente Damage de um jogador remoto. |
 | `hitAnotherPlayerEvent` (PVP) | O jogador local atinge um jogador remoto com um componente Damage. |
 
-A classe base também tem um `damageReceivedEvent`, oculto no Inspector. Quando o mundo é carregado, todos esses eventos passam pelo filtro do jogo, como qualquer UnityEvent serializado.
+A classe base também define `damageReceivedEvent`, que fica oculto no Inspector, mas ainda passa pelo filtro do jogo. Ao carregar o mundo, o jogo aplica esse filtro a todos esses eventos, como faz com qualquer UnityEvent serializado.
 
-## Variáveis globais do shader
+## Variáveis globais do shader [#shader-globals]
 
-O jogo define estes valores a cada quadro.
+A cada quadro, o jogo define os valores das variáveis globais da tabela.
 
 | Variável global | Valor |
 |--------|-------|
@@ -84,18 +84,18 @@ O jogo define estes valores a cada quadro.
 | `_CVRCombatSystemArmor` | `(currentArmor, armorMaxAmount, armorRegenerationDelay, Time.time - armorRegenerationTimer)` |
 | `_CVRCombatSystemShield` | `(currentShield, shieldMaxAmount, shieldRegenerationDelay, Time.time - shieldRegenerationTimer)` |
 
-## Observações
+## Observações [#notes]
 
-Apenas um Combat System fica ativo por vez, porque o jogo define o campo estático `CombatSystem.Instance` em `Start`.
+Como o jogo define o campo estático `CombatSystem.Instance` em `Start`, só um Combat System fica ativo por vez.
 
-No jogo, `Health` também tem um campo `controlMode` (`Local` ou `Server`). A regeneração e o dano ao longo do tempo só são aplicados no modo `Local`. O CCK não serializa esse campo.
+No jogo, a classe `Health` também tem o campo `controlMode` (`Local` ou `Server`), que o CCK não serializa. O jogo só processa a regeneração e o dano ao longo do tempo no modo `Local`.
 
-`RespawnIfNecessary()` é público, então você pode chamá-lo para forçar o reaparecimento enquanto o jogador estiver caído.
+Como `RespawnIfNecessary()` é um método público, é possível chamá-lo para forçar o reaparecimento enquanto o jogador estiver caído.
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [Damage](damage), [Object Health](object-health) e [Game Instance Controller](game-instance-controller).
+Consulte [Damage](damage), [Object Health](object-health) e [Game Instance Controller](game-instance-controller).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CombatSystem` e `ABI.CCK.Scripts.Health`, ambos em `Assembly-CSharp.dll`.

@@ -1,20 +1,22 @@
 ---
 title: Mehrspieler-Rollenspiel
-description: Ein Rollenspiel für mehrere Spieler in einer Welt. Der Spieler mit der kleinsten Netzwerk-ID verwaltet die Gruppe. Die Mitglieder sammeln Erfahrungspunkte, erreichen höhere Stufen und sehen die Charakterwerte der anderen über einen synchronisierten Snapshot.
+description: Mehrspieler-Rollenspiel für Welten, in dem der Spieler mit der kleinsten Netzwerk-ID die Gruppe verwaltet. Die Mitglieder sammeln Erfahrungspunkte, steigen auf und sehen anhand eines synchronisierten Snapshots die Charakterwerte der anderen.
 tags: [wasm, examples, world, game, rpg, networking]
 source: docs/examples/world/NetworkedRpg.cs
 sourceHash: "6dbf374bdd64"
 ---
 
-In dieser Mehrspieler-Version des [Rollenspiels](rpg.md) können bis zu 64 Spieler in einer Welt eine Gruppe bilden. Ein Spieler verwaltet mit `List<PartyMember>` den verbindlichen Gruppenstand und verarbeitet alle Aktionen. Die anderen schicken Anfragen mit `MSG_ATTACK`, `MSG_REST` oder `MSG_JOIN_REQUEST`. Der zuständige Spieler prüft die Anfrage, führt die Aktion aus und sendet den vollständigen Snapshot an alle. Zuständig ist der Spieler mit der kleinsten Netzwerk-ID. Jeder Client ermittelt ihn selbst über `Player.GetAllPlayers()`. Der Zustand liegt nur im Arbeitsspeicher. Er bleibt erhalten, solange jemand mit dem letzten Snapshot in der Instanz ist, und geht verloren, sobald alle die Instanz verlassen haben. Wenn du den Zustand darüber hinaus behalten willst, speichere ihn mit `FileStorage`. Das Skript verwendet `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` und `Networking`.
+In der Mehrspielervariante des [Rollenspiels](rpg.md) bilden bis zu 64 Spieler in einer Welt eine gemeinsame Gruppe. Der zuständige Client verwaltet den maßgeblichen Gruppenzustand in einer `List<PartyMember>` und verarbeitet sämtliche Aktionen. Die übrigen Clients senden ihre Anfragen als `MSG_ATTACK`, `MSG_REST` oder `MSG_JOIN_REQUEST`. Der zuständige Client prüft die Anfragen, führt zulässige Aktionen aus und sendet einen vollständigen Snapshot an alle. Jeder Client ermittelt über `Player.GetAllPlayers()` selbst, welcher Spieler die kleinste Netzwerk-ID hat und damit zuständig ist.
 
-## Szene einrichten
+Da der Gruppenzustand nur im Arbeitsspeicher liegt, bleibt er erhalten, solange mindestens ein Client mit dem letzten Snapshot in der Instanz ist. Sobald alle Spieler die Instanz verlassen haben, geht der Zustand verloren. Mit `FileStorage` lässt sich der Gruppenzustand über die Laufzeit der Instanz hinaus speichern. Das Skript greift auf `LocalPlayer.PlayerObject`, `Player.GetAllPlayers()` und `Networking` zu.
 
-Lege zwei TMP-Anzeigen an. `partyLabel` zeigt die Charakterwerte aller Gruppenmitglieder an, `statusLabel` gibt Rückmeldung zu Aktionen. Verbinde die Buttons „Attack“ und „Rest“ mit den als `[ExternallyVisible]` deklarierten Methoden `OnAttackClicked` und `OnRestClicked`. Füge dem Wurzelobjekt der Welt die Komponente `NetworkedRpg` hinzu.
+## Szeneneinrichtung [#scene-setup]
 
-## Wer die Gruppe verwaltet
+Die Szene benötigt zwei TMP-Anzeigen, wobei `partyLabel` die Charakterwerte aller Gruppenmitglieder auflistet und `statusLabel` Rückmeldung zu Aktionen gibt. Die Schaltflächen „Attack“ und „Rest“ werden mit den als `[ExternallyVisible]` deklarierten Methoden `OnAttackClicked` und `OnRestClicked` verknüpft. Die Komponente `NetworkedRpg` wird am Wurzelobjekt der Welt hinzugefügt.
 
-Der Besitzer der Instanz wäre naheliegend, doch `Networking.GetInstanceOwner()` ist im aktuellen Spielbuild ein Platzhalter, der keinen echten Spieler zurückgibt. Eine Prüfung wie `GetInstanceOwner() == LocalPlayer.PlayerObject` ist daher auf keinem Client wahr. Das Skript bestimmt den zuständigen Spieler selbst. `GetAuthority()` liefert aus `Player.GetAllPlayers()` den Spieler mit der kleinsten Netzwerk-ID. Der Server vergibt die IDs, und alle Clients sehen dieselben IDs. Dadurch wählen sie denselben Spieler. Die Reihenfolge in `GetAllPlayers()` kann dagegen je nach Client unterschiedlich sein.
+## Zuständigkeit für den Gruppenzustand [#authority-model]
+
+Für diese Rolle wäre der Instanzbesitzer die naheliegende Wahl. Im aktuellen Spiel-Build liefert `Networking.GetInstanceOwner()` jedoch keinen tatsächlichen Spieler, da die Methode nur als Platzhalter dient. Ein Vergleich wie `GetInstanceOwner() == LocalPlayer.PlayerObject` ergibt deshalb auf jedem Client den Wahrheitswert „falsch“. Das Skript bestimmt die Zuständigkeit mit `GetAuthority()`, indem die Methode aus der von `Player.GetAllPlayers()` gelieferten Liste den Spieler mit der kleinsten Netzwerk-ID auswählt. Weil der Server die IDs vergibt und sie auf allen Clients übereinstimmen, ermitteln alle Clients denselben Spieler. Die von `GetAllPlayers()` gelieferte Reihenfolge eignet sich dafür nicht, da sie je nach Client unterschiedlich ist.
 
 ```mermaid
 sequenceDiagram
@@ -28,16 +30,16 @@ sequenceDiagram
   Note over E: Check sender == GetAuthority(),<br/>replace party[] with the payload, refresh the UI
 ```
 
-## Nachrichtenprotokoll
+## Nachrichtenprotokoll [#message-protocol]
 
-| Tag | Name | Von → An | Nutzdaten |
+| Tag | Name | Absender → Empfänger | Nutzdaten |
 | --- | --- | --- | --- |
-| 1 | `MSG_JOIN_REQUEST` | beliebiger Spieler → zuständiger Spieler | (keine) |
-| 2 | `MSG_STATE` | zuständiger Spieler → alle | Anzahl der Gruppenmitglieder als `int` plus 18 Byte pro Mitglied |
-| 3 | `MSG_ATTACK` | beliebiger Spieler → zuständiger Spieler | (keine) |
-| 4 | `MSG_REST` | beliebiger Spieler → zuständiger Spieler | (keine) |
+| 1 | `MSG_JOIN_REQUEST` | beliebiger Client → zuständiger Client | keine |
+| 2 | `MSG_STATE` | zuständiger Client → alle Clients | Anzahl der Gruppenmitglieder als `int`, gefolgt von 18 Byte je Mitglied |
+| 3 | `MSG_ATTACK` | beliebiger Client → zuständiger Client | keine |
+| 4 | `MSG_REST` | beliebiger Client → zuständiger Client | keine |
 
-Jedes Gruppenmitglied belegt 18 Byte.
+Auf die Felder eines Gruppenmitglieds entfallen zusammen 18 Byte.
 
 ```text
 [2 bytes] netId (short)
@@ -47,36 +49,36 @@ Jedes Gruppenmitglied belegt 18 Byte.
 [4 bytes] xp (int)
 ```
 
-Ein Snapshot für vier Spieler belegt 77 Byte. Das sind ein Tag-Byte, vier Byte für die Anzahl und 4 × 18 Byte für die Mitglieder. Der `BufferWriter` startet mit genau dieser Kapazität (`5 + party.Count * 18`) und vergrößert den Puffer bei Bedarf.
+Bei vier Spielern umfasst ein Snapshot 77 Byte, davon ein Tag-Byte, vier Byte für die Anzahl und 4 × 18 Byte für die Mitgliedsdaten. Der `BufferWriter` wird mit genau der benötigten Kapazität angelegt (`5 + party.Count * 18`) und vergrößert den Puffer bei Bedarf.
 
-## Hinweise zur Umsetzung
+## Hinweise zur Umsetzung [#design-notes]
 
-Speichere den Gruppenstand in einem kompakten Struct (`PartyMember`) mit den Feldern, die du tatsächlich synchronisierst. Unity-Handles wie `Player` oder `Transform` gehören nicht in den synchronisierten Zustand. Sende `netId` und ermittle den Spieler bei Bedarf lokal über `Player.GetAllPlayers()`. Zur Identifikation eignen sich `GetNetworkId()` für die laufende Sitzung und `GetUserId()` für eine dauerhafte Zuordnung. Für Letzteres brauchst du `AccessUserIdentity`. Mit `GetUsername()` bekommst du einen Benutzernamen, der sich ändern kann.
+Der Gruppenzustand lässt sich in einem kompakten Struct (`PartyMember`) abbilden, das nur die zu synchronisierenden Felder enthält. Unity-Handles wie `Player` oder `Transform` bleiben lokal. Übertragen wird `netId`, sodass der empfangende Client den Spieler bei Bedarf über `Player.GetAllPlayers()` ermitteln kann. Innerhalb einer Sitzung eignet sich dafür die Kennung aus `GetNetworkId()`. Für eine dauerhafte Zuordnung dient `GetUserId()`, wofür die Berechtigung `AccessUserIdentity` erforderlich ist. Der Benutzername aus `GetUsername()` eignet sich für keine der beiden Zuordnungen, da er sich ändern kann.
 
-Die Gruppe bleibt auch bei einem Wechsel der Zuständigkeit bestehen. Wenn ein Spieler die Instanz verlässt, ruft `OnPlayerLeft` die Methode `IsAuthority(player)` auf und übergibt den ausscheidenden Spieler. Bei der Auswahl wird er übersprungen, weil er während des Ereignisses noch in der Spielerliste stehen kann. War er bisher zuständig, besteht jetzt der Spieler mit der nun kleinsten Netzwerk-ID die Prüfung. Sein Client hat bereits den zuletzt empfangenen Snapshot. Er fügt den eigenen Spieler bei Bedarf hinzu, entfernt das ausgeschiedene Mitglied und sendet den Stand erneut an alle. Ein neuer Snapshot darf den alten überschreiben. Wenn sich die Anfrage `MSG_JOIN_REQUEST` eines neu hinzugekommenen Spielers mit einer bereits gesendeten `MSG_STATE`-Nachricht kreuzt, bekommt er kurz hintereinander zwei Snapshots. Der zweite gilt.
+Die Gruppe bleibt bei einem Wechsel der Zuständigkeit erhalten. Wenn ein Spieler die Instanz verlässt, übergibt `OnPlayerLeft` ihn an `IsAuthority(player)`. Dadurch bleibt er bei der Auswahl unberücksichtigt, auch wenn er während des Ereignisses noch in der Spielerliste steht. War der ausscheidende Spieler zuständig, übernimmt der verbleibende Spieler mit der kleinsten Netzwerk-ID. Dessen Client greift auf den zuletzt empfangenen Snapshot zurück, fügt den eigenen Spieler bei Bedarf hinzu, entfernt das ausgeschiedene Mitglied und sendet den aktualisierten Zustand erneut an alle. Jeder neue Snapshot kann den vorherigen überschreiben. Trifft die Anfrage `MSG_JOIN_REQUEST` eines später beitretenden Spielers ein, während eine `MSG_STATE`-Nachricht noch unterwegs ist, empfängt dessen Client kurz nacheinander zwei Snapshots und übernimmt den zweiten.
 
-Akzeptiere `MSG_STATE` nur vom aktuell zuständigen Spieler. Prüfe vor jeder Änderung `sender == GetAuthority()` und kontrolliere beim Empfang die Array-Grenzen. Ein manipulierter Client könnte etwa `count = 2147483647` melden. Begrenze die Anzahl daher vor der Speicherzuweisung auf einen sinnvollen Wert, hier 64.
+Der empfangende Client akzeptiert `MSG_STATE` ausschließlich vom aktuell zuständigen Spieler. Dazu prüft er vor jeder Änderung `sender == GetAuthority()` und kontrolliert beim Empfang die Array-Grenzen. Da ein böswilliger Absender etwa `count = 2147483647` angeben könnte, wird die Anzahl vor der Speicherzuweisung auf einen sinnvollen Höchstwert begrenzt, in diesem Beispiel auf 64.
 
-Sende den Zustand nur bei tatsächlichen Änderungen an alle, etwa wenn ein Angriff trifft, ein Spieler die Instanz betritt oder verlässt oder die Zuständigkeit wechselt. Ein vollständiger Snapshot ist bei dieser Gruppengröße klein genug und einfacher zu handhaben als einzelne Änderungen pro Charakterwert. Bei Hunderten Mitgliedern oder feingranularen Positionsdaten kann es sich lohnen, nur die Änderungen zu übertragen.
+Der zuständige Client sendet den Zustand nur dann an alle, wenn er sich tatsächlich ändert, etwa wenn ein Angriff trifft, ein Spieler die Instanz betritt oder verlässt oder die Zuständigkeit wechselt. Eine Übertragung in jedem Frame ist zu vermeiden. Bei dieser Gruppengröße bleibt ein vollständiger Snapshot klein genug und ist leichter zu verarbeiten als getrennte Änderungen einzelner Charakterwerte. Bei mehreren hundert Mitgliedern oder fein aufgelösten Positionsdaten kann sich eine Delta-Übertragung lohnen, bei der nur die Änderungen gesendet werden.
 
-Wenn du `party` dauerhaft in `FileStorage` speichern willst, kläre zuerst, wie der neue zuständige Spieler den gespeicherten Stand übernimmt, wenn der bisher zuständige Spieler geht. Bau das Speichern nur ein, wenn dein Spiel es braucht.
+Bevor `party` dauerhaft in `FileStorage` gespeichert wird, muss geklärt sein, wie die Speicherung mit der Zustandsübergabe zusammenspielt, wenn der bisher zuständige Spieler die Instanz verlässt. Dauerhafte Speicherung ist nur dann sinnvoll, wenn das Spielkonzept sie erfordert.
 
-## Validator
+## Validator [#validator]
 
-Füge `NetworkedRpg.cs` in den [Validator](../../validator.mdx) ein und wähle den Kontext **World**. Das Skript definiert die Spielereignisse `OnPlayerJoined` und `OnPlayerLeft`.
+Zur Prüfung wird `NetworkedRpg.cs` in den [Validator](../../validator.mdx) eingefügt und der Kontext **World** ausgewählt. Das Skript definiert die Spielereignisse `OnPlayerJoined` und `OnPlayerLeft`.
 
-`PartyMember` ist ein `[Serializable]`-Struct aus primitiven Typen. Dadurch kann `List<PartyMember>` mit `[WasmSerialized]` markiert werden. Wie jeder eigene serialisierbare Typ ist das Struct als `partial` deklariert, damit der Quellcodegenerator des CCK es erweitern kann.
+Das Struct `PartyMember` trägt das Attribut `[Serializable]` und enthält nur Felder primitiver Typen. Dadurch lässt sich `List<PartyMember>` mit `[WasmSerialized]` markieren. Wie jeder eigene serialisierbare Typ muss das Struct als `partial` deklariert sein, damit der Quellcodegenerator des CCK es erweitern kann.
 
-## Erweiterungen
+## Erweiterungen [#extending-it]
 
-| Erweiterung | Idee |
+| Erweiterung | Ansatz |
 | --- | --- |
-| Gruppe über mehrere Sitzungen behalten | Der zuständige Client schreibt `party` bei jedem Senden des Snapshots in `FileStorage`. Ein später zuständiger Client lädt den Stand bei der Übernahme mit `Load()`. Entscheide, ob der Zustand zur Welt oder zu bestimmten Benutzern gehört. |
-| Gegnerische NPCs | Simuliere sie auf dem zuständigen Client. NPCs gehören zu `party` und sind durch ein gesetztes Vorzeichenbit in `netId` gekennzeichnet. Client-Aktionen können sie nicht als Ziel wählen. |
-| Inventar und Beute | Lege pro Gruppenmitglied ein separates Array für Gegenstände an. Mit einem Array als Feld wäre `PartyMember` kein einfaches Struct mehr. Sende nur die Änderung, wenn Beute hinzukommt. |
-| Gruppenchat | Ein Tag `MSG_CHAT` kennzeichnet eine Zeichenkette, die du mit `BufferWriter.Write(string)` schreibst. Der zuständige Client leitet sie an alle weiter und kann dabei Spam filtern. |
+| Sitzungsübergreifender Gruppenzustand | Bei jeder Übertragung an alle schreibt der zuständige Client `party` in `FileStorage`. Ein Client, der die Zuständigkeit später übernimmt, liest den gespeicherten Zustand mit `Load()` ein. Dabei ist festzulegen, ob der Zustand der Welt oder einzelnen Benutzern zugeordnet wird. |
+| Gegnerische NPCs | Der zuständige Client simuliert die NPCs. Sie sind in `party` enthalten, wobei ein gesetztes Vorzeichenbit in `netId` sie kennzeichnet. Als Ziele für Client-Aktionen sind sie ausgeschlossen. |
+| Inventar und Beute | Jedes Gruppenmitglied erhält ein separates Array für Gegenstände, da `PartyMember` mit einem Array als Feld nicht mehr ausschließlich aus primitiven Feldern bestünde. Kommt Beute hinzu, genügt eine Delta-Übertragung. |
+| Gruppenchat | Auf das Tag `MSG_CHAT` folgt eine Zeichenkette, die mit `BufferWriter.Write(string)` geschrieben wird. Der zuständige Client kann Spam filtern, bevor er die Nachricht an alle sendet. |
 
-## Vollständiger Quellcode
+## Vollständiger Quellcode [#full-source]
 
 ```csharp
 using System;
@@ -337,6 +339,6 @@ public partial class NetworkedRpg : WasmBehaviour
 }
 ```
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-Unter [Netzwerk](../../networking.md) findest du SendType, Adressierung und MTU. Der Abschnitt zu [Netzwerkereignissen](../../events.md#networking-events) beschreibt `OnPlayerJoined` und `OnPlayerLeft`, über die das Skript den Wechsel der Zuständigkeit verarbeitet. Einen einfacheren Zustandsautomaten mit einem zuständigen Spieler findest du unter [Rundenbasiertes Spiel](turn-based.md).
+Die Seite [Netzwerk](../../networking.md) erläutert SendType, Adressierung und MTU. Die Übersicht der [Netzwerkereignisse](../../events.md#networking-events) führt `OnPlayerJoined` und `OnPlayerLeft` auf, über die das Beispiel den Wechsel der Zuständigkeit steuert. Das Beispiel [Rundenbasiertes Spiel](turn-based.md) verwendet einen einfacheren Zustandsautomaten mit einem zuständigen Spieler.

@@ -1,30 +1,30 @@
 ---
 title: "CVR Warp Point"
-description: "Eldre markør for teleporteringspunkter som CCK beholder for gamle scener. Den er skjult i Add Component, og spillet laster den ikke inn."
+description: "Eldre markør for teleporteringspunkter som er skjult i Add Component. CCK beholder den for eldre scener, men spillet laster den ikke inn."
 tags: [cck, components, world, legacy]
 source: "CVRWarpPoint (Assembly-CSharp.dll)"
 sourceHash: "84cae5c57609"
 ---
 
-CVR Warp Point er en eldre markør som ga et teleporteringspunkt i en verden et navn. CCK beholder klassen for at gamle scener fortsatt skal kunne deserialiseres. Markøren er skjult i menyen Add Component, og spillet har ingen tilsvarende komponent. Hvis du finner en slik markør på en gammel prefab, kan du slette den.
+CVR Warp Point ga tidligere navn til et mål for teleportering i en verden. CCK beholder klassen slik at eldre scener fortsatt kan deserialiseres, men skjuler markøren i menyen Add Component, og spillet har ingen tilsvarende komponent. Du kan slette markøren hvis den ligger på en eldre prefab.
 
-<Badge text="Not whitelisted" variant="caution" />
+<Badge text="Ikke på tillatelseslisten" variant="caution" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Beskrivelse |
 | --- | --- | --- |
-| `warpPointName` | `string` | Visningsnavnet på teleporteringspunktet. |
-| `warpPointDescription` | `string` | Beskrivelsen som vises sammen med navnet. |
+| `warpPointName` | `string` | Navnet som vises for teleporteringspunktet. |
+| `warpPointDescription` | `string` | Teksten som vises ved siden av navnet. |
 
-I Inspector står overskriften «Will teleport you to the position of this object on ui interaction.»
+Overskriften i Inspector lyder «Will teleport you to the position of this object on ui interaction.»
 
-## Virkemåte
+## Virkemåte [#behaviour]
 
-Klassen har attributtet `[AddComponentMenu("")]`, så du kan ikke legge den til fra menyen i gjeldende CCK-versjoner. `CVRWorld` har fortsatt en skjult tabell kalt `warpPoints` (`CVRWarpPoint[]`), som bare brukes til serialisering.
+Attributtet `[AddComponentMenu("")]` gjør at komponenten ikke kan legges til fra menyen i gjeldende CCK-versjoner. Klassen `CVRWorld` beholder den skjulte tabellen `warpPoints` (`CVRWarpPoint[]`) bare for serialisering.
 
-Spillfilene inneholder ingen `CVRWarpPoint`, og innholdsfilteret har ingen regel for den. Markøren har derfor ingen virkning i spillet. Bruk startpunktene på [CVR World](cvr-world) eller en [CVR Portal Marker](cvr-portal-marker).
+Markøren har ingen virkning i spillet, siden spillfilene ikke inneholder `CVRWarpPoint` og innholdsfilteret mangler en regel for komponenten. Hvis du trenger et teleporteringsmål, bruker du startpunktene i [CVR World](cvr-world) eller en [CVR Portal Marker](cvr-portal-marker).
 
-## Kilde
+## Kilde [#source]
 
-`CVRWarpPoint` i `Assembly-CSharp.dll`.
+Komponenttypen er `CVRWarpPoint` i `Assembly-CSharp.dll`.

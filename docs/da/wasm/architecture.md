@@ -1,14 +1,14 @@
 ---
 title: Arkitektur
-description: Hvordan CVR integrerer Wasmtime, fordeler værtsbindingerne mellem en linker til verdener og en linker til props og bruger én Store pr. rodobjekt.
+description: CVR's integration af Wasmtime, fordelingen af værtsbindinger mellem verdenslinkeren og proplinkeren samt en separat Store for hvert rodobjekt.
 tags: [wasm, architecture]
 source: "WasmScripting.WasmManager (Assembly-CSharp.dll)"
 sourceHash: "98627a8e8659"
 ---
 
-For hver session opretter CVR én fælles Wasmtime-`Engine` og to `Linker`-instanser. Verdensmoduler bruger linkeren til verdener. Moduler til props og avatarer bruger linkeren til props, som udelader de importer, der kun findes til verdener. Hvert rodobjekt med et kompileret modul får sin egen `Store` og `Instance`. Hvis et kald overskrider sit beregningsbudget i millisekunder, afbryder Wasmtime det ved hjælp af epoker. Her kan du se, hvorfor et kald kan opføre sig anderledes i en prop end i en verden, og hvordan objektreferencer fungerer.
+Ved starten af hver session opretter CVR én fælles `Engine` i Wasmtime og to instanser af `Linker`. Verdensmoduler instansieres via verdenslinkeren, mens props og avatarer bruger proplinkeren, som har de samme importer bortset fra dem, der er forbeholdt verdener. Hvert rodobjekt med et kompileret modul får sin egen `Store` og `Instance`, og Wasmtime bruger epoker til at afbryde kald, der overskrider deres beregningsbudget i millisekunder. Arkitekturen forklarer både, hvorfor et kald kan opføre sig anderledes i en prop end i en verden, og hvad en objektreference repræsenterer.
 
-## Lag
+## Lag i WASM-arkitekturen [#layers]
 
 ```mermaid
 flowchart LR
@@ -19,17 +19,17 @@ flowchart LR
   engine --> prop
 ```
 
-| Lag | Hvad det indeholder |
+| Lag | Indhold |
 | --- | --- |
-| Dit WASM-modul (gæsten) | Importerer fra `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` og `wasi_snapshot_preview1`. Eksporterer `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` og indgangspunkterne `scripting_call_*`. |
-| Wasmtime ABI | Værdier af typerne `i32`, `i64`, `f32` og `f64` samt modulets lineære hukommelse. |
-| `WasmVM` (værten, én pr. rodobjekt) | `Store`, `Module`, `Instance` og `VMData` for én verden, prop eller avatar. |
-| Linkere til verdener og props | `BindingManager.BindWorld` og `BindingManager.BindProp` registrerer bindingerne i hver sin linker. Verdener linkes med den første, props og avatarer med den anden. |
-| `WasmManager` | Fælles `Config` og `Engine` via wrapperen `CVR.Wasmtime`. |
+| WASM-modul (gæst) | Importerer funktioner fra `CVR`, `UnityEngine`, `UnityEngine.UI`, `TMPro`, `env` og `wasi_snapshot_preview1` og eksporterer `_initialize`, `scripting_initialize`, `scripting_create_instance`, `scripting_alloc`, `scripting_raise_exception` og indgangspunkterne `scripting_call_*`. |
+| Wasmtimes ABI | Værdier af typerne `i32`, `i64`, `f32` og `f64` samt modulets lineære hukommelse. |
+| `WasmVM` (vært, én pr. rodobjekt) | `Store`, `Module`, `Instance` og `VMData` for en verden, en prop eller en avatar. |
+| Verdenslinker og proplinker | `BindingManager.BindWorld` og `BindingManager.BindProp` registrerer bindingerne i henholdsvis verdenslinkeren og proplinkeren. Verdener linkes til verdenslinkeren, mens props og avatarer linkes til proplinkeren. |
+| `WasmManager` | Giver adgang til den fælles `Config` og `Engine` via wrapperen `CVR.Wasmtime`. |
 
-## Fælles objekter i WasmManager
+## Fælles Wasmtime-objekter i WasmManager [#shared-objects-wasmmanager]
 
-`WasmManager` ejer de Wasmtime-objekter, som hele processen deler.
+De Wasmtime-objekter, som hele processen deler, tilhører `WasmManager`.
 
 ```csharp
 public static Config Config { get; private set; }
@@ -38,13 +38,13 @@ public static Linker WorldLinker { get; private set; }
 public static Linker PropLinker { get; private set; }
 ```
 
-`Awake()` opretter `Config` med afbrydelse via epoker, referencetyper, flere returværdier, blokoperationer på hukommelsen, fejlfindingsoplysninger, SIMD og WASM-undtagelser slået til. Tråde er altid slået fra i WASM. Derefter opretter metoden `Engine` og begge linkere, registrerer undtagelsestabellen (`BindingManager.Initialize`), udfylder bindingerne i hver linker og starter baggrundstråden `WasmEpochTimer`. På Windows sætter den også systemtimerens opløsning til 1 ms, så tidsbudgettet måles præcist.
+`Awake()` opretter `Config` og slår afbrydelse via epoker, referencetyper, flere returværdier, blokoperationer på hukommelsen, fejlfindingsoplysninger, SIMD og WASM-undtagelser til. Understøttelse af tråde i WASM er altid slået fra. Metoden opretter derefter `Engine` og begge linkere, registrerer undtagelsestabellen (`BindingManager.Initialize`), registrerer bindingerne i hver linker og starter baggrundstråden `WasmEpochTimer`. På Windows sætter metoden også systemtimerens opløsning til 1 ms, så tidsbudgettet måles præcist.
 
-CVR's egen assembly `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`) fungerer som wrapper om Wasmtime. De platformspecifikke kørselsmiljøer til `win-x64` og `android-aarch64` ligger under `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Tidligere CCK-versioner leverede pakken `Wasmtime.Dotnet` 34.0.2.
+Wrapperen til Wasmtime ligger i CVR's egen assembly `CVR.Wasmtime` (`Assets/CVR.CCK.Wasm/Wasmtime/CVR.Wasmtime.dll`), og de platformspecifikke kørselsmiljøer til `win-x64` og `android-aarch64` ligger under `Assets/CVR.CCK.Wasm/Wasmtime/runtimes/`. Tidligere CCK-versioner kom i stedet med pakken `Wasmtime.Dotnet` 34.0.2.
 
-## De to linkere til verdener og props
+## Verdenslinkeren og proplinkeren [#two-linkers-world-and-prop]
 
-`WasmScripting.BindingManager` registrerer bindingerne i linkerne. Den samme klasse følger med CCK.
+`WasmScripting.BindingManager` registrerer bindingerne i begge linkere, og CCK bruger den samme klasse.
 
 ```csharp
 public static void BindWorld(Linker linker) {
@@ -61,73 +61,73 @@ public static void BindWorld(Linker linker) {
 }
 ```
 
-`BindProp` registrerer kun de samme stubs og kalder `RegisterBindings.RegisterProp` og `BindManualShared`. `BindManualShared` registrerer `Debug.Log*`, `Object.Destroy*`, `GameObject.GetComponent*` og de CVR-API'er, som begge linkere har. Det gælder Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop og hjælpefunktionerne i WasmUtils.
+`BindProp` registrerer kun de samme stubbe og kalder `RegisterBindings.RegisterProp` og `BindManualShared`. Gennem `BindManualShared` får begge linkere bindingerne til `Debug.Log*`, `Object.Destroy*` og `GameObject.GetComponent*` samt de fælles CVR-API'er Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop og hjælpefunktionerne i WasmUtils.
 
-`WasmScriptingBridge` afgør, hvilken linker en VM bruger.
+`WasmScriptingBridge` vælger linker for hver VM.
 
-| Indhold | Indlæses af | Linker |
+| Indholdstype | Indlæsning | Linker |
 | --- | --- | --- |
-| Verden | `SetupWasmInScene`, efter at verdensscenen er indlæst | `WasmManager.WorldLinker` |
-| Prop | `SetupWasmOnGameObject` (opgaven, der indlæser indhold) | `WasmManager.PropLinker` |
-| Avatar | `SetupWasmOnGameObject` (opgaven, der indlæser indhold) | `WasmManager.PropLinker` |
+| Verden | `SetupWasmInScene`, når verdenens scene er indlæst | `WasmManager.WorldLinker` |
+| Prop | `SetupWasmOnGameObject` (som led i indlæsningen af indholdet) | `WasmManager.PropLinker` |
+| Avatar | `SetupWasmOnGameObject` (som led i indlæsningen af indholdet) | `WasmManager.PropLinker` |
 
-I CCK's testtilstand i editoren afgør `CVRAssetInfo.type` valget på samme måde (`WasmScripting.WasmVM`).
+I CCK's testtilstand i editoren vælges linkeren på samme måde ud fra `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
-### Bindinger kun til verdener
+### Bindinger forbeholdt verdener [#what-only-the-world-linker-has]
 
 | Gruppe | Medlemmer |
 | --- | --- |
 | Hele bindingsklasser | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
 | Oprettelse af objekter | `Object.Instantiate*`, `GameObject.AddComponent`, konstruktører som `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` og `new RenderTexture` samt `RenderTexture.GetTemporary`, `Sprite.Create` og `AudioClip.Create`. |
-| Ændring af global tilstand | Skrivemetoderne til `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, skyggeindstillinger i `QualitySettings`, `Random.InitState`, registrering af data og forbindelser i `NavMesh` samt `NavMeshSurface.BuildNavMesh`. |
+| Ændring af global tilstand | Skrivemetoder for `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, skyggeindstillingerne i `QualitySettings`, `Random.InitState`, registrering af data og forbindelser i `NavMesh` samt `NavMeshSurface.BuildNavMesh`. |
 | Direkte rendering | `Camera.Render*`, kommandobuffere til kameraer, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` og `GetData`. |
 | CVR-API'er | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
 
-Du finder listerne for de enkelte typer i [Bindingskatalog](api/bindings-surface.mdx) og på siden om [UnityEngine-grænsefladen](api/unity-surface.md).
+[Bindingskataloget](api/bindings-surface.mdx) og [UnityEngine-grænsefladen](api/unity-surface.md) viser bindingerne for de enkelte typer.
 
-Et prop- eller avatarmodul kan stadig linkes, selv om det importerer en funktion, der kun findes til verdener. `WasmVM.FillNonLinkedWithEmptyStubs` indsætter en stub for hver manglende funktionsimport. Stubben nulstiller resultatet, så kaldet ikke gør noget og returnerer `0`, `false` eller `default`. Hvis resultatet er et objekt, får det referencen `0`. Kun `-1` betyder null, så modulet pakker referencen ind som et objekt. Hvis du bruger sådan et kald i en prop, kan fejlen derfor først vise sig, når du bruger objektet.
+Et modul til en prop eller en avatar kan stadig linkes, selv om det importerer en funktion, der er forbeholdt verdener, fordi `WasmVM.FillNonLinkedWithEmptyStubs` indsætter en stub for hver funktionsimport uden binding. Kaldet har ingen virkning, og stubben nulstiller resultatet, så det bliver `0`, `false` eller `default`. Hvis kaldet skal returnere et objekt, får modulet referencen `0`. Da kun `-1` betyder null, laver modulet en wrapper, der ikke er null. I en prop kan fejlen derfor først vise sig, når scriptet bruger det returnerede objekt.
 
-## Genererede og håndskrevne bindinger
+## Genererede og håndskrevne bindinger [#generated-and-hand-written-bindings]
 
-De genererede Unity-bindinger ligger i `WasmScripting.Bindings.<Namespace>`, med én klasse pr. type i `Assembly-CSharp.dll` i både spillet og CCK. Eksempler er `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` og `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Hver klasse har metoderne `BindWorld` og `BindProp`. `WasmScripting.Bindings.RegisterBindings` kalder den ene eller den anden for hver type.
+De genererede Unity-bindinger ligger i `WasmScripting.Bindings.<Namespace>` i `Assembly-CSharp.dll` i både spillet og CCK. Der er én klasse pr. type, f.eks. `WasmScripting.Bindings.UnityEngine.TransformLinks`, `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`, `WasmScripting.Bindings.TMPro.TMP_TextLinks` og `WasmScripting.Bindings.Unity.AI.Navigation.NavMeshSurfaceLinks`. Hver klasse har metoderne `BindWorld` og `BindProp`, og `WasmScripting.Bindings.RegisterBindings` vælger mellem dem for hver type.
 
-Kald, der kræver særlig konvertering og overførsel af data eller særlig adgangsstyring, bruger håndskrevne bindinger i klasserne under `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks`). Alle CVR-bindingerne er håndskrevne (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` osv.), og CCK har tilsvarende kopier.
+Når et Unity-kald kræver særlig konvertering og overførsel af data eller en særskilt adgangskontrol, bruges de håndskrevne bindingsklasser i `WasmScripting.Bindings.Manual` (`DebugLinks`, `ObjectLinks`, `GameObjectLinks` og `GraphicsBufferLinks`). CVR-bindingerne er alle håndskrevne (`WasmScripting.PlayerBindings`, `PropBindings`, `WorldBindings` osv.), og CCK har tilsvarende kopier.
 
-Unity-kald, der kræver ekstra sikkerhedskontrol, går gennem kontrolklasserne `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` og `WasmInputGate`. De validerer argumenterne og holder værdierne inden for de tilladte intervaller. Se [afsnittet om ekstra kontroller under Grænser](limits.md#guards).
+Unity-kald, der kræver ekstra kontrol, går gennem `WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards` og `WasmInputGate`. Klasserne validerer argumenterne og begrænser værdierne til de tilladte intervaller. Se [afsnittet om ekstra kontroller under Grænser](limits.md#guards).
 
-Tidligere builds registrerede også `Legacy2022Links` i begge linkere for at bevare kompatibiliteten med Unity 2022. Det aktuelle spilbuild bruger tomme stubs til de gamle importnavne. Du finder navnene under [API'er uden bindinger](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
+Tidligere builds registrerede kompatibilitetsbindingerne til Unity 2022 fra `Legacy2022Links` i begge linkere. Det aktuelle klientbuild springer registreringen over, så de gamle importnavne nu ender i tomme stubbe. Navnene står under [API'er uden bindinger](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds).
 
-Importnavne følger mønstret `<Type>_<kind>_<Member>_<overload>`, f.eks. `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` og `GameObject_ctor_2`. CVR-API'er bruger importmodulet `CVR` (`Player_fn_GetUserId_1`), mens Unity-API'er bruger et modul med navn efter deres navnerum (`UnityEngine`, `TMPro` osv.).
+Importerne navngives efter mønstret `<Type>_<kind>_<Member>_<overload>`, som det ses i `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` og `GameObject_ctor_2`. CVR-API'erne bruger importmodulet `CVR` (`Player_fn_GetUserId_1`), mens importmodulerne til Unity-API'erne har navn efter de tilsvarende .NET-navnerum (`UnityEngine`, `TMPro` osv.).
 
-## WasmVM som kørselsmiljø pr. rodobjekt
+## Kørselsmiljø pr. rodobjekt med WasmVM [#per-root-runtime-wasmvm]
 
-Hvert rodobjekt med et `WasmVMAnchor` får én `WasmVM`-komponent (`WasmVM`). VM'en ejer et `Module`, som indlæses fra cachen på disken, hvis hashværdien for modulets bytes stemmer overens. Den ejer også en `Store`, der oprettes på den fælles `Engine`, og den `Instance`, som `linker.Instantiate(store, module)` opretter. Dens `VMData` indeholder `WasmAccessManager`, gæstens `memory`, gæstens eksporter `scripting_alloc` og `scripting_raise_exception` samt en reference tilbage til VM'en.
+Hvert rodobjekt med et `WasmVMAnchor` får én `WasmVM`-komponent (`WasmVM`). VM'en har et `Module`, som den indlæser fra cachen på disken, hvis hashværdien for modulets byte stemmer overens, og en `Store`, som oprettes på den fælles `Engine`. VM'en har også den `Instance`, som `linker.Instantiate(store, module)` opretter, og en `VMData`, der indeholder `WasmAccessManager`, gæstens `memory`, de eksporterede gæstefunktioner `scripting_alloc` og `scripting_raise_exception` samt en reference tilbage til VM'en.
 
-`VMData.Current` er statisk pr. tråd. Alle bindinger læser feltet, og VM'en sætter det før hvert kald ind i gæsten. En binding, der kører uden for hovedtråden, kaster `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
+Det statiske felt `VMData.Current` har en værdi pr. tråd, som VM'en sætter før hvert kald til gæsten, og som alle bindinger læser. Hvis en binding kaldes fra en anden tråd end hovedtråden, kaster den `InvalidOperationException` (`WasmBindingUtils.ThrowIfNotMainThread`).
 
-## Afbrydelse af kørsel
+## Afbrydelse via epoker [#preemption]
 
-`WasmVM.StartEpochTimer` beregner et tidsbudget i millisekunder ud fra VM'ens pulje af beregningstid og kalder `WasmManager.StartEpochTimer(store, budgetMs)`. Det sætter instansens relative epokefrist til 1 og vækker timertråden. Hvis gæstens kald stadig kører, når tiden er brugt, kalder tråden `Engine.IncrementEpoch()`, så Wasmtime afbryder gæstens kørsel med en WASM-trap. Verdener har en større pulje end props og avatarer. Se tallene i [afsnittet om beregningsbudget under Grænser](limits.md#compute-budget).
+`WasmVM.StartEpochTimer` beregner budgettet i millisekunder ud fra VM'ens tidspulje og kalder `WasmManager.StartEpochTimer(store, budgetMs)`, som sætter epokefristen for VM'ens Store til 1 og vækker timertråden. Hvis gæstekaldet stadig kører, når budgettet er opbrugt, kalder timertråden `Engine.IncrementEpoch()`, så Wasmtime afbryder gæstens kørsel med en WASM-trap. Verdener får en større tidspulje end props og avatarer. Se [beregningsbudgettet under Grænser](limits.md#compute-budget) for de konkrete tal.
 
-## Objektreferencer
+## Objektreferencer [#object-handles]
 
-Værtsobjekter passerer ABI-grænsen som 64-bit-referencer, som `WasmAccessManager` opretter. De nederste 32 bit angiver pladsens indeks, de øverste 32 bit angiver en version, og `-1` er null-referencen. Hver plads gemmer også objektets adgangsområde (`Self`, `ExternalContent` osv.), som det var, da objektet blev pakket ind. Hvis du bruger en reference til et objekt, der er destrueret eller erstattet, får du `WasmInvalidHandleException` ("Handle ... is stale").
+Når et værtsobjekt passerer ABI-grænsen, repræsenteres det af en reference på 64 bit, som `WasmAccessManager` opretter. De nederste 32 bit angiver pladsens indeks, og de øverste 32 bit angiver versionsnummeret. Værdien `-1` er nullreferencen. På hver plads registreres også det adgangsområde (`Self`, `ExternalContent` osv.), som objektet havde, da det blev pakket ind. Bruger scriptet en reference, efter at objektet er destrueret eller erstattet, udløser det `WasmInvalidHandleException` ("Handle ... is stale").
 
-## Under build
+## Buildforløbet i CCK [#build-time-summary]
 
-Når du bygger med CCK, samler `WasmBuildProcessor` alle `WasmBehaviour`-komponenter og de scripts, der står på `CCKWasmProjectDescriptor`. Den genererer `WasmModule.csproj`, kører `dotnet publish` og gemmer `Assets/WasmModule.wasm` på rodobjektets `WasmVMAnchor`. [Buildforløb](build-pipeline.md) gennemgår hvert trin.
+Når et build startes i CCK, samler `WasmBuildProcessor` alle `WasmBehaviour`-komponenter og de scripts, der er angivet på `CCKWasmProjectDescriptor`. Buildprocessoren genererer derefter `WasmModule.csproj`, kører `dotnet publish` og gemmer `Assets/WasmModule.wasm` på rodobjektets `WasmVMAnchor`. De enkelte trin er beskrevet i [Buildforløbet](build-pipeline.md).
 
-## Kilde
+## Kilde [#source]
 
-| Type | Ansvar |
+| Type | Opgave |
 | --- | --- |
-| `WasmManager` | `Config`, `Engine`, begge linkere og tråden til epoketimeren. |
+| `WasmManager` | Administrerer `Config`, `Engine`, begge linkere og epoketimerens tråd. |
 | `BindingManager` | `BindWorld`, `BindProp`, `BindManualShared`. |
-| `RegisterBindings` | Registrering via `BindWorld` eller `BindProp` for hver type. |
-| `WasmVM` | Store, modulcache, pulje af beregningstid og indsættelse af stubs. |
-| `WasmAccessManager` | Referencetabel og opslag af adgangsområder. |
-| `WasmScriptingBridge` | Valg af linker efter indholdstype. |
+| `RegisterBindings` | Registrerer bindingerne til hver type via `BindWorld` eller `BindProp`. |
+| `WasmVM` | Står for Store, modulcache, tidspulje og indsættelse af stubbe. |
+| `WasmAccessManager` | Holder styr på referencetabellen og fastlægger adgangsområder. |
+| `WasmScriptingBridge` | Vælger linker ud fra indholdstypen. |
 
-## Se også
+## Relaterede sider [#related]
 
-[Livscyklus under kørsel](runtime-lifecycle.md) følger et modul fra indlæsning til nedlukning. [Tilladelser](permissions.md) forklarer, hvordan hver binding kontrollerer ejerskab og adgangsområde. [Grænser](limits.md) gennemgår beregningsbudgettet, de ekstra kontroller og kvoterne.
+[Kørselsforløbet](runtime-lifecycle.md) følger et modul fra indlæsning til oprydning. [Tilladelser](permissions.md) beskriver, hvordan hver binding kontrollerer ejer og adgangsområde, mens [Grænser](limits.md) gennemgår beregningsbudgettet, de ekstra kontroller og kvoterne.

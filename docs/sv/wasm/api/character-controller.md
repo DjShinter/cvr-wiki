@@ -1,52 +1,52 @@
 ---
 title: LocalPlayer.CharacterController
-description: "Med CVR.LocalPlayer.CharacterController kan ett WASM-skript läsa av och ändra den lokala spelarens rörelser, hopp, gravitation och position."
+description: "Med CVR.LocalPlayer.CharacterController kan WASM-skript läsa av och ändra den lokala spelarens rörelse, hopp, gravitation och position."
 tags: [wasm, api, player, movement]
 source: "CVR.LocalPlayer.CharacterController (Assembly-CSharp.dll)"
 sourceHash: "8da854d90f06"
 ---
 
-Med `CVR.LocalPlayer.CharacterController` kan du ändra hur den lokala spelaren rör sig, till exempel för att skapa zoner med låg gravitation, hoppplattor, teleportering och fartökningar. Den statiska klassen har 138 värdfunktioner för kollisionsform och markkontakt. Du kan också finjustera gång, fall, flygning och simning, styra hopp och krafter, teleportera spelaren och åsidosätta gravitationen.
+Med `CVR.LocalPlayer.CharacterController` kan skript ändra hur den lokala spelaren rör sig, exempelvis för att skapa zoner med låg gravitation och hoppplattor eller för att teleportera spelaren och öka farten. Den statiska klassen har 138 värdfunktioner för bland annat colliderns form, spelarens markkontakt och inställningar för gång, fall, flygning och simning. Det finns också funktioner för att styra hopp och krafter, teleportera spelaren och åsidosätta gravitationen.
 
-Klassen är bunden för både världs- och propskript. Läsmetoderna gör ingen åtkomstkontroll och metoder som ändrar något kontrollerar bara ägarmasken `Any`. I det här bygget kan därför alla propskript ändra hur den lokala spelaren rör sig. Allt återställs när världen laddas ur.
+Klassen har bindningar för både världs- och propskript. Läsmetoderna gör ingen åtkomstkontroll, och metoder som ändrar spelarens rörelse kontrollerar bara ägarmasken `Any`. Därför kan alla propskript ändra den lokala spelarens rörelse i den här spelbuilden. Spelet återställer ändringarna när världen tas ur minnet.
 
-## Var klassen finns
+## API och bindningar [#where-it-lives]
 
 | Lager | Typ |
 | --- | --- |
-| C#-API som du kompilerar mot | `CVR.LocalPlayer` |
+| C#-API för kompilering av skript | `CVR.LocalPlayer` |
 | Värdbindningar i CCK | `WasmScripting.LocalPlayerCharacterControllerBindings` |
 | Värdbindningar i spelet | `LocalPlayerCharacterControllerBindings` |
-| Omslag i spelet som bindningarna anropar | `CVRCharacterController` |
+| Omslagsklass som spelets bindningar anropar | `CVRCharacterController` |
 
-Importerna ligger i modulen `CVR` och har namn enligt mönstret `CharacterController_fn_<Method>_<n>`. De två överlagringarna av `TeleportTo` heter därför `CharacterController_fn_TeleportTo_1` och `CharacterController_fn_TeleportTo_2`.
+I modulen `CVR` följer importnamnen mönstret `CharacterController_fn_<Method>_<n>`, så de två överlagringarna av `TeleportTo` heter `CharacterController_fn_TeleportTo_1` och `CharacterController_fn_TeleportTo_2`.
 
-## Åtkomst
+## Åtkomst [#access]
 
 | Typ | Ägare | Åtkomstomfång | Effekt |
 | --- | --- | --- | --- |
-| Läsmetoder (`Get*`, `Is*`, `Was*`, `Has*`) samt `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Fungerar från alla skript |
-| Övriga metoder (för att sätta värden, applicera krafter, teleportera och anropa `Reset`) | Any | Any | Fungerar från världsskript och från propskript på varje klient. Nekas för avatarskript i det här bygget |
+| Läsmetoder (`Get*`, `Is*`, `Was*`, `Has*`) samt `ConstrainVectorToPlane` / `ConstrainDirectionToPlane` | none | none | Kan anropas från alla skript |
+| Övriga metoder (ändring av värden, krafter, teleportering och `Reset`) | Any | Any | Kan anropas från världsskript och från propskript på varje klient. I den här spelbuilden nekas anrop från avatarskript |
 
-Båda länkarna binder hela klassen (`BindingManager.BindManualShared`). I det här spelbygget får metoder som ändrar något anropas även utanför världsskript och på andra klienter än den som spawnade propen. Det märks framför allt för props. Ett propskript som anropar `SetMaxWalkSpeed` körs på alla klienter där propen är inläst och ändrar varje spelares egen rörelsekontroller. Om du bara vill påverka spelaren som spawnade propen kan du lägga in ett eget villkor för anropet, till exempel `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
+Både världslänkaren och proplänkaren binder hela klassen (`BindingManager.BindManualShared`). I den här spelbuilden kan både världsskript och propskript anropa metoder som ändrar spelarens rörelse, även på klienter där en annan spelare spawnade propen. Ett propskript som anropar `SetMaxWalkSpeed` påverkar därför styrningen av spelarfiguren på varje klient där propen är inläst. Om ändringen bara ska gälla spelaren som spawnade propen behöver skriptet begränsa anropet med ett eget villkor, exempelvis `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`.
 
-När världen laddas ur anropar `WorldManager.OnWorldUnloaded` metoden `CVRCharacterController.Reset()` och återställer även andra globala tillstånd. Dina ändringar följer därför inte med till nästa värld. Du kan också anropa `Reset()` från ett skript.
+När världen tas ur minnet anropar `WorldManager.OnWorldUnloaded` metoden `CVRCharacterController.Reset()` och återställer även övriga globala tillstånd. På så sätt följer ändringarna inte med till nästa värld. Även skript kan anropa `Reset()`.
 
-## Collider och markkontakt
+## Kollisionsform och markkontakt [#collider-and-grounding]
 
 | Medlemmar | Kommentarer |
 | --- | --- |
-| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Skrivskyddade |
+| `GetColliderCenterWorld()`, `GetColliderCenterLocal()`, `GetColliderRadius()`, `GetColliderHeight()`, `GetWorldCenter()` | Endast avläsning |
 | `GetMovementRadius()` / `SetMovementRadius(float)`, `GetMovementHeight()` / `SetMovementHeight(float)` | |
-| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | `Reset` återställer lutningsgränsen till 70 |
-| `GetStepOffset()` / `SetStepOffset(float)` | `Reset` återställer värdet till 0,3681 |
-| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | `Reset` återställer värdena till 0,5 respektive 0,4 |
+| `GetSlopeLimit()` / `SetSlopeLimit(float)`, `GetSlopeLimitOverride()` / `SetSlopeLimitOverride(bool)` | Vid `Reset` återgår lutningsgränsen till 70 |
+| `GetStepOffset()` / `SetStepOffset(float)` | Vid `Reset` återgår värdet till 0,3681 |
+| `GetPerchOffset()` / `SetPerchOffset(float)`, `GetPerchAdditionalHeight()` / `SetPerchAdditionalHeight(float)` | Vid `Reset` återgår värdena till 0,5 respektive 0,4 |
 | `GetCollisionLayers()` / `SetCollisionLayers(int layerMask)` | |
-| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Pausa markbegränsningen innan du skjuter spelaren uppåt |
-| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | `Was*` gäller föregående simuleringssteg |
-| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | Begränsa rörelsen till ett plan |
+| `GetConstrainToGround()` / `SetConstrainToGround(bool)`, `IsConstrainedToGround()`, `IsGroundConstraintPaused()`, `PauseGroundConstraint(float seconds = 0.1f)`, `GetUnconstrainedTimer()` | Begränsningen som håller spelaren mot marken behöver pausas innan spelaren skjuts uppåt |
+| `IsOnGround()`, `WasOnGround()`, `IsOnWalkableGround()`, `WasOnWalkableGround()`, `IsGrounded()`, `WasGrounded()`, `GetLandedVelocity()` | Metoderna `Was*` läser av tillståndet i föregående simuleringssteg |
+| `GetPlaneConstraintNormal()`, `SetPlaneConstraint(Vector3)`, `ResetPlaneConstraint()`, `IsConstrainedToPlane()`, `ConstrainVectorToPlane(Vector3)`, `ConstrainDirectionToPlane(Vector3)` | För rörelse som begränsas till ett plan |
 
-## Plattformar och samspel med fysiken
+## Plattformar och fysikinteraktion [#platforms-and-physics-interaction]
 
 | Medlemmar |
 | --- |
@@ -54,7 +54,7 @@ När världen laddas ur anropar `WorldManager.OnWorldUnloaded` metoden `CVRChara
 | `Get/SetEnablePhysicsInteraction(bool)`, `Get/SetPushForceScale(float)` |
 | `IgnoreCollision(Collider collider, bool ignore)` |
 
-## Fart och friktion
+## Fart och friktion [#speeds-and-friction]
 
 | Läge | Medlemmar |
 | --- | --- |
@@ -62,11 +62,11 @@ När världen laddas ur anropar `WorldManager.OnWorldUnloaded` metoden `CVRChara
 | Fall | `Get/SetMaxFallSpeed`, `Get/SetBrakingDecelerationFalling`, `Get/SetFallingLateralFriction`, `GetFallingTime`, `Get/SetAirControl` |
 | Flygning | `Get/SetMaxFlySpeed`, `Get/SetBrakingDecelerationFlying`, `Get/SetFlyingFriction` |
 | Simning | `Get/SetMaxSwimSpeed`, `Get/SetBrakingDecelerationSwimming`, `Get/SetSwimmingFriction`, `Get/SetBuoyancy` |
-| Separata bromsvärden | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
-| Nedåtkraft när spelaren står på ett underlag | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
-| Avläsning av fart | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
+| Separat bromsfriktion och retardation | `Get/SetUseSeparateBrakingFriction`, `Get/SetBrakingFriction`, `Get/SetUseSeparateBrakingDeceleration`, `Get/SetBrakingDeceleration` |
+| Kraft nedåt när spelaren står på ett underlag | `Get/SetApplyStandingDownwardForce`, `Get/SetStandingDownwardForceScale` |
+| Fartvärden | `GetSpeed()`, `GetForwardSpeed()`, `GetSidewaysSpeed()` |
 
-## Hopp
+## Hopp [#jumping]
 
 | Medlemmar |
 | --- |
@@ -74,7 +74,7 @@ När världen laddas ur anropar `WorldManager.OnWorldUnloaded` metoden `CVRChara
 | `Get/SetJumpMaxHoldTime(float)`, `Get/SetJumpMaxPreGroundedTime(float)`, `Get/SetJumpMaxPostGroundedTime(float)` |
 | `GetJumpInputHoldTime()`, `GetJumpForceTimeRemaining()`, `GetJumpCurrentCount()` |
 
-## Krafter och hastighet
+## Krafter och hastighet [#forces-and-velocity]
 
 ```csharp
 public static void ClearAccumulatedForces();
@@ -85,9 +85,9 @@ public static Vector3 GetVelocity();
 public static void SetVelocity(Vector3 velocity);
 ```
 
-Skicka `forceMode` som heltalsvärdet för `UnityEngine.ForceMode`.
+Argumentet `forceMode` anges som heltalsvärdet för läget i `UnityEngine.ForceMode`.
 
-## Position, rotation och teleportering
+## Position, rotation och teleportering [#position-rotation-and-teleport]
 
 ```csharp
 public static void TeleportTo(Vector3 position, Quaternion rotation, bool interpolate, bool updateGround, bool preserveVelocity);
@@ -102,9 +102,9 @@ public static void SetPositionAndRotation(Vector3 position, Quaternion rotation,
 public static void SignalDiscontinuity();
 ```
 
-`SignalDiscontinuity()` höjer versionsnumret för den lokala spelarens rörelsekontinuitet. Då hoppar andra system över interpoleringen när du själv gör ett positionshopp. `TeleportTo` använder rörelsekontrollerns egen teleportering.
+`SignalDiscontinuity()` markerar ett avbrott i den lokala spelarens rörelse genom att höja versionsnumret, så att andra system hoppar över interpoleringen när ett skript flyttar spelaren direkt mellan två positioner. `TeleportTo` använder teleportfunktionen i spelets styrning av spelarfiguren.
 
-## Gravitation och rörelselås
+## Gravitation och rörelselås [#gravity-and-immobilize]
 
 ```csharp
 public static bool HasOverrideGravity();
@@ -117,15 +117,15 @@ public static void SetImmobilized(bool isImmobilized);
 public static void Reset();
 ```
 
-`alignmentMode` är heltalsvärdet för spelets `GravitySystem.PlayerAlignmentMode`. Lägena är `0` Auto, `1` Disabled, `2` Instantly och `3` Custom (som använder `customAlignmentSpeed`).
+För `alignmentMode` används heltalsvärdet för läget i spelets `GravitySystem.PlayerAlignmentMode`, med `0` för Auto, `1` för Disabled, `2` för Instantly och `3` för Custom. Läget Custom använder `customAlignmentSpeed`.
 
-`SetImmobilized` tar ett namngivet lås på rörelsekontrollern. På så sätt kan flera system låsa spelarens rörelse oberoende av varandra.
+`SetImmobilized` använder ett namngivet rörelselås i styrningen av spelarfiguren, så att andra system kan behålla sina egna rörelselås.
 
-`Reset()` återställer standardvärdena för lutning, steghöjd, stöd vid kanter, fart, friktion och hopp. Metoden tar också bort åsidosättningen av gravitationen och släpper rörelselåset.
+`Reset()` återställer standardvärdena för lutning, steg, stöd vid kanter, fart, friktion och hopp. Metoden återställer också gravitationen om den har åsidosatts och häver rörelselåset.
 
-## Exempel
+## Exempel [#example]
 
-Den här zonen med låg gravitation ändrar hopp och gravitation för den spelare som går in i zonen. Ändringen sker bara på spelarens egen klient och återställs när spelaren går ut.
+När en spelare går in i zonen med låg gravitation ändras spelarens hopp och gravitation enbart på den egna klienten. Ändringarna återställs när spelaren lämnar zonen.
 
 ```csharp
 using CVR;
@@ -151,6 +151,6 @@ public partial class LowGravityZone : WasmBehaviour
 }
 ```
 
-## Relaterat
+## Vidare läsning [#related]
 
-[CVR:s värdfunktioner](cvr-bindings.md) går igenom resten av modulen `CVR`. Med [CVR-indata](cvr-input.md) styr du rörelsen via insignaler. Se även [Behörigheter](../permissions.md).
+[CVR:s värdfunktioner](cvr-bindings.md) beskriver resten av modulen `CVR`. Med [CVR:s insignaler](cvr-input.md) kan skript styra spelarens rörelse via insignaler utan att anropa den här klassen. Se även [Behörigheter](../permissions.md).

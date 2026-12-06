@@ -1,47 +1,47 @@
 ---
 title: "CVR Asset Info"
-description: "Component na nag-uugnay ng GUID sa mga avatar, world at spawnable para malaman ng backend kung aling record ang ia-update sa pag-upload."
+description: "Iniuugnay ng component ang GUID sa avatar, world o spawnable upang matukoy ng backend kung aling record ang ia-update sa pag-upload."
 source: "ABI.CCK.Components.CVRAssetInfo (Assembly-CSharp.dll)"
 sourceHash: "eca4433a7cc7"
 ---
 
-Iniimbak ng CVR Asset Info ang GUID para sa upload (`objectId`) ng avatar, world o spawnable, pati ang mga bersyon ng Unity at CCK na ginamit sa pag-build. CCK na ang nagdaragdag nito para sa iyo. Kailangan mo lang itong galawin kapag mag-a-attach, magde-detach o kokopya ka ng GUID.
+Awtomatikong idinaragdag ng CCK ang CVR Asset Info upang imbakin ang GUID na ginagamit sa pag-upload (`objectId`) ng avatar, world o spawnable, kasama ang mga bersiyon ng Unity at CCK na ginamit sa pag-build. Kailangan lamang gamitin ang component kapag mag-a-attach, magde-detach o kokopya ng GUID.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Pinapayagan sa mga avatar, prop at world" variant="success" /> <Badge text="Hindi na inirerekomendang gamitin" variant="caution" />
 
-May markang `[CVRComponent(ComponentStatus.Deprecated)]` ang class sa CCK at nakatago ito sa menu na Add Component. Ginagamit pa rin ito ng `CVRAvatar`, `CVRWorld` at `CVRSpawnable`, na nagdaragdag nito sa sarili nilang GameObject at nagse-set ng `type`. Isa lang ang puwede sa bawat GameObject (`[DisallowMultipleComponent]`). Walang tinutukoy na kapalit sa source.
+Bagaman minarkahan ng CCK ang class bilang `[CVRComponent(ComponentStatus.Deprecated)]` at itinago ito sa menu na Add Component, idinaragdag pa rin ng `CVRAvatar`, `CVRWorld` at `CVRSpawnable` ang component sa kani-kanilang GameObject at itinatakda ang `type`. Isa lamang ang pinapayagan sa bawat GameObject (`[DisallowMultipleComponent]`). Walang binabanggit na kapalit na component sa source code.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Paglalarawan |
 |------|------|-------------|
-| `type` | `AssetType` | `Avatar` (1), `World` (2) o `Spawnable` (3). Sa editor, sine-set ito ng `Reset` at `OnValidate` batay sa descriptor sa parehong GameObject. |
-| `objectId` | `string` | GUID ng asset. Ginagamit ito ng backend para matukoy kung aling record ang ia-update sa pag-upload. Pinapanatili ng laro ang `FormerlySerializedAs("guid")` para sa mga lumang asset. |
-| `unityVersion` | `string` | Nakatago. Sine-set sa `Application.unityVersion` sa editor. |
-| `cckVersion` | `string` | Nakatago. Sine-set sa bersyon ng asset info ng CCK sa editor. |
-| `randomNum` | `string` | Nakatago. Sa CCK lang. |
-| `localEditorIdentifier` | `string` | Sa editor lang. Lokal na ginagawang ID na ginagamit ng build panel para makilala ang content kahit i-load ulit ang scene. |
+| `type` | `AssetType` | Maaaring `Avatar` (1), `World` (2) o `Spawnable` (3). Sa editor, ibinabatay ng `Reset` at `OnValidate` ang value sa descriptor na nasa GameObject ding iyon. |
+| `objectId` | `string` | GUID ng asset na ginagamit ng backend upang matukoy ang record na ia-update sa pag-upload. Pinanatili sa laro ang `FormerlySerializedAs("guid")` para sa mga lumang asset. |
+| `unityVersion` | `string` | Nakatagong field na itinatakda sa `Application.unityVersion` sa editor. |
+| `cckVersion` | `string` | Nakatagong field na itinatakda sa bersiyon ng asset info ng CCK sa editor. |
+| `randomNum` | `string` | Nakatagong field na ginagamit lamang sa CCK. |
+| `localEditorIdentifier` | `string` | Para lamang sa editor. Lokal na binubuo ang ID at ginagamit ng build panel upang makilala pa rin ang parehong content kapag muling nag-load ang scene. |
 
-Sa laro, pina-parse ng `GetVersion()` ang `cckVersion` bilang `CCKVersion`. Ibinabalik naman ng `GetUnityVersion()` ang `unityVersion`, o gumagamit ng fallback na `2019.4` o `2021.3` kapag walang laman iyon. Mababasa ng mga Lua script ang `type`, `objectId`, `unityVersion` at `cckVersion`.
+Sa laro, binabasa ng `GetVersion()` ang `cckVersion` bilang `CCKVersion`. Ibinabalik ng `GetUnityVersion()` ang `unityVersion`, na may fallback na `2019.4` o `2021.3` kung walang laman ang field. Mababasa sa mga Lua script ang `type`, `objectId`, `unityVersion` at `cckVersion`.
 
-## Inspector
+## Inspector [#inspector]
 
-Habang detached ang component, i-type o i-paste mo ang ID sa field at i-attach ito. May babalang nagpapaliwanag kung ano ang mangyayari kapag in-attach mo ito. Tatanggapin lang ang ID kung maba-parse ito bilang GUID.
+Habang walang naka-attach na GUID sa component, i-type o i-paste ang ID sa field at saka ito i-attach. Ipinapaliwanag ng babala kung ano ang mangyayari sa pag-attach. Tatanggapin lamang ang ID kung mababasa ito bilang GUID.
 
-Kapag naka-attach na, makikita mo sa Inspector ang kasalukuyang GUID at ang mga button na **Detach** (hihingi ito ng kumpirmasyon) at **Copy**. Kapag nag-detach ka, nililinis ang `objectId` pero iniiwan ang dating value sa text field para ma-edit mo. Kinokopya ng Copy ang GUID sa clipboard. Magagamit mo ito kung gusto mong i-upload ulit ang parehong asset mula sa ibang project.
+Kapag naka-attach na ang GUID, ipinapakita ng Inspector ang kasalukuyang value at ang mga button na **Detach**, na humihingi ng kumpirmasyon, at **Copy**. Inaalis ng pag-detach ang laman ng `objectId`, ngunit naiiwan sa text field ang dating value upang puwede pa itong baguhin. Inilalagay naman ng Copy ang GUID sa clipboard upang magamit ito kapag ia-upload muli ang parehong asset mula sa ibang project.
 
-## Kapag tinanggihan ng build panel ang GUID
+## Bakit tinatanggihan ng build panel ang GUID? [#when-the-build-panel-refuses-the-guid]
 
-Kapag sinabi ng content API na hindi magagamit ang naka-attach na GUID, magpapakita ang build panel ng error at button para i-detach ito kapalit ng mga detalye ng content. Mula sa CCK 4.0.3-Preview.2-WASM, magkaiba ang mensahe para sa dalawang sitwasyon. Kung nabura ang content na nauugnay sa GUID, sasabihin nitong nabura ang GUID at kailangan mo itong i-detach para makapag-upload bilang bagong content. Sa kabilang kaso, sasabihin nitong hindi pagmamay-ari ng account na naka-log in ang GUID. Lumipat sa account ng may-ari o i-detach ang GUID.
+Kapag iniulat ng content API na hindi magagamit ang naka-attach na GUID, error at button para i-detach ang GUID ang ipinapakita ng build panel kapalit ng mga detalye ng content. Mula sa CCK 4.0.3-Preview.2-WASM, nakadepende sa dahilan ang mensahe. Kung nabura ang content na nauugnay sa GUID, sinasabi ng mensaheng nabura ang GUID at kailangang i-detach ito upang makapag-upload bilang bagong content. Sa kabilang kaso, sinasabi ng mensaheng hindi pagmamay-ari ng account na kasalukuyang naka-log in ang GUID, kaya kailangang lumipat sa account ng may-ari o i-detach ang GUID.
 
-## Paano hanapin ang GUID ng asset mo
+## GUID ng asset sa Hub [#finding-your-assets-guid]
 
-Sa Hub, buksan ang **My Content** at pumunta sa pamamahala para sa kaukulang uri ng asset para makita mo ang GUID ng bawat na-upload mo.
+Sa Hub, buksan ang **My Content** at pumunta sa seksiyon para sa pamamahala ng kaukulang uri ng asset upang makita ang GUID ng bawat asset na na-upload gamit ang account.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Avatar](cvr-avatar), [CVR World](cvr-world) at [CVR Spawnable](cvr-spawnable).
+Tingnan din ang [CVR Avatar](cvr-avatar), [CVR World](cvr-world) at [CVR Spawnable](cvr-spawnable).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-`ABI.CCK.Components.CVRAssetInfo` sa `Assembly-CSharp.dll` at `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` sa `Assembly-CSharp-Editor.dll`.
+Makikita ang `ABI.CCK.Components.CVRAssetInfo` sa `Assembly-CSharp.dll` at ang `ABI.CCK.Scripts.Editor.CCK_CVRAssetInfoEditor` sa `Assembly-CSharp-Editor.dll`.

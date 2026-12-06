@@ -1,54 +1,54 @@
 ---
 title: "Avatars"
-description: "Hoe ChilloutVR de Animator van je avatar aanstuurt, van kernparameters, handgebaren en override-slots tot OSC-gezichtstracking, parameterstreams, het schrijven van parameters en synchronisatie via Advanced Avatar Settings."
+description: "De aansturing van de Animator van een avatar in ChilloutVR, met kernparameters, handgebaren, override-slots, gezichtstracking via OSC, parameterstreams, schrijfmogelijkheden voor avatarparameters en synchronisatie via Advanced Avatar Settings."
 tags: [avatars, runtime, animator, overview]
 sourceHash: "343d6b6561af"
 ---
 
-Zodra je avatar in het spel actief is, schrijft ChilloutVR waarden naar je `Animator`. Op deze pagina's lees je welke parameters het spel schrijft, hoe de waarden andere spelers bereiken, wat elke gebaarwaarde betekent en welke override-slots en Animator-lagen het spel gebruikt. Je vindt er ook alle manieren waarop een parameter kan veranderen.
+Zodra een avatar actief is in ChilloutVR, stuurt het spel de `Animator` aan. Deze pagina's beschrijven welke parameters het spel instelt en hoe de waarden andere spelers bereiken. Ook komen de betekenis van de gebaarwaarden, de gebruikte override-slots en Animator-lagen en alle manieren om parameters te wijzigen aan bod.
 
-Veel handleidingen noemen alleen een handvol kernparameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` enzovoort). Het spel stuurt ook `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` en andere parameters aan, als je ze met de juiste naam en het juiste type toevoegt.
+Veel handleidingen behandelen een kleine groep kernparameters (`MovementX`, `MovementY`, `Emote`, `Grounded`, `GestureLeft`, `GestureRight` enzovoort). Tot de volledige set behoren ook `Swimming`, `AFK`, `IsLocal`, `IsFriend`, `DistanceTo`, `VelocityX/Y/Z`, `IsAnimatorEnabled` en andere parameters die het spel aanstuurt zodra ze met de juiste naam en het juiste type zijn gedeclareerd.
 
-## Naslag
+## Naslag [#reference]
 
 <CardGrid>
   <LinkCard
     title="Animator-parameters"
-    description="De 25 kernparameters, hoe ze andere spelers bereiken, het voorvoegsel # voor lokale parameters en wat Lua kan lezen."
+    description="De 25 kernparameters, hun overdracht naar andere spelers, het voorvoegsel # voor lokale parameters en de waarden die Lua kan uitlezen."
     href="/avatars/animator-parameters/"
   />
   <LinkCard
     title="Handgebaren"
-    description="Gebaarwaarden van -1 tot en met 6, hoe elk type controller ze bepaalt en hoe het spel ze koppelt aan blendshapes voor geblokkeerde avatars."
+    description="De gebaarwaarden van -1 tot en met 6, de invoer per type controller en de koppeling met blendshapes bij geblokkeerde avatars."
     href="/avatars/hand-gestures/"
   />
   <LinkCard
     title="Override-slots en Animator-lagen"
-    description="Override-slots voor emotes en schakelstanden, overrides voor zit- en sterfanimaties, namen van lagen en hoe oude emotes de handlagen uitschakelen."
+    description="Override-slots voor emotes en schakelstanden, clipoverrides voor zit- en sterfanimaties, vaste laagnamen en het uitschakelen van handlagen tijdens legacy-emotes."
     href="/avatars/override-slots-and-layers/"
   />
   <LinkCard
     title="Gezichtstracking via OSC"
-    description="Hoe OSC-floats zowel de Animator als gezichtstracking aansturen, met de namen voor oogtracking en Unified Expressions."
+    description="Hoe floats via OSC zowel de Animator als gezichtstracking aansturen, met de parameternamen voor oogtracking en Unified Expressions."
     href="/avatars/osc-face-tracking/"
   />
   <LinkCard
     title="Parameterstreams"
-    description="Alle bronnen die je via CVRParameterStreamEntry kunt koppelen aan een Animator-parameter."
+    description="Alle gegevensbronnen die CVRParameterStreamEntry aan een Animator-parameter kan koppelen."
     href="/avatars/parameter-streams/"
   />
   <LinkCard
-    title="Parameters schrijven"
-    description="Welke mechanismen avatarparameters schrijven (OSC, menu's, streams, drivers, contacten, sensoren, Lua en WASM) en welke synchroniseren."
+    title="Schrijfmogelijkheden voor avatarparameters"
+    description="Welke mechanismen avatarparameters instellen (OSC, menu's, parameterstreams, Animator-drivers, contacten, sensoren, Lua en WASM) en welke wijzigingen worden gesynchroniseerd."
     href="/avatars/parameter-setters/"
   />
   <LinkCard
     title="Synchronisatie en opslag met AAS"
-    description="Het synchronisatiebudget van 3200 bits, de synchronisatie-indeling, achtervoegsels voor parameternamen in het AAS-menu en de regels voor profielen."
+    description="De indeling en het budget van 3200 bits voor synchronisatie, de achtervoegsels die het AAS-menu verwacht en de regels voor profielopslag."
     href="/avatars/aas-bookkeeping/"
   />
 </CardGrid>
 
 <Aside type="note" title="Bron">
-De parameternamen komen uit `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. In het veld `source:` van elke pagina staat welke klasse uit het spel die pagina beschrijft.
+De parameternamen zijn ontleend aan `ABI_RC.Core.Util.AnimatorManager.AvatarDefinitions` in `Assembly-CSharp.dll`. Elke pagina vermeldt in het veld `source:` welke klasse uit het spel er wordt beschreven.
 </Aside>

@@ -1,28 +1,30 @@
 ---
 title: CVR:n isäntäfunktiot
-description: CVR:n WASM-moduulin kaikki tuonnit (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions, FileStorage), niiden saatavuus eri linkittäjissä ja käyttöoikeustarkistukset.
+description: CVR:n WASM-moduulin tuonnit (Player, Avatar, AvatarPoint, LocalPlayer, Networking, Portal, Prop, WasmUtils, World, WorldSettings, WorldPermissions ja FileStorage) sekä kunkin tuonnin saatavuus linkittäjissä ja sen käyttöoikeustarkistukset.
 tags: [wasm, api, cvr]
 source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 sourceHash: "0faae41ce16c"
 ---
 
-Kaikki skriptin kutsumat CVR-kohtaiset toiminnot kulkevat `CVR`-tuontimoduulin kautta. Niihin kuuluvat niin pelaajat ja esineet kuin verkkorajapinta ja tiedostotallennustila. Moduulissa on 226 käsin kirjoitettua isäntäfunktiota, kuten `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions ja FileStorage on sidottu vain maailman skripteille. Muut sidonnat ovat käytettävissä maailmoissa, esineissä ja avatareissa. Useimmat lukumetodit ohittavat `CheckAccess`-tarkistuksen. Muuttavat metodit tarkistavat omistajan ja käyttöalueen.
+Skriptit käyttävät pelin omia toimintoja `CVR`-tuontimoduulin kautta, oli kyse pelaajista, propeista, verkkoliikenteestä tai tiedostotallennuksesta. Moduulissa on 226 käsin kirjoitettua isäntäfunktiota, esimerkiksi `Player_fn_GetUserId_1`. World-, WorldSettings-, WorldPermissions- ja FileStorage-sidonnat ovat käytettävissä vain maailmaskripteissä, muut sidonnat myös propien ja avatarien skripteissä. Useimmat lukumetodit toimivat ilman `CheckAccess`-tarkistusta, kun taas tilaa muuttavat metodit tarkistavat omistajuuden ja käyttöalueen.
 
-Alla olevat taulukot koskevat CCK:n versiota 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) ja pelin public-scripting-koontiversiota 2026-11-28 (koontitunnus 27001621). CCK:n moduuli tuo jokaisen pelin 226 funktiosta samalla nimellä kuin peli. Se määrittelee myös 12 `CVRClone_*`-tuontia, joille pelissä ei ole määrittelyä. Siksi `CVR.CVRClone` kääntyy, mutta toimii kaikissa skripteissä vain tynkänä (katso [Rajapinnasta puuttuvat jäsenet](not-exposed.md#in-the-module-but-not-callable)).
+Taulukot kuvaavat CCK:n version 4.0.3-Preview.2-WASM (WASM-moduuli 0.0.86) sidonnat pelin public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621). CCK:n moduuli tuo kaikki 226 funktiota nimillä, joilla peli määrittelee ne. Moduuli määrittelee myös 12 `CVRClone_*`-tuontia, joille pelissä ei ole vastinetta. Siksi `CVR.CVRClone`-tyyppiä käyttävä koodi kääntyy, vaikka tyyppi toimii kaikissa skripteissä vain tynkänä (katso [Puuttuvat rajapinnat](not-exposed.md#in-the-module-but-not-callable)).
 
-## Merkintätavat
+## Merkintätavat [#conventions]
 
-Kaikki tuonnit ovat `CVR`-moduulissa. Nimet noudattavat muotoa `<Type>_fn_<Method>_<n>` tai `<Type>_get_<Property>_<n>` (katso [Rajapintaviite](index.md#import-naming)).
+Kaikki tuonnit kuuluvat `CVR`-moduuliin, ja niiden nimet ovat muotoa `<Type>_fn_<Method>_<n>` tai `<Type>_get_<Property>_<n>` (katso [Rajapintaviite](index.md#import-naming)).
 
-Taulukon C#-rajapinta-sarakkeessa on jäsen, jota käytät koodissasi. Jäsenet tulevat CCK:n tyngistä `CVR`- ja `WasmScripting`-nimiavaruuksista (`Assembly-CSharp.dll`). Omistaja- ja Käyttöalue-sarakkeissa ovat metodille `CheckAccess(owner, scope, targetScope)` välitettävät maskit. Merkintä `none` tarkoittaa, että funktio ei kutsu metodia `CheckAccess`. Jos käyttöaluemaskia verrataan argumenttina annettuun kahvaan, taulukossa on myös argumentin nimi, kuten merkinnässä `Self (target)`. Kunkin otsikon alla mainitaan, kummassa linkittäjässä sidonnat ovat. Merkintä ”kaikki” kattaa sekä maailmojen linkittäjän että esineiden ja avatarien yhteisen linkittäjän. Merkintä ”maailmat” tarkoittaa, että sidonnat toimivat vain maailman skripteissä. Vain maailmoille sidottu tuonti palauttaa esineen tai avatarin skriptissä oletusarvon.
+Sarakkeessa ”C#-rajapinta” on skriptin käyttämä jäsen CCK:n `CVR`- ja `WasmScripting`-nimiavaruuksien tynkämäärittelyistä (`Assembly-CSharp.dll`). Omistaja- ja Käyttöalue-sarakkeissa näkyvät maskit, jotka funktio välittää kutsuun `CheckAccess(owner, scope, targetScope)`. Merkintä `none` tarkoittaa, ettei funktio kutsu metodia `CheckAccess`. Jos käyttöaluemaskia verrataan argumenttina annetun kahvan käyttöalueeseen, sarakkeessa näkyy myös argumentin nimi, kuten merkinnässä `Self (target)`.
 
-Jokainen funktio aiheuttaa myös `InvalidOperationException`-poikkeuksen, jos kutsut sitä Unityn pääsäikeen ulkopuolelta.
+Otsikon alla kerrotaan, missä linkittäjissä sidonnat ovat käytettävissä. Ilmaus ”kummassakin linkittäjässä” tarkoittaa sekä maailman linkittäjää että propien ja avatarien käyttämää propin linkittäjää. Jos sidonta on vain maailman linkittäjässä, se on käytössä vain maailmaskripteissä, ja propin tai avatarin skriptissä sen tilalla on oletusarvon palauttava tynkä.
 
-Pidä mielessä [rajapintaviitteessä](index.md#world-linker-versus-prop-linker) kuvattu avatareja koskeva rajoitus. Tässä pelin koontiversiossa avatarin skriptin omistajakonteksti on `None`. Siksi omistajamaskin tarkistavat kutsut aiheuttavat avatarin skriptissä `WasmAccessDeniedException`-poikkeuksen myös silloin, kun maski on `Any`. Avatarin skriptissä toimivat vain rivit, joilla on merkintä `none`.
+Jokainen funktio aiheuttaa `InvalidOperationException`-poikkeuksen, jos sitä kutsutaan muualta kuin Unityn pääsäikeestä.
 
-## Player
+[Rajapintaviitteessä kuvattu avatareja koskeva rajoitus](index.md#world-linker-versus-prop-linker) pätee kaikkiin taulukoihin. Tässä pelin buildissa avatarin skriptin omistajakonteksti on `None`, joten jokainen omistajamaskin tarkistava kutsu aiheuttaa `WasmAccessDeniedException`-poikkeuksen, vaikka maski olisi `Any`. Avatarin skriptissä toimivat vain ne funktiot, joilla on merkintä `none`.
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Player`.
+## Player [#player]
+
+C#-tyyppi `CVR.Player` on käytettävissä kummassakin linkittäjässä.
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -42,11 +44,11 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Player`.
 | `Player_fn_GetWornAvatar_1` | `GetWornAvatar()` | none | none | Palauttaa `CVR.Avatar`-olion |
 | `Player_fn_GetSpawnedProps_1` | `GetSpawnedProps()` | none | none | Palauttaa `CVR.Prop[]`-taulukon |
 
-Liikuta paikallista pelaajaa [LocalPlayer.CharacterController](character-controller.md)-luokan metodeilla, kuten `TeleportTo` ja `SetPosition`. Yllä luetellut `SetOrigin*`-funktiot aiheuttavat poikkeuksen.
+Siirrä paikallista pelaajaa luokan [LocalPlayer.CharacterController](character-controller.md) metodeilla, kuten `TeleportTo` tai `SetPosition`, sillä taulukon `SetOrigin*`-funktiot aiheuttavat poikkeuksen.
 
-## LocalPlayer
+## LocalPlayer [#localplayer]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.LocalPlayer`. Paikallisen pelaajan liikkumista ja fysiikkaa hallitsee sisäkkäinen luokka `LocalPlayer.CharacterController`, josta kerrotaan sivulla [LocalPlayer.CharacterController](character-controller.md).
+C#-tyyppi `CVR.LocalPlayer` on käytettävissä kummassakin linkittäjässä. Paikallisen pelaajan liikkumista ja fysiikkaa varten on sisäkkäinen luokka `LocalPlayer.CharacterController`, jonka sidonnat on kuvattu sivulla [LocalPlayer.CharacterController](character-controller.md).
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -56,11 +58,11 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.LocalPlayer`. Paikallise
 | `LocalPlayer_fn_SetHeadHiddenCamera_1` | `SetHeadHiddenCamera(Camera, bool)` | Any | Self (camera) | Piilottaa paikallisen avatarin pään kyseiseltä kameralta. Kameran on kuuluttava omaan sisältöösi |
 | `LocalPlayer_fn_Respawn_1` | `Respawn()` | Any | Any | |
 
-Kun päivität vanhaa skriptiä, huomaa, että `LocalPlayer.SetPosition`-, `SetVelocity`-, `SetRotation`-, `SetImmobilized`- ja `IgnoreCollision`-metodit on poistettu luokasta `LocalPlayer`. Niiden vastineet ovat luokassa `LocalPlayer.CharacterController`.
+Päivitä vanhat skriptit käyttämään liikeohjaimen metodeja. Esimerkiksi `LocalPlayer.SetPosition`, `SetVelocity`, `SetRotation`, `SetImmobilized` ja `IgnoreCollision` ovat poistuneet luokasta `LocalPlayer`, ja niiden vastineet löytyvät luokasta `LocalPlayer.CharacterController`.
 
-## Avatar
+## Avatar [#avatar]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Avatar`.
+C#-tyyppi `CVR.Avatar` on käytettävissä kummassakin linkittäjässä.
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -75,9 +77,9 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Avatar`.
 | `Avatar_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Avatar_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any | |
 
-## AvatarPoint
+## AvatarPoint [#avatarpoint]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi `CVR.AvatarPoint` on metodien `Player.GetViewPoint()` ja `GetVoicePoint()` palautustyyppi. Nämä funktiot toimivat ilman `CheckAccess`-tarkistusta.
+Kummassakin linkittäjässä on sidonnat C#-tyypille `CVR.AvatarPoint`, jonka metodit `Player.GetViewPoint()` ja `GetVoicePoint()` palauttavat. Yksikään tyypin funktioista ei kutsu metodia `CheckAccess`.
 
 | Tuonti | C#-rajapinta |
 | --- | --- |
@@ -92,7 +94,7 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi `CVR.AvatarPoint` on metodien `P
 | `AvatarPoint_fn_GetPointRight_1` | `GetPointRight()` |
 | `AvatarPoint_fn_GetPointUp_1` | `GetPointUp()` |
 
-Alla ovat allekirjoitukset sellaisina kuin CCK:n moduuli ne määrittelee.
+Seuraavassa taulukossa ovat CCK:n moduulin määrittelemät metodien allekirjoitukset.
 
 | C#-rajapinta | Palautusarvo | Mitä peli palauttaa |
 | --- | --- | --- |
@@ -105,13 +107,13 @@ Alla ovat allekirjoitukset sellaisina kuin CCK:n moduuli ne määrittelee.
 | `Quaternion GetRelativePointRotation()` | `Quaternion` | Pisteen kierto suhteessa avatarin juuriobjektin kiertoon |
 | `Vector3 GetPointForward()`, `GetPointRight()`, `GetPointUp()` | Suunnat maailmakoordinaatistossa | Viitteenä käytettävän Transformin akselit tai varapisteen akselit |
 
-Pisteet muodostavat `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` ja `AvatarHeadPoint` kokoonpanossa `Assembly-CSharp.dll`. Kun avatar latautuu, peli luo katselupistettä varten viitteenä käytettävän Transformin pääluun lapseksi. Äänipisteessä käytetään avatarin asetuksissa äänipisteen emoluuksi valittua luuta. Transform sijoitetaan avatarin katselu- tai äänipisteeseen ja kierretään niin, että sen etusuunta vastaa avatarin etusuuntaa lepoasennossa. Katselupiste liikkuu ja kääntyy siis pääluun mukana. Myös pään kallistus ylös ja alas välittyy siltä osin kuin pääluu kallistuu. Käytä tarkkaan tähtäinristikon mukaiseen tähtäykseen kameran suuntaa ominaisuudesta `Camera.main` (katso [CVR:n kamerat](cvr-camera.md#the-players-view-cameramain)).
+Peli muodostaa katselu- ja äänipisteet tyypeillä `ABI_RC.Core.Player.AvatarTracking.PlayerAvatarPoint` ja `AvatarHeadPoint` kokoonpanossa `Assembly-CSharp.dll`. Kun peli lataa avatarin, se luo katselupistettä varten viitteenä käytettävän Transformin pääluun lapseksi. Äänipisteen Transformin peli luo sen luun lapseksi, joka on määritetty avatarin asetuksissa äänipisteen emoluuksi. Peli sijoittaa Transformin avatarin katselu- tai äänipisteeseen ja suuntaa sen vastaamaan avatarin etusuuntaa lepoasennossa. Katselupiste siis liikkuu ja kääntyy pääluun mukana, myös silloin kun pääluu kallistuu ylös tai alas. Käytä pääkameraa ominaisuudesta `Camera.main`, kun tähtäyksen on seurattava tarkasti tähtäinristikon suuntaa (katso [CVR:n kamerat](cvr-camera.md#the-players-view-cameramain)).
 
-Jos avatar ei ole humanoidi tai piste on merkitty piilotetuksi, jokainen lukumetodi käyttää varapistettä 1,6 metriä pelaajaobjektin yläpuolella. Nykyisessä koontiversiossa mikään ei aseta piilotuslippua. Varapisteen kierto on sama kuin pelaajaobjektin, joten etusuunta ei kallistu ylös tai alas. Viitteenä käytettävä Transform ja varapisteen Transform ovat peliobjekteja, joilla on tunniste `ABI_INTERNAL_OBJECT`. Niiden kahvojen käyttöalue on `ExternalContent`, joten voit lukea niiden tietoja, mutta et voi siirtää niitä.
+Jos avatar ei ole humanoidi tai piste on merkitty piilotetuksi, kaikki lukumetodit käyttävät varapistettä, joka on 1,6 metriä pelaajaobjektin yläpuolella. Pelin nykyisessä buildissa mikään ei aseta piilotuslippua. Varapiste käyttää pelaajaobjektin kiertoa, joten sen etusuunta ei kallistu ylös eikä alas. Sekä viitteenä käytettävän Transformin että varapisteen Transformin peliobjektilla on tunniste `ABI_INTERNAL_OBJECT`. Niiden kahvojen käyttöalue `ExternalContent` sallii tietojen lukemisen ja estää objektien siirtämisen.
 
-## Prop
+## Prop [#prop]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi `CVR.Prop` on tyypin `CVRSpawnable` kääre.
+Kummassakin linkittäjässä on sidonnat C#-tyypille `CVR.Prop`, joka toimii `CVRSpawnable`-objektin kääreenä.
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -127,11 +129,11 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi `CVR.Prop` on tyypin `CVRSpawnab
 | `Prop_fn_GetCollisionExcludeLayers_1` | `GetCollisionExcludeLayers()` | none | none | |
 | `Prop_fn_ResetCollisionExcludeLayers_1` | `ResetCollisionExcludeLayers()` | Any | Any (target) | |
 
-Merkintä ”Any (target)” ei kata kahvaa, jonka käyttöalue on `None` (prefab-resurssi).
+Myös merkinnällä ”Any (target)” varustettu tarkistus hylkää kahvan, jonka käyttöalue on `None` (prefab-resurssi).
 
-## Portal
+## Portal [#portal]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Portal`.
+C#-tyyppi `CVR.Portal` on käytettävissä kummassakin linkittäjässä.
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -144,9 +146,9 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `CVR.Portal`.
 | `Portal_get_RootObject_1` | `RootObject` | none | none | |
 | `Portal_get_RootTransform_1` | `RootTransform` | none | none | |
 
-## Networking
+## Networking [#networking]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `WasmScripting.Networking`. Nämä funktiot toimivat ilman `CheckAccess`-tarkistusta. Viestien kulku ja käyttörajat on kuvattu sivulla [Verkkorajapinta](../networking.md).
+C#-tyyppi `WasmScripting.Networking` on käytettävissä kummassakin linkittäjässä, eikä yksikään sen funktioista kutsu metodia `CheckAccess`. Viestien toimitus ja budjetit on kuvattu sivulla [Verkkoliikenne](../networking.md).
 
 | Tuonti | C#-rajapinta | Huomautukset |
 | --- | --- | --- |
@@ -158,11 +160,11 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `WasmScripting.Networking`. N
 | `Networking_fn_GetServerStartTime_1` | `GetServerStartTime()` | Palauttaa arvon `0` tässä pelin koontiversiossa |
 | `Networking_fn_GetServerUptime_1` | `GetServerUptime()` | Nykyinen Unix-aika millisekunteina, josta vähennetään käynnistysaika. Tässä koontiversiossa tulos on siis käytännössä nykyinen Unix-aika |
 
-Saapuvat viestit välitetään vierasmoduulin viennin `CVR_Networking_OnReceiveMessage` kautta. Skriptissäsi se näkyy delegaattina `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
+Saapuvat viestit tulevat vierasmoduulin viennin `CVR_Networking_OnReceiveMessage` kautta. Skriptille vienti näkyy delegaattina `Networking.OnReceiveMessage(Player sender, Span<byte> message)`.
 
-## WasmUtils
+## WasmUtils [#wasmutils]
 
-Käytössä kaikissa linkittäjissä. C#-tyyppi on `WasmScripting.WasmUtils`. Funktioilla `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` ja `WasmUtils_fn_CrashVM_1` ei ole julkista CCK-tynkää `CVR.CCK.Wasm`-nimiavaruudessa. Vain CCK:n WASM-moduuli kutsuu niitä. Isännässä funktiot jakautuvat luokkiin `WasmScripting.UtilBindings` ja `WasmScripting.WasmUtilsBindings`.
+C#-tyyppi `WasmScripting.WasmUtils` on käytettävissä kummassakin linkittäjässä. Vain CCK:n WASM-moduuli kutsuu sisäisesti funktioita `WasmUtils_fn_IsDestroyed_1`, `WasmUtils_fn_AddWasmBehaviour_1` ja `WasmUtils_fn_CrashVM_1`, joille CCK ei tarjoa julkisia tynkiä `CVR.CCK.Wasm`-nimiavaruudessa. Isännässä näiden funktioiden sidonnat jakautuvat luokkien `WasmScripting.UtilBindings` ja `WasmScripting.WasmUtilsBindings` kesken.
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
@@ -172,11 +174,11 @@ Käytössä kaikissa linkittäjissä. C#-tyyppi on `WasmScripting.WasmUtils`. Fu
 | `WasmUtils_fn_AddWasmBehaviour_1` | ajoympäristö | Any | Self (GameObject) | Lisää `WasmRuntimeBehaviour`-komponentin ja kutsuu metodia `LateInitialize` käyttäytymiskomponentin tunnisteella |
 | `WasmUtils_fn_CrashVM_1` | ajoympäristö | none | none | Merkitsee virtuaalikoneen kaatuneeksi ja aiheuttaa poikkeuksen |
 
-`WasmUtils.GetObjectContext()` ei tarvitse isäntätuontia, koska vierasmoduuli vastaa kutsuun itse.
+Vierasmoduuli käsittelee `WasmUtils.GetObjectContext()`-kutsun itse, joten metodilla ei ole tuontia isännästä.
 
-## World
+## World [#world]
 
-Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `CVR.World`.
+C#-tyyppi `CVR.World` on käytettävissä vain maailman linkittäjässä.
 
 | Tuonti | C#-rajapinta | Huomautukset |
 | --- | --- | --- |
@@ -184,28 +186,28 @@ Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `CVR.World`.
 | `World_get_Name_1` | `Name` | Aiheuttaa `NotImplementedException`-poikkeuksen |
 | `World_get_ContentId_1` | `ContentId` | Aiheuttaa `NotImplementedException`-poikkeuksen |
 
-## WorldSettings
+## WorldSettings [#worldsettings]
 
-Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `CVR.WorldSettings`. Katso [Maailman asetukset](world-settings.md).
+Vain maailman linkittäjässä käytettävä C#-tyyppi `CVR.WorldSettings` on kuvattu sivulla [Maailman asetukset](world-settings.md).
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Kutsuu |
 | --- | --- | --- | --- | --- |
 | `WorldSettings_fn_SetPropVisibility_1` | `SetPropVisibility(bool)` | Any | Any | `SpawnableManager.SetSpawnableVisibility` |
 | `WorldSettings_fn_SetPlayerVisibility_1` | `SetPlayerVisibility(bool)` | Any | Any | `CVRPlayerManager.SetRemotePlayerVisibility` |
 
-## WorldPermissions
+## WorldPermissions [#worldpermissions]
 
-Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `WasmScripting.WorldPermissions`. Isäntäsidonta on sekä CCK:ssa että pelissä `WasmScripting.WorldPermissionsBindings`. Katso [Maailman käyttöoikeudet](../world-permissions.md).
+C#-tyyppi `WasmScripting.WorldPermissions` on käytettävissä vain maailman linkittäjässä, ja sen isäntäsidonta on sekä CCK:ssa että pelissä `WasmScripting.WorldPermissionsBindings`. Käyttöoikeuksien pyytämisestä kerrotaan sivulla [Maailman käyttöoikeudet](../world-permissions.md).
 
 | Tuonti | C#-rajapinta | Omistaja | Käyttöalue | Huomautukset |
 | --- | --- | --- | --- | --- |
 | `WorldPermissions_fn_Request_1` | `WorldPermissions.Request(WorldPermissions)` | Any | Any | Lukee pyydetyt käyttöoikeudet vierasmoduulin muistista ja voi avata käyttöoikeuskyselyn |
 
-Myönnetyt käyttöoikeudet palaavat vierasmoduulin viennin `CVR_WorldPermissions_OnWorldPermissionsChanged` kautta. Voit lukea ne ominaisuudesta `WorldPermissions.CurrentPermissions`.
+Peli välittää myönnetyt käyttöoikeudet vierasmoduulin viennin `CVR_WorldPermissions_OnWorldPermissionsChanged` kautta, minkä jälkeen skripti voi lukea ne ominaisuudesta `WorldPermissions.CurrentPermissions`.
 
-## FileStorage
+## FileStorage [#filestorage]
 
-Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `WasmScripting.FileStorage`. Jokainen funktio tarkistaa maskit `(Any, Any)`. Sen jälkeen `FileStorageManager` aiheuttaa poikkeuksen, jos maailmalla ei ole käyttöoikeutta `FileStorageApiAllowed`. Katso [Tiedostotallennustila](../file-storage.md).
+C#-tyyppi `WasmScripting.FileStorage` on käytettävissä vain maailman linkittäjässä. Jokainen funktio tarkistaa käyttöoikeudet maskeilla `(Any, Any)`, minkä jälkeen `FileStorageManager` aiheuttaa poikkeuksen, jos maailmalla ei ole käyttöoikeutta `FileStorageApiAllowed`. Rajapinnan käyttö on kuvattu sivulla [Tiedostotallennustila](../file-storage.md).
 
 | Tuonti | C#-rajapinta |
 | --- | --- |
@@ -221,11 +223,11 @@ Käytössä vain maailmojen linkittäjässä. C#-tyyppi on `WasmScripting.FileSt
 | `FileStorage_fn_GetTotalSize_1` | `GetTotalSize()` |
 | `FileStorage_fn_GetTotalCapacity_1` | `GetTotalCapacity()` |
 
-## CVR-moduulin ulkopuoliset rajapinnat
+## CVR-moduulin ulkopuoliset rajapinnat [#not-in-the-cvr-module]
 
-Jotkin CVR:ään liittyvät rajapinnat ovat tämän moduulin ulkopuolella. `CVR.CVRInput` lukee tietuerakenteen, jonka isäntä kirjoittaa vierasmoduulin muistiin. Sillä ei siksi ole isäntäfunktioita (katso [CVR:n syötteet](cvr-input.md)). `CVR.CVRCamera`-tyypillä on CCK:ssa tyngät. Tässä koontiversiossa sille ei ole isäntäfunktioita (katso [CVR:n kamerat](cvr-camera.md)). `Debug.Log*`, `Object.Destroy`, `Object.Instantiate` sekä `GameObject.GetComponent*` ja `AddComponent` ovat `UnityEngine`-tuontimoduulin käsin kirjoitettuja sidontoja. Ne on toteutettu `WasmScripting.Bindings.Manual`-nimiavaruudessa kokoonpanossa `Assembly-CSharp.dll` (katso [Rajapinnan sidonnat](bindings-surface.mdx)).
+Osa CVR:ään liittyvistä rajapinnoista on tämän tuontimoduulin ulkopuolella. `CVR.CVRInput` lukee tietuerakennetta, jonka isäntä kirjoittaa vierasmoduulin muistiin, joten rajapinta toimii ilman isäntäfunktioita (katso [CVR:n syötteet](cvr-input.md)). CCK määrittelee `CVR.CVRCamera`-tyypille tyngät, mutta tässä buildissa tyypillä ei ole isäntäfunktioita (katso [CVR:n kamerat](cvr-camera.md)). Käsin kirjoitetut sidonnat `Debug.Log*`, `Object.Destroy`, `Object.Instantiate`, `GameObject.GetComponent*` ja `AddComponent` kuuluvat `UnityEngine`-tuontimoduuliin, ja niiden toteutus on `WasmScripting.Bindings.Manual`-nimiavaruudessa kokoonpanossa `Assembly-CSharp.dll` (katso [Rajapinnan sidonnat](bindings-surface.mdx)).
 
-## Lähde
+## Lähteet [#source]
 
 | Koodi | Tehtävä |
 | --- | --- |
@@ -235,6 +237,6 @@ Jotkin CVR:ään liittyvät rajapinnat ovat tämän moduulin ulkopuolella. `CVR.
 | `BindingManager` | Määrittää, mitkä ryhmät kukin linkittäjä saa. |
 | `WasmNetworkManager` | Verkkoviestien jono ja käyttörajat. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Rajapintaviite](index.md) kuvaa linkittäjien työnjaon ja käyttöoikeustarkistukset. Katso myös [LocalPlayer.CharacterController](character-controller.md) ja [Käyttöoikeudet](../permissions.md).
+Linkittäjien työnjako ja käyttöoikeustarkistusten periaatteet on kuvattu [rajapintaviitteessä](index.md). Lisätietoa on sivuilla [LocalPlayer.CharacterController](character-controller.md) ja [Käyttöoikeudet ja pääsynhallinta](../permissions.md).

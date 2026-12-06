@@ -1,90 +1,90 @@
 ---
 title: "Physics Influencer"
-description: "Pozwala obiektowi z komponentem Rigidbody reagować na Gravity Zone i Fluid Volume. Ustawisz w nim środek masy, wyporność, opór i prostowanie obiektu."
+description: "Umożliwia obiektowi z komponentem Rigidbody reagowanie na strefy grawitacji i obszary cieczy. Pozwala ustawić środek masy, wyporność, opór i sposób utrzymywania obiektu w pionie."
 tags: [cck, components, physics]
 source: "ABI.CCK.Components.PhysicsInfluencer (Assembly-CSharp.dll)"
 sourceHash: "ff6ae9345260"
 ---
 
-Dodaj Physics Influencer do obiektu z komponentem Rigidbody w świecie lub rekwizycie, żeby działały na niego grawitacja z [Gravity Zone](gravity-zone) i siła wyporu cieczy z [Fluid Volume](fluid-volume). Komponent pozwala też przesunąć środek masy i utrzymywać obiekt w pionie, co przydaje się na przykład przy tworzeniu łodzi.
+Żeby na obiekt z komponentem Rigidbody w świecie lub propie działała grawitacja strefy [Gravity Zone](gravity-zone) albo siła wyporu wody z obszaru [Fluid Volume](fluid-volume), obiekt musi mieć komponent Physics Influencer. Komponent pozwala też przesunąć środek masy i utrzymywać obiekt w pionie, co przydaje się na przykład przy tworzeniu łodzi.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Dozwolone w propach i światach" variant="success" />
 
-Komponent wymaga `Rigidbody` i `Collider` (`RequireComponent`). Unity doda Rigidbody, jeśli go brakuje. W nagłówku każdej sekcji panelu Inspector znajdziesz pole wyboru, którym ją włączysz lub wyłączysz.
+Komponent wymaga `Rigidbody` i `Collider` (`RequireComponent`), więc jeśli brakuje komponentu Rigidbody, Unity doda go automatycznie. W panelu Inspector każdą sekcję można włączyć lub wyłączyć polem wyboru w jej nagłówku.
 
-## Zmiana środka masy
-
-| Nazwa | Typ | Opis |
-|-------|-----|------|
-| `changeCenterOfMass` | `bool` | Włącza sekcję. |
-| `centerOfMass` | `Transform` | Transform obiektu potomnego. W `Start` środek masy komponentu Rigidbody przesuwa się w jego pozycję. Zmienia to stabilność, środek obrotu i pośrednio środek wyporu. |
-| `updateContinuously` | `bool` | Aktualizuje środek masy w każdym kroku fizyki, żeby podążał za obiektem potomnym. |
-
-Po ustawieniu `centerOfMass` grawitacja działa w tym punkcie zamiast w środku komponentu Rigidbody.
-
-## Wyporność
-
-| Nazwa | Typ | Wartość domyślna | Opis |
-|-------|-----|-----------------|------|
-| `enableBuoyancy` | `bool` | `false` | Włącza sekcję. |
-| `density` | `float` | | Panel Inspector pokazuje tu gęstość obiektu w kg/L (`mass / 1000 / volume`). Pole ma charakter informacyjny. |
-| `volume` | `float` | | Objętość wszystkich colliderów w m³. Służy do obliczenia siły wyporu. |
-| `airDrag` | `float` | `0` | Opór liniowy poza cieczą. |
-| `airAngularDrag` | `float` | `0.05` | Opór obrotowy poza cieczą. |
-| `fluidDrag` | `float` | `3` | Opór liniowy po zanurzeniu. |
-| `fluidAngularDrag` | `float` | `1` | Opór obrotowy po zanurzeniu. |
-
-Przycisk Recalculate Density and Volume w panelu Inspector mierzy objętość, ustawiając gęstość komponentu Rigidbody na 1, po czym przywraca jego masę. To samo obliczenie odbywa się w `Reset`. Użyj przycisku ponownie, gdy zmienisz collidery lub masę. Gęstość `1` w Fluid Volume odpowiada wodzie, więc obiekt o gęstości poniżej `1` będzie się w niej unosił.
-
-## Grawitacja lokalna
-
-| Nazwa | Typ | Wartość domyślna | Opis |
-|-------|-----|-----------------|------|
-| `enableLocalGravity` | `bool` | `false` | Włącza sekcję, grawitację z Gravity Zone i mnożnik `gravityFactor`. |
-| `gravityFactor` | `float` | `1` | Mnożnik grawitacji działającej na obiekt. |
-| `forceAlignUpright` | `bool` | `false` | W każdym kroku fizyki natychmiast ustawia obiekt pionowo względem kierunku grawitacji. |
-| `gentleAlignUpright` | `bool` | `false` | Przykłada moment obrotowy, żeby wyprostować obiekt. |
-| `gentleAlignSpeed` | `float` | `2` | Siła momentu prostującego, obliczana jako kwadrat tej wartości. |
-| `gentleAlignStability` | `float` | `0.3` | Tłumienie. Komponent dzieli tę wartość przez `gentleAlignSpeed` (co najmniej 0,01), żeby przewidzieć i skompensować bieżący obrót. |
-| `gentleAlignAxis` | `Vector3` | wektor zerowy | Lokalna oś, do której ma się ograniczać moment obrotowy. Wektor zerowy oznacza wszystkie osie. |
-
-## Ruchoma platforma
+## Zmiana środka masy [#change-center-of-mass]
 
 | Nazwa | Typ | Opis |
 |-------|-----|------|
-| `enableMovementParent` | `bool` | Ma pozwalać obiektowi działać jako powierzchnia [CVR Movement Parent](cvr-movement-parent). |
-| `ignoreForcesWhileParented` | `bool` | Ma pomijać siły tego komponentu, gdy obiekt ma obiekt nadrzędny. |
+| `changeCenterOfMass` | `bool` | Przełącznik sekcji. |
+| `centerOfMass` | `Transform` | Transformacja obiektu podrzędnego. W metodzie `Start` komponent przenosi środek masy do pozycji wskazanej przez tę transformację, co zmienia stabilność i środek obrotu, a pośrednio także środek wyporu. |
+| `updateContinuously` | `bool` | W każdym kroku symulacji ustawia środek masy zgodnie z bieżącą pozycją wskazaną przez transformację. |
+
+Po przypisaniu `centerOfMass` siła grawitacji działa we wskazanym punkcie zamiast w domyślnym środku komponentu Rigidbody.
+
+## Wyporność [#buoyancy]
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|-------|-----|-----------------|------|
+| `enableBuoyancy` | `bool` | `false` | Przełącznik sekcji. |
+| `density` | `float` | | Gęstość obiektu w kg/L (`mass / 1000 / volume`), wyświetlana informacyjnie w panelu Inspector. |
+| `volume` | `float` | | Łączna objętość koliderów w m³, używana do obliczenia siły wyporu. |
+| `airDrag` | `float` | `0` | Opór ruchu liniowego poza cieczą. |
+| `airAngularDrag` | `float` | `0.05` | Opór ruchu obrotowego poza cieczą. |
+| `fluidDrag` | `float` | `3` | Opór ruchu liniowego w zanurzeniu. |
+| `fluidAngularDrag` | `float` | `1` | Opór ruchu obrotowego w zanurzeniu. |
+
+Przycisk Recalculate Density and Volume w panelu Inspector uruchamia to samo obliczenie co `Reset`. Komponent mierzy objętość, ustawiając tymczasowo gęstość komponentu Rigidbody na 1, po czym przywraca jego poprzednią masę. Po zmianie koliderów lub masy ponownie naciśnij przycisk. Gęstość `1` w komponencie Fluid Volume odpowiada wodzie, więc obiekt o gęstości mniejszej niż `1` unosi się w takiej cieczy.
+
+## Grawitacja lokalna [#local-gravity]
+
+| Nazwa | Typ | Wartość domyślna | Opis |
+|-------|-----|-----------------|------|
+| `enableLocalGravity` | `bool` | `false` | Włącza sekcję, a wraz z nią obsługę grawitacji z komponentu Gravity Zone i mnożnika `gravityFactor`. |
+| `gravityFactor` | `float` | `1` | Współczynnik, przez który komponent mnoży grawitację działającą na obiekt. |
+| `forceAlignUpright` | `bool` | `false` | W każdym kroku symulacji od razu ustawia obiekt pionowo względem kierunku grawitacji. |
+| `gentleAlignUpright` | `bool` | `false` | Ustawia obiekt w pionie za pomocą momentu obrotowego. |
+| `gentleAlignSpeed` | `float` | `2` | Określa wielkość momentu obrotowego używanego do ustawiania obiektu w pionie. W obliczeniu komponent podnosi tę wartość do kwadratu. |
+| `gentleAlignStability` | `float` | `0.3` | Współczynnik tłumienia, który komponent dzieli przez `gentleAlignSpeed` (co najmniej 0,01), aby przewidzieć obrót wynikający z bieżącej prędkości kątowej i mu przeciwdziałać. |
+| `gentleAlignAxis` | `Vector3` | wektor zerowy | Oś w lokalnym układzie współrzędnych, do której komponent ogranicza moment obrotowy. Wektor zerowy pozwala działać we wszystkich osiach. |
+
+## Ruchoma platforma [#movement-parent]
+
+| Nazwa | Typ | Opis |
+|-------|-----|------|
+| `enableMovementParent` | `bool` | Opcja przewidziana do użycia obiektu jako powierzchni typu [CVR Movement Parent](cvr-movement-parent). |
+| `ignoreForcesWhileParented` | `bool` | Opcja przewidziana do pomijania sił z tego komponentu, gdy obiekt jest podporządkowany obiektowi nadrzędnemu. |
 
 :::note
-Oba pola są serializowane. Obecna kompilacja gry ich nie odczytuje, więc na razie nie wpływają na działanie komponentu.
+Oba pola podlegają serializacji, ale bieżący build gry ich nie odczytuje, więc na razie nie wpływają na działanie komponentu.
 :::
 
-## Działanie
+## Działanie [#behaviour]
 
-W `Start` Physics Influencer dodaje [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli jeszcze go nie ma, i oznacza go jako obiekt pod swoim wpływem. Od tej chwili sam przykłada grawitację w każdym kroku fizyki. Gdy grawitacja lokalna jest włączona, a obiekt znajduje się w strefie, komponent mnoży grawitację z Gravity Zone przez `gravityFactor`. W pozostałych przypadkach używa grawitacji świata dla obiektów i mnoży ją przez `gravityFactor` tylko wtedy, gdy grawitacja lokalna jest włączona.
+W metodzie `Start` komponent Physics Influencer dodaje [CVR Shared Physics Controller](cvr-shared-physics-controller), jeśli go brakuje, i oznacza go jako objęty swoim działaniem. Od tej chwili Physics Influencer sam stosuje grawitację w każdym kroku symulacji. Jeśli grawitacja lokalna jest włączona, a obiekt znajduje się w strefie, komponent mnoży grawitację wyznaczoną przez Gravity Zone przez `gravityFactor`. W pozostałych przypadkach stosuje grawitację świata obowiązującą dla obiektów, a przez `gravityFactor` mnoży ją tylko przy włączonej grawitacji lokalnej.
 
-Do obliczenia siły wyporu komponent wyznacza siatkę punktów odniesienia w obwiedni colliderów (5 na oś, nieco gęściej na dużych obiektach) i przesuwa te punkty na collidery. W każdym kroku fizyki, gdy obiekt styka się z Fluid Volume, wykonuje poniższe czynności w podanej kolejności.
+Na potrzeby obliczania siły wyporu komponent rozmieszcza punkty odniesienia w regularnej siatce w obwiedni koliderów (po 5 na oś, nieco gęściej w dużych obiektach), po czym przenosi punkty na kolidery. Dopóki obiekt styka się z obszarem cieczy, komponent wykonuje w każdym kroku symulacji poniższe operacje w podanej kolejności.
 
-1. Oblicza `Depth` jako ułamek punktów odniesienia wewnątrz obszaru cieczy, z którym obiekt się styka. Średnia pozycja tych punktów wyznacza środek wyporu.
-2. Oblicza zanurzoną masę jako `volume * Depth * fluidDensity * 1000` i dodaje siłę nurtu z pierwszego obszaru cieczy w kontakcie z obiektem, pomnożoną przez zanurzoną objętość.
-3. Interpoluje liniowo między oporem powietrza a oporem cieczy ze współczynnikiem `Depth + 0.5`. Pełny opór cieczy działa już przy zanurzeniu do połowy.
-4. Jeśli zanurzona masa różni się od masy komponentu Rigidbody o więcej niż 2,5%, przykłada grawitację w środku masy, a siłę wyporu w środku wyporu. Przy różnicy do 2,5% pomija obie siły, więc obiekt utrzymuje się w miejscu.
+1. Wartość `Depth` to część punktów odniesienia znajdujących się wewnątrz obszaru cieczy, z którym styka się obiekt. Średnia ich położeń wyznacza środek wyporu.
+2. Komponent oblicza masę wypartej cieczy ze wzoru `volume * Depth * fluidDensity * 1000` i dodaje siłę nurtu z pierwszego obszaru cieczy, z którym styka się obiekt, pomnożoną przez objętość zanurzonej części obiektu.
+3. Komponent interpoluje liniowo między wartościami oporu powietrza i cieczy ze współczynnikiem `Depth + 0.5`, dzięki czemu pełny opór cieczy działa już przy zanurzeniu do połowy.
+4. Jeśli masa wypartej cieczy różni się od masy komponentu Rigidbody o więcej niż 2,5%, komponent przykłada siłę grawitacji w środku masy, a siłę wyporu w środku wyporu. Gdy różnica nie przekracza 2,5%, pomija obie siły, więc obiekt utrzymuje się w miejscu.
 
-Gdy obiekt wchodzi do obszaru cieczy, gra emituje cząstkę rozbryzgu przypisaną do tego obszaru, w rozmiarze dopasowanym do obwiedni obiektu. Gdy synchronizacja sieciowa przekazuje fizykę innemu właścicielowi (`applyForces` jest wyłączone), komponent nie przykłada sił. Gizma widoczne w grze pokazują środek masy, kierunek i siłę grawitacji oraz punkty odniesienia. Zanurzone punkty są zielone, a pozostałe czerwone.
+Gdy obiekt wchodzi do obszaru cieczy, gra emituje cząstkę rozbryzgu przypisaną do tego obszaru, a jej rozmiar dobiera na podstawie obwiedni obiektu. Gdy synchronizacja sieciowa przekazuje kontrolę nad fizyką innemu właścicielowi (`applyForces` jest wyłączone), komponent nie przykłada żadnych sił. Gizma wyświetlane w grze pokazują środek masy, strzałkę wskazującą kierunek i natężenie grawitacji oraz punkty odniesienia zaznaczone na zielono pod powierzchnią cieczy i na czerwono poza nią.
 
-## Właściwości tylko do odczytu
+## Właściwości tylko do odczytu [#read-only-properties]
 
 | Nazwa | Typ | Opis |
 |-------|-----|------|
-| `Depth` | `float` | Stopień zanurzenia od 0 do 1. |
-| `Submerged` | `bool` | `true`, gdy obiekt styka się z co najmniej jednym Fluid Volume. |
-| `AppliedGravity` | `Vector3` | Aktualnie przyłożona grawitacja. |
-| `AppliedGravityDirection` | `Vector3` | Znormalizowana wartość `AppliedGravity`. |
-| `TimeSinceEnter` | `float` | Czas w sekundach od wejścia obiektu do cieczy. |
-| `TimeSinceExit` | `float` | Czas w sekundach od opuszczenia przez obiekt wszystkich obszarów cieczy. |
+| `Depth` | `float` | Ułamek określający stopień zanurzenia, od 0 do 1. |
+| `Submerged` | `bool` | Wartość `true`, dopóki obiekt styka się z co najmniej jednym obszarem cieczy. |
+| `AppliedGravity` | `Vector3` | Wektor grawitacji działającej w danej chwili na obiekt. |
+| `AppliedGravityDirection` | `Vector3` | Wektor `AppliedGravity` po normalizacji. |
+| `TimeSinceEnter` | `float` | Liczba sekund od wejścia obiektu do cieczy. |
+| `TimeSinceExit` | `float` | Liczba sekund od chwili, gdy obiekt opuścił wszystkie obszary cieczy. |
 
-Metody `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` i `GetTimeSinceExit()` zwracają te same wartości.
+Te same wartości zwracają metody `GetDepth()`, `GetSubmerged()`, `GetAppliedGravity()`, `GetAppliedGravityDirection()`, `GetTimeSinceEnter()` i `GetTimeSinceExit()`.
 
-## Zobacz też
+## Powiązane komponenty [#related]
 
-Jeśli chcesz napędzać obiekt silnikiem lub śrubą napędową, dodaj [Force Applicator](force-applicator). Komponent to `ABI.CCK.Components.PhysicsInfluencer` w `Assembly-CSharp.dll`.
+Aby napędzać obiekt silnikiem lub śrubą napędową, dodaj komponent [Force Applicator](force-applicator). Implementacja komponentu Physics Influencer znajduje się w klasie `ABI.CCK.Components.PhysicsInfluencer` w bibliotece `Assembly-CSharp.dll`.

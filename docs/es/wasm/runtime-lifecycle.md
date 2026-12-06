@@ -1,26 +1,26 @@
 ---
-title: Ciclo de vida durante la ejecución
-description: Cómo se carga un script de WASM para CVR desde el módulo de su WasmVMAnchor, cómo le envía eventos el anfitrión y cómo se liberan sus recursos.
+title: Ciclo de vida del script
+description: Carga del módulo asociado al WasmVMAnchor, despacho de eventos desde el anfitrión y liberación de recursos de un script de WASM para CVR.
 tags: [wasm, lifecycle]
 source: "WasmScripting.WasmVM (Assembly-CSharp.dll)"
 sourceHash: "a866cb8f0407"
 ---
 
-El ciclo de vida de un script empieza en el `WasmVMAnchor` de la raíz de contenido, que contiene el `WasmModuleAsset` compilado. Al cargar el contenido, CVR añade un `WasmVM`, carga o compila el módulo, crea una instancia con el enlazador de mundos o el de objetos generables y llama a `scripting_create_instance` y `scripting_deserialize_instance` para cada comportamiento. A partir de ahí, el anfitrión dirige la ejecución del script llamando a las funciones exportadas `scripting_call_*` para despachar eventos de Unity, de física y del juego.
+El punto de partida del script es el `WasmVMAnchor` de la raíz de contenido, donde se guarda el `WasmModuleAsset` compilado. Cuando se carga el contenido, CVR añade un `WasmVM` y, tras cargar o compilar el módulo, crea una instancia con el enlazador de mundos o el de props e invoca `scripting_create_instance` y `scripting_deserialize_instance` para cada comportamiento. A partir de ese momento, el anfitrión dirige la ejecución del script mediante las funciones exportadas `scripting_call_*`, con las que despacha los eventos de Unity, de física y del juego.
 
-## Etapas
+## Etapas del ciclo de vida [#stages]
 
-1. Al compilar, el [proceso de compilación](build-pipeline.md) convierte tu código C# en `Assets/WasmModule.wasm`, reemplaza cada `WasmBehaviour` por un `WasmRuntimeBehaviour` y rellena el `WasmVMAnchor` (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
-2. Al cargar el contenido, `WasmScriptingBridge` interviene en dos puntos. Los objetos generables y los avatares pasan por una tarea del cargador de contenido (`SetupWasmOnGameObject`), que ejecuta `WasmVM.Setup` con `WasmManager.PropLinker`. Tras el evento de carga de la escena del mundo se ejecuta `SetupWasmInScene` con `WasmManager.WorldLinker` para todos los componentes `WasmRuntimeBehaviour` que se encontraron al filtrar el mundo.
-3. Al configurar la VM, se carga el módulo, se crea el Store y se instancia el módulo. Luego se invocan las funciones de inicialización exportadas y se crea y deserializa cada comportamiento.
-4. Al despachar eventos, las funciones de devolución de llamada de Unity en `WasmVM` y `WasmRuntimeBehaviour`, así como los eventos del juego de CVR, invocan al módulo.
-5. Al liberar los recursos, `WasmVM.OnDestroy` libera el Store y el Module. Al salir del juego, `WasmManager.OnDestroy` libera los enlazadores, el Engine y el Config.
+1. El [proceso de compilación](build-pipeline.md) genera `Assets/WasmModule.wasm` a partir del código C#, sustituye cada `WasmBehaviour` por un `WasmRuntimeBehaviour` y asigna al `WasmVMAnchor` los datos de la build (`behaviourInfos`, `moduleAsset`, `definedGameEvents`, `bindingVersion`).
+2. Durante la carga del contenido, `WasmScriptingBridge` sigue dos vías según el tipo de contenido. Para los props y avatares, una tarea del cargador de contenido (`SetupWasmOnGameObject`) ejecuta `WasmVM.Setup` con `WasmManager.PropLinker`. En los mundos, el evento de carga de la escena da paso a `SetupWasmInScene`, que usa `WasmManager.WorldLinker` para configurar todos los componentes `WasmRuntimeBehaviour` recopilados durante el filtrado del mundo.
+3. Para configurar la VM, se carga el módulo, se crea el almacén de Wasmtime y se instancia el módulo. A continuación, se ejecutan las funciones de inicialización exportadas y se crea y deserializa cada comportamiento.
+4. Los callbacks de Unity en `WasmVM` y `WasmRuntimeBehaviour`, junto con los eventos del juego, dan lugar a llamadas al módulo.
+5. `WasmVM.OnDestroy` libera el almacén de Wasmtime y el módulo. Al salir del juego, `WasmManager.OnDestroy` libera los enlazadores, el motor y la configuración.
 
-Si un mundo se procesa tarde (`FilteredInCVRWorldAwake` es falso), el puente registra "World processing was done late, WASM will not be available for this world." y omite por completo la configuración.
+Cuando un mundo se procesa tarde (`FilteredInCVRWorldAwake` es falso), el puente escribe «World processing was done late, WASM will not be available for this world.» en el registro y omite toda la configuración de WASM.
 
-## Configuración de cada VM
+## Configuración de cada VM [#setup-per-vm]
 
-Esta es una versión abreviada de `WasmVM.Setup` en `WasmVM`.
+El siguiente fragmento de `WasmVM.Setup` resume cómo `WasmVM` prepara el módulo para ejecutarlo.
 
 ```csharp
 LoadCachedWasmModule(assetInfo, moduleAsset, out _module);
@@ -44,17 +44,17 @@ MTJobManager.RunOnMainThread("InitializeVM", () => {
 }, true);
 ```
 
-Para objetos generables y avatares, una tarea del cargador de contenido carga el módulo y añade las implementaciones vacías en un hilo de trabajo. La instanciación y todas las llamadas al módulo se ejecutan en el hilo principal. Si se lanza una excepción durante la configuración, se registra el error y se marca la VM con `IsCrashed`.
+En el caso de los props y avatares, una tarea del cargador de contenido se encarga de cargar el módulo y añadir las implementaciones vacías en un hilo de trabajo. Tanto la creación de la instancia como todas las llamadas al módulo tienen lugar en el hilo principal. Cualquier excepción durante la configuración se registra y hace que la VM quede marcada con `IsCrashed`.
 
-### Caché de módulos
+### Caché de módulos [#module-cache]
 
-`LoadCachedWasmModule` calcula el hash FNV-1a de los bytes del módulo y busca un módulo serializado en la ruta de caché del contenido. Si lo encuentra, lo carga con `Module.DeserializeFile`. Si el cliente se ejecuta con Wine o Proton, lo carga desde un arreglo de bytes con `Module.Deserialize`. Si el módulo no está en caché, lo compila con `Module.FromBytes` y guarda el resultado de `module.Serialize()` en la caché. Si falla la lectura de la caché, vuelve a compilarlo.
+`LoadCachedWasmModule` calcula el hash FNV-1a de los bytes del módulo y busca la versión serializada en la ruta de caché del contenido. Si la encuentra, la carga con `Module.DeserializeFile` o, en clientes que se ejecutan con Wine o Proton, desde un arreglo de bytes mediante `Module.Deserialize`. Si no hay una copia en caché, compila el módulo con `Module.FromBytes` y guarda en la caché el resultado de `module.Serialize()`. También recurre a la compilación si falla la lectura de la caché.
 
-### Implementaciones vacías
+### Implementaciones vacías [#stub-filling]
 
-`FillNonLinkedWithEmptyStubs` recorre las importaciones de funciones del módulo. Para cada importación que el enlazador deja sin definir, añade una implementación vacía que pone a cero las ranuras de resultados. Así, un módulo de un objeto generable puede cargarse aunque importe una función exclusiva de mundos, y un módulo compilado con un CCK más reciente puede ejecutarse en un cliente anterior.
+`FillNonLinkedWithEmptyStubs` recorre las funciones que importa el módulo y asigna a cada una que el enlazador deja sin definir una implementación vacía que pone a cero los valores de retorno. Así se pueden cargar módulos de props que importan funciones exclusivas de mundos y ejecutar en un cliente anterior módulos compilados con un CCK más reciente.
 
-## Instanciación de cada comportamiento
+## Creación de instancias de comportamiento [#per-behaviour-instantiation]
 
 ```csharp
 long handle = _data.AccessManager.FromObject(behaviour, CVRScriptScopeContext.Self, overrideScope: true);
@@ -64,21 +64,21 @@ int state = behaviour.serializationData.MarshalSerializedObject(_data);
 _deserializeInstance(handle, state);
 ```
 
-`behaviourId` es el índice de la clase del comportamiento en la compilación. `WasmBuildProcessor` ordena las clases por el hash FNV-1a de su nombre y las numera desde 0. El módulo usa ese ID para crear la subclase correspondiente. Si se produce un fallo de WASM en cualquiera de las dos llamadas, se registra "WasmVM threw a trap exception", se activa `IsCrashed` y se desactiva el componente `WasmVM`.
+`behaviourId` indica la posición que ocupa la clase del comportamiento en la build. `WasmBuildProcessor` ordena las clases según el hash FNV-1a de sus nombres y las numera a partir de 0, de modo que el módulo pueda crear la subclase que corresponde a cada ID. Si cualquiera de las dos llamadas provoca un fallo de WASM, se registra «WasmVM threw a trap exception», se activa `IsCrashed` y se desactiva el componente `WasmVM`.
 
-Los comportamientos que añades durante la ejecución con `WasmUtils.AddWasmBehaviour` se inicializan mediante `WasmRuntimeBehaviour.LateInitialize`.
+Cuando se añade un comportamiento durante la ejecución con `WasmUtils.AddWasmBehaviour`, la inicialización sigue otra vía, a través de `WasmRuntimeBehaviour.LateInitialize`.
 
-## Tabla de funciones exportadas para eventos
+## Funciones exportadas para el despacho de eventos [#event-export-table]
 
-`WasmVM.InitializeEvents` busca una sola vez las siguientes funciones exportadas por el módulo y guarda las referencias para reutilizarlas.
+`WasmVM.InitializeEvents` localiza las siguientes funciones exportadas por el módulo y guarda las referencias en caché para resolverlas una sola vez.
 
-### Ciclo de vida en Unity
+### Ciclo de vida en Unity [#unity-lifecycle]
 
-Los eventos de cada comportamiento (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, eventos de renderizado y del ratón, etc.) pasan por una única función exportada, `scripting_call_event(handle, scriptEventId)`. El valor de `scriptEventId` procede de `WasmScripting.Enums.ScriptEvent`.
+Los eventos de cada comportamiento (`Awake`, `Start`, `OnEnable`, `OnDisable`, `OnDestroy`, eventos de renderizado y del mouse, entre otros) pasan por la misma función exportada, `scripting_call_event(handle, scriptEventId)`, cuyo parámetro `scriptEventId` toma un valor de `WasmScripting.Enums.ScriptEvent`.
 
-Para los eventos de actualización, una sola llamada llega a todos los comportamientos activos.
+Los eventos de actualización se despachan con una sola llamada para todos los comportamientos activos.
 
-| Función exportada por el módulo | Quién la llama |
+| Función exportada por el módulo | Origen de la llamada |
 | --- | --- |
 | `scripting_call_update(behavioursPtr, count)` | `WasmVM.Update` |
 | `scripting_call_post_update(...)` | `CVRFrameDriver.OnPostUpdate` |
@@ -87,9 +87,9 @@ Para los eventos de actualización, una sola llamada llega a todos los comportam
 | `scripting_call_fixed_update(...)` | `WasmVM.FixedUpdate` |
 | `scripting_call_post_fixed_update(...)` | `CVRFrameDriver.OnPostFixedUpdate` |
 
-`behavioursPtr` apunta a un arreglo `long[count]` de referencias a los comportamientos. El anfitrión reserva ese arreglo en la memoria del módulo para cada llamada.
+`behavioursPtr` apunta a un arreglo `long[count]` con las referencias a los comportamientos, que el anfitrión reserva en la memoria del módulo para cada llamada.
 
-### Física
+### Física [#physics]
 
 | Función exportada por el módulo | Evento |
 | --- | --- |
@@ -100,11 +100,11 @@ Para los eventos de actualización, una sola llamada llega a todos los comportam
 | `scripting_call_on_trigger_stay(handle, colliderHandle, colliderTypeId)` | `OnTriggerStay` |
 | `scripting_call_on_trigger_exit(handle, colliderHandle, colliderTypeId)` | `OnTriggerExit` |
 
-`colliderTypeId` procede de `TypeMap` y permite al módulo crear una envoltura del tipo concreto de colisionador.
+El valor de `colliderTypeId` procede de `TypeMap` y permite al módulo crear una instancia de la clase envolvente correspondiente al tipo concreto de colisionador.
 
-### Eventos de script
+### Eventos de script [#script-events]
 
-Los UnityEvents reconectados y `TriggerScriptEvent` usan estas funciones.
+Estas funciones intervienen en los UnityEvent reconectados y en las llamadas a `TriggerScriptEvent`.
 
 | Función exportada por el módulo | Argumento |
 | --- | --- |
@@ -113,40 +113,40 @@ Los UnityEvents reconectados y `TriggerScriptEvent` usan estas funciones.
 | `scripting_call_trigger_script_event_int(handle, namePtr, nameLen, value)` | int |
 | `scripting_call_trigger_script_event_float(handle, namePtr, nameLen, value)` | float |
 | `scripting_call_trigger_script_event_bool(handle, namePtr, nameLen, value)` | bool como i32 |
-| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objeto encapsulado |
+| `scripting_call_trigger_script_event_object(handle, namePtr, nameLen, objHandle, objTypeId)` | Objeto de una clase envolvente |
 | `scripting_call_on_delegate_invoke(delegateId, argsPtr)` | Suscripciones a eventos del anfitrión |
 
-### Eventos del juego
+### Eventos del juego [#game-events]
 
-| Función exportada por el módulo | Qué recibe |
+| Función exportada por el módulo | Evento o función |
 | --- | --- |
 | `CVR_WasmBehaviour_OnPlayerEvent(behavioursPtr, count, playerHandle, scriptEventId)` | `OnPlayerJoined`, `OnPlayerLeft`, `OnPlayerRespawned` y eventos de activación y colisión de jugadores |
 | `CVR_WasmBehaviour_OnPropEvent(behavioursPtr, count, propHandle, scriptEventId)` | `OnPropSpawned`, `OnPropDespawned` |
-| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Eventos de activación de objetos generables |
-| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Eventos de colisión de objetos generables |
+| `CVR_WasmBehaviour_OnPropTriggerEvent(handle, propHandle, colliderHandle, scriptEventId)` | Eventos de activación de props |
+| `CVR_WasmBehaviour_OnPropCollisionEvent(handle, propHandle, collisionHandle, scriptEventId)` | Eventos de colisión de props |
 | `CVR_WasmBehaviour_OnPortalEvent(behavioursPtr, count, portalHandle, scriptEventId)` | `OnPortalCreated`, `OnPortalDestroyed` |
-| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, solo cuando cambia el propietario de la instancia. La versión actual del juego no devuelve ningún jugador real al llamar a `Networking.GetInstanceOwner()`. Evita usar esa llamada para asignar autoridad (consulta [Red](networking.md#authority-patterns)). |
+| `CVR_WasmBehaviour_OnInstanceOwnerChanged(behavioursPtr, count, playerHandle)` | `OnInstanceOwnerChange`, solo cuando cambia el propietario de la instancia. En la versión actual del juego, `Networking.GetInstanceOwner()` no devuelve ningún jugador real, por lo que no se debe usar esa llamada para determinar quién tiene autoridad ([Red](networking.md#authority-patterns)). |
 | `CVR_WasmBehaviour_OnInputReady(behavioursPtr, count)` | `OnInputReady` |
 | `CVR_Networking_OnReceiveMessage(senderHandle, msgPtr, msgLen)` | Mensaje de red entrante |
-| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Solo para las VM de mundos |
-| `CVR_Input_GetInputPointer() -> i32` | Dirección donde el anfitrión escribe `CVRInputStruct`. Se lee una sola vez al inicializar. |
+| `CVR_WorldPermissions_OnWorldPermissionsChanged(structPtr)` | Exclusivo de las VM de mundos |
+| `CVR_Input_GetInputPointer() -> i32` | Durante la inicialización se consulta una sola vez la dirección donde el anfitrión escribe `CVRInputStruct`. |
 
-La VM solo se suscribe a un evento del juego si algún comportamiento del módulo lo define (`WasmVMAnchor.definedGameEvents`). Consulta [Eventos](events.md) para ver la lista completa de eventos que puedes usar en tus scripts.
+Para que la VM se suscriba a un evento del juego, al menos un comportamiento del módulo debe definirlo (`WasmVMAnchor.definedGameEvents`). La lista completa de eventos disponibles en los scripts figura en [Eventos](events.md).
 
-## Secuencia de cada llamada
+## Secuencia de cada llamada [#per-call-sequence]
 
-El despacho de cada evento sigue estos cuatro pasos.
+La VM sigue la misma secuencia de cuatro pasos cada vez que despacha un evento.
 
-1. Salir antes de hacer la llamada si `IsCrashed` está activo. Para los eventos de actualización y del juego, salir también si no hay comportamientos activos.
-2. Llamar a `StartEpochTimer()`, que asigna `VMData.Current`, repone la reserva de tiempo de cómputo y activa el límite (consulta [Límites](limits.md#compute-budget)).
-3. Convertir y transferir los argumentos a la memoria del módulo e invocar la función exportada.
-4. Llamar a `StopEpochTimer()`, que resta de la reserva el tiempo consumido y deja el hilo del temporizador en espera.
+1. La VM termina la operación antes de invocar el módulo si `IsCrashed` está activo o si se trata de un evento de actualización o del juego y no hay comportamientos activos.
+2. Llama a `StartEpochTimer()`, que asigna `VMData.Current`, repone la reserva de tiempo de cómputo y activa el límite de la llamada ([Límites](limits.md#compute-budget)).
+3. Convierte los argumentos, los transfiere a la memoria del módulo e invoca la función exportada.
+4. Llama a `StopEpochTimer()`, que descuenta de la reserva el tiempo consumido y deja en espera el hilo del temporizador.
 
-En esta versión del juego, solo la configuración, la creación y la deserialización capturan `TrapException`. Si se produce un fallo de WASM durante un evento normal, el error aparece en el registro de Unity y la VM sigue sin marcarse como fallida.
+En esta versión del juego, `TrapException` solo se captura al configurar la VM o al crear o deserializar un comportamiento. Si se produce un fallo de WASM durante un evento normal, el error llega al registro de Unity sin que la VM quede marcada como fallida.
 
-## Gestión de excepciones
+## Gestión de excepciones [#exception-flow]
 
-Cada enlace de la API ejecuta su código dentro de `try`/`catch` y pasa las excepciones a `WasmBindingUtils.RaiseException`.
+El código de cada enlace de la API se ejecuta dentro de un bloque `try`/`catch` que pasa las excepciones a `WasmBindingUtils.RaiseException`.
 
 ```csharp
 catch (Exception exception) {
@@ -154,24 +154,24 @@ catch (Exception exception) {
 }
 ```
 
-`RaiseException` registra la excepción como error, busca el ID numérico del tipo de excepción recorriendo sus tipos base, escribe el mensaje en UTF-8 en la memoria del módulo mediante `scripting_alloc` y llama a `scripting_raise_exception(id, msgPtr, msgLen)`. En esta versión, `BindingManager.Initialize` solo registra `System.Exception`, con ID 1. Por eso tu script siempre recibe una excepción genérica con el mensaje del anfitrión. Si la capturas, usa el mensaje para distinguir la causa.
+`RaiseException` registra la excepción como error y recorre la jerarquía de tipos base en busca de un ID numérico para el tipo de excepción. Después escribe el mensaje en UTF-8 en la memoria del módulo mediante `scripting_alloc` y llama a `scripting_raise_exception(id, msgPtr, msgLen)`. Como en esta versión `BindingManager.Initialize` solo registra `System.Exception` con el ID 1, el script siempre recibe una excepción genérica con el mensaje del anfitrión. Si el script la captura, la causa se distingue por el mensaje, ya que el tipo es siempre el mismo.
 
-## Liberación de recursos
+## Liberación de recursos [#teardown]
 
-`WasmRuntimeBehaviour` reenvía `OnDestroy` al módulo si el comportamiento lo define. Luego `WasmVM.OnDestroy` activa `Disposed`, cancela las suscripciones al controlador de fotogramas, a eventos del juego, a entradas y a permisos del mundo, desconecta los manejadores de eventos del anfitrión, limpia `VMData.Current`, libera el Store y el Module y llama a `WasmNetworkManager.UnregisterVM`. Al salir del juego, `WasmManager.OnDestroy` libera los dos enlazadores, el Engine y el Config, y detiene el hilo del temporizador.
+`WasmRuntimeBehaviour` reenvía `OnDestroy` al módulo si el comportamiento lo define. Después, `WasmVM.OnDestroy` activa `Disposed`, cancela las suscripciones al controlador de fotogramas, a los eventos del juego, a las entradas y a los permisos del mundo, y desconecta los manejadores de eventos del anfitrión. También limpia `VMData.Current`, libera el almacén de Wasmtime y el módulo y llama a `WasmNetworkManager.UnregisterVM`. Al salir del juego, `WasmManager.OnDestroy` libera ambos enlazadores, el motor y la configuración, y detiene el hilo del temporizador.
 
-Al descargar un mundo, `WasmGlobalStateGuards.RestoreAll()` también restaura el estado global que modificaron sus scripts (consulta [Límites](limits.md#guards)).
+Cuando el mundo se descarga, `WasmGlobalStateGuards.RestoreAll()` restaura además el estado global que habían modificado sus scripts ([Límites](limits.md#guards)).
 
-## Código de referencia
+## Código de referencia [#source]
 
-| Tipo | Qué contiene |
+| Tipo | Responsabilidad |
 | --- | --- |
 | `WasmVM` | Configuración, caché de módulos, eventos, reserva de tiempo de cómputo y liberación de recursos |
-| `WasmRuntimeBehaviour` | Funciones de devolución de llamada de Unity para cada comportamiento |
-| `VMData` | Datos de cada VM que leen los enlaces de la API |
+| `WasmRuntimeBehaviour` | Callbacks de Unity para cada comportamiento |
+| `VMData` | Datos de cada VM a los que acceden los enlaces de la API |
 | `WasmBindingUtils` | `RaiseException` |
-| `WasmScriptingBridge` | Conexión con la carga de contenido y elección del enlazador |
+| `WasmScriptingBridge` | Integración con la carga de contenido y selección del enlazador |
 
-## Temas relacionados
+## Temas relacionados [#related]
 
-[Eventos](events.md) enumera los eventos que puedes usar, [Arquitectura](architecture.md) explica cómo se conectan las partes del sistema y [Permisos](permissions.md) describe qué excepciones puede lanzar un enlace de la API.
+[Eventos](events.md) enumera los eventos disponibles en los scripts. [Arquitectura](architecture.md) describe cómo se conectan las partes del sistema y [Permisos](permissions.md) explica qué excepciones pueden lanzar los enlaces de la API.

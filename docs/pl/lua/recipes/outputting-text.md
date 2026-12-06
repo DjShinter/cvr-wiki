@@ -1,13 +1,13 @@
 ---
 title: "Wyświetlanie tekstu w interfejsie"
-description: "Ustaw tekst komponentu TextMeshPro, TextMeshProUGUI lub starszego komponentu UI Text z poziomu Lua."
+description: "Zmiana tekstu z poziomu Lua w komponentach TextMeshPro, TextMeshProUGUI i starszym komponencie UI Text."
 tags: [lua, recipes]
 sourceHash: "3db8c718060b"
 ---
 
-Żeby wyświetlić tekst ze skryptu, powiąż obiekt GameObject z tekstem jako `textGameObject`. Pobierz jego komponent po nazwie (`TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` lub `UnityEngine.UI.Text`) i ustaw właściwość `text`. Obiekt z tekstem musi należeć do twojej zawartości, bo gra odrzuca próby zapisu poza nią.
+Pod nazwą `textGameObject` powiąż obiekt GameObject, który zawiera komponent tekstowy, a następnie pobierz komponent według pełnej nazwy typu (`TMPro.TextMeshPro`, `TMPro.TextMeshProUGUI` lub `UnityEngine.UI.Text`) i ustaw właściwość `text`. Obiekt z tekstem musi znajdować się w zawartości, do której należy skrypt, ponieważ gra odrzuca próby zapisu w zawartości zewnętrznej.
 
-## TextMeshPro (wersja bez komponentu Canvas)
+## TextMeshPro bez komponentu Canvas [#textmeshpro-version-without-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -25,7 +25,7 @@ function Start()
 end
 ```
 
-## TextMeshPro (wersja z komponentem Canvas)
+## TextMeshPro z komponentem Canvas [#textmeshpro-version-with-canvas]
 
 ```lua
 UnityEngine = require("UnityEngine")
@@ -43,7 +43,7 @@ function Start()
 end
 ```
 
-## Starszy komponent Unity UI Text (odradzany)
+## Starszy komponent Unity UI Text (użycie niezalecane) [#legacy-unity-ui-text-not-recommended]
 
 ```lua
 UnityEngine = require("UnityEngine")

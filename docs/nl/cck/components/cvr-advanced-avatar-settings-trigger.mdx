@@ -1,70 +1,70 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Triggergebied op de lokale avatar dat parameters van Advanced Avatar Settings wijzigt wanneer een CVR Pointer het gebied binnenkomt, erin blijft of het verlaat."
+description: "Triggergebied op de lokale avatar dat parameters van Advanced Avatar Settings wijzigt als een CVR Pointer het gebied binnenkomt, erin blijft of het verlaat."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-Voeg deze component toe aan je avatar als je een parameter van Advanced Avatar Settings wilt wijzigen zodra een [CVR Pointer](cvr-pointer) een gebied raakt. Je kunt één waarde overschrijven of aparte takenlijsten uitvoeren wanneer de pointer binnenkomt, naar buiten gaat of in het gebied blijft.
+Voeg de component toe aan een avatar om een parameter van Advanced Avatar Settings te wijzigen wanneer een [CVR Pointer](cvr-pointer) een bepaald gebied raakt. De trigger kan één parameterwaarde overschrijven of aparte takenlijsten uitvoeren bij binnenkomst, bij vertrek en zolang de pointer in het gebied blijft.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Toegestaan voor de lokale avatar" variant="success" />
 
-In het menu Add Component staat de component als "CVR Advanced Avatar Trigger". Per GameObject kun je er maar één toevoegen (`[DisallowMultipleComponent]`).
+De component staat in het menu Add Component onder de naam CVR Advanced Avatar Trigger. Per GameObject is één exemplaar toegestaan (`[DisallowMultipleComponent]`).
 
-## Uitvoering in het spel
+## Uitvoering in het spel [#how-the-game-runs-it]
 
-In het spel erft de klasse van `CVRTrigger`. In `Start` roept ze `TriggerToContact.Create` aan. Die methode schakelt de triggercomponent uit en voegt een `ContactReceiver` toe aan hetzelfde GameObject (alleen lokaal, met een cyaan gizmo).
+De klasse in het spel erft van `CVRTrigger` en roept in `Start` de methode `TriggerToContact.Create` aan. Die schakelt de triggercomponent uit en voegt op hetzelfde GameObject een `ContactReceiver` toe, die alleen lokaal werkt en een cyaankleurige gizmo heeft.
 
-Als het GameObject een collider heeft, neemt de ontvanger de vorm ervan over. Daarna schakelt het spel de collider uit, tenzij een andere component die lijkt te gebruiken. Zonder collider gebruikt de ontvanger een doosvormig gebied op basis van `areaOffset` en `areaSize`. Het gebied beweegt mee met de bone of het GameObject waaronder het hangt.
+Als het GameObject een collider heeft, neemt de contactontvanger de vorm daarvan over. Vervolgens schakelt het spel die collider uit, tenzij een andere component die lijkt te gebruiken. Zonder collider vormt de contactontvanger een rechthoekig volume op basis van `areaOffset` en `areaSize`. In beide gevallen beweegt het gebied mee met de bovenliggende bone of het bovenliggende GameObject.
 
-`isLocalInteractable` en `isNetworkInteractable` worden op de ontvanger respectievelijk `allowSelf` en `allowOthers`. De waarden uit `allowedTypes` worden de botsingstags van de ontvanger.
+De waarden van `isLocalInteractable` en `isNetworkInteractable` gaan naar respectievelijk `allowSelf` en `allowOthers` op de contactontvanger. Uit `allowedTypes` neemt de ontvanger de tags voor botsingen over.
 
-## Velden
+## Velden [#fields]
 
-| Naam | Type | Standaard | Beschrijving |
+| Naam | Type | Standaardwaarde | Beschrijving |
 |------|------|-----------|--------------|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Afmetingen van het gebied als er geen collider is. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Positieverschuiving van het gebied ten opzichte van het GameObject. |
-| `settingName` | `string` | | Parameter die in de eenvoudige stand verandert. |
-| `settingValue` | `float` | `0` | Waarde die in de eenvoudige stand wordt ingesteld. |
-| `useAdvancedTrigger` | `bool` | `false` | Als dit uitstaat, zet één taak bij binnenkomst `settingName` op `settingValue`. Als het aanstaat, worden de takenlijsten hieronder uitgevoerd. |
-| `isLocalInteractable` | `bool` | `true` | Je eigen pointers kunnen de trigger activeren. |
-| `isNetworkInteractable` | `bool` | `true` | Pointers van andere spelers kunnen de trigger activeren. |
-| `allowParticleInteraction` | `bool` | `false` | Deeltjessystemen met een `CVRPointer` kunnen de trigger activeren. |
-| `allowedPointer` | `List<CVRPointer>` | leeg | Specifieke pointers die de trigger mogen activeren. |
-| `allowedTypes` | `string[]` | leeg | Toegestane tekenreeksen voor `CVRPointer.type`. |
-| `enterTasks` / `exitTasks` | takenlijst | leeg | Taken bij binnenkomst of vertrek van een pointer (geavanceerde stand). |
-| `stayTasks` | takenlijst bij verblijf | leeg | Taken voor elk frame waarin een pointer binnen is (geavanceerde stand). |
-| `sampleDirection` | `SampleDirection` | `XPositive` | Richting waarin `SetFromPosition` de positie meet. Kies uit `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive`, `ZNegative`. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Afmetingen van het rechthoekige volume dat de ontvanger gebruikt als er geen collider is. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Verschuiving van het volume ten opzichte van het GameObject. |
+| `settingName` | `string` | | Naam van de parameter voor de eenvoudige stand. |
+| `settingValue` | `float` | `0` | Waarde die de trigger in de eenvoudige stand aan de parameter geeft. |
+| `useAdvancedTrigger` | `bool` | `false` | Staat dit veld uit, dan stelt één taak bij binnenkomst de parameter `settingName` in op `settingValue`. Staat het aan, dan voert de trigger de taken uit de lijsten hieronder uit. |
+| `isLocalInteractable` | `bool` | `true` | Staat activering door pointers van de lokale speler toe. |
+| `isNetworkInteractable` | `bool` | `true` | Staat activering door pointers van andere spelers toe. |
+| `allowParticleInteraction` | `bool` | `false` | Laat deeltjessystemen met een `CVRPointer` de trigger activeren. |
+| `allowedPointer` | `List<CVRPointer>` | leeg | Afzonderlijke pointers die de trigger mogen activeren. |
+| `allowedTypes` | `string[]` | leeg | Tekenreeksen die voor `CVRPointer.type` zijn toegestaan. |
+| `enterTasks` / `exitTasks` | takenlijst | leeg | Taken voor de geavanceerde stand, die draaien wanneer een pointer het gebied binnenkomt of verlaat. |
+| `stayTasks` | lijst met verblijfstaken | leeg | Taken voor de geavanceerde stand, die elk frame draaien zolang een pointer in het gebied is. |
+| `sampleDirection` | `SampleDirection` | `XPositive` | As en richting waarin `SetFromPosition` de positie meet. Mogelijke waarden zijn `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` en `ZNegative`. |
 
-In het spel hebben `CVRTrigger` en de taakklassen ook een `settingIndex`. Het spel bepaalt die tijdens het uitvoeren en de CCK serialiseert die niet.
+In de spelversie van `CVRTrigger` en de taakklassen staat ook een veld `settingIndex`. Het spel bepaalt de index tijdens de uitvoering, terwijl de CCK het veld bij serialisatie weglaat.
 
-## Taken bij binnenkomst en vertrek
+## Taken bij binnenkomst en vertrek [#enter-and-exit-tasks]
 
-| Veld | Standaard | Beschrijving |
+| Veld | Standaardwaarde | Beschrijving |
 |------|-----------|--------------|
-| `settingName` | | Doelparameter. |
-| `settingValue` | `0` | Waarde die `updateMethod` gebruikt. |
-| `delay` | `0` | Wachttijd in seconden voordat de taak start. |
-| `holdTime` | `0` | Aantal seconden dat de pointer binnen moet blijven voordat de taak start. |
-| `updateMethod` | `Override` | `Override` (1) stelt de waarde in. `Add` (2) en `Subtract` (3) verhogen respectievelijk verlagen de waarde met `settingValue`. `Toggle` (4) zet de parameter op `settingValue` als die `0` is, en anders op `0`. `SetFromPointer` (5) gebruikt de waarde van de pointer. |
+| `settingName` | | Naam van de parameter waarop de taak werkt. |
+| `settingValue` | `0` | Waarde waarmee `updateMethod` rekent of die de taak rechtstreeks instelt. |
+| `delay` | `0` | Aantal seconden dat de trigger wacht voordat de taak begint. |
+| `holdTime` | `0` | Tijd in seconden dat de pointer in het gebied moet blijven voordat de taak begint. |
+| `updateMethod` | `Override` | Met `Override` (1) stelt de taak de waarde rechtstreeks in. Met `Add` (2) verhoogt de taak de waarde en met `Subtract` (3) verlaagt die de waarde, in beide gevallen met `settingValue`. Met `Toggle` (4) krijgt de parameter `settingValue` als de huidige waarde `0` is en anders `0`. Met `SetFromPointer` (5) neemt de taak de waarde van de pointer over. |
 
-## Taken zolang de pointer binnen is
+## Verblijfstaken [#stay-tasks]
 
-| Veld | Standaard | Beschrijving |
+| Veld | Standaardwaarde | Beschrijving |
 |------|-----------|--------------|
-| `settingName` | | Doelparameter. |
-| `minValue` / `maxValue` | `0` / `1` | Uitvoerbereik voor `SetFromPosition`. |
-| `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) rekent de positie van de pointer langs `sampleDirection` om naar het bereik `minValue`..`maxValue`. `Add` (2) en `Subtract` (3) verhogen respectievelijk verlagen de waarde per seconde met `minValue`. `SetFromDistance` (4) gebruikt de afstand van de pointer tot de ontvanger. `SetFromPointer` (5) gebruikt de waarde van de pointer. |
+| `settingName` | | Naam van de parameter waarop de taak werkt. |
+| `minValue` / `maxValue` | `0` / `1` | Bereik van de waarden die `SetFromPosition` oplevert. |
+| `updateMethod` | `SetFromPosition` | Met `SetFromPosition` (1) rekent de taak de positie van de pointer in de richting van `sampleDirection` om naar een waarde tussen `minValue` en `maxValue`. Met `Add` (2) of `Subtract` (3) verhoogt of verlaagt de taak de waarde per seconde met `minValue`. Met `SetFromDistance` (4) bepaalt de afstand tussen de pointer en de contactontvanger de waarde. Met `SetFromPointer` (5) neemt de taak de waarde van de pointer over. |
 
 :::note
-Voor de doorlopende taken `Add` en `Subtract` vermenigvuldigt het spel `minValue` met `Time.deltaTime`. `maxValue` speelt daarbij geen rol. Vul de verandering per seconde dus in bij `minValue`.
+Bij de verblijfstaken `Add` en `Subtract` vermenigvuldigt het spel `minValue` met `Time.deltaTime`, waarbij `maxValue` buiten beschouwing blijft. Vul de verandering per seconde daarom in bij `minValue`.
 :::
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) en [CVR Spawnable Trigger](cvr-spawnable-trigger).
+Zie ook [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) en [CVR Spawnable Trigger](cvr-spawnable-trigger).
 
-## Bron
+## Bron [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` en `NAK.Contacts.TriggerToContact`, allemaal in `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` en `NAK.Contacts.TriggerToContact` staan allemaal in `Assembly-CSharp.dll`.

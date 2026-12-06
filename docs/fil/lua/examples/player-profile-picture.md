@@ -1,13 +1,13 @@
 ---
-title: "Larawan sa Profile at Larawan ng Avatar"
-description: "Kunin ang larawan sa profile at ang larawan ng avatar ng lokal na manlalaro, at ipakita ang mga ito sa dalawang plane."
+title: "Larawan sa profile at larawan ng avatar"
+description: "Pagkuha ng larawan sa profile at larawan ng avatar ng lokal na manlalaro para ipakita sa dalawang plane."
 tags: [lua, example]
 sourceHash: "f25565d41e25"
 ---
 
-Kinukuha ng script na ito ang larawan sa profile ng lokal na manlalaro at ang larawan ng avatar na suot niya ngayon. Pagkatapos, ipinapakita nito ang bawat larawan sa sarili nitong plane sa scene.
+Humihiling ang script ng larawan sa profile ng lokal na manlalaro at ng larawan ng avatar na kasalukuyang ginagamit ng manlalaro. Kapag natanggap ang isang larawan, ipinapakita ito ng script sa nakalaang plane sa scene.
 
-Gumawa ng dalawang plane, isa para sa larawan sa profile at isa para sa larawan ng avatar. Sa Bound Objects ng script, idagdag ang mga Mesh Renderer ng mga plane bilang `playerMeshRenderer` at `avatarMeshRenderer`. I-bind mo mismo ang mga Mesh Renderer component. Kapag tama ang binding, icon ng Mesh Renderer ang makikita mo sa entry sa Inspector. Kung mga GameObject ang bina-bind mo, tawagin ang `GetComponent` sa bawat isa para makuha ang Mesh Renderer nito.
+Gumawa ng dalawang plane, isa para sa larawan sa profile at isa para sa larawan ng avatar, at i-bind ang mismong mga Mesh Renderer sa Bound Objects ng script bilang `playerMeshRenderer` at `avatarMeshRenderer`. Kapag tama ang binding, icon ng Mesh Renderer ang lalabas sa entry sa Inspector. Kung icon ng GameObject ang lumabas, GameObject ang naka-bind at kailangang tawagin ang `GetComponent` sa bawat isa para makuha ang Mesh Renderer nito.
 
 ```lua
 UnityEngine = require "UnityEngine"

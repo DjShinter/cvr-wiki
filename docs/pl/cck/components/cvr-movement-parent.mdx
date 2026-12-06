@@ -1,72 +1,72 @@
 ---
 title: "CVR Movement Parent"
-description: "Sprawia, że gracz porusza się razem z platformą, przejmując jej prędkość i opcjonalnie obrót."
+description: "Utrzymuje gracza na ruchomej platformie, której prędkość i opcjonalnie obrót gracz przejmuje."
 source: "ABI.CCK.Components.CVRMovementParent (Assembly-CSharp.dll)"
 sourceHash: "affb63474c36"
 ---
 
-Dodaj CVR Movement Parent do obiektu z colliderem ruchomej platformy, żeby gracze stojący na niej przemieszczali się razem z nią. Gracze przejmują jej prędkość i mogą też obracać się razem z nią.
+Dodaj CVR Movement Parent do obiektu z koliderem ruchomej platformy, aby stojący na niej gracze przemieszczali się razem z nią, przejmując jej prędkość i opcjonalnie obrót.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Dozwolone w avatarach, propach i światach" variant="success" />
 
-Filtr zawartości gracza może usunąć ten komponent z awatarów i rekwizytów, ponieważ należy on do kategorii komponentów oznaczonych jako usuwalne, `MovementParent`.
+Filtr zawartości może usunąć ten komponent z avatarów i propów widocznych dla gracza, ponieważ oznaczono go jako usuwalny w kategorii `MovementParent`.
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `orientationMode` | `OrientationMode` | `RotateWithParent` | Określa, czy gracz obraca się razem z ruchomą platformą. |
-| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Określa, jak gracz przejmuje prędkość ruchomej platformy. |
+| `orientationMode` | `OrientationMode` | `RotateWithParent` | Ustawienie określa, czy gracz obraca się wraz z platformą. |
+| `velocityInheritance` | `VelocityInheritanceMode` | `Reference` | Sposób wyznaczania prędkości, którą gracz przejmuje od platformy. |
 
-Komponent CCK serializuje tylko te dwa pola. Klasa w grze ma też pole logiczne `applyForcesFromPlayers`. Określa ono, czy ruch graczy ma wywierać na niekinematyczny Rigidbody platformy siłę w kierunku ruchu i w dół. CCK nie udostępnia tego pola, więc w przesłanej zawartości zachowuje ono domyślną wartość `false`.
+Komponent CCK serializuje tylko te dwa pola. W grze klasa zawiera też pole logiczne `applyForcesFromPlayers`, które określa, czy gracze wywierają na komponent Rigidbody platformy siłę w kierunku ruchu i w dół, gdy Rigidbody działa poza trybem kinematycznym. CCK nie udostępnia tego pola, więc w przesłanej zawartości pozostaje wartość domyślna `false`.
 
-## Typy wyliczeniowe
+## Typy wyliczeniowe [#enums]
 
-### VelocityInheritanceMode
-
-| Nazwa | Wartość | Opis |
-|---|---|---|
-| `None` | `0` | Gracz nie przejmuje prędkości platformy. |
-| `Parent` | `1` | Prędkość jest wyznaczana na podstawie pozycji platformy w `FixedUpdate`. |
-| `Reference` | `2` | Prędkość jest pobierana z punktu, w którym gracz stoi na platformie. |
-
-### OrientationMode
+### VelocityInheritanceMode [#velocityinheritancemode]
 
 | Nazwa | Wartość | Opis |
 |---|---|---|
-| `Disabled` | `0` | Gracz nie obraca się razem z platformą. |
-| `RotateWithParent` | `1` | Gracz przejmuje obrót platformy. |
+| `None` | `0` | Platforma nie przekazuje graczowi swojej prędkości. |
+| `Parent` | `1` | Komponent wyznacza prędkość na podstawie pozycji odczytywanej z transformacji platformy w `FixedUpdate`. |
+| `Reference` | `2` | Gracz przejmuje prędkość platformy w punkcie, w którym na niej stoi. |
 
-:::tip[When to move platforms]
-Jeśli poruszasz platformą ze skryptu, rób to w `FixedUpdate` albo ustaw Animator tak, żeby aktualizował się razem z fizyką. Kontroler gracza lokalnego działa podczas aktualizacji fizyki. Jeśli platforma porusza się poza tym krokiem, obraz zaczyna drgać.
+### OrientationMode [#orientationmode]
+
+| Nazwa | Wartość | Opis |
+|---|---|---|
+| `Disabled` | `0` | Obrót platformy nie zmienia orientacji gracza. |
+| `RotateWithParent` | `1` | Obrót platformy przenosi się na gracza. |
+
+:::tip[Aktualizacja ruchu platformy]
+Jeśli za ruch platformy odpowiada skrypt, poruszaj nią w `FixedUpdate`. Jeśli steruje nią animacja, ustaw komponent Animator tak, aby aktualizował się w każdym kroku fizyki. Kontroler lokalnego gracza symuluje ruch właśnie w tym kroku, dlatego poruszanie platformą poza nim powoduje drgania obrazu.
 :::
 
-:::tip[Player-relative sync]
-Gdy gracz stoi na platformie, pozostali gracze widzą jego pozycję względem platformy, więc nie zostaje on w tyle nawet przy szybkim ruchu. Możesz też celowo wykorzystać to zachowanie, żeby pozycje graczy różniły się między klientami.
+:::tip[Synchronizacja pozycji gracza względem platformy]
+Gdy gracz stoi na platformie, pozostali gracze widzą jego pozycję względem niej, dzięki czemu w ich widoku gracz nie zostaje w tyle nawet za szybko poruszającą się platformą. Mechanizm można też celowo wykorzystać, aby pozycje graczy różniły się między klientami.
 :::
 
-## Właściwości publiczne
+## Właściwości publiczne [#public-properties]
 
 | Nazwa | Typ | Opis |
 |---|---|---|
-| `fixedVelocity` | `Vector3` | Tylko do odczytu. Prędkość platformy zmierzona w ostatnim `FixedUpdate`. Aktualizuje się tylko wtedy, gdy platforma jest bieżącym obiektem nadrzędnym gracza, a `velocityInheritance` ma wartość `Parent`. W pozostałych przypadkach wynosi zero. Dostępna dla skryptów Lua po stronie klienta. |
+| `fixedVelocity` | `Vector3` | Prędkość platformy wyznaczona przy ostatnim wywołaniu `FixedUpdate`. Komponent aktualizuje tę wartość tylko wtedy, gdy platforma jest aktualnym obiektem nadrzędnym gracza i pole `velocityInheritance` ma wartość `Parent`. W przeciwnym razie prędkość wynosi zero. Właściwość jest dostępna tylko do odczytu, także dla skryptów Lua po stronie klienta. |
 
-## Działanie
+## Działanie [#behaviour]
 
-Klasa w grze dziedziczy po `RelativeSyncedBehaviour`, który synchronizuje pozycję względną. W `Start` ustawia `ApplyRelativeRotation` na podstawie `orientationMode`, więc gracz obraca się razem z platformą tylko w trybie `RotateWithParent`. Ustawia też `OnlyApplyRelativeHeading` na true, chyba że na tym samym GameObject jest komponent [Gravity Zone](gravity-zone). Bez strefy grawitacji gracz przejmuje tylko obrót wokół osi pionowej (yaw), a ze strefą przejmuje pełny obrót.
+Klasa w grze dziedziczy po `RelativeSyncedBehaviour`, który synchronizuje pozycję względem platformy. W metodzie `Start` komponent ustawia `ApplyRelativeRotation` na podstawie pola `orientationMode`, tak aby gracz obracał się razem z platformą wyłącznie w trybie `RotateWithParent`. Ustawia też `OnlyApplyRelativeHeading` na wartość logiczną true, o ile na tym samym obiekcie GameObject nie ma komponentu [Gravity Zone](gravity-zone). Bez strefy grawitacji gracz przejmuje tylko obrót wokół osi pionowej (yaw), a w jej obecności przejmuje pełny obrót platformy.
 
-:::note[Coming in public-nightly]
-Od kompilacji 27075534 (2026-12-02), jeśli na jednym GameObject jest kilka znaczników synchronizacji względnej (komponentów CVR Movement Parent lub siedzeń utworzonych przez akcje Sit At Position), przy generowaniu identyfikatora każdego znacznika do ścieżki obiektu dopisywany jest jego indeks wśród tych komponentów. Identyfikator zależy teraz od kolejności komponentów na obiekcie. Wcześniej do obliczenia skrótu wszystkich znaczników używano tej samej ścieżki, a kolejne dostawały przesunięty identyfikator.
+:::note[Nowości w gałęzi public-nightly]
+Od buildu 27075534 (2026-12-02) identyfikatory kilku znaczników synchronizacji pozycji względnej na tym samym obiekcie GameObject zależą od kolejności komponentów. Podczas generowania identyfikatora gra dopisuje do ścieżki obiektu indeks znacznika wśród tych komponentów, czyli CVR Movement Parent lub siedzeń utworzonych przez akcje Sit At Position. Wcześniej gra obliczała skrót z tej samej ścieżki dla każdego znacznika, więc kolejne znaczniki otrzymywały identyfikatory z przesunięciem.
 :::
 
-Jeśli komponent znajduje się pod lokalnym `PlayerSetup`, usuwa się sam. Dzięki temu nie działa na awatarze, którego używasz. Kopie na awatarach innych graczy nadal działają.
+Na koniec komponent usuwa się, jeśli znajduje się w hierarchii pod lokalnym `PlayerSetup`. Dlatego nie działa na avatarze lokalnego gracza, choć jego kopie na avatarach innych graczy nadal działają.
 
-Kiedy platforma staje się obiektem nadrzędnym gracza, komponent sam mierzy jej prędkość tylko w trybie `Parent`. W trybie `Reference` kontroler gracza wyznacza prędkość w punkcie kontaktu. Podgląd gizmo w grze rysuje collidery platformy na zielono.
+Po zmianie obiektu nadrzędnego gracza na platformę komponent zaczyna mierzyć jej prędkość tylko w trybie `Parent`. W trybie `Reference` prędkość w punkcie styku wyznacza kontroler gracza. Gdy gra wyświetla gizma, kolidery platformy rysuje na zielono.
 
-## Powiązane
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) i [Gravity Zone](gravity-zone).
+[CVR Movement Driver](cvr-movement-driver), [CVR Object Sync](cvr-object-sync) i [Gravity Zone](gravity-zone).
 
-## Źródło
+## Źródło [#source]
 
-`ABI.CCK.Components.CVRMovementParent` w `Assembly-CSharp.dll`.
+Typ `ABI.CCK.Components.CVRMovementParent` w bibliotece `Assembly-CSharp.dll`.

@@ -1,50 +1,50 @@
 ---
 title: "CVR Canvas Wrapper"
-description: "Define a distância de interação e o collider configurado como gatilho para canvases de interface no espaço do mundo."
+description: "Define a distância de interação e o collider usado como gatilho em canvases de interface no espaço do mundo."
 source: "ABI.CCK.Components.CVRCanvasWrapper (Assembly-CSharp.dll)"
 sourceHash: "23ddb9073ac2"
 ---
 
-Adicione um CVR Canvas Wrapper ao mesmo GameObject que um `Canvas` para controlar de que distância os jogadores podem interagir com ele e gerar um collider do mesmo tamanho, configurado como gatilho. O jogo adiciona o componente com as configurações padrão aos canvases que ainda não têm um.
+Adicione um CVR Canvas Wrapper ao mesmo GameObject que contém o `Canvas` para definir a distância máxima de interação e gerar um collider do tamanho do canvas que funciona como gatilho. O jogo adiciona o CVR Canvas Wrapper com as configurações padrão aos canvases que ainda não têm o componente.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Permitido em props e mundos" variant="success" />
 
-## Campos
+## Campos [#fields]
 
 | Nome | Tipo | Padrão | Descrição |
 |-----------------------|---------|---------|-------------|
-| `interactionDistance` | `float` | `100` | Distância máxima de interação, medida do ponto de impacto até a origem do raio. O CCK limita o valor ao intervalo de `0` a `100`. |
+| `interactionDistance` | `float` | `100` | Distância máxima de interação entre o ponto de impacto e a origem do raio. O CCK restringe o valor ao intervalo de `0` a `100`. |
 
-A classe do jogo tem mais um campo, `doNotTouchCollider`. Quando está ativo, ele impede o ajuste do collider em `Start`. O CCK não serializa esse campo, então você não consegue defini-lo pelo CCK.
+A classe do jogo também tem o campo `doNotTouchCollider`, que, quando verdadeiro, impede o ajuste do collider em `Start`. Esse campo não pode ser configurado pelo CCK, pois o CCK não o serializa.
 
-## Propriedades e métodos
+## Propriedades e métodos [#properties-and-methods]
 
 | Nome | Descrição |
 |----------------------------------------------|-------------|
-| `IsCanvasEnabled` | Retorna `true` quando o canvas existe e `isActiveAndEnabled` está ativo. |
-| `UpdateColliderForRenderMode()` | Habilita o `BoxCollider` apenas em `RenderMode.WorldSpace` e o redimensiona para corresponder ao `RectTransform`. Chame o método depois de trocar o modo de renderização em tempo de execução. |
-| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Método estático. Adiciona o componente a um canvas que ainda não tem um e o marca como legado, fazendo com que também receba um `GraphicRaycaster`. |
+| `IsCanvasEnabled` | Retorna `true` se o canvas existir e estiver ativo e habilitado (`isActiveAndEnabled`). |
+| `UpdateColliderForRenderMode()` | Habilita o `BoxCollider` apenas no modo `RenderMode.WorldSpace` e ajusta suas dimensões às do `RectTransform`. Chame o método depois de trocar o modo de renderização em tempo de execução. |
+| `CVRCanvasWrapper.AddForLegacyCanvas(Canvas)` | Método estático que adiciona o componente a um canvas que ainda não o tenha e marca o componente como legado, para que ele também adicione um `GraphicRaycaster`. |
 
-## Comportamento
+## Comportamento [#behaviour]
 
-O componente precisa de um `Canvas` no mesmo GameObject. Se faltar um, o componente registra um erro no log e se destrói.
+Se o GameObject não tiver um `Canvas`, o CVR Canvas Wrapper registra um erro no log e se destrói.
 
-Em `Start`, o componente adiciona um `BoxCollider` se ainda não houver um. Só o componente legado, adicionado automaticamente, também adiciona um `GraphicRaycaster`. Em uma configuração atual, adicione o raycaster você mesmo. O componente configura o collider como gatilho com as dimensões de `sizeDelta` do retângulo, profundidade de `0.0125 / lossyScale.z` e centro deslocado de acordo com o pivô. Para dimensões infinitas ou NaN, o componente usa `0.0125`.
+Em `Start`, o componente adiciona um `BoxCollider` se o GameObject ainda não tiver um. Apenas o CVR Canvas Wrapper legado, adicionado automaticamente, inclui também um `GraphicRaycaster`. Em uma configuração atual, adicione o raycaster ao GameObject. O componente configura o collider como gatilho, usa as dimensões de `sizeDelta` do retângulo e a profundidade `0.0125 / lossyScale.z` e desloca o centro de acordo com o pivô. Quando uma dimensão é NaN ou infinita, o componente usa `0.0125`.
 
-`worldCamera` do canvas recebe a câmera ativa do jogador em `Start`. O jogo atualiza essa referência toda vez que o jogador alterna entre o modo desktop e VR.
+O jogo atribui à propriedade `worldCamera` do canvas a câmera ativa do jogador em `Start` e atualiza essa referência sempre que o jogador alterna entre o modo desktop e o modo VR.
 
-:::tip[Out-of-bounds UI elements]
-O collider gerado só cobre o retângulo do canvas. Elementos interativos que ficam fora da largura ou da altura do `Canvas` precisam dos próprios colliders.
+:::tip[Elementos da interface fora dos limites do canvas]
+Como o collider gerado cobre apenas o retângulo do canvas, os elementos interativos fora dos limites de largura e altura do `Canvas` precisam de colliders próprios.
 :::
 
-:::tip[Disable interaction]
-Para impedir que os jogadores interajam com um canvas no espaço do mundo, adicione este componente e desative-o.
+:::tip[Desativação da interação]
+Para impedir a interação com um canvas no espaço do mundo, adicione o CVR Canvas Wrapper e desative-o.
 :::
 
-## Veja também
+## Tópicos relacionados [#related]
 
-Veja [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) e [CVR Interactable](cvr-interactable).
+Consulte [CVR Input Field Keyboard Handler](cvr-input-field-keyboard-handler) e [CVR Interactable](cvr-interactable).
 
-## Código-fonte
+## Código-fonte [#source]
 
 `ABI.CCK.Components.CVRCanvasWrapper` em `Assembly-CSharp.dll`.

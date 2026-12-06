@@ -1,20 +1,20 @@
 ---
 title: "Promptgenerator"
-description: "Lav en prompt til en AI-assistent, der skal skrive CVR WASM-kode til en bestemt opgave. Vælg målet, de krav koden skal opfylde, og det værktøj, du bruger. Kopiér derefter prompten."
+description: "Angiv målet med et WASM-script til CVR og kravene til, hvordan det skal fungere, vælg dit AI-værktøj, og kopiér den færdige prompt."
 tags: [wasm, ai, prompt, tool]
 sourceHash: "e3b1b8230297"
 ---
 
-Udfyld formularen nedenfor, og indsæt den genererede prompt i Claude, Gemini, ChatGPT eller din lokale model. Prompten indeholder altid adressen til dokumentationen, så AI-assistenten ved, hvor den kan finde aktuelle oplysninger om API'et.
+Udfyld formularen nedenfor, og indsæt den færdige prompt i Claude, Gemini, ChatGPT eller din lokale model. Formularen føjer altid dokumentationens adresse til prompten, så assistenten ved, hvor den skal slå de aktuelle API-oplysninger op.
 
 <Aside type="tip">
-Du finder systemprompten på siden [Skriv scripts med AI](/wasm/ai-assisted-authoring/). Du skal kun sætte den op én gang pr. projekt, Gem eller sæt tilpassede instruktioner. Brug denne side til at lave den brugerbesked, du sender for hver opgave, når systemprompten er på plads.
+Systemprompten står på siden [Skriv scripts med AI](/wasm/ai-assisted-authoring/) og skal kun sættes op én gang pr. projekt, Gem eller sæt tilpassede instruktioner. Når den er på plads, kan du bruge formularen her til at skrive den brugerbesked, du sender for den enkelte opgave.
 </Aside>
 
 <PromptBuilder />
 
-## Sammenhæng med resten af dokumentationen
+## Systemprompt, brugerbesked og API-opslag [#how-this-fits-with-the-rest-of-the-docs]
 
-Sæt systemprompten op én gang i dit værktøj som projektinstruktioner, tilpassede instruktioner eller en Modelfile med `SYSTEM`. Følg vejledningen i [Skriv scripts med AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Derefter bruger du formularen ovenfor til at lave den brugerbesked, du sender for hvert script.
+Sæt systemprompten op én gang i dit værktøj som projektinstruktioner, tilpassede instruktioner eller en Modelfile med `SYSTEM` efter vejledningen i [Skriv scripts med AI](/wasm/ai-assisted-authoring/#what-the-ai-must-understand-before-it-writes-a-line). Derefter genererer formularen ovenfor den brugerbesked, du sender for hvert script.
 
-Hvis AI-assistenten er i tvivl om et medlem, slår den det op i [bindingskataloget](/wasm/api/bindings-surface/), som har versionsangivelser og i øjeblikket svarer til CCK 4.0.3-Preview.2-WASM. For funktioner uden for Unitys standard-API bruger den afsnittet om [CVR's eget API](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot) på vejledningssiden.
+Hvis assistenten er i tvivl om et API-medlem, henter den oplysningerne fra [bindingskataloget](/wasm/api/bindings-surface/), som følger en bestemt CCK-version og i øjeblikket dækker CCK 4.0.3-Preview.2-WASM. Medlemmer uden for Unitys standard-API slår assistenten op i vejledningens afsnit om [CVR's egne bindinger](/wasm/ai-assisted-authoring/#cvr-specific-binding-surface-snapshot).

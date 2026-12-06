@@ -1,32 +1,32 @@
 ---
 title: "CVR Line Renderer Helper"
-description: "Stelt bij elke LateUpdate de posities van de hoekpunten van een LineRenderer in aan de hand van een lijst met Transforms."
+description: "Werkt bij elke LateUpdate de hoekpunten van een Line Renderer bij met de posities uit een lijst van Transforms."
 tags: [cck, components, rendering]
 source: "ABI.CCK.Components.CVRLineRendererHelper (Assembly-CSharp.dll)"
 sourceHash: "f1c1b856c261"
 ---
 
-CVR Line Renderer Helper kopieert elk frame de posities uit een lijst met Transforms naar een [LineRenderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Zo teken je zonder script een lijn tussen bewegende bones of objecten.
+De component CVR Line Renderer Helper geeft elk frame de posities van een reeks Transforms door aan een [Line Renderer](https://docs.unity3d.com/ScriptReference/LineRenderer.html). Daarmee kan een lijn tussen bewegende bones of objecten worden getekend zonder script.
 
-<Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
+<Badge text="Toegestaan voor avatars, props en werelden" variant="success" />
 
-## Velden
+## Velden [#fields]
 
 | Naam           | Type              | Beschrijving |
 |----------------|-------------------|--------------|
-| `lineRenderer` | `LineRenderer`    | LineRenderer die de lijn tekent. Als het veld leeg is, gebeurt er niets. |
-| `points`       | `List<Transform>` | Transforms die in deze volgorde de hoekpunten van de lijn bepalen. |
+| `lineRenderer` | `LineRenderer`    | Line Renderer waarvan de hoekpunten worden bijgewerkt. Zonder toegewezen component gebeurt er niets. |
+| `points`       | `List<Transform>` | Transforms waarvan de posities in deze volgorde als hoekpunten van de lijn dienen. |
 
-## Gedrag
+## Gedrag [#behaviour]
 
-Bij `Start` wordt `positionCount` van de lijn ingesteld op het aantal items in `points`. Daarna schrijft de component bij elke `LateUpdate` de positie van elk ingevuld item naar het volgende hoekpunt. Als de lijn geen wereldruimte gebruikt, zet de component de positie eerst om naar de lokale ruimte van de LineRenderer.
+Bij `Start` stelt de component `positionCount` van de lijn in op het aantal elementen in `points`. Bij elke `LateUpdate` neemt die vervolgens de positie van elke toegewezen Transform over als het volgende hoekpunt. Als de lijn het wereldcoördinatenstelsel niet gebruikt, zet de component de positie eerst om naar het lokale coördinatenstelsel van de Line Renderer.
 
-Lege items worden overgeslagen, maar tellen wel mee voor `positionCount`. Daardoor blijven de laatste hoekpunten op hun oude positie staan. Vul alle items in of haal lege items uit de lijst.
+Lege elementen tellen mee voor `positionCount`, hoewel de component ze bij het schrijven overslaat. Daardoor behouden de laatste hoekpunten hun vorige positie. Wijs op elke plek een Transform toe of verwijder lege elementen uit de lijst.
 
-## Zie ook
+## Verwante onderwerpen [#related]
 
-Zie [CVR Material Updater](cvr-material-updater).
+[CVR Material Updater](cvr-material-updater).
 
-## Bron
+## Bron [#source]
 
 `ABI.CCK.Components.CVRLineRendererHelper` in `Assembly-CSharp.dll`.

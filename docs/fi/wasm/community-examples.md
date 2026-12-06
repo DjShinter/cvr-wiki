@@ -1,13 +1,13 @@
 ---
-title: Yhteisön esimerkit
-description: CVR:n sisällöntuottajien jakamia WASM-projekteja, joissa näet, mitä skripteillä voi tehdä ja mitä projekteissa pitää muuttaa, jotta saat ne koottua nykyisellä CCK:lla.
+title: Yhteisön WASM-esimerkit
+description: CVR:n sisällöntuottajien jakamia WASM-projekteja sekä kuvaukset siitä, mitä ne havainnollistavat ja mitä niiden koonti nykyisellä CCK:lla edellyttää.
 tags: [wasm, examples, community]
 sourceHash: "f3eb3259a961"
 ---
 
-Nämä WASM-projektit ovat CVR:n testiyhteisön sisällöntuottajien jakamia. Kunkin projektin kohdalla näet, mitä se havainnollistaa ja mitkä kutsut pitää päivittää nykyistä CCK:ta (4.0.3-Preview.2-WASM) varten. Useimmat vanhat skriptit lakkaavat toimimasta samoista syistä. Ominaisuuksista tuli metodeja (`Player.Username` on nyt `GetUsername()`), `BufferReaderWriter` jaettiin tyyppeihin `BufferWriter` ja `BufferReader`, ja paikallisen pelaajan liikkuminen siirtyi rajapintaan `LocalPlayer.CharacterController`.
+Tälle sivulle on koottu CVR:n testiyhteisössä jaettuja sisällöntuottajien WASM-projekteja. Kunkin esimerkin kohdalla kerrotaan, mitä projekti havainnollistaa ja mitkä kutsut on päivitettävä nykyistä CCK-versiota (4.0.3-Preview.2-WASM) varten. Useimmat vanhat skriptit lakkaavat toimimasta samoissa kohdissa. Rajapinnan ominaisuuksista tuli metodeja, esimerkiksi `Player.Username` korvattiin metodilla `GetUsername()`. Lisäksi `BufferReaderWriter` jaettiin tyyppeihin `BufferWriter` ja `BufferReader`, ja paikallisen pelaajan liikkumista ohjaavat jäsenet siirrettiin rajapintaan `LocalPlayer.CharacterController`.
 
-## Tarkista nämä rajapintamuutokset
+## Huomioitavat rajapintamuutokset [#api-moves-to-check]
 
 | Vanha | Nykyinen |
 | --- | --- |
@@ -18,9 +18,9 @@ Nämä WASM-projektit ovat CVR:n testiyhteisön sisällöntuottajien jakamia. Ku
 | `LocalPlayer.GetPosition()` / `GetRotation()` | `LocalPlayer.CharacterController.GetPosition()` / `GetRotation()` |
 | `LocalPlayer.SetPosition(p)`, `SetVelocity`, `SetImmobilized`, `SignalDiscontinuity` | Samat metodit rajapinnassa `LocalPlayer.CharacterController` (`SetPosition` ottaa vastaan lipun `updateGround`) |
 
-`LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` ja `Respawn()` kuuluvat edelleen luokkaan `LocalPlayer`.
+Jäsenet `LocalPlayer.PlayerObject`, `GetPlaySpaceScale()`, `GetPlaySpaceOffset()`, `SetHeadHiddenCamera()` ja `Respawn()` ovat edelleen käytettävissä suoraan luokasta `LocalPlayer`.
 
-## GB Emulator
+## GB Emulator [#gb-emulator]
 
 | Kenttä | Arvo |
 | --- | --- |
@@ -29,38 +29,38 @@ Nämä WASM-projektit ovat CVR:n testiyhteisön sisällöntuottajien jakamia. Ku
 | ROM-kansio | `%LOCALAPPDATA%/ChilloutVR/LocalStorage/acebfff3-ec94-4d05-bdc0-cd3e72b6eee4/` |
 | Käyttö | Kopioi `.gb`-tiedostot taulukossa näkyvään kansioon. Vaihda seuraavaan löydettyyn ROM-tiedostoon painamalla pelissä `Insert`. |
 
-Tämä on kokonaan WASM-skriptinä toimiva Game Boy -emulaattori. Siinä on prosessorin emulointi, PPU-renderöinti, MBC3-muistiohjain ja peliohjaimen painikemääritykset. Siitä näet, miten pitkälle ajoympäristön suorituskyky riittää.
+Kokonaan WASM-skriptinä toimiva Game Boy -emulaattori emuloi prosessoria, jäljittelee PPU:n renderöintiä, tukee MBC3-muistiohjainta ja määrittää peliohjaimen painikkeille vastineet. Esimerkki havainnollistaa, kuinka vaativaa emulointia ajoympäristössä voi tehdä.
 
-Emulaattori etsii ROM-tiedostot metodilla `FileStorage.GetFiles()` ja lukee niiden sisällön raakatavuina. Raakaluku on mahdollista vain maailmoissa, ja se vaatii käyttöoikeuden `FileStorageReadRawFiles`. Prosessoria emuloidaan joka ruudulla metodissa `Update` kutsukohtaisen epookkibudjetin rajoissa (nykyisessä peliversiossa maailman virtuaalikoneella 50 ms kutsua kohti). LCD-näytön kuva piirretään `Texture2D`-tekstuuriin.
+Emulaattori etsii ROM-tiedostot metodilla `FileStorage.GetFiles()` ja lukee ne raakatiedostoina. Tällainen luku toimii vain maailmoissa ja edellyttää käyttöoikeutta `FileStorageReadRawFiles`. Emulaattori jäljittelee prosessorin toimintaa jokaisella ruudulla metodissa `Update` ja pysyy kutsukohtaisen epookkibudjetin rajoissa. Nykyisessä peliversiossa maailman virtuaalikoneen budjetti on 50 millisekuntia kutsua kohti. Emulaattori piirtää LCD-näytön kuvan `Texture2D`-tekstuuriin.
 
-Emulaattori mittaa aikaa luokalla `System.Diagnostics.Stopwatch`. Tarkistin ilmoittaa nimiavaruuden `System.Diagnostics` kielletyksi luokan `Process` takia. Jos käytät nimiavaruudesta vain ajanottoon tarkoitettua luokkaa `Stopwatch`, kyseessä on aiheeton varoitus.
+Emulaattori käyttää ajanottoon luokkaa `System.Diagnostics.Stopwatch`. Skriptien tarkistin merkitsee nimiavaruuden `System.Diagnostics` kielletyksi luokan `Process` vuoksi, joten varoitus on aiheeton, jos skripti käyttää nimiavaruudesta vain ajanottoon tarkoitettua `Stopwatch`-luokkaa.
 
-Tarkista sivun alun rajapintamuutokset ennen koontia. Maailman pitää pyytää käyttöoikeudet `FileStorageApiAllowed` ja `FileStorageReadRawFiles`, ja ne pitää myöntää. Repositorion kansionimi `Assets/test_UdonProgramSources/` on peräisin aiemmasta Udon-versiosta (VRChat), jonka pohjalta skriptit sovitettiin.
+Vertaa skriptiä sivun alussa kuvattuihin rajapintamuutoksiin ennen koontia. Maailman skriptin on pyydettävä käyttöoikeudet `FileStorageApiAllowed` ja `FileStorageReadRawFiles`, ja ne on myönnettävä, jotta tiedostojen lukeminen onnistuu. Projektin kansionimi `Assets/test_UdonProgramSources/` on peräisin aiemmasta VRChatin Udon-sovituksesta, jonka pohjalta nykyiset skriptit tehtiin.
 
-## Optime GBA
+## Optime GBA [#optime-gba]
 
-Lähdekoodi on osoitteessa https://github.com/Exterrata/CVROptimeGBA
+Projektin lähdekoodi on saatavilla GitHubissa (https://github.com/Exterrata/CVROptimeGBA).
 
-Tämä on sovitus Optime GBA -emulaattorista. Mukana on oma `Proxies/`-kansio, jossa on käsin kirjoitettu `WasmBehaviour`, `ExternallyVisibleAttribute` sekä tyyppisovitteet (`Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop`, `World`). Ne kirjoitettiin ennen kuin CCK sai omat tynkänsä.
+Optime GBA -emulaattorin sovitus sisältää oman `Proxies/`-kansion, jossa ovat käsin kirjoitetut `WasmBehaviour` ja `ExternallyVisibleAttribute` sekä tyyppisovitteet `Avatar`, `AvatarPoint`, `BufferReadWriter`, `FileStorage`, `LocalPlayer`, `Networking`, `Player`, `Prop` ja `World`. Ne tehtiin ennen kuin CCK:ssa oli omat tyngät.
 
-Mukana toimitettu `Proxies/WasmBehaviour.cs` välittää `TriggerScriptEvent`-tapahtuman ajonaikaisen reflektion avulla. Se vaatii asetuksen `CCKWasmProjectDescriptor.enableReflection = true`, mikä kasvattaa käännetyn `.wasm`-tiedoston kokoa huomattavasti.
+Mukana toimitettu `Proxies/WasmBehaviour.cs` käyttää ajonaikaista reflektiota `TriggerScriptEvent`-kutsun välittämiseen. Siihen tarvitaan asetus `CCKWasmProjectDescriptor.enableReflection = true`, joka kasvattaa käännetyn `.wasm`-tiedoston kokoa huomattavasti.
 
-Kun siirrät projektin nykyiselle CCK:lle, poista `Proxies/` ja anna CCK:n lähdekoodigeneraattorin ja tynkien huolehtia tapahtumien välityksestä. Moduuli pienenee, ja voit jättää reflektion pois käytöstä. Korvaa `BufferReadWriter`-sovite tyypeillä `BufferWriter` ja `BufferReader`. Vaihda emulaattorin ominaisuusviittaukset (esimerkiksi `player.Username`) vastaaviin `Get*()`-metodikutsuihin.
+Poista `Proxies/`, kun päivität projektin nykyiselle CCK:lle, ja käytä kutsujen välittämiseen CCK:n lähdekoodigeneraattoria ja tynkiä. Näin moduuli pienenee ja reflektio voidaan pitää poissa käytöstä. Korvaa `BufferReadWriter`-sovite tyypeillä `BufferWriter` ja `BufferReader` ja vaihda emulaattorin ominaisuusviittaukset, kuten `player.Username`, vastaaviksi `Get*()`-metodikutsuiksi.
 
-Tämä on projektin vanha versio. Tee yllä kuvatut muutokset, jotta saat sen koottua nykyisellä CCK:lla.
+Jaettu versio on vanha, ja sen koonti nykyisellä CCK:lla edellyttää näitä muutoksia.
 
-## Example Gimmicks World
+## Example Gimmicks World [#example-gimmicks-world]
 
 | Kenttä | Arvo |
 | --- | --- |
 | Maailman tunniste | `w+54dbf379-6456-4b8d-bfe4-a4c3a509a337` |
 | Lähdepaketti | `WasmExamplesWorld.unitypackage` (vaatii ProBuilderin, TextMeshPron ja uusimman WASM CCK:n) |
 
-Maailma kirjaa lokiin pelaajien `join`-, `leave`- ja `respawn`-tapahtumat, ja siinä on verkon yli toimiva tekstikeskustelu. Esineiden tuhoamisalue nostaa esineen ilmaan, pyörittää sitä ja kutistaa sen ennen kutsua `Prop.Destroy()`. Maailmassa on myös paikallisen pelaajan peilikuvan tavoin näyttävä klooni, pienoismaailma (maailman sisällä oleva kutistettu maailma, jonka kamera huomioi mittakaavan) ja muutama yksinkertainen lokiesimerkki.
+Maailma kirjaa pelaajien `join`-, `leave`- ja `respawn`-tapahtumat lokiin ja välittää tekstikeskustelun pelaajien välillä verkon kautta. Propien tuhoamisalue nostaa propin ilmaan, pyörittää sitä ja pienentää sen, ennen kuin skripti kutsuu metodia `Prop.Destroy()`. Lisäksi maailmassa on paikallisen pelaajan klooni, joka näyttää pelaajan kuin peilissä, sekä maailman sisään rakennettu pienoismaailma, jonka kamera kompensoi mittakaavaeron. Mukana on myös muutama yksinkertainen esimerkki lokin käytöstä.
 
-Paketin seitsemästä skriptistä neljä tarvitsee pieniä muutoksia nykyistä CCK:ta varten.
+Seitsemästä mukana toimitetusta skriptistä neljässä tarvitaan pieniä muutoksia, jotta ne toimivat nykyisellä CCK:lla.
 
-### Paketin skriptit
+### Paketin skriptit [#scripts-in-the-package]
 
 | Skripti | Tila | Huomautukset |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ Paketin seitsemästä skriptistä neljä tarvitsee pieniä muutoksia nykyistä C
 | `SmallWorld.cs` | Toimii | Käyttää jo metodia `GetPlaySpaceScale()`. |
 | `TextWall.cs` | Korjattava | `player.Username` esiintyy neljässä kohdassa (`AddGlobalUserText`, `AddPlayerJoinedMessage`, `AddPlayerLeftMessage`, `AddPlayerRespawnedMessage`). Vaihda jokainen niistä muotoon `player.GetUsername()`. |
 
-### Nykyisen CCK:n vaatimat muutokset
+### Nykyisen CCK:n vaatimat muutokset [#required-edits-for-current-cck]
 
 ```csharp
 // NetworkManager.cs
@@ -100,27 +100,27 @@ Paketin seitsemästä skriptistä neljä tarvitsee pieniä muutoksia nykyistä C
 +  Quaternion rotation = LocalPlayer.CharacterController.GetRotation();
 ```
 
-Skriptin `PlayerClone.cs` rivit näyttävät, miltä kutsut näyttävät. Paketissa muuttujien nimet voivat olla toiset. Jos skripti pakkaa verkkoviestejä luokalla `BufferReaderWriter`, tee myös sivun alun taulukossa kuvatut puskurimuutokset.
+`PlayerClone.cs`-esimerkissä olennaista on kutsujen muoto. Paketissa muuttujien nimet voivat olla erilaiset. Jos skripti lisäksi pakkaa verkkoviestejä tyypillä `BufferReaderWriter`, tee sivun alun taulukossa kuvatut puskurimuutokset.
 
-### Tarkistus hiekkalaatikon skriptitarkistimella
+### Hiekkalaatikon tarkistimen tulokset [#cross-reference-against-the-sandbox-validator]
 
-Kun liität alkuperäisen `TextWall.cs`-skriptin [skriptitarkistimeen](validator.mdx), saat neljä ilmoitusta muodossa `` `Player.Username` not found ``. Lähimmäksi vastineeksi tarkistin ehdottaa nimeä `GetUsername`. Lisäksi se näyttää tiedoterivin `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`. Korjatusta versiosta näkyy vain tapahtumien tiedoterivi.
+Jos alkuperäinen `TextWall.cs` tarkistetaan [skriptien tarkistimella](validator.mdx), tarkistin ilmoittaa neljä kertaa `` `Player.Username` not found `` ja ehdottaa lähimmäksi vastineeksi nimeä `GetUsername`. Tarkistin näyttää myös tiedoterivin `Game events detected: OnPlayerJoined, OnPlayerLeft, OnPlayerRespawned`, joka on korjatun version ainoa ilmoitus.
 
-## Yksinkertainen sallittujen luettelo
+## Yksinkertainen sallittujen käyttäjien luettelo [#simple-whitelist]
 
-Tällä mallilla voit rajata GameObjectin tai takaisinkutsun käytön luettelossa oleviin käyttäjätunnisteisiin. Voit käyttää sitä esimerkiksi palkintovarusteisiin, ylläpidon peittokuviin tai vain kehittäjille näkyviin virheenkorjauspaneeleihin.
+Tässä mallissa käyttäjätunnisteiden luettelo määrää, kenelle GameObject otetaan käyttöön tai takaisinkutsu suoritetaan. Malli sopii esimerkiksi palkintovarusteisiin, käyttöliittymän päällä näkyviin ylläpitonäkymiin ja vain kehittäjille näkyviin virheenkorjauspaneeleihin.
 
-### Alkuperäinen koodikatkelma (vanhentunut)
+### Alkuperäinen koodikatkelma (vanhentunut) [#original-snippet-outdated]
 
-Alkuperäinen katkelma käyttää vanhaa ominaisuutta `Player.UserId`, joten se ei käänny nykyisellä CCK:lla.
+Julkaistu katkelma ei käänny nykyisellä CCK:lla, koska se käyttää vanhaa ominaisuutta `Player.UserId`.
 
 ```csharp
 if (whitelist == _localPlayer.UserId) { ... }
 ```
 
-Ominaisuuden tilalla on nyt metodi `GetUserId()`, joka vaatii yhä maailman käyttöoikeuden `AccessUserIdentity`. Ilman sitä peli palauttaa pelkistä nollista koostuvan GUID-tunnisteen (`00000000-0000-0000-0000-000000000000`). Pyydä siis oikeus maailmassa ennen tunnisteen lukemista.
+Ominaisuus korvattiin metodilla `GetUserId()`, jonka käyttö edellyttää edelleen maailman `AccessUserIdentity`-käyttöoikeutta. Maailman on pyydettävä tämä oikeus ennen tunnisteen lukemista, sillä ilman sitä peli palauttaa todellisen tunnisteen sijaan GUID-tunnisteen, jonka kaikki numerot ovat nollia (`00000000-0000-0000-0000-000000000000`).
 
-### Korjattu versio (nykyinen CCK)
+### Korjattu versio (nykyinen CCK) [#fixed-version-current-cck]
 
 ```csharp
 using UnityEngine;
@@ -185,9 +185,9 @@ public partial class Whitelist : WasmBehaviour
 }
 ```
 
-Alkuperäisestä ominaisuudesta `UserId` tuli metodi `GetUserId()`. Yksi kutsu `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })` riittää pyytämään oikeuden, jolla `GetUserId()` voi palauttaa oikean tunnisteen nollista koostuvan GUID-tunnisteen sijaan. `OnWorldPermissionsChanged()` suorittaa tarkistuksen uudelleen, kun käyttäjä hyväksyy pyynnön. Jos käyttäjä hylkää pyynnön, häntä käsitellään ilman erillistä ilmoitusta kuten käyttäjää, jota ei ole luettelossa. Tarkistus päättyy varhain, jos arvo on null, tyhjä tai pelkkiä nollia. Näin loki ei täyty turhista viesteistä.
+Korjatussa versiossa ominaisuus `UserId` on korvattu metodilla `GetUserId()`. Skripti pyytää käyttöoikeuden yhdellä kutsulla `WorldPermissions.Request(new WorldPermissions { AccessUserIdentity = true })`, jotta `GetUserId()` voi pyynnön hyväksymisen jälkeen palauttaa oikean tunnisteen pelkkiä nollia sisältävän GUID-tunnisteen sijaan. Kun käyttäjä hyväksyy pyynnön, `OnWorldPermissionsChanged()` tekee tarkistuksen uudelleen. Jos käyttäjä hylkää pyynnön, häntä käsitellään kuten luettelon ulkopuolista käyttäjää ilman erillistä ilmoitusta. Tarkistus päättyy heti, jos vastaan tulee null-arvo, tyhjä arvo tai pelkistä nollista koostuva tunniste. Näin lokiin ei kerry toistuvia ilmoituksia.
 
-### Käyttö toisesta skriptistä
+### Käyttö muissa skripteissä [#consuming-from-another-script]
 
 ```csharp
 public partial class AdminPanel : WasmBehaviour
@@ -202,12 +202,12 @@ public partial class AdminPanel : WasmBehaviour
 }
 ```
 
-`Whitelist.IsWhitelisted` säilyttää ensimmäisen tarkistuksen tuloksen, joten muut skriptit voivat lukea sen kutsumatta sidontoja joka ruudulla.
+Ominaisuuteen `Whitelist.IsWhitelisted` tallennetaan ensimmäisen tarkistuksen tulos, jotta muut skriptit voivat lukea sen tekemättä sidontakutsuja jokaisella ruudulla.
 
-## Muista käyttöoikeudet
+## Käyttöoikeudet [#permissions-reminder]
 
-Näistä malleista vain sallittujen luettelo tarvitsee käyttöoikeuden. Example Gimmicks Worldin skriptit `NetworkManager` ja `TextWall` kutsuvat metodia `GetUsername()`, joka toimii ilman käyttöoikeutta. Sallittujen luettelo käyttää metodia `GetUserId()`, joka tarvitsee oikeuden `AccessUserIdentity`. Ilman oikeutta saat pelkistä nollista koostuvan GUID-tunnisteen, joten maailman pitää pyytää oikeutta vastaavalla lipulla. [Maailman käyttöoikeudet](world-permissions.md) kuvaa, miten käyttöoikeutta pyydetään ja miten se myönnetään.
+Näistä esimerkeistä vain sallittujen käyttäjien luettelo tarvitsee käyttöoikeuden käyttäjätunnisteeseen. Example Gimmicks Worldin `NetworkManager`- ja `TextWall`-skriptit kutsuvat metodia `GetUsername()`, joka toimii ilman käyttöoikeutta. Sallittujen käyttäjien luettelo puolestaan käyttää metodia `GetUserId()`, joka edellyttää oikeutta `AccessUserIdentity`. Ilman oikeutta peli palauttaa GUID-tunnisteen, jonka kaikki numerot ovat nollia, joten maailman on asetettava käyttöoikeuspyynnössä vastaava lippu. Sivulla [Maailman käyttöoikeudet](world-permissions.md) kuvataan koko prosessi pyynnöstä oikeuden myöntämiseen.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Liitä jokin yllä olevista skripteistä [skriptitarkistimeen](validator.mdx), niin näet, mitä virheitä se antaa nykyisellä CCK:lla. [Rajapinnan käytännöt](api-conventions.md) selittää, miksi ominaisuuksista tuli `Get*()`-metodeja. [CCK:n muutosloki](changelog/index.md) kertoo, milloin kukin rajapinta muuttui. [Tapahtumat](events.md) esittelee esimerkeissä käytetyt pelaaja-, esine- ja verkkotapahtumat.
+Liitä jokin esimerkkiskripteistä [skriptien tarkistimeen](validator.mdx) ja katso, mitä virheitä tarkistin ilmoittaa nykyistä CCK-versiota käytettäessä. Sivulla [WASM-rajapinnan käytännöt](api-conventions.md) kerrotaan, miksi ominaisuuksia korvattiin `Get*()`-metodeilla, ja [CCK:n muutoslokista](changelog/index.md) käy ilmi, milloin kukin rajapinta muuttui. Sivulla [Tapahtumat](events.md) kuvataan esimerkkien pelaaja-, propi- ja verkkotapahtumat.

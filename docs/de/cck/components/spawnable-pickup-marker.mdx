@@ -1,40 +1,40 @@
 ---
 title: "Spawnable Pickup Marker"
-description: "Veraltete Markierung für Prop-Podeste. Zur Laufzeit erstellt das Spiel dafür ein CVR Content Placard, das auf das Prop verweist."
+description: "Veraltete Komponente für Prop-Podeste, aus der das Spiel zur Laufzeit ein CVR Content Placard für das hinterlegte Prop erzeugt."
 tags: [cck, components, world, props, deprecated]
 source: "ABI.CCK.Components.SpawnablePickupMarker (Assembly-CSharp.dll)"
 sourceHash: "e297e29c2d23"
 ---
 
-Mit Spawnable Pickup Marker legst du in einer Welt einen Ort fest, an dem Spieler ein Prop in der Vorschau ansehen und spawnen können. Seit CCK 4.0.2 übernimmt [CVR Content Placard](cvr-content-placard) diese Aufgabe. Beim Laden der Welt wandelt das Spiel jeden Marker in ein Placard um, damit ältere Welten weiter funktionieren.
+Der Spawnable Pickup Marker kennzeichnet in einer Welt die Stelle, an der Spieler ein Prop in der Vorschau ansehen und spawnen können. Seit CCK 4.0.2 übernimmt das [CVR Content Placard](cvr-content-placard) diese Aufgabe. Damit ältere Welten weiterhin funktionieren, wandelt das Spiel beim Laden jeden Marker in ein CVR Content Placard um.
 
-<Badge text="Whitelisted: Worlds" variant="success" /> <Badge text="Deprecated" variant="caution" />
+<Badge text="Freigegeben für Welten" variant="success" /> <Badge text="Veraltet" variant="caution" />
 
-## Felder
+## Felder [#fields]
 
 | Name | Typ | Beschreibung |
 |------|-----|--------------|
-| `spawnableGuid` | `string` | GUID des Spawnable, das angezeigt werden soll. |
+| `spawnableGuid` | `string` | GUID des anzuzeigenden Spawnables. |
 
-## Status
+## Status und Umstellung [#deprecation]
 
-Die Komponente ist im Menü Add Component ausgeblendet (`[AddComponentMenu("/")]`, mit dem Kommentar "Deprecated, use CVRContentPlacard instead"). Vorhandene Marker bleiben im Inspector sichtbar.
+Die Komponente ist im Menü Add Component ausgeblendet (`[AddComponentMenu("/")]`, mit dem Codekommentar „Deprecated, use CVRContentPlacard instead“). Im Inspector bleiben vorhandene Marker weiterhin sichtbar.
 
-Im Inspector steht "This component is deprecated. Use CVRContentPlacard instead." neben der Schaltfläche Convert to CVRContentPlacard. Die Schaltfläche fügt demselben GameObject ein `CVRContentPlacard` hinzu oder verwendet das vorhandene. Sie setzt `contentType` auf `Prop`, übernimmt die GUID und entfernt den Marker. Du kannst eine ganze Reihe ausgewählter Podeste auf einmal umwandeln und die Änderung rückgängig machen. Der Inspector meldet auch eine leere GUID ("GUID is empty") oder eine GUID, die er nicht lesen kann ("Invalid GUID").
+Der Inspector zeigt den Hinweis „This component is deprecated. Use CVRContentPlacard instead.“ zusammen mit der Schaltfläche Convert to CVRContentPlacard an. Bei der Umwandlung wird am selben GameObject ein `CVRContentPlacard` hinzugefügt oder ein vorhandenes verwendet. Dabei wird `contentType` auf `Prop` gesetzt, die GUID übernommen und der Marker entfernt. Über die Mehrfachauswahl lässt sich eine ganze Reihe von Podesten gemeinsam umwandeln, und der Vorgang lässt sich rückgängig machen. Eine leere GUID meldet der Inspector mit „GUID is empty“, eine nicht lesbare mit „Invalid GUID“.
 
-## Verhalten zur Laufzeit
+## Verhalten zur Laufzeit [#runtime-behaviour]
 
-Bei `Start` fügt das Spiel dem GameObject ein `CVRContentPlacard` hinzu und setzt `contentType = Prop` und `guid = spawnableGuid`. Alle öffentlichen Methoden des Markers leiten ihre Aufrufe an dieses Placard weiter.
+Bei `Start` fügt das Spiel dem GameObject ein `CVRContentPlacard` mit den Werten `contentType = Prop` und `guid = spawnableGuid` hinzu. Das CVR Content Placard übernimmt damit die Aufrufe aller öffentlichen Methoden des Markers.
 
 | Methode | Weiterleitung |
 |---------|---------------|
 | `ShowSpawnableDetailsPage()` | `CVRContentPlacard.OpenDetails()` |
 | `SelectSpawnableForSpawn()` | `CVRContentPlacard.PrimaryAction()` |
-| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)`. Gibt `false` zurück, solange das Placard noch den vorherigen Inhalt abruft. |
-| `SetGuid(string)` | Ruft `TrySetGuid` auf und verwirft das Ergebnis. |
+| `TrySetGuid(string)` | `CVRContentPlacard.TrySetContent(Prop, guid)` mit dem Rückgabewert `false`, solange das CVR Content Placard noch den vorigen Inhalt abruft. |
+| `SetGuid(string)` | Aufruf von `TrySetGuid`, dessen Rückgabewert verworfen wird. |
 
-Im Editor siehst du den Marker als magentafarbenen Drahtgitterumriss eines Podests.
+Im Editor erscheint der Marker als magentafarbenes Drahtgitter, das den Umriss eines Podests zeigt.
 
-## Siehe auch
+## Verwandte Themen [#related]
 
-[CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) ist die Variante für Avatare und ist ebenfalls veraltet. Das Prop selbst ist ein [CVR Spawnable](cvr-spawnable). Der Code liegt in `ABI.CCK.Components.SpawnablePickupMarker` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.
+Der [CVR Avatar Pickup Marker](cvr-avatar-pickup-marker) ist die entsprechende Komponente für Avatare. Auch sie ist veraltet und wird auf dieselbe Weise durch das CVR Content Placard ersetzt. Das Prop selbst verwendet ein [CVR Spawnable](cvr-spawnable). Die beteiligten Typen sind `ABI.CCK.Components.SpawnablePickupMarker` in `Assembly-CSharp.dll` und `ABI.CCK.Components.CCK_SpawnablePickupMarkerEditor` in `Assembly-CSharp-Editor.dll`.

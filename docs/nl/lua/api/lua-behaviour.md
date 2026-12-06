@@ -1,49 +1,49 @@
 ---
-title: "Lua Behaviour"
-description: "De leden van de globale variabele Script (CVRLuaClientBehaviour) waarmee je een script identificeert of stopt en globale variabelen en functies in andere scripts gebruikt."
+title: "Lua-scriptinstantie"
+description: "De globale variabele Script (CVRLuaClientBehaviour) biedt methoden om een script te identificeren of te stoppen en om globale variabelen en functies van andere scripts te bereiken."
 tags: [lua, api]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "a2888ed76398"
 ---
 
-De globale variabele `Script` is de actieve `CVRLuaClientBehaviour` zelf. Via dit object kun je het script stoppen (`Crash`, `Destroy`) en opvragen waar het draait (`GetPath`, `GetOwnerID`, `GetObjectID`). Heb je een referentie naar een ander script, dan kun je ook de globale variabelen ervan lezen en de globale functies aanroepen.
+De globale variabele `Script` verwijst naar de actieve `CVRLuaClientBehaviour`. Deze scriptinstantie biedt methoden om het script te stoppen (`Crash`, `Destroy`) en om op te vragen waar het draait (`GetPath`, `GetOwnerID`, `GetObjectID`). Met een referentie naar een ander script zijn ook de globale variabelen van dat script uit te lezen en de globale functies ervan aan te roepen.
 
-## Een scriptcomponent opvragen
+## Toegang tot een scriptinstantie [#getting-a-behaviour]
 
-`Script` verwijst naar je eigen scriptcomponent. Om bij een ander script te komen, koppel je de bijbehorende `CVRLuaClientBehaviour` in `BoundObjects` of zoek je die met `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` op een GameObject waar je toegang toe hebt. In beide gevallen krijg je dezelfde leden.
+`Script` verwijst naar de eigen scriptinstantie. Koppel voor toegang tot een ander script de bijbehorende component `CVRLuaClientBehaviour` in `BoundObjects` of zoek die met `GetComponent("ABI.CCK.Components.CVRLuaClientBehaviour")` op een GameObject waartoe het script toegang heeft. Beide routes bieden dezelfde API-elementen.
 
-De scriptcomponent heeft daarnaast de gebruikelijke componentleden `gameObject`, `transform`, `name`, `tag`, `enabled` (alleen schrijfbaar voor scriptcomponenten binnen je eigen content), `isActiveAndEnabled`, `CompareTag` en de methoden uit de reeks `GetComponent*`.
+De component biedt daarnaast de gebruikelijke API-elementen `gameObject`, `transform`, `name`, `tag`, `enabled` (alleen instelbaar bij componenten binnen de eigen content van het script), `isActiveAndEnabled`, `CompareTag` en de methoden uit de reeks `GetComponent*`.
 
-## Eigenschappen
+## Eigenschappen [#properties]
 
 | Naam | Beschrijving |
 | --- | --- |
-| `Hash : string` | De SHA-512-hash van de scripttekst, gecodeerd in Base64. |
-| `HashBytes : byte[]` | Dezelfde hash als reeks bytes. |
+| `Hash : string` | De in Base64 gecodeerde SHA-512-hash van de scripttekst. |
+| `HashBytes : byte[]` | Dezelfde hash in de vorm van een reeks bytes. |
 | `TypeLabel : string` | `"Client Lua"`. |
-| `ScriptName : string` | De naam van de scriptasset. |
-| `PathArray : string[]` | De delen van het pad naar de scriptcomponent in de hiërarchie. |
-| `IsScriptInitialized : bool` | Geeft aan of het script klaar is met initialiseren. |
-| `Globals : Table` | De tabel met globale variabelen van het script. |
+| `ScriptName : string` | De naam van de asset waarin het script staat. |
+| `PathArray : string[]` | De afzonderlijke delen van het pad naar de component in de hiërarchie. |
+| `IsScriptInitialized : bool` | Of het script de initialisatie heeft voltooid. |
+| `Globals : Table` | De tabel waarin het script zijn globale variabelen bewaart. |
 
-## Methoden
+## Methoden [#methods]
 
 | Methode | Beschrijving |
 | --- | --- |
-| `Crash(string message) : void` | Schrijft `message` als fout naar het logbestand, toont een foutvenster, schakelt de component uit en ruimt de interpreter op. De component blijft op het GameObject staan. |
-| `Destroy(string message) : void` | Doet hetzelfde als `Crash` en vernietigt daarna de component. |
-| `GetPath() : string` | `/` gevolgd door de delen van `PathArray`, gescheiden door `/`. |
-| `GetOwnerID() : string` | Gebruikers-ID van de speler die de avatar draagt of de prop heeft gespawnd. Voor werelden is dit `"SYSTEM"`. |
-| `GetObjectID() : string` | Asset-ID van de avatar, prop of wereld waar het script bij hoort. |
-| `CallGlobalFunction(string name, ...) : value` | Roept de globale functie `name` aan met zoveel argumenten als je meegeeft en geeft het resultaat terug. Als je de naam van een gebeurtenisfunctie opgeeft (`Start`, `Update`, `OnTriggerEnter` enzovoort), krijg je een foutmelding. |
-| `GetGlobalBoolean(string name) : bool?` | De waarde van de globale variabele als boolean, of `nil` als het script niet draait. |
-| `GetGlobalNumber(string name) : number?` | De waarde van de globale variabele als getal. |
-| `GetGlobalString(string name) : string?` | De waarde van de globale variabele als tekenreeks. |
-| `GetGlobalTable(string name) : table?` | De tabel in de globale variabele, alleen-lezen. |
+| `Crash(string message) : void` | Schrijft `message` als fout naar het logbestand en toont een foutvenster. De methode schakelt de component uit en ruimt de interpreter op, terwijl de component op het GameObject blijft staan. |
+| `Destroy(string message) : void` | Voert dezelfde stappen uit als `Crash` en vernietigt vervolgens de component. |
+| `GetPath() : string` | Een pad dat begint met `/`, met daarna de delen van `PathArray` aan elkaar gekoppeld met `/`. |
+| `GetOwnerID() : string` | De gebruikers-ID van de speler die de avatar draagt of de prop heeft gespawnd, of `"SYSTEM"` voor werelden. |
+| `GetObjectID() : string` | De asset-ID van de avatar, prop of wereld waartoe het script behoort. |
+| `CallGlobalFunction(string name, ...) : value` | Roept de globale functie `name` aan met een willekeurig aantal argumenten en geeft het resultaat terug. Bij een naam van een afhandelingsfunctie voor een gebeurtenis (`Start`, `Update`, `OnTriggerEnter` enzovoort) geeft de methode een fout. |
+| `GetGlobalBoolean(string name) : bool?` | Geeft de globale waarde terug als boolean, of `nil` als het script niet draait. |
+| `GetGlobalNumber(string name) : number?` | Geeft de globale waarde terug als getal. |
+| `GetGlobalString(string name) : string?` | Geeft de globale waarde terug als tekenreeks. |
+| `GetGlobalTable(string name) : table?` | Geeft de globale tabel terug, die alleen-lezen is. |
 
-Via deze weg zijn alleen globale variabelen en functies bereikbaar. Met `local` houd je functies en variabelen binnen je script en voorkom je dat andere scripts ze kunnen aanroepen of uitlezen. Zie [Beveiliging](../security#rule-1-scope).
+Op deze manier zijn alleen globale functies en variabelen bereikbaar. Andere scripts kunnen functies en variabelen die met `local` zijn gedeclareerd niet aanroepen of uitlezen. Dat is de belangrijkste manier om interne functies en variabelen binnen het script te houden (zie [Beveiliging](../security#rule-1-scope)).
 
-## Voorbeeld
+## Voorbeeld [#example]
 
 ```lua
 -- Caller: OtherScript is a CVRLuaClientBehaviour bound in BoundObjects

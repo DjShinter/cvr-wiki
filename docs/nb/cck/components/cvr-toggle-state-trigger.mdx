@@ -1,32 +1,32 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Triggervolum laget for å bytte tilstand på avataren din når en CVR Pointer kommer inn i det."
+description: "Triggervolum beregnet på å aktivere et tilstandsvalg på avataren når en CVR Pointer kommer inn i volumet."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-Toggle State Trigger er et boksformet triggervolum på avataren din med en ID for tilstandsvalget. Ifølge CCK skal komponenten bytte tilstand på avataren når en [CVR Pointer](cvr-pointer) kommer inn i volumet. I gjeldende spillbygg skjer det ingenting.
+CVR Toggle State Trigger definerer et boksformet triggervolum på avataren og knytter det til ID-en for et tilstandsvalg. Ifølge CCK skal avataren bytte til den angitte tilstanden når en [CVR Pointer](cvr-pointer) kommer inn i volumet, men gjeldende spillbuild reagerer ikke på dette.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Tillatt på den lokale avataren" variant="success" />
 
-## Felt
+## Felt [#fields]
 
 | Navn | Type | Standardverdi | Beskrivelse |
 | --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Størrelsen på triggervolumet. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Boksens forskyvning fra GameObject. |
-| `toggleStateID` | `int` | `0` | Tilstanden som skal aktiveres. `0` er standardtilstanden, `1` er første tilstandsvalg, og så videre. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Målene på boksen som utgjør triggervolumet. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Hvor langt boksen er forskjøvet fra GameObject-et. |
+| `toggleStateID` | `int` | `0` | ID for tilstanden som skal aktiveres, med `0` for standardtilstanden, `1` for det første tilstandsvalget og så videre. |
 
-I Unity-editoren vises boksen som en fylt grønn kube.
+Unity-editoren tegner boksen som en fylt, grønn kube.
 
-## Status
+## Status [#status]
 
-Du kan fortsatt legge til komponenten fra menyen Add Component. Den er ikke merket med `Deprecated`, og spillet beholder den på din egen avatar. Klassen i spillet inneholder bare de tre feltene. Den eneste koden som leser noen av dem, er Lua-bindingene, som gir tilgang til `toggleStateID`. Bruk [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) hvis du vil sette opp interaksjoner med avataren i gjeldende spillbygg.
+Komponenten ligger fortsatt i menyen Add Component uten merket `Deprecated`, og spillet beholder den på den lokale spillerens egen avatar. Spillversjonen av klassen har bare de tre feltene, og den eneste koden som leser noen av dem, er Lua-bindingene, som gir tilgang til `toggleStateID`. Hvis du vil sette opp samhandling med avataren i gjeldende spillbuild, bruker du [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Se også
+## Se også [#related]
 
-Se [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Beslektede komponenter er [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) og [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Kilde
+## Kilde [#source]
 
-Komponenten er `ABI.CCK.Components.CVRToggleStateTrigger` i `Assembly-CSharp.dll`.
+Komponenttypen er `ABI.CCK.Components.CVRToggleStateTrigger` i `Assembly-CSharp.dll`.

@@ -1,15 +1,15 @@
 ---
 title: "持久化存储"
-description: "用全局对象 Storage 保存设置和玩家进度，并通过版本号识别旧存档。"
+description: "使用全局对象 Storage 保存设置和玩家进度，并根据版本号判断存档是否过旧。"
 tags: [lua, example, persistence]
 sourceHash: "7076a132992c"
 ---
 
-这是为一款假想的 RPG 编写的世界脚本，展示其中保存和加载数据的部分。设置放在 `Storage.Public`，玩家进度放在 `Storage.Private`。每个存储区都保存一个版本号，供脚本识别旧存档。示例省略了 RPG 本身的逻辑。`Storage` 的所有成员见 [Storage API 参考](../api/storage)。
+这个示例取自一款假想的角色扮演游戏的世界脚本，展示其存档读写逻辑。设置保存在 `Storage.Public`，玩家进度保存在 `Storage.Private`，两个存储区各自记录版本号，供脚本判断是否读到了旧存档。示例省略了游戏本身的代码，`Storage` 的全部成员见 [Storage API 参考](../api/storage)。
 
-数据保存在用户的电脑上，用户可以删除或修改它。
+存档保存在用户的电脑上，因此用户可以自行删除或修改数据。
 
-## 保存与加载
+## 存档读写 [#saving-and-loading]
 
 ```lua
 -- A world script. Persistence also works on avatars and props, but only the
@@ -84,9 +84,9 @@ function Start()
 end
 ```
 
-## 读取其他资源的公共存储区
+## 其他资源公共存储区的只读访问 [#reading-another-assets-public-bin]
 
-你也可以读取其他内容的公共存储区。此类访问是只读的，详情见[只读公共存储区](../api/storage#read-only-public-bin)。
+其他内容的公共存储区也可访问，权限仅限读取，具体用法见[只读公共存储区](../api/storage#read-only-public-bin)。
 
 ```lua
 CVR = require("CVR")

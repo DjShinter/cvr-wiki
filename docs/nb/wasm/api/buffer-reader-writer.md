@@ -1,16 +1,16 @@
 ---
 title: BufferReader og BufferWriter
-description: "WasmScripting.BufferWriter og BufferReader pakker verdier som byte og leser dem tilbake, slik at du kan sende nettverksmeldinger og lagre binærdata i filer."
+description: "WasmScripting.BufferWriter skriver verdier til en bytebuffer for nettverksmeldinger og lagringsfiler, mens BufferReader leser verdiene ut igjen."
 tags: [wasm, api, serialization, networking]
 source: "WasmScripting.BufferWriter (Assembly-CSharp.dll)"
 sourceHash: "68aa9c2177d7"
 ---
 
-Når du sender en nettverksmelding eller skriver en lagringsfil, trenger du dataene som byte. Klassen `WasmScripting.BufferWriter` pakker uadministrerte verdier, tabeller og strenger i en bytebuffer. Den låner bufferen fra et felles lager og utvider den ved behov. `WasmScripting.BufferReader` er en `ref struct` som leser verdiene tilbake i samme rekkefølge. Begge kjører i modulen din uten vertskall, og `Networking.SendMessage` har en overlasting som tar en `BufferWriter` direkte. Den gamle kombinerte typen `BufferReaderWriter` finnes ikke lenger.
+Når et skript skal sende en nettverksmelding eller skrive en lagringsfil, trenger det dataene som byte. Klassen `WasmScripting.BufferWriter` pakker uadministrerte verdier, tabeller og strenger i en bytebuffer som den låner fra en tabellpool og utvider ved behov. Leseren `WasmScripting.BufferReader` er en `ref struct` som henter ut verdiene i samme rekkefølge som de ble skrevet. Begge typene kjører i sin helhet i skriptmodulen uten vertskall, og en overlastet variant av `Networking.SendMessage` tar imot en `BufferWriter` direkte. Den tidligere typen `BufferReaderWriter`, som både leste og skrev, er fjernet.
 
-## Offentlige medlemmer
+## Offentlige medlemmer [#shape]
 
-Her ser du de offentlige medlemmene i `WasmScripting.BufferWriter` og `WasmScripting.BufferReader`.
+Deklarasjonene viser de offentlige medlemmene i `WasmScripting.BufferWriter` og `WasmScripting.BufferReader`.
 
 ```csharp
 public class BufferWriter : IDisposable
@@ -53,27 +53,27 @@ public ref struct BufferReader
 }
 ```
 
-Bruk `writer.Span` når du sender bytene videre. `writer.Buffer` viser hele tabellen og `writer.Length` angir kapasiteten. `Buffer` er en lånt tabell og er vanligvis større enn datamengden du skrev.
+Bruk `writer.Span` når du ene skal videre, siden denne egenskapen bare dekker dataene som faktisk er skrevet. `writer.Buffer` gir hele tabellen, og `writer.Length` oppgir kapasiteten. Tabellen i `Buffer` kommer fra en tabellpool og har som regel plass til mer enn det som er skrevet.
 
-## Overføringsformat
+## Overføringsformat [#wire-format]
 
-Leseren og skriveren bruker formatene nedenfor. Koden som skriver og koden som leser, må bruke nøyaktig samme typer i samme rekkefølge.
+Skriveren legger dataene i bufferen slik tabellen viser, og leseren tolker dem etter samme format. Derfor må koden på begge sider bruke nøyaktig de samme typene i samme rekkefølge.
 
 | Verdi som skrives | Byte |
 | --- | --- |
-| `T` (uadministrert) | `sizeof(T)` rå byte i vertens byterekkefølge (minste signifikante byte først i WASM) |
-| `T?` | Et `bool`-flagg som angir om verdien finnes, etterfulgt av `T` hvis den finnes |
-| `ReadOnlySpan<T>` | Antall byte som `int`, etterfulgt av de rå bytene |
-| `T[]?` | Et `bool`-flagg som angir om verdien finnes, etterfulgt av data i span-format hvis den finnes |
-| `string?` | Et `bool`-flagg som angir om verdien finnes. Hvis den finnes, følger antall byte som `int` og de kodede bytene (UTF-8 som standard) |
-| `string[]?` | Et `bool`-flagg som angir om verdien finnes. Hvis den finnes, følger antall elementer som `int` og deretter hver streng |
-| `WriteRaw` | Bare bytene, uten prefiks |
+| `T` (uadministrert type) | `sizeof(T)` byte i råformat, med vertens byterekkefølge (minst signifikante byte først i WASM) |
+| `T?` | Et `bool`-flagg som angir om verdien finnes. Bare hvis den finnes, følger `T` |
+| `ReadOnlySpan<T>` | Bytelengden som `int`, deretter bytene i råformat |
+| `T[]?` | Et `bool`-flagg som angir om tabellen finnes. Hvis den finnes, følger dataene i samme format som på raden over |
+| `string?` | Et `bool`-flagg som angir om strengen finnes. Hvis den finnes, følger bytelengden som `int` og deretter de kodede bytene (UTF-8 som standard) |
+| `string[]?` | Et `bool`-flagg som angir om tabellen finnes. Hvis den finnes, følger antallet elementer som `int` og deretter strengene én for én |
+| `WriteRaw` | Bytene direkte, uten prefiks |
 
-En span og en tabell har ulike formater. Bare tabellen har et flagg som angir om verdien finnes. Hvis du skriver en `ReadOnlySpan<T>`, må du lese den tilbake som `ReadOnlySpan<T>`. Leser du den som `T[]`, blir formatet feil.
+Bare tabellformatet har et flagg som angir om verdien finnes. Har du skrevet en `ReadOnlySpan<T>`, må du derfor bruke `ReadOnlySpan<T>` også ved lesing, siden `T[]` forventer flagget først.
 
-Hvis du leser forbi slutten, får du `IndexOutOfRangeException` med posisjonen og antallet byte som gjenstår.
+Ved forsøk på å lese forbi slutten kaster leseren `IndexOutOfRangeException`, som oppgir posisjonen og hvor mange byte som gjenstår.
 
-## Skrive og sende
+## Skriving og sending [#writing-and-sending]
 
 ```csharp
 using CVR;
@@ -93,9 +93,9 @@ public partial class PositionSync : WasmBehaviour
 }
 ```
 
-`SendMessage(BufferWriter, ...)` sender `writer.Span` videre, og verten kopierer bytene ut av gjesteminnet under kallet. Dermed kan du frigjøre skriveren straks kallet er ferdig. `Dispose` leverer tabellen tilbake til `ArrayPool<byte>.Shared`, så du kan ikke bruke skriveren etterpå.
+`SendMessage(BufferWriter, ...)` sender `writer.Span` videre, og siden verten kopierer bytene ut av gjesteminnet i løpet av kallet, kan skriveren frigjøres så snart kallet er ferdig. `Dispose` gir tabellen tilbake til `ArrayPool<byte>.Shared`, så skriveren må ikke brukes etterpå.
 
-## Lese
+## Lesing [#reading]
 
 ```csharp
 void Start()
@@ -114,17 +114,17 @@ void OnMessage(Player sender, Span<byte> bytes)
 }
 ```
 
-Siden `BufferReader` er en `ref struct`, kan den verken lagres i et felt, bokses eller leve på tvers av `await` eller `yield`. Opprett den i meldingsbehandleren og les ferdig der. Hvis du trenger dataene senere, kopierer du verdiene til vanlige felt.
+Fordi `BufferReader` er en `ref struct`, kan den verken lagres i et felt, bokses eller brukes både før og etter `await` eller `yield`. Opprett leseren i meldingsbehandleren og fullfør lesingen der. Trenger du verdiene senere, kopierer du dem til vanlige felt.
 
-## Utvidelse og kapasitet
+## Utvidelse og kapasitet [#growth-and-capacity]
 
-Skriveren låner først `initialSize` byte. Hvis en skriving vil nå slutten av bufferen, låner den en tabell på det dobbelte av nødvendig størrelse, kopierer innholdet over og leverer den gamle tabellen tilbake. Sett `initialSize` til størrelsen på en typisk melding for å slippe slike kopieringer.
+Skriveren starter med å låne en buffer på `initialSize` byte. Hvis dataene som skal skrives, vil nå slutten av bufferen, låner skriveren en tabell som er dobbelt så stor som nødvendig, kopierer innholdet over og leverer tilbake den gamle tabellen. Sett `initialSize` til størrelsen på en typisk melding for å slippe denne kopieringen.
 
-Hold nettverksmeldingene små. Verten forkaster enkeltmeldinger over 8113 byte og begrenser køen til 262144 byte per virtuell maskin. Se [Nettverk](../networking.md).
+Hold nettverksmeldingene små, for verten forkaster enkeltmeldinger på mer enn 8113 byte og begrenser meldingskøen til 262144 byte per virtuell maskin. Grensene er beskrevet i [Nettverk](../networking.md).
 
-## Fillagring
+## Fillagring [#file-storage]
 
-`FileStorage.WriteFile(string, Span<byte>)` tar imot den samme span-verdien, så du kan bruke skriveren til lagringsfiler også.
+`FileStorage.WriteFile(string, Span<byte>)` tar imot det samme utsnittet av bufferen, slik at du også kan bruke skriveren til lagringsfiler.
 
 ```csharp
 using var w = new BufferWriter(256);
@@ -133,8 +133,8 @@ w.Write(highScores);                      // int[]
 FileStorage.WriteFile("save.bin", w.Span);
 ```
 
-Se [Fillagring](../file-storage.md) for tillatelser og kvoter.
+Tillatelsene og kvotene er beskrevet i [Fillagring](../file-storage.md).
 
-## Se også
+## Relaterte sider [#related]
 
-Se [Nettverk](../networking.md) og [Fillagring](../file-storage.md). [Serialisering](../serialization.md) beskriver det separate systemet som serialiserer felt fra Inspector.
+Du finner mer om de to bruksområdene i [Nettverk](../networking.md) og [Fillagring](../file-storage.md). Siden om [serialisering](../serialization.md) dekker det separate systemet for serialisering av felt i Inspector.

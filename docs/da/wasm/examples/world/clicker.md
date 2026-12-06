@@ -1,20 +1,20 @@
 ---
 title: Klikspil
-description: Et klikspil til én spiller, hvor objekter i scenen låses op, når tælleren når bestemte grænser.
+description: WASM-eksempel til verdener, hvor spilleren låser objekter i scenen op ved at nå et bestemt antal klik.
 tags: [wasm, examples, world, game, clicker]
 source: docs/examples/world/Clicker.cs
 sourceHash: "8af844f52b72"
 ---
 
-En knap øger en tæller med én. Hver gang tælleren når en af de indstillede grænser, bliver det tilhørende `GameObject` synligt, f.eks. en piedestal, en dekoration eller en dør. Tilstanden er lokal, så hver spiller har sin egen tæller. Du indstiller oplåsningstrinnene i Inspector, tilstanden ligger i felter med `[WasmSerialized]`, og HUD'en opdateres kun, når tilstanden ændrer sig.
+Hvert klik på knappen øger en tæller med én. Når tælleren når en af de angivne oplåsningsgrænser, bliver det tilhørende `GameObject` synligt, f.eks. en piedestal, en dekoration eller en dør. Hele spillets tilstand er lokal, så hver spiller har sin egen tæller, der ikke synkroniseres over netværket. Oplåsningstrinnene angives i Inspector, og scriptet holder tilstanden i felter med `[WasmSerialized]` og opdaterer kun HUD'en, når tilstanden ændrer sig.
 
-## Opsætning af scenen
+## Sceneopsætning [#scene-setup]
 
-Opret et Canvas i verdenen med to knapper, "Click" (`onClick` → `OnClicked`) og "Reset" (`onClick` → `OnResetClicked`), samt to `TextMeshProUGUI`-komponenter med navnene `countLabel` og `hintLabel`.
+Opret et Canvas i verdenen med knapperne »Klik« (`onClick` → `OnClicked`) og »Nulstil« (`onClick` → `OnResetClicked`) samt to `TextMeshProUGUI`-komponenter med navnene `countLabel` og `hintLabel`.
 
-Tilføj en `Clicker`-komponent til verdens rodobjekt, tilknyt de to TMP-felter, og udfyld arrayet `tiers[]` i Inspector. Hvert trin peger på det `GameObject`, der skal slås til eller fra, og angiver en grænse og en tekst, spilleren kan læse. Lad trinnenes GameObjects være deaktiveret fra start. Scriptet aktiverer dem, efterhånden som tælleren når deres grænser.
+Tilføj komponenten `Clicker` til verdenens rodobjekt, tilknyt de to TMP-felter, og udfyld arrayet `tiers[]` i Inspector. Angiv for hvert oplåsningstrin, hvilket `GameObject` scriptet skal slå til eller fra, hvor mange klik der kræves, og hvilken tekst spilleren skal se. Lad objekterne være deaktiveret fra start, så scriptet kan aktivere dem, efterhånden som tælleren når de respektive grænser.
 
-## Kode
+## Scriptets opbygning [#code]
 
 ```csharp
 public partial class Clicker : WasmBehaviour
@@ -46,27 +46,27 @@ public partial class Clicker : WasmBehaviour
 }
 ```
 
-Kildefilen er `examples/world/Clicker.cs`.
+Koden findes i `examples/world/Clicker.cs`.
 
-`Tier` er en struct med `[Serializable]`, et `GameObject` og en `string`, så CCK's kildegenerator laver serialiseringskode til den. Erklær den slags indlejrede typer som `partial`, så den genererede kode kan indgå i typen.
+Fordi `Tier` er en struct markeret med `[Serializable]`, kan CCK's kildegenerator generere kode til at serialisere dens felter, herunder et `GameObject` og en `string`. Erklær den slags indlejrede typer som `partial`, så den genererede definition kan indgå som en del af typen.
 
-## Tips og almindelige fejl
+## Implementering og typiske fejl [#tips-and-common-mistakes]
 
-Lad `count` beholde attributten `[WasmSerialized]`, så startværdien fra Inspector bruges ved kørsel. Angiv trinnene i Inspector, så du kan sætte tabellen op ved at trække objekter ind i felterne uden at bygge den i koden under kørsel.
+Behold `[WasmSerialized]` på `count`, så scriptet starter med den værdi, der er angivet i Inspector. Pointen med at angive oplåsningstrinnene i Inspector er, at du kan trække objekterne direkte ind i tabellen og dermed undgå at bygge den i kode under kørsel.
 
-Ændr kun scenen, når oplåsningstrinnet ændrer sig. At gennemløbe arrayet med trin ved hvert klik koster kun lidt i gæstekoden, og scriptet kalder kun `SetActive`, når `newUnlocked` afviger fra `unlockedIndex`. Du får dermed ét kald til `SetActive(...)` pr. trinskift. Du behøver heller ikke en `StringBuilder` pr. klik. Én strenginterpolation pr. hændelse er fint, også ved flere tusind klik i sekundet.
+Begræns ændringer i scenen til skift mellem oplåsningstrin. Det kræver kun lidt arbejde i gæstekoden at gennemløbe arrayet ved hvert klik, og scriptet kalder kun `SetActive`, når `newUnlocked` afviger fra `unlockedIndex`. Dermed foretager det ét kald til `SetActive(...)` pr. trinskift. Der er heller ikke brug for en `StringBuilder` ved hvert klik, da én strenginterpolation pr. hændelse holder sig inden for budgettet selv ved flere tusind klik i sekundet.
 
-Hvis du vil have vedvarende lagring, så undgå at skrive `count` til `FileStorage` ved hvert klik. Gem ved nulstilling, ved oplåsning eller efter en kort pause, som i [Passivt spil](idle.md). Hold også tælleren lokal, medmindre du har en flerspillertilstand. I klikspil har spillerne som regel hver deres fremskridt, og med netværk skal du også håndtere ejerskab.
+Hvis spillet skal have vedvarende lagring, så skriv kun `count` til `FileStorage` ved nulstilling, ved oplåsning eller efter et kort tidsrum uden aktivitet, som vist i [Passivt spil](idle.md). Klikspil handler som regel om den enkelte spillers fremskridt, og netværkssynkronisering kræver, at scriptet også håndterer ejerskab. Synkronisér derfor kun tælleren over netværket, hvis spillet har en flerspillertilstand.
 
-## Validator
+## Validering [#validator]
 
-Indsæt `Clicker.cs` i [validatoren](../../validator.mdx), og vælg konteksten **World**. Scriptet kan også køre i en prop, fordi det kun bruger funktioner, der er tilgængelige i begge kontekster.
+Indsæt `Clicker.cs` i [validatoren](../../validator.mdx), og vælg **World**. Scriptet bruger ingen funktioner, der er forbeholdt verdener, så det kan også køre som propscript.
 
-## Sådan kan du udvide eksemplet
+## Udvidelser af eksemplet [#extending-it]
 
-En automatisk klikfunktion, der øger tælleren over tid, kan du se i [Passivt spil](idle.md). Hvis en opgradering skal koste noget, så træk prisen fra `count`, når opgraderingen låses op, og før beløbet tilbage ved nulstilling. Hvis du vil give lydfeedback, kan du tilføje et underobjekt med en `AudioSource` og afspille et lydklip i `OnClicked` (der findes en binding til `AudioSource.Play()`).
+En automatisk klikfunktion, der øger tælleren over tid, følger samme princip som [Passivt spil](idle.md). Hvis en opgradering skal koste noget, kan du trække prisen fra `count`, når opgraderingen låses op, og lægge beløbet til igen ved nulstilling. Hvis et klik skal give en lyd, så tilføj et underobjekt med en `AudioSource`-komponent, og afspil et lydklip i `OnClicked` ved hjælp af bindingen til `AudioSource.Play()`.
 
-## Hele kildekoden
+## Komplet kildekode [#full-source]
 
 ```csharp
 using TMPro;

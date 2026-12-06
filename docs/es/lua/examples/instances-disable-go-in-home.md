@@ -1,11 +1,11 @@
 ---
-title: "Desactivar un GameObject en tu instancia de inicio"
-description: "Desactiva un GameObject cuando la instancia actual es la instancia de inicio del jugador."
+title: "Desactivación de un GameObject en la instancia de inicio"
+description: "Script que desactiva un GameObject si la instancia actual es la de inicio del jugador."
 tags: [lua, example]
 sourceHash: "8bfea190b284"
 ---
 
-Este script desactiva un GameObject cuando estás en tu instancia de inicio. Vincula el objeto con el nombre `TargetGameObject` en Bound Objects del componente. Al iniciarse, el script desactiva el objeto si `InstancesAPI.IsHomeInstance` es verdadero.
+Este script desactiva un GameObject cuando el jugador se encuentra en su instancia de inicio. Para configurarlo, se vincula el objeto con el nombre `TargetGameObject` en el campo Bound Objects del componente. Al iniciarse, el script desactiva ese objeto si `InstancesAPI.IsHomeInstance` indica que la instancia actual es la de inicio.
 
 ```lua
 

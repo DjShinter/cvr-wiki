@@ -1,13 +1,13 @@
 ---
 title: "Sädetesti katselupisteestä"
-description: "Avatarin skripti tekee katselupisteestä sädetestin, joka voi osua veteen tai toiseen pelaajaan."
+description: "Avatarin skripti tekee käyttäjän katselupisteestä sädetestin, joka kattaa vain veden ja muiden pelaajien tasot."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Tämä avatarin skripti lähettää säteen käyttäjän katselupisteestä ja tulostaa tiedon osumasta. Skripti toimii vain avatarissa ja vain sitä käyttävällä pelaajalla. Muissa tapauksissa se poistaa itsensä.
+Skripti lähettää säteen avatarin käyttäjän katselupisteestä ja tulostaa osumatiedot. Se toimii vain avatarissa ja vain avatarin käyttäjän peliasiakkaalla. Jos jompikumpi ehto ei täyty, skripti poistaa itsensä.
 
-Säde voi osua vain muiden pelaajien törmäyttimiin ja veden tasolla oleviin kohteisiin. Skripti lähettää säteen vain, kun ydinparametrisi `Toggle` on `1`. Voit asettaa arvon Big Menussa.
+Sädetesti voi osua vain muiden pelaajien törmäyttimiin ja veden tasolla oleviin kohteisiin, ja skripti tekee testin vain, kun ydinparametrin `Toggle` arvo on `1`. Aseta arvo Big Menussa.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Odotettu tuloste
+## Esimerkkituloste [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

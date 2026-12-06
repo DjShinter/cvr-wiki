@@ -1,28 +1,28 @@
 ---
-title: "Ditt första Lua-skript"
-description: "Skriv ditt första Lua-skript för ChilloutVR. Du får en prop att skriva ut \"Hello, world!\" samtidigt som du lär dig grunderna."
+title: "Det första Lua-skriptet"
+description: "En introduktion till grundläggande Lua-begrepp i ChilloutVR, med ett skript som får en prop att skriva ut \"Hello, world!\"."
 tags: [lua, tutorial]
 sourceHash: "b842d4249a8b"
 ---
 
-I ditt första skript får du en kub att skriva ut "Hello, world!" när den spawnas. Du lägger till en `CVRLuaClientBehaviour` på kuben, ger den ett nytt CVR Lua Script som anropar `print("Hello, world!")` i `Start()` och laddar upp kuben som en prop. På vägen lär du dig de Lua-begrepp du behöver.
+Det första Lua-skriptet får en kub att skriva ut ”Hello, world!” när den spawnas. Kuben får komponenten `CVRLuaClientBehaviour`, som kör ett nytt CVR Lua Script med anropet `print("Hello, world!")` i `Start()`, och laddas sedan upp som en prop. Genomgången förklarar de Lua-begrepp som behövs för att skriva skriptet.
 
-## Komponenten
+## Skriptkomponenten [#the-component]
 
-Komponenten `CVRLuaClientBehaviour` håller reda på skriptet och kör det.
+Skriptet kopplas till komponenten `CVRLuaClientBehaviour`, som sedan kör det.
 
-1. Skapa en kub i Unity via *GameObject* > *3D Object* > *Cube*.
-2. Markera kuben.
-3. Klicka på *Add Component* längst ned i Inspector, sök efter `cvrlua` och välj *CVR Lua Client Behaviour*.
+1. Välj *GameObject* > *3D Object* > *Cube* i Unity för att skapa en kub.
+2. Markera den nya kuben.
+3. Klicka på knappen *Add Component* längst ned i Inspector, sök efter `cvrlua` och välj *CVR Lua Client Behaviour*.
 
-## Skriptet
+## Ny skriptfil [#the-script]
 
-1. Skapa gärna en mapp för dina skript, till exempel `Lua/Hello World`, så att du lätt hittar dem.
-2. Högerklicka på mappen och välj *Create* > *CVR Lua Script*.
-3. Döp filen till `helloworld.lua` och tilldela den till komponentens skriptfält.
-4. Öppna projektmappen (mappen ovanför `Assets`) i VSCode och öppna sedan `helloworld.lua`. Om du behöver ställa in VSCode går du först till [Kom igång](/lua/getting-started/).
+1. Skapa vid behov en mapp för skripten, till exempel `Lua/Hello World`, så att de ligger samlade.
+2. Högerklicka på skriptmappen och välj *Create* > *CVR Lua Script*.
+3. Ge filen namnet `helloworld.lua` och lägg den i skriptfältet på komponenten.
+4. Öppna först projektmappen i VSCode, alltså mappen som innehåller `Assets`, och öppna sedan `helloworld.lua`. Om redigeraren ännu inte är konfigurerad finns anvisningarna under [Lua-konfiguration](/lua/getting-started/).
 
-## Vad mallen innehåller
+## Mallens innehåll [#what-the-template-contains]
 
 ```lua
 -- Start is called before the first frame update
@@ -36,17 +36,17 @@ function Update()
 end
 ```
 
-Mallen använder redan två saker från Lua, funktioner och kommentarer.
+Mallen innehåller två grundläggande delar av Lua, nämligen funktioner och kommentarer.
 
-En *funktion* börjar med nyckelordet `function` och ett namn. Namnet får varken innehålla mellanslag eller börja med en siffra. Efter namnet kommer parenteser med noll eller fler *argument*, sedan de *satser* som ska köras och till sist `end`. Funktioner kan ta emot argument av flera olika typer, till exempel *tal*, *strängar* (text) och *tabeller* (listor eller strukturer med nycklar och värden). De kan också *returnera* ett värde.
+En *funktion* inleds med nyckelordet `function`, följt av ett namn som varken får innehålla mellanslag eller börja med en siffra. Efter namnet står parenteser med noll eller flera *argument*. Därefter följer de *satser* som ska köras, och `end` avslutar funktionen. En funktion kan ta emot argument av olika typer, exempelvis *tal*, *strängar* (text) och *tabeller* (listor eller strukturer med nycklar och värden), och kan även *returnera* ett värde.
 
-Två bindestreck (`--`) inleder en *kommentar*. Tolken hoppar över kommentaren. Den är till för den som läser koden.
+Två bindestreck (`--`) markerar början på en *kommentar*. Eftersom tolken hoppar över kommentarer finns de bara till för den som läser koden.
 
-Precis som en `MonoBehaviour` i Unity startar en Lua-skriptkomponent när CVR skapar en instans av din avatar, prop eller ditt världsobjekt. Komponenten finns kvar tills objektet förstörs. CVR anropar `Start()` en gång när skriptet startar och sedan `Update()` varje bildruta medan komponenten är aktiv. I [Händelser](/lua/api/events/) finns alla funktioner som CVR kan anropa.
+Precis som en `MonoBehaviour` i Unity startar Lua-skriptkomponenten när CVR skapar en instans av avataren, propen eller världsobjektet och finns kvar tills objektet förstörs. CVR anropar `Start()` en gång vid skriptstart och därefter `Update()` varje bildruta så länge komponenten är aktiv. Alla funktioner som CVR kan anropa finns samlade under [Händelser](/lua/api/events/).
 
-## Skriv ut meddelandet
+## Utskrift av meddelandet [#print-the-message]
 
-Lägg till ett anrop till `print` i `Start()`.
+Skriv anropet till `print` inuti `Start()` för att få skriptet att skriva ut meddelandet.
 
 ```lua
 -- Start is called before the first frame update
@@ -60,12 +60,12 @@ function Update()
 end
 ```
 
-`print` är en inbyggd funktion. I CVR skriver den meddelandet till spelloggen och till skriptkonsolen i spelet.
+Den inbyggda funktionen `print` skriver i CVR meddelandet både till spelloggen och till spelets skriptkonsol.
 
-Om det enda argumentet är en strängliteral kan du utelämna parenteserna. `print "Hello, world!"` ger alltså samma anrop. Sådana genvägar kallas *syntaktiskt socker*.
+När det enda argumentet är en strängliteral tillåter Lua att parenteserna utelämnas, så `print "Hello, world!"` är likvärdigt med anropet ovan. En sådan genväg i skrivsättet kallas *syntaktiskt socker*.
 
-Argumenten är *positionella*. Det första värdet du skickar blir funktionens första parameter, nästa blir den andra och så vidare.
+Argumenten är *positionella*, vilket innebär att det första värdet tilldelas funktionens första parameter, nästa värde den andra och så vidare.
 
-## Ladda upp
+## Uppladdning av propen [#upload]
 
-Lägg till en `CVRSpawnable` på kuben och ladda upp den som en prop. När du spawnar propen i spelet visas "Hello, world!" i spelloggen och i skriptkonsolen.
+Lägg till komponenten `CVRSpawnable` på kuben och ladda upp den som en prop. När propen spawnas i spelet visas ”Hello, world!” både i spelloggen och i skriptkonsolen.

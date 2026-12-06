@@ -1,16 +1,16 @@
 ---
 title: "OSC-ansiktssporing"
-description: "Hvordan OSC-parametere går til både Animator og bufferen for ansiktssporing, og hvilke Unified Expressions-parametere OSC-modulene i ChilloutVR kjenner igjen for øyne, bryn, munn, kjeve og tunge."
+description: "Fordeling av OSC-parametere til Animator og bufferen for ansiktssporing, med alle Unified Expressions-parametere OSC-modulene kjenner igjen for øyne, øyenbryn, munn, kjeve og tunge."
 tags: [avatars, osc, face-tracking, animator]
 source: "ABI_RC.Systems.OSC.Modules.OSCAvatarModule (Assembly-CSharp.dll)"
-sourceHash: "4ad5836c138a"
+sourceHash: "8ac23679be27"
 ---
 
-Hvert OSC-flyttall du sender til `/avatar/parameters/<Name>`, havner i to køer, én for avatarens Animator-parametere og én for ansiktssporing. Når OSC-modulen for øye- eller munnsporing er aktiv, styrer navnene på denne siden ansiktssporingen uavhengig av om Animator deklarerer dem. OSC-verdier av typen `int` og `bool` oppdaterer bare Animator-parameteren. OSC-modulene for øyne og munn slutter å rapportere data etter 5 s uten en parameter de kjenner igjen.
+Spillet legger hvert OSC-flyttall som sendes til `/avatar/parameters/<Name>`, i to køer, én for avatarens Animator-parametere og én for ansiktssporing. Når OSC-modulen for øye- eller munnsporing står for ansiktssporingen, styrer parameterne på denne siden ansiktsuttrykkene uavhengig av om avataren har Animator-parametere med de samme navnene. OSC-verdier av typen `int` og `bool` oppdaterer bare Animator-parameteren, og sporingsmodulene slutter å rapportere data hvis det går 5 sekunder uten at de mottar en parameter de kjenner igjen.
 
-## Slik går verdien til begge køene
+## Køer for Animator og ansiktssporing [#how-the-dual-write-works]
 
-`OSCAvatarModule.HandleIncoming` leser adressen og verditypen.
+`OSCAvatarModule.HandleIncoming` tolker OSC-adressen og ser hvilken type verdi meldingen inneholder.
 
 ```csharp
 if (address.StartsWith("/avatar/parameters/"))
@@ -28,37 +28,37 @@ if (address.StartsWith("/avatar/parameters/"))
 }
 ```
 
-Hashen for ansiktssporing beregnes fra den siste delen av stien etter `/`.
+Spillet beregner hashverdien for ansiktssporingen ut fra det siste leddet i stien, etter siste `/` hvis stien har flere ledd.
 
 ```csharp
 ParameterHash = Animator.StringToHash(
     name.LastIndexOf('/') == -1 ? name : name.Substring(name.LastIndexOf('/') + 1));
 ```
 
-Dermed får `/avatar/parameters/EyeLidRight` og `/avatar/parameters/v2/EyeLidRight` samme hash for ansiktssporing. Køen for avatarens Animator bruker hele delen etter adressens prefiks (`v2/EyeLidRight`) som parameternavn. Navn med VRC-prefiks kolliderer derfor bare med Animator-parametere hvis avataren deklarerer nøyaktig samme navn, for eksempel `v2/Foo`.
+For ansiktssporingen får `/avatar/parameters/EyeLidRight` og `/avatar/parameters/v2/EyeLidRight` dermed samme hashverdi, mens køen for Animator bruker hele delen etter adresseprefikset (`v2/EyeLidRight`) som parameternavn. Et navn med prefiks i VRC-stil treffer derfor bare en Animator-parameter hvis avataren har en parameter med nøyaktig samme navn, for eksempel `v2/Foo`.
 
-Skriving til Animator går alltid via `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)`, som beskrevet i [Parametersettere](/avatars/parameter-setters/).
+Spillet bruker alltid `PlayerSetup.ChangeAnimatorParam(name, value, ParameterChangeSource.OSC)` når det skriver en verdi til Animator. Se [Parametersettere](/avatars/parameter-setters/).
 
-## Parametere for øyne og øyenbryn
+## Parametere for øyne og øyenbryn [#eye-and-brow-parameters]
 
-OSC-modulen for øyesporing (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) kjenner igjen disse navnene.
+Tabellen viser navnene OSC-modulen for øyesporing (`ABI_RC.Systems.FaceTracking.Impl.OSCEyeTrackingModule`) kjenner igjen.
 
 | Parameter | Virkning |
 | --- | --- |
-| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Blikkretning per øye, fra `-1` til `1`. Verdiene kombineres til blikkpunktet. Fortegnet avgjør også hvilket uttrykk som brukes for blikk mot venstre, høyre, opp eller ned. |
-| `EyeLidRight`, `EyeLidLeft` | Blunk beregnes som `InverseLerp(0.75, 0, value)` (helt lukket ved `0`). Vidåpent øye beregnes som `InverseLerp(0.75, 1, value)`. |
-| `EyeSquintRight`, `EyeSquintLeft` | Myser med øyet. Verdien skrives direkte. |
-| `PupilDiameterRight`, `PupilDiameterLeft` | Pupillstørrelse per øye. Modulen holder styr på den minste og største verdien den har sett. Verdier over midtpunktet utvider pupillen, og verdier under midtpunktet trekker den sammen. |
+| `EyeLeftX`, `EyeLeftY`, `EyeRightX`, `EyeRightY` | Blikkretning for hvert øye, fra `-1` til `1`. Modulen kombinerer verdiene til ett blikkpunkt og bruker fortegnet til å velge uttrykk for blikk til venstre eller høyre og opp eller ned. |
+| `EyeLidRight`, `EyeLidLeft` | Modulen beregner blunk med `InverseLerp(0.75, 0, value)` (øyet er helt lukket ved `0`) og graden av vidåpent øye med `InverseLerp(0.75, 1, value)`. |
+| `EyeSquintRight`, `EyeSquintLeft` | Graden av mysing. Modulen bruker verdien som den er. |
+| `PupilDiameterRight`, `PupilDiameterLeft` | Pupillstørrelse for hvert øye. Modulen registrerer den laveste og høyeste verdien den har mottatt. Verdier over midtpunktet i intervallet utvider pupillen, mens verdier under midtpunktet trekker den sammen. |
 | `BrowPinchRight`, `BrowPinchLeft` | Trekker øyenbrynet inn mot midten. |
 | `BrowLowererRight`, `BrowLowererLeft` | Senker øyenbrynet. |
-| `BrowInnerUpRight`, `BrowInnerUpLeft` | Hever den indre delen av øyenbrynet. |
-| `BrowOuterUpRight`, `BrowOuterUpLeft` | Hever den ytre delen av øyenbrynet. |
+| `BrowInnerUpRight`, `BrowInnerUpLeft` | Løfter øyenbrynet innerst. |
+| `BrowOuterUpRight`, `BrowOuterUpLeft` | Løfter øyenbrynet ytterst. |
 
-`PupilDiameterRight` og `PupilDiameterLeft` erstatter den felles parameteren `PupilDilation` fra tidligere spillbygg. Modulen finner verdiområdet mens den kjører, så de første verdiene etter oppstart kan gi ujevne utslag.
+`PupilDiameterRight` og `PupilDiameterLeft` erstatter `PupilDilation`, som tidligere spillbuilds brukte for begge pupillene. Siden modulen finner verdiområdet etter hvert som den mottar data, kan de første verdiene etter oppstart gi ujevne utslag.
 
-## Munn, kjeve og tunge (Unified Expressions)
+## Parametere for munn, kjeve og tunge i Unified Expressions [#mouth-jaw-tongue-unified-expressions]
 
-OSC-modulen for munnsporing (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) kobler hvert navn fra Unified Expressions v2 til ett uttrykk for munnen. Modulen kjenner igjen disse navnene.
+OSC-modulen for munnsporing (`ABI_RC.Systems.FaceTracking.Impl.OSCMouthTrackingModule`) kjenner igjen navnene nedenfor og knytter hvert navn fra Unified Expressions v2 til ett munnuttrykk.
 
 ```text
 NoseSneerRight       NoseSneerLeft
@@ -91,11 +91,11 @@ SoftPalateClose      ThroatSwallow
 NeckFlexRight        NeckFlexLeft
 ```
 
-`SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` og `NeckFlexLeft` er nye i gjeldende spillbygg.
+Navnene `SoftPalateClose`, `ThroatSwallow`, `NeckFlexRight` og `NeckFlexLeft` kom til i gjeldende spillbuild.
 
-### Munnparametere med to retninger
+### Munnparametere med to retninger [#bipolar-mouth-parameters]
 
-Noen parametere er ett flyttall med fortegn. Modulen bruker fortegnet til å velge hvilket av to uttrykk den skriver til i Unified Expressions.
+For noen parametere mottar modulen ett flyttall med fortegn og bruker fortegnet til å velge hvilket av to uttrykk i Unified Expressions som får verdien.
 
 | Parameter | Positiv verdi styrer | Negativ verdi styrer |
 |-----------|-----------------------|-----------------------|
@@ -110,12 +110,16 @@ Noen parametere er ett flyttall med fortegn. Modulen bruker fortegnet til å vel
 | `TongueArchY` | tungen bues opp | tungen bues ned |
 | `TongueShape` | positiv tungeform | negativ tungeform |
 
-Animator-parameteren får flyttallet direkte, med fortegnet i behold. Bare ansiktssporingen fordeler verdien mellom uttrykkene.
+Animator-parameteren får flyttallet med fortegnet i behold, siden det bare er ansiktssporingen som fordeler verdien mellom uttrykkene.
 
-## Tidsavbrudd
+## Tidsavbrudd [#timeout]
 
-Begge modulene husker når de sist mottok en parameter de kjente igjen. Etter 5 s uten en slik parameter returnerer `IsDataAvailable()` `false` til nye data kommer inn. Den returnerer også `false` når OSC-serveren ikke kjører.
+Begge modulene registrerer når de sist mottok en parameter de kjente igjen. Hvis det går 5 sekunder uten en slik parameter, returnerer `IsDataAvailable()` `false` til modulen mottar nye data. Metoden returnerer også `false` når OSC-serveren ikke kjører.
 
-## Parametere i OSCQuery
+## Parametere i OSCQuery [#oscquery-surface]
 
-Når en OSC-server er bundet til en adresse, gjør `OSCAvatarModule.SetupOSCQuery` alle avatarens parametere tilgjengelige under `/avatar/parameters/...`. Hvis OSC-modulen for øyesporing er aktiv, legger den også til øyenavnene med `v2/`-prefiks (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` og så videre). Det samme gjelder munnmodulen, også når avatarens Animator ikke deklarerer navnene. En ekstern OSCQuery-klient kan da sende data for ansiktssporing gjennom standardkanalen `/avatar/parameters/` uten at du må deklarere hvert enkelt uttrykk på avataren.
+Når OSC-serveren er bundet til en adresse, gjør `OSCAvatarModule.SetupOSCQuery` alle avatarparameterne tilgjengelige under `/avatar/parameters/...`. Hvis OSC-modulen står for øyesporingen, legger metoden også til navnene på øyeparameterne med prefikset `v2/` (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` og så videre). Tilsvarende gjelder for munnsporing, og i begge tilfeller blir navnene tilgjengelige selv om de mangler i avatarens Animator. En ekstern OSCQuery-klient kan dermed sende ansiktssporingsdata gjennom standardkanalen `/avatar/parameters/` uten at du må opprette en parameter for hvert uttrykk på avataren.
+
+:::note[Kommer i public-nightly]
+Fra build 27002562 (2026-11-29) kan spillet også motta ansiktssporingsdata i én OSC-melding på `/tracking/face/v1`. Meldingens eneste argument er en binær datablokk på nøyaktig 102 byte, med én byte per uttrykk i Unified Expressions. Verdiene fra 0 til 255 tilsvarer verdier fra 0 til 1. OSC-modulen for øyesporing leser de første 26 bytene, og OSC-modulen for munnsporing leser de resterende 76. Spillet ignorerer blokker med en annen lengde. OSCQuery viser også `/avatar/name`, navnet på den aktive avataren som en skrivebeskyttet streng, og `/avatar/avatarfullfacetracking`, en skrivebeskyttet boolsk verdi. Verdien er sann når avataren har ansiktssporing, ingen synkroniserte parametere har prefikset `v2/`, og en OSC-modul for øye- eller munnsporing kjører. Appen som sender dataene, kan lese verdien for å velge mellom datablokken og kanalen `/avatar/parameters/`.
+:::

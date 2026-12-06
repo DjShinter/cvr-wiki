@@ -1,16 +1,16 @@
 ---
 title: "Gun Controller"
-description: "Configurez une arme à distance avec des chargeurs, des modes de tir, des impacts par particules ou par lancer de rayon, des sons et des paramètres d’Animator."
+description: "Configuration rapide d’une arme à distance avec chargeurs, modes de tir, détection des impacts par particules ou par lancer de rayon, sons et paramètres de l’Animator."
 tags: [cck, components, gameplay, combat]
 source: "ABI.CCK.Components.GunController (Assembly-CSharp.dll)"
 sourceHash: "71c7b93e7e79"
 ---
 
-Gun Controller transforme un système de particules en arme synchronisée sur le réseau pour [Combat System](combat-system). Il gère les munitions du chargeur et de la réserve, applique le mode de tir, joue les sons de tir et de rechargement et renseigne les paramètres d’Animator dont vous pouvez vous servir pour animer l’arme. Les dégâts sont infligés par un composant [Damage](damage) placé sur le système de particules.
+Le composant Gun Controller transforme un système de particules en arme synchronisée sur le réseau pour le composant [Combat System](combat-system). Il tient le compte des munitions dans le chargeur et en réserve, gère le mode de tir et joue les sons de tir et de rechargement. Il renseigne aussi les paramètres de l’Animator qui permettent d’animer l’arme, tandis qu’un composant [Damage](damage) placé sur le système de particules inflige les dégâts.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Autorisé pour les mondes" variant="success" />
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Gun Controller transforme un système de particules en arme synchronisée sur le
 | `hitDetection` | `HitDetection` | `Particle` | `Particle` (0) ou `Raycast` (1), voir ci-dessous. |
 | `hitMask` | `LayerMask` | calques 0 et 8 | Calques que le rayon peut toucher. |
 
-### Modes de tir
+### Modes de tir [#firing-modes]
 
 | Valeur | Comportement à l’appel de `ShootDown()` |
 | --- | --- |
@@ -35,17 +35,17 @@ Gun Controller transforme un système de particules en arme synchronisée sur le
 | `HalfAuto` (1) | Tire une fois si le délai entre deux tirs est écoulé. Rappelez `ShootDown()` pour le tir suivant. |
 | `FullAuto` (2) | Tire toutes les `1 / firingRate` secondes jusqu’à l’appel de `ShootUp()` ou jusqu’à ce que le chargeur soit vide. |
 
-### Détection des impacts
+### Détection des impacts [#hit-detection]
 
-Avec `Particle`, le jeu active les collisions du système de particules, ajoute le calque 8 aux calques de collision et active les messages de collision. Les particules infligent des dégâts quand elles entrent en collision avec un joueur ou un objet équipé d’un [Object Health](object-health).
+En mode `Particle`, le jeu active les collisions du système de particules, inclut le calque 8 parmi les calques de collision et active les messages de collision. Une particule inflige des dégâts lorsqu’elle touche un joueur ou un objet muni d’un composant [Object Health](object-health).
 
-Avec `Raycast`, chaque tir lance un rayon vers l’avant depuis le Transform du système de particules en utilisant `hitMask`. Le jeu ajoute toujours le calque 8 au masque et ignore les colliders de déclenchement. Si le rayon touche un joueur ou un objet équipé d’Object Health, les dégâts sont appliqués au point d’impact. Le système continue d’émettre des particules pour l’effet visuel, avec les messages de collision désactivés.
+En mode `Raycast`, le jeu lance à chaque tir un rayon vers l’avant depuis le Transform du système de particules, avec le masque de calques `hitMask` auquel il ajoute systématiquement le calque 8. Le rayon ignore les colliders de déclenchement et, s’il touche un joueur ou un objet muni d’un composant Object Health, les dégâts s’appliquent au point d’impact. Les particules continuent d’être émises pour le seul effet visuel, avec les messages de collision désactivés.
 
-Dans les deux cas, l’arme prend le contrôle de l’émission. Elle désactive les réglages Rate over Time, Rate over Distance et Bursts du système de particules, puis émet des particules uniquement lorsqu’elle tire.
+Dans les deux modes, l’arme pilote l’émission des particules. Elle désactive les réglages Rate over Time, Rate over Distance et Bursts du système de particules pour que celui-ci émette uniquement au moment du tir.
 
-## Méthodes
+## Méthodes [#methods]
 
-Appelez ces méthodes depuis un [CVR Interactable](cvr-interactable), les événements de commande d’un objet saisissable ou tout UnityEvent.
+Appelez ces méthodes depuis un composant [CVR Interactable](cvr-interactable), depuis les événements de commande d’un objet saisissable ou depuis n’importe quel UnityEvent.
 
 | Méthode | Description |
 | --- | --- |
@@ -56,11 +56,11 @@ Appelez ces méthodes depuis un [CVR Interactable](cvr-interactable), les évén
 | `GrantMagazineAmmo(int)` | Ajoute des cartouches au chargeur dans la limite de `magazineSize`. |
 | `GrantReserveAmmo(int)` | Ajoute des cartouches à la réserve dans la limite de `ammoCapacity`. |
 
-Si vous tentez de tirer avec un chargeur vide alors qu’aucun rechargement n’est en cours, le jeu joue un son de tir à vide et active `dryFire`. Les tirs, les tirs à vide et les rechargements sont diffusés sur le réseau pour que les autres joueurs puissent aussi les voir et les entendre.
+Si le chargeur est vide et qu’aucun rechargement n’est en cours, une tentative de tir déclenche l’un des sons de tir à vide et active `dryFire`. Le jeu diffuse les tirs, les tirs à vide et les rechargements sur le réseau pour que les autres joueurs les voient et les entendent aussi.
 
-## Paramètres d’Animator
+## Paramètres de l’Animator [#animator-parameters]
 
-Si le GameObject de Gun Controller possède un `Animator` avec un contrôleur, le jeu y renseigne les paramètres suivants. Respectez la casse de leurs noms.
+Lorsque le GameObject qui porte le composant Gun Controller possède aussi un `Animator` associé à un contrôleur d’animation, le jeu renseigne les paramètres ci-dessous. Leurs noms sont sensibles à la casse.
 
 | Paramètre | Type | Valeur |
 | --- | --- | --- |
@@ -72,8 +72,8 @@ Si le GameObject de Gun Controller possède un `Animator` avec un contrôleur, l
 | `fire` | `bool` | Passe à `true` à chaque tir. |
 | `dryFire` | `bool` | Passe à `true` lors d’un tir à vide. |
 
-Le jeu fait passer `fire` et `dryFire` à `true` sans les remettre à `false`. Utilisez des paramètres de type Trigger ou réinitialisez-les vous-même dans l’Animator. Sinon, ils restent à `true` après le premier tir correspondant.
+Le jeu fait passer `fire` et `dryFire` à `true` sans jamais les ramener à `false`. Pour éviter qu’ils restent à `true` après le premier tir correspondant, choisissez le type Trigger pour ces paramètres ou réinitialisez-les dans l’Animator.
 
-## Voir aussi
+## Composants associés [#related]
 
-[CVR Damage Raycaster](cvr-damage-raycaster) est plus simple si vous voulez un rayon de dégâts par particule sans gestion des munitions ni du tir. Le composant est `ABI.CCK.Components.GunController` dans `Assembly-CSharp.dll`.
+Le composant [CVR Damage Raycaster](cvr-damage-raycaster) constitue une solution plus simple lorsqu’un seul rayon de dégâts par particule suffit, sans gestion des munitions ni du tir. Le type `ABI.CCK.Components.GunController` se trouve dans `Assembly-CSharp.dll`.

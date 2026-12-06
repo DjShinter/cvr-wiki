@@ -1,16 +1,16 @@
 ---
 title: "Game Instance Controller"
-description: "Mahdollistaa joukkuepelit, joissa on aloitusajastin, kierrokset, päättymisehdot ja joukkuetapahtumat."
+description: "Ohjaa joukkuepohjaisia pelitiloja, joissa on aloitusajastin, kierroksia, päättymisehtoja ja joukkuetapahtumia."
 tags: [cck, components, gameplay, world]
 source: "ABI.CCK.Components.GameInstanceController (Assembly-CSharp.dll)"
 sourceHash: "68f4211e4bd2"
 ---
 
-Game Instance Controller ohjaa joukkuepeliä, jonka tilaa palvelin seuraa. Lisää komponentti maailman objektiin ja määritä joukkueet. Komponentti huolehtii valmiusvaiheesta, kierroksista ja päättymisehdosta sekä laukaisee UnityEvent-tapahtumat, kun peli tai kierros alkaa tai päättyy. Voit näyttää pelin tilan pelaajille [Score Board Controller](score-board-controller) -komponentilla. Eliminointitiloissa voit käyttää lisäksi [Combat System](combat-system) -järjestelmää.
+Game Instance Controller ohjaa joukkuepeliä, jonka tilasta palvelin pitää kirjaa. Lisää komponentti maailmassa olevaan objektiin ja määritä joukkueet. Komponentti hoitaa valmiusvaiheen, kierrokset ja päättymisehdon tarkistamisen sekä laukaisee UnityEvent-tapahtumat pelin ja kierrosten alkaessa ja päättyessä. Pelin tilan voi näyttää pelaajille [Score Board Controller](score-board-controller) -komponentilla, ja eliminointitiloissa ohjain toimii yhdessä [Combat System](combat-system) -järjestelmän kanssa.
 
-<Badge text="Whitelisted: Worlds" variant="success" />
+<Badge text="Sallittu maailmoissa" variant="success" />
 
-## Koko pelin kentät
+## Koko pelin kentät [#global-fields]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ Game Instance Controller ohjaa joukkuepeliä, jonka tilaa palvelin seuraa. Lisä
 | `endScore` | `int` | `0` | Pistemäärä, johon kierros päättyy. |
 | `endTime` | `int` | `0` | Kierroksen aikaraja sekunteina. |
 
-### Päättymisehdot
+### Päättymisehdot [#end-conditions]
 
 | Arvo | Merkitys |
 | --- | --- |
@@ -37,7 +37,7 @@ Game Instance Controller ohjaa joukkuepeliä, jonka tilaa palvelin seuraa. Lisä
 | `Elimination` (3) | Vain Combat Systemissä. Kierros päättyy, kun jäljellä on yksi joukkue. |
 | `TimeOrElimination` (4) | Vain Combat Systemissä. Kierros päättyy, kun aika loppuu tai jäljellä on yksi joukkue, sen mukaan, kumpi tapahtuu ensin. |
 
-## Joukkueen kentät
+## Joukkueen kentät [#team-fields]
 
 | Nimi | Tyyppi | Kuvaus |
 | --- | --- | --- |
@@ -50,10 +50,10 @@ Game Instance Controller ohjaa joukkuepeliä, jonka tilaa palvelin seuraa. Lisä
 | `teamWinRoundEvent`, `teamWinGameEvent` | `UnityEvent` | Laukeaa voittajajoukkueella, kun kierros tai peli päättyy. |
 
 :::note
-CCK:n `Team`-luokka serialisoi myös kentät `teamMemberReadyEvent` ja `teamMemberUnReadyEvent`. Pelin `Team`-luokassa näitä kenttiä ei ole, joten tapahtumat eivät laukea.
+CCK:n `Team`-luokka serialisoi myös kentät `teamMemberReadyEvent` ja `teamMemberUnReadyEvent`, mutta niitä vastaavat tapahtumat eivät laukea koskaan, sillä pelin `Team`-luokasta kentät puuttuvat.
 :::
 
-## Koko pelin tapahtumat
+## Koko pelin tapahtumat [#global-events]
 
 | Nimi | Milloin |
 | --- | --- |
@@ -62,11 +62,11 @@ CCK:n `Team`-luokka serialisoi myös kentät `teamMemberReadyEvent` ja `teamMemb
 | `roundEnded` | Kierros päättyy, minkä jälkeen voittajajoukkueen `teamWinRoundEvent` laukeaa. |
 | `gameEnded` | Peli päättyy, minkä jälkeen voittajajoukkueen `teamWinGameEvent` laukeaa. |
 
-Nämä serialisoidut tapahtumat kulkevat saman sisältösuodattimen läpi kuin muutkin pelin UnityEvent-tapahtumat.
+Peli käsittelee nämä serialisoidut tapahtumat samalla sisältösuodattimella kuin muutkin UnityEvent-tapahtumat.
 
-## Metodit
+## Metodit [#methods]
 
-Metodit ovat julkisia, joten voit kytkeä ne [CVR Interactable](cvr-interactable) -komponentin mukautettuun tapahtumaan tai UnityEventiin. Voit esimerkiksi tehdä kullekin joukkueelle oman liittymispainikkeen.
+Metodit ovat julkisia, joten ne voi kytkeä [CVR Interactable](cvr-interactable) -komponentin mukautettuun tapahtumaan tai UnityEvent-tapahtumaan esimerkiksi silloin, kun kullekin joukkueelle tarvitaan oma liittymispainike.
 
 | Metodi | Kuvaus |
 | --- | --- |
@@ -78,11 +78,11 @@ Metodit ovat julkisia, joten voit kytkeä ne [CVR Interactable](cvr-interactable
 | `OwnScore(int)` | Lisää annetun arvon paikallisen pelaajan joukkueen pisteisiin. |
 | `EnemyScore(int)` | Lisää annetun arvon kaikkien muiden joukkueiden pisteisiin. |
 
-Pistemuutokset lähetetään pelipalvelimelle pisteiden muutosarvoina. Ne toimivat vain, kun olet yhteydessä instanssiin, joten testaa pisteytystä liittymällä instanssiin.
+Peli lähettää pelipalvelimelle arvon, jolla pistemäärää muutetaan. Pistemuutokset toimivat vain, kun peliasiakas on yhteydessä instanssiin, joten testaa pisteytystä instanssissa editorin sijaan.
 
-## Käyttö Animatorin kanssa
+## Animator-parametrit [#animator-integration]
 
-Jos samassa GameObjectissa on `Animator`, jolle on asetettu Animator-ohjain, peli kirjoittaa siihen seuraavat parametrit. Voit käyttää niitä pistemäärän tai jäljellä olevan ajan näyttämiseen animaatioilla ilman skriptausta.
+Jos samassa GameObjectissa on `Animator`-komponentti, jolle on määritetty Animator-ohjain, peli kirjoittaa seuraavien parametrien arvot komponenttiin. Arvoilla voi ohjata tulosnäyttöä tai lähtölaskentaa animaatioiden kautta ilman skriptausta.
 
 | Parametri | Arvo |
 | --- | --- |
@@ -90,6 +90,6 @@ Jos samassa GameObjectissa on `Animator`, jolle on asetettu Animator-ohjain, pel
 | `status` | Pelin nykyinen tila. Arvolla `0` odotetaan pelaajia, arvolla `5` odotetaan valmiutta, arvolla `7` kierros alkaa ja arvolla `10` peli on käynnissä. |
 | `timer` | Kierrosajastimen aika sekunteina. |
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-[Control Point](control-point) sisältää tähän ohjaimeen kuuluvan valtauspisteen asetukset. Luokat ovat `ABI.CCK.Components.GameInstanceController` ja `ABI.CCK.Components.Team` tiedostossa `Assembly-CSharp.dll`.
+Tähän ohjaimeen kuuluvan valtauspisteen asetukset tallennetaan [Control Point](control-point) -komponenttiin. Luokat `ABI.CCK.Components.GameInstanceController` ja `ABI.CCK.Components.Team` ovat kokoonpanossa `Assembly-CSharp.dll`.

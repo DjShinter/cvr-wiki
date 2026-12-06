@@ -1,32 +1,32 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Strefa wyzwalacza przeznaczona do zmiany stanu przełącznika awatara po wejściu wskaźnika CVR Pointer."
+description: "Strefa wyzwalacza, która ma zmieniać stan przełącznika avatara po wejściu do niej wskaźnika CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-CVR Toggle State Trigger wyznacza na twoim awatarze prostopadłościenną strefę wyzwalacza z przypisanym identyfikatorem stanu przełącznika. Według opisu w CCK wejście wskaźnika [CVR Pointer](cvr-pointer) do strefy ma zmieniać stan przełącznika awatara. W obecnej wersji gry nic się wtedy nie dzieje.
+CVR Toggle State Trigger wyznacza na lokalnym avatarze prostopadłościenną strefę wyzwalacza, której przypisuje się identyfikator stanu przełącznika. Według opisu w CCK wejście wskaźnika [CVR Pointer](cvr-pointer) do tej strefy ma aktywować wskazany stan przełącznika avatara, choć obecna wersja gry nie reaguje na takie zdarzenie.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Dozwolone na lokalnym avatarze" variant="success" />
 
-## Pola
+## Pola [#fields]
 
 | Nazwa | Typ | Wartość domyślna | Opis |
 |---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Wymiary strefy wyzwalacza. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Przesunięcie strefy względem GameObject. |
-| `toggleStateID` | `int` | `0` | Stan przełącznika, który ma zostać włączony. `0` oznacza stan domyślny, `1` pierwszy stan przełącznika i tak dalej. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Wymiary prostopadłościennej strefy. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Przesunięcie strefy względem obiektu GameObject. |
+| `toggleStateID` | `int` | `0` | Identyfikator stanu przełącznika, który ma się uaktywnić. Wartość `0` wskazuje stan domyślny, `1` oznacza pierwszy stan przełącznika, a dalsze wartości oznaczają kolejne stany. |
 
-W edytorze strefa jest widoczna jako wypełniony zielony sześcian.
+Edytor pokazuje strefę jako wypełniony zielony sześcian.
 
-## Status
+## Dostępność i działanie [#status]
 
-Nadal możesz dodać komponent z menu Add Component. Nie ma oznaczenia `Deprecated`, a gra zachowuje go na twoim awatarze. Klasa po stronie gry zawiera tylko trzy pola. Dostęp do `toggleStateID` zapewniają powiązania Lua, poza którymi żaden kod gry nie odczytuje tych pól. Do interakcji z awatarem w obecnej wersji gry użyj [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Komponent nadal można dodać z menu Add Component. Nie ma oznaczenia `Deprecated`, a gra zachowuje go na lokalnym avatarze. Klasa w grze zawiera jednak tylko trzy pola, z których wyłącznie `toggleStateID` jest dostępne przez powiązania Lua. Poza tymi powiązaniami kod gry nie odczytuje żadnego z tych pól. Do obsługi interakcji z avatarem w obecnej wersji gry użyj komponentu [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Powiązane komponenty
+## Powiązane komponenty [#related]
 
-Zobacz [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) i [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Zobacz też [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) i [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Źródło
+## Źródło [#source]
 
-Komponent to `ABI.CCK.Components.CVRToggleStateTrigger` w `Assembly-CSharp.dll`.
+Klasa komponentu to `ABI.CCK.Components.CVRToggleStateTrigger` w bibliotece `Assembly-CSharp.dll`.

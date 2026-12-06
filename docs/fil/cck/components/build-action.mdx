@@ -1,59 +1,59 @@
 ---
 title: "CCK Build Action"
-description: "Component na para lang sa editor at nag-e-enable, nagdi-disable, nag-e-edit, nagde-destroy o nag-i-instantiate ng mga object habang bina-build ng CCK ang content mo, na may hiwalay na setup para sa bawat target platform."
+description: "Component na ginagamit lamang sa editor upang mag-enable, mag-disable, magbago, magtanggal o gumawa ng instance ng mga object habang nagbi-build ang CCK, na may sariling setup para sa bawat target na platform."
 tags: [cck, components, editor, build]
 source: "CCK.CE.Runtime.BuildActions.CCKBuildAction (Assembly-CSharp.dll)"
 sourceHash: "11a950828c6d"
 ---
 
-Nagpapatakbo ang `CCKBuildAction` ng sunod-sunod na pagbabago sa scene o prefab mo habang bina-build ito ng CCK. Gamitin ito kung gusto mong maglabas ng magkaibang setup para sa Windows at Android mula sa iisang project. Tinatanggal ang component bago mag-upload.
+Inilalapat ng `CCKBuildAction` ang mga pagbabagong nasa listahan habang bina-build ng CCK ang scene o prefab, kaya puwedeng maglabas ng magkaibang setup para sa Windows at Android mula sa iisang project. Inaalis ang component bago i-upload ang content.
 
-<Badge text="Editor only" variant="note" />
+<Badge text="Sa editor lamang" variant="note" />
 
-Idagdag ito mula sa **Add Component > ChilloutVR Editor > CCK Build Action**. Sa kopya para sa build ginagawa ang lahat ng pagbabago, kaya walang mababago sa scene na ine-edit mo.
+Idagdag ang component sa **Add Component > ChilloutVR Editor > CCK Build Action**. Sa kopyang ginagamit sa build inilalapat ang lahat ng pagbabago, kaya nananatili sa dating ayos ang scene na bukas sa editor.
 
-## Mga field
+## Mga field [#fields]
 
 | Pangalan | Uri | Default | Paglalarawan |
 |----------------|------------------|---------------------|--------------------------------------------------------------|
-| `platformType` | `PlatformType` | `Windows, Android` | Mga flag para sa mga build target na magpapatakbo ng mga action. |
-| `buildActions` | `BuildAction[]` | walang laman | Mga action na tatakbo ayon sa pagkakasunod sa listahan. |
+| `platformType` | `PlatformType` | `Windows, Android` | Mga flag na tumutukoy kung sa aling mga build target tatakbo ang mga action. |
+| `buildActions` | `BuildAction[]` | walang laman | Listahan ng mga action ayon sa pagkakasunod ng pagpapatakbo. |
 
-### PlatformType (mga flag)
+### PlatformType (mga flag) [#platformtype-flags]
 
 | Value | Build target |
 |-----------|-------------------------|
 | `Windows` | `StandaloneWindows64` |
 | `Android` | `Android` |
 
-## BuildAction
+## BuildAction [#buildaction]
 
-May `actionType` at `targetObject` ang bawat entry. Sa ilang uri lang ng action kailangan ang iba pang field. Ipinapakita lang ng Inspector ang mga field para sa uring pinili mo.
+Bukod sa `actionType` at `targetObject` na nasa bawat entry, may mga field na kailangan lamang sa ilang uri ng action. Ang mga field na nauukol sa napiling uri ang ipinapakita ng Inspector.
 
 | Uri ng action | Target | Ginagamit | Epekto |
 |---------------------------------|----------------------------------|-----------------------------------------------|------------------------------------------------------------------------|
-| `SetGameObjectOrBehaviourState` | `GameObject` o `Behaviour` | `boolValue` (Enabled) | Tinatawag ang `SetActive` sa GameObject o sine-set ang `enabled` sa Behaviour. |
-| `SetPropertyValue` | anumang object | `propertyName` at isang field para sa value | Sine-set ayon sa pangalan ang isang public property na puwedeng sulatan o isang public field. |
-| `DestroyObject` | `GameObject` o `Component` sa scene | wala | Dini-destroy ang target. Hindi tinatanggap ang mga asset sa labas ng scene. |
-| `InstantiateObject` | `GameObject` ng prefab | wala | Gumagawa ng instance ng prefab, tapos pinapatakbo ang mga build action sa root ng bagong kopya. |
-| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Sine-set ang layer. Kapag naka-on ang Include Children, sine-set din ang layer ng mga direktang child. |
+| `SetGameObjectOrBehaviourState` | `GameObject` o `Behaviour` | `boolValue` (Enabled) | Tinatawag ang `SetActive` sa GameObject o itinatakda ang `enabled` sa Behaviour. |
+| `SetPropertyValue` | anumang object | `propertyName` at isang field para sa value | Hinahanap ayon sa pangalan ang public property na puwedeng sulatan o ang public field, saka itinatakda ang value nito. |
+| `DestroyObject` | `GameObject` o `Component` sa scene | wala | Tinatanggal ang target sa scene at tinatanggihan ang mga asset na nasa labas nito. |
+| `InstantiateObject` | `GameObject` ng prefab | wala | Gumagawa ng instance ng prefab at pinapatakbo ang mga build action sa root ng bagong instance. |
+| `SetGameObjectLayer` | `GameObject` | `layerValue` (Layer), `boolValue` (Include Children) | Itinatakda ang layer ng target. Kung naka-enable ang Include Children, itinatakda rin ang layer ng mga direktang child nito. |
 
-Kinukuha ng `SetPropertyValue` ang value sa field na tugma sa uri ng property, gaya ng `intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` o `colorValue`. Sinasabi ng Inspector kung hindi suportado ang uri ng property.
+Para sa `SetPropertyValue`, kinukuha ang value sa field na katugma ng type ng property (`intValue`, `floatValue`, `stringValue`, `boolPropertyValue`, `vector3Value` o `colorValue`). Iyan lamang ang mga suportadong type, at ipinapaalam ng Inspector kapag hindi suportado ang type ng property.
 
-## Paano ito gumagana
+## Pagpapatakbo sa build [#behaviour]
 
-Sa pre-processing ng mga avatar, spawnable at world, pinapatakbo ng build ang bawat `CCKBuildAction` sa content. Tatakbo lang ang mga action kapag tugma sa `platformType` ang aktibong build target. Kapag inalis mo ang check sa component sa Inspector, lalaktawan ito ng build at magga-gray out ang mga field habang naka-disable ito.
+Sa preprocessing ng mga avatar, spawnable at world, pinapatakbo ng build pipeline ang bawat `CCKBuildAction` sa content, basta tugma ang aktibong build target sa `platformType`. Kapag inalis ang check sa component sa Inspector, nilalaktawan ito sa build at nananatiling kulay abo ang mga field habang naka-disable ang component.
 
-Puwedeng magkapatong ang mga tawag sa `InstantiateObject`, pero titigil ang mga ito na may error pagdating sa depth na 10. Sa root lang ng bagong instance tatakbo ang mga action.
+Puwedeng magpatakbo ang `InstantiateObject` ng isa pang action na ganito, ngunit titigil ang magkakasunod na tawag at maglalabas ng error kapag umabot sa depth na 10. Sa root lamang ng bagong instance tatakbo ang mga action. Hindi kasama ang mga child nito.
 
-Nila-log ang anumang exception at nilalaktawan ang natitirang action sa listahan ng component na iyon.
+Kapag nagkaroon ng exception, isinusulat ito sa log at itinitigil ang natitirang mga action sa listahan ng component na iyon.
 
-Ginagamit ng component ang marker interface na `ICCKEditorOnly` ng CCK, kaya inaalis ito ng build bago mag-upload.
+Inaalis ng build pipeline ang component bago i-upload ang content dahil ipinapatupad nito ang `ICCKEditorOnly`, ang marker interface ng CCK para sa mga component na ginagamit lamang sa editor.
 
-## Kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Description](cvr-description).
+Tingnan din ang [CVR Description](cvr-description).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
 `CCK.CE.Runtime.BuildActions.CCKBuildAction` sa `Assembly-CSharp.dll` at `CVR.CCKEditor.ContentBuilder.Processors.CCKBuildActionProcessor` sa `Assembly-CSharp-Editor.dll`.

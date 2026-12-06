@@ -1,11 +1,11 @@
 ---
 title: "Lua-skriptiesimerkkejä"
-description: "Kokonaisia Lua-skriptiesimerkkejä ChilloutVR:ään."
+description: "Kokonaisia esimerkkiskriptejä ChilloutVR:n Lua-skriptaukseen."
 tags: [lua, example]
 sourceHash: "b6f1a29fc7b7"
 ---
 
-Jokainen esimerkki on kokonainen skripti, jonka voit lisätä `CVRLuaClientBehaviour`-komponenttiin. Kukin skripti on tehty tietylle sisältötyypille (esineelle, avatarille tai maailmalle), joten tarkista esimerkkisivun ohjeet, ennen kuin käytät skriptiä muualla.
+Kukin esimerkki sisältää kokonaisen skriptin, jonka voi liittää `CVRLuaClientBehaviour`-komponenttiin. Jokainen skripti on kirjoitettu tietylle sisältötyypille (propille, avatarille tai maailmalle), joten lue esimerkkisivun ohjeet ennen kuin käytät skriptiä muussa yhteydessä.
 
 | Esimerkki | Mitä skripti tekee |
 |---------|--------------|

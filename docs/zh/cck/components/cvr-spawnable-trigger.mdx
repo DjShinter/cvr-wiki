@@ -1,61 +1,61 @@
 ---
 title: "CVR Spawnable Trigger"
-description: "面向道具的触发器，作用类似 Advanced Avatar Trigger，在指针进入、停留或离开时修改道具的同步值。"
+description: "作用类似 CVR Advanced Avatar Settings Trigger，可在指针进入、停留或离开触发区域时更新道具的同步值。"
 source: "ABI.CCK.Components.CVRSpawnableTrigger (Assembly-CSharp.dll)"
 sourceHash: "5f4c63654b60"
 ---
 
-CVR Spawnable Trigger 定义一个触发区域，用来修改 [CVR Spawnable](cvr-spawnable) 的同步值。[CVR Pointer](cvr-pointer) 进入、停留或离开该区域时就能触发更新。如果你做过角色触发器，可以把它看成道具版的 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)，两者的用法基本相同。
+CVR Spawnable Trigger 通过触发区域控制 [CVR Spawnable](cvr-spawnable) 的同步值，当 [CVR Pointer](cvr-pointer) 进入区域、在区域内停留或离开时，即可触发更新。它相当于道具版的 [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger)，两者的工作方式大体相同。
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="已列入白名单（道具、世界）" variant="success" />
 
-触发器所在的 GameObject 或其父对象必须有 CVR Spawnable。触发器按该组件的 `syncValues` 列表索引选取同步值。
+触发器所在的 GameObject 或其父对象上必须有 CVR Spawnable，触发器会按索引从该组件的 `syncValues` 列表中选取要修改的同步值。
 
-## 字段
-
-| 名称 | 类型 | 默认值 | 说明 |
-|---|---|---|---|
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 没有碰撞体时，盒形触发区域的尺寸。 |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | 盒形触发区域的偏移。 |
-| `settingIndex` | `int` | `-1` | 简单模式下，指针进入时要设置的同步值索引。 |
-| `settingValue` | `float` | `0` | 简单模式下要写入的数值。 |
-| `useAdvancedTrigger` | `bool` | `false` | 启用下文的任务列表和指针类型筛选。 |
-| `allowedTypes` | `string[]` | 空 | 高级模式下可激活触发器的指针类型。只读取前 16 项，留空时接受任意指针。 |
-| `allowParticleInteraction` | `bool` | `false` | 允许带指针的粒子激活触发器。 |
-| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 高级模式下，指针进入时执行的任务。 |
-| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 高级模式下，指针离开时执行的任务。 |
-| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 高级模式下，指针停留时每帧执行的任务。 |
-| `sampleDirection` | `SampleDirection` | `XPositive` | `SetFromPosition` 停留任务的采样轴向，可选 `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative`。 |
-
-### 进入和离开任务
+## 字段 [#fields]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | 要更改的同步值索引。 |
-| `settingValue` | `float` | `0` | 更新方式所用的数值。 |
-| `delay` | `float` | `0` | 执行任务前等待的秒数。 |
-| `holdTime` | `float` | `0` | 执行任务前指针必须停留的秒数。 |
-| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）直接设置数值。`Add`（2）和 `Subtract`（3）加上或减去 `settingValue`。`Toggle`（4）在 `0` 和 `settingValue` 间切换。`SetFromPointer`（5）复制指针的 `value`。 |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | 设置无碰撞体时使用的盒形触发区域尺寸。 |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | 设置盒形触发区域的位置偏移。 |
+| `settingIndex` | `int` | `-1` | 简单模式下，指定指针进入时要修改的同步值索引。 |
+| `settingValue` | `float` | `0` | 简单模式下，指定要写入的数值。 |
+| `useAdvancedTrigger` | `bool` | `false` | 启用后可使用下述任务列表，并按类型筛选指针。 |
+| `allowedTypes` | `string[]` | 空 | 高级模式下，列出能够激活触发器的指针类型。触发器只采用前 16 项，列表为空时接受所有类型。 |
+| `allowParticleInteraction` | `bool` | `false` | 启用后，充当指针的粒子也能激活触发器。 |
+| `enterTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 指定高级模式下由指针进入触发的任务。 |
+| `exitTasks` | `List<CVRSpawnableTriggerTask>` | 空 | 指定高级模式下由指针离开触发的任务。 |
+| `stayTasks` | `List<CVRSpawnableTriggerTaskStay>` | 空 | 指定高级模式下指针在区域内停留期间逐帧执行的任务。 |
+| `sampleDirection` | `SampleDirection` | `XPositive` | 指定 `SetFromPosition` 停留任务沿哪个轴、朝哪个方向采样。可选 `XPositive`、`XNegative`、`YPositive`、`YNegative`、`ZPositive`、`ZNegative`。 |
 
-### 停留任务
+### 进入和离开任务 [#enter-and-exit-tasks]
 
 | 名称 | 类型 | 默认值 | 说明 |
 |---|---|---|---|
-| `settingIndex` | `int` | `-1` | 要更改的同步值索引。 |
-| `minValue` | `float` | `0` | `SetFromPosition` 使用的下限，或 `Add` 和 `Subtract` 每秒改变的量。 |
-| `maxValue` | `float` | `1` | `SetFromPosition` 使用的上限。 |
-| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）按指针沿 `sampleDirection` 的位置在上下限之间做线性插值。`Add`（2）和 `Subtract`（3）每秒加上或减去 `minValue`。`SetFromDistance`（4）按指针的接近程度取值。`SetFromPointer`（5）复制指针的 `value`。 |
+| `settingIndex` | `int` | `-1` | 指定要由任务更新的同步值索引。 |
+| `settingValue` | `float` | `0` | 指定更新同步值时采用的数值。 |
+| `delay` | `float` | `0` | 任务执行前的等待时间，单位为秒。 |
+| `holdTime` | `float` | `0` | 指针必须在区域内停留指定秒数，任务才会执行。 |
+| `updateMethod` | `UpdateMethod` | `Override` | `Override`（1）直接写入数值，`Add`（2）和 `Subtract`（3）分别将当前值加上或减去 `settingValue`。`Toggle`（4）让数值在 `0` 与 `settingValue` 之间切换，`SetFromPointer`（5）则写入指针的 `value`。 |
 
-## 运行方式
+### 停留任务 [#stay-tasks]
 
-游戏在 `Start` 时禁用组件，换成接触接收器（`TriggerToContact.Create`）。如果 GameObject 上有碰撞体，接收器就沿用它的形状。除非还有其他组件可能要用这个碰撞体，否则游戏会将其禁用。没有碰撞体时，使用由 `areaOffset` 和 `areaSize` 定义的盒形区域。游戏端的类与 `CVRTrigger` 共用字段。
+| 名称 | 类型 | 默认值 | 说明 |
+|---|---|---|---|
+| `settingIndex` | `int` | `-1` | 指定要由任务更新的同步值索引。 |
+| `minValue` | `float` | `0` | 指定 `SetFromPosition` 的插值下限，或指定 `Add` 和 `Subtract` 每秒增减的量。 |
+| `maxValue` | `float` | `1` | 指定 `SetFromPosition` 的插值上限。 |
+| `updateMethod` | `UpdateMethod` | `SetFromPosition` | `SetFromPosition`（1）根据指针在 `sampleDirection` 方向上的位置，在上下限之间进行线性插值。`Add`（2）和 `Subtract`（3）分别以 `minValue` 为每秒增减量。`SetFromDistance`（4）根据指针的远近取值，`SetFromPointer`（5）则写入指针的 `value`。 |
 
-简单模式下（关闭 `useAdvancedTrigger`），指针进入区域时只会把索引为 `settingIndex` 的同步值覆盖为 `settingValue`。高级模式按上表执行进入、离开和停留任务，并通过 `allowedTypes` 筛选指针。
+## 运行方式 [#behaviour]
 
-只有你的客户端可能是道具的权威端时，同步值才会改变。符合条件的情况包括你正握持或同步该指针所属的道具，指针在你自己的角色上，或世界里的指针碰到了你正在同步的道具。如果测试时触发器没有反应，先检查这些条件。
+游戏在 `Start` 时禁用此组件，并通过 `TriggerToContact.Create` 创建接触接收器接替原组件。GameObject 上有碰撞体时，接收器沿用其形状，游戏随后禁用原碰撞体，除非其他组件仍可能用到它。没有碰撞体时，接收器采用 `areaOffset` 和 `areaSize` 定义的盒形区域。游戏端的类与 `CVRTrigger` 使用相同的字段。
 
-在编辑器中选中触发器，会看到青色的盒形辅助标记和指示采样方向的箭头。如果停留任务只有 `SetFromDistance`，辅助标记会改画成球形。
+关闭 `useAdvancedTrigger` 时采用简单模式，唯一的动作是在指针进入时将 `settingIndex` 对应的同步值改为 `settingValue`。在高级模式下，触发器会按上表执行进入、离开和停留任务，并根据 `allowedTypes` 判定哪些指针可触发这些任务。
 
-## 相关组件
+只有本地客户端可能是该道具的权威端时，触发器才会修改同步值。本地玩家握持指针所属的道具、本地客户端同步该道具、指针位于本地玩家的 avatar 上，或世界中的指针碰到本地客户端正在同步的道具，均符合这一判定。测试时如果触发器没有响应，先核对这些条件。
 
-相关类型包括 `ABI.CCK.Components.CVRSpawnableTrigger`、`ABI.CCK.Components.CVRTrigger` 和 `NAK.Contacts.TriggerToContact`，均位于 `Assembly-CSharp.dll`。另见 [CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。
+在编辑器中选中触发器时，编辑器会用青色盒形辅助标记标出触发区域，并用箭头指示采样方向。如果所有停留任务都采用 `SetFromDistance`，辅助标记会改为球形。
+
+## 相关组件 [#related]
+
+触发器及接触转换相关的类型 `ABI.CCK.Components.CVRSpawnableTrigger`、`ABI.CCK.Components.CVRTrigger` 和 `NAK.Contacts.TriggerToContact` 均位于 `Assembly-CSharp.dll`。相关组件可参阅 [CVR Spawnable](cvr-spawnable)、[CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger) 和 [CVR Pointer](cvr-pointer)。

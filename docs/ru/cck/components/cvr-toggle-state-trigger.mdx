@@ -1,15 +1,15 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Зона срабатывания триггера, которая должна менять состояние переключателя аватара при входе CVR Pointer."
+description: "Триггер, предназначенный для смены состояния переключателя аватара при попадании CVR Pointer в зону срабатывания."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-CVR Toggle State Trigger задаёт прямоугольную зону на вашем аватаре и связывает её с идентификатором состояния переключателя. По описанию CCK триггер меняет состояние переключателя аватара при входе [CVR Pointer](cvr-pointer) в зону, но в текущей сборке игры это переключение не работает.
+Компонент CVR Toggle State Trigger задаёт на аватаре зону срабатывания в форме параллелепипеда и связывает её с идентификатором состояния переключателя. Согласно описанию в CCK, триггер должен активировать это состояние, когда в зону попадает [CVR Pointer](cvr-pointer). В текущей сборке игра этот триггер не обрабатывает.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Разрешено для локального аватара" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |------|-----|--------------|----------|
@@ -17,16 +17,16 @@ CVR Toggle State Trigger задаёт прямоугольную зону на �
 | `areaOffset` | `Vector3` | `(0, 0, 0)` | Смещение зоны относительно GameObject. |
 | `toggleStateID` | `int` | `0` | Какое состояние переключателя активировать. `0` соответствует состоянию по умолчанию, затем идут первое состояние (`1`) и последующие. |
 
-В редакторе зона отображается сплошным зелёным кубом.
+В редакторе зона обозначена сплошным зелёным кубом.
 
-## Статус
+## Статус [#status]
 
-Компонент по-прежнему можно добавить через меню Add Component. У него нет пометки `Deprecated`, и игра оставляет его на вашем собственном аватаре. В игровом классе есть только эти три поля, и к ним обращаются лишь привязки Lua, которые предоставляют доступ к `toggleStateID`. Чтобы настроить взаимодействия с аватаром в текущей сборке, используйте [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Компонент по-прежнему доступен в меню Add Component, у него нет пометки `Deprecated`, а игра сохраняет его на локальном аватаре. Игровой класс содержит только три поля из таблицы, которые сама игра не читает. Из привязок Lua доступно поле `toggleStateID`. Для взаимодействий с аватаром в текущей сборке используйте [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## См. также
+## См. также [#related]
 
-См. [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) и [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Связанные компоненты описаны на страницах [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) и [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Исходный код
+## Исходный код [#source]
 
-Компонент реализован в `ABI.CCK.Components.CVRToggleStateTrigger` из `Assembly-CSharp.dll`.
+Компонент представлен классом `ABI.CCK.Components.CVRToggleStateTrigger` в сборке `Assembly-CSharp.dll`.

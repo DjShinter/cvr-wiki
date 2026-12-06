@@ -1,13 +1,13 @@
 ---
 title: "Lancer de rayon depuis le point de vue du joueur"
-description: "Ce script d’avatar lance un rayon depuis le point de vue du joueur pour détecter l’eau et les joueurs distants."
+description: "Un script d’avatar qui lance un rayon depuis le point de vue du joueur qui le porte pour détecter l’eau et les joueurs distants sur leurs calques respectifs."
 tags: [lua, example]
 sourceHash: "48558526f230"
 ---
 
-Ce script d’avatar lance un rayon depuis le point de vue de la personne qui porte l’avatar, puis affiche ce que le rayon touche. Il s’exécute uniquement sur le client de cette personne, sur son avatar. Dans tous les autres cas, il se détruit.
+Ce script lance un rayon depuis le point de vue du joueur qui porte l’avatar et indique ce que le rayon touche. Il se détruit s’il est chargé en dehors d’un avatar ou sur le client d’un joueur qui ne porte pas cet avatar.
 
-Le rayon détecte uniquement les colliders des joueurs distants et le calque de l’eau. Le script le lance tant que le paramètre de base `Toggle` vaut `1`. Vous pouvez régler ce paramètre dans le Big Menu.
+Le rayon ne peut toucher que les colliders des joueurs distants et les colliders du calque de l’eau. Il n’est lancé que tant que le paramètre de base `Toggle`, réglable dans le Big Menu, vaut `1`.
 
 ```lua
 
@@ -94,7 +94,7 @@ end
 
 ```
 
-## Sortie attendue
+## Messages attendus [#expected-output]
 
 ```text
 print: Starting the Viewpoint Raycaster example!

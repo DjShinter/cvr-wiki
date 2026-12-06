@@ -1,25 +1,25 @@
 ---
 title: "CVR Advanced Avatar Settings Trigger"
-description: "Volume de déclenchement sur l’avatar local qui modifie les paramètres avancés de l’avatar lorsqu’un CVR Pointer y entre, y reste ou en sort."
+description: "Composant qui définit un volume de déclenchement sur l’avatar local et modifie ses paramètres avancés lorsqu’un CVR Pointer y entre, y reste ou en sort."
 source: "ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger (Assembly-CSharp.dll)"
 sourceHash: "0eb2b888ba3c"
 ---
 
-Ajoutez ce composant à votre avatar pour que le contact d’un [CVR Pointer](cvr-pointer) avec une zone modifie l’un de vos paramètres Advanced Avatar Settings. Vous pouvez remplacer une valeur avec le mode simple ou exécuter des listes de tâches distinctes quand le pointeur entre, quand il sort et tant qu’il reste dans la zone.
+Ajoutez ce déclencheur à un avatar pour que le contact d’un [CVR Pointer](cvr-pointer) avec la zone choisie modifie un paramètre de la fonction Advanced Avatar Settings. Le déclencheur peut effectuer un simple remplacement de valeur ou exécuter des listes de tâches distinctes à l’entrée du pointeur, à sa sortie et tant qu’il reste dans la zone.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Autorisé pour l’avatar local" variant="success" />
 
-Dans le menu Add Component, le composant s’appelle « CVR Advanced Avatar Trigger ». Un GameObject ne peut en contenir qu’un seul (`[DisallowMultipleComponent]`).
+Le composant figure sous le nom « CVR Advanced Avatar Trigger » dans le menu Add Component, et l’attribut `[DisallowMultipleComponent]` limite son ajout à une instance par GameObject.
 
-## Fonctionnement en jeu
+## Fonctionnement en jeu [#how-the-game-runs-it]
 
-La classe du jeu hérite de `CVRTrigger`. Dans `Start`, elle appelle `TriggerToContact.Create`, qui désactive le déclencheur et ajoute un `ContactReceiver` au même GameObject (récepteur local avec un gizmo cyan).
+Dans le jeu, la classe hérite de `CVRTrigger`. Dans `Start`, elle appelle `TriggerToContact.Create`, qui désactive le déclencheur et ajoute au même GameObject un `ContactReceiver`. Ce récepteur agit uniquement en local et possède un gizmo cyan.
 
-Si le GameObject a un Collider, le récepteur en copie la forme. Le jeu désactive ensuite le Collider, sauf si un autre composant semble l’utiliser. Sans Collider, le récepteur est une boîte définie par `areaOffset` et `areaSize`. Dans les deux cas, la zone suit l’os ou le GameObject auquel elle est rattachée.
+Si le GameObject possède un collider, le récepteur en reprend la forme, puis le jeu désactive ce collider, sauf si un autre composant semble s’en servir. En l’absence de collider, le récepteur prend la forme d’une boîte définie par `areaOffset` et `areaSize`. Quelle que soit sa forme, la zone suit les mouvements de l’os ou du GameObject auquel elle est rattachée.
 
-`isLocalInteractable` et `isNetworkInteractable` deviennent respectivement `allowSelf` et `allowOthers` sur le récepteur. Les valeurs de `allowedTypes` deviennent ses tags de collision.
+Les valeurs de `isLocalInteractable` et `isNetworkInteractable` alimentent respectivement `allowSelf` et `allowOthers` sur le récepteur, tandis que `allowedTypes` fournit les tags de collision.
 
-## Champs
+## Champs [#fields]
 
 | Nom | Type | Valeur par défaut | Description |
 |------|------|---------|-------------|
@@ -37,9 +37,9 @@ Si le GameObject a un Collider, le récepteur en copie la forme. Le jeu désacti
 | `stayTasks` | liste de tâches de présence | vide | Tâches exécutées à chaque image tant qu’un pointeur reste à l’intérieur (mode avancé). |
 | `sampleDirection` | `SampleDirection` | `XPositive` | Direction mesurée par `SetFromPosition` parmi `XPositive`, `XNegative`, `YPositive`, `YNegative`, `ZPositive` et `ZNegative`. |
 
-Dans le jeu, `CVRTrigger` et les classes de tâches possèdent aussi un `settingIndex`. Le jeu détermine cet index à l’exécution et le CCK ne le sérialise pas.
+Côté jeu, `CVRTrigger` et les classes de tâches possèdent aussi un champ `settingIndex`, dont le jeu détermine la valeur à l’exécution et que le CCK ne sérialise pas.
 
-## Tâches à l’entrée et à la sortie
+## Tâches d’entrée et de sortie [#enter-and-exit-tasks]
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
@@ -49,7 +49,7 @@ Dans le jeu, `CVRTrigger` et les classes de tâches possèdent aussi un `setting
 | `holdTime` | `0` | Nombre de secondes pendant lesquelles le pointeur doit rester à l’intérieur avant l’exécution de la tâche. |
 | `updateMethod` | `Override` | `Override` (1) fixe la valeur. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `settingValue`. `Toggle` (4) applique `settingValue` si le paramètre vaut `0` et le ramène à `0` sinon. `SetFromPointer` (5) utilise la valeur du pointeur. |
 
-## Tâches de présence
+## Tâches de présence [#stay-tasks]
 
 | Champ | Valeur par défaut | Description |
 |-------|---------|-------------|
@@ -58,13 +58,13 @@ Dans le jeu, `CVRTrigger` et les classes de tâches possèdent aussi un `setting
 | `updateMethod` | `SetFromPosition` | `SetFromPosition` (1) convertit la position du pointeur le long de `sampleDirection` en une valeur comprise dans l’intervalle `minValue`..`maxValue`. `Add` (2) et `Subtract` (3) ajoutent ou soustraient `minValue` par seconde. `SetFromDistance` (4) utilise la proximité du pointeur avec le récepteur. `SetFromPointer` (5) utilise la valeur du pointeur. |
 
 :::note
-Pour les tâches de présence `Add` et `Subtract`, le jeu multiplie `minValue` par `Time.deltaTime` et laisse `maxValue` de côté. Indiquez donc la variation par seconde dans `minValue`.
+Pour les tâches de présence `Add` et `Subtract`, le jeu multiplie `minValue` par `Time.deltaTime` sans utiliser `maxValue`. Renseignez donc la variation par seconde dans `minValue`.
 :::
 
-## Voir aussi
+## Composants associés [#related]
 
-Voir [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) et [CVR Spawnable Trigger](cvr-spawnable-trigger).
+Consultez la documentation des composants [CVR Pointer](cvr-pointer), [CVR Toggle State Trigger](cvr-toggle-state-trigger) et [CVR Spawnable Trigger](cvr-spawnable-trigger).
 
-## Source
+## Source [#source]
 
-`ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` et `NAK.Contacts.TriggerToContact`, tous dans `Assembly-CSharp.dll`.
+Les types `ABI.CCK.Components.CVRAdvancedAvatarSettingsTrigger`, `ABI.CCK.Components.CVRTrigger`, `ABI.CCK.Components.CVRTriggerTask`, `ABI.CCK.Components.CVRTriggerTaskStay` et `NAK.Contacts.TriggerToContact` sont définis dans `Assembly-CSharp.dll`.

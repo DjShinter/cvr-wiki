@@ -1,18 +1,18 @@
 ---
 title: "CVR Haptic Area Chest"
-description: "Määrittää rintakehän 40 haptiikkapistettä, jotka ohjaavat bHaptics TactSuit X40 -liiviä kontaktien ja haptiikka-alueiden perusteella."
+description: "Määrittää rintakehälle 40 haptiikkapistettä, jotka ohjaavat bHaptics TactSuit X40 -liivin moottoreita kosketusten ja haptiikka-alueiden perusteella."
 tags: [cck, components, haptics, avatars]
 source: "ABI.CCK.Components.CVRHapticAreaChest (Assembly-CSharp.dll)"
 sourceHash: "ad129d46a8f0"
 ---
 
-CVR Haptic Area Chest on avatarisi rintakehälle sijoitettava laatikko, jossa on 40 bHaptics TactSuit X40 -liivin asettelua vastaavaa haptiikkapistettä. Edessä on 20 pistettä ja takana 20. Kun törmäytin tai [CVR Haptic Zone](cvr-haptic-zone) koskettaa laatikkoa, vastaavat moottorit värisevät.
+CVR Haptic Area Chest määrittää avatarin rintakehälle laatikon, jonka 40 haptiikkapistettä vastaavat bHaptics TactSuit X40 -liivin moottorien sijainteja. Pisteistä 20 on laatikon etupinnalla ja 20 takapinnalla. Kun törmäytin tai [CVR Haptic Zone](cvr-haptic-zone) -alue koskettaa laatikkoa, liivin vastaavat moottorit värisevät.
 
-<Badge text="Whitelisted: Local avatar, Worlds" variant="success" />
+<Badge text="Sallittu paikallisen pelaajan avatarissa ja maailmoissa" variant="success" />
 
-Jokainen piste vastaa yhtä [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) -liivin 40 moottorista. Haptiikka toimii vain, kun käyttäjä on ottanut bHapticsin käyttöön asetuksissaan. VR- ja työpöytätilalla on omat kytkimensä. Aloita noin 20 prosentin voimakkuudesta bHaptics-ohjelmistossa.
+Kukin haptiikkapiste vastaa yhtä [bHaptics TactSuit X40](https://www.bhaptics.com/tactsuit/tactsuit-x40) -liivin 40 moottorista. Haptiikka toimii vain, kun bHaptics on otettu käyttöön käyttäjän asetuksissa, joissa VR- ja työpöytätilalle on omat kytkimensä. Aseta bHaptics-ohjelmistossa voimakkuudeksi aluksi noin 20 prosenttia.
 
-## Kentät
+## Kentät [#fields]
 
 | Kenttä | Tyyppi | Oletus | Kuvaus |
 |------------------|-------------|----------------------|-------------|
@@ -20,26 +20,26 @@ Jokainen piste vastaa yhtä [bHaptics TactSuit X40](https://www.bhaptics.com/tac
 | `HapticPoints40` | `Vector3[]` | kiinteä asettelu | Piilotettu. Kaikkien 40 pisteen normalisoidut sijainnit muodostavat 4 × 5 pisteen ruudukon sekä etupinnalle (`z = 1`) että takapinnalle (`z = -1`). Sijainnit skaalataan puolella arvosta `chestAreaSize`. |
 | `selectedPoint` | `int` | `-1` | Piilotettu. Valinnan tila, jota käytetään vain editorissa. |
 
-:::note[Component location]
-Lisää komponentti omaan GameObjectiinsa rintakehän luun alle. Voit silloin siirtää, kiertää ja skaalata laatikkoa niin, että se sopii vartaloon.
+:::note[Komponentin sijainti]
+Lisää komponentti omaan GameObjectiinsa rintakehän luun alle, jotta laatikkoa voi siirtää, kiertää ja skaalata vartaloon sopivaksi.
 :::
 
-## Toiminta
+## Toiminta [#behaviour]
 
-Jos koko on kelvollinen, komponentti lisää `Start`-metodissa laukaisutörmäyttimen `BoxCollider`, jonka mitat ovat 110 %, 110 % ja 120 % arvosta `chestAreaSize`. Lisäksi se lisää kinemaattisen `Rigidbody`-komponentin ilman painovoimaa, jotta se saa laukaisutapahtumat.
+Jos laatikon koko on kelvollinen, komponentti lisää `Start`-metodissa `BoxCollider`-laukaisutörmäyttimen, jonka mitat ovat 110 %, 110 % ja 120 % arvon `chestAreaSize` vastaavista mitoista. Jotta komponentti saa laukaisutapahtumat, se lisää myös kinemaattisen `Rigidbody`-komponentin, johon painovoima ei vaikuta.
 
-Kun törmäytin on laatikon sisällä (`OnTriggerStay`), komponentti ohittaa tasoilla `PlayerLocal` (8) ja `PlayerClone` (9) olevat törmäyttimet. Vain laatikko-, pallo- ja kapselitörmäyttimet sekä kuperat verkkotörmäyttimet huomioidaan. Komponentti ohittaa myös objektit, joilla on `PuppetMaster`, [CVR Interactable](cvr-interactable) tai [CVR Pointer](cvr-pointer), jonka tyyppi on `mouth`.
+Laatikon sisällä pysyvistä törmäyttimistä (`OnTriggerStay`) komponentti käsittelee vain laatikko-, pallo- ja kapselitörmäyttimet sekä kuperat mesh-törmäyttimet. Näistäkin se ohittaa tasoilla `PlayerLocal` (8) ja `PlayerClone` (9) olevat törmäyttimet sekä objektit, joissa on `PuppetMaster`, [CVR Interactable](cvr-interactable) tai [CVR Pointer](cvr-pointer), jonka tyyppi on `mouth`.
 
-Tavallisen törmäyttimen lähintä pistettä verrataan kaikkiin rintakehän haptiikkapisteisiin. Kontaktin lähellä olevat pisteet saavat etäisyyden mukaan painotetun arvon, joka skaalataan paikallisella voimakkuudella `0.2`. Kun [CVR Haptic Zone](cvr-haptic-zone) -komponentin oleskelutapahtuma on käytössä, jokainen alueen törmäyttimen sisällä oleva haptiikkapiste saa alueen oleskeluvoimakkuuden joko jatkuvasti tai satunnaistilassa kunkin fysiikka-askeleen arvonnan perusteella.
+Tavallisen törmäyttimen lähintä pistettä verrataan kaikkiin rintakehän haptiikkapisteisiin, ja kosketuksen lähellä olevat pisteet saavat etäisyyden mukaan painotetun arvon, jota skaalataan paikallisella voimakkuudella `0.2`. Jos [CVR Haptic Zone](cvr-haptic-zone) -komponentin oleskelutapahtuma on käytössä, alueen törmäyttimen sisällä oleviin haptiikkapisteisiin asetetaan sen sijaan alueen oleskeluvoimakkuus joko jatkuvasti tai satunnaistilassa kunkin fysiikka-askeleen arvonnan perusteella.
 
-Kun rintakehä saapuu haptiikka-alueelle tai poistuu sieltä, alue asettaa kaikkiin 40 pisteeseen saapumis- tai poistumisvoimakkuutensa, jos kyseinen tapahtuma on käytössä. Myös `once`-ajoitusta käyttävä oleskelutapahtuma laukeaa saavuttaessa.
+Kun rintakehän laatikko saapuu haptiikka-alueelle tai poistuu sieltä, alue asettaa kaikkiin 40 pisteeseen tapahtumaa vastaavan voimakkuuden, jos saapumis- tai poistumistapahtuma on käytössä. Myös oleskelutapahtuma laukeaa saavuttaessa, jos sen ajoitus on `once`.
 
-Joka `FixedUpdate`-kerralla kunkin pisteen arvo pienenee `0.05` verran kohti nollaa. Korutiini lähettää nykyiset arvot bHaptics SDK:lle 50 ms:n välein kahtena värinäkuviona, yhden liivin etupuolelle ja toisen takapuolelle.
+Jokaisella `FixedUpdate`-kutsulla kunkin pisteen arvo pienenee `0.05` verran kohti nollaa. Korutiini lähettää senhetkiset arvot bHapticsin SDK:lle 50 ms:n välein kahtena värinäkuviona, joista toinen ohjaa liivin etu- ja toinen takapuolta.
 
-## Katso myös
+## Aiheesta lisää [#related]
 
 [CVR Haptic Zone](cvr-haptic-zone) ja [CVR Avatar](cvr-avatar).
 
-## Lähdekoodi
+## Lähdekoodi [#source]
 
-`ABI.CCK.Components.CVRHapticAreaChest` tiedostossa `Assembly-CSharp.dll`.
+Luokka `ABI.CCK.Components.CVRHapticAreaChest` on tiedostossa `Assembly-CSharp.dll`.

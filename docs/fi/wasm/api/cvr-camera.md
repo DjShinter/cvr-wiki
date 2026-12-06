@@ -1,18 +1,18 @@
 ---
 title: CVR:n kamerat
-description: "CVR:n hallitsemien kameroiden CCK-tyngät (CVR.CVRCamera, CVRPlayerCamera ja CVRPortableCamera), miksi ne eivät toimi nykyisessä koontiversiossa ja mitä voit käyttää niiden tilalla."
+description: "CCK:n kameratyypit CVR.CVRCamera, CVRPlayerCamera ja CVRPortableCamera ovat nykyisessä buildissa pelkkiä tynkiä. Sivulla kuvataan, miksi ne eivät toimi ja mitkä kamerarajapinnat ovat käytettävissä."
 tags: [wasm, api, camera]
 source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 sourceHash: "a15713160538"
 ---
 
-Kun tarvitset pelaajan näkymän, käytä ominaisuutta `UnityEngine.Camera.main`. Se on sidottu esineille ja maailmoille (katso [pelaajan näkymä](#the-players-view-cameramain)). Käytä oman sisältösi kameroille sidottua `UnityEngine.Camera`-tyyppiä.
+Hae pelaajan näkymää vastaava kamera ominaisuudella `UnityEngine.Camera.main`, joka on käytettävissä propien skripteissä ja maailmaskripteissä (katso [pelaajan näkymä](#the-players-view-cameramain)). Ohjaa skriptin omaan sisältöön kuuluvia kameroita `UnityEngine.Camera`-tyypin sidonnoilla.
 
-CCK sisältää edelleen `CVR.CVRCamera`-tyypin ja sen ominaisuudet `PlayerCamera` ja `PortableCamera`. Niille ei kuitenkaan ole isäntäsidontoja CCK:n versiossa 4.0.3-Preview.2-WASM eikä pelin public-scripting-koontiversiossa 2026-11-28 (koontitunnus 27001621). Näitä tyyppejä käyttävät skriptit kääntyvät, mutta isäntä ei yhdistä niitä oikeisiin kameroihin. Odota sidontojen paluuta ennen kuin rakennat toimintoja niiden varaan.
+CCK:ssa on yhä `CVR.CVRCamera`-tyyppi ominaisuuksineen `PlayerCamera` ja `PortableCamera`. CCK:n versiossa 4.0.3-Preview.2-WASM ei kuitenkaan ole niille isäntäsidontoja, eikä peli rekisteröi niitä public-scripting-haaran 28.11.2026 päivätyssä buildissa (koontitunnus 27001621). Vaikka näitä tyyppejä käyttävät skriptit kääntyvät, isäntä ei kytke kutsuja pelin kameroihin. Odota sidontojen palautumista ennen kuin toteutat näihin tyyppeihin perustuvia toimintoja.
 
-## Tyngän määrittelyt
+## Tynkämäärittelyt [#what-the-stub-declares]
 
-CCK:n `CVR`-nimiavaruuden tyngät (`CVR.CVRCamera`, `CVR.CVRPlayerCamera`, `CVR.CVRPortableCamera` ja luettelotyyppi `CVR.CVRCameraRenderingMode`, kaikki kokoonpanossa `Assembly-CSharp.dll`) sisältävät alla olevat määrittelyt.
+CCK määrittelee `CVR`-nimiavaruudessa tyngät `CVR.CVRCamera`, `CVR.CVRPlayerCamera` ja `CVR.CVRPortableCamera` sekä luettelotyypin `CVR.CVRCameraRenderingMode`. Ne ovat kaikki CCK:n `Assembly-CSharp.dll`-kokoonpanossa.
 
 ```csharp
 public abstract class CVRCamera
@@ -45,30 +45,30 @@ public sealed class CVRPortableCamera : CVRCamera { public bool IsActive(); }
 public enum CVRCameraRenderingMode { Normal, FakeMultiPass, MockHMD }
 ```
 
-Kaikki nämä määrittelyt ovat ehdon `#if !CVR_CLIENT` sisällä, joten niitä käytetään vain editorissa käännettäessä. Moduulisi varsinaiset kutsut kohdistuvat CCK:n WASM-moduuliin.
+Ehto `#if !CVR_CLIENT` rajaa nämä määrittelyt editorissa tehtävään käännökseen. Skriptin moduuli käyttää varsinaisiin kutsuihin CCK:n WASM-moduulia.
 
-## Tila tässä koontiversiossa
+## Kamerasidontojen tila nykyisessä buildissa [#status-in-this-build]
 
-CCK:n ja pelin sidontaluokista puuttuvat `CVRCamera`-funktiot, eikä `CVR`-moduulissa ole kameroiden isäntäfunktioita. Aiemmissa esiversioissa vanhoissa sidontaluokissa oli käsin kirjoitetut kamerasidonnat. Ne jäivät pois, kun sidontaluokat kirjoitettiin uudelleen Preview.3-versiota varten.
+Sekä CCK:n että pelin sidontaluokista puuttuvat `CVRCamera`-funktiot, eikä `CVR`-moduuli tarjoa kameroille isäntäfunktioita. Aiemmissa esiversioissa kamerasidonnat oli kirjoitettu käsin vanhoihin sidontaluokkiin, mutta ne jäivät pois, kun sidontaluokat kirjoitettiin uudelleen Preview.3-versiota varten.
 
-Pelin `CVR.Wrappers`-nimiavaruudessa on yhä kameroiden kääreluokat (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Kun peli alustaa paikallisen pelaajan, `CVRWrappersHelper` asettaa ominaisuudet `CVRCamera.PlayerCamera` (työpöytä- ja VR-kamerat) ja `CVRCamera.PortableCamera`. `LocalPlayer.CharacterController`-sidonnat käyttävät saman nimiavaruuden kääreitä. Kameroiden kääreitä voitaisiin käyttää sidonnoissa tulevassa koontiversiossa. Nykyisessä koontiversiossa niitä ei ole julkaistu WASM-skriptien käyttöön.
+Pelin `CVR.Wrappers`-nimiavaruudessa on yhä kameroita varten määritellyt tyypit (`CVR.Wrappers.CVRCamera`, `CVR.Wrappers.CVRPlayerCamera`, `CVR.Wrappers.CVRPortableCamera`, `CVR.Wrappers.CVRCameraRenderingMode`). Kun peli alustaa paikallisen pelaajan, `CVRWrappersHelper` asettaa ominaisuudet `CVRCamera.PlayerCamera` (työpöytä- ja VR-kamerat) ja `CVRCamera.PortableCamera`. Saman nimiavaruuden kääreitä käytetään `LocalPlayer.CharacterController`-sidonnoissa. Kameroiden kääreisiin voisi lisätä sidonnat tulevassa buildissa, mutta tällä hetkellä kääreet eivät ole WASM-skriptien käytettävissä.
 
-Jos moduuli tuo kamerafunktion, jota peli ei määrittele, `WasmVM.FillNonLinkedWithEmptyStubs` määrittelee sen nollia palauttavaksi tyngäksi. Käytännössä voit olettaa, että `PlayerCamera` ja `PortableCamera` ovat `null` ja että niiden kirjoitusmetodeilla ei ole vaikutusta.
+Kun moduuli tuo kamerafunktion, jota pelissä ei ole määritelty, `WasmVM.FillNonLinkedWithEmptyStubs` luo funktion tilalle nollia palauttavan tyngän. Oleta käytännössä, että ominaisuuksien `PlayerCamera` ja `PortableCamera` arvo on `null` ja ettei kirjoitusmetodien kutsuilla ole vaikutusta.
 
-## Mitä voit käyttää tilalla
+## Omien kameroiden ohjaus [#what-to-use-instead]
 
-Lisää omaan sisältöösi `Camera`-komponentti ja ohjaa sitä sidotuilla `UnityEngine.Camera`-jäsenillä, kuten leikkaustasoilla, Culling Mask- ja Clear Flags -asetuksilla sekä `targetTexture`-ominaisuudella. Kirjoitusmetodit toimivat vain omalla käyttöalueellasi oleville kameroille. `Camera.Render`, `RenderWithShader`, komentopuskurin metodit ja `RenderToCubemap` toimivat vain maailmoissa. Katso [Rajapinnan sidonnat](bindings-surface.mdx).
+Lisää skriptin omaan sisältöön `Camera`-komponentti ja ohjaa sitä `UnityEngine.Camera`-tyypin sidotuilla jäsenillä. Niillä voi esimerkiksi säätää leikkaustasoja, Culling Mask ja Clear Flags -asetuksia sekä `targetTexture`-ominaisuutta. Kirjoitusmetodit toimivat vain kameroille, jotka kuuluvat skriptin omaan käyttöalueeseen. Metodeja `Camera.Render`, `RenderWithShader` ja `RenderToCubemap` sekä komentopuskurin metodeja voi käyttää vain maailmoissa. Lisätietoa on sivulla [Rajapinnan sidonnat](bindings-surface.mdx).
 
-Jos haluat piilottaa paikallisen pelaajan pään omistamaltasi kameralta, kutsu metodia `LocalPlayer.SetHeadHiddenCamera(camera, true)` (katso [CVR:n isäntäfunktiot](cvr-bindings.md#localplayer)).
+Piilota paikallisen pelaajan pää skriptin omaan sisältöön kuuluvalta kameralta kutsulla `LocalPlayer.SetHeadHiddenCamera(camera, true)` (katso [CVR:n isäntäfunktiot](cvr-bindings.md#localplayer)).
 
-## Pelaajan näkymä ja Camera.main
+## Pelaajan näkymä ja Camera.main [#the-players-view-cameramain]
 
-`UnityEngine.Camera.main` on sidottu kummassakin linkittäjässä, joten sekä maailman että esineiden skriptit voivat käyttää sitä. Se palauttaa pelin pääkameran, joka näyttää paikallisen pelaajan näkymän sekä työpöytätilassa että VR:ssä. Peli suuntaa myös oman työpöytätilan osoittimensa pääkamerasta (`ABI_RC.Core.InteractionSystem.ControllerRay`, `Assembly-CSharp.dll`). Sidonta tarkistaa omistajamaskin `Any` staattiselle kohteelle, ja tarkistus onnistuu maailmoissa ja esineissä. Avatarin skriptissä tarkistus epäonnistuu kuten muissakin käyttöoikeustarkistuksen tekevissä kutsuissa. Syy on avatarin omistajakontekstissa, josta kerrotaan sivulla [Käyttöoikeudet](../permissions.md).
+Molemmissa linkittäjissä on sidonta ominaisuudelle `UnityEngine.Camera.main`, joten sitä voi käyttää sekä maailmaskripteissä että propien skripteissä. Ominaisuus palauttaa pelin pääkameran, joka näyttää paikallisen pelaajan näkymän työpöytätilassa ja VR:ssä. Pelin oma työpöytätilan osoitin suunnataan samasta kamerasta (`ABI_RC.Core.InteractionSystem.ControllerRay` kokoonpanossa `Assembly-CSharp.dll`). Sidonta tekee staattiselle kohteelle omistajuustarkistuksen maskilla `Any`, ja tarkistus onnistuu maailmoissa ja propeissa. Avatarin skriptissä tarkistus epäonnistuu omistajakontekstin vuoksi, kuten kaikissa käyttöoikeudet tarkistavissa kutsuissa. Rajoitus on kuvattu sivulla [Käyttöoikeudet ja pääsynhallinta](../permissions.md).
 
-Kamera on sisältösi ulkopuolella, joten sen kahvan käyttöalue on `ExternalContent`. Esineen skriptistä voit lukea ominaisuuksia `transform.position`, `transform.forward` ja `fieldOfView` sekä kutsua metodeja `ScreenPointToRay` ja `ViewportPointToRay`. Kameran kirjoitusmetodit aiheuttavat `WasmAccessDeniedException`-poikkeuksen, koska ne vaativat käyttöalueen `Self`. `Camera.main` palauttaa arvon `null`, jos yhtään pääkameraksi merkittyä kameraa ei ole käytössä. Tarkista siis palautusarvo. Vielä ei tiedetä, vaihtuuko pääkameraobjekti, kun pelaaja vaihtaa työpöytätilan ja VR:n välillä. Jos tallennat viitteen välimuistiin, päivitä se sekunnin tai parin välein.
+Koska pääkamera ei kuulu skriptin omaan sisältöön, sen kahvan käyttöalue on `ExternalContent`. Propin skripti voi lukea ominaisuuksien `transform.position`, `transform.forward` ja `fieldOfView` arvot sekä kutsua metodeja `ScreenPointToRay` ja `ViewportPointToRay`. Kaikki kameran kirjoitusmetodit aiheuttavat `WasmAccessDeniedException`-poikkeuksen, sillä ne edellyttävät käyttöaluetta `Self`. Tarkista, palauttaako `Camera.main` arvon `null`, sillä näin käy, jos yksikään pääkameraksi merkitty kamera ei ole käytössä. Vielä ei ole varmistettu, vaihtuuko pääkameran objekti pelaajan siirtyessä työpöytätilasta VR:ään tai takaisin. Päivitä siksi välimuistiin tallennettu viite sekunnin tai parin välein.
 
-Voit myös kutsua metodia `Player.GetViewPoint()` oliolle `LocalPlayer.PlayerObject`. Katselupiste seuraa avatarin pääluuta. Kun tähtäyksen on vastattava tarkasti työpöytätilan tähtäinristikkoa, käytä `Camera.main`-ominaisuutta ja pidä katselupiste varalla. Katso [Esineiden skriptausopas](../prop-scripting.md#aim-from-the-players-view) ja [CVR:n isäntäfunktiot](cvr-bindings.md#avatarpoint).
+Toinen tapa on hakea katselupiste kutsumalla metodia `Player.GetViewPoint()` objektilla `LocalPlayer.PlayerObject`. Koska katselupiste seuraa avatarin pääluuta, käytä `Camera.main`-ominaisuutta ensisijaisesti, kun tähtäyksen on osuttava tarkasti työpöytätilan tähtäinristikon osoittamaan kohtaan. Käytä katselupistettä varalla. Katso [Propien skriptausopas](../prop-scripting.md#aim-from-the-players-view) ja [CVR:n isäntäfunktiot](cvr-bindings.md#avatarpoint).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR:n isäntäfunktiot](cvr-bindings.md), [UnityEngine-rajapinta](unity-surface.md) ja [Rajapinnasta puuttuvat jäsenet](not-exposed.md).
+Rajapintojen kattavuudesta on lisätietoa sivuilla [CVR:n isäntäfunktiot](cvr-bindings.md), [UnityEngine-rajapinta](unity-surface.md) ja [Puuttuvat rajapinnat](not-exposed.md).

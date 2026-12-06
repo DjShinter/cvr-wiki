@@ -1,15 +1,15 @@
 ---
 title: "CVR Nav Controller"
-description: "Ведёт NavMeshAgent к выбранной цели или по маршруту патрулирования."
+description: "Ведёт агента Unity NavMeshAgent к заданной цели или по маршруту патрулирования."
 source: "ABI.CCK.Components.CVRNavController (Assembly-CSharp.dll)"
 sourceHash: "ad071e3e4495"
 ---
 
-CVR Nav Controller каждый кадр задаёт точку назначения для [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html). Компонент ведёт агента к выбранной вами цели или по замкнутому маршруту из точек патрулирования.
+CVR Nav Controller каждый кадр задаёт точку назначения для компонента [NavMeshAgent](https://docs.unity3d.com/ScriptReference/AI.NavMeshAgent.html), направляя агента к выбранной цели или по замкнутому маршруту патрулирования.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Разрешено для предметов и миров" variant="success" />
 
-## Поля
+## Поля [#fields]
 
 | Поле | Тип | По умолчанию | Описание |
 |------|-----|--------------|----------|
@@ -21,18 +21,18 @@ CVR Nav Controller каждый кадр задаёт точку назначе�
 | `patrolPointCheckDistance` | `float` | `0.5` | Расстояние в метрах, на котором точка патрулирования считается достигнутой. |
 | `patrolEnabled` | `bool` | `false` | Включает режим патрулирования. В этом режиме `navTargetList` игнорируется. |
 
-## Поведение
+## Работа компонента [#behaviour]
 
-Если включён Patrol Enabled, при каждом вызове `Update` точкой назначения становится `patrolPoints[patrolPointIndex]`. Как только расстояние от Transform самого CVR Nav Controller до этой точки укладывается в `patrolPointCheckDistance`, индекс переходит к следующей точке. После последней он возвращается к `0`. Расстояние измеряется от Transform контроллера, поэтому разместите компонент на том же GameObject, что и NavMeshAgent.
+Если установлен флажок Patrol Enabled, при каждом вызове `Update` контроллер задаёт точку назначения из `patrolPoints[patrolPointIndex]`. Когда до этой точки остаётся не больше `patrolPointCheckDistance`, контроллер переключается на следующую, а после последней возвращает индекс к `0`. Контроллер измеряет расстояние от позиции своего Transform, поэтому разместите CVR Nav Controller на том же игровом объекте, что и NavMeshAgent.
 
-При выключенном патрулировании точка назначения берётся из `navTargetList[navTargetIndex]`. Индекс сам не меняется, поэтому задавайте его анимацией, через [CVR Interactable](cvr-interactable) или скриптом.
+Если патрулирование выключено, контроллер берёт точку назначения из `navTargetList[navTargetIndex]`. В этом режиме индекс автоматически не меняется, поэтому задавайте его анимацией, скриптом или через компонент [CVR Interactable](cvr-interactable).
 
-Если текущий индекс выходит за пределы списка или указывает на пустую запись, точка назначения в этом кадре не обновляется, а в режиме патрулирования индекс перестаёт продвигаться. Заполните все позиции в обоих списках.
+Если индекс выходит за пределы списка или указывает на пустую запись, контроллер в этом кадре сохраняет прежнюю точку назначения, а при патрулировании перестаёт переключаться между точками. Не оставляйте пустых записей ни в одном из списков.
 
-## Связанные компоненты
+## Связанные компоненты [#related]
 
-См. [CVR Movement Driver](cvr-movement-driver) и [CVR Parameter Stream](cvr-parameter-stream).
+См. также [CVR Movement Driver](cvr-movement-driver) и [CVR Parameter Stream](cvr-parameter-stream).
 
-## Исходный код
+## Исходный код [#source]
 
-`ABI.CCK.Components.CVRNavController` в `Assembly-CSharp.dll`.
+Класс `ABI.CCK.Components.CVRNavController` входит в сборку `Assembly-CSharp.dll`.

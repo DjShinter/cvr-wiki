@@ -1,20 +1,20 @@
 ---
 title: 放置ゲーム
-description: プレイヤーが離れている間も資源が増え、FileStorage で状態を保存できるワールド向けの放置ゲームです。
+description: ワールドにいない間も資源が増え、進行状況を FileStorage に保存するワールド向けの放置ゲームです。
 tags: [wasm, examples, world, game, idle]
 source: docs/examples/world/Idle.cs
 sourceHash: "7da250cdb21e"
 ---
 
-この放置ゲームでは、プレイヤーがワールドにいない間も資源が毎秒 `perSecond` ずつ増えます。プレイヤーが戻ってきたときに、保存した UNIX 時刻（ミリ秒）から不在中に増えた分を計算します。状態のシリアライズと読み戻しには `BufferWriter` と `BufferReader` を使い、コンパクトなバイナリ形式で `FileStorage` に保存します。そのため、`FileStorageApiAllowed` ワールド権限が必要で、現行のゲームビルドでは `FileStorageReadRawFiles` も必要です。`FileStorage` と `WorldPermissions` はワールド専用のバインディングなので、このスクリプトはワールドでのみ動きます。
+この放置ゲームでは、プレイヤーがワールドを離れている間も、資源が 1 秒あたり `perSecond` ずつ増えます。プレイヤーが戻ると、保存しておいた Unix 時刻（ミリ秒単位）をもとに、不在中に増えた資源の量を計算します。状態は `BufferWriter` でコンパクトなバイナリ形式にまとめ、`BufferReader` で読み戻します。保存には `FileStorage` を使うため、ワールド権限の `FileStorageApiAllowed` が必要です。現行のゲームビルドでは `FileStorageReadRawFiles` も必要になります。`FileStorage` と `WorldPermissions` のバインディングはいずれもワールド専用なので、このスクリプトを実行できるのはワールドに限られます。
 
-## シーンの設定
+## シーンの設定 [#scene-setup]
 
-ワールド内の Canvas に `resourceLabel` と `statusLabel`（どちらも TMP）、および Save、Load、Reset の３つのボタンを用意してください。ボタンはそれぞれ、`[ExternallyVisible]` を付けた `OnSaveClicked`、`OnLoadClicked`、`OnResetClicked` に接続します。
+ワールド内の Canvas に、TMP の `resourceLabel` と `statusLabel` を配置します。Save、Load、Reset の 3 つのボタンも配置し、`[ExternallyVisible]` を付けた `OnSaveClicked`、`OnLoadClicked`、`OnResetClicked` をそれぞれ対応するボタンから呼び出すように設定します。
 
-ワールドのルートに `Idle` コンポーネントを追加し、TMP を対応するフィールドに割り当ててください。`perSecond` に毎秒増える量を設定し、`saveFileName` には毎回同じ保存先を指定してください（既定値は `idle-save.bin`）。
+ワールドのルートに `Idle` コンポーネントを追加し、2 つの TMP を対応するフィールドに割り当てます。`perSecond` には毎秒増える資源の量を、`saveFileName` には毎回同じ場所を使うよう固定のパスを指定します。既定のパスは `idle-save.bin` です。
 
-## セーブデータの形式
+## セーブデータの形式 [#save-format]
 
 ```text
 [1 byte  ] SAVE_VERSION
@@ -22,34 +22,34 @@ sourceHash: "7da250cdb21e"
 [8 bytes ] lastTickUnixMs (long)
 ```
 
-セーブデータは１件あたり１７バイトです。データを詰める処理はゲスト側のコードだけで動くので、ホストを呼び出すのは、保存時の `FileStorage.WriteFile(saveFileName, w.Span)` と読み込み時の `FileStorage.ReadFile` がそれぞれ１回ずつです。
+セーブデータ 1 件のサイズは 17 バイトです。データをバイナリ形式にまとめる処理はゲスト側で完結するため、ホスト呼び出しは、保存時の `FileStorage.WriteFile(saveFileName, w.Span)` と読み込み時の `FileStorage.ReadFile` の各 1 回で済みます。
 
-## 不在中の進行
+## 不在中の進行 [#offline-progress]
 
-資源の量だけでなく、いつの値か分かるように `(resources, lastTickUnixMs)` をまとめて保存します。読み込み時には、スクリプトが次の処理を行います。
+不在中に増えた資源を計算できるように、資源の量とその時点の時刻を `(resources, lastTickUnixMs)` として一緒に保存します。スクリプトはセーブデータを読み込むときに、次の順で不在中の進行を反映します。
 
-1. 保存した `(resources, lastTickUnixMs)` を読み込みます。
-2. `offlineSeconds = (now - lastTickUnixMs) / 1000` を計算します。
-3. `resources += offlineSeconds * perSecond` で不在中に増えた分を加算します。
-4. `lastTickUnixMs = now` を設定します。
+1. セーブデータから `(resources, lastTickUnixMs)` を読み取ります。
+2. `offlineSeconds = (now - lastTickUnixMs) / 1000` で不在だった時間を秒単位で求めます。
+3. `resources += offlineSeconds * perSecond` で、不在中に増えた資源を加算します。
+4. `lastTickUnixMs = now` で、最終更新時刻を現在の時刻に更新します。
 
-以降は、プレイヤーがオンラインの間の進行だけを `Update` ループで処理し、前回の更新からの経過時間に応じてリアルタイムに資源を増やします。
+不在中の進行を反映したあとは、`Update` ループでオンライン中の進行だけを扱い、前回の更新からの経過時間に応じて資源をリアルタイムで増やします。
 
-## ヒントとよくあるミス
+## 実装の要点と注意点 [#tips-and-common-mistakes]
 
-実際の時刻を取得するには `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` を使ってください。モジュールは WASI 経由で時刻を読み取るので、サンドボックス内でも正しい UTC 時刻を取得できます。`Time.time` はシーンを読み込むとリセットされ、プレイヤーが離れている間は進まないので、ここでは使えません。
+実際の時刻を取得するには `DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()` を使います。モジュールは WASI 経由で時刻を読み取るため、サンドボックス内でも正しい UTC 時刻を取得できます。`Time.time` はシーンを読み込むとリセットされ、プレイヤーの不在中は進まないため、この用途には適しません。
 
-保存は、ボタンを押したとき、アップグレードしたとき、ゲームを終了するときなど、個別のイベントに合わせて行ってください。`FileStorage.WriteFile` はファイル全体を書き直すホスト呼び出しで、容量上限もあるので、毎フレーム保存しないでください。
+`FileStorage.WriteFile` はファイル全体を書き直すホスト呼び出しで、容量上限もあります。毎フレームは書き込まず、ボタン操作、アップグレード、ゲーム終了など、個々のイベントに合わせて保存します。
 
-セーブデータの先頭にバージョンを示す１バイトを置いてください。この１バイトがあれば、データの構造を変えても、古いセーブデータを失わずに、プレイヤーの操作なしで新形式へ移行できます。JSON は避けてください。リフレクションを使うシリアライザーは、モジュールで既定で無効になっているリフレクションを必要とします。１７バイトのバイナリデータのほうが、テキストを解析するよりずっと軽量です。資源の量は `double` か整数型で保持してください。`float` は値が約１６００万を超えると精度が落ちます。
+セーブデータの先頭にバージョン番号を 1 バイトで記録しておくと、保存形式を変更したときに、以前のデータを失わず、プレイヤーの操作も要さずに新しい形式へ移行できます。JSON のシリアライザーにはリフレクションに依存するものがあり、モジュールではリフレクションが既定で無効です。テキストの解析に比べて 17 バイトのバイナリデータを扱う方が大幅に軽いため、この例では JSON を避けます。資源の量は `double` または整数型で保持します。`float` では値が約 1,600 万を超えると精度が落ちるためです。
 
-ファイルにアクセスする前には毎回 `StorageReady()` を呼び、`FileStorageApiAllowed` と `FileStorageReadRawFiles` の両方を確認してください。これで初回起動時やユーザーが許可しなかった場合でも、ゲームを遊べます。初めて遊ぶプレイヤーにはセーブデータがないので、`FileExists` でファイルの有無を確認し、なければ初期状態から始めてください。現行のゲームビルドで存在しないファイルを `ReadFile` で開くと、空の `CVRFile` が返る代わりに例外が発生します。現行のゲームビルドでセーブファイルを作成するには両方のフラグが必要なため、どちらかが欠けていれば権限をリクエストします（[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)を参照）。
+ファイルにアクセスする前には毎回 `StorageReady()` を呼び、`FileStorageApiAllowed` と `FileStorageReadRawFiles` がそろっている場合に限ってアクセスします。こうしておけば、ワールドの初回起動時やユーザーが許可しなかった場合も、ゲーム自体は動作します。初めて遊ぶプレイヤーにはセーブデータがないため、`FileExists` でファイルの有無を確かめ、存在しなければ初期状態から始めます。現行のゲームビルドで存在しないファイルを `ReadFile` で読み込むと、空の `CVRFile` は返らず、例外が発生します。また、現行のビルドでセーブファイルを作成するには両方のフラグが必要なので、どちらかが欠けていれば権限をリクエストします。詳細は[ファイルストレージ](../../file-storage.md#differences-in-the-current-game-build)で確認できます。
 
-## バリデーター
+## バリデーターでの検証 [#validator]
 
-[バリデーター](../../validator.mdx) に `Idle.cs` を貼り付け、**World** コンテキストを選択してください。**Avatar** または **Prop** を選ぶと、`FileStorage` と `WorldPermissions` がワールド専用だと指摘されます。
+[バリデーター](../../validator.mdx)に `Idle.cs` を貼り付け、コンテキストに **World** を選択します。**Avatar** または **Prop** で検証すると、`FileStorage` と `WorldPermissions` がワールド専用であることが指摘されます。
 
-## 応用
+## 拡張例 [#extending-it]
 
 | 応用例 | 実装方法 |
 | --- | --- |
@@ -58,7 +58,7 @@ sourceHash: "7da250cdb21e"
 | `perSecond` に倍率をかけるアップグレード | 購入済みのアップグレードのレベルを `int[]` に保存し、読み込み時に毎秒の増加量を計算し直します。 |
 | ランキング | ときどき `resources` を `Networking.SendMessage` で配信し、各エントリーに送信元の `GetUsername()` で取得した名前を表示します。 |
 
-## ソースコード全文
+## ソースコード全文 [#full-source]
 
 ```csharp
 using System;
@@ -203,6 +203,6 @@ public partial class Idle : WasmBehaviour
 }
 ```
 
-## 関連ページ
+## 関連ページ [#related]
 
-[ファイルストレージ](../../file-storage.md)では保存用 API を、[ワールド権限](../../world-permissions.md)では権限の確認ダイアログの流れを、[BufferReader と BufferWriter](../../api/buffer-reader-writer.md) ではデータをバイナリ形式に詰める方法を説明します。
+保存に使う API は[ファイルストレージ](../../file-storage.md)、権限の確認ダイアログが表示される流れは[ワールド権限](../../world-permissions.md)で確認できます。データをバイナリ形式にまとめる方法は [BufferReader と BufferWriter](../../api/buffer-reader-writer.md) に掲載されています。

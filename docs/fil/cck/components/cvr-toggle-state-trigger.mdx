@@ -1,32 +1,32 @@
 ---
 title: "CVR Toggle State Trigger"
-description: "Trigger volume na idinisenyong magpalit ng toggle state ng avatar mo kapag may pumasok na CVR Pointer."
+description: "Trigger volume na nilalayong magpalit ng toggle state ng avatar kapag pumasok ang isang CVR Pointer."
 source: "ABI.CCK.Components.CVRToggleStateTrigger (Assembly-CSharp.dll)"
 sourceHash: "cbb6454bd9ca"
 ---
 
-Ang Toggle State Trigger ay isang volume na hugis kahon sa avatar mo na may ID ng toggle state. Ayon sa CCK, itinatakda nito ang toggle state ng avatar mo kapag may pumasok na [CVR Pointer](cvr-pointer), pero walang nangyayari sa kasalukuyang build ng laro.
+Sa CVR Toggle State Trigger, may trigger volume na hugis kahon sa avatar at may nakatalagang ID ng toggle state ang kahon. Ayon sa CCK, itinatakda ng component ang toggle state ng avatar kapag pumasok sa kahon ang isang [CVR Pointer](cvr-pointer), bagaman hindi tumutugon ang kasalukuyang laro sa trigger.
 
-<Badge text="Whitelisted: Local avatar" variant="success" />
+<Badge text="Pinapayagan sa lokal na avatar" variant="success" />
 
-## Mga field
+## Mga field [#fields]
 
-| Pangalan | Type | Default | Paglalarawan |
+| Pangalan | Uri | Default | Paglalarawan |
 | --- | --- | --- | --- |
-| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Laki ng trigger box. |
-| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng kahon mula sa GameObject. |
-| `toggleStateID` | `int` | `0` | Toggle state na ia-activate. `0` ang default na state, `1` ang unang toggle state, at sunod-sunod na ang iba. |
+| `areaSize` | `Vector3` | `(0.05, 0.05, 0.05)` | Laki ng kahon ng trigger. |
+| `areaOffset` | `Vector3` | `(0, 0, 0)` | Offset ng posisyon ng kahon mula sa GameObject. |
+| `toggleStateID` | `int` | `0` | Toggle state na ia-activate. Tumutukoy ang `0` sa default na state, ang `1` sa unang toggle state, at iba pa ayon sa pagkakasunod ng mga state. |
 
-Lumalabas ang kahon bilang solid na berdeng cube sa editor.
+Ipinapakita ng Unity Editor ang kahon bilang solid na berdeng cube.
 
-## Katayuan
+## Katayuan [#status]
 
-Puwede mo pa rin itong idagdag mula sa Add Component menu. Wala itong flag na `Deprecated` at pinapanatili ito ng laro sa sarili mong avatar. Tatlong field lang ang laman ng class sa laro. Mga Lua binding lang ang bumabasa sa mga ito, at `toggleStateID` lang ang inilalantad ng mga binding. Para sa mga interaction ng avatar na gumagana sa kasalukuyang build, gamitin ang [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Puwede pang idagdag ang component mula sa Add Component menu at wala itong flag na `Deprecated`. Pinapanatili rin ito ng laro sa avatar ng lokal na manlalaro. Tatlong field lamang ang laman ng class sa laro. Mga Lua binding lamang ang bumabasa sa mga field ng class at `toggleStateID` ang inilalantad ng mga ito. Para sa mga interaksiyon ng avatar na gumagana sa kasalukuyang build, gamitin ang [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Kaugnay na mga page
+## Mga kaugnay na pahina [#related]
 
-Tingnan ang [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) at [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
+Tingnan din ang [CVR Pointer](cvr-pointer), [CVR Toggle State Pointer](cvr-toggle-state-pointer) at [CVR Advanced Avatar Settings Trigger](cvr-advanced-avatar-settings-trigger).
 
-## Pinagmulan
+## Pinagmulan [#source]
 
-Ang component ay `ABI.CCK.Components.CVRToggleStateTrigger` sa `Assembly-CSharp.dll`.
+`ABI.CCK.Components.CVRToggleStateTrigger` sa `Assembly-CSharp.dll`.

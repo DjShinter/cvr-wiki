@@ -1,16 +1,16 @@
 ---
-title: عملية البناء
-description: كيف يحوّل CCK نصوص C# البرمجية إلى وحدة .wasm باستخدام NativeAOT في الإصدار التجريبي من .NET 10 وWASI SDK 25 ووحدة CCK WASM 0.0.86.
+title: عملية بناء وحدات WASM
+description: تحويل نصوص C# البرمجية إلى وحدة .wasm في CCK باستخدام مصرّف NativeAOT من النسخة التجريبية لـ .NET 10، وWASI SDK 25، ووحدة CCK WASM 0.0.86.
 tags: [wasm, build]
 source: "WasmBuildUtility (Assembly-CSharp-Editor.dll)"
 sourceHash: "89994f09ee9f"
 ---
 
-كلما بنيت شخصية افتراضية أو عنصرًا قابلًا للاستدعاء أو عالمًا باستخدام CCK، يجمع `WasmBuildProcessor` كل مكوّن `WasmBehaviour` وكل نص برمجي في `CCKWasmProjectDescriptor.includedScripts`، ثم يولّد ملف `WasmModule.csproj` ويشغّل عليه `dotnet publish`. يُحفظ الملف الناتج `Assets/WasmModule.wasm` في مكوّن `WasmVMAnchor` على الكائن الجذري. تُنزّل أدوات البناء (الإصدار التجريبي من .NET 10 SDK وWASI SDK 25 ووحدة CCK WASM 0.0.86) عند أول استخدام إلى `ChilloutVR/CVRBuildTools/` داخل مجلد بيانات التطبيقات المحلية.
+عند بناء أفاتار أو عنصر قابل للاستدعاء أو عالم باستخدام CCK، يجمع `WasmBuildProcessor` جميع مكوّنات `WasmBehaviour` والنصوص البرمجية المدرجة في `CCKWasmProjectDescriptor.includedScripts`، ثم يولّد ملف `WasmModule.csproj` ويشغّل عليه الأمر `dotnet publish`. ويُحفظ الملف الناتج `Assets/WasmModule.wasm` في مكوّن `WasmVMAnchor` على الكائن الجذري. عند الحاجة إلى أدوات البناء للمرة الأولى، ينزّل CCK النسخة التجريبية من .NET 10 SDK وWASI SDK 25 ووحدة CCK WASM 0.0.86 إلى `ChilloutVR/CVRBuildTools/` داخل مجلد بيانات التطبيقات المحلية.
 
-## إصدارات الأدوات المثبّتة
+## الإصدارات المحدّدة لأدوات البناء [#pinned-tool-versions]
 
-تُحدَّد الإصدارات بثوابت في `WasmBuildUtility`.
+تحدّد الثوابت في `WasmBuildUtility` إصدار كل أداة.
 
 ```csharp
 private const string DotnetVersion          = "10.0.100-preview.5.25277.114";
@@ -24,9 +24,9 @@ private const string CCKWasmModuleVersion   = "0.0.86";
 | WASI SDK 25.0 | مجموعة أدوات `clang` و`wasm-ld`. |
 | وحدة CCK WASM 0.0.86 (CCK 4.0.3-Preview.2-WASM) | ملف `WasmModule.props` والتجميعات التي تحتوي على التعريفات الوسيطة التي يعتمد عليها تصريف نصوصك البرمجية. |
 
-## موقع تثبيت الأدوات
+## مجلد تثبيت الأدوات [#tool-install-location]
 
-تُثبّت الأدوات في `ChilloutVR/CVRBuildTools/` داخل `Environment.SpecialFolder.LocalApplicationData`، أي `%LOCALAPPDATA%` على Windows.
+تُثبَّت الأدوات في المجلد الفرعي `ChilloutVR/CVRBuildTools/` ضمن `Environment.SpecialFolder.LocalApplicationData`، الذي يقابله `%LOCALAPPDATA%` في Windows.
 
 ```text
 CVRBuildTools
@@ -35,11 +35,11 @@ CVRBuildTools
   CCKWasmModule      WasmModule.props and shim assemblies, version pinned in .version
 ```
 
-تتحقّق كل من `EnsureDotnetInstalled` و`EnsureWasiInstalled` و`EnsureCCKWasmModuleInstalled` في `WasmBuildUtility` من الإصدار المثبّت وتُنزّل الإصدار المحدّد إذا اختلف عنه. يُنزّل .NET SDK عبر النص البرمجي الرسمي `dotnet-install.ps1` أو `dotnet-install.sh` ‏(x64)، ويُنزّل WASI SDK من إصدارات `github.com/WebAssembly/wasi-sdk`، وتُنزّل وحدة CCK WASM في ملف `release-0.0.86.zip` من `files.chilloutvr.net/wasm_module/`. إذا فعّلت إعداد المحرّر `UseDevWasmModule`، يتخطّى CCK تنزيل الوحدة ويستورد ملف csproj الوحدة `CCKWasmModule-dev` بدلًا منها.
+تفحص الدوال `EnsureDotnetInstalled` و`EnsureWasiInstalled` و`EnsureCCKWasmModuleInstalled` في `WasmBuildUtility` الإصدار المثبّت من كل أداة، وتُنزّل الإصدار المحدّد للبناء إذا اختلف عنه. ينزّل CCK حزمة .NET SDK لمعمارية x64 باستخدام النص البرمجي الرسمي `dotnet-install.ps1` أو `dotnet-install.sh`، ويحصل على WASI SDK من الإصدارات المنشورة في `github.com/WebAssembly/wasi-sdk` وعلى وحدة CCK WASM في ملف `release-0.0.86.zip` من `files.chilloutvr.net/wasm_module/`. عند تفعيل إعداد المحرّر `UseDevWasmModule`، يتخطّى CCK تنزيل الوحدة ويستورد ملف csproj إعدادات `CCKWasmModule-dev` بدلًا منها.
 
-## ملف csproj المُولّد
+## ملف المشروع csproj المُولَّد [#generated-csproj]
 
-في المسار المعتاد الذي يكون فيه `externalProjectPath` فارغًا، تكتب `WasmBuildUtility.GenerateCsproj` ملف المشروع الآتي.
+في مسار البناء المعتاد، تكون قيمة `externalProjectPath` فارغة، فتكتب الدالة `WasmBuildUtility.GenerateCsproj` ملف المشروع بالصيغة الآتية.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -60,54 +60,54 @@ CVRBuildTools
 </Project>
 ```
 
-تأتي معظم الإعدادات من استيراد `WasmModule.props`. يشمل ذلك إطار العمل المستهدف لـ WASI/WASM ومعرّف بيئة التشغيل RID، والتجميعات التي تحتوي على التعريفات الوسيطة لأنواع Unity وواجهات CVR البرمجية المتاحة، وخيارات ILC، ومسار الإخراج `{WasmOutputPath}WasmModule.wasm`.
+يأتي معظم إعداد البناء من ملف `WasmModule.props` الذي يستورده المشروع. فهو يحدّد إطار العمل المستهدف لـ WASI/WASM ومعرّف بيئة التشغيل (RID)، والتجميعات التي توفّر التعريفات الوسيطة لأنواع Unity وواجهات CVR البرمجية المتاحة، وخيارات ILC، ومسار الإخراج `{WasmOutputPath}WasmModule.wasm`.
 
-## العثور على النصوص البرمجية
+## جمع النصوص البرمجية [#script-discovery]
 
-تعمل `WasmBuildProcessor.BuildScripts` عند استدعاء `OnPreProcess{Avatar|Spawnable|World}` وتنفّذ الخطوات الآتية.
+تعمل الدالة `WasmBuildProcessor.BuildScripts` عند استدعاء `OnPreProcess{Avatar|Spawnable|World}`. ويمكن تتبّع عملها بالخطوات الآتية.
 
-1. تفحص كل مكوّن `WasmBehaviour` في التسلسل الهرمي الحالي. تضيف مسار `MonoScript` الخاص به إلى مجموعة الملفات المطلوب تصريفها، وتضع مكانه مكوّن `WasmRuntimeBehaviour` باستخدام `CCKCommonTools.AddComponentInPlace` (مع نسخ `enabled` وبيانات الحقول المحفوظة بالتسلسل). ثم تزيل المكوّن الأصلي بعد تحديث المراجع وإعادة توصيل أحداث UnityEvents.
-2. تفحص `CCKWasmProjectDescriptor.includedScripts` وتضيف مسار ملف كل `MonoScript`، مع تخطّي الأنواع المجرّدة وأي نوع لا يرث من `WasmBehaviour`.
-3. تستخدم الاستبطان لفحص كل نوع عثرت عليه. تبحث `ScanForUnityEvents` عن دالة يطابق اسمها اسم كل علم في التعداد `UnityEvents` وتضبط البت المقابل عند العثور عليها. وتفعل `ScanForGameEvents` الشيء نفسه مع `GameEvents`. تُحفظ النتيجة في `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
-4. ترتّب الأصناف حسب `WasmBuildUtility.GetHash` (قيمة تجزئة FNV-1a لاسم الصنف) وترقّمها بدءًا من 0. يُستخدم هذا الفهرس بوصفه `behaviourId`.
-5. تولّد `UnityEventRegister.cs` من `UnityEventSerializationContext` وتضعه بجانب ملف csproj. يسجّل هذا الملف كل مستمع دائم للأحداث عُثر عليه في المشهد.
-6. تشغّل `dotnet publish -c Release`، أو تستخدم `-c Debug` عند تنقيح الأخطاء أو في Play Mode، وتضيف `--source https://api.nuget.org/v3/index.json` للمشروع المُولّد. تقرأ المخرجات القياسية ومخرجات الأخطاء القياسية سطرًا سطرًا. تستخدم `Debug.LogWarning` للسطور التي تحتوي على `: warning `، و`Debug.LogError` للسطور التي تحتوي على `: error `، وتسجّل بقية السطور باستخدام `Debug.Log` عند تفعيل التسجيل المفصّل للبناء. إذا ظهر سطر خطأ أو كان رمز الخروج غير صفري، تفشل عملية البناء مع استثناء `WasmCompilationException`.
-7. تستورد الملف الناتج `Assets/WasmModule.wasm` (تطلق عملية البناء استثناء `FileNotFoundException` إذا كان الملف مفقودًا أو تعذّر استيراده). تضيف `WasmVMAnchor` إلى الكائن الجذري إذا لم يكن موجودًا، ثم تضبط `moduleAsset` و`behaviourInfos` واتحاد جميع قيم `definedGameEvents` و`bindingVersion` ‏(`WasmBuildProcessor.CurrentBindingInterfaceVersion`، وقيمته الحالية `1`).
+1. افحص كل مكوّن `WasmBehaviour` في التسلسل الهرمي الحالي، وأدرج مسار ملفه المصدري `MonoScript` ضمن الملفات المطلوب تصريفها. أضف `WasmRuntimeBehaviour` في موضع المكوّن الأصلي باستخدام `CCKCommonTools.AddComponentInPlace`، مع نسخ قيمة `enabled` وبيانات الحقول المتسلسلة، ثم أتلف المكوّن الأصلي بعد إعادة توجيه المراجع وإعادة توصيل أحداث Unity.
+2. افحص `CCKWasmProjectDescriptor.includedScripts` وأدرج مسار ملف كل `MonoScript`، مع استبعاد الأنواع المجرّدة والأنواع التي لا ترث من `WasmBehaviour`.
+3. افحص كل نوع جُمع باستخدام الاستبطان. تبحث `ScanForUnityEvents`، لكل مؤشّر حالة في التعداد `UnityEvents`، عن دالة تحمل اسمه، وتضبط البتّ المقابل إذا وجدتها. وتتّبع `ScanForGameEvents` الآلية نفسها مع `GameEvents`. تُسجَّل النتيجة في `WasmBehaviourInfo { behaviourId, definedEvents, definedGameEvents }`.
+4. رتّب الأصناف بحسب ناتج `WasmBuildUtility.GetHash`، وهو قيمة تجزئة اسم الصنف بخوارزمية FNV-1a، ورقّمها بدءًا من 0. يمثّل رقم كل صنف قيمة `behaviourId`.
+5. ولّد `UnityEventRegister.cs` بالاستناد إلى `UnityEventSerializationContext` وضعه بجانب ملف csproj. يسجّل الملف جميع المستمعين الدائمين للأحداث الذين عُثر عليهم في المشهد.
+6. شغّل `dotnet publish -c Release`، أو استخدم `-c Debug` عند تنقيح الأخطاء أو في Play Mode، وأضف `--source https://api.nuget.org/v3/index.json` عند بناء المشروع المُولَّد. اقرأ المخرجات القياسية ومخرجات الأخطاء القياسية سطرًا سطرًا، واستخدم `Debug.LogWarning` لتسجيل السطور التي تحتوي على `: warning ` و`Debug.LogError` للسطور التي تحتوي على `: error `. وعند تفعيل التسجيل المفصّل للبناء، سجّل سائر السطور عبر `Debug.Log`. إذا ظهر سطر خطأ أو كان رمز الخروج غير صفري، يفشل البناء ويُطرح الاستثناء `WasmCompilationException`.
+7. استورد الملف الناتج `Assets/WasmModule.wasm`، علمًا بأن عملية البناء تطرح الاستثناء `FileNotFoundException` عند غياب الملف أو تعذّر استيراده. أضف `WasmVMAnchor` إلى الكائن الجذري إذا لم يكن عليه هذا المكوّن، ثم عيّن `moduleAsset` و`behaviourInfos` واتحاد جميع مجموعات `definedGameEvents` و`bindingVersion` ‏(تحدّده قيمة `WasmBuildProcessor.CurrentBindingInterfaceVersion`، وهي حاليًا `1`).
 
-إذا لم تعثر على أي مسار لنص برمجي، يتوقّف معالج البناء قبل التصريف ويخرج المحتوى بلا وحدة.
+إذا لم يجد معالج البناء أيّ مسار لنص برمجي، توقّف قبل التصريف وصدر المحتوى من دون وحدة WASM.
 
-## مجلد المشروع
+## مجلد المشروع [#project-directory]
 
-عندما لا تستخدم مشروعًا خارجيًا، تجد المشروع المُولّد في `Library/CCKWasmBuilds/{localEditorIdentifier}/` داخل مشروع Unity. لا تُعاد كتابة ملف csproj وملف `UnityEventRegister.cs` إلا عند تغيّر محتواهما، ما يسمح للبناء التزايدي بإعادة استخدام النتائج عندما لا يتغيّر شيء.
+في غياب مشروع خارجي، يُنشأ المشروع في `Library/CCKWasmBuilds/{localEditorIdentifier}/` داخل مشروع Unity. ولا يعيد CCK كتابة ملف csproj أو `UnityEventRegister.cs` إلا عند تغيّر محتواه، ليظلّ البناء تزايديًا عند غياب التغييرات.
 
-## وحدات العناصر القابلة للاستدعاء والشخصيات الافتراضية
+## وحدات العناصر القابلة للاستدعاء والأفاتارات [#prop-and-avatar-modules]
 
-تجري عملية البناء بالطريقة نفسها لجميع أنواع المحتوى، باستثناء رمز التصريف `CVR_SCRIPTING_CONTEXT_*`. يظهر الفرق عند التحميل، إذ تستخدم وحدات العوالم رابط العوالم، وتستخدم وحدات العناصر القابلة للاستدعاء والشخصيات الافتراضية رابط العناصر. إذا استدعت وحدة عنصر أو شخصية افتراضية واجهات برمجية مخصّصة للعوالم فقط، تُبنى الوحدة وتُحمّل كالمعتاد، لكن تلك الاستدعاءات لا تفعل شيئًا. تجد السبب في [قسم الرابطين في صفحة البنية](architecture.md#two-linkers-world-and-prop).
+تتّبع جميع أنواع المحتوى خطوات البناء نفسها، ويختلف بينها رمز التصريف `CVR_SCRIPTING_CONTEXT_*`. أما عند التحميل، فتُربط وحدات العوالم بأداة ربط العوالم، وتُربط وحدات العناصر القابلة للاستدعاء والأفاتارات بأداة ربط العناصر القابلة للاستدعاء. وإذا استدعت إحدى وحدات العناصر أو الأفاتارات واجهة برمجية مخصّصة للعوالم فقط، اكتمل بناؤها وتحميلها كالمعتاد، لكن الاستدعاء يمرّ بلا أثر. يشرح [قسم أداتَي الربط في صفحة البنية](architecture.md#two-linkers-world-and-prop) سبب هذا السلوك.
 
-## مسار المشروع الخارجي
+## مسار المشروع الخارجي [#external-project-path]
 
-إذا ضبطت `CCKWasmProjectDescriptor.externalProjectPath`، تتخطّى عملية البناء توليد ملف csproj وتشغّل `dotnet publish` على مشروعك. استخدم هذا المسار إذا احتجت إلى حزم NuGet (أضف أسطر `<PackageReference>` بنفسك)، أو أردت تنظيم المجلدات بطريقتك، أو أردت استخدام مشروع وحدة WASM مع أدوات خارج Unity. ينشر CCK مشروعك من دون الوسيطة `--source`، فتأتي الحزم من المصادر التي عيّنتها في إعدادات NuGet. أما المشروع المُولّد فيسترجع الحزم دائمًا من nuget.org.
+عند تعيين `CCKWasmProjectDescriptor.externalProjectPath`، يتخطّى CCK توليد ملف csproj ويشغّل `dotnet publish` على المشروع الخارجي مباشرةً. يناسب هذا المسار المشاريع التي تحتاج إلى حزم NuGet، إذ تُضاف أسطر `<PackageReference>` يدويًا، أو إلى تنظيم خاص للمجلدات، أو إلى إتاحة مشروع وحدة WASM لأدوات تعمل خارج Unity. ينشر CCK المشروع الخارجي من دون الوسيط `--source`، فيستعيد الحزم من المصادر المحدّدة في إعدادات NuGet، بينما يستعيدها المشروع المُولَّد دائمًا من nuget.org.
 
-قبل تشغيل `dotnet`، يزيل CCK متغيّر `MSBuildSDKsPath` من البيئة التي ترثها العملية من المحرّر، حتى لا يغيّر مسار SDK مضبوط في موضع آخر على جهازك مسار البناء.
+قبل تشغيل `dotnet`، يحذف CCK المتغيّر `MSBuildSDKsPath`، إن وُجد، من البيئة التي ترثها العملية من المحرّر، كي لا يوجّه البناء إلى مسار SDK محدّد في موضع آخر على الجهاز.
 
-## الفرق بين Debug وRelease
+## إعدادا البناء Debug وRelease [#debug-vs-release]
 
 | الإعداد | متى يُستخدم | الأمر | النتيجة |
 |---------------|------|---------|--------|
 | Release | `enableDebugging == false` وخارج Play Mode | `dotnet publish -c Release` | ملف `.wasm` أصغر وأسرع يخلو من معلومات تنقيح الأخطاء. |
 | Debug | `enableDebugging == true` أو في Play Mode | `dotnet publish -c Debug` | ملف `.wasm` أكبر يحتوي على أقسام DWARF. يتيح خيار Wasmtime ‏`WithDebugInfo(true)` في إعدادات `WasmManager` الاستفادة من تتبّع مكدّس الاستدعاءات. |
 
-يضيف `CCKEditorPrefs.WasmVerboseBuild` الخيار `-bl` (سجل ثنائي) إلى أمر النشر ويسجّل كل سطر من المخرجات باستخدام `Debug.Log`.
+عند تفعيل `CCKEditorPrefs.WasmVerboseBuild`، يُضاف الخيار `-bl` إلى أمر النشر لإنشاء سجلّ ثنائي، ويُسجَّل كل سطر من المخرجات عبر `Debug.Log`.
 
-## الاستبطان
+## الاستبطان [#reflection]
 
-يضبط ملف csproj افتراضيًا الخاصية `<IlcDisableReflection>true</IlcDisableReflection>` ليحذف ILC جداول البيانات الوصفية للاستبطان. يبقى حجم الوحدة صغيرًا، لكن أي مسار في الشيفرة يستخدم الاستبطان لفحص الأنواع يتعطّل. فعّل `CCKWasmProjectDescriptor.enableReflection` لإزالة هذه الخاصية ونشر وحدة تدعم الاستبطان بالكامل، مع زيادة كبيرة في حجم الملف.
+يتضمّن ملف csproj افتراضيًا الخاصية `<IlcDisableReflection>true</IlcDisableReflection>`، التي توجّه مصرّف ILC إلى حذف جداول البيانات الوصفية للاستبطان. يظلّ ملف الوحدة صغيرًا بذلك، ويتعطّل أي مسار في الشيفرة يستخدم الاستبطان لفحص الأنواع. عند تفعيل `CCKWasmProjectDescriptor.enableReflection`، يحذف CCK هذه الخاصية وينشر وحدة تدعم الاستبطان بالكامل، لكن حجم ملفها يزيد كثيرًا.
 
-## إعادة توصيل أحداث Unity
+## إعادة توصيل أحداث Unity [#unity-event-rewiring]
 
-أثناء `BuildScripts`، يفحص المعالج أيضًا كل `SerializedProperty` من نوع `PersistentCall`، وهو النوع الذي يحفظ فيه Unity بيانات معالجات الأحداث بالتسلسل. إذا كان الاستدعاء يستهدف مثيلًا من `WasmBehaviour`، يعيد المعالج توجيهه إلى المكوّن البديل `WasmRuntimeBehaviour` مع تمرير اسم الدالة كسلسلة نصية. تجد التفاصيل في [إعادة توصيل أحداث Unity](unity-events-rewiring.md).
+يفحص المعالج أيضًا، أثناء تنفيذ `BuildScripts`، كل `SerializedProperty` من نوع `PersistentCall`، الذي تمثّل به Unity بيانات معالجات الأحداث المتسلسلة. وإذا استهدف الاستدعاء مثيلًا من `WasmBehaviour`، وجّهه المعالج إلى المكوّن البديل `WasmRuntimeBehaviour` مع تحديد اسم الدالة في سلسلة نصية. وترد التفاصيل في صفحة [إعادة توصيل أحداث Unity](unity-events-rewiring.md).
 
-## المخرجات
+## المخرجات [#output]
 
 | المخرج | الوصف |
 |--------|-------------|
@@ -116,14 +116,14 @@ CVRBuildTools
 | `{projectDirectory}/UnityEventRegister.cs` | يُعاد كتابته عند تغيّر محتواه. يسجّل المستمعين الدائمين لأحداث UnityEvent. |
 | `{projectDirectory}/WasmModule.csproj` | يُعاد كتابته عند تغيّر محتواه. |
 
-## مشكلات شائعة
+## مشكلات شائعة [#common-issues]
 
-إذا توقّف تقدّم البناء عند 50 %، فالسبب عادةً هو تثبيت .NET SDK أو WASI SDK للمرة الأولى. افحص النص على شريط التقدّم. إذا ظهر "Installing .NET SDK"، فما زال التنزيل جاريًا.
+غالبًا ما يبقى شريط التقدّم عند 50 % أثناء التثبيت الأول لـ .NET SDK أو WASI SDK. ويشير ظهور العبارة «Installing .NET SDK» على الشريط إلى أن التنزيل ما زال جاريًا.
 
-يظهر الخطأ `error CS0103` في أصناف `WasmModule` لأن ملف csproj يستخدم `Microsoft.NET.Sdk` في البناء، بينما يستخدم المحرّر مصرّف Unity. تأتي أنواع مثل `UnityEngine.Object` من التجميعات التي يحدّدها `WasmModule.props` وتحتوي على تعريفاتها الوسيطة. إذا كانت نطاقات الأسماء في شيفرتك لا تطابق ما تتيحه تلك التعريفات، يفشل التصريف هنا حتى لو نجح في محرّر Unity.
+يظهر الخطأ `error CS0103` داخل أصناف `WasmModule` لأن عملية البناء تستخدم `Microsoft.NET.Sdk` عبر ملف csproj عوضًا عن مصرّف Unity. وتأتي أنواع مثل `UnityEngine.Object` من تجميعات التعريفات الوسيطة التي يحدّدها `WasmModule.props`، لذا يفشل تصريف الشيفرة إذا اختلفت نطاقات أسمائها عمّا تتيحه هذه التجميعات، حتى إن نجح التصريف داخل محرّر Unity.
 
-لا تزال بعض عمليات الربط تطلق استثناء `NotImplementedException`، مثل `Player.SetOriginPosition`. تجدها في [دوال مضيف CVR](api/cvr-bindings.md). وإذا نجح تصريف استدعاء لكنه لم يفعل شيئًا على عنصر قابل للاستدعاء أو شخصية افتراضية، فهو مخصّص للعوالم فقط. يمكنك التحقّق من ذلك في [الأنواع والأعضاء المربوطة](api/bindings-surface.mdx).
+لا تزال بعض الدوال المربوطة تطرح الاستثناء `NotImplementedException`، ومنها `Player.SetOriginPosition`، وترد قائمتها في صفحة [دوال مضيف CVR](api/cvr-bindings.md). وإذا نجح تصريف استدعاء ولم يُحدِث أثرًا داخل عنصر قابل للاستدعاء أو أفاتار، فالاستدعاء مخصّص للعوالم فقط، وهو ما يمكن التحقّق منه في صفحة [الأنواع والأعضاء المربوطة](api/bindings-surface.mdx).
 
-## صفحات ذات صلة
+## صفحات ذات صلة [#related]
 
-تشرح صفحة [كتابة النصوص البرمجية](authoring.md) كيف تكتب نصوصك، وتبيّن [دورة الحياة في وقت التشغيل](runtime-lifecycle.md) ما تفعله الوحدة بعد بنائها، وتوضّح [الحدود](limits.md) ما يحدث عندما يستغرق استدعاء وقتًا أطول من المسموح به.
+تتناول صفحة [كتابة النصوص البرمجية](authoring.md) تأليف النصوص، وتشرح صفحة [دورة الحياة في وقت التشغيل](runtime-lifecycle.md) سلوك الوحدة بعد بنائها، وتبيّن صفحة [الحدود](limits.md) ما يحدث عند تجاوز الاستدعاء الوقت المسموح به.

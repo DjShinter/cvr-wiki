@@ -1,22 +1,22 @@
 ---
 title: "04：周回レースシステム"
-description: "順番に通過するチェックポイント、周回カウンター、ベストラップの記録、HUD、リセット機能を備えたワールド用のレースシステムです。"
+description: "チェックポイントの通過順を判定し、周回数のカウントやベストラップタイムの記録を行うワールド用のレースシステムです。HUD とリセット機能を備えます。"
 tags: [wasm, examples, world, racing]
 source: docs/examples/04_RaceController.cs
 sourceHash: "fa615f53d727"
 ---
 
-２つのビヘイビアーを組み合わせて、ワールドで周回レースを行うサンプルです。各チェックポイントのトリガー領域に `Checkpoint` を配置し、ローカルプレイヤーが通過すると、ゲームイベント `OnPlayerTriggerEnter` を使って１つの `RaceController` に通知します。コントローラーは通過順を確認し、現在の周回とベストラップタイムを記録して、TMP の HUD を更新します。
+2 種類のビヘイビアーを組み合わせて、ワールドに周回レースを組み込むサンプルです。各チェックポイントのトリガー領域に置いた `Checkpoint` は、ローカルプレイヤーの通過をゲームイベント `OnPlayerTriggerEnter` で検知し、全チェックポイントで共通の `RaceController` に通知します。コントローラーは受け取った通知をもとに通過順を確認し、現在の周回とベストラップタイムを記録して、TMP を使った HUD を更新します。
 
-## シーンの設定（ワールドコンテキスト）
+## シーンの設定（ワールドコンテキスト） [#scene-setup-world-context]
 
-1. コースの階層を作ります。ワールド内にルートとなるゲームオブジェクト `Race` を作成し、`RaceController` を追加してください。その子に `Checkpoint_Start`、`Checkpoint_1`、`Checkpoint_2` のように、チェックポイントごとにゲームオブジェクトを１つ作ってください。各ゲームオブジェクトに `BoxCollider` などの基本形状のコライダーを追加し、`Is Trigger = true` にして、プレイヤーが中を通過できる大きさに調整してください。続いて `Checkpoint` コンポーネントを追加してください。`Race Controller` にルートを指定し、`Index` はスタート兼フィニッシュラインを `0` として、１周の通過順に `1`、`2` と設定してください。
+1. ワールド内にコースのルートとなるゲームオブジェクト `Race` を作成して `RaceController` を追加し、その子に `Checkpoint_Start`、`Checkpoint_1`、`Checkpoint_2` のようにチェックポイントごとのゲームオブジェクトを作成します。それぞれに `BoxCollider` などの基本形状のコライダーを追加し、`Is Trigger = true` に設定して、プレイヤーが中を通過できる大きさに調整します。続いて、各チェックポイントに `Checkpoint` コンポーネントを追加し、`Race Controller` にコースのルートを指定します。`Index` はスタート兼フィニッシュラインを `0` とし、以降は 1 周の通過順に `1`、`2` と割り当てます。
 
-2. HUD を追加します。コースのルートかコース脇の看板に、ワールド空間の `Canvas` を配置してください。その子に周回数、タイム、ベストラップ用の `TextMeshProUGUI` を作り、必要に応じてステータス表示も追加してください。それぞれを `RaceController` の `lapLabel`、`timeLabel`、`bestLabel`、`statusLabel` に割り当ててください。`orderedCheckpoints` には、スタート兼フィニッシュラインを先頭にして、チェックポイントのコンポーネントを通過順にドラッグしてください。`totalLaps` で周回数を設定してください（既定値は `3` です）。
+2. HUD 用に、コースのルートかコース脇の看板にワールド空間の `Canvas` を配置し、その子に周回数、タイム、ベストラップタイムを表示する `TextMeshProUGUI` を作成します。必要に応じてステータス表示用のラベルも作成し、用意したラベルを `RaceController` の `lapLabel`、`timeLabel`、`bestLabel`、`statusLabel` にそれぞれ割り当てます。`orderedCheckpoints` には、スタート兼フィニッシュラインを先頭に、各チェックポイントのコンポーネントを通過順にドラッグして登録します。レース全体の周回数は `totalLaps` に設定します。既定値は `3` です。
 
-3. ワールドのルートに `CCKWasmProjectDescriptor` を追加してください。
+3. ワールドのルートに `CCKWasmProjectDescriptor` を追加します。
 
-## Checkpoint
+## Checkpoint [#checkpoint]
 
 ```csharp
 using UnityEngine;
@@ -40,9 +40,9 @@ public partial class Checkpoint : WasmBehaviour
 }
 ```
 
-WASM ビヘイビアーでは、プレイヤーのコライダーは Unity の `OnTriggerEnter(Collider)` に渡りません。`LocalPlayer` または `NetworkPlayer` タグの付いたコライダーがトリガーに入ると、`WasmRuntimeBehaviour` は Unity のイベントをスキップし、そのビヘイビアーのゲームイベント `OnPlayerTriggerEnter(Player)` に処理を渡します（シグネチャは[イベント](../events.md)を参照）。イベントはビヘイビアーごとに届くため、`this.index` を渡すだけで `RaceController` に通過したチェックポイントを伝えられます。スクリプトはローカルプレイヤーの通過だけを処理します。
+WASM ビヘイビアーでは、プレイヤーのコライダーは Unity の `OnTriggerEnter(Collider)` に渡されません。`LocalPlayer` または `NetworkPlayer` タグの付いたコライダーがトリガーに入ると、`WasmRuntimeBehaviour` は Unity のイベントをスキップし、そのトリガー上のビヘイビアーにゲームイベント `OnPlayerTriggerEnter(Player)` を配信します。シグネチャは[イベント](../events.md)に記載しています。ビヘイビアーごとにイベントを受け取るため、`this.index` を `RaceController` に渡すだけで、通過したチェックポイントを伝えられます。このサンプルでは、ローカルプレイヤーが通過した場合に限って通知します。
 
-## RaceController
+## RaceController [#racecontroller]
 
 ```csharp
 using UnityEngine;
@@ -211,9 +211,9 @@ public partial class RaceController : WasmBehaviour
 }
 ```
 
-`Update` は、表示する百分の１秒の値が変わったときだけタイムのラベルを書き換え、TMP への書き込み回数を抑えます。
+TMP への書き込み回数を抑えるため、`Update` でタイムのラベルを書き換えるのは、100 分の 1 秒単位で見たタイムが変わったときだけです。
 
-## ステートマシン
+## ステートマシン [#the-state-machine]
 
 ```mermaid
 stateDiagram-v2
@@ -233,19 +233,19 @@ stateDiagram-v2
 | 周回完了 | `currentLap` が `totalLaps` 未満 | レース中 | `currentLap++`、`lapStartTime = now`、`expectedIndex = 1` |
 | 周回完了 | `currentLap` が `totalLaps` と等しい | レース終了 | `raceFinished = true`、`raceActive = false` |
 
-通過順を間違えるとステータスメッセージ（`"Missed checkpoint N -- go back!"`）が表示されますが、周回はリセットされません。ルールを厳しくするなら、`ReportCheckpoint` を変更して周回をリセットするか、ラップタイムを無効にしてください。
+チェックポイントを順番どおりに通過しなかった場合は、ステータスメッセージ（`"Missed checkpoint N -- go back!"`）が表示され、周回はそのまま続きます。ルールを厳しくする場合は、`ReportCheckpoint` を変更し、その周回をリセットするか、ラップタイムを無効にします。
 
-## 権限モデル
+## 権限モデル [#permission-model]
 
-ホストはアクセスチェックを行わず、`OnPlayerTriggerEnter` をトリガー上のビヘイビアーに直接配信します。`LocalPlayer.PlayerObject` もアクセスチェックを行いません。TMP のテキストに書き込むには、ラベルが自分のコンテンツ内（スコープ `Self`）にある必要があります。同じワールド内のラベルなら、この条件を満たします。
+ホストは `OnPlayerTriggerEnter` をトリガー上のビヘイビアーに直接配信し、その際にアクセスチェックは行いません。`LocalPlayer.PlayerObject` を読み取るときもアクセスチェックはありません。TMP のラベルを書き換えるには、スクリプトが属するコンテンツ内（スコープ `Self`）にラベルがある必要があり、同じワールド内のラベルはこの条件を満たします。
 
-## クライアント内で処理を完結させる理由
+## クライアントごとの通過判定と計時 [#why-this-is-client-local]
 
-`ReportCheckpoint` が呼ばれるのはローカルプレイヤーの通過時だけです。各クライアントは個別にタイムを計測し、同期は行いません。チェックポイントを通過したかどうかはプレイヤー自身のクライアントで確定するため、クライアント間でイベントの順序や判定の決定権を調整する必要がありません。
+チェックポイントの通過判定は、通過したプレイヤーのクライアントだけで確定できます。そのため、このサンプルではローカルプレイヤーの通過時だけ `ReportCheckpoint` を呼び出し、各クライアントが個別に計時して、データの同期は行いません。この構成なら、クライアント間でイベントの順序や、どのクライアントが判定を確定するかを調整する必要がありません。
 
-マルチプレイヤーのランキングを作るなら、最終ラップを終えたときに、`WasmScripting.Networking.SendMessage` で完走を知らせる `Reliable` メッセージを送ってください。各クライアントでメッセージを集め、別のラベルに結果を表示します。送受信の方法は[ネットワーク通信](../networking.md)を参照してください。
+複数のプレイヤーのランキングを表示するには、最終周回を終えた時点で `WasmScripting.Networking.SendMessage` を使い、完走を知らせる `Reliable` メッセージを送信します。各クライアントでそのメッセージを集めれば、別のラベルに結果を表示できます。メッセージの送受信の方法は[ネットワーク通信](../networking.md)で確認できます。
 
-## 機能を追加する
+## 拡張例 [#extending-it]
 
 | 追加機能 | 実装方法 |
 | --- | --- |
@@ -254,4 +254,4 @@ stateDiagram-v2
 | セクタータイム | 各チェックポイントで `Time.time - lapStartTime` を記録し、自己ベストとの差を `+/-` で表示します。 |
 | リスタートボタン | ワールド空間に UI ボタンを置き、`OnClick ()` から `RaceController.ResetRace()` を呼び出します。 |
 
-リスタートボタンの `OnClick ()` の設定がビルド時にどう処理されるかは、[UnityEvent からスクリプトのメソッドを呼び出す方法](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings)を参照してください。
+リスタートボタンの `OnClick ()` に設定した呼び出しがビルド時にどう処理されるかは、[UnityEvent からスクリプトのメソッドを呼び出す設定](../events.md#script-defined-events-reachable-from-unityevent-ui-bindings)で確認できます。

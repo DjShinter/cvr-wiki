@@ -1,37 +1,37 @@
 ---
 title: "바인딩 목록"
-description: "현재 게임 빌드에 바인딩된 모든 Unity, TMPro, CVR 타입과 멤버를 월드, 프롭, 아바타별 지원 여부, 접근 검사, 컴포넌트 허용 목록과 함께 확인합니다."
+description: "현재 게임 빌드에 바인딩된 모든 Unity, TMPro, CVR 타입과 멤버의 월드, 프롭, 아바타별 지원 여부와 접근 검사, 컴포넌트 허용 목록을 정리합니다."
 tags: [wasm, bindings, reference, explorer]
 sourceHash: "cb9e34e6ba30"
 ---
 
-현재 게임 빌드는 WASM 스크립트용으로 타입 333개와 멤버 4,276개를 바인딩합니다. 이 페이지에서 전체 목록을 검색하거나 스크립트를 붙여넣어 어떤 바인딩 API를 쓰는지 확인할 수 있습니다. 각 타입과 멤버가 월드, 프롭, 아바타에서 동작하는지, 어떤 접근 검사를 하는지, 게임이 콘텐츠를 불러올 때 해당 컴포넌트를 유지하는지도 확인할 수 있습니다. 스크립트는 이 목록에 있는 타입과 멤버만 호출할 수 있습니다.
+현재 게임 빌드에서 WASM 스크립트에 바인딩된 타입 333개와 멤버 4,276개를 검색할 수 있으며, 스크립트를 붙여 넣으면 이 목록의 API 가운데 무엇을 사용하는지도 확인할 수 있습니다. 타입과 멤버마다 월드, 프롭, 아바타의 지원 여부와 적용되는 접근 검사를 표시하고, 컴포넌트는 게임이 콘텐츠를 로드할 때 유지하는지도 보여 줍니다. 스크립트에서 호출할 수 있는 범위는 이 목록의 타입과 멤버로 한정됩니다.
 
-이 목록은 Unity 6000.3.26f1을 사용하는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM (WASM 모듈 0.0.86)을 기준으로 작성했으며, 2026-11-28자 public-scripting 게임 빌드 (빌드 27001621)에서 확인했습니다. 콘텐츠는 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전으로 빌드합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 연결됩니다. CVR 타입은 [CVR 호스트 함수](cvr-bindings.md)로 연결됩니다.
+목록의 데이터는 Unity 6000.3.26f1로 실행되는 현재 게임 빌드와 CCK 4.0.3-Preview.2-WASM(WASM 모듈 0.0.86)에서 가져왔으며, 2026-11-28자 public-scripting 게임 빌드(27001621)에서 확인했습니다. 콘텐츠를 빌드할 때는 여전히 CCK가 지원하는 Unity 2021.3.19f1부터 2022.3.61f1까지의 버전을 사용합니다. 문서 링크는 Unity 6000.3 스크립팅 레퍼런스와 uGUI, TextMeshPro, AI Navigation 패키지 레퍼런스로 이어지며, CVR 타입의 링크는 [CVR 호스트 함수](cvr-bindings.md)로 연결됩니다.
 
-아래 탐색기를 사용하려면 JavaScript가 필요합니다. JavaScript를 사용할 수 없으면 [타입 레퍼런스](/wasm/api/types/)의 타입별 페이지를 확인하세요. 예를 들어 [Physics](/wasm/api/types/unityengine/physics/) 페이지에는 `Raycast`, `SphereCast`, `OverlapSphere`의 모든 오버로드가 있습니다. `/assets/wasm-api.json`의 JSON으로도 확인할 수 있습니다. 프롭에 필요한 내용만 보려면 [프롭 스크립팅 가이드](../prop-scripting.md)를 참고하세요.
+아래 탐색기에는 JavaScript가 필요합니다. JavaScript를 사용할 수 없는 환경에서는 [타입 레퍼런스](/wasm/api/types/)에서 타입별 문서를 확인할 수 있습니다. 예를 들어 [Physics](/wasm/api/types/unityengine/physics/)에는 `Raycast`, `SphereCast`, `OverlapSphere`의 모든 오버로드가 나와 있으며, 전체 목록은 JSON 파일 `/assets/wasm-api.json`에서도 확인할 수 있습니다. 프롭에 필요한 내용은 [프롭 스크립팅 가이드](../prop-scripting.md)에 간략히 정리되어 있습니다.
 
-## 배지 읽는 법
+## 배지의 의미 [#how-to-read-the-badges]
 
-월드 스크립트는 월드 링커에 연결되고 프롭과 아바타 스크립트는 모두 프롭 링커에 연결됩니다. 따라서 프롭 링커에 없는 항목은 월드 전용입니다. 현재 게임 빌드에서는 아바타 스크립트에 소유자 컨텍스트가 없어서 접근 검사를 하는 멤버를 호출하면 예외가 발생합니다.
+월드 스크립트는 월드 링커를, 프롭과 아바타 스크립트는 모두 프롭 링커를 사용하므로 프롭 링커에 없는 항목은 월드 전용입니다. 또한 현재 게임 빌드는 아바타 스크립트에 소유자 컨텍스트를 부여하지 않으므로, 아바타 스크립트에서 접근 검사를 거치는 멤버를 호출하면 예외가 발생합니다.
 
 | 배지 | 의미 |
 | --- | --- |
-| Works (동작) | 이 콘텐츠 유형에 바인딩되어 있습니다. 호출 대상이 배지와 함께 표시된 접근 검사를 통과하면 동작합니다. |
-| Limited (제한됨) | 일부 기능만 동작합니다. 프롭의 `new Texture2D(...)`처럼 월드 전용 오버로드가 있거나, 읽기와 쓰기 중 한쪽만 가능하거나, 자신의 아바타에서만 컴포넌트가 유지됩니다. |
-| Does nothing (동작 없음) | 월드 전용입니다. 프롭과 아바타에서도 컴파일되고 로드되지만 게임은 스텁으로 처리합니다. 0, false, 빈 값 또는 핸들이 `0`인 오브젝트를 반환하며 오류는 발생하지 않습니다. 핸들이 0인 오브젝트는 null은 아니지만 실제 오브젝트를 가리키지 않습니다. |
-| Throws (예외 발생) | 호출하면 예외가 발생합니다. 아바타에서는 접근 검사를 하는 모든 멤버가 여기에 해당합니다. `World.Name`, `Player.SetOriginPosition`처럼 바인딩된 모든 콘텐츠 유형에서 예외를 던지는 멤버도 있습니다. `UnityEngine.PhysicsMaterial`은 CCK 모듈에 해당 클래스가 없어 코드에서 참조하면 컴파일되지 않으므로 이 배지가 붙습니다. |
-| Stripped (제거됨) | 이 콘텐츠 유형의 허용 목록에 없는 컴포넌트입니다. 게임이 콘텐츠를 불러올 때 제거하므로 `GetComponent`로 찾을 수 없습니다. |
-| Not whitelisted (허용 목록에 없음) | 허용 목록 규칙이 전혀 없는 컴포넌트 타입입니다. 모든 콘텐츠 유형에서 제거됩니다. |
-| Base class (기본 클래스) | 추상 컴포넌트 기본 클래스입니다. 이 타입으로 `GetComponent`를 호출하면 허용 목록에 있는 하위 타입을 찾을 수 있습니다. |
+| 동작(Works) | 해당 콘텐츠 유형에 바인딩되어 있으며, 호출 대상이 배지와 함께 표시된 접근 검사를 통과하면 동작합니다. |
+| 일부 지원(Limited) | 일부 오버로드가 월드 전용이어서 호출할 수 없는 경우(프롭에서의 `new Texture2D(...)` 등), 읽기와 쓰기 중 하나만 가능한 경우, 로컬 아바타에서만 컴포넌트를 유지하는 경우에 표시됩니다. |
+| 동작 없음(Does nothing) | 월드 전용 호출이지만 프롭이나 아바타에서도 코드는 컴파일되고 로드됩니다. 게임은 실제 동작을 대신하는 스텁을 실행해 오류 없이 0, false, 빈 값 또는 핸들이 `0`인 오브젝트를 반환합니다. 이 오브젝트는 null이 아니지만 실제 오브젝트를 가리키지 않습니다. |
+| 예외 발생(Throws) | 호출 시 예외가 발생합니다. 아바타에서는 접근 검사가 있는 모든 멤버가 해당되며, `World.Name`, `Player.SetOriginPosition`처럼 바인딩된 모든 콘텐츠 유형에서 예외가 발생하는 멤버도 있습니다. CCK 모듈에 `UnityEngine.PhysicsMaterial` 클래스가 없어 이를 참조하는 코드는 컴파일되지 않으므로, 이 타입에도 같은 배지가 붙습니다. |
+| 로드 시 제거(Stripped) | 해당 콘텐츠 유형에서 허용하지 않는 컴포넌트로, 게임이 콘텐츠를 로드할 때 제거하므로 `GetComponent`로 찾을 수 없습니다. |
+| 허용 목록에 없음(Not whitelisted) | 이 컴포넌트 타입을 허용하는 규칙이 하나도 없어서 게임이 모든 콘텐츠 유형에서 제거합니다. |
+| 기본 클래스(Base class) | 컴포넌트의 추상 기본 클래스입니다. 이 타입으로 `GetComponent`를 호출하면 허용 목록에 있는 하위 클래스의 컴포넌트를 찾을 수 있습니다. |
 
-접근 검사는 `Owner|Scope` 형식으로 표시됩니다. 소유자 부분은 어느 쪽 스크립트가 멤버를 호출할 수 있는지 나타냅니다. `Any`는 모든 월드 스크립트와 모든 클라이언트에서 실행되는 프롭 스크립트를 허용합니다. `Self`는 월드 스크립트와 프롭을 소환한 플레이어의 클라이언트에서 실행되는 프롭 스크립트만 허용합니다. 두 조건 모두 아바타 스크립트에는 해당하지 않습니다. 범위 부분은 어떤 호출 대상이 검사를 통과하는지 나타냅니다. `Self`는 스크립트가 속한 콘텐츠의 오브젝트만 허용하며 그 밖의 대상에서는 예외가 발생합니다. `Self+ExternalContent`는 자기 콘텐츠와 씬 안의 다른 콘텐츠를 허용합니다. `Any`는 모든 대상을 허용하며 보통 정적 멤버와 값 타입에 쓰입니다. 아바타에서는 접근 검사가 전혀 없는 멤버만 동작합니다. 같은 속성이라도 읽기와 쓰기에 적용되는 검사가 서로 다른 경우가 많아 두 가지를 모두 표시합니다.
+접근 검사는 `Owner|Scope` 형식으로 표시하며, 앞부분의 소유자 조건은 어느 클라이언트의 스크립트 인스턴스가 멤버를 호출할 수 있는지를 나타냅니다. `Any`는 모든 월드 스크립트와 모든 클라이언트의 프롭 스크립트를 허용하고, `Self`는 월드 스크립트와 프롭을 소환한 플레이어의 클라이언트에 있는 프롭 스크립트만 허용합니다. 아바타 스크립트에는 어느 쪽 조건도 맞지 않습니다. 뒷부분의 범위 조건은 어떤 호출 대상이 검사를 통과하는지를 나타냅니다. `Self`는 스크립트가 속한 콘텐츠의 오브젝트만 허용하므로 다른 대상을 넘기면 예외가 발생하며, `Self+ExternalContent`는 스크립트가 속한 콘텐츠뿐 아니라 씬의 다른 콘텐츠도 허용합니다. `Any`는 모든 대상을 허용하는 조건으로, 주로 정적 멤버와 값 타입에 적용됩니다. 아바타에서는 접근 검사를 전혀 거치지 않는 멤버만 동작합니다. 같은 속성에서도 읽을 때와 쓸 때 검사가 서로 다른 경우가 많으므로 두 검사 모두 표시합니다.
 
-컴포넌트 허용 목록은 게임이 어떤 콘텐츠 유형 (아바타, 프롭, 월드)에서 해당 컴포넌트를 유지하는지 나타냅니다. 자신의 아바타에서만 유지되는 컴포넌트는 배지에 그렇게 표시됩니다.
+게임은 컴포넌트 허용 목록에 지정된 콘텐츠 유형(아바타, 프롭, 월드)에서만 해당 컴포넌트를 유지합니다. 로컬 아바타에서만 유지하는 경우에는 그 제한도 배지에 표시합니다.
 
 <BindingsExplorer />
 
-## 모듈별 집계
+## 모듈별 집계 [#counts-by-module]
 
 | 모듈 | 타입 | 멤버 | 월드 전용 멤버 |
 | --- | --- | --- | --- |
@@ -46,31 +46,31 @@ sourceHash: "cb9e34e6ba30"
 | `UnityEngine.Playables` | 1 | 12 | 0 |
 | CVR | 12 | 222 | 14 |
 
-열거형은 정수로 변환되어 경계를 넘으므로 목록에서 생략했습니다. 바인딩된 멤버가 사용하는 열거형은 모두 동작합니다. 블리터블 값 타입 (`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` 등)도 목록에서 생략했습니다. 스크립트는 선형 메모리를 통해 이 값을 복사하고 게스트 런타임은 해당 타입의 수학 연산을 구현합니다.
+열거형은 호스트와 게스트 사이에서 정수로 전달되므로, 목록에 표시되지 않아도 바인딩된 멤버가 사용하는 열거형은 모두 쓸 수 있습니다. 블리터블 값 타입(`Vector2`, `Vector3`, `Vector4`, `Quaternion`, `Color`, `Matrix4x4`, `Rect`, `Bounds` 등)도 목록에는 나오지 않습니다. 스크립트가 선형 메모리를 통해 값을 그대로 복사하고, 게스트 런타임이 해당 타입의 수학 연산을 구현하기 때문입니다.
 
-중첩 타입은 C#과 같이 점을 써서 표기합니다 (`Camera.GateFitParameters`, `ParticleSystem.MainModule`). 바인딩된 타입마다 `WasmScripting.Bindings.<Namespace>.<Type>Links` 형식의 바인더 클래스가 생성되며, 이 클래스는 `Assembly-CSharp.dll`에 있습니다. 바인더 클래스 이름에서 중첩 타입은 밑줄로 구분합니다 (`ParticleSystem_MainModule`).
+목록에서는 C#과 마찬가지로 중첩 타입을 점으로 구분합니다(`Camera.GateFitParameters`, `ParticleSystem.MainModule`). 바인딩된 타입마다 `WasmScripting.Bindings.<Namespace>.<Type>Links` 형식의 바인더 클래스가 `Assembly-CSharp.dll`에 생성되며, 이 클래스 이름에서는 중첩 타입을 밑줄로 구분합니다(`ParticleSystem_MainModule`).
 
-## 월드 전용 타입
+## 월드 전용 타입 [#world-only-types]
 
-아래 타입의 멤버는 모두 월드 링커에만 바인딩되므로 프롭과 아바타에서 호출해도 아무 동작도 하지 않습니다.
+아래 타입은 모든 멤버가 월드 링커에만 바인딩되므로, 프롭이나 아바타에서 멤버를 호출해도 아무 동작도 하지 않습니다.
 
 | 타입 | 기능 |
 | --- | --- |
-| `UnityEngine.Input` | 키보드와 마우스 입력을 읽습니다. CVR이 입력을 차단하는 동안에는 입력값이 비워집니다. |
-| `UnityEngine.ComputeBuffer` | GPU 버퍼입니다. |
-| `UnityEngine.ComputeShader` | 컴퓨트 셰이더를 실행합니다. |
-| `UnityEngine.GraphicsBuffer` | GPU 버퍼입니다. `SetData`와 `GetData`가 포함됩니다. |
-| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar`와 `BuildGenericAvatar`로 런타임에 `Avatar` 에셋을 만듭니다. |
-| `CVR.World` | 현재 월드의 이름과 콘텐츠 ID입니다. 현재 게임 빌드에서는 월드에서도 모든 멤버가 `NotImplementedException`을 던집니다. |
-| `CVR.WorldSettings` | 인스턴스의 프롭과 플레이어 표시 여부를 설정합니다. |
-| `CVR.FileStorage` | 월드에서 사용자별로 파일을 저장합니다. [파일 저장소](../file-storage.md)를 참고하세요. |
+| `UnityEngine.Input` | 키보드와 마우스 입력을 읽으며, CVR이 입력을 차단하는 동안에는 빈 입력값을 반환합니다. |
+| `UnityEngine.ComputeBuffer` | GPU 버퍼 |
+| `UnityEngine.ComputeShader` | 컴퓨트 셰이더 디스패치 |
+| `UnityEngine.GraphicsBuffer` | GPU 버퍼로, `SetData`와 `GetData`를 포함합니다. |
+| `UnityEngine.AvatarBuilder` | `BuildHumanAvatar`와 `BuildGenericAvatar`는 런타임에 `Avatar` 에셋을 생성합니다. |
+| `CVR.World` | 현재 월드의 이름과 콘텐츠 ID를 제공하는 타입입니다. 현재 게임 빌드에서는 월드에서 호출하더라도 모든 멤버에서 `NotImplementedException`이 발생합니다. |
+| `CVR.WorldSettings` | 인스턴스 내 프롭과 플레이어의 표시 여부를 설정합니다. |
+| `CVR.FileStorage` | 월드에서 사용자마다 별도로 파일을 저장하는 기능입니다. 사용 방법은 [파일 저장소](../file-storage.md)에서 설명합니다. |
 
-`WasmScripting.WorldPermissions`도 월드 전용입니다. 여러 콘텐츠 유형에서 쓸 수 있는 타입에도 월드 전용 멤버가 많습니다. 오브젝트 생성자 (`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, 모든 `new Texture2D` 오버로드), 전역 설정에 값을 쓰는 세터 (`Physics.gravity`와 `RenderSettings`의 세터 등), 직접 렌더링 (`Camera.Render`, 커맨드 버퍼 메서드, `RenderParams` 생성자), NavMesh 베이크가 여기에 해당합니다. `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new Gradient()`처럼 값 오브젝트를 만드는 생성자는 프롭에도 바인딩됩니다. 월드 전용 멤버를 모두 보려면 탐색기에서 "World-only members only" 필터를 선택하세요.
+`WasmScripting.WorldPermissions`도 월드 전용이며, 여러 콘텐츠 유형에서 쓸 수 있는 타입에도 월드에서만 동작하는 멤버가 많습니다. 오브젝트 생성자(`new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, 모든 `new Texture2D` 오버로드), 전역 설정자(`Physics.gravity`의 설정자와 `RenderSettings`의 각 설정자 등), 직접 렌더링에 쓰는 멤버(`Camera.Render`, 커맨드 버퍼 메서드, `RenderParams` 생성자), NavMesh 베이크가 여기에 해당합니다. `new MaterialPropertyBlock()`, `new Keyframe(...)`, `new Gradient()`처럼 값을 만드는 생성자는 프롭에도 바인딩됩니다. 탐색기에서 ‘World-only members only’ 필터를 선택하면 월드 전용 멤버를 모두 볼 수 있습니다.
 
-## CVR 타입
+## CVR 타입 [#cvr-types]
 
-CVR 항목은 `CVR` 임포트 모듈의 호스트 함수입니다. 스크립트는 CCK 스텁 클래스 `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` 등을 통해 이 함수를 호출합니다. 이 클래스는 모두 `Assembly-CSharp.dll`에 있습니다. 일부 CCK 헬퍼는 이 호출을 조합해 구현하므로 여기에는 표시되지 않습니다. 전체 CVR API는 [CVR 호스트 함수](cvr-bindings.md)를 참고하세요.
+CVR 항목에는 `CVR` 임포트 모듈이 제공하는 호스트 함수가 나옵니다. 스크립트는 CCK 스텁 클래스인 `CVR.Player`, `CVR.LocalPlayer`, `CVR.Avatar`, `CVR.Prop`, `CVR.Portal`, `CVR.World`, `CVR.WorldSettings`, `WasmScripting.Networking`, `WasmScripting.FileStorage` 등을 통해 이 함수에 접근하며, 각 스텁 클래스는 `Assembly-CSharp.dll`에 있습니다. 일부 CCK 헬퍼는 이 호스트 함수를 바탕으로 구현되어 있어 탐색기에 표시되지 않으며, 전체 CVR API는 [CVR 호스트 함수](cvr-bindings.md)에 정리되어 있습니다.
 
-## 관련 문서
+## 관련 문서 [#related]
 
-[UnityEngine 바인딩 목록](unity-surface.md)에서는 바인더가 생성되는 방식과 호출에 적용되는 제한 및 검사를 설명합니다. [공개되지 않은 API](not-exposed.md)에서 빠진 API와 대체 방법을 확인할 수 있습니다. [스크립트 검증기](../validator.mdx)는 스크립트 전체를 이 목록과 대조해 검사합니다.
+[UnityEngine 바인딩 목록](unity-surface.md)에서는 바인더를 생성하는 과정과 호출을 제한하고 검사하는 방식을 설명하며, [노출되지 않은 API](not-exposed.md)에서는 사용할 수 없는 API와 대안을 다룹니다. [스크립트 검증기](../validator.mdx)는 스크립트 전체를 검사해 이 바인딩 목록에서 벗어나는 호출이 있는지 확인합니다.

@@ -1,18 +1,18 @@
 ---
 title: "CVR Video Player"
-description: "Verkossa synkronoitu videosoitin maailmoihin ja esineisiin. Sisältää soittolistat, oman käyttöliittymän, useita äänitiloja ja toistotapahtumia."
+description: "Maailmojen ja propien verkossa synkronoitu videosoitin, jossa on soittolistat, sisäänrakennettu käyttöliittymä, useita äänitiloja ja toistotapahtumia."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 sourceHash: "41ad1fa5f090"
 ---
 
-CVR Video Player on maailmojen ja esineiden synkronoitu videosoitin. Se piirtää kuvan RenderTextureen, voi näyttää sisäisen videokirjaston käyttöliittymän ja tukee äänitiloja Direct, Audio Source ja Room Scale. Soitin laukaisee UnityEvent-tapahtumia, kun toisto alkaa, päättyy tai keskeytetään tai kun URL-osoite vaihtuu.
+CVR Video Player on maailmoissa ja propeissa käytettävä synkronoitu videosoitin, joka renderöi videokuvan RenderTextureen ja voi näyttää sisäänrakennetun videokirjaston käyttöliittymän. Soittimen äänitilat ovat Direct, Audio Source ja Room Scale. Soitin laukaisee UnityEvent-tapahtuman toiston alkaessa, päättyessä tai siirtyessä tauolle sekä URL-osoitteen vaihtuessa.
 
-<Badge text="Whitelisted: Props, Worlds" variant="success" />
+<Badge text="Sallittu propeissa ja maailmoissa" variant="success" />
 
-Esineessä voi olla enintään yksi videosoitin. Peli poistaa ylimääräiset soittimet latauksen yhteydessä. Pelaajat voivat myös poistaa videosoittimet esineistä omalla sisältösuodattimellaan.
+Propissa voi olla enintään yksi videosoitin, sillä peli poistaa ylimääräiset soittimet ladatessaan propin. Pelaajat voivat lisäksi suodattaa videosoittimet pois propeista sisältösuodattimen asetuksilla.
 
-## Yleiset asetukset
+## Yleiset asetukset [#general]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -25,15 +25,15 @@ Esineessä voi olla enintään yksi videosoitin. Peli poistaa ylimääräiset so
 | `ProjectionTexture` | `RenderTexture` | ei asetettu | Tekstuuri, johon kuva piirretään. Voit luoda tekstuurin Inspectorin Create Sample Render Texture -painikkeella. Soitin sovittaa kuvan tekstuurin kuvasuhteeseen ja lisää tarvittaessa mustat reunat. |
 | `subtitleTextComponents` | `List<Text>` | tyhjä | CCK:n kenttä tekstityksen tekstikomponenteille. Nykyinen peliversio näyttää tekstitykset omassa käyttöliittymässään, eikä siinä ole vastaavaa kenttää. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27128313 (2026-12-03) alkaen `localPlaybackSpeed` vaikuttaa toistoon myös VLC-dekooderia käytettäessä. Aiemmin VLC hyväksyi vain käytössä olevan nopeuden, joten toisto jatkui normaalinopeudella. Kumpikin dekooderi jättää nyt nopeuden ennalleen, jos pyydetty nopeus poikkeaa nykyisestä enintään 0,005. VLC käyttää nyt tarkkaa toistokohtaan siirtymistä nopean haun sijaan.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27128313 (2026-12-03) alkaen `localPlaybackSpeed` vaikuttaa toistoon myös VLC-dekooderia käytettäessä. Aiemmin VLC hyväksyi nopeusasetuksen vain, jos se vastasi jo käytössä olevaa nopeutta, joten video toistui normaalinopeudella. Kumpikin dekooderi jättää nyt nopeuden ennalleen, jos pyydetty arvo poikkeaa nykyisestä enintään 0,005. VLC käyttää nyt toistokohtaan siirtyessään tarkkaa tilaa nopean tilan sijaan.
 :::
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27128313 (2026-12-03) alkaen Network Sync muuttaa katselun aloitusta. Soitin odottaa pelipalvelimen vastausta synkronointipyyntöön ennen toiston aloittamista. Jos palvelin hylkää pyynnön, soitin toistaa sillä jo olleen URL-osoitteen paikallisesti. Kun keskeytät muun kuin suoran lähetyksen, soitin lähettää toistokohdan heti instanssille. Sama tapahtuu, jos synkronointi siirtää toistokohtaa tauon aikana. Kun soitin korjaa synkronointieron siirtymällä uuteen toistokohtaan, se odottaa viisi sekuntia ennen seuraavaa vastaavaa korjausta.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27128313 (2026-12-03) alkaen soitin odottaa katselun alkaessa pelipalvelimen vastausta synkronointipyyntöön, jos Network Sync on käytössä. Jos palvelin hylkää pyynnön, soitin aloittaa paikallisen toiston aiemmin asetetusta URL-osoitteesta. Kun video pannaan tauolle, soitin lähettää toistokohdan heti instanssille, jos kyseessä ei ole suora lähetys. Soitin lähettää toistokohdan heti myös, jos synkronointi siirtää sitä tauon aikana. Korjattuaan synkronointieron vaihtamalla toistokohtaa soitin odottaa viisi sekuntia ennen seuraavaa vastaavaa korjausta.
 :::
 
-## Ääni
+## Ääni [#audio]
 
 | Nimi | Tyyppi | Oletus | Kuvaus |
 |------|--------|--------|--------|
@@ -48,11 +48,11 @@ Koontiversiosta 27128313 (2026-12-03) alkaen Network Sync muuttaa katselun aloit
 | `AudioSource` (3) | Peli luo ajon aikana alisteisen äänilähteen ja kopioi kentässä `customAudioSource` olevan äänilähteen asetukset, kuten vaimennuksen ja kuuluvuusalueen. Voit jättää mallina toimivan äänilähteen pois käytöstä. |
 | `RoomScale` (4) | Kokeellinen tila. 5.1- tai 7.1-äänen jokaisella kanavalla on oma kaiutin. Stereoääni kuulostaa tässä tilassa huonommalta. Käytä lähtökohtana esimerkkiä `VideoPlayerRoomScaleAudioPrefab` kansiossa `Assets/CVR.CCK/Samples/VideoPlayer/`. |
 
-Room Scale -kaiuttimien kanavatyypit (`AudioChannelMaskFlags`) ovat `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` ja `SideRight`.
+Room Scale -tilan kaiuttimille valitaan kanavat tyypistä `AudioChannelMaskFlags`, jonka vaihtoehdot ovat `FrontLeft`, `FrontRight`, `FrontCenter`, `LowFrequency`, `BackLeft`, `BackRight`, `SideLeft` ja `SideRight`.
 
-## Soittolistat
+## Soittolistat [#playlists]
 
-Kentän `entities` tyyppi on `List<CVRVideoPlayerPlaylist>`. Jokaisella soittolistalla on otsikko `playlistTitle`, pikkukuvan osoite `playlistThumbnailUrl` ja videot `playlistVideos`. Jokaisella listan videolla (`CVRVideoPlayerPlaylistEntity`) on seuraavat kentät.
+Soittolistat ovat kentässä `entities`, jonka tyyppi on `List<CVRVideoPlayerPlaylist>`. Kullakin soittolistalla on otsikko `playlistTitle`, pikkukuvan URL-osoite `playlistThumbnailUrl` ja videoluettelo `playlistVideos`. Taulukossa ovat yksittäisen videon (`CVRVideoPlayerPlaylistEntity`) kentät.
 
 | Nimi | Tyyppi | Kuvaus |
 |------|--------|--------|
@@ -62,9 +62,9 @@ Kentän `entities` tyyppi on `List<CVRVideoPlayerPlaylist>`. Jokaisella soittoli
 | `introEndInSeconds` | `int` | Alkujakson päättymiskohta. |
 | `creditsStartInSeconds` | `int` | Lopputekstien alkamiskohta. |
 
-Valitse videolle Set as Play On Awake Object, jos haluat sen toistuvan automaattisesti käynnistyksen yhteydessä. Valinta tallentaa videon kenttään `playOnAwakeObject`. Remove Play On Awake Object tyhjentää kentän.
+Määritä käynnistyksen yhteydessä automaattisesti toistettava video valitsemalla sen kohdalta Set as Play On Awake Object. Valinta tallentaa videon kenttään `playOnAwakeObject`, jonka Remove Play On Awake Object tyhjentää.
 
-## Tapahtumat
+## Tapahtumat [#events]
 
 | Nimi | Milloin tapahtuma laukeaa |
 |------|--------------------------|
@@ -73,15 +73,15 @@ Valitse videolle Set as Play On Awake Object, jos haluat sen toistuvan automaatt
 | `pausedPlayback` | Toisto keskeytetään. |
 | `setUrl` | Uusi URL-osoite asetetaan. |
 
-:::note[Coming in public-nightly]
-Koontiversiosta 27128313 (2026-12-03) alkaen video pysyy tauolla, jos se latautuu loppuun soittimen ollessa tauolla. Soitin laukaisee silloin tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan. VLC-dekooderia käytettäessä videosta kuuluu ääntä vasta, kun käynnistät toiston.
+:::note[Tulossa public-nightly-haaraan]
+Buildista 27128313 (2026-12-03) alkaen video jää tauolle, jos sen lataus valmistuu soittimen ollessa tauolla. Silloin soitin laukaisee tapahtuman `pausedPlayback` tapahtuman `startedPlayback` sijaan, ja VLC-dekooderia käytettäessä videon ääni kuuluu vasta toiston käynnistyessä.
 :::
 
-Peliversiossa on myös tapahtuma `subtitleChange`, joka laukeaa tekstitysrivin vaihtuessa. CCK-komponentti ei vielä tarjoa sitä käyttöön. Sisältösuodatin tarkistaa kaikkien tapahtumien UnityEvent-kutsut.
+Pelissä on lisäksi tekstitysrivin vaihtuessa laukeava `subtitleChange`-tapahtuma, joka puuttuu vielä CCK-komponentista. Sisältösuodatin tekee UnityEvent-tarkistukset kaikille tapahtumille.
 
-## Metodit
+## Metodit [#methods]
 
-Voit kutsua UnityEvent-tapahtumista CCK:n metodeja `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` ja `SetAudioMode(int)`. Peliversiossa on lisäksi muun muassa seuraavat jäsenet.
+UnityEvent-tapahtumista voi kutsua CCK:n metodeja `Play()`, `Pause()`, `Previous()`, `Next()`, `SetUrl(string)`, `SetNetworkSync(bool)` ja `SetAudioMode(int)`. Taulukossa on esimerkkejä peliversion muista jäsenistä.
 
 | Jäsen | Kuvaus |
 |-------|--------|
@@ -94,16 +94,16 @@ Voit kutsua UnityEvent-tapahtumista CCK:n metodeja `Play()`, `Pause()`, `Previou
 | `SetControlPermission(permission)` | Määrittää, kuka voi ohjata soitinta (`ControlPermission`). |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | Palauttavat soittimen tilatietoja. Useimmat palauttavat arvon `null`, kunnes soitin on alustettu. |
 
-URL-osoitteen voi asettaa paikallisesti enintään 10 kertaa 20 sekunnin aikana. Jos osoite ei ole osoitekäytännön mukaan luotettu, soitin pyytää käyttäjältä vahvistuksen ennen toistoa.
+Peli rajoittaa URL-osoitteen paikallisen asettamisen enintään 10 kutsuun 20 sekunnissa. Jos URL-osoite ei ole osoitekäytännön mukaan luotettu, soitin pyytää käyttäjältä vahvistuksen ennen toiston aloittamista.
 
-## Tuetut mediamuodot
+## Tuetut mediamuodot [#supported-media]
 
-Toisto käyttää AVPro Videota. Tarkista tiedostomuodot ja koodekit [AVPron tukemien mediamuotojen luettelosta](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
+Soitin käyttää toistoon AVPro Videota, jonka [luettelosta käyvät ilmi tuetut mediamuodot ja koodekit](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html).
 
-## Katso myös
+## Aiheesta lisää [#related]
 
-Katso [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) ja [CVR LTCGI Adapter](cvr-ltcgi-adapter).
+Aiheeseen liittyvät komponentit ovat [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parser), [CVR Audio Driver](cvr-audio-driver) ja [CVR LTCGI Adapter](cvr-ltcgi-adapter).
 
-## Lähde
+## Lähde [#source]
 
-`ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` ja `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` tiedostossa `Assembly-CSharp.dll`.
+Toteutukseen liittyvät luokat `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` ja `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` ovat kokoonpanossa `Assembly-CSharp.dll`.

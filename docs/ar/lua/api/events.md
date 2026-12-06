@@ -1,186 +1,186 @@
 ---
 title: "الأحداث"
-description: "الاستدعاءات الراجعة في Lua التي تمرّرها أحداث MonoBehaviour في Unity وأحداث اللعبة في CVR."
+description: "دوال Lua التي تستدعيها اللعبة استجابةً لأحداث MonoBehaviour في Unity وأحداث ChilloutVR."
 tags: [lua, api, events]
 source: "ABI.CCK.Components.CVRLuaClientBehaviour (Assembly-CSharp.dll)"
 sourceHash: "e488b9d20509"
 ---
 
-لمعالجة حدث، عرّف دالة عمومية تحمل اسمه، وستستدعيها اللعبة. تنقسم الأحداث إلى مجموعتين. تشمل أحداث اللعبة اللاعبين والشخصيات الافتراضية والاتصال بالجلسة والعناصر القابلة للاستدعاء والتبديل إلى وضع الواقع الافتراضي أو الخروج منه. يمرّر مكوّن `CVRLuaClientBehaviour` أحداث Unity ما دام نشطًا ومفعّلًا.
+إذا عرّف النص البرمجي دالة عمومية تحمل اسم حدث، تستدعي اللعبة تلك الدالة لمعالجته. وتشمل أحداث اللعبة اللاعبين والأفاتارات والاتصال بالجلسة والعناصر القابلة للاستدعاء والتبديل إلى وضع الواقع الافتراضي أو الخروج منه، أما المجموعة الثانية فهي أحداث Unity التي يمرّرها مكوّن `CVRLuaClientBehaviour` ما دام نشطًا ومفعّلًا.
 
-عرّف دوال الأحداث على أنها دوال عمومية. لا يستطيع نص برمجي آخر استدعاءها عبر `CallGlobalFunction`.
+يشترط أن تكون دوال الأحداث عمومية، ومع ذلك لا يمكن لنص برمجي آخر استدعاؤها عبر `CallGlobalFunction`.
 
-## اللعبة
+## أحداث اللعبة [#game]
 
-### أحداث اللاعبين
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnPlayerJoined(remotePlayer)` <br>(الوسائط: [Player](player-api#player)) | يُستدعى عند انضمام لاعب بعيد إلى الجلسة. |
-| `OnPlayerLeft(remotePlayer)` <br>(الوسائط: [Player](player-api#player)) | يُستدعى عند مغادرة لاعب بعيد الجلسة. |
-
-### أحداث الشخصيات الافتراضية
+### أحداث اللاعبين [#player-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | يُستدعى عند تحميل الشخصية الافتراضية للاعب المحلي. |
-| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | يُستدعى عند إزالة الشخصية الافتراضية للاعب المحلي. |
-| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | يُستدعى عند تحميل الشخصية الافتراضية للاعب بعيد. |
-| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | يُستدعى عند إزالة الشخصية الافتراضية للاعب بعيد. |
+| `OnPlayerJoined(remotePlayer)` <br>(الوسائط: [Player](player-api#player)) | عند انضمام لاعب بعيد إلى الجلسة. |
+| `OnPlayerLeft(remotePlayer)` <br>(الوسائط: [Player](player-api#player)) | عند مغادرة لاعب بعيد للجلسة. |
 
-:::note[Coming in public-nightly]
-بدءًا من البنية 27128313 (2026-12-03)، تظلّ الشخصية البعيدة غير نشطة بينما تنتظر اللعبة استلام أول وضعية لمن يرتديها وإعدادات شخصيته الافتراضية. لا يقع الحدث `OnRemotePlayerAvatarLoaded` إلا بعد انتهاء الانتظار. إذا وصلت مجموعة كاملة من المعاملات المتزامنة أثناء الانتظار، تتحقق اللعبة من تطابقها مع تخطيط المزامنة للشخصية قبل وقوع الحدث، ولا تطبّقها إلا إذا تطابقت. لذا لا يكفي وقوع الحدث لمعرفة ما إذا كانت المعاملات قد تزامنت.
+### أحداث الأفاتارات [#avatar-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `OnLocalPlayerAvatarLoaded(avatar, localPlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | عند اكتمال تحميل أفاتار اللاعب المحلي. |
+| `OnLocalPlayerAvatarClear(avatar, localPlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | عند إزالة أفاتار اللاعب المحلي. |
+| `OnRemotePlayerAvatarLoaded(avatar, remotePlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | عند اكتمال تحميل أفاتار لاعب بعيد. |
+| `OnRemotePlayerAvatarClear(avatar, remotePlayer)` <br>(الوسائط: [Avatar](avatar-api#avatar)، [Player](player-api#player)) | عند إزالة أفاتار لاعب بعيد. |
+
+:::note[قريبًا في public-nightly]
+بدءًا من النسخة 27128313 (2026-12-03)، يظلّ أفاتار اللاعب البعيد غير نشط ما دامت اللعبة تنتظر أول وضعية لذلك اللاعب وإعدادات أفاتاره، ولا تُطلق اللعبة الحدث `OnRemotePlayerAvatarLoaded` إلا بعد انتهاء الانتظار. وإذا وصلت عبر المزامنة مجموعة كاملة من المعاملات خلال تلك الفترة، قارنتها اللعبة بتخطيط مزامنة الأفاتار قبل إطلاق الحدث ولم تطبّقها إلا إذا طابقت التخطيط. لذا لا يكفي إطلاق الحدث للاستدلال على أن المعاملات قد تزامنت.
 :::
 
-### أحداث الجلسة
+### أحداث الجلسة [#instances-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnInstanceConnected()` | يُستدعى عند اتصالك بجلسة عبر الشبكة. |
-| `OnInstanceDisconnected()` | يُستدعى عند قطع اتصالك بجلسة عبر الشبكة. |
-| `OnInstanceConnectionLost()` | يُستدعى عند فقدان الاتصال بجلسة عبر الشبكة. |
-| `OnInstanceConnectionRecovered()` | يُستدعى عند استعادة الاتصال بالجلسة. |
+| `OnInstanceConnected()` | عندما يتّصل العميل بجلسة عبر الشبكة. |
+| `OnInstanceDisconnected()` | عندما يقطع العميل اتصاله بجلسة عبر الشبكة. |
+| `OnInstanceConnectionLost()` | عندما يفقد العميل الاتصال بجلسة عبر الشبكة. |
+| `OnInstanceConnectionRecovered()` | عندما يستعيد العميل اتصاله بالجلسة. |
 
-### أحداث العناصر القابلة للاستدعاء
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnSpawnableCreated(spawnable, spawner)` <br>(الوسائط: [Spawnable](spawnable-api#spawnable)، [Player](player-api#player)) | يُستدعى عند استدعاء العنصر. |
-| `OnSpawnableDestroyed(spawnable, spawner)` <br>(الوسائط: [Spawnable](spawnable-api#spawnable)، [Player](player-api#player)) | يُستدعى عند حذف عنصر قابل للاستدعاء. |
-
-### أحداث تبديل وضع الواقع الافتراضي
+### أحداث العناصر القابلة للاستدعاء [#spawnable-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnPreVRModeSwitch(switchingToXR : bool)` | يُستدعى في الإطار الذي يسبق تهيئة أدوات تحميل XR. قد يفشل التبديل بعد ذلك. |
-| `OnPostVRModeSwitch(switchingToXR: bool)` | يُستدعى في الإطار الذي يلي تهيئة أدوات تحميل XR، ما يعني أن التبديل نجح. |
-| `OnFailedVRModeSwitch(switchingToXR: bool)` | يُستدعى في الإطار الذي يلي فشل التبديل. |
+| `OnSpawnableCreated(spawnable, spawner)` <br>(الوسائط: [Spawnable](spawnable-api#spawnable)، [Player](player-api#player)) | عند استدعاء عنصر قابل للاستدعاء. |
+| `OnSpawnableDestroyed(spawnable, spawner)` <br>(الوسائط: [Spawnable](spawnable-api#spawnable)، [Player](player-api#player)) | عند حذف العنصر القابل للاستدعاء. |
 
-## Unity
-
-تصل معظم أحداث MonoBehaviour في Unity إلى نص Lua. عالجها بتعريف دوال تحمل الأسماء التالية.
-
-### أحداث عامة
+### أحداث تبديل وضع الواقع الافتراضي [#vr-mode-switch-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `Awake()` | يُستدعى أثناء تحميل مثيل مفعّل من النص البرمجي. |
-| `Start()` | يُستدعى في الإطار الذي يُفعّل فيه النص البرمجي، قبل أول استدعاء لأي دالة `Update`. |
-| `Update()` | يُستدعى في كل إطار ما دام النص البرمجي مفعّلًا. |
-| `FixedUpdate()` | يُستدعى لإجراء حسابات الفيزياء. |
-| `LateUpdate()` | يُستدعى في كل إطار ما دام النص البرمجي مفعّلًا. |
-| `OnEnable()` | يُستدعى عندما يصبح الكائن مفعّلًا ونشطًا. |
-| `OnDisable()` | يُستدعى عند تعطيل النص البرمجي. |
-| `OnDestroy()` | يُستدعى عند إزالة النص البرمجي. |
+| `OnPreVRModeSwitch(switchingToXR : bool)` | في الإطار السابق لتهيئة أدوات تحميل XR، حين يظلّ التبديل عرضة للفشل. |
+| `OnPostVRModeSwitch(switchingToXR: bool)` | في الإطار التالي لتهيئة أدوات تحميل XR، وهو ما يدلّ على نجاح التبديل. |
+| `OnFailedVRModeSwitch(switchingToXR: bool)` | في الإطار التالي لفشل التبديل. |
+
+## أحداث Unity [#unity]
+
+يمرّر المكوّن معظم أحداث MonoBehaviour في Unity إلى نص Lua، ويتطلّب التعامل معها تعريف دوال بالأسماء الواردة أدناه.
+
+### أحداث عامة [#general-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `Awake()` | أثناء تحميل مثيل مفعّل من النص البرمجي. |
+| `Start()` | في إطار تفعيل النص البرمجي وقبل استدعاء أي دالة `Update` للمرة الأولى. |
+| `Update()` | في كل إطار ما دام النص البرمجي مفعّلًا. |
+| `FixedUpdate()` | عند إجراء حسابات الفيزياء. |
+| `LateUpdate()` | في كل إطار ما دام النص البرمجي مفعّلًا. |
+| `OnEnable()` | عندما يصبح الكائن مفعّلًا ونشطًا. |
+| `OnDisable()` | عند تعطيل النص البرمجي. |
+| `OnDestroy()` | عند إزالة النص البرمجي. |
 
 :::note
-يضبط ChilloutVR قيمة `UnityEngine.Time.fixedDeltaTime` وفق معدل التحديث المستهدف، وهو معدل تحديث النظّارة في OpenXR ومعدل الإطارات المستهدف في الحالات الأخرى. ويقيّد المعدل ضمن نطاق من 30 Hz إلى 144 Hz، لذا يعتمد معدل تحديث الفيزياء على إعدادات اللاعب.
+يضبط ChilloutVR قيمة `UnityEngine.Time.fixedDeltaTime` استنادًا إلى معدل تحديث النظّارة في OpenXR أو معدل الإطارات المستهدف في الحالات الأخرى، بعد حصر المعدل بين 30 و144 هرتز. ولهذا يتوقّف معدل تحديث الفيزياء على إعدادات اللاعب.
 :::
 
-### أحداث ذات ترتيب تنفيذ خاص
+### أحداث بترتيب تنفيذ خاص [#special-execution-order-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnPostFixedUpdate()` | يعمل مثل `FixedUpdate()`، لكن يأتي دوره بعد تنفيذ سائر أحداث `FixedUpdate()` في Unity. |
-| `OnPostUpdate()` | يعمل مثل `Update()`، لكن يأتي دوره بعد تنفيذ سائر أحداث `Update()` في Unity. |
-| `OnPostLateUpdate()` | يعمل مثل `LateUpdate()`، لكن يأتي دوره بعد تنفيذ سائر أحداث `LateUpdate()` في Unity. |
+| `OnPostFixedUpdate()` | يؤدّي وظيفة `FixedUpdate()`، ويأتي في ترتيب التنفيذ بعد جميع أحداث `FixedUpdate()` الأخرى في Unity. |
+| `OnPostUpdate()` | يؤدّي وظيفة `Update()`، ويأتي في ترتيب التنفيذ بعد جميع أحداث `Update()` الأخرى في Unity. |
+| `OnPostLateUpdate()` | يؤدّي وظيفة `LateUpdate()`، ويأتي في ترتيب التنفيذ بعد جميع أحداث `LateUpdate()` الأخرى في Unity. |
 
-### أحداث التصادم
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnCollisionEnter(collision)` | يُستدعى عندما يبدأ مكوّن Collider أو Rigidbody على هذا الكائن بملامسة مكوّن Collider أو Rigidbody آخر. |
-| `OnCollisionStay(collision)` | يُستدعى مرةً في كل إطار لكل مكوّن Collider أو Rigidbody يلامس مكوّن Collider أو Rigidbody آخر. |
-| `OnCollisionExit(collision)` | يُستدعى عندما يتوقف مكوّن Collider أو Rigidbody على هذا الكائن عن ملامسة مكوّن Collider أو Rigidbody آخر. |
-| `OnCollisionEnter2D(collision)` | يُستدعى عندما يلامس مكوّن Collider قادم مكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
-| `OnCollisionStay2D(collision)` | يُستدعى في كل إطار يظلّ فيه مكوّن Collider على كائن آخر ملامسًا لمكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
-| `OnCollisionExit2D(collision)` | يُستدعى عندما يتوقّف مكوّن Collider على كائن آخر عن ملامسة مكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
-| `OnControllerColliderHit(hit)` | يُستدعى عندما يصطدم مكوّن `CharacterController` على هذا الكائن بمكوّن Collider أثناء الحركة. |
-
-### أحداث حيّز التشغيل
+### أحداث التصادم [#collision-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnTriggerEnter(other)` | يُستدعى عندما يتصادم كائن GameObject مع كائن GameObject آخر. |
-| `OnTriggerStay(other)` | يُستدعى مرةً في كل خطوة محاكاة فيزيائية لكل مكوّن Collider آخر يلامس حيّز التشغيل. |
-| `OnTriggerExit(other)` | يُستدعى عندما يتوقّف مكوّن Collider الآخر عن ملامسة حيّز التشغيل. |
-| `OnTriggerEnter2D(collision)` | يُستدعى عندما يدخل كائن آخر حيّز تشغيل يحدّده مكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
-| `OnTriggerStay2D(collision)` | يُستدعى في كل إطار يكون فيه كائن آخر داخل حيّز تشغيل يحدّده مكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
-| `OnTriggerExit2D(collision)` | يُستدعى عندما يغادر كائن آخر حيّز تشغيل يحدّده مكوّن Collider على هذا الكائن (الفيزياء ثنائية الأبعاد فقط). |
+| `OnCollisionEnter(collision)` | عندما يبدأ مكوّن Collider أو Rigidbody على هذا الكائن بملامسة مكوّن آخر من أيٍّ من النوعين. |
+| `OnCollisionStay(collision)` | مرة واحدة في كل إطار لكل مكوّن Collider أو Rigidbody يظلّ ملامسًا لمكوّن آخر من أيٍّ من النوعين. |
+| `OnCollisionExit(collision)` | عندما ينقطع التلامس بين مكوّن Collider أو Rigidbody على هذا الكائن ومكوّن آخر من أيٍّ من النوعين. |
+| `OnCollisionEnter2D(collision)` | عند بدء التلامس بين مكوّن Collider على كائن آخر ومكوّن Collider على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
+| `OnCollisionStay2D(collision)` | في كل إطار يستمرّ فيه التلامس بين مكوّن Collider على كائن آخر ومكوّن Collider على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
+| `OnCollisionExit2D(collision)` | عند انتهاء التلامس بين مكوّن Collider على كائن آخر ومكوّن Collider على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
+| `OnControllerColliderHit(hit)` | عندما يصطدم مكوّن `CharacterController` على هذا الكائن بمكوّن Collider أثناء الحركة. |
 
-### أحداث الفأرة
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnMouseDown()` | يُستدعى عندما يضغط المستخدم زر الفأرة بينما يكون المؤشّر فوق مكوّن Collider. |
-| `OnMouseDrag()` | يُستدعى ما دام المستخدم يضغط زر الفأرة بعد النقر فوق مكوّن Collider. |
-| `OnMouseEnter()` | يُستدعى عندما يدخل مؤشّر الفأرة حدود مكوّن Collider. |
-| `OnMouseExit()` | يُستدعى عندما يغادر مؤشّر الفأرة حدود مكوّن Collider. |
-| `OnMouseOver()` | يُستدعى في كل إطار ما دام مؤشّر الفأرة فوق مكوّن Collider. |
-| `OnMouseUp()` | يُستدعى عندما يحرّر المستخدم زر الفأرة. |
-| `OnMouseUpAsButton()` | يُستدعى عند تحرير زر الفأرة فوق مكوّن Collider نفسه الذي كان المؤشّر فوقه عند الضغط. |
-
-### أحداث التطبيق
+### أحداث حيّز التشغيل [#trigger-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnApplicationQuit()` | يُستدعى قبل إغلاق التطبيق. |
-| `OnApplicationPause(pause)` | يُستدعى عندما يتوقّف التطبيق مؤقتًا عند فقدان التركيز أو يستأنف العمل عند استعادته. |
-| `OnApplicationFocus(focus)` | يُستدعى عندما تكتسب نافذة اللعبة التركيز أو تفقده. |
+| `OnTriggerEnter(other)` | عند تصادم GameObject مع آخر. |
+| `OnTriggerStay(other)` | مرة واحدة في كل تحديث للفيزياء لكل مكوّن Collider آخر يظلّ على تماسّ مع حيّز التشغيل. |
+| `OnTriggerExit(other)` | عند انتهاء تماسّ مكوّن Collider الآخر مع حيّز التشغيل. |
+| `OnTriggerEnter2D(collision)` | عند دخول كائن آخر حيّز التشغيل الذي يحدّده مكوّن Collider المثبّت على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
+| `OnTriggerStay2D(collision)` | في كل إطار يبقى فيه كائن آخر داخل حيّز التشغيل الذي يحدّده مكوّن Collider المثبّت على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
+| `OnTriggerExit2D(collision)` | عند خروج كائن آخر من حيّز التشغيل الذي يحدّده مكوّن Collider المثبّت على هذا الكائن، في الفيزياء ثنائية الأبعاد فقط. |
 
-### أحداث Animator
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnAnimatorMove()` | يُستدعى عندما يحرّك مكوّن `Animator` الكائن. |
-| `OnAnimatorIK(layerIndex)` | يُستدعى لضبط الحركة العكسية (IK) ضمن نظام الحركة. |
-| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | يُستدعى عند دخول حالة حركة تستخدم `StateMachineCallbackSender` من CCK، إذا كان المرسِل يشير إلى هذا النص البرمجي. |
-| `OnStateMachineExit(animator, stateInfo, layerIndex)` | يُستدعى عند الخروج من تلك الحالة. |
-
-يعثر `StateMachineCallbackSender` على النص البرمجي المستقبِل باستخدام مسار نسبي إلى مكوّن Animator. على الشخصيات البعيدة والعناصر التي استدعاها لاعب آخر، لا يمرّر الاستدعاء الراجع إلا إذا كان الخيار `localOnly` معطّلًا.
-
-### أحداث الجسيمات
+### أحداث الفأرة [#mouse-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnParticleCollision(other)` | يُستدعى عندما يصطدم جسيم بمكوّن Collider. |
-| `OnParticleSystemStopped()` | يُستدعى عند انتهاء عمر كل الجسيمات في النظام وتوقّف توليد جسيمات جديدة. |
-| `OnParticleTrigger()` | يُستدعى عندما يستوفي أي جسيم في مكوّن Particle System الشروط المحدّدة في وحدة Trigger. |
-| `OnParticleUpdateJobScheduled()` | يُستدعى عند جدولة مهمة التحديث المدمجة في مكوّن Particle System. |
+| `OnMouseDown()` | عند الضغط على زر الفأرة فيما يشير المؤشّر إلى مكوّن Collider. |
+| `OnMouseDrag()` | ما دام زر الفأرة مضغوطًا بعد النقر على مكوّن Collider. |
+| `OnMouseEnter()` | عند دخول مؤشّر الفأرة حدود مكوّن Collider. |
+| `OnMouseExit()` | عند خروج مؤشّر الفأرة من حدود مكوّن Collider. |
+| `OnMouseOver()` | في كل إطار يبقى فيه مؤشّر الفأرة ضمن حدود مكوّن Collider. |
+| `OnMouseUp()` | عند إفلات زر الفأرة. |
+| `OnMouseUpAsButton()` | عند إفلات زر الفأرة فيما يشير المؤشّر إلى مكوّن Collider نفسه الذي كان يشير إليه عند الضغط. |
 
-### أحداث Transform
-
-| الحدث | الوصف |
-| --- | --- |
-| `OnTransformParentChanged()` | يُستدعى عند تغيّر أصل مباشر أو غير مباشر لمكوّن Transform. |
-| `OnTransformChildrenChanged()` | يُستدعى عند تغيّر قائمة العناصر الفرعية لمكوّن Transform. |
-| `OnBeforeTransformParentChanged()` | يُستدعى قبل تغيّر أصل مكوّن Transform. |
-
-### أحداث التصيير
+### أحداث التطبيق [#application-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnBecameVisible()` | يُستدعى عندما يصبح مكوّن التصيير مرئيًا لأي كاميرا. |
-| `OnBecameInvisible()` | يُستدعى عندما لا يعود مكوّن التصيير مرئيًا لأي كاميرا. |
-| `OnWillRenderObject()` | يُستدعى لكل كاميرا ترى الكائن، بشرط ألا يكون من عناصر واجهة المستخدم. |
-| `OnRenderObject()` | يُستدعى بعد أن تصيّر الكاميرا المشهد. |
-| `OnPreCull()` | يُستدعى قبل أن تستبعد الكاميرا من المشهد العناصر التي لن تصيّرها. |
-| `OnPreRender()` | يُستدعى قبل أن تصيّر الكاميرا المشهد. |
-| `OnPostRender()` | يُستدعى بعد أن تنتهي الكاميرا من تصيير المشهد. |
-| `OnRenderImage(source, destination)` | يُستدعى بعد أن تنتهي الكاميرا من التصيير، ويتيح لك تعديل صورتها النهائية. |
-| `OnDrawRuntimeGizmos()` | يُستدعى عندما ترسم اللعبة العلامات المرئية في وقت التشغيل. لا تعمل دوال الرسم في [DebugAPI](./debug-api) إلا داخل هذا الحدث. |
+| `OnApplicationQuit()` | قبل إغلاق التطبيق. |
+| `OnApplicationPause(pause)` | عندما يتوقّف التطبيق مؤقتًا لفقدان التركيز أو يستأنف عمله عند استعادته. |
+| `OnApplicationFocus(focus)` | عندما ينتقل التركيز إلى نافذة اللعبة أو ينتقل منها. |
 
-### أحداث Canvas
+### أحداث Animator [#animator-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnCanvasGroupChanged()` | يُستدعى عند تغيّر مكوّن CanvasGroup. |
-| `OnRectTransformRemoved()` | يُستدعى عند إزالة مكوّن RectTransform. |
-| `OnRectTransformDimensionsChange()` | يُستدعى عند تغيّر أبعاد مكوّن RectTransform. |
+| `OnAnimatorMove()` | عندما يحرّك مكوّن `Animator` الكائن. |
+| `OnAnimatorIK(layerIndex)` | عند إعداد الحركيات العكسية (IK) للحركة. |
+| `OnStateMachineEnter(animator, stateInfo, layerIndex)` | عند دخول مكوّن Animator في حالة حركة تستخدم `StateMachineCallbackSender` من CCK، بشرط أن يشير المرسِل إلى هذا النص البرمجي. |
+| `OnStateMachineExit(animator, stateInfo, layerIndex)` | عند الخروج من الحالة نفسها. |
 
-### أحداث المفاصل
+يحدّد `StateMachineCallbackSender` النص البرمجي المستقبِل بمسار نسبي يبدأ من مكوّن Animator. وإذا كان المرسِل على أفاتار لاعب بعيد أو على عنصر استدعاه لاعب آخر، فلا يمرّر الاستدعاء الراجع إلا عند تعطيل الخيار `localOnly`.
+
+### أحداث الجسيمات [#particle-events]
 
 | الحدث | الوصف |
 | --- | --- |
-| `OnJointBreak(breakForce)` | يُستدعى عند انكسار مفصل متصل بكائن GameObject نفسه. |
-| `OnJointBreak2D(joint)` | يُستدعى عند انكسار مكوّن `Joint2D` متصل بكائن GameObject نفسه. |
+| `OnParticleCollision(other)` | عند اصطدام جسيم بمكوّن Collider. |
+| `OnParticleSystemStopped()` | عندما تنتهي أعمار جميع الجسيمات في النظام ولا يعود يولّد أي جسيمات جديدة. |
+| `OnParticleTrigger()` | عندما يستوفي جسيم واحد على الأقل في مكوّن Particle System الشروط المحدّدة في وحدة Trigger. |
+| `OnParticleUpdateJobScheduled()` | عند جدولة مهمة التحديث المدمجة في مكوّن Particle System. |
+
+### أحداث مكوّن Transform [#transform-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `OnTransformParentChanged()` | عند تغيّر كائن أصل لمكوّن Transform، سواء أكان أصلًا مباشرًا أم غير مباشر. |
+| `OnTransformChildrenChanged()` | عند تغيّر قائمة الكائنات الفرعية لمكوّن Transform. |
+| `OnBeforeTransformParentChanged()` | قبل تغيّر الكائن الأصل لمكوّن Transform. |
+
+### أحداث التصيير [#rendering-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `OnBecameVisible()` | عندما يصبح مكوّن التصيير مرئيًا لإحدى الكاميرات. |
+| `OnBecameInvisible()` | حين لا يبقى مكوّن التصيير مرئيًا لأي كاميرا. |
+| `OnWillRenderObject()` | لكل كاميرا يظهر لها الكائن، بشرط ألّا يكون الكائن عنصرًا من واجهة المستخدم. |
+| `OnRenderObject()` | بعد تصيير الكاميرا للمشهد. |
+| `OnPreCull()` | قبل أن تحدّد الكاميرا عناصر المشهد التي ستستبعدها من التصيير. |
+| `OnPreRender()` | قبل أن تبدأ الكاميرا تصيير المشهد. |
+| `OnPostRender()` | بعد انتهاء الكاميرا من تصيير المشهد. |
+| `OnRenderImage(source, destination)` | بعد انتهاء الكاميرا من التصيير، مع إمكانية تعديل صورتها النهائية. |
+| `OnDrawRuntimeGizmos()` | عندما ترسم اللعبة العلامات المرئية في وقت التشغيل، وهو الموضع الوحيد الذي تعمل فيه دوال الرسم في [DebugAPI](./debug-api). |
+
+### أحداث مكوّن Canvas [#canvas-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `OnCanvasGroupChanged()` | عند حدوث تغيير في مكوّن CanvasGroup. |
+| `OnRectTransformRemoved()` | عند إزالة مكوّن RectTransform. |
+| `OnRectTransformDimensionsChange()` | عند تغيّر أبعاد مكوّن RectTransform. |
+
+### أحداث المفاصل [#joint-events]
+
+| الحدث | الوصف |
+| --- | --- |
+| `OnJointBreak(breakForce)` | عند انكسار مفصل متصل بـ GameObject نفسه. |
+| `OnJointBreak2D(joint)` | عند انكسار مكوّن `Joint2D` متصل بـ GameObject نفسه. |

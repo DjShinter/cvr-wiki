@@ -1,39 +1,39 @@
 ---
 title: CVR Input
-description: "Binabasa ng CVR.CVRInput ang galaw, direksiyon ng tingin at state ng mga button ng lokal na manlalaro sa anumang script. Puwede ring i-override ng world script ang input."
+description: "Sa CVR.CVRInput, mababasa ng anumang script ang galaw, direksiyon ng tingin at state ng mga button ng lokal na manlalaro, at maaari ding i-override ng world script ang input."
 tags: [wasm, api, input]
 source: "CVR.CVRInput (Assembly-CSharp.dll)"
 sourceHash: "ad6a08bdee09"
 ---
 
-Gamitin ang `CVR.CVRInput` para basahin ang ginagawa ng lokal na manlalaro sa mga control. Makukuha mo ang galaw, direksiyon ng tingin, input para sa Interact at Grip, at state ng mga button, pati ang mga value sa nakaraang frame at mga delta. Puwede kang magbasa nito sa world, prop at avatar. Puwede ring i-override ng world script ang input gamit ang mga method na `Set*` mula sa world VM, basta may `OnInputReady` ang world.
+Sa `CVR.CVRInput`, mababasa ng mga script sa world, prop at avatar ang input mula sa mga kontrol ng lokal na manlalaro. Kasama rito ang galaw, direksiyon ng tingin, input para sa Interact at Grip, at state ng mga button, pati ang mga value sa nakaraang frame at mga delta. Maaari ding i-override ng world script ang input gamit ang mga method na `Set*`. Ilalapat lamang ng laro ang mga override kung mula ang mga ito sa world VM at may `OnInputReady` ang world.
 
-Kinokopya ng host ang isang `CVRInputStruct` sa memory ng module mo sa bawat input frame. Direktang binabasa ng script ang kopyang iyon kaya walang tawag sa host function.
+Sa bawat input frame, kinokopya ng host ang `CVRInputStruct` sa memory ng module. Direkta sa kopyang ito kumukuha ng mga value ang script, kaya walang kailangang tawagin na host function sa pagbasa.
 
-## Paano ito gumagana
+## Daloy ng input sa bawat frame [#how-it-works]
 
-Sa bawat frame, bumubuo ang `CVRInputModuleWasm` ng laro ng `CVRInputStruct` mula sa input manager sa loob ng `Update_Interaction`. Pagkatapos, tina-trigger nito ang `OnInputReady`. Hinahawakan ito ng bawat `WasmVM` sa `CallOnInputReady`.
+Sa bawat frame, kumukuha ng data mula sa input manager ang `CVRInputModuleWasm` ng laro upang buuin ang `CVRInputStruct` sa loob ng `Update_Interaction`, saka nito tini-trigger ang `OnInputReady`. Ganito pinoproseso ng bawat `WasmVM` ang event sa `CallOnInputReady`.
 
-1. Sa setup, isang beses na tinatawag ng VM ang guest export na `CVR_Input_GetInputPointer()` para mahanap kung saan nakalagay ang input state ng guest.
-2. Sa bawat input frame, kung hindi nag-crash ang VM at may mga aktibong behaviour ito, inililipat ng host ang lumang struct sa slot na "last" na kasunod mismo ng kasalukuyang struct. Saka nito isinusulat ang bagong struct.
-3. Kung may `OnInputReady` sa mga behaviour ng VM, tinatawag ng host ang `CVR_WasmBehaviour_OnInputReady` para sa lahat ng aktibong behaviour.
-4. Pagkatapos ng tawag, binabasa ulit ng host ang struct mula sa world VM lang (`ScriptContext.RunningInWorld`) at ina-assign ito sa `CVRInputModuleWasm.Instance.Input`. Isinusulat ng module ang mga value sa input manager para ang mga override mo ang masunod sa pagkontrol sa manlalaro.
+1. Sa pag-set up ng VM, isang beses lamang nitong tinatawag ang guest export na `CVR_Input_GetInputPointer()` para matukoy kung saan sa memory nakalagay ang state ng input ng guest.
+2. Sa bawat input frame, kung hindi nag-crash ang VM at may aktibo itong mga behaviour, inililipat muna ng host ang struct mula sa nakaraang frame sa slot na "last" na kasunod mismo ng kasalukuyang struct, saka nito isinusulat ang bagong struct.
+3. Kung may behaviour sa VM na nagde-define ng `OnInputReady`, tinatawag ng host ang `CVR_WasmBehaviour_OnInputReady` para sa lahat ng aktibong behaviour.
+4. Pagkatapos ng tawag, sa world VM lamang (`ScriptContext.RunningInWorld`) muling binabasa ng host ang struct at itinatalaga ito sa `CVRInputModuleWasm.Instance.Input`. Isinusulat naman ng module ang mga value sa input manager, kaya ang mga override ang nasusunod sa pagkontrol sa manlalaro.
 
-Hanggang hakbang 3 lang ang mga VM ng prop at avatar. Anumang isulat nila ay hanggang sa sarili nilang memory lang. Puwede pa ring magbasa ng input. Ito ang paraan para mabasa ng prop script ang mga click dahil walang binding ang `UnityEngine.Input` sa prop at laging `0` o `false` ang ibinabalik nito roon.
+Hanggang hakbang 3 lamang ang ginagawa para sa mga VM ng prop at avatar, kaya sa memory ng kani-kanilang VM nananatili ang anumang isulat ng mga ito at hindi iyon nakararating sa laro. Mababasa pa rin ng mga script ang input. Ganito nakakabasa ng mga click ang mga prop script, dahil walang binding ang `UnityEngine.Input` para sa prop at lagi itong nagbabalik ng `0` o `false` doon.
 
-## Katumbas ng bawat button
+## Mga katumbas na kontrol sa desktop at VR [#which-button-is-which]
 
-| Field at bit ng button | Desktop (mga default na binding) | VR |
+| Field at bit na kumakatawan sa button | Desktop (mga default na binding) | VR |
 | --- | --- | --- |
-| `InteractRight`, `CVRButton.InteractRight` | Kaliwang button ng mouse (Interact) | Trigger ng kanang controller |
-| `GripRight`, `CVRButton.GripRight` | Kanang button ng mouse (Grab) | Grip ng kanang controller |
-| `InteractLeft`, `GripLeft` | Walang katumbas sa mouse | Trigger at grip ng kaliwang controller |
+| `InteractRight`, `CVRButton.InteractRight` | Kaliwang button ng mouse (action na Interact) | Trigger sa kanang controller |
+| `GripRight`, `CVRButton.GripRight` | Kanang button ng mouse (action na Grab) | Grip sa kanang controller |
+| `InteractLeft`, `GripLeft` | Walang input mula sa mouse | Trigger at grip sa kaliwang controller |
 
-Galing ang desktop mapping sa `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse`. Pinupunan nito ang mga field para sa Interact at Grip sa input manager mula sa mga action na `Interact` at `Grab` ng `DesktopControls` (naka-bind sa `<Mouse>/leftButton` at `<Mouse>/rightButton`). Nasa `Assembly-CSharp.dll` ang lahat ng ito. Sa desktop, `0` o `1` ang mga value. Sa VR, analog ang mga ito.
+Sa desktop, ang `ABI_RC.Systems.InputManagement.InputModules.CVRInputModule_Mouse` ang naglalagay ng mga value sa mga field para sa Interact at Grip ng input manager. Kinukuha nito ang mga value sa mga action na `Interact` at `Grab` ng `DesktopControls`, na naka-bind sa `<Mouse>/leftButton` at `<Mouse>/rightButton`, ayon sa pagkakasunod. Nasa `Assembly-CSharp.dll` ang lahat ng ito. `0` o `1` ang mga value sa desktop, samantalang analog ang mga ito sa VR.
 
-Walang state ang `CVRInput` para sa bukas na menu o sa pagta-type. Hindi pa kumpirmado kung ginagawang zero ng laro ang input para sa Interact at Grip kapag nasa menu ang focus. Kung kailangan ng prop na balewalain ang mga click na para sa menu, tingnan ang [Gabay sa Pag-script ng Prop](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
+Walang state sa `CVRInput` na nagsasaad kung bukas ang menu o kung may tina-type, at hindi pa tiyak kung itinatakda ng laro sa zero ang mga value para sa Interact at Grip habang nasa menu ang focus. Kung kailangang balewalain ng prop ang mga click para sa menu, tingnan ang [Gabay sa pag-script ng prop](../prop-scripting.md#read-clicks-on-desktop-and-in-vr).
 
-## Pagbasa ng input
+## Pagbasa ng input [#reading]
 
 ```csharp
 // Buttons
@@ -53,28 +53,28 @@ Vector3 lastMove  = CVRInput.LastMovement;
 Vector3 moveDelta = CVRInput.MovementDelta;
 ```
 
-| Kasalukuyan | Nakaraang frame | Delta |
+| Kasalukuyang frame | Nakaraang frame | Delta |
 | --- | --- | --- |
 | `Movement` (`Vector3`) | `LastMovement` | `MovementDelta` |
 | `Look` (`Vector2`) | `LastLook` | `LookDelta` |
 | `InteractRight` / `InteractLeft` (`float`) | `LastInteractRight` / `LastInteractLeft` | `InteractRightDelta` / `InteractLeftDelta` |
 | `GripRight` / `GripLeft` (`float`) | `LastGripRight` / `LastGripLeft` | `GripRightDelta` / `GripLeftDelta` |
 
-Galing ang mga value sa pinakahuling input frame, kaya bago na ang mga ito pagdating sa `Update` at sa mga kasunod na event.
+Mula sa pinakahuling input frame ang mga value na mababasa sa `Update` at sa mga kasunod na event.
 
-## Mga dapat bantayan sa module 0.0.86
+## Pag-andar ng mga helper sa module 0.0.86 [#caveats-in-module-0086]
 
-Iba ang ginagawa ng mga helper sa CCK WASM module 0.0.86 sa ipinahihiwatig ng mga pangalan nila. Makikita sa table ang aktuwal nilang ibinabalik.
+Sa CCK WASM module 0.0.86, iba ang ibinabalik ng mga helper sa ipinahihiwatig ng kanilang mga pangalan. Nasa talahanayan ang mga aktuwal na resulta.
 
-| Miyembro | Aktuwal na ibinabalik |
+| Member | Aktuwal na ibinabalik na value |
 | --- | --- |
-| `GetButtonDown(b)` | `true` sa bawat frame na nakapindot ang button, kasama ang frame na pinindot ito |
-| `WasButtonDown(b)` | `true` kung nakapindot ang button sa nakaraang input frame |
-| `WasPressedThisFrame(b)` | `true` kapag nagbago ang state ng button sa frame na ito, pinindot man o binitiwan |
-| `WasReleasedThisFrame(b)` | Parehong value ng `WasPressedThisFrame(b)` |
-| `MovementDelta`, `LookDelta`, `InteractRightDelta` at iba pang delta | Value sa nakaraang frame na binawasan ng value sa kasalukuyang frame, kaya baligtad ang sign kumpara sa karaniwang delta |
+| `GetButtonDown(b)` | `true` sa bawat frame na nakadiin ang button, simula sa mismong frame ng pagpindot |
+| `WasButtonDown(b)` | `true` kung nakadiin ang button noong nakaraang input frame |
+| `WasPressedThisFrame(b)` | `true` sa anumang pagbabago ng state ng button sa kasalukuyang frame, pagpindot man o pagbitaw |
+| `WasReleasedThisFrame(b)` | Ang value na ibinabalik din ng `WasPressedThisFrame(b)` |
+| `MovementDelta`, `LookDelta`, `InteractRightDelta` at iba pang delta | Value ng nakaraang frame na binawasan ng value ng kasalukuyang frame, kaya kabaligtaran ang sign nito sa karaniwang delta |
 
-Para malaman kung kailan pinindot o binitiwan ang button, ikumpara kung nakapindot ito sa dalawang frame.
+Para matukoy ang pagpindot o pagbitaw, paghambingin kung nakadiin ang button sa kasalukuyan at sa nakaraang input frame.
 
 ```csharp
 bool held     = CVRInput.GetButtonDown(CVRButton.InteractRight);
@@ -82,7 +82,7 @@ bool pressed  = held && !CVRInput.WasButtonDown(CVRButton.InteractRight);
 bool released = !held && CVRInput.WasButtonDown(CVRButton.InteractRight);
 ```
 
-## Mga button
+## Mga button [#buttons]
 
 ```csharp
 [Flags]
@@ -97,9 +97,9 @@ public enum CVRButton : ulong
 }
 ```
 
-Pareho ang mga value sa sariling `CVRButton` ng laro.
+Ganito rin ang mga value ng `CVRButton` na ginagamit mismo ng laro.
 
-## Pag-override ng input (mga world script)
+## Pag-override ng input sa mga world script [#overriding-world-scripts]
 
 ```csharp
 CVRInput.SetMovement(new Vector3(0f, 0f, 1f));
@@ -110,9 +110,9 @@ CVRInput.SetButton(CVRButton.Jump, true);
 CVRInput.SetAllButtons(CVRButton.Sprint | CVRButton.Jump);
 ```
 
-Nagsusulat ang mga setter sa struct sa guest memory. Para magamit ng laro ang mga isinulat mo, dapat tumakbo ang script sa world VM at may `OnInputReady` sa kahit isang behaviour ng world. Doon lang binabasa ulit ng host ang struct pagkatapos i-dispatch ang event.
+Isinusulat ng mga setter ang mga value sa struct sa guest memory. Para mailapat ng laro ang mga value, kailangang tumakbo ang script sa world VM at kailangang may `OnInputReady` ang kahit isang behaviour ng world, dahil pagkatapos lamang i-dispatch ang event muling binabasa ng host ang struct.
 
-Itakda ang mga value sa loob mismo ng `OnInputReady`. Pinapalitan ng host ang laman ng struct ng bagong input bago i-dispatch ang event, kaya mawawala sa susunod na input frame ang anumang itinakda mo sa `Update`.
+Sa loob mismo ng `OnInputReady` itakda ang mga value. Bago ang bawat dispatch, pinapalitan ng host ng bagong input ang laman ng struct, kaya nawawala sa susunod na input frame ang anumang value na itinakda sa `Update`.
 
 ```csharp
 using CVR;
@@ -132,13 +132,13 @@ public partial class AutoWalk : WasmBehaviour
 }
 ```
 
-Tinitingnan ng input module kung kailan lumilipat sa nakapindot o nakabitaw na state ang mga button na Interact at Grip. Kung itatakda mong nakapindot ang button sa isang frame at nakabitaw sa susunod, mabibilang iyon bilang isang pagpindot at isang pagbitaw.
+Ibinabatay ng input module ang state ng mga button na Interact at Grip sa mga sandali ng pagpindot at pagbitaw. Kaya kung sapilitang itatakdang nakapindot ang button sa isang frame at nakabitaw sa kasunod, ituturing iyon na isang pagpindot at isang pagbitaw.
 
-## OnInputReady
+## OnInputReady [#oninputready]
 
-Paulit-ulit na tumatakbo ang `void OnInputReady()`, isang beses sa bawat input frame para sa bawat behaviour na may ganitong method, sa lahat ng VM. Panatilihing maikli ang code mo rito. Tumatakbo ito sa loob ng input update at pareho ang compute budget sa bawat tawag gaya ng ibang event (tingnan ang [Mga Limitasyon](../limits.md)).
+Sa lahat ng VM, tumatakbo ang `void OnInputReady()` nang isang beses sa bawat input frame para sa bawat behaviour na may ganitong method, kaya patuloy itong tinatawag pagkatapos ng initialization. Panatilihing maikli ang code rito dahil tumatakbo ito sa loob ng input update at kapareho ng sa ibang event ang compute budget sa bawat tawag (tingnan ang [Mga Limitasyon](../limits.md)).
 
-## CVRInputStruct
+## CVRInputStruct [#cvrinputstruct]
 
 ```csharp
 public struct CVRInputStruct
@@ -153,8 +153,8 @@ public struct CVRInputStruct
 }
 ```
 
-Ito ang layout na kinokopya ng host sa guest memory. Kasunod mismo nito ang kopya mula sa nakaraang frame. Karaniwan, sa mga property ng `CVRInput` ka magbabasa.
+Ganito ang layout ng struct na kinokopya ng host sa guest memory, at kasunod mismo ng struct ang kopya mula sa nakaraang frame. Karaniwang sa mga property ng `CVRInput` binabasa ang mga value sa halip na direkta sa struct.
 
-## Mga kaugnay na page
+## Mga kaugnay na pahina [#related]
 
-Tinalakay sa [Mga Event](../events.md) ang `OnInputReady` at kung paano ito dini-dispatch. Gamitin ang [LocalPlayer.CharacterController](character-controller.md) kung physics ng paggalaw ang gusto mong baguhin. Makikita sa [Saklaw ng mga Binding](bindings-surface.mdx) na para lang sa mga world script ang binding ng `UnityEngine.Input`.
+Ipinaliliwanag sa [Mga Event](../events.md) kung paano dini-dispatch ang `OnInputReady`. Kung ang physics ng paggalaw ang kailangang baguhin sa halip na ang input, gamitin ang [LocalPlayer.CharacterController](character-controller.md). Ayon sa [Saklaw ng mga Binding](bindings-surface.mdx), para lamang sa mga world script ang binding ng `UnityEngine.Input`.
