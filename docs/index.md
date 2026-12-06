@@ -21,4 +21,4 @@ cvr.wiki is an unofficial reference for people making ChilloutVR content, whethe
 
 Pages are checked against the CCK and WASM CCK packages as shipped and against the current game build. Where it helps, a page names the class it documents in its `source:` field, for example `ABI.CCK.Components.CVRAvatar (Assembly-CSharp.dll)`, so you can look it up yourself.
 
-This site is not affiliated with Alpha Blend Interactive.
+This site is not affiliated with Disconeering LLC, the company behind ChilloutVR, or with the ChilloutVR Team.
