@@ -34,6 +34,8 @@ On `Start` the game decides how the audio is routed. Under a [CVR Avatar](cvr-av
 
 Every `Update` it compares the current particles with the previous frame's by their random seed. A new particle plays a spawn sound and a missing one plays a death sound, each through the game's one-shot audio manager at a random pitch between the min and max values. If the particle system simulates in `Local` or `Custom` space, the sound is parented to that transform and follows the particles; in `World` space it plays at a fixed world position.
 
+Without a reference source each sound is fully 3D (`spatialBlend` `1`) with spatialization on. With one, the sound copies the reference's spatial blend, spatialize flag, spread, pan, Doppler level, distances and rolloff (custom curves included), and its pitch when the random pitch is `1`. It also takes the reference's volume, which replaces the playback volume set on this component.
+
 You can preview the sounds in play mode, because the CCK's editor-side `Update` uses `AudioSource.PlayClipAtPoint`. Pitch and the reference sources only take effect in game, though, so a preview won't sound exactly like the uploaded result.
 
 ## Related

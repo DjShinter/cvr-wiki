@@ -23,11 +23,11 @@ All 25 core parameters are read-only to every external setter (see [Parameter Se
 | `Swimming` | `bool` | movement flag | True while the controller uses the swimming animation. |
 | `GestureLeft` | `float` | movement packet | Left hand gesture, see [Hand Gestures](/avatars/hand-gestures/). |
 | `GestureRight` | `float` | movement packet | Right hand gesture. |
-| `GestureLeftIdx` | `int` | computed | `Mathf.RoundToInt(GestureLeft)`, written whenever `GestureLeft` is written. |
+| `GestureLeftIdx` | `int` | computed | `Mathf.RoundToInt(GestureLeft)`, written whenever `GestureLeft` is written. The game tracks it even when your controller does not declare it. |
 | `GestureRightIdx` | `int` | computed | Same for the right hand. |
 | `Toggle` | `int` | movement packet (byte) | Selected toggle state, `0` to `7`. |
 | `Emote` | `int` | movement packet (byte) | `0` is none, `1` to `8` play `Emote1` to `Emote8`. On the local player it returns to `0` after 0.1 s. |
-| `CancelEmote` | `bool` | movement flag | Set when an emote should stop. Remote avatars also set it whenever the player moves. |
+| `CancelEmote` | `bool` | computed | Set when an emote should stop. On remote avatars it is `true` while an emote is playing and the player has movement input (outside a combat death animation), and `false` otherwise. |
 | `AFK` | `bool` | movement flag | True when VR AFK detection is on and the headset is off, or when the AFK toggle is used. |
 | `IsLocal` | `bool` | computed | `true` on the local avatar, `false` on every remote copy. |
 | `IsFriend` | `bool` | computed | Whether the viewer is friends with the wearer. Always `false` on the local avatar. |
@@ -37,15 +37,11 @@ All 25 core parameters are read-only to every external setter (see [Parameter Se
 | `VelocityX` | `float` | computed | World-space X velocity: controller velocity on the local avatar, network root velocity on remote avatars. |
 | `VelocityY` | `float` | computed | World-space Y (vertical) velocity. |
 | `VelocityZ` | `float` | computed | World-space Z velocity. |
-| `IsAnimatorEnabled` | `bool` | computed | Set `true` when a remote avatar loads and `false` while the game culls the remote avatar (out of view, distance or rank culling). The local avatar never writes it, so give it a default of `true`. |
+| `IsAnimatorEnabled` | `bool` | computed | Set `true` when a remote avatar loads and `false` while the game culls the remote avatar (out of view, distance or rank culling). The game's stored value starts at `true` and is written on setup, so the local avatar reads `true` whatever the controller default is. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the game keeps its own copy of every core value and writes it into the Animator when an avatar is set up, after a clip override is applied (seat or death animations), when a remote avatar's humanoid avatar is swapped, and when a hidden remote avatar becomes visible again. Controller defaults for core parameters are overwritten at those points. The copy starts with `IsAnimatorEnabled` at `true` and `DistanceTo` at `-1`, so the local avatar now gets `IsAnimatorEnabled` written as `true` on setup and no longer relies on the controller default the table above recommends.
-:::
+The game keeps its own copy of every core value and writes it into the Animator when an avatar is set up, after a clip override is applied (seat or death animations), when a remote avatar's humanoid avatar is swapped, and when a hidden remote avatar becomes visible again. At those points the stored values overwrite the defaults your controller declares for core parameters. The stored copy starts with `IsAnimatorEnabled` at `true` and `DistanceTo` at `-1`, and everything else at `0`.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `GestureLeftIdx` and `GestureRightIdx` are tracked even when the controller does not declare them, so `Player.Core` in Lua always reports them. On remote avatars the regular per-frame update sets `CancelEmote` to `true` only while an emote is playing and the player has movement input (and not during a combat death animation), and to `false` otherwise, instead of applying the wearer's flag. The game still forces it `true` on its own when a hidden remote avatar is shown again and at the start and end of a death animation, until the regular update runs again.
-:::
+On remote avatars the game also forces `CancelEmote` to `true` when a hidden avatar is shown again and at the start and end of a combat death animation. The regular per-frame update then sets it back from emote and movement state.
 
 ### What changed
 
@@ -53,15 +49,11 @@ Since build 27075534 (2026-12-02), `GestureLeftIdx` and `GestureRightIdx` are tr
 
 ## How core values reach other players
 
-Your movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` and `AFK` as flag bits. Every remote client writes those into its copy of your avatar each frame.
+Your movement packet carries `MovementX`, `MovementY`, `GestureLeft` and `GestureRight` as floats, `Emote` and `Toggle` as bytes, and `Grounded`, `Sitting`, `Crouching`, `Flying`, `Prone`, `CancelEmote`, `Swimming` and `AFK` as flag bits. Every remote client writes those into its copy of your avatar each frame, except `CancelEmote`: the bit is still sent, but receivers ignore it and compute the value themselves.
 
-Each receiver computes the rest from its own state: `GestureLeftIdx`, `GestureRightIdx`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` and `IsAnimatorEnabled`.
+Each receiver computes the rest from its own state: `GestureLeftIdx`, `GestureRightIdx`, `CancelEmote`, `IsLocal`, `IsFriend`, `DistanceTo`, `VisemeIdx`, `VisemeLoudness`, `VelocityX/Y/Z` and `IsAnimatorEnabled`.
 
 One exception: while a combat death animation plays, remote avatars stop applying `Grounded` and `Emote` from the packet until it finishes.
-
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the `CancelEmote` bit is still sent in your movement packet, but receivers no longer apply it. Each receiver computes `CancelEmote` itself from whether your emote is playing and whether you are moving, so it belongs with the computed values above.
-:::
 
 ## Local-only `#` prefix
 

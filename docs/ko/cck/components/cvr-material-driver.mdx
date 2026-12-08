@@ -3,7 +3,7 @@ title: "CVR Material Driver"
 description: "애니메이션으로 제어하는 슬롯의 값을 하나 이상의 Renderer에 있는 머티리얼 속성에 기록하며, 컴포넌트 하나로 최대 16개의 머티리얼을 제어할 수 있습니다."
 tags: [cck, components, rendering, materials, animation]
 source: "ABI.CCK.Components.CVRMaterialDriver (Assembly-CSharp.dll)"
-sourceHash: "832fd6a703a7"
+sourceHash: "a53e82f1b54e"
 ---
 
 CVR Material Driver에는 각각 네 개의 부동 소수점 값을 애니메이션으로 제어할 수 있는 슬롯이 16개 있습니다. 슬롯마다 Renderer의 머티리얼 하나와 그 머티리얼의 속성 하나를 연결하므로, 한 메시의 여러 머티리얼이 같은 셰이더를 쓰더라도 지정한 머티리얼만 애니메이션으로 제어할 수 있습니다.
@@ -44,9 +44,7 @@ CVR Material Driver에는 각각 네 개의 부동 소수점 값을 애니메이
 
 게임은 `Renderer.materials`를 호출하는 대신 Renderer의 공유 머티리얼에 직접 값을 기록합니다. 이 방식은 Renderer마다 복사본을 만들지 않으므로, 같은 콘텐츠에서 이 머티리얼을 쓰는 다른 Renderer에도 변경된 값이 적용됩니다.
 
-:::note[Coming in public-nightly]
-빌드 26961388(2026-11-27)부터 게임은 로드한 아바타나 프롭마다 모든 머티리얼의 복사본을 만들지 않습니다. 기본값인 실험용 설정 `ExperimentalContentFilterMinimalInstancing`이 켜져 있으면, 머티리얼이 렌더 텍스처를 사용하거나 콘텐츠에 Lua 또는 WASM 스크립트가 있거나 콘텐츠를 보는 플레이어의 콘텐츠 필터가 머티리얼의 셰이더를 교체할 때만 머티리얼을 복사합니다. 그 밖의 머티리얼은 번들에 들어 있는 에셋을 그대로 쓰며, 로드된 동일한 아바타나 프롭의 모든 복사본이 이 에셋을 공유합니다. Material Driver는 공유 머티리얼에 값을 기록하므로, Animator로 값을 구동하는 복사본뿐 아니라 같은 인스턴스에 있는 해당 아바타나 프롭의 모든 복사본에도 변경된 값이 표시될 수 있습니다.
-:::
+또한 게임은 로드한 아바타나 프롭마다 모든 머티리얼의 복사본을 만들지 않습니다. 기본값인 실험용 설정 `ExperimentalContentFilterMinimalInstancing`이 켜져 있으면, 머티리얼이 렌더 텍스처를 사용하거나 콘텐츠에 Lua 또는 WASM 스크립트가 있거나 콘텐츠를 보는 플레이어의 콘텐츠 필터가 콘텐츠의 셰이더를 교체할 때만 머티리얼을 복사합니다. 그 밖의 머티리얼은 번들에 들어 있는 에셋을 그대로 쓰며, 로드된 동일한 아바타나 프롭의 모든 복사본이 이 에셋을 공유합니다. Material Driver는 공유 머티리얼에 값을 기록하므로, Animator로 값을 구동하는 복사본뿐 아니라 같은 인스턴스에 있는 해당 아바타나 프롭의 모든 복사본에도 변경된 값이 표시될 수 있습니다.
 
 ## 관련 문서 [#related]
 

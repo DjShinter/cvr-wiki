@@ -123,13 +123,9 @@ Each trigger runs a list of operations, and most of them act on a Targets list o
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleports the player to the location's position and rotation. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Makes the player sit. The sitting location is the animation's origin; the exit location is where the player goes on leaving. Lock Controls hands their driving input to a [CVR Movement Driver](cvr-movement-driver) or wheel hub controller above the seat. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), each Sit At Position action uses the seat it created for itself. Before, several actions that share one Sitting Location all sat the player in the first seat on that object, so its Exit Location and sit animation (and, across different interactables, its seat events) applied to every one of them.
-:::
+Each Sit At Position action uses the seat it created for itself, so several actions can share one Sitting Location and still keep their own Exit Location, sit animation and seat events.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), other players see your Overwrite Sit Animation: their client applies the seat's clip to your avatar's `LocSitting` slot, and reapplies it if your avatar loads or changes while you are seated. If you are seated and playing an emote but their client cannot find an active seat for you (missing, invalid or disabled), your avatar follows the pose you send instead of staying in an animation-only state.
-:::
+Other players see your Overwrite Sit Animation: their client applies the seat's clip to your avatar's `LocSitting` slot, and reapplies it if your avatar loads or changes while you are seated. If you are seated and playing an emote but their client cannot find an active seat for you (missing, invalid or disabled), your avatar follows the pose you send instead of staying in an animation-only state.
 
 ### Animator
 
@@ -163,7 +159,7 @@ Every animator action uses the first Animator on each target, plus a Parameter N
 | Action | Settings | Effect |
 |--------|----------|--------|
 | Play Audio / Stop Audio | Audio Source | Plays or stops the audio source. |
-| Method Call | Custom Event | Invokes a UnityEvent. Calls are filtered: targets outside the event whitelist or inside prefabs don't run. |
+| Method Call | Custom Event | Invokes a UnityEvent. Calls are filtered when the content loads: a call only runs when its target type and method are on the event whitelist for this kind of content and its target GameObject or component sits inside the same content (under the avatar or prop root, or in the world scene). A prefab that the content references, such as one used by Spawn Object, is filtered as content of its own, so calls between objects inside that prefab still run. |
 | Lua Function Call | Lua Behaviour, Global Function Name | Calls a global function in a [CVR Lua Client Behaviour](cvr-lua-client-behaviour) script. |
 | Display World / Avatar / Spawnable / Group Detail Page | ID | Opens the detail page for that ID. Shares a 3 second global cooldown. |
 

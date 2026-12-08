@@ -111,14 +111,16 @@ A few parameters are a single signed float that the module splits into a pair of
 
 The animator parameter still receives the raw signed float. The splitting only happens on the face-tracking side.
 
+## Face blob at `/tracking/face/v1`
+
+Instead of one message per shape, a tracking app can send all face data in one OSC message at `/tracking/face/v1`. Its only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with `0` to `255` mapped to `0` to `1`. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76. A message with any other argument count, type or blob length is ignored. A blob counts as recognised data for the timeout below. It skips the `/avatar/parameters/` path, so no animator parameter is written by name from the message, but the expressions it fills still reach your avatar through [CVR Face Tracking](/cck/components/cvr-face-tracking), including any local parameters mapped there.
+
 ## Timeout
 
-Both modules remember when they last saw a recognised parameter. After 5 s without one, `IsDataAvailable()` returns `false` until new data arrives, and it also returns `false` while the OSC server is not running.
+Both modules remember when they last saw a recognised parameter or blob. After 5 s without one, `IsDataAvailable()` returns `false` until new data arrives, and it also returns `false` while the OSC server is not running.
 
 ## OSCQuery surface
 
 When an OSC server is bound, `OSCAvatarModule.SetupOSCQuery` exposes every parameter on the avatar under `/avatar/parameters/...`. If the active eye module is the OSC eye module, it also adds the `v2/` eye names (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` and so on), and the same goes for the mouth module, even when the avatar's animator doesn't declare those names. A remote OSCQuery client can then send face-tracking data through the standard `/avatar/parameters/` channel without the avatar author declaring every shape.
 
-:::note[Coming in public-nightly]
-Since build 27002562 (2026-11-29), the game also takes face tracking as a single OSC message at `/tracking/face/v1` whose only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with 0 to 255 mapped to 0 to 1. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76; a blob of any other length is ignored. OSCQuery also lists `/avatar/name`, the current avatar's name as a read-only string, and `/avatar/avatarfullfacetracking`, a read-only bool that is true when the avatar has face tracking, has no synced parameter with a `v2/` name, and an OSC eye or mouth module is running. A sending app can read that flag to decide between the blob and the `/avatar/parameters/` channel.
-:::
+OSCQuery also lists `/avatar/name`, the current avatar's name as a read-only string, and `/avatar/avatarfullfacetracking`, a read-only bool that is true when the avatar has face tracking, an OSC eye or mouth module is running, and the animator has no parameter whose name starts with `v2/` or contains `/v2/` that could sync. "Could sync" here only means the parameter doesn't start with `#`, isn't a trigger, isn't a core parameter and isn't driven by an animation curve. The check ignores whether Advanced Avatar Settings is on and whether the parameter fits the AAS budget, so such a parameter turns the flag off even on an avatar without AAS or when it is over budget. The game also sends `/avatar/avatarfullfacetracking` as an OSC message right after `/avatar/change` when you switch avatars. A sending app can read that flag to decide between the blob and the `/avatar/parameters/` channel.

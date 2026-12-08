@@ -117,7 +117,7 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 |-------|--------------|
 | Game Object Toggle | Adds a toggle box to the advanced avatar window that turns one or more GameObjects on and off. |
 | Game Object Dropdown | A dropdown that switches between the listed GameObjects. |
-| Material Color | Three sliders that drive a Vector3 material property used as a color. |
+| Material Color | Three sliders that drive a Vector3 material property used as a color. The game build can also take the default from the wearer's player color through a `defaultSource` field, but CCK 4.0.3-Preview.2-WASM has no such field, so entries you build today always use `defaultValue`. |
 | Slider | A single slider that writes to an animator parameter, a material property, or both. |
 | Joystick 2D | A 2D plane for picking a position. `Range Min` and `Range Max` set the scale. |
 | Joystick 3D | A 2D plane plus a vertical slider for a 3D coordinate. |

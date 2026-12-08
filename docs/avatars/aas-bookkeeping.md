@@ -9,7 +9,7 @@ Advanced Avatar Settings (AAS) is how your custom animator parameters reach othe
 
 ## Which parameters sync
 
-When the avatar loads, `AvatarAnimatorManager.CreateParameterDefinition` runs once for each animator parameter. A parameter joins the sync layout only if all of these hold: the avatar's `CVRAvatar` has Advanced Avatar Settings enabled (`avatarUsesAdvancedSettings`), the name is valid and does not start with `#`, the parameter is not a `Trigger`, it is neither a [core parameter](/avatars/animator-parameters/) nor controlled by an animation curve, and it still fits in the budget.
+When the avatar loads, `AvatarAnimatorManager` builds an `AvatarParam` once for each animator parameter. A parameter joins the sync layout only if all of these hold: the avatar's `CVRAvatar` has Advanced Avatar Settings enabled (`avatarUsesAdvancedSettings`), the name does not start with `#`, the parameter is not a `Trigger`, it is neither a [core parameter](/avatars/animator-parameters/) nor controlled by an animation curve, and it still fits in the budget.
 
 The AAS menu has nothing to do with whether a parameter syncs. Any qualifying parameter on the controller counts, which means leftover parameters you no longer use still eat budget. On an avatar with Advanced Avatar Settings turned off, no custom parameters sync at all.
 
@@ -39,9 +39,7 @@ Once setup finishes, the game sorts the synced parameters into floats, then ints
 
 On the wearer's client, every write to a synced parameter updates the payload and marks that entry as changed. What goes out is either the full payload with its layout hash, or a delta listing only the changed entries by index. A receiver accepts a full payload only when the layout hash and size match its own, and applies deltas entry by entry. Remote copies never send changes back.
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), when a remote avatar has to wait for its wearer's first pose and settings, the receiver keeps it inactive and not set up during that wait, instead of activating it and hiding it again. A full payload that arrives in the meantime is held and checked during setup, before the game announces that the remote avatar has loaded, and it is applied only if its layout hash and size match. The avatar is activated before setup, so `Awake` and `OnEnable` on its components and scripts still run before those values are applied, and the loaded notification also goes out when the payload was rejected.
-:::
+When a remote avatar has to wait for its wearer's first pose and settings, the receiver keeps it inactive and not set up during that wait. A full payload that arrives in the meantime is held and checked during setup, before the game announces that the remote avatar has loaded, and it is applied only if its layout hash and size match. The avatar is activated before setup, so `Awake` and `OnEnable` on its components and scripts still run before those values are applied, and the loaded notification also goes out when the payload was rejected.
 
 ## AAS menu entries and parameter names
 
@@ -56,6 +54,8 @@ During setup the game reads every `CVRAdvancedSettingsEntry` and records which a
 
 So a colour picker called `HairColor` needs `HairColor-r`, `HairColor-g` and `HairColor-b` float parameters on the controller. A single parameter called `HairColor` won't receive anything from the picker.
 
+In the game build a colour entry's default comes from its `defaultSource` field (`CVRAdvancedAvatarSettingMaterialColor.ColorSource`). CCK 4.0.3-Preview.2-WASM doesn't have that field, so it can't be set yet and every entry you build stays on `Custom`, which uses the entry's `defaultValue`. `Primary`, `Secondary` and `Emission` use the matching player color of the local player at the moment the menu or the default profile is built, so whoever wears the avatar starts with their own colors.
+
 Being named by a menu entry marks a parameter as `IsAAS`, and that is what makes it eligible for profiles.
 
 ## Profiles
@@ -63,10 +63,10 @@ Being named by a menu entry marks a parameter as `IsAAS`, and that is what makes
 `GetAdditionalSettingsCurrent()` collects every parameter whose `CanSaveToProfile` is true:
 
 ```csharp
-public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
+public bool CanSaveToProfile => !isCore && !IsReadOnly && IsAAS;
 ```
 
-Only valid, non-core, non-curve parameters that belong to an AAS menu entry are saved. A parameter you drive only from scripts, drivers or OSC still syncs if it fits the budget, but it is never persisted.
+Only non-core, non-curve parameters that belong to an AAS menu entry are saved. A parameter you drive only from scripts, drivers or OSC still syncs if it fits the budget, but it is never persisted.
 
 To load a profile, `ApplyAdvancedSettingsFileProfile(values)` calls `SetParameter` for each saved value and tells the menu with `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` applies the avatar's default values the same way.
 

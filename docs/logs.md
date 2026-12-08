@@ -34,7 +34,8 @@ A few prefixes help when you are looking for something specific:
 
 | Search for | What it shows |
 | --- | --- |
-| `[AssetFilter]` | Content being checked as it loads: when filtering of an avatar, prop or world starts (`AF0000`), how long it took (`AF0002`), components it could not remove (`AF0004`), and legacy content getting best effort shader recovery (`AF0010`). |
+| `Error filtering component of type`, `Error occured while filtering` | Content that failed its checks as it loaded. The first is a single component that threw, which the game then removes. The second is an avatar or prop (`spawnable`) whose whole filter pass failed. These are always logged. |
+| `Begin filter of`, `to filter`, `Filtered the` | Progress of the content checks. These only appear with the experimental setting `ExperimentalContentFilterVerboseLogging` turned on, which is off by default. Avatars and props log `Begin filter of <id> for <wearer or prop instance>.` and `Took <n>ms to filter <id> for <wearer or prop instance>.`, and the bundle sources log `Filtered the avatar source <name> in <n>ms.` or `Filtered the prop source <name> in <n>ms.`. Worlds log `Filtered the world scene <name> in <n>ms.`. |
 | `[Lua]` | Output and errors from Lua scripts, followed by the path of the object the script sits on and the script's name. |
 | `threw` | A WASM host function raised an exception inside a script. [Compiler Errors and Debugging](/wasm/errors-and-debugging/) explains these lines. |
 

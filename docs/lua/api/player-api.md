@@ -51,7 +51,7 @@ A `Player` is either the local player or a remote player, and the members in thi
 | `Core.MovementX : float` | Horizontal movement value, `-1.0` to `1.0`. |
 | `Core.MovementY : float` | Forward movement value, `-1.0` to `1.0`. |
 | `Core.GestureLeft : float` | Left hand gesture, `-1.0` to `6.0`. `0.0` to `1.0` is the analog fist weight. See [gesture values](#gesture-values). |
-| `Core.GestureLeftIdx : float` | Left gesture rounded to the nearest whole number. |
+| `Core.GestureLeftIdx : float` | Left gesture rounded to the nearest whole number, even when the avatar's controller has no parameter of that name. |
 | `Core.GestureRight : float` | Right hand gesture, same range. |
 | `Core.GestureRightIdx : float` | Right gesture rounded to the nearest whole number. |
 | `Core.Crouching : bool` | The player is crouching. |
@@ -63,14 +63,10 @@ A `Player` is either the local player or a remote player, and the members in thi
 | `Core.AFK : bool` | The player is away (VR headset off with AFK detection on, or the AFK toggle). |
 | `Core.Toggle : int` | Selected toggle state, `0` to `7`. |
 | `Core.Emote : int` | Emote to play, `0` (none) to `8`. On the local player it returns to `0` within 0.1 s of being set. |
-| `Core.CancelEmote : bool` | True while an emote should stop, for example when the player moves. |
+| `Core.CancelEmote : bool` | True while an emote should stop. For remote players the regular update sets it `true` while an emote is playing and the player has movement input, unless a combat death animation is running, and `false` otherwise. The game can also force it `true` until that next regular update when the avatar is shown again and at the start and end of a death animation. |
 | `Core.VisemeIdx : int` | Current viseme index, `0` to `14`. See [viseme values](#viseme-values). |
 | `Core.VisemeLoudness : float` | Viseme loudness, `0.0` to `1.0`. |
 | `Core.DistanceTo : float` | Distance to the local player in metres. Always `0.0` for the local player. |
-
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `Core.GestureLeftIdx` and `Core.GestureRightIdx` follow the rounded gesture even when the avatar's controller has no parameter of that name; before, they only updated when it did. For remote players `Core.CancelEmote` is normally `true` only while an emote is playing and the player is moving, and `false` otherwise; the game can still force it `true` until the next regular update when the avatar is shown again or around a combat death animation.
-:::
 
 #### Gesture values
 
@@ -177,7 +173,7 @@ The movement methods (`SetPosition`, `SetRotation`, `SetControllerVelocity`, `Ad
 | --- | --- |
 | `Respawn() : void` | Respawns the player. Owner-only. |
 | `SetFlight(bool flightEnable, bool noClipEnabled) : void` | Switches flight and no-clip. Owner-only. |
-| `SetImmobilized(bool isImmobilized) : void` | Immobilizes or frees the player. Owner-only. |
+| `SetImmobilized(bool isImmobilized) : void` | Immobilizes or frees the local player. Owner-only. The game releases this lock when the player leaves the world, so the player never arrives in the next world still frozen. |
 | `AddForce(Vector3 force, ForceMode forceMode = Force) : void` | Applies a force to the player. |
 | `LaunchCharacter(Vector3 launchVelocity, bool overrideVerticalVelocity = false, bool overrideLateralVelocity = false) : void` | Launches the player with a velocity. |
 | `ResetAllForces() : void` | Clears all forces on the player. |

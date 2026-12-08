@@ -30,6 +30,10 @@ The game's own class has different field initializers (`-100` and `Destroy`). Th
 
 The respawn height the player controller actually uses is the lower of `respawnHeightY` and one meter below the lowest spawn point (or below `y = 0`). Place spawn points slightly above the ground.
 
+## LOD bias
+
+When a world loads, the game sets `QualitySettings.lodBias` itself to a base of `2`, scaled by the player camera's field of view relative to 60 degrees, so a wider view keeps higher LOD levels for longer. The world can't change that base: the game's `CVRWorld` has no `editorLodBias` field any more, and a value serialized under that name in an older world is ignored. Tune your LOD Group transition distances with a bias of `2` in mind.
+
 ## Advanced settings: world rules
 
 These only apply when `useAdvancedSettings` is on. Otherwise the game falls back to its defaults, which allow flying, props, portals and nameplates and use the default highlight profile and collision matrix.
