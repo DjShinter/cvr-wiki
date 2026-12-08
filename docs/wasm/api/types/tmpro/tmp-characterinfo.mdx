@@ -4,9 +4,9 @@ description: "TMPro.TMP_CharacterInfo for ChilloutVR WASM scripts: 39 bound memb
 tags: [wasm, api, "TMPro"]
 ---
 
-Layout data for one character of laid out TextMeshPro text: its corners, baseline and line, the character itself, and where its vertices are in the mesh. `textInfo.characterInfo` gives you the whole array. Scripts in worlds and props can use 39 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 37 of the members throw there and none of them run.
+Layout data for one character of laid out TextMeshPro text: its corners, baseline and line, the character itself, and where its vertices are in the mesh. `textInfo.characterInfo` gives you the whole array. Scripts in worlds and props can use 39 bound members. Avatar scripts are a different story in the current game build: 39 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_CharacterInfo.html); the game runs Unity 6000.3.26f1.
 
@@ -78,8 +78,8 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`pageNumber`](#pagenumber) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`pointSize`](#pointsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`scale`](#scale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`spriteAsset`](#spriteasset) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`spriteIndex`](#spriteindex) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`spriteAsset`](#spriteasset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own or other content |
+| [`spriteIndex`](#spriteindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`strikethroughColor`](#strikethroughcolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`strikethroughVertexIndex`](#strikethroughvertexindex) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`stringLength`](#stringlength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
@@ -781,9 +781,9 @@ Combine with [`TMP_TextInfo.characterInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### spriteAsset
 
-Neither `spriteAsset` nor `spriteIndex` is bound in the current game build, so both calls do nothing and return a default value. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from, and its `glyphIndex` identifies the sprite. Both only mean something when `elementType` is `Sprite`. Written as a prop script.
+In the current game build `spriteAsset` always reads null and `spriteIndex` always reads 0, and setting either changes nothing. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from and its `glyphIndex` identifies the sprite, both meaningful only when `elementType` is `Sprite`. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
 ```csharp
 using TMPro;
@@ -813,9 +813,9 @@ Combine with [`TMP_CharacterInfo.textElement`](/wasm/api/types/tmpro/tmp-charact
 
 ### spriteIndex
 
-Not bound in the current game build, so the call does nothing and returns a default value. Tell inline sprites apart with `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped. Written as a prop script.
+In the current game build `spriteIndex` always reads 0 and setting it changes nothing, so it cannot tell inline sprites apart. Use `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using TMPro;

@@ -4,9 +4,9 @@ description: "UnityEngine.Physics for ChilloutVR WASM scripts: 45 bound members,
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Static physics queries and the global physics settings. From a prop or world script you raycast, sweep shapes and test overlaps with it, for laser pointers, ground checks, area pickups, line of sight and the like. Scripts in worlds and props can use 45 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 42 of the members throw there and none of them run.
+Static physics queries and the global physics settings. From a prop or world script you raycast, sweep shapes and test overlaps with it, for laser pointers, ground checks, area pickups, line of sight and the like. Scripts in worlds and props can use 45 bound members. Avatar scripts are a different story in the current game build: 44 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics); the game runs Unity 6000.3.26f1.
 
@@ -58,8 +58,8 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`autoSyncTransforms`](#autosynctransforms) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`BakeMesh`](#bakemesh) | static method (2 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`autoSyncTransforms`](#autosynctransforms) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`BakeMesh`](#bakemesh) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`bounceThreshold`](#bouncethreshold) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`BoxCast`](#boxcast) | static method (10 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`BoxCastAll`](#boxcastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
@@ -108,9 +108,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### autoSyncTransforms
 
-Not bound in the current game build, so reading or setting `autoSyncTransforms` does nothing and returns a default value. Assume a query made right after moving a Transform can still see colliders where they were at the last physics step. Either query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`. Written as a prop script.
+`autoSyncTransforms` tells you whether Transform changes reach the physics scene before every query, and scripts can only read it. When it is false, a query right after moving a Transform can still see colliders where they were at the last physics step, so query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -120,6 +120,13 @@ public partial class MoveThenQuery : WasmBehaviour
 {
     public Transform probe;
     public float radius = 0.1f;
+
+    void Start()
+    {
+        // Scripts can only read this setting.
+        if (!Physics.autoSyncTransforms)
+            Debug.Log("Colliders follow Transform changes at the next physics step");
+    }
 
     void Update()
     {
@@ -138,9 +145,9 @@ Combine with [`Physics.CheckSphere`](/wasm/api/types/unityengine/physics#checksp
 
 ### BakeMesh
 
-`BakeMesh` is not bound in the current game build: calling it does nothing and returns a default value. A MeshCollider cooks its mesh as soon as you assign one, so do that once in `Start` while the content loads, the way this example does, or assign the mesh on the collider in the editor. Written as a prop script.
+`BakeMesh` cooks the collision data for a mesh ahead of time, keyed by the mesh's `GetInstanceID`, which only works on meshes of your own content. Bake in `Start` while the content loads, and assigning the mesh later to a MeshCollider with the same convex setting and cooking options reuses that data instead of hitching during play. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -156,15 +163,21 @@ public partial class PrebakeCollider : WasmBehaviour
         Mesh mesh = source.sharedMesh;
         if (mesh == null) return;
 
-        // Assign once while the content loads, so the cooking hitch
-        // happens at load and not in the middle of play.
+        // Cook the convex collision data now, while the content loads.
+        Physics.BakeMesh(mesh.GetInstanceID(), true);
+    }
+
+    [ExternallyVisible]
+    public void UseShape()
+    {
+        // Same mesh and convex setting as the bake, so nothing is cooked here.
         target.convex = true;
-        target.sharedMesh = mesh;
+        target.sharedMesh = source.sharedMesh;
     }
 }
 ```
 
-Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`MeshCollider.convex`](/wasm/api/types/unityengine/meshcollider#convex). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/bakemesh).
+Combine with [`MeshCollider.sharedMesh`](/wasm/api/types/unityengine/meshcollider#sharedmesh), [`Object.GetInstanceID`](/wasm/api/types/unityengine/object#getinstanceid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/bakemesh).
 
 ### bounceThreshold
 
@@ -465,7 +478,7 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### CheckSphere
 
-The usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or it does not. The ball only hops while it rests on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode. Written as a prop script.
+The usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or it does not. The ball only hops while it rests on something, and the hop sets its upward speed directly through `velocity`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -486,13 +499,14 @@ public partial class BallGroundCheck : WasmBehaviour
         Vector3 below = ball.position + Vector3.down * radius;
         if (!Physics.CheckSphere(below, radius * 0.5f, ground)) return;
 
-        Vector3 v = ball.GetPointVelocity(ball.worldCenterOfMass);
-        ball.AddForce(Vector3.up * (jumpSpeed - v.y), ForceMode.VelocityChange);
+        Vector3 v = ball.velocity;
+        v.y = jumpSpeed;
+        ball.velocity = v;
     }
 }
 ```
 
-Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checksphere).
+Combine with [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity), [`LayerMask`](/wasm/api/types/unityengine/layermask). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/checksphere).
 
 ### ClosestPoint
 
@@ -881,7 +895,7 @@ Combine with [`Physics.GetIgnoreCollision`](/wasm/api/types/unityengine/physics#
 
 ### improvedPatchFriction
 
-Reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, and it helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, since scripts cannot change it in the current game build. Written as a prop script.
+Reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, and it helps when tuning sliding props like air hockey pucks, here by halving the puck's `drag` when it is on. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -892,18 +906,18 @@ using WasmScripting;
 public partial class SlidingPuck : WasmBehaviour
 {
     public Rigidbody puck;
+    public float drag = 0.1f;
 
     void Start()
     {
-        // Patch friction changes how sliding on wide flat contacts slows down.
-        if (Physics.improvedPatchFriction)
-            Debug.Log("Improved patch friction is on; tune puck drag lower in the editor");
+        // Patch friction slows wide flat contacts more evenly, so the puck needs less drag of its own.
+        puck.drag = Physics.improvedPatchFriction ? drag * 0.5f : drag;
         puck.WakeUp();
     }
 }
 ```
 
-Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`Rigidbody.WakeUp`](/wasm/api/types/unityengine/rigidbody#wakeup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/improvedpatchfriction).
+Combine with [`Rigidbody.drag`](/wasm/api/types/unityengine/rigidbody#drag), [`Rigidbody.WakeUp`](/wasm/api/types/unityengine/rigidbody#wakeup). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/improvedpatchfriction).
 
 ### interCollisionDistance
 
@@ -1371,7 +1385,7 @@ public partial class DiceSettled : WasmBehaviour
     void FixedUpdate()
     {
         // Energy per unit mass below the sleep threshold means the die is about to sleep.
-        float energy = 0.5f * die.GetPointVelocity(die.worldCenterOfMass).sqrMagnitude;
+        float energy = 0.5f * die.velocity.sqrMagnitude;
         if (!reported && (die.IsSleeping() || energy < Physics.sleepThreshold))
         {
             reported = true;
@@ -1381,7 +1395,7 @@ public partial class DiceSettled : WasmBehaviour
 }
 ```
 
-Combine with [`Rigidbody.IsSleeping`](/wasm/api/types/unityengine/rigidbody#issleeping), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/sleepthreshold).
+Combine with [`Rigidbody.IsSleeping`](/wasm/api/types/unityengine/rigidbody#issleeping), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics/sleepthreshold).
 
 ### SphereCast
 

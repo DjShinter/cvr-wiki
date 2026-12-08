@@ -193,10 +193,11 @@
     },
     "cookieSize": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindowCookie : WasmBehaviour\n{\n    public Light sun;\n    public Texture windowPattern;\n    public float driftSpeed = 2f;\n\n    void Start()\n    {\n        sun.cookie = windowPattern;\n    }\n\n    void Update()\n    {\n        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);\n    }\n}\n",
-      "explanation": "`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor. Scripts can still assign the `cookie` texture, and this world uses that to project a window pane pattern across the floor, slowly turning the light so the pattern drifts.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindowCookie : WasmBehaviour\n{\n    public Light sun;\n    public Texture windowPattern;\n    public float paneSize = 4f;\n    public float driftSpeed = 2f;\n\n    void Start()\n    {\n        sun.cookie = windowPattern;\n        sun.cookieSize = paneSize;\n    }\n\n    void Update()\n    {\n        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);\n    }\n}\n",
+      "explanation": "`cookieSize` is how many metres one tile of a directional light's cookie covers. The world projects a window pane pattern of a set size across the floor and slowly turns the light so the pattern drifts.",
       "combine": [
-        "UnityEngine.Light.cookie"
+        "UnityEngine.Light.cookie",
+        "UnityEngine.Light.type"
       ]
     },
     "flare": {
@@ -210,11 +211,11 @@
     },
     "shape": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotShape : WasmBehaviour\n{\n    public Light boxSpot;\n    public Light coneSpot;\n\n    [ExternallyVisible]\n    public void UseBox()\n    {\n        boxSpot.enabled = true;\n        coneSpot.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void UseCone()\n    {\n        boxSpot.enabled = false;\n        coneSpot.enabled = true;\n    }\n}\n",
-      "explanation": "`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor. If you need to switch shapes at runtime, set up one light per shape and toggle `enabled` like the example does. Box and pyramid shapes are only drawn by render pipelines that support them.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotShapeCheck : WasmBehaviour\n{\n    public Light[] spots;\n\n    void Start()\n    {\n        foreach (Light spot in spots)\n        {\n            if (spot.type != LightType.Spot || spot.shape == LightShape.Cone) continue;\n            Debug.LogWarning(spot.name + \" is set to \" + spot.shape + \" but is drawn as a cone\");\n            spot.shape = LightShape.Cone;\n        }\n    }\n}\n",
+      "explanation": "`shape` picks cone, pyramid or box for a spot light, but the built in render pipeline ChilloutVR uses only draws cones. The script reads it on its spot lights, warns about any that were authored as another shape and sets them back to `Cone` so the setting matches what players see.",
       "combine": [
-        "UnityEngine.Light.spotAngle",
-        "UnityEngine.Behaviour.enabled"
+        "UnityEngine.Light.type",
+        "UnityEngine.Light.spotAngle"
       ]
     },
     "bakingOutput": {

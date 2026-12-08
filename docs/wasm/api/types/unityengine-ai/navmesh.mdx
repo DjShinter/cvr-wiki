@@ -77,12 +77,11 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### AddLink
 
-Connects two NavMesh points at runtime. When players finish building a bridge, the world adds a link across the gap so NPCs can walk over, and `NavMesh.RemoveLink` takes it away again if the bridge breaks. `NavMeshLinkInstance.valid` is not bound in the current game build, so the script tracks the link through its own remove action instead. Written as a world script.
+Connects two NavMesh points at runtime: when players finish building a bridge, the world adds a link across the gap so NPCs can walk over, and `NavMesh.RemoveLink` takes it away again if the bridge breaks. The returned `NavMeshLinkInstance` stays in a field, and its `valid` says whether the link is in place. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -91,30 +90,29 @@ public partial class BridgeLink : WasmBehaviour
 {
     public Transform sideA;
     public Transform sideB;
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     [ExternallyVisible]
     public void BridgeBuilt()
     {
-        if (removeLink != null) return;
+        if (link.valid) return;
         NavMeshLinkData data = new NavMeshLinkData();
         data.startPosition = sideA.position;
         data.endPosition = sideB.position;
         data.width = 2f;
         data.bidirectional = true;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     [ExternallyVisible]
     public void BridgeBroken()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) NavMesh.RemoveLink(link);
     }
 }
 ```
 
-Combine with [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata), [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh/addlink).
+Combine with [`NavMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshlinkdata), [`NavMeshLinkInstance.valid`](/wasm/api/types/unityengine-ai/navmeshlinkinstance#valid), [`NavMesh.RemoveLink`](/wasm/api/types/unityengine-ai/navmesh#removelink). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh/addlink).
 
 ### AddNavMeshData
 
@@ -559,12 +557,11 @@ Combine with [`NavMesh.AddNavMeshData`](/wasm/api/types/unityengine-ai/navmesh#a
 
 ### RemoveLink
 
-`RemoveLink` takes away a link that `AddLink` created. Raising the drawbridge removes its link, so NPCs plan around the moat rather than walking into it. Because `NavMeshLinkInstance.valid` is not bound in the current game build, the handle from `AddLink` is captured in a remove action, and a null action means there is no link in place. Written as a world script.
+`RemoveLink` takes away a link that `AddLink` created, so raising the drawbridge makes NPCs plan around the moat rather than walk into it. The script checks the handle's `valid` first, which keeps a second press of either lever from doing anything. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -573,32 +570,31 @@ public partial class DrawbridgeLink : WasmBehaviour
 {
     public Transform near;
     public Transform far;
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start() { Lower(); }
 
     [ExternallyVisible]
     public void Raise()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) NavMesh.RemoveLink(link);
     }
 
     [ExternallyVisible]
     public void Lower()
     {
-        if (removeLink != null) return;
+        if (link.valid) return;
         NavMeshLinkData d = new NavMeshLinkData();
         d.startPosition = near.position;
         d.endPosition = far.position;
         d.width = 3f;
         d.bidirectional = true;
-        var added = NavMesh.AddLink(d);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(d);
     }
 }
 ```
 
-Combine with [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink), [`NavMeshLinkInstance`](/wasm/api/types/unityengine-ai/navmeshlinkinstance). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh/removelink).
+Combine with [`NavMesh.AddLink`](/wasm/api/types/unityengine-ai/navmesh#addlink), [`NavMeshLinkInstance.valid`](/wasm/api/types/unityengine-ai/navmeshlinkinstance#valid). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmesh/removelink).
 
 ### RemoveNavMeshData
 

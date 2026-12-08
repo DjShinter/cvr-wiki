@@ -96,11 +96,11 @@
     },
     "velocity": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RollingBoulder : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public Rigidbody body;\n\n    void FixedUpdate()\n    {\n        obstacle.velocity = body.GetPointVelocity(body.worldCenterOfMass);\n    }\n}\n",
-      "explanation": "Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RollingBoulder : WasmBehaviour\n{\n    public NavMeshObstacle obstacle;\n    public Rigidbody body;\n\n    void FixedUpdate()\n    {\n        obstacle.velocity = body.velocity;\n    }\n}\n",
+      "explanation": "Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder Rigidbody's `velocity` every physics step.",
       "combine": [
         "UnityEngine.AI.NavMeshObstacle.carving",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     }
   }

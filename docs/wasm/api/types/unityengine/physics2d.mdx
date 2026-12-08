@@ -4,9 +4,9 @@ description: "UnityEngine.Physics2D for ChilloutVR WASM scripts: 59 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Static queries and global settings for Unity's 2D physics engine. In ChilloutVR it powers 2D minigames like an arcade cabinet, a pinball table or a puzzle board, where ray, shape and overlap queries find out what a ball or cursor is touching. The queries work in props, but Rigidbody2D, joints and SpriteRenderer are stripped from props, so a 2D game with moving parts belongs in a world. Scripts can only read almost every setting; the gravity setter and SetLayerCollisionMask are the only ways to change the simulation, and both only work in worlds. Scripts in worlds and props can use 59 bound members, although 7 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 51 of the members throw there and none of them run.
+Static queries and global settings for Unity's 2D physics engine. In ChilloutVR it powers 2D minigames like an arcade cabinet, a pinball table or a puzzle board, where ray, shape and overlap queries find out what a ball or cursor is touching. The queries work in props, but Rigidbody2D, joints and SpriteRenderer are stripped from props, so a 2D game with moving parts belongs in a world. Scripts can only read almost every setting; the gravity setter and SetLayerCollisionMask are the only ways to change the simulation, and both only work in worlds. Scripts in worlds and props can use 59 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 57 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d); the game runs Unity 6000.3.26f1.
 
@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Ground check for an arcade cabinet platformer
 
-A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether it may jump, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright. Because Rigidbody2D `velocity` is not bound in the current game build, the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass. This one is a world script.
+A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether it may jump, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,19 +38,9 @@ public partial class CabinetJumper : WasmBehaviour
     public void Jump()
     {
         if (!grounded) return;
-        Vector2 v = Velocity(hero);
+        Vector2 v = hero.velocity;
         v.y = jumpSpeed;
-        SetVelocity(hero, v);
-    }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
-    }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
+        hero.velocity = v;
     }
 }
 ```
@@ -70,19 +60,19 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
 | [`angularSleepTolerance`](#angularsleeptolerance) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`autoSyncTransforms`](#autosynctransforms) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`autoSyncTransforms`](#autosynctransforms) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`baumgarteScale`](#baumgartescale) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`baumgarteTOIScale`](#baumgartetoiscale) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`BoxCast`](#boxcast) | static method (7 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`BoxCastAll`](#boxcastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`BoxCastNonAlloc`](#boxcastnonalloc) | static method (5 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`BoxCastNonAlloc`](#boxcastnonalloc) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`callbacksOnDisable`](#callbacksondisable) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`CapsuleCast`](#capsulecast) | static method (7 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`CapsuleCastAll`](#capsulecastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`CapsuleCastNonAlloc`](#capsulecastnonalloc) | static method (5 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`CapsuleCastNonAlloc`](#capsulecastnonalloc) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`CircleCast`](#circlecast) | static method (7 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`CircleCastAll`](#circlecastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`CircleCastNonAlloc`](#circlecastnonalloc) | static method (5 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`CircleCastNonAlloc`](#circlecastnonalloc) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`ClosestPoint`](#closestpoint) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`defaultContactOffset`](#defaultcontactoffset) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`defaultPhysicsScene`](#defaultphysicsscene) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
@@ -93,7 +83,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`GetLayerCollisionMask`](#getlayercollisionmask) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`GetRayIntersection`](#getrayintersection) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`GetRayIntersectionAll`](#getrayintersectionall) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`GetRayIntersectionNonAlloc`](#getrayintersectionnonalloc) | static method (3 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="2 of the 3 overloads (int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results); int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results, float distance)) are no longer bound by the current game build, so those overloads do nothing and return a default value." compact /> | any target |
+| [`GetRayIntersectionNonAlloc`](#getrayintersectionnonalloc) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`gravity`](#gravity) | static property | <ApiAvailability world="works" prop="limited" avatar="limited" compact /> | any target |
 | [`IgnoreCollision`](#ignorecollision) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`IsTouching`](#istouching) | static method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -101,7 +91,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`linearSleepTolerance`](#linearsleeptolerance) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`Linecast`](#linecast) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`LinecastAll`](#linecastall) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`LinecastNonAlloc`](#linecastnonalloc) | static method (4 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`LinecastNonAlloc`](#linecastnonalloc) | static method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`maxAngularCorrection`](#maxangularcorrection) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`maxLinearCorrection`](#maxlinearcorrection) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`maxRotationSpeed`](#maxrotationspeed) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
@@ -121,13 +111,13 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`queriesStartInColliders`](#queriesstartincolliders) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`Raycast`](#raycast) | static method (7 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`RaycastAll`](#raycastall) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`RaycastNonAlloc`](#raycastnonalloc) | static method (5 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="4 of the 5 overloads (int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth, float maxDepth)) are no longer bound by the current game build, so those overloads do nothing and return a default value." compact /> | any target |
+| [`RaycastNonAlloc`](#raycastnonalloc) | static method (5 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`reuseCollisionCallbacks`](#reusecollisioncallbacks) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`SetLayerCollisionMask`](#setlayercollisionmask) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
 | [`simulationMode`](#simulationmode) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`timeToSleep`](#timetosleep) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`velocityIterations`](#velocityiterations) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`velocityThreshold`](#velocitythreshold) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`velocityThreshold`](#velocitythreshold) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 
 ## Member examples
 
@@ -168,9 +158,9 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### autoSyncTransforms
 
-`autoSyncTransforms` is not bound in the current game build, and the call does nothing beyond returning a default value. Assume queries will not see Transform moves until the next physics step. Move pieces through `Rigidbody2D.position` instead, and a query in the same frame still sees the new spot. Written as a world script.
+`autoSyncTransforms` tells you whether 2D queries see Transform moves before the next physics step; scripts can read it but not change it. When it is off, the script moves the piece through `Rigidbody2D.position`, which updates the body right away, so the query below still sees the new spot. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -184,9 +174,8 @@ public partial class TeleportPiece : WasmBehaviour
     [ExternallyVisible]
     public void Teleport()
     {
-        // Moving through the Rigidbody2D updates the body right away,
-        // so the query below already sees the new spot.
-        piece.position = target.position;
+        if (Physics2D.autoSyncTransforms) piece.transform.position = target.position;
+        else piece.position = target.position;
 
         Collider2D under = Physics2D.OverlapPoint(target.position);
         Debug.Log(under != null ? $"Landed on {under.name}" : "Landed on nothing");
@@ -315,9 +304,9 @@ Combine with [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#set
 
 ### BoxCastNonAlloc
 
-`BoxCastNonAlloc` is not bound in the current game build: the call does nothing and returns a default value. Use `BoxCastAll`, which returns a new array of hits, or `BoxCast` if you only need the first hit. Every physics step a falling puzzle block checks what it will land on, stops itself with an impulse and snaps onto the hit. Written as a world script.
+`BoxCastNonAlloc` sweeps a box, writes the hits into an array you allocate once and returns how many it found, so a cast every physics step creates no garbage. A falling puzzle block checks what it will land on each step, clears its `velocity` and snaps onto the hit. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -327,28 +316,24 @@ public partial class FallingBlock : WasmBehaviour
 {
     public Rigidbody2D block;
     public Vector2 size = new Vector2(0.2f, 0.2f);
+    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];
 
     void FixedUpdate()
     {
         float step = 0.02f;
-        RaycastHit2D[] hits = Physics2D.BoxCastAll(block.position, size, 0f, Vector2.down, step);
-        foreach (RaycastHit2D hit in hits)
+        int count = Physics2D.BoxCastNonAlloc(block.position, size, 0f, Vector2.down, hits, step);
+        for (int i = 0; i < count; i++)
         {
-            if (hit.collider.attachedRigidbody == block) continue;
-            block.AddForce(-Velocity(block) * block.mass, ForceMode2D.Impulse);
-            block.MovePosition(hit.centroid);
+            if (hits[i].collider.attachedRigidbody == block) continue;
+            block.velocity = Vector2.zero;
+            block.MovePosition(hits[i].centroid);
             return;
         }
-    }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
     }
 }
 ```
 
-Combine with [`Physics2D.BoxCastAll`](/wasm/api/types/unityengine/physics2d#boxcastall), [`Physics2D.BoxCast`](/wasm/api/types/unityengine/physics2d#boxcast), [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#collider). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/boxcastnonalloc).
+Combine with [`Physics2D.BoxCast`](/wasm/api/types/unityengine/physics2d#boxcast), [`RaycastHit2D.centroid`](/wasm/api/types/unityengine/raycasthit2d#centroid), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/boxcastnonalloc).
 
 ### callbacksOnDisable
 
@@ -429,7 +414,7 @@ public partial class DashCollect : WasmBehaviour
     [ExternallyVisible]
     public void Dash()
     {
-        Vector2 dir = new Vector2(Mathf.Sign(hero.GetPointVelocity(hero.worldCenterOfMass).x), 0f);
+        Vector2 dir = new Vector2(Mathf.Sign(hero.velocity.x), 0f);
         RaycastHit2D[] hits = Physics2D.CapsuleCastAll(hero.position, new Vector2(0.2f, 0.5f), CapsuleDirection2D.Vertical, 0f, dir, dashLength);
         foreach (RaycastHit2D hit in hits)
         {
@@ -446,9 +431,9 @@ Combine with [`Physics2D.CapsuleCast`](/wasm/api/types/unityengine/physics2d#cap
 
 ### CapsuleCastNonAlloc
 
-Not bound in the current game build, so `CapsuleCastNonAlloc` does nothing and returns a default value; use `CapsuleCastAll` or `CapsuleCast` instead. A capsule shaped like a 2D character is swept ahead of a side scroller hero to stop it before walls, with size and direction matching a CapsuleCollider2D on the hero. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. Written as a world script.
+`CapsuleCastNonAlloc` sweeps a capsule and fills a reusable hit array, returning the number of hits. A capsule matching the CapsuleCollider2D of a side scroller hero is swept ahead of it every physics step, and the hero's `velocity` stops at walls instead of pushing into them. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -459,35 +444,26 @@ public partial class WallStop : WasmBehaviour
     public Rigidbody2D hero;
     public Vector2 capsule = new Vector2(0.2f, 0.5f);
     public float walkSpeed = 1.5f;
+    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];
 
     void FixedUpdate()
     {
-        Vector2 v = Velocity(hero);
+        Vector2 v = hero.velocity;
         float dir = Mathf.Sign(v.x);
         float look = walkSpeed * Time.fixedDeltaTime + 0.01f;
-        RaycastHit2D[] hits = Physics2D.CapsuleCastAll(hero.position, capsule, CapsuleDirection2D.Vertical, 0f, new Vector2(dir, 0f), look);
-        foreach (RaycastHit2D hit in hits)
+        int count = Physics2D.CapsuleCastNonAlloc(hero.position, capsule, CapsuleDirection2D.Vertical, 0f, new Vector2(dir, 0f), hits, look);
+        for (int i = 0; i < count; i++)
         {
-            if (hit.rigidbody == hero) continue;
-            SetVelocity(hero, new Vector2(0f, v.y));
+            if (hits[i].rigidbody == hero) continue;
+            hero.velocity = new Vector2(0f, v.y);
             return;
         }
-        SetVelocity(hero, new Vector2(dir * walkSpeed, v.y));
-    }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
-    }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
+        hero.velocity = new Vector2(dir * walkSpeed, v.y);
     }
 }
 ```
 
-Combine with [`Physics2D.CapsuleCastAll`](/wasm/api/types/unityengine/physics2d#capsulecastall), [`Physics2D.CapsuleCast`](/wasm/api/types/unityengine/physics2d#capsulecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/capsulecastnonalloc).
+Combine with [`Physics2D.CapsuleCast`](/wasm/api/types/unityengine/physics2d#capsulecast), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/capsulecastnonalloc).
 
 ### CircleCast
 
@@ -552,9 +528,9 @@ Combine with [`Physics2D.CircleCast`](/wasm/api/types/unityengine/physics2d#circ
 
 ### CircleCastNonAlloc
 
-`CircleCastNonAlloc` is not bound in the current game build, so calling it does nothing and returns a default value. Reach for `CircleCastAll` or `CircleCast`. In the breakout game a circle is swept along the ball's path, a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its velocity. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force. Written as a world script.
+`CircleCastNonAlloc` sweeps a circle, writes the hits into an array you allocate once and returns how many it found. In the breakout game a circle is swept along the ball's path so a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its `velocity`. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -564,34 +540,26 @@ public partial class BreakoutBall : WasmBehaviour
 {
     public Rigidbody2D ball;
     public float radius = 0.05f;
+    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];
 
     void FixedUpdate()
     {
-        Vector2 v = Velocity(ball);
+        Vector2 v = ball.velocity;
         float travel = v.magnitude * Time.fixedDeltaTime;
-        RaycastHit2D[] hits = Physics2D.CircleCastAll(ball.position, radius, v.normalized, travel);
-        foreach (RaycastHit2D hit in hits)
+        int count = Physics2D.CircleCastNonAlloc(ball.position, radius, v.normalized, hits, travel);
+        for (int i = 0; i < count; i++)
         {
+            RaycastHit2D hit = hits[i];
             if (hit.rigidbody == ball) continue;
-            SetVelocity(ball, Vector2.Reflect(v, hit.normal));
+            ball.velocity = Vector2.Reflect(v, hit.normal);
             if (hit.collider.CompareTag("Brick")) hit.collider.gameObject.SetActive(false);
             return;
         }
     }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
-    }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
-    }
 }
 ```
 
-Combine with [`Physics2D.CircleCastAll`](/wasm/api/types/unityengine/physics2d#circlecastall), [`Physics2D.CircleCast`](/wasm/api/types/unityengine/physics2d#circlecast). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/circlecastnonalloc).
+Combine with [`Physics2D.CircleCast`](/wasm/api/types/unityengine/physics2d#circlecast), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/circlecastnonalloc).
 
 ### ClosestPoint
 
@@ -895,7 +863,7 @@ Combine with [`Physics2D.GetRayIntersection`](/wasm/api/types/unityengine/physic
 
 Takes a 3D ray and returns every 2D collider it passes through, sorted by depth along the ray. In a world gallery, a laser pointer is aimed at a wall of stacked 2D layers. Written as a world script.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" access="any target" note="2 of the 3 overloads (int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results); int GetRayIntersectionNonAlloc(Ray ray, RaycastHit2D[] results, float distance)) are no longer bound by the current game build, so those overloads do nothing and return a default value." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -977,7 +945,7 @@ public partial class LaunchGate : WasmBehaviour
     public void Launch()
     {
         Physics2D.IgnoreCollision(ballCollider, gate);
-        ball.AddForce((Vector2.up * launchSpeed - ball.GetPointVelocity(ball.worldCenterOfMass)) * ball.mass, ForceMode2D.Impulse);
+        ball.velocity = Vector2.up * launchSpeed;
         closeAt = Time.time + 0.5f;
     }
 
@@ -1045,8 +1013,7 @@ public partial class FeetGroundCheck : WasmBehaviour
     public void Jump()
     {
         if (!Physics2D.IsTouchingLayers(feet, ground)) return;
-        Vector2 v = hero.GetPointVelocity(hero.worldCenterOfMass);
-        hero.AddForce(new Vector2(0f, jumpSpeed - v.y) * hero.mass, ForceMode2D.Impulse);
+        hero.velocity = new Vector2(hero.velocity.x, jumpSpeed);
     }
 }
 ```
@@ -1071,7 +1038,7 @@ public partial class DiceSettle : WasmBehaviour
     void FixedUpdate()
     {
         if (die.IsSleeping()) return;
-        if (die.GetPointVelocity(die.worldCenterOfMass).magnitude < Physics2D.linearSleepTolerance) slowFor += Time.fixedDeltaTime;
+        if (die.velocity.magnitude < Physics2D.linearSleepTolerance) slowFor += Time.fixedDeltaTime;
         else slowFor = 0f;
 
         if (slowFor > 0.2f)
@@ -1083,11 +1050,11 @@ public partial class DiceSettle : WasmBehaviour
 }
 ```
 
-Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity), [`Rigidbody2D.Sleep`](/wasm/api/types/unityengine/rigidbody2d#sleep). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/linearsleeptolerance).
+Combine with [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity), [`Rigidbody2D.Sleep`](/wasm/api/types/unityengine/rigidbody2d#sleep). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/linearsleeptolerance).
 
 ### Linecast
 
-Tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls. Rigidbody2D `velocity` is not bound in the current game build, so the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass. Written as a world script.
+Tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1107,21 +1074,11 @@ public partial class LineOfSightEnemy : WasmBehaviour
         RaycastHit2D blocked = Physics2D.Linecast(enemy.position, hero.position, walls);
         if (blocked.collider != null)
         {
-            SetVelocity(enemy, Vector2.zero);
+            enemy.velocity = Vector2.zero;
             return;
         }
         Vector2 dir = ((Vector2)hero.position - enemy.position).normalized;
-        SetVelocity(enemy, dir * speed);
-    }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
-    }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
+        enemy.velocity = dir * speed;
     }
 }
 ```
@@ -1163,9 +1120,9 @@ Combine with [`Physics2D.Linecast`](/wasm/api/types/unityengine/physics2d#lineca
 
 ### LinecastNonAlloc
 
-Calling `LinecastNonAlloc` does nothing and returns a default value, because it is not bound in the current game build. `LinecastAll` works and returns every hit along the segment as a new array. On a light puzzle board it counts the glass panes between a laser emitter and its receiver, and the puzzle is solved when exactly the target number of panes is crossed. Written as a prop script.
+`LinecastNonAlloc` fills a preallocated array with the hits along a segment and returns the count, so checking every frame creates no garbage. On a light puzzle board it counts the glass panes between a laser emitter and its receiver, and the puzzle is solved when exactly the target number of panes is crossed. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -1178,11 +1135,12 @@ public partial class LaserPanes : WasmBehaviour
     public LayerMask panes;
     public int required = 2;
     public GameObject solvedLight;
+    private readonly RaycastHit2D[] hits = new RaycastHit2D[8];
 
     void Update()
     {
-        RaycastHit2D[] hits = Physics2D.LinecastAll(emitter.position, receiver.position, panes);
-        solvedLight.SetActive(hits.Length == required);
+        int count = Physics2D.LinecastNonAlloc(emitter.position, receiver.position, hits, panes);
+        solvedLight.SetActive(count == required);
     }
 }
 ```
@@ -1278,7 +1236,7 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### maxTranslationSpeed
 
-Caps how far a body may move in one step. A pinball plunger turns it into a speed limit, and a full pull launches the ball as fast as the engine allows and no faster. Since Rigidbody2D `velocity` is not bound in the current game build, the launch speed goes in as an `Impulse` scaled by the mass. Written as a world script.
+Caps how far a body may move in one step. A pinball plunger turns it into a speed limit, and a full pull launches the ball as fast as the engine allows and no faster. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -1298,13 +1256,13 @@ public partial class Plunger : WasmBehaviour
     {
         float cap = Physics2D.maxTranslationSpeed / Time.fixedDeltaTime;
         float speed = Mathf.Lerp(1f, Mathf.Min(cap, 12f), pull);
-        ball.AddForce((Vector2.up * speed - ball.GetPointVelocity(ball.worldCenterOfMass)) * ball.mass, ForceMode2D.Impulse);
+        ball.velocity = Vector2.up * speed;
         pull = 0f;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity), [`Physics2D.maxRotationSpeed`](/wasm/api/types/unityengine/physics2d#maxrotationspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/maxtranslationspeed).
+Combine with [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity), [`Physics2D.maxRotationSpeed`](/wasm/api/types/unityengine/physics2d#maxrotationspeed). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physics2d/maxtranslationspeed).
 
 ### OverlapArea
 
@@ -1330,7 +1288,7 @@ public partial class HockeyGoal : WasmBehaviour
         Collider2D inGoal = Physics2D.OverlapArea(cornerA.position, cornerB.position, puck);
         if (inGoal == null) return;
         goals++;
-        puckBody.AddForce(-puckBody.GetPointVelocity(puckBody.worldCenterOfMass) * puckBody.mass, ForceMode2D.Impulse);
+        puckBody.velocity = Vector2.zero;
         puckBody.position = faceoff.position;
     }
 }
@@ -1517,7 +1475,7 @@ public partial class GolfHole : WasmBehaviour
     {
         Collider2D found = Physics2D.OverlapCircle(hole.position, holeRadius);
         if (found == null || found.attachedRigidbody != ball) return;
-        if (ball.GetPointVelocity(ball.worldCenterOfMass).magnitude > 0.5f) return;
+        if (ball.velocity.magnitude > 0.5f) return;
         ball.simulated = false;
         flag.SetActive(true);
         Debug.Log($"Holed in {strokes} strokes");
@@ -1780,7 +1738,7 @@ Combine with [`Physics2D.RaycastNonAlloc`](/wasm/api/types/unityengine/physics2d
 
 Fires a ray and fills a preallocated array, which lets a pinball table scan a lane sensor every frame without creating garbage. Each hit is checked against a ball tag to light the lane. Written as a prop script.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" access="any target" note="4 of the 5 overloads (int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth); int RaycastNonAlloc(Vector2 origin, Vector2 direction, RaycastHit2D[] results, float distance, int layerMask, float minDepth, float maxDepth)) are no longer bound by the current game build, so those overloads do nothing and return a default value." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -1913,7 +1871,7 @@ public partial class MarbleRunFinish : WasmBehaviour
     {
         bool moving = false;
         foreach (Rigidbody2D m in marbles)
-            if (m.GetPointVelocity(m.worldCenterOfMass).magnitude > Physics2D.linearSleepTolerance) moving = true;
+            if (m.velocity.magnitude > Physics2D.linearSleepTolerance) moving = true;
 
         if (moving) { quietSince = -1f; finishedSign.SetActive(false); return; }
         if (quietSince < 0f) quietSince = Time.time;
@@ -1954,9 +1912,9 @@ Combine with [`Physics2D.positionIterations`](/wasm/api/types/unityengine/physic
 
 ### velocityThreshold
 
-Not bound in the current game build: `velocityThreshold` does nothing and returns a default value. Copy the bounce threshold from the 2D physics settings into a field instead, the way this pinball bumper does, and play the hit effect only for impacts strong enough to actually bounce. Written as a prop script.
+`velocityThreshold` is the Bounce Threshold from the 2D physics settings, the relative speed below which collisions stop bouncing, and scripts can read it but not change it. This pinball bumper plays its hit effect only for impacts strong enough to actually bounce. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -1966,13 +1924,11 @@ public partial class BumperSound : WasmBehaviour
 {
     public AudioSource hitSound;
     public Animator flash;
-    // Match the Bounce Threshold in the project's 2D physics settings.
-    public float bounceThreshold = 1f;
 
     void OnCollisionEnter2D(Collision2D c)
     {
         float speed = c.relativeVelocity.magnitude;
-        if (speed < bounceThreshold) return;
+        if (speed < Physics2D.velocityThreshold) return;
         hitSound.volume = Mathf.Clamp01(speed / 5f);
         hitSound.Play();
         flash.SetTrigger("Hit");

@@ -4,8 +4,8 @@
   "example": {
     "title": "Ground check for an arcade cabinet platformer",
     "target": "world",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CabinetJumper : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public LayerMask ground;\n    public float jumpSpeed = 4f;\n    private bool grounded;\n\n    void FixedUpdate()\n    {\n        Vector2 feet = hero.position + Vector2.down * 0.26f;\n        RaycastHit2D hit = Physics2D.Raycast(feet, Vector2.down, 0.05f, ground);\n        grounded = hit.collider != null;\n    }\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (!grounded) return;\n        Vector2 v = Velocity(hero);\n        v.y = jumpSpeed;\n        SetVelocity(hero, v);\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-    "explanation": "A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether it may jump, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright. Because Rigidbody2D `velocity` is not bound in the current game build, the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class CabinetJumper : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public LayerMask ground;\n    public float jumpSpeed = 4f;\n    private bool grounded;\n\n    void FixedUpdate()\n    {\n        Vector2 feet = hero.position + Vector2.down * 0.26f;\n        RaycastHit2D hit = Physics2D.Raycast(feet, Vector2.down, 0.05f, ground);\n        grounded = hit.collider != null;\n    }\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (!grounded) return;\n        Vector2 v = hero.velocity;\n        v.y = jumpSpeed;\n        hero.velocity = v;\n    }\n}\n",
+    "explanation": "A 2D runner on an arcade cabinet in a world casts a short ray below the hero to decide whether it may jump, and a button on the cabinet calls Jump. Unity's 2D physics always runs in the world X and Y plane, so build the playfield facing the world Z axis and keep the cabinet upright."
   },
   "combine": [
     "UnityEngine.Rigidbody2D",
@@ -16,32 +16,32 @@
   "members": {
     "BoxCastNonAlloc": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FallingBlock : WasmBehaviour\n{\n    public Rigidbody2D block;\n    public Vector2 size = new Vector2(0.2f, 0.2f);\n\n    void FixedUpdate()\n    {\n        float step = 0.02f;\n        RaycastHit2D[] hits = Physics2D.BoxCastAll(block.position, size, 0f, Vector2.down, step);\n        foreach (RaycastHit2D hit in hits)\n        {\n            if (hit.collider.attachedRigidbody == block) continue;\n            block.AddForce(-Velocity(block) * block.mass, ForceMode2D.Impulse);\n            block.MovePosition(hit.centroid);\n            return;\n        }\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n}\n",
-      "explanation": "`BoxCastNonAlloc` is not bound in the current game build: the call does nothing and returns a default value. Use `BoxCastAll`, which returns a new array of hits, or `BoxCast` if you only need the first hit. Every physics step a falling puzzle block checks what it will land on, stops itself with an impulse and snaps onto the hit.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FallingBlock : WasmBehaviour\n{\n    public Rigidbody2D block;\n    public Vector2 size = new Vector2(0.2f, 0.2f);\n    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    void FixedUpdate()\n    {\n        float step = 0.02f;\n        int count = Physics2D.BoxCastNonAlloc(block.position, size, 0f, Vector2.down, hits, step);\n        for (int i = 0; i < count; i++)\n        {\n            if (hits[i].collider.attachedRigidbody == block) continue;\n            block.velocity = Vector2.zero;\n            block.MovePosition(hits[i].centroid);\n            return;\n        }\n    }\n}\n",
+      "explanation": "`BoxCastNonAlloc` sweeps a box, writes the hits into an array you allocate once and returns how many it found, so a cast every physics step creates no garbage. A falling puzzle block checks what it will land on each step, clears its `velocity` and snaps onto the hit.",
       "combine": [
-        "UnityEngine.Physics2D.BoxCastAll",
         "UnityEngine.Physics2D.BoxCast",
-        "UnityEngine.RaycastHit2D.collider"
+        "UnityEngine.RaycastHit2D.centroid",
+        "UnityEngine.Rigidbody2D.velocity"
       ]
     },
     "CapsuleCastNonAlloc": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallStop : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public Vector2 capsule = new Vector2(0.2f, 0.5f);\n    public float walkSpeed = 1.5f;\n\n    void FixedUpdate()\n    {\n        Vector2 v = Velocity(hero);\n        float dir = Mathf.Sign(v.x);\n        float look = walkSpeed * Time.fixedDeltaTime + 0.01f;\n        RaycastHit2D[] hits = Physics2D.CapsuleCastAll(hero.position, capsule, CapsuleDirection2D.Vertical, 0f, new Vector2(dir, 0f), look);\n        foreach (RaycastHit2D hit in hits)\n        {\n            if (hit.rigidbody == hero) continue;\n            SetVelocity(hero, new Vector2(0f, v.y));\n            return;\n        }\n        SetVelocity(hero, new Vector2(dir * walkSpeed, v.y));\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so `CapsuleCastNonAlloc` does nothing and returns a default value; use `CapsuleCastAll` or `CapsuleCast` instead. A capsule shaped like a 2D character is swept ahead of a side scroller hero to stop it before walls, with size and direction matching a CapsuleCollider2D on the hero. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WallStop : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public Vector2 capsule = new Vector2(0.2f, 0.5f);\n    public float walkSpeed = 1.5f;\n    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    void FixedUpdate()\n    {\n        Vector2 v = hero.velocity;\n        float dir = Mathf.Sign(v.x);\n        float look = walkSpeed * Time.fixedDeltaTime + 0.01f;\n        int count = Physics2D.CapsuleCastNonAlloc(hero.position, capsule, CapsuleDirection2D.Vertical, 0f, new Vector2(dir, 0f), hits, look);\n        for (int i = 0; i < count; i++)\n        {\n            if (hits[i].rigidbody == hero) continue;\n            hero.velocity = new Vector2(0f, v.y);\n            return;\n        }\n        hero.velocity = new Vector2(dir * walkSpeed, v.y);\n    }\n}\n",
+      "explanation": "`CapsuleCastNonAlloc` sweeps a capsule and fills a reusable hit array, returning the number of hits. A capsule matching the CapsuleCollider2D of a side scroller hero is swept ahead of it every physics step, and the hero's `velocity` stops at walls instead of pushing into them.",
       "combine": [
         "UnityEngine.CapsuleDirection2D",
-        "UnityEngine.Physics2D.CapsuleCastAll",
-        "UnityEngine.Physics2D.CapsuleCast"
+        "UnityEngine.Physics2D.CapsuleCast",
+        "UnityEngine.Rigidbody2D.velocity"
       ]
     },
     "CircleCastNonAlloc": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakoutBall : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public float radius = 0.05f;\n\n    void FixedUpdate()\n    {\n        Vector2 v = Velocity(ball);\n        float travel = v.magnitude * Time.fixedDeltaTime;\n        RaycastHit2D[] hits = Physics2D.CircleCastAll(ball.position, radius, v.normalized, travel);\n        foreach (RaycastHit2D hit in hits)\n        {\n            if (hit.rigidbody == ball) continue;\n            SetVelocity(ball, Vector2.Reflect(v, hit.normal));\n            if (hit.collider.CompareTag(\"Brick\")) hit.collider.gameObject.SetActive(false);\n            return;\n        }\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "`CircleCastNonAlloc` is not bound in the current game build, so calling it does nothing and returns a default value. Reach for `CircleCastAll` or `CircleCast`. In the breakout game a circle is swept along the ball's path, a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its velocity. Rigidbody2D `velocity` is not bound either, which is why the helpers read it with `GetPointVelocity` and change it with an `Impulse` force.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BreakoutBall : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public float radius = 0.05f;\n    private readonly RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    void FixedUpdate()\n    {\n        Vector2 v = ball.velocity;\n        float travel = v.magnitude * Time.fixedDeltaTime;\n        int count = Physics2D.CircleCastNonAlloc(ball.position, radius, v.normalized, hits, travel);\n        for (int i = 0; i < count; i++)\n        {\n            RaycastHit2D hit = hits[i];\n            if (hit.rigidbody == ball) continue;\n            ball.velocity = Vector2.Reflect(v, hit.normal);\n            if (hit.collider.CompareTag(\"Brick\")) hit.collider.gameObject.SetActive(false);\n            return;\n        }\n    }\n}\n",
+      "explanation": "`CircleCastNonAlloc` sweeps a circle, writes the hits into an array you allocate once and returns how many it found. In the breakout game a circle is swept along the ball's path so a fast ball never tunnels through a thin brick, and the first hit that is not the ball reflects its `velocity`.",
       "combine": [
-        "UnityEngine.Physics2D.CircleCastAll",
         "UnityEngine.Physics2D.CircleCast",
-        "UnityEngine.Vector2.Reflect"
+        "UnityEngine.Vector2.Reflect",
+        "UnityEngine.Rigidbody2D.velocity"
       ]
     },
     "GetRayIntersectionNonAlloc": {
@@ -55,8 +55,8 @@
     },
     "LinecastNonAlloc": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPanes : WasmBehaviour\n{\n    public Transform emitter;\n    public Transform receiver;\n    public LayerMask panes;\n    public int required = 2;\n    public GameObject solvedLight;\n\n    void Update()\n    {\n        RaycastHit2D[] hits = Physics2D.LinecastAll(emitter.position, receiver.position, panes);\n        solvedLight.SetActive(hits.Length == required);\n    }\n}\n",
-      "explanation": "Calling `LinecastNonAlloc` does nothing and returns a default value, because it is not bound in the current game build. `LinecastAll` works and returns every hit along the segment as a new array. On a light puzzle board it counts the glass panes between a laser emitter and its receiver, and the puzzle is solved when exactly the target number of panes is crossed.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaserPanes : WasmBehaviour\n{\n    public Transform emitter;\n    public Transform receiver;\n    public LayerMask panes;\n    public int required = 2;\n    public GameObject solvedLight;\n    private readonly RaycastHit2D[] hits = new RaycastHit2D[8];\n\n    void Update()\n    {\n        int count = Physics2D.LinecastNonAlloc(emitter.position, receiver.position, hits, panes);\n        solvedLight.SetActive(count == required);\n    }\n}\n",
+      "explanation": "`LinecastNonAlloc` fills a preallocated array with the hits along a segment and returns the count, so checking every frame creates no garbage. On a light puzzle board it counts the glass panes between a laser emitter and its receiver, and the puzzle is solved when exactly the target number of panes is crossed.",
       "combine": [
         "UnityEngine.Physics2D.LinecastAll",
         "UnityEngine.Physics2D.Linecast",
@@ -74,8 +74,8 @@
     },
     "autoSyncTransforms": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportPiece : WasmBehaviour\n{\n    public Rigidbody2D piece;\n    public Transform target;\n\n    [ExternallyVisible]\n    public void Teleport()\n    {\n        // Moving through the Rigidbody2D updates the body right away,\n        // so the query below already sees the new spot.\n        piece.position = target.position;\n\n        Collider2D under = Physics2D.OverlapPoint(target.position);\n        Debug.Log(under != null ? $\"Landed on {under.name}\" : \"Landed on nothing\");\n    }\n}\n",
-      "explanation": "`autoSyncTransforms` is not bound in the current game build, and the call does nothing beyond returning a default value. Assume queries will not see Transform moves until the next physics step. Move pieces through `Rigidbody2D.position` instead, and a query in the same frame still sees the new spot.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportPiece : WasmBehaviour\n{\n    public Rigidbody2D piece;\n    public Transform target;\n\n    [ExternallyVisible]\n    public void Teleport()\n    {\n        if (Physics2D.autoSyncTransforms) piece.transform.position = target.position;\n        else piece.position = target.position;\n\n        Collider2D under = Physics2D.OverlapPoint(target.position);\n        Debug.Log(under != null ? $\"Landed on {under.name}\" : \"Landed on nothing\");\n    }\n}\n",
+      "explanation": "`autoSyncTransforms` tells you whether 2D queries see Transform moves before the next physics step; scripts can read it but not change it. When it is off, the script moves the piece through `Rigidbody2D.position`, which updates the body right away, so the query below still sees the new spot.",
       "combine": [
         "UnityEngine.Rigidbody2D.position",
         "UnityEngine.Physics2D.OverlapPoint"
@@ -83,8 +83,8 @@
     },
     "velocityThreshold": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BumperSound : WasmBehaviour\n{\n    public AudioSource hitSound;\n    public Animator flash;\n    // Match the Bounce Threshold in the project's 2D physics settings.\n    public float bounceThreshold = 1f;\n\n    void OnCollisionEnter2D(Collision2D c)\n    {\n        float speed = c.relativeVelocity.magnitude;\n        if (speed < bounceThreshold) return;\n        hitSound.volume = Mathf.Clamp01(speed / 5f);\n        hitSound.Play();\n        flash.SetTrigger(\"Hit\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `velocityThreshold` does nothing and returns a default value. Copy the bounce threshold from the 2D physics settings into a field instead, the way this pinball bumper does, and play the hit effect only for impacts strong enough to actually bounce.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BumperSound : WasmBehaviour\n{\n    public AudioSource hitSound;\n    public Animator flash;\n\n    void OnCollisionEnter2D(Collision2D c)\n    {\n        float speed = c.relativeVelocity.magnitude;\n        if (speed < Physics2D.velocityThreshold) return;\n        hitSound.volume = Mathf.Clamp01(speed / 5f);\n        hitSound.Play();\n        flash.SetTrigger(\"Hit\");\n    }\n}\n",
+      "explanation": "`velocityThreshold` is the Bounce Threshold from the 2D physics settings, the relative speed below which collisions stop bouncing, and scripts can read it but not change it. This pinball bumper plays its hit effect only for impacts strong enough to actually bounce.",
       "combine": [
         "UnityEngine.Collision2D.relativeVelocity",
         "UnityEngine.Collision2D"
@@ -118,7 +118,7 @@
     },
     "CapsuleCastAll": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DashCollect : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public float dashLength = 1f;\n    public int coins;\n\n    [ExternallyVisible]\n    public void Dash()\n    {\n        Vector2 dir = new Vector2(Mathf.Sign(hero.GetPointVelocity(hero.worldCenterOfMass).x), 0f);\n        RaycastHit2D[] hits = Physics2D.CapsuleCastAll(hero.position, new Vector2(0.2f, 0.5f), CapsuleDirection2D.Vertical, 0f, dir, dashLength);\n        foreach (RaycastHit2D hit in hits)\n        {\n            if (!hit.collider.isTrigger || !hit.collider.CompareTag(\"Coin\")) continue;\n            hit.collider.gameObject.SetActive(false);\n            coins++;\n        }\n        hero.MovePosition(hero.position + dir * dashLength);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DashCollect : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public float dashLength = 1f;\n    public int coins;\n\n    [ExternallyVisible]\n    public void Dash()\n    {\n        Vector2 dir = new Vector2(Mathf.Sign(hero.velocity.x), 0f);\n        RaycastHit2D[] hits = Physics2D.CapsuleCastAll(hero.position, new Vector2(0.2f, 0.5f), CapsuleDirection2D.Vertical, 0f, dir, dashLength);\n        foreach (RaycastHit2D hit in hits)\n        {\n            if (!hit.collider.isTrigger || !hit.collider.CompareTag(\"Coin\")) continue;\n            hit.collider.gameObject.SetActive(false);\n            coins++;\n        }\n        hero.MovePosition(hero.position + dir * dashLength);\n    }\n}\n",
       "explanation": "Returns everything a dashing hero would pass through. A dash move in a cabinet game collects every coin trigger along the path at once.",
       "combine": [
         "UnityEngine.Physics2D.CapsuleCast",
@@ -217,7 +217,7 @@
     },
     "IgnoreCollision": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaunchGate : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Collider2D ballCollider;\n    public Collider2D gate;\n    public float launchSpeed = 6f;\n    private float closeAt;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        Physics2D.IgnoreCollision(ballCollider, gate);\n        ball.AddForce((Vector2.up * launchSpeed - ball.GetPointVelocity(ball.worldCenterOfMass)) * ball.mass, ForceMode2D.Impulse);\n        closeAt = Time.time + 0.5f;\n    }\n\n    void Update()\n    {\n        if (closeAt > 0f && Time.time > closeAt)\n        {\n            Physics2D.IgnoreCollision(ballCollider, gate, false);\n            closeAt = 0f;\n        }\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LaunchGate : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public Collider2D ballCollider;\n    public Collider2D gate;\n    public float launchSpeed = 6f;\n    private float closeAt;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        Physics2D.IgnoreCollision(ballCollider, gate);\n        ball.velocity = Vector2.up * launchSpeed;\n        closeAt = Time.time + 0.5f;\n    }\n\n    void Update()\n    {\n        if (closeAt > 0f && Time.time > closeAt)\n        {\n            Physics2D.IgnoreCollision(ballCollider, gate, false);\n            closeAt = 0f;\n        }\n    }\n}\n",
       "explanation": "Lets two specific colliders pass through each other. A pinball launcher ignores the lane gate while the ball is launched, then restores the gate so the ball cannot fall back.",
       "combine": [
         "UnityEngine.Physics2D.GetIgnoreCollision",
@@ -235,7 +235,7 @@
     },
     "IsTouchingLayers": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FeetGroundCheck : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public Collider2D feet;\n    public LayerMask ground;\n    public float jumpSpeed = 4f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (!Physics2D.IsTouchingLayers(feet, ground)) return;\n        Vector2 v = hero.GetPointVelocity(hero.worldCenterOfMass);\n        hero.AddForce(new Vector2(0f, jumpSpeed - v.y) * hero.mass, ForceMode2D.Impulse);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FeetGroundCheck : WasmBehaviour\n{\n    public Rigidbody2D hero;\n    public Collider2D feet;\n    public LayerMask ground;\n    public float jumpSpeed = 4f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        if (!Physics2D.IsTouchingLayers(feet, ground)) return;\n        hero.velocity = new Vector2(hero.velocity.x, jumpSpeed);\n    }\n}\n",
       "explanation": "Checks if a collider touches anything on the given layers. On the hero's feet collider it makes a cheap ground check before a jump is allowed.",
       "combine": [
         "UnityEngine.Physics2D.IsTouching",
@@ -244,8 +244,8 @@
     },
     "Linecast": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LineOfSightEnemy : WasmBehaviour\n{\n    public Rigidbody2D enemy;\n    public Transform hero;\n    public LayerMask walls;\n    public float speed = 1f;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D blocked = Physics2D.Linecast(enemy.position, hero.position, walls);\n        if (blocked.collider != null)\n        {\n            SetVelocity(enemy, Vector2.zero);\n            return;\n        }\n        Vector2 dir = ((Vector2)hero.position - enemy.position).normalized;\n        SetVelocity(enemy, dir * speed);\n    }\n\n    Vector2 Velocity(Rigidbody2D body)\n    {\n        return body.GetPointVelocity(body.worldCenterOfMass);\n    }\n\n    void SetVelocity(Rigidbody2D body, Vector2 velocity)\n    {\n        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-      "explanation": "Tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls. Rigidbody2D `velocity` is not bound in the current game build, so the script reads it with `GetPointVelocity` at the `worldCenterOfMass` and changes it with an `Impulse` force scaled by the mass.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class LineOfSightEnemy : WasmBehaviour\n{\n    public Rigidbody2D enemy;\n    public Transform hero;\n    public LayerMask walls;\n    public float speed = 1f;\n\n    void FixedUpdate()\n    {\n        RaycastHit2D blocked = Physics2D.Linecast(enemy.position, hero.position, walls);\n        if (blocked.collider != null)\n        {\n            enemy.velocity = Vector2.zero;\n            return;\n        }\n        Vector2 dir = ((Vector2)hero.position - enemy.position).normalized;\n        enemy.velocity = dir * speed;\n    }\n}\n",
+      "explanation": "Tests the segment between two points and returns the first hit. An enemy in a cabinet game only chases the hero when it has a clear line of sight through the level walls.",
       "combine": [
         "UnityEngine.Physics2D.LinecastAll",
         "UnityEngine.RaycastHit2D.point"
@@ -262,7 +262,7 @@
     },
     "OverlapArea": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HockeyGoal : WasmBehaviour\n{\n    public Transform cornerA;\n    public Transform cornerB;\n    public LayerMask puck;\n    public Rigidbody2D puckBody;\n    public Transform faceoff;\n    public int goals;\n\n    void FixedUpdate()\n    {\n        Collider2D inGoal = Physics2D.OverlapArea(cornerA.position, cornerB.position, puck);\n        if (inGoal == null) return;\n        goals++;\n        puckBody.AddForce(-puckBody.GetPointVelocity(puckBody.worldCenterOfMass) * puckBody.mass, ForceMode2D.Impulse);\n        puckBody.position = faceoff.position;\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HockeyGoal : WasmBehaviour\n{\n    public Transform cornerA;\n    public Transform cornerB;\n    public LayerMask puck;\n    public Rigidbody2D puckBody;\n    public Transform faceoff;\n    public int goals;\n\n    void FixedUpdate()\n    {\n        Collider2D inGoal = Physics2D.OverlapArea(cornerA.position, cornerB.position, puck);\n        if (inGoal == null) return;\n        goals++;\n        puckBody.velocity = Vector2.zero;\n        puckBody.position = faceoff.position;\n    }\n}\n",
       "explanation": "One collider inside the rectangle between two corners. The goal zone of an air hockey table takes its corners from a pair of markers and detects the puck.",
       "combine": [
         "UnityEngine.Physics2D.OverlapAreaAll",
@@ -316,7 +316,7 @@
     },
     "OverlapCircle": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GolfHole : WasmBehaviour\n{\n    public Transform hole;\n    public Rigidbody2D ball;\n    public float holeRadius = 0.04f;\n    public GameObject flag;\n    public int strokes;\n\n    void FixedUpdate()\n    {\n        Collider2D found = Physics2D.OverlapCircle(hole.position, holeRadius);\n        if (found == null || found.attachedRigidbody != ball) return;\n        if (ball.GetPointVelocity(ball.worldCenterOfMass).magnitude > 0.5f) return;\n        ball.simulated = false;\n        flag.SetActive(true);\n        Debug.Log($\"Holed in {strokes} strokes\");\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GolfHole : WasmBehaviour\n{\n    public Transform hole;\n    public Rigidbody2D ball;\n    public float holeRadius = 0.04f;\n    public GameObject flag;\n    public int strokes;\n\n    void FixedUpdate()\n    {\n        Collider2D found = Physics2D.OverlapCircle(hole.position, holeRadius);\n        if (found == null || found.attachedRigidbody != ball) return;\n        if (ball.velocity.magnitude > 0.5f) return;\n        ball.simulated = false;\n        flag.SetActive(true);\n        Debug.Log($\"Holed in {strokes} strokes\");\n    }\n}\n",
       "explanation": "Returns one collider inside a circle. In the golf minigame it checks whether the ball is inside the hole radius and slow enough to drop in.",
       "combine": [
         "UnityEngine.Physics2D.OverlapCircleAll",
@@ -442,10 +442,10 @@
     },
     "linearSleepTolerance": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceSettle : WasmBehaviour\n{\n    public Rigidbody2D die;\n    private float slowFor;\n\n    void FixedUpdate()\n    {\n        if (die.IsSleeping()) return;\n        if (die.GetPointVelocity(die.worldCenterOfMass).magnitude < Physics2D.linearSleepTolerance) slowFor += Time.fixedDeltaTime;\n        else slowFor = 0f;\n\n        if (slowFor > 0.2f)\n        {\n            die.Sleep();\n            Debug.Log(\"Die settled\");\n        }\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceSettle : WasmBehaviour\n{\n    public Rigidbody2D die;\n    private float slowFor;\n\n    void FixedUpdate()\n    {\n        if (die.IsSleeping()) return;\n        if (die.velocity.magnitude < Physics2D.linearSleepTolerance) slowFor += Time.fixedDeltaTime;\n        else slowFor = 0f;\n\n        if (slowFor > 0.2f)\n        {\n            die.Sleep();\n            Debug.Log(\"Die settled\");\n        }\n    }\n}\n",
       "explanation": "The speed below which a body may sleep. A dice tray puts a die to sleep once it slows under that speed and detects the settled die sooner.",
       "combine": [
-        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.velocity",
         "UnityEngine.Rigidbody2D.Sleep"
       ]
     },
@@ -478,10 +478,10 @@
     },
     "maxTranslationSpeed": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Plunger : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public float pull;\n\n    [ExternallyVisible] public void AddPull() { pull = Mathf.Clamp01(pull + 0.25f); }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        float cap = Physics2D.maxTranslationSpeed / Time.fixedDeltaTime;\n        float speed = Mathf.Lerp(1f, Mathf.Min(cap, 12f), pull);\n        ball.AddForce((Vector2.up * speed - ball.GetPointVelocity(ball.worldCenterOfMass)) * ball.mass, ForceMode2D.Impulse);\n        pull = 0f;\n    }\n}\n",
-      "explanation": "Caps how far a body may move in one step. A pinball plunger turns it into a speed limit, and a full pull launches the ball as fast as the engine allows and no faster. Since Rigidbody2D `velocity` is not bound in the current game build, the launch speed goes in as an `Impulse` scaled by the mass.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Plunger : WasmBehaviour\n{\n    public Rigidbody2D ball;\n    public float pull;\n\n    [ExternallyVisible] public void AddPull() { pull = Mathf.Clamp01(pull + 0.25f); }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        float cap = Physics2D.maxTranslationSpeed / Time.fixedDeltaTime;\n        float speed = Mathf.Lerp(1f, Mathf.Min(cap, 12f), pull);\n        ball.velocity = Vector2.up * speed;\n        pull = 0f;\n    }\n}\n",
+      "explanation": "Caps how far a body may move in one step. A pinball plunger turns it into a speed limit, and a full pull launches the ball as fast as the engine allows and no faster.",
       "combine": [
-        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.velocity",
         "UnityEngine.Physics2D.maxRotationSpeed"
       ]
     },
@@ -532,7 +532,7 @@
     },
     "timeToSleep": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MarbleRunFinish : WasmBehaviour\n{\n    public Rigidbody2D[] marbles;\n    public GameObject finishedSign;\n    private float quietSince = -1f;\n\n    void FixedUpdate()\n    {\n        bool moving = false;\n        foreach (Rigidbody2D m in marbles)\n            if (m.GetPointVelocity(m.worldCenterOfMass).magnitude > Physics2D.linearSleepTolerance) moving = true;\n\n        if (moving) { quietSince = -1f; finishedSign.SetActive(false); return; }\n        if (quietSince < 0f) quietSince = Time.time;\n        if (Time.time - quietSince >= Physics2D.timeToSleep) finishedSign.SetActive(true);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MarbleRunFinish : WasmBehaviour\n{\n    public Rigidbody2D[] marbles;\n    public GameObject finishedSign;\n    private float quietSince = -1f;\n\n    void FixedUpdate()\n    {\n        bool moving = false;\n        foreach (Rigidbody2D m in marbles)\n            if (m.velocity.magnitude > Physics2D.linearSleepTolerance) moving = true;\n\n        if (moving) { quietSince = -1f; finishedSign.SetActive(false); return; }\n        if (quietSince < 0f) quietSince = Time.time;\n        if (Time.time - quietSince >= Physics2D.timeToSleep) finishedSign.SetActive(true);\n    }\n}\n",
       "explanation": "How long a body has to stay slow before it sleeps. A marble run waits that long after the last marble slows before announcing the run is over.",
       "combine": [
         "UnityEngine.Rigidbody2D.IsSleeping",

@@ -14,10 +14,9 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Jump pad link between two platforms
 
-Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. When the script goes away, `NavMesh.RemoveLink` removes it. The returned handle lives inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build. This one is a world script.
+Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. The returned `NavMeshLinkInstance` is kept in a field, and when the script goes away `NavMesh.RemoveLink` removes the link if it is still `valid`. This one is a world script.
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -26,7 +25,7 @@ public partial class JumpPadLink : WasmBehaviour
 {
     public Transform launchPoint;
     public Transform landingPoint;
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -37,13 +36,12 @@ public partial class JumpPadLink : WasmBehaviour
         data.bidirectional = false;
         data.area = NavMesh.GetAreaFromName("Jump");
         data.costModifier = 2f;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) NavMesh.RemoveLink(link);
     }
 }
 ```

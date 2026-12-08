@@ -70,14 +70,14 @@ public static void BindWorld(Linker linker) {
 | Prop | `SetupWasmOnGameObject` (content loader task) | `WasmManager.PropLinker` |
 | Avatar | `SetupWasmOnGameObject` (content loader task) | `WasmManager.PropLinker` |
 
-The CCK editor test mode makes the same choice from `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
+The bridge passes the chosen linker into `WasmVM.Setup`. The CCK editor test mode makes the same choice from `CVRAssetInfo.type` (`WasmScripting.WasmVM`).
 
 ### What only the world linker has
 
 | Group | Members |
 | --- | --- |
-| Whole binders | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. |
-| Object creation | `Object.Instantiate*`, `GameObject.AddComponent`, and constructors such as `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
+| Whole binders | `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`. The compatibility imports put one `Graphics.DrawMeshInstanced` overload and `RenderParams.lightProbeProxyVolume` back into the prop linker. |
+| Object creation | `Object.Instantiate*`, `GameObject.AddComponent`, and constructors such as `new GameObject`, `new Material`, `new Mesh`, `new Texture2D` (all but one overload), `new RenderTexture`, `RenderTexture.GetTemporary`, `Sprite.Create`, `AudioClip.Create`. |
 | Global state setters | `RenderSettings.*` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Physics2D.gravity`, `Time.timeScale`, `QualitySettings` shadow settings, `Random.InitState`, `NavMesh` data and link registration, `NavMeshSurface.BuildNavMesh`. |
 | Direct rendering | `Camera.Render*`, camera command buffers, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels`, `GraphicsBuffer.SetData` / `GetData`. |
 | CVR APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage`. |
@@ -94,7 +94,7 @@ Calls that need special marshalling or gating have manual bindings instead, in t
 
 Risky Unity calls are wrapped by guards (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) that clamp and validate their arguments. The [guards section of Limits](limits.md#guards) lists them.
 
-Earlier builds also registered a Unity 2022 compatibility binder, `Legacy2022Links`, into both linkers. The current game build does not, so those older import names now resolve to empty stubs; [Not Exposed](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds) lists them.
+The game also has a Unity 2022 compatibility binder, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`, that `RegisterWorld` and `RegisterProp` both call last, with linker shadowing allowed. It answers the older import names the CCK module still uses (`Rigidbody_get_velocity_1`, `PhysicMaterial_*`, `Object_fn_GetInstanceID_1` and about 130 more) by calling the Unity 6 members, and it is the same in both linkers. [Compatibility imports](api/unity-surface.md#compatibility-imports) lists them.
 
 Import names follow the pattern `<Type>_<kind>_<Member>_<overload>`, as in `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` and `GameObject_ctor_2`. CVR APIs use the import module `CVR` (`Player_fn_GetUserId_1`), and Unity APIs use a module named after their namespace (`UnityEngine`, `TMPro`, ...).
 

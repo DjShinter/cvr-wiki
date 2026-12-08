@@ -108,7 +108,7 @@ In the current game build `GetFiles` lists every file in `LocalStorage/` that do
 
 ## Differences in the current game build
 
-The `FileStorageManager` in the game build (public-scripting, build 27001621) predates the one in CCK 4.0.3-Preview.2-WASM. Test mode in the editor runs the CCK's copy, so a script that saves fine in Play Mode can still fail in the game. Write for the game column.
+The `FileStorageManager` in the game build (public-scripting 2026-12-08, build 27217775, the 2026.4.0 stable release with scripting) still predates the one in CCK 4.0.3-Preview.2-WASM. Test mode in the editor runs the CCK's copy, so a script that saves fine in Play Mode can still fail in the game. Write for the game column.
 
 | Call | Current game build | CCK 4.0.3-Preview.2-WASM in the editor |
 | --- | --- | --- |

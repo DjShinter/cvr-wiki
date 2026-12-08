@@ -8,7 +8,7 @@ An avatar script runs on every client that loads the avatar, not only on the wea
 
 ## Current state on 4.0.3-Preview.2-WASM
 
-In the current game build, `CVRScriptContext` assigns contexts only for `CVRSpawnable` roots (prop) and `CVRWorld` roots (world). An avatar root (`CVRAvatar`) gets `None` for both the object and the owner context. Every binding that runs an access check therefore throws `WasmAccessDeniedException`, because `None` matches no required owner, not even `Any`.
+In the current game build (public-scripting 2026-12-08, build 27217775, the 2026.4.0 stable release with scripting), `CVRScriptContext` assigns contexts only for `CVRSpawnable` roots (prop) and `CVRWorld` roots (world). An avatar root (`CVRAvatar`) gets `None` for both the object and the owner context. Every binding that runs an access check therefore throws `WasmAccessDeniedException`, because `None` matches no required owner, not even `Any`.
 
 That covers every Unity member except `Debug.Log*`, `Object.ToString` and `Object.GetHashCode` (so `transform.position`, `Time.time` and `GetComponent` all throw), plus the checked CVR calls such as `Player.GetUsername`, `LocalPlayer.Respawn` and `Avatar.SetCollisionExcludeLayers`. Objects inside the avatar are not recognised as `Self` scope, so writes such as `GameObject.SetActive` on the avatar's own children are rejected, and `WasmUtils.GetOwnerContext()` returns `None` rather than `Self` or `Other`.
 
@@ -28,7 +28,7 @@ It tells the wearer apart from everyone else with `WasmUtils.GetOwnerContext()`,
 
 ## What avatar scripts cannot do
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are not bound for avatars, so calls to them silently do nothing. The world-only Unity types (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) are unavailable too.
+`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are not bound for avatars, so calls to them silently do nothing. The world-only Unity types (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`) are unavailable too. The one `Graphics.DrawMeshInstanced` overload and `RenderParams.lightProbeProxyVolume` that the prop linker does carry run an access check, so they throw in an avatar like the Unity 2022 names (`Rigidbody.velocity`, `PhysicMaterial` and the rest) that now work in props.
 
 An avatar script also cannot change objects outside the avatar's own root, because the scope check fails, and it never receives `OnWorldPermissionsChanged`, which only fires on world VMs.
 

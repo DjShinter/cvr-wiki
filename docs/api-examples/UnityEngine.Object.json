@@ -15,8 +15,8 @@
   "members": {
     "GetInstanceID": {
       "target": "prop",
-      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchedPieces : WasmBehaviour\n{\n    public GameObject[] pieces;\n    private readonly HashSet<int> touched = new HashSet<int>();\n    private readonly HashSet<int> known = new HashSet<int>();\n\n    void Start()\n    {\n        foreach (GameObject piece in pieces)\n            known.Add(piece.GetHashCode());\n    }\n\n    void OnTriggerEnter(Collider other)\n    {\n        int id = other.gameObject.GetHashCode();\n        if (!known.Contains(id)) return;\n        if (touched.Add(id))\n            Debug.Log($\"{touched.Count} of {known.Count} pieces placed\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build: the call does nothing and returns a default value. `GetHashCode` is the replacement; it gives the same value for the same object during the session and works as a key for sets. The prop registers its own pieces first and ignores anything else.",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchedPieces : WasmBehaviour\n{\n    public GameObject[] pieces;\n    private readonly HashSet<int> touched = new HashSet<int>();\n\n    void OnTriggerEnter(Collider other)\n    {\n        foreach (GameObject piece in pieces)\n        {\n            if (other.gameObject != piece) continue;\n            if (touched.Add(piece.GetInstanceID()))\n                Debug.Log($\"{touched.Count} of {pieces.Length} pieces placed\");\n        }\n    }\n}\n",
+      "explanation": "Returns a number that is unique to the object for the session, handy as a set or dictionary key. It only accepts objects from your own content and throws on anything else, so the prop first matches the touching object against its own pieces and only then asks for the ID.",
       "combine": [
         "UnityEngine.Object.GetHashCode",
         "UnityEngine.Component.gameObject"

@@ -6,7 +6,7 @@ tags: [wasm, api, "TMPro"]
 
 One entry in a `TMP_Dropdown`, made of a label and an optional sprite. Build a list of these to fill a dropdown from script, and read them back from `dropdown.options` when the selection changes. Scripts in worlds and props can use 3 bound members. Avatar scripts are a different story in the current game build: 3 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html); the game runs Unity 6000.3.26f1.
 
@@ -62,7 +62,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) | constructor (4 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="One of the 4 overloads (OptionData(string text, Sprite image)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | any target and own content only |
+| [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Dropdown.html) | constructor (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own content only |
 | [`image`](#image) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`text`](#text) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 

@@ -15,7 +15,7 @@ When you edit the component it adds a [CVR Asset Info](cvr-asset-info) of type W
 
 | Name                     | Type               | Default (CCK) | Description                                                        |
 |--------------------------|--------------------|---------------|--------------------------------------------------------------------|
-| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its Steam Audio listener components are copied as well. Without one, default camera values are used. |
+| `referenceCamera`        | `GameObject`       | none          | Camera whose settings are copied to the player cameras. Its Steam Audio listener components are copied as well, but not its culling mask: players always see every layer except the reserved ones (see [Layers](/cck/layers)). Without one, default camera values are used. |
 | `spawns`                 | `GameObject[]`     | empty         | Spawn points (position and rotation). Empty entries are removed at load. With none, the `CVRWorld` transform is used. |
 | `spawnRule`              | `SpawnRule`        | `Random`      | `Sequential` (1) or `Random` (2).                                  |
 | `spawnRadius`            | `float`            | `0.5`         | Random offset around the spawn point. Set to `0.5` when the component is added; can't go below 0. |
@@ -99,6 +99,10 @@ The game build adds these methods:
 | `GetVideoPlayer(...)`, `RegisterVideoPlayer`, `UnregisterVideoPlayer`, `ClearRegisteredVideoPlayers`, `ReannounceVideoPlayers` | Bookkeeping for [CVR Video Player](cvr-video-player) instances. |
 | `GetRespawnHeight()`, `GetSafeRespawnHeight()` | Resolved respawn thresholds.                          |
 | `GetReferenceCamera()`                       | The `Camera` on `referenceCamera`, if any (CCK).        |
+
+## Distance from the origin
+
+The game keeps players within 50,000 m of the world origin. A teleport past that distance is refused, and a player or seat that ends up farther away is respawned. [Content Limits](/cck/content-limits) lists the other limits the game enforces.
 
 ## Related
 

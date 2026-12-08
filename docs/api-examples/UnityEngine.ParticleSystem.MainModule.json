@@ -44,11 +44,11 @@
     },
     "emitterVelocity": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RocketExhaust : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public Rigidbody rocket;\n\n    void Update()\n    {\n        ParticleSystem.MainModule main = effect.main;\n        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Custom;\n        main.emitterVelocity = rocket.GetPointVelocity(rocket.worldCenterOfMass);\n    }\n}\n",
-      "explanation": "In `Custom` mode the system takes inherited velocity from `emitterVelocity` rather than measuring the transform. The script feeds it the rocket Rigidbody's velocity every frame, read with `GetPointVelocity` at its `worldCenterOfMass`, and the exhaust inherits the real physics speed.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RocketExhaust : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public Rigidbody rocket;\n\n    void Update()\n    {\n        ParticleSystem.MainModule main = effect.main;\n        main.emitterVelocityMode = ParticleSystemEmitterVelocityMode.Custom;\n        main.emitterVelocity = rocket.velocity;\n    }\n}\n",
+      "explanation": "In `Custom` mode the system takes inherited velocity from `emitterVelocity` rather than measuring the transform. The script feeds it the rocket Rigidbody's `velocity` every frame, and the exhaust inherits the real physics speed.",
       "combine": [
         "UnityEngine.ParticleSystem.MainModule.emitterVelocityMode",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "emitterVelocityMode": {

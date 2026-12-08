@@ -4,8 +4,8 @@
   "example": {
     "title": "Ground check for a 2D character",
     "target": "world",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Ground2D : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public float jumpSpeed = 6f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);\n        if (hit.collider == null) return;\n        Debug.Log($\"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}\");\n        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(new Vector2(0f, jumpSpeed - v.y) * body.mass, ForceMode2D.Impulse);\n    }\n}\n",
-    "explanation": "The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. Rigidbody2D `velocity` is not bound in the current game build, so the jump replaces the vertical speed with an `Impulse` scaled by the mass."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Ground2D : WasmBehaviour\n{\n    public Rigidbody2D body;\n    public LayerMask ground;\n    public float jumpSpeed = 6f;\n\n    [ExternallyVisible]\n    public void Jump()\n    {\n        RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);\n        if (hit.collider == null) return;\n        Debug.Log($\"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}\");\n        body.velocity = new Vector2(body.velocity.x, jumpSpeed);\n    }\n}\n",
+    "explanation": "The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. The jump sets the vertical part of the body's `velocity` to the jump speed and keeps its sideways movement."
   },
   "combine": [
     "UnityEngine.Physics2D",

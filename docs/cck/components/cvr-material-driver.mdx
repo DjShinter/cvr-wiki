@@ -43,9 +43,7 @@ Every `Update` each remaining task receives the values of its slot, and a write 
 
 Because the game writes to the renderer's shared material instead of calling `Renderer.materials`, it doesn't create a separate copy for each driven renderer. The flip side is that other renderers in the same content using that material see the change too.
 
-:::note[Coming in public-nightly]
-Since build 26961388 (2026-11-27), the game no longer gives every loaded avatar and prop its own copy of each material. With the experimental setting `ExperimentalContentFilterMinimalInstancing` on, which is the default, a material is only copied when it uses a render texture, when the content has a Lua or WASM script, or when the viewer's content filter replaces its shaders. Every other material stays the shared asset from the bundle, used by every loaded copy of the same avatar or prop. Because the Material Driver writes to the shared material, the values it writes can then show on every copy of that avatar or prop in the instance, not only on the one whose animator drives them.
-:::
+The game doesn't give every loaded avatar and prop its own copy of each material. With the experimental setting `ExperimentalContentFilterMinimalInstancing` on, which is the default, a material is only copied when it uses a render texture, when the content has a Lua or WASM script, or when the viewer's content filter replaces its shaders. Every other material stays the shared asset from the bundle, used by every loaded copy of the same avatar or prop. So the values the Material Driver writes can show on every copy of that avatar or prop in the instance, not only on the one whose animator drives them. Before 2026.4.0, every loaded copy had its own materials and this didn't happen.
 
 ## Related
 

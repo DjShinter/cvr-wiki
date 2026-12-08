@@ -14,11 +14,12 @@
   "members": {
     "lightProbeProxyVolume": {
       "target": "world",
-      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeVolumeDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public LightProbeProxyVolume volume;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, volume);\n    }\n}\n",
-      "explanation": "The current game build does not bind `lightProbeProxyVolume`; the call does nothing and returns a default value. Keep the volume in a field of your own and pass it straight to `Graphics.DrawMeshInstanced`, as the script does, and large drawn meshes get lit with more than one probe sample when `lightProbeUsage` is UseProxyVolume.",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeVolumeDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public LightProbeProxyVolume volume;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n        rp.lightProbeProxyVolume = volume;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, rp.lightProbeProxyVolume);\n    }\n}\n",
+      "explanation": "`lightProbeProxyVolume` is the volume used when `lightProbeUsage` is UseProxyVolume, so large drawn meshes get lit with more than one probe sample. Nothing bound draws from a RenderParams, so the script keeps the volume in it with the other settings and hands `rp.lightProbeProxyVolume` to the twelve argument `Graphics.DrawMeshInstanced` itself.",
       "combine": [
         "UnityEngine.RenderParams.lightProbeUsage",
-        "UnityEngine.LightProbeProxyVolume"
+        "UnityEngine.LightProbeProxyVolume",
+        "UnityEngine.Graphics.DrawMeshInstanced"
       ]
     },
     "camera": {

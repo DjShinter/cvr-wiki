@@ -7,7 +7,7 @@ full: true
 
 Paste or load a C# script here to check it before you build. The validator finds every bound API the script uses and tells you, separately for worlds, props and avatars, whether each use works, does nothing, fails or hits a stripped component. It also compiles the script with the CCK's own WASM build module, so you see the same C# compiler errors Unity would show. AI clients can run the same checks through an API or the MCP server.
 
-The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.3-Preview.2-WASM stubs (WASM module 0.0.86), checked against game build public-scripting 2026-11-28 (build 27001621). You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports, but the game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
+The API data covers the bound surface of the current game build (Unity 6000.3.26f1) and the CCK 4.0.3-Preview.2-WASM stubs (WASM module 0.0.86), checked against game build public-scripting 2026-12-08 (build 27217775), the 2026.4.0 stable release with scripting. You build with Unity 2021.3.19f1 to 2022.3.61f1, the range the CCK supports, but the game itself runs 6000.3.26f1, so API availability and the documentation links follow that version.
 
 <ScriptValidator />
 
@@ -19,7 +19,7 @@ The three cards at the top tell you whether the script works in a world, a prop 
 | --- | --- |
 | Works | The member is bound for this content type and its access check can pass. |
 | Does nothing | The member is world-only. In a prop or avatar the call compiles and loads, but the game stubs it: it returns zero, false, an empty value or a non-null object with handle `0`, and raises no error. The validator also flags world-only constructors such as `new Material(...)` in props. |
-| Throws | The call throws. In the current game build this is every member with an access check when it runs in an avatar, because avatar scripts have no owner context, plus the few members that throw `NotImplementedException` everywhere (`World.Name`, `Player.SetOriginPosition`) and types the CCK module lacks (`PhysicsMaterial`). |
+| Throws | The call throws. In the current game build this is every member with an access check when it runs in an avatar, because avatar scripts have no owner context, plus the few members that throw `NotImplementedException` everywhere (`World.Name`, `Player.SetOriginPosition`) and types the CCK module lacks (`PhysicsMaterial`; write `PhysicMaterial` instead). |
 | Stripped | The component type is not on the content allow list (whitelist) for this content type, so the game removes it from loaded content and `GetComponent` never finds one. |
 | Limited | Part of the member works here: only some overloads are bound for props and avatars (for example one `new Texture2D(...)` overload), or the component is kept only on your own avatar. |
 

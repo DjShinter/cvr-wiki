@@ -4,9 +4,9 @@ description: "UnityEngine.Rigidbody2D for ChilloutVR WASM scripts: 51 bound memb
 tags: [wasm, api, "UnityEngine"]
 ---
 
-The 2D physics body for objects moving on a Physics2D plane, like the puck on an air hockey table or the ball in an arcade cabinet. Rigidbody2D is not on the prop or avatar component whitelist and gets stripped from those, so only world scripts can use it, on bodies that belong to the world. Scripts in worlds and props can use 51 bound members, although 4 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 47 of the members throw there and none of them run.
+The 2D physics body for objects moving on a Physics2D plane, like the puck on an air hockey table or the ball in an arcade cabinet. Rigidbody2D is not on the prop or avatar component whitelist and gets stripped from those, so only world scripts can use it, on bodies that belong to the world. Scripts in worlds and props can use 51 bound members. Avatar scripts are a different story in the current game build: 51 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 The game keeps this component on worlds and strips it from other content when it loads.
 
@@ -16,7 +16,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Air hockey puck that resets after a goal
 
-The puck is a dynamic Rigidbody2D with zero gravity, clamped to a top speed every physics step. When it enters a trigger named Goal it goes back to the center spot with a small push. Because `velocity` and `drag` are not bound in the current game build, set the drag on the Rigidbody2D in the editor; the helpers read the velocity with `GetPointVelocity` and change it with an `Impulse` scaled by the mass. Put the script on the puck in your world and set `centerSpot` to an empty Transform in the middle of the table. This one is a world script.
+The puck is a dynamic Rigidbody2D with zero gravity and a little `drag` so it glides to a stop, and its `velocity` is clamped to a top speed every physics step. When it enters a trigger named Goal it goes back to the center spot, its `velocity` is cleared and it gets a small push. Put the script on the puck in your world and set `centerSpot` to an empty Transform in the middle of the table. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -27,35 +27,26 @@ public partial class AirHockeyPuck : WasmBehaviour
     public Rigidbody2D puck;
     public Transform centerSpot;
     public float maxSpeed = 6f;
+    public float tableDrag = 0.3f;
 
     void Start()
     {
         puck.gravityScale = 0f;
+        puck.drag = tableDrag;
     }
 
     void FixedUpdate()
     {
-        Vector2 v = Velocity(puck);
-        if (v.magnitude > maxSpeed) SetVelocity(puck, Vector2.ClampMagnitude(v, maxSpeed));
+        if (puck.velocity.magnitude > maxSpeed) puck.velocity = Vector2.ClampMagnitude(puck.velocity, maxSpeed);
     }
 
     void OnTriggerEnter2D(Collider2D other)
     {
         if (other.gameObject.name != "Goal") return;
         puck.position = centerSpot.position;
-        SetVelocity(puck, Vector2.zero);
+        puck.velocity = Vector2.zero;
         puck.angularVelocity = 0f;
         puck.AddForce(new Vector2(UnityEngine.Random.Range(-1f, 1f), 1f), ForceMode2D.Impulse);
-    }
-
-    Vector2 Velocity(Rigidbody2D body)
-    {
-        return body.GetPointVelocity(body.worldCenterOfMass);
-    }
-
-    void SetVelocity(Rigidbody2D body, Vector2 velocity)
-    {
-        body.AddForce((velocity - Velocity(body)) * body.mass, ForceMode2D.Impulse);
     }
 }
 ```
@@ -78,7 +69,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`AddForceAtPosition`](#addforceatposition) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`AddRelativeForce`](#addrelativeforce) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`AddTorque`](#addtorque) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`angularVelocity`](#angularvelocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`attachedColliderCount`](#attachedcollidercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`bodyType`](#bodytype) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -88,7 +79,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`collisionDetectionMode`](#collisiondetectionmode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`constraints`](#constraints) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`Distance`](#distance) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
-| [`drag`](#drag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`drag`](#drag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`excludeLayers`](#excludelayers) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`freezeRotation`](#freezerotation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`GetContacts`](#getcontacts) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -103,7 +94,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`inertia`](#inertia) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`interpolation`](#interpolation) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`IsAwake`](#isawake) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
-| [`isKinematic`](#iskinematic) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`isKinematic`](#iskinematic) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`IsSleeping`](#issleeping) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`IsTouching`](#istouching) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`IsTouchingLayers`](#istouchinglayers) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -122,7 +113,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`totalTorque`](#totaltorque) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`useAutoMass`](#useautomass) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`useFullKinematicContacts`](#usefullkinematiccontacts) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`velocity`](#velocity) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`velocity`](#velocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`WakeUp`](#wakeup) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`worldCenterOfMass`](#worldcenterofmass) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 
@@ -257,9 +248,9 @@ Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbo
 
 ### angularDrag
 
-The current game build does not bind `angularDrag`, so the call does nothing and returns a default value. Set the coasting angular drag on the Rigidbody2D in the editor and slow the spin from script by scaling `angularVelocity`, which is still bound. Here a spinner wheel on an arcade cabinet gets a random spin from a button and stops quickly while the brake is on. Written as a world script.
+`angularDrag` is the body's angular damping, which slows its spin over time. A spinner wheel on an arcade cabinet gets a random spin from a button, coasts on a low value and stops quickly while the brake button has raised it. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -268,12 +259,13 @@ using WasmScripting;
 public partial class PrizeWheel2D : WasmBehaviour
 {
     public Rigidbody2D wheel;
-    public float brakeFactor = 0.9f;
-    private bool braking;
+    public float coastDrag = 0.05f;
+    public float brakeDrag = 3f;
 
     void Start()
     {
         wheel.gravityScale = 0f;
+        wheel.angularDrag = coastDrag;
     }
 
     [ExternallyVisible]
@@ -285,17 +277,12 @@ public partial class PrizeWheel2D : WasmBehaviour
     [ExternallyVisible]
     public void ToggleBrake()
     {
-        braking = !braking;
-    }
-
-    void FixedUpdate()
-    {
-        if (braking) wheel.angularVelocity *= brakeFactor;
+        wheel.angularDrag = wheel.angularDrag > coastDrag ? coastDrag : brakeDrag;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/angulardrag).
+Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity), [`Rigidbody2D.drag`](/wasm/api/types/unityengine/rigidbody2d#drag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/angulardrag).
 
 ### angularVelocity
 
@@ -506,14 +493,14 @@ public partial class FastPuckDetection : WasmBehaviour
 
     void FixedUpdate()
     {
-        bool fast = puck.GetPointVelocity(puck.worldCenterOfMass).magnitude > fastSpeed;
+        bool fast = puck.velocity.magnitude > fastSpeed;
         CollisionDetectionMode2D wanted = fast ? CollisionDetectionMode2D.Continuous : CollisionDetectionMode2D.Discrete;
         if (puck.collisionDetectionMode != wanted) puck.collisionDetectionMode = wanted;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/collisiondetectionmode).
+Combine with [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/collisiondetectionmode).
 
 ### constraints
 
@@ -543,8 +530,7 @@ public partial class PongPaddle : WasmBehaviour
 
     void FixedUpdate()
     {
-        Vector2 current = paddle.GetPointVelocity(paddle.worldCenterOfMass);
-        paddle.AddForce((new Vector2(0f, input * speed) - current) * paddle.mass, ForceMode2D.Impulse);
+        paddle.velocity = new Vector2(0f, input * speed);
     }
 }
 ```
@@ -581,9 +567,9 @@ Combine with [`ColliderDistance2D`](/wasm/api/types/unityengine/colliderdistance
 
 ### drag
 
-`drag` is not bound in the current game build; calling it does nothing and returns a default value. Leave the drag on the Rigidbody2D at zero in the editor and apply your own damping force against the velocity. The curling stone game uses a higher value while nobody sweeps and a lower one while the sweep button is held. Written as a world script.
+`drag` is the body's linear damping, which slows it down while it moves. The curling stone uses a higher value while nobody sweeps and a lower one while the sweep button is held, and stops itself once it is nearly still. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -594,35 +580,32 @@ public partial class CurlingStone2D : WasmBehaviour
     public Rigidbody2D stone;
     public float normalDrag = 0.6f;
     public float sweptDrag = 0.2f;
-    private bool sweeping;
+
+    void Start()
+    {
+        stone.drag = normalDrag;
+    }
 
     [ExternallyVisible]
     public void StartSweeping()
     {
-        sweeping = true;
+        stone.drag = sweptDrag;
     }
 
     [ExternallyVisible]
     public void StopSweeping()
     {
-        sweeping = false;
+        stone.drag = normalDrag;
     }
 
     void FixedUpdate()
     {
-        Vector2 v = stone.GetPointVelocity(stone.worldCenterOfMass);
-        if (v.sqrMagnitude < 0.0004f)
-        {
-            stone.AddForce(-v * stone.mass, ForceMode2D.Impulse);
-            return;
-        }
-        float drag = sweeping ? sweptDrag : normalDrag;
-        stone.AddForce(-v * drag * stone.mass);
+        if (stone.velocity.sqrMagnitude < 0.0004f) stone.velocity = Vector2.zero;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity), [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/drag).
+Combine with [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity), [`Rigidbody2D.angularDrag`](/wasm/api/types/unityengine/rigidbody2d#angulardrag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/drag).
 
 ### excludeLayers
 
@@ -788,7 +771,7 @@ Combine with [`Rigidbody2D.GetRelativePointVelocity`](/wasm/api/types/unityengin
 
 ### GetRelativePoint
 
-`GetRelativePoint` turns a point in the body's local space into world space. The arcade ship spawns bullets from a muzzle offset at its nose, wherever it is pointing. Since `velocity` is not bound in the current game build, each bullet gets the ship's velocity plus its own speed through an `Impulse` scaled by its mass. Written as a world script.
+`GetRelativePoint` turns a point in the body's local space into world space, which lets the arcade ship spawn bullets from a muzzle offset at its nose wherever it is pointing. Each bullet leaves with the ship's `velocity` plus its own speed along the nose. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -808,9 +791,7 @@ public partial class ShipMuzzle2D : WasmBehaviour
     {
         bullet.position = ship.GetRelativePoint(muzzleOffset);
         bullet.rotation = ship.rotation;
-        Vector2 target = ship.GetPointVelocity(ship.worldCenterOfMass) + ship.GetRelativeVector(Vector2.up) * bulletSpeed;
-        Vector2 current = bullet.GetPointVelocity(bullet.worldCenterOfMass);
-        bullet.AddForce((target - current) * bullet.mass, ForceMode2D.Impulse);
+        bullet.velocity = ship.velocity + ship.GetRelativeVector(Vector2.up) * bulletSpeed;
         bullet.WakeUp();
     }
 }
@@ -897,7 +878,7 @@ public partial class KartGrip2D : WasmBehaviour
 
     void FixedUpdate()
     {
-        Vector2 local = kart.GetVector(kart.GetPointVelocity(kart.worldCenterOfMass));
+        Vector2 local = kart.GetVector(kart.velocity);
         float sideways = local.x;
         Vector2 correction = kart.GetRelativeVector(new Vector2(-sideways * grip, 0f));
         kart.AddForce(correction * kart.mass);
@@ -905,11 +886,11 @@ public partial class KartGrip2D : WasmBehaviour
 }
 ```
 
-Combine with [`Rigidbody2D.GetRelativeVector`](/wasm/api/types/unityengine/rigidbody2d#getrelativevector), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/getvector).
+Combine with [`Rigidbody2D.GetRelativeVector`](/wasm/api/types/unityengine/rigidbody2d#getrelativevector), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/getvector).
 
 ### gravityScale
 
-`gravityScale` multiplies the global 2D gravity for one body. In a Flappy style game the bird gets a strong gravity scale and flaps by replacing its vertical speed with an `Impulse` scaled by the mass. Written as a world script.
+`gravityScale` multiplies the global 2D gravity for one body. In a Flappy style game the bird gets a strong gravity scale and flaps by setting the vertical part of its `velocity` straight to the flap speed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -931,8 +912,7 @@ public partial class FlappyBird2D : WasmBehaviour
     [ExternallyVisible]
     public void Flap()
     {
-        Vector2 v = bird.GetPointVelocity(bird.worldCenterOfMass);
-        bird.AddForce(new Vector2(0f, flapSpeed - v.y) * bird.mass, ForceMode2D.Impulse);
+        bird.velocity = new Vector2(bird.velocity.x, flapSpeed);
     }
 }
 ```
@@ -1071,9 +1051,9 @@ Combine with [`Rigidbody2D.IsSleeping`](/wasm/api/types/unityengine/rigidbody2d#
 
 ### isKinematic
 
-In the current game build `isKinematic` is not bound: the call does nothing and returns a default value. Use `bodyType` with `RigidbodyType2D.Kinematic` or `RigidbodyType2D.Dynamic` instead. A claw machine claw stays kinematic while it moves along the rail and turns dynamic when dropped, falling under gravity. Written as a world script.
+`isKinematic` switches the body between kinematic, moved only by your script, and dynamic, driven by forces and gravity, the same as setting `bodyType` to `Kinematic` or `Dynamic`. A claw machine claw stays kinematic while it moves along the rail and turns dynamic when dropped, falling under gravity. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -1091,18 +1071,18 @@ public partial class ClawDrop2D : WasmBehaviour
 
     void Start()
     {
-        claw.bodyType = RigidbodyType2D.Kinematic;
+        claw.isKinematic = true;
     }
 
     [ExternallyVisible]
     public void Drop()
     {
-        claw.bodyType = RigidbodyType2D.Dynamic;
+        claw.isKinematic = false;
     }
 
     void FixedUpdate()
     {
-        if (claw.bodyType != RigidbodyType2D.Kinematic) return;
+        if (!claw.isKinematic) return;
         claw.MovePosition(claw.position + Vector2.right * input * railSpeed * Time.fixedDeltaTime);
     }
 }
@@ -1187,7 +1167,7 @@ public partial class DrainCheck2D : WasmBehaviour
     {
         if (!ball.IsTouchingLayers(drainLayers)) return;
         ballsLeft--;
-        ball.AddForce(-ball.GetPointVelocity(ball.worldCenterOfMass) * ball.mass, ForceMode2D.Impulse);
+        ball.velocity = Vector2.zero;
         ball.position = launchPoint.position;
         Debug.Log(ballsLeft > 0 ? ballsLeft + " balls left" : "Game over");
     }
@@ -1379,7 +1359,7 @@ public partial class CannonAngle2D : WasmBehaviour
         float rad = barrel.rotation * Mathf.Deg2Rad;
         Vector2 dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
         shell.position = barrel.position;
-        shell.AddForce((dir * power - shell.GetPointVelocity(shell.worldCenterOfMass)) * shell.mass, ForceMode2D.Impulse);
+        shell.velocity = dir * power;
     }
 }
 ```
@@ -1420,7 +1400,7 @@ public partial class PuzzleReset2D : WasmBehaviour
         {
             pieces[i].position = startPos[i];
             pieces[i].SetRotation(startAngle[i]);
-            pieces[i].AddForce(-pieces[i].GetPointVelocity(pieces[i].worldCenterOfMass) * pieces[i].mass, ForceMode2D.Impulse);
+            pieces[i].velocity = Vector2.zero;
         }
     }
 }
@@ -1493,7 +1473,7 @@ Combine with [`Rigidbody2D.Sleep`](/wasm/api/types/unityengine/rigidbody2d#sleep
 
 ### Sleep
 
-`Sleep` stops simulating a body until something wakes it. On an arcade table, a pause button freezes every ball this way, and the resume button wakes them and restores the velocity read before the pause with an `Impulse` scaled by the mass. Written as a world script.
+`Sleep` stops simulating a body until something wakes it. On an arcade table, a pause button freezes every ball this way, and the resume button wakes them and gives each ball back the `velocity` it had before the pause. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1512,7 +1492,7 @@ public partial class TablePause2D : WasmBehaviour
         savedVelocity = new Vector2[balls.Length];
         for (int i = 0; i < balls.Length; i++)
         {
-            savedVelocity[i] = balls[i].GetPointVelocity(balls[i].worldCenterOfMass);
+            savedVelocity[i] = balls[i].velocity;
             balls[i].Sleep();
         }
     }
@@ -1524,7 +1504,7 @@ public partial class TablePause2D : WasmBehaviour
         for (int i = 0; i < balls.Length; i++)
         {
             balls[i].WakeUp();
-            balls[i].AddForce(savedVelocity[i] * balls[i].mass, ForceMode2D.Impulse);
+            balls[i].velocity = savedVelocity[i];
         }
     }
 }
@@ -1685,9 +1665,9 @@ Combine with [`Rigidbody2D.bodyType`](/wasm/api/types/unityengine/rigidbody2d#bo
 
 ### velocity
 
-`velocity` is not bound in the current game build, so the call does nothing and returns a default value. The two helpers here read it with `GetPointVelocity` at the `worldCenterOfMass` and change it with `AddForce((target - current) * mass, ForceMode2D.Impulse)`. The authority, the player with the lowest network id, sends the ball's position and velocity a few times a second, and other players apply them to keep their copy simulating smoothly between updates. Written as a world script.
+`velocity` is the body's linear velocity in world units per second, and setting it replaces the current speed outright. The authority, the player with the lowest network id, sends the ball's position and velocity a few times a second, and other players apply both to keep their copy simulating smoothly between updates. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -1706,7 +1686,7 @@ public partial class BallSync2D : WasmBehaviour
         if (!IsAuthority() || Time.time < nextSend) return;
         nextSend = Time.time + 0.2f;
         using var w = new BufferWriter(16);
-        w.Write(ball.position); w.Write(Velocity(ball));
+        w.Write(ball.position); w.Write(ball.velocity);
         Networking.SendMessage(w, null, SendType.Unreliable);
     }
 
@@ -1715,11 +1695,9 @@ public partial class BallSync2D : WasmBehaviour
         if (sender != GetAuthority()) return;
         var r = new BufferReader(message);
         r.Read(out Vector2 pos); r.Read(out Vector2 vel);
-        ball.position = pos; SetVelocity(ball, vel);
+        ball.position = pos; ball.velocity = vel;
     }
 
-    Vector2 Velocity(Rigidbody2D body) => body.GetPointVelocity(body.worldCenterOfMass);
-    void SetVelocity(Rigidbody2D body, Vector2 v) => body.AddForce((v - Velocity(body)) * body.mass, ForceMode2D.Impulse);
     static Player GetAuthority() // lowest network id; GetInstanceOwner() is a placeholder in this build
     {
         Player best = null;
@@ -1731,7 +1709,7 @@ public partial class BallSync2D : WasmBehaviour
 }
 ```
 
-Combine with [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity), [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/velocity).
+Combine with [`Rigidbody2D.position`](/wasm/api/types/unityengine/rigidbody2d#position), [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce), [`Networking.SendMessage`](/wasm/api/types/cvr/networking#sendmessage). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/rigidbody2d/velocity).
 
 ### WakeUp
 

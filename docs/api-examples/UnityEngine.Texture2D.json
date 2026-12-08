@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.Texture2D",
-  "summary": "A 2D texture. Props can read readable textures and switch between them, and worlds can also create textures and draw pixels into them within the game's size guards.",
+  "summary": "A 2D texture. Scripts can read readable textures, switch between them, and create textures and draw pixels into them within the game's size guards; worlds can use every constructor, while props have to use the eight argument one.",
   "example": {
     "title": "Paint on a pixel board",
-    "target": "world",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelCanvas : WasmBehaviour\n{\n    public Renderer board;\n    public int size = 64;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        // Dimensions up to 16384 and at most 1 GiB; never createUninitialized.\n        canvas = new Texture2D(size, size, TextureFormat.RGBA32, false);\n        canvas.filterMode = FilterMode.Point;\n        var white = new Color32[size * size];\n        for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);\n        canvas.SetPixels32(white);\n        canvas.Apply();\n        board.material.mainTexture = canvas;\n    }\n\n    [ExternallyVisible]\n    public void PaintRandom()\n    {\n        int x = UnityEngine.Random.Range(0, size);\n        int y = UnityEngine.Random.Range(0, size);\n        canvas.SetPixel(x, y, Color.HSVToRGB(UnityEngine.Random.value, 1f, 1f));\n        canvas.Apply(false);\n    }\n}\n",
-    "explanation": "The world creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Only worlds can create textures, and the game refuses anything over 16384 pixels per side or 1 GiB as well as any uninitialized creation."
+    "target": "prop",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PixelCanvas : WasmBehaviour\n{\n    public Renderer board;\n    public int size = 64;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        // Dimensions up to 16384 and at most 1 GiB; never createUninitialized.\n        canvas = new Texture2D(size, size, TextureFormat.RGBA32, 1, false, false, false, \"\");\n        canvas.filterMode = FilterMode.Point;\n        var white = new Color32[size * size];\n        for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);\n        canvas.SetPixels32(white);\n        canvas.Apply();\n        board.material.mainTexture = canvas;\n    }\n\n    [ExternallyVisible]\n    public void PaintRandom()\n    {\n        int x = UnityEngine.Random.Range(0, size);\n        int y = UnityEngine.Random.Range(0, size);\n        canvas.SetPixel(x, y, Color.HSVToRGB(UnityEngine.Random.value, 1f, 1f));\n        canvas.Apply(false);\n    }\n}\n",
+    "explanation": "The prop creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Props can only create textures with this eight argument constructor (one mip level, no linear, no uninitialized memory, no mipmap limit group), and the game refuses anything over 16384 pixels per side or 1 GiB as well as `createUninitialized: true`."
   },
   "combine": [
     "UnityEngine.Material",
@@ -16,7 +16,7 @@
     "Apply": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GradientBaker : WasmBehaviour\n{\n    public Renderer sky;\n    public Gradient gradient;\n\n    void Start()\n    {\n        var tex = new Texture2D(1, 128, TextureFormat.RGBA32, false);\n        for (int y = 0; y < 128; y++)\n            tex.SetPixel(0, y, gradient.Evaluate(y / 127f));\n        // Upload once; makeNoLongerReadable frees the CPU copy.\n        tex.Apply(false, true);\n        tex.wrapMode = TextureWrapMode.Clamp;\n        sky.material.mainTexture = tex;\n    }\n}\n",
-      "explanation": "Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Texture creation is limited to worlds, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`.",
+      "explanation": "Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Worlds can create textures with any constructor and props only with the eight argument one, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixel",
         "UnityEngine.Material.mainTexture"
@@ -43,7 +43,7 @@
     "Compress": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NoiseTextureCompress : WasmBehaviour\n{\n    public Renderer ground;\n    public int size = 256;\n\n    void Start()\n    {\n        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true);\n        var pixels = new Color[size * size];\n        for (int y = 0; y < size; y++)\n            for (int x = 0; x < size; x++)\n                pixels[y * size + x] = Color.white * Mathf.PerlinNoise(x * 0.05f, y * 0.05f);\n        tex.SetPixels(pixels);\n        // Compress to a GPU format to use a quarter of the memory.\n        tex.Compress(false);\n        tex.Apply(true, true);\n        ground.material.mainTexture = tex;\n    }\n}\n",
-      "explanation": "To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Worlds are the only place you can create textures, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`.",
+      "explanation": "To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Props can only create textures with the eight argument constructor, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.Apply",
         "UnityEngine.Texture2D.format"
@@ -79,7 +79,7 @@
     "GetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class NegativeFilter : WasmBehaviour\n{\n    public Texture2D photo;\n    public Renderer frame;\n\n    void Start()\n    {\n        Color[] pixels = photo.GetPixels();\n        for (int i = 0; i < pixels.Length; i++)\n            pixels[i] = new Color(1f - pixels[i].r, 1f - pixels[i].g, 1f - pixels[i].b, pixels[i].a);\n\n        var negative = new Texture2D(photo.width, photo.height, TextureFormat.RGBA32, false);\n        negative.SetPixels(pixels);\n        negative.Apply();\n        frame.material.mainTexture = negative;\n    }\n}\n",
-      "explanation": "`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that creating textures is world only, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`.",
+      "explanation": "`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that props can only create textures with the eight argument constructor, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixels",
         "UnityEngine.Texture2D.GetPixels32"
@@ -97,7 +97,7 @@
     "GetRawTextureData": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SharedDoodle : WasmBehaviour\n{\n    public Renderer board;\n\n    private Texture2D doodle;\n\n    void Start()\n    {\n        doodle = new Texture2D(16, 16, TextureFormat.RGBA32, false);\n        doodle.filterMode = FilterMode.Point;\n        board.material.mainTexture = doodle;\n    }\n\n    [ExternallyVisible]\n    public void ShareDoodle()\n    {\n        // 16 x 16 RGBA32 is 1024 bytes, well inside one network message.\n        byte[] raw = doodle.GetRawTextureData();\n        Networking.SendMessage(raw, null, SendType.Reliable);\n    }\n}\n",
-      "explanation": "No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Only worlds may create textures, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`.",
+      "explanation": "No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Props may only create textures with the eight argument constructor, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.LoadRawTextureData",
         "CVR.Networking.SendMessage"
@@ -106,7 +106,7 @@
     "LoadRawTextureData": {
       "target": "world",
       "code": "using CVR;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class DoodleReceiver : WasmBehaviour\n{\n    public Renderer board;\n\n    private Texture2D doodle;\n\n    void Start()\n    {\n        doodle = new Texture2D(16, 16, TextureFormat.RGBA32, false);\n        board.material.mainTexture = doodle;\n        Networking.OnReceiveMessage += (sender, message) =>\n        {\n            if (message.Length != 16 * 16 * 4) return;\n            doodle.LoadRawTextureData(message.ToArray());\n            doodle.Apply(false);\n            Debug.Log($\"Doodle from {sender.GetUsername()}\");\n        };\n    }\n}\n",
-      "explanation": "Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Texture creation is world only, with sizes above 16384 per side or 1 GiB and `createUninitialized: true` refused.",
+      "explanation": "Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Props create textures only with the eight argument constructor, and sizes above 16384 per side or 1 GiB and `createUninitialized: true` are refused.",
       "combine": [
         "UnityEngine.Texture2D.GetRawTextureData",
         "CVR.Networking.OnReceiveMessage"
@@ -115,7 +115,7 @@
     "PackTextures": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickerAtlas : WasmBehaviour\n{\n    public Texture2D[] stickers;\n    public Renderer[] targets;\n\n    void Start()\n    {\n        var atlas = new Texture2D(8, 8);\n        // Grows the atlas as needed, up to 1024, with 2 px padding.\n        Rect[] uvs = atlas.PackTextures(stickers, 2, 1024);\n        var block = new MaterialPropertyBlock();\n        for (int i = 0; i < targets.Length && i < uvs.Length; i++)\n        {\n            block.SetTexture(\"_MainTex\", atlas);\n            block.SetVector(\"_MainTex_ST\", new Vector4(uvs[i].width, uvs[i].height, uvs[i].x, uvs[i].y));\n            targets[i].SetPropertyBlock(block);\n        }\n    }\n}\n",
-      "explanation": "Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and so is creating textures, which the game also refuses above 16384 per side or 1 GiB or with `createUninitialized: true`.",
+      "explanation": "Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and the game refuses new textures above 16384 per side or 1 GiB or with `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.GenerateAtlas",
         "UnityEngine.MaterialPropertyBlock.SetVector"
@@ -124,7 +124,7 @@
     "ReadPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SnapshotCamera : WasmBehaviour\n{\n    public Renderer printout;\n\n    private Texture2D photo;\n    private bool capture;\n\n    void Start()\n    {\n        photo = new Texture2D(256, 256, TextureFormat.RGB24, false);\n        printout.material.mainTexture = photo;\n    }\n\n    [ExternallyVisible]\n    public void TakePhoto() => capture = true;\n\n    // This script sits on a camera whose targetTexture is 256 x 256.\n    void OnPostRender()\n    {\n        if (!capture) return;\n        capture = false;\n        photo.ReadPixels(new Rect(0, 0, 256, 256), 0, 0, false);\n        photo.Apply();\n    }\n}\n",
-      "explanation": "Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. Creating textures is world only too, and the game refuses sizes above 16384 per side or 1 GiB and `createUninitialized: true`.",
+      "explanation": "Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. The game refuses new textures above 16384 per side or 1 GiB and `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Camera.targetTexture",
         "UnityEngine.Texture2D.Apply"
@@ -142,7 +142,7 @@
     "SetPixel": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchPaint : WasmBehaviour\n{\n    public Renderer canvasRenderer;\n    public int size = 128;\n    public Color brush = Color.black;\n\n    private Texture2D canvas;\n\n    void Start()\n    {\n        canvas = new Texture2D(size, size, TextureFormat.RGBA32, false);\n        canvasRenderer.material.mainTexture = canvas;\n    }\n\n    void OnCollisionStay(Collision c)\n    {\n        Vector3 local = canvasRenderer.transform.InverseTransformPoint(c.GetContact(0).point);\n        int x = (int)((local.x + 0.5f) * size);\n        int y = (int)((local.y + 0.5f) * size);\n        if (x < 0 || y < 0 || x >= size || y >= size) return;\n        canvas.SetPixel(x, y, brush);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that only worlds can create textures, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused.",
+      "explanation": "`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that props can only create textures with the eight argument constructor, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused.",
       "combine": [
         "UnityEngine.Texture2D.Apply",
         "UnityEngine.Texture2D.SetPixels"
@@ -151,7 +151,7 @@
     "SetPixels": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StampTool : WasmBehaviour\n{\n    public Renderer canvasRenderer;\n    public int stampSize = 8;\n\n    private Texture2D canvas;\n    private Color[] stamp;\n\n    void Start()\n    {\n        canvas = new Texture2D(128, 128, TextureFormat.RGBA32, false);\n        canvasRenderer.material.mainTexture = canvas;\n        stamp = new Color[stampSize * stampSize];\n        for (int i = 0; i < stamp.Length; i++) stamp[i] = Color.red;\n    }\n\n    [ExternallyVisible]\n    public void Stamp(int x, int y)\n    {\n        x = Mathf.Clamp(x, 0, 128 - stampSize);\n        y = Mathf.Clamp(y, 0, 128 - stampSize);\n        canvas.SetPixels(x, y, stampSize, stampSize, stamp);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Creating textures is world only, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`.",
+      "explanation": "Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Props can create textures only through the eight argument constructor, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`.",
       "combine": [
         "UnityEngine.Texture2D.SetPixel",
         "UnityEngine.Texture2D.SetPixels32"
@@ -160,7 +160,7 @@
     "SetPixels32": {
       "target": "world",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ClearBoard : WasmBehaviour\n{\n    public Renderer board;\n    public Color32 background = new Color32(30, 30, 40, 255);\n\n    private Texture2D canvas;\n    private Color32[] blank;\n\n    void Start()\n    {\n        canvas = new Texture2D(256, 256, TextureFormat.RGBA32, false);\n        board.material.mainTexture = canvas;\n        blank = new Color32[256 * 256];\n        for (int i = 0; i < blank.Length; i++) blank[i] = background;\n        Clear();\n    }\n\n    [ExternallyVisible]\n    public void Clear()\n    {\n        canvas.SetPixels32(blank);\n        canvas.Apply(false);\n    }\n}\n",
-      "explanation": "The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, creation is world only, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused.",
+      "explanation": "The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, props can only create one with the eight argument constructor, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused.",
       "combine": [
         "UnityEngine.Texture2D.GetPixels32",
         "UnityEngine.Texture2D.Apply"

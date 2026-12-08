@@ -15,8 +15,8 @@
   "members": {
     "NoFilter": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchCounter : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n\n    void FixedUpdate()\n    {\n        ContactFilter2D all = new ContactFilter2D();\n        all.ClearLayerMask();\n        all.ClearDepth();\n        all.ClearNormalAngle();\n        int n = body.GetContacts(all, hits);\n        if (n > 0) Debug.Log(\"Touching \" + n + \" contacts\");\n    }\n}\n",
-      "explanation": "`NoFilter` is not bound in the current game build, so the call does nothing and returns a default value. Build an open filter yourself: a new `ContactFilter2D` with its layer mask, depth and normal angle cleared accepts every contact that is not a trigger, and gives you a quick count of what is touching a collider.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchCounter : WasmBehaviour\n{\n    public Collider2D body;\n    private ContactPoint2D[] hits = new ContactPoint2D[8];\n    private ContactFilter2D everything;\n\n    void Start()\n    {\n        everything = new ContactFilter2D().NoFilter();\n    }\n\n    void FixedUpdate()\n    {\n        int n = body.GetContacts(everything, hits);\n        if (n > 0) Debug.Log(\"Touching \" + n + \" contacts\");\n    }\n}\n",
+      "explanation": "`NoFilter` returns a copy of the filter with every condition switched off, so it accepts all contacts, triggers included. The script builds it once and uses it for a quick count of everything touching a collider.",
       "combine": [
         "UnityEngine.ContactFilter2D.ClearLayerMask",
         "UnityEngine.Collider2D.GetContacts"

@@ -586,12 +586,12 @@ public partial class BrakingSparks : WasmBehaviour
         ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
 
         vel.enabled = true;
-        vel.speedModifierMultiplier = Mathf.Clamp(cart.GetPointVelocity(cart.worldCenterOfMass).magnitude / 10f, 0.1f, 1.5f);
+        vel.speedModifierMultiplier = Mathf.Clamp(cart.velocity.magnitude / 10f, 0.1f, 1.5f);
     }
 }
 ```
 
-Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#speedmodifier), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+Combine with [`ParticleSystem.VelocityOverLifetimeModule.speedModifier`](/wasm/api/types/unityengine/particlesystem-velocityoverlifetimemodule#speedmodifier), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
 
 ### x
 

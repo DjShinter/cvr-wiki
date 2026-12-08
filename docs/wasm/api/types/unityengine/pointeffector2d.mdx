@@ -4,9 +4,9 @@ description: "UnityEngine.PointEffector2D for ChilloutVR WASM scripts: 8 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Attracts or repels 2D bodies from a point, like a magnet or an explosion. Scripts can change its force and falloff. Scripts in worlds and props can use 8 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
+Attracts or repels 2D bodies from a point, like a magnet or an explosion. Scripts can change its force and falloff. Scripts in worlds and props can use 8 bound members. Avatar scripts are a different story in the current game build: 8 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 The game keeps this component on worlds and strips it from other content when it loads.
 
@@ -53,9 +53,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`distanceScale`](#distancescale) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`drag`](#drag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`drag`](#drag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceMagnitude`](#forcemagnitude) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceMode`](#forcemode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceSource`](#forcesource) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -66,9 +66,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### angularDrag
 
-`angularDrag` is not bound in the current game build: the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it on every physics step. Written as a world script.
+`angularDrag` is the angular damping the effector applies to bodies inside its trigger. A switch on the vortex raises it so pieces caught inside stop spinning, and sets it back to zero to let them tumble. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -76,24 +76,18 @@ using WasmScripting;
 
 public partial class SpinDamper : WasmBehaviour
 {
-    public bool calm;
-    public float calmFactor = 0.9f;
+    public PointEffector2D vortex;
+    public float calmDrag = 5f;
 
     [ExternallyVisible]
     public void SetCalm(bool value)
     {
-        calm = value;
-    }
-
-    void OnTriggerStay2D(Collider2D other)
-    {
-        Rigidbody2D body = other.attachedRigidbody;
-        if (calm && body != null) body.angularVelocity *= calmFactor;
+        vortex.angularDrag = value ? calmDrag : 0f;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity), [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/angulardrag).
+Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity), [`PointEffector2D.drag`](/wasm/api/types/unityengine/pointeffector2d#drag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/angulardrag).
 
 ### distanceScale
 
@@ -122,9 +116,9 @@ Combine with [`PointEffector2D.forceMode`](/wasm/api/types/unityengine/pointeffe
 
 ### drag
 
-Not bound in the current game build, so `drag` does nothing and returns a default value. Set the effector's drag in the editor. If you need damping from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, and objects drawn in slow down rather than overshoot. Written as a world script.
+`drag` is the linear damping the effector applies to bodies inside its trigger. The drain pulls things toward its center, and with some drag the objects drawn in slow down and settle rather than overshoot. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -133,24 +127,18 @@ using WasmScripting;
 public partial class SoftPull : WasmBehaviour
 {
     public PointEffector2D sink;
+    public float pull = 10f;
     public float damping = 2f;
 
     void Start()
     {
-        sink.forceMagnitude = -10f;
-    }
-
-    void OnTriggerStay2D(Collider2D other)
-    {
-        Rigidbody2D body = other.attachedRigidbody;
-        if (body == null) return;
-        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
-        body.AddForce(-v * damping * body.mass);
+        sink.forceMagnitude = -pull;
+        sink.drag = damping;
     }
 }
 ```
 
-Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/drag).
+Combine with [`PointEffector2D.forceMagnitude`](/wasm/api/types/unityengine/pointeffector2d#forcemagnitude), [`PointEffector2D.angularDrag`](/wasm/api/types/unityengine/pointeffector2d#angulardrag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/pointeffector2d/drag).
 
 ### forceMagnitude
 

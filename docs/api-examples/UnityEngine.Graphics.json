@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.Graphics",
-  "summary": "Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props and avatars only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing. `Blit` copies textures through a material and works in worlds only.",
+  "summary": "Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing, and in avatars no overload draws at all. `Blit` copies textures through a material and works in worlds only.",
   "example": {
     "title": "School of fish drawn with instancing",
     "target": "world",

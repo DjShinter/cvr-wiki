@@ -14,9 +14,11 @@
   "members": {
     "collider": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SurfaceGrip : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public Collider[] iceSurfaces;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        bool onIce = false;\n        foreach (Collider ice in iceSurfaces)\n            if (hit.collider == ice) { onIce = true; break; }\n        WheelFrictionCurve side = wheel.sidewaysFriction;\n        side.stiffness = onIce ? 0.3f : 1f;\n        wheel.sidewaysFriction = side;\n    }\n}\n",
-      "explanation": "Whatever the wheel is touching. List the icy colliders in `iceSurfaces` and the kart loses grip while it drives over any of them. Comparing physics materials would be the obvious test, but the current game build no longer binds `PhysicMaterial`, so compare the colliders themselves.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SurfaceGrip : WasmBehaviour\n{\n    public WheelCollider wheel;\n    public PhysicMaterial ice;\n\n    void FixedUpdate()\n    {\n        if (!wheel.GetGroundHit(out WheelHit hit)) return;\n        bool onIce = hit.collider.sharedMaterial == ice;\n        WheelFrictionCurve side = wheel.sidewaysFriction;\n        side.stiffness = onIce ? 0.3f : 1f;\n        wheel.sidewaysFriction = side;\n    }\n}\n",
+      "explanation": "Whatever the wheel is touching. The kart compares that collider's `sharedMaterial` with the ice material you assign, and loses grip while it drives over any surface that uses it.",
       "combine": [
+        "UnityEngine.Collider.sharedMaterial",
+        "UnityEngine.PhysicMaterial",
         "UnityEngine.WheelCollider.sidewaysFriction"
       ]
     },

@@ -32,11 +32,11 @@
     },
     "range": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedRangeFromRigidbody : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody ball;\n\n    void Update()\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;\n\n        float top = Mathf.Max(1f, ball.GetPointVelocity(ball.worldCenterOfMass).magnitude);\n        bySpeed.range = new Vector2(0f, top);\n    }\n}\n",
-      "explanation": "The speed range, in metres per second, mapped onto the gradient. Match it to the ball's current speed, read with `GetPointVelocity` at its `worldCenterOfMass`, and the whole gradient stays in use as the ball speeds up.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedRangeFromRigidbody : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody ball;\n\n    void Update()\n    {\n        ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;\n\n        float top = Mathf.Max(1f, ball.velocity.magnitude);\n        bySpeed.range = new Vector2(0f, top);\n    }\n}\n",
+      "explanation": "The speed range, in metres per second, mapped onto the gradient. Match it to the ball's current speed from `Rigidbody.velocity`, and the whole gradient stays in use as the ball speeds up.",
       "combine": [
         "UnityEngine.ParticleSystem.ColorBySpeedModule.color",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     }
   }

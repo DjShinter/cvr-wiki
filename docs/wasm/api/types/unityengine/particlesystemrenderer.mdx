@@ -977,12 +977,12 @@ public partial class SpeedStreaks : WasmBehaviour
 
     void Update()
     {
-        psr.velocityScale = Mathf.Clamp(vehicle.GetPointVelocity(vehicle.worldCenterOfMass).magnitude * 0.02f, 0f, 0.5f);
+        psr.velocityScale = Mathf.Clamp(vehicle.velocity.magnitude * 0.02f, 0f, 0.5f);
     }
 }
 ```
 
-Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`ParticleSystemRenderer.lengthScale`](/wasm/api/types/unityengine/particlesystemrenderer#lengthscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemrenderer/velocityscale).
+Combine with [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity), [`ParticleSystemRenderer.lengthScale`](/wasm/api/types/unityengine/particlesystemrenderer#lengthscale). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystemrenderer/velocityscale).
 
 ## Combine with
 

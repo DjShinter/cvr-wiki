@@ -39,9 +39,7 @@ Once setup finishes, the game sorts the synced parameters into floats, then ints
 
 On the wearer's client, every write to a synced parameter updates the payload and marks that entry as changed. What goes out is either the full payload with its layout hash, or a delta listing only the changed entries by index. A receiver accepts a full payload only when the layout hash and size match its own, and applies deltas entry by entry. Remote copies never send changes back.
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), when a remote avatar has to wait for its wearer's first pose and settings, the receiver keeps it inactive and not set up during that wait, instead of activating it and hiding it again. A full payload that arrives in the meantime is held and checked during setup, before the game announces that the remote avatar has loaded, and it is applied only if its layout hash and size match. The avatar is activated before setup, so `Awake` and `OnEnable` on its components and scripts still run before those values are applied, and the loaded notification also goes out when the payload was rejected.
-:::
+When a remote avatar has to wait for its wearer's first pose and settings, the receiver keeps it inactive and not set up during that wait. A full payload that arrives in the meantime is held and checked during setup, before the game announces that the remote avatar has loaded, and it is applied only if its layout hash and size match. The avatar is activated before setup, so `Awake` and `OnEnable` on its components and scripts still run before those values are applied, and the loaded notification also goes out when the payload was rejected. Before 2026.4.0, the receiver activated the avatar and hid it again while it waited.
 
 ## AAS menu entries and parameter names
 
@@ -68,7 +66,7 @@ public bool CanSaveToProfile => isValid && !isCore && !IsReadOnly && IsAAS;
 
 Only valid, non-core, non-curve parameters that belong to an AAS menu entry are saved. A parameter you drive only from scripts, drivers or OSC still syncs if it fits the budget, but it is never persisted.
 
-To load a profile, `ApplyAdvancedSettingsFileProfile(values)` calls `SetParameter` for each saved value and tells the menu with `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` applies the avatar's default values the same way.
+To load a profile, `ApplyAdvancedSettingsFileProfile(values)` calls `SetParameter` for each saved value and tells the menu with `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` applies the avatar's default values the same way, and the game only calls it when your own avatar is set up.
 
 ## Inspecting an avatar
 

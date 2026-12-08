@@ -4,9 +4,9 @@ description: "UnityEngine.Light for ChilloutVR WASM scripts: 33 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A realtime light in your world or prop. Scripts can switch lights on and off, change their color and brightness and tune shadows, whether that is a lamp prop with a dimmer or club lighting that follows the music. Scripts in worlds and props can use 33 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 31 of the members throw there and none of them run.
+A realtime light in your world or prop. Scripts can switch lights on and off, change their color and brightness and tune shadows, whether that is a lamp prop with a dimmer or club lighting that follows the music. Scripts in worlds and props can use 33 bound members. Avatar scripts are a different story in the current game build: 33 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 The game keeps this component on avatars, props and worlds.
 
@@ -79,7 +79,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`colorTemperature`](#colortemperature) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`commandBufferCount`](#commandbuffercount) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`cookie`](#cookie) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`cookieSize`](#cookiesize) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`cookieSize`](#cookiesize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`cullingMask`](#cullingmask) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`flare`](#flare) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`innerSpotAngle`](#innerspotangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -98,7 +98,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`shadowResolution`](#shadowresolution) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`shadows`](#shadows) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`shadowStrength`](#shadowstrength) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`shape`](#shape) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`shape`](#shape) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`spotAngle`](#spotangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`type`](#type) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`useBoundingSphereOverride`](#useboundingsphereoverride) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -298,9 +298,9 @@ Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [
 
 ### cookieSize
 
-`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor. Scripts can still assign the `cookie` texture, and this world uses that to project a window pane pattern across the floor, slowly turning the light so the pattern drifts. Written as a world script.
+`cookieSize` is how many metres one tile of a directional light's cookie covers. The world projects a window pane pattern of a set size across the floor and slowly turns the light so the pattern drifts. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -310,11 +310,13 @@ public partial class WindowCookie : WasmBehaviour
 {
     public Light sun;
     public Texture windowPattern;
+    public float paneSize = 4f;
     public float driftSpeed = 2f;
 
     void Start()
     {
         sun.cookie = windowPattern;
+        sun.cookieSize = paneSize;
     }
 
     void Update()
@@ -324,7 +326,7 @@ public partial class WindowCookie : WasmBehaviour
 }
 ```
 
-Combine with [`Light.cookie`](/wasm/api/types/unityengine/light#cookie). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/cookiesize).
+Combine with [`Light.cookie`](/wasm/api/types/unityengine/light#cookie), [`Light.type`](/wasm/api/types/unityengine/light#type). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/cookiesize).
 
 ### cullingMask
 
@@ -804,36 +806,31 @@ Combine with [`Light.shadows`](/wasm/api/types/unityengine/light#shadows), [`Lig
 
 ### shape
 
-`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor. If you need to switch shapes at runtime, set up one light per shape and toggle `enabled` like the example does. Box and pyramid shapes are only drawn by render pipelines that support them. Written as a world script.
+`shape` picks cone, pyramid or box for a spot light, but the built in render pipeline ChilloutVR uses only draws cones. The script reads it on its spot lights, warns about any that were authored as another shape and sets them back to `Cone` so the setting matches what players see. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
 
-public partial class SpotShape : WasmBehaviour
+public partial class SpotShapeCheck : WasmBehaviour
 {
-    public Light boxSpot;
-    public Light coneSpot;
+    public Light[] spots;
 
-    [ExternallyVisible]
-    public void UseBox()
+    void Start()
     {
-        boxSpot.enabled = true;
-        coneSpot.enabled = false;
-    }
-
-    [ExternallyVisible]
-    public void UseCone()
-    {
-        boxSpot.enabled = false;
-        coneSpot.enabled = true;
+        foreach (Light spot in spots)
+        {
+            if (spot.type != LightType.Spot || spot.shape == LightShape.Cone) continue;
+            Debug.LogWarning(spot.name + " is set to " + spot.shape + " but is drawn as a cone");
+            spot.shape = LightShape.Cone;
+        }
     }
 }
 ```
 
-Combine with [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle), [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shape).
+Combine with [`Light.type`](/wasm/api/types/unityengine/light#type), [`Light.spotAngle`](/wasm/api/types/unityengine/light#spotangle). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/light/shape).
 
 ### spotAngle
 

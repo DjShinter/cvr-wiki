@@ -68,9 +68,7 @@ A `Player` is either the local player or a remote player, and the members in thi
 | `Core.VisemeLoudness : float` | Viseme loudness, `0.0` to `1.0`. |
 | `Core.DistanceTo : float` | Distance to the local player in metres. Always `0.0` for the local player. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `Core.GestureLeftIdx` and `Core.GestureRightIdx` follow the rounded gesture even when the avatar's controller has no parameter of that name; before, they only updated when it did. For remote players `Core.CancelEmote` is normally `true` only while an emote is playing and the player is moving, and `false` otherwise; the game can still force it `true` until the next regular update when the avatar is shown again or around a combat death animation.
-:::
+`Core.GestureLeftIdx` and `Core.GestureRightIdx` follow the rounded gesture even when the avatar's controller has no parameter of that name. For remote players `Core.CancelEmote` is normally `true` only while an emote is playing and the player is moving, and `false` otherwise; the game can still force it `true` until the next regular update when the avatar is shown again or around a combat death animation. Before 2026.4.0, the two `Idx` values only updated when the controller declared them.
 
 #### Gesture values
 
