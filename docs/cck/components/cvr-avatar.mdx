@@ -123,6 +123,10 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 | Joystick 3D | A 2D plane plus a vertical slider for a 3D coordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numeric input fields for 1, 2 or 3 floats. |
 
+:::note[Coming in public-nightly]
+Since build 27217276 (2026-12-08), the game's Material Color entry (`ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` in `Assembly-CSharp.dll`) has a `defaultSource` field of type `ColorSource`: `Custom` (`0`, the default) keeps the entry's own `defaultValue`, and `Primary`, `Secondary` and `Emission` use the wearer's current player colour of that kind (emission is the primary colour if they chose to use it as emission, otherwise the secondary). The colour is read when the game builds the AAS menu or applies the defaults, so it doesn't follow a colour change made afterwards, and a saved profile still loads the values stored in it.
+:::
+
 ## First person render settings (deprecated)
 
 The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They are compiled only in the editor and labelled deprecated by the CCK, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.

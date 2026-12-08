@@ -34,6 +34,10 @@ The Camera Helper wraps a camera so it can render with a replacement shader and 
 
 On every `Update` the component applies `replacementShaders[selectedShader]` with `SetReplacementShader` if the index is valid, or calls `ResetReplacementShader` when `selectedShader` is `-1`.
 
+:::note[Coming in public-nightly]
+Since build 27217276 (2026-12-08), the first time any camera renders into a `targetTexture`, the game adds `ABI_RC.Core.LegacyMitigation.CameraDeactivationGuard` (in `Assembly-CSharp.dll`) to the camera's GameObject. When that GameObject is deactivated the guard disables the `Camera` if it was enabled, and enables it again when the GameObject is activated, even if a script or animation disabled the camera in between. Earlier public-nightly builds instead cleared such a camera's culling mask for its first render, so that frame drew no objects; this build drops that.
+:::
+
 All of this is implemented in the game. The CCK copy of the class only has the fields and an empty `TakeScreenshot()`.
 
 ## Related

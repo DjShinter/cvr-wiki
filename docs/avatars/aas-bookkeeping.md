@@ -70,6 +70,10 @@ Only valid, non-core, non-curve parameters that belong to an AAS menu entry are 
 
 To load a profile, `ApplyAdvancedSettingsFileProfile(values)` calls `SetParameter` for each saved value and tells the menu with `SendAdvancedAvatarUpdate(name, value, markChange: false)`. `ApplyDefaultAASProfile()` applies the avatar's default values the same way.
 
+:::note[Coming in public-nightly]
+Since build 27217276 (2026-12-08), avatar setup runs `ApplyDefaultAASProfile()` only for the local player's avatar, so remote copies no longer get the menu defaults. A menu parameter that doesn't sync (a `#` parameter, or one that didn't fit the budget) keeps the controller's default value on other players' copies, while synced parameters still get the wearer's values from the network. A Material Color entry's default can also come from the wearer's player colours, see [CVR Avatar](/cck/components/cvr-avatar).
+:::
+
 ## Inspecting an avatar
 
 If you are writing a tool or mod, `AvatarAnimatorManager` exposes two read-only values:

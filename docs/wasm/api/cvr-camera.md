@@ -58,6 +58,10 @@ If a module imports a camera function that the game does not define, `WasmVM.Fil
 
 For your own cameras, put a `Camera` inside your content and drive it through the bound `UnityEngine.Camera` members (clip planes, culling mask, clear flags, `targetTexture`, ...). Setters only work when the camera is in your own scope, and `Camera.Render`, `RenderWithShader`, the command-buffer methods and `RenderToCubemap` are world-only. See [Bindings Surface](bindings-surface.mdx).
 
+:::note[Coming in public-nightly]
+Since build 27217276 (2026-12-08), the first time a camera renders into a `targetTexture`, the game adds `ABI_RC.Core.LegacyMitigation.CameraDeactivationGuard` (in `Assembly-CSharp.dll`) to the camera's GameObject. When that GameObject is deactivated the guard sets the camera's `enabled` to `false` if it was `true`, and sets it back to `true` when the GameObject is activated, even if your script disabled the camera in between. Earlier public-nightly builds instead cleared such a camera's culling mask for its first render, so that frame drew no objects; this build drops that.
+:::
+
 To hide the local player's head from a camera you own, call `LocalPlayer.SetHeadHiddenCamera(camera, true)` (see [CVR Host Functions](cvr-bindings.md#localplayer)).
 
 ## The player's view: Camera.main
