@@ -6,7 +6,7 @@ tags: [wasm, api, reference]
 
 Every type the game binds for WASM scripts has a page here, 335 in all. Each one lists the bound members, whether they work in worlds, props and avatars, and what they are allowed to touch, with a link to Unity's own reference for the details.
 
-327 of the pages have a worked example, and there are 4193 smaller examples for single members. All of them were compiled against the CCK WASM module and checked against the rules for the content type they target.
+327 of the pages have a worked example, and there are 4194 smaller examples for single members. All of them were compiled against the CCK WASM module and checked against the rules for the content type they target.
 
 | Namespace | Types | Pages |
 | --- | --- | --- |

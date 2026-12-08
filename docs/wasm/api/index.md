@@ -7,7 +7,7 @@ source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 
 Your C# script calls Unity types and a small set of CVR types (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Each of those calls compiles to a WASM import, and the game resolves the import against one of two linkers: the world linker for world scripts, or the prop linker for props and avatars. The world linker has everything the prop linker has, plus object creation, global render and physics state, compute, `Input`, and the World, WorldSettings, WorldPermissions and FileStorage APIs.
 
-This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-11-28 (build 27001621).
+This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-12-08 (build 27217775), the 2026.4.0 stable release with scripting.
 
 ## Pages in this section
 
@@ -55,15 +55,16 @@ At startup `WasmManager` builds two `Linker` objects on one shared `Engine`. `Bi
 | Binding group | World scripts | Prop scripts | Avatar scripts |
 | --- | --- | --- | --- |
 | Generated Unity bindings (most types) | Yes | Yes, subject to the access check | Throws (see note) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, the `RenderParams` constructors, and every `Graphics` call | Yes | No (stubbed) | No (stubbed) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, the `RenderParams` constructors, and every `Graphics` call except the twelve-argument `DrawMeshInstanced` overload | Yes | No (stubbed) | No (stubbed) |
 | World-only members of shared types (object constructors, global setters, direct rendering) | Yes | No (stubbed) | No (stubbed) |
 | `Object.Instantiate`, `GameObject.AddComponent` (manual) | Yes | No (stubbed) | No (stubbed) |
+| Unity 2022 compatibility imports (`Rigidbody.velocity`, `drag`, `PhysicMaterial`, `Object.GetInstanceID` and others, see [Compatibility imports](unity-surface.md#compatibility-imports)) | Yes | Yes, subject to the access check | Throws |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (manual, no access check) | Yes | Yes | Yes |
 | `Object.Destroy`, `GameObject.GetComponent*` (manual) | Yes | Yes, subject to the access check | Throws |
 | `CVR`: Player, Avatar, AvatarPoint, LocalPlayer, LocalPlayer.CharacterController, Networking, Portal, Prop, WasmUtils | Yes | Yes | Yes (see note) |
 | `CVR`: World, WorldSettings, WorldPermissions, FileStorage | Yes (every `World` member throws `NotImplementedException`) | No (stubbed) | No (stubbed) |
 
-The world-only members of shared types are the Unity members that create objects or change global state, for example `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()`, `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, all `RenderSettings` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, the `QualitySettings` shadow setters, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` and the command-buffer methods. [Bindings Surface](bindings-surface.mdx) lists them per type.
+The world-only members of shared types are the Unity members that create objects or change global state, for example `new GameObject()`, `new Material()`, `new Mesh()`, `new Texture2D()` (every overload but one), `new RenderTexture()`, `new AnimationClip()`, `RenderTexture.GetTemporary`, `Sprite.Create`, all `RenderSettings` setters, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, the `QualitySettings` shadow setters, `NavMesh.AddNavMeshData`, `NavMeshSurface.BuildNavMesh`, `Camera.Render` and the command-buffer methods. [Bindings Surface](bindings-surface.mdx) lists them per type.
 
 A prop or avatar module that imports a world-only function still loads. Before instantiation, `WasmVM.FillNonLinkedWithEmptyStubs` defines every unresolved import as a stub that zeroes its results, so the call does nothing and returns `0`, `false`, a zero struct or an empty string. It does not throw. Calls that return an object are the trap here: they get handle `0`, which the module wraps as a non-null object (only `-1` is null), so your null check passes and you are holding something that is not the object you asked for.
 
@@ -107,6 +108,7 @@ For variable-length results such as strings and arrays, the host calls the guest
 | `CVRScriptContext` | Object and owner context resolution. |
 | `WasmAccessManager` | Handles, scope resolution, `CheckAccess`. |
 | `RegisterBindings` | `RegisterWorld` and `RegisterProp`. |
+| `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 compatibility imports, registered into both linkers. |
 
 ## Related
 

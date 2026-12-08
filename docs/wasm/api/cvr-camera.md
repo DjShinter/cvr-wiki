@@ -7,7 +7,7 @@ source: "CVR.CVRCamera (Assembly-CSharp.dll)"
 
 If you want the player's view, use `UnityEngine.Camera.main`, which is bound for props and worlds (see [below](#the-players-view-cameramain)). For cameras inside your own content, use the bound `UnityEngine.Camera` type.
 
-The CCK still ships `CVR.CVRCamera` with `PlayerCamera` and `PortableCamera`, but CCK 4.0.3-Preview.2-WASM has no host bindings for them, and the game build (public-scripting 2026-11-28, build 27001621) registers none either. Scripts that use these types compile, yet nothing on the host side connects them to the real cameras, so don't build features on them until bindings return.
+The CCK still ships `CVR.CVRCamera` with `PlayerCamera` and `PortableCamera`, but CCK 4.0.3-Preview.2-WASM has no host bindings for them, and the game build (public-scripting 2026-12-08, build 27217775, the 2026.4.0 stable release with scripting) registers none either. Scripts that use these types compile, yet nothing on the host side connects them to the real cameras, so don't build features on them until bindings return.
 
 ## What the stub declares
 

@@ -4,9 +4,9 @@ description: "TMPro.TMP_TextInfo for ChilloutVR WASM scripts: 23 bound members, 
 tags: [wasm, api, "TMPro"]
 ---
 
-Everything TextMeshPro worked out while laying out a text: how many characters, words, lines and pages there are, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`. Scripts in worlds and props can use 23 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 21 of the members throw there and none of them run.
+Everything TextMeshPro worked out while laying out a text: how many characters, words, lines and pages there are, plus the per character, word, line, link and mesh arrays. Read it from `textInfo` after `ForceMeshUpdate`. Scripts in worlds and props can use 23 bound members. Avatar scripts are a different story in the current game build: 23 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html); the game runs Unity 6000.3.26f1.
 
@@ -57,9 +57,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`constructor`](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_TextInfo.html) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target and own or other content |
 | [`characterCount`](#charactercount) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`characterInfo`](#characterinfo) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`Clear`](#clear) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`Clear`](#clear) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`ClearAllMeshInfo`](#clearallmeshinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`ClearLineInfo`](#clearlineinfo) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`ClearLineInfo`](#clearlineinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`ClearMeshInfo`](#clearmeshinfo) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`ClearUnusedVertices`](#clearunusedvertices) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`CopyMeshInfoVertexData`](#copymeshinfovertexdata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
@@ -148,9 +148,9 @@ Combine with [`TMP_CharacterInfo.vertexIndex`](/wasm/api/types/tmpro/tmp-charact
 
 ### Clear
 
-`Clear` is not bound in the current game build; it does nothing and returns a default value. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself. Written as a prop script.
+In the current game build `Clear` only checks that the text info belongs to your own content and then clears nothing. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -204,9 +204,9 @@ Combine with [`TMP_TextInfo.ClearMeshInfo`](/wasm/api/types/tmpro/tmp-textinfo#c
 
 ### ClearLineInfo
 
-Not bound in the current game build, so the call does nothing and returns a default value. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true. Written as a prop script.
+In the current game build `ClearLineInfo` only checks that the text info belongs to your own content and leaves the line data as it is. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;

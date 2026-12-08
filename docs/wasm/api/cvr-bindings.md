@@ -7,7 +7,7 @@ source: "WasmScripting.PlayerBindings (Assembly-CSharp.dll)"
 
 Everything CVR-specific that a script can call, from players and props to networking and file storage, goes through the `CVR` import module. It holds 226 hand-written host functions with names like `Player_fn_GetUserId_1`. World, WorldSettings, WorldPermissions and FileStorage are bound only for world scripts, and everything else is bound for worlds, props and avatars. Most getters skip `CheckAccess`, while mutators check owner and scope.
 
-The tables below are for CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-11-28 (build 27001621). The CCK module imports every one of the 226 game functions under the same name. It also declares 12 `CVRClone_*` imports that the game does not define, so `CVR.CVRClone` compiles but is a stub everywhere (see [Not Exposed](not-exposed.md#in-the-module-but-not-callable)).
+The tables below are for CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-12-08 (build 27217775), the 2026.4.0 stable release with scripting. The CCK module imports every one of the 226 game functions under the same name. It also declares 12 `CVRClone_*` imports that the game does not define, so `CVR.CVRClone` compiles but is a stub everywhere (see [Not Exposed](not-exposed.md#in-the-module-but-not-callable)).
 
 ## Conventions
 

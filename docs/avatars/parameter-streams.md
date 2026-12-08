@@ -186,9 +186,15 @@ These read the rigidbody bound in `stream.rigidBody`.
 | `90001` | `SeedInstance` | CRC32 of the spawnable's `instanceId`. Spawnable-only. |
 | `90010` | `IsOwner` | `1` if the viewer is the owner of the avatar/spawnable. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), nine more sources read the owner's player colors as `0` to `1` channel values: `OwnerPrimaryColorR`, `G` and `B` (`90100` to `90102`), `OwnerSecondaryColorR`, `G` and `B` (`90103` to `90105`) and `OwnerEmissionColorR`, `G` and `B` (`90106` to `90108`). The owner is the avatar's `PlayerDescriptor.ownerId` (the local `ownerId` when there is none) or the spawnable's `ownerId`, and the emission color is the primary color when the owner has chosen to use their primary color as emission, otherwise the secondary color. On a `World` reference these sources stay `0`, and an owner who isn't in the instance reads as the default ChilloutVR colors.
-:::
+### Owner player colors
+
+These nine sources read the owner's player colors as `0` to `1` channel values. The owner is the avatar's `PlayerDescriptor.ownerId` (the local `ownerId` when there is none) or the spawnable's `ownerId`. On a `World` reference they stay `0`, and an owner who isn't in the instance reads as the default ChilloutVR colors.
+
+| ID | Source | Description |
+|----|--------|-------------|
+| `90100` to `90102` | `OwnerPrimaryColorR`, `G`, `B` | Primary color channels. |
+| `90103` to `90105` | `OwnerSecondaryColorR`, `G`, `B` | Secondary color channels. |
+| `90106` to `90108` | `OwnerEmissionColorR`, `G`, `B` | Emission color channels: the primary color when the owner has chosen to use it as emission, otherwise the secondary color. |
 
 ## Application modes
 

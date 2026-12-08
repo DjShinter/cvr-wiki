@@ -204,11 +204,11 @@
     },
     "startSize": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactDust : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public Rigidbody falling;\n\n    [ExternallyVisible]\n    public void Land()\n    {\n        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();\n        emit.position = falling.position;\n        emit.startSize = Mathf.Clamp(falling.GetPointVelocity(falling.worldCenterOfMass).magnitude * 0.05f, 0.05f, 0.5f);\n        effect.Emit(emit, 10);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ImpactDust : WasmBehaviour\n{\n    public ParticleSystem effect;\n    public Rigidbody falling;\n\n    [ExternallyVisible]\n    public void Land()\n    {\n        ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();\n        emit.position = falling.position;\n        emit.startSize = Mathf.Clamp(falling.velocity.magnitude * 0.05f, 0.05f, 0.5f);\n        effect.Emit(emit, 10);\n    }\n}\n",
       "explanation": "A uniform size in metres. The dust cloud grows with the speed of the Rigidbody that just landed.",
       "combine": [
         "UnityEngine.ParticleSystem.EmitParams.startSize3D",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "startSize3D": {

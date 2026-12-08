@@ -15,11 +15,11 @@
   "members": {
     "maxForce": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TableFriction : WasmBehaviour\n{\n    public FrictionJoint2D friction;\n    public Rigidbody2D puck;\n\n    void Update()\n    {\n        friction.maxForce = puck.GetPointVelocity(puck.worldCenterOfMass).magnitude > 5f ? 0.5f : 2f;\n    }\n}\n",
-      "explanation": "`maxForce` is the largest linear force the joint uses to resist sliding. A top down puck slides freely when fast and stops quickly when slow. `Rigidbody2D.velocity` is not bound in the current game build, so the puck's speed comes from `GetPointVelocity` at its `worldCenterOfMass`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TableFriction : WasmBehaviour\n{\n    public FrictionJoint2D friction;\n    public Rigidbody2D puck;\n\n    void Update()\n    {\n        friction.maxForce = puck.velocity.magnitude > 5f ? 0.5f : 2f;\n    }\n}\n",
+      "explanation": "`maxForce` is the largest linear force the joint uses to resist sliding. Switched by the puck's `velocity`, a top down puck slides freely when fast and stops quickly when slow.",
       "combine": [
         "UnityEngine.FrictionJoint2D.maxTorque",
-        "UnityEngine.Rigidbody2D.GetPointVelocity"
+        "UnityEngine.Rigidbody2D.velocity"
       ]
     },
     "maxTorque": {

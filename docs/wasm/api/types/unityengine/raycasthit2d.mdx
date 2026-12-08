@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Ground check for a 2D character
 
-The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. Rigidbody2D `velocity` is not bound in the current game build, so the jump replaces the vertical speed with an `Impulse` scaled by the mass. This one is a world script.
+The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. The jump sets the vertical part of the body's `velocity` to the jump speed and keeps its sideways movement. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -32,8 +32,7 @@ public partial class Ground2D : WasmBehaviour
         RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);
         if (hit.collider == null) return;
         Debug.Log($"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}");
-        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
-        body.AddForce(new Vector2(0f, jumpSpeed - v.y) * body.mass, ForceMode2D.Impulse);
+        body.velocity = new Vector2(body.velocity.x, jumpSpeed);
     }
 }
 ```

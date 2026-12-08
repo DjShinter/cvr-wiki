@@ -237,8 +237,8 @@
     },
     "desiredVelocity": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PhysicsPet : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public Rigidbody body;\n\n    void Start()\n    {\n        agent.updatePosition = false;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 wanted = agent.desiredVelocity;\n        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce((wanted - current) * 5f, ForceMode.Acceleration);\n        agent.nextPosition = body.position;\n    }\n}\n",
-      "explanation": "`desiredVelocity` is where the agent wants to go, avoidance included, before acceleration limits apply. This pet has a Rigidbody body, ignores the agent's own movement, and pushes the body along the desired velocity instead. It gets the body's current speed from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PhysicsPet : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public Rigidbody body;\n\n    void Start()\n    {\n        agent.updatePosition = false;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 wanted = agent.desiredVelocity;\n        Vector3 current = body.velocity;\n        body.AddForce((wanted - current) * 5f, ForceMode.Acceleration);\n        agent.nextPosition = body.position;\n    }\n}\n",
+      "explanation": "`desiredVelocity` is where the agent wants to go, avoidance included, before acceleration limits apply. This pet has a Rigidbody body, ignores the agent's own movement, and accelerates the body from its current `velocity` toward the desired one instead.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.velocity",
         "UnityEngine.AI.NavMeshAgent.updatePosition"

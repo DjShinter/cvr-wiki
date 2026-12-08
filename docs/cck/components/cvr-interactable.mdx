@@ -81,7 +81,7 @@ The instance owner in the owner-only types is the one the game server tracks. A 
 | On Variable Buffer Update | A [CVR Variable Buffer](cvr-variable-buffer) changes. | Value (the buffer) |
 | On Variable Buffer Comparison | A buffer changes and the comparison is true. | Type, Value 1, Comparator, Value 2 |
 | On Cron | A cron schedule matches. See [cron syntax](https://en.wikipedia.org/wiki/Cron). | Cron Expression |
-| On Pointer Enter / Exit | A [CVR Pointer](cvr-pointer) enters or leaves the trigger. Works with manual pointers and the auto-generated avatar pointers. | Allowed Pointers, Allowed Types |
+| On Pointer Enter / Exit | A collider carrying a [CVR Pointer](cvr-pointer) enters or leaves this trigger collider. See [Pointer triggers](#pointer-triggers). | Allowed Pointers, Allowed Types |
 | On World Trigger | Not implemented; the inspector warns about this. | Trigger Index |
 | On Custom Trigger | `CustomTrigger` is called (UnityEvent, animation event, script). | |
 | On Input Down / Up | A configured key or input is pressed or released. | Interaction Filter, Interaction Input, Interaction Input Modifier |
@@ -89,6 +89,10 @@ The instance owner in the owner-only types is the one the game server tracks. A 
 | On Became Visible / Invisible | The Renderer on this GameObject becomes visible or invisible to any camera. Requires a Renderer. | |
 | On State Machine Enter / Exit | A `StateMachineCallbackSender` on an animator state above this object reports enter or exit. | State Tag (empty matches any state) |
 | On Unity UI Pointer Down / Up / Enter / Exit | Unity UI pointer events on this UI element. | |
+
+### Pointer triggers
+
+On Pointer Enter and Exit still use Unity trigger callbacks, so they only fire when the pointer object has an enabled collider. The [CVR Pointer](/cck/components/cvr-pointer) system itself no longer needs colliders: the auto-generated avatar pointers have none and never fire these triggers, and a manual pointer's collider is turned off at load unless a CVR Pickup Object, CVR Interactable, Physics Influencer or CVR Movement Parent sits on the same GameObject. Allowed Types is compared case-sensitively against the pointer's `type`, unlike the matching in the pointer system.
 
 ### Variable buffer comparison
 
@@ -123,13 +127,9 @@ Each trigger runs a list of operations, and most of them act on a Targets list o
 | Teleport Player | Player Up Alignment (World Up, Target Up, Gravity, None), Target Location, Relative Teleport, Preserve Velocity | Teleports the player to the location's position and rotation. |
 | Sit At Position | Sitting Location, Exit Location, Overwrite Sit Animation, Lock Controls, On Enter Seat, On Exit Seat | Makes the player sit. The sitting location is the animation's origin; the exit location is where the player goes on leaving. Lock Controls hands their driving input to a [CVR Movement Driver](cvr-movement-driver) or wheel hub controller above the seat. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), each Sit At Position action uses the seat it created for itself. Before, several actions that share one Sitting Location all sat the player in the first seat on that object, so its Exit Location and sit animation (and, across different interactables, its seat events) applied to every one of them.
-:::
+Each Sit At Position action uses the seat it created for itself, so several actions that share one Sitting Location each keep their own Exit Location, sit animation and seat events. Before 2026.4.0, they all sat the player in the first seat on that object.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), other players see your Overwrite Sit Animation: their client applies the seat's clip to your avatar's `LocSitting` slot, and reapplies it if your avatar loads or changes while you are seated. If you are seated and playing an emote but their client cannot find an active seat for you (missing, invalid or disabled), your avatar follows the pose you send instead of staying in an animation-only state.
-:::
+Other players see your Overwrite Sit Animation: their client applies the seat's clip to your avatar's `LocSitting` slot, and reapplies it if your avatar loads or changes while you are seated (see [Override Slots and Layers](/avatars/override-slots-and-layers/)).
 
 ### Animator
 

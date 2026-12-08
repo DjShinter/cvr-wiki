@@ -1,59 +1,70 @@
 {
   "type": "UnityEngine.PhysicMaterial",
-  "summary": "Friction and bounciness of a 3D collider. In the current game build scripts cannot change physics materials: no `PhysicMaterial` member is bound, so those calls do nothing and return default values, and `new PhysicMaterial()` does not work either. Set the material on the collider in the editor. If a surface has to behave differently at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events.",
+  "summary": "Friction and bounciness of a 3D collider. Props and worlds can create one with `new PhysicMaterial()`, change its friction, bounce and combine modes, and assign it through `Collider.material` or `Collider.sharedMaterial`. Setters only work on materials of your own content, such as ones your script created or the materials on your own colliders.",
   "example": {
     "title": "Icy floor toggle",
     "target": "prop",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IceFloor : WasmBehaviour\n{\n    // Two floor colliders set up in the editor, one with a normal material\n    // and one with a nearly frictionless material using Minimum combine.\n    public Collider normalFloor;\n    public Collider iceFloor;\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        iceFloor.enabled = true;\n        normalFloor.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void Thaw()\n    {\n        normalFloor.enabled = true;\n        iceFloor.enabled = false;\n    }\n}\n",
-    "explanation": "Scripts cannot edit or create physics materials in the current game build. The ice material is made in the editor instead and assigned to a second floor collider. `Freeze` switches that collider on and the normal one off, and objects on the prop slide as if on ice."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class IceFloor : WasmBehaviour\n{\n    public Collider floor;\n    private PhysicMaterial surface;\n    private float normalStatic;\n    private float normalDynamic;\n\n    void Start()\n    {\n        // material gives this collider its own copy, safe to change.\n        surface = floor.material;\n        normalStatic = surface.staticFriction;\n        normalDynamic = surface.dynamicFriction;\n    }\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        surface.staticFriction = 0.02f;\n        surface.dynamicFriction = 0.02f;\n        surface.frictionCombine = PhysicMaterialCombine.Minimum;\n    }\n\n    [ExternallyVisible]\n    public void Thaw()\n    {\n        surface.staticFriction = normalStatic;\n        surface.dynamicFriction = normalDynamic;\n        surface.frictionCombine = PhysicMaterialCombine.Average;\n    }\n}\n",
+    "explanation": "`Start` takes the floor's own copy of its material through `Collider.material`, so other colliders that share the asset are left alone. `Freeze` drops both friction values and switches to Minimum combine, and objects on the prop slide as if on ice whatever their own material. `Thaw` puts the original values back."
   },
   "combine": [
-    "UnityEngine.Collider.enabled",
+    "UnityEngine.Collider.material",
+    "UnityEngine.Collider.sharedMaterial",
     "UnityEngine.Rigidbody"
   ],
   "members": {
+    ".ctor": {
+      "target": "prop",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallMaterials : WasmBehaviour\n{\n    public Collider[] balls;\n    private PhysicMaterial rubber;\n\n    void Start()\n    {\n        rubber = new PhysicMaterial(\"Rubber\");\n        rubber.bounciness = 0.8f;\n        rubber.staticFriction = 0.9f;\n        rubber.dynamicFriction = 0.9f;\n        foreach (Collider ball in balls)\n            ball.sharedMaterial = rubber;\n    }\n\n    [ExternallyVisible]\n    public void MakeSlippery()\n    {\n        rubber.staticFriction = 0.05f;\n        rubber.dynamicFriction = 0.05f;\n    }\n}\n",
+      "explanation": "`new PhysicMaterial(name)` creates a material that belongs to your content, so your script can change it freely, and the game destroys it when the script goes away. Every ball shares it through `sharedMaterial`, so the one change in `MakeSlippery` reaches them all.",
+      "combine": [
+        "UnityEngine.Collider.sharedMaterial",
+        "UnityEngine.PhysicMaterial.bounciness"
+      ]
+    },
     "bounceCombine": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SuperBounce : WasmBehaviour\n{\n    public float bounce = 1f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 up = transform.up;\n        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));\n        if (into < 0.01f) return;\n        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `bounceCombine` does nothing and returns a default value. Set the combine mode on the collider's material in the editor. For a trampoline that bounces anything whatever its own material, this script sets the upward speed of each of your own bodies landing on it, based on the impact speed.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Trampoline : WasmBehaviour\n{\n    public Collider bed;\n    private PhysicMaterial surface;\n\n    void Start()\n    {\n        surface = bed.material;\n        surface.bounciness = 0.95f;\n    }\n\n    [ExternallyVisible]\n    public void SetSuperBounce(bool on)\n    {\n        surface.bounceCombine = on ? PhysicMaterialCombine.Maximum : PhysicMaterialCombine.Average;\n    }\n}\n",
+      "explanation": "`bounceCombine` decides how this material's bounciness mixes with the other collider's: Average, Minimum, Multiply or Maximum. With Maximum the trampoline throws back even objects with dead materials, and switching to Average lets their own material count again.",
       "combine": [
-        "UnityEngine.Collision.relativeVelocity",
-        "UnityEngine.Rigidbody.AddForce"
+        "UnityEngine.PhysicMaterial.bounciness",
+        "UnityEngine.Collider.material"
       ]
     },
     "bounciness": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallBounce : WasmBehaviour\n{\n    public float bounce = 0.5f;\n\n    void OnCollisionEnter(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 up = transform.up;\n        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));\n        if (into < 0.01f) return;\n        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);\n    }\n\n    [ExternallyVisible]\n    public void SetBounce(float amount)\n    {\n        bounce = Mathf.Clamp01(amount);\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `bounciness` does nothing and returns a default value. Set bounciness on the collider's material in the editor. If you want bounce you can tune from a slider at runtime, this surface instead gives each of your own bodies that hits it an upward speed equal to a share of its impact speed.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BounceDial : WasmBehaviour\n{\n    public Collider pad;\n    private PhysicMaterial surface;\n\n    void Start()\n    {\n        surface = pad.material;\n    }\n\n    [ExternallyVisible]\n    public void SetBounce(float amount)\n    {\n        surface.bounciness = Mathf.Clamp01(amount);\n        Debug.Log($\"Pad bounciness {surface.bounciness:0.00}\");\n    }\n}\n",
+      "explanation": "`bounciness` runs from 0, no bounce at all, to 1, a bounce that keeps all its energy. A slider on the prop calls `SetBounce`, which changes the pad's own copy of its material from `Collider.material`.",
       "combine": [
-        "UnityEngine.Collision.relativeVelocity",
-        "UnityEngine.Rigidbody.AddForce"
+        "UnityEngine.PhysicMaterial.bounceCombine",
+        "UnityEngine.Collider.material"
       ]
     },
     "dynamicFriction": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WetFloor : WasmBehaviour\n{\n    // Both colliders are set up in the editor with different materials.\n    public Collider dryFloor;\n    public Collider wetFloor;\n\n    [ExternallyVisible]\n    public void SetWet(bool wet)\n    {\n        wetFloor.enabled = wet;\n        dryFloor.enabled = !wet;\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `dynamicFriction` does nothing and returns a default value. Set sliding friction on the material in the editor. For a floor that switches between dry and wet, give two colliders different materials and toggle which one is enabled.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WetFloor : WasmBehaviour\n{\n    public Collider floor;\n    public float wetFriction = 0.1f;\n    private PhysicMaterial surface;\n    private float dryFriction;\n\n    void Start()\n    {\n        surface = floor.material;\n        dryFriction = surface.dynamicFriction;\n    }\n\n    [ExternallyVisible]\n    public void SetWet(bool wet)\n    {\n        surface.dynamicFriction = wet ? wetFriction : dryFriction;\n    }\n}\n",
+      "explanation": "`dynamicFriction` is the friction on an object that is already sliding, usually between 0 and 1. The floor remembers its dry value and lowers it while a toggle says it is wet, so boxes pushed across it glide further.",
       "combine": [
-        "UnityEngine.Collider.enabled"
+        "UnityEngine.PhysicMaterial.staticFriction",
+        "UnityEngine.Collider.material"
       ]
     },
     "frictionCombine": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GripPad : WasmBehaviour\n{\n    public float grip = 20f;\n\n    void OnCollisionStay(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);\n        body.AddForce(-sliding * grip, ForceMode.Acceleration);\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `frictionCombine` does nothing and returns a default value. Set the combine mode on the material in the editor. For a grip pad that holds anything placed on it, this script brakes the sideways movement of each of your own bodies touching the pad.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GripPad : WasmBehaviour\n{\n    public Collider pad;\n    private PhysicMaterial surface;\n\n    void Start()\n    {\n        surface = pad.material;\n        surface.staticFriction = 1f;\n        surface.dynamicFriction = 1f;\n    }\n\n    [ExternallyVisible]\n    public void SetGrip(bool on)\n    {\n        surface.frictionCombine = on ? PhysicMaterialCombine.Maximum : PhysicMaterialCombine.Average;\n    }\n}\n",
+      "explanation": "`frictionCombine` decides how this material's friction mixes with the other collider's. With grip on the pad uses Maximum, so the higher value wins and even slippery objects placed on it stay put.",
       "combine": [
-        "UnityEngine.Collision.rigidbody",
-        "UnityEngine.Vector3.ProjectOnPlane"
+        "UnityEngine.PhysicMaterial.staticFriction",
+        "UnityEngine.Collider.material"
       ]
     },
     "staticFriction": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class StickyShelf : WasmBehaviour\n{\n    public float holdBelow = 0.2f;\n\n    void OnCollisionStay(Collision collision)\n    {\n        Rigidbody body = collision.rigidbody;\n        if (body == null) return;\n        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);\n        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);\n        if (sliding.magnitude < holdBelow)\n            body.AddForce(-sliding, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "Not bound in the current game build: `staticFriction` does nothing and returns a default value. Set it on the material in the editor. To keep items from creeping off a tilted shelf with a script, this example cancels the slow sideways movement of each of your own bodies resting on it.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TippingTray : WasmBehaviour\n{\n    public Collider tray;\n    private PhysicMaterial surface;\n\n    void Start()\n    {\n        surface = tray.material;\n        surface.staticFriction = 1f;\n        surface.frictionCombine = PhysicMaterialCombine.Maximum;\n    }\n\n    [ExternallyVisible]\n    public void Release()\n    {\n        surface.staticFriction = 0f;\n        surface.dynamicFriction = 0f;\n        surface.frictionCombine = PhysicMaterialCombine.Minimum;\n    }\n}\n",
+      "explanation": "`staticFriction` is how hard a resting object has to be pushed before it starts to slide. The tilted tray holds cups with high static friction and Maximum combine, and the release button drops all friction so everything slides off.",
       "combine": [
-        "UnityEngine.Collision.rigidbody",
-        "UnityEngine.Rigidbody.AddForce"
+        "UnityEngine.PhysicMaterial.dynamicFriction",
+        "UnityEngine.PhysicMaterial.frictionCombine"
       ]
     }
   }

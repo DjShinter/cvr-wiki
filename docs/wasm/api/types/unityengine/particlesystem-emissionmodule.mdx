@@ -163,13 +163,13 @@ public partial class TireTracks : WasmBehaviour
     void Update()
     {
         ParticleSystem.EmissionModule emission = dust.emission;
-        bool fast = car.GetPointVelocity(car.worldCenterOfMass).magnitude > 2f;
+        bool fast = car.velocity.magnitude > 2f;
         emission.rateOverDistance = new ParticleSystem.MinMaxCurve(fast ? 8f : 0f);
     }
 }
 ```
 
-Combine with [`ParticleSystem.EmissionModule.rateOverDistanceMultiplier`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateoverdistancemultiplier), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+Combine with [`ParticleSystem.EmissionModule.rateOverDistanceMultiplier`](/wasm/api/types/unityengine/particlesystem-emissionmodule#rateoverdistancemultiplier), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
 
 ### rateOverDistanceMultiplier
 

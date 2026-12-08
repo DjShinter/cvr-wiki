@@ -295,7 +295,7 @@ public partial class TeleportReset : WasmBehaviour
     public void ResetCart()
     {
         cart.position = start.position;
-        cart.AddForce(-cart.GetPointVelocity(cart.worldCenterOfMass), ForceMode.VelocityChange);
+        cart.velocity = Vector3.zero;
         Physics.defaultPhysicsScene.ResetInterpolationPoses();
     }
 }

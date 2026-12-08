@@ -329,7 +329,7 @@ Combine with [`Light.intensity`](/wasm/api/types/unityengine/light#intensity), [
 
 ### GetComponentInParent
 
-Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. `Rigidbody.velocity` is not bound in the current game build, so the speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`. Written as a prop script.
+Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the `velocity` of whatever rolls through a trigger, which works on bodies from other content too. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -345,14 +345,14 @@ public partial class SpeedTrap : WasmBehaviour
     {
         Rigidbody body = other.gameObject.GetComponentInParent<Rigidbody>();
         if (body == null) return;
-        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;
+        float speed = body.velocity.magnitude;
         if (speed > limit)
             Debug.Log($"{body.name} passed at {speed:F1} m/s");
     }
 }
 ```
 
-Combine with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`Component.gameObject`](/wasm/api/types/unityengine/component#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinparent).
+Combine with [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity), [`Component.gameObject`](/wasm/api/types/unityengine/component#gameobject). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/gameobject/getcomponentinparent).
 
 ### GetComponents
 

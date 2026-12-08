@@ -1,41 +1,43 @@
 {
   "type": "UnityEngine.AI.NavMeshLinkInstance",
-  "summary": "The handle `NavMesh.AddLink` returns, and adding links is world only. Its own `valid`, `Remove` and `owner` members are not bound in the current game build, so pass the handle to `NavMesh.RemoveLink` and keep track of whether a link exists yourself.",
+  "summary": "The handle `NavMesh.AddLink` returns, and adding links is world only. Keep it in a field: `valid` tells you whether the link still exists, `Remove` or `NavMesh.RemoveLink` takes it away, and `owner` tags it with an object of your choice.",
   "example": {
     "title": "Drawbridge that opens and closes a path",
     "target": "world",
-    "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DrawbridgePath : WasmBehaviour\n{\n    public Transform nearEnd;\n    public Transform farEnd;\n    public Animator bridge;\n    private Action removeCrossing;\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        bridge.SetBool(\"Down\", true);\n        if (removeCrossing != null) return;\n\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = nearEnd.position;\n        data.endPosition = farEnd.position;\n        data.width = 2f;\n        data.bidirectional = true;\n        var added = NavMesh.AddLink(data);\n        removeCrossing = () => NavMesh.RemoveLink(added);\n    }\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        bridge.SetBool(\"Down\", false);\n        if (removeCrossing != null) { removeCrossing(); removeCrossing = null; }\n    }\n}\n",
-    "explanation": "The bridge crossing's handle is captured in a remove action. Raising the bridge removes the path with `NavMesh.RemoveLink`, and NPCs stop trying to walk over the moat. Wire the lever's two positions to `Lower` and `Raise`."
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DrawbridgePath : WasmBehaviour\n{\n    public Transform nearEnd;\n    public Transform farEnd;\n    public Animator bridge;\n    private NavMeshLinkInstance crossing;\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        bridge.SetBool(\"Down\", true);\n        if (crossing.valid) return;\n\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = nearEnd.position;\n        data.endPosition = farEnd.position;\n        data.width = 2f;\n        data.bidirectional = true;\n        crossing = NavMesh.AddLink(data);\n    }\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        bridge.SetBool(\"Down\", false);\n        if (crossing.valid) crossing.Remove();\n    }\n}\n",
+    "explanation": "The bridge crossing's handle lives in a field, and `valid` keeps the script from adding a second link or removing one that is already gone. Raising the bridge removes the path and NPCs stop trying to walk over the moat; wire the lever's two positions to `Lower` and `Raise`."
   },
   "combine": [
     "UnityEngine.AI.NavMeshLinkData",
+    "UnityEngine.AI.NavMesh.AddLink",
     "UnityEngine.AI.NavMesh.RemoveLink",
     "UnityEngine.Animator.SetBool"
   ],
   "members": {
     "Remove": {
       "target": "world",
-      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PlankLink : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    private Action removeLink;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    [ExternallyVisible]\n    public void BreakPlank()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. Pass the handle to `NavMesh.RemoveLink` instead (here it is captured in a remove action), and agents stop routing across the plank once it breaks.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PlankLink : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    private NavMeshLinkInstance link;\n\n    void Start()\n    {\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        link = NavMesh.AddLink(data);\n    }\n\n    [ExternallyVisible]\n    public void BreakPlank()\n    {\n        if (link.valid) link.Remove();\n    }\n}\n",
+      "explanation": "`Remove` takes the link away, the same as passing the handle to `NavMesh.RemoveLink`, and agents stop routing across the plank once it breaks. Call it on the field that holds the handle, and check `valid` first so a second break does nothing.",
       "combine": [
-        "UnityEngine.AI.NavMesh.RemoveLink",
+        "UnityEngine.AI.NavMeshLinkInstance.valid",
         "UnityEngine.AI.NavMesh.AddLink"
       ]
     },
     "owner": {
       "target": "world",
-      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class OwnedLink : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    private Action removeLink;\n\n    void OnEnable()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    void OnDisable()\n    {\n        if (removeLink == null) return;\n        removeLink();\n        removeLink = null;\n    }\n}\n",
-      "explanation": "`owner` is not bound in the current game build: the call does nothing and returns a default value. Tie the link to the script's own lifetime instead, adding it when the object is enabled and removing it with `NavMesh.RemoveLink` when the object is disabled or destroyed.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class OwnedLink : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    public Transform bridge;\n    private NavMeshLinkInstance link;\n\n    void OnEnable()\n    {\n        if (link.valid) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        link = NavMesh.AddLink(data);\n        link.owner = bridge;\n        Debug.Log(\"Link added for \" + link.owner.name);\n    }\n\n    void OnDisable()\n    {\n        if (link.valid) NavMesh.RemoveLink(link);\n    }\n}\n",
+      "explanation": "`owner` tags the link with an object, here the bridge it belongs to, and reading it back gives that object. It does not tie the link's lifetime to the object, so the script still removes the link itself when it is disabled.",
       "combine": [
-        "UnityEngine.AI.NavMesh.RemoveLink",
-        "UnityEngine.AI.NavMesh.AddLink"
+        "UnityEngine.AI.NavMeshLinkInstance.valid",
+        "UnityEngine.AI.NavMesh.RemoveLink"
       ]
     },
     "valid": {
       "target": "world",
-      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkStatus : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    public TMPro.TMP_Text status;\n    private Action removeLink;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n        status.text = \"Bridge open\";\n    }\n\n    [ExternallyVisible]\n    public void Close()\n    {\n        if (removeLink == null) return;\n        removeLink();\n        removeLink = null;\n        status.text = \"Bridge closed\";\n    }\n}\n",
-      "explanation": "Calling `valid` does nothing and returns a default value, because it is not bound in the current game build. Track the link's state yourself. Here a remove action is set while the link exists and cleared after `NavMesh.RemoveLink`, and the status text follows it.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkStatus : WasmBehaviour\n{\n    public Transform a;\n    public Transform b;\n    public TMPro.TMP_Text status;\n    private NavMeshLinkInstance link;\n\n    [ExternallyVisible]\n    public void Open()\n    {\n        if (link.valid) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = a.position;\n        data.endPosition = b.position;\n        data.width = 1f;\n        link = NavMesh.AddLink(data);\n        status.text = link.valid ? \"Bridge open\" : \"Bridge failed\";\n    }\n\n    [ExternallyVisible]\n    public void Close()\n    {\n        if (!link.valid) return;\n        NavMesh.RemoveLink(link);\n        status.text = \"Bridge closed\";\n    }\n}\n",
+      "explanation": "`valid` is true while the link the handle points to exists, and false for an empty handle or one whose link was removed. The status text shows whether `AddLink` really placed the bridge, and the buttons check it so they never add or remove twice.",
       "combine": [
+        "UnityEngine.AI.NavMesh.AddLink",
         "UnityEngine.AI.NavMesh.RemoveLink",
         "TMPro.TMP_Text.text"
       ]

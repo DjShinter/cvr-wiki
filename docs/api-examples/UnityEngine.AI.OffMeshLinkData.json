@@ -14,12 +14,12 @@
   "members": {
     "offMeshLink": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkCooldown : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public GameObject ropeBridgeLink;\n    public Transform ropeBridgeStart;\n\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData link = agent.currentOffMeshLinkData;\n        if (link.linkType != OffMeshLinkType.LinkTypeManual) return;\n        if (Vector3.Distance(link.startPos, ropeBridgeStart.position) > 1f) return;\n        agent.CompleteOffMeshLink();\n        ropeBridgeLink.SetActive(false);\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. Identify the link by its `linkType` and `startPos` instead, then switch off the GameObject carrying it. The pet disables a rope bridge link after crossing it once.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkCooldown : WasmBehaviour\n{\n    public NavMeshAgent agent;\n    public OffMeshLink ropeBridge;\n\n    void Update()\n    {\n        if (!agent.isOnOffMeshLink) return;\n        OffMeshLinkData data = agent.currentOffMeshLinkData;\n        OffMeshLink link = data.offMeshLink;\n        if (link == null || link != ropeBridge) return;\n        agent.CompleteOffMeshLink();\n        ropeBridge.activated = false;\n    }\n}\n",
+      "explanation": "`offMeshLink` is the `OffMeshLink` component the agent is crossing, or null when the link comes from somewhere else, such as a generated jump. The pet compares it with the rope bridge and deactivates that link after crossing it once.",
       "combine": [
-        "UnityEngine.AI.OffMeshLinkData.startPos",
-        "UnityEngine.AI.OffMeshLinkData.linkType",
-        "UnityEngine.GameObject.SetActive"
+        "UnityEngine.AI.OffMeshLink.activated",
+        "UnityEngine.AI.NavMeshAgent.currentOffMeshLinkData",
+        "UnityEngine.AI.NavMeshAgent.CompleteOffMeshLink"
       ]
     },
     "activated": {

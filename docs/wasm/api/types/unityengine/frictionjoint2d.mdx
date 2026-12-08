@@ -64,7 +64,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### maxForce
 
-`maxForce` is the largest linear force the joint uses to resist sliding. A top down puck slides freely when fast and stops quickly when slow. `Rigidbody2D.velocity` is not bound in the current game build, so the puck's speed comes from `GetPointVelocity` at its `worldCenterOfMass`. Written as a world script.
+`maxForce` is the largest linear force the joint uses to resist sliding. Switched by the puck's `velocity`, a top down puck slides freely when fast and stops quickly when slow. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -79,12 +79,12 @@ public partial class TableFriction : WasmBehaviour
 
     void Update()
     {
-        friction.maxForce = puck.GetPointVelocity(puck.worldCenterOfMass).magnitude > 5f ? 0.5f : 2f;
+        friction.maxForce = puck.velocity.magnitude > 5f ? 0.5f : 2f;
     }
 }
 ```
 
-Combine with [`FrictionJoint2D.maxTorque`](/wasm/api/types/unityengine/frictionjoint2d#maxtorque), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/frictionjoint2d/maxforce).
+Combine with [`FrictionJoint2D.maxTorque`](/wasm/api/types/unityengine/frictionjoint2d#maxtorque), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/frictionjoint2d/maxforce).
 
 ### maxTorque
 

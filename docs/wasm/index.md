@@ -7,7 +7,7 @@ source: "WasmScripting (Assembly-CSharp.dll)"
 
 CVR runs your C# scripts as WebAssembly modules inside an embedded Wasmtime runtime. The CCK compiles them with the .NET 10 preview NativeAOT toolchain and WASI SDK 25, and the client loads one module per content root, meaning one per world, prop or avatar. Worlds get the full API surface. Props and avatars get a smaller one that leaves out object creation, global settings and the world services.
 
-Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2026-11-28 (build 27001621).
+Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) and the game build public-scripting 2026-12-08 (build 27217775), which is the 2026.4.0 stable release with scripting.
 
 > Status: WASM content already runs on the public-scripting branch, which follows the stable release, and on public-nightly, but the WASM CCK that builds it is still in closed testing. The plan is for it to replace CVR's Lua scripting, and both the API surface and the toolchain still change between CCK releases.
 
@@ -17,9 +17,9 @@ Everything in this section is written against CCK 4.0.3-Preview.2-WASM (WASM mod
 | --- | --- | --- | --- |
 | Host linker | World linker | Prop linker | Prop linker |
 | Compute budget per call | 10 to 200 ms | 2 to 50 ms | 2 to 50 ms |
-| Object creation: `Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new Texture2D`, `new RenderTexture` | Yes | No | No |
+| Object creation: `Instantiate`, `AddComponent`, `new GameObject`, `new Material`, `new Mesh`, `new RenderTexture`, most `new Texture2D` overloads | Yes | No | No |
 | Global render, physics, time and quality settings | Yes | No | No |
-| `Input`, compute shaders, `Graphics` | Yes | No | No |
+| `Input`, compute shaders, `Graphics` (apart from one `DrawMeshInstanced` overload) | Yes | No | No |
 | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` | Yes | No | No |
 | Player, Prop, Portal, Networking, LocalPlayer APIs | Yes | Yes | Only members without an access check (the getters and `Networking`) |
 | Unity members with an access check (nearly all of them, including `transform.position`) | Yes | Yes, on targets the check allows | No, they throw |
@@ -40,9 +40,9 @@ Not every Unity member is bound, and a missing or world-only member does not fai
 | Can a prop raycast? | Yes. Every `Physics` query is bound for props, including the `Ray` overloads and `QueryTriggerInteraction`. Only setting `Physics.gravity` is world-only. |
 | Where does a prop aim from? | `Camera.main` (readable, not writable), or `LocalPlayer.PlayerObject.GetViewPoint()` as a fallback. |
 | Who runs the input code? | Every client runs the script. Gate input on `WasmUtils.GetOwnerContext() == CVRScriptOwnerContext.Self`, which is only true for the spawner. |
-| Can a prop create objects or add components? | No. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and every texture constructor are stubs in a prop. Build everything into the prop and toggle it. Small value objects such as `new MaterialPropertyBlock()` and `new Keyframe(...)` do work. |
+| Can a prop create objects or add components? | No. `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and the texture constructors are stubs in a prop. Build everything into the prop and toggle it. Small value objects such as `new MaterialPropertyBlock()` and `new Keyframe(...)` do work, and so do `new PhysicMaterial()` and the eight-argument `new Texture2D(...)` overload, which the game's Unity 2022 compatibility imports bind for props as well. |
 | What can an avatar script call? | Only members without an access check: the CVR getters (`Player`, `Avatar`, `AvatarPoint`, `Prop`, `Portal`, the `CharacterController` getters), `Networking`, `WasmUtils.GetOwnerContext` and `Debug.Log*`. Everything else, including `transform.position` and `SetActive`, throws `WasmAccessDeniedException` in the current game build. `GetOwnerContext()` is `None`, and messages from the wearer's copy never reach other clients, so put visible or networked logic in an attached prop. See [Accessory Toggle](/wasm/examples/avatar/accessory-toggle/). |
-| Does `Rigidbody.velocity` work? | No. The current game build dropped the Unity 2022 names the CCK module still offers (`velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping` and about 110 more), and the Unity 6 names such as `linearVelocity` are not bound either. The calls compile but do nothing and return defaults, in worlds too. Read velocity with `rb.GetPointVelocity(rb.worldCenterOfMass)` and change it with `AddForce(..., ForceMode.VelocityChange)`. See [Not Exposed](/wasm/api/not-exposed/#unity-2022-names-the-game-no-longer-binds). |
+| Does `Rigidbody.velocity` work? | Yes, in worlds and props. The game registers Unity 2022 compatibility imports in both linkers, so the 2022 names the CCK module offers reach the Unity 6 members behind them: `velocity` reads and writes `linearVelocity`, and `drag` and `angularDrag` map to `linearDamping` and `angularDamping`. `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial` and about 60 more members work the same way. As with any setter, writing them needs the target inside your own content, and `GetInstanceID` does too. In avatars they throw like every other checked call. See [Not Exposed](/wasm/api/not-exposed/#unity-2022-names). |
 | Can a script drive a CVR Wheel Hub Controller? | Not directly: the CCK vehicle components have no WASM binding. Drive their inputs through an animator, read speed through a CVR Parameter Stream, or drive `WheelCollider` yourself. See [CVR Wheel Hub Controller](/cck/components/cvr-wheel-hub-controller/#from-a-wasm-script). |
 | Can a world save files? | Yes, with `FileStorage` once the user grants `FileStorageApiAllowed`. In the current game build, creating a file also needs `FileStorageReadRawFiles`, and test mode in the editor runs newer storage code that hides the problem. See [File Storage](/wasm/file-storage/#differences-in-the-current-game-build). |
 | Do late joiners get earlier network messages? | No. Ask the owner for the current state in `Start`. See [Networking](/wasm/networking/). |

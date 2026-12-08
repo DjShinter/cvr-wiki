@@ -4,9 +4,9 @@ description: "UnityEngine.Sprite for ChilloutVR WASM scripts: 21 bound members, 
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A region of a texture used as a 2D image, with a pivot and a pixels per unit value. Scripts read sprite data, and worlds can create sprites with `Sprite.Create`. Scripts in worlds and props can use 21 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 18 of the members throw there and none of them run.
+A region of a texture used as a 2D image, with a pivot and a pixels per unit value. Scripts read sprite data, and worlds can create sprites with `Sprite.Create`. Scripts in worlds and props can use 21 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite); the game runs Unity 6000.3.26f1.
 
@@ -53,8 +53,8 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`border`](#border) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`bounds`](#bounds) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`Create`](#create) | static method (7 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
-| [`GetPhysicsShapeCount`](#getphysicsshapecount) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`GetPhysicsShapePointCount`](#getphysicsshapepointcount) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`GetPhysicsShapeCount`](#getphysicsshapecount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
+| [`GetPhysicsShapePointCount`](#getphysicsshapepointcount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`GetSecondaryTextureCount`](#getsecondarytexturecount) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`OverrideGeometry`](#overridegeometry) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`packed`](#packed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -181,9 +181,9 @@ Combine with [`Sprite.rect`](/wasm/api/types/unityengine/sprite#rect), [`Image.s
 
 ### GetPhysicsShapeCount
 
-The current game build does not bind `GetPhysicsShapeCount`, so calling it does nothing and returns a default value. Add a PolygonCollider2D to the sprite in the editor instead; it copies the sprite's physics outlines into its paths, and you can read `pathCount` and `GetPath` from the collider. `PolygonCollider2D` is stripped from props, so this works in a world. Written as a world script.
+`GetPhysicsShapeCount` returns how many separate outlines the sprite's physics shape has, the outlines a PolygonCollider2D takes its paths from. The script lists every outline of the prop's icon sprites with its point count and warns about sprites that have none. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
 ```csharp
 using UnityEngine;
@@ -191,24 +191,28 @@ using WasmScripting;
 
 public partial class SpriteShapeInfo : WasmBehaviour
 {
-    public PolygonCollider2D outline;
+    public Sprite[] icons;
 
     void Start()
     {
-        int shapes = outline.pathCount;
-        for (int i = 0; i < shapes; i++)
-            Debug.Log("Shape " + i + " has " + outline.GetPath(i).Length + " points");
+        foreach (Sprite icon in icons)
+        {
+            int shapes = icon.GetPhysicsShapeCount();
+            if (shapes == 0) Debug.LogWarning(icon.name + " has no physics shape");
+            for (int i = 0; i < shapes; i++)
+                Debug.Log(icon.name + " shape " + i + " has " + icon.GetPhysicsShapePointCount(i) + " points");
+        }
     }
 }
 ```
 
-Combine with [`PolygonCollider2D.pathCount`](/wasm/api/types/unityengine/polygoncollider2d#pathcount), [`PolygonCollider2D.GetPath`](/wasm/api/types/unityengine/polygoncollider2d#getpath). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite/getphysicsshapecount).
+Combine with [`Sprite.GetPhysicsShapePointCount`](/wasm/api/types/unityengine/sprite#getphysicsshapepointcount), [`PolygonCollider2D.pathCount`](/wasm/api/types/unityengine/polygoncollider2d#pathcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite/getphysicsshapecount).
 
 ### GetPhysicsShapePointCount
 
-`GetPhysicsShapePointCount` is not bound in the current game build. The call does nothing and returns a default value. Give each icon a PolygonCollider2D in the editor (it takes its paths from the sprite's physics outline) and count the points on the collider with `GetTotalPointCount`. The script warns about icons whose outlines are expensive for colliders. `PolygonCollider2D` is stripped from props, so this works in a world. Written as a world script.
+`GetPhysicsShapePointCount` returns the number of points in one outline of the sprite's physics shape, picked by index. The script adds up every outline of each icon and warns about sprites whose outlines would make expensive colliders. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
 ```csharp
 using UnityEngine;
@@ -216,20 +220,23 @@ using WasmScripting;
 
 public partial class OutlineComplexity : WasmBehaviour
 {
-    public PolygonCollider2D[] icons;
+    public Sprite[] icons;
+    public int maxPoints = 64;
 
     void Start()
     {
-        foreach (PolygonCollider2D icon in icons)
+        foreach (Sprite icon in icons)
         {
-            int points = icon.GetTotalPointCount();
-            if (points > 64) Debug.LogWarning(icon.name + " outline has " + points + " points");
+            int points = 0;
+            for (int i = 0; i < icon.GetPhysicsShapeCount(); i++)
+                points += icon.GetPhysicsShapePointCount(i);
+            if (points > maxPoints) Debug.LogWarning(icon.name + " outline has " + points + " points");
         }
     }
 }
 ```
 
-Combine with [`PolygonCollider2D.GetTotalPointCount`](/wasm/api/types/unityengine/polygoncollider2d#gettotalpointcount), [`PolygonCollider2D`](/wasm/api/types/unityengine/polygoncollider2d). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite/getphysicsshapepointcount).
+Combine with [`Sprite.GetPhysicsShapeCount`](/wasm/api/types/unityengine/sprite#getphysicsshapecount), [`PolygonCollider2D.GetTotalPointCount`](/wasm/api/types/unityengine/polygoncollider2d#gettotalpointcount). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/sprite/getphysicsshapepointcount).
 
 ### GetSecondaryTextureCount
 

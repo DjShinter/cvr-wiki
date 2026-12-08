@@ -4,9 +4,9 @@ description: "UnityEngine.Texture2D for ChilloutVR WASM scripts: 38 bound member
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A 2D texture. Props can read readable textures and switch between them, and worlds can also create textures and draw pixels into them within the game's size guards. Scripts in worlds and props can use 38 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 35 of the members throw there and none of them run.
+A 2D texture. Scripts can read readable textures, switch between them, and create textures and draw pixels into them within the game's size guards; worlds can use every constructor, while props have to use the eight argument one. Scripts in worlds and props can use 38 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 36 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2d); the game runs Unity 6000.3.26f1.
 
@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Paint on a pixel board
 
-The world creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Only worlds can create textures, and the game refuses anything over 16384 pixels per side or 1 GiB as well as any uninitialized creation. This one is a world script.
+The prop creates a 64 by 64 texture, fills it white and puts it on a board, and every button press paints one random pixel. Props can only create textures with this eight argument constructor (one mip level, no linear, no uninitialized memory, no mipmap limit group), and the game refuses anything over 16384 pixels per side or 1 GiB as well as `createUninitialized: true`. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -30,7 +30,7 @@ public partial class PixelCanvas : WasmBehaviour
     void Start()
     {
         // Dimensions up to 16384 and at most 1 GiB; never createUninitialized.
-        canvas = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        canvas = new Texture2D(size, size, TextureFormat.RGBA32, 1, false, false, false, "");
         canvas.filterMode = FilterMode.Point;
         var white = new Color32[size * size];
         for (int i = 0; i < white.Length; i++) white[i] = new Color32(255, 255, 255, 255);
@@ -64,7 +64,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2d) | constructor (11 overloads) | <ApiAvailability world="limited" prop="noop" avatar="noop" note="One of the 11 overloads (Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear, bool createUninitialized, bool ignoreMipmapLimit, string mipmapLimitGroupName)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | any target |
+| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/texture2d) | constructor (11 overloads) | <ApiAvailability world="works" prop="limited" avatar="fails" note="Only one of the 11 overloads (Texture2D(int width, int height, TextureFormat textureFormat, int mipCount, bool linear, bool createUninitialized, bool ignoreMipmapLimit, string mipmapLimitGroupName)) is bound for props and avatars. The others are world-only and do nothing there." compact /> | any target |
 | [`activeMipmapLimit`](#activemipmaplimit) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`Apply`](#apply) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`blackTexture`](#blacktexture) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
@@ -131,7 +131,7 @@ Combine with [`Texture2D.ignoreMipmapLimit`](/wasm/api/types/unityengine/texture
 
 ### Apply
 
-Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Texture creation is limited to worlds, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`. Written as a world script.
+Pixel changes reach the GPU only when you call `Apply`. Its overloads decide whether mipmaps are rebuilt and whether the CPU copy is dropped, and after `makeNoLongerReadable` you can no longer read or write pixels. Worlds can create textures with any constructor and props only with the eight argument one, and the game rejects sizes above 16384 per side or 1 GiB along with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -277,7 +277,7 @@ Combine with [`Texture2D.requestedMipmapLevel`](/wasm/api/types/unityengine/text
 
 ### Compress
 
-To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Worlds are the only place you can create textures, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`. Written as a world script.
+To save video memory, `Compress` converts a generated texture to a GPU compressed format such as DXT. Pass `true` for slower compression with better quality, and keep sizes at multiples of 4. Props can only create textures with the eight argument constructor, and anything over 16384 per side or 1 GiB is refused, as is `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -452,7 +452,7 @@ Combine with [`Texture2D.GetPixel`](/wasm/api/types/unityengine/texture2d#getpix
 
 ### GetPixels
 
-`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that creating textures is world only, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
+`GetPixels` reads a whole mip level into a `Color` array, or just a block through the overloads that take a rectangle. Here the world shows an inverted copy of a readable photo. Remember that props can only create textures with the eight argument constructor, and the game turns down sizes over 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -512,7 +512,7 @@ Combine with [`Texture2D.GetPixels`](/wasm/api/types/unityengine/texture2d#getpi
 
 ### GetRawTextureData
 
-No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Only worlds may create textures, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`. Written as a world script.
+No conversion happens in `GetRawTextureData`: you get the texture's bytes exactly as stored in its format. A small doodle fits into one network message that other players can load. Props may only create textures with the eight argument constructor, and sizes above 16384 per side or 1 GiB are refused, together with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -716,7 +716,7 @@ Combine with [`Texture2D.loadedMipmapLevel`](/wasm/api/types/unityengine/texture
 
 ### LoadRawTextureData
 
-Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Texture creation is world only, with sizes above 16384 per side or 1 GiB and `createUninitialized: true` refused. Written as a world script.
+Fills the texture from raw bytes in its own format, and the length passed to `LoadRawTextureData` has to match exactly. Before loading a doodle another player sent, the world checks the size, then calls `Apply`. Props create textures only with the eight argument constructor, and sizes above 16384 per side or 1 GiB and `createUninitialized: true` are refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -837,7 +837,7 @@ Combine with [`MaterialPropertyBlock.SetTexture`](/wasm/api/types/unityengine/ma
 
 ### PackTextures
 
-Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and so is creating textures, which the game also refuses above 16384 per side or 1 GiB or with `createUninitialized: true`. Written as a world script.
+Readable textures are copied into this one as an atlas, and `PackTextures` returns the UV rectangle of each. After packing, every sticker can share one material. Packing is world only, and the game refuses new textures above 16384 per side or 1 GiB or with `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -870,7 +870,7 @@ Combine with [`Texture2D.GenerateAtlas`](/wasm/api/types/unityengine/texture2d#g
 
 ### ReadPixels
 
-Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. Creating textures is world only too, and the game refuses sizes above 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
+Copies pixels from the active render target into the texture. Inside `OnPostRender` the active target is the camera's own, and the world calls `ReadPixels` there to print a photo of what the camera sees. It is world only. The game refuses new textures above 16384 per side or 1 GiB and `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="own content only" />
 
@@ -1004,7 +1004,7 @@ Combine with [`Texture2D.ClearRequestedMipmapLevel`](/wasm/api/types/unityengine
 
 ### SetPixel
 
-`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that only worlds can create textures, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused. Written as a world script.
+`SetPixel` writes one pixel, which only shows up after you call `Apply`. A brush touching a one unit wide quad paints at the contact point. Keep in mind that props can only create textures with the eight argument constructor, and sizes above 16384 per side or 1 GiB, or `createUninitialized: true`, are refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1042,7 +1042,7 @@ Combine with [`Texture2D.Apply`](/wasm/api/types/unityengine/texture2d#apply), [
 
 ### SetPixels
 
-Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Creating textures is world only, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`. Written as a world script.
+Writes a whole mip level, or a rectangle with the block overloads. One `SetPixels` block write is far faster than many `SetPixel` calls. Props can create textures only through the eight argument constructor, and the game rejects sizes above 16384 per side or 1 GiB as well as `createUninitialized: true`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1081,7 +1081,7 @@ Combine with [`Texture2D.SetPixel`](/wasm/api/types/unityengine/texture2d#setpix
 
 ### SetPixels32
 
-The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, creation is world only, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused. Written as a world script.
+The cheapest way to fill a texture is `SetPixels32` with `Color32` bytes. The board keeps a blank array ready and resets to it when the button is pressed. As with every texture here, props can only create one with the eight argument constructor, and anything above 16384 per side or 1 GiB, or `createUninitialized: true`, is refused. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 

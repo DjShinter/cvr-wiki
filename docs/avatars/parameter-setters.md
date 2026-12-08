@@ -16,6 +16,7 @@ Avatar parameters can be written from many places, and whether a write syncs dep
 | Profiles | `ABI_RC.Core.Util.AnimatorManager.AvatarAnimatorManager` | `ApplyAdvancedSettingsFileProfile` calls `SetParameter` per saved value. | yes |
 | `CVRParameterStream` | `ABI.CCK.Components.CVRParameterStreamEntry` | The `AvatarAnimator` target calls `ChangeAnimatorParam`, only on the local player's own avatar. Other targets write a Unity `Animator`, a `CVRVariableBuffer` or a spawnable value. See [Parameter Streams](/avatars/parameter-streams/). | `AvatarAnimator` target only |
 | `CVRAnimatorDriver` | `ABI.CCK.Components.CVRAnimatorDriver` | On the local avatar's animator it calls `AvatarAnimatorManager.SetParameter`; on any other animator it calls `Animator.SetFloat`/`SetInteger`/`SetBool` directly. | on the local avatar |
+| [Animator Driver state behaviour](/cck/state-behaviours/animator-driver) | `ABI.CCK.Components.AnimatorDriver` | On your own avatar's main animator its enter and exit tasks call `PlayerSetup.ChangeAnimatorParam`, the same path as the menu; on remote copies, props and world animators it writes the animator directly. | Yes on your own avatar's main animator, otherwise local to each client |
 | Contacts (`ContactAnimator`) | `NAK.Contacts.ContactAnimator` | Writes the contact value with `Animator.SetFloat`, `SetInteger` or `SetBool`. | no |
 | Sensors (`Sensor`) | `Koneko.Sensors.Sensor` | Writes `Distance`, `BoxDistance`, signed distance and rotation components and per-target values with `Animator.Set*`. | no |
 | Lua | `ABI_RC.API.Avatar` | `Avatar.SetParameter`: `ChangeAnimatorParam` on the local avatar, `AvatarAnimatorManager.SetParameter` on remote copies (local only). See [AvatarAPI](/lua/api/avatar-api#animator-parameters). | on the local avatar |
@@ -60,9 +61,9 @@ A parameter is read-only when an animation curve controls it or when it is one o
 
 `AvatarAnimatorManager` overrides the float, int and bool writers. After writing the animator, it raises `OnParameterChangedFloat`/`Int`/`Bool` (which OSC uses to send outgoing values) and, on the wearer's client, updates the parameter's slot in the AAS payload and marks it changed. Parameters without a sync slot skip the payload step: local `#` names, triggers, parameters over budget, and every parameter on an avatar without Advanced Avatar Settings. Triggers never touch the payload. The layout itself is covered in [AAS Bookkeeping](/avatars/aas-bookkeeping/).
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the game remembers the last float, int and bool value it wrote to each parameter and skips writing the same value again, without looking at what the Animator currently holds, until the game itself resets the Animator (for example after a clip override). If contacts, sensors or a Lua `Animator` setter change the Animator in between, writing the earlier value again through `SetParameter`, `ChangeAnimatorParam` or an animator driver does nothing. Triggers are exempt and fire on every write.
-:::
+## Repeated values are skipped
+
+The game remembers the last float, int and bool value it wrote to each parameter and skips writing the same value again, without looking at what the Animator currently holds, until the game itself resets the Animator (for example after a clip override). A skipped write also raises no change event and doesn't touch the AAS payload. If contacts, sensors or a Lua `Animator` setter change the Animator in between, writing the earlier value again through `SetParameter`, `ChangeAnimatorParam` or an animator driver does nothing. Triggers are exempt and fire on every write. Before 2026.4.0, every write reached the Animator.
 
 ## OSC dispatch
 

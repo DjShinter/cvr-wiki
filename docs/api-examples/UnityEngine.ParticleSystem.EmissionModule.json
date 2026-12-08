@@ -61,11 +61,11 @@
     },
     "rateOverDistance": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TireTracks : WasmBehaviour\n{\n    public ParticleSystem dust;\n    public Rigidbody car;\n\n    void Update()\n    {\n        ParticleSystem.EmissionModule emission = dust.emission;\n        bool fast = car.GetPointVelocity(car.worldCenterOfMass).magnitude > 2f;\n        emission.rateOverDistance = new ParticleSystem.MinMaxCurve(fast ? 8f : 0f);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TireTracks : WasmBehaviour\n{\n    public ParticleSystem dust;\n    public Rigidbody car;\n\n    void Update()\n    {\n        ParticleSystem.EmissionModule emission = dust.emission;\n        bool fast = car.velocity.magnitude > 2f;\n        emission.rateOverDistance = new ParticleSystem.MinMaxCurve(fast ? 8f : 0f);\n    }\n}\n",
       "explanation": "Particles emitted per metre the emitter travels. Dust trails the car only while it moves, and world space simulation keeps the trail behind it.",
       "combine": [
         "UnityEngine.ParticleSystem.EmissionModule.rateOverDistanceMultiplier",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "rateOverDistanceMultiplier": {

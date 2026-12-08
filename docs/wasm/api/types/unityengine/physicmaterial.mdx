@@ -1,12 +1,12 @@
 ---
 title: "PhysicMaterial"
-description: "UnityEngine.PhysicMaterial for ChilloutVR WASM scripts: 6 bound members, usable in worlds only."
+description: "UnityEngine.PhysicMaterial for ChilloutVR WASM scripts: 6 bound members, usable in worlds and props."
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Friction and bounciness of a 3D collider. In the current game build scripts cannot change physics materials: no `PhysicMaterial` member is bound, so those calls do nothing and return default values, and `new PhysicMaterial()` does not work either. Set the material on the collider in the editor. If a surface has to behave differently at runtime, prepare colliders with different materials and toggle them, or push bodies with forces from collision events. Scripts in worlds only can use 6 bound members.
+Friction and bounciness of a 3D collider. Props and worlds can create one with `new PhysicMaterial()`, change its friction, bounce and combine modes, and assign it through `Collider.material` or `Collider.sharedMaterial`. Setters only work on materials of your own content, such as ones your script created or the materials on your own colliders. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial); the game runs Unity 6000.3.26f1.
 
@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Icy floor toggle
 
-Scripts cannot edit or create physics materials in the current game build. The ice material is made in the editor instead and assigned to a second floor collider. `Freeze` switches that collider on and the normal one off, and objects on the prop slide as if on ice. This one is a prop script.
+`Start` takes the floor's own copy of its material through `Collider.material`, so other colliders that share the asset are left alone. `Freeze` drops both friction values and switches to Minimum combine, and objects on the prop slide as if on ice whatever their own material. `Thaw` puts the original values back. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -22,23 +22,33 @@ using WasmScripting;
 
 public partial class IceFloor : WasmBehaviour
 {
-    // Two floor colliders set up in the editor, one with a normal material
-    // and one with a nearly frictionless material using Minimum combine.
-    public Collider normalFloor;
-    public Collider iceFloor;
+    public Collider floor;
+    private PhysicMaterial surface;
+    private float normalStatic;
+    private float normalDynamic;
+
+    void Start()
+    {
+        // material gives this collider its own copy, safe to change.
+        surface = floor.material;
+        normalStatic = surface.staticFriction;
+        normalDynamic = surface.dynamicFriction;
+    }
 
     [ExternallyVisible]
     public void Freeze()
     {
-        iceFloor.enabled = true;
-        normalFloor.enabled = false;
+        surface.staticFriction = 0.02f;
+        surface.dynamicFriction = 0.02f;
+        surface.frictionCombine = PhysicMaterialCombine.Minimum;
     }
 
     [ExternallyVisible]
     public void Thaw()
     {
-        normalFloor.enabled = true;
-        iceFloor.enabled = false;
+        surface.staticFriction = normalStatic;
+        surface.dynamicFriction = normalDynamic;
+        surface.frictionCombine = PhysicMaterialCombine.Average;
     }
 }
 ```
@@ -57,84 +67,118 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial) | constructor (2 overloads) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`bounceCombine`](#bouncecombine) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`bounciness`](#bounciness) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`dynamicFriction`](#dynamicfriction) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`frictionCombine`](#frictioncombine) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`staticFriction`](#staticfriction) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`constructor`](#constructor) | constructor (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
+| [`bounceCombine`](#bouncecombine) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`bounciness`](#bounciness) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`dynamicFriction`](#dynamicfriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`frictionCombine`](#frictioncombine) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`staticFriction`](#staticfriction) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 
 ## Member examples
 
-### bounceCombine
+### Constructor
 
-Not bound in the current game build: `bounceCombine` does nothing and returns a default value. Set the combine mode on the collider's material in the editor. For a trampoline that bounces anything whatever its own material, this script sets the upward speed of each of your own bodies landing on it, based on the impact speed. Written as a prop script.
+`new PhysicMaterial(name)` creates a material that belongs to your content, so your script can change it freely, and the game destroys it when the script goes away. Every ball shares it through `sharedMaterial`, so the one change in `MakeSlippery` reaches them all. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
 
-public partial class SuperBounce : WasmBehaviour
+public partial class BallMaterials : WasmBehaviour
 {
-    public float bounce = 1f;
+    public Collider[] balls;
+    private PhysicMaterial rubber;
 
-    void OnCollisionEnter(Collision collision)
+    void Start()
     {
-        Rigidbody body = collision.rigidbody;
-        if (body == null) return;
-        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
-        Vector3 up = transform.up;
-        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));
-        if (into < 0.01f) return;
-        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);
+        rubber = new PhysicMaterial("Rubber");
+        rubber.bounciness = 0.8f;
+        rubber.staticFriction = 0.9f;
+        rubber.dynamicFriction = 0.9f;
+        foreach (Collider ball in balls)
+            ball.sharedMaterial = rubber;
+    }
+
+    [ExternallyVisible]
+    public void MakeSlippery()
+    {
+        rubber.staticFriction = 0.05f;
+        rubber.dynamicFriction = 0.05f;
     }
 }
 ```
 
-Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/bouncecombine).
+Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`PhysicMaterial.bounciness`](/wasm/api/types/unityengine/physicmaterial#bounciness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial).
 
-### bounciness
+### bounceCombine
 
-Not bound in the current game build: `bounciness` does nothing and returns a default value. Set bounciness on the collider's material in the editor. If you want bounce you can tune from a slider at runtime, this surface instead gives each of your own bodies that hits it an upward speed equal to a share of its impact speed. Written as a prop script.
+`bounceCombine` decides how this material's bounciness mixes with the other collider's: Average, Minimum, Multiply or Maximum. With Maximum the trampoline throws back even objects with dead materials, and switching to Average lets their own material count again. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
 
-public partial class BallBounce : WasmBehaviour
+public partial class Trampoline : WasmBehaviour
 {
-    public float bounce = 0.5f;
+    public Collider bed;
+    private PhysicMaterial surface;
 
-    void OnCollisionEnter(Collision collision)
+    void Start()
     {
-        Rigidbody body = collision.rigidbody;
-        if (body == null) return;
-        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
-        Vector3 up = transform.up;
-        float into = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, up));
-        if (into < 0.01f) return;
-        body.AddForce(up * (into * bounce - Vector3.Dot(v, up)), ForceMode.VelocityChange);
+        surface = bed.material;
+        surface.bounciness = 0.95f;
+    }
+
+    [ExternallyVisible]
+    public void SetSuperBounce(bool on)
+    {
+        surface.bounceCombine = on ? PhysicMaterialCombine.Maximum : PhysicMaterialCombine.Average;
+    }
+}
+```
+
+Combine with [`PhysicMaterial.bounciness`](/wasm/api/types/unityengine/physicmaterial#bounciness), [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/bouncecombine).
+
+### bounciness
+
+`bounciness` runs from 0, no bounce at all, to 1, a bounce that keeps all its energy. A slider on the prop calls `SetBounce`, which changes the pad's own copy of its material from `Collider.material`. Written as a prop script.
+
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
+
+```csharp
+using UnityEngine;
+using WasmScripting;
+
+public partial class BounceDial : WasmBehaviour
+{
+    public Collider pad;
+    private PhysicMaterial surface;
+
+    void Start()
+    {
+        surface = pad.material;
     }
 
     [ExternallyVisible]
     public void SetBounce(float amount)
     {
-        bounce = Mathf.Clamp01(amount);
+        surface.bounciness = Mathf.Clamp01(amount);
+        Debug.Log($"Pad bounciness {surface.bounciness:0.00}");
     }
 }
 ```
 
-Combine with [`Collision.relativeVelocity`](/wasm/api/types/unityengine/collision#relativevelocity), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/bounciness).
+Combine with [`PhysicMaterial.bounceCombine`](/wasm/api/types/unityengine/physicmaterial#bouncecombine), [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/bounciness).
 
 ### dynamicFriction
 
-Not bound in the current game build: `dynamicFriction` does nothing and returns a default value. Set sliding friction on the material in the editor. For a floor that switches between dry and wet, give two colliders different materials and toggle which one is enabled. Written as a prop script.
+`dynamicFriction` is the friction on an object that is already sliding, usually between 0 and 1. The floor remembers its dry value and lowers it while a toggle says it is wet, so boxes pushed across it glide further. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -142,26 +186,32 @@ using WasmScripting;
 
 public partial class WetFloor : WasmBehaviour
 {
-    // Both colliders are set up in the editor with different materials.
-    public Collider dryFloor;
-    public Collider wetFloor;
+    public Collider floor;
+    public float wetFriction = 0.1f;
+    private PhysicMaterial surface;
+    private float dryFriction;
+
+    void Start()
+    {
+        surface = floor.material;
+        dryFriction = surface.dynamicFriction;
+    }
 
     [ExternallyVisible]
     public void SetWet(bool wet)
     {
-        wetFloor.enabled = wet;
-        dryFloor.enabled = !wet;
+        surface.dynamicFriction = wet ? wetFriction : dryFriction;
     }
 }
 ```
 
-Combine with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/dynamicfriction).
+Combine with [`PhysicMaterial.staticFriction`](/wasm/api/types/unityengine/physicmaterial#staticfriction), [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/dynamicfriction).
 
 ### frictionCombine
 
-Not bound in the current game build: `frictionCombine` does nothing and returns a default value. Set the combine mode on the material in the editor. For a grip pad that holds anything placed on it, this script brakes the sideways movement of each of your own bodies touching the pad. Written as a prop script.
+`frictionCombine` decides how this material's friction mixes with the other collider's. With grip on the pad uses Maximum, so the higher value wins and even slippery objects placed on it stay put. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -169,52 +219,63 @@ using WasmScripting;
 
 public partial class GripPad : WasmBehaviour
 {
-    public float grip = 20f;
+    public Collider pad;
+    private PhysicMaterial surface;
 
-    void OnCollisionStay(Collision collision)
+    void Start()
     {
-        Rigidbody body = collision.rigidbody;
-        if (body == null) return;
-        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
-        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);
-        body.AddForce(-sliding * grip, ForceMode.Acceleration);
+        surface = pad.material;
+        surface.staticFriction = 1f;
+        surface.dynamicFriction = 1f;
+    }
+
+    [ExternallyVisible]
+    public void SetGrip(bool on)
+    {
+        surface.frictionCombine = on ? PhysicMaterialCombine.Maximum : PhysicMaterialCombine.Average;
     }
 }
 ```
 
-Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/frictioncombine).
+Combine with [`PhysicMaterial.staticFriction`](/wasm/api/types/unityengine/physicmaterial#staticfriction), [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/frictioncombine).
 
 ### staticFriction
 
-Not bound in the current game build: `staticFriction` does nothing and returns a default value. Set it on the material in the editor. To keep items from creeping off a tilted shelf with a script, this example cancels the slow sideways movement of each of your own bodies resting on it. Written as a prop script.
+`staticFriction` is how hard a resting object has to be pushed before it starts to slide. The tilted tray holds cups with high static friction and Maximum combine, and the release button drops all friction so everything slides off. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
 
-public partial class StickyShelf : WasmBehaviour
+public partial class TippingTray : WasmBehaviour
 {
-    public float holdBelow = 0.2f;
+    public Collider tray;
+    private PhysicMaterial surface;
 
-    void OnCollisionStay(Collision collision)
+    void Start()
     {
-        Rigidbody body = collision.rigidbody;
-        if (body == null) return;
-        Vector3 v = body.GetPointVelocity(body.worldCenterOfMass);
-        Vector3 sliding = Vector3.ProjectOnPlane(v, transform.up);
-        if (sliding.magnitude < holdBelow)
-            body.AddForce(-sliding, ForceMode.VelocityChange);
+        surface = tray.material;
+        surface.staticFriction = 1f;
+        surface.frictionCombine = PhysicMaterialCombine.Maximum;
+    }
+
+    [ExternallyVisible]
+    public void Release()
+    {
+        surface.staticFriction = 0f;
+        surface.dynamicFriction = 0f;
+        surface.frictionCombine = PhysicMaterialCombine.Minimum;
     }
 }
 ```
 
-Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigidbody), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/staticfriction).
+Combine with [`PhysicMaterial.dynamicFriction`](/wasm/api/types/unityengine/physicmaterial#dynamicfriction), [`PhysicMaterial.frictionCombine`](/wasm/api/types/unityengine/physicmaterial#frictioncombine). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/physicmaterial/staticfriction).
 
 ## Combine with
 
-You will often use this type together with [`Collider.enabled`](/wasm/api/types/unityengine/collider#enabled) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
+You will often use this type together with [`Collider.material`](/wasm/api/types/unityengine/collider#material), [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial) and [`Rigidbody`](/wasm/api/types/unityengine/rigidbody).
 
 ## Related
 

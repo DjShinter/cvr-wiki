@@ -76,6 +76,8 @@ These don't need any other component.
 | Local Player Left Controller Type | Int | Left controller type, see [Controller types](#controller-types). |
 | Local Player Right Controller Type | Int | Right controller type. |
 | Local Player Full Body Enabled | Bool | Whether full body is enabled with enough trackers. |
+| Local Player Eye Tracking | Bool | Whether you are getting eye tracking data. |
+| Local Player Mouth Tracking | Bool | Whether you are getting mouth tracking data. |
 | ChatBox Is Typing | Bool | Whether you are typing in the ChatBox. |
 
 #### Controller types
@@ -119,6 +121,7 @@ These don't need any other component.
 | Input Movement X / Y | Float | Movement input, `-1` to `1`. |
 | Input Look X / Y | Float | Look input, `-1` to `1`. |
 | Input Jump | Bool | Jump input. |
+| Input Gesture Left / Right | Float | The hand's gesture, the same value as the `GestureLeft` and `GestureRight` animator parameters (see [Hand Gestures](/avatars/hand-gestures/)). |
 
 ### Input car
 
@@ -153,10 +156,12 @@ These only work on avatars and props.
 | Seed Owner | Int | A CRC32 of the wearer's or spawner's user id. |
 | Seed Instance | Int | A number derived from the prop's instance id. |
 | Is Owner | Bool | `1` if you spawned the prop, or if the avatar is your own. |
+| Owner Primary Color R / G / B | Float | A channel of the owner's primary player color, `0` to `1`. |
+| Owner Secondary Color R / G / B | Float | A channel of the owner's secondary player color. |
+| Owner Emission Color R / G / B | Float | A channel of the owner's emission color: their primary color if they chose to use it as emission, otherwise their secondary color. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), the game also streams the owner's player colors on avatars and props: Owner Primary Color, Owner Secondary Color and Owner Emission Color, each as separate R, G and B floats from `0` to `1`. The owner is the wearer or the spawner, and the emission color is the owner's primary color if they chose to use it as emission, otherwise their secondary color. [Parameter Streams](/avatars/parameter-streams/) lists their IDs.
-:::
+The owner is the wearer or the spawner. [Parameter Streams](/avatars/parameter-streams/) lists the IDs of every type.
+
 
 ### Transform
 
@@ -168,6 +173,8 @@ These read the transform the Parameter Stream is on.
 | Transform Global Rotation X / Y / Z | Float | World-space euler angles, `0` to `360`. |
 | Transform Local Position X / Y / Z | Float | Local position. |
 | Transform Local Rotation X / Y / Z | Float | Local euler angles, `0` to `360`. |
+| Transform Global Scale X / Y / Z | Float | World-space (lossy) scale. |
+| Transform Local Scale X / Y / Z | Float | Local scale. |
 
 ### Fluid volume
 
@@ -235,6 +242,8 @@ This reads a [CVR Leg](cvr-leg) on the same or a parent GameObject.
 |---|---|---|
 | Is on ground | Bool | Whether the leg touches the ground. |
 
+Before 2026.4.0, the game had no case for Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, the six Transform scale types or the nine Owner color types, so an entry using one streamed `0`. Content built with CCK 4.0.3-Preview.2-WASM that uses them works on 2026.4.0 and later.
+
 ## Value application
 
 In the table below, `value` is the streamed value, `current` is the target's current value and `static` is the entry's `staticValue`.
@@ -259,25 +268,6 @@ On `Animator` targets the game reads the parameter but throws the result away, s
 :::
 
 The game-side entry also knows a `DateTimeSecondsUtc` stream type, the `Clamp`, `Remap` and `ClampRemap` application types, and extra `staticValue2` to `staticValue4` fields. CCK 4.0.3-Preview.2-WASM still doesn't serialize or expose any of them, so they can't be used from the CCK yet.
-
-## Types the game does not read yet
-
-CCK 4.0.3-Preview.2-WASM adds the stream types below to the inspector. The tracked game build (public-scripting, build 27001621) has no case for any of them, so an entry using one streams `0` and then applies it like any other value. Don't rely on them until a game build supports them. The descriptions are the CCK's help texts.
-
-| Stream type | Inspector group | Value (CCK help text) |
-|---|---|---|
-| Local Player Eye Tracking | General | `1` if you are getting eye tracking data, including from the desktop ray pointer or Tobii, else `0`. |
-| Local Player Mouth Tracking | General | `1` if you are getting mouth tracking data, else `0`. |
-| Input Gesture Left / Right | Input | The hand's gesture: `-1` Open Hand, `0` Neutral, `1` Fist, `2` Thumbs Up, `3` Gun, `4` Point, `5` Peace, `6` Rock n Roll. |
-| Transform Global Scale X / Y / Z | Transform | World-space scale of the transform. |
-| Transform Local Scale X / Y / Z | Transform | Local scale of the transform. |
-| Owner Primary Color R / G / B | User | A component of the spawner's player primary colour. |
-| Owner Secondary Color R / G / B | User | A component of the spawner's player secondary colour. |
-| Owner Emission Color R / G / B | User | A component of the spawner's player emission colour. |
-
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the game reads Local Player Eye Tracking, Local Player Mouth Tracking, Input Gesture Left and Right, and the six Transform scale types. Since build 27128313 (2026-12-03) it also reads the nine Owner colour types (see the note on owner colours earlier on this page).
-:::
 
 ## Related
 

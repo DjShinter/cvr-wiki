@@ -113,7 +113,7 @@ Combine with [`ParticleSystem.ColorBySpeedModule.color`](/wasm/api/types/unityen
 
 ### range
 
-The speed range, in metres per second, mapped onto the gradient. Match it to the ball's current speed, read with `GetPointVelocity` at its `worldCenterOfMass`, and the whole gradient stays in use as the ball speeds up. Written as a prop script.
+The speed range, in metres per second, mapped onto the gradient. Match it to the ball's current speed from `Rigidbody.velocity`, and the whole gradient stays in use as the ball speeds up. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -130,13 +130,13 @@ public partial class SpeedRangeFromRigidbody : WasmBehaviour
     {
         ParticleSystem.ColorBySpeedModule bySpeed = ps.colorBySpeed;
 
-        float top = Mathf.Max(1f, ball.GetPointVelocity(ball.worldCenterOfMass).magnitude);
+        float top = Mathf.Max(1f, ball.velocity.magnitude);
         bySpeed.range = new Vector2(0f, top);
     }
 }
 ```
 
-Combine with [`ParticleSystem.ColorBySpeedModule.color`](/wasm/api/types/unityengine/particlesystem-colorbyspeedmodule#color), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+Combine with [`ParticleSystem.ColorBySpeedModule.color`](/wasm/api/types/unityengine/particlesystem-colorbyspeedmodule#color), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
 
 ## Combine with
 

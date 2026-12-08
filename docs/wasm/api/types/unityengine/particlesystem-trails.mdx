@@ -4,7 +4,7 @@ description: "UnityEngine.ParticleSystem.Trails for ChilloutVR WASM scripts: 1 b
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A snapshot of all particle trail data, read with `GetTrails`. Only `capacity` is exposed, and `SetTrails` for writing the data back is not bound in the current game build, which leaves scripts able to inspect the data and nothing more. Scripts in worlds and props can use 1 bound member. Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
+A snapshot of all particle trail data, read with `GetTrails` and written back with `SetTrails`. Only `capacity` is exposed, so scripts treat it as a sealed copy: save it, check its size, and restore it later on a particle system of their own content. Scripts in worlds and props can use 1 bound member. Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
 <ApiAvailability world="works" prop="works" avatar="fails" />
 
@@ -12,9 +12,9 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ## Example
 
-### Inspect trail data
+### Save and restore trail data
 
-`Inspect` copies the current trail data with `GetTrails` and logs its capacity. `SetTrails` is not bound in the current game build and does nothing, so if you want to hold trails in place, pause the system instead the way `ToggleFreeze` does. Trails only exist while the trail module is enabled. This one is a prop script.
+`Save` copies the live particles and their trail data and logs the trail capacity, and `Restore` writes both back so the brush stroke returns to how it looked. Restore the particles before the trails, because the trail data belongs to those particles. Trails only exist while the trail module is enabled. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -23,19 +23,25 @@ using WasmScripting;
 public partial class TrailSnapshot : WasmBehaviour
 {
     public ParticleSystem brush;
+    private ParticleSystem.Particle[] particles;
+    private ParticleSystem.Trails saved;
+    private int count;
 
     [ExternallyVisible]
-    public void Inspect()
+    public void Save()
     {
-        ParticleSystem.Trails saved = brush.GetTrails();
-        Debug.Log($"Trail data has capacity {saved.capacity}");
+        particles = new ParticleSystem.Particle[brush.particleCount];
+        count = brush.GetParticles(particles);
+        saved = brush.GetTrails();
+        Debug.Log($"Saved {count} particles, trail capacity {saved.capacity}");
     }
 
     [ExternallyVisible]
-    public void ToggleFreeze()
+    public void Restore()
     {
-        if (brush.isPaused) brush.Play();
-        else brush.Pause();
+        if (particles == null) return;
+        brush.SetParticles(particles, count);
+        brush.SetTrails(saved);
     }
 }
 ```
@@ -85,7 +91,7 @@ Combine with [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesy
 
 ## Combine with
 
-You will often use this type together with [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particlesystem-trailmodule) and [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesystem#gettrails).
+You will often use this type together with [`ParticleSystem.TrailModule`](/wasm/api/types/unityengine/particlesystem-trailmodule), [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesystem#gettrails) and [`ParticleSystem.SetTrails`](/wasm/api/types/unityengine/particlesystem#settrails).
 
 ## Related
 

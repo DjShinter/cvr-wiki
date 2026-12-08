@@ -4,9 +4,9 @@ description: "UnityEngine.ColliderHit for ChilloutVR WASM scripts: 2 bound membe
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A collider hit returned by Unity's batched overlap query commands. None of those commands are bound in the WASM surface, so scripts rarely hold one. The type is here for code that passes them around, and only its `collider` can be read. Scripts in worlds and props can use 2 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
+A collider hit returned by Unity's batched overlap query commands. None of those commands are bound in the WASM surface, so scripts rarely hold one. The type is here for code that passes them around, and its `collider` and `instanceID` can be read. Scripts in worlds and props can use 2 bound members. Avatar scripts are a different story in the current game build: 2 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/colliderhit); the game runs Unity 6000.3.26f1.
 
@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Summarise a list of collider hits
 
-Lists the collider name and a hash of each hit's collider, because `instanceID` is not bound in the current game build. For overlap queries in a ChilloutVR script, use `Physics.OverlapSphere` and its relatives, which return colliders directly. This one is a prop script.
+Lists the name and instance ID of each hit's collider, which tells apart two colliders with the same name. For overlap queries in a ChilloutVR script, use `Physics.OverlapSphere` and its relatives, which return colliders directly. This one is a prop script.
 
 ```csharp
 using UnityEngine;
@@ -30,7 +30,7 @@ public partial class HitSummary : WasmBehaviour
         foreach (ColliderHit hit in hits)
         {
             if (hit.collider == null) continue;
-            text += hit.collider.name + " (#" + hit.collider.GetHashCode() + ")\n";
+            text += hit.collider.name + " (#" + hit.instanceID + ")\n";
         }
         return text;
     }
@@ -52,7 +52,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
 | [`collider`](#collider) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`instanceID`](#instanceid) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`instanceID`](#instanceid) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 
 ## Member examples
 
@@ -84,23 +84,25 @@ Combine with [`Physics.OverlapSphere`](/wasm/api/types/unityengine/physics#overl
 
 ### instanceID
 
-`instanceID` is not bound in the current game build, so the call does nothing and returns a default value, and `Object.GetInstanceID` is not bound either. Compare the hit's `collider` with the target collider directly. No bound API in the current game build returns ColliderHit values. Written as a prop script.
+`instanceID` is the instance ID of the collider that was found, or 0 for an unused slot, and it can be read for any collider. It makes a cheap key for counting distinct colliders, although no bound API in the current game build returns ColliderHit values. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
+using System.Collections.Generic;
 
 public partial class HitIds : WasmBehaviour
 {
     // ColliderHit comes from Unity's batched overlap commands, which are not
     // bound, so this helper only shows what a hit holds.
-    public static bool Contains(ColliderHit[] hits, Collider target)
+    public static int CountDistinct(ColliderHit[] hits)
     {
+        HashSet<int> seen = new HashSet<int>();
         foreach (ColliderHit hit in hits)
-            if (hit.collider == target) return true;
-        return false;
+            if (hit.instanceID != 0) seen.Add(hit.instanceID);
+        return seen.Count;
     }
 }
 ```

@@ -17,17 +17,17 @@
   "members": {
     "BakeMesh": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrebakeCollider : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshCollider target;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh == null) return;\n\n        // Assign once while the content loads, so the cooking hitch\n        // happens at load and not in the middle of play.\n        target.convex = true;\n        target.sharedMesh = mesh;\n    }\n}\n",
-      "explanation": "`BakeMesh` is not bound in the current game build: calling it does nothing and returns a default value. A MeshCollider cooks its mesh as soon as you assign one, so do that once in `Start` while the content loads, the way this example does, or assign the mesh on the collider in the editor.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrebakeCollider : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshCollider target;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh == null) return;\n\n        // Cook the convex collision data now, while the content loads.\n        Physics.BakeMesh(mesh.GetInstanceID(), true);\n    }\n\n    [ExternallyVisible]\n    public void UseShape()\n    {\n        // Same mesh and convex setting as the bake, so nothing is cooked here.\n        target.convex = true;\n        target.sharedMesh = source.sharedMesh;\n    }\n}\n",
+      "explanation": "`BakeMesh` cooks the collision data for a mesh ahead of time, keyed by the mesh's `GetInstanceID`, which only works on meshes of your own content. Bake in `Start` while the content loads, and assigning the mesh later to a MeshCollider with the same convex setting and cooking options reuses that data instead of hitching during play.",
       "combine": [
         "UnityEngine.MeshCollider.sharedMesh",
-        "UnityEngine.MeshCollider.convex"
+        "UnityEngine.Object.GetInstanceID"
       ]
     },
     "autoSyncTransforms": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveThenQuery : WasmBehaviour\n{\n    public Transform probe;\n    public float radius = 0.1f;\n\n    void Update()\n    {\n        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;\n        probe.position = next;\n\n        // Query at the new point itself, so the result does not depend on\n        // whether the probe's own collider has been synced yet.\n        bool touching = Physics.CheckSphere(next, radius);\n        if (touching) Debug.Log(\"Probe is touching something\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so reading or setting `autoSyncTransforms` does nothing and returns a default value. Assume a query made right after moving a Transform can still see colliders where they were at the last physics step. Either query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveThenQuery : WasmBehaviour\n{\n    public Transform probe;\n    public float radius = 0.1f;\n\n    void Start()\n    {\n        // Scripts can only read this setting.\n        if (!Physics.autoSyncTransforms)\n            Debug.Log(\"Colliders follow Transform changes at the next physics step\");\n    }\n\n    void Update()\n    {\n        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;\n        probe.position = next;\n\n        // Query at the new point itself, so the result does not depend on\n        // whether the probe's own collider has been synced yet.\n        bool touching = Physics.CheckSphere(next, radius);\n        if (touching) Debug.Log(\"Probe is touching something\");\n    }\n}\n",
+      "explanation": "`autoSyncTransforms` tells you whether Transform changes reach the physics scene before every query, and scripts can only read it. When it is false, a query right after moving a Transform can still see colliders where they were at the last physics step, so query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`.",
       "combine": [
         "UnityEngine.Physics.CheckSphere",
         "UnityEngine.Transform.position"
@@ -110,10 +110,10 @@
     },
     "CheckSphere": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallGroundCheck : WasmBehaviour\n{\n    public Rigidbody ball;\n    public float radius = 0.12f;\n    public float jumpSpeed = 3f;\n    public LayerMask ground = 1;\n\n    [ExternallyVisible]\n    public void Hop()\n    {\n        Vector3 below = ball.position + Vector3.down * radius;\n        if (!Physics.CheckSphere(below, radius * 0.5f, ground)) return;\n\n        Vector3 v = ball.GetPointVelocity(ball.worldCenterOfMass);\n        ball.AddForce(Vector3.up * (jumpSpeed - v.y), ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "The usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or it does not. The ball only hops while it rests on something, and the hop sets its upward speed with `AddForce` in `VelocityChange` mode.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallGroundCheck : WasmBehaviour\n{\n    public Rigidbody ball;\n    public float radius = 0.12f;\n    public float jumpSpeed = 3f;\n    public LayerMask ground = 1;\n\n    [ExternallyVisible]\n    public void Hop()\n    {\n        Vector3 below = ball.position + Vector3.down * radius;\n        if (!Physics.CheckSphere(below, radius * 0.5f, ground)) return;\n\n        Vector3 v = ball.velocity;\n        v.y = jumpSpeed;\n        ball.velocity = v;\n    }\n}\n",
+      "explanation": "The usual grounded test: a small sphere at the bottom of an object either overlaps the ground layers or it does not. The ball only hops while it rests on something, and the hop sets its upward speed directly through `velocity`.",
       "combine": [
-        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.Rigidbody.velocity",
         "UnityEngine.LayerMask"
       ]
     },
@@ -339,10 +339,10 @@
     },
     "improvedPatchFriction": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingPuck : WasmBehaviour\n{\n    public Rigidbody puck;\n\n    void Start()\n    {\n        // Patch friction changes how sliding on wide flat contacts slows down.\n        if (Physics.improvedPatchFriction)\n            Debug.Log(\"Improved patch friction is on; tune puck drag lower in the editor\");\n        puck.WakeUp();\n    }\n}\n",
-      "explanation": "Reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, and it helps when tuning sliding props like air hockey pucks. Drag is set on the Rigidbody in the editor, since scripts cannot change it in the current game build.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SlidingPuck : WasmBehaviour\n{\n    public Rigidbody puck;\n    public float drag = 0.1f;\n\n    void Start()\n    {\n        // Patch friction slows wide flat contacts more evenly, so the puck needs less drag of its own.\n        puck.drag = Physics.improvedPatchFriction ? drag * 0.5f : drag;\n        puck.WakeUp();\n    }\n}\n",
+      "explanation": "Reports whether the engine uses the more accurate friction model for large flat contacts. Scripts can only read it, and it helps when tuning sliding props like air hockey pucks, here by halving the puck's `drag` when it is on.",
       "combine": [
-        "UnityEngine.Collider.sharedMaterial",
+        "UnityEngine.Rigidbody.drag",
         "UnityEngine.Rigidbody.WakeUp"
       ]
     },
@@ -420,11 +420,11 @@
     },
     "sleepThreshold": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceSettled : WasmBehaviour\n{\n    public Rigidbody die;\n    private bool reported;\n\n    void FixedUpdate()\n    {\n        // Energy per unit mass below the sleep threshold means the die is about to sleep.\n        float energy = 0.5f * die.GetPointVelocity(die.worldCenterOfMass).sqrMagnitude;\n        if (!reported && (die.IsSleeping() || energy < Physics.sleepThreshold))\n        {\n            reported = true;\n            Debug.Log(\"Rolled, top face up: \" + die.transform.up);\n        }\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class DiceSettled : WasmBehaviour\n{\n    public Rigidbody die;\n    private bool reported;\n\n    void FixedUpdate()\n    {\n        // Energy per unit mass below the sleep threshold means the die is about to sleep.\n        float energy = 0.5f * die.velocity.sqrMagnitude;\n        if (!reported && (die.IsSleeping() || energy < Physics.sleepThreshold))\n        {\n            reported = true;\n            Debug.Log(\"Rolled, top face up: \" + die.transform.up);\n        }\n    }\n}\n",
       "explanation": "The energy level below which a rigidbody goes to sleep. Combined with IsSleeping, a dice prop reports the result as soon as the die has settled.",
       "combine": [
         "UnityEngine.Rigidbody.IsSleeping",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     }
   }

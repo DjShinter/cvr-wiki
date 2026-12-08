@@ -53,8 +53,8 @@ A call has no effect and nothing is logged. The usual causes:
 | Cause | Check |
 | --- | --- |
 | The function is world-only and you are in a prop or avatar. The prop linker lacks it, so the import was filled with an empty stub. | [Bindings Surface](api/bindings-surface.mdx) and [Architecture](architecture.md#what-only-the-world-linker-has). |
-| The function is not bound at all in this client. | Look for the type's binder in the game (for example `WasmScripting.Bindings.UnityEngine.TransformLinks`) or the CVR binder classes (`PlayerBindings` and friends). |
-| Only some overloads are bound for props and avatars, and you called another one (no member has such a split in the current game build, so this only matters if a future build adds one). | The member's badge on its [Type Reference](api/types/) page names the overload that works. |
+| The function is not bound at all in this client. | Look for the type's binder in the game (for example `WasmScripting.Bindings.UnityEngine.TransformLinks`), the compatibility binder `WasmScripting.Bindings.Legacy2022.Legacy2022Links`, or the CVR binder classes (`PlayerBindings` and friends). |
+| Only some overloads are bound for props and avatars, and you called another one. In the current game build that applies to `new Texture2D(...)` and `Graphics.DrawMeshInstanced`, where props only get the overload that the Unity 2022 compatibility imports add. | The member's badge on its [Type Reference](api/types/) page names the overload that works. |
 | The CCK module declares the API but the game binds nothing for it (`CVR.CVRClone`). | [Not Exposed](api/not-exposed.md#in-the-module-but-not-callable). |
 | A stubbed call returned an object. The stub returns handle `0`, which is not null, so your null check passes and the next call on it fails or acts on an unrelated object. | Check the content type before the call, not the result after it. |
 | An event method name does not match `UnityEvents` or `GameEvents` exactly. | Use `OnWorldPermissionsChanged`, not `OnPermissionsResult`. |

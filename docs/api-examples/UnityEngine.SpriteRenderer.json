@@ -41,11 +41,11 @@
     },
     "flipX": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceDirection : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public Rigidbody2D body;\n\n    void Update()\n    {\n        float vx = body.GetPointVelocity(body.worldCenterOfMass).x;\n        if (Mathf.Abs(vx) > 0.05f)\n            sprite.flipX = vx < 0f;\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class FaceDirection : WasmBehaviour\n{\n    public SpriteRenderer sprite;\n    public Rigidbody2D body;\n\n    void Update()\n    {\n        float vx = body.velocity.x;\n        if (Mathf.Abs(vx) > 0.05f)\n            sprite.flipX = vx < 0f;\n    }\n}\n",
       "explanation": "Mirrors the sprite horizontally. With `flipX` a 2D character can face the way it moves without a second sprite.",
       "combine": [
         "UnityEngine.SpriteRenderer.flipY",
-        "UnityEngine.Rigidbody2D.GetPointVelocity"
+        "UnityEngine.Rigidbody2D.velocity"
       ]
     },
     "flipY": {

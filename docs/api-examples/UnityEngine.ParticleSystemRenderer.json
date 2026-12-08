@@ -269,10 +269,10 @@
     },
     "velocityScale": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedStreaks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody vehicle;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n    }\n\n    void Update()\n    {\n        psr.velocityScale = Mathf.Clamp(vehicle.GetPointVelocity(vehicle.worldCenterOfMass).magnitude * 0.02f, 0f, 0.5f);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedStreaks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody vehicle;\n    private ParticleSystemRenderer psr;\n\n    void Start()\n    {\n        psr = ps.GetComponent<ParticleSystemRenderer>();\n        psr.renderMode = ParticleSystemRenderMode.Stretch;\n    }\n\n    void Update()\n    {\n        psr.velocityScale = Mathf.Clamp(vehicle.velocity.magnitude * 0.02f, 0f, 0.5f);\n    }\n}\n",
       "explanation": "Stretches particles in proportion to their speed. The faster the vehicle prop moves, the more the dust stretches.",
       "combine": [
-        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.Rigidbody.velocity",
         "UnityEngine.ParticleSystemRenderer.lengthScale"
       ]
     }
