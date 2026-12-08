@@ -36,6 +36,8 @@ On every `Update` the component applies `replacementShaders[selectedShader]` wit
 
 All of this is implemented in the game. The CCK copy of the class only has the fields and an empty `TakeScreenshot()`.
 
+Like every camera that renders into a texture, the helper's camera is guarded against being left disabled when its GameObject is toggled; see [Content Filtering](/cck/content-filtering#cameras-that-render-to-a-texture).
+
 ## Related
 
 See [CVR Mirror](cvr-mirror), [CVR Skybox Manipulator](cvr-skybox-manipulator) and [CVR Pickup Object](cvr-pickup-object).

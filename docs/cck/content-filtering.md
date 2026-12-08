@@ -162,6 +162,10 @@ In practice, anything that writes to a shared material changes every copy in the
 | UnityEvents | Only call allowed targets inside your own content. |
 | Shared materials | Expect material changes to show on every copy unless the material is instanced (see above). |
 
+## Cameras that render to a texture
+
+The first time any camera renders into a `targetTexture`, the game adds `ABI_RC.Core.LegacyMitigation.CameraDeactivationGuard` (in `Assembly-CSharp.dll`) to the camera's GameObject. When that GameObject is deactivated, the guard disables the camera if it was enabled, and when the GameObject is activated again it enables the camera, even if a script or an animation disabled the camera in the meantime. If you turn such a camera off by disabling the component while its GameObject is inactive, expect it to come back on when the GameObject is activated.
+
 ## Related
 
 [Allowed Components](/cck/allowed-components) lists which components each kind of content may keep, [Content Limits](/cck/content-limits) the per content caps, and [Layers](/cck/layers) the layer rules. Component pages under [CCK Components](/cck/components/) note which filter category each component belongs to.
