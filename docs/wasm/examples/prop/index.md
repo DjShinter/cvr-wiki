@@ -16,7 +16,7 @@ To find the spawner, call `Prop.GetCurrentProp().GetSpawner()`, or check `WasmUt
 
 ## What prop scripts cannot do
 
-`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are only bound for worlds, so in a prop module the calls are empty stubs that do nothing. The world-only Unity types are out as well (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), and so is creating objects: `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and every texture constructor are stubs in a prop.
+`FileStorage`, `WorldPermissions`, `WorldSettings` and `World` are only bound for worlds, so in a prop module the calls are empty stubs that do nothing. The world-only Unity types are out as well (`Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams`, `AvatarBuilder`, `Input`), apart from one `Graphics.DrawMeshInstanced` overload (the twelve argument one ending in `LightProbeProxyVolume`) and `RenderParams.lightProbeProxyVolume`. Creating objects is out too: `Instantiate`, `AddComponent`, `new GameObject()`, `new Material(...)`, `new Mesh()` and the texture constructors are stubs in a prop. The exceptions are `new PhysicMaterial(...)` and the eight argument `Texture2D` constructor, which props can call.
 
 A viewer's client cannot call `Prop.Destroy()`, because the binding requires owner context `Self`; only the spawner's VM (and world scripts) may call it. A prop script also cannot change transforms outside the prop's root, and it cannot write input, since `CVRInput.Set*` only takes effect in world VMs.
 

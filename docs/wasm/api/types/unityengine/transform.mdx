@@ -389,12 +389,12 @@ public partial class RespawnAnchor : WasmBehaviour
     {
         item.SetPositionAndRotation(homePos, homeRot);
         Rigidbody body = item.GetComponent<Rigidbody>();
-        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);
+        if (body != null) body.velocity = Vector3.zero;
     }
 }
 ```
 
-Combine with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/getpositionandrotation).
+Combine with [`Transform.SetPositionAndRotation`](/wasm/api/types/unityengine/transform#setpositionandrotation), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/getpositionandrotation).
 
 ### GetSiblingIndex
 
@@ -531,7 +531,7 @@ public partial class Speedometer : WasmBehaviour
 
     void FixedUpdate()
     {
-        Vector3 local = transform.InverseTransformDirection(body.GetPointVelocity(body.worldCenterOfMass));
+        Vector3 local = transform.InverseTransformDirection(body.velocity);
         float forwardSpeed = local.z;
         float sideSlip = local.x;
         label.text = $"{forwardSpeed * 3.6f:0} km/h  slip {sideSlip:0.0}";
@@ -539,7 +539,7 @@ public partial class Speedometer : WasmBehaviour
 }
 ```
 
-Combine with [`Transform.TransformDirection`](/wasm/api/types/unityengine/transform#transformdirection), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/inversetransformdirection).
+Combine with [`Transform.TransformDirection`](/wasm/api/types/unityengine/transform#transformdirection), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity), [`TextMeshPro`](/wasm/api/types/tmpro/textmeshpro). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/inversetransformdirection).
 
 ### InverseTransformDirections
 
@@ -1050,7 +1050,7 @@ public partial class Skateboard : WasmBehaviour
     void FixedUpdate()
     {
         Vector3 side = transform.right;
-        float sideways = Vector3.Dot(body.GetPointVelocity(body.worldCenterOfMass), side);
+        float sideways = Vector3.Dot(body.velocity, side);
         body.AddForce(-side * sideways * grip, ForceMode.Acceleration);
     }
 }
@@ -1437,12 +1437,12 @@ public partial class BalloonSpawnPoint : WasmBehaviour
         balloon.rotation = transform.rotation;
 
         Rigidbody body = balloon.GetComponent<Rigidbody>();
-        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);
+        if (body != null) body.velocity = Vector3.zero;
     }
 }
 ```
 
-Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/transformpoint).
+Combine with [`Transform.InverseTransformPoint`](/wasm/api/types/unityengine/transform#inversetransformpoint), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/transform/transformpoint).
 
 ### TransformPoints
 

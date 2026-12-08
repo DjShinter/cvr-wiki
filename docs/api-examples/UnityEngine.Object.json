@@ -15,11 +15,11 @@
   "members": {
     "GetInstanceID": {
       "target": "prop",
-      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TouchedPieces : WasmBehaviour\n{\n    public GameObject[] pieces;\n    private readonly HashSet<int> touched = new HashSet<int>();\n    private readonly HashSet<int> known = new HashSet<int>();\n\n    void Start()\n    {\n        foreach (GameObject piece in pieces)\n            known.Add(piece.GetHashCode());\n    }\n\n    void OnTriggerEnter(Collider other)\n    {\n        int id = other.gameObject.GetHashCode();\n        if (!known.Contains(id)) return;\n        if (touched.Add(id))\n            Debug.Log($\"{touched.Count} of {known.Count} pieces placed\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build: the call does nothing and returns a default value. `GetHashCode` is the replacement; it gives the same value for the same object during the session and works as a key for sets. The prop registers its own pieces first and ignores anything else.",
+      "code": "using System.Collections.Generic;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class TargetBoard : WasmBehaviour\n{\n    public Collider[] targets;\n    public Transform muzzle;\n    private readonly Dictionary<int, int> scoreById = new Dictionary<int, int>();\n\n    void Start()\n    {\n        for (int i = 0; i < targets.Length; i++)\n            scoreById[targets[i].GetInstanceID()] = (i + 1) * 10;\n    }\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(muzzle.position, muzzle.forward, out RaycastHit hit, 30f)) return;\n        if (scoreById.TryGetValue(hit.colliderInstanceID, out int points))\n            Debug.Log($\"Hit {hit.collider.name} for {points} points\");\n    }\n}\n",
+      "explanation": "`GetInstanceID` returns a number that identifies one Unity object for the session. For a collider it matches `RaycastHit.colliderInstanceID` and `ColliderHit.instanceID`, so the prop stores the ID of each of its own targets with a score and looks up the ray's hit by ID. You can only call it on objects from your own content.",
       "combine": [
-        "UnityEngine.Object.GetHashCode",
-        "UnityEngine.Component.gameObject"
+        "UnityEngine.RaycastHit.colliderInstanceID",
+        "UnityEngine.Object.GetHashCode"
       ]
     },
     "Destroy": {
@@ -60,11 +60,11 @@
     },
     "Instantiate": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallLauncher : WasmBehaviour\n{\n    public GameObject ballPrefab;\n    public Transform muzzle;\n    public float speed = 8f;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        GameObject ball = Instantiate(ballPrefab, muzzle.position, muzzle.rotation);\n        Rigidbody body = ball.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(muzzle.forward * speed, ForceMode.VelocityChange);\n        Destroy(ball, 10f);\n    }\n}\n",
-      "explanation": "Clones a GameObject from your own world, here at the muzzle's position and rotation; the generic overload returns it already typed. World only: in props and avatars it does nothing. Pair every spawn with a Destroy before clones pile up, and keep in mind the clone exists only for the player who ran the code unless you sync it. Clones start at rest, and `AddForce` with `ForceMode.VelocityChange` gives this one its launch speed.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallLauncher : WasmBehaviour\n{\n    public GameObject ballPrefab;\n    public Transform muzzle;\n    public float speed = 8f;\n\n    [ExternallyVisible]\n    public void Launch()\n    {\n        GameObject ball = Instantiate(ballPrefab, muzzle.position, muzzle.rotation);\n        Rigidbody body = ball.GetComponent<Rigidbody>();\n        if (body != null) body.velocity = muzzle.forward * speed;\n        Destroy(ball, 10f);\n    }\n}\n",
+      "explanation": "Clones a GameObject from your own world, here at the muzzle's position and rotation; the generic overload returns it already typed. World only: in props and avatars it does nothing. Pair every spawn with a Destroy before clones pile up, and keep in mind the clone exists only for the player who ran the code unless you sync it. Clones start at rest, and setting `velocity` gives this one its launch speed.",
       "combine": [
         "UnityEngine.Object.Destroy",
-        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.Rigidbody.velocity",
         "CVR.Networking"
       ]
     },

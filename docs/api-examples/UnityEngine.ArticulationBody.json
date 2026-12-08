@@ -233,17 +233,17 @@
     },
     "SetJointVelocities": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotFreeze : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> still = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        still.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++) still.Add(0f);\n        robotRoot.SetJointVelocities(still);\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
-      "explanation": "Sets the speed of every joint in the articulation. Zero them and cancel the root's own motion, and a flailing robot stops on the spot. `ArticulationBody.velocity` is not bound in the current game build, so the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotFreeze : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    private readonly System.Collections.Generic.List<float> still = new System.Collections.Generic.List<float>();\n\n    [ExternallyVisible]\n    public void Freeze()\n    {\n        still.Clear();\n        for (int i = 0; i < robotRoot.dofCount; i++) still.Add(0f);\n        robotRoot.SetJointVelocities(still);\n        robotRoot.velocity = Vector3.zero;\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
+      "explanation": "Sets the speed of every joint in the articulation. Zero them, then set the root's own `velocity` and `angularVelocity` to zero, and a flailing robot stops on the spot.",
       "combine": [
         "UnityEngine.ArticulationBody.SetJointPositions",
-        "UnityEngine.ArticulationBody.GetPointVelocity"
+        "UnityEngine.ArticulationBody.velocity"
       ]
     },
     "Sleep": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParkedRobot : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    [ExternallyVisible]\n    public void Park()\n    {\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.Sleep();\n    }\n\n    [ExternallyVisible]\n    public void Activate() { robotRoot.WakeUp(); }\n}\n",
-      "explanation": "Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep and activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ParkedRobot : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n\n    [ExternallyVisible]\n    public void Park()\n    {\n        robotRoot.velocity = Vector3.zero;\n        robotRoot.Sleep();\n    }\n\n    [ExternallyVisible]\n    public void Activate() { robotRoot.WakeUp(); }\n}\n",
+      "explanation": "Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot zeroes the root's `velocity` and puts it to sleep, and activating it wakes it again.",
       "combine": [
         "UnityEngine.ArticulationBody.WakeUp",
         "UnityEngine.ArticulationBody.IsSleeping"
@@ -260,11 +260,11 @@
     },
     "TeleportRoot": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotRespawn : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public Transform spawnPoint;\n\n    [ExternallyVisible]\n    public void Respawn()\n    {\n        robotRoot.TeleportRoot(spawnPoint.position, spawnPoint.rotation);\n        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
-      "explanation": "Moves the whole articulation by its root body. Moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad, and the root's leftover motion is then cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotRespawn : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public Transform spawnPoint;\n\n    [ExternallyVisible]\n    public void Respawn()\n    {\n        robotRoot.TeleportRoot(spawnPoint.position, spawnPoint.rotation);\n        robotRoot.velocity = Vector3.zero;\n        robotRoot.angularVelocity = Vector3.zero;\n    }\n}\n",
+      "explanation": "Moves the whole articulation by its root body. Moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad and then zeroes the root's `velocity` and `angularVelocity` so it does not carry its old motion along.",
       "combine": [
         "UnityEngine.ArticulationBody.isRoot",
-        "UnityEngine.ArticulationBody.GetPointVelocity"
+        "UnityEngine.ArticulationBody.velocity"
       ]
     },
     "WakeUp": {
@@ -278,11 +278,12 @@
     },
     "velocity": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotSpeedometer : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public TMPro.TMP_Text label;\n    public float maxSpeed = 3f;\n\n    void Start()\n    {\n        robotRoot.maxLinearVelocity = maxSpeed;\n    }\n\n    void FixedUpdate()\n    {\n        Vector3 v = robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass);\n        label.text = $\"{v.magnitude:F2} m/s\";\n    }\n}\n",
-      "explanation": "`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. To read the linear speed, call `GetPointVelocity` at the body's `worldCenterOfMass`, and cap it with `maxLinearVelocity`. To change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RobotSpeedometer : WasmBehaviour\n{\n    public ArticulationBody robotRoot;\n    public TMPro.TMP_Text label;\n    public float maxSpeed = 3f;\n\n    void Start()\n    {\n        robotRoot.maxLinearVelocity = maxSpeed;\n    }\n\n    void FixedUpdate()\n    {\n        label.text = $\"{robotRoot.velocity.magnitude:F2} m/s\";\n    }\n\n    [ExternallyVisible]\n    public void Halt()\n    {\n        robotRoot.velocity = Vector3.zero;\n    }\n}\n",
+      "explanation": "The body's linear velocity in meters per second, in world space. The current game build forwards it to the ArticulationBody's `linearVelocity`, so you can read and set it directly. The script shows the robot's speed, caps it with `maxLinearVelocity`, and a halt button sets the velocity to zero.",
       "combine": [
-        "UnityEngine.ArticulationBody.GetPointVelocity",
-        "UnityEngine.ArticulationBody.maxLinearVelocity"
+        "UnityEngine.ArticulationBody.angularVelocity",
+        "UnityEngine.ArticulationBody.maxLinearVelocity",
+        "UnityEngine.ArticulationBody.GetPointVelocity"
       ]
     },
     "anchorPosition": {
@@ -568,7 +569,7 @@
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedGovernor : WasmBehaviour\n{\n    public ArticulationBody kart;\n\n    [ExternallyVisible]\n    public void SetLimit(float metersPerSecond)\n    {\n        kart.maxLinearVelocity = Mathf.Clamp(metersPerSecond, 1f, 20f);\n    }\n}\n",
       "explanation": "Caps the body's speed inside the solver, which is smoother than clamping velocity yourself. A slider sets the kart's top speed.",
       "combine": [
-        "UnityEngine.ArticulationBody.GetPointVelocity",
+        "UnityEngine.ArticulationBody.velocity",
         "UnityEngine.ArticulationBody.maxAngularVelocity"
       ]
     },

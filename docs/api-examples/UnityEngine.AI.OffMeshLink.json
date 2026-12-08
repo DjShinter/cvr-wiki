@@ -1,40 +1,40 @@
 {
   "type": "UnityEngine.AI.OffMeshLink",
-  "summary": "The built in component that links two transforms for agents, used for doors, ladders or jumps. None of its members are bound in the current game build, so set it up in the inspector, and open or close the route by enabling or disabling the link's GameObject.",
+  "summary": "The built in component that links two transforms for agents, used for doors, ladders or jumps. From a script you can open or close the route with `activated`, change its ends, direction, area and cost, and ask whether an agent is crossing it right now with `occupied`.",
   "example": {
     "title": "Door that NPCs only use while it is open",
     "target": "prop",
-    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DoorLink : WasmBehaviour\n{\n    public GameObject doorwayLink;\n    public NavMeshAgent[] walkers;\n    public Animator door;\n    private bool open;\n\n    void Start()\n    {\n        doorwayLink.SetActive(false);\n    }\n\n    [ExternallyVisible]\n    public void ToggleDoor()\n    {\n        foreach (NavMeshAgent walker in walkers)\n            if (walker.isOnOffMeshLink) return;\n        open = !open;\n        door.SetBool(\"Open\", open);\n        doorwayLink.SetActive(open);\n    }\n}\n",
-    "explanation": "Opening the door also turns on the link between its two sides, and the door refuses to close while any NPC is still crossing a link (`NavMeshAgent.isOnOffMeshLink`). Because the `OffMeshLink` members are not bound in the current game build, set Bi Directional, Auto Update Positions and the start and end transforms in the inspector, and put the link on its own GameObject for the script to switch on and off."
+    "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DoorLink : WasmBehaviour\n{\n    public OffMeshLink doorway;\n    public Animator door;\n\n    void Start()\n    {\n        doorway.biDirectional = true;\n        doorway.activated = false;\n    }\n\n    [ExternallyVisible]\n    public void ToggleDoor()\n    {\n        if (doorway.occupied) return;\n        bool open = !doorway.activated;\n        door.SetBool(\"Open\", open);\n        doorway.activated = open;\n    }\n}\n",
+    "explanation": "Opening the door also activates the link between its two sides, and the door refuses to close while an NPC is still crossing it (`occupied`). Assign the start and end transforms on the link in the inspector and wire the door handle to `ToggleDoor`."
   },
   "combine": [
     "UnityEngine.AI.OffMeshLinkData",
     "UnityEngine.AI.NavMeshAgent",
-    "UnityEngine.GameObject.SetActive"
+    "UnityEngine.AI.NavMeshAgent.isOnOffMeshLink"
   ],
   "members": {
     "UpdatePositions": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MovingPlatformLink : WasmBehaviour\n{\n    public Animator platform;\n    public Transform linkEnd;\n    public Transform platformTop;\n\n    [ExternallyVisible]\n    public void MovePlatform(bool up)\n    {\n        platform.SetBool(\"Up\", up);\n    }\n\n    void LateUpdate()\n    {\n        linkEnd.position = platformTop.position;\n    }\n}\n",
-      "explanation": "Like every other `OffMeshLink` member, `UpdatePositions` is not bound in the current game build; the call does nothing and returns a default value. Turn on Auto Update Positions in the inspector and move the end transform from the script, and the link follows the animated platform by itself.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class MovingPlatformLink : WasmBehaviour\n{\n    public Animator platform;\n    public OffMeshLink link;\n\n    void Start()\n    {\n        link.autoUpdatePositions = false;\n    }\n\n    [ExternallyVisible]\n    public void MovePlatform(bool up)\n    {\n        platform.SetBool(\"Up\", up);\n    }\n\n    // Called from an animation event once the platform has stopped.\n    [ExternallyVisible]\n    public void PlatformArrived()\n    {\n        link.UpdatePositions();\n    }\n}\n",
+      "explanation": "Moves the link's ends to where its start and end transforms are now. With `autoUpdatePositions` off the link only moves when you call this, so the platform's link jumps to the new floor once the ride is over instead of being rebuilt every frame on the way.",
       "combine": [
-        "UnityEngine.Transform.position",
+        "UnityEngine.AI.OffMeshLink.autoUpdatePositions",
         "UnityEngine.Animator.SetBool"
       ]
     },
     "activated": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GateLink : WasmBehaviour\n{\n    public GameObject jumpLink;\n    public GameObject barrier;\n\n    [ExternallyVisible]\n    public void SetOpen(bool open)\n    {\n        jumpLink.SetActive(open);\n        barrier.SetActive(!open);\n    }\n}\n",
-      "explanation": "Not bound in the current game build (no `OffMeshLink` member is), so the call does nothing and returns a default value. Put the link on its own GameObject and switch that object on or off. Closing the gate hides the shortcut from pathfinding and shows the barrier.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class GateLink : WasmBehaviour\n{\n    public OffMeshLink jumpLink;\n    public GameObject barrier;\n\n    [ExternallyVisible]\n    public void SetOpen(bool open)\n    {\n        jumpLink.activated = open;\n        barrier.SetActive(!open);\n    }\n}\n",
+      "explanation": "Whether agents may use the link. Closing the gate deactivates the shortcut so pathfinding ignores it, and shows the barrier. Setting it needs the link to be part of your own content.",
       "combine": [
-        "UnityEngine.GameObject.SetActive",
-        "UnityEngine.AI.NavMeshAgent"
+        "UnityEngine.AI.OffMeshLink.occupied",
+        "UnityEngine.GameObject.SetActive"
       ]
     },
     "area": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkAreaCost : WasmBehaviour\n{\n    public NavMeshAgent climber;\n    public int climbArea = 3;\n    public float climbCost = 4f;\n\n    void Start()\n    {\n        climber.SetAreaCost(climbArea, climbCost);\n        Debug.Log($\"Climbing area {climbArea} costs {climber.GetAreaCost(climbArea)} for this agent\");\n    }\n}\n",
-      "explanation": "Calling it does nothing and returns a default value, since no `OffMeshLink` member, `area` included, is bound in the current game build. Pick the link's navmesh area in the inspector and handle the rest from the agent side with `NavMeshAgent.SetAreaCost` or `NavMeshAgent.areaMask`, so a ladder costs more than walking.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LadderArea : WasmBehaviour\n{\n    public OffMeshLink ladder;\n    public NavMeshAgent climber;\n    public int climbArea = 3;\n    public float climbCost = 4f;\n\n    void Start()\n    {\n        ladder.area = climbArea;\n        climber.SetAreaCost(climbArea, climbCost);\n        Debug.Log($\"Ladder uses area {ladder.area}, cost {climber.GetAreaCost(climbArea)}\");\n    }\n}\n",
+      "explanation": "The navmesh area index of the link, which decides its cost and which agents may use it through their area mask. The ladder is put in a climbing area that costs this climber more than walking.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.SetAreaCost",
         "UnityEngine.AI.NavMeshAgent.areaMask"
@@ -42,41 +42,44 @@
     },
     "autoUpdatePositions": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FollowEnds : WasmBehaviour\n{\n    public Transform bridgeEnd;\n    public Transform anchor;\n\n    void Update()\n    {\n        bridgeEnd.position = anchor.position;\n    }\n}\n",
-      "explanation": "This one is not bound in the current game build either, along with the rest of `OffMeshLink`, so the call does nothing and returns a default value. Tick Auto Update Positions in the inspector instead. The link then follows its start and end transforms whenever they move, and the script only has to move the end transform with the animated drawbridge.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class FollowEnds : WasmBehaviour\n{\n    public OffMeshLink bridgeLink;\n    public Transform bridgeEnd;\n    public Transform anchor;\n\n    void Start()\n    {\n        bridgeLink.autoUpdatePositions = true;\n    }\n\n    void Update()\n    {\n        bridgeEnd.position = anchor.position;\n    }\n}\n",
+      "explanation": "When true, the link follows its start and end transforms whenever they move. The script turns it on and then only has to move the end transform with the animated drawbridge.",
       "combine": [
-        "UnityEngine.Transform.position"
+        "UnityEngine.AI.OffMeshLink.UpdatePositions",
+        "UnityEngine.AI.OffMeshLink.endTransform"
       ]
     },
     "biDirectional": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class OneWayDrop : WasmBehaviour\n{\n    public NavMeshAgent npc;\n    public Transform below;\n\n    [ExternallyVisible]\n    public void JumpDown()\n    {\n        npc.SetDestination(below.position);\n    }\n}\n",
-      "explanation": "`biDirectional` does nothing and returns a default value, because no `OffMeshLink` member is bound in the current game build. Untick Bi Directional on the link in the inspector to make it one way from start to end, which fits a ledge an NPC can jump down but not up. The script then only sends the NPC to the spot below.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class OneWayDrop : WasmBehaviour\n{\n    public OffMeshLink ledge;\n    public NavMeshAgent npc;\n    public Transform below;\n\n    void Start()\n    {\n        ledge.biDirectional = false;\n    }\n\n    [ExternallyVisible]\n    public void JumpDown()\n    {\n        npc.SetDestination(below.position);\n    }\n}\n",
+      "explanation": "Whether agents can cross the link both ways. Turned off, it only works from start to end, which fits a ledge an NPC can jump down but not climb back up.",
       "combine": [
+        "UnityEngine.AI.OffMeshLink.startTransform",
         "UnityEngine.AI.NavMeshAgent.SetDestination"
       ]
     },
     "costOverride": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PreferStairs : WasmBehaviour\n{\n    public NavMeshAgent[] visitors;\n    public int elevatorArea = 3;\n\n    [ExternallyVisible]\n    public void SetBusy(bool busy)\n    {\n        foreach (NavMeshAgent visitor in visitors)\n            visitor.SetAreaCost(elevatorArea, busy ? 50f : 1f);\n    }\n}\n",
-      "explanation": "As with all `OffMeshLink` members, `costOverride` is not bound in the current game build, so the call does nothing and returns a default value. Give the elevator link its own navmesh area in the inspector and change that area's cost per agent with `NavMeshAgent.SetAreaCost`. When the elevator is busy it becomes expensive and NPCs take the stairs.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class PreferStairs : WasmBehaviour\n{\n    public OffMeshLink elevator;\n\n    [ExternallyVisible]\n    public void SetBusy(bool busy)\n    {\n        elevator.costOverride = busy ? 50f : -1f;\n    }\n}\n",
+      "explanation": "Replaces the area cost for this one link when it is zero or more; a negative value goes back to the area cost. When the elevator is busy its link becomes expensive and NPCs take the stairs.",
       "combine": [
-        "UnityEngine.AI.NavMeshAgent.SetAreaCost",
+        "UnityEngine.AI.OffMeshLink.area",
         "UnityEngine.AI.NavMeshAgent.SetDestination"
       ]
     },
     "endTransform": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RetargetLink : WasmBehaviour\n{\n    public Transform ziplineEnd;\n    public Transform[] landings;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextLanding()\n    {\n        index = (index + 1) % landings.Length;\n        ziplineEnd.position = landings[index].position;\n    }\n}\n",
-      "explanation": "No `OffMeshLink` member is bound in the current game build, this one included, so the call does nothing and returns a default value. Assign the end transform in the inspector with Auto Update Positions on, then move that transform between landing points from the script to change where the zipline drops agents off.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class RetargetLink : WasmBehaviour\n{\n    public OffMeshLink zipline;\n    public Transform[] landings;\n    private int index;\n\n    [ExternallyVisible]\n    public void NextLanding()\n    {\n        index = (index + 1) % landings.Length;\n        zipline.endTransform = landings[index];\n        zipline.UpdatePositions();\n    }\n}\n",
+      "explanation": "The transform the link ends at. Pointing it at another landing and calling `UpdatePositions` changes where the zipline drops agents off. Both the link and the new transform need to be part of your own content.",
       "combine": [
-        "UnityEngine.Transform.position"
+        "UnityEngine.AI.OffMeshLink.startTransform",
+        "UnityEngine.AI.OffMeshLink.UpdatePositions"
       ]
     },
     "occupied": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BusyLinkLight : WasmBehaviour\n{\n    public NavMeshAgent[] walkers;\n    public Renderer lamp;\n\n    void Update()\n    {\n        bool busy = false;\n        foreach (NavMeshAgent walker in walkers)\n            if (walker.isOnOffMeshLink) busy = true;\n        lamp.material.color = busy ? Color.red : Color.green;\n    }\n}\n",
-      "explanation": "Not bound in the current game build, like the rest of `OffMeshLink`: the call does nothing and returns a default value. Ask the agents instead, since `NavMeshAgent.isOnOffMeshLink` is true while an agent is crossing a link. A lamp warns other players when an NPC is on the plank.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BusyLinkLight : WasmBehaviour\n{\n    public OffMeshLink plank;\n    public Renderer lamp;\n\n    void Update()\n    {\n        lamp.material.color = plank.occupied ? Color.red : Color.green;\n    }\n}\n",
+      "explanation": "True while an agent is crossing the link. Read only. A lamp warns other players when an NPC is on the plank.",
       "combine": [
         "UnityEngine.AI.NavMeshAgent.isOnOffMeshLink",
         "UnityEngine.Renderer.material"
@@ -84,11 +87,11 @@
     },
     "startTransform": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkInfo : WasmBehaviour\n{\n    public Transform linkStart;\n    public Transform linkEnd;\n\n    void Start()\n    {\n        float length = Vector3.Distance(linkStart.position, linkEnd.position);\n        Debug.Log($\"Link from {linkStart.name} is {length:F1} m long\");\n    }\n}\n",
-      "explanation": "`startTransform` is not bound in the current game build, and neither is any other `OffMeshLink` member, so calling it does nothing and returns a default value. Drag the same start and end transforms you assigned on the link into the script, and measure between them to get the jump distance for timing an agent's jump animation.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class LinkInfo : WasmBehaviour\n{\n    public OffMeshLink jump;\n\n    void Start()\n    {\n        Transform from = jump.startTransform;\n        Transform to = jump.endTransform;\n        if (from == null || to == null) return;\n        float length = Vector3.Distance(from.position, to.position);\n        Debug.Log($\"Link from {from.name} is {length:F1} m long\");\n    }\n}\n",
+      "explanation": "The transform the link starts at. Measuring from it to `endTransform` gives the jump distance, which you can use to time an agent's jump animation.",
       "combine": [
-        "UnityEngine.Vector3.Distance",
-        "UnityEngine.Transform.position"
+        "UnityEngine.AI.OffMeshLink.endTransform",
+        "UnityEngine.Vector3.Distance"
       ]
     }
   }

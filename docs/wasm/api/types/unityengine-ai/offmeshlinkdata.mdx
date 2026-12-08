@@ -4,9 +4,9 @@ description: "UnityEngine.AI.OffMeshLinkData for ChilloutVR WASM scripts: 6 boun
 tags: [wasm, api, "UnityEngine.AI"]
 ---
 
-The off mesh link an agent is on or about to use: start and end positions, link type, and whether it is active. Read it from `NavMeshAgent.currentOffMeshLinkData` when you want to animate the crossing yourself. Scripts in worlds and props can use 6 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
+The off mesh link an agent is on or about to use: start and end positions, link type, and whether it is active. Read it from `NavMeshAgent.currentOffMeshLinkData` when you want to animate the crossing yourself. Scripts in worlds and props can use 6 bound members. Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlinkdata); the game runs Unity 6000.3.26f1.
 
@@ -67,7 +67,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`activated`](#activated) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`endPos`](#endpos) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`linkType`](#linktype) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
-| [`offMeshLink`](#offmeshlink) | static property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`offMeshLink`](#offmeshlink) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`startPos`](#startpos) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 | [`valid`](#valid) | static property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | any target |
 
@@ -160,9 +160,9 @@ Combine with [`Animator.SetTrigger`](/wasm/api/types/unityengine/animator#settri
 
 ### offMeshLink
 
-Not bound in the current game build, so the call does nothing and returns a default value. Identify the link by its `linkType` and `startPos` instead, then switch off the GameObject carrying it. The pet disables a rope bridge link after crossing it once. Written as a prop script.
+The `OffMeshLink` component behind the link the agent is on. It is null for links that do not come from an `OffMeshLink` component, such as generated drop down and jump links. The pet checks that it is on the rope bridge and deactivates that link after crossing it once. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
 using UnityEngine;
@@ -172,23 +172,21 @@ using WasmScripting;
 public partial class LinkCooldown : WasmBehaviour
 {
     public NavMeshAgent agent;
-    public GameObject ropeBridgeLink;
-    public Transform ropeBridgeStart;
-
+    public OffMeshLink ropeBridge;
 
     void Update()
     {
         if (!agent.isOnOffMeshLink) return;
-        OffMeshLinkData link = agent.currentOffMeshLinkData;
-        if (link.linkType != OffMeshLinkType.LinkTypeManual) return;
-        if (Vector3.Distance(link.startPos, ropeBridgeStart.position) > 1f) return;
+        OffMeshLinkData data = agent.currentOffMeshLinkData;
+        OffMeshLink link = data.offMeshLink;
+        if (link == null || link != ropeBridge) return;
         agent.CompleteOffMeshLink();
-        ropeBridgeLink.SetActive(false);
+        link.activated = false;
     }
 }
 ```
 
-Combine with [`OffMeshLinkData.startPos`](/wasm/api/types/unityengine-ai/offmeshlinkdata#startpos), [`OffMeshLinkData.linkType`](/wasm/api/types/unityengine-ai/offmeshlinkdata#linktype), [`GameObject.SetActive`](/wasm/api/types/unityengine/gameobject#setactive). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlinkdata/offmeshlink).
+Combine with [`OffMeshLink.activated`](/wasm/api/types/unityengine-ai/offmeshlink#activated), [`NavMeshAgent.currentOffMeshLinkData`](/wasm/api/types/unityengine-ai/navmeshagent#currentoffmeshlinkdata), [`OffMeshLinkData.linkType`](/wasm/api/types/unityengine-ai/offmeshlinkdata#linktype). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/offmeshlinkdata/offmeshlink).
 
 ### startPos
 

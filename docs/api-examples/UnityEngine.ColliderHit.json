@@ -1,11 +1,11 @@
 {
   "type": "UnityEngine.ColliderHit",
-  "summary": "A collider hit returned by Unity's batched overlap query commands. None of those commands are bound in the WASM surface, so scripts rarely hold one. The type is here for code that passes them around, and only its `collider` can be read.",
+  "summary": "A collider hit returned by Unity's batched overlap query commands. None of those commands are bound in the WASM surface, so scripts rarely hold one. The type is here for code that passes them around, and you can read its `collider` and `instanceID`.",
   "example": {
     "title": "Summarise a list of collider hits",
     "target": "prop",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitSummary : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static string Describe(ColliderHit[] hits)\n    {\n        string text = \"\";\n        foreach (ColliderHit hit in hits)\n        {\n            if (hit.collider == null) continue;\n            text += hit.collider.name + \" (#\" + hit.collider.GetHashCode() + \")\\n\";\n        }\n        return text;\n    }\n}\n",
-    "explanation": "Lists the collider name and a hash of each hit's collider, because `instanceID` is not bound in the current game build. For overlap queries in a ChilloutVR script, use `Physics.OverlapSphere` and its relatives, which return colliders directly."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitSummary : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static string Describe(ColliderHit[] hits)\n    {\n        string text = \"\";\n        foreach (ColliderHit hit in hits)\n        {\n            if (hit.collider == null) continue;\n            text += hit.collider.name + \" (#\" + hit.instanceID + \")\\n\";\n        }\n        return text;\n    }\n}\n",
+    "explanation": "Lists the collider name and `instanceID` of each hit. For overlap queries in a ChilloutVR script, use `Physics.OverlapSphere` and its relatives, which return colliders directly."
   },
   "combine": [
     "UnityEngine.Physics",
@@ -22,10 +22,11 @@
     },
     "instanceID": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitIds : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public static bool Contains(ColliderHit[] hits, Collider target)\n    {\n        foreach (ColliderHit hit in hits)\n            if (hit.collider == target) return true;\n        return false;\n    }\n}\n",
-      "explanation": "`instanceID` is not bound in the current game build, so the call does nothing and returns a default value, and `Object.GetInstanceID` is not bound either. Compare the hit's `collider` with the target collider directly. No bound API in the current game build returns ColliderHit values.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitIds : WasmBehaviour\n{\n    // ColliderHit comes from Unity's batched overlap commands, which are not\n    // bound, so this helper only shows what a hit holds.\n    public Collider target;\n\n    public bool Contains(ColliderHit[] hits)\n    {\n        int id = target.GetInstanceID();\n        foreach (ColliderHit hit in hits)\n            if (hit.instanceID == id) return true;\n        return false;\n    }\n}\n",
+      "explanation": "`instanceID` is the instance ID of the collider that was found, the same number `Object.GetInstanceID` returns for that collider, so you can match a hit against one of your own colliders without comparing objects. No bound API in the current game build returns ColliderHit values, so for live queries use `Physics.OverlapSphere`.",
       "combine": [
-        "UnityEngine.ColliderHit.collider"
+        "UnityEngine.ColliderHit.collider",
+        "UnityEngine.Object.GetInstanceID"
       ]
     }
   }

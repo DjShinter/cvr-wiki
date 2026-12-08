@@ -118,7 +118,7 @@ Combine with [`Collision.rigidbody`](/wasm/api/types/unityengine/collision#rigid
 
 ### collider
 
-The specific collider that was hit, which can be a child of the object you collided with. Here the prop plays a metal clang when it lands on the plate you assigned and a wooden knock anywhere else. Keying sounds off the physics material would be neater, but the current game build no longer binds `PhysicMaterial`. Written as a prop script.
+The specific collider that was hit, which can be a child of the object you collided with. Here the prop reads that collider's physic material and plays a metal clang when the material's name contains `metalKeyword`, and a wooden knock on anything else. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -128,13 +128,14 @@ using WasmScripting;
 
 public partial class ImpactSound : WasmBehaviour
 {
-    public Collider metalPlate;
+    public string metalKeyword = "Metal";
     public AudioSource metal;
     public AudioSource wood;
 
     void OnCollisionEnter(Collision collision)
     {
-        if (collision.collider == metalPlate) metal.Play();
+        PhysicMaterial mat = collision.collider.sharedMaterial;
+        if (mat != null && mat.name.Contains(metalKeyword)) metal.Play();
         else wood.Play();
     }
 }

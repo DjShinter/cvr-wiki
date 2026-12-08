@@ -51,9 +51,7 @@ base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
 
 The stock controller has no default clip with this name. The slot exists only as an override target.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), a seat's custom sit animation goes into the `LocSitting` slot on everyone's copy of your avatar, not just your own, so other players see it too. It is also put back if your avatar loads or is swapped while you stay seated.
-:::
+A seat's custom sit animation goes into the `LocSitting` slot on everyone's copy of your avatar, not just your own, so other players see it too. It is also put back if your avatar loads or is swapped while you stay seated.
 
 ### `Emote3` (death animation)
 

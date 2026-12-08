@@ -278,8 +278,8 @@
     },
     "priority": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class ImportantSound : WasmBehaviour\n{\n    public AudioSource speaker;\n    public AudioClip[] songs;\n    public TMP_Text label;\n\n    void Start()\n    {\n        speaker.priority = 32;\n    }\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void OnPressed()\n    {\n        speaker.priority = speaker.priority == 32 ? 200 : 32;\n        label.text = \"Priority \" + speaker.priority;\n    }\n}\n",
-      "explanation": "`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class PriorityReadout : WasmBehaviour\n{\n    public AudioSource speaker;\n    public TMP_Text label;\n\n    // Wire a Button's onClick or an interactable to this method.\n    [ExternallyVisible]\n    public void ShowPriority()\n    {\n        string state = speaker.isVirtual ? \"culled\" : \"audible\";\n        label.text = \"Priority \" + speaker.priority + \", \" + state;\n    }\n}\n",
+      "explanation": "`priority` goes from 0 (most important) to 256, and when too many sources play Unity culls the least important ones first. The game sets the priority of every source in loaded content itself (64 in worlds, 128 on avatars, 192 on props) and puts it back whenever it changes, so a script can read it, as this debug button does next to `isVirtual`, but a value it writes does not last.",
       "combine": [
         "UnityEngine.AudioSource.isVirtual"
       ]

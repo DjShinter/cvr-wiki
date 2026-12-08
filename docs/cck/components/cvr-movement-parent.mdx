@@ -54,9 +54,7 @@ While a player stands on a platform, remote users see that player anchored relat
 
 The game-side class derives from `RelativeSyncedBehaviour`, which handles the relative-position sync. On `Start` it sets `ApplyRelativeRotation` from `orientationMode`, so rotation only follows with `RotateWithParent`. It also sets `OnlyApplyRelativeHeading` to true unless a [Gravity Zone](gravity-zone) is on the same GameObject: without a gravity zone only the heading (yaw) is inherited, and with one the full rotation is.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), when one GameObject holds more than one relative sync marker (movement parents, or seats made by Sit At Position actions), each one's generated ID adds its index among those components to the object path. Component order on that object now decides which ID each marker gets, instead of all of them hashing the same path and the later ones falling back to a shifted ID.
-:::
+When one GameObject holds more than one relative sync marker (movement parents, or seats made by Sit At Position actions), each one's generated ID adds its index among those components to the object path, so component order on that object decides which ID each marker gets.
 
 Last, it destroys itself if it sits under the local `PlayerSetup`, so it never runs on the avatar you are wearing. Copies on remote players still work.
 

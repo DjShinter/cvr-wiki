@@ -52,11 +52,11 @@
     },
     "GetButtonUp": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargedThrow : WasmBehaviour\n{\n    public Rigidbody ball;\n    public Transform hand;\n    public float maxForce = 15f;\n    private float heldSince;\n\n    void Update()\n    {\n        if (Input.GetButtonDown(\"Fire1\")) heldSince = Time.time;\n        if (!Input.GetButtonUp(\"Fire1\")) return;\n        float power = Mathf.Clamp01((Time.time - heldSince) / 1.5f);\n        ball.position = hand.position;\n        Vector3 current = ball.GetPointVelocity(ball.worldCenterOfMass);\n        ball.AddForce(hand.forward * (power * maxForce) - current, ForceMode.VelocityChange);\n    }\n}\n",
-      "explanation": "GetButtonUp is true on the frame the button is released. Paired with GetButtonDown it measures how long the button was held, and that sets how hard the ball is thrown. `Rigidbody.velocity` is not bound in the current game build, so the throw replaces the ball's speed with `AddForce` in `ForceMode.VelocityChange` after subtracting the current speed read with `GetPointVelocity`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class ChargedThrow : WasmBehaviour\n{\n    public Rigidbody ball;\n    public Transform hand;\n    public float maxForce = 15f;\n    private float heldSince;\n\n    void Update()\n    {\n        if (Input.GetButtonDown(\"Fire1\")) heldSince = Time.time;\n        if (!Input.GetButtonUp(\"Fire1\")) return;\n        float power = Mathf.Clamp01((Time.time - heldSince) / 1.5f);\n        ball.position = hand.position;\n        ball.velocity = hand.forward * (power * maxForce);\n    }\n}\n",
+      "explanation": "GetButtonUp is true on the frame the button is released. Paired with GetButtonDown it measures how long the button was held, and that sets how hard the ball is thrown. The throw replaces the ball's speed by setting its `Rigidbody.velocity`.",
       "combine": [
         "UnityEngine.Input.GetButtonDown",
-        "UnityEngine.Rigidbody.AddForce"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "GetKey": {

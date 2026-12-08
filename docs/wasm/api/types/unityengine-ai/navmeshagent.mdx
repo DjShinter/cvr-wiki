@@ -570,7 +570,7 @@ Combine with [`OffMeshLinkData.linkType`](/wasm/api/types/unityengine-ai/offmesh
 
 ### desiredVelocity
 
-`desiredVelocity` is where the agent wants to go, avoidance included, before acceleration limits apply. This pet has a Rigidbody body, ignores the agent's own movement, and pushes the body along the desired velocity instead. It gets the body's current speed from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. Written as a prop script.
+`desiredVelocity` is where the agent wants to go, avoidance included, before acceleration limits apply. This pet has a Rigidbody body, ignores the agent's own movement, and pushes the body along the desired velocity instead. The force is the difference between the desired velocity and the body's current `Rigidbody.velocity`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -592,7 +592,7 @@ public partial class PhysicsPet : WasmBehaviour
     void FixedUpdate()
     {
         Vector3 wanted = agent.desiredVelocity;
-        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);
+        Vector3 current = body.velocity;
         body.AddForce((wanted - current) * 5f, ForceMode.Acceleration);
         agent.nextPosition = body.position;
     }

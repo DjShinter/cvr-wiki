@@ -1103,7 +1103,7 @@ Combine with [`AudioSettings.dspTime`](/wasm/api/types/unityengine/audiosettings
 
 ### priority
 
-`priority` goes from 0 (most important) to 256. When too many sources play, the low priority ones are culled first, so give alarms a low number. Written as a prop script.
+`priority` goes from 0 (most important) to 256, and when too many sources play Unity culls the least important ones first. The game sets the priority of every source in loaded content itself (64 in worlds, 128 on avatars, 192 on props) and puts it back whenever it changes, so a script can read it, as this debug button does next to `isVirtual`, but a value it writes does not last. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -1112,23 +1112,17 @@ using UnityEngine;
 using WasmScripting;
 using TMPro;
 
-public partial class ImportantSound : WasmBehaviour
+public partial class PriorityReadout : WasmBehaviour
 {
     public AudioSource speaker;
-    public AudioClip[] songs;
     public TMP_Text label;
-
-    void Start()
-    {
-        speaker.priority = 32;
-    }
 
     // Wire a Button's onClick or an interactable to this method.
     [ExternallyVisible]
-    public void OnPressed()
+    public void ShowPriority()
     {
-        speaker.priority = speaker.priority == 32 ? 200 : 32;
-        label.text = "Priority " + speaker.priority;
+        string state = speaker.isVirtual ? "culled" : "audible";
+        label.text = "Priority " + speaker.priority + ", " + state;
     }
 }
 ```

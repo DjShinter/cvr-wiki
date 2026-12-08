@@ -15,11 +15,11 @@
   "members": {
     "colliderInstanceID": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitCounter : WasmBehaviour\n{\n    public Transform tip;\n    private Collider last;\n    private int streak;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        Collider target = hit.collider;\n        streak = target == last ? streak + 1 : 1;\n        last = target;\n        Debug.Log($\"{hit.collider.name} hit {streak} times in a row\");\n    }\n}\n",
-      "explanation": "`colliderInstanceID` is not bound in the current game build: the call does nothing and returns a default value. Use `collider` and compare the colliders directly. The shooting gallery counts consecutive hits on the same target.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class HitCounter : WasmBehaviour\n{\n    public Transform tip;\n    private int lastId;\n    private int streak;\n\n    [ExternallyVisible]\n    public void Fire()\n    {\n        if (!Physics.Raycast(tip.position, tip.forward, out RaycastHit hit, 20f)) return;\n        int id = hit.colliderInstanceID;\n        streak = id == lastId ? streak + 1 : 1;\n        lastId = id;\n        Debug.Log($\"{hit.collider.name} hit {streak} times in a row\");\n    }\n}\n",
+      "explanation": "`colliderInstanceID` is the instance ID of the collider that was hit, a plain number you can store and compare without keeping the collider itself. The shooting gallery counts consecutive hits on the same target by comparing it with the ID from the previous shot.",
       "combine": [
         "UnityEngine.RaycastHit.collider",
-        "UnityEngine.Object.GetHashCode"
+        "UnityEngine.Object.GetInstanceID"
       ]
     },
     "articulationBody": {

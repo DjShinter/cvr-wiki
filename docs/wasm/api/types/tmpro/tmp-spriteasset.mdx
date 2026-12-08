@@ -4,9 +4,9 @@ description: "TMPro.TMP_SpriteAsset for ChilloutVR WASM scripts: 7 bound members
 tags: [wasm, api, "TMPro"]
 ---
 
-A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look sprites up by name or unicode to build rich text with inline icons. Scripts in worlds and props can use 7 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 6 of the members throw there and none of them run.
+A TextMeshPro sprite sheet that `<sprite>` tags draw from. Look sprites up by name or unicode to build rich text with inline icons. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html); the game runs Unity 6000.3.26f1.
 
@@ -61,7 +61,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`SearchForSpriteByHashCode`](#searchforspritebyhashcode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SearchForSpriteByUnicode`](#searchforspritebyunicode) | static method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`spriteSheet`](#spritesheet) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`version`](#version) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`version`](#version) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 
 ## Member examples
 
@@ -234,9 +234,9 @@ Combine with [`TMP_SpriteAsset.GetSpriteIndexFromName`](/wasm/api/types/tmpro/tm
 
 ### version
 
-Not bound in the current game build, so calling it does nothing and returns a default value. When logging about an old sprite asset, report its name and `spriteSheet` instead. Written as a prop script.
+The TextMeshPro format version string saved in the sprite asset. Log it next to the name and `spriteSheet` when an older emote sheet does not show up the way you expect. It is read only and needs the sprite asset to be part of your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -250,12 +250,14 @@ public partial class SpriteAssetVersion : WasmBehaviour
 
     void Start()
     {
-        Debug.Log($"{emotes.name} uses sprite sheet {emotes.spriteSheet.name}");
+        string version = emotes.version;
+        Debug.Log($"{emotes.name} (version {version}) uses sprite sheet {emotes.spriteSheet.name}");
+        board.spriteAsset = emotes;
     }
 }
 ```
 
-Combine with [`TMP_SpriteAsset.spriteSheet`](/wasm/api/types/tmpro/tmp-spriteasset#spritesheet). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
+Combine with [`TMP_SpriteAsset.spriteSheet`](/wasm/api/types/tmpro/tmp-spriteasset#spritesheet), [`TMP_FontAsset.version`](/wasm/api/types/tmpro/tmp-fontasset#version). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_SpriteAsset.html).
 
 ## Combine with
 

@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Ground check for a 2D character
 
-The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. Rigidbody2D `velocity` is not bound in the current game build, so the jump replaces the vertical speed with an `Impulse` scaled by the mass. This one is a world script.
+The character only jumps when a short ray below it hits the ground layer, and `normal` tells you the slope it is standing on. The jump replaces the vertical part of the Rigidbody2D's `velocity` and keeps the sideways speed. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -32,8 +32,7 @@ public partial class Ground2D : WasmBehaviour
         RaycastHit2D hit = Physics2D.Raycast(body.position, Vector2.down, 0.6f, ground);
         if (hit.collider == null) return;
         Debug.Log($"Standing on {hit.collider.name}, {hit.distance:F2} below, slope {hit.normal}");
-        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
-        body.AddForce(new Vector2(0f, jumpSpeed - v.y) * body.mass, ForceMode2D.Impulse);
+        body.velocity = new Vector2(body.velocity.x, jumpSpeed);
     }
 }
 ```
@@ -255,7 +254,7 @@ Combine with [`RaycastHit2D.normal`](/wasm/api/types/unityengine/raycasthit2d#no
 
 ### rigidbody
 
-The hit collider's Rigidbody2D, or null for static ground. A player standing on a moving platform gets some of its velocity added, read with `GetPointVelocity` at the hit point. Written as a world script.
+The hit collider's Rigidbody2D, or null for static ground. A player standing on a moving platform reads the platform's speed at the hit point with `GetPointVelocity` and takes on its sideways part through its own `velocity`, so it rides along instead of sliding off. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -275,12 +274,12 @@ public partial class MovingPlatformRide : WasmBehaviour
         Rigidbody2D platform = hit.rigidbody;
         if (platform == null) return;
         Vector2 carry = platform.GetPointVelocity(hit.point);
-        body.AddForce(carry * Time.fixedDeltaTime * body.mass, ForceMode2D.Impulse);
+        body.velocity = new Vector2(carry.x, body.velocity.y);
     }
 }
 ```
 
-Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#collider), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/rigidbody).
+Combine with [`RaycastHit2D.collider`](/wasm/api/types/unityengine/raycasthit2d#collider), [`Rigidbody2D.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody2d#getpointvelocity), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycasthit2d/rigidbody).
 
 ### transform
 

@@ -1,15 +1,16 @@
 {
   "type": "UnityEngine.ParticleSystem.Trails",
-  "summary": "A snapshot of all particle trail data, read with `GetTrails`. Only `capacity` is exposed, and `SetTrails` for writing the data back is not bound in the current game build, which leaves scripts able to inspect the data and nothing more.",
+  "summary": "A snapshot of all particle trail data, read with `GetTrails` and written back with `SetTrails`. Only `capacity` is exposed, so scripts treat it as an opaque copy they can store and restore.",
   "example": {
-    "title": "Inspect trail data",
+    "title": "Save and restore trail data",
     "target": "prop",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailSnapshot : WasmBehaviour\n{\n    public ParticleSystem brush;\n\n    [ExternallyVisible]\n    public void Inspect()\n    {\n        ParticleSystem.Trails saved = brush.GetTrails();\n        Debug.Log($\"Trail data has capacity {saved.capacity}\");\n    }\n\n    [ExternallyVisible]\n    public void ToggleFreeze()\n    {\n        if (brush.isPaused) brush.Play();\n        else brush.Pause();\n    }\n}\n",
-    "explanation": "`Inspect` copies the current trail data with `GetTrails` and logs its capacity. `SetTrails` is not bound in the current game build and does nothing, so if you want to hold trails in place, pause the system instead the way `ToggleFreeze` does. Trails only exist while the trail module is enabled."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailSnapshot : WasmBehaviour\n{\n    public ParticleSystem brush;\n    private ParticleSystem.Trails saved;\n    private bool hasSaved;\n\n    [ExternallyVisible]\n    public void Save()\n    {\n        saved = brush.GetTrails();\n        hasSaved = true;\n        Debug.Log($\"Trail data has capacity {saved.capacity}\");\n    }\n\n    [ExternallyVisible]\n    public void Restore()\n    {\n        if (!hasSaved) return;\n        brush.Pause();\n        brush.SetTrails(saved);\n    }\n}\n",
+    "explanation": "`Save` copies the current trail data with `GetTrails` and logs its capacity. `Restore` pauses the system and writes the copy back with `SetTrails`, which lines up as long as the same particles are still alive. Trails only exist while the trail module is enabled."
   },
   "combine": [
     "UnityEngine.ParticleSystem.TrailModule",
-    "UnityEngine.ParticleSystem.GetTrails"
+    "UnityEngine.ParticleSystem.GetTrails",
+    "UnityEngine.ParticleSystem.SetTrails"
   ],
   "members": {
     "capacity": {

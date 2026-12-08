@@ -68,7 +68,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### collider
 
-Whatever the wheel is touching. List the icy colliders in `iceSurfaces` and the kart loses grip while it drives over any of them. Comparing physics materials would be the obvious test, but the current game build no longer binds `PhysicMaterial`, so compare the colliders themselves. Written as a world script.
+Whatever the wheel is touching. The kart reads the physic material of that collider and loses grip whenever the surface's sliding friction is below `iceFriction`, so every icy floor in the world works without being listed. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own or other content" />
 
@@ -79,14 +79,13 @@ using WasmScripting;
 public partial class SurfaceGrip : WasmBehaviour
 {
     public WheelCollider wheel;
-    public Collider[] iceSurfaces;
+    public float iceFriction = 0.1f;
 
     void FixedUpdate()
     {
         if (!wheel.GetGroundHit(out WheelHit hit)) return;
-        bool onIce = false;
-        foreach (Collider ice in iceSurfaces)
-            if (hit.collider == ice) { onIce = true; break; }
+        PhysicMaterial mat = hit.collider.sharedMaterial;
+        bool onIce = mat != null && mat.dynamicFriction < iceFriction;
         WheelFrictionCurve side = wheel.sidewaysFriction;
         side.stiffness = onIce ? 0.3f : 1f;
         wheel.sidewaysFriction = side;
@@ -94,7 +93,7 @@ public partial class SurfaceGrip : WasmBehaviour
 }
 ```
 
-Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/wheelcollider#sidewaysfriction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/collider).
+Combine with [`WheelCollider.sidewaysFriction`](/wasm/api/types/unityengine/wheelcollider#sidewaysfriction), [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`PhysicMaterial.dynamicFriction`](/wasm/api/types/unityengine/physicmaterial#dynamicfriction). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/wheelhit/collider).
 
 ### force
 

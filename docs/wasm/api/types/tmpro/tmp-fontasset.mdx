@@ -4,9 +4,9 @@ description: "TMPro.TMP_FontAsset for ChilloutVR WASM scripts: 21 bound members,
 tags: [wasm, api, "TMPro"]
 ---
 
-A TextMeshPro font asset, meaning the atlas, glyph table and style settings behind a text. Use it to check which characters a font can draw, and to swap in a fallback font for names it cannot. Scripts in worlds and props can use 21 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 20 of the members throw there and none of them run.
+A TextMeshPro font asset, meaning the atlas, glyph table and style settings behind a text. Use it to check which characters a font can draw, and to swap in a fallback font for names it cannot. Scripts in worlds and props can use 21 bound members. Avatar scripts are a different story in the current game build: 21 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_FontAsset.html); the game runs Unity 6000.3.26f1.
 
@@ -74,7 +74,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`normalStyle`](#normalstyle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`sourceFontFile`](#sourcefontfile) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`tabSize`](#tabsize) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`version`](#version) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`version`](#version) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 
 ## Member examples
 
@@ -585,9 +585,9 @@ Combine with [`TMP_Text.text`](/wasm/api/types/tmpro/tmp-text#text). [Unity refe
 
 ### version
 
-Not bound in the current game build, so the call does nothing and returns a default value. For diagnostics, log the atlas size, texture count and `atlasPopulationMode`, which say more about how a font asset was built anyway. Written as a prop script.
+The TextMeshPro format version string stored in the font asset, which tells you which TextMeshPro release last saved it. Logging it with the atlas size and `atlasPopulationMode` helps when one font in your content behaves differently from the others. It is read only and needs the font asset to be part of your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -600,7 +600,8 @@ public partial class FontVersion : WasmBehaviour
 
     void Start()
     {
-        Debug.Log($"{font.name} atlas {font.atlasWidth}x{font.atlasHeight}, {font.atlasTextureCount} textures, mode {font.atlasPopulationMode}");
+        string version = font.version;
+        Debug.Log($"{font.name} asset version {version}, atlas {font.atlasWidth}x{font.atlasHeight}, mode {font.atlasPopulationMode}");
     }
 }
 ```

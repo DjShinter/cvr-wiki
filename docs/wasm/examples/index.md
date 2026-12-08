@@ -39,7 +39,7 @@ If you are moving a project over from VRChat, the [ports index](/wasm/examples/p
 
 Make sure the `CVR.CCK.Wasm` package is imported. The first build downloads the build tools and caches them under `%LOCALAPPDATA%/ChilloutVR/CVRBuildTools/`, so later builds are fast.
 
-Worlds and props get different binding sets. Avatars and props share the prop set, while the world set adds `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types (`Graphics`, `ComputeShader`, `Input`, ...). If a prop or avatar module calls something world-only, the call is replaced by an empty stub that does nothing and returns a default value. Avatars have a further problem: in the current game build every member that runs an access check throws, so most Unity calls fail there. [Avatar Context Examples](/wasm/examples/avatar/) has the details.
+Worlds and props get different binding sets. Avatars and props share the prop set, while the world set adds `FileStorage`, `WorldPermissions`, `WorldSettings`, `World` and the world-only Unity types (`Graphics` apart from one `DrawMeshInstanced` overload, `ComputeShader`, `Input`, ...). If a prop or avatar module calls something world-only, the call is replaced by an empty stub that does nothing and returns a default value. Avatars have a further problem: in the current game build every member that runs an access check throws, so most Unity calls fail there. [Avatar Context Examples](/wasm/examples/avatar/) has the details.
 
 All the examples follow the [Permissions](/wasm/permissions/) model. Writes need the target to be inside your own content, and some calls also need a specific owner context.
 

@@ -23,6 +23,8 @@ Each entry has these fields:
 
 The targets behave differently. `AvatarAnimator` only writes when the stream belongs to the local player's own avatar, and it goes through `PlayerSetup.ChangeAnimatorParam`, which means core parameters are ignored and synced parameters reach other players (see [Parameter Setters](/avatars/parameter-setters/)). `Animator` writes a Unity `Animator` directly, and `CustomFloat` writes a value in the spawnable's `syncValues`.
 
+When the content loads, the game clears every entry `target` that lies outside the content: outside the avatar or prop root, or for a world, outside the world's own scene. An `Animator` or `VariableBuffer` entry whose target was cleared stops writing, so keep those targets inside your own hierarchy. `AvatarAnimator` and `CustomFloat` entries don't use `target`: they write through the stream's avatar or spawnable.
+
 ## Source catalogue
 
 ### Time
@@ -78,6 +80,8 @@ The targets behave differently. `AvatarAnimator` only writes when the stream bel
 | `240` | `LocalPlayerHeight` | `playerHeight`. |
 | `250` / `251` | `LocalPlayerLeftControllerType` / `LocalPlayerRightControllerType` | `eXRControllerType` enum value. |
 | `260` | `LocalPlayerFullBodyEnabled` | `BodySystem.FullBodyActive`. |
+| `265` | `LocalPlayerEyeTracking` | `1` while the face tracking manager has eye data. |
+| `266` | `LocalPlayerMouthTracking` | `1` while the face tracking manager has mouth data. |
 
 ### Trigger, grip, grabbed object
 
@@ -89,7 +93,7 @@ The targets behave differently. `AvatarAnimator` only writes when the stream bel
 
 ### Transform
 
-These read the transform of the GameObject set in `target`.
+These read the transform of the GameObject the `CVRParameterStream` is on.
 
 | ID | Source | Description |
 |----|--------|-------------|
@@ -97,6 +101,8 @@ These read the transform of the GameObject set in `target`.
 | `510` / `511` / `512` | `TransformGlobalRotationX/Y/Z` | World Euler angles. |
 | `520` / `521` / `522` | `TransformLocalPositionX/Y/Z` | Local position. |
 | `530` / `531` / `532` | `TransformLocalRotationX/Y/Z` | Local Euler angles. |
+| `513` / `514` / `515` | `TransformGlobalScaleX/Y/Z` | World scale (`lossyScale`). |
+| `533` / `534` / `535` | `TransformLocalScaleX/Y/Z` | Local scale. |
 
 ### Fluid volume
 
@@ -117,6 +123,7 @@ With an `Avatar` reference these read `BetterBetterCharacterController`, and wit
 | `1100` / `1101` | `InputMovementX` / `InputMovementY` | Raw `movementVector.x` / `.z`. |
 | `1110` / `1111` | `InputLookX` / `InputLookY` | Raw look axis. |
 | `1120` | `InputJump` | `1` while held. |
+| `1150` / `1151` | `InputGestureLeft` / `InputGestureRight` | `gestureLeft` / `gestureRight` from the input manager, not rounded. |
 
 ### Instance
 
@@ -185,10 +192,11 @@ These read the rigidbody bound in `stream.rigidBody`.
 | `90000` | `SeedOwner` | CRC32 of the owner's user ID (avatar's `PlayerDescriptor.ownerId` when remote, else local `ownerId`; spawnable's `ownerId`). Stored as `intValue` so the `Mod` application is integer-aware. |
 | `90001` | `SeedInstance` | CRC32 of the spawnable's `instanceId`. Spawnable-only. |
 | `90010` | `IsOwner` | `1` if the viewer is the owner of the avatar/spawnable. |
+| `90100` / `90101` / `90102` | `OwnerPrimaryColorR/G/B` | The owner's primary player color, `0` to `1` per channel. |
+| `90103` / `90104` / `90105` | `OwnerSecondaryColorR/G/B` | The owner's secondary player color. |
+| `90106` / `90107` / `90108` | `OwnerEmissionColorR/G/B` | The owner's emission color. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), nine more sources read the owner's player colors as `0` to `1` channel values: `OwnerPrimaryColorR`, `G` and `B` (`90100` to `90102`), `OwnerSecondaryColorR`, `G` and `B` (`90103` to `90105`) and `OwnerEmissionColorR`, `G` and `B` (`90106` to `90108`). The owner is the avatar's `PlayerDescriptor.ownerId` (the local `ownerId` when there is none) or the spawnable's `ownerId`, and the emission color is the primary color when the owner has chosen to use their primary color as emission, otherwise the secondary color. On a `World` reference these sources stay `0`, and an owner who isn't in the instance reads as the default ChilloutVR colors.
-:::
+For the color sources, the owner is the avatar's `PlayerDescriptor.ownerId` (the local `ownerId` when there is none) or the spawnable's `ownerId`, and the emission color is the primary color when the owner has chosen to use their primary color as emission, otherwise the secondary color. On a `World` reference these sources stay `0`, and an owner who isn't in the instance reads as the default ChilloutVR colors.
 
 ## Application modes
 

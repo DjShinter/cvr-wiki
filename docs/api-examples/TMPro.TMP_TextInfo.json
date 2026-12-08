@@ -15,8 +15,8 @@
   "members": {
     "ClearLineInfo": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, true);\n        TMP_TextInfo info = label.textInfo;\n        Debug.Log(\"Line data rebuilt, \" + info.lineCount + \" lines\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class LineReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        // Accepted, but leaves the line data as it was in the current build.\n        label.textInfo.ClearLineInfo();\n        label.ForceMeshUpdate(false, true);\n        TMP_TextInfo info = label.textInfo;\n        Debug.Log(\"Line data rebuilt, \" + info.lineCount + \" lines\");\n    }\n}\n",
+      "explanation": "The call is accepted on your own text, but in the current game build it does not clear anything: the line data stays as it was. To rebuild the per line data from the current text, call `ForceMeshUpdate` with `forceTextReparsing` set to true.",
       "combine": [
         "TMPro.TMP_TextInfo.lineInfo",
         "TMPro.TMP_Text.ForceMeshUpdate"
@@ -24,8 +24,8 @@
     },
     "Clear": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class InfoReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        label.ForceMeshUpdate(false, true);\n        Debug.Log(\"Reparsed: \" + label.textInfo.characterCount + \" characters\");\n    }\n}\n",
-      "explanation": "`Clear` is not bound in the current game build; it does nothing and returns a default value. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class InfoReset : WasmBehaviour\n{\n    public TMP_Text label;\n\n\n    [ExternallyVisible]\n    public void Refresh()\n    {\n        // Accepted, but leaves the info untouched in the current build.\n        label.textInfo.Clear();\n        label.ForceMeshUpdate(false, true);\n        Debug.Log(\"Reparsed: \" + label.textInfo.characterCount + \" characters\");\n    }\n}\n",
+      "explanation": "In the current game build `Clear` is accepted on your own text but leaves the info untouched, so the counts and arrays stay as they were. If the counts look stale, force a reparse with `ForceMeshUpdate`, which rebuilds the info from the current text by itself.",
       "combine": [
         "TMPro.TMP_Text.ForceMeshUpdate"
       ]

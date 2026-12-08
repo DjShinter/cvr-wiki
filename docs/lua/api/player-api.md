@@ -63,14 +63,12 @@ A `Player` is either the local player or a remote player, and the members in thi
 | `Core.AFK : bool` | The player is away (VR headset off with AFK detection on, or the AFK toggle). |
 | `Core.Toggle : int` | Selected toggle state, `0` to `7`. |
 | `Core.Emote : int` | Emote to play, `0` (none) to `8`. On the local player it returns to `0` within 0.1 s of being set. |
-| `Core.CancelEmote : bool` | True while an emote should stop, for example when the player moves. |
+| `Core.CancelEmote : bool` | True while an emote should stop, for example when the player moves. For remote players the regular per-frame update makes it `true` only while an emote is playing and the player is moving (and not during a combat death animation). The game also sets it `true` when a remote avatar is shown again and at the start and end of a combat death animation. |
 | `Core.VisemeIdx : int` | Current viseme index, `0` to `14`. See [viseme values](#viseme-values). |
 | `Core.VisemeLoudness : float` | Viseme loudness, `0.0` to `1.0`. |
 | `Core.DistanceTo : float` | Distance to the local player in metres. Always `0.0` for the local player. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), `Core.GestureLeftIdx` and `Core.GestureRightIdx` follow the rounded gesture even when the avatar's controller has no parameter of that name; before, they only updated when it did. For remote players `Core.CancelEmote` is normally `true` only while an emote is playing and the player is moving, and `false` otherwise; the game can still force it `true` until the next regular update when the avatar is shown again or around a combat death animation.
-:::
+`Core.GestureLeftIdx` and `Core.GestureRightIdx` follow the rounded gesture even when the avatar's controller has no parameter of that name.
 
 #### Gesture values
 

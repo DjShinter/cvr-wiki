@@ -141,10 +141,11 @@
     },
     "material": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class FreezingPuddle : WasmBehaviour\n{\n    public Collider puddle;\n    public Collider iceTemplate;\n    public Renderer puddleRenderer;\n    public Color iceColor = new Color(0.7f, 0.9f, 1f);\n    private bool frozen;\n\n    void OnPlayerCollisionEnter(Player player)\n    {\n        if (frozen) return;\n        frozen = true;\n        puddle.material = iceTemplate.sharedMaterial;\n        puddleRenderer.material.color = iceColor;\n        Debug.Log($\"{player.GetUsername()} froze the puddle\");\n    }\n}\n",
-      "explanation": "`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so build a low friction ice material in the editor, put it on a disabled template collider, and copy it over when a player steps on the world's puddle.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing CVR;\n\npublic partial class FreezingPuddle : WasmBehaviour\n{\n    public Collider puddle;\n    public Renderer puddleRenderer;\n    public Color iceColor = new Color(0.7f, 0.9f, 1f);\n    private bool frozen;\n\n    void OnPlayerCollisionEnter(Player player)\n    {\n        if (frozen) return;\n        frozen = true;\n        PhysicMaterial ice = puddle.material;\n        ice.dynamicFriction = 0.02f;\n        ice.staticFriction = 0.02f;\n        ice.frictionCombine = PhysicMaterialCombine.Minimum;\n        puddleRenderer.material.color = iceColor;\n        Debug.Log($\"{player.GetUsername()} froze the puddle\");\n    }\n}\n",
+      "explanation": "Reading `material` gives this collider its own copy of its physic material, so you can change the copy without touching other colliders that share the original. When a player steps on the world's puddle, the script makes the copy nearly frictionless and tints the puddle like ice.",
       "combine": [
         "UnityEngine.Collider.sharedMaterial",
+        "UnityEngine.PhysicMaterial.dynamicFriction",
         "CVR.Player.GetUsername"
       ]
     },
@@ -159,10 +160,11 @@
     },
     "sharedMaterial": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallBounceMode : WasmBehaviour\n{\n    public Collider ball;\n    public Collider bouncyTemplate;\n    public Collider deadTemplate;\n    private bool bouncy;\n\n    [ExternallyVisible]\n    public void ToggleBounce()\n    {\n        bouncy = !bouncy;\n        ball.sharedMaterial = bouncy ? bouncyTemplate.sharedMaterial : deadTemplate.sharedMaterial;\n        Debug.Log(bouncy ? \"Ball is bouncy\" : \"Ball is dead\");\n    }\n}\n",
-      "explanation": "sharedMaterial swaps the physic material asset without making a copy. In the current game build scripts cannot use physic material fields or the physic material type itself, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and a button on the ball prop copies one of them over.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BallBounceMode : WasmBehaviour\n{\n    public Collider ball;\n    private PhysicMaterial bouncyMat;\n    private PhysicMaterial deadMat;\n    private bool bouncy;\n\n    void Start()\n    {\n        bouncyMat = new PhysicMaterial(\"Bouncy\");\n        bouncyMat.bounciness = 0.9f;\n        bouncyMat.bounceCombine = PhysicMaterialCombine.Maximum;\n        deadMat = new PhysicMaterial(\"Dead\");\n        deadMat.bounceCombine = PhysicMaterialCombine.Minimum;\n    }\n\n    [ExternallyVisible]\n    public void ToggleBounce()\n    {\n        bouncy = !bouncy;\n        ball.sharedMaterial = bouncy ? bouncyMat : deadMat;\n        Debug.Log(bouncy ? \"Ball is bouncy\" : \"Ball is dead\");\n    }\n}\n",
+      "explanation": "`sharedMaterial` swaps the physic material asset itself without making a copy, so a later change to that material shows on every collider that uses it. The ball prop builds a bouncy and a dead material with `new PhysicMaterial` at start, and a button switches between them.",
       "combine": [
-        "UnityEngine.Collider.material"
+        "UnityEngine.Collider.material",
+        "UnityEngine.PhysicMaterial.bounciness"
       ]
     }
   }

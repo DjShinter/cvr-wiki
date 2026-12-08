@@ -2142,7 +2142,7 @@ Combine with [`Animator.GetBool`](/wasm/api/types/unityengine/animator#getbool),
 
 ### SetFloat
 
-Feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target, so a physics prop's walk cycle does not jitter. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. Written as a prop script.
+Feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target, so a physics prop's walk cycle does not jitter. The speed is the magnitude of the body's `Rigidbody.velocity`. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -2160,7 +2160,7 @@ public partial class SpeedBlend : WasmBehaviour
     void Update()
     {
         // Damped write smooths the blend tree input over 0.15 seconds.
-        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;
+        float speed = body.velocity.magnitude;
         animator.SetFloat("Speed", speed, 0.15f, Time.deltaTime);
         label.text = speed.ToString("0.0") + " m/s";
     }

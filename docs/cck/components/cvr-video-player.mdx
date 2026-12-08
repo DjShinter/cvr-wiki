@@ -24,13 +24,9 @@ A prop can contain at most one video player, and any extra ones are removed at l
 | `ProjectionTexture`    | `RenderTexture` | none    | Output texture. The inspector's Create Sample Render Texture button makes one. The video is letterboxed to the texture's aspect ratio. |
 | `subtitleTextComponents` | `List<Text>`  | empty   | CCK field for subtitle labels. The current game build has no matching field and shows subtitles in its own UI. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), `localPlaybackSpeed` takes effect for players who use the VLC decoder; before, VLC only accepted a rate that already matched and so kept playing at normal speed. Both decoders now skip the rate change when the requested speed is within 0.005 of the current one, and VLC seeks are precise instead of fast.
-:::
+`localPlaybackSpeed` takes effect with both decoders, including VLC. VLC seeks are precise instead of fast.
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), with Network Sync on, a player who starts watching no longer plays the URL it already had straight away. It waits for the game server's reply to its sync request, and if the server refuses, it plays that URL locally. Pausing a video that isn't a livestream sends its time to the instance right away, and so does a sync seek applied while paused, and after the player jumps to correct drift it waits five seconds before it makes another such correction.
-:::
+With Network Sync on, a player who starts watching doesn't play the URL it already had straight away. It waits for the game server's reply to its sync request, and if the server refuses, it plays that URL locally. Pausing a video that isn't a livestream sends its time to the instance right away, and so does a sync seek applied while paused, and after the player jumps to correct drift it waits five seconds before it makes another such correction.
 
 ## Audio
 
@@ -72,9 +68,7 @@ To make a video the one that plays on awake, use Set as Play On Awake Object on 
 | `pausedPlayback`   | Playback pauses.                                  |
 | `setUrl`           | A new URL is set.                                 |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), a video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`. With the VLC decoder it also stays silent until you play it.
-:::
+A video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`. With the VLC decoder it also stays silent until you play it.
 
 The game build also has a `subtitleChange` event that fires when the subtitle line changes, but the CCK component doesn't expose it yet. All events go through the content filter's UnityEvent checks.
 

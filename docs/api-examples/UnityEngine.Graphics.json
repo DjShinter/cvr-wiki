@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.Graphics",
-  "summary": "Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props and avatars only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing. `Blit` copies textures through a material and works in worlds only.",
+  "summary": "Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing. Avatar scripts are refused, because the call checks access on the mesh and material. `Blit` copies textures through a material and works in worlds only.",
   "example": {
     "title": "School of fish drawn with instancing",
     "target": "world",
@@ -14,12 +14,13 @@
   ],
   "members": {
     "DrawMeshInstanced": {
-      "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class GrassPatch : WasmBehaviour\n{\n    public Mesh blade;\n    public Material grass;\n    private Matrix4x4[] m = new Matrix4x4[256];\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        for (int i = 0; i < m.Length; i++)\n        {\n            Vector3 p = transform.position + new Vector3(i % 16, 0f, i / 16) * 0.1f;\n            m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0f, i * 37f, 0f), Vector3.one);\n        }\n    }\n\n    void Update()\n    {\n        block.SetFloat(\"_Wind\", Mathf.Sin(Time.time));\n        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block, UnityEngine.Rendering.ShadowCastingMode.Off, true);\n    }\n}\n",
-      "explanation": "`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. In the example a patch of grass blades sways through a property block and skips shadow casting to stay cheap. The material needs GPU Instancing turned on. Props only have the twelve argument overload bound, so this short overload is stubbed there and draws nothing.",
+      "target": "prop",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class GrassPatch : WasmBehaviour\n{\n    public Mesh blade;\n    public Material grass;\n    private Matrix4x4[] m = new Matrix4x4[256];\n    private MaterialPropertyBlock block;\n\n    void Start()\n    {\n        block = new MaterialPropertyBlock();\n        for (int i = 0; i < m.Length; i++)\n        {\n            Vector3 p = transform.position + new Vector3(i % 16, 0f, i / 16) * 0.1f;\n            m[i] = Matrix4x4.TRS(p, Quaternion.Euler(0f, i * 37f, 0f), Vector3.one);\n        }\n    }\n\n    void Update()\n    {\n        block.SetFloat(\"_Wind\", Mathf.Sin(Time.time));\n        // Props can only call the twelve argument overload.\n        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block,\n            ShadowCastingMode.Off, true, gameObject.layer, null, LightProbeUsage.BlendProbes, null);\n    }\n}\n",
+      "explanation": "`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. In the example a patch of grass blades on a prop sways through a property block and skips shadow casting to stay cheap. Props only have the twelve argument overload, so the script passes every argument: a null camera draws in every camera, and a null `LightProbeProxyVolume` is fine with `BlendProbes`. The mesh, material and property block must belong to your own content, and the material needs GPU Instancing turned on.",
       "combine": [
         "UnityEngine.MaterialPropertyBlock",
-        "UnityEngine.Matrix4x4.TRS"
+        "UnityEngine.Matrix4x4.TRS",
+        "UnityEngine.RenderParams"
       ]
     },
     "Blit": {

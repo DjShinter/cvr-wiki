@@ -1,12 +1,12 @@
 ---
 title: "RenderParams"
-description: "UnityEngine.RenderParams for ChilloutVR WASM scripts: 14 bound members, usable in worlds only."
+description: "UnityEngine.RenderParams for ChilloutVR WASM scripts: 14 bound members, usable in worlds and props."
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Holds the settings for Unity's immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows and bounds. Those draw calls are not bound in the current game build, so a RenderParams cannot render anything yet. Scripts in worlds only can use 14 bound members.
+Holds the settings for Unity's immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows, light probes and bounds. Those draw calls are not available to scripts, so a RenderParams cannot render anything by itself, but it can keep your draw settings together for `Graphics.DrawMeshInstanced`. Its constructors are world only, so a prop cannot create one even though `lightProbeProxyVolume` itself works in props. Scripts in worlds and props can use 14 bound members, although 13 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="noop" avatar="noop" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams); the game runs Unity 6000.3.26f1.
 
@@ -52,7 +52,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`constructor`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/renderparams) | constructor (2 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target and own content only |
 | [`camera`](#camera) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
 | [`layer`](#layer) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
-| [`lightProbeProxyVolume`](#lightprobeproxyvolume) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`lightProbeProxyVolume`](#lightprobeproxyvolume) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: any target; write: own content only |
 | [`lightProbeUsage`](#lightprobeusage) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
 | [`material`](#material) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
 | [`matProps`](#matprops) | property | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | read: any target; write: own content only |
@@ -138,9 +138,9 @@ Combine with [`RenderParams.camera`](/wasm/api/types/unityengine/renderparams#ca
 
 ### lightProbeProxyVolume
 
-The current game build does not bind `lightProbeProxyVolume`; the call does nothing and returns a default value. Keep the volume in a field of your own and pass it straight to `Graphics.DrawMeshInstanced`, as the script does, and large drawn meshes get lit with more than one probe sample when `lightProbeUsage` is UseProxyVolume. Written as a world script.
+The `LightProbeProxyVolume` used for lighting when `lightProbeUsage` is UseProxyVolume. The script stores the volume in the render params once and hands it to `Graphics.DrawMeshInstanced` every frame, so a large drawn mesh gets lit with more than one probe sample. Setting it needs a volume from your own content. Props can read and set it too, but only worlds can create a `RenderParams` to hold it. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: any target; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -159,12 +159,13 @@ public partial class ProbeVolumeDraw : WasmBehaviour
     {
         rp = new RenderParams(material);
         rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;
+        rp.lightProbeProxyVolume = volume;
     }
 
     void Update()
     {
         matrices[0] = transform.localToWorldMatrix;
-        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, volume);
+        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, rp.lightProbeProxyVolume);
     }
 }
 ```

@@ -15,26 +15,29 @@
   "members": {
     "hashCode": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontSwitchCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TMP_FontAsset fancy;\n\n    [ExternallyVisible]\n    public void UseFancy()\n    {\n        if (label.font == fancy) return;\n        label.font = fancy;\n    }\n}\n",
-      "explanation": "Not bound in the current game build: the call does nothing and returns a default value. If you want to skip assigning a font that is already in use, compare the font asset references directly, as the example does.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontSwitchCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TMP_FontAsset fancy;\n    public TMP_FontAsset plain;\n\n    [ExternallyVisible]\n    public void ToggleFont()\n    {\n        TMP_Asset current = label.font;\n        bool isFancy = current.hashCode == fancy.hashCode;\n        label.font = isFancy ? plain : fancy;\n        Debug.Log($\"Label now uses {label.font.name}\");\n    }\n}\n",
+      "explanation": "The number TextMeshPro uses to identify the asset, worked out from its name. The button compares the label's current font with `fancy` by hash and flips between the two fonts. Reading it needs the asset to belong to your own content.",
       "combine": [
-        "TMPro.TMP_Text.font"
+        "TMPro.TMP_Text.font",
+        "TMPro.TMP_Asset.materialHashCode"
       ]
     },
     "instanceID": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AssetIdLog : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        TMP_Asset font = label.font;\n        Debug.Log($\"{font.name} hash {font.GetHashCode()}\");\n    }\n}\n",
-      "explanation": "`instanceID` is not bound in the current game build, so calling it does nothing and returns a default value. `GetHashCode` works instead and gives you a number that tells two same named assets apart in logs.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AssetIdLog : WasmBehaviour\n{\n    public TextMeshPro[] labels;\n\n    void Start()\n    {\n        foreach (TextMeshPro label in labels)\n        {\n            TMP_Asset font = label.font;\n            Debug.Log($\"{label.name}: {font.name} (instance {font.instanceID})\");\n        }\n    }\n}\n",
+      "explanation": "The Unity instance ID of the font or sprite asset. Two assets with the same name still get different IDs, so logging it next to the name shows which labels really share a font. Read only, and it works on assets in your own content.",
       "combine": [
-        "UnityEngine.Object.GetHashCode"
+        "UnityEngine.Object.GetInstanceID",
+        "TMPro.TMP_Asset.hashCode"
       ]
     },
     "materialHashCode": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialMatch : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro subtitle;\n\n    void Start()\n    {\n        TMP_Asset a = title.font;\n        TMP_Asset b = subtitle.font;\n        if (a.material != b.material) Debug.Log(\"Title and subtitle use different font materials\");\n    }\n}\n",
-      "explanation": "Calling it does nothing and returns a default value, because it is not bound in the current game build. Compare the default `material` references of the two assets instead; they differ when two labels use different font materials.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialMatch : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro subtitle;\n\n    void Start()\n    {\n        TMP_Asset a = title.font;\n        TMP_Asset b = subtitle.font;\n        if (a.materialHashCode != b.materialHashCode)\n        {\n            Debug.Log(\"Subtitle font material differs, copying the title's look\");\n            subtitle.font = title.font;\n            subtitle.fontSharedMaterial = a.material;\n        }\n    }\n}\n",
+      "explanation": "TextMeshPro's hash of the asset's default material name. Comparing it is a cheap way to see whether two fonts render with the same material; here the subtitle takes the title's font and material when they differ. Both assets need to be part of your own content.",
       "combine": [
-        "TMPro.TMP_Asset.material"
+        "TMPro.TMP_Asset.material",
+        "TMPro.TMP_Text.fontSharedMaterial"
       ]
     },
     "material": {

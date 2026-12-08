@@ -4,9 +4,9 @@ description: "TMPro.TMP_Text for ChilloutVR WASM scripts: 99 bound members, usab
 tags: [wasm, api, "TMPro"]
 ---
 
-The base class shared by TextMeshPro text components. Declare a field as `TMP_Text` and it takes either a TextMeshProUGUI on a canvas or a 3D TextMeshPro, then set `text`, color, size and layout from your script. Scripts in worlds and props can use 99 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 97 of the members throw there and none of them run.
+The base class shared by TextMeshPro text components. Declare a field as `TMP_Text` and it takes either a TextMeshProUGUI on a canvas or a 3D TextMeshPro, then set `text`, color, size and layout from your script. Scripts in worlds and props can use 99 bound members. Avatar scripts are a different story in the current game build: 99 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Text.html); the game runs Unity 6000.3.26f1.
 
@@ -75,9 +75,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`CrossFadeColor`](#crossfadecolor) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`enableAutoSizing`](#enableautosizing) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`enableCulling`](#enableculling) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`enableKerning`](#enablekerning) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`enableKerning`](#enablekerning) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`enableVertexGradient`](#enablevertexgradient) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`enableWordWrapping`](#enablewordwrapping) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`enableWordWrapping`](#enablewordwrapping) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`extraPadding`](#extrapadding) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`faceColor`](#facecolor) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`firstOverflowCharacterIndex`](#firstoverflowcharacterindex) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -140,7 +140,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`renderMode`](#rendermode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`richText`](#richtext) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`SetCharArray`](#setchararray) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`SetText`](#settext) | method (11 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="One of the 11 overloads (void SetText(string sourceText, bool syncTextInputBox)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | own content only |
+| [`SetText`](#settext) | method (11 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SetVertices`](#setvertices) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`spriteAsset`](#spriteasset) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`styleSheet`](#stylesheet) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -663,9 +663,9 @@ Combine with [`TMP_Text.ignoreVisibility`](/wasm/api/types/tmpro/tmp-text#ignore
 
 ### enableKerning
 
-`enableKerning` is not bound in the current game build: calling it does nothing and returns a default value. Set kerning in the inspector instead (the Kerning font feature on the text component), and adjust `characterSpacing` from scripts when a scoreboard needs wider, more even letters. Canvas or 3D text both work here. Written as a prop script.
+Turns the font's kerning pairs on or off, so letter pairs such as AV and WA sit closer together when it is on. The scoreboard button flips it and adds even `characterSpacing` while kerning is off. Reading works on any text you can see, setting needs your own text component. Canvas or 3D text both work here. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -675,7 +675,6 @@ using TMPro;
 public partial class KerningToggle : WasmBehaviour
 {
     public TMP_Text label;
-    private bool spaced;
 
     void Start()
     {
@@ -684,10 +683,11 @@ public partial class KerningToggle : WasmBehaviour
 
     // Wire a Button's onClick or a CVR Interactable to this method.
     [ExternallyVisible]
-    public void ToggleSpacing()
+    public void ToggleKerning()
     {
-        spaced = !spaced;
-        label.characterSpacing = spaced ? 12f : 0f;
+        bool kerned = !label.enableKerning;
+        label.enableKerning = kerned;
+        label.characterSpacing = kerned ? 0f : 12f;
     }
 }
 ```
@@ -728,9 +728,9 @@ Combine with [`TMP_Text.colorGradient`](/wasm/api/types/tmpro/tmp-text#colorgrad
 
 ### enableWordWrapping
 
-Neither `enableWordWrapping` nor the newer `textWrappingMode` is bound in the current game build, so the call does nothing and returns a default value. For a one line news ticker, turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script. Either text component fits the field. Written as a prop script.
+Switches word wrapping on or off. With it off and the overflow mode set to ellipsis, a long join message stays on one line and ends in an ellipsis, which is what a news ticker needs. Setting it needs your own text component. Either text component fits the field. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -744,6 +744,7 @@ public partial class TickerLine : WasmBehaviour
 
     void Start()
     {
+        label.enableWordWrapping = false;
         label.overflowMode = TextOverflowModes.Ellipsis;
     }
 
@@ -2722,9 +2723,9 @@ Combine with [`TMP_Text.SetText`](/wasm/api/types/tmpro/tmp-text#settext), [`TMP
 
 ### SetText
 
-With a format string and float arguments, `SetText` updates the label without building a new C# string every frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. Works the same on canvas text and 3D TextMeshPro. Written as a prop script.
+With a format string and float arguments, `SetText` updates the label without building a new C# string every frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. The plain `SetText(string, bool)` overload works too and sets the text like assigning `text`. Works the same on canvas text and 3D TextMeshPro. Written as a prop script.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" access="own content only" note="One of the 11 overloads (void SetText(string sourceText, bool syncTextInputBox)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using UnityEngine;
@@ -3302,7 +3303,7 @@ Combine with [`TMP_Text.characterSpacing`](/wasm/api/types/tmpro/tmp-text#charac
 
 ### wordWrappingRatios
 
-How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be switched on in the inspector, because `enableWordWrapping` is not bound in the current game build. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
+How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. It only matters while wrapping is on, so the script switches `enableWordWrapping` on first. Same for TextMeshProUGUI and 3D TextMeshPro. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -3317,6 +3318,7 @@ public partial class BalancedWrap : WasmBehaviour
 
     void Start()
     {
+        label.enableWordWrapping = true;
         label.wordWrappingRatios = 0.4f;
     }
 
@@ -3329,7 +3331,7 @@ public partial class BalancedWrap : WasmBehaviour
 }
 ```
 
-Combine with [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Text.html).
+Combine with [`TMP_Text.enableWordWrapping`](/wasm/api/types/tmpro/tmp-text#enablewordwrapping), [`TMP_Text.overflowMode`](/wasm/api/types/tmpro/tmp-text#overflowmode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Text.html).
 
 ## Combine with
 

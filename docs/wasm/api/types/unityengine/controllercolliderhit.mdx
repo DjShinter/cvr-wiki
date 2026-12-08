@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### NPC that pushes crates it walks into
 
-A walking NPC uses a `CharacterController`, and when it runs into a non kinematic crate (other than one it is standing on), the crate is pushed in the direction the NPC was moving. `Rigidbody.velocity` is not bound in the current game build, so the push sets the crate's speed with `AddForce` in `ForceMode.VelocityChange` against its current speed from `GetPointVelocity`. This one is a world script.
+A walking NPC uses a `CharacterController`, and when it runs into a non kinematic crate (other than one it is standing on), the crate is pushed in the direction the NPC was moving by setting its `Rigidbody.velocity`. The crate must belong to the same world or prop as the script. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -38,8 +38,7 @@ public partial class CratePusher : WasmBehaviour
         if (hit.moveDirection.y < -0.3f) return;
 
         Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);
-        Vector3 current = body.GetPointVelocity(body.worldCenterOfMass);
-        body.AddForce(push * pushPower - current, ForceMode.VelocityChange);
+        body.velocity = push * pushPower;
     }
 }
 ```
@@ -160,7 +159,7 @@ Combine with [`ControllerColliderHit.collider`](/wasm/api/types/unityengine/cont
 
 ### moveDirection
 
-`moveDirection` is the direction the controller was moving. Ignore mostly downward hits and the NPC stops pushing the crate it stands on. The crate's speed is set with `AddForce` in `ForceMode.VelocityChange`, because `Rigidbody.velocity` is not bound in the current game build. Written as a world script.
+`moveDirection` is the direction the controller was moving. Ignore mostly downward hits and the NPC stops pushing the crate it stands on. The crate's speed is set directly through `Rigidbody.velocity`. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -183,7 +182,7 @@ public partial class PushOnlySideways : WasmBehaviour
         if (hit.rigidbody == null || hit.moveDirection.y < -0.3f) return;
         Rigidbody body = hit.rigidbody;
         Vector3 target = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z) * push;
-        body.AddForce(target - body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);
+        body.velocity = target;
     }
 }
 ```

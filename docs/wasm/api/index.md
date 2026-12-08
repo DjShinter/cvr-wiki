@@ -7,7 +7,7 @@ source: "WasmScripting.BindingManager (Assembly-CSharp.dll)"
 
 Your C# script calls Unity types and a small set of CVR types (`CVR.Player`, `CVR.Prop`, `WasmScripting.Networking`, ...). Each of those calls compiles to a WASM import, and the game resolves the import against one of two linkers: the world linker for world scripts, or the prop linker for props and avatars. The world linker has everything the prop linker has, plus object creation, global render and physics state, compute, `Input`, and the World, WorldSettings, WorldPermissions and FileStorage APIs.
 
-This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-11-28 (build 27001621).
+This section describes CCK 4.0.3-Preview.2-WASM (WASM module 0.0.86) against game build public-scripting 2026-12-08 (build 27217775).
 
 ## Pages in this section
 
@@ -55,7 +55,8 @@ At startup `WasmManager` builds two `Linker` objects on one shared `Engine`. `Bi
 | Binding group | World scripts | Prop scripts | Avatar scripts |
 | --- | --- | --- | --- |
 | Generated Unity bindings (most types) | Yes | Yes, subject to the access check | Throws (see note) |
-| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, the `RenderParams` constructors, and every `Graphics` call | Yes | No (stubbed) | No (stubbed) |
+| `Input`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `AvatarBuilder`, the `RenderParams` constructors, and every `Graphics` call except the twelve argument `DrawMeshInstanced` overload | Yes | No (stubbed) | No (stubbed) |
+| The twelve argument `Graphics.DrawMeshInstanced` overload, `RenderParams.lightProbeProxyVolume`, the eight argument `Texture2D` constructor and `new PhysicMaterial(...)` | Yes | Yes | No (they run an access check, so they throw) |
 | World-only members of shared types (object constructors, global setters, direct rendering) | Yes | No (stubbed) | No (stubbed) |
 | `Object.Instantiate`, `GameObject.AddComponent` (manual) | Yes | No (stubbed) | No (stubbed) |
 | `Debug.Log`, `Debug.LogWarning`, `Debug.LogError` (manual, no access check) | Yes | Yes | Yes |

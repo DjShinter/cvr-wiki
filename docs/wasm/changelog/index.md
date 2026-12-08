@@ -92,6 +92,7 @@ These `feature_wasm` client builds were announced without a new CCK package. The
 | 2026-11-02 | 26382578 | 4.0.2 Preview.3-Wasm.44 | Rebuilt with the latest develop changes (GS2). Shows the Unity splash screen. |
 | 2026-11-24 | not posted | 4.0.2 Preview.3-Wasm.44 | Synced with `public-scripting` for GS2. Content built before the 4.0.2 binder change must be rebuilt. |
 | 2026-11-27 | not posted | 4.0.2 Preview.3-Wasm.44 | Synced with the latest nightly. Temporary Unity 2022 WASM bindings for anything removed in the Unity 6 client upgrade. |
+| 2026-12-08 | 27217775 | 4.0.3-Preview.2-WASM | **[verified]** public-scripting build. The Unity 2022 compatibility imports are registered again in both linkers, so `Rigidbody.velocity`, `PhysicMaterial` and about 120 other names work again, and props get `new PhysicMaterial(...)`, one `Texture2D` constructor and one `DrawMeshInstanced` overload. See [4.0.3 builds](./4-0-3.md#game-build-27217775). |
 
 ## Notes
 

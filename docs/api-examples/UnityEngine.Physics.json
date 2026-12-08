@@ -17,17 +17,18 @@
   "members": {
     "BakeMesh": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrebakeCollider : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshCollider target;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh == null) return;\n\n        // Assign once while the content loads, so the cooking hitch\n        // happens at load and not in the middle of play.\n        target.convex = true;\n        target.sharedMesh = mesh;\n    }\n}\n",
-      "explanation": "`BakeMesh` is not bound in the current game build: calling it does nothing and returns a default value. A MeshCollider cooks its mesh as soon as you assign one, so do that once in `Start` while the content loads, the way this example does, or assign the mesh on the collider in the editor.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PrebakeCollider : WasmBehaviour\n{\n    public MeshFilter source;\n    public MeshCollider target;\n\n    void Start()\n    {\n        Mesh mesh = source.sharedMesh;\n        if (mesh == null) return;\n\n        // Cook the collision data while the content loads, so the hitch\n        // happens at load and not in the middle of play.\n        Physics.BakeMesh(mesh.GetInstanceID(), true);\n        target.convex = true;\n        target.sharedMesh = mesh;\n    }\n}\n",
+      "explanation": "`BakeMesh` cooks the collision data for a mesh, named by its `GetInstanceID`, ahead of time. A MeshCollider that later gets the same mesh with the same `convex` setting reuses that data instead of cooking it again. The call needs your own content, and this example bakes once in `Start` and then assigns the mesh.",
       "combine": [
         "UnityEngine.MeshCollider.sharedMesh",
-        "UnityEngine.MeshCollider.convex"
+        "UnityEngine.MeshCollider.convex",
+        "UnityEngine.Object.GetInstanceID"
       ]
     },
     "autoSyncTransforms": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveThenQuery : WasmBehaviour\n{\n    public Transform probe;\n    public float radius = 0.1f;\n\n    void Update()\n    {\n        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;\n        probe.position = next;\n\n        // Query at the new point itself, so the result does not depend on\n        // whether the probe's own collider has been synced yet.\n        bool touching = Physics.CheckSphere(next, radius);\n        if (touching) Debug.Log(\"Probe is touching something\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so reading or setting `autoSyncTransforms` does nothing and returns a default value. Assume a query made right after moving a Transform can still see colliders where they were at the last physics step. Either query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MoveThenQuery : WasmBehaviour\n{\n    public Transform probe;\n    public float radius = 0.1f;\n\n    void Start()\n    {\n        if (!Physics.autoSyncTransforms)\n            Debug.Log(\"Colliders sync at the next physics step, querying at computed points\");\n    }\n\n    void Update()\n    {\n        Vector3 next = probe.position + Vector3.up * Mathf.Sin(Time.time) * 0.01f;\n        probe.position = next;\n\n        // Query at the new point itself, so the result does not depend on\n        // whether the probe's own collider has been synced yet.\n        bool touching = Physics.CheckSphere(next, radius);\n        if (touching) Debug.Log(\"Probe is touching something\");\n    }\n}\n",
+      "explanation": "`autoSyncTransforms` tells you whether Unity pushes Transform changes to the physics scene before every query. Scripts can read it but not set it. When it is false, a query made right after moving a Transform can still see colliders where they were at the last physics step, so query at the position you just computed, as the example does, or move bodies through `Rigidbody.position` and query in `FixedUpdate`.",
       "combine": [
         "UnityEngine.Physics.CheckSphere",
         "UnityEngine.Transform.position"

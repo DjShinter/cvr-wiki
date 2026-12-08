@@ -4,9 +4,9 @@ description: "TMPro.TMP_Asset for ChilloutVR WASM scripts: 4 bound members, usab
 tags: [wasm, api, "TMPro"]
 ---
 
-Base class of TextMeshPro font and sprite assets. It holds the asset's hash code and default material, the two things you compare or reuse when making labels share one look. Scripts in worlds and props can use 4 bound members, although 3 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
+Base class of TextMeshPro font and sprite assets. It holds the asset's hash code and default material, the two things you compare or reuse when making labels share one look. Scripts in worlds and props can use 4 bound members. Avatar scripts are a different story in the current game build: 4 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html); the game runs Unity 6000.3.26f1.
 
@@ -54,18 +54,18 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`hashCode`](#hashcode) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`instanceID`](#instanceid) | property (read) | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`hashCode`](#hashcode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
+| [`instanceID`](#instanceid) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`material`](#material) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`materialHashCode`](#materialhashcode) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`materialHashCode`](#materialhashcode) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 
 ## Member examples
 
 ### hashCode
 
-Not bound in the current game build: the call does nothing and returns a default value. If you want to skip assigning a font that is already in use, compare the font asset references directly, as the example does. Written as a prop script.
+The number TextMeshPro uses to identify the asset, worked out from its name. The button compares the label's current font with `fancy` by hash and flips between the two fonts. Reading it needs the asset to belong to your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -76,23 +76,26 @@ public partial class FontSwitchCheck : WasmBehaviour
 {
     public TextMeshPro label;
     public TMP_FontAsset fancy;
+    public TMP_FontAsset plain;
 
     [ExternallyVisible]
-    public void UseFancy()
+    public void ToggleFont()
     {
-        if (label.font == fancy) return;
-        label.font = fancy;
+        TMP_Asset current = label.font;
+        bool isFancy = current.hashCode == fancy.hashCode;
+        label.font = isFancy ? plain : fancy;
+        Debug.Log($"Label now uses {label.font.name}");
     }
 }
 ```
 
-Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+Combine with [`TMP_Text.font`](/wasm/api/types/tmpro/tmp-text#font), [`TMP_Asset.materialHashCode`](/wasm/api/types/tmpro/tmp-asset#materialhashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
 
 ### instanceID
 
-`instanceID` is not bound in the current game build, so calling it does nothing and returns a default value. `GetHashCode` works instead and gives you a number that tells two same named assets apart in logs. Written as a prop script.
+The Unity instance ID of the font or sprite asset. Two assets with the same name still get different IDs, so logging it next to the name shows which labels really share a font. Read only, and it works on assets in your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -101,17 +104,20 @@ using WasmScripting;
 
 public partial class AssetIdLog : WasmBehaviour
 {
-    public TextMeshPro label;
+    public TextMeshPro[] labels;
 
     void Start()
     {
-        TMP_Asset font = label.font;
-        Debug.Log($"{font.name} hash {font.GetHashCode()}");
+        foreach (TextMeshPro label in labels)
+        {
+            TMP_Asset font = label.font;
+            Debug.Log($"{label.name}: {font.name} (instance {font.instanceID})");
+        }
     }
 }
 ```
 
-Combine with [`Object.GetHashCode`](/wasm/api/types/unityengine/object#gethashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+Combine with [`Object.GetInstanceID`](/wasm/api/types/unityengine/object#getinstanceid), [`TMP_Asset.hashCode`](/wasm/api/types/tmpro/tmp-asset#hashcode). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
 
 ### material
 
@@ -140,9 +146,9 @@ Combine with [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#font
 
 ### materialHashCode
 
-Calling it does nothing and returns a default value, because it is not bound in the current game build. Compare the default `material` references of the two assets instead; they differ when two labels use different font materials. Written as a prop script.
+TextMeshPro's hash of the asset's default material name. Comparing it is a cheap way to see whether two fonts render with the same material; here the subtitle takes the title's font and material when they differ. Both assets need to be part of your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using TMPro;
@@ -158,12 +164,17 @@ public partial class MaterialMatch : WasmBehaviour
     {
         TMP_Asset a = title.font;
         TMP_Asset b = subtitle.font;
-        if (a.material != b.material) Debug.Log("Title and subtitle use different font materials");
+        if (a.materialHashCode != b.materialHashCode)
+        {
+            Debug.Log("Subtitle font material differs, copying the title's look");
+            subtitle.font = title.font;
+            subtitle.fontSharedMaterial = a.material;
+        }
     }
 }
 ```
 
-Combine with [`TMP_Asset.material`](/wasm/api/types/tmpro/tmp-asset#material). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
+Combine with [`TMP_Asset.material`](/wasm/api/types/tmpro/tmp-asset#material), [`TMP_Text.fontSharedMaterial`](/wasm/api/types/tmpro/tmp-text#fontsharedmaterial). [Unity reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/TMPro.TMP_Asset.html).
 
 ## Combine with
 

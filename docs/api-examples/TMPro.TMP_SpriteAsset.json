@@ -15,10 +15,11 @@
   "members": {
     "version": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteAssetVersion : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    void Start()\n    {\n        Debug.Log($\"{emotes.name} uses sprite sheet {emotes.spriteSheet.name}\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so calling it does nothing and returns a default value. When logging about an old sprite asset, report its name and `spriteSheet` instead.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class SpriteAssetVersion : WasmBehaviour\n{\n    public TextMeshPro board;\n    public TMP_SpriteAsset emotes;\n\n    void Start()\n    {\n        string version = emotes.version;\n        Debug.Log($\"{emotes.name} (version {version}) uses sprite sheet {emotes.spriteSheet.name}\");\n        board.spriteAsset = emotes;\n    }\n}\n",
+      "explanation": "The TextMeshPro format version string saved in the sprite asset. Log it next to the name and `spriteSheet` when an older emote sheet does not show up the way you expect. It is read only and needs the sprite asset to be part of your own content.",
       "combine": [
-        "TMPro.TMP_SpriteAsset.spriteSheet"
+        "TMPro.TMP_SpriteAsset.spriteSheet",
+        "TMPro.TMP_FontAsset.version"
       ]
     },
     "spriteSheet": {

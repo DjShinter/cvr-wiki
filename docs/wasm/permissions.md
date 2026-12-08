@@ -42,7 +42,7 @@ The enums are `CVRScriptObjectContext` and its siblings, with CCK copies in `Was
 `Avatar` is no longer a value of `CVRScriptObjectContext`. The object context is still what picks the compute budget (see [Limits](limits.md#compute-budget)).
 
 :::caution[Avatar scripts in this build]
-An avatar root resolves to owner `None`, and no owner mask matches `None`, not even `Any`. So in game build public-scripting 2026-11-28 (build 27001621) every binding that calls `CheckAccess` fails for avatar scripts. Avatar scripts can still call the bindings that skip the check, which includes most CVR getters such as `Player.GetAllPlayers` and `Avatar.GetWearer` as well as the networking calls. Generated Unity bindings, even plain getters like `Transform.position`, throw `WasmAccessDeniedException`. The CCK editor test mode always uses `Self` / `Any`, so you will not see this until you test in the client.
+An avatar root resolves to owner `None`, and no owner mask matches `None`, not even `Any`. So in game build public-scripting 2026-12-08 (build 27217775) every binding that calls `CheckAccess` fails for avatar scripts. Avatar scripts can still call the bindings that skip the check, which includes most CVR getters such as `Player.GetAllPlayers` and `Avatar.GetWearer` as well as the networking calls. Generated Unity bindings, even plain getters like `Transform.position`, throw `WasmAccessDeniedException`. The CCK editor test mode always uses `Self` / `Any`, so you will not see this until you test in the client.
 :::
 
 ## Scope of a target object

@@ -4,9 +4,9 @@ description: "UnityEngine.ParticleSystem for ChilloutVR WASM scripts: 52 bound m
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Lets a script control a Shuriken particle effect: play and stop it, emit bursts on demand, read and rewrite live particles, and tune modules like emission, shape or color. Props and worlds can both drive their own particle systems. Scripts in worlds and props can use 52 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 50 of the members throw there and none of them run.
+Lets a script control a Shuriken particle effect: play and stop it, emit bursts on demand, read and rewrite live particles, and tune modules like emission, shape or color. Props and worlds can both drive their own particle systems. Scripts in worlds and props can use 52 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 51 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 The game keeps this component on avatars, props and worlds.
 
@@ -101,7 +101,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`SetCustomParticleData`](#setcustomparticledata) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`SetMaximumPreMappedBufferCounts`](#setmaximumpremappedbuffercounts) | static method | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | any target |
 | [`SetParticles`](#setparticles) | method (3 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
-| [`SetTrails`](#settrails) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`SetTrails`](#settrails) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`shape`](#shape) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`Simulate`](#simulate) | method (4 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`sizeBySpeed`](#sizebyspeed) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
@@ -556,7 +556,7 @@ Combine with [`ParticleSystem.SetParticles`](/wasm/api/types/unityengine/particl
 
 ### GetTrails
 
-A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. You can only inspect it, since `SetTrails` is not bound in the current game build. Written as a prop script.
+A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. Keep it and pass it to `SetTrails` later to put the ribbons back. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own or other content" />
 
@@ -1290,30 +1290,38 @@ Combine with [`ParticleSystem.GetParticles`](/wasm/api/types/unityengine/particl
 
 ### SetTrails
 
-`SetTrails` is not bound in the current game build: the call does nothing and returns a default value. You do not need it to freeze trails, because pausing with `Pause` already keeps particles and trail ribbons in place. This button freezes the sparks, and `Play` resumes them from the same shape without any trail data being saved. Written as a prop script.
+Writes trail ribbon data back into the particle system, usually data you read earlier with `GetTrails`. The ribbons belong to particles, so a restore only lines up while the same particles are still alive; pausing first keeps them where they are. Setting trails needs the particle system to be part of your own content. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using UnityEngine;
 using WasmScripting;
 
-public partial class TrailFreeze : WasmBehaviour
+public partial class TrailRewind : WasmBehaviour
 {
     public ParticleSystem sparks;
+    private ParticleSystem.Trails saved;
+    private bool hasSnapshot;
 
     [ExternallyVisible]
-    public void ToggleFreeze()
+    public void Snapshot()
     {
-        if (sparks.isPaused)
-            sparks.Play();
-        else
-            sparks.Pause();
+        saved = sparks.GetTrails();
+        hasSnapshot = true;
+    }
+
+    [ExternallyVisible]
+    public void Restore()
+    {
+        if (!hasSnapshot) return;
+        sparks.Pause();
+        sparks.SetTrails(saved);
     }
 }
 ```
 
-Combine with [`ParticleSystem.Pause`](/wasm/api/types/unityengine/particlesystem#pause), [`ParticleSystem.isPaused`](/wasm/api/types/unityengine/particlesystem#ispaused), [`ParticleSystem.trails`](/wasm/api/types/unityengine/particlesystem#trails). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem/settrails).
+Combine with [`ParticleSystem.GetTrails`](/wasm/api/types/unityengine/particlesystem#gettrails), [`ParticleSystem.Pause`](/wasm/api/types/unityengine/particlesystem#pause), [`ParticleSystem.trails`](/wasm/api/types/unityengine/particlesystem#trails). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem/settrails).
 
 ### shape
 

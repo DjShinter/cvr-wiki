@@ -70,8 +70,8 @@
     },
     "SetFloat": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpeedBlend : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Rigidbody body;\n\n    void Update()\n    {\n        // Damped write smooths the blend tree input over 0.15 seconds.\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        animator.SetFloat(\"Speed\", speed, 0.15f, Time.deltaTime);\n        label.text = speed.ToString(\"0.0\") + \" m/s\";\n    }\n}\n",
-      "explanation": "Feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target, so a physics prop's walk cycle does not jitter. The speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class SpeedBlend : WasmBehaviour\n{\n    public Animator animator;\n    public TextMeshProUGUI label;\n    public Rigidbody body;\n\n    void Update()\n    {\n        // Damped write smooths the blend tree input over 0.15 seconds.\n        float speed = body.velocity.magnitude;\n        animator.SetFloat(\"Speed\", speed, 0.15f, Time.deltaTime);\n        label.text = speed.ToString(\"0.0\") + \" m/s\";\n    }\n}\n",
+      "explanation": "Feeds a blend tree. The damped overload with `dampTime` and `deltaTime` eases toward the target, so a physics prop's walk cycle does not jitter. The speed is the magnitude of the body's `Rigidbody.velocity`.",
       "combine": [
         "UnityEngine.Animator.GetFloat",
         "UnityEngine.Rigidbody"

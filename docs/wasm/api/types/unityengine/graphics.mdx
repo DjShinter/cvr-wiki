@@ -1,12 +1,12 @@
 ---
 title: "Graphics"
-description: "UnityEngine.Graphics for ChilloutVR WASM scripts: 2 bound members, usable in worlds only."
+description: "UnityEngine.Graphics for ChilloutVR WASM scripts: 2 bound members, usable in worlds and props."
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props and avatars only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing. `Blit` copies textures through a material and works in worlds only. Scripts in worlds only can use 2 bound members.
+Low level drawing calls. `DrawMeshInstanced` draws many copies of a mesh in one call. World scripts can use every overload, but props only get the full twelve argument overload ending in `Camera`, `LightProbeUsage` and `LightProbeProxyVolume`; there the shorter overloads are stubbed and draw nothing. Avatar scripts are refused, because the call checks access on the mesh and material. `Blit` copies textures through a material and works in worlds only. Scripts in worlds and props can use 2 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="noop" avatar="noop" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics); the game runs Unity 6000.3.26f1.
 
@@ -63,7 +63,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
 | [`Blit`](#blit) | static method (10 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only and own or other content |
-| [`DrawMeshInstanced`](#drawmeshinstanced) | static method (9 overloads) | <ApiAvailability world="limited" prop="noop" avatar="noop" note="One of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | own content only |
+| [`DrawMeshInstanced`](#drawmeshinstanced) | static method (9 overloads) | <ApiAvailability world="works" prop="limited" avatar="fails" note="Only one of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is bound for props and avatars. The others are world-only and do nothing there." compact /> | own content only |
 
 ## Member examples
 
@@ -94,12 +94,13 @@ Combine with [`RenderTexture`](/wasm/api/types/unityengine/rendertexture), [`Mat
 
 ### DrawMeshInstanced
 
-`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. In the example a patch of grass blades sways through a property block and skips shadow casting to stay cheap. The material needs GPU Instancing turned on. Props only have the twelve argument overload bound, so this short overload is stubbed there and draws nothing. Written as a world script.
+`DrawMeshInstanced` draws up to 1023 copies of a mesh in one call. In the example a patch of grass blades on a prop sways through a property block and skips shadow casting to stay cheap. Props only have the twelve argument overload, so the script passes every argument: a null camera draws in every camera, and a null `LightProbeProxyVolume` is fine with `BlendProbes`. The mesh, material and property block must belong to your own content, and the material needs GPU Instancing turned on. Written as a prop script.
 
-<ApiAvailability world="limited" prop="noop" avatar="noop" access="own content only" note="One of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
+<ApiAvailability world="works" prop="limited" avatar="fails" access="own content only" note="Only one of the 9 overloads (void DrawMeshInstanced(Mesh mesh, int submeshIndex, Material material, Matrix4x4[] matrices, int count, MaterialPropertyBlock properties, ShadowCastingMode castShadows, bool receiveShadows, int layer, Camera camera, LightProbeUsage lightProbeUsage, LightProbeProxyVolume lightProbeProxyVolume)) is bound for props and avatars. The others are world-only and do nothing there." />
 
 ```csharp
 using UnityEngine;
+using UnityEngine.Rendering;
 using WasmScripting;
 
 public partial class GrassPatch : WasmBehaviour
@@ -122,12 +123,14 @@ public partial class GrassPatch : WasmBehaviour
     void Update()
     {
         block.SetFloat("_Wind", Mathf.Sin(Time.time));
-        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block, UnityEngine.Rendering.ShadowCastingMode.Off, true);
+        // Props can only call the twelve argument overload.
+        Graphics.DrawMeshInstanced(blade, 0, grass, m, m.Length, block,
+            ShadowCastingMode.Off, true, gameObject.layer, null, LightProbeUsage.BlendProbes, null);
     }
 }
 ```
 
-Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics/drawmeshinstanced).
+Combine with [`MaterialPropertyBlock`](/wasm/api/types/unityengine/materialpropertyblock), [`RenderParams`](/wasm/api/types/unityengine/renderparams). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/graphics/drawmeshinstanced).
 
 ## Combine with
 

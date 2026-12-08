@@ -14,8 +14,8 @@
   "members": {
     "ModifyMesh": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ManualMeshEffect : WasmBehaviour\n{\n    public BaseMeshEffect effect;\n    public Mesh uiMesh;\n\n    [ExternallyVisible]\n    public void ApplyOnce()\n    {\n        VertexHelper helper = new VertexHelper(uiMesh);\n        effect.ModifyMesh(helper);\n        helper.FillMesh(uiMesh);\n        helper.Dispose();\n    }\n}\n",
-      "explanation": "`ModifyMesh` runs the effect by hand on a VertexHelper (or directly on a Mesh). Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere.",
+      "code": "using UnityEngine;\nusing UnityEngine.UI;\nusing WasmScripting;\n\npublic partial class ManualMeshEffect : WasmBehaviour\n{\n    public BaseMeshEffect effect;\n    public Mesh uiMesh;\n\n    [ExternallyVisible]\n    public void ApplyOnce()\n    {\n        effect.ModifyMesh(uiMesh);\n        Debug.Log($\"Baked {effect.name} into {uiMesh.name}, {uiMesh.vertexCount} vertices\");\n    }\n}\n",
+      "explanation": "`ModifyMesh` runs the effect by hand, either directly on a Mesh as here or on a VertexHelper you fill yourself. Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere. Both the effect and the mesh must belong to your own content.",
       "combine": [
         "UnityEngine.UI.VertexHelper",
         "UnityEngine.UI.Shadow"

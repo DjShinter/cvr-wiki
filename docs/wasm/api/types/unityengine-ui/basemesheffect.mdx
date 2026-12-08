@@ -6,7 +6,7 @@ tags: [wasm, api, "UnityEngine.UI"]
 
 Base class of UI mesh effects such as Shadow and Outline. Scripts mostly toggle an effect or reach the fields of its subclass. Scripts in worlds and props can use 1 bound member. Avatar scripts are a different story in the current game build: 1 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity3d.com/Packages/com.unity.ugui@2.0/api/UnityEngine.UI.BaseMeshEffect.html); the game runs Unity 6000.3.26f1.
 
@@ -50,15 +50,15 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`ModifyMesh`](#modifymesh) | method (2 overloads) | <ApiAvailability world="limited" prop="limited" avatar="fails" note="One of the 2 overloads (void ModifyMesh(Mesh mesh)) is no longer bound by the current game build, so that overload does nothing and return a default value." compact /> | own content only |
+| [`ModifyMesh`](#modifymesh) | method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 
 ## Member examples
 
 ### ModifyMesh
 
-`ModifyMesh` runs the effect by hand on a VertexHelper (or directly on a Mesh). Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere. Written as a prop script.
+`ModifyMesh` runs the effect by hand, either directly on a Mesh as here or on a VertexHelper you fill yourself. Graphics already call it on every rebuild, so you only need it to bake an effect into a mesh you draw elsewhere. Both the effect and the mesh must belong to your own content. Written as a prop script.
 
-<ApiAvailability world="limited" prop="limited" avatar="fails" access="own content only" note="One of the 2 overloads (void ModifyMesh(Mesh mesh)) is no longer bound by the current game build, so that overload does nothing and return a default value." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using UnityEngine;
@@ -73,10 +73,8 @@ public partial class ManualMeshEffect : WasmBehaviour
     [ExternallyVisible]
     public void ApplyOnce()
     {
-        VertexHelper helper = new VertexHelper(uiMesh);
-        effect.ModifyMesh(helper);
-        helper.FillMesh(uiMesh);
-        helper.Dispose();
+        effect.ModifyMesh(uiMesh);
+        Debug.Log($"Baked {effect.name} into {uiMesh.name}, {uiMesh.vertexCount} vertices");
     }
 }
 ```

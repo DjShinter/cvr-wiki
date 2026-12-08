@@ -193,10 +193,11 @@
     },
     "cookieSize": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindowCookie : WasmBehaviour\n{\n    public Light sun;\n    public Texture windowPattern;\n    public float driftSpeed = 2f;\n\n    void Start()\n    {\n        sun.cookie = windowPattern;\n    }\n\n    void Update()\n    {\n        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);\n    }\n}\n",
-      "explanation": "`cookieSize` is not bound in the current game build, so the call does nothing and returns a default value. Set the cookie size on the Light in the editor. Scripts can still assign the `cookie` texture, and this world uses that to project a window pane pattern across the floor, slowly turning the light so the pattern drifts.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindowCookie : WasmBehaviour\n{\n    public Light sun;\n    public Texture windowPattern;\n    public float driftSpeed = 2f;\n    public float paneSize = 4f;\n\n    void Start()\n    {\n        sun.cookie = windowPattern;\n        sun.cookieSize = paneSize;\n    }\n\n    [ExternallyVisible]\n    public void SetPaneSize(float size)\n    {\n        sun.cookieSize = Mathf.Max(0.5f, size);\n    }\n\n    void Update()\n    {\n        sun.transform.Rotate(Vector3.up, driftSpeed * Time.deltaTime, Space.World);\n    }\n}\n",
+      "explanation": "`cookieSize` is how many meters one repeat of a directional light's `cookie` texture covers in the world. This world projects a window pane pattern across the floor, slowly turns the light so the pattern drifts, and a slider wired to `SetPaneSize` makes the panes larger or smaller.",
       "combine": [
-        "UnityEngine.Light.cookie"
+        "UnityEngine.Light.cookie",
+        "UnityEngine.Light.type"
       ]
     },
     "flare": {
@@ -210,11 +211,11 @@
     },
     "shape": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotShape : WasmBehaviour\n{\n    public Light boxSpot;\n    public Light coneSpot;\n\n    [ExternallyVisible]\n    public void UseBox()\n    {\n        boxSpot.enabled = true;\n        coneSpot.enabled = false;\n    }\n\n    [ExternallyVisible]\n    public void UseCone()\n    {\n        boxSpot.enabled = false;\n        coneSpot.enabled = true;\n    }\n}\n",
-      "explanation": "`shape` is not bound in the current game build, so the call does nothing and returns a default value. Pick cone, pyramid or box on the Light in the editor. If you need to switch shapes at runtime, set up one light per shape and toggle `enabled` like the example does. Box and pyramid shapes are only drawn by render pipelines that support them.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpotShape : WasmBehaviour\n{\n    public Light spot;\n\n    [ExternallyVisible]\n    public void UseBox()\n    {\n        spot.shape = LightShape.Box;\n    }\n\n    [ExternallyVisible]\n    public void UseCone()\n    {\n        spot.shape = LightShape.Cone;\n    }\n\n    void Start()\n    {\n        Debug.Log($\"Stage spot starts as a {spot.shape} light\");\n    }\n}\n",
+      "explanation": "`shape` picks cone, pyramid or box for a spot light. Two stage buttons switch one spot between a box and a cone, and the start log shows the shape it was set to in the editor. Box and pyramid shapes are only drawn by render pipelines that support them, so on other pipelines the light keeps looking like a cone.",
       "combine": [
         "UnityEngine.Light.spotAngle",
-        "UnityEngine.Behaviour.enabled"
+        "UnityEngine.LightShape"
       ]
     },
     "bakingOutput": {

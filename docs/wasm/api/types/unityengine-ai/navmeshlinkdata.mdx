@@ -14,10 +14,9 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Jump pad link between two platforms
 
-Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. When the script goes away, `NavMesh.RemoveLink` removes it. The returned handle lives inside a small remove action, because `NavMeshLinkInstance.valid` and `NavMeshLinkInstance.Remove` are not bound in the current game build. This one is a world script.
+Fills a `NavMeshLinkData` with the world positions of a jump pad and its landing spot and registers it with `NavMesh.AddLink`, so NPCs can use the pad in one direction. The returned `NavMeshLinkInstance` is kept in a field, and when the script goes away its `Remove` takes the link out again. This one is a world script.
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -26,7 +25,7 @@ public partial class JumpPadLink : WasmBehaviour
 {
     public Transform launchPoint;
     public Transform landingPoint;
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -37,13 +36,12 @@ public partial class JumpPadLink : WasmBehaviour
         data.bidirectional = false;
         data.area = NavMesh.GetAreaFromName("Jump");
         data.costModifier = 2f;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -79,7 +77,6 @@ The agent type allowed to use the runtime link. Copy it from the agent that shou
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -89,7 +86,7 @@ public partial class BigAgentLink : WasmBehaviour
     public Transform from;
     public Transform to;
     public NavMeshAgent giant;
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -97,13 +94,12 @@ public partial class BigAgentLink : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         data.agentTypeID = giant.agentTypeID;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -117,7 +113,6 @@ The link's navmesh area. It decides the cost and whether an agent's area mask le
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -127,7 +122,7 @@ public partial class LadderArea : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -135,13 +130,12 @@ public partial class LadderArea : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         data.area = NavMesh.GetAreaFromName("Ladder");
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -155,7 +149,6 @@ Whether the link works in both directions. A slide only goes down, so this link 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -165,7 +158,7 @@ public partial class SlideDown : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -173,13 +166,12 @@ public partial class SlideDown : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         data.bidirectional = false;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -193,7 +185,6 @@ Combine with [`NavMeshLinkData.startPosition`](/wasm/api/types/unityengine-ai/na
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -203,7 +194,7 @@ public partial class ExpensiveShortcut : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -211,13 +202,12 @@ public partial class ExpensiveShortcut : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         data.costModifier = 5f;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -231,7 +221,6 @@ World position where the link ends. Set it before passing the data to `NavMesh.A
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -241,7 +230,7 @@ public partial class EndCheck : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -249,13 +238,12 @@ public partial class EndCheck : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         Debug.Log($"Link ends {Vector3.Distance(data.startPosition, data.endPosition):F1} m away");
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -269,7 +257,6 @@ World position where the link starts. Keep both ends close to the navmesh, other
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -279,7 +266,7 @@ public partial class GapLink : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -288,13 +275,12 @@ public partial class GapLink : WasmBehaviour
         data.endPosition = to.position;
         data.width = 0f;
         Debug.Log($"Link starts at {data.startPosition}");
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```
@@ -308,7 +294,6 @@ How wide the link is, which lets agents cross anywhere along a wide gap rather t
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
 ```csharp
-using System;
 using UnityEngine;
 using UnityEngine.AI;
 using WasmScripting;
@@ -318,7 +303,7 @@ public partial class WideLink : WasmBehaviour
     public Transform from;
     public Transform to;
 
-    private Action removeLink;
+    private NavMeshLinkInstance link;
 
     void Start()
     {
@@ -326,13 +311,12 @@ public partial class WideLink : WasmBehaviour
         data.startPosition = from.position;
         data.endPosition = to.position;
         data.width = 2.5f;
-        var added = NavMesh.AddLink(data);
-        removeLink = () => NavMesh.RemoveLink(added);
+        link = NavMesh.AddLink(data);
     }
 
     void OnDestroy()
     {
-        if (removeLink != null) { removeLink(); removeLink = null; }
+        if (link.valid) link.Remove();
     }
 }
 ```

@@ -14,7 +14,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Stomp enemies from above
 
-The enemy is only defeated when a contact normal shows the player landed on top, and then the player bounces upward. Contact normals point from the other body toward this one. `Rigidbody2D.velocity` is not bound in the current game build, so the bounce sets the upward speed with an impulse of mass times the speed change, taking the current speed from `GetPointVelocity`. This one is a world script.
+The enemy is only defeated when a contact normal shows the player landed on top, and then the player bounces upward. Contact normals point from the other body toward this one. The bounce replaces the vertical part of the player's `Rigidbody2D.velocity` and keeps the sideways speed. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -33,10 +33,7 @@ public partial class StompEnemy : WasmBehaviour
 
             Rigidbody2D player = contact.rigidbody;
             if (player != null)
-            {
-                Vector2 v = player.GetPointVelocity(player.worldCenterOfMass);
-                player.AddForce(new Vector2(0f, bounce - v.y) * player.mass, ForceMode2D.Impulse);
-            }
+                player.velocity = new Vector2(player.velocity.x, bounce);
             gameObject.SetActive(false);
             return;
         }
@@ -122,7 +119,7 @@ Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d
 
 ### normal
 
-The surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the player bounces off it. `Rigidbody2D.velocity` is not bound in the current game build, so the new speed is applied as an impulse of mass times the speed change, using the current speed from `GetPointVelocity`. Written as a world script.
+The surface direction at the contact, pointing away from the other collider. A mostly horizontal normal means a wall, and the player bounces off it by getting a new `Rigidbody2D.velocity` that points away from the wall and upward. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -139,16 +136,12 @@ public partial class WallJumpDetect : WasmBehaviour
     {
         ContactPoint2D contact = collision.GetContact(0);
         if (Mathf.Abs(contact.normal.x) > 0.9f)
-        {
-            Vector2 target = new Vector2(contact.normal.x * wallJumpSpeed, wallJumpSpeed);
-            Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);
-            body.AddForce((target - v) * body.mass, ForceMode2D.Impulse);
-        }
+            body.velocity = new Vector2(contact.normal.x * wallJumpSpeed, wallJumpSpeed);
     }
 }
 ```
 
-Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d#point), [`Rigidbody2D.AddForce`](/wasm/api/types/unityengine/rigidbody2d#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/normal).
+Combine with [`ContactPoint2D.point`](/wasm/api/types/unityengine/contactpoint2d#point), [`Rigidbody2D.velocity`](/wasm/api/types/unityengine/rigidbody2d#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/contactpoint2d/normal).
 
 ### normalImpulse
 
@@ -276,7 +269,7 @@ Combine with [`ContactPoint2D.normalImpulse`](/wasm/api/types/unityengine/contac
 
 ### rigidbody
 
-The Rigidbody2D on this object's side of the contact. Stopping it makes the goo ball stick where it lands. `Rigidbody2D.velocity` is not bound in the current game build, so the body is stopped with an impulse that cancels the speed read from `GetPointVelocity`. Written as a world script.
+The Rigidbody2D on this object's side of the contact. Setting its `velocity` and `angularVelocity` to zero makes the goo ball stick where it lands. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="any target" />
 
@@ -291,8 +284,7 @@ public partial class StickyGoo : WasmBehaviour
         ContactPoint2D contact = collision.GetContact(0);
         Rigidbody2D self = contact.rigidbody;
         if (self == null) return;
-        Vector2 v = self.GetPointVelocity(self.worldCenterOfMass);
-        self.AddForce(-v * self.mass, ForceMode2D.Impulse);
+        self.velocity = Vector2.zero;
         self.angularVelocity = 0f;
     }
 }

@@ -62,7 +62,7 @@ portal.SetPosition(newPos);               // method
 bool     anchored = portal.IsAnchored();  // method
 ```
 
-`CVR.World` also still has `Name` and `ContentId` as properties, and they may become `Get*()` methods in a future preview. In game build public-scripting 2026-11-28 (build 27001621) all three `World` host functions throw `NotImplementedException` anyway.
+`CVR.World` also still has `Name` and `ContentId` as properties, and they may become `Get*()` methods in a future preview. In game build public-scripting 2026-12-08 (build 27217775) all three `World` host functions throw `NotImplementedException` anyway.
 
 ### UnityEngine / TMPro: unchanged
 

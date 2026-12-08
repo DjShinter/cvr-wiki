@@ -314,7 +314,7 @@ Combine with [`NavMeshObstacle.center`](/wasm/api/types/unityengine-ai/navmeshob
 
 ### velocity
 
-Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder's rigidbody with `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody.velocity` is not bound in the current game build. Written as a prop script.
+Tells agents how fast a non carving obstacle is moving, so they can avoid it ahead of time. The script copies it from the boulder's `Rigidbody.velocity` every physics step. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -330,12 +330,12 @@ public partial class RollingBoulder : WasmBehaviour
 
     void FixedUpdate()
     {
-        obstacle.velocity = body.GetPointVelocity(body.worldCenterOfMass);
+        obstacle.velocity = body.velocity;
     }
 }
 ```
 
-Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/velocity).
+Combine with [`NavMeshObstacle.carving`](/wasm/api/types/unityengine-ai/navmeshobstacle#carving), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/ai/navmeshobstacle/velocity).
 
 ## Combine with
 

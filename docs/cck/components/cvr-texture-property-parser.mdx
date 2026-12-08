@@ -55,6 +55,8 @@ To drive animator parameters, point a task at a [CVR Animator Driver](cvr-animat
 
 On `Start` each task looks up `propertyName` on its component, checking public instance fields before writable public properties. A task does nothing if its component is missing or if its target or component belongs to an uninstantiated prefab.
 
+When the content loads, the game also clears a task's `target` and `component` independently if either lies outside your content (outside the avatar or prop root, or outside the world's own scene for a world). A task whose `component` was cleared stops writing. Clearing only `target` does not stop a task with a valid `component`, because the task writes to `component` directly.
+
 Reading happens through the game's texture parser manager. It pulls textures back from the GPU asynchronously (`AsyncGPUReadback`) and shares a single readback per texture between all parsers that use it, which means values arrive a frame or more after the texture changes. On systems without async readback support the manager falls back to a synchronous `ReadPixels` copy.
 
 In `GlobalTexture` mode the manager looks the global texture up again whenever it changes. To switch textures at runtime, call `SwapTexture(RenderTexture)`.

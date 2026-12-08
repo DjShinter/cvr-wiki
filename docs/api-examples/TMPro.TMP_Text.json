@@ -27,7 +27,7 @@
     "SetText": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class LapTimer : WasmBehaviour\n{\n    public TMP_Text label;\n    float startTime;\n    bool running;\n\n    // Wire the start gate's CVR Interactable or trigger to this method.\n    [ExternallyVisible]\n    public void StartLap() { startTime = Time.time; running = true; }\n\n    [ExternallyVisible]\n    public void StopLap() => running = false;\n\n    void Update()\n    {\n        if (!running) return;\n        float t = Time.time - startTime;\n        // Format string overload: no string allocation every frame.\n        label.SetText(\"Lap {0:2}s\", t);\n    }\n}\n",
-      "explanation": "With a format string and float arguments, `SetText` updates the label without building a new C# string every frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. Works the same on canvas text and 3D TextMeshPro.",
+      "explanation": "With a format string and float arguments, `SetText` updates the label without building a new C# string every frame, which matters for timers that change every Update. `{0:2}` prints the first argument with two decimals. The plain `SetText(string, bool)` overload works too and sets the text like assigning `text`. Works the same on canvas text and 3D TextMeshPro.",
       "combine": [
         "TMPro.TMP_Text.text",
         "Time.time"
@@ -392,8 +392,8 @@
     },
     "enableKerning": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KerningToggle : WasmBehaviour\n{\n    public TMP_Text label;\n    private bool spaced;\n\n    void Start()\n    {\n        label.text = \"AVATAR WAVE\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleSpacing()\n    {\n        spaced = !spaced;\n        label.characterSpacing = spaced ? 12f : 0f;\n    }\n}\n",
-      "explanation": "`enableKerning` is not bound in the current game build: calling it does nothing and returns a default value. Set kerning in the inspector instead (the Kerning font feature on the text component), and adjust `characterSpacing` from scripts when a scoreboard needs wider, more even letters. Canvas or 3D text both work here.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KerningToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"AVATAR WAVE\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleKerning()\n    {\n        bool kerned = !label.enableKerning;\n        label.enableKerning = kerned;\n        label.characterSpacing = kerned ? 0f : 12f;\n    }\n}\n",
+      "explanation": "Turns the font's kerning pairs on or off, so letter pairs such as AV and WA sit closer together when it is on. The scoreboard button flips it and adds even `characterSpacing` while kerning is off. Reading works on any text you can see, setting needs your own text component. Canvas or 3D text both work here.",
       "combine": [
         "TMPro.TMP_Text.characterSpacing",
         "TMPro.TMP_Text.font"
@@ -401,8 +401,8 @@
     },
     "enableWordWrapping": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class TickerLine : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername() + \" joined the instance and says hello\";\n}\n",
-      "explanation": "Neither `enableWordWrapping` nor the newer `textWrappingMode` is bound in the current game build, so the call does nothing and returns a default value. For a one line news ticker, turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script. Either text component fits the field.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class TickerLine : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableWordWrapping = false;\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername() + \" joined the instance and says hello\";\n}\n",
+      "explanation": "Switches word wrapping on or off. With it off and the overflow mode set to ellipsis, a long join message stays on one line and ends in an ellipsis, which is what a news ticker needs. Setting it needs your own text component. Either text component fits the field.",
       "combine": [
         "TMPro.TMP_Text.overflowMode",
         "TMPro.TMP_Text.wordWrappingRatios"
@@ -410,9 +410,10 @@
     },
     "wordWrappingRatios": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalancedWrap : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.wordWrappingRatios = 0.4f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Wrap ratio \" + label.wordWrappingRatios);\n    }\n}\n",
-      "explanation": "How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be switched on in the inspector, because `enableWordWrapping` is not bound in the current game build. Same for TextMeshProUGUI and 3D TextMeshPro.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalancedWrap : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableWordWrapping = true;\n        label.wordWrappingRatios = 0.4f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Wrap ratio \" + label.wordWrappingRatios);\n    }\n}\n",
+      "explanation": "How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. It only matters while wrapping is on, so the script switches `enableWordWrapping` on first. Same for TextMeshProUGUI and 3D TextMeshPro.",
       "combine": [
+        "TMPro.TMP_Text.enableWordWrapping",
         "TMPro.TMP_Text.overflowMode"
       ]
     },

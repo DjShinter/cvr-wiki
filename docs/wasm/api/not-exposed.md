@@ -61,9 +61,9 @@ These exist, but only in the world linker, so from an avatar or prop they resolv
 
 | Group | APIs |
 | --- | --- |
-| Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, texture and render texture constructors, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, texture and render texture constructors (except the eight argument `Texture2D` constructor), `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Global state setters | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings` shadow settings, NavMesh data and links |
-| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload except the twelve argument one ending in `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Input and avatars | `Input`, `AvatarBuilder` |
 | CVR world APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -76,31 +76,21 @@ A few names compile but don't work anywhere, because the CCK WASM module and the
 | API | What happens in the current game build |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` and the rest) | The module declares it, but neither linker defines any `CVRClone_*` import. Every call is a stub in worlds, props and avatars: `Create` returns a handle `0` clone and nothing is cloned. |
-| `UnityEngine.PhysicsMaterial` and `PhysicMaterial` | The game binds `PhysicsMaterial`, but the module only has the Unity 2022 name `PhysicMaterial`, so code that names `PhysicsMaterial` does not compile. The current game build no longer binds `PhysicMaterial`, so every `PhysicMaterial` call is a stub. Scripts cannot create or change physics materials; set them on the collider in the editor. |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Bound, but always throw `NotImplementedException`. Use `LocalPlayer.CharacterController.SetPosition` and `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Bound for worlds, but always throw `NotImplementedException`. In props and avatars they are stubs. |
 
-## Unity 2022 names the game no longer binds
+## Unity 6 names the module does not have
 
-The CCK WASM module was generated against the game's older Unity 2022 binding set and still offers those names, but the current game build dropped that set, so 125 of these host functions are gone from both linkers. A script that uses one still compiles and loads. The call is an empty stub in worlds, props and avatars alike: it does nothing and returns `0`, `false`, a zero vector or a handle `0` object, with no error. The Unity 6 names that replaced several of them (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) are not bound either. Each member's page in the [Type Reference](/wasm/api/types/) marks it as doing nothing, and the [validator](../validator.mdx) flags it.
+The game runs Unity 6, but the CCK WASM module was generated against the Unity 2022 API, so it only has the older names. Code that uses a Unity 6 name does not compile. Use the Unity 2022 name instead: the current game build binds those again through a compatibility binder, and the calls work in worlds and props with the access checks shown on each member's page. Four of them are placeholders that do nothing: `TMP_CharacterInfo.spriteAsset` and `spriteIndex`, and `TMP_TextInfo.Clear` and `ClearLineInfo`. See [Compatibility imports](unity-surface.md#compatibility-imports) for how that binder works.
 
-| Removed | What to use instead |
+| Unity 6 name | Use instead |
 | --- | --- |
-| `Rigidbody.velocity` | Read with `rb.GetPointVelocity(rb.worldCenterOfMass)`. Change it with `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` still works. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Set damping and mass in the inspector, or use `mass`, which is still bound. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Use `AddForce` and `bodyType`. Set damping in the inspector. |
-| `ArticulationBody.velocity` | No bound replacement. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Compare objects directly, use `GetHashCode()`, or read `RaycastHit.collider`. |
-| `PhysicMaterial` (every member) | Set the material on the collider in the editor. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | No bound replacement. |
-| `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, and some `RaycastNonAlloc` and `GetRayIntersectionNonAlloc` overloads | The allocating casts such as `Physics2D.Raycast` and `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D` and `PointEffector2D` `drag` and `angularDrag` | No bound replacement. |
-| `Light.shape`, `Light.cookieSize` | Set them in the inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | No bound replacement. |
-| `OffMeshLink` (every member), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | `NavMeshLink` from `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Set wrapping and kerning in the inspector. `SetText(string)` and `text` still work. |
-| `TMP_Asset` `hashCode`, `instanceID`, `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` `spriteAsset` and `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | No bound replacement. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` with a `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | The other overloads of the same member. |
+| `Rigidbody.linearVelocity`, `Rigidbody2D.linearVelocity` | `velocity` (the game reads and writes `linearVelocity` behind it) |
+| `linearDamping`, `angularDamping` on `Rigidbody` and `Rigidbody2D` | `drag` and `angularDrag` |
+| `PhysicsMaterial` | `PhysicMaterial`, which creates and edits a Unity 6 `PhysicsMaterial` behind it |
+| `TMP_Text.textWrappingMode` | `enableWordWrapping` |
+
+The same binder brings back the other members the module still declared under their 2022 names, such as `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `Light.shape`, `OffMeshLink`, `NavMeshLinkInstance`, the `Physics2D` `NonAlloc` casts and `TMP_Text.enableKerning`. Each member's page in the [Type Reference](/wasm/api/types/) shows where it works.
 
 ## Things that exist but are restricted
 

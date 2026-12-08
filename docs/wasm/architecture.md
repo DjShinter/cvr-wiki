@@ -94,7 +94,7 @@ Calls that need special marshalling or gating have manual bindings instead, in t
 
 Risky Unity calls are wrapped by guards (`WasmEngineGuards`, `WasmGlobalStateGuards`, `WasmShaderGuards`, `WasmTextureGuards`, `WasmInputGate`) that clamp and validate their arguments. The [guards section of Limits](limits.md#guards) lists them.
 
-Earlier builds also registered a Unity 2022 compatibility binder, `Legacy2022Links`, into both linkers. The current game build does not, so those older import names now resolve to empty stubs; [Not Exposed](api/not-exposed.md#unity-2022-names-the-game-no-longer-binds) lists them.
+Both linkers also get a hand-written Unity 2022 compatibility binder, `WasmScripting.Bindings.Legacy2022.Legacy2022Links`, registered last with linker shadowing on. It defines the older import names the CCK module still uses (`Rigidbody.velocity`, `PhysicMaterial`, `OffMeshLink` and about 120 more) on top of the Unity 6 binders, and gives props a few members that are otherwise world-only, such as `new PhysicMaterial(...)`. [Compatibility imports](api/unity-surface.md#compatibility-imports) has the details.
 
 Import names follow the pattern `<Type>_<kind>_<Member>_<overload>`, as in `Transform_get_position_1`, `Transform_set_position_1`, `Transform_fn_Find_1` and `GameObject_ctor_2`. CVR APIs use the import module `CVR` (`Player_fn_GetUserId_1`), and Unity APIs use a module named after their namespace (`UnityEngine`, `TMPro`, ...).
 

@@ -1,6 +1,6 @@
 {
   "type": "UnityEngine.RenderParams",
-  "summary": "Holds the settings for Unity's immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows and bounds. Those draw calls are not bound in the current game build, so a RenderParams cannot render anything yet.",
+  "summary": "Holds the settings for Unity's immediate draw calls (`Graphics.RenderMesh` and friends): material, layer, shadows, light probes and bounds. Those draw calls are not available to scripts, so a RenderParams cannot render anything by itself, but it can keep your draw settings together for `Graphics.DrawMeshInstanced`. Its constructors are world only, so a prop cannot create one even though `lightProbeProxyVolume` itself works in props.",
   "example": {
     "title": "Prepare render parameters",
     "target": "world",
@@ -14,8 +14,8 @@
   "members": {
     "lightProbeProxyVolume": {
       "target": "world",
-      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeVolumeDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public LightProbeProxyVolume volume;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, volume);\n    }\n}\n",
-      "explanation": "The current game build does not bind `lightProbeProxyVolume`; the call does nothing and returns a default value. Keep the volume in a field of your own and pass it straight to `Graphics.DrawMeshInstanced`, as the script does, and large drawn meshes get lit with more than one probe sample when `lightProbeUsage` is UseProxyVolume.",
+      "code": "using UnityEngine;\nusing UnityEngine.Rendering;\nusing WasmScripting;\n\npublic partial class ProbeVolumeDraw : WasmBehaviour\n{\n    public Mesh mesh;\n    public Material material;\n    public LightProbeProxyVolume volume;\n    private RenderParams rp;\n    private Matrix4x4[] matrices = new Matrix4x4[1];\n\n    void Start()\n    {\n        rp = new RenderParams(material);\n        rp.lightProbeUsage = LightProbeUsage.UseProxyVolume;\n        rp.lightProbeProxyVolume = volume;\n    }\n\n    void Update()\n    {\n        matrices[0] = transform.localToWorldMatrix;\n        Graphics.DrawMeshInstanced(mesh, 0, rp.material, matrices, 1, null, ShadowCastingMode.On, true, 0, null, rp.lightProbeUsage, rp.lightProbeProxyVolume);\n    }\n}\n",
+      "explanation": "The `LightProbeProxyVolume` used for lighting when `lightProbeUsage` is UseProxyVolume. The script stores the volume in the render params once and hands it to `Graphics.DrawMeshInstanced` every frame, so a large drawn mesh gets lit with more than one probe sample. Setting it needs a volume from your own content. Props can read and set it too, but only worlds can create a `RenderParams` to hold it.",
       "combine": [
         "UnityEngine.RenderParams.lightProbeUsage",
         "UnityEngine.LightProbeProxyVolume"

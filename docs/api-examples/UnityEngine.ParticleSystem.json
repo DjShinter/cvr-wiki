@@ -16,11 +16,11 @@
   "members": {
     "SetTrails": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailFreeze : WasmBehaviour\n{\n    public ParticleSystem sparks;\n\n    [ExternallyVisible]\n    public void ToggleFreeze()\n    {\n        if (sparks.isPaused)\n            sparks.Play();\n        else\n            sparks.Pause();\n    }\n}\n",
-      "explanation": "`SetTrails` is not bound in the current game build: the call does nothing and returns a default value. You do not need it to freeze trails, because pausing with `Pause` already keeps particles and trail ribbons in place. This button freezes the sparks, and `Play` resumes them from the same shape without any trail data being saved.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailRewind : WasmBehaviour\n{\n    public ParticleSystem sparks;\n    private ParticleSystem.Trails saved;\n    private bool hasSnapshot;\n\n    [ExternallyVisible]\n    public void Snapshot()\n    {\n        saved = sparks.GetTrails();\n        hasSnapshot = true;\n    }\n\n    [ExternallyVisible]\n    public void Restore()\n    {\n        if (!hasSnapshot) return;\n        sparks.Pause();\n        sparks.SetTrails(saved);\n    }\n}\n",
+      "explanation": "Writes trail ribbon data back into the particle system, usually data you read earlier with `GetTrails`. The ribbons belong to particles, so a restore only lines up while the same particles are still alive; pausing first keeps them where they are. Setting trails needs the particle system to be part of your own content.",
       "combine": [
+        "UnityEngine.ParticleSystem.GetTrails",
         "UnityEngine.ParticleSystem.Pause",
-        "UnityEngine.ParticleSystem.isPaused",
         "UnityEngine.ParticleSystem.trails"
       ]
     },
@@ -85,7 +85,7 @@
     "GetTrails": {
       "target": "prop",
       "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TrailCapacityLog : WasmBehaviour\n{\n    public ParticleSystem comet;\n\n    [ExternallyVisible]\n    public void LogTrails()\n    {\n        if (!comet.trails.enabled)\n        {\n            Debug.Log(\"Trails module is off\");\n            return;\n        }\n        ParticleSystem.Trails trails = comet.GetTrails();\n        Debug.Log($\"Trail buffer capacity: {trails.capacity}, live particles: {comet.particleCount}\");\n    }\n}\n",
-      "explanation": "A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. You can only inspect it, since `SetTrails` is not bound in the current game build.",
+      "explanation": "A snapshot of the ribbon data for all particle trails; its capacity tells you how many trail points are stored. Keep it and pass it to `SetTrails` later to put the ribbons back.",
       "combine": [
         "UnityEngine.ParticleSystem.trails",
         "UnityEngine.ParticleSystem.particleCount"
