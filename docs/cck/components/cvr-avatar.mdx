@@ -123,6 +123,8 @@ The `SettingsType` values are `Toggle`, `Dropdown`, `Color`, `Slider`, `Joystick
 | Joystick 3D | A 2D plane plus a vertical slider for a 3D coordinate. |
 | Input Single / Input Vector 2 / Input Vector 3 | Numeric input fields for 1, 2 or 3 floats. |
 
+The current game build can also take a Material Color entry's default from the wearer's player colours. The entry type, `ABI.CCK.Scripts.CVRAdvancedAvatarSettingMaterialColor` in `Assembly-CSharp.dll`, has a `defaultSource` field: `Custom` (the default) keeps the entry's own default value, while `Primary`, `Secondary` and `Emission` use the wearer's current player colour of that kind. CCK 4.0.3 Preview.2 does not have this field yet, so every entry built with it uses its own default value.
+
 ## First person render settings (deprecated)
 
 The CCK still has `enableCustomFPR` and `fprSettingsList` (`List<CVRAvatarFPREntry>`, each with `visibility` and `transform`). They are compiled only in the editor and labelled deprecated by the CCK, so they never reach a build. Use [FPR Exclusion](fpr-exclusion) instead.
