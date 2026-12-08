@@ -1,6 +1,6 @@
 ---
 title: "CVR Video Player"
-description: "Networked video player for worlds and props, with playlists, a built-in UI, several audio modes and playback events."
+description: "Networked video player for worlds and props, with playlists, a built-in UI, audio modes, playback events, opt-in watching, trusted URL rules, decoders and control permissions."
 tags: [cck, components, video, audio, world, props]
 source: "ABI.CCK.Components.CVRVideoPlayer (Assembly-CSharp.dll)"
 ---
@@ -24,13 +24,9 @@ A prop can contain at most one video player, and any extra ones are removed at l
 | `ProjectionTexture`    | `RenderTexture` | none    | Output texture. The inspector's Create Sample Render Texture button makes one. The video is letterboxed to the texture's aspect ratio. |
 | `subtitleTextComponents` | `List<Text>`  | empty   | CCK field for subtitle labels. The current game build has no matching field and shows subtitles in its own UI. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), `localPlaybackSpeed` takes effect for players who use the VLC decoder; before, VLC only accepted a rate that already matched and so kept playing at normal speed. Both decoders now skip the rate change when the requested speed is within 0.005 of the current one, and VLC seeks are precise instead of fast.
-:::
+`localPlaybackSpeed` works with both decoders. The game skips the rate change when the requested speed is within 0.005 of the current one, and seeks with the VLC decoder are precise rather than fast. Before 2026.4.0, VLC ignored the speed and kept playing at normal speed.
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), with Network Sync on, a player who starts watching no longer plays the URL it already had straight away. It waits for the game server's reply to its sync request, and if the server refuses, it plays that URL locally. Pausing a video that isn't a livestream sends its time to the instance right away, and so does a sync seek applied while paused, and after the player jumps to correct drift it waits five seconds before it makes another such correction.
-:::
+With Network Sync on, a player who starts watching doesn't play the URL it already had straight away. It waits for the game server's reply to its sync request, and if the server refuses, it plays that URL locally. Pausing a video that isn't a livestream sends its time to the instance right away, and so does a sync seek applied while paused. After the player jumps to correct drift, it waits five seconds before it makes another such correction.
 
 ## Audio
 
@@ -72,9 +68,7 @@ To make a video the one that plays on awake, use Set as Play On Awake Object on 
 | `pausedPlayback`   | Playback pauses.                                  |
 | `setUrl`           | A new URL is set.                                 |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), a video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`. With the VLC decoder it also stays silent until you play it.
-:::
+A video that finishes loading while the player is paused stays paused and fires `pausedPlayback` instead of `startedPlayback`. With the VLC decoder it also stays silent until you play it.
 
 The game build also has a `subtitleChange` event that fires when the subtitle line changes, but the CCK component doesn't expose it yet. All events go through the content filter's UnityEvent checks.
 
@@ -90,14 +84,74 @@ From UnityEvents you can call the CCK methods `Play()`, `Pause()`, `Previous()`,
 | `SetMaxResolution(int)`             | Cap the stream resolution (144 to 1440 and up; default 720p).       |
 | `SetYTAudioOnly(bool)`              | Audio-only streams.                                                 |
 | `SetBuiltinWhitelistUrl(string)`    | Set a URL, but fail if it isn't on the built-in URL whitelist.      |
-| `SetControlPermission(permission)`  | Change who may control the player (`ControlPermission`).            |
+| `SetControlPermission(permission)`  | Change who may control the player, see [Control permission](#control-permission). Not reachable from the CCK or Lua. |
 | `IsPlaying`, `PlayerState`, `Time`, `CurrentVideoUrl`, `CurrentPlaylist`, `CurrentPlaylistVideo` | State getters. Most return `null` until the player is initialized. |
 
-Setting a URL locally is rate limited to 10 calls per 20 seconds, and URLs that the URL policy doesn't trust ask the user for confirmation before they play.
+Setting a URL locally is rate limited to 10 calls per 20 seconds, and a URL longer than 2000 characters is refused. Whether a URL plays straight away depends on the viewer's [Auto Play setting](#trusted-urls-and-auto-play).
+
+## Watching
+
+Every player opts in to each video player separately. Until you watch a player, it loads and plays nothing, although it still keeps track of the URL and play state of the instance. Play and Pause on a player you aren't watching only record the state.
+
+When a video player starts, it begins watching on its own if the viewer's general setting for that kind of content allows it. That setting is on by default for world video players and off by default for prop video players, so a prop's player stays silent until someone clicks Watch in its UI. Setting a URL yourself also starts watching. The game-side component has a `watchByDefault` field (default `true`) that would turn the automatic start off, but the CCK doesn't serialize it, so uploaded players always follow the viewer's setting.
+
+## Trusted URLs and Auto Play
+
+A URL only plays without asking when the viewer trusts its host, and the Auto Play setting under General settings decides what that means:
+
+| Auto Play | Value | Behaviour |
+|---|---|---|
+| Only Trusted URLs | `0` (default) | Hosts on the viewer's trusted list or the built-in list play straight away. Anything else asks first. |
+| Always Ask | `1` | Every URL asks first. |
+| Always Allow | `2` | Every URL plays without asking, and the HUD shows the host of an untrusted one. |
+
+The question shows who loaded the URL and the full URL, in the player UI and as a menu notification that stays for 60 seconds, with Watch and Deny. Deny stops you watching that player. A URL you type in yourself, rather than one from a playlist, never asks. Every URL must use `http`, `https`, `rtsp`, `rtspt` or `rtmp`.
+
+The built-in list trusts `*.youtube.com`, `*.youtu.be`, `*.vivo.sx`, `*.twitch.tv`, `*.soundcloud.com`, `*.chilloutvr.net`, `*.streamable.com`, `*.vimeo.com`, `*.dailymotion.com`, `*.google.com`, `*.googlevideo.com`, `*.vrcdn.live`, `*.vrcdn.video`, `kick.com` and `mixcloud.com`. `SetBuiltinWhitelistUrl` checks against this list only.
+
+### Trusted host syntax
+
+Your own trusted hosts are a game setting, and hosts you trust from a video player's prompt are added to it. Each entry is matched against the host of the URL only, never the path, and the URL is lowercased first:
+
+| Entry | Matches |
+|---|---|
+| `example.com` | Exactly that host. Write it in lower case. |
+| `*.example.com` | `example.com` and any subdomain of it. A `*` anywhere else matches any run of characters. |
+| `^media[0-9]+\.example\.com$` | A case-insensitive regular expression, used when the entry starts with `^` and ends with `$`. |
+
+The setting is stored as a JSON list of strings, so a backslash in a regular expression has to be doubled if you edit that list by hand. Hosts you allow for the session only are forgotten when you join another instance. The current build has no block list: every host that isn't trusted falls under the Auto Play rules.
+
+## Control permission
+
+Who may control a synced player is set by its control permission, a `VideoPlayerLockOption`. Players pick it in the video player UI, and the game server decides which levels are offered and which level you hold. You can only choose levels up to your own, and only while your level is at least the current one.
+
+| Value | Label |
+|---|---|
+| `1` | Everyone (default) |
+| `2` | Group Members |
+| `4` | Instance Creator |
+| `8` | Prop Spawner |
+| `16` | Group Moderators |
+| `32` | Instance Moderators |
+| `64` | CVR Staff |
+
+The game component still has `ControlPermission` and `SetControlPermission`, but CCK 4.0.2 removed the CCK's `ControlPermission` enum and Lua lost access to both (see the [CCK 4.0.2 Lua changelog](/lua/changelog/cck-4-0-2)), so you can't set a permission from content.
+
+## Decoders
+
+Each viewer picks the decoder with the Video Decoder setting: AVPro (`0`, the default), VLC (`1`) or Disabled (`2`). Disabled removes every video player as it loads. A video player reads the setting when it starts, so a change only applies to players that load afterwards. Two launch options override the setting for everyone on that machine unless it is Disabled:
+
+| Launch option | Effect |
+|---|---|
+| `--force-avpro` | Always use AVPro. |
+| `--force-libvlc` | Always use VLC. |
+| `--disable-videoplayers` | Remove every video player, like Disabled. |
+
+The [Linux](/linux) page explains when VLC is the better choice. Since viewers choose the decoder, test your player with both.
 
 ## Supported media
 
-Playback uses AVPro Video, so the [AVPro supported media list](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) is the reference for formats and codecs.
+With AVPro, the [AVPro supported media list](https://www.renderheads.com/content/docs/AVProVideo/articles/supportedmedia.html) is the reference for formats and codecs. Viewers on VLC use libVLC's own format support instead.
 
 ## Related
 
@@ -105,4 +159,4 @@ See [CVR World](cvr-world), [CVR Audio Material Parser](cvr-audio-material-parse
 
 ## Source
 
-The code behind this page is `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils` and `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.
+The code behind this page is `ABI.CCK.Components.CVRVideoPlayer`, `ABI_RC.VideoPlayer.Scripts.VideoPlayerUtils`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyManager`, `ABI_RC.VideoPlayer.Scripts.UrlPolicyEntry` and `ABI_RC.Core.Util.ContentFiltering.ContentPermissions` in `Assembly-CSharp.dll`.

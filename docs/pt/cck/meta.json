@@ -1,7 +1,13 @@
 {
   "title": "Componentes do CCK",
   "pages": [
-    "components"
+    "components",
+    "content-limits",
+    "allowed-components",
+    "content-filtering",
+    "layers",
+    "state-behaviours",
+    "testing-and-performance"
   ],
   "defaultOpen": true
 }

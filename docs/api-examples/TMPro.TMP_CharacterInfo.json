@@ -208,7 +208,7 @@
     "spriteAsset": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiSource : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (c.elementType != TMP_TextElementType.Sprite) return;\n        TMP_TextElement element = c.textElement;\n        readout.text = \"Emoji from \" + element.textAsset.name + \", glyph \" + element.glyphIndex;\n    }\n}\n",
-      "explanation": "Neither `spriteAsset` nor `spriteIndex` is bound in the current game build, so both calls do nothing and return a default value. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from, and its `glyphIndex` identifies the sprite. Both only mean something when `elementType` is `Sprite`.",
+      "explanation": "In the current game build `spriteAsset` always reads null and `spriteIndex` always reads 0, and setting either changes nothing. Read `textElement` instead: its `textAsset` is the sprite asset the inline sprite came from and its `glyphIndex` identifies the sprite, both meaningful only when `elementType` is `Sprite`.",
       "combine": [
         "TMPro.TMP_CharacterInfo.textElement",
         "TMPro.TMP_CharacterInfo.elementType"
@@ -217,7 +217,7 @@
     "spriteIndex": {
       "target": "prop",
       "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class EmojiCounter : WasmBehaviour\n{\n    public TMP_Text label;\n    public TMP_Text readout;\n    private int[] hits = new int[64];\n\n    [ExternallyVisible]\n    public void Inspect(int index)\n    {\n        label.ForceMeshUpdate(false, false);\n        TMP_TextInfo info = label.textInfo;\n        if (index < 0 || index >= info.characterCount) return;\n        TMP_CharacterInfo c = info.characterInfo[index];\n        if (c.elementType != TMP_TextElementType.Sprite) return;\n        int slot = Mathf.Clamp((int)c.textElement.glyphIndex, 0, hits.Length - 1);\n        hits[slot]++;\n        readout.text = \"Emoji \" + slot + \" tapped \" + hits[slot] + \" times\";\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. Tell inline sprites apart with `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped.",
+      "explanation": "In the current game build `spriteIndex` always reads 0 and setting it changes nothing, so it cannot tell inline sprites apart. Use `textElement.glyphIndex` instead, as this reaction board does when it tallies how often each emoji was tapped.",
       "combine": [
         "TMPro.TMP_CharacterInfo.textElement",
         "TMPro.TMP_TextInfo.characterInfo",

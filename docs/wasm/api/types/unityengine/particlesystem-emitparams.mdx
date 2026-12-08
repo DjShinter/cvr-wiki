@@ -800,13 +800,13 @@ public partial class ImpactDust : WasmBehaviour
     {
         ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams();
         emit.position = falling.position;
-        emit.startSize = Mathf.Clamp(falling.GetPointVelocity(falling.worldCenterOfMass).magnitude * 0.05f, 0.05f, 0.5f);
+        emit.startSize = Mathf.Clamp(falling.velocity.magnitude * 0.05f, 0.05f, 0.5f);
         effect.Emit(emit, 10);
     }
 }
 ```
 
-Combine with [`ParticleSystem.EmitParams.startSize3D`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize3d), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
+Combine with [`ParticleSystem.EmitParams.startSize3D`](/wasm/api/types/unityengine/particlesystem-emitparams#startsize3d), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/particlesystem).
 
 ### startSize3D
 

@@ -120,7 +120,7 @@ The main menu has a button for this. Open Settings, choose the Support category 
 
 ### What the log looks like
 
-Lines from the game's own logger carry a timestamp and the reporting method, for example `2026-11-28 21:44:10 (WasmScriptingBridge.Initialize:49 | Info) Scene loaded, setting up Wasm scripting for all objects.` Lines from Unity's `Debug` class have no timestamp and are often followed by a few stack trace lines.
+Lines from the game's own logger carry a timestamp and the reporting method, for example `2026-12-08 21:44:10 (WasmScriptingBridge.Initialize:36 | Info) Scene loaded, setting up Wasm scripting for all objects.` Lines from Unity's `Debug` class have no timestamp and are often followed by a few stack trace lines.
 
 `Debug.Log`, `Debug.LogWarning` and `Debug.LogError` are bound in every content type and pass your text unchanged to Unity's `Debug.Log`, `LogWarning` and `LogError`. Nothing in the line says which script wrote it, so start every message with a tag you can search for, such as `[Door]`. It also pays to log the values you depend on (owner context, player ids, the result of `WorldPermissions.CurrentPermissions`) instead of just "got here".
 

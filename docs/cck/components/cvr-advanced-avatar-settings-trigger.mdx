@@ -14,9 +14,9 @@ In the Add Component menu it is listed as "CVR Advanced Avatar Trigger". A GameO
 
 The game class extends `CVRTrigger`. In `Start` it calls `TriggerToContact.Create`, which disables the trigger component and adds a `ContactReceiver` (local only, cyan gizmo) to the same GameObject.
 
-If the GameObject has a collider, the receiver copies that collider's shape, and the game then disables the collider unless another component appears to be using it. Without a collider, the receiver is a box built from `areaOffset` and `areaSize`. Either way the area moves with whatever bone or GameObject it is parented to.
+If the GameObject has a collider, the receiver copies the first collider's shape (Box, Sphere and Capsule Colliders are kept as they are, anything else becomes a capsule around its bounds), and the game then disables the collider unless another component appears to be using it. Without a collider, the receiver is a box built from `areaOffset` and `areaSize`. Either way the area moves with whatever bone or GameObject it is parented to.
 
-`isLocalInteractable` and `isNetworkInteractable` become the receiver's `allowSelf` and `allowOthers`, and `allowedTypes` become its collision tags.
+`isLocalInteractable` and `isNetworkInteractable` become the receiver's `allowSelf` and `allowOthers`. In advanced mode, `allowedPointer` becomes its filter when it has entries, otherwise `allowedTypes` does, cut to the first 16 and compared without regard to case. In simple mode there is no filter, so any pointer fires it, including the pointers the game adds to every avatar (your own hands and fingers too, while `isLocalInteractable` is on). See [CVR Pointer](/cck/components/cvr-pointer) for those pointers, the 256 pointer and trigger limit on your avatar, and the setups that broke when this system replaced Unity colliders in 2026r181.
 
 ## Fields
 

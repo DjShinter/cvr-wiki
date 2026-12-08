@@ -4,8 +4,8 @@
   "example": {
     "title": "Gusting wind in a 2D arcade game",
     "target": "world",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindGusts : WasmBehaviour\n{\n    public AreaEffector2D wind;\n    public float baseForce = 3f;\n    public float gustForce = 8f;\n    public float gustPeriod = 4f;\n\n    void Start()\n    {\n        wind.useGlobalAngle = true;\n        wind.forceAngle = 0f;\n        wind.forceTarget = EffectorSelection2D.Rigidbody;\n    }\n\n    void Update()\n    {\n        float gust = Mathf.PingPong(Time.time / gustPeriod, 1f);\n        wind.forceMagnitude = Mathf.Lerp(baseForce, gustForce, gust * gust);\n        wind.forceVariation = gust;\n    }\n}\n",
-    "explanation": "Blows everything in the trigger area to the right, with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Set Linear Drag on the effector in the inspector, because `drag` is not bound in the current game build."
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WindGusts : WasmBehaviour\n{\n    public AreaEffector2D wind;\n    public float baseForce = 3f;\n    public float gustForce = 8f;\n    public float gustPeriod = 4f;\n    public float airDrag = 0.5f;\n\n    void Start()\n    {\n        wind.useGlobalAngle = true;\n        wind.forceAngle = 0f;\n        wind.forceTarget = EffectorSelection2D.Rigidbody;\n        wind.drag = airDrag;\n    }\n\n    void Update()\n    {\n        float gust = Mathf.PingPong(Time.time / gustPeriod, 1f);\n        wind.forceMagnitude = Mathf.Lerp(baseForce, gustForce, gust * gust);\n        wind.forceVariation = gust;\n    }\n}\n",
+    "explanation": "Blows everything in the trigger area to the right, with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Its `drag` adds a little air resistance, so bodies drift at a steady speed instead of speeding up forever."
   },
   "combine": [
     "UnityEngine.Effector2D",
@@ -15,19 +15,19 @@
   "members": {
     "angularDrag": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterSpin : WasmBehaviour\n{\n    public float spinDamping = 3f;\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (body == null) return;\n        body.angularVelocity *= Mathf.Clamp01(1f - spinDamping * Time.fixedDeltaTime);\n    }\n}\n",
-      "explanation": "`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set Angular Drag on the effector in the inspector instead. If you need it from code, a script on the trigger object can scale each body's `angularVelocity` down while it stays inside, and floating crates in a water zone stop spinning quickly.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class WaterSpin : WasmBehaviour\n{\n    public AreaEffector2D water;\n    public float calmDrag = 3f;\n    public float stormDrag = 0.1f;\n    private bool storm;\n\n    void Start()\n    {\n        water.angularDrag = calmDrag;\n    }\n\n    [ExternallyVisible]\n    public void ToggleStorm()\n    {\n        storm = !storm;\n        water.angularDrag = storm ? stormDrag : calmDrag;\n        water.forceVariation = storm ? 2f : 0f;\n    }\n}\n",
+      "explanation": "`angularDrag` is the angular damping the effector applies to bodies inside its trigger. Floating crates in calm water stop spinning quickly, and the storm button lowers it and adds force variation so they keep tumbling.",
       "combine": [
-        "UnityEngine.Rigidbody2D.angularVelocity",
+        "UnityEngine.AreaEffector2D.drag",
         "UnityEngine.BuoyancyEffector2D"
       ]
     },
     "drag": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MudZone : WasmBehaviour\n{\n    public AreaEffector2D wetMud;\n    public AreaEffector2D dryMud;\n\n    [ExternallyVisible]\n    public void SetWet(bool wet)\n    {\n        wetMud.enabled = wet;\n        dryMud.enabled = !wet;\n    }\n}\n",
-      "explanation": "`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set Linear Drag in the inspector. To switch drag at runtime, put two effectors with zero force and different drag values on the same patch of ground and enable one of them to turn the ground into slow mud.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MudZone : WasmBehaviour\n{\n    public AreaEffector2D mud;\n    public float wetDrag = 8f;\n    public float dryDrag = 1f;\n\n    void Start()\n    {\n        mud.forceMagnitude = 0f;\n        mud.drag = dryDrag;\n    }\n\n    [ExternallyVisible]\n    public void SetWet(bool wet)\n    {\n        mud.drag = wet ? wetDrag : dryDrag;\n    }\n}\n",
+      "explanation": "`drag` is the linear damping the effector applies to bodies inside its trigger. With zero force the effector only slows things down, and switching it to the wet value turns the patch of ground into slow mud.",
       "combine": [
-        "UnityEngine.Behaviour.enabled",
+        "UnityEngine.AreaEffector2D.angularDrag",
         "UnityEngine.AreaEffector2D.forceMagnitude"
       ]
     },

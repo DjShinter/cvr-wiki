@@ -4,11 +4,11 @@
   "example": {
     "title": "Ball trail that only shows when moving fast",
     "target": "prop",
-    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n    public float minSpeed = 3f;\n\n    void Update()\n    {\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        trail.emitting = speed > minSpeed;\n        trail.widthMultiplier = Mathf.Clamp(speed / 20f, 0.02f, 0.2f);\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.relativeVelocity.magnitude > 10f)\n            trail.startColor = Color.red;\n    }\n}\n",
+    "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n    public float minSpeed = 3f;\n\n    void Update()\n    {\n        float speed = body.velocity.magnitude;\n        trail.emitting = speed > minSpeed;\n        trail.widthMultiplier = Mathf.Clamp(speed / 20f, 0.02f, 0.2f);\n    }\n\n    void OnCollisionEnter(Collision collision)\n    {\n        if (collision.relativeVelocity.magnitude > 10f)\n            trail.startColor = Color.red;\n    }\n}\n",
     "explanation": "The thrown ball emits a trail only while it moves faster than minSpeed, and the trail widens the faster it flies. A hard impact turns the trail head red. Drag the ball's TrailRenderer and Rigidbody into the inspector."
   },
   "combine": [
-    "UnityEngine.Rigidbody.GetPointVelocity",
+    "UnityEngine.Rigidbody.velocity",
     "UnityEngine.Gradient",
     "UnityEngine.LineRenderer"
   ],
@@ -197,11 +197,11 @@
     },
     "colorGradient": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedColorTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n\n    void Update()\n    {\n        float t = Mathf.Clamp01(body.GetPointVelocity(body.worldCenterOfMass).magnitude / 15f);\n        Gradient g = new Gradient();\n        g.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.Lerp(Color.cyan, Color.red, t), 0f), new GradientColorKey(Color.white, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        trail.colorGradient = g;\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedColorTrail : WasmBehaviour\n{\n    public TrailRenderer trail;\n    public Rigidbody body;\n\n    void Update()\n    {\n        float t = Mathf.Clamp01(body.velocity.magnitude / 15f);\n        Gradient g = new Gradient();\n        g.SetKeys(\n            new GradientColorKey[] { new GradientColorKey(Color.Lerp(Color.cyan, Color.red, t), 0f), new GradientColorKey(Color.white, 1f) },\n            new GradientAlphaKey[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });\n        trail.colorGradient = g;\n    }\n}\n",
       "explanation": "Color and alpha along the whole trail. Reading it gives you a copy, so build a new Gradient and assign it. Here the trail head shifts from cyan to red as the object speeds up.",
       "combine": [
         "UnityEngine.Gradient.SetKeys",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "alignment": {

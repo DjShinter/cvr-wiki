@@ -17,10 +17,11 @@
   "members": {
     "AddLink": {
       "target": "world",
-      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BridgeLink : WasmBehaviour\n{\n    public Transform sideA;\n    public Transform sideB;\n    private Action removeLink;\n\n    [ExternallyVisible]\n    public void BridgeBuilt()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = sideA.position;\n        data.endPosition = sideB.position;\n        data.width = 2f;\n        data.bidirectional = true;\n        var added = NavMesh.AddLink(data);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n\n    [ExternallyVisible]\n    public void BridgeBroken()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n}\n",
-      "explanation": "Connects two NavMesh points at runtime. When players finish building a bridge, the world adds a link across the gap so NPCs can walk over, and `NavMesh.RemoveLink` takes it away again if the bridge breaks. `NavMeshLinkInstance.valid` is not bound in the current game build, so the script tracks the link through its own remove action instead.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class BridgeLink : WasmBehaviour\n{\n    public Transform sideA;\n    public Transform sideB;\n    private NavMeshLinkInstance link;\n\n    [ExternallyVisible]\n    public void BridgeBuilt()\n    {\n        if (link.valid) return;\n        NavMeshLinkData data = new NavMeshLinkData();\n        data.startPosition = sideA.position;\n        data.endPosition = sideB.position;\n        data.width = 2f;\n        data.bidirectional = true;\n        link = NavMesh.AddLink(data);\n    }\n\n    [ExternallyVisible]\n    public void BridgeBroken()\n    {\n        if (link.valid) NavMesh.RemoveLink(link);\n    }\n}\n",
+      "explanation": "Connects two NavMesh points at runtime: when players finish building a bridge, the world adds a link across the gap so NPCs can walk over, and `NavMesh.RemoveLink` takes it away again if the bridge breaks. The returned `NavMeshLinkInstance` stays in a field, and its `valid` says whether the link is in place.",
       "combine": [
         "UnityEngine.AI.NavMeshLinkData",
+        "UnityEngine.AI.NavMeshLinkInstance.valid",
         "UnityEngine.AI.NavMesh.RemoveLink"
       ]
     },
@@ -147,11 +148,11 @@
     },
     "RemoveLink": {
       "target": "world",
-      "code": "using System;\nusing UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DrawbridgeLink : WasmBehaviour\n{\n    public Transform near;\n    public Transform far;\n    private Action removeLink;\n\n    void Start() { Lower(); }\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        if (removeLink != null) { removeLink(); removeLink = null; }\n    }\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        if (removeLink != null) return;\n        NavMeshLinkData d = new NavMeshLinkData();\n        d.startPosition = near.position;\n        d.endPosition = far.position;\n        d.width = 3f;\n        d.bidirectional = true;\n        var added = NavMesh.AddLink(d);\n        removeLink = () => NavMesh.RemoveLink(added);\n    }\n}\n",
-      "explanation": "`RemoveLink` takes away a link that `AddLink` created. Raising the drawbridge removes its link, so NPCs plan around the moat rather than walking into it. Because `NavMeshLinkInstance.valid` is not bound in the current game build, the handle from `AddLink` is captured in a remove action, and a null action means there is no link in place.",
+      "code": "using UnityEngine;\nusing UnityEngine.AI;\nusing WasmScripting;\n\npublic partial class DrawbridgeLink : WasmBehaviour\n{\n    public Transform near;\n    public Transform far;\n    private NavMeshLinkInstance link;\n\n    void Start() { Lower(); }\n\n    [ExternallyVisible]\n    public void Raise()\n    {\n        if (link.valid) NavMesh.RemoveLink(link);\n    }\n\n    [ExternallyVisible]\n    public void Lower()\n    {\n        if (link.valid) return;\n        NavMeshLinkData d = new NavMeshLinkData();\n        d.startPosition = near.position;\n        d.endPosition = far.position;\n        d.width = 3f;\n        d.bidirectional = true;\n        link = NavMesh.AddLink(d);\n    }\n}\n",
+      "explanation": "`RemoveLink` takes away a link that `AddLink` created, so raising the drawbridge makes NPCs plan around the moat rather than walk into it. The script checks the handle's `valid` first, which keeps a second press of either lever from doing anything.",
       "combine": [
         "UnityEngine.AI.NavMesh.AddLink",
-        "UnityEngine.AI.NavMeshLinkInstance"
+        "UnityEngine.AI.NavMeshLinkInstance.valid"
       ]
     },
     "RemoveNavMeshData": {

@@ -4,9 +4,9 @@ description: "UnityEngine.Object for ChilloutVR WASM scripts: 7 bound members, u
 tags: [wasm, api, "UnityEngine"]
 ---
 
-Base class for every Unity object a script can hold: GameObjects, components and assets. It carries the name plus the static Destroy and Instantiate helpers ChilloutVR scripts use to remove or clone their own content. Scripts in worlds and props can use 7 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 3 of the members throw there and only 2 run.
+Base class for every Unity object a script can hold: GameObjects, components and assets. It carries the name plus the static Destroy and Instantiate helpers ChilloutVR scripts use to remove or clone their own content. Scripts in worlds and props can use 7 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 4 of the members throw there and only 2 run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="limited" avatar="limited" />
 
 Unity documents the full class in its [scripting reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/object); the game runs Unity 6000.3.26f1.
 
@@ -58,7 +58,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`Destroy`](#destroy) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`DestroyImmediate`](#destroyimmediate) | static method (2 overloads) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`GetHashCode`](#gethashcode) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
-| [`GetInstanceID`](#getinstanceid) | method | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`GetInstanceID`](#getinstanceid) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`Instantiate`](#instantiate) | static method (4 overloads) | <ApiAvailability world="works" prop="noop" avatar="noop" compact /> | own content only |
 | [`name`](#name) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`ToString`](#tostring) | method | <ApiAvailability world="works" prop="works" avatar="works" compact /> | none |
@@ -158,9 +158,9 @@ Combine with [`Renderer.material`](/wasm/api/types/unityengine/renderer#material
 
 ### GetInstanceID
 
-Not bound in the current game build: the call does nothing and returns a default value. `GetHashCode` is the replacement; it gives the same value for the same object during the session and works as a key for sets. The prop registers its own pieces first and ignores anything else. Written as a prop script.
+Returns a number that is unique to the object for the session, handy as a set or dictionary key. It only accepts objects from your own content and throws on anything else, so the prop first matches the touching object against its own pieces and only then asks for the ID. Written as a prop script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
 ```csharp
 using System.Collections.Generic;
@@ -171,20 +171,15 @@ public partial class TouchedPieces : WasmBehaviour
 {
     public GameObject[] pieces;
     private readonly HashSet<int> touched = new HashSet<int>();
-    private readonly HashSet<int> known = new HashSet<int>();
-
-    void Start()
-    {
-        foreach (GameObject piece in pieces)
-            known.Add(piece.GetHashCode());
-    }
 
     void OnTriggerEnter(Collider other)
     {
-        int id = other.gameObject.GetHashCode();
-        if (!known.Contains(id)) return;
-        if (touched.Add(id))
-            Debug.Log($"{touched.Count} of {known.Count} pieces placed");
+        foreach (GameObject piece in pieces)
+        {
+            if (other.gameObject != piece) continue;
+            if (touched.Add(piece.GetInstanceID()))
+                Debug.Log($"{touched.Count} of {pieces.Length} pieces placed");
+        }
     }
 }
 ```

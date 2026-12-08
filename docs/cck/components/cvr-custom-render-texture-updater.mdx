@@ -1,10 +1,10 @@
 ---
 title: "CVR Custom Render Texture Updater"
-description: "Calls Update() on an assigned CustomRenderTexture once per frame."
+description: "Calls Update() on an assigned CustomRenderTexture every frame or at a set period."
 source: "ABI.CCK.Components.CVRCustomRenderTextureUpdater (Assembly-CSharp.dll)"
 ---
 
-This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) on the [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) you assign, once every frame.
+This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/CustomRenderTexture.Update.html) on the [Custom Render Texture](https://docs.unity3d.com/Manual/class-CustomRenderTexture.html) you assign, every frame by default or at most once per `updatePeriod` seconds.
 
 <Badge text="Whitelisted: Avatars, Props, Worlds" variant="success" />
 
@@ -12,18 +12,16 @@ This component calls [`Update()`](https://docs.unity3d.com/ScriptReference/Custo
 
 | Name                  | Type                  | Description |
 |-----------------------|-----------------------|-------------|
-| `customRenderTexture` | `CustomRenderTexture` | Texture to update each frame. The game skips the update while it is unassigned. |
-| `updatePeriod`        | `float`               | (coming in public-nightly) Seconds between updates, default `0`. At `0` or below the texture still updates every frame. |
+| `customRenderTexture` | `CustomRenderTexture` | Texture to update. The game skips the update while it is unassigned. |
+| `updatePeriod`        | `float`               | Seconds between updates, default `0`. At `0` or below the texture updates every frame. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), the component has an `updatePeriod` field. With a positive value it updates the texture at most once per period, measured in game time (`Time.time`). Lua scripts other than event scripts can read `updatePeriod` on any updater and set it on one in their own content.
-:::
+With a positive `updatePeriod` the component updates the texture at most once per period, measured in game time (`Time.time`). The game has this field since 2026.4.0, but the component in CCK 4.0.3 preview 2 doesn't serialize it yet, so content built with that CCK starts at `0`. Lua scripts other than event scripts can read `updatePeriod` on any updater and set it on one in their own content.
 
 When the viewer's content filter blocks cameras for that content, the content filter removes this component (rule `Removable.Cameras`).
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), when an avatar or prop loads and the game gives it its own copy of a Custom Render Texture, the copy's update and initialization materials also get their own copies if they reference a render texture, and those point at this content's render texture copies instead of the shared originals. A copy whose texture asset is set to Realtime is switched to OnDemand and updated by the game from the content's root object at the texture's `updatePeriod`, so it stops updating while that root is inactive. Changing that copy's `updateMode` or `updatePeriod` from a script afterwards doesn't stop or retime those updates.
-:::
+## Copied render textures
+
+When an avatar or prop loads and the game gives it its own copy of a Custom Render Texture, the copy's update and initialization materials also get their own copies if they reference a render texture, and those point at this content's render texture copies instead of the shared originals. A copy whose texture asset is set to Realtime is switched to OnDemand and updated by the game from the content's root object at the texture's own `updatePeriod`, so it stops updating while that root is inactive. Changing that copy's `updateMode` or `updatePeriod` from a script afterwards doesn't stop or retime those updates.
 
 ## Related
 

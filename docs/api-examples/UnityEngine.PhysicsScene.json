@@ -87,7 +87,7 @@
     },
     "ResetInterpolationPoses": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportReset : WasmBehaviour\n{\n    public Rigidbody cart;\n    public Transform start;\n\n    [ExternallyVisible]\n    public void ResetCart()\n    {\n        cart.position = start.position;\n        cart.AddForce(-cart.GetPointVelocity(cart.worldCenterOfMass), ForceMode.VelocityChange);\n        Physics.defaultPhysicsScene.ResetInterpolationPoses();\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class TeleportReset : WasmBehaviour\n{\n    public Rigidbody cart;\n    public Transform start;\n\n    [ExternallyVisible]\n    public void ResetCart()\n    {\n        cart.position = start.position;\n        cart.velocity = Vector3.zero;\n        Physics.defaultPhysicsScene.ResetInterpolationPoses();\n    }\n}\n",
       "explanation": "Clears the stored poses that interpolation blends between. A teleported Rigidbody then does not visibly slide over from its old spot.",
       "combine": [
         "UnityEngine.PhysicsScene.InterpolateBodies",

@@ -49,7 +49,9 @@ The trigger needs a CVR Spawnable on the same GameObject or a parent, and it pic
 
 On `Start` the game disables the component and replaces it with a contact receiver (`TriggerToContact.Create`). If the GameObject has a collider, the receiver takes its shape and the collider is disabled unless another component may need it. Without a collider the `areaOffset`/`areaSize` box is used. The game-side class shares its fields with `CVRTrigger`.
 
-In simple mode (`useAdvancedTrigger` off), a pointer entering the volume overrides sync value `settingIndex` with `settingValue` and that's all. In advanced mode the enter, exit and stay task lists run as described in the tables above, and `allowedTypes` filters which pointers count.
+In simple mode (`useAdvancedTrigger` off), a pointer entering the volume overrides sync value `settingIndex` with `settingValue` and that's all. In advanced mode the enter, exit and stay task lists run as described in the tables above, and `allowedTypes` filters which pointers count, compared without regard to case.
+
+Without a filter, any pointer fires the trigger, including the pointers the game adds to every avatar and pointers on the same prop, which a spawnable trigger always accepts. Every active pointer and trigger on a prop counts toward its limit of 64. See [CVR Pointer](/cck/components/cvr-pointer) for the generated avatar pointers, the limits and the setups that broke when this system replaced Unity colliders in 2026r181.
 
 A value only changes when your client probably has authority over the prop. That means you're holding or syncing the prop the pointer belongs to, the pointer is on your own avatar, or a world pointer hits a prop you're syncing. If a trigger seems to do nothing when you test it, check this first.
 

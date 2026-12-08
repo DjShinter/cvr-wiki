@@ -34,10 +34,10 @@
     },
     "GetComponentInParent": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrap : WasmBehaviour\n{\n    public float limit = 5f;\n\n    void OnTriggerEnter(Collider other)\n    {\n        Rigidbody body = other.gameObject.GetComponentInParent<Rigidbody>();\n        if (body == null) return;\n        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;\n        if (speed > limit)\n            Debug.Log($\"{body.name} passed at {speed:F1} m/s\");\n    }\n}\n",
-      "explanation": "Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the speed of whatever rolls through a trigger. `Rigidbody.velocity` is not bound in the current game build, so the speed comes from `GetPointVelocity` at the body's `worldCenterOfMass`.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpeedTrap : WasmBehaviour\n{\n    public float limit = 5f;\n\n    void OnTriggerEnter(Collider other)\n    {\n        Rigidbody body = other.gameObject.GetComponentInParent<Rigidbody>();\n        if (body == null) return;\n        float speed = body.velocity.magnitude;\n        if (speed > limit)\n            Debug.Log($\"{body.name} passed at {speed:F1} m/s\");\n    }\n}\n",
+      "explanation": "Colliders often sit on child objects while the Rigidbody is on the root, and GetComponentInParent walks up from the collider's GameObject until it finds one. The example reads the `velocity` of whatever rolls through a trigger, which works on bodies from other content too.",
       "combine": [
-        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.Rigidbody.velocity",
         "UnityEngine.Component.gameObject"
       ]
     },

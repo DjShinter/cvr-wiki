@@ -15,26 +15,28 @@
   "members": {
     "hashCode": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontSwitchCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TMP_FontAsset fancy;\n\n    [ExternallyVisible]\n    public void UseFancy()\n    {\n        if (label.font == fancy) return;\n        label.font = fancy;\n    }\n}\n",
-      "explanation": "Not bound in the current game build: the call does nothing and returns a default value. If you want to skip assigning a font that is already in use, compare the font asset references directly, as the example does.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontSwitchCheck : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TMP_FontAsset fancy;\n\n    [ExternallyVisible]\n    public void UseFancy()\n    {\n        TMP_Asset current = label.font;\n        if (current.hashCode == fancy.hashCode) return;\n        label.font = fancy;\n        Debug.Log($\"{label.name} now uses {fancy.name} (hash {fancy.hashCode})\");\n    }\n}\n",
+      "explanation": "`hashCode` is the number TextMeshPro derives from the asset's name to look assets up. Reading it only works on assets that belong to your own content, and the button here compares it to skip the switch when the label already shows the fancy font.",
       "combine": [
         "TMPro.TMP_Text.font"
       ]
     },
     "instanceID": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AssetIdLog : WasmBehaviour\n{\n    public TextMeshPro label;\n\n    void Start()\n    {\n        TMP_Asset font = label.font;\n        Debug.Log($\"{font.name} hash {font.GetHashCode()}\");\n    }\n}\n",
-      "explanation": "`instanceID` is not bound in the current game build, so calling it does nothing and returns a default value. `GetHashCode` works instead and gives you a number that tells two same named assets apart in logs.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class AssetIdLog : WasmBehaviour\n{\n    public TextMeshPro label;\n    public TextMeshPro other;\n\n    void Start()\n    {\n        TMP_Asset a = label.font;\n        TMP_Asset b = other.font;\n        Debug.Log($\"{a.name} id {a.instanceID}, {b.name} id {b.instanceID}\");\n        if (a.name == b.name && a.instanceID != b.instanceID) Debug.LogWarning(\"Two different font assets share the name \" + a.name);\n    }\n}\n",
+      "explanation": "`instanceID` is the asset's Unity instance ID, unique while the session runs, so it tells apart two font assets that happen to share a name. It only reads on assets that belong to your own content and throws on anything else.",
       "combine": [
-        "UnityEngine.Object.GetHashCode"
+        "UnityEngine.Object.GetInstanceID",
+        "TMPro.TMP_Asset.hashCode"
       ]
     },
     "materialHashCode": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialMatch : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro subtitle;\n\n    void Start()\n    {\n        TMP_Asset a = title.font;\n        TMP_Asset b = subtitle.font;\n        if (a.material != b.material) Debug.Log(\"Title and subtitle use different font materials\");\n    }\n}\n",
-      "explanation": "Calling it does nothing and returns a default value, because it is not bound in the current game build. Compare the default `material` references of the two assets instead; they differ when two labels use different font materials.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class MaterialMatch : WasmBehaviour\n{\n    public TextMeshPro title;\n    public TextMeshPro subtitle;\n\n    void Start()\n    {\n        TMP_Asset a = title.font;\n        TMP_Asset b = subtitle.font;\n        if (a.materialHashCode != b.materialHashCode)\n            Debug.Log($\"Title uses {a.material.name}, subtitle uses {b.material.name}\");\n    }\n}\n",
+      "explanation": "The hash TextMeshPro keeps for the asset's default material, a cheap way to check whether two font assets come with the same material preset. Like the other `TMP_Asset` values it only reads on assets of your own content, and the script logs both material names when the title and subtitle differ.",
       "combine": [
-        "TMPro.TMP_Asset.material"
+        "TMPro.TMP_Asset.material",
+        "TMPro.TMP_Asset.hashCode"
       ]
     },
     "material": {

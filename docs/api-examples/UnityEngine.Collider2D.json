@@ -15,8 +15,8 @@
   "members": {
     "usedByComposite": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeTiles : WasmBehaviour\n{\n    public CompositeCollider2D composite;\n    public GameObject[] extraTiles;\n\n    [ExternallyVisible]\n    public void AddTiles()\n    {\n        foreach (GameObject tile in extraTiles)\n            tile.SetActive(true);\n        composite.GenerateGeometry();\n        Debug.Log($\"{composite.name} now has {composite.pathCount} paths\");\n    }\n}\n",
-      "explanation": "`usedByComposite` is not bound in the current game build, so the call does nothing and returns a default value. Set each tile collider to merge into the composite in the inspector instead. The script then switches tiles on and calls `CompositeCollider2D.GenerateGeometry`, which keeps the merged outline smooth and stops balls catching on tile seams.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class MergeTiles : WasmBehaviour\n{\n    public CompositeCollider2D composite;\n    public Collider2D[] extraTiles;\n\n    [ExternallyVisible]\n    public void AddTiles()\n    {\n        foreach (Collider2D tile in extraTiles)\n        {\n            tile.gameObject.SetActive(true);\n            if (!tile.usedByComposite) tile.usedByComposite = true;\n        }\n        composite.GenerateGeometry();\n        Debug.Log($\"{composite.name} now has {composite.pathCount} paths\");\n    }\n}\n",
+      "explanation": "`usedByComposite` makes a collider merge into the `CompositeCollider2D` on its Rigidbody2D instead of colliding on its own. The script switches extra tiles under the composite on, sets them to merge and calls `CompositeCollider2D.GenerateGeometry`, which keeps the outline smooth so balls stop catching on tile seams.",
       "combine": [
         "UnityEngine.Collider2D.composite",
         "UnityEngine.CompositeCollider2D.GenerateGeometry"
@@ -24,11 +24,11 @@
     },
     "Cast": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuckPredictor : WasmBehaviour\n{\n    public Collider2D puck;\n    public Rigidbody2D body;\n    private RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    void FixedUpdate()\n    {\n        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n        int count = puck.Cast(v.normalized, hits, v.magnitude * Time.fixedDeltaTime * 4f);\n        if (count > 0)\n            Debug.Log($\"Puck will hit {hits[0].collider.name} in {hits[0].distance:F2} m\");\n    }\n}\n",
-      "explanation": "`Cast` sweeps the collider's own shape along a direction and fills a reusable `RaycastHit2D` array. An air hockey table uses it to predict where the puck will bounce a few physics steps ahead. The puck's speed comes from `GetPointVelocity` at its `worldCenterOfMass`, because `Rigidbody2D.velocity` is not bound in the current game build.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class PuckPredictor : WasmBehaviour\n{\n    public Collider2D puck;\n    public Rigidbody2D body;\n    private RaycastHit2D[] hits = new RaycastHit2D[4];\n\n    void FixedUpdate()\n    {\n        Vector2 v = body.velocity;\n        int count = puck.Cast(v.normalized, hits, v.magnitude * Time.fixedDeltaTime * 4f);\n        if (count > 0)\n            Debug.Log($\"Puck will hit {hits[0].collider.name} in {hits[0].distance:F2} m\");\n    }\n}\n",
+      "explanation": "`Cast` sweeps the collider's own shape along a direction and fills a reusable `RaycastHit2D` array. An air hockey table uses it to predict where the puck will bounce a few physics steps ahead along its `velocity`.",
       "combine": [
         "UnityEngine.RaycastHit2D",
-        "UnityEngine.Rigidbody2D.GetPointVelocity",
+        "UnityEngine.Rigidbody2D.velocity",
         "UnityEngine.Collider2D.Raycast"
       ]
     },

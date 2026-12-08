@@ -61,9 +61,9 @@ These exist, but only in the world linker, so from an avatar or prop they resolv
 
 | Group | APIs |
 | --- | --- |
-| Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, texture and render texture constructors, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
+| Object creation | `Object.Instantiate`, `GameObject.AddComponent`, `new GameObject()`, `new Material()`, `new Mesh()`, render texture constructors and every texture constructor except the eight-argument `Texture2D` one, `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` |
 | Global state setters | `RenderSettings.*`, `Shader.SetGlobal*`, `Physics.gravity`, `Time.timeScale`, `Random.InitState`, `QualitySettings` shadow settings, NavMesh data and links |
-| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
+| GPU and direct rendering | `Graphics.Blit` and every `Graphics.DrawMeshInstanced` overload except the twelve-argument one that ends in `LightProbeProxyVolume`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, the `RenderParams` constructors, `Camera.Render*`, `ReflectionProbe.RenderProbe`, `Texture2D.ReadPixels` |
 | Input and avatars | `Input`, `AvatarBuilder` |
 | CVR world APIs | `World`, `WorldSettings`, `WorldPermissions`, `FileStorage` |
 
@@ -71,36 +71,28 @@ The full member list is under [World-only members](unity-surface.md#world-only-m
 
 ## In the module but not callable
 
-A few names compile but don't work anywhere, because the CCK WASM module and the game build disagree about them.
+A few names don't work anywhere, because the CCK WASM module and the game build disagree about them.
 
 | API | What happens in the current game build |
 | --- | --- |
 | `CVR.CVRClone` (`Create`, `GetCloneRoot`, `SetPosition` and the rest) | The module declares it, but neither linker defines any `CVRClone_*` import. Every call is a stub in worlds, props and avatars: `Create` returns a handle `0` clone and nothing is cloned. |
-| `UnityEngine.PhysicsMaterial` and `PhysicMaterial` | The game binds `PhysicsMaterial`, but the module only has the Unity 2022 name `PhysicMaterial`, so code that names `PhysicsMaterial` does not compile. The current game build no longer binds `PhysicMaterial`, so every `PhysicMaterial` call is a stub. Scripts cannot create or change physics materials; set them on the collider in the editor. |
+| `UnityEngine.PhysicsMaterial` | The game binds the Unity 6 name `PhysicsMaterial`, but the module only has the Unity 2022 name `PhysicMaterial`, so code that names `PhysicsMaterial` does not compile. Write `PhysicMaterial` instead: the game's compatibility imports pass those calls to `PhysicsMaterial`, so `new PhysicMaterial()`, its friction and bounciness properties, and assigning it to a collider in your own content work in worlds and props (see [Unity 2022 names](#unity-2022-names)). |
 | `Player.SetOriginPosition`, `Player.SetOriginRotation` | Bound, but always throw `NotImplementedException`. Use `LocalPlayer.CharacterController.SetPosition` and `SetRotation`. |
 | `World.GetCurrentWorld`, `World.Name`, `World.ContentId` | Bound for worlds, but always throw `NotImplementedException`. In props and avatars they are stubs. |
 
-## Unity 2022 names the game no longer binds
+## Unity 2022 names
 
-The CCK WASM module was generated against the game's older Unity 2022 binding set and still offers those names, but the current game build dropped that set, so 125 of these host functions are gone from both linkers. A script that uses one still compiles and loads. The call is an empty stub in worlds, props and avatars alike: it does nothing and returns `0`, `false`, a zero vector or a handle `0` object, with no error. The Unity 6 names that replaced several of them (`linearVelocity`, `linearDamping`, `angularDamping`, `textWrappingMode`) are not bound either. Each member's page in the [Type Reference](/wasm/api/types/) marks it as doing nothing, and the [validator](../validator.mdx) flags it.
+The CCK WASM module was generated against Unity 2022, so it offers the older names (`Rigidbody.velocity`, `drag`, `angularDrag`, `Object.GetInstanceID`, `TMP_Text.enableWordWrapping`, `PhysicMaterial`, `OffMeshLink` and others), while the game runs Unity 6. The game bridges the two with compatibility imports, `WasmScripting.Bindings.Legacy2022.Legacy2022Links` in `Assembly-CSharp.dll`, which it registers into both the world and the prop linker. So these names work in worlds and props, with the usual access checks, and `velocity`, `drag` and `angularDrag` drive the Unity 6 `linearVelocity`, `linearDamping` and `angularDamping`. [Compatibility imports](unity-surface.md#compatibility-imports) on the UnityEngine Surface page has the full list and the mapping.
 
-| Removed | What to use instead |
+A few things still catch people out.
+
+| Situation | What happens |
 | --- | --- |
-| `Rigidbody.velocity` | Read with `rb.GetPointVelocity(rb.worldCenterOfMass)`. Change it with `rb.AddForce(target - current, ForceMode.VelocityChange)`. `angularVelocity` still works. |
-| `Rigidbody.drag`, `angularDrag`, `SetDensity` | Set damping and mass in the inspector, or use `mass`, which is still bound. |
-| `Rigidbody2D.velocity`, `drag`, `angularDrag`, `isKinematic` | Use `AddForce` and `bodyType`. Set damping in the inspector. |
-| `ArticulationBody.velocity` | No bound replacement. |
-| `Object.GetInstanceID`, `ColliderHit.instanceID`, `RaycastHit.colliderInstanceID` | Compare objects directly, use `GetHashCode()`, or read `RaycastHit.collider`. |
-| `PhysicMaterial` (every member) | Set the material on the collider in the editor. |
-| `Physics.BakeMesh`, `Physics.autoSyncTransforms`, `Physics2D.autoSyncTransforms`, `Physics2D.velocityThreshold` | No bound replacement. |
-| `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc`, `LinecastNonAlloc`, and some `RaycastNonAlloc` and `GetRayIntersectionNonAlloc` overloads | The allocating casts such as `Physics2D.Raycast` and `Physics2D.BoxCast`. |
-| `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `AreaEffector2D` and `PointEffector2D` `drag` and `angularDrag` | No bound replacement. |
-| `Light.shape`, `Light.cookieSize` | Set them in the inspector. |
-| `ParticleSystem.SetTrails`, `RenderParams.lightProbeProxyVolume`, `Sprite.GetPhysicsShapeCount`, `GetPhysicsShapePointCount` | No bound replacement. |
-| `OffMeshLink` (every member), `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner`, `valid` | `NavMeshLink` from `Unity.AI.Navigation`. |
-| `TMP_Text.enableWordWrapping`, `enableKerning`, `SetText(string, bool)` | Set wrapping and kerning in the inspector. `SetText(string)` and `text` still work. |
-| `TMP_Asset` `hashCode`, `instanceID`, `materialHashCode`, `TMP_FontAsset.version`, `TMP_SpriteAsset.version`, `TMP_CharacterInfo` `spriteAsset` and `spriteIndex`, `TMP_TextInfo.Clear`, `ClearLineInfo` | No bound replacement. |
-| `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`, `TMP_Dropdown.OptionData(string, Sprite)`, `Graphics.DrawMeshInstanced` with a `LightProbeProxyVolume`, `BaseMeshEffect.ModifyMesh(Mesh)` | The other overloads of the same member. |
+| You write a Unity 6 name such as `Rigidbody.linearVelocity`, `Rigidbody.linearDamping`, `Rigidbody.angularDamping`, `TMP_Text.textWrappingMode` or `PhysicsMaterial` | It does not compile, because the module has no such member. Use the Unity 2022 name. |
+| `TMP_TextInfo.Clear` or `ClearLineInfo` | Bound, but the game only runs the access check and clears nothing. |
+| `Object.GetInstanceID` on an object from other content | Throws `WasmAccessDeniedException`, because it needs scope `Self`. Compare objects directly or use `GetHashCode()` for other content. |
+| Any of these names in an avatar script | Throws, like every member with an access check (see [Permissions](../permissions.md)). |
+| `Rigidbody2D`, `ArticulationBody`, `AreaEffector2D` or `PointEffector2D` members in a prop | The calls are bound, but the game keeps these components only on worlds, so a prop has none to call them on. |
 
 ## Things that exist but are restricted
 

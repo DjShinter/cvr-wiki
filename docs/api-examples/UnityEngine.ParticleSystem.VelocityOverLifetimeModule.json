@@ -167,11 +167,11 @@
     },
     "speedModifierMultiplier": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody cart;\n\n    void Update()\n    {\n        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;\n\n        vel.enabled = true;\n        vel.speedModifierMultiplier = Mathf.Clamp(cart.GetPointVelocity(cart.worldCenterOfMass).magnitude / 10f, 0.1f, 1.5f);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BrakingSparks : WasmBehaviour\n{\n    public ParticleSystem ps;\n    public Rigidbody cart;\n\n    void Update()\n    {\n        ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;\n\n        vel.enabled = true;\n        vel.speedModifierMultiplier = Mathf.Clamp(cart.velocity.magnitude / 10f, 0.1f, 1.5f);\n    }\n}\n",
       "explanation": "Scales the speed modifier curve. When the cart is moving fast, sparks from its brakes fly faster too.",
       "combine": [
         "UnityEngine.ParticleSystem.VelocityOverLifetimeModule.speedModifier",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "x": {

@@ -4,7 +4,7 @@ description: How the game generates and names the Unity and TMPro bindings, whic
 tags: [wasm, api, unity]
 ---
 
-When your script touches a Unity type, the call goes through a generated binder: each bound type has one `<Type>Links` class with a `BindWorld` and a `BindProp` method, registered into two separate linkers. World scripts get about 6,970 Unity functions and avatar and prop scripts about 6,640. The difference is object construction, global state, GPU compute and direct rendering, which only worlds get. Every call is scope-checked, and the riskier ones also go through guard classes that clamp or reject values.
+When your script touches a Unity type, the call goes through a generated binder: each bound type has one `<Type>Links` class with a `BindWorld` and a `BindProp` method, registered into two separate linkers. World scripts get about 7,100 Unity functions and avatar and prop scripts about 6,770. The difference is object construction, global state, GPU compute and direct rendering, which only worlds get. Every call is scope-checked, and the riskier ones also go through guard classes that clamp or reject values.
 
 [Bindings Surface](bindings-surface.mdx) has the full list of bound types; this page is about how that surface works.
 
@@ -15,7 +15,7 @@ When your script touches a Unity type, the call goes through a generated binder:
 | CCK and game | `WasmScripting.Bindings.<Namespace>` (for example `WasmScripting.Bindings.UnityEngine.UI.ImageLinks`) | one generated binder per type |
 | CCK and game | `WasmScripting.Bindings.Manual` | hand-written `DebugLinks`, `ObjectLinks`, `GameObjectLinks`, `GraphicsBufferLinks` |
 | CCK and game | `WasmScripting` | guard classes |
-| Game only, public-nightly | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 compatibility imports, not registered by the public-scripting build |
+| Game only | `WasmScripting.Bindings.Legacy2022.Legacy2022Links` | Unity 2022 compatibility imports, registered into both linkers |
 
 `WasmScripting.Bindings.RegisterBindings` calls every binder, and its header marks it as auto-generated. The CCK has its own copy so that editor test mode can run scripts, while the game copy is what runs in the client.
 
@@ -25,17 +25,17 @@ Unity bindings are defined in WASM import modules named after the .NET namespace
 
 | Import module | Functions (world linker) |
 | --- | --- |
-| `UnityEngine` | about 5,110 |
-| `TMPro` | 620 |
-| `UnityEngine.UI` | 558 |
+| `UnityEngine` | about 5,200 |
+| `TMPro` | 639 |
+| `UnityEngine.UI` | 559 |
 | `UnityEngine.Rendering` | 248 |
-| `UnityEngine.AI` | 203 |
+| `UnityEngine.AI` | 224 |
 | `UnityEngine.Animations` | 137 |
 | `Unity.AI.Navigation` | 71 |
 | `UnityEngine.Playables` | 17 |
 | `UnityEngine.EventSystems` | 6 |
 
-These counts are the generated functions in the game build. The hand-written binders add a few more (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
+These counts are the generated functions in the game build, including the [compatibility imports](#compatibility-imports). The hand-written binders add a few more (`Debug_fn_Log_1`, `Object_fn_Instantiate_1`, ...).
 
 Function names follow `<Type>_<kind>_<Member>_<overload>`.
 
@@ -70,7 +70,7 @@ A function that is missing from a linker is not an error at load. Before instant
 
 ## World-only types
 
-Seven binders have an empty `BindProp`: `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` and `AvatarBuilder`. The hand-written `GraphicsBuffer.SetData` / `GetData` are world-only too. Older builds brought two of these back for props through the Unity 2022 compatibility binder: the twelve argument `Graphics.DrawMeshInstanced` overload (the one ending in `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) and `RenderParams.lightProbeProxyVolume`. The current game build no longer registers that binder, so both are unbound now and every `Graphics` call is a stub in props.
+Seven binders have an empty `BindProp`: `Input`, `Graphics`, `GraphicsBuffer`, `ComputeBuffer`, `ComputeShader`, `RenderParams` and `AvatarBuilder`. The hand-written `GraphicsBuffer.SetData` / `GetData` are world-only too. The compatibility binder registers the same functions into both linkers, so it brings two members of these types back for props: the twelve-argument `Graphics.DrawMeshInstanced` overload (the one ending in `Camera`, `LightProbeUsage`, `LightProbeProxyVolume`) and `RenderParams.lightProbeProxyVolume`. In a prop that `DrawMeshInstanced` overload needs the mesh, material, property block, camera and probe volume to be inside your own content or null. Every other `Graphics` call is a stub in props, and so is every `RenderParams` constructor.
 
 ## World-only members
 
@@ -79,7 +79,7 @@ Even in the shared binders, some members are kept out of the prop linker. They f
 | Group | Members |
 | --- | --- |
 | Object creation | `Object.Instantiate` (all four overloads) and `GameObject.AddComponent` (hand-written, `BindWorldOnly`) |
-| Object creation | Constructors: `GameObject`, `Material`, `Mesh`, `Texture2D` (every overload), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. `new PhysicMaterial(...)` used to be bound for props through the compatibility binder; the current game build no longer binds it anywhere. |
+| Object creation | Constructors: `GameObject`, `Material`, `Mesh`, `Texture2D` (every overload except `Texture2D(int, int, TextureFormat, int, bool, bool, bool, string)`), `Texture2DArray`, `Texture3D`, `Cubemap`, `CubemapArray`, `RenderTexture`, `CustomRenderTexture`, `AnimationClip`, `AnimatorOverrideController`, `AvatarMask`, `Font`, `TextAsset`, `ComputeBuffer`, `GraphicsBuffer`, `RenderParams`. The compatibility binder adds `new PhysicMaterial(...)` and the eight-argument `Texture2D` constructor to both linkers, so those two work in props. |
 | Object creation | Factories: `Sprite.Create`, `AudioClip.Create`, `RenderTexture.GetTemporary` / `ReleaseTemporary`, `Texture2D.PackTextures`, `Collider2D.CreateMesh` |
 | Global state | Every `RenderSettings` setter (fog, ambient, skybox, sun, reflections) |
 | Global state | `Shader.SetGlobal*` |
@@ -147,9 +147,22 @@ When the world unloads, `WasmGlobalStateGuards.RestoreAll` resets the global sta
 
 ## Compatibility imports
 
-Earlier game builds registered `Legacy2022Links.Register` at the end of both `RegisterWorld` and `RegisterProp`, with linker shadowing allowed. It defined about 130 import names from the older Unity 2022 binder so that modules built against the previous surface kept linking: the `PhysicMaterial_*` names (Unity 6 calls the type `PhysicsMaterial`), `OffMeshLink_*`, `NavMeshLinkInstance_*`, older `Physics2D` and `Rigidbody2D` members, and several `TMP_Text` members. The binder only ever existed in the game, not in the CCK.
+The CCK WASM module was generated against Unity 2022, while the game runs Unity 6, where several of those members were renamed or changed signature. `RegisterBindings.RegisterWorld` and `RegisterBindings.RegisterProp` both end by calling `WasmScripting.Bindings.Legacy2022.Legacy2022Links.Register` with linker shadowing allowed, so the same 134 functions land in the world linker and the prop linker. The binder only exists in the game, not in the CCK, and both the public-scripting and the public-nightly builds register it.
 
-The public-scripting build this site tracks no longer registers it (public-nightly still does). The CCK WASM module still imports those names, so the game fills them with empty stubs: a script that uses one compiles and loads, and the call does nothing and returns a default value. [Not Exposed](not-exposed.md#unity-2022-names-the-game-no-longer-binds) lists them with their replacements.
+Most of these functions answer imports that no Unity 6 binder defines and pass the call to the renamed member.
+
+| Name in the CCK module | What the game runs |
+| --- | --- |
+| `Rigidbody.velocity`, `ArticulationBody.velocity`, `Rigidbody2D.velocity` | `linearVelocity` |
+| `Rigidbody.drag`, `angularDrag` (also on `Rigidbody2D`, `AreaEffector2D`, `PointEffector2D`) | `linearDamping`, `angularDamping` |
+| `PhysicMaterial` (constructors and every property) | `PhysicsMaterial` |
+| `Physics2D.velocityThreshold` (read only) | `Physics2D.bounceThreshold` |
+
+The rest call the member of the same name: `Object.GetInstanceID`, `RaycastHit.colliderInstanceID`, `ColliderHit.instanceID`, `Rigidbody.SetDensity`, `Rigidbody2D.isKinematic`, `Collider2D.usedByComposite`, `ContactFilter2D.NoFilter`, `Light.shape` and `cookieSize`, `ParticleSystem.SetTrails`, `Sprite.GetPhysicsShapeCount` and `GetPhysicsShapePointCount`, `Physics.BakeMesh`, the `Physics` and `Physics2D` `autoSyncTransforms` getters, the `Physics2D` `BoxCastNonAlloc`, `CapsuleCastNonAlloc`, `CircleCastNonAlloc` and `LinecastNonAlloc` casts plus four `RaycastNonAlloc` and two `GetRayIntersectionNonAlloc` overloads, `OffMeshLink`, `OffMeshLinkData.offMeshLink`, `NavMeshLinkInstance.Remove`, `owner` and `valid`, the `TMP_Text`, `TMP_Asset`, `TMP_FontAsset`, `TMP_SpriteAsset` and `TMP_CharacterInfo` members, and a few overloads (`TMP_Text.SetText(string, bool)`, `TMP_Dropdown.OptionData(string, Sprite)`, the eight-argument `Texture2D` constructor, `BaseMeshEffect.ModifyMesh(Mesh)`). `TMP_TextInfo.Clear` and `ClearLineInfo` are bound but only run the access check, so they clear nothing.
+
+Nine functions replace a binding the generated binders already define, because the module calls them with a different signature: `NavMeshLink.costModifier` (a whole number in the module, a float in Unity 6), the `CommandBuffer` `EnableKeyword`, `DisableKeyword` and `SetKeyword` overloads that take a `GlobalKeyword`, and the `GlobalKeyword` constructor, `Create`, `name` and `ToString`. In the module `GlobalKeyword` is a handle, and the compatibility versions accept it as one.
+
+Every compatibility function uses owner `Any` and the usual scope masks: most getters accept `Self` or `ExternalContent` targets, and setters and mutating methods need `Self`. A few reads are stricter and need `Self` too: `Object.GetInstanceID`, the `TMP_Asset` `hashCode`, `instanceID` and `materialHashCode` getters, and `TMP_FontAsset.version` and `TMP_SpriteAsset.version`. Calling `GetInstanceID` on another player's or another prop's object therefore throws. As with every checked call, all of them throw in avatars.
 
 ## Related
 

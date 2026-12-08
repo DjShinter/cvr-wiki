@@ -30,7 +30,7 @@ public partial class SpeedTrail : WasmBehaviour
 
     void Update()
     {
-        float speed = body.GetPointVelocity(body.worldCenterOfMass).magnitude;
+        float speed = body.velocity.magnitude;
         trail.emitting = speed > minSpeed;
         trail.widthMultiplier = Mathf.Clamp(speed / 20f, 0.02f, 0.2f);
     }
@@ -264,7 +264,7 @@ public partial class SpeedColorTrail : WasmBehaviour
 
     void Update()
     {
-        float t = Mathf.Clamp01(body.GetPointVelocity(body.worldCenterOfMass).magnitude / 15f);
+        float t = Mathf.Clamp01(body.velocity.magnitude / 15f);
         Gradient g = new Gradient();
         g.SetKeys(
             new GradientColorKey[] { new GradientColorKey(Color.Lerp(Color.cyan, Color.red, t), 0f), new GradientColorKey(Color.white, 1f) },
@@ -274,7 +274,7 @@ public partial class SpeedColorTrail : WasmBehaviour
 }
 ```
 
-Combine with [`Gradient.SetKeys`](/wasm/api/types/unityengine/gradient#setkeys), [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/trailrenderer/colorgradient).
+Combine with [`Gradient.SetKeys`](/wasm/api/types/unityengine/gradient#setkeys), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/trailrenderer/colorgradient).
 
 ### emitting
 
@@ -871,7 +871,7 @@ Combine with [`TrailRenderer.widthCurve`](/wasm/api/types/unityengine/trailrende
 
 ## Combine with
 
-You will often use this type together with [`Rigidbody.GetPointVelocity`](/wasm/api/types/unityengine/rigidbody#getpointvelocity), [`Gradient`](/wasm/api/types/unityengine/gradient) and [`LineRenderer`](/wasm/api/types/unityengine/linerenderer).
+You will often use this type together with [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity), [`Gradient`](/wasm/api/types/unityengine/gradient) and [`LineRenderer`](/wasm/api/types/unityengine/linerenderer).
 
 ## Related
 

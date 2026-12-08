@@ -451,7 +451,7 @@ Combine with [`Collider.includeLayers`](/wasm/api/types/unityengine/collider#inc
 
 ### material
 
-`material` sets the physic material of this collider alone. The friction values on a physic material are not bound in the current game build, so build a low friction ice material in the editor, put it on a disabled template collider, and copy it over when a player steps on the world's puddle. Written as a world script.
+`material` returns this collider's own copy of its physic material, so changing it leaves other colliders that share the asset alone. When a player first steps on the world's puddle, the script turns that copy into low friction ice and tints the puddle. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -463,7 +463,6 @@ using CVR;
 public partial class FreezingPuddle : WasmBehaviour
 {
     public Collider puddle;
-    public Collider iceTemplate;
     public Renderer puddleRenderer;
     public Color iceColor = new Color(0.7f, 0.9f, 1f);
     private bool frozen;
@@ -472,14 +471,17 @@ public partial class FreezingPuddle : WasmBehaviour
     {
         if (frozen) return;
         frozen = true;
-        puddle.material = iceTemplate.sharedMaterial;
+        PhysicMaterial ice = puddle.material;
+        ice.staticFriction = 0.02f;
+        ice.dynamicFriction = 0.02f;
+        ice.frictionCombine = PhysicMaterialCombine.Minimum;
         puddleRenderer.material.color = iceColor;
         Debug.Log($"{player.GetUsername()} froze the puddle");
     }
 }
 ```
 
-Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/material).
+Combine with [`Collider.sharedMaterial`](/wasm/api/types/unityengine/collider#sharedmaterial), [`PhysicMaterial.dynamicFriction`](/wasm/api/types/unityengine/physicmaterial#dynamicfriction), [`Player.GetUsername`](/wasm/api/types/cvr/player#getusername). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/material).
 
 ### providesContacts
 
@@ -548,7 +550,7 @@ Combine with [`RaycastHit.point`](/wasm/api/types/unityengine/raycasthit#point),
 
 ### sharedMaterial
 
-sharedMaterial swaps the physic material asset without making a copy. In the current game build scripts cannot use physic material fields or the physic material type itself, so the bouncy and dead materials sit on two disabled template colliders assigned in the inspector, and a button on the ball prop copies one of them over. Written as a prop script.
+`sharedMaterial` assigns a physic material without copying it, so every collider given the same material shares one set of values. The ball prop builds a bouncy and a dead material once in `Start`, and a button swaps between them. Written as a prop script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
@@ -559,21 +561,32 @@ using WasmScripting;
 public partial class BallBounceMode : WasmBehaviour
 {
     public Collider ball;
-    public Collider bouncyTemplate;
-    public Collider deadTemplate;
+    private PhysicMaterial bouncyMat;
+    private PhysicMaterial deadMat;
     private bool bouncy;
+
+    void Start()
+    {
+        bouncyMat = new PhysicMaterial("Bouncy");
+        bouncyMat.bounciness = 0.9f;
+        bouncyMat.bounceCombine = PhysicMaterialCombine.Maximum;
+        deadMat = new PhysicMaterial("Dead");
+        deadMat.bounciness = 0f;
+        deadMat.bounceCombine = PhysicMaterialCombine.Minimum;
+        ball.sharedMaterial = deadMat;
+    }
 
     [ExternallyVisible]
     public void ToggleBounce()
     {
         bouncy = !bouncy;
-        ball.sharedMaterial = bouncy ? bouncyTemplate.sharedMaterial : deadTemplate.sharedMaterial;
+        ball.sharedMaterial = bouncy ? bouncyMat : deadMat;
         Debug.Log(bouncy ? "Ball is bouncy" : "Ball is dead");
     }
 }
 ```
 
-Combine with [`Collider.material`](/wasm/api/types/unityengine/collider#material). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/sharedmaterial).
+Combine with [`Collider.material`](/wasm/api/types/unityengine/collider#material), [`PhysicMaterial.bounciness`](/wasm/api/types/unityengine/physicmaterial#bounciness). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/collider/sharedmaterial).
 
 ## Combine with
 

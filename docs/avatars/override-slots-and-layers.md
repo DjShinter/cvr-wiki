@@ -43,17 +43,18 @@ The labels shown in the menu also come from the override clip names (`AvatarAnim
 
 ### `LocSitting`
 
-`CVRSeat` uses this slot when a seat supplies a custom sit animation. `PlayerSetup.SetSittingAnimation(AnimationClip clip)` calls:
+`CVRSeat` uses this slot when a seat supplies a custom sit animation (its `overrideAnimation`). When the seat a player sits in changes, `PlayerBase.SetSeat` applies it:
 
 ```csharp
-base.AnimatorManager.SetOverrideAnimation("LocSitting", clip);
+if (overrideAnimation != null)
+    AnimatorManager.SetOverrideAnimation("LocSitting", overrideAnimation);
+else
+    AnimatorManager.RestoreOverrideAnimation("LocSitting");
 ```
 
-The stock controller has no default clip with this name. The slot exists only as an override target.
+This runs on everyone's copy of your avatar, not just your own, so other players see the sit animation too. Remote copies pick the seat up from your sitting flag and the movement parent you are attached to. The clip is also put back if your avatar loads or is swapped while you stay seated. Before 2026.4.0, only your own copy of the avatar got the seat's animation.
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), a seat's custom sit animation goes into the `LocSitting` slot on everyone's copy of your avatar, not just your own, so other players see it too. It is also put back if your avatar loads or is swapped while you stay seated.
-:::
+The stock controller has no default clip with this name. The slot exists only as an override target.
 
 ### `Emote3` (death animation)
 

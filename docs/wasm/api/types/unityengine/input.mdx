@@ -238,7 +238,7 @@ Combine with [`Input.GetButton`](/wasm/api/types/unityengine/input#getbutton). [
 
 ### GetButtonUp
 
-GetButtonUp is true on the frame the button is released. Paired with GetButtonDown it measures how long the button was held, and that sets how hard the ball is thrown. `Rigidbody.velocity` is not bound in the current game build, so the throw replaces the ball's speed with `AddForce` in `ForceMode.VelocityChange` after subtracting the current speed read with `GetPointVelocity`. Written as a world script.
+GetButtonUp is true on the frame the button is released. Paired with GetButtonDown it measures how long the button was held, and that sets the speed the ball's `velocity` gets when it is thrown. Written as a world script.
 
 <ApiAvailability world="works" prop="noop" avatar="noop" access="any target" />
 
@@ -259,13 +259,12 @@ public partial class ChargedThrow : WasmBehaviour
         if (!Input.GetButtonUp("Fire1")) return;
         float power = Mathf.Clamp01((Time.time - heldSince) / 1.5f);
         ball.position = hand.position;
-        Vector3 current = ball.GetPointVelocity(ball.worldCenterOfMass);
-        ball.AddForce(hand.forward * (power * maxForce) - current, ForceMode.VelocityChange);
+        ball.velocity = hand.forward * (power * maxForce);
     }
 }
 ```
 
-Combine with [`Input.GetButtonDown`](/wasm/api/types/unityengine/input#getbuttondown), [`Rigidbody.AddForce`](/wasm/api/types/unityengine/rigidbody#addforce). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/input/getbuttonup).
+Combine with [`Input.GetButtonDown`](/wasm/api/types/unityengine/input#getbuttondown), [`Rigidbody.velocity`](/wasm/api/types/unityengine/rigidbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/input/getbuttonup).
 
 ### GetKey
 

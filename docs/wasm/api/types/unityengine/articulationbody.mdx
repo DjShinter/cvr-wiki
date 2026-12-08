@@ -4,9 +4,9 @@ description: "UnityEngine.ArticulationBody for ChilloutVR WASM scripts: 75 bound
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A physics body for reduced coordinate articulations, meaning robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content. Scripts in worlds and props can use 75 bound members, although 1 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 74 of the members throw there and none of them run.
+A physics body for reduced coordinate articulations, meaning robot arms and ragdolls built from a chain of joints that stay stable under load. It is only kept on world content. Scripts in worlds and props can use 75 bound members. Avatar scripts are a different story in the current game build: 75 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 The game keeps this component on worlds and strips it from other content when it loads.
 
@@ -129,7 +129,7 @@ The badges show what happens when a world, prop or avatar script calls each memb
 | [`TeleportRoot`](#teleportroot) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`twistLock`](#twistlock) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`useGravity`](#usegravity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
-| [`velocity`](#velocity) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`velocity`](#velocity) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`WakeUp`](#wakeup) | method | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own content only |
 | [`worldCenterOfMass`](#worldcenterofmass) | property (read) | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | own or other content |
 | [`xDrive`](#xdrive) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -1237,7 +1237,7 @@ public partial class SpeedGovernor : WasmBehaviour
 }
 ```
 
-Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/articulationbody#getpointvelocity), [`ArticulationBody.maxAngularVelocity`](/wasm/api/types/unityengine/articulationbody#maxangularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/maxlinearvelocity).
+Combine with [`ArticulationBody.velocity`](/wasm/api/types/unityengine/articulationbody#velocity), [`ArticulationBody.maxAngularVelocity`](/wasm/api/types/unityengine/articulationbody#maxangularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/maxlinearvelocity).
 
 ### parentAnchorPosition
 
@@ -1617,7 +1617,7 @@ Combine with [`ArticulationBody.SetJointVelocities`](/wasm/api/types/unityengine
 
 ### SetJointVelocities
 
-Sets the speed of every joint in the articulation. Zero them and cancel the root's own motion, and a flailing robot stops on the spot. `ArticulationBody.velocity` is not bound in the current game build, so the root is stopped with `AddForce` in `ForceMode.VelocityChange` against the speed read from `GetPointVelocity`. Written as a world script.
+Sets the speed of every joint in the articulation. Zero them, then zero the root's own `velocity` and `angularVelocity`, and a flailing robot stops on the spot. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1636,17 +1636,17 @@ public partial class RobotFreeze : WasmBehaviour
         still.Clear();
         for (int i = 0; i < robotRoot.dofCount; i++) still.Add(0f);
         robotRoot.SetJointVelocities(still);
-        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);
+        robotRoot.velocity = Vector3.zero;
         robotRoot.angularVelocity = Vector3.zero;
     }
 }
 ```
 
-Combine with [`ArticulationBody.SetJointPositions`](/wasm/api/types/unityengine/articulationbody#setjointpositions), [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/articulationbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/setjointvelocities).
+Combine with [`ArticulationBody.SetJointPositions`](/wasm/api/types/unityengine/articulationbody#setjointpositions), [`ArticulationBody.velocity`](/wasm/api/types/unityengine/articulationbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/setjointvelocities).
 
 ### Sleep
 
-Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot puts it to sleep and activating it wakes it again. Before sleeping, the root's motion is cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. Written as a world script.
+Forces the articulation to rest, after which it costs no physics time until something hits it or WakeUp is called. Parking the robot zeroes the root's `velocity` and puts it to sleep, and activating it wakes it again. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1661,7 +1661,7 @@ public partial class ParkedRobot : WasmBehaviour
     [ExternallyVisible]
     public void Park()
     {
-        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);
+        robotRoot.velocity = Vector3.zero;
         robotRoot.Sleep();
     }
 
@@ -1822,7 +1822,7 @@ Combine with [`ArticulationBody.jointType`](/wasm/api/types/unityengine/articula
 
 ### TeleportRoot
 
-Moves the whole articulation by its root body. Moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad, and the root's leftover motion is then cancelled with `AddForce` in `ForceMode.VelocityChange`, because `ArticulationBody.velocity` is not bound in the current game build. Written as a world script.
+Moves the whole articulation by its root body, where moving the transform directly would tear the joints apart. The respawn button puts the robot back on its pad and zeroes the root's `velocity` and `angularVelocity` so it does not carry its old motion. Written as a world script.
 
 <ApiAvailability world="works" prop="works" avatar="fails" access="own content only" />
 
@@ -1839,13 +1839,13 @@ public partial class RobotRespawn : WasmBehaviour
     public void Respawn()
     {
         robotRoot.TeleportRoot(spawnPoint.position, spawnPoint.rotation);
-        robotRoot.AddForce(-robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass), ForceMode.VelocityChange);
+        robotRoot.velocity = Vector3.zero;
         robotRoot.angularVelocity = Vector3.zero;
     }
 }
 ```
 
-Combine with [`ArticulationBody.isRoot`](/wasm/api/types/unityengine/articulationbody#isroot), [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/articulationbody#getpointvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/teleportroot).
+Combine with [`ArticulationBody.isRoot`](/wasm/api/types/unityengine/articulationbody#isroot), [`ArticulationBody.velocity`](/wasm/api/types/unityengine/articulationbody#velocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/teleportroot).
 
 ### twistLock
 
@@ -1896,9 +1896,9 @@ Combine with [`ArticulationBody.linearDamping`](/wasm/api/types/unityengine/arti
 
 ### velocity
 
-`ArticulationBody.velocity` is not bound in the current game build, so the call does nothing and returns a default value. To read the linear speed, call `GetPointVelocity` at the body's `worldCenterOfMass`, and cap it with `maxLinearVelocity`. To change it, use `AddForce` with `ForceMode.VelocityChange`. The script shows the robot's speed and clamps it to a maximum. Written as a world script.
+The body's linear velocity in world space; reading it works on any body, setting it only on your own. The script shows the robot's speed, caps it with `maxLinearVelocity`, and its stop button zeroes the root's velocity. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -1917,13 +1917,18 @@ public partial class RobotSpeedometer : WasmBehaviour
 
     void FixedUpdate()
     {
-        Vector3 v = robotRoot.GetPointVelocity(robotRoot.worldCenterOfMass);
-        label.text = $"{v.magnitude:F2} m/s";
+        label.text = $"{robotRoot.velocity.magnitude:F2} m/s";
+    }
+
+    [ExternallyVisible]
+    public void Stop()
+    {
+        robotRoot.velocity = Vector3.zero;
     }
 }
 ```
 
-Combine with [`ArticulationBody.GetPointVelocity`](/wasm/api/types/unityengine/articulationbody#getpointvelocity), [`ArticulationBody.maxLinearVelocity`](/wasm/api/types/unityengine/articulationbody#maxlinearvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/velocity).
+Combine with [`ArticulationBody.angularVelocity`](/wasm/api/types/unityengine/articulationbody#angularvelocity), [`ArticulationBody.maxLinearVelocity`](/wasm/api/types/unityengine/articulationbody#maxlinearvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/articulationbody/velocity).
 
 ### WakeUp
 

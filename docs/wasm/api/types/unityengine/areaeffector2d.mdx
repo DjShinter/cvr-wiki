@@ -4,9 +4,9 @@ description: "UnityEngine.AreaEffector2D for ChilloutVR WASM scripts: 7 bound me
 tags: [wasm, api, "UnityEngine"]
 ---
 
-A 2D effector that pushes 2D bodies inside its trigger collider in one direction, with drag. Use it for wind zones and conveyor style areas in 2D minigames. 2D physics components are only kept in worlds. Scripts in worlds and props can use 7 bound members, although 2 of them only do anything in a world (in a prop or avatar they quietly return a default). Avatar scripts are a different story in the current game build: 5 of the members throw there and none of them run.
+A 2D effector that pushes 2D bodies inside its trigger collider in one direction, with drag. Use it for wind zones and conveyor style areas in 2D minigames. 2D physics components are only kept in worlds. Scripts in worlds and props can use 7 bound members. Avatar scripts are a different story in the current game build: 7 of the members throw there and none of them run.
 
-<ApiAvailability world="limited" prop="limited" avatar="limited" />
+<ApiAvailability world="works" prop="works" avatar="fails" />
 
 The game keeps this component on worlds and strips it from other content when it loads.
 
@@ -16,7 +16,7 @@ Unity documents the full class in its [scripting reference](https://docs.unity.c
 
 ### Gusting wind in a 2D arcade game
 
-Blows everything in the trigger area to the right, with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Set Linear Drag on the effector in the inspector, because `drag` is not bound in the current game build. This one is a world script.
+Blows everything in the trigger area to the right, with a strength that swells and fades over a few seconds. The effector's collider needs Used By Effector and Is Trigger turned on. Its `drag` adds a little air resistance, so bodies drift at a steady speed instead of speeding up forever. This one is a world script.
 
 ```csharp
 using UnityEngine;
@@ -28,12 +28,14 @@ public partial class WindGusts : WasmBehaviour
     public float baseForce = 3f;
     public float gustForce = 8f;
     public float gustPeriod = 4f;
+    public float airDrag = 0.5f;
 
     void Start()
     {
         wind.useGlobalAngle = true;
         wind.forceAngle = 0f;
         wind.forceTarget = EffectorSelection2D.Rigidbody;
+        wind.drag = airDrag;
     }
 
     void Update()
@@ -59,8 +61,8 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 | Member | Kind | Availability | Access |
 | --- | --- | --- | --- |
-| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
-| [`drag`](#drag) | property | <ApiAvailability world="noop" prop="noop" avatar="noop" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." compact /> | none |
+| [`angularDrag`](#angulardrag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
+| [`drag`](#drag) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceAngle`](#forceangle) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceMagnitude`](#forcemagnitude) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
 | [`forceTarget`](#forcetarget) | property | <ApiAvailability world="works" prop="works" avatar="fails" compact /> | read: own or other content; write: own content only |
@@ -71,9 +73,9 @@ The badges show what happens when a world, prop or avatar script calls each memb
 
 ### angularDrag
 
-`angularDrag` is not bound in the current game build, so the call does nothing and returns a default value. Set Angular Drag on the effector in the inspector instead. If you need it from code, a script on the trigger object can scale each body's `angularVelocity` down while it stays inside, and floating crates in a water zone stop spinning quickly. Written as a world script.
+`angularDrag` is the angular damping the effector applies to bodies inside its trigger. Floating crates in calm water stop spinning quickly, and the storm button lowers it and adds force variation so they keep tumbling. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -81,24 +83,33 @@ using WasmScripting;
 
 public partial class WaterSpin : WasmBehaviour
 {
-    public float spinDamping = 3f;
+    public AreaEffector2D water;
+    public float calmDrag = 3f;
+    public float stormDrag = 0.1f;
+    private bool storm;
 
-    void OnTriggerStay2D(Collider2D other)
+    void Start()
     {
-        Rigidbody2D body = other.attachedRigidbody;
-        if (body == null) return;
-        body.angularVelocity *= Mathf.Clamp01(1f - spinDamping * Time.fixedDeltaTime);
+        water.angularDrag = calmDrag;
+    }
+
+    [ExternallyVisible]
+    public void ToggleStorm()
+    {
+        storm = !storm;
+        water.angularDrag = storm ? stormDrag : calmDrag;
+        water.forceVariation = storm ? 2f : 0f;
     }
 }
 ```
 
-Combine with [`Rigidbody2D.angularVelocity`](/wasm/api/types/unityengine/rigidbody2d#angularvelocity). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/angulardrag).
+Combine with [`AreaEffector2D.drag`](/wasm/api/types/unityengine/areaeffector2d#drag). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/angulardrag).
 
 ### drag
 
-`drag` is not bound in the current game build, so the call does nothing and returns a default value. Set Linear Drag in the inspector. To switch drag at runtime, put two effectors with zero force and different drag values on the same patch of ground and enable one of them to turn the ground into slow mud. Written as a world script.
+`drag` is the linear damping the effector applies to bodies inside its trigger. With zero force the effector only slows things down, and switching it to the wet value turns the patch of ground into slow mud. Written as a world script.
 
-<ApiAvailability world="noop" prop="noop" avatar="noop" access="none" note="The CCK WASM module still declares this, but the current game build no longer binds it. The game fills the import with an empty stub, so in worlds, props and avatars the call does nothing and returns a default value, with no error." />
+<ApiAvailability world="works" prop="works" avatar="fails" access="read: own or other content; write: own content only" />
 
 ```csharp
 using UnityEngine;
@@ -106,19 +117,25 @@ using WasmScripting;
 
 public partial class MudZone : WasmBehaviour
 {
-    public AreaEffector2D wetMud;
-    public AreaEffector2D dryMud;
+    public AreaEffector2D mud;
+    public float wetDrag = 8f;
+    public float dryDrag = 1f;
+
+    void Start()
+    {
+        mud.forceMagnitude = 0f;
+        mud.drag = dryDrag;
+    }
 
     [ExternallyVisible]
     public void SetWet(bool wet)
     {
-        wetMud.enabled = wet;
-        dryMud.enabled = !wet;
+        mud.drag = wet ? wetDrag : dryDrag;
     }
 }
 ```
 
-Combine with [`Behaviour.enabled`](/wasm/api/types/unityengine/behaviour#enabled), [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/drag).
+Combine with [`AreaEffector2D.angularDrag`](/wasm/api/types/unityengine/areaeffector2d#angulardrag), [`AreaEffector2D.forceMagnitude`](/wasm/api/types/unityengine/areaeffector2d#forcemagnitude). [Unity reference](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/areaeffector2d/drag).
 
 ### forceAngle
 

@@ -119,6 +119,8 @@ Both modules remember when they last saw a recognised parameter. After 5 s witho
 
 When an OSC server is bound, `OSCAvatarModule.SetupOSCQuery` exposes every parameter on the avatar under `/avatar/parameters/...`. If the active eye module is the OSC eye module, it also adds the `v2/` eye names (`v2/EyeLeftX`, `v2/EyeLidRight`, `v2/PupilDiameterRight` and so on), and the same goes for the mouth module, even when the avatar's animator doesn't declare those names. A remote OSCQuery client can then send face-tracking data through the standard `/avatar/parameters/` channel without the avatar author declaring every shape.
 
-:::note[Coming in public-nightly]
-Since build 27002562 (2026-11-29), the game also takes face tracking as a single OSC message at `/tracking/face/v1` whose only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with 0 to 255 mapped to 0 to 1. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76; a blob of any other length is ignored. OSCQuery also lists `/avatar/name`, the current avatar's name as a read-only string, and `/avatar/avatarfullfacetracking`, a read-only bool that is true when the avatar has face tracking, has no synced parameter with a `v2/` name, and an OSC eye or mouth module is running. A sending app can read that flag to decide between the blob and the `/avatar/parameters/` channel.
-:::
+OSCQuery also lists `/avatar/name`, the current avatar's name as a read-only string, and `/avatar/avatarfullfacetracking`, a read-only bool that is true when the avatar has face tracking, has no synced parameter whose name starts with `v2/` or contains `/v2/`, and an OSC eye or mouth module is running. A sending app can read that flag to decide between the face blob below and the `/avatar/parameters/` channel.
+
+## Face blob
+
+The game also takes face tracking as a single OSC message at `/tracking/face/v1` whose only argument is a blob of exactly 102 bytes, one byte per Unified Expressions shape, with 0 to 255 mapped to 0 to 1. The OSC eye module reads the first 26 bytes and the OSC mouth module the other 76. A blob of any other length, or a message with more than one argument, is ignored.

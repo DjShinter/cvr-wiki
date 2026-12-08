@@ -392,8 +392,8 @@
     },
     "enableKerning": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KerningToggle : WasmBehaviour\n{\n    public TMP_Text label;\n    private bool spaced;\n\n    void Start()\n    {\n        label.text = \"AVATAR WAVE\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleSpacing()\n    {\n        spaced = !spaced;\n        label.characterSpacing = spaced ? 12f : 0f;\n    }\n}\n",
-      "explanation": "`enableKerning` is not bound in the current game build: calling it does nothing and returns a default value. Set kerning in the inspector instead (the Kerning font feature on the text component), and adjust `characterSpacing` from scripts when a scoreboard needs wider, more even letters. Canvas or 3D text both work here.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class KerningToggle : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.text = \"AVATAR WAVE\";\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void ToggleKerning()\n    {\n        label.enableKerning = !label.enableKerning;\n        label.characterSpacing = label.enableKerning ? 0f : 12f;\n    }\n}\n",
+      "explanation": "`enableKerning` switches the font's kerning pairs on or off, which is what tucks letter pairs like AV and WA together. Reading works on any text and setting only on text of your own content; the button toggles it and spreads the letters with `characterSpacing` while kerning is off, on canvas or 3D text alike.",
       "combine": [
         "TMPro.TMP_Text.characterSpacing",
         "TMPro.TMP_Text.font"
@@ -401,8 +401,8 @@
     },
     "enableWordWrapping": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class TickerLine : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername() + \" joined the instance and says hello\";\n}\n",
-      "explanation": "Neither `enableWordWrapping` nor the newer `textWrappingMode` is bound in the current game build, so the call does nothing and returns a default value. For a one line news ticker, turn wrapping off in the inspector (Wrapping set to Disabled) and keep only the ellipsis overflow in the script. Either text component fits the field.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\nusing CVR;\n\npublic partial class TickerLine : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableWordWrapping = false;\n        label.overflowMode = TextOverflowModes.Ellipsis;\n    }\n\n    void OnPlayerJoined(Player player) => label.text = player.GetUsername() + \" joined the instance and says hello\";\n}\n",
+      "explanation": "`enableWordWrapping` is the Unity 2022 name of the wrapping switch: true breaks lines at the edge of the text box, false keeps each line going. The news ticker turns it off and cuts long messages with an ellipsis, and setting it works on text of your own content, canvas or 3D.",
       "combine": [
         "TMPro.TMP_Text.overflowMode",
         "TMPro.TMP_Text.wordWrappingRatios"
@@ -410,9 +410,10 @@
     },
     "wordWrappingRatios": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalancedWrap : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.wordWrappingRatios = 0.4f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Wrap ratio \" + label.wordWrappingRatios);\n    }\n}\n",
-      "explanation": "How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line. Wrapping itself has to be switched on in the inspector, because `enableWordWrapping` is not bound in the current game build. Same for TextMeshProUGUI and 3D TextMeshPro.",
+      "code": "using UnityEngine;\nusing WasmScripting;\nusing TMPro;\n\npublic partial class BalancedWrap : WasmBehaviour\n{\n    public TMP_Text label;\n\n    void Start()\n    {\n        label.enableWordWrapping = true;\n        label.wordWrappingRatios = 0.4f;\n    }\n\n    // Wire a Button's onClick or a CVR Interactable to this method.\n    [ExternallyVisible]\n    public void Report()\n    {\n        Debug.Log(\"Wrap ratio \" + label.wordWrappingRatios);\n    }\n}\n",
+      "explanation": "How TextMeshPro balances word wrapping against character wrapping when a word is longer than the line, so the script switches wrapping on with `enableWordWrapping` first. Same for TextMeshProUGUI and 3D TextMeshPro.",
       "combine": [
+        "TMPro.TMP_Text.enableWordWrapping",
         "TMPro.TMP_Text.overflowMode"
       ]
     },

@@ -57,9 +57,7 @@ The module registers 83 CCK types. The tables below group them by purpose.
 | `CVRMaterialDriver`, `CVRMaterialDriverTask`, `CVRMaterialUpdater`, `CVRGlobalMaterialPropertyUpdater`, `CVRGlobalShaderUpdater` | Material/shader driving at runtime (`Type`). |
 | `CVRCustomRenderTextureUpdater` | Refreshes a CRT. |
 
-:::note[Coming in public-nightly]
-Since build 27128313 (2026-12-03), the `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` property, the number of seconds between updates (`0` updates every frame). Avatar, prop and world scripts can read it for a component of any owner, but event scripts cannot, and it can only be set on a component inside your own content (`SELF` scope). See [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
-:::
+The `CVRCustomRenderTextureUpdater` wrapper has an `updatePeriod : float` property, the number of seconds between updates (`0` updates every frame). Avatar, prop and world scripts can read it for a component of any owner, but event scripts cannot, and it can only be set on a component inside your own content (`SELF` scope). See [CVR Custom Render Texture Updater](/cck/components/cvr-custom-render-texture-updater).
 
 ### Interaction
 
@@ -103,8 +101,7 @@ Since build 27128313 (2026-12-03), the `CVRCustomRenderTextureUpdater` wrapper h
 | `CVRFaceTracking` | Face-tracking parameter access. |
 | `CVRParticleSound` | Plays sound on particle collision. |
 
-:::note[Coming in public-nightly]
-Since build 27075534 (2026-12-02), the `CVRFaceTracking` wrapper adds the members below. Avatar, prop and world scripts can read them for a component of any owner, but event scripts cannot, the same as the wrapper's existing properties. The two `PauseBuiltIn` properties can only be set on a component inside your own content (`SELF` scope), and the static helper is reached through `CCK.CVRFaceTracking`. See [CVR Face Tracking](/cck/components/cvr-face-tracking) for what they control.
+The `CVRFaceTracking` wrapper has the members below besides the component's regular fields. Avatar, prop and world scripts can read them for a component of any owner, but event scripts cannot. The two `PauseBuiltIn` properties can only be set on a component inside your own content (`SELF` scope), and the static helper is reached through `CCK.CVRFaceTracking`. See [CVR Face Tracking](/cck/components/cvr-face-tracking) for what they control.
 
 | Member | Description |
 | --- | --- |
@@ -112,8 +109,7 @@ Since build 27075534 (2026-12-02), the `CVRFaceTracking` wrapper adds the member
 | `PauseBuiltInGaze : bool` | Read and write. Whether this component may pause the built-in eye movement when it maps an eye-look expression. |
 | `AnySyncExpressions(components, out eyes, out mouth) : bool` | Static. True when any active component in the list with facial tracking on, in its last local update, ran its eye pass (`FaceMesh` set, Unified Expressions mode) while eye tracking data was available, or its mouth pass (either mode) while mouth tracking data was available. `eyes` and `mouth` say which. Remote copies never count. |
 
-Build 27128313 (2026-12-03) removes the other members that build 27075534 added: `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions` and the static `AnyBlinkingOverride` and `AnyGazeOverride`. A script that uses them on the earlier nightly build has to drop them.
-:::
+If you wrote a script against the nightly builds before 2026.4.0, drop `IsLocal`, `OverridesBlinking`, `OverridesGaze`, `SyncUpdatedEyeExpressions`, `SyncUpdatedMouthExpressions`, `AnyBlinkingOverride` and `AnyGazeOverride`: they were removed again before the stable release.
 
 ### Combat / damage
 

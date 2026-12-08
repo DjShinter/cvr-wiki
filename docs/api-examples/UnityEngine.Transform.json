@@ -56,11 +56,11 @@
     },
     "GetPositionAndRotation": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RespawnAnchor : WasmBehaviour\n{\n    public Transform item;\n    public float fallLimit = -20f;\n\n    private Vector3 homePos;\n    private Quaternion homeRot;\n\n    void Start()\n    {\n        item.GetPositionAndRotation(out homePos, out homeRot);\n    }\n\n    void Update()\n    {\n        if (item.position.y < fallLimit) ResetItem();\n    }\n\n    [ExternallyVisible]\n    public void ResetItem()\n    {\n        item.SetPositionAndRotation(homePos, homeRot);\n        Rigidbody body = item.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class RespawnAnchor : WasmBehaviour\n{\n    public Transform item;\n    public float fallLimit = -20f;\n\n    private Vector3 homePos;\n    private Quaternion homeRot;\n\n    void Start()\n    {\n        item.GetPositionAndRotation(out homePos, out homeRot);\n    }\n\n    void Update()\n    {\n        if (item.position.y < fallLimit) ResetItem();\n    }\n\n    [ExternallyVisible]\n    public void ResetItem()\n    {\n        item.SetPositionAndRotation(homePos, homeRot);\n        Rigidbody body = item.GetComponent<Rigidbody>();\n        if (body != null) body.velocity = Vector3.zero;\n    }\n}\n",
       "explanation": "Returns the world pose in a single call. The script stores where a throwable part of the prop started and puts it back when it falls out of the map or someone presses reset.",
       "combine": [
         "UnityEngine.Transform.SetPositionAndRotation",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "GetSiblingIndex": {
@@ -75,11 +75,11 @@
     },
     "InverseTransformDirection": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public Rigidbody body;\n    public TMPro.TextMeshPro label;\n\n    void FixedUpdate()\n    {\n        Vector3 local = transform.InverseTransformDirection(body.GetPointVelocity(body.worldCenterOfMass));\n        float forwardSpeed = local.z;\n        float sideSlip = local.x;\n        label.text = $\"{forwardSpeed * 3.6f:0} km/h  slip {sideSlip:0.0}\";\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Speedometer : WasmBehaviour\n{\n    public Rigidbody body;\n    public TMPro.TextMeshPro label;\n\n    void FixedUpdate()\n    {\n        Vector3 local = transform.InverseTransformDirection(body.velocity);\n        float forwardSpeed = local.z;\n        float sideSlip = local.x;\n        label.text = $\"{forwardSpeed * 3.6f:0} km/h  slip {sideSlip:0.0}\";\n    }\n}\n",
       "explanation": "Turns a world direction into this transform's local axes, ignoring scale. For its dashboard readout, a kart prop splits its velocity into forward speed and sideways slip.",
       "combine": [
         "UnityEngine.Transform.TransformDirection",
-        "UnityEngine.Rigidbody.GetPointVelocity",
+        "UnityEngine.Rigidbody.velocity",
         "TMPro.TextMeshPro"
       ]
     },
@@ -250,11 +250,11 @@
     },
     "TransformPoint": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BalloonSpawnPoint : WasmBehaviour\n{\n    public Transform balloon;\n    public Vector3 localTieOffset = new Vector3(0f, 0.6f, 0.1f);\n\n    [ExternallyVisible]\n    public void Reset()\n    {\n        balloon.position = transform.TransformPoint(localTieOffset);\n        balloon.rotation = transform.rotation;\n\n        Rigidbody body = balloon.GetComponent<Rigidbody>();\n        if (body != null) body.AddForce(-body.GetPointVelocity(body.worldCenterOfMass), ForceMode.VelocityChange);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class BalloonSpawnPoint : WasmBehaviour\n{\n    public Transform balloon;\n    public Vector3 localTieOffset = new Vector3(0f, 0.6f, 0.1f);\n\n    [ExternallyVisible]\n    public void Reset()\n    {\n        balloon.position = transform.TransformPoint(localTieOffset);\n        balloon.rotation = transform.rotation;\n\n        Rigidbody body = balloon.GetComponent<Rigidbody>();\n        if (body != null) body.velocity = Vector3.zero;\n    }\n}\n",
       "explanation": "Turns a local position into a world position, applying the transform's position, rotation and scale. The balloon returns to a spot defined relative to the prop, wherever the prop has been placed.",
       "combine": [
         "UnityEngine.Transform.InverseTransformPoint",
-        "UnityEngine.Rigidbody.GetPointVelocity"
+        "UnityEngine.Rigidbody.velocity"
       ]
     },
     "TransformPoints": {
@@ -433,7 +433,7 @@
     },
     "right": {
       "target": "prop",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Skateboard : WasmBehaviour\n{\n    public Rigidbody body;\n    public float grip = 4f;\n\n    void FixedUpdate()\n    {\n        Vector3 side = transform.right;\n        float sideways = Vector3.Dot(body.GetPointVelocity(body.worldCenterOfMass), side);\n        body.AddForce(-side * sideways * grip, ForceMode.Acceleration);\n    }\n}\n",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class Skateboard : WasmBehaviour\n{\n    public Rigidbody body;\n    public float grip = 4f;\n\n    void FixedUpdate()\n    {\n        Vector3 side = transform.right;\n        float sideways = Vector3.Dot(body.velocity, side);\n        body.AddForce(-side * sideways * grip, ForceMode.Acceleration);\n    }\n}\n",
       "explanation": "The red local x axis in world space. Each physics step the skateboard prop removes velocity along its right axis, letting it roll forward while it resists sliding sideways.",
       "combine": [
         "UnityEngine.Transform.forward",

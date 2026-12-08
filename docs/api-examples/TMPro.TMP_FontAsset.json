@@ -15,8 +15,8 @@
   "members": {
     "version": {
       "target": "prop",
-      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontVersion : WasmBehaviour\n{\n    public TMP_FontAsset font;\n\n    void Start()\n    {\n        Debug.Log($\"{font.name} atlas {font.atlasWidth}x{font.atlasHeight}, {font.atlasTextureCount} textures, mode {font.atlasPopulationMode}\");\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so the call does nothing and returns a default value. For diagnostics, log the atlas size, texture count and `atlasPopulationMode`, which say more about how a font asset was built anyway.",
+      "code": "using TMPro;\nusing UnityEngine;\nusing WasmScripting;\n\npublic partial class FontVersion : WasmBehaviour\n{\n    public TMP_FontAsset font;\n\n    void Start()\n    {\n        Debug.Log($\"{font.name} format {font.version}, atlas {font.atlasWidth}x{font.atlasHeight}, {font.atlasTextureCount} textures, mode {font.atlasPopulationMode}\");\n    }\n}\n",
+      "explanation": "`version` is the format version string TextMeshPro stored in the font asset, which shows whether an old font was ever upgraded. It only reads on font assets of your own content, and the script logs it next to the atlas size and `atlasPopulationMode` when a font draws oddly.",
       "combine": [
         "TMPro.TMP_FontAsset.atlasPopulationMode",
         "TMPro.TMP_FontAsset.atlasWidth"

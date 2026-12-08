@@ -14,20 +14,20 @@
   "members": {
     "angularDrag": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinDamper : WasmBehaviour\n{\n    public bool calm;\n    public float calmFactor = 0.9f;\n\n    [ExternallyVisible]\n    public void SetCalm(bool value)\n    {\n        calm = value;\n    }\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (calm && body != null) body.angularVelocity *= calmFactor;\n    }\n}\n",
-      "explanation": "`angularDrag` is not bound in the current game build: the call does nothing and returns a default value. Set the effector's angular drag in the editor. To calm spinning at runtime, this script on the effector's trigger scales down the `angularVelocity` of each of your own bodies inside it on every physics step.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SpinDamper : WasmBehaviour\n{\n    public PointEffector2D vortex;\n    public float calmDrag = 5f;\n\n    [ExternallyVisible]\n    public void SetCalm(bool value)\n    {\n        vortex.angularDrag = value ? calmDrag : 0f;\n    }\n}\n",
+      "explanation": "`angularDrag` is the angular damping the effector applies to bodies inside its trigger. A switch on the vortex raises it so pieces caught inside stop spinning, and sets it back to zero to let them tumble.",
       "combine": [
         "UnityEngine.Rigidbody2D.angularVelocity",
-        "UnityEngine.PointEffector2D.forceMagnitude"
+        "UnityEngine.PointEffector2D.drag"
       ]
     },
     "drag": {
       "target": "world",
-      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftPull : WasmBehaviour\n{\n    public PointEffector2D sink;\n    public float damping = 2f;\n\n    void Start()\n    {\n        sink.forceMagnitude = -10f;\n    }\n\n    void OnTriggerStay2D(Collider2D other)\n    {\n        Rigidbody2D body = other.attachedRigidbody;\n        if (body == null) return;\n        Vector2 v = body.GetPointVelocity(body.worldCenterOfMass);\n        body.AddForce(-v * damping * body.mass);\n    }\n}\n",
-      "explanation": "Not bound in the current game build, so `drag` does nothing and returns a default value. Set the effector's drag in the editor. If you need damping from a script, this drain pushes against the velocity of each of your own bodies inside its trigger, and objects drawn in slow down rather than overshoot.",
+      "code": "using UnityEngine;\nusing WasmScripting;\n\npublic partial class SoftPull : WasmBehaviour\n{\n    public PointEffector2D sink;\n    public float pull = 10f;\n    public float damping = 2f;\n\n    void Start()\n    {\n        sink.forceMagnitude = -pull;\n        sink.drag = damping;\n    }\n}\n",
+      "explanation": "`drag` is the linear damping the effector applies to bodies inside its trigger. The drain pulls things toward its center, and with some drag the objects drawn in slow down and settle rather than overshoot.",
       "combine": [
         "UnityEngine.PointEffector2D.forceMagnitude",
-        "UnityEngine.Rigidbody2D.GetPointVelocity"
+        "UnityEngine.PointEffector2D.angularDrag"
       ]
     },
     "distanceScale": {
