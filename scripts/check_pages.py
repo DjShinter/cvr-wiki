@@ -53,7 +53,7 @@ def check_page(path: Path) -> list[str]:
         prose = INLINE_CODE.sub("", line)
         if H1.match(prose):
             problems.append(f"{rel}:{n}: H1 heading; the title comes from the frontmatter, start at ##")
-        if BULLET.match(prose):
+        if BULLET.match(line):  # the real line: "`A`- ja `B`-..." is a sentence, not a bullet
             problems.append(f"{rel}:{n}: bullet list; use prose, a table, or a numbered list for ordered steps")
         if DASH.search(prose):
             problems.append(f"{rel}:{n}: em or en dash; use a comma, period, colon or parentheses")
